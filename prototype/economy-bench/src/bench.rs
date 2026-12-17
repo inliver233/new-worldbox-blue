@@ -23,10 +23,34 @@ pub struct ScenarioSpec {
 }
 
 pub const SCENARIOS: [ScenarioSpec; 4] = [
-    ScenarioSpec { name: "s2_p200", settlements: 2, pop: 200, ticks: 100_000, time_cap_ms: 1000 },
-    ScenarioSpec { name: "s4_p600", settlements: 4, pop: 600, ticks: 100_000, time_cap_ms: 1000 },
-    ScenarioSpec { name: "s8_p1200", settlements: 8, pop: 1200, ticks: 100_000, time_cap_ms: 1000 },
-    ScenarioSpec { name: "s8_p2000", settlements: 8, pop: 2000, ticks: 100_000, time_cap_ms: 1000 },
+    ScenarioSpec {
+        name: "s2_p200",
+        settlements: 2,
+        pop: 200,
+        ticks: 100_000,
+        time_cap_ms: 1000,
+    },
+    ScenarioSpec {
+        name: "s4_p600",
+        settlements: 4,
+        pop: 600,
+        ticks: 100_000,
+        time_cap_ms: 1000,
+    },
+    ScenarioSpec {
+        name: "s8_p1200",
+        settlements: 8,
+        pop: 1200,
+        ticks: 100_000,
+        time_cap_ms: 1000,
+    },
+    ScenarioSpec {
+        name: "s8_p2000",
+        settlements: 8,
+        pop: 2000,
+        ticks: 100_000,
+        time_cap_ms: 1000,
+    },
 ];
 
 pub const SEED: u64 = 0x5EED_E0C0_0001_0001;
@@ -92,6 +116,8 @@ pub struct ShockResult {
     pub grain_peak_ratio_permille: i64,
     pub bread_peak_ratio_permille: i64,
     pub conservation_ok: bool,
+    /// 冲击后抽样时间线：(周期偏移, 食物综合价格‰ of base)
+    pub timeline: Vec<(u32, i64)>,
 }
 
 fn food_price_ratio_permille(sim: &Sim, sidx: usize) -> i64 {
@@ -131,6 +157,7 @@ pub fn run_shock(seed: u64) -> ShockResult {
     let mut min_stock = food_stock(&sim, 0);
     let mut stockout_cycles = 0i64;
     let mut stockout_units = 0i64;
+    let mut timeline: Vec<(u32, i64)> = Vec::new();
     let mut prev_unmet = sim.metrics.food_unmet_units;
     let mut prev_stockout = sim.metrics.stockout_cycles;
     for pc in 0..post_cycles {
@@ -144,6 +171,12 @@ pub fn run_shock(seed: u64) -> ShockResult {
         let m = &sim.settlements[0].market;
         grain_ratios.push(m.price[GRAIN] as i64 * 1000 / BASE_PRICE_Q12[GRAIN as usize] as i64);
         bread_ratios.push(m.price[BREAD] as i64 * 1000 / BASE_PRICE_Q12[BREAD as usize] as i64);
+        if matches!(
+            pc,
+            0 | 10 | 25 | 50 | 75 | 99 | 100 | 110 | 125 | 150 | 200 | 300 | 400 | 499
+        ) {
+            timeline.push((pc + 1, *ratios.last().unwrap()));
+        }
         min_stock = min_stock.min(food_stock(&sim, 0));
         let du = sim.metrics.food_unmet_units - prev_unmet;
         prev_unmet = sim.metrics.food_unmet_units;
@@ -184,22 +217,42 @@ pub fn run_shock(seed: u64) -> ShockResult {
         grain_peak_ratio_permille: grain_peak,
         bread_peak_ratio_permille: bread_peak,
         conservation_ok: sim.check_conservation().is_ok(),
+        timeline,
     }
 }
 
 pub fn print_shock(r: &ShockResult) {
     println!();
-    println!("== SHOCK 歉收+疫病—恢复（4 聚落/600 人口；结算 0 损失 80% 食物库存 + 前 100 周期仅 20% 工人在岗；前 500 周期稳态，后 500 周期观察） ==");
+    println!(
+        "== SHOCK 歉收+疫病—恢复（4 聚落/600 人口；结算 0 损失 80% 食物库存 + 前 100 周期仅 20% 工人在岗；前 500 周期稳态，后 500 周期观察） =="
+    );
     println!(
         "lost_units={} food_stock: pre={} min={}  food_price_ratio(‰ of base): pre={} peak={} (+{} 周期) grain_peak={} bread_peak={} 恢复(±5%×5周期)={} 周期  post_last50={}",
-        r.lost_units, r.food_stock_pre, r.food_stock_min, r.pre_ratio_permille, r.peak_ratio_permille,
-        r.peak_cycle_offset, r.grain_peak_ratio_permille, r.bread_peak_ratio_permille,
-        if r.recovery_cycles < 0 { -1 } else { r.recovery_cycles }, r.post_last50_ratio_permille
+        r.lost_units,
+        r.food_stock_pre,
+        r.food_stock_min,
+        r.pre_ratio_permille,
+        r.peak_ratio_permille,
+        r.peak_cycle_offset,
+        r.grain_peak_ratio_permille,
+        r.bread_peak_ratio_permille,
+        if r.recovery_cycles < 0 {
+            -1
+        } else {
+            r.recovery_cycles
+        },
+        r.post_last50_ratio_permille
     );
     println!(
         "post-shock stockout_cycles={} stockout_units={} conservation={}",
         r.stockout_cycles, r.stockout_units, r.conservation_ok
     );
+    let tl: Vec<String> = r
+        .timeline
+        .iter()
+        .map(|(c, v)| format!("c{c}:{v}‰"))
+        .collect();
+    println!("timeline(食物综合价格‰ of base): {}", tl.join(" "));
 }
 
 pub fn bench_price_micro(markets: usize, goods: usize, sweeps: usize) -> PriceMicroResult {
@@ -267,7 +320,12 @@ pub fn determinism_check(seed: u64, settlements: usize, pop: u32, ticks: u32) ->
     let hash_a = fnv1a64(&ba);
     let hash_b = fnv1a64(&bb);
     let conservation_ok = a.check_conservation().is_ok();
-    let mut c = Sim::new(SimConfig::new(seed ^ 0xA5A5_5A5A_1234_5678, settlements, pop, ticks));
+    let mut c = Sim::new(SimConfig::new(
+        seed ^ 0xA5A5_5A5A_1234_5678,
+        settlements,
+        pop,
+        ticks,
+    ));
     for _ in 0..ticks {
         c.tick();
     }
@@ -368,11 +426,19 @@ pub fn selftest() -> bool {
     let mut ok = true;
     // 1) 双实例确定性
     let det = determinism_check(SEED, 4, 600, 4_000);
-    let pass = det.identical && det.hash_a == det.hash_b && det.different_seed_differs && det.conservation_ok;
+    let pass = det.identical
+        && det.hash_a == det.hash_b
+        && det.different_seed_differs
+        && det.conservation_ok;
     println!(
         "SELFTEST determinism: {} (ticks={} bytes={} hash={:016x} same_seed_identical={} diff_seed_differs={} conservation={})",
         if pass { "PASS" } else { "FAIL" },
-        det.ticks, det.bytes, det.hash_a, det.identical, det.different_seed_differs, det.conservation_ok
+        det.ticks,
+        det.bytes,
+        det.hash_a,
+        det.identical,
+        det.different_seed_differs,
+        det.conservation_ok
     );
     ok &= pass;
 
@@ -442,7 +508,9 @@ pub fn selftest() -> bool {
     println!(
         "SELFTEST steady_state_price_bounded: {} (samples={} mean_rel_dev={}‰ max_rel_dev={}‰)",
         if steady_ok { "PASS" } else { "FAIL" },
-        m.all_samples, mean_rel, m.all_max_rel_dev_permille
+        m.all_samples,
+        mean_rel,
+        m.all_max_rel_dev_permille
     );
     ok &= steady_ok;
 
@@ -459,8 +527,14 @@ fn fmt_q12_as_float(q12: i64) -> String {
 
 pub fn print_header() {
     let cpu = std::env::var("PROCESSOR_IDENTIFIER").unwrap_or_else(|_| "unknown".to_string());
-    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
-    println!("economy-bench — 《新世界盒》经济原型基准（T0+T1+T2-lite+T3-lite；std-only 零外部依赖）");
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
+    println!(
+        "economy-bench — 《新世界盒》经济原型基准（T0+T1+T2-lite+T3-lite；std-only 零外部依赖）"
+    );
     println!(
         "os={} arch={} cpu={} profile={} pkg_version={}",
         std::env::consts::OS,
@@ -469,8 +543,13 @@ pub fn print_header() {
         profile,
         env!("CARGO_PKG_VERSION")
     );
-    println!("seed={:#018x}  tick=1 模拟步  经济周期=40 tick  年=400 tick  Q12: 4096=1.0", SEED);
-    println!("口径：每 tick 计时含 Instant 计时器开销（约 30–60 ns）；报告层 µs/ms 换算用 f64 仅作显示。");
+    println!(
+        "seed={:#018x}  tick=1 模拟步  经济周期=40 tick  年=400 tick  Q12: 4096=1.0",
+        SEED
+    );
+    println!(
+        "口径：每 tick 计时含 Instant 计时器开销（约 30–60 ns）；报告层 µs/ms 换算用 f64 仅作显示。"
+    );
     println!("注：本原型实测数字为 [原型实测·开发机]，未迁移到游戏内核前引用须标 [原型未迁移]。");
 }
 
@@ -593,7 +672,12 @@ pub fn print_scenario(r: &ScenarioResult) {
     );
     println!(
         "stockout={}‰ (unmet={}/need={})  backlog(stock>target)={}‰  severe(stock>ceiling)={}‰  samples={}",
-        stockout_permille, m.food_unmet_units, m.food_need_units, backlog_permille, severe_backlog_permille, m.stock_samples
+        stockout_permille,
+        m.food_unmet_units,
+        m.food_need_units,
+        backlog_permille,
+        severe_backlog_permille,
+        m.stock_samples
     );
     let stab_mean = if m.stability_n > 0 {
         m.stability_sum as f64 / m.stability_n as f64
@@ -610,14 +694,24 @@ pub fn print_scenario(r: &ScenarioResult) {
         fmt_q12_as_float(r.tax_collected_q12),
         fmt_q12_as_float(r.tax_written_off_q12),
         stab_mean,
-        if m.stability_n > 0 { m.stability_min } else { 0 },
-        if m.stability_n > 0 { m.stability_max } else { 0 }
+        if m.stability_n > 0 {
+            m.stability_min
+        } else {
+            0
+        },
+        if m.stability_n > 0 {
+            m.stability_max
+        } else {
+            0
+        }
     );
     println!(
         "final: bytes={} fnv1a64={:016x} conservation={}",
         r.final_bytes, r.final_state_hash, r.conservation_ok
     );
-    println!("per-good（稳态）：good mean_q12(x基准) min max rel_dev‰ max_rel‰ step‰ max_step‰ stockout‰ final_stock/target‰");
+    println!(
+        "per-good（稳态）：good mean_q12(x基准) min max rel_dev‰ max_rel‰ step‰ max_step‰ stockout‰ final_stock/target‰"
+    );
     for g in 0..GOOD_COUNT {
         if !ACTIVE_GOOD[g] {
             continue;
@@ -661,17 +755,47 @@ pub fn print_scenario(r: &ScenarioResult) {
 pub fn print_summary_table(results: &[ScenarioResult], r8: &PriceMicroResult) {
     println!();
     println!("== SUMMARY TABLE ==");
-    println!("scenario  settlements pop ticks_run per_tick_avg_us per_tick_p50_us per_tick_p95_us econ_p95_us mean_rel_dev‰ max_rel_dev‰ mean_step‰ max_step‰ stockout‰ backlog‰ half_diff‰ trade_cnt stability");
+    println!(
+        "scenario  settlements pop ticks_run per_tick_avg_us per_tick_p50_us per_tick_p95_us econ_p95_us mean_rel_dev‰ max_rel_dev‰ mean_step‰ max_step‰ stockout‰ backlog‰ half_diff‰ trade_cnt stability"
+    );
     for r in results {
         let m = &r.metrics;
-        let mean_rel = if m.all_samples > 0 { m.all_sum_rel_dev_permille / m.all_samples } else { 0 };
-        let mean_step = if m.all_samples > 0 { m.all_sum_step_permille / m.all_samples } else { 0 };
-        let first_avg = if m.all_first_half_n > 0 { m.all_first_half_sum_rel / m.all_first_half_n } else { 0 };
-        let second_avg = if m.all_second_half_n > 0 { m.all_second_half_sum_rel / m.all_second_half_n } else { 0 };
+        let mean_rel = if m.all_samples > 0 {
+            m.all_sum_rel_dev_permille / m.all_samples
+        } else {
+            0
+        };
+        let mean_step = if m.all_samples > 0 {
+            m.all_sum_step_permille / m.all_samples
+        } else {
+            0
+        };
+        let first_avg = if m.all_first_half_n > 0 {
+            m.all_first_half_sum_rel / m.all_first_half_n
+        } else {
+            0
+        };
+        let second_avg = if m.all_second_half_n > 0 {
+            m.all_second_half_sum_rel / m.all_second_half_n
+        } else {
+            0
+        };
         let div = second_avg as i64 - first_avg as i64;
-        let stockout = if m.food_need_units > 0 { m.food_unmet_units * 1000 / m.food_need_units } else { 0 };
-        let backlog = if m.stock_samples > 0 { m.backlog_samples * 1000 / m.stock_samples } else { 0 };
-        let stab = if m.stability_n > 0 { m.stability_sum as f64 / m.stability_n as f64 } else { 0.0 };
+        let stockout = if m.food_need_units > 0 {
+            m.food_unmet_units * 1000 / m.food_need_units
+        } else {
+            0
+        };
+        let backlog = if m.stock_samples > 0 {
+            m.backlog_samples * 1000 / m.stock_samples
+        } else {
+            0
+        };
+        let stab = if m.stability_n > 0 {
+            m.stability_sum as f64 / m.stability_n as f64
+        } else {
+            0.0
+        };
         println!(
             "{} {} {} {} {:.3} {:.3} {:.3} {:.2} {} {} {} {} {} {} {} {} {:.1}",
             r.spec.name,

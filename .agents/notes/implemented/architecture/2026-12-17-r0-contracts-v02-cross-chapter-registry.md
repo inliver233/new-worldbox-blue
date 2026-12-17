@@ -48,9 +48,9 @@ Status: implemented
 
 ### 修订原因与边界
 
-- v0.2 保留 v0.1 全部已发布编号，只做追加（`SYS-008B..0091`、`TYPE-23..34`、`BEVY-01/ENV-01`）与数值口径修订，避免引用悬空；v0.2 吸收红队 P0 结论、主题审校 R2 修订、R1 变更记录 `r1-changes/CH-01/02/07/08/12.md`、I-01..I-03 verdict 与分册 open items。
+- **v0.2 保留 v0.1 全部已发布编号，只做追加（`SYS-008B..0091`、`TYPE-23..34`、`BEVY-01/ENV-01`）与数值口径修订，避免引用悬空；v0.2 吸收红队 P0 结论、主题审校 R2 修订、R1 变更记录 `r1-changes/CH-01/02/07/08/12.md`、I-01..I-03 verdict 与分册 open items。v0.3 不新增编号行语义，只闭合 `r0-v02-verification` 残留 P0×4＋P1×10（默认关闭/回退、锁步门控、EVO 持久分区、懒层哈希规范化、固定工作量配额、`Price(i64)` 等，见各行内注明的 v0.3 口径）。**
 - 引用语法强制 `〔R0:C-0x/行号〕`；各章不得重新定义字段偏移、位域、`SystemId`、crate 依赖、存档段号或预算数字。变更走 `INBOX.md` 的 `[CONTRACT-CHANGE]` → 主进程裁决 → 递增版本并在 §6 变更记录留痕。破坏性契约（`SystemId` 数值、段号、热层偏移、`wb_api` 公共字段）改需 major + 迁移器。
-- 关联决策笔记：[I-01/I-02/I-03 裁决](2026-12-17-ideas-lab-verdicts-i01-i02-i03.md)、[R1 主进程裁决 M-01…M-06](2026-12-17-r1-master-rulings-content-biome-art-script.md)、[知识体系交付物契约](2026-12-17-knowledge-deliverables-schema.md)。
+- 关联决策笔记：[I-01/I-02/I-03 裁决](2026-12-17-ideas-lab-verdicts-i01-i02-i03.md)、[R1 主进程裁决 M-01…M-06](2026-12-17-r1-master-rulings-content-biome-art-script.md)、[M-07/M-08 裁决（内容数据、哈希口径、Mod/D-23）](2026-12-18-r1-r2-rulings-content-hash-mod.md)、[知识体系交付物契约](2026-12-17-knowledge-deliverables-schema.md)。
 
 ## Alternatives considered
 
@@ -58,15 +58,16 @@ Status: implemented
 - **各章自定数字、多套口径并行（例如 13 §1.4 保留“C2 规则 10,000+”作为全项目口径，PB §3.3 保留 9 行预算，theme-02 保留“priority 降序 + 命中即 break”）** — 最强论据是各章 owner 最了解本域，写起来自然且不必等主进程。但同一字段/段号/预算在实现时会落到同一份代码上，多套口径就是潜在缺陷；因此本表接管唯一权威，内容规模口径按 M-01 分层、群系语义按 M-02 统一（见 [R1 裁决笔记](2026-12-17-r1-master-rulings-content-biome-art-script.md)）。
 - **不设 CONTRACTS-R0，直接以 DECISIONS-BASELINE 或 PERF_BUDGET 为唯一真源** — 最强论据是少维护一份文档、少一个版本号。但 DECISIONS-BASELINE 是语义裁决集合，PERF_BUDGET 只覆盖性能数字，二者都无法同时承载热层偏移、`SystemId` 数值、crate 依赖与存档段号；红队指出的 P0 恰恰是这两套“准契约”并存。故保留 R0 作为四表唯一权威，DECISIONS-BASELINE §4 改为索引。
 - **用 ECS（独立使用 `bevy_ecs`）作模拟内核数据库** — 最强论据是生态成熟、系统调度与查询开箱即用、减少自研基础设施。但 D-03 已裁决内核用显式 SoA 列 + 世代槽位 + 稳定 `u64` ID + 固定 8 阶段 + 定向事件/命令队列，ECS 只存在于 `wb_app` 视图层；把 ECS 当权威存储会把迭代顺序、槽位 ID 与可变借用带入确定性与存档边界，故不采用，只在 `wb_api` 契约层以纯类型对接视图实体。
+- **停在 v0.2，把核验残留 P0×4＋P1×10 留到 R2 逐章发现再改** — 最强论据是少一次版本修订、R1/R2 可立即并行。但残留（`INTEGRATE` 默认开无回退、锁步无 L2/内容哈希门控、`EVO` “离屏”违背镜头无关、懒层全零/未分配哈希不等价、墙钟三套固定工作量）会直接变成实现缺陷和确定性测试失败；故在 v0.3 一次性闭合，并以 `C-01/INV-09` 等行内注保留可追溯口径。
 
 ## Consequences
 
-- **收益**：跨章事实有单一权威与可机械解析的 `〔R0:...〕` 引用；v0.2 关闭红队列出的双契约、16 B 多口径、`wb_script` 冲突、段号撞号、8/9 阶段与 GAP-P17 六类 P0；`wb_script` 保留名 + `wb_data` 名称冻结让 I-01/I-03 裁决能直接落到 crate 表与依赖门禁；编号只追加 + 版本记录使旧引用不会悬空。
-- **代价与已知上限**：契约冻结后，变更要走 INBOX → 主进程裁决 → 版本号的往返，R1 章节遇到缺项不能“章内临时定义”；仍有大量 `[待实测 GAP-Pxx]`（2b 0.50 ms、2048² 8.00 ms、PathQueue 1.0 ms、存档压缩 8 MiB、渲染 128 MiB、`render-demo`/`script-bench` 结果），**设计冻结不等于实测达标**；`CONTRACTS-R0-SUMMARY.md` 当前仍标注 v0.1，需与主文件同步；`r0-v02-changes.md` 留痕与 §6 变更记录需保持同步。
+- **收益**：跨章事实有单一权威与可机械解析的 `〔R0:...〕` 引用；v0.2 关闭红队列出的双契约、16 B 多口径、`wb_script` 冲突、段号撞号、8/9 阶段与 GAP-P17 六类 P0；v0.3 进一步闭合核验残留（默认关闭/回退、锁步门控、EVO 持久分区、懒层哈希规范化、固定工作量配额、`Price(i64)` 等）；`wb_script` 保留名 + `wb_data` 名称冻结让 I-01/I-03 裁决能直接落到 crate 表与依赖门禁；编号只追加 + 版本记录使旧引用不会悬空。
+- **代价与已知上限**：契约冻结后，变更要走 INBOX → 主进程裁决 → 版本号的往返，R1 章节遇到缺项不能“章内临时定义”；仍有大量 `[待实测 GAP-Pxx]`（2b 0.50 ms、2048² 8.00 ms、PathQueue 1.0 ms、存档压缩 8 MiB、渲染 128 MiB、`render-demo`/`script-bench` 结果），**设计冻结不等于实测达标**；盘上版本号尚未完全同步——`CONTRACTS-R0.md` 头部已标 v0.3 但 §6 变更记录与文末仍写 v0.2，`CONTRACTS-R0-SUMMARY.md` 仍标 v0.2，需补 v0.3 行；`r0-v02-changes.md` 留痕与 §6 变更记录需保持同步。
 - **触发重访的信号**：`wb_headless bench` 或原型实测推翻 4.00 ms / 8.00 ms 分配或 PathQueue 1.0 ms 守卫；`EcoDynamic.aux` 启用；Mod 冲突/重排规则改变 `SystemId` 分配；或 R2 发现某章无法在不改公共契约的前提下表达其领域语义（走 major 版本与迁移器）。
 
 ## Verification
 
-- `synthesis/blueprint/CONTRACTS-R0.md` 头部版本为 v0.2，§1.2 含 `size_of`/`align_of` 断言与 12 字段偏移表（`C-01/H-01..H-12`），§2.1 列出 8 阶段 + `Publish` 子步（`C-02/STAGE-*`），§2.2 有 71 行 `SystemId`（含 `SYS-008B..0091`），§3.1 为 13 active + 1 保留名，§3.4 段 0–22，§4.2 为 2.32/4.00 ms 表与 §4.2.1 GAP-P17 裁定，§6 为变更记录。
-- `DECISIONS-BASELINE.md` §4 已改为索引；`CONFLICT_ADJUDICATION.md` §5/§E 与 `SHARED_CONTEXT.md` §9 的裁决与四表一致。
+- `synthesis/blueprint/CONTRACTS-R0.md` 头部版本已标 v0.3（v0.2 终稿 + v0.3 闭合口径落盘；§6 变更记录表与文末仍旧 v0.2 待补）；§1.2 含 `size_of`/`align_of` 断言与 12 字段偏移表（`C-01/H-01..H-12`），§1.7 有 `C-01/INV-09` 懒层哈希规范化，§2.1 列出 8 阶段 + `Publish` 子步（`C-02/STAGE-*`），§2.2 有 **74 行** `SystemId`（含 `SYS-008B..0091` 与 `SYS-0092..0094` `RELATION/MOOD/REPRO`），§2.3 时间轮 `WHEEL_BUCKETS = 4096`，§3.1 为 13 active + 1 保留名，§3.4 段 0–22，§4.2 为常规 2.32 / 峰值 4.00 ms 表与 §4.2.1 GAP-P17 裁定（规划峰值 0.80＝4u 0.30＋4p 0.50；PathQueue 1.0 峰值上限/常规 0.2–0.4 摊销），§6 为变更记录（目前仅 v0.1/v0.2 行）。
+- `DECISIONS-BASELINE.md` §4 已改为索引；`CONFLICT_ADJUDICATION.md` §5/§E 与 `SHARED_CONTEXT.md` §9/§10/§11 的裁决与四表一致。
 - 跨笔记链接由 `npm run verify-notes`（tree/format/archived 三线）校验通过。

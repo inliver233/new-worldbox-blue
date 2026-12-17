@@ -91,22 +91,22 @@ pub const TARGET_PER_1000_POP: [i32; GOOD_COUNT] = [
 
 /// 每周期每 1000 人口的最终消费（食物见 `FOOD_GOODS`；此处为非食物磨损/消费，单位：件/周期）。
 pub const CONSUME_PER_1000_POP: [i32; GOOD_COUNT] = [
-    0,   // Grain（由 FOOD_GOODS 计）
-    0,   // Flour
-    0,   // Bread
-    0,   // Meat
-    0,   // Fish
-    60,  // Hide：皮革磨损 6 件/100 人/周期（与 HuntMeat 副产物平衡：0.1P = 0.06P + 2×0.02P）
-    0,   // Wood
-    0,   // Plank
-    20,  // Stone：建筑/维护磨损 2 件/100 人/周期（使石料有稳定需求与基准价均衡）
-    0,   // Ore
-    0,   // Ingot
-    10,  // Tool：1 件/100 人/周期
-    20,  // Cloth：2 件/100 人/周期
-    0,   // Coin
-    10,  // Medicine：1 件/100 人/周期
-    20,  // Wine：2 件/100 人/周期
+    0,  // Grain（由 FOOD_GOODS 计）
+    0,  // Flour
+    0,  // Bread
+    0,  // Meat
+    0,  // Fish
+    60, // Hide：皮革磨损 6 件/100 人/周期（与 HuntMeat 副产物平衡：0.1P = 0.06P + 2×0.02P）
+    0,  // Wood
+    0,  // Plank
+    20, // Stone：建筑/维护磨损 2 件/100 人/周期（使石料有稳定需求与基准价均衡）
+    0,  // Ore
+    0,  // Ingot
+    10, // Tool：1 件/100 人/周期
+    20, // Cloth：2 件/100 人/周期
+    0,  // Coin
+    10, // Medicine：1 件/100 人/周期
+    20, // Wine：2 件/100 人/周期
 ];
 
 /// 定长商品表：`[T; 16]`，零堆分配。

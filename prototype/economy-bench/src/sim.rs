@@ -20,6 +20,7 @@ pub const TAX_RATE_PERMILLE: u16 = 100; // 10% 人头税率（0–30% 区间内�
 pub const POLL_UNIT_Q12: i64 = Q12; // 每成人每年 1 粮当量
 pub const WORKER_SHARE_PERMILLE: u32 = 500; // 50% 人口为生产者
 pub const SPECIALTY_LABOR_PERMILLE: u16 = 700; // 专精商品劳动 70%
+pub const SPECIALTY_ANCHOR_PERMILLE: u16 = 750; // 专精商品本地成本锚 = 基准价 × 0.75
 pub const TRADE_MARGIN_PERMILLE: i64 = 150; // 运输+风险 15%
 pub const TRADE_TARIFF_PERMILLE: i64 = 50; // 关税 5%
 pub const MAX_BATCHES_PER_ORDER: u16 = 4;
@@ -190,7 +191,15 @@ impl Settlement {
             }
             let price = self.market.price[g].max(1) as i64;
             let base = BASE_PRICE_Q12[g as usize] as i64;
-            let ratio_q12 = ((price << 12) / base).clamp(PRICE_ELASTIC_MIN_Q12, PRICE_ELASTIC_MAX_Q12);
+            // 本地成本锚：专精商品劳动成本 70% → 锚价 = 基准价 × 0.75（其余 = 基准价）；
+            // 价格弹性目标 = target × clamp(price / anchor, 0.75, 1.5)。
+            let anchor = if g == self.specialty {
+                base * SPECIALTY_ANCHOR_PERMILLE as i64 / 1000
+            } else {
+                base
+            };
+            let ratio_q12 =
+                ((price << 12) / anchor).clamp(PRICE_ELASTIC_MIN_Q12, PRICE_ELASTIC_MAX_Q12);
             let plan_target = ((base_target as i64 * ratio_q12) >> 12).max(1) as i32;
             let plan_floor = plan_target; // order-up-to-target：projected < plan_target 即补货到 plan_target
             let ceiling = self.market.ceiling[g];
@@ -234,7 +243,8 @@ impl Settlement {
         for &(g, _) in &FOOD_GOODS {
             food_stock += self.market.stock[g] as i64;
             food_target += self.market.target[g] as i64;
-            food_unmet += (self.consumed_need_cycle[g] - self.consumed_actual_cycle[g]).max(0) as i64;
+            food_unmet +=
+                (self.consumed_need_cycle[g] - self.consumed_actual_cycle[g]).max(0) as i64;
         }
         let ratio_permille = if food_target > 0 {
             (food_stock * 1000 / food_target).clamp(0, 1500)
@@ -602,7 +612,11 @@ impl Sim {
     }
 
     fn try_trade(&mut self, seller: usize, buyer: usize, g: GoodId) {
-        let (lo, hi) = if seller < buyer { (seller, buyer) } else { (buyer, seller) };
+        let (lo, hi) = if seller < buyer {
+            (seller, buyer)
+        } else {
+            (buyer, seller)
+        };
         let (left, right) = self.settlements.split_at_mut(hi);
         let s = &mut left[lo];
         let b = &mut right[0];
@@ -616,8 +630,9 @@ impl Sim {
         if diff <= unit_cost {
             return;
         }
-        let floor_s = s.market.floor[g];
-        let avail = s.market.stock[g] - floor_s;
+        // 卖方保留库存 = target/2（floor==target 时为订货点的一半），超出部分可出口
+        let reserve_s = s.market.target[g] / 2;
+        let avail = s.market.stock[g] - reserve_s;
         if avail <= 0 {
             return;
         }
@@ -891,12 +906,13 @@ impl Sim {
             for g in 0..GOOD_COUNT {
                 let l = &s.ledger;
                 let lhs = s.market.stock.as_array()[g] as i64 + s.wip_inputs.as_array()[g] as i64;
-                let rhs = l.initial.as_array()[g] + l.produced.as_array()[g] + l.imported.as_array()[g]
-                    - l.inputs_consumed.as_array()[g]
-                    - l.pop_consumed.as_array()[g]
-                    - l.exported.as_array()[g]
-                    - l.taxed.as_array()[g]
-                    - l.lost.as_array()[g];
+                let rhs =
+                    l.initial.as_array()[g] + l.produced.as_array()[g] + l.imported.as_array()[g]
+                        - l.inputs_consumed.as_array()[g]
+                        - l.pop_consumed.as_array()[g]
+                        - l.exported.as_array()[g]
+                        - l.taxed.as_array()[g]
+                        - l.lost.as_array()[g];
                 if lhs != rhs {
                     return Err(format!(
                         "conservation mismatch s{} g{} {}: stock+wip={} ledger={}",
@@ -904,10 +920,20 @@ impl Sim {
                     ));
                 }
                 if s.market.stock.as_array()[g] < 0 {
-                    return Err(format!("negative stock s{} g{}: {}", s.id, g, s.market.stock.as_array()[g]));
+                    return Err(format!(
+                        "negative stock s{} g{}: {}",
+                        s.id,
+                        g,
+                        s.market.stock.as_array()[g]
+                    ));
                 }
                 if s.wip_inputs.as_array()[g] < 0 {
-                    return Err(format!("negative wip s{} g{}: {}", s.id, g, s.wip_inputs.as_array()[g]));
+                    return Err(format!(
+                        "negative wip s{} g{}: {}",
+                        s.id,
+                        g,
+                        s.wip_inputs.as_array()[g]
+                    ));
                 }
                 // 配方台账：输入/输出与配方定义 × 批数一致
                 let mut exp_in = 0i64;
@@ -944,7 +970,9 @@ impl Sim {
                 return Err(format!("inflight_outputs mismatch s{}", s.id));
             }
             // 税账：assessed = collected + written_off
-            if s.ledger.tax_assessed_q12 != s.ledger.tax_collected_q12 + s.ledger.tax_written_off_q12 {
+            if s.ledger.tax_assessed_q12
+                != s.ledger.tax_collected_q12 + s.ledger.tax_written_off_q12
+            {
                 return Err(format!("tax ledger mismatch s{}", s.id));
             }
             if s.market.treasury < 0 {
@@ -961,7 +989,8 @@ impl Sim {
         let mut tax_collected = 0i64;
         for s in &self.settlements {
             for g in 0..GOOD_COUNT {
-                net.as_array_mut()[g] += s.ledger.imported.as_array()[g] - s.ledger.exported.as_array()[g];
+                net.as_array_mut()[g] +=
+                    s.ledger.imported.as_array()[g] - s.ledger.exported.as_array()[g];
             }
             treasury_sum += s.market.treasury;
             treasury_init += s.pop as i64 * INITIAL_TREASURY_PER_POP_Q12;

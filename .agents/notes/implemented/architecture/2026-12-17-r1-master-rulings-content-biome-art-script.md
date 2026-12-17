@@ -68,4 +68,4 @@ D-07 不变：**后者覆盖**——`priority` 升序；无条件兜底 `meadow`
 
 - 裁决存档：`synthesis/blueprint/SHARED_CONTEXT.md` §9（M-01…M-06）、`synthesis/CONFLICT_ADJUDICATION.md` §E 更新（M-05/WASM 口径）；`synthesis/blueprint/INBOX.md` 的 r1-ch01/r1-ch04/ext-aiart/content-bestiary 条目为上报来源。
 - 依据文件：`synthesis/blueprint/ART_CONTENT_PIPELINE_PLAN.md`（D-ART-02/07/08、palette_lint、ART-T21）、`synthesis/blueprint/CONTENT_BESTIARY_EXPANDED.md` 与 `data/creatures.sample.ron`、`synthesis/blueprint/ext-research-ai-pixel-art-2d-presentation.md`（AP-01…AP-24）、`synthesis/blueprint/ext-research-pixelfx.md`（PF-01…PF-24）。
-- 关联笔记：[R0 四表契约](2026-12-17-r0-contracts-v02-cross-chapter-registry.md)、[IDEAS LAB 裁决](2026-12-17-ideas-lab-verdicts-i01-i02-i03.md)；`npm run verify-notes` 全绿。
+- 关联笔记：[R0 四表契约](2026-12-17-r0-contracts-v02-cross-chapter-registry.md)、[IDEAS LAB 裁决](2026-12-17-ideas-lab-verdicts-i01-i02-i03.md)、[M-07/M-08 后续裁决（内容数据第二批、R2 过渡期）](2026-12-18-r1-r2-rulings-content-hash-mod.md)；`npm run verify-notes` 全绿。

@@ -406,40 +406,72 @@ fn bench(args: &[String]) {
         );
     }
 
-    // ---- F. rehydro_full: dam a Trunk+ river ----
+    // ---- F. rehydro_full: dam a Trunk+ river (3-cell cross-section) ----
     println!("\n=== F. rehydro_full (dam a Trunk+ river, 1024² watershed seed=3271) ===");
     {
         let p = GenParams { size: 1024, seed: 3271, style: Style::Watershed, threads: 1, ..GenParams::default() };
         let base = run_pipeline(&p);
-        let mut dam: Option<usize> = None;
-        for i in 0..base.n() {
-            if base.water[i] > 0 && (base.flags[i] & worldgen_bench::hot::FLAG_FRESH) != 0 {
-                let lvl = base.flow_dir[i] & 0x1F;
-                let rc = worldgen_bench::hot::river_class(base.flow_dir[i], base.gen_t);
-                if rc >= worldgen_bench::hot::RiverClass::Trunk && lvl > 0 {
-                    dam = Some(i);
-                    break;
+        let w = base.w as usize;
+        let h = base.h as usize;
+        let mut site: Option<(usize, Vec<usize>)> = None;
+        let mut probe = base.clone();
+        'outer: for i in 0..base.n() {
+            if !(base.water[i] > 0
+                && base.flags[i] & worldgen_bench::hot::FLAG_FRESH != 0
+                && worldgen_bench::hot::river_class(base.flow_dir[i], base.gen_t)
+                    >= worldgen_bench::hot::RiverClass::Trunk)
+            {
+                continue;
+            }
+            let (dx, dy) = worldgen_bench::hot::DIR8[(base.flow_dir[i] >> 5) as usize];
+            let (px, py) = (-dy, dx);
+            let x = (i % w) as i32;
+            let y = (i / w) as i32;
+            let mut cells = vec![i];
+            for k in [-1i32, 1] {
+                let nx = x + px * k;
+                let ny = y + py * k;
+                if nx >= 0 && ny >= 0 && nx < w as i32 && ny < h as i32 {
+                    cells.push(ny as usize * w + nx as usize);
                 }
             }
+            if cells.len() < 3 {
+                continue;
+            }
+            probe = base.clone();
+            for &c in &cells {
+                probe.rock[c] += 80;
+            }
+            let _ = rehydro_full(&mut probe, 1);
+            let grew = probe.stats.fresh_cells > base.stats.fresh_cells
+                || probe.stats.lake_cells > base.stats.lake_cells
+                || probe.stats.pond_cells > base.stats.pond_cells;
+            if grew {
+                site = Some((i, cells));
+                break 'outer;
+            }
         }
-        let dam = dam.expect("no Trunk+ river found");
+        let (dam, cells) = site.expect("no dam site formed pond/lake");
         let x = dam as u32 % base.w;
         let y = dam as u32 / base.w;
-        let water_before = base.stats.fresh_cells;
-        let lake_before = base.stats.lake_cells;
         let mut times: Vec<f64> = Vec::new();
-        let mut water_after = 0;
-        let mut lake_after = 0;
         let mut restored_eq = false;
+        let mut fresh_after = 0;
+        let mut lake_after = 0;
+        let mut pond_after = 0;
         for _ in 0..3 {
             let mut wm = base.clone();
-            wm.rock[dam] += 40; // +4 m dam
+            for &c in &cells {
+                wm.rock[c] += 80;
+            }
             let ms = rehydro_full(&mut wm, 1);
             times.push(ms);
-            water_after = wm.stats.fresh_cells;
+            fresh_after = wm.stats.fresh_cells;
             lake_after = wm.stats.lake_cells;
-            // restore
-            wm.rock[dam] -= 40;
+            pond_after = wm.stats.pond_cells;
+            for &c in &cells {
+                wm.rock[c] -= 80;
+            }
             let _ = rehydro_full(&mut wm, 1);
             restored_eq = wm.water == base.water
                 && wm.flow_dir == base.flow_dir
@@ -449,8 +481,8 @@ fn bench(args: &[String]) {
                 && wm.header.content_hash == base.header.content_hash;
         }
         println!(
-            "dam cell=({},{}) rock+40dm: fresh_before={} fresh_after={} lakes_before={} lakes_after={} restored_byte_equal={} rehydro_full_ms(median3)={:.3}",
-            x, y, water_before, water_after, lake_before, lake_after, restored_eq, median3(times)
+            "dam cross-section at ({},{}) +80dm x{} cells: fresh {} -> {}, lakes {} -> {}, ponds {} -> {}, restored_byte_equal={}, rehydro_full_ms(median3)={:.3}",
+            x, y, cells.len(), base.stats.fresh_cells, fresh_after, base.stats.lake_cells, lake_after, base.stats.pond_cells, pond_after, restored_eq, median3(times)
         );
     }
     println!("\nRUN_DONE");

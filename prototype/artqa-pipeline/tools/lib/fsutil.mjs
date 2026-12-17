@@ -1,6 +1,7 @@
 // Small fs / path helpers shared by tools and tests.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -69,11 +70,14 @@ export function parseArgs(argv) {
 
 /** Hardware/context banner used in results files. */
 export function hostBanner() {
-  const os = await0();
-  return os;
-}
-
-function await0() {
-  // intentionally sync wrapper without importing node:os twice
-  return globalThis.__wbHost || null;
+  const cpus = os.cpus();
+  const cpu = cpus.length ? cpus[0].model.trim() : 'unknown-cpu';
+  return {
+    cpu,
+    cores: cpus.length,
+    memGiB: +(os.totalmem() / 1024 ** 3).toFixed(1),
+    os: `${os.type()} ${os.release()} (${os.arch()})`,
+    node: process.version,
+    v8: process.versions.v8,
+  };
 }

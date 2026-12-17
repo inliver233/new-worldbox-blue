@@ -258,7 +258,11 @@ mod tests {
             assert!(r.labor_ticks > 0);
             let out_sum: i32 = r.outputs.iter().sum();
             assert!(out_sum > 0, "recipe {} has no outputs", r.name);
-            assert!(r.outputs[r.output_good] > 0, "{} primary output missing", r.name);
+            assert!(
+                r.outputs[r.output_good] > 0,
+                "{} primary output missing",
+                r.name
+            );
             // 输入/输出数量非负
             assert!(r.inputs.iter().all(|&v| v >= 0));
             assert!(r.outputs.iter().all(|&v| v >= 0));
@@ -290,7 +294,10 @@ mod tests {
             }
             if let Some(ridx) = PRODUCER_RECIPE[g] {
                 let r = &RECIPES[ridx as usize];
-                assert!(r.outputs[g as GoodId] > 0, "producer for {g} does not output it");
+                assert!(
+                    r.outputs[g as GoodId] > 0,
+                    "producer for {g} does not output it"
+                );
             }
         }
         // Hide 为副产物，不单独派单（避免与 Meat 双驱动过产）

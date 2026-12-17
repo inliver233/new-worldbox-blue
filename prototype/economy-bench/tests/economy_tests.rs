@@ -1,7 +1,7 @@
 //! 集成测试：配方守恒、价格上下限、无负库存、确定性、市场无溢出、稳态价格有界、
 //! T0 取单/扣料/完工、T2 贸易守恒、T3 税/稳定度、冲击—恢复。
 
-use economy_bench::bench::{determinism_check, run_shock, SEED};
+use economy_bench::bench::{SEED, determinism_check, run_shock};
 use economy_bench::goods::*;
 use economy_bench::market::*;
 use economy_bench::recipe::*;
@@ -23,12 +23,27 @@ fn recipe_ledger_conservation_over_long_run() {
             }
         }
     }
-    sim.check_conservation().expect("conservation identity must hold");
+    sim.check_conservation()
+        .expect("conservation identity must hold");
     // 账本确有生产/消费发生（不是空跑）
-    let total_batches: u64 = sim.settlements.iter().map(|s| s.ledger.recipe_batches.iter().sum::<u64>()).sum();
-    let total_produced: i64 = sim.settlements.iter().map(|s| s.ledger.produced.iter().sum::<i64>()).sum();
-    assert!(total_batches > 100, "expected production batches, got {total_batches}");
-    assert!(total_produced > 100, "expected produced units, got {total_produced}");
+    let total_batches: u64 = sim
+        .settlements
+        .iter()
+        .map(|s| s.ledger.recipe_batches.iter().sum::<u64>())
+        .sum();
+    let total_produced: i64 = sim
+        .settlements
+        .iter()
+        .map(|s| s.ledger.produced.iter().sum::<i64>())
+        .sum();
+    assert!(
+        total_batches > 100,
+        "expected production batches, got {total_batches}"
+    );
+    assert!(
+        total_produced > 100,
+        "expected produced units, got {total_produced}"
+    );
 }
 
 #[test]
@@ -54,9 +69,22 @@ fn recipe_inputs_equal_outputs_in_ledger_for_each_recipe() {
         }
         // 8 类必测配方：食物/木材/石料/工具/布/药/酒/铁
         let ran = |name: &str| -> bool {
-            RECIPES.iter().position(|r| r.name == name).map(|i| s.ledger.recipe_batches[i] > 0).unwrap_or(false)
+            RECIPES
+                .iter()
+                .position(|r| r.name == name)
+                .map(|i| s.ledger.recipe_batches[i] > 0)
+                .unwrap_or(false)
         };
-        for need in ["BakeBread", "SawPlank", "QuarryStone", "ForgeTool", "WeaveCloth", "BrewMedicine", "BrewWine", "SmeltIngot"] {
+        for need in [
+            "BakeBread",
+            "SawPlank",
+            "QuarryStone",
+            "ForgeTool",
+            "WeaveCloth",
+            "BrewMedicine",
+            "BrewWine",
+            "SmeltIngot",
+        ] {
             assert!(ran(need), "recipe {need} did not run");
         }
     }
@@ -83,7 +111,10 @@ fn price_step_bounds_direction_and_extremes() {
     for &(s, d) in cases {
         for &cur in &[min, 1, 4096, max, i32::MAX, 0, -100] {
             let out = price_step(Price(cur), s, d);
-            assert!((min..=max).contains(&out.0), "out of bounds cur={cur} s={s} d={d} -> {out:?}");
+            assert!(
+                (min..=max).contains(&out.0),
+                "out of bounds cur={cur} s={s} d={d} -> {out:?}"
+            );
         }
     }
     // 方向（供需相等时近似不变，见 market.rs 单测的 1 Q12 偏置说明）
@@ -138,7 +169,10 @@ fn determinism_same_seed_byte_identical_different_seed_differs() {
     let det = determinism_check(SEED, 4, 600, 6_000);
     assert!(det.identical, "same-seed instances must be byte-identical");
     assert_eq!(det.hash_a, det.hash_b);
-    assert!(det.different_seed_differs, "different seed must change state");
+    assert!(
+        det.different_seed_differs,
+        "different seed must change state"
+    );
     assert!(det.conservation_ok);
     assert!(det.bytes > 1000);
 }
@@ -155,12 +189,19 @@ fn steady_state_prices_bounded_and_converge() {
     assert!(m.all_samples > 10_000);
     let mean_rel = m.all_sum_rel_dev_permille / m.all_samples;
     assert!(mean_rel <= 100, "mean rel dev {mean_rel}‰ too large");
-    assert!(m.all_max_rel_dev_permille <= 1000, "max rel dev {}‰ too large", m.all_max_rel_dev_permille);
+    assert!(
+        m.all_max_rel_dev_permille <= 1000,
+        "max rel dev {}‰ too large",
+        m.all_max_rel_dev_permille
+    );
     // 不发散：后半均值与前半均值差 ≤ 50‰
     let first = m.all_first_half_sum_rel / m.all_first_half_n.max(1);
     let second = m.all_second_half_sum_rel / m.all_second_half_n.max(1);
     let diff = (second as i64 - first as i64).abs();
-    assert!(diff <= 50, "steady-state drift: first={first}‰ second={second}‰");
+    assert!(
+        diff <= 50,
+        "steady-state drift: first={first}‰ second={second}‰"
+    );
     // 逐商品：所有活跃商品价格在 [MIN, MAX]；非副产物商品均值在基准价 ±5% 内
     for g in 0..GOOD_COUNT {
         if !ACTIVE_GOOD[g] {
@@ -174,14 +215,30 @@ fn steady_state_prices_bounded_and_converge() {
         let rel = (mean_price - base).abs() * 1000 / base;
         if g == HIDE as usize {
             // 副产物：允许更大偏差（实测 0.7–0.8×），但必须有界
-            assert!(rel <= 500, "by-product {} mean rel dev {rel}‰", GOOD_NAMES[g]);
+            assert!(
+                rel <= 500,
+                "by-product {} mean rel dev {rel}‰",
+                GOOD_NAMES[g]
+            );
         } else {
-            assert!(rel <= 60, "{} mean price {mean_price} deviates {rel}‰ from base {base}", GOOD_NAMES[g]);
+            assert!(
+                rel <= 60,
+                "{} mean price {mean_price} deviates {rel}‰ from base {base}",
+                GOOD_NAMES[g]
+            );
         }
     }
     // 缺货率与积压率有界
-    let stockout = if m.food_need_units > 0 { m.food_unmet_units * 1000 / m.food_need_units } else { 0 };
-    let backlog = if m.stock_samples > 0 { m.backlog_samples * 1000 / m.stock_samples } else { 0 };
+    let stockout = if m.food_need_units > 0 {
+        m.food_unmet_units * 1000 / m.food_need_units
+    } else {
+        0
+    };
+    let backlog = if m.stock_samples > 0 {
+        m.backlog_samples * 1000 / m.stock_samples
+    } else {
+        0
+    };
     assert!(stockout <= 5, "stockout {stockout}‰");
     assert!(backlog <= 100, "backlog {backlog}‰");
 }
@@ -199,7 +256,12 @@ fn t0_claim_deducts_inputs_and_completes() {
     s.ledger = Ledger::default();
     s.ledger.initial = GoodMap::from_fn(|g| s.market.stock.as_array()[g] as i64);
     let ridx = RECIPES.iter().position(|r| r.name == "SawPlank").unwrap();
-    s.orders.push(Order { good: PLANK, recipe: ridx as u8, batches: 2, labor_ticks: RECIPES[ridx].labor_ticks });
+    s.orders.push(Order {
+        good: PLANK,
+        recipe: ridx as u8,
+        batches: 2,
+        labor_ticks: RECIPES[ridx].labor_ticks,
+    });
     s.inflight_outputs[PLANK] = 2;
     sim.step_workers();
     let s = &sim.settlements[0];
@@ -219,7 +281,8 @@ fn t0_claim_deducts_inputs_and_completes() {
     assert_eq!(s.ledger.produced[PLANK], 2);
     assert_eq!(s.ledger.inputs_consumed[WOOD], 2);
     assert_eq!(s.inflight_outputs[PLANK], 0);
-    sim.check_conservation().expect("conservation after manual job");
+    sim.check_conservation()
+        .expect("conservation after manual job");
 }
 
 #[test]
@@ -249,7 +312,13 @@ fn t0_restock_respects_target_and_ceiling() {
             GOOD_NAMES[g as usize]
         );
         if s.market.target[g] > 0 && PRODUCER_RECIPE[g as usize].is_some() {
-            assert!(projected >= s.market.target[g], "projected {} below target {} for {}", projected, s.market.target[g], GOOD_NAMES[g as usize]);
+            assert!(
+                projected >= s.market.target[g],
+                "projected {} below target {} for {}",
+                projected,
+                s.market.target[g],
+                GOOD_NAMES[g as usize]
+            );
         }
     }
     // 库存已充足（= ceiling）→ 不应再派单
@@ -258,7 +327,10 @@ fn t0_restock_respects_target_and_ceiling() {
     s.inflight_outputs = GoodMap::default();
     s.market.stock = GoodMap::from_fn(|g| s.market.ceiling.as_array()[g]);
     s.plan_restock();
-    assert!(s.orders.is_empty(), "no orders should be created at ceiling");
+    assert!(
+        s.orders.is_empty(),
+        "no orders should be created at ceiling"
+    );
 }
 
 #[test]
@@ -274,7 +346,8 @@ fn t2_trade_moves_goods_and_treasury_conserves() {
         s1.market.price[GRAIN] = BASE_PRICE_Q12[GRAIN as usize] * 2;
         s0.market.stock[GRAIN] = s0.market.target[GRAIN] * 2;
         s1.market.stock[GRAIN] = s1.market.target[GRAIN] / 2;
-        s1.market.treasury = s1.pop as i64 * INITIAL_TREASURY_PER_POP_Q12;
+        // 两聚落初始国库合计保持不变：把 0 的份额挪给 1（s0=0，s1=2×pop×1 粮当量）
+        s1.market.treasury = 2 * s1.pop as i64 * INITIAL_TREASURY_PER_POP_Q12;
         s0.market.treasury = 0;
         s0.start_stock = s0.market.stock;
         s1.start_stock = s1.market.stock;
@@ -303,11 +376,18 @@ fn t2_trade_moves_goods_and_treasury_conserves() {
     let t0 = sim.settlements[0].market.treasury;
     let t1 = sim.settlements[1].market.treasury;
     // 发生了贸易：0 的粮食减少（消费 + 出口），1 的粮食增加（进口 - 消费）；国库从 1 流向 0
-    assert!(sim.settlements[0].stats.trade_count > 0, "trade should fire on 4× price gap");
+    assert!(
+        sim.settlements[0].stats.trade_count > 0,
+        "trade should fire on 4× price gap"
+    );
     assert!(sim.settlements[0].stats.trade_units > 0);
     assert!(t0 > t0_before, "seller treasury must increase");
     assert!(t1 < t1_before, "buyer treasury must decrease");
-    assert_eq!(t0 - t0_before, t1_before - t1, "trade payment must conserve");
+    assert_eq!(
+        t0 - t0_before,
+        t1_before - t1,
+        "trade payment must conserve"
+    );
     // 总粮食守恒（贸易净额为零；消费另计）
     let _ = (g0_before, g1_before, g0, g1);
     sim.check_conservation().expect("conservation after trade");
@@ -341,8 +421,22 @@ fn shock_harvest_and_epidemic_recovers_and_conserves() {
     let r = run_shock(SEED);
     assert!(r.conservation_ok);
     assert!(r.lost_units > 0);
-    assert!(r.peak_ratio_permille > r.pre_ratio_permille + 500, "price must spike: pre={} peak={}", r.pre_ratio_permille, r.peak_ratio_permille);
-    assert!(r.stockout_cycles > 0, "epidemic+harvest should cause stockouts");
-    assert!(r.recovery_cycles >= 0, "price must recover within 500 cycles");
-    assert!((r.post_last50_ratio_permille - r.pre_ratio_permille).abs() <= 100, "post-shock price should return near pre-shock");
+    assert!(
+        r.peak_ratio_permille > r.pre_ratio_permille + 500,
+        "price must spike: pre={} peak={}",
+        r.pre_ratio_permille,
+        r.peak_ratio_permille
+    );
+    assert!(
+        r.stockout_cycles > 0,
+        "epidemic+harvest should cause stockouts"
+    );
+    assert!(
+        r.recovery_cycles >= 0,
+        "price must recover within 500 cycles"
+    );
+    assert!(
+        (r.post_last50_ratio_permille - r.pre_ratio_permille).abs() <= 100,
+        "post-shock price should return near pre-shock"
+    );
 }

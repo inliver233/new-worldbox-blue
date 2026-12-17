@@ -742,6 +742,11 @@
       "id": "qa",
       "probe": "demo_validation_sync",
       "status": "dispatched"
+    },
+    {
+      "id": "doc",
+      "probe": "toolchain_decisions",
+      "status": "dispatched"
     }
   ]
 }

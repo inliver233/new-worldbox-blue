@@ -838,6 +838,7 @@ impl Gen {
         self.step5_flood();
         self.step6_flux();
         self.step7_rivers();
+        self.step8_coast();
         self.step14_fresh();
         self.step11_biome();
         self.step12_transition();

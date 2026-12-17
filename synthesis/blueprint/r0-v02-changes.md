@@ -121,7 +121,7 @@
 
 ## 6. 待 R2 裁决清单（v0.2 未裁，留 R2/主进程）
 
-> 来源：CH-01/02/07/08/12 open、vol-01/05/06 open items、QA 红队 P0/P1、I-01/I-02/I-03 后续项。以下事项 v0.2 未作新裁决，R2 前由主进程/owner 章处理。
+> 来源：CH-01/02/07/08/12 open、vol-01/05/06 open items、QA 红队 P0/P1、I-01/I-02/I-03 后续项。以下事项 v0.2 未作新裁决，R2 前由主进程/owner 章处理。**v0.3 状态更新（见 `r0-v03-changes.md`）**：P5（`CELL=4` 冻结/16×16 Phase 2 重访）、P6（D-02r 积分默认关）、P7（D-04r 锁步门控）、P8 中 D-07 部分（D-07r 改写）、P9 中 `world_hash` 规范化/Q12 位宽/LOD 命名已闭合；**P8 群系语义与 P10 内容规模已由 `SHARED_CONTEXT.md` §9 M-02/M-01 裁决（仅余落地核对）**；其余仍见 `r0-v03-changes.md` §4。
 
 | # | 事项 | 来源/依据 | 建议 owner/验证 |
 |---:|---|---|---|
@@ -129,12 +129,12 @@
 | P2 | `JOB_CLAIM` 周期 4（R0 `SYS-0034`）vs R-HL §3.7 周期 1；07 章预算 0.45 ms 待实测 | CH-07 OQ-07-01/4；GAP-P09 | 07/13/12 |
 | P3 | `CommandKind` 动作类型集合与 `Issuer` 边界（12 章扩展 `AutoSave/RecordReplay/SetReplayMarker/...`）；`Change` 标签完整集合 | CH-02 open 2；CH-12 §5 | 10/12 |
 | P4 | GAP-P15：2b 元素层 0.50 ms 是否成立（估算 0.6–1.3 ms）、气候粗格 <2 ms；是否拆 2a/2b 或调数 | R0-OPEN-02；vol-01/05；QA 红队 | 19/04/13；GAP-P15 |
-| P5 | 2b 元素层 `ElemChunk` 布局/内存口径（4 B/格 vs 10/24 种）与粗格场 `CELL=4` vs 16×16 | QA 红队 P1；vol-05 | 19/13 |
-| P6 | D-02 积分等价：`INTEGRATE` 默认关/严格等价才启用/fallback=DeferredSettlement（12 章已写默认 P1 不开积分）；误差界与 D9 哈希相等不可兼得 | QA 红队 P0④；vol-05 open 5；CH-12 §4 | 04/12/13 |
-| P7 | D-04 锁步门控（L2/内容哈希门控）与按档 `max_snapshot_bytes`/48 KiB×120 s 对 64 MiB 重连超时 | QA 红队 P0④；vol-05 open 10 | 23/12 |
+| P5 | 2b 元素层 `ElemChunk` 布局/内存口径（4 B/格 vs 10/24 种）与粗格场 `CELL=4` vs 16×16 | QA 红队 P1；vol-05 | **v0.3 已闭合**：`CELL=4` 冻结、16×16 列 Phase 2 重访；`ElemChunk` 4 B/格/v1 24 种；19/13 |
+| P6 | D-02 积分等价：`INTEGRATE` 默认关/严格等价才启用/fallback=DeferredSettlement；误差界与 D9 哈希相等不可兼得 | QA 红队 P0④；vol-05 open 5；CH-12 §4 | **v0.3 已闭合（D-02r，§F-14）** |
+| P7 | D-04 锁步门控（L2/内容哈希门控）与按档 `max_snapshot_bytes`/重连超时 | QA 红队 P0④；vol-05 open 10 | **v0.3 已闭合（D-04r，`C-03/NET-01`，§F-15）** |
 | P8 | D-07 内部矛盾：Auto-Evo-lite “默认不跑” vs 预热；群系语义“后者覆盖、rocky-wasteland 首位” vs theme-02/vol-02 “priority+命中即 break”；grazed 10 vs 4 tick；随机缺 step/排序归约；“离屏”与镜头无关 | QA 红队 P0⑤/P1；vol-04 | 04/10/02；D-07 重访 |
 | P9 | `world_hash` 空块规范化；D-05 Q12 `i32` 溢出；T3 稳定度双写；09/15 共享账本；L1/L2/L3 命名冲突（确定性与 LOD 同名）；`DAY_TICKS` 双历法 | QA 红队 P1 | 12/08/04/06 |
-| P10 | 13 §1.4 内容档 C1/C2（150 物种/300+；规则 10,000+）vs 01 X 系列（120 最低门槛；规则 20,000–50,000） | CH-01 OQ-01-03；INBOX r1-ch01；GAP-02/Q-04 | 01/13/16/20 |
+| P10 | 13 §1.4 内容档 C1/C2 vs 01 X 系列 | CH-01 OQ-01-03；INBOX r1-ch01 | **已由 M-01 裁决（SHARED_CONTEXT §9）**；仅余 13 §1.4 加注落地（R2） |
 | P11 | 里程碑编号三套（M0–M14 / M0–M9+C/A/V / V1–V6 / M0–M6）与 P0–P3 映射 | CH-01 OQ-01-01；vol-01 open 7；vol-07 | 16/26/主进程 |
 | P12 | 08 开放：`ProminenceCell` 阈值、首版 8 活跃商品、朝贡 250‰、`bench_price_200x8`、`TerritoryChunk` 暖层内存并入 PB §3.1、省份/城邦联盟/党派/政策是否首版 | CH-08 open 3/4/5；vol-04 | 08/13 |
 | P13 | 12/23/24：`ExternalInput` 双落点与体积口径；多父继承顺序（首父优先 vs 后者覆盖）；`mod_data` 严格校验边界；非脚本 Mod 能否影响规则拓扑；迁移框架时点；`--llm-replay strict` CI 预算 | vol-06 O-06-2/5/6/7/8/10 | 12/20/23/24 |

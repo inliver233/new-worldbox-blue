@@ -5,8 +5,8 @@
 //! - `expm1_trunc_q12(x)`：截断泰勒 `x + x²/2 + x³/6`，`x∈[-1,1]`，`x=±1` 误差约 3%；
 //! - `price_step`、`conf_step`、`ema_step`、`exp_pb/act_pb` 全整数，无浮点、无 NaN。
 
-use crate::goods::{ACTIVE_GOOD, BASE_PRICE_Q12, GOOD_COUNT, GoodId, GoodMap, Q12};
 use crate::goods::TARGET_PER_1000_POP as TARGET_PER_1000_POP_LOCAL;
+use crate::goods::{ACTIVE_GOOD, BASE_PRICE_Q12, GOOD_COUNT, GoodId, GoodMap, Q12};
 
 pub const SPEED_Q12: i64 = 82; // round(0.02 × 4096)
 pub const SMOOTH_Q12: i64 = 31; // round(0.0075 × 4096)
@@ -195,7 +195,7 @@ pub fn settle_market(market: &mut Market, supply: &GoodMap<i64>, demand: &GoodMa
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::goods::{GRAIN, GOOD_COUNT};
+    use crate::goods::{GOOD_COUNT, GRAIN};
 
     #[test]
     fn expm1_trunc_bounds_and_known_points() {
@@ -214,7 +214,9 @@ mod tests {
         }
         // 小 x：expm1(x) ≈ x + x²/2
         let v = expm1_trunc_q12(512); // x = 0.125
-        let expect = 512 + ((512i64 * 512 >> 12) / 2) as i32 + (((512i64 * 512 >> 12) * 512 >> 12) / 6) as i32;
+        let expect = 512
+            + ((512i64 * 512 >> 12) / 2) as i32
+            + (((512i64 * 512 >> 12) * 512 >> 12) / 6) as i32;
         assert_eq!(v, expect);
     }
 
@@ -224,7 +226,10 @@ mod tests {
         // 供需相等 → 近似不变（蓝图原式 s 侧 +32、d 侧 +31 的 1 单位差导致 -1 Q12 的
         // 极小单向偏置：0.024%/周期，可忽略）
         let eq = price_step(p, 100, 100);
-        assert!((eq.0 - p.0).abs() <= 1, "equal supply/demand should be neutral: {eq:?}");
+        assert!(
+            (eq.0 - p.0).abs() <= 1,
+            "equal supply/demand should be neutral: {eq:?}"
+        );
         // 供 < 求 → 涨价
         let up = price_step(p, 50, 100);
         assert!(up.0 > p.0, "shortage must raise price: {up:?}");
@@ -254,7 +259,14 @@ mod tests {
             (1, 10_000_000_000),
         ];
         for &(s, d) in cases {
-            for &cur in &[MIN_PRICE_Q12 as i32, 4096, MAX_PRICE_Q12 as i32, i32::MAX, 0, -5] {
+            for &cur in &[
+                MIN_PRICE_Q12 as i32,
+                4096,
+                MAX_PRICE_Q12 as i32,
+                i32::MAX,
+                0,
+                -5,
+            ] {
                 let out = price_step(Price(cur), s, d);
                 assert!(
                     (MIN_PRICE_Q12 as i32..=MAX_PRICE_Q12 as i32).contains(&out.0),
@@ -284,7 +296,14 @@ mod tests {
             let e = ema_step(old, Price(new_v));
             assert!((MIN_PRICE_Q12 as i32..=MAX_PRICE_Q12 as i32).contains(&e.0));
         }
-        for &(s, d) in &[(0i64, 0i64), (0, 10), (10, 0), (5, 10), (10, 5), (1_000_000, 1)] {
+        for &(s, d) in &[
+            (0i64, 0i64),
+            (0, 10),
+            (10, 0),
+            (5, 10),
+            (10, 5),
+            (1_000_000, 1),
+        ] {
             let a = act_pb(s, d);
             let e = new_exp_pb(s, d);
             assert!(a <= 4096);
@@ -314,7 +333,10 @@ mod tests {
         assert_eq!(m.supply[GRAIN], 10);
         assert_eq!(m.demand[GRAIN], 100);
         // 非活跃商品（Coin）不更新
-        assert_eq!(m.price[crate::goods::COIN], BASE_PRICE_Q12[crate::goods::COIN as usize]);
+        assert_eq!(
+            m.price[crate::goods::COIN],
+            BASE_PRICE_Q12[crate::goods::COIN as usize]
+        );
         assert_eq!(m.supply[crate::goods::COIN], 0);
     }
 }
