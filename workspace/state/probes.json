@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:30:45.757Z",
+  "updated_at": "2026-12-17T10:35:46.317Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -263,7 +263,7 @@
       "id": "blueprint",
       "probe": "r1_chapter_briefs",
       "agent": "a1b9be38422aa6873",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "idea-03",
@@ -305,6 +305,18 @@
       "id": "blueprint",
       "probe": "art_content_pipeline_plan",
       "agent": "afc413d63fa6db078",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "decisions_baseline_build",
+      "agent": "a16c74ee95d12b301",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "contracts_r0_freeze",
+      "agent": "aa39232132e0c530c",
       "status": "dispatched"
     }
   ]

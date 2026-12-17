@@ -1,0 +1,15 @@
+[package]
+name = "content-schema"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》内容校验原型：CreatureDef Schema + 规则 DSL 的解析/校验/引用完整性/索引/匹配烟测与基准"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+ron = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

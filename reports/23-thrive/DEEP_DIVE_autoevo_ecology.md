@@ -307,7 +307,7 @@ Root(1)
 | `EndosymbiosisPressure` | 1.0 | 叶 / 能量=宿主人口×内共生体目标因子 | 条件 | 仅玩家内共生 |
 | `TemperatureSessilityPressure` | 1.0 | 阈值 / 能量 0 | 条件（温度分支） | 高温喜动 |
 | `AvoidPredationSelectionPressure` | — | 非阈值 / 能量 0 | **未实例化** | 仅存档反序列化与 UI 引用 |
-| `NoOpPressure` | 1 | 恒 0? / 能量 0 | **未实例化** | UI 占位（`NoOpPressure.cs:18` 构造 `base(1, [])`） |
+| `NoOpPressure` | 1 | 恒 1 / 能量 0 | **未实例化** | UI 占位（`NoOpPressure.cs:18` 构造 `base(1, [])`，`Score` 恒 1，`GetEnergy` 0，`44-52`） |
 
 [归纳] `AvoidPredationSelectionPressure` 全仓库只有存档注册与 `FoodChainDisplay.cs:470` 等显示代码引用，`GenerateMiche` 从未创建它；对比 `GeneralAvoidPredationSelectionPressure` 才是现行实现（两者公式差异：前者单个捕食者 `2-p`/`1/p`，后者对全 Patch 捕食者求和）。`NoOpPressure` 同理由 UI 占位保留。
 
@@ -331,7 +331,7 @@ Root(1)
    ```
    注意分数越高越好（越安全），且遍历"完整 Patch 物种集合"而不是 Miche 占用者（注释明示 `GeneralAvoidPredationSelectionPressure.cs:94`）。
 4. **EnergyConsumptionPressure**（`EnergyConsumptionPressure.cs:44-92`）：
-   - `bindingModifier`：单细胞若含 Binding Agent，`×= 1 - AUTO_EVO_COLONY_OSMOREGULATION_BONUS`（含 Signalling Agent 再乘 `× (1 - AUTO_EVO_SIGNALLING_BONUS)`，两常数相乘）；多细胞为 1。
+   - `bindingModifier`（`EnergyConsumptionPressure.cs:46-67`）：单细胞若含 Binding Agent，`×= 1 - AUTO_EVO_COLONY_OSMOREGULATION_BONUS`；若同时含 Signalling Agent，则改为 `×= 1 - AUTO_EVO_COLONY_OSMOREGULATION_BONUS * AUTO_EVO_SIGNALLING_BONUS`（单次表达式，不是两次相乘）；多细胞为 1。
    - 行为权重：`inactivity = 1 - (Activity/MAX)^1.2`；`focus = (Focus/MAX)^1.2`；`fear = (Fear/MAX)^1.5`；`aggression = (Aggression/MAX)^1.5`；`inactivity *= 1 - focus`；`inactivity *= 1 - aggression * AUTO_EVO_MAX_AGGRESSION_ENERGY_PENALTY`；`inactivity *= 1 - fear * AUTO_EVO_MAX_FEAR_ENERGY_PENALTY`。
    - `consumption = inactivity * be.TotalConsumptionStationary + (1 - inactivity) * (be.TotalConsumption + be.BaseMovement * AUTO_EVO_SPRINTING_CONSUMPTION * focus * aggression)`。
    - `Score = 1 / (consumption * bindingModifier)`。
@@ -360,7 +360,7 @@ Root(1)
    - ATP 自足因子：若 `compoundOut != ATP` 则 `compoundATP = GetCompoundConversionScoreForSpecies(compoundOut, ATP) * GetCompoundGeneratedFrom(compound, compoundOut, species)`；否则 `compoundATP = GetCompoundGeneratedFrom(compound, ATP, species)`；`score *= min(compoundATP / be.TotalConsumption, 1)`；
    - `GetEnergy(patch) = AverageCompounds[compound].Density * Amount * AUTO_EVO_COMPOUND_ENERGY_AMOUNT`（注释常量 2400，见 §9）。
 8. **ChunkCompoundPressure**（`ChunkCompoundPressure.cs:107-148`）：
-   - 若 Patch 无该块抛异常；`canEngulf` 由 `GetEngulfingCapability`（`165-193`）判断；`score = CalculateCollectionScore(...)`（含速度、储存、化学感受器、行为、机会主义、块泄漏乘数，逻辑与上方 ReproductionCompound 的块部分同源）；再 `score *= min(CalculateChunkATPK(...) / be.TotalConsumption, 1)`；
+   - 若 Patch 无该块抛异常；`canEngulf` 由 `GetEngulfingCapability`（`165-212`）判断；`score = CalculateCollectionScore(...)`（`214-272`：基础 1 + `speed^0.4` + 储存分，再乘活性/专注因子与化学感受器；乘恐惧采集惩罚；不能吞噬再乘 `CHUNK_LEAK_MULTIPLIER` 与攻击采集惩罚，能吞噬则乘机会主义加成）；再 `score *= min(CalculateChunkATP(...) / be.TotalConsumption, 1)`；
    - `GetEnergy = pow(compoundAmount, AUTO_EVO_CHUNK_AMOUNT_NERF) * chunk.Density * AUTO_EVO_CHUNK_ENERGY_AMOUNT`（`144-147`），注释说明这是"让大块在能量账本上不再超模"的 nerf（9e7）。
 9. **CompoundConversionEfficiencyPressure**（`CompoundConversionEfficiencyPressure.cs:65-71`）：`GetCompoundConversionScoreForSpecies(From, To, species)`；用于分支准入与捕食链能量折算。
 10. **EnvironmentalCompoundPressure**（`EnvironmentalCompoundPressure.cs:83-103`）：`amountCreated = GetCompoundGeneratedFrom(compound, createdCompound, species)`；若产出葡萄糖再乘它转 ATP 的效率；`Score = min(amountCreated / be.TotalConsumption, 1)`；`GetEnergy = AverageCompounds[compound].Ambient * energyMultiplier`（光照 20000、温度 100）。
@@ -377,7 +377,7 @@ Root(1)
 14. **EndosymbiosisPressure**（`EndosymbiosisPressure.cs:54-80`）：只有 `species.ID == Endosymbiont.ID` 得 1，其余 0；`GetEnergy = 宿主人口 * 内共生体.GetPredationTargetSizeFactor()`（不加 0.1 系数）。
 15. **TemperatureSessilityPressure**（`TemperatureSessilityPressure.cs:51-70`）：`Temperature` 不存在或 `<=60` → 0；否则 `Activity / MAX_SPECIES_ACTIVITY`。`IsThresholdPressure = true`。
 16. **AvoidPredationSelectionPressure**（`AvoidPredationSelectionPressure.cs:71-86`，未实例化）：`p = GetPredationScore(Predator, species, biome)`；`p<=1 → 2 - p`；否则 `1/p`。
-17. **NoOpPressure**（`NoOpPressure.cs:44-52`）：`Score=0`、`GetEnergy=0`，仅 UI 显示占位。
+17. **NoOpPressure**（`NoOpPressure.cs:44-52`）：`Score=1`、`GetEnergy=0`，仅 UI 显示占位（构造 `base(1, [])`，`18`）。
 
 [归纳] 压力公式的共同套路：**先硬门槛（分数≤0 剪枝）→ 速度/储存/化学感受器/行为修正 → 与总消耗做 `min(...,1)` 归一 → 最后除以成本**。所有"行为"参数（5 维 0–400）不是直接加进适应度，而是以幂次（0.4/0.5/1.2/1.5）或线性分数映射到"采集效率 / 能耗 / 捕食意愿"上。
 

@@ -444,3 +444,28 @@
 - 证据：`33-zhulu-rebuild:Scripts/Domain/StabilityManager.cs:163-172`；`33-zhulu-rebuild:Scripts/Domain/OrthodoxMandateManager.cs:330-335`；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:9-31,176-214`；`33-zhulu-rebuild:Scripts/Domain/VassalManager.cs:34-55,131-149`；`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11-71`；`25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196`、`toponyms-generator.ts:717-725`；`reports/27-neighborly/SUMMARY.md:13`；`reports/37-procgen-links/SUMMARY.md:37`。
 - 影响范围：蓝图 08 章（§4/§5/§6/§7/§8/§9 补强）、22 章；专题 09（经济）、16（叙事）、18（命名）；分册。
 - 建议：主进程把上述五项列为“08 章增量补丁包”；专题 08 已给出增量结构（`Religion/Province/Treaty(Vassalage/NonAggression/Tribute)/Dynasty/NameBase/Meaning`，见 `synthesis/themes/08-civilization-politics.md` P10）与 104 条锚点、11 段伪代码/公式（P1–P11），并已把 4 条跨领域同步写入本 INBOX。
+
+## 2026-12-17T22:05 from=theme-13 type=finding
+- 摘要：专题 13 裁决：数据/Mod 主路线 = RON 强类型原型库（阶段 0–5 加载管线 + 延迟继承 + 未读字段审计）+ 闭集 Patch（Replace/Merge/Append/Remove/Relative/When，每字段记来源）+ 内建命令/只读视图/事实流/钩子注册表；P2 上闭集 `ActionSpec` 规则 DSL，P3 才上 WASM；不把 Lua、运行时 C#、Harmony、私有成员反射作为首选；热重载默认 `NewWorldOnly`，`SafeFields` 白名单，不承诺运行期卸载。
+- 证据：`synthesis/themes/13-data-driven-modding-reverse.md` §共识 C1–C16、§冲突 F1–F6、§算法 P1–P8；`31-neomodloader:services/InstalledMod.cs:76-85`（不能卸载）；`33-zhulu-rebuild:Scripts/Adapters/DegenerateCityGuardPatch.cs:9-16`（字符串类型名补丁空枪、人口 3000→300）；`14-space-station-14:Content.YAMLLinter/Program.cs:81-108`、`RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:140-157`；`18-cataclysm-dda:src/generic_factory.h:245-286`、`src/flexbuffer_json.cpp:249-288`；`32-worldbox-mcp:REPORT.md:622-636`（11 条 gotcha）。
+- 影响范围：蓝图 23 章（Mod 架构）、20 章（内容 schema）、12 章（存档 mod_data 段 20）、02 章（`wb_data`/`wb_mod`/`wb_api` crate 划分）、专题 12/14/20；`research-multiplayer-mod-llm.md` §3 的既有方案需按本专题补丁增补“补丁来源追踪 / 未读字段审计 / 不可卸载现实 / 四层版本兼容”。
+- 建议：主进程在 23 章采用“RON 主格式 + 闭集 Patch 语义 + 事务式启用计划 + 段 20 mod_data + 三档热重载”；在 02 章把 `wb_data`（原型库/校验/hash）、`wb_mod`（清单/启用/钩子/配置/VFS）、`wb_api`（命令/WorldView/Fact/capabilities）列为 M0–M1 必建 crate；明确写入“不做 Harmony/私有反射/运行时 C# 编译”。
+
+## 2026-12-17T22:05 from=theme-13 type=correction
+- 摘要：蓝图 23 章“模块依赖只按 UID + 版本范围校验”在 31-neomodloader 中并无实现证据：NML 的 `ModDeclareExtensions.ParseVersion` 全仓无调用者、`targetGameBuild` 未校验、依赖只匹配 UID；其“版本检查”实为编译环境签名（平台 + 宿主版本宏）触发重编。自研须显式设计 SemVer 范围求解/校验，不能引用 NML 作为“已有版本约束”的先例。
+- 证据：`31-neomodloader:REPORT.md:438-444`（`§9.5 版本检查现状`）；`31-neomodloader:api/ModDeclare.cs:421-436`（`ParseVersion` 定义）；`31-neomodloader:services/ModCompileLoadService.cs:847-928`（环境签名）。
+- 影响范围：蓝图 23 章 §依赖与版本兼容、`synthesis/blueprint/research-multiplayer-mod-llm.md` §3.5.1、专题 20。
+- 建议：23 章把“`depends: [{id, range}]` + 计划期校验 + `api_version/data_schema/save_schema/game_version` 四层”写为自研新增设计（标 `[设计]`），并把“NML 版本治理空白”列为避坑条目。
+
+## 2026-12-17T22:05 from=theme-13 type=conflict
+- 摘要：跨领域冲突待裁决：数据校验哲学（G21）“严格失败 + 未读字段审计” vs “宽松补默认”在本专题裁决为“默认严格 + `--mods.lax` 告警档 + 玩家 define 可宽松但禁入多人严格房”。同时，Mod 状态（G20）裁决为存档段 20 `mod_data`（ModId→schema_version+state、未知命名空间保留、写经 save.before/load.after），禁止以宿主 `custom_data`/旁路文件作为权威源。请主进程与专题 12（存档段表/校验和）对齐段号与写入顺序。
+- 证据：`33-zhulu-rebuild:REPORT.md:660-685`（旧版 custom_data 致天命消失/串档、竖线串被 v5 取代）；`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:89-110`（原子写/3 代备份）；`31-neomodloader:general/game/extensions/DataExtension.cs:18-40`；`18-cataclysm-dda:src/flexbuffer_json.cpp:249-288`；`02-gaia-maker:REPORT.md`（RON 静默忽略且 0 测试，未回 repos 逐行）。
+- 影响范围：专题 12、专题 13、专题 14、专题 20、蓝图 12/23 章。
+- 建议：专题 12 在段表中预留段 20 `mod_data` 并定义“未知段原样保留、段内自描述 `schema_version`、影响模拟字段进 `world_hash`”；主进程在冲突裁决文件把 G20/G21 的裁决结果与本条对齐。
+
+
+## [2026-12-17T18:35] from=qa-theme-review-round1 type=finding
+- 摘要：专题审校 Round 1（18:29 快照）完成：03/06/01/04/12 五篇整体可进入 R1 融合（评级 03 A、06 A、04 A、01 A 含 P0、12 A-）；锚点全量解析 0 越界，人工抽检 62 条失配 0。必改 1 项 P0：专题 01 冲突 1/附录 A 仍以 flags bit2/bit4 承载火/冰并保留 rsv，须按已裁决 A-01 改为 state 为火/冰唯一权威、flags 去火/冰位、rsv→state（03 已一致）。
+- 证据：`synthesis/qa/theme-review-round1.md`（§4.1/R1-01、§5.2）；`synthesis/themes/01-worldgen-terrain.md:67-76`、`synthesis/themes/01-worldgen-terrain.appendix.md:34-71`；`synthesis/CONFLICT_ADJUDICATION.md` A-01。
+- 影响范围：蓝图 02/03/04、R1 融合、专题 01/02/03/18；`synthesis/themes/EXTRA_INDEX.md`；专题 12（L1/L2 与 01 Tier 0/1/2 命名统一）。
+- 建议：主进程在 R1 融合前执行或派回 01 修正 R1-01；同时处理 P1：03 写戳位宽统一（R1-02）、12 缺口“12-mindustry DEEP_DIVE_netcode 不存在”已过时（18:23 已落盘，R1-03）、统一确定性等级标签（R1-04）、补登 `EXTRA_INDEX` 漏登的 04/05/06/07/08/09/10/11 Note（R1-05）、融合时脚本回填简写锚点路径（R1-06）。其余 P2 与对在飞专题的 18 条提醒见报告 §5.2/§6。

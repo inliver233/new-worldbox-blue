@@ -180,3 +180,279 @@ I-01 在 `synthesis/ideas/IDEAS_REGISTRY.md:5` 的登记包含三层：① 为�
 | D（WASM ABI + arena + 回放/观看器 + ELO/幽灵 + ModHub 治理） | 数周–数月（探索 §5.4）；`[推断]` 8–16 人周起 | 需单独立项 |
 
 反方让步：端口预留（`wb_api` 中的 `Observation/Intent/Event` 类型、OrderKey phase 枚举留扩展位、预算常量命名）几乎零成本且有独立价值（`theme 04` 已建议 P0 先定三类型）；数据 DSL 必须继续做；若未来出现具体需求证据，C-lite 的离线原型可以再议。
+
+---
+
+## 4. 逐项交锋（12 项）
+
+> 每项格式：**争议 → 正方 → 反方 → 裁判判定**。裁判判定只描述“哪方占优/最小共识/采纳门槛”，不替代 §6 的结论建议。
+
+### 交锋 1：每 tick 热路径性能
+
+- **正方**：默认关闭；只挂少量实体（英雄/神话/领袖/Mod 指定）；`think_rate` 哈希错峰；退出玩法绝不进入每 tick 核心循环；预算 0.2–0.4 ms/4 ms 可配；降级顺序明确（减实体 → 增 `think_rate` → 降单实体燃料 → 关 feature）。探索 §5.3 粗估点缀场景每刻 8 次调用共 16–80 µs。
+- **反方**：16–80 µs 建立在“2–10 µs/调用”这一 `[推断]` 上，探索 §5.3 自认关键成本在视图构造与跨边界编码/Lua 分配 GC，未经实测不能当承诺；而原型实测 CA 已占 1.79 ms/4 ms（`prototype-results.md:20`），规则求值路径规划子预算只有 0.30 ms（`research-sim-ai-pathfinding-perf.md` §5.1），再加脚本预算是在刀尖上分蛋糕；且 C-04 明确“每 tick 核心循环不调脚本”，探索的“阶段 4b 单线程 ScriptPlanning”若每 tick 都进入调度顺序，仍是在核心管线里插入一个外部调用，与 C-04 的字面要求存在解释张力；theme-04 INBOX 给的是 0.1–0.2 ms，比探索的 0.2–0.4 ms 更保守。
+- **裁判判定**：反方在“未测之前不得当承诺”上占优。最小共识：**关闭时零预算、零依赖、零阶段**；若做原型，预算取 0.1–0.2 ms 为运行起点、0.4 ms 为硬上限（探索与 theme-04 的交集），且必须由 benchmark 门禁证明 8 次/刻的调用 ≤0.1 ms 才允许进入任何主线讨论；脚本调用必须实现为“决策边界回调”，不作为每个 tick 都遍历的固定阶段（见 §6.2 第 4 条）。
+
+### 交锋 2：确定性 / 回放
+
+- **正方**：十条约束可工程化；`WorldView` 只给整数/定点，脚本 RNG 只能是 `hash(seed, SystemId::Script, script_id, entity_id, tick, salt)`；wasmi 可 `floats(false)`、wasmtime 可 `cranelift_nan_canonicalization`；Rhai 可整数 API；脚本作为 `OrderKey` 子阶段；`world_hash` 纳入脚本状态；`wb_headless replay` 增加“带脚本”用例（同种子跑两遍、线程 1/8、批次 1/2/5）。
+- **反方**：即便十条全部落地，跨平台/跨版本/跨运行时漂移仍是长期风险：Lua 的 `pairs`、GC 终结器、浮点数学库；Rhai 浮点与 Map 遍历；wasmtime JIT+SIMD 的跨平台逐位一致需额外验证；“内容哈希不符 → 拒绝回放/拒绝读档”会伤存档可移植性；探索 §8 第 3 条自认“墙钟熔断策略（如何保证回放一致）”仍是未决产品问题。而且一旦插件脚本启用，多人房间必须各端 `content_hash` 一致（`research-multiplayer-mod-llm.md` §3.3.2 确定性契约“跨端一致”），否则拒绝——这把一个可选功能变成了联机兼容性约束。
+- **裁判判定**：技术可行，但代价与边界被反方说清。最小共识：确定性目标采用 `research-sim-ai-pathfinding-perf.md` §0 的基线口径（同构建×同平台×同线程数×同数据哈希），**不承诺**跨平台逐字节一致；若做原型，必须一次性通过三条 CI 门（带脚本 replay 双跑 `world_hash` 相同、线程 1/8 一致、缺脚本/哈希不符拒绝载入）才可继续；在“墙钟熔断策略”产品裁决之前不得进入主线。总体平手偏反方。
+
+### 交锋 3：沙箱 / 安全
+
+- **正方**：wasmi 线性内存 + `consume_fuel` + `enforce_limits` + 两次审计 + `floats(false)`；wasmtime `consume_fuel` + `epoch_interruption` + `StoreLimitsBuilder` + NaN 规范化；Luau `sandbox(true)` + `set_memory_limit` + `set_interrupt` + 官方沙箱页的库裁剪；Rhai 无宿主 I/O、`Engine` 不可变、`max_operations`/`max_call_levels`/`max_string_size` 等一整套上限、“不 panic 保证”与 Miri。探索 §6 把 `node:vm`/`eval`/裸 Lua/未计量宿主函数列为 WON'T。安全能力层面这些工具足以承载“半可信 Mod”。
+- **反方**：安全不只是 VM 逃逸。① 治理链：新下载默认禁用、显式启用、信任分级、AI 内容披露（`theme 13` C16；`31-neomodloader:ModDownloadService.cs:204-226`）——这些是运营成本；② 宿主回调面：Rhai 外部函数只计 1 个操作、必须另行限额（探索 §3.3）；Rust host 回调 panic/unwind 跨 FFI 边界需 `catch_unwind` 最后兜底；③ 探索 §5.4 自认 Luau C++ 实现无形式化证明；④ 测试矩阵（越权读、死循环、递归、内存炸弹、非法 UTF-8/超长字符串、随机调用风暴、panic 于 host 回调）每一项都要写；⑤ 回放/读档需要信任脚本来源，损坏或恶意脚本可在读档时触发（需“读档时脚本状态按不可信输入校验”）。结论：能防住，但成本应计入 C-lite 预算而不是只算解释器调用开销。
+- **裁判判定**：正方在“有可行沙箱工具”上占优；反方在“安全=VM+治理+审计的总成本”上占优。最小共识：任何脚本能力都必须同时配套“下载默认禁用 + 显式启用 + 白名单导入 + 上限 + 错误即 Fact + 不 panic 宿主”；只做沙箱不做治理的方案不成立。
+
+### 交锋 4：C-04 四类扩展 vs 探索报告的钩子集合（“脚本其实做不了什么”）
+
+- **正方**：C-04 四类是实质扩展：考虑项/条件纯函数能写“记仇/谈判”这类跨刻逻辑；`Effect`/任务完成回调能在宿主事务内按 source 回滚；自定义工作/事件/节点元数据可注册新条件/新节点类型。`06-agent-ai-jobs.md` K1/K5/K7 的考虑式模型与“决策边界调用”是对齐的；`research-content-creature-rules.md` §3.2 的 `Math(expr)` 与条件组合子也说明“数据里也要算函数”。探索 §3.2 的 `think` 是“每 N 刻的决策边界”，不是每 tick 核心循环；`on_cycle` 提案对应 Effect/metadata 的派系级用法。
+- **反方**：请逐条对照 C-04 与探索 §4.4：`BehaviorHost::think` 的注释是“**替代**（而非叠加）内置效用评分时使用”；`attach(script, entity)` 让脚本成为实体的行为主体；`on_spawn` 允许初始化状态/意图；`on_cycle` 输出派系 `Proposal`；`on_death` 更新残留影响。这与 C-04 第 1 条“只扩展四类”和第 2 条“每 tick 核心循环不调脚本，只在决策边界/事件/任务完成被调用”并不一一对应——尤其“整实体替换 think”“派系提案”超出了“考虑项/权重/Effect/元数据”。若严格按 C-04 收窄，脚本就只剩“在既有 RuleDef 的字段上算值/写条件函数”，而这类需求在规则 DSL（`RuleDef` + 条件组合子）里已有大量覆盖；为它引入一个完整 VM、ABI、状态序列化、存档分区、调试面板与沙箱治理，投入产出比很低。探索 §3.2 也自认“现有数据规则层已覆盖绝大部分需求，脚本层不是补全 AI 的必需品”。
+- **裁判判定**：**这是本议题的核心冲突，反方“能力受限”判断成立**。C-04 是主进程已冻结的约束，I-01 不得自行放宽；探索报告的钩子集合是“若放宽 C-04 后的理想形态”，不能当作 C-lite 的规格。若主进程日后要保留“整实体替换”卖给脚本，那是 C-04 的修订议题，需单独裁决。按现行 C-04，C-lite 的正确定位只能是“验证四类扩展的离线原型”，而不是“主世界可编程行为层”。
+
+### 交锋 5：API 稳定性 / 版本迁移
+
+- **正方**：manifest 含 `abi/version/content_hash/hooks/apply_to/budget/capabilities`；脚本是“内容”不是“存档状态”，运行时状态显式导出；四层版本先例成熟（`research-multiplayer-mod-llm.md` §3.5.1、`theme 13` C12）；加载期拒绝不匹配、提供显式迁移函数、不做 `serde(default)` 式静默兼容（`06` 避坑/术语表 T47 禁令）；内容热重载沿用“只对新世界或显式应用生效”（`02` §7）。
+- **反方**：每个 `WorldView` 字段、每个 `IntentKind`、每个钩子签名都是对外 ABI；游戏在 M0–M4 期间 02/05/12 的 schema、`05` 的 `When` 枚举（`research-sim-ai-pathfinding-perf.md` §3.6 正建议扩展 `Tag/SizeClass/SameGroup/HealthBelow/...`）、`Species` 继承模型（`research-content-creature-rules.md` §2）都会变；提前暴露脚本 API 等于把内部迭代成本外化。`16-veloren` 作者结论“等核心 API 稳定后再上”（`research-multiplayer-mod-llm.md` §3.3.1）、`theme 13` C5“P3 在核心 API 稳定后再上 WASM”、探索 §5.2“D 后置——不要先建平台后找需求”都指向同一时间窗：**脚本 API 只能在核心 schema 冻结之后公开**。而且 `31-neomodloader` 的经验是已加载 Mod 无法卸载，ABI 升级只能靠拒绝/重启。
+- **裁判判定**：反方占优。这是“现在只做 B + 类型预留、不做公开 ABI”的最强理由之一。最小共识：`wb_api` 先定 `Observation/Intent/Event` 三个内部类型（theme-04 INBOX 建议），但**不**对外发布脚本 ABI、不做 `abi_version` 承诺；`WorldView/Intent` 等类型在 12/02/05 稳定（约 M4 之后）再谈公开。
+
+### 交锋 6：上手门槛 / 可视化 / 调试
+
+- **正方**：Gladiabots 节点图对非程序员友好；CodeCombat Aether 的 lint/插桩/时间旅行调试是留存关键；WarriorJS 的关卡阶梯可用于教学；Screeps console、Halite/Lux replay、Tank Royale Viewer 都说明“可回放、可解释”是留存关键；本项目已有 H3 观察器与 `EventLog/LifeEvent`，脚本的 `reason code` 可接入现有“可点开查一生”的 UI；探索 §3.5 的调试 UI 五项最小集可做。
+- **反方**：节点图编辑器是大笔 UI 投入（探索 §2.3 自认“前期不如数据规则划算”）；通用脚本语言对绝大多数上帝沙盒玩家门槛过高（探索 §7 反方④“脚本玩家是极小众”）；调试检查器、决策轨迹环形缓冲、单步回放、竞技场观看器、教学关每一项都是产品面；更关键的是：脚本英雄若无强制 `reason` 就是黑箱，直接削弱“每个生物都有自己的理由”这一核心卖点（探索 §7 反方①）。数据 DSL + 可视化属性编辑器（N2：权重/曲线调参工作台，`06` S5/N2）才是低门槛的正解。
+- **裁判判定**：反方占优。最小共识：**默认产品面是数据 DSL + 可视化调参/编辑器**；脚本/节点图/编程竞技属于“面向程序员的外延”，只在 D 独立模式中出现；C-lite 原型若做，调试面板只做开发者最小检查器，不计入主线 UI 承诺。
+
+### 交锋 7：Mod 生态协同
+
+- **正方**：23 章已有 Mod 架构（清单/依赖/事务启用/`mod_data`/信任分级/沙箱清单）与 H01–H19 钩子清单；脚本包随 Mod 分发可复用全部治理；`theme 13` C15 内建扩展面（命令 + 只读视图 + 事实流 + capabilities）本来就是自研 M0 应建的；`research-multiplayer-mod-llm.md` §3.3.2 推荐路线“P0–P1 无脚本 → P2 数据行为 DSL → P3 可选 WASM”与 I-01 的 B→C-lite→D 同构；脚本让 Mod 从“改数值/加物种”升级到“改策略”。
+- **反方**：协同论据恰好说明**时间顺序应是 23 章与 I-03 先行**：23 章的 P2“字符串指令 → 强类型 Action 向量”的数据行为 DSL 才是覆盖 80% 需求的那一层；脚本属于其 P3，且 23 章已把 `mods.allow_scripts` 默认 `false`、WASM 仅在核心 API 稳定后、`script_fuel_per_tick=100000`/`memory_mib=16`/`hook_budget` 等配置写进规划。I-01 若抢先定义自己的 manifest/hook/预算字段，会与 23 章和 I-03 产生“两套清单、两套钩子、两套哈希”的重复建设风险；探索 §8 第 12 条自己也说“manifest/校验/热重载/版本化应由 I-03 统一提供”，即 I-01 只该产出约束而不是实现。
+- **裁判判定**：双方在结论上一致（由 I-03/23 统一承载，I-01 只定义脚本专属字段与约束），分歧只在时机。裁判支持反方时序：**现在做的是 B（数据 DSL）+ 把约束写进 23/I-03，而不是做 `wb_script`**。
+
+### 交锋 8：玩家竞技场外延玩法（D）
+
+- **正方**：幽灵异步 + Elo 适合单机/弱联网（Gladiabots 起始 3000、K 50→20、最近 200 幽灵 ±100，`gladiabots-wiki-Matchmaking_rules.html`）；种子挑战可零平台成本验证（固定种子 + 固定初始世界 + 统一预算，比较 1000 刻后的存活/繁荣/事件分数，复用 `12` 回放与 `world_hash`）；编程对抗是成熟品类（Screeps Arena 赛季/评分/异步 PvP、Halite 天梯、Lux/Kaggle、Tank Royale Rumble、CodeCombat AI League、IEEE CoG microRTS）；WASM 路线有 `wasmi` 确定性解释器与 wasmtime 燃料/epoch，Screeps: World 已用 WASM 支持十多种语言；`wb_headless` 天然适合无头 arena。
+- **反方**：品类的“成熟”不等于“大众”：microRTS 2025-08-11 因社区使用不足弃更；Neural MMO 2.0 文档停更；Gladiabots 闭源且是 PvP 竞技产品而非世界模拟；Robocode/WarriorJS/CodeCombat/CheckiO 面向编程教育或竞赛；这些项目的留存依赖于天梯/赛季/赛事/教学运营。上帝沙盒玩家是否愿意“写代码对抗”没有任何证据（探索 §7 反方④、§8 第 10 条）。D 是数月级工程（WASM ABI、arena、回放/观看器、ELO/幽灵、治理、教学），且与“每个生物都有自己的理由、可点开查一生”不在同一价值轴；先建平台后找玩家正是探索 §6 风险 8。正确做法是先用零成本形式（本地脚本包加载 + 回放/种子挑战）验证需求，再另立议题。
+- **裁判判定**：反方占优。D 严格后置，且**需求验证不计入 I-01 实施范围**；若主进程想低成本试探，可另立一个“种子挑战/回放分享”的小议题（不含 WASM ABI、不含脚本运行时）。
+
+### 交锋 9：与 I-02 小模型的关系
+
+- **正方**：二者共享同一 `Intent` 输出形态与“决策提供者”插槽（探索 §2.8 Neural MMO 启示）；I-02 的训练/评估需要可复现环境、确定性内核与回放，脚本可作为离线策略生成/蒸馏/对拍工具；Voyager 式 LLM 生成脚本与小模型权重都是“产物进沙箱”的同构问题；先定 `WorldView/Intent` 类型对 I-02 也有利。
+- **反方**：I-02 自身未裁决，其推理吞吐/确定性/可解释性/训练成本风险与脚本同构甚至更大；两条线若同时上会争抢 planning 阶段 0.80 ms（路径 ≤0.50 ms + 效用/规则 ≤0.30 ms，`research-sim-ai-pathfinding-perf.md` §5.1）的预算与“决策提供者”抽象的设计权；小模型（权重）与脚本（代码）的审计、回放、版本契约不同，不能捆绑论证。谁先落地应由证据决定，`06` S6 的接口定义（2 人日，依赖 M1/M5 定稿）已经足够同时容纳两者。
+- **裁判判定**：二者应解耦但共享契约类型；I-02 不能成为 C-lite 的理由，C-lite 也不能成为 I-02 的理由。建议主进程在 `wb_api` 中统一“决策提供者”输出为 `Intent`（已有），预算归属分别记账（`I-02 推理预算` / `脚本预算`），互不挪用。
+
+### 交锋 10：与 I-03 内容 API 的关系
+
+- **正方**：I-03 定义是“把生物/地形/物品/天气/规则/事件/UI 图标全部收拢为稳定、版本化、可校验、可热重载、带 schema 与文档生成的内容 API（数据驱动 + 代码生成 + 沙箱脚本钩子 + 调试工具）”（`IDEAS_REGISTRY.md:7`）——I-01 的脚本 manifest 字段（runtime/abi/hooks/apply_to/budget/capabilities/content_hash）可以成为 I-03 的一个内容类型；I-01 的结论就是给 I-03 的一组约束。
+- **反方**：在 I-03 未定稿前实现任何 `wb_script` 都会迫使 I-03 追认既成事实，或让 I-03 schema 返工两次；探索 §8 第 12 条已明确边界；因此 I-01 的输出应是“约束清单 + 数据模型建议”，由 I-03 统一实现。
+- **裁判判定**：双方一致。I-01 不产实现，只产约束（本文 §6.2）和“脚本专属字段”的离线设计（探索 §4.4 保留为参考，不进入蓝图正文的实现承诺）。
+
+### 交锋 11：实现成本估算（人周）
+
+- **正方**：探索 §5.4：B 在既有里程碑内吸收；C-lite 原型 1–2 人周；完整 D 数周到数月。B→C-lite→D 每步可退出；`wb_script` 若不做 D 可保持 < 2–3k 行 `[推断]` 的可维护规模。
+- **反方**：1–2 人周是“单运行时 + 钩子 + 确定性测试 + 调试面板最小版”的原型估算，且不含双方案 benchmark、manifest/存档/迁移、调试 UI 完整度、文档/模板、治理与每年维护；反方给出 6–9 人周生产级 C-lite（§3 N8 表）与 8–16 人周起的 D（均 `[推断]`），并指出 `theme 04` 对 S6 的估算是“接口定义 2 人日”，与 C-lite 的规模差两个数量级。
+- **裁判判定**：以反方的细化估算作为评审上限（原型 1–2 人周 / 生产级 6–9 人周 / D 8–16 人周起，均 `[推断]`）。任何 C-lite 立项申请必须同时列出生产化估算，不能只报原型数。
+
+### 交锋 12：时机与排期（何时做 / 先做什么）
+
+- **正方**：现在就做 B 的端口预留（trait/只读视图类型/预算常量/阶段 4b 注释），成本近零且让数据层更清晰（探索 §7 推荐 1）；C-lite 在核心稳定后（约 M4+）做原型；D 在需求验证后。与 `research-multiplayer-mod-llm.md` §3.3.2 的 P0–P1 无脚本 → P2 数据行为 DSL → P3 WASM 一致。
+- **反方**：连“空 trait/空阶段”都不要写进内核——未验证的抽象会锁死阶段编号与类型签名（探索 §8 第 6 条也自问“阶段 4b 的并行化是否保持 `intent_reverse_invariant`”）；正确的最小预留是：`OrderKey` 的 phase 保留扩展位、`wb_api` 先定 `Observation/Intent/Event` 三类型（theme-04 INBOX）、在 05/13/23 章写“脚本为可选扩展，不进入默认构建”的文字约束。这样即使永远不做 C，也没有任何设计债。
+- **裁判判定**：采纳反方折中——**B 只做“类型预留 + 文档约束 + 数据 DSL 完善”，不做空 trait、不做空阶段、不开 feature 占位**；C-lite 原型在 M4 后由触发条件决定；D 由玩法验证触发。
+
+---
+
+## 5. 折中方案与分期
+
+### 5.1 A / B / C-lite / D 对比矩阵
+
+| 维度 | A：不做（维持现状） | B：仅数据 DSL + Mod 数据 + 类型预留（**推荐现在做**） | C-lite：B + 可选沙箱脚本原型（`wb_script`，条件触发、离线） | D：开放编程竞技场（后置、独立模式） |
+|---|---|---|---|---|
+| 内容 | 维持 05 现有 RON 关系/`when`/状态表 | 完善 `RuleDef/Effect` 闭集 DSL、模板+标签展开、加载期校验/未读字段审计、可视化调参、Mod 覆盖；`wb_api` 定 `Observation/Intent/Event`；文档写清脚本边界 | 新增独立 crate `wb_script`（feature 默认关）；阶段 4b 决策边界只读 `WorldView` + 输出 `Intent`；Rhai 或 mlua+Luau 单方案原型；C-04 四类扩展；不改世界 | WASM ABI（wasmi 优先，wasmtime 可选）；`wb_headless arena`；回放/观看器；ELO/OpenSkill、幽灵异步、种子挑战；ModHub 脚本包治理；教学与模板；不进入主世界 |
+| 成本 | 0 | 中低（编辑器 + 校验 + 文档 + `wb_api` 类型；在既有里程碑内吸收） | 原型 1–2 人周 `[推断]`；生产化 6–9 人周 `[推断]` + 每年 0.5–1 人周维护 | 数周到数月（`[推断]` 8–16 人周起）+ 长期运营 |
+| 收益 | 零风险零成本；但失去 UGC/竞技外延，Mod 只能改数据 | 覆盖 80%–90% 行为与 Mod 数值需求；确定性/性能零新增运行时；对 I-02/I-03/23 都是正资产 | 打开“跨刻任意策略/Mod 改写决策”的表达力上限；验证运行时可行性与作者上手成本；为 D 打地基 | 可能形成“无上帝/AI 对抗”外延玩法与创作者生态；复用确定性/回放基础设施；长尾内容 |
+| 风险 | 表达力天花板；`research-content-creature-rules.md` §3.1 已提示新行为维度仍需改 Rust | 数据量膨胀后的校验/性能（需 §7 优化七件套：分频错峰、空间索引、事件驱动、位集、缓存、预算时间片）；编辑器 UI 投入；标签展开后规则数膨胀到 16k–33k 要守住求值预算 | 沙箱/确定性/ABI/调试/治理长尾；C-04 能力受限导致“做不了什么”；可能越界（整实体 think）与 C-04 冲突；存档可移植性摩擦；热路径预算被挤占 | 需求不确定（玩家是否愿写代码）；安全/审核/供应链；多语言 ABI 维护；分散主线资源；先建平台后找玩家 |
+| 对核心的影响 | 无 | 无运行时影响；并让数据层更清晰（`When`/条件类型可被将来复用） | 关闭时零影响；开启时只对少量实体、决策边界、0.1–0.2 ms 起点/0.4 ms 硬上限；不改世界、不持引用、不进每 tick 核心循环 | 独立模式可放宽预算；主世界仍按 C 限制；不改八阶段顺序 |
+| 时机 | 基线对照 | **现在（M0–M3）** | 核心 schema 稳定后（约 M4+），且触发条件命中；只做离线原型 | 需求被验证后单独立项；不阻塞主线 |
+| 裁判判定 | 不推荐（B 几乎零风险且必要） | **推荐现在采纳** | **不承诺；保留条件性离线原型** | **后置** |
+
+### 5.2 分期路线（裁判建议）
+
+1. **阶段 0（现在，M0–M3）——B**：
+   - 把 `research-content-creature-rules.md` §3 的 `RuleDef/Effect/Condition` 闭集 DSL、模板+标签展开、三组测试骨架、未读字段审计写入 05/20 章，与 `research-sim-ai-pathfinding-perf.md` §3.6 的 `Species/Relations/When` 扩展合并落地（这是 `theme 06` S5 已有的 3–5 人日工作项）。
+   - `wb_api` 先定 `Observation/Intent/Event` 三类型（theme-04 INBOX 建议），`OrderKey` 的 phase 枚举保留“扩展 phase”位，但**不建空阶段、不建空 trait、不建 `wb_script` crate**。
+   - 在 02/05/12/13/14/20/23/24/27 章写入 §6.2 的边界约束（文字级，不承诺运行时）。
+2. **阶段 1（条件触发）——C-lite 离线原型**：仅在 §5.3 的触发条件命中时，用 1–2 人周做一个 `feature 默认关`、不合并主线的离线原型 + §6.5 的 benchmark；产出 `experiment.md` 后再由主进程裁决是否进入 M4 后的主线评估。
+3. **阶段 2（后置）——D**：由独立的“玩法需求验证”议题触发；先用零成本形式（本地脚本包加载 + 回放/种子挑战分享）验证，再决定是否立项。
+
+### 5.3 升级触发条件（写进蓝图 23 章的“重访信号”）
+
+**B → C-lite 原型（满足以下任一即触发，且须同时满足“核心 schema 稳定”前提）**：
+
+- ① 内容/Mod 作者侧出现**重复的具体需求**：至少有 2–3 个独立的 Mod/玩家请求，表达“数据 DSL + 模板 + 枚举扩展”无法覆盖的跨刻策略（例如“会记仇/会谈判/会设伏的派系领袖”“在特定条件下改写某物种决策”），且用 RON 规则实现需要改引擎；
+- ② I-03 内容 API 的 schema 与 `wb_api` 的 `Observation/Intent/Event` 已定稿（不早于 M4），且 `research-content-creature-rules.md` §7 的规则求值基准（P99 ≤ 1.5 ms）已在 CI 稳定通过；
+- ③ 性能基线留有余量：默认档 4 ms 的 planning（0.80 ms）实测 P95 中规则/效用/路径占用 ≤0.50 ms（即至少 0.20 ms 的可分配余量）`[设计]`；
+- ④ `research-sim-ai-pathfinding-perf.md` §5.1 的 `rules_evaluated_per_tick/ai_evals_per_tick` 基准已就位（能证明新增预算的边际影响）；
+- ⑤ 主进程确认 C-04 不变（或不修订），且原型严格遵守 C-04 四类扩展（不得做整实体 `think` 替换）。
+
+**C-lite → 进入主线（更严格，须全满足）**：
+
+- §6.5 的 benchmark 通过（8 次/刻调用 ≤0.1 ms、死循环 100% 在确定性燃料上限内中止、同种子两跑 `world_hash` 相同、线程 1/8 一致）；
+- 2–3 名非核心作者用脚本实现“狼群包抄+首领撤退”或“派系领袖议和”的上手时间显著优于数据 DSL 扩展（探索 §8 第 7 条）；
+- 生产化 6–9 人周 `[推断]` 能在既有里程碑内安排，且不挤占内容量产与性能基线；
+- 存档/回放拒绝策略与墙钟熔断策略（探索 §8 第 3/11 条）已有产品裁决。
+
+**D 的触发条件**：
+
+- 用零成本形式（本地脚本包加载 + 回放/种子挑战）验证到**真实的玩家参与证据**（例如一定规模的分享/复玩/反馈 `[待验证]`，具体阈值由主进程定）；
+- 主世界与 C-lite 的契约（WASM ABI、`script_state` 分区、Mod 治理）已稳定，D 作为独立 `wb_headless arena` + 独立模式，不进入默认构建。
+
+**降级/退出条件**：任何阶段若触发以下任一项，回到 B：默认档 P95 退化 >10% 或 `alloc_per_step.p95` 由 0 变非 0（沿用 13 章回归门槛）；确定性回归失败；安全审计发现沙箱逃逸级问题；作者上手成本高于数据 DSL；D 的需求验证无信号。
+
+---
+
+## 6. 裁判结论建议
+
+### 6.1 推荐路线（给主进程的裁决建议）
+
+**建议裁决：`deferred`（其中“B + 边界约束”部分 `adopted`）**。具体措辞建议：
+
+> 采纳 I-01 的**方案 B（内置数据 DSL + Mod 数据覆盖 + 类型/文档级端口预留）**并把 §6.2 的 12 条硬约束写入蓝图；**暂不采纳**方案 C-lite 的运行时实现（不建 `wb_script` crate、不承诺 Rhai/Luau/WASM 选型、不向脚本公开 `WorldView/Intent` ABI），仅在 §5.3 触发条件命中后允许 1–2 人周的离线原型评估；**后置**方案 D（编程竞技场），由独立玩法需求验证触发。I-01 登记状态改为 `deferred`（B 部分标 `adopted`）。
+
+理由浓缩：正方在“长期表达力/UGC/外延玩法”上的论据成立且有成熟先例；反方在“C-04 能力受限 + 性能预算紧张 + ABI/治理/调试成本 + 时机”上的论据在当下更强。B 零风险且是 I-03/23 的正资产；C/D 的收益在未来、成本在现在、约束未对齐（C-04 与探索钩子冲突），因此“现在不做、保留可验证的门”是合理最优。
+
+### 6.2 必须遵守的硬约束清单（结合 C-04，写入蓝图）
+
+1. **零默认可选**：脚本能力是 `opt-in` 扩展；`wb_core`/`wb_sim`/`wb_data` 不依赖任何脚本引擎；`wb_script`（若将来存在）只依赖 `wb_core + wb_api`、Cargo feature 默认关闭、`cargo tree -p wb_core` 仅 `std` 的门禁不变（探索 §4.3/§5.1；theme-04 INBOX）。
+2. **C-04 四类扩展为上限**：脚本只允许做考虑项/条件纯函数（只读事实/事件）、权重/效用曲线（数据）、`Effect`/任务完成回调（宿主事务内、可按 source 回滚）、自定义工作/事件/节点元数据（注册到宿主类型表 + schema 校验）；超出四类的“整实体替换 `think`”“派系提案”等不在主世界承诺内（留给 D 独立模式或另行修订 C-04）。
+3. **不进每 tick 核心循环**：脚本只在决策边界（`OnThink(interval)`，哈希错峰/累计 dt）、定向事件到达、任务完成时被调用；不允许每 tick 逐实体回调；调用必须可数、可预算（`fuel`/`max_operations`/`max_host_calls` 三选一为主，墙钟只做熔断）。
+4. **不改世界、不持引用、只出不变量安全输入**：脚本拿到的必须是按 H2 感知过滤的只读快照（无任意 ID 查询、派系摘要延迟到阶段 7 快照）；输出只能是白名单 `Intent`/`Effect`/元数据，经与原生 AI 相同的 `can_*` 校验与 `OrderKey` 裁决；稳定 ID 序列化，禁止实体引用。
+5. **确定性红线**：固定步长、无墙钟、无外部 I/O、无线程/网络、无浮点进裁决（只给整数/定点；若 guest 内部用浮点，须 NaN 规范化或禁用浮点）、RNG 只能 `hash(world_seed, script_id/system, entity_id, tick, purpose)` 派生、固定合并与执行顺序（`OrderKey { tick, phase, priority, id }`）、跨刻状态显式导出并纳入 `world_hash`。
+6. **预算纪律**：脚本关闭时预算为 0；开启时每实体 + 全局双上限；全局耗尽按稳定 ID 顺序截断并回退内置规则；运行起点 0.1–0.2 ms、硬上限 0.4 ms/4 ms（探索 0.2–0.4 ms 视为硬上限；主题 04 的 0.1–0.2 ms 为起点）；超限降级顺序为“减实体 → 增 think_rate → 降单实体燃料 → 关 feature”；超限/异常记 `Fact` 限频。
+7. **错误即数据**：编译期/加载期/运行期错误分级（编译失败禁整个脚本并给可读位置；运行期 trap/超限/非法 Intent 记 `Fact::ScriptFault{script_id, entity, tick, code, used_fuel}` 并回退内置）；永不 panic 宿主（FFI 边界 `catch_unwind` 兜底）；禁止静默吞错与 `serde(default)` 式假迁移。
+8. **版本与内容指纹**：脚本是内容资产；manifest 至少含 `id/version/runtime/abi/hooks/apply_to/priority/think_rate/budget/capabilities/content_hash`；ABI 主版本 + 视图 schema 版本 + `content_hash` 进入 `rule_hash`/`world_hash`；哈希或版本不符时拒绝载入/拒绝回放，不静默运行；存档 `script_state` 独立分区并带大小上限；显式迁移函数，不做隐式兼容。
+9. **安全与治理**：下载默认禁用 + 显式启用 + 信任分级（Verified/Unverified）+ AI 生成披露（沿用 `theme 13` C16 与 `31-neomodloader`）；只导出白名单 host imports、无 WASI/`io`/`os`/`debug`/`package`/`load`；内存/栈/字符串/数组/映射上限；`max_operations` 等必须显式设置且 host 函数调用另行限次；不把 `node:vm`/`eval`/裸 Lua/运行时 C# 编译/反射私有成员作为长期机制。
+10. **首版范围**：只对少量实体（英雄/神话生物/派系领袖/Mod 指定）开放，不对全部 2000+ 具名个体与 2 万抽象乡民开放；`think_rate` 错峰；不在首版做节点图编辑器/可视化编程 IDE/在线天梯/账号系统。
+11. **可解释性**：脚本实体必须带 `reason code`（无 reason 记 `Unknown` 并告警）；观察器可显示脚本 id/版本/钩子/燃料/输出 Intent/回退次数/错误；脚本决策与 `EventLog/LifeEvent` 对齐；不得让脚本成为无法追溯的黑箱。
+12. **边界归属**：脚本专属字段（`runtime/abi/hooks/apply_to/budget/capabilities/content_hash`）由 I-01 定义；manifest 解析、校验、热重载、版本迁移、Mod 治理由 I-03 内容 API 与 23 章 `wb_mod` 统一提供；脚本不是图鉴内容（20 章不引入运行时脚本）。
+
+### 6.3 若采纳需回填的蓝图章节（只用文字与类型约束，不写运行时实现）
+
+| 文件 / 章节 | 回填内容 | 依据 |
+|---|---|---|
+| `02-技术栈与架构.md`（§2 依赖、§4 线程/阶段、§5 确定性、§7 内容） | 依赖表加注 `wb_script`（若存在）只依赖 `wb_core + wb_api` 且 feature 默认关；`wb_api` 先定 `Observation/Intent/Event` 三类型；不新增阶段，仅在阶段 4 的决策边界处留“可选的脚本扩展回调”文字说明（不建空阶段）；确定性清单补“脚本输出按 OrderKey 归并、RNG 只能派生、无 I/O/墙钟/浮点进裁决” | 探索 §4.3/§4.6；theme-04 INBOX；`CONFLICT_ADJUDICATION.md` C-04；`research-sim-ai-pathfinding-perf.md` §1.2 |
+| `05-生物与神话生物AI.md`（§3.5 后新增小节“脚本扩展边界”） | 明写“效用选目标、小 FSM 执行、并发状态机拆维度”不变；脚本不是默认行为层；若未来启用，只在决策边界按 C-04 四类扩展参与（考虑项/条件函数、权重数据、Effect 回调、元数据注册），失败按默认权重/内置规则降级；不替代 `think` | C-04；`06` K7/S6；探索 §4.2 |
+| `12-确定性存档与重放.md`（§6 存档段、§10 回放） | 预留可选段 `script_state`：`{abi_version, scripts:[{id, version, content_hash, runtime}], states:[{entity, bytes}]}`，只哈希 `id/content_hash/state_bytes`，不哈希指针/槽位；缺脚本或哈希不符默认拒绝载入并提示；回放 = 初始快照 + 命令日志 + 脚本包（内容哈希）+ 确定性 RNG；`wb_headless replay` 增带脚本用例 | 探索 §4.4 E、§3.4 第 10 条；`12:420-447` |
+| `13-性能工程与基准.md`（§1.4 阶段预算、§12 回归门槛） | 新增预算条目“脚本（默认 0；启用时起点 0.1–0.2 ms、硬上限 0.4 ms/4 ms）”；bench JSON 指标 `script_ms_p95`、`script_calls_per_tick`、`script_fuel_used`、`script_faults`；feature 关闭时零影响门禁；回归门槛沿用“P95 退化 >10% 或 `alloc_per_step.p95` 0→非 0 失败”；`research-content-creature-rules.md` §7.2 的规则求值 P99 ≤ 1.5 ms 与路径 ≤0.50 ms/效用 ≤0.30 ms 子预算一并写入 | 探索 §5.3；`13:30-60`；`research-sim-ai-pathfinding-perf.md` §5.1；`prototype-results.md:20,25` |
+| `14-测试与验证策略.md` | 增带脚本 replay 门禁（同种子两跑 `world_hash` 相同、线程 1/8 一致、批次 1/2/5）；越权用例（隔山/黑暗/听而不见）；缺脚本/哈希不符/ABI 旧版拒绝；燃料耗尽/递归/内存炸弹/非法 Intent/panic 隔离用例；复用 `research-multiplayer-mod-llm.md` §3.7 的 MOD-T09/T11/T12/T13 | 探索 §3.4 第 10 条、§5.4；`research-multiplayer-mod-llm.md` §3.7 |
+| 新增 `20-生物图鉴与交互规则.md`（规则 DSL 章节） | 在“三层边界（决策层可数据 / 条件层可注册变体 / 执行层代码）”处补一句：规则 DSL 是生物行为的默认与唯一承诺层；脚本不是图鉴内容；图鉴的 `when/then` 为闭集，新增行为维度通过稳定枚举 + 别名 + schema 校验由官方扩展（S5） | `research-content-creature-rules.md` §3.1/§3.6；`06` S5/S6 |
+| `23-联机与 Mod.md`（下半 Mod 架构、§3.3–§3.7） | 把 I-01 边界并入：脚本为 P3 可选、`mods.allow_scripts` 默认 `false`、脚本只能 `emit_intent`、清单字段/四层版本/`mod_data`/信任分级/沙箱清单沿用；钩子点清单不新增每 tick 热路径钩子；写入 §5.3 的“重访信号”与“B→C-lite→D 升级触发条件”；阶段 4 的决策边界钩子归入现有 `sim.phase_*` / `job.*` / `fact.published` 体系而非新占位 | `research-multiplayer-mod-llm.md` §3.1/§3.3.2/§3.4/§3.5；`theme 13` C15/C16 |
+| `24-LLM 叙述层.md`（或 17 章 LLM 定位） | 增“LLM 离线生成脚本/规则（Voyager 式）→ 编译/校验/沙箱试跑 → 本地保存/人工审核”的可选工具链；绝不进入 tick；AI 生成内容披露与提示注入防护沿用 24 章 | 探索 §2.10、§4.5 第 5 条；`06` K7 |
+| `27-术语与决策索引.md` + `synthesis/TERMINOLOGY_GLOSSARY.md` | 术语增补：“脚本燃料（ScriptFuel）”“行为脚本层（wb_script，opt-in）”“编程竞技场（Arena，独立可选模式）”；T123 备注补 I-01 结论“默认无脚本，脚本只扩展四类、不进每 tick 循环” | 探索 §10；`TERMINOLOGY_GLOSSARY.md` T123/T124 |
+| `synthesis/ideas/IDEAS_REGISTRY.md` | I-01 状态 `deferred`（B 部分 `adopted`）；备注“C-lite 仅条件触发离线原型；D 后置” | `ideas/README.md:11-13` |
+| `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（主进程写） | 由主进程按 §6.1 写正式裁决与决策笔记 | `ideas/README.md:11-13` |
+
+> 说明：当前 `synthesis/blueprint/` 下尚无 `23-联机与 Mod`、`20-生物图鉴与交互规则` 等成文章节正文（由主进程 R1 融合时新增）；上表按 `SHARED_CONTEXT.md` §1 的新增章节编号（20/23/24/27）给出。旧草案中对应的是 `05`（生物 AI）、`12`（确定性存档）、`13`（性能）、`02`（架构）。若主进程对编号有调整，以主进程的章节表为准。
+
+### 6.4 待办实验设计（仅当 B→C-lite 触发条件命中后批准；产出应写入 `experiment.md`）
+
+**目的**：用数据回答“C-lite 是否值得继续”，而不是用原型证明“能跑”。
+
+**A. 运行时 benchmark（Rhai vs Luau vs wasmtime/wasmi）**
+
+- 候选与版本（2026-12-17）：`rhai 1.27.0`、`mlua 0.12.3`（`features=["luau","vendored"]`，只测 Luau，不测裸 Lua/`LuaJIT`）、`wasmi 2.0.6`、`wasmtime 51.0.1`（对照，可选）。
+- 环境：Windows 11、i7-12700H/20T/15.8 GiB（与 `prototype-results.md` 同机同口径）、rustc 1.100.1 release、关闭 debug 断言、固定种子 135/136；每项取 3 次完整运行中位数，标注背景负载（沿用 `prototype-results.md:14` 口径）。
+- fixture（4 个脚本 + 4 个负例）：
+  1. 空钩子（测调用开销）；
+  2. 50 条简单指令的 `think`（约 5 次算术 + 2 次条件 + 1 次 host 调用）；
+  3. 读 `WorldView`（10/50/100 个 `EntityObs` + 5×5/15×15 格）并产出 2 个 `Intent`（测视图构造 + 跨边界编码）；
+  4. 带跨刻状态（写 `Memory`/实例变量）的 `think`，测状态导出/导入大小与耗时；
+  5. 负例：死循环、深递归、超大字符串/数组、无限 `host.rng` 调用风暴（测燃料/操作数/调用数中止是否 100% 触发且耗时有界）。
+- 指标（µs 或 MiB）：空钩子调用；50 指令 `think`；视图构造+编码（三档）；实例创建/恢复；每实例内存；`fuel/operations` 与实际耗时关系（校准 `fuel_per_tick` 使 50 指令 `think` ≈ 0.1–0.4 ms 预算内）；同机 1,000 次重复的逐字节一致；单线程 vs 2/4/8 线程合并 `OrderKey` 一致；跨运行 `world_hash` 一致；确定性差异用例（浮点、Map 遍历、GC）。
+- 通过/失败线 `[设计]`：8 次/刻调用总耗时 ≤0.1 ms；单次 50 指令 `think` ≤20 µs（仅作参考上限）；负例 100% 在确定性预算内中止且单次 ≤1 ms；同种子两跑 `world_hash` 相同；MATCH 失败则判 C-lite 原型失败、回退 B。
+- 禁止事项：不在游戏启动时现场编译重型代码（探索 §5.1，NML 教训）；不把墙钟作为唯一中止；不引入 WASI/`io`/`os`/`debug`；不测 `LuaJIT`（与确定性/跨平台目标冲突 `[待验证]`）。
+
+**B. 作者上手实验（与 benchmark 同时或独立）**
+
+- 找 2–3 名非核心开发者，分别用“现有 RON 规则 + 模板/标签扩展”“Rhai”“Luau（C-lite 草案）”实现“狼群包抄 + 首领撤退”与“派系领袖议和”两个任务；记录完成时间、卡点类型、是否借助 LLM。
+- 判定：若 RON 扩展版与脚本版耗时接近（例如都 ≤2 h 或都 >4 h），说明脚本不解决门槛问题，应把投入转向数据 DSL 编辑器/模板；只有脚本显著更快（且是因为 RON 需要改引擎而不是 RON 编辑器差）时才支持 C-lite `[设计]`。
+
+**C. 其他必须一并测的项（探索 §8 清单）**
+
+- 视图构造耗时与 H2 越权审计（“隔山/黑暗/听而不见”三类测试）；
+- 墙钟熔断策略的回放一致性（需产品裁决）；
+- 脚本状态大小与 `world_hash` 耗时；缺脚本/哈希不符的读档行为；
+- 阶段 4 决策边界回调在并行（按 `entity_id % PARTS`）下是否保持 `intent_reverse_invariant`。
+
+---
+
+## 7. 未决问题与风险
+
+1. **C-04 与探索钩子的解释权**：`BehaviorHost::think` 的“替代内置效用评分”、`on_spawn`、`on_cycle` 派系 `Proposal` 是否属于 C-04 允许范围？建议主进程在 `CONFLICT_ADJUDICATION.md` 补一句解释（“决策边界回调”与“每 tick 核心循环”的界线），否则未来任何原型都会在合规性上摇摆。
+2. **墙钟熔断与回放一致性**（探索 §8 第 3 条）：确定性模式下若因墙钟熔断改变了本 tick 输出，回放是否标记“不可保证”/强制从最近快照分叉？属产品决策，尚未裁决。
+3. **预算数字的最终口径**：探索 §5.3 的 0.2–0.4 ms 与 theme-04 INBOX 的 0.1–0.2 ms 需统一；本辩论建议“起点 0.1–0.2 ms、硬上限 0.4 ms”，待 `prototype-results` 与 benchmark 校准。
+4. **B 方案自身的性能风险**：`research-content-creature-rules.md` §7.2 的规则求值典型 0.35–0.7 ms、P99 ≤1.5 ms 是 `[设计估算]`，尚未实测；若与 `planning 0.80 ms` 冲突，B 也需要像脚本一样设预算与降级（分频/错峰/位集/事件驱动/时间片），否则“反方用 B 替代 C”的前提不成立。这是主进程在 R1 融合 05/13/20 章时要盯住的风险。
+5. **I-02 / I-03 的边界与时间表**：I-02 未裁决；若 I-02 先落地，需决定“推理预算/脚本预算/规则预算”在 planning 0.80 ms 内如何分账（建议分别记账）；I-03 需明确是否收录探索 §4.4 的 manifest 字段为内容类型，并在 schema 里预留 `script_state` 段（否则 12 章先写死会返工）。
+6. **跨平台确定性范围**：基线口径是“同构建×同平台×同线程×同数据哈希”，若未来要跨平台存档互通/联机，需重新评估脚本（尤其浮点/Lua/GC）是否被允许；当前结论是“脚本不进入联机严格房或要求各端脚本哈希一致”（`research-multiplayer-mod-llm.md` §3.3.2）。
+7. **D 的需求验证**：上帝沙盒玩家对“写 AI 对抗/无上帝观战”的兴趣强度无证据（探索 §8 第 10 条）；在验证之前不应有任何投入；验证方法应零成本、可回放、不建平台。
+8. **LLM 生成脚本的审核**：若未来允许 LLM 离线生成 Rhai/Luau/RON，需评估成功率、错误类型、成本、提示注入与审核流程（探索 §8 第 8 条）；在 C-lite 未获批前不做。
+9. **Mod 治理落地**：本地方案是否默认禁用新脚本包、是否需要签名/信任分级、AI 披露如何实现，需 23 章与 `wb_mod` 给出统一规则；I-01 只引用不另起。
+10. **暂停/加载状态归属**（`research-multiplayer-mod-llm.md` §3.6.2 的 `PauseSources { user, modal, loading, script, llm_wait }`）：若脚本进入主线，需要把“脚本超时/熔断”纳入暂停模型并定义解除阻塞命令；当前不涉及。
+11. **对 `research-sim-ai-pathfinding-perf.md` §1.2 重访条件 ② 的影响**：“需要运行时热插拔系统/Mod 脚本直接注册系统”是重新评估 ECS 的触发条件之一；若 D 或 C-lite 未来允许脚本注册系统，会触发该重访条件——当前 C-04 明确不允许，因此不触发。
+12. **主进程裁决后的同步**：本文仅产出 debate 记录；`verdict.md`、`IDEAS_REGISTRY.md` 状态、蓝图正文回填、`INBOX.md` 上报均由主进程执行，子进程不得越权修改。
+
+---
+
+## 8. 证据锚点索引（精选）
+
+### 8.1 本项目文件
+
+| 锚点 | 用途 |
+|---|---|
+| `synthesis/ideas/IDEAS_REGISTRY.md:5,7` | I-01 三层设想与 I-03 定义（含“沙箱脚本钩子”） |
+| `synthesis/ideas/README.md:7-13` | 流程与“不为新奇而采纳”原则 |
+| `synthesis/CONFLICT_ADJUDICATION.md` §C（C-01…C-04） | C-04 五条硬约束（冻结）；A-01…A-03、DR-01…DR-08 |
+| `synthesis/blueprint/SHARED_CONTEXT.md` §0–§7 | 合理最优原则、已锁定方向、C-04 摘要、开放问题 |
+| 探索报告 `exploration.md` §0、§2.0–§2.11、§3.1–§3.6、§4.1–§4.6、§5.1–§5.4、§6、§7、§8、§9、§10 | 本辩论全部“探索 §x.y”引用 |
+| `从零开始的全新worldbox文档大全（也是最初的草案）/01-需求与约束.md:30-40,98-113` | H1–H6 MUST；WON'T 清单；MAY 清单（Mod 脚本接口） |
+| `.../02-技术栈与架构.md:27-60,187-194` | workspace/crate 依赖；确定性六条 |
+| `.../05-生物与神话生物AI.md:143-206,208-247,310-419` | 效用评分/FSM；“行为树不用、GOAP 不用”；RON 关系表+`when`；神话状态表 |
+| `.../12-确定性存档与重放.md:29-60,119-155,420-447` | 八阶段；`OrderKey` 与不变性测试；replay/`world_hash` |
+| `.../13-性能工程与基准.md:30-60` | 四档预算表；阶段预算分解（planning 0.80 ms 等） |
+| `synthesis/blueprint/research-multiplayer-mod-llm.md` §3.1–§3.7、§5.2 | Mod 架构、脚本取舍 P0–P3、钩子清单、WASM/WIT 草案、版本四层、沙箱清单、配置项、MOD-T 用例 |
+| `synthesis/blueprint/research-content-creature-rules.md` §3.1–§3.6、§7.1–§7.4 | 规则 DSL（`RuleDef`、24 条示例、16k–33k 编译规则、三层边界）；求值性能估算与优化七件套 |
+| `synthesis/blueprint/research-sim-ai-pathfinding-perf.md` §0、§1.2–§1.3、§3.2、§3.6–§3.7、§5.1、§5.3 | 三层内核/依赖表/八阶段/分层 AI/数据驱动/预算表/并行划分 |
+| `synthesis/themes/06-agent-ai-jobs.md` K1–K7、S5、S6、N2、避坑 4/8/17/18 | AI 分层；脚本/LLM 边界（K7）；Mod 扩展（S5）；I-01 硬约定（S6） |
+| `synthesis/themes/13-data-driven-modding-reverse.md` C5/C6/C12/C15/C16 | 数据定义与行为执行分离、钩子枢纽、四层版本、内建扩展面、Mod 治理 |
+| `synthesis/themes/04-architecture-paradigms.md` D13、坑 17 | 脚本/DSL 钩子对比；运行时编译/反射无 ABI 禁抄 |
+| `synthesis/blueprint/prototype-results.md:14,20,25-29,30-32` | 实测口径；1024² CA 1.79 ms/tick；2048² 7.74 ms/tick；并行逐字节一致 |
+| `synthesis/blueprint/INBOX.md`（2026-12-17T18:24 proto-sim-core；T20:20 theme-10；T21:10 theme-04） | CA 预算占比；theme-04 对 `wb_script`/`wb_api` 依赖与 0.1–0.2 ms 预算建议 |
+| `synthesis/TERMINOLOGY_GLOSSARY.md` T45/T48/T121–T124 | 回放、内容指纹、Mod、钩子、脚本绑定、规则 DSL |
+
+### 8.2 外部来源（均 2026-12-17 抓取，快照在 `web_refs/idea-01/`）
+
+- Screeps：`https://docs.screeps.com/cpu-limit.html`、`https://docs.screeps.com/game-loop.html`、`https://docs.screeps.com/simultaneous-actions.html`、`https://docs.screeps.com/architecture.html`、`https://docs.screeps.com/global-objects.html`、`https://screeps.com/arena/`
+- Robocode / Tank Royale：`https://robocode.sourceforge.io/docs/robocode/robocode/Robot.html`、`https://robowiki.net/wiki/Robocode/FAQ`、`https://book.robocode.dev/appendices/quick-reference.html`、`https://github.com/robocode-dev/tank-royale`
+- Gladiabots：`https://wiki.gladiabots.com/index.php?title=BotProgramming_Basics`、`...?title=Conditions_and_actions`、`...?title=Matchmaking_rules`、`...?title=Leagues_and_league_score`
+- WarriorJS：`https://github.com/olistic/warriorjs`（`libs/core/src/loadPlayer.ts:10-72`）
+- Halite III：`https://github.com/HaliteChallenge/Halite-III`（`game_engine/config/Constants.hpp:19-52`、`config/NetworkingConfig.hpp:12-14`、`networking/common/Networking.cpp:70-166`）
+- Lux AI S2：`https://github.com/Lux-AI-Challenge/Lux-Design-S2`（`kits/README.md`、`kits/python/README.md`）
+- microRTS：`https://github.com/santiontanon/microrts`（`src/ai/core/AIWithComputationBudget.java:16-31`、`src/rts/UnitAction.java:29-59`、`src/rts/Game.java:126-140`）
+- Neural MMO 2.0：`https://neuralmmo.github.io/_build/html/rst/api.html`、`.../rst/landing.html`
+- CodeCombat / Aether：`https://codecombat.com/`、`https://github.com/codecombat/aether`；CheckiO：`https://checkio.org/`
+- Voyager：`https://arxiv.org/abs/2305.16291`（arXiv:2305.16291v2）
+- Node.js：`https://nodejs.org/api/vm.html`（“The node:vm module is not a security mechanism. Do not use it to run untrusted code.”）
+- 运行时文档：wasmtime 51.0.1（`wasmtime-config.html`、`wasmtime-store.html`、`wasmtime-limiter.html`）、wasmi 2.0.6（`wasmi-README.md`、`wasmi-config.html`、`wasmi-limits.html`）、mlua 0.12.3（`mlua-README.md`、`mlua-lua.html`、`luau-sandbox.html`）、Rhai 1.27.0（`rhai-README.md`、`rhai-book-safety-max-operations.html`、`rhai-engine-docs.html`）
+
+### 8.3 项目群反例锚点
+
+- `10-project-porcupine:Assets/StreamingAssets/LUA/Furniture.lua:166-172`（大量家具下 Lua 回调开销）；`10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`（`ToJson` 只写首键）；`10-project-porcupine:Assets/Scripts/Models/Job/JobQueue.cs:114-153`（先 RemoveAt 后判断丢任务）；`10/11-project-porcupine` XML 字符串 `functionName` 无加载期校验、Mono.CSharp 运行时编译
+- `31-neomodloader:services/InstalledMod.cs:80-84`（无法卸载）、`services/ModDownloadService.cs:204-226`（新下载默认禁用）、`services/ModCompileLoadService.cs:1051-1071`（运行时编译缓存/环境签名）、`NeoModLoader.csproj:73-75`（publicized）
+- `12-mindustry:core/src/mindustry/world/blocks/logic/LogicBlock.java:45-48,256-263,556-571`（`ipt=1`、上限 40、`maxInstructionScale=5`；单步 VM 按块计费）
+- `16-veloren:common/state/src/plugin/module.rs:31-66`（WASM/WIT 插件 + 收窄 `EcsWorld`；“核心 API 稳定后再上”）
+- `13-widelands:src/logic/map_objects/tribes/production_program.cc:1231-1410`（生产 DSL 编译为强类型动作，热点不进 VM）
+- `06-rim-rs:crates/rimworld_sim/src/work.rs:211-233`（对每候选 A* 的二次瓶颈）；`06-rim-rs:crates/rimworld_sim/src/reservation.rs:84-320`（声明式预留）
+- `35-dfhack:library/PluginManager.cpp:283-300`（ABI 不一致拒绝加载）；`33-zhulu-rebuild:Scripts/Core/ZhuluPatchRegistry.cs:56-80`（补丁登记/回查/屏蔽）
+
+---
+
+> 结语：本辩论记录只陈述论据与裁判建议，不替代主进程裁决。建议主进程据 §6.1 给出 `verdict.md`，按 §6.3 回填蓝图、按 §5.3 在 23 章登记重访信号，并将 §6.4 的 benchmark 留作 C-lite 触发后的 `experiment.md` 任务书。
