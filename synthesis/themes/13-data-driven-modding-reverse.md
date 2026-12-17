@@ -1,6 +1,6 @@
 # 专题 13：数据驱动、Mod 架构与逆向 API
 
-> 专题定位：为《新世界盒》确定“内容如何用数据声明、模组如何无侵入扩展、脚本与钩子放在哪一层、闭源宿主逆向经验如何取舍”的路线与契约边界。 | 核心相关项目：31-neomodloader、w06-modloader-wiki、32-worldbox-mcp、33-zhulu-rebuild、34-worldbox-multiplayer、35-dfhack、36-df-structures、18-cataclysm-dda、14-space-station-14、13-widelands、12-mindustry、10-project-porcupine、11-porcupine-fork、07-keeperrl、27-neighborly、03-worlds、04-songs-of-foss、06-rim-rs、09-goblin-camp、08-dwarfcorp、16-veloren、23-thrive、17-project-alice、28-cultivation-world-sim | 置信度：高（回查 24 份 REPORT/DEEP_DIVE；在 `repos/` 逐行核验 45+ 条源码锚点；行为性结论未实测）
+> 专题定位：为《新世界盒》确定“内容如何用数据声明、模组如何无侵入扩展、脚本与钩子放在哪一层、闭源宿主逆向经验如何取舍”的路线与契约边界。 | 核心相关项目：31-neomodloader、w06-modloader-wiki、32-worldbox-mcp、33-zhulu-rebuild、34-worldbox-multiplayer、35-dfhack、36-df-structures、18-cataclysm-dda、14-space-station-14、13-widelands、12-mindustry、10-project-porcupine、11-porcupine-fork、07-keeperrl、27-neighborly、03-worlds、04-songs-of-foss、06-rim-rs、09-goblin-camp、08-dwarfcorp、16-veloren、23-thrive、17-project-alice、28-cultivation-world-sim | 置信度：高（回查 24 份 REPORT/DEEP_DIVE；在 `repos/` 逐行核验 76 条源码锚点、32 条 REPORT 锚点；行为性结论未实测）
 
 ## 一句话结论
 
@@ -508,7 +508,7 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 
 ## 证据锚点汇总
 
-> 共 66 条源码锚点（全部在 `repos/<id>/` 逐行回读核验：文件存在、行号在范围内且内容匹配）+ 22 条 REPORT/DEEP_DIVE 锚点（已分段 Read）。格式：`project_id:path:line` + 符号/要点 + 核验方式。
+> 共 76 条源码锚点（A26 + B18 + C19 + D13，全部在 `repos/<id>/` 逐行回读核验：文件存在、行号在范围内且内容匹配）+ 32 条 REPORT/DEEP_DIVE 锚点（E1–E32，已分段 Read）。格式：`project_id:path:line` + 符号/要点 + 核验方式。
 
 ### A. 原型、继承与加载校验
 
@@ -562,7 +562,7 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 | B15 | `09-goblin-camp:Source/Config/Serialization.cpp:45-60` | 版本纪律注释：字段只追加、删字段保留旧读、魔术字不变 | repos 回读 |
 | B16 | `08-dwarfcorp:DwarfCorp/AssetManagement/AssetManager.cs:54-62` | `DirectorySearchList`：mod 在前、BaseContent 最后 | repos 回读 |
 | B17 | `08-dwarfcorp:DwarfCorp/AssetManagement/GameSave/ChunkFile.cs:17-33` | 区块存 5 个字节数组 + 3 张 ID→名映射表 | repos 回读 |
-| B18 | `09-goblin-camp:Source/Config/Serialization.cpp:45-60` | 同上（魔术字/格式版本/类版本迁移规则） | repos 回读 |
+| B18 | `31-neomodloader:services/ModListingQuery.cs:3-30` | 排序/更新时间/安装状态过滤枚举（本地过滤排序基础） | repos 回读 |
 
 ### C. 钩子、脚本、热重载、存档内 Mod 状态与反射
 
@@ -604,7 +604,7 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 | D10 | `36-df-structures:codegen.pl:43-54` | 排序遍历 `df.*.xml` → XSLT transforms → 类型/全局表 | repos 回读 |
 | D11 | `36-df-structures:df.world.xml:2-46` | `mod_headerst`（id/version/dependencies/conflicts/steam_*） + `mod_header_required_id_flag` | repos 回读 |
 | D12 | `36-df-structures:df.world.xml:640-665` | `world.raws` 各 `*_handlerst` 向量（creature/itemdef/entity/language/reaction/building/interaction 等） | repos 回读 |
-| D13 | `36-df-structures:StructFields.pm:667-690` | 同上（字段分派与元数据表） | repos 回读 |
+| D13 | `13-widelands:src/logic/addons.h:37-50` | `AddOnCategory` 11 类（World/Tribes/Script/Maps/Campaign/UI…） | repos 回读 |
 
 ### E. REPORT / DEEP_DIVE 锚点（已分段回查）
 
@@ -642,4 +642,76 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 | E30 | `03-worlds:REPORT.md:637-664` | XML 存档 `Synchronize/FinalizeLoad`；Mod 加载顺序与内置硬编码边界 | REPORT 已读 |
 | E31 | `04-songs-of-foss:REPORT.md:546-564` | RAWS 注册表与加载顺序；源码级数据 Mod；F9/F12 热重载 | REPORT 已读 |
 | E32 | `12-mindustry:REPORT.md:494-505` | 连接握手、资产协商按需哈希、WorldStream 字段布局 | REPORT 已读 |
+
+## 覆盖缺口与置信度
+
+**置信度分级**
+
+- **高**（源码锚点已回读 + 机制清晰）：`18` 工厂/延迟/未读审计/加载链；`14` 多父继承/partial/YAMLLinter/热重载事件；`31` 事务启用/特征 DAG/资源覆盖/配置合并/热更限制；`33` 补丁登记/事故注释/快照原子写/修饰器管道；`32` 资产发现/PlayerLoop/11 gotcha；`35`/`36` 结构 IDL 生成器/符号表/锁/沙箱；`12` revision 迁移/`ContentType` 顺序/资产哈希；`13` 两阶段懒加载/生产 DSL/Add-on 生命周期；`07` PrettyArchive/KeyVerifier/目录叠加；`10`/`11` 三种覆盖语义不一致与 `Parameter.ToJson` 缺陷。
+- **中**（REPORT/SUMMARY 一致但未运行，或部分为归纳）：`27` 定义编译器/插件边界；`03` 表达式 DSL 与 Mod 双栈债务；`04` RAWS 注册表与源码级 Mod；`06` Def 继承语义（继承规则已回读，`DefId` 下标/指纹仅 REPORT）；`08` `$type` 存档与 mod 优先级；`09` `.dat` 覆盖与版本纪律；`16` WASM 插件；`23`/`28` 的 Mod/自定义内容边界；`17` DataContainer schema 与 Lua 逃生舱（未读 `repos/17-project-alice`）；`w06` wiki 文档（对 NML 实际实现为二手线索）。
+- **低/反例**：`02` RON 静默忽略（仅 SUMMARY/REPORT 片段，未回 `repos/`）；`w06` 的 Callback 静态性、`cz` 语言码等文档矛盾；`32` 的 WorldBox 内部模型（第三方反编译 0.51.2，0.4.0 后真机验证停滞）；`35`/`36` 的闭源 DF 调度与算法（不可见，属归纳）。
+
+**预扫描疑点回填（Q22/Q25/Q26/Q27 与 C16/C18/C28/C29）**
+
+- **Q22（`33` 快照注册 25 项 vs 自检期望 23）**：`33:REPORT.md:520-533` 已确认注册 25 分区、其中 3 个分区仍保留旧竖线协议作内部载荷；`ResetAllSystems` 清单与注册清单不完全同步；本专题未逐条核对 `ZhuluSaveSchema.cs:67-132`（仅阅 REPORT），置信度中。
+- **Q25（`36` 高位垃圾/`season` 枚举尺寸/`viewport_*` TODO）**：`36:REPORT.md:552-579` 已引述 XML 注释属实；本专题未在 `repos/36-df-structures` 逐行回读这三处，保留中置信。
+- **Q26（`31` `DebugService` 构造把 `Transpiler` 误赋 `Postfix`、`ReconstructedVanillaTab.Init` 提前 return、`IUnloadable` 废弃）**：`31:REPORT.md:557` 已确认均属未验证遗留；不影响本专题路线结论，置信度中。
+- **Q27（`32` 真机验证只到 0.4.0，0.5.0/0.6.0 仅静态证据）**：`32:REPORT.md:664-670` 已确认；本专题对 `32` 的“能力/行为”结论均按静态代码证据表述，置信度中。
+- **C28（Mod/插件治理）**：`31` 的串行下载、新下载禁用、信任分级、AI 披露已在 `repos/31` 回读（`ModDownloadService.cs:204-226`、`WorkshopCatalog.cs:27-48`）；“依赖应带版本范围”为本专题补充建议，基于 `31` 版本检查空白，标 `[建议]`。
+- **C29（数据+脚本钩子优于纯硬编码）**：`10`/`11` 的 `oxygen_generator` 零 C# 组合（`repos/11` 回读 Furniture.json:267-300）与 `13` 生产 DSL、`14` YAML 均可证；但“零 C# 覆盖全内容”仅在 Porcupine 家具维度成立，不能外推为全引擎无需代码。
+- **C18（内容数据驱动 + 继承/校验门禁）**：共识成立但校验强度差异大（F2）；“加载期门禁”以 14/18/36/07/27/33 为证，`02`/`10` 反例。
+
+**未覆盖/待后续核验**
+
+1. `w06` 仅 19 篇有正文，生物/建筑/AI/战争/存档等 24 篇占位；NML 真实行为以 `31` 源码为准。
+2. `14` 官方明言引擎/内容 API 不承诺稳定（`REPORT.md:513`），frok 生态的版本兼容实践无材料；未核对 `Content.*` 的 `[Obsolete]` 清单。
+3. `12-mindustry` 的 `DataPatcher` 完整字段映射、`ContentParser.locate` 的覆盖冲突细节、逻辑块 `LExecutor` 指令计费实现未逐行读；`repos/12-mindustry` 中未找到 `LExecutor.java`（路径可能为 `world/blocks/logic/LExecutor.java` 外的生成目录），仅引 REPORT。
+4. `16-veloren` 插件 README 自述依赖排序/RON 扩展仍 WIP；WASM 跨平台浮点确定性与 fuel 计量未实测。
+5. `17-project-alice` 的 DataContainer/FIF/JIT 仅读 REPORT（本次未回 `repos/17-project-alice`）；`docs/save_file_formats.md` 与实现漂移（zlib vs Zstd）已由 REPORT 指出。
+6. `35`/`36` 的 DF 闭源规则、`symbols.xml` 渠道覆盖（v0.53.17 各渠道/v0.50.01 osx64 已见锚点，未穷举）、`EventManager` 误报率与 `VTableInterpose` 成功率未实测。
+7. 所有项目均未编译/运行；性能与“运行后果”结论来自源码常量、注释与 REPORT，不构成实测。
+8. 未回查 `02-gaia-maker`/`01-ashfolk`/`05-stella-dei`/`19-citybound`/`20-powder-toy` 等与本专题弱相关项目的 `repos/`；仅用其 SUMMARY/REPORT 片段作反例（`02` 静默忽略、`19` YAML 热重载、`01` 不写迁移）。
+9. `32` 的 `docs/game-api-notes.md` 自述“非权威”，基于 0.51.2 对 v0.1.1 验证；引用其对象模型应标注版本。
+
+## 详实附录索引
+
+> 指向本专题引用的一手材料与内部小节；所有路径相对 `E:/新worldbox项目调查/参考项目/`。
+
+**本专题内部小节**
+- 伪代码与公式：`§算法与数据结构速查` 的 P1（原型加载管线）、P2（事务式启用计划）、P3（钩子分发）、P4（补丁语义与相对修正公式）、P5（结构 IDL codegen）、P6（内容/规则哈希）、P7（轮询差分事件）、P8（脚本契约/确定性随机）。
+- 证据锚点：`§证据锚点汇总` 的 A1–A26、B1–B18、C1–C19、D1–D13（`repos/` 回读）与 E1–E32（REPORT/DEEP_DIVE 回查）。
+- 冲突裁决：`§分歧、冲突与裁决建议` 的 F1（G09）、F2（G21）、F3（G20）、F4（热重载/卸载）、F5（补丁 vs 内建）、F6（IDL vs 反编译笔记）。
+
+**项目报告与深挖（按项目）**
+- `reports/31-neomodloader/{REPORT.md,SUMMARY.md,ESSENCE.md,APPENDIX.md,READING_LOG.md,EXTRA_INDEX.md,notes/}` — NML 架构与 §9 数据/Mod 全节。
+- `reports/w06-modloader-wiki/{REPORT.md,SUMMARY.md,APPENDIX.md,READING_LOG.md,notes/}` — 教程约定与 Listener/Handler。
+- `reports/32-worldbox-mcp/{REPORT.md,SUMMARY.md,APPENDIX.md,READING_LOG.md,DEEP_DIVE_worldbox_internals_handbook.md,DEEP_DIVE_worldbox_internals_handbook_SUMMARY.md,notes/}` — 反射桥与 WorldBox 内部手册。
+- `reports/33-zhulu-rebuild/{REPORT.md,SUMMARY.md,ESSENCE.md,APPENDIX.md,READING_LOG.md,notes/}` — 补丁治理、事故注释、快照 v5。
+- `reports/34-worldbox-multiplayer/{REPORT.md,SUMMARY.md,APPENDIX.md,READING_LOG.md,notes/}` — 写入口拦截、`WbmpApi`。
+- `reports/35-dfhack/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — 结构 IDL 生成、插件契约、Lua 沙箱、轮询事件。
+- `reports/36-df-structures/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_df_object_model_handbook.md,notes/}` — XML 元语言、生成器、`symbols.xml`。
+- `reports/18-cataclysm-dda/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_map_perf_data.md,DEEP_DIVE_map_perf_data_SUMMARY.md,notes/}` — `generic_factory`/延迟继承/审计/迁移。
+- `reports/14-space-station-14/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_content_subsystems.md,DEEP_DIVE_content_subsystems_part2.md,notes/}` — 原型继承/partial/Linter/热重载/事件总线。
+- `reports/13-widelands/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_economy_lua_network.md,DEEP_DIVE_economy_lua_network_part2.md,notes/}` — Lua 描述/生产程序/Add-on/Lua 协程持久化。
+- `reports/12-mindustry/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_netcode_entityc.md,notes/}` — revision 迁移/`EntityIO`/DataPatch/资产哈希/逻辑块。
+- `reports/10-project-porcupine/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,BUG_CATALOG.md,DEEP_DIVE_gas_temp_power_lua.md,DEEP_DIVE_gas_temp_power_lua_part2.md,notes/}` — 三脚本语义、参数树、`ModsManager`。
+- `reports/11-porcupine-fork/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — JSON 原型/组件反射/`isInitialized`。
+- `reports/07-keeperrl/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_ai_ecology_squads.md,notes/}` — PrettyArchive/目录叠加/Effect。
+- `reports/27-neighborly/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_code_review.md,DEEP_DIVE_transfer_playbook.md,notes/}` — 定义编译器/插件边界。
+- `reports/03-worlds/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — 表达式 DSL/Mod 双栈。
+- `reports/04-songs-of-foss/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_geology_climate_pipeline.md,notes/}` — RAWS/热重载。
+- `reports/06-rim-rs/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,DEEP_DIVE_thinktrees_jobs_bevy.md,notes/}` — XML Def 继承/`DefId`/指纹。
+- `reports/08-dwarfcorp/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — JSON 内容库/`$type` 存档。
+- `reports/09-goblin-camp/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — `.dat` 覆盖/版本纪律。
+- `reports/16-veloren/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — WASM/WIT 插件。
+- `reports/17-project-alice/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — DataContainer schema/FIF/JIT。
+- `reports/23-thrive/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — JSON 注册表/`IMod`。
+- `reports/28-cultivation-world-sim/{REPORT.md,SUMMARY.md,APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` — CSV/config/自定义内容白名单。
+
+**蓝图与共享上下文**
+- `synthesis/blueprint/research-multiplayer-mod-llm.md` §3（Mod 架构：分层、补丁语义、脚本取舍、钩子清单、版本兼容、内建扩展点、测试用例 MOD-T01…T16）与 §4.5（离线可复现/录制回放）——本专题在其基础上补充“补丁登记与回查”“逆向 IDL 方法论”“热重载限制实证”“WorldBox 四路线对照”。
+- `synthesis/blueprint/research-content-creature-rules.md` §2.3–2.6（RON 主格式、继承与变体、加载管线 8 步与本地化）与 §3.6（规则装载/校验/确定性）。
+- `synthesis/TERMINOLOGY_GLOSSARY.md` H 节 T121–T134（模组/加载器、钩子/补丁、脚本绑定、规则 DSL、特征 DAG、反射 API/资产链接、资源覆盖、本地化、配置 schema、插件数据、模组商店、结构 IDL、协作式暂停锁、观察者传播）。
+- `synthesis/CONFLICT_PRESCAN.md` G09/G20/G21、C15/C16/C18/C28/C29、Top30 第 1/2/8/15/16/17/18/26/27/28 条与 Q22/Q25/Q26/Q27。
+- `synthesis/themes/13-data-driven-modding-reverse.md` 对应 Agent Note：`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-13-data-driven-modding-reverse.md`（决策、备选与后果）。
 

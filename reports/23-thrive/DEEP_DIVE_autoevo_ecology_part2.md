@@ -179,7 +179,7 @@
 
 **PatchSnapshot**（`src/microbe_stage/Patch.cs:812-832`）：`TimePeriod(double)`、`SpeciesInPatch(Dictionary<Species,long>)`、`RecordedSpeciesInfo(Dictionary<Species,SpeciesInfo>)`、`Biome(BiomeConditions)`、`Background(string?)`、`EventsLog(List<GameEventDescription>)`、`ActivePatchEvents(Dictionary<PatchEventTypes,PatchEventProperties>)`。`Patch.history` 是 `Deque<PatchSnapshot>`，`RecordSnapshot` 维持上限 `PATCH_HISTORY_RANGE=10`（`Patch.cs:551`、`Constants.cs:1981`）。
 
-**BiomeConditions**（`src/microbe_stage/BiomeConditions.cs:49-136`）：`CurrentCompounds/AverageCompounds/MaximumCompounds/MinimumCompounds`（`DictionaryWithFallback<Compound,BiomeCompoundProperties>`）、`Compounds/ChangeableCompounds`、`CombinedCompounds`、`Chunks(Dictionary<string,ChunkConfiguration>)`、`Pressure(float=101325)`、`StartingTemperatureValue/StartingSunlightValue`。
+**BiomeConditions**（`src/microbe_stage/BiomeConditions.cs:49-136`）：`CurrentCompoundAmounts/AverageCompounds/MaximumCompounds/MinimumCompounds`（`DictionaryWithFallback<Compound,BiomeCompoundProperties>`）、`Compounds/ChangeableCompounds`、`CombinedCompounds`、`Chunks(Dictionary<string,ChunkConfiguration>)`、`Pressure(float=101325)`、`StartingTemperatureValue/StartingSunlightValue`。
 **BiomeCompoundProperties**：`Density`、`Amount`、`Ambient`（以及块/云相关派生属性）。
 **ChunkConfiguration**（`src/microbe_stage/ChunkConfiguration.cs:14-72`）：`Name`、`Meshes(List<ChunkScene>)`、`Density`、`DespawnMode`、`Radius`、`ChunkScale`、`PhysicsDensity`、`Size`、`VentAmount`、`Damages`、`DeleteOnTouch`、`DamageType`、`Compounds(Dictionary<Compound,ChunkCompound>?)`、`EasterEgg`、`DissolverEnzyme`、`LifetimeOverride`；`ChunkCompound.Amount`（`236`）。
 

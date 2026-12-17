@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:28:30.615Z",
+  "updated_at": "2026-12-17T10:29:41.683Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -293,6 +293,12 @@
       "id": "blueprint",
       "probe": "perf_budget_build",
       "agent": "ae214bb39c7c2071c",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "demo_validation_plan",
+      "agent": "acc9b4683f72c0df8",
       "status": "dispatched"
     }
   ]

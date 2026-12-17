@@ -17,4 +17,4 @@
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-19-rendering-ui-god-tools.md — 专题 19 决策 Agent Note（首选路线、6 组备选对手含最强论据、后果与 10 条重访信号，verify=ok）— 约 3,587 中文字（13,211 字符）— 专题 19
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-18-map-generators-editors.md — 专题 18 决策 Agent Note（方形瓦片工作台：步骤表生成、两步命名、覆盖层注册表、命令式编辑与四级重算；5 组备选对手）— 约 12,800 字符（中文约 4,300 字）— 专题 18
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-16-social-simulation-narrative.md — 专题 16 决策 Agent Note（关系边表/LifeEvent/事件账本/编年史/Sifting 首选路线、5 组备选对手、后果与重访信号，verify=ok）— 约 5,900 中文字（总 13,000 字符）— 专题 16
-- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-17-llm-agent-world-sim.md — 专题 17 决策 Agent Note（可选叙事/提案层、规则独享写权、录制回放与预算熔断，verify=ok）— 约 9,600 字符（中文约 4,300 字）— 专题 17
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-17-llm-agent-world-sim.md — 专题 17 决策 Agent Note（可选叙事/提案层、规则独享写权、录制回放与预算熔断，verify=ok）— 约 9,760 字符（中文约 3,300 字）— 专题 17

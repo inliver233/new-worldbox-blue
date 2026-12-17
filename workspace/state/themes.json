@@ -322,7 +322,7 @@
       "slug": "social-simulation-narrative",
       "title": "社会关系、涌现叙事与 Story Sifting",
       "file": "synthesis/themes/16-social-simulation-narrative.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "27-neighborly",
         "03-worlds",
@@ -333,7 +333,8 @@
       ],
       "guide": "关系网/家庭/恋爱/背叛/职业、记忆/情绪/目标/日程、历史事件日志与故事查询（story sifting）、Tarn Adams 原则（抽象层级、Metadata-driven RAWs）、命名与传说生成；叙事从模拟中打捞的工程实现。",
       "agent": "a3df2699cb6b4cff7",
-      "started_at": "2026-12-17T10:13:32.349Z"
+      "started_at": "2026-12-17T10:13:32.349Z",
+      "finished_at": "2026-12-17T10:29:18.704Z"
     },
     {
       "id": "17",
