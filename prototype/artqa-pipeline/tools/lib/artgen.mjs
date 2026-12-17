@@ -666,11 +666,12 @@ export function generateSyntheticFrames({ t0 = 40, t1 = 80, t2 = 180, seed = 135
       const rampName = ramps[s % ramps.length];
       const group = `species/${prefix}${String(s + 1).padStart(3, '0')}`;
       const id = `${prefix}${String(s + 1).padStart(3, '0')}`;
-      const bottom = H === 32 ? 28 : H === 16 ? 13 : 9; // solid bottom; outline ring at bottom+1
+      const baseBottom = H === 32 ? 28 : H === 16 ? 13 : 9; // solid bottom; outline ring at bottom+1
+      const bottom = baseBottom - (s % 2);
       const ringBottom = bottom + 1;
       const anchor = [Math.floor(W / 2), ringBottom];
       const baseCx = W / 2;
-      const baseRx = Math.min(10, Math.floor(W / 2) - 3);
+      const baseRx = Math.min(10, Math.floor(W / 2) - 4);
       const baseTop = H === 32 ? 8 : H === 16 ? 4 : 3;
       const ramp = rampRgb(rampName);
       const n = ramp.length;
@@ -678,13 +679,16 @@ export function generateSyntheticFrames({ t0 = 40, t1 = 80, t2 = 180, seed = 135
       const base = ramp[Math.floor((n - 1) * 0.5)];
       const light = ramp[Math.min(n - 1, Math.floor((n - 1) * 0.82))];
       for (let i = 0; i < framesPer; i++) {
-        const rx = Math.max(2, baseRx - (i % 4));
-        const top = baseTop + (i % 5);
-        const ry = Math.max(1, Math.floor((bottom - top) / 2));
+        const cx = baseCx + ((s % 3) - 1);
+        const top = baseTop + ((Math.floor(s / 9) + i) % 2);
+        const rx = Math.max(2, baseRx - ((Math.floor(s / 3) + i) % 3));
+        const ry = Math.max(2, Math.floor((bottom - top) / 2));
         const cy = (top + bottom) / 2;
-        const cx = baseCx + ((Math.floor(i / 20) % 3) - 1);
         const m = makeMask(W, H);
         ell(m, W, H, cx, cy, rx, ry, 1);
+        // species/frame-specific 2x2 bump above the body (unique silhouette per frame)
+        const earOff = (s * 7 + i * 3) % (2 * baseRx - 3);
+        rect(m, W, H, cx - baseRx + 1 + earOff, top - 1, 2, 2, 1);
         const rgba = Buffer.alloc(W * H * 4);
         const solid = (x, y) => x >= 0 && x < W && y >= 0 && y < H && m[y * W + x] > 0;
         for (let y = 0; y < H; y++) {

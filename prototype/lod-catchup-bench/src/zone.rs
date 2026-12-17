@@ -555,32 +555,29 @@ pub struct HysteresisResult {
     pub loaded_time_no_hyst: u64,
 }
 
-/// 噪声热/冷信号（每 `toggle_period` tick 翻转，按 id 错相）下，比较迟滞（2/4/8）与无迟滞（1/1/1）的切换次数。
+/// 噪声热/冷信号（在**检查点**上翻转：每 `burst = max(1, toggle_period/check_period)` 次检查翻转一次，按 id 错相）
+/// 下，比较迟滞（2/4/8）与无迟滞（1/1/1）的切换次数与 Loaded 占比。
 pub fn hysteresis_bench(groups: usize, ticks: u64, toggle_period: u64, check_period: u64) -> HysteresisResult {
     let cfg_h = ZoneConfig { check_period, hysteresis: true, ..Default::default() };
     let cfg_n = ZoneConfig { check_period, hysteresis: false, ..Default::default() };
+    let burst = (toggle_period / check_period).max(1);
     let mut mode_h = vec![SimMode::Loaded; groups];
     let mut mode_n = vec![SimMode::Loaded; groups];
     let mut sh = vec![0u8; groups];
     let mut sc = vec![0u8; groups];
     let mut sh2 = vec![0u8; groups];
     let mut sc2 = vec![0u8; groups];
+    let mut k = vec![0u64; groups];
+    let mut prev_hot = vec![true; groups];
     let mut switches_h = 0u64;
     let mut switches_n = 0u64;
     let mut checks = 0u64;
     let mut edges = 0u64;
     let mut loaded_h = 0u64;
     let mut loaded_n = 0u64;
-    let mut prev_sig = vec![false; groups];
 
     for tick in 1..=ticks {
         for i in 0..groups {
-            // 模拟状态热标记（错相噪声）：周期翻转
-            let hot = ((tick / toggle_period) + i as u64) % 2 == 0;
-            if tick > 1 && hot != prev_sig[i] {
-                edges += 1;
-            }
-            prev_sig[i] = hot;
             if mode_h[i] == SimMode::Loaded {
                 loaded_h += 1;
             }
@@ -589,6 +586,13 @@ pub fn hysteresis_bench(groups: usize, ticks: u64, toggle_period: u64, check_per
             }
             if (tick + (i as u64) * 7) % check_period == 0 {
                 checks += 1;
+                k[i] += 1;
+                // 检查点上的噪声信号：每 burst 次检查翻转（burst=1 → 每次检查都抖）
+                let hot = ((k[i] / burst + i as u64) % 2) == 0;
+                if k[i] > 1 && hot != prev_hot[i] {
+                    edges += 1;
+                }
+                prev_hot[i] = hot;
                 let (m1, a, b) = fsm_step(mode_h[i], sh[i], sc[i], hot, &cfg_h);
                 if m1 != mode_h[i] {
                     switches_h += 1;

@@ -116,7 +116,12 @@ pub fn lut_mood(n: u64) -> u64 {
 /// 积分相位：`Hash(0x494E5445)` 派生，`phase ∈ [0, period)`。
 #[inline]
 pub fn phase_for(id: u32, period: u64) -> u64 {
-    crate::rng::mix64(INTEGRATE_SALT ^ (id as u64).wrapping_mul(0x9E3779B97F4A7C15)) % period
+    if period == BG_PERIOD {
+        // Background rtsim 表按 settlement_id 错峰（与 06 §4.4「每 40 tick 闭式人口」及到期事件同相）
+        (id as u64) % period
+    } else {
+        crate::rng::mix64(INTEGRATE_SALT ^ (id as u64).wrapping_mul(0x9E3779B97F4A7C15)) % period
+    }
 }
 
 /// 组 `id` 的 INTEGRATE 相位（0..8）。
@@ -148,10 +153,11 @@ fn next_due_after(t: u64, phase: u64, period: u64) -> u64 {
 /// n=1 时 `(1 − q) = r/4096`，与精算 `pop_q12 + (r·(Popt_q12 − pop_q12))/4096` 逐位相等（含向零截断）。
 #[inline]
 pub fn f_n_pop_q12(pop0_q12: i64, popt_q12: i64, r: i32, n: u64) -> i64 {
-    let one_minus = (Q32_ONE - lut_pop(r, n)) as i128;
-    let d = (popt_q12 - pop0_q12) as i128;
-    let delta = ((d * one_minus) / Q32_ONE as i128) as i64;
-    pop0_q12 + delta
+    let one_minus = Q32_ONE - lut_pop(r, n); // (1 − q^n) ∈ [0, 2^32]
+    let d = popt_q12 - pop0_q12;
+    // |d| ≤ ~4.1e8、one_minus < 2^32 → 乘积 < 1.8e18，u64 安全；右移 32 = 向零截断（先取绝对值再定符号）
+    let delta = ((d.unsigned_abs() * one_minus) >> 32) as i64;
+    pop0_q12 + if d < 0 { -delta } else { delta }
 }
 
 /// 几何轨迹 `pop_0..pop_{n-1}` 的闭式均值（Q12 标量）：`Popt − d0·(1 − q^n)/(n·(1−q))`，`d0 = Popt − P0`。
@@ -161,12 +167,12 @@ pub fn avg_pop_q12_geom(pop0_q12: i64, popt_q12: i64, r: i32, n: u64) -> i64 {
     if n == 0 || r == 0 {
         return pop0_q12;
     }
-    let one_minus = (Q32_ONE - lut_pop(r, n)) as i128;
-    let d = (popt_q12 - pop0_q12) as i128;
-    let denom = (r as i128) << 20; // r/4096 的 Q32 表示
-    let sum_d = (d * one_minus) / denom;
-    let avg_d = sum_d / (n as i128);
-    (popt_q12 as i128 - avg_d) as i64
+    let one_minus = (Q32_ONE - lut_pop(r, n)) as i64;
+    let d = popt_q12 - pop0_q12;
+    let denom = (r as i64) << 20; // r/4096 的 Q32 表示
+    let sum_d = (d * one_minus) / denom; // 向零截断（与 i128 除法同结果）
+    let avg_d = sum_d / (n as i64);
+    popt_q12 - avg_d
 }
 
 /// 闭式 `F_n`：连续量（pop/food/mood）+ 饥荒离散修正 + clamp。不结算到期离散事件。
@@ -187,7 +193,7 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
 
     // 食物（INT-06 线性账本 + 几何均值人口驱动；n=1 时均值 = pop0，与精算逐位一致）
     let avg_q12 = if extinct { 0 } else { avg_pop_q12_geom(pop0_q12, popt_q12, g.r_q12, n) };
-    let avg = (avg_q12 / Q12).max(0); // 与精算使用的整数 pop 同口径（向下取整）
+    let avg = (avg_q12 >> 12).max(0); // 与精算使用的整数 pop 同口径（向下取整；avg_q12 ≥ 0）
     let prod = avg.min(g.land_cap as i64).max(0) * YIELD_Q12;
     let consume = avg.max(0) * CONSUME_Q12;
     let net = prod - consume;
@@ -203,15 +209,16 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
     }
     let cap_q12 = g.housing.min(POP_MAX).max(0) as i64 * Q12;
     new_q12 = new_q12.clamp(0, cap_q12);
-    let pop = (new_q12 / Q12) as i32;
-    let pop_acc = (new_q12 % Q12) as i32;
+    let pop = (new_q12 >> 12) as i32;
+    let pop_acc = (new_q12 & 0xFFF) as i32;
 
     // 情绪（向 target 的 7/8 几何松弛闭式；n=1 与精算逐位一致）
     let food_ratio = ((food * 1000) / g.food_cap.max(1)).clamp(0, 1000);
     let target = 300 + (food_ratio * 700) / 1000;
-    let one_minus_m = (Q32_ONE - lut_mood(n)) as i128;
-    let dm = (target - mood0) as i128;
-    let mood = mood0 + ((dm * one_minus_m) / Q32_ONE as i128) as i64;
+    let one_minus_m = Q32_ONE - lut_mood(n);
+    let dm = target - mood0;
+    let delta_m = ((dm.unsigned_abs() * one_minus_m) >> 32) as i64;
+    let mood = mood0 + if dm < 0 { -delta_m } else { delta_m };
     let mood = mood.clamp(0, 1000) as i16;
 
     g.pop = pop;

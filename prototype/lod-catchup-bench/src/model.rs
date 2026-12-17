@@ -193,8 +193,8 @@ pub fn step_active(g: &mut Group, tick: u64, seed: u64) {
     let delta_q12 = if pop0_q12 == 0 { 0 } else { (g.r_q12 as i64 * (popt_q12 - pop0_q12)) / Q12 };
     let cap_q12 = g.housing.min(POP_MAX).max(0) as i64 * Q12;
     let new_q12 = (pop0_q12 + delta_q12 - famine_deaths * Q12).clamp(0, cap_q12);
-    let pop = (new_q12 / Q12) as i32;
-    let pop_acc = (new_q12 % Q12) as i32;
+    let pop = (new_q12 >> 12) as i32;
+    let pop_acc = (new_q12 & 0xFFF) as i32;
 
     // 4) 情绪向目标松弛
     let food_ratio = ((food * 1000) / g.food_cap.max(1)).clamp(0, 1000);
