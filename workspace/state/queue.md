@@ -1,0 +1,36 @@
+# 调研待办队列（主进程内部用）
+
+## Wave-1 在飞（32）——完成后从下列队列补位，保持 32 在飞
+
+## 队列 A：剩余目标（11）
+1. `w06-modloader-wiki`（web_refs/w06-modloader-wiki，已克隆 modloader.wiki.git 44 篇 md；用 AGENT_BRIEF_WEB.md，tier2，聚焦 Mod 开发教程：入口、Harmony 补丁、生命周期、常用 API）
+2. `37-procgen-links`（repos/37-procgen-links；tier2；链接分类与高价值条目要点摘要，可 WebFetch 3–6 篇关键外部文章；写 reports/37-procgen-links/）
+3. `33-zhulu-rebuild`（repos/33-zhulu-rebuild；tier2；WorldBox 政治/王朝重构 Mod）
+4. `34-worldbox-multiplayer`（repos/34-worldbox-multiplayer；tier2；联机架构/状态同步）
+5. `11-porcupine-fork`（repos/11-porcupine-fork；tier3；与 10 原版差异清单）
+6. `30-worldbox-llm`（repos/30-worldbox-llm；tier3；极简 LLM 文字上帝模拟）
+7. `w01-gleba-itch`（web；calandiel.itch.io/gleba）
+8. `w02-stella-dei-itch`（web；zenith391.itch.io/stella-dei）
+9. `w03-keeperrl-wiki`（web；miki151.github.io/keeperrl_wiki/，可先试 clone miki151/keeperrl_wiki）
+10. `w04-widelands-site`（web；widelands.org + wiki/设计文档页）
+11. `w05-ss14-docs-site`（web；docs.spacestation14.com，重点 /en/robust-toolbox/ecs.html 等）
+
+## 队列 B：二次深挖探针（写 reports/<id>/DEEP_DIVE_<topic>.md + DEEP_DIVE_<topic>_SUMMARY.md，不覆盖主报告）
+- D1 14-space-station-14：大气/化学/电网/人体器官/医疗等子系统实现 + 预测/网络同步
+- D2 13-widelands：经济线程剥离 + Lua 部落数据驱动 + 多人同步
+- D3 17-project-alice：POP/经济数据导向多线程 + 规则脚本
+- D4 18-cataclysm-dda：submap/overmap/多 Z 与温度光照性能 + 数据校验加载
+- D5 16-veloren：rtsim/economy/worldsim 深度
+- D6 12-mindustry：确定性网络同步 + Entityc 注解处理
+- D7 07-keeperrl：AI/小队/敌对部落生态深度
+- D8 20-powder-toy：空气压力/热传导/线程分区深度
+- D9 24-alien：CUDA kernel/神经控制器/演化深度
+- D10 23-thrive：Auto-Evo 深度
+- D11 27-neighborly：Story Sifting/GOAP 深度
+- D12 25-fantasy-map-generator：政治/文化/宗教/命名深度
+- D13 36-df-structures + 35-dfhack：DF 核心对象模型速查（合并探针）
+- D14 02-gaia-maker / 06-rim-rs：Bevy ECS 模式对比
+- D15 04-songs-of-foss / 26-worldengine / 05-stella-dei：科学化世界生成算法对比
+
+## 专题阶段（20）见 workspace/state/themes.json
+## 分册阶段（7）见 synthesis/MASTER_OUTLINE.md
