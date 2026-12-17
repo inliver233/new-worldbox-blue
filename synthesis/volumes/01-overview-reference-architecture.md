@@ -6,7 +6,7 @@
 >
 > 状态戳约定（DR-04 / DR-02）：前作数字使用六档主戳 `【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`（旧规则叠加 `·旧规则`）；本工程原型实测写 `【原型实测·开发机】` 并带硬件/负载注记；未实测的预算写 `[推断]`/`[待验证]`；蓝图/设计建议写 `[设计]`。锚点格式统一为 `project_id:path:line` 或“专题 NN §节”。
 >
-> **权威契约（R0 v0.2）**：字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算一律以 `synthesis/blueprint/CONTRACTS-R0.md` **v0.2（2026-12-17）** 为唯一权威，正文用 `〔R0:C-0x/…〕` 行号引用；`DECISIONS-BASELINE.md` §4 仅为历史索引（`R0-DEC-01`）。本册已按分册审校 Round 1（VR-01…VR-25）与主进程 §F 裁决对齐；与 R0 冲突时以 R0 为准。
+> **权威契约（R0 v0.2/v0.3）**：字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算一律以 `synthesis/blueprint/CONTRACTS-R0.md`（2026-12-17；本册按 **v0.2** 对齐，盘上最新 **v0.3** 保持 v0.2 编号/字段/段号/预算不变、仅增核验澄清，`R0-DEC-14…21`）为唯一权威，正文用 `〔R0:C-0x/…〕` 行号引用；`DECISIONS-BASELINE.md` §4 仅为历史索引（`R0-DEC-01`）。本册已按分册审校 Round 1（VR-01…VR-25）与主进程 §F 裁决对齐；与 R0 冲突时以 R0 为准。
 
 ## 本册导读
 
@@ -33,7 +33,7 @@
 
 **核心判断（均以 `CONTRACTS-R0.md` v0.2 为唯一权威，行内以 `〔R0:…〕` 引用）**：
 
-1. **内核不用 ECS 当数据库**（D-03）：三层混合——场层 32×32 分块 SoA（16 B 热层 `TerrainBase` 12 字段零填充；`state[1:0]` 火/冰、`state[7:4]=stage`；`ElemChunk` 4 B/格仅活跃块，〔R0:C-01/H-*、W-02〕）+ 实体层分域列式表/世代槽位/稳定 `PermId`/稀有旁表 + 视图层 Bevy ECS；固定 8 阶段（Command→Environment→Perception→Planning→Adjudicate→Move→Cycle→Event，+ `Publish` I/O 子步）与定向事件/命令队列〔R0:C-02/STAGE-*〕。
+1. **内核不用 ECS 当数据库**（D-03）：三层混合——场层 32×32 分块 SoA（16 B 热层 `TerrainBase` 12 字段零填充；`state[1:0]` 火、`state[3:2]` 冰、`state[7:4]=stage`；`ElemChunk` 4 B/格仅活跃块，〔R0:C-01/H-*、W-02〕）+ 实体层分域列式表/世代槽位/稳定 `PermId`/稀有旁表 + 视图层 Bevy ECS；固定 8 阶段（Command→Environment→Perception→Planning→Adjudicate→Move→Cycle→Event，+ `Publish` I/O 子步）与定向事件/命令队列〔R0:C-02/STAGE-*〕。
 2. **时间即契约**（D-02）：10 tick/s 固定步、400 tick=1 年、季=100、账期月=40、`DAY_TICKS=240` 仅昼夜相位；倍速只多跑 tick；分频+哈希错峰+时间轮 4096 桶+同线程固定工作量预算；模拟 LOD 由持久状态决定，不看镜头（〔R0:C-02/WHEEL-01、HASH-01〕）。
 3. **确定性**：L1=同构建×同平台×同种子×同命令×同 `data_hash`×同线程数逐字节一致；1T vs 8T 同哈希为门禁子项（GATE-03）；L2 靠查表/自研数学；L3 全定点仅锁步热点〔R0:C-04/GATE-03〕。
 4. **性能唯一真源**：`PERF_BUDGET.md` v1.0（EV-P01…P16，已并入 `evidence-ledger` v1.1 §7.2）；1024² 默认档常规 2.32 ms/峰值 4.00 ms；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 ms 摊销；Planning 峰值 0.80=4u 0.30+4p 0.50（常规 0.50=0.20+0.30），GAP-P17 已关闭；CA 全图 1.79 ms 禁常态〔R0:C-04/STG-*、§4.2.1〕；`render-demo`/`script-bench`/`wb_headless bench` 待实测（GAP-P02/P03/P18）。
@@ -482,7 +482,7 @@ newworldbox/
 
 “原型”在这里指**规模画像（archetype / profile）**——不同地图、人口、内容与部署目标下的推荐配置与取舍。项目群证明：同一种架构在不同规模下的瓶颈完全不同，拿小规模替大规模说话是 43 个项目中最常见的误判（专题 11 避坑 19；“前作 512² 能跑、2048² 崩”）。本册定义三种规模原型，并约定：**任何实现先声明自己当前处于哪一档**；蓝图性能数字必须带“地图档 × 人口档 × 内容档”三维（研究 `research-sim-ai-pathfinding-perf.md` §0）。
 
-内容档（用于预算与基准，专题 11 S4）：**C0** 40 物种 / 1k 规则；**C1** 150 物种 / 5k 规则；**C2** 300 物种 / 10k 规则。地图档：**S** 512²、**M** 1024²（默认）、**L** 2048²（压力档）。人口档（`〔R0:C-04/TIER-01…05〕`）：小档 512² ≤500 具名 + 5,000 统计群体；默认档 1024² ≤2,000 具名 + 20,000 统计群体；大档 2048² ≤8,000 具名 + 80,000 统计群体；压力档 2048² ≤20,000 具名 + 200,000 抽象人口（仅本档显式标注）。默认档称为“统计群体（单位）”，不用“抽象乡民”。
+内容档（用于预算与基准，专题 11 S4）：**C0** 40 物种 / 1k 规则；**C1** 150 物种 / 5k 规则；**C2** 300 物种 / 10k 规则。地图档：**S** 512²、**M** 1024²（默认）、**L** 2048²（压力档）。内容规模化门槛（M-01）：物种 40 → ≥120 → 300–500；规则 20k–50k。人口档（`〔R0:C-04/TIER-01…05〕`）：小档 512² ≤500 具名 + 5,000 统计群体；默认档 1024² ≤2,000 具名 + 20,000 统计群体；大档 2048² ≤8,000 具名 + 80,000 统计群体；压力档 2048² ≤20,000 具名 + 200,000 抽象人口（仅本档显式标注）。默认档称为“统计群体（单位）”，不用“抽象乡民”。
 
 ### 4.2 轻量 2D 瓦片原型（Light 2D Tile）
 
@@ -502,10 +502,10 @@ newworldbox/
 - **规模**：1024²（1,048,576 格；16 B/格 = 16 MiB 热层）；2,000 具名（`PermId` 永久编号）+ 20,000 统计群体（GroupAgent/LOD2 单位）；内容档 C1（150 物种/5k 规则）；默认 `P0–P1` 阶段目标。
 - **数据与内存**：三层混合（`research-sim-ai-pathfinding-perf.md` §1.1）：场层 32×32 分块 SoA（`TerrainBase` 16 B + 按 64×64 懒分配的 `EcoDynamic` 2–3 B/格 + 按活跃 32×32 块分配的 `ElemChunk` 4 B/格）；实体层分域列式表（`Roster`、`Fauna`、`Items`、`Jobs`、`BuildSites`、`Settlements`、`Realms`…）+ 稀有组件旁表（`MythState`、`Inventory`、`BeliefStore`、`Wound`、`Pregnancy`）；视图层 Bevy ECS 仅映射可见/近景实体。
 - **时间与调度**：10 Hz 固定步、8 阶段；阶段 2/3/4 用 rayon 固定分区 `PARTS=16`；分频注册表 `freq.ron`（`FreqSpec`：系统/周期/相位盐/依赖阶段/预算键；〔R0:C-02/FREQ〕）；时间轮 4096 桶＋溢出表（覆盖 10.24 年；〔R0:C-02/WHEEL-01〕）；重系统（流场、寻路、年度结算）走同线程固定工作量预算状态机；LOD 四档 `Loaded / Settled / Periphery / Background`（D-02），由逻辑状态决定、随存档保存，跨档保持稳定 ID 与守恒闸门（流入/流出/补算，专题 05 避坑 9）。
-- **AI 与寻路**：可见个体 ≤2,000：效用/权重选择 + 纯数据 `Job`（阶段枚举）+ 按 `JobKind` 分桶 driver + 声明式预留三件套（`item/spot/in-transit`，TTL，先匹配后移除）；宏观/离屏角色：考虑式人生事件（带冷却/互斥/候选索引/`parent_seq`，否决算术平均 + ≥0.5 阈值 + 加权抽 1）；寻路：8×8 空间桶 CSR + 32×32 分区连通 + Portal 粗图 + 分帧 A*（384/2048 扩展预算）+ 共享目标流场（`PathQueue` 1 ms/tick 预算，D-06）；影响图只做打分与 12 向 steering，不进寻路代价。
-- **性能预算（默认档，`PERF_BUDGET.md` §3.3/§3.7）**：单步 P95 ≤ 4 ms（P99 ≤ 8 ms）；阶段 2a 环境 0.30 ms（须活跃块 ≤约 10%；全图 1.79 ms 是预算 6 倍，EV-P01）+ 阶段 2b 元素层 0.50–0.60 ms（新增，待 R1 裁决，会使总预算到 4.5–4.6 ms）；感知 1.00 ms、规划 0.80 ms、裁决 0.25 ms、提交 0.60 ms、周期 0.40 ms、事件 0.20 ms、发布 0.40 ms；`alloc_per_step.p95 == 0`；稳态内存上限 ≤512 MiB（实际地形 18–22 MiB，内存不是瓶颈，PERF_BUDGET §3.1）；默认档存档 ≤8 MiB（须先对 16 MiB 热层做 RLE/分块压缩，GAP-P13）；存档 10 万实体列编码 1.22 ms / 解码 1.38 ms（EV-P14，手写列式 vs serde+bincode 1.54/2.32 ms）；并行 8 线程对全量 CA 4.65–5.25× 且与串行逐字节一致（EV-P05）；工作量 <0.3 ms 的阶段不上 rayon（EV-P06，雨天 300 活跃块 8 线程仅 1.9×）。
+- **AI 与寻路**：可见个体 ≤2,000：效用/权重选择 + 纯数据 `Job`（阶段枚举）+ 按 `JobKind` 分桶 driver + 声明式预留三件套（`item/spot/in-transit`，TTL，先匹配后移除）；宏观/离屏角色：考虑式人生事件（带冷却/互斥/候选索引/`parent_seq`，否决算术平均 + ≥0.5 阈值 + 加权抽 1）；寻路：8×8 空间桶 CSR + 32×32 分区连通 + Portal 粗图 + 分帧 A*（384/2048 扩展预算）+ 共享目标流场（`PathQueue` 1.0 ms/tick P95 为峰值上限/硬守卫，常规 0.20–0.40 ms 摊销，`GATE-08`；D-06）；影响图只做打分与 12 向 steering，不进寻路代价。
+- **性能预算（默认档，`〔R0:C-04/STG-*〕` v0.2 常规/峰值两列，`[设计冻结]` 非实测）**：1024² 单步常规 2.32 ms / 峰值 4.00 ms（P99 ≤8 ms）；2a Environment 0.30/0.60 + 2b 元素层 0.25/0.50（合计 0.55/1.10；2a 全图 CA 1.79 ms 禁常态，EV-P01）；Perception 0.40/0.70；Planning 0.50/0.80（常规 4u 0.20+4p 0.30；峰值 4u 0.30+4p 0.50）；Adjudicate 0.15/0.25；Move 0.25/0.40；Cycle 0.20/0.30；Event 0.10/0.15；Publish I/O 子步 0.15/0.25。`alloc_per_step.p95 == 0`；稳态内存上限 ≤512 MiB（实际地形 18–22 MiB，内存不是瓶颈，`PERF_BUDGET.md` §3.1）；默认档存档 ≤8 MiB（须先对 16 MiB 热层做 RLE/分块压缩，GAP-P13）；存档 10 万实体列编码 1.22 ms / 解码 1.38 ms（EV-P14，手写列式 vs serde+bincode 1.54/2.32 ms）；并行 8 线程对全量 CA 4.65–5.25× 且与串行逐字节一致（EV-P05）；工作量 <0.3 ms 的阶段不上 rayon（EV-P06）。旧 PB §3.3 九行（0.30/1.00/0.80/0.25/0.60/0.40/0.20/0.40、2b 0.50–0.60 单列、总 4.5–4.6、感知 1.00 等）**已 deprecated（R0 v0.2/v0.3）**，本册不再使用。
 - **参考项目**：`06-rim-rs`（引擎无关 `Sim` + 固定阶段 + XML Def/ThinkTree + Bevy 前端只读，`crates/rimworld_sim/Cargo.toml:9-14`、`sim.rs:729`）；`14-space-station-14`（定向事件 + 分发表 + 原型库 + 同线程 3 ms 预算状态机，`EntityEventBus.Directed.cs:533`、`AtmosphereSystem.Processing.cs:620`）；`16-veloren`（在场 ECS + 离屏 rtsim 双轨、稳定 `ActorId`、`(seed+tick)%10` 错峰，`rtsim/src/lib.rs:56-65`、`rule/npc_ai/mod.rs:97`）；`23-thrive`（纯模拟 ECS + 仅视觉投影“同一定义复用三态模拟”，`WorldSimulation.cs:36`、`MicrobeVisualOnlySimulation.cs:12`）；`13-widelands`（时间轮命令队列 65536 桶、`src/commands/cmd_queue.h:28`）；`17-project-alice`（schema SoA + 月度交错摊日，`src/gamestate/system_state.cpp:4957`）；原型 `prototype/sim-core`（CA/空间哈希/A*/流场/存档/调度微基准）。
-- **常见坑**：全图每 tick 扫描（1024² 全量 CA 1.79 ms 已占 4 ms 预算 45%，实测见 `prototype-results.md` 结论 1）；用相机决定 `update_rate`（`06-rim-rs:crates/rimworld_app/src/camera.rs:30-42` 是反例，违反 C-03）；“原槽位 SoA + 到期桶下标列表”（实测 3.09 ms/100 万，比按 `(period, phase)` 分组顺序遍历 0.103 ms 慢约 30×）；并行闭包内 `get_rng()` 或共享写（`02-gaia-maker` 反例）；把 manifest/内容原型做成数组下标引用（`06-rim-rs:sim/save.rs:8-10`）。
+- **常见坑**：全图每 tick 扫描（1024² 全量 CA 1.79 ms 已占 4 ms 预算 45%，实测见 `prototype-results.md` 结论 1）；用相机决定 `update_rate`（`06-rim-rs:crates/rimworld_app/src/camera.rs:30-42` 是反例，违反 C-03）；“原槽位 SoA + 到期桶下标列表”（实测 3.09 ms/100 万，比按 `(period, phase)` 分组顺序遍历 0.103 ms 慢约 30×）；并行闭包内 `get_rng()` 或共享写（`02-gaia-maker` 反例）；把 manifest/内容原型做成数组下标引用（`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:8-10`）。
 - **验收**：`--threads 1/8` 与分批 1/2/5 终态 `world_hash` 一致；镜头移动/渲染开关/UI 查询不改变哈希（D9 不变量）；中点存读续跑逐字段一致；10 Hz 默认档单步 P95 ≤4 ms 且 `alloc_per_step.p95 == 0`；P0–P1 阶段核心循环无占位（V0 门）。
 
 ### 4.4 行星宏观原型（Planetary Macro）
@@ -653,7 +653,7 @@ Q4 某一档实测超预算时怎么办？
 - **停止规则**：连续两个里程碑未过 V0 或规模基线门 → 先缩范围、砍内容、降人口档；**不换技术栈**；换栈须提交证据笔记（性能/美术成本/迁移代价）并经 1–2 周对照原型（专题 20 里程碑门禁“停止/回退规则”，前作 PL-14、L-18）。
 - **每阶段提交基线**：小步提交、每阶段打 tag/记录构建哈希；禁止单提交压缩快照与浅克隆（前作/项目复盘教训，专题 20 避坑 45）。
 - **反馈回路**：每里程碑一个可玩 demo 剧本 + 每两个 M 一次真实试玩；反馈进场景库，避免由实现者自评（专题 20 R-14）。
-- **范围闸门**：V0 前禁止扩内容（R-03）；`I-01/I-02/I-03` 未过辩论与裁决前不得进入主路径（§8）。
+- **范围闸门**：V0 前禁止扩内容（R-03）；已裁决采纳的路线（I-01 B 数据 DSL、I-02 B0 权重表、I-03 分阶段 B）按 §8 执行；其 deferred/rejected 子项（I-01 C-lite/D、I-02 B1/C/D、I-03 P2/P3、WASM 运行时/编辑器）在重访门槛满足前不得进入主路径（§8）。
 
 ## 6. 技术栈选型对比与结论
 
@@ -837,7 +837,7 @@ fn verify(mode = "ci" | "nightly"):
 | 11 | 把宿主容器/反射当长期契约 | `33-zhulu-rebuild` 字符串类型名补丁致 5 守卫空枪；`31-neomodloader` publicized 不可卸载 | 公开稳定 API + 版本号 + 登记/回查；反射仅移植期 |
 | 12 | 数据驱动缺加载期校验、字符串弱类型参数树 | `10-project-porcupine` 原型失败仍注册、`Parameter` 全字符串字典；`27-neighborly` `"type"` 拼错运行时才报 | 严格 schema + 引用完整性 + 强类型 RON + 加载失败即停指出 ID |
 | 13 | 用数组下标/字符串哈希当稳定 ID 或跨端指纹 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:8-10`；`34-worldbox-multiplayer` `string.GetHashCode()` | 稳定字符串/单调 ID + 读档重映射；稳定哈希（FNV-1a/SHA-256/blake3） |
-| 14 | `serde(default)`/缺字段静默忽略当迁移；未读字段不审计 | `06-rim-rs:sim/save.rs:92-100`；`02-gaia-maker` RON 冗余项被忽略 | `saveVersion` + 显式迁移链 + 未读字段报告（正面：`18` `report_unvisited`） |
+| 14 | `serde(default)`/缺字段静默忽略当迁移；未读字段不审计 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`；`02-gaia-maker` RON 冗余项被忽略 | `saveVersion` + 显式迁移链 + 未读字段报告（正面：`18` `report_unvisited`） |
 | 15 | 用意志力/文档约定代替机器门禁；空 catch 吞异常 | `07-keeperrl` `check_serial.sh` 只比字段名；`08-dwarfcorp` `catch (Exception) { }`；`02-gaia-maker` CI 0 测试 | 真实集成/契约测试 + 数据 lint + 门禁二值化 + 限频告警 |
 | 16 | LLM 直接写状态、无超时/无持久化/无鉴权 | `30-worldbox-llm` 全量替换状态、无 `AbortController`、`DEFAULT_API_KEY` 回退 | 提案+规则裁决+双钳制+fallback；统一 LLM 网关；录制回放与预算熔断 |
 
@@ -993,7 +993,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 - [ ] `OrderKey` 全序 `(tick, phase, priority, id)`，`id` 用稳定 `PermId` 兜底；`HashMap`/`HashSet` 迭代不进裁决；裁决路径无 `f32/f64`（`C-04/GATE-14`）。
 - [ ] 随机只走 `derive_seed(seed, sys, entity, tick, salt: u64)`/`stream(...)`：`salt` 是固定 `SaltTag` 不是计数器；`entity` 用 `PermId`，全局/批次动作用 0；热路径无 `thread_rng`/`rand()`/时间种子（`C-02/HASH-01`）。
 - [ ] 时钟与历法：固定 10 Hz；`MAX_TICKS=40`、`MAX_REAL=0.25 s`；1 年=400 tick、1 季=100 tick、账期月=40 tick（仅账期）、`DAY_TICKS=240` 仅昼夜相位（「季=120」作废）；倍速只多跑 tick；自动存档走时间轮 4096 桶＋溢出表（`C-02/STAGE`、`C-02/WHEEL-01`）。
-- [ ] 每格字段：`TerrainBase` 12 字段、零填充、`size_of::<TerrainBase>() == 16`、`align == 4`；`state[1:0]` 火/冰唯一权威、`state[3:2]` 冰、`state[7:4]=stage`；`flags` 无火/冰位；`flow_dir` 高 3 位方向/低 5 位等级、等级 0 时方向清零；`resource` 高 4 矿种/低 4 丰度（`C-01/H-*、STATE-*、FLAG-*`、`GATE-01`）。
+- [ ] 每格字段：`TerrainBase` 12 字段、零填充、`size_of::<TerrainBase>() == 16`、`align == 4`；`state[1:0]` 火、`state[3:2]` 冰（火/冰唯一权威）、`state[7:4]=stage`；`flags` 无火/冰位；`flow_dir` 高 3 位方向/低 5 位等级、等级 0 时方向清零；`resource` 高 4 矿种/低 4 丰度（`C-01/H-*、STATE-*、FLAG-*`、`GATE-01`）。
 - [ ] 层扩展：`EcoDynamic` 64×64（2 B/格 + 可选 `aux` 第 3 B）、`ElemChunk` 32×32（4 B/格：`kind+aux+temp_cx10`；另 128 B/块瞬态 `moved` 不入档不入预算）、`TerritoryChunk` 5 B/格仅聚落块；`shadow`/`river_flow` 为派生（`river_flow` 已删）；元素层独立子区 18C（`C-01/W-01…W-06`、`SAVE-18`）。
 - [ ] 元素桥接：火/水仍以 `Burns`/`water` 为权威；扩散速度按 `p = v(m/s)/40`；活跃元素格 ≤64k/tick@1024²、粗格 ≤16k/tick，超限 `elem_backlog` 轮转不静默丢（`C-04/ENV-02/03`、`C-04/DEG-02`）。
 - [ ] 延迟后果：定时事件/`ScheduledOp` 可序列化、带到期 tick，随段 16C 入档；不用 `sleep` 协程做延迟；时间轮桶数 4096。
@@ -1032,7 +1032,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 - [ ] `cargo tree` 门禁命令全部为空（§3.2）；`wb_script` 不出现在任何依赖中。
 - [ ] 若已接 `wb_net`/`wb_narrative`（P2/P3）：默认关闭；超时/失败回退测试通过；录制回放 strict 通过（GATE-15）；`wb_net` 在 P0–P1 恒 `false`。
 
-## 11. 开放冲突与待裁决项（R0 v0.2 对齐后）
+## 11. 开放冲突与待裁决项（R0 v0.2/v0.3 对齐后）
 
 > 本节已按主进程 2026-12-17 R0 v0.2 裁决更新。Round 1 审校（VR-01…VR-25）中涉及本册的事项均已关闭（见 §11.1）；仍开放的事项如下，并写入 `synthesis/blueprint/INBOX.md` 的 vol-01 条目：
 
@@ -1162,7 +1162,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 | `03-worlds` | 400×200 球面经纬格 + `WorldEvent` 排程 + 跳日期（`World.cs:1347-1694`）；每格 `CellGroup`（`CellGroup.cs:2265-2476`）；`TerrainCell.cs:960-991` 位置哈希 | 专题 01/05/16/18 |
 | `04-songs-of-foss` | `sote/game/entities/world.lua:95`（`climate_grid_size=256`）、`:137-148`（经度错峰槽）；月度植被弛豫 0.005/月（`world.lua:412-415`） | 专题 01/02/05/09 |
 | `05-stella-dei` | `src/simulation/planet.zig:1458-1528`（分块并行写回反例）、`:791,1373`（共享写）；内嵌 GL 调用无法无头 | 专题 04/11/19 |
-| `06-rim-rs` | `crates/rimworld_sim/Cargo.toml:9-14`（模拟零 Bevy）；`crates/rimworld_sim/src/sim.rs:654`（`apply(Command)`）、`:729`（tick 顺序写死）、`:1356-1460`（分频任务）；`crates/rimworld_app/src/main.rs:116,152`（Bevy 前端）；`camera.rs:30-42`（相机 LOD 反例）；`think.rs:222-575`（ThinkTree，转引专题 06）；`src/sim/save.rs:8-10`（DefId 存下标反例）、`:92-100`（指纹只含 defName） | 专题 04/05/06/12/19/20 |
+| `06-rim-rs` | `crates/rimworld_sim/Cargo.toml:9-14`（模拟零 Bevy）；`crates/rimworld_sim/src/sim.rs:654`（`apply(Command)`）、`:729`（tick 顺序写死）、`:1356-1460`（分频任务）；`crates/rimworld_app/src/main.rs:116,152`（Bevy 前端）；`camera.rs:30-42`（相机 LOD 反例）；`think.rs:222-575`（ThinkTree，转引专题 06）；`crates/rimworld_sim/src/sim/save.rs:8-10`（DefId 存下标反例）、`:92-100`（指纹只含 defName） | 专题 04/05/06/12/19/20 |
 | `07-keeperrl` | `main.cpp:354`/`util.h:888`（全局随机按时间播种）；`monster_ai.cpp:1224-1262`（效用 AI）；`time_queue.h:35-76`（时间桶）；`shortest_path.cpp:283-300`（次优寻路） | 专题 04/05/06/12/20 |
 | `08-dwarfcorp` | `DwarfCorp/World/WorldTime.cs:63-71`（`ElapsedGameTime.Milliseconds` 取余反例）；`DwarfThoughts.cs:58-66`（`Happiness=50+ΣThought`）；`WorldManager.cs:225-232`（空 catch）；`ChunkManager.cs:178`（后台线程建 GPU 资源） | 专题 04/06/19/20 |
 | `09-goblin-camp` | `JobManager.cpp:172-249,376-518`（有界匈牙利匹配）；`Job.hpp:45-160`（Job/预留）；`Game.cpp` 3,004 行 / `NPC.cpp` 3,650 行（上帝类）；7 个 `Inst()` 单例 | 专题 04/06/09/20 |

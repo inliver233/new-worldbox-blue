@@ -170,7 +170,7 @@ pub fn load_png_rgba(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
     let mut dec = png::Decoder::new(std::io::BufReader::new(file));
     dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = dec.read_info().map_err(|e| format!("解析 PNG 头失败: {e}"))?;
-    let mut buf = vec![0u8; reader.output_buffer_size().ok_or("PNG 缓冲尺寸溢出")?];
+    let mut buf = vec![0u8; reader.output_buffer_size()];
     let info = reader.next_frame(&mut buf).map_err(|e| format!("解码 PNG 失败: {e}"))?;
     let (w, h) = (info.width, info.height);
     let px = &buf[..info.buffer_size()];

@@ -62,7 +62,7 @@ function cmdRun(args) {
       continue;
     }
     // raw/ is append-only: a different spec_hash writes to a new take dir
-    const baseName = safeName(job.id);
+    const baseName = job.id;
     let takeName = baseName;
     const existingLockPath = path.join(outDir, 'raw', baseName, 'job.lock.json');
     if (fs.existsSync(existingLockPath)) {

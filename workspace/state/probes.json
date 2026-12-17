@@ -637,7 +637,7 @@
       "id": "qa",
       "probe": "impl_review_i1_wbworld",
       "agent": "ad80e91578e14709d",
-      "status": "done",
+      "status": "dispatched",
       "finished_at": "2026-12-17T11:32:21.674Z"
     },
     {
@@ -751,6 +751,24 @@
     {
       "id": "doc",
       "probe": "toolchain_decisions",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "prototype_ecosystem_bench",
+      "agent": "a0529557dc356d392",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "fix_r0v03_residuals",
+      "agent": "ac54b4313a5731b99",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i1_wbworld_recheck",
+      "agent": "ad80e91578e14709d",
       "status": "dispatched"
     }
   ]

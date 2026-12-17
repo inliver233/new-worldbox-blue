@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "seed": 135,
+  "jobs": [
+    {
+      "id": "tiles/terrain",
+      "kind": "TileFamily",
+      "tier": "T0",
+      "dir": "raw/tiles/terrain",
+      "manifest": "raw/tiles/terrain/manifest.json",
+      "spec_hash": "sha256:8874f6e2a41a64542d02fa3d5a46e44edead9addc10d50e7763fa0a66806fac6",
+      "content_hash": "sha256:0e98c37c8d66ba75069708c88bdee468df9ba5cd563164fca4380b223068f486",
+      "frame_count": 32,
+      "expected_frame_count": 32,
+      "size": [
+        16,
+        16
+      ],
+      "seed": 135
+    },
+    {
+      "id": "creatures/placeholders",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "raw/creatures/placeholders",
+      "manifest": "raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:b8ec4227da42ab10b5b4f8980537f812b4aaf778d531b46d034c1470f731acda",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "icons/basic",
+      "kind": "Icon",
+      "tier": "T1",
+      "dir": "raw/icons/basic",
+      "manifest": "raw/icons/basic/manifest.json",
+      "spec_hash": "sha256:cc9d07cca1a1df457fa4f74bdccb1fa43ca48feca732b0a9878abb6e7981f8a7",
+      "content_hash": "sha256:bf14a58b404dddf00158fea16dac21efc428eb84f257d73b38b469c5df9a5aef",
+      "frame_count": 8,
+      "expected_frame_count": 8,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    }
+  ]
+}

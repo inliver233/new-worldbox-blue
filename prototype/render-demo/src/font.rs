@@ -9,6 +9,7 @@
 //! 小写字母在排版时映射为大写（像素 UI 常用全大写），其余非 ASCII 映射为 '?'。
 
 use crate::atlas::Image;
+use crate::ext::UiInstance;
 
 pub const FONT_ATLAS_W: u32 = 256;
 pub const FONT_ATLAS_H: u32 = 192;
@@ -163,6 +164,26 @@ pub fn build_font_atlas() -> Image {
         img.fill_rect(wx, wy, ww, wh, [255, 255, 255, 255]);
     }
     img
+}
+
+/// 排版一条文本为字形四边形实例（空格跳过；每字形一个 8×8 或 16×16 四边形）
+pub fn layout_text(text: &str, x: f32, y: f32, tier: u8, color: [u8; 4], out: &mut Vec<UiInstance>) {
+    let cs = cell(tier) as f32;
+    let adv = advance(tier);
+    let mut cx = x;
+    for ch in text.chars() {
+        if ch != ' ' {
+            let uv = glyph_uv(tier, ch);
+            out.push(UiInstance { pos: [cx, y], size: [cs, cs], uv, color, _pad: [0; 4] });
+        }
+        cx += adv;
+    }
+}
+
+/// 排版一个实心矩形（面板/条背景）
+pub fn layout_rect(x: f32, y: f32, w: f32, h: f32, tier: u8, color: [u8; 4], out: &mut Vec<UiInstance>) {
+    let uv = white_uv(tier);
+    out.push(UiInstance { pos: [x, y], size: [w, h], uv, color, _pad: [0; 4] });
 }
 
 #[cfg(test)]

@@ -425,7 +425,7 @@ pub fn zone_machine_experiment(
         control_checksum: world_checksum(&control),
         experiment_checksum: world_checksum(&exp),
         within_bounds: agg_pop_rel <= 0.02 && agg_food_rel <= 0.05 && max_pop <= 0.02 && max_food <= 0.05,
-        catchups: switches,
+        catchups: 0,
     };
     (res, switches)
 }
