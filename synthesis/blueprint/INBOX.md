@@ -402,3 +402,45 @@
 - 摘要：材料空白与边界提醒：① `synthesis/ideas/I-01-scriptable-creature-api/` 当前为空目录（无 README/草案），无法与本专题对齐脚本 API；临时边界沿用专题 06 S6（脚本只扩展考虑项/权重/Effect/节点元数据，不进每 tick 热路径，不得直接改世界）；LLM 同理。② `37-procgen-links` 的 Generative Agents 仅有 README 级证据卡（`external/20-generative-agents.md:1-27`，明确未读代码、不含记忆检索/反思机制），只能引用“25 智能体/10 秒一步/fork+replay/API 限流挂起/成本高”，不得写成“已实现记忆流/反思”。③ 32-worldbox-mcp 的多智能体会话层是外部 MCP 桥（4 角色 10 权限位、回合门、有界消息总线、`objective_status` 只给原子指标不评分，`Session/Permission.cs:3-60`、`MessageBus.cs:18-60`、`Commands/Meta/ObjectiveStatusCommand.cs:40-70`），不是游戏内 NPC LLM；可迁移到“AI 导演/多 AI 玩家”，但多人 LLM 权威（房主统一调用并广播 vs 各端本地生成）仍无实测，保持 O-07 开放。④ 三项目均无每世界硬预算熔断与录制回放，专题 17 默认值（并发 4、每日 400 次/300k tokens、单任务超时 20s、解析重试 2）为设计建议，需原型实测校准。
 - 影响范围：蓝图 24 章、13 章（Mod/脚本边界）、14 章（测试与基准）、16 章路线；ideas I-01、专题 06/13/14/20。
 - 建议：主进程在 I-01 立项前冻结“脚本只扩展四类 + 不进热路径 + 只读快照 + 派生随机流 + 事务 Effect”五条（同专题 06 S6），并让第 24 章显式引用 37 的局限，防止把 Generative Agents 的论文机制当成已验证实现。
+
+## [2026-12-17T21:10] from=theme-15-combat-health-items-building type=finding
+- 摘要：专题 15 裁决：战斗/健康/物品/建造采用 LOD 分层 + 双轨（个体实时 vs 军团回合；资源账本 vs 实体物品；一次性扣费 vs 3–4 阶段工地），不照搬 SS14 器官实体容器、CDDA 递归口袋/12 部位、瓦片级分压大气；伤害用“四段语义 + 8 通道 Q12 枚举数组 + EffectQueue”而非动态事件对象。
+- 证据：`synthesis/themes/15-combat-health-items-building.md` §冲突 1–10、§算法 P1–P9；`14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251`、`06-rim-rs:crates/rimworld_sim/src/health.rs:773,1161`、`13-widelands:src/logic/map_objects/tribes/battle.cc:295`、`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`01-ashfolk:src/simulation/society/construction.ts:36`。
+- 影响范围：蓝图 05（时间尺度/分频）、06（个体/需求/战斗）、07（寻路/战斗预算）、09（经济与制造共享资源账本/RecipeDef）、11/12/13（预算/存档/性能）、20/21 章；专题 05/06/09/11/12/14。
+- 建议：主进程在 05 章锁定“1 游戏日 = N tick”并同步给健康/需求/疾病/腐化速率；09 章与 15 章共用同一份 `RecipeDef` 与 `Stock` 账本；12 章把战斗/掉落随机绑定到命令序号/实体 ID（多人时不能绑 tick）；13 章新增 bench：LOD2 战斗 ≤1 ms/tick、弹道 ≤0.5 ms/tick、LOD1 战役 ≤2 ms/回合、伤害管线 ≤0.2 ms/tick。
+
+## [2026-12-17T21:10] from=theme-15-combat-health-items-building type=correction
+- 摘要：对预扫描/项目摘要的三处纠偏：① SS14 本快照**没有手术步骤系统**（`Content.Shared`/`Content.Server` grep `Surgery*` 零命中），医疗只有扫描/低温舱/除颤/监护/简单治疗物品（`reports/14-space-station-14/DEEP_DIVE_content_subsystems.md` §4.1）；② `10-project-porcupine`/`11-porcupine-fork` 的 `NeedState` 是死分支、`Character` 的 `HealthSystem` 与需求/战斗无接线、`Parameter.ToJson` 只写首键、`TemperatureDiffusion` 重建条件恒真，不能当正面范式；③ `09-goblin-camp` `NPC::Damage:2409` 运算符优先级使 PIERCE 的 Gib 1/10 限制失效（静态阅读疑似 bug，未运行验证）。
+- 证据：`14-space-station-14:Content.Shared/Body/Components/BloodstreamComponent.cs:23`；`10-project-porcupine:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228`；`09-goblin-camp:Source/Entity/NPC.cpp:2363`；`reports/10-project-porcupine/DEEP_DIVE_gas_temp_power_lua_SUMMARY.md:13-24`。
+- 影响范围：`synthesis/CONFLICT_PRESCAN.md` Q 清单/避坑 Top30、专题 06/09/11/15/20、蓝图 20/21 章“不要照抄”。
+- 建议：主进程在蓝图“禁止照抄”清单中把 Porcupine 的房间/温度/需求/参数树列为反例；SS14 医疗如需参考请注明“本快照无手术系统，需自建”。
+
+## [2026-12-17T21:10] from=theme-15-combat-health-items-building type=finding
+- 摘要：跨专题接口：① 战斗/掉落/疾病/腐化/代谢随机统一用 `stream(seed, sys, entity, tick, salt)`，多人/回放若改 tick 率需绑命令序号（SS14 `PredictedRandom(tick, organ, owner)` 在改 tick 率或跨 tick 重放时会变，深挖 §2.6 提醒）；② 疾病建议“聚落级 SIR/目标人口 + 具名个体概率标记 `sick`”双层桥接（Weather 研究文档 §3.9 + CDDA `get_sick`），个体死亡写 `DeathCause` 回写聚落计数并经账本 `closing == live` 校验；③ 制造/建造与 T09 经济共享 `Stock`/`RecipeDef`，避免两套物品账。
+- 证据：`synthesis/themes/15-combat-health-items-building.md` §冲突 10、§行动项；`18-cataclysm-dda:src/character_health.cpp:1849`；`synthesis/blueprint/research-weather-disaster-powers.md` §3.9；`01-ashfolk:src/simulation/society/needs.ts:22`。
+- 影响范围：蓝图 04（温度/暴露）、05（确定性随机）、06/09/21 章；专题 05/09/12/14/16。
+- 建议：05 章统一 `stream` 契约；21 章瘟疫沿用“聚落目标人口 + 传播回执 + 个体 sick 标记”；09 章与 15 章合并物品/配方定义，避免经济与制造口径漂移。
+
+## [2026-12-17T20:55] from=theme-08-civilization-politics type=finding
+- 摘要：文明层抽象粒度与宏观推进方式的裁决：采用“具名名册（2000 具名 + 2 万有 ID 的抽象乡民）+ 派生聚合 + 整数距离桶疆域 + 40/120/400 tick 周期 + ScheduledEvent 排程到期复验”；不建 `03-worlds` 式每格 `CellGroup`，不建 `16-veloren` 式独立离屏表，不把“无事件跳日期”作运行时主循环。`03-worlds` 自述“1000 年/秒”未实测（Q01），不得用作战 CPU/预算依据。
+- 证据：`03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2265-2476`；`03-worlds:Assets/Scripts/WorldEngine/Polities/PolityProminence.cs:12-31`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97-120`；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:176-214`（经 REPORT 回读，见 `reports/33-zhulu-rebuild/REPORT.md:141-155`）；`04-songs-of-foss:sote/game/entities/world.lua:137-148`；草案 `08-文明经济与政权.md:23-50,483-523`。
+- 影响范围：蓝图 08 章、22 章；专题 04（架构范式）、05（模拟循环）、16（社会叙事）、18（地图生成/命名）；分册。
+- 建议：主进程在冲突裁决中确认：① 文明层以 08 章既定骨架为基线，20 章/22 章不得另起“每格人口群”或“离屏表”数据模型；② 所有宏观系统按 40/120/400 tick 周期 + 按国入队分帧；③ 命名用 `25-fantasy-map-generator` 的 `Meaning→NameBase` 两步法壳（独立 NAMING 流、盐值重抽），不照抄其全局 `Math.random` 赋值；④ 省份/宗教/王朝/附庸为 M12+ 可选扩展。
+
+## [2026-12-17T20:55] from=theme-08-civilization-politics type=correction
+- 摘要：三项预扫描疑点源码核验：Q03 成立（`17-project-alice` AI 宿敌条件 `min_str > self_str` 且 `min_str=0.0f`，几乎恒假）；Q05 成立（`02-gaia-maker` `civ.rs:176-200` 同一 `OnceLock` 两次 `get_or_init` 且 `if biomass_decrease` 选表反转，下降权重表失效）；Q22 确认不一致（`33-zhulu-rebuild` 自检期望 `RegisteredCount==23`，而 SUMMARY 记载注册 25，实际数需运行验证）。
+- 证据：`17-project-alice:src/ai/ai_campaign.cpp:83-104`；`02-gaia-maker:src/planet/civ.rs:170-200`；`33-zhulu-rebuild:Scripts/Core/ZhuluCompatibilityReport.cs:38-46`。
+- 影响范围：蓝图 15 章（经验教训/避坑）、20 章（工程）；专题 12（存档/确定性）、20（工程避坑）、09/10；CONFLICT_ADJUDICATION 的 Q03/Q05/Q22 条目。
+- 建议：把三处写入“不要照抄”红宝书：① Alice 宿敌链（科研偏向/结盟/影响力均读 `ai_rival`）若借鉴须先修条件并加单测；② gaia 的权重表选择必须配“权重表确被消费”的端到端测试；③ zhulu 快照分区数告警可作为“注册表 vs 期望值一致性门禁”的样本，但需实际运行确认 23/25 哪个是准数。
+
+## [2026-12-17T20:55] from=theme-08-civilization-politics type=finding
+- 摘要：WorldBox 内部确有完整“文明对象面”——活体管理器含 `kingdoms/cities/wars/alliances/plots/religions/cultures/languages/clans/families/armies/buildings/subspecies/statuses`，官方/社区事件面含 `CityCreate/ClanCreate/CultureCreate/KingdomSetup/PlotStart/WarStart/WarEnd`；但这些都是第三方反射/补丁观测，具体规则（文化传播、宗教、外交、战争、继承）不可见，不能当作权威规则引用。
+- 证据：`32-worldbox-mcp:docs/game-api-notes.md:15-183`（`reports/32-worldbox-mcp/DEEP_DIVE_worldbox_internals_handbook.md:79-81` 管理器清单）；`34-worldbox-multiplayer:src/Client/Mirror/GameHooks.cs:395-439`；`w06-modloader-wiki:web_refs/w06-modloader-wiki/Mod进阶教程2-监听与处理.md:22-28`；`reports/32-worldbox-mcp/SUMMARY.md:49`（不可见项清单）。
+- 影响范围：专题 13（数据驱动/逆向）、19（UI/工具）、20（避坑）；蓝图 08/22 章与“WorldBox 对照”小节。
+- 建议：蓝图引用 WorldBox 时只写“对象面/事件面/性能观测”，不要写“WorldBox 的文化/宗教/外交规则如何如何”；自研文明层规则以本专题与 08 章草案为准，避免把外部桥的猜测当需求规格。
+
+## [2026-12-17T20:55] from=theme-08-civilization-politics type=finding
+- 摘要：可直接复用的“文明层增量件”：① 稳定度/合法性用 `33-zhulu-rebuild` 的惯性滑动（稳定 0.80/0.20、天命 0.90/0.10）+ 连续管道（税收 `1+(val-50)*0.004`、忠诚 `(val-50)*0.4`）+ 六档文案；② 编年史按永久/重要/琐事分级、25 年桶压缩、软上限 600/国、亡国归档；③ 附庸防链式（宗主不能是附庸、附庸不能有附庸）+ 随宗主参战；④ 战争分数/白和/求和意愿 70/60/赔款分期；⑤ 语义命名 `Meaning→NameBase` + 盐值重抽 + 编号兜底；同时 `CONFLICT_PRESCAN.md` G19 的 Story Sifting 仍为全项目零实现，由专题 16 自建。
+- 证据：`33-zhulu-rebuild:Scripts/Domain/StabilityManager.cs:163-172`；`33-zhulu-rebuild:Scripts/Domain/OrthodoxMandateManager.cs:330-335`；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:9-31,176-214`；`33-zhulu-rebuild:Scripts/Domain/VassalManager.cs:34-55,131-149`；`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11-71`；`25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196`、`toponyms-generator.ts:717-725`；`reports/27-neighborly/SUMMARY.md:13`；`reports/37-procgen-links/SUMMARY.md:37`。
+- 影响范围：蓝图 08 章（§4/§5/§6/§7/§8/§9 补强）、22 章；专题 09（经济）、16（叙事）、18（命名）；分册。
+- 建议：主进程把上述五项列为“08 章增量补丁包”；专题 08 已给出增量结构（`Religion/Province/Treaty(Vassalage/NonAggression/Tribute)/Dynasty/NameBase/Meaning`，见 `synthesis/themes/08-civilization-politics.md` P10）与 104 条锚点、11 段伪代码/公式（P1–P11），并已把 4 条跨领域同步写入本 INBOX。

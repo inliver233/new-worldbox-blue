@@ -403,3 +403,88 @@ open: 1) … 2) …
 - **接口契约**：`HistoryEvent`/`EventLog`/`ChronicleEntry`/`StoryPattern`/`StoryCard`/`ImportanceScore`/`ObserverView`；`Fact` vs `Narrative` 标志；存档段（事件史/编年史/叙事索引）；`wb_core::sys::SystemId::CHRONICLE`；与 06 `Event`/`parent_event_id`、08 `ChronicleEntry`、12 `world_hash`、16 V1–V4、24 `NarrativeLog`、26 用例编号。
 - **禁止**：不写 Story Sifting 已被某项目实现（零实现，自建）；不把 28 的扩写当筛选；不把 LLM 叙述当事实；不复制 06/08 的事件结构；不把瞬态事件当历史；不写「无裁剪/无索引」的无限增长方案；不把 `[未运行]` 写成通过。
 
+### 2.24 23-多人联机与Mod架构（新增｜波次 3｜下限 5500 字）
+
+- **文件**：`23-多人联机与Mod架构.md`（新建）。**必改/遵守**：C-06、C-08、C-06 专题/裁决脚本五条硬约束、DR-07；GAP-24、GAP-04。**定位**：01 的 SHOULD/可选架构扩展，不写进 MUST 主线。
+- **必读**：R-MM §0、§2 全部、§3 全部、§5.2/§5.4、§5.6；专题 14/13（若落盘；14 有 note）；项目 34-worldbox-multiplayer（King/Follower 单权威、epoch、30s 对账、94 处 Harmony 反例）、31-neomodloader（事务式启用计划、两段式加载、Roslyn 运行时编译、资源覆盖、`SerializedCustomData`）、12-mindustry（`DEEP_DIVE_netcode_entityc.md`：服务端权威 vs 同步随机种子被否、内容哈希）、13-widelands（`DEEP_DIVE_economy_lua_network.md`：逻辑线程/SyncWrapper/回放/Add-on）、14-space-station-14（YAML 继承/partial/`migration.yml`）、16-veloren（rtsim/RegionMap）、19-citybound（Actor 被否）、33-zhulu-rebuild（补丁登记/回滚）、35-dfhack/36-df-structures（结构 IDL/协作暂停）、32-worldbox-mcp（反射 API 非长期契约）、06-rim-rs（`--play`）；X-WS（OpenFront 零依赖 core/哈希回放）。
+- **必须吸收（联机）**：① 路线：P0–P1 单机确定性；P2 默认「主机排序的确定性合作锁步」（客户端只发意图 → 排序者赋 `seq/commit_tick` → `CommandBatch` 广播 → 各端重算）+ `wb_save` 快照 cut-over 重连；备选权威主机状态镜像；不做 P2P、预测回滚、默认状态同步；② 命令模型：`Command` 增 `commit_tick/issuer`，`CommandKind{Player,Mod,Narrative,Net}`；客户端只发意图；`invalidate{Resync,Handover}`；③ 校验与 desync 诊断：周期 `world_hash` + `PartsHash` + `SyncRing` + `.wbd` 证据包；失步只重同步失步端；快照独立 lane + 缓冲重放 + `epoch` 门控；④ 时间加速/暂停同步、断线重连与中途加入、专用服（可选）、配置项、测试/验收用例（含 `net-loopback`）、风险与不做什么；⑤ 明确 34-worldbox-multiplayer 的「不是确定性帧同步」边界与 12-mindustry 服务端权威校验的对照。
+- **必须吸收（Mod）**：⑥ 数据驱动 Mod：RON overlay 五阶段（Register → Load（继承/延迟引用）→ Patch（拓扑序 + interactions）→ Finalize 校验 → Hash）；补丁操作 `Replace/Merge/Append/Remove/Relative/When`；热重载三档；内容 ID 命名空间与冲突策略；⑦ 脚本扩展：P2 数据行为 DSL；P3 可选 WASM（wasmtime + WIT + fuel），Lua 非首选；脚本五条硬约束（裁决 C-04：只扩展四类、热路径不调脚本、不改世界不持引用、只读快照/派生 RNG/限时限调用沙箱/降级、VM 只做离线评估）；⑧ 引擎内建订阅点 H01–H19 清单 + 只读视图 + 命令出箱 + 预算 + 异常隔离；内建扩展与调试面替代 WorldBox 反射；⑨ 版本兼容/存档（段 20 `mod_data` 与 `ModId+DataVersion+Data`、内容包清单）、沙箱、资源覆盖；⑩ 对照 31/12/13 的治理（新下载默认禁用、事务式启用/失败回滚、依赖求解、确定性排序、稳定公开 API）。
+- **结构与验收**：§0 结论/范围（含 P0–P3 定位、非 MUST）→ §1 联机路线选型与最强论据 → §2 同步状态清单/命令模型/校验与重连/时间控制 → §3 Mod 分层与 overlay 五阶段/补丁操作/热重载 → §4 脚本扩展与五条硬约束 → §5 钩子清单 H01–H19/只读视图/沙箱 → §6 版本/存档/哈希/资源覆盖 → §7 架构图/配置/伪代码 → §8 测试（net-loopback、desync 注入、overlay 场景、补丁冲突、热重载回滚、Mod 存档）→ §9 风险与不做什么 → 四节。验收：`net-loopback` 回放用例；overlay 五阶段样例（至少 3 个补丁操作）；H01–H19 表；MM Must 条目（MM-01…09/11/14/15）落到本节。
+- **接口契约**：`Command{commit_tick,issuer}`/`CommandBatch`/`invalidate{Resync,Handover}`；`ModManifest`/`PatchOp`/`OverlayStage`；`HookId H01–H19`；`wb_api/wb_mod/wb_script/wb_net` crate；存档段 20；`world_hash` 与 `PartsHash`；`net-loopback` CLI；与 02/12/22/24/01。
+- **禁止**：不把联机/Mod 写成 MUST 或 P0；不写 P2P/默认预测回滚/默认状态同步；不把 Lua 写成首选 VM；不把 WorldBox 反射 API 当长期契约；不写「只关 AI 不封写入口」；不复制 R-MM 长表到本章而不给接口；不新增未登记 `SystemId`/存档段。
+
+### 2.25 24-LLM叙述层可选架构（新增｜波次 4｜下限 4500 字）
+
+- **文件**：`24-LLM叙述层可选架构.md`（新建）。**必改/遵守**：裁决专题 06 C-04（LLM 同理条款）、DR-06/07；GAP-16。**定位**：可选 crate、默认关闭、不进 MUST。
+- **必读**：R-MM §0、§4 全部（§4.1–4.8）、§5.2/§5.4/§5.5、§5.6；专题 17（若落盘）；项目 28-cultivation-world-sim（`DEEP_DIVE_llm_worldsim_patterns.md`：候选 ≤20、`can_possibly_start`/`commit_next_plan`、`test_mode`、决策边界锁）、29-phos（双层 clamp、`PendingConsequence`、记忆前缀）、30-worldbox-llm（`DEEP_DIVE_lineage_28_29_30.md`：双 System 隔离、钳制→继承→0、无持久化/无鉴权死路径）、33-zhulu-rebuild（AI 史官异步队列/熔断/必落档/模板兜底）；22 章接口。
+- **必须吸收**：① 定位与边界：只做叙述/外交表演 + 独立裁判/命名/低频提案；不做规则裁决、不直接改世界、不持世界锁；可完全关闭（`--no-llm` 默认）；② 三层分离：`Fact`（进 `world_hash`）/ `Narrative`（进存档段 21，不进哈希）/ `Proposal·ExternalInput`（录制，段 22）；提案 → `Adjudicator`（规则）→ 事件日志；双 `System` 隔离（人格/内容 vs 输出格式契约）；候选集 ≤20；schema 校验 + 双层钳制 + 告警；③ 失败封闭：`test_mode` 确定性 fallback、模板 fallback、超时/并发信号量/预算熔断、未知任务 fail-closed、绝不触网测试；LLM IO 仅在决策边界/事件/任务完成后，不持锁（prepare 持锁 → LLM 无锁 → commit 持锁）；④ 离线可复现：录制键 = `blake3(task + schema + template + 规范化上下文 + 模型 + 参数)`；回放 = seed + 命令 + 外部输入（`--llm-replay`）；`schemaVersion`；摘要/记忆前缀入快照；⑤ 接口 schema：提案输入/输出、`NarrativeLog`、`NarrativeProposal`、`AdjudicationResult`、`ExternalInput` 录制格式；⑥ 成本预算/并发/超时/重试/降级表；安全与内容治理（提示注入、越权、敏感内容、数据外发）；⑦ 28/29/30 死路径清单 + 四项共同空白；⑧ 测试：录制回放逐字节一致、`test_mode` 全局长跑、schema 违规拒绝、超时 fallback、预算熔断、并发不串世界；⑨ MM 接口衔接（02 crate `wb_narrative`、12 段 20–22/D9–D11、00 铁律、16 后置 P3）。
+- **结构与验收**：§0 定位与开关 → §1 不变量（事实/叙事/提案三层）→ §2 架构与数据流（含 ASCII 图与伪代码）→ §3 接口 schema（RON/JSON 样例各 ≥2）→ §4 裁决与钳制/候选集/双 System → §5 录制/回放/`test_mode`/`schemaVersion` → §6 成本/并发/超时/熔断/降级 → §7 安全与内容治理 → §8 与 12/22/02/16 衔接 → §9 测试与验收 → §10 风险与死路径 → 四节。验收：`--llm-replay` 用例；`test_mode` 整局无网络可跑；录制键可复算；`Narrative` 不进 `world_hash` 脚本断言；无「LLM 直接写状态」接口。
+- **接口契约**：`NarrativeProposal`/`NarrativeLog`/`AdjudicationResult`/`ExternalInput`/`LlmTaskKind`/`Budget`；存档段 21/22；`--llm-replay`/`--no-llm`；`wb_narrative` crate；与 22 `StoryCard`/`HistoryEvent`（只读事件史 + 写叙事）、12 哈希排除、02 线程/依赖、23 命令。
+- **禁止**：不把 LLM 写成 MUST 或默认开启；不让 LLM 直接改状态/裁决/持锁；不把 `sanitize` 做成全量替换状态（改 prev 键并集合并 + 别名表 + delta 钳制）；不省略模板 fallback；不把失败静默归零当目标（须告警 + 重试 + 记录）；不省略安全/成本；不把 `Narrative` 写入 `world_hash`。
+
+### 2.26 25-美术素材规格与像素动画管线（新增｜波次 3｜下限 6000 字）
+
+- **文件**：`25-美术素材规格与像素动画管线.md`（新建）。**必改/遵守**：C-17、C-21、C-18、C-25；GAP-14、GAP-17。**依赖**：10（渲染/像素圣经）、11（图标）、20（物种 art 字段）。
+- **必读**：ART-B 全文（§0、§2–§7）；X-AT 全文重点 §2–§7、§8（AT-01…32、Q-AT-01…10）；X-RA §4、§5、§6、§8、§9；专题 19（若落盘）；项目 02-gaia-maker（图集/角块）、01-ashfolk（增量帧/渲染 LOD）、12-mindustry（30×30 块缓存）、04-songs-of-foss、25-fantasy-map-generator；`prototype/render-demo`（源码与基准规格 B1–B12）；草案 10 §7/§8、11 §5。
+- **必须吸收**：① 观感定位：16 px/格为基线，不默认 2×；「高精度/星之海/ProMax」= 低像素密度 + 极高内容量 + 黑描边 + 可换色组合 + 9 阶 hue-shift + 5 级明度 + 左上光 + 克制抖动 + 光照/粒子/后期（8 个可测维度）；明确「不做 3D 几何/深度图，允许 2D 法线光照、视差、体积光（C-18）」；② 素材规格：瓦片 16×16、人物 16×24（高精度档候选 24×36/32×48 列可选，不改轴）；巨兽分档（如 16×16 / 32×32 / 32×48 / 64×48）按体型而非统一上限；建筑按占地×密度；`{template, palette_series, parts, scale, anims, hit_body}` 五轴复用；③ WorldBox ProMax 实测基线表（8×8 瓦片、8–10 px 单位、28×28 图标、23–34 px 建筑、185 瓦片/71 唯一、52 表型/5 色阶、88 旗色、116 特质、350+ 神力、10 时代）作为对照，不照抄素材；④ 过渡帧：dual-grid 16 帧/生境 = 416 + blob 水/岸/崖 141 + 高频 24 ≈ 580 帧；地形过渡与细节密度量化；⑤ 动画默认表：10 fps（100 ms；12 fps 漂移）、idle 4–6、walk 8–12（8/6/4 步态与 contact/down/pass/swing）、3 向 + 镜像、攻击 5 帧（hit 事件对齐裁决）、death 3、hurt/swim/fly/神话状态；俯视 walk 4/run 8；逐帧时长 + `events`（命中/音效）；距离驱动步态 1.4 m/s ≈ 11 帧/s；锚点/切片 pivot/禁 trim + 统一 anchor/禁旋转；⑥ Aseprite 工具链：主路线 Aseprite（$19.99/人，EULA 禁再分发二进制，作品归作者，v1.3.18.7）+ 自研 `pack_atlas`/检查器；零预算 Pixelorama（MIT）/LibreSprite（GPL-2.0）；CLI 命令写全；json-hash 元数据字段；构建期烘焙 `atlas.png + ron`；PixelLab 等 AI 仅草稿并登记/披露；⑦ 许可：白名单 CC0 / OGA-BY / CC-BY 4.0；CC-BY-SA、GPL 默认禁；CC-BY-NC 禁；itch 免费包≠可商用；Lospec 无统一许可；严禁商业游戏素材（WorldBox/星之海/星露谷等），只学原则；许可核查五步法 + 记录模板；⑧ 量产管线：一个模板 N 色系 × 部件拼装（LPC 模式 10 类部件、zPos/priority、逐图 credits）；T0–T3 分级：300 种 ≈4,060 帧 ≈1.5–2.5 页 2048²，约 1,470–2,610 人时（`[估算]`，±50%）；`make art` 流水线；目录/命名/ID/元数据 schema；变体/成长阶段/稀有度/季节/群系矩阵；注册表驱动 + CI 校验（漏图=构建失败）；⑨ 图标：由注册表派生（约 128+ → 400+），WCAG 对比（图形 3:1、文字 4.5:1）、色盲/24 px 测试；⑩ 验收：M-01…M-28 指标表 + 三道闸（静态检查/AI 只读审批/人工对照）+ 5 个自动测试。
+- **结构与验收**：§0 定位、观感目标与「学原则不抄素材」→ §1 8 维观感与量化指标（M-01…M-28）→ §2 瓦片/角色/建筑/巨兽/图标尺寸规格表 → §3 调色板/明度/抖动/描边/光照规范 → §4 过渡帧（dual-grid 与计数）→ §5 动画状态表/帧率/事件帧/锚点 → §6 工具链（Aseprite/CLI/替代/打包）→ §7 许可与准入（白名单/禁例/五步法）→ §8 批量生产管线（模板/换色/部件/程序化变体/AI 草稿三道过滤/目录/ID/元数据 schema/PR 审查）→ §9 工作量与分级预算 → §10 注册表驱动 CI 校验 + 验收流程 → 四节。验收：M-01…M-28 可测；过渡帧总数 580 计算式；300 种帧数/工时估算表；许可白名单与禁例表；`make art` 步骤可执行；无「未核实外部尺寸」当事实（标 `[待验证]`）。
+- **接口契约**：`ArtDef{template, palette_series, parts, scale, anims, hit_body}`；资产目录 `assets/...` + 元数据 RON（frame/rotated/trimmed/spriteSourceSize/sourceSize/duration/anchor/events）；`IconId`；`AnimState`/`AnimEvent` 与 10 一致；`palette` 64 色唯一；纹理预算 64/128 MiB 引用 13；与 10、11、20、26（截图/素材校验用例）、02。
+- **禁止**：不写「默认 2× 高精度档」与基线矛盾；不照搬商业游戏原图/素材；不使用 CC-BY-SA/GPL/NC 素材作默认；不把 AI 生成图直接入库不登记；不写「每瓦片手绘高度图」而不给流程/工时；不把 64×48 当统一上限；不复制 10 的完整像素圣经（引用 10，本章补规格/管线/许可/验收）。
+
+### 2.27 26-Demo与逻辑验证用例集（新增｜波次 4｜下限 5500 字）
+
+- **文件**：`26-Demo与逻辑验证用例集.md`（新建）。**必改/遵守**：GAP-15、GAP-18；依赖全部章节的「验收与测试」节（波次 4 收口）。
+- **必读**：R-SA §6.2–6.5、§7.5；R-HL §5.1–5.4（H-01…H-39、S0–S4）；R-WG §6（26 条用例、9 基准、7 回归种子、CI 门禁）；R-WX §2.9/§3.14/§4.8/§5.8/§7.5（60+ 用例）；R-CR §6.6；R-PL §6.4；专题 20（若落盘）；项目 13-widelands（`regression_test.py` 模式）、17-project-alice（`determinism_tests.cpp`/`headless_run`）、06-rim-rs（`--play`）、33-zhulu-rebuild（零依赖测试运行器）、23-thrive（benchmark）；`prototype/sim-core/results/run1.txt`（基准与校验项）；各章 R1 稿的「验收与测试」节。
+- **必须吸收**：① 定位：本章是「可运行用例与 demo 剧本总索引 + 模板」，不重复各章理论；14 定策略/编号/门禁，26 放剧本与用例明细与执行入口；② demo 剧本定义：`wb_headless scenario <name> --seed <s> --ticks <n> --out <dir>` 输入 = 种子 + 命令序列（固定顺序）；输出 = trace + 事件日志 + 指标 JSON + 固定截图；V0 垂直切片门（先于广度）、V1 demo 剧本（投放→观察→神力→存档→读档）、V2 故事回归（火种→村落→国家 0→40,000 tick，S0–S4 逐阶段必发事件 + 不变量 + 指标）、V3 生态/火/灾害回归、V4 美术/截图/性能+跨平台（与 16 的 V0–V4 编号一致，若不一致以 16 为准并在本章映射表对齐）；「demo 通过 ↔ 文档更新」绑定；③ 用例编号总表：`T/L`（06/14/07 原编号保留）、`H-xx`（06/07/08）、`WG-xx`（03/04/19）、`WX-xx`（21）、`CR-xx`（20）、`SA-xx`（02/05/09/13/14 引用，不重编）、`AT-xx`/`M-xx`（25）、`EV-DEMO-xx`（demo）、`S-xx`（故事回归）；每例固定字段：`ID | 前置 | 操作（命令行/输入）| 期望（断言/事件/指标）| 三组类别（正/反/边界）| 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状（未运行/原型通过/实现后待跑）`；④ 必含用例子集：DA（确定性：双实例逐 tick、阶段 checksum、LOD 切换、观察者一致性）、SA（守恒：四本账/种群/物料/能量）、PF（性能：基准表 + 阈值 + 主机/配置 + content tier）、CN（内容校验门：L1/L2/L3）、ST（故事回归）、AR（截图矩阵 4 时段×3 缩放×6 视口）、FT（故障注入 8 种）；⑤ 基准用例表（引用 13 的 `bench_*`，含原型实测数字与 fixture，标 `[原型未迁移]`）；⑥ 覆盖矩阵：01 每条 MUST → 用例 ID；每个 GAP → 验收用例；每个新章 → ≥3 组三组测试；⑦ 失败诊断：`FirstDivergence`、输出目录结构、复现命令；⑧ 目录约定：`demos/`、`cases/`、`fixtures/`、`screenshots/`、`reports/bench/`；CI 命令与门禁；⑨ 现状诚实：未运行的一律 `[未运行]`，原型只跑过的标 `[原型通过]` + 路径；不得编造用例数/通过率。
+- **结构与验收**：§0 定位与用法 → §1 demo 剧本（V0–V4 各含命令、输入、期望、输出、通过判据、当前状态）→ §2 用例总索引（大表：按章分组，可放 fusion-notes 并在主文件给摘要 + 链接）→ §3 覆盖矩阵（MUST/GAP/章节 → 用例）→ §4 基准与性能用例 → §5 截图回归矩阵 → §6 内容门禁用例 → §7 故障注入 → §8 输出格式（trace/事件/指标 JSON schema）→ §9 CI 入口与执行顺序 → §10 失败诊断与复现 → 四节。验收：每个 01 MUST 至少 1 个用例 ID；每个新章 ≥1 组三组测试登记；`wb_headless scenario` 命令名与 14 一致；无伪造通过状态。
+- **接口契约**：用例 ID 命名；`ScenarioFile{rng_seed, commands[], ticks, assertions[], expect_events[], metrics[], screenshots[]}`；`MetricsReport` JSON schema；`TraceEvent`；目录路径；`wb_headless` 子命令；与 14/16/20/13/01/21/19。
+- **禁止**：不重复抄各章理论；不把「测试数」当覆盖；不写「全部通过」而无运行记录；不新增与 14 冲突的编号体系；不把 `[未运行]` 写成通过；不遗漏 01 MUST 覆盖矩阵。
+
+### 2.28 27-术语表与决策记录索引（新增｜波次 4｜下限 4500 字）
+
+- **文件**：`27-术语表与决策记录索引.md`（新建）。**必改/遵守**：GAP-01、GAP-23、GAP-22；DR-01/DR-04。**依赖**：全部章节的「调研依据/决策记录/开放问题」节。
+- **必读**：`synthesis/TERMINOLOGY_GLOSSARY.md`（T01–T158、K1/K2）；[裁决] 全文（A-01…A-03、DR-01…08、专题 06 C-01…04）；[预扫] §一 G01–G22、§二 C01–C31、§三 Top 30；[基线] §3.2 C-01…27、§4 GAP-01…24、§7 开放问题；各研究稿的修改建议与开放问题清单（R-WG WG/Q-WG、R-HL HC/Q-HC、R-CR CR/OQ、R-WX WX/Q、R-SA SA/Q、R-MM MM/O、R-PL PL/DR、X-SF SF、X-RA RD、X-AT AT/Q-AT、X-WS WS/Q-WS）；ART-B 修改清单；28 章 R1 稿的决策记录。
+- **必须吸收**：① 定位：本章是全项目「术语总表 + 决策记录索引 + 冲突/GAP/建议 ID 台账」，00 §7/§8 只保留精简术语（≥40–80 条）与 owner 表并指向本章；② 术语总表：完整采用 [术语] T01–T158（统一词/英文/定义/别名/反例/owner 章），**不重排既有编号**，新增条目追加 T159+（候选：`ElemChunk`、`HeatSources/water/Burns` 桥、`CellFields`、`FlowDir/level/RiverClass`、`StageSeeds/gen_version`、`SPREAD_LUT`、`Wake::Path`、`PathRequest`、`LifeEventDef`、`MoodState`、`MemorySlots`、`Health`、`DeathCause` 统一、`Location::Consumed`、`Ledger`、`TerritoryField/ProminenceCell`、`Market/Price/Coin/Tax`、`Faith/Favor/Deity/Blessing/Doom`、`WeatherState/WeatherCell/Hazard`、`PowerOp/GodPower`、`HistoryEvent/ChronicleEntry/StoryPattern/StoryCard`、`NarrativeProposal/NarrativeLog/ExternalInput`、`ModOverlay/PatchOp/HookId`、`LOD L0–L3`、`inter-Field` 等）；每条带 owner 章与反例；③ 决策记录索引：D-xx（ADR 式：编号/决定/被否方案及最强论据/重访触发/影响章节/来源/状态 accepted/rejected/superseded），汇总 00 与各章 `## 决策记录`，不得只索引不写内容（至少给一句话决定 + 链接）；④ 冲突台账：C-01…C-27 + A-01…03 + 专题 06 C-01…04 + DR-01…08 → 裁决结果/owner 章/状态（已关闭/遗留）；⑤ GAP 认领矩阵：GAP-01…24 → 主责章/节/验收用例/状态（闭合/部分/不做+理由）；⑥ 研究修改建议台账：每个 ID 系列 → 章节 → 采纳/部分/否决 + 理由；⑦ 数字台账：只引用 `evidence-ledger.md` 的 EV-xx 与六档戳规则，不重复造数；⑧ 开放问题总表（跨章 [待裁决]）与维护协议（谁能改、何时升版、如何索引新 D/T 条目）；⑨ 与 00/17 的互链。
+- **结构与验收**：§0 用法 → §1 术语总表（按 A–I 分组沿用 [术语]；新增区单列）→ §2 禁用词对（沿用 K2 并补新增）→ §3 决策记录索引 D-xx → §4 冲突裁决台账 C/A/DR → §5 GAP 认领矩阵 → §6 研究建议采纳台账 → §7 数字台账入口与六档戳速查 → §8 开放问题总表 → §9 维护协议与变更记录 → 四节（自身也遵守）。验收：脚本检查 D-xx 唯一、C/GAP 全有归属、每个术语有 owner；T 编号未重排；新增术语与各章用词一致（grep 反例）。
+- **接口契约**：D-xx、Txx、C-xx、GAP-xx、EV-xx 编号规则；术语 owner 章；与 00 §2.1/§7/§8/§9、17 索引、各章决策记录、14/26 测试 ID、evidence-ledger。
+- **禁止**：不改 [术语] 原文件（只索引 + 新增区）；不重排 T 编号；不丢 GAP（包括标「不做 + 理由」）；不把被否方案删掉；不重复定义字段/常量；不把未关闭的 C 写成已关闭。
+
+---
+
+## 3. R1 波次编排建议
+
+### 3.1 前置条件（主进程，波次 0）
+
+在派出任何 R1 子进程前，主进程应完成或明确授权口径：
+
+1. 落盘 `synthesis/blueprint/DECISIONS-BASELINE.md`（或等价 R0 裁决）：确认 [裁决] 的 A-01、A-02、A-03、DR-01…08、专题 06 C-01…04 与 [基线] §3.2 的建议裁决（尤其 C-04、C-05、C-07、C-08、C-11、C-12、C-15、C-16、C-19、C-20、C-23、C-26）。
+2. 建 `synthesis/blueprint/evidence-ledger.md`（EV 骨架，用 R-PL §4.2）与 `CHANGES-R1.md`/`iteration-log.md` 骨架。
+3. 冻结四张表的最小版本：每格字段注册表（A-01）、`SystemId` 总表（C-08）、性能预算总表（13 §1.3 口径）、类型登记簿 owner 表（C-07）；统一确定性口径（C-02 案 A）。
+4. 决定 Bevy 版本（C-24：0.20.1 或 `=0.18.1`）、内容规模数字（Q-04）、联机/LLM 定位（Q-06/Q-07，建议 SHOULD/可选）。
+5. 决定是否启用 `exp/r1-<slug>` 实验分支；若启用，给出每章分支名与工作目录。
+
+### 3.2 波次表（可并行组）
+
+| 波次 | 章节（可并行） | 依赖与说明 |
+|---|---|---|
+| 波 0（主进程） | 前置 1–5 | 无子进程；冻结契约与口径 |
+| 波 1（基座，6 并行） | 01、02、12、13、15、17 | 弱领域依赖；产出 X 系列、crate/类型登记簿、存档/SystemId/哈希、预算/分频、教训总账、证据索引；其他章先读这 6 章的骨架契约（可先发草案约定） |
+| 波 2（领域主干，9 并行） | 03、04、05、06、07、08、09、10、11 | 03↔04 共享字段注册表/水文/风场；05↔06 共享 `Where/Presence`/需求尺度/`kill`；07↔08 共享物品/市场；10↔11 共享调色板/图层/图标；09 独立；必须引用波 1 契约，不重定义 |
+| 波 3（新增第一批 + 依赖领域，7 并行） | 14、16、19、20、21、23、25 | 19 依 03/04/02/12/13；20 依 02/04/05/06；21 依 03/04/05/06/08/19（19 可先给接口）；23 依 02/12/13；25 依 10/11/20（20 可先给 `art` 字段）；14 汇总 02–13 测试节；16 汇总 01/13/14/15（14 可先给策略） |
+| 波 4（依赖合成 + 索引，5 并行） | 22、24、26、27、00（+18 占位） | 22 依 06/08/16/12；24 依 12/22/23；26 依全部章节验收节；27 依全部决策记录/术语；00 最后改，汇总七张表/文档地图/变更记录；18 只做占位骨架（R4 定稿） |
+| 波 5（主进程收口） | 汇总、差异报告、R2 派发 | 合并 CHANGES-R1、跑一致性脚本、生成 `synthesis/qa/R1-interface-diff.md` |
+
+**同波并行注意**：同一波内不得互改文件；跨章接口以 owner 章现有草案 + 本任务书 §2 的「接口契约」条为准；若依赖章尚未产出，用接口占位（写 `见 NN 章 §x（R1 进行中）`），并在章内 `## 开放问题` 记「待对照」。若不启用分支，同波多子进程写同一草案目录不会文件冲突（每章只写自己的文件），但 [INBOX] 并发追加需谨慎。
+
+### 3.3 与专题未完成的衔接策略
+
+现状：03、06 已完成；01、04、07、10、12 有初稿但状态 dispatched；其余专题尚未落盘。策略：
+
+1. **不等待**：R1 不阻塞于 20 专题全部完成；按 §1.1 降级读法使用研究稿 + 项目证据。
+2. **三级证据**：专题 done → 直接引；专题初稿 → 标 `[专题初稿·待复核]`；无专题 → `research-*.md` + `reports/<id>/ESSENCE.md` + 必要 `REPORT.md`/`DEEP_DIVE` 节（禁止只用 SUMMARY 支撑参数/机制）。
+3. **R1.5 专题回填**：专题完成后，主进程可派轻量子进程只补对应章的引用/参数/锚点（不改结论，除非专题源码级证据推翻；改则写变更记录与 D-xx）。
+4. **预留待补清单**：每章在 `## 开放问题` 列出「待专题 NN 补：什么」，便于 R1.5 对接。
+5. **冲突优先级**：专题（源码级）> 研究稿 > 基线审查 > 旧草案；专题未完成时，研究稿为临时裁决并标 `[待复核]`。
+
+---
+

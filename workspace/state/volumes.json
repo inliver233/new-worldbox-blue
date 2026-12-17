@@ -5,7 +5,9 @@
       "id": "01",
       "slug": "01-overview-reference-architecture",
       "file": "synthesis/volumes/01-overview-reference-architecture.md",
-      "status": "pending"
+      "status": "dispatched",
+      "agent": "aac061b6d93ff90b4",
+      "started_at": "2026-12-17T10:30:17.889Z"
     },
     {
       "id": "02",

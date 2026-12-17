@@ -18,3 +18,6 @@
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-18-map-generators-editors.md — 专题 18 决策 Agent Note（方形瓦片工作台：步骤表生成、两步命名、覆盖层注册表、命令式编辑与四级重算；5 组备选对手）— 约 12,800 字符（中文约 4,300 字）— 专题 18
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-16-social-simulation-narrative.md — 专题 16 决策 Agent Note（关系边表/LifeEvent/事件账本/编年史/Sifting 首选路线、5 组备选对手、后果与重访信号，verify=ok）— 约 5,900 中文字（总 13,000 字符）— 专题 16
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-17-llm-agent-world-sim.md — 专题 17 决策 Agent Note（可选叙事/提案层、规则独享写权、录制回放与预算熔断，verify=ok）— 约 9,760 字符（中文约 3,300 字）— 专题 17
+- synthesis/themes/15-combat-health-items-building.appendix.md — 专题 15 附录：RON Schema 草案（DamageType/StatusEffect/Item/Recipe/Building/BodyPlan）、LOD 预算表、逐项目补充参数与锚点回读核验记录 — 约 14,000 字符（中文约 4,600 字）— 专题 15
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-15-combat-health-items-building.md — 专题 15 决策 Agent Note（首选路线、5 组备选对手、后果与重访信号；verify=ok）— 约 13,500 字符（中文约 4,700 字）— 专题 15
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-08-civilization-politics.md — 专题 08 决策 Agent Note（具名名册+整数距离场疆域+40/400 刻周期+可解释历史账本；4 组备选对手；后果与重访信号，verify=ok）— 约 11,660 字符（中文约 3,250 字）— 专题 08

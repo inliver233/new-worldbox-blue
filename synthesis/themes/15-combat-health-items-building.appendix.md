@@ -298,7 +298,7 @@ BodyPlanDef(
 | `06-rim-rs:crates/rimworld_sim/src/combat.rs:167` | `pub fn dodge_chance(` |
 | `06-rim-rs:crates/rimworld_sim/src/ranged.rs:105` | `} else if d <= 12.0 {`（`weapon_hit_factor` 距离段） |
 | `06-rim-rs:crates/rimworld_sim/src/sim/combat.rs:177` | `// ChooseMeleeVerb: the terrain-tool roll, then the weighted pick.` |
-| `01-ashfolk:src/simulation/society/needs.ts:22` | `export function updateNeeds(tick: PersonTick, days: number): DeathCause | null {` |
+| `01-ashfolk:src/simulation/society/needs.ts:22` | `export function updateNeeds(tick: PersonTick, days: number): DeathCause or null {` |
 | `01-ashfolk:src/simulation/society/decisions.ts:135` | `function reactToDanger(tick: PersonTick): void {` |
 | `01-ashfolk:src/simulation/society/construction.ts:36` | `export function planConstruction(tribe: Tribe, context: SocietyContext): void {` |
 | `09-goblin-camp:Source/Entity/NPC.cpp:2260` | `void NPC::Hit(std::weak_ptr<Entity> target, bool careful)` |

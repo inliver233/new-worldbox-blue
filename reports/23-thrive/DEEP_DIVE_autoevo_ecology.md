@@ -187,7 +187,7 @@ Thrive 的 Patch 有两套人口：`gameplayPopulations`（局内实体/生成�
 **A. 局内游玩 → 进入编辑器（Auto-Evo 提交）**
 
 1. 局内死亡/繁殖：`MicrobeDeathSystem.cs:385-395` 对非玩家死亡调用 `AlterSpeciesPopulationInCurrentPatch(species, CREATURE_DEATH_POPULATION_LOSS=-30, "DEATH")`；玩家物种死亡按 `difficulty.PlayerSpeciesAIPopulationStrength` 缩放后同样调用（mortality 反馈到 Auto-Evo）。繁殖：`MicrobeReproductionSystem.cs:587-601` 非玩家每次分裂 `+CREATURE_REPRODUCE_POPULATION_GAIN(50)`；玩家物种的非玩家个体繁殖在 `PlayerSpeciesAIPopulationStrength > 0` 时按比例计入。多细胞/宏观阶段在 `CreatureStageBase` 子类中有类似的人口反馈。
-2. 玩家进入编辑器：`EditorBase._Process` 等待 `IsAutoEvoFinished()`（`EditorBase.cs:1029-1032` 附近），进入前 `FinishAutoEvoRunAtFullSpeed()`；`GameWorld` 在 `OnAutoEvoRunStarted` 时通知 `TimedWorldOperations`/`PatchEventsManager` 推进时间（`GameWorld.cs` 相关段）。
+2. 玩家进入编辑器：`EditorBase.InitEditor(fresh:true)`（`EditorBase.cs:707-747`）在 `SetupEditedSpecies()` 后若 `!IsAutoEvoFinished()` 则显示加载界面并 `FinishAutoEvoRunAtFullSpeed()`（把 `FullSpeed=true`，让后台 run 以全速继续）；加载完成后 `OnEditorReady` → `ElapseEditorEntryTime` → `GameWorld.OnTimePassed(1)` → `TimedEffects.OnTimePassed`（世界效果推进 50 百万年）→ 外部效果/摘要/时间线 → `ApplyAutoEvoResults`。
 3. 编辑器就绪：`EditorBase.OnEditorReady`（§1.5 流程）→ `ApplyAutoEvoResults` → `ResetAutoEvoRun`。
 4. 下一次运行准备：`GenerateMiche`→`ModifyExistingSpecies`→`MigrateSpecies`→`CalculatePopulation`→`RegisterNewSpecies`→玩家钳制→`RemoveInvalidMigrations`→`ApplyAllResults`。
 
@@ -857,7 +857,7 @@ function GenerateMutations(baseSpecies, micheNode, depth, lastChild, speciesInPa
 
 - 人口变更入口：`GameWorld.AlterSpeciesPopulationInCurrentPatch(species, constant, description)`（转发到 `AlterSpeciesPopulation`，`GameWorld.cs:642-674`、`712-719`）：非玩家死亡每只 `CREATURE_DEATH_POPULATION_LOSS = -30`（`MicrobeDeathSystem.cs:385-395`，`Constants.cs:1302`）；非玩家繁殖每次 `CREATURE_REPRODUCE_POPULATION_GAIN = +50`（`MicrobeReproductionSystem.cs:587-601`，`Constants.cs:1303`）；有性繁殖 `×3`（`CREATURE_REPRODUCE_SEXUAL_POPULATION_GAIN = 150`，`Constants.cs:1304`）。玩家物种的死亡/繁殖按 `difficulty.PlayerSpeciesAIPopulationStrength` 缩放（`MicrobeDeathSystem.cs:390-395`、`MicrobeReproductionSystem.cs:596-600`）。
 - 这些调用默认不是 immediate，只把 `ExternalEffect` 加入 `GameWorld.ExternalEffects`；玩家在局内死亡（`immediate`）才会立刻改 `gameplayPopulations` 并留下相同的外部效果记录，待下一轮 Auto-Evo 合并（`§1.5`）。`PlayerAutoEvoStrength` 再把玩家物种的 Auto-Evo 预测变化按难度系数缩放（§1.5）。
-- 进入编辑器：`EditorBase._Process`/加载流程若 `IsAutoEvoFinished()` 为假，显示加载界面并调 `FinishAutoEvoRunAtFullSpeed()`（`EditorBase.cs:734-743`）；`GameWorld.FinishAutoEvoRunAtFullSpeed` 会把 `run.FullSpeed = true` 并推进到完成。若已完成则直接 `OnEditorReady()`。
+- 进入编辑器：`EditorBase.InitEditor(bool fresh)`（`EditorBase.cs:707-747`）在 `fresh` 且 `!IsAutoEvoFinished()` 时显示 `LoadingScreen` 并调 `FinishAutoEvoRunAtFullSpeed()`（`EditorBase.cs:734-743`）；后者只把 `autoEvo.FullSpeed = true`（`GameWorld.cs:602-606`），后台 `Run()` 会继续跑完。若已完成则直接 `OnEditorReady()`。`EditorBase` 的加载/`OnEditorReady` 路径还会调 `EnsureIsNotExtinct`、`RegisterNewSpeciesForSummary`、`StorePreviousPopulations`、`LogResultsToTimeline`（`EditorBase.cs:896-944`）。
 - 编辑器内 Auto-Evo 结果应用于世界：`ApplyAutoEvoResults`（`EditorBase.cs:1175-1186`）：`run.ApplyAllResults(FreeBuilding)`（自由建造模式下玩家不可灭绝）→ `AddCurrentGenerationToHistory()` → `ResetAutoEvoRun()`（清空 `GameWorld.autoEvo`，使微生物阶段返回时重新开始）。
 - 编辑器预测：见 §1.8 的 `EditorAutoEvoRun`/`EditorAutoEvoPrediction`；预测运行不修改世界（只构造一个 `EditorAutoEvoRun` 在副本上计算，`Replacements` 把玩家当前编辑中的物种替换进 Miche）。
 

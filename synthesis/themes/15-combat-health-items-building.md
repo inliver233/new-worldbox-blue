@@ -509,7 +509,7 @@ fn grid_tick(grid):
 | CDDA 体温档位 | 28/31/34/37/40/43/46 ℃；基准 19（醒）/31（睡）；收敛 `1-exp(-0.002)` | `18-cataclysm-dda:src/weather.h:32`、`src/character_body.cpp:418` |
 | CDDA 疾病 | `disease_rarity=2^(lifestyle/50)+2+env_resist^0.3`；潜伏 18–36 h；流感 3–10 d；感冒 1–14 d | `src/character_health.cpp:1849` |
 | CDDA 需求更新 | 每 5 分钟；健康日累计、7 日均值 lifestyle | `src/character_health.cpp:1422,1262-1290` |
-| rim-rs 温度伤 | 安全区 `comfy±10`；低温 `max(|Δ|×6.45e-5, 0.00075)`/60 tick；高温折线 `(0,0)(25,25)(50,40)(100,60)(200,80)(400,100)(4000,1000)` | `06-rim-rs:crates/rimworld_sim/src/health.rs:1008-1085` |
+| rim-rs 温度伤 | 安全区 `comfy±10`；低温 `max(abs(Δ)×6.45e-5, 0.00075)`/60 tick；高温折线 `(0,0)(25,25)(50,40)(100,60)(200,80)(400,100)(4000,1000)` | `06-rim-rs:crates/rimworld_sim/src/health.rs:1008-1085` |
 | rim-rs 出血/愈合 | 出血停止 90,000 tick；失血死亡 `(1-bloodLoss)/bleedRate*60000`；愈合 600 tick | `health.rs:394-489,1189-1344` |
 | rim-rs 倒地/死亡 | 醒 `Consciousness>=0.3`；死：致命 hediff/核心效率 ≤0.0001/总伤 ≥150×health_scale | `health.rs:605-646` |
 | rim-rs 护甲 | `r=max(rating-penetration,0)`；`roll<r*0.5` 零伤；`roll<r` 半伤 | `health.rs:1161-1180` |

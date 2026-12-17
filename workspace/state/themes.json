@@ -238,7 +238,7 @@
       "slug": "save-determinism-replay",
       "title": "存档、序列化、确定性与回放",
       "file": "synthesis/themes/12-save-determinism-replay.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "12-mindustry",
         "13-widelands",
@@ -252,7 +252,8 @@
       ],
       "guide": "存档格式与版本迁移、快照 vs 事件日志、确定性模拟的要素（浮点/哈希/排序/随机数）、回放与调试、联机重连与断线恢复；自研存档设计建议。",
       "agent": "a8dc484683ce00cfe",
-      "started_at": "2026-12-17T10:07:15.182Z"
+      "started_at": "2026-12-17T10:07:15.182Z",
+      "finished_at": "2026-12-17T10:30:17.883Z"
     },
     {
       "id": "13",
@@ -341,7 +342,7 @@
       "slug": "llm-agent-world-sim",
       "title": "LLM Agent 驱动世界模拟",
       "file": "synthesis/themes/17-llm-agent-world-sim.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "28-cultivation-world-sim",
         "29-phos",
@@ -349,7 +350,8 @@
       ],
       "guide": "确定性规则与 LLM 分工、Agent 记忆/规划/工具调用、事件生成与传播、成本/一致性/防幻觉、本地模型与 API、世界状态表示；LLM 在自研世界模拟中的定位（事件叙述层/外交角色/内容生成）与风险。",
       "agent": "a0ad3eefe29c72451",
-      "started_at": "2026-12-17T10:13:56.798Z"
+      "started_at": "2026-12-17T10:13:56.798Z",
+      "finished_at": "2026-12-17T10:30:03.116Z"
     },
     {
       "id": "18",
@@ -398,7 +400,7 @@
       "slug": "engineering-pitfalls-community",
       "title": "工程化、测试、社区治理与避坑总览",
       "file": "synthesis/themes/20-engineering-pitfalls-community.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "13-widelands",
         "18-cataclysm-dda",
@@ -414,7 +416,8 @@
       ],
       "guide": "构建/测试/CI/基准、代码规范与审查、数据校验、文档、社区与 Mod 治理、性能回归、项目成败复盘（未完成项目如 citybound/porcupine/worlds 的教训）、单体巨兽的坏味道、对自研项目的工程规范建议。",
       "agent": "a535b544fdbe73af9",
-      "started_at": "2026-12-17T10:15:36.693Z"
+      "started_at": "2026-12-17T10:15:36.693Z",
+      "finished_at": "2026-12-17T10:30:03.118Z"
     }
   ]
 }
