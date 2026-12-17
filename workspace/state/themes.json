@@ -27,7 +27,7 @@
       "slug": "ecology-biomes",
       "title": "生态、生物群系与生态演替",
       "file": "synthesis/themes/02-ecology-biomes.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "04-songs-of-foss",
         "26-worldengine",
@@ -39,7 +39,8 @@
       ],
       "guide": "生物群系分类（Holdridge/温度-降水矩阵）、植被/森林生长与演替、物种分布、承载力、生态事件与灾害；生态如何反馈到文明与模拟。",
       "agent": "aaa9b505c1f407283",
-      "started_at": "2026-12-17T10:09:06.314Z"
+      "started_at": "2026-12-17T10:09:06.314Z",
+      "finished_at": "2026-12-17T10:25:26.477Z"
     },
     {
       "id": "03",
@@ -130,7 +131,7 @@
       "slug": "pathfinding-spatial-index",
       "title": "寻路、空间索引与影响图",
       "file": "synthesis/themes/07-pathfinding-spatial-index.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "06-rim-rs",
         "07-keeperrl",
@@ -144,7 +145,8 @@
       ],
       "guide": "网格/区域/层级寻路（A*/D* Lite/JPS/流场/区域图/连通分量）、动态障碍与缓存、空间索引（网格哈希/四叉树/实体分区）、影响图与势场、大地图性能；多 Z 层/体素寻路。",
       "agent": "a1e7c719101b52514",
-      "started_at": "2026-12-17T10:11:00.790Z"
+      "started_at": "2026-12-17T10:11:00.790Z",
+      "finished_at": "2026-12-17T10:25:00.555Z"
     },
     {
       "id": "08",

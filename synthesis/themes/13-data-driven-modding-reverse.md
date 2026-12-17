@@ -141,3 +141,29 @@
 - 代价：串行队列慢但可控；信任分级需要发布者身份体系；AI 披露需要正则更新描述/缩略图徽章/商店标签闭环，维护面大。
 - 适用条件：有公开模组分发时才需要（P3）；首版本地模组目录也必须“默认不启用 + 显式确认 + 加载失败回滚”。
 
+## 分歧、冲突与裁决建议
+
+> 逐条回应 `CONFLICT_PRESCAN.md` 中分给本专题的议题（G09、G20、G21，以及 C18/C28/C29 与 Q22/Q25/Q26/Q27 相关点），并补充 3 组新冲突。每条给出双方最强论据、适用边界、裁决与核验状态。
+
+### F1（对应 G09）数据/Mod 载体：声明式数据 + 编译校验 vs 运行时脚本/反射
+
+- **正方 A（声明式数据 + 加载期编译/校验）**：`14-space-station-14` 用 YAML 多父继承 + partial 覆盖支撑 11,537 个实体原型并由 `Content.YAMLLinter` 起真实实例全量校验（`14-space-station-14:Content.YAMLLinter/Program.cs:81-108`）；`18` 用 `generic_factory` 统一加载 + `copy-from` 延迟 + 未读字段审计；`12-mindustry` 的 revision JSON 让字段表即版本，构建期自动写迁移；`36` 的 XML IDL 一份定义生成 C++/Lua 反射；`13-widelands` 让内容用 Lua 描述、生产程序解析为 C++ `Action` 执行，热点不进 VM（`13-widelands:src/logic/map_objects/tribes/production_program.cc:1231-1255`）。
+- **反方 B（运行时脚本/反射）**：`13` 的 Add-on 用 `preload.lua`/`postload.lua` 与 `modify_unit` 在加载期改任意描述（`13-widelands:src/scripting/lua_root.cc:942-960`），无需改引擎；`10-project-porcupine`/`11-porcupine-fork` 用 MoonSharp Lua + Mono.CSharp 运行时编译做到家具事件与热脚本；`12-mindustry` 用 Rhino JS 沙箱 + `LExecutor` 单步 VM 给玩家可编程逻辑；`31-neomodloader` 用 Roslyn 运行时编译 + Harmony + 公共化程序集 + `Resources.Load` 重定向，在闭源 WorldBox 上几乎做出完整扩展面；`32`/`34` 纯反射/补丁驱动闭源宿主。
+- **中间派**：`07-keeperrl` 用同一 `serialize()` 服务文本配置与二进制存档（`07-keeperrl:pretty_archive.cpp:130-160`），配置即结构体、零漂移；`17-project-alice` 用 DataContainer schema + FIF 中间语言 + 可选 LLVM JIT，并保留解释器对拍；`31` 自身结论是“初始化用依赖图、运行期用一等事件，不要靠补丁猜”。
+- **适用边界**：数据 Mod（纯内容、可哈希）与行为脚本（任意逻辑）必须分层；闭源宿主只能走反射/补丁，但那是移植期手段，不应成为自研架构；Lua 适合低频/启动期描述，不适合逐实体逐刻回调；WASM 适合需任意逻辑且要求沙箱/确定性的场景，但要以核心 API 稳定为前提。
+- **裁决建议**：① 数据 Mod = 强类型 RON 原型 + 显式 Patch，不含代码、可完整校验与哈希；② 行为 = 闭集 `ActionSpec` 规则 DSL（加载期编译为强类型 `Action` 向量），覆盖建筑配方、神力回应、事件链、外交条件等 80% 需求；③ 脚本 = P3 可选 WASM（WIT host imports、fuel、内存上限、禁 WASI fs/net/env）；不把 Lua 作为首选，若做只开受限子集且联机默认禁用；④ 自研禁止运行时代码补丁/私有成员反射。**核验**：五家锚点均已在 `repos/` 或 REPORT 回查；S14 “API 不承诺稳定”仅在 REPORT §9.4 引述，未独立核对 `[Obsolete]` 清单。
+
+### F2（对应 G21）数据校验哲学：严格门禁 + 未读字段审计 vs 宽松默认 + 容错
+
+- **正方 A（严格）**：`14` 的 YAML Linter 起真实 server/client 校验全部原型并接入 CI；`18` 启动期 `report_unvisited` 报未读字段、`check_consistency` 汇总检查（`18-cataclysm-dda:src/flexbuffer_json.cpp:249-288`、`src/init.cpp:955-960`）；`36` CI 做类型尺寸 PR diff；`07` 的 `KeyVerifier` 校验跨表键；`27` 用 Pydantic 校验且错误附原始 JSON（`27-neighborly:src/neighborly/libraries.py:95-117`）；`33` 41 套测试含 `PatchRegistryTests`/`ModifierPipelineEquivalenceTests`/`SchemaV5Tests`；`25-fantasy-map-generator` 245 个 Vitest 文件 + 自动版本分诊。
+- **反方 B（宽松）**：`02-gaia-maker` 的 RON 对 `SimParams` 无对应字段的冗余项被 serde 静默忽略且 CI 跑 `cargo test` 但源码 0 测试；`10-project-porcupine` 的 `PrototypeMap.LoadPrototype` 捕获异常后仍 `Set(prototype)`（`10-project-porcupine:Assets/Scripts/Models/Prototypes/PrototypeMap.cs:176-190`），失败原型仍注册；`06-rim-rs` 用 `#[serde(default)]` 兜底却没有迁移代码；`w01-gleba-itch` 的 define 世界定义对旧版缺失字段以默认值补全并容错。
+- **适用边界**：自研/官方内容与 CI 必须严格；面向玩家手写的小型 define（存档分享、地图脚本）可宽松补默认，但必须给 warning 且不得进入联机严格房；任何“宽松”都必须可观测（错误计数/告警通道），不能以 `catch(Exception){}` 吞掉。
+- **裁决建议**：默认严格启动失败，列 `(mod_id, file, path, 期望/实际)`；提供 `--mods.lax` 降级为警告；未读字段审计做成默认开启（RON 侧用 `#[serde(deny_unknown_fields)]` 或自定义访问位图报告）；校验清单合并 02 §7 的 `wb_data::validate()`（ID 唯一/继承环/引用可达/范围单位/科技 DAG 无环/关系对称/未读字段/schema 版本）。**核验**：严格方锚点已回查；`02` 静默忽略只在 SUMMARY 与 `sim.rs:97` 等 REPORT 锚点出现，未在 `repos/02-gaia-maker` 逐行复核（本次未读该仓）。
+
+### F3（对应 G20）存档中的 Mod 状态：自有快照分区 vs 宿主 custom_data / 旁路文件
+
+- **正方 A（自有快照为权威）**：`33-zhulu-rebuild` 明确“快照文件为唯一权威源，零 custom_data 依赖”，全量快照 v5 + 25 分区 + `world_id` 双写 `MapStats.custom_data` 校验防串档 + 原子写/3 代备份（`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:89-110`）；`12-mindustry` 用 `SaveVersion.addCustomChunk(name, chunk, writeNet)` 让 Mod 向 `.msav` 加自定义块、长度校验、未知块 `skipChunk`；`03-worlds` 用 `Synchronize/FinalizeLoad` 契约让瞬态事件读档重建；`31` 的 `SerializedCustomData` 至少带 `ModId` 与 `DataVersion`（`31-neomodloader:general/game/extensions/DataExtension.cs:18-40`）。
+- **反方 B（宿主容器/旁路/只读）**：`31` 把 Mod 数据直接塞进宿主 `BaseSystemData.custom_data_string`，简单省事；`35-dfhack` 不改原生存档，旁路写 `save/current/dfhack-*.dat` JSON 并用负数伪 ID 扩展（`35-dfhack:library/modules/Persistence.cpp:202` 起）；`08-dwarfcorp` 用 `TypeNameHandling.Auto` 让 mod 自定义类型随存档序列化；`27-neighborly` 只导出不读档。
+- **适用边界**：不能改存档格式时旁路文件是唯一选择，但必须自带 schema 版本与迁移；宿主 `custom_data` 只适合“少量指针/元数据”（如 `world_id`），读档时序与覆盖语义不可靠（`33` 曾因此天命消失/串档）；存档中含模组类型名时，禁用该模组即读档退化（`08`）。
+- **裁决建议**：自研在存档段表中固定 **段 20 `mod_data`**：`BTreeMap<ModId, ModData{schema_version, state}>`，未知命名空间原样保留、写只经 `save.before/load.after` 钩子；影响模拟的 Mod 状态进 `world_hash`，纯展示不进；借用 `33` 的原子写/多代备份、`12` 的自定义块与长度校验；`ModData` 自带 `migrate` 钩子，缺失字段记假定。**核验**：`33`/`31` 源码锚点已回读；`35` 旁路文件无版本字段、`12` `addCustomChunk` 细节来自 REPORT（`12-mindustry:REPORT.md:465`），未在 `repos/` 找到 `LExecutor.java`（路径不存在，见覆盖缺口）。
+

@@ -391,5 +391,278 @@
 
 ---
 
-<!-- CHUNK3 -->
+## 7. 图块层、渲染缓存与性能手法
+
+### 7.1 `Tile` / `Tiles` / `World`：数据布局与变更事件时序
+
+**`Tile` 字段**（`core/src/mindustry/world/Tile.java:25-44`）：
+
+| 字段 | 类型 | 说明 | 锚点 |
+|---|---|---|---|
+| `data, floorData, overlayData` | byte | 紧凑状态字节（`data` 同时用于地形生成临时位图/暗度等，`floorData`/`overlayData` 存 floor/overlay 的缓存状态） | `:39` |
+| `extraData` | int | 额外数据（与三个 byte 一起由 `PackedTileDataStruct` 打包为 64 位 `long`） | `:41` |
+| `build` | `@Nullable Building` | 建筑实体（多方块的非中心格也持有同一实体引用作为代理） | `:43` |
+| `x, y` | short | 坐标 | `:44` |
+| `block` / `floor` / `overlay` | 访问器 | 按 `data` 查 `content` 表（`block()` 在 `:191`，`floor()` 在 `:187`） | — |
+| `changing` | boolean | 设置方块过程中的重入保护（邻格 proximity 更新跳过） | — |
+| 静态事件对象 | `TileChangeEvent tileChange`、`TilePreChangeEvent preChange` | 单例复用，`set(this)` 后 `Events.fire`（不要缓存事件对象！） | `:26-27, 695-706` |
+
+- `PackedTileDataStruct`（`Tile.java:937-942`）：`int extraData; byte data, floorData, overlayData;` → `@Struct` 生成 `PackedTileData.get/set`，把 4 个字段压进 1 个 64 位 `long`（`getPackedData()/setPackedData(long)`，`:708-720`），供渲染/网络/存档快速复制整格状态（例如 `FloorRenderer` 的 `Tile` 状态比较、`BlockRenderer` 的 `UpdateRenderState`）。
+- **`setBlock` 的精确顺序**（`Tile.java:240-299`）：
+  1. `changing = true`；
+  2. 若新旧任一为 `isStatic()`（静态墙/深水等“无实体但从 tiles 渲染”的方块）→ `recache(); recacheWall();`
+  3. `if(type.forceTeam != null) team = type.forceTeam;`
+  4. `preChanged()`（`:609-640`）：`firePreChanged()`（触发 `TilePreChangeEvent`：渲染器移除四叉树/索引、`BlockIndexer` 清理、`MinimapRenderer` 延迟更新等）；若 `build != null`：`build.onRemoved(); build.removeFromProximity();` 若多方块：对该建筑覆盖的其它格**手动** `firePreChanged` → `other.build = null; other.block = Blocks.air;` → `fireChanged`（避免再次走 `preChanged`）；
+  5. `this.block = type; changeBuild(team, entityprov, (byte)(rotation & 3))`（`:645-670`）：若已有 `build`：`build.remove()`、设 null、遍历 `Edges.getEdges(size)` 找到邻接建筑调 `updateProximity()`；若 `block.hasBuilding()` → `build = entityprov.get().init(this, team, block.update && !state.isEditor(), rotation)`；
+  6. `if(build != null) build.team(team);`
+  7. 多方块两遍（`:256-296`）：第一遍对覆盖范围内非中心格 `other.setBlock(Blocks.air)`（递归触发它们的 `preChanged/changed`，自动清理重叠建筑）；第二遍 `other.build = entity; other.block = block;`（代理引用）；
+  8. `changed()`（`:672-693`）：非 `world.isGenerating()` 时：有 build → `build.updateProximity()`；否则对 `Geometry.d4` 四个邻居（`!tile.changing`）调 `onProximityUpdate()`；`fireChanged()`（`TileChangeEvent`，`tileChange.set(this)`）；若 `block.isStatic()` → `recache()`；
+  9. `changing = false; block.blockChanged(this);`
+- 事件双阶段（`TilePreChangeEvent` 前 / `TileChangeEvent` 后）是整套“派生缓存/索引/小地图/寻路/逻辑”一致性的根：各子系统在 `pre` 时移除旧状态，在 `change` 时按新 tile 重建（`BlockRenderer` 的 5 棵四叉树、`BlockIndexer`、`MinimapRenderer`、`Pathfinder.updateTile` 等）。
+- **`Tiles`**（`core/src/mindustry/world/Tiles.java:12-150`）：平行数组设计——`Tile[] array`（长度 `width*height`，`y*width+x` 线性索引）、`Puddle[] puddles`、`Fire[] fires`（三个等长数组，按 pos 直接索引）；`@Nullable long[] tmpFloorState, tmpBlockState` 懒分配（`nextFloorState/nextBlockState` 之类的地图生成用临时层，`:19-45`）；查询：`get(x,y)` 越界返回 null（`:95-97`）、`getn` 越界抛 `IllegalArgumentException`（`:100-103`）、`getc` clamp（`:106-110`）、`geti(idx)` 线性索引（`:113-115`）、`getp(pos)` 按 `Point2.pack` 坐标（`:118-120`）；`eachTile(Cons<Tile>)`、`iterator()`（注释：整图遍历本来就贵，新建迭代器无所谓，`:129-132`）。
+- **`World`**（`core/src/mindustry/core/World.java`）：
+  - `public int tileChanges = 1, floorChanges = 1;`（`:35`）；构造器里 `Events.on(TileChangeEvent.class, e -> tileChanges++)`、`TileFloorChangeEvent` 同理（`:41-42`）；`WorldLoadEvent` 时置 -1（`:45-46`）——供寻路/小地图等用“变更计数”判断是否需要重新计算。
+  - `beginMapLoad()`/`endMapLoad()`（`:208-234`）：加载地图时先关事件（`isGenerating` 期间 `fireChanged/firePreChanged` 不发事件），结束后 `endMapLoad()` 里 `addDarkness(tiles)`、`Groups.resize(-finalWorldBounds, -finalWorldBounds, tiles.width*tilesize + 2*finalWorldBounds, ...)`（`:232-234`）。
+  - `addDarkness(Tiles)`（`:399-470`）：`darkIterations = darkRadius = 4`（`Vars.java:67`），4 邻域迭代/双缓冲传播边界暗度；`getDarkness(x,y)` 带 `//TODO optimize; this is very slow and called too often!`（`:483-485`）；`FilterContext`（`:662`）用于过滤/生成查询。
+  - 寻路用 `raycast`/`solid` 等在 `World` 内提供（主报告 §4.3 已述）。
+
+### 7.2 `FloorRenderer`：30×30 分块预烘焙
+
+`core/src/mindustry/graphics/FloorRenderer.java`：
+- 常量（`:37-42`）：`chunksize = 30`（注释 `//todo 32?`）、`chunkunits = 30*8=240`、`vertexSize = 1+1+1 = 3`（三 float：packedPosition、color、packedTexCoords）、`maxSprites = 30*30*9 = 8100`（每格最多 9 个 floor/overlay/edge sprite）、`packPad = tilesize * 8 = 64`；`dynamic = false`（`:45`，**不动态重建**，预烘焙）；`float[] vertices = new float[maxSprites * vertexSize * 4]`（`:47`）复用。
+- 状态：`ChunkMesh[][][] cache`（`[cx][cy][layerId]`，`:55`）、`boolean[][] dirty`（`:...`；`recacheTile(x,y)` 置脏，`:106-116`）、`Seq<Runnable> underwaterDraw`（液态层的二次绘制回调，`:63, 179-183, 245-260`）。
+- `drawFloor()`/`drawFloor(processChanges, cacheIgnoreWalls)`（`:118-201`）：遍历可见 chunk，若脏则 `cacheChunk(cx, cy, ignoreWalls)`；把各层 mesh 提交到 `CacheBatch`；`shader.setUniformMatrix4("u_projectionViewMatrix", ...translate(-packPad,-packPad).scale(packWidth,packHeight))`（`:195`）——把世界坐标归一化到 [0,1] 再用 `packWidth/packHeight` 采样精灵图集；`growSprites`（静态可关，`:33, 306-331`）在 walls 层为相邻 sprite 微扩 0.04 防接缝。
+- `cacheChunk(cx, cy, ignoreWalls)`（`:264-298`）：为收集跨块边缘 sprite，扫描范围扩 1 格（`cx*chunksize - 1` 到 `(cx+1)*chunksize + 1`）；为每个 `CacheLayer` 调 `cacheChunkLayer(cx,cy,layer,ignoreWalls)`。
+- `cacheChunkLayer`（`:300-344`）：对层内 `chunksize × chunksize` 逐格取 `tile.floor()`/`tile.overlay()` 的 region 写 4 顶点 × 3 float；生成 `ChunkMesh(true, floats/vertexSize, 0, attributes, 世界边界)`。
+- `drawLayer(CacheLayer)`（`:203-260`）：对每层的 `ChunkMesh` 调 `begin/end`；`CacheLayer.ShaderLayer` 用 `effectBuffer` + blit（需要 shader 的层，如 `CacheLayer.walls` 之外的动态层）；液态层绘制后执行 `underwaterDraw` 列表再重绘。
+- `reload()`（`:346-355`）：整图 `cacheChunk` 全量预烘焙并 `Log.debug("Generated world mesh: @ms")`（`[推断]` 确切日志文本以源码为准）；地图加载/资产重载时调用。
+
+### 7.3 `BlockRenderer`：30×30 建筑缓存 + 5 棵四叉树
+
+`core/src/mindustry/graphics/BlockRenderer.java`：
+- 常量（`:30`）：`crackRegions = 8, maxCrackSize = 7, chunkSize = 30, maxSpritesPerCacheTile = 6`（注释：裂纹占空间太大才限制为 7，更大的块没有裂纹）。`required = chunkSize*chunkSize*maxSpritesPerCacheTile = 5400`（`:172`）。
+- 缓存（`:69-72`）：`Seq<SpriteCache>[] caches`（按 `BuildingCacheLayer` 两层：`under = Layer.block - 0.5f`、`normal = Layer.block`，`BuildingCacheLayer.java:3-11`）、`IntSet dirtyChunks`、`CacheChunk[][] cacheChunks`。
+- `cacheChunk(layer, cx, cy)`（`:171-232`）：`required=5400`；若当前 `SpriteCache` 容量不足，`new SpriteCache(16382 - (16382 % required), true)`——每页 `16382 - 16382%5400 = 16200` 个 sprite（即 3 个 chunk/页，16382 是 16 位索引上限留缝）；`chunk.lastSeenTeam = pteam`（迷雾下按队伍切换缓存内容的重建标记，`:201, 616-622`）；用 `blockCachedTree.intersect(chunk 世界矩形, ...)` 收集该 chunk 内建筑，逐个 `drawCached`；`cache.reserve(required)`。
+- `recacheBuilding(layer, tile)`（`:152-169`）：只在 `chunksToDrawSet.contains(packed chunk 坐标)` 时把该 chunk 加入 `dirtyChunks`——**视野外建筑的变更不立即重烘焙**，等进入视野再处理（`[推断]` 与 `CacheChunk.lastSeenTeam` 一起实现懒重建）。
+- **5 棵四叉树**（`:61-65`）：`blockTree`（普通方块）、`blockCachedTree`（可缓存建筑，按 `block.cached`/`drawCached` 分类）、`blockLightTree`（发光块，按 `block.lightClipSize`）、`overlayTree`（overlay）、`floorTree`（floor）；各自容量/包含判定不同。`TilePreChangeEvent` 监听中移除旧树元素并 `recache`（`:113-146` 附近）；`TileChangeEvent` 中重新插入、`recache`、添加 `shadowEvents`、`invalidateTile`（相机范围 ±(viewRange+3) 才把 `lastCamX/Y = -99` 失效，`:344-355`）、`recordIndex`。
+- `processBlocks()`（`:522-640`）：先处理 `updateFloors` 队列（暂停时不处理，`:529-536`）；**相机、视野、队伍全部未变则直接 return**（`:539-541`）；否则重建 `chunksToDraw/chunksToDrawSet/tileview/...`，`camera.bounds().grow(tilesize*2)` 后用 5 棵树收集可见 tile/建筑/灯；`dirtyChunks.clear()`；对每个可见 chunk：若 `chunk == null || chunk.lastSeenTeam != pteam` → 各层重建；否则把 `dirtyChunks` 中的 chunk 重新 `cacheChunk`。末尾记录 `lastCamX/Y/range/team`（`:640` 附近）。
+- 阴影/黑暗：`updateShadows/drawShadows`（`:290-520`，FrameBuffer 为世界尺寸的阴影图）；`drawDarkness`（`:425-500`，FrameBuffer 世界尺寸 + `Shaders.darkness`）；`recacheWall(tile)`（半径 `darkRadius` 邻域，`:403-420`）在静态块变化时更新墙邻接。
+- 渲染中的分页绘制在 `drawBlocks()`：按 `BuildingCacheLayer` 遍历 `queuedCacheDraws`、`SpriteCache` 批量提交（`:660-810` 区域，`SpriteCache.getDefaultShader().setUniformMatrix4("u_projectionViewMatrix", camera.mat)`）。
+
+### 7.4 `Layer` 与 `Renderer.draw()` 的层序
+
+`core/src/mindustry/graphics/Layer.java:6-140`（注释“increments of 10”，实际上有 +0.1 小数层用于“同层批处理”）：`background=-10`（`:12`）、`floor=0`（`:15`）、`scorch=10`、`debris=20`、`blockUnder=29.5`（`:24`）、`block=30`（`:27`）、`blockCracks=30.1`（`:30`）、`blockAfterCracks=30.2`、`blockAdditive=31`、`blockProp=32`、`blockOver=35`、`blockBuilding=40`（`:45`）、`turret=50`、`turretHeat=50.1`、`groundUnit=60`、`power=70`、`legUnit=75`、`darkness=80`、`plans=85`、`flyingUnitLow=90`、`bullet=100`、`effect=110`、`flyingUnit=115`、`overlayUI=120`、`buildBeam=122`、`shields=125`、`weather=130`、`light=140`，以及更后面的 `playerName`、`fogOfWar`、`space` 等。
+
+`Renderer.draw()`（`core/src/mindustry/core/Renderer.java:304-442`）的顺序（每一步用 `Draw.draw(layer, runnable)` 入队，最终 `Draw.flush()`）：
+
+1. `Events.fire(Trigger.preDraw)`、`MapPreviewLoader.checkPreviews()`；相机更新与 NaN 保护（`:304-313`）；`graphics.clear`；`Draw.reset`；`if(animateWater || animateShields) effectBuffer.resize(...)`；`Draw.proj(camera)`。
+2. `blocks.checkChanges(); blocks.processBlocks(); Draw.sort(true);`（`:323-326`）。
+3. `Layer.background` → `drawBackground`。
+4. `Layer.floor` → `blocks.floor.drawFloor`。
+5. `Layer.block - 1` → `blocks::drawShadows`（阴影）。
+6. `Layer.block - 0.09` → `blocks.floor.beginDraw(); blocks.floor.drawLayer(CacheLayer.walls)`（静态墙）。
+7. `Layer.blockBuilding` 区间 → `Draw.shader(Shaders.blockbuild)`…`Draw::shader`（在建造中的方块 shader）。
+8. `envRenderers` 逐个（按 `state.rules.env & renderer.env` 过滤）；目标标记（`objectives.eachRunning`、`state.markers.worldMarkers`、`marker.draw`）；`Draw.reset`。
+9. `lights.add(...)` 目标/标记灯光。
+10. `if(state.rules.lighting && drawLight)` → `Layer.light` 的 `lights::draw`。
+11. `if(enableDarkness)` → `Layer.darkness` 的 `blocks::drawDarkness`。
+12. `if(bloom != null)`：`Layer.bullet - 0.02` 捕获、`Layer.effect + 0.02` 渲染（bloom 只包住子弹/特效）。
+13. `control.input.drawCommanded()`。
+14. `Layer.plans` → `overlays::drawBottom`（蓝图）。
+15. 护盾/建造光束：`Draw.drawRange(Layer.shields, 1f, () -> effectBuffer.begin(Color.clear), ... blit(Shaders.shield))` 与 `Layer.buildBeam` 同理；源码注释：没有检测“是否真的有护盾/光束”就 `begin/end/blit` 是无谓开销（`:413-417`）。
+16. `Layer.overlayUI` → `overlays::drawTop`。
+17. `if(state.rules.fog)` → `Layer.fogOfWar` 的 `fog::drawFog`。
+18. `Layer.space` → `launchAnimator.drawLaunch()`；`launchAnimator.drawLaunchGlobalZ()`。
+19. `Events.fire(Trigger.drawOver)`；`blocks.drawBlocks()`；`Groups.draw.draw(Drawc::draw)`（所有 `Drawc` 实体按各自 `Draw.z()` 入队）；`if(settings.drawhitboxes) DebugCollisionRenderer.draw()`；`Draw.reset(); Draw.flush(); Draw.sort(false);`；`Events.fire(Trigger.postDraw)`。
+
+### 7.5 小地图、光照、LOD、粒子、雾与性能计数
+
+- **`MinimapRenderer`**（`core/src/mindustry/graphics/MinimapRenderer.java`）：`baseSize = 16f, updateInterval = 2f`（`:24`）；`Pixmap` 世界尺寸 1px/格（`:27, 119`）；`IntSet updates` 批处理集合（`:33`）；`update()` 每 2 帧（`Time.delta` 单位帧）处理 `updates`：`pixmap.set(tile.x, height-1-y, color)` 与 `Pixmaps.drawPixel(texture, ...)`——源码自认 “yes, this calls glTexSubImage2D every time, with a 1x1 region”（`:71-89`）。`TileChangeEvent` 更新该格及下方实心块遮住的地板（`:342-360` 附近）；`TilePreChangeEvent` 用 `Time.run(0f, ...)` 延迟一帧；`drawEntities` 按缩放 `sz = baseSize * zoom` 画实体；`draw()` 中 FoW 用 `Shaders.fog` 与 `renderer.fog.getStaticTexture()/getDynamicTexture()`（`:203-212`）；`updateAll()`（`:334-338`）整图重建。
+- **`LightRenderer`**：`scaling = 4`（`:17`）——FrameBuffer 分辨率 1/4；`FrameBuffer buffer`（`:20`）；`Seq<CircleLight> circles` 对象池（`:22, 39`）；`draw()`（`:190-225`）：`buffer.resize(w/4, h/4)`、`Gl.blendEquationSeparate(Gl.funcAdd, Gl.max)`（`:204`）实现“取最大值”的叠加光，画完恢复 `funcAdd`（`:219`），`Shaders.light.ambient.set(state.rules.ambientLight)`，`buffer.blit(Shaders.light)`（`:222-223`）。
+- **`Lod`**（`core/src/mindustry/graphics/Lod.java:7-32`）：`threshold1=1.4f, threshold2=0.8f, fade=0.2f`；按 `scale = graphics.getWidth() / camera.width` 计算 `alpha1 = clamp((scale - threshold1)/fade)`、`alpha2` 同理；`l1/l2 = alpha >= 1/255`——用于细节/次级实体在缩小时淡出。
+- **`ParticleRenderer`**（`core/src/mindustry/graphics/ParticleRenderer.java:14-100`）：WIP 点精灵；`useAsync = !OS.isIos && !OS.isAndroid`（`:15`）、`maxParticles = 100_000`、`maxParticlesPerFrame = 25_000`（`:16`）；`volatile int count`（`:41`）、`Future<?> asyncTask`（`:50`）、`Mesh` 顶点缓冲；`add()` 时按 `maxParticles - count` 截断并按 `maxParticlesPerFrame` 分帧；非异步平台走同步路径（`:65-88`）。
+- **`FogControl`**（`core/src/mindustry/game/FogControl.java`）：实现 `CustomChunk`，自定义存档 chunk 名 `"static-fog-data"`（`:97`）；`dynamicUpdateInterval = 1000/25 = 40ms`（`:23`，25FPS）；两个低优先级守护线程 `staticFogThread`/`dynamicFogThread`（`:34-35, 201-212`）；`isVisible(team,x,y)`→`isVisibleTile`（`:113-118`）；`update()`（`:189-240`）每帧推进：`lastEntityUpdateIndex` 轮转扫描约 1/5 的建筑（`:227-240`），动态更新用 `dynamicUpdated && Time.timeSinceMillis(lastDynamicMs) > dynamicUpdateInterval` 节流（`:274`），静态事件由 `staticEvents` 交给静态线程（`:311`）；`isSyncHidden` 相关判断用 `isVisible`。
+- **`PerfCounter`**（`core/src/mindustry/core/PerfCounter.java:8-116`）：枚举 `frame, update, other, stateUpdate, entityMisc, entityUpdate, buildingUpdate, powerUpdate, unitUpdate, unitPhysicsAsync, unitPhysicsWait, bulletUpdate, ui, render`；`displayedCounters`（9 项，`:26-36`）；`meanWindow = 120` 帧、`refreshTimeMillis = 100ms`（`:38-39`）；`begin/end` 用 `Time.nanos()`，`valueMs()` 每 100ms 刷新一次（`:96-102`）；`ClientLauncher.update()` 末尾用 `PerfCounter.update.latestValueNs()` 减去各显示计数器得到 `other` 并 `checkUpdate()` 为未更新的计数器补 0（`ClientLauncher.java:280-288`）。
+- **帧率限制**（`ClientLauncher.java:218-291`）：`targetfps = ios ? 0 : settings.getInt("fpscap", 120)`；`limitFps = targetfps > 0 && targetfps <= 240`；`nextFrame += (1000 * 1000000) / targetfps`（纳秒）；不达标时 `Threads.sleep(toSleep/1_000_000, toSleep%1_000_000)` 主动睡（`:264-272`）；加载期 `assets.update(1000 / loadingFPS)`（`loadingFPS=20`，`:32, 236`）。
+
+### 7.6 性能手法与代价汇总（证据化）
+
+**手法**：
+1. 分块烘焙（Floor 30×30 `ChunkMesh`；Block 30×30 `SpriteCache`，16200 sprite/页）+ 相机未动直接跳过（`BlockRenderer.java:539-541`）。
+2. 视野/脏标记/懒重建（`invalidateTile`、`recacheBuilding` 只在 `chunksToDrawSet` 内、`lastSeenTeam` 迷雾重烘焙）。
+3. 复用：`TileChangeEvent` 单例、`fbuffer`/`hiddenIds`/`healthSeq`/`plansOut`/`syncStream` 静态、`intersectArray`/`viewport`、`tmpTiles`、`ParticleRenderer` 数组池、`CircleLight` 池、`PlayerAction` 池、生成的实体 `Pools.obtain`。
+4. LOD（`Lod`）、光照 1/4 分辨率、迷雾后台线程（静态/动态 25FPS）。
+5. 休眠：`BuildingComp.sleep()` 移出 `Groups.build`（仅传送带/管道空转时调用），`ControlI` 的 `noSleep`/`lastDisabler`。
+6. 预算制：`Pathfinder` 12ms、`ControlPathfinder` 12ms、`AsyncCore` 双线程、逻辑块 `maxInstructionScale`、`maxPerFrame` 建造计划、`ParticleRenderer` 每帧上限。
+7. 零分配/低 GC 的 IO：`TypeIO` `mutatorReaders`（`TypeIOResolver.java:36-38`）、`ReusableByteOutStream`/`DataInputStream` 复用（`NetServer.java:119-127`）、`Reads/Writes` ThreadLocal。
+8. `ClientLauncher` 的 `PerfCounter.other` 自校准；帧率上限默认 120。
+
+**代价/已知上限（源码自述）**：
+- `MinimapRenderer` 每像素 `glTexSubImage2D`（`MinimapRenderer.java:83-84`）。
+- `BlockRenderer` 裂纹每块最多 7 尺寸（`:29`）、`visibleFlags` 64 队（`BuildingComp.java:75`）。
+- 建造预览每 0.5s 全量重发（`NetServer.java:1379` TODO）。
+- `getDarkness` 慢且被频繁调用（`World.java:483`）。
+- `Tile` 的 `setBlock` 多方块两遍 + 代理引用使“每个非中心格都指向中心 `build`”，任何遍历 tile 的代码都要处理 `tile.build.tile != tile` 的代理情况（`[推断]`：实际由 `block.size`/`tileX/Y` 处理）。
+- `Blocks` 内容规模大（约 498 方块/65 单位，`SUMMARY.md`），静态字段初始化即注册大量内容对象（`[推断]` 启动成本）。
+
+---
+
+## 8. 关键常量/数据结构速查表
+
+### 8.1 网络常量
+
+| 名称 | 值 | 定义处 |
+|---|---|---|
+| 包优先级 low/normal/high | 0/1/2 | `Packet.java:15-20` |
+| LZ4 压缩阈值 | 36 字节（`StreamChunk` 除外） | `ArcNetProvider.java:570` |
+| PacketSerializer 缓冲 | 32768 字节/线程 | `ArcNetProvider.java:483-485` |
+| `clientReadBufferSize` | 25_000 | `ArcNetProvider.java:30` |
+| Client/Server 缓冲 | `(16384, 25000)` / `(25000+16000=41000, 16384)` | `ArcNetProvider.java:64, 113` |
+| `maxTcpSize`（流分片） | 1100 | `Vars.java:171` |
+| `maxSnapshotSize` | 800 | `NetServer.java:40` |
+| `snapshotInterval` | 200ms | `Administration.java:563` |
+| 快照超时 / 加载超时 | 20s（`entitySnapshotTimeout`）/ 30min（`dataTimeout`） | `NetClient.java:40-41` |
+| 客户端上报周期 | 66ms（`playerSyncTime`），计划 0.5s，ping 1s | `NetClient.java:42-45` |
+| 块同步 / 血量同步 / 计划预览同步 | 6s / 0.5s / 0.5s | `NetServer.java:42-44` |
+| `correctDist` | `tilesize*14 = 112` | `NetServer.java:53` |
+| 最大移动钳制 | `min(elapsed,1500)/1000*60*maxSpeed*1.1` | `NetServer.java:848-851` |
+| `maxTextLength` / `maxNameLength` | 150 / 40（UTF-8 字节截断） | `Vars.java:109, 113` |
+| `maxPlayerPreviewPlans` | 1000 | `Vars.java:107` |
+| 计划切包 | `chunkSize = 900/12 = 75` | `NetServer.java:1402` |
+| `maxSyncedPlans` / `maxArraySize` / `maxByteArraySize` | 20 / 1000 / 40_000（`readObject` 非 safe 200） | `TypeIO.java:69, 220` |
+| 包限速 | 300 包/3s → 断+黑名单 | `Administration.java:549` |
+| 聊天限速 | 20 条/2s 踢；10s 内重复消息丢弃 | `Administration.java:552, 41-70` |
+| `packetSpamLimit` / `uuidChangeLimit`/Period | 300 / 10/3h | `Administration.java:549-551` |
+| `maxDeltaClient` / `maxDeltaServer` | 4f / 4f | `Vars.java:181` |
+| `chatSpamLimit` / `interactRate*` | 20 / 6s,25,60 | `Administration.java:552, 544-546` |
+| 投票 | 需 2 票（>4 人则 3 票），时长 30s，冷却 300s，kick 3600s | `NetServer.java:112-116, 526-528` |
+
+### 8.2 逻辑 VM / 建造 / 渲染常量
+
+| 名称 | 值 | 定义处 |
+|---|---|---|
+| `LogicBlock.maxInstructionScale` / `instructionsPerTick` / `maxInstructionsPerTick` | 5 / 1 / 40（privileged） | `LogicBlock.java:45-48` |
+| 预设 ipt：micro/logic/hyper/world | 2 / 8 / 25 / 8（world `maxInstructionsPerTick=1000`, `privileged`） | `Blocks.java:6895-6916, 6998-7007` |
+| `LExecutor.maxInstructions` / `runLogicScript` 默认 | 1000 / 100_000 | `LExecutor.java:40, 74` |
+| 逻辑缓冲 | graphics 256 / display 1024 / text 400 | `LExecutor.java:43-45` |
+| `LParser.maxJumps` / `tokens` | 500 / 16 | `LParser.java:12-13` |
+| LogicBuild 存档版本 | 5；压缩格式版本 1 | `LogicBlock.java:776-778, 150-152` |
+| `LogicAI.logicControlTimeout` / `transferDelay` | 600f / 90f | `LogicAI.java:16-18` |
+| `BuilderComp` 建造节奏 | `buildCounter += Time.delta`，钳 10；`maxPerFrame = instant ? plans.size : 10` | `BuilderComp.java:97-110` |
+| `BuildingComp.timeToSleep` / `recentDamageTime` | 60f / 300f | `BuildingComp.java:56` |
+| `FloorRenderer` chunk / vertex / maxSprites / packPad | 30 / 3 floats / 8100 / 64 | `FloorRenderer.java:37-42` |
+| `BlockRenderer` chunk / maxSpritesPerCacheTile / SpriteCache 页 | 30 / 6 / 16200 | `BlockRenderer.java:30, 172, 184` |
+| `LightRenderer.scaling` | 4 | `LightRenderer.java:17` |
+| `MinimapRenderer.baseSize/updateInterval` | 16f / 2f | `MinimapRenderer.java:24` |
+| `ParticleRenderer` 上限 | 100_000 总 / 25_000 每帧 | `ParticleRenderer.java:16` |
+| `FogControl.dynamicUpdateInterval` | 40ms（25FPS） | `FogControl.java:23` |
+| `Lod` 阈值 | 1.4 / 0.8 / fade 0.2 | `Lod.java:8-9` |
+| `PerfCounter` 窗口 / 刷新 | 120 帧 / 100ms | `PerfCounter.java:38-39` |
+| 默认 fps 上限 | 120（`fpscap`），加载 20 | `ClientLauncher.java:220, 32` |
+| `EntityGroup.nextId` 上限 | `Integer.MAX_VALUE - 2` 后回绕 0 | `EntityGroup.java:38-41` |
+
+### 8.3 关键调用链速查
+
+1. **进服**：`ConnectPacket`（服务端校验 `NetServer.java:158-328`）→ `sendWorldAndAssets` → `AssetRequirementStream`/`requestAssets`/`AssetStream` → `requestWorld` → `NetworkIO.writeWorld` → `WorldStream`（TCP 流分片 1100）→ 客户端 `NetworkIO.loadWorld` → `finishConnecting` → `Call.connectConfirm` → `player.add()` + `hasConnected=true` → MOTD/`PlayerJoin`/立即重生。
+2. **每帧服务端**：`Logic.update()`（`state.tick += delta*60; Time.update()`，`Logic.java:527-544`）→ `updateEntities()`（`Logic.java:464-498`：pooling → physics → player/effect/all → unit → powerGraph → build → bullet）→ `NetServer.update()` → `sync()`（200ms state+entity，6s block，0.5s health/plan preview）。
+3. **每帧客户端**：`ClientLauncher.update()` → `asyncCore.begin()` → `super.update()`（`Logic.update` + `NetClient.update`：`sync()` 发 `clientSnapshot` 66ms / `clientPlanSnapshot` 0.5s / `ping` 1s；检查 20s 快照超时）→ `asyncCore.end()` → fps cap sleep → `PerfCounter` 统计。
+4. **实体生成**：服务端 `Units.notifyUnitSpawn(unit)` → `Call.unitSpawn(new UnitSyncContainer(unit))`（UDP low）→ 客户端 `TypeIO.readUnitContainer` 创建+`readSync`+`add`；或由 `entitySnapshot` 的 `id+classId+writeSync` 路径创建。客户端本地生成（如特效 `Effect` 生成的 `EffectState`）走 `Groups.effect`，不进 `Syncc` 列表则不同步。
+5. **瓦片变更**：`Tile.setBlock`（`preChanged` → `changeBuild` → 多方块两遍 → `changed`）→ `TilePreChangeEvent`（BlockRenderer 移树/recache、BlockIndexer 清理、Minimap 延迟/Pathfinder 标脏）→ `TileChangeEvent`（BlockRenderer 重新入树、Minimap 更新、`tileChanges++`、Logic/Pathfinder 等）。
+6. **逻辑块执行**：`Groups.build.update()` → `BuildingComp.update()`（`updateConsumption`→`updateTile`）→ `LogicBuild.updateTile()`（链接校验 → `while(accumulator>=1){executor.runOnce(); if(yield) break; accumulator--;}` → `accumulator += edelta()*ipt`）。
+
+---
+
+## 9. 可迁移到自研 WorldBox-like 的模式与避坑清单
+
+> 目标假设：自研“WorldBox-like”= 2D 网格沙盒，巨量自动模拟实体（生物/文明/元素），可单机可联机，可能需要存档、Mod、回放/统计。以下“抄什么”按“能被本仓库源码证据支撑”筛选，并给出替代/简化方案（因为 Mindustry 的很多复杂度来自 RTS 实时联机与工业物流，不一定全要）。
+
+### 9.1 确定性/数据同步模式（可迁移）
+
+1. **服务端权威 + 输入/意图上报 + 周期快照 + 插值（而不是锁步）**：Mindustry 的 `clientSnapshot`（意图/输入 + 位置/速度提示）+ 服务端 `maxMove` 可达性钳制 + 200ms 80× 切片快照 + `alpha=min(dt/spacing,2)` 的 lerp/slerp，是“RTS/沙盒 + 允许丢包/延迟”的稳妥解。对 WorldBox-like：
+   - **单机**：整个系统退化为本地模拟 + 渲染插值，不需要网络。
+   - **联机（合作/观察者）**：抄 `NetD` 的“服务端模拟一切 → 周期快照（不可靠）+ 可靠事件（建造/命令/聊天等 `@Remote` 式 RPC）+ 客户端对非本地实体插值”；本地玩家/本地选中物体用“本地预测 + 服务端纠偏（`Call.setPosition` 式）”而非回滚。
+   - **不要**以 `GlobalVars.rand.seed0/1` 同步为主：源码自己承认不可靠（`NetClient.java:630-633`），只适合“低频随机（如装饰/天气）”做弱一致。
+2. **若确实需要确定性（回放、锁步、防作弊校验）**：不要抄 Mindustry 的全局 `Mathf.random/Time.delta` 路径；改成：(a) 固定 tick（如 20Hz/30Hz）逻辑步进，渲染插值；(b) 随机数按 `hash(worldSeed, tick, entityId, purpose)` 派生局部 `Rand`（Mindustry 在 `Fx`/`ParticleEffect` 已有 `rand.setSeed(e.id)` 的局部化雏形）；(c) 逻辑不读 `Core.graphics.getDeltaTime()` 或真实时钟；`Time.delta` 固定；(d) 所有外部输入进入有序输入队列，而不是直接改状态；(e) 记录事件日志+哈希以便校验/回放。注意 Mindustry 的 `Team.setSeed(8)+3 次 random`（`Team.java:43-56`）和 `EntityGroup.fixedUpdate` 未调用（`EntityGroup.java:101-145`）说明“全局 RNG 调用顺序即契约”极不可维护。
+3. **输入校验的“便宜”做法**：`snapshotID` 单调丢弃乱序、NaN/Inf 清洗、`elapsed` 上限 1500ms、`maxMove` 由速度推导、`correctDist=112` 超距纠偏、非 headless 主机不校验坐标的取舍（`NetServer.java:770-903`）。WorldBox-like 的“玩家直接放置/删除生物/改地形”应走 `allowAction` 式集中过滤器（枚举 `ActionType`，统一限速+白名单+日志），而不是把校验散落在每个 RPC 里。
+4. **可靠/不可靠分离**：位置/快照/预览走 UDP（`unreliable=true`）+ 低优先级；建造/命令/聊天/配置走 TCP（默认 reliable）；`ValidateException` 作为业务级拒绝并自动阻断 `forward`（`CallGenerator.java:382-390`）。对 WorldBox-like：高频小状态用不可靠快照；低频但必须达成的“上帝动作/建造”用可靠消息；用“单调组号 + 100ms 提交窗口”把分片消息拼成逻辑消息（`PlayerComp.handlePreviewPlans` 双缓冲，`PlayerComp.java:75-106`）——该模式可泛化为“网络消息分片重组 + 提交窗口”。
+5. **状态同步只依赖“实体 id + 类型 id + 字段顺序”**，不依赖序列化对象图：`int id + byte classId + writeSync`、客户端按 id 查表 + 首次按 classId 建实体（`NetClient.java:523-556`）；使用“墓碑集合 `removed`”防乱序快照复活已删除实体（`NetClient.java:64-65, 523-556`），并用 `clearRemovedEntity` 允许 FoW 隐藏后重现（`UnitComp.java:224-228`）。这是任何“基于 id 的增量同步”都值得抄的两个小机制。
+6. **按需资产/内容下发**：`AssetRequirementStream` 32 字节 SHA-256 哈希协商 + 增量 `AssetStream` + `WorldStream` 首部写 `contentHeader`/`entityMapping` 使 Mod/版本差异可映射（上篇 §2.4–2.5）。WorldBox-like 的“Mod/自定义生物贴图/数据包”可抄“哈希清单 → 只发缺的”；不必抄 `FastDeflaterOutputStream` 双层压缩细节（但可保留“流层 zlib + 包层 LZ4”的分层思路）。
+
+### 9.2 代码生成/元数据模式（可迁移）
+
+1. **“组件声明 → 编译期拼装类 + 自动 IO/同步/插值/池化/分组”** 是 Mindustry 最值得抄的架构决策（主报告已列为 Must）。在 C#/Rust/TS 中的对应物：
+   - C#：Source Generator（`IIncrementalGenerator`）扫描 `[Component]`/`[EntityDef]` 分部类，生成 `partial` 实体类与 `[ModuleInitializer]` 注册表；
+   - Rust：过程宏 `#[derive(Entity)]` + `inventory`/`linkme` 注册 classId；注意 Rust 没有运行时反射，需要显式字段元数据宏；
+   - TypeScript：装饰器 + 构建期 AST 代码生成（不要运行时反射，以保留 tree-shaking/性能）。
+2. **revision JSON 驱动的字段级存档迁移**：每次字段变化构建期追加 `revisions/<Entity>/<n>.json`，读档按 `short REV` 分支、已删字段只读不存、缺失字段跳过赋值（`EntityIO.java:47-80, 98-124`）。迁移到自研时建议做到 Mindustry 没做到的：
+   - 字段表记录**名字+类型**并要求 `equal` 同时比较名字（Mindustry `Revision.equal` 只比类型，`EntityIO.java:338-351`——改名同类型不产生新 revision，见避坑 #7）；
+   - 生成代码对未注册类型/未处理字段**编译期报错**而非 `Log.warn`（Mindustry `EntityIO.java:308, 317`）；
+   - 版本号写 `ushort` 而非 `short`（Mindustry 实际用 `short`，当前版本号很小），并保留未知 revision 的“尽量读已知字段+丢弃其余”策略或明确拒绝。
+3. **`@Struct` 位打包**：把 tile 状态、事件、fog、位域等压进 `byte/short/int/long` 并用静态 get/set 位运算访问（`StructProcess.java`）。对 WorldBox-like 的网格（“单元格状态 = 地形 + 覆盖 + 建筑 + 温度/湿度位”等）非常实用；注意 `float` 固定 32 位、字段总宽 ≤64 位；若需要更多字段，拆多个 struct 或省去 float 用定点。
+4. **`@Remote` 式 RPC 生成**：声明一个方法 + 若干属性（目标端、变体、本地是否调用、是否转发、是否可靠、优先级），自动生成客户端/服务端 `send/recv`、方向过滤、首参 Player 注入、延迟反序列化与“校验异常阻断转发”。在自研里可用“接口 + 代码生成/宏”得到同样的单点声明；但建议修正 Mindustry 的三处隐患：
+   - 不要用 byte 包 id（>255 即满，`Net.java:69-81`），用可变长或 ushort；
+   - 不要共享静态 `BAIS/READ`（`Packet.java:8-11`），改成每连接/每包局部 buffer 池；
+   - 校验失败不要只 `debug` 日志（`Net.java:344-367`），至少计数/限速，防止“静默拒绝”掩盖异常或攻击面。
+5. **`@GroupDef` 组元数据生成 `Groups`**：组定义由注解声明（哪些组件、是否有空间树、是否 id 映射、是否碰撞、是否 update），自动生成 `EntityGroup` 字段与 `index__<group>` 字段/`addIndex/removeIndex` 注入（`EntityProcess.java:232-262, 500-512, 663-746`）。自研可更简单：用运行时 `GroupRegistry` 注册组件位集（archetype），但保留“每个实体 O(1) 加入/移除每个组”的核心（swap-remove + 可选外部 indexer 更新）。
+
+### 9.3 实体/索引/调度/渲染模式（可迁移）
+
+1. **实体存储**：Mindustry 是“生成类 AoS（每个实体一个对象）+ `Seq` 顺序数组 + 可选 id 映射 + 可选四叉树”；这对几百到几千实体足够快，对 WorldBox-like 的几万+ 生物建议：按 archetype/SoA 存核心数值列（x,y,hp,team,type…），表现与 IO 仍用生成的“柄/视图”类；保留 Mindustry 的 `id = EntityGroup.nextId()` 单调递增 + 读档 `checkNextId` 的好习惯（`EntityGroup.java:38-47`），但要处理回绕（Mindustry 直接回绕到 0 会与存活 id 冲突，`EntityGroup.java:38-41`）。
+2. **组内 O(1) 删除**：`removeIndex(type, position)` 的“与末尾交换 + 外部 indexer 修正 + 迭代游标修正”（`EntityGroup.java:297-326`）是高频实体销毁的关键；移植时别用 `List.Remove` 的 O(n) 移位。
+3. **空间索引分层**：`Groups.unit/bullet` 四叉树（每帧 `updatePhysics` 重建，`Logic.java:471-472`）；`TeamData` 的 `buildingTree/turretTree/unitTree`（AI 目标查询）；`BlockIndexer` 的 20×20 象限矿表与 `flagMap[team][BlockFlag]`（`BlockIndexer.java:28-47`）——对 WorldBox-like 的“按资源/按建筑类型/按队伍找最近/找所有”非常对口。若不搞“每帧重建四叉树”的成本，可用网格哈希（均匀网格）替代四叉树，因 WorldBox-like 实体密度变化大但地图规则。
+4. **时间调度**：Mindustry 用“帧为单位、`Time.delta` 钳到 4、60fps 归一”；`Time.run/runTask` 帧延迟、`Timekeeper`/`Interval` 节流、`Timer.schedule` 秒级定时。WorldBox-like 若要大量定时（生物 AI 决策、文明回合），建议“固定 tick + 分帧预算队列（每帧预算 N 个实体/毫秒）”而不是每实体 `Time.run` 堆任务；Mindustry 的 `EntityGroup.fixedUpdate`（`EntityGroup.java:101-145`）提醒：**不要把“全局 Time”临时改来改去做固定步长**（作者自注 `some logic (incorrectly!) relies on Time.time`），要用显式 tick 参数或调度器。
+5. **预算制/休眠/分块**：照抄“每帧预算 + 后台线程只发布完成结果”（`Pathfinder`/`AsyncCore` 已在主报告与 notes 中详述）；照抄 `BuildingComp.sleep()`（空转建筑移出更新组，`BuildingComp.java:654-662`）；照抄 30×30 分块烘焙（`FloorRenderer`/`BlockRenderer`：地形/建筑静态部分预烘焙成 mesh/精灵缓存，仅渲染视野内 chunk，相机不动直接跳过，`BlockRenderer.java:539-541`）。
+6. **瓦片变更双事件**（`TilePreChangeEvent`/`TileChangeEvent`）驱动派生缓存/索引/小地图/寻路失效，是单格修改“改一处、全系统一致”的根；WorldBox-like 的地形/生物移除若数量巨大，可合并“相同帧内多次变更”成批处理（Mindustry 用 `updates` 批处理、`dirty` 标记、`tileChanges` 计数），否则每格事件会变成热点。
+7. **游戏内脚本 VM**：`LogicBlock`/`LExecutor` 的“每块每帧固定指令预算 + 累加器 + 上限钳制 + 可 yield 的 WaitI + 30 tick 雷达缓存 + 编译文本/对象双表示 + Deflate 存档 + privileged 权限 + 客户端不执行世界修改指令”是一个完整的小型沙盒脚本方案。对 WorldBox-like 的“上帝能力/模组脚本/自动化”可直接借鉴；但需补 Mindustry 缺的：线程安全（`RadarI` 静态 `best/bestValue`、`LParser.tokens` 静态复用）、显式执行队列（当前逻辑块在 `Groups.build.update()` 内混在更新里，受 `maxPerFrame` 等影响）、对逻辑块文本的编译期/加载期沙箱限制（`maxJumps=500`、`maxLinks`、`maxByteLen`/`maxCompressedLen` 已有，但 `runLogicScript` 100k 上限需外部保证）。
+
+### 9.4 避坑清单（按严重度；每条给源码证据）
+
+| # | 坑 | 证据 | 迁移时的做法 |
+|---|---|---|---|
+| 1 | **ConnectPacket 读写不对称（疑似快照缺陷）**：write 写 8 字节 CRC32 long，read 不读 | `Packets.java:160-164` vs `:175-190`；全仓 `crc` 仅这 3 行 | 自研协议首尾字段一一对应，写一个“同一函数写+读”的 round-trip 单元测试；对可疑代码先用构建产物验证 |
+| 2 | **状态快照不含 `state.tick`；`state.tick` 用未钳制的真实帧时累加** | `NetServer.writeStateSnapshot` `:1130-1151`（无 tick 字段）；`Logic.java:527-528`；`NetworkIO.java:56` 只写一次 | 所有“权威时间”必须随快照/世界流下发或由固定 tick 推导；不要在模拟里用渲染帧时 |
+| 3 | **服务端 delta provider 无 NaN/下限保护**（客户端有） | `ServerControl.java:197` vs `ClientLauncher.java:84-87` | 统一用带 NaN/Inf 与最小/最大钳制的 delta 提供器 |
+| 4 | **非 headless 主机不校验客户端坐标**（`verifyPosition = strict && headless`） | `NetServer.java:782, 872-879` | 联机服务端强制严格校验；本地 host 也走校验或明确标为可信 |
+| 5 | **`rejectedRequests` 每个 `clientSnapshot` 末尾清空**，去重只在单次快照内有效 | `NetServer.java:812-841`；`NetConnection.java:26` | 若要对“被拒计划”跨快照去重，应保留带时间戳的 LRU，而不是每次清空 |
+| 6 | **池化 `PlayerAction.reset()` 漏清多个字段**（rotation/unitIDs/unitCommand/buildingPositions/ping*/payload） | `Administration.java:700-760`（reset 在 `:751-761`） | 池化对象 reset 必须覆盖全部字段；或改为不可变/每动作新建 |
+| 7 | **revision 兼容比较忽略字段名**；未注册类型只 `Log.warn` | `EntityIO.java:338-351, 308, 317` | 比较 name+type；生成期未识别字段直接编译报错/测试失败 |
+| 8 | **生成的 `readSyncManual` 字段顺序依赖 `ObjectSet.toSeq()` 哈希序，与手写 `fbuffer` 顺序隐式耦合** | `EntityProcess.java:935-963`、`NetServer.java:882-895`（TODO “terrible”）、`Selement.java:108-110` | 手动 buffer 协议应显式声明字段顺序（生成代码或固定接口），或改为字段标签/版本化（TLV）编码 |
+| 9 | **`visibleFlags` 仅支持 64 队**（long 位图 + `1L << team.id` 截断） | `BuildingComp.java:75, 2287` | 用 bitset/数组或限制队数 ≤64 并在数据层校验 |
+| 10 | **`loadautosave` 取 `.min(lastModified)`**（取最旧而非最新，变量名/描述却写 last/newest） | `ServerControl.java:1152-1160` | 核验需求；应为 `.max(Fi::lastModified)`（或按文件名时间排序）并加测试 |
+| 11 | **静态共享的读流/事件/解析缓冲/搜索缓存**：`Packet.BAIS/READ`、`Tile.tileChange/preChange`、`LParser.tokens`、`RadarI.best/bestValue` | `Packet.java:8-11`；`Tile.java:26-27`；`LParser.java:12`；`LExecutor.java:740-741` | 只在单线程主循环使用；要并发就先改掉这些静态 |
+| 12 | **`TypeIO.readObject` 默认 `safe=false`**：字符串长度不限（`safe ? 1200 : 0`）、数组上限反而更小（200）；命名与直觉相反 | `TypeIO.java:192-236` | 统一“安全读”入口并默认启用上限；所有长度字段在分配前校验 |
+| 13 | **mod 数量以 `(byte)` 写入**，≥128 变负 | `Packets.java:167-171` vs `:186-189` | 计数用无符号/变长或明确上限并校验 |
+| 14 | **包 id 单字节 + 依赖源码排序的注册顺序**（Mod/插件加 `@Remote` 可能逼近 255 或改变 id 分配） | `Net.java:69-81`；`RemoteProcess.java:36-68` | 协议包用固定名字/显式 id 或 ushort；把“握手-mod 一致”作为协议版本的一部分 |
+| 15 | **`blockSnapshot` 读端遇不匹配 `break` 丢弃整片剩余** | `NetClient.java:588-611` | 逐条容错（跳过该条继续）而不是整片丢弃，避免一次错位导致一片更新丢失 |
+| 16 | **`EntityGroup.nextId()` 回绕到 0** 可能与存活 id 冲突；`checkIDCollisions` 只查不修 | `EntityGroup.java:38-47, 63-71` | 用 64 位 id 或回绕前确保旧 id 已不再被引用/时间戳分代 |
+| 17 | **`EntityProcess` 3 轮 + 反射 javac 内部 API + `--add-opens`**，构建洁癖差且随 JDK 变化 | `EntityProcess.java:56`；`Selement.java:55-67`；`gradle.properties:2-13` | 自研代码生成优先官方 Source Generator/宏/独立 DSL 编译器，不反射编译器内部 |
+| 18 | **构建会改源码树**（新 revision/classId 回写） | `BaseProcessor.java:212-215`；`EntityIO.java:74-80`；`EntityProcess.java:750-771` | CI 加“generated files up-to-date”检查；生成物只进 build 目录、元数据显式提交 |
+| 19 | **快照/世界重传无增量**（`/sync` 重发整份世界，5s 冷却只是节流） | `NetServer.java:510-524, 547-553` | 大世界/多 Mod 时首包可能数 MB；自研可考虑分片增量/压缩/断点续传 |
+| 20 | **`NetServer.clientSnapshot` 的 `maxMove` 按 `unit.speed()` 推导**，对速度变化的单位/状态可能不匹配；`elapsed` 首包固定 16ms 特例 | `NetServer.java:784, 848-851` | 明确移动模型：服务端先积分再校验，或提供客户端预测回滚，不要依赖启发式 1.1 余量 |
+| 21 | **`ServerControl` 的 `socketInput`/`js` 是本地远程执行面**（默认仅 localhost 且关闭） | `Administration.java:553-555`；`ServerControl.java:667, 1430-1460` | 生产环境禁用/鉴权；控制台命令日志可审计 |
+| 22 | **`LogicBuild` 依赖客户端不执行世界修改指令（`if(net.client()) return;`）**；若客户端也模拟逻辑块，则逻辑块自身状态与客户端表现可能不一致 | `LExecutor.java:1586, 1633, 1767, 2024, 2174` | 明确“脚本只在权威端执行”；客户端最多做纯表现镜像，并用快照/事件校验 |
+
+---
+
+## 10. 未验证项与待核验清单（[推断] 集中处）
+
+1. **`Packets.ConnectPacket` 读写不对称**（`Packets.java:160-164` vs `:175-190`）：未构建/运行，无法确认实际联机是否受影响的路线（可能快照有误、上游有补丁或框架存在补偿）；列为最高优先核验项。
+2. **`ServerControl.loadautosave` 使用 `.min(Fi::lastModified)`**（`ServerControl.java:1158`）：归类为“疑似 bug/命名误导”，未运行验证其设计意图。
+3. **`EntityProcess` 依赖 `ObjectSet.toSeq()` 的组件/字段顺序**是否在 JDK 升级后稳定、以及生成的 `readSyncManual` 顺序是否确实与 `NetServer.clientSnapshot` 的 `fbuffer` 写入顺序（baseRotation→rotation→x→y）一致：仅静态阅读，未看到生成后的 `mindustry.gen.*`（不在仓库中）。
+4. **`PlayerInfo` 的 `transient rate/messageTimer`** 在 `Administration.load()` 反序列化后是否非空：取决于 Arc `Settings.getJson` 的反序列化实现（是否先调用无参构造器）；未验证，有 NPE 风险（`[推断]`）。
+5. **`PlayerAction.reset()` 漏清字段**是否在实际调用点造成问题：需要逐个 `allowAction(...)` 调用点核对（`Build`/`InputHandler`/`Logic`/`Unit` 等）；本文只核对 `reset()` 源码（`Administration.java:751-761`）与 `clientSnapshot` 的 `allowAction` 设置（`NetServer.java:827-833`）。
+6. **`stateSnapshot` 不含 `state.tick` 且两端各自累加**的影响：`state.tick` 的消费点（动画/逻辑计时等）未逐一列出；仅确认 `Logic.java:527-528`、`NetworkIO.java:56`、`NetServer.java:1130-1151` 三处事实。
+7. **`Groups.update()` 生成但无调用**、`EntityGroup.fixedUpdate` 无调用：通过 grep 确认；但 `[推断]` 可能被反射/生成代码或 Mod 调用（本仓库无）。
+8. **`BuildingComp.visibleFlags` 的 64 队上限**：注释自述 “Only 64 are supported. Does not work on servers.”（`BuildingComp.java:75`），未验证在 >64 队时的具体表现（Java long 移位按 64 取模，`1L << id` 的 `[推断]`）。
+9. **`EntityCollisions` 的 `seg=1f`/`maxDelta=1000f` 碰撞细节**：本文只复述关键常量与思路，未逐行核对 `move/moveDelta/collide` 的全部几何条件（主报告 §4.2/§8.2 有更完整梳理）。
+10. **`TypeIO` 的 `safe` 标志语义与调用点**：确认 `readObject(read)` 走 `safe=false`（`TypeIO.java:192-218`）以及 `safe ? 1000 : 200`、`safe ? 1200 : 0` 的字面逻辑；哪些 RPC 实际用 `readObjectSafe` 未逐一统计。
+11. **`FloorRenderer.reload()` 的日志文本**、`BlockRenderer` 若干更新方法的行号（如 `updateShadows/drawShadows/drawDarkness` 内部细节）为区间引用，未逐行引用。
+12. **`LogicBlock` 是否 `sync=true`**：已确认 11 个方块类含 `sync = true` 且不含 `LogicBlock`（`grep "sync = true" core/src/mindustry/world/blocks` 结果为 `ConstructBlock:49, Turret:168, MassDriver:53, PayloadBlock:27, PayloadConveyor:38, PayloadMassDriver:63, PowerGenerator:59, GenericCrafter:59, Separator:33, StorageBlock:24, UnitAssembler:68`）；`Block.sync` 在 `Block.java:289`。其网络行为（逻辑块状态如何同步）为 `[推断]`：逻辑块无 `sync` 不进 `blockSnapshot`，其效果经方块/核心 items 的 stateSnapshot 或运行期建筑状态体现，具体同步路径待核验。
+13. **`Blocks.java` 的 `LogicBlock` 预设数值**（`micro=2`/`logic=8`/`hyper=25`/`world ipt=8, maxInstructionsPerTick=1000`）已核对行号（`:6895-6916, 6998-7007`），但 `worldProcessor` 其余布尔（`privileged=true` 于 `:7005`）如 `destructible` 等未展开。
+14. **渲染层 `Layer` 93 行之后（`playerName`、`fogOfWar`、`space`、`minimap` 等）** 的具体数值未逐条抄录（本文只列到 `light=140`），`Renderer.draw()` 中的 `Layer.fogOfWar/space` 由此引用。
+
+---
+
+（全文完：上篇 `DEEP_DIVE_netcode_entityc.md` §0–§4，下篇本文件 §5–§10；摘要见 `DEEP_DIVE_netcode_entityc_SUMMARY.md`。）
+
 

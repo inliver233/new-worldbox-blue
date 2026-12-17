@@ -344,4 +344,157 @@ def parse_with_repair(raw: str, schema: Schema) -> tuple[Any, list[Warning]]:
 # 只查类型不够，必须做 raw 与 sanitized 的结构差分（新增/删除/改名/越界/取整/继承）
 ```
 
-<!-- PART7 -->
+### P4 双层钳制与候选集校验（29 解析层/引擎层 + 28 二次 `can_start`）
+
+```python
+# 解析层（只信字段，不信语义）
+def parse_action(raw, player_id):
+    data = load_first_json_object(raw)                         # 失败 -> None -> 全零默认
+    d = {
+        "stability_delta": clamp_int(data.get("stability_delta", 0), -30, 30),
+        "economy_delta":   clamp_float(data.get("economy_delta", 0.0), -0.1, 0.1),
+        "military_delta":  clamp_float(data.get("military_delta", 0.0), -0.1, 0.1),
+        "relation_changes": only_int_map(data.get("relation_changes", {})),  # 不校验目标存在
+        "future_events":   [normalize_future(e) for e in (data.get("future_events") or [])][:2],
+    }
+    d["map_poi"] = None if not data.get("map_poi") else {
+        "name": data["map_poi"]["name"],
+        "coordinates": rule_random_jitter(player_id),          # 坐标不用模型给的
+    }
+    return d
+
+# 引擎层（只写世界，不信任解析层）
+def apply_deltas(session, d, scale):
+    ps["stability"] = clamp(ps.get("stability", 50) + d["stability_delta"] * scale, 0, 100)
+    for src, dst_map in d["relation_changes"].items():
+        if src not in session.country_states: continue
+        for dst, delta in dst_map.items():
+            if dst not in session.country_states: continue      # 修剪 29 的“目标不存在”缺陷
+            rel = session.country_states[src]["relations"]
+            rel[dst] = clamp(rel.get(dst, 0) + delta, -100, 100)
+    for fe in d["future_events"]:
+        session.pending.append(PendingConsequence(trigger=add_months(session.date, fe.months_ahead), ...))
+
+# 选择型（28）：候选在 prompt 生成时冻结为集合 C；提交时再次校验
+ok, reason = action.can_start(**filter_kwargs(action.can_start, params))
+if not ok or params["target_id"] not in allowed_ids_for(action, actor):
+    audit.reject(actor, action, reason or "param_out_of_options"); continue
+```
+
+### P5 观察者投影 + 记忆上下文装配（28 事件表 + 29 brief/pending + 预算截断）
+
+```python
+def build_context(world, observer, budget_tokens):
+    # 1) 事实：只取观察者可见（本人相关 + 观察者行 + 同地可选）
+    rows = event_store.query_observed(observer.id, scope="MAJOR", limit=K_MAJOR, chronological=True)
+    rendered = [render_observed_event(ev, obs) for ev, obs in rows]   # 视角改写
+    # 2) 静态 brief + 结构化动态摘要（每条带 source_event_ids）
+    brief = world.brief[observer.faction]
+    dynamic = world.dynamic_brief.get(observer.faction, [])
+    # 3) 待触发后果（29 PendingConsequence 的升级：带 id/caused_by/scale_aware）
+    pending = [p for p in world.pending if p.owner == observer.faction and not p.fired][:M_PENDING]
+    # 4) 时间与预算槽：必给 tick/date/dt（修复 30 无时间感）
+    ctx = {
+        "time": {"tick": world.tick, "date": world.date_str(), "dt_days": world.dt_days},
+        "static_brief": brief,
+        "dynamic_brief": dynamic,
+        "recent_major_events": rendered,
+        "pending_consequences": [{"title": p.title, "due": p.due_str, "caused_by": p.caused_by} for p in pending],
+        "candidates": world.legal_actions(observer) if task_is_choice else None,  # 仅选择型任务
+        "last_rejected": observer.last_rejected[-3:],                              # 回灌
+    }
+    return truncate_to_budget(ctx, budget_tokens, drop_order=["oldest_events", "oldest_bullets"])
+    # 复杂度：O(K_MAJOR + M_PENDING + 候选数)；每项固定上限，不随世界回合数线性增长
+```
+
+### P6 录制键与重放等式（离线可复现）
+
+```text
+# 键：对上下文做规范化（BTreeMap/排序键、整数或定点、text 统一换行、locale 固定；
+#     不含时间戳、主机名、随机 UUID、渲染帧、绝对文件名）
+key = blake3(task_name ‖ schema_version ‖ template_hash ‖ canonical_json(context_view) ‖ model_id ‖ params_json)
+
+# 录制 JSONL 行
+{"key":"blake3:9f2c…","schema_version":1,"task":"story.extend.v1","world_id":"…","tick":1234,
+ "model":"…","params":{"temperature":0.7,"max_tokens":300,"seed":null},
+ "prompt_hash":"blake3:…","raw":"…","parsed":{…},"provider":"openai-compatible",
+ "latency_ms":812,"created_at":"2026-12-17T10:00:00Z"}
+
+# 重放等式（在 13/17 的“存档 + 命令日志 + RNG”上增加外部输入日志）
+Replay = seed + rule_hash + data_hash + CommandLog + ExternalInputLog
+D9: 同 seed + 同命令 + 同录制 + 同内容包 → world_hash 与 NarrativeLog 哈希逐字节相同
+D10: content_hash/rule_hash 不一致 → 拒绝加入/加载
+```
+
+### P7 预算账本与熔断（三项目共同空白，自研必补）
+
+```text
+Budget:
+  global_semaphore = 4                  (1..16)
+  per_world_daily = { max_calls: 400, max_tokens: 300_000, max_cost: optional }
+  per_task = { frequency, context_budget, max_tokens, timeout_ms, concurrency, daily_cap }
+  priority  = DiplomacyReply > Story(major) > ChronicleSummary > NameSuggest > PolicyPropose > Story(minor)
+
+charge(task, prompt_tokens_est, completion_tokens_est):
+  if world.today.calls + 1 > max_calls or world.today.tokens + est > max_tokens or cost > max_cost:
+      world.breaker_tripped = true
+      disable Normal tasks; downgrade Fast to Template
+      emit Fact::LlmBudgetExhausted (once)
+      return Err(BudgetExhausted)
+  world.today.calls += 1; world.today.tokens += est
+
+# HTTP 失败分类（33 LlmClient）
+401/403 -> circuit breaker OPEN immediately (no retry)
+429/5xx -> exponential backoff, retries <= 2, then Template fallback
+400/parse failure -> no retry (except parse-repair retries <= 2)
+timeout -> abort task, charge failure, fallback
+# 熔断期间拒绝新任务且不消耗额度；读档/换世界时 generation += 1，丢弃旧结果
+```
+
+### P8 外交表演 + 独立裁判（29 双调用，带修复）
+
+```text
+Stage 1  reply  = LLM(task="diplomacy.reply.v1", mode=Normal, stream=true,
+                      messages=[system(style/persona), system(format_contract),
+                                user(brief + relation + treaty + war + last6turns + player_msg)])
+Stage 2  judge  = LLM(task="diplomacy.judge.v1", mode=Fast, timeout=15s, max_tokens=200,
+                      inputs=[player_msg, reply, world_state{relation, treaties, at_war, stability, gdp}],
+                      schema={agreement_reached:bool, agreement_type:enum(CODE_CONST),
+                              summary:str<=200, relation_delta:[-10,20], economy_delta:[-0.02,0.03],
+                              domestic_events:<=1})
+Stage 3  engine: validate(双方存在/未亡国/条约不冲突/枚举 ∈ 代码常量) -> double clamp -> apply
+                -> 写 Fact(DiplomacyAgreement) with caused_by；条约奖励按同一枚举查表
+```
+
+### P9 确定性替代方案：概率考虑式人生事件（27，用于零 LLM 基线与降级）
+
+```python
+# 每个考虑函数返回：>0 加分并计入项数；0 一票否决；<0 表示“不适用”忽略
+def get_probability(event):
+    score = event.base_probability; n = 1
+    for c in event.considerations + external_considerations[type(event)]:
+        s = c(event)
+        if s > 0: score += s; n += 1
+        elif s == 0: return 0.0
+    return score / n
+
+# 系统：每月每角色枚举事件类型 -> instantiate 硬资格/找对象 -> 保留 p>=0.5 -> 按 p 加权抽 1
+# 例：StartDating 基率 0.5 + crush 0.7/0.2 + 双向 romance² + 已有伴侣 0.05
+# 教训：GetDivorced/BreakUp 的 (0.5 + (1-romance))/2 恒 >=0.5 -> 每月必进候选，必须补冷却/互斥/多阶段
+```
+
+### P10 叙事触发的种子化判定（“是否生成”确定，“生成什么”由 LLM）
+
+```text
+trigger(task, fact):
+  if fact.is_major == false and task == StoryExtend: return false      # 只对大事/概率事件
+  p = story_prob[fact.kind]                                           # 例：combat 0.4, relationship 0.6, social 0.08
+  h = hash01(world_seed, SystemId::Narrative, fact.id, fact.tick)     # 纯函数，与遍历顺序/存档无关
+  return h < p
+# LLM 内容写入 NarrativeLog（不进 world_hash），但其生成由种子化判定触发；
+# 这样同种子 + 同命令 + 同录制才可复现；回放时不再掷骰决定是否生成。
+```
+
+**复杂度与稳定性说明**：`build_context` 与 `Adjudicator` 都是 O(候选数 + K_MAJOR + M_PENDING)，候选与记忆有固定上限；`sanitize`/`parse_with_repair` 与 JSON 大小线性（状态字典需限制键数，每类 ≤12–32）；录制查找 O(1) 哈希；网关并发由信号量限制。数值稳定性注意：所有世界字段用整数或定点文本序列化后再哈希（避免 `0.30000000000000004` 导致录制 miss）；概率触发用整数 `num/den` 或 `hash01 < p` 而非浮点相等；clamp 一律先做类型归一（拒绝 NaN/Infinity）再边界收敛。
+
+<!-- PART8 -->

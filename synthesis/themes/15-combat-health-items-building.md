@@ -169,4 +169,87 @@
 - **代价**：加载器复杂度与启动时间；`KeyVerifier` 只比字段名集合不能防顺序/条件漂移（KeeperRL `check_serial.sh`）；`serde(default)` 不是迁移（rim-rs 反例）。
 - **适用条件**：从 P0 起；先做字段/枚举/引用/范围四类校验，再做未读字段报告与迁移表。
 
+## 分歧、冲突与裁决建议
+
+> 本节回应 `CONFLICT_PRESCAN.md` 中与本专题相关的议题：**G10**（个体代理 vs 格级聚合/混合 LOD）、**G14**（降频/预算策略）、**G07**（AI 范式，限战斗决策）、**G21**（数据驱动校验）、**G17**（经济/生产链）以及 Top30 坑 #2/#3/#11/#24/#30；并补充 10 组新冲突。
+
+### 冲突 1（G10 衍生）：健康粒度——单一血条 vs 部位/器官/状态效果
+
+- **正方（单一血条/标量健康）**：Ashfolk 的 `hunger/warmth/energy/health` 全是 0–1 标量，饥饿/冻伤/火伤直接按阈值扣 `health`（`01-ashfolk:src/simulation/society/needs.ts:22`）；DwarfCorp `Health.HitPoints` 低于 0 即死，伤害按 11 种 `DamageType` 分发并叠出血/护甲/闪避（`08-dwarfcorp:DwarfCorp/World/Combat/Attack.cs:98`、`DwarfCorp/Components/AI/Health.cs:10`）；WorldBox 的 `BaseStats` 也只有生命/伤害等标量（`32-worldbox-mcp:docs/game-api-notes.md:151-183`）。成本 O(1)、易读、适合数千个体。
+- **反方（部位/器官/Hediff）**：rim-rs 无单一血条，`Health { hediffs, downed, dead }` + 部位树 + 能力聚合 + 疼痛/出血/包扎/温度伤（`06-rim-rs:crates/rimworld_sim/src/health.rs:773`）；SS14 把器官做成实体、身体做成容器（`14-space-station-14:Content.Server/Body/Components/RespiratorComponent.cs:17`）；CDDA 12 部位 + 亚部位/命中难度/伤口/冻伤；DF `body_part_status` 位域。叙事与战术深度最高（断腿影响移动、失血导致昏迷、器官损伤导致呼吸/代谢异常）。
+- **适用边界**：部位级模拟的成本与 UI 复杂度随“可见个体数 × 部位数 × 状态效果数”增长；SS14 每实体多器官 + 周期全量遍历（血液 3 s、呼吸 2 s、气压 1 s，均无活跃集）在 WorldBox 的 10³ 级人口下不可接受；但纯血条会让“断肢/中毒/失血/昏迷”退化成数值。
+- **裁决建议**：**按 LOD 分三档**——① LOD0/1（聚落/军团/群）：单标量 `health` + 伤亡比例；② LOD2（可见普通个体/士兵）：`health + max_health` + 4 区段（头/躯干/四肢/要害，各一段 HP 或“完好/受伤/残缺”三态）+ 最多 4–6 个 `StatusEffect` 槽，不做器官；③ LOD3（英雄/首领/巨兽/被玩家点开的个体）：完整部位树（6–8 段）+ 能力聚合（意识/移动/操作/呼吸/视觉）+ 出血/疼痛/感染/包扎。所有档共享同一个 `DamageEvent` 管线，档位升降经守恒闸门换算（见 §算法 P5）。依据：rim-rs 的能力/疼痛/过杀公式可直接裁剪为 LOD3；Ashfolk 证明 LOD2 标量足够支撑生存与战斗循环。
+
+### 冲突 2（G10/G07 衍生）：战斗粒度——个体逐 tick 实时 vs 回合/军团/战役结算
+
+- **正方（个体实时）**：rim-rs 近战/远程每 tick 推进姿态、冷却、弹道（`06-rim-rs:crates/rimworld_sim/src/sim/combat.rs:177`、`sim/ranged.rs:505-760`）；Ashfolk 个体 `RaidJob` 逐 tick 移动/攻击；DwarfCorp `AttackAct` 靠近→等冷却→`Perform`；SS14 全员在同一 tick 里战斗；WorldBox 原版也是实时群体战斗（`32-worldbox-mcp` 报告：单位与王国/城市管理器为活体集合，`updateSimulation(float pElapsed)` 驱动）。表现直接、可逐个体追踪、与“每个生物都有自己的理由”一致。
+- **反方（回合/军团/战役）**：FMG 的军团战斗以 8 s tick、6 tick 一回合，将军每回合选 17 种战术、营每 tick 行动，开战前排练 ≤360 tick（`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`）；Widelands 的 `Battle::calculate_round` 是回合式、伤害在动画结束时统一应用（`13-widelands:src/logic/map_objects/tribes/battle.cc:295`）；Zhulu 的战争只做年度战争分数与结算（`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`）；CDDA 用行动点/回合（`calendar.h:165-290`）。成本与“军队规模”解耦，可解释、可回放、易做战术 AI。
+- **适用边界**：个体实时在“同屏 ≤ 数百战斗单位”可行；万级军队逐个体模拟会让 tick 时间与寻路/伤害事件爆炸（FMG 单 tick ≤51 ms 是 100×60 场地上“营”级而非个体级）；回合/战役结算缺少“这个士兵为什么死”的个体叙事，需要事后回填。
+- **裁决建议**：**双轨 + 守恒闸门**——① 近景（镜头内、玩家点选、≤200 战斗单位）：LOD2 个体实时，10 tick/s 下每 1–2 tick 结算，使用预算（每 tick ≤1 ms 战斗结算，超出存游标）；② 远景/大规模会战：LOD1 军团（营/团）结算，每“战役回合”= 若干逻辑刻（建议 1 回合 = 现实 1 分钟/游戏 1 小时，按世界时间尺度定），将领每回合一次战术选择（可裁为 6–8 种），营每 tick 或每回合结算伤亡/士气/推进；③ 国家间战争：LOD0 年度战争分数 + 和谈，不跑战场；④ 升降：军团→个体时按“兵种构成 × 存活比例 × 装备质量”物化，个体→军团时按“存活数/平均伤势/士气”合并并校验 `closing == live`。**禁止**同时用两套结果写同一场战斗。
+
+### 冲突 3：伤害管线——事件链（可拦截/可中继）vs 直接扣血
+
+- **正方（事件链）**：SS14 四段事件把“可否决、装备改写、施加、变更通知”分开（`14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251`），`DamageSpecifier.ApplyModifierSet` 先减 `FlatReductions`（不低于 0）再乘 `Coefficients`，负值（治疗）原样保留（`Content.Shared/Damage/DamageSpecifier.cs:126`）；`HealDistributed/HealEvenly` 按伤害类型分摊/均摊（`DamageableSystem.API.cs:177`）。扩展性最好。
+- **反方（直接扣血）**：Widelands `Battle::calculate_round` 算完 `damage_` 直接存到 `pending_damage`（`battle.cc:295`）；Goblin Camp `NPC::Damage` 内联抗性、状态效果、喷血、Gib、点燃（`09-goblin-camp:Source/Entity/NPC.cpp:2363`）；Ashfolk `needs.ts` 直接 `person.health -= ...`；DwarfCorp `DoDamage` 直接分发。代码短、无分配、易调试。
+- **适用边界**：事件链在 C# 事件总线上有装箱/委托/字典枚举成本（SS14 `DamageSpecifier` 用字符串键字典且 `ApplyModifierSet` 每次 new）；直接扣血把“护甲/免疫/反伤/吸血/受击效果/死亡原因”散落各处，新增装备就要改多处。
+- **裁决建议**：**采用“数据化的四阶段管线”，但不采用动态事件对象**——在 Rust 内核用固定枚举/位掩码 + `SmallVec` 批处理：`Pre`（返回 `Cancel/Modify`，查免疫/闪避/护盾）→ `Modifier`（按目标装备槽/状态/地形依次应用 `Flat/Coeff/Set`，输出 8 通道定点数组）→ `Apply`（按部位/容器白名单过滤、clamp、写 health/hediff）→ `Post`（把 `DamageOutcome` 写入 `EffectQueue`：出血、疼痛、仇恨、死亡、事件史、士气）。派生系统只读 `Post` 结果，不直接改伤害。LOD1 军团跳过 `Pre/Modifier` 明细，直接用聚合公式 + 1 个 `Post`（伤亡/士气）。锚点：`DamageSpecifier.cs:126` 的 Flat→Coeff 顺序、`DamageableSystem.Events.cs:251` 的可取消前置、rim-rs `apply_damage` 的部位/过杀分支（`health.rs:773`）。
+
+### 冲突 4：物品模型——资源计数/聚落库存 vs 实体物品+递归容器
+
+- **正方（资源计数）**：Ashfolk `Tribe.stock` 19 种资源 + 仓库容量/腐烂系数（`01-ashfolk:src/simulation/society/stock.ts:11-15`）；Widelands 的 ware 虽在旗/建筑上有实体，但经济层用 `Request/Supply/Transfer` 与目标库存（`13-widelands:src/economy/economy.h:57-110`）；WorldBox 的物品/建筑库多为模板与计数（`32-worldbox-mcp:docs/game-api-notes.md:151-183`）；Mindustry 的 `Consume` 直接按物品/液体计数消耗（`12-mindustry:core/src/mindustry/world/blocks/production/Consume.java:8-62`）。性能与存档最简单。
+- **反方（实体物品 + 容器）**：CDDA `item` + `item_contents`/`item_pocket` 递归 + `item_location` 路径（`18-cataclysm-dda:src/item_pocket.h:37`）；SS14 `Solution` 挂实体、`SolutionManagerComponent` 管理多溶液（`14-space-station-14:Content.Shared/Chemistry/Components/Solution.cs:28`）；rim-rs 物品堆栈 + 预留/目的地（`06-rim-rs:crates/rimworld_sim/src/reservation.rs:84-320`）；KeeperRL 物品有 owner、装备槽、价值分（`07-keeperrl:minion_equipment.cpp:309`）。玩法表达力最强（偷窃、搬运、装备、容器、品质）。
+- **适用边界**：全实体物品在 10⁴ 规模下，AI 每次扫描物品会爆炸（rim-rs `try_issue_job` 全量过滤物品是反例）；递归口袋带来 O(嵌套深度) 查询与路径失效；纯资源计数无法表达“某件传家宝/掉落物/装备”。
+- **裁决建议**：**双轨制**——① 聚落/城市/王国：资源账本 `Stock { counts: [i32; N], capacity, spoilage }` + 目标库存（阈值），建筑/制造/贸易都读账本；② 实体物品只给“装备、掉落物、任务物、神器、可交互容器”四类，`ItemDef` 稳定字符串 ID + `ItemId` 单调 ID + 位置枚举（`Ground(cell)`/`Carried(actor)`/`Equipped(actor,slot)`/`Container(item)`），容器最多 2 层；③ 物品索引：按 `ItemDef` 建 `Vec<ItemId>` 倒排 + 按格空间桶，AI 寻物先查账本/倒排，不扫全表；④ 预留用 `Reservation { item, actor, ttl_ticks }`，先匹配后移除（反例：Porcupine `JobQueue.GetJob` 先 `RemoveAt` 再判断会静默丢任务，`JobQueue.cs:114-153`）。**不做** CDDA 式任意递归口袋。
+
+### 冲突 5：建造模型——瞬时/预扣一次性 vs 蓝图-工地-阶段图
+
+- **正方（瞬时/预扣）**：Ashfolk `startBuilding` 一次性扣全部成本、清植物、整平，之后 `BuildJob` 只累计进度（`01-ashfolk:src/simulation/society/construction.ts:36`）；KeeperRL 任务创建即预扣、取消退回（`07-keeperrl:collective.cpp:1196-1250`）；Goblin Camp 建造/生产拆成 Pickup 前置子作业（`09-goblin-camp:Source/Mechanism/Construction.cpp:795-866`）；DwarfCorp 任务/规划服务驱动 `PlaceObject/BuildZone`。实现简单、不会出现“材料永远运不到”。
+- **反方（蓝图/工地/状态图）**：SS14 `Construction Graph` 节点/边/条件/步骤，可表达任意复杂建造（`15-ss14-docs:src/en/space-station-14/core-tech/construction.md:23`）；Citybound `Gesture→Plan→PlanResult→[Destruct,Morph,Construct]` 动作组，施工一次领一组（`19-citybound:cb_planning/src/construction/mod.rs:136`）；rim-rs 蓝图/框架成本 + `EnrouteManager` 在途资源 + 建造 giver；Widelands `ConstructionSite` 每步 30 s、材料从旗上取（`13-widelands:src/logic/map_objects/tribes/constructionsite.cc:602`）；CDDA 长动作 `activity_actor` 可序列化、跨 tick 恢复。可观察、可中断、可撤销、可多阶段。
+- **适用边界**：状态图对每个“小棚屋”都上会带来配置与运行成本；一次性扣费若没有预留/退款，多个工地会同时花同一笔资源（KeeperRL 的预扣正是为解决此问题）；无工地的“瞬间建成”会让建造职业与搬运工无活可干。
+- **裁决建议**：**三档建造**——① LOD0 文明/城市：成本 + 时间 + 完成事件（无工地）；② LOD1 聚落 AI：规划器（有序列表 + 目标库存/储蓄目标 + 选址评分 + 停滞让位）+ 预扣成本 + 简化工地（1 阶段，需要搬运工送材料或直接扣账本）+ 进度；③ LOD2/玩家：3–4 阶段工地（地基→框架→封顶→启用），材料预留（`Reservation`）+ 交付 + `BuildJob` 进度，可暂停/取消/退款；④ 特殊建筑（奇观、船只、机器、飞船）才用数据化“建造状态图/部件安装”，列为 Should。参考 Ashfolk 的规划器顺序/储蓄目标/36 次选址/停滞 1.5 天 + KeeperRL 的预扣/退款 + rim-rs 的在途资源 + SS14 的节点/边语义。
+
+### 冲突 6：制造规则——固定配方表 vs 程序 DSL/组合器
+
+- **正方（固定配方表）**：Ashfolk `CRAFT_ORDER` + `isWanted` 目标库存 + `recipes.ts`（`01-ashfolk:src/simulation/society/workshops.ts:19,45-70`）；DwarfCorp 工坊 `Workshop` 输入槽→加工时间→输出槽（`10-project-porcupine:Assets/Scripts/Models/Buildable/Components/Workshop.cs:177-288`）；KeeperRL `Workshops` 队列 + `prodMult`（`07-keeperrl:workshops.cpp:53-137`）；Mindustry `Consume` 组合（`12-mindustry:core/src/mindustry/world/blocks/production/Consume.java:8-62`）。可校验、可预测、性能可控。
+- **反方（程序 DSL/需求表达式）**：Widelands 生产建筑用 Lua 指令 `consume=/produce=/callworker=/return=` 定义，由 `ProductionProgram` 解析为 C++ `Action`（`13-widelands:src/logic/map_objects/tribes/production_program.cc:1231-1410`）；CDDA `Requirement = AND-of-OR` + 分步配方 + 工具/助手乘数 + 批量折扣（`18-cataclysm-dda:src/recipe.cpp:166`）；KeeperRL `Effect` 107 变体组合子。表达力强，能写“先把木头锯成板，再用板+钉做桶”。
+- **适用边界**：图灵完备脚本在热路径不可控（Widelands 把解释器留在 C++、脚本只描述步骤）；纯固定配方难以表达替代材料/多步/条件；CDDA 的需求系统字段多、缓存可用性状态复杂。
+- **裁决建议**：**采用数据化 `RecipeDef`（非脚本）**：`inputs: [Ingredient { any_of: [ItemStack], consume: bool }]`（AND-of-OR 的简化）、`tools: [TagReq]`、`station: BuildingKind`、`time_ticks: u32`、`outputs: [ItemStack]`、`byproducts: [(ItemId, Q12)]`、`batch: Option<BatchRule { linear | logistic }>`、`skill: Option<SkillReq>`；多步生产用“中间物品 + 多个 RecipeDef”表达（锯木→木板→桶），不引入脚本；程序 DSL 列为 Nice（Mod 高级生产）。效率 = `min(输入满足率, 电力/燃料满足率, 工位可用率) × 技能因子 × 环境因子 × 士气因子`（Mindustry 两级效率取最小 + KeeperRL 多因子）。批量折扣用 CDDA 线性/逻辑斯蒂公式，参数进数据。
+
+### 冲突 7：环境伤害——瓦片级分压/呼吸 vs 房间级大气 vs 格级温度+阈值
+
+- **正方（瓦片级分压/气体）**：SS14 `GasMixture` 摩尔数组 + 体积 + 温度，`BarotraumaComponent` 每秒读环境压力 ≤20 kPa 施加气压伤，`RespiratorComponent` 每 2 s 呼吸 0.5 L、饱和度 5 → 窒息（`14-space-station-14:Content.Server/Body/Components/RespiratorComponent.cs:17`、`Content.Server/Atmos/Components/BarotraumaComponent.cs:12`）。物理最真实，可做气密基地、真空、毒气。
+- **反方（格级温度场 + 阈值/状态）**：CDDA 体温只与环境温度/风寒/水温/衣物/饥饿交互（`18-cataclysm-dda:src/character_body.cpp:418`）；rim-rs 温度伤只在 `comfy±10` 外按 60 tick 累积 Hypothermia/Heatstroke（`06-rim-rs:crates/rimworld_sim/src/health.rs:1008-1085`）；Ashfolk 用 `warmth` 0–1 与 `isSheltered`、站火里直接掉血（`01-ashfolk:src/simulation/society/needs.ts:22`）；Porcupine 房间级气体/内能守恒 + 房间对稀疏矩阵传热（`10-project-porcupine:Assets/Scripts/Models/Area/AtmosphereComponent.cs:78`、`TemperatureDiffusion.cs:228`）。
+- **适用边界**：瓦片级分压需要 9,000 行级系统 + 15 TPS + 3 ms 预算（SS14 大气），对 1024² 主世界过重；房间级需要 BFS 房间识别与气密家具，适合基地/地下城子玩法；格级温度场已在《新世界盒》04 章锁定（`SHARED_CONTEXT.md` A-01/A-02：16 B/格热层注册表、元素层稀疏覆盖），不能重复造。
+- **裁决建议**：**主世界沿用 04 章温度/湿度/风场 + 阈值状态**：个体 `thermo{min_c,max_c,comfort}` 与 `comfy±10` 安全区，按 60 tick 累积冻伤/中暑；烟/毒气/瘴气不建气体分压，而是“格级暴露累积”（`exposure: u8` 在元素层或状态效果里），达到阈值施加 `poisoned/suffocating` 状态；只有“基地/地下城/飞船”子玩法才引入房间级气体（Porcupine 房间模型，且需修正其拆分分气重复、温度矩阵对角错位、传热不守恒等缺陷）。锚点：`06-rim-rs:crates/rimworld_sim/src/health.rs:1008-1085`、`18-cataclysm-dda:src/character_body.cpp:418`、`10-project-porcupine:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228`。
+
+### 冲突 8：状态效果——硬编码枚举 vs 数据驱动定义
+
+- **正方（硬编码枚举）**：KeeperRL `LastingEffect` 61 枚举硬编码在 C++，带互斥/抑制与 `getAttrBonus/modifyIsEnemyResult/canSee/obeysFormation` 等分支（`07-keeperrl:lasting_effect.h:7`）；Goblin Camp `StatusEffect.cpp:28-310` 硬编码全表（作者 TODO 自认应进数据文件）；Ashfolk 需求/掉血逻辑写在 `needs.ts`。性能好、类型安全、便于写特殊逻辑。
+- **反方（数据驱动）**：KeeperRL 的 `Buff` 76 个顶层定义由 `buffs.txt` 驱动，`startEffect/tickEffect/endEffect` + `stacks/efficiencyMultiplier/defenseMultiplier/specialAttr`（`07-keeperrl:data_free/game_config/buffs.txt:1`）；rim-rs `HediffDef` 来自 XML，`capMods` 数据化（`06-rim-rs:crates/rimworld_sim/src/health.rs:571`）；SS14 `EntityEffect`（39 个 System 文件）+ `EntityCondition` + `MinScale/Probability/Conditions`（`14-space-station-14:Content.Shared/EntityEffects/SharedEntityEffectsSystem.cs:113-135`）；Neighborly 51 条可逆特质（`traits.py`/`effects.py`）。扩展性最好，Mod 可加新状态。
+- **适用边界**：纯数据化难以表达“互斥/抑制/状态机切换/特殊 AI 分支”；纯硬编码每加一种状态改多处 C++/TS，且 KeeperRL 的 61 次空循环是性能浪费。
+- **裁决建议**：**数据驱动 `StatusEffectDef` + 少量引擎原语**：`id/category/stacking(max_stacks,duration,refresh)/on_apply/tick_effect/on_expire/resist_channel/contagion/dispel_by/visual`；原语闭集（`StatMod(attr, add/mul)`、`DamageOverTime(type, per_tick)`、`Heal`、`MoveSpeed`、`ForbidAction`、`Taunt/Feared`、`ConvertOnExpire`）；互斥/抑制用 `conflicts_with/suppressed_by` 数据字段；特殊逻辑（如 `RAGE` 改敌我判定）用 `special_flag` 枚举 + 引擎分支，而不是脚本。加载期校验 `on_apply` 与 `on_expire` 可逆配对。LOD1 只启用 `panic/plague/morale` 三类。
+
+### 冲突 9：电力/机械网络是否进主世界
+
+- **正方（做网络）**：SS14 电力/管道/设备网络、Mindustry `PowerGraph`、Porcupine `Grid.Tick`、rim-rs 电网都证明“连通分量 + 周期求解”可做且能产生深度（`10-project-porcupine:Assets/Scripts/UtilityNetwork/Grid.cs:162`、`11-porcupine-fork:Assets/Scripts/UtilityNetwork/UtilityGrid.cs:162`、`14-space-station-14:Content.Server/Power/NodeGroups/PowerNet.cs:26`、`12-mindustry:core/src/mindustry/world/blocks/power/PowerGraph.java:216-330`、`06-rim-rs:crates/rimworld_sim/src/sim/power.rs:577-734`）。
+- **反方（不做网络）**：Ashfolk、DwarfCorp（电力非核心）、Widelands、FMG、Zhulu、WorldBox 原版都没有逐导线电网；WorldBox 的玩法重心是生物/文明/战争/神力，电力是特定题材（太空站/工厂）的核心而非通用世界模拟核心（`32-worldbox-mcp` 报告未提及电网；`01-ashfolk` 报告明确无此类系统）。
+- **适用边界**：做电网需要“节点/连线/端口/拓扑重建/储能/效率”一整套数据与 UI，且只在玩家能摆放导线/建筑时才有意义；上帝视角的大世界若只是“文明等级”驱动，抽象为“城市基础设施等级/覆盖半径”即可。
+- **裁决建议**：**M1–M2 不做**；若未来做“机关/奇观/工业时代”，只做“局部网络”（单个建筑群或奇观内部的节点组，规模 ≤256 节点）并采用 Porcupine 集总顺序 + SS14 世代索引；聚落层用“基础设施覆盖（道路/水渠/魔力场）”的格级影响图，不建图。列为 Nice。
+
+### 冲突 10：需求/疾病粒度——个体级 vs 聚落级
+
+- **正方（个体级）**：CDDA 个体体温/湿润/需求/疾病（`18-cataclysm-dda:src/character_body.cpp:418`、`src/character_health.cpp:1849`）；rim-rs 个体 `Needs`/`MoodState`/`Hediff`；Ashfolk 个体 `hunger/warmth/energy`；DwarfCorp 五需求阈值；Goblin Camp 口渴/饥饿/疲劳自动生成内部作业、`hunger>48000` 打断工作甚至同类相食。
+- **反方（聚落级）**：Weather 设计研究文档的瘟疫模型是“聚落目标人口 + 传播概率”，每 100 tick 一步，`pop -= (pop - target_pop/2) × base_lethality_speed`，个体级只对具名个体按 `p = infectivity/1000` 标记 `sick`（`synthesis/blueprint/research-weather-disaster-powers.md` §3.9）；`02-gaia-maker` 的瘟疫按格/聚落；`03-worlds` 每格人口群用解析增长；`27-neighborly` 月度步进无个体生理。
+- **适用边界**：20 万乡民逐个算需求/疾病不可行；纯聚落级又无法回答“这个猎人为什么死/为什么病”。
+- **裁决建议**：**双层桥接**——LOD0/1 聚落维护 `food/water/shelter/health/sickness(SIR)` 统计与粮食缺口；LOD2 具名个体在疫区/饥荒时按概率被标记 `sick/starving`，其死亡写 `DeathCause` 并回写聚落计数；LOD3 英雄走完整个体疾病/医疗。所有个体生死经账本 `closing == live` 校验；事件史记录 `rule_id/cause` 以便“每个生物都有自己的理由”（`research-content-creature-rules.md` CR-16）。
+
+### 回应预扫描的其余相关条目
+
+- **G10（个体代理 vs 格级聚合 vs 混合 LOD）**：本专题裁决与 G10 一致——可见个体 LOD2、离屏军团/聚落 LOD1/0、英雄 LOD3；战斗与健康是本议题在“暴力/生存”维度的具体化（见冲突 1/2/10）。`16-veloren` 的 Loaded/Simulated 双模式与 `18-cataclysm-dda` 的 `horde_entity` 是升降级参照；`32-worldbox-mcp` 显示 WorldBox 原版偏个体实时，但 10⁴ 级战争必须补 LOD1。
+- **G14（降频/预算）**：健康/需求/腐坏/温度伤按 60/150/200/250/600 刻错峰（rim-rs）；物品按 `processing_speed` 分桶（CDDA）；战斗结算设每 tick 预算（建议 LOD2 近战 ≤1 ms、弹道 ≤0.5 ms、LOD1 战役每回合 ≤2 ms）；工地/工坊只在活跃列表更新；超时存游标（SS14 大气 3 ms 模式，`AtmosphereSystem.Processing.cs:620`）。
+- **G07（AI 范式，限战斗决策）**：本专题不裁决个体 AI 总范式，但战斗决策建议用 KeeperRL 的“效用/评分 + 权重剪枝 + 小决策树”（`monster_ai.cpp:1224`、`:384`），不用 HTN/行为树；军团将领用 FMG 的“每回合评估 + 选战术”纯函数/表，不用 GOAP。
+- **G21（严格校验）**：`DamageTypeDef/StatusEffectDef/ItemDef/RecipeDef/BuildingDef/EquipmentDef/BodyPlanDef` 全部走 `deny_unknown_fields` + 引用完整性 + 范围校验 + 未读字段报告；反例：`02-gaia-maker` RON 冗余项静默忽略、`10-project-porcupine` 原型失败仍注册、`06-rim-rs` `serde(default)` 当迁移、`07-keeperrl` `check_serial.sh` 只比字段名集合。
+- **G17（经济/生产链）**：制造/生产与 T09 的边界——本专题定义“配方/工坊/效率/批量折扣/输入槽”的机制，价格/市场/贸易路线归 T09；建议共享同一份 `RecipeDef` 与资源账本，避免“经济一套物品、制造一套物品”。
+- **Top30 坑**：#2 声明字段不接线（Porcupine `NeedState` 死分支、`11-porcupine-fork` `HealthSystem` 与需求/战斗无接线、`10-project-porcupine` `Character.ToJSon` 写错字段）→ 每个字段唯一写入口 + 端到端测试；#3 每 tick 全量扫描 → 活跃集/分桶；#11 预留无协议（Porcupine `JobQueue.GetJob` 先删后判、rim-rs 预留表线性扫描、`AsyncCounter` 无超时）→ 先匹配后移除 + TTL + 预留状态机；#24 每瓦片 GameObject（Porcupine `TileSpriteController`）→ 分块/稀疏层；#30 公式陷阱（Goblin Camp `NPC::Damage:2409` 运算符优先级、DwarfCorp `HoursUnhappyBeforeQuitting` 对比 `TotalMinutes`、`SatisfyTirednessTask` 查 Hunger、`StatAdjustment.operator+` 写错字段）→ 单测覆盖边界值 + 属性测试 + 统一单位。
+
 <!--APPEND-->

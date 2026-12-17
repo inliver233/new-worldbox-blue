@@ -420,4 +420,57 @@ fn run_until(&mut self, now_ms: u64) {
 | 蓝图研究 | `SpriteInstance` 80 B vs 紧凑 48 B；20k 精灵上传 1.6 MB/帧 vs 0.96 MB/帧；wgpu 默认 2D 纹理 8192、UBO 64 KiB、SSBO 128 MiB | 实测/文档 | `ext-research-rendering-animation.md:171-190` |
 | 原型 `sim-core` | 已落地 7 模块 3,146 行（RNG/CA/空间/A*/流场/存档/调度）；**`prototype-results.md` 尚未产出，实测数字待回填** | 状态 | `research-sim-ai-pathfinding-perf.md:7`、`prototype/sim-core/src/main.rs:1` |
 
-<!-- PART5 -->
+## 选型决策树 / 决策矩阵
+
+### 按场景推荐
+
+| 场景 | 推荐方案 | 理由与先例 |
+|---|---|---|
+| **小规模原型（≤512²、≤500 具名、单机）** | 单线程固定 8 阶段 + 分块 SoA + `CellSet` 活跃集 + 简单分频；渲染用 Bevy 默认 2D 精灵/瓦片；暂不上 rayon 与 GPU compute；先接 `wb_headless bench` 四口径 | 与 `01-ashfolk`/`02-gaia-maker` 同量级；`ext-research-sim-foundations.md:112-118` 建议先跑串行基线再评估并行；`prototype/sim-core` 先行 |
+| **中等规模单机（1024² 默认档、2,000 具名 + 20,000 抽象）** | 单模拟线程 + 阶段 2/3/4 固定分区 rayon（PARTS=16）+ 活跃块/积分两态 + 分频注册表 + 时间轮 + 计数分配器零分配门 + 分块渲染缓存/实例化 | 预算表默认档 4 ms P95；`research-sim-ai-pathfinding-perf.md:664-731`；`14` 的预算状态机只用于寻路/流场/大范围事件（同线程、工作量预算） |
+| **大规模/多人（2048²、20k 具名/200k 抽象、锁步或权威主机）** | 在默认档之上：冷档案分页 + 位压缩 + 内容档 C2 基准；协作式暂停点（帧末唯一让路点）+ 命令队列；锁步时全链路整数/定点与 state hash；权威主机时增量/快照分档下发（见专题 14） | `17-project-alice` 的固定顺序 + 双实例 checksum；`13-widelands` 同步流；`ext-research-sim-foundations.md:153-157` 的“工作量预算而非墙钟” |
+| **Web / WASM / 浏览器** | 模拟内核保持单线程（rayon 在 wasm 自动退化顺序）；生成/重算放 Worker 并保纯数据边界；GPU 只做视觉层（WebGL2 纹理/WebGPU compute），状态回读异步 1 帧；内核不依赖 `std::time`/线程 | `ext-research-sim-foundations.md:136`（wasm 退化）；`01-ashfolk` 的 Worker 契约 + 单在途背压；`21-sandspiel` 的 PBO+fence 回读与 `22` 的无回读局限 |
+| **GPU 计算（独立视觉层/落沙小游戏/微观演化盘）** | WebGPU/wgpu compute + 整数 ID 纹理/storage buffer + 乒乓 FBO + 定长 4–16 B/格；CPU 参考实现 + 逐格黄金对拍共享同一规则/相位表；单独存档格式、单独确定性口径 | `22-sands-of-rust` 的 BCA 四相位（但改整数/去 copy/去浮点相等）；`21-sandspiel` 的 4 B 接口；`24-alien` 的固定 kernel 顺序 + 图缓存（但不用其无种子 RNG/同步墙） |
+| **内容/世界生成（离线）** | 分阶段管线 + 每阶段冻结子种子 + 阶段耗时/热图；重计算放后台慢作业池（可取消）；NumPy/Rust 向量化；结果只读缓存；写 `data_hash` | `26-worldengine` 9 阶段 100 子种子；`04-songs-of-foss` 粗格气候 1:15.3；`25-fantasy-map-generator` 46 步 `{id,run}`；`16-veloren` `slowjob_pool` + 取消 |
+
+### 维度决策矩阵（✓ 强 / ⚠️ 有条件 / ✗ 弱或不适用）
+
+| 维度 | 分块 SoA + 列式表 | 通用 ECS（bevy_ecs/hecs） | Actor 每实体 | 单线程顺序 | 多线程/块并行 | GPU compute |
+|---|---|---|---|---|---|---|
+| 确定性/回放（同线程同构建） | ✓ | ⚠️ 迭代序/并行执行器非全序 | ⚠️ 消息顺序需定序 | ✓ | ⚠️ 仅只读→私有→有序合并 | ✗ 跨设备浮点/调度不稳 |
+| 缓存局部性/吞吐 | ✓ | ✓（archetype 内连续） | ✗ 每实体对象+消息 | ✓（顺序扫描） | ✓（分块） | ✓（大规模） |
+| 逐格场（气候/温度/火/水） | ✓ | ✗ | ✗ | ✓ | ✓（双缓冲） | ⚠️ 仅视觉/独立模式 |
+| 具名实体的稀有组件/Mod | ⚠️ 旁表+注册表需纪律 | ✓ | ⚠️ 内存/序列化重 | ✓ | ⚠️ 写冲突 | ✗ |
+| 存档/版本迁移 | ✓ 列式段表 | ⚠️ 无统一序列化路径（Veloren 教训） | ⚠️ 消息/状态散落 | ✓ | ✓ | ✗ 状态难导出 |
+| 延迟/交互复杂系统（HTN/寻路） | ✓ 预算状态机 | ✓ | ⚠️ 每实体 Actor 爆炸 | ✓ | ⚠️ 需发布式副本 | ✗ |
+| 小规模原型成本 | ✓ | ⚠️ 学习/版本耦合 | ⚠️ | ✓ | ⚠️ 过早 | ✗ |
+| 2048² 压力档 | ✓ | ⚠️ | ✗ | ⚠️ 需活跃块+分频 | ✓ | ⚠️ 仅渲染/视觉 |
+
+**《新世界盒》默认组合**：场层分块 SoA（✓）+ 实体层分域列式表（✓）+ 视图层 Bevy ECS（仅渲染/UI）+ 单线程 8 阶段 + 阶段 2/3/4 固定分区 rayon + 同线程预算状态机 + GPU 仅视觉。
+
+## 避坑清单
+
+1. **每 tick 全图/全表扫描** — 现象：512² 能跑、1024² 掉到 10 倍以下、2048² 不可玩。证据：`01-ashfolk` 作者自述 40 万格每刻全扫不可行（`docs/plan.md:48-79`）；`06-rim-rs` `pawn(id)` 线性扫、`can_reach` 每候选 A*（`sim.rs:469-485`、`work.rs:562-569`）；`14` `PowerNetSystem.cs:292` TODO。规避：活跃集 + 空间桶 + 分频 + 计数门控（`elementCount`）；全图事件走解析式/稀疏表。
+2. **并行闭包共享可变数据（写-写竞争 / 主线程读后台写）** — 现象：偶发错误结果、死锁、非确定性。证据：`05-stella-dei:src/simulation/planet.zig:791,1373`（`newTemp[neighbour]+=`/`newWaterMass[target]+=`）；`12-mindustry:...ControlPathfinder.java:126-130`（主线程读、寻路线程写 + `catch(Exception ignored)`）；`24-alien` GC 每步 D2H 与固定 RNG。规避：只读旧场 → 独立输出 → 按序合并；发布不可变副本；并行闭包禁 `&mut World`、禁新建 RNG、禁浮点归约。
+3. **“后台切片”放到工作线程** — 现象：机器快慢改变行为、回放分叉、锁难证。证据：蓝图 C-06（`00-baseline-review.md:219`）；`14` 同线程状态机正例；`ext-research-sim-foundations.md:60,149-155`。规避：重系统一律同模拟线程跨帧状态机；只有不参与裁决的慢作业（区块生成、法线重算、缩略图）放慢作业池并可取消。
+4. **墙钟预算决定结果** — 现象：同一存档在不同机器/负载下 tick 结果不同、联机失步。证据：`14`/`12`/`33` 用 `Stopwatch`/`millis`（视觉/软预算语境）；`ext-research-sim-foundations.md:149-155`。规避：逻辑预算用固定节点数/条数/瓦片数；墙钟只做诊断与展示层守卫。
+5. **用后续随机数消费顺序当契约** — 现象：加一条规则/多抽一次 RNG，旧回放全错。证据：`20-powder-toy` 单一 RNG 序列导致“任何并行化都破坏确定性”（DEEP_DIVE §5.4）；`12-mindustry` 以 `Team.setSeed(8)+3 次 random` 为补丁说明契约脆弱；`02-gaia-maker` 并行闭包每格 `get_rng()`。规避：`hash(seed, SystemId, id, tick, salt)` 无状态抽签；顺序 PRNG 只留给全局事件流并显式入档。
+6. **热路径每 tick 分配 / 每帧重建容器** — 现象：帧时间尖峰、GC 抖动。证据：`10-project-porcupine` `TimeManager.cs:223-250` 每帧 `CopyTo` 新数组；`06-rim-rs` `think_for` 每次构建多组 Vec；`17-project-alice` `merge_sort` 每次 `new`；`05-stella-dei` 每 tick 约 48 次 Job 分配（DEEP_DIVE part2 §4.1）；`20-powder-toy` `flood_water` 每次 `new char[235KB]`（默认关）。规避：`Scratch` + `SmallVec` + 池化 + 计数分配器 `alloc_per_step.p95==0` 门禁。
+7. **热路径 `String`/`format!`/`HashMap` 新建、`HashMap` 迭代进入裁决** — 现象：分配与顺序不可复现。证据：蓝图 `research-sim-ai-pathfinding-perf.md:683`（`SymbolId`）；`13-性能工程与基准.md:11` 通用坑；`ext-research-sim-foundations.md:51`（`ahash/foldhash` 默认态哈希跨版本/平台会变）。规避：`SymbolId(u32)`/事件 `EventId+参数`；热路径用 `rustc-hash` 固定种子或 `BTreeMap`/排序数组；裁决用全序 `OrderKey`。
+8. **后台线程创建/销毁 GPU 资源** — 现象：驱动崩溃/资源竞争。证据：`08-dwarfcorp` `ChunkManager.cs:178`、`VoxelChunk.cs:105-127` 仅靠 `PrimitiveMutex`；`05-stella-dei` 上传与模拟并发被注释合理化（`planet.zig:468-470`）。规避：工作线程只产 CPU 顶点/实例数组，GPU 创建/上传/销毁只在主线程；用队列回主线程。
+9. **每帧全量快照拷贝/每帧全量发送** — 现象：带宽/帧时间被拷贝吃掉。证据：`20-powder-toy` 每帧约 2.4 MB+13 MB 拷贝（可接受但需预算）；前作“Worker 整批镜像传输”教训（`13-性能工程与基准.md:11`）；`34-worldbox-multiplayer` 旧版每秒全量 JSON 打满通道（`reports/34-worldbox-multiplayer/SUMMARY.md:12`）。规避：只读快照 + 差量按脏 ID 列表 + 三缓冲；完整快照仅首帧/读档；帧契约字段表单一数据源（`01-ashfolk` 三处手工同步反例）。
+10. **逐格/逐瓦片 GameObject 或重容器** — 现象：万级规模即崩。证据：`10-project-porcupine` 每瓦片一个 GameObject（`TileSpriteController.cs:42-61`）；`09-goblin-camp` 每格两个 `std::set`（`Tile.hpp:62-63`）；`26-worldengine` 生物群系 `object` 数组 + 每格 15 次 Python 调用（REPORT §8.2）。规避：网格层 flat typed array + 稀疏实体层；渲染分块合并 mesh + 实例化。
+11. **uniform/稀疏块被读档展开后不回真** — 现象：存档变大、内存上涨、“空海洋”全物化。证据：`18-cataclysm-dda` `submap::load` 开头无条件 `ensure_nonuniform()`、读回空块失去 uniform 身份（`DEEP_DIVE_map_perf_data_SUMMARY.md:8`）。规避：写入口 copy-on-write；读档后重新判定并可退回 uniform；uniform 块不落盘。
+12. **照抄超大常驻缓存** — 现象：小世界也吃几十 MiB/百 MiB。证据：`18` `level_cache` 约 1.5 MiB ×21≈32 MiB（深挖 §3.1）；`24-alien` 132 MiB 随机表是固定底座；`20-powder-toy` `portalp` 3.62 MB、`gol` 4.70 MB 常驻仅少数元素用（DEEP_DIVE §5.4）。规避：按需/稀疏分配；按内容档与地图档缩放；GC/释放不用的池。
+13. **缓存失效漏标脏（幽灵视野/幽灵墙）或一改全表作废** — 现象：视觉不更新或性能崩。证据：`18` DEEP_DIVE §8.4 对照 A（漏 `set_transparency_cache_dirty`）；`06-rim-rs` `light_key`/`roof_revision` 缓存门控。规避：唯一写入口置脏 + 全局单调 revision + 非修改点输入快照 `memcmp`；每层/chunk 粒度。
+14. **固定步长/sim 依赖帧率与墙钟** — 现象：倍速/暂停/自动保存漂移。证据：`13-widelands` 自动保存触发受 fps 影响（`src/logic/game.cc:878-881`）；`02-gaia-maker` `FixedUpdate` 里用 `Time<Real>` 自门控（`manage_planet.rs:79,160-245`）；`08-dwarfcorp` `ElapsedGameTime.Milliseconds` 只取余数。规避：固定步长 + 世界钟/墙钟双时钟；倍速 = 每帧多跑 tick；自动保存排入世界钟命令。
+15. **没有任务上限/无界队列/请求风暴** — 现象：内存增长、帧时间不可控。证据：`19-citybound` `AsyncCounter` 无超时；`18` `move_hordes` 无节流（`overmap.cpp:1560-1601`）；`27-neighborly` 离场只去 `Active` 不销毁、长跑线性增长。规避：请求队列有界 + 每 tick 固定条数 + TTL/去重（同 key 合并）+ 幂等键；每类容器有上限并可观测。
+16. **有界探测/静默失败导致数据丢失** — 现象：对象/连接/消息悄悄消失。证据：`24-alien` `ObjectGrid` 链硬上限 10、`HashMap::contains` 只探 10 步、`scheduleDeleteConnectionPair` 满即丢、Host 同步失败不检查（SUMMARY 避坑）；`17-project-alice` SPSC 队列满静默丢消息（`notifications.cpp:13`）；`12-mindustry` `ValidateException` 静默。规避：失败计数与告警、可观测的 dropped 指标；上限触发扩容或显式拒绝而非静默丢。
+17. **把后端/GPU/图缓存当权威或随意重捕获** — 现象：扩容后崩溃/图失效/存档缺状态。证据：`24-alien` 设备驻留数组描述符让扩容只改设备指针而不重捕获（DEEP_DIVE §1.2）；GC 动态分支被排除在图外；`21-sandspiel` 纹理格式错配（RG16F 按 RGBA 上传）导致 `INVALID_OPERATION` 隐患（`Q13`）。规避：权威状态 CPU 可序列化；GPU 资源可重建；缓存键显式列举全部条件（`CudaGraphConfig` 思想）；格式/尺寸在创建时校验并写测试。
+18. **自动存档/内容加载的 I/O 成本失控** — 现象：存档卡顿、启动慢。证据：`18` 保存 70% 成本在“检查文件是否存在”（`mapbuffer.cpp:252-255`）；`17-project-alice` 文档称保存曾因 quad 检查接近 70%；`04-songs-of-foss` 每次刷新整张 1230² 纹理重建（`game.lua:2623`）。规避：uniform 跳过 + 单归档容器 + 按名查表；存档写临时文件原子替换；启动用二进制缓存（`flexbuffer`/编译产物）按内容哈希失效。
+19. **以为“高 FPS = 倍率达标” / 拿 512² 替 2048² 说话** — 现象：HUD 显示 5× 实际只有 1×；验收失真。证据：`13-性能工程与基准.md:82-84`（前作绘制 FPS 198 但 2048² 整世界 33 步/秒）；前作忙时静默丢步仍显示配置倍率。规避：四口径分开报；HUD 读“已提交步数”；基准报告含 `throughput_sps/speed_achieved/active_chunks`；每档三次取 P95 中位。
+20. **把未实测的自述数字当预算依据** — 现象：按 24-alien 的“百万粒子实时”或 25-FMG 的“≤331 ms”做设计，结果差一个量级。证据：`24-alien` SUMMARY 局限（无公开 benchmark）；`25-fantasy-map-generator` SUMMARY 局限（未运行、数字来自文档自述）；`research-sim-ai-pathfinding-perf.md:7`（`prototype-results.md` 尚未产出）。规避：区分自述/估算/实测；先 `wb_headless bench` 拿本机基线；`prototype/sim-core` 结果回填后再下预算结论。
+21. **内存/索引漂移与隐式契约** — 现象：改并行就爆、加字段就丢。证据：`17-project-alice` 并行 scratch buffer 只靠注释约定（`economy.cpp:1839/1922`、DEEP_DIVE §4.5 #3）；多处函数内 `static` 缓冲默认串行；`18` `level_cache` 可平凡拷贝依赖 `static_assert`。规避：`Scratch` 显式传参；禁止函数内 `static` 可变缓冲；`static_assert`/`rustc` 类型约束；并行 buffer 用类型系统独占（`&mut ScratchPart`）。
+22. **反射/查找类热路径每次重做** — 现象：单次便宜、十万次变瓶颈。证据：`33-zhulu-rebuild` 热路径反射需缓存 `FieldInfo`（`OfficialRatingManager.cs:41-75`）；`32-worldbox-mcp` `GetMethod(name,flags)` 遇重载抛 `AmbiguousMatchException`。规避：启动期构建一次表（事件分发表/原型表/`FrozenDictionary`），热路径只查整数索引。
+
+<!-- PART6 -->

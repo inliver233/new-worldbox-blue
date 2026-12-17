@@ -583,7 +583,7 @@ nextRun.addExternalEffects(effects)
     - 证据：`RunResults.cs:507` `world.Map.DiscardGameplayPopulations()`；`Patch.cs:25-33`、`:120-124`（`SpeciesInPatch` vs `gameplayPopulations`）；`RunResults.cs:1585-1619` `ApplyBasePopulations` 写模拟账本。
     - 后果：任何持有 `gameplayPopulations` 引用/计数的系统在 Auto-Evo 应用后会读到空；下一帧必须从 `SpeciesInPatch` 重新生成表现实体。这就是"双账本"最容易踩的刷新时序坑。
 14. **`GameWorld` 的旧存档升级与 `OxygenateWorld` 使用未设种子的 RNG**
-    - 证据：`GameWorld.cs` 升级分支（约 300-350 行）用未设种子的随机重新注册效果/事件（我核对到 `GameWorld.cs:330-345` 附近重建 `TimedEffects`）；`GameProperties.cs:420` `OxygenateWorld` 用未设种子随机（参见 `GameProperties.cs:131` 调用）。[归纳] 这些历史补丁会破坏"同种子同世界"。
+    - 证据：`GameWorld.cs:326-344`：版本 `<2` 时 `new XoShiRo256starstar()`（无种子）给 `runoff_event`/`upwelling_event`/`current_dilution_event`/`patch_events_manager` 分配随机流；版本 `<3` 时再以 `last:false` 插入 `ammonia_production`；`GameProperties.cs:420-444` `OxygenateWorld` 用 `new XoShiRo256starstar()` 随机表层氧 0.3–0.4、深层 0.05–0.15（`437`）。
     - 后果：旧存档升级后的世界事件序列不可复现；自研若做存档迁移，应把随机流状态一并迁移或派生确定性子种子。
 15. **`EditorAutoEvoPrediction.Stop()` 在主线程忙等**
     - 证据：`EditorAutoEvoPrediction.cs:43-48`：`while (!CancelPreviousAutoEvoPrediction()) Thread.Sleep(1);`；更新间隔 `AUTO_EVO_PREDICTION_UPDATE_INTERVAL=0.95`（`Constants.cs:1679`），初始计时 `5`（`15`）；每次启动新预测前若旧预测未完成即取消并阻塞。

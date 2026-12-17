@@ -140,4 +140,87 @@
 - 代价：需要 LLM 网关（信号量/重试/超时/fallback）与模板兜底；叙事质量受提示词与模型限制。
 - 适用条件：仅作为 22 章的“叙事外挂”可选模块；单机离线默认关闭或使用本地模板。
 
-<!-- PART2 -->
+## 分歧、冲突与裁决建议
+
+> 逐条回应 `CONFLICT_PRESCAN.md` 中与本专题相关或联动的议题：**G02**（宏观推进方式，联动 T08）、**G10**（宏观抽象粒度，联动 T08）、**G17**（经济模型，联动 T08）、**G19**（社会/历史叙事，联动 T08）、**Q01**（03-worlds 1000 年/秒未实测）、**Q03**（alice 宿敌条件）、**Q05**（gaia `civ.rs` 缺陷）、**Q22**（zhulu 快照 23 vs 25）；另列 5 组新冲突。每组给出正/反方最强论据、适用边界与裁决。
+
+### 冲突 1（G10）：文明层抽象粒度——格级聚合 vs 具名个体 vs 混合 LOD
+
+- **正方（格级聚合，以速度换叙事）**：`03-worlds` 每格一个 `CellGroup`（实际有人的格数 ≈ 数千到数万），人口为 `float` 闭式增长、更新间隔自适应到 5 年～约 16 万年，作者目标是 1000 年/秒（`03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2393-2476`、`reports/03-worlds/REPORT.md:159-178`）；`02-gaia-maker` 用 128×64 网格上的 `Tile.structure` 定居点槽位 + 6×6 能源矩阵 + Logistic 人口拿到“文明兴衰”的 80% 叙事密度（`reports/02-gaia-maker/REPORT.md:427-440`）；`04-songs-of-foss` 用省份承载量 + 月度弛豫；`17-project-alice` 用 POP 汇总数组（`17-project-alice:src/gamestate/dcon_generated.txt:6207-6290`）。论据本质：格级/省籍聚合让“世界史尺度”的成本与格数线性，而不是与人数线性。
+- **反方（具名个体/小规模高保真）**：`01-ashfolk` 把 10 个以内部落的每个成员做成普通对象，世仇、袭击、分家、戴孝全部落到 `Person` 与 `RelationBook`，可点开查人（`01-ashfolk:src/simulation/society/rivalry/relations.ts:20-45`）；`27-neighborly` 用“人生事件”把行为、角色绑定与人类可读单句合一（`27-neighborly:src/neighborly/life_event.py:288-318`）；`36-df-structures` 虽有宏观代理，却始终保留 `historical_figure` 与 `unit` 的详细档案（`36-df-structures:df.region.xml:449-466`）。论据本质：《新世界盒》的产品承诺是“每个生物/人都有自己的理由，可点开查一生”，纯聚合会直接违背卖点。
+- **中间派（混合 LOD）**：`16-veloren` 的 `Actor.mode::{Simulated, Loaded}` 与 `ActorId` 跨模式保身份（`reports/16-veloren/SUMMARY.md:12`）；`18-cataclysm-dda` 离屏 `horde_entity` 进入现实气泡才物化（`18-cataclysm-dda:src/horde_entity.h:18-45`）；`06-rim-rs` 视野内 1–5 tick、视野外 15 tick 的更新率差（`reports/06-rim-rs/SUMMARY.md:12`）。
+- **适用边界**：格级聚合只适合“玩家无法点击的千年尺度过场”；具名个体只适合“玩家能点开/在场/有档案的人”；混合 LOD 的关键是稳定 ID 与双向提升/降级协议，否则会出现 `16-veloren` 那样“读档版本不符清空全部 NPC”的代价（`reports/16-veloren/SUMMARY.md:28`）。
+- **裁决**：采纳 08 章既定方向——**所有居民都是具名名册条目（默认 2000 具名 + 2 万抽象乡民，均为有 ID 的 SoA 条目），政权/军队/议案/继承只引用 `PersonId`；不建立 `03-worlds` 式每格 `CellGroup` 对象，也不建立 `16-veloren` 式独立“离屏表”**（因为《新世界盒》没有区块卸载，玩家可随时缩放到任意格）。若将来要离线“快进 500 年”做世界生成/剧本，另写只读摘要模拟器（可借鉴 `03` 的闭式人口与 `02` 的能源矩阵），产物以派生方式灌回名册与回溯事件（C13/S7）。
+
+### 冲突 2（G02）：宏观政治推进——固定 tick 全量 vs 事件驱动/月年步进/回溯生成
+
+- **正方（固定 tick）**：`01-ashfolk` 固定 0.1 s tick，内部分频；`13-widelands` 以时间轮命令队列为唯一推进器（`13-widelands:src/commands/cmd_queue.h:28-46`）；确定性回放/联机要求统一时钟。
+- **反方（事件驱动/步进/回溯）**：`03-worlds` 只存 `CurrentDate`，所有未来工作排入 `BinaryTree<long, WorldEvent>`，无事件就跳日期（`03-worlds:Assets/Scripts/WorldEngine/World.cs:1347-1496`）；`27-neighborly` 月度步进、无坐标无日程；`25-fantasy-map-generator` 46 步一次性生成 + 回溯历史；`33-zhulu-rebuild` 年度事件 + O(1) 入队分帧；`04-songs-of-foss` 月结按经度摊到 tick 槽（`04-songs-of-foss:sote/game/entities/world.lua:137-148`）。
+- **适用边界**：在场个体、战斗、火/水、需要回放/联机的部分必须固定 tick；玩家不可见的国家/文化/历史/经济结算用“年度/周期 + 排程 + 回溯”。
+- **裁决**：**双轨但共用一个时钟**——微观 10 tick/s 固定步；宏观挂 40 tick（经济/补给/文化）、120 tick（议案复核节流）、400 tick（年度：税收、继承、天命/合法性、编年史摘要、年度 AI 施政）；延迟事件用 `ScheduledEvent{tick, kind, payload}`（对应草案的 `Fact`/`event` 体系或 `TimeWheel`），到期时重算条件（C10）；**不采用“无事件跳日期”作为运行时主循环**（因为 1024² 下玩家可见的生态/个体必须连续推进），但允许年度系统在一帧内批量处理并用分帧预算摊平（C11）。
+- **回应 Q01**：`03-worlds` 的“1000 年/秒”**未实测**（`reports/03-worlds/SUMMARY.md:44` 明列未运行）；按《新世界盒》400 tick/年、10 tick/s/倍速，1× 为 0.025 年/秒，100× 理论 2.5 年/秒，1000 年/秒需要 40,000× 倍速或事件跳跃，**不能作为预算依据**。本专题所有性能建议以 1024²、2000 具名 + 2 万抽象乡民、P95 4 ms 为基线（`13-性能工程与基准.md:14-35`）。
+
+### 冲突 3（新）：疆域表示——格级 prominence 向量 vs 预算成本 Dijkstra 单归属 vs 整数距离桶场 vs 军事影响场
+
+- **正方（prominence 向量，最富表达力）**：`03-worlds` 每格每政体 `Value∈[0,1]`、Σ≤1、余量属于未组织人群，能表达多政体并存、边疆、人口份额，语言随最高 prominence 整格替换，领土由最高 prominence 的最近派系派生（`03-worlds:Assets/Scripts/WorldEngine/Polities/PolityProminence.cs:12-31`、`reports/03-worlds/REPORT.md:412-435`）；代价是每格一个字典 + 统一偏移归一化（作者自认“not a proper solution”，`reports/03-worlds/SUMMARY.md:25`）、`RunCensus` 行政成本写成赋值覆盖（已核验，`03-worlds:Assets/Scripts/WorldEngine/Polities/PolityProminenceCluster.cs:73-88`）。
+- **正方（预算成本 Dijkstra，最易扩展与生成）**：`25-fantasy-map-generator` 用同一 FlatQueue Dijkstra + 预算 + 每格成本（文化同 −9/异 +100、人口/群系/高度/河流/类型）把文化/国家/省/宗教/市场长成四套互相错位的边界，天然形成“帝国横跨三种文化、国境宗教与邻国相连”的层次（`25-fantasy-map-generator:src/model/political/states-generator.ts:495-505`、`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names.md:246-259`）。
+- **正方（整数距离桶 + 双归属，最便宜且可局部重算）**：草案 08 章 §10 的 181 桶 Dijkstra、`MAX_DIST=180`、`Chunk.owner`（实际控制）与 `Field.settlement_owner`（行政边界）分离，9 B/格、局部重算并记 `TerritoryStats`（`草案:08-文明经济与政权.md:483-523`）。
+- **正方（军事影响场）**：`13-widelands` 让“首个士兵进驻即加影响、最后离开即减、按影响值重算节点归属”，把军事/物流与边界自然耦合（`13-widelands:src/logic/player.h:222-238`，`w04-widelands-site:web_refs/w04-widelands-site/page-24.txt:239,283-292` 的“驻军 ≥1 才占地”）。
+- **适用边界**：prominence 适合“多方声索/部落边疆/没有清晰国界”的早期世界；单归属成本场适合“已建国、边界清晰”的中后期；影响场适合“即时战斗推进”的局部；距离桶适合“大格数 + 频繁局部变更 + 预算死线”。
+- **裁决**：**首版保留草案的整数距离桶场**（实际控制 + 行政边界），因为它满足 16 B/格预算、整数确定性、局部重算；**用 `25` 的预算 Dijkstra 作为“派生层生成器”**（省份 / 文化覆盖 / 宗教覆盖 / 聚落选址阻力），每层可 `u8/u16` id 数组按需分配，且不与 `owner` 抢语义；**不引入全量 prominence 向量**，但为争议边疆保留 N3 的“稀疏 prominence map”（仅对 `border_len` 热点格，如 `HashMap<Cell, SmallVec<(RealmId,u8)>>`，上限 4 项）。`13-widelands` 的影响场思想在《新世界盒》里已由“军队占领聚落→改写 `civil`”覆盖，不再另建节点影响。
+
+### 冲突 4（新）：稳定度/合法性模型——静态线性评估 vs 惯性滑动+连续管道 vs 随机危机
+
+- **正方（静态线性）**：`25-fantasy-map-generator` 的 `stability.ts` 9 项加权（BASE 0.5、PROSPERITY 0.5、COURT 0.25、ARMY 0.15、REMOTENESS 0.15、DIVERSITY 0.2、CORRUPTION 0.2、BURDEN 0.15），实现简单、可即时重算（`25-fantasy-map-generator:src/model/political/stability.ts:23-34`）。
+- **正方（惯性 + 连续管道 + 档位）**：`33-zhulu-rebuild` 稳定度 `old*0.80+target*0.20`、天命 `old*0.90+target*0.10`、六档文案、税收/忠诚连续通道（`33-zhulu-rebuild:Scripts/Domain/StabilityManager.cs:163-172`、`reports/33-zhulu-rebuild/REPORT.md:300-301,324`）；并配“档位升降 10 年确认 + 60% 降级缓冲”防振荡（`reports/33-zhulu-rebuild/REPORT.md:291`）。
+- **正方（随机危机）**：`29-phos` 稳定度 <10 时 60% 追加 -10 事件、无政变（`reports/29-phos/REPORT.md:154`）；实现最省，但玩家无法预测。
+- **裁决**：**采用惯性滑动 + 连续管道 + 档位标签**；目标值项取《新世界盒》已有的“粮食/住房/财政/战争/文化差异/距离/领袖支持”；**叛乱不靠随机开关，而走草案 `Plot`（有证据的长期不满、七项条件逐条记录）**；`33` 的“10 年确认/60% 缓冲”用于防止档位在阈值抖动；`NoHeirResolver` 的三结局（篡位/崩解/旁观）作为 S4 的“继承危机”扩展，但权重与触发条件须重写为通用项（不照抄“礼治/天命”）。
+- **回应 Q03**：`17-project-alice` 的 AI 宿敌选择条件已回读核验：`min_str = 0.0f`，条件 `min_str > self_str` 几乎恒假（`17-project-alice:src/ai/ai_campaign.cpp:83-104`），即 AI 很可能永远选不出新宿敌；若借鉴其“宿敌→科研偏向/结盟/宣战权重”链，必须修正为“找 weakest acceptable rival”（如 `other_str < min_str` 且初始化 `min_str = self_str*1.5`），并补单测。
+- **回应 Q05**：`02-gaia-maker` 的 `civ.rs:170-200` 已回读：同一个 `CHANGE_WEIGHT: OnceLock` 被 `get_or_init` 调两次（第二张“下降权重表”不会生效），且三元式 `if biomass_decrease { change_weight } else { change_weight_decrease }` 与命名相反（`02-gaia-maker:src/planet/civ.rs:176-200`）；结论：不照抄其“权重表选状态”的实现，只可借“状态机 + 阈值 + 表驱动”的思想，且必须写单测验证权重表确实被消费。
+
+### 冲突 5（新）：历史生成与保存——回溯账本 vs append-only 事实流/观察者 vs 压缩编年史 vs 事件集合 vs 无历史
+
+- **正方（回溯账本）**：`25-fantasy-map-generator` 开局回溯 750 年战争/附庸/联盟并写 `pack.events`，支持 `remapStates/repair`（`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:153-189`）。
+- **正方（append-only + 观察者）**：`27-neighborly` 历史优先（先写个人史/全局史再执行，`27-neighborly:src/neighborly/life_event.py:320-331`）；`28-cultivation-world-sim` SQLite 四表 + 1 跳观察者投影 + 读取时按视角重写（`reports/28-cultivation-world-sim/SUMMARY.md:13`）；草案 `Fact`/`LifeArchive`。
+- **正方（压缩编年史）**：`33-zhulu-rebuild` 16 类事件、25 年桶抽样、软上限 600、亡国归档保留（`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:176-214`）。
+- **正方（事件集合/平行索引）**：`36-df-structures` `world_history` 的 `events/events_death/hf_*` 索引向量 + `history_event_collection`（战争/战斗/演出，攻守双方平行向量）（`36-df-structures:df.history_event.xml:153-292`、`36-df-structures:df.history_collection.xml:28-40`、`reports/36-df-structures/REPORT.md:273-275`）。
+- **反方（无持久历史）**：`03-worlds` 只发 10 秒 toast，读档只保留消息 ID 集合（`03-worlds:Assets/Scripts/WorldEngine/World.cs:2272-2285`）；`30-worldbox-llm` 刷新即回初始态（`reports/30-worldbox-llm/SUMMARY.md:24`）。
+- **裁决**：**三层历史**——① `Fact` 流（append-only、`EventId`、`tick`、角色/聚落/政权绑定、`cause`、`parent_event`），运行期实时写入；② 派生编年史（按国/按人/按地点三视图，永久/重要/琐事三级，25 年桶压缩、软上限 600，亡国归档）；③ 开局回溯只用“生成期临时事件生成器”，产出同一 `Fact` 结构并标 `source=Genesis`。战争/战役/演出另建 `EventCollection`（DF 式），供 22 章 Story Sifting 做集合级查询。**`Story Sifting` 在 42 份材料中仍为零实现**（`reports/27-neighborly/SUMMARY.md:13`、`reports/37-procgen-links/SUMMARY.md:37`），22 章必须自建：事件模式（角色约束/时间窗/序列/因果）+ 重要性评分（稀有度/中心度/后果/波及数）+ 模板/LLM 叙事（保留 `event_id`）。
+
+### 冲突 6（新）：外交关系表示——9 态离散 vs 连续值+日志 vs LLM 裁定 vs 个体情绪
+
+- **正方（9 态离散）**：`25-fantasy-map-generator` 的 9 态关系 + 逆关系 + “关系态→关税/参战”表极简且表现力足够（`25-fantasy-map-generator:src/data/diplomacy.ts:13-70`，附庸条件“有邻接、P(0.8)、幅员比 >2”见 `states-generator.ts:733-736`）；`16-veloren` 的 `Sentiment` 用 i8 八档阈值（`ALLY=0.3, FRIEND=0.6, POSITIVE=0.1, RIVAL=-0.3, ENEMY=-0.6`）也证明阈值档位足够驱动行为（`reports/16-veloren/DEEP_DIVE_rtsim_worldsim_economy_SUMMARY.md:244-248`）。
+- **正方（连续值 + 日志）**：草案 08 章 §6 的 `i16` + `OpinionDelta` 日志使每个态度变化可解释、可回滚、可测试（`opinion_is_explainable`）；`01-ashfolk` 的 `standing(-100..100)` + 滞回 + 指数回归 + `grievance/weariness` 让它能承载“袭击后结仇、岁月淡忘、停战”的连续过程（`01-ashfolk:src/simulation/society/rivalry/relations.ts:59-73,105-116`）；`33-zhulu-rebuild` 的条约（停战/互不侵犯 5 年、朝贡、附庸）对象化（`reports/33-zhulu-rebuild/REPORT.md:337-338`）。
+- **正方（LLM 裁定）**：`29-phos` 的“表演/裁判双调用”可产出 `relation_delta[-10,20]`、`economy_delta[-0.02,0.03]` 与条约（`reports/29-phos/SUMMARY.md:13`），但相同材料证明若没有确定性写入入口，外交只是聊天。
+- **裁决**：**连续 `i16` + `OpinionDelta` 日志 + `Treaty` 对象为主（草案）**；显示层由数值+条约映射到 9 档文案（例如 ≥60 盟友、≥30 友好、≤−50 敌对、≤−80 交恶；含附庸/宗主单独由条约判定）；关税表可沿用 FMG 的 0/0.05/0.2/0.3/禁运；个体 `Sentiment` 仅作为 06/16 章个体情绪，不参与国与国 opinion；LLM 只能生成 `OpinionDelta` 提议且必须经 clamp 与 `Treaty` 校验。
+
+### 冲突 7（新）：文化与宗教传播——逐格连续场 vs 独立 Dijkstra 扩张 vs 个体归属+通道传播 vs 生成期固化
+
+- **正方（逐格连续场）**：`03-worlds` 的 `CellCulture` 四类属性（偏好/活动/技能/知识）双缓冲 + `timeEffect=dt/(dt+C)`（C=10,000～40,000 年）+ 三级聚合 `CellCulture→FactionCulture→PolityCulture`（`reports/03-worlds/REPORT.md:377-410`），能表达渐变的“文化圈”；但 1024² 上每格都要存多属性字典，且知识/发现不守恒。
+- **正方（独立 Dijkstra 扩张）**：`25-fantasy-map-generator` 的文化/宗教/国家三套独立 Dijkstra 用成本差（同文化 −9/异 +100、宗教 `cultureCost 10/stateCost 10/passageCost`）制造有机错位；异端在母教边界格生成、`expansion` 三值（global/state/culture）（`25-fantasy-map-generator:src/model/society/religions-generator.ts:1071-1080`，`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names.md:322-413`）。
+- **正方（个体归属+通道传播）**：草案 08 章 §4：文化/信仰是人的属性，聚落文化=成员众数，传播只经迁居/共同活动/贸易回执/传授（`草案:08-文明经济与政权.md:168-198`），与“每个人可追溯”一致且零格成本。
+- **正方（生成期固化）**：`16-veloren` 的 48 文明/站点/阵营在 worldgen 一次生成（`16-veloren:world/src/civ/mod.rs:34-42`），运行期不做文化传播；`04-songs-of-foss` 的初始文化/宗教在生成期播撒。
+- **裁决**：**个体层为唯一事实（草案）**；聚落→格的文化/信仰“覆盖率”仅作只读覆盖层派生（按聚落成员众数着色、边界按泰森/Voronoi 或 08 章距离场分组），**不入模拟**。若 M12+ 要做“宗教机构/异端/圣战”，再引入 `Religion{type, expansion, center, parent, doctrine}` 对象，用 FMG 式预算扩张只在“聚落图/站点图”上跑（节点=聚落，边=路线/邻接，成本=道路 1/群系/海上 50–500），并把结果“翻译”为聚落信仰多数与传教士事件，而不是逐格扩散；异端在“两个信仰聚落相邻”的边界聚落生成。语言只作 `NameBase` 音系配置与“文化语言池”，不模拟音变（03 的语言“只生成一次”证明音变系统投入产出低）。
+
+### 冲突 8（新）：命名系统——语义两步法 vs 程序化音系语言 vs 中文接管 vs 不建系统
+
+- **正方（语义两步）**：`25-fantasy-map-generator` 的 `Meaning`（pattern+tokens+salt+gloss）→ `NameBase` 渲染、严格度阶梯、盐值重抽、编号兜底、`CAPITAL_ROOT .2`、邻国借词 40%（`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:7-137`），兼顾可解释、可级联、可本地化。
+- **正方（程序化语言）**：`03-worlds` 的 `Language` 从音系音节集、冠词、名词/动词示性、形容词音节集生成整套语言，并把区域要素（stone/tree/wood）× 属性（grassland/forest/sea）翻译成地名/人名（`reports/03-worlds/SUMMARY.md:30`、`REPORT.md:373,409-410`），最有“异世界感”，但代价高、没有演化、只在政体首次生成时触发。
+- **正方（中文接管）**：`33-zhulu-rebuild` 用姓氏索引桶 + 独立随机源全局接管姓名，不污染模拟随机（`reports/33-zhulu-rebuild/SUMMARY.md:229`），对东亚题材最自然。
+- **裁决**：做**可插拔 `NameBase`**：`Meaning` 是跨语言公共层，`NameBase` 至少有“音节词库型”（借 25 的最小 lexicon，先 english/chinese 两类）与“模板型”（中文姓+名/年号/国号）；程序化音系只保留“每文化一份音系音节表 + 连写规则 + 3–5 个词缀”，不实现完整语法；**禁止消耗全局 PRNG**：统一用 `stream(seed, NAMING, object_kind, object_id, salt)`；中文名库/朝代字池用 FNV 稳定映射（参考 zhulu `OneState` 名字映射 `DeterministicRandom.Roll01Text`，`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-40`）。
+
+### 预扫描议题回应汇总（供主进程回填 `CONFLICT_ADJUDICATION.md`）
+
+| 编号 | 议题 | 本专题核验/裁决 | 状态 |
+|---|---|---|---|
+| G02 | 固定 tick vs 事件驱动/月步进/跳日期 | 微观固定 10 tick/s；宏观 40/120/400 tick 周期 + `ScheduledEvent` 排程 + 到期复验；不把“无事件跳日期”作为运行时主循环；1000 年/秒不可作预算依据 | 已核验（03/16/33/04 锚点） |
+| G10 | 个体代理 vs 格级聚合 vs 混合 LOD | 具名名册（2000 具名 + 2 万抽象乡民）+ 派生聚合；不建每格 `CellGroup`；不建独立离屏表；离线快进另写只读摘要器 | 已核验（草案/16/18/36/03） |
+| G17 | 动态市场 vs 冻结价 vs 库存驱动（联动） | 文明层采纳 08 章“库存驱动 + 40 tick 周期 + 补货/在途/救济”；贸易若需耦合外交，用“关系态→关税/禁运”（FMG 0/0.05/0.2/0.3）轻量挂接，不在首版做动态价格 | 部分裁决（经济主判在 T09） |
+| G19 | 关系图/事件史/Story Sifting（联动） | 采纳 append-only `Fact` 流 + 证据链 + 分层编年史 + 观察者投影；Story Sifting 无现成实现，22 章自建 | 已核验（27/28/33/36/25） |
+| Q01 | 03-worlds “1000 年/秒”是否实测 | 未实测（SUMMARY 局限明列）；不可作性能依据 | 已核验 |
+| Q03 | 17-alice `ai_campaign.cpp:91` 宿敌条件是否恒假 | **是**：`min_str=0.0f`，`min_str > self_str` 几乎恒假（回读 `src/ai/ai_campaign.cpp:83-104`） | 已核验（源码） |
+| Q05 | 02-gaia `civ.rs:176-197` 两次 `get_or_init`/反向选表 | **是**：`CHANGE_WEIGHT` 被 `get_or_init` 两次，下降表失效，`if biomass_decrease` 选的是上升表（回读 `src/planet/civ.rs:170-200`） | 已核验（源码） |
+| Q22 | 33-zhulu 快照注册 25 vs 自检期望 23 | **不一致确认**：`ZhuluCompatibilityReport.cs:38-46` 读 `ZhuluSaveSchema.RegisteredCount` 并判 `n != 23` 报错；注册调用统计与 SUMMARY 口径不一致，实际注册数需运行验证 | 已核验（源码可见自检逻辑；实际数未运行） |
+
+<!-- PART3 -->
+

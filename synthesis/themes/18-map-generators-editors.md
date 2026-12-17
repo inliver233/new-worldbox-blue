@@ -368,3 +368,102 @@ else:
 | 编辑 | 笔刷/去抖/历史 | `0.5+0.5cos(d/R·π)`（01）；0.7 s 静默（01）；history 100（25） | `01:terrain-editing.ts:74-76`、`water-recomputation.ts:11`、`25:paint-editor.ts:51-63` |
 | 导入导出 | 高度图映射/格式 | 04 sea_level=94→±8000 m；25 亮度→0–100；26 GDAL elevation | `04:world-loader.lua:209-219`、`25:heightmap-generator.ts:463-502`、`26:imex/__init__.py:52-167` |
 
+
+## 选型决策树 / 决策矩阵
+
+### 决策树（《新世界盒》地图工作台）
+
+```text
+Q1 世界是 2D 俯视瓦片沙盒吗？ ──是──► 方形瓦片（1024²，1 格=4 m）+ 64×64 逻辑区；粗格气候 256²
+   └─否（球面 RPG/大战略）──► 测地球（05）或 cube-sphere（37/04）；用 w01 拓扑无关接口，核心规则不感知网格
+Q2 需要“物理层规则格 + 社会层不规则区”吗？
+   ├─否（首版）──► 只在方形格上做连通分量/区域图（01/03），不做 Voronoi
+   └─是（地图编辑器/宏观区划）──► 加 25 式两级 Voronoi 作为派生层；存档只存 points+boundary，重建
+Q3 玩家能否改地形？
+   ├─否 ──► 生成后只读，仅存档/导出
+   └─是 ──► 单写入口 + 逆补丁 + 四级重算（T0 即时 / T1 去抖有界 / T2 粗格气候 / T3 快照回滚）
+Q4 地图展示走哪条渲染路径？
+   ├─编辑器/导出/矢量标注 ──► SVG/字符串整层写入 + 视口物化（25）
+   ├─实时沙盒（Bevy/wgpu）──► 分块纹理/ChunkMesh + 覆盖层 shader 从字段纹理采样（12/03/05）
+   └─原型期（Web/Canvas）──► CPU 颜色缓存 + 单张纹理整传（04/03）；不要逐格实体
+Q5 命名是中文为主吗？
+   ├─是 ──► 语义层（pattern+tokens+salt）+ 中文 NameBase（33 词池：姓氏/城市前后缀/国号/年号）
+   ├─多语言/幻想 ──► 25 的 Meaning × NameBase（78 语言，含 Markov 造词 + SoundRules）
+   └─仅原型 ──► 27 Tracery 模板；但保留独立 seed 与重名表
+Q6 需要导入外部地图吗？
+   ├─是 ──► 三工作流（随机 / crust+plate / heightmap-only）+ sidecar JSON + 预览/校验
+   └─否 ──► 仍导出 PNG/JSON 供备份与分享；带 fingerprint
+```
+
+### 决策矩阵
+
+| 维度 | 方形瓦片 + chunk 纹理（推荐） | 两级 Voronoi（25） | 测地球 icosphere（05） | 立方球 cube-sphere（04/37） | 经纬格（03） | SVG 图层（25 表现层） |
+|---|---|---|---|---|---|---|
+| 2D 笔刷编辑 | ✓ | ⚠️（点/格映射复杂） | ✗ | ✗ | ⚠️ | ✓（矢量导出） |
+| 大地图性能（1024²+） | ✓ | ⚠️（10 万格内可） | ⚠️（8.5 MB/帧顶点） | ⚠️ | ✓（2D） | ✗（DOM 爆炸） |
+| 球面无极点畸变 | ✗ | ✓（需球面投影） | ✓ | ✓ | ✗ | ✓（导出） |
+| 存档体积/重建 | ✓（数组直存） | ⚠️（存 points 重建） | ✓ | ✓ | ✓ | ⚠️（DOM/SVG 非数据） |
+| 社会量不规则边界 | ⚠️（需区域图） | ✓ | ⚠️（6 邻域） | ⚠️（跨面） | ⚠️ | ✓ |
+| 实现复杂度 | 低 | 中高 | 中高 | 高（跨面表） | 低 | 中 |
+| 覆盖层/shader 友好 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗（每层字符串） |
+| 与 WorldBox 数据模型一致 | ✓（zone×64 / 双层 tile） | ✗ | ✗ | ✗ | ⚠️ | ✓（仅表现） |
+
+## 避坑清单
+
+1. **全局替换 `Math.random` / 未种子化 `love.math.random` / `thread_rng`** — 现象：任何新增随机调用或步骤顺序变化都会让整张图漂移，旧档不可复现。代表：`25:src/model/graph/grid-generator.ts:32`、`04` 运行期（`DEEP_DIVE_geology_climate_pipeline_SUMMARY.md:17`）、`21:crate/src/lib.rs:42`、`23:CalculatePopulation.cs:67-69`。规避：显式 `Rng` / `hash(seed, domain, x, y, salt)`；子种子表冻结；金种子回归。
+2. **无 sidecar 的 PNG 高程图 / 未校验的板块色图** — 现象：海平面/量纲错位、抗锯齿像素被当成成千上万小板块。代表：w01 教程明确要求板块边界“像素级锐利、无抗锯齿”（`thread-15.body.txt:15-22`）；04 的高度图 `sea_level=94` 与精确色表硬编码（`world-loader.lua:150-219`）；26 参数不完整入档（`worldmodel.py`/HDF5 仅存 seed/n_plates/ocean_level/step）。规避：sidecar JSON（尺寸/海平面/范围/版本/指纹/调色板）+ 预览校验 + 拒绝模糊边界/超色数。
+3. **把“文档/README 的科学宣称”当实现** — 现象：引用“雨影/风带/洋流/real physics”但代码未实现或量纲错。代表：26 `simulations/precipitation.py:31-109` 不读 elevation/风（README 宣称 rain shadow 未实现）；05 温室项少乘 10⁹（`DEEP_DIVE_climate_grid_simd_SUMMARY.md:10`）；02 README real physics 仅量纲近似；17 文档 zlib 实为 Zstd（SUMMARY）。规避：引用前回代码；文档标“已实现/未实现/实验”。
+4. **把渲染结果当数据库 / 把行下标当 schema** — 现象：改图层/字体/样式就牵动迁移；插字段就错位。代表：`25:src/services/io/save.ts:72-221`（记录 5 存整页 SVG，`TEMPORARY SAFETY MEASURE`；行下标 0–56 大量空占位；`docs/updates/v1.149.0` 自述 “using its own drawing as a database”）。规避：存档只存状态（JSON/分区二进制 + 显式版本迁移），不存 DOM/SVG；新字段用键名。
+5. **多重手工重建路径悄悄落后于主生成管线** — 现象：Keep/Risk/Erase 三套路径不同步，新增步骤后旧路径漏算。代表：`25:generation-pipeline.md:181-208` 自述 Keep、Risk、Resample “not (yet) expressed as pipelines, and each one is a site that can silently fall behind”；`ErasePipeline` 与主 `GenerationPipeline` 手工同步（`:167-169`）。规避：用同一份步骤声明派生擦除/重算清单；加“新增步骤 checklist 测试/断言”。
+6. **每格一个对象/节点/脚本调用（热路径）** — 现象：10 万+格时 DOM/GameObject/实体爆炸；每帧 Lua 取样卡顿。代表：`10:Assets/Scripts/GameObjects/TileSpriteController.cs:42-61`（每瓦片一个 GameObject）、`11:OverlayMap.cs:389-393`（每帧 `valueAt`）、`25` 无 Worker + `graph-density.ts:26-27` 性能悬崖。规避：SoA + 分块纹理 + 批量上传；覆盖层按 dirty chunk 重算；脚本只在低频/热区外。
+7. **高度图编辑后直接全图重跑而不做去抖/增量** — 现象：连续笔刷每格触发一次 `priority_flood`/`pack` 重建，UI 冻结。代表：`01:water-recomputation.ts:11,101-117`（0.7 s 静默 + `snapshot()` 拒绝半结算）；`25:heightmap-editor.ts:452-507`（三模式并提示“可能产生不可预测错误”）。规避：四级重算 + 去抖 + 可取消作业 + `generationRevision`；风险操作先快照。
+8. **重生成/换 seed 冲掉用户成果** — 现象：重跑后手改城市/道路/地形消失或错位。代表：`25:src/model/map-restoration.ts:65-144`（`lock` + 快照恢复 + 地形不沉 burg + `GraphOverride.restore`）、`01:docs/plan.md:80-101` 自述 0.6.4 河道改造让旧档把编辑恢复到新河道上。规避：实体 `lock` + 生成器跳过；按位置/特征匹配恢复；生成器版本/指纹进存档并弹知情提示。
+9. **命名随机流污染主生成流、重名无去重** — 现象：改一个名字导致边界/人口变化；或出现两个“白河镇”。代表：25 特意用 `drawFor`/`seeded` 隔离并断言无重名（`semantic-names.md:380-399`）；反例：`03` 语言只在 `GenerateNewLanguage` 生成一次，无音变/借词（`CellCulture.cs:493-509` 附近）；`27` 无盐值去重。规避：每实体独立流、`taken` 集合、三级去重、meaning 随存档。
+10. **编辑工具绕过成本/合法性校验** — 现象：调试工具/神力可无损改世界、破坏经济或联机公平。代表：`02:src/action.rs:110-143` 的 `EditBiome/ChangeHeight/PlaceSettlement/CauseEvent` 无成本检查，仅靠主工具栏不暴露（`ui/debug_tools.rs`，Alt+F12）；`32` 五委托/笔刷路径需 `PowerDelegateSelector` 纯函数矩阵防漂移。规避：工具类型分层（`GodAction` vs `DebugAction`），校验/成本前置，命令入队。
+11. **位域/“假 union”无 schema、无尺寸断言** — 现象：字段顺序/对齐变化静默破坏旧档与跨平台。代表：`36:df.d_basics.xml:11001-11002`（位段按模式复用）、`df.world.xml:572` 注释“not a compound, beware of alignment problems”；共享上下文 A-01 要求 `size_of` 断言。规避：单一定义源 + 生成/手写 schema + `size_of` 与 CI 尺寸 diff；位域集中注册表。
+12. **分位阈值/参数依赖全局图，跨分辨率漂移** — 现象：同一算法 512²/1024²/2048² 产出的山比例不同；`find_threshold_f` 未传 ocean 时按全图而非陆地。代表：`26:worldengine/generation.py:112-113`、`simulations/basic.py:47-85`；25 的 `blobPower/linePower` 按格数查表（`heightmap-generator.ts:27-64`）。规避：分位阈值显式 `mask=land`；所有比例参数用分位/归一化；按格数缩放表进版本。
+13. **覆盖层量化/色阶与数值单位不匹配** — 现象：温度读数是 K，映射却按 °C；某值全图趋同或爆表。代表：`05` 温室项 10⁹ 错导致遥感读数异常（`DEEP_DIVE_climate_grid_simd_SUMMARY.md`）；02 温度以 263.15 K 起、05 以 −50..50 °C；04 `draw_precipitation` 彩色模式实际按湿度着色（`draw.py:545` FIXME）。规避：覆盖层描述符写死单位与映射范围；单点面板显示原始值+单位；加载期断言范围。
+14. **把覆盖层/标签当模拟状态持久化或每帧全量重画** — 现象：存档膨胀、切换图层卡顿、旧档包含渲染副本。代表：`25` 存档记录 5 存整页 SVG；`03:Manager.cs:2624-2661` 只在脏格集合上更新；`11` 5 s 烘焙。规避：覆盖层 `persist=false`；按 dirty chunk/事件刷新；图例/色带数据与字段解耦。
+15. **“程序化城市/建筑”随机用运行时 RNG 或可变全局** — 现象：同一地块每次读档/重载外观变化。代表：`19:architecture/language.rs:13-78` 用 `seed((lot.original_lot_id, ident))` 保证稳定；25 的四叉树间距退让需记录最终间距；33 命名独立随机源。规避：建筑随机全部按 `(city_id, lot_id, rule_id, salt)` 寻址；规则树/词表版本进 `ContentHash`。
+16. **只看 SUMMARY/文档就下手，忽略源码里的“静态缺陷”** — 现象：照搬了 27 的 `remove_social_rule` 误调 `add_rule`、11 的 `Parameter.ToJson` 只写首键、33 的 Harmony 字符串签名空枪等。代表：各项目 REPORT §12/“避坑”清单；本专题已对 20+ 份 REPORT 与 25+ 条源码锚点核验。规避：迁移前逐条对 `REPORT.md` 的“不要照抄”与 `notes/rejected/`。
+
+## 对自研 WorldBox-like 的行动项（Must / Should / Nice）
+
+> 工作量/风险按 1 人周估算；锚点为参考来源。
+
+### Must（P0，不做中后期返工）
+
+| 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
+|---|---|---|---|
+| M1 网格与分块契约 | 1024² 方形瓦片、1 格=4 m、64×64 逻辑区、32×32 派生块；写死 `CellFields` 16 B 预算与 `size_of` 断言 | 32 `docs/game-api-notes.md:15-32`；36 `df.block.xml:256-325`；共享上下文 A-01/A-03 | 低 / 风险：与 04 章字段协调 |
+| M2 步骤表生成器 + 子种子冻结 | `Vec<GenStep{id, run, seed_slot}>`；`seed = hash64(world_seed, stage_id)`；阶段计时/可单步重跑 | 25 `generation-pipeline.ts:38-85`；26 `generation.py:218-233`；06 `native_mapgen.rs:140-156` | 中 / 风险：步骤顺序成契约，改序要升 `generatorVersion` |
+| M3 粗格气候 256² + 双线性 + 4.3 ℃/km | 温度 = 纬度基温 + 高程递减；降水 = 风带扫掠/雨影（MAP 上限）；群系 5×26 或表驱动；`TEMP_DELTA_PER_KM=4.3` | 04 `climate/utils.lua:124-196`；25 `biomes-generator.ts:150-156`；03 `World.cs:2551-2646` | 中 / 风险：雨影/风带参数需对照真实地球回归（w01 教训） |
+| M4 填洼 + 降序 MFM/D8 汇流 + 河网 | priority-flood + 高程排序单趟 + 流量阈值（先标定 1024² 的 30/100 或分位）；`flow_dir` 1 B/格；大河水不蒸发 | 04 `calculate-waterflow.lua:51-367`；25 `river-generator.ts:240-329`；16 `sim/mod.rs:1474-1500`；01 水文阈值 | 中高 / 风险：平局/湖泊收敛；需金样测试 |
+| M5 单一写入口 + 脏区/版本号 + 四级重算 | `TerrainEdit` 命令 → setter（dirty/邻接/统计）→ T0/T1（去抖 ≤300 ms，可取消）/T2/T3（快照回滚）；快照期间禁存档 | 12 `Tile.java:240-299,609-705`；25 `map-restoration.ts:65-144`；01 `water-recomputation.ts:11` | 中高 / 风险：T1 有界范围正确性需原型调参 |
+| M6 命令式撤销/重做 | `EditCmd{before, after}` + 逆补丁；栈上限 100；世界代际/读档/换种子清栈；结构编辑走 Plan diff | 25 `paint-editor.ts:51-63`；19 `cb_planning/src/lib.rs:489-568`；20 `SnapshotDelta.cpp:5-75` | 中 / 风险：派生字段必须全进 patch，否则撤销不完整 |
+| M7 覆盖层注册表 + 7 个必需图层 | OverlayDesc{source, kind, quantizer, palette, granularity, update, debug}; 先做海拔/温度/湿度/资源/文化/冲突/疆域；GPU LUT 或分块纹理 | 02 `overlay.rs:38-106`；04 `map-modes.lua:18-40`；03 `Manager.cs:34-77`；05 `planet.zig:182-188` | 中 / 风险：冲突/疆域数据源需与专题 08 对齐 |
+| M8 命名系统（中文名基 + 语义两步 + 盐值去重） | `Meaning{pattern, tokens, origin, salt}` + `NameBase`（33 中文词池）+ `seededRandom` 纯函数 + 每实体独立流 + taken 集合 + 三级去重 | 25 `meanings.ts:163-196`、`toponyms-generator.ts:289-322`；33 `ZhuluChineseNameService.cs:143-160`、`ChineseNames.json` | 中 / 风险：词库整理与测试；需定义哪些名字可锁 |
+| M9 地图导入/导出 | PNG 8/16-bit 高度图 + JSON sidecar（seaLevel/elevRange/version/fingerprint/palette）+ 三工作流向导 + 校验/预览；导出 PNG/JSON/GeoJSON | 04 `world-loader.lua:103-415`；w01 `thread-15/17`；25 `export.ts:997-1009`；26 `imex/__init__.py:52-167` | 中 / 风险：无 sidecar 的第三方图需用户确认 |
+| M10 调试可视化与验收基线 | 每阶段 `--dump-heatmap`（4 个 debug 通道即可）、F3 单点面板（原始值+单位）、固定种子金样图、管线耗时；调试工具与正式工具类型分离 | 04 `world.lua:12-36`；05 `play.zig:986-1046`；03 `InfoPanelScript.cs:20-1277`；02 `action.rs:110-143` | 低中 / 风险：无 |
+
+### Should（P1，显著提升质量/效率）
+
+| 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
+|---|---|---|---|
+| S1 规则/模板笔刷与原版地形编辑 | 高度模板 DSL（Hill/Range/Trough/Strait/Mask）+ 笔刷 `0.5+0.5cos(d/R·π)` + Keep/Erase/Risk 三模式 | 25 `heightmap-generator.ts:87-365`；01 `terrain-editing.ts:74-76`；25 `heightmap-editor.ts:443-507` | 中 / 风险：模板/格数缩放表 |
+| S2 图层/分块渲染优化 | 64×64 区块纹理；`ChunkMesh`/SpriteCache 思路；terrain 与 overlay 同块脏；视口只物化标签/图标 | 12 `FloorRenderer.java:35-58`；03 `Manager.cs:2624-2661`；25 `viewport-renderer.ts:58-130` | 中 / 风险：Bevy 管线需原型验证 |
+| S3 程序化聚落外观 | 城市中心选址（四叉树间距 + 评分 + `lock`）+ 人口分组（capital/city/town/village/hamlet/fort…）+ 2D 规则铺块（道路/建筑/装饰），随机 `(city_id, lot_id, rule_id)` | 25 `burgs-generator.ts:106-182,545-630`；19 `architecture/language.rs:13-78`、`architecture_rules.yaml` | 中高 / 风险：规则艺术/资产量 |
+| S4 河流/湖泊与编辑耦合 | 河口反推拓扑、可通航、湿地；编辑后仅沿 `flow_dir` 下游重算；湖面缓升 5 s/0.25 s 步 | 04 `gen-rivers.lua:41-109`；01 `water-recomputation.ts:101-193` | 中 / 风险：湖泊合并收敛 |
+| S5 命名级联与文化/语言切换 | NameBase 可切换重渲染；`after/own/salt` 级联；语言 id 随文化；旧名保留策略 | 25 `semantic-names.md:151-163,380-382`；03 `Language.cs`；27 `tracery.py` | 中 / 风险：改名/重名与 UI 撤销 |
+| S6 数据视图/覆盖层扩展 | 气候（1/7 月温度/降水/风）、柯本、人口/繁荣/开发、宗教/语言/外交/贸易、迁移压力、流域、板块 | 04 `map-modes.lua`（44 模式）；03 `PlanetOverlay`（40+）；02 `overlay.rs`（6 层） | 低中 / 风险：每个图层需定义数据源与 LUT |
+| S7 跨地图/跨版本迁移 | 显式 `saveVersion` + 迁移链 + 生成指纹守卫 + 迁移只在加载时一次、不重跑生成器、不改用户数据 | 25 `auto-update.ts:131-180`、`docs/architecture/architecture.md:545-552`；01 `generation-fingerprint.ts:45-111` | 中 / 风险：与专题 12 存档契约一致 |
+
+### Nice（P2，有余力再做）
+
+| 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
+|---|---|---|---|
+| N1 两级 Voronoi/区域派生层 | `grid→pack` 仅用于宏观社会量（文化/国家/省/市场腹地）或地图编辑器导出；`delaunator` + 半边结构；存档只存 points/boundary | 25 `grid-generator.ts:31-48`、`pack-generator.ts:17-65`；37 `_extracted/38.md:23-53` | 中高 / 风险：与方形核心的映射成本 |
+| N2 球面世界（二阶段） | 测地球（05）或 cube-sphere（37）替代平面；拓扑无关邻居接口（w01）；只改坐标/邻接/渲染，不动规则 | 05 `utils.zig:66-195`；04 `world.lua:46`；37 `_extracted/42.md:18-30` | 高 / 风险：存档/寻路/渲染全改 |
+| N3 3D/高程烘焙外观 | 渲染期噪声侵蚀外观（非水力模拟）、hillshade/卫星视图 | 25 `erosion-bake.ts:1-60`；26 `draw.py:380-494` | 中 / 风险：只影响视觉 |
+| N4 地图协作文本/Mod 数据层 | 名基/群系/高度模板/覆盖层定义/商品表全部进 `options.map` 或数据文件；zod/强类型 schema 校验 | 25 `options-model.ts:45-60`、`configuration.md:5-17`；02 `assets.rs:182-411` | 中 / 风险：数据校验与内容版本 |
+

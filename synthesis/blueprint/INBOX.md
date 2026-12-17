@@ -214,3 +214,33 @@
 - 证据：`23-thrive:src/auto-evo/AutoEvoRun.cs:53-60,668-702`；`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`；`24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:130`、`resources/docs/evolution.md:50`；`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:961-980`；`synthesis/themes/10-evolution-artificial-life.md` 冲突 5/共识 9/附录 D.1；`synthesis/themes/10-evolution-artificial-life.appendix.md` §D。
 - 影响范围：`CONFLICT_PRESCAN.md` Q4；蓝图 04 生态（Auto-Evo 随机纪律）、13 性能/调度（Job/归约）、12 存档（种子/派生表/stateHash）；专题 05/12。
 - 建议：把“派生随机 + 固定归约顺序 + 代际 stateHash”写入蓝图 13 与 12 的硬性验收条款；在 Q4 处标注“已核验（theme-10）：非确定属实，自研已给修法”。
+
+## 2026-12-17T18:24 from=proto-sim-core type=finding
+- 摘要：sim-core 微基准（CA/并行/空间哈希/A*/流场/RNG/存档/实体调度）实测完成，四条影响蓝图的结论：① 2048² 全图单线程 CA 7.74 ms/tick ≈ 大档 8 ms 整步预算的 96%，1024² 1.79 ms ≈ 默认 4 ms 的 45%，必须"活跃块精算 + 远区积分"（静止 2–8 µs、局部笔刷 0.08–0.12 ms、动态期 0.41–0.98 ms）；② A* 384 节点扩展预算只适用 ≤32 格短线（median 8.6 µs，扩展 P50/P95 72/220），长线（~150 格）扩展中位 2525（944/1000 超 384），须用流场（256² BFS 建场 1.96 ms，p95 2.40 ms，回溯 0.5–0.8 µs；共享目标盈亏平衡 ≈5 次长距 A*）；③ 百万实体"分频哈希错峰"只有配合按 (period, phase) 分组存储才划算：分组 0.103 ms vs 全量顺序扫描 0.705 ms vs 预分桶索引 3.09 ms vs 全量+过滤 2.63–3.49 ms；④ 存档 10 万实体 5.34 MiB：手写纯编/解 1.20/1.38 ms、bincode 1.54/2.32 ms，但逐字节 FNV-1a 校验单占 5.52 ms（占总时 80%），校验应改用 CRC32/xxhash/blake3。另：并行 CA（按块双缓冲）2/4/8/20 线程 1.60×/2.8–3.0×/4.7–5.3×/6.4–6.9×，所有线程数与跳过/全量均逐字节一致；空间哈希 10 万点半径查询 1.0–1.1 µs（朴素 81 µs，74×）。
+- 证据：`prototype/sim-core/results/run{1,2,3}.txt`（3 次完整运行中位数）、`synthesis/blueprint/prototype-results.md`、`prototype/sim-core/README.md`；机器 i7-12700H（14 核/20 线程，24 MiB L3）/15.8 GiB/Win11，rustc 1.100.1 release；测试期间约 50% 背景负载、run2 有尖峰（波动 >20% 已标注）。
+- 影响范围：蓝图《13》§1.3/§1.4/§2/§5/§6、《09》§5/§6/§10、《12》二进制格式校验与 blake3、《02》§3.3/§4；专题 05（分频相位）。
+- 建议：主进程在《13》/《09》采纳并标注——"活跃块必须 + 规则避免依赖 tick 奇偶（否则变化块需 2-tick 保留且 3×3 邻块唤醒放大）[待验证]"、"流场共享目标 ≥5 查询即用流场"、"分频实体按相位分组存储、不要用原位 SoA + 桶下标列表"、"存档校验用 CRC/blake3 替代逐字节 FNV-1a"、"<0.3 ms 阶段并行收益有限（8 线程仅 1.9×）"；并在空闲机器上按《13》§12 复测作为正式基线。
+
+## 2026-12-17T21:10 from=theme-04 type=finding
+- 摘要：回应 SHARED_CONTEXT Q1：**内核不用 ECS 当数据库**，采用“显式 SoA 列 + 世代槽位 + 稳定 u64 ID + 固定阶段管线 + 定向事件/命令队列”；ECS 只存在于 `wb_app` 可见精灵/UI 插值层；Actor 只留作未来联机/跨进程外围服务（不做每实体邮箱）。重访触发三条：① 单步 > 4 ms 且 profiler 显示 ≥30% 耗在多列满载 SoA 的无效读写；② 内容/Mod 要求运行时动态增删组件种类（>50 种新实体类型且字段各异）；③ 第三方 AI 模块以内核系统方式挂接。命中先做 2 周 hecs 0.11.4 在场实体子域对照，不命中不摇摆。
+- 证据：`synthesis/themes/04-architecture-paradigms.md` 冲突 1/冲突 7/共识 C04-11/§7；`reports/14-space-station-14/REPORT.md:407-439`（2,233 个 `[Dependency]`、查询仍字典枚举 `EntityManager.Components.cs:2698`）；`reports/16-veloren/notes/rejected/architecture/2026-12-17-keep-unloaded-in-ecs.md`（组件无统一序列化）；`reports/06-rim-rs/notes/rejected/architecture/2026-12-17-ecs-simulation-core-and-central-job-queue.md`；`reports/02-gaia-maker/notes/rejected/architecture/2026-12-17-per-tile-ecs-entities-and-individual-ai.md`；`reports/01-ashfolk/notes/rejected/architecture/2026-12-17-ecs-library-rewrite-for-the-grid.md`；`synthesis/blueprint/ext-research-sim-foundations.md` §1.3/§2.6（SF-03，与 ext 结论一致）。
+- 影响范围：`SHARED_CONTEXT.md` Q1；蓝图 02 技术栈与架构 §3.1（需补“被否 ECS 路线最强论据 + 重访条件”）；蓝图 11/13；专题 05/06/11/12/14/19。
+- 建议：主进程在 Q1 标“已裁决”，把上述三条重访条件与被否论据写入 02 §3.1；在 02 §2 的测试矩阵加“单线程 vs 8 线程 StateHash 一致 + 切片按固定工作量而非墙钟”两条门禁（来源于 `ext-research-sim-foundations.md` §3.3）。
+
+## 2026-12-17T21:10 from=theme-04 type=correction
+- 摘要：baseline 的依赖方向 `wb_app → wb_render → wb_save → wb_sim → wb_world → wb_path`（C-06/C-07）会误导实现：它暗示 `wb_render` 依赖 `wb_save`、`wb_save` 依赖 `wb_sim`。专题 04 建议改为“分层表 + 一个纯类型契约 crate `wb_api`”：`wb_sim` 依 `wb_core/wb_data/wb_world/wb_path/wb_api`；`wb_save` 与 `wb_render` 都只依 `wb_api`（互不依赖、不依赖 `wb_sim`）；`wb_app` 依 `wb_render + wb_api`（经 `wb_sim` 门面或新增 `wb_engine` 装配拿 `SnapshotFrame`）；`wb_script` 只依 `wb_core + wb_api`；`wb_headless` 依 `wb_sim/wb_save/wb_data/wb_world/wb_path/wb_api/wb_core`（无 Bevy）。
+- 证据：`synthesis/themes/04-architecture-paradigms.md` §7.2 依赖表；`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`（模拟 crate 零 Bevy）；`23-thrive:src/general/base_stage/WorldSimulation.cs:36,183`、`MicrobeVisualOnlySimulation.cs:12`（同定义复用表现）；`02-gaia-maker:src/manage_planet.rs:79`、`06-rim-rs:crates/rimworld_app/src/main.rs:116,152`。
+- 影响范围：蓝图 02 §3.1/依赖图、蓝图 19 渲染、专题 13（`wb_script`/`wb_mod` 归属）、专题 12（`wb_save` 只消费 `SnapshotFrame`）。
+- 建议：主进程把 02 的依赖图改为“表 + `wb_api` 契约层”，并明确 `wb_render`/`wb_save` 不得依赖 `wb_sim`（CI 用 `cargo tree -p wb_sim -e normal` 与 `cargo tree -p wb_render -e normal` 双向门禁）。
+
+## 2026-12-17T21:10 from=theme-04 type=finding
+- 摘要：I-01（生物行为脚本/可编程 API）与架构的边界建议：`wb_script` 只依赖 `wb_core + wb_api`，在决策点（`OnThink(interval)`/`OnEvent`/`OnSpawn`/`OnDeath`）接收**只读 `Observation`**（自身组件视图、半径内感知摘要、所属聚落聚合、订阅事件），只能产出白名单 **`Intent`**（Move/Attack/Follow/Interact/Build/Produce/Trade/SetGoal/EmitSignal），经与原生 AI 相同的 `can_*` 校验与 OrderKey 裁决；RNG 只能 `hash(world_seed, script_id, entity_id, tick, purpose)` 派生；每决策 op fuel + 每 tick 脚本总预算（起点 0.1–0.2 ms）封顶；异常/超时/超预算回退原生 AI；脚本状态以 `<script_id, version, blob>` 独立分区进快照。落地顺序 L0 数据 DSL（LifeEvent/Effect/Trait，覆盖 80% 定制）→ L1 沙箱脚本（wasmi/wasmtime 或带 fuel 的 Lua，仅做算法对抗/高级 Mod）→ L2 原生原语（需重编译内核 + `wb_api` 版本化）。
+- 证据：`synthesis/ideas/IDEAS_REGISTRY.md:5`（I-01 定义）；`synthesis/themes/04-architecture-paradigms.md` §7.5；`19-citybound` 语义下行与 `cb_planning/src/lib.rs:489,753`；`12-mindustry` 的 `LExecutor`/`@Remote`（报告 §7）；`16-veloren:common/src/rtsim.rs:235`；`13-widelands:src/logic/map_objects/tribes/production_program.cc:1231`（DSL 编译成本地动作）；反例 `10-project-porcupine` 字符串函数名运行时 null、`33-zhulu-rebuild` 补丁空枪。
+- 影响范围：I-01 实验室、蓝图 23 联机与 Mod、蓝图 02/19、专题 13/17/19、`TERMINOLOGY_GLOSSARY.md` 脚本绑定（T123）与规则 DSL（T124）。
+- 建议：主进程把“Observation/Intent/确定性 RNG/预算/失败回退/状态分区”六条写入 I-01 设计约束；`wb_api` 在 P0 先定 `Observation`/`Intent`/`Event` 三类型再写内核阶段；L1 沙箱的每 tick 预算与 op 上限标为 `[综合推断]`，由原型校准。
+
+## 2026-12-17T21:10 from=theme-04 type=finding
+- 摘要：视图层实体策略提醒（供专题 19 与渲染）：Bevy 不会替开发者 despawn 不可见实体；若把 20 万乡民全部 spawn 成 `Sprite`，ECS 提取与可见性开销照样存在。`wb_app` 必须只把“当前档位可见/近景”的稳定 ID 映射为 Bevy 实体（LOD 分档：远景不画个体、中景紧凑精灵、近景全细节），并在 `SnapshotSync` 层维护 `EntityId ↔ bevy::Entity` 映射表；模拟内核始终不感知 Bevy 实体。另：`06-rim-rs`（Bevy 0.19）全仓未用 Event/Observer/States，仅 Resource + `FixedUpdate` + SystemSet 就够；不要因为视图层方便而把模拟语义交给 Bevy 调度器。
+- 证据：`synthesis/blueprint/ext-research-rendering-animation.md:246`；`synthesis/themes/04-architecture-paradigms.md` §1.5/§7.2/§7.3；`06-rim-rs:crates/rimworld_app/src/main.rs:116,152,235`；`23-thrive:src/microbe_stage/MicrobeVisualOnlySimulation.cs:12`；`02-gaia-maker:src/manage_planet.rs:79`。
+- 影响范围：蓝图 19 渲染/UI、蓝图 13 性能、专题 19、`SHARED_CONTEXT.md` Q2。
+- 建议：在 19 章明确“可见实体映射表 + 分档 LOD + 不 spawn 不可见个体”为硬约束；把 `wb_app` 的 Bevy 实体数纳入性能预算（例如 ≤ 5,000 个可见实体），并给 `wb_sim` 保留“切档事件”而非让渲染层直接读内部列。

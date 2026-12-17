@@ -4,7 +4,7 @@
 
 ## 一句话结论
 
-自研采用“三层生态”：预设物种目录 + 可遗传表型参数变异撑起数百物种，月度演替场给承载力，只对离屏区域做年度/代际批处理的 Auto-Evo-lite（生态位树 + 能量预算 + 定向小预算突变）；随机一律按 `hash(worldSeed, 用途, 代, 区域, 物种)` 派生，GPU 仅做视觉物理层。
+采用三层生态：预设物种目录+可遗传表型变异承载数百物种，月度演替场给承载力，离屏区域年度批处理做 Auto-Evo-lite（生态位树+能量预算+定向小突变）；随机按 `hash(worldSeed,用途,代,区域,物种)` 派生，GPU 仅视觉物理层。
 
 ## 执行摘要（≤600 字）
 
@@ -110,7 +110,7 @@
 
 ### 共识 10：LOD、分频、错峰是让“成千上万物种/个体”活下来的唯一手段
 
-- **机制**：16-veloren 离屏 NPC 按 `(actor.seed + tick) % 10` 错峰、累计 10 tick 的 dt 后并行思考，`Architect` 每 32 tick 补员（`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,129`、`rtsim/src/rule/architect.rs:20-40`）；06-rim-rs 的 `update_rate` 视野内 1–5 tick、视野外 15 tick（`06-rim-rs:crates/rimworld_sim/src/camera.rs:84-90`）；04-songs-of-foss 把省份按经度登记到 86,400 个 tick 槽，每 tick 只结算当前槽（`04-songs-of-foss:sote/game/entities/world.lua:137-148`，`ticks_per_hour=120, ticks_per_month=86400` 见 `772-773`）；03-worlds 用 `CalculateNextUpdateDate` 把格级人口的更新跨度拉到 5 年～约 16 万年自适应（`03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2265-2300`）；23-thrive Auto-Evo 单步目标 5–20ms，单步 >0.4s 告警，`FullSpeed` 并发上限 1000 步（`23-thrive:src/auto-evo/AutoEvoRun.cs:673`，`AutoEvoRun.cs:566-577`）；24-alien 以 `timestep %3 / %6 / %10 / %100` 分相（`source/Data/EngineConstants.h:7-29`）。
+- **机制**：16-veloren 离屏 NPC 按 `(actor.seed + tick) % 10` 错峰、累计 10 tick 的 dt 后并行思考，`Architect` 每 32 tick 补员（`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,129`、`rtsim/src/rule/architect.rs:20-40`）；06-rim-rs 的 `update_rate` 视野内 1–5 tick、视野外 15 tick（`06-rim-rs:crates/rimworld_sim/src/camera.rs:84-90`）；04-songs-of-foss 把省份按经度登记到 86,400 个 tick 槽，每 tick 只结算当前槽（`04-songs-of-foss:sote/game/entities/world.lua:137-148`，`ticks_per_hour=120, ticks_per_month=86400` 见 `772-773`）；03-worlds 用 `CalculateNextUpdateDate` 把格级人口的更新跨度拉到 5 年～约 16 万年自适应（`03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2265-2300`）；23-thrive Auto-Evo 单步目标 5–20ms，单步 >0.4s 告警，`FullSpeed` 并发上限 1000 步（`23-thrive:src/auto-evo/AutoEvoRun.cs:673`，告警阈值见 `simulation_parameters/Constants.cs:1690`）；24-alien 以 `timestep %3 / %6 / %10 / %100` 分相（`source/Data/EngineConstants.h:7-29`）。
 - **为什么**：生态/人口/演化各变量的时间尺度相差 3–6 个数量级（tick ↔ 年 ↔ 千年），等频更新必然浪费；错峰避免同刻尖峰。
 - **代价**：跳帧更新必须配“累计 dt/离散概率”或“按相位推进整步”，否则会改变行为速率（16-veloren 用 `last_ticks` 累计，`npc_ai/mod.rs:106-150`）；错峰用运行期 `rand()%N` 会破坏确定性。
 - **适用条件**：所有系统；建议自研在 P0 就有一张“频率表”（见 §算法 10.10）。
