@@ -15,7 +15,7 @@
 | Water Gatherer’s Hut | `amazons_water_gatherers_hut` | Small Buildings | production | 1 granite, 3 log, 1 rubber | water |  | Draws water out of the rivers and lakes. |
 | Wilderness Keeper’s Tent | `amazons_wilderness_keepers_tent` | Small Buildings | production | 1 log, 2 rope |  |  | Breeds fish and game to renew food resources. |
 | Woodcutter’s Hut | `amazons_woodcutters_hut` | Small Buildings | production | 4 log | log |  | Fells trees in the surrounding area and processes them into logs. Can be enhanced to: Rare Tree Cutter’s Hut |
-| Rare Tree Cutter’s Hut | `amazons_rare_tree_cutters_hut` | Small Buildings | production |  | balsa, ironwood, rubber |  | Harvests rare trees in the surrounding area. Delivers ironwood, balsa and rubber. Can be enhanced from: Woodcutter’s Hut |
+| Rare Tree Cutter’s Hut | `amazons_rare_tree_cutters_hut` | Small Enhanced Buildings | production |  | balsa, ironwood, rubber |  | Harvests rare trees in the surrounding area. Delivers ironwood, balsa and rubber. Can be enhanced from: Woodcutter’s Hut |
 | Cassava Root Cooker | `amazons_cassava_root_cooker` | Medium Buildings | production | 4 granite, 2 log, 2 rope | amazons_bread | 4 cassavaroot, 8 water | Bakes bread from cassava root. |
 | Charcoal Kiln | `amazons_charcoal_kiln` | Medium Buildings | production | 4 granite, 1 ironwood, 2 log | coal | 8 log | Burns logs into charcoal. |
 | Chocolate Brewery | `amazons_chocolate_brewery` | Medium Buildings | production | 1 balsa, 1 granite, 2 log, 2 rubber | chocolate | 4 cocoa_beans, 8 water | Brews chocolate for soldier training. |
@@ -33,14 +33,14 @@
 | Warehouse | `amazons_warehouse` | Medium Buildings | warehouse | 3 balsa, 5 log, 3 rope, 1 rubber |  |  | Your workers and soldiers will find shelter here. Also stores your wares and tools. |
 | Warriors’ Dwelling | `amazons_warriors_dwelling` | Medium Buildings | military | 4 granite, 3 ironwood |  |  | Garrisons soldiers to expand your territory. |
 | Warriors’ Gathering | `amazons_warriors_gathering` | Medium Buildings | training | 2 balsa, 1 gold, 2 granite, 2 ironwood, 3 log, 2 rope, 5 rubber | amazons_soldier | 2 amazons_bread, 5 chocolate, 4 fish, 4 meat, 3 spear_hardened, 3 spear_stone_tipped | Trains soldiers in Attack up to level 2. Equips the soldiers with all necessary weapons. |
-| Observation Tower | `amazons_observation_tower` | Medium Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Tower |
+| Observation Tower | `amazons_observation_tower` | Medium Enhanced Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Tower |
 | Cassava Plantation | `amazons_cassava_plantation` | Big Buildings | production | 2 granite, 4 log, 2 rope | cassavaroot |  | Sows and harvests cassava. |
 | Cocoa Farm | `amazons_cocoa_farm` | Big Buildings | production | 2 granite, 4 log, 2 rubber | cocoa_beans |  | Cultivates cocoa that is needed to brew chocolate drinks. |
 | Fortress | `amazons_fortress` | Big Buildings | military | 5 granite, 6 ironwood, 2 log, 1 quartz, 2 rubber |  |  | Garrisons soldiers to expand your territory. Can be enhanced to: Fortification |
 | Market | `amazons_market` | Big Buildings | m | 3 balsa, 2 granite, 4 log, 1 quartz, 3 rope, 3 rubber |  |  | A market enables trading with other tribes. |
 | Tapir Farm | `amazons_tapir_farm` | Big Buildings | production | 5 log, 2 rope | amazons_tapir | 8 cassavaroot, 8 water | Breeds tapirs for adding them to the transportation system. |
 | Training Glade | `amazons_training_glade` | Big Buildings | training | 3 gold, 2 granite, 4 ironwood, 5 log, 2 quartz, 2 rope, 4 rubber | amazons_soldier | 6 amazons_bread, 2 armor_wooden, 2 boots_hero, 2 boots_sturdy, 2 boots_swift, 6 chocolate, 5 fish, 2 helmet_wooden, 5 meat, 2 protector_padded, 2 vest_padded, 2 warriors_coat | Trains soldiers in Evade, Defense and Health. Equips the soldiers with all necessary equipment and armor parts. |
-| Fortification | `amazons_fortification` | Big Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Fortress |
+| Fortification | `amazons_fortification` | Big Enhanced Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Fortress |
 | Gold Digger Dwelling | `amazons_gold_digger_dwelling` | Mines | production | 4 log, 1 rope | gold_dust | 3 ration, 10 water | Washes gold dust out of the ground in mountain terrain. |
 | Stone Mine | `amazons_stonemine` | Mines | production | 4 log, 1 rope | granite, quartz | 8 ration | Digs granite and quartz out of the ground in mountain terrain. |
 | Port | `amazons_port` | Ports | warehouse | 3 balsa, 2 gold, 2 granite, 4 log, 1 quartz, 3 rope, 3 rubber |  |  | Serves as a base for overseas colonization and trade. Also stores your soldiers, wares and tools. |

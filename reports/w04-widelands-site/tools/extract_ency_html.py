@@ -30,21 +30,20 @@ def clean(s):
 
 def parse_buildings(h):
     recs = []
-    for m in re.finditer(r'<div class="size-(\w+)">(.*?)(?=<div class="size-|<div class="type-|</form>|$)', h, re.S):
-        block = m.group(2)
+    for tm in re.finditer(r'<table class="help">(.*?)</table>', h, re.S):
+        block = tm.group(1)
         cap = re.search(r"<caption[^>]*>([^<]*)</caption>", block)
-        caption = cap.group(1).strip() if cap else m.group(1)
+        if not cap:
+            continue
+        caption = cap.group(1).strip()
         for rm in re.finditer(r'<tr class="[^"]*type-(\w+)" id="([^"]+)">(.*?)</tr>', block, re.S):
             typ, iname, row = rm.group(1), rm.group(2), rm.group(3)
             tds = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
             if len(tds) < 5:
                 continue
-            name = clean(re.search(r"<a [^>]*>(.*?)</a>", tds[0], re.S).group(1)) if re.search(r"<a ", tds[0]) else clean(tds[0])
-            name = re.sub(r"\s*\(img:.*$", "", name)
-            # name cell contains name text then img alt; use first text node
             raw0 = re.sub(r"<img[^>]*>", "", tds[0])
             name = clean(re.search(r"<a [^>]*>(.*?)</a>", raw0, re.S).group(1)) if "<a " in raw0 else clean(raw0)
-            desc = clean(re.sub(r'<div class="small scripting">.*?</div>', "", tds[1], re.S))
+            desc = clean(re.sub(r'<div class="small scripting">.*?</div>', "", tds[1], flags=re.S))
             cost = [(int(n), w) for n, w in re.findall(r'(\d+) x <img[^>]*alt="([^"]+)"', tds[2])]
             prod = re.findall(r'<img[^>]*alt="([^"]+)"', tds[3])
             store = [(int(n), w) for n, w in re.findall(r'(\d+) x <img[^>]*alt="([^"]+)"', tds[4])]

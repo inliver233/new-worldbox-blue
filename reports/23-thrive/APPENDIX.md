@@ -36,7 +36,7 @@
 | `PatchSnapshot` | `src/microbe_stage/Patch.cs`（结构定义） | `BiomeConditions`, `SpeciesInPatch`, `RecordedSpeciesInfo`, `EventsLog`, `ActivePatchEvents` | 用于历史/逐代对比 |
 | `BiomeConditions` | `src/microbe_stage/BiomeConditions.cs:16-115` | `compounds`（基准）, `current`/`average`/`maximum`/`minimum`（`DictionaryWithFallback`）, `Pressure`, `Depth`, `StartingSunlightValue`, `StartingTemperatureValue`, `WaterSurfaceLevel` 等 | 后四个字典未设时回退到 `compounds` |
 | `WorldGenerationSettings` | `src/general/WorldGenerationSettings.cs` | 地图大小、温度、`LAWK`、`AIMutationMultiplier`、`PlayerAutoEvoStrength`、`CompoundDensity`、`DayNightCycleEnabled`、日长、起始条件 | 由 `NewGameSettings`/存档持有 |
-| `GameWorld` | `src/general/GameWorld.cs` | `gameSpeed (GameSpeed)`, `WorldTimedEffects`, `worldEffects (List<IWorldEffect>)`, `GenerationHistory`, `TotalPassedTime`, `LightLevel`, `RunAutoEvoDuringGamePlay`, `AutoEvoExternalEffects`, `autoEvoRuns`, `WorldSeed` | 领域根；`_Process`/`ProcessAutoEvo` 等 |
+| `GameWorld` | `src/general/GameWorld.cs` | `TimedEffects (TimedWorldOperations)`（第 200 行）、`LightCycle (DayNightCycle)`（第 202 行）、`GenerationHistory`、`TotalPassedTime`、`TimedEffects.effects (List<IWorldEffect>)`、`AutoEvoExternalEffects`、`autoEvo (AutoEvoRun?)`、`WorldSettings`、`WorldSeed` 等 | 领域根；`Process(delta)` 只推进 `LightCycle.Process`（第 382-385 行）；`OnTimePassed` 推进时间并跑 `TimedEffects`（第 534-540 行）；`UpdateGlobalLightLevels`（第 1062 行） |
 | `WorldSeed` | `src/general/WorldSeed.cs` | `seed (ulong)`, `Domain` 枚举（`GameWorld` 等） | `Derive` 为子系统派生 |
 | `RunResults` | `src/auto-evo/RunResults.cs:33-61` | `results (ConcurrentDictionary<Species, SpeciesResult>)`, `micheByPatch`, `readonlyMicheByPatch`, `ExternalEffects` | `SpeciesResult`：`NewPopulationInPatches`, `OldPopulationInPatches`, `MutatedProperties`, `SpreadToPatches`, `NewlyCreated`, `SplitOff`, `SplitFrom`, `SplitOffPatches`, `EnergyResults` |
 | `MichePopulation.WorkingMemory` | `src/auto-evo/simulation/MichePopulation.cs:452-460` | 多个 `List`/`Dictionary` 工作集 | 每线程/每模拟复用，避免分配 |
@@ -252,7 +252,7 @@ Godot SceneTree._Process(delta)                (帧级，可变步长)
    │      ├─ OnProcessFixedLogic(fixedDelta)    MicrobeWorldSimulation.cs:419-446
    │      │   ├─ UpdateSystems（生成的并行时间槽；含 ProcessSystem、MicrobeAISystem、MicrobeMovementSystem、CompoundAbsorptionSystem…）
    │      │   ├─ if elapsedSinceCloudUpdate >= CloudUpdateInterval (0.04s)  QueueCloudUpdates()
-   │      │   └─ TimedWorldOperations.OnTimePassed(delta)  每 WorldEffectInterval 调各 IWorldEffect
+   │      │   └─ （世代级世界效果不在此处：仅 GameWorld.OnTimePassed → TimedWorldOperations 在编辑器时间跳跃时运行）
    │      ├─ ApplyRecordedCommands / 删除队列 / PhysicsBodyCreation
    │      └─ DebugGuard / CheckWorldConsistency（debug 时抽样）
    ├─ ProcessFrameLogic(delta)                  WorldSimulation.cs:340-356
@@ -379,8 +379,8 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | 36 | gameplayPopulations 覆盖层 | `src/microbe_stage/Patch.cs:431-460` | 局内与模拟人口双账本 |
 | 37 | `AlterSpeciesPopulation` | `src/general/GameWorld.cs:642-682` | 记录外部效果而不是直接改 |
 | 38 | 世界效果注册顺序 | `src/general/GameWorld.cs:73-108` | 光合→火山→…→patch events 最后 |
-| 39 | `TimedWorldOperations.OnTimePassed` | `src/general/TimedWorldOperations.cs:46-92` | 按间隔调用 |
-| 40 | `IWorldEffect` 接口 | `src/general/world_effects/IWorldEffect.cs:7-23` | ToJSON/FromJSON/OnPatchEvent |
+| 39 | `TimedWorldOperations.OnTimePassed` / `RegisterEffect` | `src/general/TimedWorldOperations.cs:46-92` | 仅在 `GameWorld.OnTimePassed`（编辑器时间跳跃）时顺序调用全部 `IWorldEffect`；`RegisterEffect(last=false)` 插到倒数第二位 |
+| 40 | `IWorldEffect` 接口 | `src/general/world_effects/IWorldEffect.cs:6-24` | 只有 `OnRegisterToWorld`/`OnTimePassed`；继承 `IArchivable` 实现显式写读 |
 | 41 | `PhotosynthesisProductionEffect` | `src/general/world_effects/PhotosynthesisProductionEffect.cs:48-144` | 0.8/1.2 修饰与 0.000012f |
 | 42 | `CompoundDiffusionEffect` | `src/general/world_effects/CompoundDiffusionEffect.cs:52-205` | 最多半数差额均分 |
 | 43 | `PatchEventsManager` | `src/general/world_effects/patch_events/PatchEventsManager.cs:54-94` | 温度/光照事件 |

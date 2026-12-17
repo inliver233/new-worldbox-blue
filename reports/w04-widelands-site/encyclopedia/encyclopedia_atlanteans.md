@@ -32,7 +32,7 @@
 | Tower | `atlanteans_tower` | Medium Buildings | military | 4 granite, 2 log, 3 planks, 1 spidercloth |  |  | Garrisons soldiers to expand your territory. Can be enhanced to: High Tower |
 | Warehouse | `atlanteans_warehouse` | Medium Buildings | warehouse | 2 granite, 2 log, 2 planks, 1 quartz, 1 spidercloth |  |  | Your workers and soldiers will find shelter here. Also stores your wares and tools. It will help you to stabilize your economy. |
 | Weapon Smithy | `atlanteans_weaponsmithy` | Medium Buildings | production | 2 granite, 2 log, 2 planks, 1 quartz, 1 spidercloth | trident_double, trident_heavy_double, trident_light, trident_long, trident_steel | 8 coal, 8 gold, 8 iron, 8 planks | Forges tridents to equip the soldiers and to train their attack in the dungeon. |
-| High Tower | `atlanteans_tower_high` | Medium Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Tower |
+| High Tower | `atlanteans_tower_high` | Medium Enhanced Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Tower |
 | Blackroot Farm | `atlanteans_blackroot_farm` | Big Buildings | production | 2 granite, 4 log, 3 planks | blackroot |  | Sows and harvests blackroot. |
 | Castle | `atlanteans_castle` | Big Buildings | military | 1 diamond, 7 granite, 5 log, 4 planks, 1 quartz, 2 spidercloth |  |  | Garrisons soldiers to expand your territory. |
 | Farm | `atlanteans_farm` | Big Buildings | production | 2 granite, 3 log, 2 planks, 1 spidercloth | corn |  | Sows and harvests corn. |

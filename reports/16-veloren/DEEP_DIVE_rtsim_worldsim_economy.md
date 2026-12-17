@@ -657,7 +657,7 @@ pub fn tick(&mut self, dt: Duration, update_terrain: bool, mut metrics, server_c
 | rtsim 存档 | 每 60 秒墙钟 | `last_saved.elapsed()>60s` | `server/src/rtsim/tick.rs:540-547` |
 | 区块卸载扫描 | 每 16 tick，`k.x%4 + (k.y%4)*4 == tick%16` | 四分之一分片 | `server/src/sys/terrain.rs:329-352` |
 | 区块卸载滞回 | view_distance + `UNLOAD_THRESHOLD=2`，最低 `MIN_VD=6` | 防边界抖动 | `server/src/sys/terrain.rs:661-682`；`server/src/lib.rs:166-172` |
-| 节流网络更新 | `Tick(u64)` “doesn't account for dt” | — | `server/src/lib.rs:170-174` |
+| 节流网络更新 | `Tick(u64)` “doesn't account for dt” | — | `server/src/lib.rs:171-172` |
 | `PersistenceScheduler` | 每 10 秒墙钟 | `SysScheduler::every` | `server/src/lib.rs:459-462`；`server/src/sys/mod.rs:62-97` |
 | `RegionMap` | 每 tick | — | `server/src/lib.rs:1277-1285`；`common/src/region.rs:104` |
 
@@ -845,7 +845,7 @@ struct Npc {
 20. **`World::tick` 是空的**（`world/src/lib.rs:169-171`）：别指望 `World` 自己演化；所有运行期演化都在 rtsim/天气/持久化层。
 21. **`WorldFile` 只存 alt/basement**（`sim/mod.rs:485-561`）：加载后所有河流/湖泊/群系/站点/经济都重新计算；噪声库版本、参数、顺序任何改动都会让同 seed 地图变化（`sim/mod.rs:520-527` 明确“不检测 map 失效”）。自研要么存全量结果，要么像 Veloren 一样固定并版本化生成算法（bulk 版本号 + 缓存）。
 22. **`continent_scale_hack` 与 `grid_scale` 的耦合**：`scale` 同时影响大陆尺度、`grid_scale`、侵蚀步长缩放 `delta_t_scale`、河流形成频率 `mins_per_sec=1/scale²`（`sim/mod.rs:775-779,849-893`；`erosion.rs:243`）；源码 `FIXME: This is a hack!`（`sim/mod.rs:223-227`）。自研如调参要同时改所有依赖 scale 的公式，最好把缩放集中在配置派生函数里。
-23. **`MapConfig`/`MapSample` 渲染与 `WorldSim` 路径耦合**（`sim/map.rs:73-291`）：地图缩略图要全图遍历所有 chunk 调 `ColumnGen::get`（`sim/mod.rs:1779-1806`，`// TODO: Parallelize again.` 在 `:1831`）——大图生成小地图是 O(n_chunks) 且部分串行，注意生成耗时。自研可在 worldgen 时顺手输出小地图，避免启动时重算。
+23. **`MapConfig`/`MapSample` 渲染与 `WorldSim` 路径耦合**（`sim/map.rs:73-291`）：地图缩略图要全图遍历所有 chunk 调 `ColumnGen::get`（`sim/mod.rs:1779-1806`，`// TODO: Parallelize again.` 在 `:1832`）——大图生成小地图是 O(n_chunks) 且部分串行，注意生成耗时。自研可在 worldgen 时顺手输出小地图，避免启动时重算。
 24. **`SimChunk::get_biome` 阈值链硬编码**（`sim/mod.rs:2793-2824`），`savannah_hum_temp/taiga_hum_temp` 是局部数组；改群系需改代码而非数据。
 25. **`Civs::generate` 的选址 10000 次随机采样 + `attempt(5)` 重试**（`civ/mod.rs:1571-1604,273-275`）在默认 1024×1024 图上耗时不可忽视；`find_site_loc` 的 FIXME 指出有 `close_to_one_of` 时应该从附近 chunk 采样而非全图随机（`:1567-1570`）。自研应加空间局部性。
 26. **`Track` 与 `find_path` 的 A* 启发式可高估**：注释承认既有桥代价 1.0 覆盖多 chunk 时启发式可能非最优（`civ/mod.rs:1456-1461`）；对“路网最短路”要求严格的游戏应修正启发式或改用 Dijkstra。
@@ -853,7 +853,7 @@ struct Npc {
 28. **Anchor 链禁止**（`server/src/lib.rs:938-977`）：实体 A 锚定实体 B 且 B 又锚定实体时会被强行删 `Anchor` 并在 debug 下 `panic!`；设计“挂载/载具/骑乘/绑定实体”时要保证锚定深度 ≤1。
 29. **`to_delete` 的判定依据是“没有 `comp::Presence`”**（`server/src/lib.rs:986`）：Presence 是玩家专用组件；NPC 一旦所在区块卸载就会在同一个 tick 被删除并回写 `Simulated`。自研若引入“被玩家召唤/任务刷出的临时 NPC”，要用类似 `Anchor` 的机制保住它，否则玩家走远就消失。
 30. **`TerrainPersistence` 是实验特性**（`server/src/lib.rs:403-421`：“may break, be disabled, or otherwise change under your feet at any time”）：Veloren 的方块修改默认**不持久化**，重进世界（重启服务器）方块回到生成态；只有玩家角色数据（SQLite `server/src/persistence/` + 71 个迁移）持久化。自研若需“玩家改地形永久保留”，必须自己做“区块 diff 持久化（像 Veloren 的 terrain_persistence 思路：按 chunk 存 changed blocks + apply_changes）”，或至少把玩家建造的持久实体化。
-31. **`TimeScale` 不缩放 tick 计数与节流相位**（`common/state/src/state.rs:867-877`；`server/src/lib.rs:170-174` 注释“Note this doesn't account for dt”）：如果游戏有“暂停/加速”，所有 `tick % N` 的节流仍按墙钟 tick 走——加速 5× 时 rtsim AI 仍 3Hz（不是 15Hz），暂停时 `CleanUp` 等仍运行（但 dt=0 使数值不变）。自研若希望“加速即等比加速离屏模拟”，要把节流也改用累计游戏时间或让 `TimeScale` 进入 rtsim 的 phase 计算。
+31. **`TimeScale` 不缩放 tick 计数与节流相位**（`common/state/src/state.rs:867-877`；`server/src/lib.rs:171-172` 注释“Note this doesn't account for dt”）：如果游戏有“暂停/加速”，所有 `tick % N` 的节流仍按墙钟 tick 走——加速 5× 时 rtsim AI 仍 3Hz（不是 15Hz），暂停时 `CleanUp` 等仍运行（但 dt=0 使数值不变）。自研若希望“加速即等比加速离屏模拟”，要把节流也改用累计游戏时间或让 `TimeScale` 进入 rtsim 的 phase 计算。
 32. **无玩家在线时全图都在离屏模拟**：rtsim 的加载判定仅看 `ChunkStates`（由玩家 vd 驱动），因此**没有玩家在线或玩家在别处时所有 chunk 都未加载，全部 NPC 都在 `Simulated`**；这让“空服务器”时世界也能照常演化（`SimulateNpcs` 直线 + `NpcAi` 3Hz）——[推断] 自研单机版可照搬“无观察者时全图离屏模拟，只有镜头附近提升到 ECS”。
 
 ### 8.4 通用设计坑（来自 Veloren 文档注释与 TODO 汇总）

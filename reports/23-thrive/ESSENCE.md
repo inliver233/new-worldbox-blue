@@ -86,10 +86,10 @@
 - **对自研落点**：哪怕不用 Miche，也可用“地块产能 → 按适应度份额 → 人口 = 能量/成本”的三步模型。
 
 ### E11 环境是数据 + 定时效果；每代重新生成生态位树
-- **机制锚点**：`src/general/world_effects/IWorldEffect.cs:7-23`；`TimedWorldOperations.cs:46-92`；`GameWorld.cs:73-108`（注册顺序：光合→火山→氨→氮→patch events→patch events manager 最后→H2S→扩散→铁氧化→海雪→还原葡萄糖）；`PhotosynthesisProductionEffect.cs:48-144`；`CompoundDiffusionEffect.cs:52-205`；`PatchEventsManager.cs:54-94`；`DayNightCycle.cs:54-58`, `149-153`, `167-202`；`GenerateMiche.cs:95-256`（按 patch 资源条件挂分支）。
-- **设计洞察**：全局规则是可插拔的 `IWorldEffect` 列表，按固定等效顺序在固定间隔执行；环境变化不直接改树，Auto-Evo 每代重建 Miche 才“看到”新环境。
-- **可迁移模式/伪代码**：`every worldEffectInterval: foreach effect in order: effect.OnTimePassed()`；环境以基准字典 + 派生（current/average/min/max）表达（`BiomeConditions.cs:16-115`）。
-- **边界与代价**：`worldEffects` 顺序敏感（patch events manager 必须最后，否则同 tick 顺序错误）；新效果必须同时处理存档（`ToJSON/FromJSON`）与读档；每 tick 遍历所有 Patch 的成本随规模上涨。
+- **机制锚点**：`src/general/world_effects/IWorldEffect.cs:6-24`（只有 `OnRegisterToWorld` 与 `OnTimePassed`，且继承 `IArchivable`）；`TimedWorldOperations.cs:46-92`（`OnTimePassed` 顺序调用 + `RegisterEffect` 的 `last` 插入）；`GameWorld.cs:73-108`（注册顺序：光合→火山→氨→氮→6 个 patch 事件→patch events manager 最后→H2S 消耗→扩散→铁氧化→海雪→还原葡萄糖）；`GameWorld.cs:534-540`（`OnTimePassed` 只在编辑器时间跳跃/探索工具时调用）；`PhotosynthesisProductionEffect.cs:48-144`；`CompoundDiffusionEffect.cs:52-205`；`PatchEventsManager.cs:54-94`；`DayNightCycle.cs:78-82`, `149-155`, `167-170`（每帧 `Process`）；`GenerateMiche.cs:95-256`（按 patch 资源条件挂分支）。
+- **设计洞察**：世代级规则是可插拔的 `IWorldEffect` 列表，只在“5000 万年”时间跳跃时按固定顺序各跑一次；实时变化（昼夜光照）交给每帧的 `DayNightCycle` + `UpdateGlobalLightLevels`。环境变化不直接改 Miche 树，Auto-Evo 每代重建才“看到”新环境。
+- **可迁移模式/伪代码**：`onTimeJump(elapsed): foreach effect in order: effect.OnTimePassed(elapsed, total)`；环境以基准字典 + 派生（current/average/min/max）表达（`BiomeConditions.cs:16-115`）。
+- **边界与代价**：`TimedEffects` 注册顺序敏感（patch events manager 必须最后，`GameWorld.cs:84` 注释）；效果内部就是遍历所有 Patch 的全量扫描（只在时间跳跃时发生，所以规模变大后每次进入编辑器会更慢）；新效果必须实现 `IArchivable` 显式写读自身状态（`PatchEventsManager.cs:34-55`）。
 - **对自研落点**：用“每日/每季”调度器驱动季节、灾害、资源再生；每个效果声明读写哪些数据，便于调度与分析。
 
 ### E12 世代级时间跳跃 + 编辑器作为“回合边界”

@@ -30,11 +30,11 @@
 | Tower | `barbarians_tower` | Medium Buildings | military | 7 blackwood, 4 granite, 1 log |  |  | Garrisons soldiers to expand your territory. |
 | Warehouse | `barbarians_warehouse` | Medium Buildings | warehouse | 2 blackwood, 2 granite, 3 grout, 3 log, 1 reed |  |  | Your workers and soldiers will find shelter here. Also stores your wares and tools. |
 | Wood Hardener | `barbarians_wood_hardener` | Medium Buildings | production | 1 granite, 3 log | blackwood | 8 log | Hardens logs by fire into blackwood, which is used to construct robust buildings. |
-| Ax Workshop | `barbarians_ax_workshop` | Medium Buildings | production |  | ax, ax_broad, ax_sharp | 8 coal, 8 iron | Produces axes, sharp axes and broad axes. Can be enhanced from: Metal Workshop Can be enhanced to: War Mill |
-| Big Inn | `barbarians_big_inn` | Medium Buildings | production |  | meal, ration, snack | 4 barbarians_bread, 4 beer, 4 beer_strong, 4 fish, 4 meat | Prepares rations for scouts and rations, snacks and meals to feed all miners. Can be enhanced from: Inn |
-| Brewery | `barbarians_brewery` | Medium Buildings | production |  | beer_strong | 8 water, 8 wheat | Produces beer to keep the miners strong and happy. Can be enhanced from: Micro Brewery |
-| Inn | `barbarians_inn` | Medium Buildings | production |  | ration, snack | 4 barbarians_bread, 4 beer, 4 fish, 4 meat | Prepares rations for scouts and rations and snacks to feed the miners in the basic and deep mines. Can be enhanced from: Tavern Can be enhanced to: Big Inn |
-| War Mill | `barbarians_warmill` | Medium Buildings | production |  | ax, ax_battle, ax_broad, ax_bronze, ax_sharp, ax_warriors | 8 coal, 8 gold, 8 iron | Produces all the axes that the Barbarians use for warfare. Can be enhanced from: Ax Workshop |
+| Ax Workshop | `barbarians_ax_workshop` | Medium Enhanced Buildings | production |  | ax, ax_broad, ax_sharp | 8 coal, 8 iron | Produces axes, sharp axes and broad axes. Can be enhanced from: Metal Workshop Can be enhanced to: War Mill |
+| Big Inn | `barbarians_big_inn` | Medium Enhanced Buildings | production |  | meal, ration, snack | 4 barbarians_bread, 4 beer, 4 beer_strong, 4 fish, 4 meat | Prepares rations for scouts and rations, snacks and meals to feed all miners. Can be enhanced from: Inn |
+| Brewery | `barbarians_brewery` | Medium Enhanced Buildings | production |  | beer_strong | 8 water, 8 wheat | Produces beer to keep the miners strong and happy. Can be enhanced from: Micro Brewery |
+| Inn | `barbarians_inn` | Medium Enhanced Buildings | production |  | ration, snack | 4 barbarians_bread, 4 beer, 4 fish, 4 meat | Prepares rations for scouts and rations and snacks to feed the miners in the basic and deep mines. Can be enhanced from: Tavern Can be enhanced to: Big Inn |
+| War Mill | `barbarians_warmill` | Medium Enhanced Buildings | production |  | ax, ax_battle, ax_broad, ax_bronze, ax_sharp, ax_warriors | 8 coal, 8 gold, 8 iron | Produces all the axes that the Barbarians use for warfare. Can be enhanced from: Ax Workshop |
 | Battle Arena | `barbarians_battlearena` | Big Buildings | training | 4 gold, 4 granite, 6 grout, 6 log, 3 reed | barbarians_soldier | 8 barbarians_bread, 8 beer_strong, 6 fish, 6 meat | Trains soldiers in ‘Evade’. ‘Evade’ increases the soldier’s chance not to be hit by the enemy and so to remain totally unaffected. |
 | Cattle Farm | `barbarians_cattlefarm` | Big Buildings | production | 1 blackwood, 2 granite, 2 log | barbarians_ox | 8 water, 8 wheat | Breeds strong oxen for adding them to the transportation system. |
 | Farm | `barbarians_farm` | Big Buildings | production | 1 blackwood, 3 granite, 4 log | wheat |  | Sows and harvests wheat. |
@@ -43,17 +43,17 @@
 | Market | `barbarians_market` | Big Buildings | m | 3 blackwood, 5 granite, 3 grout, 3 log, 4 reed |  |  | A market enables trading with other tribes. |
 | Training Camp | `barbarians_trainingcamp` | Big Buildings | training | 4 gold, 4 granite, 6 grout, 6 log, 3 reed | barbarians_soldier | 2 ax_battle, 2 ax_broad, 2 ax_bronze, 2 ax_sharp, 2 ax_warriors, 10 barbarians_bread, 6 fish, 2 helmet, 2 helmet_mask, 2 helmet_warhelm, 6 meat | Trains soldiers in ‘Attack’ and in ‘Health’. Equips the soldiers with all necessary weapons and armor parts. |
 | Weaving Mill | `barbarians_weaving_mill` | Big Buildings | production | 2 granite, 5 log, 2 reed | cloth | 8 reed | Weaves cloth out of reed. |
-| Citadel | `barbarians_citadel` | Big Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Fortress |
+| Citadel | `barbarians_citadel` | Big Enhanced Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Fortress |
 | Coal Mine | `barbarians_coalmine` | Mines | production | 2 granite, 4 log | coal | 6 ration | Digs coal out of the ground in mountain terrain. Can be enhanced to: Deep Coal Mine |
 | Gold Mine | `barbarians_goldmine` | Mines | production | 2 granite, 4 log | gold_ore | 6 ration | Digs gold ore out of the ground in mountain terrain. Can be enhanced to: Deep Gold Mine |
 | Granite Mine | `barbarians_granitemine` | Mines | production | 2 granite, 4 log | granite | 8 ration | Carves granite out of the rock in mountain terrain. |
 | Iron Mine | `barbarians_ironmine` | Mines | production | 2 granite, 4 log | iron_ore | 6 ration | Digs iron ore out of the ground in mountain terrain. Can be enhanced to: Deep Iron Mine |
-| Deep Coal Mine | `barbarians_coalmine_deep` | Mines | production |  | coal | 6 snack | Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine Can be enhanced to: Deeper Coal Mine |
-| Deep Gold Mine | `barbarians_goldmine_deep` | Mines | production |  | gold_ore | 6 snack | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine Can be enhanced to: Deeper Gold Mine |
-| Deep Iron Mine | `barbarians_ironmine_deep` | Mines | production |  | iron_ore | 6 snack | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine Can be enhanced to: Deeper Iron Mine |
-| Deeper Coal Mine | `barbarians_coalmine_deeper` | Mines | production |  | coal | 6 meal | Digs coal out of the ground in mountain terrain. Can be enhanced from: Deep Coal Mine |
-| Deeper Gold Mine | `barbarians_goldmine_deeper` | Mines | production |  | gold_ore | 6 meal | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Deep Gold Mine |
-| Deeper Iron Mine | `barbarians_ironmine_deeper` | Mines | production |  | iron_ore | 6 meal | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Deep Iron Mine |
+| Deep Coal Mine | `barbarians_coalmine_deep` | Enhanced Mines | production |  | coal | 6 snack | Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine Can be enhanced to: Deeper Coal Mine |
+| Deep Gold Mine | `barbarians_goldmine_deep` | Enhanced Mines | production |  | gold_ore | 6 snack | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine Can be enhanced to: Deeper Gold Mine |
+| Deep Iron Mine | `barbarians_ironmine_deep` | Enhanced Mines | production |  | iron_ore | 6 snack | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine Can be enhanced to: Deeper Iron Mine |
+| Deeper Coal Mine | `barbarians_coalmine_deeper` | Enhanced Mines | production |  | coal | 6 meal | Digs coal out of the ground in mountain terrain. Can be enhanced from: Deep Coal Mine |
+| Deeper Gold Mine | `barbarians_goldmine_deeper` | Enhanced Mines | production |  | gold_ore | 6 meal | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Deep Gold Mine |
+| Deeper Iron Mine | `barbarians_ironmine_deeper` | Enhanced Mines | production |  | iron_ore | 6 meal | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Deep Iron Mine |
 | Port | `barbarians_port` | Ports | warehouse | 3 blackwood, 2 gold, 5 granite, 2 grout, 2 iron, 3 log, 4 reed |  |  | Serves as a base for overseas colonization and trade. Also stores your soldiers, wares and tools. |
 
 ## 货物（40）

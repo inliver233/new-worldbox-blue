@@ -14,7 +14,7 @@
 | Quarry | `empire_quarry` | Small Buildings | production | 2 log, 1 planks | granite, marble |  | Cuts blocks of granite and marble out of rocks in the vicinity. |
 | Scout’s House | `empire_scouts_house` | Small Buildings | production | 1 granite, 2 log |  | 2 ration | Explores unknown territory. |
 | Well | `empire_well` | Small Buildings | production | 1 granite, 2 log, 1 marble | water |  | Draws water out of the deep. |
-| Sentry | `empire_sentry` | Small Buildings | military | 1 granite, 1 log, 1 planks |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Blockhouse |
+| Sentry | `empire_sentry` | Small Enhanced Buildings | military | 1 granite, 1 log, 1 planks |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Blockhouse |
 | Armor Smithy | `empire_armorsmithy` | Medium Buildings | production | 2 granite, 2 log, 2 marble, 3 marble_column | armor, armor_chain, armor_gilded, armor_helmet | 8 cloth, 8 coal, 8 gold, 8 iron | Forges armor and helmets that are used for training soldiers’ health in the training camp. |
 | Bakery | `empire_bakery` | Medium Buildings | production | 3 granite, 2 log, 2 planks | empire_bread | 6 flour, 6 water | Bakes bread for soldiers and miners alike. |
 | Barracks | `empire_barracks` | Medium Buildings | production | 1 cloth, 3 granite, 1 log, 2 marble, 2 marble_column, 2 planks | empire_soldier | 8 armor_helmet, 8 spear_wooden | Equips recruits and trains them as soldiers. |
@@ -35,8 +35,8 @@
 | Weapon Smithy | `empire_weaponsmithy` | Medium Buildings | production | 2 granite, 2 log, 2 marble, 3 marble_column | spear, spear_advanced, spear_heavy, spear_war, spear_wooden | 8 coal, 8 gold, 8 iron, 8 planks | Forges spears to equip the soldiers and to train their attack in the training camp. |
 | Weaving Mill | `empire_weaving_mill` | Medium Buildings | production | 3 granite, 3 log, 1 marble | cloth | 6 wool | Weaves cloth out of wool. |
 | Winery | `empire_winery` | Medium Buildings | production | 1 granite, 2 marble, 1 marble_column, 1 planks | wine | 8 grape | Produces wine. |
-| Barrier | `empire_barrier` | Medium Buildings | military | 2 granite, 2 log, 1 marble, 2 planks |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Outpost |
-| Inn | `empire_inn` | Medium Buildings | production |  | meal, ration | 6 empire_bread, 6 fish, 6 meat | Prepares rations for scouts and rations and meals to feed the miners in all mines. Can be enhanced from: Tavern |
+| Barrier | `empire_barrier` | Medium Enhanced Buildings | military | 2 granite, 2 log, 1 marble, 2 planks |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Outpost |
+| Inn | `empire_inn` | Medium Enhanced Buildings | production |  | meal, ration | 6 empire_bread, 6 fish, 6 meat | Prepares rations for scouts and rations and meals to feed the miners in all mines. Can be enhanced from: Tavern |
 | Arena | `empire_arena` | Big Buildings | training | 4 granite, 2 log, 5 marble, 2 marble_column, 5 planks | empire_soldier | 10 empire_bread, 6 fish, 6 meat | Trains soldiers in ‘Evade’. ‘Evade’ increases the soldier’s chance not to be hit by the enemy and so to remain totally unaffected. Can be enhanced to: Colosseum |
 | Donkey Farm | `empire_donkeyfarm` | Big Buildings | production | 2 granite, 2 log, 1 planks | empire_donkey | 8 water, 8 wheat | Breeds cute and helpful donkeys for adding them to the transportation system. |
 | Farm | `empire_farm` | Big Buildings | production | 2 granite, 2 marble, 2 marble_column, 2 planks | wheat |  | Sows and harvests wheat. |
@@ -45,16 +45,16 @@
 | Piggery | `empire_piggery` | Big Buildings | production | 2 granite, 2 log, 2 marble_column | meat | 7 water, 7 wheat | Breeds pigs for their meat. |
 | Sheep Farm | `empire_sheepfarm` | Big Buildings | production | 2 granite, 2 log, 2 planks | wool | 7 water, 7 wheat | Keeps sheep for their wool. |
 | Training Camp | `empire_trainingcamp` | Big Buildings | training | 2 cloth, 4 gold, 5 granite, 2 log, 5 marble, 3 marble_column, 4 planks | empire_soldier | 2 armor, 2 armor_chain, 2 armor_gilded, 2 armor_helmet, 10 empire_bread, 6 fish, 6 meat, 2 spear, 2 spear_advanced, 2 spear_heavy, 2 spear_war | Trains soldiers in ‘Attack’ and in ‘Health’. Equips the soldiers with all necessary weapons and armor parts. |
-| Castle | `empire_castle` | Big Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Fortress |
-| Colosseum | `empire_colosseum` | Big Buildings | training |  | empire_soldier | 8 empire_bread, 8 fish, 8 meat | Trains soldiers in ‘Evade’. ‘Evade’ increases the soldier’s chance not to be hit by the enemy and so to remain totally unaffected. Can be enhanced from: Arena |
+| Castle | `empire_castle` | Big Enhanced Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Fortress |
+| Colosseum | `empire_colosseum` | Big Enhanced Buildings | training |  | empire_soldier | 8 empire_bread, 8 fish, 8 meat | Trains soldiers in ‘Evade’. ‘Evade’ increases the soldier’s chance not to be hit by the enemy and so to remain totally unaffected. Can be enhanced from: Arena |
 | Coal Mine | `empire_coalmine` | Mines | production | 4 log, 2 planks | coal | 6 beer, 6 ration | Digs coal out of the ground in mountain terrain. Can be enhanced to: Deep Coal Mine |
 | Gold Mine | `empire_goldmine` | Mines | production | 4 log, 2 planks | gold_ore | 6 ration, 6 wine | Digs gold ore out of the ground in mountain terrain. Can be enhanced to: Deep Gold Mine |
 | Iron Mine | `empire_ironmine` | Mines | production | 4 log, 2 planks | iron_ore | 6 beer, 6 ration | Digs iron ore out of the ground in mountain terrain. Can be enhanced to: Deep Iron Mine |
 | Marble Mine | `empire_marblemine` | Mines | production | 4 log, 2 planks | granite, marble | 6 ration, 6 wine | Carves marble and granite out of the rock in mountain terrain. Can be enhanced to: Deep Marble Mine |
-| Deep Coal Mine | `empire_coalmine_deep` | Mines | production |  | coal | 6 beer, 6 meal | Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine |
-| Deep Gold Mine | `empire_goldmine_deep` | Mines | production |  | gold_ore | 6 meal, 6 wine | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine |
-| Deep Iron Mine | `empire_ironmine_deep` | Mines | production |  | iron_ore | 6 beer, 6 meal | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine |
-| Deep Marble Mine | `empire_marblemine_deep` | Mines | production |  | granite, marble | 6 meal, 6 wine | Carves marble and granite out of the rock in mountain terrain. Can be enhanced from: Marble Mine |
+| Deep Coal Mine | `empire_coalmine_deep` | Enhanced Mines | production |  | coal | 6 beer, 6 meal | Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine |
+| Deep Gold Mine | `empire_goldmine_deep` | Enhanced Mines | production |  | gold_ore | 6 meal, 6 wine | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine |
+| Deep Iron Mine | `empire_ironmine_deep` | Enhanced Mines | production |  | iron_ore | 6 beer, 6 meal | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine |
+| Deep Marble Mine | `empire_marblemine_deep` | Enhanced Mines | production |  | granite, marble | 6 meal, 6 wine | Carves marble and granite out of the rock in mountain terrain. Can be enhanced from: Marble Mine |
 | Port | `empire_port` | Ports | warehouse | 3 cloth, 2 gold, 4 granite, 3 log, 2 marble, 1 marble_column, 4 planks |  |  | Serves as a base for overseas colonization and trade. Also stores your soldiers, wares and tools. |
 
 ## 货物（44）

@@ -21,7 +21,7 @@
 | Well | `frisians_well` | Small Buildings | production | 1 brick, 2 granite, 1 log | water |  | Draws water out of the deep. |
 | Woodcutter’s House | `frisians_woodcutters_house` | Small Buildings | production | 1 brick, 1 log, 1 reed | log |  | Fells trees in the surrounding area and processes them into logs. |
 | Wooden Tower | `frisians_wooden_tower` | Small Buildings | military | 3 log, 1 reed |  |  | Garrisons soldiers to expand your territory. Can be enhanced to: High Wooden Tower |
-| High Wooden Tower | `frisians_wooden_tower_high` | Small Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Wooden Tower |
+| High Wooden Tower | `frisians_wooden_tower_high` | Small Enhanced Buildings | military |  |  |  | Garrisons soldiers to expand your territory. Can be enhanced from: Wooden Tower |
 | Bakery | `frisians_bakery` | Medium Buildings | production | 3 brick, 1 granite, 2 log, 2 reed | bread_frisians | 7 barley, 7 water | Bakes bread out of barley and water to feed miners and soldiers. Can be enhanced to: Honey Bread Bakery |
 | Barracks | `frisians_barracks` | Medium Buildings | production | 4 brick, 2 granite, 3 log, 2 reed | frisians_soldier | 8 fur_garment, 8 sword_short | Equips recruits and trains them as soldiers. |
 | Blacksmithy | `frisians_blacksmithy` | Medium Buildings | production | 2 brick, 1 granite, 1 log, 2 reed | basket, bread_paddle, felling_ax, fire_tongs, fishing_net, hammer, hunting_spear, kitchen_tools, needles, pick, scythe, shovel | 7 iron, 7 log, 4 reed | Forges tools to equip new workers. |
@@ -40,11 +40,11 @@
 | Training Camp | `frisians_training_camp` | Medium Buildings | training | 5 brick, 1 gold, 3 granite, 3 log, 3 reed |  | 6 beer, 6 bread_frisians, 2 fur_garment_studded, 2 helmet, 6 smoked_fish, 6 smoked_meat, 2 sword_broad, 2 sword_double, 2 sword_long | Trains soldiers in Attack up to level 3 as well as in Defense and Health to level 1. Equips the soldiers with all necessary weapons and armor parts. |
 | Warehouse | `frisians_warehouse` | Medium Buildings | warehouse | 5 brick, 2 granite, 2 log, 3 reed |  |  | Your workers and soldiers will find shelter here. Also stores your wares and tools. |
 | Weaving Mill | `frisians_weaving_mill` | Medium Buildings | production | 4 brick, 2 granite, 3 log, 2 reed | cloth | 6 fur, 6 reed | Sews cloth for ship sails out of reed and reindeer fur. |
-| Drinking Hall | `frisians_drinking_hall` | Medium Buildings | production |  | meal, ration | 4 beer, 4 fruit, 4 honey_bread, 4 smoked_fish, 4 smoked_meat | Prepares rations for scouts and rations and meals to feed the miners in all mines. Can be enhanced from: Tavern |
-| Honey Bread Bakery | `frisians_honey_bread_bakery` | Medium Buildings | production |  | bread_frisians, honey_bread | 8 barley, 6 honey, 8 water | Bakes honey bread out of barley, water and honey to feed miners in deep mines and soldiers in advanced training. Can be enhanced from: Bakery |
-| Large Armor Smithy | `frisians_armor_smithy_large` | Medium Buildings | production |  | helmet_golden, sword_broad, sword_double | 8 coal, 8 gold, 8 iron | Produces advanced weapons and golden helmets for the soldiers. Can be enhanced from: Small Armor Smithy |
-| Mead Brewery | `frisians_mead_brewery` | Medium Buildings | production |  | beer, mead | 8 barley, 6 honey, 8 water | Brews beer out of barley and water. It also brews mead, which is beer refined with honey. Mead is consumed by experienced soldiers. Can be enhanced from: Brewery |
-| Tailor’s Shop | `frisians_tailors_shop` | Medium Buildings | production |  | fur_garment_golden, fur_garment_studded | 8 fur_garment, 4 gold, 8 iron | Equips fur garments with iron or gold to produce good armor. Can be enhanced from: Sewing Room |
+| Drinking Hall | `frisians_drinking_hall` | Medium Enhanced Buildings | production |  | meal, ration | 4 beer, 4 fruit, 4 honey_bread, 4 smoked_fish, 4 smoked_meat | Prepares rations for scouts and rations and meals to feed the miners in all mines. Can be enhanced from: Tavern |
+| Honey Bread Bakery | `frisians_honey_bread_bakery` | Medium Enhanced Buildings | production |  | bread_frisians, honey_bread | 8 barley, 6 honey, 8 water | Bakes honey bread out of barley, water and honey to feed miners in deep mines and soldiers in advanced training. Can be enhanced from: Bakery |
+| Large Armor Smithy | `frisians_armor_smithy_large` | Medium Enhanced Buildings | production |  | helmet_golden, sword_broad, sword_double | 8 coal, 8 gold, 8 iron | Produces advanced weapons and golden helmets for the soldiers. Can be enhanced from: Small Armor Smithy |
+| Mead Brewery | `frisians_mead_brewery` | Medium Enhanced Buildings | production |  | beer, mead | 8 barley, 6 honey, 8 water | Brews beer out of barley and water. It also brews mead, which is beer refined with honey. Mead is consumed by experienced soldiers. Can be enhanced from: Brewery |
+| Tailor’s Shop | `frisians_tailors_shop` | Medium Enhanced Buildings | production |  | fur_garment_golden, fur_garment_studded | 8 fur_garment, 4 gold, 8 iron | Equips fur garments with iron or gold to produce good armor. Can be enhanced from: Sewing Room |
 | Diker’s House | `frisians_dikers_house` | Big Buildings | production | 2 brick, 2 granite, 5 log, 2 reed |  | 8 log | Constructs breakwaters nearby to gain new land from the sea. |
 | Farm | `frisians_farm` | Big Buildings | production | 3 brick, 1 granite, 2 log, 3 reed | barley |  | Sows and harvests barley. |
 | Fortress | `frisians_fortress` | Big Buildings | military | 10 brick, 4 granite, 3 log, 5 reed |  |  | Garrisons soldiers to expand your territory. |
@@ -56,10 +56,10 @@
 | Gold Mine | `frisians_goldmine` | Mines | production | 1 brick, 2 granite, 2 log, 1 reed | gold_ore | 8 ration | Digs gold ore out of the ground in mountain terrain. Can be enhanced to: Deep Gold Mine |
 | Iron Mine | `frisians_ironmine` | Mines | production | 1 brick, 2 granite, 2 log, 1 reed | iron_ore | 8 ration | Digs iron ore out of the ground in mountain terrain. Can be enhanced to: Deep Iron Mine |
 | Rock Mine | `frisians_rockmine` | Mines | production | 1 brick, 2 granite, 2 log, 1 reed | granite | 8 ration | Digs granite out of the ground in mountain terrain. Can be enhanced to: Deep Rock Mine |
-| Deep Coal Mine | `frisians_coalmine_deep` | Mines | production |  | coal | 8 meal | Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine |
-| Deep Gold Mine | `frisians_goldmine_deep` | Mines | production |  | gold_ore | 8 meal | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine |
-| Deep Iron Mine | `frisians_ironmine_deep` | Mines | production |  | iron_ore | 8 meal | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine |
-| Deep Rock Mine | `frisians_rockmine_deep` | Mines | production |  | granite | 8 meal | Digs granite out of the ground in mountain terrain. Can be enhanced from: Rock Mine |
+| Deep Coal Mine | `frisians_coalmine_deep` | Enhanced Mines | production |  | coal | 8 meal | Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine |
+| Deep Gold Mine | `frisians_goldmine_deep` | Enhanced Mines | production |  | gold_ore | 8 meal | Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine |
+| Deep Iron Mine | `frisians_ironmine_deep` | Enhanced Mines | production |  | iron_ore | 8 meal | Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine |
+| Deep Rock Mine | `frisians_rockmine_deep` | Enhanced Mines | production |  | granite | 8 meal | Digs granite out of the ground in mountain terrain. Can be enhanced from: Rock Mine |
 | Port | `frisians_port` | Ports | warehouse | 6 brick, 2 cloth, 2 gold, 4 granite, 6 log, 4 reed |  |  | Serves as a base for overseas colonization and trade. Also stores your soldiers, wares and tools. |
 
 ## 货物（50）

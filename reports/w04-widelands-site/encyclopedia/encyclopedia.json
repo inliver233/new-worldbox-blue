@@ -752,7 +752,7 @@
   {
    "name": "Ax Workshop",
    "internal": "barbarians_ax_workshop",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Produces axes, sharp axes and broad axes. Can be enhanced from: Metal Workshop Can be enhanced to: War Mill",
    "cost": [],
@@ -776,7 +776,7 @@
   {
    "name": "Big Inn",
    "internal": "barbarians_big_inn",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Prepares rations for scouts and rations, snacks and meals to feed all miners. Can be enhanced from: Inn",
    "cost": [],
@@ -812,7 +812,7 @@
   {
    "name": "Brewery",
    "internal": "barbarians_brewery",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Produces beer to keep the miners strong and happy. Can be enhanced from: Micro Brewery",
    "cost": [],
@@ -834,7 +834,7 @@
   {
    "name": "Inn",
    "internal": "barbarians_inn",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Prepares rations for scouts and rations and snacks to feed the miners in the basic and deep mines. Can be enhanced from: Tavern Can be enhanced to: Big Inn",
    "cost": [],
@@ -865,7 +865,7 @@
   {
    "name": "War Mill",
    "internal": "barbarians_warmill",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Produces all the axes that the Barbarians use for warfare. Can be enhanced from: Ax Workshop",
    "cost": [],
@@ -1227,7 +1227,7 @@
   {
    "name": "Citadel",
    "internal": "barbarians_citadel",
-   "caption": "Big Buildings",
+   "caption": "Big Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Fortress",
    "cost": [],
@@ -1346,7 +1346,7 @@
   {
    "name": "Deep Coal Mine",
    "internal": "barbarians_coalmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine Can be enhanced to: Deeper Coal Mine",
    "cost": [],
@@ -1364,7 +1364,7 @@
   {
    "name": "Deep Gold Mine",
    "internal": "barbarians_goldmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine Can be enhanced to: Deeper Gold Mine",
    "cost": [],
@@ -1382,7 +1382,7 @@
   {
    "name": "Deep Iron Mine",
    "internal": "barbarians_ironmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine Can be enhanced to: Deeper Iron Mine",
    "cost": [],
@@ -1400,7 +1400,7 @@
   {
    "name": "Deeper Coal Mine",
    "internal": "barbarians_coalmine_deeper",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs coal out of the ground in mountain terrain. Can be enhanced from: Deep Coal Mine",
    "cost": [],
@@ -1418,7 +1418,7 @@
   {
    "name": "Deeper Gold Mine",
    "internal": "barbarians_goldmine_deeper",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Deep Gold Mine",
    "cost": [],
@@ -1436,7 +1436,7 @@
   {
    "name": "Deeper Iron Mine",
    "internal": "barbarians_ironmine_deeper",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Deep Iron Mine",
    "cost": [],
@@ -1708,7 +1708,7 @@
   {
    "name": "Sentry",
    "internal": "empire_sentry",
-   "caption": "Small Buildings",
+   "caption": "Small Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Blockhouse",
    "cost": [
@@ -2469,7 +2469,7 @@
   {
    "name": "Barrier",
    "internal": "empire_barrier",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Outpost",
    "cost": [
@@ -2497,7 +2497,7 @@
   {
    "name": "Inn",
    "internal": "empire_inn",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Prepares rations for scouts and rations and meals to feed the miners in all mines. Can be enhanced from: Tavern",
    "cost": [],
@@ -2861,7 +2861,7 @@
   {
    "name": "Castle",
    "internal": "empire_castle",
-   "caption": "Big Buildings",
+   "caption": "Big Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Fortress",
    "cost": [],
@@ -2872,7 +2872,7 @@
   {
    "name": "Colosseum",
    "internal": "empire_colosseum",
-   "caption": "Big Buildings",
+   "caption": "Big Enhanced Buildings",
    "type": "training",
    "desc": "Trains soldiers in ‘Evade’. ‘Evade’ increases the soldier’s chance not to be hit by the enemy and so to remain totally unaffected. Can be enhanced from: Arena",
    "cost": [],
@@ -3023,7 +3023,7 @@
   {
    "name": "Deep Coal Mine",
    "internal": "empire_coalmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine",
    "cost": [],
@@ -3045,7 +3045,7 @@
   {
    "name": "Deep Gold Mine",
    "internal": "empire_goldmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine",
    "cost": [],
@@ -3067,7 +3067,7 @@
   {
    "name": "Deep Iron Mine",
    "internal": "empire_ironmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine",
    "cost": [],
@@ -3089,7 +3089,7 @@
   {
    "name": "Deep Marble Mine",
    "internal": "empire_marblemine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Carves marble and granite out of the rock in mountain terrain. Can be enhanced from: Marble Mine",
    "cost": [],
@@ -4087,7 +4087,7 @@
   {
    "name": "High Tower",
    "internal": "atlanteans_tower_high",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Tower",
    "cost": [],
@@ -5036,7 +5036,7 @@
   {
    "name": "High Wooden Tower",
    "internal": "frisians_wooden_tower_high",
-   "caption": "Small Buildings",
+   "caption": "Small Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Wooden Tower",
    "cost": [],
@@ -5802,7 +5802,7 @@
   {
    "name": "Drinking Hall",
    "internal": "frisians_drinking_hall",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Prepares rations for scouts and rations and meals to feed the miners in all mines. Can be enhanced from: Tavern",
    "cost": [],
@@ -5837,7 +5837,7 @@
   {
    "name": "Honey Bread Bakery",
    "internal": "frisians_honey_bread_bakery",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Bakes honey bread out of barley, water and honey to feed miners in deep mines and soldiers in advanced training. Can be enhanced from: Bakery",
    "cost": [],
@@ -5864,7 +5864,7 @@
   {
    "name": "Large Armor Smithy",
    "internal": "frisians_armor_smithy_large",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Produces advanced weapons and golden helmets for the soldiers. Can be enhanced from: Small Armor Smithy",
    "cost": [],
@@ -5892,7 +5892,7 @@
   {
    "name": "Mead Brewery",
    "internal": "frisians_mead_brewery",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Brews beer out of barley and water. It also brews mead, which is beer refined with honey. Mead is consumed by experienced soldiers. Can be enhanced from: Brewery",
    "cost": [],
@@ -5919,7 +5919,7 @@
   {
    "name": "Tailor’s Shop",
    "internal": "frisians_tailors_shop",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "production",
    "desc": "Equips fur garments with iron or gold to produce good armor. Can be enhanced from: Sewing Room",
    "cost": [],
@@ -6339,7 +6339,7 @@
   {
    "name": "Deep Coal Mine",
    "internal": "frisians_coalmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs coal out of the ground in mountain terrain. Can be enhanced from: Coal Mine",
    "cost": [],
@@ -6357,7 +6357,7 @@
   {
    "name": "Deep Gold Mine",
    "internal": "frisians_goldmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs gold ore out of the ground in mountain terrain. Can be enhanced from: Gold Mine",
    "cost": [],
@@ -6375,7 +6375,7 @@
   {
    "name": "Deep Iron Mine",
    "internal": "frisians_ironmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs iron ore out of the ground in mountain terrain. Can be enhanced from: Iron Mine",
    "cost": [],
@@ -6393,7 +6393,7 @@
   {
    "name": "Deep Rock Mine",
    "internal": "frisians_rockmine_deep",
-   "caption": "Mines",
+   "caption": "Enhanced Mines",
    "type": "production",
    "desc": "Digs granite out of the ground in mountain terrain. Can be enhanced from: Rock Mine",
    "cost": [],
@@ -6674,7 +6674,7 @@
   {
    "name": "Rare Tree Cutter’s Hut",
    "internal": "amazons_rare_tree_cutters_hut",
-   "caption": "Small Buildings",
+   "caption": "Small Enhanced Buildings",
    "type": "production",
    "desc": "Harvests rare trees in the surrounding area. Delivers ironwood, balsa and rubber. Can be enhanced from: Woodcutter’s Hut",
    "cost": [],
@@ -7346,7 +7346,7 @@
   {
    "name": "Observation Tower",
    "internal": "amazons_observation_tower",
-   "caption": "Medium Buildings",
+   "caption": "Medium Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Tower",
    "cost": [],
@@ -7599,7 +7599,7 @@
   {
    "name": "Fortification",
    "internal": "amazons_fortification",
-   "caption": "Big Buildings",
+   "caption": "Big Enhanced Buildings",
    "type": "military",
    "desc": "Garrisons soldiers to expand your territory. Can be enhanced from: Fortress",
    "cost": [],

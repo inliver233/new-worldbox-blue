@@ -64,7 +64,7 @@
 
 - **行动增量**：`process_player_action` 的系统提示词是一份 100+ 行的“规则说明书”，逐字段给出范围与示例，并用 `CRITICAL: Do NOT leave all stat_deltas... at 0`、`NEVER default all military equipment changes to 0` 等正面禁令对抗模型的保守倾向（`backend/app/services/ai_service.py:483-559`）。输出为单块 JSON，经 `_parse_action_json` 归一化与钳制后返回（`ai_service.py:622-701`）。
 - **外交双调用**：`get_country_response` 以角色 system prompt 流式生成回复（`ai_service.py:291-339`）；随后 `analyze_diplomatic_exchange` 作为独立“裁判”只看玩家消息 + 目标国回复，输出 `{agreement_reached, agreement_type, summary, relation_delta[-10,20], economy_delta[-0.02,0.03], domestic_events[≤1]}`（`ai_service.py:847-883`）；`apply_diplomatic_effects` 对称改关系、只作用于玩家经济、写内生事件并生成 `Treaty`（`game_engine.py:580-639`）。路由侧在 SSE 流中编排“角色流→存消息→裁判→应用效果→done 事件”（`backend/app/routers/diplomacy.py:150-212`）。
-- **为何拆两次**：角色模型负责“沉浸表演”，裁判模型只需看两条消息、输出小 JSON、可严格限定范围；代价是每次外交固定 2 次调用（群聊最多 4 次，见 `reports/29-phos/ENGINE` 之外的报告），且裁判不看世界状态，容易与关系分/条约脱节（`[归纳]`，`[推断]` 见 §6.2 枚举漂移）。
+- **为何拆两次**：角色模型负责“沉浸表演”，裁判模型只需看两条消息、输出小 JSON、可严格限定范围；代价是每次外交固定 2 次调用（群聊最多 4 次，见 `reports/29-phos/ESSENCE.md` 精华 4），且裁判不看世界状态，容易与关系分/条约脱节（`[归纳]`，`[推断]` 见 §6.2 枚举漂移）。
 
 ### 1.4 模式 C：单次状态增量 = 状态转移函数（30）
 
@@ -608,3 +608,186 @@ async def call_task(self, task, template, infos):
 - 本手册是横向综合，单个项目的完整源码细节见 `reports/28-cultivation-world-sim/REPORT.md`、`reports/29-phos/REPORT.md`、`reports/30-worldbox-llm/REPORT.md` 及其 `APPENDIX.md`、`ESSENCE.md`、`notes/`。
 - 谱系对照（30 ↔ 28 ↔ 29 的三端点与 P0–P2 路线）另见 `reports/30-worldbox-llm/DEEP_DIVE_lineage_28_29_30.md`；本文在其基础上补全了 28/29 的源码级回读与新锚点（如 §6 缺陷清单、§7.4 录制回放、§8 字段表）。
 - 本文所有数字、阈值与公式均来自源码核验或三份已核实报告；未运行任何项目代码，运行时行为判断已标 `[推断]`/`[归纳]`。
+
+---
+
+## 9. 补充专题：长期演化、受控 schema、上下文压缩与可观测性
+
+> 本节是对 §2–§5 的加厚：三个项目的共同短板恰好集中在“长线”上，单独展开便于自研立项时排期。
+
+### 9.1 长线因果：三项目里最便宜的回响机制
+
+29 的 `PendingConsequence` 是全谱系里成本最低的“长线历史感”来源：模型在一次裁定 JSON 里顺手写 0–2 条 `future_events`（`months_ahead 1–4`、`stability∈[-20,15]`、`economy∈[-0.05,0.05]`），引擎把它们入队并在到期单元触发 `WorldEvent(triggered_by_player=True)` 并施加稳定度/经济（`backend/app/services/ai_service.py:669-679`、`game_engine.py:298-314, 745-771`）。其局限同样清楚：只有月粒度比较、`source_action` 只存文本、没有“待发生后果”预览、周模式下不乘 `scale` 会放大影响（`reports/29-phos/ESSENCE.md` 精华 2）。
+
+自研若要把它升级为“事件 DAG”，最小改动是三件事（`[归纳]`）：
+1. `PendingConsequence` 增加 `id`、`caused_by_event_id`、`source_country`、`scale_aware: bool`；
+2. 触发时写入 `WorldEvent.caused_by`，让前端能把“三月前签的条约到期”画成因果链；
+3. 每次 tick 扫描到期项时按 `trigger_date <= now` 且 `fired == false` 幂等处理，防止回放/重放重复触发。
+
+### 9.2 受控开放 schema：给 30 的开放字典加“护栏”而不失主题自由度
+
+30 的开放数值态证明了“主题零代码可换”（`server.js:35-150` 四个 persona + 自定义提示词），但它的代价是键漂移与全量替换失忆。自研若要保留“玩家可自定义世界”的灵活性，建议采用**两段式 schema**（`[归纳]`）：
+
+1. **核心层（封闭）**：每类世界有固定字段白名单与值域（类似 28 的领域模型、29 的 `CountryState`，例如 `population, food, stability, military, tech`），由规则引擎消费，LLM 只能给这些字段的 delta。
+2. **扩展层（开放）**：允许 LLM 生成“风味指标”（`magic_density, dragon_fear` 等），但必须遵守：键数上限（如每类 ≤12）、别名归一表（`食物→food`、`粮食产量→food`）、缺失键回填（prev 并集）、变化率上限（`|new-old| ≤ max(5% · old, 10)`，`[推断]` 具体阈值可按题材配置）。
+
+30 已有的两处可复用零件：`describeOracleStrength` 的“连续数值→语义档位+描述文本”（`server.js:156-165`）可直接作为“变化率/影响强度”的提示词编码；`{state, raw, warnings}` 响应契约（`server.js:380-386`）可直接作为扩展层诊断格式。
+
+### 9.3 上下文压缩与摘要质量
+
+三项目对“历史如何进 prompt”给出三种做法，质量与成本依次为：
+- **28**：事件表查询 → 按观察者过滤 → 原样注入最近 10 重大 + 10 小事（`info_presenter.py:524-545`）——精确、可追溯，但长度随事件文本线性增长，无摘要。
+- **29**：`nation_brief`（离线写死）+ `dynamic_brief`（每 3 回合 LLM 压 3–5 条 bullet，`ai_service.py:924-957`）——长度可控，但摘要本身会累积幻觉且固定英文；`recent_events[-6:]` 只取标题。
+- **30**：无历史——成本恒定为 O(状态键数)，但失忆。
+
+自研建议（`[归纳]`）：
+- 摘要器输出**带来源事件 ID 的结构化 bullet**（`[{text, source_event_ids:[...]}]`），显示时保留“可点回原文”，避免 29 式不可追溯摘要；
+- `dynamic_brief` 采用**增量合并**而非全量重写：旧摘要 + 最近事件 → 新摘要，限制 bullet 数（3–5）与每条字数（≤60 字），并让摘要器接收确定性输入（事件标题 + 关键数值变化），不喂 narrative 故事；
+- 预算槽位固定：`static_brief`（常量）+ `dynamic_brief`（≤N 字）+ `recent_facts`（≤K 条）+ `pending`（≤M 条）+ `time`，整体 `truncate_to_budget`；
+- 摘要失败时保留旧摘要并记录 warning，不要像 29 那样 `except: pass`（`routers/game.py:248-249`）。
+
+### 9.4 可观测性：把“模型故障”变成一等公民
+
+三个项目里只有 30 把诊断搬到了 UI（`warnings` 告警条 + 原始输出对照，`public/index.html:647-681`），但 30 的 warnings 只查类型不查数值；28 与 29 的诊断只进日志（28 `action_mixin.py:105-123`，29 `ai_service.py:693-701`）。自研应做的“LLM 调用可观测性最小集”（`[归纳]`）：
+
+| 观测项 | 采集点 | 用途 |
+|---|---|---|
+| `task_name / model / mode` | 网关入口 | 成本分账、档位核对 |
+| `prompt_tokens / completion_tokens`（如上游返回） | 网关出口 | 预算熔断、prompt 膨胀预警 |
+| `latency_ms / retry_count / parse_failed` | 网关出口 | 稳定性看板 |
+| `raw_response`（截断）+ `parsed` 摘要 | 解析后 | 回放与排障 |
+| `warnings[]`（差分式） | 裁决层 | 上一轮是否出现越界/继承/缺键 |
+| `rejected_plans[]`（动作名 + 原因） | 提交层 | 回灌给下一轮 prompt，修复 28 “发呆” |
+| `fallback_used / fallback_reason` | 领域层（28 `single_choice` 的 `ChoiceSource.FALLBACK`） | 统计 LLM 可用率 |
+
+一个可直接抄的样板是 28 的 `SingleChoiceDecision`：`selected_key/thinking/source(LLM|PLAYER_ROLEPLAY|FALLBACK)/raw_response/used_fallback/fallback_reason`（`src/systems/single_choice/models.py:11-16, 44-52`），它把“谁做了这个决定、是否兜底、为何兜底”做进了返回值，而不是只留一行日志。
+
+### 9.5 存档与迁移
+
+- **28**：SQLite 事件库 + 7 个存档 section（`meta/run_config/custom_content/world/avatars/...`），`meta` 里写版本、事件数、存活/死亡数、`map_id`、`run_config_snapshot`（`src/sim/save/sections/save_sections.py:33-66`）；读档按 8 段顺序恢复（报告 APPENDIX D.7）。`test_mode` 随 `run_config_snapshot` 保存并在读档后恢复（`docs/specs/rule-based-test-mode.md:42-51`）。
+- **29**：整份会话 JSON 原子写（临时文件 + `os.replace`）+ 最近 10 份快照（`backend/app/services/game_engine.py:12, 27-52`），但快照不含 RNG 状态与 LLM 记忆、无 `schema_version`（报告已指出）。
+- **30**：无世界存档；仅 localStorage 配置 + 三处无版本号软兼容（`public/index.html:505-530`、`server.js:124-128, 231-249`）。
+- **自研最小存档清单**（`[归纳]`）：`schemaVersion`、`run_seed`、`rng_state`、`run_config`（含模型档位、test_mode、内容语言）、世界实体与索引、事件表（append-only）、`pending_consequences`、`dynamic_brief` 与其来源事件 ID、`llm_recordings` 的 key 索引（或指向外部录制文件）。恢复顺序：meta → run_config → 世界/实体 → 关系/索引重建 → 事件表 → 延迟队列与摘要 → 重放游标。
+
+### 9.6 并发模型对比
+
+| 项目 | 世界锁/串行化 | LLM IO 是否持锁 | 异步任务生命周期 |
+|---|---|---|---|
+| 28 | 统一 mutation 锁 `SessionRuntime._mutation_lock = asyncio.Lock()`（`src/server/runtime/session.py:56`），所有改世界操作走 `run_mutation`（`:252-280`）；`AGENTS.md:86` 定为硬规则“所有会修改世界状态的 API 必须通过统一 mutation 入口串行化” | 不持锁：扮演提交拆成 `prepare`（持锁）→ `await LLM`（锁外）→ `commit/rollback`（持锁）（`src/server/services/roleplay_service.py:416-440`、`_restore_roleplay_decision_wait:404-414`） | 相位内 `asyncio.gather`；互动动作 `loop.create_task` **不取消**（`mutual_action.py:373`），抢占只清 `current_action`（`:246`） |
+| 29 | 无锁；`_sessions` 全局 dict + 每单元同步 `_save_session` | SSE generator 内 await LLM，HTTP 层无并发保护 | 无后台任务；0 超时/取消 |
+| 30 | 单请求无锁；客户端 `requesting` 布尔锁 | 无超时、无取消 | `setInterval` 计时器；无清理 |
+
+对自研的直接结论（`[归纳]`）：抄 28 的“单锁串行 + LLM 锁外 IO + prepare/commit 两段式”；把“所有异步 LLM 任务登记到可取消的任务表”，在世界 reset/读档/角色死亡时统一 `cancel()`；为每次调用设 deadline，超时按 fallback 处理。
+
+### 9.7 多实例/多人化的迁移注意点
+
+三个项目都是单世界、单玩家视角（29 是单国视角，30 是单浏览器），但自研若做多人/多局并存，有三个已被它们踩过的坑（`[归纳]`）：
+1. **全局可变静态对象**：28 的 `world_lore_rewrite/apply.py:15-30` 直接改模块级 `sects_by_id` 等；多局并存必须改成“每世界一份数据副本”。
+2. **每请求配置注入而非全局**：29 用五个请求头注入 `AiConfig`（`backend/app/dependencies.py:16-29`），28 用 `RunConfig` 随存档保存；多租户下 Key/模型/语言应走会话级配置，且服务端不落明文 Key（30 把 Key 存 localStorage 每请求上送，公共部署等于共享 Key，`server.js:288-295`）。
+3. **CORS/鉴权/限流**：30 `cors()` 全开且 `/evolve` 无鉴权（`server.js:8, 286`）；自研网关层就要有用户认证、每用户速率与预算上限。
+
+### 9.8 决策速查：何时选哪种 LLM 形态
+
+| 场景 | 推荐形态 | 参照 | 不推荐的代价 |
+|---|---|---|---|
+| 单位/角色日常行为 | 低频“选择型”提案 + 规则状态机 | 28 `can_possibly_start`/`can_start` | 每 tick 全量 LLM → 成本线性爆炸、无法推理 |
+| 玩家/国家政策行动 | 单次“增量型”JSON + 双层 clamp | 29 `_parse_action_json` + `apply_action_result_to_session` | 自由文本直改状态 → 不守恒、不可测 |
+| 外交/谈判/对话 | 表演 + 独立裁判双调用 | 29 `get_country_response` + `analyze_diplomatic_exchange` | 单调用既演又判 → 数值随表演漂移 |
+| 事件扩写/编年史 | 事实事件 + 概率触发故事（`is_story`） | 28 `StoryEventService` | 故事进记忆 → 幻觉污染 |
+| 世界主题/开局设定 | 分块重写 + 强校验 + 逐块 fallback | 28 `world_lore_rewrite` | 整篇一次生成 → 超时/失败粒度粗 |
+| 快照面板/数值演化 | 两层数值态 + sanitize（仅当无规则引擎） | 30 `sanitizeState` | 无规则引擎时强求守恒 → 做不出来 |
+| 高频路人场景 | 零 LLM 预写模板事件 | 28 背景板 NPC | 给路人调 LLM → 预算被噪声吃掉 |
+
+---
+
+## 10. 自研接口草案（落地可直接开写的最小集）
+
+> 以下是综合三项目后的一份“可直接开工”的接口草图，标 `[推断]` 的部分为基于前文模式的设计建议，而非任何项目现有代码。
+
+```python
+# ── 任务注册表（单一数据源，生成 prompt 枚举与测试 fallback）──
+@dataclass(frozen=True)
+class TaskSpec:
+    name: str
+    mode: str                 # "normal" | "fast"
+    template: str             # 模板路径
+    parser: str               # "json" | "json5" | "text"
+    max_retries: int = 2
+    timeout_s: float = 60.0
+    max_tokens: int | None = None
+    concurrency: int = 8
+    test_fallback: Callable[[dict], dict] | None = None   # None -> 失败封闭
+
+TASKS: dict[str, TaskSpec] = {
+    "action_decision": TaskSpec("action_decision", "normal", "ai.txt", "json5", test_fallback=fallback_empty_actions),
+    "story_teller":    TaskSpec("story_teller", "fast", "story.txt", "json", test_fallback=fallback_empty_story),
+    "diplomacy_judge": TaskSpec("diplomacy_judge", "fast", "judge.txt", "json", test_fallback=fallback_zero_effect),
+    "dynamic_brief":   TaskSpec("dynamic_brief", "fast", "brief.txt", "text", test_fallback=fallback_noop_brief),
+}
+
+class LLMGateway:
+    async def call_task(self, task: str, infos: dict, *, world_ctx) -> dict:
+        spec = TASKS[task]                                  # ValueError if unknown -> fail closed
+        if world_ctx.test_mode:
+            if spec.test_fallback is None: raise TestModeUnavailable(task)
+            return spec.test_fallback(infos)
+        prompt = render(spec.template, infos)
+        self.budget.charge(task, prompt)                    # raises BudgetExceeded -> caller fallback
+        key = sha256(task + prompt + self.model + str(self.temperature))
+        if self.replay.has(key): return self.replay.get(key)
+        async with self.semaphore(spec.concurrency):
+            raw = await asyncio.wait_for(self._post(prompt, spec), timeout=spec.timeout_s)
+        self.recorder.write(key, raw, task, self.model)
+        return parse_with_retry(raw, spec)                  # raises LLMError after retries
+```
+
+对应到世界侧的三段式裁决：
+
+```python
+# 1) 提案层（LLM 只产出这里）
+proposal = await gateway.call_task("action_decision", build_info(avatar, world), world_ctx=ctx)
+
+# 2) 裁决层（纯规则、可单测）
+decision = Adjudicator(world, registry).adjudicate(avatar, proposal)
+#    - 未知动作 -> reject("unknown_action")
+#    - can_start 假 -> reject(reason)
+#    - 参数不在候选中 -> reject("param_out_of_options")
+#    - delta 越界 -> clamp + warning
+#    - 返回 {accepted: [ActionPlan], rejected: [(name, reason)], warnings: [...]}
+
+# 3) 事件层（append-only + 观察者投影）
+for ev in decision.events:
+    event_log.append(ev)                                # fact，带 source="llm"
+ctx.audit.record(avatar.id, proposal, decision, raw=raw, model=model)
+```
+
+`Adjudicator` 的 `rejected` 会被写进该角色下一轮上下文的一个短字段（如 `last_rejected_plans: ["Breakthrough: 未到瓶颈", ...]`），这既是最低成本的“反馈学习”，也不要求模型跨轮记忆（`[推断]`）。
+
+---
+
+## 11. 术语与速查表
+
+| 术语 | 含义 | 项目/锚点 |
+|---|---|---|
+| 相位（phase） | 单步模拟内固定顺序的一个阶段，共 29 个 | 28 `phase_registry.py:135-165` |
+| StepContext | 单步共享的运行时容器：在世角色快照 + 事件列表 + 去重集合 | 28 `context.py:12-40` |
+| `is_major / is_story` | 事实事件进长期记忆 / 故事仅作展示不进长期记忆 | 28 `event.py:23-27` |
+| 观察者传播（observation） | 同一事件按观察者生成不同措辞，如“你得知 X 被 Y 所杀” | 28 `event_storage.py:133-145`、`event_renderer.py:10-42` |
+| 单一有限决策（single choice） | 从有限选项里选一个，来源可为 LLM/玩家/fallback | 28 `single_choice/models.py:11-52` |
+| `test_mode` | 单局语义的规则模拟模式，绝不触网，未知任务失败封闭 | 28 `runtime_mode.py:10-28`、`docs/specs/rule-based-test-mode.md:42-51` |
+| `dynamic_brief` | 每 3 回合由最近事件压出的 3–5 条 bullet，注入所有角色 | 29 `ai_service.py:924-957`、`routers/game.py:231-249` |
+| `PendingConsequence` | 延迟后果队列，到期转世界事件并施加影响 | 29 `game_engine.py:745-771` |
+| 表演 / 裁判 | 外交中“角色流式回复”与“独立裁判 JSON”分离两次调用 | 29 `ai_service.py:291-339, 847-921` |
+| `sanitizeState` | 把任意 LLM 输出归一为两层嵌套有限整数状态 | 30 `server.js:228-272` |
+| `safeNumber` | 值兜底顺序：有效→钳制、无效→继承旧值→0 | 30 `server.js:202-219` |
+| 双 system 隔离 | persona/自定义世界提示词与输出格式契约分属两条 system 消息 | 30 `server.js:333-344` |
+
+**参数速查（跨项目）**：28 信号量默认 10（1–50）、重试 3、urllib 超时 120s、`world_lore` 240/60/20s、关系 delta ±6、故事概率 0.08–1.0、背景 NPC 0.25/0.03/0.15；29 动作稳定性 ±30、经济/军事 ±0.1、未来事件 `months_ahead 1–4`、裁判关系 `[-10,20]`、经济 `[-0.02,0.03]`、摘要每 3 回合、快照 10 份、月 30 天；30 数值范围 0–1,000,000、嵌套 2 层、预设温度 0.7/1.0/1.3/1.7、自定义 0–2、神谕强度 0–100 步长 5、默认 tick 10 秒、默认态 `{"世界状态":{"稳定性":100}}`。
+
+---
+
+## 12. 结语：一句话给自研团队
+
+**把 LLM 当“被严格约束的提案者、演员和写手”，而不是“世界的物理引擎”**：用 28 的“注册表 + 动态候选 + 二次校验 + 相位管线 + 事件表/观察者投影 + test_mode”做骨架，用 29 的“增量契约 + 双层 clamp + 延迟后果 + 静态/动态 brief + 表演/裁判分离”做外交与长线记忆，用 30 的“两层/受控状态契约 + 三级解析 + 双消息隔离 + `{state, raw, warnings}` 诊断 + 差分反馈”做轻量起点；同时补齐三者共同的四块空白——**录制回放/确定性种子、超时与取消、硬预算熔断、单源契约与 schemaVersion**。
+
+（全文完）

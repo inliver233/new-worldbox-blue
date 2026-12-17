@@ -1,0 +1,42 @@
+{
+  "created_at": "2026-12-17",
+  "note": "扩展来源清单（超出 43 个输入目标）：成熟开源项目/组件/资料，用于美术、动画、渲染、性能、AI、生态模拟与基础件选型。status: planned → cloned/researched → summarized",
+  "categories": {
+    "pixel-rendering-animation": [
+      {"id": "ext-bevy-pixel-camera", "what": "Bevy 像素完美相机/缩放/后处理（bevy_pixel_camera 或同类）", "why": "像素完美缩放与虚拟分辨率"},
+      {"id": "ext-wgpu-2d", "what": "wgpu 2D 渲染/批量精灵/实例化", "why": "渲染性能与可控性"},
+      {"id": "ext-autotile", "what": "autotile / 地形过渡瓦片算法与库", "why": "地形瓦片自动拼接"},
+      {"id": "ext-aseprite-pipeline", "what": "Aseprite 导出与运行时 spritesheet/动画加载", "why": "像素动画管线"},
+      {"id": "ext-bevy-hanabi", "what": "GPU 粒子系统", "why": "特效"},
+      {"id": "ext-pixel-lighting", "what": "2D 像素光照/法线/阴影/昼夜/水波着色器", "why": "画面表现力"},
+      {"id": "ext-bevy-egui-ui", "what": "Bevy UI / egui 生态与字体渲染", "why": "UI 与中文文本"},
+      {"id": "ext-sea-of-stars-analysis", "what": "星之海等一流像素游戏的技术/美术公开分析", "why": "美术标杆"}
+    ],
+    "sim-foundations": [
+      {"id": "ext-bevy-ecs", "what": "bevy_ecs / hecs / shipyard 对比", "why": "ECS 选型"},
+      {"id": "ext-rayon-tasks", "what": "rayon / bevy_tasks 并行", "why": "多线程任务"},
+      {"id": "ext-pathfinding-crates", "what": "pathfinding crate / JPS / HPA* / 流场实现", "why": "寻路"},
+      {"id": "ext-spatial-index", "what": "空间哈希/网格/四叉树/BVH 实现", "why": "空间索引"},
+      {"id": "ext-noise", "what": "noise-rs / fastnoise2 等噪声库", "why": "地形生成"},
+      {"id": "ext-deterministic-rng", "what": "rand_pcg / rand_chacha / smallrng / 确定性浮点注意", "why": "确定性"},
+      {"id": "ext-serde-formats", "what": "serde + bincode/postcard/rmp/zstd/bitcode 基准", "why": "存档"},
+      {"id": "ext-criterion", "what": "criterion 基准框架", "why": "性能验证"}
+    ],
+    "worldsim-projects": [
+      {"id": "ext-sandboxels", "what": "Sandboxels（网页落沙沙盒）", "why": "元素系统与内容规模"},
+      {"id": "ext-bibites", "what": "The Bibites（人工生命演化）", "why": "神经进化/生态"},
+      {"id": "ext-aevum", "what": "Aevum 等开源世界/历史模拟项目（检索发现）", "why": "宏观历史模拟"},
+      {"id": "ext-songs-of-syx", "what": "Songs of Syx 设计分析（闭源，公开资料）", "why": "大规模殖民模拟设计"},
+      {"id": "ext-worldbox-distillation", "what": "WorldBox 机制拆解/资料（E:/worldbox-审查/refs 已有 wb-distillation 等）", "why": "WorldBox 机制"},
+      {"id": "ext-falling-sand-engines", "what": "其他开源 falling-sand/CA 引擎", "why": "网格物理"}
+    ],
+    "art-tools-assets": [
+      {"id": "ext-lospec-palettes", "what": "Lospec 调色板库", "why": "调色板规范"},
+      {"id": "ext-ldtk-tiled", "what": "LDtk / Tiled 关卡与瓦片地图工具", "why": "地图编辑"},
+      {"id": "ext-opengameart-kenney", "what": "OpenGameArt / Kenney 等 CC0 像素素材", "why": "可合法复用的占位/基础素材"},
+      {"id": "ext-pixellab", "what": "PixelLab 等 AI 像素素材生成工具（公开信息）", "why": "素材量产"},
+      {"id": "ext-pixel-animation-guides", "what": "像素动画教程/规范（12 原则、帧率、Aseprite 工作流）", "why": "动画规范"}
+    ]
+  },
+  "items": []
+}
