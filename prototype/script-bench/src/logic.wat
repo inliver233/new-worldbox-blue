@@ -104,7 +104,7 @@
                           (i32.lt_s (local.get $pred_dist) (i32.const 32)))
                       (then
                         (local.set $action (i32.const 3))
-                        (local.set $dir (local.get $flee_dir)))))))))))
+                        (local.set $dir (local.get $flee_dir))))))))))))
 
     (local.set $action (i32.and (local.get $action) (i32.const 7)))
     (i32.or (i32.shl (local.get $action) (i32.const 3)) (local.get $dir)))

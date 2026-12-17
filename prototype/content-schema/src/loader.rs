@@ -251,9 +251,9 @@ fn clamp_u32(v: i64) -> u32 {
 
 fn patch_num(def: &mut CreatureDef, path: &str, op: &NumOp) -> Result<(), String> {
     macro_rules! q12_field {
-        ($f:ident) => {{
-            let cur = def.$f.ok_or_else(|| format!("字段 `{}` 未定义（父链里没有该字段），无法打补丁", stringify!($f)))?;
-            def.$f = Some(Q12(apply_num(cur.0 as i64, op) as i32));
+        ($f:ident, $sub:ident) => {{
+            let s = def.$f.as_mut().ok_or_else(|| format!("字段 `{}` 未定义（父链里没有该字段），无法打补丁", stringify!($f)))?;
+            s.$sub = Q12(apply_num(s.$sub.0 as i64, op) as i32);
             return Ok(());
         }};
     }
@@ -262,11 +262,11 @@ fn patch_num(def: &mut CreatureDef, path: &str, op: &NumOp) -> Result<(), String
             let cur = def.hp.ok_or("字段 `hp` 未定义，无法打补丁")?;
             def.hp = Some(clamp_u32(apply_num(cur as i64, op)));
         }
-        "locomotion.walk" => q12_field!(locomotion.walk),
-        "locomotion.run" => q12_field!(locomotion.run),
-        "locomotion.swim" => q12_field!(locomotion.swim),
-        "locomotion.fly" => q12_field!(locomotion.fly),
-        "locomotion.climb" => q12_field!(locomotion.climb),
+        "locomotion.walk" => q12_field!(locomotion, walk),
+        "locomotion.run" => q12_field!(locomotion, run),
+        "locomotion.swim" => q12_field!(locomotion, swim),
+        "locomotion.fly" => q12_field!(locomotion, fly),
+        "locomotion.climb" => q12_field!(locomotion, climb),
         "reproduce.gestation" => {
             let r = def.reproduce.as_mut().ok_or("字段 `reproduce` 未定义，无法打补丁")?;
             r.gestation = clamp_u32(apply_num(r.gestation as i64, op));

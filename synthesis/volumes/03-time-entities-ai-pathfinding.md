@@ -847,3 +847,195 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 
 **不采用**：JPS/JPS+（零实现、均匀代价假设不成立；`06-rim-rs` ESSENCE 仅一句建议）；D* Lite（零实现）；Widelands 式“寻路状态内嵌图节点”（`13-widelands:src/economy/routeastar.h:67` 明言同经济不可并发两场寻路）；把影响图塞进 `PassGrid`；把 `Unknown` 退化成 `No`；`HashMap` 迭代序参与平局；`hashbrown` 随机种子影响结果。
 
+
+---
+
+## 9. AI 与寻路性能预算、可观测性与测试验收
+
+### 9.1 预算与指标
+
+以草案 13 §1.3 的四档（小/默认/大/压力）为外框，新增内容档 C0（约 40 物种/1,000 规则）、C1（150/5,000）、C2（300+/10,000+）；规则求值成本应随“每 tick 实际求值的规则条数”线性增长而不是随规则表总条数。过程指标写进 bench JSON：`ai_evals_per_tick`、`rules_evaluated_per_tick`、`path_requests_issued/completed/unknown/pending`、`path_ms_p95`、`flow_fields_built`、`entities_by_tier{L0,L1,L2,L3}`、`active_chunks`、`spatial_rebuilds`、`deferred_evals`、`job_accounting`。
+
+| 档 | 地图 | 具名个体 | 统计群体/抽象人口 | 物种/规则 | 单步 P95 | 单步 P99 | 稳态内存 |
+|---|---|---|---:|---|---:|---:|---:|
+| 小 | 512² | 500 | 5,000 | C0 | ≤2 ms | ≤4 ms | ≤192 MiB |
+| 默认 | 1024² | 2,000 | 20,000 | C1 | ≤4 ms | ≤8 ms | ≤512 MiB |
+| 大 | 2048² | 8,000 | 80,000 | C2 | ≤8 ms | ≤16 ms | ≤1 GiB |
+| 压力 | 2048² | 20,000 | 200,000（显式标注抽象） | C2 | ≤12 ms（尽力） | ≤24 ms | ≤2 GiB |
+
+阶段预算见 §1.3；规划阶段 0.80 ms 内拆“路径请求（含流场分片）≤0.50 ms + 效用/规则求值 ≤0.30 ms”（初始值 `[设计]`）。回归门槛：相对上一已接受基线 P95 退化 >10%，或 `alloc_per_step.p95` 从 0 变非 0，或 `unknown_rate > 5%`，或 `rules_evaluated_per_tick` 异常放大 → CI 失败，必须同提交附决策笔记。`ctx` 无界面基准须标注 CPU/GPU/RAM/OS/电源模式/构建哈希/线程数/种子/是否 release。
+
+### 9.2 测试与验收清单
+
+| 层 | 断言/场景 | 入口/门禁 |
+|---|---|---|
+| 属性测试（proptest） | `Table` 句柄/世代回绕；空间索引 vs 穷举；A* vs Dijkstra（随机网格/随机 profile）；流场 vs Dijkstra；`due()` 与逐 tick 串行等价；`Node` 全序 | 每次提交（小样本） |
+| 快照（insta） | RON 校验错误文本、A* 路径、事件日志片段、tick trace、`world_hash` 稳定值 | 每次提交 |
+| 因果成对 | 每关系/物种自动生成“触发/阻止/迟到失败”三组场景；狼追鹿+人避险（V1） | 每次提交 |
+| 守恒不变量 | 四本账 + 预留不变量（无孤儿/无重复占用/无泄漏）+ 空间索引不变量（桶内 ID 升序、覆盖层一致）+ 任务账目守恒 | `debug_assert!` + `--audit N` |
+| 重放确定性 | threads 1/8、batch 1/2/5、step-callback、跨进程；双实例逐 tick checksum；阶段 checksum；LOD 切换顺序不同终态哈希一致；跨 `data_hash` 必须失败 | `wb_headless replay/determinism` |
+| 长跑 | 三种子 20,000 tick；观察者一致性（一直观察 vs 从未观察摘要一致）；LOD 提升/降级一致性；rtsim 与精算边界 | 每晚 + 发布前 |
+| 混沌/故障注入 | 随机命令流 + 随机地形编辑（拆桥/点火/筑墙）+ 随机死亡/出生/LOD 切换/请求风暴；断言不 panic 且不变量成立 | 每晚 + 发布前 |
+| 寻路专项 | 分帧结果与整次 A* 一致；`Unknown` 不产生非法步；“改一格 → 缓存/流场/分区失效”属性测试；命中路线缓存后地形变化仍正确；`alloc_per_step` 零分配 | `wb_path` 测试集 |
+| demo 剧本 | V1（狼追鹿+人避险）、V2（采集→搬运→入仓，满仓拒绝有原因）、V3（拆桥绕行与修桥回归：下一 tick 失效并绕行、修桥后 ≤3 tick 回归）、V4（龙掠城 600 tick + 读档续跑逐字段一致）、V6（300 物种/10,000 规则 2,000 tick 过 `validate` 且在预算内） | `wb_headless scenario --run` |
+
+**验收通过判据**：① `cargo tree -p wb_sim -e normal` 无 Bevy/IO/脚本依赖；② `validate-content` 全过且无未读字段；③ 默认档 1 万格 + 2,000 具名个体 10 Hz 单步 P95 ≤4 ms（目标，按实测记录差距）；④ 同种子 2,000 刻哈希一致、`--threads 1/8` 一致；⑤ 寻路 P95 ≤1.0 ms、`unknown_rate ≤5%`；⑥ 任务账目守恒与预留不变量长跑零违例；⑦ LOD 顺序无关测试通过。
+
+### 9.3 避坑清单（时间/实体/AI/寻路合并）
+
+1. 用帧间隔/墙钟/`ElapsedGameTime.Milliseconds` 驱动规则或自动保存（`13-widelands:game.cc:883-886`、`08-dwarfcorp:WorldTime.cs:71`、`02-gaia-maker:manage_planet.rs:79`）→ 固定 tick + 世界钟 + 时间轮。
+2. 倍速放大 dt（`23-thrive` `WorldTimeScale`、`12-mindustry` 可变 delta）→ 只多跑 tick + 上限 + 欠账钳制 + `achieved_speed`。
+3. 每 tick 全量扫描/全图分配（`01-ashfolk:docs/plan.md:48-79`、`20-powder-toy` 热路径 `new char[235KB]`）→ 活跃集 + 脏区 + 分频 + 复用缓冲。
+4. 同刻全实体触发（无错峰）→ `(stable_id, tick)` 纯函数相位；禁运行时 `rand()%N`。
+5. 时间轮桶宽/回绕不入档；`sleep` 协程做延迟（`28-cultivation-world-sim` 跨月 Task 不取消）→ 定时事件可序列化、带到期与代号。
+6. 相机 LOD 破坏可复现（`06-rim-rs:camera.rs:30-42`）→ 模拟 LOD 由持久状态决定，回放锁档位。
+7. 声明字段不接线（`11-porcupine-fork:NeedState.cs:19-47`、`27-neighborly:business.py:308-310`）→ 唯一写入口 + 端到端测试。
+8. 纯概率抽签缺冷却/互斥（`27-neighborly:plugins/default_events.py:607-725`）→ 冷却/互斥/候选索引/`parent_event_id`。
+9. 先 `RemoveAt` 再判断（`10-project-porcupine:JobQueue.cs:114-153`）→ 先匹配后移除 + 账目守恒。
+10. 每候选一次 A*（`06-rim-rs:work.rs:211-233,562-569`）→ 区域/分量预筛 + 多源 A* + 流场。
+11. 改一格就重建整图/整场（`06-rim-rs:refresh_path_grid`、`12-mindustry:Pathfinder.java:201` 自注“super slow”）→ revision 分区懒重算 + 三类失效源。
+12. 主线程读、后台线程写同一 Map（`12-mindustry:ControlPathfinder.java:126-130`）→ 发布式只读或同线程分帧。
+13. 寻路线程非池化/超限同步回退（`09-goblin-camp:NPC.cpp:1740`）→ 固定预算队列。
+14. `Unknown` 当 `No`（`16-veloren:astar.rs:47,57,62`、`14:PathfindingSystem.cs:123`）→ 三态/四态严格区分。
+15. 路径只验第一步/永不复核（草案 09 §8.3 前作教训）→ 路线缓存版本 + 每 K=8 步校验 + 每步 `can_contact`。
+16. 寻路状态写在全局节点导致不可重入（`13-widelands:routeastar.h:66-67`）→ 状态归请求/实例，`epoch` 复用。
+17. 每次搜索 O(area) 分配/清零（`06-rim-rs` 报告 §4.5 `path.rs:357-368`）→ `g/parent/stamp` + epoch。
+18. 包围盒过小（`18-cataclysm-dda:pathfinding.cpp:560` `pad=16` 自嘲）→ 不裁剪或分区粗图替代。
+19. 线性扫描替代空间索引（`05-stella-dei:planet.zig:667-679`、`06-rim-rs:sim.rs:469-485`）→ 桶 + 占用表 + 位图。
+20. 缓存未接入或永不失效（`10-project-porcupine:Pathfinding/Cache.cs` 全库无调用）→ 接入点 + 命中/失效率指标 + 一致性测试。
+21. 影响图当寻路代价（缓存键爆炸；不同物种危险观不同）→ 只打分/steering；火/敌对作为 `Blockers` 独立哈希。
+22. 术语误用与不存在的能力：把 `07` 效用栈称 GOAP、`08` Task/Act 称 GOAP、写“某项目用 JPS/影响图”（42 份材料 GOAP/JPS/D* Lite 零实现）→ 按项目写准原名，“设计建议”与“已有实现”分开。
+23. 流场/缓存维度硬编码队伍/目标上限（`12-mindustry:Pathfinder.java:98,217` `Flowfield[256][maxCosts][maxFields]`）→ 可增长容器或显式上限入文档。
+24. 迭代中增删实体/重排容器（`23-thrive` 强制 `CommandBuffer`/删除队列）→ `DeferredOps` 阶段末应用。
+25. 自动演化/后台计算混入主状态且不保证确定性（`23-thrive:AutoEvoRun.cs:57-60`、`24-alien:CudaNumberGenerator.cuh:114-130`）→ 显式种子 + 外部效果账本（第 04 册）。
+
+---
+
+## 10. 开放冲突与重访信号
+
+本册未发现与 `CONFLICT_ADJUDICATION.md` 相抵触的新冲突；以下为需主进程在后续审校中确认的口径/边界（列入 open_conflicts）：
+
+1. **时间轮桶数口径**：研究稿 `research-sim-ai-pathfinding-perf.md` §1.3 与初版草案建议 1024 桶；专题 05 P3 与本次裁决口径为 **4096 桶**（覆盖 10.24 年）。本册按 4096 编写；若主进程改回，须同步 `freq.ron`/存档桶宽与 `data_hash`。
+2. **流场切片“按节点数还是按墙钟”**：`prototype`/`Mindustry` 用 `maxUpdate=8 ms` 墙钟；但专题 04 坑 16 与 D-02 要求“固定工作量切片”以免跨机器完成 tick 不同。本册折中为“每 tick 固定节点分片（如 4096 节点）为规则完成条件，墙钟仅作保险上限并在 bench 报告”。若主进程裁定“墙钟只作诊断、不限制完成”，须改 `BudgetCfg` 并把 `flow_fields_built` 纳入 `world_hash` 输入版本。
+3. **LOD“玩家聚焦某聚落”实现**（研究稿 Q-03）：镜头不得改规则档位；若玩家想高保真观察某聚落，本册建议用显式“关注”命令（进命令日志与存档）。这涉及第 05/13/19 册（渲染/UI/性能），待主进程确认命令语义与 UI 入口。
+4. **影响图覆盖薄弱**（T69）：仅有避让势场/文档旁证，参数为 `[设计]` 低置信；若首版实现成本高，可推迟到 P2 并退回简单距离/威胁打分（不影响寻路与 AI 主干）。
+5. **`26-…` 等未实测项**：`03-worlds` “1000 年/秒”、`14-space-station-14` 大气/HTN 实战 P95、`16-veloren` 离屏 NPC 总量均为未验证 `[推断]`；本册引用仅作机制对照，不作验收依据。
+
+**重访信号**：① 基准显示寻路 P95 >1.0 ms 或长距 `Unknown` 比例升高 → 调 `SLICE_EXPANSIONS`/分区粒度/流场目标集，仍不行再评估 HPA* 粗路线缓存或专用服务器后台发布；② 出现大量 `Stale`/穿墙/走进火 → 检查三类失效源与 `Blockers` 哈希；③ 玩家高频改地形卡帧 → 分区/流场改固定节点分片 + 脏块；④ 分频注册表周期与 04/06/08/13 冲突 → 只改 `frequencies.ron` 并 bump `data_hash`；⑤ 若 L2 跨平台确定性立项 → 把 §4 需求/效用/转向的查表与 Q12 全面定稿并跑 libm 容差对拍；⑥ 若引入 3D 体素/洞穴核心玩法 → `Layer`+稀疏层升级为体素分块 3D `poll` 并保留能力表。
+
+---
+
+## 自研落地清单（Must/Should/Nice）
+
+### Must（P0，首个可玩闭环前必须落地）
+
+| # | 动作 | 技术方案 | 参考锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| M1 | 冻结 `TimeConfig` + 8 阶段骨架 + 常量表 | `TICK_HZ=10`、`DAY_TICKS=240`、`YEAR_TICKS=400`、速度档 `[1,2,4,8,16]`、阶段表 `reads/writes/budget` | `01-ashfolk:tick.ts:1-3`；`06-rim-rs:sim.rs:729-882`；草案 13 §1.4 | 1 人日/低 |
+| M2 | 固定步双时钟 `advance` + 命令队列 | §1.2 伪代码；`cmd{seq,epoch,kind}`、去重/校验、失败仅告警；`achieved_speed` | `01-ashfolk:simulation.ts:578-659`；`06-rim-rs:sim.rs:654-682`；`13-widelands:cmd_queue.h:53-73` | 2 人日/中 |
+| M3 | 分频注册表 + 哈希/取模相位 | `FreqSpec/due` + `wb_data/frequencies.ron` + `data_hash`；相位纯函数 | `06-rim-rs:hash.rs:8-39`、`sim.rs:1356-1460`；`16-veloren:npc_ai/mod.rs:97` | 1.5 人日/中 |
+| M4 | 4096 桶时间轮 + `TimedKind` | §1.5；桶/溢出/序列号入档；取消墓碑；同键合并 | `13-widelands:cmd_queue.cc:73-129`；`07-keeperrl:time_queue.h:49-74` | 2 人日/中 |
+| M5 | 预算续跑基础设施 | `Budgeted/Resumable`；固定节点分片；接入 1–2 个最重系统 | `14:AtmosphereSystem.Processing.cs:620,682,700`；`33:ZhuluYearDriverPatch.cs:19-149` | 3 人日/中 |
+| M6 | 实体双轨 ID + `Table<T>` + 热列/旁表 | `Handle{idx,gen}`、`PermId(u64)`、`Roster/Fauna/SideTable`、`DeferredOps`、`kill_entity` 唯一入口 | `24-alien` 稳定 ID；`16-veloren:actor.rs:43`；`23-thrive:WorldSimulation.cs:447,822` | 3–4 人日/中 |
+| M7 | 四档 LOD + 持久分区 + 提升/降级三闸门 | `tier` 列入档、迟滞、守恒断言、`TierChanged` 事实；镜头不动规则 | `16-veloren:tick.rs:521-537,653-670`；反例 `06-rim-rs:camera.rs:30-42` | 3–5 人日/中高 |
+| M8 | 个体心智内核（需求/Thought/技能/信念/Intent） | 千分比/Q12；阈值表；Thought 可逆；Belief ≤32；抢占表 0–4；`reason`/`think_trail` | `36-df-structures:df.personality.xml:1326-1414`；`08-dwarfcorp:DwarfThoughts.cs:58-66` | 3–5 人日/低中 |
+| M9 | `AgentFacts → Selector → Job → Driver → Reservation` 五件套 | 效用/权重选择 + 纯数据 Job 阶段枚举 + JobKind 分桶 driver + 三件套预留；`(owner, job_id)` 释放；先匹配后移除 | `06-rim-rs:think.rs:48-97,288-314`、`work.rs:129-173`、`reservation.rs:48-348`；`07-keeperrl:monster_ai.cpp:1224-1262`；`01-ashfolk:job.ts:77-84` | 5–8 人日/中高 |
+| M10 | `wb_path` crate：`PassGrid`、8×8 CSR 空间桶、位图、占用表 | `SpatialIndex`、`BlockPresence`、`Occupancy`、排序输出、覆盖层重建阈值 | 草案 09 §2；`24-alien:ObjectGrid.cuh:62-63`、`OccupancyGrid.cuh:11,24-29`；`prototype/sim-core/src/spatial.rs` | 3–5 人日/中 |
+| M11 | 局部 A* `poll(64)` + 三态 + 预算 384/2048 | 整数代价、octile、`Node` 全序、`DIR8`、穿角、`stamp/epoch`、`Unknown≠No` | `06-rim-rs:path.rs:14,71,218,350-355`；`16-veloren:astar.rs:47,158`；`prototype/sim-core/src/path.rs:132,151,244` | 4–6 人日/中 |
+| M12 | `PathQueue` + 失败降级梯 + `BlockedReason` | 4 桶、1 ms/tick、每实体 ≤1、退避/黑名单、调试面板 | 研究稿 §4.9；`14:PathfindingSystem.cs:71,78,123`；`01-ashfolk:movement.ts` 的 `futileReplans` | 4–6 人日/中 |
+| M13 | 确定性测试基线 | 同种子两次/`--threads 1,8`/batch 1,2,5/双实例/跨进程；周期 StateHash；`alloc_per_step==0` | `17-project-alice:tests/determinism_tests.cpp:95-119`、`system_state.cpp:5592-5627`；`13-widelands:game.h:67-107` | 2–3 人日/低 |
+
+### Should（P1，首个可玩版本内）
+
+| # | 动作 | 技术方案 | 参考锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| S1 | 32×32 分区连通 + Portal 粗图 + 粗路线缓存 | §8.5；分区 rev 懒重算；Portal ≤4；段内 256 预算；近似标注 | `06-rim-rs:region.rs:22,152,202,442`；`12-mindustry:ControlPathfinder.java:88`；`01-ashfolk:land-areas.ts:499` | 5–8 人日/中高 |
+| S2 | 反向流场发布器 + 共享目标集 | §8.6；固定节点分片；`Arc<FlowField>`；`FLOW_CACHE_MAX=8`；查询复核 `grid.step` | `12-mindustry:Pathfinder.java:26,28,111,217,545`；原型 `path.rs:273,292` | 4–6 人日/中 |
+| S3 | 动态障碍与三类失效源 | §8.8；`Chunk.rev`/`Blockers.hash`/`RouteKnowledge.v`；`RouteCache` 校验；派生不入档 | `14:PathfindingSystem.cs:227`；`35-dfhack:MapCache.h:332-336`；`36-df-structures:df.world.xml:717` | 4–6 人日/高 |
+| S4 | 宏观人生事件系统（补五件事） | 注册式 `LifeEvent`；冷却/互斥/候选索引/每周期 N=1/`parent_event_id`；事件史先写后执行 | `27-neighborly:systems.py:782-835`、`life_event.py:288-331`；`plugins/default_events.py:607-725`（反例） | 4–6 人日/中 |
+| S5 | 有界匹配 + 小队/派系触发器 | 每桶 ≤20 匈牙利 + 代价堆；`Squad/Order` 轮转；触发器表 + 冷却 | `09-goblin-camp:JobManager.cpp:376-518`、`Squad.hpp:31-52`；`07-keeperrl:village_behaviour.cpp:169-256` | 4–6 人日/中 |
+| S6 | 数据驱动规则 DSL + 行为模板 + `validate()` | `RuleDef/Condition/Effect` 闭合枚举；`ev_index/tag_index/pair_cache`；标签位集；覆盖率体检 | `research-content-creature-rules.md` §3–4；`14-space-station-14:EntityEventBus.Directed.cs:533,562`；`07-keeperrl:effect_type.h:435-543` | 4–6 人日/中 |
+| S7 | 影响图 + Context Steering 12 方向 | 粗格 i16 双缓冲、事件写入、衰减；只打分/steering | `15-ss14-docs:npcs.md:113-114`；`12-mindustry` `AvoidanceProcess`；`18-cataclysm-dda:scent_map.cpp:59,81` | 3–5 人日/中高（低置信） |
+| S8 | `KnownGrid` 个人知识 + 多 Z 稀疏层 | 已知桥/路/火/分区；`Layer` 6 层 + `Transfer`；Cave/Sky 稀疏 | 草案 09 §9；`07-keeperrl` `KnownTiles`；`08-dwarfcorp:MoveType.cs:9` | 5–8 人日/中 |
+| S9 | 脚本层 L0 数据 DSL，L1 沙箱后置 | `wb_script` 仅依赖 `wb_core+wb_api`；`OnThink/OnEvent`；只读 `Observation`→白名单 `Intent`；失败回退原生 | `14:HTN`/`13-widelands` 生产 DSL 对照；`research-content-creature-rules.md` §3.2 | L0 1–2 人日；L1 5–10 人日/高 |
+| S10 | 调试可观测面 | `think_trail`、任务账目、心情来源、`BlockedReason`、`path_bench`、`--tier-bench`、`--content` | `06-rim-rs` `--play`；`33-zhulu-rebuild:KingdomStateVm.cs` `MainReason/DetailedFormula` | 2–3 人日/低 |
+
+### Nice（P2，按需/实验）
+
+| # | 动作 | 说明 |
+|---|---|---|
+| N1 | 关键个体 HTN 可选模块 | 后台 4 ms 队列、≤128 配额、显式栈回滚、计划/黑板入档（`14:HTNPlanJob.cs:39-60`、`HTNSystem.cs:26,178,342`）；先有 M8–M9 |
+| N2 | 局部行为树壳 | 仅对“动作序列需 running/并行/重试”的小片段使用，执行状态必须进 Job 阶段/黑板 |
+| N3 | 宏层“无事件跳期”原型（默认关） | 仅 `Aggregated` 区域；TICK_TRIGGERS 保护 + 计数器补偿；先写“跳过 vs 逐刻”等价测试（`35-dfhack:timestream.cpp:100-135,731-755`） |
+| N4 | HPA* 粗路线缓存与误差上界 CI | 32×32 分区上 LRU + Dijkstra 对拍 1.5×/1.2×；观察器标“近似” |
+| N5 | 效用/权重调参工作台 | 权重表外置热重载 + 改前/改后轨迹对比（`02-gaia-maker` RON 表；`11-porcupine-fork:DevConsole`） |
+| N6 | 行为回放可视化 | 录制 `(tick, agent, job, trail, needs)` 按时间轴回放“为什么选这个” |
+| N7 | 支持“关注聚落”命令 | 显式命令改模拟关注状态（进命令日志/存档），不靠镜头（见 §10 开放冲突 3） |
+| N8 | 外部工具暂停点/批处理入口 | 帧末固定让路点 + RAII 锁（`35-dfhack:Core.cpp:1662-1664`） |
+
+---
+
+## 本册决策记录建议
+
+本册已写两篇 Agent Note 草稿，建议主进程审阅后择优晋升到 `.agents/notes/implemented/architecture/`（并保留原草稿或移动）：
+
+1. `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-03-time-ai-pathfinding-contract.md`
+   - 主题：**时间、AI 与寻路的总契约**——单线程固定 10 Hz + 双时钟 + 8 阶段；分频注册表 + 4096 桶时间轮 + 固定工作量预算续跑；AI 三层（可见个体效用+Job+分桶 driver+声明式预留；宏观人生事件；HTN 仅关键个体；GOAP 零实现；思考树≠行为树）；寻路默认（8×8 桶 CSR、32×32 分区+Portal、A* poll 384/2048、共享流场、1 ms/tick PathQueue、发布式只读）。
+   - 对应裁决：A-03、C-01、C-02、C-03、D-02、D-03、D-06、D-09、D-10。
+
+2. `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-03-entity-lod-and-script-boundary.md`
+   - 主题：**实体表示、LOD 持久分区与脚本/决策边界**——场层/实体层/视图层三层混合；`Handle{idx,gen}`+`PermId` 双轨与 `Table<T>`；`DeferredOps`+`kill_entity` 唯一入口；四档 LOD 只由模拟状态决定、切换迟滞、三闸门、累计 dt 与离散概率、积分补结等价性；脚本层只依赖 `wb_core+wb_api`，只读 `Observation`→白名单 `Intent`，四类扩展面，不进每 tick 热路径；影响图只打分不进寻路代价。
+   - 对应裁决：C-03、C-04、D-02、D-03、D-09。
+
+**其他可沉淀要点**：若主进程合并为总纲条目，建议在 00 总纲/02 章登记：`SystemId` 总表、`freq.ron` 周期表、时间轮桶宽（4096）与 `data_hash` 关系；在 05 章登记本期 §4/§5/§7 的字段与校验门；在 09 章登记 §8 的参数表与 `BlockedReason` 枚举；在 13/14 章登记 §9 的预算/门槛/demo V1–V6。
+
+---
+
+## 参考来源索引
+
+**专题（全文通读/重点节）**
+- `synthesis/themes/05-simulation-loop-scheduling.md`（P1–P8、关键参数表、冲突 05-1…05-10、避坑清单 1–15）
+- `synthesis/themes/06-agent-ai-jobs.md`（K1–K7、§1–§10 算法/字段表、避坑 1–20、行动项 M1–M6/S1–S6）
+- `synthesis/themes/07-pathfinding-spatial-index.md`（C1–C12、§1–§9 伪代码、参数总表、决策矩阵、避坑 1–20、行动项 M1–M8/S1–S6）
+- `synthesis/themes/04-architecture-paradigms.md`（§7 架构推荐、crate 依赖表、I-01 脚本边界、避坑 1–20）
+- `synthesis/themes/10-evolution-artificial-life.md`（共识 10/11：LOD/分频/错峰、衍生场分层）
+- `synthesis/themes/12-save-determinism-replay.md`（C12-01…C12-12、D12-03/D12-08、A9 分频/累计 dt、确定性回归矩阵）
+
+**蓝图研究/裁决/原型**
+- `synthesis/CONFLICT_ADJUDICATION.md`（A-03、C-01…C-04、D-02、D-03、D-06、D-09、D-10、DR-05）
+- `synthesis/blueprint/SHARED_CONTEXT.md`（§1、§5–§8）
+- `synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（§1.3 tick 模型、§1.4 确定性、§1.5 线程、§2 实体/LOD、§3 AI、§4 寻路、§5 性能、§6 测试、§7 SA-01…SA-46）
+- `synthesis/blueprint/research-content-creature-rules.md`（§3 规则 DSL、§4 交互矩阵、§6 内容校验、§7 性能估算）
+- `synthesis/blueprint/ext-research-sim-foundations.md`（§4.2 `pathfinding 4.17` 仅对拍、§5 空间索引、§6.4 浮点确定性）
+- `synthesis/blueprint/prototype-results.md`（CA、空间哈希、A* 长/短距、流场、调度 D、存档、RNG 实测数字与 `[待验证]` 清单）
+- `synthesis/TERMINOLOGY_GLOSSARY.md`（T01–T16、T53–T71、T87–T100、K2 禁止混用词对）
+- 草案（只读参考）：`05-生物与神话生物AI.md`（统一循环、感知、效用、抢占）、`09-寻路与空间索引.md`（常量、CSR、A*、流场、分区、缓存、KnownGrid）、`13-性能工程与基准.md`（预算表、阶段分解、活跃块、分频）
+
+**项目锚点（project_id:path:line，均来自专题/研究稿已核验条目）**
+- `01-ashfolk`：`src/simulation/tick.ts:1-3`、`src/simulation/simulation.ts:45-46,578-659`、`src/world/cell-set.ts:1-87`、`src/simulation/society/work-planner.ts:38-52,216-250`、`src/simulation/society/decisions.ts:185-213`、`src/simulation/society/jobs/job.ts:77-84`、`src/simulation/agents/land-areas.ts:13,23,24,111,499`、`docs/plan.md:48-79,67-68,685-694`
+- `02-gaia-maker`：`src/planet/mod.rs:118-151`、`src/planet/heat_transfer.rs:53-102`、`src/manage_planet.rs:79,160-245`、`src/planet/new.rs:81-117`
+- `03-worlds`：`Assets/Scripts/WorldEngine/World.cs:1347-1496`、`Groups/CellGroup.cs:2265-2391`、`Territory.cs:166,235,250`
+- `04-songs-of-foss`：`sote/game/entities/world.lua:137-148,772-773`、`sote/game/scenes/game.lua:421-491`
+- `06-rim-rs`：`crates/rimworld_sim/src/sim.rs:82-88,729-882,1356-1460`、`hash.rs:8-39`、`camera.rs:13-16,30-42,72-89`、`think.rs:48-97,222-575,288-314,358-392,645-662,832-1014`、`work.rs:96-103,129-173,211-233,534-656`、`reservation.rs:48-62,84-320,251-348`、`job.rs:521-532`、`path.rs:14,71,218,350-355`、`region.rs:22,152,202,442`、`sim/save.rs:8-10,40-152`、`crates/rimworld_app/src/main.rs:116,147-152,235-241`
+- `07-keeperrl`：`monster_ai.cpp:1085-1101,1224-1262`、`task_map.cpp:64-90`、`village_behaviour.cpp:169-256`、`village_control.cpp:413-425`、`time_queue.h:49-74`、`shortest_path.cpp:31,33,72,256,283-300`、`position.cpp:1158`、`sectors.cpp:38,98`、`data_free/game_config/buffs.txt:1-12`、`effect_type.h:435-543`
+- `08-dwarfcorp`：`DwarfCorp/TaskManagement/TaskManager.cs:63-99`、`ControlFlow/Select.cs:37-59`、`Act.cs:17-78`、`Components/AI/DwarfThoughts.cs:58-66`、`CreatureStats-Status.cs:13-67`、`Components/AI/MoveType.cs:9`、`Tools/Planning/AStarPlanner.cs:343,352`、`PlanService.cs:75,96`、`World/WorldTime.cs:71`、`WorldManager.cs:190-343`
+- `09-goblin-camp`：`Include/Goblin/Task/Job.hpp:45-70`、`Source/Task/JobManager.cpp:172-249,376-518`、`KuhnMunkres.cpp:19-147`、`Squad.hpp:31-52`、`Squad.cpp:70-75`、`NPC.cpp:268-290,655-1654,1740,1895-2014`、`StockManager.cpp:130-322`、`Source/Mechanism/StatusEffect.cpp:28-310`、`Faction.cpp:203-318`、`Game.hpp:43-61`
+- `10-project-porcupine` / `11-porcupine-fork`：`JobQueue.cs:47-62,114-153`、`Character.cs:326-364`、`State.cs:14-35`、`JobManager.cs:76-110`、`Inventory.cs:110-135`、`NeedState.cs:19-47`、`Pathfinder.cs:82,126`、`Path_AStar.cs:29`、`Path_RoomGraph.cs:12`
+- `12-mindustry`：`core/src/mindustry/ai/Pathfinder.java:26,28,60-92,111,191,201,217,341,407-428,545,610-640`、`ControlPathfinder.java:82,84,85,88,113,126-130,1205-1212`、`entities/EntityGroup.java:54,58,101-145`、`core/src/mindustry/Vars.java:181`、`Logic.java:464-549`
+- `13-widelands`：`src/commands/cmd_queue.h:28-73`、`cmd_queue.cc:73-129`、`src/economy/routeastar.h:67,102-169,193`、`src/logic/pathfield.h:45`、`src/logic/map.cc:1105,2076-2079`、`src/economy/request.cc:282-330`、`flag.cc:282-320`、`economy.cc:127-220,1370-1375`、`src/logic/map_objects/bob.h:77-100,195-211`、`src/ai/defaultai.cc:232-315`、`src/logic/game.cc:850-892`、`game.h:67-107`、`gamehost.cc:2105-2180`
+- `14-space-station-14`：`RobustToolbox/Robust.Shared/Timing/GameLoop.cs:91,140,162-243`、`GameObjects/EntitySystemManager.cs:244,283`、`EntityManager.cs:272-297,441`、`EntityEventBus.Directed.cs:533,562`、`AtmosphereSystem.Processing.cs:24,620-700`、`Content.Shared/CCVar/CCVars.Atmos.cs:123,129`、`Content.Server/NPC/HTN/HTNPlanJob.cs:39-60`、`HTNSystem.cs:26,178-190,342-352`、`DoAfter.cs:14-40`、`Content.Server/NPC/Pathfinding/PathfindingSystem.cs:71,78,114-123,166,227`、`Robust.Shared/GameObjects/Systems/EntityLookupSystem.cs:73,237`、`Content.Shared/EntityEffects/SharedEntityEffectsSystem.cs:113-135`
+- `15-ss14-docs`：`src/en/ss14-by-example/prediction-guide.md:433-505`、`src/en/space-station-14/core-tech/npcs.md:3-147`
+- `16-veloren`：`rtsim/src/ai/mod.rs:89-96,150-190,656-672`、`rtsim/src/rule/npc_ai/mod.rs:97-125,1500-1520`、`rtsim/src/rule/npc_ai/movement.rs:3-73,102`、`rtsim/src/data/actor.rs:43`、`server/src/rtsim/tick.rs:521-537,653-670`、`common/src/astar.rs:47,158`、`common/src/path.rs:1035`、`common/src/slowjob.rs:10,48,129-137`、`common/src/region.rs:51,62-64`
+- `17-project-alice`：`src/gamestate/system_state.cpp:4937-5570,5274-5413,5592-5627`、`src/economy/demographics.cpp:2113-2137`、`src/provinces/province_templates.hpp:165,174,197,200,294`、`tests/determinism_tests.cpp:95-119`
+- `18-cataclysm-dda`：`src/activity_actor.h:18-60`、`src/behavior_oracle.cpp:40-89`、`src/pathfinding.cpp:252,533,560,652`、`src/scent_map.cpp:59,81`、`src/horde_entity.h:18-45`、`src/map_scale_constants.h:11-51`、`src/active_item_cache.h:53-100`
+- `19-citybound`：`cb_time/src/actors/mod.rs:17-67`、`cb_simulation/src/transport/microtraffic/mod.rs:151-152,254-255`、`cb_simulation/src/transport/pathfinding/mod.rs:13,53,136,203`、`cb_simulation/src/economy/households/mod.rs:219-242,347-456,837-872`
+- `20-powder-toy`：`src/simulation/STKM.cpp:527-1262,805-827`、`FIGH.cpp:62-200`、`src/SimulationConfig.h:10-41`、`Particle.h:5-22`、`Simulation.h:38-84`
+- `23-thrive`：`src/general/base_stage/WorldSimulation.cs:36,154-174,183-233,319,374-388,447-486,822-893`、`src/auto-evo/AutoEvoRun.cs:57-60,72-89,587-702`、`simulation_parameters/Constants.cs:20`
+- `24-alien`：`source/Engine/Impl/Kernels/ObjectGrid.cuh:62-63,134`、`OccupancyGrid.cuh:11,24-29`、`DensityGrid.cuh:52-65`、`source/Data/EngineConstants.h:21,30`、`CudaNumberGenerator.cuh:114-130`
+- `25-fantasy-map-generator`：`src/model/economy/markets-generator.ts:138`、`src/model/economy/routes-generator.ts:283-286`、`src/utils/path-utils.ts:340,350`
+- `27-neighborly`：`src/neighborly/systems.py:782-835`、`life_event.py:223-348,288-318,320-331,389-410`、`plugins/default_events.py:607-725`、`components/business.py:308-310`、`src/neighborly/ecs.py:844-887`
+- `33-zhulu-rebuild`：`Scripts/Adapters/ZhuluYearDriverPatch.cs:19-149`、`Scripts/Core/DeterministicRandom.cs:16-56`、`Scripts/Gameplay/ModifierPipeline.cs:19,48`、`Scripts/Gameplay/KingdomStateVm.cs:46-177`
+- `35-dfhack` / `36-df-structures`：`plugins/timestream.cpp:81,100-135,286-289,731-755`、`library/Core.cpp:1631-1680`、`library/include/modules/MapCache.h:332-336`、`library/modules/MapCache.cpp:1354`、`df.block.xml:276-299`、`df.world.xml:184,717`、`df.personality.xml:1326-1340,1408-1414,1462-1466`、`df.job.xml:1726-1740,1797-1806`
+- `research-content-creature-rules.md` / `research-sim-ai-pathfinding-perf.md` 内引用的 `01-ashfolk`、`07-keeperrl`、`14-space-station-14`、`17-project-alice`、`18-cataclysm-dda` 等锚点见上文各节。
+
+**原型源码（基准与对拍基线）**：`prototype/sim-core/src/path.rs:1-10,16,132,151,244,273,292`、`spatial.rs:1-4,24,51,90`、`save.rs`、`ca.rs`、`rng.rs`。

@@ -23,3 +23,10 @@
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-08-civilization-politics.md — 专题 08 决策 Agent Note（具名名册+整数距离场疆域+40/400 刻周期+可解释历史账本；4 组备选对手；后果与重访信号，verify=ok）— 约 11,660 字符（中文约 3,250 字）— 专题 08
 - synthesis/themes/13-data-driven-modding-reverse.md — 专题 13 正文（数据驱动/Mod 架构/逆向 API：16 条共识、6 组冲突裁决、P1–P8 算法、76 条源码锚点与 32 条 REPORT 锚点）— 约 17,000 中文字 — 专题 13
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-13-data-driven-modding-reverse.md — 专题 13 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号；verify=ok）— 约 2,700 中文字 — 专题 13
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-04-architecture-paradigms.md — 专题 04 决策 Agent Note（显式 SoA + 固定阶段 + 定向事件的内核，ECS 仅视图、脚本仅意图；4 组备选对手含最强论据；后果与重访信号）— 约 2,362 中文字（总 8,752 字符）— 专题 04
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-05-simulation-loop-scheduling.md — 专题 05 决策 Agent Note（固定步长分层时间轴、分频注册表与时间轮命令队列；4 组备选对手；后果与重访信号）— 约 2,996 中文字（总 9,410 字符）— 专题 05
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-06-agent-ai-jobs.md — 专题 06 决策 Agent Note（可见个体效用 + 声明式工作 + 预留，宏观考虑式人生事件；4 组备选对手；后果与重访信号）— 约 2,942 中文字（总 9,328 字符）— 专题 06
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-07-pathfinding-spatial-index.md — 专题 07 决策 Agent Note（寻路、空间索引与影响图：8×8 空间桶 + 分区连通/流场；4 组备选对手；后果与重访信号）— 约 2,744 中文字（总 9,238 字符）— 专题 07
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-09-economy-trade-production.md — 专题 09 决策 Agent Note（T0 库存补货起步，按 40 tick 周期叠加市场、商队与财政；4 组备选对手；后果与重访信号）— 约 2,863 中文字（总 8,590 字符）— 专题 09
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-10-evolution-artificial-life.md — 专题 10 决策 Agent Note（三层生态：预设目录 + 演替场 + Auto-Evo-lite，确定性随机；4 组备选对手；后果与重访信号）— 约 2,765 中文字（总 7,947 字符）— 专题 10
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-11-performance-parallel-gpu.md — 专题 11 决策 Agent Note（单线程确定性内核 + 只读阶段固定分区并行 + 活跃集/帧预算 + GPU 仅作视觉层；4 组备选对手；后果与重访信号）— 约 2,895 中文字（总 8,783 字符）— 专题 11

@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:41:32.737Z",
+  "updated_at": "2026-12-17T10:43:00.260Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -269,7 +269,7 @@
       "id": "idea-03",
       "probe": "idea_i03_content_api",
       "agent": "a551447191b2d9c23",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "ops",
@@ -299,7 +299,7 @@
       "id": "blueprint",
       "probe": "demo_validation_plan",
       "agent": "acc9b4683f72c0df8",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -359,6 +359,24 @@
       "id": "impl-I0",
       "probe": "impl_i0_docs",
       "agent": "a17b844bd1a4aaeb2",
+      "status": "dispatched"
+    },
+    {
+      "id": "idea-02",
+      "probe": "idea_i02_explore",
+      "agent": "a41c96cdb7807b46e",
+      "status": "done"
+    },
+    {
+      "id": "idea-02",
+      "probe": "idea_i02_debate",
+      "agent": "aed92dc40a9db1790",
+      "status": "dispatched"
+    },
+    {
+      "id": "idea-03",
+      "probe": "idea_i03_debate",
+      "agent": "a52123c4c4450a543",
       "status": "dispatched"
     }
   ]

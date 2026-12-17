@@ -138,4 +138,544 @@ wb_app / wb_render / wb_script
 
 **不占 tick 预算的三项**（必须显式登记墙钟/内存上限，否则会“看起来免费”）：Auto-Evo-lite 后台 Job（单步 5–20 ms、可取消、默认关闭；每代总预算目标 ≤2 s/区域，超时保存游标）、LLM 网络 IO（后台线程，不持世界锁）、存档/回放编码（读档峰值另计）。三档预算见 `PERF_BUDGET.md` §3.7：小档 512² ≤2 ms、大档 2048² ≤8 ms、压力档 ≤12 ms（尽力，允许 100× 降级并如实显示倍率）。
 
+---
+
+## 2. 文明与政治：名册、疆域、政权生命周期、外交、战争、文化与命名
+
+### 2.1 原则：具名名册 + 派生聚合，不做逐格人口群对象
+
+**结论（C1）**：所有居民（默认 2,000 具名 + 20,000 有 ID 抽象乡民）都是名册条目；`Settlement.derived.members: BTreeSet<PersonId>`、`Realm` 只引用 `SettlementId/PersonId`；`population == members.len()`、库存汇总 `Σ custody.held`、劳动力 = 名册派生，均只经 `recompute`/`panel()` 读取（`草案:08-文明经济与政权.md:23-50`）。不建立 `03-worlds` 式每格 `CellGroup`（其作者自述“没有个体人口”，`reports/03-worlds/REPORT.md:295`），也不建立 `16-veloren` 式独立离屏表（本作没有区块卸载，玩家可随时缩放任意格；且其存档版本不符即清空 NPC，与迁移要求相反）。`18-cataclysm-dda:src/horde_entity.h:18-45` 的离屏代理与 `36-df-structures:df.region.xml:449-466` 的人口直方图只作为“离线摘要器”的参考，不作为运行态。
+
+**为什么**：产品承诺是“每个生物/人都有自己的理由，可点开查一生”；政权、军队、议案、继承、战争伤亡都必须指向真实 `PersonId`，否则叙事空心化。**代价**：名册存储/更新比格级聚合贵；所有派生量必须有 `recompute` 守卫测试；2 万抽象乡民只参加聚落/政权聚合与抽样事件，不逐人跑 LifeEvent 全量（每季按 `person_id % 4` 抽具名与精英；抽象乡民按聚落成批事件，写聚落级 `Fact`，需要时“晋升”为具名）。
+
+### 2.2 核心数据结构（Rust 草图，可直接转代码）
+
+```rust
+// wb_sim::civ —— 字段以草案 08 §14 与本册 P10 增量合并；未列字段沿用草案
+pub struct Realm {
+    pub id: RealmId, pub name: NameRef, pub color: u32, pub capital: SettlementId,
+    pub leader: Option<PersonId>, pub dynasty: Option<DynastyId>,
+    pub rank: RealmRank,             // Band/Chiefdom/Kingdom/Empire/League（派生，升级写 Fact::RankUp）
+    pub government: Government,      // Monarchy/Elective/Council/Theocracy/Tribal
+    pub settlements: BTreeSet<SettlementId>,
+    pub stability: u8,               // 0..=100（i16 中间值，惯性 0.80/0.20 + 软饱和）
+    pub treasury: i64, pub tax_rate_permille: u16,   // 0..=300
+    pub state_faith: Option<FaithId>, pub state_culture: Option<CultureId>, pub language: LanguageId,
+    pub succession: InheritanceRule, // Primogeniture/Seniority/Elective/Designation
+    pub suzerain: Option<RealmId>, pub vassals: BTreeSet<RealmId>, // Treaty(Vassalage) 的有向索引，禁链式
+    pub opinions: BTreeMap<(RealmId, RealmId), i16>, // 键恒 (min,max)
+    pub opinion_log: Vec<OpinionDelta>,              // 追加；压缩后仍满足初值+Σ
+    pub founded: Tick, pub ended: Option<Tick>,
+}
+
+pub struct Settlement {
+    pub id: SettlementId, pub realm: Option<RealmId>, pub name: NameRef, pub cell: Cell,
+    pub radius: u8,                  // 起始距离 180 - 10*radius
+    pub storehouse: Location, pub market: Market, pub stock_policy: StockPolicyId,
+    pub loyalty: i16,                // -100..=100（草案 §5）
+    pub famine: FamineState,         // None / Watch(u8) / Famine(u16)
+    pub members: BTreeSet<PersonId>, // 唯一事实；derived.pop 由此派生
+    pub buildings: Vec<BuildId>, pub housing_cap: u32,
+    pub faith_mix: FaithMix,         // 派生缓存（每 40 tick 由成员众数回填，可校验）
+}
+
+#[derive(Clone, Copy)] pub struct NameRef { pub base: NameBaseId, pub meaning_id: u32 } // 显示由 Meaning→NameBase 渲染
+pub struct Dynasty { pub id: DynastyId, pub name: NameRef, pub realm: RealmId, pub founder: PersonId,
+                     pub founded: Tick, pub ended: Option<Tick>, pub rulers: Vec<(PersonId, Tick, Option<Tick>)>,
+                     pub prestige: i16, pub legitimacy: i16 }
+pub struct Province { pub id: ProvinceId, pub realm: RealmId, pub name: NameRef,
+                      pub settlements: BTreeSet<SettlementId>, pub capital: SettlementId, pub since: Tick }
+pub struct Religion { pub id: FaithId, pub name: NameRef, pub kind: FaithKind, // Folk/Organized/Cult/Heresy
+                      pub parent: Option<FaithId>, pub origin: Option<SettlementId>, pub center: Option<Cell>,
+                      pub expansion: FaithExpansion, // Global/State/Culture（在聚落图上解释）
+                      pub doctrine_tags: BTreeSet<TagId>, pub members: BTreeSet<PersonId>, pub founded: Tick,
+                      pub locked: bool }
+// 外交/战争见 §2.5/§2.6；Culture 是数据定义（名称/语言/颜色/名库），个体只持 CultureId（§2.7）
+pub struct Culture { pub id: CultureId, pub name: NameRef, pub parent: Option<CultureId>,
+                     pub language: LanguageId, pub name_base: NameBaseId, pub color: u32, pub emblem: u32,
+                     pub taboo_tags: BTreeSet<TagId> }
+```
+
+**不变量**（每条配测试，专题 08 I1–I10 的延续）：
+1. `settlement.members` 中每个人都 `alive && person.settlement == Some(sid)`；反之亦然（双向由 06 章迁移状态机唯一维护）。
+2. `pop == members.len()`；`workforce == members.filter(age>=16 && health>50).count()`；面板不得自行求和（草案 08 I9）。
+3. `opinions[key] == 初值 + Σ(opinion_log[key].amount)`（`opinion_is_explainable`）。
+4. `Realm.settlements` 与 `Chunk.owner` 一致：任何 `owner == r` 的格其最近 `settlement_owner` 必须属于 `r` 的聚落；聚落消亡后 `owner` 只经疆域重算改写。
+5. 附庸有向且无链：若 `a.suzerain == Some(b)` 则 `b.suzerain == None && !a.vassals.contains(&b)`（`33-zhulu-rebuild:Scripts/Domain/VassalManager.cs:34-55`）。
+6. 条约引用双方存在或已归档（`remap` 后）；`Treaty.until` 必有到期 `ScheduledEvent`。
+7. 每个 `EventRecord` 的 `actors` 引用有效 ID，`parent_seq` 指向更小 `seq`；编年史条目可回溯到事件。
+
+### 2.3 疆域：181 桶整数距离场 + 双归属（实际控制 / 行政边界）
+
+**结论（C2 / P1）**：沿用草案 08 §10：多源最小代价场，**整数桶排**而非浮点优先队列；`MAX_DIST = 180`、每聚落起始距离 `180 - 10×radius`（clamp ≥0）、普通步 10–19（按地形行走代价）、斜步 `14×orth/10`、同距较小 `SettlementId` 先入队胜出；`Chunk.owner: RealmId`（实际控制，已在 16 B 热层）与 `Field.settlement_owner: SettlementId`（行政边界，暖层）**分离**（`草案:08-文明经济与政权.md:483-523`）。
+
+```text
+// 来源：草案 08 §10（MAX_DIST=180, 181 桶）；对照 25-fantasy-map-generator states-generator.ts:456-522
+const MAX_DIST: u16 = 180;
+struct TerritoryField { dist: Vec<u8>, settlement_owner: Vec<u32>, stats: TerritoryStats } // 暖层按块懒分配
+
+fn territory_dijkstra(seeds: &[(SettlementId, Cell, u8 /*r0*/)], world: &World) -> TerritoryField {
+    let mut buckets: Vec<Vec<(Cell, u32)>> = vec![Vec::new(); 181];
+    let mut f = TerritoryField::new(world.w, world.h);  // dist=255, settlement_owner=0
+    for (sid, c, r0) in seeds {                          // seeds 按 (sid 升序, cell 升序) 预排序，决定同距 tie-break
+        let r0 = r0.min(MAX_DIST as u8);
+        buckets[r0 as usize].push((c, sid.raw()));
+        f.dist[c] = r0; f.settlement_owner[c] = sid.raw();
+    }
+    let mut x = 0; while x <= MAX_DIST as usize {
+        let mut i = 0;
+        while i < buckets[x].len() {                     // 桶内按入队序；同距先入（sid 小）先扩散
+            let (c, sid) = buckets[x][i];
+            if (f.dist[c] as usize) < x { i += 1; continue }  // 已被更近种子占住
+            for (nb, orth_cost) in neighbors_8(c, world) {    // 固定邻序：E,SE,S,SW,W,NW,N,NE（与 D-06 一致）
+                let d = orth_cost + if is_diag(c, nb) { (orth_cost * 14) / 10 } else { 0 };
+                let nd = x + d as usize;
+                if nd > MAX_DIST as usize { continue }
+                if nd < f.dist[nb] as usize {                 // 严格小于；等于时保留先到者
+                    f.dist[nb] = nd as u8; f.settlement_owner[nb] = sid;
+                    buckets[nd].push((nb, sid));
+                }
+            }
+            i += 1;
+        }
+        x += 1;
+    }
+    f.stats = TerritoryStats { recompute_count: 1, visited_cells: /* 有效访问数 */, border_len: /* 国际接边每条只计一次 */, affected: seeds.len() as u32 };
+    f
+}
+```
+
+**局部重算（事件驱动，绝不每 tick 全图）**：地形代价变化 → 登记本格/邻格所属聚落；聚落新建/消亡/改归属/半径变化 → 取新旧影响范围 + 一格接边范围，递归纳入可能互相影响的聚落，只清空并重算这组聚落的旧属地。每次写 `Fact::TerritoryRecompute{recompute_count, visited_cells, border_len, affected}`；测试断言 `重算聚落数 ≤ 直接受影响聚落数 × 常数`（草案 08 §10）。密集城市群可能整组重算，这是已知代价，需 `TerritoryStats` 监控。
+
+**内存与存储口径（重要，见 §10 O-04-01）**：热层 16 B 已含 `owner u32`；`TerritoryField` 是暖层 `TerritoryChunk`（按 32×32 块懒分配，`dist u8 + settlement_owner u32 = 5 B/格`）：1024² 若所有块都分配为 +5 MiB、2048² 为 +20 MiB，仍在 `PERF_BUDGET.md` §3.1 的 512 MiB/1 GiB 预算内，但该文件的内存列目前只列了 `grazed+recover` 2 B 与元素 4 B，未把 5 B 列进合计列（正文提及）。**建议**：`settlement_owner` 入档并进 `world_hash`，`dist` 作为派生缓存**不落盘、读档重算**（生成/读档一次全量 Dijkstra ≈ 百万格级，可接受 `[待验证]`）；由此哈希与存档体积只多 `settlement_owner` 的 4 B/占用格。主进程需在 `PERF_BUDGET.md` 与 D-01 中确认此口径（INBOX vol-04 条目）。
+
+**省份 / 文化 / 宗教 / 聚落选址的派生层**：用 `25-fantasy-map-generator` 的“统一 `FlatQueue` 最小堆 + 每格边际成本 + 总预算”`grow` 内核（专题 08 P2；`25-fantasy-map-generator:src/model/political/states-generator.ts:456-522`、`src/model/society/religions-generator.ts:1071-1080`），但**只作为低频派生层生成器**，不抢 `owner`/`settlement_owner` 语义：
+- 省份：在**聚落图**（节点=聚落，边=道路/邻接）上以省为单位划分，`Province` 只存 `settlements: BTreeSet` 与引用；省界由 `settlement_owner` + `Province.settlements` 派生；省形态自增强 +10；新省只能由议案/任命总督触发。
+- 文化覆盖层：由 `Person.culture` 按聚落成员众数（并列取 `CultureId` 最小）派生到格，只读、不入模拟；文化在个体层的传播见 §2.7。
+- 宗教：`Religion` 是独立对象；传播在聚落图/路线图上算（同文化成本 10、同国 10、道路 1、群系/3、水路 50、无海路 500；`25-fantasy-map-generator:src/model/society/religions-generator.ts:1215-1222`），结果只产生“哪些聚落可提出传教/改宗议案”。异端在“两个信仰聚落相邻”的边界聚落生成，每国宗教数上限 + 异端概率 + 冷却。
+- 聚落选址：`colony_score` 只产候选（间距 ≥24 格），实际建镇必须由 06 章“家庭领粮出发”状态机真实搬人搬粮，**禁止凭空刷新城**（研究稿 §4.2；`草案:06-人类个体与家庭.md:295-345`）。
+- 不引入全量 `PolityProminence` 向量；如需表达“声索而非控制/边疆混居”，仅对 `border_len` 热点格用稀疏 `ProminenceCell`（≤4 项 `(RealmId, u16 千分比)`，Σ≤1000；`03-worlds:Assets/Scripts/WorldEngine/Polities/PolityProminence.cs:12-31` 仅作 N3 参考），只读显示/外交摩擦输入，不改写 `owner`。
+
+**A/B/C 权衡**：㊀ 181 桶整数距离场（草案）：9 B/格（含热层 `owner`）、整数确定、局部重算、直接支撑四图层 —— **首选**。㊁ 预算 Dijkstra 单归属（FMG）：生成期一次长边界，成本差好看，但全图重算贵、无运行期反馈 —— **仅作派生层生成器**。㊂ 逐格 prominence 向量（Worlds）：表达力最强，但每格字典/归一化成本高（作者自认统一偏移“not a proper solution”，`reports/03-worlds/SUMMARY.md:25`），挤占 16 B/格 —— **仅稀疏热点**。㊃ 军事影响场（`13-widelands:src/logic/player.h:222-238`）：已被“占领聚落→改写 `civil`+重算距离场”覆盖 —— **不另建**。
+
+### 2.4 政权生命周期：成立 → 忠诚/密谋 → 稳定度 → 继承 → 归档
+
+**闭环原则（C3）**：政权只有两条终止路径（无地 / 无继承人且无领袖），归档必须**一次且仅一次**，并把幸存者逐人写 `SurvivorFate`；四类事实（政权终止/聚落废弃/居民死亡/家系断代）分开记（`草案:08-文明经济与政权.md:200-276,357-481`）。
+
+**(a) 成立六条件（草案 §5，不改结构）**：交流（≥2 聚落或 ≥N 次接触）、共同工程（完成 1 个公共建筑/工程）、余粮 3 周期、支持者 ≥12（`PersonId` 列表）、治理能力（识字/官员/威望门槛）、时运抽签 1/4；且该地存在 ≥400 tick。成立时写 `Fact::RealmFounded`（永久级编年史）并记录 `founder/founded`。
+
+**(b) 忠诚与密谋**：`loyalty: i16` 按因素表累加（共同文化/信仰、余粮、受袭、税负、距离、领袖支持）；`Plot{conditions: [bool;7], evidence: SmallVec<EventId>, progress}` 逐条记录“有证据的长期不满”，满 60 触发宣战/叛乱；七项条件关闭时**冻结而非删除**（保留证据链）。
+
+**(c) 稳定度/合法性 = 惯性滑动 + 连续管道 + 档位标签（采纳 zhulu 模式，去题材化）**：
+
+```text
+// 来源：33-zhulu-rebuild StabilityManager.cs:163-172；OrthodoxMandateManager.cs:330-335；每年或每 40 tick 复核
+fn stability_target(realm: &Realm) -> i16 {
+    let mut t: i32 = 50;
+    t += happy_settlement_ratio_x100(realm) * 20 / 100;          // 0..+20
+    t += if realm.treasury >= 0 { 5 } else { -10 };              // 财政
+    t += if vacant_offices(realm) == 0 { 5 } else { -3 * vacant_offices(realm).min(4) };
+    t += war_penalty(realm);                                     // 有战事约 -8
+    t += -faction_strife_x100(realm) * 10 / 100;                 // 党争/派系
+    t += -corruption_x100(realm) * 15 / 100;                     // 腐败（上限 -15）
+    t += leader_trait_bonus(realm);                              // -10..+10
+    t += if realm.settlements.len() <= 2 { 5 } else { 0 };
+    t += core::mem::take(&mut realm.external_one_shot_bonus);     // 一次性，用后清零
+    t = 50 + soft_half(t - 50);                                  // 偏离 50 超过 50 的部分减半
+    t.clamp(0, 100) as i16
+}
+fn stability_tick(old: i16, target: i16) -> i16 {               // 惯性 80/20（默认），合法性命中可选 90/10
+    ((old as i32 * 80 + target as i32 * 20) / 100).clamp(0, 100) as i16
+}
+// 连续管道（替代阈值阶梯；档位仅作文案、不参与分支）：
+//   税收乘数 = 1 + (stability - 50) * 0.004  → 0..100 对应 -20%..+20%
+//   忠诚加算 = (stability - 50) * 0.4        → ±20
+// 防振荡：档位升降需 10 年确认；降级缓冲 60% × 阈值（zhulu；专题 08 冲突 4）
+```
+
+参数：默认惯性 `0.80/0.20`；税收斜率 `0.004/点`；忠诚斜率 `0.4/点`；档位阈值（文案）`≥80 安定 / ≥60 平稳 / ≥40 暗流 / ≥20 风雨 / 否则 危急`；合法性命中模板（可选、默认关）：`0.90/0.10`、`target=40+min(20, 城数×2)`、六档 `+15/+10/+5/−5/−10/−20`（`33-zhulu-rebuild:Scripts/Domain/OrthodoxMandateManager.cs:330-335`）。所有项为整数或 ×100 定点；`external_one_shot_bonus` 用后清零；**不得**用静态线性评估（FMG `stability.ts` 无反馈无叛乱，专题 08 冲突 4）或纯随机危机（`29-phos` 60% 追加 −10 无政变逻辑）。
+
+**(d) 继承与无嗣危机**：
+
+```text
+// 草案 08 §5 heir()；33-zhulu-rebuild NoHeirResolver.cs:61-75
+fn heir(realm) -> Option<PersonId> {
+    let mut c: Vec<PersonId> = settlements_of(realm).flat_map(|s| members(s))
+        .filter(|p| alive(p) && age(p) >= 16).collect();
+    c.sort_by_key(|p| (Reverse(is_kin(*p, leader) as u8), Reverse(support_count(*p, realm)), *p));
+    c.first().copied()          // 正序/倒序输入结果一致：succession_is_stable
+}
+// 继承法：Primogeniture（默认君主制）/ Seniority / Elective（支持数）/ Designation（指定+支持确认）
+// 无嗣三结局（去题材化权重；确定性骰 Roll01(realmId, year, "noheir")）：
+//   寡头夺权 = 0.40*官员权势 + 0.20*腐败 + 0.25*中央弱势 + 0.15*低稳定
+//   国家崩解 = 0.30*中央弱势 + 0.25*低稳定 + 0.20*合法性缺口 + 0.25*城市分散
+//   虚悬旁观 = 1 - 两者；合法性命中抑制篡位 ×0.35（模板开关）
+// 幼主（<16）→ Regent（摄政：母/叔/宰相，按支持数）；继承者仍是唯一 leader，摄政只加临时修正
+```
+
+**(e) 改朝/换君清理清单**（`reports/33-zhulu-rebuild/REPORT.md:303-304,343` 的实锤事故）：清空中央官席/政策主持、重置临时加成、`world.temp_bonus`、`active` 史册标记、年度计时点（`last_year` 必须单调，防“读旧档后 `year-lastYear` 恒负”）；旧王族归前朝望族；旧朝 `Dynasty.ended = Some(tick)`、史册归档。每项配“换君/改朝后不变量”测试与“读旧档再推进”回放测试。
+
+**(f) 灭亡与归档（草案 §9）**：末城失守/迁都/分裂（镇数 ≥6 且两座非首都忠诚 <20）走统一 `archive_realm(reason)`：写 `RealmArchive{last_state, chronicle, survivors}`、`SurvivorFate`（四种：被接纳/被驱逐/自立/流散）、`Fact::RealmFell`（永久级）；重复调用只生效一次（幂等键 `realm_id`）。
+
+### 2.5 外交：连续 `i16` 意见 + `OpinionDelta` 日志 + `Treaty` 对象
+
+**结论（C5）**：国与国关系存 `opinions: BTreeMap<(min,max), i16>`（−100..=100）；**每一次变动必须同时写入 `OpinionDelta{tick, cause, amount}`**，面板逐条列原因；离散“盟友/友好/中立/猜疑/敌对/交恶/附庸”只是由数值+条约派生的显示档，9 态不进入模拟分支（草案 08 §6；`25-fantasy-map-generator:src/data/diplomacy.ts:13-70` 的 9 态与关税表只作映射；`32-worldbox-mcp:docs/game-api-notes.md:326` 观测到 WorldBox 的 `KingdomOpinion.total` 只有总数、无来源，属反例）。
+
+```rust
+pub struct OpinionDelta { pub tick: Tick, pub cause: Cause, pub amount: i16 }
+pub enum Cause { BorderFriction{cells: u32}, TradeRoute{route: RouteId, points: u16}, TradeBroken{route: RouteId, reason: u8},
+                 Treaty{kind: TreatyKind, treaty: TreatyId}, Event{event: EventId}, War{war: WarId},
+                 Vassal{Tribute}, Culture{CultureId}, Faith{FaithId} }
+fn add_opinion(a: RealmId, b: RealmId, cause: Cause, amount: i16) {
+    let key = (a.min(b), a.max(b));
+    let cur = opinions.entry(key).or_insert(0);
+    let next = (*cur + amount).clamp(-100, 100);
+    let applied = next - *cur;             // 日志记“实际生效量”，保证 初值+Σ == 当前值
+    *cur = next;
+    if applied != 0 { opinion_log.push(OpinionDelta { tick: world.tick, cause, amount: applied }); }
+}
+// 每 40 tick：接边每对邻邦 −10（每条接边只一次）；活跃贸易 +5/路线；都城同文化 +10/对；断贸 −15；宣战 −50；
+//             同盟 +30；停战 +10；吞并 −100；周期末向 0 衰减 1（衰减也写日志，cause=Decay）
+// 断言：opinions[key] == 初值 + Σ(log[key].amount)   → opinion_is_explainable（压缩日志后仍成立）
+```
+
+| 显示档（派生） | 条件（数值 + 条约） | 关税（FMG 表） | 行为含义 |
+|---|---|---|---|
+| 盟友 Ally | `Treaty(Alliance)` 且 opinion ≥ 30 | 0 | 一方被攻击另一方自动参战（`war_join`） |
+| 友好 Friendly | opinion ≥ 30，无同盟 | 0 | 不主动宣战；可谈同盟/贸易协定 |
+| 中立 Neutral | −20 < opinion < 30 | 5% | 默认 |
+| 猜疑 Suspicion | −50 < opinion ≤ −20 | 20% | 更易被宣战；贸易收益降低 |
+| 敌对 Rival | −80 < opinion ≤ −50 | 30% | 可宣战（需过硬过滤 + 有 `CasusBelli`） |
+| 交恶 Enemy | opinion ≤ −80 | 禁运 | 已决裂；不因“宣战起点”重复触发 |
+| 附庸/宗主 | `Treaty(Vassalage)` 有向 | 0 | 附庸不能主动宣战（独立战/叛乱豁免）；宗主战争自动拉附庸；**禁止链式附庸** |
+
+**宣战硬过滤（草案 §6 + 研究稿建议）**：① 好感 `<0`；② 2400 tick 内未交战；③ 对方有都城；④ 我方战士 ≥ 对方且都城陆路可达；追加 ⑤ 至少一条 `CasusBelli` 证据或为吞并/附庸保护。五条全部满足才允许，并各写一条 `WarProof`。`TreatyKind` 扩展为 `Peace/Truce/Alliance/NAP/Trade/RoyalMarriage/Vassalage/Tribute/Annexation`；`until: Option<Tick>` 到期由 `ScheduledEvent` 触发；`Tribute` 必须走 07 章 `transfer` 真实运粮运钱，**禁止直接改数字**；`RoyalMarriage` 由 06 章婚配事件产出，给 `+opinion` 与 `ClaimThrone` 宣称。
+
+**数值稳定性**：`opinion` 与 `delta` 均为 `i16`；日志压缩（每 400 tick 把同 `(key, cause)` 合并成一条，保留 `tick` 区间），压缩不得破坏可解释断言；暂停/倍速不影响周期触发；`Cause` 引用失效（路线/条约/战争已删）时先经重映射表改为 `Cause::Archived{event}`，不得指向悬空 ID（C6；FMG 的 `remapStates/repair` 是正例，`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:146-149`）。
+
+### 2.6 战争与和约：真实人、真实粮、唯一 `kill`
+
+**结论（C8）**：动员从各聚落按 `(16..=50 岁) 且 health > 50` 抽 60%、至少 3 人，全部写进 `Army.roster: Vec<PersonId>`；补给每 40 tick 从首都粮仓真实扣（走 `custody::transfer`），断粮降战力/撤退/饿死走唯一 `kill` 入口；接触战是抽象轮次，但只对真实成员抽人扣血（草案 08 §8）。
+
+```text
+// 草案 08 §8 resolve_round；每 20 tick（=2 s）一轮；只在 Battle 活跃格
+fn resolve_round(bid: BattleId) {
+    let r = battles[bid].round;
+    let mut rng = stream(seed, SystemId::BATTLE, bid.raw(), tick, r);
+    for side in [Attacker, Defender] {
+        let foes: Vec<PersonId> = alive(other(side));         // PersonId 升序（稳定）
+        if foes.is_empty() { continue }
+        let n = foes.len().min(2);                            // 每轮每方至多抽 2 人
+        let mut picked = rng.sample_distinct(&foes, n);       // 部分 Fisher–Yates，确定
+        for victim in picked {
+            let dmg = 15 + rng.below(16);                     // 15..=30 整数
+            health[victim] = health[victim].saturating_sub(dmg);
+            if health[victim] == 0 { kill(victim, DeathCause::Battle(bid)); } // 唯一 kill 入口
+            else { facts.push(Fact::Wound { who: victim, battle: bid }); }
+        }
+    }
+    battles[bid].round += 1;
+}
+```
+
+**战争目标与分数（`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11-71` 的纯函数，去题材化）**：
+- 开战记 `WarGoal ∈ {TakeSettlement, Raze, Vassalize, Tribute, ClaimThrone, DefendAlly, Independence}` 与基线（城市/兵力/粮）。
+- `score = CitiesGained×15 − CitiesLost×15 + CapitalComponent(±20) + KillComponent((deadDefenders−deadAttackers)/2) − 1×elapsedYears`；阈值 `ANNEX=75 / WIN=50 / MINOR=30`，**守方大胜 ≤−75 同样结算**（修“攻方被反推 5 城永不结束”）。
+- 白和概率：`years<5 → 0`；否则 `min(0.20, max(0, years−10)×0.01)`；僵持（兵力比 0.8–1.25）+0.10；和平倾向 `+(1−axis)×0.25`；主战轴 ≥0.7 −0.10；钳 `[0, 0.45]`；由 `Roll01(warId, year, "whitepeace")` 判定。求和意愿阈值攻方 ≥70、守方 ≥60；硬上限 15 年；厌战每年 +3、亏空 ≥1 年再 +2、和平 −3、稳定 >70 再 −2，上限 100。赔款分期 ≤10 年、每年 ≤ 岁入一半，走 `Treasury` 记账 + 真实 `transfer` 或分年直接扣账（必须可对账）。
+- 围城/占领：军队抵达聚落格 → `SiegeState{ticks, supply_cut, breach}`；守军清空或粮尽 → 占领（`on_city_fallen` 已有），占领期间 `settlement_owner` 重算、`Chunk.owner` 随距离场改写、被占领聚落 `loyalty` 走低；和约 `WAR_SETTLED` 标记防二次赔款。
+- 创伤与纪念：参战老兵获得 `Veteran`/`Trauma` `Thought`；伤亡逐人写 `EventRecord{kind: Wound/Death}` 与 `parent_seq` 指向 `Battle`；将领/英雄的 `LifeArchive` 自动升级为详细档（参考 `33-zhulu-rebuild` 只为官员/皇帝/城主记详细条目，`reports/33-zhulu-rebuild/REPORT.md:349`）。
+
+### 2.7 文化、宗教、语言：个体为唯一事实，版图只作派生
+
+**原则（C7）**：`Person.culture / Person.faith / Person.skills` 是唯一事实；聚落文化/信仰 = 成员众数（并列取最小 ID）；传播只发生在真实通道上：迁居、婚配、共同活动、贸易交付回执、师徒传授、使节；随机键按“双方较小 ID + tick + 盐”，`a→b` 与 `b→a` 只耗一次随机（草案 08 §4，`草案:08-文明经济与政权.md:168-198`）。
+
+```text
+// 来源：草案 08 §4 trade_diffusion；修 O(k²)：只取“同工单/同住房/同设施”小组或每周期抽 ≤64 对
+fn trade_diffusion(route: RouteId, at: SettlementId) {
+    let a = present_members_sorted(route.from, at, 2);   // PersonId 升序前 2
+    let b = present_members_sorted(route.to,   at, 2);
+    for x in &a { for y in &b {
+        let k = (*x).min(*y).raw();
+        for (skill, lv) in skills(*x) {
+            if lv >= skills(*y, skill) + 2 {
+                let mut rng = stream(seed, SystemId::CULTURE, k, tick, skill as u64);
+                if rng.below(1000) < DIFFUSION_PERMILLE {       // 默认 60‰（可配）
+                    raise_skill(*y, skill, 1);
+                    facts.push(Fact::SkillLearned { who: *y, from: *x, skill, event_tick: tick });
+                }
+            }
+        }
+        // 信仰：只在“交付回执落地的瞬间”判定一次（挂回执，不挂路线存在）
+    }}
+}
+```
+
+- **文化定义**：`Culture` 只是数据对象（名称/语言/颜色/称号/`NameBase`），不存逐格文化场；knowledge/discoveries 不随 `Culture` 存，归 `Person` 技能与政权 `TechState`（避免 `03-worlds` 文化 `Merge/Unmerge` 不守恒，`reports/03-worlds/SUMMARY.md:26`）。
+- **宗教机构化（可选，默认关）**：`Religion{kind, parent, expansion, doctrine_tags}`；传教/改宗只由议案、使节、交付回执、圣地朝圣触发；异端只在“信仰边界聚落”生成并带冷却；扩张在**聚落图/路线图**上按 `grow` 内核计算（不逐格扩散）；`FaithExpansion ∈ {Global, State, Culture}` 限定可触达聚落（FMG 三值）。`Religion.members` 与 `Person.faith` 只能有一个写入口（哲学上 `Person.faith` 为准，`members` 为可校验缓存）。
+- **语言**：不实现完整语法/音变系统；每文化一份 `NameBase`（音节词库 + 连写/音变规则 + 3–5 词缀）+ 可选方言变体（`divergence_tick`，只影响 `NameBaseId` 选择）。`03-worlds` 程序化语言“一次性整格替换、无演化”（`reports/03-worlds/SUMMARY.md` 避坑 24）证明投入产出低。
+- **文化/信仰覆盖层**：只在 `Overlay` 刷新（16–40 tick 或按需），只读派生；与行政边界不重合是预期行为，UI 需给出图例说明。
+
+### 2.8 命名：`Meaning → NameBase` 两步法（FMG 壳）
+
+**结论（C12）**：名字 = `Meaning{pattern, tokens, salt, gloss, owner}`（“这名字是什么意思”，可序列化、可解释、可级联改名）经 `NameBase`（词库 + 连写/音变规则）纯函数渲染（“用这种语言怎么说”）。冲突时先换盐重抽（0/1/2），再换义重抽（上限 `TRIES=12`/`LAND_TRIES=48`），最后加编号（`NUMBERED≈12%`）并保留“重名不崩”（`25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196`、`src/model/society/names/toponyms-generator.ts:717-725`）。
+
+```text
+// 来源：FMG meanings.ts:163-196 / toponyms-generator.ts:717-725；随机改为本作 stream(seed, NAMING, ...)
+def name_object(kind, id, base_id, ctx) -> (String, Meaning):
+    for salt in 0..=2:                                    # 换盐重抽
+        m = Meaning(pattern = pick_pattern(base, stream(seed, NAMING, kind_id(id), 0 + salt)),
+                    tokens  = pick_concepts(kind, ctx, stream(seed, NAMING, kind_id(id), 100 + salt)),
+                    salt = salt, gloss = gloss_of(pattern, tokens))
+        s = compose(m, base)                              # seededRandom(base|pattern|tokens|salt) 纯函数
+        if len(s) >= base.length_min and not taken(s): return (s, m)
+    for tries in 0..12:                                   # 换义重抽（地名 48）
+        m = pick_other_meaning(kind, id, 1000 + tries, base); s = compose(m, base)
+        if acceptable(s) and not taken(s): return (s, m)
+    return (numbered(base.fallback(kind), id), last_meaning)   # 约 12%：允许“新镇 II”，必须稳定
+```
+
+- **参数（FMG 默认，起步只取前 5 项）**：pattern 权重 `modifier-generic 40 / owner-generic 35 / generic-of 10 / compound 8 / feature 3 / relative 5 / proper 0`；`CAPITAL_ROOT 0.2`（国名 20% 取首都词根）；`NEIGHBOR_SHARE 40`（40% 借用邻国/邻文化词根制造边界感）；`MIN_NAME 3`；`TRIES 12`、`LAND_TRIES 48`；`NUMBERED 0.12`。
+- **确定性**：`FMG` 用 FNV-1a + mulberry32 的 `seededRandom(f"{base.id}|{pattern}|{tokens}|{salt}")`；本作统一改为 `stream(seed, SystemId::NAMING, kind_id*2^20 + object_id, salt)`，**不消耗全局 PRNG**（反例：`25-fantasy-map-generator` 首行 `Math.random = Alea(seed)`，`reports/25-fantasy-map-generator/SUMMARY.md:88`；`33-zhulu-rebuild` 中文命名用 FNV 稳定映射避开 Unity 全局随机，`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-40`）。
+- **最低可行内容**：2 个 `NameBase`（“音节词库型”先做 english/chinese 两类最小 lexicon，“模板型”中文姓+字辈/年号/国号）；15–25 个 `ConceptId`；每文化 100 词。80 个词库/426 概念是内容成本而非技术成本，后补。
+- **级联改名**：被征服聚落可按征服者 `NameBase` 重拼（简化 beam 5 候选，N1）；`Meaning.owner/after` 保留原义，历史事件记旧名；`Meaning` 独立于 `name` 保存，改名只换渲染、不扰动其他随机流（专题 08 N1；`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:91-98`）。`NameBase` 继承链加载期展平并校验 id 存在，防旧档 `culture.name_base` 失配。
+
+### 2.9 文明层 A/B/C 权衡矩阵
+
+| 维度 | 具名名册 + 派生聚合（首选） | 格级 `CellGroup` 聚合 | 独立离屏表 Loaded/Simulated | 混合 LOD（玩家关注区具名、远区摘要） |
+|---|---|---|---|---|
+| 与“点开查一生”一致 | ✓ 唯一完全一致 | ✗ 无个体 | ✓ 有身份但跨表 | ✓（须 ID 协议） |
+| 1024² 以内成本 | ✓ 2,000 具名 + 2 万抽象乡民可承载 | ⚠️ 有人的格数×字典 | ⚠️ 双模型同步 | ⚠️ 降级丢状态风险 |
+| 确定性/存档 | ✓ 单一名册、稳定 ID | ✓ 但无叙事 | ✗ 版本不符即清空（Veloren 教训） | ⚠️ 需定义可丢弃字段白名单 |
+| 适用边界 | 默认 512²–2048² | 仅离线快进/摘要模拟器 | 仅 RPG 式区块卸载 | 仅 2048² 压力档（N5） |
+
+| 维度 | 181 桶距离场（首选） | 预算 Dijkstra 单归属 | 逐格 prominence 向量 | 军事影响场 |
+|---|---|---|---|---|
+| 每格成本 | 热层 `owner` 已含 + 暖层 5 B | 派生层 u8/u16 id | 每格字典/多值，爆预算 | 节点级、非格级 |
+| 运行期局部重算 | ✓ | ✗ 全图重算贵 | ⚠️ | ✓（但无人口语义） |
+| 用途 | 实际控制 + 行政边界 | 省/文化/宗教/选址派生层 | 边疆稀疏热点（N3） | 不采用（已被占聚落覆盖） |
+
+| 维度 | 稳定度惯性 + 连续管道（首选） | 静态线性（FMG） | 随机危机（Phos） |
+|---|---|---|---|
+| 反馈/可预测 | ✓ 政策多年见效 | ✗ 无反馈 | ✗ 玩家无法预测 |
+| 叛乱 | 走有证据的 `Plot` | 独立采样 | 无政变逻辑 |
+| 参数/代价 | 参数多、需调参 | 最省 | 最省但毁信任 |
+
+### 2.10 文明层验收/测试项（进入 `wb_sim/tests/realm.rs` 与 `wb_headless`）
+
+| 编号 | 用例 | 断言 |
+|---|---|---|
+| CIV-01 | 政权闭环六测试：三国十聚落、末城失守、继承稳定、停战、议案撤销、幸存者去向（草案 08 §12 的 6 个） | 归档只一次；幸存者逐人有 `SurvivorFate`；四类事实分开 |
+| CIV-02 | 成立六条件 | 缺任一条件不成立；满足且抽签命中才成立；成立写永久编年史 |
+| CIV-03 | `opinion_is_explainable` | 任意时刻 `opinions[key] == 初值 + Σ(log)`；日志压缩后仍成立；所有 `Cause` 引用有效 |
+| CIV-04 | `succession_is_stable` | 候选正序/倒序输入得到同一继承人；并列以 `PersonId` 决胜 |
+| CIV-05 | 疆域局部重算 | `重算聚落数 ≤ 受影响×常数`；同距小 `SettlementId` 胜；`owner` 与 `settlement_owner` 语义分离；`TerritoryStats` 写入 Fact |
+| CIV-06 | 稳定度惯性 | 单次冲击只部分体现（0.8/0.2）；`external_one_shot_bonus` 只生效一次；档位不参与分支 |
+| CIV-07 | 附庸/条约 | 链式附庸被拒；附庸不主动宣战；宗主参战拉附庸；条约到期触发 `ScheduledEvent`；`Tribute` 走 `transfer` 守恒 |
+| CIV-08 | 战争落到真实人 | 动员名单 ⊆ 名册活人；死亡只走 `kill`；断粮撤退；守方大胜也结算；白和概率公式与边界（<5 年=0、15 年上限） |
+| CIV-09 | 改朝清理 | 换君/改朝后无旧官席/旧临时加成；读旧档再推进年度结算时间单调 |
+| CIV-10 | 命名 | 同种子两次生成同名同 `Meaning`；改名不改其他系统随机；重名三级兜底；中文/音节两库皆可 |
+| CIV-11 | 文化/技艺传播 | 同一次接触双向只耗一次随机；只抽小组/≤64 对；`SkillLearned` 带 `from` 因果 |
+| CIV-12 | 跨版本重映射 | 删并国家/易主/改名后，战争/条约/编年史引用经 `remap` 无悬空；手写/玩家记录 `auto=false` 不被覆盖 |
+
+---
+
+## 3. 经济：T0→T3 分层（库存池 → 市场 → 贸易与 Coin → 财政）
+
+### 3.1 原则与分层（D-05 / 专题 09）
+
+**一句话**：先做 T0「聚落库存池 + 数据配方 + 最低库存派单」，再按 40 tick 周期叠加 T1 每聚落 `Market` 与供需反馈价格、T2 价差商队与 Coin、T3 税—国库—稳定度；**不做一般均衡**；价格是平滑反馈环；**运行期经济必须 tick**（Veloren 的离线冻结经济只作开局预热与历史生成）。
+
+| 层 | 内容 | 关键机制 | 何时启用（里程碑） | 预算/周期 |
+|---|---|---|---|---|
+| **T0** | 库存与补货 | `floor/target/ceiling`、`held/reserved/free`、四条 `trusted_inbound` 过滤、`RecipeDef`+`RecipeState`、最低库存派单 `plan_restock`、按人配额 `distribute_food`、饥荒状态机、救济 | M9 即有（草案 08 §2） | ≤0.10 ms/40 tick/聚落 `[推断]` |
+| **T1** | 每聚落市场与价格 | 16 商品定长 `GoodMap`；Q12 定点 `price`/`ema_price`/`confidence`；`exp_pb/act_pb` 双概率出清；`DELAY=0.1`；需求看昨日价；消费 2 层（生存/发展） | M10（有剩余产品与跨聚落贸易时） | ≤0.05 ms/40 tick（≤200 市场） |
+| **T2** | 贸易路线、商队、Coin | `TradeRoute`（距离/地形/容量/关税/风险）；价差 > 运输+关税+风险才发车；`volume` 温和调整；在途 `TradeCaravan` 抵达才入账；传播挂“交付回执”；`Coin` 作普通商品；工资 | M11（两聚落有稳定价差） | 稀疏邻接表；每路线每周期 ≤1 次发车 |
+| **T3** | 税收—国库—稳定度 | `TaxPolicy`（人头/土地/贸易/关税）→ `Treasury` → 预算（军费/工程/救济/祭祀/俸禄）→ 稳定度（惯性 0.8/0.2 + 连续管道）；税负过高→忠诚降、迁徙/逃亡增；`treasury<0`→`Debt/Bankruptcy` | M12 政权建立后 | 400 tick 年度；0.05 ms 摊帧 |
+
+**总原则**：① 经济是“慢系统”，只挂 40/400 tick 周期；② 周期内“昨日输入冻结”，所有“旧值/新值”成对保存、算完统一 swap，避免同周期顺序耦合（Alice 的 `expected/actual` 更新顺序坑）；③ 商品/库存/价格全部整数或定点，`f32` 不参与裁决；④ 随机只来自 `stream(seed, SystemId::{ECON_JOB, MARKET, PRICE, TAX, RECIPE_PROD}, ...)`。
+
+### 3.2 T0：库存池、保管视图、配方与最低库存派单
+
+**保管（custody）与市场的关系**：`custody` 的 `held/reserved/free` 是库存唯一事实；`Market.goods[g].stock` 是 custody 的汇总视图（每周期回填并校验 `Σ custody.held == market.stock + transit`），**禁止两套账**（专题 09 避坑 12）。`trusted_inbound` 四条过滤缺一不可：承运者存活、未取消、已接受、终点匹配（`草案:08-文明经济与政权.md:77-88`）。
+
+```rust
+// 来源：草案 08 §2 plan_restock（保留四过滤 + floor/target/ceiling）
+fn plan_restock(world: &World, sid: SettlementId) -> Vec<JobId> {
+    let s = &world.settlements[sid]; let mut out = Vec::new();
+    for p in world.data.stock_policy(s.stock_policy) {            // 按 ItemKind 升序
+        let lvl = s.derived.stock[p.kind];                         // held/reserved/free 派生
+        let projected = lvl.free + trusted_inbound(world, s.storehouse, p.kind);
+        if projected < p.floor {                                   // floor 只约束“新开工”
+            let want = p.target.saturating_sub(projected).min(p.ceiling.saturating_sub(lvl.held));
+            if want > 0 { out.push(make_supply_job(world, sid, p.kind, want)); }
+        }
+    }
+    out
+}
+fn trusted_inbound(w: &World, site: Location, kind: ItemKind) -> u32 {
+    w.custody.transfers()
+        .filter(|t| matches!(t.to, Location::Site(s) if s == site))
+        .filter(|t| matches!(t.status, TransferStatus::Accepted))  // 排队申请不算
+        .filter(|t| w.roster.is_alive(t.carrier))                  // 死人不留货
+        .filter(|t| !t.cancelled)                                  // 撤回车队不算
+        .filter(|t| t.kind == kind)
+        .map(|t| t.request - t.delivered).sum()
+}
+```
+
+**配方（数据驱动，统一效率接口）**：
+
+```rust
+pub struct RecipeDef { pub id: RecipeId, pub inputs: &'static [(Good, u16)], pub outputs: &'static [(Good, u16)],
+    pub byproducts: &'static [(Good, u16, u16)],      // (good, qty, prob_bp)
+    pub facility: Option<BuildId>, pub work_ticks: u16, pub requires_tool: Option<Good>,
+    pub requires_tech: Option<TechId>, pub eff_rule: EffRule /* AllMin | Any */ }
+pub struct RecipeState { pub recipe: RecipeId, pub progress_q16: u32, pub efficiency_q16: u16, pub output_full: bool }
+// 来源 mindustry BuildingComp.java:1950-2011：效率 = 必需消费者最小值；仅效率 > 0 才扣料
+fn tick_recipe(b: &mut RecipeState, def: &RecipeDef, w: &World, dt: u16) {
+    let eff = min_required_efficiency(b, def, w);              // 输入/工具/工人/电力（若有）
+    b.efficiency_q16 = eff;
+    if eff == 0 || b.output_full { return }                    // 输出满：进度保留、不丢料、断电进度冻结
+    b.progress_q16 = b.progress_q16.saturating_add((eff as u32 * dt as u32 * 65536 / def.work_ticks as u32) as u32);
+    if b.progress_q16 >= 65536 && inputs_available(w, def) {
+        consume_inputs(w, def); produce_outputs(w, def, eff); b.progress_q16 = 0;
+        // 副产物逐项 chance(prob_bp, 10000)
+    }
+}
+```
+
+**最低库存派单（T0 的“AI 经济”）**：保留草案的 `plan_restock` + 配方驱动；若需要“工坊自己找活”（更多工坊/物品时），可叠加 `09-goblin-camp:Source/Mechanism/StockManager.cpp:130-260` 的简化版：缺口 `diff = floor − projected`；`diff = max(1, diff / multiplier)`；每工坊限流 `per_ws = min(max(1, diff/|ws|), 10)`；按 `(物品, 来源)` 成对计数（不要用全部伐木作业抵扣每种树产物）；缺料不丢单（挂起/退队并记事件，反例 `09-goblin-camp:Source/Mechanism/Construction.cpp:795-866` 的 `pop_front` 丢单）；确定性过排用 `rng.below(10) < 8` 代替全局随机。
+
+**食物与饥荒（草案 08 §2，不动结构）**：`disposable = held − reserved`；`quota = disposable / pop` 向下取整，余数留仓；`short = need − quota`；状态机 `None →(short>0) Watch(1) →(再两次 short) Famine(n)`；`Watch` 遇 `short==0` 递减回 `None`；**`Famine` 只能由救济送达退出**（置 `Watch(0)`，`Fact::ReliefDelivered`），且**救济送达才加忠诚**（承诺/发车/在途不加）。灾害与农业上游（干旱、蝗灾、瘟疫）见 §4.6 与 `research-weather-disaster-powers.md` §3.8–§3.9；它们只提供“减产 → `short`”与“瘟疫目标人口”，不另建第二套饥荒/疫情账。
+
+### 3.3 T1：每聚落 `Market` 与供需反馈价格
+
+**市场单元 = 聚落**（不是每个体；家庭/个人只在下单与口粮分配时出现；城市内按阶层/职业小数组 ≤8 类聚合需求与劳动供给）。**16 商品定长 `GoodMap`**（零堆分配、可 `memcpy` 存档，来源 Veloren `map_types.rs:25-120`）：首批 `Grain, Flour, Bread, Meat, Fish, Hide, Wood, Plank, Stone, Ore, Ingot, Tool, Weapon, Cloth, Coin, Luxury`（专题 09 P9；可调整但加载期固定）。
+
+```rust
+pub const GOOD_COUNT: usize = 16;
+#[derive(Clone, Copy, Default)] pub struct GoodMap<T>([T; GOOD_COUNT]);
+#[derive(Clone, Copy, Default)] pub struct MarketGood {
+    pub stock: i32, pub reserved: i32, pub price_q12: i32, pub ema_price_q12: i32,
+    pub confidence_q16: u16, pub exp_pb_q16: u16, pub act_pb_q16: u16,
+    pub demand: i32, pub supply: i32,          // 本周期冻结的昨日/本周期量
+}
+pub struct Market { pub goods: GoodMap<MarketGood>, pub labor: [LaborBand; 5], /* 可选；工资也可简化 */
+                    pub fee_paid: u32, pub tariff_in: u16, pub tariff_out: u16 }   // ≈ 0.8–1.0 KiB/聚落
+```
+
+**价格更新（alice `price.hpp:13-51` 的整数定点版；商品 `SPEED=0.02`、`SMOOTH=0.0075`）**：每 40 tick 在周期末尾（需求 → 出清 → 满意度 → 劳动 → 生产 → 收入 → 税 → 价格）执行；**需求看的是昨日价格**；先算 `ratio` 再写，避免自污染（`17-project-alice:src/economy/economy.cpp:5776-5787`）。
+
+```text
+// Q12 定点：price_q12 代表 price*4096；范围 [1, 2^24]（对应 alice [1e-6, 1e6] 的简化）
+fn expm1_trunc_q12(x_q12: i32) -> i32 {            // x ∈ [-4096, 4096]；三次截断 (1+(0.5+x/6)x)x；查表更稳
+    // 推荐实现：expm1_lut[2049]（u16），索引 = x+4096；避免任何浮点
+    EXP_M1_LUT[(x_q12 + 4096).clamp(0, 4096) as usize] as i32
+}
+fn price_change_q12(cur: i32, supply: i32, demand: i32) -> (i32 /*next*/, u16 /*new_conf*/) {
+    const SPEED_Q16: i64 = 1311;                   // 0.02 * 65536 ≈ 1311
+    const SMOOTH: i64 = 2;                         // 0.0075*256→整数尺度：s = supply*256 + 2, d = demand*256 + 2（示意）
+    let s = supply as i64 * 256 + SMOOTH; let d = demand as i64 * 256 + SMOOTH;
+    let p_sell = ((d * 4096) / s).min(4096);       // 买方成交概率 Q12 = min(demand/supply,1) 的反向定义见注
+    let p_buy  = ((s * 4096) / d).min(4096);
+    let x = p_sell - p_buy;                        // ∈ [-4096, 4096]
+    let delta = expm1_trunc_q12(x as i32) as i64;  // Q12
+    let next = cur as i64 + (cur as i64 * delta / 4096) * SPEED_Q16 / 65536;
+    let next = next.clamp(1, 1 << 24) as i32;
+    // confidence: conf = clamp(conf * min(r,1/r) + 1/365, 1e-4, 1) 的 Q16 定点版；r = old/next 先算再写
+    (next, conf)
+}
+// 注：alice 原文 p_sell = min(demand/supply,1)（“卖方成交概率”），p_buy = min(supply/demand,1)；
+//     x = p_sell - p_buy：供>求 → demand/supply<1、supply/demand=1 → x<0 → 降价；供<求 → x>0 → 涨价。
+//     实现时以 Q12 比较：“d/s < 1 ? d*4096/s : 4096”；上面的 s/d 赋值只示意符号，落地用 alice 原式并配金值测试。
+```
+
+**市场出清（期望/实际双概率）**：`actual_pb = min(1, supply/demand)`（供 0 → 0）、`actual_ps = min(1, demand/supply)`；`new_exp_pb = min(1, (agg_supply + 0.25)/(agg_demand + 0.25))`；`exp_pb = old*DELAY + new*(1−DELAY)`，`DELAY=0.1`；`consumption = actual_pb × demand`；买不到的按层级（生存 → 发展）退预算；满意度 `sat = sat*0.999 + gain*0.001` 的整数近似（`17-project-alice:src/economy/economy.cpp:4338-4367`）。**周期顺序不可换**：需求 → 出清 → 退款/利润 → 满意度 → 劳动供给 → 就业/岗位 → 生产（扣投入/产出）→ 收入 → 税/关税 → 需求权重漂移 → 价格更新；实现上用“`struct EconTickInput { … }` 冻结输入 + `EconTickOut` 输出 + 最后 `swap`”。
+
+**工资与岗位（简化，不走完整劳动市场）**：岗位需求 `Δ = clamp((profit − wage)/wage, −0.1, +0.1) × base`（或更简单的 `岗位数 = ceil(缺口 / 每岗产出)`）；工资 `wage = base × (1 + 缺口系数)` 或按 `Coin`/粮支付；`sat < 0.7` 不扩招（保留 alice 门槛）；欠薪产生 `Thought` → 罢工/离职（`08-dwarfcorp:DwarfCorp/Components/AI/DwarfAI.cs:458-528`）。T1 可先不做工资，岗位由 T0 工单驱动。
+
+### 3.4 T2：贸易路线、商队、Coin
+
+**路线触发**：`diff = price_b[g] − price_a[g]`；`unit_cost = dist_km × terrain_mult × (1 + loss_per_km) + tariff_bp/10000 × price_b + risk_premium`；`diff > unit_cost` 才增发，`target_vol = min(capacity_left, min(unconsumed_a, want_b))`；`vol += 0.01 × (0.1 + 0.001·vol) × (diff − unit_cost)/max(price_a, eps)`；价差消失 `vol *= 0.95`（alice `economy_trade_routes.cpp:165-312` 的温和调量）。每路线每周期最多 1 支商队；商队是 07 章真实载具/搬运者（`transfer` 守恒，抵达才入账）；**传播挂在“交付回执”**：技术/文化/信仰/疫病各判定一次（`草案:08-文明经济与政权.md:176,198`；`research-weather-disaster-powers.md` §3.9 的瘟疫经回执传播 `0.04/到达`）。
+
+```rust
+pub struct TradeRoute { pub id: RouteId, pub a: SettlementId, pub b: SettlementId, pub dist_km: u16,
+    pub terrain_mult_q8: u16, pub capacity: u16, pub tariff_bp: u16, pub risk_q8: u16,
+    pub volume: GoodMap<u16>, pub last_profit_q12: GoodMap<i32>, pub active: bool, pub last_run: Tick }
+pub struct TradeCaravan { pub route: RouteId, pub cargo: GoodMap<i32>, pub depart_tick: u64,
+                          pub return_tick: u64, pub status: CaravanStatus }
+```
+
+- **贸易网络存储**：只用稀疏邻接表（每条存在路线一条）；**禁止** Alice 式 `O(nation²)` 国家×国家贸易矩阵（`17-project-alice:src/economy/economy.cpp:3121`；专题 09 避坑 14）。200 国规模下按“有路线/接壤”稀疏建表。
+- **FMG 纯函数参考**（仅用于无商队微观模拟的轻量档/开局价格）：`price = list × ((depth + demand)/(depth + supply))²`，`floor=0.02·list`、`ceil=5·list`、市场毛利 `min(0.5, 0.035·sqrt(1+fee/35))`（`25-fantasy-map-generator:src/model/economy/trade.ts:19-27`）。固定 6 tick 一回合的确定性战斗/商队可作离线历史。
+- **Coin**：作为 `Good::Coin` 参与库存/携带/运输/交易（Veloren 把 Coin 并入同一价值迭代，`16-veloren:world/src/site/economy/mod.rs:886-910`）；无货币总量目标、无汇率、无通胀指数；允许“粮本位/以物易物”作为无 Coin 开局与缺钱兜底；可选 `Mint` 议案（消耗 ingot → Coin，收铸币税 `[推断]`）。**不照抄** Veloren“运行期不 tick、全城同价”（`16-veloren:world/src/lib.rs:169-171` 空 tick；`reports/16-veloren/DEEP_DIVE_rtsim_worldsim_economy_SUMMARY.md`）。
+
+### 3.5 T3：税收—国库—稳定度
+
+```rust
+pub struct TaxPolicy { pub poll_bp: u16, pub land_bp: u16, pub trade_bp: u16, pub tariff_bp: u16 } // 基点；总税率 0..=3000（0–30%）
+pub struct Treasury { pub coin: i64, pub income_year: i64, pub spent_year: i64, pub tax_base: i64,
+                      pub debt: i64, pub stability: i16 }
+```
+
+- **征收**：每 400 tick（年）：人头税（成年成员数 × 额）、土地/产出税（聚落年产出），贸易税（路线流量），关税（过境货值）；走 `TaxLedger` 记录 `(tick, realm, settlement, kind, basis, rate_bp, amount, evidence_route_or_build)`，**每笔可对账**（`research-humans-labor-civ-economy.md` §4.7(e)）；国库支出：军费 `Army.supply`、工程 `commission`、救济 `Relief`、祭祀/节庆、官员俸禄。
+- **反馈**：税率过高 → `loyalty`/`stability` 下降、迁徙/逃亡意愿上升、税基萎缩；`treasury < 0` → `Debt`/`Bankruptcy`（减稳定、裁军、加税议案）；稳定度管道（§2.4）输出税收乘数 `1 + (stability − 50) × 0.004` 与忠诚加算 `(stability − 50) × 0.4`。
+- **救济与饥荒耦合**：Famine 状态只能由 `Relief` 送达退；救济预算从 `Treasury` 走 `transfer`（真实运粮）或直接账务 + `transfer` 双记。
+
+### 3.6 人口、劳动力、迁徙与经济的接口
+
+- **聚落人口统计 `Demography`**（每 40 tick 由 `recompute` 派生，不另存独立事实）：`pop, households, births, deaths, immigrants, emigrants, age_cohorts[5], workforce, dependents, crowding_permille, food_surplus_days, growth_rate_permille`（研究稿 §4.6）。
+- **迁徙三合一**（借鉴 `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:632-698` 的推力/拉力思想，但陆路用本作多步成本路径）：类型 `Colony`（政权拓荒）、`Chain`（亲属链式）、`Refugee`（战争/饥荒/灾害）、`Nomad`（游牧随季节）、`Exodus`（亡国遗民）；每种写 `Fact::Migrate`（重要级），到达由 06 章家庭迁居状态机落地为具名个体；抽象乡民的迁徙只改聚落 `Demography` 与抽样迁移事件。
+- **闭式人口**（`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:390-451`、`CellGroup.cs:2393-2476`）只用于 L3 离线摘要器与开局 500 年历史预演，**不用于运行期名册**。
+- **生态/气候接口**：农业产出读 `npp`/`season`/`weather`；干旱/蝗灾/瘟疫只提供上游输入（§4.6），经济侧只认 `short`（缺口）与 `target_pop`（瘟疫）。
+
+### 3.7 参数表（原始值 → 自研建议）
+
+| 参数 | 原始值 / 来源 | 自研建议（`[推断]`） |
+|---|---|---|
+| 经济周期 | 40 tick（草案 08 §2） | 保持 40 tick；价格/出清/税每周期一次 |
+| 价格速度 / 加性平滑 | 0.02 / 0.0075（`17-project-alice:src/economy/price.hpp:59-88`） | 0.02 / 0.0075；先调 speed |
+| 劳动价格速度 / 平滑 | 0.02 / 1.0 | 0.02 / 1.0；工资可改用岗位缺口线性近似 |
+| 价格范围 | `[1e-12, 1e12]` | Q12 夹 `[1, 2^24]` |
+| 置信度 | 每周期 `+1/365`，clamp `[1e-4, 1]` | Q16 实现；预模拟加速 ×3；仅 UI/调试，不参与硬门 |
+| 期望概率平滑 `DELAY` | 0.1（`alice_sat_delay_factor`） | 0.1；周期变长可 0.2 |
+| 商品数 | veloren 24；本作首批 16 | `GOOD_COUNT=16`，上限 24 |
+| 库存策略 | 草案 08 `floor/target/ceiling`（如 Grain 40/120/240） | 保留 + `reserved` 不计 free |
+| 工坊排队上限 | 10/工坊（goblin） | 同；另加“每物品全局排队上限” |
+| 短缺折算 | `max(1, diff/multiplier)` | 保留；过排概率 20%（确定性 rng） |
+| 工作匹配截断 | 每优先级每类 20、行不限（goblin） | 行、列都 ≤20/32；贪心回退；预留 TTL 60–120 s（`10-project-porcupine:Assets/Scripts/Models/Inventory/Inventory.cs:23`） |
+| 路线/关税/风险 | `diff > 运输+关税+风险`；FMG 0/5%/20%/30%/禁运 | 保留；单路线每周期 ≤1 次发车；关税按 §2.5 表 |
+| 税率 | 0–30%；稳定度 `0.8/0.2`、税收乘 `1+(stab−50)*0.004` | 同；基点制；债务/破产阈值另配 |
+| 预模拟 | alice 730 天（NDEBUG 跑 730、debug 2 步，`economy.cpp:1051-1070`）；veloren 2000 步×90 天=500 年 | 开局可选 200–800 步（每步=1 周期，纯配置、不依赖构建宏），预算 10–200 ms `[推断]` |
+| 粮食/口粮 | `disposable = held − reserved`；`quota = disposable/pop` | 保留；`short>0` 只推饥荒状态机，不直接扣人 |
+
+### 3.8 经济 A/B/C 权衡矩阵
+
+| 维度 | T0 无价库存驱动（首选起步） | T1 动态供需反馈价（首选运行期） | 冻结价（Veloren/FMG，仅生成期/离线） | 一般均衡/全管线（Alice 47 阶段，不采用） |
+|---|---|---|---|---|
+| 玩家改供需能否反馈 | 仅阈值 | ✓ 平滑反馈 | ✗ | ✓ |
+| 确定性/可测 | ✓ 最易 | ✓ 定点+固定顺序 | ✓ | ⚠️ 6913 行/上百 defines，调参债 |
+| 何时用 | P1 首版、所有规模起点 | 有剩余产品与贸易 | 开局历史/世界观生成 | 不照抄 |
+| 参考 | `09-goblin-camp`、草案 08 §2 | `17-project-alice` 简化、`04-songs-of-foss` | `16-veloren`、`25-fantasy-map-generator` | — |
+
+| 维度 | 任务式搬运 + 预留（首选主世界） | 旗路网（Widelands，仅干线可选） | 传送带（Mindustry，仅工厂子玩法） |
+|---|---|---|---|
+| 适配 4 m 瓦片上帝模拟 | ✓ 与 Job 同构 | ⚠️ 仅仓库—工地固定干线 ≥50 搬运者 | ✗ 每格物流状态爆预算 |
+| 复杂度/死锁面 | 低（预留 TTL 60–120 s） | 高（合并即时/分裂延迟 200 ms） | 中（仅局部） |
+| 参考 | `06-rim-rs`、`10-project-porcupine` | `13-widelands:src/economy/economy.cc:1370-1389` | `12-mindustry` |
+
+### 3.9 预算与验收
+
+- **预算**：见 §1.6 表（价格 0.05、补货/分配 0.08、税 0.05 摊帧）；`bench_price_200x8 < 0.08 ms/周期`；`bench_restock_200 < 0.08 ms/40 tick` `[推断]`；预模拟 ≤200 ms；内存：`Market ≈ 1 KiB × 2,000 聚落 = 2 MiB`、`RecipeState 16 B × 50,000 建筑 = 0.8 MiB`、`TradeRoute 140 B × 10,000 = 1.4 MiB`、`TradeCaravan 100 B × 2,000 = 0.2 MiB`（专题 09 P9）。
+- **验收用例**（进 `wb_sim/tests/econ.rs`）：
+  1. **守恒**：`Σ custody.held == market.stock + transit`；`transfer` 发出量 = 已交付 + 在途 + 损耗（有事件记录的）；工资/税/救济贴合 `TaxLedger`。
+  2. **补货四过滤**：`inbound_excludes_dead_carrier` / `inbound_excludes_cancelled` / `inbound_excludes_queued` / 终点不匹配，各打掉一条断言补货量变化（草案 08 §2）。
+  3. **截止点**：`delivery_at_step_40_counts`（阶段 6 前落仓计入本周期）与 `delivery_after_settlement_waits`（之后入下一周期）（草案 08 §2）。
+  4. **价格**：手算金值（供 2 求 1 → 降价；供 1 求 2 → 涨价）；`x=±1` 不爆炸；`confidence` 先算 ratio 再写；`exp_pb` 平滑方向正确；确定性：同种子两次 400 tick 市场哈希一致。
+  5. **饥荒**：`Watch→Famine→Relief→Watch(0)`；未送达救济不加忠诚；`short>0` 不直接减员。
+  6. **配方**：缺输入效率 0、进度冻结；输出满进度保留；副产物概率和 ≤10000 bp；加载期校验设施/物品/科技存在。
+  7. **贸易**：价差低于成本不发车；抵达回执才入账并传播；单路线每周期 ≤1 车；禁运国不生成路线。
+  8. **税/稳定度**：税率上调 N 年后收入先升后降（税基流失）；`treasury<0` 触发债务；稳定度税收乘数在 0/50/100 三点为 0.8/1.0/1.2。
+  9. **反例回归**：`surplus` 不重复计入库存（测试：库存 100、产出 0、需求 50 → surplus=50）；不因 `NDEBUG` 分支出不同初值；无全局 `rand()`/`Random::Generate`。
+
 <!-- VOL04_CONTINUE -->

@@ -714,4 +714,296 @@ SS14 的预测回滚是为高频动作游戏设计：共享逻辑两端跑 + `_p
 
 ---
 
-<!--PART5-->
+## 10. 大型工程可维护性与性能回归
+
+### 10.1 系统爆炸与阶段表治理
+
+**治理的元规律**（专题 04）：所有可持续的系统拆分都按“变化频率”切分——变化最快的（内容、数值、行为树、配方）外置成数据；变化中等的（系统逻辑）按领域切成小模块、用显式顺序粘合；几乎不变的（主循环、坐标系、序列化格式）固化并配迁移密码。反例是把“变化快”的东西硬编码进“变化慢”的代码：`09-goblin-camp` 规则全硬编码（`Game.cpp` 3,004 行、`NPC.cpp` 3,650 行、唯一单测只测 `Coordinate`）、`02-gaia-maker` 的 `BuildingEffect` 在四个文件各自 `match`、`10-project-porcupine` 原型失败仍注册。
+
+**本项目的五条治理处方**：
+
+1. **阶段表是唯一编排点**：`PHASES` 写死顺序或启动期拓扑；每阶段声明 `reads/writes/budget/due()`；`SystemId` 一处登记；CI 钉住阶段顺序快照；并列按 `SystemId` 升序。新增系统 = 在阶段表加一项 + 登记 + 测试，不允许散落在多个 `match`。
+2. **规则原语化 + 单一数值出口**：数据只引用已注册原语（条件/效果/反应表）；新增机制 = 新原语 + 单点注册 + 校验 + 测试（专题 04 C04-10/C04-11；`33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:19`、`:48` 是单一管道正例；`02-gaia-maker` 的 `linear_interpolation` 查表是参数化正例）。
+3. **失败面治理**：字符串 ID 配加载期/启动期存在性校验（`KeyVerifier` 式）或代码生成常量；加载失败拒绝注册并给行号；运行期失败带上下文与限频告警，禁止空 catch/静默丢（`33-zhulu-rebuild` 字符串类型名补丁解析到 0Harmony 使 5 个守卫空枪是实锤；`08-dwarfcorp` 570 处空 catch）。
+4. **诊断可观测性是一等公民**：阶段耗时直方图、事件/队列深度、预算超限、拒绝命令原因、活跃块数、LOD 档位分布、`alloc_per_step` 全部可查（`14-space-station-14` 的 Prometheus 直方图与 `ToPrettyString` 经验：事件链隐式，调试靠指标与日志）。
+5. **死代码/双轨/接口在而调度不在**是坑：`12-mindustry` 的 `EntityGroup.fixedUpdate` 定义未调用（静态结论，Q7 待复核）、`26-worldengine` 的 `is_applicable()` 从未被调用、`09-goblin-camp` 的 Python 桥调用全注释——功能要么接入并测，要么删；接口存在性由测试/CI 断言调用。
+
+**代码生成纪律**（专题 04 C04-9/冲突 9）：重复不足 8–10 个变体、或逻辑本身是需要精细调试的规则（AI 决策、经济公式、寻路）时手写；跨切面样板多到必然漂移时才生成（网络状态、IO 迁移、池化、分组、时间表）；生成物要能用 `cargo expand` 审阅 + 金样测试；生成器与手写共用同一 schema 源；Rust 侧首版用 serde 派生 + 少量 `#[derive(Validate)]/#[derive(ContentHash)]` 宏 + 类型登记簿宏，不写独立生成器。
+
+### 10.2 可观测性：四口径、指标与 span
+
+**四个口径分开报，永不混用**（草案 13 §2.1；专题 11 C12）：
+
+| 口径 | 定义 | 谁测 | 回答 |
+|---|---|---|---|
+| 模拟步耗时 `step_ms` | 阶段 1 开始到阶段 8（含发布）结束的墙钟时间，按步统计 P50/P95/P99/max | 模拟线程内 `Instant::now()` | 内核一次多快 |
+| 渲染帧率 `fps` | 主线程每帧完成次数/秒（含快照同步、UI、GPU 提交） | `wb_app` 帧间隔 | 画面流不流畅 |
+| 实测倍率 `speed_achieved` | 已提交步数 / 墙钟应完成步数 × 请求倍率；HUD 读“已提交步数” | 调度器累计 | 倍率是否兑现 |
+| 吞吐 `throughput_sps` | 步/秒（或每秒有效事件/规则求值数） | 基准 | 处理能力量级 |
+
+**过程指标（写进 bench JSON）**：`ai_evals_per_tick`、`rules_evaluated_per_tick`、`path_requests_issued/completed/unknown/pending`、`path_ms_p95`、`flow_fields_built`、`entities_by_tier{L0,L1,L2,L3}`、`active_chunks`、`spatial_rebuilds`、`deferred_evals`、`alloc_per_step{p95,max}`、`mem_mib`、`save_bytes`、`hash_ms`、`snapshot_sync_ms`。历史教训：前作“绘制 FPS 198 但整世界 33 步/秒”是把四个数混为一谈（草案 13 §2.2）。
+
+**span 与工具**：阶段/分区 `#[tracing::instrument(skip_all)]` 在 `#[cfg(feature = "trace")]` 下编译，release 常规路径零开销；`wb_headless --features trace -- bench … --trace` 输出每阶段 P95 与路径扩展直方图；`egui` 性能面板仅 debug；`tracing-chrome`/`cargo flamegraph`/VS 并发可视化/dhat；Bevy `FrameTimeDiagnosticsPlugin` 仅 debug。
+
+### 10.3 基准方案：命令、采样、报告与门槛
+
+**基准命令（草案 13 §8.1；研究稿 §5.6 扩展）**：
+
+```bash
+# 三档全跑、预热 200 步、测 20,000 步、输出 JSON
+wb_headless bench --profile all --seed 3271 --warmup 200 --ticks 20000 --out bench.json
+# 单档 + 指定人口 + 指定线程 + 内容档
+wb_headless bench --size 1024 --persons 2000 --abstract 20000 --content C1 --threads 1 --out b.json
+# 倍率模式：以 100× 请求跑 60 秒墙钟，报告实测倍率
+wb_headless bench --size 1024 --speed 100 --seconds 60 --report-achieved
+# 路径/Tier/轨迹
+wb_headless bench --path-bench --tier-bench --features trace --trace
+# 确定性门禁
+wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8
+wb_headless replay --save-every 400 --resume --compare-hash
+```
+
+**采样规则**：每档预热 ≥200 步、测 ≥20,000 步（或 ≥60 s）；每档跑 3 次取 P95 中位数并报波动（>10% 标“环境不稳定”）；报告必须带 host 元数据（CPU 型号/核数、GPU、RAM、OS、电源模式、构建哈希/命令、线程数、是否 release、`rustc` 版本、种子、内容档）；禁止拿 512² 替 2048² 说话；禁止把自述/估算冒充实测。**`prototype-results` 的实测条件**（i7-12700H/20T、Win11、约 50% 背景负载、run2 尖峰、3 次中位）必须随数字一起引用；正式基线须空闲机复测（`prototype-results` [待验证]）。
+
+**Bench JSON 字段（最小集）**：`tier, map_size, persons, abstract_pop, content_tier, tick, step_ms{p50,p95,p99,max}, phase_ms_p95[8], throughput_sps, speed_achieved, fps, active_chunks{p50,max}, entities_by_tier, ai_evals_per_tick, rules_evaluated_per_tick, path_requests{issued,completed,unknown,pending}, path_ms_p95, flow_fields_built, alloc_per_step{p95,max}, mem_mib{peak,steady}, save_bytes, save_ms, hash_ms, snapshot_sync_ms, host{…}`。
+
+**回归门槛（CI 失败条件）**：相对上一已接受基线，① 同档同人群的 `step_ms.p95` 退化 >10%；② `alloc_per_step.p95` 从 0 变非 0；③ `path_requests.unknown / issued > 5%`；④ `rules_evaluated_per_tick` 异常放大（>基线 ×1.2 且非内容档变化）；⑤ `active_chunks` 异常增长（>基线 ×1.2）；⑥ 确定性门禁任一失败（线程 1/8、分批 1/2/5、D9 镜头/热块不变性、存读续跑哈希一致、坏档/高版本拒绝）。确属必要的退化须同提交附决策笔记，只允许记录差距、不允许偷偷改阈值（草案 13 §12）。
+
+**存档/读档/哈希基准**：`save_ms`、`load_ms`、`save_bytes` 随 bench 同报；存档校验用 CRC32/xxhash/blake3（避免逐字节 FNV-1a 的 5.5 ms/5.6 MB【实测·sim-core】）；读档校验通过后才切换世界。
+
+### 10.4 CI 门禁清单（可直接抄进仓库）
+
+| 门禁 | 命令/做法 | 失败阈值 | 引入阶段 |
+|---|---|---|---|
+| 格式/静态检查 | `cargo fmt --check && cargo clippy --workspace --all-targets -D warnings` | 任意告警 | P0 |
+| 禁止依赖 | `cargo tree -p wb_sim -e normal`（白名单）；`cargo tree -p wb_render` 不得含 `wb_sim/wb_save` | 出现禁止 crate | P0 |
+| 禁用 API lint | `clippy::disallowed_methods` 禁 `HashMap::iter`、`thread_rng`、`SystemTime`、`Instant`、`sin/cos/exp/pow`（模拟 crate）；`rg` 白名单扫描 | 命中即失败 | P0 |
+| 单元 + 因果测试 | `cargo test --workspace` | 任意失败 | P0 |
+| 确定性回放 | `wb_headless replay --compare-threads 1,8`（2,000 tick）；分批 1/2/5；双实例 10,000 tick 每 50 tick 哈希 | 哈希不一致 | P0 |
+| D9 热块/镜头不变性 | 全图常热 vs 默认热块 + 镜头移动，同检查点 `world_hash` | 不等 | P2（积分启用前必须） |
+| 存读续跑 | `--save-every 400 --resume --compare-hash`；存读往返哈希一致 | 不一致/拒绝失败 | P1 |
+| 零分配 | debug 计数分配器 `alloc_per_step.p95 == 0`（step 路径） | 非 0 | P0（可作为软门禁先观察） |
+| 性能回归 | `wb_headless bench` 对比已接受基线 JSON | 见 §10.3 六条 | P1 |
+| 内容 lint | 原型引用/范围/环；未读字段审计；三组测试自动骨架；`data_hash`/`content_hash` | 任意错误 | P1 |
+| 金种子回放 | `scenario.toml` + 固定种子 135/136/3271 + `--ticks N --dump DIR` | 偏离金样 | P0 |
+| 回放/存档损坏注入 | 截断、位翻转、高版本、缺段、伪造 `total_bytes` | 未拒绝或崩溃 | P1 |
+| 笔记校验 | `verify-agent-note-tree` / `verify-agent-note-format` | 失败 | P0 |
+
+### 10.5 实测数字台账（唯一实测来源：`prototype-results.md`，带状态戳）
+
+下表只摘本册直接引用的条目，完整表见 `synthesis/blueprint/prototype-results.md`。所有条目均为【实测·sim-core】：`i7-12700H/20T · Win11`、`rustc 1.100.1`、release、`opt-level=3, lto="thin", codegen-units=1`、3 次运行取中位、测试期间约 50% 背景负载；`[波动]` 项按量级使用。
+
+| 编号 | 基准项 | 实测 | 对架构/预算的含义 |
+|---|---|---:|---|
+| M-01 | CA 串行全图 1024²/2048² 动态期 | 1.79 / 7.74 ms/tick（1.71 / 1.85 ns/格） | 2048² 占 8 ms 大档预算 96%；1024² 占 4 ms 默认档 45% → 必须活跃块+积分 |
+| M-02 | 脏块跳过（动态 / 静止 / 局部笔刷 / 降雨）1024² | 0.408 ms / 2.1 µs / 0.080 ms / 0.773 ms | 收益 4.3×/≈800×/24.5×/2.6×；活跃块 ≤10% 才进 0.30 ms 环境预算 |
+| M-03 | 并行 CA 2/4/8/20 线程（全量） | 1.60×/2.8–3.0×/4.7–5.3×/6.4–6.9×；逐字节一致 | 8 线程拐点；纯局部规则+双缓冲可保确定性 |
+| M-04 | 并行 CA + 脏块（8 线程，降雨） | 0.405 / 0.752 ms（仅 1.9×/2.05×） | 工作量 <0.3 ms 不并行 |
+| M-05 | 空间哈希 10 万点：查询/插入/动态 | 1.0–1.1 µs（朴素 81.4 µs）/33 ns/点/46.6 ns/op | 满足矩形查询 ≤2 µs；建议换 CSR 去堆分配 |
+| M-06 | A* 短距（8–32 格）/长距（≈150 格） | median 8.6 µs / 381 µs；长距扩展中位 2525，944/1000 超 384 | 384 预算只配短途；长途走流场/分区粗图 |
+| M-07 | 流场 BFS 建场 256² / 回溯 | 1.96 ms（p95 2.40）/0.5–0.8 µs | 盈亏平衡 ≈5 次长距 A* 或 230 次短 A*；目标共享缓存窗内 ≥5 次即用 |
+| M-08 | RNG PCG32 / xoshiro256** / fBm 4 倍频 1024² | 1.12 / 0.96 ns/u32；40.5 ms（38.6 ns/格） | 随机不是瓶颈；fBm 只能生成期/缓存 |
+| M-09 | 存档 10 万实体 5.34 MiB：手写编/解；FNV-1a；bincode | 1.22 / 1.38 ms；FNV-1a 5.52 ms；1.54 / 2.32 ms | 校验改 CRC/xxhash/blake3；不用 bincode（3.0 墓碑版） |
+| M-10 | 调度 100 万轻量实体：全扫/过滤/掩码/桶索引/相位分组 | 0.705 / 3.49 / 2.63 / 3.09 / 0.103 ms | 错峰过滤只有在相位分组连续存放时才划算；否则顺序全扫 |
+
+**尚未产出（阻塞项）**：`synthesis/blueprint/PERF_BUDGET.md`（D-10 指定的唯一性能数字来源）；`prototype/render-demo` 的 B1–B12 基准（20k 内置 Sprite 整帧 P95 ≤8.8 ms、1% low ≥55 FPS、截图 3 次逐像素一致、纹理 ≤128 MiB）尚未回填；`prototype/sim-core` 的 `[待验证]` 清单（tick 奇偶规则、16×16 vs 32×32 块、生产物理复杂度、Dijkstra 流场、A* 堆/tie-break、分层长途、CSR 重建、CRC 实测、分组迁移成本、空闲机复测）未完成。本册引用的所有预算均按【设计】处理。
+
+### 10.6 性能问题排查顺序
+
+```
+单步 P95 超预算？
+├─ 1. 先看 active_chunks / 活跃实体 / LOD 档位分布 → 是否“该冷的块不冷”
+│     ├─ 是 → 查 hot 判定、活跃集维护、最近编辑时间窗、邻块唤醒（3×3 放大）
+│     └─ 否 → 继续
+├─ 2. 看阶段 P95 直方图 → 定位到 8 阶段之一（只读并行阶段拆到分区）
+│     ├─ 阶段 2 环境 → 活跃块数 × 每块规则成本；能否分频/降频/静态方向偏好
+│     ├─ 阶段 3 感知 → 空间桶查询次数；是否每 tick 查全表；候选半径是否过大
+│     ├─ 阶段 4 规划 → ai_evals_per_tick / path_requests；是否每候选 A*；是否每 tick 重建候选 Vec
+│     ├─ 阶段 5 裁决 → Intent 数 × log I；是否浮点排序/稳定排序回退
+│     └─ 阶段 6-8 → 保管事务/事件文本/哈希/发布差量
+├─ 3. 看 alloc_per_step / 帧间抖动 → 是否热路径分配、String/format!、HashMap 新建、Vec 扩容
+├─ 4. 看线程并行收益 → 分区工作量是否失衡；阶段工作量 <0.3 ms 时并行不划算
+├─ 5. 看缓存命中 → revision 是否频繁全局失效；派生缓存是否每 tick 重建
+├─ 6. 最后才考虑 SIMD/自定义渲染管线/GPU 视觉层（顺序：活跃集 → 分频错峰 → 预算状态机 → 只读并行 → 发布副本 → GPU）
+```
+
+（优先级顺序照抄专题 04 决策树 Q5：① 活跃集/脏标记（10×）→ ② 分频 + 哈希错峰（5–10×）→ ③ 帧预算可续状态机 → ④ 只读→私有缓冲→串行提交并行 → ⑤ 后台发布只读副本 → ⑥ GPU 视觉层。）
+
+---
+
+## 11. 版本 A/B/C 权衡汇总与开放冲突
+
+### 11.1 关键议题 A/B/C 权衡表
+
+| 议题 | A（选定） | B | C | 选择理由/重访 |
+|---|---|---|---|---|
+| 内核存储 | 显式 SoA + 世代槽位 + 分域列式表 + 稀有旁表 | 运行时 ECS 作数据库 | Actor 内核 / 编译期拼装 | D-03；重访三条触发见 §2.3 |
+| 调度 | 固定 8 阶段 + `SystemId` 总表 + 启动期依赖断言 | 声明式拓扑（SS14/Thrive 式） | 事件驱动/月步进/跳期（Worlds 式） | 阶段数 <30 固定表足够；宏观层用分频+时间轮；跳期仅宏层且须补偿（专题 05 冲突 05-1） |
+| 确定性口径 | L1 同构建同平台同线程数逐字节一致（基线） | L2 跨平台（查表/钉版 libm）渐进 | L3 全定点（仅热点/失败时） | D-02；L1 是首版硬门禁，L2 不阻塞主线 |
+| 倍速 | 每帧多跑整数刻 + 批上限 + 欠账钳制 + 如实报告 | 放大 dt/TimeScale（Thrive/Veloren） | 跳时间/日期跳跃（Worlds/dfhack） | 规则层只允许 A；B 仅纯表现；C 仅宏层 |
+| 切片预算 | 固定工作量（节点/瓦片/条数） | 墙钟毫秒（SS14 3 ms） | 工作线程后台切片 | 裁决 R9；SS14 式墙钟只可影响与规则无关的刷新延迟 |
+| 并行 | 只读阶段固定分区 + 私有缓冲 + 有序合并 | 工作线程写世界 | GPU 计算权威 | 专题 11 冲突 1；前两者只留“只读→私有缓冲→发布副本” |
+| 活跃/离屏 | 活跃块精算 + 积分 + LOD 四档（只看模拟状态） | 每 tick 全量 | 相机 LOD（rim-rs） | D-02/C-03；积分须等价测试；相机 LOD 违反铁律 R12 |
+| GPU | 视觉层（渲染/光照/视觉粒子/覆盖层）+ CPU 权威 | GPU 常驻权威 + 零拷贝（ALIEN） | 混合回读（Sandspiel） | A-02/D-03；独立落沙模式可另立 crate |
+| 联机 | 主机排序确定性锁步（P2）+ 快照 cut-over + Epoch | 服务端权威状态同步/权威主机镜像 | 预测回滚（SS14 式） | D-04；不做 P2P 与预测回滚；B 仅备选/观战 |
+
+### 11.2 开放冲突、待验证与需主进程裁决项
+
+以下条目不是“推翻裁决”，而是裁决落地时仍缺输入或存在文档不一致，供主进程统一处理（同时写入 `synthesis/blueprint/INBOX.md`）：
+
+1. **`PERF_BUDGET.md` 缺失（阻塞）**：D-10 指定 `synthesis/blueprint/PERF_BUDGET.md` 为唯一性能数字来源，但该文件尚未产出。本册以 `prototype-results.md` 为唯一实测来源、以草案 13 / 研究稿的预算为初始设计值；建议主进程尽快由 `prototype-results.md` 派生 `PERF_BUDGET.md`（含 EV-P 编号、主机/构建/种子/线程/采样条件、内容档 C0/C1/C2 与网络/哈希预算），并回填草案 13 的“Rust 基线”表。
+2. **8 阶段 vs 9 步编号不统一**：研究稿 §1.3 把草案 02/13 的 9 步收拢为 8 阶段 + 发布为 I/O 子步；本册阶段编号用 8 阶段、预算表保留 9 行映射。建议蓝图 02/13 统一表述（阶段 1–8，发布为阶段 8 末尾 I/O 子步），避免两套编号在评审中打架。
+3. **草案 02 §2 依赖箭头与 D-03 冲突**：草案写 `wb_app → wb_render → wb_save → wb_sim → wb_world → wb_path → wb_data → wb_core`，暗示 `wb_render` 依赖 `wb_save`、`wb_save` 依赖 `wb_sim`；D-03 已改分层表 + `wb_api`，但草案正文仍是旧箭头。建议 R1 同步修订，并加入 `wb_api`/`wb_engine` 的取舍说明。
+4. **`wb_render` 是否拆成 Bevy 子 crate**：`[待验证]`（Bevy 子 crate 依赖较紧）；执行口径为先按“可依赖子 crate，失败则合并进 `wb_app`”，不把拆分当硬约束。需要原型 B1–B12 给出结论。
+5. **积分推进的等价性尚无实测**：D-02/D12-08 要求“活跃块积分补结必须与逐步精算等价或通过独立等价测试”，但 `prototype-results` 未覆盖（仅验证了脏块跳过与全量逐字节一致）。在等价测试（含 D9 镜头/热块不变性、补结误差界入档）通过前，建议默认档先只启用“脏块跳过 + 分频”，积分层 P2 再开。需主进程确认“默认档是否允许先关积分”。
+6. **实测数字的环境条件不可复现**：`prototype-results` 的测试机有约 50% 背景负载且 run2 出现尖峰，若干项标 `[波动]`。在空闲机按草案 13 §12 复测并形成基线 JSON 之前，表 M-01…M-10 只能用于量级判断，不能作为验收阈值。
+7. **`tick` 奇偶依赖与块尺寸的放大效应**：实测提示“每变化 1 块 ≈ 多算 18 块”；建议元素/火/水规则改静态方向偏好（按格哈希）或只唤醒受影响边界邻块，并把 16×16 vs 32×32 块纳入对比 `[待验证]`。该项影响活跃块预算与 0.30 ms 环境目标，建议排进 P1 的性能专项。
+8. **预算语义的跨文档统一**：SS14 式“毫秒预算”在专题 11/14/12 已多处被改写为工作量预算，但草案 13 仍以墙钟毫秒写阶段预算（合计 4.00 ms）。建议在蓝图 13 明确“阶段预算是性能验收目标（墙钟口径），不是逻辑调度单位；逻辑调度一律用固定工作量”，避免实现者把 Stopwatch 切片写进阶段 4。
+9. **内容档与压力档“抽象人口”的命名**：研究稿建议把 13 的“抽象乡民”统一改称“统计群体（GroupAgent）/ 抽象人口（仅压力模式）”，C-19 要求成员可确定性展开。本册已按此写；需在 02/13/08 章同步。
+10. **联机快照的预算与 `total_bytes` 上限**：专题 14 建议 `total_bytes ≤ 512 MiB`，但默认档存档上限 8 MiB、压力档 64 MiB（草案 13），512 MiB 远宽于实际；建议在 `PERF_BUDGET.md` 中按档位给出 `max_snapshot_bytes`，并把 48 KiB 分块/每 tick 2 块/120 s 超时换算成各档最坏重连时长。
+
+---
+
+## 自研落地清单（Must / Should / Nice）
+
+> 本清单按 P0–P3 排序，与 §10.4 的门禁一一对应。工作量为人日估算（单人、含测试），来自专题 04/05/11/12/14 的行动项并去重。
+
+### Must（P0：决定架构是否返工）
+
+| # | 动作 | 技术方案 | 参考锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| M1 | 建 workspace 与依赖门禁 | `wb_core/wb_data/wb_world/wb_path/wb_api/wb_sim/wb_save/wb_headless` 骨架；§3.5 依赖表；CI `cargo tree` 白名单；`wb_sim` 零 Bevy/零 IO/零脚本 VM | `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`；`02-gaia-maker:src/planet/mod.rs:135` | 0.5–1 人日；低 |
+| M2 | `wb_core::Table` + `PermId/Handle` + `OrderKey` + `SystemId` 总表 + 类型登记簿 | 分域列式表骨架、延迟压实、`id_to_slot` 只查不迭代；`size_of::<CellFields>() == 16` 断言；`SystemId` 只追加 | 研究稿 §2.1/§1.4；`17-project-alice:.../system_state.cpp:4937` | 2–3 人日；中（列同步易错） |
+| M3 | 固定 10 Hz 时钟 + 双时钟 + 命令队列 + 8 阶段骨架 + 三缓冲发布 | 按 §3.6/§4.1 骨架；`Command{seq, commit_tick, issuer}`；`advance()` 批上限/欠账钳制/实测倍率；`ArcSwap` 发布 `PublishedFrame` | `06-rim-rs:.../sim.rs:654`、`:729`；`01-ashfolk:src/simulation/simulation.ts:45-46`；`13-widelands:src/logic/game.cc:850` | 4–6 人日；中 |
+| M4 | `wb_api` 纯类型契约 v1 | `Command/Intent/Event/Observation/SnapshotView/Delta/PowerOp/Receipt/RefuseReason/FxEvent/OverlayLayer/Tool/Pickable/DebugPanel`；`API_VERSION`；serde 兼容测试 | D-03/D-09；`19-citybound` 语义下行思路；`16-veloren:common/src/rtsim.rs:235` | 2–3 人日；低 |
+| M5 | 分频注册表 + 哈希错峰 + 时间轮 | `wb_data/frequencies.ron`；`due()` 纯函数；1024 桶 + overflow + `(due, seq)` 排序；自动存档排时间轮 | `06-rim-rs:.../sim.rs:1356`；`13-widelands:src/commands/cmd_queue.h:28`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` | 3–4 人日；中 |
+| M6 | 活跃块 + 脏块 + 相位分组存储（先不启用积分或带等价测试） | `Chunk.dirty/revision/SimMode/last_tick`；hot 判定只看模拟状态；相位桶连续存放；D9 不变性测试 | 草案 13 §4；`prototype-results.md` 结论 1/8；`01-ashfolk:src/world/cell-set.ts:3` | 3–5 人日；中 |
+| M7 | 零分配契约 + `Scratch` + 池化 | `Scratch` 预分配；`SmallVec`/`ArrayVec`；`SymbolId` 驻留；debug 计数分配器 `alloc_per_step` 统计；禁 `String/format!/HashMap 新建/Box<dyn>` | 草案 13 §6.3；`20-powder-toy:src/simulation/Simulation.cpp:1995`；专题 11 C9 | 2–3 人日；中 |
+| M8 | 确定性纪律 + CI 门禁全套 | 固定步长、无状态 RNG、禁墙钟/无序容器/超越函数 lint；`replay --compare-threads 1,8`；分批 1/2/5；双实例逐 tick；`StateHash` 分部件 | 专题 12 M1–M3/M8；`17-project-alice:.../system_state.cpp:5592` | 2–4 人日；低 |
+| M9 | `wb_headless` 无头 runner + 基准 JSON + 回归门槛 | `scenario.toml`、金种子、`bench --profile all`；§10.3 字段；CI 对比基线 | 草案 13 §8；研究稿 §5.6；`prototype/sim-core` | 2–4 人日；低 |
+| M10 | 有界路径请求与工作量预算状态机 | 256 请求/tick、A* 512/2048、流场 4096 节点/tick、`Unknown` 退避；完成前读旧只读副本 | 研究稿 §4.9/§P4；`16-veloren:common/src/astar.rs:53`；`12-mindustry:.../Pathfinder.java:341` | 3–5 人日；中 |
+| M11 | 主线程上传 + 渲染 LOD 与模拟 LOD 分离 | `wb_app` 只映射可见实体；工作线程只产 CPU 数组；`wb_render` 分块 mesh/48 B 实例/1/4 光照；游戏逻辑不依赖渲染 | D-03；专题 11 C11/M7；`08-dwarfcorp` 反例 | 1–2 周；中（Bevy 版本锁定） |
+| M12 | `wb_save` 快照段表 + 校验 + 原子写 + 迁移链（只消费 `wb_api`） | `WBSV` 头/段目录/分段 blake3/`meta` JSON/热段二进制；`.tmp + fsync + rename`；3 代备份；`wb_save` 不依赖 `wb_sim` | 专题 12 M4–M6；`33-zhulu-rebuild` 快照设计 | 5–8 人日；中 |
+| M13 | `PERF_BUDGET.md` 建档与基线复测 | 由 `prototype-results.md` 派生 EV-P 台账；空闲机按 §10.3 复测；回填草案 13 与蓝图 | D-10；§11.2 条 1/6 | 2–4 人日；低（阻塞验收） |
+
+### Should（P1–P2：体验/质量/规模）
+
+| # | 动作 | 技术方案 | 参考锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| S1 | 只读阶段固定分区并行（rayon） | 阶段 2/3/4；`PARTS=16` 固定；双缓冲 `swap`；分区私有缓冲；按序合并；禁浮点归约；1 vs 8 线程哈希一致 | 研究稿 §5.3；`17-project-alice:.../system_state.cpp:4957`、`:5135`；专题 11 §P3 | 3–5 人日；中 |
+| S2 | 8×8 CSR 空间桶 + 覆盖层 + 存在位图 | 计数排序重建；delta/gone 覆盖层；桶内按 ID 升序；`PassGrid` trait 解耦 `wb_world` | 研究稿 §2.4；`prototype-results.md` 结论 4；`12-mindustry:.../EntityGroup.java:18` | 3–5 人日；中 |
+| S3 | 发布式只读副本（流场/区域图/路线） | `Arc<FlowField>` 原子发布；缓存键 `(goal, cost_profile, team)` + revision 失效；不读未完成副本 | 专题 11 冲突 1；`12-mindustry:.../Pathfinder.java:610-640`（正例）、`ControlPathfinder.java:126`（反例） | 3–5 人日；中 |
+| S4 | 定向事件分发表（>30 处理器后启用） | 事件目录一处登记；`order` 启动校验；`QueueLocal` 延迟；首次按 `(archetype, event)` 缓存稳定排序处理器；处理中安全增删 | `14-space-station-14:.../EntityEventBus.Directed.cs:533`、`:562`；`EntitySystem.cs:156` | 2–3 人日；中 |
+| S5 | 跨帧预算状态机（工作量版） | `Budgeted::step_slice` 固定节点数/瓦片数；阶段 2/4/7 内推进；游标/前沿入档；墙钟只遥测 | 研究稿 §1.3；`AtmosphereSystem.Processing.cs:620`；`33-zhulu-rebuild:.../ZhuluYearDriverPatch.cs:73` | 3–5 人日；中 |
+| S6 | SIMD 与数值确定性策略 | SoA 对齐、自动向量化优先；`-C target-cpu=native` 禁用；超越函数查表/钉版 libm；Q12 定点；f64 黄金对照 | 专题 11 C10；`05-stella-dei:src/simulation/planet.zig:25`；`ext-research-sim-foundations-SUMMARY.md` 结论 7 | 3–5 人日；中 |
+| S7 | 可观测性：span/直方图/egui 面板/诊断事件 | 阶段与分区 span（feature gate）；四口径 HUD；队列深度/拒绝命令原因/预算超限限频告警；`/diag` 快照 | 专题 11 C12/M8；`14-space-station-14` Prometheus 经验 | 2–3 人日；低 |
+| S8 | 慢作业池与资源 I/O 离帧 | chunk 生成/侵蚀/法线/缩略图进独立慢作业池，可取消；网络/文件 I/O 留池线程；主线程零阻塞 | 专题 11 S6；`16-veloren:common/src/slowjob.rs:48`；`32-worldbox-mcp:.../MainThreadDispatcher.cs:25-40` | 2–3 人日；中 |
+| S9 | 渲染批处理与动态画质 | 32×32 分块合并 mesh（共享角点）；紧凑实例；图集；y 行带；1/4 光照；自动降档只改视觉项；像素相机自研 | 专题 11 C11/P6；`ext-research-rendering-animation-SUMMARY.md`；`12-mindustry:.../FloorRenderer.java:37` | 1–2 周；中 |
+| S10 | GPU 视觉层（可选） | CPU→GPU 活跃块定长缓冲；视觉粒子/水波/热浪/覆盖层；异步回读 ≤1/帧；关闭 GPU 仍可存档/回放测试 | 专题 11 P5；`21-sandspiel:js/fluid.js:802`；`22-sands-of-rust:shaders/compute.frag:72` | 2–4 周；中 |
+| S11 | 联机接口预留（不实现网络） | `Command` 扩展字段；`IntentEnvelope`；`Authority`/`Role`；快照 cut-over 协议类型；`PartsHash/SyncRing/.wbd` 模板；`net.enabled=false` | 专题 14 M1/M2/M4–M6 | 1–2 人周；中 |
+| S12 | 联机 P2：主机排序锁步 | 排序者赋 `seq/commit_tick`；`CommandBatch` 广播；各端 `step_world`；快照 cut-over；`Epoch: u64` 持久化并有晋升继承 | 专题 14 C1–C9/M1–M6；`13-widelands:src/network/gamehost.cc:706-721`；`34-worldbox-multiplayer:Packets.cs:267-280` | 2–3 人周；高 |
+| S13 | 主线程外的最少早退与预热 | 预热/预设（固定种子与步数入档）；活跃判定与 `due()` 在循环入口早退；空队列快速跳过 | 专题 04 C04-6；`02-gaia-maker:src/planet/new.rs:81-117` | 1–2 人日；低 |
+
+### Nice（P2–P3：以后再做）
+
+| # | 动作 | 说明 | 参考 |
+|---|---|---|---|
+| N1 | 类型登记簿宏/`build.rs` 生成列访问器与序列化 | 仅当实体类型 >50 或“内容/状态/网络/存档”出现第 3 个同步点时；生成物 `cargo expand` 可读 + 金样测试；不引入运行时 ECS | 专题 04 N1；`12-mindustry` 代码生成思想 |
+| N2 | 后台寻路/流场线程（发布式只读副本） | 请求队列 + 只读 `PassGrid` 快照 + 完成副本；完成时机由工作量计数决定；与模拟线程解耦 | 专题 11 S2；`12-mindustry:.../Pathfinder.java:288` |
+| N3 | 自定义 wgpu 渲染管线 | 当 Bevy 默认 sprite/瓦片在 1024² 默认档超预算时再评估；先做基准对比 | 专题 11 N3；`ext-research-rendering-animation-SUMMARY.md` |
+| N4 | 协作式暂停点 / 外部工具入口 | 帧末唯一让路点 + `toolCount` 登记（RAII）；编辑器/脚本/网络请求在此串行化 | 专题 11 N4；`35-dfhack:library/Core.cpp:1660-1666` |
+| N5 | 独立 GPU 落沙/微观演化盘模式 | 独立 crate、独立存档、WebGPU compute + 整数纹理/storage buffer + 乒乓 + CPU 参考对拍；不污染主世界 | A-02；专题 03 冲突 1；`22-sands-of-rust`、`21-sandspiel` |
+| N6 | 内存映射内容缓存 / 启动加速 | 内容与生成产物编译为二进制缓存按内容哈希/mtime 失效；原型库按名索引 | 专题 11 N5；`18-cataclysm-dda` flexbuffer |
+| N7 | 模拟 Worker / 独立进程隔离 | Worker 单向帧契约 + 带时间戳命令批 + 增量帧 typed array；帧字段表单一数据源 | 专题 11 N1；`01-ashfolk:src/workers/simulation-worker-api.ts:20-25` |
+| N8 | 状态同步/观战接口（不实现预测回滚） | `Delta/Change`、`SyncObject` trait、PVS 接口、插值缓冲；仅 `state-sync only` 房间或观战启用 | 专题 14 S3；`14-space-station-14` PVS |
+| N9 | 回放时间线/差分查看器 | 关键帧拖动、差分 overlay、事件标记、跳到分歧 tick | 专题 12 N3；`06-rim-rs` `--play` |
+
+---
+
+## 本册决策记录建议
+
+本册已产出两篇 Agent Note 草稿（位于 `synthesis/volumes/notes/implemented/architecture/`，待主进程审阅后择优晋升到 `.agents/notes/implemented/architecture/`）：
+
+1. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-05-deterministic-core-thread-and-budget-model.md`** —— 决定标题要点：**单线程 10 Hz 固定步内核 + 双时钟 + 倍速只多跑刻 + 8 阶段 + 只读固定分区并行 + 固定工作量预算（而非墙钟）+ 零分配门禁 + LOD 只看模拟状态**。备选对手：60 Hz 殖民地内核、可变 dt/TimeScale、墙钟毫秒预算（SS14 式）、后台线程写世界、相机驱动 LOD、事件驱动/跳期作主循环。建议晋升为“内核时间与并发模型”总决策。
+2. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-05-cpu-authoritative-gpu-visual-and-wb-api-boundary.md`** —— 决定标题要点：**三层混合存储（场层分块 SoA 16 B/格 + 实体层分域列式表/世代句柄/稳定 u64 ID/稀有旁表 + 视图层 Bevy ECS 仅 `wb_app`）+ 纯类型契约 crate `wb_api` + GPU 仅视觉层/CPU CA 权威 + 元素稀疏覆盖层 `wb_world::elem` + 四档内存预算**。备选对手：运行时 ECS 作数据库、Actor 内核、编译期组件拼装、GPU 常驻权威 + 零拷贝、单链依赖箭头。建议晋升为“内核存储、契约与 GPU 边界”总决策。
+
+**建议主进程另立的决策笔记（不在本册草稿内，供排期）**：
+
+- 8 阶段编号与 9 行预算映射的统一（§11.2 条 2）。
+- `PERF_BUDGET.md` 建档与 EV-P 台账、空闲机复测基线（§11.2 条 1/6）。
+- 活跃块积分推进的等价性测试与默认档启用门槛（§11.2 条 5）。
+- 联机 P2 锁步 + 快照 cut-over + `Epoch: u64` 的实现边界（D-04；专题 14 已有 Note，可互链）。
+
+---
+
+## 参考来源索引
+
+**专题（主读）：**
+
+- `synthesis/themes/04-architecture-paradigms.md`（全文 + `04-architecture-paradigms.appendix.md`）——范式解剖、解耦机制谱系 D1–D13、系统爆炸治理、冲突 1–11、算法 P1–P12、crate 划分 §7.2、避坑 1–20、行动项 M1–M10/S1–S6/N1–N4。
+- `synthesis/themes/05-simulation-loop-scheduling.md` —— 六类时间模型、冲突 05-1…05-10、算法 P1–P8、关键参数对照表、避坑、行动项。
+- `synthesis/themes/11-performance-parallel-gpu.md` —— 共识 C1–C15、冲突 1–8（单线程 vs 并行、全量 vs 活跃集、CPU CA vs GPU、ECS 性能面、墙钟 vs 工作量预算、RNG、概率门、GPU 常驻）、算法 P1–P8、四档预算表、避坑 1–22、行动项 M1–M8/S1–S8/N1–N6。
+- `synthesis/themes/14-multiplayer-networking.md` —— 共识 C1–C13、K1–K10、命令/意图类型、锁步与快照 cut-over、避坑 1–14、行动项 M1–M6/S1–S5/N1–N6。
+- `synthesis/themes/03-cellular-automata-grid-physics.md` —— CPU 顺序 CA vs GPU 块 CA、元素状态编码、热/反应、冲突 1–8、MVP 元素层（CPU/GPU 边界、A-02 来源）。
+- `synthesis/themes/12-save-determinism-replay.md` —— C12-01…C12-12、D12-03（L1/L2/L3）、D12-04（倍速补丁）、D12-08（活跃块/镜头 LOD 与确定性）、A1–A9、行动项 M1–M12/S1–S12/N1–N7。
+
+**蓝图研究与原型：**
+
+- `synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（§1 内核/阶段/线程/确定性、§2 实体/句柄/LOD/生命周期、§5 性能工程 §5.1–§5.9、SA-01…SA-09/SA-31…SA-38）及其 SUMMARY。
+- `synthesis/blueprint/ext-research-sim-foundations.md`（Rust 内核基础件、rayon/Bevy/数值/存档/storage 选型）及其 SUMMARY。
+- `synthesis/blueprint/ext-research-rendering-animation.md`（Bevy 版本、像素相机、Sprite 实例 80 B vs 48 B、光照/瓦片/UI/字体、原型 B1–B12）及其 SUMMARY。
+- `synthesis/blueprint/prototype-results.md`（sim-core 微基准：CA/脏块/并行/空间哈希/A*/流场/RNG/存档/调度；**本册唯一实测来源**）及其 SUMMARY。
+- `synthesis/blueprint/research-prior-lessons.md`（前作根因 L-01…L-18、保留做法 K-01…K-16、数字口径教训）及其 SUMMARY。
+- `synthesis/blueprint/research-multiplayer-mod-llm.md`（联机/Mod/LLM 的架构衔接、接口与预算）及其 SUMMARY。
+- `synthesis/blueprint/SHARED_CONTEXT.md`、`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、D-01…D-10、C-03、DR-04）、`synthesis/TERMINOLOGY_GLOSSARY.md`、`synthesis/MASTER_OUTLINE.md`（分册 05 大纲）。
+
+**只读草案：**
+
+- `从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md`（§2 workspace、§3 数据模型、§4 线程模型、§5 确定性清单、§6 视图层）。
+- `从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md`（§1 预算表/阶段分解、§4 活跃块与积分、§5 分频、§6 热点方法、§7 渲染预算、§8 基准、§10 降档、§12 规则）。
+- `从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md`、`14-测试与验证策略.md`（确定性门禁与分层测试，按专题引用）。
+
+**主要项目锚点（project_id × 代表路径）：**
+
+- `14-space-station-14`：`RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533`、`:562`；`EntityEventBus.Ordering.cs:14`；`EntitySystemManager.cs:244`；`EntityManager.cs:441`、`Components.cs:2698`；`EntitySystem.cs:156`；`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620`、`:682`、`:700`；`Content.Shared/CCVar/CCVars.Atmos.cs:122`、`:128`；`Content.Server/Power/EntitySystems/PowerNetSystem.cs:292`；`Content.Server/NPC/HTN/HTNSystem.cs:26`、`:178`；`RobustToolbox/Robust.Shared/CVars.cs:287-300`；`Robust.Client/GameStates/ClientGameStateManager.cs:637`、`:704`；`Content.YAMLLinter/Program.cs:81`；`RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:145`、`:255`。
+- `06-rim-rs`：`crates/rimworld_sim/Cargo.toml:9-14`；`src/sim.rs:654`、`:729`、`:1356`；`src/hash.rs:8-39`；`src/camera.rs:84`；`src/sim/save.rs:28`、`:40-124`、`:133-152`、`:199-253`；`crates/rimworld_app/src/main.rs:116`、`:152`、`:235-241`。
+- `02-gaia-maker`：`src/planet/mod.rs:135`、`:154`；`src/planet/heat_transfer.rs:53-102`；`src/planet/sim.rs:11`；`src/planet/misc.rs:4`；`src/planet/biome.rs:196`；`src/planet/new.rs:81-117`；`src/manage_planet.rs:79`；`src/saveload.rs:57-189`。
+- `01-ashfolk`：`src/simulation/simulation.ts:45-46`、`:186`、`:578-659`；`src/world/cell-set.ts:3`；`src/simulation/nature/surface.ts:8`；`src/workers/simulation-worker-api.ts:20-25`、`:131`；`src/game/world-mirror.ts:114`；`docs/plan.md:48-79`、`:67-68`、`:685-694`。
+- `17-project-alice`：`src/gamestate/system_state.cpp:4937`、`:4957`、`:5135`、`:5592-5628`；`src/gamestate/commands_containers.hpp:11`；`src/gamestate/commands.cpp:6118-6166`；`src/economy/demographics.cpp:2116`；`src/network/network_containers.hpp:50-70`；`tests/determinism_tests.cpp:12-119`、`:240-276`。
+- `13-widelands`：`src/commands/cmd_queue.h:28-73`；`src/commands/cmd_queue.cc:73-129`；`src/logic/game.cc:850`、`:878-886`、`:976-1015`、`:1027-1032`、`:1039`、`:1056`；`src/logic/game.h:67-107`；`src/economy/economy.cc:856-878`、`:1370-1375`；`src/network/gamehost.cc:706-721`、`:2105-2180`；`src/logic/replay.cc:53-56`、`:201-268`。
+- `12-mindustry`：`core/src/mindustry/ai/Pathfinder.java:26`、`:284-355`、`:341`、`:610-640`；`core/src/mindustry/ai/ControlPathfinder.java:126-130`、`:1205-1210`；`annotations/.../entity/EntityProcess.java:60`、`:346`；`EntityIO.java:47`、`:131-231`；`core/src/mindustry/entities/comp/BuildingComp.java:655`、`:869`、`:1950`；`core/src/mindustry/graphics/FloorRenderer.java:37`；`core/src/mindustry/core/NetClient.java:630-633`；`core/src/mindustry/world/Tile.java:240`、`:609`；`core/src/mindustry/io/SaveVersion.java:64-88`、`:627-676`。
+- `16-veloren`：`rtsim/src/lib.rs:56`、`:162`、`:236`、`:314-336`；`rtsim/src/rule/npc_ai/mod.rs:97`、`:111-190`；`rtsim/src/data/actor.rs:43`；`rtsim/src/data/mod.rs:37`；`common/src/rtsim.rs:235`；`common/src/astar.rs:53`、`:101`、`:158`；`common/src/slowjob.rs:48`；`server/src/sys/entity_sync.rs:246-298`。
+- `19-citybound`：`cb_time/src/actors/mod.rs:9`、`:37`、`:58-67`；`cb_simulation/src/transport/microtraffic/mod.rs:248`、`:254`；`cb_planning/src/lib.rs:152`、`:489`、`:753`；`cb_browser_ui/src/lib.rs:37`；`cb_server/main.rs:79`、`:100`。
+- `20-powder-toy`：`src/SimulationConfig.h:11`；`src/simulation/Simulation.h:38`；`src/simulation/Simulation.cpp:1785`、`:1995`、`:2292`、`:3423`；`src/simulation/Air.cpp:260-497`。
+- `21-sandspiel`：`crate/src/lib.rs:28-44`、`:31`、`:104-107`、`:180-231`；`js/fluid.js:802`；`js/glsl/velocityOut.glsl:10`。
+- `22-sands-of-rust`：`shaders/compute.frag:46-122`、`:72`；`src/rules.rs:14-61`；`src/field.rs:40-61`。
+- `24-alien`：`source/Engine/Impl/SimulationKernelsService.cu:83`、`:198`；`source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:104-132`；`source/Data/EngineConstants.h:21`。
+- `05-stella-dei`：`src/simulation/planet.zig:25`、`:468-470`、`:791`、`:1373`；`src/loop.zig:12-60`。
+- `23-thrive`：`src/general/base_stage/WorldSimulation.cs:36`、`:183`、`:447`、`:822`；`src/microbe_stage/MicrobeWorldSimulation.generated.cs:11`；`src/microbe_stage/CompoundCloudPlane.cs:934`；`src/auto-evo/AutoEvoRun.cs:57-62`。
+- `18-cataclysm-dda`：`src/generic_factory.h:139`、`:245`；`src/level_cache.h:110`、`:135`；`src/lightmap.cpp:166`、`:864`；`src/mapbuffer.cpp:252-255`；`src/active_item_cache.h:53-100`；`src/do_turn.cpp:537-885`。
+- `08-dwarfcorp`：`DwarfCorp/World/Voxels/VoxelData.cs:12-41`；`DwarfCorp/World/Voxels/ChunkManager.cs:178`；`DwarfCorp/World/Voxels/VoxelChunk.cs:105-127`；`DwarfCorp/World/WorldTime.cs:71`；`DwarfCorp/TaskManagement/Act.cs:14`。
+- `07-keeperrl`：`monster_ai.cpp:1224`；`task_map.cpp:64`；`time_queue.h:35`；`main.cpp:352-356`；`content_factory.cpp:329`。
+- `09-goblin-camp`：`Source/Util/Game.cpp:690-700`、`:1079-1347`；`Include/Goblin/Util/Game.hpp:43-61`；`Source/Entity/NPC.cpp:655-1654`。
+- `03-worlds`：`Assets/Scripts/WorldEngine/World.cs:290`、`:1347-1496`；`Groups/CellGroup.cs:2265-2391`；`Terrain/TerrainCell.cs:960-991`；`Assets/Scripts/2D/GuiManagerScript.cs:24`、`:685-747`。
+- `15-ss14-docs`：`src/en/ss14-by-example/prediction-guide.md:15-40`、`:433-505`、`:543`；`ecs.md:119-142`、`:313-440`。
+- `34-worldbox-multiplayer`：`src/Server/Net/GameServer.cs:327-350`；`src/Client/Mirror/MirrorManager.cs:155-160`、`:812-830`、`:930-938`、`:2240-2246`、`:2657-2801`；`src/Shared/Protocol/Packets.cs:267-280`；`NetProtocol.cs:15-36`；`GameHooks.cs:680-704`、`:786-861`。
+- `33-zhulu-rebuild`：`Scripts/Adapters/ZhuluYearDriverPatch.cs:19-149`；`Scripts/Gameplay/ModifierPipeline.cs:19`、`:48`；`Scripts/Persistence/ZhuluSaveCore.cs:55-158`、`:164-242`；`Scripts/Core/DeterministicRandom.cs:16-56`。
+- `32-worldbox-mcp`：`mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:25-40`；`docs/game-api-notes.md:15-183`。
+- `35-dfhack`：`library/Core.cpp:1660-1666`；`library/include/Core.h:468-545`；`plugins/timestream.cpp:100-135`、`:731-755`。
+- `10-project-porcupine` / `11-porcupine-fork`：`BuildableComponent.cs:306`；`TimeManager.cs:19-37`、`:175-250`；`TemperatureDiffusion.cs:228-253`；`JobQueue.cs:114-153`。
+- `04-songs-of-foss`：`sote/game/entities/world.lua:137-148`、`:772-773`；`sote/game/scenes/game.lua:421-491`。
+- `25-fantasy-map-generator`：`src/utils/flat-queue.ts:2`；`src/renderers/layers.ts:264`；`src/model/graph/grid-generator.ts:32`。
+- `26-worldengine`：`worldengine/simulations/erosion.py:21`；`hydrology.py:13`；`generation.py:218-233`。
+- `27-neighborly`：`src/neighborly/ecs.py:902`、`:1102`；`systems.py:782`；`life_event.py:223`。
+- `28-cultivation-world-sim`：`src/sim/simulator_engine/phase_registry.py:135-165`；`simulator.py:10`。
+- `29-phos` / `30-worldbox-llm` / `31-neomodloader` / `36-df-structures`：仅通过专题 04/14/17 间接引用（`ModEnablePlan.cs:5`、`StructFields.pm:667` 等）。
+
+**本册产出物：**
+
+- `synthesis/volumes/05-architecture-performance-gpu.md`（本文件）。
+- `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-05-deterministic-core-thread-and-budget-model.md`（Agent Note 草稿 1）。
+- `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-05-cpu-authoritative-gpu-visual-and-wb-api-boundary.md`（Agent Note 草稿 2）。
+- 跨领域发现已追加至 `synthesis/blueprint/INBOX.md`；索引条目见 `synthesis/volumes/EXTRA_INDEX.md`。
+
+> 版本：v1（2026-12-17）。本册与 `CONFLICT_ADJUDICATION.md` 的裁决保持一致；如后续裁决变化，以裁决为准并更新本册 §11.2。
+
