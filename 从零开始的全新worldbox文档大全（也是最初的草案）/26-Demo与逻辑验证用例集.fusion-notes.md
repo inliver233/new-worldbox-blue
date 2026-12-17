@@ -319,4 +319,328 @@
 | R-24 | 内容可扩展性演练 | §7.2 | 新增 1 物种/1 规则/1 建筑演练 | `[未运行]` |
 | R-25 | 联机/Mod/LLM 可选回归 | X8（非 MUST） | `net-loopback` / overlay 样例 / `--no-llm` / `--llm-replay` | `[未运行]` |
 
-<!-- FN-P3 -->
+### 2.16 DA — 确定性用例（`DA-01…DA-20`；owner 14/12）
+
+| ID | 前置 | 操作（命令行/输入） | 期望（断言/事件/指标） | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
+|---|---|---|---|---|---|---|---|---|---|
+| DA-01 | 同进程两 `World` 同种子 | `wb_headless replay --dual` / `cargo test --test determinism` | 每 tick checksum/`StateHash` 相同；首个不同 tick/阶段/实体输出 `FirstDivergence` | 正/反 | 3271 | 2,000 | 14/12 | `wb_headless replay --dual` | `[未运行]` |
+| DA-02 | 8 阶段每阶段后 | `replay --stage-checksum` | 阶段 checksum 可复现；首分歧定位到阶段 | 正/反 | 3271 | 2,000 | 12/14 | `wb_headless replay` | `[未运行]` |
+| DA-03 | 同命令跑两次（两进程） | `wb_headless replay --verify` ×2 | `save_hash` 相同 | 正 | 3271 | 2,000 | 12 | `wb_headless replay` | `[未运行]` |
+| DA-04 | 线程数 1 vs 8 | `replay --seed 3271 --ticks 2000 --compare-threads 1,8` | 存档/`world_hash` 相同 | 正/反 | 3271 | 2,000 | 14/02 | `wb_headless replay` | `[未运行]` |
+| DA-05 | 分批 1/2/5 | `replay --seed 135 --ticks 2000 --compare-batch 1,2,5` | 三者哈希相同 | 正/反 | 135 | 2,000 | 14/12 | `wb_headless replay` | `[未运行]` |
+| DA-06 | S1/S2/S3/S4 各存档 | 存档→读档→再跑 400 tick vs 连续跑 | `world_hash` 逐字节一致；`ops` 窗口/预留/编年史/prominence/市场入档或可重建 | 正/反 | 3271/135 | 400 | 12/08 | `wb_headless replay --resume` | `[未运行]` |
+| DA-07 | 先激活 A 再 B vs 先 B 再 A | `scenario lod_order` | 终态哈希相同 | 正/反 | 3271 | 2,000 | 13/14 | `wb_headless scenario` | `[未运行]` |
+| DA-08 | 一直观察 vs 从未观察 | `observer_consistency_100t`（及 20,000 tick 版） | 摘要一致（误差界内）；观察不消耗模拟随机；相机移动不改 `world_hash` | 正/反 | 3271 | 100 / 20,000 | 13/14 | `wb_headless bench` | `[未运行]` |
+| DA-09 | 内容表改一字段后读旧档 | `wb_headless replay --verify` | 拒绝或走迁移；同 `data_hash` 才比较（`content_mismatch_rejected`） | 反 | — | — | 12 | `wb_headless replay` | `[未运行]` |
+| DA-10 | Windows/Linux 同种子 | 跨平台 nightly `replay --compare-platform` | 逻辑一致并记录差异；达标后 `state_hash` 相同（L2） | 正/边界 | 3271 | 2,000 | 12/14 | CI nightly | `[未运行]` |
+| DA-11 | 全图精算 vs 默认热块 + 正常镜头移动 | `replay --integrate-check` | 检查点 `world_hash` 相等；**不通过则 `INTEGRATE` 保持默认关、fallback=`DeferredSettlement`**；误差界只作观测（D-02r） | 正/反 | 3271 | 1,000 | 13/12/04 | `wb_headless replay` | `[未运行]` |
+| DA-12 | 意图逆序/槽位交换 | 构造 D3/D4 | 哈希不变；槽位复用旧句柄失效 | 正/反 | 3271 | 1,000 | 12 | `cargo test` | `[未运行]` |
+| DA-13 | 逐步回调 = 成批 | `--step-callback` vs 成批 | 相同 | 正 | 3271 | 1,000 | 12/14 | `wb_headless replay` | `[未运行]` |
+| DA-14 | 翻转字节/截断/伪造长度 | `fault --inject tamper_save` | 读档失败并指出偏移；原档不被覆盖；进程不 panic | 反 | — | — | 12 | `wb_headless fault` | `[未运行]` |
+| DA-15 | D8 短动作 | 存档/读档 | 短动作不丢 | 正/边界 | 3271 | 100 | 12 | `cargo test` | `[未运行]` |
+| DA-16 | M-08-2 哈希节奏 | `bench`/`replay` 记录 `HashCadence` | `StateHash` 轻量增量每 tick/阶段可用（周期 50 tick，`SYS-0086`）；全图 `world_hash` 默认每 400 tick 或命令/存档/检查点驱动；**每 50 tick 不做全图 `world_hash`**；`HashCadence` 可配并进报告 | 正/反/边界 | 3271 | 400 | 12/14/26 | `wb_headless bench`/`replay` | `[未运行]`（原型 `save-bench` 全图 `world_hash` 23.2 ms@1024²、93.7 ms@2048²，`[原型未迁移]`，EV 待登记） |
+| DA-17 | 速度 1/10/100、暂停 | `bench --speed 10|100 --wallclock 60` | `world_hash` 不变（D10）；`speed_achieved = committed/due`；`backlog_ticks` 可见 | 正/反 | 3271 | 2,000 | 12/13 | `wb_headless bench` | `[未运行]` |
+| DA-18 | 相机移动/缩放/活跃块切换 | 相机置地图两端 | `world_hash` 不变（D9）；模拟 LOD 只由持久状态决定 | 正/反 | 3271 | 2,000 | 12/13/21 | `wb_headless scenario` | `[未运行]` |
+| DA-19 | 篡改回放一条命令 | `replay --verify --diff` | 首个不匹配即停；`Diverge{tick, phase, part, entity, field, expected, actual}` + `.wbd` 取证包 | 反 | 3271 | 2,000 | 12 | `wb_headless replay --diff` | `[未运行]` |
+| DA-20 | 启用 LLM 叙述层（可选） | `wb_headless replay --llm-replay strict` | `world_hash` 与 `NarrativeLog` 哈希一致（D11 `replay_llm_recorded`）；非 MUST | 正/反 | 3271 | 1,000 | 24/12 | `wb_headless --llm-replay` | `[未运行]` |
+
+### 2.17 SA — 守恒四本账与不变量（`SA-01…SA-14`；owner 14/04/06/07/08）
+
+| ID | 前置 | 操作（命令行/输入） | 期望（断言/事件/指标） | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
+|---|---|---|---|---|---|---|---|---|---|
+| SA-01 | 人口名册 | `--audit-every 400`；`InvariantReport.population` | `roster alive == census`；`24 + births − deaths == alive`；每 PersonId 可查 | 正/反 | 135/3271 | 20,000 | 06/14 | `wb_headless longrun` | `[未运行]` |
+| SA-02 | 物品/物料账 | `audit_material`；`InvariantReport.custody` | 四栏 held/reserved/free/in-transit 平衡；含 `spoiled`/`wear`；`accepted = min(...)` | 正/反 | 135/3271 | 10,000 | 07/14 | `wb_headless --eco-run` | `[未运行]` |
+| SA-03 | 物种账 | `--eco-run --seed 135 --size 512 --ticks 10000 --no-towns` | 04 `Ledger::check` 13 列恒等式；`closing == census`；桶溢出 = 0 | 正/反 | 135 | 10,000 | 04/14 | `wb_headless --eco-run` | `[未运行]` |
+| SA-04 | 营养账 | 长跑每 400 tick | 营养单位闭合；成人 5–6 营养单位/年【代码事实】〔M-07-4〕；`InvariantReport.nutrition` | 正/反 | 135/3271 | 20,000 | 04/06 | `wb_headless longrun` | `[未运行]` |
+| SA-05 | 内部搬运 | `transfer` 前后 | `sum_held` 不变；内部搬运不改变总量 | 正 | 135 | 单场景 | 07 | `cargo test -p wb_sim` | `[未运行]` |
+| SA-06 | 同一猎物两次 `kill` | 单测 `T05-14` | 仅一次生效、1 具尸体、二次调用返回 `None`；`DeathCause` 全仓唯一枚举 | 反 | — | — | 06/05 | `cargo test` | `[未运行]` |
+| SA-07 | 幽灵人口守卫 | 每 400 tick 9 项；`FT-16` 注入 | `roster alive == roster/rendered/ledger`；`town.pop` 派生且无直接写入者；工单承接超 800 步未完成 = 0；`audit_violations == 0` | 正/反 | 135/3271 | 20,000 | 14/08 | `wb_headless longrun` | `[未运行]` |
+| SA-08 | 三处检查 | debug 每步 / 长跑每 400 tick / 基准末尾每 1,000 tick | `InvariantReport{population, custody, species, nutrition, reservation, spatial, identity, details}` 全真；任一 false 非零退出 | 正/反 | 3271 | 见上 | 14/13 | `cargo test`/`bench` | `[未运行]` |
+| SA-09 | 迁居/难民 | `v5_three_fates`/`T-CV-01…03` | 出发瞬间母城 −n、在途 +n、总数不变；抵达后新镇 +n、在途 −n；途中消耗仅走 `Location::Consumed` | 正/反 | 3271 | 4,000 | 06/08/21 | `wb_headless scenario` | `[未运行]` |
+| SA-10 | 火种开局 | `ignite_to_realm` 第 0 年 | 3 处 × 3–6 户；每户 2 年口粮；人口守恒；每户可查；无 `Birth` | 正/边界 | 3271 | 400 | 08/06 | `wb_headless scenario ignite_to_realm` | `[未运行]` |
+| SA-11 | 建造/材料 | 四阶段建造；拆断供应 | 材料送达 + 工人到位才推进；拆断供应材料留原处；`work_done` 只增 | 正/反 | 7/3271 | 2,000 | 07 | `wb_headless scenario` | `[未运行]` |
+| SA-12 | 继承 | `T20`/`H-07` | 继承总量守恒；无子女→`Escheat` 归公；债务 > 资产边界 | 正/反/边界 | — | — | 06/07 | `cargo test` | `[未运行]` |
+| SA-13 | 水/高程/元素 | `T-HZ-19`/`T-HZ-A2`/`T-WG-19` | 洪水/海啸不改 `Chunk.water` 基准（陨石落水 `SetWater` 除外）；`∑elev` 守恒；元素反应守恒 | 正/反 | 3271 | 2,000 | 21/19/04 | `wb_headless scenario` | `[未运行]` |
+| SA-14 | 2048² 压力档 | `bench --size 2048 --stress` | 抽象人口仅本档且 HUD 标注；可确定性展开为 `PersonId`；守恒成立；不伪造默认人数 | 正/反 | 31337（复现命名） | 2,000 | 13/06 | `wb_headless bench --stress` | `[未运行]` |
+
+### 2.18 PF — 性能基准用例（`PF-01…PF-17`；owner 13）
+
+> 判据与命令同主文件 §4.1；此处只补「三组类别 / 种子 / tick 窗口」。全部 `[未运行]`；原型数字见 §3.2–§3.3，`[原型未迁移]`。
+
+| ID | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 |
+|---|---|---|---|---|---|
+| PF-01 | 正/边界 | 3271/135/136 | 2,000–20,000 | 13 | `wb_headless bench --profile all` |
+| PF-02 | 正/反 | 3271 | 20,000 | 13 | `wb_headless bench` |
+| PF-03 | 正/边界 | 3271 | 单次 | 03/13 | `wb_headless bench-gen` |
+| PF-04 | 正/反/边界 | 3271 | 2,000 | 09/13 | `wb_headless bench --path-bench` |
+| PF-05 | 正/反 | 3271 | 2,000 | 19/13 | `wb_headless bench --elem` |
+| PF-06 | 正/反 | 3271 | 20,000 | 21/13 | `wb_headless bench --weather` |
+| PF-07 | 正/边界 | 3271 | 2,000 | 20/13 | `wb_headless bench --content` |
+| PF-08 | 反 | — | 每步 | 13 | debug `Counting` |
+| PF-09 | 正/边界 | 3271 | 2,000 | 13 | `wb_headless bench` |
+| PF-10 | 正/边界 | 3271 | 存档点 | 12/13 | `wb_headless bench` |
+| PF-11 | 正/边界 | 65537 | 4,000 | 10/25/13 | `wb_headless bench render` |
+| PF-12 | 反/边界 | 3271 | 20,000 | 13 | `wb_headless bench` |
+| PF-13 | 正/反 | 3271 | `--wallclock 60` | 13/12 | `wb_headless bench --speed` |
+| PF-14 | 正 | — | — | 13 | CI 校验 |
+| PF-15 | 反 | — | — | 13/14 | CI 对比基线 |
+| PF-16 | 正 | — | — | 14/13 | 文档扫描 |
+| PF-17 | 正 | — | — | 13 | `wb_headless bench` 微基准 |
+
+### 2.19 CN — 内容门禁用例（`CN-01…CN-14`；owner 14/20）
+
+> 断言见主文件 §6；全部 `[未运行]`（`content-schema` 原型部分 `[原型通过]`，EV-P29…P32，`[原型未迁移]`）。
+
+| ID | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 |
+|---|---|---|---|---|---|
+| CN-01 | 正/反 | — | — | 20 | `wb_data --validate` |
+| CN-02 | 正/反/边界 | — | — | 20 | `wb_data --validate` |
+| CN-03 | 正/反 | — | — | 20 | `wb_data --lint` |
+| CN-04 | 正/反 | — | — | 20 | `wb_data --lint` |
+| CN-05 | 正/反 | — | — | 20 | `wb_data --lint` |
+| CN-06 | 正/边界 | — | — | 20 | `wb_data --lint` |
+| CN-07 | 正/反/边界 | 135/3271 | 见 20 | 20 | `wb_headless --smoke creature:<id>` |
+| CN-08 | 正/反 | 135 | 10,000 | 20/04 | `wb_headless --eco-run` |
+| CN-09 | 正/反 | 135 | 见 20 | 20 | `wb_headless validate-content --report` |
+| CN-10 | 正/反 | 135 | 20,000 | 20/12 | `wb_headless replay` |
+| CN-11 | 正/反 | — | — | 20 | `wb_data --validate` |
+| CN-12 | 正/反 | — | — | 20/12 | `wb_data --validate` |
+| CN-13 | 正/边界 | — | — | 20/01 | `wb_data --stats --content-tier c2` |
+| CN-14 | 正/边界 | — | — | 01/20 | 演练计时 |
+
+### 2.20 S / ST — 故事回归（`S-01…S-05` + `ST-06…ST-12`；owner 08/22/14）
+
+| ID | 前置 | 操作（命令行/输入） | 期望（断言/事件/指标） | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
+|---|---|---|---|---|---|---|---|---|---|
+| S-01 | 1024² 3271；S0 | `scenario ignite_to_realm` 第 0 年 | 户数 9–18；每户 2 年口粮；无 `Birth`；`FoundHousehold`=户数；人口守恒 | 正/边界 | 3271 | 0–400 | 08/06 | `wb_headless scenario ignite_to_realm` | `[未运行]` |
+| S-02 | S1 立足 | 1–800 tick | 首次采集/狩猎/取水；首房四阶段完工；材料守恒；完工房 ≥户数×0.6；人均粮 ≥3 | 正/反 | 3271 | 1–800 | 07 | 同上 | `[未运行]` |
+| S-03 | S2 村落 | 800–4,000 tick | 首婚/首生/首死；≥3 种 JobKind；首工坊/配方；死亡有 `LifeArchive`；人口 +20%~+80%；技能 ≥1 者 ≥30%；饥荒 ≤1 | 正/反 | 3271 | 800–4,000 | 06/07 | 同上 | `[未运行]` |
+| S-04 | S3 集镇 | 4,000–16,000 tick | 第二聚落；首条贸易路线；首批科技；首个 `Faith`/`Motion`；首份编年史年条；迁居守恒；价格随供需；2–4 聚落；科技 ≥2 | 正/反 | 3271 | 4,000–16,000 | 08 | 同上 | `[未运行]` |
+| S-05 | S4 国家 | 16,000–40,000 tick | `Realm` 六条件；疆域非零；建交/宣战/停战之一；灭亡或合并；I1–I10；`RealmFell` 恰一条；`SurvivorFate` 数 = 灭亡前成员数；编年史含 Permanent；1–3 政权；战争 ≤2；人口 200–2,000 | 正/反/边界 | 3271 | 16,000–40,000 | 08/22 | 同上 | `[未运行]` |
+| ST-06 | 1000 年扩展 | `longrun --ticks 400000 --checkpoints 40000,80000,160000,240000,320000,400000 --save-at 200000 --audit-every 400` | 每 40,000 tick 审计违规 0；永久编年史不丢；价格有界；四本账；人口不爆炸且不完全灭绝；半程读档逐字段一致；`speed_achieved` 如实 | 正/反/边界 | 3271 | 400,000 | 08/22/13 | `wb_headless longrun` | `[未运行]`（nightly/weekly；O-14-05） |
+| ST-07 | 10 年冒烟 | `T-HS-31`（4,000 tick） | 账本/编年史/因果/索引不变量 | 正 | 3271 | 4,000 | 22 | `wb_headless scenario` | `[未运行]` |
+| ST-08 | 80 年家谱 | `longrun --ticks 32000 --maps 512:135 --genealogy --audit-every 400` | 每个活人可溯源；无孤儿引用；死者可查；`check_genealogy` 返回 `Ok` | 正/反 | 135 | 32,000 | 06/14 | `wb_headless longrun` | `[未运行]` |
+| ST-09 | 三种子 20,000 tick 无人大世界 | `longrun --ticks 20000 --maps 512:135,512:136,512:3271 --audit-every 400 --save-at 10000 --compare-end` | `audit_violations == 0`；半程读档 `--compare-end` 逐字段一致；无物种爆炸/全灭 | 正/反 | 135/136/3271 | 20,000 | 04/14 | `wb_headless longrun` | `[未运行]` |
+| ST-10 | 故事筛选回归 | `T-HS-30` + 12 故事模式夹具 | 阶段必发事件 + 历史断言 + 故事卡引用事件 id ⊆ 账本；`Sifting` 前后 `world_hash` 不变 | 正/反 | 3271 | 40,000 | 22 | `wb_headless scenario` | `[未运行]` |
+| ST-11 | 三火种十年命运差异 | `scenario v5_three_fates` | 三处火种 10 年命运差异可由事件链解释；`RealmFell` 恰一条；无「虚构最后一名常驻居民」 | 正 | 135/136/3271 | 4,000 | 08/22 | `wb_headless scenario` | `[未运行]` |
+| ST-12 | 历史断言（22 §11.3） | `ignite_to_realm` + `T-HS-24/25/30` | 事实进 `world_hash`；叙事不进；`ChronicleEntry` 十年裁剪不丢 Permanent；`ObserverView` 1 跳投影 | 正/反 | 3271 | 40,000 | 22 | `wb_headless scenario` | `[未运行]` |
+
+### 2.21 AR — 美术/演出/截图用例（`AR-01…AR-20`；owner 10/11/25）
+
+| ID | 前置 | 操作（命令行/输入） | 期望（断言/事件/指标） | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
+|---|---|---|---|---|---|---|---|---|---|
+| AR-01 | 世界/UI 两作用域 | `palette_lint` | 唯一色 64（P60=`#ff3b30`）；无 P01–P64 外不透明世界像素 | 正/反 | — | — | 10/11/25 | `make art-check` | `[未运行]` |
+| AR-02 | 打包图集 | `atlas_pack_and_bounds` | 无重叠、gutter ≥2、anchor∈rect、帧名唯一、`anim⊆AnimState` | 正/反 | — | — | 10/25 | `pack_atlas --report` | `[未运行]` |
+| AR-03 | `fight` 的 `hit` 事件 | `art_events_align_hit` | 与裁决 tick 对齐（窗口 ≤1 tick） | 正/边界 | — | — | 10/25 | `cargo test -p wb_render` | `[未运行]` |
+| AR-04 | 随机速度 100 个；静止 100 tick | `gait_phase_from_distance` | 帧率 ∈[6,15] 或触发降帧；静止相位不变；相邻同类相位不同 | 正/反/边界 | — | 100 | 10/25 | `cargo test -p wb_render` | `[未运行]` |
+| AR-05 | `anims.ron` ↔ 10 §3.3 表 | `anim_frame_counts_match_table` | 一致 | 正 | — | — | 10/25 | `cargo test` | `[未运行]` |
+| AR-06 | 物种/生境/资源/建筑注册表并集 | `icon_count_equals_registry` | 图标数 == 注册表并集（128/128 起步，扩展后随注册表）；孤儿 0、重复 0 | 正/反 | — | — | 11/25 | `icon_check` | `[未运行]` |
+| AR-07 | 全部图标 | `icon_unique_rgba_silhouette_24px` | RGBA/轮廓/24 px 三哈希唯一；四边 ≥2 px 透明；alpha 二值；连通域 ≤3 | 正/反 | — | — | 11/25 | `icon_check` | `[未运行]` |
+| AR-08 | dual-grid 掩码表 | `transitions_cover_biome_pairs` | 任意相邻两生境过渡路径存在；帧数 = 26×16+141+24 = 581 | 正/边界 | — | — | 10/25 | `make art-check` | `[未运行]` |
+| AR-09 | `species.ron` 的 `art` | `species_art_validate` | 未知模板/色系/部件启动失败并报 id | 反 | — | — | 10/25 | `wb_data --validate` | `[未运行]` |
+| AR-10 | 4 时段×3 缩放×6 视口 + 夜灯/春季/雨天 | `screenshot_matrix` | 72 张；同机逐像素；跨机每通道 ≤2、差异像素 ≤0.5%、MAD ≤2/255 | 正/边界 | 65537 | 4,000 | 14/25/10 | `wb_app --screenshot-script` | `[未运行]` |
+| AR-11 | 近景/中景/LOD 展开/压力档 | `display_count_equals_roster` | 近景 1:1；展开后相等；压力档标注「抽象」 | 正/反 | — | — | 10/13 | `cargo test` | `[未运行]` |
+| AR-12 | 聚合体 | `lod_expands_to_ids` | 可展开为成员 PersonId 列表 | 正 | — | — | 06/13 | `cargo test` | `[未运行]` |
+| AR-13 | 死者 | `dead_person_observable` | 档案可查、可从事件跳转 | 正/反 | — | — | 06/22 | `cargo test` | `[未运行]` |
+| AR-14 | 龙移动 | `dragon_cross_own_width_under_2s` | 走过自身画宽 ≤2 s；步速与体长匹配 | 正/边界 | — | — | 10/05 | `cargo test` | `[未运行]` |
+| AR-15 | 工作动画 | `foot_anchor_does_not_move_while_working` | 脚底纵向漂移 ≤1 屏幕像素（16 px/格） | 正/边界 | — | — | 10/25 | `cargo test -p wb_render` | `[未运行]` |
+| AR-16 | 图标 24 px 缩略 | `icons_distinct_at_24px` | 二值轮廓哈希两两不同 | 正/反 | — | — | 11/25 | `icon_check` | `[未运行]` |
+| AR-17 | 龙可见/遮山/隔介质/传警/迟到 | `first_accident_perception_matrix` | 有人跑/有人观望/有人没察觉可复现；山后者继续干活 | 正/反/边界 | 7/3271 | 600–2,400 | 05/06/14 | `wb_headless scenario first-accident` | `[未运行]` |
+| AR-18 | 每个 `Roster` 动作 | `action_pose_mapping` | 每个动作有对应姿态/手持物/音效/事实行 | 正/反 | — | — | 10/25/05 | `cargo test` | `[未运行]` |
+| AR-19 | 静止/移动/切换动作 | `animation_phase_from_distance_not_slot` | 静止者无步行相位；相邻同类相位不同；切换动作不整体位移 | 正/反 | — | 100 | 10 | `cargo test` | `[未运行]` |
+| AR-20 | 图层/渲染 LOD/画质档切换 | `layer_and_render_lod_no_sim_hash_change` | 切换前后 `world_hash` 不变 | 正/反 | 3271 | 2,000 | 10/11/14 | `cargo test`/`wb_headless` | `[未运行]` |
+
+> 10/11/25 章细项族 `R10-*`（14 项）、`ART-T01…T26`、`M-11-01…16`、`M25-*`（正 5/反 7/边界 7）、`FX F1–F9`、`Q1–Q16` 已在 §2.5 登记；`AR-01…AR-20` 为 26 横切摘要编号，逐条断言回引 10 §13、11 §12、25 §13。
+
+### 2.22 FT — 故障注入（`FT-01…FT-16` + 混沌；owner 14/各章）
+
+| ID | 故障 | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
+|---|---|---|---|---|---|---|---|
+| FT-01 | 断桥 | 反 | 7/3271 | 见 07 | 07/09 | `wb_headless fault --inject break_bridge` | `[未运行]` |
+| FT-02 | 满仓 | 反/边界 | 7/3271 | 见 07 | 07 | `wb_headless fault --inject full_storage` | `[未运行]` |
+| FT-03 | 撤港 | 反 | 7/3271 | 见 07/08 | 08/07 | `wb_headless fault --inject remove_port` | `[未运行]` |
+| FT-04 | 沉没 | 反 | 7/3271 | 见 08 | 08 | `wb_headless fault --inject sink_ship` | `[未运行]` |
+| FT-05 | 死亡换槽 | 边界 | 3271 | 100 | 02/06 | `wb_headless fault --inject slot_reuse` | `[未运行]` |
+| FT-06 | 重复回包 | 反 | 3271 | 100 | 12/07 | `wb_headless fault --inject duplicate_seq` | `[未运行]` |
+| FT-07 | 中途读档 | 正/边界 | 3271 | 10,000 + 400 | 12 | `wb_headless fault --inject mid_load` | `[未运行]` |
+| FT-08 | 损坏存档 | 反 | — | — | 12 | `wb_headless fault --inject corrupt_save` | `[未运行]` |
+| FT-09 | 预留泄漏 | 反 | 3271 | 1,000 | 07 | `wb_headless fault --inject reservation_leak` | `[未运行]` |
+| FT-10 | LOD 提升丢身份 | 反 | 3271 | 1,000 | 06/13 | `wb_headless fault --inject lod_drop_identity` | `[未运行]` |
+| FT-11 | 流场过期 | 反 | 3271 | 1,000 | 09 | `wb_headless fault --inject stale_flow` | `[未运行]` |
+| FT-12 | RNG 计数器未入档 | 反 | 3271 | 2,000 | 12 | `wb_headless fault --inject rng_counter` | `[未运行]` |
+| FT-13 | 迭代中结构修改 | 反 | 3271 | 1,000 | 02 | `wb_headless fault --inject mid_iter_mutation` | `[未运行]` |
+| FT-14 | 确定性破坏 | 反 | 3271 | 2,000 | 12/14 | `wb_headless fault --inject nondeterminism` | `[未运行]` |
+| FT-15 | 存档段缺失 | 反 | — | — | 12 | `wb_headless fault --inject missing_section` | `[未运行]` |
+| FT-16 | 幽灵人口注入 | 反 | 135/3271 | 20,000 | 08/14 | `wb_headless fault --inject ghost_population` | `[未运行]` |
+| 混沌 | `chaos --seed --steps` | 正/反 | 3 种子 | nightly | 14/26 | `wb_headless chaos` | `[未运行]` |
+
+### 2.23 OE — 官方入口三剧本（`OE-01…OE-03`；owner 10/11/06/05/22）
+
+| ID | 剧本 | 前置 | 期望 | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
+|---|---|---|---|---|---|---|---|---|---|
+| OE-01 | `first-minute` | 正式 `wb_app` 入口（非私有构造器） | 镜头落河谷能看清一户劳动；缩小见无人区/异地家庭/水域生物；截图入 `docs/evidence/screens/` | 正 | 3271 | 240 | 10/11/06 | `wb_headless scenario --run first-minute` | `[未运行]` |
+| OE-02 | `first-accident` | 放龙 | 6 状态可辨；刺激→感知→决定→目标→结果→失败理由→下一步可查；山后者继续干活；可复现有人跑/有人观望/有人没察觉 | 正/反 | 7/3271 | 600–2,400 | 05/06/10 | 同上 | `[未运行]` |
+| OE-03 | `first-year` | 一年剧本 | 名字/亲属/死亡/共同经历可追溯；分家/迁居；食物账平；某人一生可查 | 正/反 | 3271 | 400 | 06/07/08/22 | 同上 | `[未运行]` |
+
+### 2.24 EV-DEMO — demo 剧本用例前缀（`EV-DEMO-01…EV-DEMO-06`；owner 14/26）
+
+| ID | 对应门/主题 | 剧本 | 通过判据 | 现状 |
+|---|---|---|---|---|
+| EV-DEMO-01 | V0 垂直切片门 | `v0_slice`、`first-minute`、`first-accident`、`first-year` | 四类产物齐全；`OE-01…03`；`display_count_equals_roster` 等 | `[未运行]` |
+| EV-DEMO-02 | V1 demo 剧本 | `v1_demo` | 四类产物齐全；读档续跑 `world_hash` 一致（`DA-06`）；神力回执断言 | `[未运行]` |
+| EV-DEMO-03 | V2 数值/故事长跑 | `ignite_to_realm`、`longrun` | `S-01…S-05`；四本账 + 幽灵守卫；`audit_violations == 0` | `[未运行]` |
+| EV-DEMO-04 | V3 性能/生态/灾害回归 | `bench --profile all`、`--eco-run`、`v3_eco_smoke`、`weather_year` | `BenchReport` 字段齐全；`CN-08`；`T-WX-01`；`T-HZ-01/02`；守恒 | `[未运行]` |
+| EV-DEMO-05 | V4 美术/截图/跨平台 | `v6_shots`、`bench render`、`verify.ps1` | 72 张截图容差内；`ART-T01…T26`；跨平台 L2 结论；包可启动 | `[未运行]` |
+| EV-DEMO-06 | R-SA §6.4 六主题聚合（`06a…06f` 待会签） | 狼追鹿/人避险；采集→入仓；断桥绕行；龙掠城；三火种十年；内容量产抽检 | 各子主题三组 + `FirstDivergence`；子项待 14/16 会签（O-26-01） | `[未运行]` |
+
+---
+
+## 3. 基准与 EV-P 表
+
+### 3.1 基准命令与判据（引 13 §8.1 / `〔R0:C-04〕`）
+
+| 命令（建议） | 参数 | 判据 | 状态 |
+|---|---|---|---|
+| `wb_headless bench --profile small|default|large|stress|all --content C0|C1|C2 --json` | `--size --persons --groups --abstract --species --rules --ticks --warmup --seed --threads --speed --wallclock --tier-bench --path-bench --trace --mem-sample-ms` | `PB-01…PB-04`、`TIER-01…04`、`GATE-09/10`；3 次取 P95 中位并报波动 | `[未运行]` |
+| `wb_headless bench-gen --size 512,1024,2048 --threads 1,8` | — | `BUD-GEN`：512² ≤60/25、1024² ≤300/100、2048² ≤1200/450 ms【代码事实】〔R0:C-04/BUD-GEN〕 | `[未运行]` |
+| `wb_headless bench --path-bench` | — | `PATH-01` 配额；`path_ms_p95 ≤1.0 ms` 峰值上限；`unknown_rate ≤5%`；`GATE-08` | `[未运行]` |
+| `wb_headless bench --elem` | — | `STG-2B` 0.25/0.50 ms；`ENV-02` 64k/16k；`elem_backlog`；`DEG-02` | `[未运行]` |
+| `wb_headless bench --weather` | — | `ENV-01` ≤0.13 ms【设计】；`weather_cover_blocked==0`；`hazard_budget_exceeded==0` | `[未运行]` |
+| `wb_headless bench --speed 10|100 --wallclock 60` | — | `speed_achieved = committed/due`；`backlog_ticks`；不丢步 | `[未运行]` |
+| `wb_headless bench render --json` | — | `RENDER-01…06`、`PB-10`、`GATE-12` | `[未运行]` |
+
+### 3.2 EV-P01…EV-P35（已登记；来源 `evidence-ledger.md` v1.2 §7.2；`[原型未迁移]`）
+
+| EV-P | 数字/事实（核心） | 来源原型 | 与蓝图预算关系 |
+|---|---|---|---|
+| EV-P01 | CA 1024² 串行全量 1.79 ms/tick（p95 2.47–2.71）；1.71 ns/格 | sim-core | 禁止常态（`〔R0:C-04/§4.2.1〕`）；简化 3 B/格 |
+| EV-P02 | CA 2048² 串行全量 7.74 ms/tick（`[波动]`）；1.85 ns/格 | sim-core | 占大档 8 ms 的 96.8%；不可作阈值 |
+| EV-P03 | 1024² 脏块跳过动态 0.408 ms（活跃 161/1024）；静止 2.1 µs；降雨 0.773 ms；笔刷 0.080 ms | sim-core | 2a 常规 0.30/峰值 0.60 ms 的量级依据 |
+| EV-P04 | 2048² 脏块跳过动态 0.982 ms；静止 8.1 µs；降雨 1.54 ms；笔刷 0.124 ms | sim-core | 同上 |
+| EV-P05 | 并行 CA 全量（1024²/2048²）：2T 1.19/4.42；4T 0.696/2.40；8T 0.404/1.38；20T 0.295/1.03 ms；与串行逐字节一致 | sim-core | 8 线程拐点（4.65×/5.25×） |
+| EV-P06 | 并行 + 脏块跳过（8T 降雨）1024²/2048² 0.405/0.752 ms | sim-core | <0.3 ms 阶段并行不划算 |
+| EV-P07 | 空间哈希构建 10 万点 3.29 ms（32.9 ns/点） | sim-core | 非 CSR；`path-bench` CSR 0.714 ms（EV 待登记） |
+| EV-P08 | 空间哈希半径查询 1.03–1.11 µs/次（命中 67.8、候选 193）；朴素 81.4 µs（约 74×） | sim-core | 感知查询量级 |
+| EV-P09 | 动态操作 46.6 ns/op（20 万次 9.31 ms） | sim-core | Move 0.40 ms 覆盖 ≤~8,500 具名移动/tick；10k≈0.47 ms 仅压力档极限 |
+| EV-P10 | A* 短距 median 8.6 µs / p95 27.8 µs；扩展 P50/P95 72/220；超 384 为 0.5% | sim-core | 均匀代价；`path-bench` 地形代价下超 384 为 12.4% |
+| EV-P11 | A* 长距 median 381 µs；扩展中位 2525；超 384 为 944/1000、超 2048 为 598/1000 | sim-core | 长距必须流场/分层 |
+| EV-P12 | 流场 256² 建场 1.96 ms；回溯 0.5–0.8 µs；盈亏平衡 ≈5 次长距 A* | sim-core | BFS 原型；`path-bench` Dijkstra 6.08 ms（EV 待登记） |
+| EV-P13 | PCG32 1.12 ns/个；xoshiro256** 0.96 ns/个；白噪声 0.895 ms；fBm 40.5 ms | sim-core | 生成期预算 |
+| EV-P14 | 存档 10 万实体 5.34 MiB：编码 1.22 ms/解码 1.38 ms；FNV-1a 另 5.52 ms（80%） | sim-core | 禁 FNV-1a，用 CRC32/blake3 |
+| EV-P15 | 调度 100 万条：全量 0.705 ms；相位分组 0.103 ms（6.3×） | sim-core | 分频分组存储依据 |
+| EV-P16 | 11 单测全过；跳过==全量、并行==串行、守恒、空间==朴素、A* 合法、BFS==分量、存档往返、调度 B==C==D | sim-core | 局部等价证据（非生产） |
+| EV-P17 | rt640 实例化单页 Y 排序：20k CPU 0.639 / 串行 P95 0.933 ms；1% low 806 FPS；GPU 0.037–0.076 ms | render-demo | 自研 48 B 实例批路径 |
+| EV-P18 | 合批对照 20k：逐精灵 20,004 draw 串行 P95 2.738 ms；4 页 Y 排序 14,990 draw 2.738 ms；4 页分桶 8 draw 0.952 ms | render-demo | draw call 与 Y 序取舍 |
+| EV-P19 | 模式对比 20k：native1280 实例化 4 draw 串行 P95 1.551 ms；rt480x270 模式 B P95 1.017 ms | render-demo | 过绘/分辨率取舍 |
+| EV-P20 | 简化全屏光照 pass（夜晚环境色+点光）：rt640 20k L64 串行 P95 1.270 ms；L128 1.393 ms | render-demo | 光照 pass 量级 |
+| EV-P21 | 排序/实例构建 20k：16-bit 基数排序 0.1028 ms；`sort_unstable_by_key` 0.4340 ms；构建 48 B 实例 0.1788 ms | render-demo | 排序预算 |
+| EV-P22 | CPU 软渲染填充率：640×360 20k 19.15/24.28 ms（52 FPS）；1280×720×2 75.13/82.22 ms（13 FPS） | render-demo | 无 GPU 降级仅兜底 |
+| EV-P23 | Bevy 0.20.1 内置 `Sprite` 20k：最空闲 P50 18.69 / P95 21.19 ms、1% low 41.9 FPS（5 次 P50 中位 32.18） | render-demo | 未达 B4；20k 走自研实例批或 LOD ≤2k–5k |
+| EV-P24 | selftest 7/7 PASS；2× 放大 0/921,600 不一致；虚拟帧与输出一致；Y 序后画者正确 | render-demo | 像素管线正确性 |
+| EV-P25 | 单次调用：Rhai ≈16.17 µs；wasmi ≈0.418 µs；wasmtime ≈0.149 µs | script-bench | `wb_script` 保留不建；P3 条件预留 ≤0.4 ms |
+| EV-P26 | 每 tick N=100/1000/4000：Rhai 1.66/16.78/73.50 ms；wasmi 0.049/0.445/1.474 ms；wasmtime 0.0118/0.123/0.573 ms | script-bench | 同上 |
+| EV-P27 | 内存/实例化：Rhai ≈0.5 KiB/实例；wasmi 69.6 KiB/实例；wasmi Store+Instance 32.4 µs/个 | script-bench | 同上 |
+| EV-P28 | 限额与确定性：3 引擎 ×131,072 输入 mismatches=0；Rhai `ErrorTooManyOperations` 20/20；wasmi fuel 745–883 | script-bench | 确定性/中止机制 |
+| EV-P29 | content-schema：53 生物 + 29 规则 0 error/0 warning；`data/invalid/` 79 error + 2 warning（22 类诊断）；wall 16.52 ms | content-schema | 诊断格式参照；生产金样重定 |
+| EV-P30 | 500 生物/5,000 规则（2.79 MiB）：总 156.5 ms；0 错 0 警；堆 live 8.02 MiB | content-schema | 内容档 C1 量级 |
+| EV-P31 | 1,000 生物/20,000 规则（9.30 MiB）：总 372.6 ms（IO 220.1 / parse 94.2 / validate 36.2）；堆 live 27.31 MiB | content-schema | 内容档 C2 量级 |
+| EV-P32 | 规则匹配随机查询：500/5,000 median 7.30 µs；1,000/20,000 median 44.6 µs（候选漏斗 ev 733+periodic 666→位集 824→when 108→命中 14） | content-schema | 规则求值 0.35–0.7 ms/tick 仍 `[设计估算]` |
+| EV-P33 | pixelfx 244 特效/21 类：244 pass / 0 fail / 4 warn；3 分 57.7 s；最大宽 480、高 320 | pixelfx | 全屏特效走 WGSL、不入库 |
+| EV-P34 | 每帧耗时：320×180 全屏 2.05–3.41 / P95 3.03–6.43 ms；`explosions/nuke` 400×320 5.052/15.589 ms | pixelfx | 同上 |
+| EV-P35 | 原始精灵表合计 2,937.9 MB（≈2.94 GB）；最大 `explosions/nuke` 132.32 MB；`weather/rain` 解码 52.73 MB | pixelfx | 不得整表入库存 |
+
+### 3.3 未登记原型（EV-P36+ 预留；`R0-OPEN-11`：登记前不得引用其数字；此处仅列名与路径）
+
+| 原型 | 路径 | 关键实测（仅记录，不作阈值） | EV-P 状态 |
+|---|---|---|---|
+| `mini-sim-demo` | `prototype/mini-sim-demo/` | 集成原型；合同冲突见 `R0-OPEN-11` | 未登记 |
+| `path-bench` | `prototype/path-bench/` | CSR 10 万点构建 0.714 ms；短距 A* P50 28.1 µs/P95 68.9 µs；超 384 为 12.4%；长距 ~200 格 P50 2.31 ms（32768 预算）；256² Dijkstra 建场 6.08 ms；PathQueue 700 µs P95 0.725 ms、1000 µs P95 1.022 ms；4096 扩展/tick 固定工作量 1.35–1.63 ms；切片 64/128/256 哈希一致 | 未登记 |
+| `weather-elem-bench` | `prototype/weather-elem-bench/` | 1024² dense 64k 2b 4.96 ms（P95 5.99）；16k 1.49 ms；粗格 16k/64k 0.260/1.055 ms；天气 24 体错相 P95 0.135 ms/均值 0.013 ms；灾害 5 类 0.060/0.120 ms、20 个 0.19/0.30 ms；600 tick 双实例逐字节一致（哈希 `0xd90cc1b67cbb9f67`） | 未登记 |
+| `save-bench` | `prototype/save-bench/` | 地形 RLE 1024² 16.00→10.58 MiB（1.51×）；1024²/20k 整档 13.13 MiB（超 8 MiB 上限）；`world_hash` 全图 1024² 23.2 ms、2048² 93.7 ms；回放 10,000 tick 0.476 ms/tick；迁移/损坏/高版本拒绝 | 未登记 |
+| `ai-bench` | `prototype/ai-bench/` | 效用 AI 23.3 ns/decision；2000 人每 tick 45.1 µs；128 条规则 35.8 ns/query；JobClaim 网格 86.8 ns/req、512 槽 156.9 µs/tick；时间轮空轮 2.8 ns/tick；LifeEvent 20,000 群体 E=100/250/500 = 7.9/20.1/39.6 µs/tick；状态哈希 154.6 µs/次 | 未登记 |
+| `economy-bench` | `prototype/economy-bench/` | T0+T1+T2-lite+T3-lite 每 tick 0.19/0.50/1.10/1.42 µs；`bench_price_200x8` 18.39 µs；稳态价格偏差 32–38‰；双实例 10k tick 逐字节一致 | 未登记 |
+
+---
+
+## 4. 截图回归矩阵（72 格 = 4 时段 × 3 缩放 × 6 视口）
+
+> 口径：固定种子 65537 / 1024²、固定 tick 4,000、固定相机位置、关闭动画随机相位、固定 `display_time`、固定渲染 LOD（`set_lod_tier`）；缩放 3.5 / 14 / 48 px/格 均避开滞回区间 (3.2,4.0) 与 (12.8,16.0)（`R10-SHOT-01`）。文件名模板：`screenshots/<period>_<zoom>_<viewport>.png`；驱动族子目录 `screenshots/<gpu_family>/`；基线更新走 `make art-accept BASELINE=<name>`。跨机容差：每通道 ≤2、差异像素 ≤0.5%、MAD ≤2/255。全部 `[未运行]`。
+
+| # | 时段 | 缩放（px/格） | 视口 | 文件名 | 断言（用例） |
+|---:|---|---|---|---|---|
+| 01 | 白昼 | 3.5 | 1920×1080 | `day_z3.5_1920x1080.png` | AR-10、ART-T10 |
+| 02 | 白昼 | 3.5 | 1440×900 | `day_z3.5_1440x900.png` | AR-10、ART-T10 |
+| 03 | 白昼 | 3.5 | 1024×600 | `day_z3.5_1024x600.png` | AR-10、ART-T10 |
+| 04 | 白昼 | 3.5 | 768×1024 | `day_z3.5_768x1024.png` | AR-10、ART-T10 |
+| 05 | 白昼 | 3.5 | 390×844 | `day_z3.5_390x844.png` | AR-10、ART-T10 |
+| 06 | 白昼 | 3.5 | 320×568 | `day_z3.5_320x568.png` | AR-10、ART-T10 |
+| 07 | 白昼 | 14 | 1920×1080 | `day_z14_1920x1080.png` | AR-10、ART-T10 |
+| 08 | 白昼 | 14 | 1440×900 | `day_z14_1440x900.png` | AR-10、ART-T10 |
+| 09 | 白昼 | 14 | 1024×600 | `day_z14_1024x600.png` | AR-10、ART-T10 |
+| 10 | 白昼 | 14 | 768×1024 | `day_z14_768x1024.png` | AR-10、ART-T10 |
+| 11 | 白昼 | 14 | 390×844 | `day_z14_390x844.png` | AR-10、ART-T10 |
+| 12 | 白昼 | 14 | 320×568 | `day_z14_320x568.png` | AR-10、ART-T10 |
+| 13 | 白昼 | 48 | 1920×1080 | `day_z48_1920x1080.png` | AR-10、ART-T10 |
+| 14 | 白昼 | 48 | 1440×900 | `day_z48_1440x900.png` | AR-10、ART-T10 |
+| 15 | 白昼 | 48 | 1024×600 | `day_z48_1024x600.png` | AR-10、ART-T10 |
+| 16 | 白昼 | 48 | 768×1024 | `day_z48_768x1024.png` | AR-10、ART-T10 |
+| 17 | 白昼 | 48 | 390×844 | `day_z48_390x844.png` | AR-10、ART-T10 |
+| 18 | 白昼 | 48 | 320×568 | `day_z48_320x568.png` | AR-10、ART-T10 |
+| 19 | 黄昏 | 3.5 | 1920×1080 | `dusk_z3.5_1920x1080.png` | AR-10、ART-T10 |
+| 20 | 黄昏 | 3.5 | 1440×900 | `dusk_z3.5_1440x900.png` | AR-10、ART-T10 |
+| 21 | 黄昏 | 3.5 | 1024×600 | `dusk_z3.5_1024x600.png` | AR-10、ART-T10 |
+| 22 | 黄昏 | 3.5 | 768×1024 | `dusk_z3.5_768x1024.png` | AR-10、ART-T10 |
+| 23 | 黄昏 | 3.5 | 390×844 | `dusk_z3.5_390x844.png` | AR-10、ART-T10 |
+| 24 | 黄昏 | 3.5 | 320×568 | `dusk_z3.5_320x568.png` | AR-10、ART-T10 |
+| 25 | 黄昏 | 14 | 1920×1080 | `dusk_z14_1920x1080.png` | AR-10、ART-T10 |
+| 26 | 黄昏 | 14 | 1440×900 | `dusk_z14_1440x900.png` | AR-10、ART-T10 |
+| 27 | 黄昏 | 14 | 1024×600 | `dusk_z14_1024x600.png` | AR-10、ART-T10 |
+| 28 | 黄昏 | 14 | 768×1024 | `dusk_z14_768x1024.png` | AR-10、ART-T10 |
+| 29 | 黄昏 | 14 | 390×844 | `dusk_z14_390x844.png` | AR-10、ART-T10 |
+| 30 | 黄昏 | 14 | 320×568 | `dusk_z14_320x568.png` | AR-10、ART-T10 |
+| 31 | 黄昏 | 48 | 1920×1080 | `dusk_z48_1920x1080.png` | AR-10、ART-T10 |
+| 32 | 黄昏 | 48 | 1440×900 | `dusk_z48_1440x900.png` | AR-10、ART-T10 |
+| 33 | 黄昏 | 48 | 1024×600 | `dusk_z48_1024x600.png` | AR-10、ART-T10 |
+| 34 | 黄昏 | 48 | 768×1024 | `dusk_z48_768x1024.png` | AR-10、ART-T10 |
+| 35 | 黄昏 | 48 | 390×844 | `dusk_z48_390x844.png` | AR-10、ART-T10 |
+| 36 | 黄昏 | 48 | 320×568 | `dusk_z48_320x568.png` | AR-10、ART-T10 |
+| 37 | 夜晚 | 3.5 | 1920×1080 | `night_z3.5_1920x1080.png` | AR-10、ART-T10 |
+| 38 | 夜晚 | 3.5 | 1440×900 | `night_z3.5_1440x900.png` | AR-10、ART-T10 |
+| 39 | 夜晚 | 3.5 | 1024×600 | `night_z3.5_1024x600.png` | AR-10、ART-T10 |
+| 40 | 夜晚 | 3.5 | 768×1024 | `night_z3.5_768x1024.png` | AR-10、ART-T10 |
+| 41 | 夜晚 | 3.5 | 390×844 | `night_z3.5_390x844.png` | AR-10、ART-T10 |
+| 42 | 夜晚 | 3.5 | 320×568 | `night_z3.5_320x568.png` | AR-10、ART-T10 |
+| 43 | 夜晚 | 14 | 1920×1080 | `night_z14_1920x1080.png` | AR-10、ART-T10 |
+| 44 | 夜晚 | 14 | 1440×900 | `night_z14_1440x900.png` | AR-10、ART-T10 |
+| 45 | 夜晚 | 14 | 1024×600 | `night_z14_1024x600.png` | AR-10、ART-T10 |
+| 46 | 夜晚 | 14 | 768×1024 | `night_z14_768x1024.png` | AR-10、ART-T10 |
+| 47 | 夜晚 | 14 | 390×844 | `night_z14_390x844.png` | AR-10、ART-T10 |
+| 48 | 夜晚 | 14 | 320×568 | `night_z14_320x568.png` | AR-10、ART-T10 |
+| 49 | 夜晚 | 48 | 1920×1080 | `night_z48_1920x1080.png` | AR-10、ART-T10 |
+| 50 | 夜晚 | 48 | 1440×900 | `night_z48_1440x900.png` | AR-10、ART-T10 |
+| 51 | 夜晚 | 48 | 1024×600 | `night_z48_1024x600.png` | AR-10、ART-T10 |
+| 52 | 夜晚 | 48 | 768×1024 | `night_z48_768x1024.png` | AR-10、ART-T10 |
+| 53 | 夜晚 | 48 | 390×844 | `night_z48_390x844.png` | AR-10、ART-T10 |
+| 54 | 夜晚 | 48 | 320×568 | `night_z48_320x568.png` | AR-10、ART-T10 |
+| 55 | 黎明 | 3.5 | 1920×1080 | `dawn_z3.5_1920x1080.png` | AR-10、ART-T10 |
+| 56 | 黎明 | 3.5 | 1440×900 | `dawn_z3.5_1440x900.png` | AR-10、ART-T10 |
+| 57 | 黎明 | 3.5 | 1024×600 | `dawn_z3.5_1024x600.png` | AR-10、ART-T10 |
+| 58 | 黎明 | 3.5 | 768×1024 | `dawn_z3.5_768x1024.png` | AR-10、ART-T10 |
+| 59 | 黎明 | 3.5 | 390×844 | `dawn_z3.5_390x844.png` | AR-10、ART-T10 |
+| 60 | 黎明 | 3.5 | 320×568 | `dawn_z3.5_320x568.png` | AR-10、ART-T10 |
+| 61 | 黎明 | 14 | 1920×1080 | `dawn_z14_1920x1080.png` | AR-10、ART-T10 |
+| 62 | 黎明 | 14 | 1440×900 | `dawn_z14_1440x900.png` | AR-10、ART-T10 |
+| 63 | 黎明 | 14 | 1024×600 | `dawn_z14_1024x600.png` | AR-10、ART-T10 |
+| 64 | 黎明 | 14 | 768×1024 | `dawn_z14_768x1024.png` | AR-10、ART-T10 |
+| 65 | 黎明 | 14 | 390×844 | `dawn_z14_390x844.png` | AR-10、ART-T10 |
+| 66 | 黎明 | 14 | 320×568 | `dawn_z14_320x568.png` | AR-10、ART-T10 |
+| 67 | 黎明 | 48 | 1920×1080 | `dawn_z48_1920x1080.png` | AR-10、ART-T10 |
+| 68 | 黎明 | 48 | 1440×900 | `dawn_z48_1440x900.png` | AR-10、ART-T10 |
+| 69 | 黎明 | 48 | 1024×600 | `dawn_z48_1024x600.png` | AR-10、ART-T10 |
+| 70 | 黎明 | 48 | 768×1024 | `dawn_z48_768x1024.png` | AR-10、ART-T10 |
+| 71 | 黎明 | 48 | 390×844 | `dawn_z48_390x844.png` | AR-10、ART-T10 |
+| 72 | 黎明 | 48 | 320×568 | `dawn_z48_320x568.png` | AR-10、ART-T10 |
+
+**附加截图（不计入 72 张）**：夜灯 1 张、春季 1 张、雨天 1 张；high 档冬季雪盖/夜雨/雷暴闪白/浓雾各 1 张（10 §13.2 `ART-T10`）；7 种图层切换（地形、温度、湿度、资源、疆域、威胁、物种分布）各 1 张；提交级子集 6 张（一时段 × 一缩放 × 六视口）。
+
+<!-- FN-P5 -->

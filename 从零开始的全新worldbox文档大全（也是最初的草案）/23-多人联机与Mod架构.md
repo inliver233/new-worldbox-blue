@@ -938,7 +938,7 @@ fn emit(hook: HookId, w: &World, tick: Tick, phase: Phase) {
 
 - **`WB_API_VERSION` 兼容规则**（`wb_api` 版本规则，R0 §3.2）：公共字段只做加法；删除/改义必须升 major 并在本章“Mod 兼容表”登记（表放 fusion-notes §G）；`wb_api` 新增类型/字段走 R0 变更流程。
 - **`ModPin`（段 17 条目）**：`ModPin { id: ModId, version: SemVer, content_hash: [u8;32], enabled: bool, trust: Trust, mode: ModMode }`，`ModMode::{Strict, DisplayOnly}`（`display_only` 的落段位置见 O-23-10）；**未知/禁用 Mod 的 pin 保留**（〔R0:C-03/SAVE-17〕）。
-- **握手流程**：`Hello{proto, build_hash, platform, content_hash, rule_hash, mods: Vec<ModPin>, ...}` → 排序者比对 `proto`（协议层）、`build_hash`+`platform` 或 `DetL2` 夹具资格（〔R0:C-03/NET-01〕①）、`rule_hash`（规则层）、`content_hash`（内容最终态）、`mods` 集合；`Welcome` 回报 `sync_hash_every`/`keyframe_every`/`max_snapshot_bytes`/`reconnect_timeout_s`/`command_delay`；`net.mod_policy=strict` 时任一不一致 → `Reject{ContentMismatch{missing, extra, hash_diff}}` 并列出差异 Mod；`display_only` 仅允许“纯展示 Mod 差异且未改影响模拟字段”的情形（判定依据：`data_hash` 键集合投影，见 O-23-10），并记录差异到段 1 meta / 段 17。对应 D10 测试名 `content_mismatch_rejected`（12 §10.4）。
+- **握手流程**：`Hello{proto, build_hash, platform, content_hash, rule_hash, mods: Vec<ModPin>, ...}` → 排序者比对 `proto`（协议层）、`build_hash`+`platform` 或 `DetL2` 夹具资格（〔R0:C-03/NET-01〕①）、`rule_hash`（规则层）、`content_hash`（内容最终态）、`mods` 集合；`Welcome` 回报 `sync_hash_every`/`keyframe_every`/`max_snapshot_bytes`/`reconnect_timeout_s`/`command_delay`；`net.mod_policy=strict` 时任一不一致 → `Reject{ContentMismatch{missing, extra, hash_diff}}` 并列出差异 Mod；`display_only` 仅允许“纯展示 Mod 差异且未改影响模拟字段”的情形（判定依据：`data_hash` 键集合投影，见 O-23-10），并记录差异到段 1 meta / 段 17。对应 **D11** 测试名 `content_mismatch_rejected`（12 §10.4）。
 
 ### 6.2 存档段归属与 `world_hash`
 

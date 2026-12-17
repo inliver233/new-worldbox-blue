@@ -106,3 +106,22 @@
 - rehydro_full（1024² 3271，39 格河谷横断面 +80 dm）：ponds 10820→11486、lakes 7649→6924、恢复后逐字节相等；244/232/374 ms（超 R-WG ≤60 ms 预算 4–6×，未并行）。
 - 缺口（12 条，见 `prototype-results-worldgen.md` §5 与 INBOX）：① 洪泛父节点 `out` 作流向在平地退化（河道 11%→4.9% 用 `(spill,rank)` 最陡下降修正）；② 展宽缺宽度类+可成环（946 格违规）；③ `rock==0` 海格 water=0（2652 违规）；④ 陆地占比 406→518‰ 需 step 2 全分辨率校正；⑤ step 9/11 循环依赖（dist_coast / FRESH 谓词）；⑥ `sweep_line` 8 格收敛不可靠且无 `(vapor,prev)` 初值；⑦ `RiverClass` 量化错配（T=453 时 8% 河格判 None；T-WG-06 示例与 R0 公式矛盾）；⑧ 矿脉 23% 陆地不稀疏；⑨ Atoll 参数不可达/闭合环巨型湖；⑩ `season_amp u8` 装不下 1000‰；⑪ 预算低估噪声步骤；⑫ plateau+alpine 占陆地 ~32%（未调参）。
 - `[待验证]`：空闲机复测；降本方案（粗格/低阶噪声、桶队列、并行 erosion）实测；迁移 `wb_world`（blake3 32 B / ChunkHot）等价性与跨平台；目视质量（雪线 60–80%、河网、生境比例）；步骤 4/道路/湖水位/局部 rehydro/粗格气候容差。
+
+## artqa-pipeline 美术生成/质检/图集原型（Node 24 零 npm 依赖；53 测试全过；3 次中位；`prototype/artqa-pipeline/`；`[原型实测·开发机]` `[原型未迁移]`）
+- 范围：`artgen`（确定性程序化占位：16×16 瓦片 8 地形×4 变体=32 + 32×32 生物 4 种×4 向×3 动画×4 帧=192 + 32×32 图标 8 = 232 帧；`spec_hash` 幂等、raw 追加式 take、`rejected/`、prompt 禁词/尺寸/商业游戏名 + 预算门）、`artqa`（Q1–Q17 硬/警分级 + 指标/报告；17 个坏夹具全部检出）、`pack_atlas`（skyline/shelf、多页 POT、gutter/border 2、禁旋转/裁剪、`atlas.json`+`atlas.ron`+`art.lock.json`、逐帧 roundtrip、low 16/medium 64/high 128 MiB 预算）、`ci_demo`（6/6 门禁：clean=0、坏帧/漏图/lint+超预算=1）。
+- 4,060 帧（25 §9.1 合成规模：40×34@32×32 + 80×18@16×12 + 180×7@16×16；1.99 M px / cell 2.34 M px）：生成 **68.9 ms**、PNG 编码 **190.2 ms**（合计 0.64 MiB）、artqa in-mem **107.4 ms**（0/0）、skyline@2048 **87.0 ms** + roundtrip validate 28.6 ms；端到端 **471.0 ms**；RSS 278.6 MiB；内容哈希 3 次一致（`sha256:3c01c471…c2c7`）。
+- 打包：**2048² 1 页利用率 47.5%**（16 MiB）；**1024² 3 页均值 63.3%/峰值 87.9%**（12 MiB ≤ low 16）；4096² 1 页 11.9%（64 MiB）→ 25 章「≈1.5–2.5 页 2048²」对本合成 4,060 帧偏保守，4096² 低效支持 Q-25-01 倾向；skyline≈shelf（规整同尺寸负载）。
+- 文件级 CI（300 帧）：gen 12.1 + png 23.2 + write 211.6 + artqa 138.0 + pack 9.9 + validate 1.9 = **446.6 ms**（写小文件占主）；`make art-check <30 s` 在检查/打包侧余量 >50×。
+- 发现：Q7 接缝比在 16×16 上噪声大（周期噪声 4/32 瓦片 1.20–1.48，外圈 1px 归底后恒 0）；Q11 应按像素加权（paletteShared ≥0.75 且 foreignPixelRatio ≤0.15）；Q14 重复帧应限同 `(group,anim,dir)`；`w` 方向用 `flip_of`（像素==hflip(e)）零告警、`--no-w` 严格报 48 错；Q17 仅 manifest↔文件（注册表三向覆盖待 RON 解析）；Q6 5% 对 16×12 偏紧；Windows E: 盘 `fs.rmSync({recursive})` 静默失效（改手动 unlink/rmdir）。
+- `[待验证]`：真实像素美术/变体/T0 16×24/trim/法线下的 4,060 帧页数与利用率；迁移 Rust `wb_render`/`pack_atlas` 与 Aseprite json-hash、`ArtAssetRecord`/AI 比例、注册表三向覆盖、icon_check、截图回归；CIEDE2000；索引色 PNG/oxipng；空闲机复测。
+
+## render-demo 扩展验证（B5/B8/B9/B10/B11/B12 + U24/M-10 缩放；2026-12-17 晚；详 `prototype-results-render-ext.md` 与 `prototype/render-demo/README.md` §10）
+- 构建：新增 4 模块+1 WGSL，增量 release 重建 5.9 s，exe 7.60 MiB；7 单测 + 9/9 扩展自测 PASS；未再触发 LLVM OOM；3 次运行中位（32 并发负载下 CPU 分段约旧基准 1.5–2×）。
+- B5 48 B `WbInstance`（pos/size/uv/palette/page+flags/key，`size_of==48`）：20k 单批 5 draws GPU 合计 P95 **0.188 ms**、串行 P50/P95/P99 1.31/2.24/4.58 ms；20k 按 4096 拆批 9 draws 0.200/1.55 ms；50k 单批 0.415 ms/3.38 ms（拆批 17 draws 0.390/2.88）；与旧 48 B 管线 0/921,600 像素差；拆批=单批逐像素一致。发现：10 章 R1 §3.4 片段实为 52 B；旧原型 flags 未接线（flip 实为 id&1）。
+- B8 640×360→1280×720 完整场景（20k 精灵+3 层瓦片+法线光照+雨/雾/Bayer 抖动/水面+UI 120 标签，12 draws）：GPU 合计 P95 **0.281 ms**、串行 P50/P95 **1.49/2.03 ms**（P99 12.1 ms 为共享负载尖峰）、余量 8×/59×；5k：0.139/1.07 ms；同 GPU DX12 0.312/2.35 ms；WARP 软适配器 381/410 ms（单列不达标）；**集显 `[未能验证]`**（无 IntegratedGpu 适配器）。
+- B9 代码生成位图字体（5×7，8/16 px 单页 256×192=196,608 B=0.188 MiB，原创 CC0）500 标签：6,563 实例/2 UI draws；UI 构建+提交 P95 **0.426 ms ≤1 ms PASS**、GPU UI 0.025 ms、串行 P50 0.487 ms；对照 11 章 UI≤1 ms/字体图集≤4 张达标；真实 CJK 字体 `[待验证]`。
+- B10 容差：同 GPU 同后端 3 次独立进程 PNG md5 全同（0 差异）；比较器 `tolerance` 实现通道差/MAD/ΔE76（默认 ratio≤0.5%、MAD≤2、maxΔE≤4）自测 PASS；Vulkan vs DX12 基础+光照 0 差异、含 FX 1.21% 像素超 ±2（maxCh 74、MAD 0.332、maxΔE 31.9）；WARP 基础 maxCh 1、含 FX 6.95%（MAD 2.71）→ 容差目录按 (GPU, 后端, 驱动) 三维、FX 阶段单列、软渲染单列；跨厂商硬件 `[未能验证]`。
+- B11 单 pass 法线光照（albedo+法线图+环境+太阳方向光+2 点光）：光照 pass P95 0.009 ms、MRT 场景 +0.11 ms、GPU 合计 0.170→0.289 ms（+0.119 ms）；点光区亮度比 1.31；纹理合计 14.72 MiB ≤128 MiB、单 pass ✓；无阴影/HDR `[待验证]`。
+- B12 1 个全屏 FX pass（4×4 Bayer 抖动+水面扭曲+雨丝+雾）0.009–0.010 ms、合计 +0.011 ms；风摆顶点位移 ≈0；显示时钟+hash 派生 RNG（对齐 pixelfx FxAct 仅表现层）。
+- U24/M-10 缩放阶梯（4096×4096 世界像素/256² 格，20k 精灵，逐帧 AABB 剔除）：0.25×–8× 全档 RT GPU 合计 P95 ≤0.12 ms、串行 P50 0.54–0.93 ms/P95 ≤1.5 ms；4× 近景仅 **19 精灵/84 瓦片/206 三角形**可见；RT640×2 广视角比 native1280 快 ~8×；锚点不吸附漂移 3.1e-5 世界像素、吸附 ≤1.07 虚拟像素；相机更新 4 ns；整数档 1/2/3/4/6/8 严格像素对齐、非整数档 0.25/0.5/0.75/1.5 最近邻宽窄交替（建议离散档+滞回）；线性剔除 0.25–0.61 ms（生产改块索引）；4096² 地图渲染层 `[推算]` 可行，需 32×32 块可见集索引+脏块重建。
+- 回写：10 §3.4 48 B 字段表与单批 4096 拆批、10 §5.2 光照、10 §5.7/§9.4 FX 与截图门禁、11 §6/§9 字体 UI、14 §7.2 容差三档、26 种子测试建议。

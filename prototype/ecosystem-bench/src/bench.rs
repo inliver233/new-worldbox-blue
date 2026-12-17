@@ -4,7 +4,9 @@ use crate::eco::{EcoConfig, EcoSim};
 use crate::metrics;
 
 pub fn quick_probe() {
-    let cfg = EcoConfig::standard(135, 256, 32);
+    let mut cfg = EcoConfig::standard(135, 256, 32);
+    cfg.evo_enabled = true;
+    cfg.evo_period = 1_000_000_000;
     let mut sim = EcoSim::new(cfg);
     println!("init: detritus_sum={} veg_q8_sum={} tree_q8_sum={}", sim.world.reg_detritus.iter().map(|&v| v as u64).sum::<u64>(), sim.world.reg_veg_q8.iter().map(|&v| v as u64).sum::<u64>(), sim.world.reg_tree_q8.iter().map(|&v| v as u64).sum::<u64>());
     let gs = sim.world.grid_stats();
@@ -43,6 +45,48 @@ pub fn quick_probe() {
             }
         }
         println!("  {}", parts.join(" "));
+        let mut ps = Vec::new();
+        for s in 0..sim.catalog.species.len() {
+            if sim.catalog.species[s].is_animal() {
+                let p = sim.global_pop(s);
+                if p > 0 {
+                    let satm = if sim.sat_cnt[s] > 0 { (sim.sat_sum[s] / sim.sat_cnt[s]) as f64 / 10.24 } else { -1.0 };
+                    ps.push(format!("{}:{}@{:.0}%", sim.catalog.species[s].key, p, satm));
+                }
+            }
+        }
+        println!("  sat: {}", ps.join(" "));
+        if year == 3 {
+            for key in ["pred_wolf", "pred_eagle", "pred_fox"] {
+                if let Some(si) = sim.catalog.species.iter().position(|x| x.key == key) {
+                    let max_sp = sim.cfg.max_species;
+                    let mut regs = 0; let mut popsum = 0u64; let mut availsum = 0u64; let mut su_avail = 0u64; let mut no_prey = 0;
+                    for r in 0..sim.world.n_regions {
+                        let base = r*max_sp;
+                        let n = sim.pop[base+si] as u64;
+                        if n == 0 { continue; }
+                        regs += 1; popsum += n;
+                        let sp = &sim.catalog.species[si];
+                        let mut avail = 0u64;
+                        for &(q, pref) in &sp.prey {
+                            let nq = sim.pop[base+q as usize] as u64;
+                            let def = sim.catalog.species[q as usize].defense_q10 as u64;
+                            let eff = (pref as u64)*(1024-def.min(1024))>>10;
+                            avail += (nq*eff)>>8;
+                        }
+                        availsum += avail;
+                        if avail == 0 { no_prey += 1; }
+                        let suit = sim.world.reg_suit[base+si] as u64;
+                        su_avail += suit;
+                    }
+                    println!("  {} regions={} mean_pop={:.1} mean_avail_q8={:.1} (={:.2} prey) no_prey_regions={} mean_suit={:.2}", key, regs, popsum as f64/regs.max(1) as f64/256.0, availsum as f64/regs.max(1) as f64, availsum as f64/regs.max(1) as f64/256.0, no_prey, su_avail as f64/regs.max(1) as f64/1024.0);
+                }
+            }
+        }
+        // PFT means
+        let mut pf=[0u64;4]; let mut lc=0u64;
+        for i in 0..sim.world.n*sim.world.n { if sim.world.biome[i]!=0 { lc+=1; let q=sim.world.pft_q[i]; for k in 0..4 { pf[k]+= (q[k]>>8) as u64; } } }
+        println!("  pft: grass={} shrub={} forest={} wet={} land={}", pf[0]/lc, pf[1]/lc, pf[2]/lc, pf[3]/lc, lc);
     }
     let t0 = std::time::Instant::now();
     for _ in 0..20000 {

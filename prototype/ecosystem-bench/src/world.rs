@@ -55,11 +55,11 @@ pub const PFT_BASE: [[u8; 4]; N_BIOMES] = [
 pub const REGEN_BASE: [u8; N_BIOMES] = [0, 3, 4, 8, 8, 7, 6, 5, 10, 5];
 
 /// 月度温度偏移（×10 单位，乘纬度季节振幅 /100 得 0.1°C）。
-pub const MONTH_TEMP_X10: [i8; 10] = [-10, -7, -2, 4, 9, 10, 8, 3, -3, -8];
+pub const MONTH_TEMP_X10: [i8; 10] = [0, 6, 10, 9, 4, -2, -7, -10, -8, -3];
 /// 月度湿度偏移（0..255 尺度）。
-pub const MONTH_MOIST: [i8; 10] = [-20, -15, -5, 5, 12, 16, 14, 8, 0, -10];
+pub const MONTH_MOIST: [i8; 10] = [-5, 0, 8, 14, 12, 4, -6, -14, -18, -12];
 /// 月度光照（0..255）。
-pub const MONTH_LIGHT: [u8; 10] = [200, 210, 230, 250, 255, 255, 250, 240, 220, 205];
+pub const MONTH_LIGHT: [u8; 10] = [235, 250, 255, 250, 240, 225, 210, 205, 215, 225];
 
 /// `grazed` 每 10 tick 衰减量（04 §5.2 为 1；原型取 2 以在 50–100 年尺度上可见恢复）。
 pub const GRAZE_DECAY: u8 = 2;
@@ -516,7 +516,7 @@ impl World {
                     continue;
                 }
                 let npp_c = self.npp[(y / COARSE) * cside + (x / COARSE)] as u32;
-                let prod_cap = ((npp_c * 3) >> 5).min(255);
+                let prod_cap = ((npp_c * 3) >> 4).min(255);
                 let q = self.pft_q[i];
                 let g = (q[0] >> 8) as u32;
                 let s = (q[1] >> 8) as u32;
@@ -675,7 +675,7 @@ impl World {
                     let mf = ((self.moist[i] as u64) * light) >> 8; // 0..255
                     let gf = (255 - gz) as u64 * 4; // Q10
                     let base = REGEN_BASE[b as usize] as u64;
-                    let regen = (base * tf * mf * gf) >> 28;
+                    let regen = (base * tf * mf * gf) >> 27;
                     let nv = (self.veg[i] as u64 + regen).min(cap as u64) as u8;
                     regen_total += (nv - self.veg[i]) as u64;
                     self.veg[i] = nv;

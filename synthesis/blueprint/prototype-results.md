@@ -229,6 +229,8 @@
 
 ## render-demo 渲染基准（2026-12-17）
 
+> **扩展验证（2026-12-17 晚，B5/B8/B9/B10/B11/B12 + U24/M-10 缩放阶梯）**：见独立小节 [`prototype-results-render-ext.md`](prototype-results-render-ext.md)（48 B `WbInstance` 20k/50k、640×360 完整场景含光照/天气/UI、位图字体 500 标签、跨 GPU/后端容差、单 pass 法线光照、Bayer/雨/水面/风摆特效、0.25×–8× 缩放阶梯；含 10 章 R1 52 B 笔误与旧原型 flags 缺陷两条发现）。
+
 - **原型路径**：`prototype/render-demo/`（`README.md` 含运行方式/局限；原始数据 `results/bench_run{1,2,3}.json`、`results/summary_table.md`、`results/selftest.txt`、截图 `results/screenshot_*.png`；Bevy 对照在 `bevy-bench/` 与 `results/bevy_*.json`）。
 - **依赖与版本**：主渲染器为自研最小 2D 渲染器 **wgpu 31.0.1**（Vulkan 后端，WGSL，离屏渲染到纹理并读回，无窗口/交换链）+ `bytemuck 1`、`pollster 0.4`、`png 0.17`、`serde/serde_json 1`。对照基准 `bevy-bench`：**Bevy 0.20.1** 内置 `Sprite`（`=0.20.1`，wgpu 30.0.2，1280×720 真实窗口，`PresentMode::AutoNoVsync`，`Msaa::Off`，`scale_factor_override(1.0)`）。crates.io 经代理下载成功；**未降级为纯 CPU 软渲染**（软渲染作为无 GPU 降级基准另测）。
 - **构建**：`rustc 1.100.1 (20ddd0171 2026-11-25)`，`x86_64-pc-windows-msvc`，edition 2024，`[profile.release] opt-level=3, lto=false, codegen-units=16`。独立 target 目录（`E:\rust\target-render-demo`，8 并发）：89 个依赖 crate 约 91 s + 本 crate 4.4–5.0 s；增量重建 4.4–5.0 s；`render-demo.exe` **7,590,400 B（7.24 MiB）**。Bevy 对照：约 280 crate 首次 374 s（6.2 min，6 并发），`bevy-bench.exe` **45,291,520 B（43.2 MiB）**。
@@ -614,3 +616,74 @@
 - **完整结果（每步 6 列中位、预算对照、内存、确定性/不变量/回归种子/rehydro、12 条缺口、`[待验证]`）**：见独立小节 [`prototype-results-worldgen.md`](prototype-results-worldgen.md)（为避免并发追加冲突独立成文；本处仅留链接）。
 - **一句话实测** `[原型实测·开发机]` `[原型未迁移]`（i7-12700H/20T·Win11·rustc 1.100.1，3 次运行 × 每次 3 重复，跨 run 中位）：512²/1024²/2048² 总耗时 1T **128.8 / 526.6 / 2160.4 ms**、8T **60.4 / 234.3 / 941.3 ms**（对照预算 60/300/1200 与 25/100/450 → 1.76–2.42×）；热层 4/16/64 MiB（16 B/格）、生成期临时峰值 19 B/格（≤20 B/格预算）、稳态 5.14/20.56/80.56 MiB、峰值合计 8.89/35.56/140.56 MiB；10 个固定种子（含 135/136/3271）不变量 0 违规 0 修复；同种子双实例逐字节一致、1T==8T、`world_hash` 稳定；`rehydro_full` 堵河恢复逐字节一致（244–374 ms，超 60 ms 全图预算）。
 - **结论要点**：超标主因是每格 fBm/noise（1024² 1T：detail 118.7 ms/23%、moist 75.9、biome 70.4、flux 57.5）与串行段（8T 下 flood+rivers+erosion+write+sites+coast ≈122 ms > 100 ms 预算）；草案用 Priority-Flood 洪泛父节点 `out` 作流向在平地退化（512² 河道 11%→修正为 `(spill,rank)` D8 最陡下降后 4.9%）；另发现展宽缺宽度类/可成环、`rock==0` 海格、陆地占比 406→518‰、step 9/11 循环依赖、`sweep_line` 8 格收敛不可靠、`RiverClass` 量化错配、矿脉 23% 不稀疏、Atoll 闭合环巨型湖、`season_amp u8` 装不下 1000‰ 等 12 条缺口（详见独立小节与 INBOX）。
+
+## render-demo 扩展验证（B5/B8/B9/B10/B11/B12 + U24/M-10 缩放阶梯；2026-12-17 晚）
+
+- **原型路径**：`prototype/render-demo/`（`README.md` §10；新增 `src/{ext,ext_suite,font,tolerance}.rs`、`src/shader_ext.wgsl`、`scripts/summarize_ext.py`；结果 `results/render-ext_run{1,2,3}.json`、`results/render-ext-zoom_run{1,2,3}.json`、`results/render-ext-summary.md`、`results/ext_selftest.txt`（9/9 PASS）、截图 `results/screenshot_{pbr_lighting,weather_fx,ui_500,fullscene}.png`、`results/ext_shots/fullscene_{run1..3,dx12_run*,soft_run*}.png`）。
+- **完整结果（表格、逐阶段容差、缩放阶梯、4096² 可行性、回写建议、`[待验证]`）**：见独立小节 [`prototype-results-render-ext.md`](prototype-results-render-ext.md)（避免并发追加冲突；本处仅留链接与一句话摘要）。
+- **一句话实测** `[原型实测·开发机]` `[原型未迁移]`（3 次中位，RTX 3060 Laptop / Vulkan / wgpu 31.0.1；机器处于 32 并发负载）：**B5** 48 B `WbInstance`（`size_of==48` 编译断言）20k 单批 GPU 合计 P95 **0.188 ms** / 串行 P95 2.24 ms；20k 按 4096 拆批 9 draws 0.200 ms / 1.55 ms；50k 0.415 ms / 3.38 ms（17 draws 0.390 / 2.88）；与旧 48 B 管线 0/921,600 像素差。**B8** 640×360 完整场景（20k 精灵+3 层瓦片+法线光照+雨/雾/抖动/水面+UI 120 标签，12 draws）GPU 合计 P95 **0.281 ms**、串行 P50/P95 **1.49/2.03 ms**（16.6 ms 余量 8×/59×）；5k 为 0.139 ms / 1.07 ms；同 GPU DX12 0.312 ms；WARP 软适配器 381/410 ms（单列，不达标）；**集显 `[未能验证]`**（无 IntegratedGpu 适配器）。**B9** 代码生成位图字体（8/16 px 单页 196,608 B=0.188 MiB）500 标签：UI 构建+提交 P95 **0.426 ms ≤1 ms**、GPU UI 0.025 ms、6,563 实例/2 draws。**B10** 同 GPU 同后端 3 次独立进程 PNG md5 全同（0 差异）；Vulkan vs DX12 基础+光照 0 差异、含 FX 1.21% 像素超 ±2（maxCh 74、MAD 0.332、maxΔE 31.9）；WARP 基础 maxCh 1、含 FX 6.95%（MAD 2.71）→ 容差目录须按 (GPU, 后端, 驱动) 三维、FX 阶段单列、软渲染单列。**B11** 单 pass 法线光照（环境+太阳+2 点光）光照 pass 0.009 ms、MRT 场景 +0.11 ms、GPU 合计 +0.119 ms；点光区亮度比 1.31；纹理合计 14.72 MiB ≤128 MiB、单 pass ✓。**B12** 1 个全屏 FX pass（Bayer 4×4 抖动+水面扭曲+雨+雾）0.009–0.010 ms、合计 +0.011 ms、风摆 ≈0；显示时钟+hash 派生 RNG。**U24/M-10** 0.25×–8×：全档 RT GPU 合计 P95 ≤0.12 ms、串行 P95 ≤1.5 ms；4× 近景 20k 世界仅 **19 精灵/84 瓦片/206 三角形**可见；锚点不吸附漂移 3.1e-5 世界像素、吸附 ≤1.07 虚拟像素；相机更新 4 ns；整数档 1/2/3/4/6/8 严格像素对齐，非整数档 0.25/0.5/0.75/1.5 最近邻宽窄交替；4096² 地图渲染层 `[推算]` 可行，需 32×32 块可见集索引 + 脏块重建。
+- **发现**：① 10 章 R1 §3.4 的 48 B 结构体片段实为 52 B（含 `pad`，缺 size/layer）；② 旧原型 `Instance.flags`（offset 38）未接线，旧 shader 把 `sort_key` 低 32 位 bit0（=id&1）当 flip，`vx<0` 从未生效；③ 跨后端差异全部来自程序化 FX pass 的浮点敏感阈值，基础渲染/光照跨后端逐像素一致（WARP maxCh≤1）。
+
+## artqa-pipeline 美术生成/质检/图集原型（2026-12-17）
+
+- **原型路径**：`prototype/artqa-pipeline/`（纯 JS ESM、**零 npm 依赖**、Node v24.11.1；`tools/lib/{palette,prng,color,png,artgen,artqa,packer,loader,fsutil}.mjs`、`tools/{artgen,artqa,pack_atlas}/cli.mjs`、`tools/{make_bad_fixtures,ci_demo,bench,median}.mjs`；`jobs/sample-jobs.json`；`tests/*.test.mjs` **53 测试全过**；`results/run{1,2,3}.txt|json` + `median.{txt,json}`；`out/` 小样本 232 帧 + 17 个坏夹具；`README.md` 含 CLI、Q1–Q17 表、发现与局限）。`[原型实测·开发机]` `[原型未迁移]`。
+- **硬件/运行时**：`12th Gen Intel(R) Core(TM) i7-12700H`（14C/20T）/ 15.8 GiB / Win11 10.0.26100 / Node v24.11.1（V8 13.6，单进程；测试期间有背景负载，run1 偏慢约 2×，表中取 3 次中位）。PNG 编码用 `node:zlib` deflate L9（容器/CRC32 自写；另有纯 JS stored-block 模式）；Pillow 13.0.0 交叉验证可读且 atlas 裁剪与源帧逐像素一致。
+- **命令与口径**：
+  - 生成：`node tools/artgen/cli.mjs run --spec jobs/sample-jobs.json --out out`（lint + 预算门 + `spec_hash` 幂等 + raw 追加式 take + `rejected/`）；样本 = 16×16 瓦片 8 地形×4 变体=32 帧 + 32×32 生物 4 种×4 方向×3 动画×4 帧=192 帧 + 32×32 图标 8 帧 = **232 帧**；`content_hash` 3 次运行一致。
+  - 检查：`node tools/artqa/cli.mjs check --jobs out/jobs.json --report out/report.json`（Q1–Q17，硬/警分级，`ARTQA Qxx <asset> <expected> <actual>`，退出码 0/1/2）。
+  - 打包：`node tools/pack_atlas/cli.mjs pack --jobs out/jobs.json --out out/atlas --page 2048 --algo skyline`（skyline/shelf、多页 POT、gutter/border 2、禁旋转/裁剪、`atlas.json`+`atlas.ron`+`art.lock.json`+`atlas_report.json`、逐帧 roundtrip、预算校验）。
+  - 门禁演示：`node tools/ci_demo.mjs`（6/6：clean 通过；坏帧/漏图/超预算/lint 均按预期退出 1）；坏夹具：`node tools/make_bad_fixtures.mjs`（17 例，`out/bad/expected.json` ↔ `out/bad/report.json` 全部检出）。
+  - 基准：`node tools/bench.mjs --label runN --json results/runN.json` ×3 → `node tools/median.mjs`。
+
+### 结果表（3 次中位；`results/median.txt`）
+
+| 基准项 | 规模 | 实测耗时（中位） | 备注 | 硬件 |
+|---|---|---|---|---|
+| **生成** | 样本 232 帧 | **38.6 ms** | 瓦片 32 + 生物 192 + 图标 8；3 次 40.1/38.6/27.2 | i7-12700H/20T · Win11 · Node 24.11.1 |
+| PNG 编码（全帧） | 样本 232 帧 | 40.4 ms（50.5 KiB） | `node:zlib` deflate L9；单帧 PNG 编码 | 同上 |
+| 写盘（文件级） | 样本 232 帧 | 197.7 ms | NTFS 小文件写盘为主（232 文件） | 同上 |
+| artqa 文件级检查 | 样本 232 帧 | **170.4 ms**（0 error / 0 warn） | 解码 232 PNG + Q1–Q17 全检 | 同上 |
+| 打包 skyline@2048 | 样本 232 帧 | 23.7 ms + validate 3.3 ms | 1 页，利用率 5.1%，16 MiB，atlas PNG ≈30 KiB | 同上 |
+| **生成** | N=300 合成 | 12.1 ms | T0 4×34 + T1 5×18 + T2 11×7 截 300 帧 | 同上 |
+| PNG 编码 | N=300 | 23.2 ms（50.6 KiB） | 同上 | 同上 |
+| 写盘 | N=300 | 211.6 ms | 300 个小文件 | 同上 |
+| artqa 文件级检查 | N=300 | **138.0 ms**（0/0） | 读盘+解码+全检 | 同上 |
+| 打包 skyline / shelf @2048 | N=300 | 9.9 / 10.8 ms + validate 1.9 ms | 1 页，利用率 4.2% | 同上 |
+| 文件级 CI 合计 | N=300 | **446.6 ms** | gen+png+write+check+pack+atlas png+validate | 同上 |
+| **生成** | **N=4060 合成**（40×34@32×32 + 80×18@16×12 + 180×7@16×16） | **68.9 ms** | 1.99 M px 帧面积；含 2px gutter cell 2.34 M px | 同上 |
+| PNG 编码 | N=4060 | **190.2 ms**（0.64 MiB 合计） | 4,060 帧 PNG 总字节 0.64 MiB | 同上 |
+| artqa in-memory 检查 | N=4060 | **107.4 ms**（0 error / 0 warn） | 全 Q1–Q17（含 ΔE76 漂移、接缝、脚线、循环、唯一性） | 同上 |
+| 打包 skyline@2048 / shelf@2048 | N=4060 | **87.0 / 84.7 ms** + validate 28.6 / 17.4 ms | 1 页，利用率 47.5%，16 MiB | 同上 |
+| 打包 skyline@1024 / shelf@1024 | N=4060 | 81.8 / 86.2 ms + validate 24.6 / 15.9 ms | 3 页，均值 63.3% / 峰值 87.9%，12 MiB | 同上 |
+| 打包 skyline@4096 / shelf@4096 | N=4060 | 86.9 / 86.1 ms + validate 18.9 / 20.8 ms | 1 页，利用率 11.9%，64 MiB | 同上 |
+| 端到端（gen+png+check+pack@2048+validate） | N=4060 | **471.0 ms** | 3 次 1002.8 / 471.0 / 459.5（run1 受背景负载） | 同上 |
+| RSS（阶段后） | N=4060 | 278.6 MiB | heapUsed ≈16.5 MiB | 同上 |
+
+- **内容哈希 3 次运行一致**：`sample` / `n300` / `n4060` 均 `true`；`n4060 content_hash = sha256:3c01c471595b470d577dd714867b1a657395be0874f9b4705635f03e7366c2c7`。
+- **坏夹具检出**：17/17 被检出（硬错误：Q1-size、Q2-colors/palette、Q3-alpha/rgb/edge、Q4-coverage、Q7-seam、Q11-drift、Q12-footline、Q14-duplicate、Q15-dir/event、Q16-anchor、Q17-missing/extra/count；仅警：Q5-outline、Q13-loop）；`ci_demo.mjs` 6/6 门禁按预期（clean 退出 0；坏帧/漏图/lint+超预算退出 1）。
+
+### 4,060 帧图集打包（与 25 章 §9.1/§9.3 对照）
+
+| 页规格 | 页数 | 利用率 max / mean | 纹理内存 | 档位预算 | 单页 atlas PNG 合计 | 打包耗时（skyline 中位） |
+|---|---:|---|---:|---|---:|---:|
+| 1024² | **3** | 87.9% / 63.3% | 12 MiB | low 16 MiB ✓ | 0.11 MiB | 81.8 ms |
+| 2048² | **1** | 47.5% / 47.5% | 16 MiB | high 128 MiB ✓ | 0.11 MiB | 87.0 ms |
+| 4096² | 1 | 11.9% / 11.9% | 64 MiB | high 128 MiB ✓ | 0.15 MiB | 86.9 ms |
+
+- 帧面积 1.99 M px；含 2px gutter cell 面积 2.34 M px（2048² 单页 cell 理论上限 56%，实测 47.5% = cell 面积 85%）。
+- **25 章 §9.1「≈2.6 M px ≈1.5–2.5 页 2048²」对本合成 4,060 帧偏保守**：实测 1 页 2048² 即可（47.5%）；若按 ≥75% 利用率目标，1024²×3（均值 63.3%、峰值 87.9%）或与基线资产（7,600–9,600 帧）合并填满 2048² 更合理；4096² 单页利用率仅 11.9%，支持 25 章「high 用 3×2048² 而不用 4096²」（Q-25-01）。
+- 规整同尺寸分组负载下 skyline 与 shelf 页数/利用率相同（1024² skyline 略快 81.8 vs 86.2 ms）；混合尺寸/真实内容需复测。
+
+### 对蓝图（25/14 章、I5/R4）的结论
+
+1. **可行性与性能**：4,060 帧全链路（生成→PNG→检查→打包→roundtrip 校验）Node 单进程中位 **471 ms**；文件级 300 帧 CI 447 ms（其中写 300 个小文件 212 ms 为主）。`make art-check <30 s`（25 §10.3）在 artqa/pack_atlas 侧余量 >50×；真实成本将来自 Aseprite 导出、真实注册表校验与截图回归。
+2. **门禁口径缺口（已记 INBOX）**：① Q7 接缝比在 16×16 上统计噪声大（周期噪声下 4/32 瓦片 1.20–1.48，紧贴 1.5；加 1px 边缘归底后恒 0）→ 建议 25 章明确「外圈 ≥1px 同色环」或在 2×2 平铺图上统计；② Q11 建议按 `paletteShared ≥0.75 且 foreignPixelRatio ≤0.15`（像素加权），眨眼帧丢 ink 色时集合 Jaccard 仅 0.83；③ Q14 精确重复帧应限定同 `(group,anim,dir)`（idle/walk 帧 0 跨动画可像素相同）；④ `w` 方向按任务书生成 4 向、以 `flip_of` 声明 + 像素==hflip(e) 零告警，`--no-w` 严格模式报 48 错（25 章 ART-T16 不落盘 `w`）；⑤ Q17 仅覆盖 manifest↔文件，注册表↔图集三向覆盖（ART-T18）待真实 RON 解析；⑥ Q6 孤立噪声 5% 对 16×12 小精灵偏紧（渐变明暗易 6–7%，行/列色带后 0%）。
+3. **`artgen` 最小门禁可迁移**：`spec_hash` 幂等 + raw 追加式 take + `rejected/` + prompt 禁词/尺寸/商业游戏名 + `check_cost` 预算门（模拟 `count×$0.01`）均按 25 §6.5/§8.6 落地；真实后端还需 `task_id` 落盘轮询、`style_lock` refs 非空与 `ArtAssetRecord`（`human_edit_ratio`/AI 比例）生成。
+4. **工程注意**：Windows 本机 E: 盘 `fs.rmSync({recursive:true})` 静默失效（返回成功但文件仍在），Node 工具清理须手动 unlink/rmdir（`fsutil.rmrf` 已处理）；自写 PNG + `node:zlib` 产物可被 Pillow 13.0.0 读取；2048² 图集 PNG 仅 0.03–0.11 MiB（远低于 4 MB/页上限）。
+
+### [待验证]
+
+- 真实像素美术（非几何占位）在 4,060 帧规模下的色数分布、PNG 压缩率、打包利用率与 2px gutter 损耗；含 T0 16×24 人物、变体、trim、法线与 group 同页硬约束后的页数（建议在首个真实 content drop 复测）。
+- 迁移 Rust（`wb_render --features artqa` / `tools/art/pack_atlas`）后的耗时/内存与 `aseprite-loader`/json-hash 解析、`art_manifest.json`（`ArtAssetRecord`/`human_edit_ratio`/AI 登记比例）、`species_art.ron` 等注册表三向覆盖（ART-T18）、`icon_check` 五道门/对比度/色盲、截图回归（ART-T10/T26）。
+- CIEDE2000 替代 CIE76 ΔE 的漂移判定差异；索引色 PNG / oxipng 再压后单页 PNG 大小；`atlas.ron` 由真实 RON 解析器对拍。
+- 空闲机复测（本轮 run1 受背景负载约 2× 波动）；真实 `artgen` 后端（Retro Diffusion/PixelLab）的 `check_cost` 延迟、`task_id` 轮询与预算门实测。

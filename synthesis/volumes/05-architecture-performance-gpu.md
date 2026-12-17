@@ -907,30 +907,32 @@ wb_headless replay --save-every 400 --resume --compare-hash
 |---|---|---|---|---|
 | 内核存储 | 显式 SoA + 世代槽位 + 分域列式表 + 稀有旁表 | 运行时 ECS 作数据库 | Actor 内核 / 编译期拼装 | D-03；重访三条触发见 §2.3 |
 | 调度 | 8 阶段（+`Publish` I/O 子步）+ `SystemId` §2.2 总表 + 启动期依赖断言 | 声明式拓扑（SS14/Thrive 式） | 事件驱动/月步进/跳期（Worlds 式） | 阶段数 <30 固定表足够；宏观层用分频+时间轮；跳期仅宏层且须补偿（专题 05 冲突 05-1） |
-| 确定性口径 | L1 同构建×同平台×同种子×同命令×同线程数×同 `data_hash` 逐字节一致（基线）；线程无关（1T/8T 同哈希）作为 L1 门禁子项 | L2 跨平台（查表/钉版 libm）渐进 | L3 全定点（仅热点/失败时） | D-02；〔R0:C-04/GATE-03〕；L1 是首版硬门禁，L2 不阻塞主线 |
+| 确定性口径 | **`DetL1`** 同构建×同平台×同种子×同命令×同线程数×同 `data_hash` 逐字节一致（基线）；线程无关（1T/8T 同哈希）作为 `DetL1` 门禁子项 | `DetL2` 跨平台（查表/钉版 libm）渐进 | `DetL3` 全定点（仅热点/失败时） | D-02；〔R0:C-04/GATE-03、C-02/HASH-01 规则⑥〕；`DetL1` 是首版硬门禁，`DetL2` 不阻塞主线；模拟档位写 `LOD0–LOD3`、测试层写 `T0–T9` |
 | 倍速 | 每帧多跑整数刻 + 批上限 + 欠账钳制 + 如实报告 | 放大 dt/TimeScale（Thrive/Veloren） | 跳时间/日期跳跃（Worlds/dfhack） | 规则层只允许 A；B 仅纯表现；C 仅宏层 |
 | 切片预算 | 固定工作量（节点/瓦片/条数、元素格、评估次数、请求条数） | 墙钟毫秒（SS14 3 ms；仅验收目标/降级触发/遥测） | 工作线程后台切片 | 〔R0:R0-DEC-13〕；裁决 R9；墙钟不决定单步结果 |
 | 并行 | 只读阶段固定分区 + 私有缓冲 + 有序合并 | 工作线程写世界 | GPU 计算权威 | 专题 11 冲突 1；前两者只留“只读→私有缓冲→发布副本” |
-| 活跃/离屏 | 活跃块精算 + 积分 + LOD 四档（只看模拟状态） | 每 tick 全量 | 相机 LOD（rim-rs） | D-02/C-03；积分须等价测试；相机 LOD 违反铁律 R12 |
+| 活跃/离屏 | 活跃块精算 + （`INTEGRATE` 默认关；DA-11 严格等价通过才启用，fallback=`DeferredSettlement`）+ 模拟档位 `LOD0–LOD3`（只看模拟状态） | 每 tick 全量 | 相机 LOD（rim-rs） | D-02/D-02r、C-03；〔R0:C-02/SYS-0018、C-04/GATE-04、R0-DEC-15/19〕；相机 LOD 违反铁律 R12 |
 | GPU | 视觉层（渲染/光照/视觉粒子/覆盖层）+ CPU 权威 | GPU 常驻权威 + 零拷贝（ALIEN） | 混合回读（Sandspiel） | A-02/D-03；独立落沙模式可另立 crate |
-| 联机 | 主机排序确定性锁步（P2）+ 快照 cut-over + Epoch | 服务端权威状态同步/权威主机镜像 | 预测回滚（SS14 式） | D-04；不做 P2P 与预测回滚；B 仅备选/观战 |
+| 联机 | 主机排序确定性锁步（P2；门控见 `C-03/NET-01`）+ 快照 cut-over + `Epoch: u64` + 按档 `max_snapshot_bytes` | 服务端权威状态同步/权威主机镜像（跨平台/非确定/Mod 房合法回退路线；`Authority` 可切换） | 预测回滚（SS14 式） | D-04/D-04r；〔R0:C-03/NET-01、R0-DEC-16〕；不做 P2P 与预测回滚 |
 
-### 11.2 开放项、待验证与需主进程/R2 处理事项
+### 11.2 开放项、待验证与需主进程/R2 处理事项（R0 v0.3 口径）
 
-以下条目不是“推翻裁决”，而是 R0 v0.2 生效后仍缺输入、待实测或需 R2 统一的事项（已同步 `INBOX.md`）：
+以下条目不是“推翻裁决”，而是 R0 v0.3 生效后仍缺输入、待实测或需 R2 统一的事项（已同步 `INBOX.md`）：
 
-1. **预算口径已按 R0 v0.2 对齐，残余待同步项**：D-10 指定的唯一性能数字来源 `PERF_BUDGET.md` 已存在（v1.0；v1.1 同步 R0 v0.2 进行中）；EV-P01…P16 已入 `evidence-ledger.md` v1.1 §7.2（旧“§8”叫法作废）；GAP-P17 已由〔R0:C-04 §4.2.1〕关闭；GAP-P15（元素层 0.50 ms、2048² 2b 1.50 ms）与 GAP-P18（整机基准）待实测。需 R2 复核 13/09/11 章的 planning 0.80（0.30+0.50）、PathQueue 1.0 峰值上限与 2b 0.50 纳入 2a+2b。
-2. **8 阶段与旧九行预算的统一**：〔R0:C-02/STAGE〕已把 8 阶段 + `Publish` I/O 子步定为唯一口径，旧 PB §3.3/草案 13 §1.4 九行（含 planning 1.00、commit 0.60 等）deprecated；本册已改写，建议蓝图 02/13 在 R2 同步删除旧阶段表述与旧数字。
-3. **草案 02 §2 依赖箭头与 R0 §3.1 冲突（文档级）**：草案旧箭头暗示 `wb_render→wb_save→wb_sim`；〔R0:C-03/CRATE-*〕已冻结 13 active + reserved `wb_script`、无 `wb_engine/wb_replay/wb_testkit`、`wb_save` 不依赖 `wb_sim` 实现（经 `SaveSectionProvider`）；建议 R1/R2 同步修订草案 02 §2，并在 09/13 章同步 `wb_save` 依赖。
-4. **积分推进的等价性尚无实测**：〔R0:C-04/GATE-04〕/D12-08 要求“积分补结==逐步精算”，但 `prototype-results` 仅证脏块跳过/并行/全量逐字节一致（EV-P16）。在等价测试（含 D9 镜头/热块不变性、补结误差界入档）通过前，建议默认档先只启用“脏块跳过 + 分频”，积分层 P2 再开；需主进程确认“默认档是否允许先关积分”。
-5. **实测数字的环境条件不可复现**：`prototype-results` 的测试机有约 50% 背景负载且 run2 出现尖峰，若干项标 `[波动]`；render-demo 为离屏无呈现/非 Bevy（另含 Bevy 对照）。在空闲机按草案 13 §12 复测并形成基线 JSON 之前，表 M-01…M-10 与 render-demo 数字只能作量级判断（`[原型未迁移]`），不能作为验收阈值。
-6. **`tick` 奇偶依赖与块尺寸的放大效应**：EV-P03 提示“每变化 1 块 ≈ 多算 18 块”；建议元素/火/水规则改静态方向偏好（按格哈希）或只唤醒受影响边界邻块，并把 16×16 vs 32×32 块纳入对比 `[待验证]`（GAP-P08）。该项影响活跃块预算与 2a 峰值 0.60 ms，建议排进 P1 性能专项。
-7. **元素层/粗格场预算（2b）与 2a 的边界**：〔R0:C-04/STG-2B〕的 0.50 ms 峰值与 ENV-02 的活跃元素格 ≤64,000/tick、粗格 ≤16,000/tick 为 `[推算，待实测 GAP-P15]`；若 19 章实测超出，走 R0 变更流程（不改行号）而非在章内另调数。
-8. **人口术语统一**：〔R0:C-04/TIER-*〕已定小/默认/大档为“统计群体（单位）”5,000/20,000/80,000，仅压力档为“抽象人口”200,000（显式标注）；本册已改。建议 02/04/08/13 章同步，避免“抽象乡民”旧词残留。
-9. **联机快照的 `total_bytes` 上限与重连时长换算**：专题 14 建议 `total_bytes ≤ 512 MiB`，远宽于各档存档上限（2/8/32/64 MiB）；建议在 `PERF_BUDGET.md` 中按档位给出 `max_snapshot_bytes`，并把 48 KiB 分块/每 tick 2 块/120 s 超时换算成各档最坏重连时长；`IntentEnvelope` 归 `wb_net` 内部类型，建议 R2 在 23/wb_net 章登记（不占用 C-03/TYPE-01…22）。
-10. **render-demo / render 数字的登记与引用**：`prototype/render-demo` 已出结果，EV-P17…P24 已在 `evidence-ledger.md` v1.2 分配号、逐项 fixture/test 与“允许使用章节”待台账维护者收口；在收口前，10/13/本册只保留 R0 门槛（16.6 ms、≤1.5 ms、≤8.8 ms、≤5,000 可见、≤2.5× 过绘、≤128 MiB 纹理）并标 `[待实测 GAP-P02]`。
-11. **`wb_script` 状态回填**：I-01 裁决 B adopted、C-lite deferred；本册已把 `wb_script` 从 active/可选列表移为“保留名、不创建”，`wb_sim` 阶段 4 的脚本入口仅为 `wb_api` 端口预留（`C-02/SYS-0004`、`C-04/BUD-SCRIPT`）。若后续 C-lite 重访通过，再按 R0 变更流程恢复预算键与门禁。
-12. **R0 的 `C-04` 常规/峰值两列尚未在 `wb_headless bench` 实测验证**：`GATE-09` 待激活（`wb_headless bench` 未建）；M13 以空闲机复测落基线 JSON，再由主进程回填 `PERF_BUDGET.md` 与 R0 预算（不改行号）。
+1. **数字来源已按现行版本对齐**：R0 `CONTRACTS-R0.md` 现行 **v0.3**；`PERF_BUDGET.md` 现行 **v1.1**（已落盘；实测数字与口径唯一来源）；`evidence-ledger.md` 现行 **v1.2**（§7.2 已登记 EV-P01…P35：sim-core EV-P01–P16、render-demo EV-P17–P24、script-bench EV-P25–P28、content-schema EV-P29–P32、pixelfx EV-P33–P35）；GAP-P17 已由〔R0:C-04 §4.2.1〕关闭、GAP-P21（Move 0.40 ms vs 0.47 ms）已按 ≤~8,500 具名移动/tick 关闭；GAP-P15（2b 0.50 ms、2048² 2b 1.50 ms）与 GAP-P18（整机基准）待实测。需 R2 核对 13/09/11 章与 PB v1.1 口径一致（planning 0.80、PathQueue 1.0 峰值上限、2b 0.50 纳入 2a+2b）。
+2. **8 阶段与旧九行预算的统一**：〔R0:C-02/STAGE〕已把 8 阶段 + `Publish` I/O 子步定为唯一口径，旧 PB §3.3/草案 13 §1.4 九行（含 planning 1.00、commit 0.60 等）deprecated 且 PB §3.3 v1.0 旧数只可引 EV-P；本册已改写，建议蓝图 02/13 在 R2 同步。
+3. **草案 02 §2 依赖箭头（文档级）**：旧箭头暗示 `wb_render→wb_save→wb_sim`；〔R0:C-03/CRATE-*〕已冻结 13 active + reserved `wb_script`、无 `wb_engine`/`wb_replay`/`wb_testkit`、`wb_save` 不依赖 `wb_sim` 实现（经 `SaveSectionProvider`）；`wb_render` 是否拆 Bevy 子 crate 仍 `[待验证]`（〔R0-OPEN-12 类/Q12〕）。建议 R1/R2 同步修订草案 02 §2。
+4. **积分推进（`INTEGRATE`）**：〔R0:C-02/SYS-0018、C-04/GATE-04、R0-DEC-15〕已裁决—默认 `enabled=false`；仅 **DA-11 严格等价（补结与逐步精算同 tick `world_hash` 相等）** 通过后启用；未通过 fallback=`DeferredSettlement`（同函数固定工作量分帧）；误差界只作观测、不得替代 D9 哈希相等。残余工作：实现 DA-11 与 D9（镜头/热块不变性）测试并写入 CI；R2 同步 03/13/02 章。
+5. **实测数字的环境条件**：sim-core 测试机约 50% 背景负载、run2 尖峰、若干项 `[波动]`；render-demo 为 RTX 3060 Laptop·Vulkan·wgpu·离屏无呈现·非 Bevy（另含 Bevy 对照）；script-bench 为单机/内存实例口径。三组均已登记 EV-P，但逐项 fixture/test 与允许使用章节仍待台账绑定（`[原型未迁移]`）；空闲机按草案 13 §12 复测并形成基线 JSON 之前，表 M-01…M-10 与 EV-P17…P28 数字只作量级判断，不作验收阈值（GAP-P18）。
+6. **`tick` 奇偶依赖与块尺寸的放大效应**：EV-P03 提示“每变化 1 块 ≈ 多算 18 块”；建议元素/火/水规则改静态方向偏好（按格哈希）或只唤醒受影响边界邻块，并把 16×16 vs 32×32 块纳入对比 `[待验证]`（GAP-P08）。该项影响活跃块预算与 2a 峰值 0.60 ms，排入 P1 性能专项。
+7. **2b 元素/粗格场预算与 `CELL=4`**：〔R0:C-04/STG-2B〕0.50 ms 峰值、ENV-02 活跃元素格 ≤64,000/tick、粗格 ≤16,000/tick 为 `[推算，待实测 GAP-P15]`；`SYS-0013 AIR` 的粗格 `CELL=4`（1024²→256²）v0.3 冻结，16×16 瓦片粗格列为 Phase 2 重访（走变更流程）；若 19 章实测超出，走 R0 变更流程而非章内另调数。
+8. **人口术语与 LOD 命名**：〔R0:C-04/TIER-*〕小/默认/大档为“统计群体（单位）”5,000/20,000/80,000，仅压力档“抽象人口”200,000（显式标注）；本册已改。v0.3 起确定性分级写 `DetL1/DetL2/DetL3`、模拟档位 `LOD0–LOD3`（`Loaded/Settled/Periphery/Background`）、测试层 `T0–T9`；建议 02/04/08/13 章同步并保留别名注。
+9. **联机快照/重连口径已冻结（剩余为协议回归）**：〔R0:C-03/NET-01〕冻结按档 `max_snapshot_bytes` 与重连超时 2 MiB/30 s、8 MiB/30 s、32 MiB/90 s、64 MiB/180 s（`total_bytes ≤ max_snapshot_bytes`，**不再用 512 MiB**）；`D` 可配 1–4 默认 2；`Authority` 可在 `Lockstep ↔ AuthoritativeHost/StateSync` 切换，Mod 不一致/非确定房间自动回退；“50,000 缓冲/120 s”仅作 `[参考 34/待实测]`。`IntentEnvelope` 归 `wb_net` 内部类型（23 章 §1–§2 已登记），不占 C-03/TYPE-01…22。
+10. **render-demo 已登记，剩余渲染项**：EV-P17–P24 已入 ledger v1.2 与 PB v1.1（B4 内置 Sprite 20k 未达、自研实例批次达；离屏无呈现、非 Bevy）；B10 截图逐像素/B11 像素吸附/集显/端到端呈现/UI 中文/真实阴影仍 `[待实测 GAP-P02]`，正式门禁待 `wb_app`/GATE-12。过绘分档 low/medium ≤2.5×、high ≤10×（T-04）；10/15 章“视野内/镜头内”LOD 措辞由 R2 按 `RENDER-05/06` 回改。
+11. **`wb_script` 与 script-bench**：I-01 B adopted、C-lite deferred；`wb_script` 保留名不创建；script-bench 已实测（EV-P25–P28），**0.4 ms 仅为 M-05 的 P3 条件预留、非当前契约值**（当前 `BUD-SCRIPT=0`）；重访时 `OnThink/OnEvent/OnSpawn/OnDeath` 决策边界超出 C-04 四类扩展，需新裁决（〔R0:C-04/GATE-13、BUD-SCRIPT〕）。
+12. **R0 `C-04` 常规/峰值两列待 `wb_headless bench` 实测验证**：GATE-09 待激活（`wb_headless bench` 未建）；M13 以空闲机复测落基线 JSON，再由主进程回填 `PERF_BUDGET.md` 与 R0 预算（不改行号）；GAP-P18 关闭前不得宣称达标。
+13. **`BlockPresence` 768 B/chunk 口径待 PB/13 同步**：16×u64/块/层×6 层＝768 B/chunk ⇒ 1024² 768 KiB、2048² 3 MiB（CH-09/`prototype-results.md` 校正；旧“96 B/chunk/96 KiB”口径作废）；本册 §5.2/§5.5 已改，PB §3.1 与 13 章待同步（R2）。
+14. **I-02 B0 已回填**：权重/效用/参数表作为数据机制（离线调参→可读 RON `weights.ron`→纯 Rust 确定性求值＋可解释理由；无新 crate、无推理框架；B1/C deferred、D rejected）已写入本册 §3.5 CRATE-03；03 章 §482 有完整节可互引；R2 核对模板与 `content_hash` 接入。
 
 ---
 
@@ -944,7 +946,7 @@ wb_headless replay --save-every 400 --resume --compare-hash
 |---|---|---|---|---|
 | M1 | 建 workspace 与依赖门禁 | `wb_core/wb_data/wb_world/wb_path/wb_api/wb_sim/wb_save/wb_headless` 骨架；§3.5 依赖表；CI `cargo tree` 白名单；`wb_sim` 零 Bevy/零 IO/零脚本 VM | `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`；`02-gaia-maker:src/planet/mod.rs:135` | 0.5–1 人日；低 |
 | M2 | `wb_core::Table` + `PermId/Handle` + `OrderKey` + `SystemId` 总表 + 类型登记簿 | 分域列式表骨架、延迟压实、`id_to_slot` 只查不迭代；`size_of::<TerrainBase>() == 16`、`align_of == 4` 与 `offset_of!` 断言（〔R0:C-01/INV-01〕）；`SystemId` §2.2 总表只追加 | 研究稿 §2.1/§1.4；〔R0:C-01/K-04、C-02/SYS-*〕；`17-project-alice:.../system_state.cpp:4937` | 2–3 人日；中（列同步易错） |
-| M3 | 固定 10 Hz 时钟 + 双时钟 + 命令队列 + 8 阶段骨架 + 三缓冲发布 | 按 §3.6/§4.1 骨架；`Command{seq, commit_tick, issuer}`；`advance()` 批上限/欠账钳制/实测倍率；`ArcSwap` 发布 `PublishedFrame` | `06-rim-rs:.../sim.rs:654`、`:729`；`01-ashfolk:src/simulation/simulation.ts:45-46`；`13-widelands:src/logic/game.cc:850` | 4–6 人日；中 |
+| M3 | 固定 10 Hz 时钟 + 双时钟 + 命令队列 + 8 阶段骨架 + 三缓冲发布 | 按 §3.6/§4.1 骨架；`Command{seq, commit_tick, issuer, kind}`（TYPE-15；`Issuer` 承载来源）；`Intent`（TYPE-14）白名单；`advance()` 批上限/欠账钳制/实测倍率；`ArcSwap` 发布 `ViewSource` 只读帧（`WorldView`/`FrameDelta`） | `06-rim-rs:.../sim.rs:654`、`:729`；`01-ashfolk:src/simulation/simulation.ts:45-46`；`13-widelands:src/logic/game.cc:850` | 4–6 人日；中 |
 | M4 | `wb_api` 纯类型契约 v1（只依赖 `wb_core`） | `FrameDelta/ViewSource/WorldView/PowerOp/PowerHandler/Receipt/RefuseReason/FxEvent/OverlayLayer/Tool/Pickable/DebugPanel/Observation/Intent/Command/CommandBatch/StateHash/SnapshotSource/SaveSectionProvider/HookHost`（〔R0:C-03/TYPE-01…22〕）；`WB_API_VERSION` 兼容测试 | D-03/D-09；`19-citybound` 语义下行思路；`16-veloren:common/src/rtsim.rs:235` | 2–3 人日；低 |
 | M5 | 分频注册表 + 哈希错峰 + 时间轮 | `wb_data` 的 `freq.ron`（〔R0:C-02/FREQ〕）；`due()` 纯函数；**4096 桶** + overflow + `(due_tick, category, serial)` 排序；段 16C `ScheduledOp` 重建；自动存档排时间轮 | `06-rim-rs:.../sim.rs:1356`；`13-widelands:src/commands/cmd_queue.h:28`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` | 3–4 人日；中 |
 | M6 | 活跃块 + 脏块 + 相位分组存储（先不启用积分或带等价测试） | `Chunk.dirty/revision/SimMode/last_tick`；hot 判定只看模拟状态；相位桶连续存放；D9 不变性测试 | 草案 13 §4；`prototype-results.md` 结论 1/8；`01-ashfolk:src/world/cell-set.ts:3` | 3–5 人日；中 |
@@ -954,14 +956,14 @@ wb_headless replay --save-every 400 --resume --compare-hash
 | M10 | 有界路径请求与工作量预算状态机 | PathQueue 1.0 ms 峰值上限/硬守卫、常规 0.20–0.40 ms 摊销、单请求单片 64 扩展、`MAX_PENDING_REQUESTS=4096`、A* 384/2048、流场缓存 ≤8 场（1 ms/tick 分片 2–3 帧）、`Unknown` 退避；完成前读旧只读副本 | 〔R0:C-04/BUD-PATH、GATE-08、DEG-03/04〕；`16-veloren:common/src/astar.rs:53`；`12-mindustry:.../Pathfinder.java:341` | 3–5 人日；中 |
 | M11 | 主线程上传 + 渲染 LOD 与模拟 LOD 分离 | `wb_app` 只映射可见实体；工作线程只产 CPU 数组；`wb_render` 分块 mesh/48 B 实例/1/4 光照；游戏逻辑不依赖渲染 | D-03；专题 11 C11/M7；`08-dwarfcorp` 反例 | 1–2 周；中（Bevy 版本锁定） |
 | M12 | `wb_save` 快照段表 + 校验 + 原子写 + 迁移链（只消费 `wb_api`） | `WBSV` 头/段目录/分段 blake3/`meta` JSON/热段二进制；`.tmp + fsync + rename`；3 代备份；`wb_save` 不依赖 `wb_sim` | 专题 12 M4–M6；`33-zhulu-rebuild` 快照设计 | 5–8 人日；中 |
-| M13 | `PERF_BUDGET.md` v1.1 同步与空闲机基线复测 | 按 R0 v0.2 同步 PERF_BUDGET（常规/峰值两列、planning 0.80、PathQueue 1.0 峰值上限、2b 0.50）；空闲机按 §10.3 复测并落基线 JSON；回填 GAP-P15/P18，登记 EV-P17…P24/EV-P36+ | D-10；〔R0:C-04、R0-DEC-09〕；§11.2 条 1/5/10 | 2–4 人日；低（验收前必做） |
+| M13 | `PERF_BUDGET.md` 后续版本跟进与空闲机基线复测 | PB v1.1 已落盘、ledger v1.2 已登记 EV-P01…P35；本项为：空闲机按 §10.3 复测落基线 JSON（GAP-P18）、绑定 EV-P17…P35 fixture/test、同步 `BlockPresence` 768 B/chunk 与 `INTEGRATE`/`EVO` 默认关口径；回填 GAP-P15/P18 | D-10；〔R0:C-04、R0-DEC-15/18〕；§11.2 条 1/5/13 | 2–4 人日；低（验收前必做） |
 
 ### Should（P1–P2：体验/质量/规模）
 
 | # | 动作 | 技术方案 | 参考锚点 | 工作量/风险 |
 |---|---|---|---|---|
 | S1 | 只读阶段固定分区并行（rayon） | 阶段 2/3/4；`PARTS=16` 固定；双缓冲 `swap`；分区私有缓冲；按序合并；禁浮点归约；1 vs 8 线程哈希一致 | 研究稿 §5.3；`17-project-alice:.../system_state.cpp:4957`、`:5135`；专题 11 §P3 | 3–5 人日；中 |
-| S2 | 8×8 CSR 空间桶 + 覆盖层 + 存在位图 | 计数排序重建；delta/gone 覆盖层；桶内按 ID 升序；`PassGrid` trait 解耦 `wb_world` | 研究稿 §2.4；`prototype-results.md` 结论 4；`12-mindustry:.../EntityGroup.java:18` | 3–5 人日；中 |
+| S2 | 8×8 CSR 空间桶 + 覆盖层 + `BlockPresence` | 计数排序重建；delta/gone 覆盖层；桶内按 ID 升序；`BlockPresence` **768 B/chunk**（16×u64/块/层×6 层；1024² 768 KiB、2048² 3 MiB；查询用块坐标 `(bx>>2,by>>2)`）；`PassGrid` trait 解耦 `wb_world` | 研究稿 §2.4；`prototype-results.md` 结论 4；`12-mindustry:.../EntityGroup.java:18` | 3–5 人日；中 |
 | S3 | 发布式只读副本（流场/区域图/路线） | `Arc<FlowField>` 原子发布；缓存键 `(goal, cost_profile, team)` + revision 失效；不读未完成副本 | 专题 11 冲突 1；`12-mindustry:.../Pathfinder.java:610-640`（正例）、`ControlPathfinder.java:126`（反例） | 3–5 人日；中 |
 | S4 | 定向事件分发表（>30 处理器后启用） | 事件目录一处登记；`order` 启动校验；`QueueLocal` 延迟；首次按 `(archetype, event)` 缓存稳定排序处理器；处理中安全增删 | `14-space-station-14:.../EntityEventBus.Directed.cs:533`、`:562`；`EntitySystem.cs:156` | 2–3 人日；中 |
 | S5 | 跨帧预算状态机（工作量版） | `Budgeted::step_slice` 固定节点数/瓦片数；阶段 2/4/7 内推进；游标/前沿入档；墙钟只遥测 | 研究稿 §1.3；`AtmosphereSystem.Processing.cs:620`；`33-zhulu-rebuild:.../ZhuluYearDriverPatch.cs:73` | 3–5 人日；中 |
@@ -970,7 +972,7 @@ wb_headless replay --save-every 400 --resume --compare-hash
 | S8 | 慢作业池与资源 I/O 离帧 | chunk 生成/侵蚀/法线/缩略图进独立慢作业池，可取消；网络/文件 I/O 留池线程；主线程零阻塞 | 专题 11 S6；`16-veloren:common/src/slowjob.rs:48`；`32-worldbox-mcp:.../MainThreadDispatcher.cs:25-40` | 2–3 人日；中 |
 | S9 | 渲染批处理与动态画质 | 32×32 分块合并 mesh（共享角点）；紧凑实例；图集；y 行带；1/4 光照；自动降档只改视觉项；像素相机自研 | 专题 11 C11/P6；`ext-research-rendering-animation-SUMMARY.md`；`12-mindustry:.../FloorRenderer.java:37` | 1–2 周；中 |
 | S10 | GPU 视觉层（可选） | CPU→GPU 活跃块定长缓冲；视觉粒子/水波/热浪/覆盖层；异步回读 ≤1/帧；关闭 GPU 仍可存档/回放测试 | 专题 11 P5；`21-sandspiel:js/fluid.js:802`；`22-sands-of-rust:shaders/compute.frag:72` | 2–4 周；中 |
-| S11 | 联机接口预留（不实现网络） | `Command`/`CommandBatch`/`BatchHeader`/`Issuer`（TYPE-15/16）与 `SnapshotSource`（TYPE-18）；`wb_net` 内部 `IntentEnvelope`/`Authority`/`Role`；快照 cut-over 协议类型；`PartsHash/SyncRing/.wbd` 模板；`net.enabled=false` | 〔R0:C-03/TYPE-15/16/18〕；专题 14 M1/M2/M4–M6 | 1–2 人周；中 |
+| S11 | 联机接口预留（不实现网络） | `Command`/`CommandBatch`/`BatchHeader`/`Issuer`（TYPE-15/16，`Issuer` 不含 `Host`）与 `SnapshotSource`（TYPE-18）；`wb_net` 内部 `IntentEnvelope`/`Authority`/`Role` 与 `NET-01` 门控/按档 `max_snapshot_bytes`/超时/`D∈1..4`；快照 cut-over 协议类型与必含五项；`PartsHash/SyncRing/.wbd` 模板；`net.enabled=false` | 〔R0:C-03/TYPE-15/16/18、NET-01〕；23 章 §1–§2；专题 14 M1/M2/M4–M6 | 1–2 人周；中 |
 | S12 | 联机 P2：主机排序锁步 | 排序者赋 `seq/commit_tick`；`CommandBatch` 广播；各端 `step_world`；快照 cut-over；`Epoch: u64` 持久化并有晋升继承 | 专题 14 C1–C9/M1–M6；`13-widelands:src/network/gamehost.cc:706-721`；`34-worldbox-multiplayer:Packets.cs:267-280` | 2–3 人周；高 |
 | S13 | 主线程外的最少早退与预热 | 预热/预设（固定种子与步数入档）；活跃判定与 `due()` 在循环入口早退；空队列快速跳过 | 专题 04 C04-6；`02-gaia-maker:src/planet/new.rs:81-117` | 1–2 人日；低 |
 
@@ -1000,7 +1002,9 @@ wb_headless replay --save-every 400 --resume --compare-hash
 **建议主进程另立的决策笔记（不在本册草稿内，供排期）**：
 
 - R0 v0.2 常规/峰值预算（2.32/4.00 ms；planning 0.80＝0.30+0.50；PathQueue 1.0 峰值上限）的 R2 跨章同步（§11.2 条 1/2）。
-- `PERF_BUDGET.md` v1.1 同步、EV-P17…P24 登记收口与空闲机基线复测（§11.2 条 1/5/10）。
+- `PERF_BUDGET.md` 后续版本、EV-P17…P35 fixture 绑定与空闲机基线复测（§11.2 条 1/5/10）。
+- DA-11 积分严格等价 + `INTEGRATE` 默认关/`DeferredSettlement` fallback 的 CI 门禁（§11.2 条 4）。
+- `BlockPresence` 768 B/chunk 与 `DetL1–3`/`LOD0–LOD3`/`T0–T9` 命名同步（§11.2 条 8/13）。
 - 活跃块积分推进的等价性测试与默认档启用门槛（§11.2 条 5）。
 - 联机 P2 锁步 + 快照 cut-over + `Epoch: u64` 的实现边界（D-04；专题 14 已有 Note，可互链）。
 
@@ -1022,9 +1026,9 @@ wb_headless replay --save-every 400 --resume --compare-hash
 - `synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（§1 内核/阶段/线程/确定性、§2 实体/句柄/LOD/生命周期、§5 性能工程 §5.1–§5.9、SA-01…SA-09/SA-31…SA-38）及其 SUMMARY。
 - `synthesis/blueprint/ext-research-sim-foundations.md`（Rust 内核基础件、rayon/Bevy/数值/存档/storage 选型）及其 SUMMARY。
 - `synthesis/blueprint/ext-research-rendering-animation.md`（Bevy 版本、像素相机、Sprite 实例 80 B vs 48 B、光照/瓦片/UI/字体、原型 B1–B12）及其 SUMMARY。
-- `synthesis/blueprint/CONTRACTS-R0.md` v0.2（2026-12-17 19:11 终稿；**本册字段/`SystemId`/阶段/分频/crate/预算唯一权威**：§1 C-01、§2 C-02、§3 C-03、§4 C-04、§6.1 R0-DEC-01…13）及其 SUMMARY。
-- `synthesis/blueprint/PERF_BUDGET.md`（v1.0，v1.1 同步 R0 v0.2 中；唯一性能数字来源，含 EV-P01…P16 与 GAP-P01…P20）。
-- `synthesis/blueprint/evidence-ledger.md`（v1.1 已合入 EV-P01…P16 于 §7.2；v1.2 进行中，EV-P17…P35 已分配号、fixture/test 待绑定）。
+- `synthesis/blueprint/CONTRACTS-R0.md` **v0.3**（2026-12-17；**本册字段/`SystemId`/阶段/分频/crate/类型/预算/联机门控唯一权威**：§1 C-01、§2 C-02、§3 C-03、§4 C-04、§6.1 R0-DEC-01…21）及其 SUMMARY；`synthesis/blueprint/r0-v03-changes.md`（v0.3 修订清单与待 R2 回改项）。
+- `synthesis/blueprint/PERF_BUDGET.md`（**现行 v1.1**；实测数字与口径唯一来源，含 EV-P01…P35 与 GAP-P01…P23）。
+- `synthesis/blueprint/evidence-ledger.md`（**现行 v1.2**；§7.2 已登记 EV-P01…P35：sim-core/render-demo/script-bench/content-schema/pixelfx；逐项 fixture/test 待绑定）。
 - `synthesis/blueprint/prototype-results.md`（sim-core：CA/脏块/并行/空间哈希/A*/流场/RNG/存档/调度；另含 script-bench/content-schema/render-demo/pixelfx 原型节）及其 SUMMARY。
 - `synthesis/blueprint/research-prior-lessons.md`（前作根因 L-01…L-18、保留做法 K-01…K-16、数字口径教训）及其 SUMMARY。
 - `synthesis/blueprint/research-multiplayer-mod-llm.md`（联机/Mod/LLM 的架构衔接、接口与预算）及其 SUMMARY。
@@ -1034,7 +1038,7 @@ wb_headless replay --save-every 400 --resume --compare-hash
 
 - `从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md`（§2 workspace、§3 数据模型、§4 线程模型、§5 确定性清单、§6 视图层）。
 - `从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md`（§1 预算表/阶段分解、§4 活跃块与积分、§5 分频、§6 热点方法、§7 渲染预算、§8 基准、§10 降档、§12 规则）。
-- `从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md`、`14-测试与验证策略.md`（确定性门禁与分层测试，按专题引用）。
+- `从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md`、`14-测试与验证策略.md`、`23-多人联机与Mod架构.md`（现行命令/意图/`Issuer` 写法与 `NET-01` 门控）、`09-寻路与空间索引.md`（`BlockPresence`/`PATH-01` 口径）按专题引用；`synthesis/blueprint/r1-changes/CH-09.md`（`BlockPresence` 768 B/chunk 校正）。
 
 **主要项目锚点（project_id × 代表路径）：**
 

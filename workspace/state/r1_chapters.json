@@ -139,7 +139,8 @@
       "agent": "ab32f0ea8fae88257",
       "status": "done",
       "words": 23645,
-      "finished_at": "2026-12-17T11:19:33.095Z"
+      "finished_at": "2026-12-17T11:19:33.095Z",
+      "revised": true
     },
     {
       "doc": "20",

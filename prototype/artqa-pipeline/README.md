@@ -159,8 +159,8 @@ node tools/median.mjs
 
 - `tests/png.test.mjs`（6）：deflate/stored roundtrip、确定性、CRC 损坏拒绝、坏签名、crc32 已知向量、zlib stored 可被 inflate。
 - `tests/artgen.test.mjs`（8）：PRNG 确定性、调色板 64 唯一/P60 修复/ramp 闭合、generateJob 确定性、换 seed 像素变化、瓦片 8×4 唯一、lint 禁词/预算、CLI 幂等 + raw 追加 take、CLI lint 退出码。
-- `tests/artqa.test.mjs`（27）：clean 样本 0 error/0 warn + 阈值范围；17 个坏夹具逐例断言规则与硬/警级别；严格 `--no-w`；in-memory missing/extra；CLI 退出码 0/1/2；漏图单例。
-- `tests/pack_atlas.test.mjs`（12）：232 帧打包校验、逐帧像素 roundtrip、确定性、元数据字段与 RON、多页 128²、skyline/shelf、布局违例（重叠/gutter/越界）、预算 16/64/128 MiB 边界、元数据违例、art.lock 哈希、CLI 退出码 0/1/2。
+- `tests/artqa.test.mjs`（24）：clean 样本 0 error/0 warn + 阈值范围；17 个坏夹具逐例断言规则与硬/警级别；严格 `--no-w`；in-memory missing/extra；CLI 退出码 0/1/2；漏图单例。
+- `tests/pack_atlas.test.mjs`（11）：232 帧打包校验、逐帧像素 roundtrip、确定性、元数据字段与 RON、多页 128²、skyline/shelf、布局违例（重叠/gutter/越界）、预算 16/64/128 MiB 边界、元数据违例、art.lock 哈希、CLI 退出码 0/1/2。
 - `tests/cli.test.mjs`（4）：端到端 clean CI、坏帧门禁、漏图门禁、lint/预算拒绝。
 
 ## 9. 局限与 `[待验证]`

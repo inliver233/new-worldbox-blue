@@ -777,7 +777,8 @@
       "id": "qa",
       "probe": "fix_r0v03_residuals",
       "agent": "ac54b4313a5731b99",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:58:30.060Z"
     },
     {
       "id": "qa",
@@ -812,6 +813,48 @@
     {
       "id": "qa",
       "probe": "impl_review_i4_wbsave",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_life",
+      "agent": "a9ae4e5b9d5296183",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_poli",
+      "agent": "a99f18603142fc099",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_wx",
+      "agent": "a3a2b9f6fbb300e82",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_econ",
+      "agent": "a2caf4e52bd8e4a60",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_eco",
+      "agent": "a75e20738f8ab1a8c",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i4_wbheadless",
+      "agent": "a3b67dfce9cb3d39b",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "ext_multiscale_zoom",
+      "agent": "ae676f7c4dd943ba0",
       "status": "dispatched"
     }
   ]
