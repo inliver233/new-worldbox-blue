@@ -244,3 +244,37 @@
   - `E:/新worldbox项目调查/参考项目/synthesis/blueprint/CONTRACTS-R0.md`（v0.3）§3.4/§3.1/§4.4/§4.6
   - `E:/新worldbox项目调查/参考项目/从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md` §6–§10
   - `E:/新worldbox项目调查/参考项目/synthesis/blueprint/SHARED_CONTEXT.md` §11 M-08-2
+
+---
+
+## 复验（`2ddd284` / `main 1736fc8`）
+
+> 复验对象：主仓 `E:/新worldbox项目调查/game`（`main`；`1736fc8` = merge I4，其后 `795c18b` 等未再改 `crates/wb_save/**` 与 `docs/I4_WBSAVE_REPORT.md`）。修复提交 `2ddd284`（17 文件 / +1994 −687：`src/{terrain,world_hash,replay,container,sections,error,entities,migrate,fixture,blake3,lib}.rs`、`tests/save_contract.rs`、`examples/bench_save.rs`、`results/run1..3.txt`、`docs/I4_WBSAVE_REPORT.md`）。只读复验，未改代码；复核后 `git status --short` 为空。
+> 独立复核：`cargo fmt --check` → OK；`cargo test -p wb_save --locked` → **53 lib + 10 集成 + 2 doctest = 65 passed, 0 failed**；`cargo clippy -p wb_save --all-targets --locked -- -D warnings` → OK；`crates/wb_save/Cargo.toml` 仍仅 `wb_core/wb_api/wb_data/wb_world` 路径依赖（零第三方，符合 main CI `deps`）；`grep -rnE '\bunsafe\b' crates/wb_save/{src,tests,examples}` 零命中；`CARGO_TARGET_DIR=E:\rust\target-review-wbsave2`。
+
+### R-0 结论
+**P1×3 全部真实闭合；P2×15 抽查确认落实；无回归、无新增 P0/P1/P2 阻塞。复验通过（8.3 → 8.9/10）。** 余 4 条非阻塞观察（P3，见 R-4）。
+
+### R-1 P1-1（RLE 解码溢出）— **闭合**
+- `crates/wb_save/src/terrain.rs:356-362`：`if len == 0 || len > CHUNK_CELLS - pos { BadRle }`，仅减法比较；`pos` 初值 0 且每次 `pos += len`（`len <= CHUNK_CELLS - pos`）→ 恒有 `pos <= 1024`，无溢出/下溢；随后 `dst[pos..pos + len]` 安全。
+- 回归：`t0_rle_plane_rejects_huge_run_length_without_panic`（`terrain.rs:927-971`：`u64::MAX`/`u64::MAX-1`/`u32::MAX`/`1<<63`、`pos=1023 len=2`、`runs=u64::MAX` 截断流）与 `t0_18a_fuzz_style_mutations_and_truncations_never_panic`（`:1010-1057`：逐长度截断 + 400 次确定性变异 + 恶意头）均通过，无 panic。
+
+### R-2 P1-2（18A 维度无上限）— **闭合**
+- `terrain.rs:95-98, 425-444`：`MAX_TERRAIN_EDGE = 4096`、`MAX_TERRAIN_CHUNKS = 16_384`（`16384×1024×16 = 256 MiB = MAX_SECTION_RAW`，单测自洽断言 `:1002-1005`）；`decode_18a` 在 `WorldMap::new` **之前**校验 `0 < width,height <= 4096` 与 `chunk_count <= 16_384`，超限返回 `DecodeLimit{section:"terrain.18A"}`。
+- 回归：`t0_decode_18a_rejects_oversized_dimensions`（`terrain.rs:973-1008`：`65536×32768`、`4096+32×32`、`u32::MAX`、0 边）与容器端到端 `t0_malicious_18a_dimensions_rejected_via_container`（`container.rs:1449-1491`：哈希自洽恶意档 → `DecodeLimit{declared:65536, actual:4096}`）均通过；不再触发 GiB 级分配。上限 4096² 覆盖 R0 最大档 2048²（含压力档），已写入报告 §2.2。
+
+### R-3 P1-3（`HashCadence` / 轻量 `StateHash`）— **闭合**
+- `world_hash.rs:109-230`：`HashCadence::{Every(u64), OnSave, OnCommand, OnCheckpoint}`，`Default = Every(400)`（`DEFAULT_WORLD_HASH_INTERVAL=400`），`due(tick, command_applied)`；`encode/decode` 为 `(kind u8, every u32)` 并写入 NWRP 头（`replay.rs:244-246, 469-473`，偏移 `NWRP_SNAP_LEN_OFFSET=179`/`NWRP_SNAPSHOT_OFFSET=183` 与实现一致）。
+- **轻量 `StateHash` 不扫全图**：`state_hash_light`/`parts_hash_light`（`world_hash.rs:550-685`）只采样 7 个固定锚点 + 64 个 `(seed,tick)` 派生格、32 个等距实体、事件尾部 ≤4 条、暖层 ≤8 个已分配块（遍历 `eco` 块槽 ≤1024@2048²）、时钟/`world_id`/高水位；折叠域 `WBL1`，与全图 `world_hash` 域分离（`light.world_hash != full.world_hash`，`t0_light_state_hash...` `:967-1015` 验证且改样本可见）。全图 `compute_full_state_hash`/`world_hash` 只在 `HashCadence` 到期点、keyframe、`End` 调用。
+- **回放分轨**：`record_replay(sim, build_hash, ticks, cmd_seed, cadence, keyframe_every)`（`replay.rs:1037-1093`）：每 50 tick 记 kind 8 `LightStateHash`（`sim.state_hash_light()`），按 `cadence.due(now, command_applied)` 记 kind 2 全图 `StateHash`（`sim.state_hash()`），`End` 一次全图；`verify` 对 kind 8 比对轻量采样哈希（`:939-950`）、kind 2 比对全图（`:925-938`）。测试 `t0_replay_default_cadence_is_400_not_50`（`replay.rs:1143-1186`）：默认 400 tick 内 **1 次全图 + 8 次轻量**；`OnCommand` 命令驱动；`OnSave` 录制中 0 全图；`t0_replay_record_verify_roundtrip_small` 断言 full 4/light 8。文档（`world_hash.rs:1-44`、`replay.rs:1-45`、报告 §3–§4）已区分“轻量 `StateHash`（50 tick）/全图 `world_hash`（400 tick 或命令驱动）”，不再称 `StateHash::compute` 每 50 tick 全图。默认路径无 50 tick 全图哈希。
+
+### R-3.1 其它修复抽查（P2 与对齐）
+- **`wb_api` 对齐**：`lib.rs:73` / `world_hash.rs:45` `pub use wb_api::{PartsHash, StateHash}`（8×32 B；`tick: Tick`）；`encode/decode_parts_hash`（256 B）、`encode/decode_state_hash`（296 B）；NWRP StateHash 记录体 288 B 且 kind 2 解码兼容 32 B 无 parts（`replay.rs:536-561`）；`parts_hash` 命名与 `wb_api` 8 字段一致（`elements` 临时承载 18B 暖层，报告 §3/open #3 注明）；`TestSim` 实现 `wb_api::SnapshotSource`（`fixture.rs:457-465`）；`Hasher` 实现 `wb_core::hash::Digest32`（`blake3.rs:358-372`）；`WorldMap` 替换 `WorldGrid`；`SaveError`→`BuildError` + `From<BuildError> for wb_api::SaveError`。
+- **P2-1**：段 2 `in_world_hash=true` 并注释按 12 §8（`sections.rs:147-154`），单测集合更新（`:471-478`）；**P2-2**：文档统一 v0.3、16C 补 `Embers/PowerState`（`sections.rs:82`）；**P2-3**：已知段 `version > SECTION_VERSION` → `UnsupportedSectionVersion`（`container.rs:640-644`，测试 `t0_section_version_and_flags_checked`）；**P2-4**：`FLAG_META_JSON ↔ meta_len`、18 段 flags↔codec 互验、`peek_meta` 拒绝 zstd/lz4/上限（`container.rs:599-601, 836-841, 978`）；**P2-7**：`SectionStatus::PassThrough`（`sections.rs:106, 305, 313`）；**P2-8**：`expected_build_hash`、时间基 >0、flags↔记录、`End` 后无记录（`replay.rs:451-471, 500-513, 595-600`）；**P2-9**：`max_tick_gap`（默认 `MAX_REPLAY_TICK_GAP=1_000_000`，`replay.rs:700, 905-912`）；**P2-11**：1024²/2048² 集成与基准注入 100 事件（`tests/save_contract.rs:22-35, 60-70`、`examples/bench_save.rs:53`）；**P2-12**：金样 `t0_golden_world_hash_and_container_bytes`（`tests/save_contract.rs:634-680`，钉 `world_hash`/轻量 hash/34,265 B/`file_hash`）；**P2-13**：blake3 单测更名 `t0_*`、提交用 `fix(I4)`；**P2-15**：`t0_short_legacy_header_is_truncated`（`migrate.rs:687-700`）、`checked_add`。
+- **基准/报告**：`results/run1..3.txt` 已刷新含 `light_checks=200`/`tamper_diverge_tick=50`（run3：1024²/20k 5,740,162 B、57.8/13.4/49.2/22.7 ms；2048² 244.6/60.4/217.6/121.3 ms；回放 0.1145 ms/tick、25 全图+200 轻量；迁移 0.293 ms），与报告 §6 表（三次中位 57.8/14.1/51.0/22.7；234.0/55.8/214.3/93.2；0.115 ms/tick）一致；报告 §0 修复表、§7 测试数（65）与代码一致。
+
+### R-4 观察项（P3，不阻塞）
+1. **NWRP 头布局变更未升版本**：在 `NWRP_VERSION = 1` 内插入 `hash_cadence`（5 B，`snap_len` 偏移 174→179）。与修复前 `77c7fb7` 的 v1 录制不兼容（仅本任务在飞版本、未发布；报告 §4 已写新布局）。建议在 12 章冻结 NWRP v1 前确认该字段为 v1 正式布局，或在报告 open 注明“旧 77c7fb7 录制不兼容”。
+2. **`ReplaySim::state_hash_light` 默认回退全图**：trait 默认实现返回 `self.state_hash()`（全图 `world_hash`，`replay.rs:679-688`）；`TestSim` 已覆盖，但未来 `wb_sim` 实现若忘记覆盖，会在每 50 tick 做全图哈希。文档已标“模拟实现应覆盖为采样/折叠”；后续可考虑改为必选方法或 debug 断言。
+3. **`max_tick_gap` 默认 1,000,000**：合法但超稀疏（两条记录间隔 >100 万 tick）的录制默认被拒，可通过 `ReplayOptions.max_tick_gap` 调大；已文档化，提示 `wb_headless replay` 暴露该选项。
+4. **`HashCadence::OnCommand` 成本**：命令密集时每个带命令的 tick 触发全图 `world_hash`（契约“命令驱动”使然，非默认）；建议 12 章/调用方明确其用于低命令率场景，默认保持 `Every(400)`。`HashCadence` 暂落 `wb_save`、待上移 `wb_core`（报告 open #8，与 `r1-ch26` INBOX HashCadence 冲突项一并裁决）。

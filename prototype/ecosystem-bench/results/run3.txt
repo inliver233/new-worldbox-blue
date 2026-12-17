@@ -533,3 +533,13 @@ MICRO ecology_all n=512 sp=24 regions=1024: 0.263 ms/pass (amortized /4 = 65.7 �
 MICRO ecology_all n=512 sp=64 regions=1024: 0.679 ms/pass (amortized /4 = 169.7 µs/tick) | vegetation_all: 1.249 ms/pass (amortized /10 = 124.9 µs/tick)
 MICRO evo_step_single sp=24 species_before=24 after=58 evo_new=34 (first_call_created=5) evo_culled=0: median 0.104 ms/call (amortized over 4000 ticks = 0.026 µs/tick)
 MICRO evo_step_single sp=32 species_before=32 after=64 evo_new=32 (first_call_created=3) evo_culled=0: median 0.115 ms/call (amortized over 4000 ticks = 0.029 µs/tick)
+MICRO evo_step_single sp=64 species_before=64 after=92 evo_new=28 (first_call_created=3) evo_culled=0: median 0.123 ms/call (amortized over 4000 ticks = 0.031 µs/tick)
+
+== SENSITIVITY SWEEP (256², 32 species, seed 135, 20,000 ticks = 50 years, pred_scale) ==
+SWEEP pred_scale=   0 (0.0x): wall=6107 ms alive_end=27 persistent=27 ext_g= 1 ext_l=   170 herb_mean=18144 (rel_amp 0.07) pred_mean=128 (rel_amp 0.00) veg=55.0 cover=37.4% tree=48.4 dom_max=0.30
+SWEEP pred_scale= 512 (0.5x): wall=2821 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1148 herb_mean=7206 (rel_amp 0.07) pred_mean=185 (rel_amp 0.54) veg=62.2 cover=41.8% tree=49.5 dom_max=0.33
+SWEEP pred_scale=1024 (1.0x): wall=2031 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1483 herb_mean=7840 (rel_amp 0.06) pred_mean=151 (rel_amp 0.14) veg=66.5 cover=44.9% tree=51.4 dom_max=0.32
+SWEEP pred_scale=1536 (1.5x): wall=2236 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1327 herb_mean=9017 (rel_amp 0.06) pred_mean=137 (rel_amp 0.01) veg=67.4 cover=45.3% tree=53.3 dom_max=0.30
+SWEEP pred_scale=2048 (2.0x): wall=2368 ms alive_end=28 persistent=28 ext_g= 0 ext_l=  1330 herb_mean=8611 (rel_amp 0.09) pred_mean=136 (rel_amp 0.01) veg=67.8 cover=45.5% tree=54.7 dom_max=0.31
+
+== DONE ==

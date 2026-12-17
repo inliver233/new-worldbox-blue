@@ -2,7 +2,7 @@
 
 > - 议题：I-05（天马行空实验室）｜阶段：debate（结构化正反辩论 + 裁判结论建议，供主进程裁决）
 > - 日期：2026-12-17｜主持与裁判：I-05 辩论主持子进程（中立）
-> - 主要依据：`synthesis/ideas/I-05-living-world-director/exploration.md`（约 2.4 万汉字，下称“探索报告”，引用写作 `探索 §x.y`）；`web_refs/idea-05/SOURCES.md`（2026-12-17 网页快照清单）；`synthesis/blueprint/CONTRACTS-R0.md` **v0.3.1**（下称 R0）；`synthesis/blueprint/SHARED_CONTEXT.md` §5–§14（重点 §11 M-08、§12 M-09）；`synthesis/CONFLICT_ADJUDICATION.md`（§A–§F）；`从零开始的全新worldbox文档大全（也是最初的草案）/` 的 22（R1 初融稿）、24（R1 初融稿）、21（R1 初融稿）、06、08、11、16、26、27 章；`synthesis/ideas/I-01-scriptable-creature-api/verdict.md` 与 `debate.md`、`I-02-tiny-decision-models/debate.md`、`I-03-content-api-system/debate.md`；`synthesis/ideas/I-06-world-time-machine/exploration.md`（边界参照）；`synthesis/blueprint/ext-research-llm-narrative-local.md`（§4.1–§4.4）；`synthesis/blueprint/R1_CHAPTER_BRIEFS.md`。
+> - 主要依据：`synthesis/ideas/I-05-living-world-director/exploration.md`（约 1.7 万汉字，下称“探索报告”，引用写作 `探索 §x.y`）；`web_refs/idea-05/SOURCES.md`（2026-12-17 网页快照清单）；`synthesis/blueprint/CONTRACTS-R0.md` **v0.3.1**（下称 R0）；`synthesis/blueprint/SHARED_CONTEXT.md` §5–§14（重点 §11 M-08、§12 M-09）；`synthesis/CONFLICT_ADJUDICATION.md`（§A–§F）；`从零开始的全新worldbox文档大全（也是最初的草案）/` 的 22（R1 初融稿）、24（R1 初融稿）、21（R1 初融稿）、06、08、11、16、26、27 章；`synthesis/ideas/I-01-scriptable-creature-api/verdict.md` 与 `debate.md`、`I-02-tiny-decision-models/debate.md`、`I-03-content-api-system/debate.md`；`synthesis/ideas/I-06-world-time-machine/exploration.md`（边界参照）；`synthesis/blueprint/ext-research-llm-narrative-local.md`（§4.1–§4.4）；`synthesis/blueprint/R1_CHAPTER_BRIEFS.md`。
 > - 口径：只使用有来源锚点的论据；数字按 DR-04 六档状态戳与 `[推断]/[归纳]/[设计]/[设计估算]/[设计初值]/[推算]/[待验证]/[网页摘要 2026-12-17]` 标注；R0 冻结数字标 `【设计冻结】`；原型实测标 `【原型实测·开发机】[原型未迁移]`；外部网页均为百科级二手摘要（2026-12-17 抓取），只作“机制存在性与常见术语”佐证，不用于性能/实现细节断言（DR-07）。本辩论**未运行任何新原型**，未新增联网抓取。
 > - 立场安排：正反两方均为“最强论据”陈述，不代表裁判结论；裁判结论见 §6。
 > - 编号说明：路线 A/B/C/D 按本辩论任务书定义（A 纯数据 StoryPattern + 模板呈现；B 导演调度层，再分 B-lite 只读派生 / B-full 影响模拟；C 受控可选 LLM 说书人；D 文化内生神话/信仰演化，再分 D-lite 派生展示 / D-deep 权威新状态）；14 道辩题 D-1…D-14 沿用 `探索 §6`；概念 C-01…C-14 沿用 `探索 §1`。
@@ -349,9 +349,9 @@
 
 ### D-13：贵族/英雄“称号”是由 06 `NameRecord.titles` 扩展，还是 22 故事卡临时显示？
 
-- **正方（06 权威）**：称号应进入 `NameRecord`、`world_hash` 与命名显示；06 §5.6 已有 `NameRecord.titles` 只追加（`06:979-991`）；称号是身份的一部分。
+- **正方（06 权威）**：称号应进入 `NameRecord`、`world_hash` 与命名显示；06 §5.6 已有 `NameRecord.titles: SmallVec<(Tick, Title), 4>` 只追加与封闭枚举 `Title { Chief, Elder, Captain, Founder, WarLeader, Priest }`（`06:979-991`）；但“头衔/爵位后缀不进权威名，仅显示层铭牌”（同节），动态绰号/称号（如“龙杀手”）是否进权威枚举是新问题。
 - **反方（22 派生）**：避免改 06/哈希；故事卡显示“故事中的称呼”即可；06 权威扩展会牵动命名显示/存档/哈希/`NAMING 0x0083` 流；与 C-13 声望权威版同属 D-deep；内容维护（称号前缀/后缀/本地化）。
-- **建议**：**首版采纳派生展示**：故事卡/UI 铭牌/词条显示“故事中的称呼/称号”（14C/视图），不改 `NameRecord.titles`、不进 `world_hash`；**权威版延后到 P2/P3**：需 06 owner 会签 + 若动 06/16D 则 `[CONTRACT-CHANGE]` + 存档/命名显示回归 + 确定性/回放测试 + 内容校验（`renown_rules.ron`/`TitleId` 唯一、日上限/冷却）；避免与 `NAMING 0x0083` 流冲突；与 C-13 一并评估。
+- **建议**：**首版采纳派生展示**：故事卡/UI 铭牌/词条显示“故事中的称呼/绰号”（14C/视图），不改 `NameRecord.titles` 封闭枚举、不进 `world_hash`；**动态称号权威版延后到 P2/P3**：需 06 owner 会签 + 若扩 `Title` 枚举/06 字段则 `[CONTRACT-CHANGE]`（若仅显示层铭牌则按 06 §5.6 既有规则）+ 存档/命名显示回归 + 确定性/回放测试 + 内容校验（`renown_rules.ron`/`TitleId` 唯一、日上限/冷却）；避免与 `NAMING 0x0083` 流冲突；与 C-13 一并评估。
 - **前置实验**：本轮无需；若提议权威版，先做 06 字段原型 + 存档/命名显示回归 + 平衡测试；派生展示只需 UI/故事卡夹具。
 
 ### D-14：是否应把“故事知晓度”纳入 `salience` 的正式公式？
