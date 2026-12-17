@@ -67,7 +67,7 @@ pub fn run(raw: &[RawInput], enc: &[EncInput]) {
     }
     let engine_new_us = median_f64(&mut t);
 
-    let mut engine0 = build_engine(0);
+    let engine0 = build_engine(0);
     let mut t = Vec::new();
     for _ in 0..20 {
         let t0 = Instant::now();

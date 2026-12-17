@@ -66,3 +66,9 @@
 - **D-08 物理模型“科学宣称”核验（采纳 theme-01）**：26-worldengine 无雨影；05-stella-dei 温室量纲错/热传导不守恒；02-gaia-maker 无风带洋流；24-alien 细胞类型源码 14 项（README 15）；故蓝图采用**轻物理 + 数据表群系**为主，物理宣称须回码核验。`flow_dir` 编码与 04-songs-of-foss 群系语义按 D-01/D-07 修正。
 - **D-09 脚本层边界（与 C-04 对齐，采纳 theme-04/06/19）**：`wb_script` 只依赖 `wb_core + wb_api`；在决策点 `OnThink(interval)/OnEvent/OnSpawn/OnDeath` 接收只读 `Observation`（自身组件视图、半径内感知摘要、所属聚落聚合、订阅事件），只产出白名单 `Intent`（Move/Attack/Flee/…）；失败回退原生 AI；`wb_api` 定义 `FrameDelta/ViewSource/PowerOp/PowerHandler/Receipt/RefuseReason/FxEvent/OverlayLayer/Tool/Pickable/DebugPanel` 等纯类型。
 - **D-10 性能预算（采纳 proto-sim-core 实测）**：以 `synthesis/blueprint/PERF_BUDGET.md`（由 prototype-results 派生，待产出）为唯一性能数字来源；实测：1024² 全图 CA 1.79ms、2048² 7.74ms（≈8ms 整步预算 96%，必须活跃块精算+远区积分）；脏块跳过 0.002–0.98ms；并行 4/8 线程 2.9×/5.0×；空间哈希查询 1.0µs；A* 短 8.6µs/长 381µs；流场建场 1.96ms；存档 100k 1.22/1.38ms；调度 1M 相位分组 0.103ms。所有蓝图性能数字须引 PERF_BUDGET/EV-P 条目并带状态戳。
+
+## E. IDEAS LAB 裁决
+
+- **I-01 生物行为脚本/可编程 API**：方案 B（数据 DSL + Mod 数据 overlay + 类型/文档级端口预留）**adopted**；C-lite（可选沙箱脚本 `wb_script`）**deferred**（不建 crate、不公开 ABI，列出重访触发条件）；D（编程竞技场）**deferred 后置**。详见 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`。理由：C-04 约束下与数据 DSL 能力重叠、预算 0.4ms 上限紧张、C-lite 6–9 人周/D 8–16 人周成本、合理最优原则。
+- **I-02 极小快速决策模型**：探索在飞，待辩论裁决。
+- **I-03 完备内容 API 体系**：探索在飞，待辩论裁决（与 B 方案数据 DSL/overlay 直接衔接）。

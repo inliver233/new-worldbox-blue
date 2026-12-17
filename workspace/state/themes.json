@@ -154,7 +154,7 @@
       "slug": "civilization-politics",
       "title": "文明、国家、政治、文化与宗教演进",
       "file": "synthesis/themes/08-civilization-politics.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "03-worlds",
         "25-fantasy-map-generator",
@@ -167,7 +167,8 @@
       ],
       "guide": "聚落/城市建立与扩张、领土/边界/省份、国家崛起衰落与继承、文化/宗教/语言分裂与传播、外交/战争/联盟、领袖与王朝、历史记录；宏观抽象粒度与性能。",
       "agent": "ad05dbd2f61235d05",
-      "started_at": "2026-12-17T10:11:00.792Z"
+      "started_at": "2026-12-17T10:11:00.792Z",
+      "finished_at": "2026-12-17T10:36:14.798Z"
     },
     {
       "id": "09",
@@ -303,7 +304,7 @@
       "slug": "combat-health-items-building",
       "title": "战斗、健康、物品、制造与建造系统",
       "file": "synthesis/themes/15-combat-health-items-building.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "14-space-station-14",
         "18-cataclysm-dda",

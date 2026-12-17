@@ -218,7 +218,7 @@ pub fn run(raw: &[RawInput], enc: &[EncInput]) {
                 0 => call_think_nofuel(target, e),
                 1 => call_think_fuel_fixed(target, e),
                 2 => call_think_fuel_reset(target, e),
-                _ => target.nop.call(&mut target.store, 0).unwrap() as i64,
+                _ => target.nop.call(&mut target.store, ()).unwrap() as i64,
             }
         };
         for &(n, reps) in &[(100usize, 20usize), (1_000, 10), (10_000, 5), (100_000, 3)] {

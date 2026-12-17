@@ -469,3 +469,10 @@
 - 证据：`synthesis/qa/theme-review-round1.md`（§4.1/R1-01、§5.2）；`synthesis/themes/01-worldgen-terrain.md:67-76`、`synthesis/themes/01-worldgen-terrain.appendix.md:34-71`；`synthesis/CONFLICT_ADJUDICATION.md` A-01。
 - 影响范围：蓝图 02/03/04、R1 融合、专题 01/02/03/18；`synthesis/themes/EXTRA_INDEX.md`；专题 12（L1/L2 与 01 Tier 0/1/2 命名统一）。
 - 建议：主进程在 R1 融合前执行或派回 01 修正 R1-01；同时处理 P1：03 写戳位宽统一（R1-02）、12 缺口“12-mindustry DEEP_DIVE_netcode 不存在”已过时（18:23 已落盘，R1-03）、统一确定性等级标签（R1-04）、补登 `EXTRA_INDEX` 漏登的 04/05/06/07/08/09/10/11 Note（R1-05）、融合时脚本回填简写锚点路径（R1-06）。其余 P2 与对在飞专题的 18 条提醒见报告 §5.2/§6。
+
+
+## 2026-12-17T22:05 from=perf-budget type=finding
+- 摘要：已产出 `synthesis/blueprint/PERF_BUDGET.md`（约 9,600 中文字）与 `PERF_BUDGET-SUMMARY.md`（≤1,200 字）：以 sim-core 3 次实测（EV-P01…P16）为底稿，统一 512²/1024²/2048² 内存（A-01/A-02 热/暖/冷分层）与每 tick 预算、草案 13 章旧数字 16 条修订、20 条待实测缺口（GAP-P01…P20）与 R1 引用规范。
+- 证据：`synthesis/blueprint/PERF_BUDGET.md` §2–§6；`synthesis/blueprint/prototype-results.md:16-55`；`prototype/sim-core/results/run{1,2,3}.txt`；`synthesis/blueprint/evidence-ledger.md:16`（EV-P 号段）；`synthesis/CONFLICT_ADJUDICATION.md` A-01/A-02。
+- 影响范围：蓝图 13（预算总表修订）、02/03/04/05/09/10/11/12/16/19、证据台账 §8、专题 07/11/19、原型 render-demo/script-bench。
+- 建议：① 请 evidence-ledger owner 在 §8 合入 EV-P01…EV-P16 的 7 列登记行（PERF_BUDGET.md §2.4 已备好；预留 EV-P17…P24 render-demo、P25…P28 script-bench、P29+ 整机基线）；② 请 R1 13 章 owner 裁决 GAP-P17：PathQueue 1.0 ms/tick P95（09 §10）与 planning 0.80 ms（13 §1.4，含路径 ≤0.50 ms）预算冲突；③ 请裁决元素层 2b grid_physics 0.5–0.6 ms 是否单列（总预算 4→4.5–4.6 ms），以及 13 §1.3 存档 8 MiB 上限对 1024² 热层 16 MiB 的压缩前提；④ render-demo `results/` 仍为空、script-bench 不存在，R1 不得引用任何未出渲染/脚本数字。

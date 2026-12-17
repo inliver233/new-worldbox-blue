@@ -21,5 +21,5 @@
 - synthesis/themes/15-combat-health-items-building.appendix.md — 专题 15 附录：RON Schema 草案（DamageType/StatusEffect/Item/Recipe/Building/BodyPlan）、LOD 预算表、逐项目补充参数与锚点回读核验记录 — 约 14,000 字符（中文约 4,600 字）— 专题 15
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-15-combat-health-items-building.md — 专题 15 决策 Agent Note（首选路线、5 组备选对手、后果与重访信号；verify=ok）— 约 13,500 字符（中文约 4,700 字）— 专题 15
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-08-civilization-politics.md — 专题 08 决策 Agent Note（具名名册+整数距离场疆域+40/400 刻周期+可解释历史账本；4 组备选对手；后果与重访信号，verify=ok）— 约 11,660 字符（中文约 3,250 字）— 专题 08
-- synthesis/themes/13-data-driven-modding-reverse.md — 专题 13 正文（数据驱动/Mod 架构/逆向 API：16 条共识、6 组冲突裁决、P1–P8 算法、66+ 源码锚点与 32 条 REPORT 锚点）— 约 17,100 中文字 — 专题 13
-- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-13-data-driven-modding-reverse.md — 专题 13 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号）— 约 3,600 中文字 — 专题 13
+- synthesis/themes/13-data-driven-modding-reverse.md — 专题 13 正文（数据驱动/Mod 架构/逆向 API：16 条共识、6 组冲突裁决、P1–P8 算法、76 条源码锚点与 32 条 REPORT 锚点）— 约 17,000 中文字 — 专题 13
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-13-data-driven-modding-reverse.md — 专题 13 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号；verify=ok）— 约 2,700 中文字 — 专题 13

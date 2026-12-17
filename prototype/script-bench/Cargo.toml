@@ -9,7 +9,7 @@ description = "《新世界盒》生物行为脚本层候选运行时基准：Rh
 # 默认特性关掉 ahash runtime-rng（避免额外熵源；结果可复现）
 rhai = { version = "1.27.0", default-features = false, features = ["std"] }
 # 纯 Rust 解释器；wat 特性用于把内联手写 WAT 编译为 wasm 字节
-wasmi = { version = "2.0.6", default-features = false, features = ["std", "stable", "wat"] }
+wasmi = { version = "2.0.6", default-features = false, features = ["std", "stable", "validate", "wat"] }
 # JIT/AOT（Cranelift）；若编译过慢/失败可删除本依赖并去掉 src/wasmtime_bench.rs（见 README）
 wasmtime = { version = "51.0.1", default-features = false, features = ["cranelift", "runtime", "std"] }
 wat = "1"

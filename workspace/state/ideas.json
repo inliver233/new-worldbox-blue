@@ -5,11 +5,12 @@
       "id": "I-01",
       "slug": "scriptable-creature-api",
       "title": "生物行为脚本/可编程 API 与编程对抗范式",
-      "status": "explored",
+      "status": "adopted_B",
       "exploration_agent": "adba281d51b6fad0a",
       "files": "synthesis/ideas/I-01-scriptable-creature-api/",
       "constraints_ref": "CONFLICT_ADJUDICATION §C-04",
-      "debate_agent": "af712f1f0827383d0"
+      "debate_agent": "af712f1f0827383d0",
+      "verdict": "synthesis/ideas/I-01-scriptable-creature-api/verdict.md"
     },
     {
       "id": "I-02",

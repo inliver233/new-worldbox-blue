@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:35:46.317Z",
+  "updated_at": "2026-12-17T10:36:28.301Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -257,7 +257,7 @@
       "id": "qa",
       "probe": "theme_review_round1",
       "agent": "a9f61331317ef1f73",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -281,7 +281,7 @@
       "id": "idea-01",
       "probe": "idea_i01_debate",
       "agent": "af712f1f0827383d0",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "prototype",
