@@ -1,40 +1,40 @@
-# verify_all.mjs run @ 2026-12-17T13:38:40.474Z
-# root=E:\新worldbox项目调查\参考项目 node=v24.11.1 platform=win32 mode=full timeout=180000ms
+# verify_all.mjs run @ 2026-12-17T14:23:28.313Z
+# root=E:\新worldbox项目调查\参考项目 node=v24.11.1 platform=win32 mode=full with_cargo=false strict_docs=false timeout=180000ms
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts
-  → ran exit=0 signal=- duration=10089ms
+  → ran exit=0 signal=- duration=5606ms
 [pass] notes.agents.tree: ok: 23 note(s) tree and relative links verified
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts
-  → ran exit=0 signal=- duration=4978ms
+  → ran exit=0 signal=- duration=4782ms
 [pass] notes.agents.format: ok: 23 note(s) verified
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-archived-agent-notes.ts
-  → ran exit=0 signal=- duration=6258ms
+  → ran exit=0 signal=- duration=5457ms
 [pass] notes.agents.archived: ok: 0 archived note(s) verified, 0 seal(s) in manifest
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts [env AGENT_NOTE_ROOT=E:\新worldbox项目调查\参考项目\synthesis\themes\notes]
-  → ran exit=0 signal=- duration=3957ms
+  → ran exit=0 signal=- duration=7506ms
 [pass] notes.themes.tree: ok: 20 note(s) tree and relative links verified
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts [env AGENT_NOTE_ROOT=E:\新worldbox项目调查\参考项目\synthesis\themes\notes]
-  → ran exit=0 signal=- duration=3583ms
+  → ran exit=0 signal=- duration=5297ms
 [pass] notes.themes.format: ok: 20 note(s) verified
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-archived-agent-notes.ts [env AGENT_NOTE_ROOT=E:\新worldbox项目调查\参考项目\synthesis\themes\notes]
-  → ran exit=0 signal=- duration=3441ms
+  → ran exit=0 signal=- duration=4755ms
 [pass] notes.themes.archived: ok: 0 archived note(s) verified, 0 seal(s) in manifest
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts [env AGENT_NOTE_ROOT=E:\新worldbox项目调查\参考项目\synthesis\volumes\notes]
-  → ran exit=0 signal=- duration=3514ms
+  → ran exit=0 signal=- duration=9892ms
 [pass] notes.volumes.tree: ok: 14 note(s) tree and relative links verified
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts [env AGENT_NOTE_ROOT=E:\新worldbox项目调查\参考项目\synthesis\volumes\notes]
-  → ran exit=0 signal=- duration=3548ms
+  → ran exit=0 signal=- duration=6665ms
 [pass] notes.volumes.format: ok: 14 note(s) verified
 $ npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-archived-agent-notes.ts [env AGENT_NOTE_ROOT=E:\新worldbox项目调查\参考项目\synthesis\volumes\notes]
-  → ran exit=0 signal=- duration=3103ms
+  → ran exit=0 signal=- duration=5745ms
 [pass] notes.volumes.archived: ok: 0 archived note(s) verified, 0 seal(s) in manifest
 $ "C:\\Program Files\\nodejs\\node.exe" workspace/scripts/audit_blueprint.mjs --strict --json
-  → ran exit=0 signal=- duration=586ms
-[pass] audit.blueprint: E0/W255 chapters=28/28 missing=0 words_below_min=0 header_ok=28 sections_ok=28 terms_forbidden=0 anchors_invalid=0/442 links_broken=0 crossrefs_broken=0 cgap=174/174 not_found_as_fact=0 unstamped=7518
+  → ran exit=0 signal=- duration=1448ms
+[pass] audit.blueprint: E0/W255 chapters=28/28 missing=0 words_below_min=0 header_ok=28 sections_ok=28 terms_forbidden=0 anchors_invalid=0/457 links_broken=0 crossrefs_broken=0 cgap=174/174 not_found_as_fact=0 unstamped=7499
 $ "C:\\Program Files\\nodejs\\node.exe" workspace/scripts/audit_reports.mjs
-  → ran exit=0 signal=- duration=362ms
+  → ran exit=0 signal=- duration=505ms
 [warn] audit.reports: total=43 ok=37 warn=6 (20-powder-toy, 23-thrive, w01-gleba-itch, w03-keeperrl-wiki, w04-widelands-site, w05-ss14-docs-site)
 $ "C:\\Program Files\\nodejs\\node.exe" workspace/scripts/audit_deep.mjs
-  → ran exit=0 signal=- duration=1116ms
+  → ran exit=0 signal=- duration=2789ms
 [warn] audit.deep: rows=43 ok=35 warn=8
 [pass] state.json.themes: themes=20
 [pass] state.json.volumes: volumes=7
@@ -42,16 +42,16 @@ $ "C:\\Program Files\\nodejs\\node.exe" workspace/scripts/audit_deep.mjs
 [pass] state.json.probes: probes=172 done=143
 [pass] state.json.blueprint: phases=6 planned_new_chapters=9 draft_dir=从零开始的全新worldbox文档大全（也是最初的草案）
 [pass] state.json.r1_chapters: wave1=6 wave2=9 wave3=4 wave4=6 all_done=true
-[pass] state.json.ext_sources: categories=4 items=0
-[pass] state.csv.directives: rows=41 header=6 cols ok
+[pass] state.json.ext_sources: categories=4 items=1
+[pass] state.csv.directives: rows=42 header=6 cols ok
 [pass] state.csv.tasks: rows=47 header=8 cols ok
-[pass] state.csv.impl_tasks: rows=27 header=9 cols ok
+[pass] state.csv.impl_tasks: rows=38 header=9 cols ok
 [pass] dir.qa_core: 11/11
 [warn] dir.r2_deliverables: 0/9
 [pass] dir.ideas_verdicts: 9/9
 [pass] dir.contracts_r0: v0.3.2
 [pass] dir.prototype: 19 dirs
-[warn] docs.links_spotcheck: files=384/384 checked=123 broken=8
+[warn] docs.links_spotcheck: files=423/423 checked=123 broken=8
   synthesis/qa/fix-r2-0026-log.md -> 27-术语表与决策记录索引.md
   synthesis/qa/fix-r2-batch-log.md -> ../research/current-architecture.md
   synthesis/qa/fix-r2-batch-log.md -> ../industry.md
@@ -60,4 +60,14 @@ $ "C:\\Program Files\\nodejs\\node.exe" workspace/scripts/audit_deep.mjs
   synthesis/qa/fix-r2-batch-log.md -> ../research/settlement-chains.md
   synthesis/qa/fix-r2-batch-log.md -> ../realms.md
   synthesis/qa/fix-r2-batch2-log.md -> ../research/current-architecture.md
-# summary: total=28 pass=24 fail=0 warn=4 skip=0 gate=PASS duration=44913ms
+$ "C:\\Program Files\\nodejs\\node.exe" workspace/scripts/check_layering.mjs --json
+  → ran exit=0 signal=- duration=3140ms
+[warn] arch.layering: status=WARN P0=0 WARN=61 crates=13 loc=165183 pub=8887 unsafe=0 hollow=15 dupTypes=25 oversized=71 unwrap=2 expect=18 panic=2 todo=72 head=1a8754d18
+[warn] docs.contracts_refs: files=92 tokens=3093 unresolved=4 (C-02/SAVE-04, C-02/ENG-06)
+[warn] state.ideas_sync: ideas=9 verdicts=9 mismatches=3 (IDEAS_REGISTRY.md 仅 3 行 < ideas.json 9 条; IDEAS_REGISTRY I-01 仍为 open，ideas.json 为 adopted_B; IDEAS_REGISTRY I-02 仍为 open，ideas.json 为 adopted_B0)
+[warn] docs.extra_index_counts: entries=50 mismatches=6 (2026-12-17-theme-20-engineering-pitfalls-community.md: 中文字 声明≈2400 实测=3537 (偏差 47%); 2026-12-17-theme-16-social-simulation-narrative.md: 中文字 声明≈5900 实测=3147 (偏差 47%); 15-combat-health-items-building.appendix.md: 中文字 声明≈4600 实测=2531 (偏差 45%))
+[skip] cargo.fmt: --with-cargo not set
+[skip] cargo.clippy: --with-cargo not set
+[skip] cargo.test: --with-cargo not set
+[skip] cargo.doc: --with-cargo not set
+# summary: total=36 pass=24 fail=0 warn=8 skip=4 gate=PASS duration=64644ms

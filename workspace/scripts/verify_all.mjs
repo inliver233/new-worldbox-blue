@@ -5,6 +5,10 @@
 // 用法：
 //   node workspace/scripts/verify_all.mjs                 # 完整模式，写三件套报告
 //   node workspace/scripts/verify_all.mjs --fast          # 快速模式：跳过 archived notes / audit_reports / audit_deep / 链接抽检（记 SKIP）
+//   node workspace/scripts/verify_all.mjs --quick         # --fast 的别名
+//   node workspace/scripts/verify_all.mjs --with-cargo    # 追加 game 仓 cargo fmt/clippy/test/doc 门禁（耗时，默认 SKIP）
+//   node workspace/scripts/verify_all.mjs --cargo-timeout <ms>  # cargo 子命令超时（默认 900000 ms，仅 --with-cargo）
+//   node workspace/scripts/verify_all.mjs --strict-docs   # 文档新检查（contracts.refs/ideas_sync/extra_index_counts）出现问题时记 FAIL 而非 WARN
 //   node workspace/scripts/verify_all.mjs --json          # stdout 仅输出汇总 JSON（仍写报告，除非 --no-write）
 //   node workspace/scripts/verify_all.mjs --out <file>    # 自定义状态 JSON 输出路径（默认 synthesis/qa/verify_all_status.json）
 //   node workspace/scripts/verify_all.mjs --no-write      # 只读运行：不写任何文件（调试/自测用）
@@ -30,6 +34,7 @@ const OUT_LOG = resolve(QA_DIR, "verify_all.log");
 const SCHEMA = "verify_all_status/v1";
 const DEFAULT_TIMEOUT_MS = 180000;
 const LINK_SCAN_BUDGET_MS = 30000;
+const CARGO_TIMEOUT_DEFAULT = 900000;
 
 const SKILL_DIR = ".agents/skills/write-notes-like-deepseek/scripts";
 
@@ -38,13 +43,19 @@ const SKILL_DIR = ".agents/skills/write-notes-like-deepseek/scripts";
 // ---------------------------------------------------------------------------
 
 function parseArgs(argv) {
-  const o = { json: false, fast: false, noWrite: false, out: null, timeout: null, help: false };
+  const o = { json: false, fast: false, noWrite: false, out: null, timeout: null, withCargo: false, cargoTimeout: null, strictDocs: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") o.json = true;
-    else if (a === "--fast") o.fast = true;
+    else if (a === "--fast" || a === "--quick") o.fast = true;
     else if (a === "--no-write") o.noWrite = true;
-    else if (a === "--out") {
+    else if (a === "--with-cargo") o.withCargo = true;
+    else if (a === "--strict-docs") o.strictDocs = true;
+    else if (a === "--cargo-timeout") {
+      const v = Number(argv[++i]);
+      if (!Number.isFinite(v) || v <= 0) { console.error("verify_all: --cargo-timeout requires a positive number of ms"); process.exit(2); }
+      o.cargoTimeout = v;
+    } else if (a === "--out") {
       o.out = argv[++i];
       if (!o.out) { console.error("verify_all: --out requires a file path"); process.exit(2); }
     } else if (a === "--timeout") {
@@ -60,10 +71,13 @@ function parseArgs(argv) {
 const HELP = `verify_all.mjs — 统一验证入口（串行门禁 + 汇总报告）
 
 用法：
-  node workspace/scripts/verify_all.mjs [--fast] [--json] [--out <file>] [--no-write] [--timeout <ms>]
+  node workspace/scripts/verify_all.mjs [--fast|--quick] [--with-cargo] [--cargo-timeout <ms>] [--strict-docs] [--json] [--out <file>] [--no-write] [--timeout <ms>]
 
 选项：
-  --fast            快速模式：跳过 archived notes 校验、audit_reports、audit_deep、文档链接抽检（对应项记 SKIP）
+  --fast, --quick   快速模式：跳过 archived notes 校验、audit_reports、audit_deep、文档链接抽检（对应项记 SKIP）
+  --with-cargo      追加 game 仓 cargo 门禁：fmt --check / clippy -D warnings / test --workspace --locked / rustdoc -D warnings（耗时，默认 SKIP）
+  --cargo-timeout   单个 cargo 子命令超时，默认 ${CARGO_TIMEOUT_DEFAULT} ms（仅 --with-cargo）
+  --strict-docs     新文档检查（docs.contracts_refs / state.ideas_sync / docs.extra_index_counts）有问题时记 FAIL 而非 WARN
   --json            stdout 仅输出汇总 JSON（仍写报告文件，除非 --no-write）
   --out <file>      自定义状态 JSON 输出路径（默认 synthesis/qa/verify_all_status.json）
   --no-write        不写任何文件（只读调试）
@@ -77,7 +91,7 @@ const HELP = `verify_all.mjs — 统一验证入口（串行门禁 + 汇总报�
 
 退出码：0 = 无 FAIL（WARN/SKIP 不阻断）；1 = 存在 FAIL；2 = 参数/致命错误。
 
-检查项（28 项；--fast 时其中 6 项记 SKIP）：
+检查项（共 36 项：默认执行 32 项 + 4 项 cargo 门禁默认 SKIP；--fast 时其中 6 项记 SKIP；--with-cargo 启用 4 项 cargo）：
   1. notes：.agents/notes、synthesis/themes/notes、synthesis/volumes/notes 各跑 tree/format/archived 校验（9 项）
   2. audit_blueprint.mjs --strict --json（只读，不写文件）
   3. audit_reports.mjs（只读，不带 --update）
@@ -86,8 +100,13 @@ const HELP = `verify_all.mjs — 统一验证入口（串行门禁 + 汇总报�
   6. workspace/state/*.csv 表头/行数/列数（directives/tasks/impl_tasks，3 项）
   7. 目录健康：synthesis/qa 关键报告、R2 产出、I-0*/verdict.md、CONTRACTS-R0 版本头、prototype 列表（5 项）
   8. 文档链接抽检：草案/blueprint/qa/ideas/themes/volumes 内 .md 相对链接（30s 预算）
+  9. arch.layering：check_layering.mjs --json（game 仓依赖方向/环/unsafe/空壳边/同名类型/度量；P0=FAIL，其余 WARN；game 仓或 cargo 不可用记 SKIP）
+ 10. docs.contracts_refs：文档中 C-0x/FAMILY-NN 契约引用在 CONTRACTS-R0.md 存在性（排除 C-0x/D-xx 决策引用；WARN；--strict-docs 时 FAIL）
+ 11. state.ideas_sync：ideas.json ↔ verdict.md ↔ IDEAS_REGISTRY.md 一致性（WARN；--strict-docs 时 FAIL）
+ 12. docs.extra_index_counts：themes/volumes EXTRA_INDEX 声明字数 vs 实测（±35% 阈值，WARN；--strict-docs 时 FAIL）
+ 13. cargo.fmt / cargo.clippy / cargo.test / cargo.doc（仅 --with-cargo，game 仓）
 
-只读保证：本脚本不修改 workspace/state/*、reports/、synthesis/ 既有内容。
+只读保证：本脚本不修改 workspace/state/*、reports/、synthesis/ 既有内容；--with-cargo 只在 game 仓运行 cargo（产物写 CARGO_TARGET_DIR，不改源码）。
 `;
 
 // ---------------------------------------------------------------------------
@@ -227,7 +246,7 @@ function checkNotes(opts) {
       }
       const env = nr.env ? { AGENT_NOTE_ROOT: resolve(ROOT, nr.env) } : null;
       const isWin = process.platform === "win32";
-      const r = runCommand({
+      let r = runCommand({
         command: "npx",
         args: ["--yes", "tsx", scriptRel],
         env,
@@ -236,6 +255,19 @@ function checkNotes(opts) {
         logStdout: false,
         logStderr: true,
       });
+      // 并发 npx 共享缓存时偶发 tsx 模块缺失（_npx 缓存竞态）：重试一次
+      if (r.kind === "ran" && r.exitCode !== 0 && /Cannot find module|_npx|tsx/i.test(`${r.stderr}\n${r.stdout}`)) {
+        log(`[retry] ${id}: npx/tsx loader error, retrying once`);
+        r = runCommand({
+          command: "npx",
+          args: ["--yes", "tsx", scriptRel],
+          env,
+          timeout: opts.timeout,
+          shell: isWin,
+          logStdout: false,
+          logStderr: true,
+        });
+      }
       const cmd = `npx --yes tsx ${scriptRel}${nr.env ? ` (AGENT_NOTE_ROOT=${nr.env})` : ""}`;
       if (r.kind === "timeout") {
         addItem(id, "notes", name, "SKIP", { evidence: `超时（${opts.timeout}ms）`, command: cmd, durationMs: r.durationMs });
@@ -888,6 +920,432 @@ function checkLinks(opts) {
 }
 
 // ---------------------------------------------------------------------------
+// ⑨ arch.layering — game 仓分层/依赖/unsafe/度量（只读，调用 check_layering.mjs）
+// ---------------------------------------------------------------------------
+
+function checkArchLayering(opts) {
+  const id = "arch.layering";
+  const name = "check_layering.mjs（game 仓依赖方向/环/unsafe/空壳边/同名类型/度量）";
+  const scriptRel = "workspace/scripts/check_layering.mjs";
+  const scriptAbs = resolve(ROOT, scriptRel);
+  if (!existsSync(scriptAbs)) {
+    addItem(id, "arch", name, "SKIP", { evidence: `脚本不存在：${scriptRel}` });
+    log(`[skip] ${id}: script missing`);
+    return;
+  }
+  const r = runCommand({
+    command: process.execPath,
+    args: [scriptRel, "--json"],
+    timeout: opts.timeout,
+    logStdout: false,
+    logStderr: true,
+  });
+  const cmd = `node ${scriptRel} --json`;
+  if (r.kind === "timeout") {
+    addItem(id, "arch", name, "SKIP", { evidence: `超时（${opts.timeout}ms）`, command: cmd, durationMs: r.durationMs });
+    log(`[skip] ${id}: timeout`);
+    return;
+  }
+  if (r.kind === "spawn-error") {
+    addItem(id, "arch", name, "SKIP", { evidence: `无法启动 node：${clip(r.error, 120)}`, command: cmd, durationMs: r.durationMs });
+    log(`[skip] ${id}: spawn error`);
+    return;
+  }
+  const j = extractJson(r.stdout);
+  if (!j || !j.summary) {
+    if (r.exitCode === 2) {
+      addItem(id, "arch", name, "SKIP", {
+        count: "—",
+        durationMs: r.durationMs,
+        evidence: clip(`无法运行（exit=2）：${lastLine(r.stderr) || lastLine(r.stdout)}`, 220),
+        fix: "确认 game 仓存在（默认 <docsRoot>/../game 或 env GAME_REPO）且 cargo 可用（PATH 加 E:\\rust\\cargo\\bin）；或忽略本项",
+        command: cmd,
+        exitCode: r.exitCode,
+      });
+      log(`[skip] ${id}: exit=2 ${lastLine(r.stderr)}`);
+      return;
+    }
+    addItem(id, "arch", name, "FAIL", {
+      count: "—",
+      durationMs: r.durationMs,
+      evidence: clip(`无法解析 --json 输出（exit=${r.exitCode}）：${lastLine(r.stderr) || lastLine(r.stdout)}`, 220),
+      fix: "运行 `node workspace/scripts/check_layering.mjs` 排查脚本错误",
+      command: cmd,
+      exitCode: r.exitCode,
+    });
+    log(`[fail] ${id}: json parse failed`);
+    return;
+  }
+  const s = j.summary;
+  const p0 = Number(s.p0 ?? 0);
+  const warn = Number(s.warn ?? 0);
+  const status = p0 > 0 ? "FAIL" : warn > 0 ? "WARN" : "PASS";
+  const ev = [
+    `status=${s.status}`,
+    `P0=${p0}`,
+    `WARN=${warn}`,
+    `crates=${s.crates}`,
+    `loc=${s.loc}`,
+    `pub=${s.pub_lines}`,
+    `unsafe=${s.unsafe}`,
+    `hollow=${s.hollow_edges}`,
+    `dupTypes=${s.duplicate_type_names}`,
+    `oversized=${s.oversized_files}`,
+    `unwrap=${s.unwrap}`,
+    `expect=${s.expect}`,
+    `panic=${s.panic}`,
+    `todo=${s.todo_comments}`,
+    `head=${String(j.game_head || "").slice(0, 9)}`,
+  ].join(" ");
+  addItem(id, "arch", name, status, {
+    count: `P0=${p0} WARN=${warn}`,
+    durationMs: r.durationMs,
+    evidence: clip(ev, 320),
+    fix:
+      status === "PASS"
+        ? null
+        : p0 > 0
+          ? "存在 P0 架构违规（非法依赖/环/unsafe/未授予第三方/保留名）：运行 `node workspace/scripts/check_layering.mjs` 查看 findings，并按 ARCHITECTURE_LAYERING_GUIDELINES 修复"
+          : "仅 WARN（空壳边/同名类型/超大文件/panic 面等架构债，非阻断）：运行 `node workspace/scripts/check_layering.mjs` 查看逐项与基线对比，按巡检排期整改",
+    command: cmd,
+    exitCode: r.exitCode,
+  });
+  log(`[${status.toLowerCase()}] ${id}: ${ev}`);
+}
+
+// ---------------------------------------------------------------------------
+// ⑩–⑫ 文档关键检查（低成本可靠）：contracts.refs / ideas_sync / extra_index_counts
+// ---------------------------------------------------------------------------
+
+function readJsonSafe(p) {
+  try {
+    return JSON.parse(readFileSync(p, "utf8").replace(/^\uFEFF/, ""));
+  } catch {
+    return null;
+  }
+}
+
+function collectTopMd(dirAbs) {
+  const out = [];
+  let entries;
+  try { entries = readdirSync(dirAbs, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (e.isFile() && e.name.endsWith(".md")) out.push(join(dirAbs, e.name));
+  }
+  return out;
+}
+
+function checkContractsRefs(opts) {
+  const id = "docs.contracts_refs";
+  const name = "契约引用存在性（草案/专题/分册 C-0x/FAMILY-NN ∈ CONTRACTS-R0.md）";
+  const r0Path = resolve(ROOT, "synthesis/blueprint/CONTRACTS-R0.md");
+  if (!existsSync(r0Path)) {
+    addItem(id, "docs", name, "SKIP", { evidence: "synthesis/blueprint/CONTRACTS-R0.md 不存在" });
+    log(`[skip] ${id}: R0 missing`);
+    return;
+  }
+  const t0 = Date.now();
+  let r0;
+  try { r0 = readFileSync(r0Path, "utf8"); } catch (e) {
+    addItem(id, "docs", name, "SKIP", { evidence: `读取 R0 失败：${e.message}` });
+    return;
+  }
+  const r0Tokens = new Set([...r0.matchAll(/C-0[1-4]\/[A-Z]+-\d+/g)].map((m) => m[0]));
+  const fams = new Set([...r0Tokens].map((t) => t.replace(/^C-0[1-4]\//, "").replace(/-\d+$/, "")));
+  fams.delete("D"); // C-0x/D-yy 为跨类决策引用/串联（非 R0 表行 ID），按 patrol-f 口径排除
+  fams.add("ENG"); // 工程类契约族（R0 中若有 ENG 行则已在 r0Tokens；无则视为错引）
+  const famRe = new RegExp(`C-0[1-4]/(?:${[...fams].sort((a, b) => b.length - a.length).join("|")})-\\d+`, "g");
+
+  let draftDir = "从零开始的全新worldbox文档大全（也是最初的草案）";
+  const bp = readJsonSafe(resolve(ROOT, "workspace/state/blueprint.json"));
+  if (bp && typeof bp.draft_dir === "string" && bp.draft_dir) draftDir = bp.draft_dir;
+
+  const files = [
+    ...collectTopMd(resolve(ROOT, draftDir)),
+    ...collectTopMd(resolve(ROOT, "synthesis/themes")),
+    ...collectTopMd(resolve(ROOT, "synthesis/volumes")),
+  ];
+  let total = 0;
+  const bad = [];
+  for (const f of files) {
+    let s;
+    try { s = readFileSync(f, "utf8"); } catch { continue; }
+    const lines = s.split(/\r?\n/);
+    for (let li = 0; li < lines.length; li++) {
+      famRe.lastIndex = 0;
+      let m;
+      while ((m = famRe.exec(lines[li]))) {
+        total++;
+        if (!r0Tokens.has(m[0])) bad.push(`${relPosix(f)}:${li + 1}:${m[0]}`);
+      }
+    }
+  }
+  const status = bad.length ? (opts.strictDocs ? "FAIL" : "WARN") : "PASS";
+  const uniqTok = [...new Set(bad.map((b) => b.split(":").pop()))];
+  addItem(id, "docs", name, status, {
+    count: `tokens=${total} unresolved=${bad.length}`,
+    durationMs: Date.now() - t0,
+    evidence: clip(`files=${files.length} r0_tokens=${r0Tokens.size} tokens=${total} unresolved=${bad.length}${bad.length ? `; ${bad.slice(0, 6).join(", ")}` : ""}`, 300),
+    fix: bad.length ? `在 CONTRACTS-R0.md 补齐/更正被引用的契约 ID，或修正文档错引（未解析：${uniqTok.slice(0, 8).join(", ")}）；\`--strict-docs\` 可将其升级为 FAIL` : null,
+  });
+  log(`[${status.toLowerCase()}] ${id}: files=${files.length} tokens=${total} unresolved=${bad.length}${bad.length ? ` (${uniqTok.join(", ")})` : ""}`);
+}
+
+function checkIdeasSync(opts) {
+  const id = "state.ideas_sync";
+  const name = "IDEAS 状态一致（ideas.json ↔ verdict.md ↔ IDEAS_REGISTRY.md）";
+  const ideasPath = resolve(ROOT, "workspace/state/ideas.json");
+  if (!existsSync(ideasPath)) {
+    addItem(id, "state", name, "SKIP", { evidence: "workspace/state/ideas.json 不存在" });
+    log(`[skip] ${id}: ideas.json missing`);
+    return;
+  }
+  const t0 = Date.now();
+  const j = readJsonSafe(ideasPath);
+  if (!j || !Array.isArray(j.ideas)) {
+    addItem(id, "state", name, "FAIL", { count: "—", durationMs: Date.now() - t0, evidence: "ideas.json 无法解析或缺少 ideas 数组", fix: "修复 workspace/state/ideas.json 顶层结构" });
+    return;
+  }
+  const ideas = j.ideas;
+  const exploring = new Set(["exploring", "open", "debating", "pending", "in_progress", "proposed", "queued"]);
+  const isExploring = (st) => {
+    const s = String(st || "").toLowerCase();
+    return exploring.has(s) || s.startsWith("exploring") || s.startsWith("debating");
+  };
+  const mism = [];
+  let verdicts = 0;
+  const ideaStatus = new Map();
+  for (const idea of ideas) {
+    if (!idea || !idea.id) continue;
+    const dirRel = String(idea.files || `synthesis/ideas/${idea.id}${idea.slug ? "-" + idea.slug : ""}`).replace(/\/$/, "");
+    const vRel = String(idea.verdict || `${dirRel}/verdict.md`);
+    const hasV = existsSync(resolve(ROOT, vRel));
+    if (hasV) verdicts++;
+    ideaStatus.set(idea.id, String(idea.status || ""));
+    const st = String(idea.status || "");
+    if (hasV && isExploring(st)) mism.push(`${idea.id}: status=${st} 但 verdict.md 已存在`);
+    if (!hasV && !isExploring(st)) mism.push(`${idea.id}: status=${st} 但缺少 ${vRel}`);
+    if (idea.verdict && !existsSync(resolve(ROOT, idea.verdict))) mism.push(`${idea.id}: ideas.json 声明的 verdict 路径不存在 ${idea.verdict}`);
+  }
+  // 磁盘目录
+  const ideasDir = resolve(ROOT, "synthesis/ideas");
+  let dirs = [];
+  try { dirs = readdirSync(ideasDir, { withFileTypes: true }).filter((e) => e.isDirectory() && /^I-\d+/.test(e.name)).map((e) => e.name).sort(); } catch { dirs = []; }
+  for (const d of dirs) {
+    if (existsSync(join(ideasDir, d, "verdict.md"))) continue;
+    const idNum = d.split("-").slice(0, 2).join("-");
+    const known = ideas.find((x) => x && (x.id === idNum || String(x.files || "").includes(d)));
+    if (!known || !isExploring(known.status)) mism.push(`${d}: 缺 verdict.md（ideas.json 状态=${known ? known.status : "未登记"}）`);
+  }
+  // IDEAS_REGISTRY.md 同步
+  const regPath = resolve(ROOT, "synthesis/ideas/IDEAS_REGISTRY.md");
+  let regRows = 0;
+  if (existsSync(regPath)) {
+    let reg = "";
+    try { reg = readFileSync(regPath, "utf8"); } catch { reg = ""; }
+    const rows = [...reg.matchAll(/^\|\s*(I-\d+)\s*\|(.*)\|\s*$/gm)];
+    regRows = rows.length;
+    if (regRows < ideas.length) mism.push(`IDEAS_REGISTRY.md 仅 ${regRows} 行 < ideas.json ${ideas.length} 条`);
+    for (const m of rows) {
+      const rid = m[1];
+      const cells = m[2].split("|").map((s) => s.trim());
+      const rst = cells[cells.length - 1] || "";
+      const ist = ideaStatus.get(rid);
+      if (ist && isExploring(rst) && !isExploring(ist)) mism.push(`IDEAS_REGISTRY ${rid} 仍为 ${clip(rst, 16)}，ideas.json 为 ${clip(ist, 30)}`);
+    }
+  } else {
+    mism.push("synthesis/ideas/IDEAS_REGISTRY.md 不存在");
+  }
+  const status = mism.length ? (opts.strictDocs ? "FAIL" : "WARN") : "PASS";
+  addItem(id, "state", name, status, {
+    count: `ideas=${ideas.length} verdicts=${verdicts}/${ideas.length} mismatch=${mism.length}`,
+    durationMs: Date.now() - t0,
+    evidence: clip(`ideas=${ideas.length} verdicts=${verdicts} dirs=${dirs.length} registry_rows=${regRows} mismatches=${mism.length}${mism.length ? `; ${mism.slice(0, 4).join("; ")}` : ""}`, 300),
+    fix: mism.length ? "同步 ideas.json / verdict.md / IDEAS_REGISTRY.md：有 verdict 则 status 不为 exploring；登记表行数与状态随裁决更新（--strict-docs 可升级为 FAIL）" : null,
+  });
+  log(`[${status.toLowerCase()}] ${id}: ideas=${ideas.length} verdicts=${verdicts} mismatches=${mism.length}${mism.length ? ` (${mism.slice(0, 3).join("; ")})` : ""}`);
+}
+
+function checkExtraIndexCounts(opts) {
+  const id = "docs.extra_index_counts";
+  const name = "EXTRA_INDEX 声明字数 vs 实测（themes/volumes，±35% 阈值）";
+  const EXTRA_INDEX_DEV = 0.35;
+  const indexes = ["synthesis/themes/EXTRA_INDEX.md", "synthesis/volumes/EXTRA_INDEX.md"];
+  const present = indexes.filter((p) => existsSync(resolve(ROOT, p)));
+  if (!present.length) {
+    addItem(id, "docs", name, "SKIP", { evidence: "synthesis/{themes,volumes}/EXTRA_INDEX.md 均不存在" });
+    log(`[skip] ${id}: no EXTRA_INDEX`);
+    return;
+  }
+  const t0 = Date.now();
+  let entries = 0;
+  const mism = [];
+  for (const idxRel of present) {
+    let lines;
+    try { lines = readFileSync(resolve(ROOT, idxRel), "utf8").split(/\r?\n/); } catch { continue; }
+    for (const line of lines) {
+      if (!line.startsWith("- ")) continue;
+      const m = /^-\s+(\S+)\s+—/.exec(line);
+      if (!m) continue;
+      entries++;
+      const p = m[1];
+      const abs = resolve(ROOT, p);
+      if (!existsSync(abs)) { mism.push(`${p}: 文件不存在`); continue; }
+      let content;
+      try { content = readFileSync(abs, "utf8"); } catch { continue; }
+      const cjk = (content.match(/[\u4e00-\u9fff]/g) || []).length;
+      const len = content.length;
+      const mc = line.match(/中文约\s*([\d,]+)\s*字/) || line.match(/约\s*([\d,]+)\s*中文字/);
+      const cjkClaim = mc ? Number(mc[1].replace(/,/g, "")) : null;
+      let charClaim = null;
+      const mt = line.match(/总\s*([\d,]+)\s*字符/) || line.match(/约\s*([\d,]+)\s*字符/);
+      if (mt) charClaim = Number(mt[1].replace(/,/g, ""));
+      const mw = line.match(/约?\s*([\d.]+)\s*万字符/);
+      if (charClaim === null && mw) charClaim = Math.round(Number(mw[1]) * 10000);
+      const base = p.split("/").pop();
+      if (cjkClaim && cjk > 0) {
+        const dev = Math.abs(cjk - cjkClaim) / cjkClaim;
+        if (dev > EXTRA_INDEX_DEV) mism.push(`${base}: 中文字 声明≈${cjkClaim} 实测=${cjk} (偏差 ${(dev * 100).toFixed(0)}%)`);
+      }
+      if (charClaim && len > 0) {
+        const dev = Math.abs(len - charClaim) / charClaim;
+        if (dev > EXTRA_INDEX_DEV) mism.push(`${base}: 字符 声明≈${charClaim} 实测=${len} (偏差 ${(dev * 100).toFixed(0)}%)`);
+      }
+    }
+  }
+  const status = mism.length ? (opts.strictDocs ? "FAIL" : "WARN") : "PASS";
+  addItem(id, "docs", name, status, {
+    count: `entries=${entries} mismatches=${mism.length}`,
+    durationMs: Date.now() - t0,
+    evidence: clip(`indexes=${present.length} entries=${entries} mismatches=${mism.length}${mism.length ? `; ${mism.slice(0, 4).join("; ")}` : ""}`, 300),
+    fix: mism.length ? "按实测更新 EXTRA_INDEX 声明字数，或在文件头注明「历史快照」；字数口径（中文字/总字符）与实测偏差应 ≤30%" : null,
+  });
+  log(`[${status.toLowerCase()}] ${id}: entries=${entries} mismatches=${mism.length}${mism.length ? ` (${mism.slice(0, 3).join("; ")})` : ""}`);
+}
+
+// ---------------------------------------------------------------------------
+// ⑬ cargo 门禁（可选 --with-cargo）：fmt / clippy / test / rustdoc
+// ---------------------------------------------------------------------------
+
+function gameDir() {
+  return process.env.GAME_REPO || resolve(ROOT, "../game");
+}
+
+function gameCargoEnv() {
+  const env = {};
+  if (!process.env.CARGO_HOME && existsSync("E:\\rust\\cargo")) env.CARGO_HOME = "E:\\rust\\cargo";
+  if (!process.env.RUSTUP_HOME && existsSync("E:\\rust\\rustup")) env.RUSTUP_HOME = "E:\\rust\\rustup";
+  const extra = process.platform === "win32" ? ["E:\\rust\\cargo\\bin"] : ["/e/rust/cargo/bin", "E:/rust/cargo/bin"];
+  const curKey = Object.keys(process.env).find((k) => k.toLowerCase() === "path") || "PATH";
+  env[curKey] = [...extra, process.env[curKey] || ""].filter(Boolean).join(process.platform === "win32" ? ";" : ":");
+  return env;
+}
+
+function findCargoForVerify() {
+  const env = { ...process.env, ...gameCargoEnv(), NO_COLOR: "1", FORCE_COLOR: "0" };
+  const cands = [
+    process.env.CARGO,
+    process.platform === "win32" ? "E:\\rust\\cargo\\bin\\cargo.exe" : "/e/rust/cargo/bin/cargo",
+    "cargo",
+  ].filter(Boolean);
+  for (const c of cands) {
+    const r = spawnSync(c, ["--version"], { encoding: "utf8", timeout: 20000, windowsHide: true, env });
+    if (!r.error && r.status === 0) return c;
+  }
+  return null;
+}
+
+function checkCargoGates(opts) {
+  const gd = gameDir();
+  const specs = [
+    { id: "cargo.fmt", name: "game: cargo fmt --all -- --check", args: ["fmt", "--all", "--", "--check"] },
+    { id: "cargo.clippy", name: "game: cargo clippy --workspace --all-targets --locked -- -D warnings", args: ["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"] },
+    { id: "cargo.test", name: "game: cargo test --workspace --locked", args: ["test", "--workspace", "--locked"] },
+    { id: "cargo.doc", name: "game: RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --locked", args: ["doc", "--workspace", "--no-deps", "--locked"], env: { RUSTDOCFLAGS: "-D warnings" } },
+  ];
+  if (!opts.withCargo) {
+    for (const sp of specs) {
+      addItem(sp.id, "arch", sp.name, "SKIP", { evidence: "未启用：加 --with-cargo 运行（耗时 fmt/clippy/test/doc；默认 SKIP 不拖慢门禁）" });
+      log(`[skip] ${sp.id}: --with-cargo not set`);
+    }
+    return;
+  }
+  if (!existsSync(join(gd, "Cargo.toml"))) {
+    for (const sp of specs) addItem(sp.id, "arch", sp.name, "SKIP", { evidence: `game 仓不存在：${gd}（可用 env GAME_REPO 指定）` });
+    log(`[skip] cargo gates: game repo missing (${gd})`);
+    return;
+  }
+  const cargo = findCargoForVerify();
+  if (!cargo) {
+    for (const sp of specs) addItem(sp.id, "arch", sp.name, "SKIP", { evidence: "cargo 不可用：PATH 加 E:\\rust\\cargo\\bin 或设 env CARGO" });
+    log(`[skip] cargo gates: cargo not found`);
+    return;
+  }
+  const cto = opts.cargoTimeout ?? CARGO_TIMEOUT_DEFAULT;
+  for (const sp of specs) {
+    const r = runCommand({
+      command: cargo,
+      args: sp.args,
+      cwd: gd,
+      env: { ...gameCargoEnv(), ...(sp.env || {}) },
+      timeout: cto,
+      logStdout: false,
+      logStderr: false,
+    });
+    const cmd = `cargo ${sp.args.join(" ")}${sp.env ? ` [${Object.entries(sp.env).map(([k, v]) => `${k}=${v}`).join(" ")}]` : ""}`;
+    if (r.kind === "timeout") {
+      addItem(sp.id, "arch", sp.name, "FAIL", { count: "timeout", durationMs: r.durationMs, evidence: `超时（${cto}ms）`, fix: "提高 --cargo-timeout 或先手动运行该命令定位", command: cmd });
+      log(`[fail] ${sp.id}: timeout`);
+      continue;
+    }
+    if (r.kind === "spawn-error") {
+      addItem(sp.id, "arch", sp.name, "SKIP", { count: "—", durationMs: r.durationMs, evidence: `无法启动 cargo：${clip(r.error, 120)}`, command: cmd });
+      log(`[skip] ${sp.id}: spawn error`);
+      continue;
+    }
+    const out = `${r.stdout}\n${r.stderr}`;
+    let status = r.exitCode === 0 ? "PASS" : "FAIL";
+    let count = `exit=${r.exitCode}`;
+    let ev = "";
+    if (sp.id === "cargo.test") {
+      let passed = 0, failed = 0, ignored = 0, suites = 0;
+      for (const m of out.matchAll(/test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored/g)) {
+        suites++;
+        passed += Number(m[2]);
+        failed += Number(m[3]);
+        ignored += Number(m[4]);
+      }
+      if (failed > 0) status = "FAIL";
+      count = `passed=${passed} failed=${failed} ignored=${ignored}`;
+      ev = `suites=${suites} ${count}${failed > 0 ? `; ${clip(out.split(/\r?\n/).filter((l) => /FAILED|panicked|error\[/.test(l)).slice(0, 2).join(" | "), 160)}` : ""}`;
+    } else if (sp.id === "cargo.clippy") {
+      const errLines = out.split(/\r?\n/).filter((l) => /^error(\[|:)/.test(l));
+      const warnLines = out.split(/\r?\n/).filter((l) => /^warning:/.test(l));
+      count = `errors=${errLines.length} warnings=${warnLines.length}`;
+      ev = clip(`${count}${errLines.length ? `; ${errLines[0]}` : ""}`, 200);
+    } else if (sp.id === "cargo.fmt") {
+      const diffs = out.split(/\r?\n/).filter((l) => /^Diff in /.test(l)).length;
+      count = `diffs=${diffs}`;
+      ev = clip(`exit=${r.exitCode}${diffs ? `; ${diffs} 处格式差异` : ""}`, 200);
+    } else if (sp.id === "cargo.doc") {
+      const warns = out.split(/\r?\n/).filter((l) => /^warning:|^error/.test(l));
+      count = `warnings/errors=${warns.length}`;
+      ev = clip(`${count}${warns.length ? `; ${warns[0]}` : ""}`, 200);
+    }
+    if (status !== "PASS" && !ev) ev = clip(lastLine(out) || `exit=${r.exitCode}`, 200);
+    addItem(sp.id, "arch", sp.name, status, {
+      count,
+      durationMs: r.durationMs,
+      evidence: ev,
+      fix: status === "PASS" ? null : `在 game 仓运行 \`${cmd}\` 查看并修复；CI 同款门禁（.github/workflows/ci.yml）`,
+      command: cmd,
+      exitCode: r.exitCode,
+    });
+    log(`[${status.toLowerCase()}] ${sp.id}: ${ev}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 汇总 / 差异 / 输出
 // ---------------------------------------------------------------------------
 
@@ -918,12 +1376,12 @@ function computeDiff(prev, curItems) {
 }
 
 function renderMd(result) {
-  const { generated_at, mode, fast, duration_ms, totals, gate, items: its, diff_vs_previous: diff, node_version, platform } = result;
+  const { generated_at, mode, fast, with_cargo, strict_docs, duration_ms, totals, gate, items: its, diff_vs_previous: diff, node_version, platform } = result;
   const L = [];
   L.push("# VERIFY_ALL 统一门禁状态报告");
   L.push("");
-  L.push(`> 生成时间：\`${generated_at}\`｜模式：**${mode}**${fast ? "（fast：跳过 archived notes / audit_reports / audit_deep / 链接抽检，对应项记 SKIP）" : "（full）"}｜总耗时：**${(duration_ms / 1000).toFixed(1)} s**`);
-  L.push(`> 入口：\`node workspace/scripts/verify_all.mjs${fast ? " --fast" : ""}\`｜工作根：\`${ROOT}\`｜Node ${node_version} / ${platform}`);
+  L.push(`> 生成时间：\`${generated_at}\`｜模式：**${mode}**${fast ? "（fast：跳过 archived notes / audit_reports / audit_deep / 链接抽检，对应项记 SKIP）" : "（full）"}${with_cargo ? "｜cargo 门禁：开（fmt/clippy/test/doc）" : "｜cargo 门禁：关（--with-cargo 启用）"}${strict_docs ? "｜strict-docs：开" : ""}｜总耗时：**${(duration_ms / 1000).toFixed(1)} s**`);
+  L.push(`> 入口：\`node workspace/scripts/verify_all.mjs${fast ? " --fast" : ""}${with_cargo ? " --with-cargo" : ""}\`｜工作根：\`${ROOT}\`｜Node ${node_version} / ${platform}`);
   L.push("> 只读声明：本脚本不修改 `workspace/state/*`、`reports/`、`synthesis/` 既有内容；仅写本报告、`verify_all_status.json` 与 `verify_all.log`。");
   L.push("");
   L.push("## 1. 总览");
@@ -1016,10 +1474,11 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) { process.stdout.write(HELP); process.exit(0); }
   const timeout = opts.timeout ?? DEFAULT_TIMEOUT_MS;
+  const cargoTimeout = opts.cargoTimeout ?? CARGO_TIMEOUT_DEFAULT;
   const outJson = opts.out ? (resolve(process.cwd(), opts.out)) : DEFAULT_OUT_JSON;
   const startedAt = new Date();
   log(`# verify_all.mjs run @ ${startedAt.toISOString()}`);
-  log(`# root=${ROOT} node=${process.version} platform=${process.platform} mode=${opts.fast ? "fast" : "full"} timeout=${timeout}ms`);
+  log(`# root=${ROOT} node=${process.version} platform=${process.platform} mode=${opts.fast ? "fast" : "full"} with_cargo=${!!opts.withCargo} strict_docs=${!!opts.strictDocs} timeout=${timeout}ms`);
 
   const prev = loadPrevious(outJson);
   const tAll = Date.now();
@@ -1033,6 +1492,11 @@ function main() {
     ["state.csv", () => checkStateCsv()],
     ["dir", () => checkDirHealth()],
     ["docs.links", () => checkLinks({ ...opts, timeout })],
+    ["arch.layering", () => checkArchLayering({ ...opts, timeout })],
+    ["docs.contracts_refs", () => checkContractsRefs(opts)],
+    ["state.ideas_sync", () => checkIdeasSync(opts)],
+    ["docs.extra_index_counts", () => checkExtraIndexCounts(opts)],
+    ["cargo", () => checkCargoGates({ ...opts, cargoTimeout })],
   ];
   for (const [label, fn] of steps) {
     const before = items.length;
@@ -1061,6 +1525,8 @@ function main() {
     generated_at,
     mode: opts.fast ? "fast" : "full",
     fast: !!opts.fast,
+    with_cargo: !!opts.withCargo,
+    strict_docs: !!opts.strictDocs,
     root: ROOT,
     node_version: process.version,
     platform: `${process.platform}-${process.arch}`,
