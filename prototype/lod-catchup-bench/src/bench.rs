@@ -178,6 +178,8 @@ pub struct CatchUpBench {
     pub intervals_per_group: f64,
     pub events_per_group: f64,
     pub exact_median_us_total: Option<f64>,
+    /// Background 折叠分段（period=40）的 catch_up 耗时对照。
+    pub period40_median_us_total: Option<f64>,
 }
 
 /// ③ catch_up 1,000 单位从 Background 切回 Loaded 的耗时（integrated=true 闭式 F_n；可选对照 exact）。
@@ -221,6 +223,25 @@ pub fn bench_catchup(groups: usize, n: u64, repeats: usize, with_exact: bool, se
     } else {
         None
     };
+    let period40_median = if n >= BG_PERIOD {
+        let mut s3 = Vec::with_capacity(repeats);
+        for r in 0..repeats {
+            let mut gs = init_world(groups, seed.wrapping_add(r as u64 * 49979687));
+            for g in gs.iter_mut() {
+                g.mode = SimMode::Background;
+                g.last_tick = 0;
+            }
+            let start = Instant::now();
+            for g in gs.iter_mut() {
+                integrate_block(g, n, seed, BG_PERIOD);
+            }
+            s3.push(start.elapsed().as_secs_f64() * 1e6);
+        }
+        s3.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        Some(median(&s3))
+    } else {
+        None
+    };
     let denom = (groups * repeats) as f64;
     CatchUpBench {
         groups,
@@ -231,13 +252,14 @@ pub fn bench_catchup(groups: usize, n: u64, repeats: usize, with_exact: bool, se
         intervals_per_group: intervals_sum as f64 / denom,
         events_per_group: events_sum as f64 / denom,
         exact_median_us_total: exact_median,
+        period40_median_us_total: period40_median,
     }
 }
 
 /// ④ 迟滞防抖：固定 1,000 单位、10,000 tick、检查周期 8，扫描不同噪声翻转周期。
 pub fn bench_hysteresis_suite(groups: usize, ticks: u64, check_period: u64) -> Vec<HysteresisResult> {
     let mut out = Vec::new();
-    for &tp in &[4u64, 8, 16, 32, 64] {
+    for &tp in &[8u64, 16, 32, 64] {
         out.push(hysteresis_bench(groups, ticks, tp, check_period));
     }
     out

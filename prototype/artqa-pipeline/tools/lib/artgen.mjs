@@ -662,39 +662,63 @@ export function generateSyntheticFrames({ t0 = 40, t1 = 80, t2 = 180, seed = 135
   const frames = [];
   const ramps = ['slime', 'goblin', 'wolf', 'bird', 'icon_green', 'icon_stone'];
   const addSpecies = (prefix, speciesCount, framesPer, W, H) => {
+    const ink = INK.rgb;
+    const earRange = W - 7; // earX in [2, W-6] with 2px width keeps the outline ring inside [1, W-2]
+    const baseBottom = H === 32 ? 28 : H === 16 ? 13 : 9;
+    const baseTop = H === 32 ? 8 : H === 16 ? 4 : 3;
+    const baseCx = W / 2;
+    const rxMin = W === 32 ? 8 : 3;
+    const rxCount = W === 32 ? 3 : 2;
+    const cxCount = W === 32 ? 3 : 2;
+    const cxBase = W === 32 ? baseCx - 1 : baseCx - 1;
     for (let s = 0; s < speciesCount; s++) {
       const rampName = ramps[s % ramps.length];
       const group = `species/${prefix}${String(s + 1).padStart(3, '0')}`;
       const id = `${prefix}${String(s + 1).padStart(3, '0')}`;
-      const baseBottom = H === 32 ? 28 : H === 16 ? 13 : 9; // solid bottom; outline ring at bottom+1
-      const bottom = baseBottom - (s % 2);
+      const bottom = baseBottom - (s % 2); // constant per species -> constant foot line / anchor
       const ringBottom = bottom + 1;
       const anchor = [Math.floor(W / 2), ringBottom];
-      const baseCx = W / 2;
-      const baseRx = Math.min(10, Math.floor(W / 2) - 4);
-      const baseTop = H === 32 ? 8 : H === 16 ? 4 : 3;
       const ramp = rampRgb(rampName);
       const n = ramp.length;
       const dark = ramp[Math.max(0, Math.floor((n - 1) * 0.15))];
       const base = ramp[Math.floor((n - 1) * 0.5)];
       const light = ramp[Math.min(n - 1, Math.floor((n - 1) * 0.82))];
       for (let i = 0; i < framesPer; i++) {
-        const cx = baseCx + ((s % 3) - 1);
-        const top = baseTop + ((Math.floor(s / 9) + i) % 2);
-        const rx = Math.max(2, baseRx - ((Math.floor(s / 3) + i) % 3));
+        // injective mixed-radix encoding of (species, frame) -> silhouette parameters
+        const c = s * framesPer + i;
+        let rest = c;
+        const dig = (radix) => {
+          const d = rest % radix;
+          rest = Math.floor(rest / radix);
+          return d;
+        };
+        const rxAbs = rxMin + dig(rxCount);
+        const cx = cxBase + dig(cxCount);
+        const top = baseTop + dig(2);
+        const earX = 2 + dig(earRange);
+        const earH = 1 + dig(2);
+        const tailH = 1 + dig(2);
+        const bumpH = dig(4);
+        const eyeSide = dig(2);
         const ry = Math.max(2, Math.floor((bottom - top) / 2));
         const cy = (top + bottom) / 2;
         const m = makeMask(W, H);
-        ell(m, W, H, cx, cy, rx, ry, 1);
-        // species/frame-specific 2x2 bump above the body (unique silhouette per frame)
-        const earOff = (s * 7 + i * 3) % (2 * baseRx - 3);
-        rect(m, W, H, cx - baseRx + 1 + earOff, top - 1, 2, 2, 1);
+        ell(m, W, H, cx, cy, rxAbs, ry, 1);
+        rect(m, W, H, earX, top - 1, 2, earH, 1); // top bump (2px wide -> never isolated)
+        rect(m, W, H, cx - rxAbs - 1, bottom - tailH, 2, tailH, 1); // left tail
+        if (bumpH > 0) rect(m, W, H, cx + rxAbs, bottom - bumpH, 2, bumpH, 1); // right bump (outside body edge)
+        // 2x1 ink eye inside the body
+        const ex = eyeSide ? cx : cx - 2;
+        const ey = Math.round(cy);
+        put(m, W, H, ex, ey, 2);
+        put(m, W, H, ex + 1, ey, 2);
         const rgba = Buffer.alloc(W * H * 4);
         const solid = (x, y) => x >= 0 && x < W && y >= 0 && y < H && m[y * W + x] > 0;
         for (let y = 0; y < H; y++) {
           for (let x = 0; x < W; x++) {
             const idx = (y * W + x) * 4;
-            if (m[y * W + x] === 0) {
+            const mv = m[y * W + x];
+            if (mv === 0) {
               if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
                 rgba[idx] = OUTLINE.rgb[0];
                 rgba[idx + 1] = OUTLINE.rgb[1];
@@ -703,13 +727,17 @@ export function generateSyntheticFrames({ t0 = 40, t1 = 80, t2 = 180, seed = 135
               }
               continue;
             }
-            const u = (x - cx) / rx;
-            const v = (y - cy) / ry;
-            const t = -(u * 0.6 + v * 0.8);
-            const c = t > 0.15 ? light : t < -0.15 ? dark : base;
-            rgba[idx] = c[0];
-            rgba[idx + 1] = c[1];
-            rgba[idx + 2] = c[2];
+            let c3;
+            if (mv === 2) c3 = ink;
+            else {
+              // row/column band shading: each band is >= 2px wide so no isolated pixels
+              const relY = (y - top) / (bottom - top);
+              const relX = (x - cx) / rxAbs;
+              c3 = relY < 0.34 || relX < -0.55 ? light : relY > 0.66 || relX > 0.55 ? dark : base;
+            }
+            rgba[idx] = c3[0];
+            rgba[idx + 1] = c3[1];
+            rgba[idx + 2] = c3[2];
             rgba[idx + 3] = 255;
           }
         }

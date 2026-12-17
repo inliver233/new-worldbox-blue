@@ -505,47 +505,38 @@ fn t19_coast_biome_consistency() {
 #[test]
 fn t20_rehydro_dam_and_restore() {
     let base = make_world(1024, Style::Watershed, 3271, 1);
-    let w = base.w as usize;
-    let h = base.h as usize;
-    let mut chosen: Option<(usize, Vec<usize>)> = None;
-    let mut wm = base.clone();
+    let mut cands: Vec<(u8, usize)> = Vec::new();
     for i in 0..base.n() {
-        if !(base.water[i] > 0
+        if base.water[i] > 0
             && base.flags[i] & FLAG_FRESH != 0
-            && river_class(base.flow_dir[i], base.gen_t) >= RiverClass::Trunk)
+            && river_class(base.flow_dir[i], base.gen_t) >= RiverClass::Trunk
         {
-            continue;
+            cands.push((base.water[i], i));
         }
-        let (dx, dy) = DIR8[(base.flow_dir[i] >> 5) as usize];
-        let (px, py) = (-dy, dx);
-        let x = (i % w) as i32;
-        let y = (i / w) as i32;
-        let mut cells = vec![i];
-        for k in [-1i32, 1] {
-            let nx = x + px * k;
-            let ny = y + py * k;
-            if nx >= 0 && ny >= 0 && nx < w as i32 && ny < h as i32 {
-                cells.push(ny as usize * w + nx as usize);
-            }
-        }
+    }
+    cands.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut chosen: Option<Vec<usize>> = None;
+    let mut wm = base.clone();
+    for &(_depth, i) in cands.iter().take(200) {
+        let cells = valley_dam_cells(&base, i, 80); // +8 m valley cross-section
         if cells.len() < 3 {
             continue;
         }
         wm = base.clone();
         for &c in &cells {
-            wm.rock[c] += 80; // +8 m cross-section dam
+            wm.rock[c] += 80;
         }
         let _ = rehydro_full(&mut wm, 1);
-        let grew = wm.stats.fresh_cells > base.stats.fresh_cells
-            || wm.stats.lake_cells > base.stats.lake_cells
-            || wm.stats.pond_cells > base.stats.pond_cells;
+        let grew = wm.stats.lake_cells > base.stats.lake_cells
+            || wm.stats.fresh_cells > base.stats.fresh_cells + 20
+            || wm.stats.pond_cells > base.stats.pond_cells + 20;
         if grew {
-            chosen = Some((i, cells));
+            chosen = Some(cells);
             break;
         }
     }
-    let (dam, cells) = chosen.expect("no dam site formed pond/lake");
-    let _ = dam;
+    let cells = chosen.expect("no dam site pooled water upstream");
+    assert!(wm.stats.pond_cells > base.stats.pond_cells, "dam should pool water upstream");
     let rep = validate::check(&wm);
     assert!(rep.ok(), "rehydro world violates invariants: {:?}", rep.checks);
     // restore rock -> rehydro must reproduce the original world byte-for-byte

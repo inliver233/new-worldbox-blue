@@ -452,8 +452,9 @@ pub struct ErrorRow {
     pub famine_groups: usize,
 }
 
-/// 对每个 n：A 组逐 tick `step_active` n 步；B 组 `catch_up(0→n)`（周期 8 积分点 + 到期事件 + 饥荒修正）。
-pub fn error_table(ns: &[u64], n_groups: usize, seed: u64) -> Vec<ErrorRow> {
+/// 对每个 n：A 组逐 tick `step_active` n 步；B 组按 `period` 积分点分段 `F_n`（+ 到期事件 + 饥荒修正）。
+/// `period = 8` 即 13 §4.3 的 INTEGRATE 分段；`period = 40` 为 Background rtsim 表折叠分段（供 13 章参考）。
+pub fn error_table_period(ns: &[u64], n_groups: usize, seed: u64, period: u64) -> Vec<ErrorRow> {
     let base = init_world(n_groups, seed);
     let famine_groups = base.iter().filter(|g| g.land_cap < g.pop).count();
     let mut rows = Vec::with_capacity(ns.len());
@@ -467,7 +468,7 @@ pub fn error_table(ns: &[u64], n_groups: usize, seed: u64) -> Vec<ErrorRow> {
             }
         }
         for g in b.iter_mut() {
-            let _ = catch_up(g, n, seed);
+            integrate_block(g, n, seed, period);
         }
         let mut pop_rels = Vec::with_capacity(n_groups);
         let mut food_rels = Vec::with_capacity(n_groups);
@@ -538,6 +539,11 @@ pub fn error_table(ns: &[u64], n_groups: usize, seed: u64) -> Vec<ErrorRow> {
         });
     }
     rows
+}
+
+/// 13 §4.3 口径（INTEGRATE 周期 8 分段）的误差表。
+pub fn error_table(ns: &[u64], n_groups: usize, seed: u64) -> Vec<ErrorRow> {
+    error_table_period(ns, n_groups, seed, INTEGRATE_PERIOD)
 }
 
 /// 迟滞防抖基准结果。

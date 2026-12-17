@@ -868,6 +868,35 @@ pub fn run_pipeline(p: &GenParams) -> WorldMap {
     Gen::new(p.clone()).run()
 }
 
+
+/// Valley cross-section dam: cells perpendicular to the river flow at `c`
+/// whose bed is below `rock[c] + raise` (walk both sides until the valley wall).
+pub fn valley_dam_cells(wm: &WorldMap, c: usize, raise: i16) -> Vec<usize> {
+    let w = wm.w as usize;
+    let h = wm.h as usize;
+    let (dx, dy) = DIR8[(wm.flow_dir[c] >> 5) as usize];
+    let (px, py) = (-dy, dx);
+    let x = (c % w) as i32;
+    let y = (c / w) as i32;
+    let crest = wm.rock[c] + raise;
+    let mut out = vec![c];
+    for s in [-1i32, 1] {
+        for k in 1..=64i32 {
+            let nx = x + px * s * k;
+            let ny = y + py * s * k;
+            if nx < 0 || ny < 0 || nx >= w as i32 || ny >= h as i32 {
+                break;
+            }
+            let ni = ny as usize * w + nx as usize;
+            if wm.rock[ni] >= crest {
+                break;
+            }
+            out.push(ni);
+        }
+    }
+    out
+}
+
 /// Full-map rehydro (simplified): recompute hydro + fresh flags + biome from `wm.rock`.
 /// Returns wall-clock ms. Does not recompute temp/moist (unchanged by edits in this prototype).
 pub fn rehydro_full(wm: &mut WorldMap, threads: usize) -> f64 {

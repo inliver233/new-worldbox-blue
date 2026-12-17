@@ -1,18 +1,20 @@
 # 24 LLM 叙述层可选架构 · fusion-notes（R1 初融附注）
 
-> 配套主文件：`24-LLM叙述层可选架构.md`（v0.1，R1-CH24，2026-12-17）。本附注承载：§1 锚点台账；§2 RON/JSON 样例全集（RON×2、JSON×4、JSONL×1）；§3 录制键公式与样例；§4 28/29/30/33 死路径全表；§5 成本/并发/超时/熔断表；§6 测试清单与向量集；§7 改动清单与移交。**全部为设计草案与转引证据，不含实测结论**；`[设计估算]`/`[未运行]`/`[待验证]` 一律保留。
+> 配套主文件：`24-LLM叙述层可选架构.md`（v0.1，R1-CH24，2026-12-17；2026-12-18 R0 v0.3 残留回改）。本附注承载：§1 锚点台账；§2 RON/JSON 样例全集（RON×2、JSON×4、JSONL×1）；§3 录制键公式与样例；§4 28/29/30/33 死路径全表；§5 成本/并发/超时/熔断表；§6 测试清单与向量集；§7 改动清单与移交。**全部为设计草案与转引证据，不含实测结论**；`[设计估算]`/`[未运行]`/`[待验证]` 一律保留。
+>
+> **R0 v0.3 对齐（2026-12-18）**：`FreqSpec` 增 `sym`/`enabled`（`EVO`/`INTEGRATE` 默认 `enabled=false`；`NARRATIVE` 仍为事件驱动例外、无周期条目，〔R0:C-02/FREQ〕）；`StateHash`（每 50 tick 轻量）≠ `world_hash`（全图事实哈希、低频 `HashCadence`，M-08-2）；`NarrativeCmd` 效果性变体首发默认关（`effects_enabled=false`，M-08-5）；`NarrativeCmd` 归 24 定义、主机统一调用并广播 `NarrativeRecord`、H18 只读脱敏（M-08-4）；段 21/22 侧车与 `ExternalInput` 双落点/体积口径仍待 R2（R0 §4 Q10 / O-24-03）；`CONTRACTS-R0` 锚点改为按表行编号引用。
 
 ## 1. 锚点台账（可定位抽检）
 
 | # | 锚点（路径:行 / 节） | 支撑结论 | 主文件落点 |
 |---:|---|---|---|
-| 1 | `CONTRACTS-R0.md:250`（`C-02/SYS-0084`） | `SystemId::NARRATIVE 0x0084`，阶段 8 Event（外部提案），事件驱动，输出进段 21，不进 `world_hash`，无 LLM 时模板 fallback | §2.1、§8 |
-| 2 | `CONTRACTS-R0.md:469`（`C-03/CRATE-12`） | `wb_narrative` 依赖 `wb_core/wb_api/wb_save`；不依赖 `wb_sim` 内部/`bevy_*`；默认 feature 关闭 | §2.1、§8 |
-| 3 | `CONTRACTS-R0.md:495`（`C-03/CRATE-15`） | `cargo tree -p wb_sim` 出现 `wb_narrative` 即 FAIL | §2.1、§13.1 |
-| 4 | `CONTRACTS-R0.md:521`（`C-03/TYPE-15`） | `Command{seq,commit_tick,issuer,kind}`、`Issuer::Narrative(NarrativeId)` | §1.2、§2.3、§8 |
-| 5 | `CONTRACTS-R0.md:558`（`C-03/ID-02`） | `NarrativeId` 域 ID、ID 高水位（段 6） | §2.3、§5.7 |
-| 6 | `CONTRACTS-R0.md:594-595`（`C-03/SAVE-21/22`） | 段 21 `narrative_log` 字段 `{id,task,tick,locale,text,cited_fact_ids,prompt_hash,model,source}`；段 22 `external_inputs {seq,tick,kind,prompt_hash,body}`；均不进 `world_hash`、进 `file_hash` | §1.1、§3.2、§3.3、§5.7 |
-| 7 | `CONTRACTS-R0.md:730`（`C-04/GATE-15`） | D11 确定性回放：同 seed+rule_hash+data_hash+命令日志+外部输入 → `world_hash` 与 `NarrativeLog` 哈希一致 | §5.4、§13.1 |
+| 1 | `CONTRACTS-R0.md` §2.2 表行（`〔R0:C-02/SYS-0084〕`） | `SystemId::NARRATIVE 0x0084`，阶段 8 Event（外部提案），事件驱动（无周期 `FreqSpec` 条目；v0.3 `FreqSpec` 含 `sym`/`enabled`，`EVO`/`INTEGRATE` 显式 `enabled=false`），输出进段 21，不进 `world_hash`，无 LLM 时模板 fallback | §2.1、§8 |
+| 2 | `CONTRACTS-R0.md` §3.1 表行（`〔R0:C-03/CRATE-12〕`） | `wb_narrative` 依赖 `wb_core/wb_api/wb_save`；不依赖 `wb_sim` 内部/`bevy_*`；默认 feature 关闭 | §2.1、§8 |
+| 3 | `CONTRACTS-R0.md` §3.1 关键边说明③（`〔R0:C-03/CRATE-15〕`） | `cargo tree -p wb_sim` 出现 `wb_narrative` 即 FAIL | §2.1、§13.1 |
+| 4 | `CONTRACTS-R0.md` §3.2 表行（`〔R0:C-03/TYPE-15〕`） | `Command{seq,commit_tick,issuer,kind}`、`Issuer::Narrative(NarrativeId)` | §1.2、§2.3、§8 |
+| 5 | `CONTRACTS-R0.md` §3.3 表行（`〔R0:C-03/ID-02〕`） | `NarrativeId` 域 ID、ID 高水位（段 6） | §2.3、§5.7 |
+| 6 | `CONTRACTS-R0.md` §3.4 表行（`〔R0:C-03/SAVE-21/22〕`） | 段 21 `narrative_log` 字段 `{id,task,tick,locale,text,cited_fact_ids,prompt_hash,model,source}`；段 22 `external_inputs {seq,tick,kind,prompt_hash,body}`；均不进 `world_hash`、进 `file_hash`（侧车与双落点待 R2，R0 §4 Q10） | §1.1、§3.2、§3.3、§5.7 |
+| 7 | `CONTRACTS-R0.md` §4.6 表行（`〔R0:C-04/GATE-15〕`）+ §11 M-08-2 | D11 确定性回放：同 seed+rule_hash+data_hash+命令日志+外部输入 → `world_hash` 与 `NarrativeLog` 哈希一致；`StateHash`（每 50 tick 轻量）≠ `world_hash`（全图事实哈希、低频 `HashCadence`） | §5.4、§13.1 |
 | 8 | `synthesis/CONFLICT_ADJUDICATION.md:55`（专题 06 C-04） | LLM 同理条款：仅宏观领袖/外交/编年史提案 + 候选集约束 + 规则裁决 + 模板 fallback + 落档 | §0、§1.3、§4、§6 |
 | 9 | `synthesis/blueprint/00-baseline-review.md:288,331`（GAP-16） | LLM 定位与边界；可选 P2；28 提案+裁决+候选 ≤20 + 提交再校验；33 异步队列/熔断/必落档；禁止直接改状态 | §0、§10、§13.2 |
 | 10 | `synthesis/blueprint/research-multiplayer-mod-llm.md:933-954`（§4.1） | 定位与边界、三层数据分离、四类合法岗位、禁止岗位、默认策略 | §1.1、§1.3、§0 |

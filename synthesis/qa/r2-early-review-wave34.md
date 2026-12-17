@@ -43,7 +43,7 @@
 
 ---
 
-## §2 契约/裁决违反清单（V-19…V-28，含 owner、修法、P0/P1/P2）
+## §2 契约/裁决违反清单（V-19…V-30，含 owner、修法、P0/P1/P2）
 
 ### P0：无（0 条）
 
@@ -52,7 +52,7 @@
 | 编号 | 章:行 | 违反内容 | 违反的 R0 v0.3 / 裁决 | 修法 | owner |
 |---|---|---|---|---|---|
 | V-19 | 23:93, 251–254, 275, 1067–1077, 1419 | 与 R0 v0.3 `C-03/NET-01`（D-04r）五处冲突且全章**未引用 NET-01**：① `net.snapshot_max_bytes` 默认 `536,870,912`（512 MiB）而 R0 明定"**不再使用 512 MiB 总上限**"，按档 512²/1024²/2048²/压力 = **2/8/32/64 MiB**；② `snapshot_buffer_max=50000`、`snapshot_timeout_s=120` 被 R0 标 `[参考 34/待实测]` 非冻结，重连超时应为 **30/30/90/180 s**；③ `net.command_delay_ticks` 范围 0–10 而 R0 为 **1–4 默认 2**；④ 缺"P2 锁步准入门控（同 build_hash+同平台或 `DetL2`；data_hash/rule_hash；周期 StateHash；.wbd；Mod 不一致自动回退 `AuthoritativeHost/StateSync`；`Authority` 可切换）"；⑤ 快照必含清单未含 `chunks_state`/暖层元素层稀疏位图/`ScheduledOp`/`mod_data` 与恢复后 `world_hash` 一致（`save_load_hash_equiv`） | R0 v0.3 `C-03/NET-01`、`R0-DEC-16`；D-04 | §2.4/§7.4 顶部加"准入门控"表并引 `〔R0:C-03/NET-01〕`；`snapshot_max_bytes` 改按档表（2/8/32/64 MiB）；超时改 30/30/90/180 s 并把 50,000/120 s 标 `[参考 34/待实测]`；D 改 1–4；快照内容加"必含五项" | 23 |
-| V-20 | 23:220, 1069, 1020–1021, 1122, 1131 | 每 50 tick 计算并广播全图 `world_hash`+`PartsHash` | **M-08-2**（`StateHash` 每 tick/阶段轻量；`world_hash` 全图仅低频：默认 400 tick 或命令驱动；1024² 实测 23.2 ms、2048² 93.7 ms，"禁止每 50 tick 全图造成帧尖峰"）；R0 v0.3 `C-03/NET-01` ③"周期 `StateHash`（每 50 tick）" | `HashReport` 改 `{epoch, tick, sync_hash: StateHash, ...}`（50 tick），另设低频 `keyframe_hash: Option<world_hash>`（400 tick/入房/失步取证时算）；`hash_every_ticks` 注释改"StateHash 周期"；MP-T01/T10 断言按 StateHash@50 + world_hash@400；与 12 R2 `HashCadence` 一致 | 23 |
+| V-20 | 23:220, 1069, 1020–1021, 1122 | 每 50 tick 计算并广播全图 `world_hash`+`PartsHash`（MP-T01 L1122 亦按"两端每 50 tick `world_hash` 相同"断言） | **M-08-2**（`StateHash` 每 tick/阶段轻量；`world_hash` 全图仅低频：默认 400 tick 或命令驱动；1024² 实测 23.2 ms、2048² 93.7 ms，"禁止每 50 tick 全图造成帧尖峰"）；R0 v0.3 `C-03/NET-01` ③"周期 `StateHash`（每 50 tick）" | `HashReport` 改 `{epoch, tick, sync_hash: StateHash, ...}`（50 tick），另设低频 `keyframe_hash: Option<world_hash>`（400 tick/入房/失步取证时算）；`hash_every_ticks` 注释改"StateHash 周期"；MP-T01 断言按 StateHash@50 + world_hash@400；与 12 R2 `HashCadence` 一致 | 23 |
 | V-21 | 14:381–383（§5.1 L1/L2/L3）、14:28/450；16:276、16:66、16:607、16:613、16:618 | 4 章均以 `L1/L2/L3` 表确定性分级；14 同时用 `L0/L0'/L1…L9` 表测试层 → 同名两义 | R0 v0.3 `R0-DEC-19` / `C-04/GATE-03/15`：确定性分级统一 **`DetL1–3`**、模拟档位 `LOD0–LOD3`、测试 `T0–T9`（并见 R0-OPEN-09/12 章将改 `SYS-0001..0094`） | 14 §5.1/§1.1/§10.5 的确定性 L1/L2/L3 → `DetL1/DetL2/DetL3`（测试层 L0–L9 保留）；16:276 "L1/L2/L3 分级口径"→`DetL1–3`，16:66/607/613/618 "L2 跨平台"→`DetL2` | 14、16 |
 | V-22 | 16:205 | `Ledger` **11 项**与 06 八类 `DeathCause` 映射 | 04 §6.3 13 列（BL-C-15 / C-15）；14 §3.1 已改 13 列 | 改"统一 `Ledger` 13 列（`opening/births/released/immigrated/closing/harvested/predated/starved/aged/environment/culled/accident/emigrated`）与 06 八类映射" | 16 |
 | V-23 | 20:113, 166, 258–261, 365, 979, 1141 | `CreatureDef.patch: Vec<PatchOp>`（定义内补丁六类）与 23 `PatchOp`（overlay 八类）同名不同义 | **M-08-6**：`PatchOp` 专指 23 `wb_mod`；20 字段 R2 改名 `overlay_ops`/`mod_ops`（02 行 57 已归 23） | 20 字段/类型改 `overlay_ops: Vec<OverlayOp>`（或 `ModOp`），§2.1/§2.5/§9.3 样例同步；23 O-23-17 关闭；02 登记簿加"20 定义内补丁不再叫 PatchOp" | 20 |

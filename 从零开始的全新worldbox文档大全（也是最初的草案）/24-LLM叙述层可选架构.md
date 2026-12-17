@@ -983,7 +983,7 @@ prompt_hash = blake3(rendered_prompt_bytes)      // 进 NarrativeRecord.prompt_h
 | `MM-15` | 采纳并扩写为本章骨架（定位→不变量→架构→schema→裁决→录制→预算→安全→衔接→测试→风险→四节） | 全章 |
 | `MM-16/17/18` | 部分采纳：测试 `LLM-T*` 入 §9；审计/配置入 §6.6；UI 原始/规范化对照与「AI 生成文本」标注入 §6.6/§7（具体 UI 布局归 11 章） | §6.6、§7、§9 |
 | 22/23 章并行落盘 | 已回读对齐：22 §6.3/§8.5 的 `StoryCard`/`HistoryEvent`/`NarrativeRecord` 约定与 23 §2.5 的 `NarrativeCmd` 占位字段（已改为 struct `{narrative_id, task, action: NarrativeAction}`）、23 §2.8 `SharedNarrative` 广播、§5.1 H18；残余项列 O-24-01/02 | §8 表格；§14 |
-| 任务卡旧号「段 20–22 / 21/22」 | 按 v0.2 现行表：20 `mod_data`（23 章）、21 `narrative_log`（24 章）、22 `external_inputs`（24/14）；本章无段 20 主张 | §0、§3、§8 |
+| 任务卡旧号「段 20–22 / 21/22」 | 按 v0.3 现行表：20 `mod_data`（23 章）、21 `narrative_log`（24 章）、22 `external_inputs`（24/14）；本章无段 20 主张 | §0、§3、§8 |
 | `R-MM O-07/O-08/O-10` | 采纳建议：多人由排序者统一调用并广播（O-07）；录制随回放包携带、存档只存索引与文本（O-08）；单机默认不限内容、公开部署加审核开关（O-10） | §2.2、§5.3、§7 |
 
 ### 13.3 性能与内容门槛

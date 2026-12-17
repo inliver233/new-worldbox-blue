@@ -10,7 +10,7 @@ use lod_catchup_bench::bench::{
 use lod_catchup_bench::integrate::catch_up;
 use lod_catchup_bench::model::{SimMode, init_world, world_checksum};
 use lod_catchup_bench::zone::{
-    ConsistencyResult, ZoneConfig, error_table, observer_experiment, zone_machine_experiment,
+    ConsistencyResult, ZoneConfig, error_table, error_table_period, observer_experiment, zone_machine_experiment,
 };
 
 const SEED: u64 = 0x5EED_1234_ABCD_0001;
@@ -102,6 +102,33 @@ fn main() {
             r.max_food_rel_famine * 100.0
         );
     }
+    println!("-- 1b. 对照：Background 折叠分段（period=40：F_40 分段 + 到期事件）误差表（1000 组）--");
+    let rows40 = error_table_period(&[40u64, 400, 1000], 1000, SEED, 40);
+    for r in &rows40 {
+        println!(
+            "[err40] n={:<4} max|dpop|={:<3} pop_rel max={:.4}% p95={:.4}% mean={:.4}% | max|dfood|={:<6} food_rel max={:.4}% p95={:.4}% mean={:.4}% | max|dmood|={:<3} | agg_pop_rel={:.4}% agg_food_rel={:.4}% | exact_pop={}/{} exact_food={}/{} | normal(pop={:.4}%,food={:.4}%) famine(pop={:.4}%,food={:.4}%)",
+            r.n,
+            r.max_abs_pop,
+            r.max_pop_rel * 100.0,
+            r.p95_pop_rel * 100.0,
+            r.mean_pop_rel * 100.0,
+            r.max_abs_food,
+            r.max_food_rel * 100.0,
+            r.p95_food_rel * 100.0,
+            r.mean_food_rel * 100.0,
+            r.max_mood_abs,
+            r.agg_pop_rel * 100.0,
+            r.agg_food_rel * 100.0,
+            r.exact_pop_groups,
+            r.groups,
+            r.exact_food_groups,
+            r.groups,
+            r.max_pop_rel_normal * 100.0,
+            r.max_food_rel_normal * 100.0,
+            r.max_pop_rel_famine * 100.0,
+            r.max_food_rel_famine * 100.0
+        );
+    }
     println!();
 
     // ---------- 2. 观察者一致性 ----------
@@ -156,9 +183,13 @@ fn main() {
             .exact_median_us_total
             .map(|e| format!(" | exact(catch_up_exact)={:.1} µs（{:.1}×）", e, e / b.median_us_total))
             .unwrap_or_default();
+        let p40 = b
+            .period40_median_us_total
+            .map(|e| format!(" | 折叠 period=40 分段={:.1} µs（{:.1}× faster）", e, b.median_us_total / e))
+            .unwrap_or_default();
         println!(
-            "[catch-up] 1000 单位 0→{} tick: median={:.1} µs total ({:.3} µs/单位) | intervals/单位={:.2} events/单位={:.2}{}",
-            b.n, b.median_us_total, b.us_per_group, b.intervals_per_group, b.events_per_group, exact
+            "[catch-up] 1000 单位 0→{} tick: median={:.1} µs total ({:.3} µs/单位) | intervals/单位={:.2} events/单位={:.2}{}{}",
+            b.n, b.median_us_total, b.us_per_group, b.intervals_per_group, b.events_per_group, exact, p40
         );
     }
     // 迟滞防抖

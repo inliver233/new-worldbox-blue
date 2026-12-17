@@ -1,0 +1,27 @@
+=== render-demo 扩展验证（B5/B8/B9/B10/B11/B12）===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H cores=14 logical=20 RAM=15.8GiB OS=Microsoft Windows 11 Home China 10.0.26100
+gpu: NVIDIA GeForce RTX 3060 Laptop GPU | backend=Vulkan type=DiscreteGpu | TIMESTAMP_QUERY=true
+driver: NVIDIA GeForce RTX 3060 Laptop GPU (driver 560.94)
+frames=150 warmup=40 tag=run1 secondary=true
+
+[b5-20k-1batch                 ] N=20000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.057/0.125/0.529/0.000/0.173 | 串行 P50= 1.190 P95= 1.551 P99= 2.156 ms 1%low=463.9 | GPU P95=0.573 (scene 0.431 light 0.000 weather 0.000 up 0.156 ui 0.000) | pipe=0.405 | 60fps=true/true
+[b5-20k-chunk4096              ] N=20000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.065/0.122/0.284/0.000/0.135 | 串行 P50= 0.802 P95= 0.913 P99= 1.347 ms 1%low=742.6 | GPU P95=0.211 (scene 0.190 light 0.000 weather 0.000 up 0.020 ui 0.000) | pipe=0.274 | 60fps=true/true
+[b5-50k-1batch                 ] N=50000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.161/0.304/0.750/0.000/0.204 | 串行 P50= 1.776 P95= 2.213 P99= 2.677 ms 1%low=373.6 | GPU P95=0.474 (scene 0.454 light 0.000 weather 0.000 up 0.022 ui 0.000) | pipe=0.539 | 60fps=true/true
+[b5-50k-chunk4096              ] N=50000 draws=  17 | CPU(upd/sort/build/ui/sub) P95=0.153/0.388/0.793/0.000/0.236 | 串行 P50= 1.784 P95= 2.058 P99= 2.435 ms 1%low=410.7 | GPU P95=0.388 (scene 0.371 light 0.000 weather 0.000 up 0.017 ui 0.000) | pipe=0.446 | 60fps=true/true
+[b5-20k-1batch-sway            ] N=20000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.066/0.182/0.368/0.000/0.199 | 串行 P50= 0.818 P95= 1.089 P99= 1.367 ms 1%low=731.4 | GPU P95=0.157 (scene 0.141 light 0.000 weather 0.000 up 0.015 ui 0.000) | pipe=0.210 | 60fps=true/true
+[b8-scene-only-20k             ] N=20000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.045/0.125/0.278/0.000/0.132 | 串行 P50= 0.719 P95= 0.847 P99= 1.235 ms 1%low=809.5 | GPU P95=0.157 (scene 0.141 light 0.000 weather 0.000 up 0.015 ui 0.000) | pipe=0.210 | 60fps=true/true
+[b8-scene-light-20k            ] N=20000 draws=  10 | CPU(upd/sort/build/ui/sub) P95=0.053/0.129/0.281/0.000/0.169 | 串行 P50= 0.890 P95= 1.044 P99= 1.327 ms 1%low=753.8 | GPU P95=0.266 (scene 0.243 light 0.009 weather 0.000 up 0.015 ui 0.000) | pipe=0.339 | 60fps=true/true
+[b8-scene-light-weather-20k    ] N=20000 draws=  11 | CPU(upd/sort/build/ui/sub) P95=0.062/0.128/0.293/0.000/0.171 | 串行 P50= 0.869 P95= 1.003 P99= 1.121 ms 1%low=892.5 | GPU P95=0.236 (scene 0.208 light 0.008 weather 0.008 up 0.013 ui 0.000) | pipe=0.318 | 60fps=true/true
+[b8-full-20k                   ] N=20000 draws=  12 | CPU(upd/sort/build/ui/sub) P95=0.066/0.138/0.285/0.039/0.172 | 串行 P50= 0.925 P95= 1.077 P99= 1.557 ms 1%low=642.1 | GPU P95=0.249 (scene 0.210 light 0.008 weather 0.008 up 0.013 ui 0.011) | pipe=0.326 | 60fps=true/true
+[b8-full-5k                    ] N= 5000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.016/0.082/0.096/0.047/0.169 | 串行 P50= 0.440 P95= 0.609 P99= 0.692 ms 1%low=1445.5 | GPU P95=0.102 (scene 0.063 light 0.008 weather 0.008 up 0.013 ui 0.011) | pipe=0.173 | 60fps=true/true
+[b9-ui-500-labels              ] N=    0 draws=   6 | CPU(upd/sort/build/ui/sub) P95=0.000/0.000/0.000/0.187/0.134 | 串行 P50= 0.302 P95= 0.423 P99= 0.471 ms 1%low=2121.8 | GPU P95=0.041 (scene 0.010 light 0.000 weather 0.000 up 0.013 ui 0.017) | pipe=0.118 | 60fps=true/true
+[B10 固定场景] results/ext_shots\fullscene_run1.png → PASS（超阈值像素 0.000% ≤ 0.50%，MAD 0.000 ≤ 2.00，max ΔE76 0.00 ≤ 4.00）（同适配器两次渲染逐像素一致: true）
+[secondary:igpu] 不可用: 未找到 IntegratedGpu 适配器
+[secondary:dx12] NVIDIA GeForce RTX 3060 Laptop GPU | backend=Dx12 type=DiscreteGpu | timestamps=true
+[b8-full-20k-dx12              ] N=20000 draws=  12 | 串行 P50= 1.150 P95= 1.780 P99= 1.934 ms 1%low=517.1 | GPU P95=0.316 (ts=true)
+[跨适配器容差 primary vs dx12] FAIL（over_thr_ratio 1.2141% > 0.5000%; max_de76 31.90 > 4.00） | 超阈值像素 1.2141% | maxCh 74 | MAD 0.332 | meanΔE 0.16 maxΔE 31.90
+[secondary:soft] Microsoft Basic Render Driver | backend=Dx12 type=Cpu | timestamps=true
+[b8-full-20k-soft              ] N=20000 draws=  12 | 串行 P50=336.695 P95=358.775 P99=373.004 ms 1%low=  2.7 | GPU P95=266.838 (ts=true)
+[跨适配器容差 primary vs soft] FAIL（over_thr_ratio 6.9513% > 0.5000%; mad 2.713 > 2.000; max_de76 97.58 > 4.00） | 超阈值像素 6.9513% | maxCh 230 | MAD 2.713 | meanΔE 1.30 maxΔE 97.58
+
+已写出 results/render-ext_run1.json
