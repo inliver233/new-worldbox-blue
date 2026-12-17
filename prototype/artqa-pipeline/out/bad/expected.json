@@ -70,7 +70,7 @@
     ],
     "expectOk": true,
     "expectWarningsOnly": true,
-    "desc": "slime_idle_s_03 shifted 8px horizontally (loop seam pop)"
+    "desc": "slime_idle_s_03 replaced by mirrored slime_idle_s_00 (loop seam pop)"
   },
   "duplicate_frame": {
     "expected": [
@@ -103,7 +103,7 @@
     ],
     "expectOk": true,
     "expectWarningsOnly": true,
-    "desc": "bird_idle_e_00 outline recolored P17 instead of P02"
+    "desc": "bird idle frames outline recolored P17 instead of P02"
   },
   "event_missing_hit": {
     "expected": [

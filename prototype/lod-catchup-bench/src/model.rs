@@ -189,7 +189,8 @@ pub fn step_active(g: &mut Group, tick: u64, seed: u64) {
     // 3) 人口几何松弛（Q12 累积：pop_q12 = pop*4096 + pop_acc，消除整数松弛死区）+ 饥荒死亡 + 上限钳制
     let pop0_q12 = pop0 * Q12 + g.pop_acc as i64;
     let popt_q12 = g.popt() as i64 * Q12;
-    let delta_q12 = (g.r_q12 as i64 * (popt_q12 - pop0_q12)) / Q12;
+    // pop == 0 为灭绝吸收态（不自动重生）
+    let delta_q12 = if pop0_q12 == 0 { 0 } else { (g.r_q12 as i64 * (popt_q12 - pop0_q12)) / Q12 };
     let cap_q12 = g.housing.min(POP_MAX).max(0) as i64 * Q12;
     let new_q12 = (pop0_q12 + delta_q12 - famine_deaths * Q12).clamp(0, cap_q12);
     let pop = (new_q12 / Q12) as i32;

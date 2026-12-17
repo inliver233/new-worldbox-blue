@@ -182,8 +182,11 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
     let popt = g.popt();
     let popt_q12 = popt as i64 * Q12;
 
+    // pop == 0 为灭绝吸收态（与 step_active 一致：不重生、不产出、不消耗）
+    let extinct = pop0_q12 == 0;
+
     // 食物（INT-06 线性账本 + 几何均值人口驱动；n=1 时均值 = pop0，与精算逐位一致）
-    let avg_q12 = avg_pop_q12_geom(pop0_q12, popt_q12, g.r_q12, n);
+    let avg_q12 = if extinct { 0 } else { avg_pop_q12_geom(pop0_q12, popt_q12, g.r_q12, n) };
     let avg = (avg_q12 / Q12).max(0); // 与精算使用的整数 pop 同口径（向下取整）
     let prod = avg.min(g.land_cap as i64).max(0) * YIELD_Q12;
     let consume = avg.max(0) * CONSUME_Q12;
@@ -192,7 +195,7 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
     let food = raw.clamp(0, g.food_cap);
 
     // 人口（INT-07 几何闭式，Q12 标量）
-    let mut new_q12 = f_n_pop_q12(pop0_q12, popt_q12, g.r_q12, n);
+    let mut new_q12 = if extinct { 0 } else { f_n_pop_q12(pop0_q12, popt_q12, g.r_q12, n) };
 
     // 饥荒离散修正：总缺口 −raw 按 STARVE_Q12 向上取整折算死亡（与精算 n=1 精确一致）
     if raw < 0 {

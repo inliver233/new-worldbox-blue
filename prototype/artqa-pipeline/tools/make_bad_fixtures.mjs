@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs, readJson, writeJson, ensureDir, writeFileEnsured, rmrf, PROJECT_ROOT } from './lib/fsutil.mjs';
-import { generateJob, specHashOf, contentHash } from './lib/artgen.mjs';
+import { generateJob, specHashOf, contentHash, flipHorizontal } from './lib/artgen.mjs';
 import { encodePng } from './lib/png.mjs';
 import { PALETTE, OUTLINE } from './lib/palette.mjs';
 
@@ -136,14 +136,13 @@ export function buildBadCases(spec) {
     f.data = shifted;
     add({ case: 'footline_jump', desc: 'bird_walk_e_01 shifted up 3px (foot line jumps 30 -> 27)', job, frames, manifest, expected: ['Q12-footline'], expectOk: false });
   }
-  // 9. loop pop (warning only)
+  // 9. loop pop (warning only): replace last idle frame with a mirrored frame (same palette/edges/footline)
   {
     const { job, frames, manifest } = getJob('creatures/placeholders');
+    const f0 = frames.find((x) => x.meta.name === 'slime_idle_s_00');
     const f = frames.find((x) => x.meta.name === 'slime_idle_s_03');
-    const shifted = Buffer.alloc(32 * 32 * 4);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) f.data.copy(shifted, (y * 32 + ((x + 8) % 32)) * 4, (y * 32 + x) * 4, (y * 32 + x + 1) * 4);
-    f.data = shifted;
-    add({ case: 'loop_pop', desc: 'slime_idle_s_03 shifted 8px horizontally (loop seam pop)', job, frames, manifest, expected: ['Q13-loop'], expectOk: true, expectWarningsOnly: true });
+    f.data = flipHorizontal(f0.data, 32, 32);
+    add({ case: 'loop_pop', desc: 'slime_idle_s_03 replaced by mirrored slime_idle_s_00 (loop seam pop)', job, frames, manifest, expected: ['Q13-loop'], expectOk: true, expectWarningsOnly: true });
   }
   // 10. duplicate frame
   {
@@ -168,13 +167,15 @@ export function buildBadCases(spec) {
     for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) setRgb(f.data, 32, x, y, rgb, 255);
     add({ case: 'coverage_unkeyed', desc: 'icon_ui_heart fully opaque 32x32 (background not keyed)', job, frames, manifest, expected: ['Q4-coverage', 'Q3-edge'], expectOk: false });
   }
-  // 13. wrong outline color (warning at T1)
+  // 13. wrong outline color (warning at T1): all bird idle frames use P17 instead of P02
   {
     const { job, frames, manifest } = getJob('creatures/placeholders');
-    const f = frames.find((x) => x.meta.name === 'bird_idle_e_00');
     const accent = PALETTE[16].rgb; // P17
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (isOutline(f.data, 32, x, y)) setRgb(f.data, 32, x, y, accent, 255);
-    add({ case: 'outline_wrong', desc: 'bird_idle_e_00 outline recolored P17 instead of P02', job, frames, manifest, expected: ['Q5-outline'], expectOk: true, expectWarningsOnly: true });
+    for (const f of frames) {
+      if (f.meta.creature !== 'bird' || f.meta.anim !== 'idle') continue;
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (isOutline(f.data, 32, x, y)) setRgb(f.data, 32, x, y, accent, 255);
+    }
+    add({ case: 'outline_wrong', desc: 'bird idle frames outline recolored P17 instead of P02', job, frames, manifest, expected: ['Q5-outline'], expectOk: true, expectWarningsOnly: true });
   }
   // 14. missing hit event
   {

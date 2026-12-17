@@ -259,3 +259,83 @@
 - **对应章节与验收门**：04/05/19/20/21/13/14；16 章 **V3**（门 M2/M4）。
 - **现状**：`[未运行]`（正式内核 `wb_data::validate()` / `wb_headless` 未实现）；原型 `content-schema` `[原型通过]`（EV-P29…P32，`[原型未迁移]`）；`weather-elem-bench`/`ai-bench` `[原型实测·开发机]`（未登记 EV-P，`[原型未迁移]`）；`economy-bench`/`artqa-pipeline` 结果未落盘 `[未运行]`。
 
+### 2.7 V4 美术/截图/性能/跨平台（旧 V6；门 M5/M6；`v6_content_audit` + 截图矩阵 + 跨平台 L2）
+
+- **目标**：像素完美缩放与像素一致性、渲染预算、美术量化指标（`M-01…M-28`）、72 张截图矩阵（`ART-T10`/`M-25` 为构建闸的 18 张基准）、演出诚实性（画面即名册）、跨平台逻辑一致与干净机离线可运行、发布前一致性（16 章 V4）。
+- **场景设置**：1024² seed 3271 世界 + 截图固定种子 65537（跨平台像素一致性）；固定 tick 4,000、固定相机位置/缩放、画质档「高」、关闭动画随机相位、固定渲染 LOD 档（显式 `set_lod_tier`，避开滞回边界）；矩阵 = 4 时段（白昼/黄昏/夜晚/黎明）× 3 缩放（3.5/14/48 px/格，5 章口径）× 6 视口（1920×1080、1440×900、1024×600、768×1024、390×844、320×568）= 72 张（14 §7 结构计数；25 `M-25`/`ART-T10` 构建闸基准为 4 时段×3 缩放 + 春季/夜灯/雨天 3 张 = 18 张口径）；另加 7 种图层切换（地形、温度、湿度、资源、疆域、威胁、物种分布）与渲染 LOD 档位截图（远/中/近）。初始条件：参考渲染器 + 固定 GPU 驱动族基线目录（≥3 族后复核容差，O-14-08）。
+- **操作步骤**：`wb_app --screenshot-script shots.toml --out screenshots/`；`wb_headless bench --profile all --content C0|C1|C2 --json`；`cargo test -p wb_render -p wb_data -p wb_app -- art`；`make art-check` / `make art`（`check_art`/`icon_check`/`artqa`/`fx_check`/`pack_atlas --report`/`palette_lint`）；`wb_headless scenario --run v6_content_audit`；跨平台 CI（windows-latest + ubuntu-latest）同种子 2000 tick 对比 `StateHash` 报告；干净机断网 `first-minute`；人工走查表（可玩/可点/可解释/响应式 + 验收五问）。
+- **输入**：`demos/v6_shots.toml`、`fixtures/art_baseline/`、`anims.ron`/`anim_map.ron`、`species_art.ron`、`palette.ron`、`icon_registry.ron`、`toolbar.ron`。
+- **预期可观测结果**：
+  - 同机同驱动逐像素一致；跨机每通道 ≤2 且差异像素 ≤0.5%；MAD ≤2/255；变化像素 ≤0.5%；避开滞回边界；静止对象帧不变、暂停冻结、水纹随显示时钟（`DisplayClock`）。
+  - 调色板：世界素材不透明像素 ∈ P01–P64 100%；唯一色 64（P60 = `#ff3b30`，M-03）；UI/特效/着色器独立调色板；描边 `#2a1a12` 1 px 无抗锯齿；每帧四边透明 ≥1 px（图标 ≥2 px）。
+  - 图标：注册表并集全覆盖（`icon_count_equals_registry`，物种/生境/资源/建筑/神力/工具；基线 128 → 16 章 A2 目标 250–320+）；RGBA/轮廓/24 px 三哈希唯一；`icon_unique_rgba_silhouette_24px`、`icons_distinct_at_24px` 通过；工具栏由注册表生成（不手写清单）。
+  - 动画：帧数 = `anim_map.ron` ↔ 10 §3.3/25 §5.2 表（10 fps 默认）；锚点帧间一致、脚底漂移 ≤1 屏幕像素（16 px/格）；`fight` 的 `hit` 帧与裁决 tick 100% 对齐（窗口 ≤1 tick）；步态相位 = `floor(dist/stride×6)`，静止 100 tick 不变，100 个随机速度下帧率 ∈[6,15] 或触发降帧；「走过自身画宽」≤2 s。
+  - 图集：无重叠、gutter ≥2、anchor ∈ rect、帧名唯一、`anim ⊆ AnimState`；每页占用 ≥80%（25 ART-T19 要求利用率 ≥75% 与预算档 low ≤16 / medium ≤64 / high ≤128 MiB，含法线与字体；high 主图集 `atlas_entities` 4096²、其余 ≤2048²）；过渡用 dual-grid（26×16 + 141 + 24 = **581 帧**；旧 580 近似按 581 计算式；M-08-7/25）；全屏天气与核爆大表**不烘焙**（pixelfx：原始 RGBA 2.94 GB、雨解码 52.7 MB、核爆 132 MB → WGSL pass）。
+  - 渲染预算：可见实体起步 ≤5,000（`C-04/RENDER-04`）；过绘 low/medium ≤2.5×、high ≤10×（10 章 §9.4 裁决，D-10-09；R0 `RENDER-04` 尚待同步）；纹理三档（M-03/M-08-7）；主线程快照同步 ≤1.5 ms；UI ≤1 ms；1× 1080p 中端独显 ≥60 FPS、集显 ≥30（`C-04/TIER-05`）；draw call 单批 ≤4096 实例、实体类批次 ≤8、地面批次 ≤128（10 §9.5；不再写旧「≤40/30/20」）；冷启动不写死（引 13）。
+  - 演出诚实性：`display_count_equals_roster`（近景 1:1、LOD 展开后相等、压力档标注）、`lod_expands_to_ids`、`dead_person_observable`、`action_pose_mapping`、`first_accident_perception_matrix` 通过；切换图层/渲染 LOD 不改模拟哈希（`T-PF-04/05`、`T-PERF-21`）。
+  - 跨平台/发布前：L1 同机逐字节一致；L2 跨平台逻辑一致报告（`DA-10`，`DetL1–L3` 分级）；干净机断网 `first-minute` 通过；全量回放通过；`CREDITS.csv`/`THIRD_PARTY_NOTICES.txt`/AI 披露表齐全（ART-T20/21）。
+- **通过标准**：`ART-T01…T26`（25 §10.1；至少自动闸 + 构建闸全绿）+ 演出诚实性测试 + 72 张截图矩阵（提交级 6 张子集）+ 人工走查表；`palette_lint`/`atlas_pack_and_bounds`/`icon_*`/`screenshot_matrix`/`fx_check` 进 CI；六视口响应式验收；跨平台 L2 结论（通过或差距说明）。
+- **理论指标与原型证据**：13 §7 与 `C-04/RENDER-01…06`；1× 60 FPS；默认档内存 ≤512 MiB（`C-04/MEM-02`）。原型 render-demo（EV-P17…P24，`[原型通过]` 已登记，`[原型未迁移]`；RTX 3060 Laptop/Vulkan/wgpu 31.0.1·离屏无呈现·非 Bevy）：rt640 实例化单页 Y 排序 5 draw，20k 精灵串行 P50/P95 0.741/0.933 ms、GPU 场景 0.136/0.138 ms、流水线 0.189 ms/帧、1% low 806 FPS；20k 逐精灵 20,004 draw 串行 P95 2.74 ms；Bevy 0.20.1 内置 `Sprite` 20k 最乐观 P50 18.69/P95 21.19 ms（1% low 41.9 FPS，不达 60）→ 20k 压测须自研 48 B 实例批或 LOD 压到 2k–5k；软渲染 20k@640×360 19.15 ms（52 FPS）→ 软渲染仅 ≤5k 可见兜底；纹理 9 MiB（4×4096² 不可行）。pixelfx（EV-P33…P35，已登记）：`check.mjs` 244 pass/0 fail/4 warn；320×180 全屏 2–4 ms；原始资产 2.94 GB 不入库。
+- **对应章节与验收门**：10/11/25/19/13/14/01；16 章 **V4**（A1–A3 + M9 + V4；M5/M6 门）。
+- **现状**：`[未运行]`（正式 `wb_app`/`wb_render`）；原型 render-demo/pixelfx `[原型通过]`（EV-P17–P24 / EV-P33–P35，`[原型未迁移]`）；`artqa-pipeline` 目录在盘、结果未落盘 `[未运行]`。
+
+### 2.8 Demo 汇总矩阵（V0–V4 + V0 前置门）
+
+| 16 章编号 | 种子/旧编号 | 主种子/地图 | 规模 | 必过用例族 | 种子门 | 提交级 CI | 耗时量级 |
+|---|---|---|---|---|---|---|---|
+| V0 前置 A | 旧 V1 `v1_grid_ca` | 7、1024 / 1024²、2048² | 200–1301 tick | T-WG-01/18–26、T-ELEM-01…26、DA-01…05、PF-CA | M0 | 冒烟 1024² | 分钟 |
+| V0 前置 B | 旧 V2 `v2_worldgen` | 3271/1024²、135/512²、8191/2048²、0/111/4096/12345/7 | 单次生成 + rehydro | T-WG-01…16、DA-04/05/09 | M1 | 是（金值） | 分钟 |
+| **V0** 垂直切片门 | 旧 V4 `v0_slice` / `first-minute` / `first-accident` / `first-year` | 7、135、3271 | 240 / 4,000 / 32,000 tick | H-01…H-13、OE-01…03、AR-11…14、DA-06 | M3/M9 | 子集（三剧本短窗） | 分钟–小时 |
+| **V1** demo 剧本 | 旧 V4 存读档部分 `v1_first_power`/`v4_jobs`/`v4_conservation`/`v4_save_replay` | 3271 / 1024² | 1,000–4,000 tick | DA-06、H-14…H-24、FT-01/02/05/07、EV-DEMO-02 | M3/M7/M9 | 子集 | 分钟 |
+| **V2** 数值/故事长跑 | 旧 V5 `ignite_to_realm`/`longrun` | 3271/1024²、135/136/512²、8191/2048² | 40,000 / 400,000 tick | H-14…H-39、S0–S4、S-01…S-05、T-HS-01…40、T-PF-01…08、DA-06/08/11、FT-16 | M4 | 否（夜间/weekly） | 分钟–小时 |
+| **V3** 性能/生态/灾害回归 | 旧 V3 `v3_eco_smoke` + `v6_content_audit` + `bench --profile all` | 135/136/3271、四档 | 10,000–20,000 tick | CN-* 族、T-WG-17/19/24、T-WX/HZ、T-PERF-*、DA-11、FT-16 | M2/M4 | 子集（`validate-content` + `v3_eco_smoke` 短窗） | 分钟–小时 |
+| **V4** 美术/截图/跨平台 | 旧 V6 截图 + 跨平台 L2 | 3271、65537 / 1024² | 固定 tick 4,000 + 四档 bench | ART-T01…26、M-01…M-28、M-25/AR-10、T-PF-04/05、DA-10 | M5/M6 | 6 张子集 + `make art-check` | 分钟–数小时 |
+| （复跑） | 旧 M6 发布复跑 | 全部 | 全部 | V0–V4 全量 + FT-01…16 + 跨平台 L2 | M6 | 发布前 | 数小时 |
+
+---
+
+## 3. 逻辑测试用例目录
+
+### 3.1 字段说明与编号体系
+
+- 列：`来源研究 | 编号 | 名称 | 前置 | 预期 | 关联裁决/章节 | 优先级 | 方式 | 现状（新增列，26 章必填）`。
+- **方式**：`自动` = 脚本化测试（`cargo test`/`wb_headless scenario`/CI 门禁可判定）；`自动+人工` = 自动断言 + 人工抽看截图/观察器；`人工` = 只能走查（可解释性/观感/验收五问），但必须留截图或记录。
+- **优先级**：P0 = 阻断架构/确定性/发布；P1 = 影响规模与正确性；P2 = 打磨。
+- **三组类别**：用例编号本身已隐含正例/反例/边界（R-WX 表有「组」列，本目录并入名称）；H-xx 用例的正/反/边界见 R-HL §5.1。
+- 现有编号**不重排**；新增横切用例见 §3.5（含本次同步新增 `DA-16…18`）；新章（19–25）用例族见 §3.7（只索引不改号）。
+- 命名空间 owner：`T-WG-*`（03/04/19）、`T-ELEM-*`（19）、`CN-*`（20）、`WX-xx` 族=21（`T-WX/HZ/PW/MY/CV/PF-*`）、`H-*`（06/07/08）、`T-HS-*`（22）、`P-*`（09）、`T05-*`（05）、`T-ECO-*`（04）、`R10-*`（11）、`ART-T01…26`/`M-01…M-28`（10/11/25）、`T-PERF-*`（13）、`MP-T*`/`MOD-T*`/`HK-T*`（23）、`LLM-T*`/`INV-24-*`（24）、`R-*`（01）；横切：`DA-*`、`CN-*`、`AR-*`、`FT-*`、`S-*`/`S0–S4`、`OE-*`、`EV-DEMO-*`（owner 14/26）。
+
+### 3.2 世界生成 / 气候 / 网格物理（来源：R-WG §6.1，T-WG-01…26；owner 03/04/19）
+
+| 来源研究 | 编号 | 名称 | 前置 | 预期 | 关联裁决/章节 | 优先级 | 方式 |
+|---|---|---|---|---|---|---|---|
+| R-WG §6.1 | T-WG-01 | 注册表尺寸 | 编译期/单测 | `size_of::<TerrainBase>()==16`、`align_of==4`、12 字段偏移断言（`C-01/INV-01`）；`ChunkHot`=16 KiB（`INV-02`）；无重复字段名；每个 Hot 字段 owner 合法 | A-01/R0 v0.3；03/04/19 | P0 | 自动 |
+| R-WG §6.1 | T-WG-02 | 同种子跨线程哈希 | 1024²×4 style×种子 {0,111,3271}；threads 1 vs 8 | `content_hash` 相同；`GenStats` 逐字段相同；每 tick `StateHash` 相同 | C-02；03/12 | P0 | 自动 |
+| R-WG §6.1 | T-WG-03 | 生成金值 | 1024² Watershed seed 3271 | `content_hash`、`land_cells`、`river_cells`、`biome_cells` 对比 `gen_golden.json` | WG §6.4；03 | P0 | 自动 |
+| R-WG §6.1 | T-WG-04 | 河流连通/无环 | 每 style×3 种子 | 每个 RIVER 沿 `flow_dir` 高 3 位 ≤n 步到海或 `LAKE_OUTLET`；无环；`flow_level==0 → dir==0` | C-03/R0 C-01/H-10A；03 | P0 | 自动 |
+| R-WG §6.1 | T-WG-05 | 无孤立积水 | 同上 | 每个 `water>0` 格要么连通海，要么属湖/塘且有 `LAKE_OUTLET` | C-03；03 | P0 | 自动 |
+| R-WG §6.1 | T-WG-06 | `flow_dir` 等级与 `RiverClass` | 构造 flux 序列 | T=1833 时 flux 1832→None、1833→Creek、5499→Trunk、16497→Great、49491→Mega；`flux_est` 与 `1<<level` 一致；`river_class()` 按 `C-01/H-10A` | C-03；03/04/09 | P1 | 自动 |
+| R-WG §6.1 | T-WG-07 | 生境计数 | 统计 `biomes.ron` 规则 | 26 条 = 16 陆地 + 10 水体/冰；每个 `BiomeId` 至少 1 条可达；后者覆盖语义（M-02）；`biome_cells` 求和 = n | D-07/M-02；04 | P0 | 自动 |
+| R-WG §6.1 | T-WG-08 | 陆地占比 | 4 style×5 种子 | 与 `land_target` 偏差 ≤3% | 03 | P1 | 自动 |
+| R-WG §6.1 | T-WG-09 | 雨影形成/拆山 | 平地西侧抬 20 格山脊 | 东坡 `moist ≤ 西坡−40`；拆后 ±1 回到原值；`shadow` 归 0 | C-03；04 | P1 | 自动 |
+| R-WG §6.1 | T-WG-10 | 雨影编辑局部性 | 山脊中段拆 3 格缺口 | 只有缺口及下风带变湿；扫描行数 ≤3；收敛步数 ≤W | C-03；04 | P1 | 自动 |
+| R-WG §6.1 | T-WG-11 | 堵河成湖 | 1024² seed 3271 堵 Trunk 河 | 堵点上方形成 `LAKE`；面积随上游 flux 单调增；`hydro=true`；≤2 ms（小编辑） | 03 `rehydro` | P0 | 自动 |
+| R-WG §6.1 | T-WG-12 | 修桥湖消 | 移除堵点 | 湖消失；`water/flow_dir/flags` 回原值（±1） | 03 `rehydro` | P0 | 自动 |
+| R-WG §6.1 | T-WG-13 | `rehydro` 溢出升级 | 边界附近堵大河 | 半径自动 24→48→96→128→全图；结果与全图重算逐格一致（同种子） | 03 §2.5 | P1 | 自动 |
+| R-WG §6.1 | T-WG-14 | 粗格气候 vs 全分辨率 | 1024² seed 3271 | `temp` 差 ≤2 °C、`moist` 差 ≤8 占 99% 格；`NPP` 非负且季节变化 | 04 `ClimateGrid` | P1 | 自动 |
+| R-WG §6.1 | T-WG-15 | 温度直减率 | 同一 (x,y) 抬升 100 m | `base_temp` 降 35 °C（±1）；`lapse_c_per_m=0.35` 唯一来源 `worldgen.ron`（D-08r） | 04/R0 C-01/D-03 | P1 | 自动 |
+| R-WG §6.1 | T-WG-16 | 确定性（裁决白名单） | 构造火蔓延/承载量/需求用例 | 所有裁决路径无 `f32`（代码审查+断言，`C-04/GATE-14`）；`world_hash` 不含派生缓存；每 tick `StateHash` 一致 + 检查点 `world_hash` 一致 | C-02/A-03；02/12 | P0 | 自动+人工 |
+| R-WG §6.1 | T-WG-17 | `DeathCause`/账本 | 与 06 统一枚举（15 变体） | 人类/动物死亡都走唯一 `kill`；`Ledger` **13 列**闭合且与 06 八类/15 变体 `DeathCause` 映射完整，`closing == census` | C-15；04/06 | P0 | 自动 |
+| R-WG §6.1 | T-WG-18 | 元素层确定性 | 同种子、打乱块遍历顺序/线程 | `world_hash` 相同；`ElemChunk` 逐字节相同（`ElemMoved` 瞬态不入哈希） | A-02/D-02；19 | P0 | 自动 |
+| R-WG §6.1 | T-WG-19 | 元素反应守恒 | 水+熔岩、酸+石、火+木 | 元素计数/质量账本守恒；`Steam`/`Stone` 数量符合反应表（19 章 `T-ELEM-04/05`） | A-02；19 | P0 | 自动 |
+| R-WG §6.1 | T-WG-20 | 火不穿角 | 两块山岩夹住的对角 | 斜角传播被 `corner_passable` 阻止 | 04 §4.3 | P1 | 自动 |
+| R-WG §6.1 | T-WG-21 | 空气场零源稳态 | 无元素/无扰动 | 活跃块 0 时 `AirField` 保持背景风；压力/速度残差 <1 | 19 | P1 | 自动 |
+| R-WG §6.1 | T-WG-22 | 热传导收敛 | 100 °C 与 0 °C 两格相邻 | 差值单调减小并趋于 0；无越界（i16 不溢出；19 `T-ELEM-08/25`） | 19 | P1 | 自动 |
+| R-WG §6.1 | T-WG-23 | 相变不重复处理 | 水→冰→水单 tick | 变类型后本 tick 不再 update/move；下一 tick 正常（19 `T-ELEM-09`） | 19 | P1 | 自动 |
+| R-WG §6.1 | T-WG-24 | 桥接唯一入口 | 元素酸溶解树 | 只经 `WorldMap::edit`；`revision` 增、`dirty` 置位、`EditLog` 有记录（19 `T-ELEM-11/20`） | A-02；19/03 | P0 | 自动 |
+| R-WG §6.1 | T-WG-25 | 存档往返 | 含元素/暖层/气候网格 | 读档后 `world_hash` 相同；`AirField` 由元素重建一致（容差 0）；元素层从段 18C 独立恢复（19 `T-ELEM-15`） | D-02；12/19 | P0 | 自动 |
+| R-WG §6.1 | T-WG-26 | 分频注册表 | 读取 13 §5 表 / `freq.ron` | 周期与 R0 `C-02/SYS-*` 一致；时间轮 4096 桶；改周期入 `data_hash` | C-11；13 | P1 | 自动 |
+
+**基准项（R-WG §6.2，`wb_headless bench-*`，9 项）**：`bench-gen`（512/1024/2048×1/8 线程×5 次；1024² ≤300/100 ms）；`bench-gen-steps`（每步偏差 ≤50% 记录）；`bench-step`（1024² 2000 具名+2 万统计，10×/25×，整步 P95 ≤4.00 ms（常规 2.32）；2a 常规 ≤0.30/峰值 ≤0.60 ms）；`bench-elem`（2b：活跃元素 64k+粗格 16k，R0 常规 0.25/峰值 0.50 ms、`elem_backlog` 可见；**原型 weather-elem 实测 dense 64k 4.956 ms → 不达标，GAP-P15 待裁**）；`bench-elem-2048`（128k+32k，峰值 1.50 ms）；`bench-rehydro`（同步 ≤2 ms 半径 24；分帧 ≤20 tick）；`bench-sweep`（全图 ≤8 ms；单行 ≤0.05 ms）；`bench-climate-grid`（256² 重建+NPP ≤2 ms）；`bench-elem-mem`（1024² 10% 块分配 ≤0.5 MiB）。正式内核 `[未运行]`；指标为 R0 设计冻结/待实测 GAP-P15/P18；原型对照见 §2.1 与 §0.4。
+
+

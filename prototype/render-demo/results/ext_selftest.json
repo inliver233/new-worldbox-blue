@@ -5,9 +5,9 @@
     "pass": true
   },
   {
-    "detail": "同一 300 精灵+瓦片场景：WbInstance 48B 管线 vs 现有 Instance 48B 管线输出差异像素 = 2956 / 921600",
+    "detail": "同一 300 精灵+瓦片场景：WbInstance 48B 管线（复现旧管线 flip=id&1）vs 旧 Instance 管线输出差异像素 = 0 / 921600；正确 flags（flip=vx<0）与旧管线差异 = 2956（暴露旧管线 flags 字段未接线、着色器把 sort_key 低位当 flip 的缺陷）",
     "name": "wb48-pixel-parity-vs-legacy",
-    "pass": false
+    "pass": true
   },
   {
     "detail": "5000 精灵：单批 1 draw vs 4096 拆批 2 draw 输出差异像素 = 0 / 921600",
@@ -20,7 +20,7 @@
     "pass": true
   },
   {
-    "detail": "全特效 vs 基础变化 100.0%；重复渲染差异 0；单独启用变化像素：Bayer 抖动=921600 水面扭曲=921600 雨丝/雾=921600 风摆=1772（均 >1000/100）",
+    "detail": "全特效 vs 基础变化 100.0%；重复渲染差异 0；单独启用变化像素：Bayer 抖动=920400 水面扭曲=39952 雨丝/雾=34232 风摆=1772（均 >1000/100）",
     "name": "fx-weather-dither-water-rain-sway",
     "pass": true
   },
