@@ -195,7 +195,9 @@
       "doc": "27",
       "slug": "glossary-decisions-index",
       "agent": "a3b9502c251c983a6",
-      "status": "dispatched"
+      "status": "done",
+      "words": 52999,
+      "finished_at": "2026-12-17T12:17:54.591Z"
     },
     {
       "doc": "00",
@@ -205,5 +207,7 @@
       "words": 20434,
       "finished_at": "2026-12-17T12:03:47.048Z"
     }
-  ]
+  ],
+  "all_done": true,
+  "all_done_at": "2026-12-17T12:17:54.592Z"
 }

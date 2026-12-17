@@ -41,6 +41,8 @@ pub struct EcoConfig {
     pub extinct_threshold_q8: u32,
     /// 初始播种量（Q8 个体/区域，suit=1024 时）。
     pub start_pop_q8: u32,
+    /// 捕食压力缩放（Q10；1024 = 原始；敏感性扫描用）。
+    pub pred_scale_q10: u16,
 }
 
 impl EcoConfig {
@@ -58,6 +60,7 @@ impl EcoConfig {
             regen_enabled: true,
             extinct_threshold_q8: 128,
             start_pop_q8: 24 * 256,
+            pred_scale_q10: 1024,
         }
     }
 }
@@ -256,7 +259,7 @@ impl EcoSim {
                 if sp.guild == Guild::Predator {
                     // 捕食者：仅在适宜度 ≥ 384 且每 4 个区域取 1 个的“初始核心区”播种 1 只（256 Q8），
                     // 之后靠迁移/再定居扩散（避免开局捕食者过密把猎物一次性吃崩）。
-                    if suit < 384 {
+                    if suit < 384 || r % 3 != 0 {
                         continue;
                     }
                     v = v.max(256);
@@ -431,6 +434,7 @@ impl EcoSim {
         let base = r * max_sp;
         let n_sp = self.catalog.species.len();
         let track_evo = self.cfg.evo_enabled;
+        let pred_scale = self.cfg.pred_scale_q10 as u64;
         let world = &mut self.world;
         let catalog = &self.catalog;
         let pop = &mut self.pop;
@@ -533,7 +537,7 @@ impl EcoSim {
                 continue;
             }
             let sp_p = &catalog.species[pi];
-            let demand = (n_p * sp_p.predation_q10 as u64) >> 10; // Q8 猎物个体（饱和需求）
+            let demand = (n_p * sp_p.predation_q10 as u64 * pred_scale as u64) >> 20; // Q8 猎物个体（饱和需求）
             if demand == 0 {
                 continue;
             }
@@ -812,8 +816,8 @@ impl EcoSim {
                         best_nb = nb;
                     }
                 }
-                if best_nb != usize::MAX && best_n >= 3 * 256 {
-                    if chance_permille(seed, SYS_MIGRATION, r as u64, tick as u64, si as u64, 20)
+                if best_nb != usize::MAX && best_n >= 2 * 256 {
+                    if chance_permille(seed, SYS_MIGRATION, r as u64, tick as u64, si as u64, 40)
                     {
                         let mut take = (best_n / 4).min(2 * 256).max(256);
                         take = take.min(best_n);
