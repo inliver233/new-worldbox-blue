@@ -364,13 +364,13 @@ impl Sim {
             let site_xy = self.settlements.first().map(|s| (s.x, s.y));
             let c0 = self.clusters[0];
             if let Some(f1) = find_fire_site(&self.world, c0.0, c0.1, site_xy) {
-                self.scripted.push(ScriptedCommand { tick: 25, seq: 1, kind: CmdKind::Ignite { x: f1.0, y: f1.1 } });
+                self.scripted.push(ScriptedCommand { tick: 180, seq: 1, kind: CmdKind::Ignite { x: f1.0, y: f1.1 } });
             }
             let c1 = if self.clusters.len() > 1 { self.clusters[1] } else { c0 };
             if let Some(f2) = find_fire_site(&self.world, c1.0, c1.1, site_xy) {
                 let dup = self.scripted.iter().any(|c| matches!(c.kind, CmdKind::Ignite { x, y } if x == f2.0 && y == f2.1));
                 if !dup {
-                    self.scripted.push(ScriptedCommand { tick: 260, seq: 2, kind: CmdKind::Ignite { x: f2.0, y: f2.1 } });
+                    self.scripted.push(ScriptedCommand { tick: 520, seq: 2, kind: CmdKind::Ignite { x: f2.0, y: f2.1 } });
                 }
             }
         }
@@ -558,9 +558,10 @@ fn reserve_positions(
 }
 
 fn find_fire_site(world: &World, cx: i16, cy: i16, site: Option<(i16, i16)>) -> Option<(i16, i16)> {
-    // 两遍：先草地/稀树草原（中尺度火线），找不到再退而求其次接受任意有燃料陆地
-    for pass in 0..2 {
-        for r in 3..=30i32 {
+    // 三遍：0) 开阔群系且 6 格内有高燃料林缘（中尺度火线，能烧进林带）；
+    //       1) 任意草地/稀树草原；2) 任意有燃料陆地。
+    for pass in 0..3 {
+        for r in 4..=28i32 {
             for dy in -r..=r {
                 for dx in -r..=r {
                     if dx.abs().max(dy.abs()) != r {
@@ -579,17 +580,46 @@ fn find_fire_site(world: &World, cx: i16, cy: i16, site: Option<(i16, i16)>) -> 
                         }
                     }
                     let c = *world.cell(x, y);
-                    let open_ok = matches!(c.biome, B_GRASSLAND | B_SAVANNA);
-                    if pass == 0 && !open_ok {
+                    if c.water > 0 || c.fire() != 0 || c.temp < 8 || c.veg < 45 {
                         continue;
                     }
-                    if c.water == 0
-                        && c.fire() == 0
-                        && crate::ca::fire_fuel(c.veg, c.tree) >= 8
-                        && c.temp >= 8
-                        && c.veg >= 45
-                    {
-                        return Some((x, y));
+                    let fuel = crate::ca::fire_fuel(c.veg, c.tree);
+                    let open_ok = matches!(c.biome, B_GRASSLAND | B_SAVANNA);
+                    match pass {
+                        0 => {
+                            if !open_ok || fuel < 10 {
+                                continue;
+                            }
+                            // 林缘判定：±6 格内存在高燃料格（树多）
+                            let mut near_forest = false;
+                            'nf: for fy in -6..=6i32 {
+                                for fx in -6..=6i32 {
+                                    let tx = x as i32 + fx;
+                                    let ty = y as i32 + fy;
+                                    if !world.in_bounds(tx, ty) {
+                                        continue;
+                                    }
+                                    let tc = world.cell(tx as i16, ty as i16);
+                                    if tc.water == 0 && crate::ca::fire_fuel(tc.veg, tc.tree) >= 24 {
+                                        near_forest = true;
+                                        break 'nf;
+                                    }
+                                }
+                            }
+                            if near_forest {
+                                return Some((x, y));
+                            }
+                        }
+                        1 => {
+                            if open_ok && fuel >= 8 {
+                                return Some((x, y));
+                            }
+                        }
+                        _ => {
+                            if fuel >= 12 {
+                                return Some((x, y));
+                            }
+                        }
                     }
                 }
             }

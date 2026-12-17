@@ -153,19 +153,21 @@
 
 ### 2.3 全项目常量与证据戳
 
-**常量（唯一来源，进 `00` 常量表并写入 `data_hash`；与第 02 册 §1.1 一致）**：
+**常量（唯一来源：`〔R0:C-01/K-*、C-02/STAGE、C-04/TIME/TIER〕` 与 `00` 常量表；全部写入 `data_hash`）**：
 
-| 常量 | 值 | 备注 |
+| 常量 | 值（R0 v0.2 口径） | 备注与 R0 行号 |
 |---|---|---|
-| 格距 | 1 格 = 4 米 | DR-05 沿用；1 格/tick = 40 m/s，是扩散概率换算分母（A-03：`p = v(m/s)/40`） |
-| 逻辑刻率 | 10 tick/s（1×），1 tick = 0.1 s | 倍速档 `[1,2,4,8,16]`，每帧最多追赶 40 刻、墙钟 0.25 s 上限（`01-ashfolk:src/simulation/simulation.ts:45-46`） |
-| 年与日 | 400 tick = 1 年；`DAY_TICKS = 240` | 两者不要求整除；HUD 分别显示日/年 |
-| 默认地图 | 1024²（4096 m 边长）；可选 512² / 2048²（压力档） | 地图大小与开局人数独立 |
-| 区块 / 逻辑区 / 粗格气候 | 32×32 / 64×64 / 256²（`C = clamp(size/4,128,256)`） | A-01、D-01、第 02 册 §1.1 |
-| 热层字节 | 16 B/格（1024² = 16 MiB，2048² = 64 MiB） | `state` 为火/冰唯一权威；`flags` 去火/冰位；`size_of` 断言（A-01/D-01） |
+| 格距 | 1 格 = 4 米 | DR-05；`elev`/`water` 单位分米（dm）；1 格/tick = 40 m/s 是扩散概率分母（A-03：`p = v(m/s)/40`）〔R0:C-01/K-07〕 |
+| 逻辑刻率 | 10 tick/s（1×），1 tick = 100 ms 墙钟 | 倍速 = 每帧多跑整数 tick，不改 dt；墙钟 ms 仅验收目标/降级触发，逻辑调度用固定工作量〔R0:C-02/STAGE、C-04/TIME-01、R0-DEC-13〕 |
+| 历法 | 1 年 = 400 tick；1 季 = 100 tick；账期月 = 40 tick（仅账期，用于经济/聚落/政权等 40 tick 周期）；`DAY_TICKS = 240`（仅昼夜相位）；1 刻在 UI 可作 10 份显示细分（仅表现层，不进模拟） | 「季 = 120」作废：120 tick 仅是议案/聚落等周期，不是历法季〔R0:C-02/STAGE、C-02/SYS-0074/0075〕 |
+| 默认地图 | 1024²（4096 m 边长）；可选 512²（小档）/ 2048²（大档与压力档） | 地图大小与开局人数独立；三档人口与内容档见 §4.5、〔R0:C-04/TIER-01…05〕 |
+| 区块 / 逻辑区 / 元素块 / 粗格气候 | 32×32（热层块 `ChunkHot` = 16 KiB）/ 64×64 `EcoDynamic` / 32×32 `ElemChunk`（4 B/格仅活跃块）/ 256²（`C = clamp(size/4,128,256)`） | 〔R0:C-01/K-01…K-03、W-02、D-05〕；热层 16 B/格 × 1024 格 = 16 KiB/块 |
+| 热层字节 | 16 B/格，零填充（1024² = 16 MiB，2048² = 64 MiB），`size_of::<TerrainBase>() == 16`、`align == 4` | 12 字段：`biome, resource, elev, water, moist, temp, veg, tree, flags, flow_dir, state, owner`；`state[1:0]` 火/冰、`state[3:2]` 冰、`state[7:4]=stage`；`flags` 去火/冰位〔R0:C-01/H-01…H-12、STATE-*、FLAG-*、K-04〕 |
+| 层扩展 | 暖层 `EcoDynamic` 2 B/格（可选 `aux` 第 3 B）+ `ElemChunk` 4 B/格（`kind u8 + aux u8 + temp_cx10 i16`，另 128 B/块瞬态 `moved` 不入档不入预算）+ `TerritoryChunk` 5 B/格仅聚落块；`shadow`/`river_flow` 派生删 | A-01/A-02/D-01；`ElemChunk` 独立子区 18C〔R0:C-01/W-01…W-06、SAVE-18〕 |
+| 时间轮 | 4096 桶（覆盖 4096 tick = 10.24 年）+ 溢出表；到期在阶段 1 `pop_due` | `ScheduledOp` 随段 16C 入档/重建〔R0:C-02/WHEEL-01、SAVE-16、R0-DEC-11〕 |
 | 对照种子 | 135 / 136 / 3271（1024²） | 仅复现命名，不作验收阈值（DR-05） |
 
-**证据戳（DR-04）六档主戳**：`【前作实测·现行】`（有构建/规则/种子/步数/口径）、`【旧构建】`（可叠 `·旧规则`）、`【推算】`（明确公式与假设，未运行）、`【代码事实】`（源码/文档可确认，不是性能结果）、`【复盘记录·待复现】`（只有会话记录）、`【未找到依据】`（禁用，只能标 `[待验证]` 或删除）。本工程原型实测统一戳 `【原型实测·开发机】`（对应 `evidence-ledger.md` 的 EV-Pxx 号段，当前 EV-P01…P16 见 `PERF_BUDGET.md` §2.1/§2.4），引用须带 EV-P 编号并注明硬件（i7-12700H/20T·Win11）、负载（约 50% 背景 CPU）、口径（每项多轮取中位，再 3 次运行取中位）；带 `[波动]` 的项只按量级用，不得写进验收阈值（`PERF_BUDGET.md` §0.3）。**任何无戳数字视为未验证**（DR-04，R2/R3 审校脚本化检查）。
+**证据戳（DR-04）六档主戳**：`【前作实测·现行】`（有构建/规则/种子/步数/口径）、`【旧构建】`（可叠 `·旧规则`）、`【推算】`（明确公式与假设，未运行）、`【代码事实】`（源码/文档可确认，不是性能结果）、`【复盘记录·待复现】`（只有会话记录）、`【未找到依据】`（禁用，只能标 `[待验证]` 或删除）。本工程原型实测统一戳 `【原型实测·开发机】`（对应 `evidence-ledger.md` v1.1 §7.2 的 EV-P01…P16，表源 `PERF_BUDGET.md` §2.1；`prototype-results.md` 为底稿），引用须带 EV-P 编号并注明硬件（i7-12700H/20T·Win11）、负载（约 50% 背景 CPU）、口径（每项多轮取中位，再 3 次运行取中位）；带 `[波动]` 的项只按量级用，不得写进验收阈值（`PERF_BUDGET.md` §0.3）。`PERF_BUDGET.md` §3.3 的旧 9 行阶段预算（含 2b 单列 0.5–0.6、总 4.5–4.6、planning 路径 ≤0.50 等）与 `DECISIONS-BASELINE.md` §4 旧编号已 deprecated，预算以 `〔R0:C-04/STG-*〕` 为准（`R0-DEC-09`）。
 
 **证据等级（DR-07）**：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断。闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”，不得写“内部实现是……”。研究原型迁移门（DR-06）：蓝图正文引用原型结论须附 fixture + test + 差异说明，或标 `[原型未迁移]`。
 
@@ -177,27 +179,28 @@
 
 ```text
 ┌──────────────────────────── 工具与 Mod 层（外部输入/扩展，均为可选外围）────────────────────────────┐
-│  wb_headless（无头 CLI：scenario/longrun/bench/replay/dump）  wb_mod（RON overlay/事务启用/钩子表）        │
-│  wb_script（沙箱 VM：Observation→Intent，fuel/预算/回退）      wb_net（P2 主机排序锁步/快照 cut-over/Epoch）│
-│  wb_narrative（默认关闭：模板/LLM 叙事、外交表演、低频提案；只读 EventLog，永不回写）                      │
+│  wb_headless（无头 CLI：bench/replay/net-loopback/serve/校验）  wb_mod（overlay 五阶段/事务启用/钩子表）   │
+│  wb_script（保留名，不创建；仅 wb_api 端口：Observation/Intent/HookHost/H01–H19）  wb_net（锁步/快照/Epoch）│
+│  wb_narrative（默认关闭：模板/LLM 叙事、低频提案；只读 EventLog，永不回写）                                │
 └───────────────┬─────────────────────────────────────────────┬──────────────────────────────────────────────┘
                 │ 只读查询/ContentQuery/Observation/EventLog      │ 外部输入一律降为 Command（seq 单调）
                 ▼                                                 ▼
 ┌──────────────────────────── 表现与交互层（Bevy 0.20.1，表现线程）────────────────────────────────────┐
-│  wb_app：窗口/输入/相机/UI/音频/暂停倍速；Input→CommandBuilder→CommandQueue（有界）；SnapshotSync         │
+│  wb_app：Bevy 0.20.1 窗口/输入/相机/UI/音频/暂停倍速；Input→Command；SnapshotSync；映射可见档位实体       │
 │  wb_render：分块瓦片（32×32）+ 精灵合批 + 2D 光照 + 覆盖层 LUT + 像素完美相机 + 插值（只读帧，无游戏逻辑）  │
 └───────────────▲─────────────────────────────────────────────┬──────────────────────────────────────────────┘
-                │ PublishedFrame{tick,epoch,Snapshot(基准),Delta,Events}（ArcSwap 三缓冲，不可变）             │
+                │ WorldView 快照（基准）+ FrameDelta 增量 + FxEvent（三缓冲/ArcSwap，不可变；〔R0:C-03/TYPE-01…03〕）│
 ┌───────────────┴─────────────────────── 契约层 wb_api（纯类型 + 校验，只增不改，API_VERSION）──────────────┐
-│  Command / Intent / Event / Observation / SnapshotView / Delta / PowerOp / Receipt / RefuseReason            │
-│  FrameContract / ViewSource / OverlayLayer / Tool / Pickable / DebugPanel / ScriptDescriptor / ApiVersion     │
+│  Command / Issuer / Intent / Observation / FrameDelta / ViewSource / WorldView / StateHash / CommandBatch    │
+│  PowerOp / PowerHandler / Receipt / RefuseReason / FxEvent / OverlayLayer / Tool / Pickable / DebugPanel     │
+│  HookHost / HookId / SnapshotSource / SaveSectionProvider / EntityView / Cue / Cell / TargetRef（〔R0:C-03/TYPE-*〕）│
 └───────────────▲─────────────────────────────────────────────▲──────────────────────────────────────────────┘
                 │ 实现/消费帧类型                                 │ 快照/增量视图（不依赖 wb_sim 内部）
 ┌───────────────┴──────────────────── 模拟内核 + 调度层（wb_sim，单模拟线程，固定 10 tick/s）────────────────┐
-│  wb_sim：名册/动物/物品/工单/建筑/聚落/政体/关系/事件史；8 阶段管线（§3.3）；定向事件总线；时间轮；        │
-│          分频注册表 + 哈希错峰；预算状态机；LOD 分区；CommandBuffer；LifeEvent/效用/AI；ScriptHost 调用点   │
-│  wb_world：Chunk 场（16 B/格 TerrainBase + 稀疏暖层 EcoDynamic/ElemChunk）、生成管线、语言层、河流、气候/群系  │
-│  wb_path：PassGrid 契约、8×8 空间桶 CSR、分区连通、A*::poll、流场发布器、PathQueue、BlockedReason            │
+│  wb_sim：名册/动物/物品/工单/建筑/聚落/政体/关系/事件史；8 阶段管线（§3.3）+ Publish I/O 子步；事件；      │
+│          分频注册表 + 哈希错峰；时间轮 4096 桶；固定工作量预算；LOD 四档；DeferredOps；HookHost 注入点     │
+│  wb_world：Chunk 场（16 B/格 TerrainBase + 暖层 EcoDynamic/TerritoryChunk + 元素层 wb_world::elem）、     │
+│  wb_path：PassGrid 契约、8×8 空间桶 CSR、分区连通、A*::poll、流场发布器、PathQueue、Reach（不依赖 wb_world）│
 └───────────────┬─────────────────────────────────────────────┬──────────────────────────────────────────────┘
                 │ 内容/配置/规则原语（启动期加载、只读、内容指纹）│ 权威分区 → 段编码/迁移/校验
                 ▼                                                 ▼
@@ -218,7 +221,7 @@ flowchart TD
   subgraph EXT[工具与 Mod 层（可选外围）]
     HEADLESS[wb_headless]
     MOD[wb_mod]
-    SCRIPT[wb_script]
+    SCRIPT[wb_script<br/>保留名·不创建·仅端口预留]
     NET[wb_net]
     NARR[wb_narrative]
   end
@@ -226,7 +229,7 @@ flowchart TD
     APP[wb_app<br/>输入/相机/UI/暂停倍速]
     RENDER[wb_render<br/>分块瓦片/精灵/光照/覆盖层]
   end
-  API[wb_api 契约层<br/>Command / Intent / Event / Frame]
+  API[wb_api 契约层<br/>Command / Intent / FrameDelta / WorldView / PowerOp]
   subgraph CORE[模拟内核 + 调度层]
     SIM[wb_sim<br/>8 阶段 / 定向事件 / 时间轮 / LOD]
     WORLD[wb_world<br/>Chunk 场 / 生成 / 气候]
@@ -251,8 +254,8 @@ flowchart TD
   HEADLESS --> SIM
   HEADLESS --> SAVE
   MOD --> DATA
-  SCRIPT -->|Observation→Intent| API
-  NET -->|Command/Delta/Event| API
+  SCRIPT -.->|端口预留 Observation/Intent| API
+  NET -->|CommandBatch/FrameDelta/FxEvent| API
   NARR -->|只读 EventLog| API
 ```
 
