@@ -1,0 +1,197 @@
+time-machine-branch benchmark summary (median of 3 runs)
+inputs: results/run1.txt results/run2.txt results/run3.txt
+config: 1024^2 world, 10000 entities, 10000 ticks, keyframe every 100 ticks, std-only toy sim [原型未迁移]
+
+metric                                             run1           run2           run3         median
+world_w                                            1024           1024           1024           1024
+world_h                                            1024           1024           1024           1024
+n_entities                                        10000          10000          10000          10000
+total_ticks                                       10000          10000          10000          10000
+kf_interval                                         100            100            100            100
+timeline_record_ms                             8478.891      15971.102      15758.246      15758.246
+timeline_record_wall_ms                        8479.554      15972.701      15760.556      15760.556
+timeline_keyframes                                  101            101            101            101
+timeline_kf_bytes_total                       534594012      534594012      534594012      534594012
+timeline_kf_avg_bytes                         5293010.0      5293010.0      5293010.0        5293010
+timeline_kf_encode_avg_ms                        31.217         58.734         55.694         55.694
+timeline_kf_worldhash_avg_ms                     22.272         44.161         43.211         43.211
+timeline_kf_total_ms                           5402.319      10392.386       9989.460       9989.460
+timeline_cmds                                       619            619            619            619
+timeline_cmd_bytes                                10523          10523          10523          10523
+timeline_events                                    3608           3608           3608           3608
+timeline_bookmarks                                  210            210            210            210
+timeline_index_bytes                             505940         505940         505940         505940
+timeline_events_per_tick                         0.3608         0.3608         0.3608         0.3608
+timeline_cmds_per_tick                           0.0619         0.0619         0.0619         0.0619
+snapshot_bytes                                  5228530        5228530        5228530        5228530
+snapshot_rle_ratio                                3.209          3.209          3.209          3.209
+snapshot_load_ms                                 12.850         19.943         26.893         19.943
+snapshot_encode_ms                               28.278         51.163         54.955         51.163
+snapshot_reencode_eq                                  1              1              1              1
+snapshot_roundtrip_hash_ok                            1              1              1              1
+world_hash_ms                                    19.651         33.909         52.556         33.909
+base_state_hash_ms                               19.894         36.820         38.106          36.82
+state_hash_us                                     0.230          0.482          0.453          0.453
+kf_lookup_us                                     0.0077         0.0143         0.0143         0.0143
+replay_load_ms                                   12.259         21.337         31.480         21.337
+replay_step_ms                                 2487.977       4906.766       4909.787       4906.766
+replay_hash_ms                                    5.573         17.014         21.527         17.014
+replay_total_ms                                2527.230       4982.708       4999.904       4982.708
+replay_per_tick_ms                               0.2494         0.4924         0.4931         0.4924
+replay_step_per_tick_ms                          0.2488         0.4907         0.4910         0.4907
+replay_ok                                             1              1              1              1
+replay_final_world_hash                  85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca 85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca 85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca  (non-numeric)
+timeline_world_hash_at_end               85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca 85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca 85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca  (non-numeric)
+replay_world_hash_eq                                  1              1              1              1
+scrub_avg_ms                                     23.165         49.116         30.738         30.738
+scrub_worst_ms                                   35.850         77.135         56.761         56.761
+scrub_at0_ms                                     12.995         20.821         15.358         15.358
+scrub_at100_ms                                   12.645         36.938         17.652         17.652
+scrub_avg_load_ms                                13.261         29.521         16.868         16.868
+scrub_step_ms_per_tick                           0.2421         0.4790         0.3390          0.339
+scrub_hash_ok                                         1              1              1              1
+scrub_9999_ms                                    37.265         67.984         51.205         51.205
+scrub_9999_ok                                         1              1              1              1
+kf40_record_ms                                  803.234       1618.713       1017.481       1017.481
+kf40_snapshot_bytes                             1290171        1290171        1290171        1290171
+scrub_kf40_avg_ms                                 4.628         10.395          5.255          5.255
+scrub_kf40_worst_ms                               7.021         32.005          7.253          7.253
+scrub_kf40_ok                                         1              1              1              1
+branch_base_load_ms                              12.033         28.948         15.602         15.602
+branch_base_hash_ok                                   1              1              1              1
+branchA_create_ms                                55.467         80.292         53.956         55.467
+branchA_encode_ms                                27.716         40.982         29.892         29.892
+branchA_worldhash_ms                             24.587         33.194         20.612         24.587
+branchA_bytes                                   5228676        5228676        5228676        5228676
+branchA_restore_ms                               12.268         19.873         12.684         12.684
+branchA_restore_ok                                    1              1              1              1
+branchB_create_ms                                0.0318         0.0105         0.0076         0.0105
+branchB_materialize_ms                            2.936          5.521          3.581          3.581
+branchB_fork_bytes                                  294            294            294            294
+branchCow_create_ms                              0.0017         0.0030         0.0035          0.003
+branchCow_materialize_ms                          3.913          9.355          3.693          3.913
+branchCow_fork_bytes                                306            306            306            306
+branchB_evolve_ms                               200.371        401.328        275.825        275.825
+branchB_delta_ms                                 21.848         37.279         37.089         37.089
+branchB_delta_bytes_200                          706708         706708         706708         706708
+branchB_delta_cells_200                           19402          19402          19402          19402
+branchB_delta_upsert_200                          10117          10117          10117          10117
+branchB_delta_deleted_200                             0              0              0              0
+branchB_delta_events_200                            288            288            288            288
+branchB_delta_commands_200                           53             53             53             53
+branchB_ratio_200_pct                            13.516         13.516         13.516         13.516
+branchB_fork_ratio_pct                          0.00562        0.00562        0.00562         0.0056
+branchB_cold_restore_ms                          15.057         49.352         19.424         19.424
+branchB_warm_restore_ms                           5.418         13.525          8.783          8.783
+branchB_restore_ok                                    1              1              1              1
+branchCow_evolve_ms                             184.339        444.812        234.472        234.472
+branchCow_delta_ms                                8.169         29.996          9.153          9.153
+branchCow_owned_200                                 256            256            256            256
+branchCow_bytes_200                            17152423       17152423       17152423       17152423
+branchCow_ratio_200_pct                         328.054        328.054        328.054        328.054
+branchCow_cold_restore_ms                        15.185         32.111         17.223         17.223
+branchCow_restore_ok                                  1              1              1              1
+branchA_evolve_ms                               190.605        437.745        279.017        279.017
+branchA_evolved_bytes                           5242079        5242079        5242079        5242079
+branchA_evolved_save_ms                          28.493         66.971         39.004         39.004
+branchA_evolved_ratio_pct                       100.259        100.259        100.259        100.259
+branch_determinism_ok                                 1              1              1              1
+branch_same_cmds_state_eq_main                        1              1              1              1
+branch_same_cmds_base_hash_eq_main                    1              1              1              1
+branch_first_div_tick_no_meteor                    1601           1601           1601           1601
+branch_first_div_tick_same_cmds                      -1             -1             -1             -1
+branch_isolation_ok                                   1              1              1              1
+diff_ms                                          20.113         40.691         42.748         40.691
+diff_pop_a                                        10006          10006          10006          10006
+diff_pop_b                                        10008          10008          10008          10008
+diff_pop_delta                                       -2             -2             -2             -2
+diff_terrain_cells                                  441            441            441            441
+diff_terrain_elev_cells                             441            441            441            441
+diff_terrain_water_cells                              0              0              0              0
+diff_events_a                                       289            289            289            289
+diff_events_b                                       288            288            288            288
+diff_events_common                                  142            142            142            142
+diff_first_event_tick                              1600           1600           1600           1600
+diff_first_diff_cell                             512512         512512         512512         512512
+diff_bb_ms                                       19.572         38.471         34.439         34.439
+diff_bb_pop_delta                                   -48            -48            -48            -48
+diff_bb_terrain_cells                               441            441            441            441
+diff_bb_events_a                                    288            288            288            288
+diff_bb_events_b                                    339            339            339            339
+diff_bb_events_common                                 0              0              0              0
+diff_bb_first_event_tick                           1200           1200           1200           1200
+branches10_sparse_total_bytes                   4514610        4514610        4514610        4514610
+branches10_sparse_avg_bytes                      451461         451461         451461         451461
+branches10_sparse_avg_cells                        4868           4868           4868           4868
+branches10_cow_total_bytes                    171434270      171434270      171434270      171434270
+branches10_cow_avg_bytes                       17143427       17143427       17143427       17143427
+branches10_cow_avg_owned                            256            256            256            256
+branches10_A_total_bytes                       52286670       52286670       52286670       52286670
+branches10_sparse_restore_avg_ms                 14.405         27.660         21.221         21.221
+branches10_cow_restore_avg_ms                    16.845         32.682         23.378         23.378
+branches10_restore_ok                                 1              1              1              1
+branches100_sparse_total_bytes                 37046450       37046450       37046450       37046450
+branches100_sparse_avg_bytes                     370464         370464         370464         370464
+branches100_sparse_avg_cells                        529            529            529            529
+branches100_cow_total_bytes                  1451694350     1451694350     1451694350     1451694350
+branches100_cow_avg_bytes                      14516943       14516943       14516943       14516943
+branches100_cow_avg_owned                           216            216            216            216
+branches100_A_total_bytes                     522866700      522866700      522866700      522866700
+branches100_sparse_create_total_ms                0.177          0.206          0.162          0.177
+branches100_sparse_refresh_total_ms            2757.837       3488.629       3011.876       3011.876
+branches100_cow_refresh_total_ms                899.826       1440.904        874.884        899.826
+branches100_sparse_restore_avg_ms                13.087         25.288         19.007         19.007
+branches100_restore_ok                                1              1              1              1
+branches100_sparse_vs_A_pct                       7.085          7.085          7.085          7.085
+query_events_range_us                             0.023          0.038          0.021          0.023
+query_bookmarks_range_us                          0.012          0.014          0.011          0.012
+query_next_bookmark_us                            0.009          0.013          0.009          0.009
+query_bucket_count_us                             0.014          0.019          0.013          0.014
+kf_lookup_10k_us                                 0.0097         0.0156         0.0087         0.0097
+tenm_cmd_bytes                                 10523000       10523000       10523000       10523000
+tenm_statehash_full_bytes                     400000000      400000000      400000000      400000000
+tenm_statehash_sampled50_bytes                  8000000        8000000        8000000        8000000
+tenm_events_bytes                             115456000      115456000      115456000      115456000
+tenm_bookmark_bytes                            13440000       13440000       13440000       13440000
+tenm_naive_kf_bytes                        522853000000   522853000000   522853000000   522853000000
+tenm_budget_anchors                                  12             12             12             12
+tenm_old_anchor_spacing_ticks                    833333         833333         833333         833333
+tenm_worst_seek_old_toy_ms                     201737.6       399134.4       282523.0     282523.000
+tenm_worst_seek_old_prod232_ms                1933333.3      1933333.3      1933333.3    1933333.300
+tenm_record_sec_toy                              2423.2         4794.4         3394.8       3394.800
+tenm_recent_seek_400_toy_ms                       96.83         191.58         135.61         135.61
+tenm_recent_seek_400_prod232_ms                   928.0          928.0          928.0            928
+gate_ratio_fork_pct                             0.00562        0.00562        0.00562         0.0056
+gate_ratio_200_pct                               13.516         13.516         13.516         13.516
+gate_cow_ratio_200_pct                          328.054        328.054        328.054        328.054
+gate_restore_B_cold_ms                           15.057         49.352         19.424         19.424
+gate_restore_B_warm_ms                            5.418         13.525          8.783          8.783
+gate_restore_A_ms                                12.268         19.873         12.684         12.684
+gate_restore_cow_ms                              15.185         32.111         17.223         17.223
+gate_sparse_ratio_ok                                  1              1              1              1
+gate_cow_ratio_ok                                     0              0              0              0
+gate_restore_ok                                       1              1              1              1
+gate_branches100_sparse_ok                            1              1              1              1
+gate_p1_go                                            1              1              1              1
+
+KEY DERIVED (median):
+  snapshot bytes: 5228530 (4.986 MiB)
+  snapshot encode ms: 51.163 | load ms: 19.943
+  replay 10k ticks ms: 4982.7 (per tick 0.4924 ms)
+  scrub avg ms: 30.738 | worst ms: 56.761 | steps/tick ms: 0.3390
+  branch create (full A) ms: 55.467 | bytes: 5228676
+  branch create (sparse B) ms: 0.0105 | fork bytes: 294 (0.00562% of full)
+  branch sparse +200t: bytes 706708 = 13.516% of full snapshot
+  branch create (COW) ms: 0.0030 | fork bytes: 306
+  branch COW +200t: bytes 17152423 = 328.054% of full snapshot (owned chunks 256)
+  restore sparse cold ms: 19.424 | warm ms: 8.783 | full A ms: 12.684 | cow ms: 17.223
+  10 branches x 200t total bytes: sparse 4514610 | full A 52286670 | COW 171434270
+  100 branches x 20t total bytes: sparse 37046450 | full A 522866700 | COW 1451694350
+  sparse as % of full A: fork 0.00562% | +200t 13.516% | 10-branch 8.63% | 100-branch 7.08%
+  diff ms: 40.691 | diff branch-vs-branch ms: 34.439
+  first divergence (no meteor) tick: 1601 | same cmds: -1
+  gate_p1_go: 1 | gate_restore_ok: 1 | gate_sparse_ratio_ok: 1 | gate_branches100_sparse_ok: 1 | gate_cow_ratio_ok: 0
+
+VERDICT/GATE lines (run1):
+  TEXT GATE P1 (thresholds: branch increment < 50% of full snapshot; restore <= 200 ms): sparse fork 0.0056% / +200t 13.52% / 100-branch 7.09% of full -> PASS; restore sparse cold 15.1 ms / warm 5.4 ms / full 12.3 ms -> PASS; cow +200t 328.1% -> FAIL (use sparse, not chunk COW)
+  TEXT VERDICT: GO for P1 If-world branch using SPARSE delta (keyframe ref + meta + sparse cell/entity/event delta), conditional on R0 v0.4 + production gates E-Z/E-STEP; chunk-level COW is NO-GO under diffuse writes

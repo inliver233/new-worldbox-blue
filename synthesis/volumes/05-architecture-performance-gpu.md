@@ -4,7 +4,7 @@
 >
 > 证据口径：本册以 **`CONTRACTS-R0.md` v0.3.1（2026-12-18，M-09 批量裁决勘误）为唯一权威**，字段/`SystemId`/阶段/分频/crate/预算/类型一律写 `〔R0:…〕` 引用（如 〔R0:C-01/H-03〕、〔R0:C-02/SYS-0010〕、〔R0:C-03/TYPE-15〕、〔R0:C-04/STG-4P〕），不另起偏移/编号/数值；v0.3 要点：`FreqSpec` 补 `sym`/`enabled`（`INTEGRATE`/`EVO` 默认 `enabled=false`）、`C-04/PATH-01` 路径固定工作量配额、`C-03/NET-01` 锁步门控/按档快照上限、`C-01/INV-09` 懒分配层哈希规范化、确定性分级统一写 `DetL1/DetL2/DetL3`（模拟档位 `LOD0–LOD3`、测试层 `T0–T9`）、`R0-DEC-14…21`。其余裁决见 `CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、D-01/D-02/D-03/D-04/D-09/D-10、C-03、R0-DEC-01…21）与 DR-04 数字状态戳。正文数字带戳：`【代码事实】`＝被调研项目源码常量/结构；`【原型实测·开发机】`＝`synthesis/blueprint/prototype-results.md` 的 sim-core（EV-P01…P16）/render-demo（EV-P17…P24）/script-bench（EV-P25…P28）等原型（i7-12700H/20T·Win11 或 RTX 3060 Laptop，3 次取中位；`[原型未迁移]` 表示未附 fixture+test+差异说明，不作验收阈值）；`【报告估算】`＝报告作者算术估算；`【推算】`＝本册基于已核验数据的推算；`【设计/推算】`＝按〔R0:C-04〕冻结但尚未实测的设计目标。三层数字来源（〔R0:C-04 引言〕）：预算数字与分配唯一权威＝R0 `C-04`；实测数字与口径唯一来源＝`PERF_BUDGET.md`（现行 v1.1，已落盘）；`evidence-ledger.md` 现行 v1.2（§7.2 已登记 EV-P01…P35）是唯一实测台账，13 章为基准执行/引用 owner。
 >
-> 术语：统一使用 `synthesis/TERMINOLOGY_GLOSSARY.md`——逻辑刻（tick）、渲染帧（frame）、固定步长、双时钟、倍速、分频更新、错峰、时间轮、命令队列、定向事件、活跃集、帧预算、工作（Job）/任务（Task）/预留（Reservation）、流场（FlowField）、影响图（InfluenceMap）、L1/L2/L3 确定性等级、主机排序锁步、Epoch 等。
+> 术语：统一使用 `synthesis/TERMINOLOGY_GLOSSARY.md`——逻辑刻（tick）、渲染帧（frame）、固定步长、双时钟、倍速、分频更新、错峰、时间轮、命令队列、定向事件、活跃集、帧预算、工作（Job）/任务（Task）/预留（Reservation）、流场（FlowField）、影响图（InfluenceMap）、`DetL1–3`（旧称 L1/L2/L3）确定性等级、主机排序锁步、Epoch 等。
 
 ## 本册导读
 
@@ -1001,7 +1001,7 @@ wb_headless replay --save-every 400 --resume --compare-hash
 
 **建议主进程另立的决策笔记（不在本册草稿内，供排期）**：
 
-- R0 v0.2 常规/峰值预算（2.32/4.00 ms；planning 0.80＝0.30+0.50；PathQueue 1.0 峰值上限）的 R2 跨章同步（§11.2 条 1/2）。
+- R0 v0.3.1 常规/峰值预算（2.32/4.00 ms；planning 0.80＝0.30+0.50；PathQueue 1.0 峰值上限）的 R2 跨章同步（§11.2 条 1/2）。
 - `PERF_BUDGET.md` 后续版本、EV-P17…P35 fixture 绑定与空闲机基线复测（§11.2 条 1/5/10）。
 - DA-11 积分严格等价 + `INTEGRATE` 默认关/`DeferredSettlement` fallback 的 CI 门禁（§11.2 条 4）。
 - `BlockPresence` 768 B/chunk 与 `DetL1–3`/`LOD0–LOD3`/`T0–T9` 命名同步（§11.2 条 8/13）。

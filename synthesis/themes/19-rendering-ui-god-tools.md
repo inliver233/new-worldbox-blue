@@ -15,7 +15,7 @@
 | 项目 | 相关机制/模块 | 证据强度 | 关键锚点 `project_id:path:line` | 一句话要点 |
 |---|---|---|---|---|
 | 02-gaia-maker | 脏标记 + 可见瓦片重建、3×3 角块拼贴、6 叠加层 64 级、egui 17 面板、`CursorMode`/`CursorAction` | 强 | `02-gaia-maker:src/draw.rs:109-118`、`src/draw.rs:532-544`、`src/screen.rs:33-45`、`src/screen.rs:243-252` | Bevy 只做壳；`UpdateDraw` 7/15/30 Hz 节流；4 档缩放 1.5/1.0/0.75/0.5；半像素对齐防糊 |
-| 06-rim-rs | 引擎无关 `Sim` + Bevy 前端、`visual_position` 插值、相机 LOD、自绘即时 UI、`--play` 回放 | 强 | `06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42`、`crates/rimworld_app/src/view.rs:141-152`、`crates/rimworld_app/src/graphics.rs:941-980` | 视野内 1–5 tick / 视野外 15 tick 逻辑 LOD 由相机驱动；渲染只读不写 |
+| 06-rim-rs | 引擎无关 `Sim` + Bevy 前端、`visual_position` 插值、相机 LOD（**反例：违背 C-03/D-02，自研不照搬**）、自绘即时 UI、`--play` 回放 | 强 | `06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42`、`crates/rimworld_app/src/view.rs:141-152`、`crates/rimworld_app/src/graphics.rs:941-980` | **反例**：视野内 1–5 tick / 视野外 15 tick 逻辑 LOD 由相机驱动（模拟 LOD 须由持久分区 `Loaded/Settled/Periphery/Background` 决定）；渲染只读不写 |
 | 16-veloren | 服务器权威 + 距离分频同步、`InterpBuffer` 插值、`RegionMap` | 中 | `16-veloren:server/src/sys/entity_sync.rs:276-297` | 距离 24/64/120/200/300/500 分 1/2/3/6/8/16/32 帧并 `(tick+id)` 错峰 |
 | 12-mindustry | 30×30 分块渲染缓存、`Tile` 双事件、Layer 排序、快照字段插值、`SpriteCache` | 强 | `12-mindustry:core/src/mindustry/graphics/FloorRenderer.java:35-58`、`core/src/mindustry/world/Tile.java:240-260` | `chunksize=30`、`ChunkMesh[][][] cache` + dirty；`alpha=min(dt/spacing,2)`；服务端 ≤800 B 快照 |
 | 01-ashfolk | Worker 增量帧 + `WorldMirror`、`PatchGrid` 地形/水面 LOD、实例化植被/角色、帧节流/动态分辨率、HUD 125 ms | 强 | `01-ashfolk:src/rendering/terrain/patch-grid.ts:79-90`、`src/game/world-mirror.ts:114-125`、`src/game/world-mirror.ts:195-205` | 渲染永不读 `Simulation`；外推 ≤0.1 s；地形/水面共用 `patchLevels`；三档画质 |
@@ -79,11 +79,11 @@
 - 代价：脏传播与版本号容易漏标（读旧值）；分块边界要处理邻接（autotile/光照/水面）；对象池需要稳定 ID 映射。
 - 适用条件：地图 ≥ 256² 或同屏实体 ≥ 1 千时必用；小原型可先全量重建可见区（`02` 8192 格证明可行）。
 
-**C5（LOD：换表示而非改可见性；阈值带滞回；文字/名牌也要 LOD）** 结论：远景用缩略图/聚合块，中景紧凑精灵，近景全细节；切换即 despawn/spawn 不同表示；相机驱动模拟 LOD。
-- 机制：`06-rim-rs` 由相机 `root_size` 生成 `UpdateRate::{Closest..Furthest}`，视野内 1–5 tick、视野外 15 tick（`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42`）；`01-ashfolk` `PatchGrid` 每档细节一份 `InstancedBufferGeometry`，只有层级变化才重填实例；地形与水面共用 `patchLevels`；植被远档合并变体且只保留 `SPARSE_SHARE=1/3`；角色按 `[70,120,420]×FIGURE_SCALE` 分档（`reports/01-ashfolk/REPORT.md:460-465`）；`25-fantasy-map-generator` `ViewportLayers` 只物化视口内对象、隐藏图层默认清空 DOM，只有 `keepContent` 例外（`25-fantasy-map-generator:src/renderers/layers.ts:141-148,264-280`）；`16-veloren` 距离 24→500 分 1/2/3/6/8/16/32 帧（`16-veloren:server/src/sys/entity_sync.rs:276-297`）；`art-baseline` 记录 WorldBox 缩小时限制同屏家族/城市名牌数量（文字 LOD）。
+**C5（LOD：换表示而非改可见性；阈值带滞回；文字/名牌也要 LOD）** 结论：远景用缩略图/聚合块，中景紧凑精灵，近景全细节；切换即 despawn/spawn 不同表示；渲染 LOD 随缩放/镜头；**模拟 LOD 由持久模拟状态分区 `Loaded/Settled/Periphery/Background`（LOD0–LOD3）决定，不得由渲染相机决定**（R0 `C-02/HASH-01` 硬规则⑥、`C-04/RENDER-05/06`）。
+- 机制：`06-rim-rs` 由相机 `root_size` 生成 `UpdateRate::{Closest..Furthest}`，视野内 1–5 tick、视野外 15 tick（`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42`）——**反例（违背 C-03/D-02，自研不照搬）**；`01-ashfolk` `PatchGrid` 每档细节一份 `InstancedBufferGeometry`，只有层级变化才重填实例；地形与水面共用 `patchLevels`；植被远档合并变体且只保留 `SPARSE_SHARE=1/3`；角色按 `[70,120,420]×FIGURE_SCALE` 分档（`reports/01-ashfolk/REPORT.md:460-465`）；`25-fantasy-map-generator` `ViewportLayers` 只物化视口内对象、隐藏图层默认清空 DOM，只有 `keepContent` 例外（`25-fantasy-map-generator:src/renderers/layers.ts:141-148,264-280`）；`16-veloren` 距离 24→500 分 1/2/3/6/8/16/32 帧（`16-veloren:server/src/sys/entity_sync.rs:276-297`）；`art-baseline` 记录 WorldBox 缩小时限制同屏家族/城市名牌数量（文字 LOD）。
 - 为什么：远景不画个体可把实体数从 10 万降到数千；换表示才能让 `AggCell` 保证“drawn == roster.len()”（蓝图 10 §4）；共用层级避免水陆错位。
 - 代价：三档资产/代码三套路径；滞回边界附近会抖动；聚合块要可展开、人数和守恒。
-- 适用条件：1024² 默认图必用；阈值统一为唯一一张表（建议运行时 4.0/3.2、16.0/12.8，截图基线取 3.5/14/48 避开滞回边界，见 `art-baseline-research.md:20`）。
+- 适用条件：1024² 默认图必用；阈值统一为唯一一张表（建议运行时 4.0/3.2、16.0/12.8，截图基线取 3.5/14/48 避开滞回边界，见 `art-baseline-research.md:20`；**主进程 M-13 已裁（2026-12-18）**：以蓝图 10 章 §4.3/§9.3 为渲染 LOD/截图基线/可见实体与阈值唯一来源（远<4、中 4–16、近 ≥16 px/格，滞回 4.0/3.2、16.0/12.8，截图基线 3.5/14/48，显式 `set_lod_tier`）；19/15 章改为引用 10 章、不另立阈值）。
 
 **C6（像素完美：整数缩放 + 像素吸附 + nearest + 图集 gutter；两种实现路线）** 结论：世界层用整数倍缩放（`scale=1/zoom` 或低分辨率 RT 整数放大），相机/实体渲染位置吸附到屏幕像素；UI 层不强行像素完美。
 - 机制：`ext-research-rendering-animation.md` §2.1–2.5 给出 Bevy 0.18.1 事实：`ScalingMode::WindowSize` + `projection.scale=1.0/k`；官方 `pixel_grid_snap.rs` 双相机方案（内相机 160×90 RT，外相机 `1/floor(min(w/160,h/90))` 放大，UI 走外相机）；`bevy_pixel_camera` 停更于 0.13，应移植其 `pixel_zoom.rs` 约 150 行；`ImagePlugin::default_nearest()`（Bevy 默认 `default_linear()`）；`FontSmoothing::None` 自动 nearest；奇数尺寸精灵锚点要落在整数像素；实体吸附 `round(interp_pos×px_per_cell×zoom)/(px_per_cell×zoom)`（只影响画面不回写模拟）。
@@ -147,7 +147,7 @@
 **C16（资产与工具链：Aseprite 源 → 构建期打包 RON；像素直出图标；调色板/许可台账进 CI）** 结论：正式图标与精灵用 Aseprite/像素工具直出，SVG 只作草稿；构建期用 `aseprite-loader` 读帧/图层/tag/slice pivot 打图集（2 px gutter、POT、无 mipmap、`ClampToEdge`）；`art_manifest.json + CREDITS.csv + LICENSES/` 进 CI。
 - 机制：`ext-research-rendering-animation.md:271-283,386-391`：`aseprite-loader` 0.4.2 解析 tags（帧区间/方向/重复/name/user_data）、slices（pivot/9-patch）、layers；双轨管线（发布=构建期 RON；开发=可选 `bevy_aseprite_ultra` 热重载）；`usvg::render_to_png` 不存在（usvg 只是解析器，光栅化用 resvg+tiny-skia），SVG 抗锯齿与“1 px 无 AA 描边”冲突，推荐像素直出；`ext-research-art-tools-assets.md:10-24`：Aseprite $19.99 每位开发者一份、LibreSprite/Pixelorama 零预算替代、CC-BY-SA/GPL 素材默认不进主线、AI 产出只作草稿并留 `ai_assisted`；LPC 生成器 10 类部件 + 17 动画 + 697 行 CREDITS；300 种生物约 4,000–4,500 帧、2–3 页 2048² 图集；`art-baseline-research.md:11-22`：WorldBox 瓦片 8×8、单位 8–10 px、图标 28×28（48 色）、建筑 23–34 px、116 特质图标、6 神力页签 350+ 行；蓝图图标合计约 113 个应由注册表并集生成。
 - 同类证据：`21-sandspiel` 调色板由真实渲染器离屏渲染生成、`sand.glsl` 是颜色唯一来源；`22-sands-of-rust` 枚举是类型/颜色/调色板/JS UI 唯一真源；`02-gaia-maker` 图集单色化 + RON 合并与图集布局。
-- 代价：Aseprite 非开源（不可分发二进制，EULA 2(b)/2(g)）；图集/字体内存预算紧（RD-17：high 仅 `atlas_entities` 4096²=64 MiB，其余 24 MiB，余 40 MiB 给法线与字体）。
+- 代价：Aseprite 非开源（不可分发二进制，EULA 2(b)/2(g)）；图集/字体内存预算紧（RD-17：high 仅 `atlas_entities` 4096²=64 MiB，其余 24 MiB，余 40 MiB 给法线与字体）。**M-03/M-08-7 统一纹理预算表（含法线与字体）**：low ≤16 MiB / medium ≤64 MiB / high ≤128 MiB；high 主图集 `atlas_entities` 4096²，其余图集 ≤2048²（旧「3×2048²」已 deprecated）。
 - 适用条件：所有美术量产；外部素材逐包读正文许可并留快照。
 
 **C17（可测试性：截图回归 + 像素断言 + CPU/GPU 对拍 + 基准进 CI）** 结论：固定种子/dt/相机/显示钟/光照相位/画质档/粒子关闭后截图，三次逐像素一致（MAE≤2/255、变化像素≤0.5%）；断言“静止相位不变、步态相位=距离/步幅、吸附开后瓦片边缘方差=0、相邻帧不渗色”；基准输出 `bench.json` 进 CI 冒烟。
@@ -189,7 +189,7 @@
 **新分歧 3：Bevy 内置 `Sprite` vs 自研 wgpu 实例批次。**
 - 正方（内置）：0.18/0.20 内置 sprite 已是“每帧清空重建实例缓冲 + `radsort` 稳定排序 + 同图集相邻合批 + 视锥过滤”，80 B/实例，20k=1.6 MB/帧；`06-rim-rs` 与 `02-gaia-maker` 都用内置 sprite/Sprite 路径（`02` 8192 格全量重建可见区都能扛）。反方（自研）：48 B/实例省 40% 带宽；可用整数 `SortKey(i64,u8,u64)` 与近有序插入排序；内置只能按 f32 z 排序，层带精度有风险。
 - 适用边界：原型 B4（20k 内置）整帧 P95≤8.8 ms 且 1% low≥55 FPS → 不写自研；否则 B5 自研批次；再不行收紧 LOD。
-- 裁决建议：**以原型实测阈值为准**，把蓝图 10 §3.2 的“超过约 2000 个可见实例切自研”改为实测阈值（RD-05）；无论哪条路，排序键都按“层带 ≤100 + 名次×1e-3”或整数键实现（RD-04）。
+- 裁决建议：**以原型实测阈值为准**，把蓝图 10 §3.2 的“超过约 2000 个可见实例切自研”改为实测阈值（RD-05；**已裁（M-13/D-10-07）：旧「约 2000 实例切自研」作废，内置 `Sprite` 保留 ≤约 2k–5k 可见精灵，20k 走自研 48 B 实例批；可见实体上限以 10 §4.5 ≤5,000 为准**）；无论哪条路，排序键都按“层带 ≤100 + 名次×1e-3”或整数键实现（RD-04）。（实测参考：EV-P23 Bevy 0.20.1 内置 `Sprite` 20k 未达 B4；EV-P17 自研 rt640 实例化单页 Y 排序 20k 串行 P95 0.933 ms，【原型实测·开发机】[原型未迁移]。）
 
 **新分歧 4：2D 光照与粒子——直接依赖 `bevy_light_2d`/`bevy_hanabi` 还是自研。**
 - 正方（借 crate）：`bevy_light_2d` 0.9/0.11 提供 SDF 软阴影 + light map（`Rgba16Float`）+ 衰减公式，319 star；`bevy_hanabi` 1,464 star 支持爆发/拖尾/HDR。反方（自研）：`bevy_light_2d` 不支持法线贴图、昼夜色表、季节色调，且 82 点光/128 遮挡是 WebGL2 约束；`bevy_hanabi` 状态累积在 GPU、wasm 仅 WebGPU、自述重度开发中，截图回归不可控。
@@ -208,13 +208,13 @@
 
 **新分歧 7：LOD 阈值与截图基线（滞回边界）。**
 - 蓝图 10 §4 用 4/16 px/格与滞回 4.0/3.2、16.0/12.8；§9.3 档位表又写 low 4/20/32、medium 4/16/16、high 3.2/12/12；`art-baseline` ART-24 指出基准图取 4/16/48 正落在滞回门槛，同一缩放因历史状态可能落不同档。
-- 裁决建议：**收敛为唯一一张表**（运行时阈值 + 滞回），截图基线改为 3.5/14/48 并固定档位；基准测试前显式 `set_lod_tier` 而非靠历史状态。
+- 裁决建议：**收敛为唯一一张表**（运行时阈值 + 滞回），截图基线改为 3.5/14/48 并固定档位；基准测试前显式 `set_lod_tier` 而非靠历史状态。**（主进程 M-13 已裁：以蓝图 10 章 §4.3/§9.3 为渲染 LOD/截图基线/可见实体与阈值唯一来源，19/15 章改为引用 10 章；`C-04/RENDER-05/06` 已冻结渲染 LOD 阈值与“模拟 LOD 不由相机决定”；章节回改归 R2。）**
 
 **新分歧 8：覆盖层烘焙方式——定时全量烘焙 vs 每帧着色器采样 vs 预生成 64 级材质。**
 - `11-porcupine-fork` 5 s 烘焙 Lua 每格函数（灵活、慢）；`02-gaia-maker` 预生成 3 组 64 级材质 + 可见格 `Mesh2d`（省、但每层要写映射）；`04-songs-of-foss` CPU 写颜色缓存 + GPU 着色器做外观（新增模式只写颜色函数）；`20-powder-toy` 显示模式与玩法共用同一粗格场。
 - 裁决建议：**每格取样函数 + 64/256 色 LUT 纹理 + revision/节流烘焙**（新层只写函数与 LUT）；动态层（人口/政体）按 5 s 或事件节流，静态层（高度/群系）仅在脏时重烘；不每帧逐格调用脚本/函数。
 
-**预扫描疑点回应**：Q20（`08-dwarfcorp` 后台线程建 GPU 资源风险、`WorldTime.cs:71`）——源码注释 `PrimitiveMutex` 只保护创建/销毁，未做线程归属；按报告 `[推断]` 风险成立，本专题裁决“GPU 资源只在主线程创建/上传”。Q27（`32-worldbox-mcp` 真机验证只到 0.4.0，0.5.0/0.6.0 仅静态证据）——本专题引用的 32 锚点均为桥自身源码（`PowerDelegateSelector.cs`、`InvokePowerCommand.cs`、`MainThreadDispatcher.cs`，已回读 `repos/`），不依赖真机；WorldBox 内部模型为第三方反编译笔记，证据等级“中”，裁决不把 5 委托当自研 API 契约。Q11（`19-citybound` 空实现与笔误）——与本专题相关的“语义下行/客户端程序化几何”模式来自 `cb_browser_ui` 与 `cb_simulation/.../ui` 的接口设计，不依赖空 `EvaluationRequester`；`Bakery::decay` 等缺陷不影响表现层结论。
+**预扫描疑点回应**：Q20（`08-dwarfcorp` 后台线程建 GPU 资源风险、`WorldTime.cs:71`）——源码注释 `PrimitiveMutex` 只保护创建/销毁，未做线程归属；按报告 `[推断]` 风险成立，本专题裁决“GPU 资源只在主线程创建/上传”。Q27（`32-worldbox-mcp` 真机验证只到 0.4.0，0.5.0/0.6.0 仅静态证据）——本专题引用的 32 锚点均为桥自身源码（`PowerDelegateSelector.cs`、`InvokePowerCommand.cs`、`MainThreadDispatcher.cs`，已回读 `repos/`），不依赖真机；WorldBox 内部模型为第三方反编译笔记，证据等级“中”，裁决不把 5 委托当自研 API 契约。Q11（`19-citybound` 空实现与笔误）——与本专题相关的“语义下行/客户端程序化几何”模式来自 `19-citybound:cb_browser_ui/src/lib.rs:66-90` 与 `19-citybound:cb_simulation/src/land_use/ui/mod.rs` 的接口设计，不依赖空 `EvaluationRequester`；`Bakery::decay` 等缺陷不影响表现层结论。
 
 ## 算法与数据结构速查
 
@@ -250,7 +250,7 @@ fn on_render_frame(dt_real: f32, speed: f32, sim: &mut Sim, view: &mut ViewMirro
 ### P2 像素完美相机（整数缩放 + 像素吸附 + DPI）
 
 ```rust
-// 模式 A：逐精灵整数缩放；模式 B：低分辨率 RT 整数放大（ext-research §2.1/§9.2）
+// 模式 A：逐精灵整数缩放；模式 B：低分辨率 RT 整数放大（ext-research §2.1/§9.2；EV-P19：rt480×270 串行 P95 1.017 ms < native1280 1.551 ms，【原型实测·开发机】[原型未迁移]）
 fn update_pixel_camera(win: (u32,u32), dpi: f32, cam: &mut Camera2d, zoom_req: i32) {
     // 物理像素 → 逻辑像素；原型可用 with_scale_factor_override(1.0) 消除歧义
     let logical = (win.0 as f32 / dpi, win.1 as f32 / dpi);
@@ -310,7 +310,7 @@ fn per_frame(budget: Duration) {
     }
 }
 ```
-- 参数：单块重建 ≤0.25 ms、每帧预算 2 ms（最多 8 块）；滞回 `4.0/3.2`、`16.0/12.8`；截图基线固定 3.5/14/48；聚合块 `AggCell{members: SmallVec<[PersonId; 8]>}` 必须满足 `drawn == roster.len()`。
+- 参数：单块重建 ≤0.25 ms、每帧预算 2 ms（最多 8 块）；滞回 `4.0/3.2`、`16.0/12.8`；截图基线固定 3.5/14/48（M-13 已裁：以蓝图 10 章 §4.3/§9.3 为唯一来源）；聚合块 `AggCell{members: SmallVec<[PersonId; 8]>}` 必须满足 `drawn == roster.len()`。渲染实测：rt640 实例化单页 Y 排序 20k 串行 P95 **0.933 ms**、1% low 806 FPS；native1280 2× 直绘 1.551 ms；逐精灵 20,004 draw 2.738 ms；Bevy 0.20.1 内置 Sprite 20k 未达 B4（EV-P17…P24，RTX 3060 Laptop·Vulkan·离屏无呈现·非 Bevy，【原型实测·开发机】[原型未迁移]）。
 
 ### P5 2D 光照/昼夜/季节合成（单 pass 参考）
 
@@ -395,13 +395,13 @@ pub fn resolve(w: &World, op: &PowerOp, tick: Tick) -> Result<Resolution, Refuse
 | 项 | 预算/目标 | 依据 | 失败动作 |
 |---|---|---|---|
 | 逻辑刻（10 tick/s） | 单步 ≤4 ms | 蓝图 13 章 / 专题 03 | 降活跃块、分帧游标 |
-| 渲染主线程整帧（60 FPS） | P95 ≤ 8.8 ms（留余量） | ext-research B4 | 进 B5/收紧 LOD |
+| 渲染主线程整帧（60 FPS） | P95 ≤ 8.8 ms（留余量） | ext-research B4；EV-P23（Bevy 内置 20k 未达，【原型实测·开发机】[原型未迁移]） | 进 B5/收紧 LOD |
 | 瓦片脏块重建 | ≤2 ms/帧；单块 ≤0.25 ms；≤8 块 | 蓝图 10 §2.2；ext-research B3 | 降块尺寸或增量索引 |
-| 20k 实体提取+排序+写 z | CPU ≤1.5 ms | ext-research B4/B6 | 自研 48 B 批次或分桶 |
+| 20k 实体提取+排序+写 z | CPU ≤1.5 ms；基数排序 0.103 ms（EV-P21） | ext-research B4/B6；EV-P17/P21（【原型实测·开发机】[原型未迁移]） | 自研 48 B 批次或分桶 |
 | 光照 pass（64/128 点光） | ≤1.5 ms | ext-research B7 | 降点光/阴影步数 |
 | UI（四面板 + 中文） | ≤1.0 ms；字体图集 ≤4 张 | ext-research B9 | 砍字号档位 |
 | 过绘 | ≤2.5× 屏幕像素 | 蓝图 10 §9.2（与 20k 冲突，见 RD-23） | 降可见实体/更早 LOD/RT 模式 |
-| 纹理内存 | ≤128 MiB（high 实配 88 MiB） | ext-research RD-17 | 降图集页数/法线尺寸 |
+| 纹理内存 | low ≤16 / medium ≤64 / high ≤128 MiB（含法线与字体；high 实配 88 MiB；high 主图集 `atlas_entities` 4096²，其余 ≤2048²） | ext-research RD-17；M-03/M-08-7 | 降图集页数/法线尺寸 |
 | 实例上传 | 内置 1.6 MB/帧；自研 0.96 MB/帧（20k） | ext-research §3.5 | — |
 | 截图回归 | 3 次逐像素一致；MAE≤2/255；变化像素≤0.5% | ext-research B10；蓝图 10 §10.1 | 查显示钟/粒子/未固定 uniform |
 
@@ -498,7 +498,7 @@ pub trait DebugPanel { fn title(&self) -> &str; fn draw(&mut self, ui: &mut egui
 **M2 帧契约单一数据源 + revision** — 方案：用宏/derive 从一份字段表生成 `FrameDelta` 的序列化、typed-array 布局、`transfer` 清单与脏位；`revision` 在每个写入口递增（`set_tile`/`spawn`/`destroy`/`move`）；`WorldMirror` 只读。参考：`01-ashfolk` 的“三处手工同步漏一处即 detached buffer”教训；`12-mindustry` `@SyncField` 生成；`24-alien` 三层数据模型。工作量 3–5 人日；风险中（宏/代码生成）。
 **M3 `wb_render::pixel_camera` + `DisplayClock` + 渲染节流** — 方案：移植 `bevy_pixel_camera` 的 `pixel_zoom.rs`（~150 行）改为 `scale=1/zoom`，加相机/实体像素吸附、`WindowResolution::with_scale_factor_override(1.0)` 选项、模式 B（480×270 RT）；`DisplayClock` 资源；`UpdateDraw` 或 Bevy 调度按 `RenderHz`（默认 30，可调 15/60）节流。参考：`ext-research` §2.1–2.5；`02-gaia-maker` 的 7/15/30 与半像素对齐；`06` 的相机 `UpdateRate`。工作量 3–5 人日；风险低。
 **M4 分块瓦片 mesh + autotile + 脏块预算** — 方案：32×32 或 64×64 chunk；33×33 顶点 + 顶点色（四邻基色平均）+ `ground`/`water` 共享顶点缓冲、水面子索引；3×3 角块 5 型（每生境 6×8 图集）或 4-bit 角掩码 16 变体；`DirtyChunkQueue` 每帧 2 ms/单块 0.25 ms/最多 8 块；主线程上传。参考：`02-gaia-maker:src/draw.rs:532-544`；`art-baseline` ART-11（416 帧 vs 1300 帧）；`ext-research` §3.2/§4.6。工作量 5–8 人日；风险中（接缝/水陆边界/预算）。
-**M5 精灵池 + 排序 + 图集 + LOD 表示切换** — 方案：先用 Bevy 内置 `Sprite`；所有实体共用 `atlas_entities`；排序键按 P3（内置路径映射 z 带 ≤100）；LOD 三档（4/16 px/格 + 滞回 3.2/12.8）：远景 1024²→512² 缩略图 + 4×4 聚合块，中景 4×4 chunk 合并网格 + 紧凑精灵，近景全细节；`AggCell` 可展开、人数和守恒；实体池只映射当前档位。参考：`01-ashfolk` `PatchGrid`/`VegetationChunks`/`PeopleView`；`25-fmg` `ViewportLayers`；`art-baseline` §1.6。工作量 6–10 人日；风险中。
+**M5 精灵池 + 排序 + 图集 + LOD 表示切换** — 方案：先用 Bevy 内置 `Sprite`（EV-P23 显示 20k 未达 B4 → 按实测阈值决定自研 48 B 批次或 LOD 压到 2–5k，【原型实测·开发机】[原型未迁移]）；所有实体共用 `atlas_entities`；排序键按 P3（内置路径映射 z 带 ≤100）；LOD 三档（4/16 px/格 + 滞回 3.2/12.8；M-13 已裁：阈值/截图基线以蓝图 10 章 §4.3/§9.3 为唯一来源）：远景 1024²→512² 缩略图 + 4×4 聚合块，中景 4×4 chunk 合并网格 + 紧凑精灵，近景全细节；`AggCell` 可展开、人数和守恒；实体池只映射当前档位。参考：`01-ashfolk` `PatchGrid`/`VegetationChunks`/`PeopleView`；`25-fmg` `ViewportLayers`；`art-baseline` §1.6。工作量 6–10 人日；风险中。
 **M6 2D 光照/昼夜/季节单 pass** — 方案：`lighting.wgsl`/`.wesl`（按锁定版本）：albedo+normal+shadow+sun+点光+季节+昼夜；`Rgba16Float` 输出再 tonemap；桌面 SSBO、WebGL2 UBO；low 档斜切阴影，high 档可选半分辨率 shadow buffer/SDF；不做逐墙遮挡；L0–L5 才叠季节色。参考：`ext-research` §4.1–4.3、RD-15/16；`05-stella-dei` 的 pass 顺序与 `terrain.fs`；`art-baseline` 四时段/季节表（先修自洽）。工作量 6–10 人日；风险中高（法线来源/性能）。
 **M7 玩家 UI（`bevy_ui`）+ 中文像素字体 + 图标注册表** — 方案：主题资源（9 色令牌/圆角/间距）+ 8 px 栅格；字体 Fusion Pixel 12/24（`FontSmoothing::None`）+ Noto Sans SC 13/16；图标 32×32（28×28 内容）由 `toolbar.ron`/`species.ron`/`biomes.ron` 并集派生，CI 四道门；面板：顶栏（时间控制/速度/神力分类）、右侧检查器/观察器、底部编年史/通知、小地图；UI 命中优先于地图工具。参考：`ext-research` §6、RD-10–14/21；`art-baseline` §1.5；`02-gaia-maker` `OccupiedScreenSpace` 思路；`33-zhulu-rebuild` 可解释卡片。工作量 8–12 人日；风险中（字体图集/DPI/六视口）。
 **M8 神力命令管线 + `powers.ron` + 预览/回执/撤销** — 方案：按 `research-weather` §4 的 `PowerOp`/`Receipt`/`RefuseReason`/`PowerDef`；`resolve` 纯函数供预览与执行；`apply` 唯一写入；冷却/限额/信仰成本按 tick；`History` 快照根（只撤销玩家命令）；`Aim::Drag` 每 tick 采样；数据条目含 `icon` 名（进注册表测试）。参考：`02-gaia-maker` `CursorAction`；`32` `PowerDelegateSelector`（外部桥映射）；`20-powder-toy` `SimTool`；`19-citybound` `Gesture→Plan→diff`（编辑计划可借用）。工作量 6–10 人日；风险中（撤销与持续灾害的交互）。
@@ -581,7 +581,7 @@ pub trait DebugPanel { fn title(&self) -> &str; fn draw(&mut self, ui: &mut egui
 31. ○ `02-gaia-maker:src/ui/map.rs:240-380` — 小地图 3× 采样、10 图层、`Legend` 烘焙 64 级渐变；`map_img` 60 帧或脏时重算（`src/ui/map.rs:120-126`）。
 32. ✓ `25-fantasy-map-generator:src/renderers/layers.ts:141-148,264-280` — `Layers.draw(ids)` 按 `mapLayers` 顺序即 z 序并 `performance.measure`；`ocean/landmass/texture/heightmap...` 注册。
 33. ✓ `25-fantasy-map-generator:src/renderers/viewport/viewport-renderer.ts:58-80` — `ViewportRenderer` 带 `frameId/pending/materializedBounds` 的 rAF 合并视口物化。
-34. ○ `25-fantasy-map-generator:src/renderers/performance.ts:8-12,56-64` — quality/balance/speed 三档（`geometricPrecision`/halo/continuous vs settled）。
+34. ○ `25-fantasy-map-generator:src/renderers/performance.ts:8-12,53-61` — quality/balance/speed 三档（`geometricPrecision`/halo/continuous vs settled）。
 35. ✓ `05-stella-dei:src/states/play.zig:986-1000` — F3 `debug_showMoreInfo`：Reload shaders 按钮 + 单点物理量面板（RH、温度、水汽、气压等）。
 36. ✓ `05-stella-dei:src/shaders/terrain.fs:118-135` — `displayMode` 分支：普通 PBR（含选中高亮）与温度视图 `hsv2rgb(mix(cold,hot,...))`。
 37. ○ `04-songs-of-foss:sote/game/scenes/game/map-modes.lua:18`、`sote/game/game.lua:2332-2694` — 44 个地图模式 `new_map_mode(name,icon,desc,recalc,granularity,updates_type,...)`；`refresh_map_mode` 按粒度刷新。

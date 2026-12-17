@@ -677,7 +677,10 @@ pub fn restore_sparse_warm(base: &World, meta_bytes: &[u8], delta_bytes: &[u8]) 
 // ---------------------------------------------------------------------------
 // 方式 B-cow：64×64 块级 copy-on-write
 // ---------------------------------------------------------------------------
-pub const CHUNK_BYTES: usize = CHUNK * CHUNK; // 每平面块 4096 B
+/// 每平面 64×64 块 = 4096 B。
+pub const CHUNK_BYTES: usize = CHUNK * CHUNK;
+/// 整块（16 平面 × 4096 B）= 65536 B = 64 KiB；COW 复制的最小单位。
+pub const CHUNK_RAW_BYTES: usize = PLANES * CHUNK_BYTES;
 
 #[derive(Clone)]
 pub struct CowBranch {
@@ -688,7 +691,7 @@ pub struct CowBranch {
     pub world: World,
     /// 每块 1 bit（1 = 分支拥有独立副本）
     pub dirty_bitmap: Vec<u8>,
-    /// 首写复制块：`(chunk_idx, 16 平面 × 4096 B = 64 KiB)`
+    /// 首写复制块：`(chunk_idx, 16 平面 × 4096 B = 64 KiB = CHUNK_RAW_BYTES)`
     pub owned_chunks: Vec<(u32, Vec<u8>)>,
     pub tail: BranchTail,
     pub base_event_len: usize,
@@ -699,7 +702,7 @@ pub struct CowBranch {
 
 impl CowBranch {
     pub fn extra_bytes(&self) -> usize {
-        self.meta_bytes.len() + self.dirty_bitmap.len() + self.owned_chunks.len() * CHUNK_BYTES + TAIL_BYTES + self.edelta_bytes.len()
+        self.meta_bytes.len() + self.dirty_bitmap.len() + self.owned_chunks.len() * CHUNK_RAW_BYTES + TAIL_BYTES + self.edelta_bytes.len()
     }
     pub fn owned_chunk_count(&self) -> usize {
         self.owned_chunks.len()

@@ -1,9 +1,21 @@
-# evidence-ledger 摘要（v1.2，2026-12-17，R1 进行中）
+# evidence-ledger 摘要（v1.3，2026-12-18，R1 进行中）
 
-- 产出：`synthesis/blueprint/evidence-ledger.md` v1.2（EV-01…EV-30 编号/主判不变；在 v1.1 上新增 EV-P17…P35、同步 PERF_BUDGET v1.1 / R0 v0.2、更新 §9）。同步日志 `synthesis/qa/perf-sync-v02-log.md`。
-- ① **§7.2 新增 EV-P17…P35（19 行，7 列，`【原型实测·开发机】`，全部 `[原型未迁移]`）**：render-demo **EV-P17…P24**（主路径/合批/模式/光照/排序/软渲染/Bevy 对照/自测；RTX 3060 Laptop·Vulkan·wgpu 31.0.1·离屏无呈现·非 Bevy）、script-bench **EV-P25…P28**（单次/批量/加载内存/限额确定性；131,072 输入 0 不一致）、content-schema **EV-P29…P32**（手写数据与诊断 / 500·5000 / 1000·20000 / 规则匹配）、pixelfx **EV-P33…P35**（244 pass·0 fail·4 warn / 每帧 / 2.94 GB 资产与 Rust 对拍）；预留 **EV-P36+**＝`wb_headless bench`/空闲机复测/mini-sim-demo/path-bench。
-- ② **§1.1 / §7.1 / §7.3–§7.5 更新**：号段总表、五组主机口径（不得跨原型混用）、引用映射（10/25/11/20/02/12/14/16 等可引新 EV-P，仍须带 `[原型未迁移]`）。
-- ③ **§8.5 C1–C8 刷新**：C2 按当前 `CONTRACTS-R0.md` v0.2（commit d84c175，L628-655/732）——2a 0.60+2b 0.50=1.10、Perception 0.70、Planning 0.80（4u 0.30+4p 0.50）、Adjudicate 0.25、Move 0.40、Cycle 0.30、Event 0.15、Publish 0.25、Command 0.05；峰值 4.00/常规 2.32、512² 2.00、2048² 8.00；PathQueue 1.0 ms 峰值上限/硬守卫、常规 0.20–0.40 摊销。**R0 v0.1 的 “planning 1.00=0.30+0.70 / 环境 0.80=0.30+0.50 / 感知 0.75 / 周期 0.35” 已在 d84c175 被取代**（R0:650-655,757,829 明确禁止带回）。C4 反映渲染实测已登记（EV-P17–P24）；C5 反映 script-bench 已登记（0.4 ms 非契约值、契约起点 0.1–0.2 ms、当前 `BUD-SCRIPT` 恒 0）。
-- ④ **§9.2/§9.3 销账**：#2 script-bench、#3 render-demo、#4 GAP-P17/PERF_BUDGET §3.3 主体已解决；残余冲突 3 项：**(a)** Move 0.40 ms < EV-P09 外推 10,000 移动≈0.47 ms（2,000 具名≈0.093 ms；主进程裁决）；**(b)** R0 GATE-12（`:736`）仍写 render-demo results 为空、GATE-13（`:737`）仍写 script-bench 不存在（R0 只读，已写 INBOX）；**(c)** 专题 11/13（及 `theme-11-fix-log.md`、INBOX 19:09 条目）若按旧版 R0 写 planning 1.00=0.30+0.70 须按 R0 §4.2.1/§5.1 回改；另 `CONTRACTS-R0-SUMMARY.md` 仍是 v0.1 数字。
-- 一致性结论：EV-23/24/25–30、EV-05、两套 bench 与卷 01/05/06 无实质冲突；卷 01/06 “§8 EV-P”、卷 05 “PERF_BUDGET 缺失”、卷 01 §11 GAP-P17“待裁决”仍为只读卷旧文（待主进程勘误）；EV-P01…P35 均缺逐项 fixture/test 绑定（维持 `[原型未迁移]`）。
-- 待办（v1.3）：分配 EV-R-01…（§8.5）；登记 EV-P36+；R2/R3 按 §9.3 销账；主进程处置 INBOX 的 R0 GATE-12/13、Move 0.40、预算回退回改与 R0-SUMMARY。
+- 产出：`synthesis/blueprint/evidence-ledger.md` **v1.3**（EV-01…EV-30 编号/主判不变；在 v1.2 上新增 **EV-P36…EV-P87** 共 52 行/13 个原型、同步 `PERF_BUDGET.md` v1.2 §8 对照节（不改预算数字）；新增 `synthesis/qa/evp-registration-log.md` 回填映射日志）。
+- ① **§7.2.6 新增 EV-P36…EV-P87（52 行，7 列，`【原型实测·开发机】`，全部 `[原型未迁移]`）**，按任务优先顺序分配：
+  - path-bench **EV-P36…P40**（CSR 空间桶 / A* 地形代价 / Dijkstra 流场 / PathQueue / 确定性与 15 测试）；
+  - weather-elem-bench **EV-P41…P45**（2b 网格物理 4.956 ms / 粗格场+scattered / 天气错相 0.1352 ms / 灾害 FSM 0.060–0.296 ms / 确定性与内存）；
+  - save-bench **EV-P46…P49**（BLAKE3 world_hash 23.22/93.70 ms / RLE 1.51× / 存档 13.13 MiB 超 8 MiB / 回放 0.476 ms/tick+迁移）；
+  - ai-bench **EV-P50…P55**（效用 23.3 ns/dec、45.1 µs / 规则位集 35.8–183.5 ns/query / JobClaim 156.9 µs、95.3% 争用 / 4096 桶时间轮 / LifeEvent 7.9–39.6 µs / 集成确定性 154.6 µs 哈希）；
+  - economy-bench **EV-P56…P60**（0.19–1.42 µs/tick / bench_price_200x8 18.39 µs / 稳态偏差 32–38‰ / 冲击峰值 6,428‰、487 周期恢复 / 25 测试）；
+  - worldgen-bench **EV-P61…P64**（1T 128.8/526.6/2160.4 ms、8T 60.4/234.3/941.3 ms、1.76–2.42× 超预算 / 内存 19 B/格 / 确定性+金值 / 12 条缺口 G1–G12）；
+  - lod-catchup-bench **EV-P65…P67**（BG 错相 14.9/194.1 µs/tick / catch_up 161.6–1,078.3 µs / 迟滞 0–0.745× / 误差界 ≤1 人+观察者一致性）；
+  - net-loopback-bench **EV-P68…P70**（world_hash 2.28 µs / S2 328.0 ms、354.6 B/tick / 2% 丢包 0 重同步 / 失步 tick 3050→快照 5,552 B/Ack 7 tick / 重连 / 42 测试）；
+  - artqa-pipeline **EV-P71…P73**（4,060 帧端到端 471.0 ms / 2048² 1 页 47.5% / 232+300 帧 CI 446.6 ms / 53 测试+17 坏夹具）；
+  - render-demo 扩展 **EV-P74…P78**（B5 48 B 20k 0.188/2.239 ms / B8 0.281/2.027 ms / B9 0.426 ms、0.188 MiB / B10 容差 / U24 缩放 19 精灵@4×）；
+  - mini-sim-demo **EV-P79…P81**（默认 0.240/0.341/0.947 ms / 512 实体 P95 0.431/0.503 PASS、P99 4.656/17.296 FAIL / 32.372 MiB / 21 哈希确定性）；
+  - ecosystem-bench **EV-P82…P84**（28/28 存活 0 全球灭绝 / 69.9–590 µs/tick / NPP 0.147–0.595 ms / 38 测试+10/10 确定性）；
+  - multiscale-pyramid **EV-P85…P87**（摘要重建 0.085–1.542 ms、dirty 2.7 µs / 小地图 28.2–284.6 µs 17–103× / zoom 113–162 µs / CatchUp 38.5–161.8 µs/tick / 4096² 推算）。
+- ② **§1.1 / §7.1 / §7.3–§7.5 更新**：号段总表（EV-P01…P87 已分配，EV-P88+ 预留 `wb_headless bench`/空闲机复测）；PR 十八节 + 10 份独立分卷；十六组主机口径（不得跨原型混用）；统一 `[原型未迁移]`（13 个原型测试数 15/46/18/10/25/26/28/42/53/7+9/23/38/33，均无 `git_sha`/逐项 fixture/test 映射）。
+- ③ **§9.1/§9.2/§9.3**：新增 v1.3 修订行（原 v1.3（待）→ v1.4（待））；#8/#15 改为 EV-P01…P87；#19 销账“未登记原型”部分（保留 `wb_headless bench` GAP-P18、空闲机复测 GAP-P01、mini-sim/weather-elem/path-bench/save 合同冲突待裁）。
+- ④ **回填映射**：`synthesis/qa/evp-registration-log.md`（26 章 §1.6/§4.2/§8/§11/§13/O-26-07 与 13/19/21/09/08/12/23/10/25/14/11 等章引用数字→新 EV-P；并列出 26 章现状缺口与差异：ecosystem 已落 PR 节 L700–705、multiscale 为第 13 个原型、13 章行号漂移等；未改章节正文）。
+- 待办（v1.4）：分配 EV-R-01…（§8.5）；`wb_headless bench`/空闲机复测登记 EV-P88+；R2/R3 按 §9.3 销账；主进程处置 INBOX 的 R0 GATE-12/13、Move 0.40、weather-elem/path-bench 预算冲突（O-13-13/O-13-14）。

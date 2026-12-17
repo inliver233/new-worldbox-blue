@@ -1,0 +1,13 @@
+# CONTENT_ABILITIES_EFFECTS 摘要
+
+**文件**：`synthesis/blueprint/CONTENT_ABILITIES_EFFECTS.md`（v1.0，2026-12-18，约 1.13 万中文字）＋ `synthesis/blueprint/data/abilities_effects.sample.ron`（48 条：StatusEffectDef 24 / AbilityDef 16 / SpellDef 4 / DiseaseDef 4，括号与引号配平自检通过）。定位：蓝图第 20 章内容资产扩展（状态效果 / 能力 / 法术仪式 / 疾病），不改蓝图正文，供 20/21/15/05/06 章 R2 融合与 `wb_data` 内容加载。
+
+**核心数字**：
+- **StatusEffectDef 88 条**：已引用 50 个 id **100% 覆盖**（`agitated … wet`，含仅 `RemoveEffectFrom` 的 `parasites`）+ 新增 38 条；8 类：Physical 16 / Mental 15 / Disease 10 / Elemental 13 / Blessing 8 / Curse 9 / Environment 9 / Social 8。字段：id/name_zh/name_en/category/stacking（Refresh/Stack/Unique）/max_stacks/duration_ticks/period_ticks/modifiers（Add 整数、Mul Q12、Set）/on_apply/tick_effect/on_expire/remove_conditions/immunity_tags/conflicts_with/resist_channel/contagion/dispel_by/source_tags/icon_id/lod_min。
+- **AbilityDef 72 条**：必含 `fire_breath`（R-18 `Event("ability:fire_breath")`，与草案 20 红龙 sample 参数一致）与 `cleanse`（R-44 `Event("ability:cleanse")`）；类型 A 46 / P 4 / R 11 / U 11；6 族各 12 条（吐息元素 / 近战战技 / 神话神使 / 被动反应光环 / 智慧种族 / 自然特殊）。字段：id/kind/cooldown/cost/target/shape/range_cells/effects（20 章 §3.2 原子）/conditions/animation_event（10 fps，`cast@2`/`hit@2`/`projectile@0`/`none`）/sfx_cue（仅 `cr_/hum_/pwr_/wx_/stg_`）/tags/lod_note。
+- **SpellDef 24 条**：Spell 12（8 学派）+ Ritual 12（建筑仪式，`cost: Items` 走 `custody`）；与 21 章 41+E 神迹/祝福/末日严格分层（§1.3 边界表 + SP-V06 越界拒绝：无 `SetWeather/Doom/SeaLevel`/`FaithWorld` 直写）。
+- **DiseaseDef 12 条**：`red_fever` 与 21 §4.3 `PlagueStrain` 原值逐字段一致（lethality 500 / infectivity 400 / distant 200 / speed 80 / limit 4800 / immunity 800）+ 新增 11 条；`symptoms` 症状链引用状态全部在 §3 存在；`spread_ids` 对齐 20 §5.1 `SpreadDef`（给出 7 条基础 `SpreadDef` 样例）。
+
+**结构**：§0 结论与范围；§1 口径与边界（时间/单位/Q12、owner 表、法术 vs 神迹 vs 祝福 vs 末日边界表、命名规范、LOD 性能）；§2 StatusEffectDef Schema + 执行语义 + SE-V01…12；§3 88 条全表（8 类）+ §3.9 已引用 50 个语义还原；§4 AbilityDef Schema + 72 条全表 + AB-V01…10；§5 规则→状态/能力交叉索引（96 条闭环）；§6 SpellDef Schema + 24 条全表 + SP-V01…10；§7 DiseaseDef Schema + 12 条全表 + 7 条 `SpreadDef` + 运行态衔接 + DI-V01…10；§8 对齐表（50/50 逐 id 映射、2/2 能力、命名核对、接口清单、RON 配平自检记录、20 条验收 AE-T01…T20）；§9 开放问题 O-AE-01…06、局限、最小改动路径、自测十问。
+
+**发现/建议**：① 能力事件名统一为 `Event("ability:<id>")`，`AbilityDef.id` 不带冒号；② `StatusEffectDef.category` 8 类 vs 15 章附录 A.2 的 5 类需裁决映射（O-AE-01）；③ 建议 `data/abilities.ron` 为能力真源、`CreatureDef.signature_abilities[]` 保留为引用+覆盖（O-AE-02）；④ 建议 `data/diseases.ron` 即 21 章 `plagues.ron` 超集（O-AE-03）；⑤ `PlagueStrain.base_lethality_speed` 统一按 ‰/季（80 = 8%/季，与 V21-05 一致，21 章 §3.9 的「0.08/季」表述需 R2 注明）；⑥ 自检：RON 括号配平 `errs: none`、`final depth: 0`、48 条、52 个 id 仅 `DiseaseDef.id`/`strain.id` 成对同名；文档脚本核对 §3 唯一 id 88、引用缺失 0、§4 72、§6 24、§7 12；仅 AE-T02 已运行，其余 19 条 `[未运行]`。

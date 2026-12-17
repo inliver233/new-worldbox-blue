@@ -1,0 +1,9 @@
+# patrol-g-requirements-r1 摘要（G 线第一轮：需求覆盖与可维护性 / 整体可玩性）
+
+- **范围/快照**：只读巡检；`game` main `d422a0c`（2026-12-17 21:30 快照；巡检窗口内合并 6 分支：i5-wbrender、i3-wbnarrative、i6-audio、i3-wbai、i6-story、i1-wbedit），未合 12 分支；`GAME_DEV_REQUIREMENTS.md` v2.0（1109 行 / 192,852 B / 21:22 / sha256 `2d59ee53972f613a`，尚未提交）。详版 `synthesis/qa/patrol-g-requirements-r1.md`。
+- **需求条目总数 362**（UI-SCR 31 + F 186 + ART 40 + AUD 28 + PLY 30 + NFR 47；另 ARCH 6、T-next-16、G-1…G-10）。状态：`[已实现-最小]` 51（全在 F）、`[待合]` 84、`[缺口]` 180、**`[已实现]`（通过验收）0**、NFR 47 条无状态列不可逐条判定。
+- **U40 真可玩闭环 0/8 步打通**：新游戏/生成世界/看到真实画面/时间流动/生物活动/玩家干预/存读档/连续游玩均无端到端。main 无装配入口（无 `Simulation`），`wb_headless` 仅 ToyDriver，`wb_app` 仅 DemoWorld（128×128、160 假实体、程序化图集，`bevy_view` 默认关、无输入、无 `bevy_ui`/`bevy_text`），UI 页面 0/31 编码，`CommandKind` 仅 `Power(PowerOp)` 且 `PowerHandler` 无实现；`content/` 不在 main；`assets/` 全分支 0 文件；audio 无 kira 接入。
+- **问题：P0×8 / P1×10 / P2×6**（`G-R1-xx`）；Top 5 缺口：① V0 闭环集成（真实 SimDriver + wb_app 主循环/第一屏）；② UI P0 页面 MVP + Bevy UI + UiPage 契约；③ 玩家干预全链路（CommandKind 全变体、PowerHandler、示范 12 神力）；④ 内容加载与 sim 装配（content/ + econ/life/ai/poli/story；07 章 custody/Job/建造整章无任务）；⑤ 真实美术 A1 与音频 kira 接入。
+- **资源错配**：`content-batch2`（60 物种）违 PL-12（V0b 前不扩内容广度）；`i3-wbnet`/`i6-baseline` 排在 V0 前；`i6-realdriver` 关键 WIP 只在 worktree 未提交未入看板；`T-next-01…16` 与 V0 未进 `impl_tasks.csv`/`queue.md` 正式任务；`game_merge_status.md`（20:57，记 main `e557e4f`）、16 §1.6、总账 §7.1 计数与逐行不一致、§2.3/§2.8 标题范围错、2 份合并报告缺失。
+- **可维护性**：NFR/ARCH 已覆盖分层/依赖方向/trait 适配/门禁，但 NFR 无状态列、缺 WON'T 附录、无 UI 页面契约（`UiPlugin`/`UiScreen`）、无 app 装配层（SimFacade）裁决（R0 CRATE-13 与 `wb_app` 注释/依赖冲突）、存储/Mod/渲染适配 trait 缺、替换演练 0 次、NFR 缺覆盖率/兼容窗口/复杂度/日志/硬编码文案/ADR 门禁；`wb_data` 仍直依赖 blake3（NFR-24 单源未闭环）。
+- **复检指标**：362 条状态分布与 `[已实现]` 数；需求↔`impl_tasks.csv`↔`git main` 三方一致率；V0 8 步 PASS/证据；P0 关闭数；demo-not-integrated 清单（§3.3 十项 + WIP）；UI 页面数/截图矩阵；资产/音频数；低优先项是否冻结；`audit_requirements.mjs`/`ARCH_HEALTH_PATROL_LEDGER.md` 是否落地；NFR 状态列与 WON'T 附录。

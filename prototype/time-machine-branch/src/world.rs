@@ -882,16 +882,12 @@ impl World {
         h.update_u64(self.entity_acc[1]);
         h.update(&self.terrain);
         h.update_u32(self.entities.len() as u32);
-        let mut eb = [0u8; ENTITY_BYTES];
         for e in &self.entities {
-            eb = e.encode();
-            h.update(&eb);
+            h.update(&e.encode());
         }
         h.update_u32(self.events.len() as u32);
-        let mut vb = [0u8; EVENT_BYTES];
         for ev in &self.events {
-            vb = ev.encode();
-            h.update(&vb);
+            h.update(&ev.encode());
         }
         h.finalize()
     }

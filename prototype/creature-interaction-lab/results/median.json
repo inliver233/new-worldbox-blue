@@ -1,0 +1,131 @@
+{
+ "runs": [
+  "run1.json",
+  "run2.json",
+  "run3.json"
+ ],
+ "host": {
+  "platform": "win32",
+  "release": "10.0.26100",
+  "arch": "x64",
+  "cpus": 20,
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "totalMemGiB": 15.8,
+  "node": "v24.11.1"
+ },
+ "content": {
+  "mode": "content",
+  "species": 101,
+  "rules_content": 96,
+  "rules_templates": 8,
+  "files": 170,
+  "bytes": 513427,
+  "content_hash": "b46c4bfd42edc1f64226d37e752372d03da52e73fdb173460dd08691a2df14f1",
+  "synth_n": 101,
+  "synth_synthetic": false
+ },
+ "median": {
+  "load_parse_ms": 92.58840000000001,
+  "index_build_ms": 13.859999999999985,
+  "relations_real_ms": 29.074500000000057,
+  "synth_index_build_ms": 0.0006999999999379725,
+  "relations_synth_ms": 14.443499999999972,
+  "relations_synth_us_per_unordered_pair": 2.8600990099009844,
+  "derive_single_pair_us": 1.2389300000000047,
+  "rules_real_us_per_query": 0.6316000000000486,
+  "rules_synth_us_per_query": 0.35820000000001073,
+  "rules_synth_500events_ms_per_tick": 0.17910000000000537,
+  "checks_ms": 29.185299999999984,
+  "foodweb_ms": 6.837100000000078,
+  "heap_used_mb": 54.8,
+  "rss_mb": 188.1,
+  "wall_ms": 710
+ },
+ "per_run": {
+  "load_parse_ms": [
+   92.58840000000001,
+   91.40320000000003,
+   116.03570000000002
+  ],
+  "index_build_ms": [
+   13.859999999999985,
+   13.289199999999994,
+   17.13900000000001
+  ],
+  "relations_real_ms": [
+   30.932600000000093,
+   29.059600000000046,
+   29.074500000000057
+  ],
+  "synth_index_build_ms": [
+   0.0007000000000516593,
+   0.0004000000000132786,
+   0.0006999999999379725
+  ],
+  "relations_synth_ms": [
+   16.270799999999895,
+   12.53449999999998,
+   14.443499999999972
+  ],
+  "relations_synth_us_per_unordered_pair": [
+   3.221940594059385,
+   2.4820792079207883,
+   2.8600990099009844
+  ],
+  "derive_single_pair_us": [
+   1.1570800000000019,
+   1.2389300000000047,
+   1.2485599999999977
+  ],
+  "rules_real_us_per_query": [
+   0.6316000000000486,
+   0.4658999999999196,
+   0.6667999999999665
+  ],
+  "rules_synth_us_per_query": [
+   0.2239999999999327,
+   0.35820000000001073,
+   0.7635999999999967
+  ],
+  "rules_synth_500events_ms_per_tick": [
+   0.11199999999996635,
+   0.17910000000000537,
+   0.38179999999999836
+  ],
+  "checks_ms": [
+   22.039800000000014,
+   29.185299999999984,
+   32.4588
+  ],
+  "foodweb_ms": [
+   7.664700000000039,
+   2.698699999999917,
+   6.837100000000078
+  ],
+  "heap_used_mb": [
+   54.5,
+   54.8,
+   56
+  ],
+  "rss_mb": [
+   188.1,
+   186.9,
+   188.4
+  ],
+  "wall_ms": [
+   710,
+   695,
+   819
+  ]
+ },
+ "invariants": {
+  "checks_total": 6867,
+  "checks_pass": 6784,
+  "checks_fail": 83,
+  "checks_hash_same": true,
+  "content_hash_same": true,
+  "relations_synth_ordered_pairs": 10100,
+  "relations_synth_unordered_pairs": 5050,
+  "relations_synth_non_neutral_unordered": 2304
+ }
+}

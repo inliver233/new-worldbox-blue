@@ -69,5 +69,32 @@
   - 验收：一份端到端脚本/场景 + 截图矩阵 + 无头指标（tick/哈希/耗时）+ 独立审校「这确实是一个能玩的整体，而不是 demo 拼接」。
   - 门禁：每个后续合并必须说明其对 V0 可玩闭环的贡献；不以 demo/原型数量充当进度。
 
+## 2026-12-18 调度口径（U41/D41，现行）
+- 主进程**自设并发上限 34 子进程**（由 37 减少 3 个槽位；**不改** `settings.json` / `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`=37 设置）；在飞任务自然完成，不再按 37 补满，后续按 34 槽位调度，优先保留编码 / 审校 / 合并 / 巡检等关键任务。
 
+## 2026-12-18 巡检轮值与在飞巡检线（U39/D39，架构/健康度巡检）
+- 规则/维度/台账见 `synthesis/ops/ARCH_HEALTH_PATROL.md`；报告落 `synthesis/ops/patrols/`，台账 `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`。
+- 轮值：Quick 巡检按合并批次轮换 A/B、C/D、E/F/G 三组；Standard 巡检三组并行；Deep 巡检（里程碑前必做）全组 + 主进程裁决。
+- 在飞巡检线（2026-12-18 首批，37→34 调度期间跟踪）：
+  - A（架构分层与依赖方向）=`arch-layering-u38`
+  - B（模块边界与接口可替换性）=`patrol-b-api-interfaces-r1`
+  - D（稳定性与健壮性）=`patrol-d-stability-r1`
+  - E（测试与门禁）=`patrol-e-tests-gates-r1`
+  - F（文档-契约-实现一致性）=`patrol-f-consistency-r1`
+  - G（需求覆盖与可维护性/UI 可替换）=`patrol-g-requirements-r1`
+  - （C 代码质量与规范并入 D/E 组或后续补位；巡检未关闭 P0/P1 不得进入下一里程碑。）
 
+## 2026-12-18 V2 评估门控（I-09 可编程竞技场裁决，非 V0/V1 范围）
+- 可编程竞技场**不进 V1 主线**；P0 离线 spike（A-lite + B，共享 Arena IR，不建 crate / 不排主线）。
+- P1 五道门控全部满足后才可进入 V2 候选实现（独立 `wb_arena` crate、8 条硬约束、确定性计数裁决、3 个新哈希角色进 R0 v0.4）：
+  1. V0/V1 可玩闭环已达成且稳定；
+  2. R0 v0.4 已发布且明确竞技场类型 / 命名空间 / 哈希角色；
+  3. 闭集规则语言与内容沙箱通过审校（不复活 `wb_script`；若需 wasm 另行裁决）；
+  4. 性能配额 / 确定性回放 / 共享包内容哈希（3 个新哈希角色）通过测试与审校；
+  5. U38/D38 分层与 U40/D40 可玩性门禁通过（独立 `wb_arena` 只读 `wb_api`，不污染 `wb_sim`/`wb_world` 主路径）。
+- 其他：C（wasmi 脚本）延后；D 仅离线解说可选 P2（在线代理玩家驳回）；在线赛季/云排行驳回；本地 ELO/关卡/观战/社区数据包 P2（默认禁用）。
+- 落地：P0 离线 spike 设计稿（`prototype/arena-spike/` 或设计稿，不写入 `wb_*` crate）；R0 v0.4 候选增量登记；张望门控（每次架构巡检 A 线复查竞技场是否误带入主线）。
+- 裁决文件：`synthesis/ideas/I-09-arena-programming/verdict.md`。
+
+## 2026-12-18 V0 垂直切片（U40/D40）补充
+- V0 真可玩垂直切片任务见上节；细化待 `V0_PLAYABLE_SLICE.md` 产出后更新本队列（负责人/任务拆分/验收脚本/截图矩阵）。

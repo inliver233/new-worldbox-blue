@@ -4,7 +4,7 @@
 
 ## 一句话结论
 
-单机先做“固定步长 + 命令日志 + 状态校验和”的确定性内核；联机首选**主机排序的确定性锁步**（意图→排序者赋 seq/commit_tick→广播→各端重算），断线/中途加入用**存档即快照 + 切换标记 + 缓冲重放 + 世界代际 Epoch 门控**；状态同步、权威主机镜像与预测回滚只作备选/观战路线，不进入 P0–P2。
+单机先做固定步长 + 命令日志 + 状态校验和的确定性内核；联机首选主机排序确定性锁步；断线/中途加入用存档快照 + 切换标记 + 缓冲重放 + Epoch 门控；状态同步与预测回滚仅作备选。
 
 ## 执行摘要（≤600 字）
 
@@ -18,10 +18,10 @@
 
 | 项目 | 相关机制/模块 | 证据强度 | 关键锚点 `project_id:path:line` | 一句话要点 |
 |---|---|---|---|---|
-| 12-mindustry | 服务端权威快照、输入校验、字段插值、revision 迁移、流式握手 | 强 | `12-mindustry:core/src/mindustry/core/NetServer.java:40,849-851,1130-1151`；`NetClient.java:523-557,630-633`；`annotations/.../entity/EntityIO.java:131-231` | 200 ms 实体快照 ≤800 B 切片走 UDP；`maxMove=elapsed/1000*60*maxSpeed*1.1`；作者注释承认种子同步“far from a guarantee”——不是锁步 |
+| 12-mindustry | 服务端权威快照、输入校验、字段插值、revision 迁移、流式握手 | 强 | `12-mindustry:core/src/mindustry/core/NetServer.java:40,849-851,1130-1151`；`NetClient.java:523-557,630-633`；`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:131-231` | 200 ms 实体快照 ≤800 B 切片走 UDP；`maxMove=elapsed/1000*60*maxSpeed*1.1`；作者注释承认种子同步“far from a guarantee”——不是锁步 |
 | 13-widelands | 主机定序、时间轮、syncstream/MD5、回放 `.wry`、弹性时间 | 强 | `13-widelands:src/network/gamehost.cc:706-721,2105-2180`；`src/logic/game.h:67-107,475-508`；`src/commands/cmd_queue.h:28-46`；`src/network/network_protocol.h:30,38,48,55` | 主机 `duetime=committed+1` 广播并本地入队；`logic_rand()` 每消耗写 `kRandom`；32 段摘要 MD5；`SYNCREPORT_INTERVAL=1000`；失配 `.wse`+暂停+断连；回放=初始存档+RNG+命令流+200 ms 哈希 |
 | 14-space-station-14 | 脏组件、预测/回滚、PVS、输入队列 | 强 | `14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637,704`；`RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:436-448`；`RobustToolbox/Robust.Shared/CVars.cs:287-300`；`RobustToolbox/Robust.Server/GameStates/PvsSystem.cs:200-206` | `Dirty(uid,comp)` 驱动增量；`PredictTicks`/`ResetPredictedEntities` 回滚被预测改过的组件；PVS 视野 25/优先 32.5/16 瓦片/50-200-250 预算/20 tick 脏缓冲 |
-| 15-ss14-docs | 预测规范与陷阱、时间戳周期更新、网络事件权限 | 强（文档） | `15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:15-40,433,543`；`.../ecs.md:313-440` | 预测=“回卷-应用状态-重放输入”；`IsFirstTimePredicted`/`ApplyingState` 守卫；每 tick `Dirty` 会毁性能；共享随机必须按 `NetEntity+tick` 预测 |
+| 15-ss14-docs | 预测规范与陷阱、时间戳周期更新、网络事件权限 | 强（文档） | `15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:15-40,433,543`；15-ss14-docs:src/en/robust-toolbox/ecs.md:313-439 | 预测=“回卷-应用状态-重放输入”；`IsFirstTimePredicted`/`ApplyingState` 守卫；每 tick `Dirty` 会毁性能；共享随机必须按 `NetEntity+tick` 预测 |
 | 16-veloren | 服务端权威、Region 订阅、距离分档降频、插值 | 强 | `16-veloren:server/src/sys/entity_sync.rs:246-298`；`common/src/region.rs:51-80`；`common/net/src/sync/interpolation.rs:11-71` | 512×512 Region；距离 24/64/120/200/300/500 分 1/2/3/6/8/16/32 帧；`(tick+entity.id())` 错峰；`InterpBuffer` 4 槽插值 |
 | 34-worldbox-multiplayer | 权威主机镜像、三层同步、快照 cut-over、Epoch、晋升自愈 | 强 | `34-worldbox-multiplayer:src/Server/Net/GameServer.cs:327-350`；`src/Client/Mirror/MirrorManager.cs:155-160,812-830,930-938,2240-2246,2310-2322,2429-2448`；`src/Shared/Protocol/Packets.cs:267-280`；`NetProtocol.cs:15-36`；`GameHooks.cs:680-704,786-800` | 服务端只路由：King→全员、非 King→仅 King；事件+100/500/1000 ms 分档+30 s 对账；快照独立 channel 1、48 KiB/块、缓冲 50,000、超时 120 s；`Epoch` 不匹配丢弃；`PeriodicSnapshotSeconds=0` |
 | 17-project-alice | 命令总线 lockstep、三套校验和、OOS dump、无头仿真 | 强 | `17-project-alice:src/gamestate/commands.cpp:6118-6166`；`src/gamestate/system_state.cpp:5592-5628`；`src/network/network_containers.hpp:50-70` | `advance_tick`/`execute_advance_tick` 后比对 `get_mp_state_checksum()`（blake2b）；失配 `debug_save_oos_dump`；滞后 30 天减速/90 天踢出、掉线 AI 接管 |
@@ -78,7 +78,7 @@
 **C5（周期状态校验和 + 分部件哈希 + 事件环 + 证据包）** 结论：周期哈希比对 + 分部件定位 + 最近 N tick 事件环 + 落盘证据包，是失步可诊断的最低配置。
 - 机制：Widelands `SyncWrapper` 32 段摘要环形缓冲求 MD5（`kExcerptSize=32`），主机每 `SYNCREPORT_INTERVAL=1000 ms` 发 `NETCMD_SYNCREQUEST`，各端回 `NETCMD_SYNCREPORT`，失配写 `.wss`/`.wse`（`13-widelands:src/network/gamehost.cc:2105-2180`、`src/network/network_protocol.h:38`）；Project Alice 失配写 OOS dump（`17-project-alice:src/gamestate/commands.cpp:6118-6166`）；`synthesis/blueprint/research-multiplayer-mod-llm.md` §2.4 给出 `PartsHash{tick, roster, fauna, custody, jobs, realms, terrain, rng}`、`SyncRing` 64 tick、`.wbd` 包与 `first_diff` 二分。
 - 为什么：只报“不一致”无法定位；分部件先指出哪一栏，再按稳定 ID 二分首个不同行；事件环让离线回放复现事故现场。
-- 代价：周期哈希有 CPU 成本（`hash_every_ticks=50` 可调）；证据包体积与落盘时机需限制。
+- 代价：每 50 tick 只做轻量 `StateHash`/`PartsHash`（Δ 型/分部件增量）；全图 `world_hash` 仅在存档、回放检查点、失步诊断等低频点计算（默认每 400 tick 或命令驱动 `HashCadence`）——**禁止每 50 tick 全图 `world_hash`**（save-bench 实测 1024²≈23.2 ms、2048²≈93.7 ms，会致帧尖峰；R0 v0.3.1 `C-02/SYS-0086`、`C-03/TYPE-17`、M-08-2）；证据包体积与落盘时机需限制。
 - 适用条件：所有锁步/回放；状态同步可用“分块内容哈希清单 + 实体 id 集 + 关键标量哈希”替代。
 
 **C6（失步处置：默认只重同步失步端，全房暂停仅作调试）** 结论：失步端冻结并请求重同步，其他端继续；调试/赛事可配置全房暂停取证。
@@ -106,13 +106,13 @@
 - 适用条件：所有联机；单机本地为排序者时等价于现有暂停/倍速。
 
 **C10（状态同步备选：脏组件 + 字段增量 + PVS/距离降频 + 插值）** 结论：一旦走状态同步（备选/观战/大观众/Mod 非确定），必须同时上脏标记、字段级增量、兴趣管理与客户端插值，否则带宽随实体数爆炸。
-- 机制：SS14 `Dirty(uid,comp)` + `LastModifiedTick` + PVS 25×25/优先 32.5/16 瓦片/50-200-250 预算/20 tick 脏缓冲/ZSTD 3（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:436-448`、`CVars.cs:287-300`、`PvsSystem.cs:200-206`、`reports/14-space-station-14/REPORT.md:503-530,575-600`）；Mindustry 200 ms 实体快照 ≤800 B 切片 + `@SyncField` 生成 `_TARGET_/_LAST_` 与 `alpha=min(timeSinceUpdate/updateSpacing,2)` 的 lerp/slerp（`12-mindustry:annotations/.../EntityIO.java:131-231`、`NetServer.java:40`）；Veloren 512×512 Region + 7 档距离分频 + `(tick+entity.id())` 错峰 + `InterpBuffer` 4 槽插值（`16-veloren:server/src/sys/entity_sync.rs:246-298`、`common/src/region.rs:51-80`、`common/net/src/sync/interpolation.rs:11-71`）。
+- 机制：SS14 `Dirty(uid,comp)` + `LastModifiedTick` + PVS 25×25/优先 32.5/16 瓦片/50-200-250 预算/20 tick 脏缓冲/ZSTD 3（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:436-448`、`CVars.cs:287-300`、`PvsSystem.cs:200-206`、`reports/14-space-station-14/REPORT.md:503-530,575-600`）；Mindustry 200 ms 实体快照 ≤800 B 切片 + `@SyncField` 生成 `_TARGET_/_LAST_` 与 `alpha=min(timeSinceUpdate/updateSpacing,2)` 的 lerp/slerp（`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:131-231`、`NetServer.java:40`）；Veloren 512×512 Region + 7 档距离分频 + `(tick+entity.id())` 错峰 + `InterpBuffer` 4 槽插值（`16-veloren:server/src/sys/entity_sync.rs:246-298`、`common/src/region.rs:51-80`、`common/net/src/sync/interpolation.rs:11-71`）。
 - 为什么：上帝模拟的绝大多数时刻只有少量实体变化；变化量驱动成本，插值把 5–15 Hz 的更新抹平为连续运动。
-- 代价：实体/组件必须可序列化；每 tick 无条件 `Dirty` 会毁掉性能（`15-ss14-docs:.../prediction-guide.md:433`）；兴趣管理是 SS14/Veloren 级大工程。
+- 代价：实体/组件必须可序列化；每 tick 无条件 `Dirty` 会毁掉性能（`15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:433`）；兴趣管理是 SS14/Veloren 级大工程。
 - 适用条件：仅当放弃确定性或 Mod 大量依赖非确定性时；或只做观战/回放投影。
 
 **C11（预测回滚是动作游戏级复杂度，上帝模拟不采用）** 结论：P0–P2 不做客户端预测写入/回滚；本地只做笔刷/光标预览（不改 `World`）。
-- 机制：SS14 预测 = 共享逻辑两端跑 + `_pendingInputs` 重放 + `ResetPredictedEntities` 回滚被预测改过的组件 + `ComponentHandleState` 幂等恢复；`predictionTarget = LastProcessedTick + TargetBufferSize + lagTickCount + PredictTickBias`（`14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637,704`、`reports/14-space-station-14/REPORT.md:517-560`、`15-ss14-docs:.../prediction-guide.md:15-40`）。
+- 机制：SS14 预测 = 共享逻辑两端跑 + `_pendingInputs` 重放 + `ResetPredictedEntities` 回滚被预测改过的组件 + `ComponentHandleState` 幂等恢复；`predictionTarget = LastProcessedTick + TargetBufferSize + lagTickCount + PredictTickBias`（`14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637,704`、`reports/14-space-station-14/REPORT.md:517-560`、`15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:15-40`）。
 - 为什么：上帝操作是低频、全局、可等待的（放灾难、画地形、调时间），不需要逐帧预测；预测要求所有可预测状态可序列化且回滚幂等，成本与收益不成比例。
 - 代价：放弃“零延迟本地执行”，操作体感延迟 ≈ RTT + D tick；用本地笔刷/光标预览缓解。
 - 适用条件：P2 锁步；若未来做动作向子玩法，再单独立项。
@@ -175,7 +175,7 @@
 - 裁决建议：**自研回放一律“初始存档 + RNG/种子 + 命令日志 + 外部输入录制”；LLM 提案与叙事不进 `world_hash` 但进回放包。** 置信度：高。
 
 **K8（对应预扫描 Q7/Q8/Q23 回查）三条疑点核验结果。**
-- Q7（Mindustry 是否帧同步）：**已核验为状态同步，不是锁步。** 证据：`NetClient.java:630-633` 注释自认种子同步不可靠；`EntityGroup.fixedUpdate` 在仓库中无调用（DEEP_DIVE §3.7）；`Logic.update` 用 `Core.graphics.getDeltaTime()` 变步长（`reports/12-mindustry/DEEP_DIVE_netcode_entityc.md` §3.7）。
+- Q7（Mindustry 是否锁步）：**已核验为状态同步，不是锁步。** 证据：`NetClient.java:630-633` 注释自认种子同步不可靠；`EntityGroup.fixedUpdate` 在仓库中无调用（DEEP_DIVE §3.7）；`Logic.update` 用 `Core.graphics.getDeltaTime()` 变步长（`reports/12-mindustry/DEEP_DIVE_netcode_entityc.md` §3.7）。
 - Q8（Widelands `SyncEntry` 打包格式/`SYNCREPORT_INTERVAL`）：**部分已核验。** `game.h:67-70` 注释“IDs are a number in the higher 4 bits and the length in bytes in the lower 4 bits”，枚举 `kDesync=0x14 … kBobSetPosition=0xB8` 已回读；`network_protocol.h:38` `SYNCREPORT_INTERVAL = 1000`、`:48` `CLIENT_TIMESTAMP_INTERVAL = 500`、`:55` `SERVER_TIMESTAMP_INTERVAL = 100`、`:30` `NETWORK_PROTOCOL_VERSION = 33` 已回读；`RNG::write_state` 的二进制格式与 `MapObjectSaver` 序号分配**仍为未逐行核验**。
 - Q23（34 房主继承后 `_epoch` 未继承 `_appliedEpoch`）：**代码路径已核验，运行时后果仍为 `[推断]`。** `MirrorManager.cs:168-171` 定义 `_epoch=1`、`_appliedEpoch`、`CurrentEpoch => IsKing ? _epoch : _appliedEpoch`；`RoomManager.cs:147-181` 继承只改 `Role=King` 与 `KingId4`，全仓无 `_epoch = _appliedEpoch` 赋值；`PumpWorldChange` 仅在 King 换世界时 `_epoch++`（`:2806-2827`）。若原 King 换过世界（epoch≥2），新 King 仍从 1 发消息，其他 Follower 会被 epoch 门控丢弃——列为 34 的实锤设计缺口。
 
@@ -253,12 +253,15 @@ fn host_tick(host, net, world):
         net.broadcast(CommandBatch{ epoch: host.epoch, from_seq, to_seq, commit_tick: host.tick, cmds })
     // 4) 与单机同一 step_world（Phase 2..8）
     step_world(world)
-    // 5) 周期哈希
-    if host.tick % H == 0:                     // H = net.hash_every_ticks（默认 50）
-        net.broadcast(HashReport{ epoch: host.epoch, tick: host.tick, world_hash: world_hash(world), parts: parts_hash(world) })
+    // 5) 周期哈希（R0 v0.3.1 C-02/SYS-0086、C-03/TYPE-17、M-08-2）
+    //    每 50 tick 只上报轻量 StateHash/PartsHash；不重算全图 world_hash
+    if host.tick % H == 0:                     // H = net.state_hash_ticks（默认 50）
+        net.broadcast(HashReport{ epoch: host.epoch, state: StateHash{ tick: host.tick, world_hash: state_hash(world), parts: parts_hash(world) } })
+    if host.tick % W == 0:                     // W = net.world_hash_ticks（默认 400）或命令驱动 HashCadence
+        net.broadcast(WorldHashReport{ epoch: host.epoch, tick: host.tick, world_hash: world_hash(world) })   // 全图低频；禁止每 50 tick 全图
 ```
 
-复杂度：每 tick O(|pending| log |pending|)；广播体积与命令数成正比、与实体数无关。参数：`D=2`、`H=50`、`max_peers=8`、`max_lag_ticks=10`。来源：`synthesis/blueprint/research-multiplayer-mod-llm.md` §2.10；Widelands `run_queue`（`13-widelands:src/commands/cmd_queue.h:28-46`）。
+复杂度：每 tick O(|pending| log |pending|)；广播体积与命令数成正比、与实体数无关。参数：`D=2`、`state_hash_ticks=50`（`H=50` 仅承载 `StateHash`/`PartsHash`，不承载全图 `world_hash`）、`world_hash_ticks=400`、`max_peers=8`、`max_lag_ticks=10`。**禁止每 50 tick 全图 `world_hash`**（save-bench 1024² 23.2 ms / 2048² 93.7 ms；`C-02/SYS-0086`、`C-03/TYPE-17`）。来源：`synthesis/blueprint/research-multiplayer-mod-llm.md` §2.10；Widelands `run_queue`（`13-widelands:src/commands/cmd_queue.h:28-46`）。
 
 **P3. 客户端收批、Epoch 门控与快照缓冲重放伪代码**
 
@@ -290,11 +293,13 @@ fn client_on_message(msg, client, world):
 **P4. 状态校验和与分部件定位**
 
 ```text
-world_hash = blake3(tick || roster || fauna || custody || jobs || realms || terrain)
-PartsHash { tick, roster[16], fauna[16], custody[16], jobs[16], realms[16], terrain[16], rng[16] }
+// StateHash（轻量增量，每 50 tick）：覆盖分部件；world_hash（全图事实哈希）低频：默认 400 tick 或命令驱动 HashCadence
+StateHash { tick, world_hash: [u8; 32] /* 轻量增量状态哈希（C-03/TYPE-17 字段名） */, parts: PartsHash }
+parts_hash = blake3(tick || roster || fauna || custody || jobs || realms || terrain)
+world_hash = blake3(全图事实：热层/已分配暖层/元素层/实体/事实事件；不含叙事/派生/诊断)   // 存档/回放检查点/失步诊断时计算
 
 fn on_hash_report(r, local):
-    if r.tick == local.tick && r.world_hash != world_hash(local):
+    if r.tick == local.tick && r.state_hash != state_hash(local):
         save_wbd_bundle()                 // meta.json + save_prev.bin + commands.bin + hash_reports.jsonl + sync_ring.jsonl
         local.desynced = true
         send(ResyncRequest{ last_good_tick: local.last_good_tick })
@@ -318,7 +323,7 @@ Widelands 对应实现：`SyncWrapper` 32 段摘要环形缓冲（`kExcerptSize=
 ```text
 client                          host(sequencer)
   |-- Hello{proto, content_hash, rule_hash, mods, player} -->|
-  |<-- Welcome{peer, role, epoch, tick, world_hash, D, H} ---|   (或 Reject{ContentMismatch})
+  |<-- Welcome{peer, role, epoch, tick, state_hash, D, H} ---|   (或 Reject{ContentMismatch})
   |<-- SnapshotBegin{tid, epoch, tick, seq, total_bytes, sha, chunk_count} ---|
   |<-- SnapshotChunk{tid, idx, data}  (lane=Snapshot, 48 KiB/块, ≤2 块/tick) ---|
   |    … 期间 host 仍广播 CommandBatch；client 把 commit_tick > snap.tick 的命令存入 buffer（≤50,000）…
@@ -328,7 +333,7 @@ client                          host(sequencer)
   |  按 commit_tick 顺序重放 buffer（丢弃 <= snap.tick 的重复命令；seq 必须连续）
 ```
 
-参数表（默认值，均可配）：`snapshot_chunk_bytes=49152`、`snapshot_chunks_per_tick=2`、`snapshot_buffer_max=50000`、`snapshot_timeout_s=120`、`snapshot_max_bytes=536870912`、`command_delay_ticks=2`、`hash_every_ticks=50`、`max_lag_ticks=10`、`max_peers=8`、`pause_on_desync=false`、`allow_host_migration=false`。来源：`34-worldbox-multiplayer:src/Shared/Protocol/NetProtocol.cs:15-36`、`MirrorManager.cs:812-830,2725-2751`；`synthesis/blueprint/research-multiplayer-mod-llm.md` §2.11。
+参数表（默认值，均可配）：`snapshot_chunk_bytes=49152`、`snapshot_chunks_per_tick=2`、`snapshot_buffer_max=50000`、`snapshot_timeout_s=120`、`snapshot_max_bytes=536870912`、`command_delay_ticks=2`、`state_hash_ticks=50`、`world_hash_ticks=400`、`max_lag_ticks=10`、`max_peers=8`、`pause_on_desync=false`、`allow_host_migration=false`。来源：`34-worldbox-multiplayer:src/Shared/Protocol/NetProtocol.cs:15-36`、`MirrorManager.cs:812-830,2725-2751`；`synthesis/blueprint/research-multiplayer-mod-llm.md` §2.11。
 
 **P6. 状态同步备选：脏组件 → PVS 预算 → 序列化 → 客户端插值**
 
@@ -468,7 +473,7 @@ Q4 Mod 是否允许非确定性脚本？
 9. **晋升/迁移只改角色不清状态** — 现象：id 撞车、脏 zone、AI 残留、悬空引用导致世界冻结。代表证据：`34-worldbox-multiplayer:src/Client/Mirror/GameHooks.cs:786-861`、`MirrorManager.cs:1994-2154`（`RaiseIdCounters`、清脏 zone、`ResetActorAi`、清销毁队列）。规避：主机迁移清理清单 + `invalidate(Handover)` + 插值/预测缓冲重置（blueprint §2.5）。
 10. **失步后全房暂停或全房重载** — 现象：一次抖动中断全房；或反复重载。代表证据：`13-widelands:src/network/gamehost.cc:2136-2180`（断连+暂停）；`34` 的整世界重载教训。规避：默认只重同步失步端 + `.wbd` 取证；全停仅调试开关。
 11. **时间依赖帧率/自动保存依赖 fps** — 现象：不同机器结果不同、保存时机漂移。代表证据：`13-widelands:src/logic/game.cc:878-881`（自动保存受 fps/机器影响 TODO）；`02-gaia-maker`/`08-dwarfcorp` 反例。规避：自动保存排成固定世界钟的 `ScheduledEvent`/命令；固定 dt + 倍速多跑 tick。
-12. **共享可变缓存跨线程读/写** — 现象：偶发崩溃/读到半成品/非确定。代表证据：`12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:126-130,1205-1210`（主线程读、寻路线程写、`catch(Exception ignored)`）；`05-stella-dei` 写-写竞争。规避：发布式只读副本/双缓冲；网络/文件阻塞 I/O 离主线程（`32-worldbox-mcp:.../MainThreadDispatcher.cs:25-40` 的教训）。
+12. **共享可变缓存跨线程读/写** — 现象：偶发崩溃/读到半成品/非确定。代表证据：`12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:126-130,1205-1210`（主线程读、寻路线程写、`catch(Exception ignored)`）；`05-stella-dei` 写-写竞争。规避：发布式只读副本/双缓冲；网络/文件阻塞 I/O 离主线程（`32-worldbox-mcp:mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:25-40` 的教训）。
 13. **预测随机不共享/每 tick 无条件 Dirty**（若未来做预测/状态同步）— 现象：mispredict、随机位置跳动、网络流量爆炸。代表证据：`15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:543,433`；`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:436-448`。规避：共享随机按 `NetEntity+tick` 播种；值变才 `Dirty`、字段级 `DirtyField`。
 14. **把“同步全局种子/全量状态”当默认，不写反作弊与限流说明** — 现象：公开房被改内存看全图/刷包。代表证据：Mindustry 握手校验链（封禁/IP/UUID/版本/Mod/白名单，`reports/12-mindustry/DEEP_DIVE_netcode_entityc.md` §2.2）；34 无服务端防作弊/无登录限流（SUMMARY 局限）。规避：明确合作向定位；公开服加意图校验、每玩家限速、payload 上限、内容哈希握手。
 
@@ -487,13 +492,13 @@ Q4 Mod 是否允许非确定性脚本？
 
 - **S1 主机迁移协议** — `Takeover{new_epoch, from_tick, new_host}`；按 `(applied_tick 最高, peer rank 最小)` 选新排序者；`seq` 续接；若未来状态同步则执行清理清单（id 高水位、AI、销毁队列、脏引用、随机计数）。参考：`synthesis/blueprint/research-multiplayer-mod-llm.md` §2.5；`34-worldbox-multiplayer:GameHooks.cs:786-861`。工作量：中；风险：epoch/seq 不一致（34 的实锤缺口）。
 - **S2 弹性时间与流控** — `FlowControl{backlog_ticks}`、`net.elastic=true`、`max_lag_ticks=10` 后暂停等齐；`commit_tick` 按 tick 定时。参考：Widelands `NetworkTime`（`reports/13-widelands/DEEP_DIVE_economy_lua_network.md` §3.4）、Alice 30/90 天。工作量：小–中；风险：高倍速下令延迟体感差（用本地笔刷预览缓解）。
-- **S3 状态同步/观战接口预留（不实现预测回滚）** — `Delta`/`Change`、`SyncObject` trait、PVS 接口、`InterpBuffer` 式插值；仅当 `state-sync only` 房间或观战启用。参考：`14-space-station-14:.../CVars.cs:287-300`、`16-veloren:server/src/sys/entity_sync.rs:246-298`、`12-mindustry:.../EntityIO.java:131-231`。工作量：大（P3）；风险：不要提前做，避免拖累 P2。
+- **S3 状态同步/观战接口预留（不实现预测回滚）** — `Delta`/`Change`、`SyncObject` trait、PVS 接口、`InterpBuffer` 式插值；仅当 `state-sync only` 房间或观战启用。参考：`14-space-station-14:RobustToolbox/Robust.Shared/CVars.cs:287-300`、`16-veloren:server/src/sys/entity_sync.rs:246-298`、`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:131-231`。工作量：大（P3）；风险：不要提前做，避免拖累 P2。
 - **S4 回放含外部输入/LLM 录制** — `ExternalInput` 段 + 录制键 `blake3(task+schema+模板+规范化上下文+模型+参数)`；`Narrative` 不进 `world_hash` 但进存档/回放包。参考：`synthesis/blueprint/research-multiplayer-mod-llm.md` §4.5、§5.1。工作量：中；风险：录制与重放漂移。
 - **S5 观战/分享** — 只读快照 + 命令流 + 叙事记录；分享码/房间列表可后置。参考：`34-worldbox-multiplayer` 房间/4 位码（`RoomManager.cs:69-77`）、`21-sandspiel` 内容寻址分享（`functions/src/index.ts:138-139`，仅思路）。工作量：小–中；风险：隐私/内容审核。
 
 **Nice（P3 或按需）**
 
-- **N1 预测回滚** — 不采用；若未来动作向子玩法再立项（`15-ss14-docs:.../prediction-guide.md`）。
+- **N1 预测回滚** — 不采用；若未来动作向子玩法再立项（`15-ss14-docs:src/en/ss14-by-example/prediction-guide.md`）。
 - **N2 兴趣管理 PVS** — 仅状态同步/观战（SS14/Veloren 参数）。
 - **N3 分块增量快照** — 大世界（>2048²）或频繁重连时，把快照按 32×32 块分片并支持断点续传（Mindustry `WorldStream`/34 分块思路）。
 - **N4 房间/大厅/分享码** — `34-worldbox-multiplayer` 的 4 位码（非全数字避开大厅）、SHA-256 房密、角色 King>Admin>Player。
@@ -600,7 +605,7 @@ Q4 Mod 是否允许非确定性脚本？
 - **Mindustry 未核验项**：`ConnectPacket` 的 CRC 读写不对称（DEEP_DIVE §2.3 标 `[推断]`，本快照源码读写不对称，需实际构建产物核验）；`ControlPathfinder` 跨线程写为 SUMMARY/REPORT 转述；`EntityGroup.fixedUpdate` 无调用为 grep 结论。
 - **SS14 回放文件性质**：是否为消息重放而非确定性重算未验证（`reports/14-space-station-14/SUMMARY.md` 局限），故本专题不把 SS14 回放当命令回放证据。
 - **覆盖薄弱项目**：`19-citybound` 的 kay 网络库源码不在仓库（回合/批消息细节来自使用侧归纳，`reports/19-citybound/REPORT.md:569-578`）；`05-stella-dei`、`21-sandspiel`、`22-sands-of-rust`、`24-alien` 仅有“无网络/不可复现”反面证据，未提供联机实现；`28-cultivation-world-sim`、`29-phos`、`30-worldbox-llm` 无网络层；`25-fantasy-map-generator`、`26-worldengine`、`27-neighborly`、`37-procgen-links` 无网络内容；`w04-widelands-site` 的 ClientServerDesign 等官网页面仅作二手佐证。
-- **推断项**：`synthesis/blueprint/research-multiplayer-mod-llm.md` 的 `net.*` 默认值（`D=2`、`H=50`、`max_lag_ticks=10`、`snapshot_max_bytes=512 MiB`）为设计建议而非实测最优；`net.elastic` 在 10 Hz 自研内核下的手感未验证；`content_hash` 握手与 Mod 策略（strict/display_only）为设计裁决，无项目直接实现。
+- **推断项**：`synthesis/blueprint/research-multiplayer-mod-llm.md` 的 `net.*` 默认值（`D=2`、`state_hash_ticks=50`、`world_hash_ticks=400`、`max_lag_ticks=10`、`snapshot_max_bytes=512 MiB`）为设计建议而非实测最优；`net.elastic` 在 10 Hz 自研内核下的手感未验证；`content_hash` 握手与 Mod 策略（strict/display_only）为设计裁决，无项目直接实现。
 - **后续核验建议**：在 `wb_headless` 原型里实测 1024² 世界快照体积/传输耗时、`D=2` 在 10×/100× 倍速下的命令延迟、`.wbd` 证据包离线复现成功率；用 `wb_headless replay --compare` 对拍双实例与多线程；补一份 Widelands `RNG::write_state`/`SyncEntry` 的逐字节核对。
 
 ## 详实附录索引

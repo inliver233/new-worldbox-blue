@@ -13,6 +13,7 @@
 4. 不改写他人分支；已推送历史不回退（回滚规则见 §8）。
 5. 合并后必须重跑全量门禁（fmt / clippy / test --locked）并留记录；任何一步失败即停、不推送、按 §8 处理。
 6. 合并报告落盘 `synthesis/ops/merge-<branch>-<YYYY-MM-DD>.md`，并同步更新 `synthesis/ops/game_merge_status.md`。
+7. **仓库 URL 口径（2026-12-17 主进程裁决）**：`game/Cargo.toml` 的 `[workspace.package] repository` 正确值为 **`https://github.com/inliver233/new-worldbox-game.git`**（game 仓独立于 new-worldbox-blue）。若子进程/并行任务再次在主仓库工作区写入其他 `repository` 值（如 `new-worldbox-blue` 或去掉 `.git` 的变体），一律以 `new-worldbox-game.git` 为准覆盖，单独 `chore:` 提交并推送、在报告中记录；合并非本任务产生的脏文件前先暂存（stash）并记录，不混入合并提交；已废弃的 stash 及时 drop。
 
 ## 1. 触发输入（主进程 SendMessage）
 
@@ -98,7 +99,9 @@ cargo test --workspace --locked
 - 任一失败：**不推送**；判断是否冲突解决引入。若合并提交错误 → `git reset --hard <prev>`（仅本地 main，未推送时合法）或修小问题后 `--amend`；复杂问题保留现场并回报主进程。
 - 可选（主进程要求时）：按 main profile 复测分支 `docs/*_REPORT.md` 所述 bench 并更新报告/结果（如审校 P1 为「合并后复测基准」项，在报告中注明为合并后待办）。
 
-## 6. 推送与里程碑 tag
+## 6. 推送与里程碑 tag（U35/D35：合并门禁通过后**必须**推送）
+
+**强制规则（U35/D35，2026-12-17 主进程追加）**：每次合并并门禁通过后，**必须**立即用 `bash workspace/scripts/push_game_github.sh` 推送游戏仓；不允许只合并不推送。文档仓（`参考项目` → `new-worldbox-blue`）由 state-steward 负责推送，merge runner 不推文档仓。
 
 推送（在参考项目目录或任意目录均可，脚本使用绝对路径推导）：
 
@@ -108,7 +111,18 @@ bash workspace/scripts/push_game_github.sh
 ```
 
 - 脚本把 `game` 的 `HEAD` 推到 `https://github.com/inliver233/new-worldbox-game.git` 的 `main`，输出 `[push-game] <hash> -> inliver233/new-worldbox-game main`。
-- 若需推送 tag：`bash workspace/scripts/push_game_github.sh --tags`（或 `git -C game tag <tag> && bash workspace/scripts/push_game_github.sh --tags`）；标签必须是简单注解/轻量 tag，不打到未推送的提交上。
+- token 来源：`E:/新worldbox项目调查/.secrets/gh_token.txt`（由脚本内部读取；绝不写入任何文件/日志/提交信息/`.git/config`，不得 `echo`/`cat` 到终端）。
+- 若需推送 tag：`bash workspace/scripts/push_game_github.sh --tags`（或 `git -C game tag <tag> && bash workspace/scripts/push_game_github.sh --tags`）；标签必须是轻量 tag，不打到未推送的提交上。
+- **推送后必须核对远端 main hash 与本地一致**（在报告记录 `remote main = <hash>`）：
+
+```bash
+GH_TOKEN="$(cat "E:/新worldbox项目调查/.secrets/gh_token.txt")"
+export https_proxy="${HTTPS_PROXY:-http://127.0.0.1:7892}" http_proxy="${HTTP_PROXY:-http://127.0.0.1:7892}"
+git ls-remote "https://x-access-token:${GH_TOKEN}@github.com/inliver233/new-worldbox-game.git" refs/heads/main | awk '{print $1}'
+git -C "E:/新worldbox项目调查/game" rev-parse HEAD
+# 两者必须相等；若不等，排查后重推，报告中如实记录
+```
+
 - 失败排查：代理 `http://127.0.0.1:7892` 是否可用、token 文件是否存在（`E:/新worldbox项目调查/.secrets/gh_token.txt`）；**不得**把 token 打印到终端或日志。
 
 里程碑 tag 规则（game repo，单一维护者顺序推进）：
@@ -124,8 +138,9 @@ bash workspace/scripts/push_game_github.sh
 | `impl-i6` | I6 完整：世界生成/生态/生命/经济/政治/天气/叙事/音频/内容包 与玩法闭环 |
 
 - tag 格式：轻量 tag 指向当次合并后的 main `HEAD`；命名严格用 `impl-iN`。
-- 打 tag 时必须在合并报告记录 `tag -> commit`，并在推送命令中带 `--tags`。
-- 仅在「该里程碑全部计划分支均已合入且门禁通过」或主进程明确指示时打 tag；中间合并**不打**里程碑 tag。
+- 每次合并的检查点 tag（自 2026-12-17 起主进程指示）：`impl-<task>-v1`（如 `impl-i2-wbdata-v1`、`impl-i5-wbrender-v1`、`impl-i3-wbnarrative-v1`），指向该次合并提交，随 `--tags` 推送，并在报告中记录 `tag -> commit` 与远端 tags 核对。
+- 打合并 tag 时必须在合并报告记录 `tag -> commit`，并在推送命令中带 `--tags`。
+- 仅在「该里程碑全部计划分支均已合入且门禁通过」或主进程明确指示时打里程碑 `impl-iN` tag；中间合并只打 `impl-<task>-v1` 检查点 tag（主进程指示例外除外）。
 
 ## 7. 合并后清理与 worktree 保留规则
 
@@ -157,7 +172,7 @@ bash workspace/scripts/push_game_github.sh
 - 指令来源（主进程批准）与时间；分支名、branch commit、合并前 main hash、合并提交 hash、合并后 main hash。
 - 预检结果（C1–C6）、冲突文件与解决方式（若有）。
 - 门禁命令与结果：`fmt` exit、`clippy` exit、`test --workspace --locked` 的 passed/ignored/failed 计数与关键套件计数、耗时。
-- 推送结果（`[push-game] <hash> -> ... main`，含是否带 `--tags`）；里程碑 tag（如打）。
+- 推送结果（`[push-game] <hash> -> ... main`，含是否带 `--tags`）；**远端 main hash 核对（`git ls-remote` 结果须等于本地 merge commit）**；里程碑 tag（如打：tag 名 → commit，并注明已推送）。
 - 清理动作（worktree remove / branch -d）与保留项。
 - 合并后待办（如审校遗留的「合并后复测基准并更新报告」、P2 登记）。
 - 回滚锚点：`prev main = <hash>`。

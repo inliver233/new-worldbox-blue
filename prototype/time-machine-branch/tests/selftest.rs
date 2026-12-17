@@ -193,8 +193,15 @@ fn t10_bookmark_navigation_boundaries() {
     let last = t.bookmarks.last().unwrap().tick;
     assert!(next_bookmark(t, 0).is_some());
     assert_eq!(next_bookmark(t, first).unwrap().tick, first);
-    assert!(prev_bookmark(t, 0).is_none());
+    // 书签含 tick 0 编年史事件：first == 0 时 prev(0) 即首书签；否则 first-1 无书签
+    if first == 0 {
+        assert_eq!(prev_bookmark(t, 0).unwrap().tick, 0);
+    } else {
+        assert!(prev_bookmark(t, first - 1).is_none());
+        assert_eq!(prev_bookmark(t, first).unwrap().tick, first);
+    }
     assert_eq!(prev_bookmark(t, last).unwrap().tick, last);
+    assert!(next_bookmark(t, last + 1).is_none());
     assert!(next_bookmark(t, T_TICKS + 1).is_none());
     assert!(bookmarks_in_range(t, T_TICKS + 5, T_TICKS + 10).is_empty());
     assert!(events_in_range(t, 9999, 10000).is_empty());
@@ -215,7 +222,7 @@ fn t30_clean_script_zero_commands() {
     let r = scrub(&t, 250);
     assert!(r.hash_ok);
     assert_eq!(r.steps, 50);
-    let base = load_kf(100);
+    let base = load_snapshot(&t.keyframe_at(100).unwrap().blob).unwrap();
     let mut sb = create_sparse_branch(&base, tl_key_hash(&t, 100), 5, "clean", None).branch;
     evolve_world(&mut sb.world, 200, ScriptKind::Clean);
     sb.refresh_delta(&base, Vec::new());
@@ -303,12 +310,15 @@ fn t14_branch_same_cmds_matches_main_content() {
     assert_eq!(run.state_hashes.len(), 301);
     assert_eq!(sb.world.state_hash(), t.ticks[599].state_hash);
     let main600 = load_kf(600);
+    // 内容等价看 base_state_hash；world_hash 含身份（world_id/branch_id），分支必然不同
     assert_eq!(sb.world.base_state_hash(), main600.base_state_hash());
-    assert_eq!(sb.world.world_hash(), main600.world_hash());
-    // 稀疏恢复后一致
+    assert_ne!(sb.world.world_hash(), main600.world_hash());
+    assert_eq!(sb.world.state_hash(), main600.state_hash());
+    // 稀疏恢复后一致（恢复出的分支身份与分支自身一致、内容与主线 600 一致）
     sb.refresh_delta(&base, run.commands);
     let (rw, _) = restore_sparse_cold(&t.keyframe_at(300).unwrap().blob, &sb.meta_bytes, &sb.delta_bytes).unwrap();
-    assert_eq!(rw.world_hash(), main600.world_hash());
+    assert_eq!(rw.world_hash(), sb.world.world_hash());
+    assert_eq!(rw.base_state_hash(), main600.base_state_hash());
 }
 
 #[test]
@@ -350,12 +360,16 @@ fn t16_sparse_delta_equals_full_snapshot() {
     assert_eq!(cold.state_hash(), sb.world.state_hash());
     let warm = restore_sparse_warm(&base, &sb.meta_bytes, &sb.delta_bytes).unwrap();
     assert_eq!(warm.world_hash(), sb.world.world_hash());
-    // 稀疏增量远小于全量快照
-    let full = create_full_branch(&base, 40, "if", Some(kf.world_hash));
-    assert!(sb.extra_bytes() < full.branch.extra_bytes() / 2, "sparse {} vs full {}", sb.extra_bytes(), full.branch.extra_bytes());
-    // 全量分支恢复也一致
-    let full_restored = full.branch.restore().unwrap();
+    // 全量快照（同一终点状态 save→load）恢复也一致
+    let full_blob = save_snapshot(&sb.world);
+    let full_restored = load_snapshot(&full_blob).unwrap();
+    assert_eq!(full_restored.world_hash(), sb.world.world_hash());
     assert_eq!(full_restored.state_hash(), sb.world.state_hash());
+    assert_eq!(full_restored.base_state_hash(), sb.world.base_state_hash());
+    // 稀疏增量远小于全量快照（meta + 全量 blob）
+    let full = create_full_branch(&base, 40, "if", Some(kf.world_hash));
+    assert_eq!(full.branch.meta_bytes.len(), sb.meta_bytes.len());
+    assert!(sb.extra_bytes() < full.branch.extra_bytes() / 2, "sparse {} vs full {}", sb.extra_bytes(), full.branch.extra_bytes());
 }
 
 #[test]
@@ -394,8 +408,10 @@ fn t18_cow_restore_equals_full() {
     let rw = restore_cow_cold(&kf.blob, &cb.meta_bytes, &cb.dirty_bitmap, &cb.owned_chunks, &cb.tail, &cb.edelta_bytes).unwrap();
     assert_eq!(rw.world_hash(), cb.world.world_hash());
     assert_eq!(rw.state_hash(), cb.world.state_hash());
-    // 每块 64 KiB raw
-    assert_eq!(cb.owned_chunk_count() * CHUNK_BYTES, cb.owned_chunks.iter().map(|(_, b)| b.len()).sum::<usize>());
+    // 每块 64 KiB raw（16 平面 × 4096 B）
+    assert_eq!(CHUNK_RAW_BYTES, 64 * 1024);
+    assert_eq!(cb.owned_chunk_count() * CHUNK_RAW_BYTES, cb.owned_chunks.iter().map(|(_, b)| b.len()).sum::<usize>());
+    assert_eq!(cb.extra_bytes(), cb.meta_bytes.len() + cb.dirty_bitmap.len() + cb.owned_chunks.len() * CHUNK_RAW_BYTES + TAIL_BYTES + cb.edelta_bytes.len());
 }
 
 #[test]

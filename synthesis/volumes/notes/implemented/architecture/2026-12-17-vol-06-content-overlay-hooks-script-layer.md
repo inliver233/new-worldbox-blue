@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-**按 R0 v0.2（`CONTRACTS-R0.md`，唯一权威，行内以 `〔R0:…〕` 引用）采用：RON 强类型原型库（`wb_data`，名称冻结〔R0:C-03/CRATE-03〕）+ 阶段 0–5 加载管线 + 显式继承与闭集 Patch + 加载期强校验与未读字段审计 + 三分哈希；Mod 走数据 overlay + 受控钩子 H01–H19（`HookHost`/`HookId`〔R0:C-03/TYPE-19〕）+ 事务式启用 + 版本四层 + 段 20 `mod_data`（〔R0:C-03/SAVE-20〕）+ 段 17 `mods`/段 19 `patches`；拒绝 Harmony/私有成员反射/运行期热编译；不承诺运行期卸载；脚本层按 I-01 方案 B，`wb_script` 保留名、不创建（13 active + 1 reserved），WASM 脚本化 Mod 运行时 deferred（P3 可选、`wasmi` 默认/`wasmtime` 仅离线）。**
+**按 R0 v0.3.1（`CONTRACTS-R0.md`，唯一权威，行内以 `〔R0:…〕` 引用）采用：RON 强类型原型库（`wb_data`，名称冻结〔R0:C-03/CRATE-03〕）+ 阶段 0–5 加载管线 + 显式继承与闭集 Patch + 加载期强校验与未读字段审计 + 三分哈希；Mod 走数据 overlay + 受控钩子 H01–H19（`HookHost`/`HookId`〔R0:C-03/TYPE-19〕）+ 事务式启用 + 版本四层 + 段 20 `mod_data`（〔R0:C-03/SAVE-20〕）+ 段 17 `mods`/段 19 `patches`；拒绝 Harmony/私有成员反射/运行期热编译；不承诺运行期卸载；脚本层按 I-01 方案 B，`wb_script` 保留名、不创建（13 active + 1 reserved），WASM 脚本化 Mod 运行时 deferred（P3 可选、`wasmi` 默认/`wasmtime` 仅离线）。**
 
 ### 1. 原型库与加载管线
 
@@ -30,7 +30,7 @@ Status: implemented
 ### 4. 规则 DSL 与脚本层（I-01）
 
 - `RuleDef{ id, on: Trigger, when: Condition, then: [Effect], priority, weight: Q12, cooldown, tags, source }`；`Trigger/Condition/Effect` 枚举、标签、参数域以 **`wb_data::dsl::atoms` 为单一真源（M-04）**，`RuleDef`、LLM 候选、编辑器/文档 schema 均由此派生（〔R0:C-03/CRATE-03〕）；`Chance(p)` 走 `stream(seed, SystemId::PLANNING, subject, tick, salt_tag)`（规则/效用求值在阶段 4 `PLANNING`〔R0:C-02/SYS-0030〕，确定性）；**I-02 B0**：权重/效用/参数系数由离线工具调优后固化为可读 RON 表（`wb_data` 的 `weights.ron`，5–32 维线性权重），运行时纯 Rust 确定性求值并可输出可解释"理由"，无新 crate；B1/C deferred、D rejected（〔R0:R0-DEC-12〕）；`Derived` 模板在加载期展开为扁平 `CompiledRule` 数组；同事件多规则按 `priority` 降序、`(rule_id, subject_id, target_id)` 升序稳定排序；规则只发 `Effect`，不直接写世界；与 LLM 合法动作清单同源（`research-content-creature-rules.md` §3；`13-widelands` `ProductionProgram` 的"数据解析为强类型动作"思想）。
-- **I-01 裁决**：方案 B adopted（数据 DSL + Mod overlay + `wb_api` 中 `Observation/Intent/HookHost` 等纯类型与 H01–H19 订阅点预留）；C-lite deferred（`wb_script` 保留名、不创建、不公开 ABI、不承诺兼容；重访需同时满足：P1 闭环稳定且 DSL schema v1 冻结、出现 ≥5 个 DSL 无法表达的真实用例、`prototype/script-bench` 证明 0.2–0.4 ms / 4 ms 预算内且确定性可验证、有 6–9 人周独立排期）；D 后置（8–16 人周起）；**WASM 脚本化 Mod 运行时 deferred**：P3 若重访通过，默认 `wasmi`，`wasmtime` 仅作离线评估/基准工具（〔R0:C-03/CRATE-06〕〔R0:C-02/SYS-0004〕〔R0:C-04/BUD-SCRIPT〕〔R0:C-04/GATE-13〕〔R0:R0-DEC-03〕）。
+- **I-01 裁决**：方案 B adopted（数据 DSL + Mod overlay + `wb_api` 中 `Observation/Intent/HookHost` 等纯类型与 H01–H19 订阅点预留）；C-lite deferred（`wb_script` 保留名、不创建、不公开 ABI、不承诺兼容；重访需同时满足：P1 闭环稳定且 DSL schema v1 冻结、出现 ≥5 个 DSL 无法表达的真实用例、`prototype/script-bench` 已实测 EV-P25–P28（`[原型未迁移]`；0.4 ms 仅 M-05 P3 条件预留，当前 `BUD-SCRIPT=0`）且确定性可验证、有 6–9 人周独立排期）；D 后置（8–16 人周起）；**WASM 脚本化 Mod 运行时 deferred**：P3 若重访通过，默认 `wasmi`，`wasmtime` 仅作离线评估/基准工具（〔R0:C-03/CRATE-06〕〔R0:C-02/SYS-0004〕〔R0:C-04/BUD-SCRIPT〕〔R0:C-04/GATE-13〕〔R0:R0-DEC-03〕）。
 - **五条硬约束（C-04 冻结）**：脚本只扩展四类（条件纯函数/权重数据/事务内可回滚 Effect/元数据注册）；不进每 tick 核心循环；不改世界、不持实体引用；只读快照 + 派生 RNG + 限时限调用沙箱 + 降级；VM 选型只做离线评估。
 
 ### 5. Mod 启用、钩子与治理
@@ -42,7 +42,7 @@ Status: implemented
 - 资源覆盖 VFS（base→依赖→Mod，记录来源）、配置默认值单一源 + 宽松转换/夹取 + 原子保存、本地化扁平键缺键告警、素材/许可台账（`art_manifest.json`+`CREDITS.csv`+`LICENSES/`，外部素材 100% 登记；商业游戏素材禁提取/描摹/重绘；AI 辅助产物须限色重绘并登记 `ai_assisted`）。
 - 生态治理（P3）：串行下载队列 + 超时/失败退订、目录分页上限、信任分级、AI 内容披露、多人 `mod_policy`。
 
-**锚点**：`synthesis/blueprint/CONTRACTS-R0.md` v0.2（〔R0:C-03/CRATE-03/06/07〕〔R0:C-03/TYPE-15/19〕〔R0:C-03/SAVE-17/19/20〕〔R0:§3.1.1〕〔R0:R0-DEC-03/04/12〕）；`synthesis/themes/13-data-driven-modding-reverse.md` §C1–C16、F1–F6、P1–P8；`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`；`synthesis/CONFLICT_ADJUDICATION.md` C-04/D-09/§E；`synthesis/blueprint/research-content-creature-rules.md` §2.3–2.6、§3；`synthesis/blueprint/research-multiplayer-mod-llm.md` §3；`18-cataclysm-dda:src/generic_factory.h:245-286`、`flexbuffer_json.cpp:249-288`；`14-space-station-14:Content.YAMLLinter/Program.cs:81-108`、`EntityPrototype.cs:140-157`；`33-zhulu-rebuild:Scripts/Adapters/DegenerateCityGuardPatch.cs:9-16`；`31-neomodloader:services/InstalledMod.cs:76-85`、`ModEnablePlan.cs:5-20`；`12-mindustry:annotations/.../EntityIO.java:47-123`；`w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-16`。
+**锚点**：`synthesis/blueprint/CONTRACTS-R0.md` v0.3.1（〔R0:C-03/CRATE-03/06/07〕〔R0:C-03/TYPE-15/19〕〔R0:C-03/SAVE-17/19/20〕〔R0:§3.1.1〕〔R0:R0-DEC-03/04/12〕）；`synthesis/themes/13-data-driven-modding-reverse.md` §C1–C16、F1–F6、P1–P8；`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`；`synthesis/CONFLICT_ADJUDICATION.md` C-04/D-09/§E；`synthesis/blueprint/research-content-creature-rules.md` §2.3–2.6、§3；`synthesis/blueprint/research-multiplayer-mod-llm.md` §3；`18-cataclysm-dda:src/generic_factory.h:245-286`、`flexbuffer_json.cpp:249-288`；`14-space-station-14:Content.YAMLLinter/Program.cs:81-108`、`EntityPrototype.cs:140-157`；`33-zhulu-rebuild:Scripts/Adapters/DegenerateCityGuardPatch.cs:9-16`；`31-neomodloader:services/InstalledMod.cs:76-85`、`ModEnablePlan.cs:5-20`；`12-mindustry:annotations/.../EntityIO.java:47-123`；`w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-16`。
 
 **适用边界**：纯数据 Mod 与闭集规则 DSL 覆盖首版 80% 需求；需要任意逻辑的扩展在 DSL 表达力不足且满足 I-01 重访条件前一律不做；WASM（P3）只作可选评估；多人严格房要求所有端 `content_hash`/`rule_hash` 一致。存档/回放耦合见 [存档/回放/外部输入契约](2026-12-17-vol-06-save-replay-external-input.md)。
 
@@ -50,7 +50,7 @@ Status: implemented
 
 **备选 1：闭集规则 DSL 之外直接上 Lua/运行时 C#/Harmony/私有反射（NeoModLoader/Porcupine 路线）。** 最强论据：表达力最强、在闭源 WorldBox 上几乎做出了完整扩展面（清单/依赖/资源覆盖/UI/本地化/配置/Workshop，`31-neomodloader` 约 283 文件 31 MB）；Porcupine 的 MoonSharp Lua + Mono.CSharp 运行时编译与 `oxygen_generator` 零 C# 家具也证明组件+脚本可行；Mindustry 的 Rhino JS 逻辑块 VM 证明按方块计费的 VM 可行。否定理由：① 无沙箱/任意代码执行、宿主一更新私有成员改名即碎；② 不能卸载、热替换引用失效、静态状态与闭包不可序列化；③ 规则结果不可哈希、不可回放；④ I-01 裁决在 C-04 约束下与数据 DSL 能力重叠且预算（脚本硬上限 0.4 ms）紧张；故拒绝为自研主路径，闭源宿主路线仅作移植期观测/兼容参考。
 
-**备选 2：直接上 WASM 沙箱脚本（Veloren 式 WIT component / wasmtime fuel）。** 最强论据：可保证确定性（整数/定点、fuel、禁 WASI fs/net/env、模块哈希进 `rule_hash`）、多语言作者、安全边界清晰；`16-veloren:common/state/src/plugin/module.rs:33-41` 已有先例，作者也建议"等核心 API 稳定后再上"。否定理由：核心 API/schema 尚未冻结；工具链/状态导出导入/ABI 治理成本高；I-01 将其列为重访条件之一（`prototype/script-bench` 尚不存在）；故保留为 P3 可选评估，不建 crate、不公开 ABI。
+**备选 2：直接上 WASM 沙箱脚本（Veloren 式 WIT component / wasmtime fuel）。** 最强论据：可保证确定性（整数/定点、fuel、禁 WASI fs/net/env、模块哈希进 `rule_hash`）、多语言作者、安全边界清晰；`16-veloren:common/state/src/plugin/module.rs:33-41` 已有先例，作者也建议"等核心 API 稳定后再上"。否定理由：核心 API/schema 尚未冻结；工具链/状态导出导入/ABI 治理成本高；I-01 将其列为重访条件之一（`prototype/script-bench` 已实测 EV-P25–P28、`[原型未迁移]`，当前 `BUD-SCRIPT=0`）；故保留为 P3 可选评估，不建 crate、不公开 ABI。
 
 **备选 3：YAML/JSON 文本 + 整份覆盖 + 宽松校验（SS14/CDDA 的加载侧形态）。** 最强论据：SS14 用 YAML 多父继承 + partial 覆盖支撑 11,537 原型并有 YAMLLinter 全量校验；CDDA 用 JSON + `generic_factory` 延迟继承 + 未读字段审计支撑长期演进；DwarfCorp 用 424 个 JSON 内容库 + Mod 优先覆盖。否定理由：① 本作是 Rust/Bevy，`serde` 对 RON 一对一、枚举变体与 `deny_unknown_fields` 更直接；② 宽松默认与"失败仍注册"是项目群高频坑（Porcupine、Gaia Maker、Rim-rs）；③ 只抄其"延迟继承 + 统一工厂 + 未读审计 + partial 思想"，不抄 YAML/宽容默认；故 RON 主格式、严格默认、`--mods.lax` 仅作作者调试档且禁入严格房。
 

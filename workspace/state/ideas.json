@@ -68,26 +68,46 @@
       "id": "I-07",
       "slug": "world-seed-dsl",
       "title": "世界种子/程序化种子 DSL",
-      "status": "exploring",
+      "status": "adopted_B_staged",
       "files": "synthesis/ideas/I-07-world-seed-dsl/",
-      "note": "新增于 2026-12-17 20:4x；尚无 verdict"
+      "note": "verdict-done：采纳 B 分阶段——P0 SeedShare v2 完整参数卡（立即做，零契约改动）；P1 WorldSeedDoc + 闭集校验 + RulePack + Genesis + 本地种子库（需 R0 v0.4 小幅增量）；P2 可选 D-lite/每日种子/回执/搜索（默认关）；C 脚本 DSL 延后；LLM 自由生成种子驳回",
+      "debate": "synthesis/ideas/I-07-world-seed-dsl/debate.md",
+      "exploration": "synthesis/ideas/I-07-world-seed-dsl/exploration.md",
+      "verdict": "synthesis/ideas/I-07-world-seed-dsl/verdict.md",
+      "verdict_at": "2026-12-17T13:02:00.855Z"
     },
     {
       "id": "I-08",
       "slug": "evolution-lab",
       "title": "演化实验室",
-      "status": "exploring",
+      "status": "adopted_B_staged",
       "files": "synthesis/ideas/I-08-evolution-lab/",
-      "note": "新增于 2026-12-17 20:4x；尚无 verdict"
+      "note": "verdict-done：采纳 B 分阶段——P0 只读观察台（Evolution Observatory，可立即做）；P1 条件实验档（Sandbox Experiment Profiles，独立命名空间/存档，R0 v0.4 小幅增量）；P2 铸造器（Species Forge）延后门控；维持 EVO 默认关（默认开/开放演化驳回）",
+      "debate": "synthesis/ideas/I-08-evolution-lab/debate.md",
+      "exploration": "synthesis/ideas/I-08-evolution-lab/exploration.md",
+      "verdict": "synthesis/ideas/I-08-evolution-lab/verdict.md",
+      "verdict_at": "2026-12-17T13:03:57.297Z"
     },
     {
       "id": "I-09",
       "slug": "arena-programming",
       "title": "竞技场/编程对抗（PROGRESS）",
-      "status": "exploring",
+      "status": "adopted_partial_v2_gated",
       "files": "synthesis/ideas/I-09-arena-programming/",
-      "note": "新增于 2026-12-17 20:4x；尚无 verdict"
+      "note": "verdict-done：不进 V1 主线；采纳 P0 离线 spike（A-lite+B，共享 Arena IR，不建 crate/不排主线）；P1 五道门控通过后才进入 V2 候选实现（独立 wb_arena crate、8 条硬约束、确定性计数裁决、3 个新哈希角色进 R0 v0.4）；C（wasmi 脚本）延后；D 仅离线解说 P2；在线代理玩家/赛季/云排行驳回；本地 ELO/关卡/观战/社区数据包 P2",
+      "debate": "synthesis/ideas/I-09-arena-programming/debate.md",
+      "exploration": "synthesis/ideas/I-09-arena-programming/exploration.md",
+      "progress": "synthesis/ideas/I-09-arena-programming/PROGRESS.md",
+      "verdict": "synthesis/ideas/I-09-arena-programming/verdict.md",
+      "verdict_at": "2026-12-17T13:24:46.736Z",
+      "v2_gates": [
+        "V0/V1 可玩闭环已达成且稳定",
+        "R0 v0.4 已发布并明确竞技场类型/命名空间/哈希角色",
+        "闭集规则语言与内容沙箱通过审校（不复活 wb_script；若需 wasm 另行裁决）",
+        "性能配额/确定性回放/共享包内容哈希（3 个新哈希角色）通过测试与审校",
+        "U38/D38 分层与 U40/D40 可玩性门禁通过（独立 wb_arena crate，不污染 wb_sim/wb_world 主路径）"
+      ]
     }
   ],
-  "reconciled_at": "2026-12-17T12:51:03.717Z"
+  "reconciled_at": "2026-12-17T13:31:46.469Z"
 }

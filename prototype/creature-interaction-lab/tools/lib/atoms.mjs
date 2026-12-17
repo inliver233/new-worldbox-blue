@@ -208,6 +208,7 @@ export function extractStaticConstraints(rule) {
   };
   const mergeInto = (dst, src, negated = false) => {
     for (const t of src.reqTags) (negated ? dst.notTags : dst.reqTags).add(t);
+    for (const t of src.notTags) (negated ? dst.reqTags : dst.notTags).add(t);
     for (const g of src.anyTagGroups) dst.anyTagGroups.push(g);
     for (const b of src.biomes) dst.biomes.add(b);
     if (src.mythic === true) dst.mythic = true;
@@ -248,20 +249,20 @@ export function extractStaticConstraints(rule) {
         const branches = arg(node, 0)?.v ?? [];
         const tagSets = [];
         const acc = empty();
-        let allHaveTags = branches.length > 0;
+        let allPure = branches.length > 0;
         for (const c of branches) {
           const sub = visit(c, negated);
-          // Any 分支不强制子约束，仅当分支是纯 Tag 时形成 anyTagGroup
-          if (sub.reqTags.size > 0 && sub.reqTags.size === countPositiveTags(c)) {
+          // 分支必须是“纯正向 Tag 析取”才形成 anyTagGroup（不能含 Not/InBiome/其他约束）
+          if (isPurePositiveTagNode(c)) {
             tagSets.push([...sub.reqTags]);
           } else {
-            allHaveTags = false;
+            allPure = false;
             // 其余约束保守合并（不强制）
             if (sub.biomes.size) for (const b of sub.biomes) acc.biomes.add(b);
             if (sub.mythic === true) acc.mythic = true;
           }
         }
-        if (allHaveTags && tagSets.length) {
+        if (allPure && tagSets.length) {
           // 每个分支的 tag 集合构成一个析取组：任一分支的全部 tag 被满足即可
           if (tagSets.length === 1) for (const t of tagSets[0]) acc.reqTags.add(t);
           else acc.anyTagGroups.push(tagSets);
@@ -269,10 +270,11 @@ export function extractStaticConstraints(rule) {
         return acc;
       }
       case 'Not': {
-        const sub = visit(arg(node, 0), !negated);
+        // 正向求值内层，再翻转 tag 正/负约束（双重否定回到正向）；其余约束丢弃
+        const sub = visit(arg(node, 0), false);
         const res = empty();
-        // 否定只保留 tag 约束为“禁止 tag”；其余丢弃
         for (const t of sub.reqTags) res.notTags.add(t);
+        for (const t of sub.notTags) res.reqTags.add(t);
         return res;
       }
       case 'Tag': {
@@ -308,20 +310,16 @@ export function extractStaticConstraints(rule) {
         return r;
     }
   }
-  function countPositiveTags(node) {
-    // 统计一个条件节点里正向 Tag(...) 的个数（用于判断 Any 分支是否“纯 Tag 析取”）
-    let n = 0;
-    const walk = (x) => {
-      if (!x) return;
-      if (x.t === 'list') return x.v.forEach(walk);
-      if (x.t === 'enum' || x.t === 'str' || x.t === 'num') return;
-      const h = head(x);
-      if (h === 'Tag') n++;
-      else if (h === 'Not') return;
-      else if (h === 'All' || h === 'Any') (arg(x, 0)?.v ?? []).forEach(walk);
-    };
-    walk(node);
-    return n;
+  function isPurePositiveTagNode(node) {
+    // 纯正向 Tag 析取：Any([Tag(...), Tag(...), ...]) 或 单个 Tag(...)
+    if (!node || node.t === 'enum') return false;
+    const h = head(node);
+    if (h === 'Tag') return true;
+    if (h === 'Any' || h === 'All') {
+      const items = arg(node, 0)?.v ?? [];
+      return items.length > 0 && items.every(isPurePositiveTagNode);
+    }
+    return false;
   }
 
   const merged = visit(rule.when, false);
@@ -344,7 +342,7 @@ export function extractStaticConstraints(rule) {
 export function staticApplicability(rule, creatures) {
   const c = extractStaticConstraints(rule);
   const matches = (sp, reqTags, notTags, anyGroups, biomes, mythic, immune, isTarget) => {
-    for (const g of reqTags) if (!sp.tagSet.has(t)) return false;
+    for (const t of reqTags) if (!sp.tagSet.has(t)) return false;
     for (const t of notTags) if (sp.tagSet.has(t)) return false;
     for (const group of anyGroups) {
       // 组内为析取：任一 tag-set 全部命中即可

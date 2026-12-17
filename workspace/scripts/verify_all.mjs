@@ -562,7 +562,8 @@ function checkStateJson() {
 const STATE_CSV_SPECS = [
   { file: "directives.csv", headers: ["id", "date", "source", "summary", "implementation", "status"] },
   { file: "tasks.csv", headers: ["id", "phase", "title", "owner_type", "agent", "status", "output", "notes"] },
-  { file: "impl_tasks.csv", headers: ["id", "milestone", "title", "agent", "status", "output", "notes"] },
+  // impl_tasks.csv 自 2026-12-18 起采用 9 列规范表头（state steward 重写，见 synthesis/ops/state-steward-log.md）
+  { file: "impl_tasks.csv", headers: ["id", "milestone", "title", "agent", "status", "commit", "merge_commit", "evidence", "notes"] },
 ];
 
 function parseCsv(text) {

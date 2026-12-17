@@ -58,7 +58,7 @@
 
 | # | 铁律 | 裁决/依据 | 违反后的症状 |
 |---|---|---|---|
-| E1 | **L1 确定性是首版硬门禁**：同构建×同平台×同种子×同命令×同线程数→逐字节一致；1T vs 8T 亦一致为门禁子项；L2 跨平台、L3 全定点只做预留 | D-02；专题 12 D12-03；〔R0:C-04/GATE-03〕；`17-project-alice:tests/determinism_tests.cpp:95-119` | 回放/CI 哈希门禁失效，分叉无法定位 |
+| E1 | **`DetL1` 确定性是首版硬门禁**（旧称 L1）：同构建×同平台×同种子×同命令×同线程数→逐字节一致；1T vs 8T 亦一致为门禁子项；`DetL2` 跨平台、`DetL3` 全定点只做预留 | D-02；专题 12 D12-03；〔R0:C-04/GATE-03〕；`17-project-alice:tests/determinism_tests.cpp:95-119` | 回放/CI 哈希门禁失效，分叉无法定位 |
 | E2 | **逻辑只读 `tick`，倍速只多跑刻**；自动存档/冷却/定时事件/哈希采样挂 tick，不挂帧与墙钟 | D-02 补丁；专题 12 D12-04；〔R0:C-02/STAGE〕〔R0:R0-DEC-13〕；`13-widelands:src/logic/game.cc:878-881`（反例） | 10× 与 1× 同一 tick 状态不同，自动存档时机漂移 |
 | E3 | **随机统一 `wb_core::rng`**：默认无状态 `stream(seed, sys, entity, tick, salt)`；有状态 `Rng` 必入档；禁 `thread_rng/Math.random/SystemTime/Instant` 进模拟 | 专题 12 C12-02/A1；〔R0:C-02/HASH-01〕；`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-991`；`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-56` | 读档后续抽偏移、回放分叉、同分不同选 |
 | E4 | **排序/遍历显式全序**：`OrderKey=(tick, phase, priority, stable_id[, salt])`；顺序敏感集合用 `BTreeMap`/排序 `Vec`；禁 `HashMap::iter` 进模拟 | 专题 12 C12-03；〔R0:C-03/ID-04〕；`13-widelands:src/economy/economy.cc:856-878`；`06-rim-rs` `BTreeMap` 约束 | 跨机平局选到不同实体 |
@@ -271,18 +271,18 @@ pub fn world_hash(w: &World) -> [u8; 32] {
 | `C-03/SAVE-07` | 7 | `roster` | 名册热列 SoA＋冷页指针（`PersonId/AgentId`、位置、需求、动作、意图、Job 引用、flags、冷档案页表）；owner 05/06/20 | 变长，分页 | 是 | 是 | 冷热分离 |
 | `C-03/SAVE-08` | 8 | `kin_edges` | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/22 | 变长 | 是 | 是 | 旧"social"归此 |
 | `C-03/SAVE-09` | 9 | `custody_reservations` | 容器（`custody` 全量 `Item` 与 `Location`）＋预留额度表（原段 10 并入；`Reservation`、`ops` 按段 11）；owner 07 | 变长 | 是 | 是 | 配往返测试 |
-| `C-03/SAVE-10` | 10 | `chunks_state` | 每 `Chunk` 的模拟模式（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`active`；**不存**可重算的 `dirty` 位图；owner 02/03/13 | 变长（稀疏块表） | 是（模式/`last_tick` 影响积分结果） | 是 | D9/D12-08 积分等价性依赖 |
+| `C-03/SAVE-10` | 10 | `chunks_state` | 每 `Chunk` 的模拟模式（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`elem_backlog_cursor`、`coarse_backlog`、`active`；**不存**可重算的 `dirty` 位图；owner 02/03/13 | 变长（稀疏块表） | 是（模式/`last_tick` 影响积分结果） | 是 | D9/D12-08 积分等价性依赖 |
 | `C-03/SAVE-11` | 11 | `jobs_ops` | 工单状态机全字段（`Job/JobStep/phase/pre_reqs`）＋`ops` 窗口（`custody.ops`：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序）；owner 07 | 变长 | 是 | 是 | BL-C-23 段 26 作废，`ops` 归本段 |
 | `C-03/SAVE-12` | 12 | `beliefs` | `BeliefStore` 分页（个人所知）；owner 05/09 | 变长，冷段 | 是 | 是 | 观察者投影 |
 | `C-03/SAVE-13` | 13 | `outbox` | 待送消息（`deliver_at` 等）；owner 05/08 | 变长 | 是 | 是 | 进行中状态必入档 |
 | `C-03/SAVE-14` | 14 | `facts` | `Fact` 分页（按 `EventId` 升序）、事件账本、编年史索引（只存事实/索引；`Narrative` 文本不在此）；owner 12/22 | 变长，冷段 | 是（`Fact`/事件事实） | 是 | 事实与叙事分离 |
 | `C-03/SAVE-15` | 15 | `transport` | 路线、船只、在途 `Transfer`、商队；owner 08/09 | 变长 | 是 | 是 | 商队/贸易在途 |
-| `C-03/SAVE-16` | 16 | `world_state` | 子区：**16A** 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；**16B** 聚落与经济（`Settlement/Market/GoodMap/库存`）；**16C** 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/ScheduledOp/PowerState`）；**16D** 信仰与神话（`FaithState/Modifiers/Relics/Ruins/DoomRun`）；**16E** 可选世界规则；owner 08/21 | 变长，分区 | 是 | 是 | 天气/灾害/信仰必须能从 16C/16D 独立恢复 |
+| `C-03/SAVE-16` | 16 | `world_state` | 子区：**16A** 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；**16B** 聚落与经济（`Settlement/Market/GoodMap/库存`）＋**16B `ecology_state`**（`Ledger`/`corpses`/`meals`/`detritus_pool`，稀疏，入 `world_hash`；R0 v0.3.1 T-03）；**16C** 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/ScheduledOp/PowerState`）；**16D** 信仰与神话（`FaithState/Modifiers/Relics/Ruins/DoomRun`）；**16E** 可选世界规则；owner 08/21/12 | 变长，分区 | 是 | 是 | 天气/灾害/信仰必须能从 16C/16D 独立恢复 |
 | `C-03/SAVE-17` | 17 | `mods` | 已启用 Mod pin（`ModId/version/content_hash/enabled`）、加载拓扑序、依赖图、**SystemId 分配表（0x8000–0xFFFF）**；未知/禁用 Mod 的 pin 保留；owner 23 | 变长 | 否（由段 4 `content_hash` 单独门禁；模拟相关状态在段 20 登记槽入哈希） | 是 | 取代旧"段 12 mods" |
-| `C-03/SAVE-18` | 18 | `terrain` | 子区：**18A** 热层 `ChunkHot` 16 KiB/块（分块按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）；**18C** 元素层 `ElemChunk` 稀疏（独立分区）；**18D** `gen_version`、`gen_t`、`edit_log`（撤销页/编辑账本）、`warm_alloc`；owner 03/04/19 | 变长，分块压缩 | 是（18A/18B/18C 已分配部分＋`edit_log` 事实） | 是 | 1024² 热层 16 MiB 超 8 MiB 上限，压缩是必选前提（GAP-P13） |
+| `C-03/SAVE-18` | 18 | `terrain` | 子区：**18A** 热层 `ChunkHot` 16 KiB/块（分块按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）＋`Burns` 稀疏（`C-01/W-04`）；**18C** 元素层 `ElemChunk` 稀疏（独立分区；R0 v0.3.2 三子块 `ElemChunkRec`/`FieldBlockRec`/`BridgeRec`＋`HeatSources` 入 `world_hash`）；**18D** `gen_version`、`gen_t`、`edit_log`（撤销页/编辑账本）、`warm_alloc`、**`resources`**（`OreVein` 侧表，入 `world_hash`）、**`gen_meta`**（`WorldHeader` 生成参数，入 `data_hash`）；owner 03/04/12/19 | 变长，分块压缩 | 是（18A/18B/18C 已分配部分＋`edit_log` 事实＋`resources`） | 是 | 1024² 热层 16 MiB 超 8 MiB 上限，压缩是必选前提（GAP-P13） |
 | `C-03/SAVE-19` | 19 | `patches` | 已应用内容 patch 的来源/顺序/操作摘要/校验（`source_mod, patch_id, target_id, op_kind, content_hash`）；未知 patch 保留；不替代段 4 的最终 `content_hash`；owner 23 | 变长 | 否（最终数据由段 4 覆盖） | 是 | 取代旧"段 13 patches" |
 | `C-03/SAVE-20` | 20 | `mod_data` | `BTreeMap<ModId, ModData{schema_version:u32, state:BTreeMap<String, Vec<u8>>}>`；未知命名空间原样保留；owner 23 | 变长，分页 | 仅登记为"影响模拟"的键经注册槽进哈希；展示类不进 | 是 | `schema_version`＝旧文 `save_schema`；未知命名空间保留 |
-| `C-03/SAVE-21` | 21 | `narrative_log` | `Vec<NarrativeRecord{id, task, tick, locale, text, cited_fact_ids, prompt_hash, model, source}>`；owner 24 | 变长，冷段 | **否**（进整档校验，防读档后评语翻变） | 是 | 不进 `world_hash`；另算 `narrative_hash` |
+| `C-03/SAVE-21` | 21 | `narrative_log` | `Vec<NarrativeRecord{id, task, tick, locale, text, cited_fact_ids, prompt_hash, model, source}>`（严格等于 R0 SAVE-21）＋侧车 `briefs`/`meta`（24 章 `NarrativeLog`，待 R0 v0.4 登记，不进 `world_hash`、进 `file_hash`）；owner 24 | 变长，冷段 | **否**（进整档校验，防读档后评语翻变） | 是 | 不进 `world_hash`；另算 `narrative_hash` |
 | `C-03/SAVE-22` | 22 | `external_inputs` | 回放所需外部输入索引与内容：`{seq, tick, kind: Llm/Manual/Patch, prompt_hash, body}`；大体积可外置，段内保留 key 索引与路径校验；owner 24/14 | 变长，冷段 | 否 | 是 | `--llm-replay strict` |
 | `C-03/SAVE-FOOTER` | 尾 | `file_hash` | `blake3` 覆盖段 0–22（按文件顺序，含 TOC/段头/段体，不含 footer 自身）与文件长度；原段 19 校验迁此 | 固定尾 | 否 | 自身 | 取代旧"段 19 全文 blake3"与"checksums 段" |
 
@@ -1180,4 +1180,4 @@ pub fn apply(sim: &mut Sim, cmd: EditCmd) -> Receipt {
 
 > 版本：v1.0（2026-12-17）。本册为分册阶段产物；任何与 `CONFLICT_ADJUDICATION.md` 后续裁决不一致之处，以主进程裁决与蓝图最终章为准，并在 `synthesis/blueprint/INBOX.md` 登记。
 >
-> 修订记录（2026-12-18，final-signoff 机械同步）：`SAVE-08` owner 06/16→06/22；哈希覆盖表补 `C-01/INV-09` 全零规范化行；`HASH` 区分 `StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）；`H=50` 注明＝`StateHash` 间隔；`DetL1–3` 别名注；版本引用统一 R0 v0.3.1 / PB v1.1 / ledger v1.2。
+> 修订记录（2026-12-18，final-signoff 机械同步）：`SAVE-08` owner 改 06/22；哈希覆盖表补 `C-01/INV-09` 全零规范化行；`HASH` 区分 `StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）；联机 H 参数注明＝`StateHash` 间隔；`DetL1–3` 别名注；版本引用统一 R0 v0.3.1 / PB v1.1 / ledger v1.2。

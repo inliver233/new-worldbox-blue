@@ -1,0 +1,59 @@
+    Finished `release` profile [optimized] target(s) in 0.03s
+     Running unittests src\lib.rs (E:\rust\target-tm\release\build\time-machine-branch/2b11c6538b0c7078\out\time_machine_branch-2b11c6538b0c7078.exe)
+
+running 5 tests
+test blake3::tests::official_vectors ... ok
+test rng::tests::noise_bounded ... ok
+test rng::tests::splitmix_reference_vector ... ok
+test blake3::tests::incremental_matches_oneshot ... ok
+test rng::tests::xoshiro_reproducible ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (E:\rust\target-tm\release\build\time-machine-branch/35dde481e477d071\out\time_machine_branch-35dde481e477d071.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\selftest.rs (E:\rust\target-tm\release\build\time-machine-branch/3f672a7f41eba7d8\out\selftest-3f672a7f41eba7d8.exe)
+
+running 29 tests
+test t03_snapshot_corruption_version_truncation ... ok
+test t01_snapshot_roundtrip_world_hash ... ok
+test t22_keyframe_boundary_cases ... ok
+test t08_timeline_determinism_two_records ... ok
+test t10_bookmark_navigation_boundaries ... ok
+test t09_events_bookmark_index_queries ... ok
+test t06_scrub_from_nearest_keyframe ... ok
+test t19_branch_diff_no_meteor_vs_main ... ok
+test t02_snapshot_reencode_bytes_identical ... ok
+test t11_branch_identity_and_base_hash_equivalence ... ok
+test t15_branch_first_divergence_no_meteor ... ok
+test t18_cow_restore_equals_full ... ok
+test t07_scrub_deterministic_two_instances ... ok
+test t20_branch_diff_identical_is_empty ... ok
+test t17_sparse_delta_at_fork_empty_and_exact ... ok
+test t23_branch_from_non_keyframe_tick ... ok
+test t21_branch_diff_detects_extra_spawn ... ok
+test t29_meta_and_delta_roundtrip ... ok
+test t14_branch_same_cmds_matches_main_content ... ok
+test t12_branch_determinism_same_keyframe_same_cmds ... ok
+test t16_sparse_delta_equals_full_snapshot ... ok
+test t05_scrub_any_tick_matches_recorded ... ok
+test t27_world_hash_vs_base_hash_identity_sensitivity ... ok
+test t04_replay_all_matches_timeline ... ok
+test t25_multi_branch_same_keyframe_isolated ... ok
+test t13_branch_does_not_affect_main ... ok
+test t30_clean_script_zero_commands ... ok
+test t28_rle_terrain_roundtrip ... ok
+test t26_large_world_512_smoke ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+   Doc-tests time_machine_branch
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

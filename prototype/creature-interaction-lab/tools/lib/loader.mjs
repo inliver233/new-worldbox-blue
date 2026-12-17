@@ -20,6 +20,7 @@ import {
   strList,
   numList,
   tupleNums,
+  enumList,
   unwrapOption,
   isStruct,
   isTuple,
@@ -186,7 +187,7 @@ function normMyth(n) {
   const aura = unwrapOption(f.aura);
   return {
     altitude: tupleNums(f.altitude),
-    immune: strList(f.immune),
+    immune: enumList(f.immune),
     phases: num(f.phases, NaN),
     state_table: st && st.t === 'str' ? st.v : null,
     aura: aura && aura.t === 'str' ? aura.v : null,
@@ -251,11 +252,7 @@ function normalizeCreature(node, file, parseWarnings) {
     }
   }
   const per = fields(f.perception);
-  let senses = per.senses_layers;
-  let sensesLayers = [];
-  if (senses && senses.t === 'enum') sensesLayers = [senses.name];
-  else if (senses && senses.t === 'tuple' && senses.v.length === 1) sensesLayers = strList(senses);
-  else sensesLayers = strList(senses);
+  const sensesLayers = enumList(per.senses_layers);
 
   const arm = normArmor(f.armor);
   const lodClass = enumName(f.lod_class, null);
@@ -315,11 +312,7 @@ function normalizeCreature(node, file, parseWarnings) {
       };
     }),
     locomotion: {
-      layers: (() => {
-        const l = fields(f.locomotion).layers;
-        if (l && l.t === 'enum') return [l.name];
-        return strList(l);
-      })(),
+      layers: enumList(fields(f.locomotion).layers),
       walk: num(fields(f.locomotion).walk, NaN),
       run: num(fields(f.locomotion).run, NaN),
       swim: num(fields(f.locomotion).swim, NaN),
@@ -470,14 +463,62 @@ function parseFileCatching(file, parseFailures, preprocess) {
   }
 }
 
+function rewriteCountCompare(text) {
+  // `Count(AllIn(8, Tag("undead")), True) < 8` → `Count(AllIn(...), True, Lt(8))`
+  const cmp = { '>=': 'Ge', '<=': 'Le', '>': 'Gt', '<': 'Lt' };
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const at = text.indexOf('Count(', i);
+    if (at < 0) {
+      out += text.slice(i);
+      break;
+    }
+    out += text.slice(i, at);
+    let j = at + 'Count('.length;
+    let depth = 1;
+    let inStr = false;
+    while (j < text.length && depth > 0) {
+      const c = text[j];
+      if (c === '"' && text[j - 1] !== '\\') inStr = !inStr;
+      if (!inStr) {
+        if (c === '(') depth++;
+        else if (c === ')') depth--;
+      }
+      j++;
+    }
+    const inner = text.slice(at + 'Count('.length, j - 1);
+    const rest = text.slice(j);
+    const m = /^\s*(>=|<=|>|<)\s*([0-9.]+)/.exec(rest);
+    if (m) {
+      out += `Count(${inner}, ${cmp[m[1]]}(${m[2]}))`;
+      i = j + m[0].length;
+    } else {
+      out += `Count(${inner})`;
+      i = j;
+    }
+  }
+  return out;
+}
+
 function samplePreprocessRules(text) {
-  // 样例规则使用 `Hunger(> 0.30)` 比较简写与 `Derived("tpl_x")`：容忍转换
-  return text
-    .replace(/\(\s*>=\s*([0-9.]+)\s*\)/g, '(Ge($1))')
-    .replace(/\(\s*<=\s*([0-9.]+)\s*\)/g, '(Le($1))')
-    .replace(/\(\s*>\s*([0-9.]+)\s*\)/g, '(Gt($1))')
-    .replace(/\(\s*<\s*([0-9.]+)\s*\)/g, '(Lt($1))')
+  // 样例规则使用 `Hunger(> 0.30)` / `Dist(Other, <= 9)` 比较简写与 `Derived("tpl_x")`：容忍转换
+  const cmp = { '>=': 'Ge', '<=': 'Le', '>': 'Gt', '<': 'Lt' };
+  return rewriteCountCompare(text)
+    .replace(/EventArg\("([^"]+)"\)\s*==\s*"([^"]+)"/g, 'EventArgEq("$1", "$2")')
+    .replace(/(HasEffect|Trait|HasFlag)\("([^"]+)"\)\s*==\s*false/g, 'Not($1("$2"))')
+    .replace(/(HasEffect|Trait|HasFlag)\("([^"]+)"\)\s*==\s*true/g, '$1("$2")')
+    .replace(/,\s*(>=|<=|>|<)\s*([0-9.]+)\s*\)/g, (_, op, n) => `, ${cmp[op]}(${n}))`)
+    .replace(/\(\s*(>=|<=|>|<)\s*([0-9.]+)\s*\)/g, (_, op, n) => `(${cmp[op]}(${n}))`)
     .replace(/Derived\(\s*"([^"]+)"\s*\)/g, 'Derived(from: "$1")');
+}
+
+function samplePreprocessCreatures(text) {
+  // 样例 `senses_layers: Ground | Water`（位或简写）→ `[Ground, Water]`
+  return text.replace(/senses_layers:\s*([A-Za-z]+(?:\s*\|\s*[A-Za-z]+)+)/g, (_, flags) => {
+    const items = flags.split('|').map((s) => s.trim()).filter(Boolean);
+    return `senses_layers: [${items.join(', ')}]`;
+  });
 }
 
 function wrapFlatList(text) {
@@ -499,9 +540,10 @@ export function loadContent(opts = {}) {
   } else if (opts.forceSample) {
     roots.push(cand.sampleDir);
   } else {
-    for (const r of [cand.primary, cand.batch2, cand.game]) {
-      if (fs.existsSync(r)) roots.push(r);
-    }
+    // 主包 i6-content；content-batch2 仅当其 creatures/batch2 已落盘时才并入（任务书条件）
+    if (fs.existsSync(cand.primary)) roots.push(cand.primary);
+    if (fs.existsSync(path.join(cand.batch2, 'creatures', 'batch2'))) roots.push(cand.batch2);
+    if (fs.existsSync(path.join(cand.game, 'creatures'))) roots.push(cand.game);
     if (!roots.length) roots.push(cand.sampleDir);
   }
 
@@ -509,11 +551,7 @@ export function loadContent(opts = {}) {
   const files = [];
   const creatureNodes = [];
   const ruleNodes = [];
-  let registryNode = null;
-  let goodsNode = null;
-  let lineageNode = null;
-  let manifestNode = null;
-  let schemaNode = null;
+  const topNodes = { schema: [], registry: [], goods: [], manifest: [], lineage: [] };
   let mode = 'content';
   let bytesRead = 0;
   const fileHashes = [];
@@ -523,37 +561,27 @@ export function loadContent(opts = {}) {
   );
 
   if (hasContentLayout) {
-    for (const root of roots) {
+    for (let rootIdx = 0; rootIdx < roots.length; rootIdx++) {
+      const root = roots[rootIdx];
       const rel = (p) => path.relative(root, p).split(path.sep).join('/');
-      // top-level pack files from first root that has them
-      const topFiles = ['schema.ron', 'registry.ron', 'goods.ron', 'manifest.ron'];
-      for (const name of topFiles) {
+      const rootTag = path.basename(root);
+      // top-level pack files (每 root 都解析，随后合并)
+      const topFiles = [
+        ['schema.ron', 'schema'],
+        ['registry.ron', 'registry'],
+        ['goods.ron', 'goods'],
+        ['manifest.ron', 'manifest'],
+        ['species/_lineage.ron', 'lineage'],
+      ];
+      for (const [name, kind] of topFiles) {
         const p = path.join(root, name);
         if (!fs.existsSync(p)) continue;
-        if (name === 'schema.ron' && schemaNode) continue;
-        if (name === 'registry.ron' && registryNode) continue;
-        if (name === 'goods.ron' && goodsNode) continue;
-        if (name === 'manifest.ron' && manifestNode) continue;
         const res = parseFileCatching(p, parseFailures);
         if (!res) continue;
         bytesRead += res.text.length;
         fileHashes.push(`${rel(p)}:${crypto.createHash('sha256').update(res.text).digest('hex')}`);
-        files.push({ root, path: rel(p), kind: name.replace('.ron', ''), bytes: res.text.length });
-        if (name === 'schema.ron') schemaNode = res.ast;
-        else if (name === 'registry.ron') registryNode = res.ast;
-        else if (name === 'goods.ron') goodsNode = res.ast;
-        else if (name === 'manifest.ron') manifestNode = res.ast;
-      }
-      const lineageFiles = ['species/_lineage.ron'];
-      for (const lf of lineageFiles) {
-        const p = path.join(root, lf);
-        if (!fs.existsSync(p) || lineageNode) continue;
-        const res = parseFileCatching(p, parseFailures);
-        if (!res) continue;
-        bytesRead += res.text.length;
-        fileHashes.push(`${rel(p)}:${crypto.createHash('sha256').update(res.text).digest('hex')}`);
-        files.push({ root, path: rel(p), kind: 'lineage', bytes: res.text.length });
-        lineageNode = res.ast;
+        files.push({ root, path: rel(p), kind, bytes: res.text.length });
+        topNodes[kind].push({ ast: res.ast, root, rootIdx });
       }
       // creatures/**/*.ron
       for (const p of walkRon(path.join(root, 'creatures'))) {
@@ -562,11 +590,12 @@ export function loadContent(opts = {}) {
         bytesRead += res.text.length;
         fileHashes.push(`${rel(p)}:${crypto.createHash('sha256').update(res.text).digest('hex')}`);
         files.push({ root, path: rel(p), kind: 'creature', bytes: res.text.length });
-        if (isStruct(res.ast, 'CreatureDef')) creatureNodes.push({ node: res.ast, file: `${path.basename(root)}/${rel(p)}` });
+        const file = `${rootTag}/${rel(p)}`;
+        if (isStruct(res.ast, 'CreatureDef')) creatureNodes.push({ node: res.ast, file, rootIdx });
         else if (isStruct(res.ast, 'CreatureFile')) {
-          for (const c of list(res.ast.f.creatures)) creatureNodes.push({ node: c, file: `${path.basename(root)}/${rel(p)}` });
+          for (const c of list(res.ast.f.creatures)) creatureNodes.push({ node: c, file, rootIdx });
         } else if (res.ast && res.ast.t === 'list') {
-          for (const c of res.ast.v) if (isStruct(c, 'CreatureDef')) creatureNodes.push({ node: c, file: `${path.basename(root)}/${rel(p)}` });
+          for (const c of res.ast.v) if (isStruct(c, 'CreatureDef')) creatureNodes.push({ node: c, file, rootIdx });
         } else {
           parseFailures.push({ file: p, error: `unexpected top-level ${res.ast && res.ast.t}:${head(res.ast)}` });
         }
@@ -578,10 +607,11 @@ export function loadContent(opts = {}) {
         bytesRead += res.text.length;
         fileHashes.push(`${rel(p)}:${crypto.createHash('sha256').update(res.text).digest('hex')}`);
         files.push({ root, path: rel(p), kind: 'rule', bytes: res.text.length });
+        const file = `${rootTag}/${rel(p)}`;
         if (isStruct(res.ast, 'RuleFile')) {
-          for (const r of list(res.ast.f.rules)) ruleNodes.push({ node: r, file: `${path.basename(root)}/${rel(p)}` });
+          for (const r of list(res.ast.f.rules)) ruleNodes.push({ node: r, file, rootIdx });
         } else if (isStruct(res.ast, 'RuleDef')) {
-          ruleNodes.push({ node: res.ast, file: `${path.basename(root)}/${rel(p)}` });
+          ruleNodes.push({ node: res.ast, file, rootIdx });
         } else {
           parseFailures.push({ file: p, error: `unexpected top-level ${res.ast && res.ast.t}:${head(res.ast)}` });
         }
@@ -593,13 +623,13 @@ export function loadContent(opts = {}) {
     const cfile = path.join(roots[0], 'creatures.sample.ron');
     const rfile = path.join(roots[0], 'rules.sample.ron');
     if (fs.existsSync(cfile)) {
-      const res = parseFileCatching(cfile, parseFailures, wrapFlatList);
+      const res = parseFileCatching(cfile, parseFailures, (t) => wrapFlatList(samplePreprocessCreatures(t)));
       if (res) {
         bytesRead += res.text.length;
         fileHashes.push(`creatures.sample.ron:${crypto.createHash('sha256').update(res.text).digest('hex')}`);
         files.push({ root: roots[0], path: 'creatures.sample.ron', kind: 'creature', bytes: res.text.length });
         const items = res.ast && res.ast.t === 'list' ? res.ast.v : [];
-        for (const c of items) if (isStruct(c, 'CreatureDef')) creatureNodes.push({ node: c, file: 'creatures.sample.ron' });
+        for (const c of items) if (isStruct(c, 'CreatureDef')) creatureNodes.push({ node: c, file: 'creatures.sample.ron', rootIdx: 0 });
       }
     }
     if (fs.existsSync(rfile)) {
@@ -609,51 +639,107 @@ export function loadContent(opts = {}) {
         fileHashes.push(`rules.sample.ron:${crypto.createHash('sha256').update(res.text).digest('hex')}`);
         files.push({ root: roots[0], path: 'rules.sample.ron', kind: 'rule', bytes: res.text.length });
         const items = res.ast && res.ast.t === 'list' ? res.ast.v : [];
-        for (const r of items) if (isStruct(r, 'RuleDef')) ruleNodes.push({ node: r, file: 'rules.sample.ron' });
+        for (const r of items) if (isStruct(r, 'RuleDef')) ruleNodes.push({ node: r, file: 'rules.sample.ron', rootIdx: 0 });
       }
     }
     // sample 没有 registry/goods/lineage：从 creatures.sample.ron 同目录尽力加载 registry.ron
     const regFallback = path.join(roots[0], 'registry.ron');
     if (fs.existsSync(regFallback)) {
       const res = parseFileCatching(regFallback, parseFailures);
-      if (res) registryNode = res.ast;
+      if (res) topNodes.registry.push({ ast: res.ast, root: roots[0], rootIdx: 0 });
     }
   }
 
-  // ── 规范化 ──
-  const creatures = creatureNodes.map(({ node, file }) => normalizeCreature(node, file, parseFailures));
-  resolveCreatures(creatures);
-  const rules = ruleNodes.map(({ node, file }) => normalizeRule(node, file));
-
-  // ── registry ──
-  const regF = fields(registryNode);
-  const registry = {};
-  for (const k of Object.keys(regF)) {
-    registry[k] = strList(regF[k]);
+  // ── 规范化（按 id 去重：多 root 合并时 batch2 root 可能带 batch1 副本）──
+  const seenCreature = new Set();
+  const creatureList = [];
+  let duplicateCreatures = 0;
+  let extraCreatureCount = 0;
+  for (const { node, file, rootIdx } of creatureNodes) {
+    const c = normalizeCreature(node, file, parseFailures);
+    if (seenCreature.has(c.id)) {
+      duplicateCreatures++;
+      continue;
+    }
+    seenCreature.add(c.id);
+    if (rootIdx > 0) extraCreatureCount++;
+    creatureList.push(c);
   }
-  // ── goods ──
-  const goodsList = list(fields(goodsNode).goods).map((g) => {
-    const f = fields(g);
-    return {
-      id: str(f.id, ''),
-      tier: num(f.tier, NaN),
-      category: enumName(f.category, null),
-      base_value: num(f.base_value, NaN),
-      stack_max: num(f.stack_max, NaN),
-      tags: strList(f.tags),
-    };
-  });
-  // ── lineage ──
-  const lineageEntries = list(fields(lineageNode).entries).map((e) => {
-    const f = fields(e);
-    const ef = unwrapOption(f.evolve_from);
-    return {
-      id: str(f.id, ''),
-      evolve_from: ef && ef.t === 'str' ? ef.v : null,
-      branch: str(f.branch, null),
-      note: str(f.note, null),
-    };
-  });
+  const creatures = creatureList;
+  resolveCreatures(creatures);
+  const seenRule = new Set();
+  const rules = [];
+  let duplicateRules = 0;
+  let extraRuleCount = 0;
+  for (const { node, file, rootIdx } of ruleNodes) {
+    const r = normalizeRule(node, file);
+    if (seenRule.has(r.id)) {
+      duplicateRules++;
+      continue;
+    }
+    seenRule.add(r.id);
+    if (rootIdx > 0) extraRuleCount++;
+    rules.push(r);
+  }
+
+  // ── registry：多 root 取并集（保留首次出现顺序）──
+  const registry = {};
+  for (const { ast } of topNodes.registry) {
+    const regF = fields(ast);
+    for (const k of Object.keys(regF)) {
+      if (!registry[k]) registry[k] = [];
+      const cur = new Set(registry[k]);
+      for (const v of strList(regF[k])) if (!cur.has(v)) { cur.add(v); registry[k].push(v); }
+    }
+  }
+  // ── goods：按 id 去重合并 ──
+  const goodsById = new Map();
+  for (const { ast } of topNodes.goods) {
+    for (const g of list(fields(ast).goods)) {
+      const f = fields(g);
+      const id = str(f.id, '');
+      if (!goodsById.has(id)) {
+        goodsById.set(id, {
+          id,
+          tier: num(f.tier, NaN),
+          category: enumName(f.category, null),
+          base_value: num(f.base_value, NaN),
+          stack_max: num(f.stack_max, NaN),
+          tags: strList(f.tags),
+        });
+      }
+    }
+  }
+  const goodsList = [...goodsById.values()];
+  // ── lineage：按 id 去重合并（batch2 谱系落盘后自动并入）──
+  const lineageById = new Map();
+  for (const { ast } of topNodes.lineage) {
+    for (const e of list(fields(ast).entries)) {
+      const f = fields(e);
+      const ef = unwrapOption(f.evolve_from);
+      const id = str(f.id, '');
+      if (!lineageById.has(id)) {
+        lineageById.set(id, {
+          id,
+          evolve_from: ef && ef.t === 'str' ? ef.v : null,
+          branch: str(f.branch, null),
+          note: str(f.note, null),
+        });
+      }
+    }
+  }
+  const lineageEntries = [...lineageById.values()];
+  // ── manifest：选 counts.creatures 最大者（batch2 更新后自动采用新 manifest）──
+  let manifestNode = null;
+  let manifestBest = -1;
+  for (const { ast } of topNodes.manifest) {
+    const cc = num(fields(fields(ast).counts).creatures, 0);
+    if (cc > manifestBest) {
+      manifestBest = cc;
+      manifestNode = ast;
+    }
+  }
+  const schemaNode = topNodes.schema[0]?.ast ?? null;
   // ── manifest ──
   const mf = fields(manifestNode);
   const countsF = fields(mf.counts);
@@ -679,6 +765,10 @@ export function loadContent(opts = {}) {
     goods: goodsList,
     lineage: lineageEntries,
     manifest,
+    duplicateCreatures,
+    duplicateRules,
+    extraCreatureCount,
+    extraRuleCount,
     schema: schemaNode ? { schema_version: num(fields(schemaNode).schema_version, NaN), pack_id: str(fields(schemaNode).pack_id, null) } : null,
   };
   data.creaturesById = new Map(creatures.map((c) => [c.id, c]));

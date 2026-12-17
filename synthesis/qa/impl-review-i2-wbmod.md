@@ -212,3 +212,65 @@
 4. 合并后建议小任务：`ModSysId→wb_core::SystemId`、`DataPack` 换 `Arc`/只读、`reload` 策略门控、`freq.ron` overlay、段 17 依赖图/未知 patch 保留。
 
 > 审后清理：仓库外临时探针副本 `E:\rust\probe-wbmod`、`E:\rust\probe-wbmod2` 及 `E:\rust\target-probe-wbmod*` 已删除；`E:\rust\target-review-wbmod` 保留（含本次复核构建产物）。
+
+---
+
+## 7. 复验结论（`review-i2-wbmod-recheck`，只读复验，2026-12-17/18）
+
+> 复验对象：`feat/i2-wbmod` @ `1c89032`（worktree `E:/新worldbox项目调查/game-worktrees/i2-wbmod`；`53094d3` = 合并 `feat/i2-wbdata` `e2a95d6` + 审校修复，`1c89032` = 合并 main `7ccccd7`）。只读、未合并、未改任何分支/worktree 源码；临时 detached worktree `_recheck-i2-wbmod-merge` 已清理（`git commit-tree` 测试留下的悬空对象 `911d057` 未挂任何引用，不影响分支）。
+> 环境：rustc 1.100.1；`CARGO_TARGET_DIR=E:\rust\target-recheck-mod`；`CARGO_HOME=E:\rust\cargo`、`RUSTUP_HOME=E:\rust\rustup`。
+
+### 7.1 结论
+
+**通过（可合并）**：**P1 2/2 闭合**；**P2 12/14 已修/处置**（其中 P2-5、P2-7 为「已修/披露」），**P2-8、P2-10 为合理披露**（待主进程裁决，不阻塞）；残留仅 P3 文档/接口小项（§7.4），不阻塞合并。
+
+### 7.2 P1/P2 逐条核对
+
+| 编号 | 复验结果 | 证据 |
+|---|---|---|
+| **P1-1** | **闭合** | `patch.rs:1938` 改为字节切片比较 `b[i..].starts_with(b"overlay_ops")`（`b = text.as_bytes()`）；全函数唯一 `&str` 切片 `patch.rs:1863` `&cleaned[val_start..val_end]` 与 `replace_range(del_start..del_end)` 的边界均取自 ASCII 字节（`[`/`]`/`,`/空白/键首字母）位置，不会落在多字节字符中间。回归：`t1_extract_overlay_ops_non_ascii_and_malformed_no_panic`（`"CreatureDef(id: \"x\", 名称: \"y\")"` 直调返回原文本+空 ops；中文/emoji 字符串与注释后仍能提取；经 `build_pack` 报诊断错误而非 panic）与 `t1_extract_overlay_ops_block_comments_in_value` 均通过；外部调用点仅 `overlay.rs:848`。 |
+| **P1-2** | **闭合** | `TraversalLayer`（`patch.rs:22,705`）、`e.span.end.{line,col}`（`manifest.rs:525`）、`PatchRecord{source_mod: Some(..), content_hash: s.patch_hash}`（`overlay.rs:1843-1850`）；`crates/wb_mod/Cargo.toml` 精确锁 `serde="=1.0.230"`、`ron="=0.12.3"`（与 `wb_data` 完全一致），`Cargo.lock` 为 ron 0.12.3 / serde 1.0.230、**无 `base64`**；`cargo tree -p wb_mod -e normal` 闭包 17 包全落在 `ci.yml` 19 包白名单内（本地模拟白名单门禁通过）；`overlay_pipeline.rs:431` 断言改为 `err.errors() == 3` 且错误诊断均为 `E-PATCH-*`。 |
+| **P2-1** | **闭合** | `register_mod_content` 宏对 `RegDecision::Replace` 按 id 原位替换（biome/power/reaction/good/recipe/prototype 共用）；`t1_overrides_non_creature_content_type`：未声明 overrides → `E-NAMESPACE`，声明 `overrides: ["base:pine"]` 后仅 1 条 `pine` 且 `temp_c=(-5,20)`；creature/rule 原路径未改。 |
+| **P2-2** | **闭合** | `apply_inner` 对 creature/rule 先克隆 `def`/`rule` 到 tmp 副本，仅 `Ok` 时提交；`origins` 与删除警告只记在成功分支；`t1_lax_merge_failure_is_atomic`：lax Merge 第二叶 `E-PATCH-PATH` → `hp` 保持 65、`ledger[0].applied=false`、`origin_of("creature","deer","hp")=None`。 |
+| **P2-3** | **闭合** | 脚本复核 `run{1,2,3}.txt` 逐项中位 == 报告 §11 表 12/12（1: 0.004/2.427/0.609/2.541；10: 0.016/2.469/0.345/2.344；50: 0.120/2.704/0.585/2.305）；本次 release 复跑 `content_hash` 前 16 位 `816ec044c4c264ac`/`12730f701a7008b8`/`1bb376be59898f6e` 与 `bytes=86315` 逐一吻合（本次绝对计时偏高：apply 4.630/3.890/4.434、hash 3.782/3.599/4.274 ms，背景负载所致；量级与确定性成立）。 |
+| **P2-4** | **闭合** | 精确锁 + `docs/TOOLCHAIN_COMPLIANCE_REPORT.md` §5 补记；`--locked` 全绿。 |
+| **P2-5** | **已修/披露** | `compute_overlay_hash` 增 `schema_version` 输入（`hash.rs:67`、`overlay.rs:1817`、bench 同步传 `CONTENT_SCHEMA_VERSION`）；报告 §6 明列公式偏差并建议 `wb_save`/`wb_net` 统一用 `content_hash`（口径待 R2/主进程确认）。 |
+| **P2-6** | **闭合** | 段 17 编码/解码依赖图（`moddata.rs:440-536`，`ModsSection` 4 元组；单元与 `manager_reload` 段 17 往返含 deps）；段 19 未知 `op_kind` → `PatchOpKind::Unknown` + `raw_op_kind` 原样重编码（`t0_patches_unknown_op_kind_preserved_and_dup_state_key_rejected`）；`ModDataStore::decode` 重复 state 键报错、累计 `MAX_TOTAL_DATA_BYTES=64 MiB`；`pins/load_order/deps/patches/sysid` 全改 `Vec::new()`（全 crate `with_capacity` 复核仅剩基于已校验长度的内部向量）。 |
+| **P2-7** | **部分修/部分披露** | `ModManifest` 新增可选 `signature/authors/license/homepage/description`（`#[serde(default)]`，不参与求解/哈希，§2.1 列出）；但 §14 称 `ModEnablePlan`/`EnableError`/`DataPack` 形状差异「在 §2/§13 披露」——正文只在 §3/§4 描述形状，`EnableError` 未在 §13 出现、`DataPack` 非 `Arc` 与可变性未列条目 → 残留 P3 文档项。 |
+| **P2-8** | **披露合理** | 报告 §5 增语法偏差段（`PatchValue` 包装 / `fields` map / 全等 `match` / `when_kind`；模板 §4 待文档 owner 更新），与代码一致。 |
+| **P2-9** | **闭合** | `apply_inner` 递归 `then` 时 `record_when=true`（`overlay.rs:1496`）；`t1_nested_when_records_all_conditions`：外真内假 → `when_results.len()==2`、`[true,false]`、cond 分别含 `HasMod`/`HasTag`；外真内真 → hp 91 且两条均 true。（外层假时内层不求值不记录，属合理短路。） |
+| **P2-10** | **披露合理** | 报告 §5「继承时机说明」+ §13.3：维持 pre-resolve 口径，写明与 `wb_data` e2a95d6 post-resolve 内嵌 Patch 的两套模型并存及字段侧限制，待主进程裁决。 |
+| **P2-11** | **闭合** | 内层 `overlay_ops` 值扫描补 `/* */` 分支（`patch.rs:1979-1986`）+ `t1_extract_overlay_ops_block_comments_in_value`。 |
+| **P2-12** | **闭合** | 拓扑分层改 Kahn O(V+E)（`deps.rs:396-440`，`BTreeSet` 队列确定序）+ `t2_resolve_long_chain_and_wide_graph`（64 长链层号=位置、SystemId 连续；256 宽图全 layer 0 且字节序）。 |
+| **P2-13** | **基本闭合（残留 P3）** | 新增 `ReloadPolicy{Off,NewWorldOnly,SafeFields}` 与 `ModManager::reload_with_policy`（`manager.rs:163-254`；非 SafeFields 且 tier≠T0 → `RestartRequired{tier}` 不改状态；T0 → `Unchanged`）；`t3_reload_policy_gating` 通过。残留：`#[default]` 在 `SafeFields`（`reload.rs:51-52`），而 23 §3.5/报告 §9 称默认最保守 `NewWorldOnly`，`reload.rs:43` 注释自相矛盾；`Off` 与 `NewWorldOnly` 行为相同；`Fact`/`epoch`/广播已在 §13.7 列为 `wb_sim`/`wb_net` 待办。 |
+| **P2-14** | **闭合** | 测试 65→73（新增 8 条、无删除）；`t1_patch_remove_list_clear_and_when_kind` 改为语义断言（`diet==Some(vec![])`、tags 列表、ledger 3 条/`op_kind`/`path`/`applied`）；8 条新测试逐条通过。 |
+
+### 7.3 门禁、测试与合并复核
+
+| 项 | 结果 |
+|---|---|
+| worktree 状态 | `i2-wbmod` @ `1c89032`，`git status` 干净 |
+| `cargo fmt --all -- --check` | ✅ exit 0 |
+| `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` | ✅ exit 0 |
+| `cargo test --workspace --locked --offline` | ✅ exit 0（全部 crate 0 failed） |
+| `cargo test -p wb_mod -p wb_data --locked --offline` | ✅ `wb_mod` **73**（单元 21 + `overlay_pipeline` 30 + `deps_plan` 13 + `manager_reload` 9）；`wb_data` 64 + 1 doctest |
+| `cargo run -p wb_mod --release --locked --offline --example bench_wbmod` | ✅ 见 P2-3；`base raw_defs=53 (abstract=8 concrete=45) concrete_with_variants=64 rules=29 files=67 bytes=86315` |
+| 依赖边界 | `cargo tree -p wb_mod -e normal --depth 1` = `ron 0.12.3`、`serde 1.0.230`、`wb_data`；全闭包 17 包 + wb_mod 全在白名单；Cargo.lock 无 `base64`；`#![forbid(unsafe_code)]`；`src` 无 `HashMap/HashSet/Instant/SystemTime/unsafe` |
+| 合并提交 `1c89032`（合 main `7ccccd7`） | `wb_mod` 树与 `53094d3` 完全一致；`wb_data` 树 == `e2a95d6` == `7ccccd7`；`Cargo.toml` == main；`Cargo.lock` = main 的 + `wb_mod` 依赖改为 `ron/serde/wb_data` + main 的 `wb_save→wb_world`；双方功能均保留 ✅ |
+| 与当前 main 兼容（`4122a55`；复验期间 main 已推进至 `d422a0c`） | `git merge-tree 1c89032 main`：**仅** `docs/TOOLCHAIN_COMPLIANCE_REPORT.md` 内容冲突（分支 §5 wb_mod 补记 vs main §7 I5 Bevy 补记，保留两节即可）；`Cargo.lock`/`Cargo.toml`/源码自动合并。以合并树（4122a55）建临时 detached worktree：`cargo check --workspace --all-targets --locked`、`cargo clippy -p wb_mod -p wb_data --all-targets --locked -- -D warnings`、`cargo test -p wb_mod -p wb_data --locked`、`cargo fmt --check`、deps 白名单模拟全部通过。`4122a55..d422a0c` 未触及 `wb_data`/`wb_mod`/`Cargo.toml`/`ci.yml`，`d422a0c` 复核仍仅同 1 处文档冲突 |
+
+> 备注：复验中一度出现「单测失败 / wb_data 测试失败」假警报，原因是共享 `CARGO_TARGET_DIR` 跨 worktree 复用了同 package hash 的测试二进制（`env!("CARGO_MANIFEST_DIR")` 指向已删除的临时 worktree）；`cargo clean -p wb_mod -p wb_data` 重建后全部通过，非代码问题。
+
+### 7.4 残留项（均 P3，不阻塞）
+
+1. **`ReloadPolicy` 默认值/文档不一致**：`#[default]` 在 `SafeFields`，与 23 §3.5、`ReloadPolicy` 自身注释（「默认最保守 `NewWorldOnly`」）及报告 §9 不一致；建议把 `#[default]` 移到 `NewWorldOnly`（`ModManager::reload` 继续显式用 `SafeFields` 兼容旧测试）或修正文档。
+2. **报告小笔误**：§0「已修 13 项，1 项仅披露」应为 12 项已修/处置（含 P2-5/P2-7 兼披露）+ 2 项仅披露（P2-8/P2-10）；§14 P2-7 称形状差异在 §2/§13 披露，实际 §13 无 `EnableError`/`DataPack` 形状条目。
+3. **接口体验**：`encode_mods_section` 需调用方自备 `BTreeMap<ModId, Vec<ModDep>>`（`DataPack`/`LoadPlan` 无 deps 图访问器，`wb_save` 接入时需从清单构造）；`ModsSection` 未在 `lib.rs` 重导出（可从 `wb_mod::moddata` 取）；段 17 格式已变但 `CODEC_VERSION` 仍为 1（尚未持久化，无兼容包袱）。
+4. **`MAX_TOTAL_DATA_BYTES=64 MiB` 为段 20 整段累计上限**，严于 23 §7 `mods.max_data_bytes`（单 Mod 64 MiB）；多 Mod 大状态时需在 `wb_save` 接入前参数化/放宽。
+5. **待主进程裁决（已披露，不阻塞）**：P2-10 继承时机（pre-resolve vs post-resolve）与 P2-5 哈希分层口径（建议 `wb_save`/`wb_net` 统一 `content_hash`）。
+
+### 7.5 可合并性
+
+**可合并**。建议 `main` ← `feat/i2-wbmod`（`1c89032`）；唯一冲突 `docs/TOOLCHAIN_COMPLIANCE_REPORT.md` 保留分支 §5 与 main 的 I5 节（合并后可顺手重排节号）；合并后复跑 `cargo test --workspace --locked` 与 `cargo fmt --check` 即可。
+
+> 复验清理：临时 detached worktree `_recheck-i2-wbmod-merge` 已 `git worktree remove`；未改任何分支或 worktree 源码；`E:\rust\target-recheck-mod` 保留构建产物。

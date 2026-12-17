@@ -334,7 +334,25 @@ export function numList(n) {
     .filter((x) => x !== null);
 }
 export function tupleNums(n) {
-  return list(n).map((x) => (x && x.t === 'num' ? x.v : NaN));
+  const u = unwrapOption(n);
+  if (!u) return [];
+  if (u.t === 'tuple') return u.v.map((x) => (x && x.t === 'num' ? x.v : NaN));
+  if (u.t === 'list') return u.v.map((x) => (x && x.t === 'num' ? x.v : NaN));
+  return [];
+}
+
+/** List of enum names / strings → string[] (e.g. [Ground, Air], [Fire, Poison]). */
+export function enumList(n) {
+  const u = unwrapOption(n);
+  if (!u) return [];
+  const items = u.t === 'list' ? u.v : u.t === 'tuple' && u.tag === null ? u.v : [u];
+  const out = [];
+  for (const x of items) {
+    if (!x) continue;
+    if (x.t === 'enum') out.push(x.name);
+    else if (x.t === 'str') out.push(x.v);
+  }
+  return out;
 }
 
 /** Head name of a node: struct tag / tuple tag / enum name / null. */

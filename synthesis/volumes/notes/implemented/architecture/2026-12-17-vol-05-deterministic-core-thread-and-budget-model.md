@@ -15,7 +15,7 @@ Status: implemented
 
 ## Decision
 
-内核采用**单线程、固定 10 刻/秒、固定 8 阶段、只读阶段固定分区并行、固定工作量预算、零分配**的时间与并发模型。该决定与 `CONTRACTS-R0.md` v0.2（唯一权威；下称〔R0:…〕）、`CONFLICT_ADJUDICATION.md` 的 D-02/D-03、C-03 与 R0-DEC-09/11/13 一致，并在第 05 册 §1、§4、§6 展开。
+内核采用**单线程、固定 10 刻/秒、固定 8 阶段、只读阶段固定分区并行、固定工作量预算、零分配**的时间与并发模型。该决定与 `CONTRACTS-R0.md` v0.3.1（唯一权威；下称〔R0:…〕）、`CONFLICT_ADJUDICATION.md` 的 D-02/D-03、C-03 与 R0-DEC-09/11/13 一致，并在第 05 册 §1、§4、§6 展开。
 
 - **固定步时钟**：`TICK_HZ = 10`、`TICK_MS = 100`、`YEAR_TICKS = 400`、`SEASON = 100 tick`、`DAY_TICKS = 240`（仅光照/HUD）（〔R0:C-02/STAGE-01 前言〕）；`dt` 恒定；规则只由 `tick: u64` 定义。模拟线程独占 `World`，`wb_core/wb_data/wb_world/wb_path/wb_api/wb_sim/wb_save/wb_headless` 不依赖 Bevy，CI 用 `cargo tree` 做白名单门禁（D-03；`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`）。
 - **双时钟与倍速**：墙钟只归 `wb_app`（输入采样、插值、动画）；倍速 = 每帧多跑整数个逻辑刻，批上限 40 刻、墙钟上限 0.25 s、欠账钳 1 刻，HUD 显示已提交步数与实测倍率（`01-ashfolk:src/simulation/simulation.ts:45-46` 的批上限/墙钟上限；`06-rim-rs` 的 `ticks_per_step` 思路）。自动存档、哈希采样、冷却、定时事件一律按 tick 计并进时间轮（**4096 桶** + overflow，`(due_tick, category, serial)` 全序，读档由段 16C `ScheduledOp` 重建；〔R0:C-02/WHEEL-01〕、〔R0:R0-DEC-11〕；参照 `13-widelands:src/commands/cmd_queue.h:28`）。倍速/暂停作为 `Command` 入日志，不在规则层放大 `dt`。
@@ -26,7 +26,7 @@ Status: implemented
 - **零分配门禁**：`step()` 路径禁 `String/format!/HashMap 新建/Box<dyn>/Vec 扩容`；`Scratch` 随 `World` 预分配（`SmallVec` 内联容量：手持 4、每分区意图 8、每桶线索 6）；debug 计数分配器统计 `alloc_per_step`，CI 门槛 `alloc_per_step.p95 == 0`（草案 13 §6.3；`20-powder-toy:src/simulation/Simulation.cpp:1995` 定长池 + 空闲链表）。
 - **活跃块与 LOD**：活跃判定只看模拟状态（具名个体/船/战斗/灾害/未完成工单/最近 8 tick 被编辑/巨兽/相邻 1 圈），不看镜头；非活跃块积分 `INTEGRATE` v0.3 **默认 `enabled=false`**；仅 DA-11 严格等价（补结与逐步精算同 tick `world_hash` 相等）通过后启用，未通过/未实测 fallback=`DeferredSettlement`（同函数固定工作量分帧，只推迟完成不改语义）；误差界只作观测（D-02r；〔R0:C-02/SYS-0018、C-04/GATE-04、R0-DEC-15〕）；`EVO` 默认关、开启时仅 `Background/Periphery` 持久分区（〔R0:C-02/SYS-0076、R0-DEC-17〕）。模拟档位 `LOD0–LOD3`（`Loaded` 完整个体 ≤2,000–5,000 / `Settled` 简化代理 4–10 tick / `Periphery` 统计群体 8–16 tick / `Background` rtsim 表 10 tick 或季节事件）由持久模拟状态决定并随存档保存，回放/联机锁定同一档位（C-03；〔R0:C-02/HASH-01 规则⑥、C-04 §4.7 第 3–4 条、R0-DEC-19〕）；确定性分级写 `DetL1/DetL2/DetL3`，测试层写 `T0–T9`。D9 测试：同种子“全图常热”与“默认热块 + 镜头移动”同检查点 `world_hash` 必须相等。
 
-**适用边界**：本决定针对单机/弱联机优先、确定性/回放硬要求、网格 + 具名个体的 WorldBox-like 内核。以下情形重访：① 产品要求 60 Hz 个体级动作或物理子步（则子步仍留在固定 10 Hz 规则刻内部，不提高规则频率，除非整体重评 05-5）；② 单步 >4 ms 且 profiler 显示并非可并行阶段所致（先查活跃块/分频/分配，再评估“在场实体子域”）；③ 跨平台锁步成为主线且 L1 哈希失败（升级 L2 查表/libm，必要时热点 L3 定点）；④ WASM 单线程环境（rayon 自动退化顺序，语义不变）。
+**适用边界**：本决定针对单机/弱联机优先、确定性/回放硬要求、网格 + 具名个体的 WorldBox-like 内核。以下情形重访：① 产品要求 60 Hz 个体级动作或物理子步（则子步仍留在固定 10 Hz 规则刻内部，不提高规则频率，除非整体重评 05-5）；② 单步 >4 ms 且 profiler 显示并非可并行阶段所致（先查活跃块/分频/分配，再评估“在场实体子域”）；③ 跨平台锁步成为主线且 `DetL1` 哈希失败（升级 `DetL2` 查表/libm，必要时热点 `DetL3` 定点）；④ WASM 单线程环境（rayon 自动退化顺序，语义不变）。
 
 ## Alternatives considered
 
@@ -41,12 +41,12 @@ Status: implemented
 
 - **收益**：① 确定性三件套（固定步、稳定 ID/`OrderKey`、无状态派生随机）从 P0 可落实，读档继续/回放/CI 差分/联机预留共用同一时间轴；② 预算语义与机器速度解耦，快慢机在第几 tick 完成同一任务一致，锁步与回放不分叉；③ 并行边界清晰：只有阶段 2/3/4 可按固定分区并行，测试门“1 vs 8 线程 + 逐字节一致”可机械验证；④ 零分配门禁把“无帧间毛刺”变成 CI 可检的指标；⑤ LOD 与活跃块只看模拟状态，镜头移动不再污染规则，使“世界在玩家不在场时照常演化”可证明。
 - **代价与已知上限**：① 单线程上限明确：2048² 全量不可行，必须靠活跃块/积分/分频把远区成本压到接近零（`prototype-results.md` 结论 1）；② 固定工作量预算在快机器上浪费余量、在慢机器上拖慢系统节奏，需按档位调参并写进数据表（初始值均为【设计】）；③ 积分推进与 D9 等价测试尚未在 `prototype/sim-core` 覆盖，默认档若先关闭积分则 2048² 大档的“远区成本 ≈ 0”目标要等 P2；④ 墙钟只做遥测意味着单帧超时保护要靠“每帧最多跑几步”的调度器上限与活跃块设计，而不是阶段内硬截断；⑤ 分频相位存储需要跨桶迁移或周期重排，维护成本待测（`prototype-results.md` [待验证] 第 9 条）。
-- **触发重访的信号**：① 默认档 `step_ms.p95` 持续 >4 ms 且阶段 2/3/4 并行收益 <1.5×；② 出现必须靠后台线程写世界才能满足的玩法（如百万级实时粒子进入规则层，则应归入独立 GPU 模式而非主内核）；③ L1 哈希在同构建内因未知因素失败（先查隐式顺序/浮点/分配，再考虑升级 L2/L3）；④ 联机从合作向转为高频竞技向（才重新评估 60 Hz 或预测回滚）。
+- **触发重访的信号**：① 默认档 `step_ms.p95` 持续 >4 ms 且阶段 2/3/4 并行收益 <1.5×；② 出现必须靠后台线程写世界才能满足的玩法（如百万级实时粒子进入规则层，则应归入独立 GPU 模式而非主内核）；③ `DetL1` 哈希在同构建内因未知因素失败（先查隐式顺序/浮点/分配，再考虑升级 `DetL2`/`DetL3`）；④ 联机从合作向转为高频竞技向（才重新评估 60 Hz 或预测回滚）。
 
 ## Verification
 
 - `cargo tree -p wb_sim -e normal` 不含 `bevy_*`/`wb_save`/`wb_script`/`wb_net`；`wb_sim` 内 `rg` 扫描无 `thread_rng|SystemTime|Instant|HashMap::iter|sin\(|cos\(|powf\(`（白名单外）。
-- R0 GATE-03（`DetL1`）：同构建×同平台×同种子×同命令×同线程数×同 `data_hash` 每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 亦一致（GAP-P04）作为 `DetL1` 门禁子项**；跨平台/跨构建走 `DetL2`/`DetL3`。`wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8` 哈希一致；分批 1/2/5、逐步=成批、槽位交换、意图逆序测试全过（专题 12 M8 的 D1–D9；〔R0:C-04/GATE-03/15〕）。
+- R0 GATE-03（`DetL1`）：同构建×同平台×同种子×同命令×同线程数×同 `data_hash` 每 50 tick `StateHash` 逐字节一致（全图 `world_hash` 默认 400 tick 或命令驱动 `HashCadence`，禁止每 50 tick 全图）；**1T vs 8T 亦一致（GAP-P04）作为 `DetL1` 门禁子项**；跨平台/跨构建走 `DetL2`/`DetL3`。`wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8` 哈希一致；分批 1/2/5、逐步=成批、槽位交换、意图逆序测试全过（专题 12 M8 的 D1–D9；〔R0:C-04/GATE-03/15〕）。
 - 零分配：debug 构建 `alloc_per_step.p95 == 0`（`step()` 路径）；`alloc_per_step.max` 随时间单调不增。
 - 基准：`wb_headless bench --profile all --warmup 200 --ticks 20000 --out bench.json` 输出四口径与过程指标（含 `path_ms_p95`、`elem_active_cells`、`elem_backlog`、`backlog_ticks`）；R0 GATE-07/08/09/10：`alloc_per_step.p95 == 0`、`path_ms_p95 ≤ 1.0 ms`（峰值上限）、各档 P95/P99 与内存上限；相对已接受基线 `step_ms.p95` 退化 >10% 即失败（§10.3/§10.4）。
-- 量级证据：EV-P01…P16（`synthesis/blueprint/prototype-results.md`；i7-12700H/20T·Win11，3 次中位，约 50% 背景负载；【原型实测·开发机】`[原型未迁移]`）：1024² 全图 CA 1.79 ms（EV-P01）、2048² 7.74 ms（EV-P02，禁止常态）、脏块跳过 0.080–1.54 ms（EV-P03/P04）、并行 8 线程 4.65–5.25× 且逐字节一致（EV-P05/P16）、调度相位分组 0.103 ms（EV-P15）。正式验收待 `wb_headless bench` 空闲机复测（GAP-P18）；预算数字与分配以〔R0:C-04〕（v0.3）为准；实测数字与口径以 `PERF_BUDGET.md` v1.1 与 `evidence-ledger.md` v1.2 §7.2（EV-P01…P35 已登记）为准。
+- 量级证据：EV-P01…P16（`synthesis/blueprint/prototype-results.md`；i7-12700H/20T·Win11，3 次中位，约 50% 背景负载；【原型实测·开发机】`[原型未迁移]`）：1024² 全图 CA 1.79 ms（EV-P01）、2048² 7.74 ms（EV-P02，禁止常态）、脏块跳过 0.080–1.54 ms（EV-P03/P04）、并行 8 线程 4.65–5.25× 且逐字节一致（EV-P05/P16）、调度相位分组 0.103 ms（EV-P15）。正式验收待 `wb_headless bench` 空闲机复测（GAP-P18）；预算数字与分配以〔R0:C-04〕（v0.3.1）为准；实测数字与口径以 `PERF_BUDGET.md` v1.1 与 `evidence-ledger.md` v1.2 §7.2（EV-P01…P35 已登记）为准。

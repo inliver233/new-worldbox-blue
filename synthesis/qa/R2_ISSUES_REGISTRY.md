@@ -1,6 +1,6 @@
 # R2 问题总台账（归一化）
 
-> 生成：2026-12-17 快照（盘上 20:46）｜性质：只读汇总，不改章节｜全量 JSON：`synthesis/qa/R2_ISSUES_REGISTRY.json`｜摘要：`R2_ISSUES_REGISTRY-SUMMARY.md`
+> 生成：2026-12-17 快照（盘上 20:46）｜更新：2026-12-18 M-13（apply-master-rulings-r2；11 条 NEEDS-MASTER→FIXED：R2I-0059/0060/0094/0112/0141/0143/0158/0171/0172/0175/0189，见 `master-rulings-m13-log.md`）｜性质：只读汇总，不改章节｜全量 JSON：`synthesis/qa/R2_ISSUES_REGISTRY.json`｜摘要：`R2_ISSUES_REGISTRY-SUMMARY.md`
 
 - 输入：`synthesis/qa/r2-early-review.md`；`synthesis/qa/r2-early-review-wave34.md`；`synthesis/qa/r2-early-review-wave34b.md`；`synthesis/qa/r2-early-review-0026.md`；`synthesis/qa/volumes-review-round2.md`；`synthesis/qa/volumes-final-signoff.md`；`synthesis/qa/r0-v02-verification.md`；`synthesis/qa/decisions-redteam-review.md`；`synthesis/qa/theme-review-round2.md`；`synthesis/qa/r1-open-items-triage.md`；`synthesis/qa/fix-r2-batch-log.md`；`synthesis/qa/fix-r2-batch2-log.md`；`synthesis/qa/fix-wave34-batch-log.md`；`synthesis/qa/fix-r0v03-residuals-log.md`；`synthesis/qa/impl-review-*-SUMMARY.md`；`synthesis/blueprint/INBOX.md (tail)`
 - **未落盘输入**：r2-group-a/b/c/d/e/f-*.md；themes-final-signoff*；triage-closure-verification*；r2-early-review-wave34*.md 已被 0026 取代（r2-group A/B/C/D 已在 git log 派发但报告未落盘）
@@ -11,17 +11,17 @@
 |---|---|
 | 条目总数 | **259** |
 | 级别 | P0=22 / P1=105 / P2=132 |
-| 状态 | OPEN=60 / FIXED=159 / WONTFIX=3 / DEFERRED=6 / NEEDS-MASTER=31 |
-| 未关闭 P0/P1（OPEN+NEEDS-MASTER） | **30** |
-| FIXED 需复核（verify） | 53 |
+| 状态 | OPEN=60 / FIXED=170 / WONTFIX=3 / DEFERRED=6 / NEEDS-MASTER=20（2026-12-18 M-13 后：11 条 NEEDS-MASTER→FIXED，见 `master-rulings-m13-log.md`） |
+| 未关闭 P0/P1（OPEN+NEEDS-MASTER） | **26** |
+| FIXED 需复核（verify） | 64 |
 | 类别 | 契约=61 / 接口=49 / 流程=29 / 数字=24 / 内容=47 / 美术=8 / 音频=0 / 测试=9 / 索引=32 |
 
 **级别×状态**：
 | 级别 | OPEN | FIXED | WONTFIX | DEFERRED | NEEDS-MASTER |
 |---|---:|---:|---:|---:|---:|
 | P0 | 0 | 22 | 0 | 0 | 0 |
-| P1 | 24 | 75 | 0 | 0 | 6 |
-| P2 | 36 | 62 | 3 | 6 | 25 |
+| P1 | 24 | 79 | 0 | 0 | 2 |
+| P2 | 36 | 69 | 3 | 6 | 18 |
 
 **owner 分布（Top 25）**：
 | owner | 计数 |
@@ -52,7 +52,7 @@
 | vol-07 | 2 |
 | R0契约/12章 | 2 |
 
-## 2. 当前未关闭 P0/P1 清单（共 30 条；按级别/编号排序，前 20 为 TOP 20）
+## 2. 当前未关闭 P0/P1 清单（共 26 条；按级别/编号排序，前 20 为 TOP 20）
 
 | 编号 | 级 | 类别 | owner | 状态 | 问题 | 来源 | 证据 |
 |---|---|---|---|---|---|---|---|
@@ -60,8 +60,8 @@
 | R2I-0039 | P1 | 契约 | 13章 | OPEN | 槽位删除策略冲突：02 延迟压实 vs 13 §6.2 末槽填洞并同步 id_to_slot | r2-early-review X-10 | synthesis/qa/r2-early-review.md:27 |
 | R2I-0053 | P1 | 内容 | 07/08章 | OPEN | pelt_white 在内容表归 good: Luxury，与 M-07-3“战利品默认不进 Luxury 槽”冲突（20 仅引用 drops.rare） | wave34 V-28 | synthesis/qa/r2-early-review-wave34.md:63; CONTENT_BUILDINGS_ITEMS_TECH.md:375 |
 | R2I-0056 | P1 | 流程 | 10/25章 | OPEN | 25/10 美术阶段 M0–M6 撞 16 章 M0–M9 里程碑 ID（应 ART-P0…ART-P6） | wave34 X-26 | synthesis/qa/r2-early-review-wave34.md:31; 10章 L1042 仍 M0–M6 |
-| R2I-0059 | P1 | 契约 | 12章/主进程 | NEEDS-MASTER | HeatSources 存档段未定（02 写 18B/16C，19 建议 18C/16C，12/R0 未单列） | wave34b X-20 | synthesis/qa/r2-early-review-wave34b.md:35 |
-| R2I-0060 | P1 | 契约 | 12章/主进程 | NEEDS-MASTER | 18C 子块（ElemChunkRec/FieldBlockRec/BridgeRec）与 chunks_state.elem_backlog_cursor 未入 R0 SAVE-18C/10 | wave34b X-21 | synthesis/qa/r2-early-review-wave34b.md:36 |
+| R2I-0059 | P1 | 契约 | 12章/主进程 | FIXED | HeatSources 存档段未定（02 写 18B/16C，19 建议 18C/16C，12/R0 未单列） | wave34b X-20 | synthesis/qa/r2-early-review-wave34b.md:35 |
+| R2I-0060 | P1 | 契约 | 12章/主进程 | FIXED | 18C 子块（ElemChunkRec/FieldBlockRec/BridgeRec）与 chunks_state.elem_backlog_cursor 未入 R0 SAVE-18C/10 | wave34b X-21 | synthesis/qa/r2-early-review-wave34b.md:36 |
 | R2I-0061 | P1 | 内容 | 08章 | OPEN | 22↔08 ChronicleEntry/ChronKind：08 未合入 4 字段（calendar/faith/deity/era）与 ChronKind 追加；§9.3 仍写 Story Sifting 预留 | wave34b X-23 | synthesis/qa/r2-early-review-wave34b.md:38; fix-wave34-batch-log.md:96（遗留） |
 | R2I-0063 | P1 | 接口 | 12/22章 | OPEN | 12 段 14 未列 14A/14B/14C 子块；14C 派生区待 12 确认（O-22-03） | wave34b X-26 | synthesis/qa/r2-early-review-wave34b.md:41 |
 | R2I-0064 | P1 | 接口 | 21/22章 | OPEN | ScheduledOp 归属：22 自建字段集 vs 21 owner；22 需新增 cause_event_id/salt_tag（CONTRACT-CHANGE） | wave34b X-27 | synthesis/qa/r2-early-review-wave34b.md:42; fix-wave34-batch-log.md:62（已引用 21 型，字段提案待合入） |
@@ -77,9 +77,9 @@
 | R2I-0084 | P1 | 流程 | vol-01…07 | OPEN | R2-04 跨册 R0 v0.3/v0.3.1 同步伞条目（子项 a–i，拆见 F-01…F-08；未清前七册暂缓冻结） | volumes-review-round2 R2-04; volumes-final-signoff §4.2 | synthesis/qa/volumes-final-signoff.md:206-208 |
 | R2I-0088 | P1 | 契约 | 主进程/08/09/15章 | OPEN | R0V-P1-04：RT-14 残留——Q12 位宽（Price i32，R0 v0.3 已 TYPE-35 Price(i64)）；T3 稳定度单写者、09/15 共享账本、16 商品 v1 未裁 | r0-v02-verification R0V-P1-04; decisions-redteam-review RT-14; decisions-redteam-review RT-26; r1-open-items-triage T-07 | synthesis/qa/r0-v02-verification.md:228 |
 | R2I-0093 | P1 | 流程 | 13章/PB/R0契约 | OPEN | R0V-P1-09：RT-23——三层数字来源措辞未统一（13 仍自称预算总表/分频唯一来源，PB v1.1 头同） | r0-v02-verification R0V-P1-09; decisions-redteam-review RT-23; r1-open-items-triage T-23 | synthesis/qa/r0-v02-verification.md:233; 13章 L5（盘上仍存） |
-| R2I-0094 | P1 | 美术 | 主进程/10/15章 | NEEDS-MASTER | R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基线 3.5/14/48/2000 阈值与 10/15 “视野内/镜头内”定 LOD 未裁 | r0-v02-verification R0V-P1-10; theme-review-round2 R2-07; theme-review-round2 R2-08 | synthesis/qa/r0-v02-verification.md:234 |
+| R2I-0094 | P1 | 美术 | 主进程/10/15章 | FIXED | R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基线 3.5/14/48/2000 阈值与 10/15 “视野内/镜头内”定 LOD 未裁 | r0-v02-verification R0V-P1-10; theme-review-round2 R2-07; theme-review-round2 R2-08 | synthesis/qa/r0-v02-verification.md:234 |
 | R2I-0100 | P1 | 契约 | 主进程/08/09/15章 | OPEN | RT-14：D-05 价格 Q12 i32 溢出（R0 v0.3 已 Price(i64)）；T3 稳定度双 owner、09/15 共享账本条 v1 未裁 | decisions-redteam-review RT-14; decisions-redteam-review RT-26 | synthesis/qa/decisions-redteam-review.md:256 |
-| R2I-0112 | P1 | 美术 | 主进程/10/19章 | NEEDS-MASTER | theme R2-07：19 LOD 表/截图基线/2000 阈值与蓝图 10、art-baseline 冲突（跨文档 LOD 唯一表未裁） | theme-review-round2 R2-07 | synthesis/qa/theme-review-round2.md:256 |
+| R2I-0112 | P1 | 美术 | 主进程/10/19章 | FIXED | theme R2-07：19 LOD 表/截图基线/2000 阈值与蓝图 10、art-baseline 冲突（跨文档 LOD 唯一表未裁） | theme-review-round2 R2-07 | synthesis/qa/theme-review-round2.md:256 |
 | R2I-0116 | P1 | 契约 | 04/12/13章 | OPEN | T-03 Ledger/corpses/meals/detritus_pool 存档子区归属（R0-OPEN-10；v0.3.1 已裁 16B ecology_state） | r1-open-items-triage T-03 | synthesis/qa/r1-open-items-triage.md:397; R0 v0.3.1; fix-r0v03-residuals-log.md:94（12 登记未落） |
 | R2I-0118 | P1 | 接口 | 06/08/12章 | NEEDS-MASTER | T-05 GroupAgent 归属、expand() 与统计群体抽样（建议 owner=06） | r1-open-items-triage T-05 | synthesis/qa/r1-open-items-triage.md:399 |
 | R2I-0119 | P1 | 接口 | 06/12/13/22章 | OPEN | T-06 06 扩展组件/NameRecord 存档段与 world_hash | r1-open-items-triage T-06 | synthesis/qa/r1-open-items-triage.md:400 |
@@ -169,12 +169,12 @@
 - **EV-DEMO 06 口径**：26：01–05=V0–V4、06=六主题 / 14 §10.1：01–06=旧 V1–V6 / 16 §1.4：六主题=01–06 / 01 X7：01–05 → 待主进程裁定（建议按 26）
 - **IgniteCause owner**：19 定义 5 变体 / 04 使用 8 种裸名 / 21 引用 IgniteCause::Lightning → 待主进程裁定（建议 04 owner，19/21 只引用）
 - **13 是否“唯一来源”**：13:5 自称预算/分频唯一来源 / R0 v0.3 三层分工（C-04 为唯一权威） → 13 R2 改措辞（O-00-03/R0-OPEN-13）
-- **渲染 LOD 唯一表/截图基线**：10 §4/§9.3 / 19/art-baseline/M-10 连续缩放 → 待主进程裁定
+- **渲染 LOD 唯一表/截图基线**：**已裁（M-13）**：以 10 章 §4.3/§9.3 为渲染 LOD/截图基线/可见实体与阈值唯一来源（远<4/中 4–16/近 ≥16，滞回 4.0/3.2、16.0/12.8，截图 3.5/14/48，D-10-07 实测阈值）；19/15 章改为引用 10 章；模拟 LOD 由持久状态决定、渲染 LOD 由 px_per_cell 派生
 
 ## 5. R2 收口门槛建议
 
 - **门槛**：R2 收口门槛建议：P0=0 且 P1 全部为 FIXED/WONTFIX/DEFERRED（附理由），OPEN/NEEDS-MASTER 的 P0/P1 清零；FIXED 项须经 verify 任务复核（重跑 audit + 关键行抽查）；分册 F-01…F-08 清完或主进程明示豁免（05:679 必改）
-- **当前是否满足**：**否**（未关闭 P0/P1 共 30 条；分册 F-01…F-08 未清）。
+- **当前是否满足**：**否**（未关闭 P0/P1 共 26 条；分册 F-01…F-08 未清；2026-12-18 M-13 已将 11 条 NEEDS-MASTER 改 FIXED）。
 - **建议顺序**：① 分册 ~30 行机械同步（F-01…F-08 中 05:679/F-04/F-02/F-03/F-06/F-07/F-01/F-08，0.5–1h）→ 冻结七册；② 主进程批量裁 NEEDS-MASTER（GroupAgent、EV-P36+、EV-DEMO-06、IgniteCause、HeatSources/18C、GEN_HISTORY 槽、13 版本号/唯一来源措辞、渲染 LOD 唯一表、19/20 文件名）；③ 章级 OPEN 清单（12 L1 命名、08 ChronKind、13 唯一来源、21 灾害 9/10、26 CLI/Diverge、00 O-26 归类、02 新类型）由各 owner 一次性提交；④ verify 任务复核所有 FIXED+verify 与全部 P0 修复（重跑 audit + 行号抽查）；⑤ 出 `triage-closure-verification` 与 `themes-final-signoff` 后回填本台账并重算。
 
 ## 6. 主表（前 200 行）
@@ -239,8 +239,8 @@
 | R2I-0056 | P1 | 流程 | 10/25章 | OPEN | 25/10 美术阶段 M0–M6 撞 16 章 M0–M9 里程碑 ID（应 ART-P0…ART-P6） | wave34 X-26 | synthesis/qa/r2-early-review-wave34.md:31; 10章 L1042 仍 M0–M6 |
 | R2I-0057 | P1 | 契约 | 19章 | FIXED | 19 允许 2048² field_cell=8（R0 v0.3 CELL=4 冻结） | wave34b V-19 | synthesis/qa/r2-early-review-wave34b.md:63; 19章 L563-567 |
 | R2I-0058 | P1 | 数字 | 19章 | FIXED | 19 未吸 weather-elem-bench 实测（4.956/5.987 ms@1024² 超峰值 ~9–10×），仍写“不是实测” | wave34b V-20; wave34b N-12 | synthesis/qa/r2-early-review-wave34b.md:64; 19章 §9.3/§9.4b（已引实测） |
-| R2I-0059 | P1 | 契约 | 12章/主进程 | NEEDS-MASTER | HeatSources 存档段未定（02 写 18B/16C，19 建议 18C/16C，12/R0 未单列） | wave34b X-20 | synthesis/qa/r2-early-review-wave34b.md:35 |
-| R2I-0060 | P1 | 契约 | 12章/主进程 | NEEDS-MASTER | 18C 子块（ElemChunkRec/FieldBlockRec/BridgeRec）与 chunks_state.elem_backlog_cursor 未入 R0 SAVE-18C/10 | wave34b X-21 | synthesis/qa/r2-early-review-wave34b.md:36 |
+| R2I-0059 | P1 | 契约 | 12章/主进程 | FIXED | HeatSources 存档段未定（02 写 18B/16C，19 建议 18C/16C，12/R0 未单列） | wave34b X-20 | synthesis/qa/r2-early-review-wave34b.md:35 |
+| R2I-0060 | P1 | 契约 | 12章/主进程 | FIXED | 18C 子块（ElemChunkRec/FieldBlockRec/BridgeRec）与 chunks_state.elem_backlog_cursor 未入 R0 SAVE-18C/10 | wave34b X-21 | synthesis/qa/r2-early-review-wave34b.md:36 |
 | R2I-0061 | P1 | 内容 | 08章 | OPEN | 22↔08 ChronicleEntry/ChronKind：08 未合入 4 字段（calendar/faith/deity/era）与 ChronKind 追加；§9.3 仍写 Story Sifting 预留 | wave34b X-23 | synthesis/qa/r2-early-review-wave34b.md:38; fix-wave34-batch-log.md:96（遗留） |
 | R2I-0062 | P1 | 接口 | 02/22章 | FIXED | 02 行 39 owner 错挂 22 且缺 22 新类型（HistoryEvent/EventLog/ObserverView 等） | wave34b X-24 | synthesis/qa/r2-early-review-wave34b.md:39; 02章 L246-320 |
 | R2I-0063 | P1 | 接口 | 12/22章 | OPEN | 12 段 14 未列 14A/14B/14C 子块；14C 派生区待 12 确认（O-22-03） | wave34b X-26 | synthesis/qa/r2-early-review-wave34b.md:41 |
@@ -274,7 +274,7 @@
 | R2I-0091 | P1 | 数字 | 主进程/I-01 | FIXED | R0V-P1-07：RT-19——I-01 verdict 未更新；脚本预算三套（R0 §3.1.1 0.2–0.4 / M-05 0.4 / BUD-SCRIPT 0.10–0.20） | r0-v02-verification R0V-P1-07; decisions-redteam-review RT-19 | synthesis/qa/r0-v02-verification.md:231; R0 v0.3 BUD-SCRIPT 当前 0 |
 | R2I-0092 | P1 | 流程 | 主进程/theme-12 | FIXED | R0V-P1-08：RT-03/RT-10 残留——GATE-13 仍列 OnThink 未注超 C-04；23 任务卡旧；theme-12 旧段表/salt 计数器段 17 | r0-v02-verification R0V-P1-08; decisions-redteam-review RT-10 | synthesis/qa/r0-v02-verification.md:232; fix-r0v03-residuals-log.md:35-54 |
 | R2I-0093 | P1 | 流程 | 13章/PB/R0契约 | OPEN | R0V-P1-09：RT-23——三层数字来源措辞未统一（13 仍自称预算总表/分频唯一来源，PB v1.1 头同） | r0-v02-verification R0V-P1-09; decisions-redteam-review RT-23; r1-open-items-triage T-23 | synthesis/qa/r0-v02-verification.md:233; 13章 L5（盘上仍存） |
-| R2I-0094 | P1 | 美术 | 主进程/10/15章 | NEEDS-MASTER | R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基线 3.5/14/48/2000 阈值与 10/15 “视野内/镜头内”定 LOD 未裁 | r0-v02-verification R0V-P1-10; theme-review-round2 R2-07; theme-review-round2 R2-08 | synthesis/qa/r0-v02-verification.md:234 |
+| R2I-0094 | P1 | 美术 | 主进程/10/15章 | FIXED | R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基线 3.5/14/48/2000 阈值与 10/15 “视野内/镜头内”定 LOD 未裁 | r0-v02-verification R0V-P1-10; theme-review-round2 R2-07; theme-review-round2 R2-08 | synthesis/qa/r0-v02-verification.md:234 |
 | R2I-0095 | P1 | 数字 | 主进程/台账 | FIXED | RT-09：DR-02/04/06 数字治理未落地（EV-P 未入台账、原型戳三套、缺 fixture/test 字段） | decisions-redteam-review RT-09 | synthesis/qa/decisions-redteam-review.md:226 |
 | R2I-0096 | P1 | 流程 | 主进程/themes | FIXED | RT-10：专题稿旧口径回填未完成（theme-02/18/01/03/R-WX/R-WG） | decisions-redteam-review RT-10 | synthesis/qa/decisions-redteam-review.md:232 |
 | R2I-0097 | P1 | 接口 | 19/13章 | FIXED | RT-11：ElemChunk 字段/内存/v1 数量与粗格空气场分辨率冲突 | decisions-redteam-review RT-11 | synthesis/qa/decisions-redteam-review.md:238 |
@@ -292,7 +292,7 @@
 | R2I-0109 | P1 | 流程 | theme-13/20 | FIXED | theme R2-04：13/20 “P3 WASM”未按 I-01 标 deferred | theme-review-round2 R2-04 | synthesis/qa/theme-review-round2.md:253 |
 | R2I-0110 | P1 | 流程 | theme-07/11 | FIXED | theme R2-05：07/11 称 prototype-results 未产出（已过时） | theme-review-round2 R2-05 | synthesis/qa/theme-review-round2.md:254 |
 | R2I-0111 | P1 | 流程 | theme-17 | FIXED | theme R2-06：17 称 I-01 目录为空（已过时） | theme-review-round2 R2-06 | synthesis/qa/theme-review-round2.md:255 |
-| R2I-0112 | P1 | 美术 | 主进程/10/19章 | NEEDS-MASTER | theme R2-07：19 LOD 表/截图基线/2000 阈值与蓝图 10、art-baseline 冲突（跨文档 LOD 唯一表未裁） | theme-review-round2 R2-07 | synthesis/qa/theme-review-round2.md:256 |
+| R2I-0112 | P1 | 美术 | 主进程/10/19章 | FIXED | theme R2-07：19 LOD 表/截图基线/2000 阈值与蓝图 10、art-baseline 冲突（跨文档 LOD 唯一表未裁） | theme-review-round2 R2-07 | synthesis/qa/theme-review-round2.md:256 |
 | R2I-0113 | P1 | 内容 | theme-10/15 | FIXED | theme R2-08：10/15 仍以“视野内/镜头内”定 LOD，违背 C-03/D-02 | theme-review-round2 R2-08 | synthesis/qa/theme-review-round2.md:257 |
 | R2I-0114 | P1 | 契约 | 12/13/06/04章 | FIXED | T-01 积分层 INTEGRATE 默认关与严格等价（DA-11） | r1-open-items-triage T-01 | synthesis/qa/r1-open-items-triage.md:395; R0 v0.3 SYS-0018 |
 | R2I-0115 | P1 | 数字 | 13章/R0契约/PB | FIXED | T-02 BlockPresence 内存口径 96 B/chunk 算术错（应 768 B/chunk） | r1-open-items-triage T-02 | synthesis/qa/r1-open-items-triage.md:396; R0 v0.3.1 MEM-05 |
@@ -321,9 +321,9 @@
 | R2I-0138 | P2 | 数字 | 各章 | WONTFIX | audit unstamped_numbers 汇总（1,203+ 处启发式，多为表内设计初值）不逐格补戳 | r2-early-review N-10; wave34 N-25; wave34b N-20; 0026 N-25 | synthesis/qa/r2-early-review.md:87 |
 | R2I-0139 | P2 | 索引 | 03/07/08/11/15章 | FIXED | 22 处失效锚点路径（缺目录前缀/省略号） | r2-early-review §4 V-12 连带; r2-early-review §4 | synthesis/qa/r2-early-review.md:109 |
 | R2I-0140 | P2 | 索引 | 08/12章 | FIXED | 08/12 共 27 处旧相对链接（../research/*、../industry.md 等）断链 | r2-early-review §4 | synthesis/qa/r2-early-review.md:102,111 |
-| R2I-0141 | P2 | 契约 | 主进程/R0契约 | NEEDS-MASTER | R0 §3.2.1 L560 仍写“Wake 由 09 权威定义”，与 X-04 裁决（07 为 owner）冲突 | fix-r2-batch-log §3-1 | synthesis/qa/fix-r2-batch-log.md:111 |
+| R2I-0141 | P2 | 契约 | 主进程/R0契约 | FIXED | R0 §3.2.1 L560 仍写“Wake 由 09 权威定义”，与 X-04 裁决（07 为 owner）冲突 | fix-r2-batch-log §3-1 | synthesis/qa/fix-r2-batch-log.md:111 |
 | R2I-0142 | P2 | 索引 | 16章 | FIXED | 16:26/212 把 20,000 tick 长跑标【代码事实】且误引 14 §6.2（应 §6.1） | wave34 N-12 | synthesis/qa/r2-early-review-wave34.md:77; 16章 L26 |
-| R2I-0143 | P2 | 契约 | 13章/主进程 | NEEDS-MASTER | FD 计数口径：13 为 FD-01…FD-73，R0-OPEN-09 写 FD-01..FD-74 差 1（74 SystemId − 1 非周期 WORLDGEN） | wave34 N-13 | synthesis/qa/r2-early-review-wave34.md:78 |
+| R2I-0143 | P2 | 契约 | 13章/主进程 | FIXED | FD 计数口径：13 为 FD-01…FD-73，R0-OPEN-09 写 FD-01..FD-74 差 1（74 SystemId − 1 非周期 WORLDGEN） | wave34 N-13 | synthesis/qa/r2-early-review-wave34.md:78 |
 | R2I-0144 | P2 | 接口 | 14章 | FIXED | 14:25 `CellFields` 旧名（应 TerrainBase） | wave34 N-14 | synthesis/qa/r2-early-review-wave34.md:79; 14章 L7 |
 | R2I-0145 | P2 | 索引 | 20章 | FIXED | 20:1129 占位链接 `../20-....fusion-notes.md` | wave34 N-15 | synthesis/qa/r2-early-review-wave34.md:80 |
 | R2I-0146 | P2 | 内容 | 20章 | FIXED | 20 内部三处自洽缺口：reproduce.mode 取值、red_dragon mode:None 与 lint 冲突、extends 语义自相矛盾 | wave34 N-16 | synthesis/qa/r2-early-review-wave34.md:81 |
@@ -338,7 +338,7 @@
 | R2I-0155 | P2 | 索引 | 24章 | FIXED | 24 引 23 章节号错位 7 处（§2.5→2.2、§2.8→2.7、§5.1→5.2、§2.6→2.2） | wave34 X-31 | synthesis/qa/r2-early-review-wave34.md:36 |
 | R2I-0156 | P2 | 测试 | 23章 | FIXED | 23:92 写“D10 测试 content_mismatch_rejected”（实为 D11，D-12-10） | wave34 X-33; wave34 N-23 | synthesis/qa/r2-early-review-wave34.md:38 |
 | R2I-0157 | P2 | 接口 | 25章 | FIXED | 25:551 写 StateMachineDef（05 为 StateTableDef） | wave34 X-34 | synthesis/qa/r2-early-review-wave34.md:39 |
-| R2I-0158 | P2 | 流程 | 主进程 | NEEDS-MASTER | 19/20 章文件名含 `/` 实际落盘为嵌套子目录（O-18-04/O-00-02） | wave34 §4 末; wave34b §4 末; 0026 §5 | synthesis/qa/r2-early-review-wave34.md:106-107 |
+| R2I-0158 | P2 | 流程 | 主进程 | FIXED | 19/20 章文件名含 `/` 实际落盘为嵌套子目录（O-18-04/O-00-02） | wave34 §4 末; wave34b §4 末; 0026 §5 | synthesis/qa/r2-early-review-wave34.md:106-107 |
 | R2I-0159 | P2 | 内容 | 19章 | FIXED | 19 元素表 vs validate 规则5 vs §6.1 速度表三处互斥（snow/leaves/ash） | wave34b V-21 | synthesis/qa/r2-early-review-wave34b.md:70; 19章 L269/288/732-733 |
 | R2I-0160 | P2 | 契约 | 19章 | FIXED | SALT_ELEM_OP 被 19/21 使用但 §4.3 未定义 | wave34b V-22 | synthesis/qa/r2-early-review-wave34b.md:71; 19章 L554 |
 | R2I-0161 | P2 | 内容 | 22章 | FIXED | 22 晋升伪代码 tier 规则（40/70）与 §5.1 分档表/§5.4 阈值矛盾 | wave34b V-23 | synthesis/qa/r2-early-review-wave34b.md:72 |
@@ -351,11 +351,11 @@
 | R2I-0168 | P2 | 流程 | 18章 | FIXED | 18 §3.1 impl_tasks.csv 快照滞后；O-18-08 称 13 §1.4 待同步 M-01 | wave34b V-30 | synthesis/qa/r2-early-review-wave34b.md:79 |
 | R2I-0169 | P2 | 接口 | 19/02章 | OPEN | ElemKind/ElemId 等 19 类型未在 02 登记簿登记（O-19-04；kind 存储形态） | wave34b X-19 | synthesis/qa/r2-early-review-wave34b.md:34 |
 | R2I-0170 | P2 | 内容 | 21/19章 | OPEN | 21:409 称元素层 Lava/Smoke/Steam 为“交互/表现副本”，与 19 元素格自身权威措辞冲突 | wave34b X-22 | synthesis/qa/r2-early-review-wave34b.md:37 |
-| R2I-0171 | P2 | 接口 | 06/22章 | NEEDS-MASTER | 22↔06 Event 字段映射（tags 位集 vs SmallVec、participants/actors、data+amounts→payload；O-06-06） | wave34b X-25 | synthesis/qa/r2-early-review-wave34b.md:40 |
-| R2I-0172 | P2 | 流程 | 主进程 | NEEDS-MASTER | COLLAB_WORKFLOW §一/§二/§五、IMPLEMENTATION_PHASE_PLAN §一与 game/Cargo.toml repository 仍指 new-worldbox-blue game 分支 | wave34b X-31 | synthesis/qa/r2-early-review-wave34b.md:46 |
+| R2I-0171 | P2 | 接口 | 06/22章 | FIXED | 22↔06 Event 字段映射（tags 位集 vs SmallVec、participants/actors、data+amounts→payload；O-06-06） | wave34b X-25 | synthesis/qa/r2-early-review-wave34b.md:40 |
+| R2I-0172 | P2 | 流程 | 主进程 | FIXED | COLLAB_WORKFLOW §一/§二/§五、IMPLEMENTATION_PHASE_PLAN §一与 game/Cargo.toml repository 仍指 new-worldbox-blue game 分支 | wave34b X-31 | synthesis/qa/r2-early-review-wave34b.md:46 |
 | R2I-0173 | P2 | 流程 | 13章 | OPEN | 13:5/350/855 仍自称预算/分频“唯一来源”且引 PB v1.0，与 R0 v0.3 三层分工冲突（R0-OPEN-13） | wave34b X-32; volumes-final-signoff R2-04 注 | synthesis/qa/r2-early-review-wave34b.md:47; 13章 L5（盘上仍存） |
 | R2I-0174 | P2 | 流程 | 18章 | FIXED | 18 并行上限占位把 ≤3/20–32 说成 00 §6 当前口径（现文已改） | wave34b X-33 | synthesis/qa/r2-early-review-wave34b.md:48 |
-| R2I-0175 | P2 | 契约 | 主进程/R0契约 | NEEDS-MASTER | StageSeeds[16]=GEN_HISTORY 槽未登记、派生式待 R0 统一 | wave34b X-34 | synthesis/qa/r2-early-review-wave34b.md:49 |
+| R2I-0175 | P2 | 契约 | 主进程/R0契约 | FIXED | StageSeeds[16]=GEN_HISTORY 槽未登记、派生式待 R0 统一 | wave34b X-34 | synthesis/qa/r2-early-review-wave34b.md:49 |
 | R2I-0176 | P2 | 内容 | 22章 | FIXED | 22 内部小疵（salience_q12 权重和 4097、year u32/i32、42 份材料口径、T-HS-28 措辞） | wave34b N-13; wave34b N-14; wave34b N-15; wave34b N-16 | synthesis/qa/r2-early-review-wave34b.md:87-90 |
 | R2I-0177 | P2 | 索引 | 00/26/27章 | FIXED | 三章 R0 版次仍写 v0.3（盘上 v0.3.1；R0-DEC 01…23） | 0026 V-34 | synthesis/qa/r2-early-review-0026.md:66; 00章 L3/5（v0.3.1）; 27章 L3 |
 | R2I-0178 | P2 | 索引 | 00章 | FIXED | 00:112 引用 `C-02/SAVE-04` 前缀错（应 C-03）；〔R0:R0-DEC-xx〕语法不合规范 | 0026 V-35 | synthesis/qa/r2-early-review-0026.md:67; 00章 L32 摘要 |
@@ -369,7 +369,7 @@
 | R2I-0186 | P2 | 测试 | 26章 | FIXED | 26 §5 “缩放 3.5/14 不在滞回区间”陈述有误（落在滞回带 [3.2,4.0]/[12.8,16.0]，须 set_lod_tier 固定） | 0026 X-43 | synthesis/qa/r2-early-review-0026.md:42; 26章 L77 相关 |
 | R2I-0187 | P2 | 内容 | 21章 | OPEN | 灾害类别计数 9 类 vs 10 类（21 §0 写 10 类 FSM，§4/M-21-04 写 9 类） | 0026 X-45 | synthesis/qa/r2-early-review-0026.md:44 |
 | R2I-0188 | P2 | 索引 | 26章 | OPEN | 26 主文件 anchors=0/0（锚点全在 FN），建议补 3–5 条路径锚点 | 0026 N-24 | synthesis/qa/r2-early-review-0026.md:78 |
-| R2I-0189 | P2 | 流程 | 主进程/13章 | NEEDS-MASTER | 13 版本号不一（盘上 v0.4、CH-13 §7 记 v0.5、27 称 v0.5；O-00-03） | 0026 N-27 | synthesis/qa/r2-early-review-0026.md:81; 13章 L3; 27章 L1128 |
+| R2I-0189 | P2 | 流程 | 主进程/13章 | FIXED | 13 版本号不一（盘上 v0.4、CH-13 §7 记 v0.5、27 称 v0.5；O-00-03） | 0026 N-27 | synthesis/qa/r2-early-review-0026.md:81; 13章 L3; 27章 L1128 |
 | R2I-0190 | P2 | 接口 | vol-01 | OPEN | 01:365 OrderKey.priority: i16（R0 ID-04 为 u16） | volumes-final-signoff F-09; volumes-review-round2 R2-08 | synthesis/qa/volumes-final-signoff.md:111 |
 | R2I-0191 | P2 | 索引 | vol-01 | OPEN | 01:432/434 `〔R0:TYPE-14〕` 缺 C-03/ 前缀；01:9/266 占位写法 | volumes-final-signoff F-10; volumes-review-round2 R2-08 | synthesis/qa/volumes-final-signoff.md:112 |
 | R2I-0192 | P2 | 内容 | vol-01/02/03 | OPEN | 01:1076、02:929、03:894 未并注 M-01 门槛（40→≥120→300–500；规则 20k–50k） | volumes-final-signoff F-11; volumes-final-signoff F-25; volumes-review-round2 R2-09 | synthesis/qa/volumes-final-signoff.md:113,127 |

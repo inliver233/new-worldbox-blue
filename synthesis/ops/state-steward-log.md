@@ -100,3 +100,34 @@
 - 第 1 次推送：`[push] main updated: 6203559`（`c5ccb48..6203559`），成功。
 - 第 2 次推送（U35/D35 指令记录 + 本日志提交）：`export GH_TOKEN="$(tr -d '\r\n' < "E:/新worldbox项目调查/.secrets/gh_token.txt")"; bash workspace/scripts/push_github.sh`，推送 main（提交为 6203559 之后的 `ops: record U35/D35 + state steward log`；最新 main hash 以推送输出/回执为准）。
 - 游戏仓 `new-worldbox-game`：按 D35 同样执行 token 推送，由合并执行子进程 / 主进程在每轮合并后用 `workspace/scripts/push_game_github.sh` 推送（本 state steward 只读核对了 `origin` 远程与脚本存在，未代推，避免与并发合并冲突；检查时 game `main` = `e557e4f`，正在持续推进合并）。
+
+---
+
+## 9. 本轮追加（2026-12-18 晚，21:26–21:4x）——U41/D41、ideas I-07…I-09、R2 校对、verify_all、队列
+
+### 9.1 用户指令
+- **U41/D41**：主进程自设并发上限 37 → **34 子进程**（只约束主进程派发数量，不改 settings.json / CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=37 设置）；在飞任务自然完成，不再按 37 补满，后续按 34 槽位调度，优先保留编码/审校/合并/巡检。已写入两处 `用户全部指令记录.md`、`workspace/state/directives.csv`（D41）、`CLAUDE.md` §九、`AGENTS.md`、`workspace/state/queue.md`。
+- 核对：U38/D38、U39/D39、U40/D40 已在两处指令记录、`directives.csv`、`CLAUDE.md` §九、`AGENTS.md`、`GAME_DEV_REQUIREMENTS.md` 中（本轮仅确认，无缺失）。
+- `workspace/state/directives.csv`：补齐 D20–D41 缺失的 `implementation` 列（此前 22 行为 5 列，导致 verify_all WARN；现 42 行全部 6 列一致）。
+
+### 9.2 状态登记
+- `workspace/state/ideas.json`：
+  - I-07 `adopted_B_staged`（verdict-done：采纳 B 分阶段——P0 SeedShare v2 参数卡 / P1 WorldSeedDoc+闭集校验+RulePack+Genesis+本地库 / P2 D-lite 可选；C 脚本 DSL 延后；LLM 自由生成驳回），verdict `synthesis/ideas/I-07-world-seed-dsl/verdict.md`。
+  - I-08 `adopted_B_staged`（verdict-done：P0 只读观察台 / P1 条件实验档 / P2 铸造器延后门控；维持 EVO 默认关、开放演化驳回），verdict `synthesis/ideas/I-08-evolution-lab/verdict.md`。
+  - I-09 `adopted_partial_v2_gated`（verdict-done：不进 V1；P0 离线 spike A-lite+B 共享 Arena IR；P1 五道门控后 V2 候选实现，独立 `wb_arena` crate、确定性计数裁决、3 个新哈希角色进 R0 v0.4；C 延后；D 仅离线解说 P2；在线代理/赛季/云排行驳回；本地 ELO/关卡/观战/社区数据包 P2），verdict `synthesis/ideas/I-09-arena-programming/verdict.md`，并记录 `v2_gates` 五道门控。
+  - `verdict_at` 取各 verdict.md 实际 mtime（I-07 13:02Z、I-08 13:03Z、I-09 13:24Z）。
+- `workspace/state/queue.md`：新增「调度口径 34（U41/D41）」「巡检轮值与在飞巡检线（A=arch-layering-u38、B=patrol-b-api-interfaces-r1、D=patrol-d-stability-r1、E=patrol-e-tests-gates-r1、F=patrol-f-consistency-r1、G=patrol-g-requirements-r1）」「V2 评估门控（I-09 五道门控）」；V0 垂直切片保留并注明待 `V0_PLAYABLE_SLICE.md` 产出后细化。
+- 未改 `settings.json` / `.claude/settings.local.json`（保持 37，按 D41 只改主进程使用口径）。
+
+### 9.3 R2 台账只读校对（不改写各条）
+- 详见 `synthesis/qa/R2_ISSUES_REGISTRY-steward-check.md`。要点：registry 内部自洽（259 条、统计/无重复 id/FIXED 全有 fix_ref/open P0+P1=26/fixed_needing_verify=64/M-13 11 条 FIXED）；**但相对后续 fix 日志滞后**：fix-volumes-final-log 已关闭 F-01…F-08（R2I-0076…0084 仍 OPEN）、fix-themes-final-log 已关闭 TH-01…04、`inputs_missing` 仍列已落盘的 r2-group-*/themes-final-signoff/triage-closure-verification。建议由 registry owner 重跑归一；未逐条改写。
+
+### 9.4 verify_all 与门禁修复
+- 首次运行 `node workspace/scripts/verify_all.mjs`：FAIL 1（`state.csv.impl_tasks` 缺少表头列 `output`——因 state steward 上一轮把 impl_tasks.csv 重写为 9 列规范表：id,milestone,title,agent,status,commit,merge_commit,evidence,notes）。
+- 修复：`workspace/scripts/verify_all.mjs` 的 `STATE_CSV_SPECS` 中 impl_tasks 表头同步为 9 列；`directives.csv` 补齐 implementation 列（见 9.1）。
+- 复跑 full：**28 项 PASS 24 / FAIL 0 / WARN 4 / SKIP 0，门禁 PASS**（`synthesis/qa/VERIFY_ALL_STATUS.md` 生成于 2026-12-17T13:39Z）。WARN：audit.reports 37/43、audit.deep 35/43、dir.r2_deliverables 0/9（未落盘 9 项旧命名）、docs.links_spotcheck 8 断链（含 fix-r2-0026-log 的 1 条）。
+
+### 9.5 提交与推送
+- 本批含：多子进程新增/更新文档（R2 修复、M-13、R0 v0.3.2、ev-ledger v1.3、I-07…I-09 verdicts、合并报告、巡检报告、impl reviews 等）+ 本 steward 编辑的 directives/CLAUDE/AGENTS/queue/ideas/verify_all 脚本与日志；`git add -A` 后排除明显临时文件 `workspace/tmp_r2/apply-m13.cjs`、`workspace/tmp_r2/m13-pre-snapshot.json`（一次性脚本/快照，未提交）。
+- docs 仓 commit 与 push 结果见本次回执（token 从 `.secrets/gh_token.txt` 读，不打印）。
+- 遗留（未动，留给 merge runner/主进程）：`E:/新worldbox项目调查/game/Cargo.toml` 工作区有 1 行 repository 改动未提交（docs 仓内无 `game/` 目录，不属 docs 提交范围）；`workspace/state/impl_tasks.csv` 由 merge runner 并发更新（已含 i1-wbedit/i2-wbdata/i3-wbai/i3-wbnarrative/i5-wbrender/i6-life/i6-audio 等新 merged 行）。

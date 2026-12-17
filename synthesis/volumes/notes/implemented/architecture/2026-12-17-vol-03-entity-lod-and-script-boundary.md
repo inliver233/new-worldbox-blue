@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-在第 03 册确立的 10 Hz 单线程确定性内核与“可见个体效用 + Job + 预留”路线之上（以 `CONTRACTS-R0.md` v0.2 为唯一权威），还需要回答三个会直接影响返工成本的问题：① 实体放在什么存储里——通用 ECS、纯 SoA 列还是混合？外部引用用什么身份？迭代中增删实体怎么办？② 谁在高频被算、谁在低频/离屏被算——由渲染镜头决定还是由模拟状态决定？提升/降级的守恒与确定性如何保证？③ 脚本、Mod 与 LLM 能改什么——如果允许它们进入每 tick 个体循环或直接写世界，确定性与公平会被击穿。项目群里 `06-rim-rs` 的相机驱动 LOD（`crates/rimworld_sim/src/camera.rs:30-42`）、`16-veloren` 被否的“未加载 NPC 常驻 ECS”、`27-neighborly` 无冷却的人生事件（`plugins/default_events.py:607-725`）、`08-dwarfcorp` 的不可序列化协程行为树、`14-space-station-14` 的 316+ 系统 ECS 字典查询都是必须明确取舍的先例。
+在第 03 册确立的 10 Hz 单线程确定性内核与“可见个体效用 + Job + 预留”路线之上（以 `CONTRACTS-R0.md` v0.3.1 为唯一权威），还需要回答三个会直接影响返工成本的问题：① 实体放在什么存储里——通用 ECS、纯 SoA 列还是混合？外部引用用什么身份？迭代中增删实体怎么办？② 谁在高频被算、谁在低频/离屏被算——由渲染镜头决定还是由模拟状态决定？提升/降级的守恒与确定性如何保证？③ 脚本、Mod 与 LLM 能改什么——如果允许它们进入每 tick 个体循环或直接写世界，确定性与公平会被击穿。项目群里 `06-rim-rs` 的相机驱动 LOD（`crates/rimworld_sim/src/camera.rs:30-42`）、`16-veloren` 被否的“未加载 NPC 常驻 ECS”、`27-neighborly` 无冷却的人生事件（`plugins/default_events.py:607-725`）、`08-dwarfcorp` 的不可序列化协程行为树、`14-space-station-14` 的 316+ 系统 ECS 字典查询都是必须明确取舍的先例。
 
 ## Decision
 

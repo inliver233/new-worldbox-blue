@@ -1,14 +1,7 @@
-# I2 wb_data 审校摘要（5c713d1）
+# I2 wb_data 审校摘要（5c713d1 → 复验 e2a95d6）
 
-结论：**有条件通过**；8.0/10；**P0×0、P1×5、P2×12**。详版 `synthesis/qa/impl-review-i2-wbdata.md`。
+初评：有条件通过，8.0/10，P0×0 / P1×5 / P2×12（详版 `synthesis/qa/impl-review-i2-wbdata.md`）。
 
-复核：fmt/clippy/`test --workspace`/`test -p wb_data --release` 全绿（51 测试＋1 doctest）；release 基准复跑吻合（500/5000 6.90µs、1000/20000 28.4µs、TagNormalized 6.40µs；加载 +1–6% 噪声）；`merge-tree main feat/i2-wbdata` 零冲突，合并树 `--locked` 测试全绿；47+40 原子、45E+18W、阶段 0–5、复合倒排/周期桶/编译求值/pair_cache、三层哈希均真实；§7.6 ≤5µs 未达如实披露。
+**复验 e2a95d6：通过，建议合并。** P1×5 全部真正闭合：① 原子 51+51（+HasFlag/HasTrait/InShade/EventArgEq + 11 动作）、事件键规范化 `event:<kind>`、`W-RULE-NO-SUBJECT-TAG`（45E+19W）；② `RecipeDef` 对齐 07/TYPE-29、`Reaction→ElemReaction`、其余占位在报告 §2.4-B 显式登记；③ Patch 移至 resolve 后（继承字段/标签/变体可补丁；账本补 `source_mod/content_hash`；attack 路径严格白名单）；④ 精确锁 `serde=1.0.230/ron=0.12.3/blake3=1.8.9` + `wb_api`、CI 白名单 20 包；⑤ `finish_parsed` 单次哈希、`source_hash` 修正、bench 对账。P2 多数已修或登记。
 
-- P1-1：原子集=原型 47+40；20 章 HasFlag/HasTrait/InShade/EventArg 比较与 7 个效果原子缺失未披露；事件 key 未规范化；缺无 subject 标签告警。
-- P1-2：RecipeDef/GoodDef/BiomeDef/PowerDef/Reaction/SpeciesPrototype 为自拟占位，与 03/07/08/20/21 章定稿不一致且报告未披露。
-- P1-3：阶段 2/3 Patch 在 resolve 前作用于原始定义 → 继承字段/继承标签/变体 id 不可补丁；与阶段表相反。
-- P1-4：ron 0.8.1 / serde、blake3 未精确锁，未按 TOOLCHAIN（ron=0.12.3、serde_ignored 等）；main CI deps 门禁必失败（20 个三方包＋wb_data 白名单）。
-- P1-5：finish_parsed 空文件集算哈希、load_sources 重复算 data/rule_hash；直接调 finish_parsed 的 source_hash 错误；bench 绕开真实加载。
-- P2 要点：字段类型差、wb_api/Layer 同名异义、deny_unknown_fields 非 serde_ignored、Log 缺 faith、随机流未对齐、Index 非 Sync、run_smoke 重试与 panic helper、data_hash 口径夸大、报告「1513」笔误且基于 R0 v0.2、Patch 命名/账本差、缺 proptest、TagNormalized 合成相关性。
-
-合并：建议 `fix/toolchain-docs`（CI 依赖授予）→ `feat/i2-wbdata`（补 P1-3/4/5、报告升 v0.3）→ `feat/i2-wbmod`。INBOX 已追加 1 条。
+独立复核：fmt/clippy/`test --workspace --locked`/`test -p wb_data --release --locked` 全绿（64 测试＋1 doctest）；release 基准复跑与 `results/run{1,2,3}.txt` 中位吻合（500/5000 7.50µs、20k 27.3µs、TagNorm 5.90µs；加载 100.3/349.9ms，已如实披露 ron 0.12.3 更慢与 16.8k 告警）。与当前 main `68ad7c2`：`merge-tree` 零冲突，合并树 `--locked` metadata OK、全 workspace 测试全绿（41 ok）、host gate_fail=0（x86_64-linux 目标白名单一致）。剩余非阻塞 P2：`lib.rs` 仍写 47+40、加载/告警性能回归、`libc` 仅 arm64 runner 会触发白名单、`match_event` 的 `salt` 实为 seed、事件 kind 匹配提示。顺序：可直接合 `feat/i2-wbdata`（无需先手工 merge main）→ 再 rebase `feat/i2-wbmod`（适配 TraversalLayer/RecipeDef/QueryCtx/roll_q12 变更）。INBOX 已追加 1 条。

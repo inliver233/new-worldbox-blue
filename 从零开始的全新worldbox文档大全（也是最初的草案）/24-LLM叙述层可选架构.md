@@ -66,6 +66,8 @@
 
 - **C（I-05 裁决回填，P2 默认关）：说书人声音模板 `StoryVoice`**：LLM 仅作「说书人」声音（诗歌/碑文/墓志铭/史官口吻/童谣等风格化改写），不新增岗位编号——实现为 `LlmTaskKind::StoryVoice`（或作为岗位 1 `StoryExtend` 的 `style_id` 扩展）。输入只读 1 张 `StoryCard` + ≤4 个 `cited_event_ids`（`cited_fact_ids ⊆ StoryCard.event_ids`）；风格由 `style_pack.ron` 的 `style_id` 指定并**仅注入消息 1 的风格位**（双 System 隔离 `INV-24-07`，防注入）；正文 ≤280 字、纯文本；输出去向 `NarrativeLog`（段 21）；`source ∈ {Llm, Replay, Template, TestFallback}`；模板 fallback = `stories.ron` 的 `story.<id>.style.*` 永远可读；默认关（feature + `narrative.enabled=false` + `--no-llm`）；`effects_enabled=false`（M-08-5，展示性 only）；录制键含 `style_id` 与 `template_hash`；预算沿用 §6 每世界 `max_calls=400`/`max_tokens=300_000`、信号量 4、熔断；仅对 `salience` 高的故事卡概率触发（top 20/年【设计】）。**边界**：LLM 不得当导演、不得参与故事筛选/改事件/写世界、不得编造 `cited_fact_ids` 之外的事实（I-05 verdict）；测试新增 `story_voice_cited_subset`、`story_voice_not_in_world_hash`、`story_voice_replay_strict`、`story_voice_template_fallback`、`story_voice_style_not_in_format_message`（26 登记，`[未运行]`）。
 
+- **D-lite（I-07 裁决回填，P2 可选、默认关）：种子卡 / 世界配方分享的闭集翻译 `SeedIntent`**：LLM 只把玩家自然语言（≤200 字）翻译为**闭集 `SeedIntent`**（地形风格/气候/种族/神祇/神话/历史长度/规则包/难度/特殊限制等槽位，候选闭集 ≤20 项/次），归属 `wb_narrative`（新增任务 `SeedTranslate`，走 `task_registry.ron` 与既有网关），默认关（`narrative.enabled=false` + `--no-llm` 可离线模板/表单 fallback）、`effects_enabled=false`；输出必须经 03 §7.6.1 的 `WorldSeedDoc` 闭集校验与确定性生成，重试 ≤2 次，失败回退模板；**不得自由文本直入生成器**；录制 prompt/响应入段 22 `external_inputs`；双 System 隔离 `INV-24-07`；`SeedIntent` 词表与 I-05 导演系统的边界见 Q-07-04。**边界**：种子卡/`WorldSeedDoc`/`RulePack`/本地种子库本身是数据（03 §7.6.1，P0/P1），不是 LLM 能力；每日种子/生成回执/种子搜索为确定性功能（P2，可选默认关）；驳回「LLM 自由生成种子/世界」（I-07 verdict）。测试新增 `seed_intent_closed_set_only`、`seed_translate_template_fallback`、`seed_translate_off_by_default`、`seed_translate_recorded_replay`（26 登记，`[未运行]`）。
+
 ## 2. 架构与数据流
 
 ### 2.1 crate 边界与开关

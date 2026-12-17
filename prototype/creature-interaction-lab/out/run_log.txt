@@ -1,0 +1,12 @@
+=== creature-interaction-lab run ===
+content: mode=content roots=E:\新worldbox项目调查\game-worktrees\i6-content\content | E:\新worldbox项目调查\game-worktrees\content-batch2\content
+files=170 bytes=513427 parse_failures=0 content_hash=b46c4bfd42edc1f6…
+species=101 rules_content=96 templates=8 lineage=41 goods=16
+checks: total=6867 pass=6784 fail=83 (error=44 warn=39) byScope={"creature":5050,"rule":1760,"global":57}
+relations: n=101 unordered=5050 non_neutral=2304 (45.6%) ordered_non_neutral=3044
+pairKinds: {"predation":131,"competition":538,"symbiosis":30,"parasitism":0,"fear":1691,"territorial":59,"domesticate":48}
+isolated: {"noPredator":69,"noPrey":50,"noHostile":0,"completelyIsolated":0,"noAnimalPrey":50,"emptyDiet":0}
+conflicts: {"diet_without_prey_of":59,"leader_field_vs_tag":58,"prey_and_predator_tag":5,"predator_no_prey":10,"prey_tag_no_predator":4,"large_prey_unused":2}
+foodweb: edges=131 cycles=0 maxLevel=4 basal=50 noRoot=0 isolated=28
+dead rules (static): r16_parent_protect, r19_nest_guard, r21_pack_rally, r27_territory_howl, r34_alpha_hunt, r52_cleaner_fish, r53_parasite_attach, r54_parasite_drain
+out: E:\新worldbox项目调查\参考项目\prototype\creature-interaction-lab\out

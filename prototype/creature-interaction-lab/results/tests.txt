@@ -1,0 +1,41 @@
+✔ checks: >=300 auto cases, every creature >=3, deterministic ids/pass flags (17.9971ms)
+✔ checks: pass/fail distribution is explainable (error fail tied to known data conflicts) (1.2693ms)
+✔ checks: failed items always carry a non-empty reason; passing items carry none (2.4477ms)
+✔ checks: specific known invariants pass (schema ranges, lineage DAG, foodweb acyclic, LOD0<=15, art data layer) (7.4648ms)
+✔ checks: rule-level families all pass (id/priority/weight/cooldown/trigger/source/const/then/not-not/empty/if-arity/log/symbols) (0.9308ms)
+✔ checks: dead rules are exactly the ones whose static subject tags have no species in the pack (1.3314ms)
+✔ loader: real content pack found (i6-content, batch1 41; batch2 merged when landed) (1.6655ms)
+✔ loader: creature normalization (deer fields, layers, dice, myth, tame, diet) (0.9633ms)
+✔ loader: rule normalization (triggers, source kinds, priority sort) (0.5804ms)
+✔ loader: sample fallback path still parses (blueprint/data creatures.sample.ron + rules.sample.ron) (26.3197ms)
+✔ index: creature inverted indexes by tag/niche/lod/habitat/diet (1.4348ms)
+✔ index: rule refs (tags/status/intents/events/biomes) all resolve against registry (0 missing) (0.706ms)
+✔ atoms: static constraint extraction (All/Any/Not/TagOf/InBiome/Immune) (1.1439ms)
+✔ relations: deriveRelation semantics (predator/prey/competitor/symbiont/fear/domesticate) (0.4421ms)
+✔ relations: N×N matrix stats invariants (sparse cells, counts, no self, code order) (4.9305ms)
+✔ relations: isolated species & conflict list are computed and exhaustive (0.5642ms)
+✔ relations: renderMatrixTsv produces a valid N×N TSV with header (6.0772ms)
+✔ foodweb: DAG, trophic levels ≤6, producers, reachability, key species (1.9736ms)
+✔ CLI: tools/run.mjs writes relation_matrix.tsv / creature_checks.json / foodweb.md / relations.json / index_stats.json / summary.json (427.062ms)
+✔ CLI: run.mjs deterministic — two runs produce byte-identical json/tsv/md (modulo nothing time-based) (744.2258ms)
+✔ CLI: run.mjs --root <sample dir> falls back to blueprint sample RON (62 creatures, 96 rules) (203.3897ms)
+✔ CLI: committed out/ artifacts are in sync with a fresh run (content hash + checks hash) (11.0156ms)
+✔ CLI: bench.mjs --json writes a complete benchmark record; self-consistent numbers (748.5184ms)
+✔ CLI: median.mjs reads results/run1..3.json and writes results/median.txt with median summary (115.1049ms)
+✔ results: run1..3.txt logs exist and carry host/content/bench lines (3.1316ms)
+✔ RON: struct with named fields + nested struct + lists + strings (4.9336ms)
+✔ RON: tuple variants, Some/None, unit enums, empty lists (0.715ms)
+✔ RON: named-argument variant → struct with tag; positional stays tuple (0.4128ms)
+✔ RON: enum lists (immune / layers) + bool helpers (0.3742ms)
+✔ RON: strings with escapes, unicode, empty string; map syntax (0.4677ms)
+✔ RON: args()/fields()/head() helpers on tuple & struct (0.3252ms)
+✔ RON: parse error carries file:line:col (0.9862ms)
+✔ RON: determinism — same input twice produces deep-equal AST (0.3681ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2474.7561

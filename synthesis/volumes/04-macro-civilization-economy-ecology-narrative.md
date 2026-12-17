@@ -27,7 +27,7 @@
 
 本册一句话结论：**文明层以“具名名册 + 派生聚合”为唯一事实，用 181 桶整数距离场划疆域、40/100/400 tick 周期（120 为 `REALM` 内部 3×40 议案节流、4000 为十年维护，非独立 `FreqSpec`）推进、`OpinionDelta` 日志解释外交、append-only 事实流派生编年史；经济按 T0 库存池 → T1 聚落市场（16 商品 `GoodMap`、Q12 定点供需反馈价）→ T2 价差商队与 Coin → T3 税—国库—稳定度 分层落地，不做一般均衡；生态分三层（预设物种目录 + 可遗传表型变异 / 植被功能型 + NPP 慢层 / 仅离屏年度批处理的 Auto-Evo-lite）；社会叙事用“有向关系边 + 考虑式 LifeEvent 加权抽签 + 只追加事件账本 + 分层编年史 + 自建 Story Sifting（模式 DSL + salience + 模板/LLM 只读事件 ID）”；LLM 只是默认关闭、模板兜底、录制回放、不进 `world_hash` 的可选叙事外挂。**
 
-沿用主进程裁决与 R0 v0.2：D-05 经济 T0→T3（价格 `speed 0.02`/`smooth 0.0075`、置信度按 R0-DEC-05 折算为 `+410 Q12/经济周期`、运行期必须 tick、Veloren 冻结经济只作开局预热；Alice `NDEBUG` 预模拟实为 release 730 步）；D-07 三层生态与 `derive_seed(world_seed, SystemId, entity, tick, salt: u64)` 固定 `SaltTag` 派生随机（`〔R0:C-02/HASH-01〕`）、群系“后者覆盖”（`priority` 升序、兜底置首、后匹配覆盖前者；M-02）；C-01/C-04 离屏人生事件补冷却/互斥/索引/`parent_event_id`、脚本/LLM 只提案不写状态（`wb_script` 保留不创建；I-01 B）；D-02 L1 同构建×同平台×同种子×同命令×同线程数逐字节一致（1T vs 8T 亦一致，`〔R0:C-04/GATE-03〕`）；R0 C-04 为唯一预算口径（1024² 默认档 2,000 具名 + 20,000 统计群体、单步 P95 4 ms、常规 2.32/峰值 4.00 ms、8 阶段 + `Publish` I/O 子步、阶段 7 `Cycle` 常规 0.20/峰值 0.30 ms；`〔R0:C-04/TIER-02、STG-SUM、STG-7〕`）。
+沿用主进程裁决与 R0 v0.3.1：D-05 经济 T0→T3（价格 `speed 0.02`/`smooth 0.0075`、置信度按 R0-DEC-05 折算为 `+410 Q12/经济周期`、运行期必须 tick、Veloren 冻结经济只作开局预热；Alice `NDEBUG` 预模拟实为 release 730 步）；D-07 三层生态与 `derive_seed(world_seed, SystemId, entity, tick, salt: u64)` 固定 `SaltTag` 派生随机（`〔R0:C-02/HASH-01〕`）、群系“后者覆盖”（`priority` 升序、兜底置首、后匹配覆盖前者；M-02）；C-01/C-04 离屏人生事件补冷却/互斥/索引/`parent_event_id`、脚本/LLM 只提案不写状态（`wb_script` 保留不创建；I-01 B）；D-02 `DetL1` 同构建×同平台×同种子×同命令×同线程数逐字节一致（1T vs 8T 亦一致，`〔R0:C-04/GATE-03〕`）；R0 C-04 为唯一预算口径（1024² 默认档 2,000 具名 + 20,000 统计群体、单步 P95 4 ms、常规 2.32/峰值 4.00 ms、8 阶段 + `Publish` I/O 子步、阶段 7 `Cycle` 常规 0.20/峰值 0.30 ms；`〔R0:C-04/TIER-02、STG-SUM、STG-7〕`）。
 
 首要动作（按依赖排序）：① 冻结 `PersonId/SettlementId/RealmId/EventId` 与四张核心表（`Market/RecipeDef`、`SpeciesPrototype/RegionEcology`、`RelEdge/EventRecord/ChronicleEntry`、`TaskSpec/ProposalEnvelope`）；② 落 SDD：`stock_policy.ron / recipe.ron / market.ron / species.ron / eco_events.ron / life_events.ron / story_patterns.ron / narrative_tasks.ron`；③ 先写政权闭环六测试、`opinion_is_explainable`、费用守恒与 `ledger closing == live`；④ 实现 40/120/400 tick 调度表与按 `RealmId` 错峰分帧；⑤ 经济先 T0+T1、生态先“PFT/NPP + 物种目录”、叙事先事件账本 + 模板 + 5 条 sifting 模式；⑥ LLM 外挂放到最后且默认关闭。
 
@@ -54,7 +54,7 @@
 | 编年史软上限 | 600 条/政权、2,000 条全局；个人里程碑 ≤12、个人史上限 50 条 | 专题 08 P9、专题 16 P3；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:176-214` |
 | 事件账本 | 只追加 `EventRecord`；热段 2 年、温段 20 年、冷段按年 | 专题 16 C16-15/P5 |
 | 对照种子 | 135 / 136 / 3271（1024²）；生态/演化金种子另设 `gen0` 基线 | DR-05；仅复现命名，不作验收阈值 |
-| 确定性等级 | **L1：同构建×同平台×同种子×同命令×同线程数 → 每 50 tick `world_hash`/`StateHash` 逐字节一致；1T vs 8T 亦一致（`GATE-03` 子项）**；L2 跨平台、L3 全定点仅热点 | D-02；〔R0:C-04/GATE-03〕；`C-02/HASH-01` 硬规则 ①–⑧ |
+| 确定性等级 | **`DetL1`（旧称 L1）：同构建×同平台×同种子×同命令×同线程数 → 每 50 tick `StateHash` 逐字节一致（全图 `world_hash` 默认 400 tick 或命令驱动 `HashCadence`）；1T vs 8T 亦一致（`GATE-03` 子项）**；`DetL2` 跨平台、`DetL3` 全定点仅热点（统一写 `DetL1/DetL2/DetL3`） | D-02；〔R0:C-04/GATE-03〕；`C-02/HASH-01` 硬规则 ①–⑧ |
 
 ### 1.2 宏观四层与 ID 总表
 
@@ -123,7 +123,7 @@ wb_app / wb_headless (L4: 装配/视图/无头 CLI；依赖不含 wb_script)
 - **跨实体对称只掷一次骰**：`(a,b)` 的互动/贸易/传播用 `entity = min(a,b)` 作键、`salt = SaltTag::Symmetric as u64`，保证 `a→b` 与 `b→a` 同一次接触只耗一个数（草案 08 §4；`27-neighborly` 原实现用有序遍历）。如需要方向差异，用两个不同固定 `SaltTag`（`SymmetricForward/Reverse`）但都从 `min` 派生，不依赖调用顺序（同一 `(sys, entity, tick)` 多调用点必须用不同 `SaltTag`，`C-02/HASH-01`）。
 - **排序与 tie-break**：所有 `sort_by_key` 以稳定 ID 收尾（`OrderKey{tick, phase, priority, id}`、`〔R0:C-03/ID-04〕`）；禁止 `HashMap/HashSet` 迭代参与写入或随机（`wb_sim` 内用 `BTreeMap/BTreeSet`/排序 `Vec`）；同一数值并列按 `PersonId/SettlementId/RealmId/VariantId/FaithId` 升序决胜（`草案:08-文明经济与政权.md:263-276,443`；`03-worlds` 并列受字典序影响是反例；`C-02/HASH-01` 硬规则 ②④）。
 - **事件顺序**：`EventRecord.seq` 在提交时单调分配，不受候选构造消耗；`parent_seq/cause_ids` 显式记录因果（专题 16 C16-05）。候选构造阶段不分配 ID。
-- **确定性不变量（D-02 `DetL1`，旧称 L1 / `〔R0:C-04/GATE-03〕`；确定性分级统一写 `DetL1/DetL2/DetL3`，旧称 L1/L2/L3 仅作别名）**：**同构建×同平台×同种子×同命令×同线程数 → 每 50 tick `world_hash`/`StateHash` 逐字节一致；1T vs 8T 亦一致（`GATE-03` 子项）**。`world_hash` 范围以 R0 为准（`C-01` 存档口径、`C-04/GATE-06`）：热层 12 字段（`C-01/H-01…H-12`）＋已分配暖层（`EcoDynamic`、`TerritoryChunk.settlement_owner`、`ElemChunk` 持久部分）＋实体/核心表定点字段（`Market`、`RecipeState`、`SpeciesVariant`、`RegionEcology.stocks` 等）＋`Fact`/事件事实（段 14）＋头信息。**派生缓存**（`dist`、`CapacityCache`、`NicheTree` 缓存、`shadow`、`corner_*`、NPP、索引）不入哈希（`C-01/D-01…06`）；**叙事** `narrative_log`（段 21）与 `external_inputs`（段 22）**不入 `world_hash`、但入整档 `file_hash`**（`C-03/SAVE-21/22`、`C-03/SAVE-FOOTER`；§7.5）。
+- **确定性不变量（D-02 `DetL1`，旧称 L1 / `〔R0:C-04/GATE-03〕`；确定性分级统一写 `DetL1/DetL2/DetL3`，旧称 L1/L2/L3 仅作别名）**：**同构建×同平台×同种子×同命令×同线程数 → 每 50 tick `StateHash` 逐字节一致（全图 `world_hash` 默认 400 tick 或命令驱动 `HashCadence`）；1T vs 8T 亦一致（`GATE-03` 子项）**。`world_hash` 范围以 R0 为准（`C-01` 存档口径、`C-04/GATE-06`）：热层 12 字段（`C-01/H-01…H-12`）＋已分配暖层（`EcoDynamic`、`TerritoryChunk.settlement_owner`、`ElemChunk` 持久部分）＋实体/核心表定点字段（`Market`、`RecipeState`、`SpeciesVariant`、`RegionEcology.stocks` 等）＋`Fact`/事件事实（段 14）＋头信息。**派生缓存**（`dist`、`CapacityCache`、`NicheTree` 缓存、`shadow`、`corner_*`、NPP、索引）不入哈希（`C-01/D-01…06`）；**叙事** `narrative_log`（段 21）与 `external_inputs`（段 22）**不入 `world_hash`、但入整档 `file_hash`**（`C-03/SAVE-21/22`、`C-03/SAVE-FOOTER`；§7.5）。
 - **禁入裁决层**：`f32` 进入价格/稳定度/人口/关系/库存阈值判定（这些字段一律整数或 Q12/Q16 定点；`f32` 仅可作展示/统计，`C-04/GATE-14`、`C-02/HASH-01` 硬规则 ①）。浮点替换原则沿用第 02 册表（查表/整数千分比 `chance`）。
 
 ### 1.6 性能预算：R0 C-04 的 8 阶段与阶段 7 `Cycle` 子分配
@@ -1287,7 +1287,7 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 
 | 子系统 | 阶段 / 周期 | 预算（ms，常规 / 峰值） | 基准/目标 | 状态戳 |
 |---|---|---:|---|---|
-| **单步合计** | 8 阶段 + `Publish` 子步 | **2.32 / 4.00**（512² 2.00；2048² 8.00；压力 12 尽力） | `C-04/STG-SUM`、`TIER-01…04`、`GATE-09` | 【设计冻结】；实测锚点 EV-P01…P16 |
+| **单步合计** | 8 阶段 + `Publish` 子步 | **2.32 / 4.00**（512² 2.00；2048² 8.00；压力 12 尽力） | `C-04/STG-SUM`、`TIER-01…04`、`GATE-09` | 【设计冻结】；实测锚点 EV-P01…P35（sim-core EV-P01…P16） |
 | 阶段 2 Environment（2a＋2b） | 2 `Environment` | 0.55 / 1.10（2a 0.30/0.60 含天气子帽 ≤0.13；2b 0.25/0.50） | CA 全图 1.79 ms（EV-P01）禁常态；脏块 0.408（EV-P03）；8T 0.404（EV-P05）；`GATE`/`DEG-01/02` | 【实测·开发机】；2b `[推算 GAP-P15]` |
 | 阶段 4 Planning（4u＋4p） | 4 `Planning` | 0.50 / 0.80（4u 0.20/0.30；4p 0.30/0.50；PathQueue 1.0 峰值上限） | `C-04/STG-4/4U/4P`、`GATE-08`、`DEG-03/04/05` | 【设计冻结】；`[待实测 GAP-P09/P18]` |
 | 阶段 7 `Cycle` 总（`BUD-CYC`） | 7（40/100/400 + 内部 120/4000） | **0.20 / 0.30** | `C-04/STG-7`、`BUD-CYC` | 【设计冻结】；子项 `[推断]`（§1.6） |
@@ -1315,9 +1315,9 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 
 ---
 
-## 10. 开放冲突与待裁决项（与 R0 v0.2 / 主进程裁决对齐后的状态）
+## 10. 开放冲突与待裁决项（与 R0 v0.3.1 / 主进程裁决对齐后的状态）
 
-> 本节原上报 O-04-01…12（INBOX `from=vol-04` 三条），主进程已在 R0 v0.2（`R0-DEC-01…13`、F-01…F-12）与 `SHARED_CONTEXT.md` §9（M-01…M-06）中裁决/吸收：**O-04-01/02/03/04/05/08 已关闭**（依据见下表）；**O-04-06/07 仍为遗留开放项**（待 08/21/15 章 owner 冻结或主进程再裁）；O-04-09…12 为次要待澄清。本表不改写其他文档；主进程如需追认，仅在 `CONFLICT_ADJUDICATION.md` 留痕即可。
+> 本节原上报 O-04-01…12（INBOX `from=vol-04` 三条），主进程已在 R0 v0.2→v0.3.1（`R0-DEC-01…21`、F-01…F-12）与 `SHARED_CONTEXT.md` §9（M-01…M-06）中裁决/吸收：**O-04-01/02/03/04/05/08 已关闭**（依据见下表）；**O-04-06/07 仍为遗留开放项**（待 08/21/15 章 owner 冻结或主进程再裁）；O-04-09…12 为次要待澄清。本表不改写其他文档；主进程如需追认，仅在 `CONFLICT_ADJUDICATION.md` 留痕即可。
 
 | 编号 | 议题 | 状态 / 关闭依据（R0 行号） | 遗留与建议 | 重访触发 |
 |---|---|---|---|---|
@@ -1355,7 +1355,7 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 | M9 | 物种目录 + 表型变异 | `SpeciesPrototype` 数据表（C0 40 / C1 150 / C2 300+；里程碑 40→120→300–500；M-01）；`assets/species/_lineage.ron` 为 `evolve_from` 权威并与原型双向校验（M-04）；`SpeciesVariant/GenomeLite`；变异带与代价；`VariantId` 默认就地继承、跨档才新建 `SpeciesId`；物种上限 + 墓碑；加载期校验 | `02-gaia-maker:src/planet/animal.rs:44-158`、`sim.rs:198-240`；`23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:82-117`；`24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599` | 1–2 人周；中 |
 | M10 | 事件账本 + 编年史 + 个人史 | `EventRecord`（`seq` 提交分配、`parent_seq`、payload、text_key+args）；`execute→record→notify`；`EVENT`/`FACT_ARCHIVE`/`CHRONICLE`（`〔R0:C-02/SYS-0080…0082〕`）与段 14 `facts`（`C-03/SAVE-14`）；分层编年史（Permanent/Important/Minor、十年裁剪、软上限 600/2000、亡国归档）；`LifeArchive.milestones ≤12`；热/温/冷分段 | 专题 16 P3/P5；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:9-31,176-214`；`27-neighborly:src/neighborly/life_event.py:320-331`（反例顺序） | 1–2 人周；中 |
 | M11 | 关系边 + LifeEvent 内核（修补版） | `RelEdge` 有向双边索引 + 漂移（`RELATION` 0x0092，阶段 7 周期 40）/冲击/迟滞/回归；`LIFE_EVENT` 0x0073（阶段 7 周期 100）；`SocialRule` 按 `source` 撤销 + 查询时评估；`LifeEventDef` 数据表 + `hard_guards` + 加权否决概率 + `P≥0.5` + 加权抽 1 + 冷却/互斥/索引/每季 ≤1；`LifeEventBlocked` | 专题 16 P1/P2；`27-neighborly:src/neighborly/life_event.py:288-318`、`systems.py:782-835`、`effects/effects.py:180-249`；`28-cultivation-world-sim:static/config.yml:147-175` | 1–2 人周；中高 |
-| M12 | 确定性 RNG 规范与测试 | R0 `SystemId` 全表（74 行，`〔R0:C-02/SYS-0001…0094〕`）；`derive_seed/stream(world_seed, sys, entity, tick, salt:u64)`，`salt` 固定 `SaltTag` 非计数器（`C-02/HASH-01`）；排序归约；双实例每 50 tick `world_hash`/`StateHash`（`GATE-03`，1T vs 8T）；`135/136/3271` 金种子；`wb_headless` 2000 tick 两次一致 | D-02/D-07；专题 08 M5；`17-project-alice:tests/determinism_tests.cpp:95-119`；`06-rim-rs:crates/rimworld_sim/src/hash.rs:8-39` | 2–3 人日；低（必须早做） |
+| M12 | 确定性 RNG 规范与测试 | R0 `SystemId` 全表（74 行，`〔R0:C-02/SYS-0001…0094〕`）；`derive_seed/stream(world_seed, sys, entity, tick, salt:u64)`，`salt` 固定 `SaltTag` 非计数器（`C-02/HASH-01`）；排序归约；双实例每 50 tick `StateHash`（全图 `world_hash` 每 400 tick/检查点；`GATE-03`，1T vs 8T）；`135/136/3271` 金种子；`wb_headless` 2000 tick 两次一致 | D-02/D-07；专题 08 M5；`17-project-alice:tests/determinism_tests.cpp:95-119`；`06-rim-rs:crates/rimworld_sim/src/hash.rs:8-39` | 2–3 人日；低（必须早做） |
 | M13 | 预算/降级/遥测 | R0 C-04 8 阶段（常规 2.32/峰值 4.00 ms）与 `DEG-01…07` 落地；阶段 7 `BUD-CYC` 0.20/0.30 子分配校准；`deferred/backlog` 显式计数；`wb_headless bench-*` 与过程指标（含 `deferred_evals`/`mem_mib`） | `〔R0:C-04/STG-*、DEG-*、GATE-08/09〕`；研究稿 §5.3 | 3–4 人日；低 |
 
 ### 11.2 Should（P2：显著提升可信度与密度）
@@ -1392,11 +1392,11 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 
 ## 本册决策记录建议
 
-> 下列决策应由主进程沉淀为 `.agents/notes/implemented/`；本节指向已写的 2 篇 Agent Note 草稿（本次 R0 对齐修订已同步更新并重新 verify）。原列 8 条开放项中 O-04-01/02/03/04/05/08 已由 R0 v0.2 与 F/M 裁决关闭，故下列“另行沉淀”只保留仍有效/遗留项。
+> 下列决策应由主进程沉淀为 `.agents/notes/implemented/`；本节指向已写的 2 篇 Agent Note 草稿（本次 R0 对齐修订已同步更新并重新 verify）。原列 8 条开放项中 O-04-01/02/03/04/05/08 已由 R0 v0.2→v0.3.1 与 F/M 裁决关闭，故下列“另行沉淀”只保留仍有效/遗留项。
 
-1. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-macro-sim-layering.md`** —— 宏观模拟四层分层与周期预算决策（已按 R0 v0.2 修订）。核心：具名名册（2,000 具名 + 20,000 统计群体；压力档 200,000 抽象人口）＋派生聚合；181 桶整数距离场（`Chunk.owner` 热层 `C-01/H-12`；`TerritoryChunk` 5 B/格暖层 `C-01/W-03`，`settlement_owner` 入档/入哈希、`dist` 派生 `C-01/D-06`）；R0 `freq.ron`/`due()` 8 阶段（40/100/400 + 内部 120/4000）与按 `RealmId % 16` 错峰分帧；稳定度惯性 + 连续管道；`OpinionDelta` 日志 + `Treaty`；经济 T0→T3 分层与“运行期必须 tick”（置信度 `+410 Q12/周期`，`R0-DEC-05`）；三层生态分账与 `EVO` 默认关闭（`C-02/SYS-0076`）、群系后者覆盖（M-02）、内容容量 C0/C1/C2 与 `_lineage.ron`（M-01/M-04）；LifeEvent 修补 + append-only 账本 + 分层编年史 + 自建 Story Sifting；LLM 仅可选外挂（`wb_narrative` 依赖 core+api+save，默认关闭、模板兜底、录制回放、不入 `world_hash`）。引用专题 08/09/10/16/17 锚点与 `〔R0:…〕`。
+1. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-macro-sim-layering.md`** —— 宏观模拟四层分层与周期预算决策（已按 R0 v0.3.1 修订）。核心：具名名册（2,000 具名 + 20,000 统计群体；压力档 200,000 抽象人口）＋派生聚合；181 桶整数距离场（`Chunk.owner` 热层 `C-01/H-12`；`TerritoryChunk` 5 B/格暖层 `C-01/W-03`，`settlement_owner` 入档/入哈希、`dist` 派生 `C-01/D-06`）；R0 `freq.ron`/`due()` 8 阶段（40/100/400 + 内部 120/4000）与按 `RealmId % 16` 错峰分帧；稳定度惯性 + 连续管道；`OpinionDelta` 日志 + `Treaty`；经济 T0→T3 分层与“运行期必须 tick”（置信度 `+410 Q12/周期`，`R0-DEC-05`）；三层生态分账与 `EVO` 默认关闭（`C-02/SYS-0076`）、群系后者覆盖（M-02）、内容容量 C0/C1/C2 与 `_lineage.ron`（M-01/M-04）；LifeEvent 修补 + append-only 账本 + 分层编年史 + 自建 Story Sifting；LLM 仅可选外挂（`wb_narrative` 依赖 core+api+save，默认关闭、模板兜底、录制回放、不入 `world_hash`）。引用专题 08/09/10/16/17 锚点与 `〔R0:…〕`。
 
-2. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-narrative-llm-contracts.md`** —— 叙事与 LLM 侧车契约决策（已按 R0 v0.2 修订）。核心：`EventRecord`/`ChronicleEntry`/`LifeArchive` 四表与 `execute→record→notify`；`EventLedger` 与 `Fact` 同一契约（段 14 `facts`，`C-03/SAVE-14`）；Story Sifting 模式 DSL + Q12 salience + 模板/LLM 只读事件 ID（`STORY_SIFT` 0x0089，阶段 8 Event 事件驱动/400、只读、`BUD-EVT`）；`Proposal → Adjudication → NarrativeLog` 三段式（`NARRATIVE` 0x0084）；`TaskSpec` 单一数据源与双层 clamp；`ExternalInput`/录制键/`ReplayPolicy`/D9 与 D11 不变量（`C-04/GATE-15`）；种子化触发 `u01(stream(world_seed, NARRATIVE, fact.id, fact.tick, SaltTag::Trigger)) < p`；预算/熔断/失败分类；叙事不入 `world_hash`、入档段 21/22（`C-03/SAVE-21/22`、`R0-DEC-08`）。引用专题 16/17 与 `research-multiplayer-mod-llm.md` §4 锚点。
+2. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-narrative-llm-contracts.md`** —— 叙事与 LLM 侧车契约决策（已按 R0 v0.3.1 修订）。核心：`EventRecord`/`ChronicleEntry`/`LifeArchive` 四表与 `execute→record→notify`；`EventLedger` 与 `Fact` 同一契约（段 14 `facts`，`C-03/SAVE-14`）；Story Sifting 模式 DSL + Q12 salience + 模板/LLM 只读事件 ID（`STORY_SIFT` 0x0089，阶段 8 Event 事件驱动/400、只读、`BUD-EVT`）；`Proposal → Adjudication → NarrativeLog` 三段式（`NARRATIVE` 0x0084）；`TaskSpec` 单一数据源与双层 clamp；`ExternalInput`/录制键/`ReplayPolicy`/D9 与 D11 不变量（`C-04/GATE-15`）；种子化触发 `u01(stream(world_seed, NARRATIVE, fact.id, fact.tick, SaltTag::Trigger)) < p`；预算/熔断/失败分类；叙事不入 `world_hash`、入档段 21/22（`C-03/SAVE-21/22`、`R0-DEC-08`）。引用专题 16/17 与 `research-multiplayer-mod-llm.md` §4 锚点。
 
 **建议主进程另行沉淀/裁决的决策要点**（仅遗留项；已关闭项直接回引 R0 行号，不再另立 D-xx）：
 - 遗留 O-04-06：饥荒/瘟疫/个体病亡“一状态一写者”跨章契约（08/21/15 章交叉引用）；
@@ -1431,7 +1431,7 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 - `synthesis/blueprint/research-multiplayer-mod-llm.md`（§4.1–§4.8 LLM 叙述层：定位/数据流/接口/回放/预算/安全/测试）
 - `synthesis/blueprint/research-content-creature-rules.md`（§4.5 传播模型、§4.6 与 05 衔接、§7 规则求值性能估算）
 - `synthesis/blueprint/CONTRACTS-R0.md` **v0.3.1（唯一权威）**：§1 C-01（`H-01…H-12`、`W-01…W-06`、`D-01…D-06`、`STATE/FLAG/INV`）、§2 C-02（`STAGE-01…08/IO`、`SYS-0001…0094`、`ALIAS`、`FREQ`、`WHEEL-01`、`HASH-01`）、§3 C-03（`CRATE-01…14`、`TYPE-01…35`、`ID-01…06`、`SAVE-00…22/FOOTER`）、§4 C-04（`TIME/TIER`、`STG-*`、`BUD-*`、`MEM-*`、`RENDER-*`、`GATE-01…15`、`DEG-01…07`）、§5 引用语法、§6 `R0-DEC-01…21`。本册行内引用写 `〔R0:…〕`。
-- `synthesis/blueprint/prototype-results.md`、`synthesis/blueprint/PERF_BUDGET.md` v1.1（数字来源：§2 实测 EV-P01–P16；旧 §3.3 九行表已 deprecated，预算口径以 R0 C-04 为准）
+- `synthesis/blueprint/prototype-results.md`、`synthesis/blueprint/PERF_BUDGET.md` v1.1（数字来源：§2 实测 EV-P01–P35，其中 sim-core EV-P01–P16；旧 §3.3 九行表已 deprecated，预算口径以 R0 C-04 为准）
 - `synthesis/blueprint/SHARED_CONTEXT.md`（§5–§8 旧裁决 + **§9 M-01…M-06**）、`synthesis/CONFLICT_ADJUDICATION.md`（A-01…A-03、C-01/C-04、D-01…D-10、**§E I-01/I-02/I-03、§F F-01…F-12**）、`synthesis/TERMINOLOGY_GLOSSARY.md`
 - 草案（只读）：`06-人类个体与家庭.md`（§7 个人史）、`07-劳动建造与物流.md`、`08-文明经济与政权.md`（§2/§4/§5/§6/§7/§8/§9/§10/§12）、`04-气候与生态.md`（§6 物种账本/§7 承载量）
 - 附录：`synthesis/volumes/04-macro-civilization-economy-ecology-narrative.appendix.md`（RON/JSON 数据表样例、参数总表、验收矩阵、开放冲突明细、锚点全表）

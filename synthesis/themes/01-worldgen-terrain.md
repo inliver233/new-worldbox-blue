@@ -4,13 +4,13 @@
 
 ## 一句话结论
 
-以「阶段管线 + 每阶段冻结子种子 + 256² 粗格气候标量场 + 高程降序单趟汇流 + 数据表群系」在生成期一次性求解，运行期只读并缓慢弛豫；编辑时用 flow_dir 做有界局部 rehydro，确定性按 L1/L2/L3 分级承诺：首版硬门禁 L1（同构建×同平台×同种子×同命令 → 逐字节一致），生成期以冻结阶段子种子 + 哈希噪声/LUT/量化把跨平台一致列为 L2 目标。
+以「阶段管线 + 每阶段冻结子种子 + 256² 粗格气候 + 降序单趟汇流 + 数据表群系」在生成期一次求解，运行期只读；编辑走 flow_dir 有界 rehydro，确定性按 L1 硬门禁、L2 目标分级。
 
 ## 执行摘要（≤600 字）
 
 16 个相关项目的共识很清晰：世界生成是**生成期一次性求解的固定顺序管线**，不是运行期逐刻演化的模拟（04、25、26、02、16、01、08、13 均如此）；每阶段拥有独立子种子或按 hash(seed, 位置, 用途) 派生随机（26、03、06、01），阶段热图与耗时是必需的调试验证面（04、26、25）。地形上，程序化噪声适合做大陆/山脉宏观形状（03、16、06、08、13），板块/地幔模型只有 04、26、w01 有真实或半真实实现且分别依赖无源码 DLL、外部 C 库、闭源程序；「物理」宣称普遍超卖（26 无雨影、05 温室量纲错 10⁹、02 无风带/季节/洋流）。气候上性价比最高的是 **粗格求解 + 双线性上采样 + 高程递减**（04 的 256² 气候格降低约 15 倍计算量，TEMP_DELTA_PER_KM=4.3），配合纬度基温、盛行风带水汽扫描与雨影；全物理 EBM/水汽迭代只在「行星改造/气候变化」为核心玩法时值得（02、05、w01）。水文上，**按高程降序单趟多流向汇流（MFD）+ 优先队列填洼 + 动态湖泊/河网** 是 CPU 可承受的主流方案（04、25、16、26）。群系统一走数据表（04 有序谓词表、26 Holdridge 7×8 表、25 5×26 矩阵），必须显式规定唯一胜出与兜底并测可达性。
 
-最大分歧与裁决：G06 科学模型 vs 程序化——裁决为**分层管线 + 轻物理气候 + 数据表，不做完整 Navier-Stokes/地幔求解**；C-01 每格预算——**16 B 稳态 TerrainBase（`state` 为火/冰唯一权威、`flags` 去火/冰位、`rsv→state`）+ 独立 2–3 B EcoDynamic（64×64 块懒分配）+ 派生不落盘**；C-02 确定性——**L1 同构建×同平台×同种子×同命令逐字节一致（首版硬门禁），生成期用冻结子种子 + 哈希噪声 + LUT + 量化、跨平台一致为 L2 目标，L3 全定点仅作可选**；C-03 水文/气候双语义——**统一到 flow_dir+有界 rehydro+wind.dir 驱动雨影扫描**，并修正 flow_dir 3 位方向无法编码“无下游=8”的位打包缺陷。自研首要动作：1024² 方形区块瓦片 + 256² 粗格气候 + 确定性噪声/LUT + 阶段子种子入档 + 固定种子金样与阶段热图。
+最大分歧与裁决：G06 科学模型 vs 程序化——裁决为**分层管线 + 轻物理气候 + 数据表，不做完整 Navier-Stokes/地幔求解**；C-01 每格预算——**16 B 稳态 TerrainBase（R0 v0.3.1 C-01 12 字段零填充：`resource` 在热层、`state` 位 0–1 火/位 2–3 冰/位 4–7 stage、`flags` 去火/冰位、`flow_dir` 高 3 向/低 5 级且 level=0 方向清零）+ 独立 2–3 B EcoDynamic（64×64 块懒分配）+ 派生不落盘**；C-02 确定性——**L1 同构建×同平台×同种子×同命令逐字节一致（首版硬门禁），生成期用冻结子种子 + 哈希噪声 + LUT + 量化、跨平台一致为 L2 目标，L3 全定点仅作可选**；C-03 水文/气候双语义——**统一到 flow_dir+有界 rehydro+wind.dir 驱动雨影扫描**，并修正 flow_dir 3 位方向无法编码“无下游=8”的位打包缺陷。自研首要动作：1024² 方形区块瓦片 + 256² 粗格气候 + 确定性噪声/LUT + 阶段子种子入档 + 固定种子金样与阶段热图。
 
 ## 证据地图
 
@@ -68,11 +68,11 @@
 
 - **正方（固定 16 B Chunk 简单 SoA）最强论据**：草稿 02 的 Chunk 已含 9 个数组（含 flags）共 13 B，03 再加 flow_dir/resource/rsv 3 B 正好 16 B（1024²=16 MiB、2048²=64 MiB）；单数组顺序访问、world_hash 直接哈希字节、存档直接写块，工程最简（`草案:03-世界生成与地形.md:57-70`、`草案:02-技术栈与架构.md:120-134`）。04 与 08 也倾向“字段直接放每格数组”。
 - **反方（动态生态字段必须另层）最强论据**：04 需要 state（火/冰各 2 位）、recover（季度恢复计数）、grazed（0–255）、shadow（已并入 moist 的雨影差值），每格再 +4 B；08 还需要 dist（1 B）+ settlement_owner（4 B）→ 叠加后 25 B/格（`synthesis/blueprint/00-baseline-review.md:28,214`）。且这些字段大多是**稀疏或派生**：火只在活跃格存在（04 用 Burns 稀疏事件；01 用 CellSet 活跃集）、recover 只对扰动格有意义、dist 可由 owner+聚落表重算、shadow 是气候派生。
-- **裁决建议（专题侧；已按 `synthesis/CONFLICT_ADJUDICATION.md` A-01 / D-01 冻结）**：采用**分层注册表**，不把 25 B 塞进一个 Chunk：
-  1. Chunk 只保留 **TerrainBase 16 B/格**（D-01 字段表）：`biome u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, owner u32, state u8, flags u8, flow_dir u8`（11 字段 15 B + 1 B 对齐填充 = 16 B；按 R1 重排后 `size_of::<CellFields>() == 16`）。`state u8` 为**火/冰唯一权威**（位 0–1 火 0/1/2、位 2–3 冰 0/1/2、位 4–7 保留）；`flags` 移除火/冰位（原 bit2 ICE、bit4 FIRE 释放为其他派生/临时标志）；`rsv` 删除/并入 → `state`；`resource` 不在 D-01 热层清单内，移出热层（按块稀疏资源表/派生），若需回热层须按 D-01 治理改注册表与断言。
-  2. **EcoDynamic 2–3 B/格**（recover u8, grazed u8 + 可选扩展 u8），独立块级数组，按 64×64 块懒分配（只有发生过火/放牧/恢复的块才分配）；`state` 不再入动态层，火/冰只写 TerrainBase.state。
-  3. **派生/稀疏不入 Chunk**：`shadow` 归气候辅助层（i8 1 B/格，仅在编辑差值时用，可不入档重算）；`river_flow` 稀疏表删除，河流等级由 `flow_dir` 低 5 位派生（**level=0 即无下游、方向位清零**，禁止 `8<<5` 溢出写法）；`Field.dist` / `settlement_owner` 由 owner 与聚落表派生或按块缓存、不落 TerrainBase。
-  4. **治理**：00 总纲维护唯一“每格字段注册表”（字段/类型/位宽/所属层/归属文档/引入版本/读写入口/是否入 world_hash），03 是 Chunk 唯一定义方，04/08 只引用；CI 加 `const _: () = assert!(size_of::<CellFields>() == 16);` 与 flags 位占用静态断言；任何新增每格字段先改注册表与断言，热层已满不得再扩，只能进 EcoDynamic 或其他按块懒分配层并写笔记。
+- **裁决建议（专题侧；已按 `synthesis/blueprint/CONTRACTS-R0.md` v0.3.1 `C-01/H-01…H-12` 冻结）**：采用**分层注册表**，不把 25 B 塞进一个 Chunk：
+  1. Chunk 只保留 **TerrainBase 16 B/格**（R0 v0.3.1 `C-01` 12 字段零填充）：`biome@0, resource@1, elev@2-3, water@4, moist@5, temp@6, veg@7, tree@8, flags@9, flow_dir@10, state@11, owner@12-15`（`size_of::<TerrainBase>() == 16`、`align_of == 4`，无隐式 padding、无 1 B 对齐填充行）。`resource u8`：高 4 位矿种/资源类型（0=无，1=Ore…10=WildCrop，11–15 预留）、低 4 位丰度 0–15（精确储量/矿脉边界走 03 生成数据表或区块侧表 `resources`，不另加热层字段）；`state u8` 为**火/冰唯一权威**（位 0–1 火 0/1/2、位 2–3 冰 0/1/2、**位 4–7 = 演替阶段 `stage`**：0 稳定、1–7 退化链深度、8–15 恢复阶段）；`flags` 移除火/冰位 = `FRESH/BRACKISH/SNOW/BRIDGE/SPARE4/ROAD/LAKE_OUTLET/SPARE7`（bit4/bit7 未分配前恒 0，不作无下游标记）；`rsv` 删除/并入 → `state`；`flow_dir` 高 3 位方向（0–7，仅 `flow_level>0` 有效）+ 低 5 位河流等级（0=无下游，此时方向位必须为 0；禁止 `8<<5` 溢出写法）。
+  2. **EcoDynamic 2–3 B/格**（基础 `grazed u8 + recover u8`，可选第 3 字节 `aux` 默认不分配），独立块级数组，按 64×64 块懒分配（`C-01/W-01`）；`state` 不再入动态层，火/冰只写 `TerrainBase.state`。
+  3. **派生/稀疏不入 Chunk**：`shadow` 归气候辅助层（i8 1 B/格，仅在编辑差值时用，可不入档重算；`C-01/D-01`）；`river_flow` 稀疏表删除，河流等级由 `flow_dir` 低 5 位派生（`C-01/D-02`）；`Field.dist` / `settlement_owner` 由 owner 与聚落表派生或按块缓存、不落 TerrainBase（`C-01/W-03` `TerritoryChunk` 可选暖层）。
+  4. **治理**：00 总纲维护唯一“每格字段注册表”（字段/类型/位宽/所属层/归属文档/引入版本/读写入口/是否入 world_hash），03 是 Chunk 唯一定义方，04/08 只引用；CI 加 `const _: () = assert!(size_of::<TerrainBase>() == 16);`、`align_of == 4` 与 flags/state 位占用静态断言；任何新增每格字段先改注册表与断言，热层已满不得再扩，只能进 EcoDynamic 或其他按块懒分配层并写笔记。
 - **适用边界**：512² 可宽容到 20 B/格；1024² 基线仍建议 16 B；2048² 必须严格 16 B+懒分配动态层，否则内存/带宽失控（2048²×25 B=100 MiB 仅是稳态，加临时数组翻倍）。
 
 ### 冲突 2（C-02）：确定性承诺与浮点自相矛盾——「分级确定性 + 唯一浮点白名单」裁决
@@ -89,7 +89,7 @@
 
 - **正方 A（03 的 flow_dir + 局部 rehydro + climate.ron wind.dir）最强论据**：保留稳态 flow_dir（下游方向 + 流量等级）使编辑后可做**有界局部重算**（`草案:03-世界生成与地形.md:537-552`），堵河能按上游 flux 推出新湖面积；降水雨影用固定/配置风向逐行扫描，局部改海拔只重算受影响行（04 草稿 `04-气候与生态.md:73,107-110`）；实现成本和内存都最低。
 - **反方 B（04 的“切河不按旧排水路径恢复、下游每 400 tick 水位 −1”+ 流量 0–4 级 + 种子四选一风向）最强论据**：承认“玩家在河道上乱挖”不是自然演化，强行用旧流域恢复会显得不真实；用定时衰减让水慢慢退，逻辑简单。但它把“河流水位/流量等级”做成另一把尺（0 无河,1 溪,2 支流,3 主干,4 大河 vs 03 的 ilog2(flux) 0–31），且四向 Wind.dir 与 03 的固定西风扫描互相矛盾，运行时两套语义必然冲突。
-- **裁决建议（专题侧）**：**统一为 03 语义**：flow_dir 唯一真源，流量等级 level = min(31, ilog2(flux))；显示/玩法枚举（无/溪/支流/主干/大河）由阈值表从 flow_dir 低 5 位派生，并写入 00 常量表；删除“400 tick 水位 −1”的运行时规则；编辑时触发有界 rehydro（bbox 24 可配 12–64、单次预算 ≤2 ms、超预算分帧）。风向由 climate.ron 的 wind.dir 驱动（默认西风，允许种子四选一但必须**始终驱动同一套雨影扫描**），不再存在两套雨影。另有一处必须修正的位打包缺陷：草稿 03 写“高 3 位方向码 0..=7、8=无下游”（`草案:03-世界生成与地形.md:98,271,284`），但 8 << 5 = 256 溢出 u8（实际变 0=东向）；建议改为 **低 5 位流量等级为 0 即表示无下游（方向位清零）**，或用 flags bit7 NO_DOWNSTREAM 显式标记，并同步改 §2.3/§4.4 伪代码与“河流连通入海”测试。
+- **裁决建议（专题侧）**：**统一为 03 语义**：flow_dir 唯一真源，流量等级 level = min(31, ilog2(flux))；显示/玩法枚举（无/溪/支流/主干/大河）由阈值表从 flow_dir 低 5 位派生，并写入 00 常量表；删除“400 tick 水位 −1”的运行时规则；编辑时触发有界 rehydro（bbox 24 可配 12–64、单次预算 ≤2 ms、超预算分帧）。风向由 climate.ron 的 wind.dir 驱动（默认西风，允许种子四选一但必须**始终驱动同一套雨影扫描**），不再存在两套雨影。另有一处必须修正的位打包缺陷：草稿 03 写“高 3 位方向码 0..=7、8=无下游”（`草案:03-世界生成与地形.md:98,271,284`），但 8 << 5 = 256 溢出 u8（实际变 0=东向）；建议改为 **低 5 位流量等级为 0 即表示无下游（方向位清零）**（`flags` bit7 为 `SPARE7` 预留，不用于此；R0 v0.3.1 `C-01/H-10`/`C-01/H-10A`），并同步改 §2.3/§4.4 伪代码与“河流连通入海”测试。
 - **适用边界**：所有含地形编辑的 2D 游戏；若河网只作视觉且不可编辑，可简化成 04 的只读河网；若做地球级气候，则 wind.dir 只是“盛行风配置”，可叠加风带/季节。
 
 ### 冲突 4（G06）：世界生成哲学——科学模型 vs 程序化噪声/Voronoi/步表
@@ -308,17 +308,17 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 
 | 层 | 字段 | 类型/位宽 | 入档 | 归属/说明 |
 |---|---|---|---|---|
-| TerrainBase（Chunk，16 B/格） | biome | u8 | 是 | BiomeId；03/04 唯一真源 |
-| TerrainBase | elev | i16 | 是 | 相对海平面高程（分米）；elev<=0 为海/水面（另由 water/flags 区分河湖） |
-| TerrainBase | water | u8 | 是 | 水深/水面标记（分米），0 为陆 |
-| TerrainBase | moist | u8 | 是 | 权威湿度 0–255（含雨影差值） |
-| TerrainBase | temp | i8 | 是 | 摄氏整度 ±128 |
-| TerrainBase | veg / tree | u8 / u8 | 是 | 植被覆盖/树高米 |
-| TerrainBase | owner | u32 | 是 | RealmId（实际控制；行政边界另层） |
-| TerrainBase | state | u8 | 是 | **火/冰唯一权威**（D-01/A-01）：位 0–1 火（0/1/2）、位 2–3 冰（0/1/2）、位 4–7 保留；由 rsv 槽位转正（`rsv → state`） |
-| TerrainBase | flags | u8 | 是 | FRESH/BRACKISH/BRIDGE/ROAD/LAKE_OUTLET/bit7 NO_DOWNSTREAM 或备用；**移除火/冰位**（原 bit2/bit4 释放，不再承载 ICE/FIRE） |
-| TerrainBase | flow_dir | u8 | 是 | 低 5 位为河流等级 min(31,ilog2(flux))；**level=0 即无下游、方向位清零**（禁止 `8<<5` 溢出写法）；仅 level>0 时高 3 位为方向码 0–7 |
-| TerrainBase | （对齐填充） | 1 B | — | D-01 11 字段共 15 B + 1 B 对齐填充 = 16 B；`resource` 不在 D-01 热层清单内，移出热层（按块稀疏资源表/派生） |
+| TerrainBase（Chunk，16 B/格，R0 v0.3.1 `C-01/H-01..H-12`） | biome @0 | u8 | 是 | BiomeId（0–25）；03/04 唯一真源 |
+| TerrainBase | resource @1 | u8 | 是 | 高 4 位矿种/资源类型（0=无，1=Ore…10=WildCrop，11–15 预留）、低 4 位丰度 0–15；精确储量走侧表/生成数据表，不另加热层字段 |
+| TerrainBase | elev @2-3 | i16 | 是 | 床面高程（分米，海平面=0）；水陆由 `water`/`flags` 判定 |
+| TerrainBase | water @4 | u8 | 是 | 基准水深（分米）；0=陆，>0 为水体（海/湖/河/塘，淡水靠 `flags.FRESH`） |
+| TerrainBase | moist @5 | u8 | 是 | 权威湿度 0–255（含雨影差值） |
+| TerrainBase | temp @6 | i8 | 是 | 基准温度（°C，不含季节摆动/局部热源；运行期有效温度查 `ClimateGrid`，不回写） |
+| TerrainBase | veg / tree @7 / @8 | u8 / u8 | 是 | 植被覆盖 0–255 / 树高（米，0=无树） |
+| TerrainBase | flags @9 | u8 | 是 | `FRESH/BRACKISH/SNOW/BRIDGE/SPARE4/ROAD/LAKE_OUTLET/SPARE7`（位 0–7，见 `C-01/FLAG`）；**不含火/冰位**；`SPARE4/SPARE7` 未分配前恒 0 |
+| TerrainBase | flow_dir @10 | u8 | 是 | 高 3 位下游方向（0–7，仅 `flow_level>0` 有效）；低 5 位河流等级 `min(31,ilog2(flux))`；**level=0 即无下游、方向位清零**（禁止 `8<<5` 溢出写法） |
+| TerrainBase | state @11 | u8 | 是 | **火/冰唯一权威**（`C-01/STATE`）：位 0–1 火（0 无/1 燃烧/2 焦土/3 禁用）、位 2–3 冰（0 无/1 薄冰/2 厚冰/3 禁用）、**位 4–7 stage**（0 稳定/1–7 退化链深度/8–15 恢复阶段） |
+| TerrainBase | owner @12-15 | u32 | 是 | RealmId（实际控制，0=无主；不等于 `settlement_owner`；行政边界另层） |
 | EcoDynamic（按 64×64 块懒分配，2–3 B/格） | recover | u8 | 是（块存在时） | 恢复计数（季度），0=无需恢复 |
 | EcoDynamic | grazed | u8 | 是（块存在时） | 采食压力 0–255，定期衰减 |
 | EcoDynamic（可选扩展） | ext | u8 | 是（块存在时） | 仅发生块分配的扩展字节（2–3 B/格） |
@@ -326,7 +326,7 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 | 稀疏/派生（不入 TerrainBase） | river_flow | — | 否 | 删除；由 flow_dir 低 5 位派生 |
 | 稀疏/派生 | Field.dist / settlement_owner | — | 否 | 由 owner+聚落表按需重算/按块缓存 |
 
-治理规则：00 总纲持有唯一注册表；03 定义 Chunk，04/08 不得各自重定义；`const _: () = assert!(size_of::<CellFields>() == 16);` 进 CI；任何新增每格字段先改注册表与断言，热层已满不得再扩（只能进 EcoDynamic 或其他按块懒分配层并写笔记）；单写入口（WorldMap::edit 或明确系统）写时置脏；world_hash 范围=TerrainBase 全字段 + 世界配置 + WorldGenSpec；对齐填充恒 0。
+治理规则：00 总纲持有唯一注册表；03 定义 Chunk，04/08 不得各自重定义；`const _: () = assert!(size_of::<TerrainBase>() == 16);` 与 `align_of == 4` 进 CI；任何新增每格字段先改注册表与断言，热层已满不得再扩（只能进 EcoDynamic 或其他按块懒分配层并写笔记）；单写入口（WorldMap::edit 或明确系统）写时置脏；world_hash 范围=TerrainBase 全 12 字段 + 世界配置 + WorldGenSpec；保留位/`SPARE4`/`SPARE7` 恒 0 并断言（布局无填充）。
 
 ### 7. 确定性策略（专题建议；对应 C-02）
 
@@ -398,7 +398,7 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 | # | 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
 |---|---|---|---|---|
 | M1 | 定义并落盘 WorldGenSpec（种子/版本/参数哈希/阶段子种子表/分位阈值/风向/生成指纹） | 存 seed: u64、gen_version: u32、params_hash:[u8;16]、stage_subseeds:[u32; N]、quantile_thresholds、wind_dir；世界头必写；读档校验指纹并在 UI 提示生成变更 | 26 `26-worldengine:worldengine/generation.py:218-233`；03 `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-968`；01 生成指纹（SUMMARY） | 2–3 天；风险低 |
-| M2 | 建立“每格字段注册表”与 16 B TerrainBase（`state` 火/冰唯一权威、`flags` 去火/冰位、`rsv→state`；+ 独立 2–3 B EcoDynamic 懒分配） | 字段/位宽/归属/读写入口/是否入哈希；CI size_of 静态断言；03 唯一定义 Chunk；04/08 引用 | 草稿 03 §2.1；本专题冲突 1 与附录 A | 约 1 周；风险中（需要同步文档与序列化） |
+| M2 | 建立“每格字段注册表”与 16 B TerrainBase（R0 v0.3.1 `C-01` 12 字段零填充：`resource` 在热层、`state` 位 4–7 stage、`flags` 去火/冰位且 bit7=`SPARE7`；+ 独立 2–3 B EcoDynamic 懒分配） | 字段/位宽/归属/读写入口/是否入哈希；CI size_of/align_of 静态断言；03 唯一定义 Chunk；04/08 引用 | 草稿 03 §2.1；本专题冲突 1 与附录 A | 约 1 周；风险中（需要同步文档与序列化） |
 | M3 | L1/L2 确定性生成基础库（L1 硬门禁，L2 方向）：哈希值噪声 + LUT + 量化 | 用 +−×÷ floor sqrt 实现值噪声/simplex；sin/cos/exp/pow 固定 LUT；阶段子流 SplitMix64(stream(seed, stage_id))；输出量化写 Chunk | `草案:03-世界生成与地形.md:110-124`；05 Tetens LUT `05-stella-dei:src/simulation/planet.zig:1249-1282`；26 金值/RNG 锁测试 | 约 1 周；风险中（LUT 精度/范围） |
 | M4 | 12 步分层生成管线骨架（阶段可单跑、可计时、可热图） | 阶段枚举+run(ctx)；每阶段独立子流；输出写 SoA；提供 --gen-only/无头模式；阶段耗时与热图 CSV/PNG | 04 `world-generator.lua:171-227` + ESSENCE 19；25 `pipeline.ts:39-41` + `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85`；26 9 阶段 | 2–3 周；风险中 |
 | M5 | 粗格气候（1024² 图用 256² 粗格）：温度+降水+湿度+风向 | 纬度基温表 + 4.3℃/km 递减（4.3 或 6.5 写配置）+ 风向水汽扫描（水面加湿、陆地损耗、地形雨、翻山倾倒、雨影）+ 4 邻平滑；双线性上采样；1/7 月双端点+月内插值 | 04 `04-songs-of-foss:sote/game/climate/climate-simulation.lua:4-12,82-115,117-128,244-275`、`04-songs-of-foss:sote/game/climate/utils.lua:124-196`、`04-songs-of-foss:sote/game/entities/world.lua:408-422`；25 `25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:44-52,80-90`；04 草稿 `04-气候与生态.md:73,107-110` | 2 周；风险中 |

@@ -155,7 +155,7 @@
 ### 冲突 4（新）：元素状态编码——紧凑定长寄存器复用 vs 显式 schema/SoA
 - **正方（紧凑定长）**：`21-sandspiel` 每格 4 字节 `{species,ra,rb,clock}`，同一份字节即模拟状态、RGBA8 纹理、PNG 存档，AoS/SoA 之争被“4 字节紧致 AoS = 纹理像素”化解（`21-sandspiel:crate/src/lib.rs:28-36`、`reports/21-sandspiel/REPORT.md:485-507`）；`20-powder-toy` 56 字节 `Particle` AoS + `life` 复用为空闲链表指针 + `offsetof` 反射（`reports/20-powder-toy/REPORT.md:473-490`）。内存与带宽最优。
 - **反方（显式 schema）**：TPT 的 `tmp/tmp2/tmp3/tmp4/ctype/life` 在几十种元素间语义全不同，无类型检查、冲突实锤（`reports/20-powder-toy/REPORT.md:954`）；`21-sandspiel` 的 `transmute(rb)` 直接 UB（`reports/21-sandspiel/REPORT.md:995-998`），`ra/rb` 语义散落在 17 个函数（`reports/21-sandspiel/REPORT.md:1036`）。
-- **裁决建议**：**保留“定长、每格 4–8 字节”的紧凑性，但放弃“字段复用无 schema”**。推荐每格 4 字节 `ElemCell { kind: u8, state: u8, aux: u8, stamp: u8 }`，其中 `state/aux` 的语义在元素表里显式声明（`state_semantics: enum`），并用 Rust newtype + 单元测试约束；不做 `transmute`，非法 `kind` 一律按 `Empty` 处理。对低频大数组（TPT `portalp` 常驻 3.62 MB）按需分配。
+- **裁决建议**：**保留“定长、每格 4 字节（持久）”的紧凑性，但放弃“字段复用无 schema”**，并按 `CONTRACTS-R0.md` v0.3.1 `C-01/W-02` 冻结布局：每块 `ElemChunk` 持久部分 4 B/格 = `kind: u8 + aux: u8 + temp_cx10: i16`（4 KiB/块，`size_of::<ElemChunk>() == 4096`）；`aux` 的语义在元素表里显式声明（`aux_semantics: enum`：寿命/倒计时/朝向/颜色变体/元素私有标志），`temp_cx10` 为 0.1 °C 元素温度；**不设格内状态位或写戳字节**，写戳/去重语义改用每块瞬态 `moved: [u64; 16]` 位图（128 B/块，每 tick 重建、不入档、不入每格预算）。用 Rust newtype + 单元测试约束；不做 `transmute`，非法 `kind` 一律按 `Empty` 处理。对低频大数组（TPT `portalp` 常驻 3.62 MB）按需分配。
 
 ### 冲突 5（新）：热传导实现——粒子概率门 vs 子迭代双缓冲 vs 房间矩阵 vs 瓦片归档
 - **正方 A（概率门 + 邻域等温化）**：TPT 每个粒子以 `HeatConduct/250` 概率触发，8 邻域热容加权一次写回（`20-powder-toy:src/simulation/Simulation.cpp:2446-2506`）。零额外内存、与元素表天然绑定；但非严格守恒、等权同温。
@@ -209,27 +209,28 @@ fn step_elements(world, tick):
 - 复杂度：O(A×1024×c)，A 为活跃元素块数，c≈30–60 次运算；若 A=1024（全图）≈ 1M 格 × 50 = 5×10⁷ 次运算/步，单线程约 20–40 ms，**超出 4 ms 预算**，因此必须靠活跃块/子块把 A 压到 ≤ 64（约 6.5 万格）。
 - 尺度换算（《新世界盒》1 格 = 4 m，1 tick = 0.1 s）：期望速度 `v`（m/s）对应的每 tick 移动概率 `p = v × 0.1 / 4 = v/40`。例：水 2 m/s → p=0.05（1/20）；熔岩 0.5 m/s → p=1/80；烟 3 m/s → p=0.075。若 `p≥1` 则每 tick 1 格（40 m/s 是上限，仅爆炸抛射可用速度场而非元胞移动）。
 
-### P2 写戳 + 奇偶扫描（单缓冲防重入，Sandspiel 模式）
+### P2 写戳 + 奇偶扫描（单缓冲防重入，Sandspiel 模式 → 自研用块级瞬态 `moved` 位图）
 
 ```
-// 每 pass：generation 自增（u16 起步，避免 8 位回绕）
-fn set(cell, v):  cells[cell] = v; cells[cell].stamp = generation + 1
-fn update_cell(cell, gen):
-    c = cells[cell]
-    if c.stamp.wrapping_sub(gen) == 1: return        // 本 pass 已被写入 → 跳过
-    c.update(api)                                    // 规则只能读写 ±2 邻域
-fn tick():
-    wind_pass(); generation += 1
-    for x in 0..W:                                   // 奇偶翻转扫描方向
-        scanx = if generation % 2 == 0 { W-1-x } else { x }
-        for y in 0..H:
-            burns[idx] = ZERO
-            update_cell(idx(scanx,y), generation)
-    generation += 1
+// 参考模式（21-sandspiel）：每 pass generation 自增，格内 clock 写戳
+// fn set(cell, v): cells[cell] = v; cells[cell].clock = generation + 1
+// fn update_cell(cell, gen): if clock.wrapping_sub(gen) == 1 { return }  // 本 pass 已被写入 → 跳过
+
+// 自研写法（R0 v0.3.1 C-01/W-02）：不占格内字节，每 tick 重建每块瞬态 moved: [u64; 16]（128 B/块）
+fn mark_moved(chunk, i): chunk.moved[i >> 6] |= 1 << (i & 63)
+fn was_moved(chunk, i):  (chunk.moved[i >> 6] >> (i & 63)) & 1 != 0
+fn tick(active_chunks_sorted, tick):
+    for chunk in active_chunks_sorted:               // ChunkIdx 升序
+        chunk.moved = [0u64; 16]                     // 每 tick 重建；不入档、不入每格预算
+    wind_pass()
+    for chunk in active_chunks_sorted:
+        for i in scan_order(row_major, parity = tick & 1):   // 奇偶翻转扫描方向
+            if was_moved(chunk, i): continue         // 本 tick 已被写入 → 跳过
+            update_cell(chunk, i)                    // 写入目标格时调用 mark_moved(chunk, dst)
 ```
 
-- 来源：`21-sandspiel:crate/src/lib.rs:94-108`、`:180-231`、`:352-439`。
-- 复杂度：O(W×H×每格常数)；300×300 约 9 万格，规则平均 20–50 次运算 ≈ 2–5×10⁶ 次/tick。注意 `generation` 用 `u8` 时每 128 tick 回绕误跳（已复核），自研用 `u16`/`u32`。
+- 来源：`21-sandspiel:crate/src/lib.rs:94-108`、`:180-231`、`:352-439`；布局按 `CONTRACTS-R0.md` v0.3.1 `C-01/W-02`。
+- 复杂度：O(W×H×每格常数)；300×300 约 9 万格，规则平均 20–50 次运算 ≈ 2–5×10⁶ 次/tick。注意 `generation` 用 `u8` 时每 128 tick 回绕误跳（已复核）；自研改用每 tick 重建的 `moved` 位图，无回绕问题。
 
 ### P3 粗格空气场（TPT `update_air` 五段式 + 参数）
 
@@ -374,8 +375,8 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 |---|---|---|
 | 元素格尺寸 | 1 瓦片（4 m） | 与 02 章 `Chunk` 对齐；不做像素子格 |
 | 逻辑刻率 | 10 tick/s（1×）；1 刻 = 0.1 s | 02 章锁定 |
-| 元素层存储 | 稀疏：仅活跃区块分配 `[ElemCell; 1024]`，4 B/格 = 4 KiB/块 | 不触碰 16 B/格基础预算；1024² 全活跃最坏 4 MiB |
-| ElemCell | `{kind: u8, state: u8, aux: u8, stamp: u8}` | state=寿命/倒计时/温度档；stamp 用 u16 另存或复用 tick 低位 |
+| 元素层存储 | 稀疏：仅活跃区块分配 `ElemChunk` 持久部分（`kind+aux+temp_cx10`），4 B/格 = 4 KiB/块；另有 128 B/块瞬态 `moved` 位图 | 不触碰 16 B/格基础预算；1024² 全活跃最坏 4 MiB；`moved` 每 tick 重建、不入档、不入每格预算（R0 `C-01/W-02`） |
+| ElemChunk 持久布局 | `kind: [u8;1024] + aux: [u8;1024] + temp_cx10: [i16;1024]`（4 KiB/块，`size_of == 4096`） | `aux`=寿命/倒计时/朝向/私有标志（元素表声明）；`temp_cx10`=0.1 °C 元素温度；写戳/去重改用每块瞬态 `moved: [u64;16]`（128 B/块，每 tick 重建） |
 | 活跃块判定 | 有元素/火/被编辑/最近 400 tick 有事件；相邻块半活跃 | 沿用 04 章三档 |
 | 元素更新周期 | 活跃块每 tick；半活跃块每 4 tick；休眠块不更新 | 04 章：火每 tick、水/植被每 10 tick |
 | 液体移动概率 | `p = v/40`，水 2 m/s → 1/20；油 1 m/s → 1/40；熔岩 0.5 m/s → 1/80 | 1 格 = 4 m，1 tick = 0.1 s |
@@ -385,7 +386,7 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 | 粗格空气场（Phase 2） | 16×16 瓦片/粗格（64 m）→ 64×64=4,096 格；4 float/格；每 2 tick 更新 | 64 KiB，双缓冲 128 KiB；成本 < 0.1 ms/步（估算） |
 | 粗格场参数 | `TSTEPP=0.3`、`TSTEPV=0.4`、`VLOSS=0.999`、`PLOSS=0.9999`、`VADV=0.3`、`vorticityCoeff=0.1` | 沿用 TPT 默认（`20-powder-toy:src/simulation/Air.cpp:260-330`） |
 | 热扩散（Phase 2） | 活跃块 4 邻双缓冲，每 4 tick 1 次，系数 ≤ 0.25 | 稳定条件；MVP 不做逐格扩散，只用 `HeatSources` |
-| RNG | `hash(world_seed, SystemId::Elem, cell_idx, tick, salt)` 或 SplitMix64 入档 | 02 章 `wb_core::rng::stream` |
+| RNG | `hash(world_seed, SystemId::ELEM, cell_idx, tick, salt)` 或 SplitMix64 入档 | 02 章 `wb_core::rng::stream`；`SystemId::ELEM` 为 R0 `C-02` 全大写常量 |
 | 元素层内存 | 1024² 全活跃 4 MiB；典型 < 0.5 MiB | 远低于 512 MiB 总预算 |
 
 ### P8 复杂度与内存预算推导（《新世界盒》三档地图）
@@ -395,7 +396,7 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 | 项 | 计算 | 1024²（默认） | 2048²（大） | 说明 |
 |---|---|---:|---:|---|
 | 基础地形 `Chunk` | 1024 格 × 16 B × 区块数 | 16 MiB | 64 MiB | 02 章已锁定，元素层不碰 |
-| 元素层 `ElemChunk` | 1024 格 × 4 B × 活跃区块数 | 全活跃 4 MiB；典型 5% 0.2 MiB | 全活跃 16 MiB；典型 0.8 MiB | `BTreeMap<ChunkIdx, ElemChunk>` 稀疏分配 |
+| 元素层 `ElemChunk` | 1024 格 × 4 B × 活跃区块数（持久）＋ 128 B × 活跃区块数（瞬态 `moved`，不入档） | 全活跃 4 MiB（瞬态 128 KiB）；典型 5% 0.2 MiB | 全活跃 16 MiB（瞬态 512 KiB）；典型 0.8 MiB | `BTreeMap<ChunkIdx, ElemChunk>` 稀疏分配 |
 | 元素层索引开销 | 每活跃块约 64 B（BTreeMap 节点 + 位图 128 B） | 全活跃约 0.2 MiB | 约 0.8 MiB | 位图 `present: [u64;16]` 用于跳过空格 |
 | 粗格空气场（Phase 2） | 64×64 格 × 4 float × 4 B × 2（双缓冲） | 128 KiB | 512 KiB（粗格随地图缩放） | 另有 blockair 图 4 KiB |
 | 热扩散双缓冲（Phase 2） | 活跃块 1024 格 × 2 B（i16，0.1 ℃ 精度）× 2 | 64 活跃块 256 KiB | 256 活跃块 1 MiB | 仅活跃块 |
@@ -415,10 +416,10 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 
 ### P9 确定性设计细节（元素层）
 
-1. **随机**：`rng = hash(world_seed, SystemId::Elem, cell_idx, tick, salt)`（无状态）；移动方向、反应抽签、相变概率各自用不同 `salt`，避免“改一个规则导致后续所有抽签错位”（`03-worlds:TerrainCell.cs:960-980` 的位置哈希思想；`02-技术栈与架构.md:189` 已锁定 `stream(seed, SystemId, EntityId, tick, salt)`）。
-2. **遍历顺序**：活跃块按 `ChunkIdx` 升序；块内按 `y*32+x` 行主序；同一 tick 内先 `Transition` 再 `React` 再 `Move`（固定阶段）。若启用写戳，`generation` 用 `u16`，写戳随 `set` 写入（`21-sandspiel:crate/src/lib.rs:94-108`）。
+1. **随机**：`rng = hash(world_seed, SystemId::ELEM, cell_idx, tick, salt)`（无状态）；移动方向、反应抽签、相变概率各自用不同 `salt`，避免“改一个规则导致后续所有抽签错位”（`03-worlds:TerrainCell.cs:960-980` 的位置哈希思想；`02-技术栈与架构.md:189` 已锁定 `stream(seed, SystemId, EntityId, tick, salt)`）。
+2. **遍历顺序**：活跃块按 `ChunkIdx` 升序；块内按 `y*32+x` 行主序；同一 tick 内先 `Transition` 再 `React` 再 `Move`（固定阶段）。写戳/去重按 R0 `C-01/W-02` 用每块瞬态 `moved: [u64;16]` 位图（每 tick 重建、不入档），不设格内写戳字节。
 3. **裁决四元组**：元素移动与反应冲突按 `tick, phase, priority, 稳定ID` 裁决（02 章）；同一目标格被多个元素争抢时，优先级高者先写，后写者重读目标失败则放弃（不覆盖）。
-4. **浮点**：元素层核心用整数（`kind/state/aux`、格坐标、速度档），概率用整数 `num/den`；只有与 04 章 `temp`/粗格场交互时用 `f32`，并在状态哈希中按位比较。避免 `sin/exp` 进入裁决路径。
+4. **浮点**：元素层核心用整数（`kind/aux/temp_cx10`、格坐标、速度档），概率用整数 `num/den`；只有与 04 章 `temp`/粗格场交互时用 `f32`，并在状态哈希中按位比较。避免 `sin/exp` 进入裁决路径。
 5. **跨平台**：`hash` 用固定算法（SplitMix64/wyhash，不用 `std::hash`）；`BTreeMap` 迭代顺序稳定；禁止 `HashMap` 迭代参与模拟（可查询但不可遍历写世界）。
 
 ## 选型决策树 / 决策矩阵
@@ -449,7 +450,7 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 
 1. **热路径全图堆分配** — `flood_water` 每次 `new char[XRES*YRES]`（235 KB）并清零，默认关闭（`20-powder-toy:src/simulation/Simulation.cpp:692-762`、`reports/20-powder-toy/REPORT.md:947`）→ 规避：复用缓冲 + 脏区块 + 分帧。
 2. **跨元素硬编码反应网** — `FIRE.cpp:165-320`、`SPRK.cpp:56-150`、`Simulation.cpp:1190-1502` 内置二十余种元素配对（`reports/20-powder-toy/REPORT.md:952`）→ 规避：反应表 + 元素索引 + 加载期校验。
-3. **无 schema 的字段复用** — TPT 的 `tmp/tmp2/tmp3/tmp4/ctype/life` 语义数十种、冲突实锤（`reports/20-powder-toy/REPORT.md:954`）→ 规避：元素表显式声明 `state/aux` 语义，Rust newtype 约束。
+3. **无 schema 的字段复用** — TPT 的 `tmp/tmp2/tmp3/tmp4/ctype/life` 语义数十种、冲突实锤（`reports/20-powder-toy/REPORT.md:954`）→ 规避：元素表显式声明 `aux` 语义，Rust newtype 约束。
 4. **`transmute` 读寄存器** — `21-sandspiel` `species.rs:429,492` 把 `rb` 当枚举，非法值即 UB（`reports/21-sandspiel/REPORT.md:995-998`）→ 规避：`from_u8` 校验，非法回退 `Empty`。
 5. **`rand_int(1)==0` 恒真 / 概率写错** — `species.rs:136,762` 使“概率相变”变必然（`reports/21-sandspiel/REPORT.md:1002-1004`）→ 规避：概率 API 断言 `n>=2`，单测边界值。
 6. **把 `Math.random()`/`thread_rng()` 混进规则** — `21-sandspiel` `lib.rs:42`、`species.rs:905,1024,1158` 破坏固定种子（`reports/21-sandspiel/REPORT.md:459-461`）→ 规避：只允许 `rng::stream` / 显式 PRNG，CI 禁止全局随机。
@@ -476,7 +477,7 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 
 | # | 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
 |---|---|---|---|---|
-| M1 | 新增 `wb_world::elem` 稀疏元素层 | 仅活跃区块分配 `[ElemCell; 1024]`（4 B/格）；`kind: u8`、`state: u8`、`aux: u8`、`stamp: u16`（或每格 4B + 块级 generation）；提供 `get/set/remove/iter_active` | `21-sandspiel:crate/src/lib.rs:28-36`；`20-powder-toy:src/Simulation.cpp:2292-2409` | 3–5 人日；风险低（内存最坏 4 MiB） |
+| M1 | 新增 `wb_world::elem` 稀疏元素层 | 仅活跃区块分配 `ElemChunk` 持久部分（4 B/格）：`kind: [u8;1024]`、`aux: [u8;1024]`、`temp_cx10: [i16;1024]`（4 KiB/块，`size_of == 4096`）；另有瞬态 `moved: [u64;16]`（128 B/块，每 tick 重建、不入档、不入每格预算）；提供 `get/set/remove/iter_active` | `21-sandspiel:crate/src/lib.rs:28-36`；`20-powder-toy:src/Simulation.cpp:2292-2409`；R0 v0.3.1 `C-01/W-02` | 3–5 人日；风险低（内存最坏 4 MiB） |
 | M2 | 元素表 + 通用相变表（RON） | `ElemDef { id, name, density, state, speed_mps, spread, flammable, heat_conduct, melt_at, freeze_at, high_temp_to, low_temp_to, color, ... }`；加载期校验 id 唯一、引用存在、`speed_mps` 在 [0, 40] | `20-powder-toy:src/simulation/Element.h:40-46`；`WATR.cpp:30-46` | 2–3 人日；风险中（表单调性/守恒校验） |
 | M3 | 反应表 + 概率门 + 守恒账本 | `Reaction{a,b,cond,product,prob,conserve}`；按 `a` 建索引；`apply_product` 单一写入点；`hash(seed, cell, tick, salt)` 抽签；与 04 章 `Burns`/`HeatSources` 对接 | `14-space-station-14:REPORT.md:229`（GasReactionPrototype）；`03-worlds:TerrainCell.cs:960-980` | 4–6 人日；风险中（反应表设计需迭代） |
 | M4 | 三阶段步进 + 活跃块分频 | `transition → react → move`；活跃块每 tick、半活跃每 4 tick；超 3 ms 保存游标下 tick 续跑 | `20-powder-toy:src/simulation/Simulation.cpp:3727-3758`；`14-space-station-14:AtmosphereSystem.Processing.cs:620-640` | 3–4 人日；风险中（活跃块漏加） |
@@ -488,7 +489,7 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 |---|---|---|---|---|
 | S1 | 粗格空气/压力场（Phase 2） | 64×64 粗格（16×16 瓦片），4 float/格，双缓冲，每 2 tick 一次五段式；只驱动烟/火偏置/蒸汽爆炸，不驱动单位 | `20-powder-toy:src/simulation/Air.cpp:260-330`；`21-sandspiel:js/glsl/velocityOut.glsl:8-15` | 5–8 人日；风险中（调参与尺度换算） |
 | S2 | 活跃块内热扩散 | 4 邻双缓冲显式扩散，每 4 tick 一次，系数 ≤ 0.25；只对活跃块；接 `HeatSources` | `02-gaia-maker:src/planet/heat_transfer.rs:50-102` | 2–3 人日；风险低 |
-| S3 | 元素层数据视图与单点面板 | 调试覆盖层：元素 id 着色 + 单格 `Sample{kind,state,aux,temp,water,fire}` 读数 | `20-powder-toy:GetSample`；`05-stella-dei` 数据视图 | 1–2 人日；风险低 |
+| S3 | 元素层数据视图与单点面板 | 调试覆盖层：元素 id 着色 + 单格 `Sample{kind,aux,temp_cx10,temp,water,fire}` 读数 | `20-powder-toy:GetSample`；`05-stella-dei` 数据视图 | 1–2 人日；风险低 |
 | S4 | Mod 钩子 | 元素表/反应表支持外部 RON 覆盖（同名覆盖 + 加载期校验）；脚本钩子只留低频事件 | `13-widelands` 数据/行为分离；`31-neomodloader` 资产覆盖 | 3–5 人日；风险中（安全/校验） |
 | S5 | 存档分区与版本迁移 | 元素层作为独立存档分区（版本号 + 块级存在位图 + 稀疏块）；读档重建活跃块集合；RNG 状态入档 | `20-powder-toy:SnapshotDelta.cpp:5-30`；`12-mindustry` revision JSON | 3–4 人日；风险中（跨版本） |
 
@@ -510,22 +511,26 @@ return nh * vectorId(gid)                 // 未匹配 = 取回自身列（恒�
 ```rust
 pub const ELEM_CHUNK: usize = 32;            // 与 Chunk 对齐：1024 格
 #[repr(C)]
-pub struct ElemCell { pub kind: u8, pub state: u8, pub aux: u8, pub pad: u8 } // 4 B
-pub struct ElemChunk {
-    pub cells: Box<[ElemCell; 1024]>,        // 4 KiB，仅活跃块分配
+pub struct ElemChunk {                       // 持久部分 4096 B（R0 C-01/W-02，INV-07：size_of == 4096）
+    pub kind: [u8; 1024],                    // 0 = Empty；ElemKind（v1 24 种，u8）
+    pub aux: [u8; 1024],                     // 生命/朝向/颜色变体/元素私有标志（元素表声明）
+    pub temp_cx10: [i16; 1024],              // 元素温度，0.1 °C
+}
+pub struct ElemChunkRt {                     // 瞬态运行态：每 tick 重建，不入档、不入每格预算
+    pub moved: [u64; 16],                    // 128 B：1024 位写戳/去重位图
     pub present: [u64; 16],                  // 1024 位：本块非空位图（快速跳过/迭代）
     pub active: bool,                        // 与 Chunk.active 同步
 }
 pub struct ElemLayer {
-    pub chunks: BTreeMap<ChunkIdx, ElemChunk>,   // 稀疏：无元素块不占内存
-    pub generation: u16,                     // 写戳世代（u16 避免 128 tick 回绕）
+    pub chunks: BTreeMap<ChunkIdx, ElemChunk>,      // 稀疏：无元素块不占内存
+    pub rt: BTreeMap<ChunkIdx, ElemChunkRt>,        // 瞬态；读档/重建时清零
 }
 ```
 
-- 内存：1024² 地图 = 1024 区块；全活跃 1024 × 4 KiB = 4 MiB；典型（< 5% 活跃）< 0.2 MiB。远低于 512 MiB 预算。
+- 内存：1024² 地图 = 1024 区块；全活跃 1024 × 4 KiB = 4 MiB（另瞬态 `moved` 128 B/块 × 活跃块，全活跃 128 KiB）；典型（< 5% 活跃）< 0.2 MiB。远低于 512 MiB 预算。`ElemChunk` 持久部分不含状态/写戳字段；写戳/去重由 `moved` 位图承担（每 tick 重建，不入档、不入每格预算）。
 - 元素表（10 种 MVP）：`Lava`（高温、慢流、遇水成石/蒸汽）、`Oil`（可燃、浮水）、`Acid`（腐蚀地形/生物、有限寿命）、`PoisonGas`（扩散、伤生物）、`Smoke`（上升、衰减）、`Steam`（上升、冷凝成水）、`Sand/Mud`（粉末、可被水冲）、`Ash`（沉积、肥力）、`Ice`（冻结水面、融化成水）、`Mana/Corruption`（扩散、改变植被/生物，可 Mod 扩展）。
 - 阶段顺序（每 tick）：① 元素层 `Transition`（温度/压力阈值相变，读 04 章 `temp` 与可选粗格压力）；② `React`（反应表）；③ `Move`（粉末/液体/气体，按 `p=v/40` 减速门）；④ 写回 `Burns`/`HeatSources`/`water` 的接口（例如熔岩使 `water>0` 格转 `Steam` 并减水深）。
-- 与 04 章边界：火仍由 04 章 `Burns` 管理（每 tick），元素层只通过反应表“被点燃/助燃/灭火”；水仍由 04 章 `water` 水深管理，元素层只处理“覆盖在陆地上的油/酸/熔岩/沙”和“水面上的油膜/冰盖”（可选 `aux` 位）。
+- 与 04 章边界：火仍由 04 章 `Burns` 管理（每 tick），元素层只通过反应表“被点燃/助燃/灭火”；水仍由 04 章 `water` 水深管理，元素层只处理“覆盖在陆地上的油/酸/熔岩/沙”和“水面上的油膜/冰盖”（可选 `aux` 标志）。
 - 复杂度目标：活跃元素块 ≤ 64（6.5 万格）× 50 运算 = 3.3×10⁶ 次/步，单线程 < 2 ms（估算，需基准验证）；若活跃块更多，用 16×16 子块位图（`present` 已给 1024 位）只遍历非空子块。
 - 验收用例（M5 黄金测试）：① 熔岩遇水 → 石 + 蒸汽 + 水量减少；② 油浮水、点燃后蔓延并生成烟；③ 酸腐蚀沙/木并在寿命尽后消失；④ 毒气在活跃块内扩散、被风吹偏置；⑤ 同种子 2000 tick 两次状态哈希一致；⑥ 单线程 vs 8 线程（渲染/后台）状态哈希一致；⑦ 活跃块休眠后元素静止、唤醒后继续；⑧ 元素层存档往返后逐字节一致。
 

@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-本决策由分册 `synthesis/volumes/02-world-grid-physics-climate.md` §7 承载（新增第 19 章《元素网格物理》的蓝图依据），契约以 `CONTRACTS-R0.md` v0.2 为唯一权威（引用写 `〔R0:…〕`），事实如下：
+本决策由分册 `synthesis/volumes/02-world-grid-physics-climate.md` §7 承载（新增第 19 章《元素网格物理》的蓝图依据），契约以 `CONTRACTS-R0.md` v0.3.1 为唯一权威（引用写 `〔R0:…〕`），事实如下：
 
 ### 1) 稀疏元素覆盖层（A-02 落地，不占 16 B 热层；〔R0:C-01/W-02、C-03/SAVE-18〕）
 
@@ -47,7 +47,7 @@ Status: implemented
 - **GPU 块 CA 或全 GPU 粒子做权威** — 最强论据：`22-sands-of-rust` 的 2×2 块四相位步进天然无写冲突、WebGL1 即可并行；`24-alien` 用 CUDA Graph + 指针数组把规模推到百万粒子/软体。被否：`22` 的 WebGL1 规则上限约 255、浮点相等匹配不可靠、无回读/无存档，CPU 参考实现已与 GPU 漂移（`field.rs:40-61` 两相位 vs GPU 四相位）；`24` 的随机来自主机 `rand()` 不可复现、每 tick 主机同步、状态难存档/难查询。故 GPU 仅视觉层。
 - **瓦片级大气（SS14 式 `GasMixture`/LINDA）或房间级大气（Porcupine 式）** — 最强论据：SS14 有真实分压、气密、火焰热点与 YAML 反应原型；Porcupine 成本与房间数相关、适合基地/室内玩法。被否进主循环：SS14 是 9,000 行系统 + 15 TPS + 3 ms 墙钟预算的独立子玩法；Porcupine 有房间拆分分气错误、`DestroyGas` 用变化中 `TotalGas` 造气、对角下标错位与能量不守恒等实锤缺陷。主世界用“全局主风向 + 局部热源/压力源”，蒸汽/爆炸/毒气才考虑 Phase 2 粗格场。
 - **把热传导做成等温化或每 tick 全图热扩散** — 最强论据：TPT 的 8 邻域按热容加权一次写回零额外内存、与元素表天然绑定。被否：不同热容一起设成同温会凭空增减内能（TPT 自认非严格守恒）；全图扩散成本高；改用成对通量守恒式 + 活跃块 4 邻双缓冲（Phase 2，每 4 tick）。
-- **`ElemChunk` 用 4 B 负载（`{kind,life,aux,temp_idx}` 温度 LUT）+ `present` 位图（专题 03 早期方案）** — 最强论据：单字节 `temp_idx` 查 256 项 LUT 可覆盖 −50…1500℃，`present` 位图在非空率 <20% 时把扫描成本压到约 200 格/块，1024² 全活跃 4 MiB。被否：〔R0:C-01/W-02〕v0.2 冻结为 `kind u8 + aux u8 + temp_cx10 i16`（4 B/格持久，0.1℃ 线性精度、无 LUT 刻度损失）+ 128 B 瞬态 `moved`（0.125 B/格，不入档/不入每格预算），合计 4.125 B/格且无 `present`；`kind==0` 扫描 1024 格/块的固定成本可接受。按 R0 唯一权威执行，不再双轨。
+- **`ElemChunk` 用 4 B 负载（`{kind,life,aux,temp_idx}` 温度 LUT）+ `present` 位图（专题 03 早期方案）** — 最强论据：单字节 `temp_idx` 查 256 项 LUT 可覆盖 −50…1500℃，`present` 位图在非空率 <20% 时把扫描成本压到约 200 格/块，1024² 全活跃 4 MiB。被否：〔R0:C-01/W-02〕v0.3.1 冻结为 `kind u8 + aux u8 + temp_cx10 i16`（4 B/格持久，0.1℃ 线性精度、无 LUT 刻度损失）+ 128 B 瞬态 `moved`（0.125 B/格，不入档/不入每格预算），合计 4.125 B/格且无 `present`；`kind==0` 扫描 1024 格/块的固定成本可接受。按 R0 唯一权威执行，不再双轨。
 
 ## Consequences
 

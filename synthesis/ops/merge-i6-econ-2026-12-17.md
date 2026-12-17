@@ -51,6 +51,7 @@
 - 命令：`cd E:/新worldbox项目调查/参考项目 && bash workspace/scripts/push_game_github.sh`（token 由脚本从 `.secrets/gh_token.txt` 读取，未落盘、未打印）。
 - 输出：`To https://github.com/inliver233/new-worldbox-game.git` / `d99793a..68ad7c2  HEAD -> main` / `[push-game] 68ad7c2 -> inliver233/new-worldbox-game main`；**exit 0**。
 - 里程碑 tag：本次未打（I6 尚未完整；`impl-i1` 等里程碑 tag 待主进程指令）。
+- 远端 main hash 核对：推送时远端 main = `68ad7c2`（`d99793a..68ad7c2`）；后续 `feat/i6-life` 合并推送时经 `git ls-remote` 核对远端已前进至 `e557e4f`（含本合并 `68ad7c2`）。按 U35/D35，游戏仓每次合并门禁通过后均必须经 `workspace/scripts/push_game_github.sh` 推送。
 
 ## 6. 清理
 

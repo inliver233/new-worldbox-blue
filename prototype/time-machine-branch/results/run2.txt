@@ -1,0 +1,204 @@
+SECTION 0. ENV
+TEXT time-machine-branch prototype | std-only | 1024^2 / 10k entities / 10k ticks / keyframe every 100 ticks | toy sim [原型未迁移]
+BENCH world_w 1024
+BENCH world_h 1024
+BENCH n_entities 10000
+BENCH total_ticks 10000
+BENCH kf_interval 100
+SECTION 1. TIMELINE RECORD (10k ticks, kf/100)
+BENCH timeline_record_ms 15971.102
+BENCH timeline_record_wall_ms 15972.701
+BENCH timeline_keyframes 101
+BENCH timeline_kf_bytes_total 534594012
+BENCH timeline_kf_avg_bytes 5293010.0
+BENCH timeline_kf_encode_avg_ms 58.734
+BENCH timeline_kf_worldhash_avg_ms 44.161
+BENCH timeline_kf_total_ms 10392.386
+BENCH timeline_cmds 619
+BENCH timeline_cmd_bytes 10523
+BENCH timeline_events 3608
+BENCH timeline_bookmarks 210
+BENCH timeline_index_bytes 505940
+BENCH timeline_events_per_tick 0.3608
+BENCH timeline_cmds_per_tick 0.0619
+TEXT timeline: record 15971 ms (keyframes 10392 ms), 101 keyframes x 5.05 MiB avg, 619 cmds (10523 B), 3608 events, 210 bookmarks
+SECTION 2. SNAPSHOT ROUND-TRIP / HASH
+BENCH snapshot_bytes 5228530
+BENCH snapshot_rle_ratio 3.209
+BENCH snapshot_load_ms 19.943
+BENCH snapshot_encode_ms 51.163
+BENCH snapshot_reencode_eq 1
+BENCH snapshot_roundtrip_hash_ok 1
+BENCH world_hash_ms 33.909
+BENCH base_state_hash_ms 36.820
+BENCH state_hash_us 0.482
+BENCH kf_lookup_us 0.0143
+TEXT snapshot: 4.99 MiB (RLE 3.21x) | encode 51.16 ms, load 19.94 ms, world_hash 33.91 ms, base_state_hash 36.82 ms, state_hash 0.48 us
+SECTION 3. REPLAY 10K TICKS (sequential from start snapshot, verify every StateHash)
+BENCH replay_load_ms 21.337
+BENCH replay_step_ms 4906.766
+BENCH replay_hash_ms 17.014
+BENCH replay_total_ms 4982.708
+BENCH replay_per_tick_ms 0.4924
+BENCH replay_step_per_tick_ms 0.4907
+BENCH replay_ok 1
+BENCH replay_final_world_hash 85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca
+BENCH timeline_world_hash_at_end 85092ceb67c45e843251be0dd7faa69e3cf1b4e29f99ea5c420b3c7afd67e3ca
+BENCH replay_world_hash_eq 1
+TEXT replay 10k ticks: 4982.7 ms total (0.492 ms/tick; step 0.491 + hash 0.0017), load 21.3 ms, hash_ok=true
+SECTION 4. TIMELINE SCRUB (from nearest keyframe, verify StateHash)
+TEXT scrub tick=1200 kf=1200 steps=0 total=20.82 ms (load 20.82 + step 0.00) hash_ok=true
+TEXT scrub tick=1201 kf=1200 steps=1 total=23.68 ms (load 21.25 + step 2.43) hash_ok=true
+TEXT scrub tick=1210 kf=1200 steps=10 total=24.46 ms (load 19.17 + step 5.29) hash_ok=true
+TEXT scrub tick=1225 kf=1200 steps=25 total=50.08 ms (load 40.79 + step 9.29) hash_ok=true
+TEXT scrub tick=1240 kf=1200 steps=40 total=58.21 ms (load 43.36 + step 14.85) hash_ok=true
+TEXT scrub tick=1250 kf=1200 steps=50 total=77.14 ms (load 37.52 + step 39.61) hash_ok=true
+TEXT scrub tick=1260 kf=1200 steps=60 total=56.81 ms (load 31.92 + step 24.89) hash_ok=true
+TEXT scrub tick=1275 kf=1200 steps=75 total=62.23 ms (load 25.46 + step 36.77) hash_ok=true
+TEXT scrub tick=1290 kf=1200 steps=90 total=63.31 ms (load 22.51 + step 40.80) hash_ok=true
+TEXT scrub tick=1299 kf=1200 steps=99 total=66.60 ms (load 25.00 + step 41.60) hash_ok=true
+TEXT scrub tick=1300 kf=1300 steps=0 total=36.94 ms (load 36.94 + step 0.00) hash_ok=true
+BENCH scrub_avg_ms 49.116
+BENCH scrub_worst_ms 77.135
+BENCH scrub_at0_ms 20.821
+BENCH scrub_at100_ms 36.938
+BENCH scrub_avg_load_ms 29.521
+BENCH scrub_step_ms_per_tick 0.4790
+BENCH scrub_hash_ok 1
+BENCH scrub_9999_ms 67.984
+BENCH scrub_9999_ok 1
+TEXT scrub interval 100: avg 49.1 ms, worst 77.1 ms (offset 100 = 0 steps? no: 36.9 ms), load avg 29.5 ms, step 0.479 ms/tick, all hash_ok=true
+BENCH kf40_record_ms 1618.713
+BENCH kf40_snapshot_bytes 1290171
+BENCH scrub_kf40_avg_ms 10.395
+BENCH scrub_kf40_worst_ms 32.005
+BENCH scrub_kf40_ok 1
+TEXT scrub 512^2 / kf=40 (2k ticks): avg 10.39 ms, worst 32.00 ms, snapshot 1.23 MiB
+SECTION 5. BRANCH FROM KEYFRAME T=1200 (A full / B sparse / B-cow)
+BENCH branch_base_load_ms 28.948
+BENCH branch_base_hash_ok 1
+BENCH branchA_create_ms 80.292
+BENCH branchA_encode_ms 40.982
+BENCH branchA_worldhash_ms 33.194
+BENCH branchA_bytes 5228676
+BENCH branchA_restore_ms 19.873
+BENCH branchA_restore_ok 1
+BENCH branchB_create_ms 0.0105
+BENCH branchB_materialize_ms 5.521
+BENCH branchB_fork_bytes 294
+BENCH branchCow_create_ms 0.0030
+BENCH branchCow_materialize_ms 9.355
+BENCH branchCow_fork_bytes 306
+BENCH branchB_evolve_ms 401.328
+BENCH branchB_delta_ms 37.279
+BENCH branchB_delta_bytes_200 706708
+BENCH branchB_delta_cells_200 19402
+BENCH branchB_delta_upsert_200 10117
+BENCH branchB_delta_deleted_200 0
+BENCH branchB_delta_events_200 288
+BENCH branchB_delta_commands_200 53
+BENCH branchB_ratio_200_pct 13.516
+BENCH branchB_fork_ratio_pct 0.00562
+BENCH branchB_cold_restore_ms 49.352
+BENCH branchB_warm_restore_ms 13.525
+BENCH branchB_restore_ok 1
+BENCH branchCow_evolve_ms 444.812
+BENCH branchCow_delta_ms 29.996
+BENCH branchCow_owned_200 256
+BENCH branchCow_bytes_200 17152423
+BENCH branchCow_ratio_200_pct 328.054
+BENCH branchCow_cold_restore_ms 32.111
+BENCH branchCow_restore_ok 1
+BENCH branchA_evolve_ms 437.745
+BENCH branchA_evolved_bytes 5242079
+BENCH branchA_evolved_save_ms 66.971
+BENCH branchA_evolved_ratio_pct 100.259
+BENCH branch_determinism_ok 1
+BENCH branch_same_cmds_state_eq_main 1
+BENCH branch_same_cmds_base_hash_eq_main 1
+BENCH branch_first_div_tick_no_meteor 1601
+BENCH branch_first_div_tick_same_cmds -1
+BENCH branch_isolation_ok 1
+SECTION 6. BRANCH DIFF
+BENCH diff_ms 40.691
+BENCH diff_pop_a 10006
+BENCH diff_pop_b 10008
+BENCH diff_pop_delta -2
+BENCH diff_terrain_cells 441
+BENCH diff_terrain_elev_cells 441
+BENCH diff_terrain_water_cells 0
+BENCH diff_events_a 289
+BENCH diff_events_b 288
+BENCH diff_events_common 142
+BENCH diff_first_event_tick 1600
+BENCH diff_first_diff_cell 512512
+TEXT diff(main@2000, if-no-meteor@2000): tick=2000 fork=1200 pop 10006=>10008 (-2) terrain_diff=441 cells (elev=441 biome=441 water=0 veg=441) events 289/288 common=142 onlyA=147 onlyB=146 first_diff_cell=Some(512512) first_diff_event=Some(1600)
+BENCH diff_bb_ms 38.471
+BENCH diff_bb_pop_delta -48
+BENCH diff_bb_terrain_cells 441
+BENCH diff_bb_events_a 288
+BENCH diff_bb_events_b 339
+BENCH diff_bb_events_common 0
+BENCH diff_bb_first_event_tick 1200
+TEXT diff(if-no-meteor, if-extra-spawn)@2000: tick=2000 fork=1200 pop 10008=>10056 (-48) terrain_diff=441 cells (elev=441 biome=441 water=0 veg=441) events 288/339 common=0 onlyA=288 onlyB=339 first_diff_cell=Some(512512) first_diff_event=Some(1200)
+SECTION 7. 10 BRANCHES x 200 TICKS / 100 BRANCHES x 20 TICKS STORAGE
+BENCH branches10_sparse_total_bytes 4514610
+BENCH branches10_sparse_avg_bytes 451461
+BENCH branches10_sparse_avg_cells 4868
+BENCH branches10_cow_total_bytes 171434270
+BENCH branches10_cow_avg_bytes 17143427
+BENCH branches10_cow_avg_owned 256
+BENCH branches10_A_total_bytes 52286670
+BENCH branches10_sparse_restore_avg_ms 27.660
+BENCH branches10_cow_restore_avg_ms 32.682
+BENCH branches10_restore_ok 1
+TEXT 10 branches x 200 ticks: A full 49.9 MiB | sparse 4.31 MiB (8.63% of A) | cow 163.5 MiB (327.9% of A)
+BENCH branches100_sparse_total_bytes 37046450
+BENCH branches100_sparse_avg_bytes 370464
+BENCH branches100_sparse_avg_cells 529
+BENCH branches100_cow_total_bytes 1451694350
+BENCH branches100_cow_avg_bytes 14516943
+BENCH branches100_cow_avg_owned 216
+BENCH branches100_A_total_bytes 522866700
+BENCH branches100_sparse_create_total_ms 0.206
+BENCH branches100_sparse_refresh_total_ms 3488.629
+BENCH branches100_cow_refresh_total_ms 1440.904
+BENCH branches100_sparse_restore_avg_ms 25.288
+BENCH branches100_restore_ok 1
+BENCH branches100_sparse_vs_A_pct 7.085
+TEXT 100 branches x 20 ticks: A full 498.6 MiB (extrapolated from 10-branch measured mean) | sparse 35.3 MiB (7.09% of A) | cow 1384.4 MiB (277.6% of A)
+SECTION 8. EVENT / BOOKMARK QUERIES
+BENCH query_events_range_us 0.038
+BENCH query_bookmarks_range_us 0.014
+BENCH query_next_bookmark_us 0.013
+BENCH query_bucket_count_us 0.019
+BENCH kf_lookup_10k_us 0.0156
+SECTION 9. 10M-TICK EXTRAPOLATION & P1 GATE
+BENCH tenm_cmd_bytes 10523000
+BENCH tenm_statehash_full_bytes 400000000
+BENCH tenm_statehash_sampled50_bytes 8000000
+BENCH tenm_events_bytes 115456000
+BENCH tenm_bookmark_bytes 13440000
+BENCH tenm_naive_kf_bytes 522853000000
+BENCH tenm_budget_anchors 12
+BENCH tenm_old_anchor_spacing_ticks 833333
+BENCH tenm_worst_seek_old_toy_ms 399134.4
+BENCH tenm_worst_seek_old_prod232_ms 1933333.3
+BENCH tenm_record_sec_toy 4794.4
+BENCH tenm_recent_seek_400_toy_ms 191.58
+BENCH tenm_recent_seek_400_prod232_ms 928.0
+TEXT 10M ticks: cmds 10.0 MiB; StateHash full 381 MiB (50-tick sampled 7.6 MiB); events 110 MiB; naive kf/100 = 0.5 TiB; Balanced budget 64 MiB -> 12 anchors, old spacing 833333 ticks, worst seek toy 399134 ms / prod@2.32ms 1933.3 s; toy record time 4794 s
+BENCH gate_ratio_fork_pct 0.00562
+BENCH gate_ratio_200_pct 13.516
+BENCH gate_cow_ratio_200_pct 328.054
+BENCH gate_restore_B_cold_ms 49.352
+BENCH gate_restore_B_warm_ms 13.525
+BENCH gate_restore_A_ms 19.873
+BENCH gate_restore_cow_ms 32.111
+BENCH gate_sparse_ratio_ok 1
+BENCH gate_cow_ratio_ok 0
+BENCH gate_restore_ok 1
+BENCH gate_branches100_sparse_ok 1
+BENCH gate_p1_go 1
+TEXT GATE P1 (thresholds: branch increment < 50% of full snapshot; restore <= 200 ms): sparse fork 0.0056% / +200t 13.52% / 100-branch 7.09% of full -> PASS; restore sparse cold 49.4 ms / warm 13.5 ms / full 19.9 ms -> PASS; cow +200t 328.1% -> FAIL (use sparse, not chunk COW)
+TEXT VERDICT: GO for P1 If-world branch using SPARSE delta (keyframe ref + meta + sparse cell/entity/event delta), conditional on R0 v0.4 + production gates E-Z/E-STEP; chunk-level COW is NO-GO under diffuse writes

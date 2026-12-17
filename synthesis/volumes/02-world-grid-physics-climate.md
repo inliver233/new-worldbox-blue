@@ -197,7 +197,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 | 热传导/相变（元素层） | 浮点温度 | 元素温度用 `temp_cx10: i16`（0.1℃）；概率用 `chance(n, 250)` 整数（〔R0:C-01/W-02〕） | §7.5 |
 | `world_hash` | 直接哈希 `f32` 位模式 | 只哈希整数/定点/事实列；`f32` 先量化（如 `round(x×1024)`） | 蓝图研究 §1.2.2 |
 
-### 1.4 性能数字与状态戳（唯一来源：PERF_BUDGET.md / EV-P01…P16；上游 prototype-results.md）
+### 1.4 性能数字与状态戳（唯一来源：PERF_BUDGET.md / EV-P01…P35；上游 prototype-results.md）
 
 主进程 D-10 规定 `synthesis/blueprint/PERF_BUDGET.md`（由 `prototype-results.md` 派生，EV-P 条目）为唯一性能数字来源。该文件 **v1.1（2026-12-17）已落盘**；按 PERF_BUDGET §0.2，原型数字统一戳 `【原型实测·开发机】`（对应 EV-P01…EV-P35；六档前作戳不适用于本项目原型），引用时必须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 约 50% 背景负载”的限制。本册未实测的预算写 `[推断]`/`[待实测]`；带 `[波动]` 的项只按量级使用、不得写进验收阈值。测试环境与口径：
 
@@ -217,7 +217,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 | EV-P14 | 存档·10 万实体 SoA（56 B/行，5.34 MiB） | — | 纯列编码 **1.22 ms** / 解码 **1.38 ms**；含 FNV-1a 校验 6.73 / 6.90 ms（校验独占 5.52 ms）；bincode 1.54 / 2.32 ms | 校验改用 CRC32/xxhash/blake3；bincode 不进 `wb_save`；元素层存档见 §7.6 |
 | EV-P16 | 原型 11 项单测与一致性校验 | 3 次完整运行 | 跳过==全量、并行==串行、守恒、哈希==朴素、路径合法、BFS==最大连通分量、存档往返、调度 B==C==D 全 PASS | 仅覆盖原型范围 |
 
-**读法**：① 全图每 tick 精算 CA 在默认档占 4 ms 预算的 44.8%（EV-P01）、大档占 96.8%（EV-P02），所以**“活跃块精算 + 远区积分”是硬约束而非优化**；按 〔R0:C-04/STG-2A、DEG-01〕，2a 常规 0.30 / 峰值 0.60 ms，活跃块须压到 ≤约 100/1024（≤10%）串行；全图 1.79 ms 禁作常态；② 脏块跳过的收益在静止（~800×）、局部编辑（24–57×）和动态期（4–8×）是数量级真实的，但“顶部持续降雨/全图事件”只有 2.6–4.8×，必须配预算封顶与分帧；③ 工作量 <0.3 ms 的阶段并行不划算，应串行或并入更大的并行批次；④ 截至 PERF_BUDGET v1.0，**没有“生产级火/温/压/蒸汽/植被/元素层”的实测**——专题 03 的 10–20 ns/格·步与 2b 的 0.25/0.50 ms 均为估算（PERF_BUDGET §5 GAP-P15、R0 `C-04/STG-2B` `[推算]`），M1/M6 必须以 `wb_headless bench-elem` / `bench-climate-grid` 实测后按 PERF_BUDGET §2.4 登记为 EV-P 新号段（预留 EV-P29…P39 整机基线、EV-P40+ 复测）。
+**读法**：① 全图每 tick 精算 CA 在默认档占 4 ms 预算的 44.8%（EV-P01）、大档占 96.8%（EV-P02），所以**“活跃块精算 + 远区积分”是硬约束而非优化**；按 〔R0:C-04/STG-2A、DEG-01〕，2a 常规 0.30 / 峰值 0.60 ms，活跃块须压到 ≤约 100/1024（≤10%）串行；全图 1.79 ms 禁作常态；② 脏块跳过的收益在静止（~800×）、局部编辑（24–57×）和动态期（4–8×）是数量级真实的，但“顶部持续降雨/全图事件”只有 2.6–4.8×，必须配预算封顶与分帧；③ 工作量 <0.3 ms 的阶段并行不划算，应串行或并入更大的并行批次；④ 截至 PERF_BUDGET v1.1，**没有“生产级火/温/压/蒸汽/植被/元素层”的实测**——专题 03 的 10–20 ns/格·步与 2b 的 0.25/0.50 ms 均为估算（PERF_BUDGET §5 GAP-P15、R0 `C-04/STG-2B` `[推算]`），M1/M6 必须以 `wb_headless bench-elem` / `bench-climate-grid` 实测后按 PERF_BUDGET §2.4 登记为 EV-P 新号段（已登记 EV-P29–P32 content-schema、EV-P33–P35 pixelfx；预留 EV-P36+ 整机基线/复测）。
 
 ## 2. 网格、分块、稀疏表示与活跃集
 
@@ -269,7 +269,7 @@ fn step_elem_budget(w: &mut World, tick: Tick, b: &WorkBudget) {
 ### 2.3 稀疏层的分配、枚举与回收
 
 - `EcoDynamic`（64×64，`C-01/W-01`）：固定行主序 `Vec<Option<Box<EcoDynamic>>>`（`(y>>6,x>>6)` 索引，`C-01/W-06`）；仅当超块内任一格 `recover>0 || grazed>0`（或启用 `aux` 后非空）时分配；每超块 8 KiB（2 B/格 × 4096；启用 `aux` 后 12 KiB）。全图最坏 1024²：256 个超块 × 8 KiB = 2 MiB；全零且无恢复需求时可在阶段 8 `DeferredOps` 回收。
-- `ElemChunk`（32×32，`C-01/W-02`）：`BTreeMap<ChunkIdx, ElemChunk>` 或固定行主序稀疏 `Vec<Option<Box<ElemChunk>>>`（按 `ChunkIdx` 升序迭代，保证确定性；**不用 `HashMap` 迭代**）。持久 4 KiB/块（`kind [u8;1024] + aux [u8;1024] + temp_cx10 [i16;1024]`，`size_of::<ElemChunk>() == 4096`、`C-01/INV-07`）＋瞬态 `moved [u64;16]` 128 B/块（0.125 B/格，每 tick 重建、不入档、不入每格预算）。分配条件：块内出现首个 `kind != 0`（神力/桥接/生成）；回收：块内全 `Empty` 且持续 400 tick（确定性计数），在阶段 8 `DeferredOps` 释放；读档时按 18C 稀疏块表重建。**无 `present` 位图**（v0.2 R0 冻结），块内遍历直接 `if kind == 0 { continue; }`，1024 格/块的固定扫描成本已可接受。
+- `ElemChunk`（32×32，`C-01/W-02`）：`BTreeMap<ChunkIdx, ElemChunk>` 或固定行主序稀疏 `Vec<Option<Box<ElemChunk>>>`（按 `ChunkIdx` 升序迭代，保证确定性；**不用 `HashMap` 迭代**）。持久 4 KiB/块（`kind [u8;1024] + aux [u8;1024] + temp_cx10 [i16;1024]`，`size_of::<ElemChunk>() == 4096`、`C-01/INV-07`）＋瞬态 `moved [u64;16]` 128 B/块（0.125 B/格，每 tick 重建、不入档、不入每格预算）。分配条件：块内出现首个 `kind != 0`（神力/桥接/生成）；回收：块内全 `Empty` 且持续 400 tick（确定性计数），在阶段 8 `DeferredOps` 释放；读档时按 18C 稀疏块表重建。**无 `present` 位图**（v0.3.1 R0 冻结），块内遍历直接 `if kind == 0 { continue; }`，1024 格/块的固定扫描成本已可接受。
 - `moved` 位图：`[u64; 16]`，位 `y*32+x` 为 1 表示本 tick 已移动/已写；每 tick 清零（`memset` 128 B/块，成本可忽略），替代 8 位写戳（避开 `21-sandspiel` 8 位 `clock` 约 128 tick 回绕误跳的坑，专题 03 避坑 7）；`trailing_zeros()` 仅用于遍历已置位格（增量唤醒），不承担“非空判定”。
 - 未分配 ≡ 全零（`C-01/INV-06`）；分块回收只发生在阶段 8 `DeferredOps`，必须在存档前落定（`C-01/W-06`）。
 - 稀疏层与区块脏位：`Chunk.dirty: [u64; 16]` 每格 1 位，写入口置位；消费者（渲染分块网格、寻路 `PassGrid`、覆盖层、增量存档）各自读后清自身标记；`Chunk.revision: u64` 每次写 +1，供缓存判过期（`12-mindustry` 的 `Tile` 双事件/单写入口思想，`core/src/mindustry/world/Tile.java:240-260`）。
@@ -458,7 +458,7 @@ fn rehydro(&mut self, edits: &[TerrainEdit], tick: Tick) -> EditReceipt {
 ```rust
 pub struct TempParams { pub north_c: f64, pub south_c: f64, pub lapse_c_per_m: f64,
     pub sea_blend_dist: u8, pub sea_blend: f64, pub noise_amp: f64 }
-// 默认（worldgen.ron）：north_c=-12, south_c=34, lapse_c_per_m=0.35, sea_blend_dist=8, sea_blend=0.5, noise_amp=2.0
+// 默认（lapse 在 climate.ron；其余 worldgen.ron）：north_c=-12, south_c=34, lapse_c_per_m=0.35, sea_blend_dist=8, sea_blend=0.5, noise_amp=2.0
 pub fn base_temp(y: u32, h: u32, elev_dm: i16, x: u32, w: u32, seed: u64, sea_dist: u8, sea_temp: i8, p: &TempParams) -> i8 {
     let lat = p.north_c + (p.south_c - p.north_c) * (y as f64 + 0.5) / h as f64;     // 北冷南热（2D 矩形世界，服务玩法）
     let n = p.noise_amp * noise(x as f64 * 7.0 / w as f64, y as f64 * 7.0 / h as f64, seed ^ 54);
@@ -470,7 +470,7 @@ pub fn season_offset(tick: Tick, amp_permille: u16) -> i8 { /* 春 0 / 夏 +7 / 
 pub fn temp_at(base: i8, tick: Tick, amp_permille: u16, heat: i16) -> i8 { (base as i16 + season_offset(tick, amp_permille) as i16 + heat).clamp(-60, 60) as i8 }
 ```
 
-**口径统一（裁掉三处旧冲突）**：① **递减率**：草稿 03 写 `0.35 °C/m`（注释“游戏夸张值”）、草稿 04 写“每 100 m 降 6.5 °C”；统一为 `worldgen.ron: lapse_c_per_m = 0.35` 单源，文档写明“地图高程压缩（最高约 145 m）等效于真实约 7.8 km 山峰的垂直气候”，验收“雪线在最高峰 60–80%”按 0.35 校准（蓝图研究 D-01）。② **海洋保温**：草稿 03 的 `sea_dist ≤ 8` 缓和与草稿 04 的水格 `t×0.6 + sea×0.4` 是两套；统一为 `temperature()` 一个函数——陆地按 `lapse` 并受近海 `sea_blend`（默认 8 格/0.5），水格用 `water_moderation`。③ **季节不写回**：`temp` 恒为**基准温度**；季节偏移由 `temp_at()` 查询，季节切换只按块轮询更新 `state.ice` 与 `flags.SNOW`（省一次全图写；蓝图研究 §3.4/§3.7）。局部热源（熔岩/火/神力）放稀疏 `HeatSources: BTreeMap<Cell, i16>`（℃），不进 `temp`；元素层的温度在 `ElemChunk` 内另行管理（§7.2）。
+**口径统一（裁掉三处旧冲突）**：① **递减率**：草稿 03 写 `0.35 °C/m`（注释“游戏夸张值”）、草稿 04 写“每 100 m 降 6.5 °C”；统一为 `climate.ron: lapse_c_per_m = 0.35` 单源（R0 v0.3.1 T-11 校正：v0.3 误写 `worldgen.ron`），文档写明“地图高程压缩（最高约 145 m）等效于真实约 7.8 km 山峰的垂直气候”，验收“雪线在最高峰 60–80%”按 0.35 校准（蓝图研究 D-01）。② **海洋保温**：草稿 03 的 `sea_dist ≤ 8` 缓和与草稿 04 的水格 `t×0.6 + sea×0.4` 是两套；统一为 `temperature()` 一个函数——陆地按 `lapse` 并受近海 `sea_blend`（默认 8 格/0.5），水格用 `water_moderation`。③ **季节不写回**：`temp` 恒为**基准温度**；季节偏移由 `temp_at()` 查询，季节切换只按块轮询更新 `state.ice` 与 `flags.SNOW`（省一次全图写；蓝图研究 §3.4/§3.7）。局部热源（熔岩/火/神力）放稀疏 `HeatSources: BTreeMap<Cell, i16>`（℃），不进 `temp`；元素层的温度在 `ElemChunk` 内另行管理（§7.2）。
 
 ### 5.2 风场与唯一 `sweep_line` 雨影
 
@@ -669,7 +669,7 @@ pub struct ElemLayer {
 }
 ```
 
-- **为何用 `temp_cx10: i16` 而不是 LUT 索引**：〔R0:C-01/W-02〕冻结 `kind u8 + aux u8 + temp_cx10 i16` = 4 B/格持久（4 KiB/块，`size_of::<ElemChunk>() == 4096`）；`i16` 以 0.1℃ 为单位覆盖 −3276.8…3276.7℃，无刻度损失地容纳相变阈值 0/100/250/300/700/1200℃ 与熔岩 1200℃。瞬态 `moved` 128 B/块（0.125 B/格）每 tick 重建、不入档、不入每格预算——故元素层合计 4.125 B/格（R0 W-02；PB §3.1 口径），但每格持久预算仍是 4 B（A-02）。**无 `present` 位图**（R0 v0.2 已裁定），块内遍历直接跳过 `kind==0`；典型非空率 <20%，1024 格/块的固定扫描成本可接受。
+- **为何用 `temp_cx10: i16` 而不是 LUT 索引**：〔R0:C-01/W-02〕冻结 `kind u8 + aux u8 + temp_cx10 i16` = 4 B/格持久（4 KiB/块，`size_of::<ElemChunk>() == 4096`）；`i16` 以 0.1℃ 为单位覆盖 −3276.8…3276.7℃，无刻度损失地容纳相变阈值 0/100/250/300/700/1200℃ 与熔岩 1200℃。瞬态 `moved` 128 B/块（0.125 B/格）每 tick 重建、不入档、不入每格预算——故元素层合计 4.125 B/格（R0 W-02；PB §3.1 口径），但每格持久预算仍是 4 B（A-02）。**无 `present` 位图**（R0 v0.3.1 已裁定），块内遍历直接跳过 `kind==0`；典型非空率 <20%，1024 格/块的固定扫描成本可接受。
 - **MVP 元素（10 种，专题 03 裁决）**：`Lava`（高温、慢流、遇水成石/蒸汽）、`Oil`（可燃、浮水）、`Acid`（腐蚀地形/生物、有限寿命）、`PoisonGas`（扩散、伤生物）、`Smoke`（上升、衰减）、`Steam`（上升、冷凝成水）、`Sand/Mud`（粉末、可被水冲）、`Ash`（沉积、肥力）、`Ice`（冻结水面、融化成水）、`Mana/Corruption`（扩散、改变植被/生物，可 Mod 扩展）。**v1 24 元素表（蓝图研究 §4.2，数据表目标；目标 64、`u8` 上限 255）**：`Empty(0), Stone(1), Wall(2), Ice(3), Snow(4), Wood(5), Leaves(6), Ash(7), Sand(8), Soil(9), Gravel(10), Salt(11), Seed(12), Water(13), Lava(14), Oil(15), Acid(16), Mud(17), Steam(18), Smoke(19), Gas(20), Ember(21), Spark(22), Magic(23)`。`Ember` 是短命火苗/热源，不替代 `Burns`。
 - **`ElementDef`（`gridphysics.ron` + `elements.ron`）字段**：`id: u8, name, category: Empty|Solid|Powder|Liquid|Gas|Energy, density: u16（空 0、空气 1、水 1000、沙 1600、熔岩 2500）, speed_mps_x10: u16（→概率门 p=v/40）, dispersion: u8（1–8，水平扩散半径，液体上限 4 格 = 16 m）, viscosity: u8, flammable: u8, heat_conduct: u8（0–255，默认 128，概率门 /250）, heat_capacity: u16, default_temp_cx10: i16, high_temp_cx10/high_target, low_temp_cx10/low_target（相变阈值+目标，0.1℃）, life_ticks: u16, corrosive: u8, blocks_air: bool, movable: bool, aux_semantics: enum（Life/Orientation/ColorVariant/…，明确 `ElemChunk.aux` 各位含义）, color_ramp: [u8; 4], flags: bitflags（EMITS_LIGHT/BUOYANT/EXPLOSIVE/ACID/STATIC/SEED/MAGIC）`。加载期校验：`id` 唯一、目标存在、`speed_mps ≤ 40`、`dispersion ≤ 4`（液体）、`floor > 0`、flags 合法。
 
@@ -837,7 +837,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 | 大 | 2048² | ≤8,000 具名 / 80,000 统计群体 | ≤8 / ≤16 ms | ≥60 FPS | ≤1 GiB | ≤32 MiB |
 | 压力 | 2048² | ≤20,000 具名 / 200,000 **抽象人口**（仅本档，HUD 显式标注） | ≤12 ms（尽力）/ ≤24 ms | ≥60 FPS | ≤2 GiB | ≤64 MiB |
 
-> 以上为 〔R0:C-04/TIER-01…04、GATE-09/10/11〕 设计冻结值，非实测（`[待实测 GAP-P18]`）；默认档 20,000 是**统计群体（单位）**，不是“抽象乡民”；仅压力档 200,000 称“抽象人口”（〔R0:C-04/TIER-04〕）。**本册关注的环境/物理切片（〔R0:C-04/§4.2、§4.2.1、§4.2.2；R0-DEC-09〕）**：1024² 单步上限 4.00 ms（P95）/8 ms（P99），**常规负载 2.32 ms / 峰值负载 4.00 ms**。阶段 2 = 2a 环境（火/水/天气/灾害/气候/积分/风场）**常规 0.30 / 峰值 0.60 ms** ＋ 2b 元素与粗格场（`grid_physics`）**常规 0.25 / 峰值 0.50 ms**，合计 **常规 0.55 / 峰值 1.10 ms**——2b 的 0.50 ms 已纳入 2 Environment（**v0.1 的“2a 0.30 + 2b 0.50 = 0.80 ms”式合并行已被 v0.2 常规/峰值两列取代：峰值 2a 0.60 + 2b 0.50 = 1.10 ms，常规 0.30+0.25 = 0.55 ms；0.80 仅作历史对照**），不再单列追加（旧 PB §3.3 的 `environment 0.30 + 2b 0.5–0.6 → 4.5–4.6 ms` 与 9 行阶段表 **deprecated**）。Planning 峰值 0.80 ms = 4u 0.30 + 4p 0.50（常规 0.50 = 0.20 + 0.30），PathQueue 1.0 ms/tick P95 为**峰值上限/硬守卫**、常规 0.2–0.4 ms 摊销，超出走节流/分帧/`path_backlog`（`C-04/DEG-03/04`，GAP-P17 已关闭）。CA 全图扫描最坏 1.79 ms（EV-P01；2048² 7.74 ms，EV-P02）**禁止作为常态**；常规活跃块 0.3–0.6 ms（EV-P03 动态 0.408 ms、笔刷 0.080 ms；EV-P05 8T 全图 0.404 ms）；2b 内部分配建议 `ELEM` 0.40–0.50 ms、`AIR+HEAT` ≤0.10 ms（`C-04/ENV-04`，`[推算，待实测 GAP-P15]`）。`[波动]` 项已标注，约 50% 背景负载，需空闲机复测。
+> 以上为 〔R0:C-04/TIER-01…04、GATE-09/10/11〕 设计冻结值，非实测（`[待实测 GAP-P18]`）；默认档 20,000 是**统计群体（单位）**，不是“抽象乡民”；仅压力档 200,000 称“抽象人口”（〔R0:C-04/TIER-04〕）。**本册关注的环境/物理切片（〔R0:C-04/§4.2、§4.2.1、§4.2.2；R0-DEC-09〕）**：1024² 单步上限 4.00 ms（P95）/8 ms（P99），**常规负载 2.32 ms / 峰值负载 4.00 ms**。阶段 2 = 2a 环境（火/水/天气/灾害/气候/积分/风场）**常规 0.30 / 峰值 0.60 ms** ＋ 2b 元素与粗格场（`grid_physics`）**常规 0.25 / 峰值 0.50 ms**，合计 **常规 0.55 / 峰值 1.10 ms**——2b 的 0.50 ms 已纳入 2 Environment（**v0.1 的“2a 0.30 + 2b 0.50 = 0.80 ms”式合并行已被 v0.2/v0.3.1 常规/峰值两列取代：峰值 2a 0.60 + 2b 0.50 = 1.10 ms，常规 0.30+0.25 = 0.55 ms；0.80 仅作历史对照**），不再单列追加（旧 PB §3.3 的 `environment 0.30 + 2b 0.5–0.6 → 4.5–4.6 ms` 与 9 行阶段表 **deprecated**）。Planning 峰值 0.80 ms = 4u 0.30 + 4p 0.50（常规 0.50 = 0.20 + 0.30），PathQueue 1.0 ms/tick P95 为**峰值上限/硬守卫**、常规 0.2–0.4 ms 摊销，超出走节流/分帧/`path_backlog`（`C-04/DEG-03/04`，GAP-P17 已关闭）。CA 全图扫描最坏 1.79 ms（EV-P01；2048² 7.74 ms，EV-P02）**禁止作为常态**；常规活跃块 0.3–0.6 ms（EV-P03 动态 0.408 ms、笔刷 0.080 ms；EV-P05 8T 全图 0.404 ms）；2b 内部分配建议 `ELEM` 0.40–0.50 ms、`AIR+HEAT` ≤0.10 ms（`C-04/ENV-04`，`[推算，待实测 GAP-P15]`）。`[波动]` 项已标注，约 50% 背景负载，需空闲机复测。
 
 **8 阶段单步预算（1024² 默认档；〔R0:C-04/STG-1…8、STG-PUB、STG-SUM〕）**：
 
@@ -874,7 +874,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 | 编号 | 测试 | 断言 |
 |---|---|---|
 | T-WG-01 | 注册表尺寸与偏移 | `size_of::<TerrainBase>() == 16`、`align_of == 4`；`offset_of!` 依次为 `biome 0, resource 1, elev 2, water 4, moist 5, temp 6, veg 7, tree 8, flags 9, flow_dir 10, state 11, owner 12`；`ChunkHot` 16 KiB/块；`size_of::<ElemChunk>() == 4096`（〔R0:C-01/INV-01/02/07〕） |
-| T-WG-02 | 同种子跨线程哈希 | 1024² × 4 style × 种子 {0,111,3271}，`--threads 1` vs 8：`content_hash` 相同、`GenStats` 逐字段相同（L1 门禁子项，〔R0:C-04/GATE-03〕） |
+| T-WG-02 | 同种子跨线程哈希 | 1024² × 4 style × 种子 {0,111,3271}，`--threads 1` vs 8：`content_hash` 相同、`GenStats` 逐字段相同（`DetL1` 门禁子项，〔R0:C-04/GATE-03〕） |
 | T-WG-03 | 生成金值 | 1024² Watershed seed 3271：`content_hash`、`land_cells`、`river_cells`、`biome_cells` 入仓对比 |
 | T-WG-04 | 河流连通/无环 | 每 style × 3 种子：沿 `flow_dir` 高 3 位 ≤n 步到海或 `LAKE_OUTLET`，无环 |
 | T-WG-05 | 无孤立积水 | 每个 `water>0` 格连通海或属湖/塘且有出口 |
@@ -1023,7 +1023,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 - `03-cellular-automata-grid-physics.md`：稀疏元素层、`p=v/40` 尺度换算、三阶段/写戳/奇偶扫描、粗格空气场五段式、热传导、反应表、CPU/GPU 裁决、预算。
 - `18-map-generators-editors.md`：方形瓦片/两级 Voronoi 取舍、步骤表、编辑四级重算、覆盖层、PNG 导入、旧草案校核。
 - `19-rendering-ui-god-tools.md`（表现层相关节）：模拟-表现分离、像素完美、分块渲染/脏块/主线程上传、2D 光照、覆盖层烘焙、帧预算、截图回归。
-- 交叉引用：`04-architecture-paradigms.md`（内核不用 ECS 当数据库、`wb_api`）、`05-simulation-loop-scheduling.md`（三时钟/分频/固定工作量预算）、`11-performance-parallel-gpu.md`（活跃块、并行拐点、GPU 边界）、`12-save-determinism-replay.md`（L1/L2/L3、D12-08、存档分区）、`20-engineering-pitfalls-community.md`（内容校验、门禁分层）。
+- 交叉引用：`04-architecture-paradigms.md`（内核不用 ECS 当数据库、`wb_api`）、`05-simulation-loop-scheduling.md`（三时钟/分频/固定工作量预算）、`11-performance-parallel-gpu.md`（活跃块、并行拐点、GPU 边界）、`12-save-determinism-replay.md`（`DetL1–3`（旧称 L1/L2/L3）、D12-08、存档分区）、`20-engineering-pitfalls-community.md`（内容校验、门禁分层）。
 
 **蓝图研究（synthesis/blueprint/）**：
 
@@ -1095,4 +1095,4 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 > 证据等级：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断（DR-07）。上表 1–46 为专题/蓝图研究回读核验的源码锚点；47–50 为第三方/闭源/二手，只作方向或数据模型参考，不据以下算法结论。完整 85+ 证据锚点见专题 01（70 条）、专题 02（85 条）、专题 03（70 条）、专题 18（104 条）、专题 19（82 条）的“证据锚点汇总”。
 
 
-> 修订记录（2026-12-18，final-signoff 机械同步）：`INTEGRATE` 标默认关＋`DeferredSettlement` 回退；`HASH` 区分 `StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）；`STAGE-2B`→`C-04/STG-2B`；`R0-DEC-*` 补 `R0:` 前缀；`DetL1–3` 别名注；物种/规则补 M-01 门槛；版本引用统一 R0 v0.3.1 / PB v1.1 / ledger v1.2。
+> 修订记录（2026-12-18，final-signoff 机械同步）：`INTEGRATE` 标默认关＋`DeferredSettlement` 回退；`HASH` 区分 `StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）；阶段 2b 引用改 `C-04/STG-2B`；`R0-DEC-*` 补 `R0:` 前缀；`DetL1–3` 别名注；物种/规则补 M-01 门槛；版本引用统一 R0 v0.3.1 / PB v1.1 / ledger v1.2。

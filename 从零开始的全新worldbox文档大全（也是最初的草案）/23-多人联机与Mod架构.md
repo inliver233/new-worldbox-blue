@@ -1345,6 +1345,7 @@ fn build_datapack(base, enabled: &[ModId]) -> Result<DataPack, ModError>:
 | 02 §2/§4/§5/§7/§9、12 §5/§6/§8/§10、13 §1.3/§5/§13、01 §5 X8/S4 | crate/`wb_api`/`SystemId`；线程与预算状态机；命令/段表/`world_hash`/NWRP/`.wbd`；预算与门禁；X8/R-25 定位（全章引用） | 蓝图 R1 稿 | 对应章节 |
 | prototype/script-bench（EV-P25…EV-P28）、prototype/content-schema（EV-P29…EV-P32） | 脚本 VM 离线评估（§4.5）；内容加载规模参照（§8.6）——均 `【代码事实】` + `[原型未迁移]`；`evidence-ledger.md` v1.2 已分配 EV-P17…EV-P35 | 原型实测·开发机 | `synthesis/blueprint/prototype-results.md` §script-bench/§content-schema；`prototype/script-bench/results/summary.txt`；`probe.txt`；`evidence-ledger.md` v1.2 §7.2 |
 | `evidence-ledger.md` v1.2；`synthesis/qa/r2-early-review-wave34.md` | EV-P17…P35 已分配（script-bench EV-P25…EV-P28、content-schema EV-P29…EV-P32）；R2 早期审校 V-19/V-20/V-29/V-30、X-28/X-33/X-35、N-17/N-20/N-21/N-23 已在本版修订；O-23-08/11/16/17 已关闭 | 裁决/审校 | `evidence-ledger.md` v1.2 §7.2；`synthesis/qa/r2-early-review-wave34.md:33-92` |
+| ext-research-civ-evolution-sim | 文明演进延伸调研（CE-07/25/28；§7.4）：新增 `realm.ron`/`tech.ron`/`tax.ron`/`faith.ron` 等数据表全部走 23 现有 overlay/`ModPin`/`content_hash`，不另造第二套 Mod；联机文明层事件（战争/条约/继承）走命令日志与固定顺序，禁随机打乱回合序（Clashvergence `random.shuffle(turn_order)` 为反例）；确定性思路（每回合摘要/split 续跑）与 lockstep 对齐；不采纳 LLM 生成规则/事件判定、`world_hash` 写叙事、外部 DB 作权威 `[待验证]` | 扩展调研（6 仓只读，`[待验证]`） | `synthesis/blueprint/ext-research-civ-evolution-sim.md:434-455`；§7.4 `synthesis/blueprint/ext-research-civ-evolution-sim.md:518-522` |
 
 ---
 

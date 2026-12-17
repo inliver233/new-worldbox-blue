@@ -117,6 +117,10 @@ export function buildIndexes(data) {
     for (const p of c.dietPreyTags) pushMap(cByDietResource, `PreyTag:${p}`, c.id);
     if (c.tame) pushMap(cByTame, c.tame.becomes_tag ?? 'tamed', c.id);
   }
+  // stable deterministic ordering independent of load order
+  for (const m of [cByTag, cByNiche, cByLod, cByGroup, cByFaction, cBySapience, cByBodyClass, cByMythTier, cByHabitat, cByDietResource, cByTame]) {
+    for (const k of m.keys()) m.set(k, sortIds(m.get(k)));
+  }
 
   // ── rule indexes ──
   const rByTrigger = new Map(); // "Event:sense" → rule ids sorted (priority DESC, id ASC)

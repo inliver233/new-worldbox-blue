@@ -1,6 +1,6 @@
-# R0 冻结契约摘要（CONTRACTS-R0 v0.3.1）
+# R0 冻结契约摘要（CONTRACTS-R0 v0.3.2）
 
-- 主文件：`synthesis/blueprint/CONTRACTS-R0.md`（**v0.3.1，2026-12-18**）。本摘要仅作导航，冲突以主文件为准；修订清单见 `r0-v02-changes.md`、`r0-v03-changes.md`、`r0-v031-changes.md`；裁决见 `CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。
+- 主文件：`synthesis/blueprint/CONTRACTS-R0.md`（**v0.3.2，2026-12-18**）。本摘要仅作导航，冲突以主文件为准；修订清单见 `r0-v02-changes.md`、`r0-v03-changes.md`、`r0-v031-changes.md`、`r0-v032-changes.md`；裁决见 `CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。
 - **权威优先级**：CONTRACTS-R0 是**字段/`SystemId`/阶段/分频/crate/存档段号/预算数字的唯一权威**；`DECISIONS-BASELINE.md` §4 仅索引；实测数字唯一来源为 `PERF_BUDGET.md`（EV-P/GAP-P）；13 章为基准执行/引用 owner。
 - **四表规模（v0.3.1）**：C-01 每格字段（热层 12 字段/16B、暖/动态 6 项、派生 6 项、`INV-01..09`）；C-02 调度（8 阶段＋`Publish` 子步、**74 行 `SystemId`**、`freq.ron` 一致性检查、时间轮 4096、`derive_seed`）；C-03 crate/类型（**13 active＋1 reserved**、`TYPE-01..35`、`ID-01..06`、存档段 0–22＋footer、`BEVY-01`/`ENV-01`/`NET-01`）；C-04 预算（4 档、1024² 常规/峰值两列、`PATH-01`、内存/渲染、15 项 CI 门禁、`DEG-01..07`）。
 - **已冻结口径（不回退）**：`wb_script` 保留名不创建；`wb_data` 不改名；Bevy 0.20.1（`=0.20.1`；触发条件 `=0.18.1`）；I-02 B0 权重表无新 crate；`SystemId` 74 行（含 `RELATION/MOOD/REPRO` 0x0092–0x0094，`BATTLE→COMBAT+WAR`）；存档段 0–22（`ops` 段 11）；**1024² 常规 2.32 / 峰值 4.00 ms；规划峰值 0.80＝4u 0.30＋4p 0.50；PathQueue 1.0 ms 峰值上限、常规 0.20–0.40 ms 摊销；时间轮 4096 桶**；置信度 +410 Q12/周期；信仰结算 owner=21 `FAITH`。
@@ -13,5 +13,6 @@
   5. **T-10/T-14/T-01/T-11**：`WIND` v1 单一 `wind.dir`（默认 West）、3 风带 P1 重访；`erosion=none` 默认（开启升 `GEN_VERSION` 重录金值）；`INTEGRATE` 默认关（默认档 P1 仅脏块跳过+分频）；`lapse_c_per_m=0.35` 在 `climate.ron` 可配。
   6. **M-08-2 附带**：`HASH`/`TYPE-17` 区分轻量 `StateHash`（50 tick）与低频全图 `world_hash`（默认 400 tick/命令驱动 `HashCadence`，禁止每 50 tick 全图）。
   7. **T-22/T-23/T-24 等索引性说明**入 §6.2；`R0-DEC-22/23`；`R0-OPEN-10/12/13` 更新，新增 `R0-OPEN-15/16`（4096² 大档评估、M-11 多尺度方向性提案）。
-- **R2 必改**：13 章回改 planning 0.80/路径 0.50、重生成 `FD-01..FD-74`、时间轮 4096；12 章按 T-03/T-12 登记子区；09 章路径口径；10/15 章渲染 LOD 措辞；其余见 `r0-v031-changes.md` §3 与主文件 §7 `R0-OPEN-01..16`。
+- **v0.3.2 最小勘误（M-13；不改已冻结数字/编号）**：① X-04/R2I-0141：§3.2.1 `Wake` owner=**07**（09 仅约定 `Wake::Path` 触发）；② R2I-0059/0060：`HeatSources` 归 **18C**（入 `world_hash`）；SAVE-18C 补登 `ElemChunkRec`/`FieldBlockRec`/`BridgeRec`；SAVE-10 `chunks_state` 增 `elem_backlog_cursor`/`coarse_backlog`（02 旧写 18B/16C 作废）；③ R2I-0175：§2.1/§2.4 登记 `StageSeeds[16]=GEN_HISTORY` 及两步派生式（`GEN_STAGE_SALT` → `GEN_HISTORY_ATTEMPT_SALT`，槽 17–31 仍预留）；④ R2I-0143：FD 计数唯一口径 `FD-01…FD-73`（74 `SystemId` − 1 非周期 `WORLDGEN`）。
+- **R2 必改**：13 章回改 planning 0.80/路径 0.50、重生成 `FD-01…FD-73`（v0.3.2 勘误计数）、时间轮 4096；12 章按 T-03/T-12 登记子区；09 章路径口径；10/15 章渲染 LOD 措辞；其余见 `r0-v031-changes.md` §3 与主文件 §7 `R0-OPEN-01..16`。
 - 数字均带 EV-P/推算/待实测戳；硬门禁与待激活门禁分开；R1 只能按 `〔R0:表/行〕` 引用。

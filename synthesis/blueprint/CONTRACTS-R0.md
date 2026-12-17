@@ -1,13 +1,13 @@
 # R0 冻结契约：跨章四表（CONTRACTS-R0）
 
-> **版本**：v0.3.1（2026-12-18；v0.1 → v0.2 R1 对齐 → v0.3 核验残留闭合 P0×4＋P1×10 → v0.3.1 M-09 批量裁决勘误）｜**主责**：R0 契约专家（主进程裁决后生效）｜**适用**：R1 全部 28 章与 19 个专题的写作、R2 审校、CI 门禁。
+> **版本**：v0.3.2（2026-12-18；v0.1 → v0.2 R1 对齐 → v0.3 核验残留闭合 P0×4＋P1×10 → v0.3.1 M-09 批量裁决勘误 → v0.3.2 M-13 最小勘误：X-04 / R2I-0059/0060 / R2I-0143 / R2I-0175）｜**主责**：R0 契约专家（主进程裁决后生效）｜**适用**：R1 全部 28 章与 19 个专题的写作、R2 审校、CI 门禁。
 > **权威优先级（v0.2 主进程裁决）**：本文件是**字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算的唯一权威**。`DECISIONS-BASELINE.md` §4 仅为索引并已改为“见 CONTRACTS-R0 v0.2 §C-0x”；两者冲突时以本文件为准，不得再并列另一套编号/偏移/段号/预算。BL-C 的语义裁决仍有效，但涉及编号/数值一律回引本表行号。
 > **上游依据**：`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-01…D-10、§E I-01…I-03、§F v0.2 裁决）、`synthesis/blueprint/SHARED_CONTEXT.md` §5–§8、`synthesis/blueprint/research-worldgen-climate-gridphysics.md`（下称 R-WG）、`synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（下称 R-SA）、`synthesis/blueprint/research-humans-labor-civ-economy.md`（下称 R-HL）、`synthesis/blueprint/research-content-creature-rules.md`（下称 R-CR）、`synthesis/blueprint/research-multiplayer-mod-llm.md`（下称 R-MM）、`synthesis/blueprint/research-weather-disaster-powers.md`（下称 R-WX）、`synthesis/blueprint/PERF_BUDGET.md`（下称 PB，v1.0）与 `synthesis/blueprint/prototype-results.md`（下称 PR）；v0.2 另吸收 R1 变更记录 `r1-changes/CH-01/02/07/08/12.md`、`synthesis/ideas/I-01..I-03/verdict.md`、`synthesis/qa/decisions-redteam-review.md` 与分册 01/05/06 的 open items。
 > **性质**：本文件**不是**新调研，也不替代各章正文；它把已裁决事项固化为四张可编号引用的契约表。凡本文件与该四表旧稿、`DECISIONS-BASELINE.md` §4 旧索引不一致处，**以本文件 v0.2 为准**，并在第 6 节变更记录与 `r0-v02-changes.md` 留痕。
 
 ## 0. 使用总则（R1 开工必读）
 
-1. **四表是唯一接口真源与唯一权威（v0.3.1）**：R1 各章只能通过行编号引用本表，例如 `〔R0:C-01/H-03〕`、`〔R0:C-02/SYS-0010〕`、`〔R0:C-03/SAVE-18〕`、`〔R0:C-04/STG-2〕`。**不得**在自己章内重新定义字段偏移、位域、`SystemId` 数值、crate 依赖方向、存档段号、阶段预算数字；需要引用时写“见本表编号”，正文只在必要处复述语义。字段/`SystemId`/阶段/分频/crate/存档段号/预算以本文件为**唯一权威**；`DECISIONS-BASELINE.md` §4 已改为指向本文件 `§C-0x` 的索引。
+1. **四表是唯一接口真源与唯一权威（v0.3.2）**：R1 各章只能通过行编号引用本表，例如 `〔R0:C-01/H-03〕`、`〔R0:C-02/SYS-0010〕`、`〔R0:C-03/SAVE-18〕`、`〔R0:C-04/STG-2〕`。**不得**在自己章内重新定义字段偏移、位域、`SystemId` 数值、crate 依赖方向、存档段号、阶段预算数字；需要引用时写“见本表编号”，正文只在必要处复述语义。字段/`SystemId`/阶段/分频/crate/存档段号/预算以本文件为**唯一权威**；`DECISIONS-BASELINE.md` §4 已改为指向本文件 `§C-0x` 的索引。
 2. **编号稳定性**：编号一经发布不改语义，只做“废弃（deprecated）+ 新编号”或新版本递增。删除行必须保留空号并注明 `deprecated in vX.Y`，防止旧引用悬空。v0.2 保留 v0.1 全部已发布编号（`C-01/H-*`、`C-02/SYS-0001..008A`、`C-03/CRATE-01..14`、`C-03/TYPE-01..22`、`C-03/SAVE-00..22`、`C-04/STG-*` 等），只做追加（`SYS-008B..0094`、`TYPE-23..34`、`BEVY-01/ENV-01`）与数值口径修订（C-04 预算见 §4.2.1）。
 3. **数字状态戳**：本表所有数量、内存、耗时数字均带口径与状态：`【实测 EV-Pxx】`、`【推算】`、`【引用 R-WG/PB】`、`【设计冻结】`、`[待实测 GAP-Pxx]`。**设计冻结**表示“R1 必须照此写、不得改数”，不等于已达标；CI 是否已激活见 C-04 硬门禁表。
 4. **冲突优先级**：主进程裁决（`CONFLICT_ADJUDICATION.md`，含 §F v0.2 裁决）＞ 本 R0 表（唯一权威）＞ PB / R-WG / R-SA 等研究稿 ＞ `DECISIONS-BASELINE.md` §4 旧索引（仅历史）＞ 旧草案。发现本表与裁决冲突，停止写作并写 INBOX，不自行调和。
@@ -16,7 +16,7 @@
 
 ---
 
-## 1. C-01 每格字段注册表（Cell Registry v0.3.1）
+## 1. C-01 每格字段注册表（Cell Registry v0.3.2）
 
 > 编号前缀 `C-01`。权威范围：`wb_world::chunk` 的每格字段、位域、暖层/元素层/派生层、不变量与 `size_of` 断言。**语义与 D-01 一致；字段/位域/偏移以本节为唯一权威**（D-01r/A-01r 修订见 `CONFLICT_ADJUDICATION.md` §F-13）；任何新增每格字段必须先改本节并递增版本。
 > **v0.2/v0.3 冻结说明**：本节字段布局、偏移、位域与 v0.1 **逐字节一致、编号全部稳定**（v0.2/v0.3 未改字段）；`TerrainBase` 12 字段（含 `resource`）、零填充 16 B、`state[7:4]=stage`、`flags.SNOW`、`TerritoryChunk`（`C-01/W-03`）为**唯一口径**。A-01 早期 10 字段清单、D-01 11 字段清单、theme-01/02 的 `flags.FIRE/ICE/rsv` 写法均作废；**WX-02 对 `state` 位 4–7 与 `flags` bit7（`FLOOD`）的占用申请被拒绝/延后**（`state[7:4]` 已冻结为 `stage`，`flags` bit7 为 `SPARE7` 预留，不得编码）。
@@ -162,13 +162,14 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 
 ---
 
-## 2. C-02 系统 ID / 阶段 / 分频注册表（Schedule Registry v0.3.1）
+## 2. C-02 系统 ID / 阶段 / 分频注册表（Schedule Registry v0.3.2）
 
 > 编号前缀 `C-02`。权威范围：10 Hz 逻辑刻、8 阶段顺序、`SystemId` 全表、`FreqSpec` 与 `freq.ron`、时间轮、确定性派生规则。R1 不得另设编号；新增系统只能取未用号并在本表登记。
 
 ### 2.1 时间基准与 8 阶段（C-02/STAGE）
 
 - `Tick(pub u64)`，tick 从 0 起单调递增；**1×＝10 tick/s＝100 ms/tick**；倍速＝每帧多跑整数 tick，不改 dt（DR-05、R-SA §1.3）。`1 年＝400 tick`、`1 季＝100 tick`、`DAY_TICKS＝240`。
+- **生成期 / Genesis 子种子槽**：`StageSeeds[0..31]` 属于 `WORLDGEN`（`SYS-0001`，非 tick、一次）；槽 0–15＝世界生成 17 步固定步骤，**槽 16=`GEN_HISTORY`**（Genesis 宏观历史生成，v0.3.2 登记，R2I-0175），槽 17–31 预留；槽值派生式与 attempt 子种子见 §2.4。
 - 单步（step）的 8 阶段固定顺序，`Phase` 判别值即顺序；阶段 1/5/6/7/8 串行唯一写者，阶段 2/3/4 可在分区内并行但必须“只读输入→分区私有缓冲→固定顺序合并”。
 - **8 阶段 vs 9 步统一（v0.2）**：本表固定 **8 个模拟阶段**（`Phase` 判别值 1..=8）+ **1 个 `Publish` I/O 子步**（`C-02/STAGE-IO`，不是第 9 个模拟阶段）。PB §3.3、旧 02 §4 与 13 §1.4 的 9 行（含 `publish` 行）是**子步映射/预算行**，不得写成“9 阶段/9 步”；`FreqSpec.phase_in_step` 只取 `1..=8`。任何章引用阶段数一律写“8 阶段（+ `Publish` I/O 子步）”。
 
@@ -192,7 +193,7 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 
 | 编号 | 十六进制 | 常量名 | 归属阶段 | 默认周期(tick)/错峰 | 预算键 | 确定性/随机域说明 | owner 章 |
 |---|---:|---|---|---|---|---|---|
-| `C-02/SYS-0001` | 0x0001 | `WORLDGEN` | 非 tick（生成期） | 一次；按 `StageSeeds[0..31]` | `BUD-GEN` | 生成期 17 步，每步独立子种子（槽 0–15）；`content_hash` 金值；旧名 `WORLD_GEN`/`WorldGen` 为别名（见 §2.2.1）；**v0.3.1（T-14）：水力侵蚀默认 `erosion=none`（保留参数/预算；开启须升 `GEN_VERSION` 并重录生成金值）** | 03 |
+| `C-02/SYS-0001` | 0x0001 | `WORLDGEN` | 非 tick（生成期） | 一次；按 `StageSeeds[0..31]` | `BUD-GEN` | 生成期 17 步，每步独立子种子（槽 0–15）；`content_hash` 金值；旧名 `WORLD_GEN`/`WorldGen` 为别名（见 §2.2.1）；**v0.3.1（T-14）：水力侵蚀默认 `erosion=none`（保留参数/预算；开启须升 `GEN_VERSION` 并重录生成金值）**；**v0.3.2：槽 16 登记 `GEN_HISTORY`（Genesis，派生式见 §2.4）** | 03 |
 | `C-02/SYS-0002` | 0x0002 | `COMMAND_INPUT` | 1 Command | 1 / — | `BUD-CMD` | 仅命令去重/排序；不取随机；`seq/epoch` 规则 | 12 |
 | `C-02/SYS-0003` | 0x0003 | `POWER` | 1 Command | 1 / — | `BUD-CMD` | 神力解析/落点抽样用 `stream(seed, POWER, seq, tick, salt)`；纯 `resolve` | 21 |
 | `C-02/SYS-0004` | 0x0004 | `SCRIPT` | 1/4/6 决策边界（**保留未启用**） | 事件驱动 | `BUD-SCRIPT`（保留键） | **v0.2：`wb_script` 保留名、不创建（I-01 裁决 B adopted，C-lite/D deferred）**；仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/H01–H19）；重访通过前不得调用；若启用：脚本不持世界、`derive_seed(world_seed, script_id, entity, tick, purpose)`、失败回退 | 23/20 |
@@ -451,13 +452,13 @@ pub fn stream(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64
 
 - **salt 是固定标签，不是计数器**：每个调用点一个固定 `salt`（常量枚举 `SaltTag as u64`）；同一次调用内多次抽样由 `Rng` 内部状态顺序推进；**删除“各系统 salt 计数器入档”**（C-09）。若同一 `(sys, entity, tick)` 有多个独立调用点，必须使用不同 `SaltTag`，不得依赖调用顺序。
 - **`entity` 使用永久稳定 ID**（`PermId`），不用槽位；批次/全局动作用 0（如 `WEATHER` 的实体键 0）；`tick` 必须显式传入当前模拟 tick；`seed` 为存档保存的 `world_seed`。
-- **世界生成子种子**：`StageSeeds[slot] = derive_seed(world_seed, WORLDGEN, slot as u64, Tick(0), GEN_STAGE_SALT)`；槽位 0–15 固定为 `MASK, DETAIL, EROSION, HYDRO_EROSION, FLOOD, FLUX, RIVERS, COAST, CLIMATE, MOIST, BIOME, TRANSITION, RESOURCE, FRESH, SITES, ROADS`；16–31 预留，`GEN_VERSION` 入档；新增步骤只能取未用槽。
+- **世界生成子种子**：`StageSeeds[slot] = derive_seed(world_seed, WORLDGEN, slot as u64, Tick(0), GEN_STAGE_SALT)`；槽位 0–15 固定为 `MASK, DETAIL, EROSION, HYDRO_EROSION, FLOOD, FLUX, RIVERS, COAST, CLIMATE, MOIST, BIOME, TRANSITION, RESOURCE, FRESH, SITES, ROADS`；**槽 16 固定登记为 `GEN_HISTORY`（Genesis 宏观历史生成，v0.3.2 补登，R2I-0175）**，17–31 预留，`GEN_VERSION` 入档；新增步骤只能取未用槽（`GEN_HISTORY` 槽值即 `StageSeeds[16] = derive_seed(world_seed, WORLDGEN, 16, Tick(0), GEN_STAGE_SALT)`；Genesis 尝试子种子 `attempt_seed(attempt) = derive_seed(StageSeeds[16], WORLDGEN, attempt as u64, Tick(0), GEN_HISTORY_ATTEMPT_SALT)`，`attempt = 0..MAX_ATTEMPTS`（默认 8），`GEN_HISTORY_ATTEMPT_SALT` 为固定标签、非计数器；不新增 `SystemId`，仍用 `WORLDGEN` 域）。
 - **脚本/Mod 派生**：`derive_seed(world_seed, SCRIPT, script_id, tick, purpose)` 或 `derive_seed(world_seed, MOD(id), entity, tick, purpose)`；`purpose` 为 Mod/脚本声明的固定标签；Mod 必须用分配的 `SystemId`，不得直接用 `world_seed` 裸哈希。
 - **硬规则**：① 阶段 2–8 的裁决只许整数/Q12/Q16/查表/千分比概率，`f32` 不得进裁决与 `world_hash`；② 禁止 `HashMap`/`HashSet` 迭代顺序进入结果，`wb_sim` 内排序用 `BTreeMap`/`BTreeSet`/排序 `Vec`；③ 同一 `(sys, entity, tick, salt)` 的随机消耗必须与分支无关，先判条件后取随机；④ 遍历按 `PermId` 升序，平局用全序键（`(priority, kind_rank, target_id, actor_id)` 或 `(key, cell)`）；⑤ `world_hash` 只吃热层、已分配暖层、稳定 ID 与定点化字段，不吃槽位/容器顺序/派生缓存（懒分配层按 `C-01/INV-09` 规范化：全零已分配块≡未分配）；⑥ **模拟档位 `Loaded/Settled/Periphery/Background`（LOD0–LOD3）由持久模拟状态决定，不得由渲染相机决定；确定性分级统一写 `DetL1/DetL2/DetL3`（不用 `L1` 指 LOD；测试层写 `T0–T9`）**；⑦ **活跃块积分补结（`INTEGRATE`）默认关闭；仅当 DA-11 严格等价（补结与逐步精算同 tick `world_hash` 相等）通过后才可启用；未通过/未实测时 fallback=`DeferredSettlement`（每 tick 同函数、固定工作量分帧，不改变语义只推迟完成）；误差界只可用于非哈希统计/观测，不得替代 D9 哈希相等（D-02r，见 §F-14）**；⑧ **`DetL2` 跨平台一致需查表/自研 sqrt 等夹具；`DetL3` 全定点仅在联机锁步/哈希失败时对概率、坐标热点启用，不作默认（D-02）**。
 
 ---
 
-## 3. C-03 crate / 类型 / 依赖契约（Crate & Type Registry v0.3.1）
+## 3. C-03 crate / 类型 / 依赖契约（Crate & Type Registry v0.3.2）
 
 > 编号前缀 `C-03`。权威范围：workspace crate 列表与允许依赖、`wb_api` 纯类型清单、ID/句柄类型、新增类型登记、存档段 0–22 编号、Bevy/工具链版本。依据 D-03（显式 SoA＋世代槽位＋`wb_api` 契约层）、D-09（脚本边界；I-01 裁决 C-lite deferred）、I-01/I-02/I-03 裁决、C-04/D-04（钩子在宿主注入）。
 
@@ -571,7 +572,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/TYPE-34` | `TerritoryField` / `ProminenceCell` | 08 | 派生/可选结构 | `TerritoryField` 疆域查询派生（对应 C-01/W-03）；`ProminenceCell` 稀疏可选（M12+）；不写热层 | 派生不落盘；可选段待 R2 |
 | `C-03/TYPE-35` | `Price(i64)` / `GoodMap` | 08 | 经济价格与商品表 | **v0.3（RT-14）：价格统一 `i64 Q12`**（`Price(i64)`，范围 [1, 2^24]，不溢出；取代 DECISIONS-BASELINE P0-3 的 `Price(i32)`）；`GoodMap` 16 商品为 v1 冻结（扩展槽上限 24）；09/15 共享 `Stock`/`RecipeDef`/账本接口；T3 稳定度/税单写者 08 | 16B（Market/库存） |
 
-**归属说明**：`Location`（含 `Consumed`/`Container`）、`Item`、`Transfer`、`Receipt`、`Reservation`、`Job/JobStep`、`BlueprintDef`、`RecipeDef`、`Stockpile`、`Vessel`、`ToolItem` 均 owner=07（02 §3.5 登记）；`Wake` 由 09 权威定义；`Location::Consumed` 保持 BL-C-14 统一口径。`wb_ui` 不单列 crate（UI 归 `wb_render::ui`/`wb_app` 插件，owner 11）。
+**归属说明**：`Location`（含 `Consumed`/`Container`）、`Item`、`Transfer`、`Receipt`、`Reservation`、`Job/JobStep`、`BlueprintDef`、`RecipeDef`、`Stockpile`、`Vessel`、`ToolItem` 均 owner=07（02 §3.5 登记）；`Wake` owner=**07**（`enum Wake` 定义于 07 §1.2；09 仅约定 `Wake::Path(Cell)` 触发语义、不重定义第二份；X-04 裁决，v0.3.2 勘误）；`Location::Consumed` 保持 BL-C-14 统一口径。`wb_ui` 不单列 crate（UI 归 `wb_render::ui`/`wb_app` 插件，owner 11）。
 
 ### 3.3 ID / 句柄类型（C-03/ID-*）
 
@@ -589,7 +590,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 ### 3.4 存档段 0–22 编号分配（C-03/SAVE-*）
 
 **相对草案 12 旧表的四处 R0 调整（解决 R1 任务书第 10 条“防止撞号”）**：① 旧段 17“随机状态”只余 `world_seed`（`salt` 计数器已删，C-09），并入段 5，腾出段 17 给 `mods`；② 旧段 10“预留额度表”与段 9“容器/保管”同为物品与预留，合并为段 9，腾出段 10 给 `chunks_state`；③ 旧段 19“全文 blake3”移为**文件尾 footer（不计段号）**，腾出段 19 给 `patches`；④ 新增段 20 `mod_data`、21 `narrative_log`、22 `external_inputs`；元素层作为段 18 的独立子区 `18C`（A-02），天气/灾害/信仰作为段 16 的独立子区（21 章），不另占段号。旧档迁移由段 1 的 `format_major/minor` + TOC 驱动。
-**v0.2 段号统一口径（主进程裁决）**：**段 0–22 为唯一权威**，其余章一律按本表引用。`jobs_ops` 归 **段 11**（含 `ops` 窗口：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序）；`edit_history` 归 **18D `edit_log`**；`weather_hazard`→**16C**、`faith_myth`→**16D**、`elem_layer`→**18C**；**BL-C-26 的段 23–28（`weather_hazard/faith_myth/elem_layer/ops_receipts/ecology/edit_history`）与 BL-C-23 的“独立段 26 `ops_receipts`”作废，按本表执行**。`ScheduledOp`（时间轮到期项）随 **16C** 入档。**v0.3.1（M-09 T-03/T-12）**：`Ledger`/`corpses`/`meals`/`detritus_pool` 归 **16B 子区 `ecology_state`**（稀疏，入 `world_hash`；`Burns` 按 `C-01/W-04` 稀疏入档不变）；18D 增子区 **`resources`**（`OreVein` 侧表，入 `world_hash`）与 **`gen_meta`**（`WorldHeader` 生成参数，入 `data_hash`）；`pending_hydro` 不入档；owner 12 登记、04 引用。
+**v0.2 段号统一口径（主进程裁决）**：**段 0–22 为唯一权威**，其余章一律按本表引用。`jobs_ops` 归 **段 11**（含 `ops` 窗口：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序）；`edit_history` 归 **18D `edit_log`**；`weather_hazard`→**16C**、`faith_myth`→**16D**、`elem_layer`→**18C**；**BL-C-26 的段 23–28（`weather_hazard/faith_myth/elem_layer/ops_receipts/ecology/edit_history`）与 BL-C-23 的“独立段 26 `ops_receipts`”作废，按本表执行**。`ScheduledOp`（时间轮到期项）随 **16C** 入档。**v0.3.1（M-09 T-03/T-12）**：`Ledger`/`corpses`/`meals`/`detritus_pool` 归 **16B 子区 `ecology_state`**（稀疏，入 `world_hash`；`Burns` 按 `C-01/W-04` 稀疏入档不变）；18D 增子区 **`resources`**（`OreVein` 侧表，入 `world_hash`）与 **`gen_meta`**（`WorldHeader` 生成参数，入 `data_hash`）；`pending_hydro` 不入档；owner 12 登记、04 引用。**v0.3.2（M-13，R2I-0059/0060）**：`HeatSources` 归 **18C**（入 `world_hash`）；18C 增三子块 `ElemChunkRec`/`FieldBlockRec`/`BridgeRec`；段 10 `chunks_state` 增 `elem_backlog_cursor`/`coarse_backlog`；02 旧写 `HeatSources` 的 18B/16C 以本条为准。
 
 | 编号 | 段 | 名称 | 内容/owner | 编码 | 入 `world_hash` | 入整档 `file_hash` |
 |---|---:|---|---|---|---|---|
@@ -603,7 +604,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/SAVE-07` | 7 | `roster` | 名册热列 SoA＋冷页指针（`PersonId/AgentId`、位置、需求、动作、意图、Job 引用、flags、冷档案页表）；owner 05/06/20 | 变长，分页 | ✓ | 是 |
 | `C-03/SAVE-08` | 8 | `kin_edges` | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/22（v0.3 校正：原 06/16 的 16 系主题编号） | 变长 | ✓ | 是 |
 | `C-03/SAVE-09` | 9 | `custody_reservations` | 容器（`custody` 全量 `Item` 与 `Location`）＋预留额度表（原段 10 并入；`Reservation`、`ops` 按段 11）；owner 07 | 变长 | ✓ | 是 |
-| `C-03/SAVE-10` | 10 | `chunks_state` | 每 `Chunk` 的模拟模式（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`active` 标志；**不存**可重算的 `dirty` 位图；owner 02/03/13 | 变长（稀疏块表） | ✓（模式/`last_tick` 影响积分结果） | 是 |
+| `C-03/SAVE-10` | 10 | `chunks_state` | 每 `Chunk` 的模拟模式（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、**`elem_backlog_cursor`**（元素活跃块欠账游标）、**`coarse_backlog`**（粗格欠账；v0.3.2 补登，R2I-0060）、`active` 标志；**不存**可重算的 `dirty` 位图；owner 02/03/13 | 变长（稀疏块表） | ✓（模式/`last_tick` 影响积分结果） | 是 |
 | `C-03/SAVE-11` | 11 | `jobs_ops` | 工单状态机全字段（`Job`/`JobStep`/`phase`/`pre_reqs`）＋`ops` 窗口（`custody.ops`：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序，窗口化入档，C-23）；owner 07；**v0.2：BL-C-23 段 26 `ops_receipts` 作废，`ops` 归本段** | 变长 | ✓ | 是 |
 | `C-03/SAVE-12` | 12 | `beliefs` | `BeliefStore` 分页（个人所知）；owner 05/09 | 变长，冷段 | ✓ | 是 |
 | `C-03/SAVE-13` | 13 | `outbox` | 待送消息（`deliver_at` 等）；owner 05/08 | 变长 | ✓ | 是 |
@@ -611,7 +612,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/SAVE-15` | 15 | `transport` | 路线、船只、在途 `Transfer`、商队；owner 08/09 | 变长 | ✓ | 是 |
 | `C-03/SAVE-16` | 16 | `world_state` | 子区：16A 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；16B 聚落与经济（`Settlement/Market/GoodMap/库存`）＋**16B `ecology_state`（v0.3.1 T-03：`Ledger`/`corpses`/`meals`/`detritus_pool`，稀疏，入 `world_hash`；owner 12 登记、04 引用）**；16C 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/ScheduledOp/PowerState`）；16D 信仰与神话（`FaithState/Modifiers/Relics/Ruins/DoomRun`）；16E 可选世界规则；owner 08/21/12 | 变长，分区 | ✓ | 是 |
 | `C-03/SAVE-17` | 17 | `mods` | 已启用 Mod pin（`ModId/version/content_hash/enabled`）、加载拓扑序、依赖图、SystemId 分配表（0x8000–0xFFFF）；未知/禁用 Mod 的 pin 保留；owner 23 | 变长 | 否（由段 4 `content_hash` 单独门禁；模拟相关状态在段 20 登记槽入哈希） | 是 |
-| `C-03/SAVE-18` | 18 | `terrain` | 子区：**18A** 热层 `ChunkHot` 16 KiB/块（分块按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）＋**生态稀疏态（T-03：`Burns` 按 `C-01/W-04` 稀疏入档；`Ledger`/`corpses`/`meals`/`detritus_pool` 已归 16B `ecology_state`）**；**18C** 元素层 `ElemChunk` 稀疏（独立分区）；**18D** `gen_version`、`gen_t`、`edit_log`（撤销页/编辑账本）、`warm_alloc`、**`resources`（v0.3.1 T-12：`OreVein` 侧表，入 `world_hash`）**、**`gen_meta`（v0.3.1 T-12：`WorldHeader` 生成参数，入 `data_hash`）**；`pending_hydro` 不入档（读档由 `edit_log` 重建 `rehydro`，固定工作量分帧）；owner 03/04/12/19 | 变长，分块压缩 | ✓（18A/18B/18C 已分配部分＋`edit_log` 事实＋`resources`） | 是 |
+| `C-03/SAVE-18` | 18 | `terrain` | 子区：**18A** 热层 `ChunkHot` 16 KiB/块（分块按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）＋**生态稀疏态（T-03：`Burns` 按 `C-01/W-04` 稀疏入档；`Ledger`/`corpses`/`meals`/`detritus_pool` 已归 16B `ecology_state`）**；**18C** 元素层稀疏子区（独立分区，v0.3.2 补登 R2I-0059/0060）：`ElemChunkRec`（`ElemChunk` 持久字段 `kind`/`aux`/`temp_cx10`，按 `chunk_idx` 升序）、`FieldBlockRec`（粗格持久扰动块，8×8 粗格 × 24 B `CoarsePersist`）、`BridgeRec`（未 flush 的 `PendingBridge`，可空）＋`HeatSources`（`BTreeMap<Cell,i16>`，owner 19/21，归 **18C**、入 `world_hash`；02 旧写 18B/16C 作废）；**18D** `gen_version`、`gen_t`、`edit_log`（撤销页/编辑账本）、`warm_alloc`、**`resources`（v0.3.1 T-12：`OreVein` 侧表，入 `world_hash`）**、**`gen_meta`（v0.3.1 T-12：`WorldHeader` 生成参数，入 `data_hash`）**；`pending_hydro` 不入档（读档由 `edit_log` 重建 `rehydro`，固定工作量分帧）；owner 03/04/12/19 | 变长，分块压缩 | ✓（18A/18B/18C 已分配部分（含 `FieldBlockRec`/`BridgeRec`/`HeatSources`）＋`edit_log` 事实＋`resources`） | 是 |
 | `C-03/SAVE-19` | 19 | `patches` | 已应用内容 patch 的来源/顺序/操作摘要/校验（`source_mod, patch_id, target_id, op_kind, content_hash`）；未知 patch 保留；不替代段 4 的最终 `content_hash`；owner 23 | 变长 | 否（最终数据由段 4 覆盖） | 是 |
 | `C-03/SAVE-20` | 20 | `mod_data` | `BTreeMap<ModId, ModData { schema_version: u32, state: BTreeMap<String, Vec<u8>> }>`；未知命名空间原样保留；owner 23 | 变长，分页 | 仅登记为“影响模拟”的键经注册槽进哈希；展示类不进 | 是 |
 | `C-03/SAVE-21` | 21 | `narrative_log` | `Vec<NarrativeRecord { id, task, tick, locale, text, cited_fact_ids, prompt_hash, model, source }>`；owner 24 | 变长，冷段 | **否**（但进整档校验，防读档后评语翻变） | 是 |
@@ -622,7 +623,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ---
 
-## 4. C-04 预算总表（Budget Registry v0.3.1）
+## 4. C-04 预算总表（Budget Registry v0.3.2）
 
 > 编号前缀 `C-04`。权威范围：时间口径、各档单步/阶段/子系统预算、内存预算、渲染独立帧预算、硬门禁清单、降级触发条件。**数字来源分工（v0.3 统一，RT-23）**：**预算数字与分配**的唯一权威是本表 `C-04`；**实测数字与口径**的唯一来源是 `PERF_BUDGET.md`（EV-P01…P35 / GAP-P01…P23）与 `prototype-results.md`；13 章是基准执行与引用 owner，只引 `〔R0:C-04/…〕`＋EV-P 号，不再自称“预算总表唯一来源”。本表只做“8 阶段口径合并 + 未定项冻结”。状态戳不可省略；**设计冻结不等于已达标**，CI 是否生效见 §4.6 硬门禁。**预算口径（v0.2 重申，v0.3 落实）**：墙钟毫秒是**验收目标/降级触发阈值/遥测**，不是逻辑调度单位；逻辑调度一律用**固定工作量**（活跃块数、元素格数、A* 扩展节点、评估次数、请求条数；路径配额见 `C-04/PATH-01`），墙钟只作遥测/守卫（PB §0.3 规则 5；QA 红队 P0）。
 
@@ -843,6 +844,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | v0.2 | 2026-12-17 | R1 对齐修订（主进程裁决落实）：① 权威优先级（本文件唯一权威；`DECISIONS-BASELINE §4` 改索引）；② `SystemId` 补登 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`（`SYS-008B..0091`）与 `RELATION/MOOD/REPRO`（`SYS-0092..0094`，来源 r1-ch06，总表 74 行）＋别名映射＋`BATTLE→COMBAT+WAR`＋`freq.ron` 一致性检查；③ 8 阶段＋`Publish` 子步统一（不写 9 阶段）；④ 时间轮 4096 桶（`C-02/WHEEL-01`）；⑤ `wb_script` 移出 active（13 active＋1 reserved）；Bevy 0.20.1/工具链（`BEVY-01`/`ENV-01`）；`wb_data` 名称冻结；I-01/I-02/I-03 约定；⑥ 补登记类型 `TYPE-23..34`（`Location::Container`/`ToolItem` 等）；⑦ 存档段 0–22 统一（`jobs_ops` 段 11；BL-C-26 23–28 作废）；⑧ C-04 GAP-P17 新口径：常规/峰值两列（1024² 常规 2.32/峰值 4.00 ms）、CA 全图 1.79 禁常态、PathQueue 1.0 峰值上限/常规 0.2–0.4 摊销、规划峰值 0.80（0.30+0.50）、降级触发 `DEG-01..07`；⑨ 置信度 +410 Q12/周期、信仰结算 owner=21 `FAITH`、`R0-DEC-01..13` 登记；⑩ 门禁 GATE-02/08/13 更新 | 主进程 R0 v0.2 裁决（见 `CONFLICT_ADJUDICATION.md` §F）；CH-01/02/07/08/12；I-01/I-02/I-03 verdict；PB v1.0 §3.3/§3.4/§3.6；QA 红队 P0；`r0-v02-changes.md` |
 | v0.3 | 2026-12-17 | 核验残留闭合（独立核验 `r0-v02-verification` P0×4＋P1×10）：① **D-01r/A-01r**：§1 改“语义与 D-01 一致、字段/位域/偏移以本节为唯一权威”，补 `TerritoryChunk`/拒延 WX-02 位占用（§F-13）；② **D-02r（RT-04）**：`INTEGRATE` 默认关（`enabled=false`）、DA-11 严格等价通过才启用、fallback=`DeferredSettlement`、误差界仅观测（`SYS-0018`/`freq.ron`/§2.4⑦/`GATE-04`；§F-14）；③ **D-04r（RT-06）**：新增 `C-03/NET-01` 锁步门控（同 build_hash/平台或 DetL2、`data_hash`/`rule_hash`、周期 `StateHash`、`.wbd` dump、Mod 回退、`Authority` 可切换、按档 `max_snapshot_bytes` 2/8/32/64 MiB 与超时 30/30/90/180 s、`D` 可配 1–4 默认 2；§F-15）；④ **D-07r（RT-07）**：`EVO` 改 `Background/Periphery` 持久分区、随机含 generation/regionId/speciesId/step/salt＋排序归约＋区域子种子（`SYS-0076`；§F-16）；⑤ **P1**：`C-04/PATH-01` 固定工作量配额（256/64/384/512/2048/4096/8）＋`GATE-08`/`DEG-03/04` 墙钟仅验收/降级触发；`C-01/INV-09`/`W-06` 懒层哈希规范化＋`SPARE` 恒 0；`DetL1–3`/`LOD0–LOD3`/`T0–T9` 命名；`Price(i64)`/16 商品 v1/24 上限/09-15 共享账本/T3 单写者（`TYPE-35`、`SYS-0068/0071`）；`CELL=4` 冻结（16×16 列 Phase 2 重访）；D-08r 边界（§F-19）；`BUD-SCRIPT` 对齐 M-05（当前 0；P3 条件预留 ≤0.4 ms）；`GATE-13` 注 `OnThink…` 超 C-04 四类；`GATE-12` 渲染实测措辞；Move 0.40 vs 0.47 ms 口径（GAP-P21 关闭）；数字来源三层分工措辞；`FreqSpec` 补 `sym/enabled`；owner 06/16→06/22；`INV-03` v1；`STG-2` 依据措辞；`R0-DEC-14..21` | 独立核验 `synthesis/qa/r0-v02-verification.md`（P0×4、P1×10）；主进程 v0.3 要求；QA 红队 RT-04/05/06/07/12/14/15/16/19/23；perf-sync v02 遗留；SHARED_CONTEXT §9 M-01…M-06；`r0-v03-changes.md` |
 | v0.3.1 | 2026-12-18 | **M-09 批量裁决勘误（不改已冻结数字/编号）**：① T-02：`C-04/MEM-05` `BlockPresence` 96 B/chunk 算术错 → **768 B/chunk**（6 层×1024 bit；1024² 768 KiB、2048² 3 MiB），CSR 6 层 `starts` 384 KiB@1024²；② T-03：`Ledger`/`corpses`/`meals`/`detritus_pool` 归 **16B 子区 `ecology_state`**（稀疏、入 `world_hash`；`Burns` 按 `C-01/W-04` 稀疏入档；owner 12 登记、04 引用；关闭 R0-OPEN-10 该项）；③ T-12：`C-03/SAVE-18` 18D 增 `resources`（`OreVein` 侧表，入 `world_hash`）与 `gen_meta`（`WorldHeader` 生成参数，入 `data_hash`）；`pending_hydro` 不入档；④ T-04：`C-04/RENDER-04`/`MEM-08` 过绘分档 low/medium ≤2.5×、high（仅桌面独显）≤10×；可见实体 ≤5,000 保留、20k 仅 B4/B5 压测；⑤ T-10：`SYS-008B WIND` v1 单一 `wind.dir`（默认 West）、3 风带 P1 重访；T-14：`SYS-0001` 水力侵蚀默认 `erosion=none`（开启须升 `GEN_VERSION` 重录金值）；T-01：`SYS-0018` 补“默认档 P1 仅启用脏块跳过+分频”；T-11：`lapse_c_per_m=0.35` 校正为 `climate.ron` 可配（v0.3 误写 `worldgen.ron`）；⑥ M-08-2 附带勘误：`SYS-0086 HASH`/`TYPE-17` 区分轻量 `StateHash`（50 tick）与低频全图 `world_hash`（默认 400 tick/命令驱动 `HashCadence`，禁每 50 tick 全图）；⑦ T-22/T-23/T-24 等索引性说明入 §6.2；`R0-DEC-22/23`；R0-OPEN-10/12/13 更新、新增 R0-OPEN-15/16（4096² 大档评估、M-11 多尺度方向性提案） | `SHARED_CONTEXT.md` §12（M-09 T-01…T-32）、§11（M-08-2）；`synthesis/qa/r1-open-items-triage.md` §2；`fix-r0v03-residuals-log.md` §7；`impl-review-i1-wbapi.md`（FreqSpec 已实现 sym/enabled，无需改）；`r0-v031-changes.md` |
+| v0.3.2 | 2026-12-18 | **M-13 最小勘误（不改已冻结数字/编号）**：① X-04/R2I-0141：§3.2.1 归属说明 `Wake` owner 改 **07**（09 仅约定 `Wake::Path` 触发）；② R2I-0059/0060：SAVE-18C 补登 `ElemChunkRec`/`FieldBlockRec`/`BridgeRec` 子块与 `HeatSources`（归 **18C**，入 `world_hash`；02 旧写 18B/16C 作废）；SAVE-10 `chunks_state` 增 `elem_backlog_cursor`/`coarse_backlog`；③ R2I-0175：§2.1/§2.4 登记 `StageSeeds[16]=GEN_HISTORY` 槽及派生式（`GEN_STAGE_SALT` → `GEN_HISTORY_ATTEMPT_SALT` 两步；槽 17–31 仍预留）；④ R2I-0143：§7 `R0-OPEN-09` FD 计数口径改 `FD-01…FD-73`（74 SystemId − 1 非周期 `WORLDGEN`，以 13 章为准） | `synthesis/qa/R2_ISSUES_REGISTRY.md`（R2I-0141/0059/0060/0175/0143）；`r2-early-review-wave34b.md` X-20/X-21/X-34；`r2-early-review-wave34.md` N-13；`synthesis/qa/master-rulings-m13-log.md`；`r0-v032-changes.md` |
 
 **v0.1 相对上游稿的关键修正（供 R2 对照）**：
 - **对齐修正**：R-WG §5.5 `CellFields` 草案在 `repr(C)` 下因 `owner` 对齐产生 3 B 填充（20 B）；本表重排为零填充 16 B（`C-01/H-*` 偏移为唯一权威）。
@@ -896,6 +898,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `R0-DEC-21` | 脚本预算对齐 M-05（当前 0；P3 条件预留 ≤0.4 ms；wasmi 默认/wasmtime 离线/Rhai ≤~20 次/tick）；`OnThink…` 超 C-04 四类需新裁决；数字来源三层分工；`GATE-12` 实测措辞；Move/GAP-P21 口径 | §3.1.1、`BUD-SCRIPT`、`GATE-12/13`、§4 引言 | 核验 P1-07/08/09；perf-sync 遗留 |
 | `R0-DEC-22` | **v0.3.1 M-09 勘误**：T-02 `BlockPresence` 768 B/chunk（1024² 768 KiB、2048² 3 MiB；CSR 6 层 `starts` 384 KiB@1024²）；T-03 `Ledger`/`corpses`/`meals`/`detritus_pool`→16B `ecology_state`（`Burns` 按 `W-04` 稀疏）；T-12 18D `resources`（`OreVein`，入 `world_hash`）＋`gen_meta`（`WorldHeader`，入 `data_hash`）；T-04 过绘 low/medium ≤2.5×、high ≤10×；T-10 单 `wind.dir`（默认 West）；T-14 `erosion=none`；T-01 积分默认关（P1 仅脏块跳过+分频）；T-11 `lapse` 在 `climate.ron`；M-08-2 `StateHash` 50 tick vs 全图 `world_hash` 低频 400 tick/命令驱动 | `C-04/MEM-05/MEM-08/RENDER-04`、`C-03/SAVE-16/18`、`C-02/SYS-0001/0018/0086/008B`、`C-01/D-03`、`TYPE-17` | SHARED_CONTEXT §12 M-09 T-01…T-32；§11 M-08-2；`r1-open-items-triage` §2 |
 | `R0-DEC-23` | **索引性说明**（不改 R0 表）：T-22 DetL3 热点定点化按 M13 压测后走 R0 变更，首版验收只写 DetL1 硬门禁＋DetL2 生成金值双平台，联机按 DetL2 内容哈希门控；T-23 教训编号 L37–L40 按 DR-03/任务卡；T-24 I0–I6 ↔ M/C/A/V 以 16 §1.6 为权威、I 轴不合并编号；T-05/T-06/T-07/T-08/T-09/T-13/T-15…T-32 见 §6.2 | §6.2 | SHARED_CONTEXT §12 M-09 |
+| `R0-DEC-24` | **v0.3.2 M-13 最小勘误**：① `Wake` owner=07（X-04）；② `HeatSources` 归 18C 并入 `world_hash`，18C 三子块 `ElemChunkRec`/`FieldBlockRec`/`BridgeRec` 入档，段 10 `chunks_state` 增 `elem_backlog_cursor`/`coarse_backlog`；③ `StageSeeds[16]=GEN_HISTORY`（槽 17–31 预留）+ attempt 派生式；④ FD 计数唯一口径 `FD-01…FD-73` | §2.1、§2.4、§3.2.1、§3.4 `SAVE-10/18`、§7 `R0-OPEN-09` | R2 台账 R2I-0141/0059/0060/0175/0143；主进程 M-13 |
 
 ### 6.2 v0.3.1 M-09 批量采纳索引（T-01…T-32；来源 `SHARED_CONTEXT.md` §12 / `r1-open-items-triage.md` §2）
 
@@ -930,7 +933,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 | 编号 | 事项 | 当前处置 | owner/验证 |
 |---|---|---|---|
-| `R0-OPEN-01` | v0.3 已按主进程裁决与独立核验闭合 P0×4＋P1×10（见 §6.1 `R0-DEC-01..21`）；v0.3.1 纳入 M-09 批量裁决勘误（`R0-DEC-22/23`、§6.2）；R2 以本文件为唯一权威审校，`DECISIONS-BASELINE §4` 仅索引 | 已生效；R2 复核各章引用可解析 | 主进程/R2 |
+| `R0-OPEN-01` | v0.3 已按主进程裁决与独立核验闭合 P0×4＋P1×10（见 §6.1 `R0-DEC-01..21`）；v0.3.1 纳入 M-09 批量裁决勘误（`R0-DEC-22/23`、§6.2）；v0.3.2 纳入 M-13 最小勘误（`R0-DEC-24`）；R2 以本文件为唯一权威审校，`DECISIONS-BASELINE §4` 仅索引 | 已生效；R2 复核各章引用可解析 | 主进程/R2 |
 | `R0-OPEN-02` | 2b 元素层 0.50 ms、粗格气候重建 <2 ms、2048² 2b 1.50 ms 均为 `[推算/待实测]`（GAP-P15）；粗格 `CELL=4` 已冻结（16×16 列 Phase 2 重访） | 已冻结为设计目标，CI 待激活；实测后按变更流程调数（不改行号） | 19/04/13；GAP-P15 |
 | `R0-OPEN-03` | `EcoDynamic` 第三字节 `aux` 语义尚未分配（默认不分配）；若启用须登记新子编号与 1 B/格内存 | 预留在 C-01/W-01；不启用不入预算 | 04/13；变更流程 |
 | `R0-OPEN-04` | 压力档 2048² 未给逐阶段分配，仅总 P95≤12 ms 与 2b 上限（R-WG 2.5 ms/活跃 256k） | 仅冻结总门禁；逐阶段分配待 GAP-P18 整机基准后补 | 13/16；GAP-P18 |
@@ -938,7 +941,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `R0-OPEN-06` | 段号相对草案 12 旧表的迁移细节（旧档 → 新段号）需 12 章给出迁移器与旧档金样 | 本表只冻结新段号；迁移失败必须报 `LoadError`，不得静默读错 | 12/23；GAP-P19 |
 | `R0-OPEN-07` | 17 步生成管线与 `WORLDGEN` 子种子槽是否还需扩展、`content_hash` 金值矩阵 | 保留 R-WG 17 步与槽 0–15 冻结，16–31 预留；实测后按 GAP-P16 补 | 03；GAP-P16 |
 | `R0-OPEN-08` | `SystemId` 0x8000–0xFFFF 的 Mod 分配表必须随存档段 17 和 `content_hash` 保存；Mod 冲突/重排规则需 23 章细化 | 本表冻结区间与保存位置；具体算法归 23 | 23；变更流程 |
-| `R0-OPEN-09` | 13 章 R1 稿仍按 v0.1 写 planning 1.00（0.30+0.70）与时间轮 1024 桶；13 章 `FD-01..FD-63` 缺 `0x008B–0x0094` 共 10 个 SYS；12 章引 `SYS-0001…008A`；24 章行号引用 `CONTRACTS-R0.md:586-598` 失效；09 章需同步路径口径 | R2 必改：13 章回改 planning 0.80/路径 0.50、重生成 `FD-01..FD-74`、时间轮 4096；12 章改 `SYS-0001..0094`；24 章改按行编号；09 章按 `C-04/PATH-01` | 09/12/13/24；R2 |
+| `R0-OPEN-09` | 13 章 R1 稿仍按 v0.1 写 planning 1.00（0.30+0.70）与时间轮 1024 桶；13 章 `FD-01..FD-63` 缺 `0x008B–0x0094` 共 10 个 SYS；12 章引 `SYS-0001…008A`；24 章行号引用 `CONTRACTS-R0.md:586-598` 失效；09 章需同步路径口径 | R2 必改：13 章回改 planning 0.80/路径 0.50、重生成 `FD-01…FD-73`（以 13 章为准；v0.3.2 勘误计数，R2I-0143：74 个 `SystemId` − 1 个非周期 `WORLDGEN` = 73）、时间轮 4096；12 章改 `SYS-0001..0094`；24 章改按行编号；09 章按 `C-04/PATH-01` | 09/12/13/24；R2 |
 | `R0-OPEN-10` | 未在本版裁决的 R1 open 项：`JOB_CLAIM` 周期 4 vs 1、`Change`/`CommandKind` 边界、`ProminenceCell` 阈值、`ExternalInput` 双落点/体积口径、`mod_data` 严格边界、迁移框架时点、`--llm-replay strict` CI 预算等（**`corpses/meals/detritus_pool`/`Ledger` 段归属已由 M-09 T-03 闭合；多父继承已由 M-08-3 裁 last-wins；T-07/T-18 等见 §6.2**） | 列入 `r0-v031-changes.md` §3“待 R2 裁决”；R2/主进程处理 | 主进程/R2 |
 | `R0-OPEN-11` | **mini-sim-demo 合同冲突（未登记原型）**：全图 FNV 哈希 17.44 ms（>> `STG-8` 0.15 ms）、512² 活跃块 44%、CHUNK 32×32 vs 64×64、任务书阶段序、2b/PUB 归属、EcoDynamic 全零哈希不等价、计数预算缺轮转/欠载、`resource` 只写不读、季节占位 | v0.3 已裁可裁部分：① 禁止全图逐字节 FNV 作 `HASH` 实现（用 blake3 增量/分块；超预算走分帧/backlog，不改哈希覆盖）；② 活跃块占比为常规负载假设/触发阈值，非正确性门禁（超出走 DEG-01）；③ `CHUNK=32×32`、`ECO_BLOCK=64×64` 分层不混用；④ 阶段序以 `C-02/STAGE-01..08` 为准；⑤ 2b 归阶段 2、PUB 为 I/O 子步；⑥ 全零≡未分配由 `INV-09` 规范；⑦ 固定工作量预算须带轮转/欠载计数（`deficit`/`backlog` 入 bench JSON）；⑧ `resource` 读路径归 07/08/20；季节以 `STATE-03`/`SYS-0017` 为准。**mini-sim-demo 未登记 EV-P（预留 EV-P36+），登记前不得引用其数字** | 13/02/04；EV-P36+；GAP-P18 |
 | `R0-OPEN-12` | 10/15 章渲染 LOD 措辞、截图基线 3.5/14/48、2000 实例阈值需 R2 按 `RENDER-05/06` 与 M-03 回改（**过绘分档已由 M-09 T-04 裁入 `RENDER-04`**；可见 ≤5,000、20k 仅 B4/B5 压测） | `RENDER-04/05/06` 已更新；章节回改归 R2 | 10/15/19/25；R2 |
@@ -949,4 +952,4 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ---
 
-> **完**。本文件 **v0.3.1（2026-12-18）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`、`r0-v03-changes.md` 与 `r0-v031-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。
+> **完**。本文件 **v0.3.2（2026-12-18）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`、`r0-v03-changes.md`、`r0-v031-changes.md` 与 `r0-v032-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。

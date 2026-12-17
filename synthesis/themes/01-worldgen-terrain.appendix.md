@@ -1,52 +1,56 @@
 # 专题 01 附录：每格字段注册表草案、WorldGenSpec、参数对照与核验记录
 
-> 配套正文：synthesis/themes/01-worldgen-terrain.md。本附录把正文中的裁决建议落成可直接抄进蓝图的表与 schema；所有项目锚点基于各仓库调研 commit，已在 repos/`<id>`/ 回读核验（见附录 E）。
+> 配套正文：synthesis/themes/01-worldgen-terrain.md。本附录把正文中的裁决建议落成可直接抄进蓝图的表与 schema；所有项目锚点基于各仓库调研 commit，已在 repos/`<id>`/ 回读核验（见附录 E）。字段布局与位域按 `synthesis/blueprint/CONTRACTS-R0.md` v0.3.1 `C-01` 冻结。
 
-## 附录 A：每格字段注册表草案（v0；已按 `synthesis/CONFLICT_ADJUDICATION.md` A-01 / D-01 冻结）
+## 附录 A：每格字段注册表草案（v0；已按 `CONTRACTS-R0.md` v0.3.1 `C-01` 冻结）
 
 ### A.1 设计原则
 
 1. **单一定义方**：00 总纲持有唯一注册表；03-世界生成与地形 是 Chunk/TerrainBase 的唯一定义方；04-气候与生态、08-文明经济与政权 只能引用，不得各自重定义（回应 C-01/C-07）。
 2. **稳态最小化**：Chunk 只放“运行期每格频繁随机访问、必须入档”的字段；动态/稀疏/派生数据走独立层或按需重算。
-3. **按层计费**：TerrainBase 固定 16 B/格（D-01 的 11 个字段 15 B + 1 B 对齐填充）；EcoDynamic 2–3 B/格按 64×64 块懒分配；`shadow`/`river_flow` 等派生层可重算不落档或只入派生缓存。
-4. **可机械校验**：Rust 侧用 `const _: () = assert!(size_of::<CellFields>() == 16);`，并用静态断言检查 flags 位占用（火/冰位必须未占用）；文档与代码字段顺序一致（物理顺序以 R1 重排为准）。
+3. **按层计费**：TerrainBase 固定 16 B/格（R0 v0.3.1 `C-01/H-01..H-12` 的 12 字段、零填充、`align_of == 4`，无 1 B 对齐填充行）；EcoDynamic 2–3 B/格按 64×64 块懒分配；`shadow`/`river_flow` 等派生层可重算不落档或只入派生缓存。
+4. **可机械校验**：Rust 侧用 `const _: () = assert!(size_of::<TerrainBase>() == 16);` 与 `align_of::<TerrainBase>() == 4`，并用静态断言检查 flags/state 位占用与 `C-01/FLAG`、`C-01/STATE` 一致；文档与代码字段顺序/偏移一致（以 R0 v0.3.1 `C-01` 为准）。
 5. **单写入口 + 脏标记**：任何字段写入必须经 WorldMap::edit（地形编辑）或登记过的系统写入入口，写时置块 dirty 位与 chunk.revision；读方通过 EditLog 拉取变更。
-6. **哈希范围显式**：world_hash 覆盖 TerrainBase 全部有效字段 + 世界配置 + WorldGenSpec；1 B 对齐填充恒 0 可跳过；浮点派生字段先量化再哈希（见正文冲突 2 与 D-02 的 L1/L2/L3 分级）。
+6. **哈希范围显式**：world_hash 覆盖 TerrainBase 全部 12 字段 + 世界配置 + WorldGenSpec（布局零填充逐字段覆盖，无 padding 可跳过）；保留位/`SPARE4`/`SPARE7` 恒 0 并断言；浮点派生字段先量化再哈希（见正文冲突 2 与 D-02 的 L1/L2/L3 分级）。
 
-### A.2 TerrainBase（Chunk 内，16 B/格，稳态，入档）
+### A.2 TerrainBase（Chunk 内，16 B/格，稳态，入档；R0 v0.3.1 `C-01`）
 
-| 字段 | 类型 | 字节 | 位宽/编码 | 含义 | 归属文档 | 写入口 | 入 world_hash | 引入版本 |
-|---|---|---|---|---|---|---|---|---|
-| biome | u8 | 1 | BiomeId 0..255（255 保留给“未判定”） | 群系（Biome）；由 04 的群系表映射 | 03/04 | 生成器 / edit / 群系系统 | 是 | v0 |
-| elev | i16 | 2 | 相对海平面，单位分米（±3276.7 m） | 地面床面高程；水面/河湖由 water/flags 判定 | 02/03 | 生成器 / edit | 是 | v0 |
-| water | u8 | 1 | 分米，0=无地表水，1..255=水深 | 水深或水面厚度（海/湖/河）；与 flags.FRESH/BRACKISH 合力判咸淡 | 02/03 | 生成器 / edit / 水文 rehydro | 是 | v0 |
-| moist | u8 | 1 | 0..255，128 为中性 | 权威湿度；生成时=生境基础湿度 + shadow（派生）+ 降雨/蒸发动态项 | 04 | 生成器 / 气候系统 | 是 | v0 |
-| temp | i8 | 1 | 摄氏整度，-128..127 | 地表温度（可在运行期由气候系统按季节更新） | 04 | 生成器 / 气候系统 | 是 | v0 |
-| veg | u8 | 1 | 0..255（0=无，255=满） | 植被覆盖度；演替/采食/火写 | 04 | 演替 / 火 / 采食 | 是 | v0 |
-| tree | u8 | 1 | 米，0..255 | 树高/林冠高度 | 04 | 演替 / 火 | 是 | v0 |
-| owner | u32 | 4 | RealmId，0=无主 | 实际控制政体；行政边界另见 TerritoryField（派生/稀疏） | 02/08 | 领土系统（周期结算） | 是 | v0 |
-| state | u8 | 1 | 位 0–1 火（0=无/1=燃烧/2=余烬或焦土态）、位 2–3 冰（0=无/1=薄冰/2=厚冰）、位 4–7 保留 | **火/冰唯一权威**（D-01/A-01）；由原 rsv 槽位转正（`rsv → state`） | 04 | 火 / 冰系统按位写 | 是 | v0 |
-| flags | u8 | 1 | 见 A.3 位表 | 布尔状态位（淡水/咸淡水/桥/路/湖出口/NO_DOWNSTREAM/备用）；**移除火/冰位** | 03 | 生成器 / 各系统按位写 | 是 | v0 |
-| flow_dir | u8 | 1 | 低 5 位 min(31, ilog2(flux))；**level=0 ⇒ 无下游、方向位清零**；level>0 时高 3 位方向码 0..7 | 下游方向与河流等级（唯一真源） | 03 | 生成器 / rehydro | 是 | v0 |
-| （对齐填充） | u8 | 1 | 必须为 0 | 11 字段 15 B + 1 B 填充 = 16 B，使 `size_of::<CellFields>() == 16`；`resource` 不在 D-01 热层清单内（移出热层，按块稀疏资源表/派生），若回归须按 D-01 治理改注册表与断言 | — | — | 否 | v0 |
-| **合计** | | **16** | | 1024²=16 MiB；2048²=64 MiB；512²=4 MiB（逻辑字段序按 D-01 列出；物理偏移按 R1 重排，`owner u32` 对齐） | | | | |
+| 字段 | 偏移 | 类型 | 字节 | 位宽/编码 | 含义 | 归属文档 | 写入口 | 入 world_hash | 引入版本 |
+|---|---:|---|---:|---|---|---|---|---|---|
+| biome | 0 | u8 | 1 | `BiomeId` 0–25（生成/编辑后必须有效） | 群系（Biome）；由 04 的群系表映射 | 03/04 | worldgen/rehydro / edit | 是 | v0 |
+| resource | 1 | u8 | 1 | 高 4 位矿种/资源类型（0=无，1=Ore…10=WildCrop，11–15 预留）；低 4 位丰度 0–15 | 资源类型与丰度等级；精确储量/矿脉边界走 03 生成数据表或区块侧表 `resources`，不另加热层字段 | 03 | worldgen / edit | 是 | v0 |
+| elev | 2–3 | i16 | 2 | 床面高程，分米，海平面=0（−32768..32767 dm） | 地面床面高程；水陆由 `water`/`flags` 判定 | 02/03 | worldgen/rehydro / edit | 是 | v0 |
+| water | 4 | u8 | 1 | 分米，0=陆，>0=水体（海/湖/河/塘） | 基准水深；淡水靠 `flags.FRESH`，咸淡与河湖由 flags/flow_dir 判定 | 02/03 | worldgen/rehydro / edit / 水文 rehydro | 是 | v0 |
+| moist | 5 | u8 | 1 | 0..255 | 权威湿度（生成=基础湿度+雨影/降雨/蒸发项；不存季节瞬态） | 04 | worldgen / climate | 是 | v0 |
+| temp | 6 | i8 | 1 | 基准温度 °C（−128..127），不含季节摆动/局部热源 | 基准温度；运行期有效温度=查 `ClimateGrid` 季节项+lapse+局部项，不回写 | 04 | worldgen（唯一基准） | 是 | v0 |
+| veg | 7 | u8 | 1 | 0..255（0=无，255=满） | 植被覆盖度（非树植被）；演替/采食/火写 | 04 | ecology / fire / edit | 是 | v0 |
+| tree | 8 | u8 | 1 | 米，0..255（0=无树） | 树高/林冠高度 | 04 | ecology / fire / edit | 是 | v0 |
+| flags | 9 | u8 | 1 | 见 A.3 位表（`FRESH/BRACKISH/SNOW/BRIDGE/SPARE4/ROAD/LAKE_OUTLET/SPARE7`） | 布尔状态位；**不含火/冰位**；`SPARE4/SPARE7` 未分配前恒 0 | 03 | worldgen/rehydro、climate、建造、编辑按位写 | 是 | v0 |
+| flow_dir | 10 | u8 | 1 | 高 3 位方向（0–7，仅 level>0 有效）；低 5 位 `flow_level = min(31, ilog2(flux))`；**level=0 ⇒ 无下游、方向位清零**；禁止 `8<<5` | 下游方向与河流等级（唯一真源）；`RiverClass` 由 level+gen_t 派生 | 03 | worldgen/rehydro（唯一） | 是 | v0 |
+| state | 11 | u8 | 1 | 位 0–1 火（0 无/1 燃烧/2 焦土/3 禁用）、位 2–3 冰（0 无/1 薄冰/2 厚冰/3 禁用）、位 4–7 `stage`（0 稳定/1–7 退化链深度/8–15 恢复阶段） | **火/冰唯一权威**（`C-01/STATE`）；演替阶段状态机 | 04 | 火 /冰 / 生态按位写 | 是 | v0 |
+| owner | 12–15 | u32 | 4 | RealmId（0=无主），little-endian | 领土实际控制者；不等于 `settlement_owner`（行政边界另见 `TerritoryChunk` 暖层/派生） | 02/08 | territory / edit | 是 | v0 |
+| **合计** | | | **16** | 零填充，无隐式 padding，`size_of == 16` / `align_of == 4` | 1024²=16 MiB；2048²=64 MiB；512²=4 MiB | | | | |
 
-### A.3 flags 位表（u8）
+### A.3 state 位表与 flags 位表（u8）
+
+**`state`（`C-01/STATE`）**：位 1:0 `fire`（0 无/1 燃烧/2 焦土/3 禁用）、位 3:2 `ice`（0 无/1 薄冰/2 厚冰/3 禁用）、位 7:4 `stage`（0 稳定；1–7 退化链深度；8–15 恢复阶段）；保留码 3 永不写入（断言失败）。
+
+**`flags`（`C-01/FLAG`，火/冰位已移除）**
 
 | 位 | 名 | 置位规则 | 消费者 |
 |---|---|---|---|
-| 0 | FRESH | 内陆水（河/溪/湖/塘/瀑布） | 取水、渔场、渗透、海龟限咸 |
-| 1 | BRACKISH | 河口（flow_dir 下游入海且到海≤2格） | 同上（淡/咸之间） |
-| 2 | （释放，原 ICE） | 已按 D-01 移除火/冰位：冰态唯一权威为 `TerrainBase.state` 位 2–3；本位置释放给其他派生/临时标志 | — |
-| 3 | BRIDGE | 建造完工的桥（位于 water>0 格） | 寻路（Ground 层可站） |
-| 4 | （释放，原 FIRE） | 已按 D-01 移除火/冰位：火态唯一权威为 `TerrainBase.state` 位 0–1；本位置释放给其他派生/临时标志 | — |
+| 0 | FRESH | 内陆淡水（河/溪/湖/塘/瀑布；`water>0` 时有效） | 取水、渔场、渗透、海龟限咸 |
+| 1 | BRACKISH | 河口半咸（与 FRESH 互斥） | 同上（淡/咸之间） |
+| 2 | SNOW | 冬季积雪/雪盖（运行期；不是冰，不得用来推断冰厚） | 渲染、生态、火险 |
+| 3 | BRIDGE | 建造完工的桥（位于 water>0 格；Ground 层可站） | 寻路（Ground 层可站） |
+| 4 | SPARE4 | 预留：码头/栈桥/农田；未分配前必须为 0 | —（未启用） |
 | 5 | ROAD | 运行期道路 | 寻路代价减半 |
 | 6 | LAKE_OUTLET | 湖的溢流点格（rehydro 边界识别） | 湖泊编辑重算、连通测试 |
-| 7 | NO_DOWNSTREAM 或备用 | 若不想用“level=0 即无下游”，可显式置位；必须与 flow_dir 文档一致 | 水文/寻路/调试 |
+| 7 | SPARE7 | 预留：盐碱/污染；未分配前必须为 0（不作无下游标记，无下游由 flow_dir level=0 表示） | —（未启用） |
 
-> **已按 `synthesis/CONFLICT_ADJUDICATION.md` A-01 / D-01 冻结（单一口径，不再有“两方案”）**：`state u8` 为火/冰唯一权威（位 0–1 火、位 2–3 冰、位 4–7 保留），`flags` 移除火/冰位，原 bit2/bit4 释放为其他派生/临时标志；`rsv` 删除/并入 → `state`；EcoDynamic 只承载 `recover/grazed`（及可选扩展，2–3 B/格），不再承载 `state`。
+> **已按 `CONTRACTS-R0.md` v0.3.1 `C-01` 冻结（单一口径，不再有“两方案”）**：`state u8` 为火/冰唯一权威（位 0–1 火、位 2–3 冰、位 4–7 `stage`），`flags` 移除火/冰位并改写为 `FRESH/BRACKISH/SNOW/BRIDGE/SPARE4/ROAD/LAKE_OUTLET/SPARE7`；`rsv` 删除/并入 → `state`；EcoDynamic 只承载 `recover/grazed`（及可选 `aux`，2–3 B/格），不再承载 `state`。
 >
-> 河流等级选“level=0 即无下游”（flow_dir 低 5 位为 0 时方向位清零），bit7 留作 NO_DOWNSTREAM 冗余或未来 SALT/FLOOD 等；不采用草稿 03 的“方向码 8”写法（3 位装不下，8<<5 溢出 u8 变 0）。
+> 河流等级选“level=0 即无下游”（flow_dir 低 5 位为 0 时方向位清零），bit7 为 `SPARE7` 预留（不作无下游标记）；不采用草稿 03 的“方向码 8”写法（3 位装不下，8<<5 溢出 u8 变 0）。
 
 ### A.4 flow_dir 解码/编码规则
 
@@ -66,7 +70,7 @@ level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, il
 |---|---|---|---|---|
 | recover | u8 | 恢复计数（季度），0=无需恢复/已恢复 | 块内出现焦土/破坏/演替时分配；恢复完成后可整块释放 | 是（块存在时） |
 | grazed | u8 | 采食压力 0..255，每 4 逻辑刻衰减 1（或按世界钟） | 块内出现放牧/采食时分配；降为 0 且无其他动态可释放 | 是（块存在时） |
-| ext（可选扩展） | u8 | 仅发生块分配的可选扩展字节（2–3 B/格）；**不承载火/冰**（火/冰唯一权威在 TerrainBase.state，D-01） | 有额外动态需求时 | 是（块存在时） |
+| aux（可选第三字节） | u8 | 可选扩展字节（2–3 B/格），默认不分配；语义须另立子编号后方可启用；**不承载火/冰**（火/冰唯一权威在 TerrainBase.state，`C-01/W-01`） | 有额外动态需求时 | 是（块存在时） |
 
 记忆账：1024² 全部分配也只有 2 MiB（含 ext 为 3 MiB）；若仅活跃块分配，典型几百块 <0.1 MiB。
 
@@ -208,7 +212,7 @@ pub struct WorldGenSpec {
 | # | 位置 | 原文/常见说法 | 源码事实 | 锚点 | 处理建议 |
 |---|---|---|---|---|---|
 | D1 | reports/04-songs-of-foss/REPORT.md §3.7 | 群系“第一个匹配者胜出” | recalculate-biomes.lua 循环无 break，每次命中 t.biome = b，实为**后匹配覆盖前者**；rocky-wasteland 排第一=兜底；bog/marsh/swamp 因 has_marsh 恒 false 永不可达 | `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`、`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`（DEEP_DIVE 摘要已纠偏） | 以 DEEP_DIVE 为准，主报告待勘误 |
-| D2 | `草案:03-世界生成与地形.md:98,271,284` | flow_dir “高 3 位方向 0..=7、8=无下游” | flow_dir[c] = 8 写入 u8 可存 8，但按“高 3 位”约定 8<<5=256 溢出 u8 → 0（东向）；方向码 8 在 3 位里装不下 | 同左 | 改“level=0 即无下游，方向位清 0”，或使用 flags bit7 |
+| D2 | `草案:03-世界生成与地形.md:98,271,284` | flow_dir “高 3 位方向 0..=7、8=无下游” | flow_dir[c] = 8 写入 u8 可存 8，但按“高 3 位”约定 8<<5=256 溢出 u8 → 0（东向）；方向码 8 在 3 位里装不下 | 同左 | 改“level=0 即无下游，方向位清 0”（R0 `C-01/H-10`；flags bit7 为 `SPARE7` 预留，不用于此） |
 | D3 | reports/26-worldengine/REPORT.md/README | README 称有 rain shadow | precipitation.py 不读 elevation/风向/海洋距离，只读 temperature 与噪声 | `26-worldengine:worldengine/simulations/precipitation.py:31-109` | 文档标“未实现”；不要作为雨影证据 |
 | D4 | reports/02-gaia-maker/SUMMARY.md 自述 | README “real physics and geology” | 量纲真实+查表近似；无风带/洋流/季节；板块/侵蚀/河流均无；Sim.rng 不入档；thread_rng 派生 | `reports/02-gaia-maker/SUMMARY.md:53`；`02-gaia-maker:src/planet/sim.rs:12-13,97` | 报告中已标注；引用时保留“近似”限定 |
 | D5 | reports/05-stella-dei/DEEP_DIVE_climate_grid_simd_SUMMARY.md | 温室近似 | 温室项 (h2o*4+co2*40)*ln(E)*64000 量纲错 10⁹（面密度未换算 kg）；热传导尺度差 10⁶；分块并行写共享 newTemperature[邻居] | `05-stella-dei:src/simulation/planet.zig:819-822,1354-1368` | 仅作网格/SoA/数据视图参考，不抄公式 |

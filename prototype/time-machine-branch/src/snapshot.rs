@@ -225,16 +225,12 @@ pub fn save_snapshot(world: &World) -> Vec<u8> {
     put_u32(&mut out, terrain_enc.len() as u32);
     out.extend_from_slice(&terrain_enc);
     put_u32(&mut out, world.entities.len() as u32);
-    let mut eb = [0u8; ENTITY_BYTES];
     for e in &world.entities {
-        eb = e.encode();
-        out.extend_from_slice(&eb);
+        out.extend_from_slice(&e.encode());
     }
     put_u32(&mut out, world.events.len() as u32);
-    let mut vb = [0u8; EVENT_BYTES];
     for ev in &world.events {
-        vb = ev.encode();
-        out.extend_from_slice(&vb);
+        out.extend_from_slice(&ev.encode());
     }
     let sum = blake3::hash(&out);
     out.extend_from_slice(&sum);

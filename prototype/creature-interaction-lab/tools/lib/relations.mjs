@@ -193,7 +193,7 @@ export function buildRelations(data) {
       if (ab.kinds.includes('parasite') || ab.kinds.includes('host')) pairKindsSet.add('parasitism');
       if (ab.kinds.includes('fear') || ba.kinds.includes('fear')) pairKindsSet.add('fear');
       if (ab.kinds.includes('territorial')) pairKindsSet.add('territorial');
-      if (ab.kinds.includes('domesticate')) pairKindsSet.add('domesticate');
+      if (ab.kinds.includes('domesticate') || ba.kinds.includes('domesticate')) pairKindsSet.add('domesticate');
       if (pairKindsSet.size > 0) {
         unorderedNonNeutral++;
         for (const k of pairKindsSet) pairKinds[k]++;
@@ -240,6 +240,10 @@ export function buildRelations(data) {
       if (ab.kinds.includes('domesticate')) {
         pa.domesticates++;
         pb.domesticatedBy++;
+      }
+      if (ba.kinds.includes('domesticate')) {
+        pb.domesticates++;
+        pa.domesticatedBy++;
       }
       if (pairKindsSet.size > 0) {
         pa.nonNeutralPartners++;

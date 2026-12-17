@@ -1,0 +1,1956 @@
+{
+ "content": {
+  "mode": "content",
+  "roots": [
+   "E:\\新worldbox项目调查\\game-worktrees\\i6-content\\content",
+   "E:\\新worldbox项目调查\\game-worktrees\\content-batch2\\content"
+  ],
+  "content_hash": "b46c4bfd42edc1f64226d37e752372d03da52e73fdb173460dd08691a2df14f1"
+ },
+ "stats": {
+  "species": {
+   "count": 101,
+   "byNiche": {
+    "Predator": 29,
+    "Apex": 24,
+    "Grazer": 15,
+    "Sapient": 11,
+    "Omnivore": 7,
+    "FilterFeeder": 5,
+    "Scavenger": 4,
+    "Symbiont": 4,
+    "Browser": 2
+   },
+   "byLod": {
+    "Individual": 53,
+    "Hero": 21,
+    "Herd": 14,
+    "Stat": 13
+   },
+   "lodIndex": {
+    "0": 13,
+    "1": 14,
+    "2": 53,
+    "3": 21
+   },
+   "byGroup": {
+    "Solitary": 59,
+    "Herd": 16,
+    "Flock": 7,
+    "Pack": 6,
+    "Swarm": 6,
+    "Tribe": 6,
+    "Pair": 1
+   },
+   "byFaction": {
+    "wild": 54,
+    "neutral": 13,
+    "hostile": 12,
+    "undead": 6,
+    "demon": 5,
+    "divine": 5,
+    "tribe": 5,
+    "player": 1
+   },
+   "byFactionKind": {
+    "Wild": 54,
+    "Neutral": 13,
+    "Hostile": 12,
+    "Undead": 6,
+    "Demon": 5,
+    "Divine": 5,
+    "Tribe": 5,
+    "Player": 1
+   },
+   "bySapience": {
+    "Instinct": 63,
+    "Smart": 27,
+    "Sapient": 6,
+    "Divine": 5
+   },
+   "byBodyClass": {
+    "Medium": 25,
+    "Tiny": 20,
+    "Small": 19,
+    "Large": 14,
+    "Huge": 12,
+    "Colossal": 11
+   },
+   "byMythTier": {
+    "0": 52,
+    "1": 12,
+    "2": 17,
+    "3": 15,
+    "4": 5
+   },
+   "tagFrequency": {
+    "predator": 44,
+    "prey": 31,
+    "carnivore": 30,
+    "mammal": 30,
+    "flying": 25,
+    "mythic": 25,
+    "apex": 21,
+    "boss": 21,
+    "hunted": 21,
+    "aquatic_only": 18,
+    "territorial": 17,
+    "ambusher": 16,
+    "herbivore": 16,
+    "aquatic": 14,
+    "solitary": 13,
+    "rare": 12,
+    "bird": 10,
+    "nocturnal": 10,
+    "fish": 9,
+    "herd": 9,
+    "subterranean": 9,
+    "domesticable": 8,
+    "fire_immune": 8,
+    "flock": 8,
+    "giant": 8,
+    "omnivore": 8,
+    "armored": 7,
+    "fearless": 7,
+    "holy": 7,
+    "venomous": 7,
+    "amphibious": 6,
+    "dragon": 6,
+    "sapient": 6,
+    "tribe": 6,
+    "undead": 6,
+    "demon": 5,
+    "filter_feeder": 5,
+    "fire": 5,
+    "reptile": 5,
+    "scavenger": 5,
+    "cave_dweller": 4,
+    "ground": 4,
+    "migratory": 4,
+    "pack": 4,
+    "swarm": 4,
+    "timid": 4,
+    "water": 4,
+    "insect": 3,
+    "insectivore": 3,
+    "large_prey": 3,
+    "crustacean": 2,
+    "disease": 2,
+    "earth": 2,
+    "ice": 2,
+    "lightning": 2,
+    "mollusk": 2,
+    "plant_like": 2,
+    "air": 1,
+    "amphibian": 1,
+    "craft": 1,
+    "echinoderm": 1,
+    "freshwater": 1,
+    "kraken": 1,
+    "volcanic": 1,
+    "wetland": 1
+   },
+   "habitatFrequency": {
+    "mountain": 34,
+    "forest": 28,
+    "badlands": 26,
+    "swamp": 25,
+    "alpine": 21,
+    "shallow_sea": 20,
+    "grove": 16,
+    "pine": 16,
+    "plateau": 16,
+    "river": 15,
+    "grassland": 14,
+    "lake": 14,
+    "meadow": 14,
+    "deep_sea": 13,
+    "reef": 12,
+    "desert": 11,
+    "volcano": 11,
+    "rainforest": 9,
+    "savanna": 7,
+    "tundra": 7,
+    "beach": 5,
+    "falls": 5,
+    "ice": 3,
+    "pond": 3,
+    "stream": 3
+   },
+   "dietResourceFrequency": {
+    "unit:Mana": 22,
+    "Prey:person": 17,
+    "Prey:sheep": 14,
+    "unit:Fruit": 14,
+    "Plant:grass": 13,
+    "Prey:deer": 13,
+    "Prey:fish": 13,
+    "Plant:roots": 9,
+    "Prey:boar": 9,
+    "Prey:hare": 9,
+    "unit:Seeds": 9,
+    "Plant:leaves": 8,
+    "unit:Carrion": 8,
+    "Plant:insects": 7,
+    "Plant:algae": 6,
+    "Plant:grain": 6,
+    "Prey:shrimp": 6,
+    "unit:Detritus": 5,
+    "unit:Plankton": 5,
+    "Plant:nectar": 4,
+    "Prey:goat": 4,
+    "Prey:vole": 4,
+    "Plant:fungus": 3,
+    "Plant:seaweed": 3,
+    "Plant:wood": 3,
+    "Prey:bat": 3,
+    "Prey:eel": 3,
+    "Prey:ibex": 3,
+    "Prey:shark": 3,
+    "Prey:turtle": 3,
+    "unit:Fish": 3,
+    "Plant:lichen": 2,
+    "Prey:bear": 2,
+    "Prey:crab": 2,
+    "Prey:jerboa": 2,
+    "Prey:marmot": 2,
+    "Prey:octopus": 2,
+    "Prey:reindeer": 2,
+    "Prey:salmon": 2,
+    "Prey:swallow": 2,
+    "Prey:whale": 2,
+    "unit:Blood": 2,
+    "Plant:berries": 1,
+    "Plant:seeds": 1,
+    "Prey:anchovy": 1,
+    "Prey:bison": 1,
+    "Prey:blindfish": 1,
+    "Prey:clam": 1,
+    "Prey:croc": 1,
+    "Prey:gull": 1,
+    "Prey:megalodon": 1,
+    "Prey:urchin": 1,
+    "Prey:wolf": 1
+   },
+   "dietKindCounts": {
+    "Prey": 131,
+    "Plant": 66,
+    "unit:Mana": 22,
+    "unit:Fruit": 14,
+    "unit:Seeds": 9,
+    "unit:Carrion": 8,
+    "unit:Detritus": 5,
+    "unit:Plankton": 5,
+    "unit:Fish": 3,
+    "unit:Blood": 2
+   },
+   "predatorsWithPrey": 38,
+   "predatorsTotal": 48,
+   "withTame": 15,
+   "withMyth": 24,
+   "withMigration": 4,
+   "withAttack": 93,
+   "withVariants": 62,
+   "withStages": 65,
+   "socialLeaderTrue": 58,
+   "tagLeader": 0,
+   "artFieldPresent": 0
+  },
+  "rules": {
+   "total": 104,
+   "contentRules": 96,
+   "templates": 8,
+   "byTriggerKind": {
+    "Tick": 53,
+    "Event": 39,
+    "Contact": 7,
+    "Enter": 3,
+    "StateEnter": 1,
+    "Death": 1
+   },
+   "byTriggerKey": {
+    "Tick:10": 11,
+    "Tick:20": 10,
+    "Event:damaged": 9,
+    "Tick:100": 8,
+    "Event:sense": 8,
+    "Tick:40": 8,
+    "Contact": 7,
+    "Tick:8": 4,
+    "Tick:16": 3,
+    "Enter:territory": 3,
+    "Event:fed_by": 3,
+    "Tick:4": 2,
+    "Tick:30": 2,
+    "Event:mount": 2,
+    "Event:damage_calc": 2,
+    "Event:killed": 1,
+    "Event:mythic_roar": 1,
+    "Event:hazard": 1,
+    "Tick:2": 1,
+    "Event:season_changed": 1,
+    "Event:assigned_labor": 1,
+    "Tick:6": 1,
+    "Tick:200": 1,
+    "Event:mishandled": 1,
+    "Event:drink": 1,
+    "Event:ate": 1,
+    "Event:effect_expired": 1,
+    "Event:caravan_arrived": 1,
+    "Event:ability:cleanse": 1,
+    "Tick:60": 1,
+    "StateEnter:low_fly": 1,
+    "Event:ability:fire_breath": 1,
+    "Event:killed_by_tag:undead": 1,
+    "Death": 1,
+    "Event:witnessed:mythic": 1,
+    "Event:hunt_success": 1,
+    "Tick:12": 1
+   },
+   "byAction": {
+    "PushIntent": 40,
+    "ApplyEffect": 34,
+    "Log": 26,
+    "Emit": 16,
+    "ForEach": 11,
+    "ApplyEffectTo": 10,
+    "AddMorale": 10,
+    "NoOp": 8,
+    "MultiplySpeed": 8,
+    "AddTrait": 8,
+    "Damage": 6,
+    "If": 5,
+    "RemoveEffect": 4,
+    "Heal": 4,
+    "SetState": 3,
+    "MoveTo": 3,
+    "SetIntent": 2,
+    "Produce": 2,
+    "RemoveEffectFrom": 2,
+    "ScaleDamage": 2,
+    "Spread": 2,
+    "SteerAway": 1,
+    "SetGoal": 1,
+    "ChangeSize": 1,
+    "DisableIntent": 1,
+    "Consume": 1,
+    "PickNeighbor": 1,
+    "Extinguish": 1,
+    "Ignite": 1,
+    "SpawnCorpseVariant": 1,
+    "GiveBelief": 1
+   },
+   "bySource": {
+    "Handwritten": 86,
+    "Derived": 9,
+    "Template": 8,
+    "Variant": 1
+   },
+   "byRuleTag": {
+    "fear": 13,
+    "predation": 13,
+    "disease": 11,
+    "mythic": 11,
+    "season": 9,
+    "social": 9,
+    "alarm": 8,
+    "template": 8,
+    "combat": 7,
+    "element": 7,
+    "defense": 6,
+    "fire": 6,
+    "herd": 6,
+    "symbiosis": 6,
+    "culture": 5,
+    "domestic": 5,
+    "pack": 5,
+    "tame": 5,
+    "ambush": 4,
+    "dragon": 4,
+    "scavenge": 4,
+    "spread": 4,
+    "stealth": 4,
+    "territory": 4,
+    "mount": 3,
+    "movement": 3,
+    "undead": 3,
+    "water": 3,
+    "caravan": 2,
+    "cleaner": 2,
+    "food": 2,
+    "hazard": 2,
+    "holy": 2,
+    "imprint": 2,
+    "kraken": 2,
+    "leader": 2,
+    "morale": 2,
+    "naval": 2,
+    "parasite": 2,
+    "ride": 2,
+    "stampede": 2,
+    "swarm": 2,
+    "weather": 2,
+    "abandon": 1,
+    "carnivore": 1,
+    "carrion": 1,
+    "charge": 1,
+    "cleanse": 1,
+    "contagion": 1,
+    "counter": 1,
+    "desperate": 1,
+    "flock": 1,
+    "flying": 1,
+    "fungus": 1,
+    "giant": 1,
+    "heal": 1,
+    "immunity": 1,
+    "insect": 1,
+    "labor": 1,
+    "lightning": 1,
+    "livestock": 1,
+    "migration": 1,
+    "nest": 1,
+    "parent": 1,
+    "pollination": 1,
+    "reaction": 1,
+    "rise": 1,
+    "rumor": 1,
+    "soil": 1,
+    "sunburn": 1,
+    "trade": 1,
+    "transform": 1,
+    "vector": 1,
+    "venom": 1,
+    "war": 1
+   },
+   "priority": {
+    "min": 0,
+    "max": 500
+   },
+   "weight": {
+    "min": 0.08,
+    "max": 1
+   },
+   "cooldown": {
+    "min": 0,
+    "max": 200
+   },
+   "deadInCurrentPack": [
+    "r16_parent_protect",
+    "r19_nest_guard",
+    "r21_pack_rally",
+    "r27_territory_howl",
+    "r34_alpha_hunt",
+    "r52_cleaner_fish",
+    "r53_parasite_attach",
+    "r54_parasite_drain"
+   ],
+   "templateDead": []
+  },
+  "symbols": {
+   "registryCounts": {
+    "tags": 83,
+    "biomes": 26,
+    "damage_types": 10,
+    "status_effects": 39,
+    "traits": 25,
+    "events": 43,
+    "items": 54,
+    "weather": 13,
+    "intents": 25,
+    "state_tables": 6,
+    "states": 15,
+    "zones": 6,
+    "targets": 5,
+    "forage": 14,
+    "event_kinds": 3
+   },
+   "goodsCount": 16,
+   "missingByKind": {
+    "tags": 0,
+    "targetTags": 0,
+    "status": 0,
+    "traits": 0,
+    "intents": 0,
+    "states": 0,
+    "events": 0,
+    "biomes": 0,
+    "weather": 0,
+    "damageTypes": 0,
+    "items": 0,
+    "zones": 0,
+    "targets": 0,
+    "logScopes": 0,
+    "logKeys": 0
+   }
+  }
+ },
+ "abilityIndex": {
+  "cleanse": {
+   "rules": [
+    "r51_cleanse"
+   ],
+   "providerTag": "holy",
+   "providers": [
+    "unicorn",
+    "phoenix",
+    "mountain_spirit",
+    "river_god",
+    "sea_god",
+    "solar_avatar",
+    "forest_mother"
+   ],
+   "note": "r51 由 Event(\"ability:cleanse\") 触发；无显式 tag 约束，按语义假设 holy 物种提供",
+   "registeredEvent": true
+  },
+  "fire_breath": {
+   "rules": [
+    "r76_dragon_breath"
+   ],
+   "providerTag": "dragon",
+   "providers": [
+    "dragon",
+    "jiao",
+    "blue_dragon",
+    "ice_dragon",
+    "black_dragon",
+    "wyvern"
+   ],
+   "note": "r76 要求 Tag(\"dragon\") 且 Biome(pine/grove) 或 TagOf(Other,\"flammable\")",
+   "registeredEvent": true
+  }
+ },
+ "symbolCheck": {
+  "tags": {
+   "registryKey": "tags",
+   "referenced": 42,
+   "missing": []
+  },
+  "targetTags": {
+   "registryKey": "tags",
+   "referenced": 14,
+   "missing": []
+  },
+  "status": {
+   "registryKey": "status_effects",
+   "referenced": 32,
+   "missing": []
+  },
+  "traits": {
+   "registryKey": "traits",
+   "referenced": 11,
+   "missing": []
+  },
+  "intents": {
+   "registryKey": "intents",
+   "referenced": 20,
+   "missing": []
+  },
+  "states": {
+   "registryKey": "states",
+   "referenced": 4,
+   "missing": []
+  },
+  "events": {
+   "registryKey": "events",
+   "referenced": 30,
+   "missing": []
+  },
+  "biomes": {
+   "registryKey": "biomes",
+   "referenced": 10,
+   "missing": []
+  },
+  "weather": {
+   "registryKey": "weather",
+   "referenced": 10,
+   "missing": []
+  },
+  "damageTypes": {
+   "registryKey": "damage_types",
+   "referenced": 0,
+   "missing": []
+  },
+  "items": {
+   "registryKey": "items",
+   "referenced": 3,
+   "missing": []
+  },
+  "zones": {
+   "registryKey": "zones",
+   "referenced": 3,
+   "missing": []
+  },
+  "targets": {
+   "registryKey": "targets",
+   "referenced": 1,
+   "missing": []
+  },
+  "logScopes": {
+   "referenced": 2,
+   "missing": []
+  },
+  "logKeys": {
+   "referenced": 26,
+   "missing": []
+  }
+ },
+ "applicability": {
+  "tpl_predation": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "tpl_fear": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "tpl_contagion": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "tpl_scavenge": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "tpl_herd": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "tpl_combat": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "tpl_fire": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "tpl_symbio": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r01_pursue": {
+   "subjects": 30,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r02_prey_flee": {
+   "subjects": 31,
+   "targets": 44,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r03_pack_hunt_large": {
+   "subjects": 2,
+   "targets": 3,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r04_ambush_strike": {
+   "subjects": 14,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r05_scavenge": {
+   "subjects": 5,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r06_desperate_stand": {
+   "subjects": 28,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r07_kill_meal": {
+   "subjects": 44,
+   "targets": 31,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r08_prey_alarm": {
+   "subjects": 31,
+   "targets": 44,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r09_apex_intimidate": {
+   "subjects": 21,
+   "targets": 31,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r10_starving_seek": {
+   "subjects": 28,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r11_pack_flank": {
+   "subjects": 2,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r12_mythic_roar": {
+   "subjects": 20,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r13_fire_fear": {
+   "subjects": 83,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r14_hazard_panic": {
+   "subjects": 8,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r15_giant_fears_swarm": {
+   "subjects": 8,
+   "targets": 1,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r16_parent_protect": {
+   "subjects": 0,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r17_herd_ring": {
+   "subjects": 2,
+   "targets": 44,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r18_sentinel_alarm": {
+   "subjects": 9,
+   "targets": 44,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r19_nest_guard": {
+   "subjects": 0,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r20_swarm_defend": {
+   "subjects": 1,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r21_pack_rally": {
+   "subjects": 0,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r22_stampede": {
+   "subjects": 8,
+   "targets": 44,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r23_lone_prey_hide": {
+   "subjects": 23,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r24_domestic_fear": {
+   "subjects": 8,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r25_boids_separate": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r26_herd_cohere": {
+   "subjects": 9,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r27_territory_howl": {
+   "subjects": 0,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[territorial,pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r28_territory_intrude": {
+   "subjects": 17,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r29_territory_clash": {
+   "subjects": 17,
+   "targets": 17,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r30_season_migrate": {
+   "subjects": 1,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r31_young_follow": {
+   "subjects": 9,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r32_mate_call": {
+   "subjects": 9,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r33_sated_rest": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r34_alpha_hunt": {
+   "subjects": 0,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r35_feed_tame": {
+   "subjects": 8,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r36_imprint": {
+   "subjects": 8,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r37_mount": {
+   "subjects": 101,
+   "targets": 6,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r38_pack_labor": {
+   "subjects": 101,
+   "targets": 6,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r39_war_beast_charge": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r40_livestock_produce": {
+   "subjects": 8,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r41_mishandled_abandon": {
+   "subjects": 8,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r42_pet_follow": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r43_tamed_guard": {
+   "subjects": 101,
+   "targets": 6,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r44_ride_speed": {
+   "subjects": 83,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r45_plague_contact": {
+   "subjects": 101,
+   "targets": 30,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r46_vector_bite": {
+   "subjects": 3,
+   "targets": 30,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r47_waterborne": {
+   "subjects": 95,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r48_carrion_sicken": {
+   "subjects": 5,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r49_recover_immunity": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r50_caravan_spread": {
+   "subjects": 14,
+   "targets": 4,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r51_cleanse": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r52_cleaner_fish": {
+   "subjects": 0,
+   "targets": 44,
+   "hasTargetConstraint": true,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[cleaner_fish] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r53_parasite_attach": {
+   "subjects": 0,
+   "targets": 0,
+   "hasTargetConstraint": true,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r54_parasite_drain": {
+   "subjects": 0,
+   "targets": 0,
+   "hasTargetConstraint": true,
+   "dead": true,
+   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]"
+  },
+  "r55_pollination": {
+   "subjects": 1,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r56_mycorrhiza": {
+   "subjects": 2,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r57_cleaner_bird": {
+   "subjects": 10,
+   "targets": 3,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r58_immune_calm": {
+   "subjects": 101,
+   "targets": 30,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r59_blight_spread": {
+   "subjects": 28,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r60_carrion_cleanup": {
+   "subjects": 5,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r61_undead_holy": {
+   "subjects": 6,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r62_lightning_wet": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r63_fire_spread": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r64_rain_extinguish": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r65_fire_water_steam": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r66_freeze_water": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r67_heat_exhaust": {
+   "subjects": 95,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r68_cold_blooded_slow": {
+   "subjects": 5,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r69_desert_forage": {
+   "subjects": 2,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r70_swamp_stealth": {
+   "subjects": 7,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r71_reef_camouflage": {
+   "subjects": 2,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r72_fire_immune_bold": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r73_frost_torpor": {
+   "subjects": 7,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r74_night_hunt": {
+   "subjects": 44,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r75_myth_lowfly_fear": {
+   "subjects": 20,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r76_dragon_breath": {
+   "subjects": 6,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r77_kraken_surface": {
+   "subjects": 1,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r78_kraken_crush": {
+   "subjects": 1,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r79_vampire_sunburn": {
+   "subjects": 6,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r80_undead_rise": {
+   "subjects": 29,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r81_dragon_rampage": {
+   "subjects": 6,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r82_roc_gale_soar": {
+   "subjects": 11,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r83_cyclops_boulder": {
+   "subjects": 2,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r84_jiao_surge": {
+   "subjects": 1,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r85_vulture_fall": {
+   "subjects": 1,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r86_mythic_retreat": {
+   "subjects": 20,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r87_witness_myth": {
+   "subjects": 6,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r88_armed_prey_fight": {
+   "subjects": 31,
+   "targets": 6,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r89_domestic_bond": {
+   "subjects": 101,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r90_herd_stand": {
+   "subjects": 2,
+   "targets": 44,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r91_famine_forage": {
+   "subjects": 6,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r92_pack_hunt_morale": {
+   "subjects": 2,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r93_tame_to_pet": {
+   "subjects": 8,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r94_stressed_aggression": {
+   "subjects": 30,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  },
+  "r95_sapient_guard": {
+   "subjects": 6,
+   "targets": 31,
+   "hasTargetConstraint": true,
+   "dead": false,
+   "deadReason": null
+  },
+  "r96_night_ambush": {
+   "subjects": 16,
+   "targets": 101,
+   "hasTargetConstraint": false,
+   "dead": false,
+   "deadReason": null
+  }
+ },
+ "indexes": {
+  "tags": {
+   "mammal": 30,
+   "herbivore": 16,
+   "herd": 9,
+   "prey": 31,
+   "hunted": 21,
+   "domesticable": 8,
+   "timid": 4,
+   "omnivore": 8,
+   "large_prey": 3,
+   "migratory": 4,
+   "subterranean": 9,
+   "nocturnal": 10,
+   "carnivore": 30,
+   "predator": 44,
+   "pack": 4,
+   "territorial": 17,
+   "solitary": 13,
+   "apex": 21,
+   "ambusher": 16,
+   "reptile": 5,
+   "aquatic": 14,
+   "amphibious": 6,
+   "fish": 9,
+   "filter_feeder": 5,
+   "aquatic_only": 18,
+   "armored": 7,
+   "crustacean": 2,
+   "scavenger": 5,
+   "bird": 10,
+   "flying": 25,
+   "echinoderm": 1,
+   "mollusk": 2,
+   "insectivore": 3,
+   "cave_dweller": 4,
+   "amphibian": 1,
+   "flock": 8,
+   "dragon": 6,
+   "mythic": 25,
+   "boss": 21,
+   "fire": 5,
+   "fire_immune": 8,
+   "kraken": 1,
+   "giant": 8,
+   "water": 4,
+   "sapient": 6,
+   "tribe": 6,
+   "ground": 4,
+   "rare": 12,
+   "insect": 3,
+   "swarm": 4,
+   "venomous": 7,
+   "freshwater": 1,
+   "holy": 7,
+   "fearless": 7,
+   "plant_like": 2,
+   "undead": 6,
+   "disease": 2,
+   "volcanic": 1,
+   "earth": 2,
+   "air": 1,
+   "ice": 2,
+   "lightning": 2,
+   "wetland": 1,
+   "demon": 5,
+   "craft": 1
+  },
+  "habitat": {
+   "forest": 28,
+   "grove": 16,
+   "meadow": 14,
+   "grassland": 14,
+   "savanna": 7,
+   "plateau": 16,
+   "swamp": 25,
+   "mountain": 34,
+   "alpine": 21,
+   "tundra": 7,
+   "pine": 16,
+   "desert": 11,
+   "badlands": 26,
+   "river": 15,
+   "lake": 14,
+   "shallow_sea": 20,
+   "deep_sea": 13,
+   "stream": 3,
+   "reef": 12,
+   "beach": 5,
+   "pond": 3,
+   "volcano": 11,
+   "rainforest": 9,
+   "falls": 5,
+   "ice": 3
+  },
+  "niche": {
+   "Grazer": 15,
+   "Omnivore": 7,
+   "Predator": 29,
+   "Apex": 24,
+   "FilterFeeder": 5,
+   "Scavenger": 4,
+   "Sapient": 11,
+   "Browser": 2,
+   "Symbiont": 4
+  },
+  "lod": {
+   "Stat": 13,
+   "Herd": 14,
+   "Individual": 53,
+   "Hero": 21
+  },
+  "dietResource": {
+   "Plant:grass": 13,
+   "Plant:leaves": 8,
+   "unit:Fruit": 14,
+   "unit:Seeds": 9,
+   "Plant:roots": 9,
+   "Plant:lichen": 2,
+   "Plant:insects": 7,
+   "Prey:deer": 13,
+   "Prey:hare": 9,
+   "Prey:sheep": 14,
+   "Prey:boar": 9,
+   "Prey:reindeer": 2,
+   "Prey:salmon": 2,
+   "Prey:vole": 4,
+   "Prey:marmot": 2,
+   "Prey:jerboa": 2,
+   "Prey:fish": 13,
+   "Prey:eel": 3,
+   "Plant:algae": 6,
+   "unit:Plankton": 5,
+   "Prey:turtle": 3,
+   "Plant:seaweed": 3,
+   "unit:Detritus": 5,
+   "unit:Carrion": 8,
+   "Prey:shrimp": 6,
+   "Prey:crab": 2,
+   "Prey:clam": 1,
+   "Prey:urchin": 1,
+   "Prey:octopus": 2,
+   "Prey:blindfish": 1,
+   "Prey:bat": 3,
+   "Plant:seeds": 1,
+   "Prey:swallow": 2,
+   "Prey:gull": 1,
+   "Prey:wolf": 1,
+   "Prey:bear": 2,
+   "Prey:person": 17,
+   "Prey:shark": 3,
+   "Prey:ibex": 3,
+   "Prey:croc": 1,
+   "Plant:grain": 6,
+   "Plant:nectar": 4,
+   "unit:Fish": 3,
+   "Prey:bison": 1,
+   "Prey:goat": 4,
+   "Plant:berries": 1,
+   "unit:Mana": 22,
+   "unit:Blood": 2,
+   "Plant:wood": 3,
+   "Prey:anchovy": 1,
+   "Prey:whale": 2,
+   "Prey:megalodon": 1,
+   "Plant:fungus": 3
+  },
+  "ruleTrigger": {
+   "Tick:100": [
+    "tpl_combat",
+    "tpl_contagion",
+    "tpl_fear",
+    "tpl_fire",
+    "tpl_herd",
+    "tpl_predation",
+    "tpl_scavenge",
+    "tpl_symbio"
+   ],
+   "Tick:8": [
+    "r78_kraken_crush",
+    "r03_pack_hunt_large",
+    "r11_pack_flank",
+    "r01_pursue"
+   ],
+   "Event:sense": [
+    "r18_sentinel_alarm",
+    "r17_herd_ring",
+    "r02_prey_flee",
+    "r90_herd_stand",
+    "r13_fire_fear",
+    "r08_prey_alarm",
+    "r15_giant_fears_swarm",
+    "r22_stampede"
+   ],
+   "Tick:4": [
+    "r04_ambush_strike",
+    "r63_fire_spread"
+   ],
+   "Tick:16": [
+    "r83_cyclops_boulder",
+    "r34_alpha_hunt",
+    "r05_scavenge"
+   ],
+   "Event:damaged": [
+    "r86_mythic_retreat",
+    "r16_parent_protect",
+    "r81_dragon_rampage",
+    "r19_nest_guard",
+    "r20_swarm_defend",
+    "r24_domestic_fear",
+    "r06_desperate_stand",
+    "r88_armed_prey_fight",
+    "r94_stressed_aggression"
+   ],
+   "Event:killed": [
+    "r07_kill_meal"
+   ],
+   "Enter:territory": [
+    "r29_territory_clash",
+    "r09_apex_intimidate",
+    "r28_territory_intrude"
+   ],
+   "Tick:20": [
+    "r84_jiao_surge",
+    "r79_vampire_sunburn",
+    "r66_freeze_water",
+    "r10_starving_seek",
+    "r82_roc_gale_soar",
+    "r55_pollination",
+    "r67_heat_exhaust",
+    "r69_desert_forage",
+    "r72_fire_immune_bold",
+    "r33_sated_rest"
+   ],
+   "Event:mythic_roar": [
+    "r12_mythic_roar"
+   ],
+   "Event:hazard": [
+    "r14_hazard_panic"
+   ],
+   "Tick:30": [
+    "r21_pack_rally",
+    "r89_domestic_bond"
+   ],
+   "Tick:10": [
+    "r64_rain_extinguish",
+    "r77_kraken_surface",
+    "r43_tamed_guard",
+    "r23_lone_prey_hide",
+    "r95_sapient_guard",
+    "r74_night_hunt",
+    "r42_pet_follow",
+    "r31_young_follow",
+    "r70_swamp_stealth",
+    "r71_reef_camouflage",
+    "r26_herd_cohere"
+   ],
+   "Tick:2": [
+    "r25_boids_separate"
+   ],
+   "Tick:40": [
+    "r54_parasite_drain",
+    "r91_famine_forage",
+    "r27_territory_howl",
+    "r68_cold_blooded_slow",
+    "r59_blight_spread",
+    "r56_mycorrhiza",
+    "r73_frost_torpor",
+    "r32_mate_call"
+   ],
+   "Event:season_changed": [
+    "r30_season_migrate"
+   ],
+   "Event:fed_by": [
+    "r36_imprint",
+    "r35_feed_tame",
+    "r93_tame_to_pet"
+   ],
+   "Event:mount": [
+    "r37_mount",
+    "r44_ride_speed"
+   ],
+   "Event:assigned_labor": [
+    "r38_pack_labor"
+   ],
+   "Tick:6": [
+    "r39_war_beast_charge"
+   ],
+   "Tick:200": [
+    "r40_livestock_produce"
+   ],
+   "Event:mishandled": [
+    "r41_mishandled_abandon"
+   ],
+   "Contact": [
+    "r65_fire_water_steam",
+    "r52_cleaner_fish",
+    "r45_plague_contact",
+    "r57_cleaner_bird",
+    "r46_vector_bite",
+    "r53_parasite_attach",
+    "r58_immune_calm"
+   ],
+   "Event:drink": [
+    "r47_waterborne"
+   ],
+   "Event:ate": [
+    "r48_carrion_sicken"
+   ],
+   "Event:effect_expired": [
+    "r49_recover_immunity"
+   ],
+   "Event:caravan_arrived": [
+    "r50_caravan_spread"
+   ],
+   "Event:ability:cleanse": [
+    "r51_cleanse"
+   ],
+   "Tick:60": [
+    "r60_carrion_cleanup"
+   ],
+   "Event:damage_calc": [
+    "r62_lightning_wet",
+    "r61_undead_holy"
+   ],
+   "StateEnter:low_fly": [
+    "r75_myth_lowfly_fear"
+   ],
+   "Event:ability:fire_breath": [
+    "r76_dragon_breath"
+   ],
+   "Event:killed_by_tag:undead": [
+    "r80_undead_rise"
+   ],
+   "Death": [
+    "r85_vulture_fall"
+   ],
+   "Event:witnessed:mythic": [
+    "r87_witness_myth"
+   ],
+   "Event:hunt_success": [
+    "r92_pack_hunt_morale"
+   ],
+   "Tick:12": [
+    "r96_night_ambush"
+   ]
+  },
+  "ruleAction": {
+   "NoOp": [
+    "tpl_combat",
+    "tpl_contagion",
+    "tpl_fear",
+    "tpl_fire",
+    "tpl_herd",
+    "tpl_predation",
+    "tpl_scavenge",
+    "tpl_symbio"
+   ],
+   "PushIntent": [
+    "r86_mythic_retreat",
+    "r19_nest_guard",
+    "r02_prey_flee",
+    "r90_herd_stand",
+    "r24_domestic_fear",
+    "r13_fire_fear",
+    "r06_desperate_stand",
+    "r96_night_ambush",
+    "r04_ambush_strike",
+    "r88_armed_prey_fight",
+    "r08_prey_alarm",
+    "r15_giant_fears_swarm",
+    "r39_war_beast_charge",
+    "r94_stressed_aggression",
+    "r22_stampede",
+    "r29_territory_clash",
+    "r77_kraken_surface",
+    "r09_apex_intimidate",
+    "r43_tamed_guard",
+    "r83_cyclops_boulder",
+    "r34_alpha_hunt",
+    "r03_pack_hunt_large",
+    "r84_jiao_surge",
+    "r11_pack_flank",
+    "r01_pursue",
+    "r23_lone_prey_hide",
+    "r95_sapient_guard",
+    "r79_vampire_sunburn",
+    "r35_feed_tame",
+    "r28_territory_intrude",
+    "r91_famine_forage",
+    "r05_scavenge",
+    "r58_immune_calm",
+    "r30_season_migrate",
+    "r67_heat_exhaust",
+    "r69_desert_forage",
+    "r73_frost_torpor",
+    "r32_mate_call",
+    "r72_fire_immune_bold",
+    "r33_sated_rest"
+   ],
+   "Log": [
+    "r86_mythic_retreat",
+    "r64_rain_extinguish",
+    "r75_myth_lowfly_fear",
+    "r44_ride_speed",
+    "r45_plague_contact",
+    "r46_vector_bite",
+    "r47_waterborne",
+    "r01_pursue",
+    "r76_dragon_breath",
+    "r95_sapient_guard",
+    "r49_recover_immunity",
+    "r12_mythic_roar",
+    "r54_parasite_drain",
+    "r50_caravan_spread",
+    "r91_famine_forage",
+    "r05_scavenge",
+    "r10_starving_seek",
+    "r38_pack_labor",
+    "r59_blight_spread",
+    "r55_pollination",
+    "r85_vulture_fall",
+    "r56_mycorrhiza",
+    "r07_kill_meal",
+    "r69_desert_forage",
+    "r32_mate_call",
+    "r72_fire_immune_bold"
+   ],
+   "ApplyEffect": [
+    "r65_fire_water_steam",
+    "r81_dragon_rampage",
+    "r64_rain_extinguish",
+    "r14_hazard_panic",
+    "r02_prey_flee",
+    "r90_herd_stand",
+    "r13_fire_fear",
+    "r06_desperate_stand",
+    "r15_giant_fears_swarm",
+    "r39_war_beast_charge",
+    "r22_stampede",
+    "r34_alpha_hunt",
+    "r03_pack_hunt_large",
+    "r47_waterborne",
+    "r23_lone_prey_hide",
+    "r62_lightning_wet",
+    "r21_pack_rally",
+    "r61_undead_holy",
+    "r79_vampire_sunburn",
+    "r50_caravan_spread",
+    "r74_night_hunt",
+    "r66_freeze_water",
+    "r80_undead_rise",
+    "r70_swamp_stealth",
+    "r87_witness_myth",
+    "r68_cold_blooded_slow",
+    "r71_reef_camouflage",
+    "r82_roc_gale_soar",
+    "r30_season_migrate",
+    "r59_blight_spread",
+    "r67_heat_exhaust",
+    "r73_frost_torpor",
+    "r89_domestic_bond",
+    "r33_sated_rest"
+   ],
+   "Damage": [
+    "r96_night_ambush",
+    "r04_ambush_strike",
+    "r78_kraken_crush",
+    "r83_cyclops_boulder",
+    "r54_parasite_drain",
+    "r79_vampire_sunburn"
+   ],
+   "ApplyEffectTo": [
+    "r20_swarm_defend",
+    "r96_night_ambush",
+    "r04_ambush_strike",
+    "r09_apex_intimidate",
+    "r45_plague_contact",
+    "r57_cleaner_bird",
+    "r46_vector_bite",
+    "r53_parasite_attach",
+    "r28_territory_intrude",
+    "r58_immune_calm"
+   ],
+   "AddMorale": [
+    "r24_domestic_fear",
+    "r88_armed_prey_fight",
+    "r94_stressed_aggression",
+    "r43_tamed_guard",
+    "r41_mishandled_abandon",
+    "r92_pack_hunt_morale",
+    "r56_mycorrhiza",
+    "r07_kill_meal",
+    "r40_livestock_produce",
+    "r89_domestic_bond"
+   ],
+   "Emit": [
+    "r65_fire_water_steam",
+    "r81_dragon_rampage",
+    "r81_dragon_rampage",
+    "r19_nest_guard",
+    "r18_sentinel_alarm",
+    "r08_prey_alarm",
+    "r78_kraken_crush",
+    "r29_territory_clash",
+    "r77_kraken_surface",
+    "r84_jiao_surge",
+    "r12_mythic_roar",
+    "r21_pack_rally",
+    "r28_territory_intrude",
+    "r27_territory_howl",
+    "r25_boids_separate",
+    "r60_carrion_cleanup"
+   ],
+   "SetIntent": [
+    "r91_famine_forage",
+    "r10_starving_seek"
+   ],
+   "MultiplySpeed": [
+    "r86_mythic_retreat",
+    "r37_mount",
+    "r44_ride_speed",
+    "r74_night_hunt",
+    "r66_freeze_water",
+    "r10_starving_seek",
+    "r68_cold_blooded_slow",
+    "r82_roc_gale_soar"
+   ],
+   "ForEach": [
+    "r20_swarm_defend",
+    "r18_sentinel_alarm",
+    "r14_hazard_panic",
+    "r75_myth_lowfly_fear",
+    "r17_herd_ring",
+    "r11_pack_flank",
+    "r12_mythic_roar",
+    "r21_pack_rally",
+    "r27_territory_howl",
+    "r87_witness_myth",
+    "r92_pack_hunt_morale"
+   ],
+   "If": [
+    "r16_parent_protect",
+    "r41_mishandled_abandon",
+    "r35_feed_tame",
+    "r93_tame_to_pet",
+    "r48_carrion_sicken"
+   ],
+   "SetState": [
+    "r17_herd_ring",
+    "r77_kraken_surface",
+    "r84_jiao_surge"
+   ],
+   "SteerAway": [
+    "r25_boids_separate"
+   ],
+   "MoveTo": [
+    "r42_pet_follow",
+    "r31_young_follow",
+    "r26_herd_cohere"
+   ],
+   "AddTrait": [
+    "r37_mount",
+    "r49_recover_immunity",
+    "r36_imprint",
+    "r36_imprint",
+    "r27_territory_howl",
+    "r70_swamp_stealth",
+    "r38_pack_labor",
+    "r71_reef_camouflage"
+   ],
+   "SetGoal": [
+    "r30_season_migrate"
+   ],
+   "Produce": [
+    "r55_pollination",
+    "r40_livestock_produce"
+   ],
+   "RemoveEffect": [
+    "r64_rain_extinguish",
+    "r51_cleanse",
+    "r51_cleanse",
+    "r51_cleanse"
+   ],
+   "Heal": [
+    "r51_cleanse",
+    "r52_cleaner_fish",
+    "r54_parasite_drain",
+    "r56_mycorrhiza"
+   ],
+   "RemoveEffectFrom": [
+    "r52_cleaner_fish",
+    "r57_cleaner_bird"
+   ],
+   "ChangeSize": [
+    "r53_parasite_attach"
+   ],
+   "DisableIntent": [
+    "r53_parasite_attach"
+   ],
+   "Consume": [
+    "r60_carrion_cleanup"
+   ],
+   "ScaleDamage": [
+    "r62_lightning_wet",
+    "r61_undead_holy"
+   ],
+   "PickNeighbor": [
+    "r63_fire_spread"
+   ],
+   "Extinguish": [
+    "r65_fire_water_steam"
+   ],
+   "Ignite": [
+    "r76_dragon_breath"
+   ],
+   "Spread": [
+    "r76_dragon_breath",
+    "r85_vulture_fall"
+   ],
+   "SpawnCorpseVariant": [
+    "r80_undead_rise"
+   ],
+   "GiveBelief": [
+    "r87_witness_myth"
+   ]
+  }
+ }
+}

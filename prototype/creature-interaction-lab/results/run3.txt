@@ -1,0 +1,13 @@
+[creature-interaction-lab] bench label=run3 node=v24.11.1 cpu=12th Gen Intel(R) Core(TM) i7-12700H cores=20 os=win32 10.0.26100
+content: mode=content species=101 rules_content=96 templates=8 files=170 bytes=513427 parse_failures=0 hash=b46c4bfd42edc1f6
+load.parse_ms (median of 5 runs): 116.036  [runs: 136.74, 96.51, 114.56, 116.04, 117.58]
+load.index_build_ms: 17.139
+relations_real (N=101): 29.075 ms; ordered_pairs=10100 unordered=5050 non_neutral_unordered=2304
+synth (synthetic=false): N=101 index_build_ms=0.001 relations_ms(median of 5)=14.443 [12.31, 14.443, 14.987, 13.192, 15.804] ordered_pairs=10100 unordered=5050 non_neutral_unordered=2304
+relations_synth: 2.8601 us per unordered pair; single deriveRelation(a,b): 1.2486 us (20000 iters)
+rules_real (N=101): 1000 queries -> 0.6668 us/query; candidates/query=6.2 matched/query=1.83 distinct_matched=78
+rules_synth (N=101): 1000 queries -> 0.7636 us/query; candidates/query=6.03 after_subject/query=2.14 matched/query=1.81 distinct_matched=77
+rules_synth: 500 events/tick projection = 0.3818 ms/tick (vs 20章 [设计估算] 0.35-0.7 ms/tick; content-schema 20k rules random query 44.6 us median)
+checks: total=6867 pass=6784 fail=83 (error=44 warn=39) hash=82fe60d6 ms=32.459
+foodweb: edges=131 cycles=0 max_level=4 ms=6.837
+memory: heap_used=56 MiB rss=188.4 MiB; wall=819 ms
