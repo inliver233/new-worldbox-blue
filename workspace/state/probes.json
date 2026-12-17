@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T09:47:30.641Z",
+  "updated_at": "2026-12-17T09:53:50.265Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -59,7 +59,7 @@
       "id": "04-songs-of-foss",
       "probe": "geology_climate_pipeline",
       "agent": "a92c9b1cfa09e0ab9",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "27-neighborly",
@@ -77,13 +77,13 @@
       "id": "02-gaia-maker",
       "probe": "climate_civ_engine",
       "agent": "aa838a932a4a17627",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "06-rim-rs",
       "probe": "thinktrees_jobs_bevy",
       "agent": "aea4b5a26529d4692",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "24-alien",
@@ -203,6 +203,24 @@
       "id": "ext-art",
       "probe": "ext_art_tools_assets",
       "agent": "a8e7153c5980f7ab6",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_sim_core",
+      "agent": "a429302621944d7d5",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "prior_lessons_research",
+      "agent": "abe12475921e4db4d",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "multiplayer_mod_llm_research",
+      "agent": "aeb79e3efcb6154a8",
       "status": "dispatched"
     }
   ]

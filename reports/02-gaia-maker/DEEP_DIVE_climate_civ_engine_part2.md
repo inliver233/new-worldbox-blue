@@ -156,11 +156,11 @@ P_civ = base_civ_prob(0.0006)
 
 **(2) 黑尘 BlackDust**（`:77-88`）：每周期 `decrease = (rainfall / 200) as u32 + 1`，`remaining_cycles` 递减到 0 移除。反照率影响在 `heat_transfer.rs:40-41` 生效。它用降水加速消散（多雨地区黑尘寿命更短）。
 
-**(3) 气溶胶注入 AerosolInjection**（`:90-98`）：每周期 `aerosol += 0.002`，40 周期后移除。由于 `aerosol` 每周期向 1.0 回归（保留率 0.9992），40 周期约增加 0.08 的稳态偏移[推断]，经 `aerosol_cloud_table` 抬升云量→反照率+温室。
+**(3) 气溶胶注入 AerosolInjection**（`:90-98`）：每周期 `aerosol += 0.002`，40 周期后移除。由于 `aerosol` 每周期仅向 1.0 回归 0.08%（保留率 0.9992），40 周期约净累积 +0.07 的气溶胶[推断：`0.002×40` 减去缓慢衰减]，经 `aerosol_cloud_table` 小幅抬升云量（约 50%→52%）→ 反照率与温室同步微增。
 
 **(4) 太阳射线 SolarRay**（`:100-137`）：每周期：成就 `PlanetSculpting`；清除定居点与动物；烧光生物量并放碳；`aerosol += 0.008`；若陆地：`height = max(0, height − sample(ConstantDist(30, 5)))`（同样因 `ConstantDist` 缺陷恒为 25 m），按 `solar_ray_gases`（`{oxygen: 8000, nitrogen: 100, carbon_dioxide: 200, argon: 100}`）乘 `U(0.5,1.5)` 加入大气，烧掉 `8%` 埋藏碳释放到大气，群系置 `Rock`；若海洋：`water_volume −= 4e12 m³`，群系置 `Ocean`。8 周期后可挖掉 200 m 地形、蒸发 3.2e13 m³ 海水[推断：25×8 与 4e12×8]。
 
-**(5) 核爆 NuclearExplosion**（`:159-178`）：每周期 `burned = biomass × 0.04`，`tile.biomass −= burned`，`atmo.aerosol += 0.0004`；清定居点与动物；10 周期后移除。**缺陷**：`let burned_biomass = sim.biomass_density_to_mass();`（`:166`）漏乘 `burned_biomass`，导致每周期释放到大气的碳恒为 `tile_area × 1e-9`（≈0.061 Mt），与烧掉的生物量无关——比正确值小 1–2 个数量级[推断：按 burned≈0.04×8 kg/m²×6e10 m²×1e-9≈20 Mt 对比]。
+**(5) 核爆 NuclearExplosion**（`:159-178`）：每周期 `burned = biomass × 0.04`，`tile.biomass −= burned`，`atmo.aerosol += 0.0004`；清定居点与动物；10 周期后移除。**缺陷**：`let burned_biomass = sim.biomass_density_to_mass();`（`:166`）漏乘 `burned_biomass`，导致每周期释放到大气的碳恒为 `tile_area × 1e-9 ≈ 60.9 Mt`（默认星球），相当于“每周期烧掉 1 kg/m² 生物量”的碳量，与格上实际烧掉的 `0.04×biomass` 无关——贫瘠格多算、茂盛格（biomass>25）少算[推断：按 `tile_area≈6.09e10 m²` 核算]。
 
 **(6) 战争 War**（`:139-157` 格上战斗；`src/planet/war.rs` 全球调度）：
 - 开战（`cause_war_random`，`war.rs:8-118`，每 10 周期 `cycles%10==4` 调用）：对每个定居点以 `base_civil_war_prob(1e-4) × aggressiveness因子` 触发内战（`start_civil_war`，`:302-348`：对自身及 Iron 起 8 邻、Industrial 起 50% 概率 24 邻内的**同文明**定居点插入 `TileEvent::War{offence_str = 该定居点.str × 0.6}`）；对每对文明以 `inter_species_war_prob[age] × sqrt(a0²+a1²)` 触发跨物种战争（`inter_species_war_prob = (0,0,2e-3,4e-3,4e-3,3e-3)`，`assets/planet.params.ron:353`），已在进行则跳过；若当前无核战，每个文明以 `nuclear_war_prob[most_advanced_age] × aggressiveness因子` 触发核战（概率 `(0,0,0,0,2e-3,8e-5)`，`:360`），持续 `nuclear_war_interval_cycles=10000`（`sim_war` 在 `progress > nuclear_war_duration_cycles(16)` 后置 `ceased=true`，之后才可再次触发）。

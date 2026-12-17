@@ -123,9 +123,9 @@ www.widelands.org
 
 ## 7. 架构范式与解耦机制
 
-- **数据驱动 + 脚本化内容**：部落与世界的单位用 `register.lua`+`init.lua` 声明（`page-68.txt:106-118`），生产建筑与工人的行为用 “programs” 描述（`page-25.txt:133-137`、`page-66.txt:110-130` 的 “Production Sites / Workers / Syntax / Actions”），胜负条件、初始条件、地图生成器、UI 插件、主题均为 Lua（`page-29.txt:129-135`、`page-68.txt:95-199`）。
+- **数据驱动 + 脚本化内容**：部落与世界的单位用 `register.lua`+`init.lua` 声明（`page-68.txt:106-118`），生产建筑与工人的行为用 “programs” 描述（`page-25.txt:133-137`、`page-66.txt:111-117` 的 “Production Sites / Workers / Syntax / Actions”），胜负条件、初始条件、地图生成器、UI 插件、主题均为 Lua（`page-29.txt:129-135`、`page-68.txt:95-199`）。
 - **引擎/脚本边界**：Lua 不负责重计算——AI 蓝图教训（`page-28.txt:137`）；C++ 暴露稳定 API 给 Lua，文档自动从源码生成（Sphinx，`page-29.txt:139`、`page-49.txt:139`）。
-- **事件/钩子机制**：`hooks.custom_statistic` 允许脚本向统计菜单注册自定义统计（`page-64.txt:108-119`）；剧本逻辑通过 `run()` 启动协程 + `sleep()` 轮询 `field.owner`/`sees_field` 触发（`page-30.txt:440-520`）。
+- **事件/钩子机制**：`hooks.custom_statistic` 允许脚本向统计菜单注册自定义统计（`page-64.txt:108-119`）；剧本逻辑通过 `run()` 启动协程 + `sleep()` 轮询 `field.owner`/`sees_field` 触发（`page-30.txt:443-520`）。
 - **Add-On 修改已有单位的方式**：`postload.lua` 调 `Descriptions.modify_unit`；新描述必须声明 `__skip_if_exists` 或 `__replace_if_exists` 处理重名冲突（`page-68.txt:106-110`）。
 - **解耦“谁来决定物流”**：设计上把全局平衡放在 Economy 层（`page-38.txt:173-183`），建筑只发请求、搬运工只执行 `Transfer`；玩家控制面是每经济独立的目标库存表（`page-16.txt:289`、`page-24.txt:209-223`）加 1.0 之后的建筑级优先级（`page-23.txt:251`）。
 
@@ -143,7 +143,7 @@ www.widelands.org
 - **回放**：主菜单 “Watch Replay”（`page-15.txt:177`），由 savegame + 命令序列构成，依赖并行模拟确定性（`page-61.txt:42-44`）；回放内带 syncstream 哈希（`page-44.txt:131-133`）；`./widelands --record=desync.rec` 可录制触发 desync 的对局再回放（`page-44.txt:173`）。
 - **Lua 持久化**：Eris 序列化全局环境到 `map/globals.dump`，`__persist/__unpersist` 协议 + 序列号重映射（`page-70.txt:65-75`）；协程状态随存档保存（`page-30.txt:528`）。
 - **地图与剧本文件**：`.wmf` 是 zip 目录，取消压缩后为纯目录；剧本入口 `scripting/init.lua`（`page-65.txt:23-59`）；地图也可 `--scenario=path/to/map.wmf` 从命令行启动（`page-65.txt:53-57`）；调试版有脚本控制台（F6 于 Wiki 教程 `page-30.txt:886`；Ctrl+Shift+Space 于 Sphinx 文档 `page-64.txt:123`，两者不一致，见 §14）。
-- **Add-On 系统**：1.1 起有游戏内 add-on manager（`page-26.txt:143`）；10 类 category：maps / map_generator / campaign / world / win_condition / starting_condition / tribes / script / ui_plugin / theme（`page-26.txt:147-169`、`page-68.txt:22-35`）；目录 `*.wad`，放于 home 下 `addons/`，名称唯一（`page-68.txt:22-26`）；1.3 起支持 `shortcuts.lua` 自定义快捷键（`page-68.txt:202-215`）；上传须用游戏内管理器并以 GPL v2 发布，含代码的 add-on 需审核（`page-26.txt:171-185`、`page-68.txt:270-285`）；官方维护 `sync_safe` 标记与质量评级，默认只显示已验证且质量 Good 以上的（`page-68.txt:56, 241`）；翻译走 Transifex，服务器独立分发 `.mo`（`page-68.txt:257-265`）。世界 add-on 必须含 `editor.lua`（即使不加新单位），随机地图生成器暂不支持 add-on（`page-68.txt:114-122`）。
+- **Add-On 系统**：1.1 起有游戏内 add-on manager（`page-26.txt:143`）；10 类 category：maps / map_generator / campaign / world / win_condition / starting_condition / tribes / script / ui_plugin / theme（`page-26.txt:147-169`、`page-68.txt:27-35`）；目录 `*.wad`，放于 home 下 `addons/`，名称唯一（`page-68.txt:23-26`）；1.3 起支持 `shortcuts.lua` 自定义快捷键（`page-68.txt:202-215`）；上传须用游戏内管理器并以 GPL v2 发布，含代码的 add-on 需审核（`page-26.txt:171-185`、`page-68.txt:271-285`）；官方维护 `sync_safe` 标记与质量评级，默认只显示已验证且质量 Good 以上的（`page-68.txt:56, 241`）；翻译走 Transifex，服务器独立分发 `.mo`（`page-68.txt:257-265`）。世界 add-on 必须含 `editor.lua`（即使不加新单位），随机地图生成器暂不支持 add-on（`page-68.txt:114-122`）。
 - **脚本可扩展点**：`data/scripting/win_conditions/*.lua` 风格胜负条件（`page-64.txt:39-102`）；`starting_conditions`（`page-64.txt:37`）；`hooks.custom_statistic`（`page-64.txt:108-119`）；Richtext 系统 `<rt>…</rt>` + `<p>/<font>/<div>/<img>/<link>`（`page-69.txt:21, 57-95`）。
 
 ## 10. 表现层与交互/网络
@@ -160,7 +160,7 @@ www.widelands.org
 
 | 机制 | 为什么 | 落地要点 | 来源锚点 | 适配代价 |
 |---|---|---|---|---|
-| 确定性三要素（种子 RNG + 初始状态 + 命令队列） | 多人/回放/调试的共同地基 | 所有随机走同一可序列化 RNG；逻辑只经命令队列改状态；禁止地址序容器 | `page-61.txt:22-54` | 中：需从第一行代码就约束 |
+| 确定性三要素（种子 RNG + 初始状态 + 命令队列） | 多人/回放/调试的共同地基 | 所有随机走同一可序列化 RNG；逻辑只经命令队列改状态；禁止地址序容器 | `page-61.txt:24-54` | 中：需从第一行代码就约束 |
 | 旗—路—搬运工/运力段模型（可聚合化） | 空间布局即物流玩法，瓶颈可见 | 路网为图，边有坡度系数；每边运力=搬运工数；世界模拟可把“每段 1 人”抽象为边容量 | `page-02.txt:137`、`page-17.txt:145`、`page-16.txt:241` | 中 |
 | Request/Supply/Transfer 三对象匹配 | 把“谁需要什么”和“谁在运”解耦 | 建筑发 Request（货物/工人/士兵，带数量与品质）；产物注册 Supply；经济层撮合 Transfer 并回调 | `page-38.txt:187-201` | 低 |
 | 目标库存（每经济独立）+ 建筑优先级 | 半自治控制的唯一玩家入口，避免微操 | 经济表 `target[ware]`；生产判断“仓库量<目标”；建筑输入上限与优先级；1.0 的“very highest priority”定向供货 | `page-16.txt:289`、`page-23.txt:251-253`、`page-24.txt:209-223` | 低 |
@@ -175,14 +175,14 @@ www.widelands.org
 | 军事建筑=领土扩张器（驻军≥1 才占地） | 把军事与经济/物流耦合 | 每座军事建筑有征服半径与驻军上限；兵来自兵营+装备 | `page-24.txt:219, 241-243`、`page-19.txt:146-152` | 中 |
 | 四维士兵属性+部落差异表 | 训练有取舍、部落有辨识度 | AT 区间随机、DE 百分比减伤、EV 百分比闪避、HP 上限；数值按部落表 | `page-37.txt:137-189` | 低 |
 | 资源=节点上的 (type, capacity, amount) 三字段 + 深度公式 | 低成本表达富矿/深矿 | 12 bit 打包或更宽字段；开采时间 ∝ end²−start²；枯竭后小概率再出 | `page-39.txt:133-167`、`page-23.txt:281-285` | 低 |
-| 数据驱动内容包（Lua/JSON）+ 元数据声明（category/requires/version） | Mod 与内容迭代 | `addons` 式 ini + `register/init/postload` 钩子 + 重名策略声明 | `page-68.txt:22-118` | 中 |
+| 数据驱动内容包（Lua/JSON）+ 元数据声明（category/requires/version） | Mod 与内容迭代 | `addons` 式 ini + `register/init/postload` 钩子 + 重名策略声明 | `page-68.txt:21-118` | 中 |
 | 地理“节点看周围 6 格”的地形判定 | 用少量顶点数据推出可建/可走/可采 | 规则挂在顶点（周围 6 三角），地形仅描述外观与默认资源 | `page-42.txt:213-217` | 低 |
 
 ### Nice（可选）
 
 | 机制 | 为什么 | 落地要点 | 来源锚点 | 适配代价 |
 |---|---|---|---|---|
-| 协程脚本（`run`/`sleep` + 时间轮唤醒） | 事件触发器写起来像顺序代码 | 脚本任务入命令队列，带唤醒时间；存档一并序列化 | `page-70.txt:27-31`、`page-30.txt:440-476` | 中 |
+| 协程脚本（`run`/`sleep` + 时间轮唤醒） | 事件触发器写起来像顺序代码 | 脚本任务入命令队列，带唤醒时间；存档一并序列化 | `page-70.txt:27-31`、`page-30.txt:443-476` | 中 |
 | AI 参数“DNA”外置为文本并离线变异筛选 | 避免手工调参，可复现 | 每套 AI 参数 4 个整数数组；启动时变异；离线脚本按得分筛选 | `page-27.txt:135-161` | 低 |
 | 资源自然动态（种子迁移/动物迁移） | 让生态可恢复、地图有变化 | 概率 ∝ 距离平方倒数；动物逐三角游走带记忆、飞行无视地形 | `page-39.txt:191-207` | 中 |
 | 战争迷雾的“unit sighting”压缩更新 | 若将来做 C/S 架构省带宽 | 敌方单位以 18 bit ID + 3 bit 方向更新；离开视野双方自行释放 | `page-45.txt:133-141` | 高 |
@@ -213,7 +213,7 @@ www.widelands.org
 6. `page-24.txt:197-233` — 工人合成、工具需求、运输拥堵对策。
 7. `page-37.txt:137-189` — 士兵四维属性与战斗算例（数值表在 `SoldierLevels` 图）。
 8. `page-19.txt:137-168` — 征兵、训练营容量与“造新兵”规则。
-9. `page-61.txt:22-54` — 并行模拟三要素与 `std::set<Foo*>` 禁令（对应 `Cmd_Queue`、`syncstream`）。
+9. `page-61.txt:24-54` — 并行模拟三要素与 `std::set<Foo*>` 禁令（对应 `Cmd_Queue`、`syncstream`）。
 10. `page-44.txt:131-173` — syncstream 格式与 `--record=desync.rec`（对应 `src/game.cc`、`queue_cmd_ids.h`、`Cmd_Act`）。
 11. `page-70.txt:27-75` — `Cmd_LuaScript`/`Cmd_LuaCoroutine`、Luna 类、Eris 持久化 `globals.dump`（对应 `scripting/scripting.h`、`scripting/luna*`）。
 12. `page-64.txt:39-119` — 胜负条件 Lua 模板、`hooks.custom_statistic`。
