@@ -1,0 +1,49 @@
+// 内容注册表：所有可被引用 ID 的唯一权威表（原型用扁平列表；生产对应 biome.ron / status_effects.ron / traits.ron 等）
+Registry(
+  tags: [
+    "mammal", "bird", "fish", "reptile", "amphibian", "insect", "plant_like",
+    "herbivore", "carnivore", "omnivore", "scavenger",
+    "pack", "herd", "flock", "swarm", "tribe", "solitary",
+    "flying", "aquatic", "aquatic_only", "amphibious", "ground", "subterranean", "nocturnal", "migratory",
+    "domesticable", "venomous", "predator", "prey", "large_prey", "apex", "mythic", "dragon", "kraken",
+    "fire", "water", "earth", "air", "lightning", "ice", "elemental", "steam",
+    "undead", "vampire", "demon", "boss", "elite", "rare", "giant", "elder", "young", "parent",
+    "cleaner_fish", "parasite", "host", "sapient", "divine", "holy",
+    "fire_immune", "flammable", "immune_plague", "pet", "territorial", "pack_mate", "hunted",
+    "fantasy", "zombie_of",
+  ],
+  biomes: [
+    "deep_sea", "sea", "coast", "reef", "lake", "river", "swamp", "marsh", "bog",
+    "meadow", "grassland", "savanna", "grove", "pine", "taiga", "tundra", "glacier",
+    "desert", "badlands", "rainforest", "mountain", "highland", "cave", "cavern", "volcanic", "sky",
+  ],
+  damage_types: ["bash", "pierce", "cut", "fire", "ice", "poison", "magic", "holy", "lightning", "water"],
+  status_effects: [
+    "burning", "bleeding", "poisoned", "plagued", "panicked", "feared", "stunned", "wet", "freezing",
+    "blessed", "cursed", "sated", "berserk", "quenched", "smoldering_light", "parasitized", "weakened",
+    "buffeted", "intimidated", "terrified_myth", "travel_worn", "scalded", "pack_fervor", "rot",
+  ],
+  traits: [
+    "pet", "tamed", "immune_plague", "regeneration", "fire_resistant", "keen_sense", "swift", "strong",
+    "venomous_bite", "web_walker", "slippery", "hardened", "blessed_mark", "night_vision", "pack_bond",
+  ],
+  events: [
+    "damaged", "damage_calc", "sense", "fed_by", "killed_by_tag:undead", "ability:fire_breath",
+    "season_changed", "witnessed:mythic", "died", "killed", "day_start", "night_start", "weather_changed",
+    "sep_jitter", "threat_display", "kraken_surfaced", "cough", "spoke", "built", "tamed",
+  ],
+  items: [
+    "meat_raw", "pelt_white", "knife", "hide", "bone", "herb", "fish_raw", "wood", "stone", "berry", "egg", "milk",
+    "honey", "venom_sac", "unicorn_hair", "griffin_feather", "slime_gel", "heartwood", "fairy_dust", "iron_sword",
+    "vampire_fang", "phylactery", "bone_staff", "bone_dragon_skull", "dragon_scale", "fire_core", "water_core",
+    "earth_core", "storm_core", "mammoth_tusk", "whale_oil", "roc_feather", "dragon_heart", "kraken_ink", "imp_horn",
+    "demon_crown", "hell_iron", "sun_shard", "elven_bow", "iron_ore", "orc_tusk", "goblin_ear", "mana_crystal",
+  ],
+  weather: ["clear", "sunny", "rain", "rainstorm", "storm", "snow", "fog", "heatwave", "drought", "dry", "blizzard"],
+  intents: ["wander", "hunt", "flee", "fight", "lead_away", "approach", "patrol", "migrate", "rest", "seek_shade", "strike_vessel", "mate", "forage", "sleep", "eat", "idle"],
+  state_tables: ["dragon_st", "kraken_st", "roc_st", "lich_st", "bone_dragon_st", "demon_lord_st", "sun_god_st"],
+  states: ["low_fly", "surface", "roam", "hunt", "rest", "ambush", "enraged", "dormant", "idle", "patrol"],
+  zones: ["fire", "territory", "water", "shade"],
+  targets: ["vessel", "corpse", "fire"],
+  forage: ["grass", "leaves", "fruit", "seeds", "nectar", "fungus", "wood", "grain", "algae"],
+)

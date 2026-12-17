@@ -1,0 +1,33 @@
+// 抽象模板：陆生捕食者（LOD2 完整个体）。
+CreatureDef(
+  id: "tpl_predator_base",
+  abstract: true,
+  tags: ["mammal", "carnivore", "predator", "ground"],
+  lod_class: Individual,
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 60,
+  armor: (bash: 1, pierce: 2, cut: 0, fire: 0, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(2, 6, 2), reach: 1, cooldown: 12, accuracy: 0.75, effects: [ApplyEffect("bleeding", 0.35, 3)]),
+  ],
+  hunger_rate: 0.03, thirst_rate: 0.03, energy_rate: 0.01, hunger_start: 0.30,
+  lifespan_days: (2500, 4500), mature_days: 400,
+  thermo: (min_c: -30, max_c: 38, comfort: (-5, 25), endotherm: true),
+  reproduce: (gestation: 55, litter: (2, 4), season: Spring, density_cap: 16, herd_min: 1, mode: Sexual),
+  diet: [Prey("deer"), Prey("hare"), Carrion],
+  habitat: ["pine", "grove", "savanna", "tundra"],
+  capacity: (per_cell: 0.002, global_cap: 120),
+  brain: (model: Utility, think_period: 8, base_state: "wander", fsm: Some("fsm_canid")),
+  needs: [
+    NeedDef(kind: Hunger, rate: 0.03, enter: 0.30, exit: 0.20, weight: 1.0),
+    NeedDef(kind: Energy, rate: 0.01, enter: 0.30, exit: 0.70, weight: 0.6),
+    NeedDef(kind: Safety, rate: 0.0, enter: 0.50, exit: 0.20, weight: 0.8),
+  ],
+  locomotion: (layers: [Ground], walk: 1.4, run: 3.2, swim: 0.6, fly: 0.0, climb: 0.3, max_turn_deg: 90, stride_m: 0.6, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 2000, alignment: 0, territorial: true, fear_range: 6, leader: false),
+  perception: (sight_cells: 9, hearing_cells: 7, night_sight: 0.6, smell: 0.4, stealth: 0.2, eye_height: 0.62, senses_layers: [Ground]),
+  faction: "wild",
+  temperament: (aggression: 20, morale: 20, courage: 0.6),
+  drops: (meat: 14, hide: 1, bones: 2, rare: [("pelt_white", 0.02)]),
+  tame: Some((item: "meat_raw", chance: 0.15, min_age: 2, becomes_tag: "pet", rideable: false)),
+)

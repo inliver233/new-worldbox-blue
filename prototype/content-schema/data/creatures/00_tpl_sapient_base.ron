@@ -1,0 +1,33 @@
+// 抽象模板：智慧种族（sapience: Sapient，走 06 Person 系统的种族共享属性）。
+CreatureDef(
+  id: "tpl_sapient_base",
+  abstract: true,
+  tags: ["sapient", "tribe", "mammal", "omnivore", "ground"],
+  lod_class: Individual,
+  taxonomy: (niche: Omnivore, body_class: Medium, sapience: Sapient, faction_kind: Tribe, myth_tier: 0),
+  hp: 90,
+  armor: (bash: 2, pierce: 2, cut: 2, fire: 0, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "club", dmg: Dice(1, 6, 4), reach: 1, cooldown: 16, accuracy: 0.7, effects: []),
+  ],
+  hunger_rate: 0.025, thirst_rate: 0.03, energy_rate: 0.02, hunger_start: 0.25,
+  lifespan_days: (3000, 6000), mature_days: 500,
+  thermo: (min_c: -25, max_c: 42, comfort: (0, 30), endotherm: true),
+  reproduce: (gestation: 270, litter: (1, 1), season: Spring, density_cap: 40, herd_min: 1, mode: Sexual),
+  diet: [Plant("fruit"), Plant("grain"), Prey("deer")],
+  habitat: ["meadow", "grassland", "pine"],
+  capacity: (per_cell: 0.002, global_cap: 500),
+  brain: (model: Utility, think_period: 4, base_state: "idle"),
+  needs: [
+    NeedDef(kind: Hunger, rate: 0.025, enter: 0.30, exit: 0.20, weight: 1.0),
+    NeedDef(kind: Energy, rate: 0.02, enter: 0.30, exit: 0.70, weight: 0.8),
+    NeedDef(kind: Social, rate: 0.01, enter: 0.40, exit: 0.20, weight: 0.6),
+    NeedDef(kind: Safety, rate: 0.0, enter: 0.50, exit: 0.20, weight: 0.9),
+  ],
+  locomotion: (layers: [Ground], walk: 1.2, run: 2.8, swim: 0.4, fly: 0.0, climb: 0.4, max_turn_deg: 120, stride_m: 0.5, altitude_max: 0),
+  social: (group: Tribe, group_size: (8, 40), cohesion: 1500, separation: 1500, alignment: 1200, territorial: true, fear_range: 7, leader: true),
+  perception: (sight_cells: 10, hearing_cells: 8, night_sight: 0.4, smell: 0.2, stealth: 0.1, eye_height: 0.7, senses_layers: [Ground]),
+  faction: "tribe",
+  temperament: (aggression: 10, morale: 30, courage: 0.6),
+  drops: (meat: 12, hide: 1, bones: 2, rare: []),
+)

@@ -647,3 +647,10 @@ pub fn resolve_creatures(raw: Vec<(String, CreatureDef)>, diags: &mut Vec<Diag>)
     }
     set
 }
+
+/// 规则条目：来源文件 + 规则体（校验/索引/报告都带文件名）。
+#[derive(Clone, Debug)]
+pub struct RuleEntry {
+    pub file: String,
+    pub rule: RuleDef,
+}

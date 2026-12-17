@@ -70,3 +70,9 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 3. `git add -A && git commit`（简短英文/中文 message + Co-Authored-By）；阶段里程碑用 `GH_TOKEN=... bash workspace/scripts/push_github.sh` 推送并打 tag。
 4. 定期（每若干完成）读 `synthesis/blueprint/INBOX.md` 末 50 行，裁决跨领域问题并更新 `SHARED_CONTEXT.md`、`iteration-log.md`。
 5. 不向用户提问；自主决定并记录理由。
+
+## 七、实现阶段（2026-12-17 用户指示加入）
+
+- 当调查/分析/架构设计基本完成（20/20 专题完成、分册/R0 契约推进中），在 `E:\新worldbox项目调查\game`（独立 git 仓库，主进程管理提交/推送至 `new-worldbox-blue` 的 `game` 分支）开始“慢慢一点点”实现：子进程负责实现 → 测试 → 审校子进程 review → 主进程合并/提交/推送，按里程碑 I0–I6 推进（见 `synthesis/blueprint/IMPLEMENTATION_PHASE_PLAN.md`、`workspace/state/impl_tasks.csv`）。
+- 实现纪律：先脚手架（I0）→ 内核基础件（I1 wb_core/wb_world）→ 内容（I2 wb_data）→ 模拟/AI/寻路（I3）→ 存档/回放/无头（I4）→ 渲染/视图（I5）→ 内容与玩法闭环（I6）；每步 `cargo fmt --check`、`clippy -D warnings`、`cargo test`、基准；`#![forbid(unsafe_code)]`；确定性 L1 门禁；数字口径引用 `PERF_BUDGET.md`/`evidence-ledger.md` 并带状态戳；I-01 裁决为 B（数据 DSL，不建 wb_script）。
+- 调研/蓝图融合（专题审校、R0、R1–R5、Ideas Lab I-02/I-03、扩展调研）与实现阶段并行推进，32 槽位常满。

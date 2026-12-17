@@ -74,7 +74,7 @@
 ### 7.5 Auto-Evo 不在 ECS 内
 
 - Auto-Evo 全部用普通 C# 对象（`AutoEvoRun`、`Miche`、`SelectionPressure`、`Species`、`Patch`、`RunResults`）与 `TaskExecutor` 任务并行，不创建 ECS 实体、不跑 `Arch.System`。
-- 与 ECS 的数据交换面：`Patch.SpeciesInPatch`（模拟账本）与 `Patch.gameplayPopulations`（表现账本）都是普通 `Dictionary<Species,long>`；`Species` 是领域对象，被 ECS 组件（如 `MicrobeSpecies` 相关的 `Species`/`CellType` 引用）与 Auto-Evo 共同持有；外部效果是唯一的"局内→Auto-Evo"反馈通道（§1.5、§5.6）。
+- 与 ECS 的数据交换面：`Patch.SpeciesInPatch`（模拟账本）与 `Patch.gameplayPopulations`（表现账本）都是普通 `Dictionary<Species,long>`；`Species` 是领域对象，由 ECS 组件 `SpeciesMember`（`src/engine/common_components/SpeciesMember.cs:9-29`，含 `Species Species` 与优化用 `uint ID`）和 `MicrobeSpeciesMember`（`src/microbe_stage/components/MicrobeSpeciesMember.cs:10-17`）直接持有，与 Auto-Evo 共享同一对象引用；外部效果是唯一的"局内→Auto-Evo"反馈通道（§1.5、§5.6）。
 - 好处：Auto-Evo 可在后台线程长时间运行而不占用/暂停 ECS 世界；坏处：`Species`/`Patch` 不是不可变 DTO，必须靠"运行期间不改物种实例""只读树 + dry 插入""每 Patch 独立缓存"等手写约定来避免数据竞争（§11 有风险点）。
 - [推断] 若要在自研 ECS 引擎里复刻：可保留"领域对象层做慢速宏观推演（Auto-Evo 式）+ ECS 层做实时实体模拟"，两者只通过"人口/资源账本 + 延迟事件队列"通信，而不是让 ECS 系统直接跑生态环境树。
 

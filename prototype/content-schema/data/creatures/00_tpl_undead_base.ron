@@ -1,0 +1,28 @@
+// 抽象模板：亡灵（faction_kind: Undead，不繁殖、不老、神圣易伤）。
+CreatureDef(
+  id: "tpl_undead_base",
+  abstract: true,
+  tags: ["undead"],
+  lod_class: Individual,
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Instinct, faction_kind: Undead, myth_tier: 1),
+  hp: 80,
+  armor: (bash: 2, pierce: 2, cut: 5, fire: -10, ice: 10, poison: 100, magic: 10, holy: -20),
+  attack: [
+    AttackDef(id: "claw", dmg: Dice(2, 6, 4), reach: 1, cooldown: 14, accuracy: 0.7, effects: [ApplyEffect("bleeding", 0.3, 3)]),
+  ],
+  hunger_rate: 0.0, thirst_rate: 0.0, energy_rate: 0.0, hunger_start: 0.45,
+  lifespan_days: (0, 0), mature_days: 0,
+  thermo: (min_c: -50, max_c: 50, comfort: (-20, 35), endotherm: false),
+  reproduce: (gestation: 0, litter: (0, 0), season: Autumn, density_cap: 1, herd_min: 0, mode: none),
+  diet: [Carrion],
+  habitat: ["cave", "cavern", "bog"],
+  capacity: (per_cell: 0.001, global_cap: 60),
+  brain: (model: Utility, think_period: 8, base_state: "wander"),
+  needs: [],
+  locomotion: (layers: [Ground], walk: 0.9, run: 1.2, swim: 0.1, fly: 0.0, climb: 0.2, max_turn_deg: 60, stride_m: 0.5, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 1600, alignment: 0, territorial: false, fear_range: 5, leader: false),
+  perception: (sight_cells: 8, hearing_cells: 8, night_sight: 1.0, smell: 0.3, stealth: 0.3, eye_height: 0.6, senses_layers: [Ground]),
+  faction: "undead",
+  temperament: (aggression: 40, morale: 60, courage: 1.0),
+  drops: (meat: 0, hide: 0, bones: 3, rare: []),
+)

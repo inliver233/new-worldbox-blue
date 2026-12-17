@@ -1,0 +1,28 @@
+// 抽象模板：元素生物（myth_tier 2，不繁殖、不老、以 Mana 为食；各元素在子定义里覆写 armor 与 tags）。
+CreatureDef(
+  id: "tpl_elemental_base",
+  abstract: true,
+  tags: ["elemental"],
+  lod_class: Individual,
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Instinct, faction_kind: Hostile, myth_tier: 2),
+  hp: 200,
+  armor: (bash: 1, pierce: 1, cut: 1, fire: 0, ice: 0, poison: 50, magic: 20, holy: 0),
+  attack: [
+    AttackDef(id: "slam", dmg: Dice(2, 10, 8), reach: 1, cooldown: 20, accuracy: 0.7, effects: [ApplyEffect("burning", 0.4, 8)]),
+  ],
+  hunger_rate: 0.0, thirst_rate: 0.0, energy_rate: 0.0, hunger_start: 0.0,
+  lifespan_days: (0, 0), mature_days: 0,
+  thermo: (min_c: -60, max_c: 120, comfort: (-40, 100), endotherm: false),
+  reproduce: (gestation: 0, litter: (0, 0), season: Summer, density_cap: 1, herd_min: 0, mode: none),
+  diet: [Mana],
+  habitat: ["volcanic", "mountain"],
+  capacity: (per_cell: 0.0005, global_cap: 30),
+  brain: (model: Utility, think_period: 6, base_state: "wander"),
+  needs: [],
+  locomotion: (layers: [Ground], walk: 1.0, run: 1.6, swim: 0.2, fly: 0.0, climb: 0.2, max_turn_deg: 90, stride_m: 0.7, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 1800, alignment: 0, territorial: true, fear_range: 6, leader: false),
+  perception: (sight_cells: 9, hearing_cells: 6, night_sight: 0.8, smell: 0.2, stealth: 0.1, eye_height: 0.8, senses_layers: [Ground]),
+  faction: "hostile",
+  temperament: (aggression: 50, morale: 80, courage: 1.0),
+  drops: (meat: 0, hide: 0, bones: 0, rare: [("mana_crystal", 0.3)]),
+)

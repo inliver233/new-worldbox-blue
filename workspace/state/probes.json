@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:38:26.889Z",
+  "updated_at": "2026-12-17T10:41:32.737Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -53,7 +53,7 @@
       "id": "23-thrive",
       "probe": "autoevo_ecology",
       "agent": "abc58d8b0816f889a",
-      "status": "running"
+      "status": "done"
     },
     {
       "id": "04-songs-of-foss",
@@ -347,6 +347,18 @@
       "id": "qa",
       "probe": "theme_review_round2",
       "agent": "aac37e4906b4f6030",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl-I0",
+      "probe": "impl_i0_scaffold",
+      "agent": "af1db84cc9b4b97c5",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl-I0",
+      "probe": "impl_i0_docs",
+      "agent": "a17b844bd1a4aaeb2",
       "status": "dispatched"
     }
   ]

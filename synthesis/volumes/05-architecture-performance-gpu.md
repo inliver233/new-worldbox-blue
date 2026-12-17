@@ -107,4 +107,611 @@ SS14 在问题 3 用事件做到极致，在问题 1 的查询上并没有赢；
 
 ---
 
-<!--PART2-->
+## 3. 模拟内核结构：显式 SoA + 世代槽位 + 固定阶段 + 定向事件/命令队列
+
+### 3.1 三层混合存储与类型登记簿
+
+内核存储分三层（研究稿 §1.1；专题 11 §C1）：
+
+1. **场层**（`wb_world` 与 `wb_sim::field`）：分块 SoA 数组，块大小 32×32（1024² = 1,024 块；2048² = 4,096 块）。每格热层固定 16 B（裁决 A-01/D-01），字段为 `biome u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, owner u32, state u8, flags u8, flow_dir u8`，对齐后 1 B 填充，必须用 `const _: () = assert!(core::mem::size_of::<CellFields>() == 16);` 钉死。`state` 位 0–1 为火、位 2–3 为冰的唯一权威；`flags` 不放火/冰位；`grazed/recover` 等放 64×64 懒分配的 `EcoDynamic`（2–3 B/格，仅发生块）；`shadow`、`river_flow` 为派生不入热层；`flow_dir` 低 5 位为河流等级（0 表示无下游、方向位清零，禁止 `8<<5` 溢出写法）；删独立 `river_flow`。新增每格字段必须先改注册表并过 `size_of` 断言。
+2. **实体层**（`wb_sim`）：**分域列式表**——`Roster`（人）、`Fauna`（动物）、`Items`、`Jobs`、`BuildSites`、`Vessels`、`Sites`、`Squads` 等，每表是并列的 `Vec<T>` 列；**稀有组件放旁表**（`MythState`、`BeliefStore`、`Wound`、`Inventory`、`Pregnancy`），用“槽位→稠密行”的稀疏映射 + 存在位图。热字段列式，冷/稀有组件按需挂载，避免“给每只鹿背上 `MythState`”。
+3. **视图层**（`wb_app`/`wb_render`）：Bevy ECS 只做可见精灵、UI、输入、相机与插值，从只读快照/差量同步；`wb_app` 维护 `EntityId(u64) → bevy::Entity` 映射，不可见即 despawn。表现层不能存权威玩法状态。
+
+**类型登记簿（Type Registry）是唯一真源**（研究稿 SA-04；回应 baseline C-07/C-08）：所有内容/结构类型、SoA 列、事件、`SystemId`、RNG 用途（salt）在一处登记，字段含“结构名 / owner 文档 / 字段 / 类型 / 位宽 / 引入版本 / 是否入档 / 是否入哈希”。`SystemId` 总表只追加不复用：除草案 12 已有的 PERCEPTION/PLANNING/ADJUDICATE/MOVE/ECONOMY/REALM/BATTLE/TERRITORY/FIRE/CLIMATE/ECOLOGY 外，登记 STEER、IGNITE、WIND、CULTURE、REALM_JOIN、SPAWN、WEATHER、COMBAT、PATH_TIE、RTSIM、LIFE_EVENT、RUMOR、CONTENT_GEN（研究稿 §1.4）。登记簿驱动三件产物：列访问器/默认值/文档（可手写或宏生成）、加载期引用校验、存档字段清单。
+
+### 3.2 `Table<T>`、`Handle`、`PermId` 与槽位策略
+
+**双轨身份**：对外（事件、档案、存档引用、跨 LOD 档、跨模式）永远用**单调发放的 `u64` 永久 ID**（0 保留；`PersonId/AgentId/ItemId/JobId/BuildId/EventId`）；对内热循环用 **`Handle { idx: u32, gen: u32 }`（8 B）**或 `u32` 槽位 + 校验世代。永久 ID 永不复用；槽位复用时 `gen + 1`，旧句柄 `get()` 返回 `None`。`gen` 理论回绕（2³² 次复用）写入类型文档并在 debug 断言检查。
+
+```rust
+// wb_core/src/handle.rs（研究稿 §2.1）
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Debug)]
+pub struct Handle { pub idx: u32, pub gen: u32 }
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Debug)]
+pub struct PermId(pub u64); // 0 保留
+
+// wb_sim/src/table.rs：分域列式表的公共骨架
+pub struct Table {
+    alive: BitSet,          // 每槽 1 bit
+    gen: Vec<u32>,          // 槽位世代
+    perm: Vec<u64>,         // 槽 → 永久 ID（0 = 空）
+    free: Vec<u32>,         // 空闲槽栈（LIFO，确定顺序）
+    id_to_slot: FxHashMap<u64, u32>, // 只按 key 查，绝不迭代进入裁决顺序
+    hot_cols: Columns,      // 位置/需求/动作/意图/工单/标志…（并列 Vec<T>）
+    side: RareSideTables,   // 稀有组件旁表
+}
+```
+
+**删除策略的两案**：草案 02 §3.2 采用“末槽填洞 + 同函数同步 `id_to_slot`/空间桶链/调度队列/脏标志”。研究稿 §2.1 推荐**热表不搬移槽位**：删除只清 `alive` 位并进 `free` 栈，槽位不动；`alive` 比例低于 50% 时在阶段 8 做一次**压实（compaction）**并重建 `id_to_slot` 与所有引用；外部引用一律永久 ID。本册采用后者（延迟压实），原因是：① 同 tick 内任何句柄保持稳定，便于并行与调试；② 避免“漏同步某一处索引”这类前作 P03/P04 教训；③ 代价（压实成本与槽位空隙）由阶段 8 分摊且可测。压实顺序固定（按永久 ID 升序重排），并写入存档字段 `next_perm_id` 与 `alive` 位图。
+
+**删除唯一入口 `kill_entity`**（研究稿 §2.6）：① 死亡事务（一具尸体一次，持有物走 `custody::transfer`）；② 释放所有 Job/目的地/在途预留；③ 从空间桶覆盖层移除、清活跃位、把时间轮中旧到期项标失效；④ 记 `Event::Death` 与账本、写个人史冷页；⑤ 清 `alive`、入 `free` 栈。出生/投放走 `DeferredOps::spawn`，在阶段 6 末或阶段 8 分配槽位并广播 `Spawn` 事实。
+
+### 3.3 固定阶段管线与四类队列
+
+**8 阶段管线**（研究稿 §1.3；对齐专题 12 的并行段编号；草案 02 的 9 步可一一映射）：
+
+| # | 阶段 | 并行 | 谁写 | 本阶段允许的延迟工作 |
+|---|---|---|---|---|
+| 1 | 命令 `Command` | 否（按 `seq`） | 命令去重表、命令日志、到期定时命令、延迟结构修改队列检查 | 玩家神力、读档校验、脚本指令、倍速/暂停控制 |
+| 2 | 环境 `Environment` | 是（按 32×32 块，`rayon`） | 地图脏格、火/水/气候场 | 预算状态机切片（火蔓延、区域重算、扩散） |
+| 3 | 感知 `Perception` | 是（按分区 `id % PARTS`，PARTS=16） | 各分区 `Cue/Observation` 缓冲 | 线索生成、消息投递 |
+| 4 | 规划 `Planning` | 是（按分区） | 各分区 `Intent` 缓冲、路径请求入队 | 效用评估、路径请求消费（工作量预算内）、`wb_script` 决策点（经 `ScriptHost`） |
+| 5 | 裁决 `Adjudicate` | 否（串行，`OrderKey` 全序） | 裁决队列、唯一写入口 | 可行性检查、冲突消解、抢占、预留 |
+| 6 | 移动/保管 `Move` | 否（串行） | 位置、容器、回执、战斗结果、`DeferredOps` | 移动提交、`custody::transfer`、死亡事务 |
+| 7 | 周期 `Cycle` | 否（内部可按分区/聚落并行后有序合并） | 派生量、议案、忠诚、结算事实 | 分频系统（生态 4 / 家庭 8 / 聚落 16 / 政权 40 / rtsim 10）、时间轮余项 |
+| 8 | 事件 `Event` | 否 | 事实归档、账本、`Delta` 脏 ID、`StateHash`、压实 | 事件归档、快照/差量编码、（I/O 子步）发布只读帧 |
+
+> 预算映射：草案 13 §1.4 的 9 行（apply_commands 0.05 / environment 0.30 / perception 1.00 / planning 0.80 / adjudicate 0.25 / commit 0.60 / cycles 0.40 / events 0.20 / publish 0.40 ms）与上表一一对应，合计 4.00 ms。研究稿建议“发布”算阶段 8 末尾的 I/O 子步、不另编号；本册保留 9 行预算便于对账，但阶段编号用 8 阶段。该差异已在 §11.2 记为待统一项。
+
+**四类队列的类型边界**（专题 04 §P2；术语 T10/T33/T90/T11）：
+
+```rust
+pub struct Command { pub client: ClientId, pub seq: u64, pub commit_tick: u64,
+                     pub issuer: Issuer, pub body: CommandBody } // 外部输入：可校验/可回放/可限速
+pub struct Intent  { pub entity: PermId, pub phase: PhaseId, pub order_key: OrderKey,
+                     pub priority: u8, pub body: IntentBody }   // 模拟内部提案：只在阶段 5 提交
+pub struct Job     { pub id: JobId, pub actor: PermId, pub kind: JobKind, pub stage: Stage,
+                     pub reserves: SmallVec<[ResId; 4]> }       // NPC 派活 + 预留（专题 06/03）
+pub struct ScheduledEvent { pub due_tick: u64, pub seq: u64, pub kind: TimedKind } // 时间轮装载
+```
+
+约束：`Command` 只由 `wb_sim` 入口消费（阶段 1 去重 `seq`、校验 `epoch`）；`Intent` 只在裁决阶段提交，规划阶段可并行写入分区私有缓冲；`Job` 由调度员发布并由预留表互斥；“到期触发”只表达为 `ScheduledEvent`，不是事件总线；四者各有独立 ID 命名空间，不混用。`CommandKind` 含 `Player/Mod/Narrative/Net` 与 `Control{Pause,Speed,Step}`，使“暂停/倍速”也成为可回放命令（专题 14 M1；`13-widelands` 把玩家命令与逻辑命令同队）。
+
+**所有外部输入单一入口**：UI、网络、脚本、AI 外部工具、LLM 提案都只能构造 `Command`，经 `can_*` 校验后由模拟执行；非法只记账不崩世界。依据：`13-widelands:src/logic/game.cc:850`、`:1039`；`17-project-alice:src/gamestate/commands_containers.hpp:11`；`06-rim-rs:crates/rimworld_sim/src/sim.rs:654`。
+
+### 3.4 定向事件、广播与结构修改
+
+**分层规则**：① 模块间离散变化用**定向事件**（明确收件人/组件组合），如 `RaiseLocalEvent<T>`；② 一对多通知（统计、成就、UI、日志、叙事）才用广播/订阅；③ 本 tick 内不应立即触发的副作用（可能重入的）走 `QueueLocal` 延迟到 tick 末；④ 外部可见的事实用 `EventLog/Fact`（只追加、可进编年史与回放），与内部事件分开，避免内部事件泄漏为公共 API。
+
+**实现路径（先简后繁）**：系统数 <30、组合少时，直接按阶段调函数或 `match` 分发；当“处理器 × 组件组合”增长到需要缓存时，再引入 SS14 式分发表：启动期注册 `subs[(comp_idx, event_idx)]` 并按 `Order` 稳定排序 + 拓扑校验（冲突/环启动期抛错）；首次对某 `(archetype, event)` 触发时收集该组合的处理器并按 `Order` 稳定排序缓存到不可变表，分发时逐条现取组件并跳过已删除者（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533`、`:562`；`EntityEventBus.Ordering.cs:14`）。复杂度的含义是：首次 `O(|comp|·k·log k)`，之后每次 `O(k')`；内存 `O(A·Et)` 随构件型与事件种类稀疏增长。事件顺序的声明式拓扑（`UpdatesAfter/Before`，`EntitySystemManager.cs:244`）我们只在“Mod 需要插入系统”时启用；内部阶段表固定，`reads/writes` 在 debug 构建断言冲突（专题 05 冲突 05-7）。
+
+**更新期禁结构修改**：阶段 3/4/6 需要派生/销毁实体时写入 `DeferredOps { spawns, kills }`，在阶段 6 末或阶段 8 统一按永久 ID 排序应用（`23-thrive:src/general/base_stage/WorldSimulation.cs:447`、`:822`；专题 04 C04-7）。`Spawn`/`Death` 事实在应用后同 tick 可见（下一阶段可读），但渲染快照在 tick 边界发布。
+
+### 3.5 可施工的 crate / 模块结构与依赖边界
+
+依赖模型不是草案 02 §2 的单链箭头（`wb_app → wb_render → wb_save → wb_sim → …` 暗示 `wb_render` 依赖 `wb_save`、`wb_save` 依赖 `wb_sim`，已被 D-03/C-06 否决），而是**分层表 + 一个纯类型契约 crate `wb_api`**：
+
+| crate | 职责 | 允许依赖 | 禁止依赖 | 关键契约/内容 |
+|---|---|---|---|---|
+| `wb_core` | 基础类型：`PermId(u64)`、`Handle{idx,gen}`、`Table` 骨架、`Tick`、`OrderKey`、`SystemId`、`RngStream`/无状态 hash（SplitMix64）、Q12 定点与查表数学、`Validate`/`ContentHash` 派生宏、错误 | `std`、`smallvec`、`thiserror`、`blake3`（可选） | 任何引擎、IO、并行库、业务 crate | 无全局可变状态；`SystemId` 总表；`stream(seed, sys, entity, tick, salt, ctr)` |
+| `wb_data` | 内容原型（RON）、继承/抽象/标签/变体、延迟解析、加载期校验、未读字段审计、内容指纹 `data_hash`、规则原语（条件/效果/反应）、分频表 `frequencies.ron`、预算表 `tick_schedule.ron` | `wb_core`、`serde`、`ron` | `wb_sim`、`wb_world`、Bevy | `PrototypeId`（namespace:name/内容哈希）；`SchemaVersion`；`validate()` |
+| `wb_world` | `WorldMap`/`Chunk`、生成管线与子种子、地形/气候/火/水场、编辑与 `revision`、`PassGrid` 实现；`wb_world::elem` 稀疏元素覆盖层（A-02：4 B/格，仅活跃 32×32 块；主世界火/水仍以 `state`/`water` 为权威，经 `HeatSources`/`water`/`Burns` 三接口交互） | `wb_core`、`wb_data` | `wb_sim`、Bevy | 每格 16 B 注册表与 `size_of` 断言；`Chunk.revision`、`SimMode`、`last_tick` |
+| `wb_path` | 8×8 空间桶 CSR + 覆盖层、`PassGrid` trait、A*（预算 384/2048）、流场（发布式只读副本）、32×32 分区连通 + Portal、路径请求队列、缓存与失效 | `wb_core` | `wb_world`（不认 `Chunk`）、`wb_sim`、Bevy | `RouteCache`；`Reach::{Unknown, Blocked, Reached}`；请求调度与退避 |
+| `wb_api` | **对外纯类型契约**：`Command`/`Intent`/`Event`/`Observation`/`SnapshotView`/`Delta`/`FrameDelta`/`PowerOp`/`PowerHandler`/`Receipt`/`RefuseReason`/`FxEvent`/`OverlayLayer`/`Tool`/`Pickable`/`DebugPanel`/`ScriptDescriptor`/`ApiVersion`、校验函数 | `wb_core`、`wb_data`、`serde` | `wb_sim`、`wb_world`、`wb_save`、`wb_script`、`wb_render`、Bevy | `API_VERSION: u32`；只增不改；serde schema；`SnapshotFrame` 定义在此 |
+| `wb_sim` | 内核：名册/动物/物品/工单、8 阶段管线、`Intent` 裁决、工作/预留、定向事件总线（缓存分发表）、规则求值、AI 槽位（原生/脚本）、事件史、`ScriptHost` trait 调用点、rtsim 表 | `wb_core`、`wb_data`、`wb_world`、`wb_path`、`wb_api`、`rayon`、`serde`、`thiserror` | `bevy_*`、`winit`、`wgpu`、`wb_render`、`wb_app`、`wb_save`（避免环）、`wb_script` 具体 VM、`wb_net`、`std::fs`/网络 | `World`/`Sim` 显式参数；`step(&mut World, &mut Scratch, &Rules, &mut CommandQueue)`；永不持有全局 |
+| `wb_save` | 分区快照/增量编码、版本迁移链、内容/生成指纹、原子写 + 3 代备份、压缩（zstd/lz4）、校验（blake3/CRC）、`forget_unsaved`/`fill_unsaved` 约定 | `wb_core`、`wb_data`、`wb_api`、`postcard`/`rmp-serde`、`zstd`/`lz4_flex`、`blake3` | `wb_sim`（只消费 `SnapshotView`）、Bevy | `saveVersion` + `migrate()`；段目录；不引入 bincode（3.0 墓碑版） |
+| `wb_headless` | 无头运行器：场景、金种子回放、`StateHash`、基准、差分对拍、`replay --compare-threads 1,8` | `wb_core`、`wb_data`、`wb_world`、`wb_path`、`wb_api`、`wb_sim`、`wb_save`（或经 `wb_engine` 装配） | Bevy、`wb_render`、`wb_app` | `scenario.toml`、`bench` 命令、trace |
+| `wb_render`（可选拆分） | Bevy 2D 渲染：分块瓦片 mesh、精灵合批、光照、像素相机、UI 绑定；只读帧类型 | `wb_api`、`wb_core`、Bevy 渲染子 crate | `wb_save`、`wb_sim` 写接口 | 无游戏逻辑；只消费 `SnapshotView/Delta` |
+| `wb_app` | Bevy 应用装配：输入→`Command`、驱动 `step`（固定步累加）、可见实体映射与插值、相机、音频、暂停/倍速、自动存档触发、`egui` 调试面板 | `wb_render`、`wb_api`、`wb_core`、`wb_data`、`bevy`；可选 `wb_script`/`wb_net`/`wb_mod` | `wb_sim` 内部类型（经门面/`wb_engine` 只走 `wb_api`） | `FixedUpdate` 驱动 `step`；`Update` 只做表现；`EntityId → bevy::Entity` |
+| `wb_script`（可选） | 沙箱 VM（WASM 组件或带 fuel 的 Lua）、脚本包加载、脚本状态分区、op/内存预算、确定性适配 | `wb_core`、`wb_api` | `wb_sim`、`wb_world`、Bevy、文件/网络（除加载期读包） | `Engine::decide(&ObservationView, &mut Fuel) -> Option<Intent>`；超限回退原生 AI |
+| `wb_mod`（可选） | RON overlay 五阶段（Register→Load→Patch→Finalize→Hash）、资源覆盖、依赖求解、事务式启用 | `wb_core`、`wb_data`、`wb_api`（可选 `wb_script`） | `wb_sim` 内部、Bevy | 内容/规则哈希握手；冲突报告 |
+| `wb_net`（可选） | 会话：命令上行、意图/增量下行、`Epoch` 门控、快照 cut-over、`SyncRing` | `wb_core`、`wb_api` | `wb_sim` 内部、Bevy、不直接持有 `World` | 只传 `Command`/`Delta`/`Event`/快照字节 |
+| `wb_narrative`（可选） | 事件史导出、模板/LLM 叙事、LLM 网关；只读 `EventLog` | `wb_core`、`wb_api` | `wb_sim`、Bevy | 永不回写世界；`Narrative` 进存档不进 `world_hash` |
+
+**CI 禁止依赖门禁**：`cargo tree -p wb_sim -e normal` 只允许出现 `wb_core/wb_data/wb_world/wb_path/wb_api/rayon/serde/thiserror/smallvec` 等白名单；`cargo tree -p wb_render` 不得出现 `wb_sim/wb_save`。`wb_render` 是否“只依赖 Bevy 子 crate 而不依赖完整 `bevy`”在专题 04 标为 `[待验证]`（Bevy 子 crate 依赖较紧）；执行口径：先按“`wb_render` 可依赖 `bevy` 子 crate，失败则合并进 `wb_app`”落地，不把子 crate 拆分当硬约束。
+
+**`wb_render` 内部模块草图**（专题 19/11）：`camera.rs`（自研像素相机 ~150 行，整数缩放 + 吸附）、`chunk_tiles.rs`（32×32 分块合并 mesh，共享角点，dirty mesh 重建）、`sprites.rs`（紧凑 `SpriteInstance` 48 B/实例与 y 行带排序）、`lighting.rs`（单 pass 2D 光照，1/4 分辨率累加）、`ui.rs`（`bevy_ui`）、`fx.rs`（模拟 `FxEvent` → 本地视觉粒子，不反写世界）。
+
+### 3.6 单步骨架与 `wb_api` 契约草案
+
+```rust
+// wb_sim::step —— 单线程、固定 dt = 1/10 s（概念骨架，融合 06/02/17/23/14）
+pub fn step(w: &mut World, sc: &mut Scratch, rules: &Rules, cmds: &mut CommandQueue) {
+    let tick = w.tick;
+    // Phase 1 Command：去重 seq / 校验 epoch → 应用玩家命令 → 时间轮到期项 → 延迟结构修改队列检查
+    for c in cmds.drain_due(tick) {
+        match w.api.validate_command(&c, rules) {
+            Ok(intent) => w.intents.push(intent),
+            Err(reason) => w.diag.reject(c, reason),       // 只记账，不崩世界
+        }
+    }
+    w.timewheel.pop_due(tick, &mut sc.timed);              // 冷却/超时/自动存档/生长事件（绝对到期 tick）
+    // Phase 2 Environment：活跃块精算（按块并行，读旧写新 swap）；非活跃块按相位积分；预算状态机切片
+    environment::run(w, sc, rules);
+    // Phase 3 Perception：只读世界+空间桶 → 各分区 Cue/Observation 缓冲（rayon 分区并行）
+    perception::run_parts(w, sc, rules);
+    // Phase 4 Planning：分区并行 效用/FSM/Job + 路径请求（只入队，不改世界；可调 ScriptHost）
+    planning::run_parts(w, sc, rules);
+    // Phase 5 Adjudicate：按 (priority, kind_rank, target_id, actor_id) 全序串行合并 Intent → 写裁决队列
+    adjudicate::commit(w, sc, rules);
+    // Phase 6 Move/Custody：按裁决序提交移动/保管/战斗/死亡事务 → 应用 DeferredOps(spawn/kill)
+    movement::commit(w, sc, rules);
+    w.deferred.apply(w, sc);
+    // Phase 7 Cycle：分频系统（生态4/家庭8/聚落16/政权40/rtsim10）只读本步已提交事实
+    cycles::run_due(w, sc, rules, tick);
+    // Phase 8 Event：事实归档、账本、Delta 脏 ID、StateHash、压实；（I/O 子步）发布只读帧
+    events::archive(w, sc, rules);
+    w.finish_tick();          // tick += 1，脏位清理，发布三缓冲句柄
+}
+```
+
+- 来源：`06-rim-rs:crates/rimworld_sim/src/sim.rs:729`（固定顺序 `tick`）、`02-gaia-maker:src/planet/mod.rs:135`（唯一编排点）、`17-project-alice:src/gamestate/system_state.cpp:4937`（`single_game_tick`）、`23-thrive:src/general/base_stage/WorldSimulation.cs:447`、`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystem.cs:156`（`QueueLocalEvent`）。
+- 复杂度：`O(Σ_p (N_p·c_p) + I·log I)`，`I` 为本刻 Intent 数；`I log I` 用预分配缓冲与计数/基数排序压在裁决阶段 0.25 ms 预算内（草案 13 §1.4）。
+- 注意：并行只出现在阶段 2/3/4；阶段 5–8 串行；发布快照必须在 tick 边界（`finish_tick` 后），`wb_save`/`wb_app` 只在锁外读取发布帧。
+
+**`wb_api` 的最小类型面（示意）**：
+
+```rust
+pub const API_VERSION: u32 = 1;                 // 只增不改
+pub struct FrameDelta { pub tick: u64, pub epoch: u64, pub changed: Vec<EntityDelta>,
+                        pub events: Vec<EventRec>, pub seq: u64 }
+pub enum PowerOp { Spawn{ species: SpeciesId, at: CellPos, count: u16 }, Terrain{ brush: BrushId, at: CellPos, radius: u16 }, /* … */ }
+pub enum RefuseReason { OutOfPower, OutOfRange, Blocked, Cooldown{ until: u64 }, InvalidTarget }
+pub enum IntentBody { Move{ to: CellPos }, Attack{ target: PermId }, Flee{ from: PermId },
+                      Follow{ leader: PermId }, Interact{ with: PermId }, Build{ site: PermId },
+                      Produce{ recipe: RecipeId }, Trade{ with: PermId }, SetGoal{ goal: GoalId },
+                      EmitSignal{ tag: SignalTag } }
+pub struct ObservationView<'a> { /* 自身组件视图、半径内感知摘要、聚落聚合、订阅事件、RngHandle */ }
+```
+
+契约纪律（D-09/D-03）：`PowerOp` 命令化、可预览、可回滚；`wb_api` 不依赖实现 crate；脚本只读 `Observation`、只出白名单 `Intent`；`wb_app` 只经此层拿帧与发命令；新增字段走版本化与 serde 兼容测试。
+
+---
+
+## 4. 时间与调度：10Hz 单线程确定性 + 双时钟 + 倍速
+
+### 4.1 双时钟与倍速：只多跑 tick，绝不放大 dt
+
+**固定常量**（裁决 DR-05 + 专题 05）：`TICK_HZ = 10`、`TICK_MS = 100`、`DAY_TICKS = 240`（仅光照/HUD 日）、`YEAR_TICKS = 400`（季节/生日/收成，1 年 = 400 刻 = 40 世界秒）、`DAY_TICKS` 与 `YEAR_TICKS` 不挂钩，月结可按 `slot = hash(region_id) % 40` 摊到 40 刻。
+
+**双时钟**：世界钟 `tick: u64`（唯一规则时间轴）与世界秒/年由整数派生；墙钟只在 `wb_app` 用于输入采样、插值、动画与“本帧最多跑几步”的门控。倍速实现按专题 05 §P1 的融合方案：
+
+```rust
+pub const MAX_TICKS_PER_ADVANCE: u32 = 40;      // 01 的批上限
+pub const MAX_WALL_MS_PER_ADVANCE: u32 = 250;   // 01 的墙钟上限
+pub const BACKLOG_CLAMP_TICKS: u32 = 1;         // 余量最多留 1 刻，防雪崩
+
+pub fn advance(sim: &mut Sim, wall_ms: u32, cmds: &[TimedCmd]) -> AdvanceReport {
+    let mut wall_left = wall_ms.min(MAX_WALL_MS_PER_ADVANCE);
+    let mut game_left = if sim.paused { 0 } else { wall_left };
+    let mut ran = 0u32;
+    for seg in split_by_command_times(cmds, sim.wall_ms, wall_left) {
+        for c in seg.cmds { sim.apply_command(c); }       // 校验失败仅入日志
+        if sim.paused { game_left = 0; }
+        let w = seg.ms.min(wall_left);
+        let g = if sim.paused { 0 } else { seg.ms.min(game_left) };
+        sim.wall_tasks.run(w);                            // 墙钟：光标/笔刷预览/音量（不改权威世界）
+        sim.tick_backlog_ns += g as u64 * TICK_MS as u64 * 1_000_000 * sim.speed as u64;
+        while sim.tick_backlog_ns >= TICK_MS as u64 * 1_000_000
+              && ran < MAX_TICKS_PER_ADVANCE && sim.wall_spent_ms() < MAX_WALL_MS_PER_ADVANCE {
+            sim.step(); ran += 1;
+            sim.tick_backlog_ns -= TICK_MS as u64 * 1_000_000;
+        }
+        wall_left -= w; game_left -= g;
+    }
+    sim.tick_backlog_ns = sim.tick_backlog_ns.min(TICK_MS as u64 * 1_000_000 * BACKLOG_CLAMP_TICKS as u64);
+    AdvanceReport { ticks: ran, achieved_speed: ran as f32 / (wall_ms as f32 / 1000.0) }
+}
+```
+
+要点：`speed`（1/2/4/8/16）只乘进 `tick_backlog`；`dt` 永远是 `TICK_MS`；暂停不累加世界钟但保留渲染与交互；HUD 显示“已提交步数”与 `achieved_speed`（实测倍率），高倍速跑不满时如实显示落后 N 步。**四条补丁（专题 12 D12-04）**：① 倍速以 tick 计，状态只由 `tick` 定义；② 一切自动存档/哈希采样/冷却/定时事件按 `tick` 计；③ 输入带目标 tick 入队；④ 倍速/暂停切换作为 `Command` 记录（单机可回放）。反例：`02-gaia-maker` 在 `FixedUpdate` 用 `Time<Real>` 自门控（`02-gaia-maker:src/manage_planet.rs:79`）；`08-dwarfcorp` 用 `ElapsedGameTime.Milliseconds` 只取毫秒余数（`08-dwarfcorp:DwarfCorp/World/WorldTime.cs:71`）；`13-widelands` 自动保存受 fps 影响（`13-widelands:src/logic/game.cc:878-881` TODO）；`23-thrive` 用 `WorldTimeScale` 放大步长、`16-veloren` 用 `TimeScale` 缩放 DeltaTime（仅可作纯表现参考，代价是高速时 `missedUpdates` 与分频不受 TimeScale 影响，见专题 05 冲突 05-4）。
+
+### 4.2 分频注册表与哈希错峰
+
+周期与相位必须是 `(SystemId, tick, id)` 的纯函数，集中在 `wb_data/frequencies.ron`，**禁止在代码里散落 `if tick % 8 == 0`**（解决 baseline C-11）。初始注册表（研究稿 §1.3；专题 13 §5）：
+
+| 系统 | 周期（tick） | 错峰方式 | 落在阶段 | 依据 |
+|---|---:|---|---|---|
+| 移动、火、水、战斗结算 | 1 | — | 2/6 | 草案 13 §5 |
+| 感知（按物种 `think_rate`） | 2–4 | `Hash`（稳定 ID） | 3 | `06-rim-rs:.../sim.rs:1356`；`hash.rs:8-39` |
+| 生态（进食/繁殖/生长） | 4 | `IdMod`（`chunk_index`） | 7 | 与环境积分同步 |
+| 家庭（需求/婚配/生育/照护） | 8 | `IdMod`（`household_id`） | 7 | 前作 8 步轮询 |
+| 聚落（库存/工单/派工/贸易） | 16 | `IdMod`（`settlement_id`） | 7 | 批评：16 刻摊销 |
+| 政权（外交/战争/科技/忠诚） | 40 | `IdMod`（`realm_id`） | 7 | 0.1 年；`17-project-alice:.../system_state.cpp:5274-5413` |
+| rtsim 层（离屏聚落/商队/流言） | 10 | `Hash`（`(seed+tick)%10` 范式） | 7 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` |
+| 环境积分点（非活跃块） | 8 | `IdMod`（chunk 坐标错相） | 2 | 草案 13 §4.2 |
+| 统计面板/编年史汇总 | 25 帧 | — | 仅视图 | 不进模拟 |
+
+```rust
+#[inline]
+pub fn due(spec: &FreqSpec, tick: u64, id: u64, seed: u64) -> bool {
+    let p = spec.period as u64;
+    if p <= 1 { return true; }
+    let off = match spec.stagger {
+        Stagger::None => 0,
+        Stagger::IdMod => id % p,
+        Stagger::Hash  => splitmix64(seed ^ id.wrapping_mul(0x9E37_79B9_7F4A_7C15)) % p,
+    };
+    tick % p == off
+}
+```
+
+要点：相位不得用运行时 `rand()%N`；跳帧（周期 >1）必须配**累计 dt** 或**离散概率换算**（`p_step = 1-(1-p_s)^dt`，`16-veloren` 的 `discrete_chance`），否则改变每秒事件率；`24-alien` 的 `tick%3/6/100` 与 `19-citybound` 的 `ticks%10==instance_id%10` 是同类做法（`19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:254`）。**存储布局警告**：`prototype-results` 实测 100 万轻量实体（18 B/实体）下，全量顺序扫描 0.705 ms，全量+错峰过滤 3.49 ms（分支误预测），预分桶索引遍历原 SoA 3.09 ms（离散访存），**按 `(period, phase)` 分组连续存放的顺序遍历 0.103 ms（较全扫 6.3×、较桶索引约 30×）**【实测·sim-core】[依据: `synthesis/blueprint/prototype-results.md` §结果表 7]。因此分频实体的存储要么按相位桶分区连续（跨桶迁移或每 80/40 刻重排），要么接受顺序全扫 + 无分支掩码；**不要**“原槽位 SoA + 到期桶下标列表”。
+
+### 4.3 时间轮：所有延迟工作收敛为可序列化数据
+
+冷却、超时、消息过期、生长事件、自动存档、场景定时统一进按到期 tick 分桶的时间轮：桶数取 2 的幂（建议 1024 tick，覆盖 1× 下 ≥100 秒；2048 亦可），超出窗口的进 `BTreeMap<u64, Vec<TimedCmd>>` 溢出表；每 tick 在阶段 1 弹出 `(due, seq)` 排序后的到期项，保证确定顺序（研究稿 §1.3；专题 05 §P3）。
+
+```rust
+pub const WHEEL_BUCKETS: usize = 1024;           // 2^10；400 tick/年 → 2.56 年跨度，超出进 overflow
+pub struct TimeWheel { buckets: Vec<Vec<TimedCmd>>, overflow: BTreeMap<u64, Vec<TimedCmd>>, next_id: u64 }
+pub struct TimedCmd { pub due: Tick, pub seq: u64, pub kind: TimedKind }
+pub enum TimedKind {
+    JobTimeout { job: JobId }, CooldownEnd { entity: PermId, what: CooldownKind },
+    MessageExpire { msg: u64 }, RetryPath { entity: PermId, req: u64 },
+    GrowthEvent { chunk: u32, kind: u8 }, AutoSave, Scenario { id: u32 },
+}
+```
+
+纪律：① **自动存档必须排进固定世界钟的时间轮**，禁止按墙钟/帧率触发；② 桶宽/回绕周期与 `next_id` 入存档；③ 取消/合并用 `CmdId` 代号（旧代号不匹配即忽略；参照 `13-widelands:src/economy/economy.cc:1370-1375`）；④ 过期/迟到命令顺延而非丢弃（`13-widelands:src/logic/game.cc:850-868`）；⑤ 不要自研“全局 priority_queue”当唯一队列（Widelands 注释记录其在大对局成瓶颈，`13-widelands:src/commands/cmd_queue.h:28-46`、`:30-46`）；⑥ 周期定时用绝对时间戳 `NextUpdate += Interval` + 暂停偏移（`15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:433-505`），不累加 frameTime；⑦ 禁止 `sleep` 协程表达延迟后果（无法存档/倍速）。
+
+### 4.4 跨帧可续状态机：工作量预算而非墙钟
+
+重且不可拆的工作（大区域流场、全区域重算、长距离批量路径、生态批量评估）只能是**同一模拟线程内的跨 tick 分帧状态机**；不允许另开线程写世界（裁决 C-06/D-03）。范式来自 SS14 大气：15 TPS、3 ms/帧预算、每 30 瓦片查一次时钟、超时保存游标下帧续跑（`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620`、`:682`、`:700`；`CCVars.Atmos.cs:122`、`:128`）；以及 `33-zhulu-rebuild` 每帧 4 ms 双停止（`33-zhulu-rebuild:Scripts/Adapters/ZhuluYearDriverPatch.cs:73`、`:99-100`）。但**《新世界盒》必须把“预算”改成工作量单位**：
+
+| 维度 | 墙钟预算（SS14 范式） | 工作量预算（《新世界盒》裁决） |
+|---|---|---|
+| 预算单位 | 毫秒（Stopwatch） | 固定扩展节点数 / 瓦片数 / 请求条数 / 事件条数 |
+| 完成 tick | 随机器快慢变化 | 与机器速度无关，确定性可复现 |
+| 墙钟的角色 | 决定完成进度 | 仅 trace 遥测、UI 响应守卫、过载告警（不改规则） |
+| 反例 | 同一存档快机 3 tick 跑完、慢机 7 tick 跑完 → 第 5 tick 状态不同 | — |
+
+```rust
+pub struct Budget { pub max_work: u32, pub done: u32 }
+// 例：流场反向 Dijkstra 的分帧推进（固定扩展节点数，不依赖墙钟）
+fn flow_poll(f: &mut FlowBuild, budget: u32) -> FlowResult {
+    let mut n = 0;
+    while n < budget {
+        let Some((cell, dist)) = f.heap.pop() else { return FlowResult::Done };
+        if f.stamp[cell] == f.epoch { continue; }
+        f.stamp[cell] = f.epoch;
+        for nb in f.neighbors(cell) {                 // 4/8 邻，固定顺序
+            let nd = dist + f.cost(nb);
+            if nd < f.best[nb] { f.best[nb] = nd; f.heap.push(nd, nb); }
+        }
+        n += 1;
+    }
+    FlowResult::Pending                               // 下 tick 从 f.heap 续跑；完成前读旧只读副本
+}
+// 每 tick 固定调度：256 个路径请求、单请求 512 扩展（硬上限 2048）、流场每 tick 4096 节点、活跃块 ≤64
+const PATH_REQ_PER_TICK: usize = 256;
+const ASTAR_EXPANSIONS_PER_REQ: u32 = 512;
+```
+
+参数起点（研究稿 §5.4/§P4；草案 13 §1.4；**均为初始设计值【设计】，待 `wb_headless bench` 修订**）：默认档路径请求 256/tick、单请求 A* 扩展 512（硬上限 2,048，超限返回 `Unknown` 并可带冷却重试，失败率目标 ≤5%）、流场 4,096 节点/tick、活跃块 ≤64；规划阶段 0.80 ms 内路径 ≤0.50 ms、效用/规则求值 ≤0.30 ms。实测支持：`prototype-results` 中 256² A* 短距（8–32 格）median 8.6 µs / p95 27.8 µs、扩展 P50/P95=72/220、超 384 仅 0.5%；长距（约 150 格）median 381 µs、中位扩展 2525，944/1000 超 384（【实测·sim-core】[依据: `prototype-results.md`]）——**384 预算只适合短途本地 A*；长途必须走流场或分区粗图**。流场 256² 单次建场 1.96 ms（p95 2.40），回溯 0.5–0.8 µs/次；盈亏平衡：1 次建场 ≈ 5 次长距 A* ≈ 230 次短 A*，同一目标缓存窗内 ≥5 次查询即用流场（同上）。这些属于专题 03/07 的算法细节，本册只借用其“固定工作量预算”形态。
+
+**工作量的两层**：① **逻辑预算**（固定工作量）决定“是否完成、在第几 tick 完成”；② **墙钟兜底**（trace/告警）只保证单帧不超显示器预算，不改变规则。`bench` 同时记录“请求/完成/Unknown/挂起”与阶段 P95；墙钟超限写诊断事件（限频）、不静默。
+
+### 4.5 活跃块、积分推进与 LOD：只看模拟状态
+
+**活跃判定（草案 13 §4.1）**：块内有具名个体、船、进行中的战斗，或与这样的块相邻（1 圈）；块内有火、洪水、熔岩等正在扩散的灾害；块内有未完成工单的工地、地堆、靠岸的船；最近 8 tick 内被命令编辑（神力、改造）；块内有巨兽（龙、海怪、独眼巨人、鹏）。**镜头范围只影响渲染 LOD，不影响活跃判定。**
+
+**两态块**：`SimMode::{Precise, Integrated{last_tick}}`。非活跃块每 8 tick（按块坐标错相）或被激活时，用闭合形式把连续量从 `last_tick` 推到现在（植被增长、土壤水分、水位、焦土恢复、冰雪消融、抽象人口营养/饥饿），积分公式与步进公式同一组参数；被激活时先 `catch_up(last_tick, now)` 补结离散事件再进精算。硬约束（裁决 D-02 + 专题 12 D12-08）：① 积分必须是 `(state_at_last_tick, last_tick, now, chunk_params)` 的纯函数，并与逐步精算**语义等价**（误差界入档为规则版本）；② 激活/休眠只允许影响“何时算”，不允许影响“算什么”；③ 随机在积分点用 `hash(seed, sys, chunk_id, tick, salt)` 抽取，禁止依赖激活顺序；④ core 测试新增 **D9 镜头/热块不变性**：同种子分别以“全图常热”与“默认热块 + 正常镜头移动”跑 N tick，同一检查点 `world_hash` 必须相等；⑤ 存档必须持久化每块 `SimMode/last_tick`。做不到等价就不启用积分，退回“按预算分帧但每 tick 走同一函数”的延迟结算。`prototype-results` 的提示：块规则若依赖 tick 奇偶，变化块必须连续重算 2 tick 且每次唤醒 3×3 邻块（“每变化 1 块 ≈ 多算 18 块”），建议改静态方向偏好或只唤醒受影响边界 `[待验证]`【实测·sim-core】。
+
+**LOD 四档（研究稿 §2.5；C-03/D-02）**：
+
+| 档 | 名称 | 谁处于此档（只看模拟状态） | 更新频率 | 行为保真 | 身份 |
+|---|---|---|---|---|---|
+| L0 | 完整个体 | 活跃块内个体；或被玩家命令/事件唤醒者 | 感知/规划 1–2 tick；移动每 tick | 完整效用 + 小 FSM + 路径 + Belief | 永久 ID |
+| L1 | 简化代理 | 非活跃块但有具名 ID 的居民/动物 | 4–10 tick（哈希错峰），缓存意图/直线移动 | 少量需求项、无逐候选 A* | 永久 ID |
+| L2 | 统计群体（GroupAgent） | 野生动物群/鱼群/兽群 | 8–16 tick 或事件触发 | 群体扩散/迁移/被捕食；接触时物化成员 | 成员永久 ID 可 `expand(seed, group_id, tick)` |
+| L3 | rtsim 表 | 远处聚落级人口、商队、流言、资源丰度；压力档“抽象人口” | 10 tick 错峰 / 季节事件 | 事件规则 + 闭合积分 | 聚落 ID / 成员可展开 |
+
+切换带迟滞（进入 L0 需连续 2 次检查为热，退出需连续 4 次为冷）；跨档身份不变（`16-veloren:rtsim/src/data/actor.rs:43` 的 `ActorId` 跨 Loaded/Simulated 保持）；降档压成代理/统计，升档从代理/统计重建或从档案取回。**LOD 档位与 `SimMode` 都是持久模拟状态，必须随存档保存并参与回放/联机锁定同一档位**（C-03）；渲染 LOD 另按缩放三档（≥1.0 完整动画；0.25–1.0 单帧简化；<0.25 聚合标记可展开），只影响画面。默认档（1024² / 2,000 具名 + 20,000 有 ID 人口）不启用“假数量”抽象人口；压力档的抽象人口不进 `LifeArchive` 只在聚落账本并显式标注。
+
+**预算**：L0 实体数上限建议默认档 3,000–5,000；每 tick 感知/规划总评估次数设上限（如 20k 次/ tick），超限顺延到下一 tick 并记 `deferred` 计数，不静默丢。
+
+---
+
+## 5. 数据布局与内存：SoA / 句柄 / 对象池 / 分块 / 脏标记
+
+### 5.1 热 / 温 / 冷分层与内存公式
+
+**热**：每 tick 读写的列（位置、需求、动作、意图、工单、手持、标志）——连续 `Vec<T>`，长度 = 槽位数；**温**：`BeliefStore`/`Wound`/`Pregnancy` 等有上限、可淘汰、进稀疏旁表；**冷**：`LifeArchive` 与个人史，按页存放（`Vec<Box<[Page]>>`，每页 4 KiB 量级），存档整页写、查看器按页 seek（专题 11 C13；研究稿 §2.2）。SoA 内存公式（专题 04 §P10）：
+
+```
+SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8（稳定 ID 映射） + N_slots · 8（槽位表/世代）
+```
+
+**数据布局的四个硬决定**：
+
+1. **场层分块 SoA**：32×32 chunk，每格 16 B；每块 `revision: u64`（最后一次编辑的全局 revision）、`dirty: [u64; 16]`（1024 位/格）、`sim: SimMode`、`last_tick: u64`。`1024²` = 1,024 块 × 32 KiB = 16 MiB；`2048²` = 4,096 块 × 32 KiB = 64 MiB。
+2. **实体层分域列式表**：热列连续、稀有旁表、`BitSet` 标志、位压缩（层/性别/状态进 `flags: u16`；需求 `i16` 千分比 0..=1000；动作 `#[repr(u8)]` tag 或 `(u8,u16)`；坐标 `u16` + 子格 `u8`；`SymbolId(u32)` 驻留；事件 `EventId + 参数枚举`，文本只在视图生成）。参考 `20-powder-toy` 56 B 定长粒子 + 空闲链表（`20-powder-toy:src/simulation/Simulation.h:38`、`Simulation.cpp:1995`）、`08-dwarfcorp` 16³ 体素 5 B 位打包（`DwarfCorp/World/Voxels/VoxelData.cs:16`）、`17-project-alice` 字段 tag 控制存档/校验/并行遍历（`17-project-alice:src/economy/demographics.cpp:2116`）、`18-cataclysm-dda` 的 SoA 平面 + 可按 `memset` 清空的 `level_cache`（`18-cataclysm-dda:src/level_cache.h:110`）。
+3. **不做逐格 GameObject/重容器**：`10-project-porcupine` 每瓦片一个 GameObject、`09-goblin-camp` 每格两个 `std::set`、`26-worldengine` 每格 15 次 Python 调用是万级规模即崩的反例（专题 11 避坑 10）；`01-ashfolk` 640² 用 typed array 网格 + 普通对象实体，作者自述早期每刻全扫 40 万格不可行（`01-ashfolk:docs/plan.md:48-79`）。
+4. **冷数据与派生缓存分离**：寻路场、空间索引、区域/房间、候选列表、渲染缓存、统计缓存**不进档**；读档按固定顺序重建，且“重建前后状态哈希不变”是测试（专题 12 C12-04）；存档前 `forget_unsaved` 清临时缓存，读档后 `fill_unsaved` 幂等（`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:133-152`、`:199-253`）。
+
+### 5.2 空间索引与占用
+
+主索引：**8×8 格空间桶 CSR（按层）+ 覆盖层 `delta/gone`**；重建阈值：覆盖层 > 活跃实体 1/4 时下次提交重建；10k 实体重建目标 ≤0.3 ms（草案 09/13，待实测；`prototype-results` 的 FxHashMap 空间哈希插入 32.9 ns/点 ⇒ 10k ≈ 0.33 ms，CSR 计数排序应更快 `[待验证]`）。辅助：**每块存在位图**（chunk 内哪些格有实体；6 层 × 1024 位 = 96 B/chunk ⇒ 1024² 共 1024 块 × 96 B = 96 KiB）用于“整块跳过”；**每格占用**（同层同格唯一占用表，移动裁决用）。“点查/范围扫/粗筛”三分参照 `24-alien` 的分层位图（`ObjectGrid.cuh`、`OccupancyGrid.cuh`、`DensityGrid.cuh`，注意其链上限 10 的反例）。四叉树/BVH 只作物理宽相位或非均匀对象（建筑占地、船、巨兽、疆域矩形）的二级索引，且 `rstar::locate_within_distance` 迭代序不保证 ID 序，进入裁决前必须排序（研究稿 §2.4）。
+
+实测参考（【实测·sim-core】[依据: `prototype-results.md` §结果表 3]）：10 万点 `FxHashMap<u64, Vec<u32>>` 构建 3.29 ms（32.9 ns/点）；半径查询（2 万次，平均命中 67.8）1.03–1.11 µs/次，较朴素 O(N²) 81.4 µs/次快约 74×；move/remove/insert 46.6 ns/op（每 tick 1 万次移动 ≈ 0.47 ms）。这满足“矩形查询 ≤2 µs”的预算量级，但生产版应换固定 8×8 CSR 避免每桶堆分配。
+
+### 5.3 脏标记、revision 与缓存失效
+
+**唯一写入口置脏**：任何 `WorldMap::edit` 必须 bump `Chunk.revision`（完整 `u64`）并入 `EditLog`（专题 04 C04-5；`14-space-station-14` 的 `Dirty(uid, comp)`：`RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:441`）；禁止旁路写字段；派生缓存（区域连通、流场、路线缓存、光照、渲染 mesh、覆盖层）以 `revision`/`last_edited_tick` 为键失效。**缓存失效三选一**（专题 11 C14）：① 修改点能全部 hook → 显式脏位/版本号；② 不能 hook（天气、车辆、动态光源、相机）→ 输入快照 `memcmp`；③ 跨地图/跨层 → 全局单调 revision。`18-cataclysm-dda` 用 `transparency_cache_dirty` 位图 + `cached_light_sources` 的 `memcmp` + `sight_revision/lightmap_generation`（`18-cataclysm-dda:src/level_cache.h:135`）；`06-rim-rs` 用 `light_key`/`roof_revision` 做光照/房间温度缓存门控。反例：漏 `set_transparency_cache_dirty` 造成幽灵视野/幽灵墙；每 tick 无条件 `Dirty` 会毁掉预测与增量同步（`15-ss14-docs:.../prediction-guide.md:433`）。`01-ashfolk` 的 `CellSet` 紧凑活跃集（`01-ashfolk:src/world/cell-set.ts:3`，`retain` 原地压缩）与地表每刻 32 行（`src/simulation/nature/surface.ts:8`）是低成本的活跃集实现。
+
+### 5.4 零分配契约与 `Scratch`
+
+`step()` 路径禁止堆分配与字符串：`Scratch { cues: Vec<Vec<Cue>>, intents: Vec<Vec<Intent>>, merge: Vec<(OrderKey, Intent)>, ... }` 随 `World` 持有，容量按人口档预留；`SmallVec`（手持 4、每分区意图缓冲 8、每桶线索 6）超出内联容量才落堆并记录事件；`[u8; N]`/`ArrayVec` 替换热路径小 `Vec`；禁止函数内 `static` 可变缓冲与 `Box<dyn Trait>`（用枚举/函数指针表，`20-powder-toy` 的 `SimTool` 表是范例）；debug 构建用计数分配器断言“一步之内零堆分配”（事件文本与归档分页除外），CI 以 `alloc_per_step.p95 == 0` 与 `alloc_per_step.max` 做回归门。反例：`06-rim-rs` 的 `think_for` 每次构建多组小 `Vec`；`10-project-porcupine` 的 `TimeManager.ProcessUpdatables` 每帧 `CopyTo` 新数组；`17-project-alice` 的 `merge_sort` 每次 `new`；`05-stella-dei` 每 tick 每分块 2 次 GPA 分配（8 核约 48 次/刻，`[推断]`）；`20-powder-toy` 热路径全图 `new char[235KB]`（默认关）。对策的工程量级：`Scratch` 容量 ~ 人口档 × 每实体 16–32 B × 分区数；按默认档 20k 人口估算为 8–16 MiB【推算】，纳入 §5.5。
+
+### 5.5 内存预算表（四档 × 分项）
+
+**基础常量**：1 格 = 4 m；热层 16 B/格 ⇒ 512² = 4 MiB、1024² = 16 MiB、2048² = 64 MiB；元素稀疏覆盖层 4 B/格，仅活跃 32×32 块（4 KiB/块；1024² 全活跃最坏 4 MiB，典型 <0.2 MiB；2048² 全活跃最坏 16 MiB）；`EcoDynamic` 64×64 懒分配 2–3 B/格（1024² 最坏 2–3 MiB，典型发生块）；`Api` 契约/注册表与代码不计。四档目标与草案 13 §1.3 一致，分项为默认档与各档的【推算】账：
+
+| 档 | 地图 | 具名个体 | 统计群体/抽象人口 | 内容档 | 单步 P95 | 单步 P99 | 1× 帧（独显） | 稳态内存 | 冷启动 | 存档峰值 | 存档大小 |
+|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 小 | 512² | 500 | 5,000 | C0 | ≤2 ms | ≤4 ms | ≥60 FPS | ≤192 MiB | ≤1 s | ≤256 MiB | ≤2 MiB |
+| 默认 | 1024² | 2,000 | 20,000 | C1 | ≤4 ms | ≤8 ms | ≥60 FPS | ≤512 MiB | ≤3 s | ≤1 GiB | ≤8 MiB |
+| 大 | 2048² | 8,000 | 80,000 | C2 | ≤8 ms | ≤16 ms | ≥60 FPS | ≤1 GiB | ≤8 s | ≤2 GiB | ≤32 MiB |
+| 压力 | 2048² | 20,000 | 200,000（显式标注“抽象”） | C2 | ≤12 ms（尽力） | ≤24 ms | ≥60 FPS | ≤2 GiB | ≤15 s | ≤4 GiB | ≤64 MiB |
+
+**默认档（1024² / C1）分项预算【推算】**：
+
+| 分项 | 字节估算 | 说明/依据 |
+|---|---:|---|
+| 地形热层 `TerrainBase` | 16 MiB | 1,048,576 × 16 B（D-01） |
+| `EcoDynamic` 暖层（稀疏） | ≤3 MiB | 64×64 块懒分配 2–3 B/格，最坏全图；典型 <1 MiB |
+| 元素覆盖层（稀疏） | ≤4 MiB（典型 <0.2） | 4 B/格 × 活跃 32×32 块；A-02 |
+| 2,000 具名个体热列 + 旁表 | ~0.5–0.8 MiB | 约 160–240 B/人（研究稿 SA-38）+ 旁表 |
+| 20,000 有 ID 人口（轻量列/统计） | ~1.3–2.0 MiB | 约 64–96 B/个体，冷列可更小 |
+| 动物/物品/工单/聚落/政权等实体表 | ~3–6 MiB | 随档位配置，含预留容量 |
+| 空间索引（CSR + 覆盖层 + 存在位图） | ~1–2 MiB | 96 KiB 存在位图；CSR 成员 4 B/实体 × 约 2 倍余量 |
+| 冷档案 `LifeArchive`（分页） | 8–16 MiB | 2,000 人 × 4–8 KiB；随年数增长设上限 |
+| `EventLog/FactLog`（环形 + 分页） | 2–32 MiB | 热环 ≤64 tick；冷页压缩；长跑受上限治理 |
+| 缓存：流场（每张 256²×~8 B ≈ 0.5 MiB，上限 16 张） | ≤8 MiB | 发布式只读 `Arc<FlowField>`，LRU 淘汰 |
+| 缓存：路径缓存（2,048 条 × 512 路点 × 4 B） | ~4 MiB | 草案 13 §6.6（上限 2048/524,288） |
+| `Scratch` 分区缓冲（PARTS=16） | ~8–16 MiB | 见 §5.4 |
+| 内容原型库（C1：150 物种 / 5,000 规则 × ~64 B + 字符串） | ~3–8 MiB | 规则成本随“每 tick 实际求值条数”而非总条数增长 |
+| 引擎/运行时基线（Bevy/wgpu/字体/音频/窗口） | ~80–150 MiB | 与地图无关的固定底座【推算】 |
+| 渲染桥（快照三缓冲 + 可见 chunk 顶点/实例） | ~16–40 MiB（CPU 侧） | GPU 纹理另计 ≤64 MiB 显存（高画质档） |
+| **合计** | **≈ 150–290 MiB** | 对 ≤512 MiB 目标留有 ~2× 余量，供长跑档案、事件史与扩展 |
+
+**量级对照**：`prototype-results` 给出 10 万实体 SoA 存档 5.34 MiB（56 B/行），按此 8 MiB 存档约可容纳 14 万同规模实体；默认档（2,000 具名 + 20,000 轻量）宽裕；压力档（200,000 抽象人口）必须靠冷热分离/分页/压缩【实测·sim-core】[依据: `prototype-results.md` 结论 7]。另：GPU 固定大表（`24-alien` 主随机表 128 MiB）是“每世界实例固定底座”的反例（【代码事实】）；`18-cataclysm-dda` 的 `level_cache` 约 1.5 MiB/层 ×21 层 ≈32 MiB 提醒我们不要照抄超大常驻缓存。
+
+---
+
+## 6. 并发与并行：线程模型、任务划分与确定性
+
+### 6.1 线程模型总图
+
+```
+┌──────────── 主线程（wb_app / Bevy 表现线程）───────────────────────────┐
+│ 输入采集 → CommandBuilder{seq, target_tick} ──(有界 mpsc)──▶ 模拟线程   │
+│ 渲染/UI ◀── 只读 PublishedFrame（三缓冲 / ArcSwap：Snapshot 基准 + Delta + Events）│
+│ SnapshotSync：只把“可见/近景”稳定 ID 映射为 bevy::Entity，Update 插值   │
+│ 相机/暂停/倍速/神力预览：只读帧 + 本地预览，不改 World                    │
+└─────────────────────────────────────────────────────────────────────────┘
+                 ▲ 发布只读帧（锁外读，tick 边界切换）      │ 写命令（有界队列，背压）
+┌────────────────┴──────── 模拟线程（std::thread，独占 World，固定 10 Hz）────────────────┐
+│ 1 Command(串行) → 2 Environment(rayon 按 chunk，读旧写新 swap)                            │
+│ → 3 Perception(rayon 按分区 id%16，只读→私有缓冲) → 4 Planning(同上；路径请求入队)       │
+│ → 5 Adjudicate(串行 OrderKey 全序) → 6 Move/Custody(串行 + DeferredOps)                  │
+│ → 7 Cycle(分频；内部可分区后有序合并) → 8 Event(归档/账本/StateHash/压实) → (I/O) 发布     │
+│ 同线程跨 tick 预算状态机（流场/区域重算/长批量路径）：固定工作量切片，在阶段 2/4/7 内推进  │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+      │ 只读请求（PassGrid 快照/只读世界副本）            │ 不参与裁决的慢作业
+      ▼                                                   ▼
+┌──────────── 工作线程池（rayon，仅阶段 2/3/4 内使用；WASM 上自动退化单线程）┐   ┌──────── 慢作业池（chunk 生成/侵蚀/法线/缩略图，可取消，结果回主线程）┐
+└──────────────────────────────────────────────────────────────────────────┘   └──────────────────────────────────────────────────────────┘
+可选外围（均不持有 World）：
+  wb_script：阶段 4 内经 ScriptHost trait 调用，只读 Observation → Intent（每 tick 总预算 + fuel）
+  wb_net：网络线程收发 Command/Delta/快照字节；只在阶段 1 收割命令、阶段 8 读取发布帧
+  wb_narrative：后台 LLM/模板，结果在阶段 1/8 收割，只写 NarrativeLog，永不回写世界
+  wb_save：在 tick 边界复制只读帧/命令日志，编码与磁盘 I/O 留在模拟线程外
+  后台发布式寻路/流场（可选）：低优先级线程读 PassGrid 快照 → 完成副本 Arc<FlowField> 原子发布
+```
+
+**谁不能做什么**（研究稿 §1.5；专题 11 冲突 1；专题 05 冲突 05-8）：
+
+- 模拟线程独占 `World`；网络线程、渲染线程、慢作业线程、脚本 VM 不得持有 `&mut World`、不得直接改世界。
+- 渲染工作线程（若把分块 mesh 构建放线程）只产 CPU 顶点/实例数组；**GPU 资源创建/上传/销毁只在主线程**（`08-dwarfcorp:DwarfCorp/World/Voxels/ChunkManager.cs:178`、`VoxelChunk.cs:105-127` 靠 `PrimitiveMutex` 的后台重建是反例）。
+- 主线程阻塞 I/O 冻结游戏（`32-worldbox-mcp:mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:25-40` 的 deadline 只在动作开始前检查）：网络/文件 I/O 留在池线程。
+- 不得因镜头改模拟（`06-rim-rs:crates/rimworld_sim/src/camera.rs:84` 的相机 → `update_rate` 是反例，卡片规则 R12）。
+
+### 6.2 允许并行的三种形态与三条硬规则
+
+**三种形态**（专题 11 C6；研究稿 §1.5）：
+
+1. **阶段内分区并行（唯一入裁决的并行）**：阶段 2 按 32×32 chunk（读旧场/写新场或各写各的脏格）；阶段 3/4 按固定分区 `entity_id % PARTS`（`PARTS = 16`，**固定不随线程数变**）；写目标按固定分区分配（不按线程偷工作），合并顺序固定（先分区升序再 `OrderKey` 全序）。
+2. **发布式只读副本**：后台/同线程完成流场或区域图后，发布为不可变 `Arc<T>`；读者拿 `Arc` 快照；禁止“寻路线程写、主线程读同一 Map”（`12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:126-130`、`:1205-1210` 反例；`Pathfinder.java:610-640` 的 `completeWeights` 正例；但 `Pathfinder.java:26`、`:341` 源码实读为 `maxUpdate = 8 ms`、`updateFPS = 60`）。
+3. **与模拟无关的慢作业**：chunk 生成、侵蚀、法线重算、缩略图、资源加载——放独立慢作业池，可取消，结果回主线程；与确定性无关但需限并发队列长度（`16-veloren:common/src/slowjob.rs:48`）。
+
+**三条硬规则**（`ext-research-sim-foundations.md` §3.3；研究稿 §5.3）：
+
+- **R-a 不共享写**：并行闭包不得持有 `&mut World`；`par_iter_mut` 只用于按 chunk 的独立列切片或分区私有缓冲。
+- **R-b 固定合并**：合并顺序与线程数、任务完成先后无关——先分区索引升序，再按 `OrderKey` 全序排序。
+- **R-c 不读本步被写的数据**：阶段 2 只读旧场（双缓冲 `swap`）或各写各的脏格；阶段 3/4 只读已提交世界 + 只读空间桶；**禁止并行浮点归约**（`f32` 求和不满足结合律，结果随线程数变）；账本求和用 `i64/u64` 定点或串行按 ID 累加。
+
+### 6.3 确定性并行两阶段（伪代码）
+
+```rust
+const PARTS: u32 = 16;                       // 固定分区数，不随线程数变
+// 阶段 2：按 chunk 读旧场 / 写新场（双缓冲）
+fn environment_parallel(old: &[Field], new: &mut [Field]) {
+    new.par_iter_mut().enumerate().for_each(|(ci, out)| {
+        let (l, r, u, d) = edge_from_old(old, ci);   // 边界固定读旧场
+        diffuse_chunk(&old[ci], l, r, u, d, out);    // 只写自己的 out
+    });
+    // 调用方：std::mem::swap(&mut old, &mut new)
+}
+// 阶段 3/4：按 entity_id % PARTS 分区写私有缓冲，再按 OrderKey 全排序合并
+fn perception_planning(world: &World, scratch: &mut Scratch) {
+    for p in scratch.parts.iter_mut() { p.clear(); }         // 复用，不新建 Vec
+    scratch.parts.par_iter_mut().enumerate().for_each(|(k, buf)| {
+        for &id in &world.ids_in_part[k as u32] {            // 只读世界与空间桶
+            let cue = sense(&world, id); buf.push((OrderKey::of(id), cue));
+            let intent = plan(&world, id, &cue); buf.push((OrderKey::of(id), intent));
+        }
+    });
+    scratch.merge.clear();
+    for buf in &scratch.parts { scratch.merge.extend_from_slice(buf); }
+    scratch.merge.sort_by_key(|&(k, _)| k);                  // 分区升序 + OrderKey 全局全序
+    // 阶段 5 串行：按 merge 顺序做唯一写入
+}
+```
+
+复杂度：`O(N/P)` 墙钟 + `O(N log N)` 合并（可按分桶计数排序降到 `O(N)`）。来源：`17-project-alice:src/gamestate/system_state.cpp:4957`（并行算 buffer → 串行 apply）、`:5135`（`parallel_invoke` 只包只读/块内阶段）；`23-thrive:src/microbe_stage/MicrobeWorldSimulation.generated.cs:11`（`SimpleBarrier(2)` 时间槽）；`02-gaia-maker:src/planet/heat_transfer.rs:101`（双缓冲 `swap`）。测试门禁：`replay --compare-threads 1,8` 同种子同命令 2,000 tick 哈希一致（草案 02 §5；专题 12 §S7）。`prototype-results` 用“并行 CA 与串行全量逐字节一致”在 2/4/8/20 线程下全部 PASS，证明该模型在纯局部规则下可行（【实测·sim-core】[依据: `prototype-results.md`]）。
+
+### 6.4 并行扩展实测与拐点
+
+| 基准项 | 规模 | 实测（中位） | 加速/备注 | 戳 |
+|---|---|---:|---|---|
+| CA 串行·全量·动态期 | 1024² / 2048² | 1.79 / 7.74 ms/tick | 1.71 / 1.85 ns/格；2048² 约等于 8 ms 大档预算的 96% | 【实测·sim-core】 |
+| CA 串行·脏块跳过·动态期 | 1024² / 2048² | 0.408 / 0.982 ms | 活跃块 15.7% / 8.3%；较全量 4.3× / 8.3× | 【实测·sim-core】 |
+| CA 串行·完全静止后 | 1024² / 2048² | 2.1 / 8.1 µs | 活跃块 0；约 800×；沉降 666 / 1301 tick | 【实测·sim-core】 |
+| CA 串行·局部笔刷 | 1024² / 2048² | 0.080 / 0.124 ms | 活跃块 3.8% / 1.3%；24.5× / 57.4× | 【实测·sim-core】 |
+| CA 串行·顶部持续降雨 | 1024² / 2048² | 0.773 / 1.54 ms | 活跃块 29.3% / 14.6%；仅 2.6× / 4.8× | 【实测·sim-core】 |
+| 并行 CA·全量 | 1024² / 2048² | 2/4/8/20 线程：1.60×/2.77–3.02×/4.65–5.25×/6.38–6.89×；逐字节一致 | 8 线程是拐点；20 线程受 E 核与内存带宽限制 | 【实测·sim-core】 |
+| 并行 CA + 脏块跳过（8 线程，降雨） | 1024² / 2048² | 0.405 / 0.752 ms | 较串行跳过仅 1.9× / 2.05×（工作量 <0.3 ms 时 rayon 调度开销占比高） | 【实测·sim-core】 |
+
+**三条工程结论**：① 全图精算不可行（2048² 单环境一项吃满 8 ms 整步预算），必须“活跃块精算 + 远区积分”，且 1024² 环境阶段 0.30 ms 预算要求活跃块 ≤ ~10%（局部笔刷 39 块 → 0.080 ms；161 块 → 0.41 ms）【实测·sim-core】；② **工作量 <约 0.3 ms 的阶段不要并行**，串行或合并进一个并行批次（专题 11 冲突 2；`prototype-results` 结论 2）；③ 动态负载分布（持续降雨）下脏块收益有限，需配合分频/降频与规则改写（静态方向偏好）`[待验证]`。这些数字来自有 50% 背景负载的开发机微基准，**不得直接当验收证据**；正式基线须空闲机复测（`prototype-results` [待验证] 末条）。
+
+### 6.5 并行禁止清单与反例实录
+
+1. **并行闭包共享可变数据（写-写竞争）**：`05-stella-dei` 的 `newTemp[neighbourIndex] += temperatureGain`、`newWaterMass[target[i]] += transmitted[i]`、`vegetation[neighbour]` 读改写无同步（`05-stella-dei:src/simulation/planet.zig:791`、`:1373`；静态确证，未运行复现）；`02-gaia-maker` 并行闭包内 `get_rng()` 导致逐格随机不可复现（`02-gaia-maker:src/planet/biome.rs:196`）。
+2. **主线程读、后台线程写同一 Map**：`12-mindustry` `ControlPathfinder.fields` + `catch(Exception ignored)`（`ControlPathfinder.java:126-130`、`:1205-1210`）。
+3. **把“后台切片”放工作线程写世界**：裁决 C-06 禁止；重系统一律同模拟线程跨帧状态机（`AtmosphereSystem.Processing.cs:620` 正例）。
+4. **墙钟预算决定结果**（见 §4.4 表）：只能用于不参与裁决的展示/遥测（`13-性能工程与基准.md` 的 8 ms 每帧预算只用于“每帧最多跑几步”，不得决定单步内部结果）。
+5. **并行浮点归约 / 并行抽全局随机 / 并行新建 RNG**：均破坏确定性；用无状态 `hash(seed, sys, id, tick, salt)` + 定点/整数账本。
+6. **后台线程创建/销毁 GPU 资源**：`08-dwarfcorp` 反例；工作线程只产 CPU 数组，主线程上传（术语 T145）。
+7. **`HashMap` 迭代顺序进入裁决**：`FxHashMap` 只用于“按 key 查、不迭代”；需要顺序用 `BTreeMap` 或排序 `Vec`；`ahash/foldhash` 默认种子跨版本/平台会变，不进顺序敏感处（`ext-research-sim-foundations-SUMMARY.md` 结论 7/9）。
+8. **无界队列/请求风暴**：寻路/工单/网络请求全部有界：每 tick 固定请求数、每实体在途 ≤1、退避 5–60、失败也进冷却（研究稿 §4.9；`19-citybound` `AsyncCounter` 无超时、`18-cataclysm-dda` `move_hordes` 无节流为反例）。
+
+---
+
+## 7. SIMD、缓存与数值确定性
+
+### 7.1 SoA 对齐与自动向量化优先
+
+- **先让编译器自动向量化**：热列连续、对齐、简单循环（无分支、无别名）；`#[inline]` 与 `target_feature` 只在一轮 profile 之后加。参考 `05-stella-dei` 用 `VECTOR_SIZE = std.simd.suggestVectorLength(f32) orelse 4` + `@Vector`/`@splat`/`@select`/`@reduce`（`05-stella-dei:src/simulation/planet.zig:25`），但有“尾部标量段漏最后 2 点”“分块起点不满足 `@alignCast`”的工程坑；`23-thrive` 云扩散用 AVX2 `Vector256` 并在边缘退回标量（`23-thrive:src/microbe_stage/CompoundCloudPlane.cs:934`）；`20-powder-toy` 不写 intrinsics，靠编译选项；`17-project-alice` 用 schema 连续 id 块 + 向量宽度模板同时走标量与向量路径。
+- **对齐与尾部**：SIMD 的 bug 主要在对齐与尾部处理；写黄金对拍测试（标量 vs 向量路径、逐元素比特相等）。
+- **发布构建禁 `-C target-cpu=native`**：它改变代码生成并引入 CPU 特性差异；需要跨平台一致时只允许 baseline 特性集。
+
+### 7.2 浮点白名单与确定性分级（L1 / L2 / L3）
+
+裁决 D-02 采纳专题 12 的三级分级：
+
+| 级别 | 承诺 | 适用 | 措施 |
+|---|---|---|---|
+| **L1（首版硬门禁）** | 同构建 × 同平台 × 同种子 × 同命令 × 同线程数（及同 `data_hash`）→ 逐字节一致 | 单机读档继续、同机回放、CI 回归、调试 | 固定步长、稳定 ID/`OrderKey`、无状态哈希、禁 `HashMap::iter`、禁墙钟、计数分配器；`world_hash` 只覆盖规范化整数/定点/事实列，不对裸 `f32` 位模式哈希 |
+| **L2（M13 选项）** | 跨平台/跨构建逻辑一致或逐字节一致 | 跨平台回放分享、跨平台联机 | 自研/钉版 `libm 0.2.16` 或查表 `sqrt/sin/cos/acos/exp/pow`；双实例夹具；`build_hash` 与 `content_hash` 入档并告警 |
+| **L3（仅供热点）** | 全定点化（坐标子格、概率 Q12、分数千分比） | 仅当联机锁步/哈希对比失败时对概率、坐标、弹道等热点启用 | 编译期开关；表版本入 `data_hash`；对照 f64 黄金用例 |
+
+**浮点白名单（写进 00 总纲/12 章）**：`wb_sim/wb_path/wb_world` 的裁决与哈希路径禁止 `f32/f64` 的 `powf/exp/ln/sin/cos/atan2/normalized` 与浮点比较；允许：① `wb_app/wb_render` 的插值、相机、动画；② `wb_sim` 输出给视图的派生 `pos_f32`（由整数状态算出、不入 `world_hash`）。原因：Rust `std` 对 `sin/cos/tan/exp/ln/powf/atan2/hypot` 等逐项标注精度未指定、随平台/版本/甚至同一执行内变化（`ext-research-sim-foundations-SUMMARY.md` 结论 7）；超越函数用查表（1024 项 `i16` + 线性插值）或钉版 `libm`；CI 用 `clippy::disallowed_methods` 或 `rg` 白名单扫描。专题 12 已用 `#![deny(clippy::disallowed_methods)]` 禁 `HashMap::iter`。
+
+**RNG**：默认无状态 `stream(seed, SystemId, entity_or_cell, tick, salt, ctr)`（SplitMix64 派生；`ctr` 为同一 `(sys, entity, tick)` 多次调用时的单调计数器并随实体入档）；只有全局事件流用一条显式入档的 `RngStream`；并行闭包禁止新建 RNG；「先判条件再取随机」与「失败也进冷却」；遍历一律稳定 ID 升序。实测：PCG32 1.12 ns/u32、xoshiro256** 0.96 ns/u32、无状态 SplitMix64 单次约 2–3 ns（【实测·sim-core】+ `[推断]`），2000 实体/万级事件规模可忽略（`prototype-results` 结论 6）。
+
+### 7.3 状态哈希与审计
+
+- **StateHash 折**：按规范清单对整数/定点列与事实列做 blake3/CRC（避开逐字节 FNV-1a——`prototype-results` 实测 5.6 MB 存档逐字节 FNV-1a 校验单占 5.52 ms，占总编码 5.50 ms+ 的约 80%；纯列编码 1.22 ms、解码 1.38 ms【实测·sim-core】）。分部件哈希 `PartsHash{tick, roster, fauna, custody, jobs, realms, terrain, rng}` 用于失步定位（专题 14 M2）。
+- **哈希覆盖范围显式声明**：`world_hash` 覆盖规则事实与权威状态；`NarrativeLog` 不进 `world_hash` 但进存档段；`ExternalInput`（LLM/录制）进回放包不进哈希（专题 17/14）。
+- **周期采样**：每 50 tick 或每 20 tick 取一次 `world_hash`（可调）；bench 另记录 `hash_ms` 防止哈希本身超预算【设计】。
+
+---
+
+## 8. GPU 边界：仅视觉层，CPU 权威
+
+### 8.1 裁决与理由
+
+裁决 A-02 与 D-03 写明：**GPU 仅做视觉层（水波/粒子/光照），不做权威 CA**；主世界不做像素落沙，元素层是稀疏瓦片拓扑覆盖层（`wb_world::elem`，4 B/格、仅活跃 32×32 块，4 KiB/块）；CPU 顺序确定型 CA + 稀疏元素覆盖层是权威，火/水以 `state`/`water` 为权威，元素层经 `HeatSources`/`water`/`Burns` 三个受控接口与主世界交互（专题 03 冲突 1/7；专题 11 C8）。
+
+理由（三条独立证据）：① **可存档/可回放/可查询**：GPU 纹理状态难存档、难查询、难回放；`22-sands-of-rust` 的状态只在 GPU 纹理里、无 `readPixels`、无存档（`22-sands-of-rust:shaders/compute.frag:72`），且 CPU 参考实现（`src/field.rs:40-61`，两相位）与 GPU（四相位）已漂移；② **确定性**：跨 GPU 浮点/驱动差异不可控，`24-alien` 的随机表来自主机 `rand()` 不可复现（`24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:104-132`），每 tick ≥3 次主机同步（`SimulationKernelsService.cu:83`、`:198`）；③ **规模收益边界**：GPU 强在“每格独立/规则统一/高算术强度”，弱在主机同步墙、回读延迟、随机访问、小规模同步；《新世界盒》主世界是“网格 + 元素 + 个体 + 文明”，权威查询与历史密度优先，GPU 吞吐优势换不来确定性/存档/联机的收益。
+
+### 8.2 GPU 能做什么 / 不能做什么
+
+| 可以做（视觉层） | 不可以做（权威/存档/裁决） |
+|---|---|
+| 2D 渲染：分块瓦片 mesh、精灵实例化、图集、y 排序、相机缩放（自研像素相机 ~150 行或 `wb_render`） | 权威 CA/流体/化学反应/火蔓延/水分扩散/实体 AI/寻路 |
+| 2D 光照：单 pass、1/4 分辨率累加、昼夜调色板、窗灯/火光、≤可见动态光上限（如 64/128 盏） | 决定哪一格着火/结冰/相变、决定元素守恒账本、决定掉落/伤害 |
+| 视觉粒子/烟/蒸汽/水波表面/热浪/雨雪（由 CPU 权威状态推导；不参与规则） | 作为状态真源被读回进入 `world_hash` 或存档；GPU 回读结果只做视觉反馈 |
+| 覆盖层/数据视图（政治、温度、湿度，烘焙调色板纹理，按需重建） | 覆盖层反写规则数据；每帧重建整张覆盖层（应节流烘焙） |
+| 表现插值、动画、UI 合成 | 用 GPU 结果驱动寻路/碰撞/射程判定 |
+
+### 8.3 视觉层架构与带宽估算
+
+```
+CPU（权威）:  chunk 热层 / 元素活跃块 / 实体位置 / 天气参数 / FxEvent
+   │ 上传（仅活跃块变化或每 N tick）: 定长字节缓冲/纹理（u8/u16 或 storage buffer）
+   ▼
+GPU（视觉派生）: 2D 渲染 pass / 光照 1/4 分辨率 / 视觉粒子（可选 ping-pong / 四相位 BCA）
+   │ 每帧至多 1 次异步回读（PBO + fenceSync / mapAsync），延迟 1 帧；回读仅视觉
+   ▼
+表现层（渲染 / DataView）；不进入裁决、不进 world_hash
+```
+
+- **上传路径**：CPU 每 tick/每 N tick 只上传活跃块或脏块的定长缓冲；渲染侧按 32×32（或 30×30）分块缓存合并 mesh（共享角点、不逐格四边形，`12-mindustry:core/src/mindustry/graphics/FloorRenderer.java:37` 的 30×30 `ChunkMesh` 与 `LightRenderer.scaling = 4`）；精灵用紧凑 48 B/实例（`ext-research-rendering-animation-SUMMARY.md`：Bevy 内置 `SpriteInstance` 80 B/实例、20k 精灵 1.6 MB/帧 vs 紧凑 48 B 的 0.96 MB/帧；`bevy_light_2d` 仅作参考：82 点光/128 遮挡/48 步，无法线/昼夜/季节，光照自研）。
+- **回读**：若做视觉流体/粒子（如 GPU 视觉层），每帧至多 1 次异步回读，延迟 1 帧（`21-sandspiel:js/fluid.js:802` 的 PBO+fenceSync；WebGL1 退同步）；结果只做视觉反馈。**禁止**每 tick 同步等待 GPU。
+- **带宽估算**：`22-sands-of-rust` 的 800×450 BCA 估算约 178 MB/帧 ≈ 10.7 GB/s@60fps【报告估算】（`reports/22-sands-of-rust/REPORT.md` 算术估算）——对桌面 GPU 属轻载，但说明 GPU 模拟的“每帧状态纹理流量”是实打实的固定成本；`24-alien` 的主随机表 128 MiB + 次表 4 MiB 是固定底座【代码事实】。“每世界实例”的 GPU 固定成本必须计入内存预算，不能按“GPU 显存大”忽略。
+- **可重建性**：GPU 侧的视觉状态必须能从 CPU 权威状态在 ≤1 帧/若干净重建；存档只存 CPU 权威；测试必须包含“关闭 GPU 视觉层后仍可正确存档/回放/跑基准”。
+
+### 8.4 渲染预算与主线程上传
+
+| 指标 | 高 | 中 | 低 |
+|---|---:|---:|---:|
+| draw call | ≤40 | ≤30 | ≤20 |
+| 纹理内存（显存） | ≤64 MiB | ≤48 MiB | ≤32 MiB |
+| 可见地形块 mesh | ≤80（40 以上逐步降档） | ≤48 | ≤24 |
+| 精灵实例 | ≤6,000 | ≤4,000 | ≤2,000 |
+| 快照同步 | ≤1.5 ms | ≤1.5 ms | ≤1.5 ms |
+| UI 布局 | ≤1 ms（仅变更时） | 同左 | 同左 |
+
+（以上沿用草案 13 §7/专题 11 §P6；为初始设计值，待 `prototype/render-demo` 基准 B1–B12 与 `PERF_BUDGET.md` 回填【设计】。）自动降档只改视觉项（P95 > 预算 ×1.25 持续 3 秒降一档），**不改模拟精度/活跃块/分频**；渲染 LOD 三档只影响画面。网格/瓦片选型：保留自研 32×32 分块 mesh；`bevy_ecs_tilemap`/内置 `TilemapChunk` 作对照；`bevy_pixel_camera` 停更于 0.13，改自研像素相机约 150 行；Bevy 版本按裁决 D-03 选 0.20.1（未动工）或锁 `=0.18.1`（已动工），均须锁生态版本（`ext-research-rendering-animation-SUMMARY.md`）。
+
+### 8.5 独立 GPU 模式（落沙小游戏/微观演化盘）的准入条件
+
+若未来做独立玩法模式（像素落沙沙盒或微观演化盘），它必须是**独立 crate、独立存档、独立确定性口径**：WebGPU/wgpu compute + 整数 ID 纹理/storage buffer（不学 `22` 的浮点相等匹配与常量 512 循环）+ 乒乓 FBO + 定长 4–16 B/格；配 CPU 参考实现与逐格黄金对拍（两份实现共享同一规则/相位表，防“CPU 两相位 vs GPU 四相位”漂移）；每 tick 至多一次异步回读。它不得污染主世界存档与主循环（A-02 重访信号；`prototype-results` 亦建议“仅视觉/演示”）。
+
+### 8.6 反例清单
+
+- `05-stella-dei` 模拟代码内嵌 GL 调用导致无法无头运行（专题 04 反例；另见 `src/simulation/planet.zig:468-470` 上传与模拟并发被注释合理化）。
+- `22-sands-of-rust` 浮点 `timeStep mod 4` 在尾数约 2²⁴ 帧后失真 `[推断]`；CPU/GPU 相位漂移（`src/field.rs:40-61` vs `shaders/compute.frag:72-122`）。
+- `21-sandspiel` 的 RG16F 按 RGBA 上传导致 `INVALID_OPERATION` 隐患；`reset()` 不重置 `sync`；存档不保存 `winds/burns/rng/generation`（`21-sandspiel:crate/src/lib.rs:28-44`、`:180-186`、`:201-208`）。
+- `24-alien` 禁止把 GPU 当权威或随意重捕获：设备驻留数组描述符让扩容只改设备指针而不重捕获；GC 动态分支被排除在图外（`CudaGraphConfig` 思想可借，GPU 权威不可借）。
+- `08-dwarfcorp` 后台线程直接 `Rebuild(GraphicsDevice)`（`ChunkManager.cs:178`、`VoxelChunk.cs:105-127`）。
+
+---
+
+## 9. 网络同步、预测与回滚的架构位置
+
+### 9.1 路线与裁决（D-04）
+
+- **P0–P1 单机确定性**：只做固定步长 + 命令日志 + 周期 StateHash + 回放；`net.enabled=false` 恒关。
+- **P2 默认“主机排序的确定性合作锁步”**：客户端只发**意图**（`IntentEnvelope{client, client_seq, sent_tick, epoch, op}`）→ 排序者（房主或 `wb_headless serve` 无头排序者）校验并赋 `seq` 与 `commit_tick = host_tick + D`（`D = 2` tick，取 `max(host_tick + D, min_commit_tick)`）→ 广播 `CommandBatch` → 各端同 `step_world` 重算。
+- **断线/中途加入**：`wb_save` 全量快照 + `SnapshotMark{transferId, epoch}` + 独立快照 lane（48 KiB 分块，每 tick ≤2 块）+ 实时消息缓冲（上限 50,000、超时 120 s）+ 加载后按序重放 + **`Epoch: u64` 门控**（不匹配即丢弃，未加载前 `applied_epoch=0` 不应用任何消息）；快照走 `wb_save::load` 到临时 `World`，全部校验通过再 `mem::swap`，接收端校验 `total_bytes ≤ 512 MiB`。
+- **状态同步/权威主机镜像**：只作备选（Mod 非确定房间、观战/大观众），走 `Authority` 角色切换；**不做 P2P、不做客户端预测回滚**。修正：`12-mindustry` 不是锁步（服务端权威快照 + 输入校验 + 插值 + 尽力种子同步）；`34-worldbox-multiplayer` 是权威主机镜像。
+
+### 9.2 锁步对内核的接口要求（本册关心的部分）
+
+| 要求 | 具体口径 | 出处/锚点 |
+|---|---|---|
+| 命令模型扩展 | `Command` 增 `seq/commit_tick/issuer`；`CommandKind::{Player, Mod, Narrative, Net}` + `Control`；`Phase::Command` 只接受 `commit_tick == 当前 tick && seq == last_seq + 1`，缺口请求补发；单机 `Authority::is_solo()` 走同一分支 | 专题 14 M1；`13-widelands:src/network/gamehost.cc:706-721` |
+| 确定性预算 | 一切影响状态的切片按固定工作量，完成 tick 与机器无关（卡片 R9）——否则同样第 N tick 两端状态不同 | 专题 11 冲突 5；研究稿 §3.3 |
+| LOD 锁定 | 每实体更新率/LOD 档位由逻辑规则固定或随存档保存，不从渲染相机推导；回放/联机锁定同一档位 | 裁决 C-03 |
+| 积分等价 | 活跃块积分与逐步精算等价（D12-08），否则不得在联机/回放启用 | 裁决 D-02 |
+| 状态哈希与取证 | `PartsHash` 分部件 + `SyncRing`（64 tick 命令 seq/事实摘要环）+ `.wbd` 证据包（meta/save_prev/commands/hash_reports/sync_ring/perf）；失配默认只重同步失步端（`pause_on_desync=false` 仅调试/赛事开） | 专题 14 C5/C6/M2；`13-widelands:src/network/gamehost.cc:2105-2180` |
+| 内容/规则握手 | `content_hash/rule_hash`（含影响模拟的字段值）+ `API_VERSION`；版本不符拒绝；命令每类消息声明 min/max 长度 | 专题 14 M5/避坑 8 |
+| 回放同源 | 回放 = 初始存档 + RNG/种子 + 命令日志 + 外部输入录制；联机 = 同一命令日志 + 周期哈希；重连 = 同一存档字节 | 专题 14 C13；`13-widelands:src/logic/replay.cc:53-56` |
+| 时间控制 | 倍速/暂停/单步只有排序者能发（作为命令）；`commit_tick` 按 tick 而非墙钟定时；慢端弹性追赶/等齐不改规则与哈希 | 专题 14 C9；`17-project-alice:src/network/network_containers.hpp:53-65` |
+
+### 9.3 为什么不做预测回滚
+
+SS14 的预测回滚是为高频动作游戏设计：共享逻辑两端跑 + `_pendingInputs` 重放 + `ResetPredictedEntities` 回滚被预测改过的组件 + `ComponentHandleState` 幂等恢复（`14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637`、`:704`）。它要求所有可预测状态可序列化且回滚幂等，成本极高；上帝模拟的操作是低频、全局、可等待的（放灾难、画地形、调时间），本地用笔刷/光标预览即可（专题 14 C11）。“同步全局随机种子当确定性”也不可靠（`12-mindustry:core/src/mindustry/core/NetClient.java:630-633` 源码注释自认 “far from a guarantee”），内核从第一天就用无状态派生随机流。状态同步若启用，需同时具备脏组件+字段增量、PVS/距离降频与客户端插值（`14-space-station-14:RobustToolbox/Robust.Shared/CVars.cs:287-300`；`16-veloren:server/src/sys/entity_sync.rs:246-298`；`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:131-231`），属于 P3 级工程，不提前做。
+
+### 9.4 失步证据包与验收
+
+- `.wbd` 证据包字段：`meta.json`（构建哈希、内容哈希、规则哈希、主机信息）、`save_prev`、`commands`（最近 N tick）、`hash_reports`（分部件哈希）、`sync_ring`、`perf`（阶段 P95/活跃块/alloc）。
+- 验收门：进程内双实例 10,000 tick 每 50 tick 哈希一致；`wb_headless replay --compare`；`--compare-threads 1,8`；同种子跨“全图常热 vs 默认热块 + 镜头移动”D9 不变性；分批 1/2/5 与逐步一致；槽位交换/意图逆序不改变裁决（专题 12 §M8/专题 14 M3）。
+
+---
+
+<!--PART5-->

@@ -29,17 +29,6 @@ pub fn count(diags: &[Diag]) -> Stats {
     s
 }
 
-fn ref_err(diags: &mut Vec<Diag>, code: &'static str, file: &str, entry: &str, path: &str, what: &str, value: &str, keys: impl Iterator<Item = impl AsRef<str>>, reg_hint: &str) {
-    let keys: Vec<&str> = keys.map(|s| s.as_ref().to_string()).collect::<Vec<_>>().leak().iter().map(|s| s.as_str()).collect();
-    let mut d = Diag::error(code, file, Some(entry), path, format!("未知{what} `{value}`"));
-    if let Some(n) = nearest(value, keys.iter().copied()) {
-        d = d.with_suggestion(format!("是否想写 `{n}`？"));
-    } else {
-        d = d.with_suggestion(reg_hint.to_string());
-    }
-    diags.push(d);
-}
-
 impl<'a> CheckCtx<'a> {
     fn check_in(&self, diags: &mut Vec<Diag>, code: &'static str, file: &str, entry: &str, path: &str, what: &str, value: &str, table: &HashMap<String, u16>, reg_hint: &str) -> bool {
         if table.contains_key(value) {
@@ -756,10 +745,10 @@ pub fn validate_condition(c: &Condition, path: &str, ctx: &CheckCtx, f: &str, e:
             }
         }
         Condition::Not(inner) => {
-            if matches!(**inner, Condition::Not(_)) {
+            if matches!(inner.as_ref(), Condition::Not(_)) {
                 err(diags, "E-RULE-DOUBLE-NEG", f, e, &p, "禁止 Not(Not(...)) 双重否定", Some("§3.6 静态校验：展开为肯定条件"));
             }
-            if matches!(**inner, Condition::True | Condition::False) {
+            if matches!(inner.as_ref(), Condition::True | Condition::False) {
                 err(diags, "E-RULE-CONST", f, e, &p, "Not(True/False) 是恒假/恒真条件", Some("删掉恒真/恒假分支"));
             }
             validate_condition(inner, &p, ctx, f, e, diags);
@@ -773,9 +762,27 @@ pub fn validate_condition(c: &Condition, path: &str, ctx: &CheckCtx, f: &str, e:
         Condition::Trait(t) => {
             ctx.trait_(diags, f, e, &p, t);
         }
-        Condition::Hunger(cmp) | Condition::HungerOf(_, cmp) | Condition::Energy(cmp) | Condition::HealthPct(cmp) | Condition::Age(cmp) | Condition::Depth(cmp) | Condition::PackSize(cmp) | Condition::Dist(_, cmp) => {
+        Condition::Hunger(cmp) | Condition::HungerOf(_, cmp) | Condition::Energy(cmp) | Condition::HealthPct(cmp) | Condition::Age(cmp) => {
             if !cmp.value().in_01() {
-                err(diags, "E-RANGE", f, e, &p, format!("比较阈值 {} 超出 [0, 1]（Q12 写法，如 0.30）", cmp.value()), Some("统计量/距离阈值统一用 0..=1 的小数；距离 9 格写 9.0"));
+                err(diags, "E-RANGE", f, e, &p, format!("比较阈值 {} 超出 [0, 1]（Q12 小数，如 0.30）", cmp.value()), Some("统计量统一用 0..=1 的小数"));
+            }
+        }
+        Condition::Dist(_, cmp) => {
+            let v = cmp.value();
+            if v.0 < 0 || v.0 > 64 * 4096 {
+                err(diags, "E-RANGE", f, e, &p, format!("距离阈值 {v} 超出 [0, 64] 格"), Some("距离以格为单位写小数，如 Dist(Other, Le(9.0))"));
+            }
+        }
+        Condition::Depth(cmp) => {
+            let v = cmp.value();
+            if v.0 < 0 || v.0 > 1000 * 4096 {
+                err(diags, "E-RANGE", f, e, &p, format!("深度阈值 {v} 超出 [0, 1000]"), Some("Depth(Ge(8.0)) 表示深度 ≥ 8"));
+            }
+        }
+        Condition::PackSize(cmp) => {
+            let v = cmp.value();
+            if v.0 < 0 || v.0 > 100 * 4096 {
+                err(diags, "E-RANGE", f, e, &p, format!("群规模阈值 {v} 超出 [0, 100] 只"), Some("数量直接写整数，如 PackSize(Ge(2)) = 至少 2 只"));
             }
         }
         Condition::Altitude(a, b) => {
@@ -898,8 +905,17 @@ pub fn validate_effect(ef: &Effect, path: &str, ctx: &CheckCtx, f: &str, e: &str
                 err(diags, "E-RANGE", f, e, &p, format!("Teleport 半径 {r} 超出 1..=32"), None);
             }
         }
-        Effect::Spawn(sp, count, radius) | Effect::SpawnCorpseVariantCheck(sp, count, radius) => {
-            let _ = (sp, count, radius);
+        Effect::Spawn(sp, count, radius) => {
+            ctx.species_ref(diags, f, e, &p, sp);
+            if *count == 0 || *count > 64 {
+                err(diags, "E-RANGE", f, e, &p, format!("Spawn 数量 {count} 超出 1..=64"), None);
+            }
+            if *radius > 16 {
+                err(diags, "E-RANGE", f, e, &p, format!("Spawn 半径 {radius} 超出 0..=16"), None);
+            }
+        }
+        Effect::SpawnCorpseVariant(tag, _) => {
+            ctx.tag(diags, f, e, &p, tag);
         }
         Effect::Summon(sp, count) => {
             ctx.species_ref(diags, f, e, &p, sp);

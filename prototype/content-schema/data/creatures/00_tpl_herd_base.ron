@@ -1,0 +1,11 @@
+// 抽象模板：群居食草动物（LOD1 群代理），继承 tpl_grazer_base 并覆盖群聚/感知。
+CreatureDef(
+  id: "tpl_herd_base",
+  abstract: true,
+  extends: ["tpl_grazer_base"],
+  tags: ["herd", "prey"],
+  lod_class: Herd,
+  hp: 60,
+  social: (group: Herd, group_size: (4, 12), cohesion: 1200, separation: 1800, alignment: 900, territorial: false, fear_range: 8, leader: true),
+  perception: (sight_cells: 8, hearing_cells: 7, night_sight: 0.5, smell: 0.4, stealth: 0.1, eye_height: 0.6, senses_layers: [Ground]),
+)

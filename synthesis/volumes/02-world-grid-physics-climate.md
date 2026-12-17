@@ -25,7 +25,7 @@
 
 关键约定全部沿用主进程已裁决项：① A-01/D-01 的 16 B 热层注册表（12 字段含 `resource`；`state` 为火/冰唯一权威，`flags` 去火/冰位；`recover/grazed` 入暖层；`shadow/river_flow` 派生不入热层；`flow_dir` 低 5 位流量等级、`level=0` 即无下游，禁用 `8<<5` 溢出写法）；② A-02 稀疏元素覆盖层（4 B/格 × 活跃 32×32 块 = 4 KiB/块，1024² 全活跃最坏 4 MiB、典型 < 0.2 MiB，火/水仍以 `Burns`/`water` 为权威）；③ A-03 尺度换算 `p = v(m/s)/40`（水 2 m/s→1/20、熔岩 0.5 m/s→1/80、烟 3 m/s→1/13）；④ D-02 确定性 L1 同构建同平台逐字节一致（硬门禁）、L2 跨平台/跨构建、L3 全定点仅热点；⑤ D-07 群系“后者覆盖”事实（songs-of-foss 有序表最后匹配生效、`rocky-wasteland` 必须首位）与自研显式 `priority` + 命中即 `break` + 兜底；⑥ D-08 轻物理 + 数据表（26 无雨影、05 温室量纲错 10⁹、02 无风带/洋流）；⑦ D-10 性能数字以 `PERF_BUDGET.md` 为唯一来源——该文件截至本册尚未落盘，本册先引 `prototype-results.md`：1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占 8 ms 整步预算 96%）、脏块跳过 0.08–0.98 ms、8 线程 4.65–5.25×，均带硬件与负载注记。
 
-首要动作：冻结字段注册表与 `size_of` 断言；落盘 `worldgen.ron / climate.ron / biomes.ron / ecology.ron / gridphysics.ron / reactions.ron`；实现固定步表管线与阶段热图/金值；统一 `sweep_line` 与 `WorldMap::edit + rehydro`；实现稀疏元素层与活跃块固定工作量预算；渲染/覆盖层只读快照。6 条开放项见 §11，其中网格物理预算（13 章 `environment` 0.30 ms 未含 2b）、粗格空气场分辨率与 `state` 高 4 位用途需主进程裁决。
+首要动作：冻结字段注册表与 `size_of` 断言；落盘 `worldgen.ron / climate.ron / biomes.ron / ecology.ron / gridphysics.ron / reactions.ron`；实现固定步表管线与阶段热图/金值；统一 `sweep_line` 与 `WorldMap::edit + rehydro`；实现稀疏元素层与活跃块固定工作量预算；渲染/覆盖层只读快照。8 条开放项见 §11，其中网格物理预算（13 章 `environment` 0.30 ms 未含 2b）、粗格空气场分辨率与 `state` 高 4 位用途需主进程裁决。
 
 ## 1. 全局约束：常量、每格注册表与确定性口径
 
@@ -570,4 +570,475 @@ each_season(tick % 100 == 0):
 
 **证据锚点（本节）**：`04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`；`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`；`26-worldengine:worldengine/simulations/biome.py:10-116`；`25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156,272-288`；`01-ashfolk:src/simulation/nature/succession.ts:24-32,72-124,180-211`、`src/simulation/nature/fire.ts:304-331,386-401`；`02-gaia-maker:src/planet/biome.rs:194-265`、`src/planet/animal.rs:20,44-120,189-235`、`src/planet/plague.rs:46-95`；`23-thrive:src/auto-evo/MichePopulation.cs:383-445`；`16-veloren:rtsim/src/rule/replenish_resources.rs:11-52`（资源丰度因子 + 轮转回补，P2 可选）。
 
-<!-- VOL02_APPEND -->
+---
+
+## 7. 元胞与网格物理：稀疏元素覆盖层（新增 19 章的核心）
+
+### 7.1 双层权威与桥接契约（A-02 细化）
+
+**定位**：主世界不做像素落沙、不做瓦片级气压、不做全图落沙 CA。04 章的热层（`water`、`state.ice`、`state.fire` + `Burns`、`veg`、`tree`）与气候（`temp`/`moist`）是地形尺度慢变量/大范围现象的**唯一权威**；第 19 章只定义**“可流动/可扩散/可反应的覆盖物质层”**（熔岩、油、酸、毒气、烟、蒸汽、沙/泥、灰、冰、魔力/腐化等）。
+
+| 维度 | tile 层（03/04，热层 16 B） | 元素层（19，稀疏 `ElemChunk`，`wb_world::elem`） |
+|---|---|---|
+| 管什么 | 水深、冰厚、火态、植被、树、`flow_dir`、湿度、基准温度 | 瞬态/局部/移动物质：熔岩、油、酸、毒气、烟、蒸汽、沙泥、灰、冰、魔力/腐化、预热/火花等 |
+| 时间尺度 | tick–年（分频 1/10/100/400） | tick（活跃块每 tick，半活跃 4 tick） |
+| 存储 | `ChunkHot` + 暖层 `EcoDynamic` | `ChunkWarm.elem: Option<Box<ElemChunk>>`（4 B/格，仅活跃 32×32 块） |
+| 权威 | 火/水/冰/植被/树的最终值 | 元素格自身；对 tile 的影响只经桥接函数 |
+| 存档 | 必存 | 只存非空 `ElemChunk` 独立分区（§7.6） |
+| crate 归属 | `wb_world::chunk`（owner 03） | `wb_world::elem`（owner 19，独立模块/独立存档分区） |
+
+**三个受控接口（A-02）**：元素层与主世界只经 `HeatSources`、`water`、`Burns` 三个受控界面交互，外加一个“批量桥接冲刷”函数；**禁止**元素层直接改 `biome/elev/water` 而不经桥接；**禁止** tile 层每 tick 扫描元素层；**禁止**两套水/火各算各的。
+
+桥接规则（写入第 19 章“与 03/04 的契约”，在 CA 提交阶段末尾批量调用，避免写-写竞争）：
+
+1. **元素 → tile（`bridge_to_tile(world, cell, kind, amount)`，去重、按 cell 升序）**：
+   - `Water` 落到格上：若 `water == 0 && 陆` → `water = min(water + amount, 3)`（小水洼，不触发 `rehydro`）；若 `water > 0` → `water = min(water + amount, 255)`；若该格有火 → `state.fire = 0` 并 `Burns.remove(cell)`；元素水量累计超 `merge_threshold = 32` → 合并进 tile 并移除元素（避免双份水）。
+   - `Lava` 接触 `water > 0` 或 `state.ice != 0` → 生成 `Steam` 元素 + 接触格 `water = 0`（或减半）、可选 `elev += 2 dm`（冷却成岩）；相邻可燃格 `state.fire = 1` 并建 `Burns` 条目。
+   - `Ice`/低温 → `state.ice = 1/2`（薄/厚）；`Snow` 元素 → `flags.SNOW`（与 `state.ice` 不同物）。
+   - `Acid` 溶解 `tree/veg` 或可腐蚀群系 → **必须走 `WorldMap::edit(EditKind::SetTree/SetVeg/…)`**（保证 `EditLog`/`revision`/`dirty` 一致，03 §7.1 铁律）。
+   - `Smoke/Steam/Ember` 不直接改 tile；`Ember` 只做火苗/热源（可选 `HeatSources` 增量），tile 级火仍由 `Burns` 管（燃料/留种/恢复）。
+2. **tile → 元素（`spawn_from_tile`，事件驱动，不扫全图）**：`Burns` 熄灭/点燃时按需生成少量 `Smoke`；河/湖水面在 `HeatSources > 60℃` 附近蒸发 → `Steam`；神力笔刷（`Lava/Acid/Sand/Water` 写元素格；`Water` 神力写 tile `water`；`Fire` 神力写 `Burns`）；P1 天气雨滴/雷电 `Spark`。
+3. **禁止**：元素层直接改 `chunk.biome/elev/water`；tile 层每 tick 扫元素层；两套水/火各算各的；元素层写 `world_hash` 之外的派生（`AirField` 不入档、可重建）。
+
+**为什么不让元素层接管全部水**：全图水 CA 每 tick 成本过高（`20-powder-toy` 仅 612×384 像素且单线程 60 FPS 已吃满）；水的 `flow_dir`/`rehydro`/寻路游泳/帆船依赖 tile `water` 与 `flow_dir`（09 章）；存档与 `world_hash` 已把 `water` 纳入热层。元素水只做小股/瞬时（雨滴、蒸汽凝结、破冰溢水），超阈值并入 tile。
+
+### 7.2 数据结构、元素表与 `ElemCell` 编码
+
+```rust
+pub const ELEM_CHUNK: usize = 32;
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ElemCell {             // 4 B/格（A-02）；按列可拆为 4 个 [u8; 1024]
+    pub kind: u8,                 // 0 = Empty；1..=255 元素 id（稳定，禁止改名/改序）
+    pub life: u8,                 // 寿命/倒计时（烟/蒸汽/火苗/酸寿命）；0 = 永久或由表解释
+    pub aux: u8,                  // 朝向/变体/标志（按元素表的 state_semantics 解释，不做 transmute）
+    pub temp_idx: u8,             // 温度 LUT 索引：gridphysics.ron 的 TEMP_LUT[256]（覆盖 −50…1500℃，含熔岩 1200℃）
+}
+pub struct ElemChunk {
+    pub cells: Box<[ElemCell; 1024]>, // 4 KiB 负载
+    pub present: [u64; 16],           // 非空位图：快速跳过/迭代
+    pub moved: [u64; 16],             // 本 tick 已移动/已写位图，每 tick 清零（无回绕）
+}
+pub struct ElemLayer {
+    pub chunks: BTreeMap<ChunkIdx, ElemChunk>, // 稀疏；按 ChunkIdx 升序迭代（确定性）
+    pub backlog_blocks: u32,                   // 本 tick 因预算延后的块数（欠账可见）
+}
+```
+
+- **为何用 LUT 索引温度而不是 `i16`**：A-02 规定 4 B/格；`temp_idx: u8` 查 256 项有符号温度 LUT（`[-50, 1500]℃` 分段，0.5℃ 步长覆盖常温水/油，1–5℃ 步长覆盖高温段）即可覆盖相变阈值 0/100/250/300/700/1200℃，又保持 4 B 负载。蓝图研究的 `ElemChunk` 用 `temp_cx10: i16`（4.125 B/格）作为备选，见 §11 开放项 5。
+- **MVP 元素（10 种，专题 03 裁决）**：`Lava`（高温、慢流、遇水成石/蒸汽）、`Oil`（可燃、浮水）、`Acid`（腐蚀地形/生物、有限寿命）、`PoisonGas`（扩散、伤生物）、`Smoke`（上升、衰减）、`Steam`（上升、冷凝成水）、`Sand/Mud`（粉末、可被水冲）、`Ash`（沉积、肥力）、`Ice`（冻结水面、融化成水）、`Mana/Corruption`（扩散、改变植被/生物，可 Mod 扩展）。**v1 24 元素表（蓝图研究 §4.2，数据表目标；目标 64、`u8` 上限 255）**：`Empty(0), Stone(1), Wall(2), Ice(3), Snow(4), Wood(5), Leaves(6), Ash(7), Sand(8), Soil(9), Gravel(10), Salt(11), Seed(12), Water(13), Lava(14), Oil(15), Acid(16), Mud(17), Steam(18), Smoke(19), Gas(20), Ember(21), Spark(22), Magic(23)`。`Ember` 是短命火苗/热源，不替代 `Burns`。
+- **`ElementDef`（`gridphysics.ron` + `elements.ron`）字段**：`id: u8, name, category: Empty|Solid|Powder|Liquid|Gas|Energy, density: u16（空 0、空气 1、水 1000、沙 1600、熔岩 2500）, speed_mps_x10: u16（→概率门 p=v/40）, dispersion: u8（1–8，水平扩散半径，液体上限 4 格 = 16 m）, viscosity: u8, flammable: u8, heat_conduct: u8（0–255，默认 128，概率门 /250）, heat_capacity: u16, temp_lut_lo/hi: i16, high_temp/high_target, low_temp/low_target（相变阈值+目标）, life_ticks: u16, corrosive: u8, blocks_air: bool, movable: bool, state_semantics: enum, color_ramp: [u8; 4], flags: bitflags（EMITS_LIGHT/BUOYANT/EXPLOSIVE/ACID/STATIC/SEED/MAGIC）`。加载期校验：`id` 唯一、目标存在、`speed_mps ≤ 40`、`dispersion ≤ 4`（液体）、`floor > 0`、flags 合法。
+
+### 7.3 更新顺序与确定性（顺序确定型 CA）
+
+```rust
+// 每 tick，对到期活跃元素块（ChunkIdx 升序；半活跃块每 4 tick；预算游标见 §2.2）
+fn grid_physics_tick(w: &mut World, tick: Tick) {
+    let active = w.elem_active_blocks();                  // 位图/紧凑 Vec<ChunkIdx>；有元素/上 tick 变化/邻场脏/被神力编辑
+    w.air.update_active(&active, tick);                   // Phase 2：粗格场，双缓冲读旧写新后 swap；v1 无
+    for c in w.elem_active_cells_sorted(&active) {        // 1) 过渡：热传导（概率门/整数）+ 阈值相变；变类型后本 tick 不再 update/move
+        w.transition_phase(c, tick);
+    }
+    for c in w.elem_active_cells_sorted(&active) {        // 2) 反应：查 ReactionTable[a] 索引
+        if w.elem[c].kind != Empty { w.react_phase(c, tick); }
+    }
+    w.move_phase(&active, tick);                          // 3) 移动：粉末/液体/气体/能量；x 方向随 tick&1 奇偶翻转
+    w.bridge_flush(tick);                                 // 4) 桥接 tile：批量、去重、按 cell 升序；写 HeatSources/water/Burns/WorldMap::edit
+    w.elem.clear_moved_bits();                            // 5) 清 moved 位图（128 B/块）
+}
+```
+
+- **遍历顺序**：活跃块按 `ChunkIdx` 升序；块内按 `y*32+x` 行主序（或 `present` 位图升序）；同一 tick 内固定 `Transition → React → Move → Bridge`。若保留写戳防重入，用块级 `moved` 位图（无回绕）或 `u32` generation，不用 `21-sandspiel` 的 `u8 clock`（约 128 tick 回绕误跳，专题 03 避坑 7）。
+- **随机**：一律无状态 `hash(world_seed, SystemId::Elem, cell_idx, tick, salt)`；`salt` 枚举 `DIAGONAL=1, REACTION=2, SPREAD=3, LIFE=4, MOVE=5, HEAT=6`。**禁止**用遍历序号/循环计数做随机（`03-worlds:TerrainCell.cs:960-980` 位置哈希思想）。同一 `(x,y,tick,salt)` 在任意活跃集遍历顺序/线程数下同值——这是“活跃集剪枝不改变结果”的前提。
+- **裁决四元组**：元素移动与反应冲突按 `(tick, phase, priority, 稳定ID)` 裁决；同一目标格被多个元素争抢时，先写者成功，后写者重读目标失败则放弃（不覆盖）。
+- **整数核心**：`kind/life/aux/temp_idx`、格坐标、速度档、概率 `num/den` 全部整数；只有与气候 `temp/moist` 或粗格场交互时用查表/整数缩放，`sin/exp` 不进裁决路径。
+- **跨平台**：哈希用固定算法（SplitMix64/wyhash，不用 `std::hash`）；`BTreeMap` 迭代稳定；`HashMap` 可查询不可参与遍历写世界。
+
+### 7.4 尺度换算：速度 → 每 tick 概率门（A-03，范本公式）
+
+**推导**：1 格 = 4 m，1 tick = 0.1 s，故“每 tick 移动 1 格”= 40 m/s。任何扩散/移动规则必须把速度 `v (m/s)` 换算为每 tick 概率 `p = v × 0.1 / 4 = v / 40`（或等价的冷却 `ceil(40/v)` tick 一次）；**任何“每 tick 扩散一格”的写法必须附换算依据**。概率门用 `chance(hash(seed, Elem, cell, tick, salt), 40, v_x10)` 形式（整数）。
+
+| 物质 | 参考流速 `v` | 每 tick 概率 `p` | 说明 |
+|---|---:|---:|---|
+| 水（Water） | 2 m/s | 1/20 | 平地/顺流；顺 `flow_dir` 不额外加速（河由 tile 水文学管） |
+| 油（Oil） | 1 m/s | 1/40 | 浮于水、可燃 |
+| 酸（Acid） | 1.5 m/s | 3/80 | 黏度略高于水 |
+| 熔岩（Lava） | 0.5 m/s | 1/80 | 高黏度；冷却成 Stone |
+| 泥（Mud） | 0.2 m/s | 1/200 | 高黏度 |
+| 烟（Smoke） | 3 m/s | 1/13 | 上升 + 风平流偏置 |
+| 蒸汽（Steam） | 2.5 m/s | 1/16 | 上升；冷凝 <100℃ 为 Water |
+| 毒气（PoisonGas） | 2 m/s | 1/20 | 扩散；伤生物 |
+| 魔力/腐化（Mana） | 0.5 m/s | 1/80 | 可 Mod 扩展 |
+| 火蔓延（tile 级 `Burns`） | 顺风上限约 9.6 m/s | 约 0.24/tick | 范本：`p = 0.08·fuel^1.5·wind_f·slope·(1−moist/255)·(1−grazed/512)`，经 `SPREAD_LUT` 整数化 |
+
+**水平铺展**：液体向左右各尝试 `1..=dispersion` 格（先近后远，仅目标更低或可置换）；`dispersion` 默认：水 5、油 4、酸 4、熔岩 2、泥 1，**上限 4 格（16 m）**（TPT 的 30 格在 4 m 尺度是 120 m，过大）。**粉末**：下方可入 → 落；否则随机先左后右的对角下（45° 堆角）；都不可则静止且移出活跃集直到邻格变化。**气体**：`BUOYANT` 且上方可入 → 上升；否则随机横向/斜向扩散 1 格；受粗格风速 `(vx,vy)` 平流（每 N tick 一次）；`life` 递减。**能量/火苗**：`Ember` 寿命 10–30 tick，每 tick 以 `flammable/255 × LUT(moist)` 概率点燃 4 邻可燃物，对邻格 `heat += 4`，遇水/冰/蒸汽熄灭；`Spark` 寿命 2–5 tick，可点燃 `Gas/Oil`。**不依赖风场的物质**：粉末/液体只做重力 + 密度交换；只有气体/烟/蒸汽/火花读粗格风场（Phase 2），这样气压场成本只在有气体的活跃块发生。
+
+### 7.5 相变表、热传导与反应表（数据化，禁止跨元素硬编码）
+
+**通用相变（4 阈值 + 目标）**：每元素 `high_temp/high_target`、`low_temp/low_target`（可选压力阈值）；`transition_phase` 先比温度再变类型，变类型后本 tick 不再 `update/move`（TPT 语义）。默认阈值（`gridphysics.ron`，物理值为主）：`Water→Ice 0℃`、`Water→Steam 100℃`、`Ice→Water 0℃`、`Lava→Stone 700℃`、`Steam→Water 100℃`、`Oil→Ember 250℃`、`Wood→Ember/Ash 300℃`。v1 不做潜热；相变保留原 `temp_idx`（避免“融冰瞬间升温”跳变）。
+
+**热传导（整数、按热容加权成对通量，守恒）**：
+
+```rust
+fn conduct_pair(ta: i16, ca: u16, tb: i16, cb: u16) -> (i16, i16) {   // 温度单位 0.1℃；ca/cb 为相对热容
+    let diff = ta as i32 - tb as i32;
+    if diff == 0 { return (ta, tb); }
+    let (ka, kb) = (ca as i32, cb as i32);
+    let q = (diff * kb / (ka + kb)) / 4;      // /4 = 每 tick 传导率；a 给 b 的热量按 b 的热容份额加权
+    ((ta as i32 - q) as i16, (tb as i32 + q) as i16)   // 成对修改：a.temp -= q, b.temp += q（能量守恒）
+}
+```
+
+热传导触发可用 `chance(ca, 250)` 概率门（`HeatConduct/250`，`20-powder-toy:src/simulation/Simulation.cpp:2446-2506` 的采样率），但**不采用 TPT 的“8 邻域不同热容一起设成同温”等温化**（非严格守恒；专题 03 避坑 13）。显式扩散稳定条件：4 邻双缓冲 `diff_coeff × dt / Δx² ≤ 0.25`；Phase 2 若需要“熔岩烤热周围/冰面融化扩散”，只在活跃块上做每 4 tick 一次的 4 邻双缓冲整数扩散。**压力修正沸点**（`ctemph -= 2.0·pv`，`Simulation.cpp:2508-2517`）仅在有粗格空气场时启用，v1 用常数阈值。
+
+**反应表（`reactions.ron`）**：
+
+```rust
+pub struct Reaction { pub a: u8, pub b: u8,            // b=0 表示与任意邻格/环境
+    pub result_a: u8, pub result_b: u8, pub prob_permille: u16, pub temp_delta_cx10: i16,
+    pub consume_a: bool, pub consume_b: bool, pub needs_heat_cx10: i16, pub tag: u8 }
+// validate(): id 合法；prob_permille ≤ 1000；不得出现“无限自催化环”（a==result_a && b==result_b && ΔT==0 && prob==1000）；
+//             守恒：产物质量（或声明的 external_pool 记账）≤ 反应物质量
+```
+
+v1 示例（12 条，节选）：`Water + Lava → Stone + Steam（1000‰, ΔT −200）`；`Water + Ember → Steam + Empty（800‰, −50）`；`Water + Ice → Ice（合并，200‰）`；`Steam + Ice/Snow → Water（300‰, +20）`；`Acid + Stone → Empty + Acid（100‰）`；`Acid + Wood/Leaves → Ash + Acid（150‰）`；`Lava + Wood/Leaves/Oil → Ember + Smoke（600‰, +80）`；`Ember + Wood/Leaves/Oil → Ember + Smoke（按 flammable 查表, +40）`；`Ember + Gas → Ember + Smoke（500‰, +100）`；`Spark + Gas/Oil → Ember（900‰, +60）`；`Salt + Water → Saltwater（100‰，v1 可省略→BRACKISH）`；`Seed + Soil+Water → Wood/Leaves（10‰，P1）`。**反面**：`20-powder-toy` 的 `FIRE.cpp:165-320`、`SPRK.cpp:56-150` 在代码里跨元素硬编码配对，新增元素常改 3–5 个文件（`reports/20-powder-toy/REPORT.md:952`）；正面是 `14-space-station-14` 的 `GasReactionPrototype` 按 priority 排序（`Resources/Prototypes/Atmospherics/reactions.yml`）。**守恒账本**：元素层维护 `kind` 计数/质量账本；神力/天气产生的物质走“外部池（ExternalPool）”记账，避免凭空造/灭。
+
+### 7.6 性能预算、降级策略与存档
+
+| 档位 | 单步总预算（草案 13） | 网格物理子预算 `[推断]` | 活跃元素格上限/tick | 活跃粗格单元上限/tick | 备注 |
+|---|---:|---:|---:|---:|---|
+| 512² | 2 ms | 0.25 ms | 32k（12%） | 8k | 全图 262k 格，典型元素 <5% |
+| 1024² | 4 ms | 0.5–0.6 ms（见 §11 开放项 3） | 64k（6%） | 16k | 与 13 §1.4 的 `environment` 0.30 ms 分开计或合并 |
+| 2048² | 8 ms | 1.5 ms | 128k（3%） | 32k | 超上限元素格按块轮转延迟到下一 tick，保持确定性“欠账” |
+| 压力档 2048² | 12 ms | 2.5 ms | 256k | 64k | 尽力档，允许降级 |
+
+- **估算依据**：专题 03 §P8（16 活跃块 ≈ 0.82M 次简单运算 → 0.3–0.8 ms；64 块 ≈ 3.3M 次 → 1.1–3.3 ms；用 `present` 位图跳空格非空率 <20% → 约 0.4 ms；全图 1024 块全活跃 52M 次 → 17–52 ms，必须分帧/降级为 04 解析式）。蓝图研究 §4.10 从 TPT 235k 粒子/16 ms 推算 60–100 ns/粒子、Rust SoA 目标 10–20 ns/格·步 → 64k 格 ≈ 0.6–1.3 ms，因此 0.5–0.6 ms 需“静止格跳过 + 场只算活跃块”同时成立 `[待验证]`。**原型参照**：`【原型实测·sim-core 2026-12-17】` 1024² 全图简单 CA（u8 类型 + u16 能量）1.79 ms/tick、脏块 39 个 0.080 ms、161 个 0.408 ms；2048² 全图 7.74 ms/tick、脏块 342 个 0.982 ms——生产元素层每格更贵，M1 必须用 `wb_headless bench-elem` 回填 `PERF_BUDGET.md`。
+- **降级策略（确定性）**：超过活跃上限时按块轮转（固定 `ChunkIdx` 升序 + 游标），记录 `elem_backlog`（欠账可见，不静默丢更新）；极端全图着火/洪水退回 04 章 `Burns`/`water` 解析式与稀疏表。
+- **内存**：1024² 全活跃最坏 4 MiB（256 B 元数据/块 × 1024 块 = 0.25 MiB），典型 5% 约 0.2 MiB；2048² 最坏 16 MiB；`AirField`（Phase 2）1024² 256²×12 B×2 ≈ 1.5 MiB（CELL=4 口径）。远低于 512 MiB 总预算（`【原型实测·sim-core 2026-12-17】` 10 万实体 SoA 存档编码 1.22 ms / 解码 1.38 ms 的手写列式量级可作为元素层列式编解码的设计参照，避免逐字节 FNV-1a 的 5.52 ms 慢校验）。
+- **存档与哈希**：`ElemChunk` 作独立存档分区（版本号 + 块级存在位图 + 稀疏块，只存非空块）；`AirField`/`HeatField` 不入档（由元素层与气候重建）；`world_hash` 包含元素层非空块（`kind/life/aux/temp_idx` 与 `present/moved` 规范位置零）；读档重建活跃集合与 `moved` 清零。
+
+### 7.7 粗格空气/压力场（Phase 2 可选）与 CPU/GPU 边界
+
+**粗格空气场（TPT 五段式投影，仅 Phase 2）**：常量 `AIR_TSTEPP=0.3, AIR_TSTEPV=0.4, AIR_VADV=0.3, AIR_VLOSS=0.999, AIR_PLOSS=0.9999, vorticityCoeff=0.1, advDistanceMult=0.7, ambientAirTemp=22℃`（`20-powder-toy:src/simulation/Air.cpp:260-330`）。每 2 tick 对活跃粗格块执行：① 3×3 高斯平滑（整数核 `[1,2,1;2,4,2;1,2,1]/16` 近似 `exp(-2(i²+j²))`）；② 散度→压力 `dp = vx[x-1]−vx[x+1]+vy[y-1]−vy[y+1]`，`p = mix(edge_p, p, 0.9999) + dp·0.3·0.5`；③ 压力梯度→速度，`v += d·0.4·0.5`，邻格 `blocks_air` 对应分量清零；④ 远距平流（遇 `blocks_air` 截断）；⑤ 涡量约束；然后双缓冲 `swap`。背景风来自 `ClimateGrid` 的盛行风，粗格场只算局部扰动（爆炸、蒸汽、龙卷风等），无扰动时 ~20 tick 衰减回背景。**分辨率冲突**：专题 03 建议 16×16 瓦片/粗格（64 m，1024²→64×64=4096 格，4 float/格=64 KiB，双缓冲 128 KiB，每 2 tick，成本 <0.1 ms `[推断]`）；蓝图研究用 `CELL=4`（4×4 世界格，1024²→256²）——列为 §11 开放项 2；**本册建议 MVP 不做，Phase 2 从 16×16 瓦片粗格起步**。
+
+**CPU CA vs GPU（证据与裁决）**：
+
+| 方案 | 代表项目与证据 | 优点 | 代价/边界 | 自研裁决 |
+|---|---|---|---|---|
+| CPU 顺序 CA（单线程） | `20-powder-toy` 612×384/235k 粒子/195 元素，固定顺序 + RNG 入快照 + 差分撤销（`Simulation.cpp:2292-2409`、`SnapshotDelta.cpp:5-30`）；`21-sandspiel` 300×300 CPU CA + 写戳 + 奇偶扫描（`crate/src/lib.rs:28-36,180-231`） | 确定性、可存档/撤销/回放、表达力强、可调试 | 全图每 tick O(n)，必须活跃集/分频 | **权威层（v1）** |
+| CPU CA + GPU 流体（混合） | `21-sandspiel` 每格 4 B `Wind` 接口（`velocityOut.glsl:8-15`），回读 1 帧延迟，RG16F 错配隐患；规则里 `Math::random()` 破坏确定性（`species.rs:905,1024,1158`） | 视觉流体质感好 | 两套语义、回读延迟 | 可选视觉层，不参与裁决 |
+| GPU 块 CA（BCA） | `22-sands-of-rust` 2×2 块 + 四相位步进网格 + 规则纹理（`shaders/compute.frag:46-122`、`src/rules.rs:14-61`） | 无写冲突、天然并行、WebGL1 可跑 | WebGL1 规则上限约 255；浮点相等匹配不可靠；无回读/存档；CPU 参考实现已与 GPU 漂移（`src/field.rs:40-61` 两相位 vs GPU 四相位） | **不做权威**；仅可做纯视觉叠加 |
+| 全 GPU 粒子 | `24-alien` ~50 内核固定顺序 + CUDA Graph + 指针数组；随机来自主机 `rand()` 不可复现；无热/压/化学元胞场；GC 主机同步 | 百万级粒子/软体 | 非可复现、状态难存档、硬件门槛 | **不采用**（反例价值大于借鉴） |
+| 瓦片级大气 | `14-space-station-14` LINDA 归档 + `GasMixture`（`AtmosphereSystem.LINDA.cs:11-40`、`GasMixture.cs:18-56`） | 分压/气密/反应最真实 | 9,000 行系统 + 15 TPS + 3 ms 墙钟预算 | 仅基地/地下城子玩法，不进主循环 |
+| 房间级大气 | `10-project-porcupine` 房间泛洪 + 气体字典 + 房间对传热（`AtmosphereComponent.cs:92-120`、`TemperatureDiffusion.cs:228-253`） | 成本低、适合室内 | 拆分/合并分气、销毁用变化中 `TotalGas` 造气等缺陷 | P2 可选，须修正缺陷 |
+
+**GPU 边界（硬规则，采纳主题 11/19 与 INBOX）**：权威状态 CPU；GPU 表示必须可从 CPU 重建；GPU 不持有唯一真相；着色器规则/相位/元素定义与 CPU 共用同一份 RON/生成代码；任何影响玩法/存档的量不在 GPU；验收“关掉 GPU 仍正确存档/回放”。GPU 只做视觉（烟/光/热浪/表面水波/粒子）。
+
+**验收用例（黄金测试）**：① 熔岩遇水 → 石 + 蒸汽 + 水量减少；② 油浮水、点燃后蔓延并生成烟；③ 酸腐蚀沙/木并在寿命尽后消失；④ 毒气在活跃块内扩散、被风吹偏置；⑤ 同种子 2000 tick 两次状态哈希一致；⑥ 单线程 vs 8 线程（渲染/后台）状态哈希一致；⑦ 活跃块休眠后元素静止、唤醒后继续；⑧ 元素层存档往返后逐字节一致；另加 T-WG-18…25（§9.3）。
+
+**证据锚点（本节）**：`20-powder-toy:src/SimulationConfig.h:10-23`、`src/simulation/Simulation.cpp:2292-2409,2411-2506,2508-2517,3727-3758`、`src/simulation/Air.cpp:260-330`、`src/simulation/Element.h:40-46`、`src/simulation/elements/WATR.cpp:30-46`、`src/simulation/elements/FIRE.cpp:304-318`、`src/simulation/SnapshotDelta.cpp:5-30`；`21-sandspiel:crate/src/lib.rs:28-36,94-108,180-231,352-439`、`crate/src/species.rs:905,1024,1158`；`22-sands-of-rust:shaders/compute.frag:46-122,189-226`、`src/field.rs:40-61`、`src/rules.rs:14-61`；`24-alien:source/Engine/Impl/Kernels/ObjectProcessor.cuh:245-262`、`CudaNumberGenerator.cuh:114-130`；`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:11-40`、`Content.Shared/Atmos/GasMixture.cs:18-56`；`10-project-porcupine:Assets/Scripts/Models/Area/AtmosphereComponent.cs:92-120`、`TemperatureDiffusion.cs:228-253`；`01-ashfolk:src/world/cell-set.ts:1-87`、`src/simulation/nature/fire.ts:304-331`；`02-gaia-maker:src/planet/heat_transfer.rs:50-102`；`04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-367,290-294`。
+
+---
+
+## 8. 表现层边界：地形渲染、覆盖层与调试（专题 19 相关节）
+
+### 8.1 从权威字段到画面（模拟—表现分离）
+
+- **硬规则**：模拟内核零引擎依赖、可无头；渲染只读快照/增量帧（`06-rim-rs` 的 `rimworld_sim` 不依赖 Bevy、前端只读 `visual_position()`；`02-gaia-maker` 的 `Planet` 是唯一 Resource；`23-thrive` 否决 Godot 场景树承载玩法；`01-ashfolk` 只读 `WorldMirror`；`20-powder-toy` 只读 `RenderableSimulation` 切片）。反例：`05-stella-dei` 模拟内嵌 GL 无法无头；`10-project-porcupine` 每瓦片一个 GameObject。
+- **L0 地形/水面**：采用自研分块网格（32×32 块，33×33 共享角点 + 顶点色 + 水面子索引），块内 3×3 角块 5 型自动拼接（`02-gaia-maker:src/draw.rs:532-544` 的角点连通性 → 5 种角型）；资产按 `art-baseline-research.md` §4.1 的“推荐 C+E”：26 生境 × 16 dual-grid 角块 = **416 帧** + 水/岸/崖 3 组 blob（约 141 帧）+ 4–6 对高频生境 4 帧过渡（24 帧）≈ **580 帧**（替代按两两配对 1,300 帧的不可行方案；16×16 瓦片、2 px gutter、每帧 ≤8 色）。水：`water` 深度 α 阈值（`≤2 dm` 0.55、`2–20 dm` 0.80、`>20 dm` 不画地面），岸线泡沫（跨 0 时 1 px 外扩），冰面换材质；`flow_dir` 高 3 位映射 8 向流动纹理 UV 旋转；瀑布 4 帧。群系色板/季节色偏由 `biome + veg + tree + pft_mix` 派生。
+- **LOD 与脏块**：`Chunk.dirty` 位置位；每帧重建预算 ≤2 ms、单块 ≤0.25 ms、最多 8 块，超预算下帧续跑；重建只写 CPU 顶点数组，**GPU 资源只在主线程创建/上传**（工作线程上传是 `08-dwarfcorp` 反例）。渲染 LOD 三档（换表示而非改可见性）：滞回阈值统一为运行时 4.0/3.2、16.0/12.8，截图基线固定 3.5/14/48 避开滞回边界（`art-baseline-research.md:20`）。**模拟 LOD 与此无关**（D-02）。
+- **光照/昼夜/季节/天气叠加**：自研单一 lighting pass（法线 + 点光 + 昼夜 + 季节色调，`Rgba16Float` → tonemap），点光上限桌面 64（high 128）；`art-baseline` ART-15 记录的四时段表与 `height/tan(elev)` 公式不一致需先二选一；阴影 low 档用斜切四边形（`shadow_len = height_m / tan(elevation)`，45° 上限）、high 档半分辨率 shadow buffer，不做逐墙遮挡（明示取舍）。**全部是视图状态，不进 `world_hash`**（`light_phase` 用显示钟，`art-baseline-research.md:62`）。
+- **像素完美**：世界层整数倍缩放（`projection.scale = 1/k` 或低分辨率 RT 整数放大）、最近邻采样（`default_nearest`）、相机/实体位置吸附屏幕像素；UI 不强制像素完美（每（字体, 字号）一张图集，字体句柄 ≤2）。`ext-research-rendering-animation.md` 的像素相机约 150 行（移植停更 `bevy_pixel_camera` 的 `pixel_zoom.rs`）。
+
+### 8.2 覆盖层/数据视图与 F3 单点面板
+
+```rust
+pub enum OverlayKind { Continuous, Diverging, Categorical }
+pub enum Granularity { Tile, Province, Mixed }
+pub enum UpdateKind { Static, Dynamic, DirtyDriven }     // 动态层可 5 s 节流烘焙
+pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: FieldRef,
+    pub quantizer: Quantizer, pub palette: PaletteId /* 64 或 256 色 LUT */, pub granularity: Granularity,
+    pub update: UpdateKind, pub debug: bool, pub z: u16, pub persist: false /* 覆盖层永不落盘 */ }
+```
+
+- **v1 必需图层（7 个）**：海拔、温度、湿度、资源、文化、冲突、疆域（数据源与专题 08 对齐）；另加调试用：雨影/`shadow`、`flow_dir` 流量等级、`RiverClass`、`recover/grazed`、元素层、`npp`、`fuel`。实现 = “每格取样函数 → 索引 → 调色板 LUT 纹理”（`02-gaia-maker:src/overlay.rs:38-106` 的 64 级温度映射；`04-songs-of-foss:sote/game/scenes/game/map-modes.lua:18` 的 44 个地图模式、`TILE|PROVINCE|MIXED` × `STATIC|DYNAMIC`；`05-stella-dei:src/states/play.zig:986-1046` 的 F3 单点面板；`11-porcupine-fork` 的 5 s 烘焙 100×100 是最慢下限参考，不作为默认）。**触发**：切层 / `Chunk.revision` 变化 / 动态层 5 s 节流；绝不每帧逐格；不把覆盖层/SVG/DOM 当存档（`25-fantasy-map-generator` “用自己的画作数据库”反例）。
+- **单点读数面板（F3）**：鼠标悬停格显示原始值 + 单位（`elev_dm`、`water`、`temp`、`moist`、`biome` id/名、`flow_dir` 方向 + level + `RiverClass`、`state` 位、`flags` 位、`veg/tree`、`recover/grazed`、元素 `kind/life/aux/temp`、`shadow`、命中群系规则 id）；调试与体验双赢（`05-stella-dei` 的 F3 面板、`20-powder-toy` 的 `GetSample`）。
+- **数据视图 vs 覆盖层**：统一术语区分——`Overlay` 是玩家可见的数据图层（可配图例/色带），`DataView` 是调试读数模式（`TERMINOLOGY_GLOSSARY` T137/T140）；二者共用同一注册表与 LUT，但 `debug: bool` 与默认开关不同。
+
+### 8.3 渲染预算与测量口径（与 §9 共享）
+
+| 项 | 预算/目标 | 依据/状态 |
+|---|---|---|
+| 瓦片脏块重建 | ≤2 ms/帧；单块 ≤0.25 ms；≤8 块 | 专题 19 P8（来自 `ext-research-rendering-animation.md` 的 B3）`[预算，未实测]` |
+| 20k 实体提取 + 排序 + 写 z | CPU ≤1.5 ms | 专题 19 P8（B4/B6）；自研 48 B 实例批次可省约 40% 带宽（400–600 行） |
+| 光照 pass（64/128 点光） | ≤1.5 ms | 专题 19 P8（B7） |
+| UI（四面板 + 中文） | ≤1.0 ms；字体图集 ≤4 张 | 专题 19 P8（B9） |
+| 过绘 | ≤2.5× 屏幕像素（与 20k 可见实体冲突，见 RD-23） | 专题 19 C18；需联动可见实体上限/LOD/RT 模式 |
+| 纹理内存 | ≤128 MiB（high 实配 88 MiB） | ext-research RD-17 |
+| 截图回归 | 3 次逐像素一致；MAE ≤2/255；变化像素 ≤0.5% | 固定种子/dt/相机/显示钟/光照相位/画质档/粒子关闭 |
+| 渲染主线程整帧 | P95 ≤8.8 ms（60 FPS 留余量） | ext-research B4 目标 `[待原型验证]` |
+
+---
+
+## 9. 性能预算、基准与测试验收
+
+### 9.1 各档总预算与阶段分解（草案 13 口径 + 本册补充）
+
+| 档 | 地图 | 具名/抽象人口（草案 13） | 单步 P95 / P99 | 1× 帧（独显） | 稳态内存 | 冷启动 | 存档峰值/大小 |
+|---|---|---|---:|---|---:|---:|---|
+| 小 | 512² | 500 / 5,000 | ≤2 / ≤4 ms | ≥60 FPS | ≤192 MiB | ≤1 s | ≤256 MiB / ≤2 MiB |
+| 默认 | 1024² | 2,000 / 20,000 | ≤4 / ≤8 ms | ≥60 FPS | ≤512 MiB | ≤3 s | ≤1 GiB / ≤8 MiB |
+| 大 | 2048² | 8,000 / 80,000 | ≤8 / ≤16 ms | ≥60 FPS | ≤1 GiB | ≤8 s | ≤2 GiB / ≤32 MiB |
+| 压力 | 2048² | 20,000 / 200,000 | ≤12 ms（尽力）/ ≤24 ms | ≥60 FPS | ≤2 GiB | ≤15 s | ≤4 GiB / ≤64 MiB |
+
+> 以上为草案 13 §1.3 目标值（`[目标值]`），非实测；人口档由 M13 定稿。**本册关注的环境/物理切片**：1024² 默认档整步 P95 4 ms 中，草案 13 §1.4 给 `environment` 0.30 ms（火、水、气候、植被，只算活跃块 + 远区积分），没有单列“网格物理”。蓝图研究建议拆 `2a climate/fire/veg = 0.30 ms` + `2b grid_physics = 0.5–0.6 ms`，总单步 4→4.5 ms 或从 `planning/perception` 各借 0.25 ms；专题 03 §P8 给“活跃元素块 ≤64、非空率 ≤20% → 约 0.4 ms（位图）～1.1–3.3 ms（不做位图）”的估算。**本册判断**：若 `2b` 预算 0.5 ms，必须同时满足“活跃元素块 ≤64 + `present` 位图 + 不跑全图空气场 + 静止格跳过”，否则应把 2a 中火/水/气候压到更低或以“超预算按块轮转（欠账）”降级；最终由 13 章 owner 裁决（§11 开放项 3）。**原型对照** `【原型实测·sim-core 2026-12-17】`：1024² 全图简单 CA 1.79 ms 已占 4 ms 的 45%；2048² 7.74 ms 占 8 ms 的 96%——这是“全图精算不可行、必须活跃块精算 + 远区积分”的实测依据（`[波动]` 项已标注，约 50% 背景负载，需空闲机复测）。
+
+**阶段预算接口（本册相关切片，P95，1024² 默认档）**：
+
+| 阶段 | 预算 | 本册职责 | 确定性预算（固定工作量） |
+|---|---:|---|---|
+| 1 `apply_commands` | 0.05 ms | 编辑命令/神力/`EditCmd` 入队与去重 | 按命令条数上限 |
+| 2a `climate/fire/veg` | 0.30 ms | `Burns`、火蔓延、植被再生、季节/冰态（仅活跃块） | `active_chunks` 固定上限（如 256 块/阶段） |
+| 2b `grid_physics`（新增，待批准） | 0.5–0.6 ms | 元素层 CA + 粗格场（Phase 2） | `elem_blocks=64, elem_cells=65_536, field_cells=16_384`（可调，入 `data_hash`） |
+| 7 `cycles`（本册相关：生态慢层） | 0.40 ms（与家庭/聚落/政权共用） | 每 10/100/400 tick 的植被/恢复/群系/账本 | 到期组按相位分组存储；周期入表 |
+
+### 9.2 基准命令与目标（`wb_headless bench-*`，初始值 `[待实测]`）
+
+| 基准 | 配置 | 目标 |
+|---|---|---|
+| `bench-gen` | 512/1024/2048 × 1/8 线程 × 5 次 | 1024² 串行 ≤300 ms、8 线程 ≤100 ms；输出 `GenStats.ms_by_step` |
+| `bench-gen-steps` | 1024² 每步耗时 | 与 §3.1 预算偏差 ≤50%（记录，不硬卡） |
+| `bench-step` | 1024² 2,000 具名 + 2 万抽象，1×/25× | 单步 P95 ≤4 ms，其中 grid physics ≤0.6 ms |
+| `bench-elem` | 1024² 活跃元素 64k + 粗格场 16k | P95 ≤0.6 ms；`elem_backlog == 0` |
+| `bench-elem-2048` | 2048² 128k + 32k | P95 ≤1.5 ms |
+| `bench-rehydro` | 堵 Trunk 河（1024²） | 同步 ≤2 ms（半径 24）；分帧 ≤20 tick 完成 |
+| `bench-sweep` | 1024² 全图 sweep / 编辑单行 | ≤8 ms / ≤0.05 ms |
+| `bench-climate-grid` | 256² 重建 + NPP | ≤2 ms |
+| `bench-elem-mem` | 1024² 10% 块分配 `ElemChunk` | 内存增量 ≤0.5 MiB |
+
+**原型实测可作参照的项（带戳）**：白噪声 1024² `0.895 ms`；4 倍频 value-noise fBm 1024² `40.5 ms [波动]`（生成期一次可用，不能每 tick 重算）；PCG32/xoshiro256** `1.12 / 0.96 ns/u32`；空间哈希 10 万点查询 `1.03–1.11 µs`、动态操作 46.6 ns/op；存档 10 万实体 5.34 MiB 纯列编码 `1.22 ms`/解码 `1.38 ms`——全部 `【原型实测·sim-core 2026-12-17】`（i7-12700H/20T·Win11，约 50% 背景负载）。
+
+### 9.3 测试清单（T-WG-01…26 摘要 + 验收）
+
+| 编号 | 测试 | 断言 |
+|---|---|---|
+| T-WG-01 | 注册表尺寸 | `size_of::<CellFields>() == 16`；Hot 字节和 = 16；无重复字段名；owner 合法 |
+| T-WG-02 | 同种子跨线程哈希 | 1024² × 4 style × 种子 {0,111,3271}，`--threads 1` vs 8：`content_hash` 相同、`GenStats` 逐字段相同 |
+| T-WG-03 | 生成金值 | 1024² Watershed seed 3271：`content_hash`、`land_cells`、`river_cells`、`biome_cells` 入仓对比 |
+| T-WG-04 | 河流连通/无环 | 每 style × 3 种子：沿 `flow_dir` 高 3 位 ≤n 步到海或 `LAKE_OUTLET`，无环 |
+| T-WG-05 | 无孤立积水 | 每个 `water>0` 格连通海或属湖/塘且有出口 |
+| T-WG-06 | `flow_dir` 等级与 `RiverClass` | `T=1833` 时 flux 边界映射正确；`flux_est` 与 `1<<level` 一致 |
+| T-WG-07 | 生境计数 | 26 条规则 = 16 陆地 + 10 水体/冰；每 `BiomeId` ≥1 条可达；`biome_cells` 求和 = n |
+| T-WG-08 | 陆地占比 | 4 style × 5 种子与 `land_target` 偏差 ≤3% |
+| T-WG-09 | 雨影形成/拆山 | 抬 20 格山脊：东坡 `moist ≤ 西坡 −40`；拆后 ±1 回原值，`shadow` 归 0 |
+| T-WG-10 | 雨影编辑局部性 | 山脊拆 3 格缺口只影响缺口及下风带；扫描行数 ≤3，收敛步数 ≤W |
+| T-WG-11 | 堵河成湖 | 1024² seed 3271 堵 Trunk 河：堵点上方成 `LAKE`，面积随上游 `flux` 单调增，`hydro=true` |
+| T-WG-12 | 修桥湖消 | 移除堵点：湖消失，`water/flow_dir/flags` 回原值（±1） |
+| T-WG-13 | `rehydro` 溢出升级 | 边界附近堵大河：半径 24→48→96，结果与全图重算逐格一致 |
+| T-WG-14 | 粗格气候 vs 全分辨率 | 1024² seed 3271：`temp` 差 ≤2℃、`moist` 差 ≤8 占 99% 格；NPP 非负且随季节变化 |
+| T-WG-15 | 温度直减率 | 同格抬升 100 m：`base_temp` 降 35℃（±1）；`lapse_c_per_m` 单源（改 RON 即生效） |
+| T-WG-16 | 裁决无浮点 | 火蔓延/承载力/需求路径无 `f32`；`world_hash` 不含派生缓存 |
+| T-WG-17 | 死亡/账本 | 统一 `kill` 入口；`Ledger` 11 项完整 |
+| T-WG-18 | 元素层确定性 | 同种子、打乱活跃集遍历顺序/线程数：`world_hash` 相同、`ElemChunk` 逐字节相同 |
+| T-WG-19 | 元素反应守恒 | 水+熔岩、酸+石、火+木：元素计数/质量账本守恒，产物符合表 |
+| T-WG-20 | 火不穿角 | 两块山岩夹住的对角不传播（`corner_passable`） |
+| T-WG-21 | 空气场零源稳态 | 无元素/无扰动：活跃块 0，场保持背景风，残差 <1（Q8）；v1 无场时跳过/恒真 |
+| T-WG-22 | 热传导收敛 | 100℃ 与 0℃ 两格相邻：温差单调减小趋 0，`i16` 不溢出 |
+| T-WG-23 | 相变不重复处理 | 水→冰→水单 tick：变类型后本 tick 不再 update/move，下一 tick 正常 |
+| T-WG-24 | 桥接唯一入口 | 酸溶解树只经 `WorldMap::edit`；`revision` 增、`dirty` 置位、`EditLog` 有记录 |
+| T-WG-25 | 存档往返 | 含元素/暖层/气候网格：读档 `world_hash` 相同；`AirField` 重建一致 |
+| T-WG-26 | 分频注册表 | 周期与 §6.5 一致；改周期入 `data_hash` |
+
+**CI 门禁**：`cargo test -p wb_world`（T-WG-01…17）+ `wb_sim`（18–24）+ `wb_save`（25）；`bench-gen --size 1024 --threads 1,8` 超预算失败；`content_hash` 金值（改算法必须升 `gen_version` 并在 PR 说明）；`world_hash` 跨线程/跨块序一致；数据 lint（`biomes.ron/gridphysics.ron/reactions.ron/elements.ron` 的 `validate()`：ID 合法、概率 ≤1000、无永动环、优先级唯一、兜底存在、每个群系可达、`degrade_to` 无环）；无头场景回归 `gen / rehydro / elem-fire / elem-water-lava / climate-season`（种子 + 命令序列 + 期望 JSON）；D9 相机/活跃块不变性测试（全图常热 vs 默认热块 + 相机来回移动，同 tick `world_hash` 相同——D12-08）。
+
+### 9.4 回归种子与版本
+
+- 对照种子：135 / 136 / 3271（DR-05，仅复现命名，不作验收阈值）。建议补充 `0/111`（4 style 矩阵）、`4096`（Archipelago 岛链）、`8191`（2048² 大图性能）、`12345`（Atoll 退化路径）、`7`（环面/边界测试）`[建议]`。
+- 版本：`gen_version`、`content_hash`、`data_hash`、`build_hash`（四指纹）进存档与回放头（专题 12 建议）；旧档金样夹具随版本入库，读档时指纹不符弹知情提示（`01-ashfolk` 的 `generation-fingerprint.ts:45-111` 是正面 UI 参考）。
+
+---
+
+## 10. 旧草案（03/04/13）必须修改之处清单（只读校核，供 R1 作者逐条落实）
+
+| # | 草案位置 | 旧写法/问题 | 修改（强制） | 依据 |
+|---:|---|---|---|---|
+| 1 | 03 §2.1、§6 `Chunk` | 12 字段 + `rsv` =16 B；`Chunk` 结构无 `state` | `rsv` 删除并由 `state` 取代；`ChunkHot/ChunkWarm` 分热/暖层；`CellFields` 对齐重排 + `size_of==16` 断言；`resource` 保留 | A-01/D-01；蓝图研究 WG-01/02 |
+| 2 | 03 §2.3 `flags` | bit2 `ICE`、bit4 `FIRE` | 改 bit2 `SNOW`、bit4 预留；火/冰唯一权威迁 `state`；所有消费者改访问器 | D-01、D-06；WG-03 |
+| 3 | 03 §2.3、§4.4 `flow_dir` | “高 3 位方向 0..=7，8=无下游”与高 3 位冲突（`8<<5=256` 溢出 u8 变 0=东向） | `level=0` 即无下游、方向位清零；新增 `RiverClass` 派生；`river_flow` 稀疏表删除 | 专题 01 冲突 3；WG-04 |
+| 4 | 03 §4.8 温度 / 04 §2.1 | 03 `lapse=0.35 ℃/m` vs 04 “每 100 m 降 6.5 ℃”；两套海洋保温 | 统一 `temperature()`；`lapse_c_per_m=0.35` 单源（文档写明“压缩高程等效”）；`sea_blend` 统一；删 04 的 6.5 ℃/100 m | D-01/D-08 衍生；WG-07/19 |
+| 5 | 03 §4.9 雨影 / 04 §2.3 | 两套雨影算法（亏缺累加 vs vapor 模型） | 唯一 `wb_world::climate::sweep_line`（04 模型）；`old_shadow` 参数；03 §4.9 改调用；负号统一（`moist = … − shadow_s`） | C-03/D-03；WG-08/21 |
+| 6 | 03 §4.9 / 04 §2.2 湿度 | 03 公式与 04 `biome.base_moist` 双重计湿、符号相反 | 删除 `base_moist` 参与计算；`moist = moist_base + bonuses − shadow_s`；动态项直接加减 `moist` | D-04；WG-20/33 |
+| 7 | 04 §1.2 每格预算 | “再加 4 B 合计 16 B 正好触顶”（实际 02+03+04=20 B，加 08=25 B） | 改为引用热层注册表：`state` 入热层、`grazed/recover` 入 64×64 懒分配 `EcoDynamic`、`shadow` 派生、`river_flow` 删除；删“再加 4 B”表述 | C-01/A-01；WG-17 |
+| 8 | 04 §2.4 风场 | `hash(seed,"wind")` 四选一 | 改 `worldgen.ron/climate.ron` 的 `wind.dir`（默认 West）入 `WorldHeader`；块 ±30° 摆动只影响火/气味 | C-03；WG-22 |
+| 9 | 04 §3.2 河流流量 | `flow 0–4` 等级；“切断河道不恢复，下游每 400 tick 水位 −1” | 删除旧规则；消费 `flow_dir` 低 5 位 + `RiverClass`；编辑一律 `rehydro`；运行时只做游泳/航行/结冰修正 | C-03/D-01；WG-26 |
+| 10 | 04 §4.3 火蔓延 | `powf(1.5)`、`f32` 与 `u01` 比较 | `SPREAD_LUT[256]` + 千分比 `chance`；风/斜角整数权重；`moist/grazed` 线性整数项 | C-02；WG-28 |
+| 11 | 04 §4.5 留种恢复 | `recover = years_to_mature×4`（最大 20）若压 4 bit 溢出 | `recover` 存暖层 `u8`（0–255 季度）；`state[7:4]` 用途见 §11 开放项 1（未批准前恒 0） | D-02/D-01；WG-29 |
+| 12 | 04 §2.6 季节 | 查表写 `temp` | `temp` 保持基准；`temp_at()` 查询；季节只写 `state.ice`/`flags.SNOW` 并发 `SeasonChanged` | WG-18/24 |
+| 13 | 04 §7.2 承载力 | 5 因子 `f32` 乘积 + `ceil` | Q10 整数 + `range_fit` 查表；`CapacityCache` 键加 `env_version`；`foragers_limit` 定义为“每季可采食热量”非人口上限 | C-02；WG-31、专题 02 R8 |
+| 14 | 04 §10.2 `biome.ron` / §9 物种 | `base_moist`；40 种无派生字段 | 删 `base_moist`；`biomes.ron` 加 `pft_base` 等派生；物种首批 40、目标 300–500 分三批；加 `min_viable_pop/extinct_threshold` | WG-32/33、专题 02 R7/R9 |
+| 15 | 04 群系判定表述 | 主报告/草稿曾写“第一匹配胜出”（与 04 代码“最后匹配覆盖”相反） | 按 D-07 写清事实；自研 `biomes.ron` 用显式 `priority` 降序 + 命中即 `break` + 唯一 `fallback`；可达性测试 | D-07、专题 01 冲突 8、专题 02 冲突 2 |
+| 16 | 03 §7.4 `rehydro` | 固定半径 24、单次 ≤2 ms（墙钟） | 自适应 24→48→96→128→全图 + 溢出检测；固定 `hydro_cells_per_tick` 分帧；`HydroJob` 可续跑；重算中 `snapshot()` 拒绝 | 专题 18 冲突 5；WG-14 |
+| 17 | 03 §4.10 生境计数 | 标题“23 种”，规则表 26 条 | 计数改为“26 条规则 = 16 陆地 + 10 水体/冰”；`estuary` 归浅海 + `BRACKISH` | D-05；WG-09 |
+| 18 | 13 §1.4 阶段预算 | 无网格物理阶段；`environment 0.30 ms`；墙钟预算写法 | 拆 `2a climate/fire/veg 0.30 ms` + `2b grid_physics`（待批准）；确定性预算写固定块/格数，墙钟仅遥测 | 蓝图研究 WG-43、INBOX theme-11 |
+| 19 | 13 §5 分频表 | 周期散落、无物理切片 | 合并 §6.5 的 15 行（元素/火/粗格场/植被/采食/水深/季节/气候/NPP/雨影/rehydro/承载力/生态事件/账本/远区积分），周期入 `data_hash` | C-11；WG-44 |
+| 20 | 新增 19 章 | 草案无元素层 | 按本册 §7 与蓝图研究 §4.11 目录落稿：双层权威 + 桥接、元素表、更新顺序/确定性、`p=v/40`、反应表、粗格空气场（Phase 2）、CPU/GPU、预算/降级、存档/哈希、测试 | A-02/A-03；WG-35a…j |
+
+---
+
+## 11. 开放冲突与待裁决事项（本册不自行改写其他文档，列此供主进程裁决）
+
+| # | 议题 | 各方论据/现状 | 本册建议 | 影响范围 |
+|---:|---|---|---|---|
+| 1 | `state[7:4]` 用途（演替阶段） | A-01/D-01 只定义 `state` 位 0–1 火、位 2–3 冰；蓝图研究 D-02/§3.6 建议高 4 位放演替 `stage`（0 稳定 / 1–7 退化链深度 / 8–15 恢复阶段），与暖层 `recover` 配套；专题 02 的融合也采用该混合方案 | **建议采纳** `stage` 占位 7:4，并在注册表加位断言与“未批准前恒 0”过渡；若主进程否决，则 `state` 高 4 位保留为 0，演替阶段另存暖层（`EcoDynamic` 增 1 B/格） | `wb_world::chunk` 注册表、CI 位断言、04/19 章；需主进程写入 `CONFLICT_ADJUDICATION` |
+| 2 | Phase 2 粗格空气场分辨率 | 专题 03 冲突 3：16×16 瓦片（64 m）粗格 → 1024² 为 64×64=4,096 格（4 float/格=64 KiB，双缓冲 128 KiB，每 2 tick，<0.1 ms 估算 `[推断]`）；蓝图研究 §4.5：`CELL=4`（4×4 世界格）→ 1024² 为 256²，1024² 约 1.5 MiB，常量沿用 TPT；MVP 均不做逐格气压 | **MVP 无空气场**；Phase 2 先用 16×16 瓦片粗格（便宜、足够“蒸汽/烟受风偏置”），仅在实玩证明需要局部压力梯度时升 `CELL=4`；参数名统一 `air_field_cell_tiles` | 19 章、13 章预算、`gridphysics.ron` |
+| 3 | 网格物理子预算与总单步预算 | 草案 13 §1.4：1024² 整步 P95 4 ms，`environment` 0.30 ms；原型实测全图 CA 1.79 ms（4 ms 的 45%）、2048² 7.74 ms（8 ms 的 96%）；蓝图研究建议 `2a 0.30 + 2b 0.5–0.6` → 4.5 ms 或借 0.25+0.25；专题 03 §P8 给“活跃 ≤64 块、非空 ≤20% → 约 0.4–3.3 ms” | 请 13 章 owner 裁决：推荐 `2b = 0.5 ms` 且把 `elem_blocks=64 / elem_cells=65_536 / field_cells=16_384` 写成固定工作量上限，超限按块轮转（`elem_backlog` 可见）；若预算不可加，则 MVP 元素层仅 10 元素 + 更严活跃上限并把 04 解析式作为全图事件兜底 | 13 章、19 章、`PERF_BUDGET.md` |
+| 4 | `PERF_BUDGET.md` 尚未落盘 | D-10 规定 `synthesis/blueprint/PERF_BUDGET.md` 为唯一性能数字来源（EV-P 条目）；实际目录不存在，现有实测只在 `prototype-results.md`；生产元素层/气候管线无实测 | 主进程从 `prototype-results.md` 生成 `PERF_BUDGET.md` 并分配 EV-P 编号；本册数字已带 `【原型实测·sim-core 2026-12-17】` 戳，落盘后回链 EV-P；`bench-elem` 等目标待 M1 实测替换 | 全部分册与 13 章；已同步追加 `INBOX.md` |
+| 5 | `ElemChunk` 字节口径：4 B vs 4.125 B | A-02/专题 03：4 B/格（`{kind,state,aux,stamp}`）→ 1024² 全活跃 4 MiB；蓝图研究：`kind u8 + aux u8 + temp i16 + moved 位图` = 4.125 B/格 负载 | 维持 **4 B/格负载**（`kind, life, aux, temp_idx`），另计块级 `present/moved` 元数据 256 B/块（0.25 B/格）；A-02 的“4 KiB/块、4 MiB 最坏”指负载，元数据最坏 0.25 MiB，文档写清两者 | 19 章、12 章存档预算、13 章内存表；已同步 `INBOX.md` |
+| 6 | D-01 文字枚举漏 `resource`（15 vs 16 B） | D-01/A-01 枚举 `biome, elev, water, moist, temp, veg, tree, owner, state, flags, flow_dir` 共 15 B（1+2+1×9）；草稿 03 的 16 B 由 12 字段构成（含 `resource`）；R1 需按 16 B 落地 | 以“12 字段含 `resource u8`”为准（本册 §1.2 已按此写），并建议 `CellFields` 行视图按 `owner u32 → elev i16 → 10×u8` 重排以零填充；D-01 文字补 `resource`（纯文档勘误，不改裁决实质） | 00 注册表、03/02/12 章；已同步 `INBOX.md` |
+| 7 | 2048² 粗格气候分辨率 | 蓝图研究 §5.1 `clamp(size/4,128,256)` → 2048² 为 256²（1/64，每粗格 8×8 格）；Q-WG-5 问是否升 512²（1/16） | 2048² 初用 256²，以 T-WG-14 容差测试与 `bench-climate-grid` 判定；若雨影/垂直带在 2048² 失真再升 512²（内存约 2.4 MiB，可接受） | 03/04 章、`ClimateGrid`、13 章 |
+| 8 | 元素层水量阈值与“元素水淹没建筑”玩法 | 蓝图研究 Q-WG-9：`merge_threshold=32` 是否合理；是否需要元素水淹没建筑（会扩大元素层职责，与 04 `water`、灾害系统的洪水冲突） | 维持 `merge_threshold = 32`；元素层不做“淹没建筑/冲毁”玩法（洪水/海啸由第 21 章 `hazard` 系统处理，其 `Flood` 表不改 `Chunk.water` 基准）；元素水超阈值即并入 tile，避免双份水 | 19/21 章接口 |
+
+**开放冲突计数：8 条**（其中 #1/#2/#3 需主进程裁决并回写 `CONFLICT_ADJUDICATION.md`；#4 为流程缺口；#5/#6 为口径勘误；#7/#8 为参数/边界，可由 13/19 owner 在 R1 定稿）。
+
+---
+
+## 自研落地清单（Must / Should / Nice）
+
+> 工作量按 1 人周 ≈ 5 人日估算；锚点为参考来源；与专题 01/02/03/18 行动项合并去重。
+
+### Must（P0，决定工程是否返工）
+
+| # | 动作 | 技术方案 | 参考锚点 | 预估/风险 |
+|---:|---|---|---|---|
+| M1 | 冻结字段注册表与 `ChunkHot/ChunkWarm/CellFields` | 12 字段 16 B（含 `resource`、`state`、`flags`、`flow_dir`）；`FieldDef` + CI `size_of`/位断言；`world_hash` 清单 | 本册 §1.2；专题 01 冲突 1 | 3–5 人日；风险低 |
+| M2 | `WorldGenSpec` + `StageSeeds` + `WorldHeader` + `gen_version`/四指纹 | 32 槽冻结子种子；`WorldGenSpec` 入档；读档指纹校验与知情 UI | `26-worldengine:worldengine/generation.py:218-233`、`01-ashfolk:src/generation/generation-fingerprint.ts:45-111` | 3–5 人日；风险低 |
+| M3 | Tier-0 确定性生成基础库 | 哈希值噪声（`+ − × ÷ floor sqrt`）+ 1024 项 Q16 LUT + 量化 + `content_hash` | 草稿 03 §3.1；专题 01 §算法 2；`ext-research-sim-foundations.md` §6.4 | 1 周；风险中 |
+| M4 | 17 步管线骨架与 `GenStats` | 阶段枚举 + `run(ctx)`；独立子种子；逐阶段耗时/热图 CSV/PNG；`--gen-only` 无头 | `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85`；`04-songs-of-foss:sote/libsote/world-generator.lua:171-227` | 2–3 周；风险中 |
+| M5 | 地形/侵蚀/填洼/汇流/河网 | 热侵蚀 6–12 次；Priority-Flood + 逆拓扑 flux + `RiverClass` + `flow_dir` 位打包；`flow_dir` 无环测试 | `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-367`；`04` 的 `post-tectonic.lua:4-27` | 2–3 周；风险中高 |
+| M6 | 统一气候：`temperature()` + `sweep_line` + `moist` + `ClimateGrid` | `lapse_c_per_m=0.35` 单源；`wind.dir` 入档；差值维护 `moist/shadow`；粗格 128/256² + 双线性 + NPP | `04-songs-of-foss:sote/game/climate/utils.lua:124-196`；`25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:44-52`；蓝图研究 §3 | 1.5–2 周；风险中 |
+| M7 | 群系数据表与可达性校验 | `biomes.ron` 26 条规则 + 显式 `priority` + 唯一 `fallback` + 加载期校验；可达性/覆盖率测试 | `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`；`26-worldengine:worldengine/simulations/biome.py:10-116` | 3–5 人日；风险低 |
+| M8 | 单一写入口 + 四级重算 + 有界 `rehydro` | `EditCmd`/逆补丁；自适应 bbox + 溢出升级 + 固定格数分帧；`snapshot()` 拒绝半结算；撤销/重做 | 专题 18 冲突 4/5；`01-ashfolk:src/simulation/world/water-recomputation.ts:11,101-117`；`25-fantasy-map-generator:src/model/map-restoration.ts:65-144` | 2–3 周；风险高 |
+| M9 | 三档活跃块 + 固定工作量预算游标 | `Active/SemiActive/Dormant` 由逻辑状态推导并入档；`WorkBudget` 入 `data_hash`；`elem_backlog`/遥测可见 | `01-ashfolk:src/world/cell-set.ts:1-87`；`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620-640`；INBOX theme-11 | 4–6 人日；风险中 |
+| M10 | 稀疏元素层（`wb_world::elem`）+ 10 元素 MVP | `ElemCell` 4 B + `present/moved`；`BTreeMap` 稀疏块；`transition→react→move→bridge`；`p=v/40` 概率门；`Reaction`/`ElementDef` 表 + `validate()` | 本册 §7；专题 03 §P8/§P9；`20-powder-toy:src/simulation/Simulation.cpp:2292-2409`；`21-sandspiel:crate/src/lib.rs:28-36` | 1–1.5 周；风险中高 |
+| M11 | 元素层与 04 的桥接 + 存档分区 | `HeatSources/water/Burns` 三接口 + `bridge_flush`；酸/熔岩改 tile 必走 `WorldMap::edit`；独立存档分区 + 版本 + 往返测试 | 本册 §7.1/§7.6；蓝图研究 §4.1/§4.9/§4.10 | 4–6 人日；风险中 |
+| M12 | 测试与基准门禁 | T-WG-01…26 核心集；`--headless` 金值；`bench-gen/bench-elem/bench-rehydro/bench-sweep`；CI 门禁 | 本册 §9；`prototype-results.md` | 1 周；风险低 |
+
+### Should（P1，显著提升质量/效率）
+
+| # | 动作 | 技术方案 | 参考锚点 | 预估/风险 |
+|---:|---|---|---|---|
+| S1 | 可选水力侵蚀质量滑块 | 液滴侵蚀（01 参数）+ 可选 SPL；`erosion_quality∈[0,1]`；确定性 tie-break | `01-ashfolk:src/generation/erosion.ts:7-14`；`16-veloren:world/src/sim/erosion.rs:744-750` | 1–2 周；风险中 |
+| S2 | 粗格 `ClimateGrid` 全面接管 2048²/天气/NPP | 2048² 用 256²；季节 NPP 每 100 tick；与全分辨率容差测试 | 蓝图研究 §3.4 | 3–5 人日；风险中 |
+| S3 | 更丰富的轻气候（04 式 Hadley/ITCZ/大陆度季节/月份插值）或 25 式风带扫掠 | 2 套 `sweep` 风格由数据表选择：单一 `wind.dir`（v1）→ 3 风带/季节（P1）；每月 Jan/Jul 双端点 + 月内插值 | `04-songs-of-foss:sote/game/climate/climate-simulation.lua:82-275`；`25` §precipitation | 1–2 周；风险中 |
+| S4 | 植被功能型 + 顶极 + 恢复状态机（完整） | `pft_mix` 派生；`EcoDynamic{recover,grazed}`；留种/风媒补种/退化迟滞；`state[7:4]` stage（待开放项 1） | `04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-86,190-232,438-500`；`01-ashfolk:src/simulation/nature/succession.ts:24-212` | 4–6 人日；风险中 |
+| S5 | NPP/承载力/`RegionSnapshot` 接口 | NPP LUT；Q10 `habitat_score`；`CapacityCache(env_version)`；月/季冻结快照给文明 | `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-148,184-238`；`02-gaia-maker:src/planet/animal.rs:189-235` | 4–6 人日；风险中 |
+| S6 | 生态事件（瘟疫/蝗灾/干旱/野火季） | 统一 `SparseEvents`；状态机 + 触发入口 + 可观测计数；蝗灾自研模板 | `02-gaia-maker:src/planet/plague.rs:46-95`；专题 02 §算法 7 | 3–5 人日；风险中 |
+| S7 | 覆盖层注册表 + 7 必需图层 + F3 面板 | `OverlayDesc`；LUT 64/256；dirty/5 s；单点原始值+单位 | `02-gaia-maker:src/overlay.rs:38-106`；`04-songs-of-foss:sote/game/scenes/game/map-modes.lua:18`；`05-stella-dei:src/states/play.zig:986-1046` | 4–6 人日；风险低 |
+| S8 | 地形分块渲染（33×33 角点 mesh + 3×3 角块 5 型） | 复用 `Chunk.revision` 脏块队列；单块 ≤0.25 ms、每帧 ≤2 ms；主线程上传 | 专题 19 C8/P4；`02-gaia-maker:src/draw.rs:532-544`；`12-mindustry:core/src/mindustry/graphics/FloorRenderer.java:35-58` | 1–2 周；风险中 |
+| S9 | 元素层数据视图与单点面板 | 元素 id 着色 + 单格 `Sample{kind,life,aux,temp,water,fire,recover,grazed}` | `20-powder-toy` `GetSample`；`05-stella-dei` F3 | 2–3 人日；风险低 |
+| S10 | 地图导入/导出（PNG 高程 + sidecar） | 8/16-bit 灰度高度图 + sidecar JSON（尺寸/海平面/范围/版本/指纹/调色板）；三工作流（Random/crust+plate/heightmap-only）；校验与预览 | `04-songs-of-foss:sote/game/world-loader.lua:103-415`；`25-fantasy-map-generator:src/model/physical/heightmap-generator.ts:463-502`；专题 18 P8 | 4–6 人日；风险中 |
+
+### Nice（P2，按玩法需求触发）
+
+| # | 动作 | 技术方案 | 参考锚点 | 预估/风险 |
+|---:|---|---|---|---|
+| N1 | 粗格空气/压力场（Phase 2） | 按开放项 2 定分辨率；TPT 五段式；仅活跃块；背景风来自 `ClimateGrid`；数据视图 | `20-powder-toy:src/simulation/Air.cpp:260-330` | 5–8 人日；风险中 |
+| N2 | 活跃块内热扩散（Phase 2） | 4 邻双缓冲整数扩散，每 4 tick，系数 ≤0.25；接 `HeatSources` | `02-gaia-maker:src/planet/heat_transfer.rs:50-102` | 2–3 人日；风险低 |
+| N3 | 动态湖泊（体积填满→合并/排水） | `gen-dynamic-lakes` 简化版；仅编辑器/高保真 | `04-songs-of-foss:sote/libsote/hydrology/gen-dynamic-lakes.lua:171-254` | 1–2 周；风险中 |
+| N4 | 可选 EBM/水汽/碳循环模式（气候重算作业） | 粗格 128/256²；SI 单位表 + 守恒断言 + 量纲测试；不逐 tick 改每格 | `02-gaia-maker:src/planet/heat_transfer.rs:50-102`、`src/planet/water.rs:68-80` | 2–3 周；风险高 |
+| N5 | GPU 视觉层（烟/光/热浪/流体） | 只读元素层/场；WebGPU compute 或 Bevy 着色器；规则/相位与 CPU 同源（若做 BCA）；关掉 GPU 仍正确存档 | 专题 03 冲突 1；`22-sands-of-rust:shaders/compute.frag:46-122` | 2–3 周；风险高 |
+| N6 | 球面世界（二阶段） | cube-sphere/icosphere + 拓扑无关接口；不渗入规则 | `05-stella-dei:src/utils.zig:28,105`；`37-procgen-links` | 3–4 周；风险高 |
+| N7 | 元素层 Mod 覆盖与低频脚本钩子 | 元素表/反应表 RON overlay + 加载期校验；脚本只在低频事件（非热路径） | `13-widelands` 数据/行为分离；`31-neomodloader` 资产覆盖 | 3–5 人日；风险中 |
+
+---
+
+## 本册决策记录建议
+
+以下两篇 Agent Note 草稿已按 `write-notes-like-deepseek` 格式写入 `synthesis/volumes/notes/implemented/architecture/`，建议主进程审阅后择优晋升到 `.agents/notes/implemented/architecture/`：
+
+1. [`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-02-terrain-climate-water.md`](notes/implemented/architecture/2026-12-17-vol-02-terrain-climate-water.md)——记录：**16 B 热层注册表（含 `resource` 与 `state`/`flags` 位布局）、分层扩展（暖层 `EcoDynamic`/冷层 `ClimateGrid`/派生 `shadow`）、17 步固定子种子管线、统一温度/`sweep_line`、显式 priority 群系（纠正 04 最后匹配事实）、Priority-Flood + 派生 `RiverClass` 的 `flow_dir` 打包、有界自适应 `rehydro` 与四级重算、L1/L2/L3 确定性映射**。应沉淀的决策要点：字段注册表与 CI 断言是唯一入口；生成期 Tier 0 对应 L2、运行期对应 L1；`rehydro` 必须有溢出升级与半结算禁存档；群系规则必须显式 priority + fallback + 可达性测试。
+2. [`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-02-element-grid-physics.md`](notes/implemented/architecture/2026-12-17-vol-02-element-grid-physics.md)——记录：**稀疏元素覆盖层（4 B/格 × 活跃 32×32 块，`wb_world::elem`，火/水以 04 为权威，仅经 `HeatSources`/`water`/`Burns` 三接口 + 桥接交互）、`p = v/40` 尺度换算与概率门、`transition→react→move→bridge` 固定顺序、`present/moved` 位图替代 8 位写戳、反应表/相变表数据化与守恒账本、CPU 权威 + GPU 仅视觉、活跃块固定工作量预算**。应沉淀的决策要点：元素层永远不替换 `Burns`/`water`；任何“每 tick 扩散一格”必须附换算；粗格空气场仅 Phase 2 且不进 MVP；全图事件退 04 解析式。
+
+另建议主进程把 §11 的开放项 1/2/3 写入 `CONFLICT_ADJUDICATION.md`（或明确否决），并把 #4/#5/#6 的流程/口径问题记入 `iteration-log.md`。
+
+---
+
+## 参考来源索引
+
+**专题（synthesis/themes/）**：
+
+- `01-worldgen-terrain.md`（及 `.appendix.md`）：世界生成管线、每格注册表、确定性分级、MFD 水文、粗格气候、群系语义纠偏、17 步管线与参数。
+- `02-ecology-biomes.md`：群系优先级/可达性、植被功能型、顶极演替与 `EcoDynamic`、NPP/承载力、生态事件与分频、LOD 不由相机决定。
+- `03-cellular-automata-grid-physics.md`：稀疏元素层、`p=v/40` 尺度换算、三阶段/写戳/奇偶扫描、粗格空气场五段式、热传导、反应表、CPU/GPU 裁决、预算。
+- `18-map-generators-editors.md`：方形瓦片/两级 Voronoi 取舍、步骤表、编辑四级重算、覆盖层、PNG 导入、旧草案校核。
+- `19-rendering-ui-god-tools.md`（表现层相关节）：模拟-表现分离、像素完美、分块渲染/脏块/主线程上传、2D 光照、覆盖层烘焙、帧预算、截图回归。
+- 交叉引用：`04-architecture-paradigms.md`（内核不用 ECS 当数据库、`wb_api`）、`05-simulation-loop-scheduling.md`（三时钟/分频/固定工作量预算）、`11-performance-parallel-gpu.md`（活跃块、并行拐点、GPU 边界）、`12-save-determinism-replay.md`（L1/L2/L3、D12-08、存档分区）、`20-engineering-pitfalls-community.md`（内容校验、门禁分层）。
+
+**蓝图研究（synthesis/blueprint/）**：
+
+- `research-worldgen-climate-gridphysics.md`（本册主依据：§1 冲突裁决/注册表、§2 管线、§3 气候生态、§4 网格物理、§5 数据表、§6 验证、§7 修改建议 WG-01…45、§8 开放问题）。
+- `art-baseline-research.md`（§1.1 瓦片尺寸、§1.4 光照、§4.1 地形瓦片 416/580 帧核算、§4.2 水面与河流方向、§4.3 植被季节）。
+- `research-weather-disaster-powers.md`（§3.2 野火增量、§3.3 洪水/海啸、§3.11 元胞/元素规则对照、§3.12 米制→格换算、§4 `PowerOp` 命令化）。
+- `ext-research-sim-foundations.md`（§6 噪声/Voronoi/随机/浮点确定性、§8 容器/2D 物理不引入、§10.1 workspace 与 crate 依赖）。
+- `prototype-results.md`（sim-core 微基准实测：硬件/口径/结果表/[待验证]）；`profile` 注：`PERF_BUDGET.md` 尚未落盘（D-10 指定唯一来源，见 §11 开放项 4）。
+- `00-baseline-review.md`（C-01/C-02/C-03/C-07/C-08/C-11/C-15/C-21 与 GAP 清单）；`SHARED_CONTEXT.md` §1/§5–§8；`CONFLICT_ADJUDICATION.md` A-01…A-03、D-01/D-02/D-07/D-08/D-10、DR-04/DR-05；`INBOX.md`（theme-01/02/03/06/10/11/12/19/20、proto-sim-core 条目）。
+
+**草案（只读）**：`从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md`、`04-气候与生态.md`、`13-性能工程与基准.md`、`02-技术栈与架构.md`。
+
+**关键项目证据锚点（≥40，均已由专题回读核验；格式 `project_id:path:line`）**：
+
+| # | 锚点 | 内容 |
+|---:|---|---|
+| 1 | `04-songs-of-foss:sote/libsote/world-generator.lua:171-227` | `gen_phase_02` 固定阶段顺序 |
+| 2 | `04-songs-of-foss:sote/game/entities/world.lua:95` | `climate_grid_size = 256` |
+| 3 | `04-songs-of-foss:sote/game/climate/utils.lua:124-196` | 双线性权重 + `TEMP_DELTA_PER_KM=4.3` |
+| 4 | `04-songs-of-foss:sote/game/climate/calculate-continentality.lua:105-116` | `sigmoid(6·lat/90)^6` 双向融合 |
+| 5 | `04-songs-of-foss:sote/game/climate/climate-simulation.lua:82-128,244-275` | 纬向基温、基础降水 70、湿度/风速 |
+| 6 | `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-367,290-294` | 高程降序 MFD；“<6000 才蒸发” |
+| 7 | `04-songs-of-foss:sote/libsote/hydrology/gen-dynamic-lakes.lua:171-254` | 动态湖泊蓄水/溢流/合并 |
+| 8 | `04-songs-of-foss:sote/libsote/post-tectonic.lua:4-27` | 等高消平 |
+| 9 | `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109` | 群系逐条匹配、无 break（后匹配覆盖） |
+| 10 | `04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472` | 42 群系顺序（`rocky-wasteland` 首位） |
+| 11 | `04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-86,155-156,190-232,438-500` | 功能型乘子、sand/clay 错列、软上限 60000 |
+| 12 | `04-songs-of-foss:sote/game/entities/world.lua:405-420` | 仅 `settled_province` 月度弛豫 |
+| 13 | `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-148,184-238` | NPP/觅食产出公式 |
+| 14 | `04-songs-of-foss:sote/game/world-gen/spawn-tribes.lua:31-59` | 运行期 `love.math.random`（反例） |
+| 15 | `26-worldengine:worldengine/generation.py:218-233` | 100 个冻结子种子 |
+| 16 | `26-worldengine:worldengine/simulations/precipitation.py:31-109` | 降水无雨影（README 超卖） |
+| 17 | `26-worldengine:worldengine/simulations/biome.py:10-116` | Holdridge 7×8；`"bare rock"` 未注册（`:111`） |
+| 18 | `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85` | 46 步 `{id, run}` 管线 |
+| 19 | `25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:24,44-52,80-90` | 风带水汽扫描与雨影公式 |
+| 20 | `25-fantasy-map-generator:src/model/physical/river-generator.ts:17-19` | 成河/通航阈值 30/100 |
+| 21 | `25-fantasy-map-generator:src/model/graph/grid-generator.ts:32` | `Math.random = Alea(seed)`（反例） |
+| 22 | `02-gaia-maker:src/planet/heat_transfer.rs:50-102` | EBM 温度 6 次子迭代双缓冲 |
+| 23 | `02-gaia-maker:src/planet/biome.rs:194-265` | 群系优先级 + 迟滞相变 |
+| 24 | `02-gaia-maker:src/planet/animal.rs:20,44-120,189-235` | 存量 Logistic/拥挤/承载力 |
+| 25 | `02-gaia-maker:src/planet/sim.rs:12-13,97` | `Sim.rng` 不入档（反例） |
+| 26 | `02-gaia-maker:src/planet/plague.rs:36,46-95` | 瘟疫状态机与空入口 |
+| 27 | `05-stella-dei:src/simulation/planet.zig:702-714,773-794,819-822` | 热容混合、并行写竞争、温室量纲错 |
+| 28 | `16-veloren:world/src/sim/erosion.rs:744-750`、`world/src/sim/mod.rs:889-893` | 100 步侵蚀与参数 |
+| 29 | `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-991` | 位置+日期哈希局部随机 |
+| 30 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:2551-2646,4528-4575` | 9 步管线、群系 presence 软混合 |
+| 31 | `01-ashfolk:src/generation/erosion.ts:7-14` | 液滴侵蚀参数 |
+| 32 | `01-ashfolk:src/simulation/world/water-recomputation.ts:11,101-117` | 0.7 s 静默后全图重算水文（反例/参照） |
+| 33 | `01-ashfolk:src/simulation/nature/succession.ts:24-32,72-124,180-211` | 顶极哈希、恢复/留种参数 |
+| 34 | `01-ashfolk:src/world/cell-set.ts:1-87`、`src/simulation/nature/surface.ts:8-24` | 活跃集、每 tick 32 行 |
+| 35 | `13-widelands:src/editor/map_generator.cc:255-425` | 中点位移 + 1024 桶直方图均衡 |
+| 36 | `20-powder-toy:src/SimulationConfig.h:10-23`、`src/simulation/Simulation.cpp:2292-2409,2411-2517` | 双网格、七阶段、相变/热传导/压力修正 |
+| 37 | `20-powder-toy:src/simulation/Air.cpp:260-330`、`src/simulation/SnapshotDelta.cpp:5-30` | 粗格空气场、快照差分 |
+| 38 | `20-powder-toy:src/simulation/elements/FIRE.cpp:304-318`、`WATR.cpp:30-46` | 点燃概率门、水相变阈值 |
+| 39 | `21-sandspiel:crate/src/lib.rs:28-36,94-108,180-231`、`species.rs:905,1024,1158` | 4 B Cell、写戳、奇偶扫描、`Math::random` 反例 |
+| 40 | `22-sands-of-rust:shaders/compute.frag:46-122`、`src/field.rs:40-61` | BCA 四相位、CPU/GPU 漂移 |
+| 41 | `24-alien:source/Engine/Impl/Kernels/ObjectProcessor.cuh:245-262`、`CudaNumberGenerator.cuh:114-130` | SPH 压力、主机随机不可复现 |
+| 42 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:11-40`、`AtmosphereSystem.Processing.cs:620-640` | 归档扩散、跨帧预算游标 |
+| 43 | `10-project-porcupine:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228-253`、`AtmosphereComponent.cs:92-120` | 房间对传热、气体字典（缺陷反例） |
+| 44 | `09-goblin-camp:Source/Eden/Map.cpp:510-535` | 共享 `flow` 方向场（反例：不可复现抽签） |
+| 45 | `23-thrive:src/auto-evo/MichePopulation.cs:383-445`、`steps/CalculatePopulation.cs:67-69` | 能量→人口；`new XoShiRo` 非确定 |
+| 46 | `06-rim-rs:crates/rimworld_sim/src/native_mapgen.rs:247-258`、`src/camera.rs:30-42` | Perlin 参数子流；相机 LOD 反例 |
+| 47 | `32-worldbox-mcp:docs/game-api-notes.md:15-32` | `WorldTile{main_type, top_type, Height, x, y}`、`zone×64`（第三方） |
+| 48 | `w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:72-78` | 地转风 + 12 采样/年 + 雨影（闭源自述） |
+| 49 | `37-procgen-links:reports/37-procgen-links/REPORT.md:103-110` | 流功率侵蚀/地形降水/温度快公式（二手） |
+| 50 | `15-ss14-docs:src/en/robust-toolbox/toolshed.md:29-50`（旁证） | 类型化调试/工具面（表现与调试章参考） |
+
+> 证据等级：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断（DR-07）。上表 1–46 为专题/蓝图研究回读核验的源码锚点；47–50 为第三方/闭源/二手，只作方向或数据模型参考，不据以下算法结论。完整 85+ 证据锚点见专题 01（70 条）、专题 02（85 条）、专题 03（70 条）、专题 18（104 条）、专题 19（82 条）的“证据锚点汇总”。
+

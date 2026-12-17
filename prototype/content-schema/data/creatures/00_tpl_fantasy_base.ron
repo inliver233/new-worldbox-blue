@@ -1,0 +1,31 @@
+// 抽象模板：幻想生物（myth_tier 1，LOD2）。
+CreatureDef(
+  id: "tpl_fantasy_base",
+  abstract: true,
+  tags: ["fantasy"],
+  lod_class: Individual,
+  taxonomy: (niche: Omnivore, body_class: Medium, sapience: Smart, faction_kind: Neutral, myth_tier: 1),
+  hp: 150,
+  armor: (bash: 2, pierce: 2, cut: 2, fire: 10, ice: 10, poison: 20, magic: 40, holy: 0),
+  attack: [
+    AttackDef(id: "strike", dmg: Dice(2, 8, 6), reach: 1, cooldown: 18, accuracy: 0.75, effects: []),
+  ],
+  hunger_rate: 0.02, thirst_rate: 0.02, energy_rate: 0.01, hunger_start: 0.25,
+  lifespan_days: (3000, 8000), mature_days: 600,
+  thermo: (min_c: -40, max_c: 45, comfort: (-10, 30), endotherm: true),
+  reproduce: (gestation: 120, litter: (1, 2), season: Spring, density_cap: 6, herd_min: 1, mode: Sexual),
+  diet: [Plant("fruit"), Prey("hare")],
+  habitat: ["grove", "pine", "mountain"],
+  capacity: (per_cell: 0.0005, global_cap: 40),
+  brain: (model: Utility, think_period: 8, base_state: "wander"),
+  needs: [
+    NeedDef(kind: Hunger, rate: 0.02, enter: 0.30, exit: 0.20, weight: 1.0),
+    NeedDef(kind: Safety, rate: 0.0, enter: 0.50, exit: 0.20, weight: 0.7),
+  ],
+  locomotion: (layers: [Ground], walk: 1.3, run: 3.4, swim: 0.4, fly: 0.0, climb: 0.4, max_turn_deg: 120, stride_m: 0.7, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 1800, alignment: 0, territorial: true, fear_range: 7, leader: false),
+  perception: (sight_cells: 10, hearing_cells: 8, night_sight: 0.7, smell: 0.3, stealth: 0.3, eye_height: 0.7, senses_layers: [Ground]),
+  faction: "neutral",
+  temperament: (aggression: 10, morale: 30, courage: 0.7),
+  drops: (meat: 10, hide: 1, bones: 2, rare: []),
+)

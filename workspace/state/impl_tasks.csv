@@ -1,0 +1,11 @@
+id,milestone,title,agent,status,output,notes
+I0-scaffold,I0,game cargo workspace + wb_core (ids/slotmap/rng/hash/q12/math) + CI,af1db84cc9b4b97c5,in_progress,E:/新worldbox项目调查/game/,子进程负责实现/测试/本地commit
+I0-docs,I0,game/docs 开发规范/测试策略/schema草案/Mod模板,a17b844bd1a4aaeb2,in_progress,E:/新worldbox项目调查/game/docs/,仅写 docs/
+I1-wbworld,I1,wb_world 地形热层注册表+Chunk+活跃集+基准,-,queued,game/crates/wb_world,待 I0 脚手架落盘
+I1-wbapi,I1,wb_api 纯类型契约 (FrameDelta/ViewSource/PowerOp/Observation/Intent/CommandBatch/StateHash),-,queued,game/crates/wb_api,待 I0
+I2-wbdata,I2,wb_data 内容Schema/RON加载/校验/索引,-,queued,game/crates/wb_data,待 I1；参考 prototype/content-schema
+I3-wbsim,I3,wb_sim 8阶段tick/分频注册表/时间轮/命令队列/预算状态机,-,queued,game/crates/wb_sim,待 I1
+I3-wbpath,I3,wb_path 空间桶/分区/寻路/流场/PathQueue,-,queued,game/crates/wb_path,待 I1
+I4-wbsave,I4,wb_save 存档TOC分段/迁移/NWRP回放 + wb_headless,-,queued,game/crates/wb_save,待 I2/I3
+I5-render,I5,wb_render/wb_app Bevy 像素相机/瓦片/精灵/光照/UI,-,queued,game/crates/wb_render,待 prototype/render-demo 实测
+I6-gameplay,I6,世界生成/生态/聚落经济政治/天气神力/编年史 内容与玩法闭环,-,queued,game/crates/...,待 R1 蓝图融合定稿
