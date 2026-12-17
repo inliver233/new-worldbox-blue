@@ -16,6 +16,8 @@
 | **F** | 文档-契约-实现一致性 | R0 v0.3.x 契约 ↔ 分册 ↔ 28 章蓝图 ↔ game 实现（crate/SystemId/阶段/段号/预算/类型名）一致；实现报告数字与代码/实测一致；状态文件（impl_tasks/probes/r1_chapters/volumes）与 git 事实一致；过期宣称/断链/锚点失效 | `audit_blueprint.mjs --strict`、`verify_all.mjs`、交叉检索、git log 对照 |
 | **G** | 需求覆盖与可维护性 / UI 可替换 | `GAME_DEV_REQUIREMENTS.md` UI-SCR-01…20 / 功能清单 ↔ 实现/缺口对照是否及时更新；模块是否便于后期大量更新修改（开闭原则、扩展点、配置驱动）；UI 页面/面板通过独立模块与状态契约接入，可维护可替换；新需求/变更的落点清晰 | GAME_DEV_REQUIREMENTS 状态表、UI 模块边界检查、扩展样例 |
 
+> **V2 评估：I-09 五道门控**（2026-12-17 裁决，`synthesis/ideas/I-09-arena-programming/verdict.md`）：可编程竞技场**不进 V1 主线**；P0 离线 spike 不排主线；P1 五道门控（① V0/V1 可玩闭环稳定；② R0 v0.4 发布并明确竞技场类型/命名空间/哈希角色；③ 闭集规则语言与内容沙箱审校；④ 性能配额/确定性回放/共享包哈希通过；⑤ 主进程批准新裁决 + 巡检无 P0）全部满足后才进入 V2 候选（独立 `wb_arena` 只读 `wb_api`）。**A 线巡检职责**：V2 前每次巡检复查竞技场是否被误带入主线 `wb_sim`/`wb_world`（P0 即冻结）；`cargo tree -p wb_sim` 出现 `wb_arena`/`wasmi` 即 FAIL。门控清单全文见 `workspace/state/queue.md`「2026-12-18 V2 评估门控（I-09 可编程竞技场裁决）」；R0 候选见 `CONTRACTS-R0.md` §8.3（`V04-11…V04-16`）；需求条目见 `GAME_DEV_REQUIREMENTS.md` F-192…F-196。
+
 ## 2. 节奏（经常进行，不死板）
 
 | 类型 | 触发时机 | 深度/时长 | 产出 |

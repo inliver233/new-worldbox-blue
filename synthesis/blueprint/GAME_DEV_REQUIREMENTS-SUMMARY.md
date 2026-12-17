@@ -16,3 +16,7 @@
 
 ## 治理（§8）
 编号规则（F/UI-SCR/ART/AUD/PLY/NFR/T-next；状态 5 态 `[已实现-最小]/[待合]/[缺口]/[已实现]/[延后]`）、维护者（仅主进程/需求子进程）、01 MUST 58 条↔F↔26 用例双向覆盖矩阵、里程碑→F 速查、更新协议（每合并/审校状态变化/里程碑/裁决后更新 §7+摘要+日志+INBOX+校验脚本）、**来源缺失→待回填 G-1…G-10**（核心：11 章缺非游戏内页面规格；AnimEventKind 缺 Death；`icon_power_cancel_hazard` 未列；`game_merge_status` 滞后；FHE 试玩待做），已追加 INBOX 1 条。
+
+## 后续回填（v2.1 / v2.2）
+- **v2.1（I-07/I-08，apply-ideas-verdicts-i07-i08）**：F-12/F-35 状态更新；新增 §2.19 F-187…F-191（SeedShare v2 完整参数卡 P0 / WorldSeedDoc·RulePack·Genesis·本地种子库 P1 / 演化观察台 P0 只读 / 条件实验档 LabProfile P1 / 物种铸造器 P2 门控）；UI-SCR-10 加演化观察台 + 实验档置灰入口；计数 F 186→191、18→19 组、缺口 89→94。
+- **v2.2（I-09，apply-ideas-verdicts-i09）**：新增 §2.20 F-192…F-196（竞技场离线 spike P0 不排主线 / 五道门控 P1 / 独立 `wb_arena` V2 候选 / 共享规则包·脚本包哈希与默认禁用 P2 / 本地 ELO·关卡·观战·离线解说 P2），均 `[延后]`（**V2 候选·门控未过不启动，不进 V0/V1、不占 T-next 与主线实现资源**）；§1 加 I-09 注记 + 优先级表 V2 候选行；§7.5 加 I-09 不在本批注；计数 F 191→196（20 组；已实现-最小 51 / 待合 46 / 缺口 99，其中 F-192…F-196 `[延后]` 5 条）。依据 `synthesis/ideas/I-09-arena-programming/verdict.md`、23 §4.7、`CONTRACTS-R0.md` §8.3（`V04-11…V04-16`）。
