@@ -187,7 +187,9 @@
       "doc": "26",
       "slug": "demo-cases",
       "agent": "a87342f0c7026fe5f",
-      "status": "dispatched"
+      "status": "done",
+      "words": 13095,
+      "finished_at": "2026-12-17T12:03:19.155Z"
     },
     {
       "doc": "27",
