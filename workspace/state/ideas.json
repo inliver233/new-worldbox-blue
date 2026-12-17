@@ -38,21 +38,23 @@
       "id": "I-04",
       "slug": "multiscale-world-zoom",
       "title": "多尺度世界/连续缩放/不可见点计算（M-11）",
-      "status": "exploration_done",
-      "files": "synthesis/ideas/I-04-multiscale-world-zoom/"
+      "status": "adopted_partial_Dprime",
+      "files": "synthesis/ideas/I-04-multiscale-world-zoom/",
+      "debate": "synthesis/ideas/I-04-multiscale-world-zoom/debate.md",
+      "verdict": "synthesis/ideas/I-04-multiscale-world-zoom/verdict.md"
     },
     {
       "id": "I-05",
       "slug": "living-world-director",
       "title": "活世界导演：涌现叙事/神话与宗教自然生成/观察者体验",
-      "status": "exploration_done",
+      "status": "debate_dispatched",
       "files": "synthesis/ideas/I-05-living-world-director/"
     },
     {
       "id": "I-06",
       "slug": "world-time-machine",
       "title": "世界时间机器：回放/If-世界分支/编舞与Remix",
-      "status": "exploration_done",
+      "status": "debate_dispatched",
       "files": "synthesis/ideas/I-06-world-time-machine/"
     }
   ]

@@ -903,6 +903,16 @@
       "id": "qa",
       "probe": "r2_group_c_perf",
       "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i3_wbai",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_group_d_content",
+      "status": "dispatched"
     }
   ]
 }
