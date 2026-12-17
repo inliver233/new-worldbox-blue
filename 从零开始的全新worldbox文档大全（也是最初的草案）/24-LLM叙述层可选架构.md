@@ -401,3 +401,195 @@ pub fn on_fact_slice(sim: &Sim, facts: &[FactRef], out: &mut RequestSender) {
 }
 ```
 
+## 3. 接口 schema（RON / JSON 样例）
+
+> 全部样例的完整版（`task_registry.ron`、`narrative_cfg.ron`、`narrative_record.json`、`narrative_log.json`、`recording_line.jsonl`、`external_input.json`、`narrative_proposal.json`、`adjudication_result.json`）见同目录 `24-LLM叙述层可选架构.fusion-notes.md` §2。主文件给最小可施工片段。
+
+### 3.1 `task_registry.ron`（任务注册表＝单一数据源；节选）
+
+```ron
+// wb_data/narrative/task_registry.ron（由 wb_narrative 加载为常量表；schema_version 随文件）
+TaskRegistry(
+    schema_version: 1,
+    global: GlobalBudget(
+        max_concurrent_requests: 4,        // 1..=16
+        daily_call_budget: 400,            // 每预算窗口，默认 400 [设计估算]
+        daily_token_budget: 300_000,       // 每预算窗口，默认 300000 [设计估算]
+        max_candidates: 20,                // 选择型任务单次候选上限（硬上限）
+        max_parse_retries: 2,
+        default_timeout_ms: 20_000,
+        ext_key_cap: 12,                   // 扩展字段每类键数上限
+    ),
+    tasks: [
+        TaskSpec(
+            kind: StoryExtend, task_name: "story.extend.v1", mode: Fast,
+            template_id: "tpl_story_extend_zh", schema_id: "story.extend", schema_version: 1,
+            parser: StrictJson, max_retries: 2, timeout_ms: 20_000, max_tokens: 300,
+            concurrency: 4, frequency: OnFact(Combat), context_budget_tokens: 1_200,
+            daily_cap: 200, priority: 40,
+            test_fallback: Some("fallback_story_extend"),
+        ),
+        TaskSpec(
+            kind: ChronicleSummary, task_name: "chronicle.summary.v1", mode: Fast,
+            template_id: "tpl_chronicle_summary_zh", schema_id: "chronicle.summary", schema_version: 1,
+            parser: StrictJson, max_retries: 2, timeout_ms: 30_000, max_tokens: 600,
+            concurrency: 1, frequency: EveryTicks(400), context_budget_tokens: 1_800,
+            daily_cap: 10, priority: 30,
+            test_fallback: Some("fallback_chronicle_summary"),
+        ),
+        TaskSpec(
+            kind: DiplomacyJudge, task_name: "diplomacy.judge.v1", mode: Fast,
+            template_id: "tpl_diplomacy_judge_zh", schema_id: "diplomacy.judge", schema_version: 1,
+            parser: StrictJson, max_retries: 2, timeout_ms: 15_000, max_tokens: 200,
+            concurrency: 2, frequency: OnDemand, context_budget_tokens: 1_000,
+            daily_cap: 0, priority: 60,       // 0 = 仅受全局预算
+            test_fallback: None,              // test_mode 下失败封闭（见 §5.5）
+        ),
+        // ... DiplomacyReply / LoreRewrite / NameSuggest / PolicyPropose 同构（完整见 fusion-notes §2.1）
+    ],
+)
+```
+
+### 3.2 叙事记录与叙事日志（JSON；段 21）
+
+```json
+{
+  "schema_version": 1,
+  "records": [
+    {
+      "id": 1007,
+      "task": "story.extend.v1",
+      "tick": 12840,
+      "locale": "zh-CN",
+      "text": "第七年秋，北境渡口燃起烽火；三日之内，黑旗压境，守军退守石桥。",
+      "cited_fact_ids": [88231, 88245],
+      "prompt_hash": "blake3:9f2c4a1e7b0d3c56a8e1f0b2c4d6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "model": "fast-provider-model-v1",
+      "source": "Llm"
+    }
+  ],
+  "briefs": [
+    { "realm": 12, "from_tick": 12400, "to_tick": 12800,
+      "bullets": [
+        { "text": "北境与河谷连年争渡，烽火三起。", "source_event_ids": [88231, 88245] },
+        { "text": "石桥失守后，商路改走东岭。", "source_event_ids": [88260] }
+      ],
+      "updated_by": "Llm" }
+  ],
+  "meta": {
+    "schema_version": 1, "test_mode": false, "effects_enabled": false,
+    "budget": { "max_calls": 400, "max_tokens": 300000, "max_cost_micros": null,
+                "calls_used": 37, "tokens_used": 21400, "cost_micros_used": 0,
+                "window_anchor_tick": 12800, "breaker": null },
+    "notices": []
+  }
+}
+```
+
+> `records[]` 的每行字段严格等于〔R0:C-03/SAVE-21〕；`briefs`/`meta` 是段 21 侧车（见 O-24-03）。`meta.notices` 与 `budget` 是运营性状态，**不入 `world_hash`**（INV-24-15）。
+
+### 3.3 录制行与外部输入（JSONL / JSON；段 22）
+
+```json
+{"key":"blake3:3a7f0c92d4e6b8a1c3e5f7091b2d4f6a8c0e2f4a6b8c0d2e4f6a8b0c2d4e6f80","schema_version":1,"task":"story.extend.v1","task_name":"story.extend.v1","world_id":"0x8f3a","tick":12840,"model":"fast-provider-model-v1","params":{"temperature":"0.7","max_tokens":300,"seed":null},"prompt_hash":"blake3:9f2c4a1e7b0d3c56a8e1f0b2c4d6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f90","raw":"{\"text\":\"……\",\"cited_fact_ids\":[88231,88245]}","parsed":{"text":"……","cited_fact_ids":[88231,88245]},"provider":"openai_compatible","latency_ms":812,"created_at":"2026-12-17T10:00:00Z"}
+```
+
+```json
+{
+  "seq": 10457,
+  "tick": 12841,
+  "kind": "Llm",
+  "prompt_hash": "blake3:9f2c4a1e7b0d3c56a8e1f0b2c4d6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "body": "{\"task\":\"story.extend.v1\",\"recording_key\":\"blake3:3a7f0c92…\",\"parsed\":{\"text\":\"……\",\"cited_fact_ids\":[88231,88245]},\"source\":\"Llm\"}"
+}
+```
+
+> 上例 `ExternalInput` 是**已裁决并接受**的提案（`Adjudicator` 接受后写入输入日志；被拒提案只进审计 `LLM_CALL`，不进 `ExternalInput`，因为被拒不改变世界也不需要回放）。
+
+### 3.4 字段表（关键字段：名称 / 类型 / 默认 / 范围 / 来源戳）
+
+| 字段 | 类型 | 默认 | 范围/约束 | 来源戳 |
+|---|---|---|---|---|
+| `TaskSpec.timeout_ms` | `u32` | 20 000（长任务 15 000–60 000） | 1 000–240 000 | `[设计估算]`（R-MM §4.6.1；28 的 `urlopen(timeout=120)` 为 120 s 旧值） |
+| `TaskSpec.max_tokens` | `u32` | 200–800 按任务 | 32–4 096 | `[设计估算]`（R-MM §4.6.1） |
+| `TaskSpec.max_retries` | `u8` | 2 | 0–3 | `[设计估算]`（28 用 3；本作默认 2） |
+| `TaskSpec.concurrency` | `u8` | 1–4 按任务 | 1–16，且 ≤ 全局信号量 | `[设计估算]`（R-MM §4.6.1） |
+| `GlobalBudget.max_concurrent_requests` | `u8` | 4 | 1–16 | `[设计估算]`（28 默认 10/1–50 为 9 NPC 尺度；见 R-MM §4.6.1） |
+| `GlobalBudget.daily_call_budget` | `u32` | 400 / 世界 | 0–100 000（0＝禁用硬预算，不推荐） | `[设计估算]`（R-MM §4.6.1） |
+| `GlobalBudget.daily_token_budget` | `u32` | 300 000 / 世界 | 0–100 000 000 | `[设计估算]`（R-MM §4.6.1） |
+| `GlobalBudget.max_candidates` | `u16` | 20 | 1–20（硬上限；不得提高） | `[代码事实]` 28 `MAX_PARAM_OPTIONS=20`（`param_options.py:11`，转引 专题 17 §2）；本作沿用并改为稳定 ID |
+| `GlobalBudget.max_parse_retries` | `u8` | 2 | 0–3 | `[设计估算]`（28 用 3，`client.py:444`，转引 专题 17 §1） |
+| `GlobalBudget.ext_key_cap` | `u8` | 12 / 类 | 0–32 | `[推断]`（28 DEEP_DIVE §9.2 建议；仅对扩展字段生效） |
+| `story_prob_permille.combat` | `u16` | 400 | 0–1000 | `[设计估算]`（28 故事触发概率 0.4，`story_event_service.py:16-60`，转引 专题 17 §1） |
+| `story_prob_permille.relationship` | `u16` | 600 | 0–1000 | `[设计估算]`（28 0.6，同上） |
+| `story_prob_permille.social` | `u16` | 80 | 0–1000 | `[设计估算]`（28 0.08，同上） |
+| `relation_delta`（`DiplomacyJudge`） | `i16` | — | `[-10, 20]`（解析层 + 引擎层双 clamp） | `[代码事实]` 29 `ai_service.py:847-890`（转引 R-MM §4.4） |
+| `economy_delta`（`DiplomacyJudge`） | Q12 `i32` | — | `[-82, 123]`＝`[-0.02, 0.03] × 4096` | `【推算】` 由 29 范围换算；`[代码事实]` 29 原值 |
+| `domestic_events`（`DiplomacyJudge`） | `u8` | 0 | ≤1 | `[代码事实]` 29 `ai_service.py:847-890` |
+| `text`（`StoryExtend`） | 字符数 | — | ≤280 字符 | `[设计估算]`（R-MM §4.4） |
+| `bullets.len`（`ChronicleSummary`） | `u8` | — | 3–5；每条 ≤60 字符；`source_event_ids ≤3` | `[设计估算]`（R-MM §4.4） |
+| `name` / `desc`（`LoreRewrite`） | 字符数 | — | ≤40 / ≤260；禁机制词 | `[设计估算]`（R-MM §4.4；28 禁用词表） |
+| `raw` 日志截断 | 字节 | 2 048 | ≤2 KiB | `[设计估算]`（R-MM §4.7 安全条） |
+
+## 4. 裁决与钳制 / 候选集 / 双 System
+
+### 4.1 `Adjudicator`（纯函数、无 IO、无全局状态）
+
+输入：`&NarrativeProposal`、`&dyn WorldView`（只读快照，按 `proposal.tick` 的截止点，与 12 的截止点表一致）、`&TaskRegistry`、`&NarrativeConfig`、`tick`；输出 `AdjudicationResult`。执行顺序固定：
+
+1. **schema 校验**：`schema::validate(task, schema_version, body)`，闭集 `additionalProperties=false`；必填/长度/枚举/数组上限。
+2. **归一化 + 解析层 clamp**：`normalize_aliases`（仅对允许的扩展层，别名表静态常量）→ `coerce_types` → `clamp_ranges`（逐字段）→ `fill_missing`（核心层缺字段 = 拒绝；扩展层继承 `prev` 并记 `Inherited`）→ `unknown_keys`（核心层拒绝；扩展层记 `UnknownKey` 并受 `ext_key_cap` 限制）。**禁止全量替换状态**：本设计不接受任何"整份世界状态"payload；扩展字段一律 `prev ∪ new` 并集合并 + 别名归一 + 变化率上限（`|new−old| ≤ max(5%·old, 10)` `[推断]`，可按题材配置），并生成 raw↔sanitized 差分 `warnings`（修 30 的"只查类型"与"全量替换失忆"）。
+3. **世界校验**（只读 `WorldView`）：
+   - 实体存在性：涉及的所有 `PermId`/`RealmId`/`SettlementId`/`EventId` 必须存在且未亡/未死；
+   - 候选 `⊆`：动作/目标/参数 ID ∈ 请求时冻结的候选集 `C`（`NotInCandidates` 拒绝，不作猜测）；
+   - 冷却与配额：每实体/每政权冷却（如 `PolicyPropose` 每政权 3 年）；`daily_cap` 与任务配额；
+   - 资源/条件：`can_start` 等规则 predicate 由 owner 系统（08/21）提供（`PolicyIntent` 二次校验；`DiplomacyAgreement` 校验双方存在、未亡国、条约不冲突）。
+4. **引擎层二次 clamp + 白名单效果**：数值一律整数/Q12；对允许字段再钳一次（双层钳制：解析层只信字段、引擎层不信任解析层）；效果仅限 `NarrativeAction::{AppendRecord, UpsertBrief, EnqueueCmd}`；`NarrativeCmd` 的展示性变体直接接受，效果性变体要求 `effects_enabled=true` 否则 `RejectCode::EffectsDisabled`。
+5. **拒绝与回灌**：`rejected[]` 收集 `{code, field, hint}`；按优先级取 ≤3 条写入 `feedback`，由下一轮 `build_context` 注入 `last_rejected`（修 28 "非法计划只写日志、不回灌 → 连续发呆"）；每次裁决写审计 `LLM_CALL` 的 `rejected_plans` 与 `warnings`。
+
+**代码级约束**：`Adjudicator` 不访问 `&mut World`、不读系统时间、不取随机；同类输入必须同输出（纯函数测试 `adjudicator_vector_set`）。唯一的"写"是返回的 `NarrativeAction` 列表，由模拟线程在 `Phase::Command` 应用（[依据: synthesis/themes/17-llm-agent-world-sim.md:248-287（P1）]）。
+
+### 4.2 双层钳制表（节选）
+
+| 字段/任务 | 解析层 clamp | 引擎层（Adjudicator/owner 系统） | 依据 |
+|---|---|---|---|
+| `DiplomacyJudge.relation_delta` | `[-10, 20]` 整数 | 叠加前按 08 章关系 `[-100, 100]` 再钳 + 对称写入 | 29 `ai_service.py:847-890`（转引 R-MM §4.4）；`[代码事实]` |
+| `DiplomacyJudge.economy_delta` | Q12 `[-82, 123]` | 按 08 章经济不变量再钳 + 只作用于白名单字段 | 29 原值 `[-0.02, 0.03]` 换算 `【推算】` |
+| `DiplomacyJudge.domestic_events` | 长度 ≤1 | 事件类型 ∈ 08 枚举常量；severity 1–3；`stability_impact` 再钳 | 29 `ai_service.py:847-890` |
+| `StoryExtend.cited_fact_ids` | 长度 ≤4、去重 | `⊆ 输入 fact_ids`，否则拒绝整条或降级为 warning（可配） | R-MM §4.4；28 `is_story` |
+| `PolicyPropose.action` | 枚举 ∈ 候选 | `can_start` 二次校验 + 冷却 + 资源 | 28 `actions.py:39-58`、`action_mixin.py:74-124`（转引 专题 17 §2） |
+| `PolicyPropose.params.*` | 值 ∈ 动态候选（稳定 ID） | 提交时再次 `⊆` 校验 + 冷却 | 28 `param_options.py:11,15-40,220-247`（转引 专题 17 共识 2） |
+| `LoreRewrite.items[]` | 等长、ID 精确匹配、`name ≤40`、`desc ≤260`、禁机制词 | 集合相等 + 去重 + 长度 + 禁用词；失败逐块 fallback | 28 `world_lore_rewrite/runner.py:31-148`、`validation.py:73-115`（转引 R-MM §4.2.1） |
+| 全部文本字段 | 控制字符/换行归一、长度上限 | 仅入 `NarrativeLog`，永不进入规则记忆与规则判定 | 28 `is_story` 不进长期记忆（`event.py:14-40`，转引 专题 17 §4） |
+
+### 4.3 候选集（闭集、稳定 ID、≤20、分页）
+
+- **生成**：`CandidateSet { kind: CandidateKind, page: u8, total: u16, items: SmallVec<[Candidate; 20]> }`；`Candidate { id: u32 /*稳定 ID：RealmId/PersonId/PlaceId/ActionId/ParamId 的域内稳定值*/, display: StrId /*显示名，仅供渲染*/, hint_key: StrId /*可选说明*/ }`。
+- **上限**：`MAX_CANDIDATES = 20` 是硬上限；**不得硬截断**——候选按相关度/稳定键排序后**分页**（`page` + `total` 随上下文给出），下一页由确定性规则决定是否请求（默认只在玩家/实体需要时请求下一页），避免 28 的"截断前 20 条 → 头部偏置"（[依据: synthesis/themes/17-llm-agent-world-sim.md:67-72（共识 2）]）。
+- **预过滤**：生成前调用各 owner 系统的 `can_possibly_start()` 式纯函数过滤（不满足者不进候选）；动作注册表与参数来源静态登记（13 个来源类别可借鉴，本作按 08/06 领域裁剪）。
+- **提交校验**：`⊆` + `can_start` 二次校验；`NotInCandidates` 进 `last_rejected`。
+- **观察者投影**：上下文按「事实可见性」裁剪（参与/传播/同地可配）；`include_only_observed_facts` 默认 `true`；投影键 `ObserverKey::{Person(PersonId), Realm(RealmId), Public}`（与 06 `BeliefStore`、22 `ObserverView` 对齐，见 §8）。
+
+### 4.4 双 System 消息隔离（防提示注入）
+
+消息结构固定三条（[依据: synthesis/themes/17-llm-agent-world-sim.md:109-115（共识 8）]；[依据: reports/30-worldbox-llm/DEEP_DIVE_lineage_28_29_30.md:35-42（§3）]）：
+
+| 消息 | 角色 | 内容 | 可含不可信文本？ |
+|---|---|---|---|
+| 消息 1 | `system` | 风格/人格/语气指引（可由内容包、Mod 模板、玩家自定义世界提示词提供） | **可以**（玩家/Mod 文本只进这里） |
+| 消息 2 | `system` | 格式契约 + 输出 schema 要点 + 枚举 + 范围（由引擎从代码常量/`TaskSpec` 渲染，永不被用户文本覆盖） | **绝不** |
+| 消息 3 | `user` | `tick`/游戏日期/`dt` + 事实摘要 + 候选集 + `last_rejected` +（外交时的双方消息/世界状态摘要） | 玩家外交消息作为数据放入（标注为「玩家发言」），不含格式细则 |
+
+`render_style(user_text)` 必须与格式契约分属不同消息；回归测试 `prompt_injection_isolation` 断言 `render_style(user_text)` 不含任何格式契约子串（仿 30 `test/server.test.js:370-378` 的做法）；若 provider 支持 JSON 模式仅作辅助，**不替代** schema 校验与 `Adjudicator`。
+
+### 4.5 外交表演 + 独立裁判（双调用，串行编排）
+
+- `Stage 1 DiplomacyReply`（Normal、可流式、≤400 字符）：输入＝风格 + 格式契约 + brief + 关系/条约/战争状态 + 最近 ≤6 轮（每轮 ≤120 字符）+ 玩家消息。
+- `Stage 2 DiplomacyJudge`（Fast、15 s、≤200 tokens）：输入＝玩家消息 + 回复文本 + **世界状态摘要**（当前关系值、条约、是否交战、稳定度、GDP 代理量——修复 29 裁判不看世界状态的缺陷）；输出 `{agreement_reached, agreement_type, summary, relation_delta, economy_delta, domestic_events}`；枚举从 08 章的 `AgreementKind` 常量渲染。
+- `Stage 3 engine`：`Adjudicator` 世界校验（双方存在/未亡国/条约不冲突/枚举 ∈ 常量）→ 引擎层 clamp → 仅 `effects_enabled=true` 时产出 `NarrativeCmd::DiplomacyAgreement`（由 08 章 `DIPLOMACY`/`TREATY` 系统在阶段 7 应用，写入 `Fact` 并带 `caused_by`）；`effects_enabled=false` 时只记 `DiplomacyReplyDelivered`（展示）。
+- 玩家在生成中途取消 → 同一调度任务整体取消、不落库（[依据: synthesis/themes/17-llm-agent-world-sim.md:162-168（K17-3）]）。
+
+### 4.6 诊断：raw↔sanitized 差分与四态
+
+`SanitizeWarning` 由 raw 与 sanitized 的结构差分生成（越界钳制/取整/继承/别名/未知键/新增键/删除键/类型塌缩各一条），**不是**只查类型（修 30 `summarizeWarnings` 只查类型的缺陷）；`source ∈ {Llm, TestFallback, Replay, Template}` 进返回值；任务状态四态 `LlmStatus::{Idle, Queued, Done, Failed}` + `LastRejectReason` 对 UI 可见（仿 33 `LlmAiStatus` 四态与 `LastRejectReason/LastError`，[依据: reports/33-zhulu-rebuild/ESSENCE.md:105-118（精华 8）]）。
+

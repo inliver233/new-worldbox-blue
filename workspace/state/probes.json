@@ -616,6 +616,11 @@
       "id": "content",
       "probe": "content_buildings_items_tech",
       "status": "done"
+    },
+    {
+      "id": "ext",
+      "probe": "ext_art_asset_sources",
+      "status": "dispatched"
     }
   ]
 }

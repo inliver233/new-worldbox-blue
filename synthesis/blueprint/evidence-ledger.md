@@ -130,7 +130,7 @@ DR-04 规定六档主戳；DR-02 要求旧 V1 数字标 `【旧构建】/【旧�
 | 章 | 状态 | 核对说明 |
 |---|---|---|
 | **12** | **R1 处理中**（已出 R1 初融 v0.2，`r1-changes/CH-12.md`） | 已按 CONTRACTS-R0 段 0–22、L1/L2/L3、`world_hash`、NWRP 重写；引用 EV-P13/P14 并标 `[原型未迁移]`；§4.4 牵连项按新文复核 |
-| **13** | **R1 处理中**（已出 R1 初融 v0.4） | 已按 EV-P01…P16 / PERF_BUDGET 重写（EV-P 引用约 96 处），保留 EV-01/EV-02 分列与 EV-05 基线；按 `〔R0:C-04/§4.2.1〕` 关闭 GAP-P17（planning 1.00 ms=0.30+0.70）；下表 4.1 转为 R2/R3 复核底稿 |
+| **13** | **R1 处理中**（已出 R1 初融 v0.4，待 R2 按 R0 v0.2 回改） | 已按 EV-P01…P16 / PERF_BUDGET 重写（EV-P 引用约 96 处），保留 EV-01/EV-02 分列与 EV-05 基线；按 `〔R0:C-04/§4.2.1〕` 关闭 GAP-P17——**注意**：若现文仍写 planning 1.00 ms=0.30+0.70，须按当前 R0 v0.2（`:640-642`，0.80=0.30+0.50、PathQueue 1.0 峰值上限）回改（见 §9.3 #17）；下表 4.1 转为 R2/R3 复核底稿 |
 | **14** | **R1 处理中**（截至 v1.1 仍为 v0.1 现文） | 下表 4.2 行号仍指向旧草案；R1 重写后须逐条销账并把状态回写本台账 |
 | **15** | **R1 处理中**（已出 R1 初融 v0.2） | 已按 EV-23/24/25/26 重写“复盘记录”并新增 L37+；下表 4.3 转为 R2/R3 复核底稿 |
 | 00/01/02/03/04/05/06/07/08/09/10/11/16/17 等 | R1 处理中（多章已初融） | 不在本清单逐行扫描范围；引用规则见 §7.4 / §8 |
@@ -606,11 +606,14 @@ if __name__ == "__main__":
 | 9 | 13 §1.3 压力档是否保留“抽象乡民”口径 | EV-22、DR-05、C-19 | 主进程/R1（13 章） | 结合铁律 2 与 C-19 标注“显式压力档、不参与默认统计”，或改为具名/离屏聚合口径重定 |
 | 10 | 13 §1.5 的 P50/P99 等是否能补列到表 | EV-01 | R1（13） | 以 `bench.md:16-20` 原表列名为准（P50/P95/P99 齐全），无需新增 |
 | 11 | **EV-R-xx 机制与追加文件是否批准**（§8） | §8、§9.2 #1 | 主进程/台账 owner | 在 INBOX 回应：批准 EV-R 号段；是否创建 `evidence-ledger-additions.md`；指定 EV-R 首批分配时点（R1 波次收口） |
-| 12 | **script-bench 实测登记**（EV-P25…P28 或重排）与 GAP-P03 状态 | §9.2 #2；`prototype-results.md:80-171` | 台账 owner + PERF_BUDGET owner + 主进程 | 由 PERF_BUDGET 同步 §2.2，台账按 §7.3 登记 EV-P；确认脚本预算 0.1–0.2 vs 0.4 ms |
-| 13 | **render-demo 结果合入**（PR 追加节 → EV-P17…P24） | §9.2 #3；`prototype/render-demo/results/*.json` | render-demo owner + 台账 owner | PR 追加 render-demo 节并给差异说明后分配 EV-P17…P24；更新 GAP-P02/GATE-12 |
-| 14 | **GAP-P17/阶段预算与 PERF_BUDGET §3.3、Move 0.40 vs EV-P09 0.47 ms 的同步与裁决** | §9.2 #4；`CONTRACTS-R0.md:499-518`；`PERF_BUDGET.md` §3.3 | 主进程 + PERF_BUDGET owner + 13/09 owner | 修订 PERF_BUDGET §3.3 为引用 R0 C-04（EV-R 候选 C2）；裁决 Move 预算或标注“仅边缘情形”；09 章按 R0 §4.2.1 重写 |
-| 15 | **EV-P01…P16 的 fixture/test 逐项绑定** | §9.2 #8；§5.4 | 原型 owner（M13） | 补 fixture 表与每项 test 名/命令；未补前正文一律 `[原型未迁移]`、不入验收阈值 |
-| 16 | **旧口径勘误转交**：卷 01/06 的“§8 EV-P”、卷 05 的“PERF_BUDGET 缺失”、卷 01 §11 #1 的 GAP-P17“待裁决” | §9.2 #1/#4/#7 | 主进程（卷 01/05/06 只读，台账不改） | 主进程在卷 01/05/06 勘误条或 INBOX 注记 |
+| 12 | **script-bench 实测登记与 GAP-P03 状态** ~~（EV-P25…P28 或重排）~~ **已关闭（v1.2）** | §9.2 #2；`prototype-results.md:80-171`；§7.2.3 EV-P25…P28 | 台账 owner + PERF_BUDGET owner | 已登记 EV-P25…P28；PERF_BUDGET v1.1 §2.2/§5 已改“已测待迁移”；**残余**：R0 GATE-13 措辞与 0.1–0.2 vs 0.4 ms 子预算口径（仅重访时裁决） |
+| 13 | **render-demo 结果合入**（PR 节 → EV-P17…P24）**已关闭主体（v1.2）** | §9.2 #3；`prototype-results.md:230-328`；§7.2.2 EV-P17…P24；`prototype/render-demo/results/*` | render-demo owner + 台账 owner | PR 节与 EV-P 已落；**残余**：R0 GATE-12 措辞、B10/B11/UI/中文/集显/端到端、过绘分档（§9.2 #3） |
+| 14 | **GAP-P17/阶段预算与 PERF_BUDGET §3.3、Move 0.40 vs EV-P09 0.47 ms** **主体已关闭（v1.2）** | §9.2 #4；`CONTRACTS-R0.md:628-655`；`PERF_BUDGET.md` §3.3 | 主进程 + PERF_BUDGET owner + 13/09 owner | PERF_BUDGET §3.3 已改引 R0 行、旧值 deprecated；**残余**：① Move 0.40 vs 10,000 移动≈0.47 ms（主进程裁决：按具名/可见上限或标“仅压力/边缘”）；② 13/专题 11 若按 1.00=0.30+0.70 须回改 0.80=0.30+0.50（R0 §4.2.1/§5.1）；③ CONTRACTS-R0-SUMMARY 仍是 v0.1 数字 |
+| 15 | **EV-P01…P35 的 fixture/test 逐项绑定** | §9.2 #8；§5.4；五节 PR 均无逐项 fixture/test 映射 | 原型 owner（M13） | 补各组 README fixture 表与每项 test 名/命令；未补前正文一律 `[原型未迁移]`、不入验收阈值 |
+| 16 | **旧口径勘误转交**：卷 01/06 的“§8 EV-P”、卷 05 的“PERF_BUDGET 缺失”、卷 01 §11 #1 的 GAP-P17“待裁决”；**R0 GATE-12（`:736`）仍写 render-demo results 为空、GATE-13（`:737`）仍写 script-bench 不存在** | §9.2 #1/#2/#3/#4/#7 | 主进程（卷 01/05/06 与 R0 只读，台账不改） | 主进程勘误条或 INBOX 注记；R0 措辞按 §5.3 变更流程更新 |
+| 17 | **R0 v0.2 预算数值回退后的章节回改**：R0 commit d84c175 把 v0.1 的 2a+2b 0.80（2a 0.30+2b 0.50）/Planning 1.00（0.30+0.70）/Perception 0.75/Cycle 0.35 回退为 2a+2b 1.10（0.60+0.50）/Planning 0.80（0.30+0.50）/Perception 0.70/Cycle 0.30；`synthesis/qa/theme-11-fix-log.md`（及可能 13 章、INBOX 19:09 条目）按旧版写了 1.00=0.30+0.70 | `CONTRACTS-R0.md:628-655,757,829`；`theme-11-fix-log.md`；`INBOX.md:679,686`；`perf-sync-v02-log.md` | 主进程 + R2 + 13/09/11 owner | R2 按 R0 §4.2.1/§5.1 回改 13/专题 11 的 planning/环境数字；INBOX 已在 v1.2 追加提示 |
+| 18 | **content-schema / pixelfx 锚点补强**：pixelfx `sheetsize.mjs` 输出未落盘（仅有 X-PX §4.3 表格与 `sheetsize.mjs` 脚本），`bench.mjs` 为 21/244 特效单次运行；content-schema 为随机规则最坏情况、测试机有后台负载 | §7.2.4/§7.2.5；`ext-research-pixelfx.md:216,352-365`；`prototype/pixelfx-demo/{bench-out.txt,check-all.log,port_check.out}` | 原型/调研 owner（R3） | 如需进正式基线，把 `sheetsize.mjs` 输出重定向至 `prototype/pixelfx-demo/sheetsize.out.txt` 并补 244 全量逐帧基准、空闲机复测；正文引用 `EV-P33…P35` 时保留 `[原型未迁移]` |
+| 19 | **未登记原型/整机基准**：`wb_headless bench`（GAP-P18）、空闲机复测（GAP-P01）、`prototype/mini-sim-demo/`、`prototype/path-bench/` 尚未在 `prototype-results.md` 落节/落 EV-P | `prototype/` 目录与 `results/`；`PERF_BUDGET.md` §2.2/§5 | 主进程 + 原型 owner | 预留 **EV-P36+**；落节后按 §7.3 登记；未登记前 R1/R2 不得引用其数字 |
 
 ### 9.4 与其它文件的关系
 
@@ -620,5 +623,5 @@ if __name__ == "__main__":
 
 ---
 
-*本台账 v1.1 完（2026-12-17，R1 进行中）。v1.1 仅改本文件与 `evidence-ledger-SUMMARY.md`，并向 `INBOX.md` 追加交付/请求条目；未改 PERF_BUDGET、prototype-results、CONTRACTS-R0、CONFLICT_ADJUDICATION、volumes 或任何蓝图正文。凡本台账与 `research-prior-lessons.md` §4.2 不一致处，以本台账的“状态戳/口径/备注”为准（例如 EV-21→EV-23/EV-24 的改判、EV-22 的 4 B/7 B 备注），并把差异回写 INBOX 供主进程合入。*
+*本台账 v1.2 完（2026-12-17，R1 进行中）。v1.2 在 v1.1 基础上新增 EV-P17…EV-P35（render-demo / script-bench / content-schema / pixelfx），同步 PERF_BUDGET v1.1 与 R0 v0.2 预算口径，并销账 §9.2 #2/#3/#4 的主体；仅改本文件、`evidence-ledger-SUMMARY.md`、`PERF_BUDGET*.md`、`prototype-results*.md`、`synthesis/qa/perf-sync-v02-log.md`，并向 `INBOX.md` 追加；未改 `CONTRACTS-R0.md`、`SHARED_CONTEXT.md`（权威文件只引用）与任何卷/蓝图正文。凡本台账与 `research-prior-lessons.md` §4.2 不一致处，以本台账的“状态戳/口径/备注”为准，并把差异回写 INBOX 供主进程合入。*
 

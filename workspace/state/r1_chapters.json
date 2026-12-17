@@ -131,7 +131,9 @@
       "doc": "16",
       "slug": "milestones",
       "agent": "ab32f0ea8fae88257",
-      "status": "dispatched"
+      "status": "done",
+      "words": 23645,
+      "finished_at": "2026-12-17T11:19:33.095Z"
     },
     {
       "doc": "20",

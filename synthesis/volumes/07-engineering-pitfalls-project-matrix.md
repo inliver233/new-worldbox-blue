@@ -101,89 +101,60 @@
 
 ### 1.3 Workspace 与 crate 划分
 
-#### 1.3.1 依赖方向与 16 个 crate
+#### 1.3.1 依赖方向与 13 个 active crate（+ 1 个保留名）
 
-采纳 `D-03`：内核**不用 ECS 当数据库**（显式 SoA 列 + 世代槽位 + 稳定 u64 ID + 固定阶段管线 + 定向事件/命令队列；ECS 仅在 `wb_app` 视图层）；依赖方向为“分层表 + 纯类型契约 crate `wb_api`”。完整划分如下（M0 建前 9 个，其余按阶段启用）：
-
-```text
-                         ┌──────────────────────────────────────────────┐
-                         │                 wb_app (Bevy 0.20.1)          │
-                         │  输入/相机/UI(bevy_ui,egui 调试)/PowerOp 预览  │
-                         └───────────────┬──────────────────────────────┘
-                                         │ 只读帧契约 + 命令
-                         ┌───────────────▼──────────────────────────────┐
-                         │              wb_render (像素相机/分块瓦片)     │
-                         └───────────────┬──────────────────────────────┘
-                                         │
-      ┌──────────────────────────────────▼───────────────────────────────────┐
-      │                        wb_api（纯类型契约，无实现）                    │
-      │ FrameDelta/ViewSource/PowerOp/PowerHandler/Receipt/RefuseReason/      │
-      │ FxEvent/OverlayLayer/Tool/Pickable/DebugPanel/GameCommand            │
-      └───▲────────────▲──────────────▲──────────────▲──────────────▲────────┘
-          │            │              │              │              │
- ┌────────┴───┐ ┌──────┴──────┐ ┌─────┴──────┐ ┌─────┴──────┐ ┌─────┴──────┐
- │ wb_script  │ │   wb_mod    │ │  wb_save   │ │ wb_replay  │ │  wb_net(P2)│
- │(deferred)  │ │(overlay/钩子)│ │(版本/迁移) │ │(回放/对拍) │ │(锁步/快照) │
- └─────┬──────┘ └──────┬──────┘ └─────┬──────┘ └─────┬──────┘ └─────┬──────┘
-       │               │              │              │              │
-       └───────────────┴──────┬───────┴──────────────┴──────────────┘
-                              │ 只依赖 wb_core + wb_api（wb_save 不依赖 wb_sim 实现）
- ┌────────────────────────────▼─────────────────────────────────────────────┐
- │                              wb_sim                                      │
- │  固定阶段管线（8 阶段）· AI 效用/Job/预留 · 经济 T0–T3 · 聚落/政体/外交   │
- │  生态演替/事件 · 编年史 · 命令队列 · 时间轮 · 分频注册表 · 预算状态机      │
- └───┬─────────────────┬─────────────────┬─────────────────┬───────────────┘
-     │                 │                 │                 │
- ┌───▼────┐      ┌─────▼─────┐     ┌─────▼─────┐     ┌─────▼─────┐
- │ wb_path│      │ wb_world  │     │  wb_data  │     │  wb_core  │
- │空间桶/A*│      │16B热层/暖层│     │RON/校验/   │     │ID/哈希/RNG│
- │流场/队列│      │元素/气候   │     │seeds/分频表│     │OrderKey/数学│
- └───┬────┘      └─────┬─────┘     └─────┬─────┘     └─────┬─────┘
-     └─────────────────┴─────────────────┴─────────────────┘
-              （全部单向向下：wb_core 无内部依赖）
- ┌──────────────────────────────────────────────────────────────────────────┐
- │ wb_headless（scenario/longrun/bench/replay/fault/chaos/validate-content） │
- │ 与 wb_app 共用 World::new；零渲染依赖；输出 trace/metrics/asserts/manifest│
- └──────────────────────────────────────────────────────────────────────────┘
- ┌──────────────────────────────────────────────────────────────────────────┐
- │ wb_testkit（仅测试/夹具；唯一允许构造最小 World 的 crate）                  │
- └──────────────────────────────────────────────────────────────────────────┘
-```
-
-| crate | 职责（不变量） | 允许依赖 | 禁止依赖 | 关键检查 | 建成时点 |
-|---|---|---|---|---|---|
-| `wb_core` | 稳定 u64 `PersonId`/`EntityRef`、世代槽位 `Table<T>`、`OrderKey` 全序、无状态哈希 `hash(worldSeed, 用途, …)`、`RngStream`、确定性数学（L2 查表/LUT）、`SystemId`/`EventKind` 登记 | 仅 `serde`（可选）与 `std`；无内部依赖 | 一切引擎/IO/时间 | 无 `std::time`；无 `thread_rng`；`hash` 同键同值；`OrderKey` 全序属性测试 | M0 |
-| `wb_api` | 纯类型契约：`FrameDelta/ViewSource/PowerOp/PowerHandler/Receipt/RefuseReason/FxEvent/OverlayLayer/Tool/Pickable/DebugPanel/GameCommand`；版本号 `api_version` | `wb_core` | 任何模拟实现/渲染/IO | 唯一“内核 ↔ 外围”类型面；`api_version` 变更需 Note | M0 |
-| `wb_data` | RON 原型库（Species/Item/Building/Power/Recipe/Rule/Biome/GodPower…）、继承/变体/标签、`validate()`、`content_hash`、`seeds.ron`、分频注册表、`worldgen.ron`/`SimParams` | `wb_core`、`wb_api` | `wb_sim`、`wb_render`、Bevy | `deny_unknown_fields`；未读字段/死配置报告；`content_hash` 覆盖字段值 | M0 |
-| `wb_world` | 32×32 分块热层 `TerrainBase`（16 B/格，`state` 火/冰唯一权威，`flow_dir` 低 5 位等级，见 A-01/D-01）、`EcoDynamic` 暖层、`ClimateGrid` 粗格、`worldgen` 17 步阶段、`elem` 稀疏元素覆盖层（A-02：4 B/格×活跃 32×32 块）、`edit` 单一写入口与有界 `rehydro` | `wb_core`、`wb_data`、`wb_api` | `wb_sim`、渲染、脚本 | `size_of::<CellFields>()==16` 断言；`p=v/40` 换算；`edit` 唯一写入口；`rehydro` 溢出升级 | M0–M1 |
-| `wb_path` | 8×8 空间桶 CSR + 位图 + 占用表；32×32 分区连通 + Portal 粗图；A* poll（384/2048）；共享目标流场；`PathQueue` 1 ms/tick 预算；`Reach::{Reachable,Unknown,Unreachable}` | `wb_core`、`wb_data`、`wb_api` | `wb_sim`、渲染、线程库（可并行但发布式只读） | 空间索引 vs 暴力属性测试；A* vs Dijkstra；流场 vs Dijkstra；`Unknown≠No`（D-06） | M1（可先并入 `wb_world`，稳定后拆） |
-| `wb_sim` | 8 阶段管线（感知/规划/裁决/移动/经济/政体/战斗/生态等固定顺序，见 D-03）；AI 效用 + `Job` 阶段枚举 + 预留；T0–T3 经济；聚落/政体/外交/编年史；生态演替；命令队列/时间轮/分频注册表/预算状态机；`power` 命令化 | `wb_core`、`wb_data`、`wb_world`、`wb_path`、`wb_api` | `bevy*`/`wgpu`/`winit`/`wb_render`/`wb_app`/`wb_script` 实现/网络/`std::time` | `cargo tree` 断言；同种子 2000 tick 哈希；无整图扫描告警；阶段顺序快照 | M0 骨架 → M1–M4 |
-| `wb_save` | `SaveHeader{magic, format_version, world_gen_version, content_hash, data_schema_version, tick, world_seed, sections}`；版本头+段目录+分段 blake3/CRC（禁用逐字节 FNV-1a）+ zstd；全量分区快照 + 派生物重建；迁移链纯函数；原子写 + 3 代备份；`migrate-samples` | `wb_core`、`wb_api`（以及序列化库） | `wb_sim` 实现（只依赖登记的类型/快照访问 trait） | 旧档金样；8 种损坏变体拒绝且原档不变；存档往返逐字段一致 | M0 头/往返 → M1 迁移 |
-| `wb_replay` | 初始快照 + 带 tick/seq 的命令日志 + 周期 `StateHash`；`replay --verify`；`replay --diff a b` 输出首个不同 tick/阶段/字段；`FirstDivergence{observer,tick,action,event,resource_delta}` | `wb_core`、`wb_api`、`wb_save` | `wb_render`、`wb_app`、网络 | 回放格式检查；双实例逐 tick；threads/batch/镜头无关 | M0 |
-| `wb_headless` | `scenario/longrun/bench/replay/fault/chaos/validate-content/gen/migrate-samples`；与 `wb_app` 共用 `World::new`；输出 `trace.jsonl`/`events.log`/`metrics.json`/`asserts.txt`/`manifest.json` | `wb_sim`、`wb_save`、`wb_replay`、`wb_data` | 渲染/引擎 | 命令面固定；同种子与 app 哈希一致；缺字段报告无效 | M0 |
-| `wb_render` | 自研像素相机（~150 行）/分块瓦片（33×33 角点 mesh + 3×3 角块）/精灵批处理/单 pass 光照/2D 光照；只读 `FrameDelta`/`ViewSource`；工作线程只产 CPU 顶点，主线程上传 GPU | `wb_api`、`wb_core`、Bevy（`bevy_sprite` 等）、`wgpu` 经 Bevy | `wb_sim`、`wb_save`、`wb_world` 可变访问 | 模拟哈希与渲染开关无关；`display_count_equals_roster`；主线程上传扫描 | M1 起（V6 验收） |
-| `wb_app` | Bevy 0.20.1（或锁 `=0.18.1`）应用壳；输入带时间戳化为 `GameCommand`；`PowerOp` 预览/回滚；HUD 用 `bevy_ui`、调试用 `egui`；当前档位可见实体映射为 Bevy 实体 | `wb_api`、`wb_render`、Bevy、`egui` | `wb_sim` 内部可变访问；直接写世界列 | 与 `wb_headless` 哈希一致；UI 不消耗模拟随机；截图脚本 `--screenshot-script` | M0 骨架 |
-| `wb_mod` | `mod.json` 清单、`ModEnablePlan`（依赖图/三色 DFS 检环/版本约束/冲突/Commit-Rollback）、RON overlay 五阶段（Register→Load→Patch→Finalize→Hash）、受控钩子注册表（H01–H19）、资源覆盖 VFS、配置 schema；新下载默认禁用；不承诺运行期卸载 | `wb_core`、`wb_data`、`wb_api` | 反射/Harmony/运行时 C# 编译 | 启用失败回滚；每个钩子至少一个触发测试；manifest/依赖校验；Mod 失败禁用并显示原因 | V0 后（Should） |
-| `wb_script`（deferred） | 可选沙箱脚本：只读 `Observation` → 白名单 `Intent`（Move/Attack/Flee…），失败回退原生 AI；只依赖 `wb_core + wb_api`，不进每 tick 热路径；WM 选型只做离线评估 | `wb_core`、`wb_api` | `wb_sim` 实现、渲染、网络、世界写引用 | C-04 五条硬约束；脚本只在决策边界/事件/任务完成调用；限时/限调用；`script-bench` 未建前不承诺预算 | 暂缓（I-01 deferred） |
-| `wb_net`（P2） | 主机排序的确定性合作锁步：意图→排序者赋 `seq/commit_tick = host_tick + D (D=2)`→广播 `CommandBatch`→各端同 `step_world` 重算；快照 cut-over + 缓冲重放 + Epoch 门控；状态同步/权威主机镜像仅备选与观战 | `wb_api`、`wb_save`、`wb_replay` | P2P/预测回滚（不做） | D-04 裁决；epoch 不匹配丢弃；`D=2` 可配置 | P2 |
-| `wb_narrative`（P3，可选） | LLM 网关（分档/并发信号量/超时/重试/预算/审计/鉴权/测试模式 fallback/禁网）、提案→规则裁决→事件日志、记忆前缀、模板兜底、录制回放；默认关闭 | `wb_api`、`wb_data` | `wb_sim` 写入口；主循环同步调用 | 决策边界不持世界锁；LLM 不直接写状态；模板 fallback；成本熔断 | P3 / 可选 |
-| `wb_testkit` | 最小夹具、`TestWorld`、确定性命令脚本、故障注入器、截图辅助；**唯一允许绕过 `World::new` 的最小构造**（且仅用于测试纯数据结构） | 全部（仅 dev-dependency） | 进正式二进制依赖图 | 发布构建不链接；测试静态扫描禁止 `World::default()`/私有构造器 | M0 |
-
-**依赖方向的硬断言（进 `verify`）**：
+采纳 `D-03`：内核**不用 ECS 当数据库**（显式 SoA 列 + 世代槽位 + 稳定 u64 ID + 固定阶段管线 + 定向事件/命令队列；ECS 仅在 `wb_app` 视图层）；依赖方向按 `〔R0:C-03/CRATE-01..14〕` 冻结为 **13 个 active crate + 1 个保留名**（`wb_script` 保留名、不创建；无 `wb_engine` 独立 crate，装配在 `wb_app`；无 `wb_replay` 与 `wb_testkit` 独立 crate；`wb_ui` 不是独立 crate，UI 归 `wb_render::ui`/`wb_app`；`wb_data` 名称冻结不改名 `wb_content`）。M0 先建核心子集 `wb_core/wb_api/wb_data/wb_world/wb_path/wb_sim/wb_save/wb_headless/wb_render/wb_app` 空壳，`wb_mod/wb_net/wb_narrative` 按阶段启用；回放/对拍逻辑归 `wb_save`（段/TOC/`world_hash`/`StateHash`/回放日志与差分）与 `wb_headless replay` CLI（`〔R0:C-03/CRATE-10〕`、`〔R0:C-03/CRATE-14〕`）；测试夹具放各 crate `tests/fixtures/` 与 `wb_headless` fixtures，**不设独立 `wb_testkit` crate、不进正式依赖图**。
 
 ```text
-cargo tree -p wb_sim | grep -E "bevy|wgpu|winit"   # 必须为空
-cargo tree -p wb_script | grep -vE "^wb_(script|core|api) "  # 仅 core+api
-cargo tree -p wb_save | grep -E "wb_sim "          # 必须为空（不依赖 wb_sim 实现）
-cargo metadata 校验 wb_app -> wb_render -> wb_api 单向；无 cyle
-grep -R "unsafe_code" crates/*/Cargo.toml          # 默认 forbid；白名单逐项 Note
+允许依赖图（箭头＝依赖；R0 C-03/CRATE，向下不可回指；CI `cargo tree` 双向门禁）
+wb_app ──▶ wb_sim ──▶ wb_world ──▶ wb_data ──▶ wb_api ──▶ wb_core
+  │          ├──────▶ wb_path ────┘        │
+  │          └──────▶ wb_data              └─▶ wb_core
+  ├─▶ wb_render ─▶ wb_api / wb_core（+ bevy_* =0.20.1）
+  ├─▶ wb_save ─▶ wb_world / wb_data / wb_api / wb_core（wb_sim 实现 wb_api trait）
+  ├─▶ wb_mod ─▶ wb_data / wb_api / wb_core
+  ├─▶ wb_net ─▶ wb_save / wb_api / wb_core
+  └─▶ wb_narrative ─▶ wb_save / wb_api / wb_core
+wb_headless ─▶ wb_sim / wb_save / wb_world / wb_path / wb_data / wb_api / wb_core
+              （+ 可选 wb_net / wb_narrative / wb_mod；不含 wb_script）
+（保留名 wb_script：不创建、不在依赖图内；当前不得被任何 crate 依赖）
 ```
 
-- **`unsafe_code = "forbid"`** 默认；需要 `unsafe`（SIMD、FFI、`get_unchecked` 热点）的模块逐个 `#[allow(unsafe_code)]` + Note 说明理由与边界（`06-rim-rs` 的 forbid 是正面样板）。
+| R0 行 | crate | 职责（不变量） | 允许依赖（直接） | 禁止依赖/边界 | 关键检查 | 时点 |
+|---|---|---|---|---|---|---|
+| `CRATE-01` | `wb_core` | `Tick`、`Handle`、`PermId`、`SystemId`、`splitmix64`/PCG32/xoshiro、`derive_seed`、定点、`blake3` 包装、`OrderKey`、固定容器 | 仅 `std`/`core`（+哈希/序列化基础库，不含引擎） | 一切领域 crate、引擎、网络、存储、IO | 无 `std::time`/`thread_rng`；`hash` 同键同值；`OrderKey` 全序属性测试 | M0 |
+| `CRATE-02` | `wb_api` | 纯类型契约：`FrameDelta`、`ViewSource`、`WorldView`、`PowerOp`、`PowerHandler`、`Receipt`、`RefuseReason`、`FxEvent`、`OverlayLayer`、`Tool`、`Pickable`、`DebugPanel`、`Observation`、`Intent`、`Command`、`CommandBatch`、`StateHash`、`SnapshotSource`、`HookHost`/`HookId`、`SaveSectionProvider`、`EntityView`/`Cue`、`Aabb`/`Cell`/`TargetRef`；`Issuer::{Local, Player(PeerId), Mod(ModId), Narrative(NarrativeId), Replay}` | `wb_core` | 任何模拟实现/渲染/IO；不得出现 `bevy_*`、`wb_sim` 类型或可变世界引用 | 唯一“内核 ↔ 外围”类型面；`WB_API_VERSION`；公共字段只做加法；**不得再用 `GameCommand` 等自造别名**（`Command{seq, commit_tick, issuer, kind}` 见 `〔R0:C-03/TYPE-15〕`） | M0 |
+| `CRATE-03` | `wb_data` | RON 原型库（`CreatureDef`/`SpeciesPrototype`/`RuleDef`/`Reaction`/`PowerDef`/`BiomeDef`/`good/recipe` 等）、`validate()`、`data_hash`、`freq.ron` 解析、`weights.ron`（I-02 B0）、`seeds.ron`、`worldgen.ron`/`SimParams`；I-03 P0/P1：类型 SSOT + `ContentDiagnostic` + 未读字段审计 + 稳定内容 ID + `schema_version` + 分层 `content_hash` + 闭集 Patch + 加载阶段 0–5 | `wb_core`、`wb_api` | `wb_world`、`wb_sim`、`wb_render`、Bevy；`bevy_asset` 不作内容主加载器；不实现脚本层；**名称冻结 `wb_data`** | `deny_unknown_fields`；未读字段/死配置报告；`content_hash` 覆盖字段值 | M0 |
+| `CRATE-04` | `wb_path` | A* poll、流场、8×8 CSR 空间桶、`PassGrid` 契约、`PathQueue`、路线/连通缓存；`PATH`/`PATH_TIE`；`PathQueue` 峰值上限/硬守卫 1.0 ms/tick、常规 0.20–0.40 ms 摊销 | `wb_core`、`wb_api`、`wb_data` | **不依赖 `wb_world`**（以 `PassGrid` 只读适配解耦）；不直接写世界；不依赖渲染/模拟 | 空间索引 vs 暴力属性测试；A* vs Dijkstra；流场 vs Dijkstra；`PathQueue` 超 0.40/0.50 节流、>1.0 ms 峰值上限熔断且不产生非法步〔R0:C-04/GATE-08〕 | M1（可先并入 `wb_world`，稳定后拆） |
+| `CRATE-05` | `wb_world` | 32×32 分块热层 `TerrainBase`（16 B/格，12 字段含 `resource`，`state[7:4]=stage`，`flags` 不含火/冰，`flow_dir` 低 5 位等级；〔R0:C-01/H-01..H-12〕）、`EcoDynamic` 暖层（2 B/格 + 可选第 3 字节）、`ElemChunk`（4 B/格：`kind/aux/temp_cx10` + 瞬态 `moved`，无 `present`；〔R0:C-01/W-02〕）、`ClimateGrid` 粗格、17 步 `worldgen`、`WorldMap::edit` 与有界 `rehydro`、`wb_world::elem` | `wb_core`、`wb_api`、`wb_data` | `wb_sim`、`wb_path`、`wb_save`、`wb_render`、`bevy_*`；不读镜头 | `size_of::<TerrainBase>()==16` + `offset_of!`〔R0:C-01/INV-01〕；`p=v/40` 换算；`edit` 唯一写入口；`rehydro` 溢出升级 | M0–M1 |
+| `CRATE-06` | `wb_script`（**保留名，不创建**） | I-01 裁决 B adopted、C-lite/D deferred：不建 crate、不公开 ABI；仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/H01–H19） | 若未来重访通过：仅 `wb_core`、`wb_api`（+可选 VM 运行时） | **当前不存在**；不得出现在任何 crate 依赖、`wb_sim`/`wb_app`/`wb_headless` 依赖；不直接改世界、不持实体引用、不进每 tick 核心循环 | 保留名门禁：`cargo tree --workspace | grep -w wb_script` 为空；门禁 `GATE-13`（保留门禁部分）已激活〔R0:C-04/GATE-13〕 | 保留（不建） |
+| `CRATE-07` | `wb_mod` | Mod 清单/依赖图、内容 overlay 五阶段、补丁、`data_hash`/`content_hash`、`mod_data`（段 20）编解码、SystemId 分配表（0x8000–0xFFFF）、事务式启用、资源覆盖 VFS、配置 schema；新下载默认禁用；不承诺运行期卸载 | `wb_core`、`wb_api`、`wb_data` | `wb_sim` 内部、`bevy_*`；不改世界；不采用 Harmony/私有反射/运行时 C# 编译 | 启用失败回滚；每个钩子至少一个触发测试；manifest/依赖校验；Mod 失败禁用并显示原因 | V0 后（Should） |
+| `CRATE-08` | `wb_render` | 自研像素相机（~150 行）/分块瓦片（33×33 角点 mesh + 3×3 角块）/精灵批处理/单 pass 光照/2D 光照/粒子/覆盖层/UI 渲染（`wb_render::ui`）/调试面板；只读 `WorldView`/`FrameDelta`/`FxEvent`；工作线程只产 CPU 顶点，主线程上传 GPU | `wb_core`、`wb_api`、`bevy_*`/`wgpu`（`=0.20.1` 见 `〔R0:C-03/BEVY-01〕`） | **不依赖 `wb_sim`、`wb_world`、`wb_save`**；不持可变世界；工作线程不建 GPU 资源 | 模拟哈希与渲染开关无关；`display_count_equals_roster`；主线程上传扫描 | M1 起（V6 验收） |
+| `CRATE-09` | `wb_sim` | 8 阶段模拟内核（`Command/Environment/Perception/Planning/Adjudicate/Move/Cycle/Event`，+ `Publish` I/O 子步；〔R0:C-02/STAGE-01..08〕）；AI 效用 + `Job` 阶段枚举 + 预留；T0–T3 经济；聚落/政体/外交/编年史；生态演替；命令队列/4096 桶时间轮/`freq.ron` 分频注册表/固定工作量预算状态机；`power` 命令化；实现 `ViewSource`/`PowerHandler`/`SaveSectionProvider`/`HookDispatch` | `wb_core`、`wb_api`、`wb_world`、`wb_path`、`wb_data` | **不依赖 `bevy_*`、`wb_render`、`wb_save`、`wb_net`、`wb_script`、`wb_mod`、`wb_narrative`**；不直接做磁盘 IO/网络/LLM | `cargo tree` 断言；同种子 2000 tick 哈希；无整图扫描告警；阶段顺序快照；`GATE-14` 无浮点/无哈希序〔R0:C-04/GATE-14〕 | M0 骨架 → M1–M4 |
+| `CRATE-10` | `wb_save` | 段 0–22 编解码（`〔R0:C-03/SAVE-00..22〕` + footer `file_hash`）、TOC/逐段 hash/校验、压缩、迁移链、`world_hash`/`PartsHash`/`StateHash` 实现（由 `wb_api::SaveSectionProvider` 取段）、回放日志与差分；原子写 + 3 代备份；`migrate-samples` | `wb_core`、`wb_api`、`wb_world`、`wb_data`（及序列化/哈希库） | `wb_sim` 实现（只依赖 trait）；不依赖 `bevy_*`；不调用模拟可变接口 | 旧档金样；8 种损坏变体拒绝且原档不变；`encode→decode→encode` 逐字节；`GATE-05`〔R0:C-04/GATE-05〕 | M0 头/往返 → M1 迁移 |
+| `CRATE-11` | `wb_net`（P2） | 主机排序的确定性合作锁步：意图→排序者赋 `seq/commit_tick = host_tick + D (D=2)`→广播 `CommandBatch`→各端同 `step_world` 重算；快照 cut-over + 缓冲重放 + Epoch 门控；状态同步/权威主机镜像仅备选与观战；`CommandSequencer`/`SnapshotService`/重连 | `wb_core`、`wb_api`、`wb_save` | `wb_sim` 内部（快照经 `wb_api` trait）；不得被 `wb_sim` 依赖；不依赖 `bevy_*`；P2P/预测回滚不做 | D-04；epoch 不匹配丢弃；`D=2` 可配置；`GATE-15` 回放/loopback 每 50 tick 哈希一致 | P2 |
+| `CRATE-12` | `wb_narrative`（P3，默认 feature 关闭） | 叙述层：`TaskSpec` 注册表、`LLMGateway`（分档/并发信号量/超时/重试/预算/审计/鉴权/测试模式 fallback/禁网）、`NarrativeScheduler`、解析校验、模板兜底、录制回放；提案→规则裁决→事件日志；默认关闭 | `wb_core`、`wb_api`、`wb_save` | `wb_sim` 内部、`bevy_*`；只经 `wb_api` 通道交互；不持世界锁；不直接写状态 | 决策边界不持世界锁；模板 fallback；成本熔断；叙事进段 21 不进 `world_hash`〔R0:C-03/SAVE-21〕 | P3 / 可选 |
+| `CRATE-13` | `wb_app` | Bevy `=0.20.1`（触发条件下 `=0.18.1`）应用壳；窗口/输入/UI/渲染装配/音频/线程桥；输入带时间戳化为 `Command`（`〔R0:C-03/TYPE-15〕`）；`PowerOp` 预览/回滚；HUD 用 `bevy_ui`、调试用 `egui`；当前档位可见实体映射为 Bevy 实体（ECS 仅视图） | `wb_core`、`wb_api`、`wb_sim`（启动/驱动单模拟线程）、`wb_save`、`wb_render`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**） | 直接改模拟状态；把不可见实体强映射为 Bevy 实体；把镜头状态送入模拟 | 与 `wb_headless` 哈希一致；UI 不消耗模拟随机；截图脚本 `--screenshot-script` | M0 骨架 |
+| `CRATE-14` | `wb_headless` | 无头 CLI：`bench`/`replay`/`net-loopback`/`serve`/`scenario`/`longrun`/`fault`/`chaos`/`validate-content`/`gen`/`migrate-samples`；`wb_headless bench` 唯一验收入口；与 `wb_app` 共用 `World::new`；输出 `trace.jsonl`/`events.log`/`metrics.json`/`asserts.txt`/`manifest.json` | `wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`；可选 `wb_net`、`wb_narrative`、`wb_mod`（**不含 `wb_script`**） | `bevy_*`/`wb_render`/`wb_app`；绕过命令直接改世界（测试夹具除外） | 命令面固定；同种子与 app 哈希一致；缺字段报告无效 | M0 |
+
+**依赖方向的硬断言（进 `verify`，按 `〔R0:C-03/CRATE-15〕` 与 `GATE-02`）**：
+
+```text
+cargo tree -p wb_sim | grep -E "bevy|wgpu|winit|wb_render|wb_save|wb_net|wb_script|wb_mod|wb_narrative"   # 必须为空
+cargo tree -p wb_render | grep -E "wb_sim|wb_save"     # 必须为空
+cargo tree -p wb_path | grep -E "wb_world"             # 必须为空（PassGrid 只读适配）
+cargo tree -p wb_save | grep -E "wb_sim "              # 必须为空（只依赖 SaveSectionProvider trait）
+cargo tree --workspace | grep -w wb_script             # 必须为空（保留名门禁，I-01 B/C-lite deferred）
+cargo tree -p wb_net | grep -E "wb_sim " ; cargo tree -p wb_narrative | grep -E "wb_sim |wb_data"   # 必须为空
+cargo metadata 校验 wb_app -> wb_render -> wb_api 单向；无 cycle；13 active + 1 reserved
+grep -R "unsafe_code" crates/*/Cargo.toml             # 默认 forbid；白名单逐项 Note
+```
+
+- **`#![forbid(unsafe_code)]`** 默认（〔R0:C-03/ENV-01〕）；需要 `unsafe`（SIMD、FFI、`get_unchecked` 热点）的模块逐个 `#[allow(unsafe_code)]` + Note 说明理由与边界（`06-rim-rs` 的 forbid 是正面样板；计数分配器仅 dev harness）。
 - **文件行数预警**：单文件 >800 行需在 PR 说明原因；>1500 行必须拆分或写明“热循环例外”；禁止 `Game.cpp` 3004 行 / `NPC.cpp` 3634 行 / `NPC::Think()` 约 1000 行的 god class（`09-goblin-camp:Source/Entity/NPC.cpp:655-662`；`07-keeperrl` 248 个 `.cpp` 全在根目录、`gui_builder.cpp` 5392 行 `[报告]`）。
-- **模块边界**：每个 crate 有 `README.md` 写职责/不变量/禁止项；`SystemId`/`EventKind`/`Chunk` 字段/每格注册表只在登记簿定义一次（`GAP-23`、`PL-05`）；跨 crate 调用只经 `wb_api` 或少量门面（World/Commands/Events），禁止 `wb_sim` 里出现 2333 个 `System` 互调（`14-space-station-14` 的 `[Dependency]` 教训 `[报告]`）。
+- **模块边界**：每个 crate 有 `README.md` 写职责/不变量/禁止项；`SystemId` 只在 `wb_core::sys` 定义一次（`〔R0:C-02/SYS-0001..0094〕`）、每格字段只在 `wb_world::chunk` 定义一次（`〔R0:C-01/K-05〕`）、跨 crate 类型只在 `wb_api` 定义一次（`〔R0:C-03/TYPE-01..34〕`）；`PermId` 对外唯一身份、`Handle` 仅内部且绝不入档（〔R0:C-03/ID-01..03〕）；`OrderKey{tick,phase,priority,id}` 全序（〔R0:C-03/ID-04〕）；跨 crate 调用只经 `wb_api` 或少量门面（World/Commands/Events），禁止 `wb_sim` 里出现 2333 个 `System` 互调（`14-space-station-14` 的 `[Dependency]` 教训 `[报告]`）。
 - **工作线程规则**：工作线程只产 CPU 顶点/索引与私有缓冲，主线程创建/上传 GPU 资源；GPU 资源绝不跨线程（`08-dwarfcorp` 后台线程 `new GeometricPrimitive` 仅靠 `PrimitiveMutex` 是反例 `[报告]`；`05-stella-dei` 用注释合理化并行写竞争 `05-stella-dei:src/simulation/planet.zig:466-472`）。并行只允许“只读→分区私有缓冲→按 `OrderKey` 串行提交”或“发布式只读副本”（`12-mindustry` 主线程读、寻路线程写是反例 `12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:124-131`；D-06）。这与原型实测一致：纯局部规则 + 双缓冲按块并行在所有线程数下与串行逐字节一致（`PERF_BUDGET.md` §2.3 结论 5、EV-P16）。
-- **`wb_sim` 阶段顺序**：固定 8 阶段 + 阶段内固定子序；启动期自检“声明式依赖/阶段表冲突抛错”；阶段顺序快照进测试（参考 `14-space-station-14` `EntitySystemManager.cs:244` 的拓扑校验）。任何改阶段/改截止点必须同改事件、计分、存档版本并附测试（`L-05`）。
+- **`wb_sim` 阶段顺序**：固定 **8 阶段 + `Publish` I/O 子步**（不是第 9 阶段）：1 `Command`（含 4096 桶时间轮 `pop_due`）、2 `Environment`（2a 火/水/气候/天气/灾害/植被/积分/风场；2b 元素与粗格空气/热）、3 `Perception`、4 `Planning`、5 `Adjudicate`、6 `Move`（移动/保管/战斗）、7 `Cycle`、8 `Event`（末尾 `Publish` 子步）；阶段名与职责逐字见 `〔R0:C-02/STAGE-01..08、STAGE-IO〕`。启动期自检“阶段顺序/声明式依赖冲突抛错”；阶段顺序快照进测试（参考 `14-space-station-14` `EntitySystemManager.cs:244` 的拓扑校验）。任何改阶段/改截止点必须同改事件、计分、存档版本并附测试（`L-05`）。
 
 ### 1.4 构建 profile、工具链与依赖纪律
 

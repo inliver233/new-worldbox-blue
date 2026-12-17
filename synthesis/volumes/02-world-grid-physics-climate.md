@@ -257,7 +257,7 @@ fn step_elem_budget(w: &mut World, tick: Tick, b: &WorkBudget) {
     // 到期活跃块按 ChunkIdx 升序（BTreeMap 迭代，序稳定）；从游标续跑
     for (cidx, chunk) in w.elem.iter_due_sorted(tick, &mut w.elem_cursor) {
         if done_blocks >= b.elem_blocks || done_cells >= b.elem_cells { w.elem_cursor.next_block = cidx; break; }
-        let n = step_elem_chunk(chunk, cidx, tick, b.elem_cells - done_cells); // 只遍历 present 位图命中的格
+        let n = step_elem_chunk(chunk, cidx, tick, b.elem_cells - done_cells); // 逐格检查 kind!=0，空块快速跳过（无 present 位图）
         done_cells += n; done_blocks += 1;
     }
     w.telemetry.record("elem", done_blocks, done_cells, wall_ms()); // 墙钟只记遥测，不参与裁决
@@ -268,21 +268,22 @@ fn step_elem_budget(w: &mut World, tick: Tick, b: &WorkBudget) {
 
 ### 2.3 稀疏层的分配、枚举与回收
 
-- `EcoDynamic`（64×64）：`BTreeMap<SuperIdx, EcoDynamic>` 或直接挂在 2×2 `Chunk` 的首块；仅当超块内任一格 `recover>0 || grazed>0` 时分配；每超块 8 KiB（2 B/格 × 4096）。全图最坏 1024²：256 个超块 × 8 KiB = 2 MiB。
-- `ElemChunk`（32×32）：`BTreeMap<ChunkIdx, ElemChunk>`（按 `ChunkIdx` 升序迭代，保证确定性；**不用 `HashMap` 迭代**）。每块 4 KiB 负载 + 128 B `present` 位图 + 128 B `moved` 位图。分配条件：块内出现首个非空元素（神力/桥接/生成）；回收条件：`present` 全 0 且持续 400 tick（确定性计数），释放内存并从 `BTreeMap` 移除；读档时按存档位图重建。
-- `present` 位图：`[u64; 16]`，位 `y*32+x` 为 1 表示非空；遍历用 `trailing_zeros()` 跳空格（非空率 <20% 时把 1024 格成本压到 ~200 格）；`moved` 同理，每 tick 清零（`memset` 128 B/块，成本可忽略），替代 8 位写戳（避开 `21-sandspiel` 8 位 `clock` 约 128 tick 回绕误跳的坑，专题 03 避坑 7）。
+- `EcoDynamic`（64×64，`C-01/W-01`）：固定行主序 `Vec<Option<Box<EcoDynamic>>>`（`(y>>6,x>>6)` 索引，`C-01/W-06`）；仅当超块内任一格 `recover>0 || grazed>0`（或启用 `aux` 后非空）时分配；每超块 8 KiB（2 B/格 × 4096；启用 `aux` 后 12 KiB）。全图最坏 1024²：256 个超块 × 8 KiB = 2 MiB；全零且无恢复需求时可在阶段 8 `DeferredOps` 回收。
+- `ElemChunk`（32×32，`C-01/W-02`）：`BTreeMap<ChunkIdx, ElemChunk>` 或固定行主序稀疏 `Vec<Option<Box<ElemChunk>>>`（按 `ChunkIdx` 升序迭代，保证确定性；**不用 `HashMap` 迭代**）。持久 4 KiB/块（`kind [u8;1024] + aux [u8;1024] + temp_cx10 [i16;1024]`，`size_of::<ElemChunk>() == 4096`、`C-01/INV-07`）＋瞬态 `moved [u64;16]` 128 B/块（0.125 B/格，每 tick 重建、不入档、不入每格预算）。分配条件：块内出现首个 `kind != 0`（神力/桥接/生成）；回收：块内全 `Empty` 且持续 400 tick（确定性计数），在阶段 8 `DeferredOps` 释放；读档时按 18C 稀疏块表重建。**无 `present` 位图**（v0.2 R0 冻结），块内遍历直接 `if kind == 0 { continue; }`，1024 格/块的固定扫描成本已可接受。
+- `moved` 位图：`[u64; 16]`，位 `y*32+x` 为 1 表示本 tick 已移动/已写；每 tick 清零（`memset` 128 B/块，成本可忽略），替代 8 位写戳（避开 `21-sandspiel` 8 位 `clock` 约 128 tick 回绕误跳的坑，专题 03 避坑 7）；`trailing_zeros()` 仅用于遍历已置位格（增量唤醒），不承担“非空判定”。
+- 未分配 ≡ 全零（`C-01/INV-06`）；分块回收只发生在阶段 8 `DeferredOps`，必须在存档前落定（`C-01/W-06`）。
 - 稀疏层与区块脏位：`Chunk.dirty: [u64; 16]` 每格 1 位，写入口置位；消费者（渲染分块网格、寻路 `PassGrid`、覆盖层、增量存档）各自读后清自身标记；`Chunk.revision: u64` 每次写 +1，供缓存判过期（`12-mindustry` 的 `Tile` 双事件/单写入口思想，`core/src/mindustry/world/Tile.java:240-260`）。
 
 ### 2.4 权衡与自研动作（本节）
 
 | 方案 | 最强理由 | 被否/保留原因 |
 |---|---|---|
-| 32×32 区块（采用） | 与 16 B 热层预算对齐：1024 格 × 16 B = 16 KiB/块；`ElemChunk` 1024 格 × 4 B = 4 KiB；位图 1024 位恰好 16×u64；单块重建 ≤0.25 ms 预算可算 | — |
+| 32×32 区块（采用，〔R0:C-01/K-01、K-03〕） | 与 16 B 热层预算对齐：1024 格 × 16 B = 16 KiB/块；`ElemChunk` 1024 格 × 4 B = 4 KiB 持久（+128 B 瞬态 `moved`）；单块重建 ≤0.25 ms 预算可算 | — |
 | 64×64 区块 | 区块数少 4×、边界少一半、并行粒度更大 | 单块热层 64 KiB、元素块 16 KiB，重建/上传超单帧预算；与草案/专题已定的 32×32 冲突 |
 | 16×16 区块 | halo/邻块唤醒放大更小（原型指出 3×3 邻块唤醒使“每变化 1 块≈多算 18 块”） | 块数 ×4、元数据与调度开销上升；可用 16×16 **子块位图**（在 32×32 块内用 4 个 256 位掩码）替代 `[待验证]` |
 | 每格对象/实体 | 直观、可按需挂组件 | 10 万格 DOM/GameObject 爆炸（`10-project-porcupine` 反例）；GC/缓存/存档全输 |
 
-**自研动作**：M1 定义 `ChunkHot/ChunkWarm/CellFields/FieldDef` 与 `size_of==16` 断言；M2 实现 `GridTopology` 方形实现 + `Chunk` 索引/位图工具；M3 实现三档活跃与固定工作量预算游标（入档）；M4 实现 `EcoDynamic`/`ElemChunk` 稀疏分配与回收；全部配单测（边界、环面、位图遍历、游标续跑等价于不中断）。
+**自研动作**：M1 按 〔R0:C-01〕 定义 `TerrainBase/ChunkHot/ChunkWarm/EcoDynamic/ElemChunk/TerritoryChunk` 与 `size_of`/`offset_of!` 断言；M2 实现 `GridTopology` 方形实现 + `Chunk` 索引/位图工具；M3 实现三档活跃与固定工作量预算游标（入档；`elem_blocks/elem_cells` 对齐 `C-04/ENV-02`：1024² 活跃元素格 ≤64,000/tick、活跃粗格单元 ≤16,000/tick）；M4 实现 `EcoDynamic`/`ElemChunk` 稀疏分配与回收（阶段 8 `DeferredOps`）；全部配单测（边界、环面、游标续跑等价于不中断）。
 
 ---
 
@@ -319,18 +320,20 @@ fn step_elem_budget(w: &mut World, tick: Tick, b: &WorkBudget) {
 ```rust
 #[repr(u8)]
 pub enum StageSeed { Mask=0, Detail=1, Erosion=2, HydroErosion=3, Flood=4, Flux=5, Rivers=6, Coast=7,
-    Climate=8, Moist=9, Biome=10, Transition=11, Resource=12, Fresh=13, Sites=14, Roads=15 } // 16..31 预留
+    Climate=8, Moist=9, Biome=10, Transition=11, Resource=12, Fresh=13, Sites=14, Roads=15 } // 16..31 预留（C-02/HASH-01）
 pub struct StageSeeds([u64; 32]);
-fn derive_stage_seeds(seed: u64) -> StageSeeds {
+fn derive_stage_seeds(seed: WorldSeed) -> StageSeeds {                  // 〔R0:C-02/HASH-01〕
     let mut s = StageSeeds([0; 32]);
-    for i in 0..32 { s.0[i] = stream(seed, SystemId::WorldGen, 0, 0, i as u64).next_u64(); } // SplitMix64
+    for slot in 0..32u64 { s.0[slot as usize] = derive_seed(seed, SystemId::WORLDGEN, slot, Tick(0), GEN_STAGE_SALT); }
     s
 }
+// derive_seed(seed, sys, entity, tick, salt) 为唯一派生入口；salt 是固定 SaltTag（如 GEN_STAGE_SALT），不是计数器；
+// 同一次调用内多次抽样由 Rng 内部状态顺序推进（〔R0:C-02/HASH-01〕）；局部随机用 derive_seed(stage_seed, WORLDGEN, cell_key, Tick(0), salt)
 ```
 
-- **规则**：每步只读前序输出 + 自己的子种子；并行阶段只读共享输入、不共享 RNG；所有平局用 `(key, cell_idx)` 全序；新增步骤只能取新槽并升 `gen_version`，**禁止插队改映射**（`26-worldengine` 的“0.19.0 后不要改这里”注释是正例，`worldengine/generation.py:218-233`）。局部随机一律 `hash(stage_seed, x, y, purpose)`（哈希值噪声见专题 01 §算法 2：`lattice(i,j,salt)` SplitMix64 风格 + smoothstep 值噪声，只用 `+ − × ÷ floor`，噪声 `f64` 中间量，写回前量化）。
+- **规则**：每步只读前序输出 + 自己的子种子；并行阶段只读共享输入、不共享 RNG；所有平局用 `(key, cell_idx)` 全序；新增步骤只能取新槽并升 `gen_version`，**禁止插队改映射**（`26-worldengine` 的“0.19.0 后不要改这里”注释是正例，`worldengine/generation.py:218-233`）。局部随机一律 `derive_seed(stage_seed, SystemId::WORLDGEN, (x,y) 编码, Tick(0), salt)`（哈希值噪声见专题 01 §算法 2：`lattice(i,j,salt)` SplitMix64 风格 + smoothstep 值噪声，只用 `+ − × ÷ floor`，噪声 `f64` 中间量，写回前量化）。`WORLDGEN` 为 `0x0001`、默认周期“生成期一次”，`StageSeeds` 槽 0–15 的映射由 `C-02/HASH-01` 冻结（〔R0:C-02/SYS-0001、HASH-01〕）。
 - **用量化保护确定性**：`elev` 分米、`temp` 摄氏整度、`moist` 0–255、`tree` 米、`water` 分米；`content_hash` 只哈希 12 列整数（+ `gen_version` + 冻结阈值），不哈希浮点中间量。
-- **存档头 `WorldHeader`**：`{ gen_version, seed, size, style, sea_level_dm, land_permille, wind_dir, wind_belt_mode, data_hash, content_hash }`；`data_hash` 覆盖 `worldgen.ron` 的关键阈值/规则版本；任何生成器改动必须 `gen_version += 1` 并更新金样。
+- **存档头 `WorldHeader`**：`{ gen_version, seed, size, style, sea_level_dm, land_permille, wind_dir, wind_belt_mode, data_hash, content_hash }`；`data_hash` 覆盖 `worldgen.ron` 的关键阈值/规则版本；任何生成器改动必须 `gen_version += 1` 并更新金样。存档中段 4 为 `data_hash/content_hash`、段 18D 为 `gen_version/gen_t/edit_log`（〔R0:C-03/SAVE-04、SAVE-18〕）。
 - **反面清单**：`26-worldengine` 的 `GenerationData` 只存 seed/n_plates/ocean_level/step，漏存 `temps/humids/gamma/offset`；`04-songs-of-foss` 存档无版本；`01-ashfolk` 用“种子 + 稀疏差分 + 生成指纹”但改一次河道算法就坏旧档；`02-gaia-maker` 的 `Sim.rng` 不入档（`src/planet/sim.rs:12-13,97`）；`25-fantasy-map-generator` 首行 `Math.random = Alea(seed)`（`src/model/graph/grid-generator.ts:32`），任一新增随机调用改变后续全部结果。自研一律“全量热层入档 + `gen_version` + 内容指纹 + 旧档金样夹具”，地形层是否叠加种子+差分压缩是存档层（第 06 册）的可选优化，不改变权威来源。
 
 ### 3.3 确定性测试与“科学宣称”审计

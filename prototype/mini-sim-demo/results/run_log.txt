@@ -1,0 +1,40 @@
+   Compiling mini-sim-demo v0.1.0 (E:\新worldbox项目调查\参考项目\prototype\mini-sim-demo)
+    Finished `release` profile [optimized] target(s) in 6.79s
+     Running `E:\rust\target\release\mini-sim-demo.exe all`
+########## 1/3 run (default 256x160 / 320 entities / 1000 ticks) ##########
+=== mini-sim-demo run: 256x160, target 320 entities, 1000 ticks, seed 135 ===
+  tick ms: median 0.2400, p95 0.3406, p99 0.9469, mean 0.2496, max 1.1332; non-hash p95 0.3218; hash ticks 20 avg 0.933 max 1.018
+  stage avg ms: input_cmd=0.000 perception=0.114 ai=0.013 job_move=0.009 path=0.049 world_ca=0.047 climate_eco=0.004 stats_hash=0.014
+  population: total 356 (deer 163, wolf 72, human 121); births 258, deaths 222 (starvation [0, 0, 0], predation [222, 0, 0])
+  activity: active chunks avg 9.9 / max 12; burns max 113; path pending max 0; jobs posted 53 / done 50; commands applied 2
+  memory estimate: 1.389 MiB (hot 0.625 MiB, astar scratch 0.469 MiB)
+  hash sequence: 21 entries; first tick 0 = 0x5a0770607ea31502, last tick 1000 = 0xc72223f4c3300eb3
+wrote results\run_256x160_1000ticks_seed135.json
+
+########## 2/3 determinism (1000 ticks x2 same seed + 1 different seed) ##########
+=== mini-sim-demo determinism: 256x160, 320 entities, 1000 ticks, seed 135 + seed 136 ===
+  same seed byte-identical: true (bytes 481 vs 481, entries 21 vs 21)
+  different seed differs: true (first diff tick Some(0), pop seed=[163, 72, 121], pop other=[277, 72, 119])
+  files: results\hashseq_seed135_run1.txt, results\hashseq_seed135_run2.txt, results\hashseq_seed136_run1.txt
+wrote results\determinism.json
+
+########## 3/3 bench (512² & 1024² / 512 entities / 3 trials x 1000 ticks) ##########
+=== mini-sim-demo bench: sizes=[512, 1024], entities=512, warmup=150, measure=850, trials=3, seed=135 ===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=14 | logical=20 | RAM_GiB=15.8 | OS=Microsoft Windows 11 Home China 10.0.26100 | rustc: rustc 1.100.1 (20ddd0171 2026-11-25) | profile: release(opt-level=3, lto=thin, codegen-units=1)
+  trial 1/3: median 0.307 ms, p95 0.441 ms, p99 4.656 ms, non-hash p95 0.406 ms, hash avg 4.722 ms, alive 628, births 260, deaths 144
+  trial 2/3: median 0.302 ms, p95 0.431 ms, p99 4.823 ms, non-hash p95 0.410 ms, hash avg 4.774 ms, alive 628, births 260, deaths 144
+  trial 3/3: median 0.300 ms, p95 0.406 ms, p99 4.633 ms, non-hash p95 0.383 ms, hash avg 4.680 ms, alive 628, births 260, deaths 144
+[512x512 / 512 entities] worldgen 37.6 ms | step median 0.302 ms, P95 0.431 ms (gate 2 ms: PASS), P99 4.656 ms (gate 4 ms: FAIL), non-hash P95 0.406 ms, hash avg 4.722 ms / max 5.218 ms
+  stage avg ms: input_cmd=0.000 perception=0.172 ai=0.017 job_move=0.013 path=0.029 world_ca=0.077 climate_eco=0.004 stats_hash=0.089
+  memory est: 8.29 MiB (hot 4.00 + astar 3.00 + entities 0.10 + occ 1.00 + spatial 0.04 + warm 0.14 + jobs 0.00); active chunks avg 28.2/max 34; alive 628; births 260; deaths 144
+wrote results\bench_512x512.json
+  trial 1/3: median 0.376 ms, p95 0.503 ms, p99 17.296 ms, non-hash p95 0.483 ms, hash avg 17.438 ms, alive 639, births 299, deaths 172
+  trial 2/3: median 0.371 ms, p95 0.494 ms, p99 17.069 ms, non-hash p95 0.469 ms, hash avg 17.130 ms, alive 639, births 299, deaths 172
+  trial 3/3: median 0.380 ms, p95 0.510 ms, p99 17.465 ms, non-hash p95 0.479 ms, hash avg 17.674 ms, alive 639, births 299, deaths 172
+[1024x1024 / 512 entities] worldgen 152.6 ms | step median 0.376 ms, P95 0.503 ms (gate 4 ms: PASS), P99 17.296 ms (gate 8 ms: FAIL), non-hash P95 0.479 ms, hash avg 17.438 ms / max 20.730 ms
+  stage avg ms: input_cmd=0.000 perception=0.217 ai=0.019 job_move=0.015 path=0.039 world_ca=0.087 climate_eco=0.004 stats_hash=0.342
+  memory est: 32.37 MiB (hot 16.00 + astar 12.00 + entities 0.10 + occ 4.00 + spatial 0.13 + warm 0.09 + jobs 0.00); active chunks avg 24.5/max 35; alive 639; births 299; deaths 172
+wrote results\bench_1024x1024.json
+wrote results\bench.json
+
+ALL DONE

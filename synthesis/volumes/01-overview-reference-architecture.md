@@ -91,7 +91,7 @@
 |---|---|---|---|
 | 1 | 把 ECS 当模拟数据库，迭代顺序进裁决 | `14-space-station-14` 查询仍是组件字典枚举；`bevy_ecs` 多线程执行器允许乱序 | 显式 SoA + 稳定 ID + `OrderKey`；ECS 只在视图层（D-03） |
 | 2 | 用帧间隔/墙钟驱动规则、自动保存或倍速 | `08-dwarfcorp:DwarfCorp/World/WorldTime.cs:63-71`；`02-gaia-maker:src/manage_planet.rs:79`；`13-widelands:src/logic/game.cc:883-886` | 固定 tick + 世界钟；倍速 = 每帧多跑 tick；自动存档排进时间轮 |
-| 3 | 每 tick 全图/全表扫描、热路径分配 | `01-ashfolk:docs/plan.md:48-79`；`20-powder-toy:src/simulation/Simulation.cpp:3132-3136`；`10-project-porcupine` 每瓦片 GameObject | 活跃集/脏块 + 分频 + 错峰 + 池化/`Scratch` + 零分配门 |
+| 3 | 每 tick 全图/全表扫描、热路径分配 | `01-ashfolk:docs/plan.md:48-79`；`20-powder-toy:src/simulation/Simulation.cpp:700-702`；`10-project-porcupine` 每瓦片 GameObject | 活跃集/脏块 + 分频 + 错峰 + 池化/`Scratch` + 零分配门 |
 | 4 | 后台线程写共享 Map、主线程裸读 | `12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:126-130`；`05-stella-dei:src/simulation/planet.zig:1458-1528` | 只读→分区私有缓冲→按全序串行提交；或发布式只读副本 |
 | 5 | 全局可变单例/静态服务定位 | `09-goblin-camp` 7 个 `Inst()`；`07-keeperrl` 全局随机 `Random.init(time(nullptr))`（`main.cpp:354`） | `World/Sim` 显式上下文注入；`wb_core` 禁可变全局 |
 | 6 | 更新/遍历期间直接增删实体或重排容器 | `23-thrive:src/general/base_stage/WorldSimulation.cs:447` 强制 `CommandBuffer` | 结构修改进 `spawn/destroy_queue`，阶段末按稳定 ID 应用 |
@@ -659,7 +659,7 @@ Q4 某一档实测超预算时怎么办？
 
 ### 6.1 结论先行
 
-**选定技术栈**：**Rust 内核（独立 crate、零引擎依赖、确定性自研）+ Bevy 0.20.1 纯视图层 + RON 强类型内容数据 + 自研 SoA/阶段/RNG/存档/寻路内核**，配 `rayon 1.12.0`（只读并行）、`serde 1.0.230` + `ron 0.12.3`、`blake3 1.8.9`、`zstd 0.14.5` / `lz4_flex 0.14.2`、`postcard 1.2.0`（可选段编码）、`postcard`/`rmp-serde` 二选一、`smallvec 1.16.6`、`rustc-hash 2.1.5`（固定种子）、`libm 0.2.16`（钉版）或自研定点查表、`tracing 0.1.45`、`criterion 0.8.2` / `divan 0.1.21` / `proptest 1.12.0` / `insta 1.49.0`。**明确不采用**：内核里的 `bevy_ecs`、`rand` 的 `SmallRng/StdRng`、`bincode`（3.0.0 墓碑版、2.0.1 起无人维护）、`ahash`/`foldhash` 默认态做顺序敏感哈希、`rapier2d`、`f32::sin/cos/exp/powf` 进入裁决、`-C target-cpu=native` 发布构建（ext-research-sim-foundations §1.2/§1.3；“不采用”均有替代理由）。
+**选定技术栈**：**Rust 1.100.1 / edition 2024 内核（独立 crate、零引擎依赖、确定性自研，`#![forbid(unsafe_code)]`）+ Bevy `=0.20.1` 纯视图层 + RON 强类型内容数据 + 自研 SoA/阶段/RNG/存档/寻路内核**，配 `rayon 1.12.0`（只读并行）、`serde 1.0.230` + `ron 0.12.3`、`blake3 1.8.9`、`zstd 0.14.5` / `lz4_flex 0.14.2`、`postcard 1.2.0`（可选段编码）、`postcard`/`rmp-serde` 二选一、`smallvec 1.16.6`、`rustc-hash 2.1.5`（固定种子）、`libm 0.2.16`（钉版）或自研定点查表、`tracing 0.1.45`、`criterion 0.8.2` / `divan 0.1.21` / `proptest 1.12.0` / `insta 1.49.0`。**明确不采用**：内核里的 `bevy_ecs`、`rand` 的 `SmallRng/StdRng`、`bincode`（3.0.0 墓碑版、2.0.1 起无人维护）、`ahash`/`foldhash` 默认态做顺序敏感哈希、`rapier2d`、`f32::sin/cos/exp/powf` 进入裁决、`-C target-cpu=native` 发布构建（ext-research-sim-foundations §1.2/§1.3；`〔R0:C-03/ENV-01〕`）。**版本/依赖以 `〔R0:C-03/CRATE-01…14、BEVY-01、ENV-01〕` 为准：13 active + 1 reserved（`wb_script` 不创建）**；`wb_data` 名称冻结，不采用 `wb_content`。
 
 **为什么会这样选**（三条硬约束的交集）：① **确定性**需要全序裁决、显式随机、可独立无头测试——Rust 的 `enum`+`match` 状态机、借用检查阻止“两个写入者”、`serde` 与零 GC 天然贴合；② **性能**需要热列连续 SoA、零分配热路径、只读并行与可控内存——Rust 无 GC 停顿、`rayon` 与 `&mut` 分区模型直接表达“只读→私有缓冲→串行提交”；③ **长期可维护/可扩展**需要独立内核 crate、数据驱动内容与稳定 API——Bevy 只做视图、数据格式 RON、Mod 走 overlay 与钩子而非反射补丁。
 
@@ -685,7 +685,7 @@ Q4 某一档实测超预算时怎么办？
 
 **Rust 的四条护栏（必须写进工程规范）**：
 
-1. **锁版本**：`rust-toolchain.toml` 固定工具链（当前环境 `rustc 1.100.1`；Bevy 0.20.1 MSRV 1.97.1）；`Cargo.lock` 入库；依赖升级单独 PR + 冒烟；`dev` profile 给重依赖开 `opt-level`（`06-rim-rs` 经验，避免 debug 运行 Bevy 极慢）。
+1. **锁版本与构建口径**：`rust-toolchain.toml` 固定 Rust **1.100.1**、edition **2024**、`rust-version = "1.100"`、`resolver = "3"`；`Cargo.lock` 入库；release `lto=thin`、`codegen-units=1`、`panic=unwind`、核心 crate `overflow-checks=true`（`〔R0:C-03/ENV-01〕`；Bevy 0.20.1 MSRV 1.97.1）；依赖升级单独 PR + 冒烟；`dev` profile 给重依赖开 `opt-level`（`06-rim-rs` 经验）。
 2. **禁 `unsafe` 与 `std` 浮点裁决**：`wb_core/wb_sim/wb_world/wb_path` 默认 `unsafe_code = "forbid"` 或集中白名单；裁决链路整数/Q12 + 查表三角/幂，必须的超越函数用 `libm` 钉版；发布构建禁 `-C target-cpu=native`。
 3. **禁隐式顺序**：所有 `HashMap`/`HashSet` 迭代不得进入裁决；需要有序时用排序数组/`BTreeMap`/`indexmap`（插入序）或显式排序；`OrderKey` 全序包括 `EntityId` 兜底。
 4. **禁“引擎进内核”**：`cargo tree` 门禁 + 每个 crate 的 README 写职责/不变量 + 代码审查清单（是否新增全局可变状态、未登记随机、改了遍历/阶段顺序、新增字段未进 schema/存档/迁移、新增配置键无调用点、空 catch/静默降级、无性能预算评估）。
@@ -694,7 +694,7 @@ Q4 某一档实测超预算时怎么办？
 
 ### 6.4 视图层：Bevy 版本、渲染路径与 UI
 
-**版本基线（2026-12-17 实测，`ext-research-rendering-animation.md` §0–§1）**：Bevy 0.18.0 发布于 2026-01-13、0.18.1 于 2026-03-04；0.19.0（2026-06-19）、0.20.0（2026-10-08）、**0.20.1（2026-10-28，当前最新稳定，MSRV 1.97.1）**。草案 02 写的“Bevy 0.18（2026 年 3 月）”已落后两个 minor，且生态 crate 的“最新版”多已迁到 0.20。**结论：新开工程直接锁 `bevy = "=0.20.1"`；若已按 0.18 动工则锁 `=0.18.1` 并按下表配套**（`bevy_framepace 0.23.0` / `bevy_pancam 0.22.0` / `bevy_egui 0.43.2` 为 0.20 配套；0.18 配套另见原报告 §1.2）。注意 0.20 把“缓冲事件”改名为 `Message`（`MessageWriter`/`MessageReader`/`#[derive(Message)]`），`Event` 专指 `Observer` 即时触发；UI 样例中的 `UiImage`/`ButtonNode`/`TextUiWriter` 等旧 API 已不存在（`ImageNode`/`Button`/`TextReader`/`Node` 字段）。
+**版本基线（2026-12-17 实测，`ext-research-rendering-animation.md` §0–§1）**：Bevy 0.18.0 发布于 2026-01-13、0.18.1 于 2026-03-04；0.19.0（2026-06-19）、0.20.0（2026-10-08）、**0.20.1（2026-10-28，当前最新稳定，MSRV 1.97.1）**。草案 02 写的“Bevy 0.18（2026 年 3 月）”已落后两个 minor，且生态 crate 的“最新版”多已迁到 0.20。**结论（`〔R0:C-03/BEVY-01、R0-DEC-02〕`）：新开工程直接锁 `bevy = "=0.20.1"`；仅当已有按 0.18 动工的代码、或 0.20.1 API/生态出现阻塞（如 `bevy_ui`/子 crate 拆分实测失败）时锁 `=0.18.1` 并按下表配套**（`bevy_framepace 0.23.0` / `bevy_pancam 0.22.0` / `bevy_egui 0.43.2` 为 0.20 配套；0.18 配套另见原报告 §1.2）。注意 0.20 把“缓冲事件”改名为 `Message`（`MessageWriter`/`MessageReader`/`#[derive(Message)]`），`Event` 专指 `Observer` 即时触发；UI 样例中的 `UiImage`/`ButtonNode`/`TextUiWriter` 等旧 API 已不存在（`ImageNode`/`Button`/`TextReader`/`Node` 字段）。
 
 **渲染路径对比**：
 
@@ -707,7 +707,7 @@ Q4 某一档实测超预算时怎么办？
 | PixiJS 8.23 / Phaser 4.3 | 浏览器美术与交互验证最快 | 不是最终视图层 | 仅作原型/美术验证 |
 | Godot 4 + C# | 编辑器好、上手快 | GC 与确定性控制弱；内核独立 crate 困难 | 不采用 |
 
-**UI 与中文**：HUD 用 `bevy_ui`，调试面板用 `egui`（`bevy_egui` 0.43.2，仅 `wb_app`，不发布到正式 UI 之外）。中文像素字体首选 **Fusion Pixel Font（OFL-1.1，8/10/12 px）** 或 **Ark Pixel Font（OFL-1.1+MIT，10/12 px；16 px 已废弃且字符缺失）**；正文/标题用 Noto Sans SC / Noto Serif SC（OFL）；**Zpix 商用需 USD 1000 授权，不采用**。注意 Bevy 字体按（字体, 字号）各建一张图集，像素字体用 `FontSmoothing::None`（nearest）并限制字号种类。
+**UI 与中文**：HUD/正式 UI 用 `wb_render::ui`（`bevy_ui`，非独立 `wb_ui` crate，`〔R0:C-03/CRATE-08〕`），调试面板用 `egui`（仅 debug，`bevy_egui 0.43.2`）。中文像素字体首选 **Fusion Pixel Font（OFL-1.1，8/10/12 px）** 或 **Ark Pixel Font（OFL-1.1+MIT，10/12 px；16 px 已废弃且字符缺失）**；正文/标题用 Noto Sans SC / Noto Serif SC（OFL）；**Zpix 商用需 USD 1000 授权，不采用**。注意 Bevy 字体按（字体, 字号）各建一张图集，像素字体用 `FontSmoothing::None`（nearest）并限制字号种类。
 
 **像素完美相机**：`bevy_pixel_camera 0.13.0` 只支持 Bevy 0.13 且停更，不能作首选；用 Bevy 内置 `OrthographicProjection`/`ScalingMode` + 约 150 行自研整数缩放/视口系统（可移植其 `pixel_zoom.rs` 算法，MIT/Apache），或评估 `bevy_modern_pixel_camera` 0.6.0（0.20）。两条路线（逐精灵整数缩放 vs 低分辨率离屏纹理整数放大）在 Bevy 官方 `examples/2d/pixel_grid_snap.rs` 都有范例。
 
@@ -743,19 +743,19 @@ Q4 某一档实测超预算时怎么办？
 | 基准/测试 | `criterion 0.8.2` + `divan 0.1.21` + `proptest 1.12.0` + `insta 1.49.0` + `tracing 0.1.45` + `tracing-chrome 0.7.2` | `iai-callgrind`（Linux CI）、`dhat`、`memory-stats`、`cargo-nextest 0.9.154`、`sccache 0.21.0` | `loom` 用于整模拟；`quickcheck` | dev-dependencies / CI |
 | 视图层（仅 `wb_app`/`wb_render`） | `bevy = "=0.20.1"`；`bevy_egui 0.43.2`；`bevy_pancam 0.22.0`；`bevy_framepace 0.23.0` | `bevy_ecs_tilemap 0.20.0`；`bevy_aseprite_ultra 0.10.0`；`bevy_kira_audio 0.27.1` | `bevy_pixel_camera`（停更）；`bevy_light_2d` 只作参考不自研替代 | `wb_app`/`wb_render` |
 
-> 注：`ext-research-sim-foundations.md` §1.2 的原始选型表基于 2026-12-17 的 crates.io 实测；本表只摘与本作直接相关项，版本号以该表为准。Bevy 子 crate（`bevy_render`/`bevy_sprite` 等）能否被 `wb_render` 单独依赖、以及 0.20 的 feature 名变化标 `[待验证]`；若拆分失败，把 `wb_render` 合并进 `wb_app` 不把拆分当硬约束。
+> 注：依赖方向与“进入哪个 crate”一律以 `〔R0:C-03/CRATE-01…14〕` 为准（§3.2）：`wb_sim` 不依赖 `wb_net/wb_script/wb_mod/wb_narrative`；`wb_render`/`wb_save` 不依赖 `wb_sim` 实现；`wb_world` 不依赖 `wb_path`；`wb_net`/`wb_narrative` 依赖 `wb_save`。`ext-research-sim-foundations.md` §1.2 的原始选型表基于 2026-12-17 的 crates.io 实测；本表只摘与本作直接相关项，版本号以该表为准。Bevy 子 crate（`bevy_render`/`bevy_sprite` 等）能否被 `wb_render` 单独依赖、以及 0.20 的 feature 名变化标 `[待验证]`；若拆分失败，把 `wb_render` 合并进 `wb_app` 不把拆分当硬约束。
 
 ### 6.7 选型结论的边界与重访触发
 
 - **适用边界**：单机优先、弱联机（P2 锁步）、实体种类封闭但内容量大（数百物种/万级规则）、确定性/回放是硬要求、小团队（1–3 人）长期迭代、2D 俯视像素。
 - **不适用/需重评**：若产品转向 3D/大规模实时物理或需要“Mod 以新组件 + 新系统运行时任意挂接”，Rust+SoA+Bevy 视图可能不再是性价比最优——但按专题 04 的重访流程，先做 2 周 `hecs` 在场子域对照原型，而非直接换栈。
-- **重访信号**：① Bevy 0.20.1 与生态 crate（如 `bevy_egui`）出现无法绕过的安全/性能缺陷；② 原型实测 20k 可见精灵在 Bevy 内置渲染下超 8 ms 且自研批次收益显著；③ `wb_script` 成为主流玩法且脚本占 >20% 逻辑刻；④ 编译时间或样板导致迭代速度低于前作 JS 版（需量化）；⑤ 跨平台（Web）从“可选”升为“主战场”。重访需记录证据（基准/对比原型）并写入决策笔记，不直接推翻。
+- **重访信号**：① Bevy 0.20.1 与生态 crate（如 `bevy_egui`）出现无法绕过的安全/性能缺陷；② 原型实测 20k 可见精灵在 Bevy 内置渲染下超 8 ms 且自研批次收益显著；③ I-01 重访触发条件成立（核心闭环稳定、DSL v1 冻结、≥5 真实用例、`script-bench` 证明 0.2–0.4 ms/4 ms 内且可验证、6–9 人周独立排期；`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`）；④ 编译时间或样板导致迭代速度低于前作 JS 版（需量化）；⑤ 跨平台（Web）从“可选”升为“主战场”。重访需记录证据（基准/对比原型）并写入决策笔记，不直接推翻。
 
 ## 7. 质量门与证据戳体系
 
 ### 7.1 证据分级、状态戳与数字纪律
 
-**四档证据等级（DR-07 + 基线 §6.2）**：A 源码/官方文档/配置（带路径或符号）；B 多处合理归纳，标 `[归纳]`；C 推断/二手（README 自述、第三方观察），标 `[推断]`/`[自述]`/`[第三方观察]`，进入未验证项。**闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”**，不得写“内部实现是……”。**六档状态戳（DR-04）**见 §2.3；本工程原型结果以 `【原型实测·开发机】` 标注并必须带硬件、负载、样本数与口径。**数字纪律**：① 无戳数字视为未验证（R2/R3 脚本化检查）；② 唯一数字来源为 `evidence-ledger.md`（EV-01…EV-30、EV-Pxx）与 `PERF_BUDGET.md`（v1.0，2026-12-17；由 `prototype-results.md` 派生，统一性能数字与预算口径；引用须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 后台负载”限制）；原型数字回答“量级是否可信”，不是验收阈值（DR-06）；③ 旧构建/旧规则数字只作历史下限或案例，不进验收阈值（DR-02：蓝图 13/14 的“前作基线”只引 V2 20,000 步 EV-05）；④ 未找到依据的条目（如 EV-21/EV-27/EV-30 外部 WorldBox 数字）只能标 `[待验证]` 或删除；⑤ 原型结论引用须附 fixture + test + 差异说明或标 `[原型未迁移]`（DR-06）；⑥ 两套 `bench` 表不得混引（EV-01 与 EV-02）。
+**四档证据等级（DR-07 + 基线 §6.2）**：A 源码/官方文档/配置（带路径或符号）；B 多处合理归纳，标 `[归纳]`；C 推断/二手（README 自述、第三方观察），标 `[推断]`/`[自述]`/`[第三方观察]`，进入未验证项。**闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”**，不得写“内部实现是……”。**六档状态戳（DR-04）**见 §2.3；本工程原型结果以 `【原型实测·开发机】` 标注并必须带硬件、负载、样本数与口径。**数字纪律**：① 无戳数字视为未验证（R2/R3 脚本化检查）；② 数字唯一来源为 `evidence-ledger.md` v1.1（EV-01…EV-30、§7.2 已合入 EV-P01…P16）与 `PERF_BUDGET.md` v1.0（由 `prototype-results.md` 派生；引用须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 后台负载”限制）；**预算数值的唯一权威是 `〔R0:C-04/STG-*、BUD-*、TIER-*、GATE-*〕`**（旧 PB §3.3 九行与 `DECISIONS-BASELINE.md` §4 旧编号 deprecated）；原型数字回答“量级是否可信”，不是验收阈值（DR-06）；③ 旧构建/旧规则数字只作历史下限或案例，不进验收阈值（DR-02：蓝图 13/14 的“前作基线”只引 V2 20,000 步 EV-05）；④ 未找到依据的条目（如 EV-21/EV-27/EV-30 外部 WorldBox 数字）只能标 `[待验证]` 或删除；GAP-P17 已由 `〔R0:C-04/§4.2.1〕` 关闭（PathQueue 1.0 ms 峰值上限/硬守卫、常规 0.20–0.40 ms 摊销、Planning 峰值 0.80=4u 0.30+4p 0.50）；GAP-P15/P18 待实测；⑤ 原型结论引用须附 fixture + test + 差异说明或标 `[原型未迁移]`（DR-06）；⑥ 两套 `bench` 表不得混引（EV-01 与 EV-02）。
 
 **反例警示（前作数字失守，研究 `research-prior-lessons.md` §0）**：两轮前作停在半路的主因不是技术栈，而是四类根因——多真源/“注册了没接线”（L-01/L-02/L-14）；身份、显示与账本脱节（L-03/L-17）；广度先于深度、核心承诺没有做成垂直切片（L-07/L-18）；验证与数字口径失守（L-10/L-11/L-12）。本册的 §5 垂直切片门、§7.2 `verify` 与 §7.3 测试金字塔就是针对这四类根因的机器化回应。
 
@@ -782,6 +782,8 @@ fn verify(mode = "ci" | "nightly"):
     assert all steps passed; write evidence bundle
 ```
 
+**L1 口径（`〔R0:C-04/GATE-03〕`）**：L1＝同构建 × 同平台 × 同种子 × 同命令 × 同 `data_hash` × 同线程数 → 每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 同哈希作为 L1 门禁子项**（GAP-P04，待激活；原型仅证明局部 CA/跳过/并行一致 EV-P16）；L2 跨平台/跨构建靠查表/自研数学；L3 全定点仅锁步热点（D-02）。
+
 **确定性双实例对拍（专题 20 P2）**：`a = World::new(seed, data_hash, threads=1)`、`b = World::new(seed, data_hash, threads=8)`（或 `threads=1` 两次独立进程），逐 tick 应用同一命令日志，每 60 刻（或每 40/400 刻）比较 `state_hash = blake3(world_seed || tick || data_hash || hash(terrain_chunks) || hash(entities_sorted_by_perm_id) || hash(event_log_tail) || hash(rng_streams) || hash(per_system_state))`；失配即返回 `FirstDivergence(t, ha, hb, diff(a, b))`，记录首分歧 tick + 阶段 + 实体 + 双份状态（`17-project-alice:tests/determinism_tests.cpp:95-119`；`13-widelands:src/logic/game.h:67-107` 的 32 段 MD5 思想）。哈希输入必须排序（按稳定 ID）且浮点量化；排除“表现/缓存/临时”字段时必须在清单显式声明（见 §3.4 纪律 6）。
 
 **基准回归门（专题 11 M1）**：`wb_headless bench --profile all` 输出 JSON（`step_ms`、`phase_ms_p95`、`throughput_sps`、`active_chunks_p50`、`alloc_per_step`、`mem_mib`、`save_bytes`、`speed`）；CI 相对基线 P95 退化 >10% 或 `alloc_per_step.p95` 从 0 变非 0 即失败；每档三次取 P95 中位并记 host；软件渲染结果单列（`software_renderer` 字段）；`speed_requested != speed_achieved` 时报告差距而非静默（`01-ashfolk` 的 `secondsSinceTick` 如实上报）。
@@ -793,7 +795,7 @@ fn verify(mode = "ci" | "nightly"):
 | L0 单元/属性 | 纯函数、公式、边界值、不变量 | `cargo test`、`proptest` | 是 | 秒级 | `17-project-alice` PRNG/数学；`23-thrive` xUnit |
 | L1 契约 | 序列化往返、队列不丢任务、规则撤销、schema 等价 | `cargo test` + 契约清单 | 是 | 秒级 | `33-zhulu-rebuild` `ModifierPipelineEquivalence`；`27-neighborly` 可逆规则 |
 | L2 内容校验 | 字段/引用/枚举处理器/图标/未读字段/死配置 | `wb_headless validate-content` | 是 | 秒级 | `14-space-station-14` YAML Linter；`18-cataclysm-dda` `report_unvisited` |
-| L3 确定性 | 双实例逐 tick、线程数/批大小无关、镜头无关 | `wb_headless scenario --compare-threads` | 是 | 分钟级 | `17-project-alice:tests/determinism_tests.cpp:95-119` |
+| L3 确定性 | 双实例逐 tick；L1 同构建/平台/种子/命令/data_hash/线程数逐字节一致；1T vs 8T 同哈希为门禁子项（`C-04/GATE-03`）；镜头/渲染无关 | `wb_headless scenario --compare-threads` | 是 | 分钟级 | `17-project-alice:tests/determinism_tests.cpp:95-119`；〔R0:C-04/GATE-03〕 |
 | L4 存档往返/迁移 | 中点存读续跑、旧档金样、8 种损坏变体 | `--save/--load`、`migrate-samples` | 是（样例）/夜跑 | 分钟级 | `33-zhulu-rebuild` `ZhuluSaveCore.cs:55-70`；`18` 旧档金样 |
 | L5 长跑守恒 | 人口/物料/物种/营养四账、工单龄、幽灵人口 | `wb_headless longrun --audit-vars 400` | 夜跑 | 分钟–小时 | 前作 K-03；`research-prior-lessons` PL-22 |
 | L6 官方入口剧本 | `first-minute` / `first-accident` / `first-year` | `wb_headless scenario --script` | 是（V0 后） | 分钟级 | 前作 K-15、PL-18 |
@@ -814,6 +816,8 @@ fn verify(mode = "ci" | "nightly"):
 | **发布门** | 干净机器/无网启动、真机冒烟、依赖锁定、许可证与 CHANGELOG 完整 | 发布清单、兼容矩阵 | `32`、`13`、`14` |
 | **停止/回退规则** | 连续两个里程碑未过 V0 或规模基线：先缩范围/砍内容，不换技术栈；换栈须提交证据笔记 | 决策笔记、审查报告 | 前作 PL-14、L-18 |
 
+> 上表是里程碑编排映射；**阈值与判据以 `〔R0:C-04/GATE-01…15〕` 为准**（GATE-01 热层尺寸、GATE-02 crate 依赖、GATE-03 L1、GATE-04 局部/并行等价、GATE-05 存档往返、GATE-06 `world_hash` 范围、GATE-07 零分配、GATE-08 PathQueue 守卫、GATE-09 单步性能档、GATE-10 内存、GATE-11 存档体积、GATE-12 渲染退出基准、GATE-13 脚本隔离保留门禁、GATE-14 裁决无浮点/无哈希序、GATE-15 确定性回放）。"已激活/待激活"状态见 R0 表，不得把 `[待实测]` 写成已达标。
+
 ### 7.5 避坑红宝书 Top 16（48 条的架构/工程精华）
 
 专题 20 汇总 48 条（A 性能 1–8、B 正确性 9–17、C 架构 18–24、D 数据 25–30、E 多人 31–35、F LLM 36–40、G 工程 41–45、H 美术 46–48），附录另补条目。下表选与架构选型最相关的 16 条：
@@ -821,7 +825,7 @@ fn verify(mode = "ci" | "nightly"):
 | # | 坑 | 代表锚点 | 规避 |
 |---|---|---|---|
 | 1 | 每 tick 全量扫描/每系统全图遍历 | `01-ashfolk:docs/plan.md:48-79`；`14-space-station-14` `PowerNetSystem.cs:290-294` TODO | 活跃集/脏列表/时间轮/分桶 + 分频错峰 |
-| 2 | 热路径分配大缓冲/每瓦片 `new` 对象 | `20-powder-toy:src/simulation/Simulation.cpp:3132-3136`；`10-project-porcupine` 每瓦片 GameObject | 池化/复用缓冲/值类型 + `alloc_per_step` 门 |
+| 2 | 热路径分配大缓冲/每瓦片 `new` 对象 | `20-powder-toy:src/simulation/Simulation.cpp:700-702`；`10-project-porcupine` 每瓦片 GameObject | 池化/复用缓冲/值类型 + `alloc_per_step` 门 |
 | 3 | 未度量先并行、并行后主线程裸读 | `12-mindustry` `ControlPathfinder.java:124-131`；`05-stella-dei` `planet.zig:1458-1528` | 先串行基线再“只读→私有缓冲→串行提交”；发布式只读副本 |
 | 4 | 自动保存/计时依赖帧率与机器速度 | `13-widelands:src/logic/game.cc:883-886`；`08-dwarfcorp:DwarfCorp/World/WorldTime.cs:63-71` | 固定世界钟 + 命令化自动保存 |
 | 5 | 声明字段/配置但不接线、空壳函数 | `27-neighborly` `requirements=[]`；`10-project-porcupine` `needPercent`；`28-cultivation-world-sim` 空相位 | 字段唯一写入口 + 端到端测试 + 配置键↔调用点双向核对 |
@@ -848,44 +852,41 @@ fn verify(mode = "ci" | "nightly"):
 
 ## 8. IDEAS LAB 采纳状态
 
-### 8.1 机制与裁决原则
+### 8.1 机制与已生效裁决
 
-IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大幅增强可扩展性/可能性”的大胆设想的正规通道：**立项 → 联网探索/clone/小实验 → 正反辩论 → 主进程裁决 → 决策笔记/蓝图回填**。首批三个议题 I-01/I-02/I-03 的登记状态均为 `open`（I-03 标注“部分由 content-creature-rules 研究覆盖”）。裁决原则（`MASTER_OUTLINE.md` §七）：**默认定位为可选外围层，核心模拟内核不依赖脚本/模型**；采纳须回答“是否让游戏更好玩/更可扩展/更可维护、成本上限、是否损害性能与确定性”；采纳后回填蓝图 05/20/23 等章节，拒绝/暂缓项写明理由避免重复讨论。状态机：`open → exploring → debating → adopted / deferred / rejected`。
+IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“立项 → 探索 → 正反辩论 → 主进程裁决 → 决策笔记/蓝图回填”。截至 2026-12-17，三项首批议题**均已裁决**（`CONFLICT_ADJUDICATION.md` §E 更新、各议题 `verdict.md`、`R0-DEC-03/04/05/12`、`〔R0:§3.1.1〕`）；裁决原则仍是“**核心模拟内核不依赖脚本/模型运行时；外围能力默认关闭、只读观察、只产 `Intent`/数据、失败回退规则 AI**”。
 
-### 8.2 I-01 生物行为脚本 / 可编程 API（状态：exploring，尚未裁决）
+| 编号 | 裁决状态 | 一句话结论 | 主要落点 |
+|---|---|---|---|
+| I-01 生物行为脚本/可编程 API | **B `adopted`；C-lite `deferred`；D `deferred`** | 生物/规则行为以内置**数据 DSL**（RON `RuleDef`：`trigger → when → then`）＋ Mod 数据 overlay 承载；`wb_api` 预留 `AgentFacts/Observation/Intent/Effect` 与 H01–H19 订阅点；**不建 `wb_script`、不公开 ABI、不实现脚本 VM** | 05/13/23 章、R0 `CRATE-06`/`SYS-0004`/`BUD-SCRIPT`/`GATE-13` |
+| I-02 极小快速决策模型 | **B0 `adopted`；B1/C `deferred`；D `rejected`** | 离线调参/训练 → 固化为**可读 RON 权重/参数表**（5–32 维线性权重/参数向量，`wb_data` 的 `weights.ron`/`RuleDef` 扩展）→ 运行时**纯 Rust 确定性求值**（整数/Q12 或受控浮点＋派生种子）＋**可解释理由输出**（每条权重对应命名考虑项）；**不引入推理框架/神经网络运行时、不建 `wb_intuition` crate**；AI 主路径仍为规则/效用 | 05/10/13/20 章、`〔R0:C-03/CRATE-03〕` |
+| I-03 完备内容 API 体系 | **B 分阶段 `adopted`；C `rejected`；D 仅吸收编辑体验** | `wb_data` 不改名、不建 `wb_content`；**P0**＝Rust 类型 SSOT + RON + `ContentDiagnostic` + 未读字段审计 + 稳定内容 ID + `schema_version` + `content_hash` 分层 + 闭集 Patch + 加载阶段 0–5；**P1**＝生成派生物（ID 常量/JSON Schema/文档/测试注册表）+ Mod overlay 校验 + `mod_data`（段 20）+ H01–H19；**P2**＝lint/单向 CSV/AST 迁移链/`SafeFields` 离线原型；**P3**＝可视化编辑器后置；不用 `bevy_asset` 作内容主加载器，不实现脚本层 | 02/13/20/23/26/27 章、`〔R0:C-03/CRATE-03〕` |
 
-- **设想**：为生物/聚落/国家提供脚本化行为接口（数据 DSL + 沙箱脚本 + 可选可视化），甚至允许玩家/Mod 编写 AI 参与“算法对抗”式玩法（Screeps/Robocode/Gladiabots/WarriorJS/Halite 等；`IDEAS_REGISTRY.md:5`）。
-- **已完成的探索**（`synthesis/ideas/I-01-scriptable-creature-api/exploration.md` / `exploration-SUMMARY.md`，约 1.8 万汉字；快照 `web_refs/idea-01/` 97 文件；克隆 `repos/idea-01/` 3 个）：
-  - **五大发现**：① 共同骨架 = 只读视图 → 每刻意图/命令 → 刻末统一裁决下一拍生效 → 显式 Memory/实例状态 → 每刻硬预算（CPU ms、燃料、操作数、API 调用数、动作数）→ 超限中止/禁用 → 回放靠确定性；**无案例允许脚本直写世界**。② 隔离与计量并行：Screeps 用 Node `vm` + fork + 超时杀 fork（Node 官方称 `vm` 非安全边界）；Robocode 每回合 10,000 次 `getXXX` 上限；WASM 有 wasmtime 燃料/NaN 规范化、wasmi 燃料/可禁浮点/两次审计；mlua `sandbox()` 仅 Luau；Rhai `max_operations` 默认不限；Screeps: World 已用 WASM 支持多语言。③ 确定性十约束：固定步长、无墙钟、受控 RNG（seed+脚本+实体+tick+salt）、燃料/操作数中止、固定合并顺序、无 I/O、浮点定点化、显式状态、content hash + ABI 版本、带脚本 replay；墙钟只做熔断并记 Fact。④ 蓝图现状：草案 05 已用 RON 关系表 + `when` + 效用 + 小 FSM + 神话状态表覆盖大部分行为，明确不用行为树/GOAP（`05-生物与神话生物AI.md:196-206`）；`01-需求与约束.md:113` 仅把 Mod 脚本接口列为 MAY。⑤ 推荐路线：**B（现在：规则 DSL + 校验/Mod 覆盖 + 预留端口）→ C-lite（1–2 人周原型，测 Rhai vs Luau）→ D（后置：独立 `wb_headless arena` + WASM ABI + 回放 + ELO/幽灵异步 + ModHub 治理）**。
-  - **接口要点**：`BehaviorHost(on_spawn/think/on_event/on_cycle/save_state/load_state)`；`WorldView{tick, self_view, visible, cells, events, faction, rng}`；脚本只出 `Intent`，非法记 Fact 并回退内置；manifest 声明 `runtime/abi/hooks/apply_to/budget/capabilities/content_hash`；WASM ABI 导出 `wb_init/wb_tick/wb_state_export`，导入仅 `wb_rng_next/wb_log/wb_emit_intent`；存档含 hash/ABI/状态入 `world_hash`。
-  - **明确不做**：脚本直写 World、tick 内 LLM/网络/墙钟、Node `vm`/裸 Lua 当安全边界、全员脚本、破坏零依赖与 4 ms P95、静默吞错/假迁移、先建平台后找需求。
-  - **12 项待验证**：运行时 µs/调用与内存基准；跨平台确定性；墙钟熔断策略；状态大小；H2 越权测试；4b 并行；作者上手成本；LLM 离线生成；沙箱/Mod 治理；D 需求；存档字段；与 I-02/I-03 边界（`exploration.md` §8）。
-- **已冻结的边界（C-04，主进程裁决，写入 13 章与 I-01 辩论）**：① 脚本只扩展四类——考虑项/条件纯函数（只读 `AgentFacts`/事件）、权重/效用曲线（数据）、Effect/任务完成回调（宿主事务内、可按 `source` 回滚）、自定义工作/事件/节点元数据（注册到宿主类型表 + schema 校验）；② 每 tick 核心循环不调脚本，只在决策边界/事件/任务完成被调用；③ 不得直接改世界或持有实体引用；④ 宿主提供只读快照、派生 RNG `derive_seed(entity, feature, time_bucket)`、限时/限调用沙箱、错误告警与降级；⑤ 脚本 VM（Rhai/Lua/WASM）蓝图阶段只做离线评估不承诺。D-09 进一步规定：`wb_script` 只依赖 `wb_core + wb_api`；决策点 `OnThink(interval)/OnEvent/OnSpawn/OnDeath` 接收只读 `Observation`，只产出白名单 `Intent`（Move/Attack/Flee/…），失败回退原生 AI。
-- **本册建议（待主进程裁决）**：维持“**可选外围层 + 默认关闭 + L0 数据 DSL 优先**”；在 P3 才允许接 L1 沙箱原型（Rhai 或 mlua+Luau 二选一离线评估，1–2 人周）；D 阶段竞技场不进入主游戏主线。脚本每 tick 总预算的起始值建议以 C-lite 原型实测为准（现状两处不一致，见 §11 开放项 3）。
+### 8.2 I-01：数据 DSL 正式路线与 C-lite/D 的重访门槛
 
-### 8.3 I-02 极小快速决策模型（状态：open，尚无探索）
+- **已采纳的 B（立即执行）**：① 生物/规则行为用 RON `RuleDef`（`trigger → when → then`，条件/权重/效果/元数据 schema 化）＋ Mod 数据 overlay（追加/覆盖/继承/闭集 Patch，校验＋版本化）承载；② 类型与文档层面预留扩展端口（`wb_api` 的 `Observation`/`Intent`/`HookHost`/`Hierarchy` 相关类型与 H01–H19 订阅点），**R1 蓝图 05/13/23 章写明端口但不实现脚本 VM**；③ 所有规则求值遵循 C-04 五条硬约束（只扩展四类——考虑项/条件纯函数、权重/效用曲线数据、事务内可按 `source` 回滚的 Effect/完成回调、自定义工作/事件/节点元数据注册；不进每 tick 核心循环；不直接改世界/不持实体引用；只读快照＋`derive_seed` 派生 RNG＋限时/限调用沙箱＋错误告警降级；VM 选型只做离线评估）；④ 失败/缺省回退原生规则 AI。
+- **暂缓的 C-lite（可选沙箱脚本层 Rhai/Luau/WASM）**：蓝图只写“触发条件＋设计草案（附录）”，**不创建 `wb_script` crate、不公开 ABI、不承诺兼容**；`SYS-0004 SCRIPT`、`BUD-SCRIPT`（当前恒为 0；若重访通过起点 0.10–0.20 ms 全脚本合计）、`GATE-13` 均为保留项。**重访条件（全部满足才评估，见 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`）**：核心玩法闭环（P1）稳定、数据 DSL schema v1 冻结；内容/Mod 作者出现 DSL 无法表达的真实需求清单（≥5 个具体用例）；原型 `prototype/script-bench`（尚未实测，GAP-P03）显示脚本调用可控制在 0.2–0.4 ms / 4 ms 预算内且确定性/回放可验证；具备 6–9 人周的独立排期。
+- **后置的 D（开放编程竞技场：WASM ABI＋ELO＋幽灵回放）**：仅在 C-lite 落地并验证后作为独立外围模式，不与核心模拟耦合。
+- **探索结论留档**（`exploration.md`/`exploration-SUMMARY.md`/`debate.md`）：编程对抗游戏共同骨架＝只读视图→每刻意图/命令→刻末统一裁决、下一拍生效→显式 Memory/实例状态→每刻硬预算→超限中止/禁用→回放靠确定性；无案例允许脚本直写世界。日志：预算紧张（4 ms 步内 CA 全图 1.79 ms、规则/效用 ≤0.30 ms 子预算、脚本运行起点 0.1–0.2 ms、硬上限 0.4 ms）、C-lite 6–9 人周/D 8–16 人周成本被低估、与数据 DSL 能力高度重叠，故按“合理最优、不为小部件牺牲整体”先做 B。
 
-- **设想**：Tiny/微型神经网络、在线推理、行为克隆/进化训练的小策略网、JEPA/World Model 轻量版，为海量生物提供低成本“直觉”决策层，与规则/效用/行为树混合；可能让数百种生物拥有更自然、差异化的行为（`IDEAS_REGISTRY.md:6`）。
-- **潜在价值与主要风险**：价值是差异化行为与外观/行为的自然度；风险是推理吞吐、确定性、可解释性、训练成本、调试难度，以及与规则系统边界模糊。
-- **与已裁决方向的关系**：核心模拟必须确定性、可解释、可回放（铁律 4/5/10）；LLM 仅作可选外围（theme-17）；个体 AI 默认“效用评分 + Job 阶段机 + 预留”（C-01）；数百物种靠“预设目录 + 可遗传表型变异”承载（D-07）。因此 I-02 只可能落在**离屏/背景代理的可选“直觉层”**或**行为参数/权重生成器（离线训练、固定权重嵌入）**，不能替代可见个体的可解释效用与规则，也不能在裁决链路引入非确定浮点。
-- **本册建议（未裁决）**：保持 `open`；若立项探索，须先给出三张量级表（每实体每决策的 µs/内存、批量推理吞吐、权重大小）与确定性方案（定点推理或查表/量化、固定归约顺序、权重进 `data_hash`）；采纳门槛：离线训练可复现、推理可确定性复现、对 4 ms 预算的占用 ≤0.1 ms `[推断]`、失败可回退规则 AI；与 I-01 的关系是“脚本/权重/模型都只产 `Intent` 或参数，不直接改世界”。不进入 P0–P2。
+### 8.3 I-02：B0 权重表机制（无新 crate）
 
-### 8.4 I-03 完备的内容 API 体系（状态：open，部分由 content-creature-rules 研究覆盖）
+- **已采纳的 B0（立即执行，作为数据/调参机制，不是新运行时）**：离线工具（数据表/脚本/可选回归或进化调参）优化行为权重、效用曲线、参数系数后，固化为**可读的 RON 数据表**（5–32 维线性权重/参数向量，归 `wb_data` 的 `weights.ron`/`RuleDef` 扩展）；运行时由**纯 Rust 确定性函数**求值（整数/Q12 或受控浮点＋派生种子）；**可解释**：每条权重对应命名考虑项并可输出“理由”（支撑“每个生物都有理由”卖点）；失败/缺省回退规则 AI；与 I-01 数据 DSL 共用加载/校验/`content_hash`。AI 主路径仍是规则/效用（C-01），权重表只是其数据化参数来源。
+- **暂缓的 B1（小 MLP 权重表＋手写内核）与 C（可选 tract/ONNX 模块）**：只保留“可选直觉层”端口与重访触发条件，不建 crate、不承诺 ONNX 兼容。**重访条件（全部满足再评估 2 周 spike）**：核心闭环稳定、数据 DSL 冻结、出现规则/线性权重无法覆盖的真实行为需求 ≥5 例、`prototype/script-bench` 实测显示推理/调用开销可控（≤0.1–0.2 ms/tick 总量级）、有独立排期（5–12 人周）。
+- **拒绝的 D（GPU 批量每生物推理）**：与“GPU 仅视觉层、不承载权威”的裁决冲突（A-02/专题 11），且吞吐瓶颈与收益不匹配。探索结论：小模型作为可见个体默认决策器会破坏可解释性、确定性与 4 ms 预算；故仅保留外围端口。
 
-- **设想**：把“生物/地形/物品/天气/规则/事件/UI 图标”收拢为一套稳定、版本化、可校验、可热重载、带 schema 与文档生成的内容 API（数据驱动 + 代码生成 + 沙箱脚本钩子 + 调试工具）；是 I-01 的基础设施（`IDEAS_REGISTRY.md:7`）。
-- **现状与落点**：D-03/专题 13 已定“RON 强类型原型库 + 加载期校验 + 显式补丁语义 + 内建钩子/命令扩展点 + 内容指纹”；§6.5 的六阶段加载管线、`data_hash`、未读字段审计、`gen-docs --check`、类型登记簿是 I-03 的“最小可行版”。`research-content-creature-rules.md` 已覆盖生物/规则内容结构的一部分（`[待验证]` 具体覆盖范围需在辩论时核对）。
-- **主要风险**：过度设计、schema 演进成本、热重载复杂度（SPEC 记忆：值变化与实例引用脱节、`AssetLibrary<T>::Add` 不更新既有引用，`w06-modloader-wiki` 教训）。
-- **本册建议（未裁决）**：保持 `open`；先按 P0–P2 把“RON + 校验 + 内容指纹 + 文档生成 + 图标注册表”做成稳定事实，再在 P3 评估“版本化内容 API + 热重载 + 代码生成”的增量；任何热重载仅限开发构建/数据层（原型只读、句柄或稳定 ID 间接引用，热重载后原子切换 `PrototypeDB` 并重建引用），不承诺运行期卸载。
+### 8.4 I-03：内容 API 分阶段路线（`wb_data` 不改名）
 
-### 8.5 状态总表与晋升门槛
+- **P0（立即，I2 实现阶段首个 `wb_data` 里程碑）**：① Rust 类型 SSOT（`CreatureDef`、`RuleDef`、`BiomeDef`、`PowerDef`、`ItemDef` 等强类型定义）+ RON 序列化；② 加载期校验 + `ContentDiagnostic`（文件/行号/条目 ID/字段路径/修复建议）+ 未读字段审计（未知字段拒绝/告警分级）+ 稳定内容 ID + `schema_version` + `content_hash`（source/data/rule_hash 分层）+ 闭集 Patch（append/override/remove）；③ 内容加载阶段 0–5（读入→解析→校验→继承/补丁解析→索引构建→冻结哈希），确定性内容哈希，热重载默认关闭。
+- **P1**：生成派生物（ID 常量、JSON Schema、文档/图鉴 Markdown、测试注册表）；Mod overlay 校验与 `mod_data`（R0 段 20，〔R0:C-03/SAVE-20〕）；H01–H19 钩子点与 `wb_api` 四件套；未读字段/版本兼容诊断。
+- **P2**：内容 lint、单向 CSV 导入/导出、AST 迁移链（四轴版本化：schema/内容/存档/规则）、`SafeFields` 热重载离线原型（仅编辑器模式）。
+- **P3**：可视化编辑器后置（仅借鉴 LDtk/Tiled/Aseprite/JSON Schema 的编辑体验）；**C（一步到位完整内容平台）rejected**；不把 `bevy_asset` 当内容主加载器；不实现脚本层。
+- **硬约束**：schema 版本号必填；稳定内容 ID 不得复用/改名；确定性 `content_hash`；运行期不执行任意代码；校验错误统一 `ContentDiagnostic`；热重载默认关闭且在非确定性编辑模式；source/data/rule_hash 三者分离并进存档/回放校验；“600 物种 × 2–5 万规则”须给出索引与求值预算（与 PERF_BUDGET/GAP-P17 对齐）。
+- **重访触发**：内容制作规模超出 RON＋代码生成能力（如非程序人员实时编辑/复杂图形化逻辑编排）→ 评估 P3 编辑器；需要运行期动态脚本 → 回到 I-01 C-lite 触发条件。
 
-| 编号 | 状态（2026-12-17） | 已冻结边界 | 下一步建议 | 预计进入主线的阶段 |
-|---|---|---|---|---|
-| I-01 生物行为脚本/可编程 API | `exploring`（registry 记 `open`；探索报告已出，未辩论/未裁决） | C-04 五条硬约束、D-09、`wb_script` 默认关、只读 `Observation`→白名单 `Intent` | 维持 B 方案；P3 做 C-lite 1–2 人周原型（Rhai vs Luau 二选一）；D 阶段独立 arena 后置 | 不进 P0–P2；P3 可选 L1；D 仅实验 |
-| I-02 极小快速决策模型 | `open`（无探索） | 仅可选外围直觉层，不替规则/效用；离线训练固定权重；确定性推理；失败回退 | 先补三张量级表与确定性方案；未过门槛不立项 | P3 之后可选 |
-| I-03 完备的内容 API 体系 | `open`（部分由 content-creature-rules 覆盖） | RON + 校验 + 内容指纹 + 文档生成先行；热重载仅数据层/开发期；不承诺卸载 | P0–P2 做“最小可信内容管线”，P3 再评估版本化 API/代码生成/热重载 | P0 起以最小版落地；完整版 P3 评估 |
+### 8.5 统一治理门槛（保留供未来议题使用）
 
-**统一晋升门槛（建议主进程写入 00/02/13 章）**：① 有探索报告与正反辩论记录；② 不破坏零依赖内核与 4 ms P95（有原型实测或有界预算）；③ 确定性可复现（进 `world_hash` 或显式排除并录制）；④ 失败可回退规则/原生 AI；⑤ 有明确的成本上限与退出条件；⑥ 裁决写入决策笔记并回填相关章节。
+任何新设想或重访（I-01 C-lite、I-02 B1/C、I-03 P3 等）仍须满足：① 有探索报告与正反辩论记录；② 不破坏零依赖内核与单步预算（有原型实测或有界预算）；③ 确定性可复现（进 `world_hash` 或显式排除并录制回放）；④ 失败可回退规则/原生 AI；⑤ 有明确成本上限与退出条件；⑥ 裁决写入决策笔记并回填相关章节。
 
 ## 9. 《经验大全》使用指南与各册地图
 
@@ -1146,7 +1147,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大
 | `17-project-alice` | `src/gamestate/system_state.cpp:4937`（schema SoA）、`:4957`（月度交错摊日）、`:5592`（checksum）；`tests/determinism_tests.cpp:95-119`（双实例逐 tick）；`src/gamestate/commands_containers.hpp:11`（命令队列）；`src/economy/price.hpp:13-51`（价格反馈环） | 专题 04/05/09/12/20 |
 | `18-cataclysm-dda` | `src/generic_factory.h:139,245`（数据工厂/延迟继承）；`src/level_cache.h:135`（多代版本号缓存）；`report_unvisited`；`mapbuffer.cpp:252-255`（保存 70% 成本在检查文件存在） | 专题 04/11/12/13/20 |
 | `19-citybound` | `cb_time/src/actors/mod.rs:9,37`（kay Actor/睡眠者）；`cb_simulation/src/transport/microtraffic/mod.rs:248,254`（车流值数组）；`cb_planning/src/lib.rs:489,753`（Plan 纯函数）；`cb_util/src/random.rs:42-44`（`thread_rng` 反例） | 专题 04/05/14/20 |
-| `20-powder-toy` | `src/simulation/Simulation.cpp:3132-3136`（热路径全图分配反例）；`src/simulation/SnapshotDelta.cpp:5-25`（RNG 入快照）；`SimulationConfig.h:10-41`（粗格场）；`Simulation.cpp:2292-3345`（三阶段粒子步进） | 专题 03/12/20 |
+| `20-powder-toy` | `src/simulation/Simulation.cpp:700-702`（热路径全图分配反例）；`src/simulation/SnapshotDelta.cpp:5-25`（RNG 入快照）；`SimulationConfig.h:10-41`（粗格场）；`Simulation.cpp:2292-3345`（三阶段粒子步进） | 专题 03/12/20 |
 | `23-thrive` | `src/general/base_stage/WorldSimulation.cs:36,183,447`（纯模拟 ECS/属性时间表/CommandBuffer）；`src/microbe_stage/MicrobeVisualOnlySimulation.cs:12`（仅视觉投影）；`src/auto-evo/AutoEvoRun.cs:72-89`（Auto-Evo 状态机）；`CalculatePopulation.cs:67-69`（非确定随机反例） | 专题 04/10/12/13/20 |
 | `24-alien` | GPU 开放式演化（无适应度函数）；主机 `rand()` 不可复现；固定 kernel 顺序 + 图缓存；`ObjectGrid` 链上限 10 | 专题 03/10/11/20 |
 | `25-fantasy-map-generator` | 46 步 `{id,run}` 管线；两级 Voronoi；统一 FlatQueue Dijkstra 扩张；`Meaning→NameBase` 两步命名 + 盐值重抽 | 专题 18 |
