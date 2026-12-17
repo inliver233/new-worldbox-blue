@@ -2,7 +2,7 @@
   "meta": {
     "tool": "workspace/scripts/audit_blueprint.mjs",
     "version": "1.0.0",
-    "generated_at": "2026-12-17T15:49:37.823Z",
+    "generated_at": "2026-12-17T16:29:36.719Z",
     "root": "E:\\新worldbox项目调查\\参考项目",
     "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
     "blueprint_status": "r1_done_r2_early_review_in_progress",
@@ -74,8 +74,8 @@
     "words_below_min": 0,
     "header_ok": 28,
     "sections_ok": 28,
-    "unstamped_total": 7526,
-    "unstamped_lines": 3323,
+    "unstamped_total": 7533,
+    "unstamped_lines": 3325,
     "anchors_total": 1446,
     "anchors_project_id": 263,
     "anchors_path": 1183,
@@ -1301,7 +1301,7 @@
       },
       {
         "file": "从零开始的全新worldbox文档大全（也是最初的草案）/16-里程碑路线图.md",
-        "line": 874,
+        "line": 876,
         "asFact": false,
         "section": "9. 验收与测试",
         "context": "1. 头信息 5 行齐全；② 四节（调研依据/决策记录/验收与测试/开放问题）齐全；③ 每条 C/GAP 有处置或“不做+理由”；④ 每个新数字有六档戳+锚点，无 `【未找到依据】` 当事实；⑤ 锚点抽检 ≥10 条可定位；⑥ 字段/枚举/常量只在 owner 章定义；⑦ 每条新增条款落到数据结构/伪代码/参数/测试至少一项；⑧ 每条 MUST 有测试 ID/验收方式；⑨ 旧决策保留、改名全章搜索"
@@ -2069,7 +2069,7 @@
       "slug": "master",
       "present": true,
       "lines": 687,
-      "cjk": 21496,
+      "cjk": 21570,
       "minWords": 5000,
       "wordOk": true,
       "header": {
@@ -2143,7 +2143,7 @@
         "原型实测": 4
       },
       "unstamped": {
-        "count": 205,
+        "count": 200,
         "lines": 103,
         "sample": [
           {
@@ -2177,13 +2177,12 @@
           },
           {
             "line": 32,
-            "token": "1,571",
+            "token": "1,600",
             "tokens": [
-              "1,571",
-              "56,395"
+              "1,600"
             ],
-            "nTokens": 2,
-            "context": "**R2 早期修订摘要（2026-12-18，r2-early-review-0026）**：① **V-32**：27 章已落盘（v0.1，R2 早期修订 + Ideas 回填后 1,571 行/56,395 字，CH-27）→ §3/§3.1 第 27 行/§8.2 27 行/§3.2 证据库已回填；`O-00-01` 关闭，`O-00-06/09` 由"
+            "nTokens": 1,
+            "context": "**R2 早期修订摘要（2026-12-18，r2-early-review-0026）**：① **V-32**：27 章已落盘（v0.1，R2 早期修订 + Ideas 回填后 约 1,600+ 行（行/字数随修订滚动，以盘上实测为准），CH-27）→ §3/§3.1 第 27 行/§8.2 27 行/§3.2 证据库已回填；`O-00-01` 关闭，`"
           },
           {
             "line": 40,
@@ -2481,12 +2480,11 @@
           },
           {
             "line": 161,
-            "token": "1,571",
+            "token": "1,600",
             "tokens": [
-              "1,571",
-              "56,395"
+              "1,600"
             ],
-            "nTokens": 2,
+            "nTokens": 1,
             "context": "新加入的实现者**必须按顺序阅读**（推荐 00 → 01/02/13/12 → 18 → 17 → 27 → 专题/分册/证据索引）；每一份末尾有\"读完必须能回答\"的自测题。28 章 = 19 份保留+修订草案（00–18）+ 9 份新增章（19–27）。**19/20 两章已平铺改名为 `19-元素与网格物理.md`、`20-内容数据大全-生物图鉴与交互"
           },
           {
@@ -2528,12 +2526,11 @@
           },
           {
             "line": 194,
-            "token": "1,571",
+            "token": "1,600",
             "tokens": [
-              "1,571",
-              "56,395"
+              "1,600"
             ],
-            "nTokens": 2,
+            "nTokens": 1,
             "context": "| 27 | [27-术语表与决策记录索引](27-术语表与决策记录索引.md) | 术语总表（T01–T158 + 新增 T159–T292）、决策库 D-xx、C/A/DR/GAP/建议 ID 台账、数字台账入口、开放问题总表、维护协议 | 所有人（查阅） | **v0.1（R1 初融，2026-12-17 20:15 落盘；R2 早期修订 + Idea"
           },
           {
@@ -3008,7 +3005,7 @@
           "line": 7,
           "severity": "warn",
           "type": "unstamped_numbers",
-          "message": "无戳数字 205 处（103 行）；示例前 50 条见 unstamped.sample"
+          "message": "无戳数字 200 处（103 行）；示例前 50 条见 unstamped.sample"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/00-总纲要.md",
@@ -3551,7 +3548,7 @@
       "slug": "tech-architecture",
       "present": true,
       "lines": 915,
-      "cjk": 17579,
+      "cjk": 17602,
       "minWords": 5000,
       "wordOk": true,
       "header": {
@@ -3625,7 +3622,7 @@
         "原型实测": 6
       },
       "unstamped": {
-        "count": 117,
+        "count": 121,
         "lines": 66,
         "sample": [
           {
@@ -3713,10 +3710,11 @@
               "32×",
               "1024 格",
               "16 KiB",
-              "156 B"
+              "156 B",
+              "152 B"
             ],
-            "nTokens": 5,
-            "context": "- **块级结构**：`ChunkHot` 为 12 个 SoA 列，每块 32×32 = 1024 格、恰好 16 KiB〔R0:C-01/INV-02〕；块元数据 156 B/块（`revision: u64`、`dirty: [u64;16]`、`active: bool`、`last_tick: u64` 等；模拟模式 `SimMode`（`Load"
+            "nTokens": 7,
+            "context": "- **块级结构**：`ChunkHot` 为 12 个 SoA 列，每块 32×32 = 1024 格、恰好 16 KiB〔R0:C-01/INV-02〕；块元数据 156 B/块（名义；main 实测 152 B，v0.4 候选 168 B 待裁（H-53））（`revision: u64`、`dirty: [u64;16]`、`active: bool"
           },
           {
             "line": 210,
@@ -3799,10 +3797,12 @@
             "line": 260,
             "token": "156 B",
             "tokens": [
-              "156 B"
+              "156 B",
+              "152 B",
+              "168 B"
             ],
-            "nTokens": 1,
-            "context": "| 13 | `Chunk`（块元数据） | 03 | 本章 §3.4；R0 SAVE-10 | `revision:u64`、`dirty:[u64;16]`、`active`、`last_tick`；156 B/块；`SimMode` | 10（模式）/18D | 模式/last_tick | R0 v0.1 |"
+            "nTokens": 3,
+            "context": "| 13 | `Chunk`（块元数据） | 03 | 本章 §3.4；R0 SAVE-10 | `revision:u64`、`dirty:[u64;16]`、`active`、`last_tick`；156 B/块（名义；实测 152 B；v0.4 候选 168 B 待裁）；`SimMode` | 10（模式）/18D | 模式/last_tick | "
           },
           {
             "line": 263,
@@ -4322,7 +4322,7 @@
           "line": 24,
           "severity": "warn",
           "type": "unstamped_numbers",
-          "message": "无戳数字 117 处（66 行）；示例前 50 条见 unstamped.sample"
+          "message": "无戳数字 121 处（66 行）；示例前 50 条见 unstamped.sample"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
@@ -4427,7 +4427,7 @@
       "slug": "worldgen",
       "present": true,
       "lines": 1306,
-      "cjk": 18856,
+      "cjk": 18918,
       "minWords": 6500,
       "wordOk": true,
       "header": {
@@ -4501,7 +4501,7 @@
         "原型实测": 11
       },
       "unstamped": {
-        "count": 219,
+        "count": 223,
         "lines": 95,
         "sample": [
           {
@@ -5250,7 +5250,7 @@
           "line": 5,
           "severity": "warn",
           "type": "unstamped_numbers",
-          "message": "无戳数字 219 处（95 行）；示例前 50 条见 unstamped.sample"
+          "message": "无戳数字 223 处（95 行）；示例前 50 条见 unstamped.sample"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
@@ -12175,7 +12175,7 @@
       "slug": "performance-bench",
       "present": true,
       "lines": 1054,
-      "cjk": 25258,
+      "cjk": 25283,
       "minWords": 5000,
       "wordOk": true,
       "header": {
@@ -12249,7 +12249,7 @@
         "原型实测": 55
       },
       "unstamped": {
-        "count": 688,
+        "count": 690,
         "lines": 180,
         "sample": [
           {
@@ -12480,12 +12480,13 @@
             "tokens": [
               "16 B",
               "156 B",
+              "152 B",
+              "168 B",
               "2 B",
-              "4 B",
-              "9 B"
+              "4 B"
             ],
-            "nTokens": 5,
-            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 156 B/块 | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格） | 典型稳态合计 | 全暖层最坏合计 | 稳态内存上限 |"
+            "nTokens": 7,
+            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 156 B/块（名义；main 实测 152 B；v0.4 候选 168 B 待裁） | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格）"
           },
           {
             "line": 83,
@@ -12959,7 +12960,7 @@
             "severity": "warn",
             "match": "16 B",
             "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
-            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 156 B/块 | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格） | 典型稳态合计 | 全暖层最坏合计 | 稳态内存上限 |"
+            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 156 B/块（名义；main 实测 152 B；v0.4 候选 168 B 待裁） | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格）"
           },
           {
             "line": 87,
@@ -13116,7 +13117,7 @@
           "line": 12,
           "severity": "warn",
           "type": "unstamped_numbers",
-          "message": "无戳数字 688 处（180 行）；示例前 50 条见 unstamped.sample"
+          "message": "无戳数字 690 处（180 行）；示例前 50 条见 unstamped.sample"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md",
@@ -15144,8 +15145,8 @@
       "kind": "base",
       "slug": "roadmap",
       "present": true,
-      "lines": 914,
-      "cjk": 26640,
+      "lines": 916,
+      "cjk": 26687,
       "minWords": 5000,
       "wordOk": true,
       "header": {
@@ -15179,23 +15180,23 @@
       "sections": {
         "found": {
           "调研依据": {
-            "line": 783,
+            "line": 785,
             "title": "7. 调研依据"
           },
           "决策记录": {
-            "line": 814,
+            "line": 816,
             "title": "8. 决策记录"
           },
           "验收与测试": {
-            "line": 837,
+            "line": 839,
             "title": "9. 验收与测试"
           },
           "开放问题": {
-            "line": 878,
+            "line": 880,
             "title": "10. 开放问题"
           },
           "读完必须能回答": {
-            "line": 899,
+            "line": 901,
             "title": "读完必须能回答"
           }
         },
@@ -15219,8 +15220,8 @@
         "原型实测": 0
       },
       "unstamped": {
-        "count": 255,
-        "lines": 147,
+        "count": 256,
+        "lines": 148,
         "sample": [
           {
             "line": 15,
@@ -15357,7 +15358,16 @@
             "context": "| `V3` | 性能 / 生态 / 灾害回归 | 四档 × 内容档 C0/C1/C2 基准；2048² 与远区积分；10× 稳定、100× 尽力且如实显示；生态/天气/灾害回归（13 种天气、12 类可生成灾害（`HazardKind` 14 判别值）、火/水/季节、`--eco-run`） | M7 后；M4/C5 后；C1/C2 后；每里程碑更新基线 "
           },
           {
-            "line": 94,
+            "line": 91,
+            "token": "27 个",
+            "tokens": [
+              "27 个"
+            ],
+            "nTokens": 1,
+            "context": "> **滚动观测（2026-12-18 深夜，fix-patrol-f-r2 核对 main `9a12f0e`）**：下表为 13:37Z 历史快照；此后 `i1-wbhash`（d7f7d78）、`i2-wbmod`、`i3-wbnet`（b574f0c）、`i5-atlas`（8b3d26e）、`i6-eco`/`i6-poli`/`i6-wx`/`i"
+          },
+          {
+            "line": 96,
             "token": "16 B",
             "tokens": [
               "16 B"
@@ -15366,7 +15376,7 @@
             "context": "| `I1 内核基础件` | **已合入**：`i1-wbapi`（`7550a77`→`f3ab113`）、`i1-wbworld`（`d795002`→`a07f3d9`）、`i1-wbelem`（`43dca04`→`410b7f1`）、`i1-wbblake3`（`af70113`→`7ccccd7`，tag `impl-i1-wbblake3-v1"
           },
           {
-            "line": 95,
+            "line": 97,
             "token": "5 个",
             "tokens": [
               "5 个"
@@ -15375,7 +15385,7 @@
             "context": "| `I2 内容与数据` | **已合入**：`i2-wbdata`（`e2a95d6`→`5e37b6e`，tag `impl-i2-wbdata-v1`，复验 PASS）；**在飞**：`feat/i2-wbmod`（`1c89032`，review 7.8/10 P1×2 待修） | `M0/M3` 前置、`C1/C2`、`C6`（Mod） | `C1"
           },
           {
-            "line": 98,
+            "line": 100,
             "token": "48B",
             "tokens": [
               "48B"
@@ -15384,7 +15394,7 @@
             "context": "| `I5 渲染/表现层` | **已合入**：`i5-wbrender`（`cce7a1d`→`4122a55`，tag `impl-i5-wbrender-v1`；含 `wb_app` 骨架与截图回归）、`i6-audio`（`1e0d138`→`5bc164b`，tag `impl-i6-audio-v1`）；**在飞**：`feat/i5-atlas"
           },
           {
-            "line": 99,
+            "line": 101,
             "token": "18 种",
             "tokens": [
               "18 种"
@@ -15393,7 +15403,7 @@
             "context": "| `I6 内容与玩法闭环` | **已合入**：`i6-worldgen`（`572a37c`→`85801d1`）、`i6-econ`（`814c5bf`→`68ad7c2`）、`i6-life`（`647c418`→`e557e4f`）、`i6-story`（`4d45329`，tag `impl-i6-story-v1`）；**在飞**：`i6-ec"
           },
           {
-            "line": 123,
+            "line": 125,
             "token": "13 个",
             "tokens": [
               "13 个"
@@ -15402,7 +15412,7 @@
             "context": "- Cargo workspace 与 crate 分层：13 个 active crate 的占位 + `wb_script` 仅保留名不创建（`〔R0:C-03/CRATE-01…14〕`，`wb_ui` 不是独立 crate）；`rust-toolchain.toml` 按 `〔R0:C-03/ENV-01〕`（Rust 1.100.1、edition"
           },
           {
-            "line": 126,
+            "line": 128,
             "token": "5 个",
             "tokens": [
               "5 个"
@@ -15411,7 +15421,7 @@
             "context": "- `wb_data`：RON 加载器 + `validate()` 框架 + 3 个示例物种、5 个生境；`data_hash` 计算骨架；未读字段审计开关。"
           },
           {
-            "line": 133,
+            "line": 135,
             "token": "2,000 tick",
             "tokens": [
               "2,000 tick",
@@ -15421,7 +15431,7 @@
             "context": "- 同种子 `wb_headless` 与 `wb_app` 2,000 tick 哈希一致（PL-11，`T-MILE-03`）；`--threads 1/8` 重放命令存在并跑通空世界哈希（`GATE-03` 骨架）。"
           },
           {
-            "line": 140,
+            "line": 142,
             "token": "6 人",
             "tokens": [
               "6 人"
@@ -15430,7 +15440,7 @@
             "context": "- **工作量估算**：`M0` 总 4–6 人周（其中 `I0-scaffold` 已完成）`[本稿估算，±50%，待验证]`。"
           },
           {
-            "line": 146,
+            "line": 148,
             "token": "150 周",
             "tokens": [
               "150 周"
@@ -15439,7 +15449,7 @@
             "context": "- **目标**：生成 512²/1024²/2048² 三档地图，同种子逐字节一致；`wb_headless map-preview` 输出 PNG；**规模基线前置建立**（不是最后才管规模，PL-13）；**开局预热 150 周期**纳入生成验收。"
           },
           {
-            "line": 148,
+            "line": 150,
             "token": "16 B",
             "tokens": [
               "16 B",
@@ -15449,7 +15459,7 @@
             "context": "- `wb_world`：`TerrainBase` 16 B/格热层注册表与 `Chunk`、`ChunkHot/ChunkWarm/EcoDynamic` 暖冷层、`flow_dir` 低 5 位等级 + `RiverClass`（`〔R0:C-01/H-*、W-01〕`；03 §2 为字段 owner，本章只引用）；`WorldMap::edit` +"
           },
           {
-            "line": 149,
+            "line": 151,
             "token": "17 步",
             "tokens": [
               "17 步"
@@ -15458,7 +15468,7 @@
             "context": "- 03 章 17 步生成管线（输入/输出/复杂度/可并行/可单独重跑/预算）；冻结 32 槽 `StageSeeds` + `gen_version` + 参数入档；1024²/2048² 两档基线报告入仓（生成耗时、内存、存档大小、流域连通、生境占比，PL-13）。"
           },
           {
-            "line": 155,
+            "line": 157,
             "token": "26 个",
             "tokens": [
               "26 个"
@@ -15467,7 +15477,7 @@
             "context": "- 河流全部入海或入湖（测试统计无河流终止于非海/非湖格）；26 生境在种子集上全部出现且 `GenStats.biome_cells` 按 26 个 id 统计（`T-WG-*`）。"
           },
           {
-            "line": 163,
+            "line": 165,
             "token": "8 人",
             "tokens": [
               "8 人"
@@ -15476,7 +15486,7 @@
             "context": "- **工作量估算**：6–8 人周 `[本稿估算，±50%，待验证]`。"
           },
           {
-            "line": 172,
+            "line": 174,
             "token": "4 B",
             "tokens": [
               "4 B",
@@ -15486,7 +15496,7 @@
             "context": "- 元素层：`wb_world::elem`（19 章 owner；4 B/格、仅活跃 32×32 块、独立分区，`〔R0:C-01/W-02〕`），只经 `HeatSources`/`water`/`Burns` 三接口与主世界交互；活跃格上限按 `〔R0:C-04/ENV-02〕`，超限按块轮转并记 `elem_backlog`；GPU 仅视觉（A-02"
           },
           {
-            "line": 173,
+            "line": 175,
             "token": "13 种",
             "tokens": [
               "13 种"
@@ -15495,7 +15505,7 @@
             "context": "- 天气基础：`WeatherState` + `WeatherCell` 数据结构与基础类型（Clear/Cloudy/Rain/Snow 等，全谱 13 种归 C5）；只改 `moist` 与雪位，不改 `shadow`/`temp` 基准（21 章 owner）。"
           },
           {
-            "line": 185,
+            "line": 187,
             "token": "8 人",
             "tokens": [
               "8 人"
@@ -15504,7 +15514,7 @@
             "context": "- **工作量估算**：6–8 人周 `[本稿估算，±50%，待验证]`。"
           },
           {
-            "line": 194,
+            "line": 196,
             "token": "9 个",
             "tokens": [
               "9 个"
@@ -15513,7 +15523,7 @@
             "context": "- 决策与 AI：05 §3 的 8 阶段循环（+ `Publish` I/O 子步；Cue→Observation→Message→Belief→Intent→可行性→裁决→提交→事实为 9 类记录生命周期，不是 9 个模拟阶段）；效用/权重 + 纯数据 Job 阶段枚举 + 按 JobKind 分桶 driver（裁决 C-01）；感知 `canSens"
           },
           {
-            "line": 195,
+            "line": 197,
             "token": "8×",
             "tokens": [
               "8×",
@@ -15523,7 +15533,7 @@
             "context": "- 寻路与空间：8×8 CSR 空间桶（09 §2）+ 局部 A*（`ASTAR_BUDGET_DEFAULT/MAX = 384/2048`，09 §1.2，`[设计]` 初值，待 M7 复核）+ `PathQueue` 1 ms/tick 守卫（`C-04/GATE-08`）。"
           },
           {
-            "line": 209,
+            "line": 211,
             "token": "10 人",
             "tokens": [
               "10 人"
@@ -15532,7 +15542,7 @@
             "context": "- **工作量估算**：8–10 人周 `[本稿估算，±50%，待验证]`。"
           },
           {
-            "line": 217,
+            "line": 219,
             "token": "40 种",
             "tokens": [
               "40 种"
@@ -15541,7 +15551,7 @@
             "context": "- 物种表：`content/creatures/batch1/` 40 种（04 §9 owner；`CreatureDef` 归 20 章；物种表带 `SpeciesId`/LOD/art 引用）；`biomes.ron` 承载量/资源；首批 40 不含神话（`dragon` 示范在 M9 单独引入）。"
           },
           {
-            "line": 218,
+            "line": 220,
             "token": "400 tick",
             "tokens": [
               "400 tick"
@@ -15550,7 +15560,7 @@
             "context": "- 账本：统一 `Ledger` 13 列（`opening/births/released/immigrated/closing/harvested/predated/starved/aged/environment/culled/accident/emigrated`）与 06 八类 `DeathCause` 映射（C-15 / 04 §6.3，04 给"
           },
           {
-            "line": 220,
+            "line": 222,
             "token": "20 季度",
             "tokens": [
               "20 季度"
@@ -15559,7 +15569,7 @@
             "context": "- 火/水/演替：04 §3–§5 的演替 `stage` + `recover`（最大 20 季度）；火后留种恢复；枯水/冰封/连通。"
           },
           {
-            "line": 222,
+            "line": 224,
             "token": "6.6 s",
             "tokens": [
               "6.6 s"
@@ -15568,7 +15578,7 @@
             "context": "- `wb_headless --eco-run --seed 135 --size 512 --ticks 10000 --no-towns`（口径沿用 R-CR §6.6 smoke test）。"
           },
           {
-            "line": 224,
+            "line": 226,
             "token": "1,000 tick",
             "tokens": [
               "1,000 tick",
@@ -15578,7 +15588,7 @@
             "context": "- 物种收支方程每 1,000 tick 核对为零（`Ledger::check`）；`enum DeathCause` 全项目恰一处定义。"
           },
           {
-            "line": 232,
+            "line": 234,
             "token": "20 种",
             "tokens": [
               "20 种"
@@ -15587,7 +15597,7 @@
             "context": "- **风险与回退（停止条件）**：物种爆炸或全灭 → 先冻结新增物种、调承载力/繁殖参数（04 数值表），不得放宽账本；账本不守恒 → 阻断合并、回退到 M3；性能超 C0 预算 → 活跃块/分频降级链（`〔R0:C-04/§4.7〕`）；**停止条件**：连续两次长跑账本失败则只保留 20 种子核心链并记录缺口，不换栈。"
           },
           {
-            "line": 233,
+            "line": 235,
             "token": "8 人",
             "tokens": [
               "8 人"
@@ -15596,7 +15606,7 @@
             "context": "- **工作量估算**：6–8 人周 `[本稿估算，±50%，待验证]`（不含美术工时，见 A1/A2）。"
           },
           {
-            "line": 242,
+            "line": 244,
             "token": "20×",
             "tokens": [
               "20×",
@@ -15606,7 +15616,7 @@
             "context": "- 工单与分配：`Job`/`JobStep`/`Reservation`（Item/Cell/Slot/Tool/Pile + Destination + TTL）；两级 Job/Task、链式任务、级联失败；有界匹配（≤20×20 匈牙利/代价堆；先匹配后移除；抢占冷却 40 tick，`[设计]` 初值，07 章待校准）。"
           },
           {
-            "line": 244,
+            "line": 246,
             "token": "40 tick",
             "tokens": [
               "40 tick"
@@ -15615,7 +15625,7 @@
             "context": "- 仓储与配方：`Stockpile`/`AcceptFilter`/`earmarked`；`RecipeDef`（T0 库存池 + 最低库存派单，`FD-35` 经济 40 tick 在 M6 启用，本卡只做 T0）；腐败/磨损入守恒。"
           },
           {
-            "line": 246,
+            "line": 248,
             "token": "400 tick",
             "tokens": [
               "400 tick"
@@ -15624,7 +15634,7 @@
             "context": "- 校验：物料守恒校验器（debug 每 tick 可选断言 + 每基准末尾汇总 + 长跑每 400 tick）；观察器显示手持物/工单进度/阻塞原因。"
           },
           {
-            "line": 256,
+            "line": 258,
             "token": "10 人",
             "tokens": [
               "10 人"
@@ -15633,7 +15643,7 @@
             "context": "- **工作量估算**：8–10 人周 `[本稿估算，±50%，待验证]`。"
           },
           {
-            "line": 262,
+            "line": 264,
             "token": "20 个",
             "tokens": [
               "20 个",
@@ -15643,7 +15653,7 @@
             "context": "- **目标**：聚落由名册派生；科技 DAG、T0–T1 市场、Realm/外交/战争/灭亡闭环；S0–S4 故事回归成立；**开局经济预演（`presim_ticks=800` = 20 个经济周期，T-25；Alice 原义 730 天）**纳入验收；T3 税—国库—稳定度入主线（owner 08 `TAX`/`SYS-0071`，周期 40，T-07"
           },
           {
-            "line": 269,
+            "line": 271,
             "token": "40 tick",
             "tokens": [
               "40 tick"
@@ -15652,7 +15662,7 @@
             "context": "- 结构：聚落 16 / 经济与政权 40 tick（`FD-32…FD-39`）、家庭 8（`FD-31`）；`SystemId` 以 `〔R0:C-02/SYS-*〕` 为准。"
           },
           {
-            "line": 271,
+            "line": 273,
             "token": "20,000 tick",
             "tokens": [
               "20,000 tick",
@@ -15662,7 +15672,7 @@
             "context": "- S0–S4 故事回归（`ignite_to_realm`：`wb_headless scenario --seed 3271 --map 1024 --ticks 40000 --scenario ignite_to_realm --dump metrics.json --asserts scenario_asserts.ron`，R-HL §5.2 形"
           },
           {
-            "line": 274,
+            "line": 276,
             "token": "800 tick",
             "tokens": [
               "800 tick"
@@ -15671,7 +15681,7 @@
             "context": "- 聚落/政权/市场分频与 `FD-*` 一致；`GATE-03` 在故事回归前 800 tick 子集上通过；`wb_headless scenario --run v0_slice --profile m6` 占位可用。"
           },
           {
-            "line": 279,
+            "line": 281,
             "token": "12 人",
             "tokens": [
               "12 人"
@@ -15680,24 +15690,13 @@
             "context": "- **工作量估算**：10–12 人周 `[本稿估算，±50%，待验证]`（含预演实现与调参）。"
           },
           {
-            "line": 287,
+            "line": 289,
             "token": "8 种",
             "tokens": [
               "8 种"
             ],
             "nTokens": 1,
             "context": "- 存档：`wb_save` 段 0–22 编解码 + TOC/`file_hash` 校验（`〔R0:C-03/SAVE-00…22〕`）；读档九步 + 十项结构校验 + 8 种 `LoadError`；自动存档只排进固定游戏时间时间轮（`AUTO_SAVE`，`FD-51` 类，S1 需求）；手动槽/导出/导入。"
-          },
-          {
-            "line": 291,
-            "token": "50 tick",
-            "tokens": [
-              "50 tick",
-              "400 tick",
-              "50 tick"
-            ],
-            "nTokens": 3,
-            "context": "- 哈希节奏（**M-08-2**）：`StateHash`（每 tick/阶段可用的轻量增量哈希）≠ `world_hash`（全图事实哈希）；50 tick 校验用 `StateHash`；`world_hash` 全图只在存档、回放检查点、入房/失步取证、命令驱动等低频点计算（默认每 400 tick），**不得每 50 tick 全图 `world_"
           }
         ],
         "tokens": []
@@ -15707,7 +15706,7 @@
         "asFact": 0,
         "items": [
           {
-            "line": 874,
+            "line": 876,
             "asFact": false,
             "section": "9. 验收与测试",
             "context": "1. 头信息 5 行齐全；② 四节（调研依据/决策记录/验收与测试/开放问题）齐全；③ 每条 C/GAP 有处置或“不做+理由”；④ 每个新数字有六档戳+锚点，无 `【未找到依据】` 当事实；⑤ 锚点抽检 ≥10 条可定位；⑥ 字段/枚举/常量只在 owner 章定义；⑦ 每条新增条款落到数据结构/伪代码/参数/测试至少一项；⑧ 每条 MUST 有测试 ID/验收方式；⑨ 旧决策保留、改名全章搜索"
@@ -15746,7 +15745,7 @@
             "context": "| `M1` | 世界生成 | 512²/1024²/2048² 按 03 管线生成并预览，同种子逐字节一致，规模基线前置建立 | `TerrainBase` 16 B 注册表与 `Chunk`（03）、17 步生成管线（03 §3）、`WorldMap::edit` + `rehydro`、`wb_headless gen/map-preview`、**开"
           },
           {
-            "line": 94,
+            "line": 96,
             "rule": "old-16b-manual",
             "category": "review",
             "severity": "warn",
@@ -15755,7 +15754,7 @@
             "context": "| `I1 内核基础件` | **已合入**：`i1-wbapi`（`7550a77`→`f3ab113`）、`i1-wbworld`（`d795002`→`a07f3d9`）、`i1-wbelem`（`43dca04`→`410b7f1`）、`i1-wbblake3`（`af70113`→`7ccccd7`，tag `impl-i1-wbblake3-v1"
           },
           {
-            "line": 148,
+            "line": 150,
             "rule": "old-16b-manual",
             "category": "review",
             "severity": "warn",
@@ -15764,7 +15763,7 @@
             "context": "- `wb_world`：`TerrainBase` 16 B/格热层注册表与 `Chunk`、`ChunkHot/ChunkWarm/EcoDynamic` 暖冷层、`flow_dir` 低 5 位等级 + `RiverClass`（`〔R0:C-01/H-*、W-01〕`；03 §2 为字段 owner，本章只引用）；`WorldMap::edit` +"
           },
           {
-            "line": 668,
+            "line": 670,
             "rule": "old-16b-manual",
             "category": "review",
             "severity": "warn",
@@ -15836,11 +15835,11 @@
           "line": 15,
           "severity": "warn",
           "type": "unstamped_numbers",
-          "message": "无戳数字 255 处（147 行）；示例前 50 条见 unstamped.sample"
+          "message": "无戳数字 256 处（148 行）；示例前 50 条见 unstamped.sample"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/16-里程碑路线图.md",
-          "line": 874,
+          "line": 876,
           "severity": "warn",
           "type": "not_found_mention",
           "message": "【未找到依据】出现（已有限定语境，人工确认）：1. 头信息 5 行齐全；② 四节（调研依据/决策记录/验收与测试/开放问题）齐全；③ 每条 C/GAP 有处置或“不做+理由”；④ 每个新数字有六档戳+锚点，无 `【未找到依据】` 当事实；⑤ 锚点抽检 ≥10 条可定位；⑥ 字段/枚举/常量只在 owner 章定义；⑦ 每条新增条款落到数据结构/伪代码/参数/测试至少一项；⑧ 每条 MUST 有测试 ID/验收方式；⑨ 旧决策保留、改名全章搜索"
@@ -15854,21 +15853,21 @@
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/16-里程碑路线图.md",
-          "line": 94,
+          "line": 96,
           "severity": "warn",
           "type": "term_review",
           "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/16-里程碑路线图.md",
-          "line": 148,
+          "line": 150,
           "severity": "warn",
           "type": "term_review",
           "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/16-里程碑路线图.md",
-          "line": 668,
+          "line": 670,
           "severity": "warn",
           "type": "term_review",
           "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
@@ -16667,7 +16666,7 @@
       "slug": "kickoff-prompt",
       "present": true,
       "lines": 321,
-      "cjk": 9300,
+      "cjk": 9294,
       "minWords": 2000,
       "wordOk": true,
       "header": {
@@ -18646,7 +18645,7 @@
       "slug": null,
       "present": true,
       "lines": 1330,
-      "cjk": 24538,
+      "cjk": 24546,
       "minWords": 6500,
       "wordOk": true,
       "header": {
@@ -19386,7 +19385,7 @@
       "slug": null,
       "present": true,
       "lines": 1427,
-      "cjk": 20383,
+      "cjk": 20391,
       "minWords": 5000,
       "wordOk": true,
       "header": {
@@ -19457,8 +19456,8 @@
         "原型实测": 0
       },
       "unstamped": {
-        "count": 248,
-        "lines": 132,
+        "count": 249,
+        "lines": 133,
         "sample": [
           {
             "line": 7,
@@ -20021,7 +20020,7 @@
           "line": 7,
           "severity": "warn",
           "type": "unstamped_numbers",
-          "message": "无戳数字 248 处（132 行）；示例前 50 条见 unstamped.sample"
+          "message": "无戳数字 249 处（133 行）；示例前 50 条见 unstamped.sample"
         }
       ],
       "errorCount": 0,
@@ -22181,7 +22180,7 @@
       "slug": null,
       "present": true,
       "lines": 559,
-      "cjk": 16208,
+      "cjk": 16220,
       "minWords": 5500,
       "wordOk": true,
       "header": {
@@ -22939,7 +22938,7 @@
       "slug": null,
       "present": true,
       "lines": 1635,
-      "cjk": 60190,
+      "cjk": 60241,
       "minWords": 4500,
       "wordOk": true,
       "header": {

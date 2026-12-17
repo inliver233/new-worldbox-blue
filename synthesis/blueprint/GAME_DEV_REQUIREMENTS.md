@@ -2,7 +2,7 @@
 
 > 主进程维护（由 `game-dev-requirements` 子进程汇总产出，2026-12-18 v2.0 扩展）｜用途：把「完整游戏开发需求：功能、页面、UI、画面、美术、音频、玩法循环、非功能」从 28 章蓝图（00–27）与内容/音频/美术补充稿里提炼成**可逐条验收、可挂接实现任务**的权威开发清单，供 I0–I6 实现、审校、QA 与里程碑判定逐条对照；不新造与蓝图冲突的需求，一切以蓝图章为权威并标出处。
 > 状态图例：`[已实现-最小]` game `main` 已有对应 crate/模块（列提交/报告）；`[进行中]` 在飞分支（附 `feat/*`）；`[待合]` 分支实现/修复已完成或在审、尚未合入 main；`[缺口]` 尚未有实现。里程碑：`M0–M9 / C1–C6 / A1–A3 / V0–V4`（16 章唯一 owner）＋ `I0–I6`（实现工程轴，16 §1.6 映射）；测试 ID 引 26 章用例族（`T-WG-*`/`T-WX-*`/`T-HZ-*`/`T-PW-*`/`T-MY-*`/`T-PF-*`/`H-*`/`DA-*`/`CN-*`/`AR-*`/`FT-*`/`S-*`/`OE-*`/`EV-DEMO-*`/`R-*` 等）。
-> 权威顺序：蓝图章（00–27）> `CONTRACTS-R0.md` v0.3.2 > `PERF_BUDGET.md`/`AUDIO_PLAN.md`/`ART_CONTENT_PIPELINE_PLAN.md`/`CONTENT_*` > 本清单。本清单**只定义「需求 ↔ 验收 ↔ 实现状态」**；参数表/字段表/预算数字仍以 owner 章与 R0 为准，正文不复制第二套预算（C-16）。game 状态以 `synthesis/ops/game_merge_status.md`（main 见 §0“当前实现基线”，快照 `f888a23`/其后 `f5fba43`+）、`workspace/state/impl_tasks.csv`（2026-12-18 快照）与各 `game/docs/I*_REPORT.md` 为准；分支头可能继续前进。
+> 权威顺序：蓝图章（00–27）> `CONTRACTS-R0.md` v0.3.2 > `PERF_BUDGET.md`/`AUDIO_PLAN.md`/`ART_CONTENT_PIPELINE_PLAN.md`/`CONTENT_*` > 本清单。本清单**只定义「需求 ↔ 验收 ↔ 实现状态」**；参数表/字段表/预算数字仍以 owner 章与 R0 为准，正文不复制第二套预算（C-16）。game 状态以 `synthesis/ops/game_merge_status.md`（main 见 §0“当前实现基线”，滚动快照；2026-12-18 深夜核对 main `9a12f0e`）、`workspace/state/impl_tasks.csv`（2026-12-18 快照）与各 `game/docs/I*_REPORT.md` 为准；分支头可能继续前进。
 > **目的声明（U37/D37，2026-12-18）**：一切模块 / 调研 / 审校 / IDEAS 都服务于**最终做成一个完整、好玩、高质量的游戏**；学习开源项目只是手段。每轮规划必须对照本总账（功能/页面/UI/画面/玩法）与 V0–V4 里程碑检查遗漏或偏离。
 > **质量与架构声明（U38/D38，2026-12-18）**：游戏性、画面、代码规范/质量/拓展性、可维护性四维并重——详见 §6 NFR/ARCH；每轮实现 review 必检架构分层与模块边界。
 > **D40 可玩性铁律（U40，2026-12-18，原话：「一个游戏要真的能玩 注意要真的能玩 这很重要 就像环世界 rimworld 雨世界 worldbox 矮人要塞那样 是一个完全可以玩的整体游戏 而不是各种技术demo测试大拼接 永远不要忘了 以及对于画面要求 都是高的 做好各层分离 这样万一哪个部分不好被审核出来 也可以快速敏捷开发修改」）**：
@@ -20,10 +20,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 需求来源章 | 01（W/P/H/C/E/PW/U/S/X 全表 + R-01…R-25）、10（渲染/像素/缩放/LOD/光照/动画/美术圣经）、11（UI 布局/面板/图层/图标/主题/输入/无障碍）、25（美术规格 M-01…M-28/ART-T01…T26/许可/管线）、21（13 天气/9 类灾害/41+10 神力/信仰/神话/末日）、22（历史账本/编年史/观察者/重要性/12 故事筛选）、23（联机/Mod/钩子 H01–H19）、24（LLM 可选叙述层）、20/内容稿（189 生物/96 规则/271 物品/105 建筑/87 配方/55 科技/52 职业/26 生境/初火界世界志）、13（性能预算唯一来源/分频/基准）、14/26（测试分层 L0–L9/用例总索引/CI）、16（M0–M9/C1–C6/A1–A3/V0–V4/I0–I6 映射）、18（启动与工作流）、AUDIO_PLAN、CONTENT_ONBOARDING_TUTORIAL、ART_CONTENT_PIPELINE_PLAN、I-01…I-09 裁决、`CONTRACTS-R0.md` v0.3.1、`IMPLEMENTATION_PHASE_PLAN.md`、`COLLAB_WORKFLOW.md`、`game_merge_status.md`、`impl_tasks.csv`。 |
+| 需求来源章 | 01（W/P/H/C/E/PW/U/S/X 全表 + R-01…R-25）、10（渲染/像素/缩放/LOD/光照/动画/美术圣经）、11（UI 布局/面板/图层/图标/主题/输入/无障碍）、25（美术规格 M-01…M-28/ART-T01…T26/许可/管线）、21（13 天气/12 可生成灾害（14 判别值）/41 必装+E 组 10+nuclear 可选=52 神力/信仰/神话/末日）、22（历史账本/编年史/观察者/重要性/12 故事筛选）、23（联机/Mod/钩子 H01–H19）、24（LLM 可选叙述层）、20/内容稿（蓝图设计总量：201 物种设计清单（189 基线）/96 规则/271 物品/105 建筑/87 配方/55 科技/52 职业/26 生境/初火界世界志；内容包实产见 §0 基线）、13（性能预算唯一来源/分频/基准）、14/26（测试分层 L0–L9/用例总索引/CI）、16（M0–M9/C1–C6/A1–A3/V0–V4/I0–I6 映射）、18（启动与工作流）、AUDIO_PLAN、CONTENT_ONBOARDING_TUTORIAL、ART_CONTENT_PIPELINE_PLAN、I-01…I-09 裁决、`CONTRACTS-R0.md` v0.3.2、`IMPLEMENTATION_PHASE_PLAN.md`、`COLLAB_WORKFLOW.md`、`game_merge_status.md`、`impl_tasks.csv`。 |
 | 开发阶段映射 | I0 脚手架 → I1 内核基础件 → I2 内容与数据 → I3 模拟/AI/寻路 → I4 存档/回放/无头 → I5 渲染/表现 → I6 内容与玩法闭环；蓝图验收轴 M0–M9（闭环）/C1–C6（内容）/A1–A3（美术）/V0–V4（验证），以 16 §1.6 映射表为权威。 |
-| 当前实现基线 | **2026-12-18 深夜 23:4x 观测（game main 仍在推进，最新以 `git -C E:/新worldbox项目调查/game log --oneline -1` 与 `synthesis/ops/game_merge_status.md` 为准；main 写时 `96a9a4a`，2026-12-17T23:48:25+08:00）**：game `main` HEAD `1f5be7e`（`ci: fix dependency-gate (forbid closure false positives, offline fetch) + patrol-E quick fixes + report`）。`7ccccd7` 之后已合（first-parent 合并/提交 22 个）：`1f5be7e`、`53b5d43`、`3d59423`、`6e43b77`、`8b3d26e`、`b574f0c`、`46f4fda`、`096e541`、`bef6e66`、`1a8754d`、`01bcad4`、`f888a23`、`d7f7d78`、`6164961`、`899a1f5`、`3442e42`、`d422a0c`、`4d45329`、`a74f142`、`5bc164b`、`ec15ce0`、`4122a55`。能力：`wb_core`（含 BLAKE3）、`wb_api`、`wb_data`、`wb_world`（terrain/chunk/active/elem/gen/edit/hash/seed_share）、`wb_sim`（sched/wheel/command/budget/econ/life/ai/poli/story/wx + Simulation 组合根 53b5d43）、`wb_path`、`wb_save`（TOC/codec/replay/world_hash/migrate/timeline）、`wb_headless`（scenario/bench + ToyDriver + gen-progress）、`wb_mod`、`wb_narrative`、`wb_net`、`wb_render`（audio/atlas）、`wb_app`（I5 骨架+截图）、`content/`（101 物种，46f4fda）、v0_slice/first-minute（3d59423）、V0-05 会话 bootstrap（1f5be7e 若为 4a61c4c）。**未合**：24 个分支（见下一行；worktree 41 行）。 |
-| 在飞/待合分支（2026-12-18 深夜观测：**26 未合 main**） | **未合 main（24）**：`feat/content-registry-addendum`（`c5ac439`）、`feat/i0-verify-entry`（`a4889f6`）、`feat/i3-m5-custody-jobs-build`（`256dbb5`）、`feat/i5-first-screen`（`e41b7fb`）、`feat/i6-audio-kira`（`88c5648`）、`feat/i6-baseline`（`ba33787`）、`feat/i6-eco`（`a4f65de`）、`feat/i6-evo-observatory-p0`（`536bb49`）、`feat/i6-perf-regress`（`036b4bd`）、`feat/i6-powers-handlers`（`3f8fc36`）、`feat/i6-real-assets-a1`（`9061d24`）、`feat/i6-real-assets-a1-extra`（`01f73cb`）、`feat/i6-realdriver`（`06f570d`）、`feat/v0-01-wbapi-contracts`（`b205c9e`）、`feat/v0-03-save-roundtrip`（`e5d3b1e`）、`feat/v0-04-content-bundle`（`0ff9303`）、`feat/v0-05-session-bootstrap`（`4a61c4c`）、`feat/v0-06-fauna-behavior`（`45d87ab`）、`feat/v0-12-hud-panels`（`e41b7fb`）、`feat/v0-14-input-script`（`6257bd1`）、`feat/v0-16-verify-scaffold`（`e1e2367`）、`feat/v0-17-chronicle-feed`（`78de5c3`）、`feat/v0-18-soak-longrun`（`5c7db0e`）、`fix/arch-passgrid-cell-fix`（`f9c6a06`）。**已合入 main（7ccccd7 之后）**：22 个合并/提交（含 i5-wbrender/i3-wbnarrative/i6-audio/i3-wbai/i6-story/i1-wbedit/i2-wbmod/i6-poli/i1-wbhash/i6-timeline/patrol-D fix/i6-seedshare-v2/i6-pipeline-roundtrip/i6-wx/content-batch2/i3-wbnet/i5-atlas/m1-gen-spinup-preview/v0-slice-scenarios/arch-sim-composition-root/v0-05-session-bootstrap 等）。 |
+| 当前实现基线 | **滚动注（2026-12-18 深夜，fix-patrol-f-r2 核对）：game main 已至 `9a12f0e`（M-14 哈希单源收口：`wb_api` 重导出 `HashCadence`、`wb_data`→`wb_core::blake3`、`Hasher256`→blake3、`GEN_VERSION` 3；`b0eeaf6` V0-01 契约增量已合）；未合分支 27 个（`git branch --no-merged main`）；以下为旧快照文本，以本注与 `game_merge_status.md` 为准。** 旧快照（2026-12-18 深夜 23:4x 观测；main 写时 `96a9a4a`，2026-12-17T23:48:25+08:00）：game `main` HEAD `1f5be7e`（`ci: fix dependency-gate (forbid closure false positives, offline fetch) + patrol-E quick fixes + report`）。`7ccccd7` 之后已合（first-parent 合并/提交 22 个）：`1f5be7e`、`53b5d43`、`3d59423`、`6e43b77`、`8b3d26e`、`b574f0c`、`46f4fda`、`096e541`、`bef6e66`、`1a8754d`、`01bcad4`、`f888a23`、`d7f7d78`、`6164961`、`899a1f5`、`3442e42`、`d422a0c`、`4d45329`、`a74f142`、`5bc164b`、`ec15ce0`、`4122a55`。能力：`wb_core`（含 BLAKE3）、`wb_api`、`wb_data`、`wb_world`（terrain/chunk/active/elem/gen/edit/hash/seed_share）、`wb_sim`（sched/wheel/command/budget/econ/life/ai/poli/story/wx + Simulation 组合根 53b5d43）、`wb_path`、`wb_save`（TOC/codec/replay/world_hash/migrate/timeline）、`wb_headless`（scenario/bench + ToyDriver + gen-progress）、`wb_mod`、`wb_narrative`、`wb_net`、`wb_render`（audio/atlas）、`wb_app`（I5 骨架+截图）、`content/`（101 物种，46f4fda）、v0_slice/first-minute（3d59423）、V0-05 会话 bootstrap（分支未合，`ba5eaa0`）。**未合**（旧快照）：24 个分支（见下一行；最新滚动 27 个，以 `git branch --no-merged main` 为准）。 |
+| 在飞/待合分支（旧快照：**26 未合 main**；2026-12-18 深夜滚动：**27 未合 main**，以 `git branch --no-merged main` 为准） | **未合 main（24）**：`feat/content-registry-addendum`（`c5ac439`）、`feat/i0-verify-entry`（`a4889f6`）、`feat/i3-m5-custody-jobs-build`（`256dbb5`）、`feat/i5-first-screen`（`e41b7fb`）、`feat/i6-audio-kira`（`88c5648`）、`feat/i6-baseline`（`ba33787`）、`feat/i6-eco`（`a4f65de`）、`feat/i6-evo-observatory-p0`（`536bb49`）、`feat/i6-perf-regress`（`036b4bd`）、`feat/i6-powers-handlers`（`3f8fc36`）、`feat/i6-real-assets-a1`（`9061d24`）、`feat/i6-real-assets-a1-extra`（`01f73cb`）、`feat/i6-realdriver`（`06f570d`）、`feat/v0-01-wbapi-contracts`（`b205c9e`）、`feat/v0-03-save-roundtrip`（`e5d3b1e`）、`feat/v0-04-content-bundle`（`0ff9303`）、`feat/v0-05-session-bootstrap`（`4a61c4c`）、`feat/v0-06-fauna-behavior`（`45d87ab`）、`feat/v0-12-hud-panels`（`e41b7fb`）、`feat/v0-14-input-script`（`6257bd1`）、`feat/v0-16-verify-scaffold`（`e1e2367`）、`feat/v0-17-chronicle-feed`（`78de5c3`）、`feat/v0-18-soak-longrun`（`5c7db0e`）、`fix/arch-passgrid-cell-fix`（`f9c6a06`）。**已合入 main（7ccccd7 之后）**：22 个合并/提交（含 i5-wbrender/i3-wbnarrative/i6-audio/i3-wbai/i6-story/i1-wbedit/i2-wbmod/i6-poli/i1-wbhash/i6-timeline/patrol-D fix/i6-seedshare-v2/i6-pipeline-roundtrip/i6-wx/content-batch2/i3-wbnet/i5-atlas/m1-gen-spinup-preview/v0-slice-scenarios/arch-sim-composition-root/v0-05-session-bootstrap 等）。 |
 | 本清单编号 | 页面 `UI-SCR-01…31`；功能 `F-01…F-196`；美术 `ART-01…ART-40`；音频 `AUD-01…AUD-28`；玩法 `PLY-01…PLY-30`；非功能 `NFR-01…NFR-47`；架构 `ARCH`（§6.2）；缺口任务 `T-next-01…16`。 |
 | 真可玩闭环（D40） | `新游戏 → 生成世界 → 看到画面 → 时间流动 → 生物活动 → 玩家干预 → 存读档 → 连续游玩循环`；V0 垂直切片必须走通；所有实现任务按此判优先级（§7）。 |
 | MVP 分级（D42/D43 裁决） | **MVP-V0 174 / V1 142 / V2 32 / CUT（冻结）24**（372 条 v2.2；折算 v2.0：174/140/30/18）。**V0 前冻结 24 条 CUT/冻结项与全部非 V0 新派**；MVP-V0 优先、V1 排在 V0 之后、V2 过门控才启动、CUT 标 `[冻结/延后]` 可砍。详见 `synthesis/blueprint/MVP_SCOPE_TRIAGE.md`、`workspace/state/queue.md`「D42 冻结与优先级」与 §8.7；裁决：FHE-R07（M9 必测 ONB-01…08/11/12 子集；ONB-09/10/全量英文/无障碍归 V0b→V1）、FHE-R14（toast 同屏 3，5 归 V1）、V0_PLAYABLE_SLICE §7.1 出口（龙版 first-accident/first-year/12 神力/dragon 移 M9 收尾→M10 早期）、M9 前 3 人内测 + V0b 前 5 人走查（闭合 G-8）。 |
@@ -82,14 +82,14 @@
 
 ### UI-SCR-05 神力面板（41 必装 + E 组 10 项）
 
-- **目的**：按 `category` 分组展示 51 项神力（及 `cancel_hazard`/`combo`/`nuclear` 可选），提供预览四件套、冷却/禁用原因、危险确认与撤销提示。
+- **目的**：按 `category` 分组展示 52 项神力（41 必装 + E 组 10，含 `cancel_hazard`/`combo`；+ `nuclear` 可选），提供预览四件套、冷却/禁用原因、危险确认与撤销提示。
 - **布局分区**：底栏神力组下拉网格（4 列）；浮层参数条（半径/强度/笔刷滑条 + 命中提示 + 合法范围 + 影响估算 + 失败原因）；悬停 tooltip（名称/类别/描述/参数/冷却/代价/图标）；危险项（末日/核弹/不可撤销）二次确认模态。
 - **控件列表**：51 条按钮（A 地形 6 / B 天气与水气 10 / C 灾变 13 / D 生物文明 12 / E 信仰控制 10）+ `cancel_hazard` + `combo`；强度/半径滑条（范围/默认取自 `powers.ron`）；光标模式（圆/矩形/笔刷/目标）；冷却 8 段离散环形遮罩；选中鎏金 2 px 外框；禁用去饱和 60% + alpha 0.45 + 原因；危险项确认/取消；快捷键 `Q` 切神力组、数字选类（可配）、`Esc` 取消、`Ctrl+Z` 撤销；tooltip 51+1 条来自 `onboarding.ron`。
 - **数据绑定**：`powers.ron` 注册表并集（icon/参数/冷却/上限/`enabled`/handler）；`PowerHandler::preview(&WorldView)` 纯 `resolve` → `{命中预览, 合法范围, affected 预估, RefuseReason}` 并记录 `(tick, revision)`；执行 → `CommandKind::Power(PowerOp { power, center, radius, target, strength, aim, params })`；`Receipt`（`stale`/`OnCooldown{until}`/`TooManyHazards`/`NotAllowedInState`/`NoCharges`/`FaithTooLow`）；`Fact::PowerUsed`/`PowerRefused`；`PowerState.last_used` 只读；`SystemId::POWER=0x0003`。
 - **性能预算**：UI ≤1 ms/帧；预览计算应在单次 ≤0.1 ms 量级（待实测）；不触发模拟随机。
 - **状态**：`[待合]`（内容 `powers` 52 项在 `feat/i6-content`；系统在 `feat/i6-wx` 进行中；UI `[缺口]`）。
 - **验收要点**：`R-17`、`T-PW-01…14`、`T-MY-07`、`AR-06/07/16`、`ART-T06/T07`、21 §4.1–4.3、11 §2.4/§5.3–5.4、`ONB` 51 tooltip。
-- **里程碑**：M9（V0 示范神力 12 项 + `dragon`）/C5（全谱）/I6。**来源缺失→待回填**：`icon_power_cancel_hazard` 未列 11 §5.4.2；51 项 tooltip 以 ONBOARDING 为准。
+- **里程碑**：M9（V0 示范神力 12 项 + `dragon`）/C5（全谱）/I6。**来源缺失→待回填**：`icon_power_cancel_hazard` 未列 11 §5.4.2；52 项 tooltip 以 ONBOARDING 为准。
 
 ### UI-SCR-06 检查器 / 实体面板（观察器）
 
@@ -131,7 +131,7 @@
 - **控件列表**：搜索框（即时 ≤200 ms，支持中/英/ID）；筛选/排序（`salience` 降序、`pattern_id`/年份）；故事卡（展开 `cited_event_ids` 与因果树）；标签页；按钮（跳转地图/跳转时间轴/复制文本）；快捷键 `F1` 帮助、`Ctrl+F` 搜索、`Esc` 关闭；空态「暂无条目」；禁用态：无历史/未解锁章节。
 - **数据绑定**：`ChronicleEntry`（五级/十年裁剪/索引）、`HistoryEvent`、`StoryCard`/`SiftOutput`、`ObserverView`、`NarrativeLog`（段 21，不进 `world_hash`）、`wb_data` 图鉴/百科词条；LLM 文本标注 `ui_label_llm_text`；只读。
 - **性能预算**：UI ≤1 ms/帧；列表虚拟滚动；搜索去抖 150 ms；编年史查询 O(log n)+分页。
-- **状态**：`[待合]`（`feat/i6-story` 未审；`feat/i6-content` lore `[待合]`；UI `[缺口]`）。
+- **状态**：`[已实现-最小]`（`i6-story` 已合 `4d45329`；content/ lore 122 条（14 文件）随 `46f4fda` 合入 main；UI `[缺口]`）。
 - **验收要点**：`T-HS-01…40`、`OE-03`、`S-04/S-05`、`AR-17/18`、`LLM-T*`（可选）、22 章、11 §3.3/§3.7、01 可定位性。
 - **里程碑**：M8（数据）/M9/I-06；I6。
 
@@ -142,7 +142,7 @@
 - **控件列表**：物种列表项（图标 + 名称 + 存活数）；曲线缩放/时间窗；关系图节点点击跳转；按钮（定位、筛选群系、对比）；tooltip（数值 + 来源）；空态（无物种/未发现）；禁用态。
 - **数据绑定**：`WorldView` 生态快照（`Ledger` 13 列/物种存活/分布/栖息地）；`species.ron`/图鉴；`EcoDynamic` 只读；`--eco-run` 报告（可回放）；不写模拟。
 - **性能预算**：UI ≤1 ms/帧；查询 125 ms 节流；曲线采样 ≤200 点；列表虚拟滚动。
-- **状态**：`[缺口]`（`feat/i6-eco` 进行中/未审；UI 未编码）。
+- **状态**：`[待合]`（`feat/i6-eco` 分支在飞/未合；UI 未编码）。
 - **验收要点**：`R-14`/`CN-08`、`AR-10`、`T-WG-17`、10 §4.6、I-08 用例（P0 只读不变式/导出；P1 实验档隔离性与确定性，需 R0 v0.4）。
 - **里程碑**：M4（数据）/M9/I6。
 
@@ -220,7 +220,7 @@
 - **控件列表**：筛选 chips；列表项；跳转/返回；标记已读；清除（仅会话）；快捷键 `N` 通知中心、`Esc`；tooltip；空态「暂无事件」；禁用态（无）。
 - **数据绑定**：`EventLog`/`Fact`/`HistoryEvent`/`ChronicleEntry`/`ImportanceScore`/`Salience`；`ObserverView` 因果链 `caused_by`/`parent_event_id`；只读。
 - **性能预算**：UI ≤1 ms/帧；增量追加；列表虚拟滚动；125 ms 节流。
-- **状态**：`[缺口]`（`feat/i6-story` 提供数据，未审）。
+- **状态**：`[已实现-最小]`（`i6-story` 已合 `4d45329` 提供数据；UI `[缺口]`）。
 - **验收要点**：`R-07`、`OE-02`、`AR-17/18`、`T-HS-*`、01 §3.2 可定位、11 §3.3、22 §2.2/§5。
 - **里程碑**：M8/M9/I6。
 
@@ -253,7 +253,7 @@
 - **控件列表**：主机/加入/离开/复制地址；准备/开始；踢出；重连/重试；禁用态（P2 未启用/版本不匹配/`data_hash` 不一致）；tooltip（协议版本/`data_hash`）。
 - **数据绑定**：`wb_net` 锁步 `commit_tick = host_tick + D`（D=2，可配 1–4）；快照 cut-over 重连四件套/epoch；`--dual`/`net-loopback`；不写模拟之外状态。
 - **性能预算**：不影响单机预算；快照/网络按 R0 `NET-01`。
-- **状态**：`[待合]`（`feat/i3-wbnet` codec/orderer/buffer/sync ring/RTO 未审；大厅 UI `[缺口]`）。
+- **状态**：`[已实现-最小]`（`i3-wbnet` 已合 `b574f0c`：codec/orderer/buffer/sync ring/RTO；大厅 UI `[缺口]`）。
 - **验收要点**：`MP-T01…T24`、`I-NET-1…9`、`R-25`、`net-loopback`、23 §2、`GATE-15`。
 - **里程碑**：C6/后置。**来源缺失→待回填**：23 章无 UI 布局。
 
@@ -436,7 +436,7 @@
 | F-25 | 火模型 | `SPREAD_LUT` 整数查表 + 风因子；`p = v/40` 概率门（A-03）；与 `powf` 误差 ≤1 级；雨/雪阻止火蔓延 | 04 §4；01 E7；A-03 | wb_world::eco | M2 | `[缺口]` | `T-ECO-*`；`T-HZ-02` |
 | F-26 | 水枯荣/冰封/连通 | 水枯荣、冰封、连通；`state` 冰位；`flow_dir` 低 5 位；分流守恒 | 04 §3；16 M2 | wb_world::eco | M2 | `[缺口]` | `T-ECO-*` |
 | F-27 | 植被演替 | `state.stage` + 暖层 `recover`（最大 20 季度）；火烧尽后留种恢复；恢复工单 | 04 §5；16 M4 | wb_world::eco | M2/M4 | `[待合]`（feat/i6-eco 未审；main 仅 `eco.rs` 基础） | `T-HZ-02`；`R-14` |
-| F-28 | 物种首批 40（C0） | C0 门槛 40；`content/creatures/batch1/` 实产 41 种（超 1）；batch2 60 种待审（均未合 main）；每物种 RON + 三组测试骨架 + 数值基线；不含神话 | 01 E1/X1；16 M4/C1 | wb_data + content | M4 | `[已实现-最小]`（merged 46f4fda；content/ 150 文件（101 物种）） | `R-14`；`CN-08/09`；`CN-13` |
+| F-28 | 物种首批 40（C0） | C0 门槛 40；`content/creatures/batch1/` 实产 41 种（超 1）；batch2 60 种已随 46f4fda 合入 main（共 101 物种；V0 运行时仅消费 batch1 41 种，D43 例外见 H-51）；每物种 RON + 三组测试骨架 + 数值基线；不含神话 | 01 E1/X1；16 M4/C1 | wb_data + content | M4 | `[已实现-最小]`（merged 46f4fda；content/ 150 文件（101 物种）） | `R-14`；`CN-08/09`；`CN-13` |
 | F-29 | 食物链与物种账 | 捕食者吃猎物、尸体/转运/进食分开记账；`Ledger::check` 13 列恒等式；`kill` 唯一入口；一具尸体一次 | 01 E2；04 §6.3 | wb_sim（生态）+ wb_world | M4 | `[待合]`（feat/i6-eco） | `R-14`；`T-WG-17`；`SA-03` |
 | F-30 | 关系有向与营养级 | 羊怕龙≠龙追羊；`Pack`/`Symbiosis` 双向；营养级无环 ≤6；`CN-04` | 01 E3；20 §11 | wb_data | M4 | `[已实现-最小]`（wb_data 5e37b6e 合并；内容规则在 `feat/i6-content`） | `R-14`；`CN-04` |
 | F-31 | 生态行为 | 群聚/分离/迁徙/领地/昼夜节律/避雨/避灾各一组测试；栖息地评分/扩散/承载力 NPP；空间桶繁殖密度 | 01 E4；04/05 | wb_sim + wb_world::eco | M4 | `[待合]`（feat/i6-eco） | `R-14`；`T-ECO-*` |
@@ -573,7 +573,7 @@
 |---|---|---|---|---|---|---|---|
 | F-123 | 内容 Schema 与校验 | `wb_data`：CreatureDef/RuleDef/Biome/Goods/Powers/RecipeDef 等 Schema；RON 加载 + 未读字段审计 + 错误 `file:line:col` 一次报全；`deny_unknown_fields`；`data_hash`/`content_hash` | 01 E1/X1；20 §8；16 M0/M4/I2 | wb_data | M0/M4/I2 | `[已实现-最小]` 5e37b6e（schema/load/validate/diagnostics/hash/index） | `CN-01…12`；`R-21` |
 | F-124 | 规则 DSL 原子 | 51+51 原子（`when`/`then`）、模板×标签展开、倒排索引、`rules_evaluated_per_tick` 线性；规则健康 lint（无恒真/恒假、`dead_rule`） | 01 X2；20 §3；16 C2 | wb_data::dsl + wb_sim | I2/C2 | `[已实现-最小]`（DSL 原子 in main；模板展开/求值器在 `feat/i6-content`/待做） | `CN-05/09`；`R-21`；`PF-07` |
-| F-125 | 内容包 content/ | `content/creatures/batch1` 41 种、rules 96+8 模板、lore 14 条、goods/recipes/buildings/tech/jobs、weather/hazards/powers 52、biomes 26；`content/creatures/batch2` 60 种（`feat/content-batch2`） | 16 M4/C1；20 | content/ + wb_data | M4/C1 | `[已实现-最小]`（merged 46f4fda；content/ 150 文件） | `CN-08/09/13`；`R-21` |
+| F-125 | 内容包 content/ | `content/creatures/batch1` 41 种、rules 96+8 模板、lore 122 条（14 文件）、goods/recipes/buildings/tech/jobs、weather/hazards/powers 52、biomes 26；`content/creatures/batch2` 60 种（已随 `46f4fda` 合入 main） | 16 M4/C1；20 | content/ + wb_data | M4/C1 | `[已实现-最小]`（merged 46f4fda；content/ 150 文件） | `CN-08/09/13`；`R-21` |
 | F-126 | 内容可扩展性 | 新增 1 普通物种 ≤4 文件/0 行 Rust/≤0.5 人日；1 规则 ≤2 文件/≤1 小时；1 建筑 ≤3 文件/≤1 人日；`wb_data validate → lint → smoke creature:<id>` | 01 §7.2；R-24 | wb_data + wb_headless | C1 | `[缺口]`（`wb_data` CLI 未做） | `R-24`；`CN-14` |
 | F-127 | 内容规模阶梯 | 物种首批 40 → 二批 ≥120 → 三批 300–500；可求值规则 20,000–50,000（C2 基准 ≥10k、20k 达标线）；神话 12–20；`wb_headless validate-content --content C0/C1/C2` | 01 X1/X2/X3；16 C1/C2/C3 | content/ + wb_headless | C1/C2/C3 | `[已实现-最小]`（merged 46f4fda；content/ 101 物种（C0 门槛 40）） | `CN-13`；`R-21` |
 | F-128 | Mod overlay 五阶段 | `wb_mod`：`register → load(inherit + deferred) → patch(Replace/Merge/Append/Remove/Relative) → finalize(校验) → hash`；目录 `base / mods/<id> / mods/<id>/interactions`；`mod_data` 段 20、`patches` 段 19；事务式启用 | 23 §3；16 C6 | wb_mod | C6 | `[已实现-最小]`（merged 899a1f5；wb_mod 73 tests） | `MOD-T01…T32`；`T-MOD-*` |
@@ -588,7 +588,7 @@
 | F-132 | 段 0–22 存档格式 | TOC/段 0–22 编解码 + `file_hash`；`wb_save` 容器/terrain/entities/sections；读档九步 + 结构校验 + 8 类 `LoadError`；损坏/缺段/`data_hash` 失配严格拒绝并指出偏移/段名，不 panic、不覆盖原档 | 01 S3；12 §6；R0 SAVE-00…22 | wb_save（container/sections/terrain/entities/error） | M7 | `[已实现-最小]` 1736fc8 | `R-19`；`FT-07/08/15`；`DA-09/14` |
 | F-133 | 自动存档 + 手动槽 | 自动存档只排进固定游戏时间时间轮（`AUTO_SAVE`，`SYS-0078`），禁止按墙钟触发；手动槽；导出/导入往返逐字段一致；`DA-06` | 01 S1/S2；12 §6 | wb_save + wb_sim | M7 | `[已实现-最小]`（存档 I/O；自动存档时间轮排程未接） | `R-19`；`DA-06`；`FT-07` |
 | F-134 | 字段级迁移 | 字段级迁移（`migrate.rs`）、`schema_version`/`data_hash` 校验、`mp_checksum_excluded`；样例档库 + CI `migrate_all_samples`；旧档可读或明确拒绝 | 01 S3；12；GAP-19 | wb_save::migrate | M7 | `[已实现-最小]`（migrate 模块在 main；样例库 CI 未做） | `DA-09`；`M-12-06/07` |
-| F-135 | world_hash / StateHash | `world_hash` 全清单（热层/暖层/元素层/实体/事件事实/territory/weather/hazards/faith/elem/chronicle facts；不含 `narrative_log`/`shadow`/UI/槽位顺序）；`StateHash`@50 与 `world_hash`@400/命令驱动 `HashCadence`（M-08-2）；哈希单源（`wb_core::blake3` 7ccccd7） | 01 S4；R0 C-04/GATE-06；M-08-2；M-14 | wb_save::world_hash + wb_world::hash（i1-wbhash 已合 `d7f7d78`） | M7 | `[已实现-最小]`（wb_save 有 world_hash/replay；wb_world::hash + wb_core::hash::HashCadence + WBH2 已合；wb_data 外部 blake3 与 gen Hasher256 待切，见 M-14） | `DA-01/04/05/16`；`GATE-03/06` |
+| F-135 | world_hash / StateHash | `world_hash` 全清单（热层/暖层/元素层/实体/事件事实/territory/weather/hazards/faith/elem/chronicle facts；不含 `narrative_log`/`shadow`/UI/槽位顺序）；`StateHash`@50 与 `world_hash`@400/命令驱动 `HashCadence`（M-08-2）；哈希单源（`wb_core::blake3` 7ccccd7） | 01 S4；R0 C-04/GATE-06；M-08-2；M-14 | wb_save::world_hash + wb_world::hash（i1-wbhash 已合 `d7f7d78`） | M7 | `[已实现-最小]`（wb_save 有 world_hash/replay；wb_world::hash + wb_core::hash::HashCadence + WBH2 已合；2026-12-18 深夜 M-14 已收口 `9a12f0e`：wb_data→wb_core::blake3、Hasher256→blake3+GEN_VERSION=3；余 wb_net HashCadence 副本） | `DA-01/04/05/16`；`GATE-03/06` |
 | F-136 | 回放 NWRP | `wb_headless replay`（`--compare-threads 1,8`、`--compare-batch 1,2,5`、跨进程、双实例 `--dual`）；`--llm-replay` 钩子；首个不匹配即停（`.wbd` 取证包） | 01 S4；12 §10；16 M7 | wb_save::replay + wb_headless | M7 | `[已实现-最小]`（replay 模块/headless CLI 部分；timeline WIP 在 feat/i6-timeline） | `DA-01/04/05/25/26/27`；`EV-DEMO-02` |
 | F-137 | 撤销/重做页历史 | 内容寻址 8 KiB 页历史 + `History`/`snaps` + 分叉清理 cap 4096（C-20）；`Undo(n)` n≤64；只撤销玩家命令（tick 不回退）；重做栈仅 UI 内存 | 01 PW6；12 §9；11 §7.5 | wb_sim + wb_save | M7 | `[缺口]`（`History` 未实现） | `T-PW-06/07`；`DA-17`；`undo_redo_roundtrip` |
 | F-138 | 确定性分级 DetL1–3 | DetL1 同构建×同平台×同种子×同命令×同线程逐字节一致（硬门禁）；DetL2 跨平台/跨构建逻辑一致 + 生成金值双平台；DetL3 热点定点化按需 | 01 S4；12 §1.1；D-02；R0-DEC-19 | wb_core + wb_save + wb_headless | M7/V4 | `[已实现-最小]`（框架在；跨平台报告未做） | `DA-01…05/10`；`GATE-03` |
@@ -877,7 +877,7 @@
 | NFR-21 | 确定性 L2 | 跨平台/跨构建**逻辑一致**报告；生成金值双平台对齐；有差异则阻断发布或记录并公告 | 01 S4；`DA-10`；`V4` |
 | NFR-22 | 确定性 L3 | 全定点仅联机/哈希失败/热点按需启用（D-02）；热点浮点白名单唯一（C-02）；`GATE-14` 无浮点/无 HashMap 序静态扫描零命中 | 12；R0 `GATE-14`；`DA-*` |
 | NFR-23 | 确定性·随机 | 所有随机走 `stream(seed, sys, entity, tick, salt)`；无计数器入档；渲染/装饰/天气视觉不耗模拟 RNG；禁止 `HashMap` 迭代序、墙钟时间 | C-02/HASH-01；C-09；`DA-01/04` |
-| NFR-24 | 确定性·哈希单源 | `wb_core::blake3`（`7ccccd7`）为唯一 BLAKE3 实现；`wb_save::blake3`/`wb_world::hash` 已改薄重导出（i1-wbhash `d7f7d78`）；**剩余 open**：`wb_data` 直依赖外部 `blake3 =1.8.9` crate 待切 `wb_core::blake3`、`wb_world::gen::hash::Hasher256` 切 BLAKE3 并 bump `GEN_VERSION` 重录金值（M-14） | M-14；i1-wbhash（已合）；`cargo tree` |
+| NFR-24 | 确定性·哈希单源 | `wb_core::blake3`（`7ccccd7`）为唯一 BLAKE3 实现；`wb_save::blake3`/`wb_world::hash` 已改薄重导出（i1-wbhash `d7f7d78`）；**剩余 open（2026-12-18 深夜更新）**：`wb_data` 外部 blake3 与 `gen::hash::Hasher256` 已随 M-14 `9a12f0e` 收口（`wb_core::blake3`、`GEN_VERSION=3`）；仅余 `wb_net` 本地 `HashCadence` 副本（`fix/patrol-c-r2` 改名 `NetHashCadence` 未合） | M-14；i1-wbhash（已合）；`cargo tree` |
 | NFR-25 | 守恒不变量 | 四本账（人口/物料/物种/营养）+ 预留/空间索引/LOD/身份不变量每步成立；三处检查（debug 断言/长跑每 400 tick/基准末尾）；`audit_violations=0`；幽灵人口守卫 9 项 | 14 §3；`SA-01…14`；`FT-16`；`R-09` |
 | NFR-26 | 确定性·无 `unsafe` | 全 workspace `#![forbid(unsafe_code)]`（计数分配器仅 dev harness）；库代码热路径无 `unwrap/expect`；无未评审 `unsafe` | `GATE-02`/review；`DEV_STANDARDS` |
 | NFR-27 | 零依赖核心 | `wb_core` 仅 std/core（自实现 SplitMix64/PCG32/BLAKE3/Q12）；`wb_api` 无引擎依赖；默认 feature 下第三方依赖 0（bevy 仅 `wb_app` 可选 `bevy_view` 默认关）；Bevy `=0.20.1` 精确锁、`Cargo.lock` 入库；第三方按授予表 `=x.y.z` | R0 `CRATE-01`/`ENV-01`/`BEVY-01`；`TOOLCHAIN_DECISIONS`；`cargo tree` |
@@ -919,7 +919,7 @@
 
 ---
 
-## 7. 与实现的差距矩阵（对照 game main `96a9a4a` 与在飞分支）
+## 7. 与实现的差距矩阵（对照 game main `9a12f0e` 与在飞分支；§7.2/§7.3 为历史快照）
 
 > 快照：2026-12-18 深夜（game main 高频推进，2026-12-17T23:48:25+08:00；以 `git log -1 main` 与 `game_merge_status.md` 为准）；依据 `synthesis/ops/game_merge_status.md`、`synthesis/ops/merge-train-summary-46f4fda.md`、`synthesis/qa/main-health-check-r1.md`、`synthesis/qa/patrol-g-requirements-r2.md`、`workspace/state/impl_tasks.csv`。**§1–§6 逐条状态已按 `patrol-g-requirements-r2` 53 条建议更新（`patrol-g-r2` 采纳，2026-12-18）；§7.1 计数已同步；§7.2/§7.3 表为历史快照，最新以 `git branch --no-merged main`/`game_merge_status.md` 为准。**
 > 状态归类口径：`已实现-最小` = main 已有 crate/模块（可能仅基础件、需集成，**不等于验收通过**）；`待合` = 分支已实现/在审/待修（含「部分待合」）；`缺口` = 无代码或无分支。UI 页面 31 个状态见 §1。
@@ -935,23 +935,23 @@
 | 玩法 PLY-01…30 | 30 | 1（PLY-22 LLM 可选层数据/接口） | 1（PLY-21 协议层已合但冻结） | 28 | 按 `patrol-g-r2` 1/1/28；V0–V4 玩法闭环仍 `[未运行]`（0/8 步）。 |
 | 非功能 NFR-01…47 | 47 | 约 18 条门禁已在 main 生效（GATE-01/02/07/14 骨架、L1 单测） | — | 其余随功能补齐 | 性能/内存/存档/渲染门禁待真实 driver 与集成后激活（GATE-03/05/06/08/09/10/11/12） |
 
-> 注（2026-12-18 深夜）：上表已按 `patrol-g-requirements-r2` 53 条建议更新并重算（main 写时 `1f5be7e`：F 96/5/90+延后5、ART 7/0/33、AUD 2/25/1、PLY 1/1/28、UI 0/5/26、NFR 47 无状态列）；`[已实现]`（通过验收）仍 0；§7.2/§7.3 表为历史快照，待 `game-dev-requirements` 重排；不改已有编号。
+> 注（2026-12-18 深夜）：上表已按 `patrol-g-requirements-r2` 53 条建议更新并重算（main 写时 `1f5be7e`（2026-12-18 深夜核对 main 已至 `9a12f0e`）：F 96/5/90+延后5、ART 7/0/33、AUD 2/25/1、PLY 1/1/28、UI 0/5/26、NFR 47 无状态列）；`[已实现]`（通过验收）仍 0；§7.2/§7.3 表为历史快照，待 `game-dev-requirements` 重排；不改已有编号。
 
-### 7.2 已合入 main 的实现（`1f5be7e`，作为差距基线；下表为历史快照，待 `game-dev-requirements` 按 1f5be7e 重排）
+### 7.2 已合入 main 的实现（`1f5be7e` 历史快照；其后 `96a9a4a`→…→`b0eeaf6`（V0-01）/`9a12f0e`（M-14）等新增模块以 `game_merge_status.md` 为准；待 `game-dev-requirements` 重排）
 
 | crate | main 已有模块（`crates/`） | 对应 F | 遗留 / 风险 |
 |---|---|---|---|
-| `wb_core` | ids/slotmap/rng/hash/q12/math/fixed/error/sys/time + **blake3**（`7ccccd7`） | F-57/58/63/65/138、NFR-24/26/27 | `wb_save::blake3` 与 `wb_world::gen::hash` 仍是独立实现 → 哈希单源未完成（M-14） |
+| `wb_core` | ids/slotmap/rng/hash/q12/math/fixed/error/sys/time + **blake3**（`7ccccd7`） | F-57/58/63/65/138、NFR-24/26/27 | （1f5be7e 快照；M-14 已于 `9a12f0e` 收口，见 §0 滚动注） |
 | `wb_api` | command/content/ids/power/ui/view | F-63/98/139/156/165 | `PowerOp` 只有类型；`ui.rs`/`view.rs` 契约未接入 |
-| `wb_data` | schema(creature/rule/content)/dsl(ast/atoms)/load/validate/patch/hash/index/generator/q12/api | F-123/124/30 | 无 CLI（`--validate/--lint/--stats`）；内容包 `content/` 未入 main；模板展开/规则求值器未做 |
-| `wb_world` | terrain/chunk/grid/eco/elem(6)/gen(16 文件) | F-01…04/07/08/10/15…18/22/36 | 运行期气候/风/季节/火/水/演替未实现（仅 gen 期气候）；edit/hash 在分支；`eco` 为 i6-eco 基础 |
+| `wb_data` | schema(creature/rule/content)/dsl(ast/atoms)/load/validate/patch/hash/index/generator/q12/api | F-123/124/30 | 无 CLI（`--validate/--lint/--stats`）；内容包 `content/` 已随 `46f4fda` 合入 main（101 物种/104 规则/52 神力等）；模板展开/规则求值器未做 |
+| `wb_world` | terrain/chunk/grid/eco/elem(6)/gen(16 文件) | F-01…04/07/08/10/15…18/22/36 | 运行期气候/风/季节/火/水/演替未实现（仅 gen 期气候）；edit（d422a0c）/hash（d7f7d78）已合 main；`eco` 随 i6-eco 分支 |
 | `wb_sim` | budget/command/freq/phase/schedule/timewheel + `econ`（8 文件）+ `life`（8 文件） | F-41/42/47/49…52/57/58/63/64/76…79 | 无 ai/path 接入 → 无感知/决策/Job；无 poli/culture/faith/wx/story；无 custody |
 | `wb_path` | astar/flow/grid/queue/region/spatial/types | F-68…74 | 流场原型 9.3–10.3 ms 超预算；PathQueue 配额待 R0 重裁 |
 | `wb_save` | blake3/codec/container/entities/error/fixture/migrate/replay/sections/terrain/world_hash | F-132…136/138…140 | 无 timeline/replay UI；18A 压缩未验证；样例档库 CI 未建 |
-| `wb_headless` | bench/cli/driver/json/report/runner/scenario_file/toy | F-169/171/172/173 | **仅 scenario/bench + ToyDriver**；缺 gen/map-preview/replay/longrun/validate-content/fault/chaos/eco-run/--screenshot-script；真实 driver 未接 |
-| `wb_app` / `wb_render` / `wb_mod` / `wb_net` / `wb_narrative` | I0 占位（`wb_app`/`wb_render` 仅 lib.rs 文档与 `use`） | — | 实现全部在分支 |
+| `wb_headless` | bench/cli/driver/json/report/runner/scenario_file/toy | F-169/171/172/173 | （1f5be7e 快照）仅 scenario/bench + ToyDriver；缺 replay/longrun/validate-content/fault/chaos/eco-run 等；真实 driver 待 `feat/i6-realdriver` |
+| `wb_app` / `wb_render` / `wb_mod` / `wb_net` / `wb_narrative` | 已合 main：`wb_render`（4122a55；8b3d26e atlas）、`wb_app`（骨架+截图；V0 页面未编码）、`wb_mod`（899a1f5）、`wb_net`（b574f0c）、`wb_narrative`（ec15ce0） | — | 后续增量见 `game_merge_status.md` |
 
-### 7.3 在飞 / 待合分支（**26 未合 main**，2026-12-18 深夜；下表为历史快照；最新以 `git branch --no-merged main` 与 `game_merge_status.md` 为准）
+### 7.3 在飞 / 待合分支（**历史快照，已过时**；2026-12-18 深夜滚动为 **27 未合 main**，下表所列 `i1-wbedit`/`i1-wbhash`/`i2-wbmod`/`i3-wbai`/`i3-wbnarrative`/`i3-wbnet`/`i5-wbrender`/`i6-audio`/`i6-poli`/`i6-story`/`i6-eco`/`i6-wx`/`i6-content`/`content-batch2`/`i5-atlas`/`i6-pipeline-roundtrip`/`i6-timeline` 多已合入 main；现行以 `git branch --no-merged main` 与 `game_merge_status.md` 为准）
 
 | 分支 | 头 commit | 审校结论 | 待办 | 合入后覆盖的 F / UI / ART |
 |---|---|---|---|---|
@@ -967,8 +967,8 @@
 | `feat/i6-story` | `3436acc`（merge main） | 有条件通过（P1×3：promotion_tier、cause.tick、WorldEvent 映射） | 修 P1-1/2/3 → 合并 | F-54/113…119 |
 | `feat/i6-eco` | `6936fdf`（merge main） | 有条件通过 8.1（P1×3：`recover` 语义合同冲突待裁、旧 profile 基准、单 tick 尖峰 5.3 ms@512²） | 主进程裁 P1-1 → 分摊刷新 → 重测 | F-27/29/31（生态） |
 | `feat/i6-wx` | `a8074d7`（P1-1 逻辑缺陷待修） | 有条件通过（无 P0；P1×2） | 修 P1-1/2 → 合并 | F-33/96/97/104、AUD-16 数据 |
-| `feat/i6-content` | `0f4eb17` | 未审 | 派审校 → 修正 → 合并 | F-28/75/76/105/125、F-32 数据部分 |
-| `feat/content-batch2` | `6aeb924`（batch2 60 种） | 未审 | 派审校 | F-127（二批物种） |
+| `feat/i6-content` | `0f4eb17` | 已合 `46f4fda`（content batch1+batch2，101 物种） | —（已合；D43 例外见 H-51） | F-28/75/76/105/125、F-32 数据部分 |
+| `feat/content-batch2` | `6aeb924`（batch2 60 种） | 已合 `46f4fda`（随内容包入 main；V0 运行时仅用 batch1） | —（D43 例外见 H-51） | F-127（二批物种） |
 | `feat/i6-baseline` | `ba33787` | 未审（docs/基准） | 审校/主进程裁决 | NFR-19 基线 |
 | `feat/i5-atlas` | 占位 | 无独立审校 | 清理/人工确认 | — |
 | `feat/i6-pipeline-roundtrip` | 占位 | 无独立审校 | 清理/人工确认 | — |
@@ -1001,7 +1001,7 @@
 | 任务 | 名称 | 主落点 crate | 依赖 | 里程碑 | 验收用例 / 需求锚点 | 服务条目 |
 |---|---|---|---|---|---|---|
 | T-next-01 | `i0-verify-entry`：一键 `verify`（fmt→clippy→test→validate-content→replay→scenario→verify-notes）+ `.github/workflows/ci.yml` 10 阶段 + `wb_app` 空白 Bevy 窗口（`bevy_view` 默认关）+ egui 调试骨架 | `scripts/`、`.github/`、`wb_app`、`wb_headless` | main `7ccccd7` | M0 | `T-MILE-01/02`；`GATE-02`；clean checkout `verify --fast`；`R-19` 骨架 | F-172/169/157；NFR-37 |
-| T-next-02 | `i1-hash-unify`：哈希单源（M-14）——`wb_save::blake3` 改薄封装、`wb_world::gen::hash` 切 `wb_core::blake3` 并 bump `GEN_VERSION` 重录 `gen_golden`；合并 `feat/i1-wbhash` 去副本 | `wb_core`、`wb_save`、`wb_world` | `feat/i1-wbhash` P1 修复 | M1/M7 | `DA-04/05`；`R-01`；`T-WG-03` | F-07/135/138；NFR-24 |
+| T-next-02 | `i1-hash-unify`：哈希单源（M-14）——`wb_save::blake3` 改薄封装、`wb_world::gen::hash` 切 `wb_core::blake3` 并 bump `GEN_VERSION` 重录 `gen_golden`；合并 `feat/i1-wbhash` 去副本（**2026-12-18 深夜：M-14 已随 `9a12f0e` 合入，`GEN_VERSION=3`；仅余 `wb_net` HashCadence 改名 `fix/patrol-c-r2` 未合**） | `wb_core`、`wb_save`、`wb_world` | `feat/i1-wbhash` P1 修复 | M1/M7 | `DA-04/05`；`R-01`；`T-WG-03` | F-07/135/138；NFR-24 |
 | T-next-03 | `m1-gen-spinup-preview`：17 步生成补 spin-up 150 周期 + `wb_headless gen`/`map-preview` + `dev-spawn` + 火种开局布置（2–4 处×3–6 户×2 成人）+ 空白/压力模式 | `wb_world::gen`、`wb_headless`、`wb_sim` | main | M1/M9 | `R-01/03/04`；`T-WG-*`；`v2_worldgen`；`H-13` | F-06/11/37/38；UI-SCR-03/29 |
 | T-next-04 | `i3-m2-climate-eco`：运行期 `ClimateGrid`/`WIND`/季节相位/火 `SPREAD_LUT`/水枯荣冰封/演替 `stage`+`recover`（先裁 i6-eco P1-1 并合入） | `wb_world` | i6-eco 合入、i1-wbedit | M2 | `T-WG-14/15`；`T-ECO-*`；`T-HZ-02`；`CN-08` | F-23…27/96；ART-11 |
 | T-next-05 | `i3-m5-custody-jobs-build`：07 章 `custody::transfer`/`Receipt`/`ops` 去重、Job/JobStep/Reservation、有界匹配 ≤20×20、四阶段建造 `BlueprintDef`、三级载具与沉没/撤港 | `wb_sim`、`wb_data` | i3-wbai 合入 | M5 | `R-09`；`FT-01/02/09`；`S-02`；`L02/L10`；`SA-02/08` | F-46/61/62/181/182；PLY-16 |

@@ -1,6 +1,6 @@
 # 蓝图工程共享上下文（SHARED_CONTEXT）——所有子进程开工前必读
 
-> 本文件由主进程维护，是所有子进程之间的**信息同步单点**：已锁定的方向、技术栈、约束、禁止事项与开放问题。子进程**不得直接修改本文件**；需要补充/纠错时写入 `synthesis/blueprint/INBOX.md`（追加式），由主进程定期合入本文件并在 `synthesis/blueprint/iteration-log.md` 留痕。最后更新：2026-12-18。
+> 本文件由主进程维护，是所有子进程之间的**信息同步单点**：已锁定的方向、技术栈、约束、禁止事项与开放问题。子进程**不得直接修改本文件**；需要补充/纠错时写入 `synthesis/blueprint/INBOX.md`（追加式），由主进程定期合入本文件并在 `synthesis/blueprint/iteration-log.md` 留痕。最后更新：2026-12-18（fix-patrol-f-r2 补 M-14 收口与 HashCadence 现状注）。
 
 ## 0. 主进程统筹原则
 
@@ -170,7 +170,7 @@
 ## 15. 主进程裁决 · 哈希单源与元素/存档口径（M-14，2026-12-18；依据 R2 E 组 E2-01 与 i1-wbhash 审校）
 
 - **① blake3 单源** = `wb_core::blake3`（i1-wbblake3 `af70113`，官方 105 向量、~900 MiB/s）；`wb_world::hash` 与 `wb_save` 的临时/自写哈希在合并时统一改引 `wb_core::blake3`，删除重复实现（过渡期允许存在但须标注待切换）。
-- **② 哈希纯类型单源** = `wb_api`（`StateHash`/`PartsHash` 等）；**节奏类型单源** = `wb_core::hash::HashCadence`（`wb_save` 重导出；工作区唯一 `HashCadence`）；**实现单源** = `wb_world::hash`（`world_layer_hash`/`LightStateHash`/`StateHashCache`/`HashSchedule`；`wb_save::world_hash` 为唯一对外全图 `world_hash`（`WBH2`），`wb_save::blake3` 已为 `wb_core::blake3` 薄重导出）。`world_hash` 全图默认每 400 tick 或命令驱动、`StateHash` 每 50 tick（M-08-2）。**2026-12-18 晚复核（i1-wbhash `d7f7d78` 已合）**：`wb_world::hash` 已落盘，`wb_save` 不再自建 `HashCadence`；**剩余多源/待切**（open，转派生任务）：① `wb_data` 仍直依赖外部 `blake3 = "=1.8.9"` crate（`wb_data/src/hash.rs` 直接调用，`wb_mod::hash` 经 `wb_data::hash::blake3_32`），待切 `wb_core::blake3` 并删外部依赖；② `wb_world::gen::hash::Hasher256` 仍是生成期草案 256 位哈希（待切 `wb_core::blake3` 并 bump `GEN_VERSION` 重录金值）；③ `wb_narrative::hash` 经 `wb_save::blake3` 薄重导出（同一实现，可择机直引 `wb_core::blake3`）。
+- **② 哈希纯类型单源** = `wb_api`（`StateHash`/`PartsHash` 等）；**节奏类型单源** = `wb_core::hash::HashCadence`（enum：`Every/OnSave/OnCommand/OnCheckpoint`；`wb_api`/`wb_save` 重导出；**规范类型唯一，但 game main `9a12f0e` 仍存 `wb_net/src/hash.rs` 同名异型 `pub struct HashCadence { sync_every, keyframe_every, hash_each_batch }`——D45 C-03 裁删/改名，`fix/patrol-c-r2` `9c0a2bb` 已改名 `NetHashCadence` 未合 main（open，F2-P0-03/H-55）**）；**实现单源** = `wb_world::hash`（`world_layer_hash`/`LightStateHash`/`StateHashCache`/`HashSchedule`；`wb_save::world_hash` 为唯一对外全图 `world_hash`（`WBH2`），`wb_save::blake3` 已为 `wb_core::blake3` 薄重导出）。`world_hash` 全图默认每 400 tick 或命令驱动、`StateHash` 每 50 tick（M-08-2）。**2026-12-18 深夜复核（game main `9a12f0e`：`i1-wbhash` `d7f7d78` + `fix/m14-hash-patrol-c` `c2c985b` 已合）**：M-14 主体已收口——`wb_api` `pub use wb_core::hash::HashCadence`；`wb_save` 重导出；`wb_data` 删除外部 `blake3` 依赖改调 `wb_core::blake3`；`wb_world::gen::hash::Hasher256` 改为 `wb_core::blake3` 增量封装（同 API）并 bump `GEN_VERSION` 2→3 重录金值（地形/气候/群系输出与 2 逐格一致，仅哈希/头变）；`wb_narrative::hash` 直引 `wb_core::blake3`；`wb_mod` 经 `wb_data::hash` 同源。**剩余 open**：`wb_net` 本地同名 `HashCadence` struct（见上；D45 C-03；`fix/patrol-c-r2` 改名 `NetHashCadence` 未合 main）。
 - **③ 18C / HeatSources 存档段**：以 R0 v0.3.2（已落盘，2026-12-18）为准——`HeatSources` → 18C；`ElemChunkRec`/`FieldBlockRec`/`BridgeRec` + `elem_backlog_cursor` 入 18C/`chunks_state`。
 - **④ 19 章 2b 超预算**（64k dense 4.96 ms vs 0.25/0.50 ms）为已知差距：默认活跃元素上限 16k + 分块轮转/欠账 + DEG 降级；64k 仅压力测试，R0 v0.3.2/v0.4 按实测重估预算（暂不改冻结数字，标待裁）。
 - 落点：27 章台账同步登记；相关实现任务（i1-wbhash / i1-wbblake3 / i4-wbsave / 19 章 2b 优化）按此执行。

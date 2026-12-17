@@ -4,7 +4,7 @@
 > 首轮巡检（2026-12-17 晚）：A/B/C/D/E/F/G 七线报告落盘 `synthesis/qa/`（见下表）。本台账按 **H-01…** 编号逐条登记 **P0 / P1** 的转派任务与关闭状态。
 > 状态图例：`OPEN`（未派/待派）｜`FIXING`（已派子进程/在飞 worktree）｜`FIXED`（修复落地，待复验）｜`VERIFIED`（复验通过关闭）｜`WONTFIX`（主进程裁决不做）｜`DEFERRED`（有理由延后并定复检点/到期）。
 > 分诊（D42/D43）：`阻塞可玩`（当轮修；P0 默认）/ `非阻塞`（入 **hardening backlog**，不阻塞可玩节拍）。存量债冻结、新增零容忍（V0 期间只守不增）。
-> 最新 game main 观测：`96a9a4a`（2026-12-17T23:48:25+08:00；2026-12-18 深夜由 steward 刷新；main 高频推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准）。
+> 最新 game main 观测：`9a12f0e`（2026-12-18 深夜，fix-patrol-f-r2 核对：`b0eeaf6` V0-01 wb_api 契约增量 + `9a12f0e` M-14 哈希单源收口已合；未合分支 27；main 高频推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准）。
 > **健康度快照（main-health-check-r1 @46f4fda）**：**绿（核心）** fmt/clippy/test 全绿 1478 passed / 0 failed / 10 ignored、冒烟全过、git 干净、0 冲突标记；**黄（台账）** 台账/报告曾滞后（本轮已补）、真实 driver 仍缺（i6-realdriver 未合）、H-11/H-14 未闭。
 
 ## 0. 首轮巡检总览（A–G）
@@ -105,7 +105,7 @@
 | A | `patrol-a-layering-r2` | `patrol-a-layering-r2-raw.json`（报告在写） | 在跑 | — | 原始度量已落盘（23:33） |
 | D | `patrol-d-stability-r2` | 在跑 | 在跑 | — | — |
 | E | `patrol-e-tests-gates-r2` | 在跑 | 在跑 | — | — |
-| F | `patrol-f-consistency-r2` | 在跑 | 在跑 | — | — |
+| F | `patrol-f-consistency-r2` | `patrol-f-consistency-r2.md` / `-SUMMARY.md`；修复日志 `fix-patrol-f-r2-log.md` | 完成（修复已落盘） | `96a9a4a`→`9a12f0e` | P0=3 / P1=10 / P2=9；首轮 P0×5 → 闭 3/部分 2；首轮 P1×19 → 已修 12/滚动 2/部分 3/仍开 2；文档侧修复见 `fix-patrol-f-r2-log.md` |
 | C | `patrol-c-code-quality-r2` | 在跑 | 在跑 | — | — |
 
 ### r2 新条目（H-42…H-52）
@@ -123,4 +123,10 @@
 | H-50 | G-R2-P1-01/02 | 总账失准（基线/未合数/§7.1 计数）+ 看板滞后（`impl_tasks` 无 V0 行、queue 未登记 v0-12/v0-18、ledger 观测旧） | 非阻塞（管理项） | 本轮 steward：采纳 53 条状态建议、刷新 §0/§7 基线与 §7.1、补 impl_tasks V0 行、queue 在飞/待派、ledger 观测 | FIXED | 本轮落盘 |
 | H-51 | G-R2-P1-05/06 | D43 例外需登记：`content-batch2` 60 物种随 46f4fda 已合（与 D43 仅取 batch1 字面冲突）、`i3-wbnet`（CUT）已合 | 非阻塞 | 在 queue/ledger/GAME_DEV 记录例外（V0 用 batch1；batch2 内容随包入 main 不扩运行时消费）；主进程裁决追认 | FIXED（记录） | 见 queue D43 块与 GAME_DEV §8.7 |
 | H-52 | G-R2-P1-07 | `m1-gen-spinup-preview`/`v0-slice-scenarios` 已合无审校；11 分支待审（部分已审） | 非阻塞 | 审校追认批次（不阻塞合并）；巡检复检 | OPEN | 见 patrol-g r2 §5 |
+| H-53 | F2-P0-01 | D44 `wb_app` 依赖白名单未同步到门禁/工具链（`check_layering.mjs`、`game/scripts/check_deps_gate.sh`、`TOOLCHAIN_DECISIONS.md`）；`feat/i5-first-screen` 合并将触发 P0/CI 红 | 阻塞可玩 | 文档侧已改（`TOOLCHAIN_DECISIONS.md:4,25`、`ARCHITECTURE_LAYERING_GUIDELINES.md:4,18,115`、`CONTRACTS-R0.md:483,1042` §8.5、02 章 `:84`）；脚本/CI 交 e-r2 / CI owner | FIXING（文档已修） | 复验 `check_layering` P0=0（脚本同步后）；见 `fix-patrol-f-r2-log.md` |
+| H-54 | F2-P0-02 | `Chunk` 168 B 裁决（D45 C-15/Q-13）vs game main 实测 `ChunkMeta`=152 B（预算 156 B）/ R0·02·13·PB 156 B 三方冲突 | 阻塞可玩（契约） | 文档侧已加注统一（`CONTRACTS-R0.md:1046` §8.6、`PERF_BUDGET.md:3,28,234,239`、03 章 `:272,937`、02 章 `:209,260`、13 章 `:81`）；裁决值待 `doc-r0-v04-publish`/R0 owner 裁 | OPEN | 见 `fix-patrol-f-r2-log.md` |
+| H-55 | F2-P0-03 | M-14 哈希单源残余重开：`wb_net` 同名异型 `HashCadence` struct（+ `wb_data` 外部 blake3 + `Hasher256`） | 阻塞可玩 | **m14 收口已合 main `9a12f0e`**（`wb_api` 重导出 `HashCadence`、`wb_data`→`wb_core::blake3`、`Hasher256`→blake3、`GEN_VERSION` 3、`wb_narrative` 直引）；`wb_net` 副本改名 `NetHashCadence` 在 `fix/patrol-c-r2`（`9c0a2bb` 未合）；文档已改（`SHARED_CONTEXT.md:173`、`arch-layering-u38.md:5,26`、`CONTRACTS-R0.md` §8.6） | FIXING（部分已修） | 待 `fix/patrol-c-r2` 合入后关闭 |
+| H-56 | F2-P1-01…10 | GAME_DEV 基线/状态列/§7.2–7.3 旧表、game 入口文档 I0、v0.3.2 实现承接、I-07/08/09 余章、看板/queue/impl_tasks 滚动、草案状态句式、TOOLCHAIN 快照、PB 候选对照、verify_all 覆盖、CSV 枚举 | 非阻塞（文档/门禁） | 文档侧已修：GAME_DEV（§0/§7/F-28/85/125/134/145/223/256/T-next-02/NFR-24）、13/16/18/22/26/27/00 章、TOOLCHAIN、PB §0.4、IDEAS_REGISTRY；game README、steward/scripts 项交 owner（跳过） | FIXING（文档已修） | 见 `fix-patrol-f-r2-log.md` |
+| H-57 | F2-P2-01…09 | 内容口径（9 类灾害/51 vs 52/lore 14 条）、V04 双轨编号、27 T250/K2-62、00 字数、themes/20 GAP-P20、v0.4 草案/backlog 快照头等 | 非阻塞 | 文档侧已修；steward（tasks.csv/queue）、scripts、game 分支项跳过 | FIXING（文档已修） | 见 `fix-patrol-f-r2-log.md` |
 | 2026-12-18 深夜 r2 | rsteward：H-14 → FIXED（1f5be7e CI fix）；登记 r2 轮开始（B/G 完成；A/D/E/F/C 在跑）+ r2 新条目 H-42…H-52；采纳 patrol-g-r2 53 条状态建议并刷新总账/基线；新建 HB↔H 映射 `synthesis/qa/hardening-ledger-map.md` |
+| 2026-12-18 深夜 | `fix-patrol-f-r2`：F 线 r2 修复（P0×3/P1×10/P2×9 逐条核对，文档侧修复/加注；m14 已合 `9a12f0e` 登记收口）；新增 H-53…H-57；见 `synthesis/qa/fix-patrol-f-r2-log.md` |

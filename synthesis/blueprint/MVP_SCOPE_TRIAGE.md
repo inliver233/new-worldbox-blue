@@ -2,7 +2,7 @@
 
 > 任务：`mvp-scope-triage`（产品/规划子进程，U42 敏捷 MVP 化 / U40 可玩优先 / D42）｜日期：2026-12-18｜性质：**决策支持稿**（不改写 owner 文档；`GAME_DEV_REQUIREMENTS.md` 的标签回填只写在 §1.9「待回填」节，由 `game-dev-requirements` 子进程合入）。
 > 只读依据：`synthesis/blueprint/GAME_DEV_REQUIREMENTS.md` v2.2（v2.0 362 条 → v2.2 372 条）、`V0_PLAYABLE_SLICE.md`（V0-P01…P18 / V0-00…V0-18 / M9 出口）、`FHE_ONBOARDING_SPEC.md`（FHE-S1…S5 / FHE-T01…T20 / ONB-01…12）、`synthesis/qa/patrol-g-requirements-r1.md`（P0×8/P1×10/P2×6）、`synthesis/qa/arch-layering-u38.md`（P0×6/P1×14/P2×9）、`synthesis/qa/patrol-b-api-interfaces-r1.md`（P0×4/P1×11/P2×12）、`patrol-c/d/e/f` 摘要、`workspace/state/queue.md`（D42 敏捷协议）、`synthesis/ops/game_merge_status.md`（滞后，已以 `git log main` 复核）、`workspace/state/impl_tasks.csv`、`synthesis/ideas/I-01…I-09/verdict.md`、`game` 仓库 `main` 与 `game-worktrees/` 只读状态（2026-12-18 快照：main `1a8754d`）。
-> 快照口径：`game` main = `1a8754d`（`merge(I6): SeedShare v2`，前一条 `01bcad4` patrol-D P0 修复；再往前 `f888a23` timeline、`d7f7d78` wbhash、`6164961` poli、`899a1f5` wbmod、`4d45329` story、`a74f142` ai、`5bc164b` audio、`4122a55` wbrender、`d422a0c` wbedit、`7ccccd7` blake3、`5e37b6e` wbdata）。分支头会继续前进，合并前以最新头复核。未读 `repos/`。
+> 快照口径：`game` main = `1a8754d`（**历史快照；2026-12-18 深夜已至 `9a12f0e`，现行以 `git log -1 main` 为准**）（`merge(I6): SeedShare v2`，前一条 `01bcad4` patrol-D P0 修复；再往前 `f888a23` timeline、`d7f7d78` wbhash、`6164961` poli、`899a1f5` wbmod、`4d45329` story、`a74f142` ai、`5bc164b` audio、`4122a55` wbrender、`d422a0c` wbedit、`7ccccd7` blake3、`5e37b6e` wbdata）。分支头会继续前进，合并前以最新头复核。未读 `repos/`。
 
 ---
 

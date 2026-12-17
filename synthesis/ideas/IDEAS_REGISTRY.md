@@ -14,4 +14,4 @@
 | I-08 | **演化实验室**：生态观察台（P0）与条件实验档（P1）/物种铸造器（P2 延后门控）。 | 观察与对照实验玩法，提升生态系统的可理解性与可玩性。 | 与主线 `world_hash` 隔离、实验档闭集参数、UI 工作量。 | 04,10,11,20,26 | **adopted_B_staged**（B 分阶段 / 观察台；见 `I-08-evolution-lab/verdict.md`） |
 | I-09 | **可编程竞技场（PROGRESS）**：闭集规则 DSL 的编程对抗/观战/本地 ELO。 | UGC 与竞技玩法外延；复用 `wb_core::blake3` 与确定性内核。 | 主线污染、wasm 沙箱、范围膨胀、赛季/在线运维。 | 23,05,26,27 | **adopted_partial_v2_gated**（不进 V1 主线；P0 离线 spike 不排主线，P1 五道门控通过后才进 V2 候选；C wasm 延后；在线/赛季驳回；见 `I-09-arena-programming/verdict.md`） |
 
-> 状态：open → exploring → debating → adopted / deferred / rejected。裁决回填记录：`synthesis/qa/apply-ideas-verdicts-log.md`、`apply-ideas-verdicts-i07-i08-log.md`（I-09 批次进行中）。
+> 状态：open → exploring → debating → adopted / deferred / rejected。裁决回填记录：`synthesis/qa/apply-ideas-verdicts-log.md`、`apply-ideas-verdicts-i07-i08-log.md`、`apply-ideas-verdicts-i09-log.md`（I-09 已落盘；9/9 行与 `ideas.json` 同步）。

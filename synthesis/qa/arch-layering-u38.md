@@ -2,6 +2,7 @@
 
 > **任务**：`arch-layering-u38`（U38/D38：游戏性/画面/代码规范质量与拓展性/结构清晰/模块设计合理/分层合理/便于后期大量更新修改/UI 模块与接口可维护可替换更新；U39/D39：常设架构/健康度巡检首轮基线）。
 > **审计对象**：`E:/新worldbox项目调查/game` 仓库 `main`；**审计快照 commit `d422a0c`**（2026-12-17 21:30 +0800，`merge(I1): wb_world::edit ...`）。审计期间 `main` 持续前进（`e557e4f` → `5e37b6e` wb_data → `7ccccd7` wb_core BLAKE3 → `4122a55` wb_render+wb_app → `ec15ce0` wb_narrative → `5bc164b` wb_render::audio → `a74f142` wb_sim::ai → `4d45329` wb_sim::story → `d422a0c` wb_world::edit），本文所有行号/度量以 `d422a0c` 为准；如后续合并导致数字变化，以复检脚本复跑结果为准。
+> **M-14 回改注（2026-12-18，D45 C-03 / fix-patrol-f-r2）**：本报告所述「`wb_api` 收拢 `HashCadence`」表述以 M-14 为准回改——规范类型为 `wb_core::hash::HashCadence`（enum：`Every/OnSave/OnCommand/OnCheckpoint`），`wb_api`/`wb_save` 仅 `pub use` 重导出；`wb_net` 本地同名 `HashCadence` struct 须删除或改名（`fix/patrol-c-r2` `9c0a2bb` 已改名 `NetHashCadence`，未合 main）；M-14 收口（`wb_data`→`wb_core::blake3`、`Hasher256`→blake3 + `GEN_VERSION=3`、`wb_api` 重导出）已随 game main `9a12f0e` 合入（2026-12-18）。本报告其余度量仍为 `d422a0c` 历史快照。
 > **只读声明**：本审校未改任何源码、未建 worktree、未执行 git 写操作；仅运行 `cargo metadata --no-deps`、`git log/show/grep/ls-tree`（只读）与 `grep/python` 只读统计。
 > **权威依据**：`参考项目/synthesis/blueprint/CONTRACTS-R0.md` v0.3.1（盘上当前版本；v0.3.2 条目以主进程 `apply-master-rulings-r2` 与 M-14 为准）、`SHARED_CONTEXT.md` §9–§15、`GAME_DEV_REQUIREMENTS.md` §6 NFR/ARCH、`synthesis/ops/ARCH_HEALTH_PATROL.md`、`game/docs/{ARCHITECTURE,DEV_STANDARDS,TESTING}.md`、各 `game/docs/I*_REPORT.md`、草案 `00/01/02/03/04/11/26` 章。
 
@@ -22,7 +23,7 @@
 
 **最重要的 3 条整改建议**：
 1. **先立组合根与真接口（P0-1）**：在 `wb_sim` 建 `Simulation`（持有 `WorldMap`+`EditState`+`Scheduler`+`CommandQueue`+`LifeState`+`EconState`+`AiState` 等）并实现 `wb_api::{ViewSource, SaveSectionProvider, PowerHandler, SnapshotSource, HookHost}`；把 `wb_headless::SimDriver` 上移至 `wb_api`（或 `wb_sim::SimControl`），`wb_headless` 与 `wb_app` 都只通过同一契约驱动内核；`DemoWorld`/`ToyDriver` 降级为 `examples/` 或 `feature = "fixtures"`。
-2. **哈希与共享类型单源（P0-2/P0-3/P0-4）**：按 M-14 收口——`wb_core::blake3` 唯一哈希实现；`wb_api` 收拢 `StateHash/PartsHash/HashCadence/FirstDivergence` 与 `Cell/Layer(六层)/Phase/Q12/Intent` 单一类型；`wb_world::hash` 唯一 `world_hash` 实现；`wb_save` 只引用并删除自建 `blake3`/`HashCadence`/`FirstDivergence`/`world_hash`；`wb_data` 去掉 `blake3` crate 直依赖改 `wb_core::blake3`；`wb_sim::ai` 删除平行 DSL 改用 `wb_data::dsl` + `wb_api::Intent`。须在合并 `feat/i1-wbhash`、`feat/i3-wbnet` 前完成，否则金值与存档格式会二次返工。
+2. **哈希与共享类型单源（P0-2/P0-3/P0-4）**：按 M-14 收口——`wb_core::blake3` 唯一哈希实现；`wb_api` 收拢/重导出 `StateHash/PartsHash/HashCadence/FirstDivergence`（`HashCadence` 规范类型在 `wb_core::hash`，`wb_api` 仅 `pub use`）与 `Cell/Layer(六层)/Phase/Q12/Intent` 单一类型；`wb_world::hash` 唯一 `world_hash` 实现；`wb_save` 只引用并删除自建 `blake3`/`HashCadence`/`FirstDivergence`/`world_hash`；`wb_data` 去掉 `blake3` crate 直依赖改 `wb_core::blake3`；`wb_sim::ai` 删除平行 DSL 改用 `wb_data::dsl` + `wb_api::Intent`。须在合并 `feat/i1-wbhash`、`feat/i3-wbnet` 前完成，否则金值与存档格式会二次返工。
 3. **UI 边界先行（P0-6）**：在第一张真实页面（UI-SCR-01/02/04）开工前，先落 `wb_app::ui` 骨架：`UiState`（纯视图状态，不入档/不入哈希）+ 只读 `ViewModel` + `UiAction → wb_api::Command` 的唯一写通道 + `UiBackend` trait + `ScreenRegistry/PanelRegistry/WidgetRegistry`；`wb_render::ui` 只保留渲染侧布局/文本度量常量，不承载屏幕逻辑。
 
 ---

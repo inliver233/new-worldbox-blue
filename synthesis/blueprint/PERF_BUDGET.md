@@ -1,6 +1,6 @@
 # 《新世界盒》性能预算书（PERF_BUDGET）——实测驱动 · R1 统一引用
 
-> 版本：v1.2（2026-12-18；**在 v1.1 基础上追加 §8 新原型实测对照节（EV-P36…EV-P87，13 个原型）并把 §2.5 索引补到 EV-P87；不改任何预算数字**）｜定位：蓝图 R1 各章引用性能数字与预算口径的**统一入口**；三层分工（R0 v0.3.2 §C-04）：**预算数字的唯一权威是 `CONTRACTS-R0.md` v0.3.2 §C-04**；本文件（与 `evidence-ledger.md` 的 EV-P）是**实测依据与修订底稿**；13 章是执行引用与分频注册表 owner（C-16/C-11），不再自称“性能预算总表唯一来源”（本文件 §3.3 起只引用 `〔R0:C-04/…〕`，不复制改写）。
+> 版本：v1.2（2026-12-18；**在 v1.1 基础上追加 §8 新原型实测对照节（EV-P36…EV-P87，13 个原型）并把 §2.5 索引补到 EV-P87；不改任何预算数字；**v1.2 注（2026-12-18 fix-patrol-f-r2）：新增 §0.4「R0 v0.4 候选预算（R-1…R-9/D45）与现行冻结值对照」，不升版本、不改数字**）｜定位：蓝图 R1 各章引用性能数字与预算口径的**统一入口**；三层分工（R0 v0.3.2 §C-04）：**预算数字的唯一权威是 `CONTRACTS-R0.md` v0.3.2 §C-04**；本文件（与 `evidence-ledger.md` 的 EV-P）是**实测依据与修订底稿**；13 章是执行引用与分频注册表 owner（C-16/C-11），不再自称“性能预算总表唯一来源”（本文件 §3.3 起只引用 `〔R0:C-04/…〕`，不复制改写）。
 > 上游依据：`synthesis/blueprint/prototype-results.md`（十八节：sim-core / script-bench / content-schema / render-demo / pixelfx 已登记 EV-P01…P35；mini-sim-demo / save-bench / path-bench / weather-elem / ai-bench / economy-bench / lod-catchup / worldgen-bench / render-demo 扩展 / artqa-pipeline / net-loopback / ecosystem-bench / multiscale-pyramid 已在台账 v1.3 登记为 EV-P36…P87，下称 PR）与 10 份独立分卷 `prototype-results-{save,weather-elem,ai,economy,worldgen,lod,net,render-ext,ecosystem,multiscale}.md`、各原型 `results/` 原始日志、`synthesis/blueprint/evidence-ledger.md` v1.3（数字唯一真源，EV-P01…P87 在 §7.2/§7.2.6）、`synthesis/blueprint/CONTRACTS-R0.md` v0.2（C-04 预算/门禁/降级权威）、`synthesis/blueprint/ext-research-pixelfx.md`（下称 X-PX）、`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-01…C-04）、`synthesis/blueprint/SHARED_CONTEXT.md` §5–§7、`research-worldgen-climate-gridphysics.md`（R-WG）、`research-sim-ai-pathfinding-perf.md`（R-SA）、`ext-research-sim-foundations.md`（ER-SF）、`ext-research-rendering-animation.md`（ER-RA）、`themes/11-performance-parallel-gpu.md`（T11）、草案 `13-性能工程与基准.md`（《13》）/`02`/`03`/`04`/`05`。
 > **状态声明（v1.2）**：`prototype/sim-core`（EV-P01…P16）、`prototype/render-demo`（EV-P17…P24）、`prototype/script-bench`（EV-P25…P28）、`prototype/content-schema`（EV-P29…P32）、`prototype/pixelfx`（EV-P33…P35）已完整运行并落盘 PR 与台账 v1.2；**v1.3 台账（2026-12-18）新增登记 EV-P36…EV-P87**（path-bench P36–P40、weather-elem P41–P45、save P46–P49、ai P50–P55、economy P56–P60、worldgen P61–P64、lod-catchup P65–P67、net-loopback P68–P70、artqa P71–P73、render-demo 扩展 P74–P78、mini-sim P79–P81、ecosystem P82–P84、multiscale-pyramid P85–P87），**真源以台账 §7.2.6 为准，本文件 §8 只做对照/索引、不复制预算数字**；`wb_headless bench` 骨架已合（CLI `bench` + `ToyDriver` 占位，非生产指标）；真实 driver/整机基线待产（GAP-P18，预留 EV-P88+）。凡未实测项一律写 `[待实测]`，推算写 `[推算]`，推断写 `[推断]`；所有原型数字标 `[原型未迁移]`（DR-06），不是目标机保证或验收阈值。
 
@@ -24,6 +24,21 @@
 4. 原型中带 `[波动]` 的项（三次最大相对波动 > 20%）只按量级使用，不得写进验收阈值；正式基线须在空闲机器上按《13》§12 复测。
 5. 预算分两类：**逻辑预算 = 固定工作量**（活跃块数、元素格数、A* 扩展节点数、请求条数），墙钟预算（4 ms/步等）只做遥测与展示层守卫（T11 冲突 5；INBOX 2026-12-17T19:10 theme-11）。
 6. **不得复制改写预算数字**：阶段/档位预算一律引用 `〔R0:C-04/STG-* / TIER-* / MEM-* / RENDER-* / GATE-*〕`；本文件 §3.3 的旧 v1.0 9 步数字全部 `deprecated (R0 v0.2)`，仅保留 PB 小节/修订编号供旧引用解析，禁止再引用其数值。
+
+### 0.4 R0 v0.4 候选预算（R-1…R-9/D45）与现行冻结值对照（2026-12-18 增补，不改预算数字）
+
+> 现行权威仍为 `CONTRACTS-R0.md` v0.3.2 §C-04（冻结值）；下表右列为 `CONTRACTS-R0.md` §8.2 `V04-R1…R9` / D45 已裁候选（待 v0.4 发布才生效）。引用候选须写「R0 v0.4 候选（未冻结）」。
+
+| 项 | v0.3.2 冻结值 | v0.4 候选（D45 已裁·待发布） |
+|---|---|---|
+| `ENV-02` 活跃元素/粗格 | 1024² 64k/tick、粗格 16k/tick | `V04-R1`：8k–12k/tick（`elem_backlog` 轮转）；粗格 ~6k 或 `ENV-04` 放宽 0.25–0.30 ms |
+| `BUD-GEN` | 1024² ≤300 ms（8T ≤100） | `V04-R2`：1T ≤550 / 8T ≤250 ms；512² ≤130/≤65；2048² ≤2300/≤1000；rehydro ≤250 ms |
+| `STG-7` 生态 | 0.30 ms 峰值（含于 Cycle） | `V04-R3`：独立子预算 ECOLOGY ≤0.35 / VEG(+GRAZE) ≤0.25 / CLIMATE·NPP ≤0.30（合计 0.9–1.0 ms）+ 慢层 40 tick 分 8 片 + NPP 2.5–3 ms/季 |
+| `STG-4U` 4u 子项 | 4u 合计 0.30 ms | `V04-R4`：效用 ≤0.06 + 规则 ≤0.08 + JobClaim ≤0.16；4096 规则 ≤~1600 查询/tick |
+| `PATH-01` 路径 | `ASTAR 384/512/2048`；`SLICE=64`；`MAX_PENDING=4096` | `V04-R5`：`ASTAR_SHORT_BUDGET` 512；`PATH_EXPANSIONS_PER_TICK=2048`；`PATH_SLICES_PER_TICK=32`；流场 1 片/tick |
+| `MEM-05` 块元数据 | 156 B/块（名义） | `C-15/Q-13`（`V04-55`）：168 B/块（旧 156 名义）；**game main `9a12f0e` 实测 `ChunkMeta`=152 B（≤156 B 预算，`Chunk`=16,536 B）→ 与候选 168 B 冲突待裁（H-53/F2-P0-02）** |
+
+**候选不改变现行验收口径**：`GATE-09/10/11` 仍按 v0.3.2 冻结值；候选数值仅用于 v0.4 发布前对照与 03/04/13 章回写准备。完整条目见 `CONTRACTS-R0.md` §8.2 与 `master-rulings-r0-v04.md`。
 
 ---
 
@@ -216,11 +231,12 @@
 ### 3.1 内存预算（按 A-01/A-02 修正后的分层口径）
 口径来自 `research-worldgen-climate-gridphysics.md` §1.1.2–1.1.5、§2.2 与 `CONFLICT_ADJUDICATION.md` A-01/A-02：**每格 16 B 只是“热层”**（`biome u8 + elev i16 + water u8 + moist u8 + temp i8 + veg u8 + tree u8 + owner u32 + flags u8 + flow_dir u8 + resource u8 + state u8` = 16 B，`state` 为火/冰唯一权威，`rsv` 已删）；`grazed/recover`（2 B/格最坏）、元素层 `ElemChunk`（4.125 B/格，仅分配块，A-02 记 4 B/格）、领土层（5 B/格，仅有聚落块）在**暖层**按块可选分配；`ClimateGrid`（`C=clamp(size/4,128,256)`，9 B/粗格）、`AirField/HeatField`（粗格 CELL=4，双缓冲）、`shadow`（1 B/格派生，不存档）、`NPP` 属**冷层/派生缓存**。
 
-| 尺寸 | 格数 n | chunk 数（32×32） | 热层 16 B/格 | 块元数据 156 B/块 | 暖层最坏 grazed+recover 2 B/格 | 元素层最坏 4 B/格（仅分配块） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 ClimateGrid | 典型稳态合计（R-WG） | 全暖层最坏合计（本稿加总） | 《13》§1.3 稳态内存上限 |
+| 尺寸 | 格数 n | chunk 数（32×32） | 热层 16 B/格 | 块元数据 156 B/块（名义；main 实测 152 B；v0.4 候选 168 B 待裁） | 暖层最坏 grazed+recover 2 B/格 | 元素层最坏 4 B/格（仅分配块） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 ClimateGrid | 典型稳态合计（R-WG） | 全暖层最坏合计（本稿加总） | 《13》§1.3 稳态内存上限 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **512²** | 262,144 | **256**（16×16） | **4 MiB** | 39 KiB | 0.5 MiB | 1 MiB | 128²×12 B×2×2 ≈ **0.75 MiB** | 128²×9 B ≈ 144 KiB | ≈ 5–6 MiB | ≈ 6.4 MiB | ≤ 192 MiB（小档） |
 | **1024²** | 1,048,576 | **1,024**（32×32） | **16 MiB** | 156 KiB | 2 MiB | 4 MiB | 256²×12 B×2×2 ≈ **3 MiB** | 256²×9 B ≈ 576 KiB | ≈ 18–22 MiB | ≈ 25.8 MiB | ≤ 512 MiB（默认档） |
 | **2048²** | 4,194,304 | **4,096**（64×64） | **64 MiB** | 625 KiB | 8 MiB | 16 MiB | 512²×12 B×2×2 ≈ **12 MiB** | 256²×9 B ≈ 576 KiB | ≈ 72–90 MiB | ≈ 101 MiB | ≤ 1 GiB（大档）/ ≤ 2 GiB（压力档） |
+- **块元数据口径（2026-12-18 核对，fix-patrol-f-r2）**：v0.3.2 `C-04/MEM-05` 156 B/块为名义预算；v0.4 候选（D45 C-15/Q-13、`V04-55`）拟改 **168 B/块**（注旧 156 B 名义）；game main `9a12f0e` 实测 `ChunkMeta`=**152 B**（≤156 B 预算；`Chunk`=16 KiB+152 B=16,536 B，编译期断言 `size_of::<ChunkMeta>()==152`）→ 168 B 与代码 152 B 冲突待 R0 owner 裁（H-53/F2-P0-02）；本表 156 KiB@1024² 为名义值，按 152 B 实测为 152 KiB（2048² 608 KiB）。
 
 - **口径纠正**：旧《13》“16 B/格、2048² 64 MiB”只覆盖热层；按 A-01，2048² 热层 64 MiB + 暖层最坏 8+16 MiB + 粗格场 12 MiB ≈ 101 MiB 上限（典型 72–90 MiB），仍远低于 1 GiB 上限。领土暖层 5 B/格仅在聚落块分配（全图铺满才 +20 MiB @2048²，实际不会）。元素层典型 <5%（<0.8 MiB @2048²），最坏值假设全图铺满（R-WG §1.1.5 注）。
 - **生成期临时内存**（草案 03 §2.2、R-WG §2.2）：峰值 20 B/格（512² ≈5 MiB、1024² ≈20 MiB、2048² ≈80 MiB），分阶段释放，不入稳态。

@@ -3,7 +3,7 @@
 > **任务**：`hardening-backlog-extraction`（对应 U39/D39 巡检制度化、U42/D42 敏捷 MVP 化：非阻塞 P1/P2/open/技术债/增强项统一入 hardening backlog，不阻塞 V0 可玩节拍，V0 后 1–2 轮集中还债）。
 > **性质**：决策支持账本（只读汇总；不改任何源码/契约/需求正文）；与 `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`（H-xx 阻塞/非阻塞分诊）互补——台账管「阻塞可玩 P0/P1 转派与关闭」，本账本管「非阻塞存量债 + 增强项」的统一编号、去重、分波与验收。
 > **输入范围**：首轮巡检 A/B/C/D/E/F/G 七线报告（`synthesis/qa/`）、`ARCH_HEALTH_PATROL_LEDGER.md`（H-01…H-36）、`MVP_SCOPE_TRIAGE.md` §3/§4/§5、`synthesis/qa/impl-review-*.md`（重点：已合入 main 分支的遗留 P1/P2）、`fix-r2-*-log.md`（SKIPPED/DEFERRED）、`content-review-abilities-effects.md` §11、`prototype-results*.md`（`[原型未迁移]`/open）、`CONTRACTS-R0.md` v0.3.2 + §8 v0.4 候选、`GAME_DEV_REQUIREMENTS.md` §7/§8.7、`workspace/state/queue.md`、`V0_PLAYABLE_SLICE.md`、`game` 仓 `main` 只读快照。
-> **快照口径**：`game` main = `b574f0c`（2026-12-18 深夜，`merge(I3): wb_net …`）；`docs` 仓 `synthesis/` 截至同日巡检/修复批次之后；行号/计数如无特别说明来自各线报告（各自快照 SHA 见报告头），合并高频推进后以复跑 `check_layering.mjs --json` 为准。
+> **快照口径**：`game` main = `b574f0c`（2026-12-18 深夜，`merge(I3): wb_net …`；**历史快照——2026-12-18 更晚已至 `9a12f0e`，现行以 `git log -1 main` 为准**）；`docs` 仓 `synthesis/` 截至同日巡检/修复批次之后；行号/计数如无特别说明来自各线报告（各自快照 SHA 见报告头），合并高频推进后以复跑 `check_layering.mjs --json` 为准。
 > **状态图例**：`OPEN`（未派）｜`IN-FLIGHT`（已有在飞任务/分支/修复合入待复验）｜`OVERLAP`（与在飞任务重叠，可能合并即关闭）｜`FROZEN`（D43 冻结，仅保留内核/不扩）｜`CLOSED/FAKE`（假债务，已被后续合并/修复关闭）。
 > **维护规则**：新增条目只增不改编号；关闭须附 commit/证据；每轮 `check_layering.mjs --compare` 与复检巡检时更新状态列。
 

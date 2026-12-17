@@ -1,7 +1,7 @@
 # 工具 / 依赖 / 版本 / 许可选型权威清单（TOOLCHAIN_DECISIONS）
 
 > **版本**：v1.0（2026-12-18）。**性质**：汇总性权威清单，供 `game/docs/DEV_STANDARDS.md`、`game/.github/workflows/ci.yml`、I2–I6 实现任务书与蓝图 02/13 章引用。**不新增决策**：每行“决策”只复述已落盘契约/调研/裁决（`CONTRACTS-R0.md` v0.3、`AUDIO_PLAN.md`、`ART_CONTENT_PIPELINE_PLAN.md`、`ext-research-*.md`、`prototype/*`、`SHARED_CONTEXT.md` §9 M-01…M-06）的结论；与 R0 冲突时以 R0 为准。
-> **数据访问日**：2026-12-17（各外部调研 crates.io/GitHub 抓取日；本清单未新增联网核查）。**当前仓库事实（2026-12-18 晚刷新，main `f888a23`）**：`game` main 已是 **13 个 active crate**（`wb_script` 保留不建）、`rust-toolchain.toml` 钉 `channel = "1.100.1"`；第三方依赖已按授予表引入：`wb_data` = `serde =1.0.230` / `ron =0.12.3` / `blake3 =1.8.9`，`wb_mod` = `serde` / `ron`，`wb_app` = `bevy =0.20.1`（optional feature `bevy_view`，默认关；根 `Cargo.toml [workspace.dependencies]`）；其余 crate（wb_core/wb_api/wb_path/wb_world/wb_sim/wb_save/wb_headless/wb_render/wb_net/wb_narrative）仍零第三方。`CONTRACTS-R0.md` §3.1“允许依赖”是白名单上限；下文 §2 授予表中的“拟引入/条件采纳”为**历史原文**，现状以本行与各 crate `Cargo.toml` 为准。
+> **数据访问日**：2026-12-17（各外部调研 crates.io/GitHub 抓取日；本清单未新增联网核查）。**当前仓库事实（2026-12-18 深夜刷新，main `9a12f0e`；fix-patrol-f-r2）**：`game` main 已是 **13 个 active crate**（`wb_script` 保留不建）、`rust-toolchain.toml` 钉 `channel = "1.100.1"`；第三方依赖已按授予表引入：`wb_data` = `serde =1.0.230` / `ron =0.12.3`，`wb_mod` = `serde` / `ron`，`wb_app` = `bevy =0.20.1`（optional feature `bevy_view`，默认关；根 `Cargo.toml [workspace.dependencies]`）；**M-14 收口（`9a12f0e`）：哈希统一走自实现 `wb_core::blake3`，不再引入第三方 `blake3` crate（`wb_data` 外部依赖已删）**；其余 crate（wb_core/wb_api/wb_path/wb_world/wb_sim/wb_save/wb_headless/wb_render/wb_net/wb_narrative）仍零第三方。`CONTRACTS-R0.md` §3.1“允许依赖”是白名单上限；下文 §2 授予表中的“拟引入/条件采纳”为**历史原文**，现状以本行与各 crate `Cargo.toml` 为准。
 > **状态戳**：`[已落盘]`＝版本/许可已在落盘调研或原型 Cargo.lock 中出现；`[待验证]`＝调研未核或未实测；`[未落盘]`＝对应调研文件尚未产出（见 Q-TC-16）。**未核查项不编造版本/许可**。
 > **编号**：本清单新增 `Q-TC-01…Q-TC-18`（§5）；引用既有编号 `DT-*`（`ext-research-deterministic-testing-tooling.md`）、`RD-*`（`ext-research-rendering-animation.md`）、`SF-*`（`ext-research-sim-foundations.md`）、`AP-*`（`ext-research-ai-pixel-art-2d-presentation.md`）、`PF-*`（`ext-research-pixelfx.md`）、`GM-*`（`ext-research-oss-game-mods.md`）、`AT-*`/`APK-*`/`TOL-*`/`FNT-*`、`AU-*`/`Q-AU-*`、`D-ART-*`、`C-03/CRATE-*`/`BEVY-01`/`ENV-01`/`GATE-*`。
 
@@ -22,7 +22,7 @@
 | `wb_save` | L3 | **零第三方**（仅 `wb_core`） | `serde 1.0.230`、`blake3 1.8.9`、`crc32fast 1.5.6`、`zstd 0.14.5`/`lz4_flex 0.14.2`（可选 feature）、`twox-hash 2.1.5`（或 `xxhash-rust 0.8.21`）、`thiserror 2.0.21`；可选 `postcard 1.2.0`；**禁 `bincode`、`bevy_*`、`wb_sim` 实现** | `C-03/CRATE-10`；`SF-11`；`DT-17/37` |
 | `wb_mod` | L2 | 占位（零第三方） | `serde`、`ron =0.12.3`、`serde_ignored`、`serde_path_to_error`、`thiserror` | `C-03/CRATE-07`；`DT-38`；`GM-11/12/16` |
 | `wb_render` | L2 | 占位（零第三方） | `wb_core`、`wb_api`；`bevy =0.20.1`（`default-features=false`，features 子集；**禁 `audio`/`dev`/`file_watcher`**）；`wgpu` 仅经 Bevy 重导出，**不直接依赖**；dev 可选 `bevy_egui`/`bevy-inspector-egui`/`puffin_egui`（`dev_panel` feature） | `C-03/CRATE-08`、`BEVY-01`；`RD-01`；`DT-24/32` |
-| `wb_app` | L4 | 占位（零第三方） | 内部：`wb_core/wb_api/wb_sim/wb_save/wb_render`（feature 可选 `wb_mod/wb_net/wb_narrative`）；`bevy =0.20.1`、`bevy_kira_audio =0.27.1`（I5/I6，`[待验证]`）、`crossbeam-channel 0.5.17`、`arc-swap 1.9.5`、`tracing 0.1.45`；dev：`bevy_egui 0.43.2`、`bevy-inspector-egui 0.38.0`、`puffin_egui 0.30.0`、`bevy_aseprite_ultra 0.10.0`、`image 0.25.10`/`png 0.18.1`、`insta 1.49.0` | `C-03/CRATE-13`；`AUDIO_PLAN.md` §1.3；`DT-32/42` |
+| `wb_app` | L4 | 占位（零第三方） | 内部：`wb_core/wb_api/wb_sim/wb_save/wb_render`（**D44 裁决增 `wb_world/wb_data/wb_path/wb_headless`**；feature 可选 `wb_mod/wb_net/wb_narrative`）；`bevy =0.20.1`、`bevy_kira_audio =0.27.1`（I5/I6，`[待验证]`）、`crossbeam-channel 0.5.17`、`arc-swap 1.9.5`、`tracing 0.1.45`；dev：`bevy_egui 0.43.2`、`bevy-inspector-egui 0.38.0`、`puffin_egui 0.30.0`、`bevy_aseprite_ultra 0.10.0`、`image 0.25.10`/`png 0.18.1`、`insta 1.49.0` | `C-03/CRATE-13`；`AUDIO_PLAN.md` §1.3；`DT-32/42` |
 | `wb_headless` | L4 | **零第三方**（占位） | `serde_json 1.0.157`（仅 bench JSON）、`memory-stats 1.2.0`、`tracing 0.1.45`/`tracing-chrome 0.7.2`（可选）、`thiserror 2.0.21`；dev：`assert_cmd 2.2.2`/`predicates 3.1.4`/`insta`/`proptest`；**禁 `bevy_*`/`wgpu`/`wb_render`/`wb_app`/`wb_script`** | `C-03/CRATE-14`；`DT-20/47` |
 | `wb_net` / `wb_narrative` | L3 | 占位（零第三方） | 仅 `wb_core`/`wb_api`/`wb_save`；`wb_narrative` 可加 `serde`/`serde_json`/`blake3`/`thiserror`，默认 feature 关闭；LLM 栈见 §1.K | `C-03/CRATE-11/12`；`research-multiplayer-mod-llm.md` |
 | `wb_script` | — | **保留名，不创建** | —（不得出现在任何依赖树；CI `deps` 门禁已覆盖） | `C-03/CRATE-06`；I-01 裁决 B；`GATE-13` |
@@ -80,7 +80,7 @@
 | `libm` | `=0.2.16` | MIT | 确定性超越函数 | `wb_core`/`wb_world` 生成期仅必须时（I3） | 条件采纳 | `SF-13`；`C-03/ENV-01` | 优先 1024 项查表/整数定点；若用必须钉版本并加跨平台向量测试 |
 | `thiserror` | 2.0.21 | MIT OR Apache-2.0 `[待验证]`（调研未逐项列许可） | 库错误枚举 | 各库 crate（I2+） | 条件采纳 | `SF-11`；`DEV_STANDARDS.md` §6 | 当前零第三方；引入须扩展 R0 允许列与 CI 白名单 |
 | `anyhow` | 版本 `[待验证]`（已落盘调研未给版本） | MIT OR Apache-2.0 `[待验证]` | 应用边界错误汇总 | `wb_headless`/`wb_app`（可选） | 条件采纳 | `DEV_STANDARDS.md` §6 | 仅应用边界；库 crate 不用 |
-| `blake3` | `=1.8.9` | CC0-1.0 OR Apache-2.0 | 全量/内容/世界/整档哈希 | `wb_core`（`Digest32` 包装）、`wb_save` / I3–I4 | 条件采纳 | `DT-17`；`SF-11`；`DEV_STANDARDS.md` §4.5 | `[已落盘]` I1 报告 O-16：尚未引入，`Digest32` 占位；引入待依赖评审 |
+| `blake3` | `=1.8.9` | CC0-1.0 OR Apache-2.0 | 全量/内容/世界/整档哈希 | `wb_core`（`Digest32` 包装）、`wb_save` / I3–I4 | 条件采纳 | `DT-17`；`SF-11`；`DEV_STANDARDS.md` §4.5 | `[已落盘]` I1 报告 O-16：尚未引入，`Digest32` 占位；**2026-12-18 复核：M-14 收口后采用自实现 `wb_core::blake3`，未引入外部 `blake3` crate** |
 | `twox-hash`（XXH3） | `=2.1.5` | MIT | 每 tick 轻量哈希（`--verify`） | `wb_core`/`wb_save` / I4 | 条件采纳 | `DT-17`；`Q-DT-05`（首选） | 与 `xxhash-rust` 二选一；轻哈希不用于防篡改 |
 | `xxhash-rust`（XXH3） | 0.8.21 | BSL-1.0 | 轻量哈希（备选） | 同上 | 条件采纳 | `DT-17`；`Q-DT-05`（备选） | 选它须 `deny.toml` 显式放行 BSL-1.0；建议用 `twox-hash` |
 | `crc32fast` | 1.5.6 | MIT OR Apache-2.0 | 存档段 CRC32 | `wb_save` / I4 | 条件采纳 | `DT-17`；`SF-11` | 与段哈希/blake3 分工：段 CRC 仅校验 |
@@ -315,7 +315,7 @@
 
 ## 2. 版本固定建议
 
-> 原则：**直接依赖精确锁 `=x.y.z`**（Bevy 子系统 `=0.20.1`、`ron = "=0.12.3"`、`blake3 = "=1.8.9"` 等）；`Cargo.lock` 入库；升级走独立 PR + 完整 CI + 截图回归 + `cargo deny`（`DT §8.5`；`C-03/BEVY-01`）。**2026-12-18 晚现状**：`[workspace.dependencies]` 已含 `bevy = "=0.20.1"`（仅 `wb_app` optional 引用）；`wb_data`/`wb_mod` 已引入 `serde =1.0.230`、`ron =0.12.3`，`wb_data` 另引入 `blake3 =1.8.9`（待切 `wb_core::blake3`，M-14）；内核 crate 仍零第三方。下列模板是**首次引入时**的写法。
+> 原则：**直接依赖精确锁 `=x.y.z`**（Bevy 子系统 `=0.20.1`、`ron = "=0.12.3"`、`blake3 = "=1.8.9"` 等）；`Cargo.lock` 入库；升级走独立 PR + 完整 CI + 截图回归 + `cargo deny`（`DT §8.5`；`C-03/BEVY-01`）。**2026-12-18 晚现状**：`[workspace.dependencies]` 已含 `bevy = "=0.20.1"`（仅 `wb_app` optional 引用）；`wb_data`/`wb_mod` 已引入 `serde =1.0.230`、`ron =0.12.3`；**M-14 收口（`9a12f0e`）后不再引入第三方 `blake3`（统一 `wb_core::blake3`）**；内核 crate 仍零第三方。下列模板是**首次引入时**的写法。
 
 ### 2.1 `rust-toolchain.toml`（必须）
 

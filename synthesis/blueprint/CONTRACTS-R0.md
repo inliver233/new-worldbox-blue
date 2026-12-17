@@ -480,7 +480,7 @@ pub fn stream(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64
 | `C-03/CRATE-10` | `wb_save` | L3 | 段 0–22 编解码、TOC/校验、压缩、迁移、`world_hash`/`PartsHash`/`StateHash` 的实现（由 `wb_api::SaveSectionProvider` 取段） | `wb_core`、`wb_api`、`wb_world`、`wb_data` | **不依赖 `wb_sim` 实现**；不依赖 `bevy_*`；不调用模拟可变接口 | 12 |
 | `C-03/CRATE-11` | `wb_net` | L3 | 传输抽象、会话、`CommandSequencer`、`SnapshotService`、消息编解码、Epoch 门控、重连 | `wb_core`、`wb_api`、`wb_save` | 不依赖 `wb_sim` 内部（快照经 `wb_api` trait）；**不得被 `wb_sim` 依赖**；不依赖 `bevy_*` | 23 |
 | `C-03/CRATE-12` | `wb_narrative` | L3 | 叙述层：`TaskSpec` 注册表、`LLMGateway`、录制/回放、解析校验、`NarrativeScheduler`、模板 fallback；默认 feature 关闭 | `wb_core`、`wb_api`、`wb_save` | 不依赖 `wb_sim` 内部、`bevy_*`；只经 `wb_api` 通道与模拟交互；不持世界锁 | 24 |
-| `C-03/CRATE-13` | `wb_app` | L4 | Bevy 应用：窗口、输入、UI、渲染装配、音频、线程桥、把可见档位实体映射为 Bevy 实体（`wb_app` 内 ECS 仅视图） | `wb_core`、`wb_api`、`wb_sim`（启动/驱动单模拟线程）、`wb_save`、`wb_render`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**） | 不直接改模拟状态（必须走 `Command`）；不把不可见实体强映射为 Bevy 实体；不把镜头状态送入模拟 | 02/10/11 |
+| `C-03/CRATE-13` | `wb_app` | L4 | Bevy 应用：窗口、输入、UI、渲染装配、音频、线程桥、把可见档位实体映射为 Bevy 实体（`wb_app` 内 ECS 仅视图） | `wb_core`、`wb_api`、`wb_sim`（启动/驱动单模拟线程）、`wb_save`、`wb_render`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**） | 不直接改模拟状态（必须走 `Command`）；不把不可见实体强映射为 Bevy 实体；不把镜头状态送入模拟；**v0.4 候选（D44）：见 §8.5 `V04-CRATE-01`，依赖列拟增 `wb_world/wb_data/wb_path/wb_headless`（v0.3.2 冻结行不改）** | 02/10/11 |
 | `C-03/CRATE-14` | `wb_headless` | L4 | 无头 CLI：`bench`/`replay`/`net-loopback`/`serve`/生成与存档校验、`wb_headless bench` 唯一验收入口 | `wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`；可选 `wb_net`、`wb_narrative`、`wb_mod`（**不含 `wb_script`**） | 不依赖 `bevy_*`/`wb_render`/`wb_app`；不绕过命令直接改世界（测试夹具除外） | 13/14 |
 
 **版本与环境契约（v0.2 新增，C-03/BEVY-01、C-03/ENV-01）**
@@ -952,9 +952,11 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ---
 
-## 8. v0.4 候选增量（待主进程批准；现行权威仍为 v0.3.2，未生效）
+## 8. v0.4 候选增量（主进程已裁 D45·待 v0.4 发布；现行权威仍为 v0.3.2，未生效）
 
 > 来源：IDEAS LAB 裁决 `synthesis/ideas/I-07-world-seed-dsl/verdict.md`（2026-12-17，P1 需 R0 v0.4 小幅增量）与 `synthesis/ideas/I-08-evolution-lab/verdict.md`（2026-12-17，P1 需 R0 v0.4 小幅增量）；由 `apply-ideas-verdicts-i07-i08` 回填（2026-12-17）。**性质**：待办/候选清单，**不改变本文件版本号、不修改 §1–§7 任何已冻结行/编号/数值**；未获主进程批准并走 §5.3 变更流程前，各章只能按「R0 v0.4 候选（未冻结）」引用，不得写入权威字段/段号/类型表。批准时升 v0.4、逐项分配行号、同步 `CONTRACTS-R0-SUMMARY.md` 与 §6 变更记录。I-07/I-08 的 P0 项（SeedShare v2 参数卡、只读演化观察台）**零 R0 改动**，不依赖本节。
+
+> **D45 回写注（2026-12-18，fix-patrol-f-r2）**：主进程已裁 `master-rulings-r0-v04.md`（C-01…C-24/Q-01…Q-20 全部采纳）；v0.4 由 `doc-r0-v04-publish` 在 V0 切片稳定后一次性发布。**编号双轨**：本节 §8–§8.5 仍用族编号（`V04-01…10`、`V04-CE-01…08`、`V04-R1…R9`、`V04-11…16`、`V04-ONB-01`、`V04-CRATE-01` 共 35 个），草案/裁决用统一号 `V04-01…65`（`V04-CRATE-01` 未入 65 条 → 发布合并计数 66；映射见草案 §2.7）。
 
 | 候选编号 | 候选增量 | 来源 | 建议落点（未冻结） | 门控 / 备注 |
 |---|---|---|---|---|
@@ -971,7 +973,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 **v0.4 候选增量计数**：10 条（`V04-01…V04-10`），其中新增候选 8 条（`V04-01/03/04/05/07/08/09/10`）、确认类 1 条（`V04-02` 已在 v0.3.2 登记）、注记类 1 条（`V04-06`）。**本节不修改 v0.3.2 任何已冻结行号/数值**；I-07/I-08 的 P0 项零 R0 改动，不需要 v0.4。
 
-### 8.1 ext-research-civ-evolution-sim 回填候选（CE-01…CE-36；待主进程裁决；不改 v0.3.2）
+### 8.1 ext-research-civ-evolution-sim 回填候选（CE-01…CE-36；主进程已裁·待 v0.4 发布（D45 采纳全部建议）；不改 v0.3.2）
 
 > 来源：`synthesis/blueprint/ext-research-civ-evolution-sim.md` §6.2（CE-01…CE-36）、§7.6（最小改动清单，2026-12-18）；由 `backfill-ext-civ-evolution` 回填。以下 8 条为**候选增量**，**待主进程裁决**，不改本节 `V04-01…V04-10` 编号与计数、不改 v0.3.2 版本号与四表；裁决通过后随 v0.4 正式发布。
 
@@ -1037,9 +1039,20 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 | 候选编号 | 裁决增量（R0 v0.4 候选） | 来源 | 落点（未冻结） | 门控 / 备注 |
 |---|---|---|---|---|
-| `V04-CRATE-01` | **批准 `wb_app`（L4 表现层）依赖下层 crates**：`wb_world`、`wb_sim`、`wb_save`、`wb_data`、`wb_path`、`wb_api`、`wb_core`、`wb_render`、`wb_headless`（L0–L3）——用于 `i5-first-screen` 的真实会话/生成/存档接线。**规则**：L4 可依赖下层；**下层不得反向依赖 L4**；`wb_headless→wb_app` 仍禁止；`wb_render`/`wb_audio`（`wb_render::audio`）等表现层内部依赖规则保持（`wb_render` 仍不依赖 `wb_sim`/`wb_world`/`wb_save`）。**CRATE-13 依赖列更新为**：`wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_render`、`wb_world`、`wb_data`、`wb_path`、`wb_headless`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**）。**允许边**：`wb_app→wb_world`（以及上列 L0–L3 依赖）合法；**旧 R0 CRATE-13/CI 白名单的禁止边**（含 `wb_app→wb_world` 类禁止）应更新；`C-03/CRATE-15`/依赖门禁按此白名单同步。 | `i5-first-screen` + `arch-layering-u38` + 主进程裁决（D44） | §2.3 `C-03/CRATE-13` 依赖列（v0.4 生效）；`C-03/CRATE-15`/CI 白名单（v0.4 生效）；`GAME_DEV_REQUIREMENTS.md` NFR-05/06 注 | 候选·已裁决待 v0.4 发布；发布前以本条为方向、CI 门禁按 D44 调整并在合入后复跑；不改 `wb_sim`/`wb_world`/`wb_save` 等下层依赖列 |
+| `V04-CRATE-01` | **批准 `wb_app`（L4 表现层）依赖下层 crates**：`wb_world`、`wb_sim`、`wb_save`、`wb_data`、`wb_path`、`wb_api`、`wb_core`、`wb_render`、`wb_headless`（L0–L3）——用于 `i5-first-screen` 的真实会话/生成/存档接线。**规则**：L4 可依赖下层；**下层不得反向依赖 L4**；`wb_headless→wb_app` 仍禁止；`wb_render`/`wb_audio`（`wb_render::audio`）等表现层内部依赖规则保持（`wb_render` 仍不依赖 `wb_sim`/`wb_world`/`wb_save`）。**CRATE-13 依赖列更新为**：`wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_render`、`wb_world`、`wb_data`、`wb_path`、`wb_headless`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**）。**允许边**：`wb_app→wb_world`（以及上列 L0–L3 依赖）合法；**旧 R0 CRATE-13/CI 白名单的禁止边**（含 `wb_app→wb_world` 类禁止）应更新；`C-03/CRATE-15`/依赖门禁按此白名单同步。 | `i5-first-screen` + `arch-layering-u38` + 主进程裁决（D44） | §2.3 `C-03/CRATE-13` 依赖列（v0.4 生效）；`C-03/CRATE-15`/CI 白名单（v0.4 生效）；`GAME_DEV_REQUIREMENTS.md` NFR-05/06 注 | 候选·已裁决待 v0.4 发布；发布前以本条为方向、CI 门禁按 D44 调整并在合入后复跑；不改 `wb_sim`/`wb_world`/`wb_save` 等下层依赖列（编号注：`V04-CRATE-01` 未纳入草案统一 65 条，v0.4 发布合并计数 66） |
 
 **V04-CRATE 候选计数**：1 条（`V04-CRATE-01`）；与 §8 `V04-01…V04-10`、§8.1 `V04-CE-01…V04-CE-08`、§8.2 `V04-R1…V04-R9`、§8.3 `V04-11…V04-16`、§8.4 `V04-ONB-01` 独立编号、不改变其计数；**不修改 v0.3.2 版本号与四表冻结口径**。
+
+### 8.6 D45 裁决回写注记（v0.4 候选·发布前；fix-patrol-f-r2 2026-12-18）
+
+> 仅注记/核对，不改变 v0.3.2 版本号与四表冻结口径；待 `doc-r0-v04-publish` 发布时正式回写。
+
+| 项 | 裁决/候选 | game main `9a12f0e` 核对（2026-12-18 深夜） | 状态 |
+|---|---|---|---|
+| `C-15/Q-13`（草案 `V04-55`） | v0.4 拟将 `C-04/MEM-05` 块元数据 156 B/块 → **168 B/块**（注「旧 156 B 为名义值」），02/03/13/PB 同步；不压紧 | `wb_world/src/chunk.rs`：`CHUNK_META_BUDGET_BYTES=156`；`ChunkMeta` 编译期断言 `size_of::<ChunkMeta>()==152`；`Chunk`=16 KiB+152 B=16,536 B；全仓无 168 B 结构 | **冲突待裁（H-53/F2-P0-02）**：裁决值 168 B 与实测 152 B 不一致；v0.4 发布前由 R0 owner 改裁 152 B（推荐，注 156 B 名义预算）或先落代码 |
+| `C-03/Q-03` | 规范 `wb_core::hash::HashCadence`；`wb_api` 重导出；删除 `wb_net` 本地副本 | `wb_api` 已 `pub use wb_core::hash::HashCadence`；`wb_net/src/hash.rs` 仍有同名 `pub struct HashCadence`（未删）；`fix/patrol-c-r2` `9c0a2bb` 改名 `NetHashCadence` 未合 | 部分落地（H-55/F2-P0-03） |
+| `V04-CRATE-01`（D44） | 批准 `wb_app` 依赖 L0–L3 下层（含 `wb_world/wb_data/wb_path/wb_headless`） | 未入草案 65 条 → 合并计数 66；门禁脚本（`workspace/scripts/check_layering.mjs`、`game/scripts/check_deps_gate.sh`）同步交 e-r2/CI owner | 候选·已裁待发布 |
+| `C-08/C-09` | `PowerHandler` preview/resolve/apply + `CommandKind` 15 变体 | 已随 `96a9a4a`/`b0eeaf6` 合入 main | 已落地 |
 
 ---
 

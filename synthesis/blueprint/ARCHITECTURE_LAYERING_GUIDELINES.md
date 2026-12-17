@@ -1,6 +1,7 @@
 # 《新世界盒》架构分层与扩展性强制规范（ARCHITECTURE_LAYERING_GUIDELINES）
 
 > **性质**：后续所有编码/审校/合并子进程的**必读强制规范**（U38/D38、U39/D39）。与 `CONTRACTS-R0.md`、`SHARED_CONTEXT.md`、`GAME_DEV_REQUIREMENTS.md` §6、`game/docs/DEV_STANDARDS.md` 同级；冲突时以 `CONTRACTS-R0.md` 为最高权威，其次本规范。首轮基线审校：`synthesis/qa/arch-layering-u38.md`（`main @ d422a0c`）。
+> **2026-12-18 修订（D44/D45，fix-patrol-f-r2）**：`wb_app` 允许依赖以 D44（`CONTRACTS-R0.md` §8.5 `V04-CRATE-01`，v0.4 候选）为准：L4 可依赖下层 L0–L3（含 `wb_world/wb_data/wb_path/wb_headless`）；下层不得反向依赖 L4；`wb_headless→wb_app` 仍禁。M-14 后 `HashCadence` 规范类型在 `wb_core::hash`，`wb_api`/`wb_save` 仅重导出；`wb_net` 本地副本须删除/改名（`fix/patrol-c-r2` 在飞）。
 > **适用范围**：`E:/新worldbox项目调查/game` 的 13 个 active crate（`wb_core, wb_api, wb_data, wb_path, wb_world, wb_mod, wb_render, wb_sim, wb_save, wb_net, wb_narrative, wb_app, wb_headless`）；`wb_script` 为保留名，不创建；不新增 `wb_ui`/`wb_engine` crate（R0 13 crate 冻结；若必须新增走 `[CONTRACT-CHANGE]` 主进程裁决）。
 > **检查方式**：每轮实现审校（D38）与常设巡检（U39）按下文 G1–G12 逐条判定；`workspace/scripts/check_layering.mjs` 为自动门禁。
 
@@ -14,7 +15,7 @@
 | L1 契约/内容 | `wb_api`、`wb_data` | `wb_api→wb_core`；`wb_data→wb_core,wb_api`（+ `serde/ron`；哈希用 `wb_core::blake3`） | `wb_api` 依赖实现/引擎/IO/时钟；`wb_data` 依赖 `wb_world/wb_sim/wb_render`；`wb_data` 内直接 `std::fs`（I/O 经 `ContentSource` 注入） |
 | L2 世界/模拟 | `wb_world`、`wb_path`、`wb_mod`、`wb_sim` | `wb_world/wb_path/wb_mod→wb_core,wb_api,wb_data`；`wb_sim→wb_core,wb_api,wb_world,wb_path,wb_data` | 任何 L2 依赖 `wb_save/wb_net/wb_narrative/wb_render/wb_app/wb_headless` 或 bevy/wgpu/winit；`wb_world`/`wb_path` 互指（`PassGrid` 见 §1.1） |
 | L3 服务 | `wb_save`、`wb_net`、`wb_narrative` | `wb_save→wb_core,wb_api,wb_world,wb_data`；`wb_net/wb_narrative→wb_core,wb_api,wb_save` | 依赖 `wb_sim` 内部、bevy、持世界锁、另立 `HashCadence/StateHash/FirstDivergence` 副本 |
-| L4 表现/装配 | `wb_render`、`wb_app`、`wb_headless` | `wb_render→wb_core,wb_api`；`wb_app→wb_core,wb_api,wb_sim,wb_save,wb_render`（按 feature：`wb_mod/wb_net/wb_narrative`；可选 `bevy`）；`wb_headless→wb_core,wb_api,wb_sim,wb_save,wb_world,wb_path,wb_data`（可选 net/narrative/mod） | `wb_render` 见 `wb_sim/wb_save/wb_world/wb_path`；`wb_app` 直接改模拟状态/把不可见实体映射为 Bevy 实体/把镜头状态送入模拟；`wb_headless` 见 bevy/`wb_render/wb_app` |
+| L4 表现/装配 | `wb_render`、`wb_app`、`wb_headless` | `wb_render→wb_core,wb_api`；`wb_app→wb_core,wb_api,wb_sim,wb_save,wb_render`（**D44 裁决（v0.4 候选 `V04-CRATE-01`）增 `wb_world,wb_data,wb_path,wb_headless`**；按 feature：`wb_mod/wb_net/wb_narrative`；可选 `bevy`）；`wb_headless→wb_core,wb_api,wb_sim,wb_save,wb_world,wb_path,wb_data`（可选 net/narrative/mod） | `wb_render` 见 `wb_sim/wb_save/wb_world/wb_path`；`wb_app` 直接改模拟状态/把不可见实体映射为 Bevy 实体/把镜头状态送入模拟；`wb_headless` 见 bevy/`wb_render/wb_app` |
 
 **G1 依赖方向书写的铁律**：
 - 只向下依赖、同层不互指；新增直接依赖必须先改 R0 §3.1 并同步 CI 白名单；禁止任何环。
@@ -111,7 +112,7 @@
 
 | 场景 | 必须走 | 禁止 | 反例（本仓库曾出现，禁止重犯） |
 |---|---|---|---|
-| 玩家点击神力/笔刷 | `Tool` 状态 → `PowerOp` → `PowerHandler::preview(&dyn WorldView, …)` → `CommandSink` 发 `CommandKind::Power` | 直接 `world.set_*` / 改 `WorldMap` / 在 UI 里算受影响格 | 早期草稿 UI 直接写世界；`wb_app` 不得 `use wb_world` |
+| 玩家点击神力/笔刷 | `Tool` 状态 → `PowerOp` → `PowerHandler::preview(&dyn WorldView, …)` → `CommandSink` 发 `CommandKind::Power` | 直接 `world.set_*` / 改 `WorldMap` / 在 UI 里算受影响格 | 早期草稿 UI 直接写世界；`wb_app` 不得直接改 `WorldMap`（D44 后允许依赖 `wb_world` 读只读数据，写仍只走 `Command`/`wb_api`） |
 | 渲染读地形 | `wb_render::tiles/build_chunk_mesh(..., &dyn WorldView, ...)` | `wb_render` 依赖 `wb_world::WorldMap` 或 `ChunkHot` | `wb_render` 只能经 `wb_api::{WorldView,TerrainView}`；不得读镜头状态决定模拟 LOD |
 | 渲染/UI 取增量 | `ViewSource::snapshot/frame_delta`（`FrameDelta`/`FxEvent`） | 逐帧全量读世界/每帧全量重建 HUD | UI 刷新 125 ms 节流；小地图 1 s/100 ms 节流；覆盖层 5 s 或脏块触发 |
 | 音频 | `AudioDirector::on_event(play_cue)` → `AudioBackend`（`KiraBackend`/`NullBackend`） | 在模拟/UI 里直接调 kira；音频消费模拟 RNG | 音频不进 `world_hash`/存档/回放；`NullBackend` 可记录调用序列 |
