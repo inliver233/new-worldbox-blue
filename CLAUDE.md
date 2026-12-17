@@ -38,6 +38,8 @@
 - D27 多尺度/连续缩放愿景（M-11）：地图足够大可不断放大（像素级→小地图→大地图→区域/大陆/星球/宇宙尺度）；无损丝滑放大、多尺度 LOD/流式、不可见点用宏观积分/事件预约/确定性程序化记账计算、守恒与观察一致、性能与表现平衡；联网调研算法并落到 R3/实现（用户原话 U27）。
 - D28 常设 IDEAS LAB（天马行空实验室）支线：专设子进程做奇思妙想+复杂调查（exploration）→ 正反辩论（debate）→ 裁决（verdict：采纳/部分/延后/驳回）→ 原型验证 → 回填；与主线并行、可驳回；槽位不空闲、高效敏捷高质量（用户原话 U28）。
 - D29 槽位纪律：32 槽位常态用满、最多留 2–3 备用；完成即吸收结果并立刻补位新任务，不拖着等待；时间/效率/质量拉满（用户原话 U29）。
+- D30 主进程自行决定一切，不向用户提问/确认；`.claude/settings.local.json` 已设 bypassPermissions+allow；子进程禁用关键路径通配符 rm（精确相对路径/node fs.rmSync/移隔离区）。
+- D31 子进程并发上限尝试由 32 提到 48（user settings.json 与项目 settings.local.json env：CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS/CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS=48；生效可能需新会话/重启，平台若仍截断以实际为准）。
 ## 三、硬性工程约定
 
 - 工作根：`E:\新worldbox项目调查\参考项目`（git 仓库，分支 `main`）。账号本地 `user.name=Master Orchestrator`。

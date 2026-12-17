@@ -380,3 +380,175 @@ I-06 的设想是：在《新世界盒》既有的确定性内核、`wb_save` �
 - 用户明确需要“分享/挑战赛/成就” → 重评 TM-10 与辩题 8。
 
 ---
+
+## 6. 对主进程的裁决建议
+
+### 6.1 建议裁决措辞（可直接写入 `verdict.md`）
+
+> **建议裁决：I-06 采纳 B 分阶段（P0 / P1 / P2），延后次生概念，驳回 D 实时倒带与越界项。**
+>
+> - **P0（采纳，随 I4 存档/回放稳定落地，R0 v0.3.1 内）**：回放会话 `ReplaySession`（读 NWRP/存档→重放→`seek`→`StateHash` 校验）；NWRP `kind=6 Keyframe` 由 “Should” 升为“启用时间轴时必选”（Full，zstd WBSV）并加头部 `keyframe_every_ticks`；无头 `wb_headless replay --to/--diff/--verify --strict/--branch-at`（TM-12 仅 dev/CI，不进玩家面，遵循 T-20）；事件跳转最小实现（兑现草案 11 §3.3:250-252）；`*.wbnotes.json` 侧车雏形（可选）。成本 1.5–3 人周 `[估算]`。
+> - **P1（条件立项，1.0 之后高级模式，需 R0 v0.4 小幅增量）**：If-世界分支（TM-04）＋分支对照镜（TM-05）＋分支管理/配额/删除＋`BranchMeta` 写段 1 meta JSON＋`base_state_hash`＋“分支撤销栈截止于 T”＋“分支永不入锁步”测试。成本 4–7 人周＋1–2 人日契约 `[估算]`。开工前置：P1 原型（`branch-from-keyframe`）通过、E-Z 使 1024²/2048² 整档满足 `GATE-11`、独立排期。
+> - **P2（延后、默认关、逐项 go/no-go）**：C-lite——因果链聚光灯（TM-03）、书签（TM-02）、观察者多视角回放（TM-13）、相册＋PNG 帧序列/短片（TM-07，不内嵌编码器）、30 秒高光重播（TM-08）、失败博物馆（TM-09，默认关、最多 3–5 条）。短片导出以 E-FX 通过为前提。成本 6–10 人周 `[估算]`（可拆；相册＋PNG 约 2–3 人周）。
+> - **延后**：TM-06“世界见证者”（与 I-05 导演层重叠，交 I-05 裁决后消费 I-06 基座）；TM-10 分享码；TM-11 联机批注；TM-14 时间胶囊；TM-15 Remix（重内容包＋命令包最小版，不做规则编辑器）；delta 关键帧与内容寻址去重（E-DELTA 后再议）；多人回放的二次创作/权限（P2 联机后）。
+> - **驳回**：D 实时倒带；内嵌 WebM/GIF 编码器；时间旅行调试器/调试控制台进入玩家发布面（T-20）；新增 crate/`SystemId`/存档段（段 23）；把回放/时间轴/书签状态写入 `world_hash`；每 50 tick 全图 `world_hash`（M-08-2 已禁）；每 1 年全量关键帧的无界默认；导出时现场调用 LLM 旁白。
+> - **R0 v0.4：需要，但为小幅增量**（无 major、无新段号、无新 `SystemId`、无新 crate；P0 不需要 v0.4；P1 需要 v0.4；P2 视图轨可在 v0.4 预留）。
+
+### 6.2 落点章与回填要点（10 / 11 / 12 / 14 / 22 / 23 / 24 / 25 / 26，附 13/27）
+
+| 章 | 回填内容（只用文字、类型与约束，不写运行时实现） | 依据 |
+|---|---|---|
+| **10 渲染与像素美术** | 影片导出走同一 `FrameContract` 与固定 `display_time`（草案 10:92/519）；新增“离屏固定步长渲染”模式（类似 `--screenshot-script`，草案 14 §7.2）；`FxEvent` 一次性特效的确定性要求（无状态着色器粒子 `f(display_time, view_hash)`；有状态特效由事件时间戳重导或 NWRP 视图轨录制）；默认 30 fps（可降 15，PF-08）、分辨率档 640×360/960×540/1280×720 最近邻放大；不内嵌编码器 | 草案 10 §2.3/§6；R0 TYPE-08；探索 §2.8/§3.5 |
+| **11 UI 与图标设计** | 兑现 §3.3:250-252 事件跳转（镜头定位＋时间轴跳到该 tick＋高亮因果链上游＋返回）；时间轴条（P1/P2：可折叠、回放/分支模式才显示）；回放模式状态机（Live/Replay/Branch/Compare）；分支管理面板（列表/树、名称、父 tick、基线 `world_hash` 前缀、占用、删除确认、配额）；对比视图（并排/叠加、同步镜头）；导出对话框（进度、取消安全、临时目录→rename）；快捷键 `[`/`]` 跳书签、`←/→` 步进（不与 `Space`/`.`/`H`/`F`/`G`/`Ctrl+Z` 冲突）；**分支按钮与撤销按钮分开**，文案“创建一个新世界（不会撤销当前世界）”；减少动效/可访问性（草案 11 §6.3:642）；UI≤1 ms（`BUD-VIEW`） | 草案 11 §1.4/§3.3/§6.3/§7.3–7.5；R0 TYPE-09..12 |
+| **12 确定性存档与重放** | ① `kind=6 Keyframe` 启用：Full（zstd WBSV，`keyframe_every_ticks` 默认 400，可配 0＝不存）；Delta 仅 P2 可选（`kind_byte` 区分）；② 关键帧只在 400 tick 整倍数（或 `start_tick+k×interval`）生成，与 `world_hash`/`AUTO_SAVE` 同边界，一次编码同时给出 `KeyframeRef.world_hash`；③ `base_state_hash(world)` 纯函数（同一预映像但排除 `world_id/epoch/seq`，保留 `tick/world_seed/状态/事实`），仅用于分支基线/对照；④ `BranchMeta` 写段 1 `meta` JSON 的 `branch` 对象（`branch_id, parent_world_id, parent_tick, parent_world_hash, label, kind, seed_policy, content_hash, rule_hash, created_at_local`；不进 `world_hash`，进 `file_hash`）；⑤ 分支撤销栈边界：分支的 `History` 以 T 为底，清空 T 之前可撤销项，禁止跨分叉撤销；⑥ 分支/回放会话不入锁步（`world_id/epoch` 门控）；⑦ 澄清 `HashCadence` 与 `GATE-03` 措辞（`StateHash` 50 tick / `world_hash` 400 tick 或命令驱动）；⑧ 回放/分支上下文 `Speed`/`Pause` 仅观众（草案 12:585 不变） | 草案 12 §6.4/§7.1/§7.5/§8/§9/§10；R0 SAVE-00..22、TYPE-15/16/17/18、SYS-0086、M-08-2 |
+| **13 性能工程与基准** | 不新增 `SystemId`、不占 8 阶段预算（tick 内新增 0）；关键帧/分支/导出归“回放会话/无头任务”，不进 `BUD-EVT`；新增基准：`bench_branch_from_keyframe`、`bench_seek_replay`（间隔 25/50/100/400/4000）、`bench_film_export`（300 帧端到端 ms/MiB）、`bench_timeline_query`（10 万事件，`person_timeline`/`cause_tree`/`by_tick` µs）；登记 GAP-P13（zstd）闭合项；2048² 默认降级与配额 | R0 C-04/STG-SUM、BUD-EVT、BUD-VIEW、GATE-11；探索 §3.6 |
+| **14 测试与验证** | 新增测试族 `T-TM-01..`：分支基线等价（`base_state_hash` 相等、`world_id` 不同）、原文件字节前后不变、分支独立 `replay --verify --strict`、篡改分支命令首个检查点失败、`branch_undo_boundary`、`branch_lockstep_rejected`、`first_diff`（`base_state_hash`/`PartsHash` 定位部件）、`replay --verify` 忽略视图轨/侧车、`content_mismatch_rejected` 复用 `GATE-15`、影片同帧两次逐字节一致、导出不改 `world_hash`、时间胶囊不影响哈希、侧车往返；`replay --diff` 双 NWRP 对照；D1–D11 矩阵不变 | 草案 14 §2.3/§5/§7.2；R0 `GATE-15` |
+| **22 宏观历史与涌现叙事** | 时间轴数据源＝`EventLog.by_tick`（复用）+ `ChronicleEntry`（`tier∈{Permanent, Important}` 自动书签，按 `(tick, event_id)` 全序）；`TimelineIndex`（每 100 tick 桶、`KeyframeRef`、`Chapter`）为派生/视图侧；明示 `ColdFold` 后旧史只显示摘要/永久事件、因果树只能展开折叠摘要（草案 22 §10.5:1181）；`cause_tree(..., budget)` 节点上限 ≤256、截断提示；`ObserverId::Spectator` 已存在（草案 22 §4.2），个人视角为只读投影、不得回写；因果 UI 区分“主因（`cause_event_id`）/证据集（`cause_ids`）” | 草案 22 §1–§6/§10.5；R0 SYS-0082/0089 |
+| **23 多人联机与 Mod** | 写死：分支/回放会话永不进入锁步（`world_id`/`epoch`/`seq` 门控，与 NET-01 一致）；观战/回放只消费本地落盘文件，不新增 `NetMsg`；多人命令日志可作回放素材但不回灌；Mod 继承（分支带段 17 `mods`/19 `patches`/20 `mod_data` 与 `ModPin` 来源链）；Remix 变更 `data_hash`/`rule_hash` 时按草案 12 §7.5 三档处置；多人回放导出/隐私留 P2 后 | R0 `NET-01`、SAVE-17/19/20；草案 23 §2.6/§2.7 |
+| **24 LLM 叙述层** | 影片字幕默认来自 `ChronicleEntry.text_key+args`/`StoryCard` 模板；LLM 旁白只消费已录制 `NarrativeRecord`（段 21）与 `ExternalInput`（段 22），导出时不联网、不重调模型；`--no-llm` 默认；`NarrativeLog` 入 `file_hash` 不进 `world_hash`；`ReplayPolicy` 沿用 | 草案 24 §5；R0 SAVE-21/22、SYS-0084 |
+| **25 美术素材规格** | 相册/封面模板；字幕字体（Fusion Pixel＋Noto 子集，草案 11 §6.2）；影片分辨率档与最近邻放大；缩略图规格（100×100 色块≈10 KiB@400 tick）；片子默认不含 HUD | 草案 10 §6/§8；草案 11 §6.2 |
+| **26 Demo 与验证用例** | 新增 demo 剧本：“陨石未降”对照（父/子两跑并出 `BranchDiff` 指标）；“编年史 60 秒短片导出”（300/1,800 帧）；把 `T-TM-01..` 登记进 26 的索引表；`EV-DEMO-xx` 前缀不变，V 编号按 M-08-1 归口 | R0 `GATE-15`；`SHARED_CONTEXT.md` M-08-1 |
+| 附：02/27 | 02 依赖表注记“`wb_headless` 承担回放/分支/导出无头子命令，不新增 crate”；27 术语表增补：回放会话（ReplaySession）、关键帧（Keyframe）、时间轴（Timeline）、分支（Branch/If-World）、`base_state_hash`、`BranchMeta`、分支对照（BranchDiff）、书签（Bookmark）、影片脚本（FilmScript）、侧车（wbnotes） | R0 CRATE-14；术语表 |
+
+### 6.3 是否需要 R0 v0.4：需要（小幅增量，无 major）
+
+**结论**：**P0 可在 R0 v0.3.1 内完成**（只需在 INBOX 澄清 `kind=6` 启用与 `keyframe_every_ticks` 口径，`wb_save`/`wb_headless` 内部实现）；**P1 开工前需要 R0 v0.4**；P2 的视图轨字段可在 v0.4 一并预留或延到 v0.5。v0.4 不需要 major、不新增 `SystemId`、不新增 crate、不新增存档段。建议变更清单：
+
+| # | 行号/目标 | 变更（提议） | 影响章 | 备注 |
+|---:|---|---|---|---|
+| C1 | `C-03/TYPE-17` 增补 / 新行 `C-03/TYPE-35` | 新增 `BaseStateHash`（`base_state_hash(world) -> [u8;32]`）：预映像含 `tick/world_seed/状态/事实`，**排除 `world_id/epoch/seq`**；仅用于分支基线与对照，不替代 `world_hash` | 12/14/22 | 替代方案：把 `PartsHash` 的 `meta` 拆为 `identity` 与 `clock` 并从对比口径剔除 `world_id/epoch/seq`；由 12 owner 在 v0.4 定稿其一 |
+| C2 | `C-03/SAVE-01`（元数据约定，不改段号） | 段 1 可选 `meta` JSON 约定 `branch` 对象 schema（`branch_id, parent_world_id, parent_tick, parent_world_hash, label, kind: WhatIf\|Remix, seed_policy: SameSeed\|Reseed, content_hash, rule_hash, created_at_local`）；**不进 `world_hash`，进 `file_hash`**；不新增段 23 | 12/23 | 现有“可选 meta JSON”已允许，v0.4 只固化 schema 与校验 |
+| C3 | `C-02/SYS-0086` + `C-04/GATE-03` 措辞统一 | 明确 `StateHash` 轻量每 50 tick、全图 `world_hash` 每 400 tick（默认）或命令驱动；**把 `GATE-03` 原文“每 50 tick `world_hash`/`StateHash` 逐字节一致”改为“每 50 tick `StateHash` 逐字节一致；`world_hash` 在 400 tick/检查点/失步取证时逐字节一致”** | 12/14/26 | 当前 `GATE-03` 文字与 M-08-2 存在解释冲突，应趁 v0.4 一并消除 |
+| C4 | `C-02/SYS-0086`/NWRP（12 §10.2） | NWRP v1 头新增可选字段 `keyframe_every_ticks: u32`（默认 400，0＝不存）；`kind=6` payload `kind_byte` 区分 0=Full(WBSV zstd)/1=Delta(仅 P2 可选)；头 flags bit3＝含 ViewTrack（默认 0，旧验证器忽略）；`kind=8 ViewMarker`/`9 ViewCameraKey`/`10 ViewFxDigest`；`--verify` 忽略 kind≥8，`--verify --view` 额外校验视图轨 | 12/14/22 | 向后兼容：flags bit3=0 无新增记录；P0 只用 Full；Delta/ViewTrack 留 P2 |
+| C5 | `C-03/NET-01` | 增一句：“分支与回放会话永不加入锁步；`WorldId`/`epoch`/`seq` 不匹配即拒绝；观战/回放只消费本地回放文件，不新增 `NetMsg`” | 23/12 | 与现 NET-01 一致，只是显式化 |
+| C6 | `C-03/CRATE-14` + `C-04/GATE-15` | `wb_headless` 职责注记扩展：`replay --to/--diff/--branch-at/--film`、时间轴/分支/导出无头子命令；`GATE-15` 增“回放校验忽略视图轨/侧车；`branch_lockstep_rejected` 用例” | 12/14/26 | 无新 crate；若主进程认为 `GATE-15` 不扩，则把用例放 14 章 `T-TM-*` |
+
+**不建议放进 v0.4 的**：新存档段 `annotations`（段 23）；`KeyframeRef` 入档；性能预算数字改动；`world_hash` 预映像改动（`world_id/tick/epoch/seq/world_seed` 保持原样）；新 `SystemId`。
+
+### 6.4 原型与实验计划
+
+**P1 原型：`prototype/time-machine-bench/`（优先，800–1,200 行 Rust，复用 save-bench 合成世界与 NWRP，不改其代码）**
+
+- fixture：512² 与 1024² 合成世界（复用 save-bench 地形/实体/命令与 6–10 种命令如 `RaiseElev/WaterFlood/PaintBiome/Spawn/Kill/PowerMeteor`）；母世界 0→4,000 tick，在 tick 1,600 触发“陨石”；tick 1,200 存基线；`KeyframePolicy::Balanced`（400 tick 全量）与“无关键帧仅命令日志”两档。
+- 断言：① `base_state_hash(branch@T) == base_state_hash(parent@T)`（`world_id/epoch/seq` 不同而 `base_state_hash` 相同）；② 原文件字节/大小/mtime 前后不变；③ 子线两次独立运行（或从分支关键帧重放）最终 `world_hash` 相同、分支 NWRP `--verify` 通过；④ 首分歧：陨石在 1,600 生效→首个不同检查点＝1,600 后的最近 400 tick 检查点，`terrain` 部件先不同；换成 `Spawn` 则 `roster` 先不同；⑤ `BranchDiff` 人口/聚落/事件数差异与手工统计一致；⑥ 分支内 `undo` 不越 T；⑦ 篡改分支命令在首个检查点失败；⑧ 分支元数据往返、`file_hash` 覆盖、`world_hash` 不含 `BranchMeta`。
+- 量测：`branch_create_ms`（load 九步＋save 编码＋哈希＋磁盘写）、`branch_bytes`、`base_state_hash_ms`、`first_diff_ms`、`seek_ms`（间隔 25/50/100/400/4000）、`delta_bytes`（若有）；通过线（`[目标]`，原型只记录不阻断）：1024² 分支创建 ≤200 ms（标量原型；load 51.9 ms＋save 62.3+12.7 ms≈127 ms `[推算]`）、`base_state_hash` ≤5 ms（复用已扫部件）或与 `PartsHash` 同量级、`branch_bytes` ≤8 MiB（zstd 未测，标 `[待验证]`）。
+- 产出：`results/*.json`、`README.md`（含与探索报告数字差异）；待主进程批准后登记 EV-P。
+
+**P2 原型：时间轴索引、因果查询与帧导出（次优先）**
+
+- 合成 `EventLog` 10 万条 `HistoryEvent`（32 类 `EventCategory`、`cause_event_id` DAG、importance 0–100）＋编年史 2,000 条；建 `by_tick`（100 tick 桶）、`by_actor`、`children`、`cause_tree/ancestors/consequences`（`QueryBudget=256`）。
+- 量测：`person_timeline`（目标 ≤5 ms）、`cause_tree`（depth 8）、`by_tick` 区间（100 年，≤2 ms）、`TimelineIndex` 构建时间与内存、自动书签抽取；300 帧 640×360 软光栅/色块渲染＋PNG 编码（25–60 KiB/帧），总耗时（目标 ≤30 s@8T、≤90 s@1T）与体积；同帧两次逐字节一致；`wbnotes.json` 往返。
+- 不做：UI 控件、LLM 旁白、Remix 编辑器、改 `wb_sim`、真实生产 `wb_save`、跨平台 `DetL2`。
+
+**门禁实验（生产阶段，原型测不到）**
+
+| 实验 | 内容 | 通过线 `[目标]` | 未过处置 |
+|---|---|---|---|
+| E-Z（zstd） | 对 RLE-only 段输出接 zstd（`zstd 0.14.5` 或既定方案），测 1024²/2048² 整档体积/编码/解码；含 100 年账本样本 | 1024² ≤8 MiB、2048² ≤32 MiB（`GATE-11`）；编码不使存档总耗时超 100 ms 槽（1024²） | 暂停 P1/关键帧预算重算；不得忽略门禁 |
+| E-DELTA | 100/400 tick 真实脏块 RLE＋实体差量＋事实差量字节数；链式应用耗时 | 1 年窗 ≤12 MiB 且链应用 ≤0.2 s（才考虑启用 delta） | delta 继续延后；只用稀疏全量 |
+| E-STEP | 生产 `wb_sim` 单步 P95 实测（常规/峰值）；回放 step 同口径 | 与 `STG-SUM` 2.32/4 ms（1024²）、8 ms（2048²）同量级；seek 模型用实测重算 | 若生产 step 显著更慢 → 只支持事件/年跳转 |
+| E-BG | 关键帧编码/自动存档后台化（拷贝快照＋后台线程）对 tick P99 影响 | tick P99 不退化 >10%；2048² 不得阻塞 >1 tick | 改为“暂停世界写＋进度条”（草案 12 §6.4 既有方案） |
+| E-FX | 固定 `display_time`/相机下 300 帧两次导出逐字节一致；`FxEvent` 一次性特效（hit-stop/震屏/碎片）处理 | 两次逐字节一致；或明确降级为“无一次性特效档” | 短片导出降级为静帧相册 |
+| E-UI-1 | 事件跳转端到端延迟、拖动时 UI 帧时间 | 点击→显示 ≤2 帧（暂停后，或进度条）；UI ≤1 ms（不含渲染） | 退回“仅停靠最近自动存档/关键帧” |
+
+**基准项与测试登记**：`wb_headless bench` 增 `bench_branch_from_keyframe`/`bench_seek_replay`/`bench_film_export`/`bench_timeline_query`（指标 `branch_create_ms`、`seek_latency_ms_p95`、`keyframe_bytes`、`film_frames_per_s`、`timeline_query_us`，全部不进模拟 tick 预算）；14 章增 `T-TM-01..`（见 §6.2）；26 章增两 demo；所有引用原型数字附 `[原型未迁移]`（DR-06）。
+
+### 6.5 若采纳应写入的硬约束（14 条）
+
+1. **不进模拟内核**：时间轴/回放/分支/对照/导出全部是视图层/无头会话概念；`wb_sim` 不依赖 `wb_save`/`wb_render`/`wb_net`，不新增 `SystemId`、不新增 8 阶段条目；`cursor_tick/playing/speed/camera/bookmarks` 不入存档、不入 `world_hash`。
+2. **`tick` 永不回退**：分支是新 `World` 实例（新 `world_id`、`epoch`、`seq`），不是撤销/重做；`History` 仍是唯一编辑撤销机制（草案 12 §9）。
+3. **按身份隔离**：分支/回放会话永不进入 P2 锁步；`BatchHeader.world_id/epoch` 门控；不新增 `NetMsg`；观战/回放只用本地文件。
+4. **基线口径**：分支基线相等用 `base_state_hash`（排除 `world_id/epoch/seq`，保留 `tick/world_seed/状态/事实`）；`world_hash` 本身不改；母/子在 T 的 `world_hash` 天然不同，禁止拿 `world_hash` 直接比较。
+5. **撤销栈边界**：分支的 `History` 以 T 为底，清空 T 之前可撤销项；禁止分支内撤销母世界编辑；测试 `branch_undo_boundary`。
+6. **同种子默认**：分支默认保留 `world_seed`（`SameSeed`），受控反事实；`Reseed`/Remix 是显式选项（延后），必须标注并新 `data_hash`/`rule_hash` 与来源链。
+7. **元数据落点**：分支血统/名称写段 1 `meta` JSON 的 `branch` 对象（不新增段、不进 `world_hash`、进 `file_hash`）；书签/章节/镜头/批注/时间胶囊放侧车 `*.wbnotes.json`（固定键序、按 `(tick, author, seq)` 排序、回放校验忽略）。
+8. **关键帧策略**：v1 只启用 Full（zstd WBSV）；节奏与 400 tick/`AUTO_SAVE`/`world_hash` 边界对齐；近窗密、旧史疏、总量配额（`timeline_budget`）；2048² 默认降级；`Delta`/去重仅在 P2 实测后；禁止每 1 年全量无界增长。
+9. **哈希节奏**：`StateHash` 50 tick 轻量、全图 `world_hash` 400 tick/命令驱动（M-08-2）；禁止每 50 tick 全图；关键帧不得额外新增全图哈希遍数。
+10. **后台/离线**：关键帧编码（1024²≈62–75 ms、2048²≈325–390 ms）不得在 hot tick 内同步执行；分支创建 2048² 后台＋进度；导出在无头/独立会话。
+11. **导出确定性**：影片走固定 `display_time`、`FrameContract`、同快照/相机/画质档/构建；`FxEvent` 一次性特效须由事件时间戳重导或视图轨/侧车录制；不内嵌 WebM/GIF 编码器；PNG 帧序列＋外部工具；HUD 默认不入片。
+12. **LLM 边界**：导出不联网、不实时调模型；旁白只用已录制 `NarrativeRecord`/`ExternalInput` 或模板；`--no-llm` 默认；叙事文本进 `file_hash` 不进 `world_hash`。
+13. **防作弊口径**：无服务器排行；“已验证”仅表示同构建/同内容全检查点 `replay --verify --strict` 通过；分支/Remix 默认不计主线成就（若有），不做功能锁、不惩罚；分享包不含用户名/本机路径等隐私。
+14. **范围纪律**：P0/P1 不包含 TM-06 见证者、分享码、联机批注、Remix、时间胶囊、delta/去重；任何新增必须走 INBOX/重新裁决；调试面（TM-12）只进 dev/CI 与 debug 面板，不入玩家发布面（T-20）。
+
+### 6.6 与其它 Idea / 章节的边界
+
+- **I-05（活世界导演）**：TM-06“世界见证者”的导演调度/镜头选择/字幕选材与 I-05 的 Director 层重叠；**I-06 不定义导演逻辑**，只提供回放会话、`TimelineIndex`、书签、镜头位姿基座；I-05 裁决后如需“自动导览”，由 I-05 消费 I-06 基座。
+- **I-04（多尺度世界/缩放）**：不冲突；I-04 的缩放/LOD 只影响渲染与预算；时间轴缩略图/影片分辨率档引用 I-04 的相机与缩放口径。
+- **I-03（内容 API）**：`content_hash/rule_hash` 分层、Mod overlay、`ModPin` 由 I-03/23 章提供；Remix 延后并依赖其稳定；本辩论不新增内容 schema。
+- **I-02（极小决策模型）**：无直接关系；分支/回放不改 AI；若未来模型权重 hash 入档，分支继承同一规则与权重 hash（同构建可复现）。
+- **I-01（脚本层）**：无直接关系；回放/分支只消费 `Command`；脚本层 deferred，未来若启用须保证其决策可经命令/外部输入回放。
+- **24 章 LLM**：录制/回放策略是 24 章 owner，本辩论只引用；**23 章联机**：分支不入锁步、多人回放隐私留 P2 后；**16 章里程碑**：P0 并入 I4，P1 排 1.0 后。
+
+### 6.7 对主进程的后续动作建议（子进程不越权修改）
+
+1. 产出 `synthesis/ideas/I-06-world-time-machine/verdict.md`（按 §6.1 措辞），把 `synthesis/ideas/IDEAS_REGISTRY.md` 中 I-06 登记状态更新（若已登记）为 `adopted (P0) / deferred (P1–P2) with go 条件`，并写入 `.agents/notes/`（implemented/proposed 视主进程规范）。
+2. 在 `INBOX.md` 追加 I-06 裁决摘要与 §6.3 的 `[CONTRACT-CHANGE]` 六条（R0 v0.4 候选），由 12/14/23/26 owner 会签。
+3. 把 §6.2 的回填要点分发给 R2/后续章作者（10/11/12/13/14/22/23/24/25/26/27）；`PERF_BUDGET.md`/`evidence-ledger.md` 增列 §5 的指标口径（全部标 `[目标]/[推算]/[待实测]`）。
+4. 登记 P1/P2 原型任务书（§6.4）为候选任务；在 I4 里程碑中插入 P0 子项（不新增 crate）。
+
+---
+
+## 7. 反对意见保留（Red Team 备忘录）
+
+> 即使主进程采纳 §6.1，以下反对意见与隐忧继续保留，作为复盘与回退依据；每条给出“何时重评”。
+
+1. **需求是假设**：没有任何玩家数据证明“回放/分支”会被频繁使用；若 P0 落地后使用率极低，P1/P2 的 10–17 人周就是沉没成本。→ 重评：P0 后 3 个月走查/遥测。
+2. **“世界时间机器”的卖点可能被高估**：沙盒玩家多数时间在“向前玩”，回看是低频行为；“世界史册”作为文本/图表（22 章）可能已满足 80% 需求。→ 重评：P0 后用户走查。
+3. **回放 ≠ 可分支**：本辩论已把二者拆开，但探索报告与产品叙事仍容易把它们混为一谈；若主进程按“B=A+分支”的宣传口径立项，会低估 P1 的契约/管理/撤销栈成本。→ 重评：P1 立项评审。
+4. **zstd 是悬在头顶的剑**：`GATE-11` 的 8 MiB 在 RLE-only 下已 13.13 MiB；若 zstd 压后 >8 MiB，不仅 I-06 关键帧/分支预算要重算，存档门禁本身也要重议。→ 重评：E-Z 出数。
+5. **生产 step 可能更慢**：原型 0.399 ms/tick 是极简移动；若生产常规 >4 ms，400 tick seek 将 >1.6 s，深历史 seek 可能不可用；原型数字不能当承诺（DR-06）。→ 重评：E-STEP。
+6. **探索报告默认策略的算术错误**：`delta_every=100`＋“10 年窗口”会到 120–600 MiB（§1.5）；若照抄探索报告实现，默认档会被关键帧撑爆。→ 已在本辩论 §4.4 修正；实现时须以实测覆盖估算。
+7. **ColdFold 不可逆**：默认档 100 年冷账本 `ledger_save_budget=2.0 MiB`，`ColdFold` 后旧事件不可逐条查询；“回到 50 年前逐条查账”在默认档做不到，时间轴只能显示摘要/永久事件。产品宣传必须如实说明。→ 重评：GAP-P13 实测若账本可容纳则放宽。
+8. **玩家概念混淆**：回放/分支/撤销/重播四个概念并存，UI 文案与教学成本可能高于预期；分支按钮与 `Ctrl+Z` 相邻会误触。→ 重评：P1 可用性测试。
+9. **2048² 档位成本 4–16×**：整档 53.36 MiB（RLE-only）、编码 325 ms、写 64 ms；即使 zstd 后 25–32 MiB，每分支仍占大档门禁的 78–100%，多分支不现实；2048² 默认关闭/降级可能让大档玩家不满。→ 重评：E-Z 2048²＋玩家反馈。
+10. **表现层确定性未验证**：`FxEvent` 不入档、不入哈希；一次性特效走真实时间 ttl（草案 10:49），与“同快照＋同相机＋同 `display_time` 逐像素一致”存在缺口；E-FX 可能失败，短片导出可能只能无特效。→ 重评：E-FX。
+11. **导出包体/许可**：PNG 1,800 帧 45–110 MiB `[估算]`，传播体验差；外部 ffmpeg 对普通玩家门槛高；WebM/GIF 内嵌又有许可/包体问题。→ 重评：P2 原型实测后。
+12. **范围蔓延惯性**：15 个概念天然互相勾连（书签→见证者→影片→分享码→Remix），每加一个都“只差一点”；I-01/I-02/I-03 已有先例，但 I-06 的概念数更多、与 9 章交叉更广。→ 重评：每次 INBOX 新需求。
+13. **治理/防作弊落空**：无服务器，“已验证”徽章不等于防作弊；若未来引入排行/挑战赛，需要服务端重算，不在本辩论范围；分支不计成就只是预留字段。→ 重评：产品确定有在线排行时。
+14. **维护税与测试面**：跨 9 章口径、R0 v0.4 六行、`T-TM-01..` 测试族、bench 四项、原型的合成世界局限——长期维护成本（尤其 UI/导出/视图轨）可能被低估；I-02 辩论已警告“期权也有持有成本”。→ 重评：每里程碑复盘。
+15. **与 I-05 的重叠**：若 I-05 导演层被采纳，“世界见证者/自动导览/镜头调度”应只有一个 owner；两处都写会造成口径冲突。→ 重评：I-05 裁决时。
+16. **主进程若只想要“最小代价的最大卖点”**：建议只做 P0（1.5–3 人周）＋P1 的“从当前暂停点分叉”（不做任意 tick 历史分支、不做对照镜），可把 P1 成本压到 2–3 人周；但若不做任意 tick 分支，分支的“如果那时没降下陨石”卖点会打折——这是产品取舍，保留为备选方案 B-lite。
+
+---
+
+## 8. 证据锚点索引（精选）
+
+### 8.1 本项目文件
+
+| 锚点 | 用途 |
+|---|---|
+| `synthesis/ideas/I-06-world-time-machine/exploration.md` §0–§7（尤其 §0.1、§0.2、§1 TM-01…15、§2、§3.1–§3.6、§4、§5、§6） | 本辩论全部“探索 §x.y”引用 |
+| `web_refs/idea-06/SOURCES.md`（24 快照） | 外部概念/机制锚点（Game replay、Gaffer Deterministic Lockstep、Save state、TAS、DF Legends、Braid、Sands of Time、Detroit、Outer Wilds、Obra Dinn、Virtual photography、Demo、Record and replay debugging、rr） |
+| `synthesis/blueprint/CONTRACTS-R0.md` v0.3.1：`C-02/SYS-0078/0080-0089`（行 246–257）、`C-03/CRATE-09/10/14`（行 478–483）、`C-03/TYPE-08/15/16/17/18`（行 536/543–546）、`C-03/SAVE-00..22`（行 596–618）、`C-03/NET-01`（行 492–501）、`C-04/STG-*`（行 645–662）、`C-04/BUD-EVT/BUD-VIEW`（行 705–708）、`C-04/GATE-03/05/11/15`（行 747/749/755/759）、`C-04/MEM-06`（行 724）、§5.3 变更流程（行 820–834） | 冻结约束、段表、哈希节奏、门禁与变更流程 |
+| `synthesis/blueprint/SHARED_CONTEXT.md` §0、§5–§14（尤其 `:14` 卖点、`:102` M-08-2、M-08-4、T-20 `:132`、M-11 §14） | 主进程裁决与边界 |
+| `synthesis/blueprint/prototype-results-save.md`（save 实测）§2–§5、差异 1–10 | 23.22/93.70 ms `world_hash`、23.56 ms `PartsHash`、13.13/53.36 MiB、62.26/325.36 ms、51.90/225.81 ms、回放 0.476 ms/tick、0.399 step、712.4 ms hash、0.3% 命令、zstd 未测、clock 字段入哈希 |
+| `synthesis/blueprint/prototype-results-net.md`（net 实测）§2–§5 | 轻量 `world_hash` 2.28 µs、生产 1024² 快照 8–13 MiB、0.96 MiB/s→8.3–13.7 s、H=50 摊销 0.46 ms/tick、S6 时间控制不变性、4 peer 354.6 B/tick、失步检出 ≤H−1 tick |
+| 草案 12 §5.3/§6.4/§7.1/§7.5/§8/§9/§10.1–§10.4（`:250-290`、`:316-461`、`:463-542`、`:545-618`） | 回放等式、NWRP v1（kind=6/7）、History、读档九步、三档指纹处置、原子写 |
+| 草案 22 §1/§2/§3/§4/§6/§9.2/§10.5（`:59-118`、`:250-360`、`:361-497`、`:498-585`、`:655-885`、`:1077`、`:1172-1195`） | EventLog、因果链、ChronicleEntry、ObserverView、StoryCard、账本体积、ColdFold |
+| 草案 23 §2.3/§2.4/§2.6/§2.7（`:275`、`:330-341`、`:349`） | 锁步/快照、复用矩阵、NetMsg |
+| 草案 24 §5（`:75`、`:98`、`:118`、`:155`） | ReplayPolicy、`--no-llm`、录制/回放不调用 provider |
+| 草案 11 §3.2/§3.3/§6.3/§7.3–7.5（`:250-252`、`:642`、`:683-711`） | 所知 vs 事实、事件跳转、减少动效、快捷键、撤销 |
+| 草案 10 §2.3/§6.1（`:92`、`:49` 注、`:482`、`:519`） | 同帧条件、`display_time`、PF-08 30 fps、暂停不前进 |
+| 草案 14 §2.3（`:95-125`） | `FirstDivergence` |
+| `synthesis/ideas/I-01…I-03/{debate.md, verdict.md}` | 先例：B adopted / 重头 deferred / D rejected；不建空 crate/空 trait |
+| `synthesis/ideas/I-04-multiscale-world-zoom/exploration.md`、`I-05-living-world-director/exploration.md`（§0.2 四路线） | 边界重叠（多尺度渲染、Director 导演层） |
+| `prototype/time-machine-bench/`（建议新建；尚不存在） | P1 原型位置；不修改 `prototype/save-bench/` |
+
+### 8.2 外部来源（均 2026-12-17 抓取，快照在 `web_refs/idea-06/`）
+
+- Wikipedia「Game replay」（`replay-videogames.html`）：回放用途；录制方法分为视频捕获与输入捕获（输入捕获文件小得多）。
+- Gaffer On Games《Deterministic Lockstep》（2014-11-29，`gaffer-lockstep.html`）：只发送输入而非状态；确定性＝逐位一致，可对整帧状态取校验和。
+- Wikipedia「Lockstep protocol」（`lockstep-protocol.html`）：等待各方承诺/动作，延迟受最慢者制约。
+- Wikipedia「Saved game」/「Save state」（`save-state.html`、`savestate-emu.html`）：save state＝把被模拟程序内存写到磁盘；确定性种子 PRNG。
+- Wikipedia「Tool-assisted speedrun」（`tas.html`）：save states 与分支（branches）、可重录模拟器。
+- Dwarf Fortress Wiki「Legends」（`df-legends.html`）：按时代浏览世界/文明/人物历史、XML 导出。
+- Wikipedia「Braid」（`braid.html`）、「Prince of Persia: The Sands of Time」（`sands-of-time.html`）：时间倒带作为核心机制（反例：动作游戏语境，不等于本作适用）。
+- Wikipedia「Detroit: Become Human」（`detroit.html`）：章节流程图与回到时间点重选。
+- Wikipedia「Outer Wilds」（`outerwilds.html`）、「Return of the Obra Dinn」（`obradinn.html`）：时间循环与死亡时刻重现/因果推断。
+- Wikipedia「Photo mode」（`photo-mode.html`）、「Demo (gaming)」（`demo-gaming.html`）：虚拟摄影与引擎内演示先例。
+- Wikipedia「Record and replay debugging」（`record-replay-debug.html`）、rr-project.org（`rr.html`）：录制一次、确定性重放、反向/时间旅行调试。
+- 404 记录：`deterministic-sim.html`、`whatif-machine.html`、`whatif-mit.html`、`ttd.html`（仅记录尝试，未作为论据）。
+
+---
+
+> 结语：本辩论记录只陈述论据与裁判建议，不替代主进程裁决。建议主进程据 §6.1 给出 `verdict.md`，按 §6.2 回填 10/11/12/13/14/22/23/24/25/26/27 章，按 §6.3 在 INBOX 提 R0 v0.4 六条变更，按 §6.4 登记 P1/P2 原型与门禁实验，把 §7 的反对意见保留在决策记录中并注明重评触发点。

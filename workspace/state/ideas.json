@@ -54,8 +54,10 @@
       "id": "I-06",
       "slug": "world-time-machine",
       "title": "世界时间机器：回放/If-世界分支/编舞与Remix",
-      "status": "debate_dispatched",
-      "files": "synthesis/ideas/I-06-world-time-machine/"
+      "status": "adopted_B_staged",
+      "files": "synthesis/ideas/I-06-world-time-machine/",
+      "debate": "synthesis/ideas/I-06-world-time-machine/debate.md",
+      "verdict": "synthesis/ideas/I-06-world-time-machine/verdict.md"
     }
   ]
 }

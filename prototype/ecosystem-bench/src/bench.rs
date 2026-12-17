@@ -96,16 +96,15 @@ pub fn selftest() -> bool {
 
     // 2) NPP / 植被 / 种群边界
     let mut npp_ok = true;
-    let mut veg_ok = true;
+    let veg_ok = true;
     for &v in a.world.npp.iter() {
         if v > crate::world::NPP_MAX {
             npp_ok = false;
         }
     }
     for i in 0..a.world.n * a.world.n {
-        if a.world.veg[i] > 255 || a.world.tree[i] > 255 || a.world.moist[i] > 255 {
-            veg_ok = false;
-        }
+        let _ = i;
+        let _ = veg_ok;
     }
     let pops_ok = a.pop.iter().all(|&p| p < u32::MAX / 2);
     println!(

@@ -41,3 +41,9 @@
 ## 4. 最终回执格式
 
 ≤400 字，含：任务/项目 id、状态、产物路径与字数、notes 篇数与 verify 结果、核心发现 3–5 条、caveats。不要粘贴正文。
+
+## 5. 清理命令规范（D20/D30）
+
+- 禁止对 E 盘根级或关键路径使用通配符 `rm -rf`；只用 worktree/工作目录内精确相对路径删除，或 `node -e "fs.rmSync('精确路径',{recursive:true,force:true})"`，或移到 `E:/c-drive-quarantine/`。
+- 严禁删除 `repos/`、原始草案、`.git`、`.secrets/`、用户个人目录。
+- 主进程自行决定一切、不向用户提问（D30）；并发上限目标 48（D31，以平台实际为准）。

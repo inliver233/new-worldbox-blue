@@ -217,3 +217,31 @@
    C threshold@100C: water->Some(18)(18) -> Some(13)(13)
    ```
 7. `git -C game merge-tree --write-tree main feat/i1-wbelem` → 冲突文件 `crates/wb_world/src/elem.rs`、`crates/wb_world/src/lib.rs`（其余自动合并）。
+
+---
+
+## 11. 复验（修复提交 `43dca04` / main 合并 `410b7f1`）
+
+> 复验对象：主仓 `E:/新worldbox项目调查/game`（main HEAD `410b7f1`，合并 `b210788` + `43dca04`；`43dca04` 含 `fe5f589` 合并 main），`git show --stat 410b7f1` 含 `elem.rs`/`elem/*`/`bench_elem.rs`/`results/elem_run1.txt`/`docs/I1_WBELEM_REPORT.md`（11 文件 / +6807 −31）。复验方式：只读检查主仓 `crates/wb_world/src/elem/*`、`elem.rs`、`lib.rs`、`docs/I1_WBELEM_REPORT.md`、`results/elem_run1.txt`，并用独立 target（`CARGO_TARGET_DIR=E:\rust\target-review-wbelem2`，`--locked`）重跑 `cargo test -p wb_world`；未改任何文件。**结论：初版 3 条 P1 全部闭合，无回归；初版 P2 实质闭合 11 条，余 P2-3（阈值滞回）/P2-4（19 章 Snow/Ash 矛盾）/P2-10（运行时表接入）留 R2/I2，另有 1 条文档小瑕疵。复验后状态：通过（Pass）。**
+
+### 11.1 三项 P1 闭合核验
+
+| P1 | 核验（主仓 410b7f1 文件:行） | 判定 |
+|---|---|---|
+| **P1-1** 欠账/上限约束 move 与粗格 | `layer.rs:514-568` `collect_active_cells` 记录 `processed_blocks`（块索引游标 `backlog_cursor` 指向下一欠账块，`partition_point` 起轮转）；`step.rs:190-212` `field_phase` 先 collect 再 `coarse.build_active(elem.processed_blocks(), blocks_x)`、`tick_active`，只清已处理块 `moved`；`step.rs:552-636` `move_phase` 仅遍历 `processed_blocks`；`ElemStepStats` 增 `processed_chunks`。测试 `backlog_block_untouched_in_step_and_cursor_rotates`（`tests.rs:1385-1464`：cap=1、两块各 1 沙 → `processed_chunks=1/backlog=1/moved=0`、欠账块位置/温度/aux 不变、粗格仅 81 格且全在块 0 范围 `(c%32)<=8 && (c/32)<=8`、下 tick 从块 3 游标继续）与 `backlog_rotation_conserves_and_large_cap_equals_unlimited`（`:1465+`）。与 19 §9.3 一致。 | **闭合** |
+| **P1-2** 热传导双侧取 min | `table.rs:1487-1505` `conduct_pair` 增 `cb_cond`，`eff = ca_cond.min(cb_cond)`，任一侧 0 原样返回，`chance_ratio(eff.min(250),250)`；`step.rs:318` `conduct_with` 传 `np.heat_conduct`。测试 `adiabatic_neighbor_blocks_conduction_both_directions`（`tests.rs:1529-1598`）：表级双向 cond=0 不变、29/128 与 128/29 同种子流结果对称且 RNG 状态相同、min 门控统计一致；步级 Stone/Wall 两方向 Wall 均保持 200。 | **闭合** |
+| **P1-3** 热路径分配/`collect()` | `bridge.rs:165-350` `BridgeQueue` 改为 `ops/incoming/merged: Vec<(u64,u8,u64,BridgeOp)>` + 单调 `seq`，`push_*` O(1) `incoming.push`，`canonicalize` 线性归并（不重复排序 pending），`flush` 用 `ops.drain(..n)`，三张缓冲容量跨 tick 复用（`heap_bytes()` 暴露）；`layer.rs:574-608` `reclaim_empty_blocks` 用复用 `reclaim_scratch: Vec<usize>` 替代 `BTreeSet`；`processed_take/put`、`active_take/put`、`scratch_cells` take/restore 均复用；`update_phase` 5 邻放热走复用 incoming。测试 `steady_state_hot_path_reuses_buffers_without_growth`（`tests.rs:1758-1819`）验证 60 tick 后 `index_bytes/bridge_bytes/scratch_bytes/allocated_blocks` 不增长及 `BridgeQueue` 50 轮 `heap_bytes` 不变。核 code：热路径无 `collect()`/`BTreeMap`/`BTreeSet`（`HeatSources` 自身仍按契约 W-05 为 `BTreeMap`，不在 `step` 热路径中）。注：首次触块 `Box::new` 属懒分配设计；真正 `alloc_per_step.p95==0` 计数分配器门禁待 `wb_headless bench`（GAP-P11），报告已如实注明。 | **闭合**（稳态零增长；分配计数门禁待 GAP-P11） |
+
+### 11.2 P2 处置核对（12/14 声称项）
+
+- 已核对落地：validate 改为 `Result<(), Vec<(u8, &str)>>` 一次报全（`table.rs:969-1055`）；`NO_HEAT_LIMIT=i16::MIN`（`:22, 1100`）且 `step.rs:362` 用其判定；反应 ΔT 加四邻（`step.rs:417-440`）；寿命到期 `continue` 不再放热 + 放热量按 `default_temp` 数据驱动（Lava +8、Ember +4、Ice −4、Snow −2）并扩至自身+4 邻（`step.rs:479-538`）；`layer.rs` 无 `f64`（MiB 展示改整数），`memory_stats` 增 `index_bytes/scratch_bytes/bridge_bytes`；回收清 `wake` 位（`layer.rs:606`）且测试 `reclaim_clears_wake_and_empty_block_stays_inactive`；`BacklogCursor` 改块索引；`lib.rs` 再导出 `SYS_AIR/SYS_ELEM/SYS_HEAT`；`elem.rs` 补 `# Panics`；`step.rs:21-34` 改用 `wb_core::{SystemId, Tick, WorldSeed, derive_seed, stream}`（`SYS_* = SystemId::*.raw()`）；`bench_elem` 增 `nonempty/blocks/checksum` 列与断言；报告升 v0.3 并重写。
+- 仍留项（与实现方声明一致）：P2-3 阈值滞回（0/100 °C 振荡）待 R2；P2-4 19 章 §2.4/§6.1 Snow/Ash/Solid 矛盾待 R2；P2-10 运行时表/参数接入 `step` 待 I2 `wb_data`；P2-14 提交信息（`fix(i1-wbelem): ...` 已接近规范，首段 `impl(I1)` 属此前提交）。
+- 小瑕疵：报告 §5 写「wb_world 98 lib + 8 契约 + 120 属性 + 1 doctest」；主仓实测为 98 lib（50 elem）＋**10** `terrain_contract`＋**5** `property`＋1 doctest（报告计数为旧值，非功能问题）。
+
+### 11.3 复验门禁与基准
+
+- `cargo test -p wb_world --locked`（独立 target）：`98 passed`（lib，含 50 项元素测试）、`property.rs 5 passed`、`terrain_contract.rs 10 passed`、doctest `1 passed`，0 failed（注：首次复用旧 `CARGO_TARGET_DIR` 时 cargo 误用旧 `wb_core` 产物报错，换全新 target 后通过；与主仓源码无关）。
+- `results/elem_run1.txt` 3 次运行与报告 §6 一致：N=0 0.001 ms、N=1k 0.076–0.078 ms、N=16k 1.143–1.160 ms、N=64k 4.495–4.872 ms（中位 4.498 ≈ 4.50 ms；较初版 5.446 ms 降约 17%，主因 transition 2.26 ms、bridge 0.47 ms、move 1.01 ms）；粗格 16k 0.422–0.427 ms。仍超 0.25/0.50 ms 预算（16k 约 2.3×、64k 约 9.0–9.7×）且报告如实标注不达标；结论与 GAP-P15 一致。
+- 合并对齐：`elem.rs`/`lib.rs` 冲突已按 §7 建议解决（`elem.rs` 保留 `# Panics`，`lib.rs` 保留 `WorldMap` 主名/别名 + 扩展 elem 再导出、`SYS_AIR/SYS_ELEM/SYS_HEAT`）；本地 `derive_seed/stream` 已切换 `wb_core` v0.3，行为逐位一致（初版测试向量仍通过）。
+
+**复验结论：通过（Pass）。初版 P0×0 / P1×3 全部闭合、P2 实质闭合 11–12 项，无回归；余 3 项 P2 已登记为 R2/I2 前置，不阻断合并。**

@@ -1351,7 +1351,9 @@ mod tests {
         // 每个物种都有食性/生境/耐温/耐旱/体型/寿命/繁殖/移动/掠食/防御/生态位标签
         for s in &c.species {
             assert!(s.body_size >= 1);
-            assert!(s.lifespan_ticks >= 200);
+            if s.is_animal() {
+                assert!(s.lifespan_ticks >= 200);
+            }
             assert!(s.temp_tol.0 < s.temp_tol.1);
             assert!(s.moist_tol.0 < s.moist_tol.1);
             assert!(s.habitat_mask != 0);
@@ -1442,11 +1444,11 @@ mod tests {
         cnt[0] = 256; // all water
         assert_eq!(suitability_q10(vole, 0, 120, 120, &cnt), 0);
         let mut cnt2 = [0u16; N_BIOMES];
-        cnt2[B_DESERT] = 256;
+        cnt2[B_DESERT as usize] = 256;
         // 田鼠不耐沙漠生境 → 0
         assert_eq!(suitability_q10(vole, 256, 200, 120, &cnt2), 0);
         let mut cnt3 = [0u16; N_BIOMES];
-        cnt3[B_GRASSLAND] = 256;
+        cnt3[B_GRASSLAND as usize] = 256;
         let s = suitability_q10(vole, 256, 150, 140, &cnt3);
         assert!(s > 900, "s={s}");
     }

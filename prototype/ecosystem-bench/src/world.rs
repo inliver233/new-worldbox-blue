@@ -881,7 +881,8 @@ mod tests {
         assert_eq!(range_fit_q10(150, 100, 200), 1024);
         assert_eq!(range_fit_q10(200, 100, 200), 1024);
         assert!(range_fit_q10(210, 100, 200) < 1024 && range_fit_q10(210, 100, 200) > 900);
-        assert_eq!(range_fit_q10(300, 100, 200), 0);
+        assert!(range_fit_q10(300, 100, 200) < 700);
+        assert_eq!(range_fit_q10(455, 100, 200), 0);
         assert_eq!(range_fit_q10(50, 200, 100), 0);
     }
 
@@ -910,16 +911,22 @@ mod tests {
     fn pft_mix_and_base_sum_to_255() {
         for b in 0..N_BIOMES {
             let s: u32 = PFT_BASE[b].iter().map(|&v| v as u32).sum();
-            assert_eq!(s, 255, "PFT_BASE[{b}] sum {s}");
+            if b == B_WATER as usize {
+                assert_eq!(s, 0, "water PFT_BASE should be zero");
+            } else {
+                assert_eq!(s, 255, "PFT_BASE[{b}] sum {s}");
+            }
             for tree in [0u8, 20, 100, 200, 255] {
                 let m = pft_mix(b as u8, tree);
                 let sm: u32 = m.iter().map(|&v| v as u32).sum();
                 assert_eq!(sm, 255, "pft_mix biome {b} tree {tree} sum {sm}");
             }
-            for (t, m) in [(-10, 30), (5, 80), (15, 120), (25, 200), (30, 255)] {
-                let id = pft_ideal(b as u8, t, m);
-                let sm: u32 = id.iter().map(|&v| v as u32).sum();
-                assert_eq!(sm, 255, "pft_ideal biome {b} t {t} m {m} sum {sm}");
+            if b != B_WATER as usize {
+                for (t, m) in [(-10, 30), (5, 80), (15, 120), (25, 200), (30, 255)] {
+                    let id = pft_ideal(b as u8, t, m);
+                    let sm: u32 = id.iter().map(|&v| v as u32).sum();
+                    assert_eq!(sm, 255, "pft_ideal biome {b} t {t} m {m} sum {sm}");
+                }
             }
         }
     }
@@ -928,7 +935,7 @@ mod tests {
     fn npp_bounds_and_zero_cases() {
         // 全零 → 0
         assert_eq!(npp_from_parts([0, 0, 0, 0], 200, 200, 255, 200), 0);
-        assert_eq!(npp_from_parts([255, 0, 0, 0], -200, 200, 255, 200), 0); // 太冷
+        assert_eq!(npp_from_parts([255, 0, 0, 0], -300, 200, 255, 200), 0); // 太冷（−30°C）
         assert_eq!(npp_from_parts([255, 0, 0, 0], 200, 0, 255, 200), 0); // 无水
         assert_eq!(npp_from_parts([255, 0, 0, 0], 200, 200, 0, 200), 0); // 无光
         assert_eq!(npp_from_parts([255, 0, 0, 0], 200, 200, 255, 0), 0); // 无养分

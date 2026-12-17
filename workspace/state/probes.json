@@ -655,7 +655,7 @@
       "id": "impl",
       "probe": "impl_i3_wbpath",
       "agent": "ab8c5eb00128915d8",
-      "status": "fix"
+      "status": "merged"
     },
     {
       "id": "qa",
@@ -831,7 +831,8 @@
       "id": "impl",
       "probe": "impl_i6_poli",
       "agent": "a99f18603142fc099",
-      "status": "dispatched"
+      "status": "review",
+      "commit": "5fd73ee"
     },
     {
       "id": "impl",
@@ -862,7 +863,8 @@
       "id": "impl",
       "probe": "ext_multiscale_zoom",
       "agent": "ae676f7c4dd943ba0",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:26:30.127Z"
     },
     {
       "id": "ideas",

@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "defaultMode": "bypassPermissions",
+    "allow": [
+      "Bash",
+      "Bash(*)",
+      "Read",
+      "Write",
+      "Edit",
+      "Glob",
+      "Grep",
+      "Agent",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "additionalDirectories": [
+      "E:/新worldbox项目调查",
+      "E:/新worldbox项目调查/参考项目",
+      "E:/新worldbox项目调查/game",
+      "E:/新worldbox项目调查/game-worktrees",
+      "E:/rust"
+    ]
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "autoCompactWindow": 800000,
+  "env": {
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "48",
+    "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "48"
+  }
+}

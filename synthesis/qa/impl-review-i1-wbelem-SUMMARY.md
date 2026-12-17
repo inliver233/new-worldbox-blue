@@ -1,4 +1,10 @@
-# I1 `wb_world::elem` 实现审校摘要（commit `e6c673a`）
+# I1 `wb_world::elem` 实现审校摘要（初版 `e6c673a`；复验 `43dca04` / main `410b7f1`）
+
+**复验结论（43dca04 / main 410b7f1）：通过（Pass）。P1 3/3 闭合、无回归。** 主仓只读核验：① 欠账上限已覆盖移动与粗格——`collect_active_cells` 产出 `processed_blocks`（块索引游标），`field_phase` 先收集后 `build_active(processed_blocks)`，`move_phase` 仅遍历已处理块；新增 `backlog_block_untouched_in_step_and_cursor_rotates` 等断言欠账块位置/温度/aux 不变、粗格仅 81 格在块 0 范围。② 热传导 `conduct_pair` 增 `cb_cond` 取 `min(ca_cond,cb_cond)`（任一侧 0 不通，方向对称）；`adiabatic_neighbor_blocks_conduction_both_directions` 覆盖表级/步级两方向。③ `BridgeQueue` 改为复用 `Vec`（incoming/merged + 单调 seq 线性归并，`flush` 用 `drain`），`reclaim` 用复用 `reclaim_scratch` 替代 `BTreeSet`，`steady_state_hot_path_reuses_buffers_without_growth` 验证 60 tick 后 index/bridge/scratch 容量不增长；热路径无 `collect()`/`BTreeSet`（首次触块 `Box::new` 属懒分配，`alloc_per_step` 计数门禁待 GAP-P11）。P2 已落地 validate 一次报全（`Vec` 错误）、`NO_HEAT_LIMIT=i16::MIN`、反应 ΔT 四邻、寿命到期不放热、数据驱动放热（Lava +8/Ember +4/Ice −4/Snow −2 扩 5 邻）、去 f64、回收清 wake、内存口径补 index/scratch/bridge 字节、lib 导出 `SYS_AIR/SYS_ELEM/SYS_HEAT`、改用 `wb_core v0.3 SystemId/derive_seed`、bench 加守恒/checksum 列与断言、报告升 v0.3。仍留 R2/I2：P2-3 阈值滞回（0/100 °C 振荡）、P2-4 19 章 Snow/Ash/Solid 矛盾、P2-10 运行时表接入 `step`。独立 target `--locked` 复跑：`wb_world` 98 lib（含 50 元素测试）＋5 property＋10 terrain_contract＋1 doctest 全过；基准 `results/elem_run1.txt` 中位 64k 4.50 ms（4.495–4.872）、16k 1.15 ms、粗格 0.426 ms——较初版降 ~17%，仍超 0.25/0.50 ms 预算且如实标注不达标。小瑕疵：报告写「8 契约 + 120 属性」，实测 10 + 5。详版 `synthesis/qa/impl-review-i1-wbelem.md` §11。
+
+---
+
+# 初版审校摘要（`e6c673a`）
 
 **结论：有条件通过（Conditional Pass），总评 7.8/10；P0×0 / P1×3 / P2×14。** 门禁全绿：`cargo fmt --check` 0、`clippy --workspace --all-targets -- -D warnings` 0、`cargo test --workspace` 全过（`wb_world` 87 lib 含 43 elem＝3+40、8 契约、1 doctest；`wb_core` 87+4）；`#![forbid(unsafe_code)]`、仅依赖 `wb_core`、零第三方依赖；报告基准 3 次中位与 `results/elem_run1.txt` 吻合（0.001/0.105/1.707/5.446 ms，粗格 16k 0.523 ms）。审校方式：只读全部源码/测试/报告，worktree 内复跑门禁与 `bench_elem`（并发负载下绝对数慢 1.3–1.6×，趋势一致），仓库外临时探针复核 3 个疑点（已删）；未改 game 仓库。
 

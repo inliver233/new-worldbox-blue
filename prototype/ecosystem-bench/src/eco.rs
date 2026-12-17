@@ -1119,7 +1119,7 @@ impl EcoSim {
     /// 生态状态字节（不含 Auto-Evo 专用累加量）；用于「开关等价」对照。
     pub fn eco_state_bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(1 << 20);
-        let mut push_u32 = |v: u32, out: &mut Vec<u8>| out.extend_from_slice(&v.to_le_bytes());
+        let push_u32 = |v: u32, out: &mut Vec<u8>| out.extend_from_slice(&v.to_le_bytes());
         push_u32(self.tick, &mut out);
         push_u32(self.extinctions_local as u32, &mut out);
         push_u32(self.extinctions_global as u32, &mut out);
