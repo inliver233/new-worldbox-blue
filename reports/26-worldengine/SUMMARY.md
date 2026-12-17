@@ -22,7 +22,7 @@
 
 ## 避坑与不要照抄 Top 3
 - **开关半成品**：`Step.plates()` 把三个 include 标志全置 True（`step.py:42-50`），`generate_world` 也不检查 `include_biome`，CLI `-t plates` 实际跑完整管线；8 个 `is_applicable()` 从未被调用；`permeability` 算了没人用；`"bare rock"` 无注册类（`simulations/biome.py:111`）。
-- **可复现性脆弱且参数不持久化**：`add_noise_to_elevation`、`World.random_land`、古地图纹理用全局 RNG（`plates.py:125-127`、`world.py:395`）；PyPlatec 跨平台不一致（`tests/data/data_generator.py:7-9`）；`GenerationData` 只存 seed/n_plates/ocean_level/step，不存 temps/humids/gamma（`World.proto:40-45`），读档丢自定义气候。
+- **可复现性脆弱且参数不持久化**：`add_noise_to_elevation`、`World.random_land`、古地图纹理用全局 RNG（`plates.py:125-127`、`world.py:395`）；PyPlatec 跨平台不一致（`tests/data/data_generator.py:7-9`）；`GenerationData` 只存 seed/n_plates/ocean_level/step，不存 temps/humids/gamma（`World.proto:44-49`），读档丢自定义气候。
 - **性能与文档陷阱**：河源提取全图沿路径追溯接近 O((WH)²)、水文 Python 递归、A* 线性 open 表+10000 步上限、绘图逐像素循环；`draw_precipitation` 彩色模式实际画湿度（`draw.py:545` FIXME）；README 与 copilot 指南多处过时（雨影、pickle、noise 包、Python 版本三处不一致）。
 
 ## 独特亮点（其他项目没有的）

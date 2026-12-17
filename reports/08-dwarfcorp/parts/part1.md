@@ -1,0 +1,151 @@
+# 08-dwarfcorp 深度调研报告：DwarfCorp
+
+## 0. 元信息与仓库速览
+
+- 项目 / 仓库 URL：DwarfCorp（Completely Fair Games）| https://github.com/Blecki/dwarfcorp | 本地路径：`repos/08-dwarfcorp`
+- commit：`45a1c39663fce226ea4b4b868f0a43a0570c877a`（`2020-07-04T16:27:21-04:00`，提交信息 "Fix bug in colony screen"）
+- 规模：仓库共 2364 个文件（.cs 1058、.json 430、.png 300、.wav 291 等）。其中可读主工程 `DwarfCorp/` 下有 915 个 `.cs`，约 116,108 行，102 个目录；`LibNoise/` 为噪声库 fork，44 个 `.cs`；`DwarfCorpContent/` 有 1112 个文件，其中 JSON 424 个（实体动画、世界规则、文本等）。`FNA/` 为子模块未拉取，本次忽略。
+- 许可证：Modified MIT（`LICENSE.txt:1`、`README.md` 末尾 "Licensing" 节）——源码可改可分发，但贴图、模型、音效、音乐等 game content 保留专有权利，不能随 fork 再分发；JSON/XML 规则文件被作者视为"源代码"。
+- 维护状态：最后提交 2020-07-04；README 表明是 2012 年以 XNA 起步、后在 Steam/itch.io 销售的商业单机游戏源码，仓库内仍保留大量 "Todo"（全仓 `.cs` 中 `TODO|Todo|FIXME|HACK` 共约 207 处），属"已发售、源码开放、停止活跃开发但可编译"的状态。
+- 技术栈：C# + XNA 4.0 / FNA 双构建（`DwarfCorp/DwarfCorpXNA.csproj`、`DwarfCorp/DwarfCorpFNA.csproj`），Newtonsoft.Json，LibNoise（3D Perlin 等），自研 GUI 库（Gum 输入映射），Steamworks（SteamUGC/创意工坊）。
+- 一句话定位：受 Dwarf Fortress 与 Minecraft 启发的 3D 体素殖民地经营/策略游戏——玩家经营一家"矮人公司"，在 16×16×16 体素区块构成的地下世界挖掘、建造房间、储存与交易资源、管理带职业/等级/工资/心情/需求的矮人员工，并对抗怪物与土著派系。
+
+## 1. 项目定位与架构总览
+
+### 1.1 顶层模块与目录职责
+
+| 目录 | 规模（.cs/行） | 职责 |
+| --- | --- | --- |
+| `DwarfCorp/`（根） | 14 / 2158 | `DwarfGame.cs`（XNA Game 子类，主循环）、`Program.cs`/`FNAProgram.cs`（入口）、`GameSettings.cs`（全局可调参数）、`Debugger.cs`（调试开关） |
+| `DwarfCorp/GameStates/` | 89 / 15856 | 状态机与各屏幕：`Play/`（游戏内状态、GUI、输入、渲染）、`WorldGeneration/`（Overworld 预览与出征编辑器）、`FrontEnd/`（主菜单、读档、选项）、`Screensaver/Terrain2D.cs`、`YarnSpinner/`（对话） |
+| `DwarfCorp/World/` | 192 / 22537 | 世界本体：`Voxels/`（区块、体素、网格构建、渲染）、`ChunkGeneration/`（区块生成）、`Water/`（流体）、`Weather/`、`Zones/`（畜栏/仓库/墓地/飞艇港）、`Designations/`（挖掘/砍伐等标记）、`Economy/`（公司、交易、工资、资源库存、派系）、`Overworld/`（宏观大地图与文明）、`Events/`（定时随机事件）、`Overworld` 与 `Rail/`、`LanguageGenerator/`、`Gambling/`（掷骰小游戏） |
+| `DwarfCorp/Components/` | 88 / 10486 | 组件化实体：`GameComponent.cs` 基类、`Systems/ComponentManager.cs` 与渲染器、`AI/`（CreatureAI、DwarfAI、CreatureMovement、CreatureStats、传感器、状态效果）、`Physics/`（AABB 物理、可燃物）、`Graphics/`（精灵、动画、分层矮人外观）、`GUI/` |
+| `DwarfCorp/Entities/` | 116 / 10617 | 具体实体：`EntityFactory.cs`（工厂与 mod 钩子）、`Dwarves/`（Dwarf、NonPlayerDwarf）、`Animals/`、`Monsters/`、`Plants/`、`Fixtures/`（门、灯、桌椅）、`Elevators/`、`Steam/`、`Traps/`、`Projectiles/` |
+| `DwarfCorp/TaskManagement/` | 94 / 9596 | `Task.cs`/`TaskManager.cs`（任务分配）、`Act.cs`（协程行为树）、`ControlFlow/`（Select/Sequence/Parallel/Repeat/WhileLoop/Wait 等）、`LeafActs/`（PlanAct、FollowPathAct、DigAct、AttackAct…）、`CompoundActs/`、`Tasks/`（KillVoxelTask、CraftResourceTask、SatisfyHungerTask…）、`Blackboard.cs` |
+| `DwarfCorp/Tools/` | 33 / 7653 | 数学与噪声封装、`Planning/AStarPlanner.cs` 与 `PlanService.cs`、`ServiceArchitecture/Service.cs`、`Datastructures/OctTree.cs`、`SparseVoxelTree`、`Timer.cs`（含 `DwarfTime`）、`HungarianAlgorithm.cs`、`PerformanceMonitor.cs` |
+| `DwarfCorp/Graphics/` | 60 / 10500 | `Instancing/`（实例化渲染）、`Shaders/`、`Primitives/`、`Particles`、`Drawing/Drawer3D`/`Drawer2D`、`SelectionBuffer`、`Cameras/OrbitCamera` |
+| `DwarfCorp/Gui/`、`DwarfCorp/Player/` | 96 / 12429，66 / 7632 | 自研 UI 控件与工具；玩家输入、工具（挖掘/建造/放置对象/神圣模式）、`VoxelSelector`、合成 |
+| `DwarfCorp/Library/` | 13 / 1131 | 从 JSON 加载的内容库（体素、生物群系、资源、职业、种族、物种、配方、事件、难度、装备、房间等），全部为 `Library` 静态分部类 |
+| `DwarfCorp/AssetManagement/` | 26 / 3329 | `AssetManager.cs`、`ModCompiler.cs`、`GameSave/`（SaveGame、ChunkFile）、JSON 序列化设置、纹理/模型加载 |
+
+### 1.2 依赖方向与入口
+
+- 入口 `DwarfCorp/Program.cs` / `FNAProgram.cs` 创建 `DwarfGame`（`DwarfGame.cs:198` 的 `Initialize` 与 `LoadContent`）；`DwarfGame.Update` 每帧驱动 `GameStateManager.Update(DwarfTime.LastTime)`（`DwarfGame.cs:310`），渲染同理经状态栈分发。
+- `GameStateManager` 是静态状态栈（`DwarfCorp/GameStates/GameStateManager.cs:8-88`）：`WorldGenerationState → PlayState`，以及主菜单/选项/读档/暂停等。
+- 依赖方向大致是：`GameStates → World → Entities/Components/TaskManagement → Tools/Graphics/Library`；`Entities` 通过 `EntityFactory` 按名字字符串创建组件树；`TaskManagement` 只依赖 `Creature`/`CreatureAI` 抽象与 `Blackboard`；`Library` 与 `AssetManager` 是全局静态服务，被几乎所有层读取。
+
+### 1.3 一次典型运行的数据/控制流
+
+1. 主菜单/世界生成界面先在**后台线程**生成 `Overworld`（128×128 宏观地图：高度、温度、降雨、侵蚀、断层、生物群系、土著派系；`World/Overworld/OverworldGenerator.cs:158-283`）。
+2. 进入 `WorldManager.CreateNewWorld()`（`World/WorldManager-Loading.cs:271-404`）或 `LoadFromFile()`（同文件 `:85-268`）：创建 `ChunkManager`、`PlanService`、`ComponentManager`、`Factions`、`EventScheduler`、`TaskManager`，生成全部体素区块与初始矮人，然后启动区块/水/更新线程。
+3. 每帧 `PlayState.Update → World.Update`（`World/WorldManager.cs:190-343`）：任务更新 → 事件调度 → 时间推进 → 更新系统列表 → `UpdateZones` → 派系 → `ComponentManager.Update`（相机附近根组件）→ `ChunkManager.Update`（派发体素变更事件）。
+4. 渲染 `PlayState.Render`（`GameStates/Play/PlayState-Render.cs:14-68`）→ `WorldRenderer.Render`（`World/WorldRenderer.cs:283-490`）：视锥收集可见组件，按"反射 → 选择缓冲 → 天空 → 地形区块 → 标记线框 → 组件（含实例化实体）→ 水 → 粒子 → 后处理 → 2D/指示器"的顺序绘制。
+
+## 2. 核心模拟循环与时间调度
+
+### 2.1 帧循环与时间模型
+
+- 主循环是标准 XNA `Game.Update/Game.Render` 可变步长，没有全局固定 tick；每帧把 `Microsoft.Xna.Framework.GameTime` 包装为 `DwarfTime`：`Speed`（倍速）、`IsPaused`、`ElapsedGameTime`、`ElapsedRealTime`（`Tools/Timer.cs` 内 `DwarfTime.Update`，`:127-170`）。单帧游戏时间被钳制在 `MaximumElapsedGameTime = 60.0/10.0` 秒（`Timer.cs:153`），`EnableSlowMotion` 时再乘 0.1（`:132`）。即"变速=缩放 dt"，并非逻辑固定步长。
+- 暂停分两层：`WorldManager.Paused` 只跳过游戏逻辑，但仍执行 `ComponentManager.UpdatePaused`（派发暂停态逻辑）、`ChunkManager.Update`、`SoundManager.Update`、`Weather.Update`（`WorldManager.cs:214-323`）；倍速由 PlayState 的 `GameSpeedControls` 修改 `DwarfTime.LastTime.Speed`（`GameStates/Play/PlayState-GUI.cs:754-776`），暂停键切换 `World.Paused`（`PlayState-Input.cs:226-232`）。
+- 世界时钟 `WorldTime`（`World/WorldTime.cs:14-118`）从 1432-04-01 08:00 起、`Speed=100`，每帧执行 `CurrentDate.Add(TimeSpan(..., (int)(t.ElapsedGameTime.Milliseconds * Speed)))`，并触发 `Dawn/NewNight/NewDay` 事件（`NewDay` 用于发工资）。注意这里用的是 `TimeSpan.Milliseconds`（毫秒分量，0–999）而非 `TotalMilliseconds`，是可疑实现，见第 12 章。
+- 物理是唯一显式的固定步长：`Physics.FixedDT = 1/60`，`MaxTimesteps = 5`（`Components/Physics/Physics.cs:39-40`）。
+
+### 2.2 更新顺序与分频
+
+- `WorldManager.Update` 的固定顺序（`WorldManager.cs:190-343`）：`IndicatorManager/HandleAmbientSound → TaskManager.Update(PlayerFaction.Minions) → 食物告警定时器 → GamblingState → EventScheduler.Update → Time.Update → （未暂停）ParticleManager → TutorialManager → 遍历 UpdateSystems → UpdateZones → 死亡哀悼（给所有矮人加 -25 心情 Thought）→ 释放卡住的矮人 → 清理失效预留 → 选中圈 → Designations.Cleanup → Factions.Update → 新员工到岗 → ComponentManager.Update → MonsterSpawner.Update`；末尾每秒/每游戏小时调用 `TrackStats`。
+- `UpdateSystems` 是一组 `EngineModule`（`WorldManager.cs:134`），在加载时通过 `AssetManager.EnumerateModHooks(typeof(UpdateSystemFactoryAttribute), …)` 从主程序集与 mod 程序集反射收集（`WorldManager-Loading.cs:163-164`），例如电梯系统 `ElevatorUpdateSystem`。每个系统调用都包在 `try { } catch (Exception) { }` 里**静默吞异常**（`WorldManager.cs:227-231`），调试方便但生产环境易掩盖故障。
+- 分频/节流普遍用 `Timer`（`Tools/Timer.cs`，支持 `TimerMode.Game` 与 `TimerMode.Real`）：`ComponentManager` 只更新相机周围 `EntityUpdateDistance=128` 的根实体（`GameSettings.cs:171`、`ComponentManager.cs:255-265`）；每帧全量遍历的 `TaskManager.Update` 用 `workGroupSize=2048` 的滑动窗口（`TaskManagement/TaskManager.cs:109-136`）；`ChunkUpdate` 每 0.1 游戏秒仅处理一个区块（`ChunkManager.cs:98, 232-246`）。
+- 后台线程：`ChunkManager.StartThreads` 启动 `RebuildVoxelsThread`（网格重建）、`AutoScaleThread` 水更新、`ChunkUpdateThread`（`ChunkManager.cs:140-145`）；`PlanService` 是 2 线程的服务池（`NumPathingThreads = 2`，`GameSettings.cs:262`）；`OverworldGenerator.Generate` 与 `WorldManager.StartLoad` 各用独立线程。
+
+## 3. 世界生成与环境模拟
+
+### 3.1 两阶段管线：宏观 Overworld → 体素区块
+
+**阶段 A：Overworld（128×128，`World/Overworld/Overworld.cs:7-35`）**，在 `OverworldGenerator.GenerateWorld`（`OverworldGenerator.cs:158-283`）中按序执行：
+
+1. **高度查找表**：`OverworldMap.GenerateHeightMapLookup`（`OverworldMap.cs:63-91`）用 4 层 LibNoise Perlin（`Frequency=0.7, Lacunarity=0.8, OctaveCount=4, Persistence=0.2`，`OverworldMap.cs:10-18`）混合 mountain×continent + hill + smallnoise，再量化成 0.1 的"悬崖阶梯"。
+2. **气候**：温度按纬度 `y/Height` 线性生成后，用 `OverworldImageOperations.Distort` 做域扭曲平滑（`OverworldGenerator.cs:194-201`）。
+3. **断层/板块感**：`Voronoi` 随机生成 3 条折线（`NumFaults=3`，`OverworldGenerationSettings.cs:11`），逐像素求到最近折线的距离作为 Faults，再 Distort（`OverworldGenerator.cs:321-363`）。
+4. **水力侵蚀**：`Erode` 模拟 1000 场雨（`NumRains=1000`，每场随机采样 3 点取最高处为起点、沿最陡下坡走最多 250 步、速度 `0.1*g + 0.7*v + 随机` 的粒子，把侵蚀量累加到 Erosion 场）（`OverworldGenerator.cs:365-419`）。之后 Blur。
+5. **最终高度**：`CreateHeightFromLookupWithErosion`：`h = lookup * Faults * Erosion + Weathering` 并 clamp 到 [0,1]（`OverworldMap.cs:93-101`）。
+6. **降雨**：按行扫描，水面上增湿、陆地按 `rainAmount = moisture*0.017*h + moisture*0.0006` 递减并蒸发（`OverworldGenerator.cs:285-313`）。
+7. **生物群系**：`Library.GetBiomeForConditions(temp, rainfall, height)` 查 JSON 定义的群系（`OverworldGenerator.cs:233-237`）；火山用 `4 次采样取最高点 + 半径 11 的 sin³ 地形隆起`，中心 2 格挖成湖并改 Waste 群系（`:109-156`）。
+8. **文明**：`NumCivilizations=5` 个派系用 `GenerateOverworldFaction` 落子，`Politics.Initialize` 初始化两两关系；`SeedCivs` 每派系随机占一格，`GrowCivs` 用曼哈顿邻接"洪泛式"扩张直到稳定（`OverworldGenerator.cs:243-258, 579-609`）。
+
+**阶段 B：体素世界（16×16×16 区块）**，`Generation.Generator.Generate`（`World/ChunkGeneration/Generate.cs:18-66`）全量顺序生成（非流式，加载期完成）：
+
+1. `GenerateChunk`（`GenerateChunk.cs:20-84`）：每个 (x,z) 通过 `OverworldMap.WorldToOverworld = worldXZ/16 + origin`（`OverworldMap.cs:257-260`）映射回宏观格，线性插值 Height 与 Biome；y=0 填基岩；石线以下按 `biomeData.SubsurfaceLayers[].Depth` 分层填体素；表层填 `SoilLayer.VoxelType`，并用 `NoiseGenerator` 以 `ClumpSize / ClumpThreshold` 成簇撒草（`GrassDecal`）；海平面以下填 `ShoreVoxel`，海面高度按 `SeaLevel + 1/worldDepth` 归一化。体素类型名全部来自 `Library.GetVoxelType(name)`（JSON 内容驱动）。
+2. **光照**：顶层区块 `CastSunlight` 投下直射阳光（决定体素的 Sunlight 位，用于地表草、洞穴判定、海面水）。
+3. `GenerateRuin`（`GenerationRuinsRate=0.15`）、全区块 `GenerateOres → GenerateCaves → GenerateWater → GenerateLava`（`FastGen` 开关可跳过，`Generate.cs:45-56`）：
+   - **矿**：对每种 `SpawnClusters=true` 的 VoxelType，在 3D 噪声上按 `|noise| < Rarity * fade`（fade 随深度线性衰减）判定（`GenerateOres.cs:41-59`）。
+   - **洞穴**：沿 `CaveLevels` 每层用 3D 噪声 `noise > CaveSize` 判定，厚度由第二噪声乘 `CaveHeightScaleFactor`（`GenerateCaves.cs:27-45`）；如果在邻居处碰到阳光（会破地表）则截断（`:78-90`）；按 y 与 `HellLevel` 切换 Cave/Hell 群系。
+   - **水/岩浆**：海平面以下且 `IsEmpty && Sunlight` 的体素填满液体（水或岩浆，寒冷群系顶层结冰）（`GenerateWater.cs:19-41`）。
+4. `GenerateSurfaceLife` 按群系 `Vegetation` 列表（ClumpSize/Threshold/SizeVariance/SpawnProbability 等，如 `DwarfCorpContent/World/Biomes/Grassland.json`）放植物，并 `EnqueueInvalidColumn` 触发邻列重建。
+
+**每块内部的体素布局**（`World/ChunkGeneration/` 下），`biome.SoilLayer`、`SubsurfaceLayers`、`WaterSurfaceIce`、`ShoreVoxel` 等字段说明体素世界完全由群系 JSON 参数化。`Overworld.zLevels = 4`（`Overworld.cs:21`）表示纵深的区块层数。
+
+### 3.2 体素数据结构与位打包
+
+- `VoxelConstants`（`World/Voxels/VoxelConstants.cs:10-76`）：区块边长 16（`ChunkSizeX/Y/Z=16`，`XDivShift=4`，`DataIndexOf = Y*256 + Z*16 + X`，`MaximumVoxelTypes=256`）。每个体素用 **5 个 byte 的 SoA 数组**（`VoxelData.cs:16-40`）：`Types`、`Grass`（高 4 位草型/低 4 位衰减）、`Decal`（低 5 位）、`Liquid`（高 2 位液体类型/低 6 位液面 0–8）、`RampsSunlightExploredPlayerBuilt`（低 5 位坡道类型 + Sunlight/Explored/PlayerBuilt 三个标志位）；另有每切片统计 `LiquidPresent[]`、`VoxelsPresentInSlice[]` 与 `SliceCache[]`。
+- `VoxelHandle`（`World/Voxels/VoxelHandle.cs:11-131`）是值类型句柄：`GlobalVoxelCoordinate Coordinate` + 三个 `[JsonIgnore]` 缓存字段（`_cache_Chunk`、`_cache_Index`、`_cache_Local_Y`）；构造时 `UpdateCache` 手工内联移位取模计算所属区块、在平坦 `ChunkMap` 数组中的下标（`(chunkY)*dimX*dimZ + chunkZ*dimX + chunkX`）与体素下标，无效坐标置 `_cache_Chunk=null`（`IsValid` 即判空）。`[OnDeserialized]` 时用 `StreamingContext.Context`（WorldManager）重建缓存（`:114-118`）。所有读写（TypeID/RampType/GrassType/Liquid…）都通过缓存下标直接访问区块字节数组，写属性时会 `NotifyChangedVoxel` 入队。
+- `VoxelChunk`（`World/Voxels/VoxelChunk.cs:9-134`）持有 Data、`GeometricPrimitive Primitive`、`Mutex PrimitiveMutex`、每 y 的 `MoteRecords[]`、液体图元、动态光，以及两个 `HashSet<GameComponent>`：`Components` 与 `RootEntities`（`:27-28`）——即**以区块为桶的实体空间索引**。
+
+### 3.3 环境模拟：草扩散与液体元胞自动机
+
+- **草**：`ChunkUpdate.RunUpdate` 每次推进一个区块，逐切片跳过空层；草在无阳光时消失，可 Decay 的草逐 tick 递减 `GrassDecay` 直至变成 `BecomeWhenDecays`；空体素若 `GrassSpreadsHere` 且有同群系的曼哈顿邻格草，`RandEvent(0.1f)` 概率扩散（`World/Voxels/ChunkUpdate.cs:14-110`）。这是 3D 版"草地蔓延"，带群系隔离与实体/上方遮挡判定。
+- **液体**：`WaterManager`（`World/Water/WaterManager.cs:13-271`）把液体做成**逐体素 0–8 液面高度**的离散 CA：`maxWaterLevel=8`、`inWaterThreshold=5`、`waterMoveThreshold=1`。`UpdateWater` 在独立线程遍历所有区块，对每块逐 y、用 16 种预生成随机排列打乱 (x,z) 访问顺序以避免固定方向偏置（`:66-76, 161`），有 `LiquidPresent[y]==0` 的切片直接跳过（`:159`）。规则：
+  - 液面 ≤ 1 时以 1% 概率蒸发；
+  - 下方是空体素则下落（能装满就全下，装不下就补满下方、剩余留在原格），水/岩浆相遇生成 Stone 并清液（`HandleLiquidInteraction`，`:78-87`）；
+  - 否则若液面 > 1，按随机置换的 4 个曼哈顿邻格寻找更低液面的空格，搬运 `currentLevel * spreadRate`（水 0.5、岩浆 0.1–0.2）（`:231-267`），并 `break` 只流一格。
+  - 每次 `UpdateWater` 后对每块 `RebuildLiquids()` 重建液体网格。`CreateSplash` 把飞溅特效/音效/火焰事件塞入线程安全队列，由主线程 `Splasher.Splash` 消费（`WaterManager.cs:89-127`；`WorldManager.cs:319`）。
+- 复杂度：每个水更新周期 O(所有含液体的切片 × 256)，无液面差压力、无"水位平衡"求解；岩浆靠更低扩散率自然变慢。[推断] 这种"下落优先、横向只流一格"的规则在纯数值上不是守恒的（横向最多搬走 `level*0.5` 向下取整），但能避免无限振荡。
+
+## 4. 实体、AI 与任务系统
+
+### 4.1 组件化实体（不是 ECS，是"组件树"）
+
+- 基类 `GameComponent`（`Components/GameComponent.cs:16-200`）：`uint GlobalID`（ComponentManager 自增分配）、`ParentID` + `CachedParent`、`List<GameComponent> Children`、标志位 `Flags`（Visible/Active/Dead/ShouldSerialize/RotateBoundingBox/DontUpdate）、`Tags`、`Name`。序列化时把子节点写成 `SerializableChildren` ID 列表，反序列化后重建。`ComponentManager` 头注释直言："所有游戏对象（矮人、树、灯、狼獾）都只是一组组件的集合，组件构成一棵树"（`Components/Systems/ComponentManager.cs:18-22`）。
+- `ComponentManager`（`ComponentManager.cs:23-330`）：`Dictionary<uint, GameComponent>` 存所有组件；`AddComponent/RemoveComponent` 只入 `Additions/Removals` 队列（带 Mutex），在每帧 `Update` 末尾 `AddRemove()` 批量生效，避免遍历时修改集合；`ReceiveMessageLater` 把组件消息延迟到帧末递归派发（`:176-186, 280-308`）。`Update` 只更新相机附近 `EntityUpdateDistance`（128）包围盒内的根实体，然后对每个根 `Update` 与 `ProcessTransformChange`。
+- 实体装配示例 `Dwarf`（`Entities/Dwarves/Dwarf.cs:17-62`）：以 `Physics`（0.5³ 的 AABB、质量 1、重力 (0,-10,0)、`OrientMode.RotateY`）为根，挂载 `Dwarf`（Creature）自身、`EnemySensor(10,5,10)`、`DwarfAI`、`Inventory`、`Equipment`、`Flammable`、`DwarfThoughts`，后续 `CreateCosmeticChildren` 再挂 `SelectionCircle`/Shadow/Sprite/MinimapIcon 等；并在构造末尾按职业与能力配置 `Movement`（是否可爬墙、传送、乘矿车等）、`Stats` 与姓名（`TextGenerator`）。`Creature` 通过 `Parent.EnumerateAll().OfType<T>()` 惰性查找同树下的 AI/Physics/Inventory/Sprite（`Components/AI/Creature.cs:94-101`）。
+- 工厂 `EntityFactory`（`Entities/EntityFactory.cs:21-129`）：用 `[EntityFactory("name")]` 特性 + 反射收集到 `Dictionary<string, Func<Vector3, Blackboard, GameComponent>>`，`CreateEntity<T>(id, location)` 调用并把根组件挂到 `RootComponent`；`CreateResourcePiles` 把库存资源实体化。注释自承这是 hack（"Creatures create a physics component and add themselves to it. Instead hierarchy should be creature -> physics -> everything else." `:83-87`）。
+- 实体空间索引：每个组件根据 `GetBoundingBox` 被加入所覆盖区块的 `Components`（以及根实体的 `RootEntities`）哈希集；`WorldManager-OctTree.cs` 中的 `AddGameObject/RemoveGameObject` 在包围盒变化时迁移（`World/WorldManager-OctTree.cs:11-82`）。各类查询（视锥、包围盒、碰撞）先按区块枚举再过滤。文件名含 "OctTree"，但实际实现是分区块哈希桶 + 一个按需构建的局部四叉树用于寻路时查传送门对象。[推断]
+- 物理 `Physics`（`Components/Physics/Physics.cs`）：AABB 质点 + 重力/阻尼/恢复/摩擦，支持碰撞模式 All/None/UpDown/Sides 与 `OrientMode`，`IsSleeping` 休眠省算力；`FixedDT=1/60`、`MaxTimesteps=5`。
+
+### 4.2 需求、心情与性格
+
+- `CreatureStats`（`Components/AI/CreatureStats.cs:18-167`）用**属性调整器栈** `List<StatAdjustment>` 汇总基础属性：Dexterity/Constitution/Strength/Wisdom/Charisma/Intelligence/Size 各自求和；派生量如 `MaxSpeed=Dexterity`、`BaseDigSpeed=Strength+Size`、`MaxHealth=(Str+Con+Size)*10`、`HungerGrowth=Size*0.025`、`BuildSpeed=(Int+Dex)/10`。职业/等级 `CreatureClass.Levels[]` 提供 `BaseStats`、`Pay`、`XP`、`ExtraWeapons`（JSON 定义，如 `DwarfCorpContent/World/Classes/Miner.json`）。`AllowedTasks` 是 `TaskCategory` 位掩码，决定该矮人可接哪些任务类别（`IsTaskAllowed`）。
+- 需求状态 `Status`（`Components/AI/CreatureStats-Status.cs:13-67`）：Hunger（满足 95/不满 15）、Energy（99/15）、Happiness（49/20）、Health（0.8/0.15）、Boredom（满足 20/不满 15，上限 35），由 `IsSatisfied/IsDissatisfied/IsCritical` 驱动决策。
+- 心情 `DwarfThoughts`（`Components/AI/DwarfThoughts.cs:13-81`）：`List<Thought>`，每条有描述、过期时间与 `HappinessModifier`；每帧清理过期项，并把 `Happiness.CurrentValue = 50 + Σ 心情修正`（`:58-66`）。来源包括"刚睡过 +5""最近挨饿 -3""朋友死了 -25"（`WorldManager.cs:244`）、"很久没发工资 -25×天数"（`DwarfAI.cs:609-622`）。`AddThought` 对同描述去重并弹出飘字指示器。`Thought` 还用于爱好/脚本（`DwarfAI.cs:602`）。
+- 状态效果与疾病：`StatusEffects/` 下有 `Disease`、`StatBuff`、`ThoughtBuff`、`OngoingHealBuff` 等组件（本次仅目录级确认，未逐行读）。
+
+### 4.3 行为树 + 任务分配（"Task → Act"两级 AI）
+
+AI 分工很清晰：**TaskManager 负责"做什么"（多层黑板式的全局工作队列），每个矮人把选中 Task 的 `CreateScript` 变成一棵 Act 行为树负责"怎么做"**。
+
+**第一层：Task（全局任务）**
+- `Task`（`TaskManagement/Task.cs:9-55`）：字段 `Category`、`Priority`（NotSet/Eventually/Low/Medium/High/Urgent，`TaskManagement/Enums.cs:7-15`）、`MaxAssignable`、`AssignedCreatures`、`BoredomIncrease/EnergyDecrease`（做这件事对无聊/精力的每秒修正）、失败记录；虚方法 `ComputeCost(creature)`、`IsFeasible(creature)`、`IsComplete(world)`、`CreateScript(creature)`、`ShouldRetry/ShouldDelete`、`OnVoxelChange`、`OnEnqueued/OnDequeued/OnCancelled`。
+- `TaskManager`（`TaskManagement/TaskManager.cs:11-136`）：`List<Task> Tasks`。`AddTask` 用 `Name` 去重（TODO 自承 "do not depend on task name as ID" `:33`），并从 Overworld 默认表覆盖优先级（`:30-31`）。`GetBestTask(creature, minPriority)` 线性扫描全部任务：过滤职业不允许、已满员、已完成、不可行（`Feasibility`）、优先级不升；代价 `task.ComputeCost(creature) * (1 + AssignedCreatures.Count)`，取优先级最高中代价最小者（`:63-99`）。`AssignTasksGreedy` 为批量任务（如威胁列表生成的一批 `KillEntityTask`）预计算"每个生物×每个任务"的代价矩阵并排序，然后随机轮转生物逐个认领，直到无任务可派或达到 `maxToAssign`（`:186-300`）。`Update` 用 `workGroupSize=2048` 的滑动窗口每帧只巡检一部分任务（`:109-136`）。
+- 具体任务示例 `KillVoxelTask`（`TaskManagement/Tasks/KillVoxel/KillVoxelTask.cs:10-118`）：`MaxAssignable=3`，类别 Dig；`ComputeCost = 距离² + 10*|世界高 - 体素y|`（偏向浅层）；`IsFeasible` 带脏标记缓存，由 `OnVoxelChange` 置脏；`OnEnqueued/OnDequeued` 同步增删 `DesignationSet` 的 Dig 标记；`CreateScript` 返回 `KillVoxelAct`。这体现"任务↔标记↔世界状态"三者联动的一致做法。
+
+**第二层：Act（协程行为树）**
+- `Act`（`TaskManagement/Act.cs:12-71`）：每个 Act 的 `Run()` 返回 `IEnumerable<Status>`（Running/Fail/Success），被包成 `IEnumerator`，`Tick()` 即 `MoveNext()`；每个叶子/组合节点都是 C# 迭代器状态机，**天然可挂起等待**（下一帧再 Tick），比手写状态机简洁得多。组合节点在 `ControlFlow/`：`Select`（依次尝试直到成功，`Select.cs:37-59`）、`Sequence`、`Parallel`、`Repeat`、`WhileLoop`、`Wait`、`Not`、`Condition`、`Wrap`、`SeqComp`。
+- 寻路集成：`PlanAct`（`LeafActs/PlanAct.cs:13-426`）构造时向 `PlanService` 提交异步请求并 `yield return Running` 等待；最多等待 4 次超时（`MaxTimeouts=4`），`MaxExpansions=10000`，启发权重随机 1–3（`:44-56`）；拿到路径写入 `Blackboard`（`CreatureAI.Blackboard`）。失败后可用 `ComputeGreedyFallback` 做贪心局部寻路。`Blackboard`（`TaskManagement/Blackboard.cs`）是字符串键 → 任意对象，充当行为树节点的"黑板"。
+- 执行：`FollowPathAct`（`LeafActs/FollowPathAct.cs:10-606`）按路径逐步执行：走廊/爬梯/乘矿车用 `Translate` 插值，跳跃用抛物线 `Jump(...)`，电梯 `RideElevator` 需排队等待 `ReadyToBoard`，并在每步 `yield return`。速度 = `CreatureMovementAdjust(0.75) * Dexterity * movement.Speed(type) * SpeedAdjust`（`:27-32`）。其余叶子包括 `DigAct`、`PlaceVoxelAct`、`SleepAct`、`AttackAct`、`WanderAct`、`FlyWanderAct`；复合行为如 `GoToEntityAct`、`FindAndEatFoodAct`、`GoToChairAndSitAct`、`KillEntityAct`、`MournGraves`。
+
+**每帧 AI 决策（`DwarfAI.Update`，`Components/AI/DwarfAI.cs:335-549`）**
+1. `DeleteBadTasks`（清理失效任务与超过 1 分钟的失败记录）。
+2. `PreEmptTasks`（`CreatureAI.cs:185-236`）：每 4 真实秒检查一次，若背包有适用药水先喝；若 `Tasks` 里有比当前更高优先级且可行的任务则抢占；否则向 `TaskManager.GetBestTask(this, (int)当前优先级)` 询问全局任务并切换。
+3. 反应式需求：着火 → `LongWanderAct("Freak out!")`；健康不满 → `GetHealedTask`；精力不满/危急 → `SatisfyTirednessTask`（High/Urgent）；饥饿且库存有 Edible → `SatisfyHungerTask`（Medium/Urgent）；被欠薪 → 去取钱；无聊 → `ChooseIdleTask(true)` 按加权表挑一个休闲任务（`IdleTasks` 静态表，每项含 `Chance` 权重与 `Available` 谓词，如 Walk/Relax/Binge drink/Binge eat/Train/Research/Mourn/Craft/Heal 等，`:44-329`）。
+4. 若当前有任务：`CurrentAct` 为空则 `currentTask.CreateScript(Creature)` 重建；`currentAct.Tick()`；失败则记录并依据 `ShouldRetry` 重新入列；任务完成/取消则 `ChangeTask(null)`。期间按任务的 `BoredomIncrease/EnergyDecrease` 每秒修正无聊/精力。
+5. 无任务时：若 Happiness 满足则解除罢工；若在罢工，累计不满时长超过 `HoursUnhappyBeforeQuitting=4` 就发公告并离职（`LeaveWorld`）；否则若 Happiness 不满且 15% 概率，"立刻罢工"（注释自承几乎每次都很快罢工，`:499-502`）；最后 `GetEasiestTask(Tasks)` → `TaskManager.GetBestTask` → 都没有则 `ActOnIdle()`（先离开水，再按 `IdleTasks` 加权表挑）。
+6. 附加：水下窒息判定（`DrownChance=0.01`，不会游泳者 30 伤害，会游者 1 点，`DwarfAI.cs:532-542`）；位置约束钳制。
+
+- 战斗感知：`EnemySensor` 周期检测附近敌人并回调 `Sensor_OnEnemySensed` 把威胁加入 `Faction.Threats`（`CreatureAI.cs:147-158`）；`OrderEnemyAttack` 为每个敌人建 `KillEntityTask`（`:503-517`）；`FightOrFlight` 按血量、敌我数量等计算"战或逃"（`:608-630` 起）。
+
+### 4.4 寻路
+
+- 图模型（`Tools/Planning/AStarPlanner.cs:40-52`）：节点是体素，边是 `MoveAction`（`SourceState → DestinationState`，含 `MoveType` 与 `CostMultiplier`）；`MoveState` = 体素 + 载具类型 + 轨道实体（`Components/AI/MoveAction.cs:11-73`）。`MoveType` 有 15 种：Walk/Jump/HighJump/Climb/Swim/Fall/Fly/DestroyObject/ClimbWalls/EnterVehicle/RideVehicle/ExitVehicle/RideElevator/Teleport/Dig（`MoveType.cs:10-36`）。
+- 邻接生成 `CreatureMovement.GetMoveActions`（`Components/AI/CreatureMovement.cs:321` 起）：读取 3×3×3 邻域（`GetNeighborhood`，`:289-298`），根据该生物 `Actions: Dictionary<MoveType, ActionStats>` 中 `CanMove` 开关与体素状态生成可走边（例如站立且可走/可游 → Walk/Swim；顶上有空间 → Jump/HighJump；可飞 → Fly；可爬墙 → ClimbWalls；遇到可挖方块且开启自动挖掘 → Dig，代价 50000；可乘轨道车/电梯 → EnterVehicle/RideVehicle/RideElevator；可达传送门 → Teleport）。不同生物只改这张能力表（如 Dwarf 构造中开 `ClimbWalls`、`Teleport` 并改代价）。
+- 搜索：标准 A*（开放集 `HashSet<MoveState>` + `PriorityQueue` 按 f 出队；`cameFrom`、`gScore` 字典）（`AStarPlanner.cs:168-360`）。`g' = g + GetDistance(a,b,moveType)*CostMultiplier`，`GetDistance = |a-b|² * actionCost + actionCost`（`:713-718`）；`f = g' + weight * (goal.Heuristic(v) + (非载具 ? 100 : 0))`（`:343`）。`weight` 是加权 A*（1 最优，>1 次优但快）。每 10 次扩展调用一次 `continueFunc` 支持取消（`:255`），超过 `maxExpansions` 返回 `MaxExpansionsReached`。
+- 目标用 `GoalRegion` 抽象：`AdjacentVoxelGoalRegion2D`、`VoxelGoalRegion`、`SphereGoalRegion`、`EdgeGoalRegion`（`PlanAct.GetGoal`，`Tools/Planning/`）。`FindPath` 会在 `goal.IsReversible() && OpennessHeuristic(goal) < OpennessHeuristic(start)` 时尝试反向搜索（`AStarPlanner.cs:674`）。规划前还会从玩家派系 `OwnedObjects` 建局部 `OctTreeNode` 以便枚举传送门（`:179-184`）。
+- 线程化：`PlanService : Service<AstarPlanRequest, AStarPlanResponse>`（`Tools/Planning/PlanService.cs:73-109`，线程数 `NumPathingThreads=2`），请求携带 `PlanSubscriber`，服务线程在每次取消检查时验证订阅者仍有效；`CreatureAI` 反序列化时重建订阅（`CreatureAI.cs:47-51`）。

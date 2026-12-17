@@ -23,3 +23,12 @@ file: synthesis/volumes/<NN-slug>.md (<N> chars)
 themes_used: <...> | projects_cited: <N> | open_conflicts: <N>
 summary: 1) ... 2) ... 3) ...
 ```
+
+---
+
+## 用 Skill 更详实记录（主进程追加）
+
+1. 用 Skill 工具加载 `write-notes-like-deepseek`（不可用则读 `.agents/skills/write-notes-like-deepseek/SKILL.md` 与 templates/）。
+2. 每册额外写 1–2 篇 Agent Note 草稿：`synthesis\volumes\notes\implemented\architecture\2026-12-17-vol-<NN>-<slug>.md`（严格 Agent Note 格式：`# Agent Note: ...`、空行、`Status: implemented`、空行、`## Problem`、`## Decision`、`## Alternatives considered`、`## Consequences`；简体中文；引用专题与锚点），供主进程审阅后择优晋升到 `.agents/notes/implemented/`。
+3. 运行 `AGENT_NOTE_ROOT=synthesis/volumes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `.../verify-agent-note-format.ts` 确保 `ok`。
+4. 回执追加 `notes=<N> verify=ok`。

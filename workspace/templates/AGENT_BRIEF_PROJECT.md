@@ -56,3 +56,18 @@ caveats: <未读到的部分/异常，或 none>
    - 至少 2 个“该做什么/不该照抄什么”的取舍对照，含代价分析。
 4. **避坑证据化**：每条坑必须来自真实证据（TODO/FIXME/HACK/deprecated/注释、文档 Known issues/Limitations、废弃目录/半成品模块、明显性能陷阱代码），带文件锚点与触发条件，不写泛泛教科书套话。
 5. **自查与回执**：写完 REPORT.md 后对照 14 章逐章检查“每章 ≥3 条锚点具体发现 + 字数达标 + 锚点真实存在（文件存在且行号附近含所述符号）”，不达标继续读源码补写；随后同步更新 SUMMARY.md。最终回执中注明 REPORT.md 的新字数与精读的核心文件数。
+
+---
+
+## 6. 用 Skill 更详实记录（2026-12-17 主进程追加）
+
+除 `REPORT.md` / `SUMMARY.md` 外，必须用你权限内的 `write-notes-like-deepseek` Skill 留下更详实、可校验的结构化记录：
+
+1. **加载 Skill**：若 Skill 工具可用，直接调用 `write-notes-like-deepseek`；否则用 Read 读取 `E:\新worldbox项目调查\参考项目\.agents\skills\write-notes-like-deepseek\SKILL.md`、`templates\implemented.md`、`templates\rejected.md`、`references\note-format.md` 并照做。
+2. **项目 Agent Notes**：在 `reports\<id>\notes\implemented\<class>\2026-12-17-<slug>.md` 写 **2–4 篇**（class ∈ `architecture` / `feature` / `process` / `testing`，选最贴切的；若项目有值得警示的被否路线，可另写 1 篇 `reports\<id>\notes\rejected\<class>\2026-12-17-<slug>.md`）。严格格式：第 1 行 `# Agent Note: <标题>`；第 2 行空；第 3 行 `Status: implemented`（或 `Status: rejected — <原因>`）；第 4 行空；首节 `## Problem`；必备 `## Decision`（现在时，带真实源码锚点）、`## Alternatives considered`（写真实对手方案，先写其最强论据）、`## Consequences`（收益 + 代价与已知上限）。文件名 `yyyy-mm-dd-topic.md`，简体中文正文。
+3. **机械校验（必须通过）**：在项目根目录 `E:\新worldbox项目调查\参考项目` 下运行：
+   - `AGENT_NOTE_ROOT=reports/<id>/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts`
+   - `AGENT_NOTE_ROOT=reports/<id>/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts`
+   两条输出都必须为 `ok: ...`；失败就修到通过。
+4. **详实附录 `reports\<id>\APPENDIX.md`**：A. 核心数据结构字段表（字段/类型/语义/布局/容器）；B. 关键常量与参数表（阈值/周期/上限/迭代次数）；C. 核心算法伪代码/公式（≥3 段）；D. 端到端调用链（≥1 条，带锚点）；E. 证据锚点索引（符号 + `路径:行号`，≥30 条，逐条真实）；F. 项目专有术语/枚举速查；G. 未验证项与待核验清单。目标 ≥3000 中文字。
+5. **回执追加**：`notes=<N> appendix=<N chars> verify=ok`。你的最后一条消息仍须 ≤350 字。

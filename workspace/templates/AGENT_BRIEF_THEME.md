@@ -80,3 +80,12 @@ caveats: <缺口/异常，或 none>
 - 必须回查**至少 15 份**相关 `reports\<id>\REPORT.md`（不是只看 SUMMARY），并用 `rg -n` 定位章节后分段精读；必要时到 `repos\<id>\` 只读核验关键源码锚点。
 - 专题报告篇幅目标 8000–15000 中文字（**下限 6500**）；`## 算法与数据结构速查` 必须给出≥3 段伪代码/公式与参数表；`## 证据锚点汇总` ≥25 条且逐条回查过；`## 分歧、冲突与裁决建议` 至少 4 组（确有分歧时）并给出适用边界。
 - 每个“共识/最佳实践”条目必须写明：机制名、代表项目与 `project_id:path:line`、为什么、代价、适用条件；禁止只写口号式结论。
+
+---
+
+## 用 Skill 更详实记录（主进程追加）
+
+1. 用 Skill 工具加载 `write-notes-like-deepseek`（不可用则读 `.agents/skills/write-notes-like-deepseek/SKILL.md`）。
+2. 每个专题额外写 1 篇决策式 Agent Note：`synthesis\themes\notes\implemented\architecture\2026-12-17-theme-<NN>-<slug>.md`，格式要求：`# Agent Note: 专题 <NN> 推荐技术路线：<标题>` / 空行 / `Status: implemented` / 空行 / `## Problem` / `## Decision`（给出该专题首选路线、适用边界、关键机制与锚点）/ `## Alternatives considered`（至少 2 个真实对手方案，先写最强论据）/ `## Consequences`（收益、代价与已知上限、触发重访的信号）。
+3. 在项目根目录运行并确保通过：`AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `.../verify-agent-note-format.ts`。
+4. 专题报告主体另加 `## 详实附录索引`，指向证据锚点与伪代码小节；回执追加 `note=<path> verify=ok`。

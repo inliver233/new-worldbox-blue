@@ -3,7 +3,7 @@
 ## 0. 元信息与仓库速览
 
 - 项目 / 仓库 URL / 本地路径 / commit：WorldEngine（Mindwerks），https://github.com/Mindwerks/worldengine ，本地 `repos/26-worldengine`，commit `3b9113ecfad884cab4b32081d138a15e6262ada8`（2026-11-16T21:16:55+01:00，提交信息 “Drop Python 3.10, bump filelock to 4.2.10 (GHSA-v4x8-3wr5-3wq8)”）。本地仓库为单提交快照（`git log` 仅 1 条），无法追溯历史演化，只能以 CHANGELOG 与代码注释还原。
-- 规模：仓库总计 80 个文件（不含 `.git`），其中 Python 文件 49 个；`worldengine/` 包内 Python 源码约 6227 行（`wc -l` 统计，含生成器代码 `World_pb2.py` 50 行）。目录 9 个一级子目录（`bin`、`docs`、`manual`、`tests`、`worldengine` 及其 `cli`、`imex`、`model`、`protobuf`、`simulations`）。
+- 规模：仓库总计 80 个文件（不含 `.git`），其中 Python 文件 49 个；`worldengine/` 包内 Python 源码约 6227 行（`wc -l` 统计，含生成器代码 `World_pb2.py` 50 行）。目录结构：根目录主要目录 5 个（`bin`、`docs`、`manual`、`tests`、`worldengine`），`worldengine/` 下含 5 个子包（`cli`、`imex`、`model`、`protobuf`、`simulations`）。
 - 版本与许可：`worldengine/version.py:1` 为 `0.20.0`；`LICENSE.txt` 与 `pyproject.toml:14` 为 MIT；`pyproject.toml:17` 标注 Development Status 4 - Beta。依赖：`PyPlatec==1.4.3`、`pypng>=0.20220715.0`、`numpy>=1.24.0`、`protobuf>=4.21.0`（`pyproject.toml:29-34`）；可选 `hdf5`（Cython + h5py）、`gdal`、`dev`（`pyproject.toml:36-64`）。要求 Python `>=3.11`（`pyproject.toml:15`），但 `README.md:57` 写“Python 3.9+ required”、`setup.py:31` 写 `>=3.10`，文档与构建配置不一致。
 - 成熟度判断：活跃维护的“生成器工具”而非游戏引擎。CI 覆盖 Ubuntu/macOS/Windows × Python 3.11–3.14（`.github/workflows/ci.yml`），最近提交在 2026-11；但代码中遗留大量旧注释与半成品 TODO，且 Windows 上 PyPlatec 被测试标记为“known issues”（`tests/generation_test.py:15`、`tests/cli_test.py:43`）。
 - 一句话定位：一个用 Python + NumPy（板块模拟外包给 C 扩展 PyPlatec）对行星做“科学化”离线生成的程序：按顺序跑板块、温度、降水、河流侵蚀、水文、湿度、Holdridge 生命带、冰盖，输出 `.world` 数据文件（protobuf/HDF5）与一组 PNG 地图（高程、降水、温度、生物群系、海洋、河流、卫星图、古地图、散点图等）。
@@ -29,7 +29,7 @@
 | `worldengine/draw.py`、`drawing_functions.py`、`image_io.py` | 图层→PNG 的配色/图案绘制，卫星图与古地图，pypng 封装 | `draw.py:380-494,817-832`；`drawing_functions.py:358-560`；`image_io.py:1-25` |
 | `worldengine/hdf5_serialization.py` | 可选 HDF5 存取 | `hdf5_serialization.py:9-109,123-227` |
 | `worldengine/imex/__init__.py` | 用 GDAL 把高程导出为任意栅格格式 | `imex/__init__.py:52-167` |
-| `worldengine/World.proto`、`protobuf/World_pb2.py` | 默认 `.world` 序列化 schema 与生成代码 | `World.proto:1-131` |
+| `worldengine/World.proto`、`protobuf/World_pb2.py` | 默认 `.world` 序列化 schema 与生成代码 | `World.proto:1-116` |
 
 **依赖方向**：`cli` → `plates` → `generation` → `simulations` → `model.world`；`model.world` 反向依赖 `biome`、`step`、`common` 与 `protobuf`；绘图层只读 `World` 的图层，不反向写回；`plates.py` 顶部注释明确“所有对 platec 的引用都要隔离在此，因为 Jython 下没有这个 C 扩展”（`plates.py:1-2`），但 `plates.py` 本身仍被 `generation.py` 反向 import 了多个工具函数（`generation.py` 通过 `plates.py` 暴露 `Step` 等），形成一个小环。
 
@@ -238,11 +238,11 @@ return search(-1 * max, max, desired_land)               # 二分找分位阈值
 
 ## 9. 存档、序列化、数据驱动与 Mod
 
-- **默认格式 protobuf（`.world` 文件）**：schema 定义在 `worldengine/World.proto`（proto2，`package World`），消息 `World` 含 `worldengine_tag`/`worldengine_version`（0.18 引入）、name/width/height、`heightMapData: DoubleMatrix`、3 个高程阈值、`plates: IntegerMatrix`、`ocean: BooleanMatrix`、`sea_depth: DoubleMatrix`、可选 `biome: IntegerMatrix`（存索引）、`humidity: DoubleMatrixWithQuantiles`、`irrigation`、`permeabilityData`+2 阈值、`watermapData`+3 阈值、`precipitationData`+2 阈值、`temperatureData`+6 阈值、`generationData {seed,n_plates,ocean_level,step}`、`lakemap`、`rivermap`、`icecap`（`World.proto:37-130`）。矩阵按“行（`repeated DoubleRow rows = 1`）→ 单元（`repeated double cells`）”存储，没有压缩、没有类型变体（只有固定 dtype 的行类型），文件体积随 W×H 线性增长且以文本式 double 编码（protobuf 二进制）。
+- **默认格式 protobuf（`.world` 文件）**：schema 定义在 `worldengine/World.proto`（proto2，`package World`），消息 `World` 含 `worldengine_tag`/`worldengine_version`（0.18 引入）、name/width/height、`heightMapData: DoubleMatrix`、3 个高程阈值、`plates: IntegerMatrix`、`ocean: BooleanMatrix`、`sea_depth: DoubleMatrix`、可选 `biome: IntegerMatrix`（存索引）、`humidity: DoubleMatrixWithQuantiles`、`irrigation`、`permeabilityData`+2 阈值、`watermapData`+3 阈值、`precipitationData`+2 阈值、`temperatureData`+6 阈值、`generationData {seed,n_plates,ocean_level,step}`、`lakemap`、`rivermap`、`icecap`（`World.proto:52-115`）。矩阵按“行（`repeated DoubleRow rows = 1`）→ 单元（`repeated double cells`）”存储，没有压缩、没有类型变体（只有固定 dtype 的行类型），文件体积随 W×H 线性增长且以文本式 double 编码（protobuf 二进制）。
 - **版本/兼容**：文件前两个必填字段是 magic tag（`worldengine_tag()` = `ord('W')<<24 | ord('o')<<16 | ord('e')<<8 | ord('n')`，`world.py:207-209`）与版本哈希（major<<24 | minor<<16 | patch<<8，`:211-214`）。CLI 加载时手写 varint 解析检查第一字段 tag 是否等于 `worldengine_tag()`，不符即拒绝（`cli/main.py:196-255`）。序列化时 Biome 名称↔索引依赖排序后的注册表，测试锁死索引（`tests/biome_test.py:35-110`）；反序列化 `World._from_protobuf_world` 用 `biome_index_to_name`（`world.py:320-321`）。protobuf 由 `worldengine/updating_protobuf_format.sh` 生成，`World_pb2.py` 头部标注 Protobuf Python 6.33.1 / runtime version 6.33.1（`World_pb2.py:1-12`）。
 - **HDF5（可选，`--hdf5`）**：`save_world_to_hdf5` 用 h5py `write_direct` 写 group/dataset：`general/*`、`elevation/data+thresholds/*`、`plates`、`ocean`、`sea_depth`、`biome`（uint16 索引）、`humidity/data+quantiles`、`irrigation`、`permeability/*`、`watermap/*`、`precipitation/*`、`temperature/*`、`icecap`、`lake_map`、`river_map`、`generation_params/*`（`hdf5_serialization.py:9-109`）。读取函数名为 `load_world_to_hdf5`（实际是 load from hdf5，命名反了，`:123-227`）。**注意**：CLI 的 `load_world` 只支持 protobuf，没有接 HDF5 分支（`cli/main.py:247-255`）；`--hdf5` 仅在保存时生效，且 `HDF5_AVAILABLE` 由 import 成功与否决定（`cli/main.py:28-33,544-545`）。
 - **GDAL 导出**：`export` 操作用 `imex.export` 将 elevation 写成临时 ENVI 再 `gdal.Translate` 到任意驱动格式，支持 datatype（uint8/16/32、int16/32、float32/64）、`--export-dimensions`（CubicSpline 重采样）、`--export-normalize`（scaleParams）、`--export-subset`（srcWin），最终命名 `<path>-<bpp>.<ext>`（`imex/__init__.py:52-167`；`cli/main.py:749-760`）。`gdal_mapper` 把部分 GDAL 短名映射为文件后缀（`:35-49`）。
-- **确定性/回放**：没有回放系统；`generationData` 只保存 seed/n_plates/ocean_level/step，**没有保存 `temps`、`humids`、`gamma_curve`、`curve_offset`**（`World.proto:40-45`；`world.py:226-229`），重载后 `World` 用默认构造函数参数（`world.py:291-300`），因此“用非默认气候参数生成的世界”无法从 `.world` 文件完全复现；`README.md:359` 提到的“保存生成参数以便重现世界”只对默认参数成立 `[归纳]`。`fade_borders`、`step` 的包含标志也未完整持久化。
+- **确定性/回放**：没有回放系统；`generationData` 只保存 seed/n_plates/ocean_level/step，**没有保存 `temps`、`humids`、`gamma_curve`、`curve_offset`**（`World.proto:44-49`；`world.py:226-229`），重载后 `World` 用默认构造函数参数（`world.py:291-300`），因此“用非默认气候参数生成的世界”无法从 `.world` 文件完全复现；`README.md:359` 提到的“保存生成参数以便重现世界”只对默认参数成立 `[归纳]`。`fade_borders`、`step` 的包含标志也未完整持久化。
 - **数据驱动与 Mod**：没有 Mod 加载、没有 JSON/Lua/XML 规则文件；可调参数全部来自 CLI（宽度、高度、种子、板块数、ocean_level、temps/humids 分位、gamma 值/偏移、是否淡化边界等，`cli/main.py:288-438`）与代码内默认值。CLI 对 `--temps/--humidity` 数量、gamma 范围、板块数做校验（`:541-620`），并在温度/湿度数组未降序或越界时打印警告但不中止（`:657-675`）。`--bw` 仅影响温度与降水 PNG（`manual/cli.rst:37`）。Python API 入口：`worldengine.plates.world_gen(...)` 返回 `World`；`World.open_protobuf(filename)`；`World.protobuf_serialize()/protobuf_to_file()`；`draw.save` 系列；`PNGWriter`/`PNGReader`（`image_io.py:32-296`，供测试比对与绘图）。README 说明 Java 应用可用 WorldEngine-Java 读取 `.world`（`README.md:40`）。
 
 ## 10. 表现层与交互/网络
@@ -283,7 +283,7 @@ return search(-1 * max, max, desired_land)               # 二分找分位阈值
 1. **文档夸大“雨影效应”**：`README.md:17,214` 与 `.github/copilot-instructions.md` 宣称降水考虑雨影/海洋邻近，实际 `precipitation.py` 不读高程/风向/海洋；`.github/copilot-instructions.md` 还提到已不存在的 `World.from_pickle_file`、`noise` 包、protobuf 3.0.0a3 等过时信息。→ 不要把 README 当规格。
 2. **`Step.plates()` 把三个开关全开**（`step.py:42-50`），`generate_world` 又不检查 `include_biome`（`generation.py:212-269`），所以 CLI `-t plates` 实际跑完整管线；只有 `-t precipitations` 因 `include_erosion=False` 能提前返回。设计开关时要在每个阶段边界显式检查并写测试。
 3. **未使用/未完成特征**：`is_applicable()` 全部定义但从不调用（8 个模拟文件）；`permeability` 计算并序列化却没有任何消费者（`permeability.py:20`）；`Sea` 生物群系类从不产出；`"bare rock"` 无注册类会破坏序列化/绘图（`simulations/biome.py:111` vs `biome.py:102-264`）；`constants` 如 `RIVER_TH=0.02`、`n=20000`、`radius=10`、`max_freeze_percentage` 等硬编码在代码里，没有配置入口。
-4. **气候参数未持久化**：`.world` 的 `GenerationData` 只有 seed/n_plates/ocean_level/step（`World.proto:40-45`），自定义 `temps/humids/gamma_curve/curve_offset` 读档后丢失，破坏“保存参数以重现世界”（`README.md:359` 自述）。
+4. **气候参数未持久化**：`.world` 的 `GenerationData` 只有 seed/n_plates/ocean_level/step（`World.proto:44-49`），自定义 `temps/humids/gamma_curve/curve_offset` 读档后丢失，破坏“保存参数以重现世界”（`README.md:359` 自述）。
 5. **可复现性依赖全局 RNG 与平台**：`add_noise_to_elevation` 的 seed 来自全局 `numpy.random.randint(0,4096)`（`plates.py:125-127`），`World.random_land` 偷用全局 RNG（`world.py:395`），古地图 `_dynamic_draw_a_mountain` 用全局 `numpy.random.randint(-2,2)`（`drawing_functions.py:326`）；若库调用者不先 `numpy.random.seed(seed)` 结果不可复现。加上 PyPlatec 跨平台不一致（`tests/data/data_generator.py:7-9`，Windows 跳过测试 `tests/generation_test.py:15`），不要把“100% 可复现”当跨平台承诺。
 6. **性能陷阱**：侵蚀 `river_sources` 对每个格沿路径累加（最坏 O((WH)²)）；`river_flow`/`findLowerElevation` 做半径 40 的同心圆扫描和 A*；水文 `droplet` 递归 Python 调用；A* open 列表线性扫描（`astar.py:65-73`）；冰盖/生物群系逐格 Python 循环；绘图逐像素 `set_pixel`（`image_io.py:176-215`）。在 2048×2048 上这些会非常慢 `[推断]`；地图默认 512×512（`cli/main.py:329-346`），README 示例也只用 2048 并称“could take a few minutes”。
 7. **地图边界与环绕语义混乱**：`place_oceans_at_map_borders` 强制压低边缘，而侵蚀/河流又做经度环绕 `wrap=True`（`erosion.py:35,79-80,109-120`），出现“地图边界是海洋、环绕又会拼接左右”的混合假设；跨边河流用“移到对侧边缘 + 跳点 + A*”修补（`erosion.py:224-270`），注释 TODO：“make this more natural”。海拔 `river_erosion` 打印分支有 `data[r, x]` 错误（`erosion.py:377`）`[推断]`。
@@ -313,7 +313,7 @@ return search(-1 * max, max, desired_land)               # 二分找分位阈值
 - `worldengine/draw.py:380-494,642-755` — 卫星图与温度-湿度散点图。
 - `worldengine/drawing_functions.py:60-98,358-560` — 古地图的山脉/群组掩码与字符画式地形绘制。
 - `worldengine/common.py:61-156` — `anti_alias` 与 `count_neighbours` 的可分离卷积实现。
-- `worldengine/World.proto:1-131` — `.world` 文件 schema 与字段号；`worldengine/simplex.py:76-98` — float32 噪声实现。
+- `worldengine/World.proto:1-116` — `.world` 文件 schema 与字段号；`worldengine/simplex.py:76-98` — float32 噪声实现。
 
 ## 14. 局限与未验证项
 

@@ -126,6 +126,26 @@
 
 层次判读：**核心模拟层**是以 `MapBox` 为唯一入口、以 `tiles_map` 网格与两个 `CoreSystemManager`（`Sim` 演员 / `Meta` 王国城市）为状态容器、以 `AssetManager` 模板为配置的经典 OOP+数据驱动结构；**表现层**通过 `ScrollWindow` 与 `PlayerControl` 直接冻结/驱动同一 `Config` 与 `MapBox`，没有独立的“模拟世界→视图模型”边界 `[推断]`：`isWindowActive()` 直接参与有效暂停、`clickPower` 直接回调 `GodPower` 委托、`current_brush` 是 `Config` 全局静态。`[推断]` 这意味着游戏是“UI 与模拟共享可变全局状态”的强耦合架构，外部桥之所以必须把所有访问压到主线程，正源于这种共享可变状态而非单纯 Unity API 限制。对自研的启示：若希望外部控制面/AI 代理安全并发，至少应把“有效暂停/速度/笔刷”等交互状态收拢到一个显式 `GameControl` 服务，并把模拟步进与渲染帧解耦（本项目桥用“排队 deadline + 每帧预算 + 主线程调度”弥补了游戏侧的缺失）。
 
+### 1.5 端到端调用链示例（输入/事件 → 状态变更 → 渲染/存档）
+
+**链 A：`worldbox_invoke_power(power_id="fire", x, y, radius=5, pulses=30, x2, y2)`（主线程事件驱动的跨帧世界变更）**
+
+1. **输入**：MCP 客户端调用工具；`server/src/worldbox_mcp/tools/action.py:54-72` 组装 `{power_id,x,y,radius,pulses,x2,y2}` → `BridgeClient.call` 加 Bearer 头 `POST /cmd`（`client.py:75-105`）。
+2. **认证与会话**：`HttpBridge.RouteAsync` → `Authenticate` 取 `Agent` → `Session.ContextFor` 生成 `RequestContext(agent, scenario, partialIntel)`（`HttpBridge.cs:424-434`、`848-861`；`Session/Session.cs:58`）。
+3. **准入与门禁**：`ExecuteCommandAsync` 取 `ConcurrencyGate` 槽（2s 超时，`HttpBridge.cs:527-551`）；`TurnGate` 检查回合（`HttpBridge.cs:560-578`）；命令第一行 `ctx.Require(ActionPermissions.InvokePower)` 要求 `ActionGlobal`（`InvokePowerCommand.cs:165`；`ActionPermissions.cs:30`）。
+4. **主线程开始执行**：因 `RequiresMainThread=true`，`RunOnMainThreadAsync` 入队（`HttpBridge.cs:584-597`）；下一帧 `MainThreadDispatcher.Tick` 弹出执行 `ExecuteAsync`。
+5. **参数校验与资产解析**：校验 radius 1–50、pulses 1–200、x2/y2 成对（`InvokePowerCommand.cs:180-234`）；`AssetCatalog.Resolve("powers","fire")` 走 `AssetManager.powers.get("fire")` 反射（`AssetCatalog.cs:131-143`、`274-298`）；`PowerDelegateFields.Read` 读出 `click_brush_action` 等 5 个委托（`PowerDelegateFields.cs:60-70`）；`PowerDelegateSelector.Select(... radius=5)` 选 `ClickBrushAction` 或 `ClickPowerBrushAction`（`PowerDelegateSelector.cs:54-67`）。
+6. **笔刷准备**：`BrushAccess.TryEnsureCircleBrush(5)` 反射调用 `Brush.get(5, "circ_")`，游戏内部克隆 `circ_1` 为 `circ_5` 并重建 `BrushData.pos`（`BrushAccess.cs:78-109`；`docs/game-api-notes.md:219-222`）。
+7. **注册跨帧任务**：返回 `RunPerFrameOnMainThreadAsync(...)`（`InvokePowerCommand.cs:476-590`），`JobSlots.TryEnter` 占一个 per-frame 名额（上限 32）；HTTP handler 在帧外 await 该 Task，带 60s 兜底。
+8. **逐帧状态变更**：此后每一 Unity 帧，`Tick` 的 `ActiveJobs` 段调用 `step`：检查回合/`worldLoading`/`tiles_map` 引用/25s 预算 → `PulsePath.At` 插值出本帧 tile（`PulsePath.cs:35-45`）→ `DoPulse` 先读并保存 `Config.current_brush`，写 `Config.current_brush="circ_5"`（setter 同步更新 `Config.current_brush_data`），`DynamicInvoke` 委托，`finally` 恢复原笔刷（`InvokePowerCommand.cs:360-425`）。委托内部遍历 `BrushData.pos` 偏移，对每个偏移格执行火效果（`docs/game-api-notes.md:207-215`）。
+9. **世界状态落地**：火效果修改 `WorldTile` 的 `main_type/top_type`、可能生成/杀死 `Actor`、更新 `MapStats` 与 `ActorManager/KingdomManager` 状态（由游戏内部处理，桥不介入）；若世界被 `generate_world/load_world` 替换，数组引用变化使任务提前以 `world_changed` 终止（`InvokePowerCommand.cs:497-507`）。
+10. **完成与聚合**：30 次脉冲完成或提前停止后，`onCompleted` 组装 `{power_id,x,y,pulses,pulses_applied,accepted_count,via,...,stopped?}`（`InvokePowerCommand.cs:556-588`），`HttpBridge.SuccessResponse` 加信封 `tick=MainThreadDispatcher.LastTick`（Unity 帧号）返回（`HttpBridge.cs:763-776`）。
+11. **渲染/观察/存档**：世界变化由 Unity 自身渲染循环在后续帧绘制；AI 随后可调 `worldbox_screenshot`（主线程 `ScreenCapture.CaptureScreenshotAsTexture` → 降采样 → JPEG → base64，`ScreenshotCommand.cs:112-150`）或 `worldbox_get_world_state`/`get_tile` 读新状态；若要持久化，`worldbox_save_world(folder)` → `SavePathResolver` 解析 → `SaveManager.saveWorldToDirectory` 在主线程把世界序列化写入 `<persistentDataPath>/saves/<folder>/map.wbox`（`SaveWorldCommand.cs:79-149`）。整条链体现了“HTTP 线程只做 I/O 与编排、所有状态变更集中在主线程帧内、世界替换以引用身份检测、观察/存档走独立命令”的闭环。
+
+**链 B：`worldbox_paint_tile(x,y,tile_id="lava0",radius=10)`（单帧批量写网格）**
+
+`tools/action.py:116-128` → `POST /cmd` → 认证/准入/回合门 → 主线程 `PaintTileCommand.ExecuteAsync`：`ctx.Require(ActionGlobal)`（`PaintTileCommand.cs:100`）→ 预校验 `tiles`/`top_tiles` 资产存在（`120-135`）→ 读 `MapBox.width/height`（`137-146`）→ `for dy=-r..r, dx=-r..r` 且 `dx²+dy² <= r²` 的欧氏圆盘循环，`GetTileAt` 取 `tiles_map[x,y]`（`WorldAccess.cs:168-189`）→ 反射调用 `WorldTile.setTileType("lava0")`，游戏内部做资产查找、脏标记、邻接重算、统计更新（`PaintTileCommand.cs:156-202`）→ 返回 `{center, radius, tile_id, top_id, painted, skipped}`。下一次渲染帧游戏按新的 `main_type`/`top_type` 重绘地块；`get_tile` 读取 `tile.main_type.id`/`top_type.id`/`Height`/`_units` 立即可见（`GetTileCommand.cs:70-109`）；`save_world` 把新网格写入存档。
+
 ## 2. 核心模拟循环与时间调度
 
 本仓库不包含 WorldBox 的模拟循环，但通过反射笔记与桥代码可以还原**它附着的时间控制面**与 **桥自己的帧调度器**，两者对自研 Unity 类项目都有直接参考价值。
@@ -212,6 +232,10 @@
 - 世界级配置：`MapBox.map_stats`（`MapStats`）、`MapBox.world_laws`（`WorldLaws`）、`MapBox.era_manager.getCurrentAge()` 返回 `WorldAgeAsset`（`docs/game-api-notes.md:23-36`），以及 `AssetManager.biome_library`/`terraform`。这些说明游戏有“世界法则”“时代”“生物群系”系统，但桥只读取了 `map_stats` 的三个计数器（`GetWorldStateCommand.cs:55-73`），其余字段未暴露。
 - `paint_tile` 半径是一个**欧氏圆盘**逐格调用 `setTileType`/`setTopTileType`，越界与 null 格静默跳过并计数 `skipped`（`PaintTileCommand.cs:153-215`），复杂度 O(r²)。最大 radius 200（`PaintTileCommand.cs:78-86`），在 1024² 地图上约 12.6 万格单帧主线程调用 `[推断]`，是潜在卡顿点（命令未设预算）。
 
+### 3.4 对自研网格与环境模拟的迁移意义
+
+虽然拿不到生成算法，但桥暴露的**数据结构约束**本身就能指导自研设计：其一，`zone × 64` 的地图尺寸单位说明游戏内部以 64 格方块作为生成/加载的粗粒度分块 `[推断]`，自研可沿用“逻辑区（zone）→ 64×64 块 → tile”三级，既便于异步分块生成，也便于按块做脏区域重算与多线程任务切分。其二，`TileTypeBase` 上的 `step_action` + `step_action_chance` 是典型的“把环境规则数据挂在瓦片资产上、由模拟循环按概率触发”的轻量元胞自动机模式：每个 tile 类型自带行为而不是在模拟代码里写 if-else 分支链，自研若照此做，新增 Mod 瓦片即可自带蔓延/燃烧/腐蚀规则。其三，`force_edge_variation` 与 `color_hex`/`edge_color_hex` 表明瓦片资产同时携带视觉信息（边缘变体），符合“数据驱动资产同时服务模拟与渲染”的思路，但桥注释说明 `setTileType` 会内部重算邻接墙并更新统计，自研必须保留这种**单一写入口 + 缓存失效**纪律，避免调用方直接改 `main_type` 造成邻接数据不一致。其四，`lava0..lava3` 这类多级同族 id 与 `TileLibrary` 把同类瓦片归为静态字段/列表（`lava_types`），提示“状态渐变型地形”可用一组有序资产表达；若自研需要流体/高度层，仍应另建数值场（`Height` 已是独立字段，说明高度不是靠 tile 类型枚举——高度与地面类型正交）。以上均需 `[推断]` 看待，因笔记未给出这些字段的运行时行为。
+
 ## 4. 实体、AI 与任务系统
 
 ### 4.1 实体表示：活体管理器 vs 资产模板
@@ -252,6 +276,10 @@ public abstract class CoreSystemManager<TObject, TData>
 - **本仓库不包含 WorldBox 的 AI 源码**，笔记也未记录需求/目标/行为树/GOAP/寻路。只能列出间接线索：`ActorData : BaseSystemData`、`CoreSystemObject<TData>`（存储与数据分离）、`WorldTile._units`、`isAlive()`、`current_tile`、`Client` 命令描述中“绝大多数的 spawn/灾难都由 GodPower 统一”的叙述。`[推断]` WorldBox 采用“元数据对象 + 每格 actor 列表”的经典沙盒结构，模拟按帧由游戏内部系统驱赶，但 AI 决策层级、工作队列、寻路算法均无法从本仓库获知。
 - 多智能体层是**外部 AI 玩家的调度系统**，不是游戏内 NPC AI，其设计（角色、权限、回合、消息）在 §7、§10 讨论，可迁移到“AI 导演/玩家混合”场景。
 
+### 4.4 对自研实体与 AI 调度的迁移意义
+
+从“可观测接口”的角度，WorldBox 的演员模型给了几条可借鉴的工程约束：`Actor` 用 `asset` 指向模板、用 `isAlive()` 标志而非立即从集合移除（桥遍历时逐个调 `isAlive()` 过滤，`QueryActorsCommand.cs:156-166`），这是沙盒游戏处理“尸体重/死亡记录/延迟回收”的常见做法 `[推断]`；`current_tile` + `tile._units` 形成双向邻接，令“查格子上的演员”成为 O(格内数量) 而不是全量扫描，适合碰撞/战斗/拾取，但 `query_actors` 仍需要全表线性扫描做全局筛选，说明游戏未维护种族/王国级二级索引 `[推断]`——自研若实体规模上万，应补上按种族/王国的计数或分区索引，否则管理端查询和 AI 观察会变成 O(N)。`ActorManager : SimSystemManager<Actor, ActorData>` 与 `KingdomManager : MetaSystemManager<Kingdom, KingdomData>` 的命名区分（Sim = 逐 tick 模拟对象，Meta = 低频/宏观对象）提示了两级模拟频率的架构意图 `[推断]`：演员高频、王国城市宏观低频；桥侧 `get_world_state` 把两类 `Count` 混在一个快照里，自研可显式把“模拟对象更新频率/LOD”做成管理器属性。最后，`spawnNewUnit` 需要 `WorldTile` 引用而非坐标、且带 `Subspecies`、`spawnHeight`、`adult`、`miracle` 等参数，说明生成逻辑负责初始状态（物种亚种、掉落动画高度、幼体/成体、神迹标记），自研生成 API 应保留“位置 + 模板 + 初始状态包”的参数形状，便于调试与 AI 批量调用。
+
 ## 5. 宏观系统
 
 ### 5.1 王国（Kingdom）与城市（City）
@@ -267,6 +295,10 @@ public abstract class CoreSystemManager<TObject, TData>
 - 笔记中**没有**出现 Culture、Religion、Village、Clan、Trade、Economy、Diplomacy、War 对象的字段记录。`ListPowersCommand` 读取的 power 资产字段 `show_in_kingdoms_panel`、`show_in_clans_panel`（`Commands/Discovery/ListPowersCommand.cs:22-29`）证明游戏存在“氏族（clan）”面板概念，但桥未反射其对象。`AssetManager` 约 150 个静态字段中，笔记只列出 14 个实际用到的（`docs/game-api-notes.md:45-66`），并提到 `buildings`、`items`、`projectiles`、`effects_library`、`spells`、`disasters`、`terraform`、`biome_library` 为“future/informational”。
 - `[推断]` 文化/宗教在 WorldBox 中应是独立资产库与王国/城市上的引用；`WorldLaws`、`WorldAgeAsset` 属于世界级宏观状态。但**没有代码证据**表明桥能读取它们，本文不编造字段名。
 - 战斗/健康仅能从 `ActorAsset.base_health/base_damage/base_speed` 与 `isAlive()` 推断存在数值属性；生态仅能从 `wild` 王国、`spawnNewUnit` 地形限制、`TileTypeBase.unit_death_action` 间接观察。宏观更新频率与抽象层级（是否 LOD/聚合）无任何记录。
+
+### 5.3 对自研宏观系统与历史演化的迁移意义
+
+WorldBox 的宏观数据在桥里只露出“骨架”：国家→城市→单位三层引用、`wild` 标记、`isAlive`/`isRekt` 两种生命周期标志、以及 `MapStats` 的终身计数器。对自研宏观历史演化有三点启发：第一，**同时维护实时计数与终身累计**（`population_alive` vs `population_lifetime`、`kingdoms_alive` vs `kingdoms_ever_created`），才能在不保存完整编年史的前提下支持“本世纪诞生了几个王国”这类叙事统计，代价仅是几个 long 字段（`GetWorldStateCommand.cs:55-89`）。第二，**把“文明”与“野生群落”放进同一管理器并用布尔位区分**（`kingdom.wild`），使动物群、海怪也拥有王国归属与单位列表，`spawn` 时自动落到 `kingdom_id_wild`；自研若让动物/怪物与文明共用“势力”容器，可以统一仇恨、领土、AI 目标接口，但查询时需如 `list_kingdoms` 那样提供默认过滤以及 `include_wild` 开关（`ListKingdomsCommand.cs:59-88`）。第三，**宏观数据只读快照、评分逻辑放客户端**：`objective_status` 只给 `{units, cities, wild}` 指标而不算分，避免游戏机制改动导致服务端评估器失灵（`ObjectiveStatusCommand.cs:12-16`、`docs/multi-agent.md:219-221`）。对自研“历史推进/AI 导演”而言，可借鉴“宏观指标只暴露原子事实，叙事/胜负判断由上层策略决定”的分层，使同一份世界可服务竞争、合作、观察多种玩法。文化/宗教等更深层规则在本仓库不可见，若自研需要，建议在资产层预埋 `CultureAsset/ReligionAsset` 与王国引用，并用类似 `list_*` 的发现接口尽早暴露，方便调试与 Mod 化。
 
 ## 6. 关键数据模型与数据结构
 

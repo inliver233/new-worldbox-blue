@@ -29,3 +29,12 @@
 - 逐页精读抓取到的全部本地页面（wiki 仓库逐篇读 md；网页保存正文文本后再分析），列出覆盖的页面清单与未覆盖页面原因。
 - 目标篇幅：REPORT.md 3000+ 中文字（下限 2500），每章至少 2–3 条带页面/文件锚点的具体发现（机制名、规则、API 名称、示例代码）。
 - 必须产出：端点/API/规则/对象模型速查表、可迁移到自研引擎的 Must/Should/Nice 清单、与对应源码仓库（若存在）的互补关系与差异点、局限与未验证项。
+
+---
+
+## 用 Skill 更详实记录（主进程追加）
+
+1. 用 Skill 工具加载 `write-notes-like-deepseek`（不可用则读 `.agents/skills/write-notes-like-deepseek/SKILL.md` 与 templates/）。
+2. 写 1–3 篇 Agent Note 到 `reports\<id>\notes\implemented\<class>\2026-12-17-<slug>.md`（严格格式：`# Agent Note: ...`、空行、`Status: implemented`、空行、`## Problem`、`## Decision`、`## Alternatives considered`、`## Consequences`），并写 `reports\<id>\APPENDIX.md`（API/规则/对象模型速查表、证据锚点索引 ≥15 条、未验证项）。
+3. 运行 `AGENT_NOTE_ROOT=reports/<id>/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `.../verify-agent-note-format.ts` 确保 `ok`。
+4. 回执追加 `notes=<N> appendix=<N chars> verify=ok`。
