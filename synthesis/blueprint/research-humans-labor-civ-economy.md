@@ -935,7 +935,7 @@ pub struct ChronicleEntry {
 | H-32 | 围城/占领 | 守军清空或断粮 → 占领；prominence 渐变 | 援军解围 | 只触发一次 |
 | H-33 | 文化扩散 | 四路径 + 征服/传教；合并带人口权重 | 不守恒合并（应禁止） | 总文化权重守恒 |
 | H-34 | 宗教 | Folk→Organized→Cult→Heresy；圣地脱离则迁移/消亡 | 异端冲突 | 信仰人口一致 |
-| H-35 | 命名 | 同 `base|pattern|tokens|salt` 永远同名；改名不扰动模拟 | 重名 salt 重掷 | 随机流隔离 |
+| H-35 | 命名 | 同 `base/pattern/tokens/salt` 四元组永远同名；改名不扰动模拟 | 重名 salt 重掷 | 随机流隔离 |
 | H-36 | 疆域 | 181 桶 Dijkstra；稀疏 prominence 归一化；`Chunk.owner` 改写阈值 ≥500‰ | 边疆/被占领 | 重算统计（`TerritoryStats`）记录 |
 | H-37 | 编年史 | 分层写入；十年裁剪只删 Minor；亡国归档 | 软上限 600 | 永久条目永不丢；因果链可展开 |
 | H-38 | 宏观 LOD | M1 错相、M2 自适应跨度到期结算 | 激活 `catch_up` | 与全程精算误差在界内 |

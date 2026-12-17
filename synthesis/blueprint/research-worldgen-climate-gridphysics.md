@@ -798,3 +798,479 @@ pub struct Reaction {
   14 前作/调研教训与"不照抄"清单
   15 读完必须能回答
 ```
+
+---
+
+## 5. 数据表与参数（可施工）
+
+> 下列数值除标注来源外，均为草案默认值或按调研换算的**初始值**，应写入 `assets/worldgen.ron`、`assets/climate.ron`、`assets/biomes.ron`、`assets/gridphysics.ron`，由 M1/M6 实测调参；代码中不得出现魔法数（铁律 7）。
+
+### 5.1 世界生成参数（`worldgen.ron`）
+
+| 参数 | 默认 | 范围 | 说明/来源 |
+|---|---|---|---|
+| `land_permille` | Continent 520 / Watershed 580 / Archipelago 300 / Atoll 150 | 0–900 | 03 §1.2 |
+| `north_c` / `south_c` | −12 / 34 °C | [−25,−5] / [28,40] | 03 §4.8 |
+| `lapse_c_per_m` | 0.35 °C/m | 0.25–0.5 | 03 §4.8；D-01 |
+| `sea_blend_dist` / `sea_blend` | 8 格 / 0.5 | 0–16 / 0–1 | 03 §4.8；D-08 |
+| `temp_noise_amp` | 2.0 °C | 0–4 | 03 §4.8 |
+| `talus_dm` | 24–28 dm | 16–40 | 03 §4.3（休止角） |
+| `thermal_iters` | 8（6–12） | 4–16 | 03 §4.3 |
+| `river_T_div` | 300（`T=(land/300).clamp(64,4096)`） | 200–600 | 03 §4.6；`gen_t` |
+| `river_depth_dm` | [3, 8, 15]（Creek/Trunk/Great） | — | 03 §4.6 |
+| `river_width` | [1, 2, 3] 格 | — | 03 §4.6 |
+| `falls_drop_dm` | 20 dm（2 m） | 10–40 | 03 §4.6 |
+| `pond_min_drop_dm` | 5 dm | 3–10 | 03 §4.6.1 |
+| `lake_min_area` | `max(8, n/700)` | — | 03 §4.6.1 |
+| `deep_sea_dm` | 40 dm | 20–60 | 03 §4.7 |
+| `reef_max_water_dm` / `reef_min_temp_c` | 12 dm / 22 °C | — | 03 §4.7 |
+| `beach_max_elev_dm` / `beach_min_temp_c` | 8 dm / 4 °C | — | 03 §4.7 |
+| `wind` | `(dir: West, base_vapor: 200, refill: 40, rain_k: 12, lee_dry: 18, recover: 3)` | — | 04 §10.1；`sweep_line` |
+| `converge_runs` | 8 | 4–16 | 04 §2.3 |
+| `moist_base` / `n_m_amp` / `coast_bonus` / `river_bonus` | 110 / 90 / 60 / 50 | — | 03 §4.9 |
+| `coast_dist_scale` / `river_dist_scale` | 24 / 6 格 | — | 03 §4.9 |
+| `shadow_smooth` | [1,2,1]/4（仅生成期） | — | 03 §4.9 |
+| `transition_jitter_t` / `_m` | 3.0 °C / 30 | — | 03 §4.11 |
+| `transition_borrow_permille` | 300（0.3） | 0–1000 | 03 §4.11 |
+| `ore_ridge_th` / `ore_min_elev_dm` / `ore_band` | 0.80 / 300 / 0.15 | — | 03 §4.12 |
+| `tree_density` | 雨林 .45 / 针叶 .36 / 阔叶 .32 / 疏林 .22 / 高原 .09 / 稀树 .07 / 草原 .05 / 苔原 .03 | 0–1 | 03 §4.12 |
+| `rehydro_radius` / `rehydro_max_radius` | 24 / 128 格 | 12–64 / 64–256 | 03 §7.4；§2.5 |
+| `rehydro_budget_ms` / `rehydro_frame_cells` | 2 ms / 256 格 | — | 03 §7.4 |
+| `gen_version` | 1 | u32 | 新增 |
+
+### 5.2 气候参数（`climate.ron`）
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `seasons` | 春 0/+7/flow 1.2；夏 100/+7?（注：草案春 0、夏 +7、秋 −3、冬 −12）/0.8；秋/1.0；冬/0.6 | 04 §10.1；`flow` 改千分比 1200/800/1000/600 |
+| `season_amp_permille` | 1000（v1 全图） | 可 P1 按纬度 `0.4+0.6|lat|` |
+| `ice.freeze_c / thaw_c / river_freeze_c` | −2 / +3 / −4 °C | 04 §3.3 |
+| `ice.thin_seasons / thick_seasons / thin_break_permille` | 1 / 2 / 50 | 04 §3.3 |
+| `ice.deep_warmth / shallow_warmth` | 6 / 3 °C | 04 §3.3 |
+| `climate_cell` | `clamp(size/4, 128, 256)` | §3.4 |
+| `npp_period_ticks` | 100（每季） | §3.7 |
+| `drought_seasons` / `drought_moist` | 2 / 60 | §3.7（初始值） |
+| `fire_danger_threshold` | 600（0–1000） | §3.7（初始值） |
+
+### 5.3 生态与火参数（`biomes.ron` / `eco.ron`）
+
+| 参数 | 默认 | 来源 |
+|---|---|---|
+| `fire.base_spread_permille` | 80（0.08） | 04 §10.1 |
+| `fire.wind_down / side / up` | 3.0 / 1.0 / 0.3（整数 30/10/3 除 10） | 04 §10.1 |
+| `fire.diag` | 0.7（7/10） | 04 §10.1 |
+| `fire.heat_nb / dry_nb` | 4 / 6 | 04 §10.1 |
+| `fire.burn_rate` | 10 | 04 §10.1 |
+| `fire.rain_extinguish_permille` | 500 | 04 §10.1 |
+| `veg.tick_period / grazed_decay / degrade_seasons / hysteresis` | 10 / 1 / 2 / 20 | 04 §10.1 |
+| `veg.regen`（示例） | 针叶 6、草甸 12 | 04 §10.2 |
+| `seed_bank` | 雨林 .35 / 阔叶 .45 / 针叶 .60 / 疏林 .70 / 草甸 1.0 / 草原 .95 / 苔原 .80 / 沙漠 .50 / 湿地 .90 | 04 §4.1 |
+| `years_to_mature` | 雨林 3 / 阔叶 4 / 针叶 5 / 疏林 3 / 草甸 1 / 草原 1 / 苔原 2 / 沙漠 5 / 湿地 1 | 04 §4.1 |
+| `grazed_add` | 96 | 04 §5.2 |
+| `density_score` 权重 | 0–2 格 3；3–5 格 2；其余 1；阈值 24 | 04 §7.3 |
+| `capacity.per_cell`（示例） | 狼 0.004 | 04 §10.3 |
+| `species.habitat_weights` | 示例 `moist (40,180), temp (−30,30), veg (0,120), depth (0,0)` | 04 §10.3 |
+| `pft_base`（每群系 4 权重） | 例如 阔叶林 [灌木 10, 草 30, 针叶 10, 阔叶 50] | 新增（派生，§3.6） |
+
+### 5.4 网格物理参数（`gridphysics.ron`）
+
+| 参数 | 默认 | 来源/说明 |
+|---|---|---|
+| `field_cell` | 4（世界格/粗格） | TPT `CELL=4`；2048² 可改 8 |
+| `air.tstepp / tstepv / vadv` | 0.3 / 0.4 / 0.3 | TPT `AIR_TSTEPP/TSTEPV/VADV` |
+| `air.vloss / ploss` | 0.999 / 0.9999 | TPT `AIR_VLOSS/PLOSS` |
+| `air.vorticity` | 0.1 | TPT `vorticityCoeff` |
+| `air.adv_distance` | 0.7 | TPT `advDistanceMult` |
+| `air.ambient_c` | 22 °C（295.15 K） | TPT `ambientAirTemp` |
+| `air.gauss_kernel` | `[1,2,1;2,4,2;1,2,1]/16` | 替代 `exp(-2(i²+j²))`（整数化）[推断] |
+| `heat.conduct_den` | 250 | TPT `HeatConduct/250` |
+| `heat.default_conduct` | 128 | TPT 默认 |
+| `heat.rate_div` | 4 | 热容加权后的传导率（初始） |
+| `phase.water_freeze / boil` | 0 / 100 °C | 物理值；`Water`→`Ice`/`Steam` |
+| `phase.ice_melt` | 0 °C | `Ice`→`Water` |
+| `phase.lava_solidify` | 700 °C | `Lava`→`Stone` |
+| `phase.steam_condense` | 100 °C | `Steam`→`Water` |
+| `phase.oil_ignite` | 250 °C | `Oil`→`Ember` |
+| `phase.wood_ignite` | 300 °C | `Wood`→`Ember`/`Ash` |
+| `elem_max_life` | Steam 600 / Smoke 200 / Gas 1200 / Ember 20 / Spark 4 tick | 初始值 |
+| `water.merge_threshold` | 32（元素层水量→并入 tile） | 桥接阈值（初始） |
+| `active_cap` | 512² 32k / 1024² 64k / 2048² 128k 元素格/tick | §4.10 [推断] |
+| `field_active_cap` | 512² 8k / 1024² 16k / 2048² 32k 粗格单元/tick | §4.10 [推断] |
+| `elem_count` | v1 24 / 目标 64 / 上限 255 | §4.2 |
+
+### 5.5 数据结构定义（Rust 草案）
+
+```rust
+// ---------- wb_world::chunk（03/04 共用，唯一 owner） ----------
+pub const CHUNK: usize = 32;
+pub const CHUNK_CELLS: usize = CHUNK * CHUNK; // 1024
+
+#[repr(C)]
+pub struct CellFields {                    // 16 B/格（SoA 的"行"视图，真正存储按字段分数组）
+    pub biome: u8, pub elev: i16, pub water: u8, pub moist: u8, pub temp: i8,
+    pub veg: u8, pub tree: u8, pub owner: u32, pub flags: u8, pub flow_dir: u8,
+    pub resource: u8, pub state: u8,
+}
+const _: () = assert!(core::mem::size_of::<CellFields>() == 16);
+
+pub struct ChunkHot {                      // 16 KiB/块
+    pub biome: [u8; CHUNK_CELLS], pub elev: [i16; CHUNK_CELLS], pub water: [u8; CHUNK_CELLS],
+    pub moist: [u8; CHUNK_CELLS], pub temp: [i8; CHUNK_CELLS], pub veg: [u8; CHUNK_CELLS],
+    pub tree: [u8; CHUNK_CELLS], pub owner: [u32; CHUNK_CELLS], pub flags: [u8; CHUNK_CELLS],
+    pub flow_dir: [u8; CHUNK_CELLS], pub resource: [u8; CHUNK_CELLS], pub state: [u8; CHUNK_CELLS],
+}
+pub struct ChunkWarm {                     // 暖层：按需分配（稀疏）
+    pub grazed: Option<Box<[u8; CHUNK_CELLS]>>,
+    pub recover: Option<Box<[u8; CHUNK_CELLS]>>,
+    pub elem: Option<Box<ElemChunk>>,
+    pub territory: Option<Box<TerritoryChunk>>,   // settlement_owner u32 + dist u8（dist 派生）
+}
+pub struct Chunk {
+    pub hot: ChunkHot, pub warm: ChunkWarm,
+    pub revision: u64, pub dirty: [u64; 16], pub active: bool, pub last_tick: u64,
+}
+
+// ---------- 字段注册表（00/03 维护；编译期/测试校验） ----------
+pub struct FieldDef {
+    pub name: &'static str, pub ty: &'static str, pub bits: u16, pub bytes: u16,
+    pub layer: Layer,            // Hot | Warm | Cold | Derived
+    pub adjudicates: bool, pub renders: bool, pub saved: bool, pub hashed: bool,
+    pub owner: &'static str,     // "03" | "04" | "08" | "19" | "00"
+}
+pub const FIELDS: &[FieldDef] = &[ /* §1.1.2 的 12 行 + §1.1.3 的暖层 */ ];
+
+// ---------- 水文/气候 ----------
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum RiverClass { None = 0, Creek = 1, Trunk = 2, Great = 3, Mega = 4 }
+pub fn river_class(flow_dir: u8, gen_t: u32) -> RiverClass {
+    let f = 1u32 << (flow_dir & 0x1F);
+    if f < gen_t { RiverClass::None } else if f < 3 * gen_t { RiverClass::Creek }
+    else if f < 9 * gen_t { RiverClass::Trunk } else if f < 27 * gen_t { RiverClass::Great }
+    else { RiverClass::Mega }
+}
+pub struct ClimateGrid { pub c: u32, pub cell_shift: u32, pub temp_sea: Vec<i8>, pub precip: Vec<u8>,
+    pub humidity: Vec<u8>, pub wind_dir: Vec<u8>, pub wind_speed: Vec<u8>, pub season_amp: Vec<u8>, pub npp: Vec<u16> }
+pub struct WorldHeader { pub gen_version: u32, pub seed: u64, pub size: u32, pub style: u8,
+    pub sea_level_dm: i16, pub land_permille: u16, pub wind_dir: u8, pub data_hash: u64, pub content_hash: u64 }
+
+// ---------- 世界生成子种子 ----------
+#[repr(u8)]
+pub enum StageSeed { Mask = 0, Detail = 1, Erosion = 2, HydroErosion = 3, Flood = 4, Flux = 5, Rivers = 6,
+    Coast = 7, Climate = 8, Moist = 9, Biome = 10, Transition = 11, Resource = 12, Fresh = 13, Sites = 14, Roads = 15 }
+pub struct StageSeeds([u64; 32]);
+
+// ---------- 网格物理（19） ----------
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ElemKind { Empty = 0, Stone, Wall, Ice, Snow, Wood, Leaves, Ash, Sand, Soil, Gravel, Salt, Seed,
+    Water, Lava, Oil, Acid, Mud, Steam, Smoke, Gas, Ember, Spark, Magic /* ... 255 */ }
+pub struct ElemChunk {
+    pub kind: [u8; CHUNK_CELLS], pub aux: [u8; CHUNK_CELLS], pub temp_cx10: [i16; CHUNK_CELLS],
+    pub moved: [u64; 16],
+}
+pub struct AirField { pub w: u32, pub h: u32, pub vx: Vec<i16>, pub vy: Vec<i16>, pub p: Vec<i16>,
+    pub temp_cx10: Vec<i16>, pub smoke: Vec<u8>, pub scratch: Vec<i16> /* 双缓冲 swap */ }
+pub struct Reaction { pub a: u8, pub b: u8, pub result_a: u8, pub result_b: u8, pub prob_permille: u16,
+    pub temp_delta_cx10: i16, pub consume_a: bool, pub consume_b: bool, pub needs_heat_cx10: i16, pub tag: u8 }
+```
+
+### 5.6 伪代码与公式
+
+**(1) 生成期 `StageSeeds` 派生**
+
+```rust
+fn derive_stage_seeds(seed: u64) -> StageSeeds {
+    let mut s = StageSeeds([0; 32]);
+    for i in 0..32 { s.0[i] = stream(seed, SystemId::WorldGen, 0, 0, i as u64).next_u64(); }
+    s
+}
+```
+
+**(2) 统一雨影扫描（04 §2.3 的整数/定点版）**
+
+```rust
+pub fn sweep_line(vapor0: i32, elev: &[i16], is_sea: &[bool], old: Option<&[i8]>, out: &mut [i8], p: &Wind) -> u32 {
+    let (mut vapor, mut prev, mut conv) = (p.base_vapor as i32, 0i32, 0u32);
+    for i in 0..elev.len() {
+        let e = elev[i] as i32;
+        if is_sea[i] { vapor = (vapor + p.refill as i32).min(255); }
+        let rise = e - prev;
+        let raw = if rise > 0 {
+            let rain = ((vapor * rise * p.rain_k as i32) / 1000).min(vapor);
+            vapor -= rain; rain.min(127)
+        } else if rise < 0 { -((-rise * p.lee_dry as i32) / 100).min(127) } else { 0 };
+        if !is_sea[i] { vapor = (vapor + p.recover as i32).min(255); }
+        let new = raw.clamp(-128, 127) as i8;
+        out[i] = new;
+        conv = if old.map_or(false, |o| o[i] == new) { conv + 1 } else { 0 };
+        if old.is_some() && conv >= CONVERGE_RUNS { return i as u32; }
+        prev = e;
+    }
+    elev.len() as u32
+}
+```
+
+**(3) 粗格气候采样 + 温度**
+
+```rust
+fn sample_bilinear(grid: &ClimateGrid, size: u32, x: u32, y: u32) -> (i8, u8, u8, u8, u8) {
+    let fx = (x as f32 + 0.5) / grid.cell_shift as f32 - 0.5;
+    let fy = (y as f32 + 0.5) / grid.cell_shift as f32 - 0.5;
+    // 4 邻双线性；越界 clamp；返回 (temp_sea, precip, humidity, wind_dir, season_amp)
+}
+fn cell_temp(grid: &ClimateGrid, p: &TempParams, x: u32, y: u32, elev_dm: i16, noise: f64) -> i8 {
+    let (sea, ..) = sample_bilinear(grid, grid.c, x, y);
+    (sea as f64 + noise - p.lapse_c_per_m * (elev_dm as f64 / 10.0)).round().clamp(-60.0, 60.0) as i8
+}
+```
+
+**(4) CA tick 顺序**（见 §4.3；关键不变量：`transition_phase` 变类型后本 tick 跳过 `update`/`move`；`moved` 位图每 tick 清零；随机只来自 `(x,y,tick,salt)`）。
+
+**(5) 热传导（热容加权整数）**
+
+```rust
+fn conduct_pair(ta: i16, ca: u16, tb: i16, cb: u16) -> (i16, i16) {
+    let diff = ta as i32 - tb as i32;
+    if diff == 0 { return (ta, tb); }
+    let (ka, kb) = (ca as i32, cb as i32);
+    let q = (diff * kb / (ka + kb)) / 4;           // /4 = 每 tick 传导率
+    ((ta as i32 - q) as i16, (tb as i32 + q) as i16)
+}
+```
+
+**(6) 火蔓延概率（04 §4.3 的整数化）**
+
+```rust
+// SPREAD_LUT[f] = round(1000 * 0.08 * (f/255)^1.5)，f=0..255，上限 80
+fn spread_permille(fuel: u8, moist: u8, grazed: u8, wind_f_x10: u16, diag_x10: u16, lut: &[u16; 256]) -> u32 {
+    let base = lut[fuel as usize] as u32;                  // 0..80
+    let p = base * wind_f_x10 as u32 / 10 * diag_x10 as u32 / 10;
+    let p = p * (255 - moist as u32) / 255;
+    let p = p * (512 - grazed as u32) / 512;
+    p
+}
+// 调用：if chance(seed, SystemId::Fire, hash3(x, y, k), tick, SPREAD_SALT, p) { pending.push(nb); }
+```
+
+**(7) 承载力 Q10（见 §3.7）与 NPP 查表（`npp_lut`：温度 64 档 × 降水 32 档 → u16，由 `eco.ron` 生成）。**
+
+---
+
+## 6. 验证与测试
+
+### 6.1 逻辑/不变量测试用例
+
+| 编号 | 测试 | 构造 | 断言 |
+|---|---|---|---|
+| T-WG-01 | 注册表尺寸 | 编译期/单测 | `size_of::<CellFields>() == 16`；`FIELDS` 的 Hot 字节和 = 16；无重复字段名；每个 Hot 字段 `owner` 合法 |
+| T-WG-02 | 同种子跨线程哈希 | 1024² × 4 style × 种子 {0,111,3271}，`--threads 1` vs 8 | `content_hash` 相同；`GenStats` 逐字段相同 |
+| T-WG-03 | 生成金值 | 1024² Watershed seed 3271 | `content_hash`、`land_cells`、`river_cells`、`biome_cells` 入仓对比（`gen_golden.json`） |
+| T-WG-04 | 河流连通/无环 | 每 style × 3 种子 | 每个 RIVER 沿 `flow_dir` 高 3 位 ≤ n 步到海或 `LAKE_OUTLET`；无环 |
+| T-WG-05 | 无孤立积水 | 同上 | 每个 `water > 0` 格要么连通海、要么属湖/塘且有 `LAKE_OUTLET` |
+| T-WG-06 | `flow_dir` 等级与 `RiverClass` | 构造 flux 序列 | `T=1833` 时 `flux=1832→None, 1833→Creek, 5499→Trunk, 16497→Great, 49491→Mega`；`flux_est` 与 `1<<level` 一致 |
+| T-WG-07 | 生境计数 | 统计 `biomes.ron` 规则 | 26 条规则 = 16 陆地 + 10 水体/冰；每个 `BiomeId` 至少 1 条可达；`GenStats.biome_cells` 求和 = n |
+| T-WG-08 | 陆地占比 | 4 style × 5 种子 | 与 `land_target` 偏差 ≤ 3% |
+| T-WG-09 | 雨影形成/拆山 | 平地西侧抬 20 格山脊 | 东坡 `moist ≤ 西坡 − 40`；拆后 ±1 回到原值；`shadow` 归 0 |
+| T-WG-10 | 雨影编辑局部性 | 山脊中段拆 3 格缺口 | 只有缺口及下风带变湿；扫描行数 ≤ 3；收敛步数 ≤ W |
+| T-WG-11 | 堵河成湖 | 1024² seed 3271 堵一条 Trunk 河 | 堵点上方形成 `LAKE`；面积随上游 `flux` 单调增；`hydro=true`；≤ 2 ms（小编辑） |
+| T-WG-12 | 修桥湖消 | 移除堵点 | 湖消失、`water/flow_dir/flags` 回到原值（±1） |
+| T-WG-13 | `rehydro` 溢出升级 | 在边界附近堵大河 | 半径自动 24→48→96；结果与全图重算逐格一致（同种子） |
+| T-WG-14 | 粗格气候 vs 全分辨率 | 1024² seed 3271 | `temp` 差 ≤ 2 °C、`moist` 差 ≤ 8（0–255）占 99% 格；`NPP` 非负且季节变化 |
+| T-WG-15 | 温度直减率 | 同一 (x,y) 抬升 100 m | `base_temp` 降 35 °C（±1）；`lapse_c_per_m` 唯一来源（改 RON 即生效） |
+| T-WG-16 | 确定性（裁决） | 构造火蔓延/承载量/需求用例 | 所有裁决路径无 `f32`（代码审查 + 断言）；`world_hash` 不含派生缓存 |
+| T-WG-17 | `DeathCause`/账本 | 与 06 统一枚举 | 人类/动物死亡都走唯一 `kill`；`Ledger` 11 项与 06 八类映射表完整 |
+| T-WG-18 | 元素层确定性 | 同种子、不同活跃集遍历顺序（打乱块顺序）/线程 | `world_hash` 相同；`ElemChunk` 逐字节相同 |
+| T-WG-19 | 元素反应守恒 | 水+熔岩、酸+石、火+木 | 元素计数/质量账本（`kind` 计数 + `aux` 生命）守恒；`Steam`/`Stone` 数量符合反应表 |
+| T-WG-20 | 火不穿角 | 两块山岩夹住的对角 | 斜角传播被 `corner_passable` 阻止（04 §4.3） |
+| T-WG-21 | 空气场零源稳态 | 无元素/无扰动 | 活跃块 0 时 `AirField` 保持背景风；压力/速度残差 < 1（Q8） |
+| T-WG-22 | 热传导收敛 | 100 °C 与 0 °C 两格相邻 | 差值单调减小并趋于 0；无越界（i16 不溢出） |
+| T-WG-23 | 相变不重复处理 | 水→冰→水单 tick | 变类型后本 tick 不再 update/move；下一 tick 正常 |
+| T-WG-24 | 桥接唯一入口 | 元素酸溶解树 | 只经 `WorldMap::edit`；`revision` 增加、`dirty` 置位、`EditLog` 有记录 |
+| T-WG-25 | 存档往返 | 含元素/暖层/气候网格 | 读档后 `world_hash` 相同；`AirField` 由元素重建一致（容差 0） |
+| T-WG-26 | 分频注册表 | 读取 13 §5 表 | 周期与 §3.9 一致；改周期入 `data_hash` |
+
+### 6.2 基准项（`wb_headless bench-*`）
+
+| 基准 | 配置 | 目标（初始） |
+|---|---|---|
+| `bench-gen` | 512/1024/2048 × 1/8 线程 × 5 次 | 1024² 串行 ≤ 300 ms、8 线程 ≤ 100 ms；输出 `GenStats.ms_by_step` |
+| `bench-gen-steps` | 1024² 每步耗时 | 与 §2.1 表偏差 ≤ 50%（记录，不硬卡） |
+| `bench-step` | 1024² 2000 具名 + 2 万抽象，10×/25× | 单步 P95 ≤ 4 ms；其中 grid physics ≤ 0.6 ms |
+| `bench-elem` | 1024² 活跃元素 64k + 粗格场 16k | P95 ≤ 0.6 ms；`elem_backlog == 0` |
+| `bench-elem-2048` | 2048² 128k + 32k | P95 ≤ 1.5 ms |
+| `bench-rehydro` | 堵 Trunk 河（1024²） | 同步 ≤ 2 ms（半径 24）；分帧 ≤ 20 tick 完成 |
+| `bench-sweep` | 1024² 全图 sweep | ≤ 8 ms；编辑单行 ≤ 0.05 ms |
+| `bench-climate-grid` | 256² 重建 + NPP | ≤ 2 ms |
+| `bench-elem-mem` | 1024² 10% 块分配 ElemChunk | 内存增量 ≤ 0.5 MiB |
+
+### 6.3 回归种子
+
+| 种子 | 尺寸/style | 用途 |
+|---|---|---|
+| 3271 | 1024² Watershed | 主验收（03 §9.3、04 §11） |
+| 135 | 512² Continent | 生态长跑（25 年无城镇） |
+| 0 / 111 / 3271 | 4 style | 生成矩阵 |
+| 4096 | 1024² Archipelago | 岛链/礁/浅海 |
+| 8191 | 2048² Continent | 大图性能与粗格气候 |
+| 12345 | 512² Atoll | 无火山/高山/高原的退化路径 |
+| 7 | 512² Watershed | 小图边界/环面测试 |
+
+### 6.4 CI 门禁
+
+1. `cargo test -p wb_world`（T-WG-01…17）+ `wb_sim`（18–24）+ `wb_save`（25）。
+2. `bench-gen --size 1024 --threads 1,8` 超预算即失败（与 13 的达标规则一致）。
+3. `content_hash` 金值（T-WG-03）与 `gen_golden.json` 对比；改生成算法必须同时改 `gen_version` 并在 PR 说明。
+4. `world_hash` 跨线程/跨块序一致性（T-WG-18）。
+5. 数据 lint：`biomes.ron`/`gridphysics.ron`/`reactions.ron` 的 `validate()`（ID 合法、概率 ≤ 1000、无永动环、优先级唯一、兜底存在）。
+6. 无头场景回归：`gen`、`rehydro`、`elem-fire`、`elem-water-lava`、`climate-season` 五个脚本（每个含种子/命令序列/期望 JSON）。
+
+---
+
+## 7. 对 03 / 04 / 19 章的逐节修改建议（WG-01…WG-35）
+
+### 7.1 `03-世界生成与地形.md`
+
+| 编号 | 章节/位置 | 现状 | 建议 | 依据 |
+|---|---|---|---|---|
+| WG-01 | §2.1 每格预算（L59–70） | 12 字段 + `flags/flow_dir/resource/rsv` = 16 B | 改为 §1.1.2 的 12 字段 + `state` 替换 `rsv`；附字段注册表引用；删"任何新增字段挤掉 rsv"改为"先改注册表" | C-01、C-07 |
+| WG-02 | §2.1 / §6 `Chunk`（L456–463） | 无 `state`；含 `rsv` | 同步为 `ChunkHot/ChunkWarm` 结构；`rsv` 删除；`state` 加入 | C-01 |
+| WG-03 | §2.3 `flags`（L86–96） | bit2 ICE、bit4 FIRE | 改 bit2 SNOW、bit4 预留；ICE/FIRE 迁 `state`；09/10 改访问器 | D-06 |
+| WG-04 | §2.3 `flow_dir`（L98） | 低 5 位 `ilog2(flux)` | 保留；新增 `RiverClass` 派生与阈值表（§1.3.1） | C-03 |
+| WG-05 | §3 管线总览（L102–108） | 15 步、无子种子表 | 改为 §2.1 的 17 步步骤表（含子种子槽、预算、可并行性、单测点）；`GenStats.ms_by_step: [u32; 17]` | C05/C06 |
+| WG-06 | §3.1 确定性噪声（L110–134） | 允许 `f64` 四则 + `sqrt` | 保留；补"`StageSeeds` 冻结表 + `gen_version`"；把 `salt` 派生改为 `stream(seed, WorldGen, 0, 0, slot)` | §2.4 |
+| WG-07 | §4.8 温度（L320–333） | `lapse=0.35` 但 04 写 6.5 °C/100 m | 参数改名 `lapse_c_per_m` 并在 `worldgen.ron` 单源；文档注明"压缩高程等效"；删 `sea_dist` 与 04 重复表述 | D-01、D-08 |
+| WG-08 | §4.9 湿度/雨影（L335–353） | 自带亏缺算法 | 改为调用 `wb_world::climate::sweep_line`（04 的模型）；只保留 `moist_base + bonuses − shadow_s` 合成与 3 行平滑；补 `old_shadow` 编辑接口 | D-03、D-04 |
+| WG-09 | §4.10 生境表（L355–388） | 26 条规则、标题"23 种" | 计数改为"26 条规则 = 16 陆地 + 10 水体/冰"；`estuary` 注明归浅海；与 01 W2 的 18 项做映射表 | C-21、D-05 |
+| WG-10 | §4.14 哈希（L430–437） | 不含 `state`/`gen_version` | 加入 `state` 与 `gen_version`；列出不参与哈希的派生项 | §2.4 |
+| WG-11 | §5 大图策略（L440–450） | 仅全分辨率 | 增加 `ClimateGrid`（128/256²）与 2048² 的切换条件；预算表加"粗格气候"一行 | §3.4 |
+| WG-12 | §6 分块存储（L452–468） | `Chunk` 含 `rsv`、`dirty` | 改为 `ChunkHot/ChunkWarm`；暖层 `grazed/recover/elem/territory` 说明；`dirty` 语义保留 | §1.1 |
+| WG-13 | §7.3 派生量重算（L513–533） | 无 `state`/`grazed` | 补 `state` 变更（火/冰/演替）的消费者：09 通行、10 渲染、04 生态 | §1.1 |
+| WG-14 | §7.4 `rehydro`（L535–550） | 固定半径 24、单次预算 2 ms | 改自适应半径（24→48→96→128→全图）+ 溢出检测 + 分帧 `HydroJob` + 验收（§2.5） | §2.5 |
+| WG-15 | §8 前作教训表（L552–562） | 无"生境计数/雨影单一实现" | 追加 D-03/D-05 两行 | — |
+| WG-16 | §9 测试（L566–592） | 23 种占比、堵河/修桥 | 改为 26 规则统计；新增 T-WG-06/07/13/14/15；命令加 `bench-gen-steps` | §6 |
+
+### 7.2 `04-气候与生态.md`
+
+| 编号 | 章节/位置 | 现状 | 建议 | 依据 |
+|---|---|---|---|---|
+| WG-17 | §1.2 每格预算（L35–49） | 再加 4 B 称"合计 16 B" | 改为"引用 03 注册表"：`state` 并入热层，`grazed/recover` 暖层，`shadow` 派生；删除 `river_flow` 表 | C-01 |
+| WG-18 | §1.1 时间与季节（L25–33） | 四季偏移、100 tick 切换 | 保留；补 `season_amp_permille`；`temp` 不写回、用 `temp_at` 查询（§3.4） | §3.1 |
+| WG-19 | §2.1 温度（L54–65） | "每 100 m 降 6.5 °C"、`t×0.6+sea×0.4` | 改引用 `temperature()` 与 `lapse_c_per_m`；`sea` 缓和统一；`heat(c)` 改读 `HeatSources` + 元素层 | D-01、D-08 |
+| WG-20 | §2.2 湿度（L67–69） | `biome.base_moist + shadow + ...` | 改 `moist_base + bonuses − shadow`；删 `biome.base_moist` | D-04 |
+| WG-21 | §2.3 雨影（L71–116） | 自带 `sweep_line` | 保留为唯一实现并移入 `wb_world::climate::sweep`；03 §4.9 调用它；补 `old_shadow` 参数与收敛测试 | D-03 |
+| WG-22 | §2.4 风场（L118–120） | `hash(seed,"wind")` 四选一 | 改 `worldgen.ron`/`climate.ron` 的 `wind.dir`（默认 West），入 `WorldHeader`；块摆动只影响火/气味 | C-03 |
+| WG-23 | §2.5 活跃块与分频（L122–130） | 活跃/半活跃/休眠 | 补 `§3.9` 的分频注册表行（网格物理、粗格气候、NPP、生态事件） | C-11 |
+| WG-24 | §2.6 季节（L132–134） | 查表写 `temp` | 改为只写 `flags.SNOW`/冰态；`temp` 用 `temp_at` 查询；发 `SeasonChanged` 给 05/10 | §3.4 |
+| WG-25 | §3.1 水深（L138–151） | `f32` 乘 `flow` | 改 `u16` 千分比整数（`(base*flow_permille+500)/1000`） | C-02 |
+| WG-26 | §3.2 河流流量（L153–155） | `flow 0–4`、400 tick −1 | 删旧规则；消费 `flow_dir` + `RiverClass`；运行时只做游泳/航行/结冰修正；编辑走 `rehydro` | C-03、D-07 |
+| WG-27 | §3.3 冰封（L157–168） | `state` 位 2–3、`flags.ICE` | 按 §1.1.6 位布局；`flags.ICE` 删除；`depth` 用整数 | D-06 |
+| WG-28 | §4.3 火蔓延（L203–231） | `powf(1.5)`、`f32`、`u01` | 改 `SPREAD_LUT` + 千分比 `chance`（§5.6(6)）；斜角规则保留 | C-02 |
+| WG-29 | §4.5 留种恢复（L244–253） | `recover = years_to_mature×4`（最大 20） | `recover` 入暖层 `u8`；`state[7:4]` 放 `stage`；补 `stage` 状态机（§3.6） | D-02 |
+| WG-30 | §6.2 `DeathCause`/`Ledger`（L296–368） | 7 类死因 | 与 06 合并为总枚举（建议并集 + `Person/Agent` 兼容层）；`Ledger` 11 项映射 06 八类；`kill` 唯一入口 | C-15 |
+| WG-31 | §7.2 承载力（L378–392） | `f32` 乘积 + `ceil` | 改 Q10 整数 + `range_fit` 查表；`CapacityCache` 键加 `env_version` | C-02、§3.7 |
+| WG-32 | §9 物种清单（L432–478） | 40 种 | 保留首批 40；标注"目标 300–500（三批）"；补 `pft`/`holdridge_band` 派生字段说明 | GAP-02 |
+| WG-33 | §10 数据表（L481–534） | `climate.ron`/`biome.ron` | 删 `base_moist`；`flow` 改千分比；`fire` 加 `spread_lut`；新增 `eco_events.ron`（§3.7）；`biomes.ron` 加 `pft_base` | §5.2–5.3 |
+| WG-34 | §11 长跑测试（L536–573） | 每年列 | 加 `elem_backlog`、`hydro_full_count`、`coarse_climate_diff` 列；新增 §6.1 用例 | §6 |
+
+### 7.3 `19-元素与网格物理(CA/气压/热/化学).md`（新增）
+
+| 编号 | 建议 | 内容 |
+|---|---|---|
+| WG-35a | 章节定位与边界 | 按 §4.1 写"双层权威 + 桥接规则"；明确元素层不替代 04 的水/火/冰 |
+| WG-35b | 元素表 | v1 24 元素 + `ElementDef` 字段表 + 状态机（§4.2）；目标 64、上限 255；RON 校验 |
+| WG-35c | 更新顺序与确定性 | §4.3 的 5 阶段 + 活跃集 + `moved` 位图 + 奇偶扫描 + 位置哈希随机；新增 `SystemId::Elem/Air/Heat` |
+| WG-35d | 粉末/液体/气体/火 | §4.4 规则表 + 参数；与 04 的 `Burns` 分工（`Ember` 只做火苗/热源） |
+| WG-35e | 空气场/热场 | §4.5–4.6：`CELL=4` 粗格、3×3 核、散度/梯度/平流/涡量、双缓冲、活跃块、背景风来自 `ClimateGrid` |
+| WG-35f | 反应/相变 | §4.7 `Reaction` 表 + `validate()`；禁止跨元素硬编码（TPT 反面） |
+| WG-35g | CPU vs GPU | §4.8 证据表 + 裁决；GPU 仅可选视觉层，规则/相位与 CPU 同源 |
+| WG-35h | 耦合 | §4.9：气候/文明/渲染/寻路；元素不直接改 tile，必须走 `WorldMap::edit` 或桥接 |
+| WG-35i | 预算/降级 | §4.10：`ElemChunk` 4.125 B/格稀疏、`AirField` 粗格、活跃上限、`elem_backlog` 可见；13 §1.4 增 `2b grid_physics` |
+| WG-35j | 存档/哈希/测试 | `ElemChunk` 稀疏段入档；`AirField` 不入档（重建）；`world_hash` 含元素层；§6 的 T-WG-18…25 |
+
+### 7.4 跨章（00 / 02 / 09 / 12 / 13）
+
+| 编号 | 章节 | 建议 |
+|---|---|---|
+| WG-36 | 00 §2.1 字段注册表 | 收录 §1.1.2–1.1.4 的表；新增"每格 16 B 热层 + 暖/冷/派生三层"规则；常量表补 `lapse_c_per_m`、`gen_version`、`field_cell` |
+| WG-37 | 02 §3.4 `Chunk`（L119–139） | 改为引用 03 的 `ChunkHot/ChunkWarm`；删 `rsv`；`Chunk` 13 B 的描述更新为 16 B 热层 + 暖层指针 |
+| WG-38 | 02 §5 / 12 D1 确定性 | 措辞改为"同构建同平台同线程数逐字节一致；跨平台逻辑一致"；加裁决白名单与浮点替换表（§1.2） |
+| WG-39 | 09 §3.3 帆船（L183、L210） | `flow_dir & 0x1F >= 12` → `river_class(flow_dir, map.gen_t) >= Trunk`；新增 `is_inland_river()` |
+| WG-40 | 12 §2 `SystemId`（L87–99） | 新增 `WorldGen=12, Elem=13, Air=14, Heat=15`（或合并 Elem）；`stream` 签名加 `salt_tag`（C-09） |
+| WG-41 | 12 §6 存档段 | 新增 `ElemChunk` 稀疏段、暖层段、`WorldHeader`；明确 `ClimateGrid/AirField/shadow` 不入档（重建） |
+| WG-42 | 12 §2 `world_hash` | 补全清单：热层 12 数组 + 暖层（grazed/recover/elem）+ 实体表定点字段；不含派生/槽位/顺序 |
+| WG-43 | 13 §1.4 阶段预算（L44–57） | 在 `environment` 内拆 `2a climate/fire/veg 0.30 ms` + `2b grid_physics 0.5 ms`；总单步 4 → 4.5 ms 或从 `planning/perception` 各借 0.25 ms（由 13 owner 裁决） |
+| WG-44 | 13 §5 分频表 | 收录 §3.9 的 15 行（气候/生态/物理）；周期入 `data_hash`（C-11） |
+| WG-45 | 13 §4.2 远区积分 | 补充"网格物理不积分（元素只在活跃块）"与"粗格气候/NPP 可积分"的清单 |
+
+---
+
+## 8. 开放问题（建议主进程写入 INBOX）
+
+1. **Q-WG-1 跨平台 `content_hash`**：是否要求 Windows/Linux 双平台逐字节一致？若要求，需 CI 双平台跑生成金值；若不要求，则生成期可放宽到 `f32` 以省内存 [待验证]。
+2. **Q-WG-2 确定性口径**：案 A（同构建同平台）是否被接受？若用户/主进程坚持"任意平台逐字节一致"，需把案 B 提前到 M6，并评估查表噪声对美术观感的影响。
+3. **Q-WG-3 风场**：v1 单一盛行风（默认西风）是否满足玩法？3 风带（FMG/SoE 式）是否列入 P1？
+4. **Q-WG-4 温度直减率**：`lapse_c_per_m = 0.35` 的"压缩高程"表述是否可接受？是否改为真实 0.065 并把地图高程范围放大 5 倍（影响 `elev i16` 量程与渲染）？
+5. **Q-WG-5 粗格气候分辨率**：1024² 用 256²（1/16）是否够？2048² 用 256²（1/64）还是 512²（1/16）？
+6. **Q-WG-6 生境计数**：26 条规则（16 陆 + 10 水/冰）是否作为最终口径？01 W2 的 18 项如何映射（合并/新增）？
+7. **Q-WG-7 `state` 高 4 位 `stage`**：演替阶段 1–7 / 8–15 的具体语义是否够用？是否需要更多阶段（如火烧后 3 阶段 + 退化 5 阶段）？
+8. **Q-WG-8 元素层范围**：v1 是否包含 `Fire` 元素（`Ember`）？若 04 的 `Burns` 已足够，元素层可只做烟/蒸汽/熔岩/酸/落沙（23 个）。
+9. **Q-WG-9 元素层水量并入阈值**：`water.merge_threshold = 32` 是否合理？是否需要"元素水可淹没建筑"的玩法（会扩大元素层职责）？
+10. **Q-WG-10 网格物理预算**：0.5–0.6 ms（1024²）是否现实？是否接受总单步 4 → 4.5 ms，或从 `planning/perception` 借预算？
+11. **Q-WG-11 GPU 路线**：是否在 P2 做"GPU 视觉落沙/流体叠加层"？若做，是否接受"GPU 不持有唯一真相、规则与 CPU 同源"的约束？
+12. **Q-WG-12 天气系统**（GAP-12）：是否在 04 内新增"逐格天气"或仅粗格事件（降雨/雷暴/干旱）？影响 §3.4/§3.9 的周期与预算。
+13. **Q-WG-13 物种演化（Auto-Evo）**：是否进入主线（P2）？若进入，需在 04 §3.7 增加"每代批量评估 + 定向突变 20 候选"的离线任务（Thrive 模式，非确定需改造）。
+14. **Q-WG-14 `river_flow` 删除的兼容性**：04 的 `WorldMap.river_flow` 删除后，旧存档（若已有）如何迁移？建议 `gen_version` 升级 + 读档重建 `flow_dir` 低 5 位。
+
+---
+
+## 9. 证据索引（本研究直接引用）
+
+| 主题 | 锚点 |
+|---|---|
+| 粗格气候 + 双线性 + 4.3 °C/km | `04-songs-of-foss` `sote/game/climate/utils.lua:124-196`；`DEEP_DIVE_geology_climate_pipeline.md §3.4` |
+| 气候合成（Hadley/ITCZ/大陆度/雨影） | `04-songs-of-foss` `sote/game/climate/climate-simulation.lua:35-275`、`calculate-continentality.lua:4-118` |
+| 柯本分类（仅展示） | `04-songs-of-foss` `sote/game/climate/koppen.lua:57-175` |
+| 单趟 MFD 汇流 + 大河不蒸发 | `04-songs-of-foss` `sote/libsote/hydrology/calculate-waterflow.lua:51-367` |
+| 动态湖泊蓄水/溢流/合并 | `04-songs-of-foss` `sote/libsote/hydrology/gen-dynamic-lakes.lua:171-254` |
+| 河网 10 阶段 + source/drain | `04-songs-of-foss` `sote/libsote/hydrology/gen-rivers.lua:41-109,353-515` |
+| 植被功能型 + 月度弛豫 0.005 | `04-songs-of-foss` `sote/game/ecology/plant-simulation.lua:38-575`；`sote/game/entities/world.lua:412-415` |
+| 群系有序表（注意"最后匹配者胜出"纠偏） | `04-songs-of-foss` `sote/game/ecology/recalculate-biomes.lua:3-118`、`biomes-loader.lua:429-472` |
+| 生物温度 NPP / 饮食广度 | `04-songs-of-foss` `sote/game/economy/diet-breadth-model.lua:79-148,261-392` |
+| 岩性→土壤质地表 | `04-songs-of-foss` `sote/game/raws/rock-qualities.lua:28-134` |
+| 冻结 100 子种子 + 9 阶段 | `26-worldengine` `worldengine/generation.py:208-270` |
+| 分位阈值 | `26-worldengine` `worldengine/simulations/basic.py:47-85` |
+| Holdridge 7×8 群系 | `26-worldengine` `worldengine/simulations/biome.py:10-116` |
+| 温度公式（无雨影的降水） | `26-worldengine` `worldengine/simulations/temperature.py:57-95`、`precipitation.py:31-109` |
+| 河流侵蚀/雨滴水文 | `26-worldengine` `worldengine/simulations/erosion.py:37-73`、`hydrology.py:17-80` |
+| 两级 Voronoi + 46 步管线 | `25-fantasy-map-generator` `src/model/graph/grid-generator.ts:31-48`、`pack-generator.ts:17-65`、`src/model/generation-pipeline.ts:38-85` |
+| 河流排序汇流 + 下切 | `25-fantasy-map-generator` `src/model/river-generator.ts:228-476` |
+| 风带扫掠降水 | `25-fantasy-map-generator` `src/model/precipitation-generator.ts:126-146` |
+| 群系矩阵 + 可居性 | `25-fantasy-map-generator` `src/model/biomes-generator.ts:23-147` |
+| EBM 查表气候 + 6 次子迭代 | `02-gaia-maker` `src/planet/heat_transfer.rs:48-102,183-222`；`water.rs:74-112` |
+| 群系迟滞相变 | `02-gaia-maker` `src/planet/biome.rs:194-265`；`assets/biomes/list.biomes.ron` |
+| 开局预热 150 周期 | `02-gaia-maker` `src/planet/new.rs:81-117` |
+| 查表一维响应 | `02-gaia-maker` `src/planet/misc.rs:4-27` |
+| 最小气候链（热容/传导/Tetens LUT） | `05-stella-dei` `src/simulation/planet.zig:702-1184,1249-1282,1402-1452` |
+| 100 步侵蚀 + 多接收者汇流 | `16-veloren` `world/src/sim/mod.rs:1367-1422`；`erosion.rs:699-811` |
+| 离屏错峰 `(seed+tick)%10` | `16-veloren` `rtsim/src/rule/npc_ai/mod.rs:97-212` |
+| 9 步程序化生成 + 上风高差雨影 | `03-worlds` `World.cs:2551-2646` |
+| 位置+日期哈希 RNG | `03-worlds` `TerrainCell.cs:960-991`、`RngOffsets.cs:1-48` |
+| 双网格 CELL=4 + 粒子池 + 快照 | `20-powder-toy` `src/SimulationConfig.h:10-41`、`src/simulation/Simulation.h:38-84`、`SnapshotDelta.cpp:5-75` |
+| 空气场五段式 | `20-powder-toy` `src/simulation/Air.cpp:260-497` |
+| 七阶段主循环 / 相变 / 移动 | `20-powder-toy` `src/simulation/Simulation.cpp:2292-2409,2411-2862,2864-3345` |
+| 热传导 `HeatConduct/250` | `20-powder-toy` `Simulation.cpp:2448-2506`；`Element.h:43` |
+| 4 字节 Cell + 写戳 + 奇偶扫描 | `21-sandspiel` `crate/src/lib.rs:28-36,104-107,180-231,433-439` |
+| CPU CA ↔ GPU 流体 4 B Wind | `21-sandspiel` `js/fluid.js:544-868`、`velocityOut.glsl:8-15` |
+| BCA 2×2 + 4 相位 + 规则纹理 | `22-sands-of-rust` `src/rules.rs:14-61,87-118`、`shaders/compute.frag:46-122,124-226` |
+| CUDA Graph + GC + 非可复现 RNG | `24-alien` `SimulationKernelsService.cu:83-233`、`GarbageCollectorKernels.cu:15-57`、`CudaNumberGenerator.cuh:114-130` |
+| 活跃集 CellSet + 行分片 | `01-ashfolk` `src/world/cell-set.ts:1-87`、`src/simulation/nature/surface.ts:8-24` |
+| 0.7 s 静默重算水文 + 指纹 | `01-ashfolk` `src/simulation/world/water-recomputation.ts:101-193`、`src/generation/generation-fingerprint.ts:45-111` |
+| Miche 生态位 + 能量人口 + Auto-Evo | `23-thrive` `src/auto-evo/Miche.cs:213-309`、`simulation/MichePopulation.cs:289-447`、`AutoEvoRun.cs:72-89` |
+| 地转风 + 12 采样/年（无源码） | `w01-gleba-itch` `page-12.txt:62-78`、`thread-13.body.txt:26-27` |
+| 地形降水/群系矩阵 | `37-procgen-links` `external/_extracted/91.md:41-83`、`_extracted/17.md:5-7` |
+| 基线冲突/缺口 | `synthesis/blueprint/00-baseline-review.md` C-01/C-02/C-03/C-07/C-15、GAP-02/11/12/13 |
+| 跨项目共识/分歧 | `synthesis/CONFLICT_PRESCAN.md` G05/G06/G14/G15/G16/G18、C05/C06/C07/C08/C09/C11/C12 |
+
+---
+
+> **收尾说明**：本稿所有建议均为 R1 融合输入，不构成对蓝图正文的修改；与 `00-baseline-review.md` 的冲突编号对应关系为：C-01 → §1.1，C-02 → §1.2，C-03 → §1.3，C-07 → §1.1/§5.5，C-11 → §3.9，C-15 → WG-30，C-21 → D-05；新增衍生冲突 D-01…D-08 列于 §1.4。所有标 `[推断]`/`[待验证]` 的数字需在 M1/M6 原型实测后回填。

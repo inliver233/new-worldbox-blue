@@ -175,7 +175,7 @@
       "slug": "evolution-artificial-life",
       "title": "生态进化与人工生命（Auto-Evo、进化算法、GPU 生命）",
       "file": "synthesis/themes/10-evolution-artificial-life.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "23-thrive",
         "24-alien",
@@ -184,7 +184,9 @@
         "04-songs-of-foss",
         "26-worldengine"
       ],
-      "guide": "Auto-Evo 变异/选择/适应度/生态位、基因组表示、神经进化与控制器、捕食/繁殖/死亡、GPU 粒子生命的并行模式；自研生物演化/物种系统的可行方案。"
+      "guide": "Auto-Evo 变异/选择/适应度/生态位、基因组表示、神经进化与控制器、捕食/繁殖/死亡、GPU 粒子生命的并行模式；自研生物演化/物种系统的可行方案。",
+      "agent": "a2bf2d696879f0cbb",
+      "started_at": "2026-12-17T10:08:31.219Z"
     },
     {
       "id": "11",

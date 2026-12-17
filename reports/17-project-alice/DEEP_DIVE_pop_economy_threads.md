@@ -702,7 +702,7 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 | A* 路径：`thread_local` 的 `open_queue`、`path_node_heuristic` 向量 + `memset` 重置 | `province_templates.hpp:174-210`、`:474-477` | 避免每次分配；注意是 `thread_local` 而非 static，正是为并行准备 |
 | 连通区 flood-fill 用 `static std::vector<dcon::province_id> to_fill_list`（TODO 自注 “better allocator”） | `province.cpp:111`、`:162` | 串行调用 |
 | 人口聚合数组 `demographics` 高基数 float 全量 | §2.2 | 内存大户；`extra_demo_grouping = 8` 把并行按 8 组切 |
-| 每 pop 一个堆 `vector` 的 `ideology_buffer`/`issues_buffer` | `demographics.hpp:131`、`:139` | 30 万 pop 时分配数量巨大 |
+| `ideology_buffer`/`issues_buffer`：每意识形态/议题选项一条按 pop 索引的 uint8 缓冲（`ve::vectorizable_buffer`），`reserved` 只增不减 | `demographics.hpp:131`、`:139` | 宽度是 `ideology数/issue选项数 × pop数` 字节，30 万 pop × 64 意识形态 ≈ 19 MB 量级（[推断] 按声明类型估算） |
 | 单位 `supply_values::supply_path` 的 `std::vector<province_id>` | `military_state_containers.hpp:10` | 少数 per-unit 动态数组 |
 | `trade_route_compute_*` 每路线×commodity | `economy_trade_routes.cpp:165-312` | 按 `execute_parallel_over_trade_route` 并行 |
 
@@ -713,8 +713,8 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 | 0 | `current_date` +1 | :4940 | — |
 | 1 | `diplomatic_message::update_pending` | :4951 | — |
 | 2 | 静态人口缓冲准备 | :4958-4965 | — |
-| 3 | POP 计算 7 项（ideology/issues/promotion/assimilation/internal/colonial/immigration） | :4969-5030 | `parallel_for(0,7)`，按日交错 |
-| 4 | POP 应用（ideology/issues/militancy/consciousness/growth，清迁移计数） | :5033-5086 | `parallel_for(0,7)` |
+| 3 | POP 计算 7 项（ideology / issues / type_changes / assimilation / internal / colonial / immigration，偏移 day+0/+1/+6/+7/+8/+9/+10） | :4969-5030 | `parallel_for(0,7)`，按日交错 |
+| 4 | POP 应用（apply_ideologies/apply_issues/militancy/consciousness/growth，清迁移计数） | :5033-5086 | `parallel_for(0,7)` |
 | 5 | 串行 apply type_changes / assimilation / migrations | :5088-5118 | 串行 |
 | 6 | `fixup_state_only_pops<false>`、`remove_size_zero_pops` | :5120-5122 | 串行 |
 | 7 | 网络模式 `regenerate_from_pop_data_daily` | :5128-5129 | 串行（MP） |
@@ -759,7 +759,7 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 
 ```
 game thread: single_game_tick()
-├─ parallel_for(0,7)        POP 计算（ideology/issues/promotion/assimilation/migration×3）
+├─ parallel_for(0,7)        POP 计算（ideology/issues/type_changes/assimilation/migration×3）
 ├─ parallel_for(0,7)        POP 应用（militancy/consciousness/growth/...）
 ├─ [串行] apply_* + compact
 └─ parallel_invoke

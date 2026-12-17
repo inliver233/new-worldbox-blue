@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:07:15.185Z",
+  "updated_at": "2026-12-17T10:08:31.223Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -143,7 +143,7 @@
       "id": "32-worldbox-mcp",
       "probe": "worldbox_internals_handbook",
       "agent": "aacba6876e79b4ff6",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "28-cultivation-world-sim",

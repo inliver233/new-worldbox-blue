@@ -208,3 +208,284 @@ for _, (character, _) in world.get_components((Character, Active)):
   - 关系漂移（10/11）在 `LifeEventSystem` 之后：本月事件写进的关系值下个月才被漂移消费（被动漂移自己每月 10% 概率触发，增量是 compatibility/romantic_compatibility 的**当前**值，即 base += value）；
   - `DeathSystem` 最后：本月因 `FiredFromJob` 等原因累积的 health 衰减/生老病死到月底才结算；死亡触发的 `DepartSettlement` 级联会在月底发生，新孤儿/鳏夫下月才进入正常抽签；
   - `JobRoleMonthlyEffectsSystem`（`systems.py:892-906`）在事件之后：对每个有 Occupation 的 Active 角色，遍历其 `job_role.monthly_effects` 逐个 `effect.apply(character.gameobject)`，**永久性**（无"每月移除"逻辑）——若 monthly_effect 是 `StatBuff`，效果会每月叠加（[推断] 由 `StatBuff.apply` 添加带 source 的 modifier 且不去重：`effects/effects.py:27-76`；这意味着"月薪式"stat 增长线性膨胀）。
+
+---
+
+## 2. 角色内部状态：数值、特质、技能、职业与"无日程"
+
+### 2.0 先划清"不存在的东西"
+
+全仓 grep（`src/neighborly/` 全部 `.py`）确认 **不存在** 以下组件/类/系统：`Thought`、`Intention`、`Goal`、`Need`、`Emotion`、`Mood`、`Routine`、`Schedule`、`Memory`、`Career`、`Job`（`Occupation` 之外）。`CHANGELOG.md` 记录了它们被删除的时间线：
+
+- 2.0.0：移除 Goal 系统（`CHANGELOG.md:138`）、grid map（`CHANGELOG.md:133`）、server 与 CLI；
+- 1.0.0：移除 Routine / OperatingHours（`CHANGELOG.md:153-155, 210-212`）。
+
+因此 Neighborly **不是"作息/意图驱动的生活模拟"，而是"月度社会事件抽签器"**：角色的"内部状态"= 6 个有界性格 stat + 2 个健康/生育 stat + trait 集合 + skill 集合 + 1 个可选 `Occupation`（或 `Unemployed`）+ 可选 `Pregnant` + 常去地点集合 + 出/入关系索引；角色"做什么"完全由 §1 的 17 个事件在每月末投票式抽签决定。`[推断]` 这也是为什么所有角色行为都发生在月粒度、没有位置/路径/位移，且 `StartANewJob` 能在同一个月内让角色"瞬间"上任。
+
+### 2.1 Stats：属性与修正管线
+
+`src/neighborly/components/stats.py:24-219` 的 `Stat` 是带缓存的修正器管线：
+
+| 字段（`__slots__`） | 类型 | 语义 |
+|---|---|---|
+| `_base_value` | float | 基础值；事件/系统直接改它（如 `romance.base_value -= 25`） |
+| `_value` | float | 缓存的计算值；访问 `.value` 时若 `_is_dirty` 才 `recalculate_value()` |
+| `_modifiers` | list[StatModifier] | 按 `order` 升序排序；`order` 缺省 = `int(modifier_type)`（`FLAT=100 < PERCENT_ADD=200 < PERCENT_MULTIPLY=300`，`stats.py:120-126, 240-257`） |
+| `_is_dirty` | bool | `base_value` setter、加/删 modifier 时置 True |
+| `_min_value` / `_max_value` / `_is_bounded` | float / float / bool | 有界则计算后 clamp |
+| `_is_discrete` | bool | 计算后 `float(math.trunc(value))`（**向零截断**，非四舍五入） |
+
+`recalculate_value`（`stats.py:166-202`）算法：
+
+```
+final = base_value; pct_add = 0
+for i, m in enumerate(modifiers):                     # 已按 order 升序
+    if m.type == FLAT:           final += m.value
+    elif m.type == PERCENT_ADD:  pct_add += m.value
+         if i+1 == len or next.type != PERCENT_ADD:
+             final *= (1 + pct_add); pct_add = 0      # 连续 PERCENT_ADD 合并后乘一次
+    elif m.type == PERCENT_MULTIPLY: final *= (1 + m.value)
+if bounded: final = clamp(final, min, max)
+if discrete: final = trunc(final)
+```
+
+`.normalized`（`stats.py:204-209`）：有界时 `(value - min)/(max - min)`，**无界直接 `raise ValueError`**。
+
+**角色默认 stat 表**（`src/neighborly/defs/defaults.py:635-703`，`DefaultCharacterDef.initialize_character_stats`）：
+
+| stat | 初值 | bounds | 离散 | 实际消费者（全仓 grep） |
+|---|---|---|---|---|
+| `health` | 1000，再减 `age * health_decay.value` | (0, 999_999) | 否 | `DeathSystem` 判 `<=0`（`systems.py:680`）；`HealthDecaySystem` 扣减（`systems.py:605-618`） |
+| `health_decay` | `1000.0 / species.lifespan`（人类 80 → 12.5/月） | (0, 999_999) | 否 | `HealthDecaySystem`：`health -= health_decay * elapsed_time`（`systems.py:617`）；`immortal` trait 给 −100 FLAT → 人类基础 12.5−100 被下界 0 钳住 → 永久不死[推断：负值 clamp 到 0] |
+| `fertility` | `round(uniform(0,1))` → **0 或 1（近似 50/50）** | (0, 1) | 否 | 然后按 `sex × life_stage` 乘系数写回 base：MALE SENIOR ×0.5、MALE ADULT ×0.8、FEMALE SENIOR = 0、FEMALE ADULT ×0.4（`defaults.py:689-703`）；`GetPregnant` 两项取 `.value`；分娩后 `base -= 0.2`（`systems.py:771`） |
+| `boldness` | `randint(0,255)` | (0, 255) | 是 | `StartANewJob`、`StartBusiness`、`TryFindOwnPlace`、`PromotedToBusinessOwner`（幂 3）、`JobPromotion` |
+| `stewardship` | `randint(0,255)` | (0, 255) | 是 | 仅 `FiredFromJob` |
+| `sociability` | `randint(0,255)` | (0, 255) | 是 | 仅 `MeetNewPeopleSystem`（`systems.py:855`）；`extroverted`/`introverted` 加减 20/… |
+| `attractiveness` | `randint(0,255)` | (0, 255) | 是 | **无消费者（死属性）** |
+| `intelligence` | `randint(0,255)` | (0, 255) | 是 | **无消费者（死属性；`intelligent`/`genius`/`simpleminded` trait 只改它）** |
+| `reliability` | `randint(0,255)` | (0, 255) | 是 | `StartANewJob`、`StartBusiness`、`DepartDueToUnemployment`、`TryFindOwnPlace`、`PromotedToBusinessOwner`（幂 2）、`JobPromotion`、`FiredFromJob`（1−norm²） |
+
+> 设计点评：性格只有 6 维，其中 2 维（attractiveness/intelligence）完全没接线；真正驱动事件概率的只有 boldness / reliability / stewardship / sociability + 健康/生育。`normalized` 把 0..255 的 randint 均匀映射到 [0,1]，因此**新角色的每个性格值都近似 Uniform(0,1)**——`FiredFromJob` 过线条件 `st + rel² ≤ 0.6` 在独立均匀分布下概率约 0.38[推断：积分 ∫∫ 1{st+rel²≤0.6} dst drel = ∫₀^√0.6 (0.6−rel²) drel ≈ 0.6·0.775 − 0.775³/3 ≈ 0.465−0.155 = 0.31]，配合 base 0.1 导致相当比例的雇员会进入解雇候选池。
+>
+> **属性只做"概率参数"，不做"行为约束"**：没有任何事件要求 `boldness >= 某值` 才可做；所有性格影响都通过 consideration 的线性/幂次项进入均值，权重被分母稀释（例如 StartANewJob 的 boldness 从 0 变到 1 只改变 P 约 1/6≈0.167，而阈值是固定的 0.5 差距）。`[推断]` 若要强化性格对行为的影响，应改为 logistic 而非算术平均，或对考虑项加权。
+
+### 2.2 Traits：作为"可插拔的属性/规则载体"
+
+- `Trait` GameObject（`components/traits.py:17-121`）：`definition_id`、`display_name`、`description`、`effects: list[Effect]`、`conflicting_traits: OrderedSet[str]`。`apply(target)` / `remove(target)` 遍历 effects 调 `effect.apply(target)` / `effect.remove(target)`（`traits.py:87-107`）；`Trait.apply` 的目标 `target` 是持有此 trait 的 GameObject（角色本身或关系 GameObject）。
+- `Traits` 组件（`traits.py:124-235`）：`_traits: OrderedSet[GameObject]`、`_conflicting_traits: set[str]`；`add_trait(trait_id)` 先判冲突（`_conflicting_traits` 命中则拒绝[推断：150-174 检查逻辑]），再 `trait.apply(self.gameobject)`；`remove_trait` 重算冲突并 `trait.remove`。`to_dict` 输出 trait uid 列表（非 id）。
+- **Effect 类型**（`effects/effects.py`）：`StatBuff`（27-76，给目标 stat 加 `StatModifier(source=self)`；`remove` 用 `remove_modifiers_from_source(self)` 精确撤销——**这就是"trait 给关系加 buff"能干净撤销的机制**）、`IncreaseSkill`（79-115，永久加 skill，`remove` 是 no-op）、`AddLocationPreference`（118-177，给角色 `LocationPreferences` 加规则）、`AddSocialRule`（180-249，给角色 `SocialRules` 加规则；`instantiate` 读 `"outgoing"` 默认 True，见 §3.1 的丢失 bug）。
+- **Precondition 类型**（`preconditions/defaults.py:15-177`，全部是 `callable(GameObject)->bool` 的 attrs 类）：`HasTrait`、`TargetHasTrait`（取目标的 `Relationship.target` 再判 trait）、`SkillRequirement`、`AtLeastLifeStage`、`TargetIsSex`、`TargetLifeStageLT`。用于（a）`SocialRule.preconditions`（在 `add_relationship` / `add_social_rule` 时对 relationship 调 `check_preconditions`）与（b）`LocationPreferenceRule.preconditions`（对 location 调）。
+- **`traits.json` 全量盘点**（`src/neighborly/plugins/data/traits.json`，1,008 行，51 条 = 50 个 trait + `human` species `DefaultSpeciesDef` at line 997）：
+  - effects 总数：`StatBuff` 53、`AddSocialRule` 16、`AddLocationPreference` 1；
+  - `spawn_frequency` 分布：`1: 30 条`、`2: 1 条`、`3: 2 条`、`0: 18 条` → **33 条有正权重**可被生成抽中；
+  - 24 条声明 `conflicts_with`（如 `extroverted ↔ introverted`、`gullible ↔ skeptical`）；30 条带 `inheritance_chance_single/both`（**代码零读取 → 无遗传**）；47 条有 `description`（但 `Trait.__str__`/事件文本不用它）；
+  - 16 条 `AddSocialRule` 全是 `outgoing` 缺省（JSON 中**没有任何** `"outgoing"` 键）→ 全部作用于"持有者的 outgoing 关系"。其中带 precondition 的只有 3 条：`attracted_to_men`（`TargetIsSex: MALE` → romance+15、romantic_compatibility+5）、`attracted_to_women`（`TargetIsSex: FEMALE` → romance+5、romantic_compatibility+5）、`betraying`（`HasTrait: friendly` → reputation−3 FLAT）。其余 13 条无 precondition 直接改关系 stat：`gullible`（rep+5, compat+3）、`flirtatious`（romance+30, rom_compat+4）、`loyal`（compat+3）、`traitorous`（rep−5, compat−5, rom_compat−3）、`introverted`（rep−2）、`extroverted`（rep+4, compat+3）、`compassionate`（rep+5, compat+4）、`callous`（rep−10, compat−3）、`adventurous`（compat+2）、`cautious`（compat−2）、`charismatic`（rep+15）、`awkward`（rep−2）、`friendly`（rep+20 FLAT）。
+  - **规则依赖的 trait 是否可达**：`attracted_to_*` 是角色级 trait（spawn 可抽到）；`friendly` **没有任何代码添加**（grep 全仓无 `add_trait(..., "friendly")`）→ `betraying` 的 precondition 永远为假，`betraying` 实际上永远不生效（**新发现**）；`family` trait 同样从未被 `add_trait` 使用 → 其 `romance−30, reputation+10` 永不生效（**新发现**）。`spouse`/`dating`/`ex_spouse`/`ex_partner`/`child`/`parent`/`sibling`/`boss`/`employee`/`coworker` 等关系级 trait 由事件代码加/删（§3.3 表）；它们的 StatBuff 影响关系 stat 的 `base`/modifier 层。
+  - **关系 trait 的数值语义**：`spouse` → romance+15, rom_compat+3, rep+20, compat+4；`dating` → romance+10, rom_compat+2, rep+15, compat+4；`ex_spouse` → romance−20, rep−8；`ex_partner` → romance−10, rep−5；`child`（A 的 outgoing 指向父母 B）→ romance−50, rom_compat−5, rep+20；`parent` → interaction_score+1, romance−50, rep+10, rom_compat−3；`sibling` → romance−50, rep+15；`boss`/`employee` → interaction_score+1；`coworker` → interaction_score+2；`immortal` → health_decay−100 FLAT；`lustful` → fertility+0.3 FLAT（spawn_frequency=0）；`energetic` → fertility+0.2；`lethargic` → fertility−0.2；`human` → adolescent_age 13 / young_adult_age 20 / adult_age 30 / senior_age 65 / lifespan 80 / `can_physically_age: true` / `definition_type: "DefaultSpeciesDef"`（`traits.json:997` 附近）。
+  - **注册顺序覆盖**（`simulation.py:263-463`）：`_init_traits` 程序化注册 20 个 trait（`employee, coworker, departed, deceased, retired, family, parent, child, sibling, spouse, dating, crush, live_together, friend, enemy, widow, step_parent, step_child, step_sibling, biological_parent`），随后 `load_traits` 从 `traits.json` 加载（`plugins/default_traits.py`）。两者 id 重叠 11 个（`child, coworker, dating, deceased, departed, employee, family, parent, retired, sibling, spouse`）→ **JSON 覆盖程序定义**（JSON 的定义带 effects，程序定义空 effects，所以最终这些关系 trait 都有 JSON 的 stat buff）。JSON 缺、程序独有的 9 个（`biological_parent, crush, enemy, friend, live_together, step_child, step_parent, step_sibling, widow`）只有名称无 effects → `friend`/`enemy`/`crush`/`live_together` 等纯标签。**`family`** 两边都有定义但从未添加。
+  - **`drinks_too_much`**：唯一带 `AddLocationPreference` 的 trait，precondition `HasTrait: serves_alcohol`（location 侧判断）、probability 0.8 → 由 `LocationPreferences` 消费（§3.2）。
+
+### 2.3 Skills 与职业
+
+- `Skills`（`components/skills.py:66-135`）：`dict[GameObject, Stat]`，`add_skill(skill_id, base_value)` 创建 `Stat(base_value, bounds=(0,255))`（第 101 行），相同 skill 再加会覆盖或叠加[推断：按 `add_skill` 实现]；`Skill` 定义持有 `display_name`/`description`/`effects`（`skills.py:13-63`）。**技能无消费者**：全仓 grep `get_skill` 只在 helpers 与 inspection 中使用，`SkillRequirement` 在事件 consideration 里**零命中** → 技能系统目前是"装饰性数据"，对行为零影响。
+- `Occupation`（`components/business.py:18-80`）：`job_role: JobRole`（组件实例，非定义）、`business: GameObject`、`start_date: SimDate`。互斥性由约定维持：`StartANewJob.instantiate` 检查无 `Occupation`；`JobPromotion`/`LeaveJob`/`LaidOffFromJob` 手动 remove/add。**没有全局"一个角色只能一个 Occupation"的运行时约束**。
+- `JobRole` 组件（`business.py:261-318`）：`display_name`、`description`、`job_level`、`requirements`、`effects`、`monthly_effects`、`definition_id`。`check_requirements(gameobject)` 有致命写法（`business.py:308-310`）：
+
+```python
+def check_requirements(self, gameobject: GameObject) -> bool:
+    return all([req(gameobject)] for req in self.requirements)
+```
+
+`req(gameobject)` 是 bool；`[bool]` 是**非空列表**，恒为真 → `all(...)` 恒为 `True`。再叠加 `DefaultJobRoleDef.instantiate` 把 `requirements=[]` 写死（`defs/defaults.py:760`），`requirements`/`effects` 两条来自 JSON 的字段都成了死数据；`monthly_effects` 是唯一生效的 JobRole 效果（`JobRoleMonthlyEffectsSystem`，`systems.py:892-906`，**每月 apply 且从不撤销**，见 §1.9）。这意味着 `StartANewJob`/`StartBusiness`/`JobPromotion` 的"资格"检查全部放行；任何失业成年人可以立刻应聘任何空缺职位。
+- `Business`（`business.py:83-221`）：`name`、`owner_role: JobRole`、`employee_roles: dict[JobRole, int]`（**剩余空位数**，`get_open_positions()` 返回剩余 >0 的 role 列表，209-213）、`district`、`owner: Optional[GameObject]`、`employees: dict[GameObject, JobRole]`；标签组件 `OpenToPublic`/`PendingOpening`/`OpenForBusiness`/`ClosedForBusiness`（224-237）。`Unemployed(timestamp)`（240-258）。
+- 职业生命周期图（状态机）：
+  - **生成**：`SpawnNewBusinessesSystem`（`systems.py:294-353`）在 district 有空位、`instances < max`、`min_population <= population` 时从 `BusinessSpawnTable` 抽定义 → `instantiate` 出带 `PendingOpening` 的 Business（没有 owner）；
+  - **开业**：`StartBusiness`（待开业企业 → 角色加 Occupation(owner_role)、`set_owner`、移 PendingOpening、加 OpenForBusiness/OpenToPublic）；
+  - **受雇**：`StartANewJob`（从 `(Business, OpenForBusiness, Active)` 的 `get_open_positions()` 找岗）、`JobPromotion`（同企业内 `job_level > 当前` 的空缺岗，`remove_employee` 旧岗 + `add_employee` 新岗，**不改变 boss/employee/coworker trait**）、`PromotedToBusinessOwner`（仅由 `Retire` 内部调用）；
+  - **失业**：`FiredFromJob`→`LeaveJob(reason="fired")`；`LaidOffFromJob`（企业关闭）；`LeaveJob`（自离/退休/死亡/离村）；`DepartSettlement`（离村前清职业）；
+  - **离开**：`BusinessClosedEvent`（Retire 无继任 / 店主离村 / 手动）；注意 **Death 的店主分支只 `LeaveJob` → owner=None 不关店**，`Business` 仍是 `OpenForBusiness`，员工不失业，`owner_role` 空缺可能被 `StartBusiness` 的"待开业"路径绕开（它只看 PendingOpening）→ 企业无主运营；
+  - **克隆/重名陷阱**：`DefaultBusinessDef.initialize_name`（`defs/defaults.py:814-826`）在 `name` 为空时用 `name_factory`，但 `elif self.name:` 分支写成 `business.get_component(Business).name = options.name`（应为 `self.name`），且 `name_factories` 默认 `{}`、默认 factory `"default"` → 若定义省略 `name` 且未注册 factory 会 `KeyError`（**新发现**）；`OpenToPublic` 被 `DefaultBusinessDef`（806-807）与 `StartBusiness.execute`（`default_events.py:284`）各加一次。
+  - `BusinessClosedEvent` 反向操作：它 `business.deactivate()`，并 `district.remove_business(business)`；`remove_all_frequenting_characters` 只清 `FrequentedBy` 里的角色（即雇员/店主，见 §3.2）。
+
+### 2.4 关系图：有向边的存储与不变量
+
+**核心表示**：每一条有向关系 `owner → target` 是一个独立 GameObject，组件：
+
+| 组件 | 字段 | 语义 |
+|---|---|---|
+| `Relationship`（`components/relationship.py:20-62`） | `owner: GameObject`、`target: GameObject` | 边的两端；`owner` 与 `target` 的 `Relationships` 组件互引 |
+| `Stats` | `reputation` base 0 bounds (−100,100)；`romance` base 0 bounds (−100,100)；`compatibility` base 0 **无界**；`romantic_compatibility` base 0 **无界**；`interaction_score` base 0 bounds (0,10)（`helpers/relationship.py:46-50`） | 关系数值；**复核文档** `docs/source/relationships.rst:15-19` 称 compatibility 与 romantic_compatibility 在 ±100 内——代码无界，`normalized` 对它们会 raise（§1.7 提示） |
+| `SocialRules` | `_rules: list[SocialRule]` | 来自 owner/target 特质在关系创建时"快照式"应用的规则（§3.1）；`to_dict` 返回 `{}`（`relationship.py:325-328`）→ **SQL/JSON 导出看不到规则** |
+| `Traits` | trait GameObject 集合 | 关系类型标签与 buff：`friend`/`enemy`/`crush`/`dating`/`spouse`/`ex_partner`/`ex_spouse`/`widow`/`live_together`/`child`/`parent`/`biological_parent`/`step_child`/`step_parent`/`sibling`/`step_sibling`/`boss`/`employee`/`coworker` |
+
+`Relationships` 组件（`relationship.py:65-251`）：`_outgoing: dict[GameObject, GameObject]`（键 = target，值 = 关系 GameObject）、`_incoming: dict[GameObject, GameObject]`（键 = owner，值 = 同一条关系 GameObject）。提供 `outgoing`/`incoming` 只读 mapping、`add_outgoing_relationship`（110-116）、`remove_*`、`get_relationship(target)`。**`get_relationship` 语义**：`helpers/relationship.py:74-97` 的 `get_relationship(owner, target)` 若不存在会**自动创建**（单边 `add_relationship(owner, target)`）→ 任何"查询"都可能变成"写入"，并触发 `add_relationship` 的 5 stat 初始化与规则快照。**这是该代码库最容易踩的隐形写路径**（`GetMarried.execute`、`GetDivorced`、`ChildBirthSystem`、`ChangeResidenceEvent` 都依赖它建缺失的关系）。
+- `has_relationship(owner, target)`：`target in owner.Relationships.outgoing`（100-116）。
+- `get_relationships_with_traits(subject, *traits)`（144-167）：遍历 `Relationships.outgoing`，返回"其 `Traits` 包含全部指定 trait id"的关系 GameObject；**不检查 `Active`**（调用方需自己过滤；`Death`/`GetMarried` 有检查，`ChildBirthSystem` 的 `get_relationships_with_traits(other_parent, "child")` 不过滤 active → 死亡/离村子女（关系被 deactivate 但仍在 outgoing）仍会被算作 sibling 来源[推断]）。
+- **创建**：`add_relationship(owner, target)`（18-71）→ `spawn_gameobject` 一个带 4 组件的关系对象 → 建 5 个 stat → `name = f"{owner.name} -> {target.name}"`（owner.name 已含 `(uid)`，再经 setter 又追加关系自身 uid）→ 双向登记进 `Relationships` → 应用 owner 的 outgoing 规则（`rule.is_outgoing and rule.check_preconditions(relationship)` → `rule.apply(relationship)` 并记录到关系的 `SocialRules`）→ 应用 target 的 incoming 规则。
+- **失活而非销毁**：`deactivate_relationships(gameobject)`（242-251）把该对象所有 outgoing+incoming 关系 `deactivate()`（移除 `Active` 组件，`ecs.py:302-315`）。**关系的 `destroy_relationship`（119-141）在核心代码中零调用** → 关系只增不减，全生命周期对象数可达角色间交互的平方级（[推断] 大量 `get_relationship` 自动建边使实际图接近每个角色×所有交互过的角色）。
+- `PassiveReputationChange`/`PassiveRomanceChange` 只处理 `(Relationship, Active)`（`systems.py:627-630, 654-657`）→ 失活关系不再漂移。
+
+**关系演化的数学**（月度，见 §1.9 系统顺序）：
+
+1. **被动漂移**：对每条 active 关系，独立以 `final_chance = 0.05 * (1 + interaction_boost)` 触发；`interaction_boost ≡ 1.0`（bug，见 §0-5）→ 概率 0.10。触发时 `reputation.base_value += compatibility.value` 或 `romance.base_value += romantic_compatibility.value`。由于 base 无界而 value 有界（[推断] `Stat.value` 只在 `recalculate` 内 clamp 到 bounds，`base_value` 本身无界），**长期漂移的期望方向由 compatibility/romantic_compatibility 的符号决定**：`compatibility` 来自 `extroverted`/`compassionate`/`loyal`/`flirtatious` 等 trait 在关系创建时加的 FLAT（+3、+4 等）以及关系 trait（`spouse` +4、`dating` +4）→ 正向关系每个月以 10% 概率累计 +2~+4 的 reputation；而 `reputation` 自身 bounds 只在读取 value 时被 clamp 到 ±100。**注意**：drift 只改 `base_value`，不设 cap → `base_value` 可以无限增长，但 `.value` 读取仍是 clamp 后的 ±100；`normalized` 用的也是 clamp 后的 value。**负向的 compatibility**（`traitorous` −5、`callous` −3、`cautious` −2）使 reputation 每月 10% 概率下降。
+2. **事件冲击**（离散的大步）：`GetDivorced`：ex_spouse→initiator 的 romance −25（单向）；`BreakUp`：ex_partner→initiator 的 romance −15（单向）；`FiredFromJob`：subject→owner rep −20、owner→subject rep −10、subject→owner romance −30。
+3. **关系 trait 的 stat 修正**：添加/移除 trait 自动 apply/remove `StatBuff`（modifiers），不直接改 base（`Trait.apply`）。多个同类 buff 叠加（例如同时 `spouse` 与 `friendly` 规则给的 rep+20+20）。
+4. **`interaction_score`**：唯二写入点是 `MeetNewPeopleSystem` 每次初见 +共享常去地点数（`systems.py:879-888`）；其 `.value` 被 clamp 到 (0,10) → `interaction_boost` 恒 ≥1 且恒为 1.0、`normalized` 恒为 1.0。所以 **`interaction_score` 只在 `inspection.py` 里被打印，对任何行为零影响**（主报告/ESSENCE 说它放大漂移概率是错误的，那需要 `min(1.0, score/10)` 而非 `max(1.0, ...)`）。
+
+**`MeetNewPeopleSystem` 的完整逻辑与致命不对称**（`systems.py:838-889`）：
+
+```
+for (Character, Active, FrequentedLocations):
+    if rng.random() < sociability.normalized:
+        scores = defaultdict(int)
+        for loc in frequented_locs:
+            for other in loc.get_component(FrequentedBy):
+                if other != self and not has_relationship(self, other):
+                    scores[other] += 1                      # 共享地点数
+        if scores:
+            other = rng.choices(keys, weights=values, k=1)[0]
+            add_relationship(self, other); add_relationship(other, self)
+            interaction_score(self→other).base += scores[other]
+            interaction_score(other→self).base += scores[other]
+```
+
+**新发现（严重）**：`FrequentedBy` 只由 `helpers/location.py:9-20` 的 `add_frequented_location(character, location)` 维护（它同时写 `character.FrequentedLocations.add_location(loc)` 与 `loc.FrequentedBy.add_character(character)`）。而 `UpdateFrequentedLocationSystem.on_update`（`systems.py:538-569`）每月按偏好重算常去地点时，**在 567-569 行直接 `frequented_locations.add_location(location)`**，从未调用 helper，也从未把角色写入 `location.FrequentedBy`。于是：
+
+- `FrequentedBy` 仅包含三类被 helper 写入的角色：`StartANewJob`（`default_events.py:157`）、`StartBusiness`（278）、`PromotedToBusinessOwner`（1665）——也就是**企业的店主与雇员**；
+- 普通居民按偏好选出的常去地点（酒吧、公园、商店…）**在 location 侧不可见**；
+- `MeetNewPeopleSystem` 的候选池因此只有"我常去的那些地方的员工/店主"——两个普通顾客永远无法在酒吧相遇；`FrequentedLocations` 数据仍正确，`FrequentedBy` 与 `FrequentedLocations` 互逆不变量被破坏。
+- 附带后果：`remove_frequented_location` / `remove_all_frequented_locations` / `remove_all_frequenting_characters` 都只动 `FrequentedBy` 里存在的角色 → 对普通居民"移出常去地点"是空操作（`FrequentedLocations` 里的旧地点只能靠每月重算覆盖）；`BusinessClosedEvent` 的 `remove_all_frequenting_characters(business)` 也只清雇员侧。
+- `UpdateFrequentedLocationSystem` 的参数（`systems.py:499-504`）：`MIN_LIFE_STAGE = YOUNG_ADULT`（儿童/青少年不选常去地点）、`NUMBER_OF_PLACES_TO_FIND = 4`（`systems.py:500`；文档 `docs/source/location-preferences.rst:42` 写 "five"，**文档漂移**）、`PROBABILITY_THRESHOLD = 0.4`、`BASE_LOCATION_SCORE = 0.5`。选地算法：`score_locations`（506-536）对每个候选 location 取 `LocationPreferences.score_location` → `sorted` 取 top-4 → `rng.choices(..., k=places_to_find)`（**有放回**！可能重复选同一地点，靠 set 去重后实际数量 < 4，[推断] 代码用 set 收集）。
+
+**LocationPreferences 打分公式**（`components/location.py:137-229`）：
+
+```
+score_location(location):
+    cumulative = 0.5; count = 1                   # BASE_LOCATION_SCORE
+    for rule in rules:                            # LocationPreferenceRule(preconditions, probability)
+        if all(p(location) for p in rule.preconditions):
+            p = rule.probability                  # 0..1
+            if p > 0: cumulative += p; count += 1
+            elif p == 0.0: return 0.0             # 否决
+        # 不满足前置条件：忽略（不加不除）
+    return cumulative / count
+```
+
+`LocationPreferences.add_rule` / `score_location`（`location.py:193-226`）；`to_dict` 返回 `{}`。测试 `tests/test_location_preferences.py` 给出 `drinks_too_much` 特质 + `serves_alcohol` 酒吧 → `(0.5+0.8)/2 = 0.65` 的断言（与公式一致）。
+
+### 2.5 关系类型、强度与"恋爱/婚姻/家庭/背叛"全脚本
+
+**关系类型的生命周期表**（关系 trait → 写入方 / 移除方 / 是否双向）：
+
+| 关系 trait（方向） | 添加者（锚点） | 移除者 | 备注 |
+|---|---|---|---|
+| 基础 acquaintance：`add_relationship` 自动建 | `MeetNewPeopleSystem`（systems.py:877-878）、`get_relationship` 自动建 | 不删 | 无 trait 标签；`interaction_score` +共享地点数 |
+| `crush`（单向，subject→other） | `FormCrush.execute`（default_events.py:1507-1513） | 新的 `FormCrush.execute` 先清掉自己的全部 crush；`GetMarried` 不清 crush[推断] | `StartDating.subject_has_crush/other_has_crush` 读它；`FormCrush.instantiate` 要求 `romance.value>0` 且尚无 crush |
+| `dating`（双向） | `StartDating.execute`（361-366） | `BreakUp`（717-722）→ 换 `ex_partner`；`GetMarried`（547-552）→ 换 `spouse` | `StartDating` 没有两情相愿校验：只检查发起方有 romance>0 的 outgoing 边（439-447），对对方是否愿意、是否已婚均不否决（0.05 弱惩罚） |
+| `spouse`（双向） | `GetMarried.execute`（554-560） | `GetDivorced`（646-650）→ 换 `ex_spouse`；`Death`（79-85）→ ex_spouse + 死者 outgoing 的 `widow` | 没有婚礼/宾客/财产系统；只有搬进 subject_0 的住所 |
+| `ex_spouse`（双向） | `GetDivorced`、`Death` | 无 | trait 自带 romance−20、rep−8 buff（关系永生） |
+| `ex_partner`（双向） | `BreakUp`、`Death`（dating 分支） | 无 | romance−10、rep−5 |
+| `widow` | `Death`（**仅死者 outgoing 的 spouse 关系上**；`get_relationship(target, character)` 那条没加 → 活着的配偶看不到 widow） | 无 | 无 effects（纯标签） |
+| `friend`（双向） | `BecomeFriends.execute`（1150-1155） | `DissolveFriendship.execute`（1225-1230） | 不在 JSON → 无 stat buff |
+| `enemy`（双向） | `BecomeEnemies.execute`（1325-1330） | `DissolveEnmity.execute`（1399-1404） | 无 buff |
+| `child`（parent→child 方向：`get_relationship(parent, child)`） | `ChildBirthSystem`（母→婴、父→婴、母的配偶对婴、父的… 见 systems.py:766-830）、`GetMarried` 的继父母脚本（`default_events.py:566-600`） | 无 | JSON：romance−50、rep+20；语义：A 的 outgoing `child` 关系 = "A 的孩子" |
+| `parent`（child→parent） | `ChildBirthSystem`、`GetMarried` 的 step 脚本 | 无 | romance−50、rep+10、interaction+1 |
+| `biological_parent`、`step_parent`、`step_child`、`step_sibling`、`sibling` | `ChildBirthSystem`、`GetMarried` | 无 | `sibling` 有 buff（rep+15），其余纯标签 |
+| `live_together`（双向） | `ChangeResidenceEvent` 对每个 co-resident（`events/defaults.py:225-318`） | `ChangeResidenceEvent` 搬出时对旧室友移除 | 是 `TryFindOwnPlace` 的判定条件（与 `parent` 同时要求）与 `GetMarried` 搬入子女的筛选条件 |
+| `boss`（employee→owner）/ `employee`（owner→employee） | `StartANewJob`（163-170）对已有 owner；`PromotedToBusinessOwner`（1676-1678，**方向与 StartANewJob 相反**：`(new_owner→employee) "employee"`、`(employee→new_owner) "boss"`，而 StartANewJob 是 `(employee→owner) "boss"`、`(owner→employee) "employee"` —— **新发现**） | `LeaveJob`（414-420, 431-440）、`LaidOffFromJob`（~575-590，按 StartANewJob 的方向清除，因此对"继任老板"场景清不掉错方向的 trait） | `boss`/`employee` 均 interaction_score+1 |
+| `coworker`（双向） | `StartANewJob`（168-170）对每个现有 employee | `LeaveJob`/`LaidOffFromJob` 对每个同事移除 | interaction_score+2 |
+| `retired` | `Retire.execute`（867） | 无 | 无 effects；`StartANewJob` 的 `retired_consideration` 读它（有 retired → 0.2 而不是 -1）→ 退休者仍可能再就业 |
+| `deceased` / `departed` | `Death` / `DepartSettlement` | 无 | 纯标签；对象被 `deactivate` |
+| `family` / `friendly` / `betraying` | **无添加者** | — | `family`/`friendly` 是 traits.json 的孤儿；`betraying` 的 precondition 永假 |
+
+**"背叛"在 Neighborly 里是什么？**：没有独立的背叛事件/关系；只有 `traitorous`（−5 rep / −5 compat / −3 rom_compat）与 `betraying`（precondition 永假）两个特质，以及 `GetDivorced`/`BreakUp`/`FiredFromJob` 的数值惩罚。关系可以单方面变负（`PassiveReputationChange` 的负 compatibility 漂移，或 `BecomeEnemies`）而不存在"背叛事件"的类型化记录。`[推断]` 若要"背叛"作为叙事母题，需要把"承诺关系 + 单方负向行为"显式建模（现版本做不到，因为连 `StartDating` 都不检查对方已有 spouse）。
+
+**恋爱/婚姻图的完整链路（以两角色 A、B 为例，时间序）**：
+
+1. 月 N：A、B 在 `MeetNewPeopleSystem` 中因共享常去地点（现为同一企业雇员/店主）建立双向关系；`interaction_score` += 共享地点数。
+2. 月 N+k：`PassiveRomanceChange` 10% 触发 → `romance.base += romantic_compatibility.value`；`romantic_compatibility` 来自 `flirtatious`(+4)、`attracted_to_men/women`(+5)、`spouse`(+3)、`dating`(+2)、`parent/child/sibling` 负项等。**若双方都没有 `flirtatious` 或 `attracted_to_*` 特质，`romantic_compatibility` 恒 0 → romance 永远为 0 → 永不恋爱**（[推断] 初始 base 全为 0，关系 trait 的 buff 只在 trait 存在后才加，而 `dating`/`spouse` 本身要靠恋爱才能添加，形成死锁：只有带初始 `flirtatious`/`attracted_to_*` 的角色能开启恋情）。
+3. `FormCrush` 过线需 `romance.normalized ≥ 0.894` → romance ≥ 78.8。
+4. `StartDating` 需 `romance > 0`（instantiate 只把 romance>0 的 outgoing 列为候选），且 P 过线（无 crush 时需双方 r² 和 ≥1.6）。`execute` 对**双向**关系都加 `dating` trait。
+5. `GetMarried`：需 subject 无 spouse、有 dating 关系、双方 ≥ YOUNG_ADULT；P=(0.5+r01+r10)/3 ≥ 0.5 ⇔ r01+r10 ≥ 1.0；`execute`：dating→spouse（双向）、B 搬到 A 住所（`ChangeResidenceEvent(B, A.residence, is_owner=True)`）、B 的 `(child, live_together)` 子女随迁、双方子女互加 sibling/step_sibling、对对方子女加 child/step_child 与 parent/step_parent。
+6. 生育：`GetPregnant`（要求 A 是女性且有 MALE spouse 且 active；f 之和 ≥ 1.0；due +9 月）→ `ChildBirthSystem` 创建婴儿（`create_character(world, character.metadata["definition_id"], CharacterGenOptions(last_name=母姓))`，**不继承父母 traits/skills/stats**；`inheritance_chance_*` 无人读；婴儿 `life_stage` 默认 CHILD、`age=0`；`ChangeResidenceEvent(baby, mother.residence, is_owner=False)`；双向 parent/child/biological_parent + 与母/父的子女 sibling；`HaveChildEvent`、`BirthEvent` 进全局史）。
+7. 解体：`GetDivorced`（r ≤ 0.5 过线；r 是 subject→ex_spouse 单向）→ ex_spouse、对方 romance −25、发起方搬去 `vacant_housing[0]`（**全局第一个空置住宅**，不考虑距离/邻里）或离村；`BreakUp`（r ≤ 0.5）→ ex_partner、对方 romance −15。
+8. 死亡：`Death` → 见 §1.8；`deceased` + `deactivate` + 关系失活 + 死亡事件本身仍留在全局史与相关角色个人史。
+
+> **主报告复核 2**：主报告与 APPENDIX 写 `GetDivorced/BreakUp` 的概率 "`(0.5 + (1-r))/2 ≥ 0.5` 恒成立"。数学上该式 = 0.75−0.5r，范围 [0.25, 0.75]，仅当 r ≤ 0.5（即 romance 值 ≤ 0）时 ≥0.5。也就是说**在 romance 为正时，多数婚姻/恋爱不会主动解体**（除非 r 很低），这与"关系改善 → 更稳定"的直觉一致；报告原句应为笔误。
+
+---
+
+## 3. 社会规则、地点与聚落
+
+### 3.1 SocialRule 数据模型与生命周期
+
+- 模型（`components/relationship.py:254-292`）：
+
+```python
+@attrs.define
+class SocialRule:
+    preconditions: list[Precondition]     # 对 relationship 对象调 callable(GameObject)->bool
+    effects: list[Effect]                 # 对 relationship 对象调 effect.apply/remove
+    is_outgoing: bool = True
+    source: Optional[object] = None       # 来源 Effect（用于 remove_all_social_rules_from_source）
+    def check_preconditions(self, relationship): return all(p(relationship) for p in self.preconditions)
+    def apply(self, relationship): for e in self.effects: e.apply(relationship)
+    def remove(self, relationship): for e in self.effects: e.remove(relationship)
+```
+
+- 规则有两种载体：角色级 `SocialRules`（由 `AddSocialRule` effect 从 trait 添加，`effects/effects.py:216-222`）、关系级 `SocialRules`（`add_relationship` 时把通过前置条件的规则**登记到关系的 `SocialRules`** 并 `apply` 到关系上；`helpers/relationship.py:57-69`）。`Traits.add_trait` 触发 `Trait.apply` → `AddSocialRule.apply(character)` → `add_social_rule(character, rule)`。
+- **生命周期缺陷（叠加）**：
+  1. **`AddSocialRule.apply` 丢失 `is_outgoing`**（`effects/effects.py:216-222`）：`SocialRule(preconditions=..., effects=..., source=self)` 没有传 `is_outgoing=self.is_outgoing` → 永远默认 `True`。`instantiate` 从 JSON 读的 `"outgoing"`（第 231 行，默认 True）在应用时被丢弃；当前 traits.json 没有任何 `"outgoing"` 键 → 实际影响为零，但对"希望加 incoming 规则的 mod 作者"是陷阱。
+  2. **`remove_social_rule` 第一行调用 `add_rule` 而不是 `remove_rule`**（`helpers/relationship.py:206`）：`gameobject.get_component(SocialRules).add_rule(rule)` 把同一规则再加一次（重复入列），然后对关系移除、最后才 `remove_rule(rule)`（只移除一个实例）→ 只要 `remove_social_rule` 被调用，角色规则列表就会永久多出一条重复项。`remove_all_social_rules_from_source`（224-239）先 `list(rules)` 再遍历，每轮调 `remove_social_rule`：`add_rule` 追加到尾部，`remove_rule` 按 `@attrs.define` 的值相等删除第一个匹配项 → **净数量不变，规则移除永远不收敛**（[推断：若原列表有 k 条同值规则，调用后仍 k 条；`Trait.remove` → `AddSocialRule.remove` → 此路径，因此移除带 SocialRule 的 trait 无法真正撤销规则）。
+  3. **规则是创建时快照，不随后来的 trait 变化重估**：`add_relationship` 只在建边那一刻对 owner/target 的规则跑 `check_preconditions`；之后再 `add_trait`（如 `Retire` 加 `retired`、`Death` 加 `deceased`）不会重算；若某特质是"后来获得"的，其 `AddSocialRule` 的 `add_social_rule` 只作用于**已存在**的 outgoing 关系（`helpers/relationship.py:184-193`），对之后创建的关系则由 `add_relationship` 应用。反之，某规则的前置条件（如 `TargetIsSex`）在建边时为假，之后永远不再检查 → 永不应用[推断]。
+  4. `SocialRules.to_dict()` 返回 `{}`（`relationship.py:325-328`）→ 导出/SQL 看不到任何规则（调试困难）。
+
+### 3.2 地点模型与常去地点维护
+
+`components/location.py`：
+
+| 类 | 锚点 | 字段/方法 | 语义 |
+|---|---|---|---|
+| `FrequentedBy` | 19-75 | `_characters: OrderedSet[GameObject]`；`add_character`/`remove_character`/`__iter__`/`__contains__` | 地点侧"谁常来"索引（**由 helper 维护，但只有雇员/店主进入**，§2.4 的 bug） |
+| `FrequentedLocations` | 78-134 | `_locations: OrderedSet[GameObject]`；`add_location`/`remove_location`/`__iter__`/`__contains__` | 角色侧"我常去哪"集合；被 `UpdateFrequentedLocationSystem` 每月重算 |
+| `LocationPreferenceRule` | 137-166 | `preconditions: list[Precondition]`、`probability: float` | attrs 类；`check_preconditions`（all）、`to_dict`（{}） |
+| `LocationPreferences` | 169-229 | `_rules: list[LocationPreferenceRule]`；`add_rule`/`remove_rule`/`score_location(location)`/`to_dict()->{}` | 评分规则集；`score_location` 公式见 §2.4 |
+
+`UpdateFrequentedLocationSystem`（`systems.py:483-569`）：
+- 参数：`MIN_LIFE_STAGE = LifeStage.YOUNG_ADULT`（499-504）、`NUMBER_OF_PLACES_TO_FIND = 4`（500）、`PROBABILITY_THRESHOLD = 0.4`、`BASE_LOCATION_SCORE = 0.5`。
+- 对每个 `(Character, Active, FrequentedLocations, LocationPreferences)` 且 life_stage ≥ YOUNG_ADULT：对候选地点算 `score_location`，过滤 `>= 0.4`，排序取前 4，`rng.choices(..., k=4)` 抽入 `frequented_locations`（直接 `add_location`，**未写 FrequentedBy**）。代码 561-569 段只看到 `add_location` 而无清空动作 → **常去地点集合可能逐月单调增长**（配合有放回采样，一个角色 10 个月后可能有 20+ 个常去地点，放大"共享地点数"权重与内存）；**待核验**：538-569 是否在更早行里 `clear` 过（本文未在 538-561 行看到）；若无清空则属缺陷，列 §9。
+- 企业关闭清理：`BusinessClosedEvent` 调 `remove_all_frequenting_characters(business)`（只清 `FrequentedBy` → 只清雇员，不清顾客）。
+
+**地点偏好如何由 trait 获得**：`drinks_too_much` trait 的 `AddLocationPreference`（`effects/effects.py:118-177`）在 `Trait.apply(character)` 时调用 `character.LocationPreferences.add_rule(rule)`；rule 的 precondition `HasTrait("serves_alcohol")` 在打分时对 **location** 对象调用 → 检查地点是否有 `serves_alcohol` trait（由 `BusinessDef.traits` 在 `DefaultBusinessDef.instantiate` 中加到企业 GameObject 上）。也就是说：**trait → 偏好规则 → 地点打分**是一条完整的"数据驱动偏好链"；`HasTrait` 前缀实现是 `has_trait(obj, id)`，直接对传入的 location 调用（`preconditions/defaults.py:15-37`）。
+
+### 3.3 聚落与人口
+
+`components/settlement.py` + `components/residence.py`：
+
+| 类 | 字段 | 语义/维护 |
+|---|---|---|
+| `District`（settlement.py:14-191） | `name`/`description`/`settlement: GameObject`/`_population: int`/`residential_slots`/`business_slots`/`businesses: OrderedSet[GameObject]`/`residences: OrderedSet[GameObject]` | `add_business`/`remove_business` 调槽位计数；`population` 由 `ChangeResidenceEvent` 手动 ±1（不是从 resident 组件统计——存在漂移风险）；`add_residence`/`remove_residence` 同理。构造时直接设 `_name` 而未同步 `gameobject.name`（[推断] 从代码看 District.__init__ 只赋 `_name`）。 |
+| `Settlement`（194-271） | `display_name`/`_districts: list[GameObject]`；`population` property = 各 district.population 之和；`districts` | 聚落只做聚合；`JoinSettlementEvent` 并无"成员名单"字段 |
+| `ResidentialUnit`（residence.py:14-129） | `_owners: OrderedSet[GameObject]`、`_residents: OrderedSet[GameObject]`；`is_owner`/`add_owner`/`add_resident`/`remove_*`、`__len__` | 一个住宅 GameObject 上一个 `ResidentialUnit`；`owners` 与 `residents` 的差 = 租客/家属；`ChangeResidenceEvent` 按 `is_owner` 决定加 owner 还是只 resident |
+| `ResidentialBuilding`（132-170） | `units`[推断：多单元列表] | 住宅楼，`is_multifamily` 见 ResidenceDef |
+| `Resident`（172-198） | `residence: GameObject` | 反向引用；`ChangeResidenceEvent` 增删 |
+| `Vacant`（200-201） | 无字段（Tag） | 标记空置 `ResidentialUnit`；由 `ChangeResidenceEvent` 在最后一名住户搬出时加上、新住户搬入时移除；`GetDivorced`/`TryFindOwnPlace` 用 `world.get_components((ResidentialUnit, Vacant))` 取 `vacant_housing[0]` |
+
+**聚落初始化与生成流程**（`systems.py:105-480`）：
+1. `CompileDistrictDefsSystem`/`CompileSettlementDefsSystem`/`CompileResidenceDefsSystem`/`CompileCharacterDefsSystem`/`CompileBusinessDefsSystem`（413-480）在初始化阶段把 `ContentDefinition` 经 `Default*Def` 变成定义对象/注册（`Compile*` 调 `library.create_from_obj`/`instantiate`[推断]）。
+2. `InitializeSettlementSystem`（105-120）：按 `SimulationConfig.settlement`（str 或 list[str]）实例化聚落：`SettlementDef.instantiate` → `DefaultSettlementDef`（defs/defaults.py:328-377）→ 建 settlement GameObject + 每个 district（`DefaultDistrictDef.instantiate` 158-187）→ 初始化 spawn tables（Polars DataFrame）。
+3. `SpawnResidentialBuildingsSystem`（123-237）：每个 district 每月按 `ResidenceSpawnTable` 抽（先 multifamily 再 single-family）：过滤 `instances < max_instances` 且 `required_population <= district.population` 且 `residential_slots > 0`；`rng.choices` 加权 `spawn_frequency`；建 building/residential unit；`instances += 1`、slot 扣减。
+4. `SpawnNewResidentSystem`（240-291）：对每个 `(ResidentialUnit, Vacant)` 每月以 `CHANCE_NEW_RESIDENT = 0.5`（243）概率迁入一名新居民：从 `CharacterSpawnTable` 加权 `spawn_frequency` 抽定义 → `create_character(world, definition_id, CharacterGenOptions())` → `JoinSettlementEvent`（纯记录）→ `ChangeResidenceEvent(new_resident, residence, is_owner=True)`。新居民 life_stage 权重：`YOUNG_ADULT 5 / ADULT 2 / SENIOR 1`（269-273）——**没有 CHILD/ADOLESCENT 的移民**（出生是唯一儿童来源）。
+5. `SpawnNewBusinessesSystem`（294-353）：对每个 district 每月从 `BusinessSpawnTable` 抽：过滤 `instances < max_instances`、`min_population <= population`、`business_slots > 0`；建 Business（`PendingOpening`）；`instances += 1`、slot 扣减。
+6. **人口记账**：`District.population` 只在 `ChangeResidenceEvent` 里 ±1（搬入 +1 / 搬出 −1）；`Death`/`DepartSettlement` 都通过 `ChangeResidenceEvent(None)` 减少。`District.residential_slots`/`business_slots` 只在 `add_residence`/`add_business`/`remove_*` 里调整；`BusinessClosedEvent` 调 `district.remove_business`（slot 归还）→ 企业可被再生成，而 `BusinessSpawnTable.instances` 由 `increment_count/decrement_count` 维护。
+
+**复杂度要点**：`World.get_components(*types)`（`ecs.py:1468-1535`）按组件类型取 uid 集合交集；`LifeEventSystem` 每角色 × 17 事件类型 × 每个 consideration 都访问 world（`get_stat`/`get_relationship`），且 `get_relationship` 在缺失时会 **spawn GameObject**（写操作 + 分配 uid）→ 事件循环是 O(角色数 × 事件数 × 关系访问)，且查询可能改图。无空间索引、无网格（grid map 在 2.0.0 删除）——"地点"不是坐标，而是带 `FrequentedBy`/`OpenToPublic`/`LocationPreferences` 的普通 GameObject，所有"在场"关系是集合运算。
+
+### 3.4 World 与四个 Manager（事件/社会模拟的宿主）
+
+- `World`（`ecs.py:1348-1540`）：`resource_manager`、`system_manager`、`event_manager`、`gameobject_manager`；`step()` = `clear_dead_gameobjects()` + `update_systems()`（1537-1540）。
+- `EventManager`（1102-1180）：`on_event(event_type, listener)`、`on_any_event(listener)`、`dispatch_event(event)`（按 `type(event)` 精确匹配监听列表，先类型监听器再任意监听器，1127-1174）；**同步调用**；`get_next_event_id()` 递增计数（1176-1180）。全仓 `on_event`/`on_any_event` **零注册** → 事件总线是完全未使用的地基，是为插件/Story Sifting 预留的。
+- `ResourceManager`（1008-1099）：按类型单例资源（`SimulationConfig`、`random.Random`、`SimDate`、`DataTables`、各 Library、`Tracery`、`GlobalEventHistory`、`EventConsiderations`，`simulation.py:122-146`）。
+- `SystemManager`（890-1005）：`update_systems()` 遍历激活的 SystemGroup 并调 `on_update(world)`。
+- `GameObjectManager`（1183-1335）：`spawn_gameobject(components, name, ...)`（1224-1260）、`destroy_gameobject`（延迟到 `_dead_gameobjects`，1295-1321）、`clear_dead_gameobjects`（1323-1335，条件 `len(get_components())>0` 几乎恒假 → `delete_entity` 永不调用[主报告已列]）。
+- `GameObject.name` setter 强行加 `(uid)`（`ecs.py:297-300`）：所有事件文本里的角色名/企业名/聚落名都带 `(uid)`；`Character.full_name` 属性只拼 first/last（`components/character.py:66-164`），因此**日志里是 `John Smith(42)`，inspection/数据表里可能是 `John Smith`**——做文本挖掘时要先 strip `\(\d+\)$`。
