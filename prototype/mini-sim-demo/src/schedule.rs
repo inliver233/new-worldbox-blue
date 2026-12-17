@@ -25,6 +25,7 @@ impl SystemId {
     pub const SETTLEMENT: Self = Self(0x0065);
     pub const JOB_CYCLE: Self = Self(0x0066);
     pub const ECONOMY: Self = Self(0x0068);
+    pub const REALM: Self = Self(0x0069);
     pub const SEASON: Self = Self(0x0074);
     pub const HASH: Self = Self(0x0086);
 }
@@ -208,6 +209,16 @@ pub const FREQ_TABLE: &[FreqSpec] = &[
     FreqSpec {
         sym: "ECONOMY",
         sys: SystemId::ECONOMY,
+        variant: 0,
+        period: 40,
+        stagger: Stagger::IdMod,
+        phase_in_step: 7,
+        budget_key: "BUD-CYC",
+    },
+    // 政治/政权条目按 C-02/SYS 表登记周期（40 tick，IdMod realm_id）；本原型只验证注册表，不执行政治模拟。
+    FreqSpec {
+        sym: "REALM",
+        sys: SystemId::REALM,
         variant: 0,
         period: 40,
         stagger: Stagger::IdMod,
@@ -437,6 +448,7 @@ mod tests {
         assert_eq!(spec(SystemId::ECOLOGY, 0).period, 4);
         assert_eq!(spec(SystemId::SETTLEMENT, 0).period, 16);
         assert_eq!(spec(SystemId::ECONOMY, 0).period, 40);
+        assert_eq!(spec(SystemId::REALM, 0).period, 40);
         assert_eq!(spec(SystemId::HASH, 0).period, 50);
         assert_eq!(spec(SystemId::VEGETATION, 0).period, 10);
     }

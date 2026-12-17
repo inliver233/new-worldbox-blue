@@ -5,11 +5,12 @@
       "id": "01",
       "slug": "01-overview-reference-architecture",
       "file": "synthesis/volumes/01-overview-reference-architecture.md",
-      "status": "revising-r0v02",
+      "status": "revised-r0v02",
       "agent": "aac061b6d93ff90b4",
       "started_at": "2026-12-17T10:30:17.889Z",
       "finished_at": "2026-12-17T10:45:56.993Z",
-      "review_round1": "synthesis/qa/volumes-review-round1.md"
+      "review_round1": "synthesis/qa/volumes-review-round1.md",
+      "words": 31347
     },
     {
       "id": "02",
@@ -68,11 +69,12 @@
       "id": "07",
       "slug": "07-engineering-pitfalls-project-matrix",
       "file": "synthesis/volumes/07-engineering-pitfalls-project-matrix.md",
-      "status": "revising-r0v02",
+      "status": "revised-r0v02",
       "agent": "a21bcb6f0910fd05b",
       "started_at": "2026-12-17T10:37:18.115Z",
       "finished_at": "2026-12-17T10:59:26.642Z",
-      "review_round1": "synthesis/qa/volumes-review-round1.md"
+      "review_round1": "synthesis/qa/volumes-review-round1.md",
+      "words": 39988
     }
   ]
 }

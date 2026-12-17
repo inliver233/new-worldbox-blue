@@ -867,7 +867,7 @@ mod tests {
         let mut ws = WeatherSim::new(1, 1024, 1024);
         for i in 0..30 {
             let r = ws.spawn_cell(WeatherKind::Rain, 100 + i * 10, 100, 20, 200, 1000, 1);
-            if i < MAX_WEATHER_CELLS {
+            if (i as usize) < MAX_WEATHER_CELLS {
                 assert!(r.is_some());
             } else {
                 assert!(r.is_none());
@@ -947,8 +947,8 @@ mod tests {
     fn advection_moves_cells_with_wind_every_8_ticks() {
         let mut ws = WeatherSim::new(5, 1024, 1024);
         ws.state.manual = true;
+        ws.state.kind = WeatherKind::Gale; // wind_mult 2.6 → 8×2.6×gust ≈ 22 m/s
         ws.state.wind_dir_deg = 0; // 向东 +x
-        ws.state.wind_mps = 20;
         ws.cells.clear();
         let id = ws.spawn_cell(WeatherKind::Rain, 100, 100, 30, 200, 100_000, 1).unwrap();
         assert!(id > 0);
@@ -972,7 +972,7 @@ mod tests {
         // 40 tick 累计 12–16（Δ=14 ±1 容差量级）
         let num2 = -18 * 254;
         let dm2 = (num2 + if num2 >= 0 { 512 } else { -512 }) >> 10;
-        assert_eq!(dm2, -4);
+        assert_eq!(dm2, -5); // -4.96 四舍五入（负数向 −∞）
     }
 
     #[test]

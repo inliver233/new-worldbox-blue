@@ -1,13 +1,13 @@
 # 第 04 册附录：宏观模拟数据表样例、验收矩阵、开放冲突明细与锚点全表
 
-> 本附录为 `synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md`（第 04 册）的施工附件：可直接作为数据文件/测试夹具/性能基准的起点。所有随机、周期、预算与裁决口径以主册 §1 为准；本附录不引入新裁决。状态戳：样例 schema 为 `[设计]`；参数带来源锚点；未实测数字标 `[待验证]`/`[推断]`。
+> 本附录为 `synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md`（第 04 册）的施工附件：可直接作为数据文件/测试夹具/性能基准的起点。所有随机、周期、预算与裁决口径以主册 §1 与 `synthesis/blueprint/CONTRACTS-R0.md` **v0.2（唯一权威）** 为准，行内引用写 `〔R0:…〕`；本附录不引入新裁决。状态戳：样例 schema 为 `[设计]`；参数带来源锚点；未实测数字标 `[待验证]`/`[推断]`。
 
 ## A. 数据表 schema 样例（RON 为主格式，JSON 为导出/LLM 契约）
 
 ### A.1 经济：`assets/data/econ/stock_policy.ron` 与 `recipe.ron`（T0）
 
 ```ron
-// 经济周期固定 40 tick；floor 只约束“新开工”；reserved 不计 free（草案 08 §2）
+// 经济周期固定 40 tick = 1 账期月（〔R0:C-02/SYS-0068 `ECONOMY`〕；floor 只约束“新开工”；reserved 不计 free（草案 08 §2）
 StockPolicy(
   id: "default_village",
   entries: [
@@ -40,9 +40,9 @@ GoodsConfig(
   speed_q16: 1311,                     // 0.02 * 65536
   smooth_q16: 491,                     // 0.0075 * 65536（整数实现按 256 尺度缩放，见主册 §3.3）
   delay_q16: 6554,                     // 0.1 * 65536（期望购买概率平滑）
-  conf_daily_bp: 27,                   // 1/365 ≈ 0.00274 → 27 bp
+  conf_gain_q12: 410,                  // R0-DEC-05：+410 Q12/经济周期（40 tick/周期，10 周期/年回满 4096；等价原 +1/365 日）
   price_min_q12: 1, price_max_q12: 16_777_216,   // 2^24
-  conf_min_q16: 7, conf_max_q16: 65536,
+  conf_min_q12: 1, conf_max_q12: 4096,
 )
 
 TradeConfig(
@@ -132,29 +132,39 @@ TaskSpec(
  "provider":"openai-compatible","latency_ms":812,"created_at":"2026-12-17T10:00:00Z"}
 ```
 
-### A.6 存档分区建议（本册相关；段号以 12 章正式段表为准，O-04-03）
+### A.6 存档分区（与 R0 v0.2 `C-03/SAVE-00…22` 对齐；段 0–22 唯一权威）
 
-| 段 | 内容 | 是否 `world_hash` | 是否可重建 | 说明 |
-|---:|---|---|---|---|
-| 热层 | `TerrainBase` 12 列（含 `owner`） | 是 | 否 | 16 B/格 |
-| 暖层-1 | `EcoDynamic`（`recover`, `grazed`） | 是（已分配块） | 否 | 64×64 懒分配，2 B/格 |
-| 暖层-2 | `TerritoryChunk`（`settlement_owner`；`dist` 不存） | `settlement_owner` 是，`dist` 否 | `dist` 读档重算 | 5 B/格（其中 1 B 不落盘），O-04-01 |
-| 暖层-3 | `ElemChunk` | 是 | 否 | A-02 |
-| 实体/名册 | `Person`（SoA，含抽象乡民轻量行）、`Settlement`、`Realm`、`Dynasty`、`Treaty`、`War`、`Motion`、`Plot`、`Province`、`Religion`、`Army` | 是（定点字段） | 否 | 稳定 ID 引用 |
-| 经济 | `GoodMap` 市场、`RecipeState`、`TradeRoute`、`TradeCaravan`、`Treasury`、`TaxLedger` | 是 | 否 | 冻结输入/旧值成对存 |
-| 生态 | `SpeciesVariant`、`RegionEcology.stocks`、`ExternalEffect` 队列、灭绝墓碑、`eco_events` 游标 | 是 | 否 | `NicheTree`/`CapacityCache` 可重建 |
-| 账本 | `EventLedger` 热段 + 温段（冷段文件名 + 校验和） | 热段是 | 否 | 冷段可重建索引 |
-| 叙事 | `ChronicleEntry`、`LifeArchive`、`StoryThread` + `sift_cursor` | 否（派生自账本；随账本重建可复现） | 是 | 入档仅为面板稳定/加速 |
-| 21 | `NarrativeLog`（`NarrativeRecord`） | **否** | 否（含 LLM 文本） | 进整档校验与回放等式 |
-| 22 | `ExternalInput`（录制键/裁决结果/审计） | **否** | 否 | 回放用；`--llm-replay strict` |
+> 依据：`〔R0:C-03/SAVE-00…22、SAVE-FOOTER、R0-DEC-08、F-07〕`；旧 `BL-C-26` 的段 23–28 与 `BL-C-23` 段 26 `ops_receipts` 作废。本表只列与本册相关的段/子区，不替代 R0 表；编号与内容一律回引 R0 行号。
+
+| 段（R0 编号） | 名称 | 本册相关内容 | 入 `world_hash` | 入 `file_hash` | 说明 |
+|---:|---|---|---|---|---|
+| 1 | `header_toc` | `format_major/minor`、TOC、`generator_fp` | 否 | 是 | `C-03/SAVE-01` |
+| 3 / 4 | `rule_hash` / `data_hash` | 规则/内容哈希（含 `freq.ron`、`weights.ron`、`gen_version` 参数） | 否 | 是 | `SAVE-03/04`；D10 不一致拒载 |
+| 5 | `clock_rng_root` | `tick, epoch, seq, world_seed`（无 salt 计数器） | 否（`tick` 入 `StateHash` 头） | 是 | `SAVE-05`；`C-02/HASH-01` |
+| 6 | `id_highwater` | 13 域 `u64` 高水位 | 否 | 是 | `SAVE-06`、`C-03/ID-02` |
+| 7 | `roster` | 名册热列 SoA（2,000 具名；统计群体按单位计数，不建个体行） | 是 | 是 | `SAVE-07` |
+| 8 | `kin_edges` | 亲属/关系边表（`RelEdge`） | 是 | 是 | `SAVE-08`；`RELATION` 0x0092 |
+| 9 / 11 | `custody_reservations` / `jobs_ops` | 库存/容器/预留；`Job`/`JobStep`＋`ops` 窗口（W=4096、硬顶 65536） | 是 | 是 | `SAVE-09/11` |
+| 10 | `chunks_state` | 每块 LOD 模式、`last_tick`、`revision`、暖层分配位图、`elem_active/backlog` | 是（影响积分结果） | 是 | `SAVE-10` |
+| 12 / 13 | `beliefs` / `outbox` | `BeliefStore` 分页；待送消息 | 是 | 是 | `SAVE-12/13` |
+| 14 | `facts` | `Fact`/事件账本（`EventRecord` 事实流）、编年史索引（`Narrative` 文本不在此） | 是（事实） | 是 | `SAVE-14`；`EVENT`/`FACT_ARCHIVE`/`CHRONICLE` 0x0080–0082 |
+| 15 | `transport` | 路线、船只、在途 `Transfer`、商队（`TradeRoute`/`TradeCaravan`） | 是 | 是 | `SAVE-15`；`TRADE` 0x0067 |
+| 16 | `world_state` | **16A** 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；**16B** 聚落与经济（`Settlement/Market/GoodMap/库存/TaxLedger`）；**16C** 天气与灾害（`WeatherState/Hazards/ScheduledOp`）；**16D** 信仰与神话（`FaithState/DoomRun`）；**16E** 可选世界规则 | 是 | 是 | `SAVE-16`；`FAITH` 结算 owner＝21 章（`R0-DEC-06`） |
+| 17 / 19 / 20 | `mods` / `patches` / `mod_data` | Mod pin、补丁来源、Mod 数据（未知保留） | 注册槽/最终 content 决定 | 是 | `SAVE-17/19/20` |
+| 18 | `terrain` | **18A** 热层 `ChunkHot` 16 KiB/块（12 字段，`C-01/H-01…H-12`）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（仅 `settlement_owner`；`dist` 不存，`C-01/W-01/03`）；**18C** 元素层 `ElemChunk` 4 B/格持久＋瞬态 `moved`（`C-01/W-02`）；**18D** `gen_version`/`edit_log`/`warm_alloc` | 18A/18B/18C 已分配部分＋`edit_log` 事实 | 是 | `SAVE-18`；`C-01/INV-06/07` |
+| **21** | `narrative_log` | `Vec<NarrativeRecord{id, task, tick, locale, text, cited_fact_ids, prompt_hash, model, source}>` | **否** | 是（防读档翻变） | `SAVE-21`；O-04-03 已关闭 |
+| **22** | `external_inputs` | `{seq, tick, kind: Llm/Manual/Patch, prompt_hash, body}`；大体积可外置、段内留 key 索引与路径校验 | **否** | 是 | `SAVE-22`；回放等式（D11，`C-04/GATE-15`） |
+| footer | `file_hash` | `blake3` 覆盖段 0–22 与文件长度 | 否 | 自身 | `SAVE-FOOTER` |
+
+> 生态变体表/区域存量/`ExternalEffect` 队列/`ScheduledOp` 随段 16（16C/16E）或 18B 现有子区保存，不新增段号；具体子区以 12 章迁移器为准。旧档无 20–22 视为空并记 `Assumption::MissingField`；旧草案 12 编号必须经迁移器重编号（`R0-OPEN-06`）。
 
 ## B. 参数总表（本册全部默认值一站汇总）
 
 | 类别 | 参数 | 默认/建议 | 来源 |
 |---|---|---:|---|
-| 时间 | tick 率 / 年 / 季 / 十年 | 10 tick/s；400 / 100 / 4000 tick | DR-05；研究稿 §4.9 |
+| 时间 | tick 率 / 年 / 季 / 月 / 日 / 十年 | 10 tick/s；400 / 100 / **40（账期月=经济周期）** / 240（仅相位）/ 4000（十年计数） | DR-05；〔R0:C-02/§2.1、SYS-0074/0075〕；120、4000 非 `FreqSpec` 周期 |
 | 疆域 | `MAX_DIST` / 起始距 / 普通步 / 斜步 / 桶数 | 180 / `180−10×radius` / 10–19 / `14×orth/10` / 181 | 草案 08 §10 |
-| 疆域 | 暖层领土 | 5 B/格（仅占用块）；`dist` 派生不落盘 | O-04-01 建议 |
+| 疆域 | 暖层领土 | 5 B/格（仅占用块）；仅 `settlement_owner` 入档/入哈希，`dist` 派生不落盘 | 〔R0:C-01/W-03、D-06〕；O-04-01 已关闭 |
 | 政权 | 成立：支持者 / 余粮周期 / 抽签 | ≥12 / 3 / 1/4 概率；存在 ≥400 tick | 草案 08 §5 |
 | 政权 | 稳定度惯性 / 税收斜率 / 忠诚斜率 | 0.80/0.20；0.004/点；0.4/点 | `StabilityManager.cs:163-172` |
 | 政权 | 合法性命中模板 | 0.90/0.10；六档 ±15/10/5；默认关 | `OrthodoxMandateManager.cs:330-335` |
@@ -164,7 +174,7 @@ TaskSpec(
 | 战争 | 分数阈值 / 白和 / 求和意愿 / 硬上限 | 75/50/30；≤0.45；攻 70 守 60；15 年 | `WarScoreRules.cs:11-71` |
 | 继承 | 排序键 / 无嗣骰 | `(kin desc, support desc, PersonId asc)`；`Roll01(realmId, year, "noheir")` | 草案 §5；`NoHeirResolver.cs:61-75` |
 | 命名 | pattern 权重 / `CAPITAL_ROOT` / `NEIGHBOR_SHARE` / `MIN_NAME` / `TRIES`/`LAND_TRIES` / `NUMBERED` | 40/35/10/8/3/5/0；0.2；40；3；12/48；0.12 | FMG `meanings.ts`、`toponyms-generator.ts` |
-| 经济 | 周期 / `GOOD_COUNT` / 价格 speed·smooth / `DELAY` / 置信度 | 40 tick；16（≤24）；0.02·0.0075；0.1；+1/365 | 草案 §2；`price.hpp:59-88`；`economy.cpp:4338-4367,5776-5787` |
+| 经济 | 周期 / `GOOD_COUNT` / 价格 speed·smooth / `DELAY` / 置信度 | 40 tick（=1 账期月）；16（≤24）；0.02·0.0075；0.1；**`+410 Q12/周期`（`R0-DEC-05`，10 周期/年回满 4096）** | 草案 §2；〔R0:C-02/SYS-0068〕；`price.hpp:59-88`；`economy.cpp:4338-4367,5776-5787` |
 | 经济 | 价格范围 Q12 / 劳动平滑 / 预模拟 | `[1, 2^24]`；1.0；200–800 步（配置、非构建宏） | `price.hpp:59-88`；`economy.cpp:1051-1070` |
 | 经济 | 工坊排队 / 匹配截断 / 预留 TTL | 10/工坊；行×列 ≤20–32；60–120 s | `StockManager.cpp:130-260`；`Inventory.cs:23` |
 | 经济 | 粮仓例 / 消费层级 / 税率 | Grain 40/120/240；生存→发展 2 层；0–30% | 草案 §2；专题 09 P10 |
@@ -172,7 +182,7 @@ TaskSpec(
 | 生态 | PFT / 月度弛豫（参考） / `veg` 再生 | 4 类派生；0.005/月；10 tick 增量（活跃块） | `plant-simulation.lua:38-60`；第 02 册 |
 | 生态 | `recover` 初值 / 补种 / 迟滞 | `years_to_mature×4`（≤20 季）；10%/季；连续 2 季 | 第 02 册 §6；`succession.ts:72,185-193` |
 | 生态 | NPP / 承载量 | 每季 100 tick；Q10 0..1024 查表；缓存失效按 `env_version` | `diet-breadth-model.lua:79-113`；R-WG §3.7 |
-| 生态 | 物种目录 / 变体上限 / 首批 | 512 种 / 2,048 变体 `[推断]`；首批 40 | 草案 04 §9；专题 02 R10 |
+| 生态 | 物种容量（M-01/M-04） | 档位容量 C0=40/C1=150/C2=300+；里程碑 40→120→300–500；全局上限 512 种 / 2,048 变体 `[推断]`；`evolve_from` 权威 `assets/species/_lineage.ron` | M-01/M-04；〔R0:C-04/TIER-01…03〕；草案 04 §9；专题 02 R10 |
 | 生态 | Auto-Evo 突变 / 递归 / 候选 / 存活阈值 | 100 点；≤3；20；`min_viable=5`；谱系阈值 0.25 | `Constants.cs:1331,1576,1661`；`ModifyExistingSpecies.cs:30`；`SimulationParameters.h:133` |
 | 生态 | 存量层 | 每 50 tick；`extinct_threshold=0.04`；`growth_speed=0.01`；再引入 1%/年 | `planet.params.ron:200-217`；草案 04 §8.2 |
 | 社会 | LifeEvent 阈值 / 冷却 / 每角色 | 0.5；婚配 12 季/晋升 2 季/继承 0；≤1/季 | `systems.py:782-835`；专题 16 参数表 |
@@ -184,7 +194,7 @@ TaskSpec(
 | LLM | 信号量 / 每日预算 / 重试 / 超时 | 4（1–16）；400 calls / 300k tokens；≤2；20 s | 专题 17 参数表 |
 | LLM | 故事触发概率（起点） | 战斗 0.4、关系 0.6、社交 0.08、福运 0.50、聚会 1.0 | `28:config.yml:105-122` |
 | LLM | 外交裁判范围 | `relation_delta[−10,20]`；`economy_delta[−0.02,0.03]`；`domestic_events ≤1` | `29:ai_service.py:847-921` |
-| 预算 | 1024² 默认档 / `cycles` / 各子项 | 4 ms P95；0.40 ms；见主册 §1.6 | `PERF_BUDGET.md` §3.3/§3.7 |
+| 预算 | 1024² 默认档 / 阶段 7 `Cycle` / 各子项 | 单步 P95 ≤4.00 ms（常规 2.32 / 峰值 4.00）；`Phase::Cycle` 常规 0.20 / 峰值 0.30 ms（`BUD-CYC`）；子分配见主册 §1.6 `[推断]`；旧 0.40 ms 已 deprecated | 〔R0:C-04/STG-SUM、STG-7、BUD-CYC〕；`PERF_BUDGET.md` v1.0 |
 
 ## C. 验收/测试矩阵（跨子系统；编号与主册 §2.10/§3.9/§4.9/§5.7/§6.5/§7.9 对应）
 
@@ -202,7 +212,7 @@ TaskSpec(
 | P1 | CIV-10 | 文明 | 命名确定、盐重抽、级联改名不扰动他流 | 逻辑/确定性 |
 | P1 | CIV-11 | 文明 | 文化/技艺传播双向只掷一次；小组抽样 | 确定性/性能 |
 | P1 | CIV-12 | 文明 | 删并/易主/改名后引用重映射无悬空；`auto=false` 受保护 | 回归 |
-| P0 | ECO-01 | 生态 | 群系 `priority+break+fallback`、覆盖率 | 加载期/逻辑 |
+| P0 | ECO-01 | 生态 | 群系**后者覆盖**（`priority` 升序、兜底置首、后匹配覆盖前者）、`priority` 唯一、覆盖率/遮蔽报告（M-02） | 加载期/逻辑 |
 | P0 | ECO-02 | 生态 | 演替留种/补种/迟滞/再着火 | 逻辑 |
 | P0 | ECO-03 | 生态 | NPP/承载量 Q10 金值、缓存失效 | 确定性 |
 | P1 | ECO-04 | 生态 | 存量能量守恒、灭绝阈值、再引入 | 不变量 |
@@ -224,11 +234,11 @@ TaskSpec(
 | P0 | NAR-04 | 社会 | 编年史三级/裁剪软上限/亡国归档/个人里程碑 | 逻辑/性能 |
 | P1 | NAR-05 | 社会 | 观察者 1 跳传播、读取重写、`Belief` 容量、决策只读 belief | 逻辑 |
 | P0 | NAR-06 | 社会 | 100 年（40,000 tick）固定种子事件哈希一致；存读档后 400 tick 哈希一致 | 确定性/回归 |
-| P0 | NAR-07 | 社会 | Sifting ≥5 条模式命中；`cited_fact_ids ⊆ thread.events`；5 年去重；加载校验 | 功能 |
+| P0 | NAR-07 | 社会 | Sifting（`STORY_SIFT` 0x0089，阶段 8，事件驱动/400，只读）≥5 条模式命中；`cited_fact_ids ⊆ thread.events`；5 年去重；加载校验 | 功能 |
 | P0 | NAR-08 | 社会 | 1,000 万事件查询 <5 ms/“某人一生”、<20 ms/“类型+年”（目标） | 性能 |
 | P0 | LLM-01 | LLM | 默认关闭零请求、零段 21/22、`world_hash` 不变 | 回归 |
 | P0 | LLM-02 | LLM | `test_mode` 失败封闭、零网络 | 单测 |
-| P0 | LLM-03 | LLM | 录制回放 Strict 一致；miss 策略；Template 降级 | 确定性 |
+| P0 | LLM-03 | LLM | 录制回放 Strict 一致（D11、`C-04/GATE-15`；段 21/22）；miss 策略；Template 降级 | 确定性 |
 | P0 | LLM-04 | LLM | 种子化触发一致；回放不重掷 | 确定性 |
 | P0 | LLM-05 | LLM | 候选 ⊆、双层 clamp、`last_rejected` 回灌 | 逻辑 |
 | P0 | LLM-06 | LLM | `cited_fact_ids` 校验、输入外专名 warning/拒绝 | 逻辑 |
@@ -247,71 +257,78 @@ TaskSpec(
 | `wb_headless bench-restock --settlements 200 --policies 4` | 200 聚落 | <0.08 ms/40 tick | 同上 | `[待验证]` |
 | `wb_headless bench-life-events --named 2000 --abstract 20000 --years 100` | 2,000 具名 | <0.3 ms/tick 摊薄 | 同上 | `[待验证]` |
 | `wb_headless bench-chronicle --events 100000 --compact` | 10 万条 | 裁剪 <2 ms/十年 | 同上 | `[待验证]` |
-| `wb_headless bench-sift --events 1000000 --patterns 10` | 100 万事件、10 规则 | 增量 <0.05 ms/tick 摊薄；离线重算 <500 ms | 中位数+p95 | `[待验证]` |
+| `wb_headless bench-sift --events 1000000 --patterns 10` | 100 万事件、10 规则 | 增量并入阶段 8 `BUD-EVT`（0.10/0.15 ms）内 ≤0.05 ms 摊薄；离线重算 <500 ms | 中位数+p95 | `[待验证]` |
 | `wb_headless bench-auto-evo --regions 256 --species 64 --gens 100 --threads 1,8` | 256 区×64 种×100 代 | 确定一致；单步 5–20 ms；每代 ≤2 s/区 | 同种子比对 | `[待验证]` |
 | `wb_headless sim --seed 135 --size 1024 --years 100 --months 12 --dump events.jsonl,chronicle.txt,markets.csv` | 1024²、100 年 | 金值哈希、无 OOM/无 panic、事件量在 1,000–1,500 万 | 3 次 | `[待验证]` |
-| `wb_headless sim --seed 135 --llm-replay strict` | 有录制时 | D9：`world_hash` + `NarrativeLog` 哈希一致；miss 报错 | — | `[待验证]` |
-| `wb_headless bench --persons 2000 --size 1024 --years 50`（阶段 7 探针） | 默认档 | 阶段 7 P95 ≤0.40 ms（含降级切换计数） | 中位数+p95 | `[待验证]` |
+| `wb_headless sim --seed 135 --llm-replay strict` | 有录制时 | D11（外部输入回放）/`GATE-15`：`world_hash` + `NarrativeLog` 哈希一致；miss 报错；content/rule 不一致拒载（D10） | — | `[待验证]` |
+| `wb_headless bench --persons 2000 --size 1024 --years 50`（阶段 7 探针） | 默认档 | 阶段 7 `BUD-CYC` 常规 ≤0.20 / 峰值 ≤0.30 ms（`C-04/STG-7`）；整步 P95 ≤4.00 ms（`GATE-09`）；PathQueue p95 ≤1.0 ms（`GATE-08`）；含降级切换计数 | 中位数+p95 | `[待验证]` |
 
 **过程指标（必须输出 JSON）**：`events_by_kind_per_year`、`life_events_fired`/`life_events_blocked`、`relations_active`、`chronicle_len_max`、`sift_threads_new`、`market_updates_ms`、`restock_jobs_spawned`、`territory_recompute_count`、`territory_visited_cells`、`eco_active_chunks`、`auto_evo_ms`、`npp_recompute_ms`、`llm_calls`/`llm_tokens`/`llm_fallback_rate`/`llm_breaker_tripped`、`deferred_count`。
 
-## E. 开放冲突明细（主册 §10 的展开；供主进程裁决）
+## E. 开放冲突明细（主册 §10 的展开；R0 v0.2 对齐后的状态）
 
-### E.1 O-04-01 领土暖层与 `PERF_BUDGET` 内存列
+> 主进程已在 `CONTRACTS-R0.md` v0.2（`R0-DEC-01…13`、F-01…F-12）与 `SHARED_CONTEXT.md` §9（M-01…M-06）中裁决/吸收：**E.1/E.2/E.3/E.4/E.5/E.8 已关闭**；**E.6/E.7 为遗留开放项**；E.9…E.12 为次要待澄清。下文保留原问题的证据与落点，便于 R2 审校回溯；已关闭项不再需要主进程动作。
 
-- **现状证据**：`CONFLICT_ADJUDICATION.md` A-01/D-01 固定热层 16 B（含 `owner u32`）；`草案:08-文明经济与政权.md:512` 写“每格成本 `dist` 1 B + `settlement_owner` 4 B，加上 `Chunk` 已有 `owner` 4 B 共 9 B/格；新增 5 B 必须在架构笔记登记”；`PERF_BUDGET.md` §3.1 正文写“领土暖层 5 B/格仅在聚落块分配（全图铺满才 +20 MiB @2048²，实际不会）”，但内存表的列只有“热层 / 暖层最坏 grazed+recover 2 B / 元素层 4 B / 冷层 / 粗格气候”，最坏合计 25.8 MiB 未含 5 B。
-- **影响**：若按“全图分配”计，1024² 最坏 +5 MiB（总 ~30.8 MiB）、2048² 最坏 +20 MiB（总 ~121 MiB），仍远低于 512 MiB / 1 GiB 上限；但 `PERF_BUDGET.md` §3.1 的“全暖层最坏合计”不准确，且“`dist` 是否进 `world_hash`/存档”未定。
-- **建议**：① `settlement_owner` 存暖层、入档、入 `world_hash`；`dist` 为派生缓存不落盘、读档重算；② `PERF_BUDGET.md` 表补“领土暖层（仅占用块）≤5 B/格”一行并重算合计；③ 若未来改为“按格存 `dist`”，需重访且默认不采用。
-- **需主进程行动**：在 `CONFLICT_ADJUDICATION.md` 增加一条（如 D-11 或 A-01 修订），并在 `PERF_BUDGET.md` 更新内存表。
+### E.1 O-04-01 领土暖层与 `dist`（已关闭）
 
-### E.2 O-04-02 生态分频注册表与 `cycles` 线项
+- **原问题**：`TerritoryChunk{settlement_owner u32, dist u8}` 5 B/格未进 `PERF_BUDGET.md` §3.1 内存表列；`dist` 是否入档/入哈希未定。
+- **裁决落点**：`〔R0:C-01/W-03〕` 冻结 `TerritoryChunk` 为可选暖层（5 B/格，仅聚落块分配）；**仅 `settlement_owner` 入档（18B）并进 `world_hash`**；`dist` 为传播距离缓存，**不入档、不入哈希**（`C-01/D-06`），读档/聚落变化后重算。`C-04/MEM` 引言按“仅聚落块”另计（全分配 1024² +5 MiB、2048² +20 MiB，仍在 512 MiB/1 GiB 内）。
+- **遗留提醒**：`C-04/MEM-01…04` 表列未单列 5 B 列（引言已注），13 章引用内存时注明“另计”，不擅改 R0 数字；读档重算 `dist` 耗时 `[待验证]`。
+- **重访**：2048² 压力档内存逼近 2 GiB；读档重算 >3 s；密集城市群占用块 >80%。
 
-- **现状证据**：第 02 册与 `research-worldgen-climate-gridphysics.md` §3.9：植被再生 10 tick、采食衰减 10 tick、NPP/承载量/演替/生态事件 100 tick、存量 50 tick、账本 400 tick；`PERF_BUDGET.md` §3.4 写“生态：分频（周期 4 或 10，待 C-11 注册表统一），`chunk_index % 4`”；`PERF_BUDGET.md` §3.3 的 `cycles` 0.40 ms 未列生态线项。
-- **建议**：C-11 注册表按第 02 册/本册口径统一；`cycles` 或阶段 2a 增“生态慢层 ≤0.10 ms/tick `[推断]`”；Auto-Evo 单列后台预算（墙钟/内存/取消/默认关）。
-- **需主进程行动**：在 C-11 / `PERF_BUDGET.md` §3.4 更新；R1 13 章 owner 复核 4.00 ms 是否仍成立。
+### E.2 O-04-02 生态分频与 `BUD-CYC` 线项（已关闭）
 
-### E.3 O-04-03 LLM 存档段与校验
+- **原问题**：`PERF_BUDGET.md` §3.4 “生态分频（周期 4 或 10，待 C-11 注册表统一）”与专题 02/第 02 册不一致；`cycles` 0.40 ms 未给生态/承载量线项；Auto-Evo 后台预算未列。
+- **裁决落点**：`〔R0:C-02/SYS-0060…0062、0073…0077、0017、0018〕` 与 `C-02/SYNC` 统一：`ECOLOGY` 4、`VEGETATION`/`GRAZE` 10、`LIFE_EVENT`/`SEASON`/`MIGRATION` 100、`YEAR_LEDGER` 400、`EVO` 400（可选默认关）、`CLIMATE` 100、`INTEGRATE` 8；`C-04/STG-7`、`BUD-CYC` 常规 0.20 / 峰值 0.30 ms（旧 0.40 废弃）；`EVO` 启用时计入 `BUD-CYC`，以固定工作量分片/可取消、未完成 `deferred`（`C-04/DEG-05` 原则）。
+- **遗留提醒**：R0 只到 `BUD-CYC` 级；主册 §1.6 的 0.30/0.20 子分配为 `[推断]`，需 `wb_headless` 校准并在超限时按 `C-04/DEG-*` 处理。
+- **重访**：阶段 7 实测超 0.30 ms 峰值；生态活跃块 >20%；NPP 每季 >2 ms。
 
-- **现状证据**：`research-multiplayer-mod-llm.md` §4.4 写“存档段 21 `narrative_log`、段 22 `external_inputs`”；12 章段表当前已到段 20 `mod_data`（INBOX theme-13）；两者需对齐；`NarrativeLog` 不进 `world_hash`，但“读档不翻变”要求入档与整档校验。
-- **建议**：段 21/22 正式登记；两段带 `schema_version` 与迁移函数；`--llm-replay strict` 进 CI；录制 JSONL 与段 22 不重复存 `raw`（可只存 `key/parsed/prompt_hash/model`，`raw` 留在录制文件）——此简化可省存档体积，供主进程权衡。
-- **需主进程行动**：与 12 章/14 章 owner 对齐段号与回放等式。
+### E.3 O-04-03 LLM 存档段与校验（已关闭）
 
-### E.4 O-04-04 Sifting 时机与预算
+- **原问题**：段 21/22 与 12 章段表对齐；`NarrativeLog` 的校验口径未定。
+- **裁决落点**：`〔R0:C-03/SAVE-21 `narrative_log`、SAVE-22 `external_inputs`、SAVE-FOOTER `file_hash`、R0-DEC-08、F-07、C-04/GATE-06/15〕`；段 0–22 唯一（BL-C-26 的 23–28 与 BL-C-23 段 26 `ops_receipts` 作废）；两段**不入 `world_hash`、入整档 `file_hash` 与回放等式（D11）**；`--llm-replay strict` 进 CI；旧档迁移由 12 章迁移器与金样负责（`R0-OPEN-06`）。
+- **遗留提醒**：录制 JSONL 与段 22 是否去重 `raw`（段 22 只留 `key/parsed/prompt_hash/model`、`raw` 留在录制文件）属 24 章优化项，不影响本册契约。
+- **重访**：录制体积 >存档预算 10%；回放 miss 率上升。
 
-- **现状证据**：专题 16 裁决“编年史在线分层落盘 + sifting 在线轻量 salience + 重规则离线”；未定在线是否每季跑、预算归哪相。
-- **建议**：在线季增量（100 tick，预算 ≤0.01–0.05 ms/tick 均摊），重规则离线/按需；若主进程判“必须纯离线”，则本册 §6.5 的在线预算线项可删，但面板首开需 spinner 与 ≤200 ms 目标。
-- **需主进程行动**：在 `CONFLICT_ADJUDICATION.md` 的 D 组或 C-11 明确归属相位。
+### E.4 O-04-04 Sifting 时机与预算（已关闭）
 
-### E.5 O-04-05 “抽象乡民 / 统计群体”术语
+- **原问题**：sifting 在线增量 vs 离线查询；预算归哪一相位。
+- **裁决落点**：`〔R0:C-02/SYS-0089 `STORY_SIFT`：阶段 8 `Phase::Event`、事件驱动 + 可选 400、只读事件账本、`BUD-EVT`；F-06〕`；`CHRONICLE` 0x0082、`EVENT` 0x0080、`FACT_ARCHIVE` 0x0081、`HASH` 0x0086 同属阶段 8。**不占阶段 7 `Cycle`**。主册 §6.3 的在线增量（`seq > cursor`，游标入档）落在阶段 8 / 每 400 tick 或事件驱动；全量重算/新规则回填/LLM 扩写只在面板或 `wb_headless` 离线。
+- **遗留提醒**：`BUD-EVT` 0.10/0.15 ms 内的 sift 预算 `[推断]` ≤0.05 ms 摊薄；超限按 `C-04/DEG-05` deferred。
+- **重访**：`BUD-EVT` 同 tick 拥塞；100 年历史首开面板 >200 ms；规则数 >50。
 
-- **现状证据**：`PERF_BUDGET.md` §3.7 表列“统计群体/抽象人口”；草案 08 冲突 1 裁决“2,000 具名 + 2 万抽象乡民（均为有 ID 的 SoA 条目）”；术语表 T60/T110 未单列；`README`/章节表述可能混用。
-- **建议**：术语表新增两条——`抽象乡民（AbstractCitizen）`：有稳定 `PersonId`、轻量 SoA、只参与聚合与聚落级抽样事件，默认 2 万；`统计群体（LOD2）`：无个体聚合代理（第 03 册 LOD）。抽象乡民保留“按需晋升为具名”的协议（事件写 `PromotedFromAbstract`）。
-- **需主进程行动**：术语表新增/更新，并同步 02/03/13 章用词。
+### E.5 O-04-05 人口术语（已关闭）
 
-### E.6 O-04-06 饥荒/瘟疫跨章“一状态一写者”
+- **原问题**：默认档 20,000 是否叫“统计群体”还是“抽象乡民”；压力档 200,000 的口径。
+- **裁决落点**：`〔R0:C-04/TIER-01…04〕` 与主进程裁决：**默认档 20,000 = 统计群体（单位）**（聚合层、无个体名册行）；**压力档 200,000 = 抽象人口（AbstractCitizen）**（仅压力档、HUD 显式标注）；只有 2,000 `Named` 具名个体持 `PersonId` 名册行与逐人 LifeEvent。本册已全文改写，不再用“抽象乡民”指代默认档。
+- **遗留提醒**：术语表登记由主进程完成（本册不碰其他文档）；统计群体按需“提前物化/晋升”走 `SPAWN`（0x008D，经 `DeferredOps`）/`DEFERRED`（0x0054）。
+- **重访**：需求“点开统计群体成员查一生”；压力档预算变化。
 
-- **现状证据**：草案 08 §2 `FamineState`（`:113-127`）；`research-weather-disaster-powers.md` §3.8 说“不新建状态机，复用 08 的 FamineState”，§3.9 定义 `PlagueRun` 与“具名个体 sick 标记”；15 章（战斗/疾病）与 06 章也涉及 `DeathCause`/`sick`。
-- **建议**：冻结：08/经济唯一拥有 `FamineState`；21 章唯一拥有 `PlagueRun`/`Drought`/`Locust` 实例，只输出 `short`/`target_pop`/`crop`；06/15 唯一拥有具名 `sick` 与 `kill`；所有面板只读；跨章 `Fact` 共用 `EventId`。
-- **需主进程行动**：写入 `CONFLICT_ADJUDICATION.md` 一条跨章契约。
+### E.6 O-04-06 饥荒/瘟疫/个体病亡跨章“一状态一写者”（PARTIAL / OPEN）
 
-### E.7 O-04-07 文化对象范围
+- **证据**：草案 08 §2 `FamineState`（`:113-127`）；`research-weather-disaster-powers.md` §3.8 说“不新建状态机，复用 08 的 FamineState”，§3.9 定义 `PlagueRun` 与“具名个体 sick 标记”；15 章（战斗/疾病）与 06 章也涉及 `DeathCause`/`sick`。R0 已定天气灾害→段 16C、信仰→段 16D、`FAITH` 结算 owner＝21 章（`C-02/SYS-006E`、`R0-DEC-06`）。
+- **建议**：冻结：**08/经济**唯一拥有 `FamineState`；**21 章**唯一拥有 `PlagueRun`/`Drought`/`Locust` 实例，只向经济输出 `short`/`target_pop`/`crop`；**06/15** 唯一拥有具名 `sick` 与 `kill`；所有面板只读；跨章 `Fact` 共用 `EventId`。
+- **需主进程行动**：把“一状态一写者”写入 `CONFLICT_ADJUDICATION.md` 或 08/21/15 章交叉引用。
+- **重访**：出现“同一聚落两套饥荒/瘟疫计数”或面板与账本不一致；21 与 08 并行实现时。
 
-- **现状证据**：研究稿 §4.5(a) 建议 `Culture{prefs, activities, knowledge, discoveries}` 双缓冲；专题 08 C7 裁决“个体层为唯一事实、聚落→格只读覆盖层、不另立逐格文化模拟”；`03-worlds` 的 `CellCulture` 实为每格多属性字典（成本高、知识不可撤销）。
-- **建议**：轻量 `Culture` 定义对象（名称/语言/颜色/`NameBase`/`taboo_tags`/父文化）；个体持 `CultureId`；不设逐格文化场与 knowledge 向量；知识归 `Person.skills` + 政权 `TechState`/`tech.ron`；文化偏好若需要，作 `Culture` 数据表只读修正项。
-- **需主进程行动**：08 章 R1 owner 确认；避免 08/22 章两套文化模型。
+### E.7 O-04-07 文化对象范围（OPEN）
 
-### E.8 O-04-08 Auto-Evo 默认与预热
+- **证据**：`research-humans-labor-civ-economy.md` §4.5(a) 建议 `Culture{prefs[8], activities[6], knowledge[8], discoveries}` 双缓冲 + 渐变；专题 08 C7 裁决“个体层为唯一事实，聚落→格只读派生覆盖层，不另立逐格文化模拟”。R0 只定 `CULTURE` 0x006D（阶段 7、周期 40）为文化扩散系统、`FAITH` 0x006E owner＝21 章，未定 `Culture` 是否持可变向量。
+- **建议**：轻量 `Culture` 定义对象（名称/语言/颜色/`NameBase`/`taboo_tags`/父文化），个体持 `CultureId`；**不设逐格文化场、不设 knowledge/discoveries 向量**（知识归 `Person.skills`＋政权 `TechState`/`tech.ron`）；偏好若需要作 `Culture` 数据表只读修正项；不加每格字节、不双缓冲。
+- **需主进程行动**：08 章 R1 owner 确认，避免 08/22 章两套文化模型。
+- **重访**：需要“文化渐变/同化进度条”或“文化圈覆盖层连续权重”；M12+ 宗教/文化扩展。
 
-- **现状证据**：D-07“默认不跑 Auto-Evo，代际演化仅作可选显式种子层”；专题 10 S3“生成期生态预热跑 N 代 Auto-Evo（参考 gaia 150 周期、alice 730 天）”。
-- **建议**：`auto_evo.enabled=false`、`prewarm_generations=0` 默认；开局只做 NPP/植被/存量初始化；启用走显式配置或“纪元/编辑器/时间跳跃”触发；无论开关先落 `ExternalEffect` 契约与确定性测试。
-- **需主进程行动**：D-07 补一句默认值；24 章（LLM）与 13 章（性能）引用的“可选层”口径一致。
+### E.8 O-04-08 Auto-Evo 默认值与开局预热（已关闭·默认值）
 
-### E.9 次要待澄清
+- **裁决落点**：`〔R0:C-02/SYS-0076 `EVO`：阶段 7 `Cycle`、周期 400、可选默认关 `enabled=false`、`BUD-CYC`；R0-DEC-07〕`；`freq.ron` 中 `EVO` 条目保留并置 `enabled=false`（`C-02/§2.3`）。本册默认 `prewarm_generations=0`（开局只做 NPP/植被/存量初始化，不跑 Auto-Evo；此默认值为本册建议，非 R0 明文）。启用走显式配置或“纪元/编辑器/时间跳跃”，以固定工作量分片/可取消；`ExternalEffect` 契约与“固定种子 100 代金值”先于启用完成。
+- **重访**：玩家反馈“物种永不变化”；需要“开局已有千年演化史”的剧本；Auto-Evo 影响 `world_hash` 的开关语义需回归。
 
-- **O-04-09 科技/时代**：首版只 `tech.ron` DAG + 时代标签，还是加 `Era`/知识/发现（研究稿 D-08-11，P2）？建议 08 章 owner 定。
-- **O-04-10 外交日志压缩**：建议压缩条目保留 `tick_min..tick_max` 与 `count`；或只压缩 `Decay`；需草案 §6 补注。
-- **O-04-11 军队与 `PersonId` 的跨聚落归属**：`Army.roster` 的士兵在出征期间是否仍计入原聚落 `members`（影响 `pop`/税基/口粮）？建议“仍在原聚落名册，状态 `OnCampaign`，口粮由军队补给扣，不重复领聚落口粮”，并在 06/08 章各加一条测试（本册未展开，属实现细节但易出双份口粮）。
-- **O-04-12 Sifting 与编年史的关系**：`StoryThread` 是否优先从 `ChronicleEntry` 匹配而非全量 `EventRecord`？本册建议从全量 `EventRecord`（保留细节）匹配、展示优先引用编年史条目；若性能不足可降为编年史优先。
+### E.9–E.12 次要待澄清（OPEN）
+
+- **E.9（O-04-09）科技/时代**：R0 未展开；建议 08 章 R1 owner 明确“首版只有 `tech.ron` DAG + 时代作为数据标签，不做知识分层”或给出最小增量（研究稿 D-08-11，P2）。
+- **E.10（O-04-10）外交日志压缩**：折中为压缩条目保留 `tick_min..tick_max`/`count`/`amount_sum`，`opinion_is_explainable` 对压缩前后都成立；或仅压缩 `Decay`；需草案 §6 补注。
+- **E.11（O-04-11）出征士兵归属**：建议仍计入原聚落 `members`、状态 `OnCampaign`、军粮由军队补给扣、不重复领聚落口粮；06/08 章各加测试。
+- **E.12（O-04-12）Sifting 输入粒度**：R0 `STORY_SIFT` 只读事件账本、`CHRONICLE` 仅索引/投影，未定粒度；建议从全量 `EventRecord` 匹配、展示优先引用编年史条目；性能不足可降为编年史优先。
 
 ## F. 锚点全表（按主题分组；合计约 100 条）
 
@@ -405,7 +422,7 @@ TaskSpec(
 | 79 | `08-dwarfcorp:DwarfCorp/Components/AI/DwarfAI.cs:458-528,609-622` | 欠薪→想法→罢工/离职 |
 | 80 | `19-citybound:cb_simulation/src/economy/households/mod.rs:321-456` | 家庭 top5 缺口→市场 |
 | 81 | `19-citybound:cb_simulation/src/economy/market/mod.rs:10-34,148-233` | 固定报价、deal_usefulness |
-| 82 | `23-thrive:src/auto-evo/MichePopulation.cs:289-447` | 能量守恒式人口（邻域） |
+| 82 | `23-thrive:src/auto-evo/simulation/MichePopulation.cs:289-447` | 能量守恒式人口（邻域） |
 | 83 | `reports/17-project-alice/DEEP_DIVE_pop_economy_threads_SUMMARY.md` | NDEBUG 纠错来源（以源码 1058-1062 为准） |
 | 84 | `synthesis/blueprint/research-humans-labor-civ-economy.md:735-792` | T0–T3、价格公式、贸易、税 |
 
@@ -490,4 +507,4 @@ TaskSpec(
 | 154 | `synthesis/blueprint/PERF_BUDGET.md:119-208` | 三档内存/预算/降级 |
 | 155 | `synthesis/blueprint/prototype-results.md:7-68` | sim-core 微基准与待验证 |
 
-*（合计 155 条；其中 `project_id:path:line` 形式 130+ 条，覆盖 32 个项目 id、5 个专题与 4 份蓝图研究。核验列见主册 §13.4 与专题原文；`32-worldbox-mcp`/`34-worldbox-multiplayer` 为第三方观测，`w06-modloader-wiki` 为社区文档，均只作旁证。）*
+*（合计 155 条；其中 `project_id:path:line` 形式 130+ 条，覆盖 32 个项目 id、5 个专题与 4 份蓝图研究；契约引用以 CONTRACTS-R0 v0.2 为准。核验列见主册 §13.4 与专题原文；`32-worldbox-mcp`/`34-worldbox-multiplayer` 为第三方观测，`w06-modloader-wiki` 为社区文档，均只作旁证。）*

@@ -634,6 +634,30 @@
       "probe": "impl_i3_wbsim",
       "agent": "aa9f1ab0af9ac3e8f",
       "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i3_wbpath",
+      "agent": "ab8c5eb00128915d8",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "r1_open_items_triage",
+      "agent": "a39ccd61bfa11f0b4",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "docs_index_maintenance",
+      "agent": "a8838fec1fd69ddb8",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "fix_r2_batch",
+      "agent": "ab8290bd828e35045",
+      "status": "dispatched"
     }
   ]
 }

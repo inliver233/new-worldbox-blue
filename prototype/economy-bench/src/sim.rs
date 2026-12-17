@@ -704,7 +704,9 @@ impl Sim {
                 let target = s.market.target[g] as i64;
                 let floor = s.market.floor[g] as i64;
                 let desired = if c <= 0 {
-                    target
+                    // 无消费/无外销的商品（如石料）：需求仅来自合意库存，取本期可供量，
+                    // 使 supply == demand（价格不因“库存低于 target”而单边漂移）。
+                    supply[g]
                 } else {
                     let k = (target - floor) / c + 1;
                     (target - c * (k + 1) / 2).max(0)

@@ -15,3 +15,4 @@ i1-wbworld,worktree=game-worktrees/i1-wbworld;branch=feat/i1-wbworld,done_pendin
 review-i0,readonly, done,a6a3d6b024b3cec50,2026-12-17,I0 审校：有条件通过 P0x3/P1x8/P2x8 → synthesis/qa/impl-review-i0.md
 i2-wbdata,worktree=game-worktrees/i2-wbdata;branch=feat/i2-wbdata,dispatched,acffa6f6ef8971ff7,2026-12-17,wb_data schema/DSL atoms/RON load/diagnostics/index/content_hash + benches（从 prototype/content-schema 提升）
 i3-wbsim,worktree=game-worktrees/i3-wbsim;branch=feat/i3-wbsim,dispatched,aa9f1ab0af9ac3e8f,2026-12-17,wb_sim 8阶段调度/分频表/4096时间轮/命令队列/预算状态机 + benches
+i3-wbpath,worktree=game-worktrees/i3-wbpath;branch=feat/i3-wbpath,dispatched,ab8c5eb00128915d8,2026-12-17,wb_path PassGrid/CSR 空间桶/A* poll/流场/PathQueue + benches

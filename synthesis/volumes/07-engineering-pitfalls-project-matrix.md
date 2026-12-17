@@ -530,7 +530,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 
 - **格式与静态检查**：`cargo fmt --all -- --check`；`cargo clippy --workspace --all-targets -- -D warnings`；`unsafe` 默认禁止、白名单逐项审查；`unwrap()/expect()` 禁止出现在可恢复路径（用 `Result` + `thiserror` 上下文错误，错误消息带实体/内容 ID 或路径）；`panic!` 只允许在“不可恢复的不变量破坏”且必须带诊断信息。
 - **序列化规则**：内容与存档结构统一 `#[serde(deny_unknown_fields)]`；迁移期可显式 `#[serde(default)]`，但只能出现在 `migrate_vN_to_vN+1` 的中间结构里，且配迁移函数与旧档金样（`T47`、`C9`）；`serde(default)` 不是迁移（`06-rim-rs` 教训）。
-- **模块边界**：单向依赖；每个 crate `README` 写职责/不变量/禁止项；`SystemId`/`EventKind`/`Chunk`/字段注册表只在 00 登记簿定义一次；禁止可变全局（`static mut`/`OnceLock<Mutex<World>>`）；随机只经登记的 `stream()`/`RngStream`；新增 `SystemId` 或改阶段顺序必须同 PR 改阶段表 + 快照 + 测试；禁止系统间 2333 个 `System` 字段式互调（用 `wb_api` 门面/命令/事件）。
+- **模块边界**：单向依赖（〔R0:C-03/CRATE-15〕）；每个 crate `README` 写职责/不变量/禁止项；`SystemId` 只在 `wb_core::sys`（〔R0:C-02/SYS-0001..0094〕）、每格字段只在 `wb_world::chunk`（〔R0:C-01/K-05〕）、跨 crate 类型只在 `wb_api`（〔R0:C-03/TYPE-01..34〕）定义一次；禁止可变全局（`static mut`/`OnceLock<Mutex<World>>`）；随机只经登记 `derive_seed`/`stream` + 固定 `SaltTag`；新增 `SystemId` 或改阶段顺序必须同 PR 改 `freq.ron` + 快照 + 测试；禁止系统间 2333 个 `System` 字段式互调（用 `wb_api` 门面/命令/事件）。
 - **命名与文件组织**：`crates/wb_<domain>/src/<module>/mod.rs` 按领域拆；`mod.rs` 只做导出，逻辑在子模块；单文件 >800 行预警、>1500 行需说明；禁止 `Game.cpp`/`NPC.cpp` 式 god class（`09-goblin-camp:Source/Util/Game.cpp:1-3`、`09-goblin-camp:Source/Entity/NPC.cpp:655-662`）；禁止把规则/持久化/叙事/视图塞进同一个 Manager（`33-zhulu` `OrthodoxMandateManager` 2951 行 `[报告]`）。
 - **提交与发布**：小步提交、每阶段打 tag/记录构建哈希；CHANGELOG 按“破坏性变更/迁移/修复/内容”分类；发布产物带哈希与 `--version`；禁止把“能编译”当“能加载”（`32-worldbox-mcp` 0.3.0–0.3.3 事故，`docs/game-api-notes.md:326-336`）；每个里程碑结束提交一次基线（分支/commit/构建哈希），交付物以仓库文件而非聊天为准（`L-16`）。
 

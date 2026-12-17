@@ -15,7 +15,7 @@
 5. **生态底座**：群系数据表、植被功能型与演替、NPP/承载力接口、生态事件与分频？（§6）
 6. **元胞物理**：元素层管什么、不管什么；更新顺序、尺度换算、反应表、热传导与相变；CPU/GPU 边界？（§7）
 7. **表现与调试**：地形/覆盖层如何从权威字段投影；哪些是纯视图状态？（§8）
-8. **预算与验收**：实测数字、各档预算、测试清单与 CI 门禁；旧草案 03/04/13 要改哪里；还有哪些开放项？（§9–§11）
+8. **预算与验收**：实测数字、各档预算、测试清单与 CI 门禁；旧草案 03/04/13 要改哪里；还有哪些遗留项？（§9–§11）
 
 **不同读者的最短路径**：P0 内核实现者读 §1.2 → §2.1–2.2 → §3.1 → §4.3–4.4 → §5.1–5.3 → §6.1 → §7.1–7.4；表现层实现者读 §1.2、§8 与 §9.1；性能/测试工程师读 §1.4、§9；修订草案 03/04/13 的 R1 作者读 §10；主进程裁决者读 §11 与 `synthesis/blueprint/INBOX.md` 的 vol-02 条目。宏观生态演化见第 04 册，调度/实体/AI 见第 03 册，ECS/并行/GPU 通论见第 05 册，存档/Mod/工具链见第 06 册。
 
@@ -217,7 +217,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 | EV-P14 | 存档·10 万实体 SoA（56 B/行，5.34 MiB） | — | 纯列编码 **1.22 ms** / 解码 **1.38 ms**；含 FNV-1a 校验 6.73 / 6.90 ms（校验独占 5.52 ms）；bincode 1.54 / 2.32 ms | 校验改用 CRC32/xxhash/blake3；bincode 不进 `wb_save`；元素层存档见 §7.6 |
 | EV-P16 | 原型 11 项单测与一致性校验 | 3 次完整运行 | 跳过==全量、并行==串行、守恒、哈希==朴素、路径合法、BFS==最大连通分量、存档往返、调度 B==C==D 全 PASS | 仅覆盖原型范围 |
 
-**读法**：① 全图每 tick 精算 CA 在默认档占 4 ms 预算的 44.8%（EV-P01）、大档占 96.8%（EV-P02），所以**“活跃块精算 + 远区积分”是硬约束而非优化**；1024² 要进 `environment` 0.30 ms，活跃块须压到 ≤约 100/1024（≤10%）串行（PERF_BUDGET §3.3）；② 脏块跳过的收益在静止（~800×）、局部编辑（24–57×）和动态期（4–8×）是数量级真实的，但“顶部持续降雨/全图事件”只有 2.6–4.8×，必须配预算封顶与分帧；③ 工作量 <0.3 ms 的阶段并行不划算，应串行或并入更大的并行批次；④ 截至 PERF_BUDGET v1.0，**没有“生产级火/温/压/蒸汽/植被/元素层”的实测**——专题 03 的 10–20 ns/格·步与蓝图研究的 0.5–0.6 ms 均为估算（PERF_BUDGET §3.3、§5 GAP-P15 `[待实测]`），M1/M6 必须以 `wb_headless bench-elem` / `bench-climate-grid` 实测后按 PERF_BUDGET §2.4 登记为 EV-P 新号段（预留 EV-P29…P39 整机基线、EV-P40+ 复测）。
+**读法**：① 全图每 tick 精算 CA 在默认档占 4 ms 预算的 44.8%（EV-P01）、大档占 96.8%（EV-P02），所以**“活跃块精算 + 远区积分”是硬约束而非优化**；按 〔R0:C-04/STG-2A、DEG-01〕，2a 常规 0.30 / 峰值 0.60 ms，活跃块须压到 ≤约 100/1024（≤10%）串行；全图 1.79 ms 禁作常态；② 脏块跳过的收益在静止（~800×）、局部编辑（24–57×）和动态期（4–8×）是数量级真实的，但“顶部持续降雨/全图事件”只有 2.6–4.8×，必须配预算封顶与分帧；③ 工作量 <0.3 ms 的阶段并行不划算，应串行或并入更大的并行批次；④ 截至 PERF_BUDGET v1.0，**没有“生产级火/温/压/蒸汽/植被/元素层”的实测**——专题 03 的 10–20 ns/格·步与 2b 的 0.25/0.50 ms 均为估算（PERF_BUDGET §5 GAP-P15、R0 `C-04/STG-2B` `[推算]`），M1/M6 必须以 `wb_headless bench-elem` / `bench-climate-grid` 实测后按 PERF_BUDGET §2.4 登记为 EV-P 新号段（预留 EV-P29…P39 整机基线、EV-P40+ 复测）。
 
 ## 2. 网格、分块、稀疏表示与活跃集
 
@@ -248,8 +248,8 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 ```rust
 // 每 tick 环境/元素阶段的确定性预算：同一 tick 在任何机器上处理同一批块/格
 pub struct WorkBudget { pub elem_blocks: u32, pub elem_cells: u32, pub field_cells: u32, pub hydro_cells: u32 }
-// 1024² 初始值（[推断]，M1 实测后写 PERF_BUDGET）：
-//   elem_blocks = 64, elem_cells = 65_536, field_cells = 16_384, hydro_cells = 4_096
+// 1024² 上限取自〔R0:C-04/ENV-02〕：活跃元素格 ≤64,000/tick、活跃粗格单元 ≤16,000/tick（[推算，待实测 GAP-P15]）：
+//   elem_blocks = 64, elem_cells = 64_000, field_cells = 16_000, hydro_cells = 4_096
 pub struct ElemCursor { pub phase: u8, pub next_block: u64, pub cells_done_in_block: u32 } // 入档；空则 phase=0
 
 fn step_elem_budget(w: &mut World, tick: Tick, b: &WorkBudget) {
@@ -568,18 +568,18 @@ fn classify_biome(f: &CellFeatures, rules: &[BiomeRule] /* 按 priority 升序�
 
 ```text
 on_disturb(cell, cause ∈ {Fire, Lumber, Build, Magic}):
-    seeded = chance(hash(seed, "seed_bank", cell, cause, tick), 1000, biome.seed_bank_permille)
+    seeded = chance(derive_seed(seed, SystemId::FIRE, cell_key(cell), tick, SaltTag::SEED_BANK), 1000, biome.seed_bank_permille)
     eco.recover = seeded ? biome.years_to_mature * 4 : 0       // 最大 5×4 = 20 季度，u8 安全
     if !seeded { state[7:4] = 1; /* 退化阶段（〔R0:C-01/STATE-03〕，写入者 ECOLOGY）；后续按 degrade_to 走 */ }
     mark_active(chunk_of(cell))
 each_season(tick % 100 == 0):
     if recover > 0 { recover -= 1; veg += regen_step(progress = 1 − recover/(years_to_mature*4)) }
-    else if 6 格内有成熟同类林 && chance(hash(seed,"wind_seed",cell,season), 1000, 100) { recover = years_to_mature * 2 }
+    else if 6 格内有成熟同类林 && chance(derive_seed(seed, SystemId::ECOLOGY, cell_key(cell), tick, SaltTag::WIND_SEED), 1000, 100) { recover = years_to_mature * 2 }
     if 未留种 && 连续 2 季 moist < biome.degrade_moist { biome = degrade_to }
     if 已退化 && 连续 2 季 moist ≥ degrade_moist + 20 { 升级回原群系（迟滞 20）}
 ```
 
-**火后规则**：熄灭时按 `seed_bank` 判留种（成功 `recover = years_to_mature×4`、失败退化）；中途再着火 `recover = 0` 按失败处理；`state.fire=2` 表示焦土（未恢复）。火蔓延概率用整数表：`SPREAD_LUT[fuel] = round(1000·0.08·(fuel/255)^1.5)`（上限 80），乘风因子（顺风 30/侧风 10/逆风 3，斜角 ×7/10）、坡度因子（上坡加速，`01` 的 `exp(1.5·slope·rise)` 0.4–3 可用 16 档整数 LUT 近似）、`(255−moist)/255`、`(512−grazed)/512`；由 `chance(hash(seed, Fire, nb, tick, k), permille)` 判定。燃料消耗 `left -= 1`、`veg -= burn_rate`、`tree` 每 4 tick −1、四邻 `heat += 4`（`HeatSources`）、`moist -= 6`；遇水/冰立即熄；`corner_passable` 阻止斜穿两块山岩。**燃速随倍速不变**：所有“每 tick/每 4 tick”的消耗显式乘周期长度或按 `tick` 判定（`06-rim-rs:plant.rs:193-197` 正确示范；`01` 的墙钟秒驱动是反例）。
+**火后规则**：熄灭时按 `seed_bank` 判留种（成功 `recover = years_to_mature×4`、失败退化）；中途再着火 `recover = 0` 按失败处理；`state.fire=2` 表示焦土（未恢复）。火蔓延概率用整数表：`SPREAD_LUT[fuel] = round(1000·0.08·(fuel/255)^1.5)`（上限 80），乘风因子（顺风 30/侧风 10/逆风 3，斜角 ×7/10）、坡度因子（上坡加速，`01` 的 `exp(1.5·slope·rise)` 0.4–3 可用 16 档整数 LUT 近似）、`(255−moist)/255`、`(512−grazed)/512`；由 `chance(derive_seed(seed, SystemId::FIRE, cell_key(nb), tick, SaltTag::SPREAD), permille)` 判定（`FIRE` 0x0010，周期 1；`C-02/SYS-0010`）。燃料消耗 `left -= 1`、`veg -= burn_rate`、`tree` 每 4 tick −1、四邻 `heat += 4`（`HeatSources`）、`moist -= 6`；遇水/冰立即熄；`corner_passable` 阻止斜穿两块山岩。**燃速随倍速不变**：所有“每 tick/每 4 tick”的消耗显式乘周期长度或按 `tick` 判定（`06-rim-rs:plant.rs:193-197` 正确示范；`01` 的墙钟秒驱动是反例）。
 
 ### 6.3 NPP、承载力与“生态 → 文明”滞后接口
 
@@ -790,9 +790,9 @@ v1 示例（12 条，节选）：`Water + Lava → Stone + Steam（1000‰, ΔT 
 
 ### 8.1 从权威字段到画面（模拟—表现分离）
 
-- **硬规则**：模拟内核零引擎依赖、可无头；渲染只读快照/增量帧（`06-rim-rs` 的 `rimworld_sim` 不依赖 Bevy、前端只读 `visual_position()`；`02-gaia-maker` 的 `Planet` 是唯一 Resource；`23-thrive` 否决 Godot 场景树承载玩法；`01-ashfolk` 只读 `WorldMirror`；`20-powder-toy` 只读 `RenderableSimulation` 切片）。反例：`05-stella-dei` 模拟内嵌 GL 无法无头；`10-project-porcupine` 每瓦片一个 GameObject。
+- **硬规则（〔R0:C-03/CRATE-08、TYPE-01/02/03/09〕）**：模拟内核零引擎依赖、可无头；渲染只读 `WorldView`/`FrameDelta` 或快照（`wb_render` 只依赖 `wb_core`+`wb_api` + `bevy_* =0.20.1`，不依赖 `wb_sim`/`wb_world`/`wb_save`）；覆盖层用 `wb_api::OverlayLayer`；`06-rim-rs` 的 `rimworld_sim` 不依赖 Bevy、前端只读 `visual_position()`；`02-gaia-maker` 的 `Planet` 是唯一 Resource；`23-thrive` 否决 Godot 场景树承载玩法；`01-ashfolk` 只读 `WorldMirror`；`20-powder-toy` 只读 `RenderableSimulation` 切片。反例：`05-stella-dei` 模拟内嵌 GL 无法无头；`10-project-porcupine` 每瓦片一个 GameObject。
 - **L0 地形/水面**：采用自研分块网格（32×32 块，33×33 共享角点 + 顶点色 + 水面子索引），块内 3×3 角块 5 型自动拼接（`02-gaia-maker:src/draw.rs:532-544` 的角点连通性 → 5 种角型）；资产按 `art-baseline-research.md` §4.1 的“推荐 C+E”：26 生境 × 16 dual-grid 角块 = **416 帧** + 水/岸/崖 3 组 blob（约 141 帧）+ 4–6 对高频生境 4 帧过渡（24 帧）≈ **580 帧**（替代按两两配对 1,300 帧的不可行方案；16×16 瓦片、2 px gutter、每帧 ≤8 色）。水：`water` 深度 α 阈值（`≤2 dm` 0.55、`2–20 dm` 0.80、`>20 dm` 不画地面），岸线泡沫（跨 0 时 1 px 外扩），冰面换材质；`flow_dir` 高 3 位映射 8 向流动纹理 UV 旋转；瀑布 4 帧。群系色板/季节色偏由 `biome + veg + tree + pft_mix` 派生。
-- **LOD 与脏块**：`Chunk.dirty` 位置位；每帧重建预算 ≤2 ms、单块 ≤0.25 ms、最多 8 块，超预算下帧续跑；重建只写 CPU 顶点数组，**GPU 资源只在主线程创建/上传**（工作线程上传是 `08-dwarfcorp` 反例）。渲染 LOD 三档（换表示而非改可见性）：滞回阈值统一为运行时 4.0/3.2、16.0/12.8，截图基线固定 3.5/14/48 避开滞回边界（`art-baseline-research.md:20`）。**模拟 LOD 与此无关**（D-02）。
+- **LOD 与脏块**：`Chunk.dirty` 位置位（不入档；`C-03/SAVE-10` 明确不存可重算的 `dirty`）；每帧重建预算 ≤2 ms、单块 ≤0.25 ms、最多 8 块，超预算下帧续跑；重建只写 CPU 顶点数组，**GPU 资源只在主线程创建/上传**（工作线程上传是 `08-dwarfcorp` 反例）。渲染 LOD 三档（换表示而非改可见性）：远<4、中 4–16、近 ≥16 px/格；滞回 4.0/3.2、16.0/12.8（仅 10 章定义，〔R0:C-04/RENDER-05〕），截图基线固定 3.5/14/48 避开滞回边界（`art-baseline-research.md:20`）。**模拟 LOD 与此无关**（D-02；模拟档位由持久逻辑状态决定，`C-04/DEG-*`/`C-02/HASH-01 ⑥`）。
 - **光照/昼夜/季节/天气叠加**：自研单一 lighting pass（法线 + 点光 + 昼夜 + 季节色调，`Rgba16Float` → tonemap），点光上限桌面 64（high 128）；`art-baseline` ART-15 记录的四时段表与 `height/tan(elev)` 公式不一致需先二选一；阴影 low 档用斜切四边形（`shadow_len = height_m / tan(elevation)`，45° 上限）、high 档半分辨率 shadow buffer，不做逐墙遮挡（明示取舍）。**全部是视图状态，不进 `world_hash`**（`light_phase` 用显示钟，`art-baseline-research.md:62`）。
 - **像素完美**：世界层整数倍缩放（`projection.scale = 1/k` 或低分辨率 RT 整数放大）、最近邻采样（`default_nearest`）、相机/实体位置吸附屏幕像素；UI 不强制像素完美（每（字体, 字号）一张图集，字体句柄 ≤2）。`ext-research-rendering-animation.md` 的像素相机约 150 行（移植停更 `bevy_pixel_camera` 的 `pixel_zoom.rs`）。
 
@@ -1031,7 +1031,8 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 - `art-baseline-research.md`（§1.1 瓦片尺寸、§1.4 光照、§4.1 地形瓦片 416/580 帧核算、§4.2 水面与河流方向、§4.3 植被季节）。
 - `research-weather-disaster-powers.md`（§3.2 野火增量、§3.3 洪水/海啸、§3.11 元胞/元素规则对照、§3.12 米制→格换算、§4 `PowerOp` 命令化）。
 - `ext-research-sim-foundations.md`（§6 噪声/Voronoi/随机/浮点确定性、§8 容器/2D 物理不引入、§10.1 workspace 与 crate 依赖）。
-- `synthesis/blueprint/PERF_BUDGET.md` v1.0（2026-12-17，唯一性能引用入口：§1 硬件口径、§2.1 EV-P01…P16 实测、§2.3 十条结论、§2.4 台账登记行、§3 三档预算/阶段预算、§5 GAP-P01…P17）。上游 `prototype-results.md`（sim-core 微基准原始口径/结果表/[待验证]）。
+- `synthesis/blueprint/PERF_BUDGET.md` v1.0（2026-12-17，性能实测唯一来源：§1 硬件口径、§2.1 EV-P01…P16 实测、§2.3 十条结论、§2.4 台账登记行、§3 三档预算/阶段预算、§5 GAP-P01…P17）。**注意**：PB §3.3 的 9 行阶段预算与“2b 0.5–0.6 单列、总 4.5–4.6 ms、GAP-P17 待裁”已按 〔R0:C-04/§4.2、R0-DEC-09〕 **deprecated**，本册预算一律引 R0 v0.2。上游 `prototype-results.md`（sim-core 微基准原始口径/结果表/[待验证]）。
+- `synthesis/blueprint/CONTRACTS-R0.md` v0.2（19:11 终稿，**唯一契约权威**：C-01 每格注册表与 W-01…W-06、D-01…D-06；C-02 8 阶段/`SystemId` 全表/`freq.ron`/4096 桶/`derive_seed`；C-03 13 active+1 reserved crate/`wb_api`/段 0–22；C-04 常规/峰值预算、`GATE-01…15`、`DEG-01…07`、`R0-DEC-01…13`）；`DECISIONS-BASELINE.md` §4 仅为索引。`SHARED_CONTEXT.md` §5 的 **M-02 群系语义最终口径**（后者覆盖）。
 - `00-baseline-review.md`（C-01/C-02/C-03/C-07/C-08/C-11/C-15/C-21 与 GAP 清单）；`SHARED_CONTEXT.md` §1/§5–§8；`CONFLICT_ADJUDICATION.md` A-01…A-03、D-01/D-02/D-07/D-08/D-10、DR-04/DR-05；`INBOX.md`（theme-01/02/03/06/10/11/12/19/20、proto-sim-core 条目）。
 
 **草案（只读）**：`从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md`、`04-气候与生态.md`、`13-性能工程与基准.md`、`02-技术栈与架构.md`。
@@ -1084,7 +1085,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 | 42 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:11-40`、`AtmosphereSystem.Processing.cs:620-640` | 归档扩散、跨帧预算游标 |
 | 43 | `10-project-porcupine:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228-253`、`AtmosphereComponent.cs:92-120` | 房间对传热、气体字典（缺陷反例） |
 | 44 | `09-goblin-camp:Source/Eden/Map.cpp:510-535` | 共享 `flow` 方向场（反例：不可复现抽签） |
-| 45 | `23-thrive:src/auto-evo/MichePopulation.cs:383-445`、`steps/CalculatePopulation.cs:67-69` | 能量→人口；`new XoShiRo` 非确定 |
+| 45 | `23-thrive:src/auto-evo/simulation/MichePopulation.cs:383-445`、`src/auto-evo/steps/CalculatePopulation.cs:67-69` | 能量→人口；`new XoShiRo` 非确定 |
 | 46 | `06-rim-rs:crates/rimworld_sim/src/native_mapgen.rs:247-258`、`src/camera.rs:30-42` | Perlin 参数子流；相机 LOD 反例 |
 | 47 | `32-worldbox-mcp:docs/game-api-notes.md:15-32` | `WorldTile{main_type, top_type, Height, x, y}`、`zone×64`（第三方） |
 | 48 | `w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:72-78` | 地转风 + 12 采样/年 + 雨影（闭源自述） |

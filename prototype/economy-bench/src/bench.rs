@@ -457,8 +457,7 @@ pub fn print_scenario(r: &ScenarioResult) {
         0
     };
     println!(
-        "price(steady, cycles>{}, n={}): mean_rel_dev={}‰ max_rel_dev={}‰ mean_step={}‰ max_step={}‰ 区间=[{}‰,{}‰]×基准 发散比(后/前半)={}‰",
-        m.cycles.saturating_sub(0),
+        "price(steady, n={} samples, 每样本=聚落×商品×周期): mean_rel_dev={}‰ max_rel_dev={}‰ mean_step={}‰ max_step={}‰ 区间=[{}‰,{}‰]×基准 发散比(后/前半)={}‰",
         m.all_samples,
         mean_rel,
         m.all_max_rel_dev_permille,

@@ -148,7 +148,7 @@ pub const SYS_SPECS: [FreqSpec; 25] = [
     FreqSpec { sys: 0x0073, period: 100, offset: 0 },  // LIFE_EVENT
     FreqSpec { sys: 0x0074, period: 100, offset: 0 },  // SEASON
     FreqSpec { sys: 0x0075, period: 400, offset: 0 },  // YEAR_LEDGER
-    FreqSpec { sys: 0x0095, period: 4000, offset: 0 }, // 断代巡检（06 章新增周期）
+    FreqSpec { sys: 0x0075, period: 4000, offset: 0 }, // 4000 tick 周期样本（06 §4.5 拟新增“断代巡检”；原型以 0x0075 第二档占位，待 13 章登记）
 ];
 
 /// 逐条 due() 循环（`tick % period == offset`）。

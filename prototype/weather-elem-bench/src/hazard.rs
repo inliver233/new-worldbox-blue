@@ -381,17 +381,23 @@ impl HazardSim {
                 }
                 HazardPhase::Waning => {
                     stats.in_waning += 1;
-                    let want = h.work_per_tick;
-                    let take = want.min(budget);
-                    budget -= take;
-                    if take < want {
-                        self.budget_exceeded += 1;
-                        stats.budget_exceeded += 1;
-                    }
-                    if take > 0 {
-                        let processed = self.apply_effect(&h, h.phase, take, tick, tiles, elems, &mut stats);
-                        stats.cells_processed += processed;
-                        self.cells_processed_total += processed as u64;
+                    // Waning 仅对需要退水/冷却/余波的类别施加效果（Earthquake 为瞬时）
+                    if matches!(
+                        h.kind,
+                        HazardKind::Flood | HazardKind::Volcano | HazardKind::Wildfire | HazardKind::Tornado
+                    ) {
+                        let want = h.work_per_tick;
+                        let take = want.min(budget);
+                        budget -= take;
+                        if take < want {
+                            self.budget_exceeded += 1;
+                            stats.budget_exceeded += 1;
+                        }
+                        if take > 0 {
+                            let processed = self.apply_effect(&h, h.phase, take, tick, tiles, elems, &mut stats);
+                            stats.cells_processed += processed;
+                            self.cells_processed_total += processed as u64;
+                        }
                     }
                 }
                 _ => {}
@@ -700,7 +706,7 @@ mod tests {
         let mut hs = HazardSim::new(1, 1024, 1024);
         for i in 0..40 {
             let r = hs.spawn(HazardKind::Flood, 10 + i, 10, 8, 500, 0);
-            if i < MAX_HAZARDS {
+            if (i as usize) < MAX_HAZARDS {
                 assert!(r.is_ok());
             } else {
                 assert_eq!(r, Err(RefuseReason::TooManyHazards));

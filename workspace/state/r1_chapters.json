@@ -141,13 +141,17 @@
       "doc": "20",
       "slug": "content-compendium",
       "agent": "a75adedd77793fbc1",
-      "status": "dispatched"
+      "status": "done",
+      "words": 20356,
+      "finished_at": "2026-12-17T11:26:47.460Z"
     },
     {
       "doc": "25",
       "slug": "art-asset-pipeline",
       "agent": "ae28d35f6a701cffb",
-      "status": "dispatched"
+      "status": "done",
+      "words": 23583,
+      "finished_at": "2026-12-17T11:26:47.462Z"
     }
   ],
   "wave4": [

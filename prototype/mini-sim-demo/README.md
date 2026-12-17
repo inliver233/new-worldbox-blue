@@ -91,9 +91,9 @@ cargo run --release -- all           # 以上全部（约 10 s）
 - 所有周期判定只经 `schedule::due()`（Hash 错峰用 `splitmix64(seed ^ entity×0x9E37… ^ salt) % period`，IdMod 用 `entity % period`，None 用 `tick % period == 0`），无散落 `tick % N`。
 - 预算为**固定计数上限**，不看墙钟；耗尽时跳过/延后并计入 `hits`/`exhausted_ticks`。本轮全部回归中 `exhausted_ticks == 0`。阶段 6 内还有 `FIRE_CELL_BUDGET=1024`（按 key 前 N 条，超限计 `fire_deferred`）、`VEG_CHUNK_BUDGET=24`、`WATER_CHUNK_BUDGET=4` 的子上限。
 
-### 4) 分频注册表（`FREQ_TABLE`，20 条）
+### 4) 分频注册表（`FREQ_TABLE`，21 条）
 
-`COMMAND_INPUT 1/None · FIRE 1 · WATER 1 · PERCEPTION 2/3/4 Hash · PLANNING 2/3/4 Hash · PATH 1 · JOB_CLAIM 4 IdMod · ADJUDICATE 1 · MOVE 1 · ECOLOGY 4 IdMod · VEGETATION 10 IdMod · SETTLEMENT 16 IdMod · JOB_CYCLE 16 IdMod · ECONOMY 40 IdMod · SEASON 100 None · HASH 50 None`；`phase_in_step` 保留 C-02 阶段号（1..8），与任务书 Stage 的映射见上表。未实现系统（WEATHER/ELEM/AIR/HEAT/CLIMATE/INTEGRATE/COMBAT 等）不在表内。
+`COMMAND_INPUT 1/None · FIRE 1 · WATER 1 · PERCEPTION 2/3/4 Hash · PLANNING 2/3/4 Hash · PATH 1 · JOB_CLAIM 4 IdMod · ADJUDICATE 1 · MOVE 1 · ECOLOGY 4 IdMod · VEGETATION 10 IdMod · SETTLEMENT 16 IdMod · JOB_CYCLE 16 IdMod · ECONOMY 40 IdMod · REALM 40 IdMod（已登记、未执行）· SEASON 100 None · HASH 50 None`；`phase_in_step` 保留 C-02 阶段号（1..8），与任务书 Stage 的映射见上表。未实现系统（WEATHER/ELEM/AIR/HEAT/CLIMATE/INTEGRATE/COMBAT/REALM 等）不在执行路径内。
 
 ## 确定性设计
 

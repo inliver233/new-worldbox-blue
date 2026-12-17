@@ -179,6 +179,20 @@ pub fn kind_name(k: u8) -> &'static str {
     DEFS[k as usize].name
 }
 
+/// 通用四阈值相变（R-WG §4.6）：`temp >= high_temp → high_target`；否则 `temp <= low_temp → low_target`。
+/// 单位 0.1 °C；阈值对带滞回（见 DEFS 注释），无相变返回 `None`。
+#[inline(always)]
+pub fn phase_target(kind: u8, temp: i16) -> Option<u8> {
+    let def = &DEFS[kind as usize];
+    if temp >= def.high_temp && def.high_target != K_EMPTY {
+        Some(def.high_target)
+    } else if temp <= def.low_temp && def.low_target != K_EMPTY {
+        Some(def.low_target)
+    } else {
+        None
+    }
+}
+
 #[inline]
 fn life_aux(kind: u8) -> u8 {
     let l = DEFS[kind as usize].life;
@@ -757,15 +771,8 @@ impl ElemLayer {
 
                     // 2b) 相变（四阈值：先高温后低温；变类型后本 tick 不再 update/移动）
                     let mut kind = kind0;
-                    let mut phase_changed = false;
-                    if temp >= def.high_temp && def.high_target != K_EMPTY {
-                        kind = def.high_target;
-                        phase_changed = true;
-                    } else if temp <= def.low_temp && def.low_target != K_EMPTY {
-                        kind = def.low_target;
-                        phase_changed = true;
-                    }
-                    if phase_changed {
+                    if let Some(nk) = phase_target(kind0, temp) {
+                        kind = nk;
                         self.write_cell(x, y, kind, temp, life_aux(kind));
                         self.set_moved_ci(ci, li);
                         self.note_bridge(x, y, kind);
