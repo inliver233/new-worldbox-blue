@@ -30,3 +30,4 @@ i6-wx,worktree=game-worktrees/i6-wx;branch=feat/i6-wx,dispatched,,2026-12-18,+de
 i6-econ,worktree=game-worktrees/i6-econ;branch=feat/i6-econ,done_pending_review(c9ecdd7;44tests),,2026-12-18,+desc+
 i6-eco,worktree=game-worktrees/i6-eco;branch=feat/i6-eco,dispatched,,2026-12-18,+desc+
 i4-wbheadless,worktree=game-worktrees/i4-wbheadless;branch=feat/i4-wbheadless,done_pending_review(4f05154;62tests),,2026-12-18,+desc+
+i1-wbhash,worktree=game-worktrees/i1-wbhash;branch=feat/i1-wbhash(base main b210788),done_pending_review(c063d99;26tests)

@@ -112,13 +112,13 @@ impl ZoomLadder {
         (self.cam_x_q16 + ox, self.cam_y_q16 + oy)
     }
 
-    /// 世界坐标（格，Q16.16）→ 屏幕连续像素坐标的 floor（用于可见性/批次构建）。
+    /// 世界坐标（格，Q16.16）→ 屏幕像素坐标（四舍五入到最近像素；用于可见性/批次构建）。
     pub fn world_q16_to_screen_px(&self, wx_q16: i64, wy_q16: i64) -> (i64, i64) {
         let f = |w: i64, cam: i64, view: i64| -> i64 {
             let dx = (w - cam) as i128;
             // sx = (w - cam) * ppc + view/2 - 0.5
             let num = dx * (self.ppc_q16 as i128) * 2 + ((view - 1) as i128) * (1i128 << 32);
-            num.div_euclid(1i128 << 33) as i64
+            div_round_i128(num, 1i128 << 33) as i64
         };
         (
             f(wx_q16, self.cam_x_q16, self.view_w),
