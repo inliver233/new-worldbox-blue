@@ -43,7 +43,7 @@ pub fn roll_q12(rule_idx: u32, subject_id: u32, tick: u32, salt: u64) -> i32 {
 }
 
 #[inline]
-fn hash_offset(id: u32) -> u32 {
+pub fn hash_offset(id: u32) -> u32 {
     (mix64(id as u64 ^ 0x5EED_0001) & 0xFFFF_FFFF) as u32
 }
 
