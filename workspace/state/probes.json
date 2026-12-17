@@ -276,7 +276,8 @@
       "id": "ops",
       "probe": "c_drive_cleanup_audit",
       "agent": "a0135bc5e022586e6",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:18:41.297Z"
     },
     {
       "id": "idea-01",
@@ -605,6 +606,16 @@
       "probe": "ext_audio_assets",
       "agent": "ad303baa9b7f55ca6",
       "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_worldgen_bench",
+      "status": "dispatched"
+    },
+    {
+      "id": "content",
+      "probe": "content_buildings_items_tech",
+      "status": "done"
     }
   ]
 }

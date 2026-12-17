@@ -11,10 +11,10 @@
 全册围绕十个问题展开，读者可按角色与阶段跳读：
 
 1. **为什么工程化是“玩法能不能长大”的问题，而不是洁癖？** 43 个项目的成熟度两极、前作 18 条根因 `L-01…L-18` 与七条工程铁律 `E-1…E-7`（§1.1–§1.2）。
-2. **代码怎么分、依赖怎么锁、profile 怎么开？** 16 个 crate 的职责与单向依赖图、`wb_sim` 零引擎断言、`dev/release/bench` 三套 profile 与工具链锁定（§1.3–§1.4）。
+2. **代码怎么分、依赖怎么锁、profile 怎么开？** 13 个 active crate + 1 个保留名（`wb_script` 不创建；无 `wb_engine`/`wb_replay`/`wb_testkit`）的职责与单向依赖图、`wb_sim` 零引擎断言、`dev/release/bench` 三套 profile 与工具链锁定（§1.3–§1.4；〔R0:C-03/CRATE-01..14〕、〔R0:C-03/ENV-01〕）。
 3. **测试怎么分层、属性和快照怎么用、契约怎么驱动？** T0–T9 金字塔、`proptest` / `insta` 规则、契约清单→测试名映射、正式入口纪律（§1.5）。
-4. **确定性、存档、回放怎么每次提交都跑？** L1 硬门禁、双实例逐 tick 对拍、`state_hash` 清单、存档中点往返、`replay --verify` 与 `FirstDivergence`（§1.6）。
-5. **性能怎么量、基准怎么比、数字怎么不漂？** 四口径分开、PL-17 报告字段、`speed_achieved` 公式、同机同构建 P95 回归门、`PERF_BUDGET` / `evidence-ledger` 唯一来源（§1.7）。
+4. **确定性、存档、回放怎么每次提交都跑？** L1 硬门禁（〔R0:C-04/GATE-03〕）、双实例逐 tick 对拍、`world_hash`/`StateHash` 清单、存档中点往返、`replay --verify` 与 `FirstDivergence`（§1.6）。
+5. **性能怎么量、基准怎么比、数字怎么不漂？** 四口径分开、PL-17 报告字段、`speed_achieved` 公式、同机同构建 P95 回归门、`PERF_BUDGET` / `evidence-ledger` 唯一实测来源与 R0-DEC-09 预算口径（§1.7）。
 6. **内容校验、`verify` 与 CI 到底要哪些步骤？** 严格/宽松/告警三档校验、未读字段与死配置审计、`verify` 伪代码、提交级/夜间/周与发布三级流水线与预算（§1.8）。
 7. **代码规范、文档生成、日志诊断与崩溃上报怎么落地？** `fmt/clippy/forbid unsafe`、`gen-docs --check`、`last_verified_commit`、`tracing`+限频告警+panic hook 崩溃报告、社区治理最小集（§1.9）。
 8. **43 个项目各学什么、避什么、先读谁？** 完整 43 行评测矩阵 + 扩展项目简表 + 六桶聚类（§2）；按技术栈（Rust+Bevy / C#+Unity / C++ / TS/JS / Java / Python / Lua/Zig）与按目标（网格物理、AI 调度、宏观历史、数据/Mod、渲染美术、测试治理）的学习路径（§3）。
@@ -38,15 +38,15 @@
 **核心判断（均有专题或裁决支撑）**：
 
 1. **工程化不是堆 CI，而是让四类失败在最早阶段二值失败**：契约漂移、确定性破坏、存档破坏、内容静默错误。M0 只强制五件事（fmt+clippy、纯函数单测、确定性双实例 2000 tick、存档往返、内容加载校验），V0 垂直切片后再加场景/长跑/迁移/基准/契约（专题 20 冲突 1；§1.1）。`02-gaia-maker` 的 CI 跑 `cargo test` 却 0 测试、`10-project-porcupine` 17 个测试文件仍有 `Parameter.ToJson` 只写首键，证明“有测试文件/有 CI 配置”不是质量（`02-gaia-maker:.github/workflows/ci.yml:20-28`、`10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`）。
-2. **内核零引擎、`wb_headless` 与正式入口同源**：`wb_sim` 不得依赖 Bevy/winit/wgpu，`cargo tree` 进 `verify`；`wb_headless scenario/longrun/bench/replay` 必须走同一个 `World::new`（`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`、`17-project-alice:tests/determinism_tests.cpp:95-119`；D-03）。
-3. **确定性首版只承诺 L1**：同构建×同平台×同种子×同命令 → 逐字节一致；L2 跨平台是目标而非首版门禁；L3 全定点只给锁步热点。测试矩阵固定 threads 1/8、batch 1/2/5、镜头/渲染/UI 无关、LOD 切换不改哈希（D-02；§1.6）。
-4. **性能数字只有一个来源**：`PERF_BUDGET.md` / `evidence-ledger.md` 的 `EV-P`。原型实测 1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占大档 8 ms 整步预算 96.8%），脏块跳过 0.080–1.54 ms，8 线程 4.65–5.25×，空间查询 1.03–1.11 µs，短 A* 8.6 µs/长 A* 381 µs，流场建场 1.96 ms，相位分组调度 0.103 ms（`【原型实测·开发机】` EV-P01…P16；§1.7）。结论：全图精算不可行，必须活跃块 + 远区积分；`bench` 四口径分开、请求倍率≠达成倍率。
+2. **内核零引擎、`wb_headless` 与正式入口同源**：`wb_sim` 不得依赖 Bevy/winit/wgpu/wb_render/wb_save/wb_net/wb_script/wb_mod/wb_narrative，`cargo tree` 进 `verify`〔R0:C-03/CRATE-09、CRATE-15〕；`wb_headless` 与 `wb_app` 走同一个 `World::new`（`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`、`17-project-alice:tests/determinism_tests.cpp:95-119`；D-03）。
+3. **确定性首版只承诺 L1**：〔R0:C-04/GATE-03〕同构建×同平台×同种子×同命令×同线程数 → 每 50 tick `world_hash`/`StateHash` 逐字节一致，1T vs 8T 另验亦一致；L2 是目标，L3 只给锁步热点。测试矩阵含 threads 1/8、batch 1/2/5、镜头/渲染/UI 无关、LOD 不改哈希（D-02；§1.6）。
+4. **性能数字只有一个来源**：`PERF_BUDGET.md` / `evidence-ledger.md` v1.1 的 `EV-P`（已合入 §7.2）；预算按 R0-DEC-09〔R0:C-04/STG-*〕：1024² 常规 2.32 / 峰值 4.00 ms（Planning 峰值 0.80＝4u 0.30＋4p 0.50；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 摊销；2b 0.50 并入 Environment；旧 PB 九行 deprecated；GAP-P17 已关闭）。原型实测：1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占大档 8 ms 的 96.8%）、脏块 0.080–1.54 ms、8T 4.65–5.25×、空间查询 1.03–1.11 µs、短 A* 8.6 µs/长 A* 381 µs、流场建场 1.96 ms、相位分组 0.103 ms（`【原型实测·开发机】` EV-P01…P16；§1.7）。
 5. **内容默认严格失败**：内建 RON 用 `deny_unknown_fields` + 引用完整性 + 处理器覆盖 + 图标唯一 + 未读字段/死配置报告；Mod overlay 可声明 `schema_version` 走迁移，失败则禁用并显示原因，绝不静默半加载（专题 20 冲突 2；§1.8）。
 6. **43 项目两极**：工程范本看 `14/13/17/23/33/01/20/36`；机制蓝本看 `06/16/07/09/12/18/25/27`；反面教材看 `10/11/08/19/29/30/05/26`。矩阵给出每项的“精华 Top3 / 避坑 Top3 / 用途 / 难度 / 精读指数”（§2）。
 7. **前作死因要变成门禁，而不是口号**：`L-01` 双真源→单一注册表+覆盖测试；`L-02` 多内核镜像→同源入口+只读快照；`L-03` 身份槽位→稳定 u64 ID+名册唯一来源；`L-04` 双轨规则→单一语义+迁移器；`L-07` 广度先于深度→V0 垂直切片门；`L-11/L-12/L-13`→契约测试+证据台账+`verify`；`L-14`→schema 生成；`L-17`→演出诚实性测试；`L-18`→每门 demo 与停止规则（§5；`DEMO_VALIDATION_PLAN.md` §7.1）。
-8. **开放问题集中在 5 处**：Story Sifting 零实现、影响图低置信、HPA*/JPS 稀少、LLM 规模化未实测、GPU 权威 CA 无案例；另有 L2 跨平台、2048²×100× 倍率、WorldBox 内部不可见、1000 人以上 LLM 成本、PathQueue 预算冲突（§6；§8）。
+8. **开放问题集中在 5 处**：Story Sifting 零实现、影响图低置信、HPA*/JPS 稀少、LLM 规模化未实测、GPU 权威 CA 无案例；另有 L2 跨平台、2048²×100× 倍率、WorldBox 内部不可见、1000 人以上 LLM 成本、GAP-P15/P18 实测缺口（§6；§8）。
 
-**首要动作（M0 第一周）**：建 workspace 与依赖方向断言；落 `verify` 最小流水线；建 `wb_headless` 三入口 + 证据包；冻结字段/文案/SystemId 登记与 `evidence-ledger` 样例；把 66 条红宝书转为 PR 评审清单；按 §7.2 的 M0 检查表逐项打勾。**本册开放冲突 7 条见 §8，供主进程裁决，不自行改写其他文档。**
+**首要动作（M0 第一周）**：建 workspace 与依赖方向断言〔R0:C-03/CRATE-15〕；落 `verify` 最小流水线；建 `wb_headless` 入口 + 证据包；冻结字段/文案/SystemId 登记与 `evidence-ledger` 样例；把 66 条红宝书转为 PR 评审清单；按 §7.2 的 M0 检查表逐项打勾。**本册已按 R0 v0.2 对齐；无未决冲突，遗留 4 项（文案勘误/实测缺口/编号收编/排期）见 §8，供主进程同步。**
 
 ---
 

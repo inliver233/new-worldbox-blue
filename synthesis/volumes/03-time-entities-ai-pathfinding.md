@@ -8,21 +8,23 @@
 
 统一用词遵循 `TERMINOLOGY_GLOSSARY.md`：逻辑刻（tick）与渲染帧分离；帧预算、时间轮、分频更新、错峰、LOD（模拟 LOD/渲染 LOD 必须加限定词）、工作（Job）/任务（Task）/预留（Reservation）、思考树（只读选择器）/行为树（局部动作序列）、流场（寻路方向场）与影响图（AI 打分场）不得混用。
 
+**契约权威（R0 v0.2）**：本册的字段/元素层（§1.2–1.4）、`SystemId`/阶段/分频/时间轮、crate 依赖、存档段号与预算数字一律以 `synthesis/blueprint/CONTRACTS-R0.md` **v0.2（2026-12-17 19:11 终稿）** 为唯一权威，行内用 `〔R0:C-0x/…〕` 引用；与旧稿、`PERF_BUDGET.md` §3.3 九行映射或 `DECISIONS-BASELINE.md` §4 旧索引冲突处，以 R0 v0.2 为准。本册不重定义字段偏移、`SystemId` 数值、crate 依赖方向、存档段号与阶段预算。
+
 ---
 
 ## 执行摘要（≤800 字）
 
-1. **时间**：内核采用单线程固定 10 Hz（100 ms/刻）、400 刻/年、240 刻/日的确定性推进；“双时钟”把墙钟（表现、输入、笔刷）与世界钟（逻辑刻）分开，倍速=每帧多跑整数个逻辑刻，绝不放大 dt；8 阶段固定管线（命令→环境→感知→规划→裁决→移动→周期→事件，发布为 I/O 子步）；一切慢系统进**分频注册表**（周期+哈希/取模相位+阶段），一切延迟工作进**4096 桶时间轮**（到期 tick，同刻 `(category, serial)` 稳定序，可取消/合并），重系统用**毫秒预算 + 游标续跑**（固定工作量切片，保证跨机器结果一致）。自动存档、哈希采样、冷却都按 tick 计时。
+1. **时间**：内核采用单线程固定 10 Hz（10 tick/s、100 ms/刻；1 年=400 tick、1 季=100 tick、账期月=40 tick；`DAY_TICKS=240` 仅相位/光照）的确定性推进；“双时钟”把墙钟（表现、输入、笔刷）与世界钟（逻辑刻）分开，倍速=每帧多跑整数个逻辑刻，绝不放大 dt；8 阶段固定管线（命令→环境→感知→规划→裁决→移动→周期→事件，发布为 I/O 子步）；一切慢系统进**分频注册表**（周期+哈希/取模相位+阶段），一切延迟工作进**4096 桶时间轮**（到期 tick，同刻 `(category, serial)` 稳定序，可取消/合并），重系统用**固定工作量切片 + 游标续跑**（墙钟毫秒仅作验收目标/降级触发/遥测，不决定单步结果）。自动存档、哈希采样、冷却都按 tick 计时。
 
-2. **LOD 与离屏**：模拟 LOD 只由**持久模拟状态分区**（`Loaded/Settled/Periphery/Background` 或 L0–L3）决定，镜头只影响渲染 LOD，不得改变规则档位；L0 完整个体、L1 简化代理、L2 统计群体（GroupAgent，保留成员永久 ID 可展开）、L3 rtsim 表；切换带迟滞、身份跨档不变（持久 ID），提升/降级走“流入/流出/补算”三闸门；跳帧必须累计 dt 并用与 dt 无关的离散概率；积分补结必须与逐步精算等价否则不得启用。
+2. **LOD 与离屏**：模拟 LOD 只由**持久模拟状态分区**（`Loaded/Settled/Periphery/Background` 或 L0–L3）决定，镜头只影响渲染 LOD，不得改变规则档位；L0 完整个体、L1 简化代理、L2 统计群体（单位/GroupAgent，保留成员永久 ID 可展开）、L3 rtsim 表；切换带迟滞、身份跨档不变（持久 ID），提升/降级走“流入/流出/补算”三闸门；跳帧必须累计 dt 并用与 dt 无关的离散概率；积分补结必须与逐步精算等价否则不得启用。
 
 3. **实体**：显式 SoA 列 + 世代槽位 `Handle{idx,gen}` + 永久 `PermId(u64)` 双轨；热列 + 稀有旁表；增删只经 `spawn_deferred / kill_entity` 唯一入口，迭代中不改结构；活跃集 + 脏标记驱动遍历。
 
-4. **AI 分层**（C-01）：可见个体（≤约 2,000）= 效用/权重选择（Q12 定点）+ 纯数据 Job（阶段枚举）+ 按 JobKind 分桶 driver + 声明式预留三件套；宏观/离屏 = 注册式人生事件（否决算术平均、≥0.5 阈值、加权抽 1，补冷却/互斥/候选索引/`parent_event_id`）；仅英雄/将领等关键个体可选 HTN（4 ms 队列、≤128/tick）；行为树只作局部动作序列壳；思考树是只读选择器；**GOAP 零实现**。工作供给与领取解耦，先匹配后移除，有界匹配 ≤20 匈牙利/代价堆，预留按 `(owner, job_id)` 释放。
+4. **AI 分层**（C-01）：可见个体（≤约 2,000）= 效用/权重选择（Q12 定点）+ 纯数据 Job（阶段枚举）+ 按 JobKind 分桶 driver + 声明式预留三件套；宏观/离屏 = 注册式人生事件（否决算术平均、≥0.5 阈值、加权抽 1，补冷却/互斥/候选索引/`parent_event_id`）；仅英雄/将领等关键个体可选 HTN（4 ms 队列、≤128/tick）；行为树只作局部动作序列壳；思考树是只读选择器；**GOAP 零实现**。工作供给与领取解耦，先匹配后移除，有界匹配 ≤20 匈牙利/代价堆，预留按 `(owner, job_id)` 释放；行为扩展走 I-01 B 数据 DSL，权重表走 I-02 B0（`weights.ron`，无新 crate、`wb_script` 保留不建）。
 
-5. **寻路**（D-06）：8×8 空间桶 CSR + 覆盖层 + 32×32 块存在位图 + 每格占用表；32×32 分区连通分量 + Portal 粗图；局部 A* `poll`（每片 64 扩展，预算 384、硬上限 2048，`Found/No/Unknown` 三态严格分离）；共享目标反向流场（`Arc` 发布式只读、`FLOW_CACHE_MAX=8`）；`PathQueue` 4 优先级桶、1 ms/tick 预算、每实体在途 ≤1、失败降级梯；三类失效源（`Chunk.rev`、`Blockers.hash`、`RouteKnowledge.v`）分离；影响图只做打分与 12 方向 steering，不进寻路代价；脚本层只接收只读 `Observation`、只产出白名单 `Intent`（D-09/C-04），不进每 tick 热路径。
+5. **寻路**（D-06）：8×8 空间桶 CSR + 覆盖层 + 32×32 块存在位图 + 每格占用表；32×32 分区连通分量 + Portal 粗图；局部 A* `poll`（每片 64 扩展，预算 384、硬上限 2048，`Found/No/Unknown` 三态严格分离）；共享目标反向流场（`Arc` 发布式只读、`FLOW_CACHE_MAX=8`）；`PathQueue` 4 优先级桶（1.0 ms/tick P95 峰值上限/硬守卫，常规 0.20–0.40 ms 摊销）、每实体在途 ≤1、失败降级梯；三类失效源（`Chunk.rev`、`Blockers.hash`、`RouteKnowledge.v`）分离；影响图只做打分与 12 方向 steering，不进寻路代价；脚本层只接收只读 `Observation`、只产出白名单 `Intent`（D-09/C-04），不进每 tick 热路径。
 
-**首要行动**：先立 `wb_core`（Tick/Handle/PermId/stream/FreqSpec）与 `wb_path`（PassGrid/空间桶/AStar/poll/FlowField/PathQueue）契约，再落 `AgentFacts → Selector → Job → Driver → Reservation` 五件套与调试面（think_trail、任务账目守恒、BlockedReason、path_bench）。
+**首要行动**：以 `CONTRACTS-R0.md` v0.2 为契约基线，先立 `wb_core`（Tick/Handle/PermId/derive_seed/stream/FreqSpec）与 `wb_path`（PassGrid/空间桶/AStar/poll/FlowField/PathQueue）契约，再落 `AgentFacts → Selector → Job → Driver → Reservation` 五件套与调试面（think_trail、任务账目守恒、BlockedReason、path_bench）。
 
 ---
 
@@ -32,19 +34,21 @@
 
 **结论**：时间模型只有一个世界时间货币——逻辑刻 `Tick(u64)`；墙钟只属于表现层。内核单线程独占 `World`，阶段顺序写死并启动期校验；倍速只增加每帧执行的逻辑刻数；并行只允许在阶段 2/3/4 内部做“只读输入 → 分区/分块私有缓冲 → 固定序合并”。
 
-冻结常量（来源：草案 00/13、裁决 DR-05、专题 05 关键参数表）：
+冻结常量（权威：`〔R0:C-02/§2.1〕`、`〔R0:C-04/TIME-01..03〕`、`〔R0:C-01/K-07〕`；裁决 DR-05、A-03；专题 05 关键参数表）：
 
 | 常量 | 值 | 说明 |
 |---|---:|---|
-| `TICK_HZ` | 10 | 1× 时 10 刻/秒，`dt = 100 ms` |
-| `DAY_TICKS` | 240 | 仅光照/HUD 日（1 游戏日 = 24 s） |
-| `YEAR_TICKS` | 400 | 季节/生日/收成/年度结算（1 年 = 40 s） |
-| `MONTH_TICKS` | 40（建议） | 月结相位槽用 `[综合推断]`，由分频注册表固定 |
-| `SPEEDS` | `[1,2,4,8,16]` | 倍速档；100× 仅“尽力”并如实显示实测倍率 |
-| `MAX_TICKS_PER_ADVANCE` | 40 | 单次 advance 批上限（防雪崩） |
+| `TICK_HZ` | 10 | 1× 时 10 刻/秒，`dt = 100 ms`（`〔R0:C-04/TIME-01〕`） |
+| `YEAR_TICKS` | 400 | 1 年 = 400 tick（40 s）；年度结算 `YEAR_LEDGER`（`〔R0:C-02/SYS-0075〕`） |
+| `SEASON_TICKS` | 100 | 1 季 = 100 tick（`〔R0:C-02/SYS-0074〕`；`CLIMATE` 季节边界只在 100 tick） |
+| `MONTH_TICKS` | 40 | 账期月 = 40 tick（月结/经济与政权 `ECONOMY`/`REALM` 周期 40，`〔R0:C-02/SYS-0068/0069〕`） |
+| `DAY_TICKS` | 240 | 仅相位/光照/HUD 日（不参与规则年历，不要求整除 400） |
+| `SPEEDS` | `[1,2,4,8,16]` | 倍速档；100× 仅“尽力”并如实显示实测倍率（`〔R0:C-04/TIME-02〕`） |
+| `MAX_TICKS_PER_ADVANCE` | 40 | 单次 advance 批上限（防雪崩；与 R0 周期无关，属调度批参数） |
 | `MAX_WALL_MS_PER_ADVANCE` | 250 | 单次推进墙钟切片上限 |
 | `BACKLOG_CLAMP` | 1 tick | 余量最多留 1 刻，丢弃多余欠账并计入 `achieved_speed` |
-| 格尺度换算 | 1 格 = 4 m | 10 tick/s 下“每刻 1 格”= 40 m/s；一切速度/扩散门用 `p = v(m/s)/40`（A-03） |
+| 格尺度换算 | 1 格 = 4 m | 10 tick/s 下“每刻 1 格”= 40 m/s；一切速度/扩散门用 `p = v(m/s)/40`（A-03；`〔R0:C-01/K-07〕`） |
+| 热层/元素层 | 16 B/格；4 B/格 | 热层 `TerrainBase` 12 字段 16 B（`〔R0:C-01/H-01..H-12、K-04〕`）；元素层 `ElemChunk` 4 B/格仅活跃 32×32 块（`〔R0:C-01/W-02〕`） |
 
 锚点：`01-ashfolk:src/simulation/tick.ts:1-3`、`01-ashfolk:src/simulation/simulation.ts:45-46,578-659`（`TICK_SECONDS=0.1`、`SIMULATION_SPEEDS`、`MAXIMUM_REAL_SECONDS=0.25`、`MAXIMUM_TICKS_PER_ADVANCE=40`）；`06-rim-rs:crates/rimworld_app/src/main.rs:147-152,235-241`（固定步内多跑 tick）；`06-rim-rs:crates/rimworld_sim/src/sim.rs:82-88`（`TICKS_PER_SECOND=60` 对照）；`14-space-station-14:RobustToolbox/Robust.Shared/Timing/GameLoop.cs:91,140,213`（`MaxQueuedTicks=5`、固定累加器）。
 
@@ -82,77 +86,90 @@ pub fn advance(sim: &mut Sim, wall_ms: u32, cmds: &[TimedCmd]) -> AdvanceReport 
 
 ### 1.3 八阶段固定管线与阶段预算
 
-对齐专题 12 的 8 阶段（替换旧稿 9 步；发布作为阶段 8 末尾的 I/O 子步，不算模拟阶段）。每阶段声明 `reads/writes/budget_ms/due()`，DEBUG 构建断言越权写列；并列按 `(phase, OrderKey, SystemId, EntityId)` 全序稳定。
+按 `〔R0:C-02/STAGE-01..08〕` 固定 **8 个模拟阶段** + **1 个 `Publish` I/O 子步**（`〔R0:C-02/STAGE-IO〕`，不是第 9 个模拟阶段）；旧草案/旧 PB §3.3 的 9 行“9 阶段/9 步”表述已废弃（`〔R0:§0〕` 禁用旧编号）。阶段枚举/名称逐字取 R0（`Phase::Command/Environment/Perception/Planning/Adjudicate/Move/Cycle/Event`）；`FreqSpec.phase_in_step` 只取 `1..=8`。每阶段声明 `reads/writes/budget_ms/due()`，DEBUG 断言越权写列；并列按 `OrderKey { tick, phase, priority, id }` 全序稳定（`〔R0:C-03/ID-04〕`），同优先级按 `(priority, kind_rank, target_id, actor_id)` 破平。
 
-| # | 阶段 | 并行 | 写法 | 阶段 P95 预算（1024² 默认档 4 ms 内） | 允许的延迟工作 |
-|---:|---|---|---|---:|---|
-| 1 | Command | 否（按 seq） | 命令去重/日志、时间轮 pop_due | 0.05 ms | 神力、读档校验、脚本指令、暂停/变速 |
-| 2 | Environment | 按 32×32 块（rayon） | 各写脏格/双缓冲 | 0.30 ms | 火/水/气候切片、流场构建切片（可选）、分区重算 |
-| 3 | Perception | 按分区（默认 16） | 只读世界+空间桶 → 分区 `Cue/Observation` 缓冲 | 1.00 ms | 线索生成、消息投递、听觉有界 Dijkstra |
-| 4 | Planning | 按分区 | 只读 → 分区 `Intent` 缓冲；路径请求只入队 | 0.80 ms（效用于规则 ≤0.30 + 路径 ≤0.50） | 效用打分、`PathQueue` 预算消费、AI 规划队列 |
-| 5 | Adjudicate | 否（全序串行） | 裁决队列 | 0.25 ms | 可行性/can_* 校验、冲突消解、抢占 |
-| 6 | Move | 否（串行） | 位置、容器、回执、战斗/死亡事务、DeferredOps | 0.60 ms | 移动提交、`custody::transfer`、`kill_entity` |
-| 7 | Cycle | 否（内部可按分区/聚落并行） | 分频系统、rtsim 层 | 0.40 ms | 生态 4 / 家庭 8 / 聚落 16 / 政权 40 / rtsim 10 |
-| 8 | Event + Publish | 否 | 归档、账本、Delta、StateHash | 0.20 ms + I/O 0.40 ms | 事件归档、差量编码、快照三缓冲 |
+| # | 阶段（R0） | 并行 | 写法/允许工作 | 1024² 常规 / 峰值（ms） | 允许的延迟工作 |
+|---:|---|---|---|---|---|
+| 1 | `Phase::Command` | 否（按 `seq`） | 命令去重/epoch 作废、时间轮 `pop_due`、神力/编辑命令 | 0.02 / 0.05 | 神力、读档校验、暂停/变速；`SCRIPT` 为保留端口（未启用） |
+| 2 | `Phase::Environment`（2a+2b） | 按 32×32 块（rayon，各写各的脏格） | 2a 火/水/气候/天气/灾害/植被/积分/风场；2b 元素与粗格空气/热场；非活跃块积分 | 0.55 / 1.10（2a 0.30/0.60；2b 0.25/0.50） | 火/水/气候切片、元素/空气/热场、流场构建切片（固定工作量） |
+| 3 | `Phase::Perception` | 按分区（默认 16，只读→分区缓冲） | 空间桶/视线/听觉/事件线索 → `Cue/Observation`；Belief 更新 | 0.40 / 0.70 | 线索生成、消息投递、听觉有界 Dijkstra |
+| 4 | `Phase::Planning` | 按分区（只读→分区缓冲） | 效用/Job 选择、转向、路径请求消费（预算内） | 0.50 / 0.80（4u 0.20/0.30 + 4p 0.30/0.50） | 效用打分、`PathQueue` 预算消费、HTN ≤128/tick、`JOB_CLAIM` |
+| 5 | `Phase::Adjudicate` | 否（`OrderKey` 全序串行） | 可行性/冲突/抢占/目标占用检查 | 0.15 / 0.25 | 可行性 `can_*` 校验、冲突消解、抢占 |
+| 6 | `Phase::Move` | 否（串行） | 位置、`custody::transfer`、工单执行、战斗/死亡事务、`DeferredOps` 应用 | 0.25 / 0.40 | 移动提交、`COMBAT`、`JOB_EXEC`、`kill_entity`、`SPAWN` |
+| 7 | `Phase::Cycle` | 否（内部可按分区/聚落并行） | 分频系统（生态 4/植被 10/家庭 8/聚落 16/经济与政权 40/季节 100/年 400 等） | 0.20 / 0.30 | 家庭/聚落/经济/政权/文化/信仰/战争/rtsim/LifeEvent |
+| 8 | `Phase::Event` + `Publish` I/O 子步 | 否 | 事实归档、编年史、统计、`HASH`、快照差量编码；末尾 `Publish`（只发脏 ID/三缓冲） | 0.10 / 0.15 + I/O 0.15 / 0.25 | 事件归档、差量编码、`AUTO_SAVE`（时间轮）、`PUBLISH` |
+| — | **合计**（`STG-SUM`） | — | 常规 2.32 ms（留约 1.68 ms 余量）/ 峰值 4.00 ms（=单步 P95 上限，P99 ≤8 ms） | **2.32 / 4.00** | — |
 
-（阶段预算取自草案 13 §1.4 与专题 05/06 的预算拆分，属初始值，M13 按实测修订。）
+（阶段预算数字权威为 `〔R0:C-04/STG-1..STG-8、STG-4U、STG-4P、STG-PUB、STG-SUM〕`，状态 `[设计冻结]` 非实测；`〔R0:C-04/GATE-09〕` 以 `wb_headless bench` 实测为验收。全图 CA 1024² 1.79 ms（EV-P01）/2048² 7.74 ms（EV-P02）**禁止作为常态**（`〔R0:C-04/§4.2.1、ENV-06〕`）；超预算按 `DEG-01..07` 降级（`〔R0:C-04/§4.2.3〕`），不得静默丢步。）
 
 ### 1.4 分频注册表（解决周期散落）
 
-**结论**：任何 `tick % N == 0` 不得散落在代码里；全部集中在 `wb_data/frequencies.ron`，由 `FreqSpec` 描述，相位是 `(seed, system, stable_id)` 的纯函数，进 `data_hash`；`due()` 与逐 tick 串行结果一致。
+**结论**：任何 `tick % N == 0` 不得散落在代码里；全部集中在 `wb_data/freq.ron`（逻辑路径唯一；`〔R0:C-02/§2.3〕`），形状按 R0 `FreqSpec`（含 `variant`、`stagger: Hash(u32 salt)`、`phase_in_step: 1..=8`、`budget_key`）；加载期校验 `(sys, variant)` 唯一、`phase` 与 `〔R0:C-02/§2.2〕` 归属阶段一致、`budget` 指向 `〔R0:C-04/BUD-*〕`；`freq.ron` 进 `data_hash`；`due()` 与逐 tick 串行结果一致（`〔R0:C-02/FREQ〕`）。
 
 ```rust
-// wb_core/src/sys.rs
-pub struct SystemId(pub u16);
-pub struct FreqSpec { pub sys: SystemId, pub period: u32, pub stagger: Stagger, pub phase_in_step: u8 }
-pub enum Stagger { None, IdMod, Hash }
-#[inline] pub fn due(spec: &FreqSpec, tick: Tick, id: u64, seed: u64) -> bool {
+// wb_core/src/sys.rs（形状按 〔R0:C-02/§2.3〕）
+pub struct SystemId(pub u16);      // 全表见 〔R0:C-02/§2.2〕；0x0000 保留非法，核心 0x0001..=0x7FFF，Mod 0x8000..=0xFFFF
+pub struct FreqSpec {
+    pub sys: SystemId, pub variant: u8, pub period: u32,   // period=0 保留给事件驱动/不周期
+    pub stagger: Stagger, pub phase_in_step: u8, pub budget_key: &'static str,
+}
+pub enum Stagger { None, IdMod, Hash(u32) }                 // Hash 的 u32 为固定 salt 标签
+#[inline] pub fn due(spec: &FreqSpec, tick: Tick, entity: u64, seed: u64) -> bool {
     let p = spec.period as u64;
     if p <= 1 { return true; }
     let off = match spec.stagger {
         Stagger::None => 0,
-        Stagger::IdMod => id % p,
-        Stagger::Hash => splitmix64(seed ^ id.wrapping_mul(0x9E37_79B9_7F4A_7C15)) % p,
+        Stagger::IdMod => entity % p,
+        Stagger::Hash(s) => splitmix64(seed ^ entity.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (s as u64)) % p,
     };
     tick.0 % p == off
 }
 ```
 
-初始注册表（集中在 `frequencies.ron`；与 04/06/08/13 章对齐后冻结）：
+初始注册表（与 `〔R0:C-02/§2.2 SYS-*〕`、`〔R0:C-02/§2.3〕` 一致；`SystemId` 数值只取 R0，不得自造，补登走 R0 §5.3 CONTRACT-CHANGE）：
 
-| 系统 | 周期（tick） | 错峰 | 阶段 | 依据/锚点 |
+| 系统（`SystemId` 常量，R0 编号） | 周期（tick） | 错峰 | 阶段 | 预算键/依据 |
 |---|---:|---|---|---|
-| 移动、火、水、战斗结算 | 1 | — | 2/6 | `13-性能工程与基准.md` §5 |
-| 感知（按物种 `think_rate`） | 2–4 | Hash | 3 | `06-rim-rs:sim.rs:1356-1460`；`hash.rs:8-39` |
-| 生态（进食/繁殖/生长） | 4 | IdMod(chunk) | 7 | `16-veloren:server/src/sys/terrain.rs:329-352`（`(x%4+y%4*4)==tick%16`） |
-| 家庭（需求/婚配/生育/照护） | 8 | IdMod(household) | 7 | 草案 13 §5 |
-| 聚落（库存/工单/派工/贸易） | 16 | IdMod(settlement) | 7 | `17-project-alice` 交错月更（`system_state.cpp:5274-5413`） |
-| 政权（外交/战争评估/科技/忠诚） | 40 | IdMod(realm) | 7 | 月 40 tick；`04-songs-of-foss` 经度槽（`world.lua:137-148`） |
-| rtsim 层（离屏聚落/商队/流言） | 10 | Hash | 7 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,111-190` |
-| 环境积分点（非活跃块） | 8 | IdMod(chunk 坐标) | 2 | 草案 13 §4.2；`35-dfhack:plugins/timestream.cpp:100-135` |
-| 统计面板/编年史汇总 | 25 帧（仅视图） | — | 仅视图 | 草案 13 §5 |
+| 移动/保管/战斗/工单执行（`MOVE` 0x0050、`CUSTODY` 0x0051、`COMBAT` 0x0052、`JOB_EXEC` 0x0053） | 1 | — | 6 | `BUD-MOVE`；旧 `BATTLE` 已拆为 `COMBAT`（阶段 6）+`WAR`（阶段 7，0x006B），无 `BATTLE` 单号 |
+| 火/水（`FIRE` 0x0010、`WATER` 0x0011） | 1 | — | 2（2a） | `BUD-ENV-A`；仅活跃块 |
+| 元素/空气/热（`ELEM` 0x0012、`AIR` 0x0013、`HEAT` 0x0014） | 1（活跃）/4（全图低频） | Hash/IdMod | 2（2b） | `BUD-ENV-B`；一致性见 `〔R0:C-02/SYS-0012..0014〕` |
+| 风场/天气（`WIND` 0x008B 周期 8 Hash；`WEATHER` 0x0015 周期 8/40） | 8 / 40 | Hash/None | 2（2a） | `BUD-ENV-A`；天气子帽 ≤0.13 ms（`〔R0:C-04/ENV-01〕`） |
+| 气候/季节（`CLIMATE` 0x0017、`SEASON` 0x0074） | 100 | None | 2（2a，名义）/7 | `BUD-ENV-A`/`BUD-CYC`；季节边界只在 100 tick |
+| 非活跃块积分（`INTEGRATE` 0x0018） | 8 | Hash（块坐标错相） | 2（2a） | `BUD-ENV-A`；`catch_up` 等价测试（D12-08） |
+| 感知（`PERCEPTION` 0x0020，variant 0/1/2） | 2 / 3 / 4（默认 3） | Hash(0x50455243) | 3 | `BUD-PER`；按物种 `think_rate` 选档 |
+| 消息/流言（`COMMUNICATION` 0x0021 周期 4；`RUMOR` 0x008F 周期 10 Hash） | 4 / 10 | Hash | 3 / 7 | `BUD-PER`/`BUD-CYC` |
+| 规划/转向/路径/HTN/领活（`PLANNING` 0x0030、`STEER` 0x0031、`PATH` 0x0032、`HTN` 0x0033、`JOB_CLAIM` 0x0034、`PATH_TIE` 0x008E） | 1–4（按 LOD）/ 1 / 4(IdMod) | Hash/IdMod/None | 4 | `BUD-PLAN`/`BUD-PATH`；`PATH` 每请求单片 64 扩展；`HTN` 4 ms 队列 ≤128/tick；`PATH_TIE` 仅在稳定全序仍需哈希平局时使用 |
+| 需求/情绪/关系/生育（`NEEDS` 0x0063、`MOOD` 0x0093、`RELATION` 0x0092、`REPRO` 0x0094） | 4 / 8 / 40 / 40 | IdMod | 7 | `BUD-CYC`；`NEEDS` 4、`MOOD` 8、`RELATION` 40、`REPRO` 40 |
+| 生态/植被/采食（`ECOLOGY` 0x0060、`VEGETATION` 0x0061、`GRAZE` 0x0062） | 4 / 10 / 10 | IdMod(chunk/实体) | 7 | `BUD-CYC`；`16-veloren:server/src/sys/terrain.rs:329-352` 对照 |
+| 家庭/聚落/工单巡检/贸易/领土（`FAMILY` 0x0064、`SETTLEMENT` 0x0065、`JOB_CYCLE` 0x0066、`TRADE` 0x0067、`TERRITORY` 0x006C） | 8 / 16 / 16 / 16 / 16 | IdMod(household/settlement) | 7 | `BUD-CYC`；`17-project-alice` 交错月更对照 |
+| 经济/政权/外交/战争/文化/信仰/条约/加入/税/火种/末日（`ECONOMY` 0x0068、`REALM` 0x0069、`DIPLOMACY` 0x006A、`WAR` 0x006B、`CULTURE` 0x006D、`FAITH` 0x006E、`TREATY` 0x006F、`REALM_JOIN` 0x0070、`TAX` 0x0071、`IGNITE` 0x008C、`DOOM` 0x0091） | 40 | IdMod(realm/faith/household) | 7 | `BUD-CYC`；账期月 40 tick |
+| rtsim 离屏（`RTSIM` 0x0072）/ 人生事件（`LIFE_EVENT` 0x0073）/ 迁徙（`MIGRATION` 0x0077） | 10 Hash / 100 / 100 Hash | Hash/None | 7 | `BUD-CYC`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,111-190` |
+| 年账本/Auto-Evo（`YEAR_LEDGER` 0x0075 周期 400；`EVO` 0x0076 周期 400 默认关） | 400 | None/Hash(区域,代) | 7 | `BUD-CYC`；`EVO` 默认关闭，开启须入档 PRNG 子流与 `data_hash` |
+| 归档/哈希/发布/自动存档（`EVENT` 0x0080、`FACT_ARCHIVE` 0x0081、`HASH` 0x0086 周期 50、`PUBLISH` 0x0088 周期 1、`AUTO_SAVE` 0x0078 周期 400 固定游戏时间） | 1/50/400 | None | 8 | `BUD-EVT`/`BUD-PUB`；`AUTO_SAVE` 只排进固定游戏时间时间轮（`〔R0:C-02/SYS-0078〕`） |
+| 统计面板/调试（`STATS` 0x0085、`DIAGNOSTIC` 0x008A） | 25 帧（仅视图） | — | 仅视图/调试 | `BUD-VIEW`；不取模拟随机、不进 `world_hash` |
 
-**哈希 vs 取模**：`IdMod` 对顺序发放的人口/家庭/聚落 ID 均匀且更便宜；`Hash` 用于需与 ID 无关、防同奇偶同拍、跨读档稳定的场景。两者都要在 `freq.ron` 写明，并在 `data_hash` 计入。原型实测（`prototype-results.md` §8）：100 万轻量实体下“按周期+相位分组存储的紧凑 SoA 顺序遍历”0.103 ms/tick，比“原槽位 SoA + 到期桶下标列表”快约 30 倍——**分频实体应按相位桶连续存放或周期性重排，不要把到期桶做成原始 SoA 的离散下标列表**。
+**哈希 vs 取模**：`IdMod` 对顺序发放的稳定 ID（household/settlement/realm/chunk_index）均匀且更便宜；`Hash(salt)` 用于按物种 `think_rate`、感知/规划、非活跃块积分等需与 ID 奇偶解耦的场景；`Stagger::None` 仅用于每 tick 系统与全局季节/年切换（phase=0）。两者都要在 `freq.ron` 写明并计入 `data_hash`；相位分组存储按 `(period, phase)` 紧凑布局——原型实测（EV-P15【实测】：100 万条 0.103 ms/tick vs 桶索引 3.09 ms，约 30×；`〔R0:C-02/§2.3〕`）——**分频实体应按相位桶连续存放或周期性重排，禁止“原槽位 SoA + 到期桶下标列表”**。
 
-### 1.5 4096 桶时间轮
+### 1.5 4096 桶时间轮（`〔R0:C-02/WHEEL-01〕`）
 
-**结论**：所有延迟工作（工单超时、冷却结束、消息过期、路径重试、生长事件、自动存档、剧情定时）统一为可序列化数据，按到期 tick 排入时间轮；桶数 4096（2¹²；400 tick/年 → 覆盖 10.24 年），窗外的进 `BTreeMap<u64, Vec<TimedCmd>>` 溢出表；同刻按 `(category, serial)` 稳定排序；取消/合并用 `CmdId`；桶宽、溢出表、`next_serial` 全部入档并参与 `data_hash`。
+**结论**：所有延迟工作（工单超时、冷却结束、消息过期、路径重试、生长事件、自动存档、剧情定时）统一为可序列化 `ScheduledOp`，按到期 tick 排入时间轮：**`WHEEL_BUCKETS = 4096`**（2¹²；1 桶 = 1 tick，覆盖 4096 tick = 10.24 游戏年；v0.2 冻结，旧 1024 桶口径作废）；超出窗口的进溢出表 `BTreeMap<u64, Vec<ScheduledOp>>`（或最小堆），随 `now` 推进迁回；桶内按 `(due_tick, category, serial)` 全序；`serial` 单调并入档；到期项在阶段 1 `Command` 的 `pop_due` 取出（`〔R0:C-02/STAGE-01〕`）。**桶数组不单独存档**：读档后由段 16C `world_state` 的 `ScheduledOp` 列表按 `due_tick % 4096` 重建（`〔R0:C-03/SAVE-16〕`）；`WHEEL_BUCKETS` 变更须走契约变更并升 `data_hash`。
 
 ```rust
-const WHEEL_BUCKETS: usize = 4096;
-pub struct TimeWheel { buckets: Vec<Vec<TimedCmd>>, overflow: BTreeMap<u64, Vec<TimedCmd>>, next_serial: u64 }
-pub struct TimedCmd { pub due: Tick, pub category: u8, pub seq: u64, pub kind: TimedKind }
+pub const WHEEL_BUCKETS: usize = 4096;
+pub struct TimeWheel { buckets: Vec<Vec<ScheduledOp>>, overflow: BTreeMap<u64, Vec<ScheduledOp>>, next_serial: u64 }
+pub struct ScheduledOp { pub due_tick: Tick, pub category: u8, pub serial: u64, pub kind: TimedKind }
 impl TimeWheel {
-    pub fn schedule(&mut self, due: Tick, category: u8, kind: TimedKind) -> CmdId { /* due < now+BUCKETS 入桶，否则 overflow；seq 单调 */ }
-    pub fn cancel(&mut self, id: CmdId) { /* 置墓碑 (id → cancelled)，到期跳过 */ }
-    pub fn pop_due(&mut self, now: Tick, out: &mut Vec<TimedCmd>) {
-        // 1) 每 tick 把 overflow 中 due < now+BUCKETS 的项移入对应桶
-        // 2) 取 buckets[now % BUCKETS]，按 (due, category, seq) 排序后弹出 due <= now 的项
+    pub fn schedule(&mut self, due_tick: Tick, category: u8, kind: TimedKind) -> CmdId { /* due < now+4096 入桶，否则 overflow；serial 单调并入档 */ }
+    pub fn cancel(&mut self, id: CmdId) { /* 置墓碑 (due_tick, serial → cancelled)，到期跳过 */ }
+    pub fn pop_due(&mut self, now: Tick, out: &mut Vec<ScheduledOp>) {
+        // 1) 每 tick 把 overflow 中 due_tick < now+4096 的项迁入对应桶
+        // 2) 取 buckets[now % 4096]，按 (due_tick, category, serial) 排序后弹出 due_tick <= now 的项
+        // 3) 读档入口 rebuild_from(Vec<ScheduledOp>)：逐项按 due_tick % 4096 入桶/溢出表，重建 next_serial
     }
 }
 ```
 
-设计要点：① 桶内项按到期排序，避免同槽“未来项”被提前弹出；② 取消用 `(due, seq)` 代号的墓碑集合，等待自然过期，不做 O(n) 删除；③ 同键合并（如经济请求重排只认最新 `timerid`，`13-widelands:src/economy/economy.cc:1370-1375`）用“取消旧 + 排新”；④ 自动存档必须是排进时间轮的固定世界刻命令，不能按墙钟或帧触发。锚点：`13-widelands:src/commands/cmd_queue.h:28-73`（65536 桶 + 旧全局堆瓶颈注释）、`cmd_queue.cc:73-129`；`07-keeperrl:time_queue.h:49-74`（按行动时刻分桶，玩家优先）；`19-citybound:cb_time/src/actors/mod.rs:58-67`（`sleepers` 二分插入）；反例 `13-widelands:src/logic/game.cc:883-886`（自动保存时机依赖 fps）。
+设计要点：① 桶内项按 `(due_tick, category, serial)` 排序，避免同槽“未来项”被提前弹出；② 取消用 `(due_tick, serial)` 代号的墓碑集合，等待自然过期，不做 O(n) 删除；③ 同键合并（如经济请求重排只认最新 `timerid`，`13-widelands:src/economy/economy.cc:1370-1375`）用“取消旧 + 排新”；④ 自动存档必须是排进时间轮的固定世界刻命令（`AUTO_SAVE` `SYS-0078`，默认每 400 tick），不能按墙钟或帧触发。锚点：`13-widelands:src/commands/cmd_queue.h:28-73`（65536 桶 + 旧全局堆瓶颈注释）、`cmd_queue.cc:73-129`；`07-keeperrl:time_queue.h:49-74`（按行动时刻分桶，玩家优先）；`19-citybound:cb_time/src/actors/mod.rs:58-67`（`sleepers` 二分插入）；反例 `13-widelands:src/logic/game.cc:883-886`（自动保存时机依赖 fps）。
 
 ### 1.6 毫秒预算跨帧续跑
 
@@ -165,7 +182,7 @@ pub trait Resumable { fn step_slice(&mut self, w: &mut World, b: &mut Budgeted, 
 pub enum SliceResult { Pending, Done, Cancelled }
 ```
 
-范式来自 `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620,682,700`（15 TPS、`atmos.max_process_time=3ms`、每 30 瓦片查一次耗时、游标续跑）；`33-zhulu-rebuild:Scripts/Adapters/ZhuluYearDriverPatch.cs:19-149`（每帧 4 ms + 8 国双停止）；`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26,28,341`（流场 8 ms/60 Hz 分片）；`16-veloren:common/src/slowjob.rs:48`（`SlowJobPool`）。本项目：流场构建按“每 tick 固定 4096 节点（或 1 ms 墙钟上限，取先到者）”，但**完成条件以节点/展示的固定分片数为准**并在 `bench` 报告；分区重建按“整分区”为固定单位（1024 格 BFS 微秒级）；长路径按 `AStar::poll(block=64)` 扩展数分片。
+范式来自 `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620,682,700`（15 TPS、`atmos.max_process_time=3ms`、每 30 瓦片查一次耗时、游标续跑）；`33-zhulu-rebuild:Scripts/Adapters/ZhuluYearDriverPatch.cs:19-149`（每帧 4 ms + 8 国双停止）；`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26,28,341`（流场 8 ms/60 Hz 分片）；`16-veloren:common/src/slowjob.rs:48`（`SlowJobPool`）。本项目按 `〔R0-DEC-13〕`/`〔R0:C-04/§4〕`：墙钟毫秒仅作验收目标/降级触发/遥测，**逻辑调度一律用固定工作量**（活跃块数、元素格数、A* 扩展节点、评估次数、请求条数），墙钟不决定单步结果。流场构建按固定节点分片（如每 tick 固定 4096 节点；完成 tick 只由固定节点数决定）；分区重建以“整分区”为固定单位（1024 格 BFS 微秒级）；长路径按 `AStar::poll(block=64)` 扩展数分片；超出 `DEG-*` 阈值时写 `deferred/backlog` 计数，不静默丢。
 
 ### 1.7 暂停、倍速、单步、自动存档
 
@@ -174,23 +191,23 @@ pub enum SliceResult { Pending, Done, Cancelled }
 | 暂停 | 不推进 tick；墙钟任务是否暂停按任务类白名单（笔刷/相机/UI 继续；`world_tasks` 停）；暂停期间不改模拟 RNG、不触发模拟查询 | `15-ss14-docs:prediction-guide.md:433-505`（`NextUpdate += Interval`、`AutoPausedField`） |
 | 倍速 | 每帧多跑整数 tick，批上限 40、墙钟上限 250 ms、余量钳到 1 刻；如实显示 `achieved_speed` | `01-ashfolk`、`04-songs-of-foss:game.lua:421-491`（`4^speed` 尝试 + 1/120 s 中止） |
 | 单步 | 作为命令入队，执行 1 个 tick | — |
-| 自动存档 | 时间轮定时事件；原子写 + 3 代备份（见专题 12） | 反例 `13-widelands:game.cc:883-886` |
+| 自动存档 | 时间轮定时事件（`AUTO_SAVE` `SYS-0078`，默认每 400 tick 固定游戏时间、无随机）；原子写 + 3 代备份 + 分段容器见 `〔R0:C-03/SAVE-00..22、SAVE-FOOTER〕` | 反例 `13-widelands:game.cc:883-886` |
 | 周期计时 | 用绝对到期 tick（`NextTick = last + period`），不累加帧时间；暂停通过时间轴平移（暂停时长不计入世界钟） | `15-ss14-docs:prediction-guide.md:433-505`；反例 `08-dwarfcorp:WorldTime.cs:71` |
 
-### 1.8 确定性契约（与第 12 册衔接）
+### 1.8 确定性契约（与第 12 册衔接；`〔R0:C-02/§2.4〕`）
 
-- L1 硬门禁（D-02）：同构建×同平台×同种子×同命令序列×同线程数×同 `data_hash` → 逐字节一致；跨平台只承诺“逻辑一致（同 tick 同裁决序列）”；L2 查表/自研数学为渐进方向；L3 全定点仅在锁步或跨平台哈希失败时对概率/坐标/弹道热点启用。
-- 随机：统一无状态派生 `stream(seed, SystemId, entity_id, tick, salt)`（SplitMix64 派生）；同一 `(system, entity, tick)` 多次取数用单调计数器作 salt 并随实体/系统状态入档；新增 `SystemId` 只追加不复用。查询/预览不得推进模拟流（需要时用独立派生流）。
-- 排序：禁止 `HashMap`/`HashSet` 迭代序进入裁决；`FxHashMap` 仅按 key 查；输出排序后再裁决。并行归约不用浮点求和；数值用整数或 Q12 定点（4096=1.0）。
-- 时间相关确定性：每块 `SimMode/last_tick` 入档；LOD 顺序无关测试（同种子“全图精算”与“热块+正常镜头移动”在同检查点哈希一致）见专题 12 D12-08；`world_hash` 只哈希整数/定点列与事实列。
-- StateHash：每 40 tick（0.1 年）或每 400 tick 哈希一次；失配须定位“首分歧 tick + 阶段 + 实体 + 双份状态/最近同步流”（`17-project-alice:system_state.cpp:5592-5627`；`13-widelands:game.h:67-107`、`gamehost.cc:2105-2180`）。
+- **L1 硬门禁**（D-02；`〔R0:C-04/GATE-03〕`）：同构建×同平台×同种子×同命令序列×同线程数×同 `data_hash` → 逐字节一致（每 50 tick `world_hash`/`StateHash` 比对，`〔R0:C-02/SYS-0086〕`）；**1T vs 8T 同哈希**为 GATE-03 子门禁（GAP-P04）；跨平台只承诺“逻辑一致（同 tick 同裁决序列）”；L2 查表/自研数学为渐进方向；L3 全定点仅在锁步或跨平台哈希失败时对概率/坐标/弹道热点启用（`〔R0:C-02/§2.4 硬规则〕`）。
+- **随机**：唯一派生入口 `derive_seed(seed, sys, entity, tick, salt: u64)` 与 `stream(seed, sys, entity, tick, salt)`（`〔R0:C-02/§2.4、HASH-01〕`）；**`salt` 是固定 `SaltTag` 标签，不是计数器**；同一次调用内多次抽样由 `Rng` 内部状态顺序推进；删除“各系统 salt 计数器入档”；同一 `(sys, entity, tick)` 的多个独立调用点必须用不同 `SaltTag`；`entity` 用永久稳定 ID（`PermId`），批次动作用 0；新增 `SystemId` 只取 `〔R0:C-02/§2.2〕` 未用号并登记，不得自造。查询/预览不得推进模拟流（需要时用不同 `SaltTag` 或独立派生流）。
+- **排序**：禁止 `HashMap`/`HashSet` 迭代序进入裁决；`FxHashMap` 仅按 key 查；输出按 `PermId` 升序/行列序后再裁决（`〔R0:C-02/§2.4 硬规则 ④〕`）。并行归约不用浮点求和；数值用整数或 Q12 定点（4096=1.0）；`f32/f64` 不得进裁决与 `world_hash`（GATE-14）。
+- **时间相关确定性**：每块 `SimMode/last_tick/revision` 入段 10 `chunks_state`（`〔R0:C-03/SAVE-10〕`）；`tier` 随名册入段 7（`〔R0:C-03/SAVE-07〕`）；LOD 顺序无关测试（同种子“全图精算”与“热块+正常镜头移动”在同检查点哈希一致）对应 GATE-04/D12-08；`world_hash` 覆盖热层/已分配暖层/元素层持久部分/实体/事实，不含 `narrative_log`/派生缓存/UI（`〔R0:C-04/GATE-06〕`）。
+- **StateHash**：形状 `StateHash { tick, world_hash: [u8; 32], parts: PartsHash }`（`〔R0:C-03/TYPE-17〕`）；每 50 tick 或批次后校验（`SYS-0086`）；失配须定位“首分歧 tick + 阶段 + 实体 + 双份状态/最近同步流”（`17-project-alice:system_state.cpp:5592-5627`；`13-widelands:game.h:67-107`、`gamehost.cc:2105-2180`）。
 
 ### 1.9 代表项目、决策与落地
 
 - **代表项目**：`01-ashfolk`（10 Hz、5 档倍速、批 40、墙钟预算、活跃集 `cell-set.ts:1-87`）、`06-rim-rs`（固定步 + 多跑刻 + 哈希错峰）、`14-space-station-14`（固定累加器、帧预算状态机）、`13-widelands`（时间轮 + 同步流）、`16-veloren`（离屏 10 tick 错峰 + 累计 dt）、`04-songs-of-foss`（经度槽均摊）、`17-project-alice`（月更摊日）、`33-zhulu-rebuild`（双停止帧预算）。
 - **版本 A/B/C 权衡**：见 §1.2、§1.8；裁决以 A（L1 确定性）为基线，L2/L3 渐进，决策/事件驱动仅用于 L3/rtsim 与可选宏层跳期（须做“跳过 vs 逐刻”等价测试，`35-dfhack:plugins/timestream.cpp:731-755`）。
-- **落地清单**：① 冻结 `TimeConfig/frequencies.ron`；② 实现 P1 `advance` + 命令队列；③ `FreqSpec/due` + `freq.ron` 加载校验；④ `TimeWheel(4096)` + `TimedKind` 枚举 + 存档；⑤ `Budgeted/Resumable` 基础设施；⑥ 周期 StateHash + 无头回放（`wb_headless replay --threads 1,8`）；⑦ 暂停/倍速/单步语义表与 HUD `achieved_speed`。
-- **验收**：同种子 2,000 刻两次哈希一致；`--threads 1` 与 `--threads 8` 哈希一致；分批 1/2/5 发布哈希一致；`achieved_speed` 在高倍速如实下降；时间轮跨 10 年以上到期顺序正确；暂停/恢复后定时器不齐发。
+- **落地清单**：① 冻结 `TimeConfig` 与 `wb_data/freq.ron`（形状/编号取 `〔R0:C-02/§2.3、§2.2〕`）；② 实现 P1 `advance` + 命令队列（`Command { seq, commit_tick, issuer, kind }`，`〔R0:C-03/TYPE-15〕`）；③ `FreqSpec/due` + `freq.ron` 加载校验；④ `TimeWheel(4096)` + `ScheduledOp` 枚举 + 段 16C 重建（`〔R0:C-02/WHEEL-01、C-03/SAVE-16〕`）；⑤ `Budgeted/Resumable` 基础设施（固定工作量完成条件）；⑥ 周期 StateHash（50 tick）+ 无头回放（`wb_headless replay --threads 1,8`）；⑦ 暂停/倍速/单步语义表与 HUD `achieved_speed`。
+- **验收**（对应 `〔R0:C-04/GATE-03/05/09/15〕`）：同种子 2,000 刻两次哈希一致；`--threads 1` 与 `--threads 8` 哈希一致（GATE-03）；分批 1/2/5 发布哈希一致；`achieved_speed` 在高倍速如实下降；时间轮跨 10 年（4096 tick 窗口 + 溢出表）到期顺序正确、读档由 16C `ScheduledOp` 重建一致；暂停/恢复后定时器不齐发。
 
 ---
 

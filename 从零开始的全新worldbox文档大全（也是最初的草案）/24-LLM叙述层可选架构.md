@@ -64,3 +64,340 @@
 
 **默认策略**：`narrative.enabled=false`；启用后仍以「模板事件层（零 LLM）+ 按事件类型概率触发 + 每世界预算 + 熔断」运行（六层阀门见 §6.1）。
 
+## 2. 架构与数据流
+
+### 2.1 crate 边界与开关
+
+- **crate**：`wb_narrative` 是 13 个 active crate 之一（`C-03/CRATE-12`），L3，职责＝`TaskSpec` 注册表、`LLMGateway`、录制/回放、解析校验、`NarrativeScheduler`、模板 fallback；**默认 feature 关闭**；允许依赖 `wb_core`、`wb_api`、`wb_save`；**不依赖 `wb_sim` 内部、`bevy_*`；只经 `wb_api` 通道与模拟交互；不持世界锁**（〔R0:C-03/CRATE-12〕；[依据: CONTRACTS-R0.md:469]）。
+- **依赖门禁**：`wb_sim` 不得依赖 `wb_narrative`（`C-03/CRATE-15`：`cargo tree -p wb_sim` 出现 `wb_narrative` 即 FAIL）；`wb_app` / `wb_headless` 以可选 feature `narrative` 注入（〔R0:C-03/CRATE-13/14〕；[依据: CONTRACTS-R0.md:495]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:80-104,337-341]）。
+- **SystemId 与阶段**：`SystemId::NARRATIVE = 0x0084`，归属阶段 **8 Event（外部提案）**，事件驱动（`period=0`，不生成 `FreqSpec`），预算键 `BUD-EVT`，确定性说明「LLM 提案只经 `Command`/裁决；输出进段 21；不进 `world_hash`；无 LLM 时模板 fallback」（〔R0:C-02/SYS-0084〕；[依据: CONTRACTS-R0.md:250]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:362（FD-56）]）。
+- **不新增 `Phase`**：沿用 8 阶段 + `Publish` I/O 子步（〔R0:C-02/STAGE-01..08、STAGE-IO〕）；叙事输入在阶段 1 `Command` 开始处收割并裁决，叙事产出在阶段 8 之后异步产生、下一 tick 的 `Command` 收割生效（[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:1030-1037（§4.3 线程与生命周期规则）]）。
+- **双闸开关**：① 编译期 feature `narrative`；② 运行期配置 `narrative.enabled` 默认 `false`；CLI 默认 `--no-llm`，调试/回放用 `--llm-replay strict|if-miss|off|template`（与 12 §10.4 的 CLI 一致；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:556,611-616]）。
+
+### 2.2 数据流（ASCII）
+
+```text
+┌──────────────────────── wb_sim 线程（唯一写者；独占 World）─────────────────────────┐
+│ Phase 1 Command:  Drain NarrativeProposals → Adjudicator（纯函数/确定性）            │
+│   ├─ 接受：NarrativeLog.append(NarrativeRecord{source=Llm|Template|Replay})          │
+│   │        （仅展示性）或 NarrativeCmd → Command{issuer=Issuer::Narrative(id)}       │
+│   └─ 拒绝：Reject{code,field,hint} → last_rejected（≤3）回灌；写审计                   │
+│ Phase 2..7：确定性模拟（不读 LLM 文本；不等待任何 IO）                                   │
+│ Phase 8 Event: 生成 Fact → FactLog.append（段 14；进 world_hash）                       │
+│   → NarrativeTrigger（纯函数、种子化 hash01）→ 入队 NarrativeRequest → mpsc（有界）     │
+│ 发布：Publish 子步（三缓冲差量）；NarrativeLog 追加（展示用，不进 world_hash）            │
+└───────────────┬──────────────────────────────────────────────────────────────────────┘
+                │ NarrativeRequest（只读快照切片：facts、brief、world 摘要、time、预算、generation）
+                ▼
+┌────────────────────── wb_narrative 后台线程（IO，不持 World）───────────────────────┐
+│ NarrativeScheduler: 优先级队列 / 幂等键（recording_key）去重 / 配额 / 取消表(generation)   │
+│   → ContextBuilder: 观察者投影 + static brief + dynamic brief(ChronicleBrief)            │
+│                     + 最近 K 条 Fact + pending + time(tick/date/dt) + candidates + last_rejected │
+│   → LLMGateway.call_task(TaskSpec):                                                       │
+│        test_mode?   → registered test_fallback 或 TestModeUnsupported（失败封闭）          │
+│        replay?      → 查录制（recording_key）命中返回 / miss 按 ReplayPolicy                │
+│        budget.charge → 信号量 acquire → provider HTTP（timeout/abort）                      │
+│        recorder.write（JSONL）→ parse_with_repair（重试 ≤max_retries）→ schema.validate    │
+│   → 产出 NarrativeProposal{raw, body, warnings, prompt_hash, recording_key, model, source}  │
+└───────────────┬────────────────────────────────────────────────────────────────────────────┘
+                │ ProposalQueue（有界 mpsc；带 world_id + epoch；仅在下一 tick 阶段 1 收割）
+                ▼
+┌──────────────────────── wb_sim 线程 Phase 1（下一 tick）─────────────────────────────┐
+│ 过滤 generation ≠ 当前 (world_id, epoch) → 丢弃；Adjudicator 全流程（见 §4）             │
+│ 接受 → 段 21 NarrativeLog / 白名单 NarrativeCmd→Command；审计 JSONL；拒绝 → 回灌反馈        │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**线程与生命周期规则**（来源：[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:999-1037（§4.3）]；[依据: synthesis/themes/17-llm-agent-world-sim.md:88-94（共识 5）]）：
+
+1. **模拟线程永不阻塞等待 LLM**：`NarrativeRequest` 经有界 `mpsc`（默认容量 64 `[设计估算]`）发出，`NarrativeProposal` 经有界 `mpsc` 收回；只在 `Phase::Command` 收割（非阻塞 `try_recv`）。
+2. **`generation = (world_id, epoch)`**：读档、换世界、撤销、重置、联机 resync 时 `generation += 1` 并对任务表 `cancel_all()`（HTTP 层 abort）；旧结果到达直接丢弃（与 12 的 `epoch` 语义一致）。
+3. **取消表**：所有异步任务登记到可取消任务表；世界卸载/读档/实体死亡/取消外交时统一 `cancel()`；同一任务的两次调用（`DiplomacyReply` + `DiplomacyJudge`）串行编排在调度器内完成，只有最终 `NarrativeProposal` 回主线程。
+4. **无孤儿任务**：不 `detach`、不丢弃句柄；`Drop` 时取消在途请求（修 28 `MutualAction` `create_task` 不取消的缺陷，见 §10）。
+5. **多人（见 23 章（R1 进行中））**：由排序者/主机统一调用 LLM 并广播 `NarrativeRecord` 与 `Command{issuer: Issuer::Narrative}`；客户端可本地关闭显示或本地化渲染，但不回写规则、不各自计费（[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:1035]）。
+6. **回放不调用 provider**：`ReplayPolicy::Strict` 下命中录制返回 `source=Replay`；miss 即 `ReplayMiss` 错误（CI 失败）。
+
+### 2.3 Rust 结构体 / 枚举草案（本章 owner）
+
+> 类型登记：`NarrativeRecord` / `NarrativeProposal` / `ExternalInput` / `TaskSpec` 已在 02 类型登记簿 #56 登记（[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:303]）；本章新增的 `LlmTaskKind` / `NarrativeLog` / `AdjudicationResult` / `NarrativeCmd` / `Budget` / `ReplayPolicy` / `SanitizeWarning` / `NarrativeNotice` / `ChronicleBrief` 需在 02 登记簿追加行（已列 O-24-03 与 INBOX）。`Fact`/`HistoryEvent`/`EventKind` 不在此定义（见 22 章 §x（R1 进行中））。所有跨线程/入档结构只用整数、定点、稳定 ID 与 `String`/`Box<str>`；**不得**含 `f32/f64`（温度等模型参数只以十进制规范字符串存放在录制参数侧，不入世界状态）。
+
+```rust
+// wb_api / wb_narrative 公共纯类型（草案；字段语义为契约，加字段须升 schema_version）
+#[repr(u8)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum LlmTaskKind {
+    StoryExtend = 0,        // "story.extend.v1"
+    ChronicleSummary = 1,   // "chronicle.summary.v1"
+    DiplomacyReply = 2,     // "diplomacy.reply.v1"
+    DiplomacyJudge = 3,     // "diplomacy.judge.v1"
+    LoreRewrite = 4,        // "lore.rewrite.v1"
+    NameSuggest = 5,        // "name.suggest.v1"
+    PolicyPropose = 6,      // "policy.propose.v1"
+    // 7..=15 保留；新增任务须先入 TaskSpec 注册表与 schema_version
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ModelMode { Fast, Normal }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Parser { StrictJson, Json5, Text }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Frequency { OnFact(LlmTaskKind /*触发来源 kind 由配置映射*/), EveryTicks(u32), OnDemand }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NarrativeSource { Template, Llm, Replay }   // NarrativeRecord.source
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ProposalSource { Llm, TestFallback, Replay, Template }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ReplayPolicy { Strict, RecordIfMiss, Record, Template }
+
+// 段 21 记录：字段严格等于〔R0:C-03/SAVE-21〕（不加不减；扩展走 NarrativeLog 侧车）
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct NarrativeRecord {
+    pub id: NarrativeId,
+    pub task: LlmTaskKind,
+    pub tick: Tick,
+    pub locale: LocaleId,              // 内容/本地化 ID（owner 20/11），0 = 默认 zh-CN
+    pub text: String,
+    pub cited_fact_ids: Vec<EventId>,  // ≤4；必须 ⊆ 输入 fact_ids
+    pub prompt_hash: [u8; 32],         // blake3(rendered_prompt)
+    pub model: String,                 // 生成模型 ID；模板/回放时可为 "template"/原模型
+    pub source: NarrativeSource,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Bullet { pub text: String, pub source_event_ids: Vec<EventId> } // ≤3 个事件
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ChronicleBrief {
+    pub realm: RealmId,
+    pub from_tick: Tick,
+    pub to_tick: Tick,
+    pub bullets: Vec<Bullet>,          // 3..=5
+    pub updated_by: NarrativeSource,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum BreakerReason { BudgetExhausted, KeyInvalid, ProviderUnavailable, ReplayMiss }
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum NarrativeNotice {
+    BudgetExhausted { tick: Tick, calls_used: u32, tokens_used: u32 },
+    KeyInvalid { tick: Tick },
+    ProviderUnavailable { tick: Tick, retries: u8 },
+    ReplayMiss { tick: Tick, task: LlmTaskKind },
+    ParseFailedFinal { tick: Tick, task: LlmTaskKind },
+    QueueFull { tick: Tick, task: LlmTaskKind },
+    EffectsDisabled { tick: Tick },
+}
+
+// 段 21 内容（records 行严格按 R0；briefs/meta 为本段侧车子记录，见 O-24-03）
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct NarrativeLog {
+    pub schema_version: u32,
+    pub records: Vec<NarrativeRecord>,     // append-only，按 NarrativeId 升序
+    pub briefs: Vec<ChronicleBrief>,       // 每政权至多一条，增量合并
+    pub meta: NarrativeMeta,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct NarrativeMeta {
+    pub schema_version: u32,
+    pub test_mode: bool,                   // 单局字段，随存档保存与恢复
+    pub effects_enabled: bool,             // 默认 false（展示性 only）
+    pub budget: Budget,
+    pub notices: Vec<NarrativeNotice>,     // 最近 N 条（默认 16），仅展示/审计，不入 world_hash
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Budget {
+    pub max_calls: u32,                    // 默认 400 / 预算窗口
+    pub max_tokens: u32,                   // 默认 300_000 / 预算窗口
+    pub max_cost_micros: Option<u64>,      // 可选硬上限（微美元）
+    pub calls_used: u32,
+    pub tokens_used: u32,
+    pub cost_micros_used: u64,
+    pub window_anchor_tick: Tick,          // 预算窗口起算 tick（见 O-24-12）
+    pub breaker: Option<BreakerReason>,    // Some = 熔断 OPEN
+}
+
+// 提案（LLM 输出经解析/归一后；不含任何世界写权限）
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct NarrativeProposal {
+    pub schema_version: u32,
+    pub world_id: WorldId,
+    pub epoch: u64,                        // 与 world_id 组成 generation
+    pub tick: Tick,
+    pub task: LlmTaskKind,
+    pub model: String,
+    pub prompt_hash: [u8; 32],
+    pub recording_key: [u8; 32],
+    pub raw: String,                       // 截断保存 ≤2 KiB（审计/诊断）
+    pub body: serde_json::Value,           // canonical JSON；数值只允许整数/Q12 文本
+    pub warnings: Vec<SanitizeWarning>,
+    pub source: ProposalSource,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct AdjudicationResult {
+    pub accepted: Vec<NarrativeAction>,
+    pub rejected: Vec<Reject>,
+    pub warnings: Vec<SanitizeWarning>,
+    pub feedback: Vec<RejectHint>,         // ≤3 条，回灌 last_rejected
+    pub accepted_source: ProposalSource,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum NarrativeAction {
+    AppendRecord(NarrativeRecord),
+    UpsertBrief(ChronicleBrief),
+    EnqueueCmd(NarrativeCmd),              // 转为 Command{issuer: Issuer::Narrative(id)}
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Reject { pub code: RejectCode, pub field: &'static str }
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct RejectHint { pub task: LlmTaskKind, pub code: RejectCode, pub hint: &'static str }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RejectCode {
+    SchemaInvalid, NotInCandidates, EntityMissing, TargetDead, OnCooldown,
+    OutOfRange, CitedFactNotAllowed, EnumMismatch, EffectsDisabled,
+    Cooldown, QuotaExceeded, StaleGeneration, UnsupportedTask,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum SanitizeWarning {
+    Clamped { field: &'static str, from: i64, to: i64 },
+    Rounded { field: &'static str, from: &'static str, to: i64 },
+    Inherited { field: &'static str },
+    UnknownKey { key: String },
+    AddedKey { key: String },
+    RemovedKey { key: String },
+    TypeCoerced { field: &'static str, to: &'static str },
+    AliasNormalized { from: String, to: String },
+}
+
+// 白名单叙事命令（挂在 12 §5.3 的 CommandKind::Narrative(NarrativeCmd) 下；默认只允许展示性变体）
+#[repr(u16)]
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum NarrativeCmd {
+    DiplomacyReplyDelivered { from: RealmId, to: RealmId, record: NarrativeId }, // 展示性：仅记“已送达”
+    MarkFactNotable { fact: EventId, bump: u8 },                               // 展示/重要性：bump ≤ 8
+    DiplomacyAgreement {                                                       // 效果性：effects_enabled=true 才可用
+        a: RealmId, b: RealmId, agreement: AgreementKind, // AgreementKind owner 08
+        relation_delta: i16, economy_delta_q12: i32, source_fact: EventId,
+    },
+    PolicyIntent {                                                             // 效果性：effects_enabled=true 才可用
+        realm: RealmId, action: PolicyActionId, params: SmallVec<[u32; 4]>, source_fact: EventId,
+    },
+}
+
+// 段 22 记录：字段严格等于〔R0:C-03/SAVE-22〕
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ExternalInput {
+    pub seq: u64,                          // 与 Command 共用 seq 命名空间
+    pub tick: Tick,
+    pub kind: ExternalInputKind,           // Llm | Manual | Patch
+    pub prompt_hash: [u8; 32],
+    pub body: Vec<u8>,                     // canonical JSON bytes: {task, recording_key, parsed, source}
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ExternalInputKind { Llm, Manual, Patch }
+
+// 任务注册表条目（单一数据源；由 RON 加载为常量表，见 §3.1）
+#[derive(Clone)]
+pub struct TaskSpec {
+    pub kind: LlmTaskKind,
+    pub task_name: &'static str,
+    pub mode: ModelMode,
+    pub template_id: TemplateId,
+    pub schema_id: SchemaId,
+    pub schema_version: u32,
+    pub parser: Parser,
+    pub max_retries: u8,                   // 解析重试；默认 2
+    pub timeout_ms: u32,                   // 默认 20_000
+    pub max_tokens: u32,
+    pub concurrency: u8,                   // 单任务并发上限，受全局信号量约束
+    pub frequency: Frequency,
+    pub context_budget_tokens: u16,
+    pub daily_cap: u16,                    // 每预算窗口每任务上限；0 = 仅受全局预算约束
+    pub priority: u8,                      // 越大越优先；见 §6.3
+    pub template_fallback: fn(&NarrativeContext) -> TemplateOutput, // 必有
+    pub test_fallback: Option<fn(&NarrativeContext) -> RawResponse>, // None = test_mode 失败封闭
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct NarrativeContext {
+    pub world_id: WorldId,
+    pub tick: Tick,
+    pub locale: LocaleId,
+    // 只读快照切片（Canonical 序列化见 §5.2）；不含渲染帧/绝对路径/主机名/时间戳
+    pub static_brief: String,
+    pub dynamic_brief: Vec<Bullet>,
+    pub recent_facts: Vec<FactRef>,        // ≤K（默认 8）
+    pub pending: Vec<PendingRef>,          // ≤M（默认 4）
+    pub candidates: Option<CandidateSet>,
+    pub last_rejected: Vec<RejectHint>,    // ≤3
+    pub observer: Option<ObserverKey>,     // 观察者投影键（见 §4.3）
+}
+```
+
+**各任务 payload 字段与约束（摘要；完整 JSON Schema 见同目录 fusion-notes §2）**（[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:1094-1104（§4.4 各任务 schema 约束）]）：
+
+| 任务 | 必填字段 | 约束（解析层 + 裁决层） | 业务校验（Adjudicator） |
+|---|---|---|---|
+| `StoryExtend` | `text` | `text ≤ 280` 字符；`locale` 枚举；`cited_fact_ids` 数组 ≤4 | `cited_fact_ids ⊆ 输入 fact_ids`；专名须在输入事实/候选名表中（否则 warning，可配为拒绝）；纯展示 |
+| `ChronicleSummary` | `bullets` | 3–5 条；每条 `{text ≤ 60 字符, source_event_ids ≤ 3}` | 每条 `source_event_ids ⊆ 输入事件`；不生成新事实；失败保留旧 brief |
+| `DiplomacyReply` | `reply`（可流式） | `≤ 400` 字符；按外交对象语言/语气 | 仅展示；**不当裁判** |
+| `DiplomacyJudge` | `agreement_reached: bool`、`agreement_type: enum`、`summary`、`relation_delta`、`economy_delta`、`domestic_events[]` | `relation_delta ∈ [-10, 20]`；`economy_delta ∈ [-0.02, 0.03]`（Q12 `[-82, 123]`）；`domestic_events ≤ 1`；枚举来自代码常量 | 世界校验（双方存在/未亡国/条约不冲突）；引擎层二次 clamp；仅白名单字段；枚举与 08 章共用同一 `const` |
+| `LoreRewrite` | `items[]`（与输入 chunk 等长、ID 精确匹配） | `name ≤ 40`、`desc ≤ 260`；禁机制词表（"攻击力/防御/加成/%/数值/系统"等）；去重 | 长度/数量/ID 集合相等/禁用词/去重；失败逐块 fallback；结果写本局数据副本 |
+| `NameSuggest` | `name`、`reason` | 长度/字符集/禁用词；语言音系（`name_bases.ron`） | 重名检测；候选集或音系规则；确定性风格哈希只作提示 |
+| `PolicyPropose` | `action: enum`、`params{...}`、`thinking` | 动作 ∈ 给定动作集；参数值只能取 `params` 候选中的稳定 ID（每次候选 ≤20，分页） | 动作 ∈ 候选；`can_start` 二次校验；每实体/每政权冷却；失败写 `last_rejected`（≤3） |
+
+**触发概率与种子化判定**（`P10`，[依据: synthesis/themes/17-llm-agent-world-sim.md:488-498（P10）]）：`StoryExtend` 只对 `Fact.is_major == true` 或 `kind` 在触发表内的 `Fact` 生成请求；`p_permille` 默认 `combat=400, relationship=600, social=80`（千分比；可配；`[设计估算]` 来源 28 的 0.4/0.6/0.08）；判定 `stream(world_seed, SystemId::NARRATIVE, fact.id.0, fact.tick, SALT_NARRATIVE_TRIGGER).next_u64() % 1000 < p_permille`；**回放时不再掷骰决定是否生成**（由 `ExternalInput` 与录制决定）。
+
+```rust
+// Phase 1：收割叙事提案（模拟线程，非阻塞；不 await）
+pub fn harvest_narrative_proposals(sim: &mut Sim, inbox: &mut ProposalReceiver, tick: Tick) {
+    let gen = Generation { world_id: sim.world_id, epoch: sim.epoch };
+    while let Ok(p) = inbox.try_recv() {
+        if Generation { world_id: p.world_id, epoch: p.epoch } != gen { audit.stale_generation(&p); continue; }
+        let view = sim.snapshot_view_for(p.tick);                  // 只读快照（与 12 截止点一致）
+        let res = Adjudicator::new(&sim.task_registry, &sim.narrative_cfg, &view)
+            .adjudicate(&p, tick);                                  // 纯函数、可单测、无 IO
+        for act in res.accepted {
+            match act {
+                NarrativeAction::AppendRecord(rec) => sim.narrative_log.append(rec), // 唯一写入点
+                NarrativeAction::UpsertBrief(b) => sim.narrative_log.upsert_brief(b),
+                NarrativeAction::EnqueueCmd(cmd) => sim.cmd_queue.push(Command {
+                    seq: sim.next_seq(), commit_tick: tick,
+                    issuer: Issuer::Narrative(p.recording_key_to_id()), // NarrativeId（稳定）
+                    kind: CommandKind::Narrative(cmd),
+                }),
+            }
+        }
+        sim.narrative_log.meta.last_rejected = res.feedback;        // ≤3，注入下一轮上下文
+        audit.record_llm_call(&p, &res);                            // LLM_CALL JSONL
+    }
+}
+
+// Phase 8：由 Fact 决定“是否请求叙事”（种子化、纯函数）
+pub fn on_fact_slice(sim: &Sim, facts: &[FactRef], out: &mut RequestSender) {
+    if !sim.narrative_cfg.enabled { return; }                       // 默认关闭 → 模板层另由 22 驱动
+    for f in facts {
+        let p = sim.narrative_cfg.story_prob_permille[f.kind];
+        let h = stream(sim.world_seed, SystemId::NARRATIVE, f.id.0, f.tick, SALT_NARRATIVE_TRIGGER)
+                    .next_u64() % 1000;
+        if f.is_major && h < p as u64 {
+            out.try_send(NarrativeRequest::Story { fact_ids: vec![f.id], tick: f.tick,
+                generation: Generation { world_id: sim.world_id, epoch: sim.epoch } });
+        }
+    }
+}
+```
+

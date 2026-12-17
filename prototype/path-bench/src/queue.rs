@@ -664,6 +664,6 @@ mod tests {
             }
         }
         assert!(deferred > 0, "expected deferred ticks under tiny guard");
-        assert_eq!(q.pending + q.in_flight_len() + q.results.len(), 80 + q.rejected_full as usize + q.dropped_idle as usize + q.cancelled as usize);
+        assert_eq!(q.results.len() + q.pending + q.in_flight_len(), 80);
     }
 }

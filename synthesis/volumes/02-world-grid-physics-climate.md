@@ -21,11 +21,11 @@
 
 ## 执行摘要（≤800 字）
 
-本册回答“世界底层如何被表示、生成、改造与演化”。一句话结论：**1024² 方形瓦片 + 32×32 区块；16 B 热层 `TerrainBase` + 稀疏暖层（`EcoDynamic` 64×64、`ElemChunk` 32×32）；生成期一次求解的固定步表管线（冻结子种子）+ 轻物理气候 + 数据表群系 + 优先填洼与高程降序汇流；运行期只读 + 慢弛豫 + 有界 `rehydro`；元胞物理只做稀疏元素覆盖层；CPU 权威、GPU 仅视觉。**
+本册回答“世界底层如何被表示、生成、改造与演化”。一句话结论：**1024² 方形瓦片 + 32×32 区块；16 B 热层 `TerrainBase` + 稀疏暖层（`EcoDynamic` 64×64、`ElemChunk` 32×32）+ 冷层/派生；生成期一次求解的固定步表管线（冻结子种子）+ 轻物理气候 + 数据表群系 + 优先填洼与汇流；运行期只读 + 慢弛豫 + 有界 `rehydro`；元胞物理只做稀疏元素覆盖层；CPU 权威、GPU 仅视觉。** 契约一律以 `CONTRACTS-R0.md` v0.2 为唯一权威（引用写 `〔R0:…〕`，`DECISIONS-BASELINE §4` 仅索引）。
 
-关键约定全部沿用主进程已裁决项：① A-01/D-01 的 16 B 热层注册表（12 字段含 `resource`；`state` 为火/冰唯一权威，`flags` 去火/冰位；`recover/grazed` 入暖层；`shadow/river_flow` 派生不入热层；`flow_dir` 低 5 位流量等级、`level=0` 即无下游，禁用 `8<<5` 溢出写法）；② A-02 稀疏元素覆盖层（4 B/格 × 活跃 32×32 块 = 4 KiB/块，1024² 全活跃最坏 4 MiB、典型 < 0.2 MiB，火/水仍以 `Burns`/`water` 为权威）；③ A-03 尺度换算 `p = v(m/s)/40`（水 2 m/s→1/20、熔岩 0.5 m/s→1/80、烟 3 m/s→1/13）；④ D-02 确定性 L1 同构建同平台逐字节一致（硬门禁）、L2 跨平台/跨构建、L3 全定点仅热点；⑤ D-07 群系“后者覆盖”事实（songs-of-foss 有序表最后匹配生效、`rocky-wasteland` 必须首位）与自研显式 `priority` + 命中即 `break` + 兜底；⑥ D-08 轻物理 + 数据表（26 无雨影、05 温室量纲错 10⁹、02 无风带/洋流）；⑦ D-10 性能数字以 `PERF_BUDGET.md` v1.0（2026-12-17，EV-P01…EV-P16）为唯一来源：1024² 全图 CA 1.79 ms/tick（EV-P01）、2048² 7.74 ms/tick（EV-P02，占 8 ms 整步预算 96%）、脏块跳过 0.08–0.98 ms（EV-P03/P04）、8 线程 4.65–5.25×（EV-P05），均带 `【原型实测·开发机】` 戳与硬件/负载注记（约 50% 背景负载，待空闲机复测）。
+关键口径：① 〔R0:C-01〕16 B 热层 12 字段零填充（`biome 0`、`resource 1`、`elev 2–3`、…、`owner 12–15`），`state` 为火/冰唯一权威（`state[1:0]` 火、`[3:2]` 冰、`[7:4]` 演替 `stage`），`flags` 去火/冰位，`flow_dir` 低 5 位河流等级（`level=0` 无下游、方向清零），`shadow`/`river_flow` 派生；② 〔R0:C-01/W-02〕`ElemChunk` 4.125 B/格（4 B 持久 `kind/aux/temp_cx10` + 128 B 瞬态 `moved`，无 `present`），活跃 32×32 块稀疏分配，火/水仍以 `Burns`/`water` 为权威；③ A-03 尺度换算 `p = v(m/s)/40`；④ 〔R0:C-04/GATE-03〕L1 同构建/平台/种子/命令/线程数逐字节一致（1T vs 8T 同哈希为门禁子项），L2 跨平台生成，L3 全定点仅热点；⑤ D-07/M-02 群系“后者覆盖”（`priority` 升序、兜底 `rocky-wasteland`/`meadow` 置首 `priority=0`、命中继续、后匹配覆盖前者；校验可达性/唯一 priority/遮蔽报告）；⑥ D-08 轻物理 + 数据表（26 无雨影、05 温室量纲错 10⁹、02 无风带/洋流）；⑦ 〔R0-DEC-09〕预算 1024² 常规 2.32 ms / 峰值 4.00 ms：2a 0.30/0.60、2b 0.25/0.50（合 0.55/1.10，旧 PB 九行 deprecated）、Planning 峰值 0.80=4u 0.30+4p 0.50（常规 0.50=0.20+0.30）、PathQueue 1.0 ms 为峰值上限/硬守卫；实测 1024² 全图 CA 1.79 ms/tick（EV-P01）、脏块 0.080–0.982 ms、8 线程 4.65–5.25×（EV-P05），带 `【原型实测·开发机】` 戳。
 
-首要动作：冻结字段注册表与 `size_of` 断言；落盘 `worldgen.ron / climate.ron / biomes.ron / ecology.ron / gridphysics.ron / reactions.ron`；实现固定步表管线与阶段热图/金值；统一 `sweep_line` 与 `WorldMap::edit + rehydro`；实现稀疏元素层与活跃块固定工作量预算；渲染/覆盖层只读快照。8 条开放项见 §11，其中网格物理预算（13 章 `environment` 0.30 ms 未含 2b）、粗格空气场分辨率与 `state` 高 4 位用途需主进程裁决。
+首要动作：按 R0 v0.2 落 `TerrainBase`/`ElemChunk` 与 `SystemId`；落盘 `worldgen.ron / climate.ron / biomes.ron / ecology.ron / gridphysics.ron / reactions.ron`；实现 17 步管线与阶段热图/金值；统一 `sweep_line` 与 `WorldMap::edit + rehydro`；实现稀疏元素层与固定工作量预算；渲染/覆盖层只读快照。遗留 6 项（实测缺口与参数）见 §11，无阻塞性开放冲突。
 
 ## 1. 全局约束：常量、每格注册表与确定性口径
 

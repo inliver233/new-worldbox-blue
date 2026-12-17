@@ -89,7 +89,7 @@ pub enum CmdKind {
     Ignite { x: i16, y: i16 },
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HashEntry {
     pub tick: u64,
     pub hash: u64,
@@ -628,4 +628,40 @@ fn find_fire_site(world: &World, cx: i16, cy: i16, site: Option<(i16, i16)>) -> 
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn short_run_is_deterministic_and_respects_count_budgets() {
+        let mut a = Sim::new(135, 128, 96, 120, true);
+        let mut b = Sim::new(135, 128, 96, 120, true);
+        assert_eq!(a.ents.alive_count(), 120);
+        for t in 1..=150u64 {
+            let ra = a.step(t);
+            let rb = b.step(t);
+            assert_eq!(ra.counters.stats_alive, rb.counters.stats_alive, "tick {t} alive 不一致");
+            assert_eq!(ra.counters.hash_computed, rb.counters.hash_computed);
+        }
+        assert_eq!(a.hash_log, b.hash_log, "同种子同输入 StateHash 序列必须一致");
+        assert_eq!(a.hash_log.len(), 4, "tick 0/50/100/150 共 4 个哈希");
+        assert_eq!(a.stats.births_total, b.stats.births_total);
+        assert_eq!(a.stats.deaths_total, b.stats.deaths_total);
+        assert_eq!(a.stats.jobs_completed, b.stats.jobs_completed);
+        assert!(a.ents.alive_count() > 0);
+        for i in 0..STAGE_COUNT {
+            let bs = a.budget_stats[i];
+            assert!(bs.max_used <= bs.limit, "阶段 {i} 预算 max_used {} > limit {}", bs.max_used, bs.limit);
+            assert_eq!(bs.ticks, 150);
+        }
+        // 不同种子应产生不同初始/最终哈希
+        let mut c = Sim::new(136, 128, 96, 120, true);
+        for t in 1..=150u64 {
+            let _ = c.step(t);
+        }
+        assert_ne!(a.hash_log[0].hash, c.hash_log[0].hash);
+        assert_ne!(a.hash_log.last().unwrap().hash, c.hash_log.last().unwrap().hash);
+    }
 }

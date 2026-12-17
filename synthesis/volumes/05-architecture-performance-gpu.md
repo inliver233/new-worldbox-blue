@@ -346,19 +346,28 @@ pub fn advance(sim: &mut Sim, wall_ms: u32, cmds: &[TimedCmd]) -> AdvanceReport 
 
 ### 4.2 分频注册表与哈希错峰
 
-周期与相位必须是 `(SystemId, tick, id)` 的纯函数，集中在 `wb_data/frequencies.ron`，**禁止在代码里散落 `if tick % 8 == 0`**（解决 baseline C-11）。初始注册表（研究稿 §1.3；专题 13 §5）：
+周期与相位必须是 `(SystemId, tick, id)` 的纯函数，集中在 `wb_data` 的 `freq.ron`（由 `wb_data` 解析，〔R0:C-02/FREQ、SYNC〕），**禁止在代码里散落 `if tick % 8 == 0`**（解决 baseline C-11）。`SystemId` 全表 74 行见 〔R0:C-02/SYS-*〕；周期只取冻结允许表 1/2/3/4/8/10/16/40/50/100/400（事件驱动 `period=0`，仅视图 25 帧），`phase_in_step` 只取 1..=8。要点摘录（默认周期/错峰，以 R0 总表与 `freq.ron` 为准）：
 
-| 系统 | 周期（tick） | 错峰方式 | 落在阶段 | 依据 |
-|---|---:|---|---|---|
-| 移动、火、水、战斗结算 | 1 | — | 2/6 | 草案 13 §5 |
-| 感知（按物种 `think_rate`） | 2–4 | `Hash`（稳定 ID） | 3 | `06-rim-rs:.../sim.rs:1356`；`hash.rs:8-39` |
-| 生态（进食/繁殖/生长） | 4 | `IdMod`（`chunk_index`） | 7 | 与环境积分同步 |
-| 家庭（需求/婚配/生育/照护） | 8 | `IdMod`（`household_id`） | 7 | 前作 8 步轮询 |
-| 聚落（库存/工单/派工/贸易） | 16 | `IdMod`（`settlement_id`） | 7 | 批评：16 刻摊销 |
-| 政权（外交/战争/科技/忠诚） | 40 | `IdMod`（`realm_id`） | 7 | 0.1 年；`17-project-alice:.../system_state.cpp:5274-5413` |
-| rtsim 层（离屏聚落/商队/流言） | 10 | `Hash`（`(seed+tick)%10` 范式） | 7 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` |
-| 环境积分点（非活跃块） | 8 | `IdMod`（chunk 坐标错相） | 2 | 草案 13 §4.2 |
-| 统计面板/编年史汇总 | 25 帧 | — | 仅视图 | 不进模拟 |
+| SystemId（〔R0:C-02/SYS-*〕） | 周期（tick）/错峰 | 落在阶段 | 依据/说明 |
+|---|---|---|---|
+| `FIRE` 0x0010、`WATER` 0x0011、`ELEM` 0x0012、`AIR` 0x0013、`HEAT` 0x0014 | 1（`ELEM/AIR/HEAT` 活跃块；全图低频 4） | 2（2a/2b） | 火/水 2a；元素与粗格空气/热 2b |
+| `CLIMATE` 0x0017、`SEASON` 0x0074 | 100 / 全局 phase=0 | 2（2a）/7 | 季=100 tick；`CLIMATE` 季节边界只在 100 tick |
+| `INTEGRATE` 0x0018 | 8 / 按块坐标错相（Hash） | 2（2a） | 非活跃块闭合积分；切换回精算前 `catch_up` |
+| `WIND` 0x008B、`WEATHER` 0x0015 | 8 / Hash；40（全球态重抽与格效果） | 2（2a） | 风场只写天气/风场，不写 `temp` 基准 |
+| `PERCEPTION` 0x0020、`COMMUNICATION` 0x0021 | 2–4 / Hash（按物种 `think_rate`）；4 / Hash | 3 | `06-rim-rs:.../sim.rs:1356`；`hash.rs:8-39` |
+| `PLANNING` 0x0030、`STEER` 0x0031、`PATH` 0x0032、`JOB_CLAIM` 0x0034 | 1–4 / Hash；1–2 / Hash；1 / 分帧；4 / IdMod | 4 | `PATH` 每请求单片 64 扩展；`HTN` 仅关键个体 ≤128/tick |
+| `MOVE` 0x0050、`CUSTODY` 0x0051、`COMBAT` 0x0052、`JOB_EXEC` 0x0053、`DEFERRED` 0x0054 | 1 | 6 | `COMBAT` 含战斗结算/死亡；`WAR` 在 7 |
+| `ECOLOGY` 0x0060、`VEGETATION` 0x0061、`GRAZE` 0x0062 | 4 / IdMod(chunk/entity)；10 / IdMod(活跃块) | 7 | 进食/繁殖/生长/演替；植被再生/采食压力 |
+| `NEEDS` 0x0063、`MOOD` 0x0093 | 4 / IdMod；8 / IdMod(person_id) | 7 | 需求与情绪分工 |
+| `FAMILY` 0x0064、`REPRO` 0x0094、`RELATION` 0x0092 | 8 / IdMod(household_id)；40；40 | 7 | 需求/婚配/生育/照护；关系边漂移 |
+| `SETTLEMENT` 0x0065、`JOB_CYCLE` 0x0066、`TRADE` 0x0067、`TERRITORY` 0x006C | 16 / IdMod(settlement_id) | 7 | 库存/工单/派工/贸易；`owner`/`settlement_owner` 更新 |
+| `ECONOMY` 0x0068、`REALM` 0x0069、`DIPLOMACY` 0x006A、`WAR` 0x006B、`CULTURE` 0x006D、`FAITH` 0x006E、`TREATY` 0x006F、`REALM_JOIN` 0x0070、`TAX` 0x0071 | 40 / IdMod(realm 或 settlement) | 7 | 0.1 年；`17-project-alice:.../system_state.cpp:5274-5413` |
+| `RTSIM` 0x0072、`RUMOR` 0x008F | 10 / Hash（`(seed+tick)%10` 范式） | 7 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` |
+| `LIFE_EVENT` 0x0073、`MIGRATION` 0x0077 | 100 / 事件/季节；Hash(聚落) | 7 | 人生事件/迁徙 |
+| `YEAR_LEDGER` 0x0075、`EVO` 0x0076 | 400 / 全局 phase=0；400（可选，默认关） | 7 | `SYSTEM_YEAR_LEDGER`；`EVO` 关闭仍保留条目 `enabled=false` |
+| `AUTO_SAVE` 0x0078、`EVENT` 0x0080、`HASH` 0x0086、`PUBLISH` 0x0088 | 固定游戏时间 400（时间轮）；1；50；1 | 8（I/O 子步） | 自动存档不得按墙钟；`HASH` 每 50 tick |
+| `STATS` 0x0085、`DIAGNOSTIC` 0x008A | 25 帧 / 事件驱动 | 仅视图 | 不进模拟、不进 `world_hash` |
+| `WORLDGEN` 0x0001、`CONTENT_GEN` 0x0090 | 生成期一次 / 生成期 | 非 tick | 结果固化入数据表并进 `content_hash` |
 
 ```rust
 #[inline]
@@ -378,12 +387,12 @@ pub fn due(spec: &FreqSpec, tick: u64, id: u64, seed: u64) -> bool {
 
 ### 4.3 时间轮：所有延迟工作收敛为可序列化数据
 
-冷却、超时、消息过期、生长事件、自动存档、场景定时统一进按到期 tick 分桶的时间轮：桶数取 2 的幂（建议 1024 tick，覆盖 1× 下 ≥100 秒；2048 亦可），超出窗口的进 `BTreeMap<u64, Vec<TimedCmd>>` 溢出表；每 tick 在阶段 1 弹出 `(due, seq)` 排序后的到期项，保证确定顺序（研究稿 §1.3；专题 05 §P3）。
+冷却、超时、消息过期、生长事件、自动存档、场景定时统一进按到期 tick 分桶的时间轮：**固定 `WHEEL_BUCKETS = 4096`**（2 的幂；1 桶＝1 tick，覆盖 4096 tick＝10.24 游戏年；〔R0:C-02/WHEEL-01〕、〔R0:R0-DEC-11〕），超出窗口的进溢出表 `BTreeMap<u64, Vec<ScheduledOp>>`（或最小堆）随 `now` 推进迁回；桶内按 `(due_tick, category, serial)` 全序；到期项在阶段 1 `Command` 的 `pop_due` 取出（〔R0:C-02/STAGE-01〕）。
 
 ```rust
-pub const WHEEL_BUCKETS: usize = 1024;           // 2^10；400 tick/年 → 2.56 年跨度，超出进 overflow
-pub struct TimeWheel { buckets: Vec<Vec<TimedCmd>>, overflow: BTreeMap<u64, Vec<TimedCmd>>, next_id: u64 }
-pub struct TimedCmd { pub due: Tick, pub seq: u64, pub kind: TimedKind }
+pub const WHEEL_BUCKETS: usize = 4096;           // 2^12；1 桶=1 tick，4096 tick=10.24 游戏年；超出进 overflow
+pub struct TimeWheel { buckets: Vec<Vec<ScheduledOp>>, overflow: BTreeMap<u64, Vec<ScheduledOp>>, next_serial: u64 }
+pub struct ScheduledOp { pub due_tick: u64, pub category: u8, pub serial: u64, pub kind: TimedKind }
 pub enum TimedKind {
     JobTimeout { job: JobId }, CooldownEnd { entity: PermId, what: CooldownKind },
     MessageExpire { msg: u64 }, RetryPath { entity: PermId, req: u64 },
@@ -391,7 +400,7 @@ pub enum TimedKind {
 }
 ```
 
-纪律：① **自动存档必须排进固定世界钟的时间轮**，禁止按墙钟/帧率触发；② 桶宽/回绕周期与 `next_id` 入存档；③ 取消/合并用 `CmdId` 代号（旧代号不匹配即忽略；参照 `13-widelands:src/economy/economy.cc:1370-1375`）；④ 过期/迟到命令顺延而非丢弃（`13-widelands:src/logic/game.cc:850-868`）；⑤ 不要自研“全局 priority_queue”当唯一队列（Widelands 注释记录其在大对局成瓶颈，`13-widelands:src/commands/cmd_queue.h:28-46`、`:30-46`）；⑥ 周期定时用绝对时间戳 `NextUpdate += Interval` + 暂停偏移（`15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:433-505`），不累加 frameTime；⑦ 禁止 `sleep` 协程表达延迟后果（无法存档/倍速）。
+纪律：① **自动存档必须排进固定世界钟的时间轮**（`AUTO_SAVE`，默认每 400 tick），禁止按墙钟/帧率触发；② **时间轮桶数组不单独存档**：读档后由存档段 16C 的 `ScheduledOp` 列表按 `due_tick % 4096` 重建，`serial` 单调并入档；`WHEEL_BUCKETS` 变更须走契约变更并升 `data_hash`（〔R0:C-02/WHEEL-01〕、〔R0:C-03/SAVE-16〕）；③ 取消/合并用 `CmdId` 代号（旧代号不匹配即忽略；参照 `13-widelands:src/economy/economy.cc:1370-1375`）；④ 过期/迟到命令顺延而非丢弃（`13-widelands:src/logic/game.cc:850-868`）；⑤ 不要自研“全局 priority_queue”当唯一队列（Widelands 注释记录其在大对局成瓶颈，`13-widelands:src/commands/cmd_queue.h:28-46`、`:30-46`）；⑥ 周期定时用绝对时间戳 `NextUpdate += Interval` + 暂停偏移（`15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:433-505`），不累加 frameTime；⑦ 禁止 `sleep` 协程表达延迟后果（无法存档/倍速）。
 
 ### 4.4 跨帧可续状态机：工作量预算而非墙钟
 
@@ -421,12 +430,17 @@ fn flow_poll(f: &mut FlowBuild, budget: u32) -> FlowResult {
     }
     FlowResult::Pending                               // 下 tick 从 f.heap 续跑；完成前读旧只读副本
 }
-// 每 tick 固定调度：256 个路径请求、单请求 512 扩展（硬上限 2048）、流场每 tick 4096 节点、活跃块 ≤64
-const PATH_REQ_PER_TICK: usize = 256;
-const ASTAR_EXPANSIONS_PER_REQ: u32 = 512;
+// 每 tick 调度（R0 C-04/BUD-PATH、C-02/SYS-0032/8E）：PathQueue 1.0 ms 峰值上限/硬守卫；
+// 常规摊销 0.20–0.40 ms；单请求单片 64 扩展；A* 384/2048 预算口径见 09 章；
+// MAX_PENDING_REQUESTS=4096；流场缓存 ≤8 场，按 1 ms/tick 分片（1.96 ms → 2–3 帧）
+const PATH_SLICE_EXPANSIONS: u32 = 64;           // 每请求单片扩展数
+const MAX_PENDING_REQUESTS: usize = 4096;        // 挂起上限；超限拒绝低优先级并记 path_backlog
+const ASTAR_BUDGET_DEFAULT: u32 = 384;           // 短途本地 A*（超限 -> Unknown，可重试）
+const ASTAR_BUDGET_HARD: u32 = 2048;             // 硬上限
+const FLOW_CACHE_CAP: usize = 8;                 // 流场缓存场数（R-SA §4.9）
 ```
 
-参数起点（研究稿 §5.4/§P4；草案 13 §1.4；**均为初始设计值【设计】，待 `wb_headless bench` 修订**）：默认档路径请求 256/tick、单请求 A* 扩展 512（硬上限 2,048，超限返回 `Unknown` 并可带冷却重试，失败率目标 ≤5%）、流场 4,096 节点/tick、活跃块 ≤64；规划阶段 0.80 ms 内路径 ≤0.50 ms、效用/规则求值 ≤0.30 ms。实测支持：`prototype-results` 中 256² A* 短距（8–32 格）median 8.6 µs / p95 27.8 µs、扩展 P50/P95=72/220、超 384 仅 0.5%；长距（约 150 格）median 381 µs、中位扩展 2525，944/1000 超 384（【实测·sim-core】[依据: `prototype-results.md`]）——**384 预算只适合短途本地 A*；长途必须走流场或分区粗图**。流场 256² 单次建场 1.96 ms（p95 2.40），回溯 0.5–0.8 µs/次；盈亏平衡：1 次建场 ≈ 5 次长距 A* ≈ 230 次短 A*，同一目标缓存窗内 ≥5 次查询即用流场（同上）。这些属于专题 03/07 的算法细节，本册只借用其“固定工作量预算”形态。
+参数起点（〔R0:C-04/BUD-PATH、STG-4U/4P、DEG-03/04、GATE-08〕；〔R0:R0-DEC-09〕）：**PathQueue `path_ms_p95 ≤ 1.0 ms` 为峰值上限/硬守卫**（>1.0 ms 熔断本 tick 新请求、只续在途、按优先级抢占，不产生非法步）；路径常规按 **0.20–0.40 ms** 摊销（规划常规 0.50＝4u 0.20＋4p 0.30）；规划峰值 **0.80＝4u 0.30＋4p 0.50**；每请求单片 64 扩展；`MAX_PENDING_REQUESTS=4096`；`A* 384/2048`；流场缓存 ≤8 场；规划阶段每 tick 评估次数上限（如 20k 次/tick，超限低优先级 deferred 且可见）；2b 活跃元素格 ≤64,000/tick、活跃粗格单元 ≤16,000/tick（1024²；2048² 为 128k/32k）【设计/推算，待实测 GAP-P15】。实测支持：`prototype-results`/EV-P10 中 256² A* 短距（8–32 格）median 8.6 µs / p95 27.8 µs、扩展 P50/P95=72/220、超 384 仅 0.5%；EV-P11 长距（约 150 格）median 381 µs、中位扩展 2525，944/1000 超 384（【原型实测·开发机】`[原型未迁移]`）——**384 预算只适合短途本地 A*；长途必须走流场或分区粗图**。EV-P12 流场 256² 单次建场 1.96 ms（p95 2.40），回溯 0.5–0.8 µs/次，1 ms/tick 分片需 2–3 帧；盈亏平衡：1 次建场 ≈ 5 次长距 A* ≈ 230 次短 A*，同一目标缓存窗内 ≥5 次查询即用流场（同上）。这些属于专题 03/09 的算法细节，本册只借用其“固定工作量预算”形态。
 
 **工作量的两层**：① **逻辑预算**（固定工作量）决定“是否完成、在第几 tick 完成”；② **墙钟兜底**（trace/告警）只保证单帧不超显示器预算，不改变规则。`bench` 同时记录“请求/完成/Unknown/挂起”与阶段 P95；墙钟超限写诊断事件（限频）、不静默。
 

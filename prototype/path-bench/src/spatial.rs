@@ -17,11 +17,6 @@ pub const CHUNK: u32 = 32;
 pub const REBUILD_DIV: usize = 4;
 
 #[inline(always)]
-pub fn bucket_of(l: Layer, x: u32, y: u32, bw: u32) -> u32 {
-    (l as u32) * 0 + ((y / BUCKET) * bw + (x / BUCKET))
-}
-
-#[inline(always)]
 pub fn layer_bucket(l: Layer, x: u32, y: u32, bw: u32, bh: u32) -> u32 {
     (l as u32) * (bw * bh) + (y / BUCKET) * bw + (x / BUCKET)
 }
@@ -212,7 +207,7 @@ impl SpatialIndex {
         out: &mut Vec<u32>,
     ) -> u64 {
         out.clear();
-        if self.bw == 0 || r == 0 && false {
+        if self.bw == 0 {
             return 0;
         }
         let (w, h) = (self.bw * BUCKET, self.bh * BUCKET);
