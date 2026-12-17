@@ -16,3 +16,5 @@
 - synthesis/themes/19-rendering-ui-god-tools.md — 专题 19 主报告（渲染表现层、模拟-表现分离、帧契约/像素相机/瓦片/光照/粒子/动画/覆盖层、UI 与中文文本、神力/调试/回放；12 节 + P1–P8 伪代码/公式 + 82 条锚点 + 6 组新分歧 + 8 条预扫描回应）— 约 15,990 中文字（77,245 字符）— 专题 19
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-19-rendering-ui-god-tools.md — 专题 19 决策 Agent Note（首选路线、6 组备选对手含最强论据、后果与 10 条重访信号，verify=ok）— 约 3,587 中文字（13,211 字符）— 专题 19
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-18-map-generators-editors.md — 专题 18 决策 Agent Note（方形瓦片工作台：步骤表生成、两步命名、覆盖层注册表、命令式编辑与四级重算；5 组备选对手）— 约 12,800 字符（中文约 4,300 字）— 专题 18
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-16-social-simulation-narrative.md — 专题 16 决策 Agent Note（关系边表/LifeEvent/事件账本/编年史/Sifting 首选路线、5 组备选对手、后果与重访信号，verify=ok）— 约 5,900 中文字（总 13,000 字符）— 专题 16
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-17-llm-agent-world-sim.md — 专题 17 决策 Agent Note（可选叙事/提案层、规则独享写权、录制回放与预算熔断，verify=ok）— 约 9,600 字符（中文约 4,300 字）— 专题 17

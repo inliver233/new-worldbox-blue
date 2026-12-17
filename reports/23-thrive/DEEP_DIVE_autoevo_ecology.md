@@ -128,20 +128,20 @@
 
 关键方法：
 
-- `AddNewMicheForPatch(patch, miche)`（`RunResults.cs:118-134`）：`miche.DeepCopy()` 后加锁（只读），随后并发步骤只读访问它。
-- `AddMutationResultForSpecies(species, mutatedProperties, patch, newPopulation)`（`RunResults.cs:136-157`）：追加变异属性、记该 Patch 新人口、`Generation = species.Generation + 1`（`RunResults.cs:145`）。
+- `AddNewMicheForPatch(patch, miche)`（`RunResults.cs:118-134`）：把 `miche` 加入 `micheByPatch` 并 `miche.Lock()`（锁住"加子节点"），再 `DeepCopy()` 一份并 `SetReadOnly()` 存入 `readonlyMicheByPatch`（供并发 dry 插入）。之后可写树允许改叶 `Occupant`，但树结构不可变。
+- `AddMutationResultForSpecies(species, mutated, populationBoostInPatches)`（`RunResults.cs:136-157`）：设 `MutatedProperties = mutated`，把 `mutated.Generation` 设为 `species.Generation + 1`，并在 `NewPopulationInPatches[patch]` 上累加人口增量。
 - `AddPopulationResultForSpecies` / `AddMigrationResultForSpecies`（`RunResults.cs:159-174`）。
 - `AddNewSpecies(species, initialPopulation, addType, parentSpecies, inheritingPopulation)`（`RunResults.cs:264-312`）：登记新种；`inheritingPopulation=true` 时转移父种在相关 Patch 的迁移（`TransferMigrationsBetween`，`RunResults.cs:786-797`）。
 - `NewSpeciesType.FillNiche`：新种填入空生态位，按本次能量结算给出初始人口；`SplitDueToMutation`：从父种分裂（`RunResults.cs:50-61` 和 `RegisterNewSpecies` 调用处）。
 - 迁移与分裂的清理/合并：`RemoveMigrationsForSpecies`、`RemoveMigrationsToSpecies`、`RemoveMigrationsFromPatches`（`RunResults.cs:180-239`）、`RemoveInvalidMigrations` 步骤。
 - `GetSpeciesPopulationsByPatch`（`RunResults.cs:677-742`）：把"已有源人口+迁移（`Math.Max(Math.Min(migration.Population, populationsFrom), 0)`，`RunResults.cs:723`）−迁出"折算为最终每 Patch 人口；分裂时把父种在 `SplitOffPatches` 的人口按比例/一次性转移（`ApplySpeciesSplit`，`RunResults.cs:1551-1583`）。
-- `ApplyResults`（`RunResults.cs:458-508`）顺序：
-  1. 新建种：`RegisterAutoEvoCreatedSpeciesIfNotAlready`（`RunResults.cs:474-476`）；
-  2. 突变：`if (!skipMutations && result.MutatedProperties != null) species.ApplyMutation(...)` 并更新 Generation（`RunResults.cs:477-486` 附近）；
-  3. `ApplyBasePopulations`（`RunResults.cs:1585-1619`）：新种用 `AddSpecies`（携带初始人口与 `EnsuredPopulations`），既有种用 `UpdateSpeciesSimulationPopulation` 写 `SpeciesInPatch`；
-  4. `ApplyMigrations`（`RunResults.cs:1527-1549`）：按 `Migration.Patch` 更新 `SpeciesInPatch` 人口；
-  5. `ApplySpeciesSplit`（`RunResults.cs:1551-1583`）；
-  6. `world.Map.DiscardGameplayPopulations()`（`RunResults.cs:507`）：**把旧 Patch 的 `gameplayPopulations` 全部丢弃**，等 `EnsurePatchesHaveSpecies`/`CreateGameplayPopulations` 在下一个模拟周期重建——这是"模拟账本→表现账本"的硬切换点。
+- `ApplyResults(world, skipMutations)`（`RunResults.cs:458-508`）：遍历 `results` 中每个 `(species, SpeciesResult)`，**逐物种**按序执行：
+  1. 若 `NewlyCreated != null`：`world.RegisterAutoEvoCreatedSpeciesIfNotAlready(species)`（确保新种入库、拿到最终 ID；`462-466`）；
+  2. 若 `!skipMutations && MutatedProperties != null`：`species.ApplyMutation(MutatedProperties)`，并 `species.Generation = MutatedProperties.Generation`（`468-472`；`ApplyAllResults` 传 `skipMutations=false`）；
+  3. `ApplyBasePopulations`（`1585-1619`）：`NewlyCreated` 且非"被父种 split 转移"的新种用 `patch.AddSpecies(species, pop)`；其余（含既有种与 split-off 种）用 `patch.UpdateSpeciesSimulationPopulation(species, pop)` 写 `SpeciesInPatch`；
+  4. `ApplyMigrations`（`1527-1549`）：按 `SpeciesMigration.From/To` 读 `GetSpeciesSimulationPopulation` 做加减并写回（目标可能需 `AddSpecies`）；
+  5. `ApplySpeciesSplit`（`1551-1583`）：`SplitOff` 非空时，把 `SplitOffPatches` 中父种人口清零并把该人口转给 `SplitOff` 新种（`patch.AddSpecies(result.SplitOff, population)`）；
+  6. 循环结束后 `world.Map.DiscardGameplayPopulations()`（`507`）：**把旧 Patch 的 `gameplayPopulations` 全部丢弃**，等下一模拟周期从 `SpeciesInPatch` 重建——这是"模拟账本→表现账本"的硬切换点。DEBUG 下还校验所有 Miche 占用者/结果物种的 ID 唯一且已注册（`479-505`）。
 - `EnsureIsNotExtinct`（`RunResults.cs:411-456`）：玩家物种若在所有 Patch 的结果人口都≤0，人为保留 1 个（`EnsurePopulation`）——避免玩家因 Auto-Evo 灭绝；非玩家则允许灭绝。`LogResultsToTimeline`（`RunResults.cs:1374-1503`）按灭绝/新种/迁移/人口变化写入时间线；`MakeSummary`/`MakeGraphicalSummary`（`RunResults.cs:904-1185`）生成 UI 摘要与食物网展示。
 
 ### 1.5 ExternalEffect 双账本
@@ -482,7 +482,7 @@ Root(1)
 3. 其余 `PossibleSpecies`（非最佳、或父种仍存活的突变体）：`results.AddNewSpecies(species, initialPopulation, addType, parent, false)` — 作为**从父种分裂出的新种**（`SplitDueToMutation` 或 `FillNiche`）。
 4. 最后对每个 Patch 的树执行 `ApplySelectedParentMutations`：把叶里占用者属于 `selectedParentMutations` 的键（突变体）换回父种（`123-137`），保证后续步骤与人口模拟看到的是"父种占据该叶"。
 
-[归纳] Thrive 的"物种形成"是**表格驱动的**：所有突变体先在 `RunResults.PossibleSpecies` 排队，再由 `RegisterNewSpecies` 结合"Miche 占用者变化"决定谁是原种延续、谁是新分裂种、谁灭绝。`AddMutationResultForSpecies` 的语义是关键：**突变体继承父种身份（同一 Species 对象被就地改写）**，而 `AddNewSpecies` 才创建新物种；这避免了"每轮都把变体当新种"的物种爆炸。
+[归纳] Thrive 的"物种形成"是**表格驱动的**：所有突变体先在 `RunResults.PossibleSpecies` 排队，再由 `RegisterNewSpecies` 结合"Miche 占用者变化"决定谁是原种延续、谁是新分裂种、谁灭绝。`AddMutationResultForSpecies` 的语义是关键：**保留父种对象/ID，把最佳突变体的数据通过 `ApplyMutation` 写入父种（父种"进化成"该变体），`Generation+1`**；而 `AddNewSpecies` 才创建新物种。这避免了"每轮都把变体当新种"的物种爆炸。
 
 ---
 

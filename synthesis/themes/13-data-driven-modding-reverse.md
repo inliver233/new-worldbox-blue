@@ -606,3 +606,40 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 | D12 | `36-df-structures:df.world.xml:640-665` | `world.raws` 各 `*_handlerst` 向量（creature/itemdef/entity/language/reaction/building/interaction 等） | repos 回读 |
 | D13 | `36-df-structures:StructFields.pm:667-690` | 同上（字段分派与元数据表） | repos 回读 |
 
+### E. REPORT / DEEP_DIVE 锚点（已分段回查）
+
+| # | 锚点 `project_id:path:line` | 要点 | 核验 |
+|---|---|---|---|
+| E1 | `18-cataclysm-dda:REPORT.md:356-364` | 加载入口、BFS 目录序、`mod_interactions` 两阶段、未读字段审计 | REPORT 已读 |
+| E2 | `18-cataclysm-dda:DEEP_DIVE_map_perf_data.md:513-560` | `generic_factory` 契约、模组加载链、flexbuffer 缓存与版本头 | DEEP_DIVE 已读 |
+| E3 | `14-space-station-14:REPORT.md:489-493` | YAML 加载/继承/校验/热重载；`PrototypesReloadedEventArgs` 隐性契约 | REPORT 已读 |
+| E4 | `14-space-station-14:REPORT.md:509-513` | `ModLoader` 按 `ModUpdateLevel` 回调；引擎/内容 API 不承诺稳定 | REPORT 已读 |
+| E5 | `13-widelands:REPORT.md:513-522` | 数据驱动部落；Add-on 7 步生命周期；`sync_safe` 影响回放写入 | REPORT 已读 |
+| E6 | `13-widelands:DEEP_DIVE_economy_lua_network.md:250-311` | `DescriptionManager` 懒加载、Lua 协程持久化、启动序全景 | DEEP_DIVE 已读 |
+| E7 | `12-mindustry:REPORT.md:467-473` | 内置内容仍硬编码；`ContentType` 顺序即 ID；`ContentParser.locate` 补丁式覆盖；DataPatcher 自述 | REPORT 已读 |
+| E8 | `10-project-porcupine:DEEP_DIVE_gas_temp_power_lua_part2.md:166-171` | 三种资源覆盖语义不一致；Lua 基准先命中；C# 同名抛异常 | DEEP_DIVE 已读 |
+| E9 | `31-neomodloader:REPORT.md:411-444` | 配置 schema/state 合并算法；版本检查空白（ParseVersion 无调用者） | REPORT 已读 |
+| E10 | `31-neomodloader:REPORT.md:446-457` | 启用/禁用语义分裂；`[Hotfixable]` 限制与降级 | REPORT 已读 |
+| E11 | `32-worldbox-mcp:REPORT.md:622-636` | 11 条 gotcha（HttpListener/ValueTuple/GetMethod 重载/依赖升级） | REPORT 已读 |
+| E12 | `32-worldbox-mcp:DEEP_DIVE_worldbox_internals_handbook.md:523-533` | 31/32/33/34 四种扩展路线横向对比表 | DEEP_DIVE 已读 |
+| E13 | `33-zhulu-rebuild:REPORT.md:540-550` | `FeatureFlags.json`/`Policies.json`/`Offices.json` 等接线状况；Mod 方式 | REPORT 已读 |
+| E14 | `33-zhulu-rebuild:REPORT.md:660-685` | 被否路线：custom_data 权威、竖线串、字符串 HarmonyPatch、反射热路径 | REPORT 已读 |
+| E15 | `35-dfhack:REPORT.md:527-537` | 插件契约/加载 8 步/命令调用默认 `CoreSuspender` | REPORT 已读 |
+| E16 | `35-dfhack:REPORT.md:544-555` | Lua 脚本环境隔离、`--@` 元数据、mtime 重载、四级命令分发 | REPORT 已读 |
+| E17 | `36-df-structures:REPORT.md:458-463` | 存档 `read_file(loadversion)` 迁移钩子；`symbols.xml` 按版本/渠道/OS | REPORT 已读 |
+| E18 | `36-df-structures:REPORT.md:288-314` | XML 元语言总表与统计（1139 struct/960 class/672 enum/551 bitfield） | REPORT 已读 |
+| E19 | `06-rim-rs:REPORT.md:561-585` | Def 继承语义、`DefId` 表下标、`defs_fingerprint` 只哈希 defName | REPORT 已读 |
+| E20 | `08-dwarfcorp:REPORT.md:392-412` | 424 个 JSON 内容库、mod 优先覆盖、`TypeNameHandling.Auto` 与 `$type` 绑定 | REPORT 已读 |
+| E21 | `11-porcupine-fork:REPORT.md:425-455` | 原型加载流水线、整份 JSON 覆盖、`isInitialized` 场景往返不刷新 | REPORT 已读 |
+| E22 | `16-veloren:REPORT.md:390-403` | WASM 插件包结构、`EcsWorld` 借出、README 称依赖排序/RON 扩展仍 WIP | REPORT 已读 |
+| E23 | `17-project-alice:REPORT.md:179-215` | DataContainer schema（54 对象/78 关系/存储策略/字段 tag） | REPORT 已读 |
+| E24 | `17-project-alice:REPORT.md:246-260` | 存档手写段 + DataContainer；`blake2b` 校验和；Lua 逃生舱；超级控制台 | REPORT 已读 |
+| E25 | `23-thrive:REPORT.md:528-538` | `IMod`/`IModInterface` 事件委托、无沙箱、ECS 组件 Mod 缺口 | REPORT 已读 |
+| E26 | `28-cultivation-world-sim:REPORT.md:503-514` | CSV/config 数据表；自定义内容白名单；无正式 Mod 加载器 | REPORT 已读 |
+| E27 | `w06-modloader-wiki:REPORT.md:177-260` | `Asset`/`AssetManager`/`GodPower`、`mod.json`、`ModConfigItem`、Listener/Handler | REPORT 已读 |
+| E28 | `07-keeperrl:REPORT.md:392-398` | PrettyArchive 文本管线、目录叠加、按目录顺序加载与回退 vanilla | REPORT 已读 |
+| E29 | `27-neighborly:REPORT.md:605-635` | 只导出不读档；定义编译；插件无沙箱无版本；数据驱动边界 | REPORT 已读 |
+| E30 | `03-worlds:REPORT.md:637-664` | XML 存档 `Synchronize/FinalizeLoad`；Mod 加载顺序与内置硬编码边界 | REPORT 已读 |
+| E31 | `04-songs-of-foss:REPORT.md:546-564` | RAWS 注册表与加载顺序；源码级数据 Mod；F9/F12 热重载 | REPORT 已读 |
+| E32 | `12-mindustry:REPORT.md:494-505` | 连接握手、资产协商按需哈希、WorldStream 字段布局 | REPORT 已读 |
+

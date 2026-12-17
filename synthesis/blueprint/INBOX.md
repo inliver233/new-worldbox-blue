@@ -358,3 +358,27 @@
 - 证据：`32-worldbox-mcp:docs/game-api-notes.md:15-32,121-145,207-215`（已回核）；`mod/src/WorldBoxBridge/Commands/Action/PaintTileCommand.cs:156-202`；`Commands/Control/GenerateWorldCommand.cs:14-24,55-71`；`Commands/Action/InvokePowerCommand.cs:360-425`。
 - 影响范围：蓝图 02 技术栈/17 数据模型/地图编辑器章、专题 13（Mod/反射）、19（GodPower/渲染）。
 - 建议：在蓝图“WorldBox 兼容/对标”处采用“zone×64 三级分块 + 双层 tile + 独立 Height + 单入口 setter + 数据化 tile 行为 + 圆盘笔刷”的约束表；不要在任何章节写“WorldBox 的生成算法是……”。
+
+## [2026-12-17T20:10] from=theme-16-social-simulation-narrative type=correction
+- 摘要：纠偏专题 06 两处：① `27-neighborly` 的 `GetDivorced/BreakUp` 概率式 `(0.5+(1−r))/2` = `0.75−0.5r`（[0.25,0.75]），并非恒 ≥0.5“已婚者每月必被抽”；仅 `r≤0.5`（romance≤0）时过线（`27-neighborly:plugins/default_events.py:612-630`；`reports/27-neighborly/DEEP_DIVE_social_events_story.md:150-151`）。真正高频源是 `StartDating.partner_already_dating` 对已婚/已恋只给 0.05（仍入分母）、`GetMarried.instantiate` 不检查对方婚姻、`DepartDueToUnemployment` 不检查失业/年龄、无冷却/互斥（深挖 §1.7 #3/#4/#9）。② 该事件系统是**每月**一次（`Simulation.step()` 月步进），不是“每小时”。
+- 证据：`synthesis/themes/16-social-simulation-narrative.md` 冲突 5；`27-neighborly:src/neighborly/plugins/default_events.py:400-425,612-630`；`src/neighborly/simulation.py:511-514`；`src/neighborly/systems.py:782-835`。
+- 影响范围：专题 06 的 K1/K5 与共识、蓝图 08 章个体 AI/关系、专题 16。
+- 建议：主进程在蓝图 08/06 写“概率阈值 + 硬守卫（年龄/婚姻/亲属/冷却/互斥/每季 1 件）”，不要写“恒 ≥0.5”；`CONFLICT_PRESCAN` G07/G19 引用处同步修正。
+
+## [2026-12-17T20:10] from=theme-16-social-simulation-narrative type=finding
+- 摘要：专题 16 裁决：① 社会叙事统一为**一份只追加 `EventRecord`（seq/tick/kind/parent_seq/actors/place/importance/tags/data/text_key/args）+ 个体层考虑式 LifeEvent + 宏观层 DF 式多态历史事件/集合 + 分层 `ChronicleEntry`（Permanent/Important/Minor，10 年裁剪，软上限 600/政权、2000 全局）+ 自建 Story Sifting**；② 42 份材料 Story Sifting **零实现**（`27` 明确无；`37` 对 tarn/sifting/metadata 检索 0 命中），首版应做 5–10 条模式 + salience（类型权重/中心度/波及/稀有度/时间跨度）+ 模板/LLM 只读事件 ID；③ Tarn Adams 原则只能写“DF 结构证据 + 二手归纳”，不可伪造一手引文；④ 事件记录应为 `execute → record → notify`（修 `27` 先记录后执行），`seq` 提交时分配（`27` 候选构造即分配 `event_id`，稀疏且非执行序）。
+- 证据：`synthesis/themes/16-social-simulation-narrative.md` 冲突 1–8、算法 P1–P5、锚点 1–107；`27-neighborly:src/neighborly/life_event.py:288-339`、`systems.py:782-835`；`36-df-structures:df.history_event.xml:153-175`、`df.history.xml:233-252`、`df.history_collection.xml:28-70`；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:75-130`；`37-procgen-links:external/27-dwarf-fortress-tarn-adams-in-repo.md:5-21`。
+- 影响范围：蓝图 06 章（个人史/关系/情绪）、08 章（编年史/王朝/外交）、17 章 LLM、22 章（宏观历史与涌现叙事）、专题 06/08/12/17。
+- 建议：蓝图 22 章按“事件账本 → 分层编年史 → Story Sifting → 模板/LLM 润色”落稿；06 章 `Event` 与 22 章 `ChronicleEntry` 统一 `seq/parent_seq/text_key/args/data` 字段；将 `research-humans-labor-civ-economy.md` §4.8 的 `StoryPattern` 预留升级为独立 crate `wb_sim::narrative`。
+
+## [2026-12-17T20:10] from=theme-16-social-simulation-narrative type=finding
+- 摘要：规模与存储裁决（供 12/13 章）：按草案 1 年=400 tick、季=100 tick、20k 具名 × 1.5 事件/季估算，百年约 1,000–1,500 万事件；建议事件账本分段列式——热段最近 2 年（约 24 万条、~8 MB）、温段 20 年（~240 万条、~25–40 MB）、冷段按年分块 + zstd（~1,000 万条、~60–120 MB，6–12 B/条），`by_actor` CSR 倒排 + `by_kind` 位图 + `by_place` + `parent→children`；sifting 用 `cursor_seq` 增量、编年史十年裁剪。该容量表为算术推导，需 `wb_headless bench` 实测。
+- 证据：`synthesis/themes/16-social-simulation-narrative.md` 算法 P5 与参数表；`从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:146,429,448-458`（1 年=400 tick、季=100 tick、LifeArchive/Event 预算）；`从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:18`（1×=10 tick/s）。
+- 影响范围：蓝图 12 存档（事件账本分区/压缩/索引）、13 性能（bench 项 `bench_chronicle_compact`/事件查询）、06/08 章数据结构。
+- 建议：12 章为 `events`/`chronicle`/`story_threads`/`relation_edges` 增设独立分区与版本；13 章增补“查某人一生 < 5 ms、按类型+年 < 20 ms、十年裁剪 < 2 ms（目标）”基准与 `wb_headless bench` 用例。
+
+## [2026-12-17T20:10] from=theme-16-social-simulation-narrative type=correction
+- 摘要：补充 `27-neighborly` 深挖对蓝图 06 章的硬约束（避免照抄反例）：`get_relationship` 查询自动建边（`helpers/relationship.py:74-97`）；`remove_social_rule` 误调 `add_rule`、`AddSocialRule.apply` 丢 `is_outgoing`（`helpers/relationship.py:206`、`effects/effects.py:216-222`）；`JobRole.check_requirements` 恒真（`components/business.py:308-310`）；规则只在建边时快照、不随目标特质变化重评；`interaction_boost` 恒 1；常去地点只增不减且 `FrequentedBy` 不互逆；`Death` 的 `DepartSettlement` 漏 dispatch、店主死亡不关店；`event_id` 稀疏；`GlobalEventHistory` 强引用；名字带 `(uid)` 污染文本；`to_dict` 丢 `_data`。
+- 证据：`reports/27-neighborly/DEEP_DIVE_social_events_story.md` §0/§1.6/§1.8/§2.4/§3.1/§8；`synthesis/themes/16-social-simulation-narrative.md` 避坑 1–25；`27-neighborly:src/neighborly/helpers/relationship.py:200-215`、`components/business.py:305-312`。
+- 影响范围：蓝图 06 章（关系/社会规则/个人史）、08 章（职业/企业生命周期）、专题 06/13/20。
+- 建议：06 章采用“查询时评估规则 + 单一领域服务（RelationService/JobService）+ `try_get_*` 只读路径”；避坑红宝书收入“查询即写入”“声明了但不接线（check_requirements/NeedState）”“先记录后执行”三条。

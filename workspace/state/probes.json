@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:26:40.915Z",
+  "updated_at": "2026-12-17T10:28:30.615Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -35,7 +35,7 @@
       "id": "12-mindustry",
       "probe": "netcode_entityc",
       "agent": "a670921c1eb80a7d8",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "07-keeperrl",
