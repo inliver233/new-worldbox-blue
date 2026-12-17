@@ -176,7 +176,7 @@ pub fn run_soft(seed: u64) -> Vec<SoftResult> {
         for &n in &[1000usize, 5000, 20000] {
             let mut sc = Scene::new(n, seed, vw as f32, vh as f32);
             let mut fb = vec![0u8; (w * h * 4) as usize];
-            let mut up = if scale == 2 { vec![0u8; (w * h * 4) as usize] } else { Vec::new() };
+            let mut up: Vec<u8> = if scale == 2 { vec![0u8; (w * h * 4) as usize] } else { Vec::new() };
             let frames = if n >= 20000 && scale == 2 { 5 } else { 9 };
             let warmup = 2;
             let mut scene_t = Vec::new();
@@ -202,6 +202,7 @@ pub fn run_soft(seed: u64) -> Vec<SoftResult> {
                     touched_last = touched;
                 }
             }
+            std::hint::black_box(&up);
             let total: Vec<f64> = scene_t.iter().zip(up_t.iter()).map(|(a, b)| a + b).collect();
             let st = stat(&scene_t);
             let ut = stat(&up_t);

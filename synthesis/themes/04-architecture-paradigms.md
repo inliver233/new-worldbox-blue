@@ -313,7 +313,7 @@
 ### 冲突 5（G14 + G16）：每 tick 全量 vs 分频/预算；单线程确定性 vs 多线程/GPU
 - **正方（全量 + 单线程）最强论据**：`20-powder-toy`、`21-sandspiel`、`06-rim-rs`、`03-worlds`、`13-widelands` 全部单线程/逻辑线程固定顺序；`17-project-alice` 也是单线程固定 tick；确定性、可回放、可撤销、无锁竞态。`14-space-station-14` 的答案是“不是多线程模拟，而是每系统预算分帧”。
 - **反方（多线程/GPU）最强论据**：`02-gaia-maker` 用 SoA 双缓冲 + rayon 让热/水扩散并行；`17-project-alice` 在“只读→块内并行→串行提交”两阶段用 `parallel_invoke`（`system_state.cpp:5135`）；`16-veloren` `par_iter_mut` 错峰；`12-mindustry` `AsyncCore` 固定线程池 + 四层碰撞并行 + 流场 12 ms 后台预算；`24-alien` 全 GPU + CUDA Graph。吞吐量差距是数量级的。
-- **风险实锤**：`12-mindustry` `ControlPathfinder` 寻路线程写、主线程读同一 Map（三字节点报告），`05-stella-dei` 双缓冲但 `newTemperature[邻居]` 读改写无同步；`13-widelands` 双线程粗锁 `kObjects` 过宽自认；`08-dwarfcorp` 后台线程建 GPU 资源；`24-alien` 随机来自主机 `rand()` 不可复现。
+- **风险实锤**：`12-mindustry` `ControlPathfinder` 寻路线程写、主线程读同一 Map（`ControlPathfinder.java:126-130,1205-1210`，见 `CONFLICT_PRESCAN.md` 避坑 #4），`05-stella-dei` 双缓冲但 `newTemperature[邻居]` 读改写无同步；`13-widelands` 双线程粗锁 `kObjects` 过宽自认；`08-dwarfcorp` 后台线程建 GPU 资源；`24-alien` 随机来自主机 `rand()` 不可复现。
 - **裁决建议**：**模拟主线程单线程 + 固定阶段顺序是《新世界盒》硬约束**；允许的并行只有三种：① 阶段内“只读列 → 私有/双缓冲写 → 串行提交”（结果与线程数无关，写目标按固定分区）；② 后台预算线程产出**只读发布副本**（流场类，主线程只读已发布版本）；③ 与模拟无关的视图/资源加载。GPU 只做渲染与独立视觉层。预算切片必须以“固定工作量/节点数”而不是墙钟定义完成 tick（否则不同机器行为分叉），CI 加“单线程 vs 8 线程 StateHash 一致”门禁。回应 G16 与 `Q2`：`05-stella-dei` 竞争为代码级静态确证，未运行复现。
 - **核验状态**：已核验（静态）。
 
@@ -788,7 +788,7 @@ Q5 性能预算吃紧时先做什么？
 | Should | S1 Bevy 视图层只做“可见实体映射 + 插值”，不做游戏逻辑 | `wb_app` 维护 `EntityId → bevy::Entity` 映射表；不可见即 despawn；相机驱动 LOD；暂停只停 `step` | `23-thrive:src/microbe_stage/MicrobeVisualOnlySimulation.cs:12`；`02-gaia-maker:src/manage_planet.rs:79`；`06-rim-rs:crates/rimworld_app/src/main.rs:152` | 2–3 人日；风险中 |
 | Should | S2 规则原语化（效果/条件/反应表）+ 单一数值管道 | 枚举/结构体原语 + 注册表；`ModifierPipeline` 式 `result=(base+ΣAdd)×ΠMult`；数据只引用原语 | `14-space-station-14` EntityEffects；`33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:19`、`:48`；`02-gaia-maker:src/planet/misc.rs:4` | 2–4 人日；风险中 |
 | Should | S3 类型登记簿 + `#[derive(ContentHash)]`/`Validate` 宏 | 一处登记所有内容类型/列 owner/事件；生成文档；加载期检查字段读取覆盖 | `36-df-structures:StructFields.pm:667`（元数据编译思路）；baseline 的“类型登记簿”建议 | 1–2 人日；风险低 |
-| Should | S4 流场/寻路后台预算：只发布只读副本 | 后台线程算流场/分区粗图，完成后 `ArcSwap` 发布；主线程读 `complete_weights`；未就绪用旧副本 | `12-mindustry:core/src/mindustry/.../BuildingComp.java` 不相关；见 `Pathfinder.java:82,284-355`（报告锚点）；`16-veloren` 错峰 | 2–3 人日；风险中（跨线程） |
+| Should | S4 流场/寻路后台预算：只发布只读副本 | 后台线程算流场/分区粗图，完成后 `ArcSwap` 发布；主线程读 `complete_weights`；未就绪用旧副本 | `reports/12-mindustry/REPORT.md:370-440`（`Pathfinder.java:82,284-355`，报告锚点）；`reports/12-mindustry/DEEP_DIVE_netcode_entityc.md`（流场/发布副本）；`16-veloren` 错峰 | 2–3 人日；风险中（跨线程） |
 | Should | S5 脚本层 L0（数据 DSL）先行，L1（沙箱）后置 | L0：`LifeEvent`/`Effect`/Trait 数据表；L1：wasmi/wasmtime 或带 fuel 的 Lua，只挂 `OnThink`/`OnEvent`；每 tick 总预算；失败回退原生 AI | 对照 §7.5；`27-neighborly:src/neighborly/life_event.py:223`；`12-mindustry` LExecutor 计费；`13-widelands` 生产 DSL | L0 1–2 人日；L1 5–10 人日；风险高（沙箱/确定性） |
 | Should | S6 诊断可观测性：阶段耗时直方图、事件/队列深度、预算超限、拒绝命令原因 | `metrics` 模块；限频告警；`/diag` 快照；与 `wb_narrative`/调试面板共用事件史 | `14-space-station-14` 指标/`ToPrettyString`；`33-zhulu-rebuild` 兼容报告；`28` 失败封闭+告警 | 1–2 人日；风险低 |
 | Nice | N1 编译期/宏生成“实体类型 × 能力”的 SoA 列与序列化 | 用 proc-macro/`build.rs` 按类型登记簿生成列访问器、序列化、默认值、校验；保留 `cargo expand` 可读 | `12-mindustry:annotations/.../EntityProcess.java:60`、`EntityIO.java:131`；`23-thrive` 生成时间表 | 3–6 人日；风险中（过早引入会拖慢迭代） |

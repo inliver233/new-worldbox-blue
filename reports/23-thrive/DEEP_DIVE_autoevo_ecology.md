@@ -74,7 +74,7 @@
 | `GameWorld` | `src/general/GameWorld.cs` | 聚合根：`Map`（PatchMap）、`Species` 集合、`TimedWorldOperations`、`WorldSettings`、`ExternalEffects`、`GenerationHistory`、`OnAutoEvoRunStarted/Finished` 事件、`IsAutoEvoRunActive` 标志 |
 | `PatchMap` / `Patch` | `src/microbe_stage/PatchMap.cs`、`Patch.cs` | 生态块图、每块的环境条件与"模拟人口账本"`SpeciesInPatch` |
 | `AutoEvoRun` | `src/auto-evo/AutoEvoRun.cs` | 一次运行的调度器与结果提交者 |
-| `IRunStep`（`GatherInfo`/`OneStep`/`Continue`/`Abort`） | `src/auto-evo/IRunStep.cs` | 队列步骤接口：`TotalSteps`、`CanRunConcurrently`、`RunStep/Step/Continue/Abort` |
+| `IRunStep`（`TotalSteps`/`CanRunConcurrently`/`RunStep`） | `src/auto-evo/IRunStep.cs:24-52` | 队列步骤接口；注释列出会修改 Miche 树的步骤：`GenerateMiche`、`ModifyExistingSpecies`、`CalculatePopulation`（仅有替换种时）、`RegisterNewSpecies`；`RunStep(results)` 返回 true 表示该步完成、可出队 |
 | `Miche` | `src/auto-evo/Miche.cs` | 每个 Patch 的生态位树（根） |
 | `SelectionPressure` | `src/auto-evo/selection_pressure/` | 树节点的打分规则与"可能突变"列表 |
 | `AutoEvoGlobalCache` | `src/auto-evo/AutoEvoGlobalCache.cs` | 所有压力对象实例与权重（每次 `UpdateGameData` 重建） |
@@ -85,20 +85,22 @@
 
 ### 1.2 状态机与步进
 
-`RunStage` 枚举为 `GatheringInfo`、`Stepping`、`Ended`（`AutoEvoRun.cs:72-89`）。关键字段：`runSteps`（`List<IRunStep>`）、`totalSteps`、`completeSteps`、`step`（`GatherInfo` 或 `RunStep` 步骤对象）、`results`、`runSeed`、`state`、`aborted`、`externalEffects`（`List<ExternalEffect>`，`AutoEvoRun.cs:94`）、`FullSpeed`（`AutoEvoRun.cs:148`）等。
+`RunStage` 枚举为 `GatheringInfo`、`Stepping`、`Ended`（`AutoEvoRun.cs:72-89`）。关键字段（`AutoEvoRun.cs:17-47`、`96-205`）：`results`（`RunResults`，private readonly）、`runSteps`（`Queue<IRunStep>`）、`concurrentStepTasks`（`List<Task>`）、`runSeed`、`state`、`started`、`running`、`finished`、`completionCommitted`、`aborted`、`totalSteps`（初始 -1）、`completeSteps`；公开属性 `Running`、`Finished`、`Aborted`、`RunDuration`、`PeakMemoryUsage`、`CompletionFraction`、`CompleteSteps`、`WasSuccessful`、`FullSpeed`、`TrackMemoryInfo`、`Status`、`Results`（未 Finished 访问抛异常，Aborted 时返回 null）。外部效果列表 `ExternalEffects`（`94`）。
 
-- `Start()`（`AutoEvoRun.cs:220-230`）：若 `state != GatheringInfo` 抛 `InvalidOperationException`；设置 `wasStarted = true`、`state = Stepping`，然后 `Step()`。
-- `Step()`（`AutoEvoRun.cs:643-723`）：当 `state == Stepping` 且 `!ProcessUntilFull()` 时循环执行一个步骤——并发步骤通过 `TaskExecutor` 批量执行，顺序步骤直接调用；每一步完成即 `completeSteps += step.TotalSteps`，并把 `step` 写回当前步对象。
-  - `GatheringInfo` 分支（`AutoEvoRun.cs:645-666`）先调用 `GatherInfo()`（`AutoEvoRun.cs:449-503`），完成后 `totalSteps = runSteps.Sum(s => s.TotalSteps) + 2`（`AutoEvoRun.cs:652`），切到 `Stepping`。
-  - `FullSpeed` 分支（`AutoEvoRun.cs:668-702`）：`maxTasksAtOnce = 1000`（`AutoEvoRun.cs:673`）；把 `runSteps.Where(s => s.CanRunConcurrently && !s.IsFinished)` 全部丢给 `TaskExecutor.Instance.RunTasks(concurrentStepTasks, true)`，每个任务循环 `while (step.Continue())`；`step = runSteps.FirstOrDefault(s => !s.IsFinished)`；没有剩余步骤即结束。
-  - 普通分支：`NormalRunPartOfNextStep`（`AutoEvoRun.cs:725-731`）只推进"下一个未完成步骤"；若其并发则放入 `TaskExecutor.Instance.RunTasks(parallelTasks, false)` 跑一次 `Continue()`，否则执行一次 `OneStep()`。
-- `OneStep()`（`AutoEvoRun.cs:232-276`）：`FullSpeed` 时返回 0；否则返回 `RunSingleStep()`（`AutoEvoRun.cs:558-582`）。`RunSingleStep` 会处理 `step == null` 的情况（先 GatherInfo，再排队），并用 `Stopwatch` 计时：若单步耗时超过 `Constants.AUTO_EVO_STEP_WARNING_TIME`（默认 0.4s，`Constants.cs` 中 `AUTO_EVO_SINGLE_STEP_WARNING_TIME`）且 `Constants.AUTO_EVO_TRACK_STEP_TIME` 为真则打印警告（`AutoEvoRun.cs:566-577`）。
-- `Continue()`（`AutoEvoRun.cs:278-289`）与 `Run()`（`AutoEvoRun.cs:587-618`）：`Run()` 循环 `while (OneStep() > 0) { }` 直到 `state == Ended`。
+- `Start()`（`AutoEvoRun.cs:220-230`）：若 `started || completionCommitted` 直接返回；否则 `started = true; Running = true; TaskExecutor.Instance.AddTask(new Task(Run))`，由线程池跑 `Run()`。
+- `Step()`（`AutoEvoRun.cs:643-723`，返回 bool=是否结束）：`GatheringInfo` 分支调用 `GatherInfo(runSteps, runSeed)`，设 `totalSteps = runSteps.Sum(s => s.TotalSteps) + 2`，`completeSteps++`，切到 `Stepping`，返回 false。
+  - `Stepping` 分支：若队列空则 `state = Ended`；否则若 `FullSpeed`：`maxTasksAtOnce = 1000`（`673`），从队首连续出队 `CanRunConcurrently` 的步骤（每个包成 `new Task(() => RunSingleStepToCompletion(step))`），再 `TaskExecutor.Instance.RunTasks(concurrentStepTasks, true)`（调用线程也参与消费队列）；若没有可并发步骤则退回 `NormalRunPartOfNextStep()`（`689`）；`finally` 清空任务列表（`697-701`）。非 `FullSpeed` 时直接 `NormalRunPartOfNextStep()`。
+  - `Ended` 分支：`completeSteps++`，返回 true。
+- `NormalRunPartOfNextStep()`（`725-731`）：对队首步骤执行 `RunSingleStep(runSteps.Peek(), results)`；返回 true（该步完成）则出队；`completeSteps++`。
+- `RunSingleStep`（`558-582`）：调用 `step.RunStep(results)`；若 `Constants.AUTO_EVO_TRACK_STEP_TIME`（false）为真则计时，超过 `AUTO_EVO_SINGLE_STEP_WARNING_TIME(0.4s)` 打印慢步警告。`RunSingleStepToCompletion`（`733-748`）循环 `RunSingleStep` 直到 Aborted 或完成，并用 `Interlocked.Add` 一次累加步数。
+- `OneStep()`（`232-276`，void）：手动步进接口——若 `Running || completionCommitted` 返回；置 `started/Running` 后调一次 `Step()`，异常则 `Aborted = true` 并打印；`complete || Aborted` 时 `PublishCompletion()`，否则 `Running = false`。当前仅 `AutoEvoExploringTool.cs:673` 调用。
+- `Continue()`（`278-289`）：若 `Running || completionCommitted` 返回；置 `started/Running` 后 `TaskExecutor.Instance.AddTask(new Task(Run))`。
+- `Run()`（`587-618`）：后台线程循环 `while (!Aborted && !complete) complete = Step();`；异常 → `Aborted = true` 并打印 "Auto-evo failed with an exception"；结束后 `RunDuration += timer.Elapsed` 并 `PublishCompletion()`（`630-636`：`completionCommitted = true; Running = false; Finished = true`）。
 - 结束处理（`AutoEvoRun.cs:587-618`、`643-723`）：所有步骤完成后 `state = Ended`；`Finished` 由 `PublishCompletion()` 提交（`AutoEvoRun.cs:630-636`）。结果不是自动应用，而是由调用方（`EditorBase.OnEditorReady`，`EditorBase.cs:915`、`1179`）在完成回调里先调 `CalculateAndApplyFinalExternalEffectSizes()`，再调 `ApplyAllResults(playerCantGoExtinct)`（`AutoEvoRun.cs:319-329`）。`ApplyAllResults` 内部先 `results.ApplyResults(Parameters.World, false)`（跳过突变应用参数为 false 意味着会应用物种突变）再 `UpdateMap(playerCantGoExtinct)`（`AutoEvoRun.cs:750-770`：刷新全局时间段、全局人口、逐 Patch `RecordSnapshot(true)`、`RemoveExtinctSpecies(playerCantGoExtinct)`，并从世界移除灭绝物种）。
 - `Abort()`（`AutoEvoRun.cs:291-294`）置 `aborted` 并取消；`RunTasks` 的任务里会检查 `Aborted` 提前退出（`AutoEvoRun.cs:680-684`）。
-- 运行器自身由 `GameWorld`/阶段驱动：`GameWorld.IsAutoEvoRunActive`、`GameWorld.OnAutoEvoRunStarted/Finished`（`GameWorld.cs` 相关段），阶段（MicrobeStage 等）在 `_Process` 里推进 `world.RunningAutoEvo` 的 `OneStep()`/完成回调。
+- 运行器自身由 `GameWorld`/阶段驱动：`Start()` 把 `new Task(Run)` 交给 `TaskExecutor.Instance.AddTask` 后台执行（`AutoEvoRun.cs:220-230`）；`GameWorld.IsAutoEvoFinished(autostart=true)` 在 `autoEvo` 存在但未运行且未完成时再次 `Start()`（`GameWorld.cs:584-596`），阶段在进入编辑器/加载界面时调用它。`OneStep()`（手动步进）当前只被研究工具 `AutoEvoExploringTool` 调用（`AutoEvoExploringTool.cs:673`），常规游玩不走逐帧 `OneStep`。
 
-[归纳] 设计要点：**步骤级粒度而非"跑完整个模拟"**——`IRunStep.TotalSteps` 让 UI 能按"总步数/已完成步数"显示进度条（`AutoEvoRun.GetProgress`），并发步骤与顺序步骤混排，且 `FullSpeed` 直接绕过步进预算一次并发全部可并行步骤（编辑器进入时用来"跑完再进"）。
+[归纳] 设计要点：**步骤级粒度而非"跑完整个模拟"**——`IRunStep.TotalSteps` 让 UI 能按 `CompleteSteps/CompletionFraction/Status` 显示进度（`AutoEvoRun.cs:128-185`），并发步骤与顺序步骤混排，且 `FullSpeed` 直接绕过步进预算一次并发最多 1000 个可并行步骤（编辑器进入时用来"跑完再进"）。
 
 ### 1.3 GatherInfo：步骤队列如何搭建
 
@@ -157,9 +159,9 @@ Thrive 的 Patch 有两套人口：`gameplayPopulations`（局内实体/生成�
 
 ### 1.6 线程与 TaskExecutor
 
-- `TaskExecutor`（`src/engine/TaskExecutor.cs`）：单例；`MinimumThreadCount = 2`（`TaskExecutor.cs:75` 附近）；`GetWantedThreadCount` 根据 `Settings.Instance.ThreadCount` 与 `maxCount` 决定（`TaskExecutor.cs:123-143` 附近）；`RunTasks(ICollection<Task> tasks, bool runConcurrently)`（`TaskExecutor.cs:292-306` 附近）把任务排队并唤醒工作线程；提供 `RunTask(Task)`、`AddTask`、`ActiveTaskCount` 等。`RunTasks` 带 `runConcurrently=false` 时只跑一个任务；为 `true` 时尽量多线程。
-- 系统并行时间表见 §7.3；`MicrobeWorldSimulation.OnProcessFixedLogic` 中在 `RunAutoEvoDuringGamePlay` 时把可用线程数减 1（为 Auto-Evo 留出线程，`MicrobeWorldSimulation.cs:415-450` 附近），仅当 `availableThreads > TargetThreadCount + 1` 时走多线程路径（`TargetThreadCount=2`，`MicrobeWorldSimulation.cs` 相关常量）。
-- 并发安全：`AutoEvoRun` 用 `ConcurrentDictionary` 收集结果；`Miche` 通过 `Lock()`/`SetReadOnly()`/`DeepCopy()` 保证并发只读（`Miche.cs:311-355`）；但 `SimulationCache` 的"全局共享"与"每 Patch 独享"必须按 §1.3 分配，否则 `Dictionary`/`CollectionsMarshal.GetValueRefOrAddDefault` 会数据竞争——源码注释明确 `GetPressureScore` 不可跨线程共享（`SimulationCache.cs:147-177` 附近，key 上加 patch.ID 的设计意图也在此）。
+- `TaskExecutor`（`src/engine/TaskExecutor.cs`）：单例；`MinimumThreadCount = Settings.Instance.RunAutoEvoDuringGamePlay.Value ? 2 : 1`（`75`）、`MaximumThreadCount = CPUCount`（`76`）；`GetWantedThreadCount(hyperthreading, autoEvoDuringGameplay)`（`123-143`）按 CPU/超线程折算，若游戏中跑 Auto-Evo 则至少 2；`RunTasks(List<Task> tasks, bool runExtraTasksOnCallingThread = false, bool catchErrors = false)`（`197` 起）把任务列表排入执行器并等待：第 0 个任务在**调用线程**上同步执行，其余入队交给工作线程；`runExtraTasksOnCallingThread=true` 时调用线程持续消费队列直到全部完成（Auto-Evo `FullSpeed` 用）；调度失败/错误会传播或捕获（`catchErrors`）；`AddTask`（`172-178`）单任务入队并唤醒线程。Arch 的 `JobScheduler` 在构造器中按 `Math.Clamp(ParallelTasks - 2, 2, 4)` 配置（`60-68`）。
+- 系统并行时间表见 §7.3；`MicrobeWorldSimulation.OnProcessFixedLogic` 中在 `settings.RunAutoEvoDuringGamePlay` 时 `availableThreads--`（为 Auto-Evo 留 1 线程，`MicrobeWorldSimulation.cs:419-446`），仅当 `availableThreads > TargetThreadCount(2) + 1` 时走多线程路径。
+- 并发安全：`AutoEvoRun` 用 `TaskExecutor` 跑并发步骤、用 `RunResults` 的 `ConcurrentDictionary` 收集结果；`Miche` 通过 `Lock()`/`SetReadOnly()`/`DeepCopy()` 保证并发只读（`Miche.cs:311-355`）；`SimulationCache` 是普通 `Dictionary` + `CollectionsMarshal`，必须按 §1.3 的"共享缓存只给串行 GenerateMiche、每 Patch 独立缓存给并发 ModifyExistingSpecies"分配，不能跨线程共享（`GenerateMiche` 的 `CanRunConcurrently=false` 注释即为此，`GenerateMiche.cs:10-11`）。
 
 ### 1.7 随机数与种子审计
 

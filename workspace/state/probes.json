@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:25:26.482Z",
+  "updated_at": "2026-12-17T10:26:40.915Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -209,7 +209,7 @@
       "id": "prototype",
       "probe": "prototype_sim_core",
       "agent": "a429302621944d7d5",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -287,6 +287,12 @@
       "id": "prototype",
       "probe": "prototype_script_bench",
       "agent": "acbddea60d0df5290",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "perf_budget_build",
+      "agent": "ae214bb39c7c2071c",
       "status": "dispatched"
     }
   ]

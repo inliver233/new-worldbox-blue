@@ -65,3 +65,16 @@
 - 术语：思考树=只读选择器（无跨 tick 状态）；行为树=局部动作序列；KeeperRL ByCollective=固定优先级瀑布；Context Steering=局部避障≠影响图；影响图保持低置信设计建议。
 - LOD 确定性：update_rate/离屏档位由逻辑固定或存档保存，不得由渲染相机决定；派生种子+累计 dt 概率门。
 - I-01 脚本五条硬约束：仅扩展四类（条件纯函数/权重数据/事务 Effect 回调/元数据注册）；不进每 tick 热路径；不改世界不持引用；只读快照+派生 RNG+限时限调用沙箱+降级；VM 选型只做离线评估。
+
+## 8. 主进程已裁决事项 · 专题阶段汇总（D-01…D-10 摘要；详见 CONFLICT_ADJUDICATION.md §D）
+
+- D-01 分层字段注册表：热层 TerrainBase 16B（state 火/冰权威、flow_dir 低 5 位等级、flags 去掉火/冰位）；recover/grazed 入 64×64 懒分配 EcoDynamic；shadow/river_flow 派生。
+- D-02 确定性 L1/L2/L3 分级（L1 同构建同平台同种子逐字节一致为首版硬门禁）；积分补结须等价测试；LOD 由持久状态分区。
+- D-03 内核显式 SoA+世代槽位+u64 ID+固定阶段+定向事件/命令队列，不用 ECS 当数据库；ECS 仅 wb_app；纯类型契约 crate wb_api；Bevy 0.20.1 + 自研像素相机/分块瓦片/单 pass 光照；bevy_ui + egui 调试；工作线程不建 GPU 资源；PowerOp 命令化可回滚。
+- D-04 联机：P0–P1 单机确定性；P2 主机排序确定性合作锁步（commit_tick=host_tick+D，D=2）+ wb_save 快照切换+缓冲重放+Epoch；不做 P2P/预测回滚；Mindustry 非锁步。
+- D-05 经济 T0→T3 分层：T0 库存池+配方+最低库存派单 → T1 聚落 Market（16 商品定长 GoodMap，Q12 定点供需反馈价）→ T2 Coin 商品+价差商队 → T3 税-国库-稳定度；不做一般均衡；运行期经济必须 tick。
+- D-06 寻路：8×8 空间桶 CSR+位图；同模拟线程跨 tick 分帧+发布式只读；32×32 分区+Portal 粗图；A* poll 384/2048；共享目标流场+1ms/tick PathQueue；影响图只打分/steering 不进代价；JPS/D*Lite 不用；Mindustry 流场 8ms。
+- D-07 三层生态（物种目录+表型变异 / 植被功能型+NPP 慢层 / 离屏 Auto-Evo-lite）；随机 hash(worldSeed,…)+入档 PRNG；群系“后者覆盖”（rocky-wasteland 首位）。
+- D-08 轻物理+数据表群系；26 无雨影、05 温室量纲错、02 无风带、24 细胞 14 项。
+- D-09 wb_script 只依赖 wb_core+wb_api；只读 Observation→白名单 Intent；失败回退原生 AI；纯类型入 wb_api。
+- D-10 性能数字唯一来源 PERF_BUDGET.md / EV-P；实测 CA 1024² 1.79ms、2048² 7.74ms 等。

@@ -253,14 +253,14 @@
 
 ### 6.3 组件清单与生命周期
 
-`core/src/mindustry/entities/comp/` 共 49 个文件：48 个 `@Component` + `PosTeamDef.java`（空壳 `@EntityDef(value = Teamc.class, genio = false, isFinal = false)`，用于生成“仅 Team 的 PosTeam 实体”，`PosTeamDef.java:7-10`）；另有 2 个内联 `@Component`（`Weather.StateComp`、`LaunchPad.LaunchPayloadComp`）。全仓 `@EntityDef` 32 处，分布在 14 个文件（`UnitTypes.java` 11 处、`entities/comp` 11 文件、`Weather.java`、`LaunchPad.java`）。
+`core/src/mindustry/entities/comp/` 共 49 个文件：48 个 `@Component` + `PosTeamDef.java`（空壳 `@EntityDef(value = Teamc.class, genio = false, isFinal = false)`，用于生成“仅 Team 的 PosTeam 实体”，`PosTeamDef.java:7-9`）；另有 2 个内联 `@Component`（`Weather.StateComp`、`LaunchPad.LaunchPayloadComp`）。全仓 `@EntityDef` 32 处，分布在 14 个文件（`UnitTypes.java` 11 处、`entities/comp` 11 文件、`Weather.java`、`LaunchPad.java`）。
 
 **核心基础设施组件**：
 
 | 组件 | 关键字段/方法（源码原文要点） | 锚点 |
 |---|---|---|
 | `EntityComp`（`@BaseComponent`） | `private transient boolean added`；`transient int id = EntityGroup.nextId()`；`update(){}`；`remove(){added=false}`；`add(){added=true}`；`isLocal() = (Object)this == player \|\| (instanceof Unitc u && u.controller() == player)`；`isRemote() = instanceof Unitc && u.isPlayer() && !isLocal()`；`<T> T self()`（生成时被替换为 `this`）；`@InternalImpl abstract int classId(); abstract boolean serialize();`；`@MethodPriority(1) void read(Reads){ afterRead(); }` | `EntityComp.java:10-56` |
-| `SyncComp` | `transient long lastUpdated, updateSpacing`；空方法 `snapSync/snapInterpolation/readSync/writeSync/readSyncManual/writeSyncManual/afterSync/interpolate`；`isSyncHidden(Team)` 默认 false；`update()` 仅在 `(net.client() && !isLocal()) \|\| isRemote()` 时 `interpolate()`；`remove()` 客户端 `addRemovedEntity(id())` | `SyncComp.java:10-51` |
+| `SyncComp` | `transient long lastUpdated, updateSpacing`；空方法 `snapSync/snapInterpolation/readSync/writeSync/readSyncManual/writeSyncManual/afterSync/interpolate`；`isSyncHidden(Team)` 默认 false；`update()` 仅在 `(net.client() && !isLocal()) \|\| isRemote()` 时 `interpolate()`；`remove()` 客户端 `addRemovedEntity(id())` | `SyncComp.java:10-50` |
 | `PosComp` | `@SyncField(true) @SyncLocal float x, y;` + `set/trns/tileX/tileY/floorOn/blockOn/buildOn/tileOn` 等 | `PosComp.java:14-60` |
 | `VelComp` | `@Import x,y`；`@SyncLocal Vec2 vel = new Vec2()`；`transient float drag`；`@MethodPriority(-1) update()`：仅 `!net.client() \|\| isLocal()` 时 `move(vel.x*Time.delta, vel.y*Time.delta)`，撞停则 `vel.x/y=0`，`vel.scl(max(1 - drag*delta,0))`；注释“velocity conflicts with interpolation” | `VelComp.java:12-34` |
 | `RotComp` | `@SyncField(false) @SyncLocal float rotation` | `RotComp.java:6-9` |
@@ -332,7 +332,7 @@
 - `updatePhysics(group)`：先 `tree.fill(group)` 重建该组四叉树（`QuadTree` 通过 `QuadTreeObject` 插入），并 `updateLastPosition`（记录 `lastX/lastY` 供插值与碰撞回退）。
 - `collide(group)`：对每个 `Hitboxc` 构造合并 AABB，`tree.intersect` 取候选再扫掠 AABB 调 `hitbox.collide(other)`（`EntityCollisions.collide(...)` 递归按命中顺序）。`updatePhysics` 的调用点在 `Logic.updateEntities()`（`core/src/mindustry/core/Logic.java:464-498`）：`Groups.updatePooling()` → `Groups.bullet.updatePhysics()` → `Groups.unit.updatePhysics()` → `Groups.player.update()` → `Groups.effect.update()` → `Groups.all.update()`（非编辑器）→ `Groups.unit.update()`（编辑器带 `u -> u.isPlayer() || u.spawnedByCore` 过滤）→ `Groups.powerGraph.update()` → `Groups.build.update()` → `Groups.bullet.update()` → `Groups.bullet.collide()`。这解释了为什么生成的 `Groups.update()`（把上述步骤打包在一起的工具方法）全仓无调用者：更新顺序在 `Logic` 中已按 `PerfCounter` 分段内联。
 
-**查询 API（`http://` 外无，均源码）**：`Units.nearby/`nearbyEnemies`/`closest`/`bestTarget` 等（`core/src/mindustry/entities/Units.java`）；`Damage` 静态方法族（`Damage.java`）；`EntityGroup.intersect(x,y,w,h)` 复用 `intersectArray`（不可嵌套调用，`EntityGroup.java:214-220`）；`TeamData` 的 `QuadTree`（`buildingTree/turretTree/unitTree`）用于 AI 目标搜索（`Teams.java:335-370` 的 `getBuildings` 等）。
+**查询 API**（均在源码中）：`Units.nearby`/`nearbyEnemies`/`closest`/`bestTarget` 等（`core/src/mindustry/entities/Units.java`）；`Damage` 静态方法族（`Damage.java`）；`EntityGroup.intersect(x,y,w,h)` 复用 `intersectArray`（不可嵌套调用，`EntityGroup.java:214-220`）；`TeamData` 的 `QuadTree`（`buildingTree/turretTree/unitTree`）用于 AI 目标搜索（`Teams.java:335-370` 的 `getBuildings` 等）。
 
 **`Units.getCap/canCreate`**（`core/src/mindustry/entities/Units.java`）：`getCap(team)` 根据 `state.rules`：`unitCapVariable`、`disableUnitCap`、`ignoreUnitCap`、wave/pvp 特殊队伍返回无限；`canCreate(team, type)` 比较 `team.data().count(type)` 与 `cap` 及 `type.useUnitCap`（`UnitComp.add` 中的超限处理见 6.3）。`Units.notifyUnitSpawn(unit)` 仅服务端调 `Call.unitSpawn(new UnitSyncContainer(unit))`（`Units.java:38-42`），读端 `TypeIO.readUnitContainer` 直接创建实体并 `readSync`（`TypeIO.java:460-497`）——即“单位生成”走一条**不可靠 low 优先级**的快速通道，后续靠周期快照补齐。
 
@@ -435,7 +435,7 @@
 - `cacheChunk(cx, cy, ignoreWalls)`（`:264-298`）：为收集跨块边缘 sprite，扫描范围扩 1 格（`cx*chunksize - 1` 到 `(cx+1)*chunksize + 1`）；为每个 `CacheLayer` 调 `cacheChunkLayer(cx,cy,layer,ignoreWalls)`。
 - `cacheChunkLayer`（`:300-344`）：对层内 `chunksize × chunksize` 逐格取 `tile.floor()`/`tile.overlay()` 的 region 写 4 顶点 × 3 float；生成 `ChunkMesh(true, floats/vertexSize, 0, attributes, 世界边界)`。
 - `drawLayer(CacheLayer)`（`:203-260`）：对每层的 `ChunkMesh` 调 `begin/end`；`CacheLayer.ShaderLayer` 用 `effectBuffer` + blit（需要 shader 的层，如 `CacheLayer.walls` 之外的动态层）；液态层绘制后执行 `underwaterDraw` 列表再重绘。
-- `reload()`（`:346-355`）：整图 `cacheChunk` 全量预烘焙并 `Log.debug("Generated world mesh: @ms")`（`[推断]` 确切日志文本以源码为准）；地图加载/资产重载时调用。
+- `reload()`（`:346-385`）：整图 `cacheChunk` 全量预烘焙并 `Log.debug("Generated world mesh: @ms", Time.elapsed())`（`:384`）；地图加载/资产重载时调用。
 
 ### 7.3 `BlockRenderer`：30×30 建筑缓存 + 5 棵四叉树
 
@@ -451,7 +451,7 @@
 
 ### 7.4 `Layer` 与 `Renderer.draw()` 的层序
 
-`core/src/mindustry/graphics/Layer.java:6-140`（注释“increments of 10”，实际上有 +0.1 小数层用于“同层批处理”）：`background=-10`（`:12`）、`floor=0`（`:15`）、`scorch=10`、`debris=20`、`blockUnder=29.5`（`:24`）、`block=30`（`:27`）、`blockCracks=30.1`（`:30`）、`blockAfterCracks=30.2`、`blockAdditive=31`、`blockProp=32`、`blockOver=35`、`blockBuilding=40`（`:45`）、`turret=50`、`turretHeat=50.1`、`groundUnit=60`、`power=70`、`legUnit=75`、`darkness=80`、`plans=85`、`flyingUnitLow=90`、`bullet=100`、`effect=110`、`flyingUnit=115`、`overlayUI=120`、`buildBeam=122`、`shields=125`、`weather=130`、`light=140`，以及更后面的 `playerName`、`fogOfWar`、`space` 等。
+`core/src/mindustry/graphics/Layer.java:6-114`（注释“increments of 10”，实际上有 +0.1 小数层用于“同层批处理”；其后段还有 `endPixeled=210`、`max=220`）：`background=-10`（`:12`）、`floor=0`（`:15`）、`scorch=10`、`debris=20`、`blockUnder=29.5`（`:24`）、`block=30`（`:27`）、`blockCracks=30.1`（`:30`）、`blockAfterCracks=30.2`、`blockAdditive=31`、`blockProp=32`、`blockOver=35`、`blockBuilding=40`（`:45`）、`turret=50`、`turretHeat=50.1`、`groundUnit=60`、`power=70`、`legUnit=75`、`darkness=80`、`plans=85`、`flyingUnitLow=90`、`bullet=100`、`effect=110`、`flyingUnit=115`、`overlayUI=120`、`buildBeam=122`、`shields=125`、`weather=130`、`light=140`，以及更后面的 `playerName`、`fogOfWar`、`space` 等（未逐项抄录，见 `Layer.java:94-114`）。
 
 `Renderer.draw()`（`core/src/mindustry/core/Renderer.java:304-442`）的顺序（每一步用 `Draw.draw(layer, runnable)` 入队，最终 `Draw.flush()`）：
 
@@ -659,7 +659,7 @@
 11. **`FloorRenderer.reload()` 的日志文本**、`BlockRenderer` 若干更新方法的行号（如 `updateShadows/drawShadows/drawDarkness` 内部细节）为区间引用，未逐行引用。
 12. **`LogicBlock` 是否 `sync=true`**：已确认 11 个方块类含 `sync = true` 且不含 `LogicBlock`（`grep "sync = true" core/src/mindustry/world/blocks` 结果为 `ConstructBlock:49, Turret:168, MassDriver:53, PayloadBlock:27, PayloadConveyor:38, PayloadMassDriver:63, PowerGenerator:59, GenericCrafter:59, Separator:33, StorageBlock:24, UnitAssembler:68`）；`Block.sync` 在 `Block.java:289`。其网络行为（逻辑块状态如何同步）为 `[推断]`：逻辑块无 `sync` 不进 `blockSnapshot`，其效果经方块/核心 items 的 stateSnapshot 或运行期建筑状态体现，具体同步路径待核验。
 13. **`Blocks.java` 的 `LogicBlock` 预设数值**（`micro=2`/`logic=8`/`hyper=25`/`world ipt=8, maxInstructionsPerTick=1000`）已核对行号（`:6895-6916, 6998-7007`），但 `worldProcessor` 其余布尔（`privileged=true` 于 `:7005`）如 `destructible` 等未展开。
-14. **渲染层 `Layer` 93 行之后（`playerName`、`fogOfWar`、`space`、`minimap` 等）** 的具体数值未逐条抄录（本文只列到 `light=140`），`Renderer.draw()` 中的 `Layer.fogOfWar/space` 由此引用。
+14. **渲染层 `Layer` 93 行之后（`playerName`、`fogOfWar`、`space`、`minimap` 等）** 的具体数值未逐条抄录（本文只列到 `light=140`，文件共 114 行、末尾 `max=220`），`Renderer.draw()` 中的 `Layer.fogOfWar/space` 由此引用。
 
 ---
 

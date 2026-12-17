@@ -65,7 +65,7 @@
       "slug": "architecture-paradigms",
       "title": "架构范式对比：ECS vs Actor vs 数据驱动 vs OOP",
       "file": "synthesis/themes/04-architecture-paradigms.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "14-space-station-14",
         "02-gaia-maker",
@@ -80,7 +80,8 @@
       ],
       "guide": "各范式在真实模拟游戏中的落地形态、解耦机制（定向事件/总線/组件引用/原型/脚本）、系统爆炸治理、何时混合使用、自研引擎的推荐架构与迁移路径。",
       "agent": "a9104aeefa7acce1e",
-      "started_at": "2026-12-17T10:06:54.611Z"
+      "started_at": "2026-12-17T10:06:54.611Z",
+      "finished_at": "2026-12-17T10:26:40.912Z"
     },
     {
       "id": "05",
@@ -194,7 +195,7 @@
       "slug": "evolution-artificial-life",
       "title": "生态进化与人工生命（Auto-Evo、进化算法、GPU 生命）",
       "file": "synthesis/themes/10-evolution-artificial-life.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "23-thrive",
         "24-alien",
@@ -205,7 +206,8 @@
       ],
       "guide": "Auto-Evo 变异/选择/适应度/生态位、基因组表示、神经进化与控制器、捕食/繁殖/死亡、GPU 粒子生命的并行模式；自研生物演化/物种系统的可行方案。",
       "agent": "a2bf2d696879f0cbb",
-      "started_at": "2026-12-17T10:08:31.219Z"
+      "started_at": "2026-12-17T10:08:31.219Z",
+      "finished_at": "2026-12-17T10:26:40.914Z"
     },
     {
       "id": "11",
@@ -371,7 +373,7 @@
       "slug": "rendering-ui-god-tools",
       "title": "渲染表现层、模拟解耦、UI/调试/上帝工具",
       "file": "synthesis/themes/19-rendering-ui-god-tools.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "02-gaia-maker",
         "06-rim-rs",
@@ -385,7 +387,8 @@
       ],
       "guide": "模拟-表现分离、批量/实例化渲染、体素/粒子/瓦片渲染、UI 数据绑定、上帝画笔/灾害工具设计、调试面板/时间加速/热重载、工具链；自研表现层与工具设计。",
       "agent": "a7ed050efbdbec44c",
-      "started_at": "2026-12-17T10:14:28.959Z"
+      "started_at": "2026-12-17T10:14:28.959Z",
+      "finished_at": "2026-12-17T10:27:26.320Z"
     },
     {
       "id": "20",

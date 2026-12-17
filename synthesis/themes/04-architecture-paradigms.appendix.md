@@ -281,5 +281,5 @@
 
 ## A4. 字数与版本
 
-- 本附录约 2,200 中文字（含锚点表格与代码共约 23,500 字符）；正文 `synthesis/themes/04-architecture-paradigms.md` 约 27,000 中文字（总字符约 12.6 万，节选自检 2026-12-17）。
+- 本附录约 2,200 中文字（含锚点表格与代码共约 23,500 字符）；正文 `synthesis/themes/04-architecture-paradigms.md` 约 27,000 中文字（总字符约 12.6 万，统计自检 2026-12-17）。
 - 版本：2026-12-17；配套 Agent Note：`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-04-architecture-paradigms.md`。

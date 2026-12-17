@@ -291,7 +291,8 @@ fn paint_entity(img: &mut Image, ox: i32, oy: i32, kind: usize, frame: u32, seri
     let pants = shift_palette(p[3], series);
     let outline = [28u8, 24, 34, 255];
     let shoe = [44, 36, 34, 255];
-    let eye = [26, 22, 30, 255];
+    let eye = [26u8, 22, 30];
+    let a4 = |c: [u8; 3]| [c[0], c[1], c[2], 255];
 
     let bob: i32 = if frame % 2 == 1 { -1 } else { 0 };
     let set = |img: &mut Image, x: i32, y: i32, c: [u8; 3]| img.set(ox + x, oy + y, [c[0], c[1], c[2], 255]);
@@ -300,7 +301,7 @@ fn paint_entity(img: &mut Image, ox: i32, oy: i32, kind: usize, frame: u32, seri
     // frame 0/2：双腿并立；frame 1：左前右后；frame 3：右前左后
     let leg = |img: &mut Image, x: i32, y: i32, h: i32, c: [u8; 3]| {
         img.fill_rect(ox + x - 1, oy + y - 1, 4, h + 1, outline);
-        img.fill_rect(ox + x, oy + y, 2, h, c);
+        img.fill_rect(ox + x, oy + y, 2, h, a4(c));
         img.fill_rect(ox + x, oy + y + h - 1, 2, 1, shoe);
     };
     match frame % 4 {
@@ -321,7 +322,7 @@ fn paint_entity(img: &mut Image, ox: i32, oy: i32, kind: usize, frame: u32, seri
     // --- 身体（外轮廓 + 束腰外衣）---
     let by = 9 + bob;
     img.fill_rect(ox + 3, oy + by - 1, 10, 9, outline); // 轮廓
-    img.fill_rect(ox + 4, oy + by, 8, 7, tunic);
+    img.fill_rect(ox + 4, oy + by, 8, 7, a4(tunic));
     img.fill_rect(ox + 4, oy + by + 5, 8, 1, [tunic[0] / 2 + 10, tunic[1] / 2 + 10, tunic[2] / 2 + 10, 255]); // 腰带
     // 手臂
     set(img, 3, by + 1, skin);
@@ -334,9 +335,9 @@ fn paint_entity(img: &mut Image, ox: i32, oy: i32, kind: usize, frame: u32, seri
     // --- 头（外轮廓 + 肤色 + 头发 + 眼睛）---
     let hy = 2 + bob;
     img.fill_rect(ox + 4, oy + hy, 8, 8, outline);
-    img.fill_rect(ox + 5, oy + hy + 1, 6, 6, skin);
+    img.fill_rect(ox + 5, oy + hy + 1, 6, 6, a4(skin));
     // 头发
-    img.fill_rect(ox + 5, oy + hy + 1, 6, 2, hair);
+    img.fill_rect(ox + 5, oy + hy + 1, 6, 2, a4(hair));
     set(img, 5, hy + 3, hair);
     set(img, 10, hy + 3, hair);
     // 眼睛

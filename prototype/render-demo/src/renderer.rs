@@ -523,9 +523,9 @@ impl Renderer {
                 _ => None,
             }
         };
-        let color_att = |view: &wgpu::TextureView, load: wgpu::LoadOp<wgpu::Color>| {
+        fn color_att(view: &wgpu::TextureView, load: wgpu::LoadOp<wgpu::Color>) -> Option<wgpu::RenderPassColorAttachment<'_>> {
             Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: wgpu::StoreOp::Store } })
-        };
+        }
         let store_color = || wgpu::LoadOp::Clear(CLEAR_COLOR);
 
         // --- Pass 1：场景（瓦片 3 层 + 精灵）---

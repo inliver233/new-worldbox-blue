@@ -142,7 +142,7 @@
 - **结论**：主世界 M1 不需要电网；若做机械/奇观/现代文明，用“节点容器 + 连通分量（节点组） + 每 tick/每秒产需平衡”的轻量模型，不要做逐导线潮流。
 - **机制/做法**：Porcupine `Grid.Tick` 把网络视为集总系统：统计稳定/可变生产者与可变消费者 → 按需启停可变输出 → 储能充放 → 计算可变效率 → 置 `IsOperating`；`Utility` 沿邻接 `UpdateGrid` 合并成 `UtilityGrid`（`10-project-porcupine:Assets/Scripts/UtilityNetwork/Grid.cs:162`、`11-porcupine-fork:Assets/Scripts/UtilityNetwork/UtilityGrid.cs:162`）。SS14 电力不在 EntitySystem 每 tick 遍历导线，而是事件驱动拓扑维护 + 每 tick 一次数值求解：`NodeContainer` 持有多个 `Node`，`NodeGroupSystem` 在节点变化时批量 flood fill 形成 `NodeGroup`（`PowerNet/ApcNet/PipeNet`），`PowerNet` 把 Load/Supply/Battery 的 `NodeId(Index,Generation)` 挂进 `PowerState.Network`，再由 `BatteryRampPegSolver` 分层并行求解（`14-space-station-14` 报告 §3.4、`Power/NodeGroups/PowerNet.cs:26`、`Power/Pow3r/PowerState.cs:26,84`）。Mindustry `PowerGraph` 每网络一个 `PowerGraphUpdater` 实体执行 `PowerGraph.update()`（`12-mindustry:core/src/mindustry/world/blocks/power/PowerGraph.java:216-330`）；rim-rs 电网每 tick 网络级能量结算（`06-rim-rs:crates/rimworld_sim/src/sim/power.rs:577-734`）；SS14 文档另给设备网络（`DeviceNetworkPacketEvent(netId,address?,frequency,senderAddress,sender,NetworkPayload data)`）与节点网络（`Node/NodeContainer/INodeGroup`）的字段与事件模型（`15-ss14-docs:src/en/space-station-14/core-tech/device-network.md:5-285`）。
 - **为什么**：连通分量把“哪些设备互相影响”降到图维护；集总求解 O(设备数) 而非 O(导线数)；`NodeId` 世代索引避免删除/重建后的悬空引用。
-- **代价**：Porcupine 的房间/电网有“每 tick 全量查询组件”的 TODO（SS14 `PowerNetSystem.cs:292`）；电网拓扑变更需要重建；设备网络/信号（频率/地址）是另一个复杂度层，WorldBox 主线不需要。
+- **代价**：Porcupine 的房间泛洪/温度矩阵有重建条件恒真等实锤缺陷；SS14 的 `PowerNetSystem` 也留下“别每 tick 查询所有电力组件”的 TODO（`PowerNetSystem.cs:292`）；电网拓扑变更需要重建；设备网络/信号（频率/地址）是另一个复杂度层，WorldBox 主线不需要。
 - **适用条件**：主世界 M1 不做；若后期做“蒸汽/水力/魔法网络”，只做“聚落级基础设施加成”（如磨坊覆盖半径）或“局部小网络”（单个奇观/工厂），参考 Porcupine `Grid.Tick` 的集总顺序。
 
 ### 14. 载具/机械：多格部件蓝图 + 活动安装 + 简化物理
@@ -252,4 +252,517 @@
 - **G17（经济/生产链）**：制造/生产与 T09 的边界——本专题定义“配方/工坊/效率/批量折扣/输入槽”的机制，价格/市场/贸易路线归 T09；建议共享同一份 `RecipeDef` 与资源账本，避免“经济一套物品、制造一套物品”。
 - **Top30 坑**：#2 声明字段不接线（Porcupine `NeedState` 死分支、`11-porcupine-fork` `HealthSystem` 与需求/战斗无接线、`10-project-porcupine` `Character.ToJSon` 写错字段）→ 每个字段唯一写入口 + 端到端测试；#3 每 tick 全量扫描 → 活跃集/分桶；#11 预留无协议（Porcupine `JobQueue.GetJob` 先删后判、rim-rs 预留表线性扫描、`AsyncCounter` 无超时）→ 先匹配后移除 + TTL + 预留状态机；#24 每瓦片 GameObject（Porcupine `TileSpriteController`）→ 分块/稀疏层；#30 公式陷阱（Goblin Camp `NPC::Damage:2409` 运算符优先级、DwarfCorp `HoursUnhappyBeforeQuitting` 对比 `TotalMinutes`、`SatisfyTirednessTask` 查 Hunger、`StatAdjustment.operator+` 写错字段）→ 单测覆盖边界值 + 属性测试 + 统一单位。
 
-<!--APPEND-->
+## 算法与数据结构速查
+
+> 以下伪代码/公式均标注来源；`Q12` 表示定点整数（1.0 = 4096），与《新世界盒》02 章定点铁律一致。所有 `stream(seed, sys, entity, tick, salt)` 指无状态确定性随机。
+
+### P1 伤害四段管线（SS14 事件链的定点/枚举版，推荐《新世界盒》形态）
+
+```rust
+// wb_world::combat::damage —— 输入：DamageEvent；输出：写入 EffectQueue，不直接改世界
+pub struct DamageEvent {
+    pub source: Option<EntityId>,
+    pub target: EntityId,
+    pub amounts: [i32; 8],       // 8 通道：bash/pierce/cut/fire/ice/poison/magic/holy（Q12）
+    pub flags: DamageFlags,      // ignore_resist / ignore_armor / environmental / overkill_ok ...
+    pub cause: DamageCause,      // Weapon(ItemId) / Hazard(HazardId) / Fall / Starvation ...
+    pub tick: u64,
+}
+
+pub fn apply_damage(w: &mut World, ev: DamageEvent, out: &mut EffectQueue) {
+    // 1) Pre：可否决（免疫/闪避/护盾/剧情保护），返回 Cancel 则整个事件结束
+    let mut pre = PreDamage { target: ev.target, source: ev.source, amounts: ev.amounts, cancelled: false };
+    w.emit_pre_damage(&mut pre);
+    if pre.cancelled { return; }
+
+    // 2) Modifier：目标装备槽 → 状态效果 → 地形/天气；Flat 先减（>=0）再 Coeff 乘（负值治疗原样保留）
+    let mut dmg = pre.amounts;
+    if !ev.flags.contains(DamageFlags::IGNORE_RESIST) {
+        for slot in w.equipment_slots(ev.target) { dmg = apply_mod_set(dmg, w.armor_mods(slot)); }
+        for eff in w.active_effects(ev.target) { dmg = apply_mod_set(dmg, eff.damage_mods()); }
+        dmg = apply_terrain_weather_mods(w, ev.target, dmg);
+    }
+    if ev.flags.contains(DamageFlags::IGNORE_ARMOR) { /* 跳过护甲，仅保留抗性/治疗 */ }
+
+    // 3) Apply：按部位/容器白名单过滤 + clamp + 写入 health/hediff
+    let body = w.body_plan(ev.target);                 // LOD2 四区段 / LOD3 部位树
+    let part = choose_part(w, ev.target, &body, ev.source, ev.tick); // 按 coverage 加权
+    let outcome = write_damage(w, ev.target, part, &dmg, ev.cause);
+
+    // 4) Post：只入队，不直接改世界；commit 阶段串行应用
+    out.push(Effect::DamageApplied { target: ev.target, source: ev.source, part, outcome, cause: ev.cause });
+    if outcome.dead { out.push(Effect::Died { target: ev.target, cause: ev.cause }); }
+    if outcome.downed && !outcome.dead { out.push(Effect::Downed { target: ev.target }); }
+}
+```
+
+- 来源与参数：`14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251`（Before/Modify/Dealt/Changed 四段）、`Content.Shared/Damage/DamageSpecifier.cs:126`（`ApplyModifierSet`：正值先减 `FlatReductions` 不低于 0 再乘 `Coefficients`，负值原样保留）、`Content.Shared/Damage/Systems/DamageableSystem.API.cs:177`（治疗按类型分摊/均摊）、`06-rim-rs:crates/rimworld_sim/src/health.rs:773`（部位选择/过杀保护）、`09-goblin-camp:Source/Entity/NPC.cpp:2363`（抗性缩放）。
+- 复杂度：O(8 × 装备槽 + 状态数 + 部位数)；Q12 定点避免浮点漂移；`EffectQueue` 用 `SmallVec<[Effect; 8]>` 避免堆分配。稳定性注意：负伤害（治疗）不参与 Flat/Coeff 减伤；`amounts` 总和为 0 不代表无效果（一边受伤一边治疗），需按通道判断。
+
+### P2 命中/闪避/护甲/过杀公式（Widelands + rim-rs + Goblin Camp）
+
+```
+// (a) Widelands 回合式简化决斗：deterministic_rand = stream(seed, SysCombat, attacker, tick, salt) % 100
+first_strikes = !first_strikes
+hit = rand100()
+if hit >= defender.evade:                       # evade ∈ [0,100)
+    attack = attacker.min_attack + rand_int(0, attacker.max_attack - attacker.min_attack)
+    damage = attack - (attack * defender.defense) / 100
+else:
+    damage = 0
+
+// (b) rim-rs 阈值式护甲：r = max(rating - penetration, 0)，roll ∈ [0,1)
+if roll < r * 0.5:        dmg = 0                    # 弹开
+elif roll < r:            dmg = round_half_even(dmg * 0.5); if dmg_type == Sharp: dmg_type = Blunt
+else:                     dmg = dmg                  # 穿透
+
+// (c) rim-rs 过杀保护（非核心外部位，dmg >= hp 时）
+p_destroy = clamp((dmg - hp) / max_health, 0, 1)
+if rand() < lerp(overkill_min, overkill_max, p_destroy): destroy_part(part)
+else: dmg = hp - 1                                   # 避免轻伤一击断肢
+
+// (d) 远程命中（rim-rs）：distance ∈ (3,12,25,40] 分段线性插值 accuracy，clamp 0.01..1
+hit = weapon_hit_factor(dist, weapon) * shooter_factor * size_factor * cover_factor * light_factor * weather_factor
+```
+
+- 来源：`13-widelands:src/logic/map_objects/tribes/battle.cc:295`；`06-rim-rs:crates/rimworld_sim/src/health.rs:1161`（`apply_armor`）、`:857-868`（过杀保护）；`crates/rimworld_sim/src/ranged.rs:105`（距离段）；`09-goblin-camp:Source/Entity/NPC.cpp:2260`（`Random(99) < DODGE`）。
+- 参数范围：`evade/defense/rating` 用 Q12 或百分比整数；`roll` 用 `u32` 高 16 位；Widelands 的 `damage` 可能为负，需 clamp 到 0；rim-rs 的 Sharp→Blunt 转换需在护甲结算后、部位伤害前完成。
+
+### P3 部位健康/能力/疼痛/出血（rim-rs 的 LOD3 裁剪版）
+
+```
+part_health(part) = max(0, max_health(part) - Σ injury.severity)      # 不可摧毁部件至少 1
+frac = 1 - part_health(part) / max_health(part)
+part_eff(part) = 0 if parent_missing(part) else
+                 1 if (parent is None) else inverse_lerp(0.1, 1.0, frac)   # 外层有父：损失被放大
+
+capacity(cap):
+  base = worker_level(cap)                      # 由 Consciousness/BloodPumping/Breathing/... 组合
+  for h in hediffs: base = apply(base, h.stage.cap_mods)   # offset 相加、postFactor 连乘、setMax 取最小
+  if !can_be_awake(): return 0
+  return clamp(round_to_0.01(base), def.min_value, def.max_value)
+
+can_be_awake = Consciousness >= 0.3
+downed = pain >= pain_threshold || !can_be_awake() || !can_move()
+dead   = has_lethal_hediff() || any_lethal_flesh_cap_lost()
+         || core_part_eff <= 0.0001 || total_injury_severity >= 150 * health_scale
+pain_total = clamp(Σ(stage.pain_offset + injury.severity * pain_per_severity / health_scale)
+                   + fresh_missing_part_penalty, 0, 1)
+bleed_rate = unbandaged && before_stop_time ? severity * bleed_rate * part.bleedRate * factor : 0
+```
+
+- 来源：`06-rim-rs:crates/rimworld_sim/src/health.rs:193`（`part_health`）、`:571`（`capacity`）、`:335-373`（`pain_total`）、`:394-420`（`bleed_rate`）、`:476-489`（失血死亡时间 `(1-bloodLoss)/bleedRate*60000`）、`:620-646`（死亡判定）。
+- 复杂度：O(hediffs + 部位数)；每 60 tick 处理出血/温度伤、200 tick comp、600 tick 愈合；`state_key` 结构化摘要只在变化时更新 downed/dead。稳定性注意：失血→伤害→更多失血是反馈环，必须“每周期只按当前伤害加一次出血”且低于阈值才治疗（SS14 深挖同样提醒，`DEEP_DIVE_content_subsystems.md` §4.5）。
+
+### P4 体温/需求/疾病（CDDA 快慢分层 + Ashfolk 标量版）
+
+```
+// 体温一阶收敛（CDDA）
+T_conv = 19°C(awake) or 31°C(sleep)
+       + (4 * min(met_rate, 1) - 4)          # 饥饿修正
+       + drowsy + sunlight(≤ +3) + BMI + windchill/water_temp
+T_new = T_old + (T_conv - T_old) * (1 - exp(-0.002))
+档位: 28°C 冻僵 / 31 很冷 / 34 冷 / 37 正常 / 40 热 / 43 很热 / 46 极热 → 状态效果与冻伤计时
+
+// 疾病（CDDA）
+disease_rarity = 2^(lifestyle/50) + 2 + env_resist^0.3      # lifestyle 来自 7 日健康均值
+incubation = rand(18h, 36h); flu_duration = rand(3,10)d; cold_duration = rand(1,14)d
+
+// 标量需求（Ashfolk，LOD2 简化）
+hunger += (seconds / 240) * (adult ? 0.95 : 0.75) * rules.hungerRate
+sleep: energy += 2.8/day when sleeping else -1/day
+if hunger > 0.95: health -= (seconds/240) * STARVATION_DAMAGE
+if warmth < 0.06: health -= days * FREEZING_DAMAGE_PER_DAY
+if standing_in_fire: health -= seconds * 0.12 * (0.5 + fire_intensity)
+if well_fed && warm: health = min(1, health + days * HEALING_PER_DAY)
+death_cause = weakest_need()                  # 饥饿/寒冷/火/战斗/年老...
+```
+
+- 来源：`18-cataclysm-dda:src/character_body.cpp:418`（`update_bodytemp`）、`:126`（湿润）、`src/character_health.cpp:1849`（`get_sick`）、`:1422`（`update_needs` 每 5 分钟）；`01-ashfolk:src/simulation/society/needs.ts:22`（`updateNeeds`，`STARVING=0.95`、`NEED_SECONDS=240`）。
+- 单位与注意：CDDA 以 6 秒回合、5 分钟需求、日级健康为尺度；《新世界盒》10 tick/s、1 格=4 m，需把“日/小时”换算成 tick（如 1 游戏日 = N tick，见 05 章时间尺度），所有速率改为 `Q12 per tick` 或 `per day` 的定点增量；体温收敛系数与阈值档位保留，但绝对值可按 04 章温度单位重标。
+
+### P5 战斗 LOD 与军团回合（FMG/Widelands/Zhulu 的《新世界盒》化）
+
+```
+enum CombatLod { None, Army(LOD0/1), Skirmish(LOD2), Hero(LOD3) }
+
+// 每 tick 调度
+for battle in active_battles:
+    match battle.lod:
+      Army:
+        if tick % round_ticks == 0:               # 回合边界（建议 60–600 tick，可配）
+            general_eval(battle)                  # 每回合一次：战力比/地形/士气/补给/援军 → 选战术（6–8 种）
+            resolve_army_round(battle)            # 营/团级：伤亡 = f(兵力, 兵种克制, 战术, 地形, 士气, 随机骰)
+            apply_casualties_to_ledger(battle)    # 写回聚落/军团账本；closing == live 校验
+            push_history_events(battle)           # 战报/阵亡/占领 → 事件史（带 rule_id/cause）
+      Skirmish:
+        budget_until = now + COMBAT_BUDGET_US   # 建议 1000 µs/tick
+        for u in active_combatants(battle) while now < budget_until:
+            step_unit_combat(u)                   # 移动/选目标/近战或射击/调用 P1
+        if now >= budget_until: save_cursor()     # 下 tick 续跑
+      Hero:
+        step_unit_combat(u) + full_body_health(u) # P3 + 医疗/包扎
+```
+
+- 军团回合公式（建议）：`casualty_ratio = clamp(base × (atk_power / def_power)^k × tactic_mult × terrain_mult × morale_mult × (0.5 + rand), 0, 1)`，`base` 与 `k` 进数据；士气 `morale' = morale - casualty_ratio×a - 饥饿/疲劳 + 胜利加成`，低于阈值溃逃；兵力/装备/补给从聚落账本取数（Ashfolk 的 `takeFood` 扣口粮、KeeperRL 的预扣思路）。
+- 来源：`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`（8 s tick / 6 tick 一回合）、`docs/domain/battles.md:10,38-40,96,179,266`（骰子/排练/预算）；`13-widelands:src/logic/map_objects/tribes/battle.cc:295`（回合交替/先手）；`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`（战争分数常量 `CityWeight=15/CapitalSwing=20/AnnualTimePenalty=-1`）；`01-ashfolk:src/simulation/society/rivalry/raid-campaigns.ts:273-359`（袭击阶段/关系变化）。
+- 升降级守恒：`Army → Skirmish` 物化：按 `regiments[]` 的兵种构成生成个体，`sum(units) == regiment.count`，装备/血量从军团均值 + 个体方差；`Skirmish → Army` 合并：`count' = alive`，`avg_health' = Σ health / alive`，`morale' = f(avg_health, recent_losses)`；任何不守恒必须 `panic!` 并写 `EventLog`。
+
+### P6 物品索引、预留与容器（双轨制）
+
+```
+// 聚落资源账本（LOD0/1）
+struct Stock { counts: [i32; RES_KINDS], capacity: i32, spoilage: Q12 }
+fn consume(stock, recipe.inputs) -> bool       // 先检查全部满足再扣；不足返回 false，不部分扣
+fn produce(stock, recipe.outputs, byproducts)
+
+// 实体物品（LOD2/3，仅装备/掉落/任务物/神器）
+struct Item { id: ItemId, def: ItemDefId, quality: u8, durability: u16,
+              loc: ItemLoc, container: Option<ItemId>, reserved_by: Option<(ActorId, u32 ttl)> }
+enum ItemLoc { Ground(Cell), Carried(ActorId), Equipped(ActorId, Slot), Container(ItemId), InTransit(JobId) }
+
+// 索引：按 ItemDefId 的倒排 Vec<ItemId> + 按格空间桶 + 按携带者链表；AI 寻物先查倒排/账本
+// 预留：先匹配后移除；TTL 到期或 Job 取消时释放；同一物品最多一个 Reservation
+fn reserve(item: ItemId, actor: ActorId, ttl: u32, tick: u64) -> bool {
+    if let Some((_, exp)) = items[item].reserved_by { if exp > tick { return false; } }
+    items[item].reserved_by = Some((actor, tick + ttl)); true
+}
+```
+
+- 来源：`01-ashfolk:src/simulation/society/stock.ts:11-15`（19 资源/容量/腐烂系数）；`10-project-porcupine:Assets/Scripts/Models/Inventory/Inventory.cs:102-164`（120 s TTL `InventoryClaim`）；`06-rim-rs:crates/rimworld_sim/src/reservation.rs:84-320`（预留/目的地）；`18-cataclysm-dda:src/item_pocket.h:37`（递归口袋，仅作对照）；`14-space-station-14:Content.Shared/Chemistry/Components/Solution.cs:28`（容器=实体、定点容量、唯一变更入口）。
+- 复杂度：账本 O(资源种类)；实体物品索引 O(1) 平均查询；容器嵌套 ≤2 层 → O(1) 深度。稳定性注意：`Stock` 用 `i32` 非负断言；`ItemId` 单调不复用（Ashfolk `IdentifierSource` 死亡/销毁不回收 ID，`01-ashfolk:src/simulation/identifiers.ts:1-19`）；TTL 用逻辑刻，不用墙钟。
+
+### P7 建造状态机与配方/效率
+
+```
+// 简化工地（LOD1/2）
+enum SiteStage { Planned, Foundation, Frame, Roof, Done, Cancelled }
+struct ConstructionSite { kind: BuildingDefId, cell: Cell, footprint: [Cell], stage: SiteStage,
+                          delivered: [i32; N], required: [i32; N], work_done: u32, work_needed: u32,
+                          reserved_cost: [i32; N], builder: Option<ActorId> }
+
+fn plan_building(settlement, def) -> Option<ConstructionSite>:
+    if !tech_ok || !can_place(cell) || !can_afford(settlement.stock, def.cost): return None
+    stock.reserve(def.cost); return Site{stage: Planned, ...}
+
+fn tick_site(site, tick):
+    if site.stage == Planned && all_delivered(site): site.stage = Foundation
+    if site.stage in (Foundation, Frame, Roof) && builder_present(site):
+        site.work_done += builder.skill_factor * tool_factor * morale_factor
+        if site.work_done >= site.work_needed: advance_stage(site)  # 或按 3–4 阶段分段 work_needed
+    if site.stage == Done: apply_on_complete_effects(); release_reservations()
+
+// 配方（RecipeDef）与效率
+fn craft_tick(workshop, recipe, tick):
+    if !inputs_available(workshop, recipe): return Idle
+    progress += delta * min(input_ratio, power_ratio, station_ratio)
+                * skill_factor * env_factor * morale_factor
+    if progress >= recipe.time_ticks: consume_inputs(); produce_outputs(); progress = 0
+
+// 批量折扣（CDDA）
+linear:    total = ceil(batch / max_batch) * offset + batch * (time - offset)
+logistic:  scale = rsize / 6; total = Σ_{x=0..batch-1} time * (1 - rscale * (2/(1+exp(-x/scale)) - 1))
+```
+
+- 来源：`01-ashfolk:src/simulation/society/construction.ts:36`（规划器/一次性扣费/选址/停滞让位）；`07-keeperrl:collective.cpp:1196-1343`（预扣/退款/`onConstructed`）、`workshops.cpp:53-137`（队列/`prodMult=0.15`/效率因子）；`18-cataclysm-dda:src/recipe.cpp:166`（`batch_savings::apply`）；`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950`（`updateConsumption`/两级效率取最小）；`15-ss14-docs:src/en/space-station-14/core-tech/construction.md:23`（状态图）；`19-citybound:cb_planning/src/construction/mod.rs:136`（一次一组动作）。
+- 复杂度：工地 O(阶段数)；配方 O(输入种类)；批量折扣 O(batch) 仅玩家批量制造时用。稳定性注意：`work_done/work_needed` 用 `u32` 定点；材料预留与账本必须同一写入口；取消/摧毁时按 `reserved_cost` 退款（KeeperRL `returnResource`），不重复退。
+
+### P8 电力/设备网络（可选，Porcupine 集总顺序）
+
+```
+fn grid_tick(grid):
+    supply_stable, supply_var = sum_producers(grid)      # 稳定 + 可变
+    demand_stable, demand_var = sum_consumers(grid)
+    on = min(supply_stable, demand_stable)
+    if supply_stable > demand_stable: charge_batteries(min(surplus, battery_cap))
+    elif deficit: discharge_batteries(min(deficit, battery_charge))
+    for producer in variable_producers: producer.enabled = (demand_var_remaining > 0)
+    for consumer in variable_consumers: consumer.efficiency = clamp(on / demand_stable, 0, 1)
+    grid.is_operating = on > 0
+```
+
+- 来源：`10-project-porcupine:Assets/Scripts/UtilityNetwork/Grid.cs:162`、`11-porcupine-fork:Assets/Scripts/UtilityNetwork/UtilityGrid.cs:162`（每 1 秒 Tick）；`14-space-station-14:Content.Server/Power/NodeGroups/PowerNet.cs:26`（节点组/世代索引，本报告 §3.4）；`12-mindustry:core/src/mindustry/world/blocks/power/PowerGraph.java:216-330`；`06-rim-rs:crates/rimworld_sim/src/sim/power.rs:577-734`。
+- 复杂度：O(网络节点数) 每 tick/每秒；拓扑变更 O(边) 重建连通分量。仅局部网络（≤256 节点）建议。
+
+### P9 战斗/伤害预算与分频表（建议值，需 bench 校准）
+
+| 系统 | 分频/错峰 | 单次预算 | 依据 |
+|---|---|---|---|
+| LOD2 近战/挥砍 | 每 1–2 tick，按 `hash_offset(id)` 错峰到 2 桶 | 每 tick 战斗总预算 ≤1.0 ms；单实体 ≤20 µs | `06-rim-rs:crates/rimworld_sim/src/sim/combat.rs:177`；`14-space-station-14:AtmosphereSystem.Processing.cs:620` 的预算游标 |
+| 弹道/投射物 | 每 tick 推进，按 `projectile_interval` 分桶碰撞检查 | 每 tick ≤0.5 ms | `06-rim-rs:crates/rimworld_sim/src/sim/ranged.rs:760-819` |
+| LOD1 军团战役 | 每 `round_ticks` 一次（建议 60–600 tick 可配） | 每回合 ≤2 ms；排练模式另设 1.5 s 总预算 | `25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`docs/domain/battles.md:179` |
+| 出血/温度伤 | 60 tick（`hash_offset`） | O(hediffs) | `06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460` |
+| 需求/心情/营养不良 | 150 tick | O(1) | 同上；`needs.rs:12` |
+| Hediff comp / 腐坏 | 200 / 250 tick | O(1) | 同上；`sim/rot.rs:8,29-40` |
+| 愈合/包扎 | 600 tick | O(hediffs) | 同上 |
+| 体温/湿润 | 60 tick（或每 1 秒换算） | O(1) | `18-cataclysm-dda:src/character_body.cpp:418`、`:126` |
+| 需求（CDDA 式） | 每 5 分钟游戏时间 | O(1) | `18-cataclysm-dda:src/character_health.cpp:1422` |
+| 房间温度均衡 | 120 tick（偏移 7） | O(房间数) | `06-rim-rs:crates/rimworld_sim/src/sim/temperature.rs:294-350` |
+| 物品处理（腐坏/倒计时） | 按 `processing_speed` 分桶，每回合取 `ceil(size/speed)` | O(活跃物品/桶) | `18-cataclysm-dda:src/active_item_cache.h:53` |
+| 工坊/工地 | 仅活跃列表；空闲 `sleep()` | O(活跃站点) | `12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:655-672` |
+| 装备自动分配 | 每 40 tick（或人口分档 5/10/40） | O(可装备物品) | `07-keeperrl:minion_equipment.cpp:151-165` |
+
+### 参数表（跨项目关键常量速查）
+
+| 参数 | 值 | 来源 |
+|---|---|---|
+| CDDA 体温档位 | 28/31/34/37/40/43/46 ℃；基准 19（醒）/31（睡）；收敛 `1-exp(-0.002)` | `18-cataclysm-dda:src/weather.h:32`、`src/character_body.cpp:418` |
+| CDDA 疾病 | `disease_rarity=2^(lifestyle/50)+2+env_resist^0.3`；潜伏 18–36 h；流感 3–10 d；感冒 1–14 d | `src/character_health.cpp:1849` |
+| CDDA 需求更新 | 每 5 分钟；健康日累计、7 日均值 lifestyle | `src/character_health.cpp:1422,1262-1290` |
+| rim-rs 温度伤 | 安全区 `comfy±10`；低温 `max(|Δ|×6.45e-5, 0.00075)`/60 tick；高温折线 `(0,0)(25,25)(50,40)(100,60)(200,80)(400,100)(4000,1000)` | `06-rim-rs:crates/rimworld_sim/src/health.rs:1008-1085` |
+| rim-rs 出血/愈合 | 出血停止 90,000 tick；失血死亡 `(1-bloodLoss)/bleedRate*60000`；愈合 600 tick | `health.rs:394-489,1189-1344` |
+| rim-rs 倒地/死亡 | 醒 `Consciousness>=0.3`；死：致命 hediff/核心效率 ≤0.0001/总伤 ≥150×health_scale | `health.rs:605-646` |
+| rim-rs 护甲 | `r=max(rating-penetration,0)`；`roll<r*0.5` 零伤；`roll<r` 半伤 | `health.rs:1161-1180` |
+| Ashfolk 需求 | `NEED_SECONDS=240`；成人饥饿 0.95、儿童 0.75；饿死阈值 0.95；每日掉血 0.9/0.8、回血 0.5；火伤 0.12×(0.5+强度)/s | `01-ashfolk:src/simulation/society/needs.ts:22` |
+| Ashfolk 建造 | `PLANNING_SECONDS=3`；`PLACEMENT_ATTEMPTS=36`；`LONGEST_STALL_DAYS=2.5`；停滞 1.5 天；`BUILDING_GAP=3m`；`CLEARING=4m` | `src/simulation/society/construction.ts:36,114-153` |
+| KeeperRL 工坊 | `prodMult=0.15`；`speedBoost` 8 邻域；`skill*0.02`；`HIGH_MORALE=1.3`、`SLOWED=1/1.4`、`SPEED=1.4` | `07-keeperrl:workshops.cpp:53-137`、`collective.cpp:1517-1655` |
+| Goblin Camp 战斗 | 闪避 `Random(99)<DODGE`；1/10 磨损；击飞速度 25–44；喷血 `75+damage*20`；Gib 1/10；建筑伤害 斩 0.5/刺 0.25/毒 0.1/其余 1.0 | `09-goblin-camp:Source/Entity/NPC.cpp:2260,2363`、`Construction.cpp:983-1014` |
+| Goblin Camp 需求 | 口渴/饥饿/疲劳阈值 15,000/36,000/18,000 tick；`hunger>48000` 打断并同类相食 | `Include/Goblin/Entity/NPC.hpp:41-43`、`NPC.cpp:314-356` |
+| Widelands 战斗 | `hit=logic_rand()%100 >= evade`；`attack=min+rand%(1+max-min)`；`damage=attack-(attack*defense)/100` | `src/logic/map_objects/tribes/battle.cc:295` |
+| Widelands 建造 | `kConstructionsiteStepTime=30000 ms` | `src/logic/map_objects/tribes/constructionsite.cc:602,679` |
+| FMG 战斗 | `TICK_SECONDS=8`；`ROUND_TICKS=6`；最长 600 回合；骰子 `1+(die-3.5)*fortune`（默认 0.2）；排练 ≤360 tick；规划 1.5 s、每回合指挥 100 ms | `src/model/political/battle/battle-scale.ts:3`、`docs/domain/battles.md:10,38-40,179,266` |
+| FMG 军团 | `EQUIPMENT=0.365` 人口点/日；`UPKEEP_COST=20`；`FRONT_DEPTH=2`；`RESERVE=0.3` | `25-fantasy-map-generator` 报告 §5.7 |
+| Zhulu 战争分数 | `CityWeight=15`；`CapitalSwing=20`；`AnnualTimePenalty=-1`；全面战争：国力点 ≥ 守方×1.5、宣称 ≥2、厌战 <30、近 50 年交战 ≥2 | `Scripts/Domain/WarScoreRules.cs:11`、`ZhuluWarService.cs:1285-1295` |
+| DF 需求/属性 | `focus_level` 0..400（满足峰值 400）；未满足 -999；`unit_attribute` 初值 1000/上限 2000 | `df.personality.xml:1411,1484`、`df.creaturebody.xml:2-8` |
+| 世界尺度 | 1 格 = 4 m、10 tick/s、1 游戏日需由 05 章定义；`p = v(m/s)/40` 概率门换算 | `synthesis/blueprint/SHARED_CONTEXT.md` A-03 |
+
+## 选型决策树 / 决策矩阵
+
+### 决策树（按项目规模/目标）
+
+```
+Q1 是否要做“可点开查一生”的个体叙事？
+├─ 否 → 单标量 health + 资源账本 + 军团回合结算（最小实现：Ashfolk 标量 + FMG 军团）
+└─ 是 → Q2 同屏可见个体规模？
+        ├─ ≤200 → LOD2 四区段身体 + 状态效果 + 个体实时战斗（rim-rs 裁剪版）
+        ├─ 200–2000 → LOD2 + 哈希错峰/分帧预算 + LOD1 军团混合（升降守恒）
+        └─ >2000 → LOD1 军团为主，仅镜头内/英雄 LOD2/3
+Q3 是否需要玩家逐件管理物品？
+├─ 否 → 聚落资源账本 + 目标库存（Ashfolk/Widelands 经济层）
+└─ 是 → 资源账本 + 实体物品（仅装备/掉落/任务物/神器），容器 ≤2 层
+Q4 是否需要复杂建筑（飞船/机器/奇观）？
+├─ 否 → 3–4 阶段工地 + RecipeDef/BuildingDef
+└─ 是 → 建造状态图（SS14 Construction Graph）或部件蓝图（CDDA/Porcupine Ship）
+Q5 是否需要电力/设备网络？
+├─ 否 → 聚落“基础设施覆盖/等级”抽象（M1 默认）
+└─ 是 → 局部网络（≤256 节点）连通分量 + 周期集总求解（Porcupine Grid.Tick）
+```
+
+### 决策矩阵（按方案 × 维度：✓ 推荐 / ⚠️ 可用但需裁剪 / ✗ 不推荐）
+
+| 方案 | 小规模原型 | 中等单机（1024²/数千个体） | 大规模/多人 | Web/GPU | 主要风险 |
+|---|---|---|---|---|---|
+| 单标量健康 + 状态效果（Ashfolk/Goblin Camp/DwarfCorp） | ✓ | ✓（LOD2 默认） | ⚠️（LOD0/1 统计） | ✓ | 断肢/失血/器官叙事缺失 |
+| 4 区段身体 + 状态效果（rim-rs 裁剪） | ⚠️ | ✓（LOD2） | ⚠️（仅近景） | ✓ | 需 4 区段 UI/死亡原因映射 |
+| 完整部位树 + 能力聚合（rim-rs/CDDA） | ⚠️ | ⚠️（仅 LOD3） | ✗（除非只给英雄） | ✓ | 部位×状态数爆炸、调试黑箱 |
+| 器官实体容器（SS14） | ✗ | ✗（除非基地子玩法） | ✗ | ⚠️ | 每实体多器官 + 周期全量遍历 |
+| 个体实时近战/远程（rim-rs/Ashfolk） | ✓ | ✓（≤200 战斗单位） | ⚠️（预算+错峰） | ✓ | 万级军队不可行 |
+| 回合/军团战役（FMG/Widelands/Zhulu） | ⚠️ | ✓（LOD1） | ✓（LOD0/1） | ✓ | 排练/规划成本、个体叙事缺失 |
+| 资源账本（Ashfolk/Widelands 目标库存） | ✓ | ✓ | ✓ | ✓ | 无法表达传家宝/掉落物 |
+| 实体物品 + 递归容器（CDDA） | ⚠️ | ⚠️（仅 ≤2 层） | ✗ | ⚠️ | O(嵌套深度)、序列化/迁移复杂 |
+| 实体物品 + 扁平位置枚举（本报告建议） | ✓ | ✓ | ⚠️（仅少量实体） | ✓ | 需双轨兑换与索引 |
+| 固定配方表（Ashfolk/Mindustry Consume） | ✓ | ✓ | ✓ | ✓ | 多步/替代材料需拆多个配方 |
+| 程序 DSL（Widelands production_program） | ✗ | ⚠️ | ⚠️ | ⚠️ | 解析/调试复杂、Mod 难校验 |
+| 一次性扣费 + 进度（Ashfolk/KeeperRL） | ✓ | ✓（LOD1） | ✓ | ✓ | 无工地/材料运输 |
+| 3–4 阶段工地 + 预留（RimWorld/KeeperRL） | ⚠️ | ✓（LOD2/玩家） | ⚠️ | ✓ | 需预留/退款/搬运 |
+| 建造状态图（SS14） | ✗ | ⚠️（特殊建筑） | ⚠️ | ✓ | 配置量大 |
+| 电网/设备网络（Porcupine/SS14/Mindustry） | ✗ | ⚠️（局部） | ⚠️ | ⚠️ | 拓扑重建/UI/性能 |
+| 瓦片级大气/分压（SS14） | ✗ | ✗（主世界） | ✗ | ⚠️ | 9k 行级系统 + 预算 |
+| 房间级大气（Porcupine） | ⚠️ | ⚠️（基地子玩法） | ✗ | ✓ | 房间泛洪/拆分/守恒缺陷 |
+
+## 避坑清单
+
+1. **用 `serde(default)`/缺字段静默忽略当迁移；把 DefId 序列化为表下标** — 现象：Mod/更新后旧档读错物品/怪物；后果：静默坏档。证据：`06-rim-rs` `sim/save.rs:8-10,92-124`；`02-gaia-maker` RON 冗余项静默忽略。规避：版本号 + 显式迁移 + 稳定字符串 ID + 内容指纹。
+2. **声明了字段/效果却不接线（死字段、死分支）** — 现象：需求不产生任务、健康系统与战斗无接线、读档不恢复属性。证据：`11-porcupine-fork` `NeedState.cs:19-47`、`Character` 的 `HealthSystem` 与需求/战斗无接线；`10-project-porcupine` `Character.ToJSon` 把 stats 写进 needs；`09-goblin-camp` `Camp::UpdateTier` 只有声明、`Statistics::workshops` 从不递增；`08-dwarfcorp` `SatisfyTirednessTask.cs:35` 查 Hunger 而非 Energy。规避：每个字段唯一写入口 + 端到端测试 + 加载期校验。
+3. **每 tick 全量扫描健康/物品/工地/库存** — 现象：tick 时间随实体数线性涨；后果：千级个体即卡。证据：`06-rim-rs` `try_issue_job` 每次全量过滤物品、`pawn(id)` 线性扫描（`work.rs:211-233`、`sim.rs:469-485`）；`09-goblin-camp` 每 tick 线性遍历堆积区（`Game.cpp:942`）；`10-project-porcupine` 每瓦片一个 GameObject（`TileSpriteController.cs:42-61`）；SS14 `PowerNetSystem.cs:292` TODO。规避：分频/错峰 + 活跃集 + 物品倒排/空间桶 + 分块。
+4. **预留/共享资源无协议：先删后判、双占用、无超时** — 现象：任务被静默丢弃、两个工人抢同一物品/格、死锁。证据：`10-project-porcupine` `JobQueue.GetJob` 先 `RemoveAt` 再判断（`JobQueue.cs:114-153`）；`PrioritizeJob` 双重占用；`11-porcupine-fork` `Inventory.Claim` 120 s TTL 是正例；`rim-rs` 预留表线性扫描（`reservation.rs:84-124`）。规避：先匹配后移除 + 显式 `Reservation` 状态机 + TTL + 取消释放。
+5. **半成品双轨与新旧并存** — 现象：旧字段/旧处理器/旧网格器长期拖累、两套状态效果互不感知。证据：`18-cataclysm-dda` `player_activity` 旧字段与 `activity_actor` 并存（`player_activity.h:54-73`）；`07-keeperrl` 61 种 `LastingEffect` + 76 个 `Buff` 双轨；`20-powder-toy` legacy 双轨；`11-porcupine-fork` 67 TODO/22 FIXME/3 HACK。规避：新功能要么迁移旧字段，要么显式双轨并定退役条件。
+6. **公式密集处的单位/优先级/复制粘贴错误** — 现象：小时阈值比较分钟、1/10 限制因运算符优先级失效、属性加错字段。证据：`08-dwarfcorp` `HoursUnhappyBeforeQuitting` 对比 `TotalMinutes`（`DwarfAI.cs:466-467`）、`StatAdjustment.operator+` 把 Charisma 写进 Constitution；`09-goblin-camp` `NPC::Damage:2409` 运算符优先级；`06-rim-rs` `sim/combat.rs:177` 无意义抽签；`21-sandspiel` `rand_int(1)==0` 恒真。规避：统一单位（tick/秒）+ 边界值单测 + 属性测试 + 编译警告。
+7. **无意义的抽签/全局随机破坏确定性** — 现象：回放/联机分叉；后果：OOS。证据：`07-keeperrl` 全局 `RandomGen` 按 `time(nullptr)` 播种、不入档；`04-songs-of-foss` 运行期未种子化随机、存档不含 RNG 状态；`23-thrive` Auto-Evo `new XoShiRo256starstar()`；`19-citybound` `thread_rng` 生成内容 ID。规避：所有战斗/掉落/代谢随机走 `stream(seed, sys, entity, tick, salt)`；无意义抽签删掉。
+8. **把“造成伤害”写成多处直接扣血** — 现象：护甲/免疫/反伤/死亡原因散落；新增装备要改 N 处；后果：不一致与难测。证据：对照 SS14 四段事件（`DamageableSystem.Events.cs:251`）与 Goblin Camp `NPC::Damage` 内联一切（`NPC.cpp:2363`）。规避：集中 `apply_damage` 管线 + `EffectQueue`；派生系统只订阅 `Post`。
+9. **体温/失血反馈环不收敛** — 现象：失血→伤害→更多出血→瞬间死亡；或治疗与伤害抵消导致“总数不变但状态错”。证据：SS14 深挖提醒 `DamageSpecifier.GetTotal()` 总数为 0 不代表无效果（`DamageSpecifier.cs:36-44`）、血液/呼吸/气压互相经 Damageable 耦合有 1–3 秒延迟连锁（`DEEP_DIVE_content_subsystems.md` §4.5）；`18-cataclysm-dda` 体温保留历史单位兼容。规避：每周期只按当前伤害加一次出血；负值/治疗走单独通道；反馈环加“每周期一次 + 阈值”约束。
+10. **物品/配方/建筑原型缺少加载期校验** — 现象：拼写错字段静默忽略、字符串函数名运行期才炸、失败原型仍注册。证据：`10-project-porcupine` 原型失败仍注册、`ModsManager.cs:127` 文件名拼写错；`02-gaia-maker` 冗余配置静默忽略；`07-keeperrl` `KeyVerifier` 只比字段名；`06-rim-rs` `COMPATIBILITY TODO` 308 处。规避：`deny_unknown_fields` + 枚举/引用/范围校验 + 未读字段报告 + 构建期 lint。
+11. **容器/参数树序列化缺陷** — 现象：多参数家具存档只剩第一个参数、读档属性丢失。证据：`10-project-porcupine` `Parameter.ToJson` 首键即返回（`Parameter.cs:242-255`）；`11-porcupine-fork` 同名缺陷；`10-project-porcupine` `Character.ToJSon` 写错字段。规避：强类型 schema/POCO 分区（Zhulu 快照 v5 反例→正例）+ 读档回归测试。
+12. **电力/网络每 tick 遍历全部节点或拓扑变更全量重建** — 现象：导线/管道多时卡顿。证据：SS14 `PowerNetSystem.cs:292` TODO；Porcupine 房间泛洪与温度矩阵重建（`TemperatureDiffusion.cs:156` 重建条件恒真）。规避：节点组/连通分量只在拓扑变更时重建；求解只遍历网络；`sleep()` 空闲网络。
+13. **把“每天=一岁”“每回合=6 秒”等时间压缩直接搬进新世界** — 现象：需求/体温/疾病速率错 10–100 倍。证据：`01-ashfolk` `YEARS_PER_DAY=1`（`person.ts:10`）；`18-cataclysm-dda` 6 秒回合/5 分钟需求；FMG 8 秒 tick。规避：在 05 章统一时间尺度表，所有速率以 tick 或 day 的 Q12 定点标注，并写换算注释。
+14. **过度使用递归容器/器官容器导致性能与存档灾难** — 现象：背包套包查询 O(深度)、器官每实体多系统、`BodySystem.RelayEvent` 遍历器官。证据：`18-cataclysm-dda` `item_pocket.h:37` 报告明确警告；`14-space-station-14` `DEEP_DIVE_content_subsystems.md` §4.5；`09-goblin-camp` `Tile.hpp:62-63` 每格两个 `std::set`。规避：容器 ≤2 层；器官只给 LOD3；缓存器官列表并置脏。
+15. **战斗没有预算/上限/放弃条件** — 现象：一次大规模战斗卡死 tick；或单位无限追击/抖动。证据：KeeperRL `chaseFreeze` 强制冷却 20 tick（`monster_ai.cpp:687`）；FMG 最长 600 回合兜底、排练 360 tick；SS14 大气/寻路/HTN 全部毫秒预算（`HTNSystem.cs:26`、`PathfindingSystem.cs:71,78`）。规避：每 tick 战斗预算 + 游标；追击冷却；战斗回合上限；`max_expansions` 式放弃。
+
+## 对自研 WorldBox-like 的行动项（Must / Should / Nice）
+
+### Must（P0：M1 前必须落地）
+
+1. **四段伤害管线 + 定点 `DamageEvent`** — 技术方案：`wb_world::combat` 固定枚举 8 通道 `[i32;8]` Q12；`Pre → Modifier → Apply → Post`；`EffectQueue` 批处理；LOD1 走聚合公式。参考：`14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251`、`Content.Shared/Damage/DamageSpecifier.cs:126`、`06-rim-rs:crates/rimworld_sim/src/health.rs:773`。工作量：2–3 人周；风险：通道/部位定义过早固化（用 `DamageTypeDef` RON 可扩）。
+2. **健康 LOD 三档 + 需求快慢层** — 技术方案：`HealthLod { Scalar, Regions([i16;4]), Parts(BodyPlanId) }`；LOD2 四区段 + 标量 + 4–6 个 `StatusEffect` 槽；需求 `hunger/thirst/sleep/warmth/health` 0–1（Q12）+ 阈值迟滞；60/150/600 刻错峰。参考：`01-ashfolk:src/simulation/society/needs.ts:22`、`18-cataclysm-dda:src/character_body.cpp:418`、`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`。工作量：2–3 人周；风险：时间尺度换算错误（写换算表单测）。
+3. **数据化 `StatusEffectDef` + 互斥/抑制/可逆校验** — 技术方案：RON 定义 + 闭集原语；`conflicts_with/suppressed_by`；加载期检查 `on_apply/on_expire` 配对。参考：`07-keeperrl:data_free/game_config/buffs.txt:1`、`09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28`、`06-rim-rs:crates/rimworld_sim/src/health.rs:571`。工作量：1–2 人周；风险：原语闭集不够用（预留 `special_flag` 枚举）。
+4. **物品双轨：资源账本 + 少量实体物品** — 技术方案：`Stock { counts: [i32; N], capacity, spoilage }` + `ItemDef` 稳定 ID + `Item { id, def, quality, durability, loc, reserved_by }`；倒排索引 + 空间桶；`Reservation` TTL；容器 ≤2 层。参考：`01-ashfolk:src/simulation/society/stock.ts:11-15`、`06-rim-rs:crates/rimworld_sim/src/reservation.rs:84-320`、`10-project-porcupine:Assets/Scripts/Models/Inventory/Inventory.cs:102-164`。工作量：2–3 人周；风险：双轨兑换规则不清（先定义 `to_item/from_item` 两条窄接口）。
+5. **配方/建筑原型 + 加载期校验 + 稳定 ID** — 技术方案：`RecipeDef`（inputs any_of、tools、station、time、outputs、byproducts、batch）、`BuildingDef`（footprint、cost、hp、stages、work、tech）、`ItemDef`、`EquipmentDef`、`BodyPlanDef`；`deny_unknown_fields` + 引用/范围校验 + 未读字段报告。参考：`18-cataclysm-dda:src/recipe.cpp:166`、`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950`、`14-space-station-14:Content.YAMLLinter/Program.cs:81`。工作量：1–2 人周；风险：schema 过大（先 5 张表）。
+6. **建造三档：规划器 + 预扣/退款 + 简化工地** — 技术方案：`plan_building` 有序列表 + 储蓄目标 + 选址评分 + 停滞让位；`ConstructionSite` 阶段机；预扣/取消退款；玩家重点建筑 3–4 阶段。参考：`01-ashfolk:src/simulation/society/construction.ts:36`、`07-keeperrl:collective.cpp:1196-1343`、`06-rim-rs:crates/rimworld_sim/src/construct.rs:35-104`。工作量：2 人周；风险：预扣与账本不一致（单一写入口 + 断言）。
+7. **LOD1 军团结算 + 战争分数纯函数** — 技术方案：`BattleLod::Army` 回合边界（可配 60–600 tick）+ 将领选战术（6–8 种）+ 营级伤亡/士气公式；`WarScoreRules` 纯函数 + `MainReason/DetailedFormula`；事件史写入 `rule_id/cause`。参考：`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`13-widelands:src/logic/map_objects/tribes/battle.cc:295`、`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`。工作量：2–3 人周；风险：与 LOD2 个体战斗的守恒闸门（先写 `closing == live` 测试）。
+8. **性能纪律：错峰表 + 预算游标 + 物品分桶** — 技术方案：`hash_offset(id, period)`；`FrameBudget`（战斗 1 ms/弹道 0.5 ms/战役 2 ms 可配）；超时保存游标；物品 `processing_speed` 分桶；活跃集。参考：`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`、`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620`、`18-cataclysm-dda:src/active_item_cache.h:53`。工作量：1–2 人周；风险：预算过紧导致战斗卡顿（`wb_headless --bench` 校准）。
+
+### Should（P1：M2–M3）
+
+1. **LOD3 英雄部位树 + 医疗步骤** — 技术方案：6–8 部位树 + 能力聚合（意识/移动/操作/呼吸/视觉）+ 出血/疼痛/感染/包扎/治疗；医疗作为长动作（`Activity`）而非瞬间。参考：`06-rim-rs:crates/rimworld_sim/src/health.rs:193,571,773`、`18-cataclysm-dda:src/bodypart.h:198`、SS14 无手术系统的校正（`DEEP_DIVE_content_subsystems.md` §4.1）。工作量：3 人周；风险：部位 UI 与状态爆炸。
+2. **远程弹道/掩体/姿态机** — 技术方案：`hit_report` 纯函数 + `Stance(Warmup/Shooting/Cooldown)` + `Projectile` 列表（按 `projectile_interval` 分桶）。参考：`06-rim-rs:crates/rimworld_sim/src/ranged.rs:105`、`sim/ranged.rs:505-760`、`09-goblin-camp` `FlightPath`。工作量：2 人周；风险：LOS/掩体查询成本（用 04 章高度/遮挡或简化 cover 表）。
+3. **小队/阵型/士气/追击冷却** — 技术方案：`FighterPosition{Melee,Ranged,Healer}`、简单阵型槽位、`chaseFreeze`、`Squad.orders` 轮转、自动补装。参考：`07-keeperrl:monster_ai.cpp:384,514-668`、`09-goblin-camp:Source/Entity/NPC.cpp:1895-2014`、`01-ashfolk:src/simulation/society/decisions.ts:135`。工作量：1–2 人周；风险：阵型与寻路耦合（先站位后移动）。
+4. **装备自动分配与价值分** — 技术方案：槽位/类别约束 + `value = Σ modifiers + weapon_attr` + 每 40 tick 重排。参考：`07-keeperrl:minion_equipment.cpp:309`、`08-dwarfcorp:DwarfCorp/World/Combat/Weapon.cs:14`。工作量：1 人周；风险：价值分导致不合理换装（加入攻速/射程项）。
+5. **批量折扣与多因子效率** — 技术方案：CDDA 线性/逻辑斯蒂公式；效率 = min(输入、电力、工位)×技能×环境×士气。参考：`18-cataclysm-dda:src/recipe.cpp:166`、`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950`、`07-keeperrl:workshops.cpp:53-137`。工作量：0.5–1 人周；风险：数值平衡。
+6. **建筑状态图（特殊建筑/船只/机器）** — 技术方案：`ConstructionGraph { nodes, edges(steps, conditions, completed) }`；初始建造只找路径不检查条件；节点换原型时转移容器。参考：`15-ss14-docs:src/en/space-station-14/core-tech/construction.md:23`。工作量：2–3 人周；风险：配置量大（只给 5–10 种特殊建筑）。
+7. **载具/船只作为多格实体** — 技术方案：单格/多格 `Vehicle { parts, cargo, speed, terrain_mod }`；简化阻力公式；蓝图建造。参考：`18-cataclysm-dda:src/vehicle_move.cpp:121`、`10-project-porcupine:Assets/Scripts/Models/Ships/Ship.cs:289-333`。工作量：2 人周；风险：寻路/碰撞（用多格 footprint 占位）。
+
+### Nice（P2+）
+
+1. **局部电力/设备网络** — 局部节点组 + 集总 `grid_tick`；不做全图电网。参考：`10-project-porcupine:Assets/Scripts/UtilityNetwork/Grid.cs:162`、`14-space-station-14` §3.4、`12-mindustry` `PowerGraph.java:216-330`。工作量：2–3 人周；风险：拓扑重建/存档。
+2. **房间级气体/温度（基地/地下城子玩法）** — 复用 Porcupine 房间模型但先修其缺陷；房间=气体字典+内能+边界缓存。参考：`10-project-porcupine:Assets/Scripts/Models/Area/AtmosphereComponent.cs:78`、`TemperatureDiffusion.cs:228`。工作量：3 人周；风险：与 04 章主世界温度场两套账。
+3. **军团排练/观战模式** — 开战前在副本上跑候选战术；参考 FMG `docs/domain/battles.md:38-40`。工作量：2 人周；风险：性能。
+4. **Mod 生产 DSL/脚本钩子** — 低频脚本回调（事件/条件）而非热路径 VM；参考 Widelands 的“数据 Lua / 行为 C++”分离与 Porcupine 的字符串回调反例。工作量：2 人周；风险：加载期无法校验字符串契约。
+
+## 证据锚点汇总
+
+> 说明：以下锚点均已在 `repos/<project_id>/` 回读对应行/符号确认（行号基于各项目 SUMMARY 所记 commit 快照）；格式 `project_id:路径:行号` + 符号/内容。共 65 条（含 1 条文档站锚点、1 条蓝图研究锚点）。
+
+### 14-space-station-14（9 条）
+
+1. `14-space-station-14:Content.Shared/Damage/DamageSpecifier.cs:26` — `DamageSpecifier` 的 `DamageDict` 字段（`Dictionary<ProtoId<DamageTypePrototype>, FixedPoint2>`）。
+2. `14-space-station-14:Content.Shared/Damage/DamageSpecifier.cs:126` — `ApplyModifierSet`：先 `FlatReductions` 后 `Coefficients`，负值（治疗）保留。
+3. `14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.Events.cs:251` — `BeforeDamageChangedEvent`（可取消前置）。
+4. `14-space-station-14:Content.Shared/Damage/Systems/DamageableSystem.API.cs:177` — `HealEvenly` 治疗均摊。
+5. `14-space-station-14:Content.Server/Body/Components/RespiratorComponent.cs:17` — `BreathVolume`（呼吸节律/窒息）。
+6. `14-space-station-14:Content.Shared/Body/Components/BloodstreamComponent.cs:23` — `DefaultBloodSolutionName`（血液=真实 Solution）。
+7. `14-space-station-14:Content.Shared/Chemistry/Components/Solution.cs:28` — `Volume`（`FixedPoint2` 定点容量）。
+8. `14-space-station-14:Content.Server/Atmos/Components/BarotraumaComponent.cs:12` — `BarotraumaComponent`（气压伤）。
+9. `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620` — `UpdateProcessing`（3 ms 预算/游标跨帧状态机）。
+
+### 18-cataclysm-dda（9 条）
+
+10. `18-cataclysm-dda:src/character_body.cpp:418` — `Character::update_bodytemp`（体温一阶收敛）。
+11. `18-cataclysm-dda:src/character_body.cpp:126` — `update_body_wetness`（湿润/蒸发降温）。
+12. `18-cataclysm-dda:src/weather.h:32` — `BODYTEMP_FREEZING = 28_C`（体温档位常量）。
+13. `18-cataclysm-dda:src/bodypart.h:54` — `enum body_part`（legacy 12 部位）。
+14. `18-cataclysm-dda:src/bodypart.h:198` — `struct body_part_type`（数据驱动部位定义）。
+15. `18-cataclysm-dda:src/character_health.cpp:1849` — `Character::get_sick`（疾病概率/潜伏）。
+16. `18-cataclysm-dda:src/character_health.cpp:1422` — `Character::update_needs`（5 分钟需求）。
+17. `18-cataclysm-dda:src/recipe.cpp:166` — `batch_savings::apply`（线性/逻辑斯蒂批量折扣）。
+18. `18-cataclysm-dda:src/active_item_cache.h:53` — `class active_item_cache`（按 `processing_speed` 分桶轮转）。
+19. `18-cataclysm-dda:src/vehicle_move.cpp:121` — `vehicle::slowdown`（空气/水/滚动阻力与打滑）。
+20. `18-cataclysm-dda:src/item_pocket.h:37` — `class item_pocket`（递归口袋/容器）。
+
+### 07-keeperrl（5 条）
+
+21. `07-keeperrl:monster_ai.cpp:1224` — `MonsterAI::makeMove`（行为评分 × 权重、支配剪枝）。
+22. `07-keeperrl:monster_ai.cpp:384` — `Fighter::getMove`（战斗决策树/阵型/追击冷却）。
+23. `07-keeperrl:data_free/game_config/buffs.txt:1` — `"SUPER_BONUS"` 数据驱动 Buff（`startEffect/tickEffect/endEffect`）。
+24. `07-keeperrl:minion_equipment.cpp:309` — `MinionEquipment::getItemValue`（装备价值分）。
+25. `07-keeperrl:lasting_effect.h:7` — `LastingEffect` 硬编码效果枚举起点。
+
+### 08-dwarfcorp（5 条）
+
+26. `08-dwarfcorp:DwarfCorp/Components/AI/CreatureStats-Status.cs:12` — `Hunger` 等五需求阈值定义。
+27. `08-dwarfcorp:DwarfCorp/Components/AI/DwarfThoughts.cs:65` — `Happiness.CurrentValue = 50.0f`（`Happiness=50+ΣThought`）。
+28. `08-dwarfcorp:DwarfCorp/World/Combat/Attack.cs:98` — `Attack::DoDamage`（按 `DamageType` 分发）。
+29. `08-dwarfcorp:DwarfCorp/World/Combat/Weapon.cs:14` — `class Weapon`（`AttackMode`/伤害/射程）。
+30. `08-dwarfcorp:DwarfCorp/Components/AI/Health.cs:10` — `class Health : GameComponent`（`HitPoints`，低于 0 死亡）。
+
+### 13-widelands（4 条）
+
+31. `13-widelands:src/logic/map_objects/tribes/battle.cc:295` — `Battle::calculate_round`（命中/闪避/攻防公式）。
+32. `13-widelands:src/logic/map_objects/tribes/soldier.h:65` — `class SoldierDescr`（四维战斗属性）。
+33. `13-widelands:src/logic/map_objects/tribes/soldier.cc:372` — `Soldier::set_health_level`。
+34. `13-widelands:src/logic/map_objects/tribes/constructionsite.cc:602` — `ConstructionSite::get_building_work`（30 s 施工步）。
+
+### 06-rim-rs（7 条）
+
+35. `06-rim-rs:crates/rimworld_sim/src/health.rs:773` — `apply_damage`（部位选择/过杀保护）。
+36. `06-rim-rs:crates/rimworld_sim/src/health.rs:1161` — `apply_armor`（阈值式护甲/Sharp→Blunt）。
+37. `06-rim-rs:crates/rimworld_sim/src/health.rs:571` — `capacity`（能力聚合 + `capMods`）。
+38. `06-rim-rs:crates/rimworld_sim/src/health.rs:193` — `part_health`。
+39. `06-rim-rs:crates/rimworld_sim/src/combat.rs:167` — `dodge_chance`。
+40. `06-rim-rs:crates/rimworld_sim/src/ranged.rs:105` — `weapon_hit_factor` 距离段插值。
+41. `06-rim-rs:crates/rimworld_sim/src/sim/combat.rs:177` — `ChooseMeleeVerb` 的地形工具抽签（复刻原游戏）。
+
+### 01-ashfolk（4 条）
+
+42. `01-ashfolk:src/simulation/society/needs.ts:22` — `updateNeeds`（0–1 需求/饥饿/冻伤/火伤/回血）。
+43. `01-ashfolk:src/simulation/society/decisions.ts:135` — `reactToDanger`（危险反射/任务打断）。
+44. `01-ashfolk:src/simulation/society/construction.ts:36` — `planConstruction`（规划器/扣费/选址/停滞）。
+45. `01-ashfolk:src/simulation/identifiers.ts:1-19` — `IdentifierSource` 单调 ID（不回收）。
+
+### 09-goblin-camp（4 条）
+
+46. `09-goblin-camp:Source/Entity/NPC.cpp:2260` — `NPC::Hit`（闪避/磨损/击飞）。
+47. `09-goblin-camp:Source/Entity/NPC.cpp:2363` — `NPC::Damage`（抗性缩放/喷血/Gib/点燃）。
+48. `09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28` — `StatusEffect` 构造（效果表字段）。
+49. `09-goblin-camp:Source/Mechanism/Construction.cpp:983-1014` — 建筑伤害类型系数与耐久归零处理。
+
+### 10-project-porcupine / 11-porcupine-fork（4 条）
+
+50. `10-project-porcupine:Assets/Scripts/Models/Area/AtmosphereComponent.cs:78` — `SetGas`（房间气体字典）。
+51. `10-project-porcupine:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228` — `UpdateTemperature`（房间对传热）。
+52. `10-project-porcupine:Assets/Scripts/UtilityNetwork/Grid.cs:162` — `Grid::Tick`（集总产需/储能/效率）。
+53. `11-porcupine-fork:Assets/Scripts/UtilityNetwork/UtilityGrid.cs:162` — `UtilityGrid::Tick`（每秒求解）。
+
+### 其他项目（9 条）
+
+54. `12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950` — `updateConsumption`（输入/电力/效率）。
+55. `25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3` — `TICK_SECONDS = 8`。
+56. `33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11` — `WarScoreRules` 纯函数战争分数。
+57. `36-df-structures:df.unit.xml:1853` — `body_part_status` 位域（着火/缺失/器官/肌肉/骨骼/皮肤/神经）。
+58. `36-df-structures:df.personality.xml:1411` — `focus_level` 0..400（需求满足峰值）。
+59. `36-df-structures:df.creaturebody.xml:2` — `unit_attribute`（初值 1000/上限 2000）。
+60. `24-alien:source/Engine/Impl/Kernels/AttackerProcessor.cuh:105` — 攻击颜色/食物链矩阵入口。
+61. `15-ss14-docs:src/en/space-station-14/core-tech/construction.md:23` — `## The construction graph`。
+62. `19-citybound:cb_planning/src/construction/mod.rs:136` — `impl Temporal for Construction`。
+63. `32-worldbox-mcp:docs/game-api-notes.md:15` — `## World singleton`（WorldBox 对象模型）。
+64. `02-gaia-maker:src/planet/tile_event.rs:162` — `tile.biomass`（格事件/灾害旁证）。
+65. `synthesis/blueprint/research-content-creature-rules.md:113-157` — 生物 12 组字段表（含 `hp/armor/attack/needs/thermo` 等，本专题 Schema 建议的对照）。
+
+## 覆盖缺口与置信度
+
+- **WorldBox 内部战斗/装备/背包/建造规则**：仅来自 `32-worldbox-mcp` 的第三方反射笔记（`docs/game-api-notes.md:15-183`），其自述“非权威”，且 `Actor` 的装备/背包/战斗属性细分标为未知；`BaseStats` 只有“生命/伤害等”笼统描述。**置信度：低-中**。本专题对 WorldBox 的引用仅用于“对象模型/双层注册表/实时群体战”的方向判断，不把具体公式归因于 WorldBox。
+- **FMG 战斗核心**：`general.ts`（3118 行）、`battlefield.ts`（1824 行）未逐行核对；8 s tick/6 tick 回合、17 种战术、排练/预算数字来自 `docs/domain/battles.md` 与报告片段，**置信度：中**（自述性能未复测）。
+- **SS14 医疗**：本快照无手术步骤系统（深挖 grep 零命中），只有扫描/低温舱/除颤/监护/简单治疗物品；若自研需要“手术/伤口处理”，无现成锚点，需自建。
+- **KeeperRL 工坊/建造数值**：`workshops.cpp`、`collective.cpp` 的关键行来自深挖报告分段精读（未逐行回读全部），`prodMult=0.15`、`speedBoost`、`skill*0.02` 等按报告引用；**置信度：中高**。
+- **Goblin Camp 状态效果/需求**：`StatusEffect.cpp`、`NPC.cpp` 已回读关键行；`NPC::Damage:2409` 运算符优先级为静态阅读发现的疑似 bug，未运行验证。
+- **CDDA 体温/疾病/容器**：`character_body.cpp:418`、`character_health.cpp:1849`、`recipe.cpp:166`、`active_item_cache.h:53`、`vehicle_move.cpp:121`、`item_pocket.h:37` 已回读；体温公式中的具体修正项（BMI/风寒/水温）来自报告转述，未逐行核对全部系数。
+- **rim-rs**：健康/护甲/闪避/远程关键行已回读；`pain_total/bleed_rate/温度伤折线` 的数值来自报告精读段（`health.rs:335-420,1008-1085`），未逐行回读全部；**置信度：高-中**。
+- **Widelands 生产程序 DSL / 物流**：`production_program.cc:1231-1410`、`economy.cc` 来自报告与深挖，本专题只取“DSL 描述步骤 + C++ 解释”的结论；未逐行回读。
+- **“战斗结算预算 1 ms / 弹道 0.5 ms / 战役 2 ms”**：为 `[设计建议]`，非实测；需 `wb_headless --bench` 校准（`SHARED_CONTEXT.md` Q6 世界规模/预算未定）。
+- **多人/网络下的战斗同步**：本专题未展开；SS14 的预测随机 `PredictedRandom(tick, netEntity, origin)` 与 `NetEntity+tick` 播种可作参考（`14-space-station-14` 报告），但 WorldBox-like 若走权威主机镜像（T14），战斗随机应绑定命令序号/实体 ID 而非 tick（深挖提醒改 tick 率会变）。
+- **覆盖缺口**：未深入 `16-veloren` 的 `server/agent/attack.rs` 战斗细节、`17-project-alice` 的 `military.cpp`（11450 行）战斗模型、`23-thrive` 的细胞战斗（与本专题尺度不同）、`27-neighborly` 无战斗/物品系统（仅作社会侧旁证）、`w06-modloader-wiki` 的装备页仅 19 行且自述未完成。
+
+## 详实附录索引
+
+- 主报告：`synthesis/themes/15-combat-health-items-building.md`（本文件；§算法与数据结构速查 P1–P9、§参数表、§证据锚点汇总 65 条）。
+- 附录：`synthesis/themes/15-combat-health-items-building.appendix.md` — 补充 Schema（`DamageTypeDef/StatusEffectDef/ItemDef/RecipeDef/BuildingDef/EquipmentDef/BodyPlanDef` RON 草案）、LOD 预算表、逐项目详细参数与反例摘录、锚点核验记录。
+- Agent Note：`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-15-combat-health-items-building.md`（首选路线、4 组备选对手、后果与重访信号）。
+- 引用的项目材料（按项目）：
+  - `reports/14-space-station-14/{SUMMARY.md,REPORT.md,DEEP_DIVE_content_subsystems.md,DEEP_DIVE_content_subsystems_part2.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/18-cataclysm-dda/{SUMMARY.md,REPORT.md,DEEP_DIVE_map_perf_data.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/07-keeperrl/{SUMMARY.md,REPORT.md,DEEP_DIVE_ai_ecology_squads.md,DEEP_DIVE_ai_ecology_squads_part2.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/08-dwarfcorp/{SUMMARY.md,REPORT.md,DEEP_DIVE_voxel_plan_ai.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/13-widelands/{SUMMARY.md,REPORT.md,DEEP_DIVE_economy_lua_network.md,DEEP_DIVE_economy_lua_network_part2.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/06-rim-rs/{SUMMARY.md,REPORT.md,DEEP_DIVE_thinktrees_jobs_bevy.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/01-ashfolk/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/32-worldbox-mcp/{SUMMARY.md,REPORT.md,DEEP_DIVE_worldbox_internals_handbook.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/10-project-porcupine/{SUMMARY.md,REPORT.md,DEEP_DIVE_gas_temp_power_lua.md,DEEP_DIVE_gas_temp_power_lua_part2.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/09-goblin-camp/{SUMMARY.md,REPORT.md,DEEP_DIVE_jobs_matching_economy.md,DEEP_DIVE_jobs_matching_economy_part2.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/16-veloren/{SUMMARY.md,REPORT.md,DEEP_DIVE_rtsim_worldsim_economy.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/33-zhulu-rebuild/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/25-fantasy-map-generator/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/15-ss14-docs/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/36-df-structures/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/24-alien/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/12-mindustry/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/19-citybound/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/11-porcupine-fork/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/04-songs-of-foss/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/02-gaia-maker/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/03-worlds/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/17-project-alice/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/23-thrive/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `reports/05-stella-dei/{SUMMARY.md,REPORT.md,ESSENCE.md,APPENDIX.md,READING_LOG.md}`
+  - `synthesis/blueprint/research-content-creature-rules.md`、`research-content-creature-rules-SUMMARY.md`
+  - `synthesis/blueprint/research-weather-disaster-powers.md`、`research-weather-disaster-powers-SUMMARY.md`
+  - `synthesis/TERMINOLOGY_GLOSSARY.md`、`synthesis/CONFLICT_PRESCAN.md`、`synthesis/blueprint/SHARED_CONTEXT.md`
+

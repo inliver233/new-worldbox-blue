@@ -15,7 +15,7 @@
 | 子系统 | 主要文件（行数为文件总行数） | 说明 |
 |---|---|---|
 | 网络传输 | `core/src/mindustry/net/Net.java`(484)、`Packets.java`(197)、`Streamable.java`(159)、`NetworkIO.java`(254)、`ArcNetProvider.java`(638)、`NetConnection.java`(138)、`Packet.java`(41)、`WorldReloader.java`(61)、`Host.java`、`ServerGroup.java`、`ValidateException.java` | 线协议、包注册、流式传输、握手与世界流 |
-| 网络逻辑 | `core/src/mindustry/core/NetServer.java`(1490)、`NetClient.java`(837)、`Logic.java`(627)、`GameState.java`(122)、`World.java`(696)、`PerfCounter.java`(116)、`ClientLauncher.java`(364)、`Renderer.java`(约 680) | 快照、输入校验、服务端命令、时间/性能 |
+| 网络逻辑 | `core/src/mindustry/core/NetServer.java`(1490)、`NetClient.java`(837)、`Logic.java`(627)、`GameState.java`(122)、`World.java`(696)、`PerfCounter.java`(116)、`ClientLauncher.java`(364)、`Renderer.java`(652) | 快照、输入校验、服务端命令、时间/性能 |
 | 服务端 | `server/src/mindustry/server/ServerControl.java`(1473)、`ServerLauncher.java`(85)、`core/src/mindustry/net/Administration.java`(772)、`ui/dialogs/JoinDialog.java`（片段） | 控制台命令、配置、反垃圾、自动存档、重连 |
 | 注解处理器 | `annotations/src/main/java/mindustry/annotations/` 共 18 文件 3721 行：`Annotations.java`(260)、`BaseProcessor.java`(238)、`entity/EntityProcess.java`(1070)、`entity/EntityIO.java`(363)、`remote/RemoteProcess.java`(74)、`remote/CallGenerator.java`(395)、`remote/MethodEntry.java`、`remote/SerializerResolver.java`、`util/TypeIOResolver.java`、`util/Selement.java`、`impl/StructProcess.java`(207)、`misc/LoadRegionProcessor.java`(119)、`misc/LogicStatementProcessor.java`(106)、`impl/AssetsProcess.java` | `mindustry.gen.*` 与 `LogicIO`/`ContentRegions` 等生成器 |
 | 元数据 | `annotations/src/main/resources/classids.properties`（50 条）、`annotations/src/main/resources/revisions/`（43 个目录 205 个 JSON） | classId 映射与实体 revision 历史 |
@@ -293,7 +293,7 @@ ConnectPacket 通过校验: hasBegunConnecting = true
 | `entitySnapshot`（实体状态广播） | 服务端→客户端 | `Config.snapshotInterval` 默认 **200ms**（5Hz） | 不可靠 UDP，`low` | ≤800 字节切片；每片若干实体：`int id + byte classId + beforeWrite()+writeSync` | `Administration.java:563`；`NetServer.java:40, 1153-1176, 1284-1290` |
 | `stateSnapshot` | 服务端→客户端 | 同 200ms 周期 | 不可靠 UDP，`low` | wavetime、wave、enemies、paused、gameOver、universe.seconds()、tps、rand.seed0、rand.seed1、每队首核心 items 的字节块 | `NetServer.java:1130-1151`；`NetClient.java:614-655` |
 | `blockSnapshot` | 服务端→客户端 | `blockSyncTime` 每 **6s** | 不可靠 UDP，`low`（`NetClient.java:587-588` 注解） | 仅 `BlockFlag.synced` 方块（11 个 `sync = true` 的方块类） | `NetServer.java:42, 1103-1126`；`NetClient.java:587-611` |
-| `buildHealthUpdate` | 服务端→客户端 | `healthSyncTime` 每 **0.5s**（仅当有变化） | 不可靠 | `IntSeq`（位置 + `floatToRawIntBits(health)` 成对），每 800/4 条切片 | `NetServer.java:43, 1351-1378`；`NetClient.java:925-937` |
+| `buildHealthUpdate` | 服务端→客户端 | `healthSyncTime` 每 **0.5s**（仅当有变化） | 不可靠 | `IntSeq`（位置 + `floatToRawIntBits(health)` 成对），每 800/4 条切片 | `NetServer.java:43, 1351-1378`；`Tile.java:925-937` |
 | `clientPlanSnapshot` / `Received`（建造预览） | C→S 每 0.5s；S→同队其他玩家每 0.5s | `planSyncTime` / `planPreviewSyncTime` = 0.5s | 不可靠 UDP，`low` | 计划数组，按 `chunkSize = 900/12 = 75` 切包；上限 `maxPlayerPreviewPlans = 1000` | `NetClient.java:44, 793-836`；`NetServer.java:1379-1430`；`Vars.java:107` |
 
 - 服务端 `sync()` 在 `NetServer.update()` 中每帧调用（`NetServer.java:1072, 1310-1430`）。首先清理 `player.con == null || !isConnected()` 的玩家（`onDisconnect(player, "disappeared")`）——这是服务端感知断线的兜底路径。
@@ -318,7 +318,7 @@ ConnectPacket 通过校验: hasBegunConnecting = true
   - `snapSync()` 生成代码把 `updateSpacing = 16; lastUpdated = Time.millis();` 并把每个 `@SyncField` 的当前值/上次值/目标值都设为目标，用于首次收到时避免从 (0,0) 插值飞过来（`EntityProcess.java:552-561`）。
   - `hiddenSnapshot(IntSeq ids)`（`NetClient.java:575-586`）：对每个 id 查 `Groups.sync.getByID`，存在则 `entity.handleSyncHidden()`。`UnitComp.handleSyncHidden()` 覆盖为 `remove(); netClient.clearRemovedEntity(id);`（`UnitComp.java:224-228`）——先移除（`SyncComp.remove()` 把 id 加入墓碑），再立刻 `clearRemovedEntity` 让后续快照可以重新创建它（用于 FoW 下“进入视野重新出现”）。
 - `blockSnapshot` 读端（`NetClient.java:588-611`）：每条 `int pos; short block;` 然后 `tile.build.readSync(reads, tile.build.version())`；若 `tile`/`build` 为 null 或 `tile.build.block.id != block` 则 `Log.warn(...)` + `break`（**只处理到断点前的部分**，后续本片数据丢弃，下一周期重发）。
-- `buildHealthUpdate` 读端（`NetClient.java:925-937`）：逐对 `pos` 与 `Float.intBitsToFloat(bits)`；`build != null && build.health != health` 时更新 `build.health` 并 `indexer.notifyHealthChanged(build)`。
+- `buildHealthUpdate` 读端（`Tile.java:925-937`）：逐对 `pos` 与 `Float.intBitsToFloat(bits)`；`build != null && build.health != health` 时更新 `build.health` 并 `indexer.notifyHealthChanged(build)`。
 
 ### 3.3 服务端对 `clientSnapshot` 的输入校验（17 个步骤的精确值）
 

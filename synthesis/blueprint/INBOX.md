@@ -17,6 +17,42 @@
 - 摘要：Rust 1.100.1 已装于 `E:\rust\cargo\bin`（C 盘满）；子进程用 `export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup'`。
 - 影响范围：所有涉及原型/编译的子进程。
 
+## 2026-12-17T19:10 from=theme-11-performance-parallel-gpu type=conflict
+
+- 摘要：**预算按墙钟还是按工作量（确定性预算）**必须由 02/09/13 统一裁决：凡影响裁决/回放的预算（寻路扩展、流场前沿、活跃块处理）必须是固定工作量（节点数/条数/瓦片数），墙钟预算（SS14 3 ms、Mindustry 8 ms、草案每帧 8 ms）只作遥测/展示层守卫；否则不同机器在同一 tick 完成不同进度 → 回放/联机分叉。
+- 证据：`synthesis/blueprint/ext-research-sim-foundations.md:149-155`；`reports/16-veloren/SUMMARY.md:21`（`Astar::poll(iters)` 固定迭代）；`14-space-station-14:Content.Shared/CCVar/CCVars.Atmos.cs:122`（3 ms 墙钟预算为反例语境）；`synthesis/themes/11-performance-parallel-gpu.md` 冲突 5。
+- 影响范围：专题 05（调度）、07（寻路）、11、13 章（性能工程）、02 章 §4“后台切片”措辞（C-06）。
+- 建议：02/09/13 统一改为“同模拟线程跨帧状态机 + 固定工作量预算；墙钟仅遥测/UI 响应守卫”，并把 `PARTS=16`、每 tick 256 请求、A* 512 扩展/硬上限 2,048 写进 13 章初始参数。
+
+## 2026-12-17T19:10 from=theme-11-performance-parallel-gpu type=correction
+
+- 摘要：`12-mindustry` 的 `Pathfinder` 预算数字与 REPORT 不一致：仓库快照中为 `maxUpdate = Time.millisToNanos(8)`、`updateFPS = 60`（`updateInterval = 1000/60`），而 `reports/12-mindustry/REPORT.md:397-430` 写“每场 12 ms、每 ~33 ms（updateFPS=30）”。专题 07/05/11 引用时应以源码 8 ms/60 FPS 为准，或标“报告与源码版本漂移”。
+- 证据：`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26-28`（repos 回读）。
+- 影响范围：专题 07 寻路、专题 05 调度、专题 11 量级表、蓝图 09/13 章。
+- 建议：主进程在 `CONFLICT_PRESCAN` 修订记录或蓝图 09 中注明该纠偏；同类“报告常量 vs 源码”的核对建议纳入 R1 抽检。
+
+## 2026-12-17T19:10 from=theme-11-performance-parallel-gpu type=finding
+
+- 摘要：`synthesis/blueprint/prototype-results.md` 仍不存在，但 `prototype/sim-core` 已有 7 模块 3,146 行（rng/ca/spatial/path/save/sched/util）与微基准入口；当前所有 4 ms / 512 MiB / 倍率结论都只是目标或估算，不能当验收证据。请在 R1 融合 13 章前合入实测结果（每档附主机、线程数、种子、release 与否、预热/采样）。
+- 证据：`synthesis/blueprint/research-sim-ai-pathfinding-perf.md:7`；`prototype/sim-core/src/main.rs:1`；`synthesis/blueprint/INBOX.md` 既有条目仅到 10:00。
+- 影响范围：蓝图 13 章（性能工程与基准）、02 章预算、专题 11/05/07 的阈值。
+- 建议：由主进程安排 `PROTO-SIMCORE`（`workspace/state/tasks.csv` 状态 `in_progress`）产出 `prototype-results.md` 并在 13 章 §1.5 建“Rust 基线”表；未回填前文档一律写“待实测”。
+
+## 2026-12-17T19:10 from=theme-11-performance-parallel-gpu type=finding
+
+- 摘要：`05-stella-dei` 的并行写-写竞争（Q2）已代码级确认：跨分块对共享 `newTemp[neighbourIndex]`、`newWaterMass[target[i]]`（覆盖写可吞水）、`vegetation[neighbour]` 读-改-写且无同步；确定性/并行化裁决应把它当作“半吊子并行”的标准反例，并把 `plan.zig:1463-1518` 的“固定分块 + 双缓冲只保护跨阶段读，不防同代跨块写”写进 02/13 章的并行红线。
+- 证据：`05-stella-dei:src/simulation/planet.zig:791`、`:1373`（repos 回读）；`reports/05-stella-dei/DEEP_DIVE_climate_grid_simd_SUMMARY.md:15`。
+- 影响范围：专题 03/05/11/12、02 章 §4/§5、13 章 §4。
+- 建议：13 章并行红线补两条——“owner-computes 或归档/双缓冲二选一，禁止读邻居写邻居共享数组”“并行闭包内禁新建 RNG/禁浮点求和”。
+
+## 2026-12-17T19:10 from=theme-11-performance-parallel-gpu type=finding
+
+- 摘要：GPU 计算在本项目群的可行定位是“视觉层/独立演示模式”，不是权威模拟层：`24-alien`（全 GPU）随机不可复现、每 tick ≥3 次主机同步、132 MiB 固定随机表、GC 因每步 D2H 无法入 CUDA Graph；`22-sands-of-rust` 无回读/无存档/规则上限约 255；`21-sandspiel` 回读 1 帧延迟且有 RG16F 错配隐患。建议在 02/10/13 章明确：权威状态 CPU、GPU 表示可从 CPU 重建，并保留“关掉 GPU 仍正确存档/回放”的验收。
+- 证据：`reports/24-alien/DEEP_DIVE_gpu_kernels_evolution.md:574-640,763-781`；`22-sands-of-rust:shaders/compute.frag:21,72`；`21-sandspiel:js/fluid.js:802`；`synthesis/themes/11-performance-parallel-gpu.md` 冲突 3/8。
+- 影响范围：02 章技术栈、10 章渲染、13 章性能、专题 03/11/19。
+- 建议：主进程采纳“GPU 仅视觉/独立模式”路线；若要评估 WebGPU 视觉层，先立 2 周独立原型（整数纹理/storage buffer/异步回读 + CPU 对拍），不进入主模拟线程。
+
+
 ## 2026-12-17T18:12 from=theme-03 type=correction
 - 摘要：蓝图草案 02/04 章的每格字节预算算错 1 B：`Chunk` 实际有 9 个每格数组（含 `flags: [u8; 1024]`），02 章合计 13 B/格；04 章只按 12 B 计并“新增恰好 4 B，总计 16 B”，实际为 17 B/格（1024² = 17 MiB、2048² = 68 MiB），与 04 章文末 `debug_assert!(size_of::<CellFields>() <= 16)` 的 CI 断言冲突。
 - 证据：`02-技术栈与架构.md:120-134`（`biome u8 + elev i16 + water u8 + moist u8 + temp i8 + veg u8 + tree u8 + owner u32 + flags u8` = 13 B/格）；`04-气候与生态.md:37-45`（写“已有 … = 12 B，新增 4 B，总计 16 B”）；`13-性能工程与基准.md:34-37`（按 16 B/格 给 16 MiB/64 MiB）。
@@ -52,6 +88,24 @@
 - 证据：`26-worldengine:worldengine/simulations/precipitation.py:31-109`、`worldengine/simulations/temperature.py:90-95`；`05-stella-dei:src/simulation/planet.zig:819-822,1354-1368`；`02-gaia-maker:src/planet/heat_transfer.rs:57-72`、`src/planet/sim.rs:12-13,97`；`04-songs-of-foss:sote/libsote/libsote.lua:16-67`；`synthesis/themes/01-worldgen-terrain.md` 冲突 4 与附录 D。
 - 影响范围：02/04 蓝图气候章节、专题 02/10/18、总纲“科学模型”叙事；`CONFLICT_PRESCAN` Q14（26 雨影，已核验）。
 - 建议：蓝图 03/04 将“真实物理”统一降级表述为“轻物理近似/查表”，引用 26/05/02 时以代码为准；`CONFLICT_PRESCAN` Q14 标“已核验：未实现”；若保留 EBM 作为二阶段，先写量纲表与守恒/单点金值测试。
+
+## 2026-12-17T21:30 from=theme-20 type=finding
+- 摘要：专题 20 工程化/测试/社区治理裁决：① 门禁分层——M0 起只强制 fmt/clippy + 单测 + 确定性双实例 2000 tick 哈希 + 存档往返 + 内容严格校验，V0 后再加长跑/基准/迁移/契约；② 内容校验——内建 RON 用 `deny_unknown_fields` 失败即停，外部 Mod 宽松补默认但必须告警并禁用该 Mod，所有加载器输出未读字段与死配置报告；③ 存档——全量分区快照为权威 + 显式迁移链 + 内容/生成指纹 + 原子写 3 代备份 + 旧档金样，地形层可单独种子+差分；④ 扩展——自有引擎只做 RON overlay + 受控钩子 + 登记/启动自检，反射/补丁仅限闭源宿主移植期；⑤ 测试按契约清单驱动，不以测试文件数/总数作验收。48 条红宝书与 14 条风险清单见专题主文 §避坑清单/§风险清单。
+- 证据：`synthesis/themes/20-engineering-pitfalls-community.md`（§共识 C1–C14、§分歧 1–9、§避坑 48 条、§风险 R-01…R-14）；`14-space-station-14:Content.YAMLLinter/Program.cs:81-92`、`14-space-station-14:.github/workflows/build-test-debug.yml:53-61`；`18-cataclysm-dda:src/flexbuffer_json.cpp:249-262`；`33-zhulu-rebuild:Scripts/Core/ZhuluPatchRegistry.cs:56-70`、`Scripts/Persistence/ZhuluSaveCore.cs:55-70`；`31-neomodloader:services/InstalledMod.cs:80-84`；`27-neighborly:src/neighborly/defs/defaults.py:758-762`；`02-gaia-maker:src/planet/misc.rs:118-121`；`research-prior-lessons.md` L-01…L-18、K-01…K-16、PL-11…PL-22。
+- 影响范围：蓝图 00（铁律/登记簿/证据等级）、02（crate 与依赖方向）、12（存档/迁移）、13（基准口径）、14（测试策略/契约映射/门禁）、15（经验教训 48 条）、16（里程碑门禁/停止规则）、23（Mod 治理）；专题 04/05/11/12/13/17。
+- 建议：主进程在 R0/R1 将“M0 五件套 + V0 三剧本 + 内容/存档/性能门”写入 14/16 章，把 48 条红宝书压缩为 15 章的 12–15 条主条目并保留附录索引；对 00 增“许可证/贡献指南/分级 AI 政策/兼容矩阵”四条治理要求。
+
+## 2026-12-17T21:30 from=theme-20 type=correction
+- 摘要：专题 20 回读 `repos/` 发现四处报告锚点需勘误（行号/路径漂移）：(a) `13-widelands` 自动保存 TODO 在当前快照为 `src/logic/game.cc:883-886`（REPORT/SUMMARY 写 878-881）；(b) `14-space-station-14` 固定步长累加器与 `MaxQueuedTicks=5` 在 `RobustToolbox/Robust.Shared/Timing/GameLoop.cs:162-222`（REPORT 引 140 为 `Run()` 入口）；(c) `23-thrive` 非确定随机位于 `src/auto-evo/steps/CalculatePopulation.cs:67-69`（部分摘要写作 `simulation/CalculatePopulation.cs`）；(d) `10/11-porcupine` 的 `Parameter.cs` 路径为 `Assets/Scripts/Models/Functions/Parameter.cs`（非 `Models/Parameter/Parameter.cs`），`NeedState.cs` 为 `Assets/Scripts/State/NeedState.cs`。另 `13-widelands/regression_test.py` 的 `--homedir`/`--fail-on-errors` 在 178-181 行。
+- 证据：`repos/13-widelands/src/logic/game.cc:883-886`、`repos/14-space-station-14/RobustToolbox/Robust.Shared/Timing/GameLoop.cs:162-222`、`repos/23-thrive/src/auto-evo/steps/CalculatePopulation.cs:67-69`、`repos/10-project-porcupine/Assets/Scripts/Models/Functions/Parameter.cs:242-255`、`repos/13-widelands/regression_test.py:178-181`；`synthesis/themes/20-engineering-pitfalls-community.md` §证据锚点汇总。
+- 影响范围：专题 03/04/05/10/13/20、蓝图 14/16；`CONFLICT_PRESCAN` Q4/Q20/Q19 的锚点引用。
+- 建议：主进程合并时以本专题“证据锚点汇总”表为准；在 00 的引用规范中要求锚点回读并记录快照行号，避免 REPORT 行号漂移被二次引用。
+
+## 2026-12-17T21:30 from=theme-20 type=finding
+- 摘要：社区/Mod 治理证据：`14-space-station-14` README:35-39 拒收低投入/整包 AI 生成贡献，`CONTRIBUTING.md:1-9` 要求先读 conventions/PR guidelines；`13-widelands` README:169-175 明文拒收纯/大量 AI 生成内容并有 13 条 CI；`36-df-structures`、`22-sands-of-rust`、`33-zhulu-rebuild`、`37-procgen-links` 仓库根均无 LICENSE（本地核验）；`32-worldbox-mcp` 用 `docs/compatibility.md` 记录真机验证矩阵并标注“能编译能测试≠能加载”（0.3.0–0.3.3 DLL 不加载事故）；`31-neomodloader` 依赖只有 UID 无版本约束、已加载 mod 不可卸载（`InstalledMod.cs:80-84`）。建议《新世界盒》首版即具备 LICENSE、CONTRIBUTING、PR 模板、分级 AI 政策、兼容矩阵与版本策略；Mod 采用事务式启用 + 新下载默认禁用 + 失败回滚。
+- 证据：`repos/14-space-station-14/README.md:35-39`、`CONTRIBUTING.md:1-9`；`repos/13-widelands/README.md:169-175`；`repos/32-worldbox-mcp/docs/game-api-notes.md:326-336`；`repos/31-neomodloader/services/InstalledMod.cs:80-84`；本地 `ls` 核验无 LICENSE 的四个仓库。
+- 影响范围：蓝图 00/23、专题 13/20；若后续做公开 Demo/Mod 生态，应提前写入路线图。
+- 建议：主进程在 23 章增“Mod 治理”小节（启用事务、依赖版本、失败回滚、新下载默认禁用、兼容矩阵、许可证）；在 00 的发布门增加“LICENSE/CHANGELOG/兼容矩阵完整”检查项。
 
 ## 2026-12-17T19:25 from=theme-06-agent-ai-jobs type=finding
 - 摘要：专题 06 对 G07（个体 AI 范式）的裁决建议：按“可见性 × 数量 × 任务跨度”分层——①可见个体（≤约 2,000）以“效用/权重选择 + 纯数据 Job（阶段枚举）+ 按 JobKind 分桶的 driver + 声明式预留三件套”为主；②宏观/离屏角色以“注册式人生事件（带否决算术平均 + ≥0.5 阈值 + 加权抽 1；必须补冷却/互斥/候选索引/parent_event_id）”或 JSON 事件驱动加权决策为主；③仅英雄/将领等少量关键个体可选 HTN（后台 4ms 队列 + 每 tick ≤128 配额）；④行为树只作局部动作序列壳（`08-dwarfcorp` 的迭代器 `Act` 不可序列化、任务不存档，是硬伤）；⑤**GOAP 零实现、JPS 仅 06 ESSENCE 一句建议**，蓝图不得写成“某项目已有实现”。
@@ -244,3 +298,63 @@
 - 证据：`synthesis/blueprint/ext-research-rendering-animation.md:246`；`synthesis/themes/04-architecture-paradigms.md` §1.5/§7.2/§7.3；`06-rim-rs:crates/rimworld_app/src/main.rs:116,152,235`；`23-thrive:src/microbe_stage/MicrobeVisualOnlySimulation.cs:12`；`02-gaia-maker:src/manage_planet.rs:79`。
 - 影响范围：蓝图 19 渲染/UI、蓝图 13 性能、专题 19、`SHARED_CONTEXT.md` Q2。
 - 建议：在 19 章明确“可见实体映射表 + 分档 LOD + 不 spawn 不可见个体”为硬约束；把 `wb_app` 的 Bevy 实体数纳入性能预算（例如 ≤ 5,000 个可见实体），并给 `wb_sim` 保留“切档事件”而非让渲染层直接读内部列。
+
+## 2026-12-17T21:45 from=theme-19 type=finding
+- 摘要：专题 19 表现层/工具链裁决：① 硬规则=模拟内核零引擎依赖、可无头、渲染只读快照/增量帧（`06-rim-rs:crates/rimworld_app/src/view.rs:141-152`、`23-thrive:src/engine/common_systems/SpatialAttachSystem.cs:43-70`、`01-ashfolk:src/game/world-mirror.ts:114-125`、`20-powder-toy:src/simulation/Simulation.h:86-116`）；② 表现层契约“状态增量为主、语义下行为辅”：地形/个体/粒子走 revision typed-array 增量帧（`01`/`12`），建筑/道路/聚落走语义事件 + 客户端程序化几何（`19-citybound:cb_browser_ui/src/lib.rs:66-90`、`15-ss14-docs` Appearance/Visualizer）；③ 视图选型：Bevy **0.20.1**（新项目；已按 0.18 动工则精确锁 `=0.18.1`），像素相机自研（移植停更 `bevy_pixel_camera` `pixel_zoom.rs`），L0 瓦片用自研分块 mesh（共享角点+3×3 角块 5 型），精灵先内置 `Sprite` 由原型 B4/B5 实测阈值决定是否自研 48 B 批次，2D 光照自研单 pass（借用 `bevy_light_2d` 衰减/SDF 结构，不做逐墙遮挡），粒子基准用无状态着色器；④ UI：玩家 HUD 用 `bevy_ui`，`bevy_egui` 仅 debug；中文像素字体 Fusion Pixel（OFL，12/24 px，`FontSmoothing::None`）+ Noto 正文，字体句柄 ≤2；图标 Aseprite 像素直出（SVG 只草稿），清单由注册表并集派生；⑤ 神力一律 `PowerOp` 命令 + `powers.ron` + 纯函数 `resolve` 预览 + 单点 `apply` + `Receipt/RefuseReason`，WorldBox 五委托只作外部桥适配；⑥ 调试内建 F3/数据视图/类型化 DevConsole/检查器/编年史/`--play` 脚本回放/截图回归/`--headless bench`。
+- 证据：`synthesis/themes/19-rendering-ui-god-tools.md`（§共识 C1–C18、§分歧 1–8、§算法 P1–P8、§证据锚点 1–82）；`synthesis/blueprint/ext-research-rendering-animation.md:10-23,118-127,195-209,340-411,481-501`（RD-01/05/06/10–18/21/23）；`synthesis/blueprint/art-baseline-research.md:9-22,30-90`（8×8 瓦片、28×28 图标、416 帧角块、截图基线 3.5/14/48）；`synthesis/blueprint/ext-research-art-tools-assets.md:10-24`；`synthesis/blueprint/research-weather-disaster-powers.md:774-1011`；`32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Action/PowerDelegateSelector.cs:45-75`；`15-ss14-docs:src/en/robust-toolbox/toolshed.md:29-50`。
+- 影响范围：`SHARED_CONTEXT.md` Q2（渲染路径）与 Q6（性能预算）；蓝图 02 技术栈/依赖图、10 渲染与像素美术、11 UI 与图标、13 性能、19/21 章；专题 03/05/11/12/13/14/18/20。
+- 建议：主进程在 Q2 标“已裁决（Bevy 0.20.1 或锁 0.18.1 + 自研 pixel_camera/分块瓦片/光照）”，并在 02 写版本锁定 ADR（`=x.y.z` + `Cargo.lock` + 升级独立 PR 重跑截图回归）；把 `prototype/render-demo` B1–B12 列为 Q6 的前置实测；10/11 章按 RD-01/05/06/10–18/21/23 与 ART-11/24/28 改写。
+
+## 2026-12-17T21:45 from=theme-19 type=correction
+- 摘要：与 theme-04 的 `wb_api` 契约层建议对齐：专题 19 的 `FrameDelta`/`ViewSource`/`PowerOp`/`PowerHandler`/`Receipt`/`RefuseReason`/`FxEvent`/`OverlayLayer`/`Tool`/`Pickable`/`DebugPanel` 等纯类型应定义在 `wb_api`（不依赖 Bevy 或模拟实现），`wb_sim` 与 `wb_render` 各自实现；`wb_render`/`wb_save` 只依赖 `wb_api`，不得依赖 `wb_sim`（CI 双向 `cargo tree` 门禁）。另三条实现风险写入蓝图：① Bevy 不会自动 despawn 不可见实体，`wb_app` 必须维护 `EntityId↔bevy::Entity` 映射并只映射当前 LOD 档可见实体（建议可见实体上限 ≤5,000 起步）；② 20k×16×24 px 在原生 1080p 约 3.7× 屏幕像素，与“过绘 ≤2.5×”冲突（`ext-research` RD-23），需联动“可见实体上限/过绘上限/LOD 切换”或走 480×270 RT；③ 截图回归基线避开 LOD 滞回门槛（4/16），改 3.5/14/48 并固定档位（`art-baseline` ART-24）；字体每（字体,缩放后字号）各建一张图集（`ext-research` §6.4），字号档位与字体句柄数必须设上限并进原型 B9。
+- 证据：`synthesis/themes/19-rendering-ui-god-tools.md`（§行动项 M1/M3/M5/M7/M10、§算法 P1/P4/P8）；`synthesis/blueprint/ext-research-rendering-animation.md:246,481-501,565-575`（§4.7、B9/B10、RD-14/23）；`synthesis/blueprint/art-baseline-research.md:20,78-79`；`synthesis/blueprint/INBOX.md`（theme-04 2026-12-17T21:10 `wb_api` 条目）。
+- 影响范围：蓝图 02 §3.1 依赖图、10 §9 预算、11 §6/§9、13 性能、19 渲染；专题 04/11/12/13/19。
+- 建议：主进程在 02 依赖表加 `wb_api` 并把 19 章的 trait 草案归入 `wb_api`；13 章预算表补“可见实体上限 × 过绘 × LOD”联动约束与 RT 模式对照；10 章截图基线改 3.5/14/48 并固定档位。
+
+## 2026-12-17T21:45 from=theme-19 type=finding
+- 摘要：预扫描疑点 Q20/Q27 核验结论：① Q20（`08-dwarfcorp` 后台线程建 GPU 资源）——`ChunkManager.cs:178`/`VoxelChunk.cs:105-127` 仅以 `PrimitiveMutex` 保护，未做线程归属，风险成立（静态证据，未运行）；自研硬规则=工作线程只产 CPU 顶点数组、主线程创建/上传 GPU 资源。② Q27（`32-worldbox-mcp` 0.5.0/0.6.0 仅静态证据）——专题 19 引用的 32 锚点均为桥自身源码（`PowerDelegateSelector.cs:45-75`、`InvokePowerCommand.cs:157-180`、`MainThreadDispatcher.cs:42-70`，已回读 `repos/`），不依赖真机；WorldBox 内部 `GodPower` 五委托/`current_brush`/暂停三条件为第三方反编译笔记（证据等级中），不得当自研 API 契约；自研用 `PowerOp` 命令 + 稳定能力发现，桥只做适配。③ `16-veloren:server/src/sys/entity_sync.rs:276-297` 已回读确认距离分频 `32/16/8/6/3/2/1` 帧与 `(tick+id)` 错峰，可作渲染/同步 LOD 的旁证（非 2D 像素渲染直接证据）。
+- 证据：`synthesis/themes/19-rendering-ui-god-tools.md`（§分歧 6、§预扫描疑点回应、§证据锚点 60–63/78）；`32-worldbox-mcp:mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:42-70`；`32-worldbox-mcp:docs/game-api-notes.md:187-244`；`08-dwarfcorp:DwarfCorp/World/ChunkManager.cs:178`（报告锚点）。
+- 影响范围：蓝图 10/13/19、专题 13/14/20、`CONFLICT_ADJUDICATION.md` Q20/Q27。
+- 建议：主进程在裁决表把 Q20 标“静态证据成立（按反例处理）”、Q27 标“桥自身已核验、WorldBox 内部仍为中置信”；把“GPU 资源主线程上传”写入 13 章硬规则。
+
+## 2026-12-17T18:36 from=theme-12 type=finding
+- 摘要：专题 12 校核《草案 12-确定性存档与重放》后建议 6 处修订，均不推翻现有骨架：① 存档 19 段加“段目录 TOC + 每段 version/flags/offset/raw_len/section_hash + 尾 file_hash”，meta 段用 JSON 供菜单/迁移说明；新增 `chunks_state`（活跃块/积分模式）、`mods`、`patches` 段；② 头显式写 `format_major/minor` 与三分指纹 `rule_hash / content_hash（含影响模拟的字段值，不只名字）/ generator_fp`；③ 回放补 NWRP v1 文件格式（头含 build/content/rule/gen 哈希 + 内嵌初始快照 + tick/seq 命令 + 周期 StateHash + End；`--record/--verify/--diff`；失步落 desync 包：首分歧 tick/phase/entity + 双份状态 + 最近 32 条同步事件）；④ 迁移补“内容 ID 迁移表（RON old→new/null）+ 每个历史 major 旧档金样夹具”；⑤ 不变量新增 D9 镜头/活跃块不变性、D10 速度/暂停不变性；⑥ §11 扩成“项目群可抄/禁抄”两表（禁抄 Rim-rs serde(default)+DefId 下标、DwarfCorp TypeNameHandling、Mindustry legacy if、Veloren rtsim 版本不符清空、Porcupine Parameter.ToJson 首键）。
+- 证据：`synthesis/themes/12-save-determinism-replay.md`（D12-01/02/06/07、A4/A5/A6、行动项 S1）；`synthesis/themes/12-save-determinism-replay.appendix.md` §B（草案逐节校核表）；`12-mindustry:core/src/mindustry/io/SaveVersion.java:64-88,604-676`；`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-158`；`01-ashfolk:src/simulation/saved-world.ts:204-224,335-344`；`13-widelands:src/logic/replay.cc:53-56,201-268`。
+- 影响范围：蓝图 12 章（主改）、13 章（8 MiB 预算/活跃块积分）、14 章（测试矩阵）、专题 05/11/14。
+- 建议：主进程把 6 条写入 `synthesis/CONFLICT_ADJUDICATION.md` 的存档/确定性裁决，并在重写 12 章时按附录 B 的表逐节合入；回放格式与 D9/D10 列为 M1–M3 的验收项。
+
+## 2026-12-17T18:36 from=theme-12 type=conflict
+- 摘要：新增跨领域冲突 **D12-08：草案 13 的“活跃块精算 / 非活跃块 `Integrated{last_tick}` 积分 + 激活补结 + 按块错相”与确定性不变量冲突**。若积分/补结与逐步精算不等价，或激活顺序影响随机/ID 消耗，则“与相机/帧率无关”失效；`06-rim-rs` 的相机 `update_rate` 也是逻辑更新率随视野变化的先例。裁决：积分必须是 `(权威状态, last_tick, now_tick, chunk_params)` 纯函数且与逐步语义等价；随机用 `hash(seed, sys, chunk_id, tick, salt)`；存档持久化每块 `SimMode/last_tick`；新增 D9 测试（全图常热 vs 默认热块+相机来回移动，同 tick `world_hash` 相同）。若做不到等价，降级为“按预算分帧但每 tick 同函数”的延迟结算（SS14 游标模式）。
+- 证据：`synthesis/themes/12-save-determinism-replay.md` D12-08/D12-04；`从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:143-165`；`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89`；`01-ashfolk:docs/plan.md:48-79`（前作活跃顺序/访问顺序 bug 经草案 12 §2 转述）；`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620-700`（3ms 预算+游标）。
+- 影响范围：专题 05（调度/活跃块/倍速）、专题 11（性能/并行）、专题 12、蓝图 12/13/14 章。
+- 建议：在 13 章 `SimMode` 段落写明上述约束；M3 前先在 `wb_headless` 加 D9 原型测试；若积分无法等价，更新 13 章预算模型（承认远区成本 > 0）。
+
+## 2026-12-17T18:36 from=theme-12 type=finding
+- 摘要：确定性应分级表述并写入总纲术语：**L1=同构建同平台同种子同命令→逐字节一致（《新世界盒》首版硬门禁）**；**L2=跨平台/跨构建一致（Project Alice 自研 sqrt/acos/sin/cos + 双实例 10 年夹具；Ashfolk 仅同 V8）**；**L3=全定点（仅联机锁步/哈希对比失败时对概率、坐标热点启用，不作默认）**。同时确认 Ashfolk 的 “No per-version save migrations”（`docs/plan.md:689-690` 已核验）是“生成器主导全图地形”的特例，不能作为自研默认；自研默认必须有迁移链 + 旧档夹具。
+- 证据：`synthesis/themes/12-save-determinism-replay.md` D12-01/03/04；`17-project-alice:tests/determinism_tests.cpp:77-91`、`src/gamestate/system_state.hpp:890`；`01-ashfolk:src/generation/generation-fingerprint.ts:45-111`、`docs/plan.md:80-101,685-694`；`12-mindustry:core/src/mindustry/core/NetClient.java:630-633`；`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-56`。
+- 影响范围：蓝图 00（铁律 5 表述）、02（§5 确定性清单）、12 章、专题 14（联机路线）、术语表 T36/T48。
+- 建议：02 章确定性清单加“L1 硬门禁 / L2 目标 / L3 可选”三档与 `build_hash/content_hash/generator_fp/rule_hash` 四指纹；术语表 T45 补“消息回放（Message Replay，SS14）”与 T48 补 RuleHash/GeneratorFingerprint 子类；联机 P1 用权威主机+事件镜像，锁步留 P2。
+
+## 2026-12-17T18:36 from=theme-12 type=correction
+- 摘要：回查 `repos/` 发现多个报告/SUMMARY 的锚点路径或行号需校正（供专题/分册/蓝图引用时避免断链）：`17-project-alice` 的 `serialization.cpp`、`commands.cpp` 在 `src/gamestate/` 下（非 `src/serialization/`、`src/network/`）；`05-stella-dei` 的 `planet.zig` 在 `src/simulation/` 下；`26-worldengine` 的 `model/world.py`、根目录 `worldengine/World.proto`；`11-porcupine-fork` 的 `Scheduler.cs` 在 `Assets/Scripts/Models/Scheduler/`；`20-powder-toy` 的 `tpt-rand.cpp` 在 `src/common/`；`22-sands-of-rust` 的 `compute.frag` 在 `shaders/`；`06-rim-rs` `sim.rs` 的 `rng: Rand` 实测在 `:150`（SUMMARY 写 155）。另：`reports/12-mindustry/` 无 `DEEP_DIVE_netcode_entityc*.md`。
+- 证据：`synthesis/themes/12-save-determinism-replay.appendix.md` §C（105 条锚点核验台账、路径校正汇总）；各 repo 实际文件存在性与首行文本。
+- 影响范围：专题 04/05/11/14/15 与所有引用上述锚点的分册/蓝图。
+- 建议：后续做锚点脚本校验时按“符号名检索”而非仅行号；在主进程的锚点审计脚本里允许 `src/gamestate/` 等别名映射，并对缺失 `DEEP_DIVE_netcode_entityc*.md` 的任务引用改为 `REPORT.md` §9–10。
+
+## 2026-12-17T19:05 from=theme-18 type=finding
+- 摘要：专题 18 推荐《新世界盒》地图工作台路线：锁定 1024² 方形瓦片 + 64×64 逻辑区 + 256² 粗格气候；生成期“步骤表 + 每步子种子冻结 + 轻物理/数据表”；编辑期“单一写入口 + 临时锁 + 四级重算（T0 单格 / T1 去抖有界 / T2 粗格气候 / T3 快照回滚）+ 命令式逆补丁撤销”；表现层“覆盖层注册表 + 每格标量→调色板 LUT + 分块纹理/GPU shader”；命名“语义 Meaning × 中文名基词库两步法 + 盐值三级去重”。首版不引入 Voronoi/icosphere 作为核心网格。
+- 证据：`synthesis/themes/18-map-generators-editors.md`（§一句话结论/§共识/§算法 P1–P8）；`25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85`、`src/model/society/names/meanings.ts:163-196`；`26-worldengine:worldengine/generation.py:218-233`；`04-songs-of-foss:sote/game/climate/utils.lua:124-196`；`01-ashfolk:src/simulation/world/water-recomputation.ts:11,101-117`；`32-worldbox-mcp:docs/game-api-notes.md:15-32`；`02-gaia-maker:src/overlay.rs:38-106`；`05-stella-dei:src/simulation/planet.zig:182-188`。
+- 影响范围：蓝图 04 气候生态（粗格气候/覆盖层数据源）、13 性能（分块纹理/四级重算预算）、19/新增地图编辑器章、12 存档（生成器版本/指纹/sidecar）、专题 01（生成管线）、03（元素层与覆盖层）、08（疆域/冲突图层）、12（存档字段/版本）、19（渲染/UI）。
+- 建议：主进程在蓝图“地图编辑器/覆盖层”章节按此路线落稿；将“冲突/疆域”覆盖层的数据源定为专题 08 的政体/外交/战争状态 + 单位存在 + 边境邻接的派生场（[综合推断]，需 08/19 对齐）；把 T1 有界重算半径列为原型实测项。
+
+## 2026-12-17T19:05 from=theme-18 type=correction
+- 摘要：更正三处项目结论：(a) `26-worldengine` 的“雨影”在 0.20.0 未实现——`precipitation.py` 全文不读 elevation/风向/海洋距离，README/copilot 指南的 rain shadow 宣称不实（Q14 已核验属实，非推断）；(b) `04-songs-of-foss` 群系匹配实际是“最后一个匹配覆盖”（`recalculate-biomes.lua:18-109` 无 break），报告正文“第一个匹配者胜出”应改为“有序表 + 最后匹配覆盖，rocky-wasteland 必须排第一”；(c) `25-fantasy-map-generator` 没有全局 undo/redo（仅 7 个绘制编辑器共享的 100 步逆补丁 + 高度图模板 restoreHistory + assistant apply/undo），且全仓无 Web Worker（仅 PWA Service Worker）。
+- 证据：`26-worldengine:worldengine/simulations/precipitation.py:31-109`（已回核）；`reports/04-songs-of-foss/DEEP_DIVE_geology_climate_pipeline_SUMMARY.md:10`；`25-fantasy-map-generator:src/controllers/paint-editor.ts:51-63`（已回核）、`reports/25-fantasy-map-generator/REPORT.md:576-581`、`src/app/lifecycle.ts:43`。
+- 影响范围：专题 01（26/04 生成）、专题 18、蓝图 04 气候章；凡引用“26 有雨影”“04 首匹配群系”的文字需按此修正。
+- 建议：主进程在 `CONFLICT_PRESCAN.md` 顶部修订记录登记；专题 01/02 引用 04 群系顺序时注明“最后匹配覆盖”。
+
+## 2026-12-17T19:05 from=theme-18 type=finding
+- 摘要：WorldBox 反编译笔记给出的硬约束（第三方反射，证据中）：方形网格 `WorldTile[,] tiles_map` + `tiles_list`；`WorldTile{main_type, top_type, Height, x, y, _units}`；`zone×64`（`generate_world` 默认 4×4=256²、最大 16×16=1024²）；`TileTypeBase` 自带 `step_action + step_action_chance + force_edge_variation`；`WorldTile.setTileType` 为单一写入口（内部脏标记/邻接重算/统计）；`paint_tile` 是 O(r²) 圆盘逐格写入；另有 5 个 `GodPower` 委托与 `Config.current_brush="circ_N"` 注入。生成算法/图层渲染/撤销实现不可见，不得当作已知。
+- 证据：`32-worldbox-mcp:docs/game-api-notes.md:15-32,121-145,207-215`（已回核）；`mod/src/WorldBoxBridge/Commands/Action/PaintTileCommand.cs:156-202`；`Commands/Control/GenerateWorldCommand.cs:14-24,55-71`；`Commands/Action/InvokePowerCommand.cs:360-425`。
+- 影响范围：蓝图 02 技术栈/17 数据模型/地图编辑器章、专题 13（Mod/反射）、19（GodPower/渲染）。
+- 建议：在蓝图“WorldBox 兼容/对标”处采用“zone×64 三级分块 + 双层 tile + 独立 Height + 单入口 setter + 数据化 tile 行为 + 圆盘笔刷”的约束表；不要在任何章节写“WorldBox 的生成算法是……”。

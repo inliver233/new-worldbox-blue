@@ -469,11 +469,11 @@ pub fn resolve(w: &World, op: &PowerOp, tick: Tick) -> Result<Resolution, Refuse
 
 ### Must（P0–P1，不做会返工）
 
-**M1 立 crate/模块边界与依赖白名单** — 方案：`wb_sim`（零引擎依赖：网格/实体/气候/文明/神力 resolve/apply）、`wb_render`（Bevy 视图：相机/瓦片/精灵/光照/覆盖层）、`wb_ui`（`bevy_ui` 玩家 HUD + 主题 + 图标）、`wb_tools`（DevConsole/检查器/时间控制/回放/截图）、`wb_data`（RON 原型与校验）、`wb_headless`（无头跑/基准）。CI：`cargo tree -p wb_sim` 禁 `bevy*`/`wgpu`/`glow`；`wb_sim` 的 `#[test]` 不启动窗口。参考：`06-rim-rs` 的 `rimworld_sim`/`rimworld_app` 分离；`23-thrive` 的模拟/投影分离。工作量 1–2 人日；风险低。
-- 接口草案（trait/struct）：
+**M1 立 crate/模块边界与依赖白名单** — 方案：`wb_api`（纯类型契约：ID/`FrameDelta`/`PowerOp`/`Receipt`/`FxEvent`/事件，不依赖 Bevy 或模拟实现）、`wb_sim`（零引擎依赖：网格/实体/气候/文明/神力 resolve/apply，实现 `wb_api` 契约）、`wb_render`（Bevy 视图：相机/瓦片/精灵/光照/覆盖层，只依赖 `wb_api` + Bevy）、`wb_ui`（`bevy_ui` 玩家 HUD + 主题 + 图标）、`wb_tools`（DevConsole/检查器/时间控制/回放/截图）、`wb_data`（RON 原型与校验）、`wb_headless`（无头跑/基准）。依赖方向：`wb_render`/`wb_save` 不依赖 `wb_sim`（与专题 04 的 `wb_api` 契约层建议一致），`wb_app`/`wb_headless` 负责装配。CI：`cargo tree -p wb_sim` 禁 `bevy*`/`wgpu`/`glow`；`cargo tree -p wb_render` 禁 `wb_sim`；`wb_sim` 的 `#[test]` 不启动窗口。参考：`06-rim-rs` 的 `rimworld_sim`/`rimworld_app` 分离；`23-thrive` 的模拟/投影分离。工作量 1–2 人日；风险低。
+- 接口草案（trait/struct；定义放 `wb_api`，`wb_sim`/`wb_render` 各自实现）：
 
 ```rust
-// wb_sim::frame —— 帧契约（单一数据源由 derive/宏生成字段表与 transfer 清单）
+// wb_api::frame —— 帧契约（单一数据源由 derive/宏生成字段表与 transfer 清单）
 pub struct FrameDelta {
     pub tick: u64, pub revision: u64,
     pub terrain_patches: Vec<TerrainPatch>,   // 行/块位图 + 变化格
@@ -483,7 +483,7 @@ pub struct FrameDelta {
     pub overlays_dirty: OverlayBitset,
 }
 pub trait ViewSource { fn snapshot(&self, view: &CameraView, rev: u64, out: &mut FrameDelta); }
-// wb_sim::power
+// wb_api::power
 pub trait PowerHandler {
     fn resolve(&self, w: &World, op: &PowerOp, tick: Tick) -> Result<Resolution, RefuseReason>;
     fn apply(&self, w: &mut World, r: Resolution, seq: u64) -> Receipt;

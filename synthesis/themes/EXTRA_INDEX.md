@@ -5,7 +5,14 @@
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-03-cellular-automata-grid-physics.md — 专题 03 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号）— 约 6,500 字符（中文约 2,300 字）— 专题 03
 - synthesis/themes/01-worldgen-terrain.appendix.md — 专题 01 附录：每格字段注册表草案、WorldGenSpec/阶段子种子、公式与参数对照、文档勘误、源码锚点回读记录 — 约 3,500 中文字（总 2.3 万字符）— 专题 01
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-01-worldgen-terrain.md — 专题 01 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号，verify=ok）— 约 1,760 中文字（总 5,264 字符）— 专题 01
+- synthesis/themes/20-engineering-pitfalls-community.appendix.md — 专题 20 附录：43 项目避坑/局限逐项摘录、锚点回读记录（49 条）、红宝书补充条目 49–60、CI/门禁/PR 检查表、22 份 REPORT 回查清单 — 约 4,100 中文字（总 2.17 万字符）— 专题 20
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-20-engineering-pitfalls-community.md — 专题 20 决策 Agent Note（首选工程化/测试/治理路线、4 组备选对手、后果与重访信号）— 约 2,400 中文字 — 专题 20
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-14-multiplayer-networking.md — 专题 14 决策 Agent Note（主机排序锁步 + 快照 cut-over + Epoch 门控；4 组备选对手；后果与重访信号，verify=ok）— 约 2,300 中文字（总 8,800 字符）— 专题 14
 - synthesis/themes/10-evolution-artificial-life.appendix.md — 专题 10 附录：补充证据锚点 30 条、Miche 压力全表、稳定性/单位清单、Auto-Evo-lite 确定性与数据结构规格、迁移检查清单 — 约 2024 中文字 — 来源专题 10
 - synthesis/themes/04-architecture-paradigms.appendix.md — 专题 04 附录 A：160 条源码锚点核验台账、43 项目范式索引与 11 条决策/被否摘录 — 约 2,200 中文字（23,500 字符） — 专题 04
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-02-ecology-biomes.md — 专题 02 决策 Agent Note（首选生态技术路线、5 组备选对手含最强论据、后果与 7 条重访信号，verify=ok）— 约 2703 中文字（总 5933 字符）— 专题 02
+- synthesis/themes/12-save-determinism-replay.appendix.md — 专题 12 附录：逐项目存档/确定性事实卡、草案 12 逐节校核、105 条锚点核验台账、desync/内容指纹/迁移测试伪代码、回查与未验证项 — 约 8,231 中文字（53 KB）— 专题 12
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-12-save-determinism-replay.md — 专题 12 决策 Agent Note（L1 同构建同平台确定性 + 自有分层快照 + NWRP 命令回放；5 组备选对手；后果与重访信号，verify=ok）— 约 3,000 中文字 — 专题 12
+- synthesis/themes/19-rendering-ui-god-tools.md — 专题 19 主报告（渲染表现层、模拟-表现分离、帧契约/像素相机/瓦片/光照/粒子/动画/覆盖层、UI 与中文文本、神力/调试/回放；12 节 + P1–P8 伪代码/公式 + 82 条锚点 + 6 组新分歧 + 8 条预扫描回应）— 约 15,990 中文字（77,245 字符）— 专题 19
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-19-rendering-ui-god-tools.md — 专题 19 决策 Agent Note（首选路线、6 组备选对手含最强论据、后果与 10 条重访信号，verify=ok）— 约 3,587 中文字（13,211 字符）— 专题 19
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-18-map-generators-editors.md — 专题 18 决策 Agent Note（方形瓦片工作台：步骤表生成、两步命名、覆盖层注册表、命令式编辑与四级重算；5 组备选对手）— 约 12,800 字符（中文约 4,300 字）— 专题 18

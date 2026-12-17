@@ -224,7 +224,7 @@
 
 ### D12-08 【新】活跃块/积分/镜头 LOD 与“全局确定性”的张力
 
-- **冲突**：草案 13 为把 2048² 跑进预算，引入“热块精算 / 非活跃块 `Integrated{last_tick}` 积分 + 激活补结 + 按块错相”（`草案:13-性能工程与基准.md:143-165`）；Rim-rs 用相机 `update_rate` 决定视野内 1–5 tick、视野外 15 tick 的逻辑频率（`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89`）；Veloren 的 rtsim 用错峰跳帧 + 累计 dt；SS14 的 PVS 只发视野内；而确定性要求“与帧率、线程数、相机无关”。
+- **冲突**：草案 13 为把 2048² 跑进预算，引入“热块精算 / 非活跃块 `Integrated{last_tick}` 积分 + 激活补结 + 按块错相”（`草案:13-性能工程与基准.md:143-165`）；Rim-rs 用相机 `update_rate` 决定视野内 1–5 tick、视野外 15 tick 的逻辑频率（`06-rim-rs:crates/rimworld_sim/src/camera.rs:28-42,82-90`）；Veloren 的 rtsim 用错峰跳帧 + 累计 dt；SS14 的 PVS 只发视野内；而确定性要求“与帧率、线程数、相机无关”。
 - **风险**：① 镜头移动会改变哪些块“热”，若补结逻辑与步进逻辑不是同一函数，到达同一 tick 的状态不同；② 激活顺序改变会让按顺序消耗的随机数/实体 ID 分配不同（`06-rim-rs` 与 `17-alice` 都强调稳定 ID 与遍历顺序）；③ 存档若只存“最后积分 tick”或漏存块模式，会与同 tick 精算结果不同。
 - **反方证据**：`01-ashfolk` 作者自述把“活跃顺序影响随机消耗”“动物按数组顺序处理导致后者读到前者新位置”列为前作核心 bug，并改用无状态随机流与稳定 ID 裁决（草案 12 §2 前作证据）；`03-worlds` 的局部 RNG 用 `(seed,格坐标,日期,offset)` 做到与遍历顺序无关，正是活跃块场景的现成解法。
 - **裁决建议**：**把“镜头/活跃度无关”写进确定性不变量（新增 D9）**：① 任何积分（植被、湿度、饥饿、焦土恢复）必须是 `(authoritative_state_at_last_tick, last_tick, now_tick, chunk_params)` 的纯函数，并与逐步精算语义等价（在误差界内，且误差界入档为规则版本）；② 激活/休眠只允许影响“何时算”，不允许影响“算什么”；③ 随机在积分点用 `hash(seed, system, chunk_id, tick, salt)` 或按 tick 聚合的稳定序抽取，禁止依赖激活顺序；④ core 测试新增：同种子分别以“全图精算（所有块常热）”与“默认热块+正常镜头移动”跑 N tick，在同一检查点 `world_hash` 必须相等；⑤ 存档必须持久化每块的 `SimMode/last_tick`（草案 13 已设字段，但草案 12 段目录需新增对应段或并入地形段），读档续跑等价。若做不到语义等价，就**不要用积分代替精算**，改用“按预算分帧但每 tick 仍走同一函数”的延迟结算（SS14 3ms 预算+游标模式）。
@@ -786,7 +786,7 @@ Q1 是否需要“同输入可重放 / 读档后继续等价 / 联机验证”�
 53. `06-rim-rs:crates/rimworld_sim/src/rand.rs:64-83` — `push_state`/`push_state_seeded`/`pop_state` 独立子流（核验 64/69）
 54. `06-rim-rs:crates/rimworld_sim/src/sim.rs:150` — `rng: Rand`（核验 150，注：手稿/SUMMARY 写 155 为近似）
 55. `06-rim-rs:crates/rimworld_sim/src/sim.rs:729-882` — `Sim::tick` 固定顺序（报告核验）
-56. `06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89` — 视野内 1–5 tick、外 15 tick 逻辑更新率（报告核验）
+56. `06-rim-rs:crates/rimworld_sim/src/camera.rs:28-42,82-90` — 视野内 1–5 tick、外 15 tick 逻辑更新率（报告核验）
 
 ### 01-ashfolk（种子+稀疏差分/生成指纹/保存状态机）
 
@@ -899,7 +899,7 @@ Q1 是否需要“同输入可重放 / 读档后继续等价 / 联机验证”�
 ## 详实附录索引
 
 > 本专题主文件之外，另生成一份附录（已登记到 `synthesis/themes/EXTRA_INDEX.md`）：
-> `synthesis/themes/12-save-determinism-replay.appendix.md` — 逐项目存档格式/确定性事实卡、草案 12 逐节校核表、锚点核验台账、补充伪代码（desync 包、内容指纹、迁移测试矩阵）、回查清单与未验证项 — 约 1.1 万字 — 专题 12。
+> `synthesis/themes/12-save-determinism-replay.appendix.md` — 逐项目存档格式/确定性事实卡、草案 12 逐节校核表、105 条锚点核验台账、补充伪代码（desync 包、内容指纹、迁移测试矩阵）、回查清单与未验证项 — 约 8,200 中文字（53 KB）— 专题 12。
 
 **本专题实际回查/引用的项目材料（READING_LOG / ESSENCE / APPENDIX / 笔记）：**
 

@@ -70,7 +70,7 @@
 - **回放/验证**：`--play` 脚本化 UI 回放（`script.rs`、`autotest.rs`）；`differential_*.rs` 本地录制 trace 逐 tick 对拍；`forget_unsaved_state` 使“运行中继续 == 读档继续”。
 - **可抄**：权威/派生边界；`forget_unsaved_state`；独立子流栈；`BTreeMap` 约束；差分 trace 方法论。
 - **不可抄**：`serde(default)` 冒充迁移；`DefId` 存下标；指纹只含名字；单线程大 `Sim` 与线性表（≥千人需索引）。
-- **锚点**：`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:28-124,133-152,199-253`；`rand.rs:64-83`；`sim.rs:150,729-882`；`camera.rs:30-42,72-89`。
+- **锚点**：`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:28-124,133-152,199-253`；`rand.rs:64-83`；`sim.rs:150,729-882`；`camera.rs:28-42,82-90`。
 
 ### A-7 01-ashfolk（种子+差分 + 指纹告知）
 
@@ -224,7 +224,7 @@
 | 37 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:28,40,92,133,199` | 255 | `SAVE_VERSION: u32 = 1`；`struct SaveGame`；`/// FNV-1a over every Def table's names in order.`；`forget_unsaved_state`；`pub fn load(...)` | 核验 |
 | 38 | `06-rim-rs:crates/rimworld_sim/src/rand.rs:64,69` | 403 | `pub fn push_state(&mut self)`；`pub fn push_state_seeded(&mut self, seed: i32)` | 核验 |
 | 39 | `06-rim-rs:crates/rimworld_sim/src/sim.rs:150` | 4258 | `rng: Rand,`（SUMMARY 写 155，实际 150） | 核验（行号校正） |
-| 40 | `06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89` | — | 文件存在；报告核验行号区间 | 起行命中/报告 |
+| 40 | `06-rim-rs:crates/rimworld_sim/src/camera.rs:28-42,82-90` | 134 | `ZoomRange::from_root_size`（28-42）；`pub fn update_rate(...)`（82-90，注释“zoom range + 1 when in view, else 15”） | 核验 |
 | 41 | `01-ashfolk:src/simulation/saved-world.ts:204,241,335` | 363 | `export const savedWorldStateSchema = z.object({`；`function doRiversFollowTerrain(...)`；`function hasLandChanged(...)` | 核验 |
 | 42 | `01-ashfolk:src/generation/generation-fingerprint.ts:45` | 111 | `export function generationFingerprint(world: GeneratedWorld, legacy?: LegacyVegetation): number {` | 核验 |
 | 43 | `01-ashfolk:src/simulation/simulation.ts:272,340,375` | 969 | `#hasPendingEdits`；`snapshot(): SimulationSnapshot | null`；`restore(snapshot)` | 核验 |

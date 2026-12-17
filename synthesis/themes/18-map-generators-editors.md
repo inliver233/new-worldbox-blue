@@ -8,7 +8,7 @@
 
 ## 执行摘要（≤600 字）
 
-22 个相关项目的共识非常集中。第一，世界生成是**生成期固定顺序的步骤表管线**，每步拥有独立子种子或 `hash(seed, 用途, 位置)` 随机，不依赖隐式全局 `Math.random`（25、26、04、02、06、01）。第二，网格先选**规则方形瓦片**最划算——WorldBox 自身就是 `zone×64`、`WorldTile[,]` + 双层 `main_type/top_type` + 独立 `Height`（32）；两级 Voronoi（25）、测地球（05）、立方球（04、37）只在“球面或宏观不规则区划”场景值得。第三，水文走**优先队列填洼 + 高程降序单趟多流向汇流 + 流量阈值成河**（04、25、26、16、01），编辑后以去抖/有界重算而非每笔全图重跑（01 的 0.7 s 静默重算、25 的 Keep/Erase/Risk 三模式）。第四，命名以 25 的 `Meaning（pattern+tokens+salt）× NameBase` 两步法为最佳范式：78 个语言词库、10 种构词模式、独立随机流、盐值重抽 12/48 次、最终编号兜底；03 的音系音节集与 33 的中文姓氏/城市词池可作词库来源。第五，表现层应把“图层注册表 + 整层批量写入 + 视口物化 + 隐藏即丢弃”当作下限：25 用 SVG 字符串 + 视口裁剪、03 用 `SetPixels32` 一次上传、12 用 30×30 分块 `ChunkMesh`、02/11 用“每格标量→调色板”热力叠加；《新世界盒》应改走 GPU 纹理/覆盖层 shader，而不是逐格对象或逐格 DOM。
+20+ 个相关项目的共识非常集中。第一，世界生成是**生成期固定顺序的步骤表管线**，每步拥有独立子种子或 `hash(seed, 用途, 位置)` 随机，不依赖隐式全局 `Math.random`（25、26、04、02、06、01）。第二，网格先选**规则方形瓦片**最划算——WorldBox 自身就是 `zone×64`、`WorldTile[,]` + 双层 `main_type/top_type` + 独立 `Height`（32）；两级 Voronoi（25）、测地球（05）、立方球（04、37）只在“球面或宏观不规则区划”场景值得。第三，水文走**优先队列填洼 + 高程降序单趟多流向汇流 + 流量阈值成河**（04、25、26、16、01），编辑后以去抖/有界重算而非每笔全图重跑（01 的 0.7 s 静默重算、25 的 Keep/Erase/Risk 三模式）。第四，命名以 25 的 `Meaning（pattern+tokens+salt）× NameBase` 两步法为最佳范式：78 个语言词库、10 种构词模式、独立随机流、盐值重抽 12/48 次、最终编号兜底；03 的音系音节集与 33 的中文姓氏/城市词池可作词库来源。第五，表现层应把“图层注册表 + 整层批量写入 + 视口物化 + 隐藏即丢弃”当作下限：25 用 SVG 字符串 + 视口裁剪、03 用 `SetPixels32` 一次上传、12 用 30×30 分块 `ChunkMesh`、02/11 用“每格标量→调色板”热力叠加；《新世界盒》应改走 GPU 纹理/覆盖层 shader，而不是逐格对象或逐格 DOM。
 
 最大分歧是 G06“科学模型 vs 程序化”：26 的“雨影”文档宣称未实现、05 温室项量纲错 10⁹、04 被作者自述为实验半成品，因此裁决为**轻物理 + 数据表 + 粗格求解**，不做完整板块/纳维-斯托克斯。首要行动：先定 1024² 瓦片 + 256² 气候格的数据契约，再落步骤表、命名两步法、覆盖层注册表与命令式编辑四件套。
 
@@ -49,7 +49,7 @@
 
 3. **高度图用“噪声/板块粗胚 + 模板笔刷 DSL + 分位阈值 + 直方图均衡”，而不是单一纯噪声（T115）** — 机制：粗胚决定大陆/山脉宏观形态，模板 DSL 用 Hill/Range/Trough/Strait/Mask 等工具做可复现地貌；分位阈值把“山地 10%/3%”变成比例旋钮；直方图均衡让 waterRatio/landRatio 可靠。代表：`25-fantasy-map-generator:src/model/physical/heightmap-generator.ts:87-122`（Hill BFS 扩散 `change = change ** blobPower × (0.9..1.1)`，`blobPower` 由 0.93 到 0.9973 按格数查表）、`25:src/data/heightmap-templates.ts:3-6`（每行 `Tool count height rangeX rangeY`）、`26-worldengine:worldengine/simulations/basic.py:47-85`（`find_threshold_f` 二分求“恰有 p 比例陆地高于阈值”）、`13-widelands:src/editor/map_generator.cc:255-425`（16×16 种子 + 菱形-方形中点位移 + 1024 桶直方图均衡）、`08-dwarfcorp:OverworldMap.cs:10-18,63-91`（4 层 Perlin + 域扭曲）、`06-rim-rs:native_mapgen.rs:247-274`（Perlin→Displace→StretchX→RotateY→ScaleBias→hilliness 系数）。为什么：纯噪声难以稳定产出“一块大陆 + 几条山脉 + 合适海岸线”；模板 DSL 可被设计师直改、可局部重刷。代价：25 的 `Math.random = Alea(seed)` 让模板内任何新随机调用都会改全图；分位阈值在 `find_threshold_f(e, 0.10)` 未传 ocean 时实际按全图而非陆地计算（26 `generation.py:112-113`）。适用条件：所有 2D 地图；备案参数与格数缩放系数。
 
-4. **水文：填洼 → 高程降序单趟多流向汇流 → 流量阈值成河 → 河口反推拓扑（T66、T71 的水文前置）** — 机制：先消平/填洼，再按高程降序把每格降水一次性分给已处理低邻（MFD），流量累积到阈值以上才成河；河宽/通航由流量函数给出；湖泊用前沿推进蓄水/溢流/合并。代表：`04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-367`（单格水量平衡，`<6000` 才蒸发——“Don't evaporate big rivers”）、`04:gen-rivers.lua:41-109`（从河口反向 BFS 建盆地）、`25:f src/model/physical/river-generator.ts:240-329`（`drainWater` 按高度降序；`MIN_FLUX_TO_FORM_RIVER=30`、`MIN_NAVIGABLE_FLUX=100`、河宽 `(offset/1.5)^1.8` km）、`16-veloren:world/src/sim/mod.rs:1474-1500`（`get_multi_rec`/`get_multi_drainage`）、`26-worldengine:simulations/erosion.py:37-73`（`RIVER_TH=0.02`；注意其 `river_sources` 无记忆化最坏 O((WH)²)）。为什么：排序解决“流向 + 汇聚顺序”，无需迭代求解；河网来自真实流量场而非噪声。代价：必须处理等高/平台与 tie-break；地形编辑后要么全量重算要么有界局部重算（01）；26 的 20000 雨滴递归水文在 Python 下可能触发递归上限。适用条件：河流影响玩法（淡水、通航、国界、渔场）；纯装饰可只画脊线噪声。
+4. **水文：填洼 → 高程降序单趟多流向汇流 → 流量阈值成河 → 河口反推拓扑（T66、T71 的水文前置）** — 机制：先消平/填洼，再按高程降序把每格降水一次性分给已处理低邻（MFD），流量累积到阈值以上才成河；河宽/通航由流量函数给出；湖泊用前沿推进蓄水/溢流/合并。代表：`04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-367`（单格水量平衡，`<6000` 才蒸发——“Don't evaporate big rivers”）、`04:gen-rivers.lua:41-109`（从河口反向 BFS 建盆地）、`25:src/model/physical/river-generator.ts:240-329`（`drainWater` 按高度降序；`MIN_FLUX_TO_FORM_RIVER=30`、`MIN_NAVIGABLE_FLUX=100`、河宽 `(offset/1.5)^1.8` km）、`16-veloren:world/src/sim/mod.rs:1474-1500`（`get_multi_rec`/`get_multi_drainage`）、`26-worldengine:simulations/erosion.py:37-73`（`RIVER_TH=0.02`；注意其 `river_sources` 无记忆化最坏 O((WH)²)）。为什么：排序解决“流向 + 汇聚顺序”，无需迭代求解；河网来自真实流量场而非噪声。代价：必须处理等高/平台与 tie-break；地形编辑后要么全量重算要么有界局部重算（01）；26 的 20000 雨滴递归水文在 Python 下可能触发递归上限。适用条件：河流影响玩法（淡水、通航、国界、渔场）；纯装饰可只画脊线噪声。
 
 5. **群系与分级用数据表（有序范围表 / Holdridge 表 / 温度×降水矩阵），禁止把分类写进 if 链（T113）** — 机制：把条件写成可加载的数据表，按顺序第一匹配或矩阵查表，并保留兜底；唯一胜出规则要可测。代表：`25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156`（5×26 矩阵 + 特例先判）、`26-worldengine:worldengine/simulations/biome.py:10-30`（7 温度带 × 8 湿度级嵌套）、`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`（42 群系有序匹配；注意其实现是“最后一个匹配覆盖”，与报告第一匹配的说法相反，见 `DEEP_DIVE_geology_climate_pipeline_SUMMARY.md`）、`02-gaia-maker:src/planet/biome.rs:194-265`（阈值 + 优先级 + 平均转移时间的迟滞相变）、`37-procgen-links:external/_extracted/91.md:41-60`（Azgaar 100×10 矩阵与 `ΔP=max(0,0.005z−7.6)`）。为什么：调平衡不改代码；Mod 可加群系；可在加载期跑单调性/覆盖率测试。代价：顺序/覆盖语义必须显式文档化，04 就因“无 break”导致 `rocky-wasteland` 必须排第一、`bog/marsh/swamp` 不可达。适用条件：所有群系/地貌/资源等级分类。
 
@@ -411,7 +411,7 @@ Q6 需要导入外部地图吗？
 ## 避坑清单
 
 1. **全局替换 `Math.random` / 未种子化 `love.math.random` / `thread_rng`** — 现象：任何新增随机调用或步骤顺序变化都会让整张图漂移，旧档不可复现。代表：`25:src/model/graph/grid-generator.ts:32`、`04` 运行期（`DEEP_DIVE_geology_climate_pipeline_SUMMARY.md:17`）、`21:crate/src/lib.rs:42`、`23:CalculatePopulation.cs:67-69`。规避：显式 `Rng` / `hash(seed, domain, x, y, salt)`；子种子表冻结；金种子回归。
-2. **无 sidecar 的 PNG 高程图 / 未校验的板块色图** — 现象：海平面/量纲错位、抗锯齿像素被当成成千上万小板块。代表：w01 教程明确要求板块边界“像素级锐利、无抗锯齿”（`thread-15.body.txt:15-22`）；04 的高度图 `sea_level=94` 与精确色表硬编码（`world-loader.lua:150-219`）；26 参数不完整入档（`worldmodel.py`/HDF5 仅存 seed/n_plates/ocean_level/step）。规避：sidecar JSON（尺寸/海平面/范围/版本/指纹/调色板）+ 预览校验 + 拒绝模糊边界/超色数。
+2. **无 sidecar 的 PNG 高程图 / 未校验的板块色图** — 现象：海平面/量纲错位、抗锯齿像素被当成成千上万小板块。代表：w01 教程明确要求板块边界“像素级锐利、无抗锯齿”（`thread-15.body.txt:15-22`）；04 的高度图 `sea_level=94` 与精确色表硬编码（`world-loader.lua:150-219`）；26 参数不完整入档（`worldengine/model/world.py`/HDF5 仅存 seed/n_plates/ocean_level/step）。规避：sidecar JSON（尺寸/海平面/范围/版本/指纹/调色板）+ 预览校验 + 拒绝模糊边界/超色数。
 3. **把“文档/README 的科学宣称”当实现** — 现象：引用“雨影/风带/洋流/real physics”但代码未实现或量纲错。代表：26 `simulations/precipitation.py:31-109` 不读 elevation/风（README 宣称 rain shadow 未实现）；05 温室项少乘 10⁹（`DEEP_DIVE_climate_grid_simd_SUMMARY.md:10`）；02 README real physics 仅量纲近似；17 文档 zlib 实为 Zstd（SUMMARY）。规避：引用前回代码；文档标“已实现/未实现/实验”。
 4. **把渲染结果当数据库 / 把行下标当 schema** — 现象：改图层/字体/样式就牵动迁移；插字段就错位。代表：`25:src/services/io/save.ts:72-221`（记录 5 存整页 SVG，`TEMPORARY SAFETY MEASURE`；行下标 0–56 大量空占位；`docs/updates/v1.149.0` 自述 “using its own drawing as a database”）。规避：存档只存状态（JSON/分区二进制 + 显式版本迁移），不存 DOM/SVG；新字段用键名。
 5. **多重手工重建路径悄悄落后于主生成管线** — 现象：Keep/Risk/Erase 三套路径不同步，新增步骤后旧路径漏算。代表：`25:generation-pipeline.md:181-208` 自述 Keep、Risk、Resample “not (yet) expressed as pipelines, and each one is a site that can silently fall behind”；`ErasePipeline` 与主 `GenerationPipeline` 手工同步（`:167-169`）。规避：用同一份步骤声明派生擦除/重算清单；加“新增步骤 checklist 测试/断言”。
@@ -438,7 +438,7 @@ Q6 需要导入外部地图吗？
 | M1 网格与分块契约 | 1024² 方形瓦片、1 格=4 m、64×64 逻辑区、32×32 派生块；写死 `CellFields` 16 B 预算与 `size_of` 断言 | 32 `docs/game-api-notes.md:15-32`；36 `df.block.xml:256-325`；共享上下文 A-01/A-03 | 低 / 风险：与 04 章字段协调 |
 | M2 步骤表生成器 + 子种子冻结 | `Vec<GenStep{id, run, seed_slot}>`；`seed = hash64(world_seed, stage_id)`；阶段计时/可单步重跑 | 25 `generation-pipeline.ts:38-85`；26 `generation.py:218-233`；06 `native_mapgen.rs:140-156` | 中 / 风险：步骤顺序成契约，改序要升 `generatorVersion` |
 | M3 粗格气候 256² + 双线性 + 4.3 ℃/km | 温度 = 纬度基温 + 高程递减；降水 = 风带扫掠/雨影（MAP 上限）；群系 5×26 或表驱动；`TEMP_DELTA_PER_KM=4.3` | 04 `climate/utils.lua:124-196`；25 `biomes-generator.ts:150-156`；03 `World.cs:2551-2646` | 中 / 风险：雨影/风带参数需对照真实地球回归（w01 教训） |
-| M4 填洼 + 降序 MFM/D8 汇流 + 河网 | priority-flood + 高程排序单趟 + 流量阈值（先标定 1024² 的 30/100 或分位）；`flow_dir` 1 B/格；大河水不蒸发 | 04 `calculate-waterflow.lua:51-367`；25 `river-generator.ts:240-329`；16 `sim/mod.rs:1474-1500`；01 水文阈值 | 中高 / 风险：平局/湖泊收敛；需金样测试 |
+| M4 填洼 + 降序 MFD/D8 汇流 + 河网 | priority-flood + 高程排序单趟 + 流量阈值（先标定 1024² 的 30/100 或分位）；`flow_dir` 1 B/格；大河水不蒸发 | 04 `calculate-waterflow.lua:51-367`；25 `river-generator.ts:240-329`；16 `sim/mod.rs:1474-1500`；01 水文阈值 | 中高 / 风险：平局/湖泊收敛；需金样测试 |
 | M5 单一写入口 + 脏区/版本号 + 四级重算 | `TerrainEdit` 命令 → setter（dirty/邻接/统计）→ T0/T1（去抖 ≤300 ms，可取消）/T2/T3（快照回滚）；快照期间禁存档 | 12 `Tile.java:240-299,609-705`；25 `map-restoration.ts:65-144`；01 `water-recomputation.ts:11` | 中高 / 风险：T1 有界范围正确性需原型调参 |
 | M6 命令式撤销/重做 | `EditCmd{before, after}` + 逆补丁；栈上限 100；世界代际/读档/换种子清栈；结构编辑走 Plan diff | 25 `paint-editor.ts:51-63`；19 `cb_planning/src/lib.rs:489-568`；20 `SnapshotDelta.cpp:5-75` | 中 / 风险：派生字段必须全进 patch，否则撤销不完整 |
 | M7 覆盖层注册表 + 7 个必需图层 | OverlayDesc{source, kind, quantizer, palette, granularity, update, debug}; 先做海拔/温度/湿度/资源/文化/冲突/疆域；GPU LUT 或分块纹理 | 02 `overlay.rs:38-106`；04 `map-modes.lua:18-40`；03 `Manager.cs:34-77`；05 `planet.zig:182-188` | 中 / 风险：冲突/疆域数据源需与专题 08 对齐 |
@@ -467,3 +467,166 @@ Q6 需要导入外部地图吗？
 | N3 3D/高程烘焙外观 | 渲染期噪声侵蚀外观（非水力模拟）、hillshade/卫星视图 | 25 `erosion-bake.ts:1-60`；26 `draw.py:380-494` | 中 / 风险：只影响视觉 |
 | N4 地图协作文本/Mod 数据层 | 名基/群系/高度模板/覆盖层定义/商品表全部进 `options.map` 或数据文件；zod/强类型 schema 校验 | 25 `options-model.ts:45-60`、`configuration.md:5-17`；02 `assets.rs:182-411` | 中 / 风险：数据校验与内容版本 |
 
+
+## 证据锚点汇总
+
+> 共 104 条（编号 1–104）；标注 [已回核] 的已直接读取 `repos/<id>/` 对应行确认，未标记者来自已回查的 `reports/<id>/REPORT.md` / `DEEP_DIVE_*_SUMMARY.md` / `APPENDIX.md`，锚点格式为 `project_id:path:line` + 符号。
+
+### 25-fantasy-map-generator（地图网格、管线、命名、渲染、导出）
+
+1. `25-fantasy-map-generator:src/model/graph/grid-generator.ts:31-48` — `Grid.generate`：`Math.random = Alea(seed)` 后 `Lattice.placePoints` + `calculateVoronoi` [已回核]
+2. `25-fantasy-map-generator:src/model/graph/pack-generator.ts:17-65` — `Pack.generate`：海岸长边插中点再 Voronoi；`splitDistance` 计算 [已回核]
+3. `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85` — 46 步 `generationPipelineSteps` 步骤表 [已回核]
+4. `25-fantasy-map-generator:src/model/pipeline.ts:13-49` — `Pipeline.run` 计时/错误包装/`aside`
+5. `25-fantasy-map-generator:src/model/physical/heightmap-generator.ts:87-122` — `addHill` BFS 扩散与重试 [已回核]
+6. `25-fantasy-map-generator:src/model/physical/heightmap-generator.ts:463-502` — 预制 PNG 高程图亮度映射
+7. `25-fantasy-map-generator:src/model/physical/river-generator.ts:17-19,240-329` — `MIN_FLUX_TO_FORM_RIVER=30`、`MIN_NAVIGABLE_FLUX=100`、`drainWater`
+8. `25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156` — `biomesMatrix[5][26]`
+9. `25-fantasy-map-generator:src/model/physical/coastline-generator.ts:30-41` — 中点位移分形参数
+10. `25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196` — `compose`：`seededRandom(base|pattern|tokens|salt)`、STRICT→ANY、长度修正 [已回核]
+11. `25-fantasy-map-generator:src/model/society/names/toponyms-generator.ts:289-322` — `burg` 命名循环 `TRIES=12` [已回核]
+12. `25-fantasy-map-generator:src/model/society/names/toponyms-generator.ts:75-110` — `SETTLED=0.85`、`LANDMARK=0.3`、`FOUNDED=0.4`、`RENAMES=16`、`NUMBERED=0.12` [已回核]
+13. `25-fantasy-map-generator:src/model/society/names/toponyms-generator.ts:719-725` — `for (const salt of [0,1,2])` 盐值重抽 [已回核]
+14. `25-fantasy-map-generator:src/model/society/names/sites.ts:86-130` — `Sites.read` 地点 tag 与权重
+15. `25-fantasy-map-generator:docs/domain/semantic-names.md:116-163,379-399` — 两步法、音变/借词、随机隔离、场景测试
+16. `25-fantasy-map-generator:src/model/political/burgs-generator.ts:106-182,545-630` — 四叉树间距选首都/城镇；`defineGroup`/`defineFeatures`
+17. `25-fantasy-map-generator:src/model/political/states-generator.ts:456-522` — FlatQueue Dijkstra 国家扩张
+18. `25-fantasy-map-generator:src/renderers/layers.ts:264-411` — 38 层 `mapLayers`（顺序即 z 序） [已回核]
+19. `25-fantasy-map-generator:src/renderers/layers.ts:171-177,229-255` — `eraseAll`、隐藏 `eraseContent`/`keepContent` [已回核]
+20. `25-fantasy-map-generator:src/renderers/draw-states.ts:13-29` — `statesBody.innerHTML = buildFillPaths(...)` [已回核]
+21. `25-fantasy-map-generator:src/renderers/viewport/viewport-renderer.ts:58-130` — `ViewportRenderer` 按 bounds 物化 [已回核]
+22. `25-fantasy-map-generator:src/controllers/paint-editor.ts:51-63,296-313` — `historyLimit=100` 的每笔旧值栈 [已回核]
+23. `25-fantasy-map-generator:src/model/map-restoration.ts:65-144` — `applyHeights` 事务 + 快照 + 恢复 `GraphOverride` [已回核]
+24. `25-fantasy-map-generator:src/services/io/save.ts:72-221` — `.map` 行记录（记录 5 为 SVG）
+25. `25-fantasy-map-generator:src/services/io/export.ts:997-1009`、`export-json.ts:10-14` — SVG/PNG/JPEG/GeoJSON；四种 JSON 导出
+26. `25-fantasy-map-generator:docs/architecture/generation-pipeline.md:181-208` — 三套手工重建路径自述
+
+### 26-worldengine / 04-songs-of-foss / 05-stella-dei（管线、气候、水文、球面、调试）
+
+27. `26-worldengine:worldengine/generation.py:218-233` — 100 个冻结 `sub_seeds` 与槽位映射 [已回核]
+28. `26-worldengine:worldengine/simulations/temperature.py:88-95` — 温度公式与山线以上 1/30 递减 [已回核]
+29. `26-worldengine:worldengine/simulations/precipitation.py:31-45` — 降水 `_calculate` 仅用自身噪声/温度曲线 [已回核]
+30. `26-worldengine:worldengine/simulations/biome.py:10-30` — Holdridge 嵌套分类 [已回核]
+31. `26-worldengine:worldengine/simulations/basic.py:47-85` — `find_threshold_f` 分位阈值
+32. `26-worldengine:worldengine/imex/__init__.py:52-167` — GDAL 导出 height（12 种格式短名）
+33. `26-worldengine:worldengine/generation.py:112-113` — `find_threshold_f(e, 0.10)` 未传 ocean 的注释矛盾
+34. `04-songs-of-foss:sote/libsote/world-generator.lua:171-227` — `gen_phase_02` 固定阶段顺序 [已回核]
+35. `04-songs-of-foss:sote/game/climate/climate-simulation.lua:35-275` — 气候合成常量与公式 [已回核]
+36. `04-songs-of-foss:sote/game/climate/utils.lua:124-196` — 双线性采样 + `TEMP_DELTA_PER_KM=4.3`
+37. `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-367` — `process_tile_waterflow` 单趟水量平衡、`<6000` 才蒸发 [已回核]
+38. `04-songs-of-foss:sote/libsote/hydrology/gen-rivers.lua:41-109` — 河口反向 BFS 建盆地
+39. `04-songs-of-foss:sote/game/scenes/world-loader.lua:103-415` — `default/tectonics.png`、waterflow 色表、heightmap（`sea_level=94`） [已回核]
+40. `04-songs-of-foss:sote/game/scenes/game/map-modes.lua:18-40` — `new_map_mode` 44 项与粒度/更新类型 [已回核]
+41. `04-songs-of-foss:sote/libsote/world.lua:12-36` — `world:adjust_debug_channels` 分配/释放调试通道 [已回核]
+42. `04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472` — 群系有序匹配（实际最后匹配覆盖，见 DEEP_DIVE 摘要）
+43. `05-stella-dei:src/utils.zig:66-195` — `subdivide` 二十面体细分/边中点归一化 [已回核]
+44. `05-stella-dei:src/simulation/planet.zig:204-232` — 点/面与 `[][6]u32` 邻接
+45. `05-stella-dei:src/simulation/planet.zig:702-1184` — 温度/水汽/风/降水公式
+46. `05-stella-dei:src/simulation/planet.zig:182-188` — `DisplayMode` 5 视图
+47. `05-stella-dei:src/states/play.zig:986-1046` — F3 单点 17 项物理量面板
+48. `05-stella-dei:src/shaders/terrain.fs:131-153` — 5 数据视图着色器分支
+
+### 01 / 02 / 03 / 06 / 32 / 33（编辑、叠加层、命名、WorldBox 约束）
+
+49. `01-ashfolk:src/generation/generation-fingerprint.ts:45-111` — `generationFingerprint` 哈希 [已回核]
+50. `01-ashfolk:src/simulation/world/water-recomputation.ts:11,101-117` — `QUIET_SECONDS_BEFORE_RECOMPUTE=0.7` 与 `recompute()` [已回核]
+51. `01-ashfolk:src/simulation/world/terrain-editing.ts:74-76` — `brushFalloff = 0.5+0.5*cos(d/R*PI)` [已回核]
+52. `01-ashfolk:src/simulation/nature/succession.ts:72,175-211` — `climaxOf` 哈希与 72 天恢复
+53. `02-gaia-maker:src/overlay.rs:38-106` — `ColorMaterials::get` 6 层、64 级映射 [已回核]
+54. `02-gaia-maker:src/draw.rs:532-544` — `corner_idx` 3×3 角块 5 种角型 [已回核]
+55. `02-gaia-maker:src/screen.rs:33-45` — `CursorMode` 10 态 [已回核]
+56. `02-gaia-maker:src/action.rs:32-200` — `CursorAction` 分发与成本校验
+57. `02-gaia-maker:src/planet/mod.rs:135-151` — `Planet::advance` 12 阶段
+58. `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-991` — `GetLocalRandomInt` [已回核]
+59. `03-worlds:Assets/Scripts/WorldEngine/Languages/Language.cs:265-340` — `GenerateMorpheme` 音系音节 [已回核]
+60. `03-worlds:Assets/Scripts/WorldEngine/Manager.cs:2624-2661` — `UpdateTextures` 脏格增量 + `SetPixels32` [已回核]
+61. `03-worlds:Assets/Scripts/WorldEngine/Manager.cs:27-77` — `PlanetView` 3 视图 + `PlanetOverlay` 40+ 枚举 [已回核]
+62. `03-worlds:Assets/Scripts/WorldEngine/World.cs:2551-2646` — 9 步 `GenerateTerrain`
+63. `06-rim-rs:crates/rimworld_sim/src/native_mapgen.rs:140-156,247-274` — `map_seed`/`hash_combine` 与 `elevation_module` [已回核]
+64. `32-worldbox-mcp:docs/game-api-notes.md:15-32` — `MapBox.tiles_map`/`WorldTile[,]`、`current_world_seed_id` [已回核]
+65. `32-worldbox-mcp:docs/game-api-notes.md:121-145` — `TileTypeBase` 与 `TileLibrary` 高度/水深带
+66. `32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Action/PaintTileCommand.cs:156-202` — 圆盘逐格 `setTileType` [已回核]
+67. `32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Control/GenerateWorldCommand.cs:14-24,55-71` — `zone×64`、4×4=256²、16×16=1024²
+68. `33-zhulu-rebuild:Scripts/Naming/ZhuluChineseNamePatches.cs:13-35` — `getName` Priority.First 与 `set_name` 捕获 [已回核]
+69. `33-zhulu-rebuild:Scripts/Naming/ZhuluChineseNameService.cs:143-160,206-233` — 姓氏索引桶、独立随机源、豁免判定
+70. `33-zhulu-rebuild:Configs/ChineseNames.json` — 1,917 行中文姓氏/城市/国号/氏族词池
+
+### 11 / 12 / 13 / 16 / 19 / 20 / 27 / 36 / 37 / w01 / w02 / 08（覆盖层、分块、规划、程序化、导入、Tracery）
+
+71. `11-porcupine-fork:Assets/Scripts/UI/Overlay/OverlayMap.cs:243-300,466-520` — `GenerateTexture` 5 s 烘焙、`overlayColorMapLookup` [已回核]
+72. `11-porcupine-fork:Assets/StreamingAssets/Data/Prototypes/Overlay.json:9-16` — `LuaFunctionName`/`ColorMap` 原型
+73. `11-porcupine-fork:Assets/StreamingAssets/LUA/Overlay.lua:1-73` — 氧气/房间/电力/温度取样函数
+74. `12-mindustry:core/src/mindustry/world/Tile.java:240-299,609-705` — `setBlock` 与 `preChanged`/`changed` 双事件 [已回核]
+75. `12-mindustry:core/src/mindustry/graphics/FloorRenderer.java:35-58` — `chunksize=30`、`ChunkMesh[][][] cache`、`dirty` [已回核]
+76. `12-mindustry:core/src/mindustry/graphics/BlockRenderer.java:30,171-232` — 30×30 `SpriteCache` 分块
+77. `13-widelands:src/editor/map_generator.cc:255-425` — 中点位移 + 16×16 初始化 + 直方图均衡 [已回核]
+78. `13-widelands:src/editor/map_generator.h:43-69` — `UniqueRandomMapInfo` 与 map ID 编码
+79. `16-veloren:world/src/sim/mod.rs:1474-1500,2793-2824` — `get_multi_rec`/`get_multi_drainage`、群系阈值链
+80. `16-veloren:world/src/sim/erosion.rs:262-269` — 河流体积流量
+81. `16-veloren:common/src/region.rs:51,74` — `REGION_SIZE` 512 方块与 `RegionMap` [已回核]
+82. `19-citybound:cb_planning/src/lib.rs:489-568,632-643` — `actions_to` 差分、内容哈希 `PrototypeID` [已回核]
+83. `19-citybound:cb_simulation/src/land_use/buildings/architecture/language.rs:13-78` — `Variable::Random(min,max,ident)` 用 `(lot.original_lot_id, ident)` [已回核]
+84. `19-citybound:modding/architecture_rules.yaml:140-150` — `FamilyHouse` 规则引用 [已回核]
+85. `20-powder-toy:src/graphics/Renderer.cpp:1051-1133` — `draw_air` 显示模式（压力/风速/热量/涡量） [已回核]
+86. `20-powder-toy:src/simulation/SnapshotDelta.cpp:5-75,182-293` — `Snapshot`/`SnapshotDelta` Hunk
+87. `27-neighborly:src/neighborly/tracery.py:16-65` — `Tracery` 封装与独立 seed
+88. `27-neighborly:src/neighborly/defs/defaults.py:412-452` — 姓名 Tracery 模板
+89. `36-df-structures:df.block.xml:256-325` — `tiletype/designation/occupancy` 16×16 [已回核]
+90. `36-df-structures:df.region_midmap.xml:126-167` — 跨块 biome 边缘归属与半随机插值
+91. `36-df-structures:df.d_basics.xml:10998-11077` — 32 位 tile 位域
+92. `37-procgen-links:reports/37-procgen-links/external/_extracted/38.md:23-53` — 球面 Delaunay（立体投影 + 南极补点 + 质心） [已回核]
+93. `37-procgen-links:reports/37-procgen-links/external/_extracted/50.md:80-105` — 流功率侵蚀 `elevation -= 0.05*water^0.8*slope^2` 与 MSLP 公式 [已回核]
+94. `37-procgen-links:reports/37-procgen-links/external/_extracted/91.md:41-60` — Azgaar 温度/群系矩阵与 `ΔP=max(0,0.005z−7.6)` [已回核]
+95. `37-procgen-links:reports/37-procgen-links/external/_extracted/42.md:18-30` — cube-sphere `id = face*size² + x*size + y` [已回核]
+96. `w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:62-78` — 地转风 + 12 采样/年 + 雨影/洋流 + 气候带
+97. `w01-gleba-itch:web_refs/w01-gleba-itch/thread-15.body.txt:5-22` — crustmap/platemap 导入教程（颜色/边界/黑白运动点）
+98. `w01-gleba-itch:web_refs/w01-gleba-itch/thread-17.body.txt:28-32` — 三工作流（随机 / crust+plate / heightmap-only）
+99. `w01-gleba-itch:web_refs/w01-gleba-itch/thread-13.body.txt:26-27` — 拓扑无关 tile 图
+100. `08-dwarfcorp:DwarfCorp/World/Overworld/OverworldGenerator.cs:158-283` — 128×128 Overworld 生成顺序 [已回核]
+101. `08-dwarfcorp:DwarfCorp/World/Overworld/OverworldMap.cs:10-18,63-91` — 4 层 Perlin 参数与高度查表 [已回核]
+102. `w02-stella-dei-itch:reports/w02-stella-dei-itch/REPORT.md`（`page-src-src_states_play.zig:607-720,911-1046`）— 6 工具、5 显示模式、点详情
+103. `35-dfhack:reports/35-dfhack/REPORT.md`（`df.region.xml:863-880` 11 阶段世界生成状态机）— 拒绝采样/重试
+104. `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs:244` — 声明式系统顺序（与配置层无关，仅作旁证）
+
+## 详实附录索引
+
+| 文件 | 状态 | 要点 |
+| `reports/25-fantasy-map-generator/SUMMARY.md`、`REPORT.md`、`DEEP_DIVE_politics_culture_names_SUMMARY.md` | 已读（REPORT 关键章节 + 摘要） | 25 全专题主证据 |
+| `reports/26-worldengine/SUMMARY.md`、`REPORT.md`、`DEEP_DIVE_climate_hydrology_biomes_SUMMARY.md` | 已读（关键章节 + 摘要） | 26 管线/气候/存档/导出证据 |
+| `reports/04-songs-of-foss/SUMMARY.md`、`REPORT.md`、`DEEP_DIVE_geology_climate_pipeline_SUMMARY.md` | 已读（关键章节 + 摘要） | 04 管线/水文/导入/地图模式证据 |
+| `reports/05-stella-dei/SUMMARY.md`、`REPORT.md`、`DEEP_DIVE_climate_grid_simd_SUMMARY.md` | 已读（摘要与 REPORT §5.3） | icosphere/数据视图/量纲反例 |
+| `reports/02-gaia-maker/SUMMARY.md`、`REPORT.md`、`DEEP_DIVE_climate_civ_engine_SUMMARY.md` | 已读（关键章节 + 摘要） | 叠加层/角块/工具/程序化 |
+| `reports/w01-gleba-itch/SUMMARY.md`、`REPORT.md`、`DEEP_DIVE_01_pipeline.md` | 已读 | 三工作流/拓扑无关/气候重写/闭源局限 |
+| `reports/01-ashfolk/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 笔刷编辑/重算/指纹/镜像 |
+| `reports/03-worlds/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 叠加层/脏格/程序化语言 |
+| `reports/37-procgen-links/SUMMARY.md`、`REPORT.md`、`external/_extracted/{38,42,50,91}.md` | 已读（关键段） | 球面 Delaunay/cube-sphere/公式 |
+| `reports/32-worldbox-mcp/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | WorldBox 地形/笔刷/尺寸约束 |
+| `reports/33-zhulu-rebuild/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 中文命名/词池/独立随机 |
+| `reports/11-porcupine-fork/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | Lua 覆盖层烘焙 |
+| `reports/12-mindustry/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 双事件/分块渲染 |
+| `reports/19-citybound/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 声明式规划/程序化建筑 |
+| `reports/16-veloren/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 侵蚀/河网/区域图 |
+| `reports/08-dwarfcorp/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 宏观 Overworld 生成 |
+| `reports/06-rim-rs/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 子流/Perlin 链/地图生成 |
+| `reports/13-widelands/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 中点位移 + 直方图均衡 |
+| `reports/20-powder-toy/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 显示模式/快照撤销 |
+| `reports/36-df-structures/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | 16×16 地块/位域/中观映射 |
+| `reports/27-neighborly/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | Tracery 姓名 |
+| `reports/35-dfhack/SUMMARY.md`、`REPORT.md` | 已读（关键章节） | DF 世界生成阶段机 |
+| `reports/w02-stella-dei-itch/SUMMARY.md`、`REPORT.md` | 已读（摘要） | 球面六邻域/6 工具/5 显示 |
+| 其余项目（`reports/*/SUMMARY.md`，共 43 份全部通读；含 21-sandspiel、23-thrive、09-goblin-camp、10-project-porcupine、14-space-station-14、15-ss14-docs、29-phos、30-worldbox-llm、34-worldbox-multiplayer 等） | 已通读 SUMMARY | 反例/旁证（随机/存档/渲染/LLM 相关） |
+| 配套索引（未直接引用内容，供回查） | 仅登记 | `reports/25-fantasy-map-generator/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/26-worldengine/{APPENDIX.md,ESSENCE.md,READING_LOG.md}`、`reports/04-songs-of-foss/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/05-stella-dei/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/02-gaia-maker/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/01-ashfolk/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/03-worlds/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/37-procgen-links/{APPENDIX.md,ESSENCE.md,READING_LOG.md}`、`reports/32-worldbox-mcp/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/33-zhulu-rebuild/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}`、`reports/19-citybound/{APPENDIX.md,ESSENCE.md,READING_LOG.md}`、`reports/12-mindustry/{APPENDIX.md,ESSENCE.md,READING_LOG.md,notes/}` |
+
+## 覆盖缺口与置信度
+
+- **WorldBox 本体的生成与图层实现不可见**：`32-worldbox-mcp` 是第三方反射桥，`docs/game-api-notes.md` 自述非权威；能确认的只有 `WorldTile[,]`、`main_type/top_type`、`Height`、`TileLibrary` 高度/水深带、`zone×64`、`setTileType` 单入口、`paint_tile` 圆盘、5 种神力委托。噪声/板块/侵蚀/水文/气候/群系算法、图层渲染实现、撤销实现均**未知**；本专题对 WorldBox 的判断均为数据结构级，标 `[推断]`。置信度：中。
+- **w01-gleba-itch 为闭源自述**：地转风、12 采样、雨影/洋流、topology-agnostic、三工作流均来自作者 devlog/教程与社区帖，无源码可核；公式、参数、复杂度不可验证。置信度：中。
+- **04 的 DLL 内部（板块/初始地形/原始气候）与部分运行期玩法未读**：`libSOTE.dll` 无源码，相关结论来自输出字段与 `sote_params` 反推；报告自述部分缺陷（如 `plant-simulation.lua:155-157` 条件写错）为静态推断、未运行验证。置信度：中高。
+- **05 的量纲/并行缺陷为静态分析**：温室 10⁹ 错、热传导弛豫 3.9×10⁵ tick、水循环自锁、锁重入死锁均为代码级 `[推导]/[推断]`，未运行复现；05 与 w02 是同一项目的两次抓取（0.2.0 与 master 有差异），本专题引用以 05 为主。置信度：中高。
+- **25 的性能数字与“无 Worker”影响**：Vitest/Playwright 是否全部通过未运行；战斗/经济性能数字（≤331 ms、6 tick ≤64 ms）来自文档自述；100k 格 SVG 性能悬崖为 `[推断]`。本专题采用的 25 结论以其源码与官方文档为主，置信度高，性能项中。
+- **26 的若干结论受限于未运行**：`erosion.py:377` 坏索引、`river_sources` 最坏复杂度、Icecap interp 口径混用等为静态 `[推断]`；PyPlatec C 源码不在仓库，板块模拟内部不可验证。置信度：高（管线/字段）/中（运行时后果）。
+- **08/06/13 的生成器只覆盖地形/气候子集**：08 的宏观 Overworld 到体素的两阶段、06 的 RimWorld 式无河流/海岸、13 的无气候（仅静态地形属性）均在报告局限中明确；本专题只把它们当作“高度/分位/分带/资源/子流”的旁证，不外推到气候/生态。
+- **撤销/局部重算的“有界半径”建议为综合推断**：01 是全图去抖重算，25 是快照回滚，19 是规划 diff；把 T1 定为“下游/影响半径 ≤256×256”属于 `[综合推断]`，需要在 1024² Rust 原型上实测校正。
+- **“冲突/疆域”覆盖层的语义在项目群中没有直接同名实现**：03 有 `PolityTerritory`/`PolityProminence`/`PolityContacts`，04 有 `diplomacy`/`military`/`provinces` 地图模式，25 有 `states` isoline 填充；把“冲突”定义为“外交敌对/战争/军队存在/边境摩擦的派生连续场”是自研设计建议 `[综合推断]`，需与专题 08（文明/政治）和专题 19（渲染/UI）对齐。
+- **未运行任何被调研项目**：所有性能、字体/内存、浏览器兼容、WorldBox 真机行为均来自源码/文档/反编译笔记，未做运行时验证；本专题已对 25+ 条关键源码锚点直接回读 `repos/` 确认，其余锚点来自已回查的 REPORT/APPENDIX。置信度：高（机制）/中（性能与产品行为）。
+- **w04-widelands-site、w06-modloader-wiki、w05-ss14-docs-site 与本专题关系较弱**：仅在“Widelands 编辑器/地图生成器”“NML 资产/事件枢纽”“YAML 原型”处作旁证，未逐页引用；w04 的百科建筑/资源表未用于本专题。

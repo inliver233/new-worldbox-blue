@@ -497,4 +497,277 @@ trigger(task, fact):
 
 **复杂度与稳定性说明**：`build_context` 与 `Adjudicator` 都是 O(候选数 + K_MAJOR + M_PENDING)，候选与记忆有固定上限；`sanitize`/`parse_with_repair` 与 JSON 大小线性（状态字典需限制键数，每类 ≤12–32）；录制查找 O(1) 哈希；网关并发由信号量限制。数值稳定性注意：所有世界字段用整数或定点文本序列化后再哈希（避免 `0.30000000000000004` 导致录制 miss）；概率触发用整数 `num/den` 或 `hash01 < p` 而非浮点相等；clamp 一律先做类型归一（拒绝 NaN/Infinity）再边界收敛。
 
-<!-- PART8 -->
+## 选型决策树 / 决策矩阵
+
+### 1. 场景决策树
+
+```text
+Q0 目标是“世界观/叙事体验”还是“可长期运行、可存档、可回放的模拟”？
+├─ 纯文字玩具、无规则引擎、无存档要求
+│   └─ 选 30 式：两层/受控数值态 + 三级降级 + 双 system 隔离 + {state,raw,warnings}
+│      （仍须补：超时、max_tokens、鉴权限流、schemaVersion、tick/日期注入）
+└─ 可长期运行的世界
+    ├─ Q1 模拟里是否已有确定性规则/实体/事件？ 否 -> 先把规则内核建起来，LLM 不参与
+    └─ 是 -> 继续
+        ├─ Q2 只做“叙事/评语/编年史”增强，不改任何数值？
+        │   ├─ 是 -> 选 33 式“叙事外挂”：后台队列 + 主线程落库 + 快照持久化 + 候选集 + 模板兜底
+        │   └─ 否 -> Q3
+        ├─ Q3 需要“每角色/每单位”自主决策？
+        │   ├─ 规模 ≤ 10¹、节奏 ≤ 月级、可接受高成本 -> 可选 28 式“闭集提案 + 规则裁决”
+        │   └─ 规模 ≥ 10² -> 规则 + 考虑式事件 + 模板事件层；LLM 只做宏观领袖/外交/史官
+        └─ Q4 玩家能写自由文本（外交/政策/神谕）并影响世界？
+            ├─ 只影响“关系/稳定/经济”等低风险字段 -> 29 式增量 + 双层 clamp + 白名单
+            └─ 影响条约/领土/战争/实体生死 -> 必须走 28 式合法动作 + 裁决器；
+               外交用“表演 + 独立裁判”，裁判看世界状态；结果落 Fact/EventLog
+```
+
+### 2. 项目路线对照矩阵
+
+| 维度 | 28 | 29 | 30 | 33 | 27（对照） | 自研建议（专 17） |
+|---|---|---|---|---|---|---|
+| 规则裁决权在代码 | ✓ | ✓（弱，仅 clamp） | ✗ | ✓ | ✓ | ✓ 必须 |
+| 状态契约 | 注册表 + 动态候选 + 二次校验 | 固定字段增量 + 双 clamp | 开放两层数值 | 候选集 + 固定 JSON | 数据定义 + 考虑式事件 | 受控 schema + 候选 + 双层钳制 |
+| 记忆/上下文 | 事实/故事 + 观察者投影 | 静态 brief + 动态摘要 + 延迟后果 | 无 | 断代史/评语 | 全局/个人事件史 | FactLog + 观察者投影 + 摘要 + 延迟后果 |
+| 成本治理 | 强（网关 + 六层阀门） | 中（分频 + 截断） | 无 | 中（100/局 + 熔断） | 无 LLM | 网关 + 六层阀门 + 硬预算熔断 |
+| 离线可复现 | `test_mode` 整局 | 无 | 无 | 快照防翻变（无回放） | 无读档 | 录制回放 + `test_mode` + ExternalInput |
+| 存档/持久化 | SQLite + section | JSON + 10 快照 | 无 | 快照 v5 + LLM 分区 | 只导出不读档 | 快照 + narrative/external 段 |
+| 错误可见/诊断 | 日志 warning，无 UI | 日志 warning，静默 | `{raw,warnings}` 双通道（仅类型） | 四态 + RejectReason | 无 | 差分 warnings + 审计 + last_rejected |
+| 测试 | 164 文件 + test_mode | 无 | 52 纯函数单测 | 41 套件（含 LLM） | 1020 行 tests | 契约/回放/向量集三件套 |
+| 适用规模 | 10¹ LLM 角色 | 单玩家/单国 | 单浏览器 | 单人游戏 | 数百—数千角色（无 LLM） | 世界规则无上限；LLM 限 10¹ 对象 |
+
+### 3. 任务类型 → 推荐形态（“何时用什么、何时不要用”）
+
+| 任务 | 推荐形态 | 参照 | 不推荐的代价 |
+|---|---|---|---|
+| 个体日常行为/寻路/战斗/经济/生死 | 确定性规则、状态机/效用/考虑式事件；**不用 LLM** | `28` 动作/战斗规则；`27` 人生事件；`16` rtsim | 每 tick 调 LLM：成本线性爆炸、不可回放、不可测 |
+| 宏观领袖/王朝/宗教每 N 年策略 | 低频选择型提案：合法动作清单 + 动态参数候选 + 二次校验 | `28` `can_possibly_start`/`commit_next_plan` | 开放式目标直写状态：不守恒、无候选、难审计 |
+| 玩家自由文本政策/行动 | 单次增量 JSON + 解析层/引擎层双 clamp + 白名单字段 + 延迟后果 | `29` `_parse_action_json`、`PendingConsequence` | 自由文本直改状态：不守恒、目标国可能不存在 |
+| 外交/谈判/结盟 | 表演流式回复 + 独立裁判 JSON（看世界状态、枚举单源） | `29` 双调用 | 单调用既演又判：数值随表演漂移；裁判不看世界易奖励恒 0 |
+| 重大事件扩写/编年史/墓志铭 | Fact 触发（种子化判定）+ LLM 扩写 + `cited_fact_ids` 校验；叙事不进事实记忆 | `28` `is_story`；`33` 史官 | 故事进记忆：幻觉污染；每件事都调：预算被噪声吃掉 |
+| 开局世界观/地名/传说重写 | 分块（≤10 项/job）+ 数量/ID/长度/禁用机制词强校验 + 逐块 fallback + 总预算 | `28` `world_lore_rewrite` | 整篇一次生成：超时/失败粒度粗；原地改全局表：多局污染 |
+| 命名/谥号/庙号/绰号 | 候选集选择 + 确定性风格哈希 + 重名检测 | `33` `LlmPromptBuilder`/`LlmResponseValidator` | 自由生成：重名/怪名/超长 |
+| 高频路人/市井氛围 | 零 LLM 模板事件层（CSV + 概率 + 月上限） | `28` 背景板 NPC | 给路人调 LLM：预算被噪声吃掉 |
+| 只有数值字典的“文字推演 toy” | 30 式受控开放 schema + 三级 sanitize + `{state,raw,warnings}`；显式声明无规则/无存档 | `30` | 当成正式模拟：键漂移、失忆、时间感缺失 |
+| 外部 AI 玩家/导演/调试代理 | 权限位 + 回合门 + 消息总线 + 只读视图 + Intent，经裁决器入队 | `32` 会话层；`34` 权威主机 | 直接反射写世界：绕过规则、可作弊、不可审计 |
+
+## 避坑清单
+
+1. **LLM 直接写状态 / 全量替换** — 现象：键膨胀、语义重复、失忆（改一个键就丢旧数据）、无法守恒。证据：`30-worldbox-llm:server.js:228-272`、few-shot 同义键混用（`:52,55`）；`29` 把大量状态交由 LLM 增量。规避：规则独享写权；受控 schema（核心层封闭 + 扩展层别名/并集回填/键数上限/变化率）；叙事只进 `NarrativeLog`。
+2. **每 tick / 每 NPC 调 LLM** — 现象：成本随人口线性爆炸、延迟不可控、无法回放。证据：`28` REPORT §12.8（9 NPC 才成立）；`37` Generative Agents 成本与限流警示（`external/_extracted/35.md:105`）。规避：仅在决策边界/事件触发；背景板模板层；每世界硬预算与熔断。
+3. **无超时 / 无取消 / 无 `max_tokens` / 孤儿异步任务** — 现象：挂起请求锁死循环、读档后旧结果写回、任务泄漏。证据：`30` 全仓无 `AbortController/timeout/max_tokens`（`public/index.html:773-790`）；`28` `MutualAction` `create_task` 不取消（`mutual_action.py:358-388`）。规避：任务表 + 超时中止 + `generation` 令牌 + 读档/重置统一 cancel；仅在 `Phase::Command` 收割。
+4. **在模拟线程持锁等 LLM** — 现象：整个世界停摆、输入冻结。证据：`28` 扮演模式明确 prepare→LLM（锁外）→commit（`roleplay_service.py:416-440`）；`33` 后台只做 HTTP、写库只在主线程 `Pump()`（`LlmEmperorService.cs:68-96`）。规避：IO 后台线程 + mpsc channel + 主线程收割；模拟线程永不 await 网络。
+5. **静默归零 / `except: pass` / 被拒原因不回灌** — 现象：坏 JSON 长期存在无人知；角色反复提被拒动作“发呆”。证据：`29` `ai_service.py:686-701`、`routers/game.py:231-249`；`28` `action_mixin.py:74-124`；`30` warnings 文案与实际不符（`server.js:392-412`）。规避：raw↔sanitized 差分 warnings；`last_rejected` ≤3 回灌；审计 JSONL；失败保留旧摘要。
+6. **提示词与引擎各写一份枚举/范围** — 现象：条纹不生效（奖励恒 0）、前后端阈值不一致。证据：`29` `ai_service.py:868` vs `game_engine.py:624-625`（trade|military|diplomatic vs commercial/diplomatique/militaire）。规避：枚举/范围从代码常量渲染进 prompt 与 schema；逐字段契约测试。
+7. **写了规则但没有写入入口 / 只展示不生效** — 现象：整套系统不可达（战争、制裁）、UI 数字不驱动规则。证据：`29` `at_war_with` 仅 `game_engine.py:851-856` 在同盟防御时写；`economy_modifier` 不参与 tick（REPORT）。规避：每个字段列“写者/读者/触发/测试”四列清单；端到端测试；UI 标注。
+8. **死配置 / 死 mock / 空壳相位** — 现象：改配置无效果，误以为仍在运行。证据：`28` `RelationResolver` 零调用（`relation_resolver.py:23,68,177`）、`history_influence` 死档位、`phase_handle_interactions` 空函数（`social.py:7-15`）。规避：注册表↔调用点 CI 双向检查；无调用链即删除。
+9. **参数用显示名当主键 + 候选硬截断前 20** — 现象：重名/改名破坏计划；头部偏置，后面的角色永不可选。证据：`28` `param_options.py:11,220-247`。规避：稳定 ID + 显示名分离；按相关度排序/分页；截断需记录 warning。
+10. **发明不存在的实体 / 坐标交给模型** — 现象：悬空关系、POI 坐标乱飞。证据：`29` `relation_changes` 不校验目标国（`ai_service.py:663-668`）、POI 坐标改为规则抖动（`:67-72,632-641`）。规避：候选 `⊆` 校验；坐标/拓扑/实体存在性由规则生成。
+11. **故事正文进入事实记忆/规则输入** — 现象：幻觉自我强化、历史被文本改写。证据：`28` `is_story` 不进长期记忆（`event.py:14-40`）；`33` 候选+事实约束（`LlmPromptBuilder.cs:95-124`）。规避：`Fact` 与 `NarrativeRecord` 分层；摘要带 `source_event_ids`；故事不写回状态。
+12. **读档后重算 / 重写历史叙事** — 现象：同一帝王评语、同一事件文本读档后翻变。证据：`33` `LlmCommentStore.cs:24-46`（“这比没有评语更糟”）、`ZhuluSaveCore.cs:294-306`。规避：叙事与 LLM 结果必须进快照；读档不重调 LLM。
+13. **把 LLM 当随机数源 / 靠 temperature 复现** — 现象：同局不可复现、CI 无法断言。证据：`30` 仅 temperature；`29` 无种子；`12` 种子同步不保证一致（`NetClient.java:630-633`）。规避：世界 RNG 独立；LLM 输出录为 `ExternalInput`；触发概率种子化；回放重放录制。
+14. **无 `schemaVersion` 的软兼容** — 现象：旧档/旧录制/旧响应无法迁移；字段悄悄失效。证据：`30` 三处无版本软兼容（`public/index.html:500-530`）；`29` Treaty 枚举注释为法文。规避：所有提案/事件/存档/录制带 `schemaVersion` + `migrate(vN→vN+1)` 纯函数 + golden 夹具。
+15. **双份契约/双份 sanitize 漂移** — 现象：前后端对同一响应归一结果不同、warnings 与实际不符。证据：`30` `server.js:202-272` vs `public/index.html:560-583`；`fallbackKeys` 死分支（`server.js:202-219`）。规避：单一实现（Rust 侧）+ 测试向量驱动两端；死分支删除或接线。
+16. **公共部署共享 Key / CORS 全开 / 无鉴权限流** — 现象：任意调用者消耗服务端额度、Key 明文进 localStorage。证据：`30` `server.js:286-300`、`public/index.html:493-494`。规避：每用户认证 + 限流 + 每世界预算；Key 只存环境变量/钥匙串；日志截断 raw（≤2 KiB）。
+17. **LLM 输出含玩家/Mod 文本直接拼进格式消息** — 现象：提示注入可改变输出结构或越权。证据：`30` 双 system 隔离（`server.js:326-348`、`test/server.test.js:370-378`）。规避：内容与格式分消息；用户文本不携带格式契约；输出始终按 schema 校验。
+18. **全局静态表被 LLM 结果原地改写 / 配置 import 时绑定** — 现象：多局互相污染、切语言后仍用旧模板。证据：`28` `world_lore_rewrite/apply.py:15-60`、`relation_delta_service.py:25`。规避：每世界一份数据副本；模板/配置调用时读取。
+19. **同月事件 finalize 才入库** — 现象：同月因果链断档（第 6 相位动作第 10 相位读不到）。证据：`28` `finalizer.py:16-56`（REPORT §12.5）。规避：本 tick `FactSlice` 供叙事/规则查询；叙事输出下一 tick 生效即可。
+20. **把“故事扩写”当 Story Sifting** — 现象：以为已有“模式筛选/重要性排序”，实际只是概率触发生成。证据：`27` 无筛选模块；`37` 检索命中 0；`28` `StoryEventService` 是扩写不是 sifting。规避：自建确定性故事筛选（事件模式 DSL + 重要性评分），把筛选结果（带事件 ID）交 LLM 扩写。
+21. **开放字段无限膨胀 / 缺键静默消失** — 现象：prompt 越来越长、成本单调上升、重要指标丢失。证据：`30` 状态无键数上限、只遍历新输出键。规避：核心层白名单 + 扩展层每类键数上限、缺失键回填、变化率上限。
+22. **对模型输出做“看起来对”的二次推断** — 现象：从 `narrative` 文本猜测数值、或把 LLM 摘要当事实用在规则里。证据：`29` 摘要无来源、`is_story` 原则；`33` “只给事实不给结论”。规避：一切数值来自结构化字段，一切事实来自 Fact；文本只用于展示。
+
+## 对自研 WorldBox-like 的行动项（Must / Should / Nice）
+
+> 路线总纲：新增可选 crate `wb_narrative`（feature = `narrative`，默认关闭），只经 `wb_api` 与模拟内核交互；`wb_sim` 不依赖它。数据流：`Phase::Command` 收割 `ProposalEnvelope` → `Adjudicator` → `NarrativeLog`/`NarrativeCmd`；`Phase::Event` 产 `Fact` → 种子化触发 → 入队 `NarrativeRequest`；后台线程 IO，不持 `World`。
+
+### Must（P0–P1 必须落地；不做就会在一致性/成本/可复现上翻车）
+
+- **M1 定位与边界：可选、默认关闭、模板兜底** — 技术方案：`narrative.enabled=false` 默认；`feature=narrative` + 配置双闸；无 Key/关开关时全部任务走 `Template`/`test_mode`；本地模板事件层（市井/商贩/巡逻/庆典）与 LLM 扩写并存；UI 显式标注“AI 生成文本”。参考：`33-zhulu-rebuild:Scripts/Interop/LlmClient.cs:100-160`（允许空 Key 接本地端点）、`LlmEmperorService.cs:68-96`；`28-cultivation-world-sim:static/config.yml:94-101`；`30-worldbox-llm:server.js:326-348`（双 system 隔离）。工作量：1–2 人日；风险：低。
+- **M2 冻结契约与数据结构** — 技术方案：`Fact{id,tick,kind,subjects,place,source,caused_by,is_major}`、`NarrativeRecord{id,task,tick,locale,text,cited_fact_ids,prompt_hash,model,source}`、`ProposalEnvelope{schema_version,task,world_id,tick,model,prompt_hash,raw,body,warnings,source}`、`Adjudication{accepted,rejected,warnings,facts,feedback}`、`TaskSpec`；全部带 `schema_version` 与迁移函数。参考：蓝图 §4.4（`synthesis/blueprint/research-multiplayer-mod-llm.md:1039-1134`）；`28` 的 `Event`/`SingleChoiceDecision`；`30` 的 `{state,raw,warnings}`。工作量：2–3 人日；风险：中（契约一旦定稿再改成本高）。
+- **M3 任务注册表 + 动态候选 + 单一数据源枚举** — 技术方案：`TaskSpec` 注册表为唯一来源（模型档位、模板、schema、解析器、fallback、预算）；prompt 中的枚举/范围由代码常量渲染；选择型任务由引擎生成“合法动作清单 + 动态参数候选”（稳定 ID，≤40 分页）；提交时 `can_start`/候选 `⊆` 二次校验；`rejected` 回灌 `last_rejected`。参考：`28-cultivation-world-sim:src/classes/actions.py:39-58`、`action/param_options.py:11,15-40`、`core/avatar/action_mixin.py:74-124`；`33` 候选集与 validator；`29` 枚举错配反例。工作量：4–6 人日；风险：中。
+- **M4 记忆与上下文：FactLog + 观察者投影 + 摘要 + 延迟后果** — 技术方案：append-only `FactLog`（按 tick/ID 有序）；观察者投影按“参与/传播/同地（可配）”裁剪；`ChronicleBrief{bullets:[{text, source_event_ids}]}` 增量合并（每次 ≤5 bullet × ≤60 字）；`PendingConsequence{id, due, title, caused_by_event_id, scale_aware, fired}` 由规则触发，不由 LLM 二次生成；上下文固定槽位 `static brief + dynamic brief + recent facts K + pending M + time(tick/date/dt) + candidates + last_rejected`，`truncate_to_budget`。参考：`28-cultivation-world-sim:src/classes/event.py:14-40`、`src/classes/event_storage.py:91-150`、`src/classes/event_renderer.py:10-42`；`29-phos:backend/app/services/ai_service.py:48-64,924-960`、`game_engine.py:296-318,743-773`。工作量：6–8 人日；风险：中（观察者投影与传播的性能/正确性）。
+- **M5 统一网关 + 超时/取消/重试/失败分类** — 技术方案：`LLMGateway.call_task` 单入口；全局信号量 4（1–16）；每任务 `timeout_ms`/`max_tokens`/`max_retries≤2`；HTTP 失败分类：401/403 熔断、429/5xx 指数退避 ≤2、400/解析失败不重试、超时中止；`test_mode` 未知任务失败封闭；`ContextVar`/作用域而非全局开关；禁止 provider 直调（类型系统 + CI 检索）。参考：`28-cultivation-world-sim:src/utils/llm/client.py:281-293,325,380,444,473-496`、`src/utils/llm/test_mode_fallbacks.py:41-77`；`33-zhulu-rebuild:Scripts/Interop/LlmClient.cs:56-70,100-160`。工作量：4–6 人日；风险：中。
+- **M6 硬预算与熔断** — 技术方案：每世界每日 `max_calls=400` / `max_tokens=300k` / 可选 `max_cost`；任务优先级队列；超限熔断（禁用 Normal、Fast 降模板、记 `Fact::LlmBudgetExhausted` 一次、通知玩家）；按事实类型概率触发（战斗 0.4、关系 0.6、社交 0.08 等可配）；背景板零 LLM 层。参考：`28` 六层阀门（`static/config.yml:59-122`）；`33` 每局 100 次 + 熔断不耗额度（`LlmEmperorService.cs:220-262`）；蓝图 §4.6。工作量：3–4 人日；风险：低中。
+- **M7 离线可复现：录制/回放 + ExternalInput + 快照持久化** — 技术方案：`recordings/<world_id>/llm.jsonl`（key=blake3(规范化上下文)，不含时间戳/主机名）；`ReplayPolicy::{Strict,RecordIfMiss,Record,Template}`；LLM 最终 `ProposalEnvelope` 裁决后写入 `ExternalInput::Narrative{seq,tick,task,prompt_hash,body_canonical}`；存档段 21 `narrative_log`、段 22 `external_inputs`；读档不重调 LLM；CI 跑 `--llm-replay strict`；D9 不变量。参考：`33` 快照分区（`ZhuluSaveCore.cs:294-306`、`LlmCommentStore.cs:24-46`）；`13-widelands:src/logic/replay.cc:53-268`；`17-project-alice:tests/determinism_tests.cpp:95-119`；蓝图 §4.5/§5.1。工作量：5–7 人日；风险：中（规范化与录制体积）。
+- **M8 IO 隔离与生命周期** — 技术方案：`wb_narrative` 后台线程只做 HTTP/解析/录制；`NarrativeRequest` 经 mpsc 发出、`ProposalEnvelope` 经 mpsc 收回，只在 `Phase::Command` 收割；每请求带 `generation=(world_id,epoch)`；读档/换世界/撤销时 `generation+=1` 并 `cancel_all()`；同任务两次调用（回复+裁判）在调度器内串行。参考：`28` `roleplay_service.py:416-440`、`session.py:56,252-275`；`33` `LlmEmperorService.cs:68-96`；蓝图 §4.3/§5.2.2。工作量：4–5 人日；风险：中。
+- **M9 安全与内容治理** — 技术方案：双 system 隔离 + 注入测试；所有 ID 来自候选集并做 `⊆`；Key 只存环境/钥匙串、不写存档/日志；日志 raw 截断 ≤2 KiB；公共部署禁共享服务端 Key；生成文本标注“AI 生成”；叙事可隐藏/重生成但不改历史事实。参考：`30-worldbox-llm:server.js:326-348`、`test/server.test.js:370-378`、`server.js:286-300`（反例）；蓝图 §4.7。工作量：2–3 人日；风险：低中。
+- **M10 叙事触发种子化 + 类型隔离** — 技术方案：`trigger(task, fact) = hash01(world_seed, SystemId::Narrative, fact.id, tick) < p[fact.kind]`；`Fact`（规则、进事件史/哈希）与 `NarrativeRecord`（模板/LLM、进叙事日志、不进 `world_hash`）分层；`Fact.source=Narrative` 不进规则记忆索引；`story.extend.cited_fact_ids ⊆ 输入 fact_ids`。参考：`28-cultivation-world-sim:src/classes/event.py:14-40`、`src/classes/story_event_service.py:16-60`；`33` 快照；蓝图 §4.4/§4.5。工作量：2–3 人日；风险：低。
+
+### Should（P1–P2 显著提升质量）
+
+- **S1 外交双调用（表演 + 独立裁判）** — 技术方案：`diplomacy.reply.v1`（Normal、流式、≤400 字）+ `diplomacy.judge.v1`（Fast、15s、200 tokens）；裁判输入带当前关系/条约/战争/稳定度/GDP；枚举从代码常量生成；裁判结果经 `Adjudicator` 世界校验 + 引擎层 clamp + 白名单效果；条约奖励按同一枚举查表。参考：`29-phos:backend/app/services/ai_service.py:847-890`、`game_engine.py:580-640`、`routers/diplomacy.py:167-212`。工作量：4–6 人日；风险：中。
+- **S2 宏观策略提案（低频、可选）** — 技术方案：王朝/宗教/公会每 3 年（可配）一次 `policy.propose.v1`，从“合法动作清单 + 动态参数候选（≤40，分页）”中选；`can_start` 二次校验；每政权冷却与配额；失败静默丢并回灌原因。参考：`28` `actions.py:39-58`、`action_mixin.py:74-124`；`29` 增量思路（但只允许白名单字段）。工作量：5–7 人日；风险：中高（玩法平衡与成本）。
+- **S3 开局世界观/地名/传说重写** — 技术方案：分块（≤10 项/job）+ 强校验（列表长度=输入、ID 精确、name≤40、desc≤260、禁机制词表）+ 逐块 fallback（保留原名/模板）+ 总预算 240s/60s/20s + 并发窗口；结果写“本局数据副本”而非全局静态表；支持多语言。参考：`28-cultivation-world-sim:src/systems/world_lore_rewrite/runner.py:31-50,103-127`、`validation.py:73-115`。工作量：4–5 人日；风险：中。
+- **S4 诊断与可观测面板** — 技术方案：审计 JSONL（task/model/prompt_hash/tokens/latency/retry/parse_failed/warnings/fallback_used/fallback_reason/rejected_plans）；UI 提供 raw↔sanitized 对照与差分 warnings；`source∈{Llm,TestFallback,Replay,Template}`；四态状态（未生成/排队/完成/失败）+ `LastRejectReason`。参考：`30-worldbox-llm:public/index.html:643-681`；`28` `single_choice/models.py:12-59`；`33` `LlmEmperorService.cs:22-34`。工作量：3–4 人日；风险：低。
+- **S5 命名/谥号/绰号/传奇生成** — 技术方案：候选集（姓氏桶/年号池/谥字/庙号池）+ 确定性风格哈希（`StableHash32(emperor_key) % styles`）+ 重名检测 + 禁用词；LLM 只选候选、写短评；本地模板兜底。参考：`33-zhulu-rebuild:Scripts/Interop/LlmPromptBuilder.cs:6-24,95-124`、`LlmResponseValidator.cs:60-92`。工作量：3–4 人日；风险：低。
+- **S6 外部 AI 控制面（可选）** — 技术方案：若做 AI 导演/多 AI 玩家：4 角色权限位、回合门、有界消息总线（单调 seq 游标、drop-oldest）、只读 `WorldView`、Intent 经 `Adjudicator`；多人时由权威主机统一调 LLM 并广播 `NarrativeRecord`。参考：`32-worldbox-mcp:mod/src/WorldBoxBridge/Session/Permission.cs:3-60`、`MessageBus.cs:18-60`；`34-worldbox-multiplayer:src/Client/Mirror/GameHooks.cs:680-702`。工作量：与 23 章协同，8–12 人日；风险：中高。
+- **S7 确定性故事筛选模块（自建）** — 技术方案：事件模式 DSL（角色约束/时间窗/事件序列/因果链 `caused_by`）+ 重要性评分（稀有度/中心度/后果/波及数）+ 防重复冷却；只把筛选出的 `candidate_stories`（带事件 ID）交 LLM 扩写；绝不把 LLM 叙事当作筛选输入。参考：`27-neighborly` 无筛选（REPORT §11/§12）；`37` 检索 0；`28` 事件表可作数据底座。工作量：6–8 人日；风险：中（属自研新模块）。
+- **S8 一游戏年调用量估算与基准** — 技术方案：按概率表与玩家行为模拟 1 游戏年，统计各任务调用数/tokens/成本；写入 24 章验收；上线前跑 dry-run；压测 LLM 故障注入（超时/401/429/坏 JSON）。参考：`29` REPORT §8.3 的调用预算推算方法；蓝图 §4.6/§4.8 的 LLM-T01…T16。工作量：2–3 人日；风险：低。
+
+### Nice（增强与长期）
+
+- **N1 本地端点/多后端适配**：`provider ∈ {none, openai_compatible, anthropic, local}`，空密钥允许本地 vLLM/Ollama；协议/传输可注入以便单测退避与熔断。参考：`29-phos:backend/app/services/ai_service.py:148-286`；`33-zhulu-rebuild:Scripts/Interop/LlmClient.cs:56-70`。工作量：3 人日；风险：低。
+- **N2 回放分叉与反事实**：基于录制文件与种子做“同一历史、不同外部输入”的分叉；用于平衡测试与“如果当时”演示。参考：`37` Generative Agents fork 存档与 replay 思路（`external/20-generative-agents.md`）；`33` 不翻变原则。工作量：4–5 人日；风险：中。
+- **N3 多语言叙事与本地化**：`NarrativeRecord.locale`；模板与 LLM 均按 locale；摘要/候选文字统一；缺键告警。参考：`29` 的 `x-api-language` 与 `config.language`；`28` `.po`/模板 6 语言。工作量：3 人日；风险：低。
+- **N4 “重新生成/隐藏”叙事仅展示层**：玩家可对单条叙事重生成或隐藏，不改历史事实与 `Fact`；新文本作为同一 `NarrativeRecord` 的替代版本进展示层，带 `source` 与 `prompt_hash`。参考：`30` 的日志/原始对照；蓝图 §4.7。工作量：2–3 人日；风险：低。
+- **N5 传奇/碑文/传说书内容生成**：从重大 `Fact` + `LifeArchive` 生成墓志铭、家族传说、地方志；输出 `cited_fact_ids`；只入叙事日志，不进规则。参考：`28` `is_story` 与 `world_lore_rewrite`；`33` 断代史；蓝图 §4.1。工作量：4–6 人日；风险：中（质量与成本）。
+- **N6 叙事质量与幻觉评测集**：固定事实集 + 提示词/模型版本矩阵 + 断言（不出现输入外专名/数字、引用 `⊆`、长度、禁用词、JSON 合法率、成本/延迟）；每次模型升级跑一遍。参考：`30` 的 52 项纯函数测试思想；蓝图 LLM-T01…T16。工作量：3–4 人日；风险：低。
+
+## 证据锚点汇总
+
+> 说明：标 ★ 者为 2026-12-17 本次直接在 `repos/<id>/` 对应行段回读核验；未标 ★ 者来自已回查的 `REPORT.md`/专题深挖 `DEEP_DIVE` 的源码锚点（其行号以报告为准，本次未逐行重读源码）；两者均为真实存在的路径/符号。共 95 条。
+
+**28-cultivation-world-sim（28 条）**
+1. ★ `28-cultivation-world-sim:src/classes/ai.py:50-120` — `LLMAI._decide`：每空闲角色一次 JSON，解析容错、情绪回退、无有效动作则跳过
+2. ★ `28-cultivation-world-sim:src/classes/actions.py:39-58` — `get_action_infos` 用 `can_possibly_start()` 动态过滤动作
+3. ★ `28-cultivation-world-sim:src/classes/action/param_options.py:11,15-40` — `MAX_PARAM_OPTIONS=20`、13 种 `ParamOptionSource`、`build_param_options`
+4. ★ `28-cultivation-world-sim:src/classes/action/param_options.py:220-247` — `_avatar_options` 用显示名作 `value`（带 `id`）并 `_limit_options`
+5. ★ `28-cultivation-world-sim:src/classes/core/avatar/action_mixin.py:74-124` — `commit_next_plan` 二次 `can_start`；失败只 warning
+6. ★ `28-cultivation-world-sim:src/sim/simulator_engine/phase_registry.py:135-165` — `SIMULATION_PHASES` 29 相位有序元组
+7. ★ `28-cultivation-world-sim:src/sim/simulator_engine/context.py:12-40` — `SimulationStepContext.create` 抓在世角色快照
+8. ★ `28-cultivation-world-sim:src/sim/simulator_engine/finalizer.py:16-56` — 去重、1 跳观察传播、`add_event`、`month_stamp += 1`
+9. ★ `28-cultivation-world-sim:src/sim/simulator_engine/phases/actions.py:11-35,79-102` — 决策对象筛选、补跑上限 `max_action_rounds_per_turn`
+10. ★ `28-cultivation-world-sim:src/classes/event.py:14-40` — `Event` 字段：`is_major`/`is_story`/`event_type`/`render_params`/`observations`
+11. ★ `28-cultivation-world-sim:src/classes/event_storage.py:91-150` — SQLite 四表 `events/event_avatars/event_sects/event_observations` 与索引
+12. ★ `28-cultivation-world-sim:src/classes/close_relation_event_service.py:16-22` — 亲密传播权重 90/70
+13. ★ `28-cultivation-world-sim:src/classes/event_renderer.py:10-42` — `render_observed_event` 按观察者视角改写文本
+14. ★ `28-cultivation-world-sim:src/sim/simulator_engine/phases/social.py:7-15` — `phase_handle_interactions` 空壳相位
+15. ★ `28-cultivation-world-sim:src/utils/llm/test_mode_fallbacks.py:41-77` — 16 个任务的确定性 fallback、`TestModeLLMUnavailable`、未知任务失败封闭
+16. ★ `28-cultivation-world-sim:src/utils/llm/client.py:281-293,325,380,444,473-496` — 信号量重建、`urlopen(timeout=120)`、`max_parse_retries`、`call_llm_with_task_name`
+17. ★ `28-cultivation-world-sim:src/classes/mutual_action/mutual_action.py:358-388` — `loop.create_task` 发起 LLM 响应并跨月轮询；无 cancel
+18. ★ `28-cultivation-world-sim:src/classes/relation/relation_resolver.py:23,68,177` — `RelationResolver` 定义与调用点（`src/` 内无外部调用方）
+19. ★ `28-cultivation-world-sim:src/classes/relation/relation_delta_service.py:25,49-81` — `TEMPLATE_PATH` 类定义时绑定；LLM delta 双向钳制
+20. ★ `28-cultivation-world-sim:src/systems/world_lore_rewrite/runner.py:31-50,103-127` — 总 deadline、分批窗口、按剩余预算决定重试
+21. ★ `28-cultivation-world-sim:src/systems/world_lore_rewrite/validation.py:73-115` — 数量/ID 精确匹配、`name≤40`、`desc≤260`、禁用机制词
+22. ★ `28-cultivation-world-sim:src/systems/background_npc/service.py:30-60` — 背景板 NPC `action_echo_prob=0.15` 与月上限
+23. ★ `28-cultivation-world-sim:src/classes/story_event_service.py:16-60` — `StoryEventKind` 与按类型概率（含 gathering=1.0）
+24. ★ `28-cultivation-world-sim:src/systems/single_choice/models.py:12-59` — `ChoiceSource{LLM,PLAYER_ROLEPLAY,FALLBACK}`、`FallbackPolicy`、`SingleChoiceDecision`
+25. ★ `28-cultivation-world-sim:src/server/services/roleplay_service.py:416-440` — prepare（持锁）→LLM（锁外）→commit/rollback（持锁）
+26. ★ `28-cultivation-world-sim:src/server/runtime/session.py:56,252-275` — `_mutation_lock` 与 `run_mutation`
+27. ★ `28-cultivation-world-sim:static/config.yml:8-35,37-56,94-122,145-180` — 任务档位、重试、世界重写预算、背景 NPC 概率/月上限、故事概率、关系参数
+28. `28-cultivation-world-sim:src/classes/core/avatar/prompt_context.py:9-40` — 决策 prompt 注入大事 4 + 小事 4 + 同区可观察角色 8（REPORT/SUMMARY 锚点）
+
+**29-phos（13 条）**
+29. ★ `29-phos:backend/app/services/ai_service.py:48-64` — `_build_nation_context`：`nation_brief` + `dynamic_brief`，都空退 `description`
+30. ★ `29-phos:backend/app/services/ai_service.py:622-640,686-701` — 贪婪正则取 JSON、归一化、钳制、异常静默全零
+31. ★ `29-phos:backend/app/services/ai_service.py:847-890` — 外交裁判提示词与 `_parse_diplomatic_effect`；`:868` 枚举 `trade|military|diplomatic`
+32. ★ `29-phos:backend/app/services/ai_service.py:924-960` — `update_dynamic_brief`：取 `recent_events[-6:]`、3–5 条英文 bullet
+33. `29-phos:backend/app/services/ai_service.py:704-758` — `generate_turn_events` 忽略 `world_state` 参数（REPORT §4.2/§6.2）
+34. `29-phos:backend/app/services/ai_service.py:459-462` — 行动裁定只看 `list(world_state.items())[:12]` 稳定度（REPORT/DEEP_DIVE）
+35. `29-phos:backend/app/services/game_engine.py:212-318` — `apply_action_result_to_session` 引擎层再 clamp 与写入
+36. ★ `29-phos:backend/app/services/game_engine.py:296-318` — `future_events[:2]` → `PendingConsequence`（`months_ahead 1–4`）
+37. ★ `29-phos:backend/app/services/game_engine.py:580-640` — `apply_diplomatic_effects`；`:624-625` 条约奖励按 `commercial/diplomatique/militaire`
+38. ★ `29-phos:backend/app/services/game_engine.py:743-773` — `_fire_pending_consequences` 到期生成 `WorldEvent(triggered_by_player=True)`
+39. ★ `29-phos:backend/app/services/game_engine.py:851-856` — 全仓 `at_war_with` 唯一写入处（同盟防御）
+40. ★ `29-phos:backend/app/routers/game.py:231-249` — `turn % 3 == 0` 刷新 `dynamic_brief`；失败 `except: pass`
+41. ★ `29-phos:backend/app/routers/diplomacy.py:167-212` — SSE：流式回复 → 存消息 → 裁判 → 应用效果 → done
+42. ★ `29-phos:backend/app/models/game.py:85-94` — `PendingConsequence` 字段表
+
+**30-worldbox-llm（14 条）**
+43. ★ `30-worldbox-llm:server.js:12-26` — `SHARED_CONSTRAINTS` 输出格式契约（两层、禁数组/null/布尔/字符串、0–1,000,000）
+44. ★ `30-worldbox-llm:server.js:167-196` — `extractJSON`（围栏→贪婪花括号→直解析）、`coerceNumber`
+45. ★ `30-worldbox-llm:server.js:202-219` — `safeNumber`：钳制→继承旧值→`fallbackKeys`（生产未传）→0
+46. ★ `30-worldbox-llm:server.js:228-272` — `sanitizeState`：根校验、flat 包装、标量大类包 `{"数值":n}`、全量替换
+47. ★ `30-worldbox-llm:server.js:286-300` — `/evolve` 使用 `DEFAULT_API_URL/DEFAULT_API_KEY/DEFAULT_MODEL` 环境回退
+48. ★ `30-worldbox-llm:server.js:304-322` — custom 温度钳 0–2；preset 模式显式 temperature 未钳制
+49. ★ `30-worldbox-llm:server.js:326-348` — userMessage 仅神谕+状态；双 system 消息；`response_format:json_object`
+50. ★ `30-worldbox-llm:server.js:370-390` — 解析失败 502+raw；成功返回 `{state, raw, warnings}`
+51. ★ `30-worldbox-llm:server.js:392-412` — `summarizeWarnings` 只查类型；文案与实际行为不符
+52. ★ `30-worldbox-llm:public/index.html:560-583` — 客户端镜像 sanitizer（标量大类不包对象→双端漂移）
+53. ★ `30-worldbox-llm:public/index.html:643-681` — “规范化/原始输出”双标签页与 warnings 告警条
+54. ★ `30-worldbox-llm:public/index.html:773-790` — `startCountdown` 1 秒倒计时 + `paused/requesting` 门控
+55. ★ `30-worldbox-llm:public/index.html:500-530` — 配置加载的三处无版本号软兼容
+56. ★ `30-worldbox-llm:test/server.test.js:370-378` — “自定义提示词不含格式规则”的契约测试
+
+**33-zhulu-rebuild（10 条）**
+57. ★ `33-zhulu-rebuild:Scripts/Interop/LlmEmperorService.cs:16-34` — `TimeoutSeconds=30`、`MaxChars=200`、`MaxRequestsPerGame=100`、`LlmAiStatus` 四态
+58. ★ `33-zhulu-rebuild:Scripts/Interop/LlmEmperorService.cs:68-96` — 线程模型注释、串行单在途、幂等与主线程 `Pump`
+59. ★ `33-zhulu-rebuild:Scripts/Interop/LlmEmperorService.cs:220-262` — 熔断拒绝不耗额度、每局上限、幂等去重、后台 worker
+60. ★ `33-zhulu-rebuild:Scripts/Interop/LlmClient.cs:56-70` — 401/403 立即熔断、解析失败不重试、绝不向调用方抛异常
+61. ★ `33-zhulu-rebuild:Scripts/Interop/LlmClient.cs:100-160` — 允许空 Key；失败分类（Timeout/ParseFailed/额度耗尽 finish_reason）
+62. ★ `33-zhulu-rebuild:Scripts/Interop/LlmPromptBuilder.cs:6-24,95-124` — 两条原则、候选集只能选、铁律“只用给定事实”
+63. ★ `33-zhulu-rebuild:Scripts/Interop/LlmResponseValidator.cs:38-92` — 候选集为空回退本地、谥字/庙号 `⊆` 候选、`shift∈{-1,0,1}`
+64. ★ `33-zhulu-rebuild:Scripts/Interop/LlmCommentStore.cs:24-46` — “非确定性必须落快照”、`SectionName="llm_comments"`
+65. ★ `33-zhulu-rebuild:Scripts/Interop/LlmChronicleStore.cs:37` — 断代史分区 `llm_chronicles`
+66. ★ `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:294-306` — 把 `LlmCommentStore`/`LlmChronicleStore` 注册进快照 v5
+
+**27-neighborly（3 条）**
+67. ★ `27-neighborly:src/neighborly/systems.py:782-835` — `LifeEventSystem`：阈值 0.5、加权抽 1、`dispatch()`
+68. ★ `27-neighborly:src/neighborly/life_event.py:288-318` — `get_probability`：正分累加、0 否决、负分忽略、算术平均
+69. ★ `27-neighborly:src/neighborly/life_event.py:320-331,351-372` — `dispatch` 先写个人/全局事件史再 `execute()`；`PersonalEventHistory`
+
+**32-worldbox-mcp（3 条）**
+70. ★ `32-worldbox-mcp:mod/src/WorldBoxBridge/Session/Permission.cs:3-60` — 4 角色 10 权限位（God/FactionPlayer/Observer/Narrator）
+71. ★ `32-worldbox-mcp:mod/src/WorldBoxBridge/Session/MessageBus.cs:18-60` — 有界收件箱、全局 `_seq`、广播扇出
+72. ★ `32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Meta/ObjectiveStatusCommand.cs:40-70` — 只暴露原始目标/王国指标，不在服务端评分
+
+**其他对照项目（23 条）**
+73. ★ `16-veloren:rtsim/src/data/actor.rs:285` — `Actor` 携带 `Sentiments`（带容量/过期的情感）
+74. ★ `16-veloren:rtsim/src/data/architect.rs:145` — `ActivatedArchitect` 的 `wanted_population`（启动时按世界大小/站点计算）
+75. ★ `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97-125` — `SIMULATED_TICK_SKIP=10`、累计 dt、错峰执行 NPC AI
+76. ★ `03-worlds:Assets/Scripts/WorldEngine/World.cs:290` — `BinaryTree<long, WorldEvent>` 事件排程
+77. ★ `03-worlds:Assets/Scripts/WorldEngine/World.cs:2272-2285` — `AddEventMessage` 入队瞬时通知（无持久编年史）
+78. ★ `03-worlds:Assets/Scripts/WorldEngine/Decisions/Decision Generation/ModDecision.cs:191` — `AutoEvaluate()` 数据化加权决策
+79. `13-widelands:src/logic/replay.cc:53-268` — 回放文件头/内嵌存档/RNG 状态/命令日志/同步报告包（REPORT 精读）
+80. `13-widelands:src/logic/game.h:67-107` — `SyncWrapper` 写入即喂 MD5、32 段环形缓存
+81. ★ `13-widelands:src/commands/cmd_replay_sync_write.h:26` — `kReplaySyncInterval(200)`（200 ms 同步报告）
+82. ★ `17-project-alice:src/gamestate/system_state.cpp:5617` — `state::get_mp_state_checksum()`
+83. `17-project-alice:tests/determinism_tests.cpp:95-119` — 双实例逐 tick checksum 与存档往返等价测试
+84. `12-mindustry:core/src/mindustry/core/NetClient.java:630-633` — 作者注释承认“同步随机种子不能保证一致”
+85. `12-mindustry:core/src/mindustry/core/NetServer.java:754-903` — 服务端校验移动/建造并广播 ≤800B `entitySnapshot`
+86. `19-citybound:cb_browser_ui/src/lib.rs:66-160` — 模拟只发 `Lot+BuildingStyle` 等语义，客户端程序化生成建筑几何
+87. `19-citybound:cb_planning/src/lib.rs:146-228` — `KnownState` 增量同步
+88. `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620-700` — 15 TPS + 3ms/帧预算 + 跨帧游标续跑
+89. `34-worldbox-multiplayer:src/Client/Mirror/GameHooks.cs:680-702` — Follower 抑制 `updateAI`/`updateStats`/`die`/`getHit` 等写入口
+90. `34-worldbox-multiplayer:src/Server/Net/GameServer.cs:327-349` — 中继服务器只路由、不做真实模拟（报告锚点）
+91. `06-rim-rs:crates/rimworld_sim/src/think.rs:222-226` — `think()` 数据化选择树入口
+92. `06-rim-rs:crates/rimworld_sim/src/sim.rs:654` — `Sim::apply(Command)` 命令入口
+93. `01-ashfolk:src/game/game-session.ts:111-130` — UI 命令带时间戳进入命令队列
+94. `01-ashfolk:src/simulation/commands.ts:49-95` — `readCommand`/zod 校验与未知/越界参数丢弃
+95. ★ `37-procgen-links:external/20-generative-agents.md:1-27`、`external/_extracted/35.md:85,105` — Generative Agents：10 秒/步、fork/replay、API 限流挂起、成本警示（证据卡 + README 抽取）
+
+## 覆盖缺口与置信度
+
+- **总体置信度：高（设计模式）/ 中（成本与规模化）/ 低中（多人权威与外部智能体）**。28/29/30/33 四项目的 LLM 接入代码均有 REPORT 深读与本次源码锚点回读；`27` 的人生事件公式、`32` 的会话层、`16` 的离屏规则也经源码核验。所有运行时行为（并发、超时、解析失败、真实 token 消耗、模型质量）均未运行任何项目代码或调用 LLM，相关判断为静态阅读或 `[推断]`。
+- **未充分覆盖/仅弱证据**：
+  1. **Generative Agents 仅到 README 级**：`37-procgen-links` 明确证据卡“未读代码、不涉及论文中的记忆检索/反思机制”（`37-procgen-links:external/20-generative-agents.md:27`）；本专题对“记忆流/反思”只作外部背景，不作为设计依据。
+  2. **没有“大规模 LLM NPC”生产样本**：`28` 默认 9 NPC/3 宗门、`37` 的 Generative Agents 25 人、`29` 单玩家单国、`30` 单世界无实体、`33` 只给帝王；10²–10⁴ 规模的结论是从成本与架构推断，无实测基准。
+  3. **成本/延迟无实测**：所有调用次数（如 29 的月模式 16 次/年 vs 周模式约 30 次/年）由代码推算（REPORT §8.3），价格、`max_tokens` 实际消耗、失败重试放大均未测；`28` 的 `120s` 超时、`33` 的 30s 超时是配置值，不是实测 P95。
+  4. **多人/多租户的 LLM 权威未验证**：`34` 是单权威主机镜像但不含 LLM；`32` 是外部 MCP 桥，不是游戏内 NPC LLM；“排序者统一调用并广播 `NarrativeRecord`”“每用户配额”为 `[推断]`（蓝图 O-07 仍开放）。
+  5. **Q15/Q16/Q17 的运行时部分未验证**：`28` 死路径、`29` `at_war_with`/枚举错配、`30` 双端 sanitize/共享 Key 已静态核验，但 `29` 旧 `/action` 是否在 Pydantic v2 真报错、`30` 在线部署是否允许借用默认 Key、`28` 测试套件是否全绿均未运行（与预扫描 Q15–Q17 建议一致）。
+  6. **`29` 的数据质量数字**（1544 条关系 714 不对称、38 悬空、13 国缺 brief）转引自 REPORT §3.6，本次未重新统计；`30` 的 4 张截图未看；`33` 未编译/未跑测试。
+  7. **其他空白**：`synthesis/ideas/I-01-scriptable-creature-api/` 目录当前为空（无 README/草案），本专题无法与 I-01 对齐脚本 API 细节，只能复用专题 06 的 S6 边界建议；Prompt 缓存/批处理 API/token 计费口径、本地小模型质量、中文以外 locale 的叙事质量均无材料；`27-neighborly` 的“Story Sifting 缺失、事件史只导出不读档”采用 REPORT 结论，未在本轮重跑 `DEEP_DIVE_code_review.md`。
+  8. **锚点行号口径**：28/29/30/33/27/32/16/03/13(部分)/17 的锚点已本次回读；标未 ★ 的 29 `ai_service.py:459-462,704-758`、`game_engine.py:212-318`、`13` 的 `replay.cc`/`game.h`、`12`/`14`/`19`/`34`/`06`/`01` 等来自 REPORT 精读，行号以报告为准，若上游提交变动需以仓库当前版本复核。
+- **需后续核验的点**：① 用 `wb_headless` 做 LLM 录制/回放与故障注入的基准（调用数、P50/P95 延迟、失败率、成本）；② 观察者投影在大规模事件表上的查询性能与索引设计；③ `28` 的 `world_lore_rewrite` 校验在真实输入下的 fallback 比例；④ `33` 的候选集/笔法在中文古风下的实际效果；⑤ 本地小模型（Ollama/vLLM）在 JSON 契约与长上下文下的稳定率；⑥ 多人下“房主统一调用 + 广播”与“各端本地生成”的取舍与合规。
+
+## 详实附录索引
+
+- **本专题正文内可直接转代码的小节**：`## 算法与数据结构速查` §1（参数与范围总表）、P1（提案→裁决→事件日志）、P2（任务注册表与统一网关）、P3（纵深解析与差分告警）、P4（双层钳制与候选校验）、P5（观察者投影与上下文装配）、P6（录制键与重放等式）、P7（预算账本与熔断）、P8（外交表演/裁判）、P9（确定性人生事件基线）、P10（叙事触发种子化）；`## 选型决策树 / 决策矩阵`；`## 对自研 WorldBox-like 的行动项`（M1–M10 / S1–S8 / N1–N6）；`## 证据锚点汇总`（95 条）。
+- **核心项目报告与深挖（已直接回查片段）**：
+  - `reports/28-cultivation-world-sim/REPORT.md`（§4.3–4.6、§8.1–8.3、§12）、`reports/28-cultivation-world-sim/DEEP_DIVE_llm_worldsim_patterns.md`（§0–§12 全文）、`reports/28-cultivation-world-sim/DEEP_DIVE_llm_worldsim_patterns_SUMMARY.md`、`reports/28-cultivation-world-sim/SUMMARY.md`
+  - `reports/29-phos/REPORT.md`（§2.1、§4.2–4.6、§5、§8.3）、`reports/29-phos/SUMMARY.md`
+  - `reports/30-worldbox-llm/REPORT.md`（§2、§12、§16）、`reports/30-worldbox-llm/DEEP_DIVE_lineage_28_29_30.md`（全文）、`reports/30-worldbox-llm/SUMMARY.md`
+  - `reports/33-zhulu-rebuild/REPORT.md`（§8.3、§9、§10.4、§14）、`reports/33-zhulu-rebuild/SUMMARY.md`
+  - `reports/27-neighborly/REPORT.md`（§4.2、§11、§12）、`reports/27-neighborly/SUMMARY.md`
+  - `reports/37-procgen-links/REPORT.md`（§16 摘要与外部卡）、`reports/37-procgen-links/SUMMARY.md`、`reports/37-procgen-links/external/20-generative-agents.md`、`reports/37-procgen-links/external/_extracted/35.md`
+  - `reports/32-worldbox-mcp/REPORT.md`（§1–§10 检索片段）、`reports/32-worldbox-mcp/SUMMARY.md`
+  - `reports/03-worlds/REPORT.md`（§5.5、§6）、`reports/03-worlds/SUMMARY.md`
+  - 对照项目：`reports/16-veloren/SUMMARY.md`、`reports/12-mindustry/SUMMARY.md`、`reports/13-widelands/REPORT.md`（§9 回放片段）、`reports/17-project-alice/REPORT.md`（确定性片段）、`reports/19-citybound/REPORT.md`、`reports/14-space-station-14/REPORT.md`、`reports/06-rim-rs/REPORT.md`、`reports/01-ashfolk/REPORT.md`、`reports/34-worldbox-multiplayer/REPORT.md`
+- **蓝图与跨专题材料**：
+  - `synthesis/blueprint/research-multiplayer-mod-llm.md`（§4 LLM 叙述层 931–1286 行；§5 接口衔接 1289–1451 行）
+  - `synthesis/blueprint/SHARED_CONTEXT.md`（Q5、禁止事项、A-01–A-03）、`synthesis/blueprint/INBOX.md`（本专题追加条目）
+  - `synthesis/CONFLICT_PRESCAN.md`（G11、Top-30 #22/#27/#23、Q15–Q17）、`synthesis/TERMINOLOGY_GLOSSARY.md`（T147–T158、J 节 LLM 专有词）
+  - `synthesis/themes/06-agent-ai-jobs.md`（K7、S6、N4、LLM 边界）、`synthesis/themes/03-cellular-automata-grid-physics.md`（可选消费的确定性范式示例）
+  - `synthesis/ideas/IDEAS_REGISTRY.md` 与 `synthesis/ideas/I-01-scriptable-creature-api/`（当前为空目录，未采到内容）
+- **配套台账/精华/附录文件（本专题证据链的原始台账；本次通过 REPORT/SUMMARY/DEEP_DIVE 交叉引用，未逐篇全文重读）**：
+  - `reports/28-cultivation-world-sim/{ESSENCE.md, APPENDIX.md, READING_LOG.md, EXTRA_INDEX.md}`
+  - `reports/29-phos/{ESSENCE.md, APPENDIX.md, READING_LOG.md, EXTRA_INDEX.md}`
+  - `reports/30-worldbox-llm/{ESSENCE.md, APPENDIX.md, READING_LOG.md, EXTRA_INDEX.md}`
+  - `reports/33-zhulu-rebuild/{ESSENCE.md, APPENDIX.md, READING_LOG.md, EXTRA_INDEX.md}`
+  - `reports/27-neighborly/{ESSENCE.md, APPENDIX.md, READING_LOG.md, DEEP_DIVE_social_events_story.md, DEEP_DIVE_code_review.md}`
+  - `reports/37-procgen-links/{ESSENCE.md, APPENDIX.md, READING_LOG.md, external/_status.md}`
+  - `reports/32-worldbox-mcp/{ESSENCE.md, APPENDIX.md, READING_LOG.md, DEEP_DIVE_worldbox_internals_handbook.md}`
+  - `reports/03-worlds/{ESSENCE.md, APPENDIX.md, READING_LOG.md, DEEP_DIVE_macro_civ_events.md}`
+  - `reports/16-veloren/{ESSENCE.md, APPENDIX.md, READING_LOG.md, DEEP_DIVE_rtsim_worldsim_economy.md}`
+  - `reports/13-widelands/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`、`reports/17-project-alice/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`、`reports/12-mindustry/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`、`reports/19-citybound/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`、`reports/14-space-station-14/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`、`reports/06-rim-rs/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`、`reports/01-ashfolk/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`、`reports/34-worldbox-multiplayer/{ESSENCE.md, APPENDIX.md, READING_LOG.md}`
+- **本专题 Agent Note**：`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-17-llm-agent-world-sim.md`（Problem / Decision / Alternatives considered / Consequences；verify=ok）；并在 `synthesis/themes/EXTRA_INDEX.md` 追加登记。
+

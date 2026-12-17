@@ -621,3 +621,44 @@ nextRun.addExternalEffects(effects)
 
 ---
 
+
+## 12. 未验证项、局限与证据索引
+
+### 12.1 未验证 / 未读全的内容
+
+- **未构建、未运行、未实测**：所有耗时/性能类结论均来自源码注释（作者标注的计时）或静态推算，未独立基准测试；`MicrobeWorldSimulation.generated.cs` 的时间槽数量按源码计数（主线程 20 槽、后台 16 槽、40 次 `SignalAndWait`），未实际运行验证屏障行为。
+- **部分文件只做分段/符号级阅读，未逐行**：`SimulationCache.cs`（2572 行，未逐系数抄录 `CalculateToxinScores`、`TryCollectPredatorPredationData`、`TryGetPredatorCapabilities` 等细节）、`RunResults.cs`（1954 行，未逐行读 `MakeGraphicalSummary`、部分存档/时间线 helper）、`ProcessSystem.cs`（1616 行，未逐个过程结算细节；只读 `ComputeEnergyBalanceSimple`/`CalculateProcessMaximumSpeed`/`RunProcess`/`Update` 关键段）、`GameWorld.cs`（部分 700-860 与存档片段）、`PatchMapGenerator.BuildPatchesInRegion` 的完整分支、`world_effects/*` 除光合/氮控制外的具体公式、`patch_events/*` 的事件概率与持续时间参数、`AutoEvoExploringTool.cs` 全部 UI 逻辑。
+- **未验证的推断**：`SimulationCache` 若干"不缓存更快"注释在 MulticellularSpecies 下是否同样成立（作者在 `GetCompoundConversionScoreForSpecies` 注释说未测多细胞；`GetEnvironmentalTolerances` 注释也说多细胞未知）；`ReproductionCompoundPressure.cs:196` 是否被上游测试/设计刻意接受（未找到对应测试或注释）；`MichePopulation` 的 `random` 未用是否为临时占位（仅见 `_ = random;` 与 TODO 风格注释，未见 issue 链接）。
+- **未展开的跨模块**：`GameWorld` 存档序列化与版本迁移的完整兼容矩阵；`ThriveArchive` 的 `IArchivable` 实现细节；`ModLoader` 对 `simulation_parameters` 的覆盖机制；`EditorAutoEvoPrediction` 的 UI 面板刷新频率与线程回调细节。
+- **环境/版本**：仓库为工作树快照（2026-12-17），无 git 历史对照；无法确认上述"疑似 bug/遗留"是否已在其他分支修复。
+
+### 12.2 证据索引（本专项最关键锚点）
+
+| 主题 | 锚点 |
+|---|---|
+| Auto-Evo 入口 / 状态机 | `src/auto-evo/AutoEvo.cs:8-18`；`AutoEvoRun.cs:52-70, 72-89, 220-230, 232-276, 557-618, 630-636, 643-723` |
+| 步骤队列 / 并发 | `AutoEvoRun.cs:449-503`；`IRunStep.cs`；`GenerateMiche.cs:31-41`；`CalculatePopulation.cs:10-14, 37` |
+| RunResults 应用顺序 | `RunResults.cs:458-508, 1527-1619, 677-742` |
+| 外部效果 | `GameWorld.cs:642-674, 712-719, 208-215`；`AutoEvoRun.cs:336-379, 393-403, 772-809`；`ExternalEffect.cs` |
+| 种子 / 随机 | `WorldSeed.cs`；`AutoEvoRun.cs:52-70`；`CalculatePopulation.cs:67-69`；`MichePopulation.cs:29, 211` |
+| Miche 插入 / 相对分 | `Miche.cs:213-309`；`SelectionPressure.cs:50-73` |
+| Miche 建树与权重 | `GenerateMiche.cs:43-73, 95-256`；`AutoEvoGlobalCache.cs:48-109` |
+| 压力公式 | `selection_pressure/*.cs`（各 `Score`/`GetEnergy` 行号见 §2.4-2.5） |
+| 捕食管线 | `SimulationCache.cs:1227-1335, 1502-1722, 1804-1979` |
+| 人口模拟 | `MichePopulation.cs:15-48, 71-83, 207-234, 289-447`；`SimulationConfiguration.cs:9-80` |
+| 迁移 / 新种 | `MigrateSpecies.cs:41-156`；`RegisterNewSpecies.cs:31-137`；`RunResults.cs:50-61, 264-312, 786-797` |
+| 突变 | `ModifyExistingSpecies.cs:82-117, 126-345, 361-434, 486-669, 671-700, 735-801`；`mutation_strategy/*.cs`；`CommonMutationFunctions.cs:120-176, 204-276, 402-437, 475-570`；`MutationLogicFunctions.cs:14-144` |
+| 物种 / 能量 | `Species.cs:228-248, 301-329, 537-559`；`MicrobeSpecies.cs:80-143, 261-365, 398-492, 576-588`；`MulticellularSpecies.cs:507-620, 825-929, 1293-1351`；`CellBodyPlanInternalCalculations.cs:327-369` |
+| 耐受 / 特化 / 速度 | `MicrobeEnvironmentalToleranceCalculations.cs:382-465, 484-702`；`MicrobeInternalCalculations.cs:304-345, 374-408, 1067-1109` |
+| 过程 / 自供给 | `ProcessSystem.cs:33-38, 255-311, 630, 710-857, 1021-1026, 1085-1222, 1282-1288, 1412-1616`；`SelfSupplySolver.cs:34-42, 113-235, 435-472` |
+| 环境 / 生成 | `DayNightCycle.cs:57-58, 78-82, 141-202`；`BiomeConditions.cs:49-136, 207-228`；`PatchMapGenerator.cs:12-229, 466-498, 971-1037`；`Patch.cs:25-135, 551-575, 812-832` |
+| 世界效果 | `GameWorld.cs:70-116`；`TimedWorldOperations.cs:46-92`；`world_effects/PhotosynthesisProductionEffect.cs:53-145`；`world_effects/NitrogenControlEffect.cs:62-103` |
+| 编辑器 / 预测 | `EditorBase.cs:734-747, 896-966, 1029-1031, 1175-1186`；`EditorAutoEvoRun.cs:7-68`；`EditorAutoEvoPrediction.cs:9-130` |
+| ECS / 线程 / 物理 | `ThriveWorld.cs:19-56`；`WorldSimulation.cs:183-326, 358-393`；`MicrobeWorldSimulation.cs:419-446`；`MicrobeWorldSimulation.generated.cs:11, 第 16-190 行后台槽`；`TaskExecutor.cs:60-76, 123-166, 197-306`；`WorldSimulationWithPhysics.cs:55-62, 129-158, 206-280` |
+| 数据驱动 | `SimulationParameters.cs:109-226`；`simulation_parameters/common/auto-evo_parameters.json`；`difficulty_presets.json`；`microbe_stage/*.json` |
+| 测试 | `test/auto_evo.tests/*.cs`（16 套件，5330 行） |
+
+### 12.3 一句话结论
+
+Thrive 的 Auto-Evo 是一套**可解释、可并行、近似化**的生态演化求解器：以每 Patch 的 Miche 压力树定义生态位，以"相对适应度 + 有限能量分配"求人口，以"MP 预算 + 定向突变 + 相对分剪枝"求演化，以"迁移/分裂/外部效果双账本"衔接孢子到文明的跨阶段世界；其工程价值不在单个公式，而在**把生态规则映射成可缓存、可测试、可并行的纯数据计算**，并用 `CommandBuffer`/屏障/生成时间表把实时 ECS 模拟与离线生态推演分开。移植到 WorldBox-like 时，建议保留"硬门槛链 + 有限能量分配 + 定向突变剪枝 + 延迟命令/外部效果"四根梁，大幅简化物种载体与资源/压力数量，并把所有随机与权重数据化、种子化。
+

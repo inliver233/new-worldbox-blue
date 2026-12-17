@@ -4,7 +4,7 @@
 
 ## 一句话结论
 
-**模拟内核坚持单线程确定性 + 分块 SoA/列式表 + 活跃集分频 + 同线程帧预算状态机；只读阶段按固定分区做 rayon 并行、按序合并；渲染只读快照并分块合批；GPU 只做视觉层（可选 WebGPU/wgpu compute），绝不承载权威状态。**
+**模拟内核单线程确定性 + 分块 SoA + 活跃集/分频/工作量帧预算；只读阶段固定分区并行；渲染读快照并分块合批；GPU 仅做视觉层，不承载权威。**
 
 ## 执行摘要（≤600 字）
 
@@ -473,4 +473,153 @@ fn run_until(&mut self, now_ms: u64) {
 21. **内存/索引漂移与隐式契约** — 现象：改并行就爆、加字段就丢。证据：`17-project-alice` 并行 scratch buffer 只靠注释约定（`economy.cpp:1839/1922`、DEEP_DIVE §4.5 #3）；多处函数内 `static` 缓冲默认串行；`18` `level_cache` 可平凡拷贝依赖 `static_assert`。规避：`Scratch` 显式传参；禁止函数内 `static` 可变缓冲；`static_assert`/`rustc` 类型约束；并行 buffer 用类型系统独占（`&mut ScratchPart`）。
 22. **反射/查找类热路径每次重做** — 现象：单次便宜、十万次变瓶颈。证据：`33-zhulu-rebuild` 热路径反射需缓存 `FieldInfo`（`OfficialRatingManager.cs:41-75`）；`32-worldbox-mcp` `GetMethod(name,flags)` 遇重载抛 `AmbiguousMatchException`。规避：启动期构建一次表（事件分发表/原型表/`FrozenDictionary`），热路径只查整数索引。
 
-<!-- PART6 -->
+## 对自研 WorldBox-like 的行动项（Must / Should / Nice）
+
+### Must（P0，决定架构是否返工）
+
+| # | 动作 | 技术方案 | 参考项目与锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| M1 | 固化四口径与四档预算表 + 回归门 | `wb_headless bench --profile all` 输出 JSON（step_ms/phase_ms_p95/throughput_sps/active_chunks_p50/alloc_per_step/mem_mib/save_bytes/speed）；CI 相对基线 P95 退化 >10% 或 `alloc_per_step.p95` 0→非0 即失败；每档三次取 P95 中位并记 host | `13-性能工程与基准.md:32-42,71-108,277-318`；`research-sim-ai-pathfinding-perf.md:664-731`；`14-space-station-14` Prometheus 直方图；`23-thrive` `MicrobeBenchmark` | 2–4 人日；风险：初期数据少易调阈值——只允许“记录差距”不允许改阈值 |
+| M2 | 三层数据布局与内存预算落地 | 场层 32×32 chunk SoA（16 B/格）；实体层分域列式表 + `PersonId{idx,gen}` + 稳定 u64 ID + 稀有旁表（`Sparse<T>`）；热列连续、冷数据分页；`SymbolId` 驻留；字段位宽 `u8/u16/i16` 与 `BitSet`；元素/气候等新增层走稀疏覆盖或替换旧字段，不加穿 16 B/格 | `17-project-alice:src/gamestate/system_state.cpp:4937`；`ext-research-sim-foundations.md:41-53`；`18-cataclysm-dda:src/level_cache.h:110`；`08-dwarfcorp:...VoxelData.cs:16` | 1–2 周；风险：字段注册表跨 03/04 章对齐（见专题 01 冲突 1） |
+| M3 | 单线程 8 阶段 + 只读阶段固定分区并行 | 阶段 1 命令（按 seq）→ 2 环境（按 chunk，读旧写新 swap）→ 3 感知（按 `id % PARTS`，PARTS=16）→ 4 规划（同上，只入队路径请求）→ 5 裁决（串行 `OrderKey` 全序）→ 6 提交 → 7 周期 → 8 事件/发布；并行闭包只写各自分区缓冲；合并按分区升序再全排序；禁浮点求和并行 | `research-sim-ai-pathfinding-perf.md:82-100,686-695`；`ext-research-sim-foundations.md:142-157`；`17-project-alice:src/gamestate/system_state.cpp:4957`；`02-gaia-maker:src/planet/heat_transfer.rs:101` | 3–5 人日；风险：分区缓冲内存与合并排序成本；用 `PARTS` 固定不随线程数变 |
+| M4 | 活跃块 + 分频注册表 + 积分推进 | `FreqSpec/systemId/period/stagger/phase` 进 `wb_data`；`due()` 用 `id%period` 或 SplitMix64 哈希错峰；`SimMode::{Precise, Integrated{last_tick}}`，活跃判定只看模拟状态；非活跃块每 8 tick 错相积分，激活时先补结离散事件；写 `data_hash` | `13-性能工程与基准.md:134-203`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97`；`06-rim-rs:crates/rimworld_sim/src/hash.rs:16`；`01-ashfolk:src/world/cell-set.ts:3` | 3–5 人日；风险：补结规则是“世界定义语义”，必须与普通步进同参数并测一致性 |
+| M5 | 同线程跨帧预算状态机 + 工作量预算 | 流场/寻路/大范围事件：`poll(budget_units)` 游标/前沿，固定节点数（如 4,096 缓冲/刻；A* 512 扩展/请求、硬上限 2,048）；每 tick 固定请求数 256；`FlowResult::{Pending,Done}`；完成前读旧只读副本；超限入冷却；墙钟只作 trace 统计 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:82`；`16-veloren:common/src/astar.rs:53`；`12-mindustry:...Pathfinder.java:341` | 3–5 人日；风险：固定工作量预算的行为节奏需调参（不可按机器快慢改变结果） |
+| M6 | 零分配契约 + 池化 | `Scratch` 随 `World` 持有并按人口档预留；debug 计数分配器断言 `step()` 零堆分配；结构修改走延迟命令缓冲/删除队列；`SmallVec` 内联容量（手持 4、意图 8、线索 6）；事件文本只在视图生成 | `13-性能工程与基准.md:237-260`；`research-sim-ai-pathfinding-perf.md:683-684,697-701`；`20-powder-toy:src/simulation/Simulation.cpp:1995`；`23-thrive` CommandBuffer | 2–3 人日；风险：预分配内存上升；按档位配置容量并记 `alloc_per_step.max` |
+| M7 | 渲染/模拟分离 + 主线程上传 + 分块合批 | 模拟发布只读快照/脏 ID 差量（三缓冲/`arc-swap`）；渲染按可见 chunk 缓存合并 mesh（共享角点，32×32 或 30×30）、精灵实例化（紧凑 ≤48 B/实例）、图集、y 行带排序；光照 1/4 分辨率；工作线程只产 CPU 数组、主线程上传；快照同步 ≤1.5 ms | `ext-research-rendering-animation.md:130-190`；`12-mindustry:...FloorRenderer.java:37`；`25-fantasy-map-generator:...layers.ts:264`；`01-ashfolk` `patch-grid.ts:79`；`08-dwarfcorp` 反例 | 1–2 周；风险：Bevy 0.20.1 API 漂移（锁版本）；先做默认 sprite 再替换 |
+| M8 | 可观测与剖析基础设施 | 每阶段 `tracing` span（feature gate）、`wb_headless --features trace -- bench ... --trace`；egui debug 性能面板（四口径/阶段 P95/活跃块/draw call/内存）；RSS 采样；`cata_timer` 式分层计时；每里程碑更新基线 | `13-性能工程与基准.md:71-108,320-370`；`18-cataclysm-dda` `perf.h:18-122`；`20-powder-toy` `FrameTime` EMA；`14-space-station-14` 直方图 | 2–3 人日；风险：span 不进 release 常规路径（编译期剔除） |
+
+### Should（P1，体验/质量）
+
+| # | 动作 | 技术方案 | 参考项目与锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| S1 | 空间索引一级 CSR 桶 + 覆盖层 | 8×8 格一层桶按 `(layer, by, bx)` 行偏移 + 成员数组，计数排序重建 O(n)；两次重建之间用 `delta/gone` 覆盖层 + 墓碑；查询固定 3×3 桶且桶内按 ID 升序；非均匀对象（建筑/巨兽/船）再评估 rstar 二级索引 | `ext-research-sim-foundations.md:208-231`；`12-mindustry` `EntityGroup.java:18`（Seq+QuadTree+IntMap）；`24-alien` 分层位图（`ObjectGrid.cuh:63` 链上限反例） | 3–5 人日；风险：覆盖层与主表不一致——加调试不变量 |
+| S2 | 路径/流场发布式并发 | 流场与 A* 可放低优先级线程（请求队列 + 只读 `PassGrid` 快照 + 完成副本 `Arc<FlowField>` 原子发布），但完成时机由工作量计数决定；结果缓存键 `(goal, cost_profile, team)` + 修订号失效；直线 raycast 快路径 | `12-mindustry:...Pathfinder.java:288`；`16-veloren` 两级寻路；`ext-research-sim-foundations.md:198-204` | 1 周；风险：跨线程进度可观测；不做“主线程读、后台写同一 Map” |
+| S3 | 随机流与内容哈希统一 | `wb_core::rng::stream(seed, SystemId, id, tick, salt)` SplitMix64 无状态；全局事件用显式 `RngStream` 入档；内容/生成 `data_hash` 与存档版本一起写 | `03-worlds:TerrainCell.cs:960-991`；`17-project-alice:src/economy/price.hpp:14` 周边随机用法；`01-ashfolk` 生成指纹；`ext-research-sim-foundations.md:48-49` | 2–3 人日；风险：随机消费位置可检索性——注册表 + 测试 |
+| S4 | 内容档基准 + 规则求值可观测 | 加 C0/C1/C2 三档基准（40/150/300 物种、1k/5k/10k 规则），报告 `rules_evaluated_per_tick`/`ai_evals_per_tick`；内容新增必须带三组测试 + 数值基线 + 性能预算（每物种/规则） | `research-sim-ai-pathfinding-perf.md:668-677`；`13-性能工程与基准.md:12` | 3–5 人日；风险：规则表增长导致基准参数维护 |
+| S5 | SIMD 与数值确定性策略 | 先保证热列对齐、SoA、简单循环让编译器自动向量化；追加热循环 `#[inline]`/`target_feature` 前先 profile；裁决链路整数/定点 Q12 + 查表三角/幂（`libm` 钉版或自研表）；发布构建禁 `-C target-cpu=native`；`X86KillDenormals` 类似手段要评估 | `05-stella-dei:src/simulation/planet.zig:25`；`23-thrive:...CompoundCloudPlane.cs:934`；`ext-research-sim-foundations.md:49-61`；`20-powder-toy` DEEP_DIVE §5.4 | 3–5 人日；风险：定点换算 bug——对照 f64 黄金用例 |
+| S6 | 生成/重算放慢作业池 + 取消 | 区块生成、侵蚀、法线重算、缩略图放低优先级慢作业池；取消用原子标志；结果走 channel 回主线程；池与模拟线程独立，不共享调度 | `16-veloren:common/src/slowjob.rs:48`、`server/src/chunk_generator.rs:58-82`；`ext-research-sim-foundations.md:159-160` | 2–3 人日；风险：与确定性无关但内存峰值——限并发队列长度 |
+| S7 | 渲染 LOD 与动态画质 | 缩放三档渲染 LOD（≥1.0 完整动画、0.25–1.0 单帧、<0.25 聚合标记可展开）；滚屏/UI 元素按需；自动降档只改视觉项（阈值：P95 > 预算×1.25 持续 3 s，降一档）；动态分辨率用于 Web/低端 | `13-性能工程与基准.md:7,375-395`；`01-ashfolk` `ResolutionGovernor`；`25-fantasy-map-generator` 视口物化 | 3–5 人日；风险：LOD 聚合不得改变模拟档位/成员语义 |
+| S8 | 存档/启动 I/O 优化 | uniform 块跳过、按名查表（`content header` 思路）、单归档 + 段头长度校验、zstd/lz4 分块压缩、原子写 + 备份；启动用二进制缓存按 `mtime/内容哈希` 失效；存档后做 `restore` 路径压测 | `18-cataclysm-dda:src/mapbuffer.cpp:252`；`12-mindustry:...SaveVersion.java:64-88`；`09-goblin-camp` `Serialization.cpp:45-97` | 3–5 人日；风险：格式与迁移（专题 12 主导） |
+
+### Nice（P2，以后再做）
+
+| # | 动作 | 技术方案 | 参考项目与锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| N1 | 模拟 Worker / 独立进程隔离（Web/编辑器） | 模拟线程 + 单向帧契约（带时间戳命令批 + 增量帧 typed array `transfer` + 单在途背压）；帧字段表单一数据源 | `01-ashfolk:src/simulation/simulation.ts:45-46`、`workers/simulation-worker-api.ts:20-25`；`20-powder-toy` `RenderableSimulation` | 1 周；风险：字段三处手工同步反例 |
+| N2 | GPU 视觉层/独立落沙模式 | wgpu compute / WebGPU：整数 ID 纹理或 storage buffer、乒乓 FBO、四相位 BCA 或稳定流体 25 Jacobi、异步回读 `mapAsync`；CPU 参考实现 + 对拍；独立存档 | `22-sands-of-rust:shaders/compute.frag:72`；`21-sandspiel:js/fluid.js:802`；`24-alien` 三层模型与图缓存 | 2–4 周；风险：跨 GPU 浮点与回读格式；只做视觉/演示，不进权威 |
+| N3 | 自定义 wgpu 渲染管线 | 当 Bevy 默认 sprite/瓦片在 1024² 默认档超预算时，再评估 `bevy_ecs_tilemap` 或自研分块 mesh 管线；先做基准对比 | `ext-research-rendering-animation.md:130-190`；`12-mindustry` 分块缓存 | 2–3 周；风险：与 Bevy 0.20.1 版本耦合——先以原型验证 |
+| N4 | 协作式暂停点 / 外部工具入口 | 帧末唯一让路点 + `toolCount` 登记（RAII）批量进入；所有编辑器/脚本/网络请求在此串行化 | `35-dfhack` `Core.cpp:1663-1664`、`Core.h:412`；`32-worldbox-mcp` `MainThreadDispatcher` | 1 周；风险：在核心循环里留可控入口 |
+| N5 | 内存映射内容缓存与启动加速 | 内容/生成产物编译为二进制缓存按内容哈希/mtime 失效；原型库按名构建 `FrozenDictionary`/索引；`cargo` 侧 `criterion`/`divan` 微基准入 CI | `18-cataclysm-dda` flexbuffer cache；`14-space-station-14` `FrozenDictionary` | 3–5 人日；风险：缓存与源不一致需版本号 |
+| N6 | 开源/第三方性能工具接入 | `tracing-chrome`、flamegraph、dhat、Superluminal、`proptest`/`insta` 回归；跨平台 nightly 逻辑一致报告（非逐字节） | `ext-research-sim-foundations.md:53`；`13-性能工程与基准.md:320-370` | 1–2 人日；风险：CI 时长 |
+
+## 证据锚点汇总
+
+> 下列锚点均经回查：标“repos”者为本次直接回读 `repos/<id>/` 对应文件确认存在与符号；标“深挖/报告”者为在对应 `REPORT.md`/`DEEP_DIVE` 中逐段读到并核对原文。行号基于 2026-12-17 快照，符号名为锚。
+
+| # | 锚点 `project_id:path:line` | 符号 / 内容 | 核验 |
+|---|---|---|---|
+| 1 | `20-powder-toy:src/SimulationConfig.h:11` | `constexpr int CELL = 4;`（`CELLS=153×96`，`RES=612×384`） | repos |
+| 2 | `20-powder-toy:src/simulation/Simulation.h:38` | `class Parts`（`std::array<Particle,NPART>`、`active`、`pfree`） | repos |
+| 3 | `20-powder-toy:src/simulation/Simulation.cpp:1995` | `int Parts::Alloc()`（`life` 复用为 next） | repos |
+| 4 | `20-powder-toy:src/simulation/Simulation.cpp:1785` | `void Parts::Free(int i)` | repos |
+| 5 | `20-powder-toy:src/simulation/Simulation.cpp:3423` | `void Parts::Flatten()` | repos |
+| 6 | `20-powder-toy:src/simulation/Simulation.cpp:3347` | `RecalcFreeParticles(bool)`（三图 `memset` + 重数） | repos |
+| 7 | `20-powder-toy:src/simulation/Simulation.cpp:2292` | `UpdateParticles(int start, int end)` | repos |
+| 8 | `24-alien:source/Engine/Impl/SimulationKernelsService.cu:83` | `launchTimestepKernels(...)` | repos |
+| 9 | `24-alien:source/Engine/Impl/SimulationKernelsService.cu:198` | `calcTimestep(...)`（图缓存→缺失捕获→启动→同步） | repos |
+| 10 | `24-alien:source/Engine/Impl/SimulationKernelsService.cuh:14` | `struct CudaGraphConfig` | repos |
+| 11 | `24-alien:source/Engine/Impl/Kernels/Entities.cuh:664` | `struct alignas(32) Object` | repos |
+| 12 | `24-alien:source/Engine/Impl/Kernels/Entities.cuh:874` | `static_assert(sizeof(LightObject) == 40, ...)` | repos |
+| 13 | `24-alien:source/Engine/Impl/GarbageCollectorKernelsService.cu:28` | `cudaDeviceSynchronize();`（每 tick GC 同步） | repos |
+| 14 | `24-alien:source/Engine/Impl/Kernels/SimulationData.cu:28` | `primaryNumberGen.init(1 << 25)`（~134 MB 注释） | repos |
+| 15 | `24-alien:source/Engine/Impl/Kernels/ObjectGrid.cuh:63` | `for (int level = 0; level < 10; ++level)`（链长上限） | repos |
+| 16 | `24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:104` | `createEntityId()` 原子分配 | repos |
+| 17 | `14-space-station-14:Content.Shared/CCVar/CCVars.Atmos.cs:122` | `AtmosMaxProcessTime = 3f` | repos |
+| 18 | `14-space-station-14:Content.Shared/CCVar/CCVars.Atmos.cs:128` | `AtmosTickRate = 15f` | repos |
+| 19 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:82` | `if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime) return false;`（游标续跑） | repos |
+| 20 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:121` | `Archive` 热点 TODO（`new GasMixture` 1/5 耗时） | repos |
+| 21 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:436` | `Dirty(EntityUid, IComponent, ...)` | repos |
+| 22 | `14-space-station-14:Content.Server/NPC/Pathfinding/PathfindingSystem.cs:71` | `PathTime = TimeSpan.FromMilliseconds(3)` | repos |
+| 23 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:26` | `maxUpdate = Time.millisToNanos(8)`（报告写 12ms，纠偏以源码为准） | repos |
+| 24 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:288` | `thread = new Thread(this, "Pathfinder")`（`MIN_PRIORITY`） | repos |
+| 25 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:341` | `updateFrontier(data, maxUpdate)` | repos |
+| 26 | `12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:126` | TODO “main thread accessed / pathfinding thread written” `fields` | repos |
+| 27 | `12-mindustry:core/src/mindustry/entities/EntityGroup.java:102` | `fixedUpdate(int targetFps)`（全仓未调用） | repos |
+| 28 | `12-mindustry:core/src/mindustry/graphics/FloorRenderer.java:37` | `chunksize = 30` / `ChunkMesh` 缓存 | repos |
+| 29 | `12-mindustry:core/src/mindustry/async/PhysicsProcess.java:118` | `Vars.mainExecutor.submit(world::update)`（四层物理） | repos |
+| 30 | `17-project-alice:src/gamestate/system_state.cpp:4937` | `void state::single_game_tick()` | repos |
+| 31 | `17-project-alice:src/gamestate/system_state.cpp:4957` | `concurrency::parallel_for(0, 7, ...)` 先算 buffer 后串行 apply | repos |
+| 32 | `17-project-alice:src/gamestate/system_state.cpp:5592` | `state::get_save_checksum()`（blake2b） | repos |
+| 33 | `17-project-alice:src/economy/demographics.cpp:2116` | `execute_staggered_blocks`（`16/ve::vector_size` 块、按日交错） | repos |
+| 34 | `17-project-alice:src/economy/price.hpp:14` | `exp_minus_one`（截断泰勒）与 `change` 价格反馈 | repos |
+| 35 | `18-cataclysm-dda:src/level_cache.h:110` | `struct level_cache : level_cache_default_zero_members` | repos |
+| 36 | `18-cataclysm-dda:src/level_cache.h:135` | `sight_revision/geometry_revision/field_revision/lightmap_generation` | repos |
+| 37 | `18-cataclysm-dda:src/lightmap.cpp:864` | 注释“unbuffered 92,160 → buffered 7,680” | repos |
+| 38 | `18-cataclysm-dda:src/lightmap.cpp:1573` | `static float fastexp(float x)` | repos |
+| 39 | `18-cataclysm-dda:src/active_item_cache.h:53` | `class active_item_cache`（`get_for_processing` 轮转） | repos |
+| 40 | `18-cataclysm-dda:src/mapbuffer.cpp:252` | 注释：检查 quad 是否存在约占保存 70% 成本 | repos |
+| 41 | `13-widelands:src/commands/cmd_queue.h:28` | `kCommandQueueBucketSize = 65536`（旧全局堆瓶颈注释） | repos |
+| 42 | `13-widelands:src/logic/field.h:56` | `#pragma pack(push, 1)` / `class Field` | repos |
+| 43 | `13-widelands:src/network/gamehost.cc:2123` | `packet.unsigned_8(NETCMD_SYNCREQUEST)` | repos |
+| 44 | `13-widelands:src/economy/economy.cc:1370` | `void Economy::balance(uint32_t timerid)` | repos |
+| 45 | `13-widelands:src/logic/map.cc:2037` | `Map::calc_cost_estimate`（整数化寻路代价） | repos |
+| 46 | `19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:255` | `== self.id...instance_id as usize % TRAFFIC_LOGIC_THROTTLING` | repos |
+| 47 | `19-citybound:cb_time/src/actors/mod.rs:21` | `sleepers: CVec<(Instant, SleeperID)>` | repos |
+| 48 | `19-citybound:cb_simulation/src/transport/microtraffic/intelligent_acceleration.rs:3` | `COMFORTABLE_BREAKING_DECELERATION = 0.4`（IDM 参数） | repos |
+| 49 | `01-ashfolk:src/world/cell-set.ts:3` | `export class CellSet`（紧凑索引 + 成员位） | repos |
+| 50 | `01-ashfolk:src/simulation/simulation.ts:45` | `MAXIMUM_REAL_SECONDS=0.25` / `MAXIMUM_TICKS_PER_ADVANCE=40` | repos |
+| 51 | `01-ashfolk:src/simulation/nature/surface.ts:8` | `export const ROWS_PER_TICK = 32;` | repos |
+| 52 | `01-ashfolk:src/simulation/world/world-state.ts:62` | `crop: Float32Array;`（typed-array SoA 世界字段） | repos |
+| 53 | `05-stella-dei:src/simulation/planet.zig:25` | `VECTOR_SIZE = std.simd.suggestVectorLength(f32) orelse 4` | repos |
+| 54 | `05-stella-dei:src/simulation/planet.zig:791` | `newTemp[neighbourIndex] += temperatureGain`（跨块写竞争） | repos |
+| 55 | `05-stella-dei:src/simulation/planet.zig:1373` | `self.newWaterMass[target[i]] += transmitted[i]`（覆盖/竞争） | repos |
+| 56 | `05-stella-dei:src/loop.zig:12` | `pub fn Job(comptime ResultType: type) type`（自研线程池） | repos |
+| 57 | `02-gaia-maker:src/planet/heat_transfer.rs:101` | `std::mem::swap(&mut sim.atemp, &mut sim.atemp_new)` | repos |
+| 58 | `02-gaia-maker:src/planet/sim.rs:11` | `pub struct Sim`（派生 SoA 工作区） | repos |
+| 59 | `21-sandspiel:crate/src/lib.rs:31` | `pub struct Cell { species, ra, rb, clock }`（4 B） | repos |
+| 60 | `21-sandspiel:js/fluid.js:802` | `gl.readPixels(...)`（PBO+fenceSync 801-814） | repos |
+| 61 | `21-sandspiel:js/glsl/velocityOut.glsl:10` | `vp = max(vp, vec3(-250.))`（±250 编码） | repos |
+| 62 | `22-sands-of-rust:shaders/compute.frag:72` | `int timedGridIndex(vec2 coord, float time_step)`（四相位） | repos |
+| 63 | `22-sands-of-rust:shaders/compute.frag:21` | `MAX_RULES_TEXTURE_SIZE = 512.` | repos |
+| 64 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` | `const SIMULATED_TICK_SKIP: u64 = 10;` | repos |
+| 65 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:156` | `.par_iter_mut()`（错峰批并行） | repos |
+| 66 | `16-veloren:common/src/astar.rs:53` | `max_iters`/`max_cost` 说明；`poll` 分帧（报告：101,158） | repos |
+| 67 | `23-thrive:src/microbe_stage/MicrobeWorldSimulation.generated.cs:11` | `SimpleBarrier barrier1 = new(2);` | repos |
+| 68 | `23-thrive:src/microbe_stage/CompoundCloudPlane.cs:934` | `Vector256`/AVX2 分支（云扩散 SIMD） | repos |
+| 69 | `06-rim-rs:crates/rimworld_sim/src/hash.rs:16` | `pub fn hash_offset(id: i32) -> i32` | repos |
+| 70 | `06-rim-rs:crates/rimworld_sim/src/camera.rs:84` | `pub fn update_rate(&self, cell, map)`（镜头决定逻辑率，反例） | repos |
+| 71 | `08-dwarfcorp:DwarfCorp/World/Voxels/VoxelData.cs:12` | `class VoxelData`；`:16 public byte[] Types`（5 B/体素） | repos |
+| 72 | `03-worlds:Assets/Scripts/2D/GuiManagerScript.cs:24` | `MaxDeltaTimeIterations = 0.02f` | repos |
+| 73 | `04-songs-of-foss:sote/game/entities/world.lua:143` | `world_sections = world.ticks_per_hour * 24 * 30`（经度错峰槽） | repos |
+| 74 | `09-goblin-camp:Source/Util/Game.cpp:1220` | `Random::Generate(UPDATES_PER_SECOND * 5 - 1)`（抽样节流） | repos |
+| 75 | `25-fantasy-map-generator:src/model/graph/grid-generator.ts:32` | `Math.random = Alea(seed);` | repos |
+| 76 | `25-fantasy-map-generator:src/utils/flat-queue.ts:2` | `export class FlatQueue<T = number>` | repos |
+| 77 | `26-worldengine:worldengine/simulations/erosion.py:21` | `RIVER_TH = 0.02` | repos |
+| 78 | `26-worldengine:worldengine/simulations/hydrology.py:13` | `self._watermap(world, 20000)` | repos |
+| 79 | `reports/20-powder-toy/DEEP_DIVE_physics_air_threads.md:721-733` | 线程全景表 + 渲染线程每帧全量拷贝算术 | 深挖 |
+| 80 | `reports/24-alien/DEEP_DIVE_gpu_kernels_evolution.md:574-640` | 每 tick 同步点表 + 分频 + 瓶颈观察 | 深挖 |
+| 81 | `reports/18-cataclysm-dda/DEEP_DIVE_map_perf_data.md:608-684` | 18 条性能手法 + 源码自认瓶颈 + 该抄/不该抄 | 深挖 |
+| 82 | `reports/05-stella-dei/DEEP_DIVE_climate_grid_simd.md:75-95` | 网格内存口径 224 B/点、8.5 MB/帧 | 深挖 |
+| 83 | `reports/17-project-alice/DEEP_DIVE_pop_economy_threads.md:674-706` | 数据竞争/隐式契约清单 + 性能热点 | 深挖 |
+| 84 | `synthesis/blueprint/ext-research-sim-foundations.md:142-157` | 任务划分模式表 + 确定性并行三条硬规则 | 研究 |
+| 85 | `synthesis/blueprint/ext-research-rendering-animation.md:171-190` | 渲染数字与上限速查表（80 B vs 48 B 实例等） | 研究 |
+| 86 | `synthesis/blueprint/research-sim-ai-pathfinding-perf.md:664-731` | 性能工程预算表/并行划分/零分配/基准回归 | 研究 |
+| 87 | `从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:32-58` | 四档预算表 + 阶段预算分解 | 草案 |
+| 88 | `reports/27-neighborly/SUMMARY.md:14` | 月步进/无位置换取低保真高速、内存线性增长 | 报告 |
+
+## 覆盖缺口与置信度
+
+- **实测缺口（最重要）**：`synthesis/blueprint/prototype-results.md` 截至撰稿**尚未产出**（`research-sim-ai-pathfinding-perf.md:7` 明示）；`prototype/sim-core` 已有 `rng/ca/spatial/path/save/sched/util` 七模块共 3,146 行与微基准入口，但本专题所有“量级”均为源码常量、报告算术或作者自述，**不得当作《新世界盒》验收证据**。所有 4 ms/8 ms/内存/倍率结论需由 `wb_headless bench` 与原型结果回填后修订。
+- **无实测性能数据的项目**：`20-powder-toy`（无公开 benchmark）、`24-alien`（仅文档自述 500 步/秒与 39K–259K 对象）、`22-sands-of-rust`（仅作者自述 2K/4K）、`21-sandspiel`（`benchmark.js` 只测不存）、`12-mindustry`（常量来自源码字面值）、`13-widelands`（未运行）、`17-project-alice`（`profiling_tests.cpp` 基准被注释）、`18-cataclysm-dda`（未跑 profiler）、`19-citybound`（无 benchmark）、`01-ashfolk`（无 benchmark）、`25-fantasy-map-generator`（数字来自文档自述）、`26-worldengine`（无实测）、`05-stella-dei`/`02-gaia-maker`（未运行，内存/耗时为推导）、`06-rim-rs`/`23-thrive`/`08-dwarfcorp`/`03-worlds`/`04-songs-of-foss`/`09-goblin-camp`/`10-project-porcupine`（均无实测）。因此本专题“量级对比”的置信度为**中**，机制/做法层面的置信度为**高**。
+- **版本漂移与纠偏**：① `12-mindustry` 的 `Pathfinder` 在仓库快照中为 `maxUpdate = 8 ms`、`updateFPS = 60`（`Pathfinder.java:26-28`），而 `reports/12-mindustry/REPORT.md:397-430` 写 12 ms/30 FPS；本专题按源码为准并在冲突中提示，建议主进程同步到专题 07/05。② `14-space-station-14` 的 `AtmosphereSystem.Processing.cs` 行号与版本有关，以符号 `AtmosMaxProcessTime` 检索为准。③ `20-powder-toy` 的 12 ms 不在源码；其真值是 `maxUpdate` 不存在（粒子单线程）。④ `24-alien` README“15 cell types”与枚举 14 不一致（与本专题无关但引用时注意）。
+- **仅来自 SUMMARY/推断的条目**：`27-neighborly` 的月步进与内存增长、`w02-stella-dei-itch`/`w01-gleba-itch` 的旁证、`09-goblin-camp` 的“25 Hz”细节、`10-project-porcupine` 的每帧 `CopyTo`（来自 REPORT §8.1 归读，未逐行读 `TimeManager.cs`）、`03-worlds` 的“1000 年/秒”未实测（回应 Q1 仍为未验证）。`12-mindustry` `EntityGroup.fixedUpdate` 定义但全仓未调用已由 DEEP_DIVE 复核（Q7 部分核验）。
+- **未覆盖**：`24-alien` 的 81 个 shader 与 CUDA 图形管线细节未读；`14-space-station-14` 客户端渲染/UI 未深读；`08-dwarfcorp` 后台 GPU 线程竞争是否真触发未运行（Q20 已代码级确认调用链，未复现）；`21-sandspiel` 的 RG16F 错配与压力阈值冲突（Q13）为静态推断；`22-sands-of-rust` 的 `f32 timeStep mod 4` 失真（Q12）为推断；`17-project-alice` 并行 scratch 契约是否已被触发为推断；`25-fantasy-map-generator` 的 Vitest/Playwright 是否全绿与战斗性能数字（Q30）未运行验证。
+- **跨专题裁决建议（写入 INBOX）**：① “后台切片”措辞冲突（C-06）按本专题冲突 5 裁决为“同线程跨帧状态机 + 工作量预算”，请同步 02/09/13；② `prototype-results.md` 缺失会影响 13 章预算验收——建议主进程在 R1 前合入；③ 12-mindustry 预算数字以源码 8 ms 为准。
+
+## 详实附录索引
+
+- **专题正文小节索引**：`## 共识与最佳实践`（C1–C15）→ `## 分歧、冲突与裁决建议`（冲突 1–8，回应 G16/G14/G05/G15/G01/G04/G13 与 Q2/Q12/Q13/Q20/Q30）→ `## 算法与数据结构速查`（P1 数据布局/句柄；P2 活跃块+分频；P3 确定性并行两阶段；P4 跨帧预算状态机；P5 GPU 边界与带宽；P6 渲染/光照批处理；P7 时间轮；P8 预算表与量级表）→ `## 选型决策树 / 决策矩阵`（场景推荐 + 维度矩阵）→ `## 避坑清单`（22 条）→ `## 对自研 WorldBox-like 的行动项`（Must M1–M8 / Should S1–S8 / Nice N1–N6）→ `## 证据锚点汇总`（88 条）→ `## 覆盖缺口与置信度`。
+- **被引用/回查的 READING_LOG 与 EXTRA_INDEX**：`reports/20-powder-toy/READING_LOG.md`、`reports/24-alien/READING_LOG.md`、`reports/21-sandspiel/READING_LOG.md`（40 文件台账）、`reports/14-space-station-14/READING_LOG.md`、`reports/12-mindustry/READING_LOG.md`（84 条）、`reports/17-project-alice/READING_LOG.md`、`reports/18-cataclysm-dda/READING_LOG.md`、`reports/13-widelands/READING_LOG.md`（66 行）、`reports/19-citybound/READING_LOG.md`、`reports/01-ashfolk/READING_LOG.md`、`reports/25-fantasy-map-generator/READING_LOG.md`、`reports/26-worldengine/READING_LOG.md`、`reports/05-stella-dei/READING_LOG.md`、`reports/02-gaia-maker/READING_LOG.md`、`reports/16-veloren/READING_LOG.md`、`reports/23-thrive/READING_LOG.md`；各项目 `EXTRA_INDEX.md`（尤其 `20-powder-toy`、`24-alien`、`21-sandspiel`、`14-space-station-14`、`17-project-alice`、`18-cataclysm-dda`、`05-stella-dei`、`02-gaia-maker`）。
+- **被引用的 ESSENCE / APPENDIX / DEEP_DIVE**：`reports/20-powder-toy/DEEP_DIVE_physics_air_threads.md`（§1、§5 线程模型与渲染线程）、`reports/24-alien/DEEP_DIVE_gpu_kernels_evolution.md`（§1 数据布局、§4 调度与性能、§6.4 显存粗算）、`reports/21-sandspiel/DEEP_DIVE_FLUID.md`（13 pass、PBO 回读）、`reports/21-sandspiel/DEEP_DIVE_PLATFORM.md`、`reports/21-sandspiel/DEEP_DIVE_ELEMENTS.md`、`reports/14-space-station-14/DEEP_DIVE_content_subsystems.md`（大气/电力/预测）、`reports/12-mindustry/DEEP_DIVE_netcode_entityc.md`（同步/实体组/渲染缓存）、`reports/17-project-alice/DEEP_DIVE_pop_economy_threads.md`（§1 容器、§4 并行与隐患）、`reports/18-cataclysm-dda/DEEP_DIVE_map_perf_data.md`（§3 缓存、§8 性能手法）、`reports/13-widelands/DEEP_DIVE_economy_lua_network.md`、`reports/19-citybound/DEEP_DIVE_traffic_planning_actor.md`（§1.7 错峰规模、§7.2 常量）、`reports/05-stella-dei/DEEP_DIVE_climate_grid_simd.md`（§1.5 内存、part2 §3–§4 SIMD/Job）、`reports/02-gaia-maker/DEEP_DIVE_climate_civ_engine.md`（§1.3–1.4 并行边界/脏标记）、`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names.md`、各项目 `ESSENCE.md`/`APPENDIX.md` 的性能条目。
+- **蓝图与草案依据**：`synthesis/blueprint/ext-research-sim-foundations.md`（§0.2 版本基线、§1.2 选型总表、§2 ECS、§3 并行、§4 寻路、§5 空间索引、§7 序列化）、`synthesis/blueprint/ext-research-rendering-animation.md`（§3 渲染与批处理、§3.5 性能表）、`synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（§0 裁决表、§1.3 tick、§2 实体生命周期、§5 性能工程与基准）、`synthesis/blueprint/00-baseline-review.md`（C-01/C-02/C-06/C-16/GAP-13）、`从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md`（四档预算/阶段分解/口径/渲染预算/回归规则）。
+
