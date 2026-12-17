@@ -1,0 +1,124 @@
+类似 worldbox 这类 上帝模拟 或者 世界模拟 很复杂的 世界的 有没有开源项目 可以学习 无论是这类项目的 开源架构 还是 相似项目 接近的项目 复杂的项目 比如矮人要塞这样的 帮我全网各种渠道找找 推荐一些学习项目
+要做出类似《WorldBox》或《矮人要塞（Dwarf Fortress）》这样高度复杂的模拟游戏，技术上通常包含四个核心支柱：底层网格/环境物理模拟、智能体 AI 与任务调度、高扩展性的系统解耦架构（如 ECS 或事件驱动），以及宏观历史与世界生成算法。
+全网（GitHub / GitLab / 技术社区）中，既有直接对应《WorldBox》和《矮人要塞》的开源项目，也有在架构复杂度上堪称“教科书”级的独立模拟游戏。以下是按学习维度整理的高价值开源项目推荐：
+一、 最接近《WorldBox》的上帝模拟与文明沙盒
+如果你想直接研究“地形改造 + 灾害 + 部落/文明自主演化”，这几个项目最贴近：
+imsvidskiy/ashfolk（TypeScript + Three.js + React，MIT 协议）
+核心亮点：一款非常现代的开源上帝模拟器。你在浮岛上从零塑造地形、播种森林、降下雨水/闪电/龙卷风/陨石，并引导部落从石器时代发展到铁器时代（采集、建造、科技发现）[1][2]。
+学习价值：代码规模适中，包含清晰的环境生成、生态演替、部落行为循环与状态快照设计，非常适合作为快速上手读懂全套上帝模拟闭环的入门项目[1][3]。
+garkimasera/gaia-maker（Rust + Bevy ECS）
+核心亮点：基于真实物理和地质学的行星地球化（Terraforming）与上帝模拟游戏（在 Steam 上架了 Demo 且开源了源码）[4][5]。玩家能改造荒芜星球、孕育动物与文明，或随时摧毁它们[5]。
+学习价值：它是用现代 Rust + Bevy 游戏引擎的 ECS（实体-组件-系统）架构编写大型星球模拟的绝佳范本[5]。
+Zematus/Worlds（C# / Unity）
+核心亮点：即 World History Simulator，可以生成类地行星，并观察人类种群如何繁衍、迁徙、扩张，进而演化出独特的文化、语言与历史[6][7]。
+学习价值：它使用 Unity + C#（与《WorldBox》完全相同的技术栈）[7][8]，极其适合 Unity 开发者学习宏观人口迁移与文化分裂的代码实现。
+Calandiel/SongsOfFOSS（Lua / LÖVE2D）
+核心亮点：曾以超硬核地质气候模拟闻名的《万世之歌》（Songs of the Eons）未发布的 v0.3 版本开源代码（原作者后续还推出了精神续作 Gleba）[9][10]。
+学习价值：硬核研究板块构造、火山热点、水文侵蚀与气候如何一步步推导出整个世界的生态基底[9][10]。
+zenith391/Stella-Dei（Zig）
+核心亮点：致敬经典《模拟地球》（SimEarth）的 3D 行星生态与文明演变沙盒，适合对高性能底层系统语言（Zig）感兴趣的学习者[11][12]。
+二、 类似《矮人要塞 / 环世界》的殖民地与微观模拟
+这类项目重点解决寻路、工作优先级、AI 思考树、温度/电力/气压扩散、物品交互等高频并发问题：
+BulletTrain222/rim-rs（Rust + Bevy）
+核心亮点：使用 Rust + Bevy ECS 从零复刻《环世界（RimWorld）》模拟逻辑的开源项目（截至 2026 年底仍在活跃开发）[13]。游戏内容需加载本地正版资源，但模拟引擎完全独立重写[13]。
+学习价值：完整实现了 RimWorld 风格的地图生成、思考树（Think Trees）与工作调度（Jobs）、工作优先级、温度/光照/电网、健康与近远程战斗、寻路与存档系统，是学习现代殖民地模拟架构的顶级代码库[13]。
+miki151/keeperrl（C++ / SDL2 / OpenGL）
+核心亮点：已在 Steam 商业发售多年的开源名作《KeeperRL》（融合了《地下城守护者》《矮人要塞》与 Roguelike）[14][15][16][17]。
+学习价值：成熟完整的工业级 C++ 代码库，涵盖地牢挖掘与建造、生物特性/Buff/技能树、敌对部落生态、AI 小队行为及大地图征战[17]。
+Blecki/dwarfcorp（C# / XNA-FNA，MIT 协议）& Andres6936/GoblinCamp（C++ / libtcod）
+DwarfCorp 是受《矮人要塞》和《我的世界》启发的 3D 矮人殖民地游戏，可学习 3D 体素地形挖掘与矮人任务分配[18][19]；Goblin Camp 则是经典的开源类 DF 游戏，侧重宏观经济与军事调度，也是学习经典 Roguelike 引擎 libtcod 的好样本[20][21]。
+TeamPorcupine/ProjectPorcupine（C# / Unity，GPL-3.0）
+核心亮点：知名编程博主 Quill18 发起的开源太空殖民地模拟项目[22][23]。虽然项目目前已停止更新且基于较早的 Unity 版本，但其系统设计（房间气密性与气体扩散、JobQueue 任务队列、Lua Mod 支持）是社区公认的殖民地模拟教学经典[22][24]。
+Anuken/Mindustry（Java）& widelands/widelands（C++）
+如果你想研究大规模单位物流、生产链耦合与多人帧同步（确定性模拟），Mindustry（自动化物流塔防）[25][26] 和《工人物语2》开源重制版 Widelands[27][28] 拥有极高质量的工程实践。
+三、 极致系统复杂度的“架构教科书”
+当几十上百个子系统（大气、化学、经济、医疗、NPC 记忆）交织在一起时，传统面向对象（OOP）继承会彻底失控。下面这些项目的架构设计专门用来解决“系统爆炸”：
+space-wizards/space-station-14（C# / 自研引擎 Robust Toolbox）
+核心亮点：硬核多人空间站模拟神作 SS13 的现代 C# 开源重制版[29]。整个空间站由极高密度的物理/化学/大气/电网/人体器官/机械系统组成[30][31]。
+学习价值：官方开发者公开推荐通过其 ECS + 定向事件总线（Directed Events） 文档（docs.spacestation14.io/en/engine/ecs）来学习“如何让数百个深度交互的系统互不耦合、持续叠加新玩法而不崩盘”[30][32]。
+veloren/veloren（托管于 GitLab：gitlab.com/veloren/veloren，Rust）
+核心亮点：受《矮人要塞》和《Cube World》启发的开源体素开放世界 RPG[33][34]。
+学习价值：重点看它的 worldsim（地形侵蚀、河流道路生成）和 rtsim（Real-Time Simulation） 与 economy 模块——即使玩家不在某个城镇附近，后台世界依然在实时模拟商队贸易、经济供需、NPC 活动与历史演变[35][36][37]。
+schombert/Project-Alice（C++）
+核心亮点：复杂大战略模拟游戏《维多利亚2》（Victoria 2）的开源引擎重写版[38][39]。
+学习价值：如果你想在世界模拟中加入硬核的全球动态市场、商品供需、货币流通与人口（POP）政治倾向演进，它的源码和规则文档（docs/rules.md）极具参考价值[40]。
+CleverRaven/Cataclysm-DDA（C++）
+核心亮点：开源界模拟细节最恐怖的末日生存沙盒（即《大灾变：黑暗之日》）[30][41]。它展示了在不使用现代 ECS 的情况下，如何靠极其庞大的 JSON 数据驱动规则引擎撑起载具拼装、多 Z 轴建筑、身体部位温度与生态模拟。
+citybound/citybound（Rust + Web UI）
+核心亮点：采用 Actor 并发模型（而非传统的全局循环或普通 ECS）构建的开源城市模拟项目[42][43]。作者希望实现“百万级个体微观模拟且易并行扩展”，虽长期未完结，但其 Actor 消息传递与程序化建筑生成的架构思路非常独特[43][44][45]。
+四、 《WorldBox》底层物理与人工生命演化的核心技术
+《WorldBox》的魅力很大一部分来自底层像素/格子物理（着火、熔岩冷却、水扩散、酸液腐蚀）与上层生物种群演化的结合，下面这些项目专门攻克这两个模块：
+像素元胞自动机（Falling Sand / Cellular Automata）
+The-Powder-Toy/The-Powder-Toy（C++ / SDL）：经典物理元素沙盒鼻祖，完整模拟气压、气流速度、热传导、化学反应与核裂变，是学习网格物理优化的必看项目[46]。
+MaxBittker/sandspiel（Rust -> WASM + WebGL，MIT 协议）：现代 Rust 写的落沙元胞自动机游戏，代码比 Powder Toy 更精简现代[47][48]。
+wg-romank/sands-of-rust：进阶参考，演示了如何用 Block-Cellular Automata（块元胞自动机）在 GPU Shader 中并行计算海量粒子模拟[49]。
+人工生命与生物演化模拟
+Revolutionary-Games/Thrive（C# + Godot 4）：开源的《孢子（Spore）》精神续作，涵盖从单细胞代谢、多细胞演化到生态位竞争（Auto-Evo 自动进化系统），拥有非常规范的 C# 架构文档[50][51][52][53]。
+chrxh/alien（C++ / CUDA + Vulkan）：惊艳的 GPU 人工生命模拟器，完全在显卡上实时运行数百万个粒子组成的软体细胞、神经网络控制器与自然捕食演化[54]。如果你想突破 CPU 单核瓶颈做百万级世界模拟，这个项目的技术含金量极高[54]。
+五、 宏观世界生成、社会关系网与 AI Agent 前沿路线
+地理与宏观世界生成
+Azgaar/Fantasy-Map-Generator（JS/TS）：极其强大的开源奇幻世界生成器，包含 Voronoi 多边形板块、降水与生物群系、国家领土演化、文化、宗教、贸易路线与城市布局[55][56]。
+Mindwerks/worldengine（Python，MIT 协议）：基于真实科学模型（板块碰撞、雨影效应、侵蚀与 Holdridge 生命带模型）生成行星地貌与生态分布[57][58][59]。
+人物关系网与“涌现式叙事”（Emergent Narrative）
+ShiJbey/neighborly（Python）：一个专门借鉴《矮人要塞》《环世界》《十字军之王》《WorldBox》与《Talk of the Town》的开源社会模拟框架[60]！它专注于“低保真但高速”的模拟——几分钟内推演数百年的聚落历史、人物恋爱、职业变迁、背叛与家族遗产，供游戏或研究提取涌现故事[61][62]。
+LLM + Agent 驱动的新一代上帝模拟器
+近年出现了将大模型认知引入世界模拟的开源实验项目，例如：4thfever/cultivation-world-simulator（基于 AI Agent 工作流的动态修仙世界模拟器）[63]、Ant3iros/Phos（基于本地/API 大模型的开源历史与地缘模拟器）[64][65]，以及 HaveCake/worldbox（基于 LLM 的极简文字上帝模拟）[66]。
+六、 直接窥探《WorldBox》与《矮人要塞》本体的开源宝藏
+虽然这两款游戏本身闭源，但社区的开源逆向/Mod 工具链几乎把它们的内部架构“透明化”了：
+拆解《WorldBox》的内部架构
+由于《WorldBox》基于 Unity (C#) 开发，社区形成了非常成熟的开源 Mod 生态（如 WorldBoxOpenMods/ModLoader (NeoModLoader)[67]）。
+推荐重点看 fullya99/worldbox-mcp 仓库里的 docs/game-api-notes.md（它通过 C# 反射访问游戏内部对象，记录了 WorldTile、Actor、Kingdom、Power、模拟速度等内部结构）[68][69]，以及开源大型重构 Mod（如东方王朝政治模拟 Mod ZhuluRebuild-Public 或联机端 AlizerUncaged/worldbox-true-multiplayer）[70]。结合 dnSpy/ILSpy 等反编译学习工具研究 C# Mod 钩子，能最快看清 WorldBox 是怎么划分 Tile 层和 Actor 层的。
+拆解《矮人要塞》的数据结构与设计哲学
+DFHack/dfhack 与 DFHack/df-structures：DFHack 是矮人要塞的开源内存钩子与插件工具集[71]。其中 df-structures 仓库里直接存放了社区逆向整理出来的**《矮人要塞》完整底层数据结构描述**[72]！看懂它的结构体组织方式，比看任何二手文章都震撼。
+设计思想与导航合集：强烈建议收藏 Flokey82/procgen_links 仓库[73]，里面汇总了大量顶级世界生成开发者（如 Red Blob Games、Here Dragons Abound 等）的博客，以及《矮人要塞》作者 Tarn Adams 的核心模拟原则（例如著名的 Metadata-driven Raws、只模拟比玩家可见深度低一层的抽象、以及通过“故事筛选 Story Sifting”从日志中打捞剧情）[73][74][75][76]。
+💡 给你的学习路径建议
+如果你用 Unity (C#)：先看 Zematus/Worlds（宏观历史）[7] 和 TeamPorcupine/ProjectPorcupine（殖民地任务队列）[22][24]；想进阶大型解耦架构，去读 space-wizards/space-station-14 的 ECS + 事件总线文档[29][30]；同时参考 WorldBox 开源 Mod 生态理解实际商业产品在 Unity 里的性能妥协[67][68][70]。
+如果你用 Rust / Bevy 追求极致性能与现代架构：直接把 BulletTrain222/rim-rs[13]、garkimasera/gaia-maker[5] 和 veloren（worldsim/rtsim）[35][36] 作为核心教材，同时参考 MaxBittker/sandspiel 学习底层网格自动机[47]。
+如果你偏向算法原型 / 叙事与历史推演：从 imsvidskiy/ashfolk（TS）[1][2]、Azgaar/Fantasy-Map-Generator（JS/TS）[55] 和 ShiJbey/neighborly（Python）[60] 入手，能够最快验证你的世界规则和涌现逻辑。
+以下是上述所有开源项目、文档及资料的具体链接地址（按前面推荐的分类顺序整理）：
+一、 上帝模拟与文明沙盒
+Ashfolk（TS + Three.js + React）：https://github.com/imsvidskiy/ashfolk[[1](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQH4AmIBEFJB6hzZO0YPm_QGHF84Sg45KJDQ5iPIMIEE_Rymo3VQcAQzjlov2Q_2pE165dpTeZswOUtfqP97A2Ae6lsdU_sZ1dbKMyf1xOd0OwB2eqDAvwW0)]
+Gaia Maker（Rust + Bevy ECS）：https://github.com/garkimasera/gaia-maker[[2](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFskdYlA1k5TpYG5lh5HNysWtbaQHnMXnbHVLzvdku2kfrCB66JjScW9eGckRaVzTXGlkBmi_Ipn_EuuTTjhiGsCfHESMwh9elLOAL5vijGSDXVw2rjz8uLlqK15xFuOfAWlF_QAm0a98ZELyvTj88--oiwX8dw4jA3s2Zs2KFQjlSoJ-ip6z53g6OSgeEludq0gx5pi4Y%3D)]
+Worlds / World History Simulator（C# / Unity）：https://github.com/Zematus/Worlds[[3](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQErF1BerFJlHawNisyzY4-JCuPPfSZGlbUglVwGksFve5M36lzCK7loQnIdwD3qUwZyXHpdxJ1gdRt_Ut8GZ7fpfA0fUw7-ogkE3D1crPGRTu2-ppMrwzo%3D)]
+Songs of the Eons（v0.3 开源版）：https://github.com/Calandiel/SongsOfFOSS[[4](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEVCzDbf_RXDJEUdubIfRGoQEgnlWXcGng4La_86fZxomS_8yn_Q6YrGfjmelnYJeHS-d5NXHJxq7Hm3mkddLf-xhg8QG85HfHjNVla3MM84bDd-2CGd7tvJDwEceXSZbeHT_lTUllmISr9-zkfXYJR27P2fYz6QN8eRoeg2gqZBvHlNuwmhH3lvZDsik7s)]
+原作者后续世界生成器 Gleba：https://calandiel.itch.io/gleba[[5](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQF8wjG-SwbC19gsNjLvOKbq8iy4nLEsVaPS_VN6c9wqFJHuO1egEJ0CNNHk1MnJhHLi_SiC2FAuf9WbNiAFyFDm_3kYhhCQ1yrKgBs4VO_f-VtgxjsY6qWsd66Fq11F3_ao)]
+Stella Dei（Zig）：https://github.com/zenith391/Stella-Dei[[6](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQE37ASfShDiCEeNai66yKaTRqWZJYvH7LteKdaqc9sOeLyXwfQZ0gj7Ijh_bizew7i0w2Gvg5amMB0RI1Rz0vbvNHW0ct5UwFsr7LLI7YoSdtiv1VabstTyVmUEGYjw0v0tAZDCKqhkcm39zTSzlb-2AdwYzbk_FkNyeK_YptyZk4uSi73TMzZslqmh-3XEvfrZdogpfh4sWQ%3D%3D)]（itch.io 主页：https://zenith391.itch.io/stella-dei[[6](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQE37ASfShDiCEeNai66yKaTRqWZJYvH7LteKdaqc9sOeLyXwfQZ0gj7Ijh_bizew7i0w2Gvg5amMB0RI1Rz0vbvNHW0ct5UwFsr7LLI7YoSdtiv1VabstTyVmUEGYjw0v0tAZDCKqhkcm39zTSzlb-2AdwYzbk_FkNyeK_YptyZk4uSi73TMzZslqmh-3XEvfrZdogpfh4sWQ%3D%3D)]）
+二、 殖民地与微观模拟（类矮人要塞 / 环世界）
+rim-rs（Rust + Bevy 复刻 RimWorld）：https://github.com/BulletTrain222/rim-rs[[7](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGLKELYKi6rQVVayCx2PyeY4kwyG_Y5cT5hzoTM2tOWUJlWCcsiRjkL-D1tTAsmkVbFXtQvLSRvygR5oc04hMIM4gdj3W6_uaneBfYUHcT1DPx2MXXYebOnD5k-ZPY%3D)]
+KeeperRL（C++）：https://github.com/miki151/keeperrl[[8](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEuJKtZQbFC1pXw0xQSicutbsKYD60wgMDBUpm44meASXGZwQ71x5ZcghuLgaOTt4HRnlG7Qguw9p0R7RF8_2TBmKEBBqMcIeUfnpvXRF2d3Y83_wIr1lP2SHrqLerDfyrqWwuVIPD4ZlIx3yxaHHQ%3D)]（社区 Wiki：https://miki151.github.io/keeperrl_wiki/[[9](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHfu4G6uHnY_AFrgK7nCu7ScQq_OaMLFtZFVd5xxe3WhHyeCnrS2XqUGFbvW0YTC3RoBcQX15-gEyKCEY_6Kq_5VkUsWZFrqoLwcv4gJWbQSTnZGpc4eZzq2JqBJLYj)]）
+DwarfCorp（C#）：https://github.com/Blecki/dwarfcorp[[10](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQE9zj6v3MyMLvIvnv40FGSRqF_P6ggEtcu8MYeZaM-rqQ-9tb7P6kP8XREV5NrxaBAxNuf45Lmlo_c48pcCckGKedAllaY0ZZFc3YFKsbuT6oKr5_4EnCMOCA%3D%3D)]
+Goblin Camp（C++）：https://github.com/Andres6936/GoblinCamp[[11](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHbabXjDxe-MSgN27MibqOp4T_z3h-cizWIwhdxoM0CF9SLiwuLZ9fy1d2H4DRxV6_CXNySsk9eiCqsRDYS5TeAdCIIAUJYAGK_yfPpAp7VL_u3vXjH_BWulYwppWt2)]
+Project Porcupine（C# / Unity）：
+原教程仓库（TeamPorcupine）：https://github.com/TeamPorcupine/ProjectPorcupine[[12](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEqit65NnpouXPYJRhZedcZ8uu2FqWBT6kB8NfTGpCAkTExtke8vVawpmsI5f3OcaUrltyc2ihnJSpvtF1tk9B6suWWJzW_Q-zP13aZPQ9oz_ilGHlhyt5VOjGMLm14looc0BwRUaEydp-7rBRkzcFrBEgp)]
+后续社区接手维护仓库（OrderOfThePorcupine）：https://github.com/OrderOfThePorcupine/ProjectPorcupine[[13](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHIbfc0XzjNINBHF9eiJy8hKMXOwWw6SZyRosdAqWhNCNqQaC2zI6zvsWUqdn9tBAMp5n-XGgGC585E7gUjodi_c3QuOcBuCmPa54PpD6zIwhWbxribCZf8JktGH7m7K5AnNMN-LG6pX0mOEWA%3D)],[[14](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGC-k5aR0ekkjo6TnmKXytUb49c5BKyWRo5EfEAYZN1j27QXXqvALNiMs54lpEJ-AURDb42zT8bvm1OSzZbeIOyR-70YpyOazO5UXL271uo2vUs_7KrD-WCboPZr64e_WpE3tfojF-S0EVHg7NVGv8zivE%3D)]
+Mindustry（Java）：https://github.com/Anuken/Mindustry[[15](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQF4PeX5wQgqAmIi8nIc_z72fY_g_bEPcc277ipRzogAtDFJ5_gl72YtEAfLbDj2Pe99QkoQ-v8JKUGXgqpIx2LKEh07dpsgPl-olZEkyYrQ7bdc7G2wTWOhWw%3D%3D)]
+Widelands（C++）：https://github.com/widelands/widelands[[16](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFUA4WD7GRN5Zpwwpl23ZIJ2VoVdzC-2MYdb_6N6Cy68tuSOUayDJ-eNpllw31VqqfGMNAx-8YgZ-i4lV85RSavLPiMmPtQxaZfPLsGKop66A3G5viSCjddfp75nQ%3D%3D)],[[17](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHnDyXSTvC3C38P4BBiTTGvksosuAOrz7eccg3aJyRQ0tgx_DXGW6WRTvzpbnvwzeT5SefC_2pE33kYemnvLnTBXQGYOzz4vPgnheSAUNEuNzGcdwchTlNbgJFclPcp-WrYApVp)]（官网：https://www.widelands.org/[[18](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGCtgyMXN6AFIvnSfJIR2gGJd5jdMtQjLRgwAYWvF0MjxTRrmaJgE7YLLan-r4MfPPFF1bxUhrkVbttQF_eY_gMq65_m2q4QRLbZVenvV3OaArtZCK_mnE3CIKMw07b_3Drznj4zdlcDX9h6V8IABMwr2NW-KLsI16EbQBbFPjFsJZbFZMpCmhD_rssOtxsPHO-)]）
+三、 极致系统复杂度的架构范本
+Space Station 14（C# / Robust Toolbox ECS）：https://github.com/space-wizards/space-station-14[[19](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEZjJjAjpaM69aKZLV-eGTKiInanA2ncrFMpoIWPKNYfJHRX5fB05JlP8ebCxkalQiHa_2MU_6pTwEDPiDQSOFay7UzF170uHaV3jEXd7sl3zrHfAgrmqoDTIjpbwf27bZvUDHzSvLe)]
+官方开发文档站：https://docs.spacestation14.com[[20](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHU4nSsA0ZE6xYfQF5RcTY36Ff4lK2JEkNOxYdDIQ15PcmuT5Kel1eGcON0Y3PELeGgDuC8wFtucKFMb-DtBNhuYWhmW1f4hbl5yy0d7lnrKl_zURVhdBtOxH1P)]（文档源码仓库：https://github.com/space-wizards/docs[[21](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHU4nSsA0ZE6xYfQF5RcTY36Ff4lK2JEkNOxYdDIQ15PcmuT5Kel1eGcON0Y3PELeGgDuC8wFtucKFMb-DtBNhuYWhmW1f4hbl5yy0d7lnrKl_zURVhdBtOxH1P)]，其中 ECS 架构章节位于站点 /en/robust-toolbox/ecs.html 路径下[22]）
+Veloren（Rust，包含 worldsim / rtsim）：https://gitlab.com/veloren/veloren[[23](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQE5QrCyJy1ihXMURQqCFqZ4Gk06LJR68BPf4FEe0-YbAyOEwzn48GE8E_w6edB7Aevl0tEh_SHe4Tp4yEClY-fa8aWiMZ9SZhzzM12nT0kqOTs7UyF-PMvGcT-pe5DYj-wGSAIGeg%3D%3D)]
+Project Alice（C++，Victoria 2 开源重写）：https://github.com/schombert/Project-Alice[[24](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQG4kCJ2398w5rjKKF2_9qu7gSSopkRrQK85bQ3AOCbiZHyN7aD_i2ZYLYwWKAx-o_VOEgtZRTyn2swtC78phu6bgGtFf2Kqh50AUQ95UPb1YoqJgd4s1zGCzIxQoyOxTxM%3D)],[[25](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGHqwgCY8zfaQjCDIwWFOnKv_889hnDmZc2BY2EzU7OjwgB-sbSUkxS3Pr1Uq955KRnJit9lm1nbbB21Ow4z4p0X467-MD2-fQrBKcSEwgk9MIKAv8aE3Bm9nJuHoiz-TRAmOnl72Bp71-RZI19IUGdcNnoUAuuebZrL_iJRCuzMxJUtA%3D%3D)]（文档主页：https://schombert.github.io/Project-Alice/[[26](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEncZ8A6Ru0mDVidN1dXRJ9tY5bAfm90cCSS70pqkyQl51sQkaU-I95f8kGQ3XSsoQbgS9AbVAvo8yJ4n8kCDWvZCY9QilOVqyKJqESVr6p3_yHBtkbARbwiAFwLz63B8FqXW0n5S7qKKcPkAcBLroCwNT0DJ1F5afXgJoxiEfRGHlbUtO4LyHyCznsMa7Lx_hwf4juHfK9)]）
+Cataclysm: Dark Days Ahead（C++）：https://github.com/CleverRaven/Cataclysm-DDA[[27](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGFG7vvH3uEG-ESkcPrbwGWOtUZeC1Aeh_eLiG_Z5PCcY2tG1B3X28EahwuM4VH6OyW9NeYYj8w-gKKPUOwiiKvD5XvRUZO5FtnBwJYDHHgwdpjlhyQlwbtgO3bmBcr4CCdrw%3D%3D)]
+Citybound（Rust Actor 模型）：https://github.com/citybound/citybound[[28](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFn7HYD97I8Q8-z0HakV1crl1P0h7LFrYFMgXFaN9671eVyBIOkZn1KpKHQssHxn2ux0y5Ejt8dOxGLwTMUyslJQ4QRyQbG2alspmq0_ndfbHN3zG_FDK3_kmLZTQ%3D%3D)]
+四、 底层物理沙盒与人工生命演化
+The Powder Toy（C++ / SDL）：https://github.com/The-Powder-Toy/The-Powder-Toy[[29](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQH3ZBRrWFir1KDgPkcfy060z6DzrAPbnGKedbx5T20ojYfRS5w9ADbOEmESsYoOtk8bC1Ev1c1EZlMLw0JSVLfF-CtOhoPw5h4gT1gdzgeN9mcweHCQc23ETR9Ev-h8a-rLyebR1x4%3D)]
+Sandspiel（Rust + WASM + WebGL）：https://github.com/MaxBittker/sandspiel[[30](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQH0zbY0nflAgvQk03CQI9RpZ4j_tOZVup_RPNwcZL6pFbkjeYNK_BQFxXCIRks25j1ZH5-zGK6sO3RkyI-sQy3lzwE0fm4Dz1sKyMpKeNDSAPjfLFdB9IgXWAWBLps%3D)]
+sands-of-rust（GPU WebGL 块元胞自动机）：https://github.com/wg-romank/sands-of-rust[[31](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFHzB3HuIeq0i3XCn3v2nHqcWgKPF0rCbfBT5gzGsMNjjj_slOFAw-qsTXUQaFazf-7AfgSoLoy9CeDHnuEt_QuWCjIH8_22-83crJ4T-d3Hw-UkA2OsREzja-lV8szV-Q%3D)]
+Thrive（C# + Godot）：https://github.com/Revolutionary-Games/Thrive[[32](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGuJldGvfXIFd0KrNx9zMJ2XvtONRXY3Z51hbYqGA_qvmGToAdsOH2i5Zaz1aMfcUbl1JjNOM_Iwuj4VlGrNBSl8aFGybb_6HgbgzVsz0iVwz1E6oxu58Y0uFtJesbHAerBPQ%3D%3D)]
+ALIEN（C++ / CUDA + Vulkan 百万粒子人工生命）：https://github.com/chrxh/alien[[33](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEqvM-j6cSh76yVfvCEBef8urTH8a1ZvSrOi87xsq9a0Xo_pqwMIYgUCmhvpCYKglA0ularW-hPOSTszEk8K1OisO_lFP1XwV91cU7UW1QqKg%3D%3D)],[[34](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGH-oqDqdgV3JV8fBsL5rTOJ7maWLb1v-rwVZmwichLmluyr6eWhbvKTUwW1dRfHVwOV_0uyHzDtG21W9MKuEbLORiMkFtVrTqsmIJUVRLdM5s2bTo-yva67-Ix)]
+五、 世界生成、社会关系网与 LLM 前沿路线
+Azgaar's Fantasy Map Generator（JS / TS）：https://github.com/Azgaar/Fantasy-Map-Generator[[35](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFDKH14pJKpJE9jVOAz4QrSlmsLmgwxr-b1qmdKDIuVZ_5AYpYdsG3z0Z2p5WmqKBDVA19hoep8_XtqdLCo-_hJ5goKJS7L4bDE_bx66yR9Bsj2X-S-3XGjezhBrNdbK-MiU9Mc)]（在线体验：https://azgaar.github.io/Fantasy-Map-Generator/[[36](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHi_F-iS9QwthZdx3pGZcx-wER5UCNTA39ND2yFkXxNlRGCigIdS_Fam1FilrT8NAVWhVFRCNXiTJUgVMPPGJN2N11kLHafplRPiJRaFdMBsZ_8r1ZlUoA02xhdVGh6Ghk%3D)]）
+WorldEngine（Python）：https://github.com/Mindwerks/worldengine[[18](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGCtgyMXN6AFIvnSfJIR2gGJd5jdMtQjLRgwAYWvF0MjxTRrmaJgE7YLLan-r4MfPPFF1bxUhrkVbttQF_eY_gMq65_m2q4QRLbZVenvV3OaArtZCK_mnE3CIKMw07b_3Drznj4zdlcDX9h6V8IABMwr2NW-KLsI16EbQBbFPjFsJZbFZMpCmhD_rssOtxsPHO-)]
+Neighborly（Python 聚落社会模拟与涌现叙事）：https://github.com/ShiJbey/neighborly[[37](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQEhLHzYUvDlS8XGCQnqsQk_SJV9E1EKTwioafY7YI5DEnJGATgSYwIF2KlzqvjOsMe3c4qi69De799oDAnlTEv4ULooFl4lqMP4zQ_1arBFeSKCV0rbKPXzJYU%3D)]
+Cultivation World Simulator（修仙世界模拟器）：https://github.com/4thfever/cultivation-world-simulator[[38](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHoRcFUGJD9cIkjtCE-I3XE3slPl_p30ar8x8L-PjaDsolpLH6Sg0-S9cOpe3Fp96nWNGUTaRa3eWzo0-Bv-FOY6TBswEBP1wafOxps0n5tH4s1bi2iSAmx-wZ1fhaOj6Y2lZYpDbISL_2JTUw%3D)]
+Phos（AI 驱动地缘历史模拟）：https://github.com/Ant3iros/Phos[[39](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHxV18r96NKtHALlzhEjRBbzzlTKVo2EOSUHCSSbuFC4dzysTicK0XEz1bvMEov1WI0QafQe0RfDymIcheWCZN8ZyFKrLVCE8nZU5LF2E2tZ2QPK4p5wUtHo2PdEVpj3gNfxC1A0EYlSAf-OO5rdErb7-Oo-3BXaReFpSjgO3Pr_Qv8hYp4INsA1w82hc6yHHjK)]
+HaveCake/worldbox（LLM 文字上帝模拟器）：https://github.com/HaveCake/worldbox[[40](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQG8Iw-hjII-w5x3SXETtIcOHjqiNjZWtgpuxLutF4yyFzgxI1shfHBD5sC9D2Pdwsbfpg_Iqd7zUQyCUxVwVqsLFZTDJG_Z4R8XAOSSe451dd9w5vERADyv6w%3D%3D)]
+六、 《WorldBox》与《矮人要塞》本体逆向/Mod 资源
+WorldBox NeoModLoader（Mod 加载器）：https://github.com/WorldBoxOpenMods/ModLoader[[41](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQENcIPbdNcqPouleXyU-r1fBla-y-Q9l3EOcSRD5fph2f-51jBjNoVwWSiJ27Z_XndyUqCB9jzHcTOpmPYTRPQ2EP4oK0kN1LuJJU68Llk6zLjkZ1UAFzOiUs31bw-qEQ-_GDQB9rxuP9A-bM-3F-KqAZRLV89lziK4Pw%3D%3D)]
+NeoModLoader Mod 开发教程 Wiki：https://github.com/worldboxopenmods/modloader/wiki/ModTutorialHome[[42](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFiBLBJEKgzSAK48g0vddyjPI-ozj6smYAA-ppX0fBOCCY2GTlEsbQLbcnBr2l429L30ha4WEljD4QEct-F8vC1axIJYypZmG-GXdu9ScYBzi-NsiDH4uQVR6jwE7GB2Xfvx9EX)]
+worldbox-mcp（含内部类反射 API 笔记 docs/game-api-notes.md）：https://github.com/fullya99/worldbox-mcp[[43](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGzwReI8sYND_lSUa0ND9cTxeWMKpHaIuWJ_urBEA6E_hSahDJvBdAE0cNgr10UJZEfGgOVY16kDZBxuNz4pRyPQRB_W-N9FNoR9gvjSuQAHcKzuJ-Ii9h3mEztfw0%3D)],[[44](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQE700Pdv8jfyHTwFWK9CdfBeNEczfXuBKb9lWnXNk_G2AAUGnxKnAee6AWizxvfkPdmgtyYzwH4wjxtXIYmCUk817na3PK14DA1peXMQxOH6ntsyBi5lm7li4Xl0TXQ)]
+逐鹿 ZhuluRebuild（WorldBox 大型政治玩法重构 Mod）：https://github.com/ottoelysia688-beep/ZhuluRebuild-Public[[45](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQH-Q-x6vXEQSLjwIQ56fyqztVBBJ78DYL7L1qabV0Z4C01tHzxwQHJQY6I2gw0TwO0gVoHBU3nahuWQUd02mZLJ5FEIk3SW8E1DXPqSQQSC0zt1y82BIfY%3D)],[[46](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQFE00mVa9Ivuerb3g2Mv3FHZL_ca_80RB9GrrUKy2Xf1Ck9O3F2GVHkQ5fkumskHviSIWAf7-2Q0agOkn2ciVEZRwcDVCkdF58w1a2LHvChWreFTIZ-Dyps)]
+WorldBox True Multiplayer（实时联机 Mod）：https://github.com/AlizerUncaged/worldbox-true-multiplayer[[47](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHixiHtE9-7fVdl7OarQwxitmnireujkwA3NN1NZ8BCRK98tHimKqgEENK9py9gyn_ZjqTG_IjmhheY1BfB-TwGwCBMrdFx5re_09qL-Q7bsUeUez6lujikLSeZYl6g1tZmunjO0-YAmcBMtoShdT8%3D)]
+DFHack（矮人要塞内存工具集）：https://github.com/DFHack/dfhack[[48](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHGOA8oGl3q17Ennu2aMvVfPzOxDx5RwNWrInr0aNhkkFDqddWff9pb7o5f-Fe3JKosJY67LAvG_qUxqxKbQDsCPXltGaKXhHPYMbooj697Lype3pl5)]
+DF-structures（矮人要塞底层数据结构逆向定义）：https://github.com/DFHack/df-structures[[49](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQGzhomWIp5p_fd35_NIyiqb_yl_Ker7o163cYEvyE4e0NesfBwpIBZrQyu0i_z8pWfwh2HfhxLKqgV7hc9J4CvzLqh7xccqvy975b64McszOzqTDa29gvu-Vq_6iQ%3D%3D)]
+procgen_links（程序化生成与世界模拟资料合集）：https://github.com/Flokey82/procgen_links[[50](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHhYG46ImdCVdDLgxHwzInbykb9fKm5_ezag9mDz8689uza6EVb0FEfC0hMLUsAwMYd1qlk6szFXabYbFnjI4U64KfxDIunbXaiZPkS905lFNXerMkdT0ppEF9LzpbQaA%3D%3D)]

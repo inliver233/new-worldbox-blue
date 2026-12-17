@@ -1,0 +1,15 @@
+# 大型第三方源码仓库与网页抓取快照（体积巨大，不入 git；由 workspace/manifest.json 追踪）
+/repos/
+/web_refs/
+
+# 依赖与缓存
+node_modules/
+.npx/
+*.log.tmp
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# 归档看板生成物（可随时重建）
+board.html

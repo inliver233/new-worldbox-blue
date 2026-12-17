@@ -1,0 +1,15 @@
+{
+  "name": "worldsim-research-orchestrator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "世界模拟与上帝模拟开源项目集群式深度调研工程（主进程仅管理 notes/manifest/审查与融合）",
+  "scripts": {
+    "verify-agent-note-tree": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts",
+    "verify-agent-note-format": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts",
+    "verify-archived": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-archived-agent-notes.ts",
+    "verify-notes": "npm run verify-agent-note-tree && npm run verify-agent-note-format && npm run verify-archived",
+    "init-board": "npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/build-board.ts --init board.html \"世界模拟调研工程决策看板\"",
+    "clone-all": "node workspace/scripts/clone_all.mjs",
+    "stats": "node workspace/scripts/repo_stats.mjs"
+  }
+}
