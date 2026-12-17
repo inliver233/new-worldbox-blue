@@ -148,7 +148,7 @@ pub struct Table {
 
 ### 3.3 固定阶段管线与四类队列
 
-**8 阶段管线 + `Publish` I/O 子步**（〔R0:C-02/STAGE-01…08、STAGE-IO〕；不再写“9 阶段/9 步”）：
+**8 阶段管线 + `Publish` I/O 子步**（〔R0:C-02/STAGE-01…08、STAGE-IO〕；阶段数一律按 R0 口径）：
 
 | # | 阶段枚举（R0 §2.1） | 名称 | 并行 | 允许工作与写入者 | 主要输出 |
 |---|---|---|---|---|---|
@@ -261,7 +261,7 @@ pub fn step(w: &mut World, sc: &mut Scratch, rules: &Rules, cmds: &mut CommandQu
     cycles::run_due(w, sc, rules, tick);
     // Phase 8 Event：事实归档、账本、Delta 脏 ID、StateHash、压实；（I/O 子步 Publish）发布只读帧
     events::archive(w, sc, rules);
-    w.finish_tick();          // tick += 1，脏位清理，发布三缓冲句柄（Publish 为 I/O 子步，非第 9 阶段）
+    w.finish_tick();          // tick += 1，脏位清理，发布三缓冲句柄（Publish 为 I/O 子步，非模拟阶段）
 }
 ```
 
@@ -906,7 +906,7 @@ wb_headless replay --save-every 400 --resume --compare-hash
 以下条目不是“推翻裁决”，而是 R0 v0.2 生效后仍缺输入、待实测或需 R2 统一的事项（已同步 `INBOX.md`）：
 
 1. **预算口径已按 R0 v0.2 对齐，残余待同步项**：D-10 指定的唯一性能数字来源 `PERF_BUDGET.md` 已存在（v1.0；v1.1 同步 R0 v0.2 进行中）；EV-P01…P16 已入 `evidence-ledger.md` v1.1 §7.2（旧“§8”叫法作废）；GAP-P17 已由〔R0:C-04 §4.2.1〕关闭；GAP-P15（元素层 0.50 ms、2048² 2b 1.50 ms）与 GAP-P18（整机基准）待实测。需 R2 复核 13/09/11 章的 planning 0.80（0.30+0.50）、PathQueue 1.0 峰值上限与 2b 0.50 纳入 2a+2b。
-2. **8 阶段 / 9 行旧预算的统一**：〔R0:C-02/STAGE〕已把 8 阶段 + `Publish` I/O 子步定为唯一口径，旧 PB §3.3/草案 13 §1.4 九行（含 planning 1.00、commit 0.60 等）deprecated；本册已改写，建议蓝图 02/13 在 R2 同步删除 9 阶段表述与旧数字。
+2. **8 阶段与旧九行预算的统一**：〔R0:C-02/STAGE〕已把 8 阶段 + `Publish` I/O 子步定为唯一口径，旧 PB §3.3/草案 13 §1.4 九行（含 planning 1.00、commit 0.60 等）deprecated；本册已改写，建议蓝图 02/13 在 R2 同步删除旧阶段表述与旧数字。
 3. **草案 02 §2 依赖箭头与 R0 §3.1 冲突（文档级）**：草案旧箭头暗示 `wb_render→wb_save→wb_sim`；〔R0:C-03/CRATE-*〕已冻结 13 active + reserved `wb_script`、无 `wb_engine/wb_replay/wb_testkit`、`wb_save` 不依赖 `wb_sim` 实现（经 `SaveSectionProvider`）；建议 R1/R2 同步修订草案 02 §2，并在 09/13 章同步 `wb_save` 依赖。
 4. **积分推进的等价性尚无实测**：〔R0:C-04/GATE-04〕/D12-08 要求“积分补结==逐步精算”，但 `prototype-results` 仅证脏块跳过/并行/全量逐字节一致（EV-P16）。在等价测试（含 D9 镜头/热块不变性、补结误差界入档）通过前，建议默认档先只启用“脏块跳过 + 分频”，积分层 P2 再开；需主进程确认“默认档是否允许先关积分”。
 5. **实测数字的环境条件不可复现**：`prototype-results` 的测试机有约 50% 背景负载且 run2 出现尖峰，若干项标 `[波动]`；render-demo 为离屏无呈现/非 Bevy（另含 Bevy 对照）。在空闲机按草案 13 §12 复测并形成基线 JSON 之前，表 M-01…M-10 与 render-demo 数字只能作量级判断（`[原型未迁移]`），不能作为验收阈值。

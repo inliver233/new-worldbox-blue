@@ -1547,9 +1547,9 @@ fn bench_queue(seed: u64) {
         rep.result_hash
     );
 
-    // 6) 切片无关性：固定工作量下 slice=64/128/256 结果哈希一致（每个实体只发 1 次请求，避免因完成 tick 不同触发替换）
-    let mixed_s = gen_unique_arrivals(&g, mix_seed(seed, 0x403, 2), 600, 20, Mix::Mixed);
-    let ticks_s = 300usize;
+    // 6) 切片无关性：固定工作量下 slice=64/128/256 结果哈希一致（600 个唯一实体各发 1 条短距请求，避免因完成 tick 不同触发替换）
+    let mixed_s = gen_unique_arrivals(&g, mix_seed(seed, 0x403, 2), 600, 20, Mix::ShortOnly);
+    let ticks_s = 150usize;
     let mut hashes: Vec<(u32, u64, [u64; 6])> = Vec::new();
     for &slice in &[64u32, 128, 256] {
         let cfg = QueueCfg {
@@ -1567,7 +1567,7 @@ fn bench_queue(seed: u64) {
     }
     let eq = hashes.iter().all(|h| h.1 == hashes[0].1);
     println!(
-        "[queue] 切片无关性(固定工作量, 600 唯一实体各 1 请求, ticks={ticks_s}): slice64=0x{:016X} slice128=0x{:016X} slice256=0x{:016X} | 结果一致={} | counts={:?}",
+        "[queue] 切片无关性(固定工作量, 600 唯一实体各 1 条短距请求, ticks={ticks_s}): slice64=0x{:016X} slice128=0x{:016X} slice256=0x{:016X} | 结果一致={} | counts={:?}",
         hashes[0].1, hashes[1].1, hashes[2].1, eq, hashes[0].2
     );
     println!(

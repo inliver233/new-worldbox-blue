@@ -347,6 +347,12 @@ impl WeatherSim {
 
         // ---- A) 全局态推进 / 缓动 / 风 / 雷击倒计时 / 自然生成 ----
         self.advance_global(tick, tiles);
+        if let (Some(t0v), Some(t)) = (t0, tm.as_deref_mut()) {
+            t.global_ms = t0v.elapsed().as_secs_f64() * 1e3;
+        }
+        if timed {
+            t0 = Some(Instant::now());
+        }
 
         // ---- B) 老化/到期 + 每 8 tick 平流 + 覆盖块重建 ----
         let mut changed = self.age_and_expire();

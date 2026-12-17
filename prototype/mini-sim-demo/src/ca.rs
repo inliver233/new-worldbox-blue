@@ -436,7 +436,6 @@ mod tests {
             }
         }
         let (x, y) = site.expect("需要一块有燃料的陆地");
-        let key = w.cell_key(x, y);
         {
             let c = w.cell_mut(x, y);
             c.set_fire(1);
@@ -540,7 +539,6 @@ mod tests {
         let occ = vec![0i32; w.width * w.height];
         let seed = WorldSeed(135);
         let mut b = CountBudget::new(1_000_000);
-        let mut c = CaCounters::default();
         let total_water_before: u64 = w
             .chunks
             .iter()
@@ -552,7 +550,6 @@ mod tests {
             let mut ct = CaCounters::default();
             run_water(&mut w, seed, t, &occ, &mut b, &mut ct);
             moved_total += ct.water_cells_moved;
-            c.water_cells_moved += ct.water_cells_moved;
         }
         let total_water_after: u64 = w
             .chunks

@@ -828,25 +828,30 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 ## 9. 性能预算、基准与测试验收
 
-### 9.1 各档总预算与阶段分解（草案 13 口径 + 本册补充）
+### 9.1 各档总预算与阶段分解（唯一权威：〔R0:C-04/TIER-01…04、C-04/STG-1…STG-SUM、R0-DEC-09〕）
 
-| 档 | 地图 | 具名/抽象人口（草案 13） | 单步 P95 / P99 | 1× 帧（独显） | 稳态内存 | 冷启动 | 存档峰值/大小 |
-|---|---|---|---:|---|---:|---:|---|
-| 小 | 512² | 500 / 5,000 | ≤2 / ≤4 ms | ≥60 FPS | ≤192 MiB | ≤1 s | ≤256 MiB / ≤2 MiB |
-| 默认 | 1024² | 2,000 / 20,000 | ≤4 / ≤8 ms | ≥60 FPS | ≤512 MiB | ≤3 s | ≤1 GiB / ≤8 MiB |
-| 大 | 2048² | 8,000 / 80,000 | ≤8 / ≤16 ms | ≥60 FPS | ≤1 GiB | ≤8 s | ≤2 GiB / ≤32 MiB |
-| 压力 | 2048² | 20,000 / 200,000 | ≤12 ms（尽力）/ ≤24 ms | ≥60 FPS | ≤2 GiB | ≤15 s | ≤4 GiB / ≤64 MiB |
+| 档 | 地图 | 具名个体 / 统计群体（单位）（压力档为抽象人口） | 单步 P95 / P99 | 1× 帧（独显） | 稳态内存上限 | 存档大小上限 |
+|---|---|---|---:|---|---:|---:|
+| 小 | 512² | ≤500 具名 / 5,000 统计群体 | ≤2 / ≤4 ms | ≥60 FPS | ≤192 MiB | ≤2 MiB |
+| 默认 | 1024² | ≤2,000 具名 / 20,000 统计群体 | ≤4 / ≤8 ms | ≥60 FPS | ≤512 MiB | ≤8 MiB |
+| 大 | 2048² | ≤8,000 具名 / 80,000 统计群体 | ≤8 / ≤16 ms | ≥60 FPS | ≤1 GiB | ≤32 MiB |
+| 压力 | 2048² | ≤20,000 具名 / 200,000 **抽象人口**（仅本档，HUD 显式标注） | ≤12 ms（尽力）/ ≤24 ms | ≥60 FPS | ≤2 GiB | ≤64 MiB |
 
-> 以上为草案 13 §1.3 目标值（`[目标值]`），非实测；人口档由 M13 定稿。**本册关注的环境/物理切片**：1024² 默认档整步 P95 4 ms 中，草案 13 §1.4 给 `environment` 0.30 ms（火、水、气候、植被，只算活跃块 + 远区积分），没有单列“网格物理”。蓝图研究建议拆 `2a climate/fire/veg = 0.30 ms` + `2b grid_physics = 0.5–0.6 ms`，总单步 4→4.5 ms 或从 `planning/perception` 各借 0.25 ms；专题 03 §P8 给“活跃元素块 ≤64、非空率 ≤20% → 约 0.4 ms（位图）～1.1–3.3 ms（不做位图）”的估算。**本册判断**：若 `2b` 预算 0.5 ms，必须同时满足“活跃元素块 ≤64 + `present` 位图 + 不跑全图空气场 + 静止格跳过”，否则应把 2a 中火/水/气候压到更低或以“超预算按块轮转（欠账）”降级；最终由 13 章 owner 裁决（§11 开放项 3）。**原型对照** `【原型实测·开发机】`（EV-P01/P02）：1024² 全图简单 CA 1.79 ms 已占 4 ms 的 44.8%；2048² 7.74 ms 占 8 ms 的 96.8%——这是“全图精算不可行、必须活跃块精算 + 远区积分”的实测依据（`[波动]` 项已标注，约 50% 背景负载，需空闲机复测）。PERF_BUDGET §3.3 同表列出 2b grid_physics 为“待 R1 裁决”阶段，§5 GAP-P15 记录气候粗格与元素层均 `[待实测]`。
+> 以上为 〔R0:C-04/TIER-01…04、GATE-09/10/11〕 设计冻结值，非实测（`[待实测 GAP-P18]`）；默认档 20,000 是**统计群体（单位）**，不是“抽象乡民”；仅压力档 200,000 称“抽象人口”（〔R0:C-04/TIER-04〕）。**本册关注的环境/物理切片（〔R0:C-04/§4.2、§4.2.1、§4.2.2；R0-DEC-09〕）**：1024² 单步上限 4.00 ms（P95）/8 ms（P99），**常规负载 2.32 ms / 峰值负载 4.00 ms**。阶段 2 = 2a 环境（火/水/天气/灾害/气候/积分/风场）**常规 0.30 / 峰值 0.60 ms** ＋ 2b 元素与粗格场（`grid_physics`）**常规 0.25 / 峰值 0.50 ms**，合计 **常规 0.55 / 峰值 1.10 ms**——2b 的 0.50 ms 已纳入 2a+2b，不再单列追加（旧 PB §3.3 的 `environment 0.30 + 2b 0.5–0.6 → 4.5–4.6 ms` 与 9 行阶段表 **deprecated**）。Planning 峰值 0.80 ms = 4u 0.30 + 4p 0.50（常规 0.50 = 0.20 + 0.30），PathQueue 1.0 ms/tick P95 为**峰值上限/硬守卫**、常规 0.2–0.4 ms 摊销，超出走节流/分帧/`path_backlog`（`C-04/DEG-03/04`，GAP-P17 已关闭）。CA 全图扫描最坏 1.79 ms（EV-P01；2048² 7.74 ms，EV-P02）**禁止作为常态**；常规活跃块 0.3–0.6 ms（EV-P03 动态 0.408 ms、笔刷 0.080 ms；EV-P05 8T 全图 0.404 ms）；2b 内部分配建议 `ELEM` 0.40–0.50 ms、`AIR+HEAT` ≤0.10 ms（`C-04/ENV-04`，`[推算，待实测 GAP-P15]`）。`[波动]` 项已标注，约 50% 背景负载，需空闲机复测。
 
-**阶段预算接口（本册相关切片，P95，1024² 默认档）**：
+**8 阶段单步预算（1024² 默认档；〔R0:C-04/STG-1…8、STG-PUB、STG-SUM〕）**：
 
-| 阶段 | 预算 | 本册职责 | 确定性预算（固定工作量） |
+| 阶段 | 常规 / 峰值（ms） | 本册职责 | 确定性预算（固定工作量） |
 |---|---:|---|---|
-| 1 `apply_commands` | 0.05 ms | 编辑命令/神力/`EditCmd` 入队与去重 | 按命令条数上限 |
-| 2a `climate/fire/veg` | 0.30 ms | `Burns`、火蔓延、植被再生、季节/冰态（仅活跃块） | `active_chunks` 固定上限（如 256 块/阶段） |
-| 2b `grid_physics`（新增，待批准） | 0.5–0.6 ms | 元素层 CA + 粗格场（Phase 2） | `elem_blocks=64, elem_cells=65_536, field_cells=16_384`（可调，入 `data_hash`） |
-| 7 `cycles`（本册相关：生态慢层） | 0.40 ms（与家庭/聚落/政权共用） | 每 10/100/400 tick 的植被/恢复/群系/账本 | 到期组按相位分组存储；周期入表 |
+| 1 `Phase::Command` | 0.02 / 0.05 | 编辑命令/神力/`EditCmd` 入队去重；时间轮 `pop_due` | 按命令条数上限；时间轮 4096 桶（`C-02/WHEEL-01`） |
+| 2 `Phase::Environment`（2a+2b） | 0.55 / 1.10（2a 0.30/0.60；2b 0.25/0.50） | 2a：`Burns`/火/水/天气/气候/植被/积分/`WIND`；2b：`ELEM`/`AIR`/`HEAT` 元素层与粗格场 | `active_chunks` 上限（`C-04/DEG-01`：>10% 或 2a>0.60 ms 触发）；`elem_active_cells ≤64k`、粗格活跃单元 ≤16k（`C-04/ENV-02`）；超限轮转 `elem_backlog` |
+| 3 `Phase::Perception` | 0.40 / 0.70 | （不属本册；调用 `WorldView::tile/in_rect` 只读） | 每 tick 查询 ≤1,500 次（`C-04/DEG-06`） |
+| 4 `Phase::Planning` | 0.50 / 0.80（4u 0.20/0.30；4p 0.30/0.50） | （不属本册） | PathQueue 1.0 ms 峰值上限/硬守卫；`MAX_PENDING_REQUESTS=4096`、单片 64 扩展 |
+| 5 `Phase::Adjudicate` | 0.15 / 0.25 | （不属本册；元素/桥接冲突走 `OrderKey`） | 稳定全序 `(tick, phase, priority, id)` |
+| 6 `Phase::Move` | 0.25 / 0.40 | （不属本册；`DeferredOps` 回收暖层/元素块） | 只对具名/可见个体逐格移动；回收在阶段 8 前落定 |
+| 7 `Phase::Cycle` | 0.20 / 0.30 | 生态慢层：`ECOLOGY`(4)/`VEGETATION`(10)/`GRAZE`(10)/`SEASON`(100)/`YEAR_LEDGER`(400) | 到期组按 `(period, phase)` 分组存储（EV-P15）；周期入 `freq.ron`/`data_hash` |
+| 8 `Phase::Event`（+`Publish` I/O 子步） | 0.10 / 0.15（+ `Publish` 0.15 / 0.25） | 段 18/10 地形与元素层编码、`HASH`（50 tick）、`world_hash`、`FrameDelta` | 每 50 tick 哈希；`Publish` 只发脏 ID |
+| **合计** | **常规 2.32 / 峰值 4.00** | | 阶段 P95 之和可短时 >4.0 ms；同 tick 同时达峰按 `C-04/DEG-07` 降级分帧 |
 
 ### 9.2 基准命令与目标（`wb_headless bench-*`，初始值 `[待实测]`）
 
@@ -854,8 +859,8 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 |---|---|---|
 | `bench-gen` | 512/1024/2048 × 1/8 线程 × 5 次 | 1024² 串行 ≤300 ms、8 线程 ≤100 ms；输出 `GenStats.ms_by_step` |
 | `bench-gen-steps` | 1024² 每步耗时 | 与 §3.1 预算偏差 ≤50%（记录，不硬卡） |
-| `bench-step` | 1024² 2,000 具名 + 2 万抽象，1×/25× | 单步 P95 ≤4 ms，其中 grid physics ≤0.6 ms |
-| `bench-elem` | 1024² 活跃元素 64k + 粗格场 16k | P95 ≤0.6 ms；`elem_backlog == 0` |
+| `bench-step` | 1024² 2,000 具名 + 20,000 统计群体，1×/25× | 单步常规 ≤2.32 ms / 峰值 P95 ≤4.00 ms（`C-04/STG-SUM`）；其中 2b ≤0.50 ms（峰值） |
+| `bench-elem` | 1024² 活跃元素 64k + 粗格场 16k | P95 ≤0.50 ms（2b 峰值）；`elem_backlog == 0`（`C-04/ENV-02/03`、`C-04/DEG-02`） |
 | `bench-elem-2048` | 2048² 128k + 32k | P95 ≤1.5 ms |
 | `bench-rehydro` | 堵 Trunk 河（1024²） | 同步 ≤2 ms（半径 24）；分帧 ≤20 tick 完成 |
 | `bench-sweep` | 1024² 全图 sweep / 编辑单行 | ≤8 ms / ≤0.05 ms |
@@ -868,13 +873,13 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 | 编号 | 测试 | 断言 |
 |---|---|---|
-| T-WG-01 | 注册表尺寸 | `size_of::<CellFields>() == 16`；Hot 字节和 = 16；无重复字段名；owner 合法 |
-| T-WG-02 | 同种子跨线程哈希 | 1024² × 4 style × 种子 {0,111,3271}，`--threads 1` vs 8：`content_hash` 相同、`GenStats` 逐字段相同 |
+| T-WG-01 | 注册表尺寸与偏移 | `size_of::<TerrainBase>() == 16`、`align_of == 4`；`offset_of!` 依次为 `biome 0, resource 1, elev 2, water 4, moist 5, temp 6, veg 7, tree 8, flags 9, flow_dir 10, state 11, owner 12`；`ChunkHot` 16 KiB/块；`size_of::<ElemChunk>() == 4096`（〔R0:C-01/INV-01/02/07〕） |
+| T-WG-02 | 同种子跨线程哈希 | 1024² × 4 style × 种子 {0,111,3271}，`--threads 1` vs 8：`content_hash` 相同、`GenStats` 逐字段相同（L1 门禁子项，〔R0:C-04/GATE-03〕） |
 | T-WG-03 | 生成金值 | 1024² Watershed seed 3271：`content_hash`、`land_cells`、`river_cells`、`biome_cells` 入仓对比 |
 | T-WG-04 | 河流连通/无环 | 每 style × 3 种子：沿 `flow_dir` 高 3 位 ≤n 步到海或 `LAKE_OUTLET`，无环 |
 | T-WG-05 | 无孤立积水 | 每个 `water>0` 格连通海或属湖/塘且有出口 |
 | T-WG-06 | `flow_dir` 等级与 `RiverClass` | `T=1833` 时 flux 边界映射正确；`flux_est` 与 `1<<level` 一致 |
-| T-WG-07 | 生境计数 | 26 条规则 = 16 陆地 + 10 水体/冰；每 `BiomeId` ≥1 条可达；`biome_cells` 求和 = n |
+| T-WG-07 | 生境计数与遮蔽报告 | 26 条规则 = 16 陆地 + 10 水体/冰；首位 `priority=0` 无条件兜底；每 `BiomeId` ≥1 条可达、无“命中但最终覆盖率 0”的永不可达；`biome_cells` 求和 = n |
 | T-WG-08 | 陆地占比 | 4 style × 5 种子与 `land_target` 偏差 ≤3% |
 | T-WG-09 | 雨影形成/拆山 | 抬 20 格山脊：东坡 `moist ≤ 西坡 −40`；拆后 ±1 回原值，`shadow` 归 0 |
 | T-WG-10 | 雨影编辑局部性 | 山脊拆 3 格缺口只影响缺口及下风带；扫描行数 ≤3，收敛步数 ≤W |
@@ -895,7 +900,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 | T-WG-25 | 存档往返 | 含元素/暖层/气候网格：读档 `world_hash` 相同；`AirField` 重建一致 |
 | T-WG-26 | 分频注册表 | 周期与 §6.5 一致；改周期入 `data_hash` |
 
-**CI 门禁**：`cargo test -p wb_world`（T-WG-01…17）+ `wb_sim`（18–24）+ `wb_save`（25）；`bench-gen --size 1024 --threads 1,8` 超预算失败；`content_hash` 金值（改算法必须升 `gen_version` 并在 PR 说明）；`world_hash` 跨线程/跨块序一致；数据 lint（`biomes.ron/gridphysics.ron/reactions.ron/elements.ron` 的 `validate()`：ID 合法、概率 ≤1000、无永动环、优先级唯一、兜底存在、每个群系可达、`degrade_to` 无环）；无头场景回归 `gen / rehydro / elem-fire / elem-water-lava / climate-season`（种子 + 命令序列 + 期望 JSON）；D9 相机/活跃块不变性测试（全图常热 vs 默认热块 + 相机来回移动，同 tick `world_hash` 相同——D12-08）。
+**CI 门禁（对齐〔R0:C-04/GATE-01…15〕）**：`cargo test -p wb_world`（T-WG-01…17 + `GATE-01` 编译期偏移断言）+ `wb_sim`（18–24）+ `wb_save`（25，`GATE-05` 存读往返）；`bench-gen --size 1024 --threads 1,8` 超预算失败；`content_hash` 金值（改算法必须升 `gen_version` 并在 PR 说明）；`world_hash` 跨线程/跨块序一致（`GATE-03/04`）；`GATE-06` 哈希范围（含元素层持久部分、不含 `shadow`/`narrative_log`）；`GATE-14` 裁决无浮点/无 `HashMap` 迭代序；数据 lint（`biomes.ron/gridphysics.ron/reactions.ron/elements.ron` 的 `validate()`：`priority` 唯一且升序、首位 `priority=0` 无条件兜底、**后者覆盖**语义测试（构造“先命中后被覆盖”用例）、遮蔽报告、ID 合法、概率 ≤1000、无永动环、`degrade_to` 无环）；无头场景回归 `gen / rehydro / elem-fire / elem-water-lava / climate-season`（种子 + 命令序列 + 期望 JSON）；D9 相机/活跃块不变性测试（全图常热 vs 默认热块 + 相机来回移动，同 tick `world_hash` 相同——D12-08）。
 
 ### 9.4 回归种子与版本
 

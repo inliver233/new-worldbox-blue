@@ -55,11 +55,12 @@
       "id": "06",
       "slug": "06-data-save-modding-reverse-engineering",
       "file": "synthesis/volumes/06-data-save-modding-reverse-engineering.md",
-      "status": "revising-r0v02",
+      "status": "revised-r0v02",
       "agent": "ac98510d88c8554b0",
       "started_at": "2026-12-17T10:37:18.113Z",
       "finished_at": "2026-12-17T10:52:16.824Z",
-      "review_round1": "synthesis/qa/volumes-review-round1.md"
+      "review_round1": "synthesis/qa/volumes-review-round1.md",
+      "words": 21940
     },
     {
       "id": "07",

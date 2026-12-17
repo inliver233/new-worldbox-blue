@@ -134,4 +134,259 @@
   写入段 14 facts 且标 #[mp_checksum_excluded]（不进 world_hash，进 file_hash；D-23-15）。
 ```
 
-<!-- FN2 -->
+---
+
+## D. 补丁操作样例（8 类 `PatchOp` + 继承 + interactions + 来源）
+
+> 以下 RON 为 schema 示意（字段命名以 `wb_data`/20 章最终 schema 为准；RON 启用 `implicit_some`；数值为示意，不发明种子/阈值）。顺序规则：外层 `load_order`（拓扑层 → `mod_id` 字典序）→ 文件路径字典序 → 文件内声明序；`interactions/*.ron` 恒在全部 Mod 的 `patches/*.ron` 之后应用。每步记录 `FieldOrigin { mod_id, file, op_kind, ordinal }`。
+
+### D.1 继承（单父默认 / 多父显式 last-wins / abstract / 延迟）
+
+```ron
+// content/species/snow_wolf.ron（Mod: alice.more_beasts）
+Species(
+    id: "alice.more_beasts:snow_wolf",
+    inherit: ["base:species/wolf", "alice.more_beasts:archetype/pack_hunter"], // 后者覆盖前者
+    abstract: false,
+    name_key: "species.alice.more_beasts.snow_wolf.name",
+    tags: ["pack_hunter", "cold_adapted"],       // 列表整体替换（不是合并）
+    art: ( palette_series: "snow", … ),
+)
+
+// content/species/_abstract.ron（模板/抽象原型：不可实例化，UI 不枚举）
+Species(id: "alice.more_beasts:archetype/pack_hunter", abstract: true, tags: ["pack_hunter"], …)
+
+// 前向引用/延迟：子定义出现在父之前仍可解析
+Species(id: "alice.more_beasts:ice_bear", inherit: "alice.more_beasts:archetype/pack_hunter", …)
+```
+
+语义要点：① 多父按声明顺序合并、后者覆盖前者；② 列表字段整体替换，要追加必须写 `Append`；③ `abstract: true` 不可实例化；④ 未知基进 `deferred` 队列，最多重试 N 轮到稳定或判环；⑤ 父/子同字段冲突不报错（last-wins）但记 `FieldOrigin`；环 → 报环路径。
+
+### D.2 `PatchList` 与 8 类操作
+
+```ron
+// patches/*.ron（每个文件一个有序 PatchList）
+PatchList(
+    version: 1,
+    ops: [
+        // 1) Replace：整字段替换（含数组；默认禁跨类型）
+        Replace(target: "base:species/wolf", path: "diet", value: [Prey("boar"), Prey("deer")]),
+
+        // 2) Merge：结构字段递归合并（同名字段后者胜；字段必须存在于目标 schema）
+        Merge(target: "base:species/wolf", fields: ( moves: ( walk: 1600 ), speed_q: 1800 )),
+
+        // 3) Append / Prepend：数组尾/头追加（按主键 id 或全等去重；标量报错）
+        Append(target: "base:species/wolf", path: "tags", value: ["pack_hunter"]),
+        Prepend(target: "base:species/wolf", path: "tags", value: ["canid"]),
+
+        // 4) Remove：删除数组中匹配项（match 按主键/全等）；RemoveList 清整表
+        Remove(target: "base:species/wolf", path: "relations", match: ( kind: "FearIfArmed" )),
+        RemoveList(target: "base:species/wolf", path: "relations", when_kind: "FearIfArmed"),
+
+        // 5) Relative：数值相对修改，固定顺序 (base + add) * mul
+        Relative(target: "base:species/wolf", fields: (
+            moves: ( walk: ( add: 0, mul: 1200 ) ),      // ×1.2（Q12 示意）
+            body:  ( mass_kg: ( add: 5, mul: 1000 ) ),   // (m + 5) × 1.0
+        )),
+
+        // 6) When：条件补丁（加载期求值；结果进 data_hash）
+        When(
+            cond: HasMod("bob.seasons"),
+            then: Box(Merge(target: "base:species/wolf", fields: ( moves: ( walk: 1700 ) ))),
+        ),
+        When(
+            cond: GameVersion("^0.1"),
+            then: Box(Append(target: "base:species/wolf", path: "tags", value: ["core_0_1"])),
+        ),
+
+        // 7) New：新增定义（顶级 `Species(...)` / `Item(...)` 等；命名空间强制 mod_id:local）
+        //    —— 不作为 PatchOp 出现，由 content/ 下的顶级定义完成；此处仅示意目标 ID 形态
+        // New(target: "alice.more_beasts:snow_wolf", …)
+
+        // 8) Replace + convert（仅显式允许时做类型转换；默认禁止）
+        // Replace(target: "base:biomes/tundra", path: "color", value: "#e8f4ff", convert: true)
+    ],
+)
+```
+
+`When` 条件集合（闭集）：`HasMod(ModId)`、`CapabilityExists(CapabilityId)`、`FieldEq(path, value)`、`GameVersion(RangeExpr)`。`When` 的嵌套用 `Box` 表示递归。
+
+### D.3 `interactions/*.ron`（跨 Mod 交互补丁，最后应用）
+
+```ron
+// mods/carol.biome_bridge/interactions/bob_seasons_wolf.ron
+PatchList(
+    version: 1,
+    ops: [
+        // 仅当 bob.seasons 存在时，给 alice 的 wolf 增加冬季行为标签
+        When(
+            cond: All([HasMod("bob.seasons"), HasMod("alice.more_beasts")]),
+            then: Box(Append(target: "alice.more_beasts:snow_wolf", path: "tags", value: ["winter_coat"])),
+        ),
+    ],
+)
+```
+
+执行顺序：所有 Mod 的 `patches/*.ron` → 所有 Mod 的 `interactions/*.ron`（同层内仍按 `load_order` → 路径 → 声明序）。因此交互补丁恒为最后写者，不依赖 Mod 排序。
+
+### D.4 来源追踪示例（`origin_of`）
+
+| 字段最终值 | 来源链（按应用顺序） | `origin_of("species","base:species/wolf","moves.walk")` 返回 |
+|---|---|---|
+| 1700 | `base` 1200 → `alice.more_beasts/patches/wolf_fix.ron` `Merge(walk=1600)` → `Relative(×1200)` 得 1920? 否——注意顺序：Merge 在前、Relative 在后，故 1600×1.2=1920，再被 `When(HasMod bob.seasons)` 的 Merge(1700) 覆盖 | 最后写者：`{ mod_id: "alice.more_beasts", file: "patches/wolf_fix.ron", op_kind: Merge, ordinal: 3 }`（本例示意；实际值以应用顺序计算） |
+
+> 说明：上表示意“后写者胜 + 来源可查”；实际数值须由 `wb_data` 的定点规则计算，不在文档中写死。
+
+---
+
+## E. `net-loopback`、desync 注入与协议时序（用例全表）
+
+### E.1 `wb_headless net-loopback` 夹具（进程内双实例）
+
+```sh
+cargo run -p wb_headless -- net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt
+# 可选：--record rec/mp.nwrp  --verify  --inject delay=0..300ms,reorder --inject desync=peer1@tick=5000
+#       --cutover-at 4000（在指定 tick 触发失步端快照 cut-over） --hash-every 50
+```
+
+- **Harness 设计**：同一进程内跑 `peers` 个 `wb_sim::World` 实例（同 seed/data_hash/rule_hash）+ 一个进程内 `Transport`（`Lane::{Control, Snapshot, State}` 内存队列）；排序者逻辑跑在 host 实例侧；所有 `NetMsg` 编码为 `WBN1` 字节后再解码（不走 JSON 旁路）。
+- **命令脚本格式**（文本，每行一条；与 12 §10.1 命令一致）：`<tick> <peer> <op>`，例如：
+  ```text
+  100 peer0 Power(id=rain, x=512, y=512, radius=20, strength=500)
+  200 peer1 Power(id=fire, x=520, y=510, radius=8, strength=300)
+  2000 * Pause
+  2010 * Speed(2)
+  2050 * Step(1)
+  4000 peer0 ResyncRequest
+  ```
+- **注入器**：`--inject delay=<min>..<max>ms`（对 Control lane 消息随机延迟）、`--inject reorder`（可控乱序）、`--inject desync=peerN@tick=T`（在指定 peer 的模拟状态改一个计数/替换一个 RNG 调用，制造分叉）、`--inject kill=peerN@tick=T,down=5s`（断线/重连）、`--inject badbytes=...`（越界/超大/重复 chunk）、`--inject mixed_mods=...`（内容握手差异）。
+- **断言接口**：每 50 tick 比对各端 `world_hash`/`PartsHash`；与单机同 seed+脚本的 `wb_headless replay` 哈希比对；比对结束时 `Ack` 计数、`.wbd` 文件存在性、`Resync` 次数（应仅失步端 1 次、其他端 0 次）。
+
+### E.2 协议时序（cut-over，含错误分支）
+
+```text
+client                                         host(sequencer)
+  |-- Hello{proto=1, content_hash, rule_hash, mods, player} ----------->|
+  |<-- Reject{ContentMismatch{missing,extra,hash_diff}} ----------------|  （分支 A：握手不一致 → 不进世界）
+  |<-- Welcome{peer, role, epoch=E, tick=T, world_hash, command_delay=2, hash_every=50} --|
+  |    （此时 client 进入 Synced 之前的等待态；若 host 已在跑，直接触发快照）
+  |<-- SnapshotBegin{tid=7, epoch=E, tick=T, seq=S, total_bytes, blake3, chunk_count=K} --|  （Lane::Control）
+  |<-- SnapshotChunk{tid=7, idx=0..K-1} ----------------------------------------------|  （Lane::Snapshot，≤2/tick）
+  |    host 期间照常广播 CommandBatch{head.epoch=E, commit_tick>T, …} -----------------|
+  |       client: awaiting_snapshot=true → 只 push 进 buffer（≤50,000 条 / 120 s）
+  |<-- SnapshotEnd{tid=7} --------------------------------------------------------------|
+  |    client: 校验 total_bytes ≤ net.snapshot_max_bytes、chunk_count 一致、blake3 一致
+  |            → wb_save::load（九步）到临时 World → 全部通过才 mem::swap（失败：不 swap，发 ResyncRequest）
+  |-- Ack{tid=7, tick=T, seq=S} -------------------------------------------------->|
+  |    client: 按 commit_tick 顺序重放 buffer（丢弃 ≤T；seq 必须连续）；host 开始把该 peer 纳入哈希报告
+  |<-- HashReport{tick=T+50, world_hash, parts} ----------------------------------|
+  |    client: 首次比对一致 → Synced
+```
+
+```text
+错误分支：
+  (a) 快照期间 buffer 溢出（>50,000 条或 >120 s）：client 丢弃旧 buffer，发 ResyncRequest，重新 Begin。
+  (b) SnapshotEnd 的 blake3 不符 / chunk idx 越界或重复：client 丢弃整次传输，发 ResyncRequest（不写临时 World）。
+  (c) 读档失败（LoadError）：client 不 swap、保留原世界与原档，发 ResyncRequest；坏档进 saves/quarantine/。
+  (d) 重放后首个哈希仍不一致：进入 Desynced，落 .wbd，再 ResyncRequest（防止无限循环：max 3 次后 Bye/人工处理）。
+  (e) 收到 epoch != local.epoch：丢弃该消息（Epoch 门控）；旧 epoch 的 CommandBatch/Intent 不改世界。
+```
+
+**cut-over 状态机（客户端）**：
+
+```text
+Idle ──Welcome──▶ AwaitSnapshot{tid} ──SnapshotEnd+校验+九步+swap──▶ Replaying{tid} ──buffer 清空+首次哈希一致──▶ Synced
+                     │ 失败/溢出/超时                                               │ 重放后哈希仍不符
+                     ▼                                                              ▼
+              RequestResync（回 AwaitSnapshot）                               Desynced ──ResyncRequest──▶ AwaitSnapshot
+```
+
+### E.3 `.wbd` 证据包目录（消费 12 §10.3，本章加联机字段）
+
+```text
+saves/desync/desync-<world_id>-<tick>.zip
+  meta.json            # world_id, seed, rule_hash, content_hash, build_hash, tick, phase, part, entity,
+                       # a_hash, b_hash, proto, epoch, local_peer, seq, host_peer, net_hash_every
+  a.state / b.state    # wb_save 格式（全量或分歧实体邻域，按开关）
+  sync_ring.jsonl      # 最近 64 tick：(tick, cmd_seqs[], fact_digest)
+  commands.bin         # 两 tick 间 CommandBatch 原文（WBN1 编码）
+  hash_reports.jsonl   # 收到的 HashReport/HashMismatch 序列
+  perf.json            # 各 phase/钩子/快照传输计时（仅诊断）
+```
+
+离线复现：`wb_headless replay --verify <file>.nwrp --diff`（单机 NWRP）或 `wb_headless replay --compare a.state b.state`（双状态对拍）；`.wbd` 中 `commands.bin` 可转为 `ReplayFile` 记录喂入 `verify_replay`（12 §10.2）。
+
+### E.4 网络测试全表 `MP-T01…MP-T24`（前提/步骤/断言/自动化）
+
+| ID | 类 | 前提/步骤 | 断言 | 自动化命令（示意） | CI(P2) |
+|---|---|---|---|---|---|
+| MP-T01 | 正 | `net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt`（脚本含 Power/Pause/Speed/Step） | 两端每 50 tick `world_hash` 相同；与 `wb_headless replay --seed 3271 --ticks 10000`（同脚本转 NWRP）最终哈希相同；`net_two_instance_equal` | `wb_headless net-loopback …` + `replay --verify` | 是 |
+| MP-T02 | 正 | `--inject delay=0..300ms,reorder` 跑 10,000 tick | 排序后命令序列一致（按 `(commit_tick, issuer_rank, client_seq, kind_tag)`）；无重复执行；最终哈希一致 | 同上 | 否 |
+| MP-T03 | 正 | 运行至 3000 tick 时 `--inject kill=peer1@3000,down=5s` 再重连 | 重连走 cut-over + 缓冲重放；从 `snap.tick` 起哈希一致；无重复/丢失命令；`Ack` 后纳入哈希报告 | 同上 | 是 |
+| MP-T04 | 边界 | `--peers 2 --world 1024 --persons 2000`，世界跑 10,000 tick 并铺 5,000 物品后 `--join-at 10000 peer1` | 九步全过；`Ack` 后纳入哈希报告；加入耗时 <10 s @10 MiB LAN `[待验证]`；记录 `snapshot_bytes`/`snapshot_ms` | 同上 | 否 |
+| MP-T05 | 边界 | 快照传输期间持续 `Power`/`Pause`/`Speed`（脚本在 `SnapshotBegin` tick 后注入） | 无丢失/乱序；`commit_tick <= snap.tick` 命令丢弃不重放；`>` 的命令按序重放；哈希一致 | 同上 | 是 |
+| MP-T06 | 反 | `--inject desync=peer1@5000`（改计数/换 RNG 流） | ≤50 tick 检出（`HashMismatch`/哈希报告不一致）；peer1 落 `.wbd`；仅 peer1 重同步（`Resync` 计数=1，peer0=0）；peer0 继续；`.wbd` 可离线复现 | 同上 + `replay --compare` | 是 |
+| MP-T07 | 反 | 发送 `epoch=E-1` 的 `CommandBatch`/`Intent`（注入器） | 被丢弃/`RejectIntent{StaleEpoch}`；世界哈希不变 | 同上 | 是 |
+| MP-T08 | 反 | peer1 脚本发 `Pause`/`Speed`/`Step` | `RejectIntent{NotSequencer}`；世界不变 | 同上 | 否 |
+| MP-T09 | 反 | 注入重复 `client_seq`（同 peer 同 seq 两条不同 op） | 只执行第一条；第二条被去重；回执/日志无第二条命令 | 同上 | 否 |
+| MP-T10 | 边界 | 100× 倍速、6 peers、`--inject slow=peer3`（限 CPU） | peer3 `FlowControl{backlog_ticks}` 上升 → 主机 `elastic` 降速或 `max_lag_ticks=10` 暂停等齐；无哈希分歧；恢复后追上 | 同上 | 否 |
+| MP-T11 | 反 | peer1 少一个 Mod / 多一个 Mod / 版本不同 | `Reject{ContentMismatch{missing,extra,hash_diff}}` 列明差异；peer1 不进入世界；`content_mismatch_rejected` | 同上 | 是 |
+| MP-T12 | 边界 | `--allow-host-migration`，host 在 6000 tick 退出 | 剩余端选出新排序者；`epoch+1`（继承 `applied_epoch+1`）；`seq` 续接；各端哈希一致（P3 默认关） | 同上 | 否 |
+| MP-T13 | 正 | `--record rec/mp.nwrp` 录 3000 tick 后退出；`wb_headless replay --verify rec/mp.nwrp --strict` | 末尾 `world_hash` 与实机一致；`Speed`/`Pause` 仅观众节奏 | `replay --verify` | 是 |
+| MP-T14 | 反 | 注入 `total_bytes=2^40`、超长 payload（>256 KiB 非分块）、超频 Intent（>20/s） | 被 `TooLarge`/`RateLimited`/`InvalidPayload` 拒绝；不预分配；不崩溃；日志限频 | 同上 | 否 |
+| MP-T15 | 反 | 快照传至一半 `--inject kill=peer1`（或 `--inject corrupt=chunk`）后重连 | 接收端不 swap 半成品；原世界保留；重连重新快照；`LoadError`/blake3 失败走错误分支 (b)(c) | 同上 | 否 |
+| MP-T16 | 反 | 含非确定性脚本 Mod 的房间加入 strict 房 | 被拒绝或标记 `state-sync only`（按 `mod_policy`），给可读原因（`[未运行 · deferred]`） | 同上 | 否 |
+| MP-T17 | 边界 | 两端 `data_hash/rule_hash` 同但 `content_hash` 不同（仅展示 Mod）；`net.mod_policy=display_only` | 允许并记录差异（段 1 meta/段 17 `ModPin.mode`）；strict 下拒绝 | 同上 | 否 |
+| MP-T18 | 正 | 注入 `ResyncRequest`/`Handover`（`invalidate` 触发） | 在途命令清空、`epoch+1`、插值重置、`Fact::CommandsInvalidated{reason}`；之后哈希一致 | 同上 | 是 |
+| MP-T19 | 正 | 同 `commit_tick` 构造多 peer 命令（同 `issuer_rank` 不同 `client_seq`，不同 `kind_tag`） | 3 次独立运行排序结果一致；排序键全序 | 同上 | 否 |
+| MP-T20 | 反 | 注入 `seq` 缺口（丢一条 CommandBatch）或 `prev_seq` 不接 | 接收端不应用该 tick 之后批次，进入 `Desynced` 发 `ResyncRequest`；不静默跳过 | 同上 | 否 |
+| MP-T21 | 边界 | 快照期间持续发命令直到 buffer >50,000 或等待 >120 s | 丢弃旧缓冲并重新 `ResyncRequest`；内存不无限增长 | 同上 | 否 |
+| MP-T22 | 边界 | 注入 `chunk_count` 不符 / `chunk idx` 越界或重复 / `SnapshotEnd.blake3` 不符 | 整次传输被拒绝重试；不进入加载；不 swap | 同上 | 否 |
+| MP-T23 | 正 | 同命令流配不同 `Speed/Pause` 序列 | `world_hash` 不变（12 D10 `speed_invariance` 联机侧） | 同上 | 否 |
+| MP-T24 | 正 | `net-loopback --peers 1`（单 peer，`is_solo` 路径）与单机 `replay` 同命令流 | 哈希/命令日志一致（同一 `step_world`）；`Local` 与 `Player(host)` 转换不改状态 | 同上 | 否 |
+
+---
+
+## F. Overlay 场景（5 个；预期结果与 `data_hash` 步骤）
+
+> 场景全部用 `wb_data validate --mods mods/`（或 `wb_headless --validate-mods`）在加载期验证；`data_hash` 计算步骤按主文件 §3.4 的公式。以下 mod_id/文件名为虚构示例。
+
+### 场景 A：继承 + Merge + Relative（正）
+
+- **Mod**：`base`（官方 wolf）；`alice.more_beasts`（依赖 `base.core`）定义 `snow_wolf` 继承 `base:species/wolf`，`patches/wolf_fix.ron` 对 `base:species/wolf` 做 `Merge(moves.walk=1600)` 与 `Relative(moves.walk ×1.2)`。
+- **预期**：`base:species/wolf.moves.walk = 1920`（1600×1.2）；`alice.more_beasts:snow_wolf` 继承后的 `moves.walk = 1920`（继承在 Load 阶段解析；注意：若 `snow_wolf` 在 Load 时复制父值，Patch 阶段修改父定义**不会**追溯改变已加载的子——本项目约定：**Patch 先于 `inherit` 快照？** 不——阶段顺序是 Load 先展开 inherit 再 Patch。为保证“Patch 父定义应影响子定义”，`inherit` 只记录父子链接与显式覆盖，字段读取时按“父链 + Patch 后最终值”解析（延迟绑定），或在 Patch 后对继承链拓扑重算一次派生缓存。**实现约定（O-23-08 关联）**：`Load` 只建父链与子自有字段；`Patch` 修改原型后，`Finalize` 前按父链拓扑重算所有子定义的派生字段（确定性顺序 `(topo_layer, id)`），`FieldOrigin` 追到父与补丁双方。若 R2 认为成本高，可改为“继承在 Patch 之后展开”（代价：子不能覆盖父补丁）——列入开放问题。）→ 验收以“Patch 父后子读到 1920”为准，测试 MOD-T01 覆盖。
+- **`data_hash`**：两跑同字节 → 相同；改动 `alice` 任一字节 → 变。
+
+### 场景 B：两 Mod 改同一字段（边界：补丁冲突与来源）
+
+- **Mod**：`bob.tweaks`（无依赖）`patches/wolf.ron` 改 `base:species/wolf.moves.walk = 1500`；`alice.more_beasts`（`load_after: ["bob.tweaks"]`，且按 `mod_id` 字典序 `alice` < `bob`）`patches/wolf_fix.ron` 改 1600。
+- **排序**：拓扑层相同 → 按 `mod_id` 字典序：`alice.more_beasts` 先、`bob.tweaks` 后（`load_after` 只是提示，不违反字典序时可用；若 `load_after` 与字典序冲突，`load_after` 可在同层内调整顺序，但必须在 `load_order` 中显式体现并进 `data_hash`——**实现约定**：`load_after` 表达为同层偏序，Kahn 同层按 `mod_id` 字典序取最小可入队者；因此 `alice` 声明 `load_after: ["bob.tweaks"]` 后，同层顺序为 `bob` → `alice`）。
+- **预期**：最终 `moves.walk = 1600`（`alice` 后写）；`origin_of = { mod_id: "alice.more_beasts", file: "patches/wolf_fix.ron", op_kind: Merge, ordinal }`；两跑一致；把 `alice` 的补丁 `Remove` 掉后 `origin_of` 回到 `bob.tweaks`。
+- **测试**：MOD-T19。
+
+### 场景 C：`When` 条件补丁与 `data_hash`（正/边界）
+
+- **Mod**：`alice.more_beasts` 的 `When(HasMod("bob.seasons"), then: Merge(moves.walk=1700))`。
+- **预期**：仅启用 `alice`（无 `bob.seasons`）→ 字段 1600，`data_hash = H1`；同时启用 `bob.seasons` → 字段 1700，`data_hash = H2 ≠ H1`（条件求值结果进 overlay_meta）；`bob.seasons` 未安装时 `When` 不报错（条件假）；`HasMod` 指向的 Mod 被禁用时同样为假并记录。
+- **测试**：MOD-T22。
+
+### 场景 D：`interactions` 最后应用（正）
+
+- **Mod**：`bob.seasons` 的 `patches/wolf.ron` 设 1500；`alice.more_beasts` 的 `patches/wolf_fix.ron` 设 1600；`carol.bridge` 的 `interactions/all.ron` 设 1800（依赖 `bob.seasons`/`alice.more_beasts` 或仅 `When All([HasMod(...)])`）。
+- **预期**：无论 `carol.bridge` 的 `load_order` 是否在其他 Mod 之前/之后，`interactions` 恒在全部 `patches` 之后 → 最终 1800；`origin_of` 指向 `carol.bridge/interactions/all.ron`。
+- **测试**：MOD-T21。
+
+### 场景 E：严格模式失败与事务回滚（反）
+
+- **Mod**：`dave.broken` 含未知字段 `moves.walkk`、`inherit` 环或依赖缺失。
+- **预期**：`bob.tweaks` 先启用成功；`dave.broken` 启用时 `EnableError`（或 Finalize 错误 `(mod_id, file, path)`），启用集合回滚为 `{bob.tweaks}` 不变；`--mods.lax` 下仅警告但标记“不可进严格房”；任何半成品原型不注册。
+- **测试**：MOD-T03/04/05/28/29。
+
+### 场景 F：`SafeFields` 热重载 + 多人（边界）
+
+- **前提**：`alice.more_beasts` 的某描述文本/图标路径字段标记 `#[hot]`。
+- **步骤**：单机热重载 → `ArcSwap<DataPack>` 换包，`DataRevision += 1`，`Fact::DataHotReloaded{hash}`，AI 观察缓存/UI 缓存失效；联机房间：排序者广播新 `content_hash`，未同步 peer 被要求刷新或踢出；回放中热重载视为 `ExternalInput{kind: Patch}`（24 章）或禁用。
+- **预期**：默认 `NewWorldOnly` 档对进行中世界拒绝并提示；`SafeFields` 仅白名单字段生效；非白名单字段变动触发 `RestartRequired`。
+- **测试**：MOD-T06/23。
+
+<!-- FN3 -->
