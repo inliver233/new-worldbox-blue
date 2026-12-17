@@ -187,7 +187,15 @@ const fn m(biomes: &[u8]) -> u16 {
 }
 
 pub const MASK_ALL_LAND: u16 = m(&[
-    B_BEACH, B_DESERT, B_GRASSLAND, B_SAVANNA, B_FOREST, B_PINE, B_TUNDRA, B_WETLAND, B_MOUNTAIN,
+    B_BEACH,
+    B_DESERT,
+    B_GRASSLAND,
+    B_SAVANNA,
+    B_FOREST,
+    B_PINE,
+    B_TUNDRA,
+    B_WETLAND,
+    B_MOUNTAIN,
 ]);
 pub const MASK_OPEN: u16 = m(&[B_GRASSLAND, B_SAVANNA, B_BEACH]);
 pub const MASK_DRY: u16 = m(&[B_DESERT, B_SAVANNA, B_BEACH]);
@@ -705,11 +713,7 @@ fn base_specs() -> Vec<Spec> {
             lifespan_ticks: 2200,
             graze_q10: 0,
             plant_share_q10: 0,
-            prey_keys: &[
-                ("herb_jerboa", 220),
-                ("herb_vole", 160),
-                ("herb_hare", 60),
-            ],
+            prey_keys: &[("herb_jerboa", 220), ("herb_vole", 160), ("herb_hare", 60)],
             mobility_q10: 200,
             temp_tol: (10, 40),
             moist_tol: (0, 160),
@@ -733,25 +737,14 @@ fn base_specs() -> Vec<Spec> {
             lifespan_ticks: 1400,
             graze_q10: 0,
             plant_share_q10: 0,
-            prey_keys: &[
-                ("herb_vole", 240),
-                ("herb_jerboa", 100),
-                ("herb_hare", 60),
-            ],
+            prey_keys: &[("herb_vole", 240), ("herb_jerboa", 100), ("herb_hare", 60)],
             mobility_q10: 450,
             temp_tol: (-6, 30),
             moist_tol: (40, 255),
             predation_q10: 150,
             attack_q10: 42,
             defense_q10: 0,
-            habitat_mask: m(&[
-                B_GRASSLAND,
-                B_FOREST,
-                B_WETLAND,
-                B_BEACH,
-                B_SAVANNA,
-                B_PINE,
-            ]),
+            habitat_mask: m(&[B_GRASSLAND, B_FOREST, B_WETLAND, B_BEACH, B_SAVANNA, B_PINE]),
             max_density_q8: 80,
             intake_q8: 0,
             decomp_q10: 0,
@@ -1316,7 +1309,9 @@ pub fn suitability_q10(
     let t_lo = (sp.temp_tol.0 as i16 + 60).clamp(0, 120) as u16;
     let t_hi = (sp.temp_tol.1 as i16 + 60).clamp(0, 120) as u16;
     let temp_fit = crate::world::range_fit_q10(temp_c, t_lo, t_hi).max(16);
-    let moist_fit = crate::world::range_fit_q10(reg_moist, sp.moist_tol.0 as u16, sp.moist_tol.1 as u16).max(16);
+    let moist_fit =
+        crate::world::range_fit_q10(reg_moist, sp.moist_tol.0 as u16, sp.moist_tol.1 as u16)
+            .max(16);
     let land_frac = ((land_cells as u32) * 1024 / 256) as u16;
     let bf = ((biome_fit * 1024) / land_cells as u32).min(1024) as u16;
     let mut s = (land_frac as u32 * temp_fit as u32) >> 10;

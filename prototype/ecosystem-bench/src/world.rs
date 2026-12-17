@@ -39,16 +39,16 @@ pub const COARSE_PER_REGION: usize = RS / COARSE;
 
 /// 植被功能型基础权重 `[草, 灌, 林, 湿地]`（和 = 255），按群系。
 pub const PFT_BASE: [[u8; 4]; N_BIOMES] = [
-    [0, 0, 0, 0],       // water
-    [100, 60, 0, 95],   // beach
-    [60, 160, 0, 35],   // desert
-    [180, 50, 10, 15],  // grassland
-    [150, 70, 25, 10],  // savanna
-    [40, 40, 160, 15],  // forest
-    [35, 35, 170, 15],  // pine
-    [90, 80, 70, 15],   // tundra
-    [110, 30, 20, 95],  // wetland
-    [70, 90, 70, 25],   // mountain
+    [0, 0, 0, 0],      // water
+    [100, 60, 0, 95],  // beach
+    [60, 160, 0, 35],  // desert
+    [180, 50, 10, 15], // grassland
+    [150, 70, 25, 10], // savanna
+    [40, 40, 160, 15], // forest
+    [35, 35, 170, 15], // pine
+    [90, 80, 70, 15],  // tundra
+    [110, 30, 20, 95], // wetland
+    [70, 90, 70, 25],  // mountain
 ];
 
 /// 每 10 tick 的植被再生基率（最大，Q10 因子乘积前；见 `vegetation_region`）。
@@ -247,7 +247,13 @@ fn value_noise(x: usize, y: usize, seed: u64, scale: usize, salt: u64) -> u16 {
     let fx = ((x % scale) * 256 / scale) as u64;
     let fy = ((y % scale) * 256 / scale) as u64;
     let h = |ix: u64, iy: u64| -> u64 {
-        hash(seed, SYS_WORLDGEN, iy.wrapping_mul(4096).wrapping_add(ix), 0, salt) & 0xff
+        hash(
+            seed,
+            SYS_WORLDGEN,
+            iy.wrapping_mul(4096).wrapping_add(ix),
+            0,
+            salt,
+        ) & 0xff
     };
     let v00 = h(gx, gy);
     let v10 = h(gx + 1, gy);
@@ -355,7 +361,8 @@ impl World {
                 let elev = (f - fall).clamp(0, 255);
                 // 温度：赤道 30°C → 极地 −4°C，再按高程递减（100 高程单位 ≈ 11°C），加 ±2°C 噪声
                 let nz = value_noise(x, y, seed, (n / 8).max(1), 7) as i32 - 128;
-                let base_x10 = 310 - lat * 310 / 100 - (elev - 100).max(0) * 90 / 100 + nz * 20 / 128;
+                let base_x10 =
+                    310 - lat * 310 / 100 - (elev - 100).max(0) * 90 / 100 + nz * 20 / 128;
                 let base_temp = (base_x10 / 10).clamp(-30, 40) as i8;
                 let fm0 = fbm(x, y, seed, n, 11) as i32;
                 let fm = ((fm0 - 128) * 2 + 128).clamp(0, 255);
@@ -547,7 +554,13 @@ impl World {
                 let cur = q[k] as i32;
                 let d = target - cur;
                 // 向目标弛豫 1/200，带四舍五入（|d| < 100 时收敛到 0）
-                let step = if d > 0 { (d + 100) / 200 } else if d < 0 { -((-d + 100) / 200) } else { 0 };
+                let step = if d > 0 {
+                    (d + 100) / 200
+                } else if d < 0 {
+                    -((-d + 100) / 200)
+                } else {
+                    0
+                };
                 let nv = (cur + step).clamp(0, 65280);
                 q[k] = nv as u16;
                 sum += nv;
@@ -814,7 +827,13 @@ impl World {
                 let cap = self.tree_cap[i] as i32;
                 let cur = self.tree[i] as i32;
                 let d = cap - cur;
-                let step = if d > 0 { (d + 1) / 2 } else if d < 0 { -((-d + 1) / 2) } else { 0 };
+                let step = if d > 0 {
+                    (d + 1) / 2
+                } else if d < 0 {
+                    -((-d + 1) / 2)
+                } else {
+                    0
+                };
                 let nv = (cur + step).clamp(0, 255) as u8;
                 self.tree[i] = nv;
                 tb += nv as u64;
@@ -863,13 +882,25 @@ pub struct GridStats {
 
 impl GridStats {
     pub fn veg_mean_q8(&self) -> u64 {
-        if self.land == 0 { 0 } else { self.veg_sum * 256 / self.land }
+        if self.land == 0 {
+            0
+        } else {
+            self.veg_sum * 256 / self.land
+        }
     }
     pub fn tree_mean_q8(&self) -> u64 {
-        if self.land == 0 { 0 } else { self.tree_sum * 256 / self.land }
+        if self.land == 0 {
+            0
+        } else {
+            self.tree_sum * 256 / self.land
+        }
     }
     pub fn veg_cover_permille(&self) -> u64 {
-        if self.land == 0 { 0 } else { self.veg_cover * 1000 / self.land }
+        if self.land == 0 {
+            0
+        } else {
+            self.veg_cover * 1000 / self.land
+        }
     }
 }
 

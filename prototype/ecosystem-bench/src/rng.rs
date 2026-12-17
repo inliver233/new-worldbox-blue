@@ -58,11 +58,7 @@ impl Rng {
     /// `[0, n)`；n == 0 返回 0。
     #[inline]
     pub fn below(&mut self, n: u64) -> u64 {
-        if n == 0 {
-            0
-        } else {
-            self.next_u64() % n
-        }
+        if n == 0 { 0 } else { self.next_u64() % n }
     }
 }
 

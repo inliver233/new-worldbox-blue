@@ -10,7 +10,11 @@ pub fn env_header() -> String {
     let os = std::env::consts::OS;
     let arch = std::env::consts::ARCH;
     let cpu = std::env::var("PROCESSOR_IDENTIFIER").unwrap_or_else(|_| "unknown".to_string());
-    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
     format!(
         "ecosystem-bench — 《新世界盒》生态与演化原型基准（D-07 三层：物种目录+表型变异 / 植被 PFT+NPP 慢层 / 离屏 Auto-Evo-lite 默认关；std-only 零外部依赖）\n\
          os={os} arch={arch} cpu={cpu} profile={profile} pkg_version={}\n\
@@ -109,7 +113,11 @@ pub fn selftest() -> bool {
     let pops_ok = a.pop.iter().all(|&p| p < u32::MAX / 2);
     println!(
         "SELFTEST bounds: {} (npp_le_max={} veg_tree_moist_ok={} pops_ok={})",
-        if npp_ok && veg_ok && pops_ok { "PASS" } else { "FAIL" },
+        if npp_ok && veg_ok && pops_ok {
+            "PASS"
+        } else {
+            "FAIL"
+        },
         npp_ok,
         veg_ok,
         pops_ok
@@ -144,8 +152,11 @@ pub fn selftest() -> bool {
         on_huge.step();
     }
     let eq = off.eco_state_bytes() == on_huge.eco_state_bytes();
-    let evo_ok =
-        off.evo_events == 0 && off.evo_new_species == 0 && off.evo_culled == 0 && off.catalog.len() == 24 && eq;
+    let evo_ok = off.evo_events == 0
+        && off.evo_new_species == 0
+        && off.evo_culled == 0
+        && off.catalog.len() == 24
+        && eq;
     println!(
         "SELFTEST auto_evo_toggle: {} (disabled evo_events={} new={} culled={} species={} eco_state_equal_to_enabled_huge_period={})",
         if evo_ok { "PASS" } else { "FAIL" },
@@ -266,7 +277,11 @@ pub fn run_stability_scenario(
                 .map(|e| (
                     e.generation,
                     e.parent,
-                    if e.child == u16::MAX { None } else { Some(e.child) },
+                    if e.child == u16::MAX {
+                        None
+                    } else {
+                        Some(e.child)
+                    },
                     e.fitness_q10
                 ))
                 .collect::<Vec<_>>()
@@ -318,7 +333,10 @@ pub fn determinism_test() -> bool {
     );
     println!(
         "checkpoint_hashes: {}",
-        h_a.iter().map(|(t, h)| format!("{t}:{h:016x}")).collect::<Vec<_>>().join(" ")
+        h_a.iter()
+            .map(|(t, h)| format!("{t}:{h:016x}"))
+            .collect::<Vec<_>>()
+            .join(" ")
     );
     ok
 }
@@ -438,11 +456,17 @@ pub fn bench_micro() {
         let monthly_ms = median_ms(v);
         println!(
             "MICRO npp_single n={} coarse={}x{}: {:.3} ms/call (amortized over 40 ticks = {:.2} µs/tick)",
-            n, sim.world.cside, sim.world.cside, npp_ms, npp_ms * 1000.0 / 40.0
+            n,
+            sim.world.cside,
+            sim.world.cside,
+            npp_ms,
+            npp_ms * 1000.0 / 40.0
         );
         println!(
             "MICRO monthly_slow_layer n={}: {:.3} ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = {:.1} µs/tick)",
-            n, monthly_ms, monthly_ms * 1000.0 / 40.0
+            n,
+            monthly_ms,
+            monthly_ms * 1000.0 / 40.0
         );
         let mut v = Vec::new();
         for k in 0..7u32 {
@@ -453,7 +477,9 @@ pub fn bench_micro() {
         let full_ms = median_ms(v);
         println!(
             "MICRO monthly_full n={} sp=32 (slow layer + migration/recolonization): {:.3} ms/call (amortized = {:.1} µs/tick)",
-            n, full_ms, full_ms * 1000.0 / 40.0
+            n,
+            full_ms,
+            full_ms * 1000.0 / 40.0
         );
     }
     for &n in &[256usize, 512usize] {
@@ -480,7 +506,13 @@ pub fn bench_micro() {
             let veg_ms = median_ms(v);
             println!(
                 "MICRO ecology_all n={} sp={} regions={}: {:.3} ms/pass (amortized /4 = {:.1} µs/tick) | vegetation_all: {:.3} ms/pass (amortized /10 = {:.1} µs/tick)",
-                n, sp, sim.world.n_regions, eco_ms, eco_ms * 1000.0 / 4.0, veg_ms, veg_ms * 1000.0 / 10.0
+                n,
+                sp,
+                sim.world.n_regions,
+                eco_ms,
+                eco_ms * 1000.0 / 4.0,
+                veg_ms,
+                veg_ms * 1000.0 / 10.0
             );
         }
     }
@@ -511,7 +543,14 @@ pub fn bench_micro() {
         let ms = median_ms(v);
         println!(
             "MICRO evo_step_single sp={} species_before={} after={} evo_new={} (first_call_created={}) evo_culled={}: median {:.3} ms/call (amortized over 4000 ticks = {:.3} µs/tick)",
-            sp, before, sim.catalog.len(), sim.evo_new_species, first_created, sim.evo_culled, ms, ms * 1000.0 / 4000.0
+            sp,
+            before,
+            sim.catalog.len(),
+            sim.evo_new_species,
+            first_created,
+            sim.evo_culled,
+            ms,
+            ms * 1000.0 / 4000.0
         );
     }
 }
@@ -521,7 +560,9 @@ pub fn bench_micro() {
 // ---------------------------------------------------------------------------
 
 pub fn sensitivity_sweep() {
-    println!("\n== SENSITIVITY SWEEP (256², 32 species, seed 135, 20,000 ticks = 50 years, pred_scale) ==");
+    println!(
+        "\n== SENSITIVITY SWEEP (256², 32 species, seed 135, 20,000 ticks = 50 years, pred_scale) =="
+    );
     for &scale in &[0u16, 512, 1024, 1536, 2048] {
         let mut cfg = EcoConfig::standard(135, 256, 32);
         cfg.pred_scale_q10 = scale;

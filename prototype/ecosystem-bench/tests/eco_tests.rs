@@ -4,9 +4,7 @@
 use ecosystem_bench::eco::{EcoConfig, EcoSim};
 use ecosystem_bench::rng::{SYS_WORLDGEN, hash};
 use ecosystem_bench::species::{Catalog, Guild, PFT_FOREST, PFT_GRASS, PFT_SHRUB, PFT_WETLAND};
-use ecosystem_bench::world::{
-    B_WATER, NPP_MAX, World, npp_from_parts, pft_ideal, pft_mix,
-};
+use ecosystem_bench::world::{B_WATER, NPP_MAX, World, npp_from_parts, pft_ideal, pft_mix};
 
 fn total_pop(sim: &EcoSim) -> u64 {
     sim.pop.iter().map(|&v| v as u64).sum()
@@ -48,7 +46,10 @@ fn t01_catalog_counts_and_guilds() {
             Guild::Predator,
             Guild::Omnivore,
         ] {
-            assert!(c.species.iter().any(|s| s.guild == g), "missing guild {g:?}");
+            assert!(
+                c.species.iter().any(|s| s.guild == g),
+                "missing guild {g:?}"
+            );
         }
     }
     // 所有食性/生境/耐温/耐旱/掠食/防御/生态位标签字段有效
@@ -91,7 +92,10 @@ fn t02_pft_mix_and_ideal_sum_255() {
     // 林冠成熟度越高，木本（林+灌）份额不减
     let low = pft_mix(5, 20);
     let high = pft_mix(5, 220);
-    assert!(low[PFT_FOREST] as u32 + low[PFT_SHRUB] as u32 <= high[PFT_FOREST] as u32 + high[PFT_SHRUB] as u32);
+    assert!(
+        low[PFT_FOREST] as u32 + low[PFT_SHRUB] as u32
+            <= high[PFT_FOREST] as u32 + high[PFT_SHRUB] as u32
+    );
     let _ = (PFT_GRASS, PFT_WETLAND);
 }
 
@@ -183,7 +187,11 @@ fn t06_determinism_two_instances_2000_ticks() {
         a.step();
         b.step();
         if t % 500 == 0 {
-            assert_eq!(a.state_bytes(), b.state_bytes(), "state diverged at tick {t}");
+            assert_eq!(
+                a.state_bytes(),
+                b.state_bytes(),
+                "state diverged at tick {t}"
+            );
         }
     }
     assert_eq!(a.state_hash(), b.state_hash());
@@ -228,9 +236,17 @@ fn t08_auto_evo_enabled_creates_species_and_is_deterministic() {
         a.step();
         b.step();
     }
-    assert_eq!(a.state_bytes(), b.state_bytes(), "evo-enabled runs diverged");
+    assert_eq!(
+        a.state_bytes(),
+        b.state_bytes(),
+        "evo-enabled runs diverged"
+    );
     assert!(a.evo_events >= 1);
-    assert!(a.catalog.len() > 24, "no new species created: len={}", a.catalog.len());
+    assert!(
+        a.catalog.len() > 24,
+        "no new species created: len={}",
+        a.catalog.len()
+    );
     assert!(a.evo_new_species >= 1);
     // 新物种有父代、世代 +1、可追踪键
     let child = &a.catalog.species[24];
@@ -247,7 +263,10 @@ fn t08_auto_evo_enabled_creates_species_and_is_deterministic() {
     fresh.cfg.evo_period = 4000;
     fresh.evo_step(4000);
     let after = total_pop(&fresh);
-    assert!(after <= before, "evo created population: before={before} after={after}");
+    assert!(
+        after <= before,
+        "evo created population: before={before} after={after}"
+    );
 }
 
 #[test]
@@ -343,7 +362,11 @@ fn t12_carrying_capacity_zero_in_unsuitable_region() {
         sim.step();
     }
     assert_eq!(sim.world.reg_suit[r * max_sp + herb], 0);
-    assert_eq!(sim.pop[r * max_sp + herb], 0, "population survived in zero-suitability region");
+    assert_eq!(
+        sim.pop[r * max_sp + herb],
+        0,
+        "population survived in zero-suitability region"
+    );
     assert!(sim.extinctions_local > ext_before);
 }
 
@@ -495,12 +518,21 @@ fn t18_herb_only_mode_excludes_predators() {
     for s in 0..sim.catalog.len() {
         let g = sim.catalog.species[s].guild;
         if g != Guild::Herbivore {
-            let tot: u64 = (0..sim.world.n_regions).map(|r| sim.pop[r * max_sp + s] as u64).sum();
-            assert_eq!(tot, 0, "non-herbivore guild {g:?} has pop in herb_only mode");
+            let tot: u64 = (0..sim.world.n_regions)
+                .map(|r| sim.pop[r * max_sp + s] as u64)
+                .sum();
+            assert_eq!(
+                tot, 0,
+                "non-herbivore guild {g:?} has pop in herb_only mode"
+            );
         }
     }
     let sw = ecosystem_bench::metrics::summarize(&sim, 2);
-    assert!(sw.herb.mean > 1000.0, "herbivores should thrive without predators: {}", sw.herb.mean);
+    assert!(
+        sw.herb.mean > 1000.0,
+        "herbivores should thrive without predators: {}",
+        sw.herb.mean
+    );
     assert_eq!(sw.pred.mean, 0.0);
 }
 
@@ -603,10 +635,22 @@ fn t23_species_survival_in_stability_run() {
     }
     let s = ecosystem_bench::metrics::summarize(&sim, 10);
     assert!(s.alive_end >= 20, "too few species alive: {}", s.alive_end);
-    assert!(s.global_extinctions.len() <= 8, "too many global extinctions: {}", s.global_extinctions.len());
-    assert!(s.veg_cover_permille.mean > 200.0, "vegetation cover too low: {}", s.veg_cover_permille.mean);
+    assert!(
+        s.global_extinctions.len() <= 8,
+        "too many global extinctions: {}",
+        s.global_extinctions.len()
+    );
+    assert!(
+        s.veg_cover_permille.mean > 200.0,
+        "vegetation cover too low: {}",
+        s.veg_cover_permille.mean
+    );
     assert!(s.veg_cover_permille.mean < 950.0);
-    assert!(s.dominant_share_max_q10 < 900, "single-species outbreak: {}", s.dominant_share_max_q10);
+    assert!(
+        s.dominant_share_max_q10 < 900,
+        "single-species outbreak: {}",
+        s.dominant_share_max_q10
+    );
     assert!(s.herb.mean > 500.0 && s.pred.mean > 5.0);
 }
 

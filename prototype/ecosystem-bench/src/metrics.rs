@@ -291,7 +291,10 @@ pub fn format_summary(s: &StabilitySummary) -> String {
         "extinct_species=[{}]\n",
         s.extinct_species_keys.join(",")
     ));
-    out.push_str(&format!("evo: events={} new_species={} culled={}\n", s.evo_events, s.evo_new_species, s.evo_culled));
+    out.push_str(&format!(
+        "evo: events={} new_species={} culled={}\n",
+        s.evo_events, s.evo_new_species, s.evo_culled
+    ));
     out.push_str(&fmt_series("total", &s.total));
     out.push('\n');
     out.push_str(&fmt_series("herb", &s.herb));

@@ -12,12 +12,8 @@
 //!
 //! 全整数/定点：种群 Q8 个体（256 = 1 只），食料/碎屑 Q8 质量，适宜度/饱腹 Q10。
 
-use crate::rng::{
-    Rng, SYS_EVO, SYS_MIGRATION, chance_permille, derive_seed, fnv1a64,
-};
-use crate::species::{
-    Catalog, Guild, SpeciesPrototype, mutate_species, suitability_q10,
-};
+use crate::rng::{Rng, SYS_EVO, SYS_MIGRATION, chance_permille, derive_seed, fnv1a64};
+use crate::species::{Catalog, Guild, SpeciesPrototype, mutate_species, suitability_q10};
 use crate::world::World;
 
 #[derive(Clone, Debug)]
@@ -272,7 +268,9 @@ impl EcoSim {
         }
         for s in 0..n_sp {
             if active[s] {
-                let tot: u64 = (0..n_regions).map(|r| self.pop[r * max_sp + s] as u64).sum();
+                let tot: u64 = (0..n_regions)
+                    .map(|r| self.pop[r * max_sp + s] as u64)
+                    .sum();
                 self.evo_pop_prev[s] = tot;
                 if tot == 0 {
                     self.catalog.species[s].alive = false;
@@ -555,7 +553,11 @@ impl EcoSim {
                 avail += (nq * eff) >> 8;
             }
             let enc = (avail * sp_p.attack_q10 as u64) >> 10;
-            let sat_holling = if enc + demand > 0 { ((enc * 1024) / (enc + demand)).min(1024) } else { 1024 };
+            let sat_holling = if enc + demand > 0 {
+                ((enc * 1024) / (enc + demand)).min(1024)
+            } else {
+                1024
+            };
             let kills = (demand * sat_holling) >> 10;
             let mut allocated = 0u64;
             if kills > 0 && avail > 0 {
@@ -708,8 +710,7 @@ impl EcoSim {
                 for r in 0..n_regions {
                     let ns = self.world.region_npp_sum(r);
                     let litter = ns / 2; // Q8 质量/月（≈ NPP 的 0.5‰ 进入凋落物）
-                    self.world.reg_detritus[r] =
-                        self.world.reg_detritus[r].saturating_add(litter);
+                    self.world.reg_detritus[r] = self.world.reg_detritus[r].saturating_add(litter);
                 }
             }
         }
@@ -817,8 +818,7 @@ impl EcoSim {
                     }
                 }
                 if best_nb != usize::MAX && best_n >= 2 * 256 {
-                    if chance_permille(seed, SYS_MIGRATION, r as u64, tick as u64, si as u64, 40)
-                    {
+                    if chance_permille(seed, SYS_MIGRATION, r as u64, tick as u64, si as u64, 40) {
                         let mut take = (best_n / 4).min(2 * 256).max(256);
                         take = take.min(best_n);
                         self.pop[best_nb * max_sp + si] -= take;
@@ -894,7 +894,11 @@ impl EcoSim {
             }
         }
         let gs = self.world.grid_stats();
-        let npp_sum = if self.cfg.pft_slow { self.world.total_npp_sum } else { 0 };
+        let npp_sum = if self.cfg.pft_slow {
+            self.world.total_npp_sum
+        } else {
+            0
+        };
         self.series.push(YearSample {
             year,
             alive_species: alive,
@@ -909,7 +913,11 @@ impl EcoSim {
             npp_sum,
             extinctions_local: self.extinctions_local,
             extinctions_global: self.extinctions_global,
-            dominant_share_q10: if total > 0 { ((dom * 1024) / total) as u16 } else { 0 },
+            dominant_share_q10: if total > 0 {
+                ((dom * 1024) / total) as u16
+            } else {
+                0
+            },
             dominant_species: dom_sp,
             species_pop,
         });
@@ -962,8 +970,8 @@ impl EcoSim {
                 0
             };
             let prev = self.evo_pop_prev[s].max(1);
-            let growth_q10 = (((pop_tot as i64 - prev as i64) * 1024) / prev as i64)
-                .clamp(-1024, 1024);
+            let growth_q10 =
+                (((pop_tot as i64 - prev as i64) * 1024) / prev as i64).clamp(-1024, 1024);
             let fitness = ((sat_mean as i64) * 614 + (512 + growth_q10 / 2) * 410) >> 10;
             self.evo_pop_prev[s] = pop_tot;
 
@@ -1005,8 +1013,13 @@ impl EcoSim {
                 }
                 let mut best: Option<(i64, SpeciesPrototype)> = None;
                 for cand in 0..20u64 {
-                    let mut rng =
-                        Rng::new(derive_seed(self.cfg.seed, SYS_EVO, s as u64, generation as u64, cand));
+                    let mut rng = Rng::new(derive_seed(
+                        self.cfg.seed,
+                        SYS_EVO,
+                        s as u64,
+                        generation as u64,
+                        cand,
+                    ));
                     let mut child = parent.clone();
                     if !mutate_species(&mut child, &mut rng) {
                         continue;
@@ -1186,7 +1199,13 @@ impl EcoSim {
             out.push(0);
             out.extend_from_slice(&sp.body_size.to_le_bytes());
             out.extend_from_slice(&sp.repro_rate_q10.to_le_bytes());
-            out.extend_from_slice(&[sp.temp_tol.0 as u8, sp.temp_tol.1 as u8, sp.moist_tol.0, sp.moist_tol.1, sp.drought_tol]);
+            out.extend_from_slice(&[
+                sp.temp_tol.0 as u8,
+                sp.temp_tol.1 as u8,
+                sp.moist_tol.0,
+                sp.moist_tol.1,
+                sp.drought_tol,
+            ]);
             out.extend_from_slice(&sp.predation_q10.to_le_bytes());
             out.extend_from_slice(&sp.defense_q10.to_le_bytes());
             out.extend_from_slice(&sp.mobility_q10.to_le_bytes());
