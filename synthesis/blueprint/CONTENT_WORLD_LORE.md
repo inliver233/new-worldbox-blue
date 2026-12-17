@@ -307,6 +307,8 @@
 
 ## 3. 种族与文明（`races.ron`：12 个可玩/可出现原型）
 
+> **与 20 章物种表映射（R2 `fix-r2-d`）**：`RaceId` 与 `species.ron` 的 `SpeciesId` 解耦；12 种族的 `SpeciesId` 归属、3 个人类文化（`human_hearth/nomad/dune` → `human` 06 `CultureId`）、`dark_elf/halfling/ratfolk` variant 口径、`minotaur` 无国家种族、`dragonkin` 扩展物种（不入 201）逐行见 **20 §6.5「种族 ↔ 物种映射表」**；本节与 20 §6.2/§6.5 互引。
+
 ### 3.0 共用枚举（所有种族引用，不自造）
 
 - **文化价值 8 维**（`Culture.prefs: [i16; 8]`，Q8，−100…+100；只进考虑项权重/兼容度，不进裁决）[设计初值]：
@@ -472,7 +474,7 @@
 - **与他族关系**：兽人 +1、矮人 −1、炉民 −1（边地摩擦）、精灵 −1、龙裔 0、海民 0、逐水民 0。
 - **命名**：`nb_giant_frost`（第 11 套，可并入 `nb_dwarf_norse` 的硬辅音变体）；人名 3 音节（Borgrim, Hrafn, Skaldi）；地名 `-fell/-tarn/-cairn`；国名 `[族根]+Clanhold/Frost-Reach`。
 
-### 3.12 `dragonkin` 龙裔（半神后裔；`species.ron` 扩展 id `dragonkin`）
+### 3.12 `dragonkin` 龙裔（半神后裔；`species.ron` 扩展 id `dragonkin`；20 §6.5 已登记，不入 201；与 06 `Person` 边界见 D-20-09；LORE 12 种族 ↔ 20 物种映射见 20 §6.5 映射表）
 
 - **起源**：`origin_sky_bone` 天骨·龙蜕说；设定「拾龙蜕、饮龙血而得的半神血脉」——本作唯一的「半神后裔」可玩文化原型（单列，不在 148 候选 K 类之内，作为 20 章「扩展 12–20 种」的一部分，需在候选清单登记）[设计初值]。
 - **群系偏好**：`volcano, mountain, alpine, badlands`；少量居 `plateau`。
@@ -847,7 +849,7 @@ name_object(kind, object_id, base_id, ctx):
 
 > `taken` 集合是**本局派生状态**（由已生成名字回填，入档以便读档后续名一致），不是内容数据；离线预生成/基准测试可用 `HashSet` 重建。
 
-### 6.3 十一套语言风格（`NameBase`；≥6 达标）
+### 6.3 十二套语言风格（`NameBase`；≥6 达标）
 
 每套给：**音节表（采样用）**、**五种对象模板（人名/地名/国名/神名/生物名）**、**示例输出**。所有套件共享 `patterns` 权重与 `taken` 规则；下表 `示例` 列均为 `[设计初值]` 的可读样本。
 
@@ -1176,7 +1178,7 @@ LorePack(
 | O-LORE-01 | 「月=40 tick」是否接受为**账期月**（与 100 tick 季不嵌套，仅显示/经济分组） | 接受（§5.1） | 主进程 / 22 章 / UI 规范 |
 | O-LORE-02 | 「日（`DAY_TICKS=240`）」仅作昼夜相位、不进历法日期 | 接受；若未来要历法日须改 DR-05 | 主进程 |
 | O-LORE-03 | 蒸汽/灵能两个可选时代是否进首版 | 默认关，仅数据开关 | 主进程 / 16 章 |
-| O-LORE-04 | `dragonkin`（第 12 种族）与 `colossus`（巨像）为 148 候选外扩展 id | 建议登记进 20 章候选清单「扩展 12–20 种」 | 20 章 owner |
+| O-LORE-04 | `dragonkin`（第 12 种族）与 `colossus`（巨像）为 148 候选外扩展 id | **已关闭（R2 `fix-r2-d`）**：20 §6.5「扩展 id 登记」已登记 `dragonkin`（K 类扩展物种）与 `colossus`（H 类扩展神话，地震唤醒），并增「种族 ↔ 物种映射表」与 LORE §3 互引；均不入 201 正式清单 | 20 章 owner |
 | O-LORE-05 | Q-ART-03 首版 6 神话 + 4 神使的具体 6+4 名单（§4.4 已给建议） | 赤龙/海怪/鹏/独眼巨人/凤凰/树精 + 太阳/雷/森林之母/瘟疫使者 | 主进程 / 25 章 |
 | O-LORE-06 | `faith_cost` 与 `charges` 默认开关（`power_cost_mode`） | 默认 `free` | 主进程 / 21 章 |
 
@@ -1202,7 +1204,7 @@ LorePack(
 ## 附录 B：修订与待办
 
 - v1.0（2026-12-17）：首版；建立默认世界「初火界」总纲、26 群系内容表、超凡四层模型、7 时代、12 种族、12 信仰、14 神祇、24 神话生物条目、5 末日、历法口径、27 编年史模板、12 故事模式、12 命名套件、41 项神力叙事表、Schema 与 RON 样例。
-- 待办：① 20 章 owner 确认 `dragonkin`/`colossus` 扩展 id 登记；② 25 章确认首版 6+4 神话名单与图标分配；③ 22 章确认 `ChronicleEntry` 新增 4 字段（`calendar/faith/deity/era`）与 `DoomOmen` 事件 kind；④ 主进程裁决 O-LORE-01/O-LORE-02 后同步 `calendar.ron` 与 UI 规范；⑤ 内容生产阶段按 §8.4 最小改动路径扩写各 `*.ron` 正式表（目标：12 种族 × 3 变体、14 神祇 × 祝福/诅咒池全量、≥ 40 故事模式）。
+- 待办：① **已关闭（R2 `fix-r2-d`）**：20 §6.5 已登记 `dragonkin`/`colossus` 扩展 id 与「种族 ↔ 物种映射表」（LORE 12 种族 ↔ 20 K 类 12 物种 + `human` 文化 + 扩展）；② 25 章确认首版 6+4 神话名单与图标分配；③ 22 章确认 `ChronicleEntry` 新增 4 字段（`calendar/faith/deity/era`）与 `DoomOmen` 事件 kind；④ 主进程裁决 O-LORE-01/O-LORE-02 后同步 `calendar.ron` 与 UI 规范；⑤ 内容生产阶段按 §8.4 最小改动路径扩写各 `*.ron` 正式表（目标：12 种族 × 3 变体、14 神祇 × 祝福/诅咒池全量、≥ 40 故事模式）。
 
 
 

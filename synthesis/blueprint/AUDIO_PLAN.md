@@ -1,7 +1,7 @@
 # 《新世界盒》音频方案（AUDIO_PLAN）
 
 > **文档性质**：蓝图第 10 章《渲染与像素美术》音频小节、第 25 章《美术素材规格与像素动画管线》音频附录（或独立“音频与声音设计”章）与 R4 音频工程的施工种子文档（汇总，不改蓝图正文）。**读者**：R1-10/25 章节 owner、R4 视图/音频工程、R2/R3 审校、外包/音频制作。
-> **版本**：v1.0（2026-12-17）。**输入**：`SHARED_CONTEXT.md`（D-03、A-01/A-02/A-03）、`ext-research-rendering-animation.md`（下称 [X-RA]，§7 音频与 RD-09/RD-08）、`themes/19-rendering-ui-god-tools.md`（下称 [T19]，S6 音频总线）、`ART_CONTENT_PIPELINE_PLAN.md`（下称 [ART-P]，目录/许可/AI/分期口径）、`PERF_BUDGET.md`（下称 [EV-P]，内存/预算口径）、`research-weather-disaster-powers.md`（下称 [R-WX]，13 天气 / 灾害 / 神力 / 末日）、`research-content-creature-rules.md`（下称 [R-CR]，148 候选生物）、`research-humans-labor-civ-economy.md`（下称 [R-HC]，人生/文明事件）、草案 `00/01/02/05/12/16/17`、参考项目 `repos/01-ashfolk/src/audio/*` 与 `scripts/*sound*`（下称 [ASH-A]），以及 crates.io / docs.rs / GitHub / FFmpeg / CC / Freesound / Kenney / jsfxr 的 2026-12-17 在线核查（见 §10）。
+> **版本**：v1.1（2026-12-18，R2 `fix-r2-d`：吸收 `ext-research-audio-assets.md` 的 AA-01/AA-02/AA-04/AA-05/AA-09；归属措辞改为数据层 `wb_render::audio` + 真后端 `wb_app::audio::KiraBackend`；AUD-T03 增 Vorbis 断言）；基于 v1.0（2026-12-17）。**输入**：`SHARED_CONTEXT.md`（D-03、A-01/A-02/A-03）、`ext-research-rendering-animation.md`（下称 [X-RA]，§7 音频与 RD-09/RD-08）、`themes/19-rendering-ui-god-tools.md`（下称 [T19]，S6 音频总线）、`ART_CONTENT_PIPELINE_PLAN.md`（下称 [ART-P]，目录/许可/AI/分期口径）、`PERF_BUDGET.md`（下称 [EV-P]，内存/预算口径）、`research-weather-disaster-powers.md`（下称 [R-WX]，13 天气 / 灾害 / 神力 / 末日）、`research-content-creature-rules.md`（下称 [R-CR]，148 候选生物）、`research-humans-labor-civ-economy.md`（下称 [R-HC]，人生/文明事件）、草案 `00/01/02/05/12/16/17`、参考项目 `repos/01-ashfolk/src/audio/*` 与 `scripts/*sound*`（下称 [ASH-A]），以及 crates.io / docs.rs / GitHub / FFmpeg / CC / Freesound / Kenney / jsfxr 的 2026-12-17 在线核查（见 §10）。
 > **编号约定**：沿用既有编号不重排——`RD-*`、`ART-T*`、`WX-*`、`CR-*`、`AT-*`、`EV-P*`、`D-ART-*`；**新增** `AUD-T01…AUD-T24`（可脚本化验收测试）、`AU-01…AU-20`（对蓝图 10/25 及相邻章的修改建议）、`Q-AU-01…Q-AU-10`（开放问题）、`D-AUD-01…D-AUD-12`（建议决策，主进程确认后写入 25 章/02 章）。
 > **一句话**：用 **bevy_kira_audio 0.27.1（kira 0.12，关闭 Bevy 默认 `audio` feature）** 做四总线混音与动态音乐，用 **Fact/EventLog/Cue 事件驱动 + 参数化环境混合 + 24 声部优先级抢占** 把音频彻底隔离在视图层；素材以 **CC0/OGA-BY/CC-BY 4.0 白名单 + 原创合成/采样 + AI 仅草稿并登记** 获取，统一 48 kHz、-1 dBTP 与分级 LUFS 目标，三档包体 ≤24/56/112 MB，并用 `--audio-null` 事件流把覆盖率、并发与确定性变成 CI 红绿灯。
 
@@ -34,7 +34,7 @@
 
 | 术语 | 定义 | 备注 |
 |---|---|---|
-| 播放音频（Audio） | 本方案：`wb_app::audio` 视图模块，输出到声卡 | 不影响模拟、不入档、不进哈希 |
+| 播放音频（Audio） | 本方案：**数据层** `wb_render::audio`（总线/声部池/事件映射/表，视图模块）+ **真后端** `wb_app::audio::KiraBackend`（bevy_kira_audio 解码播放），输出到声卡（R2 `fix-r2-d` 归属对齐，D-U05） | 不影响模拟、不入档、不进哈希 |
 | 模拟听觉（`Sounds`/`SoundKind`/`loudness`） | 草案 05 §2.2：`commit` 阶段写 `Sounds` 队列，感知阶段做有界 Dijkstra；决定 AI“听到什么” | **模拟权威**，进存档/哈希；与播放音量无关 |
 | `Fact`/`EventLog` | 模拟每 tick 提交的事实与编年史（草案 12 §阶段 8） | 音频唯一的世界事件来源 |
 | `Cue` | 面向视图的派生提示（如 `Cue::Weather(kind)`、`Cue::Hazard`，[R-WX]:271,469） | 只读、不写模拟 |
@@ -100,6 +100,7 @@ bevy_kira_audio = { version = "=0.27.1", default-features = false, features = [
 ```
 
 - `flac` 用于母带/高保真一次性音效与测试；`wav` 用于短音效；`ogg` 用于音乐与长循环；`spatial` 启用通道声像/距离；`settings_loader` 可选（把混音设置写 RON，与 `settings.ron` 统一）。
+- **版本事实（AA-04/AA-05，R2 `fix-r2-d` 吸收）**：`bevy_kira_audio 0.27.1` 解析 `kira 0.12.6`、`cpal 0.18.2`；features `default=["ogg","spatial"]`；`settings_loader` 的 RON 字段在 0.27.0 由 `file` 改名 `asset`（若启用须按 0.27.1 写样例并加回归测试，或暂不启用、设置放 `settings.ron` 自读）；**kira 0.12.6 无 `opus` feature → OGG 容器一律 Vorbis，不使用 Ogg Opus 资产**（`AUD-T03` 增 `codec_name == "vorbis"` 断言）。
 - **不引入** `bevy_audio`（feature 已关闭）；若未来 MVP 想减依赖，切回内置 `bevy_audio` 只需在 02 章改 feature（`audio`+`vorbis`+`wav`）并用 `AudioPlayer`/`PlaybackSettings` 重写 `AudioBackend` 实现（接口见 §1.4，切换成本 ≤1 人周 [估算]）。
 
 **备选（MVP/回退）**：内置 `bevy_audio 0.20.1`，仅实现“BGM 循环 + 单次音效 + 全局音量”。放弃总线独立音量、补间、滤波与时钟；用 `AudioSink::set_volume` 手写淡入淡出。风险：rodio 正在重写、无通道级混音。
@@ -159,7 +160,7 @@ wb_app::snapshot ──► wb_render（精灵/粒子/光照）
 
 - **资产标准 48 kHz**：所有入库音频统一离线重采样到 48 kHz（Ashfolk 的编码管线即 `aresample=48000`，`scripts/encode-sounds.ts:33`）；桌面输出由 kira/cpal 打开默认设备，若设备采样率非 48 kHz 由 kira 重采样；**不在运行时对资产逐个重采样**。
 - **延迟**：目标交互级（10–30 ms 感知可接受，[待实测]）；不追求专业音频级超低延迟；kira 默认 cpal 后端，`cpal-realtime` 在 kira 默认 feature 中启用。
-- **格式矩阵**：音乐/环境循环/长音效 = OGG Vorbis（高保真档 q6，低档 q4）；短音效（<1.5 s）= WAV PCM 16-bit 单声道（签名音可用 24-bit）；FLAC 仅作 `assets/audio/src/` 母带与测试；MP3 不启用。编码参数见 §2。
+- **格式矩阵**：音乐/环境循环/长音效 = **OGG 容器一律 Vorbis**（kira 0.12.6 无 opus；Vorbis q4/q5/q6 对照：q4≈64 kbps、q5≈80 kbps、q6≈96 kbps；高保真档 q6，低档 q4）；短音效（<1.5 s）= WAV PCM 16-bit 单声道（签名音可用 24-bit）；FLAC 仅作 `assets/audio/src/` 母带与测试；MP3 不启用。编码参数见 §2。
 - **声道**：世界定位音效一律**单声道**（由引擎做声像/衰减，Ashfolk 编码时即 `pan=mono|c0=0.5*c0+0.5*c1`，`encode-sounds.ts:39-40`）；UI、音乐、环境床为立体声；点源环境（瀑布、篝火）用单声道。
 
 ### 1.7 风险与缓解
@@ -845,10 +846,12 @@ fn levels(s: &AmbienceSample) -> AmbienceLevels {
 | **CC0 1.0** | 是 | 是 | 不要求（仍登记） | 无 | **白名单（第一梯队）** | CC0 deed（2026-12-17）：“copy, modify, distribute and perform… even for commercial purposes, all without asking permission” |
 | **OGA-BY 3.0/4.0** | 是 | 是 | 必须 | 无（移除反 DRM 限制） | **白名单（第一梯队，须署名）** | [X-AT] §3.1、AT-03（[S54] OGA FAQ）；LPC README 建议 DRM 平台只用 CC0/OGA-BY（[S62]） |
 | **CC-BY 4.0** | 是 | 是 | 必须 + 注明修改 + 许可链接 | 无 | **白名单（第二梯队）** | CC-BY 4.0 deed（2026-12-17）；避免 CC-BY 3.0 的反 DRM 条款歧义（[X-AT] AT-03） |
+| **CC-BY 3.0-only** | 是 | 是 | 必须 | **含反 DRM 条款** | **不入白名单（显式排除，AA-02）**：实测 OGA 热门音乐 49 条中 15 条仅 CC-BY 3.0 或更差（含 Matthew Pablo 多首）；如需使用须联系作者改 CC-BY 4.0/OGA-BY 3.0 或取得书面豁免（Q-AA-03） | OGA FAQ“不得用于 DRM 分发”原文；[X-AT] §3.1；AA-02 §2.4 |
+| **条件白名单（主进程逐包审批，AA-01）** | 视条款 | 视条款 | 视条款 | 视条款 | **条件允许**：Sonniss #GameAudioGDC（EULA v2.0，2026-08-27；商用/修改/免署名；**禁再分发素材包、禁 AI 训练/增强**；只允许人工选定片段经剪辑/EQ/重合成后入包；每文件 `source_id=gdc2024_bundleN`、`license_listed="Sonniss GDC Bundle EULA v2.0"`、`approved_by=main`、`ai_assisted=false`、`notes` 标 `no_redistribute_as_pack; no_ai_training`；保存许可页快照）；Andrew Sitkov Free Music Starter Pack（自定义；商用/免署名/可改/禁转售再分发/无 AI）；Zapsplat Basic（须署名 “ZapSplat”，仅 mp3，仅缺口时评估）；itch SubspaceAudio 400 loops（付费 CC-BY 4.0） | AA-01；Q-AA-01/05；S28/S29/S33/S43/S44/S30 |
 | CC-BY-SA 3.0/4.0 | 是 | 是 | 必须 | ShareAlike（传染衍生素材） | **默认禁**（仅独立 mod 包且主进程批准） | [X-AT] AT-03；[ART-P] §6.5 |
 | GPL 2.0/3.0（音频素材） | 是 | 是 | 必须 | 衍生同许可 | **默认禁** | 同上 |
 | CC-BY-NC / Sampling+ | 否/受限 | — | — | — | **禁**（Freesound 的 Attribution Noncommercial 不得用于商业发行） | Freesound FAQ（2026-12-17） |
-| “Royalty-free”自定义包（如 Sonniss GDC 包、itch 免费音频包） | 视条款 | 视条款 | 视条款 | 视条款 | **默认不进白名单**：逐包读正文，仅当明确允许商业游戏、允许修改、无再分发冲突并经主进程批准 | [X-AT] §3.1–3.3（“免费 ≠ 可商用”） |
+| “Royalty-free”自定义包（itch 免费音频包等） | 视条款 | 视条款 | 视条款 | 视条款 | **默认不进白名单**：逐包读正文，仅当明确允许商业游戏、允许修改、无再分发冲突并经主进程批准；Sonniss GDC 已按 AA-01 列条件白名单（见上行） | [X-AT] §3.1–3.3（“免费 ≠ 可商用”） |
 | 商业游戏音频（WorldBox、Ashfolk 等） | — | — | — | — | **仅听感参考；禁止下载/解包/截取/转写/重采样/作为 AI prompt** | [ART-P] §0.2 第 1 条；[ASH-A] `sounds/README.md:1-5`（ElevenLabs 生成、版权保留、不可复用） |
 
 ### 6.2 来源与工具清单（2026-12-17 核查）
@@ -863,6 +866,7 @@ fn levels(s: &AmbienceSample) -> AmbienceLevels {
 | **原创录制/外包** | 合同：著作权转让或独占许可；交付 48 kHz WAV 母带 + 工程文件；不得复用/转售；AI 使用声明；验收按 §2/§7；付款节点 | 签名音（主菜单主题、UI 核心、雷/龙/末日）；合同要点沿用 [ART-P] §6.5 外包条款 |
 | **AI 音频服务**（生成式音效/音乐） | 仅草稿/变体；须核对该服务 ToS 允许商业使用与输出归属；不得投喂他人 IP/商业音频；登记 `ai_tools` | 按 §6.4 登记与披露；签名音禁用 |
 | **FFmpeg / ffprobe / SoX** | 构建期 CLI 工具（FFmpeg 为 LGPL/GPL 构建）；**不随游戏分发、不链接进二进制** | 离线重采样、归一、编码、`ebur128`/`loudnorm` 测量（FFmpeg 文档 2026-12-17） |
+| **黑/灰名单（AA-09，R2 `fix-r2-d`）** | BBC Sound Effects（个人/教育；商用须另购 licence）→ **禁**；FreePD.com（2008–2025 后永久关闭）→ 不可依赖；Pixabay（Cloudflare 未核验、非 CC0、禁独立分发）→ **默认禁**；Purple Planet / Musopen（抓取异常/拦截）→ 待核验；Abstraction Music（先联系+付费支持+部分专辑禁游戏）→ **禁**；Incompetech（CC-BY 4.0）可作 M1 temp（须署名，Q-AA-04 待裁） | 见 §5.4 首选清单；逐条留证，不得以「免费」跳过白名单 |
 
 ### 6.3 五步核查法与登记字段（音频版）
 
@@ -906,11 +910,13 @@ mus_peace_dawn,music/mus_peace_dawn/full.ogg,Example Composer,OGA-BY 3.0,https:/
 
 ### 7.1 测试清单（AUD-T01…AUD-T24）
 
+> **实现与测试现状（R2 `fix-r2-d`，2026-12-18）**：数据层 `wb_render::audio`（`game/crates/wb_render/src/audio/`，i6-audio 已落盘）已实测 AUD-T06/T07/T09/T16/T22 等数据层项（见 `game/docs/I6_AUDIO_REPORT.md`）；真后端（`wb_app::audio::KiraBackend`）与资产管线 AUD-T02–T05/T11–T14/T17–T21/T23/T24 仍未实现/未测；26 §2.2 与 14 §1.3 登记的全部 AUD-T 仍标 `[未运行]`，**不得把数据层结果写成整机音频通过**。
+
 | 编号 | 名称 | 方法 | 通过标准 | 闸门 |
 |---|---|---|---|---|
 | AUD-T01 | `event_coverage` | 从 `wb_api`/`wb_data` 枚举 `FactKind`/`CueKind`/`PowerOp`/`ChronKind`/`HazardKind`/`WeatherKind`/`AnimEvent`；对照 `sfx_map.ron` 的映射与 `silent(reason)` | 100% 分类；未分类 = 失败 | CI（PR） |
 | AUD-T02 | `asset_existence` | 扫描 `sound_defs.ron`/`sfx_map.ron`/`music_states.ron`/`ambience_map.ron`/`species.ron.audio` 与文件系统、`audio.lock.json` 三方比对 | 每个 `SoundId` 有文件；每个文件被引用；无孤儿；sha256 一致 | CI（PR） |
-| AUD-T03 | `format_spec` | ffprobe/symphonia 逐文件检查 | 48 kHz；声道符合类别；位深/编码符合 §2；时长在类别范围 | CI（PR） |
+| AUD-T03 | `format_spec` | ffprobe/symphonia 逐文件检查 | 48 kHz；声道符合类别；位深/编码符合 §2；**`codec_name == "vorbis"`**（kira 0.12.6 无 opus，OGG 一律 Vorbis，AA-05）；时长在类别范围 | CI（PR） |
 | AUD-T04 | `loudness_peak` | `ffmpeg ebur128=peak=true`（一次性音补 0.4 s 静音取最响 M；音乐/循环取 I） | 各组 LUFS 在目标 ±1 LU；真峰值 ≤ -1 dBTP；结果缓存进 manifest | CI（PR，按 sha256 缓存） |
 | AUD-T05 | `loop_seam` | 循环类：首 50 ms 与末 50 ms RMS 差；首尾零交叉/最大跳变；分层曲全部 stem 采样数 | RMS 差 ≤1.5 dB；无 >0.2 FS 的单样本跳变（归一后）；stems 等长（差 0 样本） | CI（PR） |
 | AUD-T06 | `concurrency_limit` | NullBackend 脚本同帧注入 500 个不同事件（含高优先级） | 活跃一次性声部 ≤24；每 ID ≤ `max_concurrent`；高优先级保留；无 panic | 单元/集成 |

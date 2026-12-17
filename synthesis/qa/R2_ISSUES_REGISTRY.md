@@ -489,3 +489,38 @@
 | C-22 | P2 | FIXED | 13/26 | 13 §8.1 参数表登记 --elem/--weather/--save 专项开关；26 PF-05/06/10 注已登记；PF-18→PF-17；O-26-07 关闭；26 原型清单 13 批 EV-P36–P87 | 13 §8.1；26 §4.1/§4.2 |
 | C-23 | P2 | FIXED | R0/12 | stream_ctr 登记入 R0 v0.4 候选（§8.2 V04-R7⑤）；12:135 注「已登记 R0 v0.4 候选（R-7⑤/C-23）」 | CONTRACTS-R0.md §8.2；12 §3 |
 | C-24 | P2 | FIXED | 10/11/12/13/19 | 版本头：10 v0.3、11 v0.4、12 v0.3、13 修订注 C 组、19 v0.2（R0 v0.3.2）；10 全章 CONTRACTS-R0 裸写→〔R0:C-0x/…〕21 处（≥6 关键处） | 10/11/12/13/19 头部；10 全文 |
+
+
+## D 组（R2 全量审校 D 组 · 内容/美术/音频/可测试性/游戏性）修复状态 — `fix-r2-d`（2026-12-18）
+
+> 来源：`synthesis/qa/r2-group-d-content-art-audio.md`（D-C01…D-T07；P1×13 + P2×14 = 27 条；共享 P0 D-A01=C-04 由 `fix-r2-c` 负责不重复）。全量 JSON 字段：`d_group_fix_r2_d`；详细日志：`synthesis/qa/fix-r2-d-log.md`。**计数：27 条 = FIXED 27（P1 13 + P2 14）+ SKIPPED 0。**
+
+| 编号 | 级 | 状态 | owner | 问题与修复摘要 | 修复落点 |
+|---|---|---|---|---|---|
+| D-C01 | P1 | FIXED | 20/21 | 20 §6.5 增「扩展 id 登记」(`dragonkin` K 类扩展物种、`colossus` H 类扩展神话)+ 21:131 改「已登记」并删 R1 进行中；O-LORE-04 关闭 | 20-内容数据大全-生物图鉴与交互规则.md §6.5 (L744)；21-天气灾害与神话神力.md:131 |
+| D-C02 | P1 | FIXED | 20/LORE | 20 §6.5 增「种族 ↔ 物种映射表」（12 LORE 种族 ↔ 20 K 类 12 物种 + human 文化 + dragonkin 扩展；dark_elf/halfling/ratfolk/minotaur 裁决）；LORE §3 头注互引 | 20-内容数据大全-生物图鉴与交互规则.md §6.5 (L751)；CONTENT_WORLD_LORE.md §3 头 |
+| D-C03 | P1 | FIXED | 04/20 | 04 §1.3/§9 补 `_lineage.ron` 权威 + 与 `SpeciesPrototype.evolve_from` 双向校验（M-04 Q-20-3/INV-C06）；04:1045/1056 模板根改 `template:canid_base` (300)；20 §7.3 交叉注 | 04-气候与生态.md §1.3/§9/§10.3；20 §7.3 |
+| D-C06 | P1 | FIXED | 08/22/27 | 08 §9.3 `ChronicleEntry` 增 `calendar/faith/deity/era` 4 字段 + `ChronKind` 扩展（对齐 22 §3.2）+ `world_hash` 覆盖说明 + Story Sifting 改引 22；O-22-04 关闭；27 T228 更新 | 08-文明经济与政权.md §9.3 (L1023)；22-宏观历史与涌现叙事.md O-22-04；27 T228 |
+| D-A03 | P1 | FIXED | 25/20 | 25 §2.3 增 `PartRef{slot,id,offset}`/`ArtDef{...hit_body:Vec<HitRect>}`/`HitRect` 1/16 格定点；§2.2/§8.1 增 4 神话/神祇模板白名单（`mythic_dragon/aquatic/bird/divine`）；species_art.ron 样例 parts 改部件 id `wolf_tail`；20 三份样板 parts/hit_body 同步 | 25-美术素材规格与像素动画管线.md §2.3/§2.2/§8.1；20-内容数据大全-生物图鉴与交互规则.md L266/310/353/358 |
+| D-A04 | P1 | FIXED | 10/13/25/26/16/11/14 | 10/13/11/16 已由 C 组等回填 EV-P74–78；本任务补 25 §13.4 引 EV-P71–73/74–78、26 §1.6/§4.2 增 artqa-pipeline/render-ext 量级行与 §5 容差分档、16 M9 风险删「results 为空」、25 GAP-14 Q1–Q17 | 25 §13.4；26 §1.6/§4.2/§5；16:333；14 §1.4 |
+| D-U01 | P1 | FIXED | AUDIO_PLAN | AUDIO_PLAN v1.1 吸收 AA-01（Sonniss 等条件白名单）/AA-02（CC-BY 3.0-only 不入白名单）/AA-04（settings_loader `file`→`asset`、kira 0.12.6/cpal 0.18.2）/AA-05（OGG 一律 Vorbis，AUD-T03 增 `codec_name=="vorbis"`）/AA-09（黑/灰名单） | synthesis/blueprint/AUDIO_PLAN.md §1.3/§1.6/§6.1/§6.2/§7.1 |
+| D-U02 | P1 | FIXED | 10/11/25/26/14/27 | 10:348 扩音频段引 AUDIO_PLAN/25 §15/AUD-T；11 §7.3 增音频接口段；25 新增 §15 音频素材规格附录；26 §2.1/§2.2/§3.4 与 14 §1.3 登记 `AUD-T01…AUD-T24`；27 O-27-08 关闭（25 附录+24 项 AUD-T） | 10:348；11:715；25 §15；26 §2.1/§2.2/§3.4/§14；14 §1.3；27 O-27-08 |
+| D-U03 | P1 | FIXED | 27/17/00 | 27 §6 LN/AA 行更正为两行（`ext-research-llm-narrative-local.md` LN-01…22 / `ext-research-audio-assets.md` AA-01…24）；17 §2.4/§3 索引补 audio-assets/llm-narrative-local/multiscale/bevy-ui-stack；00 §3.2/§13 补索引 ONB/AUDIO_PLAN/ext | 27 §6 (L1271)；17 §2.4/§3.3；00 §3.2/§13 |
+| D-T01 | P1 | FIXED | 11/16/26/14 | 11 §7.3 增 `P/I/T/F2`（29 动作 30 键位）+ §5.4.2 `icon_power_cancel_hazard`；16 M9 卡增首小时/教学（ONB-01…12、ONB-T01…22）交付与验收；26 §1.1 `wb_app --play onboarding_full.ron`、§1.4 场景、§2.1/§2.2/§3.4 登记 ONB-T；14 §1.3/§10.4 同步；ONB §9 22 条全 [未运行] | 11 §5.4.2/§7.3；16 §2.1 M9 (L337/343)；26 §1.1/§1.4/§2.1/§2.2/§3.4；14 §1.3/§10.4 |
+| D-T02 | P1 | FIXED | 14 | 14 §1.3 命名空间表与 26 对齐：P-01…27/DA-01…28/CN-01…14/AR-01…23/T-MILE-01…09 已补（residuals），本任务补 `ONB-T01…22`/`AUD-T01…24`/`ART-T01…T27`/`artqa Q1–Q17`/`T-14-SHOT-01…07`；14 §14.4 族表与 §9.1 CN-01…14 同步 | 14-测试与验证策略.md §1.3 (L52-75)/§14.4/§9.1 |
+| D-T03 | P1 | FIXED | 26/14/00/17/27 | 台账 v1.3 同步：26 §1.6/§4.2/§11/§13.1/§13.3 改 ledger v1.3 + 13 原型 EV-P36–P87、EV-P88+ 预留；14 §1.4/§11.2/§12/§15 O-14-09 改 v1.3；00:209/582、17 §2.4/§3、27 §7.1/§7.2 同步 | 26 §1.6/§4.2/§11/§13；14 §1.4/§11.2/§12/§15；00/17/27 索引 |
+| D-T04 | P1 | FIXED | 14/26 | 14 §7.2 并入 render-ext 截图容差分档表（scene+lighting ≤2/0.5%/MAD≤2/maxΔE≤4；含 FX ≤4/2%/MAD≤1/maxΔE≤8；三维目录键；WARP 单列）+ T-14-SHOT-01…07 登记；26 §5 容差同步分档 | 14 §7.2/§14.4；26 §5 (L321) |
+| D-C04 | P2 | FIXED | 20/BEST | 20 §7.3 `_lineage.ron` 头注改「11 个 template:* 根（按注释分 9 组）、78 节点=11 模板+67 物种、66 边；bear/whale 无父物种根；其余 134 物种顶端」；BEST §0.1 同步 | 20 §7.3 (L839)；CONTENT_BESTIARY_EXPANDED.md §0.1 |
+| D-C05 | P2 | FIXED | BEST | BEST 勘误：新增 41→45（148−4+45=189）；36/60→9 Derived+87 Handwritten（§0.1/§4.3/§12）；§5.1 物种数改 badlands 61/forest 60/mountain 54/swamp 49/grassland 48、最稀 stream 8/ice 9 | CONTENT_BESTIARY_EXPANDED.md §0.1/§4.3/§5.1/§12 |
+| D-C07 | P2 | FIXED | LORE | LORE §6.3 标题「十一套」→「十二套语言风格」 | CONTENT_WORLD_LORE.md §6.3 |
+| D-C08 | P2 | FIXED | 04/20 | 04 §9 批次注 12 条 `batch1_legacy` + 3 别名（croc/gull/dragon）+「201 正式清单见 20 §6.1」；顶层 CreatureDef ≈150 口径改 201；O-20-08 关闭 | 04-气候与生态.md §9；20 O-20-08 |
+| D-C09 | P2 | FIXED | CONTENT_BUILDINGS | CONTENT_BUILDINGS 文末 learn_tick 频率（M-07-2=40 tick）与 Potion（M-07-1 不含）改「已关闭」，余项保留待确认 | CONTENT_BUILDINGS_ITEMS_TECH.md 文末 |
+| D-A02 | P2 | FIXED | 25/26 | 25 §6.6 增 Q17（manifest↔files/动画帧数，原型新增硬门）；25 §5.10/§13.4 与 26 §2.1/§2.2/§3.4 `Q1–Q16`→`Q1–Q17`；25 §13.4 引 EV-P71–73 | 25 §6.6 (L691)/§13.4；26 §2.1/§3.4 |
+| D-A05 | P2 | FIXED | 25 | 25 Q-25-06 关闭（首版 6 神话+4 神使，其余 M4/C3）；「4 神祇/8 神祇」→「4 神使/8 神使」；§9.2 注首版 10 只/全量 22 两档工时 | 25 §8.2/§8.3/§9.2/§14 Q-25-06 |
+| D-A06 | P2 | FIXED | 11 | 11 §5.4 神力图标 52 绘制项（41+E 8 绘制+undo+cursor+nuclear）；§5.4.2 增 `cancel_hazard`；§5.4.2 计数口径与 ONB 51 tooltip+1 nuclear 对账；§12 M-11-07/M-11-12 同步 | 11 §5.4/§5.4.2/§12 |
+| D-A07 | P2 | FIXED | 25/26/14 | 25/26/14 `ART-T01…T26`→`ART-T01…T27`；26 §2.1 族表、§2.2 AR 行、§3.4 25 行含 `ART-T27 overview_symbol_contract`；14 §1.3 同步 | 25 全文；26 §2.1/§2.2/§3.4；14 §1.3 |
+| D-U04 | P2 | FIXED | 27 | 27 O-27-08「38 项 AUD-T」→「24 项 AUD-T01…T24」并关闭 | 27 §14 O-27-08 |
+| D-U05 | P2 | FIXED | AUDIO_PLAN/02/10/26 | 归属措辞统一：数据层 `wb_render::audio` + 真后端 `wb_app::audio::KiraBackend`；AUDIO_PLAN §0.3/§7.1 与 02 CRATE-13、10:348、26 §2.2 注明数据层已测项（T06/07/09/16/22）≠ 整机通过 | AUDIO_PLAN §0.3/§7.1；02:84；10:348；26 §2.2 |
+| D-T05 | P2 | FIXED | 26/27 | 26 §1.6/§4.2 与 27 O-26-07/§7.2 的 13 原型清单与台账 v1.3 一致（含 multiscale-pyramid EV-P85–P87；render-ext 5 行 EV-P74–78）；删除「12 批未登记」口径 | 26 §1.6/§4.2/§14；27 §7.2/§8.2 |
+| D-T06 | P2 | FIXED | 26 | 26 §4.1 PF-07 `--rules 1000\|5000\|20000` → `1000\|5000\|10000\|20000`（10k=C2 基准抽检档、20k=终验达标线，引 13 O-13-10） | 26 §4.1 PF-07 (L285) |
+| D-T07 | P2 | FIXED | 17/14 | 14 §1.4/§12/§15 台账 v1.3 + 18 原型节；17 §2.4/§3 补 render-ext/artqa-pipeline/ecosystem/multiscale 等原型与 ext-research 新稿、CONTRACTS v0.3.1/PB v1.2/ledger v1.3 | 14 §1.4/§12；17 §2.4/§3.3 |

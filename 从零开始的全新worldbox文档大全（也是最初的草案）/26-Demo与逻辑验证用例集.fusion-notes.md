@@ -1,7 +1,7 @@
 # 26-Demo 与逻辑验证用例集 · 融合附注（fusion-notes，FN-26）
 
 > 文档性质：`26-Demo与逻辑验证用例集.md` 的外置长表与全量索引；与主文件同版本（v0.1，2026-12-17 R1；2026-12-18 收口登记 21 章落盘用例；2026-12-18 R2 早期修订：V-31/V-33/X-35/X-36/X-41/X-43/X-44/V-34/N-24）。**不新增蓝图正文结论**，只承载大表、样例、锚点抽检与改动清单。
-> 依据：`R1_CHAPTER_BRIEFS.md` §2.27；`CONTRACTS-R0.md` v0.3.1；`SHARED_CONTEXT.md` §9–§14（M-01、M-07、M-08-1、M-08-2、M-09 T-31、M-10、M-11）；`14-测试与验证策略.md` §1/§4/§5/§8/§9/§10/§11；`16-里程碑路线图.md` §1.4/§2.4/§4/§9；`DEMO_VALIDATION_PLAN.md`；`evidence-ledger.md` v1.2；`prototype-results.md` 与 `prototype-results-{save,weather-elem,ai,economy,worldgen,render-ext,lod,net}.md`、`prototype/artqa-pipeline/`、`prototype/ecosystem-bench/`；`21-天气灾害与神话神力.fusion-notes.md` §6。
+> 依据：`R1_CHAPTER_BRIEFS.md` §2.27；`CONTRACTS-R0.md` v0.3.1；`SHARED_CONTEXT.md` §9–§14（M-01、M-07、M-08-1、M-08-2、M-09 T-31、M-10、M-11）；`14-测试与验证策略.md` §1/§4/§5/§8/§9/§10/§11；`16-里程碑路线图.md` §1.4/§2.4/§4/§9；`DEMO_VALIDATION_PLAN.md`；`evidence-ledger.md` v1.2；`prototype-results.md` 与 `prototype-results-{save,weather-elem,ai,economy,worldgen,render-ext,lod,net,ecosystem,multiscale}.md`、`prototype/artqa-pipeline/`、`prototype/ecosystem-bench/`；`21-天气灾害与神话神力.fusion-notes.md` §6。
 
 ---
 
@@ -16,7 +16,7 @@
 | 旧 V3 | 生物规则/生态演替 smoke | 旧 M2（生态/内容门） | V3（生态/灾害回归） | `v3_eco_smoke`、`--eco-run` | M2、M4、C1 | `CN-01…CN-12`、`T-WG-17/19`、`T-ECO-*`、`T-HZ-02` | C0 内容档 |
 | 旧 V4 | 个体一天/一生可追溯 | 旧 M3（垂直切片门） | V0（主）+ V1 | `v4_life_day`、`v4_life_span`、`first-minute`、`first-accident`、`first-year`、`v0_slice` | M3、M9 | `H-01…H-13`、`OE-01…03`、`T01…T14`、`AR-11…14`、`EV-DEMO-01` | V0a（M3 后）/ V0b（M9 后） |
 | 旧 V5 | 聚落→经济→国家 1000 年 | 旧 M4（规模/文明门） | V2（主）+ V3 性能 | `ignite_to_realm`、`v5_three_fates`、`longrun` | M6、M8、M9 | `H-14…H-39`、`S-01…S-05`、`T-PF-01…08`、`DA-06`、`FT-16`、`EV-DEMO-03` | 40,000 tick（100 年）；1000 年 400,000 tick 放 nightly/weekly |
-| 旧 V6 | 渲染像素/帧率 + 美术验收 | 旧 M5（美术/渲染门） | V4（主）+ V3 性能 | `v6_shots`、`wb_headless bench render` | A1–A3、M9 | `AR-01…AR-20`、`ART-T01…T26`、`R-10` 族、`EV-DEMO-05` | 72 张截图矩阵；render-demo EV-P17…P24 |
+| 旧 V6 | 渲染像素/帧率 + 美术验收 | 旧 M5（美术/渲染门） | V4（主）+ V3 性能 | `v6_shots`、`wb_headless bench render` | A1–A3、M9 | `AR-01…AR-20`、`ART-T01…T27`、`R-10` 族、`EV-DEMO-05` | 72 张截图矩阵；render-demo EV-P17…P24 |
 | 旧复跑门 M6 | 发布收口 | 旧 M6（发布复跑） | V4（发布前一致性） | `verify.ps1` 全量 | V4 | `FT-01…FT-16`、`DA-10`、`migrate_all_samples`、`verify.ps1` | 全量复跑 + 跨平台 L2 + 许可/AI 披露 |
 
 ### 1.2 测试 ID 命名空间速查（owner 14 §1.3 + 各章）
@@ -33,7 +33,7 @@
 | `L01…L12`、`M07-01…08` | 07 | 12 + 8 | 07 保留 L 族 + MUST |
 | `M-08-01…18` | 08 | 18 条 | 08 MUST |
 | `P-01…P-27` | 09 | 27 条 | 寻路/空间索引（`P-25…P-27` 为 09 新增：多 job 交错与 `SparseJob`、覆盖层回归与阈值、固定工作量队列确定性） |
-| `R10-*`（14 项）、`ART-T01…T26` | 10/25 | 14 + 26 | 渲染契约/美术 |
+| `R10-*`（14 项）、`ART-T01…T27` | 10/25 | 14 + 26 | 渲染契约/美术 |
 | `M-11-01…16` | 11 | 16 条 | UI/图标 MUST |
 | `M-12-01…12` + named | 12 | 12 + named | 存档/确定性 MUST |
 | `T-PERF-01…32` | 13 | 32 条 | 性能/分频/门禁 |
@@ -48,7 +48,7 @@
 | `T-HS-01…40`（含 `05b`、`16a–l`）、`M-22-01…22` | 22 | 40 + 22 | 历史/叙事 |
 | `MP-T01…T24`、`MOD-T01…T32`、`HK-T01…T12`、`I-NET-1…9`、`I-HOOK-1…3`、`MM-23-01…12` | 23 | 24+32+12+9+3+12 | 联机/Mod（可选） |
 | `LLM-T01…T24`、`M-24-01…12` | 24 | 24 + 12 | LLM 叙述层（可选） |
-| `ART-T01…T26`、`M25-*`、`FX F1–F9`、`Q1–Q16` | 25 | 26 + 39 + 9 + 16 | 美术素材 |
+| `ART-T01…T27`、`M25-*`、`FX F1–F9`、`Q1–Q17` | 25 | 26 + 39 + 9 + 16 | 美术素材 |
 | `DA-01…28`（`DA-16…DA-20` 为 26 新增横切族，14 §1.3 命名空间待同步；`DA-21…DA-28` 为 I-04/I-06 回填扩展）、`SA-01…14`、`PF-01…17`、`CN-01…14`、`S-01…S-05`+`ST-06…ST-12`、`AR-01…23`（`AR-21…AR-23` 为回填扩展）、`FT-01…FT-16`、`OE-01…03`、`EV-DEMO-01…06` | 14/26 | 28+14+17+14+12+23+16+3+6 | 26 横切族 |
 | `M-26-01…12`、`T-26-01…12` | 26 | 12 + 12 | 本章自检与 MUST |
 
@@ -113,9 +113,9 @@
 | ID | 前置 | 操作 | 期望 | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
 |---|---|---|---|---|---|---|---|---|---|
 | R10-LOD-01、R10-FC-01/02、R10-CACHE-01、R10-BUDGET-01、R10-BEVY-01、R10-WX-01、R10-SHOT-01、R10-SHADOW-01、R10-ANIM-01、R10-PICK-01、R10-AGG-01、R10-WEATHER-01、R10-FX-01…04 | 见 10 §13.1 | 见 10 §13.1 | LOD 单源、帧契约、缓存失效矩阵、纹理预算、Bevy 版本、13 天气视觉、截图缩放与固定 LOD 档（`set_lod_tier`）、影长、取帧、拾取、聚合、天气无状态、特效 9 门禁 | 正/反/边界 | 65537/3271 | 见 10 | 10 | `cargo test -p wb_render`、`make art-check` | `[未运行]` |
-| ART-T01…T26 | 见 10 §13.2 / 25 §13.1 | 见 25 §10/§13 | 调色板 64 唯一、图集边界、事件帧、步态、帧数表、图标并集/唯一/24 px/对比度、过渡帧 581、`art` 校验、截图矩阵、tag/时长/锚点/循环/命名、预算、许可、AI 比例、密度、光照、变体、显示时钟 | 正/反/边界 | 135/136/3271/65537 | 见 25 | 25/10 | `make art-check`/`make art`/`pack_atlas --report` | `[未运行]` |
+| ART-T01…T27 | 见 10 §13.2 / 25 §13.1 | 见 25 §10/§13 | 调色板 64 唯一、图集边界、事件帧、步态、帧数表、图标并集/唯一/24 px/对比度、过渡帧 581、`art` 校验、截图矩阵、tag/时长/锚点/循环/命名、预算、许可、AI 比例、密度、光照、变体、显示时钟 | 正/反/边界 | 135/136/3271/65537 | 见 25 | 25/10 | `make art-check`/`make art`/`pack_atlas --report` | `[未运行]` |
 | M-11-01…16 | 见 11 §12.1 | 见 11 §12 | 只读契约、命令通道、面板字段对齐 08、图层总表、撤销、图标注册表、41 神力图标、五道门+三道量化门、字体、六视口、快捷键、可访问性、调试面、LUT 烘焙、图标容量 | 正/反/边界 | — | — | 11 | `cargo test -p wb_app`、`icon_check` | `[未运行]` |
-| M25-baseline-01、M25-hd-02、M25-fx-01…04、M25-artgen-01…05、M25-artqa-01…06、M25-normal-01、M25-credits-01、M25-pos-01…05、M25-neg-01…07、M25-edge-01…07、FX F1–F9、Q1–Q16 | 见 25 §13.1–§13.2 | 见 25 | 基线 16 px/格、FX 规范、artgen 幂等/预算/禁词、artqa 硬门、自动法线、台账重建；正 5/反 7/边界 7 | 正/反/边界 | — | — | 25 | `make art-check`/`make art` | `[未运行]` |
+| M25-baseline-01、M25-hd-02、M25-fx-01…04、M25-artgen-01…05、M25-artqa-01…06、M25-normal-01、M25-credits-01、M25-pos-01…05、M25-neg-01…07、M25-edge-01…07、FX F1–F9、Q1–Q17 | 见 25 §13.1–§13.2 | 见 25 | 基线 16 px/格、FX 规范、artgen 幂等/预算/禁词、artqa 硬门、自动法线、台账重建；正 5/反 7/边界 7 | 正/反/边界 | — | — | 25 | `make art-check`/`make art` | `[未运行]` |
 
 ### 2.6 12（确定性存档与重放）
 
@@ -462,7 +462,7 @@
 | AR-22 | 全景档区域掩码（I-04 回填） | `overview_region_mask` | 全景档格瓦片 = 0、`ppc<1` 不画个体；未发现区不泄露 | 正/反 | 3271 | 1,000 | 10/25 | `cargo test -p wb_render` | `[未运行]` |
 | AR-23 | 时间轴 UI 帧预算（I-06 回填） | `timeline_ui_frame_budget` | 拖动 UI ≤1 ms；回放只读不改原档 | 正/边界 | — | — | 11/12 | `wb_app` | `[未运行]` |
 
-> 10/11/25 章细项族 `R10-*`（14 项）、`ART-T01…T26`、`M-11-01…16`、`M25-*`（正 5/反 7/边界 7）、`FX F1–F9`、`Q1–Q16` 已在 §2.5 登记；`AR-01…AR-23` 为 26 横切摘要编号（`AR-21…AR-23` 为 I-04/I-06 回填扩展），逐条断言回引 10 §13、11 §12、25 §13。
+> 10/11/25 章细项族 `R10-*`（14 项）、`ART-T01…T27`、`M-11-01…16`、`M25-*`（正 5/反 7/边界 7）、`FX F1–F9`、`Q1–Q17` 已在 §2.5 登记；`AR-01…AR-23` 为 26 横切摘要编号（`AR-21…AR-23` 为 I-04/I-06 回填扩展），逐条断言回引 10 §13、11 §12、25 §13。
 
 ### 2.22 FT — 故障注入（`FT-01…FT-16` + 混沌；owner 14/各章）
 
@@ -502,8 +502,32 @@
 | EV-DEMO-02 | V1 demo 剧本 | `v1_first_power`（别名 `v1_demo`） | 四类产物齐全；读档续跑 `world_hash` 一致（`DA-06`）；神力回执断言 | `[未运行]` |
 | EV-DEMO-03 | V2 数值/故事长跑 | `ignite_to_realm`、`longrun` | `S-01…S-05`；四本账 + 幽灵守卫；`audit_violations == 0` | `[未运行]` |
 | EV-DEMO-04 | V3 性能/生态/灾害回归 | `bench --profile all`、`--eco-run`、`v3_eco_smoke`、`weather_year` | `BenchReport` 字段齐全；`CN-08`；`T-WX-01`；`T-HZ-01/02`；守恒 | `[未运行]` |
-| EV-DEMO-05 | V4 美术/截图/跨平台 | `v6_shots`、`bench render`、`verify.ps1` | 72 张截图容差内；`ART-T01…T26`；跨平台 L2 结论；包可启动 | `[未运行]` |
+| EV-DEMO-05 | V4 美术/截图/跨平台 | `v6_shots`、`bench render`、`verify.ps1` | 72 张截图容差内；`ART-T01…T27`；跨平台 L2 结论；包可启动 | `[未运行]` |
 | EV-DEMO-06 | R-SA §6.4 六主题聚合（`06a…06f`；R2 早期统一口径） | `06a` 狼追鹿/人避险；`06b` 采集→入仓；`06c` 断桥绕行；`06d` 龙掠城；`06e` 三火种十年；`06f` 内容量产抽检（引用 `CN-14`/`R-24`） | 各子主题三组 + `FirstDivergence`；统一映射见主文件 §1.2/§2.2（O-26-01 已裁） | `[未运行]` |
+
+### 2.25 ONB — 首小时/教学/帮助/键位/toast 验收（`ONB-T01…ONB-T22`；owner `CONTENT_ONBOARDING_TUTORIAL.md` §9 / 11 / 16；`fix-r2-d` 登记）
+
+| ID | 前置 | 操作 / 输入 | 期望断言 | 主责 | 现状 |
+|---|---|---|---|---|---|
+| ONB-T01 | 全新 1024² seed 3271 火种 | `wb_app --play`：投放 → 人 → 点陆地（3 次点击） | 3 次点击内 `Receipt::Applied`；1 tick 内新 `PersonId` 入名册；`display_count_equals_roster`；落水 `Refused(NotOnLand)` | wb_app/wb_sim | `[未运行]` |
+| ONB-T02–T06 | — | 注册表/步骤/跳过重开/教学开关注释哈希/关键词 | `enabled=true` tooltip/图标齐全；12 步 schema；跳过重开不写世界；教学开/关 `world_hash` 一致；零 Mod/LLM 步骤 | wb_data/wb_app | `[未运行]` |
+| ONB-T07–T09 | keymap/输入框 | 29 动作 keymap 冲突注入、重绑/IME、`Space`/`.`/`1`–`7` | `P/I/T/F2` 无冲突；`keymap_conflict_detected`；倍率 1/2/5…一致 | wb_app | `[未运行]` |
+| ONB-T10–T16 | 帮助/文案/危险神力 | 8 节 50 帮助、术语、伪本地化/CVD、toast 节流、12 拒绝原因、危险警示 | 见 ONB §9 逐条；`hud_does_not_overlap_in_six_viewports`；`every_interactive_node_is_hittable` | wb_app | `[未运行]` |
+| ONB-T17 | 全新偏好 + 1024² seed 3271 | `wb_app --play onboarding_full.ron` 走完 ONB-01…ONB-12 | 每步 ≤3 次点击；`onboarding_step_reached=12`；`first-minute` 截图入仓；`OE-01` 通过 | wb_app/wb_headless | `[未运行]` |
+| ONB-T18–T22 | — | 读档/日志模板/新手预设/21 §4.2 对账/降雨 3 次点击 | 教学不污染存档 + `DA-06`；20 toast + 12 日志模板；熟手预设确定；51 tooltip 冷却一致；`T-PW-01…03` | wb_app/wb_sim/wb_data | `[未运行]` |
+
+> 全量 22 行逐条断言见 `synthesis/blueprint/CONTENT_ONBOARDING_TUTORIAL.md` §9（不改号）；主文件 §2.1/§2.2/§3.4 已登记；16 M9 卡已增首小时/教学交付与验收。
+
+### 2.26 AUD — 音频验收（`AUD-T01…AUD-T24`；owner `AUDIO_PLAN.md` §7.1 / 25；`fix-r2-d` 登记）
+
+| ID | 断言摘要 | 入口 | 现状 |
+|---|---|---|---|
+| AUD-T01–T05 | `sfx_map` 事件覆盖 100%；资产存在/无孤儿/sha256；48 kHz + 格式（**OGG 一律 Vorbis**，AA-05）；响度（音乐 -18 LUFS-I、峰值 ≤ -1 dBTP）；循环缝（RMS ≤1.5 dB、stems 等长） | `make audio-check` | `[未运行]` |
+| AUD-T06–T10 | 24 声部上限与每 ID 并发；100× 限频；变体随机；`--audio-null` 事件流逐行一致；开/关音频 `world_hash` 一致 | `make audio-test`/CI | `[未运行]`（数据层 T06/T07/T09 已测，见 `wb_render::audio`） |
+| AUD-T11–T14 | 主线程 ≤0.2 ms/帧、混音 ≤3%；解码 16/32/48 MiB、RSS 32/56/88 MiB；许可/署名；AI 登记 ≤30%、签名音 0% | `make audio-bench`/CI | `[未运行]`（T12/T22 数据层已测；真后端待测） |
+| AUD-T15–T24 | 静音/字幕；音乐状态机；无声卡回退；Web 冒烟；字幕覆盖；长稳；预载 ≤8 MiB/首音 ≤1.5 s；总线默认 `[80,70,80,60,50]`/`gain=level²`；延迟 ≤1 帧；`audio.lock.json` 门 | `make audio-test`/周/PR | `[未运行]`（T16/T22 数据层已测；T17–T21/T23/T24 未测） |
+
+> 全量 24 行定义与阈值见 `synthesis/blueprint/AUDIO_PLAN.md` §7.1（不改号）；主文件 §2.1/§2.2/§3.4 与 14 §1.3 已登记；`wb_render::audio` 数据层已落盘但真后端/资产未测，**不得写成整机音频通过**。
 
 ---
 
@@ -521,7 +545,7 @@
 | `wb_headless bench --speed 10|100 --wallclock 60` | — | `speed_achieved = committed/due`；`backlog_ticks`；不丢步 | `[未运行]` |
 | `wb_headless bench render --json` | — | `RENDER-01…06`、`PB-10`、`GATE-12` | `[未运行]` |
 
-### 3.2 EV-P01…EV-P35（已登记；来源 `evidence-ledger.md` v1.2 §7.2；`[原型未迁移]`）
+### 3.2 EV-P01…EV-P87（已登记；来源 `evidence-ledger.md` v1.3 §7.2；`[原型未迁移]`；EV-P01…P35 见下行，EV-P36…P87 见 §3.3）
 
 | EV-P | 数字/事实（核心） | 来源原型 | 与蓝图预算关系 |
 |---|---|---|---|
@@ -531,12 +555,12 @@
 | EV-P04 | 2048² 脏块跳过动态 0.982 ms；静止 8.1 µs；降雨 1.54 ms；笔刷 0.124 ms | sim-core | 同上 |
 | EV-P05 | 并行 CA 全量（1024²/2048²）：2T 1.19/4.42；4T 0.696/2.40；8T 0.404/1.38；20T 0.295/1.03 ms；与串行逐字节一致 | sim-core | 8 线程拐点（4.65×/5.25×） |
 | EV-P06 | 并行 + 脏块跳过（8T 降雨）1024²/2048² 0.405/0.752 ms | sim-core | <0.3 ms 阶段并行不划算 |
-| EV-P07 | 空间哈希构建 10 万点 3.29 ms（32.9 ns/点） | sim-core | 非 CSR；未登记原型 `path-bench` 仅列名（`[EV-P 待分配: path-bench]`，不引数） |
+| EV-P07 | 空间哈希构建 10 万点 3.29 ms（32.9 ns/点） | sim-core | 非 CSR；原型 `path-bench`（EV-P36–P40，量级、`[原型未迁移]`） |
 | EV-P08 | 空间哈希半径查询 1.03–1.11 µs/次（命中 67.8、候选 193）；朴素 81.4 µs（约 74×） | sim-core | 感知查询量级 |
 | EV-P09 | 动态操作 46.6 ns/op（20 万次 9.31 ms） | sim-core | Move 0.40 ms 覆盖 ≤~8,500 具名移动/tick；10k≈0.47 ms 仅压力档极限 |
-| EV-P10 | A* 短距 median 8.6 µs / p95 27.8 µs；扩展 P50/P95 72/220；超 384 为 0.5% | sim-core | 均匀代价；未登记原型 `path-bench` 仅列名（`[EV-P 待分配: path-bench]`，不引数） |
+| EV-P10 | A* 短距 median 8.6 µs / p95 27.8 µs；扩展 P50/P95 72/220；超 384 为 0.5% | sim-core | 均匀代价；原型 `path-bench`（EV-P36–P40，量级、`[原型未迁移]`） |
 | EV-P11 | A* 长距 median 381 µs；扩展中位 2525；超 384 为 944/1000、超 2048 为 598/1000 | sim-core | 长距必须流场/分层 |
-| EV-P12 | 流场 256² 建场 1.96 ms；回溯 0.5–0.8 µs；盈亏平衡 ≈5 次长距 A* | sim-core | BFS 原型；未登记原型 `path-bench` 仅列名（`[EV-P 待分配: path-bench]`，不引数） |
+| EV-P12 | 流场 256² 建场 1.96 ms；回溯 0.5–0.8 µs；盈亏平衡 ≈5 次长距 A* | sim-core | BFS 原型；原型 `path-bench`（EV-P36–P40，量级、`[原型未迁移]`） |
 | EV-P13 | PCG32 1.12 ns/个；xoshiro256** 0.96 ns/个；白噪声 0.895 ms；fBm 40.5 ms | sim-core | 生成期预算 |
 | EV-P14 | 存档 10 万实体 5.34 MiB：编码 1.22 ms/解码 1.38 ms；FNV-1a 另 5.52 ms（80%） | sim-core | 禁 FNV-1a，用 CRC32/blake3 |
 | EV-P15 | 调度 100 万条：全量 0.705 ms；相位分组 0.103 ms（6.3×） | sim-core | 分频分组存储依据 |
@@ -561,24 +585,25 @@
 | EV-P34 | 每帧耗时：320×180 全屏 2.05–3.41 / P95 3.03–6.43 ms；`explosions/nuke` 400×320 5.052/15.589 ms | pixelfx | 同上 |
 | EV-P35 | 原始精灵表合计 2,937.9 MB（≈2.94 GB）；最大 `explosions/nuke` 132.32 MB；`weather/rain` 解码 52.73 MB | pixelfx | 不得整表入库存 |
 
-### 3.3 未登记原型（12 批；EV-P36+ 预留；`R0-OPEN-11`：登记前不得引用其数字；此处仅列名与路径，不引数）
+### 3.3 第二批已登记原型（13 原型 52 行，EV-P36–P87；来源 `evidence-ledger.md` v1.3 §7.2.6；`[原型未迁移]`，只作量级）
 
-| 原型 | 路径 / 结果 | 说明（不引数字） | EV-P 状态 |
+| 原型 | 路径 / 结果 | 说明（量级） | EV-P 号 |
 |---|---|---|---|
-| `mini-sim-demo` | `prototype/mini-sim-demo/`；`prototype-results.md`「mini-sim-demo 集成原型」节 | 集成原型；合同冲突见 `R0-OPEN-11` | `[EV-P 待分配: mini-sim-demo]`（未登记） |
-| `path-bench` | `prototype/path-bench/`；`prototype-results.md`「path-bench 寻路原型」节 | 空间桶 CSR/覆盖层、A* 地形代价、流场 Dijkstra、PathQueue 固定工作量与切片确定性；预算冲突见 O-26-08 | `[EV-P 待分配: path-bench]`（未登记） |
-| `weather-elem-bench` | `prototype/weather-elem-bench/`；`prototype-results-weather-elem.md` | 2b 网格物理/粗格场、天气错相、灾害 FSM、确定性；2b 预算不达标见 O-26-08 | `[EV-P 待分配: weather-elem-bench]`（未登记） |
-| `save-bench` | `prototype/save-bench/`；`prototype-results-save.md` | 地形 RLE、整档体积、全图 `world_hash` 成本、回放/迁移/损坏拒绝 | `[EV-P 待分配: save-bench]`（未登记） |
-| `ai-bench` | `prototype/ai-bench/`；`prototype-results-ai.md` | 效用 AI、规则位集索引、JobClaim、4096 桶时间轮、LifeEvent、确定性 | `[EV-P 待分配: ai-bench]`（未登记） |
-| `economy-bench` | `prototype/economy-bench/`；`prototype-results-economy.md` | T0–T3-lite 经济周期、稳态价格、冲击恢复、双实例一致 | `[EV-P 待分配: economy-bench]`（未登记） |
-| `worldgen-bench` | `prototype/worldgen-bench/`；`prototype-results-worldgen.md` | 17 步管线、生成耗时/内存/确定性/不变量、rehydro；12 条缺口见该报告 §5 | `[EV-P 待分配: worldgen-bench]`（未登记） |
-| `artqa-pipeline` | `prototype/artqa-pipeline/`；`prototype/artqa-pipeline/results/`；`prototype-results-SUMMARY.md` artqa 节 | `artgen`/`artqa` Q1–Q17/`pack_atlas`/`ci_demo` 4,060 帧合成规模 | `[EV-P 待分配: artqa-pipeline]`（未登记） |
-| `render-demo` 扩展（render-ext：B5/B8–B12 + M-10 缩放） | `prototype/render-demo/`；`prototype-results-render-ext.md` | 48 B 实例批、完整场景、位图字体、容差、单 pass 光照、全屏 FX、缩放阶梯/锚点/像素完美 | `[EV-P 待分配: render-ext]`（未登记） |
-| `lod-catchup-bench` | `prototype/lod-catchup-bench/`；`prototype-results-lod.md` | 闭式 `F_n`/Q12 余量、`catch_up` 七步、观察者一致性、Background 摊销、迟滞 | `[EV-P 待分配: lod-catchup-bench]`（未登记） |
-| `net-loopback-bench` | `prototype/net-loopback-bench/`；`prototype-results-net.md` | 锁步/丢包/RTO、失步→Resync、重连、时间控制、`CommandBatch`/`.wbd` | `[EV-P 待分配: net-loopback-bench]`（未登记） |
-| `ecosystem-bench` | `prototype/ecosystem-bench/results/summary.txt`（尚无 PR 节） | 生态/食物链基准原型；待 PR 落节后按 §7.3 登记 | `[EV-P 待分配: ecosystem-bench]`（未登记） |
+| `mini-sim-demo` | `prototype/mini-sim-demo/`；`prototype-results.md` | 1000 tick 0.240 ms、512 实体 P95 0.431/0.503 ms、L1 同种子 21 哈希一致 | EV-P79–P81 |
+| `path-bench` | `prototype/path-bench/`；`prototype-results.md` | CSR/覆盖层/A*/流场/PathQueue 固定工作量；预算冲突见 O-26-08 | EV-P36–P40 |
+| `weather-elem-bench` | `prototype/weather-elem-bench/`；`prototype-results-weather-elem.md` | 2b 网格物理/粗格场/天气错相/灾害 FSM；2b 预算不达标见 O-26-08 | EV-P41–P45 |
+| `save-bench` | `prototype/save-bench/`；`prototype-results-save.md` | 地形 RLE、整档体积、全图 `world_hash` 成本、回放/迁移/损坏拒绝 | EV-P46–P49 |
+| `ai-bench` | `prototype/ai-bench/`；`prototype-results-ai.md` | 效用 AI、规则位集、JobClaim、4096 桶时间轮、LifeEvent、确定性 | EV-P50–P55 |
+| `economy-bench` | `prototype/economy-bench/`；`prototype-results-economy.md` | T0–T3-lite 经济周期、稳态价格、冲击恢复、双实例一致 | EV-P56–P60 |
+| `worldgen-bench` | `prototype/worldgen-bench/`；`prototype-results-worldgen.md` | 17 步管线、耗时/内存/确定性/不变量、rehydro | EV-P61–P64 |
+| `artqa-pipeline` | `prototype/artqa-pipeline/`；`results/median.txt` | 4,060 帧全链路 471 ms；2048² 1 页 47.5% 16 MiB；300 帧 CI 446.6 ms；Q17 原型新增 | EV-P71–P73 |
+| `render-demo` 扩展（render-ext） | `prototype/render-demo/`；`prototype-results-render-ext.md` | B5 48 B 20k 0.188 ms；B8/B15 0.281/1.49/2.03 ms；B16 UI 0.426 ms；B10 跨后端 FX 1.2141%、WARP 6.9513%；U24 缩放 ≤0.12 ms | EV-P74–P78 |
+| `lod-catchup-bench` | `prototype/lod-catchup-bench/`；`prototype-results-lod.md` | 闭式 `F_n`/Q12、`catch_up` 七步、观察者一致性、Background 摊销、迟滞 | EV-P65–P67 |
+| `net-loopback-bench` | `prototype/net-loopback-bench/`；`prototype-results-net.md` | 锁步/丢包/RTO、失步→Resync、重连、`CommandBatch`/`.wbd` | EV-P68–P70 |
+| `ecosystem-bench` | `prototype/ecosystem-bench/results/`；`prototype-results-ecosystem.md` | S1–S5 稳定性、每 tick µs 矩阵、确定性 38 测试 | EV-P82–P84 |
+| `multiscale-pyramid` | `prototype/multiscale-pyramid/`；`prototype-results-multiscale.md` | 摘要金字塔 1024² 1.542 ms、小地图 28.2 µs、锚点 0 漂移、CatchUp 分帧 | EV-P85–P87 |
 
-> 规则：上述 12 批在 `evidence-ledger.md` v1.3 登记 EV-P36+ 并附 fixture/test/差异说明前，**任何蓝图正文不得引用其数字**（`R0-OPEN-11`；26 D-26-08/O-26-07）；本表仅列名、路径与定性说明。
+> 规则：EV-P36–P87 已由 `evidence-ledger.md` v1.3 登记（`[原型实测·开发机]` + `[原型未迁移]`）；数字只作量级，**不得作验收阈值或「已通过」证据**（DR-06）；EV-P88+ 预留给 `wb_headless bench` 整机/空闲机复测（`R0-OPEN-11`）。
 
 ---
 
@@ -686,7 +711,7 @@
 | GAP-11 | 地图工具/编辑器导入导出 | 03 §7 + 26 | `T-WG-13`、`v2_rehydro`、`R-01/R-02`、`T-WG-27…40` | 已登记 |
 | GAP-12 | 天气/灾害/神话/神力 | 21/04 | `T-WX-01…08`、`T-HZ-01…20`+子族、`T-PW-01…14`、`T-MY-01…14`、`T-CV-01…06`、`T-PF-01…08`（81 条，FN §2.11） | 已登记（21 已落盘） |
 | GAP-13 | 远区积分/观察者/LOD | 13/04 | `DA-07/08/11`、`T-PERF-13…18`、`SA-07`、`observer_consistency_100t` | 已登记 |
-| GAP-14 | 美术标杆/高精度/动画/图标 | 10/11/25 | `AR-01…AR-20`、`ART-T01…T26`、`M25-*`、`R-22` | 已登记 |
+| GAP-14 | 美术标杆/高精度/动画/图标 | 10/11/25 | `AR-01…AR-20`、`ART-T01…T27`、`M25-*`、`R-22` | 已登记 |
 | GAP-15 | 内容量产质量门 | 14/20/26 | `CN-01…CN-14`、`R-21/R-24`、`CN-L1/L2/L3`、`CN-PERF-*`、`T-14-20…24` | 已登记 |
 | GAP-16 | LLM 叙述层 | 24 | `LLM-T01…T24`、`M-24-01…12`（可选、非 MUST） | 已登记 |
 | GAP-17 | 渲染工程（帧字段单一来源/缓存失效） | 10/25 | `R10-FC-01/02`、`R10-CACHE-01`、`ART-T01/T19`、`AR-01/AR-02` | 已登记 |
@@ -708,7 +733,7 @@
 | 22 | `T-HS-01…40`（含 `05b`、`16a–l`） | 各条含正/反/边界；12 条故事模式正/反/边界夹具 | `bench_chronicle_compact` 等；S0–S4（`S-01…S-05`） | `[未运行]` |
 | 23 | `MP-T01…T24`、`MOD-T01…T32`、`HK-T01…T12`、`I-NET-1…9`、`I-HOOK-1…3` | 联机/Mod 各自三组；`net-loopback` | 不新增预算行；`C-04/GATE-15`（可选，非 MUST） | `[未运行]` |
 | 24 | `LLM-T01…T24`、`M-24-01…12` | `LLM-T01…T24` 含录制回放/`test_mode`/schema 违规/超时 fallback/预算熔断/并发 | `--llm-replay`；`no_llm_default_run`（可选，非 MUST） | `[未运行]` |
-| 25 | `ART-T01…T26`、`M25-pos-01…05`、`M25-neg-01…07`、`M25-edge-01…07`、`M25-baseline-01`、`M25-hd-02`、`M25-fx-01…04`、`M25-artgen-01…05`、`M25-artqa-01…06`、`M25-normal-01`、`M25-credits-01`、`FX F1–F9`、`Q1–Q16` | 正 5 / 反 7 / 边界 7（25 §13.2） | `make art-check`/`make art`/`make art-accept`；`pack_atlas --report` | `[未运行]`（`pixelfx` EV-P33…P35、`render-demo` EV-P17…P24） |
+| 25 | `ART-T01…T27`、`M25-pos-01…05`、`M25-neg-01…07`、`M25-edge-01…07`、`M25-baseline-01`、`M25-hd-02`、`M25-fx-01…04`、`M25-artgen-01…05`、`M25-artqa-01…06`、`M25-normal-01`、`M25-credits-01`、`FX F1–F9`、`Q1–Q17` | 正 5 / 反 7 / 边界 7（25 §13.2） | `make art-check`/`make art`/`make art-accept`；`pack_atlas --report` | `[未运行]`（`pixelfx` EV-P33…P35、`render-demo` EV-P17…P24） |
 
 ---
 
@@ -876,7 +901,7 @@ ScenarioFile(
 - **16 章**：V3/V4 名称统一（O-26-02，16/14 已对齐）；`EV-DEMO-06` 六主题映射（R2 早期已改）；1000 年 CI 口径（O-26-06）。
 - **12 章**：`HashCadence` 结构与默认值（O-26-03）；`world_hash` 每 400 tick/命令驱动写入 §8/§13。
 - **21 章**：81 条已登记（`WX-xx` 族，原号保留）；`M-21-01…14` 覆盖已入 §3.3；21 章无需改号。
-- **13/19/09**：原型 EV-P 登记（O-26-07，12 批）；2b/PathQueue 预算冲突（O-26-08）。
+- **13/19/09**：原型 EV-P 登记（O-26-07 已关闭；13 原型 EV-P36–P87）；2b/PathQueue 预算冲突（O-26-08）。
 - **20 章**：`CN-01…14` ↔ `CN-L1/L2/L3-*` 映射确认（O-26-11）；`EV-DEMO-06f` 与 `CN-14`/`R-24` 边界（O-26-14）。
 - **10/25**：截图缩放/滞回/驱动族（O-26-10）；`ART-T10` 容差复核；M-10 连续缩放基准；M-11 多尺度 demo 用例（O-26-15，R3）。
 - **27 章**：`WX-xx` 别名表（O-26-12）；`SA-xx` 前缀说明（O-26-04）；`T-31` 说明（O-26-13）；26 开放问题 `O-26-01…15`（新增 O-26-15）。
@@ -905,12 +930,12 @@ ScenarioFile(
 | 11 | `20-内容数据大全-生物图鉴与交互规则.md` §11/§14 | `CN-L1/L2/L3-*`、`T-20-01…12`、`MUST-20-01…12` | FN §2.9/§2.10 |
 | 12 | `23-多人联机与Mod架构.md` §12 | `MP-T01…T24`、`MOD-T01…T32`、`HK-T01…T12`、`MM-23-01…12` | FN §2.13 |
 | 13 | `24-LLM叙述层可选架构.md` §13 | `LLM-T01…T24`、`M-24-01…12` | FN §2.14 |
-| 14 | `25-美术素材规格与像素动画管线.md` §13 | `ART-T01…T26`、`M25-*`、`FX F1–F9`、`Q1–Q16` | FN §2.5 |
-| 15 | `10-渲染与像素美术.md` §13.1/§13.2 | `R10-*`、`ART-T01…T26`、截图矩阵口径 | 主文件 §5、FN §2.5/§4 |
+| 14 | `25-美术素材规格与像素动画管线.md` §13 | `ART-T01…T27`、`M25-*`、`FX F1–F9`、`Q1–Q17` | FN §2.5 |
+| 15 | `10-渲染与像素美术.md` §13.1/§13.2 | `R10-*`、`ART-T01…T27`、截图矩阵口径 | 主文件 §5、FN §2.5/§4 |
 | 16 | `11-UI与图标设计规范.md` §12.1/§12.2 | `M-11-01…16`、图标门禁 | FN §2.5 |
 | 17 | `CONTRACTS-R0.md` v0.3.1 `C-04/STG-*`、`PATH-01`、`GATE-01…15`、`SAVE-00..22`、`R0-OPEN-11` | 预算/配额/门禁/段号/未登记原型 | 主文件 §4、§8、FN §3 |
-| 18 | `evidence-ledger.md` v1.2 §7.2 | EV-P01…EV-P35 表；EV-P36+ 预留 | 主文件 §4.2、FN §3.2/§3.3 |
-| 19 | `prototype-results.md` §sim-core/§render-demo/§script-bench/§content-schema/§pixelfx + `prototype-results-{save,weather-elem,ai,economy,worldgen,render-ext,lod,net}.md` | 原型路径与口径（未登记原型只列名/路径） | 主文件 §1.6/§4.2、FN §3.3 |
+| 18 | `evidence-ledger.md` v1.3 §7.2 | EV-P01…EV-P87 表；EV-P88+ 预留 | 主文件 §4.2、FN §3.2/§3.3 |
+| 19 | `prototype-results.md` §sim-core/§render-demo/§script-bench/§content-schema/§pixelfx + `prototype-results-{save,weather-elem,ai,economy,worldgen,render-ext,lod,net,ecosystem,multiscale}.md` | 原型路径与口径（未登记原型只列名/路径） | 主文件 §1.6/§4.2、FN §3.3 |
 | 20 | `SHARED_CONTEXT.md` §9 M-01、§10 M-07、§11 M-08-1/M-08-2、§12 M-09（T-31/T-32）、§13 M-10、§14 M-11 | 裁决与口径 | 主文件 §0/§1.2/§1.4/§2.1/§3.2/§5/§8 |
 
 > 抽检结论：20/20 锚点文件与节标题存在（2026-12-18 R2 早期修订后本机回读）；R0 v0.3.1 行号以 `〔R0:C-0x/行号〕` 语义引用（不写死物理行号）；已登记原型数字均带 `[原型未迁移]` 与路径；未登记原型 12 批仅列名/路径、不引数（`R0-OPEN-11`；r2-early-review-0026 V-31 已修）。
