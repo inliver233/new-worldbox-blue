@@ -3,7 +3,7 @@
 use crate::content::*;
 use crate::entities::NONE_U32;
 use crate::path::SearchStatus;
-use crate::rng::{salt, stream, Tick, WorldSeed};
+use crate::rng::{Tick, WorldSeed, salt, stream};
 use crate::schedule::*;
 use crate::sim::*;
 
@@ -110,7 +110,9 @@ impl Sim {
         let tx = self.ents.target_x[slot];
         let ty = self.ents.target_y[slot];
         let has_target = self.ents.has_target[slot];
-        let dist_to = |ax: i16, ay: i16, bx: i16, by: i16| (ax as i32 - bx as i32).abs() + (ay as i32 - by as i32).abs();
+        let dist_to = |ax: i16, ay: i16, bx: i16, by: i16| {
+            (ax as i32 - bx as i32).abs() + (ay as i32 - by as i32).abs()
+        };
 
         match intent {
             Intent::None => {}
@@ -180,12 +182,14 @@ impl Sim {
                         let dmg = (sp.attack + rng.below(7) as i32 - 3).max(1);
                         self.ents.hp[ps] -= dmg;
                         self.ents.attack_cd[slot] = sp.attack_cd;
-                        self.ents.energy[slot] = (self.ents.energy[slot] + sp.attack_energy_gain).min(Q12_FULL);
+                        self.ents.energy[slot] =
+                            (self.ents.energy[slot] + sp.attack_energy_gain).min(Q12_FULL);
                         c.attacks += 1;
                         self.stats.attacks += 1;
                         if self.ents.hp[ps] <= 0 {
                             self.queue_kill(ps as u32, CAUSE_PREDATION);
-                            self.ents.hunger[slot] = self.ents.hunger[slot].saturating_sub(sp.meat_hunger_gain);
+                            self.ents.hunger[slot] =
+                                self.ents.hunger[slot].saturating_sub(sp.meat_hunger_gain);
                             c.kills_predation += 1;
                             self.finish_action(slot);
                         }
@@ -193,7 +197,9 @@ impl Sim {
                     return;
                 }
                 // 追猎：目标更新为猎物当前位置；若猎物已移动则丢弃旧路径（仅当无等待中的请求）
-                if self.ents.path_wait[slot] == 0 && (self.ents.target_x[slot] != px || self.ents.target_y[slot] != py) {
+                if self.ents.path_wait[slot] == 0
+                    && (self.ents.target_x[slot] != px || self.ents.target_y[slot] != py)
+                {
                     self.ents.target_x[slot] = px;
                     self.ents.target_y[slot] = py;
                     self.ents.paths[slot].clear();
@@ -238,7 +244,9 @@ impl Sim {
                     None
                 };
                 let ok = match ji {
-                    Some(i) => self.jobs[i].worker == slot as u32 && self.jobs[i].status == JOB_CLAIMED,
+                    Some(i) => {
+                        self.jobs[i].worker == slot as u32 && self.jobs[i].status == JOB_CLAIMED
+                    }
                     None => false,
                 };
                 if !ok {
@@ -492,7 +500,9 @@ impl Sim {
                 continue;
             }
             let cap = PATH_PER_REQUEST_CAP.min(budget.remaining()).max(1);
-            let status = self.astar.find_path(&self.world, req.start, req.goal, cap, &mut path_buf);
+            let status = self
+                .astar
+                .find_path(&self.world, req.start, req.goal, cap, &mut path_buf);
             let used = self.astar.last_expansions;
             let _ = budget.take(used);
             c.path_expansions += used;

@@ -10,26 +10,104 @@ use crate::cell::*;
 pub struct BiomeDef {
     pub id: u8,
     pub name: &'static str,
-    pub grass_cap: u8, // veg 上限（0=非陆地）
-    pub tree_cap: u8,  // tree 上限（米）
+    pub grass_cap: u8,  // veg 上限（0=非陆地）
+    pub tree_cap: u8,   // tree 上限（米）
     pub walk_cost: u16, // 4 邻域单步代价；0=不可通行
 }
 
 /// 群系表（13 个演示群系；v0.1 共 26 个，ID 为演示内部子集映射）。
 pub const BIOMES: [BiomeDef; 13] = [
-    BiomeDef { id: B_DEEP_SEA, name: "deep_sea", grass_cap: 0, tree_cap: 0, walk_cost: 0 },
-    BiomeDef { id: B_SHALLOW_SEA, name: "shallow_sea", grass_cap: 0, tree_cap: 0, walk_cost: 0 },
-    BiomeDef { id: B_LAKE, name: "lake", grass_cap: 0, tree_cap: 0, walk_cost: 0 },
-    BiomeDef { id: B_BEACH, name: "beach", grass_cap: 30, tree_cap: 0, walk_cost: 11 },
-    BiomeDef { id: B_GRASSLAND, name: "grassland", grass_cap: 180, tree_cap: 1, walk_cost: 10 },
-    BiomeDef { id: B_SAVANNA, name: "savanna", grass_cap: 130, tree_cap: 1, walk_cost: 10 },
-    BiomeDef { id: B_DESERT, name: "desert", grass_cap: 12, tree_cap: 0, walk_cost: 12 },
-    BiomeDef { id: B_FOREST, name: "forest", grass_cap: 220, tree_cap: 12, walk_cost: 12 },
-    BiomeDef { id: B_PINE_FOREST, name: "pine_forest", grass_cap: 170, tree_cap: 12, walk_cost: 11 },
-    BiomeDef { id: B_SWAMP, name: "swamp", grass_cap: 160, tree_cap: 6, walk_cost: 15 },
-    BiomeDef { id: B_TUNDRA, name: "tundra", grass_cap: 50, tree_cap: 1, walk_cost: 11 },
-    BiomeDef { id: B_MOUNTAIN, name: "mountain", grass_cap: 40, tree_cap: 0, walk_cost: 18 },
-    BiomeDef { id: B_ALPINE, name: "alpine", grass_cap: 12, tree_cap: 0, walk_cost: 22 },
+    BiomeDef {
+        id: B_DEEP_SEA,
+        name: "deep_sea",
+        grass_cap: 0,
+        tree_cap: 0,
+        walk_cost: 0,
+    },
+    BiomeDef {
+        id: B_SHALLOW_SEA,
+        name: "shallow_sea",
+        grass_cap: 0,
+        tree_cap: 0,
+        walk_cost: 0,
+    },
+    BiomeDef {
+        id: B_LAKE,
+        name: "lake",
+        grass_cap: 0,
+        tree_cap: 0,
+        walk_cost: 0,
+    },
+    BiomeDef {
+        id: B_BEACH,
+        name: "beach",
+        grass_cap: 30,
+        tree_cap: 0,
+        walk_cost: 11,
+    },
+    BiomeDef {
+        id: B_GRASSLAND,
+        name: "grassland",
+        grass_cap: 180,
+        tree_cap: 1,
+        walk_cost: 10,
+    },
+    BiomeDef {
+        id: B_SAVANNA,
+        name: "savanna",
+        grass_cap: 130,
+        tree_cap: 1,
+        walk_cost: 10,
+    },
+    BiomeDef {
+        id: B_DESERT,
+        name: "desert",
+        grass_cap: 12,
+        tree_cap: 0,
+        walk_cost: 12,
+    },
+    BiomeDef {
+        id: B_FOREST,
+        name: "forest",
+        grass_cap: 220,
+        tree_cap: 12,
+        walk_cost: 12,
+    },
+    BiomeDef {
+        id: B_PINE_FOREST,
+        name: "pine_forest",
+        grass_cap: 170,
+        tree_cap: 12,
+        walk_cost: 11,
+    },
+    BiomeDef {
+        id: B_SWAMP,
+        name: "swamp",
+        grass_cap: 160,
+        tree_cap: 6,
+        walk_cost: 15,
+    },
+    BiomeDef {
+        id: B_TUNDRA,
+        name: "tundra",
+        grass_cap: 50,
+        tree_cap: 1,
+        walk_cost: 11,
+    },
+    BiomeDef {
+        id: B_MOUNTAIN,
+        name: "mountain",
+        grass_cap: 40,
+        tree_cap: 0,
+        walk_cost: 18,
+    },
+    BiomeDef {
+        id: B_ALPINE,
+        name: "alpine",
+        grass_cap: 12,
+        tree_cap: 0,
+        walk_cost: 22,
+    },
 ];
 
 #[inline]
@@ -54,25 +132,13 @@ pub fn classify_land(elev: i16, temp: i8, moist: u8) -> u8 {
     } else if elev <= 65 && temp >= 8 {
         B_BEACH
     } else if moist >= 178 && temp >= 8 {
-        if elev < 350 {
-            B_SWAMP
-        } else {
-            B_FOREST
-        }
+        if elev < 350 { B_SWAMP } else { B_FOREST }
     } else if temp < 8 {
-        if moist >= 70 {
-            B_PINE_FOREST
-        } else {
-            B_TUNDRA
-        }
+        if moist >= 70 { B_PINE_FOREST } else { B_TUNDRA }
     } else if moist >= 132 {
         B_FOREST
     } else if moist < 55 {
-        if temp >= 12 {
-            B_DESERT
-        } else {
-            B_TUNDRA
-        }
+        if temp >= 12 { B_DESERT } else { B_TUNDRA }
     } else if temp >= 21 && moist < 112 {
         B_SAVANNA
     } else if moist >= 88 {
@@ -106,28 +172,28 @@ pub struct SpeciesDef {
     pub max_hp: i32,
     pub attack: i32,
     pub attack_cd: u16,
-    pub hunger_rate: u16,      // Q12/tick，0..4096 饥饿度
-    pub energy_rate: u16,      // Q12/tick
-    pub energy_rest: u16,      // 休息每 tick 恢复
-    pub move_energy: u16,      // 每次移动消耗
+    pub hunger_rate: u16, // Q12/tick，0..4096 饥饿度
+    pub energy_rate: u16, // Q12/tick
+    pub energy_rest: u16, // 休息每 tick 恢复
+    pub move_energy: u16, // 每次移动消耗
     pub attack_energy_gain: u16,
-    pub graze_veg_take: u8,    // 一次采食最多吃掉的 veg
+    pub graze_veg_take: u8, // 一次采食最多吃掉的 veg
     pub graze_hunger_gain_per_veg: u16,
     pub meat_hunger_gain: u16,
     pub stock_meal_hunger_gain: u16,
-    pub think_variant: u8,     // PERCEPTION/PLANNING FreqSpec variant（period 2/3/4）
-    pub sight: u8,             // 感知半径（格）
-    pub forage_radius: u8,     // 草食动物找草半径（格）
-    pub flee_radius: u8,       // 捕食者进入该半径触发逃跑
-    pub adult_age: u32,        // tick
-    pub lifespan: u32,         // tick（原型未启用自然老死）
-    pub birth_cd: u16,         // 产后冷却 tick
-    pub birth_chance_pm: u32,  // 千分比（每次 ECOLOGY 到期检查）
+    pub think_variant: u8, // PERCEPTION/PLANNING FreqSpec variant（period 2/3/4）
+    pub sight: u8,         // 感知半径（格）
+    pub forage_radius: u8, // 草食动物找草半径（格）
+    pub flee_radius: u8,   // 捕食者进入该半径触发逃跑
+    pub adult_age: u32,    // tick
+    pub lifespan: u32,     // tick（原型未启用自然老死）
+    pub birth_cd: u16,     // 产后冷却 tick
+    pub birth_chance_pm: u32, // 千分比（每次 ECOLOGY 到期检查）
     pub birth_energy_min: u16,
     pub birth_hunger_max: u16,
     pub birth_energy_cost: u16,
     pub pop_cap: u32,
-    pub prey_mask: u8,         // 本物种捕食的物种位掩码
+    pub prey_mask: u8, // 本物种捕食的物种位掩码
     pub is_predator: bool,
     pub is_human: bool,
     pub is_herbivore: bool,
@@ -314,19 +380,184 @@ pub struct DecisionRule {
 
 pub const RULES: &[DecisionRule] = &[
     // 鹿（食草）
-    DecisionRule { id: "deer_flee", species: SP_DEER as u8, intent: Intent::Flee, priority: 200, base: 5000, hunger_w: 0, energy_w: 0, min_hunger: 0, max_energy: 0, need_predator: true, need_prey: false, need_food_cell: false, need_job: false, need_home_food: false },
-    DecisionRule { id: "deer_rest", species: SP_DEER as u8, intent: Intent::Rest, priority: 80, base: 400, hunger_w: 0, energy_w: 3, min_hunger: 0, max_energy: 700, need_predator: false, need_prey: false, need_food_cell: false, need_job: false, need_home_food: false },
-    DecisionRule { id: "deer_graze", species: SP_DEER as u8, intent: Intent::Graze, priority: 120, base: 100, hunger_w: 4, energy_w: 0, min_hunger: 450, max_energy: 0, need_predator: false, need_prey: false, need_food_cell: true, need_job: false, need_home_food: false },
-    DecisionRule { id: "deer_wander", species: SP_DEER as u8, intent: Intent::Wander, priority: 10, base: 50, hunger_w: 0, energy_w: 0, min_hunger: 0, max_energy: 0, need_predator: false, need_prey: false, need_food_cell: false, need_job: false, need_home_food: false },
+    DecisionRule {
+        id: "deer_flee",
+        species: SP_DEER as u8,
+        intent: Intent::Flee,
+        priority: 200,
+        base: 5000,
+        hunger_w: 0,
+        energy_w: 0,
+        min_hunger: 0,
+        max_energy: 0,
+        need_predator: true,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
+    DecisionRule {
+        id: "deer_rest",
+        species: SP_DEER as u8,
+        intent: Intent::Rest,
+        priority: 80,
+        base: 400,
+        hunger_w: 0,
+        energy_w: 3,
+        min_hunger: 0,
+        max_energy: 700,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
+    DecisionRule {
+        id: "deer_graze",
+        species: SP_DEER as u8,
+        intent: Intent::Graze,
+        priority: 120,
+        base: 100,
+        hunger_w: 4,
+        energy_w: 0,
+        min_hunger: 450,
+        max_energy: 0,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: true,
+        need_job: false,
+        need_home_food: false,
+    },
+    DecisionRule {
+        id: "deer_wander",
+        species: SP_DEER as u8,
+        intent: Intent::Wander,
+        priority: 10,
+        base: 50,
+        hunger_w: 0,
+        energy_w: 0,
+        min_hunger: 0,
+        max_energy: 0,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
     // 狼（食肉）
-    DecisionRule { id: "wolf_hunt", species: SP_WOLF as u8, intent: Intent::Hunt, priority: 150, base: 200, hunger_w: 4, energy_w: 0, min_hunger: 500, max_energy: 0, need_predator: false, need_prey: true, need_food_cell: false, need_job: false, need_home_food: false },
-    DecisionRule { id: "wolf_rest", species: SP_WOLF as u8, intent: Intent::Rest, priority: 80, base: 400, hunger_w: 0, energy_w: 3, min_hunger: 0, max_energy: 600, need_predator: false, need_prey: false, need_food_cell: false, need_job: false, need_home_food: false },
-    DecisionRule { id: "wolf_wander", species: SP_WOLF as u8, intent: Intent::Wander, priority: 10, base: 40, hunger_w: 0, energy_w: 0, min_hunger: 0, max_energy: 0, need_predator: false, need_prey: false, need_food_cell: false, need_job: false, need_home_food: false },
+    DecisionRule {
+        id: "wolf_hunt",
+        species: SP_WOLF as u8,
+        intent: Intent::Hunt,
+        priority: 150,
+        base: 200,
+        hunger_w: 4,
+        energy_w: 0,
+        min_hunger: 500,
+        max_energy: 0,
+        need_predator: false,
+        need_prey: true,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
+    DecisionRule {
+        id: "wolf_rest",
+        species: SP_WOLF as u8,
+        intent: Intent::Rest,
+        priority: 80,
+        base: 400,
+        hunger_w: 0,
+        energy_w: 3,
+        min_hunger: 0,
+        max_energy: 600,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
+    DecisionRule {
+        id: "wolf_wander",
+        species: SP_WOLF as u8,
+        intent: Intent::Wander,
+        priority: 10,
+        base: 40,
+        hunger_w: 0,
+        energy_w: 0,
+        min_hunger: 0,
+        max_energy: 0,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
     // 人类（部落）
-    DecisionRule { id: "human_eat_stock", species: SP_HUMAN as u8, intent: Intent::EatStock, priority: 180, base: 300, hunger_w: 4, energy_w: 0, min_hunger: 800, max_energy: 0, need_predator: false, need_prey: false, need_food_cell: false, need_job: false, need_home_food: true },
-    DecisionRule { id: "human_rest", species: SP_HUMAN as u8, intent: Intent::Rest, priority: 90, base: 360, hunger_w: 0, energy_w: 3, min_hunger: 0, max_energy: 450, need_predator: false, need_prey: false, need_food_cell: false, need_job: false, need_home_food: false },
-    DecisionRule { id: "human_work", species: SP_HUMAN as u8, intent: Intent::Work, priority: 130, base: 420, hunger_w: 0, energy_w: 0, min_hunger: 0, max_energy: 0, need_predator: false, need_prey: false, need_food_cell: false, need_job: true, need_home_food: false },
-    DecisionRule { id: "human_wander", species: SP_HUMAN as u8, intent: Intent::Wander, priority: 10, base: 40, hunger_w: 0, energy_w: 0, min_hunger: 0, max_energy: 0, need_predator: false, need_prey: false, need_food_cell: false, need_job: false, need_home_food: false },
+    DecisionRule {
+        id: "human_eat_stock",
+        species: SP_HUMAN as u8,
+        intent: Intent::EatStock,
+        priority: 180,
+        base: 300,
+        hunger_w: 4,
+        energy_w: 0,
+        min_hunger: 800,
+        max_energy: 0,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: true,
+    },
+    DecisionRule {
+        id: "human_rest",
+        species: SP_HUMAN as u8,
+        intent: Intent::Rest,
+        priority: 90,
+        base: 360,
+        hunger_w: 0,
+        energy_w: 3,
+        min_hunger: 0,
+        max_energy: 450,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
+    DecisionRule {
+        id: "human_work",
+        species: SP_HUMAN as u8,
+        intent: Intent::Work,
+        priority: 130,
+        base: 420,
+        hunger_w: 0,
+        energy_w: 0,
+        min_hunger: 0,
+        max_energy: 0,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: true,
+        need_home_food: false,
+    },
+    DecisionRule {
+        id: "human_wander",
+        species: SP_HUMAN as u8,
+        intent: Intent::Wander,
+        priority: 10,
+        base: 40,
+        hunger_w: 0,
+        energy_w: 0,
+        min_hunger: 0,
+        max_energy: 0,
+        need_predator: false,
+        need_prey: false,
+        need_food_cell: false,
+        need_job: false,
+        need_home_food: false,
+    },
 ];
 
 // ---------------------------------------------------------------------------

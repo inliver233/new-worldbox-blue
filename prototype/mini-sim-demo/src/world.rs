@@ -7,9 +7,9 @@
 use std::collections::BTreeMap;
 
 use crate::cell::*;
-use crate::content::{biome_def, classify_land, BIOMES};
+use crate::content::{BIOMES, biome_def, classify_land};
 use crate::entities::Entities;
-use crate::rng::{derive_seed, salt, splitmix64, Tick, WorldSeed};
+use crate::rng::{Tick, WorldSeed, derive_seed, salt, splitmix64};
 
 pub const MAX_WATER_CHUNKS: usize = crate::content::MAX_WATER_CHUNKS;
 
@@ -135,7 +135,8 @@ impl World {
 
     #[inline]
     pub fn push_burn(&mut self, x: i16, y: i16, ttl: u16, fuel: u16) {
-        self.burns.insert(self.cell_key(x, y), BurnState { ttl, fuel });
+        self.burns
+            .insert(self.cell_key(x, y), BurnState { ttl, fuel });
     }
 
     pub fn wake_chunk(&mut self, ci: usize, tick: u64, duration: u64) {
@@ -222,7 +223,10 @@ impl World {
 
     /// 热层内存（实际分配格数 × 16 B；应为 width*height*16）。
     pub fn hot_bytes(&self) -> usize {
-        self.chunks.iter().map(|c| c.cells.len() * std::mem::size_of::<TerrainBase>()).sum()
+        self.chunks
+            .iter()
+            .map(|c| c.cells.len() * std::mem::size_of::<TerrainBase>())
+            .sum()
     }
 
     pub fn warm_bytes(&self) -> usize {
@@ -261,7 +265,15 @@ impl World {
             }
         }
         // 世界生成子种子（C-02/HASH-01：槽位 0–15 固定语义）
-        let stage = |slot: u64| derive_seed(seed, crate::schedule::SystemId::WORLDGEN, slot, Tick(0), salt::GEN_STAGE);
+        let stage = |slot: u64| {
+            derive_seed(
+                seed,
+                crate::schedule::SystemId::WORLDGEN,
+                slot,
+                Tick(0),
+                salt::GEN_STAGE,
+            )
+        };
         let seed_mask = stage(0); // MASK
         let seed_detail = stage(1); // DETAIL
         let seed_climate = stage(8); // CLIMATE
@@ -277,7 +289,16 @@ impl World {
         for y in 0..height {
             for x in 0..width {
                 let cell = gen_cell(
-                    x, y, width, height, max_dim, seed_mask, seed_detail, seed_climate, seed_moist, seed_resource,
+                    x,
+                    y,
+                    width,
+                    height,
+                    max_dim,
+                    seed_mask,
+                    seed_detail,
+                    seed_climate,
+                    seed_moist,
+                    seed_resource,
                 );
                 if cell.water > 0 {
                     stats.water_cells += 1;
@@ -297,7 +318,11 @@ impl World {
         // 选择淡水活跃块：淡水格数最多者优先，至多 MAX_WATER_CHUNKS 个，按块号升序保存。
         let mut fresh_counts: Vec<(usize, u32)> = Vec::new();
         for (ci, ch) in chunks.iter().enumerate() {
-            let n = ch.cells.iter().filter(|c| c.water > 0 && c.has_flag(FLAG_FRESH)).count();
+            let n = ch
+                .cells
+                .iter()
+                .filter(|c| c.water > 0 && c.has_flag(FLAG_FRESH))
+                .count();
             if n > 0 {
                 fresh_counts.push((n, ci as u32));
             }
@@ -424,7 +449,12 @@ impl GenStats {
         let total = (self.width * self.height).max(1) as f64;
         BIOMES
             .iter()
-            .map(|b| (b.name.to_string(), self.biome_counts[b.id as usize] as f64 / total))
+            .map(|b| {
+                (
+                    b.name.to_string(),
+                    self.biome_counts[b.id as usize] as f64 / total,
+                )
+            })
             .collect()
     }
 }
@@ -496,7 +526,11 @@ fn gen_cell(
     let low = fbm(seed_mask, x, y, max_dim, 4); // 0..1023
     let mut h = (low - 512) * 3 / 4; // -384..383
     let dn_wl = (max_dim / 8).max(4) as i64;
-    let detail = value_noise(seed_detail, (x as i64 * 256) / dn_wl, (y as i64 * 256) / dn_wl) - 32768; // ±32768
+    let detail = value_noise(
+        seed_detail,
+        (x as i64 * 256) / dn_wl,
+        (y as i64 * 256) / dn_wl,
+    ) - 32768; // ±32768
     h += 220 - falloff + (detail / 2048) as i32;
     let elev = (h * 8).clamp(-32000, 32000) as i16; // 分米：h∈[-420,620] → [-3360,4960]
 
@@ -558,11 +592,7 @@ fn gen_cell(
     c.tree = if tcap == 0 {
         0
     } else if tcap <= 1 {
-        if r % 100 < 14 {
-            1
-        } else {
-            0
-        }
+        if r % 100 < 14 { 1 } else { 0 }
     } else {
         let v = tcap * 35 / 100 + (r * tcap) / 1023 * 55 / 100;
         v.clamp(1, tcap) as u8
@@ -571,7 +601,11 @@ fn gen_cell(
     let roll = r % 100;
     if matches!(c.biome, B_MOUNTAIN | B_ALPINE) && roll < 60 {
         c.set_resource(7, (3 + (r % 6)) as u8);
-    } else if matches!(c.biome, B_GRASSLAND | B_FOREST | B_PINE_FOREST | B_SWAMP | B_SAVANNA) && roll < 35 {
+    } else if matches!(
+        c.biome,
+        B_GRASSLAND | B_FOREST | B_PINE_FOREST | B_SWAMP | B_SAVANNA
+    ) && roll < 35
+    {
         c.set_resource(10, (2 + (r % 5)) as u8);
     } else if roll >= 96 {
         c.set_resource(1, (1 + (r % 4)) as u8);
@@ -592,7 +626,9 @@ mod tests {
         assert_eq!(a.chunks.len(), 4 * 3);
         assert_eq!(a.hot_bytes(), 256 * 160 * 16);
         assert!(sa.land_cells > 0 && sa.water_cells > 0);
-        assert!(sa.biome_counts[B_GRASSLAND as usize] > 0 || sa.biome_counts[B_FOREST as usize] > 0);
+        assert!(
+            sa.biome_counts[B_GRASSLAND as usize] > 0 || sa.biome_counts[B_FOREST as usize] > 0
+        );
         let mut diff = 0usize;
         for ((ca, cb), cc) in a.chunks.iter().zip(&b.chunks).zip(&c.chunks) {
             assert_eq!(ca.cells, cb.cells);

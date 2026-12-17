@@ -682,11 +682,11 @@ pub fn run() {
     }
     let st = stats_full(&samples);
     println!(
-        "[life] macro 全量扫描对照（{MACRO_GROUPS} 组 × 3 类事件判定/tick）: median={:.2} ms/tick p95={:.2} ms | 每 tick 判定 {:.0} 次 | 抽样对照加速约 {:.0}x | births={b0} deaths={d0} migrations={m0}",
+        "[life] macro 全量扫描对照（{MACRO_GROUPS} 组 × 3 类事件判定/tick）: median={:.2} ms/tick p95={:.2} ms | 每 tick 判定 {:.0} 次 | 较 E=100 抽样慢 {:.0}x | births={b0} deaths={d0} migrations={m0}",
         st.median / 1e6,
         st.p95 / 1e6,
         MACRO_GROUPS as f64 * 3.0,
-        st.median / 1000.0
+        st.median / macro100_median.max(1.0)
     );
 
     // --- 具名个体 LifeEvent ---

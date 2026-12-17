@@ -45,11 +45,12 @@
       "id": "05",
       "slug": "05-architecture-performance-gpu",
       "file": "synthesis/volumes/05-architecture-performance-gpu.md",
-      "status": "revising-r0v02",
+      "status": "revised-r0v02",
       "agent": "aa8c411397968f395",
       "started_at": "2026-12-17T10:28:57.684Z",
       "finished_at": "2026-12-17T10:52:26.362Z",
-      "review_round1": "synthesis/qa/volumes-review-round1.md"
+      "review_round1": "synthesis/qa/volumes-review-round1.md",
+      "words": 23362
     },
     {
       "id": "06",

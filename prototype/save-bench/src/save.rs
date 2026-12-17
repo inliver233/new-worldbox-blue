@@ -1437,6 +1437,37 @@ pub fn rle_encode_terrain_custom(terrain: &Terrain, side: usize) -> Vec<u8> {
     out
 }
 
+/// 行内字节 delta 过滤后再做平面 RLE（仅压缩实验用；不写入正式 18A 格式）。
+pub fn rle_encode_terrain_delta_rows(terrain: &Terrain, side: usize) -> Vec<u8> {
+    assert!(CHUNK_SIDE % side == 0);
+    let subs = CHUNK_SIDE / side;
+    let mut out = Vec::with_capacity(terrain.data.len() / 3);
+    let n_chunks = terrain.chunk_count();
+    let plane_len = side * side;
+    let mut buf = vec![0u8; plane_len];
+    for ci in 0..n_chunks {
+        let base = ci * CHUNK_BYTES;
+        for sy in 0..subs {
+            for sx in 0..subs {
+                for p in 0..16 {
+                    let plane_base = base + p * CHUNK_CELLS;
+                    for ly in 0..side {
+                        let src = plane_base + (sy * side + ly) * CHUNK_SIDE + sx * side;
+                        let mut prev = 0u8;
+                        for lx in 0..side {
+                            let v = terrain.data[src + lx];
+                            buf[ly * side + lx] = v.wrapping_sub(prev);
+                            prev = v;
+                        }
+                    }
+                    rle_encode_plane(&buf, &mut out);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// 按段 1 的 meta_len 读 meta JSON（存档菜单只读头，不加载全图）。
 pub fn peek_meta(bytes: &[u8]) -> Result<&[u8], LoadError> {
     let parsed = parse_container(bytes)?;

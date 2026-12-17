@@ -4,12 +4,21 @@
 use crate::ca;
 use crate::content::*;
 use crate::entities::NONE_U32;
-use crate::rng::{salt, stream, Fnv1a64, Tick, WorldSeed};
+use crate::rng::{Fnv1a64, Tick, WorldSeed, salt, stream};
 use crate::schedule::*;
 use crate::sim::*;
 use crate::world::World;
 
-const DIRS8: [(i32, i32); 8] = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
+const DIRS8: [(i32, i32); 8] = [
+    (0, -1),
+    (1, -1),
+    (1, 0),
+    (1, 1),
+    (0, 1),
+    (-1, 1),
+    (-1, 0),
+    (-1, -1),
+];
 
 impl Sim {
     // -----------------------------------------------------------------------
@@ -24,7 +33,14 @@ impl Sim {
         c.burns_active = self.world.burns.len() as u32;
         let active = std::mem::take(&mut self.world.active_list);
         ca::run_vegetation(&mut self.world, seed, tick, &active, &mut budget, &mut c.ca);
-        ca::run_water(&mut self.world, seed, tick, &self.occ, &mut budget, &mut c.ca);
+        ca::run_water(
+            &mut self.world,
+            seed,
+            tick,
+            &self.occ,
+            &mut budget,
+            &mut c.ca,
+        );
         self.world.active_list = active;
         budget
     }
@@ -157,12 +173,20 @@ impl Sim {
         let open_forage = self
             .jobs
             .iter()
-            .filter(|j| j.settlement == sid && j.kind == JOB_FORAGE && (j.status == JOB_OPEN || j.status == JOB_CLAIMED))
+            .filter(|j| {
+                j.settlement == sid
+                    && j.kind == JOB_FORAGE
+                    && (j.status == JOB_OPEN || j.status == JOB_CLAIMED)
+            })
             .count() as u32;
         let open_chop = self
             .jobs
             .iter()
-            .filter(|j| j.settlement == sid && j.kind == JOB_CHOP && (j.status == JOB_OPEN || j.status == JOB_CLAIMED))
+            .filter(|j| {
+                j.settlement == sid
+                    && j.kind == JOB_CHOP
+                    && (j.status == JOB_OPEN || j.status == JOB_CLAIMED)
+            })
             .count() as u32;
         let mut to_post: Vec<(u8, u8, u16, u16)> = Vec::new();
         if stock_food < target_food {
@@ -245,7 +269,13 @@ impl Sim {
         None
     }
 
-    fn job_cycle_tick(&mut self, si: usize, tick: u64, budget: &mut CountBudget, c: &mut TickCounters) {
+    fn job_cycle_tick(
+        &mut self,
+        si: usize,
+        tick: u64,
+        budget: &mut CountBudget,
+        c: &mut TickCounters,
+    ) {
         let sid = self.settlements[si].id;
         for ji in 0..self.jobs.len() {
             if self.jobs[ji].settlement != sid {
@@ -271,7 +301,8 @@ impl Sim {
                         && self.ents.hp[w] > 0
                         && self.ents.species[w] as usize == SP_HUMAN
                         && self.ents.job[w] == jid;
-                    let timed_out = tick.saturating_sub(self.jobs[ji].claimed_tick) > JOB_CLAIM_TIMEOUT;
+                    let timed_out =
+                        tick.saturating_sub(self.jobs[ji].claimed_tick) > JOB_CLAIM_TIMEOUT;
                     if !valid || timed_out {
                         if valid {
                             self.ents.job[w] = 0;
@@ -299,7 +330,10 @@ impl Sim {
 
     fn economy_tick(&mut self, si: usize, c: &mut TickCounters) {
         let s = &mut self.settlements[si];
-        s.wealth = s.stock_food.saturating_mul(10).saturating_add(s.stock_wood.saturating_mul(15));
+        s.wealth = s
+            .stock_food
+            .saturating_mul(10)
+            .saturating_add(s.stock_wood.saturating_mul(15));
         s.periods = s.periods.saturating_add(1);
         c.economy_cycles += 1;
     }
@@ -356,9 +390,17 @@ impl Sim {
         };
         let idx = ny as usize * self.width + nx as usize;
         debug_assert_eq!(self.occ[idx], 0);
-        let slot = self
-            .ents
-            .push_entity(sp_idx as u8, nx, ny, sp.max_hp, 700, 2000, 0, b.home, sp.birth_cd / 2);
+        let slot = self.ents.push_entity(
+            sp_idx as u8,
+            nx,
+            ny,
+            sp.max_hp,
+            700,
+            2000,
+            0,
+            b.home,
+            sp.birth_cd / 2,
+        );
         self.occ[idx] = slot as i32 + 1;
         self.stats.births_total += 1;
         self.stats.births_by_species[sp_idx] += 1;

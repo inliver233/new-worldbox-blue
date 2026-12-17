@@ -132,6 +132,14 @@ pub fn run_all() {
         });
         info(&format!("world_parts 1024_20k: median={pms:.2} ms"));
         emit("world_parts.1024_20k_ms", pms, "ms");
+        let (tms, _, _) = time_ms(5, || {
+            let _ = blake3::hash(&w1024_20k.terrain.data);
+        });
+        info(&format!(
+            "world_hash breakdown 1024_20k: terrain-only blake3={tms:.2} ms (16.00 MiB), non-terrain+encode={:.2} ms",
+            ms - tms
+        ));
+        emit("world_hash.1024_20k_terrain_ms", tms, "ms");
     }
     {
         let (ms, mn, mx) = time_ms(3, || {
@@ -167,6 +175,20 @@ pub fn run_all() {
         emit("rle.1024_ratio", ratio, "x");
         emit("rle.1024_encode_ms", ems, "ms");
         emit("rle.1024_decode_ms", dms, "ms");
+
+        // 行内 delta + RLE（对比过滤器是否有收益）
+        let enc_delta = save::rle_encode_terrain_delta_rows(&w1024_20k.terrain, 64);
+        let (edms, _, _) = time_ms(3, || {
+            let _ = save::rle_encode_terrain_delta_rows(&w1024_20k.terrain, 64);
+        });
+        info(&format!(
+            "RLE 18A 1024² row-delta+RLE: rle={} B ({:.2} MiB), ratio={:.2}x, encode={edms:.2} ms",
+            enc_delta.len(),
+            enc_delta.len() as f64 / 1048576.0,
+            raw as f64 / enc_delta.len() as f64
+        ));
+        emit("rle.1024_delta_rows_bytes", enc_delta.len() as f64, "B");
+        emit("rle.1024_delta_rows_ratio", raw as f64 / enc_delta.len() as f64, "x");
 
         // 32×32 块（蓝图 12 §6.3 口径）对比
         let enc32 = save::rle_encode_terrain_custom(&w1024_20k.terrain, 32);

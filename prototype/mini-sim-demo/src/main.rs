@@ -80,24 +80,58 @@ fn parse_cli(args: &[String]) -> Result<(String, Cli), String> {
         let k = args[i].as_str();
         let next = |i: &mut usize| -> Result<String, String> {
             *i += 1;
-            args.get(*i).cloned().ok_or_else(|| format!("缺少参数值: {k}"))
+            args.get(*i)
+                .cloned()
+                .ok_or_else(|| format!("缺少参数值: {k}"))
         };
         match k {
             "--seed" => cli.seed = next(&mut i)?.parse().map_err(|_| "seed 非法".to_string())?,
-            "--width" => cli.width = next(&mut i)?.parse().map_err(|_| "width 非法".to_string())?,
-            "--height" => cli.height = next(&mut i)?.parse().map_err(|_| "height 非法".to_string())?,
-            "--entities" => cli.entities = next(&mut i)?.parse().map_err(|_| "entities 非法".to_string())?,
-            "--ticks" => cli.ticks = next(&mut i)?.parse().map_err(|_| "ticks 非法".to_string())?,
+            "--width" => {
+                cli.width = next(&mut i)?
+                    .parse()
+                    .map_err(|_| "width 非法".to_string())?
+            }
+            "--height" => {
+                cli.height = next(&mut i)?
+                    .parse()
+                    .map_err(|_| "height 非法".to_string())?
+            }
+            "--entities" => {
+                cli.entities = next(&mut i)?
+                    .parse()
+                    .map_err(|_| "entities 非法".to_string())?
+            }
+            "--ticks" => {
+                cli.ticks = next(&mut i)?
+                    .parse()
+                    .map_err(|_| "ticks 非法".to_string())?
+            }
             "--out" => cli.out = Some(PathBuf::from(next(&mut i)?)),
             "--hashseq" => cli.hashseq = Some(PathBuf::from(next(&mut i)?)),
-            "--trials" => cli.trials = next(&mut i)?.parse().map_err(|_| "trials 非法".to_string())?,
-            "--warmup" => cli.warmup = next(&mut i)?.parse().map_err(|_| "warmup 非法".to_string())?,
-            "--measure" => cli.measure = next(&mut i)?.parse().map_err(|_| "measure 非法".to_string())?,
+            "--trials" => {
+                cli.trials = next(&mut i)?
+                    .parse()
+                    .map_err(|_| "trials 非法".to_string())?
+            }
+            "--warmup" => {
+                cli.warmup = next(&mut i)?
+                    .parse()
+                    .map_err(|_| "warmup 非法".to_string())?
+            }
+            "--measure" => {
+                cli.measure = next(&mut i)?
+                    .parse()
+                    .map_err(|_| "measure 非法".to_string())?
+            }
             "--sizes" => {
                 let s = next(&mut i)?;
                 cli.sizes = s
                     .split(',')
-                    .map(|x| x.trim().parse::<usize>().map_err(|_| format!("size 非法: {x}")))
+                    .map(|x| {
+                        x.trim()
+                            .parse::<usize>()
+                            .map_err(|_| format!("size 非法: {x}"))
+                    })
                     .collect::<Result<Vec<_>, _>>()?;
             }
             "--results-dir" => cli.results_dir = PathBuf::from(next(&mut i)?),
@@ -146,29 +180,56 @@ fn ensure_parent(path: &Path) -> std::io::Result<()> {
 }
 
 fn cmd_run(cli: &Cli) -> Result<(), String> {
-    let res = run_scenario(cli.seed, cli.width, cli.height, cli.entities, cli.ticks, true);
+    let res = run_scenario(
+        cli.seed,
+        cli.width,
+        cli.height,
+        cli.entities,
+        cli.ticks,
+        true,
+    );
     let json = metrics::run_json(&res);
-    let out = cli
-        .out
-        .clone()
-        .unwrap_or_else(|| cli.results_dir.join(format!("run_{}x{}_{}ticks_seed{}.json", cli.width, cli.height, cli.ticks, cli.seed)));
+    let out = cli.out.clone().unwrap_or_else(|| {
+        cli.results_dir.join(format!(
+            "run_{}x{}_{}ticks_seed{}.json",
+            cli.width, cli.height, cli.ticks, cli.seed
+        ))
+    });
     ensure_parent(&out).map_err(|e| format!("创建输出目录失败: {e}"))?;
     fs::write(&out, json.as_bytes()).map_err(|e| format!("写入 {} 失败: {e}", out.display()))?;
     if let Some(hs) = &cli.hashseq {
-        write_hashseq_file(hs, &res.sim.hash_log).map_err(|e| format!("写入 {} 失败: {e}", hs.display()))?;
+        write_hashseq_file(hs, &res.sim.hash_log)
+            .map_err(|e| format!("写入 {} 失败: {e}", hs.display()))?;
         println!("hash sequence -> {}", hs.display());
     }
     let sim = &res.sim;
-    let (med, p95, p99, _mn, _mx, mean, hash_ticks, hash_avg, hash_max, nh_p95) = metrics::tick_stats(&res.col);
+    let (med, p95, p99, _mn, _mx, mean, hash_ticks, hash_avg, hash_max, nh_p95) =
+        metrics::tick_stats(&res.col);
     let pop = sim.ents.alive_by_species();
-    println!("=== mini-sim-demo run: {}x{}, target {} entities, {} ticks, seed {} ===", cli.width, cli.height, cli.entities, cli.ticks, cli.seed);
+    println!(
+        "=== mini-sim-demo run: {}x{}, target {} entities, {} ticks, seed {} ===",
+        cli.width, cli.height, cli.entities, cli.ticks, cli.seed
+    );
     println!(
         "  tick ms: median {:.4}, p95 {:.4}, p99 {:.4}, mean {:.4}, max {:.4}; non-hash p95 {:.4}; hash ticks {} avg {:.3} max {:.3}",
-        med, p95, p99, mean, metrics::tick_stats(&res.col).4 as f64 / 1e6, nh_p95 as f64 / 1e6, hash_ticks, hash_avg, hash_max
+        med,
+        p95,
+        p99,
+        mean,
+        metrics::tick_stats(&res.col).4 as f64 / 1e6,
+        nh_p95 as f64 / 1e6,
+        hash_ticks,
+        hash_avg,
+        hash_max
     );
     let mut line = String::from("  stage avg ms:");
     for (i, st) in Stage::ALL.iter().enumerate() {
-        let _ = write!(line, " {}={:.3}", st.key(), metrics::stage_avg_ms(&res.col, i));
+        let _ = write!(
+            line,
+            " {}={:.3}",
+            st.key(),
+            metrics::stage_avg_ms(&res.col, i)
+        );
     }
     println!("{line}");
     println!(
@@ -193,14 +254,25 @@ fn cmd_run(cli: &Cli) -> Result<(), String> {
         sim.stats.commands_applied
     );
     let mem = metrics::memory_estimate(sim);
-    println!("  memory estimate: {:.3} MiB (hot {:.3} MiB, astar scratch {:.3} MiB)", mem.total_bytes as f64 / 1048576.0, mem.hot_bytes as f64 / 1048576.0, mem.astar_scratch_bytes as f64 / 1048576.0);
+    println!(
+        "  memory estimate: {:.3} MiB (hot {:.3} MiB, astar scratch {:.3} MiB)",
+        mem.total_bytes as f64 / 1048576.0,
+        mem.hot_bytes as f64 / 1048576.0,
+        mem.astar_scratch_bytes as f64 / 1048576.0
+    );
     println!(
         "  hash sequence: {} entries; first tick {} = {}, last tick {} = {}",
         sim.hash_log.len(),
         sim.hash_log.first().map(|e| e.tick).unwrap_or(0),
-        sim.hash_log.first().map(|e| hash_hex(e.hash)).unwrap_or_default(),
+        sim.hash_log
+            .first()
+            .map(|e| hash_hex(e.hash))
+            .unwrap_or_default(),
         sim.hash_log.last().map(|e| e.tick).unwrap_or(0),
-        sim.hash_log.last().map(|e| hash_hex(e.hash)).unwrap_or_default()
+        sim.hash_log
+            .last()
+            .map(|e| hash_hex(e.hash))
+            .unwrap_or_default()
     );
     println!("wrote {}", out.display());
     Ok(())
@@ -209,19 +281,56 @@ fn cmd_run(cli: &Cli) -> Result<(), String> {
 fn cmd_determinism(cli: &Cli) -> Result<(), String> {
     let out_dir = &cli.results_dir;
     fs::create_dir_all(out_dir).map_err(|e| format!("创建 {} 失败: {e}", out_dir.display()))?;
-    println!("=== mini-sim-demo determinism: {}x{}, {} entities, {} ticks, seed {} + seed {} ===", cli.width, cli.height, cli.entities, cli.ticks, cli.seed, cli.seed + 1);
-    let a = run_scenario(cli.seed, cli.width, cli.height, cli.entities, cli.ticks, true);
+    println!(
+        "=== mini-sim-demo determinism: {}x{}, {} entities, {} ticks, seed {} + seed {} ===",
+        cli.width,
+        cli.height,
+        cli.entities,
+        cli.ticks,
+        cli.seed,
+        cli.seed + 1
+    );
+    let a = run_scenario(
+        cli.seed,
+        cli.width,
+        cli.height,
+        cli.entities,
+        cli.ticks,
+        true,
+    );
     let seq_a = serialize_hashseq(&a.sim.hash_log);
-    let b = run_scenario(cli.seed, cli.width, cli.height, cli.entities, cli.ticks, true);
+    let b = run_scenario(
+        cli.seed,
+        cli.width,
+        cli.height,
+        cli.entities,
+        cli.ticks,
+        true,
+    );
     let seq_b = serialize_hashseq(&b.sim.hash_log);
     let other_seed = cli.seed + 1;
-    let c = run_scenario(other_seed, cli.width, cli.height, cli.entities, cli.ticks, true);
+    let c = run_scenario(
+        other_seed,
+        cli.width,
+        cli.height,
+        cli.entities,
+        cli.ticks,
+        true,
+    );
     let seq_c = serialize_hashseq(&c.sim.hash_log);
 
     let byte_identical = seq_a.as_bytes() == seq_b.as_bytes();
-    let first_diff_ab = seq_a.as_bytes().iter().zip(seq_b.as_bytes()).position(|(x, y)| x != y);
+    let first_diff_ab = seq_a
+        .as_bytes()
+        .iter()
+        .zip(seq_b.as_bytes())
+        .position(|(x, y)| x != y);
     let differs_c = seq_a.as_bytes() != seq_c.as_bytes();
-    let first_diff_ac = seq_a.as_bytes().iter().zip(seq_c.as_bytes()).position(|(x, y)| x != y);
+    let first_diff_ac = seq_a
+        .as_bytes()
+        .iter()
+        .zip(seq_c.as_bytes())
+        .position(|(x, y)| x != y);
     // 首个不同的哈希 tick（按 HashEntry 比较）
     let mut first_diff_tick: Option<(u64, u64, u64)> = None;
     for (ea, ec) in a.sim.hash_log.iter().zip(c.sim.hash_log.iter()) {
@@ -244,9 +353,12 @@ fn cmd_determinism(cli: &Cli) -> Result<(), String> {
     let f1 = out_dir.join(format!("hashseq_seed{}_run1.txt", cli.seed));
     let f2 = out_dir.join(format!("hashseq_seed{}_run2.txt", cli.seed));
     let f3 = out_dir.join(format!("hashseq_seed{}_run1.txt", other_seed));
-    write_hashseq_file(&f1, &a.sim.hash_log).map_err(|e| format!("写 {} 失败: {e}", f1.display()))?;
-    write_hashseq_file(&f2, &b.sim.hash_log).map_err(|e| format!("写 {} 失败: {e}", f2.display()))?;
-    write_hashseq_file(&f3, &c.sim.hash_log).map_err(|e| format!("写 {} 失败: {e}", f3.display()))?;
+    write_hashseq_file(&f1, &a.sim.hash_log)
+        .map_err(|e| format!("写 {} 失败: {e}", f1.display()))?;
+    write_hashseq_file(&f2, &b.sim.hash_log)
+        .map_err(|e| format!("写 {} 失败: {e}", f2.display()))?;
+    write_hashseq_file(&f3, &c.sim.hash_log)
+        .map_err(|e| format!("写 {} 失败: {e}", f3.display()))?;
 
     // 序列 JSON
     let seq_json = |log: &[sim::HashEntry]| -> String {
@@ -255,34 +367,111 @@ fn cmd_determinism(cli: &Cli) -> Result<(), String> {
             if i > 0 {
                 s.push_str(", ");
             }
-            let _ = write!(s, "{{\"tick\": {}, \"hash\": \"{}\"}}", e.tick, hash_hex(e.hash));
+            let _ = write!(
+                s,
+                "{{\"tick\": {}, \"hash\": \"{}\"}}",
+                e.tick,
+                hash_hex(e.hash)
+            );
         }
         s.push(']');
         s
     };
     let mut out = String::new();
     out.push_str("{\n");
-    let _ = writeln!(out, "  \"meta\": {{\"prototype\": \"mini-sim-demo\", \"version\": \"{}\", \"width\": {}, \"height\": {}, \"entities_target\": {}, \"ticks\": {}, \"seed\": {}, \"other_seed\": {}, \"profile\": \"{}\", \"rustc\": \"{}\", \"host\": \"{}\"}},",
-        metrics::PROTOTYPE_VERSION, cli.width, cli.height, cli.entities, cli.ticks, cli.seed, other_seed, metrics::profile_name(), metrics::rustc_version(), metrics::host_info());
-    let _ = writeln!(out, "  \"same_seed\": {{\"byte_identical\": {}, \"byte_len_run1\": {}, \"byte_len_run2\": {}, \"first_diff_byte_index\": {}, \"hash_entries_run1\": {}, \"hash_entries_run2\": {}, \"final_population_equal\": {}, \"final_population\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"births_run1\": {}, \"births_run2\": {}, \"deaths_run1\": {}, \"deaths_run2\": {}, \"jobs_completed_run1\": {}, \"jobs_completed_run2\": {}, \"jobs_len_equal\": {}, \"stats_equal\": {}}},",
-        byte_identical, seq_a.len(), seq_b.len(), first_diff_ab.map(|x| x as i64).unwrap_or(-1), a.sim.hash_log.len(), b.sim.hash_log.len(), pop_equal_ab, pop_a[0], pop_a[1], pop_a[2], a.sim.stats.births_total, b.sim.stats.births_total, a.sim.stats.deaths_total, b.sim.stats.deaths_total, a.sim.stats.jobs_completed, b.sim.stats.jobs_completed, job_ids_equal_ab, stats_equal_ab);
+    let _ = writeln!(
+        out,
+        "  \"meta\": {{\"prototype\": \"mini-sim-demo\", \"version\": \"{}\", \"width\": {}, \"height\": {}, \"entities_target\": {}, \"ticks\": {}, \"seed\": {}, \"other_seed\": {}, \"profile\": \"{}\", \"rustc\": \"{}\", \"host\": \"{}\"}},",
+        metrics::PROTOTYPE_VERSION,
+        cli.width,
+        cli.height,
+        cli.entities,
+        cli.ticks,
+        cli.seed,
+        other_seed,
+        metrics::profile_name(),
+        metrics::rustc_version(),
+        metrics::host_info()
+    );
+    let _ = writeln!(
+        out,
+        "  \"same_seed\": {{\"byte_identical\": {}, \"byte_len_run1\": {}, \"byte_len_run2\": {}, \"first_diff_byte_index\": {}, \"hash_entries_run1\": {}, \"hash_entries_run2\": {}, \"final_population_equal\": {}, \"final_population\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"births_run1\": {}, \"births_run2\": {}, \"deaths_run1\": {}, \"deaths_run2\": {}, \"jobs_completed_run1\": {}, \"jobs_completed_run2\": {}, \"jobs_len_equal\": {}, \"stats_equal\": {}}},",
+        byte_identical,
+        seq_a.len(),
+        seq_b.len(),
+        first_diff_ab.map(|x| x as i64).unwrap_or(-1),
+        a.sim.hash_log.len(),
+        b.sim.hash_log.len(),
+        pop_equal_ab,
+        pop_a[0],
+        pop_a[1],
+        pop_a[2],
+        a.sim.stats.births_total,
+        b.sim.stats.births_total,
+        a.sim.stats.deaths_total,
+        b.sim.stats.deaths_total,
+        a.sim.stats.jobs_completed,
+        b.sim.stats.jobs_completed,
+        job_ids_equal_ab,
+        stats_equal_ab
+    );
     let slash = |p: &Path| p.display().to_string().replace('\\', "/");
-    let _ = writeln!(out, "  \"different_seed\": {{\"other_seed\": {}, \"differs\": {}, \"same_length\": {}, \"first_diff_byte_index\": {}, \"first_diff_tick\": {}, \"hash_seed_run1\": \"{}\", \"hash_other_seed\": \"{}\", \"final_population_seed\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"final_population_other\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"population_differs\": {}}},",
-        other_seed, differs_c, same_len, first_diff_ac.map(|x| x as i64).unwrap_or(-1), first_diff_tick.map(|x| x.0 as i64).unwrap_or(-1), first_diff_tick.map(|x| hash_hex(x.1)).unwrap_or_default(), first_diff_tick.map(|x| hash_hex(x.2)).unwrap_or_default(), pop_a[0], pop_a[1], pop_a[2], pop_c[0], pop_c[1], pop_c[2], pop_differ_ac);
-    let _ = writeln!(out, "  \"files\": {{\"run1\": \"{}\", \"run2\": \"{}\", \"other_seed_run1\": \"{}\"}},", slash(&f1), slash(&f2), slash(&f3));
-    let _ = writeln!(out, "  \"hash_sequences\": {{\"seed_run1\": {}, \"other_seed\": {}}}", seq_json(&a.sim.hash_log), seq_json(&c.sim.hash_log));
+    let _ = writeln!(
+        out,
+        "  \"different_seed\": {{\"other_seed\": {}, \"differs\": {}, \"same_length\": {}, \"first_diff_byte_index\": {}, \"first_diff_tick\": {}, \"hash_seed_run1\": \"{}\", \"hash_other_seed\": \"{}\", \"final_population_seed\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"final_population_other\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"population_differs\": {}}},",
+        other_seed,
+        differs_c,
+        same_len,
+        first_diff_ac.map(|x| x as i64).unwrap_or(-1),
+        first_diff_tick.map(|x| x.0 as i64).unwrap_or(-1),
+        first_diff_tick.map(|x| hash_hex(x.1)).unwrap_or_default(),
+        first_diff_tick.map(|x| hash_hex(x.2)).unwrap_or_default(),
+        pop_a[0],
+        pop_a[1],
+        pop_a[2],
+        pop_c[0],
+        pop_c[1],
+        pop_c[2],
+        pop_differ_ac
+    );
+    let _ = writeln!(
+        out,
+        "  \"files\": {{\"run1\": \"{}\", \"run2\": \"{}\", \"other_seed_run1\": \"{}\"}},",
+        slash(&f1),
+        slash(&f2),
+        slash(&f3)
+    );
+    let _ = writeln!(
+        out,
+        "  \"hash_sequences\": {{\"seed_run1\": {}, \"other_seed\": {}}}",
+        seq_json(&a.sim.hash_log),
+        seq_json(&c.sim.hash_log)
+    );
     out.push_str("}\n");
     let out_path = out_dir.join("determinism.json");
-    fs::write(&out_path, out.as_bytes()).map_err(|e| format!("写 {} 失败: {e}", out_path.display()))?;
+    fs::write(&out_path, out.as_bytes())
+        .map_err(|e| format!("写 {} 失败: {e}", out_path.display()))?;
     println!(
         "  same seed byte-identical: {} (bytes {} vs {}, entries {} vs {})",
-        byte_identical, seq_a.len(), seq_b.len(), a.sim.hash_log.len(), b.sim.hash_log.len()
+        byte_identical,
+        seq_a.len(),
+        seq_b.len(),
+        a.sim.hash_log.len(),
+        b.sim.hash_log.len()
     );
     println!(
         "  different seed differs: {} (first diff tick {:?}, pop seed={:?}, pop other={:?})",
-        differs_c, first_diff_tick.map(|x| x.0), pop_a, pop_c
+        differs_c,
+        first_diff_tick.map(|x| x.0),
+        pop_a,
+        pop_c
     );
-    println!("  files: {}, {}, {}", f1.display(), f2.display(), f3.display());
+    println!(
+        "  files: {}, {}, {}",
+        f1.display(),
+        f2.display(),
+        f3.display()
+    );
     println!("wrote {}", out_path.display());
     if !byte_identical {
         return Err("确定性失败：同种子两次 StateHash 序列字节不一致".into());
@@ -306,13 +495,21 @@ fn cmd_bench(cli: &Cli) -> Result<(), String> {
 }
 
 fn cmd_all(cli: &Cli) -> Result<(), String> {
-    fs::create_dir_all(&cli.results_dir).map_err(|e| format!("创建 {} 失败: {e}", cli.results_dir.display()))?;
+    fs::create_dir_all(&cli.results_dir)
+        .map_err(|e| format!("创建 {} 失败: {e}", cli.results_dir.display()))?;
     println!("########## 1/3 run (default 256x160 / 320 entities / 1000 ticks) ##########");
     cmd_run(cli)?;
-    println!("\n########## 2/3 determinism (1000 ticks x2 same seed + 1 different seed) ##########");
+    println!(
+        "\n########## 2/3 determinism (1000 ticks x2 same seed + 1 different seed) ##########"
+    );
     cmd_determinism(cli)?;
-    println!("\n########## 3/3 bench (512² & 1024² / 512 entities / 3 trials x 1000 ticks) ##########");
-    let bench_cli = Cli { entities: 512, ..cli.clone() };
+    println!(
+        "\n########## 3/3 bench (512² & 1024² / 512 entities / 3 trials x 1000 ticks) ##########"
+    );
+    let bench_cli = Cli {
+        entities: 512,
+        ..cli.clone()
+    };
     cmd_bench(&bench_cli)?;
     println!("\nALL DONE");
     Ok(())

@@ -628,6 +628,12 @@
       "probe": "impl_review_i1_wbworld",
       "agent": "ad80e91578e14709d",
       "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i3_wbsim",
+      "agent": "aa9f1ab0af9ac3e8f",
+      "status": "dispatched"
     }
   ]
 }

@@ -913,26 +913,26 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 | # | 草案位置 | 旧写法/问题 | 修改（强制） | 依据 |
 |---:|---|---|---|---|
-| 1 | 03 §2.1、§6 `Chunk` | 12 字段 + `rsv` =16 B；`Chunk` 结构无 `state` | `rsv` 删除并由 `state` 取代；`ChunkHot/ChunkWarm` 分热/暖层；`CellFields` 对齐重排 + `size_of==16` 断言；`resource` 保留 | A-01/D-01；蓝图研究 WG-01/02 |
-| 2 | 03 §2.3 `flags` | bit2 `ICE`、bit4 `FIRE` | 改 bit2 `SNOW`、bit4 预留；火/冰唯一权威迁 `state`；所有消费者改访问器 | D-01、D-06；WG-03 |
+| 1 | 03 §2.1、§6 `Chunk` | 12 字段 + `rsv` =16 B；`Chunk` 结构无 `state` | 按 〔R0:C-01/H-01…H-12〕：`rsv` 删除由 `state` 取代（12 字段含 `resource`）；`TerrainBase` 零填充重排（`biome` 偏移 0、`owner` 12–15）；`ChunkHot/ChunkWarm` 分热/暖层；`size_of==16`/`offset_of!` 断言（`C-01/INV-01`） | R0 v0.2 C-01；A-01/D-01 |
+| 2 | 03 §2.3 `flags` | bit2 `ICE`、bit4 `FIRE` | 按 `C-01/FLAG-00…07`：bit0 FRESH、bit1 BRACKISH、bit2 SNOW、bit3 BRIDGE、bit4 SPARE4、bit5 ROAD、bit6 LAKE_OUTLET、bit7 SPARE7；火/冰迁 `state`（STATE-01/02）、演替 `stage` 占 `state[7:4]`（STATE-03）；所有消费者改访问器 | R0 C-01/STATE、FLAG；D-01 |
 | 3 | 03 §2.3、§4.4 `flow_dir` | “高 3 位方向 0..=7，8=无下游”与高 3 位冲突（`8<<5=256` 溢出 u8 变 0=东向） | `level=0` 即无下游、方向位清零；新增 `RiverClass` 派生；`river_flow` 稀疏表删除 | 专题 01 冲突 3；WG-04 |
 | 4 | 03 §4.8 温度 / 04 §2.1 | 03 `lapse=0.35 ℃/m` vs 04 “每 100 m 降 6.5 ℃”；两套海洋保温 | 统一 `temperature()`；`lapse_c_per_m=0.35` 单源（文档写明“压缩高程等效”）；`sea_blend` 统一；删 04 的 6.5 ℃/100 m | D-01/D-08 衍生；WG-07/19 |
 | 5 | 03 §4.9 雨影 / 04 §2.3 | 两套雨影算法（亏缺累加 vs vapor 模型） | 唯一 `wb_world::climate::sweep_line`（04 模型）；`old_shadow` 参数；03 §4.9 改调用；负号统一（`moist = … − shadow_s`） | C-03/D-03；WG-08/21 |
 | 6 | 03 §4.9 / 04 §2.2 湿度 | 03 公式与 04 `biome.base_moist` 双重计湿、符号相反 | 删除 `base_moist` 参与计算；`moist = moist_base + bonuses − shadow_s`；动态项直接加减 `moist` | D-04；WG-20/33 |
 | 7 | 04 §1.2 每格预算 | “再加 4 B 合计 16 B 正好触顶”（实际 02+03+04=20 B，加 08=25 B） | 改为引用热层注册表：`state` 入热层、`grazed/recover` 入 64×64 懒分配 `EcoDynamic`、`shadow` 派生、`river_flow` 删除；删“再加 4 B”表述 | C-01/A-01；WG-17 |
-| 8 | 04 §2.4 风场 | `hash(seed,"wind")` 四选一 | 改 `worldgen.ron/climate.ron` 的 `wind.dir`（默认 West）入 `WorldHeader`；块 ±30° 摆动只影响火/气味 | C-03；WG-22 |
+| 8 | 04 §2.4 风场 | `hash(seed,"wind")` 四选一 | 改 `worldgen.ron/climate.ron` 的 `wind.dir`（默认 West）入 `WorldHeader`；运行时走 `WIND`（0x008B，周期 8 tick Hash，`derive_seed` 固定 salt）；块 ±30° 摆动只影响火/气味 | 〔R0:C-02/SYS-008B、HASH-01〕；C-03 |
 | 9 | 04 §3.2 河流流量 | `flow 0–4` 等级；“切断河道不恢复，下游每 400 tick 水位 −1” | 删除旧规则；消费 `flow_dir` 低 5 位 + `RiverClass`；编辑一律 `rehydro`；运行时只做游泳/航行/结冰修正 | C-03/D-01；WG-26 |
 | 10 | 04 §4.3 火蔓延 | `powf(1.5)`、`f32` 与 `u01` 比较 | `SPREAD_LUT[256]` + 千分比 `chance`；风/斜角整数权重；`moist/grazed` 线性整数项 | C-02；WG-28 |
-| 11 | 04 §4.5 留种恢复 | `recover = years_to_mature×4`（最大 20）若压 4 bit 溢出 | `recover` 存暖层 `u8`（0–255 季度）；`state[7:4]` 用途见 §11 开放项 1（未批准前恒 0） | D-02/D-01；WG-29 |
+| 11 | 04 §4.5 留种恢复 | `recover = years_to_mature×4`（最大 20）若压 4 bit 溢出 | `recover` 存暖层 `EcoDynamic.recover` u8（0–255 季度）；`state[7:4]` = `stage`（0 稳定/1–7 退化链深度/8–15 恢复阶段，`C-01/STATE-03`，写入者 `ECOLOGY`） | 〔R0:C-01/STATE-03、W-01〕；D-02/D-01 |
 | 12 | 04 §2.6 季节 | 查表写 `temp` | `temp` 保持基准；`temp_at()` 查询；季节只写 `state.ice`/`flags.SNOW` 并发 `SeasonChanged` | WG-18/24 |
 | 13 | 04 §7.2 承载力 | 5 因子 `f32` 乘积 + `ceil` | Q10 整数 + `range_fit` 查表；`CapacityCache` 键加 `env_version`；`foragers_limit` 定义为“每季可采食热量”非人口上限 | C-02；WG-31、专题 02 R8 |
 | 14 | 04 §10.2 `biome.ron` / §9 物种 | `base_moist`；40 种无派生字段 | 删 `base_moist`；`biomes.ron` 加 `pft_base` 等派生；物种首批 40、目标 300–500 分三批；加 `min_viable_pop/extinct_threshold` | WG-32/33、专题 02 R7/R9 |
-| 15 | 04 群系判定表述 | 主报告/草稿曾写“第一匹配胜出”（与 04 代码“最后匹配覆盖”相反） | 按 D-07 写清事实；自研 `biomes.ron` 用显式 `priority` 降序 + 命中即 `break` + 唯一 `fallback`；可达性测试 | D-07、专题 01 冲突 8、专题 02 冲突 2 |
+| 15 | 04 群系判定表述 | 主报告/草稿曾写“第一匹配胜出”（与 04 代码“最后匹配覆盖”相反） | 按 D-07/M-02 写清“后者覆盖”事实；自研 `biomes.ron` 按 `priority` 升序、首位 `priority=0` 无条件兜底（`rocky-wasteland`/`meadow`）、命中继续不 break、后匹配覆盖前者；校验唯一 priority/可达性/**遮蔽报告** | 〔SHARED_CONTEXT M-02〕；D-07 |
 | 16 | 03 §7.4 `rehydro` | 固定半径 24、单次 ≤2 ms（墙钟） | 自适应 24→48→96→128→全图 + 溢出检测；固定 `hydro_cells_per_tick` 分帧；`HydroJob` 可续跑；重算中 `snapshot()` 拒绝 | 专题 18 冲突 5；WG-14 |
 | 17 | 03 §4.10 生境计数 | 标题“23 种”，规则表 26 条 | 计数改为“26 条规则 = 16 陆地 + 10 水体/冰”；`estuary` 归浅海 + `BRACKISH` | D-05；WG-09 |
-| 18 | 13 §1.4 阶段预算 | 无网格物理阶段；`environment 0.30 ms`；墙钟预算写法 | 拆 `2a climate/fire/veg 0.30 ms` + `2b grid_physics`（待批准）；确定性预算写固定块/格数，墙钟仅遥测 | 蓝图研究 WG-43、INBOX theme-11 |
-| 19 | 13 §5 分频表 | 周期散落、无物理切片 | 合并 §6.5 的 15 行（元素/火/粗格场/植被/采食/水深/季节/气候/NPP/雨影/rehydro/承载力/生态事件/账本/远区积分），周期入 `data_hash` | C-11；WG-44 |
-| 20 | 新增 19 章 | 草案无元素层 | 按本册 §7 与蓝图研究 §4.11 目录落稿：双层权威 + 桥接、元素表、更新顺序/确定性、`p=v/40`、反应表、粗格空气场（Phase 2）、CPU/GPU、预算/降级、存档/哈希、测试 | A-02/A-03；WG-35a…j |
+| 18 | 13 §1.4 阶段预算 | 无网格物理阶段；`environment 0.30 ms`；9 行/墙钟预算写法 | 按 〔R0:C-04〕 重分配 8 阶段 + `Publish` 子步：1024² 常规 2.32 / 峰值 4.00 ms；2a 0.30/0.60 + 2b 0.25/0.50 → 2 Environment 0.55/1.10；Planning 峰值 0.80=4u 0.30+4p 0.50（PathQueue 1.0 为峰值上限/硬守卫）；旧 PB 九行 deprecated；确定性预算写固定块/格数，墙钟仅验收目标/降级触发/遥测（`R0-DEC-13`） | 〔R0:C-04/§4.2、§4.2.1、R0-DEC-09/13〕 |
+| 19 | 13 §5 分频表 | 周期散落、系统名与 R0 不一致 | 合并 §6.5 表并引 `freq.ron`/〔R0:C-02/SYS、FREQ〕：`WorldGen`→`WORLDGEN`、`Elem`→`ELEM`、新增 `WIND` 8 tick；周期只取允许表，错峰 `IdMod`/`Hash`；月=40 tick 账期；时间轮 4096 桶；改周期入 `data_hash` | 〔R0:C-02/SYS、FREQ、WHEEL-01〕；C-11 |
+| 20 | 新增 19 章 | 草案无元素层 | 按本册 §7 与蓝图研究 §4.11 目录落稿：双层权威 + 桥接、元素表、更新顺序/确定性、`p=v/40`、反应表、粗格空气场 `CELL=4`（`C-02/SYS-0013`，Phase 2）、`ElemChunk` 4.125 B/格（`C-01/W-02`，无 `present`、`temp_cx10 i16`）、CPU/GPU、预算/降级、段 18C 存档/哈希、测试 | 〔R0:C-01/W-02、C-02/SYS-0012…0014〕；A-02/A-03 |
 
 ---
 

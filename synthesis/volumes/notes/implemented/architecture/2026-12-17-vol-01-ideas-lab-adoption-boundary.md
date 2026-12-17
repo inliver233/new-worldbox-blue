@@ -1,70 +1,72 @@
-# Agent Note: IDEAS LAB I-01/I-02/I-03 的外围层定位、冻结边界与晋升门槛
+# Agent Note: IDEAS LAB I-01/I-02/I-03 的裁决结论、外围层边界与重访门槛
 
 Status: implemented
 
 ## Problem
 
-IDEAS LAB 的首批三个设想——I-01 生物行为脚本/可编程 API、I-02 极小快速决策模型、I-03 完备的内容 API 体系——都可能显著增强可扩展性与玩法外延（`synthesis/ideas/IDEAS_REGISTRY.md:5-7`），也都可能伤害本作的立身之本：确定性（D-02）、4 ms 级热路径（D-10）、“每个生物都有可解释理由”（`00-总纲要.md` 铁律 4/10）。项目群提供了正反两面证据：Screeps/Robocode/Halite/microRTS/Lux AI 等编程对抗游戏证明“只读视图 → 每刻意图 → 刻末裁决 → 硬预算 → 回放”的骨架成立，但也证明无案例允许脚本直写世界；`13-widelands` 的 Lua + 生产 DSL 与 `12-mindustry` 的逻辑块计费 VM 是正面样本，而 `10-project-porcupine` 的 MoonSharp + 运行时 C# 编译、`31-neomodloader` 的 Roslyn + Harmony 补丁路线说明“脚本/反射直接驱动世界”的无法卸载与无 ABI 代价；`23-thrive` 的非确定随机与 `24-alien` 的主机 `rand()` 说明模型/演化类能力不能默认进权威内核。已有一份 I-01 探索报告（约 1.8 万汉字，`synthesis/ideas/I-01-scriptable-creature-api/exploration.md`）但尚无辩论与主进程裁决，I-02/I-03 仍为 `open`。需要一篇决策笔记把“已冻结的边界、尚未裁决的通往哪条路”写清楚，避免各章各自承诺脚本/模型能力。
+IDEAS LAB 的首批三个设想——I-01 生物行为脚本/可编程 API、I-02 极小快速决策模型、I-03 完备的内容 API 体系——都可能显著增强可扩展性与玩法外延（`synthesis/ideas/IDEAS_REGISTRY.md:5-7`），也都可能伤害本作的立身之本：确定性（D-02）、4 ms 级热路径（D-10）、可解释性（“每个生物都有理由”）与零依赖内核。项目群给出正反两面证据：Screeps/Robocode/Halite/microRTS/Lux AI 证明“只读视图 → 每刻意图 → 刻末裁决 → 硬预算 → 回放”的骨架成立，但无案例允许脚本直写世界；`13-widelands` 的 Lua + 生产 DSL 与 `12-mindustry` 的逻辑块计费 VM 是正面样本；`10-project-porcupine` 的 MoonSharp + 运行时 C# 编译、`31-neomodloader` 的 Roslyn + Harmony 补丁说明“脚本/反射直接驱动世界”的无法卸载与无 ABI 代价；`23-thrive` 的非确定随机与 `24-alien` 的主机 `rand()` 说明模型/演化类能力不能默认进权威内核。需要把三项议题的探索、辩论与主进程裁决固化为工程决定，并声明“以后什么条件下可以重新讨论（C-lite/D、B1/C、P3）”的量化门槛，防止各章继续把脚本/推理运行时当作“可选实现”。
 
 ## Decision
 
-三项设想一律定位为**可选外围层、默认关闭、不得进入 `wb_sim` 的每 tick 核心循环**；主游戏内核不依赖脚本 VM 或任何模型权重。具体事实边界如下。
+三项议题均已由主进程裁决（`CONFLICT_ADJUDICATION.md` §E、各议题 `verdict.md`、`R0-DEC-03/04/05/12`、`〔R0:§3.1.1〕`）：**I-01 方案 B adopted（C-lite/D deferred）；I-02 方案 B0 adopted（B1/C deferred、D rejected）；I-03 方案 B 分阶段 adopted（C rejected、D 仅吸收编辑体验、P3 后置）**。核心模拟内核不依赖脚本 VM 或推理框架；外围能力默认关闭、只读观察、只产 `Intent`/数据表、失败回退规则 AI。
 
-### 共同边界（已冻结，来自 C-04 / D-09 / theme-17 / D-02 / D-10）
+### 共同边界（已冻结，来自 C-04 / D-09 / C-01 / D-02 / D-10 / R0）
 
-1. **写权归规则**：脚本、模型、Mod、LLM 只能产出白名单 `Intent`、数据化权重/参数或提案；合法性校验与裁决由与原生的 AI 相同的 `can_*` 与 `OrderKey` 完成；失败/超时/超预算回退原生规则 AI。任何外围层不得直接改世界列、持有实体引用或直接派发内部事件。
-2. **只读观察**：外围层只拿到 `Observation`（自身组件视图、半径内感知摘要、所属聚落聚合、订阅事件）或只读 `EventLog`，视野经 `ViewSource` 过滤；不得读未探索区域、他脚本私有状态或宿主秘密（世界种子等）。
-3. **确定性可复现**：随机只能由 `derive_seed(entity, feature, time_bucket)` / `hash(world_seed, script_id, entity_id, tick, purpose)` 派生；裁决链路禁用墙钟与未定义浮点；脚本 ABI/内容哈希/状态版本入档；脚本/模型的输出要么进 `world_hash` 的权威层，要么显式排除并录制进回放日志。
-4. **固定工作量预算**：脚本以 op fuel/内存/每 tick 总预算封顶，模型以固定推理调用次数/算子上限封顶；墙钟只作熔断并记 `Fact`（与专题 11 冲突 5 一致）。预算起始值尚未实测：专题 04 §7.5 写每 tick 脚本总预算“≤0.1–0.2 ms 或固定 op 总量”，I-01 探索摘要写“0.2–0.4 ms/4 ms”，本笔记不擅自定值，仅记录为待主进程裁决（vol-01 §11 第 3 项）。
-5. **默认关闭 + 显式启用**：`wb_script`、`wb_narrative` 等为独立 crate + feature（默认关）；P0–P2 不启用；`wb_net` 在 P0–P1 恒为 `false`（D-04）。
-6. **可解释性不降级**：可见个体（≤约 2000）的决策仍由“效用/权重选择 + 纯数据 `Job` 阶段枚举 + 分桶 driver + 声明式预留”支撑，并保留“思考轨迹/任务账目”调试面；外围层只能替换/增强 `DecisionProvider` 槽，不能取消原生回退。
+1. **写权归规则**：脚本端口、Mod、LLM 提案、权重表只能产出白名单 `Intent`、数据化权重/参数或提案；合法性校验与裁决由与原生 AI 相同的 `can_*` 与 `OrderKey(tick, phase, priority, id)` 完成；失败/超时/超预算回退原生规则 AI。任何外围层不得直接改世界列、持有实体引用或直接派发内部事件。
+2. **只读观察**：外围层只拿到 `Observation { self_view, cues, settlement, events, tick }`（`〔R0:C-03/TYPE-13〕`）或只读 `EventLog`/`WorldView`，视野经 `ViewSource` 过滤；不得读未探索区域、他脚本私有状态或宿主秘密（世界种子等）。
+3. **确定性可复现**：随机只能由 `derive_seed(seed, sys, entity, tick, salt: u64)`/`stream(...)` 派生（`salt` 为固定 `SaltTag` 而非计数器；`〔R0:C-02/HASH-01〕`）；裁决链路禁墙钟与未定义浮点；状态/ABI/内容哈希入档；输出要么进 `world_hash` 的权威层，要么显式排除并录制进回放日志（段 21/22，`〔R0:C-03/SAVE-21/22〕`）。
+4. **固定工作量预算**：`BUD-SCRIPT` 是保留键，当前恒为 0；若 I-01 重访通过，起点为 0.10–0.20 ms 全脚本合计、硬上限 0.4 ms（`〔R0:C-04/BUD-SCRIPT〕`）；墙钟只作熔断并记 `Fact`（与专题 11 冲突 5 一致）。
+5. **默认关闭 + 显式启用**：`wb_narrative` 默认 feature 关闭；`wb_script` **保留名、不创建**（`〔R0:C-03/CRATE-06〕`）；`wb_net` 在 P0–P1 恒 `false`（D-04）；`wb_api` 仅预留端口（`Observation`/`Intent`/`HookHost`/H01–H19）。
+6. **可解释性不降级**：可见个体（≤约 2,000）的决策仍由“效用/权重选择 + 纯数据 `Job` 阶段枚举 + 分桶 driver + 声明式预留”支撑；权重表每条权重对应命名考虑项并可输出“理由”（I-02 B0）；外围能力只能增强数据与端口，不能取消原生回退。
 
-### I-01 生物行为脚本 / 可编程 API（状态：exploring，未裁决）
+### I-01 生物行为脚本 / 可编程 API（B adopted；C-lite/D deferred）
 
-- **采纳路线建议（B → C-lite → D）**：B（现在）把数据规则层（RON 关系表 + `when` 条件 + 效用 + 小 FSM + 神话状态表）做扎实并为脚本预留 trait/阶段/预算端口；C-lite（核心稳定后，1–2 人周原型）新增 `wb_script`（feature 默认关），以 Rhai 或 mlua+Luau 二选一，只接 `OnThink(interval)`/`OnEvent`/`OnSpawn`/`OnDeath` 等少量决策点，只对英雄/神话生物/派系领袖/Mod 生效；D（后置）若需求被验证，再以 WASM ABI（wasmi 2.0.6 或 wasmtime 51.0.1，fuel + NaN 规范化）+ `wb_headless arena` + 回放/ELO/幽灵异步独立成“竞技场”模式，不进主游戏。
-- **分层落地**：L0 数据 DSL（`LifeEvent`/`Effect`/`Trait`/条件表，`wb_data` 解释，覆盖约 80% 行为定制，`[推断]`）→ L1 沙箱脚本（`wb_script`，仅 `OnThink`/`OnEvent` 起步）→ L2 原生扩展（新规则原语/新系统，走 `wb_api` 版本化，需重编译内核与测试）。L0 与 L1 输出同一种 `Intent`，L2 由内核开发者实现为原生 `DecisionProvider`。
-- **接口要点**：`BehaviorHost(on_spawn/think/on_event/on_cycle/save_state/load_state)`；`WorldView{tick, self_view, visible, cells, events, faction, rng}`；manifest 声明 `runtime/abi/hooks/apply_to/budget/capabilities/content_hash`；WASM ABI 导出 `wb_init/wb_tick/wb_state_export`、导入仅 `wb_rng_next/wb_log/wb_emit_intent`；脚本状态以 `<script_id, version, blob>` 独立分区进快照。
-- **明确不做**：脚本直写 World；tick 内 LLM/网络/墙钟；用 Node `vm`/裸 Lua 当安全边界；全员脚本；破坏零依赖与 4 ms P95；静默吞错/假迁移；先建平台后找需求（I-01 exploration-SUMMARY“不做”节）。
+- **采纳的 B（立即执行）**：① 生物/规则行为以内置**数据 DSL**（RON `RuleDef`：`trigger → when → then`，条件/权重/效果/元数据 schema 化）与 **Mod 数据 overlay**（追加/覆盖/继承/闭集 Patch，校验＋版本化）承载；② 类型与文档层面**预留扩展端口**（`wb_api` 的 `AgentFacts/Observation/Intent/Effect` 与事件订阅点 H01–H19；`HookHost`/`HookId`），R1 蓝图 05/13/23 章写明端口但**不实现脚本 VM**；③ 规则求值遵循 C-04 五条硬约束（只扩展考虑项/条件纯函数、权重/效用曲线数据、事务内可按 `source` 回滚的 Effect/完成回调、自定义工作/事件/节点元数据；不进每 tick 核心循环；不直接改世界/不持实体引用；只读快照＋派生 RNG＋限时/限调用沙箱＋错误告警降级；VM 选型只做离线评估）。
+- **暂缓的 C-lite（可选沙箱脚本层 Rhai/Luau/WASM）**：只写“触发条件＋设计草案（附录）”，**不创建 `wb_script` crate、不公开 ABI、不承诺兼容**；`SYS-0004 SCRIPT`、`BUD-SCRIPT`（当前 0）、`GATE-13` 为保留项。**重访条件（全部满足才评估，见 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`）**：核心玩法闭环（P1）稳定、数据 DSL schema v1 冻结；内容/Mod 作者出现 DSL 无法表达的真实需求清单（≥5 个具体用例）；原型 `prototype/script-bench`（尚未实测，GAP-P03）显示脚本调用可控制在 0.2–0.4 ms/4 ms 预算内且确定性/回放可验证；具备 6–9 人周的独立排期。
+- **后置的 D（开放编程竞技场：WASM ABI＋ELO＋幽灵回放）**：仅在 C-lite 落地并验证后作为独立外围模式，不与核心模拟耦合。
+- **探索与辩论要点留档**（`exploration.md`/`debate.md`）：共同骨架＝只读视图→每刻意图/命令→刻末统一裁决、下一拍生效→显式 Memory/实例状态→每刻硬预算→超限中止/禁用→回放靠确定性；无案例允许脚本直写世界；确定性十约束（固定步长、无墙钟、受控 RNG、燃料/操作数中止、固定合并顺序、无 I/O、浮点定点化、显式状态、content hash+ABI 版本、带脚本 replay）。否决立即 C/D 的量化理由：4 ms 步内 CA 全图 1.79 ms、规则/效用 ≤0.30 ms 子预算、脚本运行起点 0.1–0.2 ms 与硬上限 0.4 ms 紧张；C-lite 6–9 人周、D 8–16 人周成本被低估；与数据 DSL 能力高度重叠。
 
-### I-02 极小快速决策模型（状态：open，未探索，暂缓）
+### I-02 极小快速决策模型（B0 adopted；B1/C deferred；D rejected）
 
-- 只可能落在**离屏/背景代理的可选直觉层**或**离线训练、固定权重嵌入的行为参数生成器**，不得替代可见个体的可解释效用，不得在裁决链路引入非确定浮点或动态内存分配。
-- 立项探索须先给出三张量级表（每实体每决策 µs/内存、批量推理吞吐、权重大小）与确定性方案（定点/量化推理、固定归约顺序、权重进 `data_hash`）；本笔记给出的采纳门槛（`[推断]` 起始值）：离线训练可复现、推理可确定性复现、对默认档 4 ms 预算占用 ≤0.1 ms、失败可回退规则 AI、模型权重与 ABI/版本入档。
-- 建议主进程在 P0–P2 期间把 I-02 标为 `deferred`；不与 I-01 同时立项，除非 I-01 的 C-lite 原型已给出脚本预算与确定性实测。
+- **采纳的 B0（立即执行，作为数据/调参机制，不是新运行时）**：行为权重、效用曲线、参数系数可由**离线工具**（数据表/脚本/可选回归或进化调参）优化后，固化为**可读 RON 数据表**（5–32 维线性权重/参数向量，归 `wb_data` 的 `weights.ron`/`RuleDef` 扩展）；运行时由**纯 Rust 确定性函数**求值（整数/Q12 或受控浮点＋派生种子）；**可解释**：每条权重对应命名考虑项并可输出“理由”；失败/缺省回退规则 AI；与 I-01 数据 DSL 共用加载/校验/`content_hash`。AI 主路径仍为规则/效用（C-01），**不建 `wb_intuition` crate、不引入推理框架/神经网络运行时**。
+- **暂缓的 B1（小 MLP 权重表＋手写内核）与 C（可选 tract/ONNX 模块）**：只保留“可选直觉层”端口与重访触发条件，不建 crate、不承诺 ONNX 兼容。**重访条件（全部满足再评估 2 周 spike）**：核心闭环稳定、数据 DSL 冻结、出现规则/线性权重无法覆盖的真实行为需求 ≥5 例、`prototype/script-bench` 实测显示推理/调用开销可控（≤0.1–0.2 ms/tick 总量级）、有独立排期（5–12 人周）。
+- **拒绝的 D（GPU 批量每生物推理）**：与“GPU 仅视觉层、不承载权威”的裁决冲突（A-02/专题 11），且吞吐瓶颈与收益不匹配；同时违反可解释性卖点。
 
-### I-03 完备的内容 API 体系（状态：open，部分由 content-creature-rules 覆盖）
+### I-03 完备的内容 API 体系（B 分阶段 adopted；C rejected；P3 后置）
 
-- 先以“最小可信内容管线”落地：RON 强类型原型 + `deny_unknown_fields` + 加载期校验（必填/引用/枚举处理器/图标/未读字段/死配置）+ 内容指纹 `data_hash` + 文档生成检查（`gen-docs --check`）+ 类型登记簿，即本册 §6.5 的六阶段加载管线与 D-03/专题 13 已定边界。
-- 版本化内容 API、代码生成、热重载留到 P3 评估；热重载仅限开发构建/数据层：原型只读、实例用稳定 ID/句柄间接引用、热重载时原子切换 `PrototypeDB` 并重建引用（规避 `w06-modloader-wiki` 的 `AssetLibrary<T>::Add` 不更新既有引用与 `28-cultivation-world-sim` 原地改全局原型的反例）；不承诺运行期卸载。
-- 主要风险是过度设计、schema 演进成本与热重载复杂度（`IDEAS_REGISTRY.md:7`）；因此在 V0 前只允许做最小管线，禁止先建平台后找需求。
+- **P0（立即，I2 实现阶段首个 `wb_data` 里程碑）**：① Rust 类型 SSOT（`CreatureDef`、`RuleDef`、`BiomeDef`、`PowerDef`、`ItemDef` 等）+ RON 序列化；② 加载期校验 + `ContentDiagnostic`（文件/行号/条目 ID/字段路径/修复建议）+ 未读字段审计（未知字段拒绝/告警分级）+ 稳定内容 ID + `schema_version` + `content_hash`（source/data/rule_hash 分层）+ 闭集 Patch（append/override/remove）；③ 内容加载阶段 0–5（读入→解析→校验→继承/补丁解析→索引构建→冻结哈希），确定性内容哈希，热重载默认关闭。
+- **P1**：生成派生物（ID 常量、JSON Schema、文档/图鉴 Markdown、测试注册表）；Mod overlay 校验与 `mod_data`（R0 段 20，`〔R0:C-03/SAVE-20〕`）；H01–H19 钩子点与 `wb_api` 端口；未读字段/版本兼容诊断。
+- **P2**：内容 lint、单向 CSV 导入/导出、AST 迁移链（四轴版本化：schema/内容/存档/规则）、`SafeFields` 热重载离线原型（仅编辑器模式）。
+- **P3**：可视化编辑器后置（仅吸收 LDtk/Tiled/Aseprite/JSON Schema 的编辑体验）；**C（一步到位完整内容平台）rejected**；不把 `bevy_asset` 当内容主加载器；不实现脚本层。
+- **硬约束**：schema 版本号必填；稳定内容 ID 不得复用/改名；确定性 `content_hash`；运行期不执行任意代码；校验错误统一 `ContentDiagnostic`；热重载默认关闭且在非确定性编辑模式；source/data/rule_hash 三者分离并进存档/回放校验；“600 物种 × 2–5 万规则”须给出索引与求值预算。
 
-### 状态总表与统一晋升门槛
+### 状态总表与统一治理门槛
 
-| 编号 | 现状 | 边界 | 建议下一步 |
+| 编号 | 裁决状态 | 当前工程动作 | 重访条件摘要 |
 |---|---|---|---|
-| I-01 | `exploring`（registry 记 `open`；探索报告已出，无 `debate.md`/裁决） | C-04 五条硬约束、D-09、默认关、只读 → 白名单 `Intent` | 维持 B 方案；P3 做 C-lite 1–2 人周原型；D 独立 arena 后置 |
-| I-02 | `open`（无探索） | 仅可选直觉层/离线参数生成；确定性推理；失败回退 | 先补量级表；建议 `deferred` |
-| I-03 | `open`（部分由 content-creature-rules 覆盖） | RON + 校验 + 指纹 + 文档生成为先；热重载仅数据层/开发期 | P0 起最小版；完整版 P3 评估 |
+| I-01 | **B adopted；C-lite deferred；D deferred（后置）** | RON `RuleDef` 数据 DSL + Mod overlay + `wb_api` 端口预留；不建 `wb_script` | P1 闭环稳定、DSL v1 冻结、≥5 真实用例、`script-bench` 证明 0.2–0.4 ms/4 ms 内且可验证、6–9 人周独立排期 |
+| I-02 | **B0 adopted；B1/C deferred；D rejected** | `weights.ron` 可读权重表（5–32 维）+ 纯 Rust 确定性求值 + 可解释理由；无新 crate | 核心闭环稳定、DSL 冻结、≥5 例规则/线性权重不可覆盖、`script-bench` ≤0.1–0.2 ms/tick、5–12 人周独立排期 |
+| I-03 | **B 分阶段 adopted；C rejected；P3 后置** | P0：`wb_data` 类型 SSOT + RON + `ContentDiagnostic` + 未读字段 + `schema_version` + `content_hash` + Patch + 阶段 0–5；P1/P2 逐步叠加 | 内容规模超出 RON+代码生成能力（非程序人员实时编辑/复杂图形化编排）→ 评估 P3 编辑器；需动态脚本 → 回到 I-01 C-lite 条件 |
 
-统一晋升门槛（建议写入 00/02/13 章）：① 有探索报告与正反辩论记录；② 不破坏零依赖内核与 4 ms P95（有原型实测或有界预算）；③ 确定性可复现（进 `world_hash` 或显式排除并录制回放）；④ 失败可回退原生规则 AI；⑤ 有明确成本上限与退出条件；⑥ 裁决写入决策笔记并回填相关章节。
+统一治理门槛（保留给未来议题/重访）：① 有探索报告与正反辩论记录；② 不破坏零依赖内核与单步预算（有原型实测或有界预算）；③ 确定性可复现（进 `world_hash` 或显式排除并录制回放）；④ 失败可回退原生规则 AI；⑤ 有明确成本上限与退出条件；⑥ 裁决写入决策笔记并回填相关章节。
 
 ## Alternatives considered
 
-1. **把 I-01 直接采纳为内核一等能力（每实体可挂脚本、每 tick 回调）** — *最强论据*：可扩展性最大，玩家/Mod 可自定义任意生物行为，接近 Screeps 式玩法外延；`13-widelands` 的 Lua + 生产 DSL 与 `12-mindustry` 的 `LExecutor` 计费 VM 证明“数据描述 + 受限执行”可行。*为何不选*：违反 C-04 第 2 条（每 tick 核心循环不调脚本）与 D-10 的性能预算；`13-widelands` 热点不进 VM（生产程序编译成 C++ 动作）、`12-mindustry` 逻辑块只跑单块 VM；`10-project-porcupine` 运行时 C# 编译是安全与兼容风险；`31-neomodloader` 的 publicized 程序集无 ABI、不可卸载。凡“每实体每 tick 调脚本”都会把确定性与 P95 变成不可控变量（专题 04 §7.5；D-09）。
-2. **把 I-02 小模型作为可见个体默认决策器** — *最强论据*：数百物种的差异化行为与自然度可能远胜手工效用；离线训练 + 在线推理可绕开 LLM 成本与延迟。*为何不选*：可解释性（“点开查一生”“为什么”）、确定性（浮点推理与归约）、调试成本与 4 ms 预算均不可控；C-01 已裁决可见个体用效用 + Job、宏观用考虑式人生事件；D-07 已裁决数百物种靠“预设物种目录 + 可遗传表型变异”承载。模型若来，只能是可回退的外围直觉层。
-3. **直接跳到 D 阶段：先建独立 `wb_headless arena` + WASM ABI + ELO/幽灵异步平台** — *最强论据*：一旦做成，Mod 与算法对抗生态最完整，WASM 隔离与燃料计量最干净（wasmtime/wasmi 的 fuel、NaN 规范化；Screeps: World 已用 WASM 支持多语言）。*为何不选*：I-01 探索自身结论是“先建平台后找需求”风险最高，且主游戏尚无 V0 垂直切片；平台应等 B/C-lite 验证需求与预算后再做（“不建议直接跳到 D”）。
-4. **三项全拒（I-01/I-02/I-03 一律不做）** — *最强论据*：最省心，内核完全不受影响；蓝图 05 的 RON 关系表 + 效用 + 小 FSM 已覆盖大部分行为定制。*为何不选*：I-03 的最小内容管线（RON + 校验 + 指纹 + 文档生成）本来就是 P0–P2 必做项，拒绝它等于放弃内容爆炸下的可维护性；I-01 的 L0 数据 DSL 也是蓝图既有方向；正确做法是“默认外围、分级落地”而不是全拒（`MASTER_OUTLINE.md` §七）。
-5. **把 I-03 做成大而全的版本化内容 API 平台后再做任何内容** — *最强论据*：一次把 schema、代码生成、热重载、编辑器、文档做全，避免后期迁移。*为何不选*：过度设计、schema 演进成本与热重载复杂度是登记表明确列出的主要风险；V0 前禁扩内容（专题 20 R-03），内容 API 应先以最小可信管线在真实内容上迭代出来。
+1. **把 I-01 直接采纳为内核一等能力或立即上 C-lite（每实体可挂脚本、每 tick 回调）** — *最强论据*：可扩展性最大，玩家/Mod 可自定义任意生物行为，接近 Screeps 式玩法外延；`13-widelands` 的 Lua + 生产 DSL 与 `12-mindustry` 的 `LExecutor` 计费 VM 证明“数据描述 + 受限执行”可行；编程对抗游戏骨架成熟。*为何不选*：违反 C-04 第 2 条（每 tick 核心循环不调脚本）与 D-10 预算；C-04 把脚本限制在四类扩展，与 `RuleDef` 数据 DSL 能力高度重叠，边际收益有限；预算紧张（CA 全图 1.79/4 ms、规则求值 0.35–0.7 ms、脚本运行起点 0.1–0.2 ms、硬上限 0.4 ms）；生产级 C-lite 6–9 人周、D 8–16 人周成本被低估，另有 ABI/治理/调试黑盒成本；`10-project-porcupine` 运行时编译是安全与兼容风险，`31-neomodloader` publicized 不可卸载。故 B adopted、C-lite/D deferred。
+2. **把 I-02 小模型作为可见个体默认决策器或立即上 B1/C** — *最强论据*：数百物种的差异化行为与自然度可能远胜手工效用；离线训练 + 在线推理可绕开 LLM 成本与延迟；`23-thrive`/`24-alien` 证明神经/演化控制器在小规模可行。*为何不选*：可解释性（“点开查一生”“为什么”）、确定性（浮点推理与归约）、调试成本与 4 ms 预算均不可控；C-01 已裁决可见个体用效用 + Job、宏观用考虑式人生事件；D-07 已裁决数百物种靠“预设物种目录 + 可遗传表型变异”承载；B1/C 与 I-01 C-lite 同量级（5–12 人周）且 MLP 非线性收益未验证。故 B0 adopted（只做可读权重表 + 纯 Rust 确定性求值 + 可解释理由），B1/C deferred、D rejected。
+3. **把 I-03 做成大而全的版本化内容平台（方案 C）或直接上可视化编辑器** — *最强论据*：一次把 schema、代码生成、热重载、编辑器、文档做全，避免后期迁移；LDtk/Tiled/Aseprite 已证明优秀编辑体验的价值。*为何不选*：过度设计、schema 演进成本与热重载复杂度是登记表明确列出的主要风险；V0 前禁扩内容（专题 20 R-03）；P0 范围（类型 SSOT + RON + 校验 + 指纹 + Patch + 阶段 0–5）成本低且直接支撑 I2 实现；编辑器可在 P3 后置并只吸收现成工具的体验/格式。故 B 分阶段 adopted、C rejected、P3 后置。
+4. **三项全拒（I-01/I-02/I-03 一律不做）** — *最强论据*：最省心，内核完全不受影响；蓝图 05 的 RON 关系表 + 效用 + 小 FSM 已覆盖大部分行为定制。*为何不选*：I-03 的最小内容管线本来就是内容爆炸下的可维护性刚需；I-01 的 L0 数据 DSL 与 I-02 的 B0 权重表都是蓝图既有方向的正式化；正确做法是“默认外围、分级落地、量化重访门槛”而不是全拒。
+5. **保留旧探索阶段的“I-01 exploring、I-02 open、I-03 open，`wb_script` 作为可选 L1 原型”表述** — *最强论据*：与早期分册/章节文字一致、避免返工。*为何不选*：主进程已裁决并写入 `CONFLICT_ADJUDICATION.md` §E、`R0 v0.2 §3.1.1` 与三份 `verdict.md`；继续写“可选/在建”会让 R1 章节与实现阶段（I0–I6）各自承诺脚本能力，违反“单一权威”与“默认外围层”。故本 Note 与分册 01 §8 全面改写为已裁决状态。
 
 ## Consequences
 
-- **收益**：① 内核的确定性、4 ms 预算与可解释性不因 IDEAS 设想被稀释；② 外围层有清晰的接入面（`Intent`/`Observation`/`ScriptHost`/`DecisionProvider` 槽），I-01 C-lite 与将来 I-02 不需要改内核骨架；③ 数据 DSL（L0）先覆盖大多数 Mod 行为，避免把脚本 VM 当作第一解决方案；④ I-03 最小管线与 P0–P2 必做项重合，不增加额外排期；⑤ 晋升门槛把“探索—辩论—裁决—原型—回填”固化为流程，防止重复讨论已被否的方案。
-- **代价与已知上限**：① 三项均不进入 P0–P2，若产品早期就依赖“玩家写 AI”作为核心卖点，需要提前重审路线并接受 C-lite 原型成本（1–2 人周 + 沙箱/确定性调试）；② I-01 的脚本每 tick 总预算起始值在专题 04 与 I-01 探索之间存在 0.1–0.2 ms 与 0.2–0.4 ms/4 ms 的差异，本笔记只记录不裁决，原型校准前不得写死进验收阈值；③ I-02 的量级表/确定性方案尚未验证，推理吞吐、内存与跨平台一致性均为 `[待验证]`；④ I-03 的“部分由 content-creature-rules 覆盖”范围未逐条核对；⑤ 统一晋升门槛（§“统一晋升门槛”）为本笔记综合建议（`[设计]`），需主进程确认后写入 00/02/13 章。
-- **触发重访的信号**：① I-01 出现正式 `debate.md` 与主进程裁决；② 社区/Mod 需求证明 L0 数据 DSL 覆盖率不足（例如 >50% 请求需要代码级逻辑）；③ C-lite 原型实测脚本 µs/调用、内存与确定性结果导致预算需上调或方案改 WASM；④ I-02 的探索给出确定性推理可行性与 ≤0.1 ms 预算的实测；⑤ 内容规模达到 300+ 物种/万级规则且 RON 校验与加载时间成为瓶颈（触发 I-03 完整版评估）；⑥ 主进程在 `IDEAS_REGISTRY.md` 改变三项状态或采纳新议题。
+- **收益**：① 内核的确定性、单步预算与可解释性不因 IDEAS 设想被稀释；② 三项议题都有明确落地物：`RuleDef` 数据 DSL + Mod overlay（I-01 B）、`weights.ron` 权重表 + 可解释理由（I-02 B0）、`wb_data` P0 内容管线（I-03 B）；③ 不新增任何运行时 crate（无 `wb_script`/`wb_intuition`/`wb_content`），crate 表稳定为 13 active + 1 reserved；④ 重访门槛全部量化（用例数、预算、人周、`script-bench` 证据），避免重复讨论已被否的方案；⑤ 与 C-01/D-07/D-09/theme-17 的“规则/效用主路径 + LLM 仅叙事”完全一致。
+- **代价与已知上限**：① “玩家写 AI/算法对抗”在 C-lite 重访前不提供运行期脚本，若产品早期就以此为卖点需提前重审并接受 C-lite 6–9 人周原型成本；② I-02 的 B1/C 与 I-03 的 P2/P3 均 deferred，若真实需求超过线性权重/RON 能力需按门槛重新评估；③ `prototype/script-bench` 尚未存在（GAP-P03），C-lite 与 B1/C 的预算论证目前基于文档与探索（0.2–0.4 ms/4 ms、≤0.1–0.2 ms/tick 均为待验证量级）；④ I-02 B0 的“5–32 维线性权重/参数向量”与 `weights.ron` schema 需在 R1 13/20 章与 `wb_data` 落地时细化（如新增跨章类型须走 `[CONTRACT-CHANGE]`）；⑤ I-03 P0 的 `ContentDiagnostic`/`content_hash` 分层/加载阶段 0–5 是实现阶段 I2 的首个 `wb_data` 里程碑，需与 `freq.ron`/权重表共用加载器。
+- **触发重访的信号**：① I-01：P1 闭环稳定 + DSL v1 冻结 + ≥5 真实用例 + `script-bench` 达标 + 6–9 人周独立排期（全部满足）；② I-02：核心闭环稳定 + DSL 冻结 + ≥5 例不可覆盖 + `script-bench` ≤0.1–0.2 ms/tick + 5–12 人周独立排期（全部满足，先做 2 周 spike）；③ I-03：内容制作规模超出 RON+代码生成能力（非程序人员实时编辑/复杂图形化编排）；④ 主进程更新 `IDEAS_REGISTRY.md`/新 `verdict.md` 或 `CONFLICT_ADJUDICATION.md` §E/§F。
 
 ## Verification
 
-- 登记状态以 `synthesis/ideas/IDEAS_REGISTRY.md` 为准（截至 2026-12-17：I-01/I-02/I-03 均为 `open`；I-01 另有 `exploration.md` 与 `exploration-SUMMARY.md`，无 `debate.md`）。
-- 已冻结边界见 `synthesis/CONFLICT_ADJUDICATION.md` C-04、D-02、D-09、D-10 与 `synthesis/themes/04-architecture-paradigms.md` §7.5、`synthesis/themes/06-agent-ai-jobs.md` K7、`synthesis/themes/17-llm-agent-world-sim.md`（INBOX 2026-12-17T20:45 条目）。
-- 展开说明与开放项见 `synthesis/volumes/01-overview-reference-architecture.md` §8、§11；配套架构决策见同目录 `2026-12-17-vol-01-reference-architecture.md`。
-- 若后续启用 `wb_script`：`cargo tree -p wb_script -e normal` 只应出现 `wb_core`/`wb_api`；`verify` 中应包含“脚本超时/超预算回退原生且 `world_hash` 可复现”的测试（见 vol-01 §10.3）。
+- 裁决依据：`synthesis/CONFLICT_ADJUDICATION.md` §E（含“更新”段）与 §F、`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`、`synthesis/ideas/I-02-tiny-decision-models/verdict.md`、`synthesis/ideas/I-03-content-api-system/verdict.md`。
+- 契约落点：`synthesis/blueprint/CONTRACTS-R0.md` v0.2 `〔R0:§3.1.1、C-03/CRATE-03/06、C-03/TYPE-13/14/19、C-03/SAVE-20/21/22、C-04/BUD-SCRIPT、C-04/GATE-13、C-02/SYS-0004/0076〕`。
+- 分册展开：`synthesis/volumes/01-overview-reference-architecture.md` §8（I-01/I-02/I-03 状态、边界、重访门槛）与 §11（开放项）；配套架构决策见同目录 `2026-12-17-vol-01-reference-architecture.md`。
+- 门禁（实现期）：`cargo tree --workspace -e normal | grep wb_script` 为空（`C-04/GATE-02`）；`C-04/GATE-13` 保留门禁校验 `wb_sim`/`wb_app`/`wb_headless` 无脚本依赖、核心每 tick 循环脚本调用计数为 0、`wb_api` 仅保留端口；`wb_data` 加载需输出 `ContentDiagnostic` 且未读字段为 0。

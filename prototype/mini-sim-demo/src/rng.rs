@@ -63,9 +63,7 @@ impl Pcg32 {
     #[inline]
     pub fn next_u32(&mut self) -> u32 {
         let old = self.state;
-        self.state = old
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(self.inc);
+        self.state = old.wrapping_mul(6364136223846793005).wrapping_add(self.inc);
         let xorshifted = (((old >> 18) ^ old) >> 27) as u32;
         let rot = (old >> 59) as u32;
         xorshifted.rotate_right(rot)
@@ -247,11 +245,32 @@ mod tests {
         let s1 = derive_seed(seed, SystemId::PERCEPTION, 7, Tick(50), salt::WANDER);
         let s2 = derive_seed(seed, SystemId::PERCEPTION, 7, Tick(50), salt::WANDER);
         assert_eq!(s1, s2);
-        assert_ne!(s1, derive_seed(WorldSeed(136), SystemId::PERCEPTION, 7, Tick(50), salt::WANDER));
-        assert_ne!(s1, derive_seed(seed, SystemId::PLANNING, 7, Tick(50), salt::WANDER));
-        assert_ne!(s1, derive_seed(seed, SystemId::PERCEPTION, 8, Tick(50), salt::WANDER));
-        assert_ne!(s1, derive_seed(seed, SystemId::PERCEPTION, 7, Tick(51), salt::WANDER));
-        assert_ne!(s1, derive_seed(seed, SystemId::PERCEPTION, 7, Tick(50), salt::BIRTH));
+        assert_ne!(
+            s1,
+            derive_seed(
+                WorldSeed(136),
+                SystemId::PERCEPTION,
+                7,
+                Tick(50),
+                salt::WANDER
+            )
+        );
+        assert_ne!(
+            s1,
+            derive_seed(seed, SystemId::PLANNING, 7, Tick(50), salt::WANDER)
+        );
+        assert_ne!(
+            s1,
+            derive_seed(seed, SystemId::PERCEPTION, 8, Tick(50), salt::WANDER)
+        );
+        assert_ne!(
+            s1,
+            derive_seed(seed, SystemId::PERCEPTION, 7, Tick(51), salt::WANDER)
+        );
+        assert_ne!(
+            s1,
+            derive_seed(seed, SystemId::PERCEPTION, 7, Tick(50), salt::BIRTH)
+        );
     }
 
     #[test]

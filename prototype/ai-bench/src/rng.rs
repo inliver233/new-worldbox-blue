@@ -82,11 +82,9 @@ impl Hasher {
 
     #[inline]
     pub fn write_u64(&mut self, v: u64) {
-        let bytes = v.to_le_bytes();
-        for b in bytes {
-            self.h ^= b as u64;
-            self.h = self.h.wrapping_mul(0x0000_0100_0000_01b3);
-        }
+        // 64 位混合步（FNV 素数 + 右移回混）；全整数、跨平台确定，仅用于校验。
+        self.h = (self.h ^ v).wrapping_mul(0x0000_0100_0000_01b3);
+        self.h ^= self.h >> 32;
     }
 
     #[inline]

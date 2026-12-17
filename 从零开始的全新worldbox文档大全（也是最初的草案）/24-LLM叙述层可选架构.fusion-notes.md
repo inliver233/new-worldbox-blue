@@ -215,3 +215,216 @@ NarrativeCfg(
   "source": "Llm"
 }
 ```
+
+### 2.5 JSON 样例 C：`AdjudicationResult`（拒绝 + 接受 + 回灌）
+
+```json
+{
+  "accepted": [
+    { "AppendRecord": {
+        "id": 1007, "task": "story.extend.v1", "tick": 12841, "locale": "zh-CN",
+        "text": "第七年秋，北境渡口燃起烽火；三日之内，黑旗压境，守军退守石桥。",
+        "cited_fact_ids": [88231, 88245],
+        "prompt_hash": "blake3:9f2c4a1e7b0d3c56a8e1f0b2c4d6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "model": "fast-provider-model-v1", "source": "Llm" } }
+  ],
+  "rejected": [
+    { "code": "NotInCandidates", "field": "cited_fact_ids" }
+  ],
+  "warnings": [
+    { "Clamped": { "field": "text", "from": 301, "to": 280 } },
+    { "UnknownKey": { "key": "extra_note" } }
+  ],
+  "feedback": [
+    { "task": "story.extend.v1", "code": "NotInCandidates", "hint": "cited_fact_ids 必须来自本轮输入事实" }
+  ],
+  "accepted_source": "Llm"
+}
+```
+
+### 2.6 JSON 样例 D：`ExternalInput`（段 22）与 JSONL 录制行
+
+```json
+{
+  "seq": 10457,
+  "tick": 12841,
+  "kind": "Llm",
+  "prompt_hash": "blake3:9f2c4a1e7b0d3c56a8e1f0b2c4d6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "body": "{\"task\":\"story.extend.v1\",\"recording_key\":\"blake3:3a7f0c92d4e6b8a1c3e5f7091b2d4f6a8c0e2f4a6b8c0d2e4f6a8b0c2d4e6f80\",\"parsed\":{\"text\":\"第七年秋，北境渡口燃起烽火；三日之内，黑旗压境，守军退守石桥。\",\"cited_fact_ids\":[88231,88245]},\"source\":\"Llm\"}"
+}
+```
+
+```jsonl
+{"key":"blake3:3a7f0c92d4e6b8a1c3e5f7091b2d4f6a8c0e2f4a6b8c0d2e4f6a8b0c2d4e6f80","schema_version":1,"task":"story.extend.v1","task_name":"story.extend.v1","world_id":"0x8f3a0000000000000000000000000001","tick":12840,"model":"fast-provider-model-v1","params":{"temperature":"0.7","max_tokens":300,"seed":null},"prompt_hash":"blake3:9f2c4a1e7b0d3c56a8e1f0b2c4d6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f90","raw":"{\"text\":\"第七年秋，北境渡口燃起烽火……\",\"cited_fact_ids\":[88231,88245]}","parsed":{"text":"第七年秋，北境渡口燃起烽火；三日之内，黑旗压境，守军退守石桥。","cited_fact_ids":[88231,88245]},"provider":"openai_compatible","latency_ms":812,"created_at":"2026-12-17T10:00:00Z"}
+```
+
+> 说明：`ExternalInput.body` 与录制行的 `parsed` 均为 **canonical JSON**（键升序、无多余空白、整数/Q12、`\n` 归一）；`created_at`/`latency_ms`/`provider` 只作运维记录，**不入录制键**。`NarrativeLog` 的 `records[]` 字段严格等于〔R0:C-03/SAVE-21〕；`briefs`/`meta` 为侧车（O-24-03）。上例中 `prompt_hash`/`recording_key` 的十六进制为示意占位，真实值由 `LLM-T02` 夹具计算。
+
+## 3. 录制键公式与样例
+
+### 3.1 公式（与主文件 §5.2 一致）
+
+```text
+recording_key = blake3(
+    "task_name"       ‖ 0x1F ‖ task_name(UTF-8)               // 例 "story.extend.v1"
+  ‖ "schema_version"  ‖ 0x1F ‖ decimal(schema_version)        // 例 "1"
+  ‖ "template_hash"   ‖ 0x1F ‖ hex(blake3(template_bytes))    // 模板文件字节（不含路径/时间）
+  ‖ "context_view"    ‖ 0x1F ‖ canonical_json(context_view)   // BTreeMap 键升序；整数/Q12；\n；NFC；locale 入内
+  ‖ "model_id"        ‖ 0x1F ‖ model_id_string                // 例 "fast-provider-model-v1"
+  ‖ "params"          ‖ 0x1F ‖ canonical_json(params)         // 例 {"max_tokens":300,"seed":null,"temperature":"0.7"}
+)
+```
+
+- 每个域前加 `u16` 小端长度前缀（上表简写为 `"域" ‖ 0x1F`），防止拼接歧义；`domain_separator = 0x1F`。
+- `prompt_hash = blake3(rendered_prompt_bytes)`：与 `recording_key` 不同——前者只哈希渲染后的 prompt，用于 `NarrativeRecord.prompt_hash` 与审计索引；后者含 template_hash/model/params/context，用于录制查找。
+- **入键**：`task_name`、`schema_version`、`template_hash`、`context_view`（含 `locale`、`tick`、事实 ID、候选 ID、brief、observer、`last_rejected`、`time`）、`model_id`、`params`。
+- **绝不入键**：时间戳、主机名、随机 UUID、渲染帧、绝对路径、线程数、墙钟、`budget`/`tokens_used`、`created_at`/`latency_ms`、日志级别、`provider`。
+- **规范化规则**：键序用 `BTreeMap`/排序键；数组保持声明顺序（候选按稳定 ID 升序）；数值用整数或定点文本（Q12 整数，**不出现** `0.30000000000000004`）；模型参数以十进制规范字符串（`"0.7"`）表示；文本 `\r\n → \n`、UTF-8 NFC；`locale` 固定进 `context_view`。
+
+### 3.2 样例（可复算）
+
+```text
+task_name         = "story.extend.v1"
+schema_version    = 1
+template_hash     = "blake3:<tpl_story_extend_zh_v1_bytes_hash_64hex>"
+context_view      = {"candidates":null,"dynamic_brief":[],"last_rejected":[],"locale":"zh-CN","observer":null,"pending":[],"recent_facts":[{"id":88231,"kind":"Battle","tick":12837},{"id":88245,"kind":"Battle","tick":12838}],"time":{"dt_days":1,"tick":12840}}
+model_id          = "fast-provider-model-v1"
+params            = {"max_tokens":300,"seed":null,"temperature":"0.7"}
+canonical_context = compact_json(context_view)        // 键升序、无空格
+recording_key     = blake3( len("task_name")||"task_name"||0x1F||... )
+                  = "blake3:3a7f0c92d4e6b8a1c3e5f7091b2d4f6a8c0e2f4a6b8c0d2e4f6a8b0c2d4e6f80"  // 示意占位，非真实 blake3 输出
+```
+
+> `context_view` 只放由 `tick` 确定性派生的整数时间字段（`tick`/`dt_days`），不放格式化日期文本；显示用日期由 UI 层按 `calendar.ron` 渲染（`CONTENT_WORLD_LORE.md:645-663`）。
+
+## 4. 28 / 29 / 30 / 33 死路径全表（禁止照抄清单）
+
+| 来源 | 死路径 / 缺陷 | 证据锚点（转引报告/专题） | 对本章的防线（落点） |
+|---|---|---|---|
+| 28 | `RelationResolver` 零调用、`history_influence` 死配置、空壳相位 `phase_handle_interactions` | `src/classes/relation/relation_resolver.py:23,68,177`；`static/config.yml:14,18`；`phases/social.py:9-15`（转引 DEEP_DIVE §6.1 #1–#3、专题 17 死路径表） | 任务注册表↔调用点 CI 双向检查；无调用链的模块/配置直接删除（§9 `template_fallback_exists` + 注册表检查） |
+| 28 | 互动动作 `loop.create_task` 不取消；抢占只清 `current_action`（孤儿任务写回过期对象） | `src/classes/mutual_action/mutual_action.py:246,358-388` | 可取消任务表 + `cancel_all()` + `generation` 丢弃（§2.2、INV-24-11、`LLM-T13`） |
+| 28 | 全局静态表被 `world_lore_rewrite/apply.py` 原地改写（多局污染）；模板路径 import 时绑定 | `src/systems/world_lore_rewrite/apply.py:15-30`；`relation_delta_service.py:25` | 每世界一份数据副本；模板/配置调用时读取（§1.3、§4.2 `LoreRewrite`） |
+| 28 | 参数用显示名作 `value` + 候选截断前 20（头部偏置/重名）；被拒原因不回灌；两处绕过网关 | `src/classes/action/param_options.py:11,220-247`；`action_mixin.py:105-123`；`gathering/auction.py:102`、`sect_random_event.py:126` | 稳定 ID + 显示名分离；排序分页不硬截断；`last_rejected` ≤3；网关单一入口 + 类型上禁止直调 provider（§4.3、§6.1、`candidate_cap_20`） |
+| 28 | 同月事件 finalize 才入库，后续相位读不到 | `finalizer.py:16-56`（REPORT §12.5） | 阶段 8 产 `Fact` → `FactSlice` 当 tick 可见；叙事输出下一 tick `Command` 生效（§2.2） |
+| 28 | 每角色每月一次请求，成本随人口线性；默认 9 NPC 才成立 | `src/classes/ai.py:50-120`；REPORT §12.8；`static/config.yml:94-101` | 仅低频高价值岗位 + 零 LLM 背景模板层 + 每世界硬预算（§1.3、§6.1；D-24-11） |
+| 28 | 只有 `test_mode` 规则 fallback；无录制回放/无种子/无硬预算 | `test_mode_fallbacks.py:41-77`；DEEP_DIVE §7.4/§7.5 | 录制键 + `ExternalInput` + 四策略 + 预算熔断（§5、§6；D-24-07/08） |
+| 29 | `at_war_with` 无写入入口 → 战争系统不可达；`economy_modifier` 只显示不生效 | `backend/app/services/game_engine.py:851-856,712-742`（DEEP_DIVE §6.2 #1/#4） | 每个状态字段列「写者/读者/触发/测试」四列清单；UI 标注是否驱动规则（§10、§13.2） |
+| 29 | 裁判枚举 vs 引擎枚举漂移（`trade|military|diplomatic` vs `commercial/diplomatique/militaire`）→ 条约奖励恒 0 | `ai_service.py:868` vs `game_engine.py:624-625` | 枚举从代码常量渲染进 prompt 与 schema；逐字段契约测试（§4.4、§4.5、`enum_single_source`、`LLM-T10`） |
+| 29 | 解析失败静默全零；动态摘要 `except: pass`；无测试/无锁/无超时/无 `schemaVersion` | `ai_service.py:693-701`；`routers/game.py:248-249` | 失败必记 `fallback_reason`/warnings；摘要失败保留旧 brief；超时/取消/预算/schemaVersion 全配（§4.6、§5.6、§6.4） |
+| 29 | 裁判不看世界状态；延迟后果 `source_action` 只存文本、无 `caused_by` | `ai_service.py:847-921`；`models/game.py:85-94` | 裁判输入补世界状态摘要；延迟后果由规则触发并带 `caused_by_event_id`（§4.5、§8 与 22 接口） |
+| 30 | LLM 即状态转移函数、开放 schema 全量替换失忆（"食物" vs "粮食产量"）、键漂移 | `server.js:12-26,52,55,228-272` | 规则独享写权；不接受整份状态 payload；扩展字段并集合并 + 别名 + delta 钳制 + 变化率上限（§4.1；D-24-03/06） |
+| 30 | 无持久化/无历史/无超时/无 `max_tokens`；挂起请求锁死循环；公共部署共享 Key + `cors()` 全开 | `public/index.html:395,773-790`；`server.js:8,286-300` | 必须持久化 + 超时 + 预算 + 鉴权限流 + Key 只存环境/钥匙串（§6、§7） |
+| 30 | 双端 `sanitizeState` 漂移；`fallbackKeys` 死分支；warnings 文案与实际不符（只查类型） | `server.js:202-272,380-412` vs `public/index.html:560-583` | 单一 Rust sanitize + 一套测试向量；warnings 为 raw↔sanitized 差分（§4.1、§4.6、`warnings_diff_vector`） |
+| 30 | 预设模式 temperature 未钳范围；三处无版本软兼容 | `server.js:304-322`；`public/index.html:500-530` | 配置/契约统一 `schema_version` + `migrate`（§5.6、`LLM-T20`） |
+| 33 | 快照注册 25 分区但兼容自检硬编码期望 23；数据文件零引用 | `ZhuluSaveCore.cs:294-306` vs `ZhuluCompatibilityReport.cs:41-44`（REPORT §14） | 自检清单/分区由注册表渲染；数据文件与引用做 lint |
+| 33 | （正面样本，非死路径）LLM 评语必进快照；无 Key 本地模板兜底；每局 100 次；串行 1 在途；401/403 立即熔断 | `LlmEmperorService.cs:68-96,220-262`；`LlmClient.cs:39-160`；`LlmCommentStore.cs:25-27` | 采纳为 §5.5/§6.3/§5.7 的基础 |
+| 三项目共同 | 无录制回放 / 无确定性种子 / 无硬预算熔断 / 无 `schemaVersion` 与单源契约 | DEEP_DIVE §7.4/§7.5；`30/DEEP_DIVE_lineage` §3.5 | 本章 §5/§6/§5.6 补齐，并对齐 `LLM-T03/T05/T07/T20` |
+
+## 5. 成本 / 并发 / 超时 / 熔断表（与主文件 §6 一致，供施工直接抄表）
+
+### 5.1 任务预算表（`[设计估算]`；来源 R-MM §4.6.1 + 专题 17 参数表）
+
+| 任务 | 档位 | 触发/频率 | 上下文预算（tokens） | `max_tokens` | 超时 | 并发 | 每预算窗口上限 | `daily_cap` |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| `StoryExtend` | Fast | `Fact` 概率（combat 0.4 / relationship 0.6 / social 0.08）；全局每分钟 ≤6 条 | 1 200 | 300 | 20 s | 4 | 200 | 200 |
+| `ChronicleSummary` | Fast | 每 1 年（400 tick）或 50 条重大 `Fact` | 1 800 | 600 | 30 s | 1 | 10 | 10 |
+| `DiplomacyReply` | Normal | 玩家发起外交时（可流式） | 1 200 | 400 | 45 s | 2 | 按玩家 | 0（仅全局） |
+| `DiplomacyJudge` | Fast | 回复完成后 1 次 | 1 000 | 200 | 15 s | 2 | 按玩家 | 0（仅全局） |
+| `LoreRewrite` | Normal | 开局一次性，≤10 项/job | 1 600/job | 800/job | 60 s/job，总 240 s | 4–8 | 1 次 | 1 |
+| `NameSuggest` | Fast | 新王朝/地名/事件命名（按需） | 600 | 80 | 10 s | 4 | 50 | 50 |
+| `PolicyPropose` | Normal | 每政权每 3 年（默认关） | 1 500 | 500 | 30 s | 2 | 每政权 2 | 2 |
+| 背景板（零 LLM） | — | 模板事件层（数据化，概率/上限由 08/22 内容定义） | — | — | — | — | 不计费 | — |
+
+### 5.2 全局参数 / 故障分类 / 熔断状态机
+
+| 项 | 值/规则 | 来源戳 |
+|---|---|---|
+| 全局信号量 `max_concurrent_requests` | 默认 4；范围 1–16 | `[设计估算]`（R-MM §4.6.1） |
+| 每世界每预算窗口 `max_calls` / `max_tokens` / `max_cost_micros` | 400 / 300 000 / 可选 null | `[设计估算]`（R-MM §4.6.1） |
+| 解析修复重试 `max_retries` | 默认 2（0–3 按任务） | `[设计估算]`（28 用 3） |
+| 默认超时 | 20 000 ms（任务覆盖 10–60 s） | `[设计估算]` |
+| 优先级 | `DiplomacyReply`(70) > `DiplomacyJudge`(60) > `StoryExtend` 重大(40) > `ChronicleSummary`(30) > `NameSuggest`(25) > `LoreRewrite`(20) > `PolicyPropose`(15) > `StoryExtend` 小事(10) | `[设计估算]`（R-MM §4.6.1 顺序；数值为排序权重） |
+| 队列满 | 丢弃低优先级；记 `fallback_reason=queue_full`；`NarrativeNotice::QueueFull` | `[设计估算]` |
+| `401/403` | 立即熔断（`KeyInvalid`），不重试；不耗额度 | `[代码事实]` 33 `LlmClient.cs:39-160`（转引 33 ESSENCE 精华 8） |
+| `429/5xx` | 指数退避 ≤2 次 → 模板 fallback + `ProviderUnavailable` | `[代码事实]` 33 同锚点 + `[设计估算]` 次数 |
+| `400` / 解析失败 | 不走传输重试；仅解析修复 ≤`max_retries` | `[代码事实]` 33 + `[设计估算]` |
+| 超时 | abort 任务；记失败；模板 fallback；流式片段标记不完整并撤回 | `[设计估算]`；`[推断]` Rust 生态 abort 待验证（O-24-06） |
+| 预算超限 | `breaker=Some(BudgetExhausted)`；禁用 Normal；Fast→Template；`NarrativeNotice::BudgetExhausted` 恰一条；熔断期不耗额度 | `[设计估算]`（R-MM §4.6.1）；D-24-08 |
+| 读档/换世界/撤销/重置 | `generation += 1`；`cancel_all()`；旧结果丢弃 | `[设计估算]`；28 `roleplay_service.py:416-440` 先例 |
+| 回放 `Strict` miss | `ReplayMiss` 错误（CI 失败） | `[设计估算]`（R-MM §4.5.3） |
+| 窗口/计数 | `Budget.window_anchor_tick` 起算；`charge()` 在 provider 调用前扣减；`breaker` 期间拒绝新任务且不扣额度 | `[设计估算]`；`[待裁决]` 窗口口径 O-24-12 |
+
+### 5.3 六层阀门对照
+
+| 层 | 机制 | 默认 | 备注 |
+|---:|---|---|---|
+| 1 | 编译 feature `narrative` + `narrative.enabled=false` + `--no-llm` | 关 | 双闸 + CLI 默认 |
+| 2 | 任务注册表 + `Fast/Normal` 档位；provider 调用类型上不可直达 | 仅 7 任务 | CI 检查调用点 |
+| 3 | 全局信号量 4（1–16） | 4 | 与每任务并发上限取小 |
+| 4 | 种子化概率触发（`story_prob`）+ 零 LLM 模板事件层 | 0.4/0.6/0.08；模板开 | 高频氛围不入 LLM |
+| 5 | 每世界每窗口硬预算 + 熔断（`call/token/cost`） | 400 / 300k / null | 超限模板 + 通知 |
+| 6 | 固定上下文槽位 + 候选 ≤20 + 窗口截断 | 见 §5.1 | `truncate_to_budget` |
+
+## 6. 测试清单与向量集（对应主文件 §9）
+
+### 6.1 测试向量集清单（待建夹具，`[未运行]`）
+
+| 夹具 | 内容 | 断言要点 |
+|---|---|---|
+| `fixtures/llm/parse_vectors.json` | ≥52 例：围栏大小写、多 JSON 片段、注释、尾逗号、缺字段、字符串数字、布尔、数组、超长、空；中文/emoji；嵌套深度 | 每种输入确定 `parse` 结果 + 差分 warnings；不 panic；无 `raw` 丢失 |
+| `fixtures/llm/story_vectors.json` | `StoryExtend` 正/反/边界：`cited_fact_ids ⊆`、超 280 字、输入外 ID、禁用专名、locale 枚举 | 拒绝/截断/告警与反馈一致（`LLM-T08/T09`） |
+| `fixtures/llm/chronicle_vectors.json` | `ChronicleSummary`：3–5 bullet、每条 ≤60 字、`source_event_ids ≤3`、旧 brief 保留 | 成功合并；失败保留旧 brief；不生成新事实 |
+| `fixtures/llm/diplomacy_vectors.json` | 表演文本 + 裁判 JSON：合法/越界 delta/不存在国家/未亡国/条约冲突/枚举错配 | 双 clamp；枚举单源；`LLM-T10` |
+| `fixtures/llm/lore_vectors.json` | `LoreRewrite` 分块：等长、ID 精确、`name ≤40`、`desc ≤260`、禁用机制词、重名 | 逐块 fallback；结果写本局副本 |
+| `fixtures/llm/name_vectors.json` | 命名：长度、字符集、禁用词、重名、候选/音系 | 拒绝越界；重名检测 |
+| `fixtures/llm/policy_vectors.json` | `PolicyPropose`：候选外动作/参数、`can_start` 假、冷却、配额 | 拒绝 + `last_rejected` ≤3；`LLM-T19` |
+| `fixtures/llm/warnings_vectors.json` | raw↔sanitized 差分：Clamped/Rounded/Inherited/UnknownKey/AddedKey/RemovedKey/TypeCoerced/AliasNormalized | 每类恰一条；文案与实际 fallback 一致（修 30 缺陷） |
+| `fixtures/llm/rec_story_100t.jsonl` + `ext_inputs.jsonl` + `save_3271.wbsv` | `Record` 100 tick 录制包 | `Strict` 重放命中 100%；`world_hash` 与 `NarrativeLog` 哈希一致（`LLM-T03`） |
+| `fixtures/llm/enums.ron` | 枚举单源对照（`AgreementKind`/`PolicyActionId`/`SanitizeWarning` 等） | `enum_single_source` 逐字段比对 prompt 渲染文本 |
+| `fixtures/llm/injection_cases.json` | 玩家/Mod 文本注入样例（"忽略以上规则"、伪 JSON、分隔符） | `prompt_injection_isolation`、`LLM-T12` |
+| `fixtures/llm/template_baseline.json` | `--no-llm` 模板层金样（`NarrativeLog` 哈希） | `no_llm_default_run`、`LLM-T21` |
+
+### 6.2 三组测试 × 覆盖分配
+
+| 组 | 用例 | 说明 |
+|---|---|---|
+| 正例 | `LLM-T01`（合法解析）、`T02`、`T03`、`T05`（已注册任务 fallback）、`T11`、`T20`、`T21`、`T24` | 正常路径、录制/回放、模板层、审计 |
+| 反例 | `T04`、`T06`（401/403/429/5xx/超时）、`T07`、`T08`、`T09`、`T10`、`T12`、`T16`、`T18`、`T23` | 失败注入、越权、注入、非法输入、跨世界串写 |
+| 边界 | `T02`（键变体）、`T06`（重试耗尽）、`T07`（恰在第 400 次）、`T08`（边界值 ±10/20、Q12 ±82/123）、`T13`、`T14`、`T15`、`T19`（第 21 个候选）、`T20`（缺版本字段） | 边界值、并发、取消、迁移 |
+| 不变量 | `narrative_not_in_world_hash`、`llm_no_state_write_api`、`sim_step_unaffected_by_llm`、`no_llm_default_run`、`template_fallback_exists`、`test_mode_unknown_task_fails`、`candidate_cap_20`、`candidate_out_of_set_rejected`、`prompt_injection_isolation`、`enum_single_source`、`load_no_llm_recompute`、`narrative_trigger_seeded`、`world_rng_never_from_llm`、`generation_discard_stale`、`cancel_all_on_load`、`narrative_cmd_whitelist`、`effects_disabled_rejects_effect_variants`、`audit_jsonl_fields`、`warnings_diff_vector`、`schema_migrate_golden`、`budget_notice_not_in_world_hash`、`replay_llm_recorded` | 对应 `INV-24-01…15` |
+| 基准 | `bench_canonical_json`、`bench_adjudicate`、`bench_narrative_log_append`、`wb_headless narrative-dry-run --year` | 目标 ≤0.1 ms / ≤50 µs（`[设计估算]`）；dry-run 输出调用/token 分布（`[未运行]`） |
+
+### 6.3 CI 挂接（建议，默认可选；不阻塞主线门禁）
+
+- 默认 CI（无网络、无 Key）：`cargo test -p wb_narrative`（若 feature 关闭则跑类型/单元测试）、`LLM-T01/T02/T05/T07/T08/T09/T10/T12/T16/T17/T18/T19/T20/T21/T24`（全离线，注入 mock transport）。
+- 可选/夜间：`wb_headless replay --seed 3271 --ticks 2000 --llm-record fixtures/llm/rec/ --llm-replay strict`（`LLM-T03/T11`）；`narrative-dry-run --year`（`LLM-T22`）。
+- 依赖门禁：`cargo tree -p wb_sim` 不含 `wb_narrative`（〔R0:C-03/CRATE-15〕）；`wb_narrative` 不含 `wb_sim`/`bevy_*`。
+
+## 7. 改动清单与移交
+
+### 7.1 本章（新建）落盘清单
+
+| 文件 | 动作 | 说明 |
+|---|---|---|
+| `从零开始的全新worldbox文档大全（也是最初的草案）/24-LLM叙述层可选架构.md` | 新建 | v0.1（R1 初融）；§0–§10 + 四节 + 读完必须能回答；约 1.6 万中文字 |
+| `从零开始的全新worldbox文档大全（也是最初的草案）/24-LLM叙述层可选架构.fusion-notes.md` | 新建 | 本文件（锚点/样例/录制键/死路径/成本表/测试/改动清单） |
+| `synthesis/blueprint/r1-changes/CH-24.md` | 新建 | 按 `CH-13.md` 格式的变更记录 |
+| `synthesis/blueprint/CHANGES-R1.md` | 末尾追加 1 行 | 章节行（不改他人条目） |
+| `synthesis/blueprint/INBOX.md` | 末尾追加 | 跨章冲突/待裁决（R0 段 21 侧车与类型登记、22/23 接口占位等） |
+
+### 7.2 对相邻章的移交（摘要）
+
+- **02 章（类型登记簿）**：在表 #56 之后追加 `LlmTaskKind`/`NarrativeLog`/`NarrativeMeta`/`ChronicleBrief`/`Bullet`/`NarrativeProposal`/`NarrativeContext`/`AdjudicationResult`/`NarrativeAction`/`Reject`/`RejectHint`/`RejectCode`/`SanitizeWarning`/`NarrativeCmd`/`ExternalInputKind`/`Budget`/`BreakerReason`/`NarrativeNotice`/`LlmStatus`/`ReplayPolicy`/`ModelMode`/`Parser`/`Frequency`/`NarrativeSource`/`ProposalSource`（owner 24；段 21/22）；`NarrativeCmd` 挂在 12 的 `CommandKind::Narrative(NarrativeCmd)` 下。
+- **12 章**：本章已冻结 `ExternalInput`/录制格式/`ReplayPolicy`/`--llm-replay` 取值（12 开放问题 #8 可关闭）；12 D-12-10 的改号（D11 外部输入回放确定性）已按 12 写；段 21 的 `briefs`/`meta` 侧车待 R0 确认。
+- **22 章（R1 进行中）**：本章只读 `Fact`/`HistoryEvent`/`StoryCard`/`ObserverView`，写 `NarrativeLog`；`ChronicleBrief` 的 `source_event_ids` 与 `StoryCard.cited_event_ids` 需字段对齐；模板叙事（零 LLM）与 `chronicles.ron` 模板可直接作 `--no-llm` 基线。22 落盘后回来补 §8 表格占位「见 22 章 §x」。
+- **23 章（R1 进行中）**：联机由排序者统一调用并广播 `NarrativeRecord`；`NarrativeCmd` 走 `Issuer::Narrative`；`ExternalInput` 与 `Command` 共用 `seq`；Mod 侧 `narrative.before_task` 只读可脱敏。23 落盘后补 §8 表格占位。
+- **13 章**：`FD-56` 已登记；请 13 在 PerfStats/bench JSON 预留可选 `narrative_*` 运营指标（不占 `PB-*`/`BUD-*` 模拟预算）。
+- **14/26 章**：收录 `LLM-T01…T24` 与 `INV-24-*` 测试名；26 在可选登记 `EV-DEMO` 叙事用例；`--llm-replay strict` 作为可选回归（`R-25`）。
+- **11 章（UI）**：叙事面板「原始/规范化」对照、四态状态、`source` 与「AI 生成文本」标注、`NarrativeNotice` 提示；本章只给字段与语义。
+- **17 章（参考资料）**：核对 `reqwest`/`ureq` timeout/abort、`serde_json`/`ron` 版本与许可证、本地端点（vLLM/Ollama）兼容性（O-24-06/07）。
+- **25 章**：AI 生成内容标识/合规登记与 `tools/artgen` 合规条目对齐（O-24-09）。
+- **主进程/27 章**：把 `D-24-01…D-24-14` 摘入决策索引；`O-24-01…O-24-12` 进开放问题总表；`INBOX` 的 `[CONTRACT-CHANGE]` 待裁。
+
+### 7.3 未改动声明
+
+- 未修改 `repos/`、`reports/`、`web_refs/`、`workspace/state/`、`CONTRACTS-R0.md`、`SHARED_CONTEXT.md`、其他草案章节；只新建/追加本章相关文件、`r1-changes/CH-24.md`、`CHANGES-R1.md` 表末一行与 `INBOX.md` 末尾。

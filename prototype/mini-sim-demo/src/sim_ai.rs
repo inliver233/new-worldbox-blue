@@ -2,7 +2,7 @@
 
 use crate::content::*;
 use crate::entities::{Cue, NONE_U32};
-use crate::rng::{salt, stream, Tick, WorldSeed};
+use crate::rng::{Tick, WorldSeed, salt, stream};
 use crate::schedule::*;
 use crate::sim::*;
 
@@ -43,7 +43,8 @@ impl Sim {
                 }
             }
         }
-        if self.scripted_idx < self.scripted.len() && self.scripted[self.scripted_idx].tick <= tick {
+        if self.scripted_idx < self.scripted.len() && self.scripted[self.scripted_idx].tick <= tick
+        {
             budget.hits += 1; // 预算耗尽导致指令延后
         }
         budget
@@ -65,7 +66,8 @@ impl Sim {
             let cm = self.world.cell_mut(x, y);
             cm.set_fire(1);
         }
-        self.world.push_burn(x, y, FIRE_TTL, fuel.clamp(4, 60) as u16);
+        self.world
+            .push_burn(x, y, FIRE_TTL, fuel.clamp(4, 60) as u16);
         self.world.wake_3x3(x, y, tick, FIRE_WAKE_TICKS);
         true
     }
@@ -85,7 +87,13 @@ impl Sim {
             }
             let sp = self.ents.species[slot] as usize;
             let variant = SPECIES[sp].think_variant;
-            if !due_sys(SystemId::PERCEPTION, variant, tick, self.ents.perm_id[slot], seed) {
+            if !due_sys(
+                SystemId::PERCEPTION,
+                variant,
+                tick,
+                self.ents.perm_id[slot],
+                seed,
+            ) {
                 continue;
             }
             c.perception_due += 1;
@@ -211,7 +219,8 @@ impl Sim {
             c.ai_needs_updated += 1;
             let sp_idx = self.ents.species[slot] as usize;
             let sp = SPECIES[sp_idx];
-            let hunger = (self.ents.hunger[slot] as u32 + sp.hunger_rate as u32).min(Q12_FULL as u32) as u16;
+            let hunger =
+                (self.ents.hunger[slot] as u32 + sp.hunger_rate as u32).min(Q12_FULL as u32) as u16;
             self.ents.hunger[slot] = hunger;
             self.ents.energy[slot] = self.ents.energy[slot].saturating_sub(sp.energy_rate);
             self.ents.age[slot] = self.ents.age[slot].saturating_add(1);
@@ -242,7 +251,13 @@ impl Sim {
             }
             let sp_idx = self.ents.species[slot] as usize;
             let variant = SPECIES[sp_idx].think_variant;
-            if !due_sys(SystemId::PLANNING, variant, tick, self.ents.perm_id[slot], seed) {
+            if !due_sys(
+                SystemId::PLANNING,
+                variant,
+                tick,
+                self.ents.perm_id[slot],
+                seed,
+            ) {
                 continue;
             }
             c.ai_due += 1;
@@ -333,7 +348,10 @@ impl Sim {
                 + rule.hunger_w * (hunger as i32) / 64
                 + rule.energy_w * ((Q12_FULL - energy) as i32) / 64;
             let better = score > best_score
-                || (score == best_score && best_rule.map(|b| rule.priority > b.priority).unwrap_or(true));
+                || (score == best_score
+                    && best_rule
+                        .map(|b| rule.priority > b.priority)
+                        .unwrap_or(true));
             if better {
                 best_score = score;
                 best_rule = Some(rule);
@@ -347,7 +365,8 @@ impl Sim {
         let old_has = self.ents.has_target[slot];
 
         // 保持既有目标直到完成，避免每 2–3 tick 重掷造成路径请求风暴
-        if matches!(intent, Intent::Wander | Intent::Graze) && old_intent == intent as u8 && old_has {
+        if matches!(intent, Intent::Wander | Intent::Graze) && old_intent == intent as u8 && old_has
+        {
             if intent == Intent::Wander {
                 return;
             }
@@ -371,7 +390,13 @@ impl Sim {
                 } else {
                     (x, y)
                 };
-                let mut rng = stream(WorldSeed(self.seed), SystemId::PLANNING, perm_id, Tick(tick), salt::WANDER);
+                let mut rng = stream(
+                    WorldSeed(self.seed),
+                    SystemId::PLANNING,
+                    perm_id,
+                    Tick(tick),
+                    salt::WANDER,
+                );
                 let mut tx = x;
                 let mut ty = y;
                 for _ in 0..8 {
@@ -461,7 +486,13 @@ impl Sim {
                 }
             }
         }
-        let mut rng = stream(WorldSeed(self.seed), SystemId::PLANNING, self.ents.perm_id[slot], Tick(tick), salt::FLEE);
+        let mut rng = stream(
+            WorldSeed(self.seed),
+            SystemId::PLANNING,
+            self.ents.perm_id[slot],
+            Tick(tick),
+            salt::FLEE,
+        );
         for _ in 0..8 {
             let ux = rng.below(3) as i32 - 1;
             let uy = rng.below(3) as i32 - 1;
@@ -492,7 +523,10 @@ impl Sim {
         let old_has = self.ents.has_target[slot];
         let old_tx = self.ents.target_x[slot];
         let old_ty = self.ents.target_y[slot];
-        if old_intent == intent as u8 && old_has == has_target && (!has_target || (old_tx == tx && old_ty == ty)) {
+        if old_intent == intent as u8
+            && old_has == has_target
+            && (!has_target || (old_tx == tx && old_ty == ty))
+        {
             return;
         }
         self.ents.intent[slot] = intent as u8;
@@ -514,7 +548,16 @@ impl Sim {
         }
     }
 
-    fn enqueue_path(&mut self, slot: usize, token: u32, tx: i16, ty: i16, priority: u8, tick: u64, c: &mut TickCounters) {
+    fn enqueue_path(
+        &mut self,
+        slot: usize,
+        token: u32,
+        tx: i16,
+        ty: i16,
+        priority: u8,
+        tick: u64,
+        c: &mut TickCounters,
+    ) {
         let start = self.world.cell_key(self.ents.x[slot], self.ents.y[slot]);
         let goal = self.world.cell_key(tx, ty);
         let req = crate::path::PathRequest {

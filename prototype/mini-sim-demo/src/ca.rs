@@ -5,13 +5,22 @@
 
 use crate::cell::*;
 use crate::content::*;
-use crate::rng::{salt, stream, Tick, WorldSeed};
+use crate::rng::{Tick, WorldSeed, salt, stream};
 use crate::schedule::{
-    due_sys, CountBudget, SystemId, FIRE_CELL_BUDGET, VEG_CHUNK_BUDGET, WATER_CHUNK_BUDGET,
+    CountBudget, FIRE_CELL_BUDGET, SystemId, VEG_CHUNK_BUDGET, WATER_CHUNK_BUDGET, due_sys,
 };
 use crate::world::{BurnState, Chunk, World};
 
-const DIRS8: [(i32, i32); 8] = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
+const DIRS8: [(i32, i32); 8] = [
+    (0, -1),
+    (1, -1),
+    (1, 0),
+    (1, 1),
+    (0, 1),
+    (-1, 1),
+    (-1, 0),
+    (-1, -1),
+];
 const DIRS4: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
 /// 单格可燃物量（演示整数口径）：草 1/8 份 + 树高×2，上限 44。0 表示不可燃。
@@ -131,7 +140,13 @@ pub fn run_fire(
                 p /= 2;
             }
             let p = p.clamp(FIRE_SPREAD_MIN_PM, FIRE_SPREAD_MAX_PM) as u32;
-            let mut rng = stream(seed, SystemId::FIRE, nb_key as u64, Tick(tick), salt::FIRE_SPREAD);
+            let mut rng = stream(
+                seed,
+                SystemId::FIRE,
+                nb_key as u64,
+                Tick(tick),
+                salt::FIRE_SPREAD,
+            );
             if rng.permille(p) {
                 spread.push(nb_key);
             }
@@ -170,7 +185,13 @@ pub fn run_fire(
         let cell = world.cell_mut(x, y);
         cell.set_fire(1);
         let f = fuel.clamp(4, 60) as u16;
-        world.burns.insert(key, BurnState { ttl: FIRE_TTL, fuel: f });
+        world.burns.insert(
+            key,
+            BurnState {
+                ttl: FIRE_TTL,
+                fuel: f,
+            },
+        );
         world.wake_3x3(x, y, tick, FIRE_WAKE_TICKS);
         c.fire_new += 1;
     }
@@ -368,7 +389,8 @@ pub fn run_water(
                     if let Some((_, dst_key, _, _)) = best {
                         c.water_cells_scanned += 1;
                         let src_key = world.cell_key(x as i16, y as i16) as u64;
-                        let mut rng = stream(seed, SystemId::WATER, src_key, Tick(tick), salt::WATER_FLOW);
+                        let mut rng =
+                            stream(seed, SystemId::WATER, src_key, Tick(tick), salt::WATER_FLOW);
                         if rng.permille(WATER_FLOW_PERMILLE) {
                             moves.push((world.cell_key(x as i16, y as i16), dst_key));
                         }
@@ -389,7 +411,8 @@ pub fn run_water(
             if dst_before.water == 0 && (src.water < WATER_MIN_DEPTH_SOURCE || occ[di] != 0) {
                 continue;
             }
-            if src.elev as i32 + src.water as i32 - (dst_before.elev as i32 + dst_before.water as i32)
+            if src.elev as i32 + src.water as i32
+                - (dst_before.elev as i32 + dst_before.water as i32)
                 < WATER_HEAD_DM
             {
                 continue;
@@ -467,7 +490,12 @@ mod tests {
             assert_eq!(w.cell(kx, ky).fire(), 1);
         }
         // 存在焦土（state.fire==2）
-        let scorched = w.chunks.iter().flat_map(|c| c.cells.iter()).filter(|c| c.fire() == 2).count();
+        let scorched = w
+            .chunks
+            .iter()
+            .flat_map(|c| c.cells.iter())
+            .filter(|c| c.fire() == 2)
+            .count();
         assert!(scorched > 0, "火熄灭后应有焦土");
     }
 
@@ -477,7 +505,9 @@ mod tests {
         // 找草地且 veg 未满的块
         let mut target_ci = None;
         for (ci, ch) in w.chunks.iter().enumerate() {
-            if ch.cells.iter().any(|c| c.water == 0 && c.veg < BIOMES[c.biome as usize].grass_cap && c.fire() == 0) {
+            if ch.cells.iter().any(|c| {
+                c.water == 0 && c.veg < BIOMES[c.biome as usize].grass_cap && c.fire() == 0
+            }) {
                 target_ci = Some(ci);
                 break;
             }
@@ -495,9 +525,23 @@ mod tests {
         let non_due_tick = if due_tick % 10 == 0 { 11 } else { 10 };
         let mut b = CountBudget::new(1_000_000);
         let mut c = CaCounters::default();
-        run_vegetation(&mut w, WorldSeed(135), non_due_tick, &[ci as u32], &mut b, &mut c);
+        run_vegetation(
+            &mut w,
+            WorldSeed(135),
+            non_due_tick,
+            &[ci as u32],
+            &mut b,
+            &mut c,
+        );
         assert_eq!(c.veg_chunks, 0);
-        run_vegetation(&mut w, WorldSeed(135), due_tick, &[ci as u32], &mut b, &mut c);
+        run_vegetation(
+            &mut w,
+            WorldSeed(135),
+            due_tick,
+            &[ci as u32],
+            &mut b,
+            &mut c,
+        );
         assert_eq!(c.veg_chunks, 1);
         let after_veg: u64 = w.chunks[ci]
             .cells
@@ -524,7 +568,14 @@ mod tests {
         };
         w.add_grazed(gx, gy, 3);
         let mut c2 = CaCounters::default();
-        run_vegetation(&mut w, WorldSeed(135), due_tick + 10, &[ci as u32], &mut b, &mut c2);
+        run_vegetation(
+            &mut w,
+            WorldSeed(135),
+            due_tick + 10,
+            &[ci as u32],
+            &mut b,
+            &mut c2,
+        );
         assert_eq!(w.grazed_at(gx, gy), 2);
         assert_eq!(c2.grazed_decayed, 1);
     }
@@ -557,7 +608,10 @@ mod tests {
             .flat_map(|ch| ch.cells.iter())
             .map(|x| x.water as u64)
             .sum();
-        assert_eq!(total_water_before, total_water_after, "水总量应守恒（转移，不蒸发）");
+        assert_eq!(
+            total_water_before, total_water_after,
+            "水总量应守恒（转移，不蒸发）"
+        );
         assert!(moved_total > 0, "20 tick 内应有水流动");
         for ch in &w.chunks {
             for cell in &ch.cells {

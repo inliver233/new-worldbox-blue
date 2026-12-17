@@ -9,7 +9,7 @@ use crate::cell::*;
 use crate::content::*;
 use crate::entities::{Entities, SpatialCsr};
 use crate::path::{AStar, PathQueue};
-use crate::rng::{derive_seed, salt, stream, Pcg32, Tick, WorldSeed};
+use crate::rng::{Pcg32, Tick, WorldSeed, derive_seed, salt, stream};
 use crate::schedule::*;
 use crate::world::{GenStats, World};
 
@@ -202,7 +202,13 @@ pub struct Sim {
 }
 
 impl Sim {
-    pub fn new(seed: u64, width: usize, height: usize, target_entities: usize, enable_script: bool) -> Self {
+    pub fn new(
+        seed: u64,
+        width: usize,
+        height: usize,
+        target_entities: usize,
+        enable_script: bool,
+    ) -> Self {
         let (world, gen_stats) = World::generate(WorldSeed(seed), width, height);
         let spatial = SpatialCsr::new(width, height);
         let occ = vec![0i32; width * height];
@@ -268,11 +274,21 @@ impl Sim {
 
         // 找鹿群中心：草原/森林/稀树草原，避开聚落与彼此
         let cluster_need = if counts[SP_DEER] > 0 {
-            if counts[SP_HUMAN] > 0 && self.width >= 160 && self.height >= 120 { 3 } else { 2 }
+            if counts[SP_HUMAN] > 0 && self.width >= 160 && self.height >= 120 {
+                3
+            } else {
+                2
+            }
         } else {
             0
         };
-        let mut rng = Pcg32::from_seed(derive_seed(WorldSeed(self.seed), SystemId::WORLDGEN, 0x5000, Tick(0), salt::SPAWN));
+        let mut rng = Pcg32::from_seed(derive_seed(
+            WorldSeed(self.seed),
+            SystemId::WORLDGEN,
+            0x5000,
+            Tick(0),
+            salt::SPAWN,
+        ));
         let span_x = self.width.saturating_sub(16).max(1) as u32;
         let span_y = self.height.saturating_sub(16).max(1) as u32;
         let mut clusters: Vec<(i16, i16)> = Vec::new();
@@ -289,7 +305,10 @@ impl Sim {
                     continue;
                 }
                 let open_ok = matches!(c.biome, B_GRASSLAND | B_SAVANNA);
-                let any_ok = matches!(c.biome, B_GRASSLAND | B_FOREST | B_SAVANNA | B_PINE_FOREST | B_BEACH);
+                let any_ok = matches!(
+                    c.biome,
+                    B_GRASSLAND | B_FOREST | B_SAVANNA | B_PINE_FOREST | B_BEACH
+                );
                 if (pass == 0 && !open_ok) || (pass == 1 && !any_ok) {
                     continue;
                 }
@@ -341,7 +360,16 @@ impl Sim {
             }
             if positions.len() < counts[SP_DEER] {
                 let mut tmp = Vec::new();
-                reserve_positions(&self.world, &mut self.occ, self.clusters[0].0, self.clusters[0].1, 1, 64, counts[SP_DEER] - positions.len(), &mut tmp);
+                reserve_positions(
+                    &self.world,
+                    &mut self.occ,
+                    self.clusters[0].0,
+                    self.clusters[0].1,
+                    1,
+                    64,
+                    counts[SP_DEER] - positions.len(),
+                    &mut tmp,
+                );
                 positions.extend_from_slice(&tmp);
             }
             self.spawn_initial(SP_DEER, &positions, 0, &mut token);
@@ -349,14 +377,32 @@ impl Sim {
         // 狼：靠近第一个鹿群
         if counts[SP_WOLF] > 0 && !self.clusters.is_empty() {
             let mut positions = Vec::new();
-            reserve_positions(&self.world, &mut self.occ, self.clusters[0].0, self.clusters[0].1, 2, 28, counts[SP_WOLF], &mut positions);
+            reserve_positions(
+                &self.world,
+                &mut self.occ,
+                self.clusters[0].0,
+                self.clusters[0].1,
+                2,
+                28,
+                counts[SP_WOLF],
+                &mut positions,
+            );
             self.spawn_initial(SP_WOLF, &positions, 0, &mut token);
         }
         // 人类：聚落中心周围
         if counts[SP_HUMAN] > 0 && !self.settlements.is_empty() {
             let s = self.settlements[0].clone();
             let mut positions = Vec::new();
-            reserve_positions(&self.world, &mut self.occ, s.x, s.y, 0, 14, counts[SP_HUMAN], &mut positions);
+            reserve_positions(
+                &self.world,
+                &mut self.occ,
+                s.x,
+                s.y,
+                0,
+                14,
+                counts[SP_HUMAN],
+                &mut positions,
+            );
             self.spawn_initial(SP_HUMAN, &positions, s.id, &mut token);
             self.settlements[0].pop = positions.len() as u32;
         }
@@ -366,24 +412,51 @@ impl Sim {
             let site_xy = self.settlements.first().map(|s| (s.x, s.y));
             let c0 = self.clusters[0];
             if let Some(f1) = find_fire_site(&self.world, c0.0, c0.1, site_xy) {
-                self.scripted.push(ScriptedCommand { tick: 180, seq: 1, kind: CmdKind::Ignite { x: f1.0, y: f1.1 } });
+                self.scripted.push(ScriptedCommand {
+                    tick: 180,
+                    seq: 1,
+                    kind: CmdKind::Ignite { x: f1.0, y: f1.1 },
+                });
             }
-            let c1 = if self.clusters.len() > 1 { self.clusters[1] } else { c0 };
+            let c1 = if self.clusters.len() > 1 {
+                self.clusters[1]
+            } else {
+                c0
+            };
             if let Some(f2) = find_fire_site(&self.world, c1.0, c1.1, site_xy) {
-                let dup = self.scripted.iter().any(|c| matches!(c.kind, CmdKind::Ignite { x, y } if x == f2.0 && y == f2.1));
+                let dup = self
+                    .scripted
+                    .iter()
+                    .any(|c| matches!(c.kind, CmdKind::Ignite { x, y } if x == f2.0 && y == f2.1));
                 if !dup {
-                    self.scripted.push(ScriptedCommand { tick: 520, seq: 2, kind: CmdKind::Ignite { x: f2.0, y: f2.1 } });
+                    self.scripted.push(ScriptedCommand {
+                        tick: 520,
+                        seq: 2,
+                        kind: CmdKind::Ignite { x: f2.0, y: f2.1 },
+                    });
                 }
             }
         }
         self.scripted.sort_by_key(|c| (c.tick, c.seq));
     }
 
-    fn spawn_initial(&mut self, species_idx: usize, positions: &[(i16, i16)], home: u64, token: &mut u64) {
+    fn spawn_initial(
+        &mut self,
+        species_idx: usize,
+        positions: &[(i16, i16)],
+        home: u64,
+        token: &mut u64,
+    ) {
         let sp = SPECIES[species_idx];
         for &(x, y) in positions {
             *token += 1;
-            let mut rng = stream(WorldSeed(self.seed), SystemId::WORLDGEN, *token, Tick(0), salt::SPAWN);
+            let mut rng = stream(
+                WorldSeed(self.seed),
+                SystemId::WORLDGEN,
+                *token,
+                Tick(0),
+                salt::SPAWN,
+            );
             let (hunger, energy, age, birth_cd) = match species_idx {
                 SP_DEER => (
                     500 + rng.below(900) as u16,
@@ -406,7 +479,17 @@ impl Sim {
             };
             let idx = y as usize * self.width + x as usize;
             debug_assert_eq!(self.occ[idx], -1, "预留占位应为 -1");
-            let slot = self.ents.push_entity(species_idx as u8, x, y, sp.max_hp, hunger, energy, age, home, birth_cd);
+            let slot = self.ents.push_entity(
+                species_idx as u8,
+                x,
+                y,
+                sp.max_hp,
+                hunger,
+                energy,
+                age,
+                home,
+                birth_cd,
+            );
             self.occ[idx] = slot as i32 + 1;
         }
     }
@@ -463,7 +546,12 @@ impl Sim {
         let total_ns = stage_ns.iter().sum();
         self.last_counters = c;
         self.tick = tick;
-        TickReport { tick, stage_ns, total_ns, counters: c }
+        TickReport {
+            tick,
+            stage_ns,
+            total_ns,
+            counters: c,
+        }
     }
 
     fn observe_budget(&mut self, stage: Stage, b: &CountBudget) {
@@ -602,7 +690,8 @@ fn find_fire_site(world: &World, cx: i16, cy: i16, site: Option<(i16, i16)>) -> 
                                         continue;
                                     }
                                     let tc = world.cell(tx as i16, ty as i16);
-                                    if tc.water == 0 && crate::ca::fire_fuel(tc.veg, tc.tree) >= 24 {
+                                    if tc.water == 0 && crate::ca::fire_fuel(tc.veg, tc.tree) >= 24
+                                    {
                                         near_forest = true;
                                         break 'nf;
                                     }
@@ -642,10 +731,16 @@ mod tests {
         for t in 1..=150u64 {
             let ra = a.step(t);
             let rb = b.step(t);
-            assert_eq!(ra.counters.stats_alive, rb.counters.stats_alive, "tick {t} alive 不一致");
+            assert_eq!(
+                ra.counters.stats_alive, rb.counters.stats_alive,
+                "tick {t} alive 不一致"
+            );
             assert_eq!(ra.counters.hash_computed, rb.counters.hash_computed);
         }
-        assert_eq!(a.hash_log, b.hash_log, "同种子同输入 StateHash 序列必须一致");
+        assert_eq!(
+            a.hash_log, b.hash_log,
+            "同种子同输入 StateHash 序列必须一致"
+        );
         assert_eq!(a.hash_log.len(), 4, "tick 0/50/100/150 共 4 个哈希");
         assert_eq!(a.stats.births_total, b.stats.births_total);
         assert_eq!(a.stats.deaths_total, b.stats.deaths_total);
@@ -653,7 +748,12 @@ mod tests {
         assert!(a.ents.alive_count() > 0);
         for i in 0..STAGE_COUNT {
             let bs = a.budget_stats[i];
-            assert!(bs.max_used <= bs.limit, "阶段 {i} 预算 max_used {} > limit {}", bs.max_used, bs.limit);
+            assert!(
+                bs.max_used <= bs.limit,
+                "阶段 {i} 预算 max_used {} > limit {}",
+                bs.max_used,
+                bs.limit
+            );
             assert_eq!(bs.ticks, 150);
         }
         // 不同种子应产生不同初始/最终哈希
@@ -662,6 +762,9 @@ mod tests {
             let _ = c.step(t);
         }
         assert_ne!(a.hash_log[0].hash, c.hash_log[0].hash);
-        assert_ne!(a.hash_log.last().unwrap().hash, c.hash_log.last().unwrap().hash);
+        assert_ne!(
+            a.hash_log.last().unwrap().hash,
+            c.hash_log.last().unwrap().hash
+        );
     }
 }

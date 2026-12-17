@@ -6,7 +6,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use crate::content::{BIOMES, SPECIES_COUNT};
-use crate::schedule::{Stage, STAGE_COUNT};
+use crate::schedule::{STAGE_COUNT, Stage};
 use crate::sim::{HashEntry, Sim, TickCounters};
 use crate::world::World;
 
@@ -24,7 +24,9 @@ pub fn host_info() -> String {
         Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
         _ => {
             let cpu = std::env::var("PROCESSOR_IDENTIFIER").unwrap_or_else(|_| "unknown".into());
-            let n = std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0);
+            let n = std::thread::available_parallelism()
+                .map(|x| x.get())
+                .unwrap_or(0);
             format!("CPU={cpu} | logical={n} | OS={}", std::env::consts::OS)
         }
     }
@@ -194,7 +196,8 @@ pub fn memory_estimate(sim: &Sim) -> MemoryEstimate {
     let occ_bytes = sim.occ.capacity() * std::mem::size_of::<i32>();
     let queue_bytes = sim.queue.memory_bytes();
     let jobs_bytes = sim.jobs.capacity() * std::mem::size_of::<crate::sim::Job>();
-    let settlements_bytes = sim.settlements.capacity() * std::mem::size_of::<crate::sim::Settlement>();
+    let settlements_bytes =
+        sim.settlements.capacity() * std::mem::size_of::<crate::sim::Settlement>();
     let active_meta_bytes = sim.world.active.capacity() * std::mem::size_of::<bool>()
         + sim.world.wake_until.capacity() * std::mem::size_of::<u64>()
         + sim.world.active_list.capacity() * std::mem::size_of::<u32>()
@@ -277,9 +280,21 @@ pub fn tick_stats(col: &Collected) -> (f64, f64, f64, u64, u64, f64, u32, f64, f
         .filter(|(_, h)| !**h)
         .map(|(&t, _)| t)
         .collect();
-    let hash_avg = if hash_ticks.is_empty() { 0.0 } else { min_max_mean(&hash_ticks).2 / 1e6 };
-    let hash_max = if hash_ticks.is_empty() { 0.0 } else { min_max_mean(&hash_ticks).1 as f64 / 1e6 };
-    let nh_p95 = if non_hash.is_empty() { 0 } else { pct(&non_hash, 95) };
+    let hash_avg = if hash_ticks.is_empty() {
+        0.0
+    } else {
+        min_max_mean(&hash_ticks).2 / 1e6
+    };
+    let hash_max = if hash_ticks.is_empty() {
+        0.0
+    } else {
+        min_max_mean(&hash_ticks).1 as f64 / 1e6
+    };
+    let nh_p95 = if non_hash.is_empty() {
+        0
+    } else {
+        pct(&non_hash, 95)
+    };
     (
         med,
         p95,
@@ -321,13 +336,25 @@ pub struct RunResult {
     pub hashseq_bytes: usize,
 }
 
-pub fn run_scenario(seed: u64, width: usize, height: usize, entities: usize, ticks: u64, enable_script: bool) -> RunResult {
+pub fn run_scenario(
+    seed: u64,
+    width: usize,
+    height: usize,
+    entities: usize,
+    ticks: u64,
+    enable_script: bool,
+) -> RunResult {
     let t0 = Instant::now();
     let mut sim = Sim::new(seed, width, height, entities, enable_script);
     let init_ms = t0.elapsed().as_nanos() as f64 / 1e6;
     let col = collect_ticks(&mut sim, 1, ticks);
     let hashseq_bytes = serialize_hashseq(&sim.hash_log).len();
-    RunResult { sim, col, init_ms, hashseq_bytes }
+    RunResult {
+        sim,
+        col,
+        init_ms,
+        hashseq_bytes,
+    }
 }
 
 pub fn write_hashseq_file(path: &Path, log: &[HashEntry]) -> std::io::Result<()> {
@@ -342,17 +369,38 @@ pub fn write_hashseq_file(path: &Path, log: &[HashEntry]) -> std::io::Result<()>
 pub fn run_json(res: &RunResult) -> String {
     let sim = &res.sim;
     let col = &res.col;
-    let (med, p95, p99, mn, mx, mean, hash_ticks, hash_avg, hash_max, non_hash_p95) = tick_stats(col);
+    let (med, p95, p99, mn, mx, mean, hash_ticks, hash_avg, hash_max, non_hash_p95) =
+        tick_stats(col);
     let pop = sim.ents.alive_by_species();
     let mem = memory_estimate(sim);
     let mut out = String::new();
     out.push_str("{\n");
     let _ = writeln!(out, "  \"meta\": {{");
-    let _ = writeln!(out, "    \"prototype\": \"mini-sim-demo\", \"version\": \"{}\",", PROTOTYPE_VERSION);
-    let _ = writeln!(out, "    \"seed\": {}, \"width\": {}, \"height\": {}, \"target_entities\": {}, \"ticks\": {},", sim.seed, sim.width, sim.height, sim.target_entities, col.tick_samples.len());
-    let _ = writeln!(out, "    \"profile\": \"{}\", \"rustc\": \"{}\",", profile_name(), escape(&rustc_version()));
+    let _ = writeln!(
+        out,
+        "    \"prototype\": \"mini-sim-demo\", \"version\": \"{}\",",
+        PROTOTYPE_VERSION
+    );
+    let _ = writeln!(
+        out,
+        "    \"seed\": {}, \"width\": {}, \"height\": {}, \"target_entities\": {}, \"ticks\": {},",
+        sim.seed,
+        sim.width,
+        sim.height,
+        sim.target_entities,
+        col.tick_samples.len()
+    );
+    let _ = writeln!(
+        out,
+        "    \"profile\": \"{}\", \"rustc\": \"{}\",",
+        profile_name(),
+        escape(&rustc_version())
+    );
     let _ = writeln!(out, "    \"host\": \"{}\",", escape(&host_info()));
-    let _ = writeln!(out, "    \"note\": \"timing excluded from state hash; StateHash uses FNV-1a (demo-only, non-cryptographic)\"");
+    let _ = writeln!(
+        out,
+        "    \"note\": \"timing excluded from state hash; StateHash uses FNV-1a (demo-only, non-cryptographic)\""
+    );
     let _ = writeln!(out, "  }},");
 
     // scenario
@@ -364,7 +412,11 @@ pub fn run_json(res: &RunResult) -> String {
         }
         match c.kind {
             crate::sim::CmdKind::Ignite { x, y } => {
-                let _ = write!(out, "{{\"tick\": {}, \"seq\": {}, \"kind\": \"ignite\", \"x\": {}, \"y\": {}}}", c.tick, c.seq, x, y);
+                let _ = write!(
+                    out,
+                    "{{\"tick\": {}, \"seq\": {}, \"kind\": \"ignite\", \"x\": {}, \"y\": {}}}",
+                    c.tick, c.seq, x, y
+                );
             }
         }
     }
@@ -381,8 +433,16 @@ pub fn run_json(res: &RunResult) -> String {
     // generation
     let gs = &sim.gen_stats;
     let _ = writeln!(out, "  \"generation\": {{");
-    let _ = writeln!(out, "    \"init_worldgen_setup_initial_hash_ms\": {:.3}, \"chunks\": {}, \"chunk_size\": 64,", res.init_ms, gs.chunks);
-    let _ = writeln!(out, "    \"land_cells\": {}, \"water_cells\": {}, \"fresh_cells\": {}, \"water_chunks\": {},", gs.land_cells, gs.water_cells, gs.fresh_cells, gs.water_chunks);
+    let _ = writeln!(
+        out,
+        "    \"init_worldgen_setup_initial_hash_ms\": {:.3}, \"chunks\": {}, \"chunk_size\": 64,",
+        res.init_ms, gs.chunks
+    );
+    let _ = writeln!(
+        out,
+        "    \"land_cells\": {}, \"water_cells\": {}, \"fresh_cells\": {}, \"water_chunks\": {},",
+        gs.land_cells, gs.water_cells, gs.fresh_cells, gs.water_chunks
+    );
     let _ = write!(out, "    \"biome_cells\": {{");
     for (i, b) in BIOMES.iter().enumerate() {
         if i > 0 {
@@ -421,28 +481,129 @@ pub fn run_json(res: &RunResult) -> String {
     let _ = writeln!(
         out,
         "    \"tick_ms\": {{\"median\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}, \"min\": {:.4}, \"max\": {:.4}, \"mean\": {:.4}, \"hash_ticks\": {}, \"hash_tick_avg_ms\": {:.4}, \"hash_tick_max_ms\": {:.4}, \"non_hash_p95_ms\": {:.4}}}",
-        med, p95, p99, mn as f64 / 1e6, mx as f64 / 1e6, mean, hash_ticks, hash_avg, hash_max, non_hash_p95 as f64 / 1e6
+        med,
+        p95,
+        p99,
+        mn as f64 / 1e6,
+        mx as f64 / 1e6,
+        mean,
+        hash_ticks,
+        hash_avg,
+        hash_max,
+        non_hash_p95 as f64 / 1e6
     );
     let _ = writeln!(out, "  }},");
 
     // population
     let st = &sim.stats;
     let _ = writeln!(out, "  \"population\": {{");
-    let _ = writeln!(out, "    \"final_total\": {}, \"by_species\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}},", pop.iter().sum::<u32>(), pop[0], pop[1], pop[2]);
-    let _ = writeln!(out, "    \"births_total\": {}, \"births_by_species\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}},", st.births_total, st.births_by_species[0], st.births_by_species[1], st.births_by_species[2]);
-    let _ = writeln!(out, "    \"deaths_total\": {}, \"deaths_starvation\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"deaths_predation\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}},", st.deaths_total, st.deaths_starvation[0], st.deaths_starvation[1], st.deaths_starvation[2], st.deaths_predation[0], st.deaths_predation[1], st.deaths_predation[2]);
-    let _ = writeln!(out, "    \"births_queued_sum\": {}, \"births_applied_sum\": {}, \"births_failed_sum\": {}", sum_counter(col, |c| c.births_queued), sum_counter(col, |c| c.births_applied), sum_counter(col, |c| c.births_failed));
+    let _ = writeln!(
+        out,
+        "    \"final_total\": {}, \"by_species\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}},",
+        pop.iter().sum::<u32>(),
+        pop[0],
+        pop[1],
+        pop[2]
+    );
+    let _ = writeln!(
+        out,
+        "    \"births_total\": {}, \"births_by_species\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}},",
+        st.births_total, st.births_by_species[0], st.births_by_species[1], st.births_by_species[2]
+    );
+    let _ = writeln!(
+        out,
+        "    \"deaths_total\": {}, \"deaths_starvation\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}}, \"deaths_predation\": {{\"deer\": {}, \"wolf\": {}, \"human\": {}}},",
+        st.deaths_total,
+        st.deaths_starvation[0],
+        st.deaths_starvation[1],
+        st.deaths_starvation[2],
+        st.deaths_predation[0],
+        st.deaths_predation[1],
+        st.deaths_predation[2]
+    );
+    let _ = writeln!(
+        out,
+        "    \"births_queued_sum\": {}, \"births_applied_sum\": {}, \"births_failed_sum\": {}",
+        sum_counter(col, |c| c.births_queued),
+        sum_counter(col, |c| c.births_applied),
+        sum_counter(col, |c| c.births_failed)
+    );
     let _ = writeln!(out, "  }},");
 
     // activity
     let _ = writeln!(out, "  \"activity\": {{");
-    let _ = writeln!(out, "    \"active_chunks_avg\": {:.2}, \"active_chunks_max\": {}, \"active_chunks_final\": {},", vec_avg_u32(&col.active_chunks), vec_max_u32(&col.active_chunks), sim.world.active_count());
-    let _ = writeln!(out, "    \"burns_max\": {}, \"burns_final\": {}, \"path_pending_max\": {}, \"path_pending_final\": {},", vec_max_u32(&col.burns), sim.world.burns.len(), vec_max_u32(&col.pending), sim.queue.pending.len());
-    let _ = writeln!(out, "    \"path_enqueued\": {}, \"path_found\": {}, \"path_failed\": {}, \"path_budget_failed\": {}, \"path_stale\": {}, \"path_expansions\": {}, \"path_processed\": {}, \"path_dropped_full\": {},", sum_counter(col, |c| c.path_enqueued), sum_counter(col, |c| c.path_found), sum_counter(col, |c| c.path_failed), sum_counter(col, |c| c.path_budget_failed), sum_counter(col, |c| c.path_stale), sum_counter(col, |c| c.path_expansions), sum_counter(col, |c| c.path_processed), sum_counter(col, |c| c.path_dropped_full));
-    let _ = writeln!(out, "    \"moves\": {}, \"graze_events\": {}, \"attacks\": {}, \"kills_predation\": {}, \"kills_starvation\": {}, \"eat_events\": {}, \"food_eaten\": {},", sum_counter(col, |c| c.moves), sum_counter(col, |c| c.graze_events), sum_counter(col, |c| c.attacks), sum_counter(col, |c| c.kills_predation), sum_counter(col, |c| c.kills_starvation), sum_counter(col, |c| c.eat_events), st.food_eaten);
-    let _ = writeln!(out, "    \"jobs_posted\": {}, \"jobs_claimed_events\": {}, \"jobs_completed\": {}, \"jobs_work_ticks\": {}, \"jobs_cancelled\": {}, \"jobs_reopened\": {}, \"jobs_timed_out\": {},", sum_counter(col, |c| c.jobs_posted), sum_counter(col, |c| c.job_claims), st.jobs_completed, sum_counter(col, |c| c.job_work_ticks), sum_counter(col, |c| c.jobs_cancelled), sum_counter(col, |c| c.jobs_reopened), sum_counter(col, |c| c.jobs_timed_out));
-    let _ = writeln!(out, "    \"fire_processed_cells\": {}, \"fire_new\": {}, \"fire_extinguished\": {}, \"veg_chunks_processed\": {}, \"veg_cells_grown\": {}, \"trees_grown\": {}, \"grazed_decayed\": {}, \"water_chunks_processed\": {}, \"water_cells_moved\": {}, \"world_ca_cell_visits\": {},", sum_counter(col, |c| c.ca.fire_processed), sum_counter(col, |c| c.ca.fire_new), sum_counter(col, |c| c.ca.fire_extinguished), sum_counter(col, |c| c.ca.veg_chunks), sum_counter(col, |c| c.ca.veg_cells_grown), sum_counter(col, |c| c.ca.trees_grown), sum_counter(col, |c| c.ca.grazed_decayed), sum_counter(col, |c| c.ca.water_chunks), sum_counter(col, |c| c.ca.water_cells_moved), sum_counter(col, |c| c.ca.cell_visits));
-    let _ = writeln!(out, "    \"season_changes\": {}, \"commands_applied\": {}, \"perception_queries\": {}, \"ai_decisions\": {}, \"eco_due\": {}", sum_counter(col, |c| c.season_changes), st.commands_applied, sum_counter(col, |c| c.perception_queries), sum_counter(col, |c| c.ai_decisions), sum_counter(col, |c| c.eco_due));
+    let _ = writeln!(
+        out,
+        "    \"active_chunks_avg\": {:.2}, \"active_chunks_max\": {}, \"active_chunks_final\": {},",
+        vec_avg_u32(&col.active_chunks),
+        vec_max_u32(&col.active_chunks),
+        sim.world.active_count()
+    );
+    let _ = writeln!(
+        out,
+        "    \"burns_max\": {}, \"burns_final\": {}, \"path_pending_max\": {}, \"path_pending_final\": {},",
+        vec_max_u32(&col.burns),
+        sim.world.burns.len(),
+        vec_max_u32(&col.pending),
+        sim.queue.pending.len()
+    );
+    let _ = writeln!(
+        out,
+        "    \"path_enqueued\": {}, \"path_found\": {}, \"path_failed\": {}, \"path_budget_failed\": {}, \"path_stale\": {}, \"path_expansions\": {}, \"path_processed\": {}, \"path_dropped_full\": {},",
+        sum_counter(col, |c| c.path_enqueued),
+        sum_counter(col, |c| c.path_found),
+        sum_counter(col, |c| c.path_failed),
+        sum_counter(col, |c| c.path_budget_failed),
+        sum_counter(col, |c| c.path_stale),
+        sum_counter(col, |c| c.path_expansions),
+        sum_counter(col, |c| c.path_processed),
+        sum_counter(col, |c| c.path_dropped_full)
+    );
+    let _ = writeln!(
+        out,
+        "    \"moves\": {}, \"graze_events\": {}, \"attacks\": {}, \"kills_predation\": {}, \"kills_starvation\": {}, \"eat_events\": {}, \"food_eaten\": {},",
+        sum_counter(col, |c| c.moves),
+        sum_counter(col, |c| c.graze_events),
+        sum_counter(col, |c| c.attacks),
+        sum_counter(col, |c| c.kills_predation),
+        sum_counter(col, |c| c.kills_starvation),
+        sum_counter(col, |c| c.eat_events),
+        st.food_eaten
+    );
+    let _ = writeln!(
+        out,
+        "    \"jobs_posted\": {}, \"jobs_claimed_events\": {}, \"jobs_completed\": {}, \"jobs_work_ticks\": {}, \"jobs_cancelled\": {}, \"jobs_reopened\": {}, \"jobs_timed_out\": {},",
+        sum_counter(col, |c| c.jobs_posted),
+        sum_counter(col, |c| c.job_claims),
+        st.jobs_completed,
+        sum_counter(col, |c| c.job_work_ticks),
+        sum_counter(col, |c| c.jobs_cancelled),
+        sum_counter(col, |c| c.jobs_reopened),
+        sum_counter(col, |c| c.jobs_timed_out)
+    );
+    let _ = writeln!(
+        out,
+        "    \"fire_processed_cells\": {}, \"fire_new\": {}, \"fire_extinguished\": {}, \"veg_chunks_processed\": {}, \"veg_cells_grown\": {}, \"trees_grown\": {}, \"grazed_decayed\": {}, \"water_chunks_processed\": {}, \"water_cells_moved\": {}, \"world_ca_cell_visits\": {},",
+        sum_counter(col, |c| c.ca.fire_processed),
+        sum_counter(col, |c| c.ca.fire_new),
+        sum_counter(col, |c| c.ca.fire_extinguished),
+        sum_counter(col, |c| c.ca.veg_chunks),
+        sum_counter(col, |c| c.ca.veg_cells_grown),
+        sum_counter(col, |c| c.ca.trees_grown),
+        sum_counter(col, |c| c.ca.grazed_decayed),
+        sum_counter(col, |c| c.ca.water_chunks),
+        sum_counter(col, |c| c.ca.water_cells_moved),
+        sum_counter(col, |c| c.ca.cell_visits)
+    );
+    let _ = writeln!(
+        out,
+        "    \"season_changes\": {}, \"commands_applied\": {}, \"perception_queries\": {}, \"ai_decisions\": {}, \"eco_due\": {}",
+        sum_counter(col, |c| c.season_changes),
+        st.commands_applied,
+        sum_counter(col, |c| c.perception_queries),
+        sum_counter(col, |c| c.ai_decisions),
+        sum_counter(col, |c| c.eco_due)
+    );
     let _ = writeln!(out, "  }},");
 
     // settlements
@@ -451,15 +612,56 @@ pub fn run_json(res: &RunResult) -> String {
         if i > 0 {
             out.push_str(",\n");
         }
-        let _ = write!(out, "    {{\"id\": {}, \"x\": {}, \"y\": {}, \"pop\": {}, \"stock_food\": {}, \"stock_wood\": {}, \"wealth\": {}, \"economy_periods\": {}, \"food_gathered\": {}, \"wood_gathered\": {}, \"food_eaten\": {}}}", s.id, s.x, s.y, s.pop, s.stock_food, s.stock_wood, s.wealth, s.periods, s.ledger_food_gathered, s.ledger_wood_gathered, s.ledger_food_eaten);
+        let _ = write!(
+            out,
+            "    {{\"id\": {}, \"x\": {}, \"y\": {}, \"pop\": {}, \"stock_food\": {}, \"stock_wood\": {}, \"wealth\": {}, \"economy_periods\": {}, \"food_gathered\": {}, \"wood_gathered\": {}, \"food_eaten\": {}}}",
+            s.id,
+            s.x,
+            s.y,
+            s.pop,
+            s.stock_food,
+            s.stock_wood,
+            s.wealth,
+            s.periods,
+            s.ledger_food_gathered,
+            s.ledger_wood_gathered,
+            s.ledger_food_eaten
+        );
     }
     out.push_str("\n  ],\n");
 
     // world
-    let scorched = sim.world.chunks.iter().flat_map(|c| c.cells.iter()).filter(|c| c.fire() == 2).count();
-    let burning = sim.world.chunks.iter().flat_map(|c| c.cells.iter()).filter(|c| c.fire() == 1).count();
-    let forest_or_veg = sim.world.chunks.iter().flat_map(|c| c.cells.iter()).filter(|c| c.water == 0 && c.fire() == 0).count();
-    let _ = writeln!(out, "  \"world\": {{\"eco_chunks_allocated\": {}, \"burning_cells_final\": {}, \"scorched_cells_final\": {}, \"unburned_land_cells_final\": {}, \"season_final\": {}, \"water_cursor\": {}}},", sim.world.allocated_eco_chunks(), burning, scorched, forest_or_veg, sim.world.season, sim.world.water_cursor);
+    let scorched = sim
+        .world
+        .chunks
+        .iter()
+        .flat_map(|c| c.cells.iter())
+        .filter(|c| c.fire() == 2)
+        .count();
+    let burning = sim
+        .world
+        .chunks
+        .iter()
+        .flat_map(|c| c.cells.iter())
+        .filter(|c| c.fire() == 1)
+        .count();
+    let forest_or_veg = sim
+        .world
+        .chunks
+        .iter()
+        .flat_map(|c| c.cells.iter())
+        .filter(|c| c.water == 0 && c.fire() == 0)
+        .count();
+    let _ = writeln!(
+        out,
+        "  \"world\": {{\"eco_chunks_allocated\": {}, \"burning_cells_final\": {}, \"scorched_cells_final\": {}, \"unburned_land_cells_final\": {}, \"season_final\": {}, \"water_cursor\": {}}},",
+        sim.world.allocated_eco_chunks(),
+        burning,
+        scorched,
+        forest_or_veg,
+        sim.world.season,
+        sim.world.water_cursor
+    );
 
     // budgets
     let _ = writeln!(out, "  \"budgets\": {{");
@@ -468,8 +670,20 @@ pub fn run_json(res: &RunResult) -> String {
         if i > 0 {
             out.push_str(",\n");
         }
-        let avg = if b.ticks > 0 { b.sum_used as f64 / b.ticks as f64 } else { 0.0 };
-        let _ = write!(out, "    \"{}\": {{\"limit\": {}, \"avg_used\": {:.1}, \"max_used\": {}, \"exhausted_ticks\": {}}}", stg.key(), b.limit, avg, b.max_used, b.exhausted_ticks);
+        let avg = if b.ticks > 0 {
+            b.sum_used as f64 / b.ticks as f64
+        } else {
+            0.0
+        };
+        let _ = write!(
+            out,
+            "    \"{}\": {{\"limit\": {}, \"avg_used\": {:.1}, \"max_used\": {}, \"exhausted_ticks\": {}}}",
+            stg.key(),
+            b.limit,
+            avg,
+            b.max_used,
+            b.exhausted_ticks
+        );
     }
     out.push_str("\n  },\n");
 
@@ -484,7 +698,12 @@ pub fn run_json(res: &RunResult) -> String {
         if i > 0 {
             out.push_str(",\n");
         }
-        let _ = write!(out, "    {{\"tick\": {}, \"hash\": \"{}\"}}", e.tick, hash_hex(e.hash));
+        let _ = write!(
+            out,
+            "    {{\"tick\": {}, \"hash\": \"{}\"}}",
+            e.tick,
+            hash_hex(e.hash)
+        );
     }
     out.push_str("\n  ]\n}\n");
     out
@@ -506,7 +725,14 @@ fn escape(s: &str) -> String {
 /// 便于在 README/测试中引用：世界生成统计的美化文本行。
 pub fn gen_stats_line(world: &World) -> String {
     let mut s = String::new();
-    let _ = write!(s, "{}x{} chunks={} water_chunks={}", world.width, world.height, world.chunks.len(), world.water_chunks.len());
+    let _ = write!(
+        s,
+        "{}x{} chunks={} water_chunks={}",
+        world.width,
+        world.height,
+        world.chunks.len(),
+        world.water_chunks.len()
+    );
     let _ = SPECIES_COUNT;
     s
 }

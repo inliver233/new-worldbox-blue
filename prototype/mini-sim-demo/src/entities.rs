@@ -179,7 +179,11 @@ impl Entities {
         bytes += n * size_of::<u32>(); // path_wait
         bytes += n * size_of::<u16>(); // path_idx
         bytes += n * size_of::<Cue>(); // cues
-        let path_bytes: usize = self.paths.iter().map(|p| p.capacity() * size_of::<u32>()).sum();
+        let path_bytes: usize = self
+            .paths
+            .iter()
+            .map(|p| p.capacity() * size_of::<u32>())
+            .sum();
         bytes + path_bytes
     }
 }
@@ -290,7 +294,8 @@ impl SpatialCsr {
     }
 
     pub fn memory_bytes(&self) -> usize {
-        (self.offsets.capacity() + self.cursor.capacity() + self.members.capacity()) * size_of::<u32>()
+        (self.offsets.capacity() + self.cursor.capacity() + self.members.capacity())
+            * size_of::<u32>()
     }
 
     #[cfg(test)]

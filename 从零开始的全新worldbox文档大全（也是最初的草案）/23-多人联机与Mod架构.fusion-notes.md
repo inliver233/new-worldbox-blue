@@ -389,4 +389,206 @@ saves/desync/desync-<world_id>-<tick>.zip
 - **预期**：默认 `NewWorldOnly` 档对进行中世界拒绝并提示；`SafeFields` 仅白名单字段生效；非白名单字段变动触发 `RestartRequired`。
 - **测试**：MOD-T06/23。
 
-<!-- FN3 -->
+---
+
+## G. 配置项全表与兼容表
+
+### G.1 `NetConfig` / `ModConfig` / `HookConfig`
+
+（主文件 §7.4 已给主表；此处只补**完整默认值/来源戳/变更影响**列，便于 R2 核对“新数字有戳”。）
+
+| 键 | 默认 | 范围 | 来源戳 | 变更影响 |
+|---|---|---|---|---|
+| `net.enabled` | `false` | bool | `[本稿推断，待验证]`（P0–P1 恒 false；P2 启用） | 开启后进入联机分支 |
+| `net.transport` | `loopback` | loopback/udp/quic/tcp | `[待验证]`（O-23-01） | 传输实现切换 |
+| `net.bind`/`net.port` | `0.0.0.0:40441` | — | `[本稿推断，待验证]`（对齐 34 默认端口习惯） | 网络配置 |
+| `net.max_peers` | `8` | 2–16 | `[本稿推断，待验证]`（R-MM §2.11） | 房间规模 |
+| `net.command_delay_ticks`（D） | `2` | 0–10 | `【代码事实】[依据: 裁决 D-04；01 X8]` | 命令延迟/手感 |
+| `net.hash_every_ticks`（H） | `50` | 10–600 | `【代码事实】[依据: 〔R0:C-02/SYS-0086〕HASH 周期 50]` | 失步检出时延/CPU |
+| `net.hash_each_batch` | `false` | bool | `[本稿推断，待验证]` | CPU/带宽 |
+| `net.max_lag_ticks` | `10` | 2–60 | `[本稿推断，待验证]`（R-MM §2.11） | 流控暂停阈值 |
+| `net.elastic` | `true` | bool | `[本稿推断，待验证]`（Widelands `NetworkTime` 对照） | 追赶策略 |
+| `net.snapshot_chunk_bytes` | `49152` | 8 KiB–1 MiB | `【代码事实】[依据: 34 ESSENCE 精华 4；`NetProtocol.cs:25-35`]` | 快照传输分块 |
+| `net.snapshot_chunks_per_tick` | `2` | 1–8 | `[本稿推断，待验证]`（34 为每帧≤2 块，改按 tick） | 重连时长 |
+| `net.snapshot_buffer_max` | `50000` | 1000–200000 | `【代码事实】[依据: 34 ESSENCE 精华 4；`MirrorManager.cs:878-893`]` | 内存峰值/溢出重试 |
+| `net.snapshot_timeout_s` | `120` | 10–600 | `【代码事实】[依据: 34 ESSENCE 精华 4]` | 超时重试 |
+| `net.snapshot_max_bytes` | `536870912` | 1 MiB–4 GiB | `[本稿推断，待验证]`（防恶意分配；修正 34 未校验） | 接收上限 |
+| `net.max_cmds_per_sec` | `20` | 1–200 | `[本稿推断，待验证]` | 限速 |
+| `net.max_cmd_bytes` | `4096` | 64–65536 | `[本稿推断，待验证]` | payload 上限 |
+| `net.max_net_msg_bytes` | `262144` | — | `[本稿推断，待验证]` | 单帧消息上限 |
+| `net.pause_on_desync` | `false` | bool | `【代码事实】[依据: R-MM §2.4/§2.11；专题 14 K3]` | 取证模式 |
+| `net.allow_host_migration` | `false` | bool | `【代码事实】[依据: R-MM §2.11]` | P3 迁移 |
+| `net.mod_policy` | `strict` | strict/display_only | `【代码事实】[依据: R-MM §2.11]` | 握手严格度 |
+| `net.interest_mode` | `none` | none/view | `【代码事实】[依据: R-MM §2.11]` | 仅状态同步备选 |
+| `net.wire_format` | `wb_bin_v1`（WBN1） | — | `【代码事实】[依据: R-MM §2.7]` | 线协议 |
+| `mods.dir` | `mods/` | path | `[本稿推断，待验证]` | 目录 |
+| `mods.enabled` | `[]` | ModId 列表 | `【代码事实】[依据: R-MM §3.7]`（新安装默认不启用） | 启用集合 |
+| `mods.strict_validation` | `true` | bool | `【代码事实】[依据: R-MM §3.7；专题 13 F2]` | 校验门禁 |
+| `mods.order_override` | `[]` | ModId 列表 | `【代码事实】[依据: R-MM §3.7]` | 同层顺序 |
+| `mods.hot_reload` | `new_world_only` | off/new_world_only/safe_fields | `【代码事实】[依据: R-MM §3.7；专题 13 F4]` | 热重载 |
+| `mods.allow_scripts` | `false` | bool | `【代码事实】[依据: R-MM §3.7]`（P0–P2 恒 false） | 仅重访后 |
+| `mods.hook_fuel` | `2000` | 100–100000 | `[本稿推断，待验证]` | 钩子预算 |
+| `mods.view_rows_per_call` | `64` | 1–1024 | `[本稿推断，待验证]` | 只读视图分页 |
+| `mods.max_data_bytes` | `67108864` | — | `[本稿推断，待验证]`（R-MM §3.7） | `mod_data` 上限 |
+| `mods.max_files` | `4096` | — | `[本稿推断，待验证]` | IO 上限 |
+| `mods.trust_policy` | `ask` | ask/official_only/any | `【代码事实】[依据: R-MM §3.7]` | 首次启用 |
+| `mods.lang_fallback` | `zh-CN` | locale | `【代码事实】[依据: R-MM §3.7]` | 缺键回退 |
+| `mods.script_fuel_per_tick` | `100000` | — | `[本稿推断，待验证]`（deferred 草案，不生效） | 仅重访后 |
+| `mods.script_memory_mib` | `16` | — | `[本稿推断，待验证]`（deferred 草案，不生效） | 仅重访后 |
+
+### G.2 `WB_API_VERSION` 兼容表（Mod 清单 `api_version` 对照）
+
+| `WB_API_VERSION` | 变更 | 兼容性 | 说明 |
+|---|---|---|---|
+| 1.0（起点） | `Command{seq,commit_tick,issuer,kind}`、`CommandBatch`、`HookHost`/`HookId`/H01–H19、`WorldView`、`Observation`/`Intent`、`ModManifest`/`PatchOp`/`ModData`（本章草案） | 新类型按 minor 加法 | 若 R0 后续升版，按 R0 行号对齐 |
+| 1.x（加法） | 新增 `HookId` 项、`RejectReason` 变体、`PatchOp` 变体、`ModManifest` 字段 | minor 兼容（旧 Mod 忽略新字段；严格模式未读字段审计对官方字段放行） | 必须升 `WB_API_VERSION` minor |
+| 2.0（破坏） | 删除/改义公共字段、`CommandKind` 判别码重排、`HookId` 语义变更 | **不允许**：必须升 major 并在本章登记 Mod 兼容表 | `wb_api` 版本规则〔R0:C-03/TYPE-*〕 |
+
+> 注意：R0 是四表唯一权威；上表只是“若新增类型”的流程示意，本章不预先冻结 `WB_API_VERSION=1.0` 的最终字段集（交 02/R0 统一登记，O-23-09）。
+
+### G.3 `config.ron` 片段（示意）
+
+```ron
+// config.ron（玩家/服务器配置；[net.*] 默认关闭）
+NetConfig( enabled: false, transport: "loopback", bind: "0.0.0.0:40441", max_peers: 8,
+           command_delay_ticks: 2, hash_every_ticks: 50, hash_each_batch: false,
+           max_lag_ticks: 10, elastic: true, snapshot_chunk_bytes: 49152,
+           snapshot_chunks_per_tick: 2, snapshot_buffer_max: 50000, snapshot_timeout_s: 120,
+           snapshot_max_bytes: 536870912, max_cmds_per_sec: 20, max_cmd_bytes: 4096,
+           max_net_msg_bytes: 262144, pause_on_desync: false, allow_host_migration: false,
+           mod_policy: "strict", interest_mode: "none", wire_format: "wb_bin_v1" )
+ModConfig( dir: "mods/", enabled: [], strict_validation: true, order_override: [],
+           hot_reload: "new_world_only", allow_scripts: false, hook_fuel: 2000,
+           view_rows_per_call: 64, max_data_bytes: 67108864, max_files: 4096,
+           trust_policy: "ask", lang_fallback: "zh-CN" )
+```
+
+---
+
+## H. Mod / 钩子测试完整表
+
+### H.1 `MOD-T01…MOD-T32`（完整列：前提/步骤/预期/自动化）
+
+| ID | 类 | 前提/步骤 | 预期/断言 | 自动化 |
+|---|---|---|---|---|
+| MOD-T01 | 正 | base + `bob.tweaks` + `alice.more_beasts`（A 依赖 B；inherit+Merge+Relative） | 加载序 B→A（拓扑）；字段符合 `(base+add)×mul`；`data_hash` 稳定；两跑一致 | `wb_data validate --mods`；overlay 单测 `overlay_deterministic` |
+| MOD-T02 | 正 | `inherit` 指向尚未加载/声明在后的 ID | 进 `deferred` 后解析成功；不因声明顺序失败 | 单测 `deferred_forward_ref` |
+| MOD-T03 | 反 | 继承环 / 依赖环 / `incompatible_with` | 报错带环路径/冲突列表；已启用集合回滚不变 | 单测 `cycle_and_rollback` |
+| MOD-T04 | 反 | 补丁路径不存在/类型不符（整数→数组）/删除不存在项 | 严格：前两类报错、删除不存在项仅警告；`--mods.lax` 全部降级警告并跳过；不崩溃 | 单测 `patch_errors` |
+| MOD-T05 | 反 | 未读字段/拼写错误字段（如 `walkk`） | Finalize 报告 `(mod_id, file, path, 期望/实际)`；严格模式失败 | 单测 `unread_field_audit` |
+| MOD-T06 | 边界 | 进行中世界热重载（NewWorldOnly 默认 / SafeFields / RestartRequired） | 默认拒绝并提示“仅新世界生效”；SafeFields 仅白名单 + `Fact::DataHotReloaded` + `DataRevision+1`；schema/增删定义/字节码 → RestartRequired | 单测 `hot_reload_tiers` |
+| MOD-T07 | 正 | 加载含未知命名空间 `mod_data` 的存档 | 未知数据原样保留；再保存逐字节不丢 | 存档往返测试 `unknown_mod_data_roundtrip` |
+| MOD-T08 | 正 | 双实例加载同一 Mod 集合（含依赖闭包） | `content_hash` 相同；缺/多一个 Mod → `Reject{ContentMismatch}`（与 MP-T11 共用 `content_mismatch_rejected`） | 双实例测试 |
+| MOD-T09 | 反 | 钩子 panic / 超 `Fuel` | `Fact::ModFault`/`ModBudgetExceeded`（每 Mod 每 tick ≤1 条）；其余处理器与 tick 正常；`world_hash` 不因诊断事实变化（D-23-15） | `hk_fault_isolated`；哈希断言 |
+| MOD-T10 | 正 | 同优先级两 Mod 处理器 | 按 `mod_load_rank, handler_id` 稳定；多次运行一致 | `hook_order_deterministic` |
+| MOD-T11 | 反 | 脚本 Mod 尝试读文件/网络/取墙钟 | 编译期无此 import；运行期被拒；加载失败给可读原因（`[未运行 · deferred]`） | 待重访后 |
+| MOD-T12 | 反 | 脚本 Mod 输出意图顺序打乱 | 宿主 `OrderKey` 排序；`world_hash` 与顺序无关（`[未运行 · deferred]`） | 待重访后 |
+| MOD-T13 | 反 | 两个脚本 Mod 带 WASM 回放同一日志 | `rule_hash` 含两模块哈希；回放哈希一致（`[未运行 · deferred]`） | 待重访后 |
+| MOD-T14 | 反 | `api_version` 不匹配 / 模块哈希变化 | 拒绝加载并报版本；哈希变化要求重新握手/重同步（脚本部分 `[未运行 · deferred]`） | 清单加载测试 |
+| MOD-T15 | 反 | 调试桥：路径穿越 `..`、>256 MiB 存档、符号链接、慢读 | 路径沙箱/限量读拒绝；主线程不阻塞；返回可重试/参数错误区分（仅 debug 构建） | `debug_bridge_bounds` |
+| MOD-T16 | 正 | 新安装 Mod 默认状态 | 禁用；首次启用弹安全提示（`trust=Unverified` 确认） | 启用计划测试 |
+| MOD-T17 | 正 | Finalize 未读字段审计报告 | 报告含 `(mod_id, file, path, 期望/实际)`；不静默忽略；与 02 §7 的 `validate()` 合并 | `unread_field_audit` |
+| MOD-T18 | 正 | 同字节两跑 overlay 五阶段 | 阶段顺序 Register→Load→Patch(Mods→Interactions)→Finalize→Hash；`data_hash` 逐字节相同 | `overlay_deterministic` |
+| MOD-T19 | 边界 | 两个 Mod 改同一字段（同层/异层；`load_after` 偏序） | 顺序 = `load_order` → 路径序 → 声明序；后写者胜；`origin_of` 返回最后写者；删除后者补丁后回退前者 | `patch_conflict_order` |
+| MOD-T20 | 正 | `Relative(add, mul)` 组合 | 恒为 `(base + add) × mul`；与 base 类型/单位一致；Q12/定点 | `relative_formula` |
+| MOD-T21 | 正 | `interactions/*.ron` 与 `patches/*.ron` 同目标（改变 Mod 顺序） | Interactions 恒在全部 Patch 之后（后者胜，不依赖 Mod 序） | `interactions_last` |
+| MOD-T22 | 正 | `When(HasMod("bob.seasons"))` 增删/禁用 `bob.seasons` | 加载期求值；结果进 `data_hash`（增删 → 哈希变）；条件假不报错 | `when_condition_hash` |
+| MOD-T23 | 边界 | `safe_fields` 热重载 + 多人广播新 `content_hash` | `DataRevision+1`；派生缓存失效；未同步端刷新或踢出；无“半新半旧” | `hot_reload_tiers` + 联机 |
+| MOD-T24 | 正 | 禁用/未知 Mod 的 pin 与命名空间 | 段 17 pin 保留（`enabled=false`）；段 20 未知命名空间原样保留 | 存档往返 |
+| MOD-T25 | 正 | 两个启用集合的 `SystemId` 分配 | 从 `0x8000` 按 `(topo_layer, mod_id)` 连续分配；入段 17 与 `content_hash` 元数据；读档恢复一致，否则 `data_hash` 不一致 | `mod_systemid_alloc` |
+| MOD-T26 | 正 | `mod_data` 登记槽 vs 展示键 | 登记为“影响模拟”的键改变 `world_hash`；`display.*` 键不改变；未知键保留 | `mod_data_hashed_slot` |
+| MOD-T27 | 反 | 某 Mod 的 `mod_data` 损坏/迁移失败 | 仅该 Mod 丢数据并记诊断；其他 Mod 与整档可加载；原档不覆盖 | `mod_data_isolated` |
+| MOD-T28 | 反 | 依赖版本范围不满足 / 依赖环 / 不兼容 | `EnableError` 定位；启用集合回滚到 `desired_snapshot`；半成品不注册 | `enable_plan_rollback` |
+| MOD-T29 | 反 | 重复 ID / 占用 `base:` / 非法命名空间 | Register 阶段失败；报 `(mod_id, file, id)`；无半注册 | `namespace_guard` |
+| MOD-T30 | 反 | 本地化缺键 | 严格模式加载期报错（H15 键派生）；`--mods.lax` 回退 `zh-CN` 并告警 | `locale_missing_key` |
+| MOD-T31 | 正 | 资产 VFS 覆盖（base < 依赖 < Mod）与 `origin_of` | 解析顺序正确；来源可查；`..`/绝对路径被拒 | `vfs_resolve` |
+| MOD-T32 | 边界 | 超过 `mods.max_data_bytes`/`mods.max_files` | 该 Mod 被拒/隔离；其他 Mod 不受影响；不预分配恶意长度 | `mod_limits` |
+
+### H.2 `HK-T01…HK-T12`（完整列）
+
+| ID | 类 | 前提/步骤 | 预期/断言 | 自动化 |
+|---|---|---|---|---|
+| HK-T01 | 正 | 多处理器（不同 priority/mod_load_rank）在同一钩子点 | 按 `(phase_rank, priority, mod_load_rank, handler_id)` 全序调用；多次运行一致 | `hook_order_deterministic` |
+| HK-T02 | 反 | 处理器 panic / 返回 `Error` | `catch_unwind` 捕获；`Fact::ModFault` 每 Mod 每 tick ≤1 条；后续处理器与 tick 完成 | `hk_fault_isolated` |
+| HK-T03 | 反 | 处理器死循环 / 超 `Fuel` | `Fuel` 确定性耗尽后截断；`Fact::ModBudgetExceeded`；tick 正常完成 | `hk_fuel_truncate` |
+| HK-T04 | 反 | 静态检查：`wb_api` 只暴露只读视图与 `CommandOutbox` | `cargo tree -p wb_sim` 无 `wb_mod`/`wb_net`/`wb_script`；钩子签名无 `&mut World`；`forbid(unsafe_code)` | `cargo tree` 门禁 + 编译失败用例 |
+| HK-T05 | 反 | 阶段 3/4（并行）派发可写出箱的钩子 | 不派发（或出箱被丢弃）；只读事实观察（H13）仍可读；`world_hash` 不变 | `parallel_phase_no_write_hooks` |
+| HK-T06 | 正 | H14 `save.before`/`load.after` 写读 `mod_data` | 往返一致；未知命名空间保留；只在 H14 写入 | `mod_data_roundtrip` |
+| HK-T07 | 正 | H19 `capabilities.query` | 返回清单与 `ModManifest.capabilities`/注册表一致 | `capabilities_query` |
+| HK-T08 | 正 | H12/H13 事实顺序 | 按 `EventId` 升序；H12 只从 `Fact` 派生（不轮询高水位） | `fact_order` |
+| HK-T09 | 反 | `freeze()` 之后注册处理器 | 被拒（错误/日志），不改变已冻结表 | `hook_frozen` |
+| HK-T10 | 正 | 热重载重建 `HookDispatch` 并以 `ArcSwap` 替换 | 无运行时锁；下一 tick 用新表；旧表 `Arc` 安全释放 | `hook_swap_reload` |
+| HK-T11 | 反 | H17 `ModChannel` 超长/非权威/未授权通道 | `ModChannelRejected`（限频）；仅权威端执行；payload 上限与 schema 校验 | `mod_channel_guard` |
+| HK-T12 | 正 | H06 拒绝/改写白名单；H07 回执；H08 前/后值 | 拒绝不产生 `Command`；改写字符合白名单；H08 `pre` 旧值/`changed` 新值且编辑事务回滚一致 | `cmd_and_terrain_hooks` |
+
+---
+
+## I. 锚点台账与核验状态
+
+| # | 锚点 | 支撑结论 | 核验状态 |
+|---:|---|---|---|
+| 1 | `CONTRACTS-R0.md:15-16,190-266,452-601,644-724` | 四表权威：`SystemId`、crate、TYPE、段表、预算/门禁 | 已读 v0.2 原文 |
+| 2 | `CONFLICT_ADJUDICATION.md:51-56,62,70-80` | C-04 五条硬约束、D-04 联机路线、I-01/I-02/I-03 | 已读原文 |
+| 3 | `SHARED_CONTEXT.md:69-89` | D-01…D-10、M-01…M-06（M-05 脚本口径） | 已读原文 |
+| 4 | `research-multiplayer-mod-llm.md:9-25,53-572,574-928,1289-1449` | R-MM 全部结论与表 | 已读 §0/§2/§3/§5 |
+| 5 | `synthesis/themes/14-multiplayer-networking.md:50-193,412-502` | 专题 14 共识/冲突/决策树/避坑/Actions | 已读指定节 |
+| 6 | `synthesis/themes/13-data-driven-modding-reverse.md:44-200,383-515` | 专题 13 共识/冲突/脚本 deferred/避坑/Actions | 已读指定节 |
+| 7 | `reports/34-worldbox-multiplayer/ESSENCE.md` 五大精华 1–5、避坑 1–3、独特亮点、局限 | King/Follower、逐入口拦截、三层同步、cut-over 四件套、Epoch 门控、epoch 缺口、51–94 处 Harmony、无服务端校验 | 已读 ESSENCE/SUMMARY |
+| 8 | `reports/31-neomodloader/ESSENCE.md` 精华 1–3 | Roslyn 编译缓存、Kahn 分层、`ModEnablePlan` 事务启用 | 已读 |
+| 9 | `reports/12-mindustry/ESSENCE.md` 精华 2/5/16/17 | revision JSON、服务端权威状态同步（非锁步）、种子同步不可靠、逻辑 VM 预算、资产哈希分发 | 已读（R-MM 交叉） |
+| 10 | `reports/13-widelands/ESSENCE.md` Essence 01/03/07 | 时间轮、三层命令契约、`logic_rand` 同步流、Lua 生产程序 DSL | 已读（R-MM/专题 14 交叉） |
+| 11 | `reports/14-space-station-14/ESSENCE.md` 精华 1/2/14/15 + `DEEP_DIVE_content_subsystems.md` | 定向事件、多父继承/partial、YAML Linter、预测回滚（对照） | 已读（R-MM/专题 13/14 交叉） |
+| 12 | `reports/16-veloren/ESSENCE.md` 精华 1；`DEEP_DIVE_rtsim_worldsim_economy.md` | rtsim 双时间尺度、`RegionMap`、WIT 插件（deferred 参考） | 已读（R-MM 交叉） |
+| 13 | `reports/19-citybound/ESSENCE.md` 精华 1；`DEEP_DIVE_traffic_planning_actor.md` | 声明式规划/差分；Actor 网络模型不适合海量个体 | 已读（R-MM/专题 14 交叉） |
+| 14 | `reports/33-zhulu-rebuild/ESSENCE.md` 精华 1/3 | 补丁登记四件套、ModifierPlan `(base+ΣAdd)×ΠMult`、`custom_data` 反例 | 已读（R-MM/专题 13 交叉） |
+| 15 | `reports/35-dfhack/ESSENCE.md` 精华 1/2/3；`reports/36-df-structures/ESSENCE.md` 精华 1 | IDL 单一事实源、插件 ABI、协作暂停、轮询事件反例 | 已读（R-MM 交叉） |
+| 16 | `reports/32-worldbox-mcp/ESSENCE.md` 精华 1–3；`DEEP_DIVE_worldbox_internals_handbook.md` | 主线程调度/并发闸/存档安全读、三原语+发现+capabilities、反射非长期契约 | 已读（ESSENCE/专题 13 交叉） |
+| 17 | `reports/06-rim-rs/ESSENCE.md` 精华 1 | 引擎无关确定性核 + `Command` 入口 + 快照；反面 `camera.rs` LOD | 已读 |
+| 18 | `synthesis/blueprint/ext-research-oss-game-mods.md:9-24,450-520` | 十个生态横向：目录/补丁/条件补丁/版本四层/save_schema/治理 | 已读 §0/§7 |
+| 19 | `synthesis/blueprint/ext-research-pixelfx.md:374-386,455+` | `FxAct` 仅表现层；hit-stop 不冻结 10 Hz tick；表现层 RNG 整数化 | 已读 §4.5/§5.2 |
+| 20 | `synthesis/blueprint/prototype-results.md` §script-bench、§content-schema | 脚本 VM 实测（§4.5）；内容加载规模参照（§8.6）；`[原型未迁移]` | 已读原文；EV-P 编号待分配（O-23-16） |
+| 21 | `01-需求与约束.md` §5 X8/R-25、§7、§10 D-01-08 | 联机/Mod/LLM 为 SHOULD/可选，不进 MUST | 已读 |
+| 22 | `02-技术栈与架构.md` §2/§4/§5/§7/§9；`12-确定性存档与重放.md` §5/§6/§8/§10；`13-性能工程与基准.md` §1.3/§13 | crate/类型/`SystemId`/线程/容器/段表/哈希/回放/预算/门禁 | 已读指定节 |
+
+**未核验/注意**：34 的 Harmony 数量口径 51 vs 94 已在文内标“口径不同”；34 内部实现（WorldBox 闭源）只引其文档自述，不当作 WorldBox 内部事实；`R-MM §2.7` 的 wire 选型（postcard/bincode 对比）未实测，标 `[待验证]`；`prototype/script-bench` 的跨平台/跨 CPU 一致性未测，标 `[待验证]`。
+
+---
+
+## J. 改动清单（R1-CH23 新建章节）
+
+| # | 节 | 改了什么 | 为什么/依据 |
+|---:|---|---|---|
+| 1 | 头信息 + §0 | 新建统一头信息（版本/修订/主责/上游/下游 5 字段 + 落点/结论/原稿状态）；范围/非目标/目标表/阶段定位 P0–P3/术语/相邻章引用/硬要求处置速查 | 统一骨架 §1.8；任务卡 §2.24；01 X8；D-04；M-05 |
+| 2 | §1 | 四条路线对照表；裁决（D-04）与双方最强论据；明确不采用 P2P/预测回滚/默认状态同步；34/Mindustry/Widelands 先例边界；代价与上限；`Authority`/`Role`/`is_solo` | R-MM §2.1；专题 14 K1/K8/C2/C11；D-04；34/12-mindustry/13-widelands 锚点 |
+| 3 | §2.1–2.2 | 同步状态 12 行摘要；命令模型（`IntentEnvelope`/`PlayerCmd`/`PlayerOp`/`ModCmd`/`NarrativeCmd`/`NetCmd`）；排序者职责 1–6；来源×合法性；`RejectReason`；拒绝回执不新增 `Receipt::Rejected`（D-23-14） | R-MM §2.2–2.3；〔R0:C-03/TYPE-15/16/06/07〕；12 §5.3；CH-02 O-02-03 |
+| 4 | §2.3–2.5 | `PartsHash`（引 12 §8）+ `SyncRing` 64 tick + `.wbd` + 失步状态机/流程 1–5；cut-over 四件套/时序/I-NET-1…7/主机迁移（epoch u64 继承修正）；时间控制与流控表 | R-MM §2.4–2.6；专题 14 C5–C9/K3/K4/C7/C8；34 锚点 |
+| 5 | §2.6–2.8 | 复用矩阵；`WBN1` 线格式；`Transport`/`Lane`；`NetMsg` 全集；联机禁止清单 | R-MM §2.7–2.8/§2.13；专题 14 避坑 3/6/7/8 |
+| 6 | §3.1–3.3 | 分层图+四条铁律；目录/`ModManifest`/RON 样例/命名空间；`ModEnablePlan` 算法/`EnableError`/事务启用/阶段栅栏/`SystemId` 分配/`freq.ron` overlay | R-MM §3.1–3.2/§3.5.1；专题 13 C1/C7/C10/C13/C16；31 锚点；〔R0:C-02/SYS-8000〕 |
+| 7 | §3.4–3.6 | overlay 五阶段表；继承语义（last-wins，D-23-08）；`PatchOp` 8 类表；`PatchList` 样例；Finalize 校验清单 11 项；`data_hash`/`content_hash`/`rule_hash` 公式；`DataPack`/`DataRevision`/`FieldOrigin`；热重载三档；跨 Mod 条件补丁/冲突/未知 Mod/治理 | R-MM §3.2.2–3.2.5/§3.5；专题 13 C2/C3/C11/C12；ext-oss-game-mods §0/§7；GAP-04/GAP-24 |
+| 8 | §4 | 脚本对照表与结论（deferred、`wb_script` 不建）；五条硬约束表；重访四项条件；若重访 WASM 草案（WIT/沙箱/确定性/M-05 后端）；script-bench 证据表与结论；闭集 `ActionSpec` DSL 与 LLM 同源 | I-01 裁决；M-05；〔R0:C-03/CRATE-06；C-02/SYS-0004；C-04/BUD-SCRIPT〕；`prototype-results.md` §script-bench |
+| 9 | §5 | 事件枢纽规范；H01–H19 表（v0 12 个 Must）；`HookId` 枚举；`WorldViewRead`；`HookCtx`/`HookOutcome`/`Fuel`/`CommandOutbox`；`emit` 伪代码；诊断 Fact；沙箱清单；内建扩展/调试面清单；与 11/14/24/26 边界 | R-MM §3.4/§3.6/§3.5.3；专题 13 C6/C15/F5；〔R0:C-03/TYPE-13/14/19〕 |
+| 10 | §6 | 版本四层/`ModPin`/握手；段 3/4/5/6/17/19/20/21/22 归属表；`ModData`/`ModDataError`；`mod_data` 写入/哈希注册槽/未知保留/上限/读档次序；诊断 Fact 不入哈希（D-23-15）；VFS/本地化；信任与治理 | 〔R0:C-03/SAVE-17/19/20〕；12 §6.2/§7/§8；R-MM §3.5；专题 13 C12/C13/F3；GAP-24 |
+| 11 | §7 | 架构图（锁步 + 备选）；线程/IO 归属表（C-06）；伪代码（host/client/desync/resync/overlay）；`NetConfig`/`ModConfig`/`HookConfig` 配置全表 | R-MM §2.9–2.11/§5.2.2；专题 14 C4/C9；C-06；〔R0:C-04/BUD-*〕 |
+| 12 | §8 | 三组原则/种子；`MP-T01…24`、`MOD-T01…32`、`HK-T01…12` 用例；不变量 I-NET/I-MOD/I-HOOK/I-SCRIPT-DEFERRED；静态门禁；基准（引 13/R0；script-bench/content-schema 原型尺度 `[原型未迁移]`）；`[未运行]` 诚实声明 | R-MM §2.12/§3.7；专题 14 行动项；DR-05/DR-06；GAP-P03 |
+| 13 | §9 | 风险登记（10 条）；联机/Mod/脚本禁止清单；不做 + 理由（GAP-24 剩余与 P3） | R-MM §2.13/§3.7/§5.6；专题 13/14 避坑；任务卡禁止项 |
+| 14 | §10–§13 + 读完必须能回答 | 调研依据表（22 行 + fusion-notes 链接）；决策记录 D-23-01…D-23-15；验收条目 MM-23-01…12、MM 条目落点、C/GAP 处置、性能门槛、R-25 对应；开放问题 O-23-01…16；读后 10 问 | 统一骨架 §1.8；任务卡 §2.24；§1.11 自检 |
+
+---
+
+## K. 未验证/待实测/待裁决清单（汇总，对应主文件 §13）
+
+| # | 项 | 戳 | 验证方式 |
+|---:|---|---|---|
+| 1 | 传输层选型（loopback 之外的 quic/udp/tcp） | `[待验证]` | 原型对比（O-23-01） |
+| 2 | `NetConfig`/`ModConfig` 默认值（限速、缓冲、超时、上限、`hook_fuel`、`view_rows`、`max_data_bytes`） | `[本稿推断，待验证]` | net-loopback 注入 + 负载测试（O-23-05） |
+| 3 | 快照体积/重连耗时（1024² 压缩后 ≤8 MiB 前提；LAN <10 s） | `[待实测]`（GAP-P13） | `wb_headless bench` + MP-T04（O-23-06） |
+| 4 | `D=2` 高倍速体感；命令延迟 | `[待验证]` | 原型实测（O-23-07） |
+| 5 | 多父继承 last-wins vs 首父优先；继承展开与 Patch 的先后（融合 notes §F 场景 A 的“父被 Patch 后子如何读”） | `[待主进程确认]` | R2/主进程确认（O-23-08；INBOX） |
+| 6 | 新类型登记 + 联机会话控制命令的 `Issuer::Player(host)` 加法说明 + `Receipt::Rejected` 不新增 | `[待确认]` | 02/R0 确认（O-23-09） |
+| 7 | `display_only` 判定与记录位置 | `[待裁决]` | 12/23（O-23-10） |
+| 8 | 诊断 Fact 的 `#[mp_checksum_excluded]` | `[待确认]` | 12（O-23-11） |
+| 9 | 脚本重访评分（跨平台确定性、host imports 成本、复杂脚本曲线） | `[待验证]`（deferred） | 重访条件四项（O-23-04） |
+| 10 | P2 测试 CI 启用时机与 GATE-13/15 激活 | `[待裁决]` | 14/16/26（O-23-13） |
+| 11 | `wb_data validate --mods` vs `wb_headless --validate-mods` 命令名 | `[待确认]` | 02/20/13（O-23-14） |
+| 12 | `wb_script` 保留名门禁与 `SCRIPT 0x0004` 不调用 | `[待确认]` | CI 脚本（O-23-15） |
+| 13 | script-bench EV-P 编号与 PERF_BUDGET 更新 | `[待主进程裁决]` | evidence-ledger/13（O-23-16） |

@@ -106,7 +106,8 @@ impl AStar {
     }
 
     pub fn memory_bytes(&self) -> usize {
-        (self.g.capacity() + self.parent.capacity() + self.stamp.capacity()) * std::mem::size_of::<u32>()
+        (self.g.capacity() + self.parent.capacity() + self.stamp.capacity())
+            * std::mem::size_of::<u32>()
     }
 
     #[inline]
@@ -153,7 +154,8 @@ impl AStar {
         let n = (self.width * self.height) as u32;
         debug_assert_eq!(world.width, self.width);
         debug_assert_eq!(world.height, self.height);
-        if start >= n || goal >= n || !Self::walkable(world, start) || !Self::walkable(world, goal) {
+        if start >= n || goal >= n || !Self::walkable(world, start) || !Self::walkable(world, goal)
+        {
             return SearchStatus::NotFound;
         }
         if start == goal {
@@ -209,7 +211,11 @@ impl AStar {
                 let step = walk_cost(ncell.biome) as u32;
                 let ng = g + step;
                 let ni = nb as usize;
-                let prev = if self.stamp[ni] == generation { self.g[ni] } else { u32::MAX };
+                let prev = if self.stamp[ni] == generation {
+                    self.g[ni]
+                } else {
+                    u32::MAX
+                };
                 if ng < prev {
                     self.stamp[ni] = generation;
                     self.g[ni] = ng;
@@ -332,7 +338,10 @@ mod tests {
         }
         let (a, b) = (lands[0], lands[lands.len() - 1]);
         let s = astar.find_path(&w, w.cell_key(a.0, a.1), w.cell_key(b.0, b.1), 1, &mut out);
-        assert!(matches!(s, SearchStatus::BudgetExhausted | SearchStatus::NotFound));
+        assert!(matches!(
+            s,
+            SearchStatus::BudgetExhausted | SearchStatus::NotFound
+        ));
         let _ = &mut w;
     }
 }
