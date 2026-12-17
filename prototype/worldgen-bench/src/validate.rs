@@ -160,8 +160,18 @@ pub fn check(wm: &WorldMap) -> ValidateReport {
         }
         let mut shown = 0;
         for i in 0..n {
-            if ost[i] == 3 && shown < 6 {
-                eprintln!("DBG orphan i={i} ({},{}) biome={} water={} flags={} flow={} elev={}", i % wm.w as usize, i / wm.w as usize, wm.biome[i], wm.water[i], wm.flags[i], wm.flow_dir[i], wm.elev[i]);
+            if ost[i] == 3 && shown < 2 {
+                eprintln!("DBG orphan start i={i} ({},{})", i % wm.w as usize, i / wm.w as usize);
+                let mut cur = i;
+                for _ in 0..40 {
+                    let ci = cur;
+                    eprintln!("   ({},{}) biome={} water={} flags={} flow={} (dir={},lvl={}) rock={} elev={}", ci % wm.w as usize, ci / wm.w as usize, wm.biome[ci], wm.water[ci], wm.flags[ci], wm.flow_dir[ci], wm.flow_dir[ci] >> 5, wm.flow_dir[ci] & 31, wm.rock[ci], wm.elev[ci]);
+                    let fd = wm.flow_dir[ci]; let lvl = fd & 31; if lvl == 0 { break; }
+                    let (dx, dy) = DIR8[(fd >> 5) as usize];
+                    let x = (ci % wm.w as usize) as i32 + dx; let y = (ci / wm.w as usize) as i32 + dy;
+                    if x < 0 || y < 0 || x >= wm.w as i32 || y >= wm.h as i32 { eprintln!("   OUT OF BOUNDS"); break; }
+                    cur = (y as usize) * wm.w as usize + x as usize;
+                }
                 shown += 1;
             }
         }

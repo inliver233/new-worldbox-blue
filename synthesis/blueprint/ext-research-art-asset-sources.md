@@ -50,7 +50,7 @@
 | TER-03 | Tiny Town / Kenney | CC0 [APK-S12] | 16×16，130 件 | 是 / 小镇 overland | 否 | 是 | 是 | P1 参考（房屋/道路/树） |
 | TER-04 | Roguelike Caves & Dungeons / Kenney | CC0 [APK-S13] | 520 件 | 是 / 洞穴矿洞 | 否 | 是 | 是 | P1 参考（崖壁/矿脉） |
 | TER-05 | Roguelike Modern City / Kenney | CC0 [APK-S14] | 1,036 件 | 是 / 现代城市 | 否 | 是 | 是 | 仅参考（题材不符） |
-| TER-06 | Micro Roguelike / Kenney | CC0 [APK-S15 邻近，APK-S16] | 8×8，320 件 | 是 / 1-bit 微缩 | 否 | 是 | 是 | 研究“低分辨率下可读性”对照 |
+| TER-06 | Micro Roguelike / Kenney | CC0 [APK-S16] | 8×8，320 件 | 是 / 1-bit 微缩 | 否 | 是 | 是 | 研究“低分辨率下可读性”对照 |
 | TER-07 | 1-Bit Pack / Kenney | CC0 [APK-S17] | 16×16，1,078 件 | 是 / 单色 | 否 | 是 | 是 | 参考剪影与二值轮廓（ART-T07 语料） |
 | TER-08 | Pixel Platformer / Kenney | CC0 [APK-S18] | 18×18，200 件 | 否（侧视） | 否 | 是 | 是 | 仅道具/地块参考，非俯视 |
 | TER-09 | Pixel Platformer Industrial Expansion / Kenney | CC0 [APK-S19] | 18×18，110 件 | 否 | 否 | 是 | 是 | 同上（工业风建筑构件） |

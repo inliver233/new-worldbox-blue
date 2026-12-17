@@ -242,3 +242,144 @@
 | Q-08-12 | 信仰 `Favor` 数值范围（-100..100）与 21 章神力修正换算 | 08/21 | DEFERRED | 待 21/08 联调（21 未列入本轮 R1 清单） |
 | Q-08-13 | 价格截断泰勒 `x=±1` 误差约 3%；是否 `expm1_lut[2048]` | 08 | DEFERRED | 待 08 实现时误差测试 |
 | Q-08-14 | 未实测性能/平衡数字须在 `prototype-results`/`PERF_BUDGET` 产出后升级戳记 | 主进程 | DEFERRED | 台账 v1.2 / PB v1.1 已同步；本章数字待 13 回改后统一升级戳 |
+
+### 09 寻路与空间索引（13 条；open 表 §14）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| O-09-01 | `Wake` owner 冲突：02 登记簿行 51 列 09，07 §1 已定义 `enum Wake` | 主进程/02/07 | NEEDS-CHAPTER-FIX | 07 为 owner（07/09 已会签）；02 登记簿行 51 拆行 `Wake→07`（r2-early X-04）；09 关项、保留 `Wake::Path(Cell)` 触发约定 |
+| O-09-02 | `BlockPresence` 内存口径：PB/13 写 96 B/chunk，按 6 层×1024 bit 应为 **768 B/chunk（768 KiB@1024²、3 MiB@2048²）**；CSR 6 层 `starts` 384 KiB | 13 | NEEDS-MASTER-RULING | →T-02。R0 `C-04/MEM-05` 自身写「6 层×1024 bit＝96 B/chunk」算术有误；建议走 R0 变更改数不改行号（768 B/chunk、6 层 CSR 384 KiB@1024²），13/PB 同步 |
+| O-09-03 | 派生内存未入账：`AStar` scratch（12/48 MiB）、`Occupancy` 非 Ground 层懒分配、`PartComps`、`RouteCache` | 13/PB | NEEDS-CHAPTER-FIX | 13 §7 / PB v1.1 `mem_mib` 分项补列（标【推算】）；2048² 上限评估随 GAP-P18 |
+| O-09-04 | `CACHE_COMPS=1024` 在 2048² 只覆盖单 (profile,layer) 1/4 分区 | 09/13 | DEFERRED | 待 GAP-P10 基准（建议 2048² 用 4096≈9.2 MiB 或字节预算 LRU） |
+| O-09-05 | GAP-P10：生产 10/14 代价 Dijkstra 流场建场/32×32 分层未实测；`FLOW_POPS_PER_TICK=16384`、粗搜+细化 ≤0.5 ms 为设计 | 09/13/14 | DEFERRED | 待 `wb_path/benches` 生产版回填（criterion/`wb_headless bench --path-bench`） |
+| O-09-06 | GAP-P11/P12：堆选型未定；短距 P50 目标 ≤60（原型 72）；CSR 重建 10k ≤0.3 ms 与零分配未测 | 09/13 | DEFERRED | 待 `wb_path/benches/{astar,spatial}.rs` + `Counting` 分配器 |
+| O-09-07 | 调度/预算初值（`PATH_EXPANSIONS_PER_TICK=4096`、`PATH_REQ_ADMIT_PER_TICK=256`、`ASTAR_SHORT_HOP_MAX=48`、命中率 ≥70%）需 M13 实测；GAP-P17 复核同 13 O-13-01 | 13/09 | DEFERRED | 待 `wb_headless bench` 四档×C0/C1/C2；预算口径已由 R0 `§4.2.1` 关闭（见 T-34），实测调参 DEFERRED |
+| O-09-08 | 影响图设计（粗格 4/8、i16、DECAY 0.995/tick）低置信；是否入 `world_hash` | 05/09/10/13 | DEFERRED | 首版 `[设计]`：只做打分与 steering、不进寻路代价、不入哈希；待原型调参（P-24） |
+| O-09-09 | 个人知识/退避/黑名单入档位置与格式（段 12 `beliefs` 冷页、`(cell,flag,version)`、`KnownFlag`、`RouteKnowledge` 0.5–2 KiB/人） | 05/09/12 | NEEDS-MASTER-RULING | →T-13。建议知识/退避/黑名单元数据入段 12 `beliefs`（owner 05/09），影响未来行为的纯数据入 `world_hash`；05 R1 补同步字段、12 定分页 |
+| O-09-10 | `Profile` 数值与内容 schema（`Moves`/`Perception`、`climb_dm/wade_dm/swim_max_dm/clearance/fly_min_alt`、`KnownFlag` 与 `CreatureDef` 对应） | 20、`wb_data`、09 | DEFERRED | 待 20 章 R1 落盘定 schema 与 `validate()`；09 只 owner 结构/默认值（P-06/P-22） |
+| O-09-11 | `Reach::Yes→Found` 更名全项目同步；旧 `struct Cell` 残留 | 05/07/12 | NEEDS-CHAPTER-FIX | R2 脚本 `rg "Reach::Yes\|struct Cell"` 各章应为 0；09 已替换，05/07/12 核查 |
+| O-09-12 | 前作参数（5–8 步重试、640 格→128、2048/524288/1024 缓存）仅历史参照未回读源码 | 09/13/14 | DEFERRED | 不入验收阈值；如需入台账由 13/14 登记 |
+| O-09-13 | 流场/路线/缓存的 `world_hash` 边界：退避/黑名单、`BlockedReason` 是否入哈希 | 12 | NEEDS-MASTER-RULING | →T-13（与 O-09-09 合并）。建议知识/retries/黑名单入档入哈希；流场/缓存索引/`BlockedReason` 派生不入哈希 |
+
+### 10 渲染与像素美术（20 条；open 表 §14）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| Q10-01 | 640×360 主画布 vs 480×270 正式 B8 对照（含集显） | R4 渲染/原型 | DEFERRED | 待正式 B8（≥3 次×60 s，报 host/驱动） |
+| Q10-02 | Bevy 内置 `Sprite` B4 已出数不达标；B5 自研 48 B 实例批尚未在 `wb_render` 集成 | R4/原型 | DEFERRED | EV-P23：20k 21.19 ms P95 / 41.9 FPS 1% low；5k 7.78 ms P95；待 R4 在 `wb_render` 实现 48 B 批（单页实体图集+16-bit 基数排序）复测 B5；D-10-07 已改 |
+| Q10-03 | render-demo 已入 prototype-results，但 PERF_BUDGET §2.2/§5 与 13 §7 仍写 results 为空；EV-P17…P24 未登记 | 主进程/台账 owner | CLOSED-BY-M | **台账同步（19:26）**：`evidence-ledger` v1.2 §7.2.2 已登记 EV-P17…P24（并扩至 P35）；`PERF_BUDGET` v1.1 已同步；`perf-sync-v02-log.md`。10 关项；13 §7 回改归 §3；残余 B3/B9/B10 完整项留 R4 |
+| Q10-04 | 过绘分档（low/medium ≤2.5×、high ≤10×）与可见实体 ≤5,000 需 13 §7 / R0 `C-04/RENDER-04` 同步 | 13/主进程 | NEEDS-MASTER-RULING | →T-04。建议采纳 10 §9.4 分档（2.5×≈800 满尺寸 16×24 精灵；high 仅桌面独显；20k 仅压测）；走 R0 变更给 `RENDER-04` 加注并同步 13 §7 |
+| Q10-05 | 四时段色值、季节色偏、点光色/半径/强度未经美术实测 | R4 美术/渲染 | DEFERRED | 待美术评审 + 截图对照（只改参数表） |
+| Q10-06 | 跨 GPU/驱动截图容差（暂定 MAD ≤2/255、变化像素 ≤0.5%） | 14/R4 | DEFERRED | 待多机多驱动复测 |
+| Q10-07 | Fusion Pixel 12/24 px 字体图集张数/体积/首次加载（B9） | 11/R4 | DEFERRED | 待 B9 实测 + 字形覆盖测试 |
+| Q10-08 | 25 种子 §4.2 天气视觉表漏列 `Gale`（13 种） | 25/21 | NEEDS-CHAPTER-FIX | 25 R1 §4.2 已补 `Gale`（r1-ch25 ⑥）；21 章 R2 补 Gale 天气视觉；10 关项 |
+| Q10-09 | WebGL2 与「128 点光+4096² 图集+法线」不可同时默认 | 02/13 | DEFERRED | 当前无 Web 发布目标（D-03 原生 Bevy 0.20.1）；若 R4 扩 Web 再单列 low/Web 档 |
+| Q10-10 | `*_hd`（32 px/格）高精度素材档是否投入 | 25/M5 | DEFERRED | M5 可行性评估（D-ART-09） |
+| Q10-11 | 长影剪影预烘工作量（8 方位×4 长度） | 美术/R4 | DEFERRED | 待工时估算；可先 4 方位×2 长度降级 |
+| Q10-12 | `AnimState` 全量枚举与神话状态 tag 最终清单 | 05/25 | DEFERRED | 待 05 §6 / 20 物种表 / 25 §2.2 对齐（20 在飞）；另见 r1-ch25 Q-25-03（`AnimEventKind` 缺 `Death`，10 §6.3 R2 增补或统一 `Hurt`+`Corpse`） |
+| Q10-13 | 2D 法线自动生成观感与材质高度表取值（草 0/林+1/石+2/水−1） | R4 美术 | CLOSED-BY-M | **M-03①** / AP-01/ART-14：自动法线为默认、手绘仅崖/山/建筑/巨兽等关键资产；高度表取值留 M5 标定（DEFERRED） |
+| Q10-14 | 软件渲染（Minimal 档）是否纳入发布范围 | 02/16 | NEEDS-MASTER-RULING | →T-32。建议不纳入正式发布支持矩阵，仅作无 GPU 兜底（≤5k 可见精灵，EV-P22）与测试基准；发布说明注明 20k 无 GPU 不可玩 |
+| Q10-15 | 首批 5 个 WGSL 特效 shader 选哪 5 个（Q-PX-01） | 10/19/21 | DEFERRED | 待 render-demo 增测 GPU 时间与过绘（建议：天气合并 1 pass/火熔岩/水波/雷击/转场） |
+| Q10-16 | 烘焙特效准入阈值（>2 MiB/>32 帧/全屏不烘焙）是否采纳 | 25/13 | CLOSED-BY-M | **M-06**：采纳 pixelfx PF-01…PF-24（含 PF-18 准入；全屏天气/核爆大表不入库走 WGSL/小 one-shot 烘焙）；EV-P35 支撑（2.94 GB 不可整库入库）。T0 清单核算留 R4/13 |
+| Q10-17 | hit-stop 表现时钟冻结是否影响回放/联机 | 05/15 | CLOSED-BY-M | **M-06**：`FxAct` 仅表现层，hit-stop 不冻结 10 Hz tick；回放由事件时间戳重放。05/15 确认表现层 |
+| Q10-18 | 特效 emissive 与单 pass 光照/昼夜接线方式 | 10 | CLOSED-BY-M | **M-06** / PF-01：`albedo+emissive` 双通道进同一 pass（单 pass 光照）；A/B 观感留 R4 DEFERRED |
+| Q10-19 | AI 供应商与 `human_edit_ratio ≥50%` 是否可测/合理 | 25/01 | CLOSED-BY-M | **M-06**：总 AI 像素 ≤30%、T0 关键轮廓 0% AI；`tools/artgen`/`tools/artqa`（AP-13…AP-18）；50% 口径被 ≤30% 取代 |
+| Q10-20 | 中国《标识办法》（2025-09-01）对纯离线预生成资产的适用性 | 01/法务 | CLOSED-BY-M | **M-06** 已列合规登记口径（人类修改/Steam 申报/《标识办法》）；离线预生成不触发服务提供者义务，残余法务确认 DEFERRED（Q-AP-08） |
+
+### 11 UI 与图标设计规范（13 条；open 表无编号，按行序 11-01…11-13）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| 11-01 | 08 §2C T3 字段名（Treasury/TaxLedger/Stability）与信仰结算 owner（08 §4 或 21） | 08/21/11 | CLOSED-BY-R0 | **R0-DEC-06**：信仰结算 owner=21 `FAITH`；字段名以 08 §2D 为准（08:360 已注 §2C/§2D）；11 全章 §2C→§2D（7 处，X-14）并关 §13-1 |
+| 11-02 | `bevy_ui` 0.20.1 具体类型/字段名（`ChildSpawnerCommands`/`TextFont`/`UiAntiAlias`/`ComputedNode`）未实读 | 02/11 | DEFERRED | 待 M0 `cargo doc`/锁定版本（`BEVY-01` 0.20.1）实读回填 §8 |
+| 11-03 | 扩展 7 项神力图标 + `nuclear` 是否随首版 M4 交付 | 21/11 | NEEDS-MASTER-RULING | →T-19。建议 E 组 7 项随 21 章 `powers.ron` enabled 条目按 `every_power_has_icon` 强制；`nuclear` 默认 `enabled=false` 不进首版必装图标集；里程碑落点由 21/16 R2 确认 |
+| 11-04 | UI ≤1.0 ms、字体图集 ≤4 张、纹理总预算、高分辨率字体图集内存（B9 未跑） | 11/25/13 | DEFERRED | 待 `render-demo` B9 / `wb_headless bench ui`（GAP-P02） |
+| 11-05 | 色盲模拟门 CI 判定阈值与 24/16 px 最小特征口径 | 11/25 | DEFERRED | 待 20 样本人工+CVD 试验锁定阈值 |
+| 11-06 | 调试控制台/外部控制面（MCP 式）是否纳入愿景与发布面（GAP-12） | 主进程/23/24 | NEEDS-MASTER-RULING | →T-20。建议不纳入玩家发布面；保留为 debug feature/开发者工具（`DIAGNOSTIC`/`SYS-008A`、Command 面、默认关），愿景不提 |
+| 11-07 | 资源 5 类/建筑 10 类图标清单为示例，需以 07 资源/建筑表冻结为准 | 07/11 | NEEDS-CHAPTER-FIX | M-07-5 内容名册已落盘（物品 271/建筑 105/配方 87/科技 55/职业 52）；11 §5.4 与 07/20 R2 对照更新清单与 `icon_registry_union_size` |
+| 11-08 | 「声索」是否单列为疆域第 4 子模式 | 08/11 | DEFERRED | 待 08 R2 合稿确认；建议不新增每格字段（仅外交/条约派生） |
+| 11-09 | 文字缩放 100/125/150% 与字号档固定 12·24/13·16 的冲突 | 11/25 | DEFERRED | 待六视口×字号缩放测试（必要时用 `UiScale`） |
+| 11-10 | 六视口测试用逻辑尺寸还是物理尺寸（`UiScale` 0.75–1.25） | 11/14 | DEFERRED | 待 B9/CI 固定 `scale_factor=1`/`UiScale=1.0` + 1.25/1.5 冒烟 |
+| 11-11 | 「冲突」调试视图派生指数公式（WarScore/Stability/Hazard 归一 0..63） | 08/11 | DEFERRED | 待原型 fixture 目测 + 数值表评审 |
+| 11-12 | `LayerId`/`LayerState` 是否进 `wb_api`（H15 `ui.overlay` 共享） | 02/23/11 | NEEDS-MASTER-RULING | →T-21。建议首版留 `wb_app`/`wb_render`，不进 `wb_api`；若 23 章 Mod UI 钩子 H15 明确需要注册图层，再走 R0 变更增 `TYPE-*` 行 |
+| 11-13 | `--play` 输入脚本格式与 14/26 截图回归清单（72 张）合并细节 | 14/26/11 | DEFERRED | 待 14/26 合稿冻结 schema 与基线命名（14 R1 已落盘，26 未） |
+
+### 12 确定性存档与重放（11 条；open 表无编号，按行序 12-01…12-11）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| 12-01 | `WIND/IGNITE/SPAWN/BATTLE/PATH_TIE/RUMOR/CONTENT_GEN` 不在 R0 v0.1 总表；04/05/06/08 旧调用点 | 主进程/R0 | CLOSED-BY-R0 | **R0-DEC-07** / §2.2 `SYS-008B..0094`（WIND 独立 0x008B，不归 WEATHER；BATTLE→COMBAT+WAR）；12:143/149 改引 v0.2 并关 open #1（r2-early V-09） |
+| 12-02 | BL-C-26 23–28 段号 vs R0 0–22；`corpses/meals/detritus_pool` 未单列 | 主进程/各 owner | NEEDS-MASTER-RULING | 段号部分 **CLOSED-BY-R0**（R0-DEC-08 / `C-03/SAVE-00..22`、`SAVE-11`）；残余 `corpses/meals/detritus_pool` 归 →T-03（建议 16B 子区 `ecology_state`）；12 按 R0 更新段表并关「段号」侧 |
+| 12-03 | 地形 18A 压缩体积/耗时、存档峰值 RSS、读档 ≤3 s 冷启动（GAP-P13） | 12/13 | DEFERRED | 待 GAP-P13；save-bench 实测 1024² 整档 13.13 MiB 超 8 MiB（INBOX `save-bench`），待 zstd 复测 |
+| 12-04 | D12-08 活跃块积分与逐步精算是否严格等价；不通过则降级分帧延迟结算 | 04/13 | NEEDS-MASTER-RULING | →T-01。建议 `INTEGRATE`/`SimMode::Integrated` 默认关（P1 只启脏块跳过+分频），仅当 `integrate_equals_stepwise`/D9 严格相等通过才启用；否则保持分帧延迟结算（DeferredSettlement），不引入误差界（r0-v02-verification 残留 P0 RT-04） |
+| 12-05 | `world_hash` 在 1024²+2,000 具名耗时（估 1–3 ms） | 12/14 | DEFERRED | 待 `wb_headless bench --hash-every 1`；save-bench 实测 23.2 ms@1024²/20k（全图）待 R3 复测 |
+| 12-06 | 生成期 `content_hash` 跨平台一致（Win MSVC vs Linux glibc） | 03/12 | DEFERRED | 待 CI Linux+Windows 双跑生成金值 |
+| 12-07 | L3 热点定点化范围（概率/坐标/弹道）与 M13 取舍 | 主进程/13 | NEEDS-MASTER-RULING | →T-22。建议首版 L1 为硬门禁、L2 生成金值双平台对齐；L3 热点定点化范围按 M13 压测后走 R0 变更列出（概率/坐标/弹道）；联机锁步按 L2 内容哈希门控（r0-v02-changes P7） |
+| 12-08 | NWRP v1 记录 kind 7（ExternalInput）/kind 6（Keyframe）schema 与 24 录制格式冻结 | 23/24 | DEFERRED | 待 23/24 合稿（r1-ch23/r1-doc-24 已上报格式）；`--llm-replay strict` CI 用例 |
+| 12-09 | 旧草案 12 编号存档（`v0-draft12`）金样夹具 | 12 | DEFERRED | 待 GAP-P19；`migrate_all_samples` 覆盖 v0 样本 |
+| 12-10 | `wb_save` 依赖边界（不依赖 `wb_sim`）下 `world_hash` 与 `SaveSectionProvider` 落点 | 02/12 | CLOSED-BY-R0 | `C-03/CRATE-10`、`TYPE-18/20`（`SaveSectionProvider`/`world_hash` 归属）已在 R0 v0.2 定界；12/02 在 M0 架构笔记落文并引行号 |
+| 12-11 | `Rng` 严格无偏 `below()` 是否加 rejection（当前偏差 <2^-32） | 12 | DEFERRED | 待抽卡/掉落语义评审；必要时改 rejection 并重测向量 |
+
+### 13 性能工程与基准（12 条；open 表 §14）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| O-13-01 | `PB-05` planning 1.00=0.30+0.70 与 2b 0.50 重分配为 R0 冻结；PB §3.3 0.80/0.50 需同步 | 主进程/M13 | CLOSED-BY-R0 | **R0-DEC-09** / `§4.2`/`§4.2.1`：1024² 常规 2.32/峰值 4.00；`STG-4` 0.50/0.80＝4u 0.20/0.30 + 4p 0.30/0.50；PathQueue 1.0 峰值上限、常规 0.20–0.40 摊销；`DEG-01..07`；**R0-OPEN-09** 点名 13 必改（r2-early V-01）。13 章 §2.1/§2.2/D-13-03/O-13-01 按 §3 回改 |
+| O-13-02 | 时间轮桶数 1024 vs 4096 | 02/13 | CLOSED-BY-R0 | **R0-DEC-11** / `C-02/WHEEL-01`（L427）：4096 冻结；13:382/386 改 4096、删「可选替代」、关项（V-02） |
+| O-13-03 | 默认档是否 P1 先只启用脏块跳过+分频、积分层 P2 过等价测试后启用 | 主进程/13/14 | NEEDS-MASTER-RULING | →T-01。同 12-04 建议；13 §4 与 O-13-03 按裁定改写 |
+| O-13-04 | 压力档 200,000 抽象人口是否保留 | 主进程/13 | CLOSED-BY-R0 | `C-04/TIER-04`（L625）：压力档 2048² 具名 ≤20,000、抽象人口 200,000（仅本档显式标注）；C-19/DR-05 已口径化。13 引 TIER-04 并关项 |
+| O-13-05 | EV-22 口径：每人 4 字节可变状态 vs 固定 7 字节记录 | R2/前作复核 | DEFERRED | 待回读 `E:/worldbox/src/population.js` 字段定义（同 OQ-15-03） |
+| O-13-06 | EV-01 与 EV-02 两套 bench 不一致原因；`scale.jsonl` 缺失（EV-27） | R2 | DEFERRED | 待找到原始文件或同构建复跑并写差异说明 |
+| O-13-07 | EV-30 WorldBox 外部数字无出处，已删 | 17/R2 | DEFERRED | 待回读 WorldBox 调研 REPORT 补依据或永久删除 |
+| O-13-08 | 渲染预算/过绘/RT 480×270/draw call 初值；`results/` 为空 | 渲染原型/10/25 | NEEDS-CHAPTER-FIX | 13 §7 重写：引 `C-04/RENDER-01..06`、EV-P17…P24（B4 不达标）、10 §9.4 分档（T-04 裁定），删「results 为空」；B3/B9/B10/集显待 R4 |
+| O-13-09 | GAP-P01…P20 待实测 | 内核/寻路/渲染/基准/存档 owner | DEFERRED | 按 PERF_BUDGET v1.1 §5 实现对应原型/整机基准；GAP-P17 已关闭，GAP-P01/02/03 等仍开 |
+| O-13-10 | 内容档 C2 规则求值成本与 `rules_evaluated_per_tick` 阈值无实测 | 内核/内容 owner | CLOSED-BY-M | **M-01**：13 O-13-10 改 20k 口径（基准 C2 ≥10k、达标线 20k；规则 20k–50k 见 01 §7.1/20 章）；实测阈值留 DEFERRED（GAP-P09） |
+| O-13-11 | `wb_save` 无 bincode；压缩耗时/压缩比与 CRC32/xxhash/blake3 校验实测 | 存档 owner | DEFERRED | 待 GAP-P13（save-bench 已测 RLE 1.51×/BLAKE3 23.2 ms 等，zstd 未测） |
+| O-13-12 | 可选 `wb_intuition`/I-02 模型若采纳的耗时与预算 | 主进程/05/13 | CLOSED-BY-R0 | **R0-DEC-12** / §3.1.1：I-02 B0 数据权重表、无新 crate；AI 主路径规则/效用；不进每 tick 全量推理。13 关项 |
+
+### 15 经验教训清单（10 条；open 表 §7）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| OQ-15-01 | L37–L40 命名：任务卡/DR-03 版 vs R-PL PL-04 原拟（本章置 L41–L44） | 主进程/16,14 | NEEDS-MASTER-RULING | →T-23。建议采纳任务卡/DR-03 命名：L37 确定性三件套 / L38 显式迁移与内容生成指纹 / L39 事件史持久化与事实叙事分离 / L40 内容加载期校验门禁；R-PL 原四条保留 L41–L44；全局引用与 27 索引同步 |
+| OQ-15-02 | §1.2 仍为【复盘记录·待复现】的 5 项（LR-01…LR-05）最小复现 | 00/R1-CH15/R2 | DEFERRED | 待 M0 结束前按五项补证改出处；否则维持标签并在 27 登记 |
+| OQ-15-03 | EV-22 备注口径差：4 字节可变状态 vs 固定 7 字节记录 | 13/15 | DEFERRED | 待回读 `population.js`（同 O-13-05） |
+| OQ-15-04 | L17–L19「本会话修复」锚点未确认修复后行为；属 strata 旧第二轮代码 | R2/R3 | DEFERRED | 待回读对应提交/diff，否则维持【代码事实·本会话修复】+`[待验证]` |
+| OQ-15-05 | §1.1 里程碑高风险表按 16 R1 的 M0–M9/C1–C6/A1–A3/V0–V4 预填，16 定稿后可能微调 | 16/15 | NEEDS-CHAPTER-FIX | 16 R1 已定稿（19:19）；15 对 16 §1.4 复跑 LS-07 并同步表（旧 M0–M14 对照留 fusion-notes） |
+| OQ-15-06 | 「SwiftShader 掉帧」「31 draw call 仍掉帧」维持【未找到依据】（EV-24） | R2/17 | DEFERRED | 待检索前作/第三方；找到则新增 EV 行 |
+| OQ-15-07 | L45–L104 部分锚点为 `[报告]`/`[摘要级·方向性]` 未回读 | R2/专题 20 owner | DEFERRED | 待 R2 抽检 `[报告]` 锚点并回读源码 |
+| OQ-15-08 | 跨章引用一致性：00/14/16 引用的 L 编号是否落到本章现有条目 | 主进程/00,14,16,27 | DEFERRED | 待 R2 脚本抽取 `L\d{2}`/`L-\d{2}` 校验；27 §3 同步 |
+| OQ-15-09 | 规则层 `Lxx` 与根因层 `L-xx` 在纯文本/口语中易混 | 27/14 | DEFERRED | 待 27 落盘在术语与 K2 禁混用词对登记；R2 检查误写 |
+| OQ-15-10 | EV-17 的 9.1 ms 等前作推算是否需在 15 章保留示例句 | 13/15 | NEEDS-CHAPTER-FIX | 15 仅引原则不复制数值；若 13 需要按 EV-17 带【推算】引用并互引，15 不新增复制 |
+
+### 16 里程碑路线图（12 条；open 表 §10）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| O-16-01 | 二批物种数 120 vs 150 与规则规模口径——已由 M-01 裁决，保留追踪 | 主进程/01,13,20 | CLOSED-BY-M | **M-01**：C0/C1/C2 为容量 40/150/300+；里程碑门槛 40→≥120→300–500；规则 20k–50k、C2≥10k/20k 达标。本章 C1/C2 已按此对齐；R2 核对 13 §1.4 注与 20 批次表后关追踪行 |
+| O-16-02 | 三套 demo/剧本编号（16 V0–V4 门、26 V1–V6 剧本、14 EV-DEMO-01…06+OE-01…03）归口与映射 | 主进程/14,26 | NEEDS-MASTER-RULING | →T-08。建议以 16 门禁别名 V0–V4 为蓝图轴，26 章落盘时给 V1–V6→V0–V4 映射表，14 的测试 ID 不改号（16 已按 DEMO_VALIDATION_PLAN §0.2 挂接） |
+| O-16-03 | 实现仓库 I0–I6 与 M/C/A/V 映射（game 仅 I0-scaffold `393da1a` + I0-docs，I1+ queued；I4/I5 与 M7/M9 先后） | 主进程 | NEEDS-MASTER-RULING | →T-24。建议采纳 16 §1.6 映射表为权威对照，I 轴（`impl-i*` tag/worktree 分支）与 M/C/A/V 不合并编号；R2 对齐 `impl_tasks.csv` |
+| O-16-04 | 工作量估算均为 `[本稿估算，±50%]`，缺实测速率 | R3/主进程 | DEFERRED | 待 R3 用每里程碑实际人周校准并写 `iteration-log` |
+| O-16-05 | 经济预演 730 天：`presim_days=730` 在 400 tick/年、`DAY_TICKS=240` 下映射 tick/年；放生成期还是加载期 | 08/13/12 | NEEDS-MASTER-RULING | →T-25。建议 730 天按 2 年=800 tick（20 个经济周期）入 `gen_params.presim_ticks=800`；放在 M6 生成末期或加载期可配置，独立随机流，耗时入冷启动报告，`=0` 对照可运行 |
+| O-16-06 | 开局预热 150 周期的 Gaia Maker 语义换算与归属（M1 生成末期 vs M2 气候循环后） | 03/04/13 | NEEDS-MASTER-RULING | →T-25。建议 150 周期按 150 个经济周期=6,000 tick≈15 年，M1 生成末期一次性预热（`spin_up_ticks=6000`，独立随机流，耗时入生成基线）；`=0` 对照可运行 |
+| O-16-07 | 新测试族 `T-MILE-01…08` 需在 14/26 登记；`EV-DEMO-01…06`/`OE-01…03` 挂接 V0–V4 归属表 | 14/26 | NEEDS-CHAPTER-FIX | 14 章 R1 已落盘（19:24）：R2 补测试索引；26 章落盘时登记 `T-MILE-*` 并冻结 V 映射表 |
+| O-16-08 | V0 需 `dragon` 示范神话与 V0 神力集作为 M9 交付（不提前做 C3/C5 广度） | 主进程/05/21 | NEEDS-MASTER-RULING | →T-26。建议接受：V0b 交付 1 个示范神话 `dragon`（05 §6.2 RON）+ V0 示范神力集，不计入 C3（18 种）/C5（41 神力）广度；若否，改用 V0a 狼版并调整 V0b |
+| O-16-09 | `wb_headless bench` 不存在（GATE-09/10/11 待激活）；M0–M6 性能验收只能引原型/设计目标 | 13/主进程 | DEFERRED | 待实现仓库 I1–I4 落地后激活门禁（GAP-P18）；本章 §9 同步更新 |
+| O-16-10 | 2048² 基线是否 M1 即建立（PL-13）与 GATE-10/11 待激活的张力；大档/压力档何时硬验收 | 03/13/主进程 | NEEDS-MASTER-RULING | →T-27。建议 M1 建立 2048² 基线并如实标差距（`[待实测]`，不判失败）；硬验收在 V3；默认验收档 1024² |
+| O-16-11 | 旧 16 M12「议案 479/480/720 试验」等前作对照缺最小复现 | 14/15 | DEFERRED | 待 R3 按 15 章复盘记录最小复现清单补锚或删除（不进验收阈值） |
+| O-16-12 | C-27 并行上限若 00 §6 最终不等于「实现期 ≤3」 | 主进程/00 | DEFERRED | 待 00 §6 定稿后 R2 同步（改数值不改结构） |
+
+### 17 参考资料与学习清单（10 条；open 表 §11）
+
+| 编号 | 摘要（简） | owner | 判定 | 依据 / 修法·建议 |
+|---|---|---|---|---|
+| Q-17-01 | 00 §3 文档地图 17 行改「三层学习索引（17 §1–§7）」 | 00 owner | DEFERRED | 待 00 R4 一致性检查（本章 §1.4 已给建议文本） |
+| Q-17-02 | 18 启动提示词 R4 重写引用本章 §6.3/§5，删旧「最多 3 个子进程」 | 18 owner/主进程 | DEFERRED | 待 18 R4 重写 |
+| Q-17-03 | 27 章登记 D-17-01…08 与 ID 族（R-xx/X-xx/E-xx/T/V/EXT-xx）并映射术语表 | 27 owner | DEFERRED | 待 27 落盘 |
+| Q-17-04 | 许可红线：CC-BY-SA/GPL 是否只学设计不入主线；无 LICENSE 项目是否仅阅读引用；AI 素材入仓比例 | 主进程/25 owner | NEEDS-MASTER-RULING | →T-28。建议采纳 17 §6.4 红线：GPL/CC-BY-SA 仅学设计不入主线；无 LICENSE 仅阅读/引用不拷贝；AI 直接像素 ≤30%、T0 关键轮廓 0%（M-06）；写入 §6.4 与 25 章 |
+| Q-17-05 | `manifest.json` 中 13-widelands/20-powder-toy/23-thrive `deep.ok=false`（essenceCount=0）是否影响证据等级 | 主进程/证据台账 | NEEDS-MASTER-RULING | →T-29。建议不影响证据等级（报告完整、ESSENCE 为空仅计数口径）；manifest 加表注说明即可 |
+| Q-17-06 | 旧稿「未核对」外部链接约 16 条本轮未联网复核 | 后续联网子进程 | DEFERRED | 按 §7.2 逐条升级；升级前保持「未核对」 |
+| Q-17-07 | `volumes.json` 04–07 仍 `dispatched`；`volumes/EXTRA_INDEX.md` 仅登记 05 与 8 篇 Note | 主进程/分册 owner | NEEDS-CHAPTER-FIX | 主进程更新 `volumes.json` 与 `volumes/EXTRA_INDEX.md` 登记（17 §3.2 已注「文件已落盘」） |
+| Q-17-08 | I-03 无 `verdict.md`、`IDEAS_REGISTRY.md` 仍 open | 主进程/IDEAS LAB | CLOSED-BY-R0 | **R0-DEC-04**：I-03 B 分阶段 adopted（P0/P1/P2，P3 后置）；主进程补记 `IDEAS_REGISTRY.md`/verdict；17 §3.4/§6.1.4 同步（r2-early V-18） |
+| Q-17-09 | `render-demo/results/` 与 `script-bench/results/` 为空、pixelfx 非蓝图层实测；17 不引用其数字 | 13/14/25 | CLOSED-BY-M | **台账同步（19:26）**：`evidence-ledger` v1.2 已登记 EV-P17…P35（含 render-demo/script-bench/pixelfx）；17 §2.4 更新「已登记、`[原型未迁移]`」并关项 |
+| Q-17-10 | 难度/精读指数为人工判读，是否需为排序/选型给权重 | 主进程 | DEFERRED | 维持只作阅读建议，不用于验收；如需另立口径写 27 |

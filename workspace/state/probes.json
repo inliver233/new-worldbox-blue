@@ -520,7 +520,8 @@
       "id": "prototype",
       "probe": "prototype_path_bench",
       "agent": "a526fc05707f91799",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:35:36.246Z"
     },
     {
       "id": "prototype",

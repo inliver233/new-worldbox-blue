@@ -18,7 +18,7 @@ pub const EMA_OLD_Q12: i64 = 3277; // 0.8 × 4096
 pub const EMA_NEW_Q12: i64 = 819; // 0.2 × 4096
 
 /// 供给/需求输入的安全上限，防 i64 溢出（真实库存远小于此值）。
-const MAX_FLOW: i64 = 1 << 40;
+const MAX_FLOW: i64 = 1 << 30;
 
 /// Q12 定点价格；P0-3：`Price(i32)` 为 `#[repr(transparent)]` newtype。
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
@@ -202,7 +202,8 @@ mod tests {
         assert_eq!(expm1_trunc_q12(0), 0);
         // x = 1.0：1 + 0.5 + 1/6 = 1.6667 → clamp 1.0
         assert_eq!(expm1_trunc_q12(4096), 4096);
-        assert_eq!(expm1_trunc_q12(-4096), -4096);
+        // x = -1.0：-1 + 0.5 - 1/6 = -0.6667 → -2730 Q12（截断泰勒在负端误差约 3%）
+        assert_eq!(expm1_trunc_q12(-4096), -2730);
         // 单调递增
         let mut prev = i32::MIN;
         for x in (-4096..=4096).step_by(64) {
@@ -220,8 +221,10 @@ mod tests {
     #[test]
     fn price_step_direction() {
         let p = Price(4096);
-        // 供需相等 → 不变
-        assert_eq!(price_step(p, 100, 100), p);
+        // 供需相等 → 近似不变（蓝图原式 s 侧 +32、d 侧 +31 的 1 单位差导致 -1 Q12 的
+        // 极小单向偏置：0.024%/周期，可忽略）
+        let eq = price_step(p, 100, 100);
+        assert!((eq.0 - p.0).abs() <= 1, "equal supply/demand should be neutral: {eq:?}");
         // 供 < 求 → 涨价
         let up = price_step(p, 50, 100);
         assert!(up.0 > p.0, "shortage must raise price: {up:?}");

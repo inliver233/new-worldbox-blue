@@ -123,7 +123,7 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 |---|---|---|---|---|
 | `C-01/D-01` | `shadow`（雨影） | `Vec<i8>`，1 B/格（1024²＝1 MiB） | 读档/编辑后由全图 `sweep` 一次重建（1024² 约 2–4 ms【推算】） | 不存档、不入哈希；04 编辑时用 `new−old` 差值，受影响线保留旧值至 `flush`；不得把雨影写进 `moist` 之外的每格字段 |
 | `C-01/D-02` | `river_flow` | **删除** | 由 `flow_dir` 等级＋`RiverClass`＋`gen_t` 现场计算/查表 | 04 不得再建 `WorldMap.river_flow`；需要时用派生查询接口 |
-| `C-01/D-03` | 有效温度/季节项 | 粗格 `ClimateGrid`＋`lapse` 查询 | 由 `ClimateGrid`、`elev` 与局部热源合成 | 不回写 `temp`（`temp` 只是基准温度） |
+| `C-01/D-03` | 有效温度/季节项 | 粗格 `ClimateGrid`＋`lapse` 查询 | 由 `ClimateGrid`、`elev` 与局部热源合成 | 不回写 `temp`（`temp` 只是基准温度）；**`lapse = 0.35` 为单源参数，写入 `worldgen.ron`（D-08r，§F-19）；轻物理+数据表群系为我方设计模型，非物理复现** |
 | `C-01/D-04` | `corner_elev`/`corner_mix` | 0（渲染查询派生） | 角点高程/混色现场计算 | 不落数组；10 章渲染层消费 |
 | `C-01/D-05` | `NPP`/承载力 | 粗格 `u16` 或每 4×4 格（256²×2 B≈128 KiB【引用 R-WG】） | 可由气候/土壤/植被重算 | 冷层/派生缓存；季节切换刷新 |
 | `C-01/D-06` | `territory.dist` | 每格 `u8`（仅领土块） | 由聚落位置 BFS/距离场重算 | 不入档；读档或聚落变化后重算 |
@@ -589,7 +589,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 ### 3.4 存档段 0–22 编号分配（C-03/SAVE-*）
 
 **相对草案 12 旧表的四处 R0 调整（解决 R1 任务书第 10 条“防止撞号”）**：① 旧段 17“随机状态”只余 `world_seed`（`salt` 计数器已删，C-09），并入段 5，腾出段 17 给 `mods`；② 旧段 10“预留额度表”与段 9“容器/保管”同为物品与预留，合并为段 9，腾出段 10 给 `chunks_state`；③ 旧段 19“全文 blake3”移为**文件尾 footer（不计段号）**，腾出段 19 给 `patches`；④ 新增段 20 `mod_data`、21 `narrative_log`、22 `external_inputs`；元素层作为段 18 的独立子区 `18C`（A-02），天气/灾害/信仰作为段 16 的独立子区（21 章），不另占段号。旧档迁移由段 1 的 `format_major/minor` + TOC 驱动。
-**v0.2 段号统一口径（主进程裁决）**：**段 0–22 为唯一权威**，其余章一律按本表引用。`jobs_ops` 归 **段 11**（含 `ops` 窗口：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序）；`edit_history` 归 **18D `edit_log`**；`weather_hazard`→**16C**、`faith_myth`→**16D**、`elem_layer`→**18C**；**BL-C-26 的段 23–28（`weather_hazard/faith_myth/elem_layer/ops_receipts/ecology/edit_history`）与 BL-C-23 的“独立段 26 `ops_receipts`”作废，按本表执行**。`ScheduledOp`（时间轮到期项）随 **16C** 入档。
+**v0.2 段号统一口径（主进程裁决）**：**段 0–22 为唯一权威**，其余章一律按本表引用。`jobs_ops` 归 **段 11**（含 `ops` 窗口：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序）；`edit_history` 归 **18D `edit_log`**；`weather_hazard`→**16C**、`faith_myth`→**16D**、`elem_layer`→**18C**；**BL-C-26 的段 23–28（`weather_hazard/faith_myth/elem_layer/ops_receipts/ecology/edit_history`）与 BL-C-23 的“独立段 26 `ops_receipts`”作废，按本表执行**。`ScheduledOp`（时间轮到期项）随 **16C** 入档。**18D 待裁子区**：`corpses`/`meals`/`detritus_pool`/`Ledger`（R0-OPEN-10；v0.3 未私定，R2 由 04/12 裁归 18D 或 16B 子区后回写本表）。
 
 | 编号 | 段 | 名称 | 内容/owner | 编码 | 入 `world_hash` | 入整档 `file_hash` |
 |---|---:|---|---|---|---|---|
@@ -611,7 +611,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/SAVE-15` | 15 | `transport` | 路线、船只、在途 `Transfer`、商队；owner 08/09 | 变长 | ✓ | 是 |
 | `C-03/SAVE-16` | 16 | `world_state` | 子区：16A 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；16B 聚落与经济（`Settlement/Market/GoodMap/库存`）；16C 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/ScheduledOp/PowerState`）；16D 信仰与神话（`FaithState/Modifiers/Relics/Ruins/DoomRun`）；16E 可选世界规则；owner 08/21 | 变长，分区 | ✓ | 是 |
 | `C-03/SAVE-17` | 17 | `mods` | 已启用 Mod pin（`ModId/version/content_hash/enabled`）、加载拓扑序、依赖图、SystemId 分配表（0x8000–0xFFFF）；未知/禁用 Mod 的 pin 保留；owner 23 | 变长 | 否（由段 4 `content_hash` 单独门禁；模拟相关状态在段 20 登记槽入哈希） | 是 |
-| `C-03/SAVE-18` | 18 | `terrain` | 子区：**18A** 热层 `ChunkHot` 16 KiB/块（分块按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）；**18C** 元素层 `ElemChunk` 稀疏（独立分区）；**18D** `gen_version`、`gen_t`、`edit_log`（撤销页/编辑账本）、`warm_alloc`；owner 03/04/19 | 变长，分块压缩 | ✓（18A/18B/18C 已分配部分＋`edit_log` 事实） | 是 |
+| `C-03/SAVE-18` | 18 | `terrain` | 子区：**18A** 热层 `ChunkHot` 16 KiB/块（分块按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）；**18C** 元素层 `ElemChunk` 稀疏（独立分区）；**18D** `gen_version`、`gen_t`、`edit_log`（撤销页/编辑账本）、`warm_alloc`；**18D 待裁子区**：`corpses`/`meals`/`detritus_pool`/`Ledger`（R0-OPEN-10）；owner 03/04/19 | 变长，分块压缩 | ✓（18A/18B/18C 已分配部分＋`edit_log` 事实） | 是 |
 | `C-03/SAVE-19` | 19 | `patches` | 已应用内容 patch 的来源/顺序/操作摘要/校验（`source_mod, patch_id, target_id, op_kind, content_hash`）；未知 patch 保留；不替代段 4 的最终 `content_hash`；owner 23 | 变长 | 否（最终数据由段 4 覆盖） | 是 |
 | `C-03/SAVE-20` | 20 | `mod_data` | `BTreeMap<ModId, ModData { schema_version: u32, state: BTreeMap<String, Vec<u8>> }>`；未知命名空间原样保留；owner 23 | 变长，分页 | 仅登记为“影响模拟”的键经注册槽进哈希；展示类不进 | 是 |
 | `C-03/SAVE-21` | 21 | `narrative_log` | `Vec<NarrativeRecord { id, task, tick, locale, text, cited_fact_ids, prompt_hash, model, source }>`；owner 24 | 变长，冷段 | **否**（但进整档校验，防读档后评语翻变） | 是 |

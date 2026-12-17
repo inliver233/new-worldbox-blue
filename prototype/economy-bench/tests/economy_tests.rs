@@ -323,4 +323,8 @@ fn shock_harvest_and_epidemic_recovers_and_conserves() {
     let r = run_shock(SEED);
     assert!(r.conservation_ok);
     assert!(r.lost_units > 0);
-    assert!(r.peak_ratio_permille > r.pre_ratio_permille + 500, "price mu
+    assert!(r.peak_ratio_permille > r.pre_ratio_permille + 500, "price must spike: pre={} peak={}", r.pre_ratio_permille, r.peak_ratio_permille);
+    assert!(r.stockout_cycles > 0, "epidemic+harvest should cause stockouts");
+    assert!(r.recovery_cycles >= 0, "price must recover within 500 cycles");
+    assert!((r.post_last50_ratio_permille - r.pre_ratio_permille).abs() <= 100, "post-shock price should return near pre-shock");
+}
