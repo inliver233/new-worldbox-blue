@@ -1,13 +1,13 @@
 [creature-interaction-lab] bench label=run1 node=v24.11.1 cpu=12th Gen Intel(R) Core(TM) i7-12700H cores=20 os=win32 10.0.26100
-content: mode=content species=101 rules_content=96 templates=8 files=170 bytes=513427 parse_failures=0 hash=b46c4bfd42edc1f6
-load.parse_ms (median of 5 runs): 92.588  [runs: 135.9, 92.59, 98.01, 82.85, 82.74]
-load.index_build_ms: 13.86
-relations_real (N=101): 30.933 ms; ordered_pairs=10100 unordered=5050 non_neutral_unordered=2304
-synth (synthetic=false): N=101 index_build_ms=0.001 relations_ms(median of 5)=16.271 [17.74, 16.819, 16.271, 11.856, 13.505] ordered_pairs=10100 unordered=5050 non_neutral_unordered=2304
-relations_synth: 3.2219 us per unordered pair; single deriveRelation(a,b): 1.1571 us (20000 iters)
-rules_real (N=101): 1000 queries -> 0.6316 us/query; candidates/query=6.2 matched/query=1.83 distinct_matched=78
-rules_synth (N=101): 1000 queries -> 0.224 us/query; candidates/query=6.03 after_subject/query=2.14 matched/query=1.81 distinct_matched=77
-rules_synth: 500 events/tick projection = 0.112 ms/tick (vs 20章 [设计估算] 0.35-0.7 ms/tick; content-schema 20k rules random query 44.6 us median)
-checks: total=6867 pass=6784 fail=83 (error=44 warn=39) hash=82fe60d6 ms=22.04
-foodweb: edges=131 cycles=0 max_level=4 ms=7.665
-memory: heap_used=54.5 MiB rss=188.1 MiB; wall=710 ms
+content: mode=content species=101 rules_content=96 templates=8 files=115 bytes=355427 parse_failures=0 hash=2f617e454efbe109
+load.parse_ms (median of 5 runs): 143.554  [runs: 217.08, 160.5, 143.55, 121.85, 113.53]
+load.index_build_ms: 35.146
+relations_real (N=101): 50.709 ms; ordered_pairs=10100 unordered=5050 non_neutral_unordered=1971
+synth (synthetic=false): N=101 index_build_ms=0.001 relations_ms(median of 5)=34.13 [39.141, 41.168, 23.777, 34.13, 20.496] ordered_pairs=10100 unordered=5050 non_neutral_unordered=1971
+relations_synth: 6.7585 us per unordered pair; single deriveRelation(a,b): 1.261 us (20000 iters)
+rules_real (N=101): 1000 queries -> 0.4555 us/query; candidates/query=6.2 matched/query=1.94 distinct_matched=82
+rules_synth (N=101): 1000 queries -> 0.5048 us/query; candidates/query=6.03 after_subject/query=2.21 matched/query=1.88 distinct_matched=81
+rules_synth: 500 events/tick projection = 0.2524 ms/tick (vs 20章 [设计估算] 0.35-0.7 ms/tick; content-schema 20k rules random query 44.6 us median)
+checks: total=6867 pass=6864 fail=3 (error=0 warn=3) hash=e88abc20 ms=65.499
+foodweb: edges=142 cycles=0 max_level=4 ms=8.996
+memory: heap_used=45.3 MiB rss=147.1 MiB; wall=1224 ms

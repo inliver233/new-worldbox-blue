@@ -1,22 +1,22 @@
 [creature-interaction-lab] 3-run median (results/run1..3.json)
 host: 12th Gen Intel(R) Core(TM) i7-12700H | cores=20 | mem=15.8 GiB | win32 10.0.26100 (x64) | node=v24.11.1
-content: mode=content species=101 rules_content=96 templates=8 files=170 bytes=513427 hash=b46c4bfd42edc1f6
+content: mode=content species=101 rules_content=96 templates=8 files=115 bytes=355427 hash=2f617e454efbe109
 note: 单进程 Node/V8；每次 run 独立进程（冷文件 IO）；load.parse_ms 为 5 次解析中位；机器有并发背景负载（见 per-run 波动）
-load_parse_ms                                 92.5884 ms       [92.588 / 91.403 / 116.036]
-index_build_ms                                  13.86 ms       [13.86 / 13.289 / 17.139]
-relations_real_ms                             29.0745 ms       [30.933 / 29.06 / 29.075]
-synth_index_build_ms                           0.0007 ms       [0.001 / 0 / 0.001]
-relations_synth_ms                            14.4435 ms       [16.271 / 12.534 / 14.443]
-relations_synth_us_per_unordered_pair          2.8601 us/pair  [3.222 / 2.482 / 2.86]
-derive_single_pair_us                          1.2389 us/pair  [1.157 / 1.239 / 1.249]
-rules_real_us_per_query                        0.6316 us/query [0.632 / 0.466 / 0.667]
-rules_synth_us_per_query                       0.3582 us/query [0.224 / 0.358 / 0.764]
-rules_synth_500events_ms_per_tick              0.1791 ms/tick  [0.112 / 0.179 / 0.382]
-checks_ms                                     29.1853 ms       [22.04 / 29.185 / 32.459]
-foodweb_ms                                     6.8371 ms       [7.665 / 2.699 / 6.837]
-heap_used_mb                                     54.8 MiB      [54.5 / 54.8 / 56]
-rss_mb                                          188.1 MiB      [188.1 / 186.9 / 188.4]
-wall_ms                                           710 ms       [710 / 695 / 819]
+load_parse_ms                                143.5544 ms       [143.554 / 174.161 / 122.617]
+index_build_ms                                24.9395 ms       [35.146 / 24.94 / 23.263]
+relations_real_ms                              58.158 ms       [50.709 / 60.443 / 58.158]
+synth_index_build_ms                           0.0005 ms       [0.001 / 0 / 0]
+relations_synth_ms                            24.4049 ms       [34.13 / 24.058 / 24.405]
+relations_synth_us_per_unordered_pair          4.8327 us/pair  [6.759 / 4.764 / 4.833]
+derive_single_pair_us                          2.0842 us/pair  [1.261 / 2.25 / 2.084]
+rules_real_us_per_query                        0.4867 us/query [0.456 / 0.632 / 0.487]
+rules_synth_us_per_query                       0.5048 us/query [0.505 / 0.539 / 0.478]
+rules_synth_500events_ms_per_tick              0.2524 ms/tick  [0.252 / 0.269 / 0.239]
+checks_ms                                     49.1294 ms       [65.499 / 49.129 / 45.196]
+foodweb_ms                                     8.9957 ms       [8.996 / 10.063 / 8.222]
+heap_used_mb                                     43.9 MiB      [45.3 / 43.9 / 43.8]
+rss_mb                                          147.2 MiB      [147.1 / 147.2 / 147.7]
+wall_ms                                          1224 ms       [1224 / 1244 / 1016]
 
-invariants: content_hash_same=true checks_hash_same=true checks=6784/6867 pass (fail=83)
-relations_synth: N=101 synthetic=false unordered=5050 non_neutral=2304 ordered=10100
+invariants: content_hash_same=true checks_hash_same=true checks=6864/6867 pass (fail=3)
+relations_synth: N=101 synthetic=false unordered=5050 non_neutral=1971 ordered=10100

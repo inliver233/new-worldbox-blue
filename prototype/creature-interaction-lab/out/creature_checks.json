@@ -3,625 +3,33 @@
  "content": {
   "mode": "content",
   "roots": [
-   "E:\\新worldbox项目调查\\game-worktrees\\i6-content\\content",
    "E:\\新worldbox项目调查\\game-worktrees\\content-batch2\\content"
   ],
-  "content_hash": "b46c4bfd42edc1f64226d37e752372d03da52e73fdb173460dd08691a2df14f1",
+  "content_hash": "2f617e454efbe109f71247978933ea948d444b0c1be3875321ec3702986e6811",
   "species": 101,
   "rules_content": 96,
   "rules_templates": 8,
-  "lineage": 41,
+  "lineage": 101,
   "goods": 16,
   "parse_failures": []
  },
  "summary": {
   "total": 6867,
-  "pass": 6784,
-  "fail": 83,
-  "errorFail": 44,
-  "warnFail": 39,
+  "pass": 6864,
+  "fail": 3,
+  "errorFail": 0,
+  "warnFail": 3,
   "byScope": {
    "creature": 5050,
    "rule": 1760,
    "global": 57
   },
   "failByKind": {
-   "creature:prey_of.consistent": 31,
-   "creature:myth.lod3_state_table": 14,
-   "creature:diet.predator_has_prey": 10,
-   "rule:applicability.static": 8,
-   "creature:brain.valid": 6,
-   "creature:reproduce.herd_min": 2,
-   "creature:locomotion.valid": 1,
    "global:registry.tags_used": 1,
-   "global:lineage.covers_creatures": 1,
-   "global:rules.templates_referenced": 1,
-   "global:rules.dead_none": 1,
-   "global:creature.drops_bones_registered": 1,
-   "global:creature.myth_aura_registered": 1,
-   "global:creature.base_state_registered": 1,
-   "global:relations.diet_prey_of_consistent": 1,
    "global:relations.explicit_channel": 1,
-   "global:relations.tag_semantics": 1,
    "global:foodweb.isolated_none": 1
   },
   "fails": [
-   {
-    "id": "C-0070",
-    "scope": "creature",
-    "subject": "hare",
-    "kind": "reproduce.herd_min",
-    "severity": "error",
-    "reason": "herd_min=2 group_size=1,1"
-   },
-   {
-    "id": "C-0470",
-    "scope": "creature",
-    "subject": "jerboa",
-    "kind": "reproduce.herd_min",
-    "severity": "error",
-    "reason": "herd_min=2 group_size=1,1"
-   },
-   {
-    "id": "C-0783",
-    "scope": "creature",
-    "subject": "fish",
-    "kind": "brain.valid",
-    "severity": "warn",
-    "reason": "model=Utility think=16 base_state=swim"
-   },
-   {
-    "id": "C-0833",
-    "scope": "creature",
-    "subject": "salmon",
-    "kind": "brain.valid",
-    "severity": "warn",
-    "reason": "model=Utility think=14 base_state=swim"
-   },
-   {
-    "id": "C-0933",
-    "scope": "creature",
-    "subject": "turtle",
-    "kind": "brain.valid",
-    "severity": "warn",
-    "reason": "model=Utility think=24 base_state=swim"
-   },
-   {
-    "id": "C-1235",
-    "scope": "creature",
-    "subject": "clam",
-    "kind": "locomotion.valid",
-    "severity": "warn",
-    "reason": "no-movement"
-   },
-   {
-    "id": "C-1377",
-    "scope": "creature",
-    "subject": "bat",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"Plant\",\"value\":\"insects\"}]"
-   },
-   {
-    "id": "C-1433",
-    "scope": "creature",
-    "subject": "blindfish",
-    "kind": "brain.valid",
-    "severity": "warn",
-    "reason": "model=Utility think=20 base_state=swim"
-   },
-   {
-    "id": "C-1533",
-    "scope": "creature",
-    "subject": "swallow",
-    "kind": "brain.valid",
-    "severity": "warn",
-    "reason": "model=Utility think=10 base_state=soar"
-   },
-   {
-    "id": "C-1633",
-    "scope": "creature",
-    "subject": "gull",
-    "kind": "brain.valid",
-    "severity": "warn",
-    "reason": "model=Utility think=12 base_state=soar"
-   },
-   {
-    "id": "C-2429",
-    "scope": "creature",
-    "subject": "piranha",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-fish.prey_of; missing-in-shrimp.prey_of"
-   },
-   {
-    "id": "C-2529",
-    "scope": "creature",
-    "subject": "tiger",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-deer.prey_of; missing-in-boar.prey_of; missing-in-bison.prey_of"
-   },
-   {
-    "id": "C-2579",
-    "scope": "creature",
-    "subject": "owl",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-hare.prey_of; missing-in-vole.prey_of; missing-in-bat.prey_of"
-   },
-   {
-    "id": "C-2629",
-    "scope": "creature",
-    "subject": "spider",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-vole.prey_of; missing-in-swallow.prey_of"
-   },
-   {
-    "id": "C-2729",
-    "scope": "creature",
-    "subject": "griffin",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-sheep.prey_of; missing-in-ibex.prey_of"
-   },
-   {
-    "id": "C-2779",
-    "scope": "creature",
-    "subject": "hydra",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-fish.prey_of; missing-in-deer.prey_of; missing-in-sheep.prey_of; missing-in-person.prey_of"
-   },
-   {
-    "id": "C-2929",
-    "scope": "creature",
-    "subject": "kitsune",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-hare.prey_of"
-   },
-   {
-    "id": "C-2979",
-    "scope": "creature",
-    "subject": "basilisk",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-hare.prey_of; missing-in-deer.prey_of"
-   },
-   {
-    "id": "C-3027",
-    "scope": "creature",
-    "subject": "skeleton",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-3079",
-    "scope": "creature",
-    "subject": "zombie",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of"
-   },
-   {
-    "id": "C-3129",
-    "scope": "creature",
-    "subject": "ghoul",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of"
-   },
-   {
-    "id": "C-3177",
-    "scope": "creature",
-    "subject": "wraith",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-3229",
-    "scope": "creature",
-    "subject": "vampire",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of"
-   },
-   {
-    "id": "C-3279",
-    "scope": "creature",
-    "subject": "lich",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of"
-   },
-   {
-    "id": "C-3295",
-    "scope": "creature",
-    "subject": "lich",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-3327",
-    "scope": "creature",
-    "subject": "fire_elemental",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"Plant\",\"value\":\"wood\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-3377",
-    "scope": "creature",
-    "subject": "water_elemental",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Blood\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-3427",
-    "scope": "creature",
-    "subject": "earth_elemental",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Detritus\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-3477",
-    "scope": "creature",
-    "subject": "air_elemental",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-3527",
-    "scope": "creature",
-    "subject": "ice_elemental",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-3629",
-    "scope": "creature",
-    "subject": "whale",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-shrimp.prey_of"
-   },
-   {
-    "id": "C-3679",
-    "scope": "creature",
-    "subject": "cave_worm",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-ibex.prey_of"
-   },
-   {
-    "id": "C-3779",
-    "scope": "creature",
-    "subject": "megalodon",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-shark.prey_of; missing-in-turtle.prey_of"
-   },
-   {
-    "id": "C-3829",
-    "scope": "creature",
-    "subject": "blue_dragon",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-fish.prey_of; missing-in-sheep.prey_of; missing-in-person.prey_of"
-   },
-   {
-    "id": "C-3845",
-    "scope": "creature",
-    "subject": "blue_dragon",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-3879",
-    "scope": "creature",
-    "subject": "ice_dragon",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-reindeer.prey_of; missing-in-sheep.prey_of; missing-in-bear.prey_of; missing-in-person.prey_of"
-   },
-   {
-    "id": "C-3895",
-    "scope": "creature",
-    "subject": "ice_dragon",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-3929",
-    "scope": "creature",
-    "subject": "black_dragon",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of; missing-in-sheep.prey_of; missing-in-boar.prey_of"
-   },
-   {
-    "id": "C-3945",
-    "scope": "creature",
-    "subject": "black_dragon",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-3979",
-    "scope": "creature",
-    "subject": "wyvern",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-sheep.prey_of; missing-in-deer.prey_of; missing-in-person.prey_of"
-   },
-   {
-    "id": "C-4029",
-    "scope": "creature",
-    "subject": "leviathan",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-shark.prey_of; missing-in-fish.prey_of"
-   },
-   {
-    "id": "C-4045",
-    "scope": "creature",
-    "subject": "leviathan",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4079",
-    "scope": "creature",
-    "subject": "sea_serpent",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-fish.prey_of; missing-in-octopus.prey_of; missing-in-person.prey_of"
-   },
-   {
-    "id": "C-4095",
-    "scope": "creature",
-    "subject": "sea_serpent",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4127",
-    "scope": "creature",
-    "subject": "phoenix",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Fruit\"},{\"kind\":\"Plant\",\"value\":\"wood\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-4145",
-    "scope": "creature",
-    "subject": "phoenix",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4195",
-    "scope": "creature",
-    "subject": "mountain_spirit",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4245",
-    "scope": "creature",
-    "subject": "river_god",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4295",
-    "scope": "creature",
-    "subject": "sea_god",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4345",
-    "scope": "creature",
-    "subject": "solar_avatar",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4395",
-    "scope": "creature",
-    "subject": "forest_mother",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4427",
-    "scope": "creature",
-    "subject": "imp",
-    "kind": "diet.predator_has_prey",
-    "severity": "error",
-    "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Carrion\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]"
-   },
-   {
-    "id": "C-4479",
-    "scope": "creature",
-    "subject": "hellhound",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-deer.prey_of; missing-in-sheep.prey_of"
-   },
-   {
-    "id": "C-4529",
-    "scope": "creature",
-    "subject": "fiend",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of"
-   },
-   {
-    "id": "C-4579",
-    "scope": "creature",
-    "subject": "balrog",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of"
-   },
-   {
-    "id": "C-4595",
-    "scope": "creature",
-    "subject": "balrog",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4629",
-    "scope": "creature",
-    "subject": "demon_lord",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of"
-   },
-   {
-    "id": "C-4645",
-    "scope": "creature",
-    "subject": "demon_lord",
-    "kind": "myth.lod3_state_table",
-    "severity": "warn",
-    "reason": "state_table=null aura=null"
-   },
-   {
-    "id": "C-4679",
-    "scope": "creature",
-    "subject": "elf",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-deer.prey_of"
-   },
-   {
-    "id": "C-4729",
-    "scope": "creature",
-    "subject": "dwarf",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-boar.prey_of"
-   },
-   {
-    "id": "C-4779",
-    "scope": "creature",
-    "subject": "orc",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-deer.prey_of; missing-in-boar.prey_of"
-   },
-   {
-    "id": "C-4829",
-    "scope": "creature",
-    "subject": "goblin",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-hare.prey_of"
-   },
-   {
-    "id": "C-4929",
-    "scope": "creature",
-    "subject": "mimic",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of; missing-in-hare.prey_of"
-   },
-   {
-    "id": "C-4979",
-    "scope": "creature",
-    "subject": "sandworm",
-    "kind": "prey_of.consistent",
-    "severity": "error",
-    "reason": "missing-in-person.prey_of; missing-in-sheep.prey_of"
-   },
-   {
-    "id": "C-5450",
-    "scope": "rule",
-    "subject": "r16_parent_protect",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]"
-   },
-   {
-    "id": "C-5501",
-    "scope": "rule",
-    "subject": "r19_nest_guard",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]"
-   },
-   {
-    "id": "C-5535",
-    "scope": "rule",
-    "subject": "r21_pack_rally",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
-   },
-   {
-    "id": "C-5637",
-    "scope": "rule",
-    "subject": "r27_territory_howl",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[territorial,pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
-   },
-   {
-    "id": "C-5756",
-    "scope": "rule",
-    "subject": "r34_alpha_hunt",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
-   },
-   {
-    "id": "C-6062",
-    "scope": "rule",
-    "subject": "r52_cleaner_fish",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[cleaner_fish] notTags=[] biomes=[] mythic=null immune=[]"
-   },
-   {
-    "id": "C-6079",
-    "scope": "rule",
-    "subject": "r53_parasite_attach",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]"
-   },
-   {
-    "id": "C-6096",
-    "scope": "rule",
-    "subject": "r54_parasite_drain",
-    "kind": "applicability.static",
-    "severity": "warn",
-    "reason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]"
-   },
    {
     "id": "C-6821",
     "scope": "global",
@@ -629,62 +37,6 @@
     "kind": "registry.tags_used",
     "severity": "warn",
     "reason": "孤儿 tag: frozen,optional_disabled"
-   },
-   {
-    "id": "C-6824",
-    "scope": "global",
-    "subject": "global",
-    "kind": "lineage.covers_creatures",
-    "severity": "warn",
-    "reason": "missing=60（goat,hedgehog,squirrel,moose,panda,bee,locust,piranha,anchovy,tiger,owl,spider…） extra="
-   },
-   {
-    "id": "C-6827",
-    "scope": "global",
-    "subject": "global",
-    "kind": "rules.templates_referenced",
-    "severity": "warn",
-    "reason": "未被引用: tpl_herd,tpl_combat,tpl_fire,tpl_symbio（README 注明保留给 batch2 派生）"
-   },
-   {
-    "id": "C-6831",
-    "scope": "global",
-    "subject": "global",
-    "kind": "rules.dead_none",
-    "severity": "warn",
-    "reason": "dead: r16_parent_protect,r19_nest_guard,r21_pack_rally,r27_territory_howl,r34_alpha_hunt,r52_cleaner_fish,r53_parasite_attach,r54_parasite_drain"
-   },
-   {
-    "id": "C-6841",
-    "scope": "global",
-    "subject": "global",
-    "kind": "creature.drops_bones_registered",
-    "severity": "warn",
-    "reason": "registry.items 无 \"bones\"（goods=grain,flour,bread,meat,fish,hide,wood,plank,stone,ore,ingot,tool,weapon,cloth,coin,luxury）；drops.bones 为标量计数（65 个物种 >0）"
-   },
-   {
-    "id": "C-6845",
-    "scope": "global",
-    "subject": "global",
-    "kind": "creature.myth_aura_registered",
-    "severity": "warn",
-    "reason": "aura 值: dread_aura,abyss_aura,quake_step,storm_aura,tide_aura,carrion_aura；registry keys=tags,biomes,damage_types,status_effects,traits,events,items,weather,intents,state_tables,states,zones,targets,forage,event_kinds"
-   },
-   {
-    "id": "C-6848",
-    "scope": "global",
-    "subject": "global",
-    "kind": "creature.base_state_registered",
-    "severity": "warn",
-    "reason": "fish:swim,salmon:swim,turtle:swim,blindfish:swim,swallow:soar,gull:soar"
-   },
-   {
-    "id": "C-6849",
-    "scope": "global",
-    "subject": "global",
-    "kind": "relations.diet_prey_of_consistent",
-    "severity": "error",
-    "reason": "diet_without_prey_of:piranha:piranha 吃 fish，但 fish.prey_of 不含 piranha | diet_without_prey_of:piranha:piranha 吃 shrimp，但 shrimp.prey_of 不含 piranha | diet_without_prey_of:tiger:tiger 吃 deer，但 deer.prey_of 不含 tiger | diet_without_prey_of:tiger:tiger 吃 boar，但 boar.prey_of 不含 tiger | diet_without_prey_of:tiger:tiger 吃 bison，但 bison.prey_of 不含 tiger | diet_without_prey_of:owl:owl 吃 hare，但 hare.prey_of 不含 owl | diet_without_prey_of:owl:owl 吃 vole，但 vole.prey_of 不含 owl | diet_without_prey_of:owl:owl 吃 bat，但 bat.prey_of 不含 owl | diet_without_prey_of:spider:spider 吃 vole，但 vole.prey_of 不含 spider | diet_without_prey_of:spider:spider 吃 swallow，但 swallow.prey_of 不含 spider | diet_without_prey_of:griffin:griffin 吃 sheep，但 sheep.prey_of 不含 griffin | diet_without_prey_of:griffin:griffin 吃 ibex，但 ibex.prey_of 不含 griffin | diet_without_prey_of:hydra:hydra 吃 fish，但 fish.prey_of 不含 hydra | diet_without_prey_of:hydra:hydra 吃 deer，但 deer.prey_of 不含 hydra | diet_without_prey_of:hydra:hydra 吃 sheep，但 sheep.prey_of 不含 hydra | diet_without_prey_of:hydra:hydra 吃 person，但 person.prey_of 不含 hydra | diet_without_prey_of:kitsune:kitsune 吃 hare，但 hare.prey_of 不含 kitsune | diet_without_prey_of:basilisk:basilisk 吃 hare，但 hare.prey_of 不含 basilisk | diet_without_prey_of:basilisk:basilisk 吃 deer，但 deer.prey_of 不含 basilisk | diet_without_prey_of:zombie:zombie 吃 person，但 person.prey_of 不含 zombie | diet_without_prey_of:ghoul:ghoul 吃 person，但 person.prey_of 不含 ghoul | diet_without_prey_of:vampire:vampire 吃 person，但 person.prey_of 不含 vampire | diet_without_prey_of:lich:lich 吃 person，但 person.prey_of 不含 lich | diet_without_prey_of:whale:whale 吃 shrimp，但 shrimp.prey_of 不含 whale | diet_without_prey_of:cave_worm:cave_worm 吃 ibex，但 ibex.prey_of 不含 cave_worm | diet_without_prey_of:megalodon:megalodon 吃 shark，但 shark.prey_of 不含 megalodon | diet_without_prey_of:megalodon:megalodon 吃 turtle，但 turtle.prey_of 不含 megalodon | diet_without_prey_of:blue_dragon:blue_dragon 吃 fish，但 fish.prey_of 不含 blue_dragon | diet_without_prey_of:blue_dragon:blue_dragon 吃 sheep，但 sheep.prey_of 不含 blue_dragon | diet_without_prey_of:blue_dragon:blue_dragon 吃 person，但 person.prey_of 不含 blue_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 reindeer，但 reindeer.prey_of 不含 ice_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 sheep，但 sheep.prey_of 不含 ice_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 bear，但 bear.prey_of 不含 ice_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 person，但 person.prey_of 不含 ice_dragon | diet_without_prey_of:black_dragon:black_dragon 吃 person，但 person.prey_of 不含 black_dragon | diet_without_prey_of:black_dragon:black_dragon 吃 sheep，但 sheep.prey_of 不含 black_dragon | diet_without_prey_of:black_dragon:black_dragon 吃 boar，但 boar.prey_of 不含 black_dragon | diet_without_prey_of:wyvern:wyvern 吃 sheep，但 sheep.prey_of 不含 wyvern | diet_without_prey_of:wyvern:wyvern 吃 deer，但 deer.prey_of 不含 wyvern | diet_without_prey_of:wyvern:wyvern 吃 person，但 person.prey_of 不含 wyvern | diet_without_prey_of:leviathan:leviathan 吃 shark，但 shark.prey_of 不含 leviathan | diet_without_prey_of:leviathan:leviathan 吃 fish，但 fish.prey_of 不含 leviathan | diet_without_prey_of:sea_serpent:sea_serpent 吃 fish，但 fish.prey_of 不含 sea_serpent | diet_without_prey_of:sea_serpent:sea_serpent 吃 octopus，但 octopus.prey_of 不含 sea_serpent | diet_without_prey_of:sea_serpent:sea_serpent 吃 person，但 person.prey_of 不含 sea_serpent | diet_without_prey_of:hellhound:hellhound 吃 deer，但 deer.prey_of 不含 hellhound | diet_without_prey_of:hellhound:hellhound 吃 sheep，但 sheep.prey_of 不含 hellhound | diet_without_prey_of:fiend:fiend 吃 person，但 person.prey_of 不含 fiend | diet_without_prey_of:balrog:balrog 吃 person，但 person.prey_of 不含 balrog | diet_without_prey_of:demon_lord:demon_lord 吃 person，但 person.prey_of 不含 demon_lord | diet_without_prey_of:elf:elf 吃 deer，但 deer.prey_of 不含 elf | diet_without_prey_of:dwarf:dwarf 吃 boar，但 boar.prey_of 不含 dwarf | diet_without_prey_of:orc:orc 吃 deer，但 deer.prey_of 不含 orc | diet_without_prey_of:orc:orc 吃 boar，但 boar.prey_of 不含 orc | diet_without_prey_of:goblin:goblin 吃 hare，但 hare.prey_of 不含 goblin | diet_without_prey_of:mimic:mimic 吃 person，但 person.prey_of 不含 mimic | diet_without_prey_of:mimic:mimic 吃 hare，但 hare.prey_of 不含 mimic | diet_without_prey_of:sandworm:sandworm 吃 person，但 person.prey_of 不含 sandworm | diet_without_prey_of:sandworm:sandworm 吃 sheep，但 sheep.prey_of 不含 sandworm"
    },
    {
     "id": "C-6850",
@@ -695,20 +47,12 @@
     "reason": "当前内容包 CreatureDef 无显式 relations 字段（0 条显式行）；关系全部由 diet/prey_of/tags/规则条件推导。20 章 §4.2「relations 只写例外与加强、显式优先、推导与显式不一致 → error」暂无可校验对象。"
    },
    {
-    "id": "C-6852",
-    "scope": "global",
-    "subject": "global",
-    "kind": "relations.tag_semantics",
-    "severity": "warn",
-    "reason": "79 条：leader_field_vs_tag=58,prey_and_predator_tag=5,predator_no_prey=10,prey_tag_no_predator=4,large_prey_unused=2"
-   },
-   {
     "id": "C-6859",
     "scope": "global",
     "subject": "global",
     "kind": "foodweb.isolated_none",
     "severity": "warn",
-    "reason": "isolatedInWeb: vulture,hedgehog,squirrel,moose,panda,bee,locust,unicorn,treant,fairy,skeleton,wraith,fire_elemental,water_elemental,earth_elemental,air_elemental,ice_elemental,mammoth,giant_ape,phoenix,mountain_spirit,river_god,sea_god,solar_avatar,forest_mother,imp,merfolk,glowmoth"
+    "reason": "isolatedInWeb: bee,unicorn,treant,fairy,skeleton,wraith,fire_elemental,water_elemental,earth_elemental,ice_elemental,mammoth,giant_ape,phoenix,mountain_spirit,river_god,sea_god,solar_avatar,forest_mother"
    }
   ]
  },
@@ -1068,7 +412,7 @@
    "scope": "creature",
    "subject": "deer",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -1409,8 +753,8 @@
    "subject": "hare",
    "kind": "reproduce.herd_min",
    "assertion": "herd_min ≤ social.group_size[1]",
-   "pass": false,
-   "reason": "herd_min=2 group_size=1,1",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -1568,7 +912,7 @@
    "scope": "creature",
    "subject": "hare",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -2068,7 +1412,7 @@
    "scope": "creature",
    "subject": "sheep",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -2568,7 +1912,7 @@
    "scope": "creature",
    "subject": "boar",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -3068,7 +2412,7 @@
    "scope": "creature",
    "subject": "ibex",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -3568,7 +2912,7 @@
    "scope": "creature",
    "subject": "bison",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -4068,7 +3412,7 @@
    "scope": "creature",
    "subject": "reindeer",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -4568,7 +3912,7 @@
    "scope": "creature",
    "subject": "marmot",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -5068,7 +4412,7 @@
    "scope": "creature",
    "subject": "vole",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -5409,8 +4753,8 @@
    "subject": "jerboa",
    "kind": "reproduce.herd_min",
    "assertion": "herd_min ≤ social.group_size[1]",
-   "pass": false,
-   "reason": "herd_min=2 group_size=1,1",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -5568,7 +4912,7 @@
    "scope": "creature",
    "subject": "jerboa",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -6068,7 +5412,7 @@
    "scope": "creature",
    "subject": "wolf",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -6568,7 +5912,7 @@
    "scope": "creature",
    "subject": "bear",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -7068,7 +6412,7 @@
    "scope": "creature",
    "subject": "lynx",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -7568,7 +6912,7 @@
    "scope": "creature",
    "subject": "fennec",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -8068,7 +7412,7 @@
    "scope": "creature",
    "subject": "croc",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -8539,8 +7883,8 @@
    "subject": "fish",
    "kind": "brain.valid",
    "assertion": "brain: model ∈ BrainModel、think_period ≥1、base_state ∈ registry.states ∪ intents",
-   "pass": false,
-   "reason": "model=Utility think=16 base_state=swim",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -8568,7 +7912,7 @@
    "scope": "creature",
    "subject": "fish",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -9039,8 +8383,8 @@
    "subject": "salmon",
    "kind": "brain.valid",
    "assertion": "brain: model ∈ BrainModel、think_period ≥1、base_state ∈ registry.states ∪ intents",
-   "pass": false,
-   "reason": "model=Utility think=14 base_state=swim",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -9068,7 +8412,7 @@
    "scope": "creature",
    "subject": "salmon",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -9568,7 +8912,7 @@
    "scope": "creature",
    "subject": "shark",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -10039,8 +9383,8 @@
    "subject": "turtle",
    "kind": "brain.valid",
    "assertion": "brain: model ∈ BrainModel、think_period ≥1、base_state ∈ registry.states ∪ intents",
-   "pass": false,
-   "reason": "model=Utility think=24 base_state=swim",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -10068,7 +9412,7 @@
    "scope": "creature",
    "subject": "turtle",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -10568,7 +9912,7 @@
    "scope": "creature",
    "subject": "shrimp",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -11068,7 +10412,7 @@
    "scope": "creature",
    "subject": "crab",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -11568,7 +10912,7 @@
    "scope": "creature",
    "subject": "eel",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -12068,7 +11412,7 @@
    "scope": "creature",
    "subject": "heron",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -12568,7 +11912,7 @@
    "scope": "creature",
    "subject": "urchin",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -13059,8 +12403,8 @@
    "subject": "clam",
    "kind": "locomotion.valid",
    "assertion": "locomotion: layers ⊆ TraversalLayer、至少一种移动速度>0、fly>0 ⇒ 含 Air/Sky 层",
-   "pass": false,
-   "reason": "no-movement",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -13068,7 +12412,7 @@
    "scope": "creature",
    "subject": "clam",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -13568,7 +12912,7 @@
    "scope": "creature",
    "subject": "octopus",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -14068,7 +13412,7 @@
    "scope": "creature",
    "subject": "moray",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -14479,8 +13823,8 @@
    "subject": "bat",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"Plant\",\"value\":\"insects\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -14568,7 +13912,7 @@
    "scope": "creature",
    "subject": "bat",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -15039,8 +14383,8 @@
    "subject": "blindfish",
    "kind": "brain.valid",
    "assertion": "brain: model ∈ BrainModel、think_period ≥1、base_state ∈ registry.states ∪ intents",
-   "pass": false,
-   "reason": "model=Utility think=20 base_state=swim",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -15068,7 +14412,7 @@
    "scope": "creature",
    "subject": "blindfish",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -15568,7 +14912,7 @@
    "scope": "creature",
    "subject": "salamander",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -16039,8 +15383,8 @@
    "subject": "swallow",
    "kind": "brain.valid",
    "assertion": "brain: model ∈ BrainModel、think_period ≥1、base_state ∈ registry.states ∪ intents",
-   "pass": false,
-   "reason": "model=Utility think=10 base_state=soar",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -16068,7 +15412,7 @@
    "scope": "creature",
    "subject": "swallow",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -16568,7 +15912,7 @@
    "scope": "creature",
    "subject": "eagle",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -17039,8 +16383,8 @@
    "subject": "gull",
    "kind": "brain.valid",
    "assertion": "brain: model ∈ BrainModel、think_period ≥1、base_state ∈ registry.states ∪ intents",
-   "pass": false,
-   "reason": "model=Utility think=12 base_state=soar",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -17068,7 +16412,7 @@
    "scope": "creature",
    "subject": "gull",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -17568,7 +16912,7 @@
    "scope": "creature",
    "subject": "falcon",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -18068,7 +17412,7 @@
    "scope": "creature",
    "subject": "dragon",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -18568,7 +17912,7 @@
    "scope": "creature",
    "subject": "kraken",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -19068,7 +18412,7 @@
    "scope": "creature",
    "subject": "cyclops",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -19568,7 +18912,7 @@
    "scope": "creature",
    "subject": "roc",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -20068,7 +19412,7 @@
    "scope": "creature",
    "subject": "jiao",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -20568,7 +19912,7 @@
    "scope": "creature",
    "subject": "vulture",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -21068,7 +20412,7 @@
    "scope": "creature",
    "subject": "person",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -21568,7 +20912,7 @@
    "scope": "creature",
    "subject": "goat",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -22068,7 +21412,7 @@
    "scope": "creature",
    "subject": "hedgehog",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -22568,7 +21912,7 @@
    "scope": "creature",
    "subject": "squirrel",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -23068,7 +22412,7 @@
    "scope": "creature",
    "subject": "moose",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -23568,7 +22912,7 @@
    "scope": "creature",
    "subject": "panda",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -24068,7 +23412,7 @@
    "scope": "creature",
    "subject": "bee",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -24568,7 +23912,7 @@
    "scope": "creature",
    "subject": "locust",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -24999,8 +24343,8 @@
    "subject": "piranha",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-fish.prey_of; missing-in-shrimp.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -25068,7 +24412,7 @@
    "scope": "creature",
    "subject": "piranha",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -25568,7 +24912,7 @@
    "scope": "creature",
    "subject": "anchovy",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -25999,8 +25343,8 @@
    "subject": "tiger",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-deer.prey_of; missing-in-boar.prey_of; missing-in-bison.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -26068,7 +25412,7 @@
    "scope": "creature",
    "subject": "tiger",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -26499,8 +25843,8 @@
    "subject": "owl",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-hare.prey_of; missing-in-vole.prey_of; missing-in-bat.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -26568,7 +25912,7 @@
    "scope": "creature",
    "subject": "owl",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -26999,8 +26343,8 @@
    "subject": "spider",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-vole.prey_of; missing-in-swallow.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -27068,7 +26412,7 @@
    "scope": "creature",
    "subject": "spider",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -27568,7 +26912,7 @@
    "scope": "creature",
    "subject": "unicorn",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -27999,8 +27343,8 @@
    "subject": "griffin",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-sheep.prey_of; missing-in-ibex.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -28068,7 +27412,7 @@
    "scope": "creature",
    "subject": "griffin",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -28499,8 +27843,8 @@
    "subject": "hydra",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-fish.prey_of; missing-in-deer.prey_of; missing-in-sheep.prey_of; missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -28568,7 +27912,7 @@
    "scope": "creature",
    "subject": "hydra",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -29068,7 +28412,7 @@
    "scope": "creature",
    "subject": "treant",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -29568,7 +28912,7 @@
    "scope": "creature",
    "subject": "fairy",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -29999,8 +29343,8 @@
    "subject": "kitsune",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-hare.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -30068,7 +29412,7 @@
    "scope": "creature",
    "subject": "kitsune",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -30499,8 +29843,8 @@
    "subject": "basilisk",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-hare.prey_of; missing-in-deer.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -30568,7 +29912,7 @@
    "scope": "creature",
    "subject": "basilisk",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -30979,8 +30323,8 @@
    "subject": "skeleton",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -31068,7 +30412,7 @@
    "scope": "creature",
    "subject": "skeleton",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -31499,8 +30843,8 @@
    "subject": "zombie",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -31568,7 +30912,7 @@
    "scope": "creature",
    "subject": "zombie",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -31999,8 +31343,8 @@
    "subject": "ghoul",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -32068,7 +31412,7 @@
    "scope": "creature",
    "subject": "ghoul",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -32479,8 +31823,8 @@
    "subject": "wraith",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -32568,7 +31912,7 @@
    "scope": "creature",
    "subject": "wraith",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -32999,8 +32343,8 @@
    "subject": "vampire",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -33068,7 +32412,7 @@
    "scope": "creature",
    "subject": "vampire",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -33499,8 +32843,8 @@
    "subject": "lich",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -33568,7 +32912,7 @@
    "scope": "creature",
    "subject": "lich",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -33659,8 +33003,8 @@
    "subject": "lich",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -33979,8 +33323,8 @@
    "subject": "fire_elemental",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"Plant\",\"value\":\"wood\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -34068,7 +33412,7 @@
    "scope": "creature",
    "subject": "fire_elemental",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -34479,8 +33823,8 @@
    "subject": "water_elemental",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Blood\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -34568,7 +33912,7 @@
    "scope": "creature",
    "subject": "water_elemental",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -34979,8 +34323,8 @@
    "subject": "earth_elemental",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Detritus\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -35068,7 +34412,7 @@
    "scope": "creature",
    "subject": "earth_elemental",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -35479,8 +34823,8 @@
    "subject": "air_elemental",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -35568,7 +34912,7 @@
    "scope": "creature",
    "subject": "air_elemental",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -35979,8 +35323,8 @@
    "subject": "ice_elemental",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -36068,7 +35412,7 @@
    "scope": "creature",
    "subject": "ice_elemental",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -36568,7 +35912,7 @@
    "scope": "creature",
    "subject": "mammoth",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -36999,8 +36343,8 @@
    "subject": "whale",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-shrimp.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -37068,7 +36412,7 @@
    "scope": "creature",
    "subject": "whale",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -37499,8 +36843,8 @@
    "subject": "cave_worm",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-ibex.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -37568,7 +36912,7 @@
    "scope": "creature",
    "subject": "cave_worm",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -38068,7 +37412,7 @@
    "scope": "creature",
    "subject": "giant_ape",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -38499,8 +37843,8 @@
    "subject": "megalodon",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-shark.prey_of; missing-in-turtle.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -38568,7 +37912,7 @@
    "scope": "creature",
    "subject": "megalodon",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -38999,8 +38343,8 @@
    "subject": "blue_dragon",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-fish.prey_of; missing-in-sheep.prey_of; missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -39068,7 +38412,7 @@
    "scope": "creature",
    "subject": "blue_dragon",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -39159,8 +38503,8 @@
    "subject": "blue_dragon",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -39499,8 +38843,8 @@
    "subject": "ice_dragon",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-reindeer.prey_of; missing-in-sheep.prey_of; missing-in-bear.prey_of; missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -39568,7 +38912,7 @@
    "scope": "creature",
    "subject": "ice_dragon",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -39659,8 +39003,8 @@
    "subject": "ice_dragon",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -39999,8 +39343,8 @@
    "subject": "black_dragon",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of; missing-in-sheep.prey_of; missing-in-boar.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -40068,7 +39412,7 @@
    "scope": "creature",
    "subject": "black_dragon",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -40159,8 +39503,8 @@
    "subject": "black_dragon",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -40499,8 +39843,8 @@
    "subject": "wyvern",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-sheep.prey_of; missing-in-deer.prey_of; missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -40568,7 +39912,7 @@
    "scope": "creature",
    "subject": "wyvern",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -40999,8 +40343,8 @@
    "subject": "leviathan",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-shark.prey_of; missing-in-fish.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -41068,7 +40412,7 @@
    "scope": "creature",
    "subject": "leviathan",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -41159,8 +40503,8 @@
    "subject": "leviathan",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -41499,8 +40843,8 @@
    "subject": "sea_serpent",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-fish.prey_of; missing-in-octopus.prey_of; missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -41568,7 +40912,7 @@
    "scope": "creature",
    "subject": "sea_serpent",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -41659,8 +41003,8 @@
    "subject": "sea_serpent",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -41979,8 +41323,8 @@
    "subject": "phoenix",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Fruit\"},{\"kind\":\"Plant\",\"value\":\"wood\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -42068,7 +41412,7 @@
    "scope": "creature",
    "subject": "phoenix",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -42159,8 +41503,8 @@
    "subject": "phoenix",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -42568,7 +41912,7 @@
    "scope": "creature",
    "subject": "mountain_spirit",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -42659,8 +42003,8 @@
    "subject": "mountain_spirit",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -43068,7 +42412,7 @@
    "scope": "creature",
    "subject": "river_god",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -43159,8 +42503,8 @@
    "subject": "river_god",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -43568,7 +42912,7 @@
    "scope": "creature",
    "subject": "sea_god",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -43659,8 +43003,8 @@
    "subject": "sea_god",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -44068,7 +43412,7 @@
    "scope": "creature",
    "subject": "solar_avatar",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -44159,8 +43503,8 @@
    "subject": "solar_avatar",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -44568,7 +43912,7 @@
    "scope": "creature",
    "subject": "forest_mother",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -44659,8 +44003,8 @@
    "subject": "forest_mother",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -44979,8 +44323,8 @@
    "subject": "imp",
    "kind": "diet.predator_has_prey",
    "assertion": "掠食者（tag predator/carnivore）必有猎物 Prey",
-   "pass": false,
-   "reason": "predator/carnivore 但 diet 无 Prey: [{\"kind\":\"unit\",\"value\":\"Carrion\"},{\"kind\":\"unit\",\"value\":\"Mana\"}]",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -45068,7 +44412,7 @@
    "scope": "creature",
    "subject": "imp",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -45499,8 +44843,8 @@
    "subject": "hellhound",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-deer.prey_of; missing-in-sheep.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -45568,7 +44912,7 @@
    "scope": "creature",
    "subject": "hellhound",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -45999,8 +45343,8 @@
    "subject": "fiend",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -46068,7 +45412,7 @@
    "scope": "creature",
    "subject": "fiend",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -46499,8 +45843,8 @@
    "subject": "balrog",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -46568,7 +45912,7 @@
    "scope": "creature",
    "subject": "balrog",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -46659,8 +46003,8 @@
    "subject": "balrog",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -46999,8 +46343,8 @@
    "subject": "demon_lord",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -47068,7 +46412,7 @@
    "scope": "creature",
    "subject": "demon_lord",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -47159,8 +46503,8 @@
    "subject": "demon_lord",
    "kind": "myth.lod3_state_table",
    "assertion": "LOD3 神话（myth_tier≥3）带 state_table（20 章 LOD3 状态机 sm_*）与 aura",
-   "pass": false,
-   "reason": "state_table=null aura=null",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -47499,8 +46843,8 @@
    "subject": "elf",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-deer.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -47568,7 +46912,7 @@
    "scope": "creature",
    "subject": "elf",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -47999,8 +47343,8 @@
    "subject": "dwarf",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-boar.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -48068,7 +47412,7 @@
    "scope": "creature",
    "subject": "dwarf",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -48499,8 +47843,8 @@
    "subject": "orc",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-deer.prey_of; missing-in-boar.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -48568,7 +47912,7 @@
    "scope": "creature",
    "subject": "orc",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -48999,8 +48343,8 @@
    "subject": "goblin",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-hare.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -49068,7 +48412,7 @@
    "scope": "creature",
    "subject": "goblin",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -49568,7 +48912,7 @@
    "scope": "creature",
    "subject": "merfolk",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -49999,8 +49343,8 @@
    "subject": "mimic",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of; missing-in-hare.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -50068,7 +49412,7 @@
    "scope": "creature",
    "subject": "mimic",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -50499,8 +49843,8 @@
    "subject": "sandworm",
    "kind": "prey_of.consistent",
    "assertion": "prey_of 与 diet 互推一致（双向）",
-   "pass": false,
-   "reason": "missing-in-person.prey_of; missing-in-sheep.prey_of",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -50568,7 +49912,7 @@
    "scope": "creature",
    "subject": "sandworm",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -51068,7 +50412,7 @@
    "scope": "creature",
    "subject": "glowmoth",
    "kind": "social.valid",
-   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0",
+   "assertion": "social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0",
    "pass": true,
    "reason": "",
    "severity": "error"
@@ -55209,8 +54553,8 @@
    "subject": "r16_parent_protect",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -55719,8 +55063,8 @@
    "subject": "r19_nest_guard",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -56059,8 +55403,8 @@
    "subject": "r21_pack_rally",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -57079,8 +56423,8 @@
    "subject": "r27_territory_howl",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[territorial,pack,leader] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -58269,8 +57613,8 @@
    "subject": "r34_alpha_hunt",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -61329,8 +60673,8 @@
    "subject": "r52_cleaner_fish",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[cleaner_fish] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -61499,8 +60843,8 @@
    "subject": "r53_parasite_attach",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -61669,8 +61013,8 @@
    "subject": "r54_parasite_drain",
    "kind": "applicability.static",
    "assertion": "静态适用性：当前内容包中至少 1 个物种可满足 subject/target 的 tag/生境/神话/免疫约束（非死规则）",
-   "pass": false,
-   "reason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -68848,10 +68192,10 @@
    "scope": "global",
    "subject": "global",
    "kind": "count.lineage",
-   "assertion": "谱系条目 == manifest.counts.lineage (41)；并入批次 60 物种的谱系尚未落盘",
+   "assertion": "谱系条目 == manifest.counts.lineage (101)",
    "pass": true,
    "reason": "",
-   "severity": "warn"
+   "severity": "error"
   },
   {
    "id": "C-6815",
@@ -68949,8 +68293,8 @@
    "subject": "global",
    "kind": "lineage.covers_creatures",
    "assertion": "谱系覆盖全部物种且无多余条目",
-   "pass": false,
-   "reason": "missing=60（goat,hedgehog,squirrel,moose,panda,bee,locust,piranha,anchovy,tiger,owl,spider…） extra=",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -68979,8 +68323,8 @@
    "subject": "global",
    "kind": "rules.templates_referenced",
    "assertion": "8 条模板规则均被至少 1 条 Derived 规则引用（无未用模板）",
-   "pass": false,
-   "reason": "未被引用: tpl_herd,tpl_combat,tpl_fire,tpl_symbio（README 注明保留给 batch2 派生）",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -69019,8 +68363,8 @@
    "subject": "global",
    "kind": "rules.dead_none",
    "assertion": "无静态死规则（subject/target 约束在当前内容包可满足）",
-   "pass": false,
-   "reason": "dead: r16_parent_protect,r19_nest_guard,r21_pack_rally,r27_territory_howl,r34_alpha_hunt,r52_cleaner_fish,r53_parasite_attach,r54_parasite_drain",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -69119,8 +68463,8 @@
    "subject": "global",
    "kind": "creature.drops_bones_registered",
    "assertion": "drops.bones 作为可掉落资源在 registry.items/goods 中有登记项",
-   "pass": false,
-   "reason": "registry.items 无 \"bones\"（goods=grain,flour,bread,meat,fish,hide,wood,plank,stone,ore,ingot,tool,weapon,cloth,coin,luxury）；drops.bones 为标量计数（65 个物种 >0）",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -69159,8 +68503,8 @@
    "subject": "global",
    "kind": "creature.myth_aura_registered",
    "assertion": "myth.aura 在 registry 有登记（registry 无 auras 表 → 缺口）",
-   "pass": false,
-   "reason": "aura 值: dread_aura,abyss_aura,quake_step,storm_aura,tide_aura,carrion_aura；registry keys=tags,biomes,damage_types,status_effects,traits,events,items,weather,intents,state_tables,states,zones,targets,forage,event_kinds",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -69189,8 +68533,8 @@
    "subject": "global",
    "kind": "creature.base_state_registered",
    "assertion": "brain.base_state ∈ registry.states ∪ registry.intents",
-   "pass": false,
-   "reason": "fish:swim,salmon:swim,turtle:swim,blindfish:swim,swallow:soar,gull:soar",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -69199,8 +68543,8 @@
    "subject": "global",
    "kind": "relations.diet_prey_of_consistent",
    "assertion": "diet ⇔ prey_of 互推一致（无冲突）",
-   "pass": false,
-   "reason": "diet_without_prey_of:piranha:piranha 吃 fish，但 fish.prey_of 不含 piranha | diet_without_prey_of:piranha:piranha 吃 shrimp，但 shrimp.prey_of 不含 piranha | diet_without_prey_of:tiger:tiger 吃 deer，但 deer.prey_of 不含 tiger | diet_without_prey_of:tiger:tiger 吃 boar，但 boar.prey_of 不含 tiger | diet_without_prey_of:tiger:tiger 吃 bison，但 bison.prey_of 不含 tiger | diet_without_prey_of:owl:owl 吃 hare，但 hare.prey_of 不含 owl | diet_without_prey_of:owl:owl 吃 vole，但 vole.prey_of 不含 owl | diet_without_prey_of:owl:owl 吃 bat，但 bat.prey_of 不含 owl | diet_without_prey_of:spider:spider 吃 vole，但 vole.prey_of 不含 spider | diet_without_prey_of:spider:spider 吃 swallow，但 swallow.prey_of 不含 spider | diet_without_prey_of:griffin:griffin 吃 sheep，但 sheep.prey_of 不含 griffin | diet_without_prey_of:griffin:griffin 吃 ibex，但 ibex.prey_of 不含 griffin | diet_without_prey_of:hydra:hydra 吃 fish，但 fish.prey_of 不含 hydra | diet_without_prey_of:hydra:hydra 吃 deer，但 deer.prey_of 不含 hydra | diet_without_prey_of:hydra:hydra 吃 sheep，但 sheep.prey_of 不含 hydra | diet_without_prey_of:hydra:hydra 吃 person，但 person.prey_of 不含 hydra | diet_without_prey_of:kitsune:kitsune 吃 hare，但 hare.prey_of 不含 kitsune | diet_without_prey_of:basilisk:basilisk 吃 hare，但 hare.prey_of 不含 basilisk | diet_without_prey_of:basilisk:basilisk 吃 deer，但 deer.prey_of 不含 basilisk | diet_without_prey_of:zombie:zombie 吃 person，但 person.prey_of 不含 zombie | diet_without_prey_of:ghoul:ghoul 吃 person，但 person.prey_of 不含 ghoul | diet_without_prey_of:vampire:vampire 吃 person，但 person.prey_of 不含 vampire | diet_without_prey_of:lich:lich 吃 person，但 person.prey_of 不含 lich | diet_without_prey_of:whale:whale 吃 shrimp，但 shrimp.prey_of 不含 whale | diet_without_prey_of:cave_worm:cave_worm 吃 ibex，但 ibex.prey_of 不含 cave_worm | diet_without_prey_of:megalodon:megalodon 吃 shark，但 shark.prey_of 不含 megalodon | diet_without_prey_of:megalodon:megalodon 吃 turtle，但 turtle.prey_of 不含 megalodon | diet_without_prey_of:blue_dragon:blue_dragon 吃 fish，但 fish.prey_of 不含 blue_dragon | diet_without_prey_of:blue_dragon:blue_dragon 吃 sheep，但 sheep.prey_of 不含 blue_dragon | diet_without_prey_of:blue_dragon:blue_dragon 吃 person，但 person.prey_of 不含 blue_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 reindeer，但 reindeer.prey_of 不含 ice_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 sheep，但 sheep.prey_of 不含 ice_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 bear，但 bear.prey_of 不含 ice_dragon | diet_without_prey_of:ice_dragon:ice_dragon 吃 person，但 person.prey_of 不含 ice_dragon | diet_without_prey_of:black_dragon:black_dragon 吃 person，但 person.prey_of 不含 black_dragon | diet_without_prey_of:black_dragon:black_dragon 吃 sheep，但 sheep.prey_of 不含 black_dragon | diet_without_prey_of:black_dragon:black_dragon 吃 boar，但 boar.prey_of 不含 black_dragon | diet_without_prey_of:wyvern:wyvern 吃 sheep，但 sheep.prey_of 不含 wyvern | diet_without_prey_of:wyvern:wyvern 吃 deer，但 deer.prey_of 不含 wyvern | diet_without_prey_of:wyvern:wyvern 吃 person，但 person.prey_of 不含 wyvern | diet_without_prey_of:leviathan:leviathan 吃 shark，但 shark.prey_of 不含 leviathan | diet_without_prey_of:leviathan:leviathan 吃 fish，但 fish.prey_of 不含 leviathan | diet_without_prey_of:sea_serpent:sea_serpent 吃 fish，但 fish.prey_of 不含 sea_serpent | diet_without_prey_of:sea_serpent:sea_serpent 吃 octopus，但 octopus.prey_of 不含 sea_serpent | diet_without_prey_of:sea_serpent:sea_serpent 吃 person，但 person.prey_of 不含 sea_serpent | diet_without_prey_of:hellhound:hellhound 吃 deer，但 deer.prey_of 不含 hellhound | diet_without_prey_of:hellhound:hellhound 吃 sheep，但 sheep.prey_of 不含 hellhound | diet_without_prey_of:fiend:fiend 吃 person，但 person.prey_of 不含 fiend | diet_without_prey_of:balrog:balrog 吃 person，但 person.prey_of 不含 balrog | diet_without_prey_of:demon_lord:demon_lord 吃 person，但 person.prey_of 不含 demon_lord | diet_without_prey_of:elf:elf 吃 deer，但 deer.prey_of 不含 elf | diet_without_prey_of:dwarf:dwarf 吃 boar，但 boar.prey_of 不含 dwarf | diet_without_prey_of:orc:orc 吃 deer，但 deer.prey_of 不含 orc | diet_without_prey_of:orc:orc 吃 boar，但 boar.prey_of 不含 orc | diet_without_prey_of:goblin:goblin 吃 hare，但 hare.prey_of 不含 goblin | diet_without_prey_of:mimic:mimic 吃 person，但 person.prey_of 不含 mimic | diet_without_prey_of:mimic:mimic 吃 hare，但 hare.prey_of 不含 mimic | diet_without_prey_of:sandworm:sandworm 吃 person，但 person.prey_of 不含 sandworm | diet_without_prey_of:sandworm:sandworm 吃 sheep，但 sheep.prey_of 不含 sandworm",
+   "pass": true,
+   "reason": "",
    "severity": "error"
   },
   {
@@ -69229,8 +68573,8 @@
    "subject": "global",
    "kind": "relations.tag_semantics",
    "assertion": "规则依赖的 tag 语义与数据一致（prey 必有天敌、predator 必有猎物、large_prey 被吃、leader 字段↔tag）",
-   "pass": false,
-   "reason": "79 条：leader_field_vs_tag=58,prey_and_predator_tag=5,predator_no_prey=10,prey_tag_no_predator=4,large_prey_unused=2",
+   "pass": true,
+   "reason": "",
    "severity": "warn"
   },
   {
@@ -69300,7 +68644,7 @@
    "kind": "foodweb.isolated_none",
    "assertion": "食物网中无孤立物种（既无猎物也无天敌）",
    "pass": false,
-   "reason": "isolatedInWeb: vulture,hedgehog,squirrel,moose,panda,bee,locust,unicorn,treant,fairy,skeleton,wraith,fire_elemental,water_elemental,earth_elemental,air_elemental,ice_elemental,mammoth,giant_ape,phoenix,mountain_spirit,river_god,sea_god,solar_avatar,forest_mother,imp,merfolk,glowmoth",
+   "reason": "isolatedInWeb: bee,unicorn,treant,fairy,skeleton,wraith,fire_elemental,water_elemental,earth_elemental,ice_elemental,mammoth,giant_ape,phoenix,mountain_spirit,river_god,sea_god,solar_avatar,forest_mother",
    "severity": "warn"
   },
   {

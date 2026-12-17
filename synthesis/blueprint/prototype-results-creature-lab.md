@@ -228,3 +228,66 @@ node tools/run.mjs --root ../../synthesis/blueprint/data --out out/_sample   # �
 - 作者侧：`check_ron_balance.mjs` OK、`check_batch2.mjs` OK、`check_content.mjs` **OK**（本分支补 `auras` 字段/引用校验与 lineage 期望 101）、`recompute_prey_of.mjs --check` OK（101 species / 142 edges / 0 mismatches / 0 cycles）。
 - 原型（合并态）：`total=6867 pass=6763 fail=104 (error=101 warn=3)`。101 error 全部为 `creature:social.valid`（对端 Q12 整数 `social` vs 原型 `[0,1]` 断言）；其余 3 warn 与 §9.4 相同；关系/食物网统计与 §9.1 修复后一致（predation 142 / symbiosis 57 / parasitism 6 / conflicts 0 / dead rules 0 / isolated 18）。
 - 结论：**数据修复本身（小数 Social 基线）83 → 3（error 0）**；合并后 `wb_data` 101/101 解析零错，但原型需对 `social` 三字段做 Q12 归一（或主进程裁决 `wb_data` `Social` 改 `Q12`），见 §9.5。
+
+## 10. Q12 对齐复跑（prototype-creature-lab-q12，2026-12-17）
+
+> 任务：`prototype-creature-lab-q12`。触发：`content-batch2-fix` 把 `content/creatures/**` 的 `Social` 三字段改为 **Q12 原始整数**（`round(x*4096)`，schema i32，0..=4096）；合并态（`feat/content-batch2@3652d11`，worktree `E:/新worldbox项目调查/game-worktrees/content-batch2`，只读）下原型旧断言 `social.* ∈ [0,1]` 对 101 物种报 `creature:social.valid` error。状态戳：`[原型实测·开发机]`（i7-12700H / 20T / 15.8 GiB / Win11 10.0.26100 / Node v24.11.1，单进程 V8，**有并发后台负载**；`[原型未迁移]`）。未改 game 仓/worktree 任何文件。
+> 复跑命令：`cd prototype/creature-interaction-lab && node tools/run.mjs > out/run_log.txt`；`node tools/bench.mjs --label run1..3 --json results/runN.json > results/runN.txt` + `node tools/median.mjs > results/median.txt`；`node --test tests/*.test.mjs > results/tests.txt`。
+
+### 10.1 断言前后对比
+
+| 指标 | §9.6 合并态（修复前，Q12 整数 vs 旧断言） | §10 Q12 对齐复跑 | 更早 §3 基线（e691d3c） |
+|---|---:|---:|---:|
+| total / pass / fail | 6867 / 6763 / **104** | 6867 / 6864 / **3** | 6867 / 6784 / 83 |
+| error / warn | **101 / 3** | **0 / 3** | 44 / 39 |
+| `creature:social.valid` 失败 | 101（对 Q12 整数按小数 `[0,1]` 判） | **0** | 0（当时为小数） |
+| `relations.conflicts` | 0 | **0** | 138（6 类） |
+| 静态死规则 | 0 | **0** | 8 |
+| 解析失败 | 0 | **0** | 0 |
+| 内容根 | `content-fix-lab` 合并态单根 | `content-batch2` 合并态单根（`feat/content-batch2@3652d11`） | i6-content + content-batch2 双根 |
+| 文件 / 字节 | 115 / 355,427 | 115 / 355,427 | 170 / 513,427 |
+| `content_hash` | — | `2f617e454efbe109…` | `b46c4bfd42edc1f6…` |
+| `checks_hash` | — | `e88abc20`（3 次 bench 一致） | `82fe60d6` |
+| 捕食边 / 环 / 最大营养级 / 食物网孤立 | 142 / 0 / 4 / 18 | 142 / 0 / 4 / 18 | 131 / 0 / 4 / 28 |
+| 关系稀疏（无序非中立） | 1971 / 5050（39.0%） | 1971 / 5050（39.0%） | 2304 / 5050（45.6%） |
+| pairKinds | pred 142 · comp 559 · symb 57 · para 6 · fear 1304 · terr 59 · dom 48 | 同左 | pred 131 · comp 538 · symb 30 · para 0 · fear 1691 · terr 59 · dom 48 |
+
+- 基线 104 fail − 101 `social.valid` = 3 warn，与 §9.4 完全相同；**目标 0 error 达成**，无伪造通过（未被抑制的失败如实留在 `out/creature_checks.json.summary.fails`）。
+- 孤立点：`noPredator=63`、`noPrey=45`、`noHostile=0`、`completelyIsolated=0`、`noAnimalPrey=45`、`emptyDiet=0`；营养级分布 1:45 / 2:29 / 3:25 / 4:2；LOD0=13 ≤ 15。
+
+### 10.2 原型改动（只动 `prototype/creature-interaction-lab/`）
+
+- **`tools/lib/loader.mjs`**：
+  - `social.{cohesion,separation,alignment}` 按 **Q12 原始整数**读取并保留为 `cohesion_q12/separation_q12/alignment_q12`，同时归一化 `cohesion/separation/alignment = raw / 4096.0`（`Q12_SCALE=4096`，`q12ToUnit` 导出）；`deer`: raw 1229/1843/819 → 0.300048828125/0.449951171875/0.199951171875。
+  - 默认内容根：若 `content-batch2/content` 同时含 `creatures/batch1` 与 `creatures/batch2`（合并态完整包 101 物种），作为唯一 root；否则退回旧逻辑（i6-content 主根 + batch2 并入 + game/content + 样例）。**原因**：合并后 content-batch2 已含 101 个 Q12 物种，旧双根会让 i6-content 的 41 个旧小数 batch1 按 id 先占位，混出 99 error + 9 warn 的混合包（108 fail，已验证并弃用）。
+- **`tools/lib/checks.mjs`**：新增导出 `evalSocial(so)`；`social.valid`（仍为 creature 50 条之一，kind 不变）断言改为：`group ∈ GroupKind`、`group_size lo≤hi`、三字段为 **整数 `raw∈[0,4096]`**（`value=raw/4096 ∈ [0,1]`；负数/越界/非整数/小数/NaN 均 error，reason 带 `raw=[] value=[]`）、`fear_range ≥ 0`。其余断言（rule/global/其它 creature 断言）未改。
+- **`tests/`**：`content.test.mjs` 12→14（新增 social Q12 归一化与全量区间测试；冲突断言按合并态 0 冲突；根断言兼容合并态单根）；`checks.test.mjs` 6→7（新增 `evalSocial` 边界用例：0/4096 接受，-1/4097/4096.5/0.3/NaN/坏 group/group_size/fear_range 拒绝；死规则断言按合并态 0 条）；`outputs.test.mjs`/`ron.test.mjs` 不变。**35/35 通过**（约 8.9 s，`results/tests.txt`）。
+- **`README.md`**：同步 Q12 字段单位/格式说明、内容根优先级、断言语义、结果/性能/测试/产物数字（§0/§2/§3/§4/§5/§6/§7/§8/§9/§10）。
+
+### 10.3 残余 warn 清单（3 条，均为 global warn，非数据 error）
+
+| # | 断言 | 原因 | 处置建议 |
+|---|---|---|---|
+| 1 | `global:registry.tags_used` | 孤儿 tag `frozen`（`biomes.ron` 冰群系）与 `optional_disabled`（`powers.ron` nuclear）；原型只扫 creature/rule/goods/tame | 原型计 biomes/powers tags 为“已用”；不可删 registry（wb_data E-TAG） |
+| 2 | `global:relations.explicit_channel` | `CreatureDef` 无显式 `relations` 字段（20 章 §4.2 无载体，0 条显式行） | 蓝图/schema 裁决：增设可选 `relations` 或 20 章明确 V1 全推导 |
+| 3 | `global:foodweb.isolated_none` | 18 个非捕食链物种（`bee, unicorn, treant, fairy, skeleton, wraith, fire/water/earth/ice_elemental, mammoth, giant_ape, phoenix, mountain_spirit, river_god, sea_god, solar_avatar, forest_mother`）以 Mana/非动物资源为食或稀有/神性 | 20 章「tag 目标食物网」口径或 batch3 显式化；不硬造捕食边 |
+
+### 10.4 性能变化（3 次中位，`results/median.{txt,json}`；同轮有并发后台负载）
+
+| 指标 | §3 基线（170 文件） | §10（115 文件） | 说明 |
+|---|---:|---:|---|
+| load_parse_ms | 92.6 | 143.6 [143.6/174.2/122.6] | 文件少 32%（170→115）但并发负载更重，parse 偏高，勿跨轮对比 |
+| index_build_ms | 13.9 | 24.9 [35.1/24.9/23.3] | 同上 |
+| relations_synth_ms（N=101） | 14.4 | 24.4 [34.1/24.1/24.4] | 4.83 µs/无序对（原 2.86） |
+| derive_single_pair_us | 1.24 | 2.08 [1.26/2.25/2.08] | 噪声主导 |
+| rules_synth_us_per_query | 0.358 | 0.505 [0.505/0.539/0.478] | 候选 6.03/查询、命中 1.88 |
+| → 500 events/tick | 0.179 ms | 0.252 ms | 仍低于 20 章 `[设计估算]` 0.35–0.7 ms/tick（口径不同，仅下界） |
+| checks_ms（6867 条） | 29.2 | 49.1 [65.5/49.1/45.2] | 并发负载 + social Q12 额外整数/范围检查 |
+| foodweb_ms | 6.8 | 9.0 [9.0/10.1/8.2] | 同上 |
+| heap / rss | 54.8 / 188.1 MiB | **43.9 / 147.2 MiB** | 单根 115 文件（省去重复解析 41 物种+104 规则）内存下降 |
+| wall_ms | 710 | 1224 [1224/1244/1016] | 并发负载 |
+
+- 复测建议：空闲机重跑 `bench.mjs` 3 次以分离负载噪声；`load_parse` 更公平的口径是单根 115 文件与旧双根 170 文件文件数不同，不可当性能回归。
+- 确定性：`content_hash=2f617e454efbe109f71247978933ea948d444b0c1be3875321ec3702986e6811`、`checks_hash=e88abc20` 3 次 bench 一致；`run.mjs` 两次输出逐字节一致（`outputs.test.mjs` 通过）。
+- 交叉核对（与 §9.6 一致）：关系 142 捕食边 / 1971 无序非中立 / pairKinds pred 142 · comp 559 · symb 57 · para 6 · fear 1304 · terr 59 · dom 48；0 冲突、0 死规则、0 error。`out/` 产物同步刷新（`creature_checks.json` 6867 条、`relation_matrix.tsv` 106 行 × 102 列、`foodweb.md`、`relations.json`、`index_stats.json`、`summary.json`、`run_log.txt`）；`results/` 刷新 `run1..3.{txt,json}`、`median.{txt,json}`、`tests.txt`。
+- 遗留/待验证：`sample-fallback` 的 `creatures.sample.ron` 仍为旧小数 social（仅路径回归，`social.valid` 会报 error，属预期；如需样例也归零可改样例为 Q12 或样例专用豁免）；`wb_data` Rust 侧对 Q12 边界的 golden 对拍未做（`[待验证]`）。

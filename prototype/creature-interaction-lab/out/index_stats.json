@@ -2,10 +2,9 @@
  "content": {
   "mode": "content",
   "roots": [
-   "E:\\新worldbox项目调查\\game-worktrees\\i6-content\\content",
    "E:\\新worldbox项目调查\\game-worktrees\\content-batch2\\content"
   ],
-  "content_hash": "b46c4bfd42edc1f64226d37e752372d03da52e73fdb173460dd08691a2df14f1"
+  "content_hash": "2f617e454efbe109f71247978933ea948d444b0c1be3875321ec3702986e6811"
  },
  "stats": {
   "species": {
@@ -22,15 +21,15 @@
     "Browser": 2
    },
    "byLod": {
-    "Individual": 53,
+    "Individual": 52,
     "Hero": 21,
-    "Herd": 14,
+    "Herd": 15,
     "Stat": 13
    },
    "lodIndex": {
     "0": 13,
-    "1": 14,
-    "2": 53,
+    "1": 15,
+    "2": 52,
     "3": 21
    },
    "byGroup": {
@@ -84,10 +83,12 @@
     "4": 5
    },
    "tagFrequency": {
-    "predator": 44,
-    "prey": 31,
-    "carnivore": 30,
+    "parent": 67,
+    "leader": 58,
+    "predator": 37,
     "mammal": 30,
+    "carnivore": 29,
+    "prey": 26,
     "flying": 25,
     "mythic": 25,
     "apex": 21,
@@ -116,6 +117,7 @@
     "venomous": 7,
     "amphibious": 6,
     "dragon": 6,
+    "host": 6,
     "sapient": 6,
     "tribe": 6,
     "undead": 6,
@@ -133,26 +135,28 @@
     "water": 4,
     "insect": 3,
     "insectivore": 3,
-    "large_prey": 3,
     "crustacean": 2,
     "disease": 2,
     "earth": 2,
     "ice": 2,
+    "large_prey": 2,
     "lightning": 2,
     "mollusk": 2,
     "plant_like": 2,
     "air": 1,
     "amphibian": 1,
+    "cleaner_fish": 1,
     "craft": 1,
     "echinoderm": 1,
     "freshwater": 1,
     "kraken": 1,
+    "parasite": 1,
     "volcanic": 1,
     "wetland": 1
    },
    "habitatFrequency": {
     "mountain": 34,
-    "forest": 28,
+    "forest": 29,
     "badlands": 26,
     "swamp": 25,
     "alpine": 21,
@@ -180,11 +184,11 @@
    "dietResourceFrequency": {
     "unit:Mana": 22,
     "Prey:person": 17,
-    "Prey:sheep": 14,
+    "Prey:sheep": 15,
+    "Prey:fish": 14,
     "unit:Fruit": 14,
     "Plant:grass": 13,
     "Prey:deer": 13,
-    "Prey:fish": 13,
     "Plant:roots": 9,
     "Prey:boar": 9,
     "Prey:hare": 9,
@@ -207,17 +211,19 @@
     "Prey:eel": 3,
     "Prey:ibex": 3,
     "Prey:shark": 3,
+    "Prey:swallow": 3,
     "Prey:turtle": 3,
     "unit:Fish": 3,
     "Plant:lichen": 2,
     "Prey:bear": 2,
+    "Prey:clam": 2,
     "Prey:crab": 2,
+    "Prey:glowmoth": 2,
     "Prey:jerboa": 2,
     "Prey:marmot": 2,
     "Prey:octopus": 2,
     "Prey:reindeer": 2,
     "Prey:salmon": 2,
-    "Prey:swallow": 2,
     "Prey:whale": 2,
     "unit:Blood": 2,
     "Plant:berries": 1,
@@ -225,15 +231,19 @@
     "Prey:anchovy": 1,
     "Prey:bison": 1,
     "Prey:blindfish": 1,
-    "Prey:clam": 1,
     "Prey:croc": 1,
     "Prey:gull": 1,
+    "Prey:hedgehog": 1,
+    "Prey:locust": 1,
     "Prey:megalodon": 1,
+    "Prey:moose": 1,
+    "Prey:panda": 1,
+    "Prey:squirrel": 1,
     "Prey:urchin": 1,
     "Prey:wolf": 1
    },
    "dietKindCounts": {
-    "Prey": 131,
+    "Prey": 142,
     "Plant": 66,
     "unit:Mana": 22,
     "unit:Fruit": 14,
@@ -244,8 +254,8 @@
     "unit:Fish": 3,
     "unit:Blood": 2
    },
-   "predatorsWithPrey": 38,
-   "predatorsTotal": 48,
+   "predatorsWithPrey": 41,
+   "predatorsTotal": 41,
    "withTame": 15,
    "withMyth": 24,
    "withMigration": 4,
@@ -253,7 +263,7 @@
    "withVariants": 62,
    "withStages": 65,
    "socialLeaderTrue": 58,
-   "tagLeader": 0,
+   "tagLeader": 58,
    "artFieldPresent": 0
   },
   "rules": {
@@ -341,8 +351,8 @@
     "GiveBelief": 1
    },
    "bySource": {
-    "Handwritten": 86,
-    "Derived": 9,
+    "Handwritten": 82,
+    "Derived": 13,
     "Template": 8,
     "Variant": 1
    },
@@ -435,16 +445,7 @@
     "min": 0,
     "max": 200
    },
-   "deadInCurrentPack": [
-    "r16_parent_protect",
-    "r19_nest_guard",
-    "r21_pack_rally",
-    "r27_territory_howl",
-    "r34_alpha_hunt",
-    "r52_cleaner_fish",
-    "r53_parasite_attach",
-    "r54_parasite_drain"
-   ],
+   "deadInCurrentPack": [],
    "templateDead": []
   },
   "symbols": {
@@ -455,15 +456,16 @@
     "status_effects": 39,
     "traits": 25,
     "events": 43,
-    "items": 54,
+    "items": 55,
     "weather": 13,
     "intents": 25,
-    "state_tables": 6,
-    "states": 15,
+    "state_tables": 23,
+    "states": 17,
     "zones": 6,
     "targets": 5,
     "forage": 14,
-    "event_kinds": 3
+    "event_kinds": 3,
+    "auras": 10
    },
    "goodsCount": 16,
    "missingByKind": {
@@ -653,22 +655,22 @@
    "deadReason": null
   },
   "r01_pursue": {
-   "subjects": 30,
+   "subjects": 29,
    "targets": 101,
    "hasTargetConstraint": false,
    "dead": false,
    "deadReason": null
   },
   "r02_prey_flee": {
-   "subjects": 31,
-   "targets": 44,
+   "subjects": 26,
+   "targets": 37,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
   },
   "r03_pack_hunt_large": {
    "subjects": 2,
-   "targets": 3,
+   "targets": 2,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
@@ -688,35 +690,35 @@
    "deadReason": null
   },
   "r06_desperate_stand": {
-   "subjects": 28,
+   "subjects": 23,
    "targets": 101,
    "hasTargetConstraint": false,
    "dead": false,
    "deadReason": null
   },
   "r07_kill_meal": {
-   "subjects": 44,
-   "targets": 31,
+   "subjects": 37,
+   "targets": 26,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
   },
   "r08_prey_alarm": {
-   "subjects": 31,
-   "targets": 44,
+   "subjects": 26,
+   "targets": 37,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
   },
   "r09_apex_intimidate": {
    "subjects": 21,
-   "targets": 31,
+   "targets": 26,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
   },
   "r10_starving_seek": {
-   "subjects": 28,
+   "subjects": 27,
    "targets": 101,
    "hasTargetConstraint": false,
    "dead": false,
@@ -758,32 +760,32 @@
    "deadReason": null
   },
   "r16_parent_protect": {
-   "subjects": 0,
+   "subjects": 67,
    "targets": 101,
    "hasTargetConstraint": false,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r17_herd_ring": {
-   "subjects": 2,
-   "targets": 44,
+   "subjects": 1,
+   "targets": 37,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
   },
   "r18_sentinel_alarm": {
    "subjects": 9,
-   "targets": 44,
+   "targets": 37,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
   },
   "r19_nest_guard": {
-   "subjects": 0,
+   "subjects": 67,
    "targets": 101,
    "hasTargetConstraint": false,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parent] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r20_swarm_defend": {
    "subjects": 1,
@@ -793,21 +795,21 @@
    "deadReason": null
   },
   "r21_pack_rally": {
-   "subjects": 0,
+   "subjects": 4,
    "targets": 101,
    "hasTargetConstraint": false,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r22_stampede": {
    "subjects": 8,
-   "targets": 44,
+   "targets": 37,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
   },
   "r23_lone_prey_hide": {
-   "subjects": 23,
+   "subjects": 19,
    "targets": 101,
    "hasTargetConstraint": false,
    "dead": false,
@@ -835,11 +837,11 @@
    "deadReason": null
   },
   "r27_territory_howl": {
-   "subjects": 0,
+   "subjects": 1,
    "targets": 101,
    "hasTargetConstraint": false,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[territorial,pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r28_territory_intrude": {
    "subjects": 17,
@@ -884,11 +886,11 @@
    "deadReason": null
   },
   "r34_alpha_hunt": {
-   "subjects": 0,
+   "subjects": 4,
    "targets": 101,
    "hasTargetConstraint": false,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[pack,leader] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r35_feed_tame": {
    "subjects": 8,
@@ -1010,25 +1012,25 @@
    "deadReason": null
   },
   "r52_cleaner_fish": {
-   "subjects": 0,
-   "targets": 44,
+   "subjects": 1,
+   "targets": 37,
    "hasTargetConstraint": true,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[cleaner_fish] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r53_parasite_attach": {
-   "subjects": 0,
-   "targets": 0,
+   "subjects": 1,
+   "targets": 6,
    "hasTargetConstraint": true,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r54_parasite_drain": {
-   "subjects": 0,
-   "targets": 0,
+   "subjects": 1,
+   "targets": 6,
    "hasTargetConstraint": true,
-   "dead": true,
-   "deadReason": "subject constraints unsatisfiable in current pack: tags=[parasite] notTags=[] biomes=[] mythic=null immune=[]"
+   "dead": false,
+   "deadReason": null
   },
   "r55_pollination": {
    "subjects": 1,
@@ -1046,7 +1048,7 @@
   },
   "r57_cleaner_bird": {
    "subjects": 10,
-   "targets": 3,
+   "targets": 2,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
@@ -1059,7 +1061,7 @@
    "deadReason": null
   },
   "r59_blight_spread": {
-   "subjects": 28,
+   "subjects": 29,
    "targets": 101,
    "hasTargetConstraint": false,
    "dead": false,
@@ -1164,7 +1166,7 @@
    "deadReason": null
   },
   "r74_night_hunt": {
-   "subjects": 44,
+   "subjects": 37,
    "targets": 101,
    "hasTargetConstraint": false,
    "dead": false,
@@ -1262,7 +1264,7 @@
    "deadReason": null
   },
   "r88_armed_prey_fight": {
-   "subjects": 31,
+   "subjects": 26,
    "targets": 6,
    "hasTargetConstraint": true,
    "dead": false,
@@ -1276,8 +1278,8 @@
    "deadReason": null
   },
   "r90_herd_stand": {
-   "subjects": 2,
-   "targets": 44,
+   "subjects": 1,
+   "targets": 37,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
@@ -1304,7 +1306,7 @@
    "deadReason": null
   },
   "r94_stressed_aggression": {
-   "subjects": 30,
+   "subjects": 29,
    "targets": 101,
    "hasTargetConstraint": false,
    "dead": false,
@@ -1312,7 +1314,7 @@
   },
   "r95_sapient_guard": {
    "subjects": 6,
-   "targets": 31,
+   "targets": 26,
    "hasTargetConstraint": true,
    "dead": false,
    "deadReason": null
@@ -1330,17 +1332,20 @@
    "mammal": 30,
    "herbivore": 16,
    "herd": 9,
-   "prey": 31,
+   "prey": 26,
    "hunted": 21,
    "domesticable": 8,
+   "leader": 58,
+   "parent": 67,
+   "host": 6,
    "timid": 4,
    "omnivore": 8,
-   "large_prey": 3,
+   "large_prey": 2,
    "migratory": 4,
    "subterranean": 9,
    "nocturnal": 10,
-   "carnivore": 30,
-   "predator": 44,
+   "carnivore": 29,
+   "predator": 37,
    "pack": 4,
    "territorial": 17,
    "solitary": 13,
@@ -1355,6 +1360,7 @@
    "armored": 7,
    "crustacean": 2,
    "scavenger": 5,
+   "cleaner_fish": 1,
    "bird": 10,
    "flying": 25,
    "echinoderm": 1,
@@ -1384,6 +1390,7 @@
    "plant_like": 2,
    "undead": 6,
    "disease": 2,
+   "parasite": 1,
    "volcanic": 1,
    "earth": 2,
    "air": 1,
@@ -1394,7 +1401,7 @@
    "craft": 1
   },
   "habitat": {
-   "forest": 28,
+   "forest": 29,
    "grove": 16,
    "meadow": 14,
    "grassland": 14,
@@ -1433,8 +1440,8 @@
   },
   "lod": {
    "Stat": 13,
-   "Herd": 14,
-   "Individual": 53,
+   "Herd": 15,
+   "Individual": 52,
    "Hero": 21
   },
   "dietResource": {
@@ -1447,14 +1454,15 @@
    "Plant:insects": 7,
    "Prey:deer": 13,
    "Prey:hare": 9,
-   "Prey:sheep": 14,
+   "Prey:sheep": 15,
    "Prey:boar": 9,
    "Prey:reindeer": 2,
+   "Prey:moose": 1,
    "Prey:salmon": 2,
    "Prey:vole": 4,
    "Prey:marmot": 2,
    "Prey:jerboa": 2,
-   "Prey:fish": 13,
+   "Prey:fish": 14,
    "Prey:eel": 3,
    "Plant:algae": 6,
    "unit:Plankton": 5,
@@ -1464,13 +1472,14 @@
    "unit:Carrion": 8,
    "Prey:shrimp": 6,
    "Prey:crab": 2,
-   "Prey:clam": 1,
+   "Prey:clam": 2,
    "Prey:urchin": 1,
    "Prey:octopus": 2,
+   "Prey:glowmoth": 2,
    "Prey:blindfish": 1,
    "Prey:bat": 3,
    "Plant:seeds": 1,
-   "Prey:swallow": 2,
+   "Prey:swallow": 3,
    "Prey:gull": 1,
    "Prey:wolf": 1,
    "Prey:bear": 2,
@@ -1483,6 +1492,9 @@
    "unit:Fish": 3,
    "Prey:bison": 1,
    "Prey:goat": 4,
+   "Prey:panda": 1,
+   "Prey:hedgehog": 1,
+   "Prey:squirrel": 1,
    "Plant:berries": 1,
    "unit:Mana": 22,
    "unit:Blood": 2,
@@ -1490,6 +1502,7 @@
    "Prey:anchovy": 1,
    "Prey:whale": 2,
    "Prey:megalodon": 1,
+   "Prey:locust": 1,
    "Plant:fungus": 3
   },
   "ruleTrigger": {

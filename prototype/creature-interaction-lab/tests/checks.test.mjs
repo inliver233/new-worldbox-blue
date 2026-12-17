@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadContent } from '../tools/lib/loader.mjs';
 import { buildIndexes } from '../tools/lib/index.mjs';
 import { buildRelations } from '../tools/lib/relations.mjs';
-import { runChecks } from '../tools/lib/checks.mjs';
+import { runChecks, evalSocial } from '../tools/lib/checks.mjs';
 
 const data = loadContent();
 const idx = buildIndexes(data);
@@ -150,5 +150,30 @@ test('checks: dead rules are exactly the ones whose static subject tags have no 
     const r = chk.results.find((x) => x.scope === 'rule' && x.subject === id && x.kind === 'applicability.static');
     assert.ok(r.reason.includes('subject constraints unsatisfiable') || r.reason.includes('target constraints unsatisfiable'), r.reason);
   }
-  assert.ok(deadRules.length >= 1 && deadRules.length <= 20);
+  if (data.extraCreatureCount > 0) {
+    assert.ok(deadRules.length >= 1 && deadRules.length <= 20);
+  } else {
+    assert.equal(deadRules.length, 0, `merged fixed pack should have no static-dead rules, got ${deadRules.join(',')}`);
+  }
+});
+
+test('checks: social Q12 integer validation (raw∈[0,4096] → value=raw/4096∈[0,1]; rejects negative/overflow/non-integer)', () => {
+  const base = { group: 'Herd', group_size: [3, 12], cohesion_q12: 1229, separation_q12: 1843, alignment_q12: 819, fear_range: 8 };
+  assert.equal(evalSocial(base).ok, true, 'valid 0..4096 ints');
+  assert.deepEqual(evalSocial(base).raw, [1229, 1843, 819]);
+  assert.equal(evalSocial(base).val[0], 1229 / 4096);
+  assert.equal(evalSocial({ ...base, cohesion_q12: 0, separation_q12: 4096, alignment_q12: 2048 }).ok, true, 'boundary 0 and 4096 accepted');
+  assert.equal(evalSocial({ ...base, alignment_q12: 2048 }).val[2], 0.5);
+  assert.equal(evalSocial({ ...base, cohesion_q12: -1 }).ok, false, 'negative rejected');
+  assert.equal(evalSocial({ ...base, separation_q12: 4097 }).ok, false, 'overflow 4097 rejected');
+  assert.equal(evalSocial({ ...base, cohesion_q12: 4096.5 }).ok, false, 'non-integer >4096 rejected');
+  assert.equal(evalSocial({ ...base, cohesion_q12: 0.3 }).ok, false, 'legacy decimal rejected');
+  assert.equal(evalSocial({ ...base, alignment_q12: NaN }).ok, false, 'missing/NaN rejected');
+  assert.equal(evalSocial({ ...base, group: 'Nope' }).ok, false, 'bad group rejected');
+  assert.equal(evalSocial({ ...base, group_size: [5, 2] }).ok, false, 'lo>hi rejected');
+  assert.equal(evalSocial({ ...base, fear_range: -1 }).ok, false, 'negative fear_range rejected');
+  // real pack: all 101 social checks pass with integer Q12 raws
+  const social = chk.results.filter((r) => r.scope === 'creature' && r.kind === 'social.valid');
+  assert.equal(social.length, n);
+  for (const r of social) assert.ok(r.pass, `${r.subject}: ${r.reason}`);
 });

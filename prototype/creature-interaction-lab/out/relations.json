@@ -2,47 +2,50 @@
  "stats": {
   "n": 101,
   "orderedPairs": 10100,
-  "orderedNonNeutral": 3044,
-  "orderedNeutral": 7056,
-  "orderedNonNeutralRatio": 0.3013861386138614,
-  "sparseEntries": 3044,
+  "orderedNonNeutral": 2765,
+  "orderedNeutral": 7335,
+  "orderedNonNeutralRatio": 0.2737623762376238,
+  "sparseEntries": 2765,
   "unorderedPairs": 5050,
-  "unorderedNonNeutral": 2304,
-  "unorderedNeutral": 2746,
-  "unorderedNonNeutralRatio": 0.45623762376237625,
-  "multiKindPairs": 187,
+  "unorderedNonNeutral": 1971,
+  "unorderedNeutral": 3079,
+  "unorderedNonNeutralRatio": 0.3902970297029703,
+  "multiKindPairs": 195,
   "pairKinds": {
-   "predation": 131,
-   "competition": 538,
-   "symbiosis": 30,
-   "parasitism": 0,
-   "fear": 1691,
+   "predation": 142,
+   "competition": 559,
+   "symbiosis": 57,
+   "parasitism": 6,
+   "fear": 1304,
    "territorial": 59,
    "domesticate": 48
   },
   "kindPairCounts": {
-   "fear": 1532,
-   "competition": 464,
+   "fear": 1139,
+   "competition": 512,
    "fear+predation": 79,
-   "competition+fear": 47,
-   "predation": 45,
+   "predation": 51,
+   "fear+symbiosis": 47,
    "domesticate": 38,
    "territorial": 32,
-   "fear+symbiosis": 22,
-   "competition+territorial": 18,
+   "competition+fear": 20,
+   "competition+territorial": 19,
    "domesticate+predation": 7,
-   "symbiosis": 6,
+   "fear+parasitism": 5,
    "fear+territorial": 5,
-   "competition+fear+territorial": 4,
+   "symbiosis": 4,
+   "fear+predation+symbiosis": 4,
    "competition+domesticate": 3,
-   "competition+fear+symbiosis": 2
+   "competition+fear+territorial": 3,
+   "competition+fear+symbiosis": 2,
+   "parasitism+predation": 1
   },
   "isolatedCounts": {
-   "noPredator": 69,
-   "noPrey": 50,
+   "noPredator": 63,
+   "noPrey": 45,
    "noHostile": 0,
    "completelyIsolated": 0,
-   "noAnimalPrey": 50,
+   "noAnimalPrey": 45,
    "emptyDiet": 0
   }
  },
@@ -61,12 +64,7 @@
    "roc",
    "jiao",
    "vulture",
-   "hedgehog",
-   "squirrel",
-   "moose",
-   "panda",
    "bee",
-   "locust",
    "piranha",
    "tiger",
    "owl",
@@ -115,8 +113,7 @@
    "goblin",
    "merfolk",
    "mimic",
-   "sandworm",
-   "glowmoth"
+   "sandworm"
   ],
   "noPrey": [
    "deer",
@@ -136,10 +133,8 @@
    "crab",
    "urchin",
    "clam",
-   "bat",
    "blindfish",
    "swallow",
-   "vulture",
    "goat",
    "hedgehog",
    "squirrel",
@@ -156,7 +151,6 @@
    "fire_elemental",
    "water_elemental",
    "earth_elemental",
-   "air_elemental",
    "ice_elemental",
    "mammoth",
    "giant_ape",
@@ -166,8 +160,6 @@
    "sea_god",
    "solar_avatar",
    "forest_mother",
-   "imp",
-   "merfolk",
    "glowmoth"
   ],
   "noHostile": [],
@@ -190,10 +182,8 @@
    "crab",
    "urchin",
    "clam",
-   "bat",
    "blindfish",
    "swallow",
-   "vulture",
    "goat",
    "hedgehog",
    "squirrel",
@@ -210,7 +200,6 @@
    "fire_elemental",
    "water_elemental",
    "earth_elemental",
-   "air_elemental",
    "ice_elemental",
    "mammoth",
    "giant_ape",
@@ -220,712 +209,12 @@
    "sea_god",
    "solar_avatar",
    "forest_mother",
-   "imp",
-   "merfolk",
    "glowmoth"
   ],
   "emptyDiet": []
  },
- "conflictCounts": {
-  "diet_without_prey_of": 59,
-  "leader_field_vs_tag": 58,
-  "prey_and_predator_tag": 5,
-  "predator_no_prey": 10,
-  "prey_tag_no_predator": 4,
-  "large_prey_unused": 2
- },
- "conflicts": [
-  {
-   "type": "diet_without_prey_of",
-   "subject": "piranha",
-   "detail": "piranha 吃 fish，但 fish.prey_of 不含 piranha"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "piranha",
-   "detail": "piranha 吃 shrimp，但 shrimp.prey_of 不含 piranha"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "tiger",
-   "detail": "tiger 吃 deer，但 deer.prey_of 不含 tiger"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "tiger",
-   "detail": "tiger 吃 boar，但 boar.prey_of 不含 tiger"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "tiger",
-   "detail": "tiger 吃 bison，但 bison.prey_of 不含 tiger"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "owl",
-   "detail": "owl 吃 hare，但 hare.prey_of 不含 owl"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "owl",
-   "detail": "owl 吃 vole，但 vole.prey_of 不含 owl"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "owl",
-   "detail": "owl 吃 bat，但 bat.prey_of 不含 owl"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "spider",
-   "detail": "spider 吃 vole，但 vole.prey_of 不含 spider"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "spider",
-   "detail": "spider 吃 swallow，但 swallow.prey_of 不含 spider"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "griffin",
-   "detail": "griffin 吃 sheep，但 sheep.prey_of 不含 griffin"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "griffin",
-   "detail": "griffin 吃 ibex，但 ibex.prey_of 不含 griffin"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "hydra",
-   "detail": "hydra 吃 fish，但 fish.prey_of 不含 hydra"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "hydra",
-   "detail": "hydra 吃 deer，但 deer.prey_of 不含 hydra"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "hydra",
-   "detail": "hydra 吃 sheep，但 sheep.prey_of 不含 hydra"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "hydra",
-   "detail": "hydra 吃 person，但 person.prey_of 不含 hydra"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "kitsune",
-   "detail": "kitsune 吃 hare，但 hare.prey_of 不含 kitsune"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "basilisk",
-   "detail": "basilisk 吃 hare，但 hare.prey_of 不含 basilisk"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "basilisk",
-   "detail": "basilisk 吃 deer，但 deer.prey_of 不含 basilisk"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "zombie",
-   "detail": "zombie 吃 person，但 person.prey_of 不含 zombie"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "ghoul",
-   "detail": "ghoul 吃 person，但 person.prey_of 不含 ghoul"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "vampire",
-   "detail": "vampire 吃 person，但 person.prey_of 不含 vampire"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "lich",
-   "detail": "lich 吃 person，但 person.prey_of 不含 lich"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "whale",
-   "detail": "whale 吃 shrimp，但 shrimp.prey_of 不含 whale"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "cave_worm",
-   "detail": "cave_worm 吃 ibex，但 ibex.prey_of 不含 cave_worm"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "megalodon",
-   "detail": "megalodon 吃 shark，但 shark.prey_of 不含 megalodon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "megalodon",
-   "detail": "megalodon 吃 turtle，但 turtle.prey_of 不含 megalodon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "blue_dragon",
-   "detail": "blue_dragon 吃 fish，但 fish.prey_of 不含 blue_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "blue_dragon",
-   "detail": "blue_dragon 吃 sheep，但 sheep.prey_of 不含 blue_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "blue_dragon",
-   "detail": "blue_dragon 吃 person，但 person.prey_of 不含 blue_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "ice_dragon",
-   "detail": "ice_dragon 吃 reindeer，但 reindeer.prey_of 不含 ice_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "ice_dragon",
-   "detail": "ice_dragon 吃 sheep，但 sheep.prey_of 不含 ice_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "ice_dragon",
-   "detail": "ice_dragon 吃 bear，但 bear.prey_of 不含 ice_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "ice_dragon",
-   "detail": "ice_dragon 吃 person，但 person.prey_of 不含 ice_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "black_dragon",
-   "detail": "black_dragon 吃 person，但 person.prey_of 不含 black_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "black_dragon",
-   "detail": "black_dragon 吃 sheep，但 sheep.prey_of 不含 black_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "black_dragon",
-   "detail": "black_dragon 吃 boar，但 boar.prey_of 不含 black_dragon"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "wyvern",
-   "detail": "wyvern 吃 sheep，但 sheep.prey_of 不含 wyvern"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "wyvern",
-   "detail": "wyvern 吃 deer，但 deer.prey_of 不含 wyvern"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "wyvern",
-   "detail": "wyvern 吃 person，但 person.prey_of 不含 wyvern"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "leviathan",
-   "detail": "leviathan 吃 shark，但 shark.prey_of 不含 leviathan"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "leviathan",
-   "detail": "leviathan 吃 fish，但 fish.prey_of 不含 leviathan"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "sea_serpent",
-   "detail": "sea_serpent 吃 fish，但 fish.prey_of 不含 sea_serpent"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "sea_serpent",
-   "detail": "sea_serpent 吃 octopus，但 octopus.prey_of 不含 sea_serpent"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "sea_serpent",
-   "detail": "sea_serpent 吃 person，但 person.prey_of 不含 sea_serpent"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "hellhound",
-   "detail": "hellhound 吃 deer，但 deer.prey_of 不含 hellhound"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "hellhound",
-   "detail": "hellhound 吃 sheep，但 sheep.prey_of 不含 hellhound"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "fiend",
-   "detail": "fiend 吃 person，但 person.prey_of 不含 fiend"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "balrog",
-   "detail": "balrog 吃 person，但 person.prey_of 不含 balrog"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "demon_lord",
-   "detail": "demon_lord 吃 person，但 person.prey_of 不含 demon_lord"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "elf",
-   "detail": "elf 吃 deer，但 deer.prey_of 不含 elf"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "dwarf",
-   "detail": "dwarf 吃 boar，但 boar.prey_of 不含 dwarf"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "orc",
-   "detail": "orc 吃 deer，但 deer.prey_of 不含 orc"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "orc",
-   "detail": "orc 吃 boar，但 boar.prey_of 不含 orc"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "goblin",
-   "detail": "goblin 吃 hare，但 hare.prey_of 不含 goblin"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "mimic",
-   "detail": "mimic 吃 person，但 person.prey_of 不含 mimic"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "mimic",
-   "detail": "mimic 吃 hare，但 hare.prey_of 不含 mimic"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "sandworm",
-   "detail": "sandworm 吃 person，但 person.prey_of 不含 sandworm"
-  },
-  {
-   "type": "diet_without_prey_of",
-   "subject": "sandworm",
-   "detail": "sandworm 吃 sheep，但 sheep.prey_of 不含 sandworm"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "deer",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "sheep",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "ibex",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "bison",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "reindeer",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "marmot",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "wolf",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "prey_and_predator_tag",
-   "subject": "wolf",
-   "detail": "同时带 prey 与 predator（狼/熊等：r02 会令其见捕食者即逃）"
-  },
-  {
-   "type": "prey_and_predator_tag",
-   "subject": "lynx",
-   "detail": "同时带 prey 与 predator（狼/熊等：r02 会令其见捕食者即逃）"
-  },
-  {
-   "type": "prey_and_predator_tag",
-   "subject": "shark",
-   "detail": "同时带 prey 与 predator（狼/熊等：r02 会令其见捕食者即逃）"
-  },
-  {
-   "type": "prey_and_predator_tag",
-   "subject": "heron",
-   "detail": "同时带 prey 与 predator（狼/熊等：r02 会令其见捕食者即逃）"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "bat",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "prey_and_predator_tag",
-   "subject": "eagle",
-   "detail": "同时带 prey 与 predator（狼/熊等：r02 会令其见捕食者即逃）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "dragon",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "kraken",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "cyclops",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "roc",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "jiao",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "vulture",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "person",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "goat",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "prey_tag_no_predator",
-   "subject": "hedgehog",
-   "detail": "带 tag \"prey\" 但无任何物种以 Prey(hedgehog) 捕食它"
-  },
-  {
-   "type": "prey_tag_no_predator",
-   "subject": "squirrel",
-   "detail": "带 tag \"prey\" 但无任何物种以 Prey(squirrel) 捕食它"
-  },
-  {
-   "type": "prey_tag_no_predator",
-   "subject": "moose",
-   "detail": "带 tag \"prey\" 但无任何物种以 Prey(moose) 捕食它"
-  },
-  {
-   "type": "large_prey_unused",
-   "subject": "moose",
-   "detail": "带 tag \"large_prey\"（r03/r17/r90 目标）但无物种捕食它"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "moose",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "prey_tag_no_predator",
-   "subject": "panda",
-   "detail": "带 tag \"prey\" 但无任何物种以 Prey(panda) 捕食它"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "bee",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "tiger",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "unicorn",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "griffin",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "hydra",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "treant",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "fairy",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "kitsune",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "basilisk",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "skeleton",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "skeleton",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "ghoul",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "wraith",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "vampire",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "lich",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "fire_elemental",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "water_elemental",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "earth_elemental",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "earth_elemental",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "air_elemental",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "ice_elemental",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "large_prey_unused",
-   "subject": "mammoth",
-   "detail": "带 tag \"large_prey\"（r03/r17/r90 目标）但无物种捕食它"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "mammoth",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "whale",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "cave_worm",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "giant_ape",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "megalodon",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "blue_dragon",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "ice_dragon",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "black_dragon",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "wyvern",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "leviathan",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "sea_serpent",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "phoenix",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "phoenix",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "mountain_spirit",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "river_god",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "sea_god",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "solar_avatar",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "forest_mother",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "predator_no_prey",
-   "subject": "imp",
-   "detail": "带 predator/carnivore 但 diet 无任何 Prey"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "imp",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "hellhound",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "fiend",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "balrog",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "demon_lord",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "elf",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "dwarf",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "orc",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "goblin",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "merfolk",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  },
-  {
-   "type": "leader_field_vs_tag",
-   "subject": "sandworm",
-   "detail": "social.leader=true 但 tags 无 \"leader\"（r21/r27/r34 用 Tag(\"leader\")）"
-  }
- ],
+ "conflictCounts": {},
+ "conflicts": [],
  "explicit": {
   "present": false,
   "speciesWithRelations": [],
@@ -942,13 +231,13 @@
    "competitors": 15,
    "symbionts": 0,
    "parasites": 0,
-   "hosts": 0,
-   "fears": 58,
+   "hosts": 1,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 6,
-   "nonNeutralPartners": 78
+   "nonNeutralPartners": 72
   },
   "hare": {
    "id": "hare",
@@ -958,27 +247,27 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 68
+   "nonNeutralPartners": 62
   },
   "sheep": {
    "id": "sheep",
    "eats": 0,
-   "eatenBy": 14,
+   "eatenBy": 15,
    "competitors": 11,
    "symbionts": 0,
    "parasites": 0,
-   "hosts": 0,
-   "fears": 58,
+   "hosts": 1,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 6,
-   "nonNeutralPartners": 76
+   "nonNeutralPartners": 70
   },
   "boar": {
    "id": "boar",
@@ -987,13 +276,13 @@
    "competitors": 14,
    "symbionts": 0,
    "parasites": 0,
-   "hosts": 0,
-   "fears": 44,
+   "hosts": 1,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 6,
-   "nonNeutralPartners": 64
+   "nonNeutralPartners": 58
   },
   "ibex": {
    "id": "ibex",
@@ -1003,12 +292,12 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 67
+   "nonNeutralPartners": 61
   },
   "bison": {
    "id": "bison",
@@ -1018,12 +307,12 @@
    "symbionts": 10,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 6,
-   "nonNeutralPartners": 70
+   "nonNeutralPartners": 64
   },
   "reindeer": {
    "id": "reindeer",
@@ -1032,13 +321,13 @@
    "competitors": 1,
    "symbionts": 0,
    "parasites": 0,
-   "hosts": 0,
-   "fears": 58,
+   "hosts": 1,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 6,
-   "nonNeutralPartners": 65
+   "nonNeutralPartners": 59
   },
   "marmot": {
    "id": "marmot",
@@ -1048,12 +337,12 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 68
+   "nonNeutralPartners": 62
   },
   "vole": {
    "id": "vole",
@@ -1063,12 +352,12 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 68
+   "nonNeutralPartners": 62
   },
   "jerboa": {
    "id": "jerboa",
@@ -1078,102 +367,102 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 58
+   "nonNeutralPartners": 52
   },
   "wolf": {
    "id": "wolf",
-   "eats": 5,
+   "eats": 6,
    "eatenBy": 1,
    "competitors": 12,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
-   "fears": 43,
-   "fearedBy": 32,
+   "fears": 0,
+   "fearedBy": 28,
    "territorialWith": 8,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 79
+   "nonNeutralPartners": 43
   },
   "bear": {
    "id": "bear",
    "eats": 4,
    "eatenBy": 2,
-   "competitors": 20,
+   "competitors": 21,
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 12,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 66
+   "nonNeutralPartners": 61
   },
   "lynx": {
    "id": "lynx",
    "eats": 3,
    "eatenBy": 0,
    "competitors": 7,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
-   "fears": 43,
-   "fearedBy": 32,
+   "fears": 0,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 72
+   "nonNeutralPartners": 35
   },
   "fennec": {
    "id": "fennec",
    "eats": 2,
    "eatenBy": 0,
    "competitors": 5,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 38
+   "nonNeutralPartners": 33
   },
   "croc": {
    "id": "croc",
    "eats": 3,
    "eatenBy": 1,
    "competitors": 8,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 42
+   "nonNeutralPartners": 38
   },
   "fish": {
    "id": "fish",
    "eats": 0,
-   "eatenBy": 13,
-   "competitors": 8,
+   "eatenBy": 14,
+   "competitors": 7,
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 55
+   "nonNeutralPartners": 48
   },
   "salmon": {
    "id": "salmon",
@@ -1183,27 +472,27 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 47
+   "nonNeutralPartners": 40
   },
   "shark": {
    "id": "shark",
    "eats": 3,
    "eatenBy": 3,
-   "competitors": 5,
-   "symbionts": 0,
+   "competitors": 6,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
-   "fears": 43,
-   "fearedBy": 32,
+   "fears": 0,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 73
+   "nonNeutralPartners": 37
   },
   "turtle": {
    "id": "turtle",
@@ -1213,27 +502,27 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 63
+   "nonNeutralPartners": 57
   },
   "shrimp": {
    "id": "shrimp",
    "eats": 0,
    "eatenBy": 6,
    "competitors": 7,
-   "symbionts": 0,
+   "symbionts": 37,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 52
+   "nonNeutralPartners": 45
   },
   "crab": {
    "id": "crab",
@@ -1243,42 +532,42 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 45
+   "nonNeutralPartners": 38
   },
   "eel": {
    "id": "eel",
    "eats": 2,
    "eatenBy": 3,
-   "competitors": 12,
-   "symbionts": 0,
+   "competitors": 13,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 45
+   "nonNeutralPartners": 43
   },
   "heron": {
    "id": "heron",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 14,
+   "competitors": 15,
    "symbionts": 3,
    "parasites": 0,
    "hosts": 0,
-   "fears": 43,
-   "fearedBy": 32,
+   "fears": 0,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 75
+   "nonNeutralPartners": 43
   },
   "urchin": {
    "id": "urchin",
@@ -1288,72 +577,72 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 49
+   "nonNeutralPartners": 42
   },
   "clam": {
    "id": "clam",
    "eats": 0,
-   "eatenBy": 1,
+   "eatenBy": 2,
    "competitors": 3,
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 47
+   "nonNeutralPartners": 41
   },
   "octopus": {
    "id": "octopus",
    "eats": 4,
    "eatenBy": 2,
-   "competitors": 4,
-   "symbionts": 0,
+   "competitors": 5,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 37
+   "nonNeutralPartners": 34
   },
   "moray": {
    "id": "moray",
    "eats": 2,
    "eatenBy": 0,
-   "competitors": 7,
-   "symbionts": 0,
+   "competitors": 8,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 39
+   "nonNeutralPartners": 37
   },
   "bat": {
    "id": "bat",
-   "eats": 0,
+   "eats": 1,
    "eatenBy": 3,
-   "competitors": 0,
-   "symbionts": 0,
+   "competitors": 3,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 36
+   "nonNeutralPartners": 33
   },
   "blindfish": {
    "id": "blindfish",
@@ -1363,42 +652,42 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 45
+   "nonNeutralPartners": 38
   },
   "salamander": {
    "id": "salamander",
    "eats": 2,
    "eatenBy": 0,
    "competitors": 1,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 35
+   "nonNeutralPartners": 30
   },
   "swallow": {
    "id": "swallow",
    "eats": 0,
-   "eatenBy": 2,
+   "eatenBy": 3,
    "competitors": 2,
-   "symbionts": 3,
+   "symbionts": 2,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 49
+   "nonNeutralPartners": 41
   },
   "eagle": {
    "id": "eagle",
@@ -1408,94 +697,64 @@
    "symbionts": 3,
    "parasites": 0,
    "hosts": 0,
-   "fears": 43,
-   "fearedBy": 32,
+   "fears": 0,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 72
+   "nonNeutralPartners": 32
   },
   "gull": {
    "id": "gull",
    "eats": 2,
    "eatenBy": 1,
    "competitors": 4,
-   "symbionts": 3,
+   "symbionts": 2,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 50
+   "nonNeutralPartners": 42
   },
   "falcon": {
    "id": "falcon",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 3,
+   "competitors": 4,
    "symbionts": 3,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
-   "territorialWith": 0,
-   "domesticates": 0,
-   "domesticatedBy": 0,
-   "nonNeutralPartners": 37
-  },
-  "dragon": {
-   "id": "dragon",
-   "eats": 6,
-   "eatenBy": 0,
-   "competitors": 16,
-   "symbionts": 0,
-   "parasites": 0,
-   "hosts": 0,
-   "fears": 0,
-   "fearedBy": 16,
-   "territorialWith": 0,
-   "domesticates": 0,
-   "domesticatedBy": 0,
-   "nonNeutralPartners": 36
-  },
-  "kraken": {
-   "id": "kraken",
-   "eats": 3,
-   "eatenBy": 0,
-   "competitors": 7,
-   "symbionts": 0,
-   "parasites": 0,
-   "hosts": 0,
-   "fears": 0,
-   "fearedBy": 16,
-   "territorialWith": 0,
-   "domesticates": 0,
-   "domesticatedBy": 0,
-   "nonNeutralPartners": 25
-  },
-  "cyclops": {
-   "id": "cyclops",
-   "eats": 3,
-   "eatenBy": 0,
-   "competitors": 14,
-   "symbionts": 0,
-   "parasites": 0,
-   "hosts": 0,
-   "fears": 1,
-   "fearedBy": 16,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
    "nonNeutralPartners": 33
   },
-  "roc": {
-   "id": "roc",
+  "dragon": {
+   "id": "dragon",
+   "eats": 6,
+   "eatenBy": 0,
+   "competitors": 17,
+   "symbionts": 0,
+   "parasites": 0,
+   "hosts": 0,
+   "fears": 0,
+   "fearedBy": 16,
+   "territorialWith": 0,
+   "domesticates": 0,
+   "domesticatedBy": 0,
+   "nonNeutralPartners": 37
+  },
+  "kraken": {
+   "id": "kraken",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 10,
-   "symbionts": 3,
+   "competitors": 8,
+   "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
@@ -1505,11 +764,41 @@
    "domesticatedBy": 0,
    "nonNeutralPartners": 26
   },
+  "cyclops": {
+   "id": "cyclops",
+   "eats": 3,
+   "eatenBy": 0,
+   "competitors": 15,
+   "symbionts": 0,
+   "parasites": 0,
+   "hosts": 0,
+   "fears": 1,
+   "fearedBy": 16,
+   "territorialWith": 0,
+   "domesticates": 0,
+   "domesticatedBy": 0,
+   "nonNeutralPartners": 34
+  },
+  "roc": {
+   "id": "roc",
+   "eats": 3,
+   "eatenBy": 0,
+   "competitors": 11,
+   "symbionts": 2,
+   "parasites": 0,
+   "hosts": 0,
+   "fears": 0,
+   "fearedBy": 16,
+   "territorialWith": 0,
+   "domesticates": 0,
+   "domesticatedBy": 0,
+   "nonNeutralPartners": 27
+  },
   "jiao": {
    "id": "jiao",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 10,
+   "competitors": 11,
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
@@ -1518,14 +807,14 @@
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 29
+   "nonNeutralPartners": 30
   },
   "vulture": {
    "id": "vulture",
-   "eats": 0,
+   "eats": 1,
    "eatenBy": 0,
-   "competitors": 1,
-   "symbionts": 3,
+   "competitors": 10,
+   "symbionts": 2,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
@@ -1533,22 +822,22 @@
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 17
+   "nonNeutralPartners": 26
   },
   "person": {
    "id": "person",
    "eats": 4,
    "eatenBy": 17,
-   "competitors": 28,
+   "competitors": 29,
    "symbionts": 0,
    "parasites": 0,
-   "hosts": 0,
+   "hosts": 1,
    "fears": 0,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 8,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 53
+   "nonNeutralPartners": 54
   },
   "goat": {
    "id": "goat",
@@ -1557,73 +846,73 @@
    "competitors": 11,
    "symbionts": 0,
    "parasites": 0,
-   "hosts": 0,
-   "fears": 58,
+   "hosts": 1,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 6,
-   "nonNeutralPartners": 73
+   "nonNeutralPartners": 67
   },
   "hedgehog": {
    "id": "hedgehog",
    "eats": 0,
-   "eatenBy": 0,
-   "competitors": 18,
+   "eatenBy": 1,
+   "competitors": 19,
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 59
+   "nonNeutralPartners": 53
   },
   "squirrel": {
    "id": "squirrel",
    "eats": 0,
-   "eatenBy": 0,
-   "competitors": 14,
+   "eatenBy": 1,
+   "competitors": 15,
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 44,
+   "fears": 37,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 55
+   "nonNeutralPartners": 49
   },
   "moose": {
    "id": "moose",
    "eats": 0,
-   "eatenBy": 0,
+   "eatenBy": 1,
    "competitors": 15,
    "symbionts": 10,
    "parasites": 0,
    "hosts": 0,
-   "fears": 58,
-   "fearedBy": 0,
-   "territorialWith": 0,
-   "domesticates": 0,
-   "domesticatedBy": 0,
-   "nonNeutralPartners": 73
-  },
-  "panda": {
-   "id": "panda",
-   "eats": 0,
-   "eatenBy": 0,
-   "competitors": 9,
-   "symbionts": 0,
-   "parasites": 0,
-   "hosts": 0,
-   "fears": 58,
+   "fears": 52,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
    "nonNeutralPartners": 67
+  },
+  "panda": {
+   "id": "panda",
+   "eats": 0,
+   "eatenBy": 1,
+   "competitors": 9,
+   "symbionts": 0,
+   "parasites": 0,
+   "hosts": 0,
+   "fears": 52,
+   "fearedBy": 0,
+   "territorialWith": 0,
+   "domesticates": 0,
+   "domesticatedBy": 0,
+   "nonNeutralPartners": 61
   },
   "bee": {
    "id": "bee",
@@ -1643,7 +932,7 @@
   "locust": {
    "id": "locust",
    "eats": 0,
-   "eatenBy": 0,
+   "eatenBy": 1,
    "competitors": 9,
    "symbionts": 0,
    "parasites": 0,
@@ -1660,15 +949,15 @@
    "eats": 2,
    "eatenBy": 0,
    "competitors": 7,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 39
+   "nonNeutralPartners": 35
   },
   "anchovy": {
    "id": "anchovy",
@@ -1687,48 +976,48 @@
   },
   "tiger": {
    "id": "tiger",
-   "eats": 4,
+   "eats": 5,
    "eatenBy": 0,
    "competitors": 9,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 9,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 45
+   "nonNeutralPartners": 41
   },
   "owl": {
    "id": "owl",
-   "eats": 3,
+   "eats": 6,
    "eatenBy": 0,
    "competitors": 9,
    "symbionts": 3,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 41
+   "nonNeutralPartners": 39
   },
   "spider": {
    "id": "spider",
    "eats": 2,
    "eatenBy": 0,
-   "competitors": 5,
-   "symbionts": 0,
+   "competitors": 6,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 35
+   "nonNeutralPartners": 32
   },
   "unicorn": {
    "id": "unicorn",
@@ -1749,31 +1038,31 @@
    "id": "griffin",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 9,
+   "competitors": 10,
    "symbionts": 3,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 7,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 46
+   "nonNeutralPartners": 42
   },
   "hydra": {
    "id": "hydra",
    "eats": 4,
    "eatenBy": 0,
    "competitors": 16,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 51
+   "nonNeutralPartners": 47
   },
   "treant": {
    "id": "treant",
@@ -1810,30 +1099,30 @@
    "eats": 1,
    "eatenBy": 0,
    "competitors": 20,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 44
+   "nonNeutralPartners": 41
   },
   "basilisk": {
    "id": "basilisk",
    "eats": 3,
    "eatenBy": 0,
    "competitors": 11,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 44
+   "nonNeutralPartners": 39
   },
   "skeleton": {
    "id": "skeleton",
@@ -1844,26 +1133,26 @@
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 47
+   "nonNeutralPartners": 14
   },
   "zombie": {
    "id": "zombie",
    "eats": 1,
    "eatenBy": 0,
    "competitors": 13,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 47
+   "nonNeutralPartners": 42
   },
   "ghoul": {
    "id": "ghoul",
@@ -1889,41 +1178,41 @@
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 51
+   "nonNeutralPartners": 18
   },
   "vampire": {
    "id": "vampire",
    "eats": 1,
    "eatenBy": 0,
    "competitors": 13,
-   "symbionts": 0,
-   "parasites": 0,
+   "symbionts": 1,
+   "parasites": 6,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 47
+   "nonNeutralPartners": 42
   },
   "lich": {
    "id": "lich",
    "eats": 1,
    "eatenBy": 0,
    "competitors": 25,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 61
+   "nonNeutralPartners": 56
   },
   "fire_elemental": {
    "id": "fire_elemental",
@@ -1934,11 +1223,11 @@
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 45
+   "nonNeutralPartners": 12
   },
   "water_elemental": {
    "id": "water_elemental",
@@ -1949,11 +1238,11 @@
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 44
+   "nonNeutralPartners": 11
   },
   "earth_elemental": {
    "id": "earth_elemental",
@@ -1964,26 +1253,26 @@
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 48
+   "nonNeutralPartners": 15
   },
   "air_elemental": {
    "id": "air_elemental",
-   "eats": 0,
+   "eats": 1,
    "eatenBy": 0,
-   "competitors": 13,
-   "symbionts": 0,
+   "competitors": 14,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 46
+   "nonNeutralPartners": 42
   },
   "ice_elemental": {
    "id": "ice_elemental",
@@ -1994,26 +1283,26 @@
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 37
+   "nonNeutralPartners": 4
   },
   "mammoth": {
    "id": "mammoth",
    "eats": 0,
    "eatenBy": 0,
    "competitors": 8,
-   "symbionts": 10,
+   "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 59,
+   "fears": 53,
    "fearedBy": 0,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 6,
-   "nonNeutralPartners": 74
+   "nonNeutralPartners": 66
   },
   "whale": {
    "id": "whale",
@@ -2035,15 +1324,15 @@
    "eats": 1,
    "eatenBy": 0,
    "competitors": 4,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 1,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 37
+   "nonNeutralPartners": 32
   },
   "giant_ape": {
    "id": "giant_ape",
@@ -2053,132 +1342,132 @@
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
-   "fears": 45,
+   "fears": 38,
    "fearedBy": 0,
    "territorialWith": 12,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 64
+   "nonNeutralPartners": 58
   },
   "megalodon": {
    "id": "megalodon",
    "eats": 3,
    "eatenBy": 1,
    "competitors": 2,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 1,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 38
+   "nonNeutralPartners": 34
   },
   "blue_dragon": {
    "id": "blue_dragon",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 18,
-   "symbionts": 0,
+   "competitors": 19,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 52
+   "nonNeutralPartners": 49
   },
   "ice_dragon": {
    "id": "ice_dragon",
    "eats": 4,
    "eatenBy": 0,
-   "competitors": 6,
-   "symbionts": 0,
+   "competitors": 7,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 41
+   "nonNeutralPartners": 38
   },
   "black_dragon": {
    "id": "black_dragon",
    "eats": 3,
    "eatenBy": 0,
    "competitors": 18,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 54
+   "nonNeutralPartners": 49
   },
   "wyvern": {
    "id": "wyvern",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 20,
-   "symbionts": 0,
+   "competitors": 21,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 55
+   "nonNeutralPartners": 51
   },
   "leviathan": {
    "id": "leviathan",
    "eats": 4,
    "eatenBy": 0,
-   "competitors": 6,
-   "symbionts": 0,
+   "competitors": 7,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 1,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 43
+   "nonNeutralPartners": 41
   },
   "sea_serpent": {
    "id": "sea_serpent",
    "eats": 3,
    "eatenBy": 0,
-   "competitors": 7,
-   "symbionts": 0,
+   "competitors": 8,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 42
+   "nonNeutralPartners": 40
   },
   "phoenix": {
    "id": "phoenix",
    "eats": 0,
    "eatenBy": 0,
    "competitors": 30,
-   "symbionts": 3,
+   "symbionts": 2,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 16,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 55
+   "nonNeutralPartners": 41
   },
   "mountain_spirit": {
    "id": "mountain_spirit",
@@ -2257,7 +1546,7 @@
   },
   "imp": {
    "id": "imp",
-   "eats": 0,
+   "eats": 1,
    "eatenBy": 0,
    "competitors": 17,
    "symbionts": 0,
@@ -2305,30 +1594,30 @@
    "eats": 1,
    "eatenBy": 0,
    "competitors": 23,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 59
+   "nonNeutralPartners": 54
   },
   "demon_lord": {
    "id": "demon_lord",
    "eats": 1,
    "eatenBy": 0,
    "competitors": 21,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 35,
+   "fearedBy": 30,
    "territorialWith": 5,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 60
+   "nonNeutralPartners": 55
   },
   "elf": {
    "id": "elf",
@@ -2392,9 +1681,9 @@
   },
   "merfolk": {
    "id": "merfolk",
-   "eats": 0,
+   "eats": 2,
    "eatenBy": 0,
-   "competitors": 6,
+   "competitors": 14,
    "symbionts": 0,
    "parasites": 0,
    "hosts": 0,
@@ -2403,42 +1692,42 @@
    "territorialWith": 1,
    "domesticates": 8,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 15
+   "nonNeutralPartners": 25
   },
   "mimic": {
    "id": "mimic",
    "eats": 2,
    "eatenBy": 0,
    "competitors": 22,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 0,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 53
+   "nonNeutralPartners": 51
   },
   "sandworm": {
    "id": "sandworm",
    "eats": 3,
    "eatenBy": 0,
    "competitors": 13,
-   "symbionts": 0,
+   "symbionts": 1,
    "parasites": 0,
    "hosts": 0,
    "fears": 1,
-   "fearedBy": 33,
+   "fearedBy": 28,
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 48
+   "nonNeutralPartners": 43
   },
   "glowmoth": {
    "id": "glowmoth",
    "eats": 0,
-   "eatenBy": 0,
+   "eatenBy": 2,
    "competitors": 4,
    "symbionts": 0,
    "parasites": 0,
@@ -2448,7 +1737,7 @@
    "territorialWith": 0,
    "domesticates": 0,
    "domesticatedBy": 0,
-   "nonNeutralPartners": 4
+   "nonNeutralPartners": 6
   }
  }
 }
