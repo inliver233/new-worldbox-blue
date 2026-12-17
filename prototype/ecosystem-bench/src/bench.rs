@@ -45,6 +45,9 @@ pub fn quick_probe() {
             }
         }
         println!("  {}", parts.join(" "));
+        let mut vc=0u64; let mut gz=0u64; let mut lc2=0u64;
+        for i in 0..sim.world.n*sim.world.n { if sim.world.biome[i]!=0 { lc2+=1; vc += sim.world.veg_cap[i] as u64; gz += sim.world.grazed[i] as u64; } }
+        println!("  regen_total={} graze_applied={} mean_veg_cap={:.1} mean_grazed={:.1}", sim.veg_regen_total, sim.veg_graze_applied, vc as f64/lc2 as f64, gz as f64/lc2 as f64);
         let mut ps = Vec::new();
         for s in 0..sim.catalog.species.len() {
             if sim.catalog.species[s].is_animal() {
@@ -83,6 +86,13 @@ pub fn quick_probe() {
                 }
             }
         }
+        if year == 6 {
+            for b in 0..10usize {
+                let mut v=0u64; let mut cap=0u64; let mut g=0u64; let mut atcap=0u64; let mut cnt=0u64; let mut tcap=0u64; let mut tr=0u64;
+                for i in 0..sim.world.n*sim.world.n { if sim.world.biome[i] as usize==b { cnt+=1; v+=sim.world.veg[i] as u64; cap+=sim.world.veg_cap[i] as u64; g+=sim.world.grazed[i] as u64; tcap+=sim.world.tree_cap[i] as u64; tr+=sim.world.tree[i] as u64; if sim.world.veg[i]>=sim.world.veg_cap[i] { atcap+=1; } } }
+                if cnt>0 { println!("  biome {:>9} n={:>6} veg={:.1} veg_cap={:.1} atcap={:.0}% grazed={:.0} tree={:.1} tree_cap={:.1}", crate::world::BIOME_NAMES[b], cnt, v as f64/cnt as f64, cap as f64/cnt as f64, atcap as f64*100.0/cnt as f64, g as f64/cnt as f64, tr as f64/cnt as f64, tcap as f64/cnt as f64); }
+            }
+        }
         // PFT means
         let mut pf=[0u64;4]; let mut lc=0u64;
         for i in 0..sim.world.n*sim.world.n { if sim.world.biome[i]!=0 { lc+=1; let q=sim.world.pft_q[i]; for k in 0..4 { pf[k]+= (q[k]>>8) as u64; } } }
@@ -94,7 +104,7 @@ pub fn quick_probe() {
     }
     let el = t0.elapsed();
     println!("quick_probe: 20000 ticks in {:.2} ms ({:.1} us/tick)", el.as_secs_f64() * 1000.0, el.as_secs_f64() * 1e6 / 20000.0);
-    for y in sim.series.iter().step_by(10) {
+    for y in sim.series.iter().step_by(2) {
         println!("year {:>3} alive={:>2} total={:>7} herb={:>7} pred={:>6} omni={:>6} dec={:>6} veg={:.1} cover={:.1}% npp={} ext_l={}",
             y.year, y.alive_species, y.total_animals, y.herb, y.pred, y.omni, y.dec, y.veg_mean_q8 as f64 / 256.0, y.veg_cover_permille as f64 / 10.0, y.npp_sum, y.extinctions_local);
     }
@@ -110,4 +120,10 @@ pub fn quick_probe() {
     let mut pf=[0u64;4]; let mut lc=0u64;
     for i in 0..sim.world.n*sim.world.n { if sim.world.biome[i]!=0 { lc+=1; let q=sim.world.pft_q[i]; for k in 0..4 { pf[k]+= (q[k]>>8) as u64; } } }
     println!("final pft: grass={} shrub={} forest={} wet={}", pf[0]/lc, pf[1]/lc, pf[2]/lc, pf[3]/lc);
+    for b in 0..10usize {
+        let mut v=0u64; let mut cap=0u64; let mut g=0u64; let mut atcap=0u64; let mut cnt=0u64; let mut tcap=0u64; let mut tr=0u64;
+        for i in 0..sim.world.n*sim.world.n { if sim.world.biome[i] as usize==b { cnt+=1; v+=sim.world.veg[i] as u64; cap+=sim.world.veg_cap[i] as u64; g+=sim.world.grazed[i] as u64; tcap+=sim.world.tree_cap[i] as u64; tr+=sim.world.tree[i] as u64; if sim.world.veg[i]>=sim.world.veg_cap[i] { atcap+=1; } } }
+        if cnt>0 { println!("  final biome {:>9} n={:>6} veg={:.1} veg_cap={:.1} atcap={:.0}% grazed={:.0} tree={:.1} tree_cap={:.1}", crate::world::BIOME_NAMES[b], cnt, v as f64/cnt as f64, cap as f64/cnt as f64, atcap as f64*100.0/cnt as f64, g as f64/cnt as f64, tr as f64/cnt as f64, tcap as f64/cnt as f64); }
+    }
+    println!("final regen_total={} graze_applied={}", sim.veg_regen_total, sim.veg_graze_applied);
 }

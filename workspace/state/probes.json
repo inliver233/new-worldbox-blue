@@ -877,6 +877,12 @@
       "probe": "idea_i06_timemachine",
       "agent": "aeadd311b34c8838d",
       "status": "dispatched"
+    },
+    {
+      "id": "doc",
+      "probe": "r0_v031_errata",
+      "agent": "a1a658e9bd44fbe3a",
+      "status": "done"
     }
   ]
 }

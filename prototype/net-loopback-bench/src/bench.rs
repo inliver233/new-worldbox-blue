@@ -213,21 +213,23 @@ pub fn run_main() {
     let r = sim.report();
     assert!(r.all_equal, "S2 diverged");
     print_report("s2_n4_dense_10k", &r, secs);
+    println!("[bench] s2_n4_dense_10k.units_end = {}", sim.host.world.units.len());
     println!("[bench] s2_n4_dense_10k.msgs_per_cmd = {:.2}", r.frames_sent as f64 / r.commands.max(1) as f64);
     println!("[bench] s2_n4_dense_10k.bytes_per_cmd = {:.2}", r.bytes_sent as f64 / r.commands.max(1) as f64);
 
     // ------------------------------------------------------------------
-    // 4. S3：4 peer × 10,000 tick，latency 2 / jitter 1 / loss 2% / retransmit 3 / D=8
+    // 4. S3：4 peer × 10,000 tick，latency 1 / jitter 1 / loss 2% / RTO 5 / D=12
+    //    （逐帧 ack 模型：RTO 须 > 往返最大延迟 2×(L+J)=4；D 须覆盖 2 次连续丢包：2×RTO + L + J = 12）
     // ------------------------------------------------------------------
     let (sim, secs) = run_secs(|| {
         let mut s = Sim::new(SimConfig {
             peers: 4,
-            delay: 8,
+            delay: 12,
             hash_every: 50,
-            latency: 2,
+            latency: 1,
             jitter: 1,
             loss_ppm: 20_000,
-            retransmit_ticks: 3,
+            retransmit_ticks: 5,
             ..Default::default()
         });
         s.set_script(standard_script(4, 10_000, 5));
@@ -238,11 +240,13 @@ pub fn run_main() {
     assert!(r.all_equal, "S3 diverged: {:?}", sim.all_mismatches());
     print_report("s3_n4_lossy_10k", &r, secs);
     println!("[bench] s3_n4_lossy_10k.drop_pct = {:.3}", 100.0 * r.frames_dropped as f64 / (r.frames_sent + r.frames_dropped).max(1) as f64);
+    println!("[bench] s3_n4_lossy_10k.retrans_pct = {:.3}", 100.0 * r.retransmits as f64 / (r.frames_sent + r.frames_dropped).max(1) as f64);
+    println!("[bench] s3_n4_lossy_10k.units_end = {}", sim.host.world.units.len());
 
     // ------------------------------------------------------------------
     // 5. S4：失步注入 → 下一个校验点检出 → Resync → 重新一致（4 peer，5000 tick）
     // ------------------------------------------------------------------
-    let (mut sim, secs) = run_secs(|| {
+    let (sim, secs) = run_secs(|| {
         let mut s = Sim::new(SimConfig {
             peers: 4,
             delay: 2,
@@ -393,12 +397,12 @@ pub fn run_main() {
     // ------------------------------------------------------------------
     let dc = SimConfig {
         peers: 4,
-        delay: 8,
+        delay: 12,
         hash_every: 50,
-        latency: 2,
+        latency: 1,
         jitter: 1,
         loss_ppm: 20_000,
-        retransmit_ticks: 3,
+        retransmit_ticks: 5,
         ..Default::default()
     };
     let run_det = || {
@@ -492,6 +496,34 @@ pub fn run_main() {
     assert!(p1.rejects.iter().any(|(_, r)| *r == reject::NOT_SEQUENCER));
     let _ = PeerState::Synced;
     let _ = SessionState::Synced;
+
+    // ------------------------------------------------------------------
+    // 12. S11：RTO 与往返延迟关系（0% 丢包；latency 2 + jitter 1 → 最大单向 3、最大 RTT 6）
+    //    逐帧 ack 模型下 RTO ≤ 6 会产生虚假重传；RTO ≥ 7 为 0。
+    // ------------------------------------------------------------------
+    for rto in [4u64, 5, 6, 7] {
+        let (sim, _) = run_secs(|| {
+            let mut s = Sim::new(SimConfig {
+                peers: 4,
+                delay: 10,
+                hash_every: 50,
+                latency: 2,
+                jitter: 1,
+                loss_ppm: 0,
+                retransmit_ticks: rto,
+                ..Default::default()
+            });
+            s.set_script(standard_script(4, 2000, 10));
+            s.run(2000);
+            s
+        });
+        let r = sim.report();
+        assert!(r.all_equal, "S11 rto={} diverged", rto);
+        println!(
+            "[bench] s11_rto.rto{} frames_sent = {} retransmits = {} duplicate_drops = {} all_equal = {}",
+            rto, r.frames_sent, r.retransmits, r.duplicate_drops, r.all_equal
+        );
+    }
 
     println!("[bench] done = true");
 }

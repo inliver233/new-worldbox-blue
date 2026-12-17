@@ -96,12 +96,12 @@ fn t04_latency5_jitter1_d7_consistent() {
 fn t05_loss_retransmit_consistent() {
     let c = SimConfig {
         peers: 4,
-        delay: 8,
+        delay: 12,
         hash_every: 50,
         latency: 1,
         jitter: 1,
         loss_ppm: 20_000, // 2%
-        retransmit_ticks: 2,
+        retransmit_ticks: 5, // RTO > 往返最大延迟 2×(L+J)=4；D=12 覆盖 2 次连续丢包 (2×5+2)
         ..Default::default()
     };
     let mut sim = Sim::new(c);

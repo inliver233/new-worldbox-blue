@@ -324,12 +324,12 @@ fn t22_empty_commands_noop_and_hash_reports() {
 fn t23_deterministic_two_instances_byte_identical() {
     let c = SimConfig {
         peers: 4,
-        delay: 8,
+        delay: 12,
         hash_every: 50,
         latency: 1,
         jitter: 1,
         loss_ppm: 20_000,
-        retransmit_ticks: 2,
+        retransmit_ticks: 5,
         ..Default::default()
     };
     let run = || {

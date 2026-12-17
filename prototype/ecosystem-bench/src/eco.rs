@@ -130,6 +130,8 @@ pub struct EcoSim {
     pub flow_death_biomass_q8: u64,
     pub total_births_q8: u64,
     pub total_deaths_q8: u64,
+    pub veg_regen_total: u64,
+    pub veg_graze_applied: u64,
     // 时间序列
     pub series: Vec<YearSample>,
     pub ever_alive: Vec<bool>,
@@ -175,6 +177,8 @@ impl EcoSim {
             flow_death_biomass_q8: 0,
             total_births_q8: 0,
             total_deaths_q8: 0,
+            veg_regen_total: 0,
+            veg_graze_applied: 0,
             series: Vec::new(),
             ever_alive: vec![false; max_sp],
             year_extinct_global: Vec::new(),
@@ -282,7 +286,9 @@ impl EcoSim {
         let mut r = p10;
         while r < n_regions {
             if self.cfg.regen_enabled {
-                self.world.vegetation_region(r);
+                let (rg, cs) = self.world.vegetation_region(r);
+                self.veg_regen_total += rg;
+                self.veg_graze_applied += cs;
             } else {
                 // 守恒测试：无再生，但仍应用放牧债务
                 self.apply_graze_only(r);

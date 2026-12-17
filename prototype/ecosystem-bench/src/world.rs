@@ -673,9 +673,9 @@ impl World {
                 let cap = self.veg_cap[i];
                 if tf > 0 && self.veg[i] < cap {
                     let mf = ((self.moist[i] as u64) * light) >> 8; // 0..255
-                    let gf = (255 - (gz as u64 * 3 >> 2)) as u64 * 4; // Q10（grazed 抑制 3/4 权重）
+                    let gf = (255 - (gz as u64 >> 1)) as u64 * 4; // Q10（grazed 最多抑制 50% 再生）
                     let base = REGEN_BASE[b as usize] as u64;
-                    let regen = (base * tf * mf * gf) >> 27;
+                    let regen = (base * tf * mf * gf) >> 26;
                     let nv = (self.veg[i] as u64 + regen).min(cap as u64) as u8;
                     regen_total += (nv - self.veg[i]) as u64;
                     self.veg[i] = nv;
@@ -700,7 +700,7 @@ impl World {
                     }
                     let take = (debt_u * v / tot_g).min(v);
                     if take > 0 {
-                        let frac = (take * 128 / v).min(255) as u8;
+                        let frac = (take * 64 / v).min(255) as u8;
                         self.veg[i] = (v - take) as u8;
                         self.grazed[i] = self.grazed[i].saturating_add(frac);
                         applied += take;
@@ -743,7 +743,7 @@ impl World {
                     }
                     let take = (debt_u * v / tot_b).min(v);
                     if take > 0 {
-                        let frac = (take * 128 / v).min(255) as u8;
+                        let frac = (take * 64 / v).min(255) as u8;
                         self.tree[i] = (v - take) as u8;
                         self.grazed[i] = self.grazed[i].saturating_add(frac);
                         applied += take;
@@ -790,7 +790,7 @@ impl World {
         (regen_total, consumed_total)
     }
 
-    /// 年度顶极弛豫（每 400 tick，按区域）：`tree += (tree_cap − tree) / 8`。
+    /// 年度顶极弛豫（每 400 tick，按区域）：`tree += (tree_cap − tree) / 4`。
     pub fn tree_climax_region(&mut self, r: usize) {
         let n = self.n;
         let rps = self.rps;
@@ -809,7 +809,7 @@ impl World {
                 let cap = self.tree_cap[i] as i32;
                 let cur = self.tree[i] as i32;
                 let d = cap - cur;
-                let step = if d > 0 { (d + 4) / 8 } else if d < 0 { -((-d + 4) / 8) } else { 0 };
+                let step = if d > 0 { (d + 2) / 4 } else if d < 0 { -((-d + 2) / 4) } else { 0 };
                 let nv = (cur + step).clamp(0, 255) as u8;
                 self.tree[i] = nv;
                 tb += nv as u64;

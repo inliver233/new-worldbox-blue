@@ -1058,3 +1058,21 @@
 - 证据：`从零开始的全新worldbox文档大全（也是最初的草案）/00-总纲要.md`；`00-总纲要.fusion-notes.md`；`synthesis/blueprint/r1-changes/CH-00.md`；`node workspace/scripts/audit_blueprint.mjs --doc 00`（0E/23W、20,378 字、hdr/sect OK、12/12 锚点、7/7 跨章引用、12/12 C/GAP）。
 - 影响范围：00（主改）；01–27 引用 `00 §1/§2/§2.1/§3/§4/§6`；主进程合并/定稿；13/19/09（预算待裁）；20/02（路径双写法）；16/18（并发上限/节号占位）；26/27（在飞回填）。
 - 建议（请主进程裁决/转交）：① 确认 `v0.3-R1` 最终版本号与统计写入 CHANGES-R1/CH-00；把 `00-总纲要.fusion-notes.md` 登记进 `EXTRA_INDEX.md`；② 裁决 19/20 嵌套文件名是否平铺改名（O-00-02；同步 17/18/25/`blueprint.json`/00 §3）；③ 13 章头部仍 `v0.4` 而 CH-13 §7 记 v0.5，且 §1.3"唯一来源"措辞需 R2 按 R0 v0.3 三层分工统一（O-00-03）；④ 修正 `SHARED_CONTEXT.md` §2 的过期指针 `review-rounds.md` → `synthesis/qa/`；⑤ `MASTER_ARCHITECTURE_BIBLE.md` 产出后登记入 00 §3.2（O-00-08）；⑥ 20 章 `assets/species/` 与 `content/creatures/batch*` 双写法请 20/02 R2 统一（O-00-10）。
+
+## [2026-12-18T03:00] from=r1-ch26 type=finding
+- 摘要：R1-CH26《26-Demo与逻辑验证用例集》落盘（新建）：主文件 12,989 中文字 + `26-Demo与逻辑验证用例集.fusion-notes.md`（11,438 中文字）+ `r1-changes/CH-26.md`；`audit_blueprint.mjs --doc 26` = 0E/7W。已按主进程 2026-12-18 提示把 **21 章 81 条**（T-WX-01…08、T-HZ-01…20+A/D/L/P、T-PW-01…14、T-MY-01…14、T-CV-01…06、T-PF-01…08）逐行登记进 FN §2.11（`WX-xx` 族、原号保留），`M-21-01…14` 入主文件 §3.3 GAP-12 与 §3.4；无「21 章在飞」占位遗留。
+- 证据：`从零开始的全新worldbox文档大全（也是最初的草案）/26-Demo与逻辑验证用例集.md` §0–§14；`26-Demo与逻辑验证用例集.fusion-notes.md` §1–§10；`synthesis/blueprint/r1-changes/CH-26.md`；`21-天气灾害与神话神力.fusion-notes.md` §6；`14-测试与验证策略.md` §4.3/§4.4/§8/§10/§11；`16-里程碑路线图.md` §1.4/§2.4；`CONTRACTS-R0.md` v0.3；`SHARED_CONTEXT.md` §9–§12；`evidence-ledger.md` v1.2 §7.2。
+- 影响范围：14（EV-DEMO-06 口径、SA-xx 前缀、输出文件名、T-31 说明）、16（V3/V4 名称、1000 年 CI 口径）、12（HashCadence）、13/19/09（未登记原型 EV-P 与 2b/PathQueue 预算）、20（CN-01…14 映射）、27（WX-xx 别名/SA-xx/T-31）、10/25（截图缩放/驱动族）。
+- 建议：主进程在 R2 清单加入本章 O-26-01…14；本章所有正式用例与 V0–V4 剧本均标 `[未运行]`，原型数字均 `[原型未迁移]`，未登记原型（EV-P36+）只列名不引数（`R0-OPEN-11`）。
+
+## [2026-12-18T03:05] from=r1-ch26 type=conflict
+- 摘要：26 章上报跨章冲突/待裁决 7 项：① `EV-DEMO-06` 口径（14 §10.2 为 V0–V4=01–05；16 §1.4 写六主题=01–06；01 X7 写 01–05）；② V3/V4 名称（16 §1.4：V3=性能压测、V4=跨平台；14 §10.2/01 §8.2：V3=生态/天气/灾害回归、V4=美术/截图/性能/跨平台；M-08-1 为合并写法）；③ `HashCadence` 默认值需 12 章写入 §8/§13（`StateHash` 每 tick/阶段 + 周期 50 tick；全图 `world_hash` 每 400 tick/命令驱动；`HASH` 50 tick 是否仅算 `StateHash`）；④ `SA-xx` 前缀与 R-SA 研究稿 SA-39…46 同字母不同义（是否改 `CON-xx` 或 27 登记别名）；⑤ 1000 年长跑（400,000 tick）CI 可行性/替代口径（O-14-05）；⑥ 未登记原型 EV-P36+ 分配（mini-sim-demo/path-bench/weather-elem-bench/save-bench/ai-bench/economy-bench）与 2b/PathQueue 预算冲突（`R0-OPEN-11`）；⑦ `T-31`（06 保留）与 `T-14-31` 同数字不同族消歧。
+- 证据：主文件 §12 D-26-01…12、§14 O-26-01…14；FN §1.1/§2.11/§3.3/§9.3；`SHARED_CONTEXT.md` §11 M-08-1/M-08-2；`14-测试与验证策略.md` §10.2/§10.3/§14.4；`16-里程碑路线图.md` §1.4；`01-需求与约束.md` §7.1/§8.2；`CONTRACTS-R0.md` v0.3 `C-02/SYS-0086`、`C-04/PATH-01`、`STG-2B`；`prototype-results.md` §save-bench/§weather-elem/§path-bench。
+- 影响范围：14/16/12/13/19/09/20/27/01；R2 审校与 R3 验证。
+- 建议：主进程逐条裁决或转 14/16 会签；裁决前本章按现有写法保留（EV-DEMO-01…05 挂 V0–V4、06 为六主题聚合；V3/V4 合并口径；HashCadence 按 M-08-2；SA-xx 仅 26 横切族；1000 年保留 nightly/weekly；未登记原型只列名不引数；T-31 保留并说明）。
+
+## [2026-12-18T01:10] from=r0-contracts-v031 type=deliverable
+- 摘要：已完成 R0 契约 **v0.3.1 最小勘误**（`synthesis/blueprint/CONTRACTS-R0.md` 原地更新；`CONTRACTS-R0-SUMMARY.md` v0.3.1；新建 `r0-v031-changes.md`；`INBOX` 本条）。不改已冻结数字/编号。
+- 闭合 M-09 落 R0 项：T-01（`INTEGRATE` 默认关/默认档 P1 仅脏块跳过+分频；v0.3 已落）、T-02（`C-04/MEM-05` `BlockPresence` **768 B/chunk**，1024² 768 KiB、2048² 3 MiB，CSR 6 层 `starts` 384 KiB@1024²）、T-03（`Ledger`/`corpses`/`meals`/`detritus_pool`→**16B `ecology_state`**，`Burns` 按 `W-04` 稀疏；owner 12）、T-04（`RENDER-04`/`MEM-08` 过绘 low/medium ≤2.5×、high ≤10×；可见 ≤5,000 保留、20k 仅 B4/B5）、T-10（`WIND` v1 单 `wind.dir` 默认 West，3 风带 P1）、T-11（`lapse` 在 `climate.ron` 可配）、T-12（18D `resources` 入 `world_hash`、`gen_meta` 入 `data_hash`；`pending_hydro` 不入档）、T-14（`erosion=none`）；T-22/23/24 索引说明入 §6.2。附带 M-08-2：`HASH`/`TYPE-17` 区分 `StateHash`（50 tick）与全图 `world_hash`（默认 400 tick/命令驱动 `HashCadence`，禁每 50 tick 全图）。
+- 更新 `R0-OPEN-10/12/13`，新增 `R0-OPEN-15`（4096² 大档评估 M-10-2）、`R0-OPEN-16`（M-11 多尺度方向性提案）；`FreqSpec` v0.3 `sym/enabled` 未改（impl-review-i1 已确认实现）。
+- 需 R2：12 章按 T-03/T-12 登记子区；13 章回改 planning 0.80/路径 0.50、`FD-01..FD-74`、时间轮 4096；10/15 章渲染 LOD 措辞；剩余跨文件旧文见 `r0-v031-changes.md` §3。
