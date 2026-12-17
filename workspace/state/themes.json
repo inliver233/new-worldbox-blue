@@ -261,7 +261,7 @@
       "slug": "data-driven-modding-reverse",
       "title": "数据驱动、Mod 架构与逆向 API",
       "file": "synthesis/themes/13-data-driven-modding-reverse.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "18-cataclysm-dda",
         "14-space-station-14",
@@ -278,7 +278,8 @@
       ],
       "guide": "YAML/JSON/Lua/XML 数据驱动的模式与校验、原型继承、热重载、Mod 加载器/插件系统/钩子、脚本绑定、反射 API 与工具链、逆向工程方法论（元数据驱动 codegen）；WorldBox 与 DF 的接口经验。",
       "agent": "a27ea2501c09316fa",
-      "started_at": "2026-12-17T10:12:40.802Z"
+      "started_at": "2026-12-17T10:12:40.802Z",
+      "finished_at": "2026-12-17T10:36:59.991Z"
     },
     {
       "id": "14",

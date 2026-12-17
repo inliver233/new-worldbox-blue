@@ -45,13 +45,17 @@
       "id": "06",
       "slug": "06-data-save-modding-reverse-engineering",
       "file": "synthesis/volumes/06-data-save-modding-reverse-engineering.md",
-      "status": "pending"
+      "status": "dispatched",
+      "agent": "ac98510d88c8554b0",
+      "started_at": "2026-12-17T10:37:18.113Z"
     },
     {
       "id": "07",
       "slug": "07-engineering-pitfalls-project-matrix",
       "file": "synthesis/volumes/07-engineering-pitfalls-project-matrix.md",
-      "status": "pending"
+      "status": "dispatched",
+      "agent": "a21bcb6f0910fd05b",
+      "started_at": "2026-12-17T10:37:18.115Z"
     }
   ]
 }
