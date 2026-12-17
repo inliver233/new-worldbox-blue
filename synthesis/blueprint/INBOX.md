@@ -729,3 +729,15 @@
 - 证据：`synthesis/blueprint/prototype-results.md` §「render-demo 渲染基准（2026-12-17）」（L230–320）；`prototype/render-demo/results/{summary_table.md,bevy_20k_run1..5.json,bevy_scaling_*.json,bench_run1..3.json,selftest.json}`；`synthesis/blueprint/r1-changes/CH-10.md`。
 - 影响范围：同 23:55 条目（`PERF_BUDGET.md`、13 §7、14、25、26、02/R4）。
 - 建议：主进程按 19:10 版 `prototype-results.md` 登记 EV-P17…EV-P24 并回填 `PERF_BUDGET.md` 与 13 §7；R4 在 `wb_render` 内实现 48 B 实例批（单页实体图集 + 16-bit 基数排序）并复测 B5；补 B3/B9/B10；其余（Gale 漏列、过绘分档同步）同 23:55 条目。
+
+## [2026-12-17T23:59] from=r0-contracts-v02 type=deliverable
+- 摘要：已完成 R0 契约 v0.2（`synthesis/blueprint/CONTRACTS-R0.md` 原地更新，2026-12-17）与 `CONTRACTS-R0-SUMMARY.md`（v0.2）、`synthesis/blueprint/r0-v02-changes.md`（修订清单/映射/待 R2 裁决）、`DECISIONS-BASELINE.md` §4 改为 R0 v0.2 索引（+ §3.2.3/7/8 与 BL-C-08/11/23/26 同步注）、`synthesis/CONFLICT_ADJUDICATION.md` 追加 §F。
+- 关键裁决：① CONTRACTS-R0 为字段/SystemId/阶段/分频/crate/存档段号/预算唯一权威；② Bevy 0.20.1（`=0.20.1`；触发条件 `=0.18.1`）；③ `wb_script` 保留名不创建（active 13＋reserved 1）；④ `wb_data` 不改名；⑤ I-02 B0 权重表数据机制、无新 crate；⑥ SystemId 补登 10 个（`WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`＋r1-ch06 的 `RELATION/MOOD/REPRO`，`SYS-008B..0094`，总表 74 行）＋别名映射＋`BATTLE→COMBAT+WAR`＋`freq.ron` 一致性检查＋8 阶段（+Publish 子步）；⑦ 存档段 0–22 统一（`ops` 入段 11；BL-C-26 23–28 作废；R-MM D9–D11 映射见 r0-v02-changes §4）；⑧ GAP-P17：1024² 常规 2.32/峰值 4.00 ms、planning 峰值 0.80=0.30+0.50、PathQueue 1.0 峰值上限/常规 0.20–0.40 摊销、`DEG-01..07`；⑨ 置信度 +410 Q12/周期、信仰结算 owner=21 `FAITH`、`TYPE-23..34` 新类型、时间轮 4096 桶。
+- 影响范围：R2 必改 13 章（planning 0.80、时间轮 4096）与 09 章路径口径；其余 R1 open 项列 `r0-v02-changes.md` §6“待 R2 裁决清单”。未改草案章节、CHANGES-R1.md 或其他研究文件。
+
+## [2026-12-18T01:05] from=theme-11-performance-parallel-gpu type=correction
+
+- 摘要：专题 11 已按 **R0 v0.2 终稿（19:11 盘上版；R0-DEC-09/R0-OPEN-09/R0-DEC-11）** 回改并作废此前按 19:07 版写的 planning 1.00=0.30+0.70：1024² 常规 2.32 ms / 峰值 4.00 ms；`C-04/STG-4` Planning 峰值 0.80=4u 0.30+4p 0.50、常规 0.50=0.20+0.30；`PathQueue` 1.0 ms/tick 为峰值上限/硬守卫（常规 0.20–0.40 ms 摊销，>0.40/0.50 节流、>1.0 熔断）；环境峰值 1.10=2a 0.60+2b `grid_physics` 0.50（常规 0.55=0.30+0.25）；感知 0.40/0.70；时间轮 **4096 桶**＋溢出表（`C-02/WHEEL-01`）。专题 11 主文（冲突 5、P4、P7、P8 表 A、C13、场景表、覆盖缺口）与 Agent Note 均已回改；`synthesis/qa/theme-11-fix-log.md` 补记；verify 20 notes ok。
+- 证据：`synthesis/blueprint/CONTRACTS-R0.md:621-650,723,846,848,866`；`synthesis/qa/theme-11-fix-log.md`（补记节）；`synthesis/themes/11-performance-parallel-gpu.md`；`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-11-performance-parallel-gpu.md`。
+- 影响范围：专题 11；蓝图 09/13 章（须按 `R0-OPEN-09` 回改 planning 0.80、PathQueue 1.0 峰值上限、时间轮 4096 桶）；专题 07 若已写 1.00/0.70 亦须回改。
+- 建议：主进程以 19:11 盘上 v0.2 为唯一终稿核对 07/09/11/13；此前 INBOX 中 theme-11 关于 1.00=0.30+0.70 的条目作废，以本条为准。

@@ -12,9 +12,9 @@
 | 2 | §1 C-01 标题 + 冻结说明 | 标题 v0.1→v0.2；声明布局/偏移/位域与 v0.1 逐字节一致、编号稳定；12 字段（含 `resource`）、`state[7:4]=stage`、`flags.SNOW` 为唯一口径，旧 10/11 字段与 `flags.FIRE/ICE/rsv` 作废 | 关闭 16 B 注册表多口径争议 | QA 红队 P0②；vol-01 open 4/5 | 02/03/04/08/12/13/19/20/21 |
 | 3 | §2.1 | 新增“8 阶段 vs 9 步统一”：固定 8 阶段（`Phase` 1..=8）＋`Publish` I/O 子步；9 行只是子步/预算映射，不得写“9 阶段/9 步” | 统一阶段数口径 | 主进程裁决 #6；BL-C-26 相关；vol-05 open 2；QA 红队 P0① | 02/12/13/26 |
 | 4 | §2.2 既有行注记 | `SYS-0001` 加 `WORLD_GEN/WorldGen` 别名；`SYS-0004 SCRIPT` 标“保留未启用（`wb_script` 不建）”；`SYS-0052 COMBAT`/`SYS-006B WAR` 标 `BATTLE` 拆分部分；`SYS-006E FAITH` 标“信仰结算 owner＝21 章（08 引用）” | 落实 `wb_script` 保留、`BATTLE` 拆分、信仰结算 owner | 主进程裁决 #3/#6/#9；I-01；CH-08 Q-08-02 | 04/05/06/08/12/21/23 |
-| 5 | §2.2 `SystemId` 总表 | 追加 7 行：`0x008B WIND`、`0x008C IGNITE`、`0x008D SPAWN`、`0x008E PATH_TIE`、`0x008F RUMOR`、`0x0090 CONTENT_GEN`、`0x0091 DOOM`；保留区更新为 `0x0092–0x009F`；总计 **71 行**（核心 70＋Mod 区间 1）；已用编号全部不变 | 补登 R1 报告缺失的 SystemId；原 R0 无等价系统故新增（`BATTLE` 已由 `COMBAT`+`WAR` 等价覆盖，用别名表说明） | 主进程裁决 #6；CH-02 open 4；CH-12 open 1；BL-C-08 | 04/05/06/08/09/20/21 |
-| 6 | §2.2.1（新增） | 别名映射表：`BATTLE→COMBAT+WAR`、`WORLD_GEN/WorldGen→WORLDGEN`、`Fire→FIRE`、`Wind→WIND`、`Steer→STEER`、`Ignite→IGNITE`、`Spawn→SPAWN`、`PathTie→PATH_TIE`、`Rumor→RUMOR`、`ContentGen→CONTENT_GEN`、`Doom→DOOM`；DECISIONS-BASELINE §4.2 十进制 1–30 编号全部作废 | 消除并行编号 | 主进程裁决 #1/#6 | 02/03/04/05/06/08/12/21/23 |
-| 7 | §2.2.2（新增） | `SystemId` 总表 ↔ `freq.ron` 一致性检查：校验规则 7 条＋按阶段映射表（59 周期系统＋11 例外＋Mod 区间＝71）＋CI `check_contracts.py` 断言 | 主进程裁决 #6 要求的一致性检查；防止 `freq.ron` 与总表漂移 | 主进程裁决 #6；C-11 裁决 | 02/12/13 |
+| 5 | §2.2 `SystemId` 总表 | 追加 7 行：`0x008B WIND`、`0x008C IGNITE`、`0x008D SPAWN`、`0x008E PATH_TIE`、`0x008F RUMOR`、`0x0090 CONTENT_GEN`、`0x0091 DOOM`；按主进程补充再追加 3 行（来源 r1-ch06）：`0x0092 RELATION`、`0x0093 MOOD`、`0x0094 REPRO`；保留区更新为 `0x0095–0x009F`；总计 **74 行**（核心 73＋Mod 区间 1）；已用编号全部不变 | 补登 R1 报告缺失的 SystemId；原 R0 无等价系统故新增（`BATTLE` 已由 `COMBAT`+`WAR` 等价覆盖，用别名表说明） | 主进程裁决 #6＋补充（r1-ch06）；CH-02 open 4；CH-12 open 1；BL-C-08 | 04/05/06/08/09/20/21 |
+| 6 | §2.2.1（新增） | 别名映射表：`BATTLE→COMBAT+WAR`、`WORLD_GEN/WorldGen→WORLDGEN`、`Fire→FIRE`、`Wind→WIND`、`Steer→STEER`、`Ignite→IGNITE`、`Spawn→SPAWN`、`PathTie→PATH_TIE`、`Rumor→RUMOR`、`ContentGen→CONTENT_GEN`、`Doom→DOOM`、`Relation→RELATION`、`Mood→MOOD`、`Repro→REPRO`；DECISIONS-BASELINE §4.2 十进制 1–30 编号全部作废 | 消除并行编号 | 主进程裁决 #1/#6＋r1-ch06 | 02/03/04/05/06/08/12/21/23 |
+| 7 | §2.2.2（新增） | `SystemId` 总表 ↔ `freq.ron` 一致性检查：校验规则 7 条＋按阶段映射表（62 周期系统＋11 例外＋Mod 区间＝74）＋CI `check_contracts.py` 断言 | 主进程裁决 #6 要求的一致性检查；防止 `freq.ron` 与总表漂移 | 主进程裁决 #6；C-11 裁决 | 02/12/13 |
 | 8 | §2.3 `freq.ron` + 时间轮 | `freq.ron` 草案升 `version: 2`，补齐全部周期系统条目（含新 7 个中的周期项、`STORY_SIFT` 双 variant、`EVO` 默认关说明）；新增 **`C-02/WHEEL-01` 时间轮 4096 桶**（1 桶=1 tick，覆盖 4096 tick=10.24 年，溢出表，阶段 1 `pop_due`，由段 16C `ScheduledOp` 重建）；必守周期补 `WIND/IGNITE/RUMOR/DOOM` 等 | 时间轮桶数 1024→4096 裁决；freq.ron 与总表一致 | 主进程裁决 #9；vol-01 S2；CH-02 open 5；13 章 O-13-02 | 02/12/13 |
 | 9 | §3 标题 + §3.1 | 标题 v0.2；crate 计数口径 **13 active（CRATE-01..05、07..14）＋1 reserved（CRATE-06）＝14 编号**；`wb_script` 行改为“保留名，不创建；仅 `wb_api` 端口预留（I-01 B adopted，C-lite/D deferred）”；`wb_app`/`wb_headless` 依赖与依赖图/关键边/CRATE-15 去掉 `wb_script`；`wb_data` 职责补 I-02/I-03 并冻结名称（不改名 `wb_content`）；注明 `wb_ui` 非独立 crate | 主进程裁决 #3/#4/#5；I-01/I-02/I-03 | 主进程裁决 #3/#4/#5；I-01/I-02/I-03 verdict；CH-02 open 3/5 | 02/13/20/23/24/26 |
 | 10 | §3.1 版本与环境契约（新增） | `C-03/BEVY-01`：**Bevy 0.20.1**（精确 `=0.20.1`；新仓库未动工、视觉层 crate 占位；触发条件：已有 0.18 动工代码或 0.20.1 阻塞→精确锁 `=0.18.1`）；`C-03/ENV-01`：Rust 1.100.1/edition 2024/resolver 3、release profile、`forbid(unsafe_code)`、禁 `bincode`/`rand` 等 | 主进程裁决 #2；写入 crate 契约/env 说明 | 主进程裁决 #2；D-03/BL-C-24；CH-02 §1.2/§1.3 | 02/10/11/17/25 |
@@ -44,7 +44,7 @@
 - **DEC-04 wb_data**：名称冻结（不采用 `wb_content`）；I-03 B 分阶段。
 - **DEC-05 置信度**：+1/365 每日→**+410 Q12/经济周期**（40 tick/周期，10 周期/年回满 4096）。
 - **DEC-06 信仰结算 owner**：21 章 `FAITH` 系统（`SYS-006E`，阶段 7，40 tick，IdMod(faith_id)，`BUD-CYC`）；08 引用。
-- **DEC-07 SystemId**：补登 7 个＋别名＋`BATTLE→COMBAT+WAR`；71 行；`freq.ron` 一致性检查；8 阶段＋`Publish` 子步。
+- **DEC-07 SystemId**：补登 10 个（7＋`RELATION/MOOD/REPRO`，后者来源 r1-ch06）＋别名＋`BATTLE→COMBAT+WAR`；74 行；`freq.ron` 一致性检查；8 阶段＋`Publish` 子步。
 - **DEC-08 存档段**：0–22 唯一；`jobs_ops` 段 11；BL-C-26 23–28 与 BL-C-23 段 26 作废；R-MM D9–D11 统一（见 §4）。
 - **DEC-09 预算 GAP-P17**：1024² 4.00 ms 上限；常规 2.32 / 峰值 4.00；CA 1.79 ms 全图最坏禁常态（常规活跃块 0.3–0.6 ms）；PathQueue 1.0 ms 峰值上限、常规 0.2–0.4 ms 摊销；rules ≤0.30、规划峰值 0.80；`DEG-01..07`。
 - **DEC-10 类型**：`TYPE-23..34` 登记（`Location::Container`、`ToolItem` 等）。
@@ -65,6 +65,9 @@
 | `C-02/SYS-008F` | 0x008F | `RUMOR` | 7 Cycle | 10 / Hash | `BUD-CYC` | 05/08 |
 | `C-02/SYS-0090` | 0x0090 | `CONTENT_GEN` | 非 tick（内容/变体生成期） | 一次/事件驱动 | `BUD-GEN` | 20/03 |
 | `C-02/SYS-0091` | 0x0091 | `DOOM` | 7 Cycle | 40 / IdMod | `BUD-CYC` | 21 |
+| `C-02/SYS-0092` | 0x0092 | `RELATION` | 7 Cycle | 40 / IdMod | `BUD-CYC` | 06/16（r1-ch06） |
+| `C-02/SYS-0093` | 0x0093 | `MOOD` | 7 Cycle | 8 / IdMod | `BUD-CYC` | 06（r1-ch06） |
+| `C-02/SYS-0094` | 0x0094 | `REPRO` | 7 Cycle | 40 / IdMod | `BUD-CYC` | 06（r1-ch06） |
 
 ### 3.2 别名/拆分（旧 → 新）
 
@@ -145,9 +148,9 @@
 
 ## 7. 自检（脚本/人工核对）
 
-- 表内编号无重复：`C-02/SYS-*` 十六进制 71 行无重复；`C-03/CRATE-01..14` 无重复；`C-03/TYPE-01..34` 无重复；`C-03/SAVE-00..22` 无重复；`C-04/STG-*`、`BUD-*`、`GATE-*`、`DEG-*` 无重复（见 `check_contracts` 结果，回执报告）。
-- SystemId 连续：核心区间 `0x0001..=0x0004`、`0x0010..=0x0019`、`0x0020..=0x0021`、`0x0030..=0x0034`、`0x0040`、`0x0050..=0x0054`、`0x0060..=0x0078`、`0x0080..=0x008A`、`0x008B..=0x0091` 内连续、无重复；保留区为 0x0005–0x000F、0x001A–0x001F、0x0022–0x002F、0x0035–0x003F、0x0041–0x004F、0x0055–0x005F、0x0079–0x007F、0x0092–0x009F。
+- 表内编号无重复：`C-02/SYS-*` 十六进制 74 行无重复；`C-03/CRATE-01..14` 无重复；`C-03/TYPE-01..34` 无重复；`C-03/SAVE-00..22` 无重复；`C-04/STG-*`、`BUD-*`、`GATE-*`、`DEG-*` 无重复（见 `check_contracts` 结果，回执报告）。
+- SystemId 连续：核心区间 `0x0001..=0x0004`、`0x0010..=0x0019`、`0x0020..=0x0021`、`0x0030..=0x0034`、`0x0040`、`0x0050..=0x0054`、`0x0060..=0x0078`、`0x0080..=0x008A`、`0x008B..=0x0094` 内连续、无重复；保留区为 0x0005–0x000F、0x001A–0x001F、0x0022–0x002F、0x0035–0x003F、0x0041–0x004F、0x0055–0x005F、0x0079–0x007F、0x0095–0x009F。
 - 存档段 0–22 无冲突、无缺号；`SAVE-FOOTER` 不计段号。
 - 预算加总：1024² 常规 2.32 ms、峰值 4.00 ms；512² 2.00 ms；2048² 8.00 ms（脚本核对）。
-- `freq.ron` 与总表：59 周期系统＋11 例外＋Mod 区间＝71；`phase ∈ 1..=8`；无 9 阶段表述（除历史说明）。
+- `freq.ron` 与总表：62 周期系统＋11 例外＋Mod 区间＝74；`phase ∈ 1..=8`；无 9 阶段表述（除历史说明）。
 - `DECISIONS-BASELINE.md` §4 不再含旧偏移/十进制 SystemId/段 0–28 表；§4 仅指向 R0 v0.2。

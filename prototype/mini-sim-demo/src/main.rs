@@ -6,6 +6,9 @@
 //!   cargo run --release -- bench        # 512² 与 1024² / 512 实体，3 次试验
 //!   cargo run --release -- all          # 以上全部，写入 results/
 
+#![forbid(unsafe_code)]
+#![allow(dead_code)]
+
 mod bench;
 mod ca;
 mod cell;

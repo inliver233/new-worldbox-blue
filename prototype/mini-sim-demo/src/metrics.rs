@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
-use crate::content::{BIOMES, SPECIES, SPECIES_COUNT};
+use crate::content::{BIOMES, SPECIES_COUNT};
 use crate::schedule::{Stage, STAGE_COUNT};
 use crate::sim::{HashEntry, Sim, TickCounters};
 use crate::world::World;

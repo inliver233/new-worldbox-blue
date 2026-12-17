@@ -2,7 +2,6 @@
 //! 以及 StateHash（FNV-1a over 热层 + 已分配暖层 + Burns + 聚落/工单 + 实体权威列 + 累计统计）。
 
 use crate::ca;
-use crate::cell::*;
 use crate::content::*;
 use crate::entities::NONE_U32;
 use crate::rng::{salt, stream, Fnv1a64, Tick, WorldSeed};
@@ -42,7 +41,7 @@ impl Sim {
         }
 
         // ECOLOGY：出生检查（每 4 tick 按 PermId 错峰）
-        let mut counts = self.ents.alive_by_species();
+        let counts = self.ents.alive_by_species();
         let mut queued = [0u32; SPECIES_COUNT];
         let n = self.ents.len();
         for slot in 0..n {

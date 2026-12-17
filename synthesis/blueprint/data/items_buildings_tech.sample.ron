@@ -1,0 +1,690 @@
+// ============================================================================
+// items_buildings_tech.sample.ron —— 《新世界盒》内容样例（物品/建筑/配方/科技/职业/时代）
+// 配套文档：synthesis/blueprint/CONTENT_BUILDINGS_ITEMS_TECH.md（v1.0）
+// 条目数：71（ItemDef 16 / BuildingDef 12 / RecipeDef 12 / TechDef 12 / JobDef 12 / EraDef 7）
+// 格式：RON；顶层 ContentSample；字段名与文档 §1.1/§2.1/§3.1/§4.2/§5.1/§4.1 对齐。
+// 与完整 Schema 的差异（有意精简，均自洽，可被 wb_data::validate 思路解析）：
+//   1) 数值为 [设计初值]：价格 price_q12（4096 = 1.00 粮，粮本位 Q12）；重量 weight_cw（分载，100 = 1 人份）；
+//      工时 work_ticks（tick，10 tick = 1 秒）；概率 permille（千分比）。
+//   2) BuildingDef.stages 用 `FourStage(cost, split: Default)` 紧凑写法表示按 StageSplit 规则拆分的
+//      四阶段（Foundation/Frame/Envelope/Roof）；house_small 给出完整四阶段展开样例。
+//   3) ToolKind 以字符串书写（如 Some("axe")），正式数据为 tools.ron 登记的枚举。
+//   4) 省略 loc/icon 字段（默认由 id 派生 item.<id> / bld.<id> / tech.<id> / job.<id>）。
+//   5) ItemUse 用 `Some(...)` 包一层可选；Artifact 无主动 use，只带 tags（relic/mythic_age_req）。
+//   6) 科技 names 文化变体只给 1 条示例（human_hearth）。
+//   7) 外键（facility/inputs/outputs/tech/requires/buildings/steps）全部指向样例内或文档总表已定义的 id。
+// 校验：加载期按文档 §7.4 L1/L2 门禁（id 唯一、枚举合法、外键可达、无环、范围）。
+// ============================================================================
+
+ContentSample(
+  schema_version: 1,
+  content_hash_note: "样例文件不参与正式 data_hash；正式数据按 items/buildings/recipes/tech/jobs/eras 分文件",
+
+  // ==========================================================================
+  // 1. 物品 ItemDef（16）
+  // ==========================================================================
+  items: [
+    // [I-01] 谷物 · Food · Bulk · good: Grain（粮本位锚 4096）
+    ItemDef(
+      id: "grain", name_zh: "谷物", cat: Food, rarity: Common,
+      source: [Farm], price_q12: 4096, weight_cw: 2, stack: 500, spoil_ticks: Some(4800),
+      track: Bulk, good: Some(Grain), tags: ["staple", "seed_source"],
+      use: Some(Food(nutrition_q8: 256, morale: 0, water_q8: 0)),
+      loc: "item.grain",
+    ),
+    // [I-02] 面包 · Food · Bulk · good: Bread
+    ItemDef(
+      id: "bread", name_zh: "面包", cat: Food, rarity: Common,
+      source: [Craft], price_q12: 10240, weight_cw: 3, stack: 200, spoil_ticks: Some(600),
+      track: Bulk, good: Some(Bread), tags: ["staple", "baked"],
+      use: Some(Food(nutrition_q8: 410, morale: 1, water_q8: 0)),
+      loc: "item.bread",
+    ),
+    // [I-03] 原木 · Wood · Bulk · good: Wood
+    ItemDef(
+      id: "log", name_zh: "原木", cat: Wood, rarity: Common,
+      source: [Log], price_q12: 3072, weight_cw: 40, stack: 50, spoil_ticks: None,
+      track: Bulk, good: Some(Wood), tags: ["wood", "fuel_low", "construct"],
+      use: None, loc: "item.log",
+    ),
+    // [I-04] 木板 · Wood · Bulk · good: Plank
+    ItemDef(
+      id: "plank", name_zh: "木板", cat: Wood, rarity: Common,
+      source: [Craft], price_q12: 3277, weight_cw: 20, stack: 100, spoil_ticks: None,
+      track: Bulk, good: Some(Plank), tags: ["wood", "construct", "furniture"],
+      use: None, loc: "item.plank",
+    ),
+    // [I-05] 石块 · Stone · Bulk · good: Stone
+    ItemDef(
+      id: "stone", name_zh: "石块", cat: Stone, rarity: Common,
+      source: [Quarry], price_q12: 2048, weight_cw: 30, stack: 100, spoil_ticks: None,
+      track: Bulk, good: Some(Stone), tags: ["stone", "construct", "tool_raw"],
+      use: None, loc: "item.stone",
+    ),
+    // [I-06] 铁矿石 · Mineral · Bulk · good: Ore
+    ItemDef(
+      id: "ore_iron", name_zh: "铁矿石", cat: Mineral, rarity: Common,
+      source: [Mine], price_q12: 5734, weight_cw: 14, stack: 100, spoil_ticks: None,
+      track: Bulk, good: Some(Ore), tags: ["ore", "smelt_input"],
+      use: None, loc: "item.ore_iron",
+    ),
+    // [I-07] 铁锭 · Mineral · Bulk · good: Ingot
+    ItemDef(
+      id: "ingot_iron", name_zh: "铁锭", cat: Mineral, rarity: Uncommon,
+      source: [Craft], price_q12: 20480, weight_cw: 12, stack: 100, spoil_ticks: None,
+      track: Bulk, good: Some(Ingot), tags: ["ingot", "smith_input", "steel_input"],
+      use: None, loc: "item.ingot_iron",
+    ),
+    // [I-08] 铁剑 · Weapon · Entity · good: Weapon
+    ItemDef(
+      id: "iron_sword", name_zh: "铁剑", cat: Weapon, rarity: Rare,
+      source: [Craft], price_q12: 57344, weight_cw: 9, stack: 1, spoil_ticks: None,
+      track: Entity, good: Some(Weapon), tags: ["weapon", "melee", "iron"],
+      use: Some(Weapon(type: Cut, dmg: 17, reach: 1, range: 0, cooldown: 22, armor_pen: 1, ammo: None)),
+      loc: "item.iron_sword",
+    ),
+    // [I-09] 皮甲 · Armor · Entity
+    ItemDef(
+      id: "hide_armor", name_zh: "皮甲", cat: Armor, rarity: Common,
+      source: [Craft], price_q12: 12288, weight_cw: 16, stack: 1, spoil_ticks: None,
+      track: Entity, good: None, tags: ["armor", "light", "hide"],
+      use: Some(Armor(cut: 3, pierce: 2, bash: 1, fire: 0, magic: 0, block_permille: 0, warmth: 3, move_permille: 1000)),
+      loc: "item.hide_armor",
+    ),
+    // [I-10] 治疗药剂 · Alchemy · Entity
+    ItemDef(
+      id: "potion_heal", name_zh: "治疗药剂", cat: Alchemy, rarity: Uncommon,
+      source: [Craft], price_q12: 24576, weight_cw: 1, stack: 10, spoil_ticks: Some(1600),
+      track: Entity, good: None, tags: ["potion", "heal", "alchemy"],
+      use: Some(Medicine(heal_permille: 400, heal_per_tick: 0, ticks: 0, cures: ["wound"], cure_chance_permille: 1000)),
+      loc: "item.potion_heal",
+    ),
+    // [I-11] 寻常草 · Herb · Bulk
+    ItemDef(
+      id: "herb_common", name_zh: "寻常草", cat: Herb, rarity: Common,
+      source: [Gather], price_q12: 1638, weight_cw: 1, stack: 100, spoil_ticks: Some(800),
+      track: Bulk, good: None, tags: ["herb", "alchemy_input", "salve_input"],
+      use: None, loc: "item.herb_common",
+    ),
+    // [I-12] 布 · Textile · Bulk · good: Cloth
+    ItemDef(
+      id: "cloth", name_zh: "布", cat: Textile, rarity: Common,
+      source: [Craft], price_q12: 4915, weight_cw: 2, stack: 200, spoil_ticks: None,
+      track: Bulk, good: Some(Cloth), tags: ["textile", "clothing_input", "bandage_input"],
+      use: None, loc: "item.cloth",
+    ),
+    // [I-13] 通用币 · Currency · Bulk · good: Coin（面值 1.00 粮）
+    ItemDef(
+      id: "coin", name_zh: "通用币", cat: Currency, rarity: Common,
+      source: [Craft], price_q12: 4096, weight_cw: 0, stack: 1000, spoil_ticks: None,
+      track: Bulk, good: Some(Coin), tags: ["currency", "coinage"],
+      use: Some(Currency(face_q12: 4096)),
+      loc: "item.coin",
+    ),
+    // [I-14] 龙蜕 · Artifact · Entity（不可交易，mythic_age 条件之一）
+    ItemDef(
+      id: "relic_dragon_shed", name_zh: "龙蜕", cat: Artifact, rarity: Legendary,
+      source: [Ruin, God], price_q12: 0, weight_cw: 20, stack: 1, spoil_ticks: None,
+      track: Entity, good: None, tags: ["relic", "dragon", "mythic_age_req", "untradeable"],
+      use: None, loc: "item.relic_dragon_shed",
+    ),
+    // [I-15] 龙鳞甲 · Armor · Entity（赤龙鳞主料）
+    ItemDef(
+      id: "dragon_scale_mail", name_zh: "龙鳞甲", cat: Armor, rarity: Legendary,
+      source: [Craft], price_q12: 1064960, weight_cw: 30, stack: 1, spoil_ticks: None,
+      track: Entity, good: None, tags: ["armor", "heavy", "fire_resist", "dragon"],
+      use: Some(Armor(cut: 10, pierce: 8, bash: 6, fire: 10, magic: 0, block_permille: 0, warmth: 4, move_permille: 950)),
+      loc: "item.dragon_scale_mail",
+    ),
+    // [I-16] 谷种 · Seed · Bulk
+    ItemDef(
+      id: "seed_grain", name_zh: "谷种", cat: Seed, rarity: Common,
+      source: [Farm], price_q12: 1229, weight_cw: 1, stack: 100, spoil_ticks: Some(1600),
+      track: Bulk, good: None, tags: ["seed", "grain", "earmark"],
+      use: Some(Seed(crop: "grain", grow_ticks: 100, yield: 8, byproducts: [("straw", 4)], seasons: [Spring, Summer])),
+      loc: "item.seed_grain",
+    ),
+  ],
+
+  // ==========================================================================
+  // 2. 建筑 BuildingDef（12）
+  // ==========================================================================
+  buildings: [
+    // [B-01] 火堆 · Housing · E0
+    BuildingDef(
+      id: "campfire", name_zh: "火堆", cat: Housing, footprint: (1, 1), rotatable: false,
+      era: 0, tech: Some("fire_keeping"),
+      stages: FourStage(cost: [("log", 2), ("stone", 2)], work_ticks: 20),
+      work_ticks: 20, deps: [], inputs: [], outputs: [], workers: 0, jobs: [],
+      maintenance: [], durability: 50, salvage: [300, 400, 500, 600], repair_cost: [("log", 1)],
+      upgrade_to: None, capacity: 0, indoor: false, races: [], biome_req: [],
+      priority_class: Housing,
+      effects: [Light(radius: 6), FireKnown, CookSlot],
+      loc: "bld.campfire",
+    ),
+    // [B-02] 小屋 · Housing · E1（完整四阶段展开样例，沿用草案 07 样板）
+    BuildingDef(
+      id: "house_small", name_zh: "小屋", cat: Housing, footprint: (2, 2), rotatable: true,
+      era: 1, tech: Some("permanent_housing"),
+      stages: [
+        Stage(name: Foundation, materials: [("stone", 4)], min_workers: 1, progress_per_worker_tick: 2),
+        Stage(name: Frame, materials: [("log", 6)], min_workers: 2, progress_per_worker_tick: 2),
+        Stage(name: Envelope, materials: [("log", 4), ("stone", 2)], min_workers: 2, progress_per_worker_tick: 3),
+        Stage(name: Roof, materials: [("log", 4)], min_workers: 1, progress_per_worker_tick: 3),
+      ],
+      work_ticks: 120, deps: [], inputs: [], outputs: [], workers: 0, jobs: [],
+      maintenance: [("log", 2)], durability: 100, salvage: [300, 400, 500, 600],
+      repair_cost: [("log", 2)], upgrade_to: Some("house_large"), capacity: 6, indoor: true,
+      races: [], biome_req: [], priority_class: Housing, effects: [], loc: "bld.house_small",
+    ),
+    // [B-03] 谷仓 · Storage · E1（grain_mother 圣地）
+    BuildingDef(
+      id: "granary", name_zh: "谷仓", cat: Storage, footprint: (2, 2), rotatable: true,
+      era: 1, tech: Some("settled_farming"),
+      stages: FourStage(cost: [("log", 12), ("stone", 4), ("straw", 6)], work_ticks: 140),
+      work_ticks: 140, deps: [], inputs: [], outputs: [], workers: 0, jobs: [],
+      maintenance: [], durability: 100, salvage: [300, 400, 500, 600], repair_cost: [("log", 3)],
+      upgrade_to: Some("warehouse_large"), capacity: 2000, indoor: true,
+      races: [], biome_req: [], priority_class: Storage,
+      effects: [StoreFilter(kinds: ["grain", "flour", "bread"]), Favor(faith: "grain_mother", per_season: 1), FamineOpen],
+      loc: "bld.granary",
+    ),
+    // [B-04] 锻炉 · Production · E2（forge_flame 圣地）
+    BuildingDef(
+      id: "forge", name_zh: "锻炉", cat: Production, footprint: (2, 2), rotatable: true,
+      era: 2, tech: Some("smelting"),
+      stages: FourStage(cost: [("stone", 10), ("brick", 6), ("log", 6)], work_ticks: 180),
+      work_ticks: 180, deps: [], inputs: ["ore_copper", "ore_tin", "ore_iron", "coal", "charcoal", "firewood"],
+      outputs: ["ingot_copper", "ingot_tin", "ingot_bronze", "ingot_iron", "ingot_steel"],
+      workers: 4, jobs: ["smelter", "blacksmith"],
+      maintenance: [("log", 1)], durability: 100, salvage: [300, 400, 500, 600], repair_cost: [("stone", 3)],
+      upgrade_to: Some("smithy"), capacity: 0, indoor: true, races: [], biome_req: [],
+      priority_class: Workshop,
+      effects: [Favor(faith: "forge_flame", per_season: 1), WorkMult(permille: 1100)],
+      loc: "bld.forge",
+    ),
+    // [B-05] 磨坊 · Production · E1
+    BuildingDef(
+      id: "mill", name_zh: "磨坊", cat: Production, footprint: (2, 2), rotatable: true,
+      era: 1, tech: Some("settled_farming"),
+      stages: FourStage(cost: [("log", 10), ("stone", 8)], work_ticks: 130),
+      work_ticks: 130, deps: [], inputs: ["grain"], outputs: ["flour"],
+      workers: 2, jobs: ["miller"], maintenance: [("stone", 1)], durability: 100,
+      salvage: [300, 400, 500, 600], repair_cost: [("stone", 2)], upgrade_to: None, capacity: 0,
+      indoor: true, races: [], biome_req: ["stream", "river"], priority_class: Workshop,
+      effects: [RecipeFacility("mill_flour")], loc: "bld.mill",
+    ),
+    // [B-06] 面包房 · Production · E1
+    BuildingDef(
+      id: "bakery", name_zh: "面包房", cat: Production, footprint: (2, 2), rotatable: true,
+      era: 1, tech: Some("settled_farming"),
+      stages: FourStage(cost: [("stone", 8), ("log", 6), ("clay", 4)], work_ticks: 120),
+      work_ticks: 120, deps: [], inputs: ["flour", "firewood"], outputs: ["bread", "cake"],
+      workers: 3, jobs: ["baker"], maintenance: [("stone", 1)], durability: 100,
+      salvage: [300, 400, 500, 600], repair_cost: [("stone", 2)], upgrade_to: None, capacity: 0,
+      indoor: true, races: [], biome_req: [], priority_class: Workshop,
+      effects: [RecipeFacility("bake_bread"), RecipeFacility("make_cake")], loc: "bld.bakery",
+    ),
+    // [B-07] 锯木场 · Production · E1
+    BuildingDef(
+      id: "sawmill", name_zh: "锯木场", cat: Production, footprint: (2, 2), rotatable: true,
+      era: 1, tech: None,
+      stages: FourStage(cost: [("log", 6), ("stone", 2)], work_ticks: 90),
+      work_ticks: 90, deps: [], inputs: ["log"], outputs: ["plank", "timber_beam"],
+      workers: 3, jobs: ["carpenter"], maintenance: [("log", 1)], durability: 100,
+      salvage: [300, 400, 500, 600], repair_cost: [("log", 2)], upgrade_to: Some("carpenter"),
+      capacity: 0, indoor: true, races: [], biome_req: [], priority_class: Workshop,
+      effects: [RecipeFacility("saw_plank"), RecipeFacility("hew_beam")], loc: "bld.sawmill",
+    ),
+    // [B-08] 农田 · Agriculture · E1
+    BuildingDef(
+      id: "farm_plot", name_zh: "农田", cat: Agriculture, footprint: (3, 3), rotatable: false,
+      era: 1, tech: Some("settled_farming"),
+      stages: FourStage(cost: [("log", 2)], work_ticks: 40),
+      work_ticks: 40, deps: [], inputs: ["seed_grain", "seed_flax", "seed_vegetable"],
+      outputs: ["grain", "flax", "root_veg", "straw"],
+      workers: 4, jobs: ["farmer"], maintenance: [], durability: 80,
+      salvage: [300, 400, 500, 600], repair_cost: [("log", 1)], upgrade_to: None, capacity: 0,
+      indoor: false, races: [], biome_req: ["meadow", "grassland", "grove"], priority_class: Workshop,
+      effects: [RecipeFacility("grow_grain"), RecipeFacility("grow_flax"), RecipeFacility("grow_vegetable"), PlowBonus(permille: 250)],
+      loc: "bld.farm_plot",
+    ),
+    // [B-09] 石墙 · Military · E2
+    BuildingDef(
+      id: "stone_wall", name_zh: "石墙", cat: Military, footprint: (1, 1), rotatable: true,
+      era: 2, tech: Some("walled_town"),
+      stages: FourStage(cost: [("stone", 6), ("cut_stone", 2)], work_ticks: 80),
+      work_ticks: 80, deps: [], inputs: [], outputs: [], workers: 0, jobs: [],
+      maintenance: [("stone", 1)], durability: 300, salvage: [300, 400, 500, 600],
+      repair_cost: [("stone", 2)], upgrade_to: None, capacity: 0, indoor: false,
+      races: [], biome_req: [], priority_class: Storage,
+      effects: [BlocksPassage, Defense(value: 25), HazardResist(kind: Fire, permille: 300)],
+      loc: "bld.stone_wall",
+    ),
+    // [B-10] 学馆 · Culture · E3
+    BuildingDef(
+      id: "academy", name_zh: "学馆", cat: Culture, footprint: (3, 2), rotatable: true,
+      era: 3, tech: Some("academy"),
+      stages: FourStage(cost: [("stone", 14), ("cut_stone", 8), ("log", 10), ("paper", 4)], work_ticks: 320),
+      work_ticks: 320, deps: [], inputs: [], outputs: [], workers: 4, jobs: ["scholar", "teacher"],
+      maintenance: [("stone", 1)], durability: 120, salvage: [300, 400, 500, 600],
+      repair_cost: [("stone", 3)], upgrade_to: Some("library"), capacity: 0, indoor: true,
+      races: [], biome_req: [], priority_class: Workshop,
+      effects: [Research(permille: 1250), LearnFacility(level: 1), EraReq(era: "classical_age")],
+      loc: "bld.academy",
+    ),
+    // [B-11] 灶祠 · Faith · E1（hearth_ancestors 圣地）
+    BuildingDef(
+      id: "hearth_shrine", name_zh: "灶祠", cat: Faith, footprint: (1, 1), rotatable: true,
+      era: 1, tech: Some("fire_ritual"),
+      stages: FourStage(cost: [("stone", 4), ("log", 4), ("clay", 2)], work_ticks: 70),
+      work_ticks: 70, deps: [], inputs: [], outputs: [], workers: 1, jobs: ["priest", "campfire_keeper"],
+      maintenance: [("log", 1)], durability: 100, salvage: [300, 400, 500, 600],
+      repair_cost: [("stone", 1)], upgrade_to: Some("temple"), capacity: 0, indoor: true,
+      races: ["human_hearth", "human_nomad"], biome_req: [], priority_class: Workshop,
+      effects: [Favor(faith: "hearth_ancestors", per_season: 3), ShrineOf("hearth_ancestors")],
+      loc: "bld.hearth_shrine",
+    ),
+    // [B-12] 码头 · Transport · E1
+    BuildingDef(
+      id: "dock", name_zh: "码头", cat: Transport, footprint: (2, 2), rotatable: true,
+      era: 1, tech: Some("fishing"),
+      stages: FourStage(cost: [("log", 10), ("stone", 4)], work_ticks: 120),
+      work_ticks: 120, deps: [], inputs: [], outputs: [], workers: 3, jobs: ["sailor", "hauler"],
+      maintenance: [("log", 1)], durability: 100, salvage: [300, 400, 500, 600],
+      repair_cost: [("log", 2)], upgrade_to: Some("shipyard"), capacity: 0, indoor: false,
+      races: ["merfolk"], biome_req: ["shallow_sea", "river", "lake"], priority_class: Storage,
+      effects: [TradeCapacity(permille: 1200), DockSlot, HazardResist(kind: Flood, permille: -500)],
+      loc: "bld.dock",
+    ),
+  ],
+
+  // ==========================================================================
+  // 3. 配方 RecipeDef（12）
+  // ==========================================================================
+  recipes: [
+    // [R-01] 磨粉：grain×2 → flour×2（40 tick，milling 0）
+    RecipeDef(
+      id: "mill_flour", facility: "mill", tech: Some("settled_farming"),
+      inputs: [Consume(kind: "grain", qty: 2, optional: false)],
+      outputs: [("flour", 2)], byproducts: [], work_ticks: 40,
+      skill: Some(("milling", 0)), tool: None, batch_max: 8, spoil_ticks: None,
+      quality_from_skill: false, conditions: None, good_equiv: Some(Flour),
+    ),
+    // [R-02] 烤面包：flour×2 + firewood×1 → bread×3（60 tick，cooking 1）
+    RecipeDef(
+      id: "bake_bread", facility: "bakery", tech: Some("settled_farming"),
+      inputs: [Consume(kind: "flour", qty: 2, optional: false), Consume(kind: "firewood", qty: 1, optional: false)],
+      outputs: [("bread", 3)], byproducts: [], work_ticks: 60,
+      skill: Some(("cooking", 1)), tool: None, batch_max: 8, spoil_ticks: Some(600),
+      quality_from_skill: true, conditions: None, good_equiv: Some(Bread),
+    ),
+    // [R-03] 锯木板：log×2 → plank×3（40 tick，carpentry 1，锯末 straw@250‰）
+    RecipeDef(
+      id: "saw_plank", facility: "sawmill", tech: None,
+      inputs: [Consume(kind: "log", qty: 2, optional: false)],
+      outputs: [("plank", 3)], byproducts: [("straw", 1, 250)], work_ticks: 40,
+      skill: Some(("carpentry", 1)), tool: Some("saw"), batch_max: 8, spoil_ticks: None,
+      quality_from_skill: true, conditions: None, good_equiv: Some(Plank),
+    ),
+    // [R-04] 炼青铜：ingot_copper×2 + ingot_tin×1 → ingot_bronze×3（80 tick，smelting 2）
+    RecipeDef(
+      id: "smelt_bronze", facility: "forge", tech: Some("smelting"),
+      inputs: [Consume(kind: "ingot_copper", qty: 2, optional: false), Consume(kind: "ingot_tin", qty: 1, optional: false)],
+      outputs: [("ingot_bronze", 3)], byproducts: [], work_ticks: 80,
+      skill: Some(("smelting", 2)), tool: Some("bellows"), batch_max: 4, spoil_ticks: None,
+      quality_from_skill: true, conditions: None, good_equiv: Some(Ingot),
+    ),
+    // [R-05] 炼铁：ore_iron×2 + charcoal×1 → ingot_iron×1（100 tick，smelting 2）
+    RecipeDef(
+      id: "smelt_iron", facility: "forge", tech: Some("smelting"),
+      inputs: [Consume(kind: "ore_iron", qty: 2, optional: false), Consume(kind: "charcoal", qty: 1, optional: false)],
+      outputs: [("ingot_iron", 1)], byproducts: [], work_ticks: 100,
+      skill: Some(("smelting", 2)), tool: Some("bellows"), batch_max: 8, spoil_ticks: None,
+      quality_from_skill: true, conditions: None, good_equiv: Some(Ingot),
+    ),
+    // [R-06] 锻铁剑：ingot_iron×2 + leather×1 → iron_sword×1（120 tick，smithing 3）
+    RecipeDef(
+      id: "forge_iron_sword", facility: "smithy", tech: Some("iron_tools"),
+      inputs: [Consume(kind: "ingot_iron", qty: 2, optional: false), Consume(kind: "leather", qty: 1, optional: false)],
+      outputs: [("iron_sword", 1)], byproducts: [], work_ticks: 120,
+      skill: Some(("smithing", 3)), tool: Some("hammer"), batch_max: 4, spoil_ticks: None,
+      quality_from_skill: true, conditions: None, good_equiv: Some(Weapon),
+    ),
+    // [R-07] 种谷物（田间）：seed_grain×1 → grain×8 + straw×4（100 tick，farming 0，春/夏）
+    RecipeDef(
+      id: "grow_grain", facility: "farm_plot", tech: Some("settled_farming"),
+      inputs: [Consume(kind: "seed_grain", qty: 1, optional: false)],
+      outputs: [("grain", 8), ("straw", 4)], byproducts: [], work_ticks: 100,
+      skill: Some(("farming", 0)), tool: Some("hoe"), batch_max: 1, spoil_ticks: None,
+      quality_from_skill: false,
+      conditions: Some(RecipeCond(season: [Spring, Summer], biome: ["meadow", "grassland", "grove"], weather: [], race: [], needs_live_animal: false, night_only: false)),
+      good_equiv: Some(Grain),
+    ),
+    // [R-08] 酿麦酒：grain×2 + firewood×1 → ale×3（60 tick，brewing 1，副产物 straw@250‰）
+    RecipeDef(
+      id: "brew_ale", facility: "brewery", tech: Some("brewing"),
+      inputs: [Consume(kind: "grain", qty: 2, optional: false), Consume(kind: "firewood", qty: 1, optional: false)],
+      outputs: [("ale", 3)], byproducts: [("straw", 1, 250)], work_ticks: 60,
+      skill: Some(("brewing", 1)), tool: None, batch_max: 8, spoil_ticks: Some(1200),
+      quality_from_skill: true, conditions: None, good_equiv: None,
+    ),
+    // [R-09] 鞣皮：raw_hide×1 + bark×1 → leather×1（50 tick，tanning 1）
+    RecipeDef(
+      id: "tan_leather", facility: "tannery", tech: Some("hide_working"),
+      inputs: [Consume(kind: "raw_hide", qty: 1, optional: false), Consume(kind: "bark", qty: 1, optional: false)],
+      outputs: [("leather", 1)], byproducts: [], work_ticks: 50,
+      skill: Some(("tanning", 1)), tool: Some("knife"), batch_max: 8, spoil_ticks: None,
+      quality_from_skill: true, conditions: None, good_equiv: None,
+    ),
+    // [R-10] 织布：hemp_fiber×2 → cloth×2（40 tick，weaving 1）
+    RecipeDef(
+      id: "weave_cloth", facility: "weaver", tech: Some("weaving"),
+      inputs: [Consume(kind: "hemp_fiber", qty: 2, optional: false)],
+      outputs: [("cloth", 2)], byproducts: [], work_ticks: 40,
+      skill: Some(("weaving", 1)), tool: None, batch_max: 8, spoil_ticks: None,
+      quality_from_skill: true, conditions: None, good_equiv: Some(Cloth),
+    ),
+    // [R-11] 炼治疗药剂：herb_common×1 + herb_blood×2 + fresh_water×1 → potion_heal×1（80 tick，alchemy 2）
+    RecipeDef(
+      id: "make_potion_heal", facility: "alchemist", tech: Some("alchemy"),
+      inputs: [Consume(kind: "herb_common", qty: 1, optional: false),
+               Consume(kind: "herb_blood", qty: 2, optional: false),
+               Consume(kind: "fresh_water", qty: 1, optional: false)],
+      outputs: [("potion_heal", 1)], byproducts: [], work_ticks: 80,
+      skill: Some(("alchemy", 2)), tool: None, batch_max: 4, spoil_ticks: Some(1600),
+      quality_from_skill: true, conditions: None, good_equiv: None,
+    ),
+    // [R-12] 铸币：ingot_bronze×1 → coin×4（60 tick，minting 1，价值守恒 4.00 粮）
+    RecipeDef(
+      id: "mint_coin", facility: "mint", tech: Some("coinage"),
+      inputs: [Consume(kind: "ingot_bronze", qty: 1, optional: false)],
+      outputs: [("coin", 4)], byproducts: [], work_ticks: 60,
+      skill: Some(("minting", 1)), tool: Some("hammer"), batch_max: 8, spoil_ticks: None,
+      quality_from_skill: false, conditions: None, good_equiv: Some(Coin),
+    ),
+  ],
+
+  // ==========================================================================
+  // 4. 科技 TechDef（12；覆盖 E0–E6）
+  // ==========================================================================
+  techs: [
+    // [T-01] 守火 · E0
+    TechDef(
+      id: "fire_keeping", name_zh: "守火", era: 0, requires: [],
+      cost: TechCost(points: 20, items: []),
+      learn: LearnReq(facility: "campfire", facility_level: 1, learners: 1, skill: Some("firekeeping"), min_skill: 0),
+      unlocks: Unlocks(buildings: ["campfire"], recipes: ["roast_meat", "make_firewood", "make_torch", "make_tea"],
+                       jobs: ["campfire_keeper"], items: [], units: [], policies: [], powers: {"fire": 1100},
+                       work_mult: 1000, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "守火法")]),
+      loc: "tech.fire_keeping",
+    ),
+    // [T-02] 石器 · E0
+    TechDef(
+      id: "stone_tools", name_zh: "石器", era: 0, requires: ["fire_keeping"],
+      cost: TechCost(points: 25, items: []),
+      learn: LearnReq(facility: "workshop", facility_level: 1, learners: 1, skill: Some("carpentry"), min_skill: 0),
+      unlocks: Unlocks(buildings: ["minehead", "lumber_camp"], recipes: ["forge_stone_axe", "forge_stone_pick"],
+                       jobs: ["miner", "lumberjack"], items: ["stone_axe", "stone_pick", "stone_hammer"], units: [], policies: [],
+                       powers: {}, work_mult: 1000, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "石器术")]),
+      loc: "tech.stone_tools",
+    ),
+    // [T-03] 定居农耕 · E1
+    TechDef(
+      id: "settled_farming", name_zh: "定居农耕", era: 1, requires: ["foraging", "stone_tools"],
+      cost: TechCost(points: 40, items: [("log", 8)]),
+      learn: LearnReq(facility: "campfire", facility_level: 1, learners: 2, skill: Some("farming"), min_skill: 0),
+      unlocks: Unlocks(buildings: ["farm_plot", "orchard", "granary", "mill", "bakery"],
+                       recipes: ["grow_grain", "grow_flax", "grow_vegetable", "grow_grape", "mill_flour", "bake_bread", "make_cheese", "make_pemmican", "make_cake"],
+                       jobs: ["farmer", "miller", "baker"], items: ["seed_grain", "seed_flax", "seed_vegetable"], units: [], policies: [],
+                       powers: {}, work_mult: 1000, maintenance: [], enables_era: Some("tribe_age")),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "耕织制")]),
+      loc: "tech.settled_farming",
+    ),
+    // [T-04] 冶炼 · E2
+    TechDef(
+      id: "smelting", name_zh: "冶炼", era: 2, requires: ["masonry_basic", "fire_keeping"],
+      cost: TechCost(points: 60, items: [("log", 12), ("ore_iron", 10)]),
+      learn: LearnReq(facility: "forge", facility_level: 1, learners: 2, skill: Some("smelting"), min_skill: 1),
+      unlocks: Unlocks(buildings: ["forge", "burning_forge", "ember_vault"],
+                       recipes: ["smelt_copper", "smelt_tin", "smelt_bronze", "smelt_iron", "make_cart"],
+                       jobs: ["smelter"], items: ["ingot_copper", "ingot_tin"], units: [], policies: [], powers: {},
+                       work_mult: 1000, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "dwarf", name: "铭炉诀")]),
+      loc: "tech.smelting",
+    ),
+    // [T-05] 青铜工具 · E2
+    TechDef(
+      id: "bronze_tools", name_zh: "青铜工具", era: 2, requires: ["smelting", "stone_tools"],
+      cost: TechCost(points: 70, items: [("log", 16), ("ore_iron", 12)]),
+      learn: LearnReq(facility: "forge", facility_level: 1, learners: 2, skill: Some("smithing"), min_skill: 1),
+      unlocks: Unlocks(buildings: [], recipes: [], jobs: ["blacksmith"], items: ["ingot_bronze"], units: ["bronze_infantry"],
+                       policies: [], powers: {}, work_mult: 1300, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "青铜术")]),
+      loc: "tech.bronze_tools",
+    ),
+    // [T-06] 铁器 · E3
+    TechDef(
+      id: "iron_tools", name_zh: "铁器", era: 3, requires: ["bronze_tools", "smelting"],
+      cost: TechCost(points: 90, items: [("log", 16), ("ore_iron", 12)]),
+      learn: LearnReq(facility: "forge", facility_level: 2, learners: 3, skill: Some("smelting"), min_skill: 2),
+      unlocks: Unlocks(buildings: ["smithy"], recipes: ["forge_iron_axe", "forge_iron_pick", "forge_iron_spear", "make_longbow"],
+                       jobs: ["blacksmith"], items: ["iron_sword", "iron_spear", "axe", "pick"], units: [], policies: [], powers: {},
+                       work_mult: 1400, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "冶铁术"), RaceNameVariant(race: "dwarf", name: "锻铁法")]),
+      loc: "tech.iron_tools",
+    ),
+    // [T-07] 文字 · E3
+    TechDef(
+      id: "writing", name_zh: "文字", era: 3, requires: ["tribal_chiefdom", "pottery"],
+      cost: TechCost(points: 80, items: []),
+      learn: LearnReq(facility: "workshop", facility_level: 2, learners: 2, skill: Some("lore"), min_skill: 1),
+      unlocks: Unlocks(buildings: [], recipes: ["make_paper", "make_ink", "make_clay_tablet", "make_map"],
+                       jobs: ["scribe"], items: ["paper", "ink", "clay_tablet", "scroll_basic"], units: [], policies: [], powers: {},
+                       work_mult: 1100, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "文书制"), RaceNameVariant(race: "elf", name: "岁历典")]),
+      loc: "tech.writing",
+    ),
+    // [T-08] 法典 · E3
+    TechDef(
+      id: "code_of_law", name_zh: "法典", era: 3, requires: ["writing", "tribal_chiefdom"],
+      cost: TechCost(points: 100, items: [("paper", 8)]),
+      learn: LearnReq(facility: "town_hall", facility_level: 1, learners: 2, skill: Some("law"), min_skill: 1),
+      unlocks: Unlocks(buildings: ["court_house", "palace", "amphitheater"], recipes: ["write_codex"], jobs: ["magistrate"],
+                       items: ["codex_law"], units: [], policies: ["law_code"], powers: {},
+                       work_mult: 1000, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "礼法典")]),
+      loc: "tech.code_of_law",
+    ),
+    // [T-09] 铸币 · E3
+    TechDef(
+      id: "coinage", name_zh: "铸币", era: 3, requires: ["smelting", "writing"],
+      cost: TechCost(points: 90, items: [("ingot_bronze", 4)]),
+      learn: LearnReq(facility: "mint", facility_level: 1, learners: 2, skill: Some("minting"), min_skill: 1),
+      unlocks: Unlocks(buildings: ["mint"], recipes: ["mint_coin", "mint_gold_coin", "make_jewelry"], jobs: [],
+                       items: ["coin", "coin_gold"], units: [], policies: ["toll"], powers: {},
+                       work_mult: 1000, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_dune", name: "铸币制")]),
+      loc: "tech.coinage",
+    ),
+    // [T-10] 行会 · E4
+    TechDef(
+      id: "guilds", name_zh: "行会", era: 4, requires: ["coinage", "iron_tools"],
+      cost: TechCost(points: 150, items: [("log", 16), ("ingot_iron", 4)]),
+      learn: LearnReq(facility: "workshop", facility_level: 2, learners: 3, skill: Some("smithing"), min_skill: 3),
+      unlocks: Unlocks(buildings: ["warehouse_large"], recipes: [], jobs: [], items: ["furniture", "tapestry"],
+                       units: [], policies: ["guild_charter"], powers: {},
+                       work_mult: 1600, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "dwarf", name: "匠约法")]),
+      loc: "tech.guilds",
+    ),
+    // [T-11] 蒸汽机 · E5（可选）
+    TechDef(
+      id: "steam_engine", name_zh: "蒸汽机", era: 5, requires: ["mechanical_mill", "iron_tools"],
+      cost: TechCost(points: 200, items: [("ingot_steel", 4), ("ingot_iron", 8)]),
+      learn: LearnReq(facility: "workshop", facility_level: 3, learners: 4, skill: Some("smithing"), min_skill: 4),
+      unlocks: Unlocks(buildings: ["factory"], recipes: [], jobs: [], items: [], units: [], policies: ["steam_power"], powers: {},
+                       work_mult: 1200, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "dwarf", name: "汽炉法"), RaceNameVariant(race: "dragonkin", name: "脉炉仪")]),
+      loc: "tech.steam_engine",
+    ),
+    // [T-12] 圣地 · E6（可选）
+    TechDef(
+      id: "consecrated_lands", name_zh: "圣地", era: 6, requires: ["cathedral", "code_of_law"],
+      cost: TechCost(points: 240, items: [("marble", 10), ("mana_crystal", 4)]),
+      learn: LearnReq(facility: "temple", facility_level: 2, learners: 4, skill: Some("religion"), min_skill: 4),
+      unlocks: Unlocks(buildings: ["avatar_shrine", "consecrated_sanctum"], recipes: [], jobs: [], items: [], units: [],
+                       policies: [], powers: {"consecrate": 1300, "bless": 1250},
+                       work_mult: 1000, maintenance: [], enables_era: None),
+      names: Some([RaceNameVariant(race: "human_hearth", name: "圣域典")]),
+      loc: "tech.consecrated_lands",
+    ),
+  ],
+
+  // ==========================================================================
+  // 5. 职业 JobDef（12；JobKind 为 28 桶之一，JobStep 与 07 章一致）
+  // ==========================================================================
+  jobs: [
+    // [J-01] 采集者 · Forage
+    JobDef(
+      id: "forager", name_zh: "采集者", kind: Forage, buildings: [], skill: ("foraging", 0), tool: None,
+      steps: [GoTo(Cell), Work(ticks: 20, tool: None, skill: Some("foraging")), HandOver(to: Store)],
+      xp_per_action: 4, promote_to: ["herbalist"], needs: [], produces: ["berries", "root_veg", "mushroom"],
+      races: [], priority: 100, loc: "job.forager",
+    ),
+    // [J-02] 农夫 · Farm
+    JobDef(
+      id: "farmer", name_zh: "农夫", kind: Farm, buildings: ["farm_plot", "orchard"], skill: ("farming", 0), tool: Some("hoe"),
+      steps: [GoTo(Site), Work(ticks: 100, tool: Some("hoe"), skill: Some("farming")), HandOver(to: Store)],
+      xp_per_action: 5, promote_to: ["miller", "baker"], needs: [("seed_grain", 1)], produces: ["grain", "flax", "root_veg", "fruit"],
+      races: [], priority: 110, loc: "job.farmer",
+    ),
+    // [J-03] 伐木工 · Log
+    JobDef(
+      id: "lumberjack", name_zh: "伐木工", kind: Log, buildings: ["lumber_camp"], skill: ("logging", 0), tool: Some("axe"),
+      steps: [GoTo(Cell), Work(ticks: 12, tool: Some("axe"), skill: Some("logging")), Haul(to: Store, qty: 1), HandOver(to: Store)],
+      xp_per_action: 5, promote_to: ["carpenter"], needs: [], produces: ["log", "hardwood"],
+      races: [], priority: 110, loc: "job.lumberjack",
+    ),
+    // [J-04] 矿工 · Mine
+    JobDef(
+      id: "miner", name_zh: "矿工", kind: Mine, buildings: ["minehead"], skill: ("mining", 0), tool: Some("pick"),
+      steps: [GoTo(Site), Work(ticks: 20, tool: Some("pick"), skill: Some("mining")), Haul(to: Store, qty: 1), HandOver(to: Store)],
+      xp_per_action: 6, promote_to: ["smelter"], needs: [], produces: ["ore_iron", "ore_copper", "ore_tin", "coal", "stone"],
+      races: [], priority: 120, loc: "job.miner",
+    ),
+    // [J-05] 冶炼工 · Craft
+    JobDef(
+      id: "smelter", name_zh: "冶炼工", kind: Craft, buildings: ["forge", "ember_vault"], skill: ("smelting", 1), tool: Some("bellows"),
+      steps: [GoTo(Site), Craft(recipe: "smelt_iron", count: 1), HandOver(to: Store)],
+      xp_per_action: 8, promote_to: ["blacksmith"], needs: [], produces: ["ingot_iron", "ingot_bronze"],
+      races: [], priority: 120, loc: "job.smelter",
+    ),
+    // [J-06] 铁匠 · Craft
+    JobDef(
+      id: "blacksmith", name_zh: "铁匠", kind: Craft, buildings: ["smithy", "forge"], skill: ("smithing", 2), tool: Some("hammer"),
+      steps: [GoTo(Site), Craft(recipe: "forge_iron_sword", count: 1), HandOver(to: Store)],
+      xp_per_action: 10, promote_to: ["jeweler"], needs: [], produces: ["iron_sword", "axe", "pick", "chainmail"],
+      races: [], priority: 130, loc: "job.blacksmith",
+    ),
+    // [J-07] 面包师 · Cook
+    JobDef(
+      id: "baker", name_zh: "面包师", kind: Cook, buildings: ["bakery"], skill: ("cooking", 1), tool: None,
+      steps: [GoTo(Site), Craft(recipe: "bake_bread", count: 1), HandOver(to: Store)],
+      xp_per_action: 6, promote_to: ["cook"], needs: [], produces: ["bread", "cake"],
+      races: [], priority: 115, loc: "job.baker",
+    ),
+    // [J-08] 织工 · Craft
+    JobDef(
+      id: "weaver", name_zh: "织工", kind: Craft, buildings: ["weaver"], skill: ("weaving", 1), tool: None,
+      steps: [GoTo(Site), Craft(recipe: "weave_cloth", count: 1), HandOver(to: Store)],
+      xp_per_action: 6, promote_to: ["tailor"], needs: [], produces: ["cloth", "linen", "wool_cloth", "felt", "sailcloth"],
+      races: [], priority: 110, loc: "job.weaver",
+    ),
+    // [J-09] 学者 · Research
+    JobDef(
+      id: "scholar", name_zh: "学者", kind: Research, buildings: ["academy", "library"], skill: ("lore", 2), tool: None,
+      steps: [GoTo(Site), Work(ticks: 30, tool: None, skill: Some("lore")), HandOver(to: Store)],
+      xp_per_action: 5, promote_to: ["teacher"], needs: [], produces: [],
+      races: [], priority: 90, loc: "job.scholar",
+    ),
+    // [J-10] 祭司 · Pray
+    JobDef(
+      id: "priest", name_zh: "祭司", kind: Pray, buildings: ["shrine", "temple", "cathedral"], skill: ("religion", 1), tool: None,
+      steps: [GoTo(Site), Work(ticks: 20, tool: None, skill: Some("religion")), HandOver(to: Store)],
+      xp_per_action: 5, promote_to: [], needs: [], produces: [],
+      races: [], priority: 95, loc: "job.priest",
+    ),
+    // [J-11] 建筑工 · Build
+    JobDef(
+      id: "builder", name_zh: "建筑工", kind: Build, buildings: [], skill: ("masonry", 0), tool: Some("hammer"),
+      steps: [GoTo(Site), Work(ticks: 1, tool: Some("hammer"), skill: Some("masonry")), HandOver(to: Site)],
+      xp_per_action: 8, promote_to: ["carpenter"], needs: [], produces: [],
+      races: [], priority: 125, loc: "job.builder",
+    ),
+    // [J-12] 搬运工 · Haul
+    JobDef(
+      id: "hauler", name_zh: "搬运工", kind: Haul, buildings: ["storehouse", "stockpile"], skill: ("building", 0), tool: None,
+      steps: [GoTo(Cell), PickUp(lot: None, from: Store, qty: 1), Haul(to: Site, qty: 1), HandOver(to: Site)],
+      xp_per_action: 3, promote_to: ["trader"], needs: [], produces: [],
+      races: [], priority: 105, loc: "job.hauler",
+    ),
+  ],
+
+  // ==========================================================================
+  // 6. 时代 EraDef（7；E5/E6 为可选时代，默认世界规则关闭）
+  // ==========================================================================
+  eras: [
+    EraDef(
+      id: "stone_age", era: 0, name_zh: "石器时代", requires_techs: 0, requires_pop: 0,
+      requires_buildings: [], requires_faith: None,
+      requires_other: [DefaultStart], world_rule_flag: None,
+      enables_events: ["first_fire", "first_burial"],
+    ),
+    EraDef(
+      id: "tribe_age", era: 1, name_zh: "部落时代", requires_techs: 2, requires_pop: 12,
+      requires_buildings: ["campfire"], requires_faith: Some((kind: Folk, favor_min: 0)),
+      requires_other: [GrainStockCycles(cycles: 1), SettledTicks(ticks: 400), Households(min: 3)],
+      world_rule_flag: None,
+      enables_events: ["tribe_formed", "first_harvest", "first_raid"],
+    ),
+    EraDef(
+      id: "bronze_age", era: 2, name_zh: "青铜时代", requires_techs: 6, requires_pop: 60,
+      requires_buildings: ["workshop", "granary"], requires_faith: Some((kind: Organized, favor_min: 10)),
+      requires_other: [OreSupply, HousingUpgrade(min: 1), SettlementLevel(min: "Village")],
+      world_rule_flag: None,
+      enables_events: ["first_bronze_pour", "first_wall", "shrine_raised"],
+    ),
+    EraDef(
+      id: "classical_age", era: 3, name_zh: "古典时代", requires_techs: 12, requires_pop: 150,
+      requires_buildings: ["academy"], requires_faith: Some((kind: Organized, favor_min: 10)),
+      requires_other: [CapitalExists, SettlementCount(min: 2), StateFaithShare(permille: 300), Tech("writing")],
+      world_rule_flag: None,
+      enables_events: ["law_proclaimed", "academy_founded", "first_coin"],
+    ),
+    EraDef(
+      id: "medieval_age", era: 4, name_zh: "中世纪", requires_techs: 20, requires_pop: 300,
+      requires_buildings: ["stone_wall", "cathedral"], requires_faith: Some((kind: StateFaith, favor_min: 20)),
+      requires_other: [WeaponStableSupply, RealmRank(min: "Kingdom"), HeavyCavalryOrVassal],
+      world_rule_flag: None,
+      enables_events: ["crown_anointed", "guild_charter", "holy_war_called"],
+    ),
+    EraDef(
+      id: "steam_age", era: 5, name_zh: "蒸汽时代", requires_techs: 30, requires_pop: 800,
+      requires_buildings: ["workshop"], requires_faith: None,
+      requires_other: [WorkshopLevel(min: 3), OreIngotCumulative(min: 400), AcademyLevel(min: 2), Discovery("ingenuity")],
+      world_rule_flag: Some("era_steam"),
+      enables_events: ["first_engine", "first_rail"],
+    ),
+    EraDef(
+      id: "mythic_age", era: 6, name_zh: "灵能·神话复兴", requires_techs: 20, requires_pop: 400,
+      requires_buildings: ["shrine"], requires_faith: Some((kind: Organized, favor_min: 60)),
+      requires_other: [HoldRelics(min: 1), FaithDiversity(min: 2), MiracleWitnessed(min: 1), MinEra("classical_age")],
+      world_rule_flag: Some("era_mythic"),
+      enables_events: ["miracle_renewal", "avatar_walks"],
+    ),
+  ],
+)
+

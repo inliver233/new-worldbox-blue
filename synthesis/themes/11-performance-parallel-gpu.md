@@ -155,7 +155,7 @@
 ### 冲突 2（G14）：每 tick 全量/固定顺序 vs 分频 + 活跃集 + 帧预算 + 跨帧状态机
 - **正方（每 tick 全量）最强论据**：`06-rim-rs` `Sim::tick` 顺序写死、`10-project-porcupine`/`11-porcupine-fork` 定频 tick + 10 桶慢更、`09-goblin-camp` 25 Hz 主循环、`01-ashfolk` 固定 10 Hz；全量顺序最易推理、最易回放、无“漏加活跃格”风险。
 - **反方（预算/活跃/跨帧）最强论据**：`14-space-station-14` 证明 15 TPS/3 ms 预算 + 游标能让 9,000 行大气系统在服务器上跑（`14-space-station-14:...AtmosphereSystem.Processing.cs:82`、`CCVars.Atmos.cs:122`），爆炸/寻路/HTN 同治理；`12-mindustry` 后台 8 ms 预算 + 发布副本；`16-veloren` 错峰 + 累计 dt + 慢作业池；`04-songs-of-foss` 每帧 1/30 秒 + 经度错峰 86,400 槽；`24-alien` `tick%3/%6/%100`；`01-ashfolk` 作者自述早期每刻全图扫 40 万格不可行（`docs/plan.md:48-79`）。
-- **适用边界**：全部项目实际上都在“不全量”：最简是分频 + 错峰（`06/24`）；单系统耗时随地图线性且不可拆时上预算 + 跨帧状态机（`14/12`）；外部可干预的延迟工作收敛到时间轮命令队列（`13-widelands` 65536 桶，`13-widelands:src/commands/cmd_queue.h:28`）。**“每 tick 全量”等于把 4 ms 预算赌在地图最小档，2048² 必败**。
+- **适用边界**：全部项目实际上都在“不全量”：最简是分频 + 错峰（`06/24`）；单系统耗时随地图线性且不可拆时上预算 + 跨帧状态机（`14/12`）；外部可干预的延迟工作收敛到时间轮命令队列（`13-widelands` 65536 桶先例；本作按 R0 v0.2 为 4096 桶＋溢出表，〔R0:C-02/WHEEL-01、R0-DEC-11〕，`13-widelands:src/commands/cmd_queue.h:28`）。**“每 tick 全量”等于把 4 ms 预算赌在地图最小档，2048² 必败**。
 - **裁决建议**：**三层组合：① 活跃集/活跃块（要素判定只看模拟状态、不看镜头）+ ② 分频注册表 + 哈希错峰（周期/相位是 `(SystemId, tick, id)` 纯函数）+ ③ 同线程跨帧预算状态机（固定工作量预算）。** 另：预算分两类——影响裁决的用“工作量单位”（节点数/瓦片数/条数），展示/遥测层可用墙钟（`13-性能工程与基准.md:115` 的 8 ms 每帧预算只用于“每帧最多跑几步”，不得决定单步内部结果）。
 
 ### 冲突 3（G05/G15 的性能面 + Q12/Q13）：CPU 顺序 CA vs GPU 块 CA/SPH；GPU 到底能省多少
@@ -186,7 +186,7 @@
 - **正方（概率门）最强论据**：`20-powder-toy` 用 `rng.chance(HeatConduct,250)`、`chance(1,200)` 等把低导热/液面均衡等稀有事件摊到多帧，平均成本与命中率成正比；`09-goblin-camp` 水 1/50 抽样、自由物品约 5 秒一次；`18-cataclysm-dda` 活动物品按 `processing_speed` 分桶每回合取 `ceil(size/speed)` 条轮转。
 - **反方（精确周期）最强论据**：概率门消耗 RNG 流且短时间尺度有抖动；抽样/分桶会让玩家观察到“延迟 10 分钟才腐烂”的离散误差（CDDA DEEP_DIVE 对照一）；`14-space-station-14` 兴奋组/4 周期平均等用确定周期。
 - **适用边界**：粒子/元素层（TPT/Sandspiel）可接受统计速率；玩法关键计时（建造、冷却、Buff、腐烂）应尽量用“到期时间戳 + 时间轮/最小堆”精确结算；只有“背景慢过程”（植被演替、关系漂移、物品腐烂）可用分桶轮转/概率抽样。
-- **裁决建议**：**规则层统一“期望周期 + 无状态哈希门”的写法（`hash(seed, cell, tick, salt) % den < num`），不消费顺序 PRNG；玩法可见计时走时间轮/定时事件（`13-widelands` 65536 桶先例）；文档为每种规则标注“统计速率/精确到期”语义并写进 `data_hash`。**
+- **裁决建议**：**规则层统一“期望周期 + 无状态哈希门”的写法（`hash(seed, cell, tick, salt) % den < num`），不消费顺序 PRNG；玩法可见计时走时间轮/定时事件（`13-widelands` 65536 桶为先例参考；**本作按 R0 v0.2 固定 4096 桶＋溢出表**〔R0:C-02/WHEEL-01、R0-DEC-11〕）；文档为每种规则标注“统计速率/精确到期”语义并写进 `data_hash`。**
 
 ### 冲突 8（新）：GPU 常驻/零拷贝 vs CPU 权威与可存档
 - **正方（GPU 常驻 + 零拷贝）最强论据**：`24-alien` 用 CUDA–Vulkan 外部内存零拷贝把几何缓冲直接从 CUDA 内存交给 Vulkan（`CudaGeometryBuffers.cu:45-73`、`VulkanContext.cpp:36-40`），避免每帧 PCIe 拷贝；`21-sandspiel` 用 PBO+fenceSync 把 GPU 风场回读延迟一帧；`22-sands-of-rust` 状态只在 GPU 纹理里，无 CPU 回读。
@@ -318,7 +318,7 @@ const ASTAR_EXPANSIONS_PER_REQ: u32 = 512;     // 超限 -> Unknown（可重试�
 ```
 
 - 来源：`14-space-station-14:Content.Server/NPC/Pathfinding/PathfindingSystem.cs:71`（`PathTime=3ms`）× `PathfindingSystem.cs:78`（256 请求）；`16-veloren:common/src/astar.rs:53` / `101,158`（`poll(iters)` 与 `PathLength` 四档）；`12-mindustry:core/src/mindustry/ai/Pathfinder.java:341`（`updateFrontier(data, maxUpdate)`）；`research-sim-ai-pathfinding-perf.md:149-155`（固定节点数 vs 墙钟的裁决）。
-- 参数建议（《新世界盒》默认档；预算以 `synthesis/blueprint/CONTRACTS-R0.md` v0.2 为唯一权威）：`PATH_REQ_PER_TICK=256`（PathQueue `MAX_PENDING=4096` 限流）、单请求 `ASTAR_EXPANSIONS_PER_REQ=384`（硬上限 2,048，R-SA §4.9）；流场每 tick 4,096 节点/按 1 ms 切片；活跃块 ≤64（2a 环境须活跃块 ≤约 100/1024 才进 0.30 ms，EV-P03/P05）。八阶段预算〔R0:C-04/STG-1…STG-SUM〕：命令 0.05、2a 环境 0.30 + 2b `grid_physics` 0.50 = 环境 0.80〔STG-2A/STG-2B〕、感知 0.75、规划 1.00（4u 效用 0.30 + 4p 路径 0.70〔STG-4U/STG-4P〕；`PathQueue` 1.0 ms/tick 为 P95 硬守卫，典型 0.70 ms，`GATE-08` `path_ms_p95 ≤ 1.0 ms`）、裁决 0.25、移动 0.40、周期 0.35、事件/归档 0.15、发布子步 0.25，合计 4.00 ms。**这些是设计冻结预算（非已达标）；`wb_headless bench` 与 `GATE-09` 实测验收（GAP-P18）前不得当作事实。**
+- 参数建议（《新世界盒》默认档；预算以 `synthesis/blueprint/CONTRACTS-R0.md` v0.2 终稿 19:11 为唯一权威，〔R0:C-04/STG-1…STG-SUM、R0-DEC-09、R0-OPEN-09〕）：`PATH_REQ_PER_TICK=256`（PathQueue `MAX_PENDING_REQUESTS=4096` 拒绝低优先级）、`SLICE=64`、单请求 `ASTAR_EXPANSIONS_PER_REQ=384`（硬上限 2,048，R-SA §4.9）；流场每 tick 4,096 节点/按 1 ms 切片；活跃块 ≤64（2a 峰值 0.60 ms；全图 CA 1.79 ms 禁止常态，EV-P01/P03/P05）。八阶段预算（1024²，常规/峰值 ms）：命令 0.02/0.05；2a 环境 0.30/0.60 + 2b `grid_physics` 0.25/0.50 = 环境 0.55/1.10〔STG-2A/STG-2B〕；感知 0.40/0.70〔STG-3〕；规划 0.50/0.80 = 4u 效用 0.20/0.30 + 4p 路径 0.30/0.50〔STG-4/STG-4U/STG-4P〕；裁决 0.15/0.25；移动 0.25/0.40；周期 0.20/0.30；事件/归档 0.10/0.15；发布子步 0.15/0.25；**合计 2.32/4.00 ms**；512²/2048² 峰值合计 2.00/8.00 ms〔STG-SUM〕。`PathQueue` 1.0 ms/tick 为**峰值上限/硬守卫**（常规 0.20–0.40 ms 摊销；`GATE-08` `path_ms_p95 ≤ 1.0 ms`；>0.40/0.50 ms 节流、>1.0 ms 熔断）。时间轮 4096 桶＋溢出表、读档由 16C `ScheduledOp` 重建〔R0:C-02/WHEEL-01、R0-DEC-11〕。**这些是设计冻结预算（非已达标）；`wb_headless bench` 与 `GATE-09` 实测验收（GAP-P18）前不得当作事实。**
 
 ### P5 GPU 视觉层边界与带宽估算（可选路径）
 
@@ -355,24 +355,30 @@ GPU（派生）:  ping-pong / 双缓冲纹理（读旧写新或 BCA 四相位）
 ### P7 时间轮与定时工作（延迟工作收敛）
 
 ```rust
-// 65536 桶时间轮：O(1) 入桶，桶内小堆按 duetime 排序（参考 13-widelands）
-const BUCKETS: usize = 65536;
-struct TimeWheel { buckets: Vec<BinaryHeap<Cmd>>, cur_ms: u64 }
-fn schedule(&mut self, due_ms: u64, cmd: Cmd) { self.buckets[(due_ms as usize) & (BUCKETS-1)].push(cmd); }
-fn run_until(&mut self, now_ms: u64) {
-    while self.cur_ms <= now_ms {
-        let b = (self.cur_ms as usize) & (BUCKETS-1);
-        while let Some(top) = self.buckets[b].peek() {
-            if top.duetime != self.cur_ms { break; }           // 跨轮残留
-            let cmd = self.buckets[b].pop().unwrap(); execute(cmd);
-        }
-        self.cur_ms += 1;
+// 《新世界盒》R0 v0.2 冻结：固定 4096 桶（1 桶=1 tick，覆盖 4096 tick=10.24 游戏年）
+// ＋溢出表 BTreeMap<u64, Vec<ScheduledOp>>；桶内按 (due_tick, category, serial) 全序；
+// 到期项在阶段 1 Command 的 pop_due 取出；时间轮桶不单独存档，读档由 16C ScheduledOp 按 due_tick % 4096 重建
+// 〔R0:C-02/WHEEL-01、R0-DEC-11、C-03/SAVE-16〕（13-widelands 的 65536 桶仅作参考先例）
+const WHEEL_BUCKETS: u64 = 4096;
+struct TimeWheel { buckets: Vec<BinaryHeap<ScheduledOp>>, overflow: BTreeMap<u64, Vec<ScheduledOp>>, now_tick: u64 }
+fn schedule(&mut self, due_tick: u64, op: ScheduledOp) {
+    if due_tick < self.now_tick + WHEEL_BUCKETS { self.buckets[(due_tick % WHEEL_BUCKETS) as usize].push(op); }
+    else { self.overflow.entry(due_tick).or_default().push(op); }      // 超出窗口 → 溢出表，随 now 迁回
+}
+fn pop_due(&mut self, tick: u64, out: &mut Vec<ScheduledOp>) {          // 阶段 1 调用
+    self.now_tick = tick;
+    if let Some(v) = self.overflow.remove(&tick) { out.extend(v); }
+    let b = (tick % WHEEL_BUCKETS) as usize;
+    while let Some(top) = self.buckets[b].peek() {
+        if top.due_tick != tick { break; }                              // 跨轮残留
+        out.push(self.buckets[b].pop().unwrap());
     }
+    out.sort_by_key(|o| (o.due_tick, o.category, o.serial));            // 全序，确定性
 }
 ```
 
-- 来源：`13-widelands:src/commands/cmd_queue.h:28`（65536 桶 + “移除了大游戏瓶颈”注释）、`13-widelands:src/commands/cmd_queue.cc:73-129`（逐毫秒执行并写同步流）；`19-citybound:cb_time/src/actors/mod.rs:21`（有序 sleeper 表）；`18-cataclysm-dda` 活动物品分桶；`research-sim-ai-pathfinding-perf.md:100-110`（分频注册表）。
-- 复杂度：入队 O(log 桶内元素)，执行 O(1)/到期项；桶宽与回绕必须进存档；不建议自研“全局 priority_queue”（`13-widelands` 自述历史瓶颈）。
+- 来源（机制/参考）：`13-widelands:src/commands/cmd_queue.h:28`（65536 桶 + “移除了大游戏瓶颈”注释，仅作先例参考）、`13-widelands:src/commands/cmd_queue.cc:73-129`（逐毫秒执行并写同步流）；`19-citybound:cb_time/src/actors/mod.rs:21`（有序 sleeper 表）；`18-cataclysm-dda` 活动物品分桶；`research-sim-ai-pathfinding-perf.md:100-110`（分频注册表）。**本作口径**以 `CONTRACTS-R0.md` v0.2 为准：固定 `WHEEL_BUCKETS=4096`（`R0-DEC-11`、〔R0:C-02/WHEEL-01〕），时间轮 1024/65536 桶均不得写进蓝图；`ScheduledOp` 随段 16C 入档（`C-03/SAVE-16`）。
+- 复杂度：入队 O(log 桶内元素)，到期 O(1)/项 + 桶内弹出；`WHEEL_BUCKETS` 变更须走契约变更并升 `data_hash`；桶宽与回绕不入档（由 16C 重建）；不建议自研“全局 priority_queue”（`13-widelands` 自述历史瓶颈）。
 
 ### P8 预算表与量级速查
 
@@ -385,7 +391,7 @@ fn run_until(&mut self, now_ms: u64) {
 | 大 | 2048² | 8,000 | 80,000 | ≤8 ms | ≤16 ms | ≥60 FPS | ≤1 GiB | ≤8 s | ≤2 GiB | C2 |
 | 压力（基准） | 2048² | 20,000 | 200,000 | ≤12 ms（尽力） | ≤24 ms | ≥60 FPS | ≤2 GiB | ≤15 s | ≤4 GiB | C2 |
 
-- 1024² 默认档八阶段预算（R0 v0.2 权威，〔R0:C-04/STG-1…STG-SUM〕）：命令 0.05；2a Environment 0.30 + 2b `grid_physics` 0.50 = 环境 0.80〔STG-2A/STG-2B〕；感知 0.75〔STG-3〕；规划 1.00 = 4u 效用 0.30 + 4p 路径 0.70〔STG-4/STG-4U/STG-4P〕；裁决 0.25；移动 0.40；周期 0.35；事件 0.15；发布子步 0.25；**合计 4.00 ms**。`PathQueue` 1.0 ms/tick 为 P95 硬守卫（典型 0.70 ms；〔R0:C-04/GATE-08〕`path_ms_p95 ≤ 1.0 ms`），超限走 `path_backlog` 欠账、优先丢弃/降级闲逛请求；512² / 2048² 合计 2.00 / 8.00 ms〔STG-SUM〕。状态：`【设计冻结】`（**非已达标**，验收见 `C-04/GATE-09` 与 `[待实测 GAP-P18]`）；可行性依据为 `prototype-results.md` 与 `evidence-ledger.md` v1.1 EV-P01…P16，未迁移生产内核 `[原型未迁移]`。
+- 1024² 默认档八阶段预算（R0 v0.2 终稿 19:11 权威，〔R0:C-04/STG-1…STG-SUM、R0-DEC-09、R0-OPEN-09〕；**常规负载 2.32 ms / 峰值 4.00 ms**；下表为“常规/峰值”ms）：命令 0.02/0.05；2a Environment 0.30/0.60 + 2b `grid_physics` 0.25/0.50 = 环境 0.55/1.10〔STG-2A/STG-2B〕；感知 0.40/0.70〔STG-3〕；规划 0.50/0.80 = 4u 效用 0.20/0.30 + 4p 路径 0.30/0.50〔STG-4/STG-4U/STG-4P〕；裁决 0.15/0.25；移动 0.25/0.40；周期 0.20/0.30；事件 0.10/0.15；发布子步 0.15/0.25；**合计 2.32/4.00 ms**。`PathQueue` 1.0 ms/tick 为**峰值上限/硬守卫**（常规 0.20–0.40 ms 摊销；〔R0:C-04/GATE-08〕`path_ms_p95 ≤ 1.0 ms`），超限即节流/分帧（>0.40/0.50 ms 节流，>1.0 ms 熔断本 tick 新请求，记 `path_backlog`）；2a 全图扫描 1.79 ms 禁止常态（EV-P01）；时间轮 4096 桶＋溢出表〔R0:C-02/WHEEL-01、R0-DEC-11〕。512² / 2048² 峰值合计 2.00 / 8.00 ms〔STG-SUM〕。状态：`【设计冻结】`（**非已达标**，验收见 `C-04/GATE-09` 与 `[待实测 GAP-P18]`）；可行性依据为 `prototype-results.md` 与 `evidence-ledger.md` v1.1 EV-P01…P16，未迁移生产内核 `[原型未迁移]`。
 - 倍率换算（`13-性能工程与基准.md:20-28`；〔R0:C-04/TIME-02/03〕）：1×=100 ms/步、10×=10 ms、25×=4 ms（设计上限）、50×=2 ms、100×=1 ms（尽力，只能对活跃块精算 + 远区积分）。**4 ms 只换来 25×；100× 靠“远区成本 ≈ 0”。**
 - 过程指标（写进 bench JSON）：`ai_evals_per_tick`、`rules_evaluated_per_tick`、`path_requests_issued/completed/unknown/pending`、`path_ms_p95`、`flow_fields_built`、`entities_by_tier`、`active_chunks`、`spatial_rebuilds`、`deferred_evals`、`alloc_per_step`。
 
@@ -428,7 +434,7 @@ fn run_until(&mut self, now_ms: u64) {
 | 场景 | 推荐方案 | 理由与先例 |
 |---|---|---|
 | **小规模原型（≤512²、≤500 具名、单机）** | 单线程固定 8 阶段 + 分块 SoA + `CellSet` 活跃集 + 简单分频；渲染用 Bevy 默认 2D 精灵/瓦片；暂不上 rayon 与 GPU compute；先接 `wb_headless bench` 四口径 | 与 `01-ashfolk`/`02-gaia-maker` 同量级；`ext-research-sim-foundations.md:112-118` 建议先跑串行基线再评估并行；`prototype/sim-core` 先行 |
-| **中等规模单机（1024² 默认档、2,000 具名 + 20,000 抽象）** | 单模拟线程 + 阶段 2/3/4 固定分区 rayon（PARTS=16）+ 活跃块/积分两态 + 分频注册表 + 时间轮 + 计数分配器零分配门 + 分块渲染缓存/实例化 | 预算表默认档 4 ms P95；`research-sim-ai-pathfinding-perf.md:664-731`；`14` 的预算状态机只用于寻路/流场/大范围事件（同线程、工作量预算） |
+| **中等规模单机（1024² 默认档、2,000 具名 + 20,000 抽象）** | 单模拟线程 + 阶段 2/3/4 固定分区 rayon（PARTS=16）+ 活跃块/积分两态 + 分频注册表 + 时间轮（4096 桶＋溢出表；〔R0:C-02/WHEEL-01、R0-DEC-11〕）+ 计数分配器零分配门 + 分块渲染缓存/实例化 | 预算表默认档 4 ms P95（常规 2.32 ms/峰值 4.00 ms，〔R0:C-04/STG-SUM〕）；`research-sim-ai-pathfinding-perf.md:664-731`；`14` 的预算状态机只用于寻路/流场/大范围事件（同线程、工作量预算） |
 | **大规模/多人（2048²、20k 具名/200k 抽象、锁步或权威主机）** | 在默认档之上：冷档案分页 + 位压缩 + 内容档 C2 基准；协作式暂停点（帧末唯一让路点）+ 命令队列；锁步时全链路整数/定点与 state hash；权威主机时增量/快照分档下发（见专题 14） | `17-project-alice` 的固定顺序 + 双实例 checksum；`13-widelands` 同步流；`ext-research-sim-foundations.md:153-157` 的“工作量预算而非墙钟” |
 | **Web / WASM / 浏览器** | 模拟内核保持单线程（rayon 在 wasm 自动退化顺序）；生成/重算放 Worker 并保纯数据边界；GPU 只做视觉层（WebGL2 纹理/WebGPU compute），状态回读异步 1 帧；内核不依赖 `std::time`/线程 | `ext-research-sim-foundations.md:136`（wasm 退化）；`01-ashfolk` 的 Worker 契约 + 单在途背压；`21-sandspiel` 的 PBO+fence 回读与 `22` 的无回读局限 |
 | **GPU 计算（独立视觉层/落沙小游戏/微观演化盘）** | WebGPU/wgpu compute + 整数 ID 纹理/storage buffer + 乒乓 FBO + 定长 4–16 B/格；CPU 参考实现 + 逐格黄金对拍共享同一规则/相位表；单独存档格式、单独确定性口径 | `22-sands-of-rust` 的 BCA 四相位（但改整数/去 copy/去浮点相等）；`21-sandspiel` 的 4 B 接口；`24-alien` 的固定 kernel 顺序 + 图缓存（但不用其无种子 RNG/同步墙） |
@@ -615,7 +621,7 @@ fn run_until(&mut self, now_ms: u64) {
 - **版本漂移与纠偏**：① `12-mindustry` 的 `Pathfinder` 源码实读为 `maxUpdate = 8 ms`、`updateFPS = 60`（`Pathfinder.java:26-28`，即 **8 ms/60 Hz**）；本专题统一按 8 ms/60 Hz 书写（旧报告 12 ms/30 FPS 口径已按 D-06 纠偏，不再引用）。② `14-space-station-14` 的 `AtmosphereSystem.Processing.cs` 行号与版本有关，以符号 `AtmosMaxProcessTime` 检索为准。③ `20-powder-toy` 的 12 ms 不在源码；其真值是 `maxUpdate` 不存在（粒子单线程）。④ `24-alien` README“15 cell types”与枚举 14 不一致（与本专题无关但引用时注意）。
 - **仅来自 SUMMARY/推断的条目**：`27-neighborly` 的月步进与内存增长、`w02-stella-dei-itch`/`w01-gleba-itch` 的旁证、`09-goblin-camp` 的“25 Hz”细节、`10-project-porcupine` 的每帧 `CopyTo`（来自 REPORT §8.1 归读，未逐行读 `TimeManager.cs`）、`03-worlds` 的“1000 年/秒”未实测（回应 Q1 仍为未验证）。`12-mindustry` `EntityGroup.fixedUpdate` 定义但全仓未调用已由 DEEP_DIVE 复核（Q7 部分核验）。
 - **未覆盖**：`24-alien` 的 81 个 shader 与 CUDA 图形管线细节未读；`14-space-station-14` 客户端渲染/UI 未深读；`08-dwarfcorp` 后台 GPU 线程竞争是否真触发未运行（Q20 已代码级确认调用链，未复现）；`21-sandspiel` 的 RG16F 错配与压力阈值冲突（Q13）为静态推断；`22-sands-of-rust` 的 `f32 timeStep mod 4` 失真（Q12）为推断；`17-project-alice` 并行 scratch 契约是否已被触发为推断；`25-fantasy-map-generator` 的 Vitest/Playwright 是否全绿与战斗性能数字（Q30）未运行验证。
-- **已同步/后续跟踪**：① “后台切片”措辞冲突（C-06）按本专题冲突 5 裁决为“同线程跨帧状态机 + 工作量预算”；② `prototype-results.md`（18:25）、`PERF_BUDGET.md`（18:30）与 `evidence-ledger.md` v1.1（18:29）已落盘，本专题原有过时陈述已更新为回链 EV-P01…P16 与 GAP-P09/P15/P18，并保留 `[原型未迁移]` 声明；③ `CONTRACTS-R0.md` v0.2〔R0:C-04/STG-4、STG-4P、STG-2A、STG-2B、GATE-08〕已裁决 planning 1.00 ms（4u 0.30 + 4p 0.70）与 PathQueue 1.0 ms 硬守卫；本专题与专题 07 一致；PERF_BUDGET §3.3 旧值（0.80/0.50/2b 0.5–0.6）待其 owner 同步；④ 12-mindustry 流场统一写 8 ms/60 Hz（源码实读）。
+- **已同步/后续跟踪**：① “后台切片”措辞冲突（C-06）按本专题冲突 5 裁决为“同线程跨帧状态机 + 工作量预算”；② `prototype-results.md`（18:25）、`PERF_BUDGET.md`（18:30）与 `evidence-ledger.md` v1.1（18:29）已落盘，本专题原有过时陈述已更新为回链 EV-P01…P16 与 GAP-P09/P15/P18，并保留 `[原型未迁移]` 声明；③ `CONTRACTS-R0.md` v0.2 终稿（19:11；`R0-DEC-09`/`R0-OPEN-09`/`R0-DEC-11`）已裁定 1024² 常规 2.32 ms/峰值 4.00 ms；Planning 峰值 0.80 = 4u 0.30 + 4p 0.50、常规 0.50 = 0.20 + 0.30；`PathQueue` 1.0 ms/tick 为峰值上限/硬守卫（常规 0.20–0.40 ms 摊销）；环境峰值 1.10 = 2a 0.60 + 2b 0.50（常规 0.55 = 0.30 + 0.25）；时间轮 4096 桶＋溢出表；本专题已按终稿回改（R1 13 章曾按 19:07 版写 planning 1.00=0.30+0.70，须按 `R0-OPEN-09` 回改）；④ 12-mindustry 流场统一写 8 ms/60 Hz（源码实读）。
 
 ## 详实附录索引
 

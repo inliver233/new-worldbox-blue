@@ -1,9 +1,8 @@
 //! 阶段 4–5：Job/Move（认领、动作执行、移动、战斗、死亡落定）与 Path（A* 预算服务）。
 
-use crate::cell::*;
 use crate::content::*;
 use crate::entities::NONE_U32;
-use crate::path::{PathRequest, SearchStatus};
+use crate::path::SearchStatus;
 use crate::rng::{salt, stream, Tick, WorldSeed};
 use crate::schedule::*;
 use crate::sim::*;

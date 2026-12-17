@@ -1,7 +1,7 @@
 # 证据台账（EVIDENCE LEDGER）——蓝图数字的唯一来源
 
-> 版本：v1.1（2026-12-17，R1 进行中：合入原型实测 EV-P01…P16、新增 EV-R-xx 登记规则与检查清单）｜owner：蓝图证据台账维护者（R1/R2/R3 子进程只提交申请，不直接改本文件）｜上游依据：`synthesis/CONFLICT_ADJUDICATION.md` §B/§D（DR-02 / DR-04 / DR-05 / DR-06 / DR-07、D-10）、`synthesis/blueprint/research-prior-lessons.md` §4.2–4.4、`synthesis/blueprint/00-baseline-review.md`（C-19 / R-10 / §6.2）、`synthesis/blueprint/PERF_BUDGET.md`（v1.0，2026-12-17）、`synthesis/blueprint/prototype-results.md`（sim-core / script-bench，2026-12-17）、`synthesis/blueprint/CONTRACTS-R0.md`（C-04 预算/CI 门禁）、`synthesis/volumes/01-overview-reference-architecture.md`、`05-architecture-performance-gpu.md`、`06-data-save-modding-reverse-engineering.md`（open items）、`synthesis/qa/decisions-redteam-review.md`（2026-12-17）。
-> **v1.1 结构变更**：§7 由“EV-P 衔接/占位示例”改为**真实 EV-P01…EV-P16 条目**（外部文档所称“§8 EV-P 登记行”在本版落于 §7.2）；新增 **§8 R1 新增数字登记规则（EV-R-xx）与快速登记表**；原 §8 顺延为 §9（修订记录/一致性核对/待核验）。`synthesis/qa/volumes-review-round1.md` 截至本版**不存在**（未纳入依据）。
+> 版本：v1.2（2026-12-17，R1 进行中：新增 EV-P17…EV-P35（render-demo / script-bench / content-schema / pixelfx）并同步 R0 v0.2 预算口径、PERF_BUDGET v1.1）｜owner：蓝图证据台账维护者（R1/R2/R3 子进程只提交申请，不直接改本文件）｜上游依据：`synthesis/CONFLICT_ADJUDICATION.md` §B/§D（DR-02 / DR-04 / DR-05 / DR-06 / DR-07、D-10）、`synthesis/blueprint/research-prior-lessons.md` §4.2–4.4、`synthesis/blueprint/00-baseline-review.md`（C-19 / R-10 / §6.2）、`synthesis/blueprint/PERF_BUDGET.md`（v1.1，2026-12-17）、`synthesis/blueprint/prototype-results.md`（sim-core / script-bench / content-schema / render-demo / pixelfx，2026-12-17）、`synthesis/blueprint/CONTRACTS-R0.md`（v0.2，C-04 预算/CI 门禁）、`synthesis/volumes/01-overview-reference-architecture.md`、`05-architecture-performance-gpu.md`、`06-data-save-modding-reverse-engineering.md`（open items）、`synthesis/qa/decisions-redteam-review.md`（2026-12-17）、`synthesis/qa/perf-sync-v02-log.md`（v1.2 同步日志）。
+> **v1.2 结构变更**：① §7.2 追加 **EV-P17…EV-P35**（render-demo EV-P17…P24、script-bench EV-P25…P28、content-schema EV-P29…P32、pixelfx EV-P33…P35；`【原型实测·开发机】`、`[原型未迁移]`），`prototype-results.md` 现含 5 个原型节；② §8.5 候选 C2 按当前 `CONTRACTS-R0.md` v0.2 §4.2/§4.2.1（commit d84c175：规划峰值 0.80＝0.30+0.50、2a+2b＝1.10、PathQueue 1.0 峰值上限；**不再是 v0.1 的 1.00＝0.30+0.70**）更新；③ §9.2/§9.3 把原 #2/#3/#4 的已解决部分销账并保留残余冲突（Move 0.40 vs EV-P09 0.47 ms、R0 GATE-12/13 陈述滞后、R0 预算数在 13/专题 11 的回改）。v1.1 结构（§7 真实 EV-P、§8 EV-R 规则、原 §8 顺延 §9）保持不变。`synthesis/qa/volumes-review-round1.md` 截至本版**不存在**（未纳入依据）。
 > **定位**：本台账是蓝图（R1–R4）引用前作数字、代码事实、推算与复盘记录的唯一真源行。蓝图正文只写 `EV-xx`（见 §1.1）并可附最小必要数值，**不得另起一套数字**；“见 EV-xx”与数值必须同源同口径。任何无状态戳、无 `EV-xx`、无 `[依据: …]` 的数字，按 DR-04 视为**未验证**。
 > **前作根目录约定**：`E:/worldbox/`（JS 版 + `strata/`）；审查报告目录为 `E:/worldbox-审查/reports/`（research-prior-lessons 中简写为 `审查/reports/…`，本台账统一写全路径）。蓝图草案目录指 `从零开始的全新worldbox文档大全（也是最初的草案）/`。
 
@@ -14,7 +14,7 @@
 | 前缀 | 用途 | 分配规则 | 示例 |
 |---|---|---|---|
 | `EV-01 … EV-99` | 前作（`E:/worldbox/`、`E:/worldbox-审查/`）的数字、代码事实、推算、复盘记录 | `EV-01…EV-22` 与 research-prior-lessons §4.2 的 `#1…#22` **一一对应，永不改号**；`EV-23` 起为 §4.3 补录/降级/回查条目，按登记顺序续编 | EV-01 = §4.2 #1 三档 bench |
-| `EV-P01 … EV-P99` | 本项目原型实测（见 §7.2，与 `prototype-results.md` 衔接） | 按原型报告合入顺序分配（**已分配 EV-P01…EV-P16**＝sim-core；预留 EV-P17…P24 render-demo、EV-P25…P28 script-bench、EV-P29+ 整机/复测）；**不得回填到 EV-01…EV-99 或 EV-R-xx** | EV-P01 = CA 1024² 串行全量 1.79 ms/tick |
+| `EV-P01 … EV-P99` | 本项目原型实测（见 §7.2，与 `prototype-results.md` / `PERF_BUDGET.md` 衔接） | 按原型报告合入顺序分配（**已分配 EV-P01…EV-P16**＝sim-core；**EV-P17…P24**＝render-demo；**EV-P25…P28**＝script-bench；**EV-P29…P32**＝content-schema；**EV-P33…P35**＝pixelfx；预留 EV-P36+＝`wb_headless bench` 整机/空闲机复测/新增原型（含 mini-sim-demo、path-bench 等未登记原型））；**不得回填到 EV-01…EV-99 或 EV-R-xx** | EV-P01 = CA 1024² 串行全量 1.79 ms/tick |
 | `EV-R-01 … EV-R-99` | R1 章节新增数字：由裁决/契约/研究给定，**非原型实测、非前作数字**（见 §8） | 由台账维护者在 R1 收口时按申请顺序分配；R1 子进程分配前写 `[EV-R 待分配: 简述]`，不得自行编号；**不得回填到 EV-xx/EV-Pxx，也不得被当作实测** | EV-R-01（候选）：1024² 单步 P95 4.00 ms（`〔R0:C-04/TIER-02〕`） |
 | `EV-X01 … EV-X99`（保留） | 外部公开资料（URL + 访问日期）中需长期引用的数字 | 仅当蓝图正文直接引用外部数字且无对应调研报告时启用；优先用调研 `reports/<id>/REPORT.md` 行号 | 预留，暂未启用 |
 
@@ -385,20 +385,22 @@ if __name__ == "__main__":
 
 ---
 
-## 7. 原型实测（EV-P01…EV-P16）：与 `prototype-results.md` / `PERF_BUDGET.md` 一一对应
+## 7. 原型实测（EV-P01…EV-P35）：与 `prototype-results.md` / `PERF_BUDGET.md` 一一对应
 
-### 7.1 定位与规则（v1.1 落定）
+### 7.1 定位与规则（v1.2）
 
-- `synthesis/blueprint/prototype-results.md`（**追加式**；2026-12-17 已含 `sim-core` 与 `script-bench` 两节，后者尚未分配 EV-P 号）记录本项目原型实测；**每条实测在合入时同步在本台账登记为 `EV-Pxx`**。v1.0 的占位示例已由本节 §7.2 的真实条目替换。`synthesis/blueprint/PERF_BUDGET.md` §2.1/§2.4 的 EV-P01…P16 登记行与本表逐项对应（该文件 §2.4 按旧结构称“合入 §8”，本版实际落于 §7.2）。
-- **编号**：`EV-P01` 起按合入顺序连续分配；一个原型实验一个号，同一实验多档位/多指标写在同一行；复测新建号并在备注互链，不覆盖原行；**不得回填到 EV-01…EV-99 / EV-R-xx**。**已分配 EV-P01…P16（sim-core）；预留** EV-P17…P24＝`render-demo`（B1–B12，出数并写入 `prototype-results.md` 后分配）、EV-P25…P28＝`script-bench`（**注意：`prototype-results.md` L80–L171 已落 script-bench 实测，但尚未合入 EV-P，见 §9.2 #2**）、EV-P29+＝`wb_headless bench` 整机基线/空闲机复测。
-- **状态戳**：统一 **`【原型实测·开发机】`**（与 `PERF_BUDGET.md` §0.2、卷 01 §2.3 一致；属第七类戳，不进入六档，见 §1.2.1）；不得改写成【前作实测·现行】。**原型数字不得被当作目标机保证、不得写成验收阈值或“已达到”**（DR-06；PERF_BUDGET §0.3）。
-- **迁移门（DR-06）**：`EV-Pxx` 被蓝图正文/里程碑引用时须满足 §5.4 的 fixture+test+差异说明三件套；未附时正文除 `EV-Pxx` 外必须标 `[原型未迁移]`，且**不得**写入验收阈值。当前 EV-P01…P16 来自 PR 文本表，列出的 `run{1,2,3}.txt` 与 `cargo test --release` 11 项单测可复现，但逐项 fixture/test 映射未在 PR 中给出 → **正文一律标 `[原型未迁移]`**，R3 不得据此判“已绑定”。
-- **允许使用章节**：逐行见 §7.2“允许使用的蓝图章节”；未列出的章节默认不得引用。01 及默认玩法章节只可作“量级/非阈值”参考；13 为性能预算 owner 章，引用时写 `见 PERF_BUDGET.md §x / EV-Pxx（【原型实测·开发机】）` 并保留“开发机 + 3 次中位 + 约 50% 后台负载 + `[波动]` 只按量级”。
+- `synthesis/blueprint/prototype-results.md`（**追加式**；2026-12-17 现含 `sim-core`（L7–L78）、`script-bench`（L80–L171）、`content-schema`（L173–L228）、`render-demo`（L230–L328）、`pixelfx`（L330–L395）五节）记录本项目原型实测；**每条实测在合入时同步在本台账登记为 `EV-Pxx`**。`synthesis/blueprint/PERF_BUDGET.md` §2.1/§2.4/§2.5 的 EV-P 登记行/索引与本表逐项对应（PERF_BUDGET 旧称“合入 §8”，v1.1 起统一写 §7.2）。
+- **编号**：`EV-P01` 起按合入顺序连续分配；一个原型实验一个号，同一实验多档位/多指标写在同一行；复测新建号并在备注互链，不覆盖原行；**不得回填到 EV-01…EV-99 / EV-R-xx**。**已分配**：EV-P01…P16＝sim-core；EV-P17…P24＝render-demo（B1–B12：主路径/合批/模式/光照/排序/软渲染/Bevy 对照/自测）；EV-P25…P28＝script-bench（单次/批量/内存实例/限额与确定性）；EV-P29…P32＝content-schema（手写数据与诊断/500·5000/1000·20000/匹配）；EV-P33…P35＝pixelfx（自检/每帧/资产与 Rust 对拍）；**预留** EV-P36+＝`wb_headless bench` 整机基线、空闲机复测、后续原型（mini-sim-demo、path-bench 等未登记项不得引用其数字）。
+- **状态戳**：统一 **`【原型实测·开发机】`**（与 `PERF_BUDGET.md` §0.2、卷 01 §2.3 一致；属第七类戳，不进入六档，见 §1.2.1）；不得改写成【前作实测·现行】。**原型数字不得被当作目标机保证、不得写成验收阈值或“已达到”**（DR-06；PERF_BUDGET §0.3）。各原型主机/口径不同（sim-core/script-bench/content-schema：i7-12700H/20T·Win11·rustc 1.100.1；render-demo：+RTX 3060 Laptop·Vulkan·wgpu 31.0.1·离屏无呈现；pixelfx：Node 24.11.1 单线程+rustc 对拍），逐组写在各小节表前，不得跨原型混用主机/口径。
+- **迁移门（DR-06）**：`EV-Pxx` 被蓝图正文/里程碑引用时须满足 §5.4 的 fixture+test+差异说明三件套；未附时正文除 `EV-Pxx` 外必须标 `[原型未迁移]`，且**不得**写入验收阈值。EV-P01…P16 来自 PR sim-core 表（11 单测可复现）；EV-P17…P24 来自 render-demo 的 4 单测 + `selftest` 7/7 + `bench_run{1,2,3}.json`（非 Bevy、离屏无呈现）；EV-P25…P28 来自 script-bench 的 131,072 输入对拍 + 3 次运行；EV-P29…P32 来自 content-schema 10 集成测试 + 3 次 `--bench`；EV-P33…P35 来自 pixelfx 的 `check.mjs`、`bench.mjs`、`sheetsize.mjs`、`port_check`。**逐项 fixture/test 映射均未在 PR 中给出 → 正文一律标 `[原型未迁移]`**，R3 不得据此判“已绑定”。
+- **允许使用章节**：逐行见 §7.2“允许使用的蓝图章节”；未列出的章节默认不得引用。01 及默认玩法章节只可作“量级/非阈值”参考；13 为性能预算 owner 章，引用时写 `见 PERF_BUDGET.md §x / EV-Pxx（【原型实测·开发机】）` 并保留各组“开发机 + 3 次中位 + 背景负载 + `[波动]` 只按量级”（render-demo 另保留“离屏无呈现/非 Bevy/Bevy 对照含窗口”；pixelfx 保留“Node/V8 CPU 单线程/21 特效抽样”）。
 - **口径必填**：主机 + rustc/构建配置 + 线程/模式 + 样本数/采样时长 + 中位数口径 + 后台负载；缺项不得登记。
 
-### 7.2 正式登记表 EV-P01…EV-P16（7 列；来源=`prototype-results.md` §sim-core，L7–L78；原始日志=`prototype/sim-core/results/run{1,2,3}.txt`；交叉登记=`PERF_BUDGET.md` §2.1/§2.4）
+### 7.2 正式登记表 EV-P01…EV-P35
 
-> **总口径（全表适用）**：硬件 i7-12700H（6P+8E / 14 核 20 线程 / 24 MiB L3）/15.8 GiB/Win11 10.0.26100；`rustc 1.100.1 (20ddd0171 2026-11-25)`、release（opt3 / lto thin / cgu1）；除并行 CA 外单线程；每项先多 tick/多轮取中位、再 3 次完整运行取中位；测试期约 50% 背景 CPU 负载、run2 有负载尖峰；`[波动]`＝三次最大相对波动 >20%，只按量级使用；计时 `std::time::Instant`。**本表为开发机微基准（进程内、简化规则），不是目标机保证，也不是验收阈值。**
+#### 7.2.1 sim-core：EV-P01…EV-P16（来源=`prototype-results.md` §sim-core L7–L78；原始日志=`prototype/sim-core/results/run{1,2,3}.txt`；交叉登记=`PERF_BUDGET.md` §2.1/§2.4）
+
+> **总口径（本小节 EV-P01…P16 适用）**：硬件 i7-12700H（6P+8E / 14 核 20 线程 / 24 MiB L3）/15.8 GiB/Win11 10.0.26100；`rustc 1.100.1 (20ddd0171 2026-11-25)`、release（opt3 / lto thin / cgu1）；除并行 CA 外单线程；每项先多 tick/多轮取中位、再 3 次完整运行取中位；测试期约 50% 背景 CPU 负载、run2 有负载尖峰；`[波动]`＝三次最大相对波动 >20%，只按量级使用；计时 `std::time::Instant`。**本表为开发机微基准（进程内、简化规则），不是目标机保证，也不是验收阈值。**
 
 | 编号 | 数字/事实（核心值） | 来源文件:行号 | 状态戳 | 口径（构建/规则/主机/线程/样本） | 允许使用的蓝图章节 | 备注 |
 |---|---|---|---|---|---|---|

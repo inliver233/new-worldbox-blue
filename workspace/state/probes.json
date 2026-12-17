@@ -587,6 +587,12 @@
         "ac98510d88c8554b0",
         "a21bcb6f0910fd05b"
       ]
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_ai_bench",
+      "agent": "ad181a08371a0e4f0",
+      "status": "dispatched"
     }
   ]
 }

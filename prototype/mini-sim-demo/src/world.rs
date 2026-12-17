@@ -312,7 +312,7 @@ impl World {
         stats.water_chunks = water_chunks.len();
 
         let n = cols * rows;
-        let mut world = World {
+        let world = World {
             width,
             height,
             cols,

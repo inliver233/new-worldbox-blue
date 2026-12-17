@@ -5,6 +5,8 @@
 > 来源边界：本册基于 20 个专题主报告（重点通读专题 04/05/11/20，其余读取一句话结论、执行摘要与行动项）、蓝图研究（`research-sim-ai-pathfinding-perf.md`、`ext-research-sim-foundations.md`、`ext-research-rendering-animation.md`、`research-prior-lessons.md`、`research-multiplayer-mod-llm.md`、`prototype-results.md`、`evidence-ledger.md`、`00-baseline-review.md`、`R1_CHAPTER_BRIEFS.md`）、只读草案 `00-总纲要.md` / `02-技术栈与架构.md` / `16-里程碑路线图.md`、IDEAS LAB 登记表与 I-01 探索摘要，以及同批分册 `02-world-grid-physics-climate.md` 的已落盘章节。所有结论与最新裁决一致；新冲突只写入 §11 供主进程裁决。
 >
 > 状态戳约定（DR-04 / DR-02）：前作数字使用六档主戳 `【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`（旧规则叠加 `·旧规则`）；本工程原型实测写 `【原型实测·开发机】` 并带硬件/负载注记；未实测的预算写 `[推断]`/`[待验证]`；蓝图/设计建议写 `[设计]`。锚点格式统一为 `project_id:path:line` 或“专题 NN §节”。
+>
+> **权威契约（R0 v0.2）**：字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算一律以 `synthesis/blueprint/CONTRACTS-R0.md` **v0.2（2026-12-17）** 为唯一权威，正文用 `〔R0:C-0x/…〕` 行号引用；`DECISIONS-BASELINE.md` §4 仅为历史索引（`R0-DEC-01`）。本册已按分册审校 Round 1（VR-01…VR-25）与主进程 §F 裁决对齐；与 R0 冲突时以 R0 为准。
 
 ## 本册导读
 
@@ -27,18 +29,18 @@
 
 ## 执行摘要（≤800 字）
 
-**一句话结论**：把《新世界盒》建成“**一个确定性、零引擎依赖的 Rust 模拟内核 + 六层单向依赖架构 + 单一命令写入口 + 只读帧契约 + Bevy 0.20.1 纯视图 + RON 强类型内容 + 一条机器 `verify` 门禁**”，用 P0–P3 四个阶段从垂直切片走到规模、生态、叙事与可选联机，任何外围能力（脚本、Mod、联机、LLM、小模型）都不得侵入内核的确定性与 4 ms 级热路径。
+**一句话结论**：把《新世界盒》建成“**确定性、零引擎依赖的 Rust 模拟内核 + 六层单向依赖架构 + 单一命令写入口 + 只读视图契约 + Bevy 0.20.1 纯视图 + RON 强类型内容 + 一条机器 `verify` 门禁**”，用 P0–P3 从垂直切片走到规模、生态、叙事与可选联机；任何外围能力（数据 DSL/Mod/联机/LLM）都不得侵入内核确定性与 4 ms 级热路径。
 
-**核心判断（均有专题或裁决支撑）**：
+**核心判断（均以 `CONTRACTS-R0.md` v0.2 为唯一权威，行内以 `〔R0:…〕` 引用）**：
 
-1. **内核不用 ECS 当数据库**（D-03、专题 04）：采用三层混合——场层 32×32 分块 SoA（16 B/格热层，D-01）+ 实体层分域列式表/世代槽位/稳定 u64 ID/稀有组件旁表 + 视图层 Bevy ECS；固定阶段管线（8 阶段）与定向事件/命令队列；Actor 仅作未来联机/跨进程外围服务。
-2. **时间即契约**（专题 05、D-02）：10 tick/s 固定步、400 tick = 1 年、`DAY_TICKS=240`；倍速只多跑 tick 不放大 dt；分频 + 哈希错峰 + 时间轮 + 同线程跨帧“固定工作量”预算；模拟 LOD 由持久状态分区决定，绝不看镜头。
-3. **确定性分级**（D-02）：首版硬门禁是 L1“同构建×同平台×同种子×同命令→逐字节一致”；L2 跨平台靠查表/自研数学逼近；L3 全定点只对锁步热点启用。
-4. **性能的唯一真源是实测**（D-10）：`prototype-results.md` 已测 1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占 8 ms 整步预算 96%）、脏块跳过 0.08–0.98 ms、8 线程 4.6–5.3×、空间查询 1.0–1.1 µs、短 A* 8.6 µs/长 A* 381 µs、流场建场 1.96 ms、分频分组调度 0.103 ms（`【原型实测·开发机】`，EV-P01…P16，见 `PERF_BUDGET.md` §2.1；i7-12700H/20T·Win11，约 50% 背景负载；`render-demo`/`script-bench`/`wb_headless bench` 尚未实测，GAP-P02/P03/P18）。`PERF_BUDGET.md` v1.0 已落盘并给出三档预算表；结论：全图精算不可行，必须活跃块精算 + 远区积分。
-5. **参考架构六层**：数据定义层（`wb_data`）→ 模拟内核（`wb_world`/`wb_path`/`wb_sim`/`wb_core`）← 契约层（`wb_api`）→ 调度层（阶段表/分频/时间轮/预算/LOD，内嵌于 `wb_sim` 与 `wb_data` 配置）→ 表现与交互层（`wb_render`/`wb_app`）→ 持久化层（`wb_save`）与工具与 Mod 层（`wb_headless`/`wb_script`/`wb_mod`/`wb_net`/`wb_narrative`）。`wb_sim` 不依赖 Bevy/IO/脚本/网络；`wb_save`、`wb_render` 只依赖 `wb_api`。
-6. **MVP 路线 P0–P3**：P0 原型闭环（骨架 + 1024² 生成 + 元素/火水 + 一个可解释个体 + 确定性三件套）→ P1 最小可玩（关系/家庭/劳动链/聚落/存档迁移 + 垂直切片门 V0）→ P2 规模与生态（1024² 默认档 4 ms P95、2048² 压力档、LOD/并行/Auto-Evo-lite）→ P3 历史叙事、Mod 生态、主机锁步联机（D-04）、可选 LLM 叙事层与脚本沙箱。
-7. **IDEAS LAB 三项均为 open/exploring，不进入内核主路径**：I-01 脚本 API 冻结五条硬约束（C-04），建议“L0 数据 DSL 优先 → C-lite 沙箱原型 → D 独立竞技场后置”；I-02 小模型只作离线训练、固定权重、可复现的可选“直觉层”；I-03 内容 API 以 RON + 版本化 schema + 校验 + 文档生成为先。
-8. **首要动作**：冻结 crate 依赖门禁与 `wb_api` 版本号；落盘 `data/` 配置与分频注册表；建 `verify` + `wb_headless` 三入口 + 证据台账；按 P0 的“同种子 2000 tick 哈希一致”锁死内核。9 项开放事项见 §11（crate 命名合并、脚本预算起始值、16 B 注册表 `resource`、`state`/`flags` 余位、I-01/I-02/I-03 状态、P0–P3↔M0–M14 映射、待裁决队列关闭标注、`wb_net`/`wb_narrative` 边界、EV-P 合入与 GAP-P17 预算冲突）。
+1. **内核不用 ECS 当数据库**（D-03）：三层混合——场层 32×32 分块 SoA（16 B 热层 `TerrainBase` 12 字段零填充；`state[1:0]` 火/冰、`state[7:4]=stage`；`ElemChunk` 4 B/格仅活跃块，〔R0:C-01/H-*、W-02〕）+ 实体层分域列式表/世代槽位/稳定 `PermId`/稀有旁表 + 视图层 Bevy ECS；固定 8 阶段（Command→Environment→Perception→Planning→Adjudicate→Move→Cycle→Event，+ `Publish` I/O 子步）与定向事件/命令队列〔R0:C-02/STAGE-*〕。
+2. **时间即契约**（D-02）：10 tick/s 固定步、400 tick=1 年、季=100、账期月=40、`DAY_TICKS=240` 仅昼夜相位；倍速只多跑 tick；分频+哈希错峰+时间轮 4096 桶+同线程固定工作量预算；模拟 LOD 由持久状态决定，不看镜头（〔R0:C-02/WHEEL-01、HASH-01〕）。
+3. **确定性**：L1=同构建×同平台×同种子×同命令×同 `data_hash`×同线程数逐字节一致；1T vs 8T 同哈希为门禁子项（GATE-03）；L2 靠查表/自研数学；L3 全定点仅锁步热点〔R0:C-04/GATE-03〕。
+4. **性能唯一真源**：`PERF_BUDGET.md` v1.0（EV-P01…P16，已并入 `evidence-ledger` v1.1 §7.2）；1024² 默认档常规 2.32 ms/峰值 4.00 ms；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 ms 摊销；Planning 峰值 0.80=4u 0.30+4p 0.50（常规 0.50=0.20+0.30），GAP-P17 已关闭；CA 全图 1.79 ms 禁常态〔R0:C-04/STG-*、§4.2.1〕；`render-demo`/`script-bench`/`wb_headless bench` 待实测（GAP-P02/P03/P18）。
+5. **参考架构**：数据定义层 `wb_data`→内核 `wb_core/wb_api/wb_world/wb_path/wb_sim`；`wb_save/wb_render` 只依赖 `wb_api`；`wb_sim` 零引擎/零 IO；13 个 active crate + 1 个保留名 `wb_script`（不创建）；无 `wb_engine`/`wb_replay`/`wb_testkit`〔R0:C-03/CRATE-01…14〕。
+6. **MVP P0–P3**：P0 原型闭环→P1 最小可玩（含战斗/健康/物品/建造，详见主题 15 与 02/06/15 章）→P2 规模与生态（Auto-Evo 默认关，〔R0:C-02/SYS-0076〕）→P3 历史叙事、Mod、P2 主机排序锁步（D-04）、可选 LLM 叙事层。
+7. **IDEAS LAB 已裁决**：I-01 B（数据 DSL、Mod overlay、端口预留；不建 wb_script；C-lite/D deferred）；I-02 B0（可读权重表 RON+纯 Rust 确定性求值，无新 crate）；I-03 B 分阶段（P0–P3；WASM 运行时 deferred）〔R0:§3.1.1〕。
+8. **首要动作**：冻结 `wb_api` 与 R0 引用；落盘 `freq.ron/weights.ron`；建 `verify`+`wb_headless` 三入口；按 P0“同种子 2000 tick 哈希一致+1T/8T 一致”锁死内核。
 
 ## 1. 世界模拟的五大支柱与问题域
 

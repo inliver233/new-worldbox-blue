@@ -426,7 +426,7 @@ FreqTable(
 
 **时间轮（C-02/WHEEL-01，v0.2 冻结）**：固定 **`WHEEL_BUCKETS = 4096`**（2 的幂；1 桶＝1 tick，覆盖 4096 tick＝10.24 游戏年）。延迟/到期工作（工单超时、冷却、消息过期、重试、生长事件、自动存档 `AUTO_SAVE`）统一入“按到期 tick 分桶的时间轮”，在阶段 1 `Command` 的 `pop_due` 取出（`C-02/STAGE-01`）。桶内按 `(due_tick, category, serial)` 全序；超出窗口的进溢出表 `BTreeMap<u64, Vec<ScheduledOp>>`（或最小堆），随 `now` 推进迁回；`serial` 单调并入档。时间轮桶数组不单独存档：读档后由段 16C 的 `ScheduledOp` 列表按 `due_tick % 4096` 重建（`C-03/SAVE-16`）；`WHEEL_BUCKETS` 变更须走契约变更并升 `data_hash`。**v0.2 以 4096 为准；13 章原 1024 桶 + 溢出表口径作废，R2 统一改引本条。**
 
-**必守周期**（任何 R1 章不得写更短或更长而不改本表）：移动/火/水/战斗＝1；感知＝2–4（`PERCEPTION` 三档，默认 3）；生态＝4；家庭＝8；聚落＝16；政权/经济＝40；季节＝100；年＝400。附加已冻结周期：植被/采食＝10，气候＝100，元素/火/水＝1，空气/热＝1（活跃）/4（全图低频），非活跃块积分＝8，rtsim＝10，风场 `WIND`＝8，流言 `RUMOR`＝10，火种 `IGNITE`＝40（事件/季节），末日 `DOOM`＝40，`WORLDGEN`/`CONTENT_GEN` 非周期，统计面板 25 帧（仅视图），自动存档＝400 固定游戏时间（时间轮）。**禁止**在代码散落 `if tick % 8 == 0`；周期必须来自 `FREQ_TABLE` 或 `due()`。
+**必守周期**（任何 R1 章不得写更短或更长而不改本表）：移动/火/水/战斗＝1；感知＝2–4（`PERCEPTION` 三档，默认 3）；生态＝4；家庭＝8；聚落＝16；政权/经济＝40；季节＝100；年＝400。附加已冻结周期：植被/采食＝10，气候＝100，元素/火/水＝1，空气/热＝1（活跃）/4（全图低频），非活跃块积分＝8，rtsim＝10，风场 `WIND`＝8，流言 `RUMOR`＝10，火种 `IGNITE`＝40（事件/季节），末日 `DOOM`＝40，关系 `RELATION`＝40，情绪 `MOOD`＝8，生育 `REPRO`＝40，`WORLDGEN`/`CONTENT_GEN` 非周期，统计面板 25 帧（仅视图），自动存档＝400 固定游戏时间（时间轮）。**禁止**在代码散落 `if tick % 8 == 0`；周期必须来自 `FREQ_TABLE` 或 `due()`。
 
 **错峰规则**：`IdMod` 用于连续发放的稳定 ID（household/settlement/realm/chunk_index）；`Hash` 用于按物种 `think_rate`、感知/规划、非活跃块积分等需要与 ID 奇偶解耦的场景；`Stagger::None` 仅用于每 tick 系统与全局季节/年切换（phase=0）。相位分组存储按 `(period, phase)` 紧凑布局（EV-P15：100 万条 0.103 ms vs 桶索引 3.09 ms，约 30×【实测 EV-P15】）；禁止“原槽位 SoA + 到期桶下标列表”。错峰必须保证累计事件率不因帧率/相位改变；概率门用整数千分比＋累计 dt/discrete_chance（C-03）。
 
@@ -832,7 +832,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 **v0.2 相对 v0.1 的关键修正（供 R2 对照）**：
 - **权威**：本文件为字段/SystemId/阶段/分频/crate/存档段号/预算唯一权威；`DECISIONS-BASELINE.md` §4 已改为指向本表；旧 1–30 十进制 SystemId、段 23–28、9 阶段表述全部作废。
-- **SystemId**：新增 `0x008B WIND`、`0x008C IGNITE`、`0x008D SPAWN`、`0x008E PATH_TIE`、`0x008F RUMOR`、`0x0090 CONTENT_GEN`、`0x0091 DOOM`；`BATTLE` 拆为 `COMBAT`（0x0052，阶段 6）+ `WAR`（0x006B，阶段 7）；别名表 §2.2.1；`freq.ron` 一致性检查 §2.2.2。
+- **SystemId**：新增 `0x008B WIND`、`0x008C IGNITE`、`0x008D SPAWN`、`0x008E PATH_TIE`、`0x008F RUMOR`、`0x0090 CONTENT_GEN`、`0x0091 DOOM`、`0x0092 RELATION`、`0x0093 MOOD`、`0x0094 REPRO`（后三个来源 r1-ch06）；`BATTLE` 拆为 `COMBAT`（0x0052，阶段 6）+ `WAR`（0x006B，阶段 7）；别名表 §2.2.1；`freq.ron` 一致性检查 §2.2.2；总表 74 行。
 - **crate**：active 13（CRATE-01..05、07..14）＋reserved 1（CRATE-06 `wb_script`）；`wb_data` 不改名；Bevy 0.20.1（`=0.20.1`，触发条件 `=0.18.1`）；I-02 B0 权重表数据机制、无新 crate。
 - **类型**：`TYPE-23..34` 补登记（`Location::Container`、`ItemTrack`、`ToolItem`、`EquipSlot`、`BlueprintDef`、`Stockpile/AcceptFilter`、`RecipeDef`、`WorkOrderDef`、`JobStep/Reservation`、`Change`、`ChunkDelta/EntityDelta`、`TerritoryField/ProminenceCell`）。
 - **存档**：段 0–22 唯一；`jobs_ops` 归段 11（含 `ops` 窗口 W=4096/硬顶 65536）；`ScheduledOp` 随 16C；BL-C-26 23–28 与 BL-C-23 段 26 作废。

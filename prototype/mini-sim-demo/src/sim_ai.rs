@@ -1,12 +1,10 @@
 //! 阶段 1–3：Input/Cmd、Perception（空间桶 CSR + 线索）、AI（需求 + 数据驱动效用规则）。
 
-use crate::cell::*;
 use crate::content::*;
 use crate::entities::{Cue, NONE_U32};
 use crate::rng::{salt, stream, Tick, WorldSeed};
 use crate::schedule::*;
 use crate::sim::*;
-use crate::world::BurnState;
 
 impl Sim {
     // -----------------------------------------------------------------------
@@ -437,7 +435,7 @@ impl Sim {
         let px = self.ents.x[pred];
         let py = self.ents.y[pred];
         let mut dx = (x as i32 - px as i32).signum();
-        let mut dy = (y as i32 - py as i32).signum();
+        let dy = (y as i32 - py as i32).signum();
         if dx == 0 && dy == 0 {
             dx = 1;
         }

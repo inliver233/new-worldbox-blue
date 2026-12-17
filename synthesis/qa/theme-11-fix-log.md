@@ -38,3 +38,32 @@
 - 锚点/引文：`CONTRACTS-R0.md` v0.2 行号 `:625-642`（STG-1…STG-SUM、§4.2.1）、`:704`（GATE-08）；`evidence-ledger.md` v1.1 `:399-420`（EV-P01…P16）均已回读核对；[R0:C-04/…] 编号与 R0 表行一一对应。
 - `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` → `ok: 20 note(s) tree and relative links verified`
 - `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts` → `ok: 20 note(s) verified`
+
+## 补记（2026-12-17，R0 v0.2 终稿 19:11 回改；取代本日志第 1 节所引 19:07 版 planning 数值）
+
+> 依据：主进程更正“R0 v0.2 终稿（19:11 盘上版）”；盘上 `synthesis/blueprint/CONTRACTS-R0.md` v0.2 现行口径 `R0-DEC-09`（`:846`）/`R0-OPEN-09`（`:866`）/`R0-DEC-11`（`:848`）、§4.2 表（`:621-639`）、§4.2.1（`:642-650`）、`C-04/WHEEL-01`（`:424`）、`GATE-08`（`:723`）。
+
+1. **planning 改为终稿 0.80/0.50（常规 0.50=0.20+0.30）**（`synthesis/themes/11-performance-parallel-gpu.md`）
+   - 头注：写明“R0 v0.2 终稿回改：planning 峰值 0.80=4u 0.30+4p 0.50、常规 0.50=0.20+0.30；PathQueue 1.0 ms 峰值上限/常规 0.20–0.40 摊销；1024² 常规 2.32 ms/峰值 4.00 ms；时间轮 4096 桶”，并引 `R0-DEC-09`/`R0-OPEN-09`/`R0-DEC-11`。
+   - 冲突 5 裁决建议：删去 19:07 版“规划 1.00 ms = 0.30 + 0.70 / 典型 0.70”；改为终稿——〔R0:C-04/STG-4〕Planning 峰值 0.80 ms = 4u 0.30 + 4p 0.50（常规 0.50 = 0.20 + 0.30）；`PathQueue` 1.0 ms/tick 为**峰值上限/硬守卫**（常规 0.20–0.40 ms 摊销；`GATE-08` `path_ms_p95 ≤ 1.0 ms`），超限即节流/分帧（64 扩展/片、`MAX_PENDING_REQUESTS=4096`、`path_backlog`；>1.0 ms 熔断本 tick 新请求）；〔R0:C-04/STG-2〕环境峰值 1.10 = 2a 0.60 + 2b 0.50（常规 0.55 = 0.30 + 0.25）；时间轮 4096 桶＋溢出表〔R0:C-02/WHEEL-01、R0-DEC-11〕。
+   - P4 参数建议：改为“常规/峰值”两列（1024² 合计 2.32/4.00 ms；命令 0.02/0.05；2a 0.30/0.60 + 2b 0.25/0.50 = 环境 0.55/1.10；感知 0.40/0.70；规划 0.50/0.80 = 4u 0.20/0.30 + 4p 0.30/0.50；裁决 0.15/0.25；移动 0.25/0.40；周期 0.20/0.30；事件 0.10/0.15；发布子步 0.15/0.25；512²/2048² 峰值 2.00/8.00 ms）；补 `SLICE=64`、`MAX_PENDING_REQUESTS=4096`、`>0.40/0.50 ms 节流、>1.0 ms 熔断`、2a 全图 1.79 ms 禁止常态（EV-P01）、时间轮 4096 桶。
+   - P8 表 A 下的八阶段预算要点：改为终稿“常规/峰值”两列与上述全部数字（合计 2.32/4.00 ms），补 `R0-DEC-09`/`R0-OPEN-09` 与 2a 全图扫描 1.79 ms 禁止常态、时间轮 4096 桶。
+   - C13/覆盖缺口/场景表/决策树：同步 4096 桶与 `R0-DEC-09`/`R0-OPEN-09` 引用；覆盖缺口第 3 条改为“终稿已裁定…本专题已按终稿回改；R1 13 章曾按 19:07 版写 planning 1.00=0.30+0.70，须按 `R0-OPEN-09` 回改”。
+
+2. **时间轮统一 4096 桶（`R0-DEC-11` / `R0:C-02/WHEEL-01`）**
+   - P7 伪代码重写：`WHEEL_BUCKETS = 4096`、溢出表 `BTreeMap<u64, Vec<ScheduledOp>>`、桶内 `(due_tick, category, serial)` 全序、阶段 1 `pop_due` 取出、读档由 16C `ScheduledOp` 按 `due_tick % 4096` 重建；13-widelands 65536 桶仅作参考先例并明确“1024/65536 桶不得写进蓝图”。
+   - 冲突 2 适用边界、冲突 7 裁决建议、场景表“中等规模单机”行：均补“本作按 R0 v0.2 为 4096 桶＋溢出表〔R0:C-02/WHEEL-01、R0-DEC-11〕”。
+
+3. **Agent Note 同步（`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-11-performance-parallel-gpu.md`）**
+   - Problem 末句、Decision 第 7 条、Consequences 收益预算行、Amdahl 代价行（可并行阶段峰值 ≈2.60 ms / 常规 ≈1.45 ms）、代价“性能预算”行全部回改为终稿常规/峰值两列、4096 桶与 `R0-DEC-09`/`R0-OPEN-09`/`R0-DEC-11`；删除 19:07 版 1.00/0.70 与“PERF_BUDGET §3.3 旧值待同步”表述。
+
+4. **关联登记**
+   - `synthesis/blueprint/INBOX.md` 追加 1 条 `from=theme-11-performance-parallel-gpu type=correction`（R0 v0.2 终稿回改完成，`R0-DEC-09`/`R0-OPEN-09`）。
+   - `synthesis/themes/EXTRA_INDEX.md` 不变（未新增文件）。
+
+## 补记验证
+
+- 残留旧口径扫描（专题 11 主文 + Note）：`规划 1.00`、`4p 路径 0.70`、`典型 0.70` 0 处（仅剩“R1 13 章曾按 19:07 版…须回改”的历史说明 1 处）；`WHEEL_BUCKETS = 4096` 与 `R0-DEC-09`/`R0-OPEN-09`/`R0-DEC-11` 均已出现。
+- 数字核对：常规合计 0.02+0.55+0.40+0.50+0.15+0.25+0.20+0.10+0.15=2.32 ms；峰值合计 0.05+1.10+0.70+0.80+0.25+0.40+0.30+0.15+0.25=4.00 ms（与 `CONTRACTS-R0.md:633-639` 一致）。
+- `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` → `ok: 20 note(s) tree and relative links verified`
+- `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts` → `ok: 20 note(s) verified`

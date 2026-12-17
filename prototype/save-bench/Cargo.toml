@@ -1,0 +1,13 @@
+[package]
+name = "save-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》存档/哈希/回放原型：WBSV TOC 分段容器、world_hash、NWRP 回放与地形 RLE 实测（纯 std，零外部依赖）"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
