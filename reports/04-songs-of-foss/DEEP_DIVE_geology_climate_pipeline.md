@@ -327,4 +327,122 @@ rain_diff = f * 200 * is_temperate
 
 **要点与坑**：(a) `gen-rivers` 的 `water_movement` 阈值 2000/6000 是整套水文/土壤/省份（`province-gen.lua:98` 的 `water_thre = 2000`）共享的“河”定义；(b) `connect_all_waterbodies` 的 `source/drain` 有向图在土壤阶段被 `weather_alluvial_texture.lua:29-57` 用来求“下游链长”（沿 drain 最多 1000 步，`current_wb.tmp_float_1 += 1`），并在 `:56` 遇到无 drain 时 `error("Drainage error: ...")`；(c) `reassign_proper_tile_waterbody_to_lakes` 删除冰下河后，下游水体 `source` 里可能残留已 kill 的水体引用，但后续 `weather_alluvial_texture` 只检查 `drain:is_valid()`，且 `kill()` 把 `id` 置 0（`waterbody.lua:42`）`[推断，影响有限]`；(d) `rivers.run` 把 `tmp_bool_1/2` 复用作 `true_lake/true_river`，调用方 `gen-dynamic-lakes` 已不再需要 `tmp_bool_1`，但 `dl.run` 末尾并没有为下一阶段重置它——`rivers.run` 开头显式 `fill(false)`（`:523-525`），所以安全。
 
+### 4.6 水文模块的测试现状
+
+全项目唯一的自动化测试是 `sote/test/test-hydrology.lua` → `sote/libsote/hydrology/test-waterflow.lua`（131 行）：用 `world_allocator.allocate(3, 12177)` 建 272 格的小世界（`3*3*30+2`），对单格 `ti=0` 调 `cwf.test_tile`（`calculate-waterflow.lua:519-521`）并对 `tmp_float_2/snow/tmp_float_1/soil_moisture` 做黄金值断言（`error_margin = 1e-5`，`:9`）。只有 `test_c2`（陆地冰点以下→雪+部分径流+入渗，`:28-51`）和 `test_c9`（陆地温暖，`:95-118`）在 `test_worldgen_waterflow` 中启用；`test_c4`（淡水湖出流）写了但未启用（`:59-87`），`test_c1/c3/c6` 为空壳（注释“not yet reachable / depends on neighboring tiles”）。该测试是移植对拍的锚点：`test_c9` 里 `jan_temperature = 1857414` 明显是原 C++ 数据异常值，但算法仍能算出确定结果，说明作者用“原版输出黄金值”而非“物理正确”来锁定回归 `[归纳]`。
+
+---
+
+## 5. 冰川模拟（`sote/libsote/glaciation/glacial-formation.lua`，793 行）
+
+### 5.1 两期冰盖与 14 步流程
+
+`gf.run(world)`（`:731-792`）：绑定 11 个临时数组到 SoA 临时字段（`glacial_seed=tmp_bool_1, already_added=tmp_bool_2, ice_flow=tmp_float_2, ice_moved=tmp_float_3, texture_material=tmp_float_4, material_richness=tmp_float_5, distance_from_edge=tmp_int_1, invasion_ticker=tmp_int_2, silt_storage=tmp_int_3, mineral_storage=tmp_int_4, slope_retention_factor_storage=carry_float_1`，`:741-751`）；全部清零；`update_true_elevation_for_glaciation()`（水面高程按 0）；先 `process_age(AGE_TYPES.ice_age)`（历史冰期冰盖 → `ice_age_ice`），再 `process_age(AGE_TYPES.game_age)`（当前冰盖 → `ice`）；随后 `cull_back_silt_based_on_moisture_and_slope()` 与 `assign_ice_biomes_and_set_variables()`。`process_age` 的 14 步（`:600-618`）：
+
+1. **`create_glacial_start_locations(is_ice_age)`**（`:57-85`）：冰期 `ice_age_factor=-10, seed_threshold=0`；非冰期 `+5, -15`。`avg_temp = janT + julT + factor`（`open-issues.lua:8-10` 注释“strange way to average”——直接相加两月温度）；`avg_temp >= threshold` 或 `waterbody_size >= 20000`（暖大洋/大湖阻挡冰川）则跳过；`ice_depth = avg_temp * -0.25 * (janR + julR/80)`（`open-issues.lua:13-15`，7 月降水仅除 80，注释说 Calandiel 建议直接平均两月）；`> 0` 即设为种子并写 `ice_flow`。
+2. **`find_glacial_perimeter`**（`:87-111`）：与种子相邻的格为 1 环，`distance_from_edge = 1`。
+3. **`find_distance_of_each_glacier_tile_from_edge`**（`:113-171`）：从 1 环向外做前沿扩散，常量 `elevation_factor=500, base_expansion=100, expansion_threshold=300`；每格累计 `invasion_ticker[nti] += floor(base_expansion / max(500, true_elev[nti])/500)`，超过 300 时纳入冰川并记 `distance_from_edge = expansion_ticker`（当前层号）。即低地（≤500 m）每轮 +100，3 轮过阈；5000 m 高地每轮 +10，30 轮——**用“高程惩罚的扩散轮数”近似冰川沿地形推进的距离**，低地冰川扩张快、高地慢 `[归纳]`。
+4. **`calculate_initial_ice_depth`**（`:173-184`）：`ice_flow[ti] = ice_flow[ti] * distance_from_edge[ti] / 4`（`open-issues.lua:23-31` 注释：原名“initial ice depth”，原版代码有一堆无用语句，意图不明）。
+5. **`sort_glacial_seeds`**（`:186-216`）：按 `distance_from_edge` 从大到小（核心→边缘）分桶排序，未用 `table.sort`（因为桶序稳定且避免比较器开销）。
+6. **`ice_expansion_loops(is_ice_age)`**（`:268-287`）：普通 25 轮、冰期 10 轮；前 `floor(n/10)` 轮开 `boost_ice`。每轮对每个种子 `process_ice_expansion`（`:218-266`）：可流动条件 `(ice_flow >= 25 and is_land) or (not is_land and ice_flow > -elevation)`（`:219-221`）；`ultimate_elevation = true_elevation + ice_flow`；用 `rng:random_int_max(num_neighs)` 随机起点轮转邻居（`:228-231`）；若本格 `ultimate_elevation > 邻格`：`elevation_diff = 差`，`ice_available = ice_flow/3`，`max_to_give = diff/2`，`ice_to_give = min(max_to_give, ice_available)`；向边缘移动（`distance_from_edge[ti] > distance_from_edge[nti]`）且 boost 轮时 `+ ice_flow/40`，否则 `ice_to_give /= 3`（`:241-247`）；转移并累计 `ice_moved[nti]`，新格加入种子表（`:249-262`，源码注释自问“adding to the table we are iterating over (is it safe or not?)”——LuaJIT 对 `ipairs` 遍历中 `table.insert` 到尾部是定义良好的，新元素会被继续遍历，作者称已验证）。
+7. **`set_permanent_ice_variables(is_ice_age)`**（`:289-333`）：冰期 `ice_age_ice = clamp(floor(ice_flow/100), 1, 250)`；非冰期 `world.ice = ice_flow`（u16 截断）。冰期时对所有陆地且 `ice_age_ice <= 50` 的格做**化学风化**：`chemical_weathering = max(1, (janR+julR)/40)`；火山岩修正 `basic_volcanics 0.3 / mixed 0.5 / acid 0.65`（`:311-320`）；`ice_age_inhibitor = 1 - ice_age_ice/50`；`material_removed = mineral_richness * (1 - 1/chemical_weathering) * ice_age_inhibitor`；`mineral_richness = floor(mineral_richness - material_removed)`（`:322-325`）。
+8. **`creating_material_from_glacial_action`**（`:337-351`）：对每个种子，取岩石特征（`rock_qualities.get_characteristics_for_rock` 返回 `sand,silt,clay,mineral_richness,mass_conversion,weathering_rate`）：`texture_material = ice_moved * rock_mass_conversion * rock_weathering_rate / 100`；`material_richness = texture_material * mineral_richness / 100 / 2`（冰川粉砂养分减半）。
+9. **`push_material_to_the_melt_zones`**（`:353-372`）→ `open_issues.move_material`（`open-issues.lua:38-94`）：按 `distance_from_edge` 从大到小，把磨蚀物沿“更靠近边缘”的邻居推下去，份额 `ice_moved[ti] / total_ice_movement`，`total_ice_movement = 1 + Σ_{更近邻} ice_moved[nti]`（`:42-50`，`use_original=true`，`:26`；注释说初值 1 是原版怪癖，影响不显著）。
+10. **`remove_ineligible_ocean_ice_tiles`**（`:374-396`）：保留 `texture_material > 0`、水体规模 `< 20000`、当前有冰的格为融冰格 `melt_tiles`；其余清 `glacial_seed/texture_material/material_richness`；`open_issues.remove_already_added` 按原版把 `already_added` 全部清零（`:98-104`）。
+11. **`construct_glacial_melt_provinces_and_disperse_silt`**（`:504-583`）：对每个融冰格，`create_melt_province`（`:398-435`）向外 BFS 最多 50 环（`default_province_size=50`，`:408`）组成融冰省；`identify_edge_tiles_and_update_province_status`（`:437-466`）统计 perimeter 并收集邻接的无冰格到 `tiles_influenced`（若整个融冰省都被冰覆盖则 `kill_province` 跳过）；合计 `total_material/total_richness`；`sample_expansion = floor(total_material^0.25) + 5`，>75 时软封顶 `75 + floor(sqrt(sample_expansion-75))`（`:536-540`）；`expand_melt_province`（`:468-502`）随机扩张：每环对每邻居 `rng:random_int_max(100)`，冰期冰邻格 `<20` 才吸收、其他 `<50`（`:479-483`），吸收时 `invasion_ticker[nti] = expansion_tick`；最后按 `invasion_ticker / total_points` 把总粉砂与总矿质分摊到 `silt_storage/mineral_storage`（`:551-567`）。`use_original=true` 使 `adjust_material_for_province_size_*` 的“现代 +province_size*2000+10000”增强被禁用（`open-issues.lua:114-135`）。
+12. **`cull_back_silt_based_on_moisture_and_slope`**（`:620-718`，两期冰盖之后统一执行）：`steepest_face` = 最大正高差；`slope_retention_factor = steepest_face>0 ? min((10/steepest_face)^2, 1) : 1`（`:647`，注释：原版在平地会除零）；写 `slope_retention_factor_storage[ti]`（供后续火山灰/沙丘复用）；`wind_factor = 0.35 + 0.65*(1 - min(jan_wind/25, 1))`；`true_water_calc = (janR+julR)*wind_factor*permeability`（仅陆地，`:654-660`）；`temp_factor` 由 `calculate_temp_factor_for_retention_mult`（`open-issues.lua:149-164`，10 档分段，峰值在 20–30℃ 为 1.5，< -20 或 ≥70 为 0）；`retention_multiplier = min((true_water_calc/60)^2 * slope_retention_factor * temp_factor, 1)`；按粉砂量四档 `50/200/1000/5000` 分段用不同幂次保留：≤50 全留；50–200 乘 `r^0.25`；200–1000 乘 `r^0.75`；1000–5000 乘 `r^1`；>5000 段再对 `(new_silt - 5000)*r^2 + (new_silt-1000)*r`（`:668-673`，注释“suspicious … Demian 记得是有意为之，偏向特定结果”）；> `silt_limit=10000` 时 `10000 + (x-10000)^0.8` 收敛（`:690-692`）；矿质按 `altered_silt/original_silt` 等比缩放（`:694-697`）。
+13. **`assign_ice_biomes_and_set_variables`**（`:720-729`）：当前无冰的格把 `silt_storage`、`mineral_storage` 加到 `world.silt` 与 `world.mineral_richness`。
+14. `reset_variables`（`:585-597`）：清 8 个临时数组与列表（`silt_storage/mineral_storage` 不清，因为要在两期之间累积）。
+
+### 5.2 参数与迁移评注
+
+- 冰期与当前冰盖用**同一套 14 步**，仅 4 个常量不同（`ice_age_factor`、`seed_threshold`、`ice_expansion_loops` 轮数、写入字段 `ice_age_ice` vs `ice`）。这意味着“历史冰期”只是把当前冰川算法在更冷阈值下再跑一遍，输出压缩成 u8（`ice_flow/100`，上限 250）。
+- `ice` 是 `uint16_t`（`world.lua:83`），`ice_flow` 是 float，赋值时隐式截断（`:303`）。
+- 复杂度：第 3 步前沿扩散与第 6 步 `ice_expansion_loops` 都是 O(冰川格 × 邻居 × 轮数)，25 轮 × 6 邻；第 11 步每个融冰格 BFS 50 环 + 随机扩张 `sample_expansion` 轮（封顶约 `75+√k` 轮），是冰川阶段最重部分；由于 `use_original=true`，整段结果与原 C++ 版逐格对拍（`glaciation.align_rng` 开关可切到 `seed+19832` 对齐 RNG）。
+- **迁移价值**：“冰量势能 + 高程惩罚扩散 + 融冰省 + 按坡度/水热保留率衰减的粉砂”是一条完整的“冰川→黄土/粉砂源”链路，在 WorldBox 尺度下可大幅简化（如只保留 1–3 步：种子→扩散→保留），但它解释了“为什么温带平原土壤肥沃”：冰川磨蚀粉砂在湿润缓坡保留、干旱陡坡被吹走。
+
+---
+
+## 6. 土壤、沉积与风化（`sote/libsote/soils/`，10 个模块）
+
+### 6.1 岩性—土壤质地基础表
+
+`rock-type.lua:4-19` 定义 14 种 `rock_type`（`no_type=0, acid_plutonics=3, sandstone=4, siltstone=5, mudstone=7, limestone=10, limestone_reef=12, basic_volcanics=22, basic_plutonics=23, mixed_volcanics=24, mixed_plutonics=25, acid_volcanics=26, slate=27, marble=28`）；`rock-layers.lua:9-77` 把 28 种 `Bedrock`（`sote/game/raws/bedrocks-loader.lua`，`Bedrock:new` 28 次）按 `igneous_extrusive`（酸度 `<0.33/<0.66/else` → basic/mixed/acid volcanics）、`igneous_intrusive`、`sedimentary`（`clastic` 按 `grain_size` `<0.33/<0.66/else` → mudstone/siltstone/sandstone；非碎屑→limestone）、`metamorphic_marble/slate`、`oceanic`（→`no_type`）、`sedimentary_ocean_deep/shallow`（→`limestone_reef`）归入各层列表；`gen-rocks.lua:13-20` 对每格用 `pcg_hash(rock_type + plate + seed) % #rock_layers[rock_type] + 1` 确定性选一个具体基岩层。
+
+`rock-qualities.lua:28-134` 的 12 种岩石特征（沙/粉砂/黏土 %、`mass_conversion`、`weathering_rate`、`mineral_nutrients`）：
+
+| rock_type | sand | silt | clay | mass_conv | weather_rate | minerals |
+|---|---|---|---|---|---|---|
+| limestone | 45 | 30 | 25 | 25 | 1 | 40 |
+| mudstone | 20 | 10 | 70 | 100 | 1 | 60 |
+| siltstone | 30 | 45 | 25 | 100 | 1 | 30 |
+| sandstone | 75 | 15 | 10 | 100 | 0.7 | 40 |
+| slate | 40 | 5 | 55 | 100 | 0.7 | 75 |
+| marble | 40 | 30 | 30 | 20 | 1 | 50 |
+| acid_plutonics | 70 | 10 | 20 | 100 | 0.5 | 80 |
+| mixed_plutonics | 65 | 0 | 35 | 100 | 0.75 | 120 |
+| basic_plutonics | 25 | 0 | 75 | 100 | 0.8 | 150 |
+| acid_volcanics | 40 | 30 | 30 | 100 | 0.8 | 80 |
+| mixed_volcanics | 20 | 45 | 35 | 100 | 0.9 | 110 |
+| basic_volcanics | 10 | 45 | 45 | 100 | 1 | 150 |
+
+### 6.2 各模块公式
+
+- **母质风化**（`gen-parent-material.lua`）：常量 `base_weathering=1, base_ice_wedging=3, global_ice_wedging_intensity=15, biological_tuning_factor=200, weathered_volume_tuner=10`（`:14-18`）。对每个陆地格（`:64-104`）：冰劈风化 `(3 + min(|janT|,|julT|))/15`（仅当两月温度跨 0℃，`:21-27`）；流水风化 `water_movement^(1/3)/10 + total_rainfall/100`（`soils/open-issues.lua:4-6`，注释“NEEDS REVISION BASED ON ELEVATION CHANGE”）；生物风化 `1 + total_rainfall/200`（`:36-39`）；`weathering_multiplier = 1 + 冰劈 + 流水 + 生物`；`base_weathered_rock = mult * 10`；`final = base * rock_mass_conversion * rock_weathering_rate`（`:79-85`）；按 `apply_bias` 调砂/粉砂/黏土比例（`sand_clay_bias = tmp_float_2` 恒 1 → 永远“偏砂”，`soils/open-issues.lua:8-13`；`silt_multiplier = tmp_float_3` 恒 1）；写入 `sand/silt/clay += pct/100 * final`，`mineral_richness += floor(mineral * final / 100)`（`:98-101`）；非火山岩养分再乘坡度风化因子 `max((max_drop/100)^0.5, 0.75)`（`:41-50, 83`）。
+- **火山灰**（`gen-volcanic-silt.lua`）：`MAX_ITERATIONS=35, VOLCANO_SPLOOGE_TUNER=50`（`:14-15`）。对 `rock_type` 为 mixed/basic volcanics 的格各以 1% 概率成为喷发源（`:105-113`）；`expand_from_tile`（`:17-73`）最多 35 轮随机扩张（每步每邻居 0.5 概率扩散、否则原地停留），记录剩余轮数 `distance_factor`；结束时陆地受影响格 `local_silt = silt_qty * 50 * (100*distance_factor/35) * slope_retention_factor / 100`（`:61-64`），mixed 源 `silt_qty=2`、basic 源 `=1`，`mineral_qty = mineral_nutrients/100`（`:115-116`）。
+- **沙丘**（`gen-sand-dunes.lua`）：`DUNE_DEATH_SIZE=8, SUPER_DUNE_THRESHOLD=100, DUNE_SILT_TUNER=1`（`:21-23`）。起点条件（`:317-355`）：陆地、`true_water ≤ 40`（`true_water = (janR+julR+max(0,sqrt(wm)-10)) * wind_factor * perm_dune`，`wgu.permiation_calc_dune` 与 `permiation_calc` 不同的分段乘法表，`world-gen-utils.lua:54-82`）、`sand_dune_composite = (true_water+30)*sand_factor ≤ 9`（`sand_factor` 随砂占比 >55/>70/>90 各 ×0.5）且平均坡度 <25。BFS 聚团（`:206-254`），`trimmed_dune` 反复剪掉邻居 <2 的格，剩余 <8 整丘消亡（`:25-72`）；`num_sources = max(1, floor(#dune/100))`；`silt_produced = #dune / num_sources`；扩散半径 `floor(sqrt(min(#dune,100)))*12 + 15`（`:258-260`）；每源随机 0.5 概率扩散 `silt_dispersal_range` 轮（`process_dune_source`，`:164-204`），沉积 `settled_silt = silt_produced * tag_num * slope_retention_factor / range`（`:272`）；矿物价值按沙丘内各岩石类型占比×`mineral_nutrients` 加权再除 `max(1, avg_rainfall/40)`（`calculate_dune_mineral_value`，`:74-162`）。
+- **粉砂减薄**（`thinning-silts.lua:5-29`）：陆地格 `w = true_water_for_tile`（`world-gen-utils.lua:87-95` = `(janR+julR+max(0,sqrt(wm)-10)) * wind_factor * perm`，`wind_factor = (1-min(25,jan_wind)/25)*0.65+0.35`）；`w ≤ 60` 乘 `w/60`；`≤30` 再乘 `(w/30)^2`；`≤15` 再乘 `(w/15)^2`；矿质按剩余比例缩放。
+- **基岩缓冲扩散**（`gen-bedrock-buffer.lua:34-91`）：`tiles_to_expand = 100` 轮；每轮每个陆地格把 `floor(sand/(num_neighs+1))`（粉砂/黏土/矿质同）分给每个陆地邻居并从自身扣除，暂存到 `tmp_int_1..4`，第二轮循环统一加回。这是**全管线最重的 O(100 × 陆地格 × 6)** 扩散；源码注释“More is technically better, but will become costly quickly”（`:22`）；按 30% 陆地 ≈ 30 万格计，约 1.8 亿次邻居读写 + 4 个整数除法/格/轮 `[推断]`。
+- **泥沙负荷与有机质**（`gen-sediment-load.lua`）：常量 `BASE_ORGANIC_PRODUCTION=100, MATERIAL_SLOPE=100`（`:32-33`）。`calculate_organics`（`:35-74`）：`soil_organics[ti] = floor(100 * (min(true_water,300)/50) * ((mineral/total)/0.6)^0.5 * temp_factor * irradiance * wetland_modifier)`，`temp_factor` 由 `wgu.temperature_factor_for_tile`（有冰 0，否则 `max(0,(janT+julT)/2/15)+0.1`，`world-gen-utils.lua:100-111`），`wetland_modifier`：河/湿地 `water_movement` >1e6→×3、>1e5→×2、>15000→×1.5、>1500（`lowest_wetland_thresh`）→×1.25（`:55-69`）。`calculate_material_to_move`（`:76-125`）：`gross = Σ_{低邻} wm*(elev_diff/total_diff)*(elev_diff/100)`；`slope_weathering = max((steepest_face/100)^0.5, 0.75)`；`gross *= slope_weathering * (total_material/gross)^0.5`；按质地占比得 `moving_sand/silt/clay`，`moving_minerals` 同比例，`moving_organics = gross * (soil_organics/gross)^0.5`（`:106-118`）。`propagate_drainage`（`:150-227`）：从局部高点（无更高邻居）沿低邻按高差份额逐轮传递；每经过无冰格存留 5%（`stash += floor(moving*0.05)`，`:204-209`）；进入非湿地水体积入 `wb.*_load`（`:323-332` 末尾汇总）。`apply_dropped_material`（`:229-252`）：单格沉积 >20000 时按 `20000 + (x-20000)^0.8` 收敛；矿质按新旧总量比例缩放。
+- **冲积质地风化与搬运**（`weather_alluvial_texture.lua`）：`prep_waterbodies`（`:9-60`）：river 的 `river_slope = ((首格 elevation - 末格 elevation)/#tiles)/10`（`:17-20`），`wb.water_level = Σ water_movement / #tiles`（`:23-27`，此处把 `water_level` 复用作“年平均流量”）；随后对每个可排水淡水湖/河沿 `drain` 链最多 1000 步给 `wb.tmp_float_1 += 1`（`:31-59`）。`process_waterbody_drainage_and_degradation(count)`（`:64-94`）：按下游链长从小到大处理；对 river，`for _ = 1, #wb.tiles do sand_friction = temp_sand/wb.water_level; sand_converted = temp_sand * sand_friction * wb.river_slope / 700; temp_sand -= sand_converted; extra_silt += sand_converted end`（`:77-82`，`BASE_SILTATION_TUNER=700`，`:62`）；`silt_load += floor(extra_silt)`；然后 `wb.drain.*_load += wb.*_load`（`:88-92`）。**注意**：这里 `wb.drain` 可能为 nil（无出口的淡水湖 `lake_open=false, drain=nil`），但函数开头只过滤了 `(type ~= freshwater_lake or not lake_open) and type ~= river`（`:69`），即 `lake_open=false` 的淡水湖会被 `return`，安全；river 在 `connect_all_waterbodies` 保证有 drain，否则 error。
+- **冲积土**（`gen-alluvial-soils.lua`）：`thin_soils`（`:20-35`）：`erosion_factor = min(1, 50/steepest_face)`，按坡度削薄砂/粉砂/黏土并等比缩养分。`flood_banks`（`:136-155`）：对 river/freshwater_lake/saltwater_lake，`water_height = river ? floor((wb.water_level/100)^0.5) : floor((total_body_material/200)^0.5)`（`:141`）；从每个河道格（或湖 perimeter 格）调 `flood_from_tile`（`:82-134`）：BFS 最多 20 环（`:94`），`process_ring_tile`（`:41-80`）对邻格算 `penetration`：普通格 `floor(elev_diff) + 穿透 + floor(elev_diff*0.5*ring) + ring*20 + random(4,15)`，河/湿地格 `+2`（`ring>2` 再加 `standard*0.5`）；`temp_penetration` 取 `min`；环结束时累加到 `tile_penetration`。结束后 `base_dispersed_material = total_body_material^0.5`，按 load 占比分摊，受影响格按 `scaled_contribution = 1 - min(penetration, water_height)/water_height` 加权沉积（`:112-130`）。`scale_and_set_soils`（`:159-208`）：沉积总量 > `SCALING_THRESHOLD=30000` 时按 `(x-30000)^0.8` 收敛，再按比例写回 `sand/silt/clay/mineral_richness`。
+
+### 6.3 土壤阶段的参数/坑速记
+
+- 数值都是 u16（`world.lua:86-91`），多次累加会饱和/回绕风险：`sand/silt/clay` 单格在 `gen-bedrock-buffer` 100 轮扩散中每轮扣 `floor(x/7)`，若邻格均为陆地会收敛到 ~0 分配；但 `gen-parent-material` 的 `final_weathered_rock` 与 `gen-sediment-load` 的 `apply_dropped_material` 有 `^0.8` 收敛，避免单格爆表。
+- `gen-bias-matrix.lua:46-53` 的占位（`tmp_float_2 = tmp_float_3 = 1`）导致 `gen-parent-material` 的 `sand_clay_bias` 恒为 1（正→永远偏砂），原版“偏置矩阵”从未完成——这是一个“参数已接好但数据是占位”的典型坑。
+- `open-issues` 文件模式：`hydrology/open-issues.lua`、`soils/open-issues.lua`、`glaciation/open-issues.lua` 把“与原 C++ 版不一致/原版怪癖/未实现”集中成函数，让移植代码保持与原版行为一致并可单独审阅；迁移到自研时可直接丢弃或重写这些函数。
+
+---
+
+## 7. 生态与群系（`sote/game/ecology/`，3 个文件）
+
+### 7.1 植被功能型（`plant-simulation.lua:38-575`）
+
+`gen.run()` 遍历 `WORLD.tiles`（Lua 表对象，1M 级——与 libsote SoA 不同，这是运行期 `Tile` 对象），对每个 tile：
+
+1. 输入：`tile.ice`、`soil_depth = sand+silt+clay`、质地占比、`tile.soil_minerals`（即 `gen-sediment-load` 的 `mineral_richness` 映射到 `Tile.soil_minerals`，见 §10 搬运）、`jan/jul` 降水温度、`sun.yearly_irradiance(lat_deg)`（`:107`）。
+2. 冰盖：`ice > 0` 四类 kill 全 0（`:89-94`）；`permafrost_threshold = -20`；`annual_avg_temp = (janT+julT)/2`；`adjusted_annual_temperature = annual_avg_temp - permafrost_threshold`；`seasonal_rain_extreme_factor = (low_rain/high_rain)^1.75`（`:86`）。
+3. 持水与通气：`tilePerm` 同 `wgu.permiation_calc`（`:119-129`：2.5 起步，砂>0.15 线性扣到 2、粉砂>0.85 扣 0.25、黏土>0.2 扣 1.25，`/2.5`）；`available_water = annual_rainfall * tilePerm`（`:131`）。通气损失：`sand_max=0.50, silt_max=0.50, clay_max=0.30`；`sand_aeration_loss` 与 `silt_aeration_loss` 正常，**`clay_aeration_loss` 的判断写成 `if sand >= sand_max`（`:155`，应为 `clay`）**——当砂超阈而黏土未超阈时 `clay_aeration_loss` 为负，导致通气因子 `2 - loss` 偏大 `[验证，代码事实]`。`soil_organic_aeration_factor = 2 - 三项损失`（`:159`）；`soil_organic_sunlight_factor = max(0, sunlight-2)/0.75`（`:163-168`）；`soil_organic_depth_factor = (soil_depth/3)^0.75`（`:171`）；`temperature_soil_factor = clamp(annual_avg, -20, 30) + 20` 再 `/50`（`:109-118`）；`soil_organics = 0.015 * aeration * sunlight * (available_water/60) * temp_soil * depth^0.75`（`:174-175`）；`real_nutrient_factor = minerals * temperature_soil_factor + soil_organics`（`:177`）。
+4. 四个功能型的乘子模型（`:189-446`）：每类 `base_growth` 与参数表：
+
+| 功能型 | base | water floor/ceil | nutrient floor/ceil | light floor/ceil | soildepth floor/ceil | 温度偏好 |
+|---|---|---|---|---|---|---|
+| 灌木 shrub | 30000 | 30 / 60 | 0.15 / 0.30 | 3.5 / 4.0 | 1 / 3 | 无温度项（`shrub_light_multiplier = sunlight/3.5`，`:224`） |
+| 草 grass | 40000 | 40 / 80 | 0.15 / 0.30 | 3.0 / 4.0 | 2 / 3 | `2^((10 - |T-10|)/10)`（`:258`） |
+| 针叶 conifer | 30000 | 50 / 100 | 0.05 / 0.10 | 2.0 / 3.5 | 1 / 3 | 偏好 0–15℃，>30℃ 为 0，<-20℃ 按平方衰减（`:349-363`） |
+| 阔叶 broadleaf | 50000 | 70 / 140 | 0.10 / 0.20 | 3.5 / 4.0 | 2 / 4 | 偏好 5–30℃，低于 -20℃ 为 0，高于 30℃ 按 √ 衰减（`:423-440`） |
+
+   水/养分乘子均为“低于 floor 用幂（草 1.5、阔叶 2/3 次方），中间线性，高于 ceil 用反向衰减”；光照乘子 `sunlight/floor`（草/灌木/阔叶），针叶在 `>ceil` 时按 `(ceil/sunlight)^2` 衰减（`:335-339`）；土层深度乘子：草在 `>=3` 时 `soil_depth/3`、`<=2` 时 `(soil_depth/2)^(1.5+0.5)`，灌木/针叶在 `<=1` 时 `(soil_depth/1)^2`，阔叶 `<=2` 时 `(soil_depth/2)^2.5`。**疑似缺陷**：灌木与针叶把乘子直接赋给了同名的 `*_soildepth_floor` 局部变量（`:201, 229` 与 `:307, 343`），而阔叶用独立的 `broadleaf_soildepth_multiplier`（`:392, 420`）；因为只在 `soil_depth <= floor` 时赋值、初值 1，数值上等价于“浅土惩罚、深土 1”，行为与设计一致，但命名混淆 `[验证，代码事实]`。针叶与阔叶乘 `seasonal_rain_extreme_factor`（`:365, 446`），灌木/草不乘。
+5. 竞争与归一（`:447-534`）：`total_biomass = 四者之和`；若 `total_biomass > 60000`，对每个 ≥60000 的类型做软增长 `x += excess ^ (((excess/60000)*0.025 + 1)^0.5)`（`:464-486`，excess 为超出 60000 的部分）；若 `total_biomass < 60000` 则各占比 = `值/60000`，否则 `值/总量`；若占比和 >1 再归一（`:523-534`）；`tile.grass/shrub/conifer/broadleaf` 与 `ideal_*` 同时写入（`:536-539`）。
+
+### 7.2 群系判定（`recalculate-biomes.lua:3-118`）
+
+对每个 tile：`slopeiness = (Σ 4 邻 |Δelevation|)/4`（`:12-16`，运行期立方球每格只有 4 邻，`Tile:iter_neighbors` 返回 4 个，`tile.lua:342-356`）；然后按 `RAWS_MANAGER.biomes_load_order`（`biomes-loader.lua:429-472`，共 42 个群系）**顺序遍历并让最后一个匹配者胜出**（纠偏 1）。匹配字段（`recalculate-biomes.lua:19-104`）：`slopeiness` 对 `minimum/maximum_slope`；`aquatic ~= not is_land`；`marsh ~= has_marsh`；`icy ~= (ice > 0.001)`；`elevation`；`rain = (janR+julR)/2`；`available_water = rain*2*soil_permeability()`；`temperature = (janT+julT)/2`；`summer = max(janT,julT)`、`winter = min`；`soil_depth`；`soil_minerals`（`tile.soil_minerals`，运行期是 0–1 的矿物比例，见 §10）；`sand/clay/silt`（运行期是 0–1 的占比，见 §10）；`trees = broadleaf + conifer`；`dead_land = 1 - 四者之和`；`conifer_frac = conifer/trees`（`trees == 0` 时默认 0.5，`:86-89`）。
+
+`biomes.lua:50-109` 的 `Biome:new` 为所有阈值设默认 `MIN = -99999999, MAX = +99999999`，未指定的维度不约束。`biomes-loader.lua` 中的阈值常量：`arctic_threshold=16.5`（最大夏季月均温）、`forest_threshold=0.65`、`woodland_threshold=0.4`、`savanna_threshold=0.2`、`shrubland=0.65`（未用）、`scrubland_threshold=0.4`、`tropical_threshold=18.0`（最低冬季温度）、`warm_forest_threshold=9.0`、`desert_threshold=0.35`（`maximum_dead_land`）、后段重新定义为 `moderate_desert_threshold=0.15, sparse_desert_threshold=0.50, severe_desert_threshold=0.90`（`:278-280`，遮蔽了 `:65-68` 的同名/近名常量）。42 个群系分 7 组：水体 3（`abyssal-plains ≤ -300`、`continental-shelf ≥ -300`、`trench ≤ -6000`，`aquatic=true`）+ 冰 2（`glacier`、`glaciated-sea`，`icy=true`）；森林 8（`mixed-forest/coniferous-forest/taiga/broadleaf-forest/warm-dry-broadleaf-forest/wet-jungle/jungle/dry-jungle`，`minimum_trees ≥ 0.65`）；林地 6（`*-woodland`，`0.4 ≤ trees < 0.65`，`maximum_dead_land=0.6`）；稀树草原 1（`savanna`，`0.2 ≤ trees < 0.4`，`grass ≥ 0.3`，`shrubs ≤ 0.4`）；灌丛 4（`shrubland/woody-scrubland/grassy-scrubland/mixed-scrubland`）；草地 1（`grassland`）；荒漠/山坡/沼泽/兜底 17（`barren-mountainside*`、`rugged-mountainside*`、`mountainside-scrub*` 以 `minimum_slope=40` 与 `dead_land` 区分，`barren-desert/sand-dunes/badlands/xeric-desert/xeric-shrubland` 按 `dead_land` 与 `soil_depth` 分，`bog/marsh/swamp` 需 `marsh=true` 实际不可达，`rocky-wasteland` 无检查兜底，`tundra` 仅 `maximum_summer_temperature ≤ 16.5`）。
+
+**顺序含义**：因为后匹配覆盖前匹配，列表顺序实际上定义了“更具体的群系写在后面”。例如 `tundra` 排第 2（`biomes-loader.lua:431`），而森林/林地/草原等排在其后——一个 `summer ≤ 16.5℃` 且 `trees ≥ 0.65` 的寒带森林会先命中 `tundra` 再被 `coniferous-forest`/`taiga`（`taiga` 也带 `maximum_summer_temperature=16.5`，排第 15）覆盖，最终为 `taiga`；而 `rocky-wasteland` 若排末尾就会把所有格覆盖成荒原，因此它必须排第一。迁移时务必把“顺序即优先级（后者胜）”写进配置说明，或者改为显式 `priority` 数值。
+
+### 7.3 承载力与觅食（`carrying-capacity.lua` + `diet-breadth-model.lua`）
+
+- `car.calculate()`（`carrying-capacity.lua:14-23`）：对每个省份，若 `center.is_land` 则 `dbm.total_foraging_amounts(province)` 汇总全 tiles 的 `net_foraging_production`，再 `dbm.set_foraging_targets(province, amounts)` 设 `province.foragers_limit = amounts.net_pp`（`diet-breadth-model.lua:236`）并生成 8 类觅食目标（水/果/谷/木/猎物/真菌/贝类/鱼，`:184-238`）；否则 `foragers_limit = 0`。
+- `dbm.total_production(tile)`（`:79-113`）：`effective_temperature = (18*warmest - 10*coldest)/(warmest - coldest + 8)`（类 Holdridge 生物温度）；`temperature_weighting = 1/(1+exp(-0.2*(Te-10)))`；`primary_production = weighting * (0.5*grass + 0.4*shrub + 0.3*broadleaf + 0.2*conifer)`；`wood = weighting * (0.3*conifer + 0.2*broadleaf + 0.1*shrub)`；`marine = 0.5*(has_marsh) + 0.5*(has_river) + 0.25*(每个海洋邻居)`（`:99-111`）。注意 `has_river`/`has_marsh` 在运行期 `Tile` 上是否被赋值：`world-loader.lua` 的 `load_maps_from` 未设 `has_river`（注释掉的 `tile.has_river = true`，`:220-222`），`load_default` 里 `waterflow > 2500` 时设 `tile.has_river = true`（`:198-200`），`has_marsh` 从未赋值（§0）→ 走 B 线时 `marine_production` 只剩“海洋邻居”项 `[验证]`。
+- `dbm.net_foraging_production(tile)`（`:116-153`）：`game = 0.125*(pp+wood)`，`pp*=0.875, wood*=0.875`；`fruit_plants = shrub+broadleaf, seed_plants = conifer+grass`；`fruit_percentage = 0.5/(1+exp(-10*(fruit_plants/flora_total - 0.5)))`；`fruit = pp*(0.25+fp)`、`seeds = pp*(0.75-fp)`；海洋：`temperature_weight = 0.75/(1+exp(-0.125*(Te-16)))`，`shell = marine*(0.25+0.25*tw)`、`fish = marine*(0.75-0.25*tw)`；`net = fruit+seeds+shell+fish+game`；`fungi = net*0.125`。
+- `dbm.foraging_efficiency(CC, foragers)`（`:65-73`）：`foragers > CC` → `CC/foragers`；否则 `2 - exp(-0.7*(CC-foragers)/CC)`（低于承载力时效率最高接近 2 倍）。
+- 产出映射（`:184-238`）：水 2、浆果 1.6、谷物 2、树皮 1.25+木材 0.25、肉 1+皮 0.25、蘑菇 1.25、贝类 1+海藻 2、鱼 1.25；`cultural_foragable_targets`（`:261-392`）用饮食广度模型按 `search_time = amount/province_size`、`handle_time = amount/mean_race_job_efficiency*search_time`、`output = energy*amount*search_time` 计算回报率并滑动更新文化传统目标（每次 5% 新值 + 95% 旧值）。
+
+**承载力迁移要点**：`foragers_limit` 不是“人口上限”，而是“可采集热量总量”；人口由 `spawn-tribes` 的 `pop_to_spawn = max(5, foragers_limit / race.carrying_capacity_weight * race.fecundity * 0.5)`（`spawn-tribes.lua:52`）推导，部落出生条件 `ProvinceCheck`（`:134-148`）要求 `foragers_limit ≥ 5 * race.carrying_capacity_weight`、非已有领土、满足种族河流/森林/温度/高程偏好；`civs = 500 / #order`（`:181`，约 45 个文明/每族）按“河流专精→森林专精→其余”顺序随机选省。
+
+
 

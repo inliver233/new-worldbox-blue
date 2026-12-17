@@ -599,3 +599,175 @@ game::save()  src/game_io.cpp:734
 ```
 
 `map_memory::save` 先把所有已加载的 `mm_submap` 按 `mm_region` 归组、清空 `submaps`，只把距离玩家 `MM_SIZE/2 = 11` 个 submap 内的 `mm_region` 重新装回内存（`rect_keep`，`map_memory.cpp:489-550`）；`load` 时环绕玩家抓取 `MM_SIZE×MM_SIZE = 22×22` 个 submap（`:455-468`），`fetch_submap` 先查缓存、再读盘、否则 `allocate_submap` **整区 8×8 一次分配**（注释“all save/load operations are done on regions of submaps, we need to allocate the whole region at once”，`:333-354`）。`mm_submap::tiles` 懒分配：只有被写过才 `reserve(144)` 并 resize（`:88-96`），读空返回 `default_tile`（`:80-86`）。
+
+---
+
+## 8. 性能手法清单与取舍（逐条带代价）
+
+### 8.1 已由源码证实的 14 条手法
+
+| # | 手法 | 源码锚点 | 收益 | 代价/边界 |
+|---|---|---|---|---|
+| 1 | **固定尺度分层 + 只对气泡高精度模拟** | `map_scale_constants.h:11-51`；`map.cpp:915-1042` | 世界任意大，活跃集恒定 11×11×21 | 跨层坐标转换与边界摘要维护；离屏降精度 |
+| 2 | **uniform submap 懒分配，不写盘** | `submap.h:83-92, 293-295`；`mapbuffer.cpp:246-297` | 海洋/岩层/高空零内存零 IO；保存成本从“全 quad”降为“非 uniform quad” | 写路径都要 `ensure_nonuniform`；uniform 子图载入后仍需 `generate_uniform_omt` 才能补齐缺失项 |
+| 3 | **SoA `maptile_soa` + `mdarray` 列主序** | `submap.h:62-72`；`mdarray.h:60-105`；`map.cpp:1603-1619` | 按列扫描连续缓存行，Z 最快变化便于逐层处理 | 多维坐标类型各异，`get_ter({x,y})` 等要构造 `point_sm_ms` |
+| 4 | **`cata::colony<item>` 稳定地址容器** | `submap.h:66` | 物品句柄（`safe_reference<item>`、`item_location`）在增删邻居时保持有效 | 非连续内存，遍历比 vector 慢；`active_item_cache` 需额外 `active_items_index` 反查 |
+| 5 | **物品列/字段按格懒分配** | `mdarray<colony<item>>`（`submap.h:66`）、`field` 的 `lazy<std::map<...>>`（`field.h:201`）、`mm_submap::tiles` 空 vector（`map_memory.cpp:80-96`） | 大多数空格零堆分配 | `colony` 每个空格自身仍是对象（非零尺寸） |
+| 6 | **逐 submap 脏位图 + 输入快照比对** | `layer_cache.transparency_cache_dirty`（`level_cache.h:118`）、`mark_changed_submaps_dirty` memcmp（`lightmap.cpp:166-213`）、`outside_rewritten` | 不动的一大片 submap 不重算不重投 | 只覆盖 `outside`/`vehicle_opaque`/天气；地形/家具修改点必须自己 `set_transparency_cache_dirty` |
+| 7 | **全局 generation 比对跳过重建** | `level_cache.cpp:10-14`；`map_cache.cpp:82-174`；`map_visibility.cpp:553-573`；`lightmap.cpp:595-600` | O(1) 判定无变化；跨 map 实例一致 | 一改全表作废 `skew_vision` LRU；漏标脏即出现幽灵视野 |
+| 8 | **12×12 块光源缓冲 + 邻格去重 + 8 象限实例化投射** | `lightmap.cpp:622-630, 862-873, 1653-1694` | 注释量化：火场从 92,160 条射线到 7,680 条；8 象限编译期展开 | 仍近似（四象限 max + 3×3 模糊）；每层光源多时仍需标脏重建 |
+| 9 | **`fastexp` + 2D 距离 LUT + `std::exp` 仅用于视野** | `lightmap.cpp:1573-1588, 1188-1215`；`shadowcasting.h:97-100` | 去掉最热路径的 `sqrt`/`exp` 调用（视野 `sight_calc` 仍用 `std::exp`） | Schraudolph 近似精度有限（相对误差 ~3% 量级 `[推断]`） |
+| 10 | **3D 视野用 span 列表 + 斜率整数比较** | `shadowcasting.cpp:14-162` | 斜率 `int_least8_t` 交叉相乘比较，避免浮点；span 分割精确处理不同透明度 | 注释自承“radius 120 definitely will not fit”8 位；`skip_first_row/column` 是防死循环/性能的补丁，逻辑脆弱 |
+| 11 | **FOV/光照按“可见层列表”裁剪** | `map_visibility.cpp:535-546` `refresh_vision_levels`；`map_cache.cpp:362-376` | 只给玩家层与其下被 cast 到达的层建光图/做最终可见性；其余层只填太阳光 | `level_reached_by_cast` 需每次 cast 后全层扫描（132×132）一次，有 generation 缓存 |
+| 12 | **活动物品按 `processing_speed` 分桶 + 轮转** | `active_item_cache.cpp:45-89, 115-142` | 每回合处理量约 `Σ bucket_size/speed`，大量食物按 600 回合检查一次 | 精度离散；速度必须常量；物品被移出容器时 `safe_reference` 失效靠轮到时清理 |
+| 13 | **字段/陷阱/活动物品/车辆用“索引集合”代替全图扫描** | `field_count`+`field_cache`（`map_field.cpp:164-184`）；`traplocs`、`field_furn_locs`、`field_ter_locs`（`map.h:2379-2387`）；`submaps_with_active_items`（`map.h:2406`）；`level_cache::vehicle_list`（`level_cache.h:178-179`） | 只访问有内容的子图/点 | 集合需在加载/修改点同步维护，漏删会留悬挂或多余迭代 |
+| 14 | **缓存对象池 + `nullcache` 空对象 + `null_submap`** | `map_cache.cpp:53-68`；`map.h:2391-2396`；`map.cpp:103-121` | 避免反复分配 1.5 MiB 的 `level_cache`；越界读写有安全兜底 | 池中对象不释放内存，会常驻峰值；`nullcache` 永远“全零”，越界访问会被静默当无光/不透明 |
+| 15 | **`level_cache` 可平凡拷贝 + `memset` 清空** | `level_cache.h:106-108`；`level_cache.cpp:16-27` | MSVC 下避免标量清零循环（注释：“This murders map test performance”） | 任何新字段都必须保持可平凡拷贝且全零合法，否则 `static_assert` 编译失败；不能放 `std::vector`/`std::set` 等非平凡成员于基础块中（必须另放 `level_cache` 派生部分） |
+| 16 | **JSON → FlexBuffer mmap 缓存（按 mtime）** | `flexbuffer_cache.cpp:246-360`；`json_loader.cpp:14-92` | 二次启动几乎免解析；6,783 个 JSON 的加载显著下降 `[推断]` | 首启需写 `.fb`；磁盘空间换时间；缓存与源文件 mtime 强耦合 |
+| 17 | **存档 RLE / 压缩序列 + zzip 归档** | `savegame_json.cpp:5106-5210`；`savegame.cpp:1090-1145`；`mapbuffer.cpp:337-360` | 第一次读盘/写盘 I/O 体积缩小；`submap` 全同质只需 `["t",144]` | 压缩开启后 `save_quad` 每个 quad 都 `compact_to(tmp,2.0)`（zstd 帧合并）再改名——I/O 与 CPU 折中；关闭压缩时明文文件多（每 OMT 一文件），注释称“文件存在检查曾占保存 Mapbuffer 总成本近 70%”（`mapbuffer.cpp:253-255`） |
+| 18 | **层级计时器 `cata_timer`（33 处 `do_turn` 计时）** | `perf.h:18-122`；`perf.cpp`；`do_turn.cpp`（统计到 33 处 `cata_timer`） | 每个回合自动累计每段耗时、父段/子段/等待时间、次数，`print_stats()` 以树状输出（`perf.h:32-64`）；日志级别 `D_WARNING`、`D_MAIN`（`perf.h:52`） | 每回合约 30+ 次 `steady_clock::now()` 与 map 查找；`wait=true` 用于排除阻塞等待时间并向上冒泡（`perf.h:96-108`） |
+
+### 8.2 源码自认的瓶颈与 TODO（逐条可引用）
+
+| 位置 | 原文要点 | 含义 |
+|---|---|---|
+| `mapbuffer.cpp:253-255` | “The number of uniform submaps is so enormous that the filesystem overhead for this step of just checking if the quad exists approaches 70% of the total cost of saving the mapbuffer, in one test save I had.” | 存档最贵不是序列化而是**每次检查文件是否存在**；对策是 uniform 跳过 + zzip 内查名 |
+| `mapbuffer.cpp:134` | “Could do with a second check against a std::unordered_set<tripoint_abs_sm> of already checked existing but not loaded submaps before resorting to unserializing?” | `submap_exists` 未命中会触发**反序列化整个 quad**，存在重复读盘；热路径应缓存“已知存在”集合 |
+| `map.cpp:985-986` | “mlangsdorf 2020 - this is kind of insane, building the cache is not free, why are we doing this?” | `shift` 每步 `clear_vehicle_level_caches` + 重建 `vehicle_list`（21 层），作者自己质疑成本 |
+| `map.cpp:946` | `TODO: can probably skip a bunch of iteration here.`（`on_unload` 边缘循环） | `shift` 第一次循环遍历 `11×11` 的所有格子只为找离开的边缘（实际只有一行/列）`[推断]` |
+| `map.cpp:1360-1375` | “What is there a better option than this manual check?”、“TODO: minimize copying?” | `on_unload` 构造新 `map_data_summary` 拷贝 `bitset<576>` 再逐格 `passable` 更新 |
+| `lightmap.cpp:187` | `TODO: Consider making this just clear the cache and dynamically fill it in as is_transparent() is called` | 透明度整 submap 重算 vs 懒填 |
+| `lightmap.cpp:276` | `TODO: [lightmap] Have glass reduce light as well.` | 透明地形不衰减光（玻璃透光=空气） |
+| `lightmap.cpp:449` | `TODO: if zlev < 0 is open to sunlight, this won't calculate correct light` | 地下室天窗/天坑的太阳光近似错误 |
+| `lightmap.cpp:774-776` | `TODO: [lightmap] Attach natural light brightness to creatures / Allow creatures to have light attacks / facing and arc lights` | 怪物光照只有单点 `luminance()` |
+| `lightmap.cpp:1526` | `TODO: Factor in the mirror facing and only cast in the directions ... The naive solution of making the mirrors act like a second player at an offset appears to give reasonable results though.` | 后视镜视野是“第二个玩家”近似，能看到不该看的 |
+| `lightmap.cpp:1853-1877` | `apply_light_ray` 的 4 处 TODO（z 比较反转、公共代码重复、坐标裁剪） | 旧射线实现维护质量低 |
+| `scent_map.cpp:145-147` | `HACK: This weird long check here is a hack around the fact that scentmap is 2D` | 气味场只有一层，上下 1 层靠“可飞行到达”特判 |
+| `scent_map.cpp:171-172` | `Stop updating scent after X turns of the player not moving. Once wind is added, need to reset this on wind shifts as well.` | 无风模型；停更阈值 1000 |
+| `map_contextual.cpp:352, 359` | `TODO: Make this happen on all z-levels` | 雨季字段/气味衰减只作用在当前层 |
+| `overmap.cpp:1560-1601` | `TODO: throttle processing of monsters.`、`TODO: try to wander to get around obstacles, or smash.`、`TODO: nuanced move costs.` | horde 每回合全量遍历 active 桶，无分片、无绕障、成本恒定 100 |
+| `overmapbuffer.cpp:1665` | `TODO: this is an arbitrary radius, replace with something sane.` | 同伴任务 NPC 查询半径拍脑袋 |
+| `level_cache.cpp:18-20` | “Some compilers, looking at you msvc, aren't smart enough to turn this into a single fused memset… This murders map test performance.” | 缓存清零实现敏感于编译器 |
+| `overmap_map_data_cache.h:23-31` | summary 的 `placeholder` → 写时复制约定（`overmap.cpp:862-865` “overmap pinky promises to never write to this map_data_summary”） | 以注释/纪律维持的共享只读不变量，无语言级保障 |
+| `map_items.cpp:1151-1153` | “Get a COPY of the active item list… If more are added as a side effect of processing, they are ignored this turn. If they are destroyed before processing, they don't get processed.” | 迭代期间修改集合的安全模式：快照 + 每次校验 `safe_reference` |
+| `mapbuffer.h:82-84` | “There's a very good reason this is private, if not handled carefully, this can erase in-use submaps and crash the game.” | submap 裸指针生命周期靠封装与纪律 |
+
+### 8.3 注释中的“性能哲学”归纳 `[归纳]`
+
+1. **先活下来，再精确**：多处接受“近似/保留旧 bug”（体温单位混用、后视镜当作第二玩家、气味停更、horde 粗成本、太阳光不做斜射），并把取舍写进注释。
+2. **缓存判定靠“输入快照相等”而非“修改者记得打标记”**：`cached_light_sources`、`visibility_inputs`、`sunlight_scene_revisions`、`transparency_outside` 的 `memcmp` 都是这个思路；只有几何/地形这类修改点太分散的才要求显式脏位。
+3. **按类型/子图而非按格做簿记**：脏位是 submap 粒度（`bitset<121>`）、字段是 submap 粒度（`field_cache`）、活动物品是 submap 集合、光图是层粒度。格粒度只用于 `seen_cache` 这类要精确挡光的后处理。
+4. **全局单调代数**统一“什么变了”，用比较相等 O(1) 判断；这与 ECS 的 revision/change tick 同构。
+5. **池化 + 空对象**（`free_cache_pool`、`nullcache`、`null_submap`、`static noitems`、`static nofield`）消除越界与生命周期的分支成本。
+
+### 8.4 三组“该抄 / 不该照抄”的对照
+
+**对照 A：按 submap 位图脏 + 整层重建 vs 按 tile 增量补丁**
+- 该抄：透明度/光/视野全部以 submap（12×12）或层为脏单位、整块重算（`lightmap.cpp:188-302`、`1391-1436`）；对于“光源可移动、门可开关、爆炸可改墙”的沙盒，局部补丁的正确性证明远难于整块重算，且 12×12 块重算在 132×132 气泡里成本可控。
+- 不该照抄：把整层 21 个 Z 柱每次全重建（`cast_zlight` 清空 21 层 `seen_cache`）；CDDA 靠 `vision_levels_list` 与 `no_floor_gaps` 只重算可达层，但若自研世界没有这种“层间无开口”的典型结构（比如开放世界 2D 无 Z 或所有层都可达），应改为按视野半径内 chunk 重建，或把光照放进更小的 tile chunk（如 8×8/16×16），不必固定 12×12。
+- 代价：CDDA 的每个修改路径都必须记住调 `set_transparency_cache_dirty(z)` 等（`map_cache.cpp:70-80` 的 `invalidate_map_cache` 是兜底，但 `loadn`/`shift`/`build_map_cache` 中仍有多处手动标脏）；漏一处不崩但出现“看得见幽灵墙”。
+
+**对照 B：全图统一 `level_cache` 大数组 vs 稀疏/按需结构**
+- 该抄：把热字段塞满固定大小的 `mdarray`（`level_cache.h:30-105`），用 `memset` 清空、`static_assert` 可平凡拷贝、每层懒分配 + 空闲池复用（`map_cache.cpp:57-68`）。对固定 132×132 气泡这使所有格内循环没有分支、没有哈希查找。
+- 不该照抄：照搬“每层都预分配 ~1.5 MiB × 21 层 ≈ 32 MiB 常驻”（`, 见 §3.1 估算`）到更大世界的 chunk 上；对 1000×1000 的 WorldBox 全图对每个 chunk 都挂 5 个 float mdarray + 4 个 bitset 不现实。应把“有实体/有光/已探索”的 chunk 才分配，或沿用 uniform chunk 全零/默认填充（CDDA 的 `sun_uniform` 负值就表示“该层全是均匀天光，无需整数组”，`level_cache.h:158-160`）。
+- 代价：CDDA 的 `level_cache` 构造/清空耗内存带宽；读档时 21 层都要 `set_*_dirty` 并 `build_*`，首帧可见性更新代价高。
+
+**对照 C：`string_id` 内联 `_cid/_version` 缓存 vs 每次哈希查找，以及“单一 `int` 下标”vs ECS 句柄**
+- 该抄：`string_id<T>` 里 `mutable int _cid; mutable int64_t _version`（`string_id.h:350-360`），`find_id` 版本相等直接解引用数组（`generic_factory.h:167-182`）。这是把“字符串枚举 → 整数下标”的热路径降到两条比较的经典手法；配合 `int_id<T>` 在 `submap::ter`/`frn` 等紧凑存储里只占 4 字节。
+- 不该照抄：全局单例工厂 + 每个 `insert` 让全表缓存失效的“加载期 O(n²) 风险”与“不支持多份数据实例（模组切换靠全量 `unload_data` + 重载）”（`init.cpp:645+`、`game_io.cpp:218-225`）。自研若需要热重载/多规则集并存，应把工厂做成**可替换的版本化容器**（如 `shared_ptr<const DefTable>` + 代际号），或在 `insert` 时只递增“版本”而不使已解析的 `_cid` 失效（因为 `unordered_map` 节点地址稳定，但 `list` 是 `vector` 会被 `push_back` 重分配——这就是 CDDA 必须让所有 `cid` 失效的原因 `[推断]`：若 `list` 改用 `deque`/稳定块，则可以在追加时不失效旧 cid）。
+
+---
+
+## 9. 可迁移到自研 WorldBox-like 的模式
+
+### 9.1 空间与流式加载
+1. **四层固定尺度**：tile → chunk（推荐 16×16 或 12×12）→ region（如 32×32 chunk 的段目录）→ world；尺度常量一律 `constexpr`，坐标用强类型（`origin + scale`），避免“这个 int 是格还是块”的 bug（CDDA 以 `tripoint_bub_ms/tripoint_abs_omt` 等模板解决，`coordinates.h`）。
+2. **chunk 两态**：`uniform`（只存 `base_terrain`）与 `materialized`（分配 SoA 数组）。写接口只暴露 `set_*`，内部自动 copy-on-write（CDDA `ensure_nonuniform`）。对“海洋/沙漠/空天空”这样的大面积统一地形，内存和存档体积直接省掉。
+3. **活跃窗口（bubble）固定大小、只搬边缘**：`shift(dx,dy)` 先更新离开边缘的摘要（`on_unload`），再搬指针，再只加载新边缘（`loadn`），最后对两处做离线补算（`actualize`）。把“气泡内/外”与“每帧模拟/宏观代理”分开成两个维度。
+4. **三级存档粒度**：chunk 写盘以 region 为单位一个文件（CDDA `seg` 32×32 OMT 的目录分片）；chunk 内用 RLE/稀疏三元组；全局用 zzip/压缩归档并带字典；uniform chunk 不写盘、读时按 overmap 地形再生（`generate_uniform_omt`）。
+5. **宏观层摘要**：overmap 每个大格保存一个可写时复制的 `map_data_summary`（24×24 可通行位图，占位版来自地形表、被玩家改动后才变为真实数据），供宏观寻路/怪物潮使用，不读细节地图（`overmap_map_data_cache.h:32-49`，`map.cpp:1319-1377`）。
+
+### 9.2 环境“场”
+6. **把“场”当独立网格层而非 tile 属性**：`outside_cache`、`floor_cache`、`transparency_cache`、`sight_cache`、`seen_cache`、`lm` 各一张 `mdarray`，每个都有自己的构建函数与脏判定；不要塞进 `Tile` 结构体里（会破坏 SoA 并让任何改动都要动大结构）。
+7. **光源/视野统一公式**：亮度 `I(d)=I0 / (e^{t̄·d}·d)`，`t̄` 是路径平均透明度；`LIGHT_TRANSPARENCY_OPEN_AIR = 2.3 / MAX_VIEW_DISTANCE` 让“空气在最大视距处衰减到约 10%”自动成立（`lightmap.h:41-45`）。2D 游戏可直接使用 `castLight` 八象限（`lightmap.cpp:1227-1359`）或 span 列表（`shadowcasting.cpp`），两者均无浮点斜率（前者浮点、后者 8 位整数）。
+8. **批量光源缓冲**：先 `add_light_source` 只记录每格最大亮度 + 颜色累积，再统一投射并在相邻更亮时跳过对应方向（`lightmap.cpp:1653-1694`）。对火灾/爆炸多发场景效果显著（注释 92,160→7,680 射线）。
+9. **太阳/天气按纯函数 + 噪声**：温度 = 纬度/季节/昼夜相位 + 4D simplex 噪声（2000 tile 尺度）；光强 = 日月周期 × 天气乘子 + 修正（`weather_gen.cpp:125-155`，`game.cpp:3623-3682`）。**不要**为每个 tile 存温度，用“查询时按需算 + 单回合缓存”。
+10. **气味/污染/热度等扩散场**：选择“以观察者为中心固定半径窗口 + 两遍差分（先沿一维预求和再正交方向合成）+ 阻挡/减速标志缓存”，而不是全图迭代；并对玩家静止后停更（CDDA 1000 回合）；对宏观层只保留稀疏“痕迹点”（`overmap::scents`）。
+
+### 9.3 数据驱动与模组
+11. **单一注册表 + 类型模板工厂**：`"type" → loader` 的 `DynamicDataLoader`（`init.cpp:263-521`）+ 每类型一个 `generic_factory<T>`；对象统一具备 `id`、`was_loaded`、`load()`、可选 `finalize()/check()`。
+12. **继承与覆盖语法**：`copy-from`（单继承，来源可为真实对象或 `abstract`）+ `relative`（加法）+ `proportional`（乘法）+ `extend`/`delete`（集合/容器增删）+ `was_loaded` 语义（继承对象缺字段不报错）。这是**模组生态可维护性**的关键，值得直接借语法。
+13. **目录深度即加载顺序（BFS + 字典序）**，把跨类型依赖变成目录布局约定（`LOADING_ORDER.md`）；循环/后向引用进 `deferred` 队列，`finalize()` 统一重试并检测无进展（`init.cpp:186-215`）。
+14. **两阶段模组加载**：所有模组主数据按 `active_mod_order` 依次加载（后覆盖前），再统一加载 `mod_interactions`（只对已激活模组），最后 `finalize`。来源跟踪 `src` 向量用于重复定义报错与调试显示（`mod_tracker.h`）。
+15. **严格审计**：未读 JSON 字段审计（`report_unvisited`）、每类型 `check_consistency` 在 `finalize` 后统一跑、JSON 错误带文件与成员名、`allow_omitted_members()` 显式豁免。加载期 `loading_ui::show` 显示当前类型，并 `pump_events`。
+
+### 9.4 存档与迁移
+16. **版本号在文件头 + 全局 `savegame_loading_version`**：读档先解析版本，各类型读取代码按版本分支（只保留稀疏的“<= N”判断，不维护 N 个 loader）；`# version N` 文本头 + 二进制/JSON 体的“偏移解析”让旧存档可读（`savegame.cpp:199-214`，`json_loader.cpp:117-150`）。
+17. **数据驱动迁移表**：`MIGRATION`（旧 id → 新 id + 字段映射）放独立目录按稳定版本命名；运行时再加少量硬编码分支（单位换算、旧枚举→新字符串、活动类型整型→字符串）。删除任何 jsons 实体前必须先迁移。
+18. **紧凑编码**：地形 RLE `[id,count]`、辐射 `[count,val]`、稀疏家具/物品三元组；overmap 层与视图用紧凑序列 `[value,count]`；气味用 RLE 字符串。
+19. **句柄的 uid + 旧 idx 回退**：物品/实体引用序列化为 `{type, position, idx, uid}`，读取优先 uid、找不到再按 idx，`uid_hint==0` 才走旧 idx（`item_location.cpp:164-181, 1088-1141`）。迁移期保留双通道。
+
+### 9.5 性能工程
+20. **层级计时器**（`cata_timer`）以 RAII 在每回合关键阶段埋点，按父子关系输出耗时/次数/自耗时/等待时间；默认日志级别 WARNING，不增加发布噪声。
+21. **输入快照判脏**：把“不可见的变化源”（动态光源列表、相机列表、镜子状态、天气能见度）整理成值可比的小结构体向量，与上次比较决定是否重建（`map_cache.cpp:221-357`）。
+22. **长列表时间轮**：对大量低频率实体（食物腐烂、尸体复生、充能、作物）按 `processing_speed` 分桶 + 每回合取 `size/speed` 条轮转；`safe_reference` 处理失效。
+23. **有界行动子循环 + 行动点最大者优先**（`vehproceed`、怪物 `moves`）防止一帧内单个实体无限行动。
+24. **`lru_cache` 对昂贵查询做记忆化**（`sees(F,T)` 上限 100,000，键打包为两个整数；场景 revision 变化即清空）。
+
+---
+
+## 10. 避坑清单（证据化）
+
+1. **别把 `submap` 裸指针传来传去**：CDDA 在 `mapbuffer.h:82-84` 明确警告“删除在用 submap 会崩”，并把 `remove_submap` 设为私有；`map::shift` 与 `map::saven` 的指针所有权交接（`add_submap(abs, submap*)` 重载）连作者都留 `FIXME: make submap ownership semantics sane`（`mapbuffer.cpp:94`）。→ 自研用 `shared_ptr`/稳定 ID 或“气泡只借、仓库独占”的显式契约。
+2. **别让 uniform 优化半途而废**：`submap::load` 开头无条件 `ensure_nonuniform()`（`savegame_json.cpp:5340`），意味着**从磁盘读回的空旷子图也会被展开成非 uniform**；而 `mapbuffer::save_quad` 只在 4 个全 uniform 时跳过。结果：走过并保存过的海洋/山地再也不会是 uniform，存档体积与内存会回升。→ 自研读回后若全同质应主动 `revert_to_uniform()`。
+3. **别按“格子”存温度**：CDDA 只在 `weather_manager::temperature_cache` 里按回合缓存点查询（`weather.cpp:1211-1230`、`do_turn.cpp:563`），温度是位置+时间+种子的纯函数；逐格温度数组会让“时间变了要全图刷新”变成噩梦。
+4. **别把 `conditional` 标脏漏点当小事**：`build_transparency_cache` 依赖 `transparency_outside`、`transparency_vehicle_opaque` 快照 vs 当前数组的 memcmp（`lightmap.cpp:166-213`），但地形/家具修改没有快照比对，只能靠调用方 `set_transparency_cache_dirty`；一旦某条新修改路径忘调，玩家会看到穿墙光或幽灵视野。→ 把 `set_*` 收进 `map::set_ter/set_furn` 等唯一写入口。
+5. **别把 `vector` 当“只追加不会移动”的存储**：`generic_factory::list` 是 `vector<T>`，`insert` 递增 `version` 使所有 `string_id::_cid` 缓存失效（`generic_factory.h:392-398` 注释：invalidate “all possibly cached missed lookups”）。若改成 `deque` 或稳定块数组，可避免追加就让全表缓存作废 `[推断]`。
+6. **别把 LUT/8 位斜率用在超出规格的范围**：`shadowcasting.cpp:14-16` 的 `slope` 用 `int_least8_t` rise/run，注释明说半径 60 够用、半径 120 “definitely will not fit”；若把视野半径调大到 120 会静默溢出。同样 `lru_cache` 键把坐标压进 `x<<20|y<<10|z`（`map_visibility.cpp:235-236`）也假设坐标 < 1024。
+7. **`temperature_cache.clear()` 是 O(entries) 而非 O(1)**：`unordered_map::clear` 逐节点释放；每回合若缓存了几千个格（例如大量燃烧物品各自算温度），每天/每回合都会分配再释放。→ 自研应使用 `vector` 复用 + 时间戳版本，或用 `flat_hash_map`。
+8. **别照抄“每回合重建所有 21 层场景缓存”**：`build_scene_caches()` 每回合一进就扫 21 层的 `outside/floor/vehicle`（虽然每个函数对 dirty 位有快速返回），`build_map_cache` 还构造 `moncams`/`vision_parts`/`light_sources` 等多份 `std::vector`，在大量 NPC/怪物/车辆下会产生每回合固定分配。→ 预分配成员 vector 并复用、按“变化层”增量处理。
+9. **`shift` 的 11×11×21 `update_vehicle_list` 与 `rebuild_vehicle_level_caches` 是每步滑动的固定税**：作者自己留注“building the cache is not free, why are we doing this?”（`map.cpp:985-986`）。→ 把载具索引做成可增删的单链表/哈希，而不是清空重建。
+10. **`on_unload` 每次都会新建 `map_data_summary` 并拷贝 576 bitset（`map.cpp:1362-1375`）**，哪怕只改了 1 格可通行性。→ 用 COW + in-place 写并只在真正需要时复制。
+11. **`scent_map` 是 2D 的、且有 `HACK`**（`scent_map.cpp:145-147`），上下楼靠“能飞到下一层”特判；若自研游戏有飞行/多层，设计阶段就要决定气味/热度是 2.5D（每层一套）还是 2D 投影。
+12. **别在需求里依赖“mod 加载顺序自动解决依赖”**：CDDA 的 `active_mod_order` 必须在建世界时由依赖树排好（`game_io.cpp:529-534`），运行时不做拓扑排序；且在测试/开发工具里 `check_mod_data` 是另写一套循环（`game_io.cpp:127-211`）。→ 自研若做模组，应在加载前拓扑排序并给出环检测。
+13. **`json` 未读字段审计要求“显式豁免”**：新字段若只由 `finalize()` 二次读，或刻意忽略，必须 `allow_omitted_members()`；`generic_factory.h:264`、`:327`、`:343`、`init.cpp:222` 等处都有。→ 自研若采用同机制，要提供清晰报错与豁免 API，否则开发者会习惯性全局关闭审计。
+14. **别把“压缩存档”当零成本**：`save_quad` 对每个 quad `compact_to(tmp, 2.0)` 后 rename（`mapbuffer.cpp:354-360`），`worldfactory.cpp:2240-2290` 的存档转换要把每份 `.sav` 读出、改文本头、塞进 zzip；压缩带来 CPU 与临时文件开销。
+15. **`item_location` 的兼容包袱**：`idx` 定位到 `uid` 定位迁移期保留了 `find_index`（线性遍历该点/容器全部物品，`item_location.cpp:60-73`）和 `uid_hint==0` 回退；`item_location` 的 `impl` 5 个子类有 `mutable safe_reference` 和 `needs_unpacking` 延迟解包（`:164-185`）。若自研物品/实体句柄从一开始就用稳定 uid，就无需这条技术债。
+16. **`vehproceed` 列表失效处理**：`cur_veh->v = cur_veh->v->act_on_map(*this); if(!v) vehicle_list = get_vehicles();`（`map_vehicle.cpp:530-533`）——处理“迭代过程中车辆被摧毁”的务实手法：检测返回值后重建列表。自研遍历实体列表做可能删除的更新时，要么用索引/句柄校验（`process_items_in_vehicles` 的 `contains_vehicle` 检查，`map_items.cpp:1216-1236`），要么快照后重建。
+
+---
+
+## 11. 未验证项与复核方式
+
+| 项 | 现状 | 复核方式 |
+|---|---|---|
+| `level_cache` 单层/全气泡精确字节数 | 按字段类型手工累加估算（§3.1），未编译 `sizeof` | 在测试中 `sizeof(level_cache_default_zero_members)` 及 21 层合计；或用 `cata_timer` 实测 |
+| `pathfinding_cache` 实际大小 | 仅确认含 132×132 的 `PathfindingFlags` 数组（`pathfinding.h:134-141`），未读 `PathfindingFlags` 定义 | 读 `pathfinding.h` 中 `enum class PathfindingFlags` 或 `sizeof` |
+| `fastexp` 相对误差 | 仅注“Schraudolph 近似”，未数值验证 | 写小测试对比 `std::exp` |
+| 实际性能热点排序（build_map_cache / monmove / A* / overmap 批处理 / 存档） | 主报告与本文均为 `[推断]`；环境无法运行游戏 | 在构建后开 `cata_timer` 的 `print_stats()` 日志或 perf 采样 |
+| `mapbuffer::submap_exists` 的重复反序列化次数 | 逻辑上未命中即读整个 quad（`mapbuffer.cpp:132-146`），未量化 | 加计数打点或看 `D_INFO` 日志 |
+| `weather_gen` 各常量（`daily_magnitude_K` 等）取值 | 未逐一定位行号，仅引用公式结构（`weather_gen.cpp:125-155`） | 读 `weather_gen.cpp:30-90` 与 `data/json/region_settings.json` 中 `base_temperature` 等 |
+| `item_location` 的 `uid` 分配与恢复机制 | 仅见 `target()->uid().is_valid()`（`item_location.cpp:288-289`），未读 `item::uid()` | 查 `item.h` 的 `uid()`/`set_uid` 与 `savegame_json.cpp` 的 `item::io` |
+| 模组 `dependency_tree` 的环检测细节 | 未读 `mod_manager.cpp` 内 `dependency_tree` 实现（部分在模板/头文件） | 读 `mod_manager.cpp:183-212` 与其包含的 `dependency_tree.h` |
+| `activity_actors::deserialize_functions` 全部条目数 | 仅确认注册表存在（`activity_actor.cpp:15905`） | 统计 `activity_actor.cpp:15905` 到表尾的空格缩进条目 |
+
+---
+
+## 12. 核心锚点索引（本次精读新增/复核）
+
+- 尺度：`src/map_scale_constants.h:11,12,16,17,19,20,27,30,37,41,44,47,49,51`
+- submap：`src/submap.h:62-72`（SoA）、`:83-92`（ensure_nonuniform）、`:155-164`（set_all_ter/uniform_ok）、`:199-231`（static noitems/nofield）、`:293-295`（is_uniform）、`:306-337`（元数据成员）、`:345`（elements）；`src/submap.cpp:21-30`（swap_soa_tile）、`:204-279`（rotate）、`:391-495`（merge_submaps）
+- 气泡：`src/map.cpp:71-87`（构造）、`:105-121`（maptile_at 越界回落 null_submap）、`:817-830`（save）、`:832-883`（load）、`:885-907`（shift_bitset_cache）、`:915-1042`（shift）、`:1071-1096`（saven）、`:1133-1251`（loadn）、`:1253-1317`（actualize）、`:1319-1377`（on_unload）、`:1393-1418`（inbounds）、`:1603-1619`（get_nonant）、`:1832-1873`（max_populated_zlev）
+- 缓存：`src/level_cache.h:30-105,106-108,110-197`；`src/level_cache.cpp:10-27`；`src/map_cache.cpp:53-68`（pool）、`:82-174`（update_visibility_cache）、`:176-199`（build_scene_caches）、`:209-377`（build_map_cache）
+- 光照：`src/lightmap.h:15-57,61-89,96-104`；`src/lightmap.cpp:128-155`（物品光）、`:166-302`（transparency）、`:304-385`（vision transparency/overrides）、`:387-407`（character light）、`:413-551`（sunlight）、`:581-913`（lightmap）、`:915-928`（add_light_source）、`:1024-1154`（apparent light）、`:1188-1215`（trig LUT）、`:1218-1359`（castLight/castLightAll）、`:1391-1570`（seen cache/ledges/mirrors）、`:1573-1600`（fastexp/light_calc/light_check）、`:1602-1695`（apply_light_source）、`:1747-1841`（arc）、`:1843-1932`（ray）
+- 视野：`src/shadowcasting.h:24-30,38-90,97-117,140-145`；`src/shadowcasting.cpp:14-66`（slope/span）、`:72-162`（split_span）、`:168-360`（horizontal segments）、`:536-666`（cast_zlight）；`src/map_visibility.cpp:64-69`（cast_reached）、`:148-164`（level_reads_as_blank）、`:213-326`（sees+LRU）、`:328-459`（coverage/ledge）、`:512-546`（level_reached/refresh_vision_levels）、`:553-605`（sunlight/rebuild）、`:670-715`（scent_blockers）
+- 建筑缓存：`src/map_architectural.cpp:800-858`（outside）、`:936-1015`（inter-level/floor）
+- 气味：`src/scent_map.h:21,47-90`；`src/scent_map.cpp:59-66`（decay）、`:81-98`（shift）、`:100-157`（get/set/inbounds）、`:169-267`（update）；`src/map_contextual.cpp:351-360`（decay_fields_and_scent）；`src/overmapbuffer.cpp:780-809`（scents_near/set_scent）；`src/overmap_types.h:7-17`（scent_trace）
+- 温度：`src/weather.h:32-47,204-252`；`src/weather.cpp:673-710`（windchill）、`:1050-1093`（update_weather）、`:1205-1242`（get_temperature）、`:489-493`（rain decay）；`src/weather_gen.cpp:42-45,96-155`；`src/game.cpp:1647-1746`（heat radiation/convection）、`:3623-3685`（natural light）；`src/character_body.cpp:418-470,524-567,655-730`（bodytemp）
+- 物品处理：`src/active_item_cache.h:18-58,62-100`；`src/active_item_cache.cpp:45-89,115-142`；`src/map_items.cpp:1102-1140`（process_items）、`:1148-1190`（submap）、`:1238-1300`（vehicle）；`src/item.cpp:4225-4241`（processing_speed）；`src/map_field.cpp:164-184,440-520`
+- 载具：`src/map_vehicle.cpp:198-225`（vehicle list/cache）、`:423-501`（vehmove）、`:503-536`（vehproceed）
+- 数据驱动：`src/init.cpp:151-215,263-521,523-623,625-643,806-953,955-1059`；`src/generic_factory.h:139-584,590-1019`；`src/json_loader.cpp:14-150`；`src/flexbuffer_cache.h:50-74`；`src/filesystem.cpp:313-368`；`src/mod_tracker.h:34-84`；`src/mod_manager.cpp:119-145,183-212,253-328,477+`；`src/game_io.cpp:218-247,507-568`；`data/json/LOADING_ORDER.md:9-35`；`doc/JSON/JSON_INHERITANCE.md:15,21,155,182`；`doc/JSON/OBSOLETION_AND_MIGRATION.md:41-43`
+- 存档：`src/savegame.cpp:84-91,96-168,170-214,220-330,974-1145,1271-1380,1545-1610,1705-1772,1841-1889`；`src/savegame_json.cpp:385-477,5106-5336,5338-5600+,3552-3642,3650-3733`；`src/savegame_legacy.cpp:36-245`；`src/map_memory.h:22-96,101-194`；`src/map_memory.cpp:280-354,455-559`；`src/overmapbuffer.cpp:101-123,247-268,328-371`；`src/overmap_map_data_cache.h:32-49`
+- 句柄/活动：`src/item_location.h:48-238`；`src/item_location.cpp:60-100,104-191,264-382,569-630,1064-1150`；`src/player_activity.h:37-100`；`src/activity_actor.h:16-160`；`src/activity_actor.cpp:15905,16061-16062`
+- 性能工具：`src/perf.h:18-122`；`src/perf.cpp:1-14`；`src/lru_cache.h:1-90`；`src/shadowcasting.cpp`（slope 注释）
+- 时间线：`src/do_turn.cpp:554,563,625,628-629,753-754,759,765,769,773,791,796`；`src/game.cpp:880-901,10293-10382`；`src/game_io.cpp:241-247,586-599`；`src/handle_action.cpp:3183`；`src/avatar_action.cpp:171,717`

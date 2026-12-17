@@ -59,3 +59,5 @@
 {"ts":"2026-12-17T10:05:00Z","event":"ext_dispatch","items":[{"probe":"ext_rendering_animation","agent":"a60aa1d9851724b87"},{"probe":"ext_sim_foundations","agent":"a424c6357de50d2ae"}]}
 {"ts":"2026-12-17T10:10:00Z","event":"user_directive","note":"Many tests/experiments/review subagents, multi-round iterations; not everything must be optimal — choose reasonable best direction, don't sacrifice overall for a small part; install needed environments (Rust etc.), space not a concern."}
 {"ts":"2026-12-17T10:14:00Z","event":"user_directive","note":"All work is dispatched to subagents; master process only orchestrates/plans to avoid wrong directions; syncing information between subagents is essential -> SHARED_CONTEXT.md + INBOX.md established."}
+{"ts":"2026-12-17T09:46:36.613Z","id":"23-thrive","status":"researched","agent":"afaa041371ecbef68","note":null}
+{"ts":"2026-12-17T09:46:36.752Z","id":"33-zhulu-rebuild","status":"researched","agent":"ab520ba86e6cf3710","note":null}
