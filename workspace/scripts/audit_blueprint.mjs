@@ -106,7 +106,7 @@ const TERM_RULES = [
   { id: "per-cell-17b", category: "forbidden", severity: "error", re: /每格[^\n。；;]{0,6}17\s*B|17\s*B\s*\/\s*格/, note: "每格预算 17 B 为旧口径，已被 A-01 16 B 取代" },
   { id: "biome-23", category: "forbidden", severity: "error", re: /23\s*种生境/, note: "生境计数应为 26（16 陆地 + 10 水体/冰），删“23 种”（C-21）" },
   { id: "p60-color", category: "forbidden", severity: "error", re: /P60[^\n]{0,20}#318a99/i, note: "调色板 P60/#318a99 冲突（C-21）" },
-  { id: "3d-geometry", category: "forbidden", severity: "error", re: /3D\s*几何/, note: "不做 3D 几何/深度图；仅允许否定语境（C-18）" },
+  { id: "3d-geometry", category: "review", severity: "warn", re: /3D\s*几何/, note: "不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认" },
   { id: "max-3-subprocess", category: "forbidden", severity: "error", re: /最多\s*3\s*个子进程/, note: "并发上限以 00 为准，不得写“最多 3 个子进程”（C-27）" },
   { id: "9600w", category: "forbidden", severity: "error", re: /9600\s*万/, note: "9600 万为黑名单数字，须按 EV-23/EV-24 改写" },
   { id: "closed-source-internal", category: "forbidden", severity: "error", re: /WorldBox[^\n。；;]{0,16}内部实现/, note: "闭源游戏不得写“内部实现是……”（DR-07）" },
@@ -517,7 +517,7 @@ function scanAnchors(text) {
         id = g[0]; pathPart = g[1]; l1 = Number(g[2]); l2 = g[3] ? Number(g[3]) : null;
       } else if (m.kind === "synthesis") {
         pathPart = g[0]; l1 = Number(g[1]); l2 = g[2] ? Number(g[2]) : null;
-      } else if (m.kind === "projectIdColon" || m.kind === "projectIdSlash") {
+      } else if (m.kind === "projectIdColon" || m.kind === "projectIdSpace" || m.kind === "projectIdSlash") {
         id = g[0]; pathPart = g[1]; l1 = Number(g[2]); l2 = g[3] ? Number(g[3]) : null;
       } else {
         pathPart = g[0]; l1 = Number(g[1]); l2 = g[2] ? Number(g[2]) : null;
@@ -561,7 +561,7 @@ function validateAnchors(anchors, ctx) {
     } else if (a.kind === "synthesis") {
       checked++;
       res = checkLocal(a, resolve(ROOT, "synthesis", a.path), "file_missing", {});
-    } else if (a.kind === "projectIdColon" || a.kind === "projectIdSlash") {
+    } else if (a.kind === "projectIdColon" || a.kind === "projectIdSpace" || a.kind === "projectIdSlash") {
       checked++;
       const known = ctx.manifestIds.has(a.id) || isDir(resolve(ROOT, "reports", a.id)) || isDir(resolve(ROOT, "repos", a.id));
       if (!known) {
@@ -614,10 +614,11 @@ function validateAnchors(anchors, ctx) {
   }
   return {
     total: anchors.length,
-    projectIdAnchors: (kinds.projectIdColon || 0) + (kinds.projectIdSlash || 0),
+    projectIdAnchors: (kinds.projectIdColon || 0) + (kinds.projectIdSpace || 0) + (kinds.projectIdSlash || 0),
     pathAnchors: (kinds.reports || 0) + (kinds.repos || 0) + (kinds.synthesis || 0) + (kinds.localGeneric || 0) + (kinds.externalGeneric || 0),
     counts: {
       projectIdColon: kinds.projectIdColon || 0,
+      projectIdSpace: kinds.projectIdSpace || 0,
       projectIdSlash: kinds.projectIdSlash || 0,
       reports: kinds.reports || 0,
       repos: kinds.repos || 0,
@@ -645,7 +646,13 @@ function scanTerms(text) {
       while ((m = re.exec(line))) {
         const start = m.index;
         const end = start + m[0].length;
-        const ctx = line.slice(Math.max(0, start - 14), Math.min(line.length, end + 14));
+        // 子句边界（；;。|）内检查否定/反驳语境，避免跨子句误判或漏判
+        let cStart = 0;
+        for (const b of ["；", ";", "。", "|"]) {
+          const idx = line.lastIndexOf(b, start);
+          if (idx + 1 > cStart) cStart = idx + 1;
+        }
+        const ctx = line.slice(cStart, Math.min(line.length, end + 14));
         const negated = NEGATION_RE.test(ctx);
         if (!negated) {
           hits.push({

@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:57:38.125Z",
+  "updated_at": "2026-12-17T11:00:43.431Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -485,6 +485,18 @@
       "id": "blueprint",
       "probe": "evidence_ledger_v11",
       "agent": "a20a842ef1e45425e",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r0_v02_contract_revision",
+      "agent": "a1a658e9bd44fbe3a",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl-I0",
+      "probe": "impl_review_i0",
+      "agent": "a6a3d6b024b3cec50",
       "status": "dispatched"
     }
   ]

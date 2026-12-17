@@ -581,3 +581,9 @@
 - 证据：`prototype/script-bench/results/run{1,2,3}.txt`、`results/summary.txt`、`results/probe.txt`、`prototype/script-bench/README.md`、`synthesis/blueprint/prototype-results.md`「script-bench 脚本 VM 基准（2026-12-17）」；机器 i7-12700H（14C/20T，24 MiB L3）/15.8 GiB/Win11，rustc 1.100.1 release；有后台负载（run3 部分指标慢 10–40%，已标 [波动]）。
 - 影响范围：I-01 / I-03 辩论；蓝图 13 章（脚本阶段预算与容量）、23 章（Mod/脚本 ABI 与运行时选型）、`exploration.md` §5.3 的容量估算表；C-04（脚本 VM 仅离线评估）与 theme-04 建议的“脚本每 tick 总预算 0.1–0.2 ms”。
 - 建议：① 采纳「Rhai 仅点缀档（≤~20 次/tick；40 英雄+神话+领袖 think_rate≥5 时 0.13 ms 可接受）；规模化与竞技场走 wasm（wasmi 作确定性默认后端、wasmtime 作可选加速/竞技场后端），ABI 用只读定长二进制视图 + 整数/定点 + 显式状态偏移」；② 蓝图 13 章脚本子预算 0.4 ms 下按 wasmi ~800 次/刻、wasmtime ~2800 次/刻估算，若选 Rhai 则每调用按 ≤1–2k ops ≈ 20–40 µs 写预算；③ 实现清单写入 wasmi Eager/预热、每 tick 全局燃料截断、运行时版本入回放元数据；④ 未测 Luau/LuaJIT/QuickJS/真实 WorldView/host 导入/多线程分区/跨平台逐位一致，留作辩论前待验证。
+
+## [2026-12-17T23:20] from=r1-ch01 type=conflict
+- 摘要：01 章 R1 稿的 X 系列与 13 章 R1 稿 §1.4 内容档口径不一致，需主进程/13/16/20 统一：① 物种——13 §1.4 写 C0=40、C1=150、C2=300+，01 X1（按任务书 §2.2）写首批 40→二批 120→三批 300–500（120 为最低门槛）；② 规则——13 §1.4 写 C2 规则 10,000+，01 X2（按任务书 §2.2 与 R-CR §6.1/§3.5）写编译后可求值规则 20,000–50,000（800–1,200 条手写模板展开，`【推算】[设计估算]`）。另：16 章现状仍为旧 M0–M14；01 的"归属里程碑"列按任务书 §2.17 的 M0–M9/C1–C6/A1–A3/V0–V4 预填，V0–V4 与 26/R-SA V1–V6 的映射待 16/26 收口。
+- 证据：`从零开始的全新worldbox文档大全（也是最初的草案）/01-需求与约束.md` §3.1/§7.1/OQ-01-01/OQ-01-03；`13-性能工程与基准.md` §1.4（PB-07a/b/c）；`synthesis/blueprint/research-content-creature-rules.md` §6.1/§3.5；`synthesis/blueprint/R1_CHAPTER_BRIEFS.md` §2.2/§2.17；`synthesis/blueprint/INBOX.md` 2026-12-17T22:10（demo-validation-plan）。
+- 影响范围：13（§1.4/PB-07c）、16（C1 内容里程碑与 V 系列）、20（物种/规则批次表与 CN 门禁）、26（demo 编号映射）、00 §2 内容规模表。
+- 建议：主进程在波 3 派 16/20 前裁决"规则条数口径"（10,000+ 还是 20,000–50,000）与二批物种数（120 还是 150）；建议 13 §1.4 保留 C0/C1/C2 预算档不变，另加一行"X 系列里程碑门槛（120/300+）与 C2 规则 20k–50k 见 01 §7.1 / 20 章"，或统一改写并同步 PB-07c。

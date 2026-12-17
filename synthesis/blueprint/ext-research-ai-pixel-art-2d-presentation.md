@@ -112,7 +112,7 @@ DuckDuckGo（202 质询）、Bing（返回无关结果）、Mojeek/Searx（验�
 1. **服务条款（合同层）**：PixelLab 1.3/3.3 “你拥有输出、可商用”，但 2.2 限制程序化只能走官方 API、1.2 禁训模型、3.3 第三方侵权用户全责、第 4 条受 Open RAIL-M 约束 `[A02]`；RD 官方 FAQ 明确生成物可商用 `[A12]`，其开源权重 rd-flow-64 仅个人非商用、不得随游戏分发或调用、但输出可商用 `[A17]`。→ 采购前逐条读 ToS；把“用哪个模型版本、哪天、什么条款版本号”记入资产记录。
 2. **版权法（美国）**：美国版权局 2025-01-29 报告认为纯 AI 生成或人类控制不足的材料不受版权保护，仅 prompt 不足以构成作者，但人类对输出的创造性选择/编排/修改可受保护 `[A89]`（ext-art 引为 [S50]）。→ 操作含义：**入仓前必须有人工可证的重绘/重组**（重描边、改轮廓、重排帧、限色、调锚点），并保留 Aseprite 源文件与“AI 草稿→人工修改稿”的差异记录；这与 AT-28 一致。本条不构成对其他国家/地区法律的判断。
 3. **平台披露**：Steam 内容调查第三部分要求申报“随游戏发行、供玩家消费”的生成式 AI 内容（美术/音效/叙事/本地化）及开发中使用的 AI 服务，区分预生成与运行时生成，发行审核按与非 AI 相同标准评估 `[A86]`；itch.io 有“未使用生成式 AI”的元数据位（ext-art [S64]）。→ 资产字段须能一键汇总出“哪些成品含 AI 参与、用了哪些工具”。
-4. **中国法域**：《生成式人工智能服务管理暂行办法》（2023-08-15 施行）规范向境内公众提供生成式 AI 服务的训练数据与内容治理 `[A88]`；《人工智能生成合成内容标识办法》（2025-09-01 施行）要求服务提供者对生成合成内容加显式与隐式标识（文件元数据含生成合成属性、服务提供者名称/编码、内容编号），传播平台核验元数据 `[A87]`。→ 对《新世界盒》：离线预生成的美术资产本身不直接落入“服务提供者”义务，但（a）若游戏内集成“AI 生成/上传/分享”功能，须按标识办法与平台规则设计；（b）发行物元数据里保留来源字段有利于任何平台的披露核验；（c）不要把未公开的美术上传到第三方平台或写进 prompt（保密与第三方权利风险）。
+4. **中国法域**：《生成式人工智能服务管理暂行办法》（2023-08-15 施行）规范向境内公众提供生成式 AI 服务的训练数据与内容治理 `[A88]`；《人工智能生成合成内容标识办法》（2025-03-14 发布、2025-09-01 施行）要求服务提供者对生成合成内容加显式与隐式标识（文件元数据含生成合成属性、服务提供者名称/编码、内容编号），传播平台核验元数据 `[A87]`。→ 对《新世界盒》：离线预生成的美术资产本身不直接落入“服务提供者”义务，但（a）若游戏内集成“AI 生成/上传/分享”功能，须按标识办法与平台规则设计；（b）发行物元数据里保留来源字段有利于任何平台的披露核验；（c）不要把未公开的美术上传到第三方平台或写进 prompt（保密与第三方权利风险）。
 
 ---
 
@@ -122,7 +122,7 @@ DuckDuckGo（202 质询）、Bing（返回无关结果）、Mojeek/Searx（验�
 
 | 路线 | 代表工具/论文 | 怎么工作 | 对外证据 | 适配《新世界盒》10 章的状态表 |
 |---|---|---|---|---|
-| **A. 专用像素动画模型** | PixelLab Animate with Text / 骨架 / 自动动画 `[A03][A06][A07]`；RD Advanced Animation（walking/idle/attack/destroy/custom_action，32–96 px）`[A12][A16]` | 以单张参考图为条件，在像素空间/网格约束下生成 4–16 帧；可附骨架、方向、调色板 | Burrow 147 次请求出 147 张动画表（28 小怪 + 6 Boss 的走/待机/攻/死亡/自定义），自称零重绘 `[A16]`；但对帧数/命中帧/脚线无强约束 | 适合 idle(4–6 帧)、walk(6 帧) 的量产小怪；attack 只能当候选，命中帧要人工对齐裁决 tick（草案 10:192） |
+| **A. 专用像素动画模型** | PixelLab Animate with Text / 骨架 / 自动动画 `[A03][A06][A07]`；RD Advanced Animation（walking/idle/attack/destroy/custom_action，32–96 px）`[A12][A16]` | 以单张参考图为条件，在像素空间/网格约束下生成 4–16 帧；可附骨架、方向、调色板 | Burrow 共 147 次动画请求、全部有产出，最终 97 张动画表进入 529 个批准资产（28 小怪 + 6 Boss 的走/待机/攻/死亡/自定义），自称零重绘 `[A16]`；但对帧数/命中帧/脚线无强约束 | 适合 idle(4–6 帧)、walk(6 帧) 的量产小怪；attack 只能当候选，命中帧要人工对齐裁决 tick（草案 10:192） |
 | **B. 帧间插值与方向外推** | Sprite Sheet Diffusion（2024-12）`[A44]`；Neural Controlled Directional Frame Generation（2026-10，三专家模型 prev/middle/next，RGBA-aware、多尺度光流、pixel-shuffle 上采样、alpha-gated blending，280 组三元组即可训练）`[A45]`；AniDoc（线稿上色）`[A49]` | 给 1–2 个关键姿势，模型生成中间帧、前向外推（预测后续动作）或后向外推（反推已有关键帧之前） | 论文指标未逐项读；方向帧对“4/8 向行走”理论上最省工 | 潜力最大：人工只画关键姿势（contact/down/pass/swing `[S70]`），AI 补中间帧；须逐帧网格/调色板/脚线校验 |
 | **C. 通用视频扩散→抽帧转像素** | AnimateDiff（ICLR 2024，1024²×16 帧，~13GB VRAM）`[A47]`；ToonCrafter（16 帧、512×320、~10GB，自称研究探索非商业产品）`[A46]`；Wan2.2（MoE；TI2V-5B 720P 24fps 单消费级 GPU；Wan2.2-Animate-14B 角色动画与替换；14B 示例需 ≥80GB VRAM；Apache 2.0 且不主张生成物权利）`[A48]`；Kling 4.5、即梦首尾帧 `[A30][A31]` | 文本/首帧/首尾帧生成视频片段 → 抽帧 → 像素化重采样/修帧 | RD 官方批评通用视频模型“每帧发明新细节，64 px 精灵上像素漂移、轮廓晃动、调色板偏移”`[A12]`；HunyuanVideo 像素 LoRA 存在但热度低 `[A26]` | 仅作“动作概念演示/关键帧灵感的生成器”，不作为帧来源；要做也必须“每帧过 Fixer + 限色 + 重排” |
 | **D. 3D 预渲染与程序化（非生成式 AI）** | Dead Cells 管线：3D 骨架关键帧→自研小程序极小尺寸无抗锯齿渲染→PNG + normal map + toon shader，30 fps，游戏内角色约 50 px `[A63]`；PixelOver：导入 3D 模型/GIF→调色板/抖动/线条→导出精灵表，明确“No generative AI，确定性算法”`[A50]`；Rain World：点链 + 纸娃娃的程序化动画 `[A79]` | 动画由 3D 骨架/物理驱动，帧间天然一致；改动作只挪关键帧 `[A63]` | 成熟商业作品验证（Dead Cells、Rain World）；PixelOver 许可/价格未取 `[待验证]` | 适合巨兽（翼/尾/触腕分段）、建筑与人物等“高一致性要求”的动画；代价是观感偏 3D 渲染像素与美术门槛 |
@@ -173,7 +173,7 @@ DuckDuckGo（202 质询）、Bing（返回无关结果）、Mojeek/Searx（验�
 | 色差/暗角/移轴 | 全屏后处理（径向位移/景深模糊/tilt-shift） | Bevy 0.19+ 内置 Vignette/LensDistortion；0.18 需自写 `[ext-research:218-222]`；HD-2D 用 DoF/tilt-shift `[A60]` | 低 | 色差直接破坏 1px 轮廓 | **默认关**；仅灾异（血月/陨石/低血量）事件级开启，不进截图基准 |
 | 调色板 LUT | 索引色 + 1D 调色板纹理；或 3D LUT 全屏调色 | `[ext-research:211-216]`；WorldBox 表型 5 阶色系（art-baseline §0） | 低 | 需固定 UV 取整 | **推荐**：表型/阵营/季节换色 |
 | 受击闪白/自发光 | `mix(albedo, 1, flash)`；emissive 不参与夜色乘法 | ART-20 `[art-baseline-research.md:520]` | 极低 | 与调色板 lint 边界需声明（ART-17） | **必做** |
-| CRT/扫描线 | 无 | ext-research RD-17 已不采用 | — | — | **不做** |
+| CRT/扫描线 | 无 | ext-research §4.3 建议不引入（需时自写全屏 WGSL）`[ext-research-rendering-animation.md:218-222]` | — | — | **不做** |
 | 2D 全局光（Radiance Cascades） | 探针级联方向分布做无噪 2D GI | Burrow 在 WebGL2 小世界实测约 1.2 ms/frame `[A16]`；Jason 讲解 `[A83]` | 高（随分辨率/探针密度） | 1080p+64 点光+2.5D 探针码未实测；可复现性/截图基准复杂 | **后置（P2 可选）** |
 
 ### 4.4 动态天气系统：从“状态机”到“可读的画面”
@@ -216,7 +216,7 @@ DuckDuckGo（202 质询）、Bing（返回无关结果）、Mojeek/Searx（验�
 
 ### 4.7 粒子与流体特效
 
-- **确定性优先**：与截图/回放相关的雨、雪、烟、火、浪花用无状态着色器粒子（`pos = f(显示时间, 视图哈希)`），状态累积在 GPU 的粒子只做非基准装饰（ext-research RD-18 `[ext-research-rendering-animation.md:565]`；主题 19 C10 `[synthesis/themes/19-rendering-ui-god-tools.md:112]`）。
+- **确定性优先**：与截图/回放相关的雨、雪、烟、火、浪花用无状态着色器粒子（`pos = f(显示时间, 视图哈希)`），状态累积在 GPU 的粒子只做非基准装饰（ext-research RD-18 `[ext-research-rendering-animation.md:571]`；主题 19 C10 `[synthesis/themes/19-rendering-ui-god-tools.md:112]`）。
 - **流体**：Animal Well 在像素风里用常驻流体层做水/烟（自研引擎）`[A67]`；Noita 是“每像素物理模拟”的极端（官方站 `[A81]`；GDC 2019 讲落沙规模化 `[A82]`）。《新世界盒》已在 A-02/WG-35 裁决：核心灾害 CPU 权威、元素层稀疏（4 B/格）、**GPU 只做视觉**、不持唯一真相、规则同源 `[research-worldgen-climate-gridphysics.md:726-735]`。→ 视觉层可做“只读元素块 revision → 烟/蒸汽/熔岩/落沙的高质量着色器叠加”，但不进首版；优先级低于天气与光照。
 
 ### 4.8 层叠视差地图
@@ -273,7 +273,7 @@ HD-2D 用视差 + 景深做纵深 `[A60]`；Godot 用 CanvasLayer + ParallaxBack
       │  （PIVOT 或 slice pivot；图层 L1_body…L5_contour）[草案 10:520-525]
       ▼
 [批准入仓]  assets/art/src/*.aseprite + approved/ + ArtAssetRecord（§5.2）写入 assets/art/art_manifest.json
-      │  aseprite -b --sheet … --data … --format json-hash …（AT-01/AT-23）[ext-research-art-tools-assets.md:1012+]
+      │  aseprite -b --sheet … --data … --format json-hash …（AT-01/AT-23）[ext-research-art-tools-assets.md:1014-1045]
       ▼
 [打包]  tools/pack_atlas（MaxRects/Skyline，gutter≥2，POT，禁旋转）→ atlas_*.png + atlas_*.ron + art.lock.json
       │  cargo test -p wb_render atlas：无重叠/无越界/锚点在帧内/帧名唯一/调色板/描边/透明（G1–G8）
@@ -470,6 +470,6 @@ HD-2D 用视差 + 景深做纵深 `[A60]`；Godot 用 CanvasLayer + ParallaxBack
 ## 7. 来源与证据锚点（索引）
 
 - 外部来源：`web_refs/ext-aiart/SOURCES.md`（A01–A89，含 URL、抓取日 2026-12-17、等级、要点、本地文件）。本文直接引用的一手页/元数据/论文：A01–A34、A40–A52、A60–A89。
-- 既有内部来源：`synthesis/blueprint/ext-research-art-tools-assets.md` §2.8（L260-286）、§6.4（L805-814）、AT-28（L1045）；`ext-research-rendering-animation.md` §4（L191-262）、RD-15/16/17/18（L562-565）；`art-baseline-research.md` ART-11/14/20/21/22/24（L511-527）、§5.1（L402-425）；`research-weather-disaster-powers.md` WX-02（L1385）、WX-37（L1435）；`research-worldgen-climate-gridphysics.md` §3.6（L422）、§4.8–4.9（L726-748）；`synthesis/themes/19-rendering-ui-god-tools.md` C9/C10（L106-115）；草案 `10-渲染与像素美术.md` §2.4/§3.3/§5/§7/§9/§10（L115-678）。
+- 既有内部来源：`synthesis/blueprint/ext-research-art-tools-assets.md` §2.8（L260-286）、§6.4（L805-814）、AT-28（L1045）；`ext-research-rendering-animation.md` §4（L191-262）、RD-15/16/17/18（L568-571）；`art-baseline-research.md` ART-11/14/20/21/22/24（L511-527）、§5.1（L402-425）；`research-weather-disaster-powers.md` WX-02（L1385）、WX-37（L1435）；`research-worldgen-climate-gridphysics.md` §3.6（L422）、§4.8–4.9（L726-748）；`synthesis/themes/19-rendering-ui-god-tools.md` C9/C10（L106-115）；草案 `10-渲染与像素美术.md` §2.4/§3.3/§5/§7/§9/§10（L115-678）。
 - 草案实测锚点（本次复核）：10 号 §5.1 法线光照 L274-300；四时段 L306-311；点光 L313-325；阴影 L327-333；季节 L335-346；动画原则 L348-411；调色板 L458-483；描边 L485-490；Aseprite 导出 L520-525；检查清单 L527-550；性能预算 L574-608；截图回归 L612-627。
 - 留档目录：`web_refs/ext-aiart/raw/`（原始 HTML/JSON/MD/XML/PDF）、`web_refs/ext-aiart/txt/`（纯文本）、`web_refs/ext-aiart/_scripts/extract.py`（抽取脚本）、本文件 `synthesis/blueprint/ext-research-ai-pixel-art-2d-presentation.md` 与摘要 `ext-research-ai-pixel-art-2d-presentation-SUMMARY.md`。

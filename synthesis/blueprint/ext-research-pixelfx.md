@@ -27,7 +27,7 @@
 | 关注度 | GitHub 页面 `stargazerCount=13103`、`forksCount=1629`（2026-12-17；REST API 因匿名限流 403，改用页面内嵌元数据） | GitHub 仓库页 HTML（2026-12-17） |
 | 许可 | MIT，Copyright (c) 2026 Patch + 2026 Hugo Duprez；`NOTICE.md` 列 Hugo Duprez（sim.js 与相关特效）与 Hollow Crown（act.js）；Patch Pixel 字体不受 MIT 覆盖 | `repos/ext-pixelfx/LICENSE:1-21`；`NOTICE.md:1-11` |
 | 语言/运行 | 纯 ESM JavaScript（`"type": "module"`），Node ≥ 18；运行时零依赖，仅 `devDependencies.esbuild ^0.25.10` 用于打包画廊；GIF/MP4 预览依赖可选 `ffmpeg` | `package.json:5-22`；`docs/AUTHORING.md` 同见；`skills/pixelfx/SKILL.md:5` |
-| 规模 | 313 个文件；282 个 `.js` + 13 个 `.mjs`；`src/core` 16 文件 2,646 行；`src/fx` 41,224 行（244 特效 + 21 个 `_lib.js` + 自动生成的 `index.js`）；`tools` 约 700 行；`docs` 766 行；`gallery/app.js` 337 行；全库 JS 约 45,752 行；仓库 38 MB（其中 docs 的 GIF 约 12 MB） | `find`/`wc -l` 实测（2026-12-17） |
+| 规模 | 313 个文件；282 个 `.js` + 13 个 `.mjs`；`src/core` 16 文件 2,646 行；`src/fx` 41,224 行（244 特效 + 21 个 `_lib.js` + 自动生成的 `index.js`）；`tools` 约 1,025 行；`docs` 766 行；`gallery/app.js` 337 行；全库 JS 约 45,752 行；仓库 38 MB（其中 docs 的 GIF 约 12 MB） | `find`/`wc -l` 实测（2026-12-17） |
 | 上游渊源 | 方法取自 Hugo Duprez《How to make (good) pixel art effects with Claude》（Sprite Fusion 博客 2026-10-28，25 个 MIT 特效）；`src/core/sim.js` 与 203 个特效文件头部/正文注明源自 Sprite Fusion；`src/core/act.js` 改编自 Hollow Crown（MIT，2026 rehan-remade） | `README.md:22-26,217-221`；`NOTICE.md:3-8`；`grep -rl "Sprite Fusion\|Hugo Duprez" src` = 204 |
 | 维护状态 | 年轻（创建仅 48 天）、单人主导、无版本发布与变更日志、无 issue/PR 模板；CI 仅跑 check + 画廊构建并部署 Pages | `.github/workflows/gallery.yml:14-26`；GitHub HTML |
 
@@ -274,7 +274,7 @@
 
 - **pixelfx 不解决这个问题**：`font.js` 是两套按墨迹列裁剪的等距/比例位图字（无字偶距、无 hinting、无回退、无 CJK），`text()` 仅做 outline/shadow/align/整数缩放（`painter.js:323-339`）；`ui/*` 的 `drawWord` 做逐字渐变/斜切/扫光，但仍是「特效内装饰字」（`ui/_lib.js:35-107`）。它验证了一个事实：**特效里的短英文/数字用位图字 + 1 px 描边 + 偏移投影 + 整数缩放即可读，不必进布局引擎**。
 - **成熟文本栈**：`cosmic-text`（塑形/布局/回退）+ `swash`（字形光栅）是 Bevy 0.18/0.20 的文本底座（X-RA §6.4）；它们默认追求抗锯齿与亚像素定位，做像素字体必须 `FontSmoothing::None`、限制字号档（12/24 px）、整数坐标、每（字体,字号）建图集（X-RA RD-14）。`lyon`/`tiny-skia` 是矢量/抗锯齿路线，与「1 px 硬边、无中间色」冲突，真要用只能离线烘焙后量化（X-RA RD-12）。
-- **对我们的落点**：世界内飘字（伤害/暴击/经验/+1）与战斗提示走「特效位图字」：ASCII 用 3×5/5×7 或 Fusion Pixel 的 12 px 档，白字 + 1 px 深色描边（`#0b0a10` 类似 pixelfx `INK`）+ 右下 1 px 阴影；中文 UI 仍走 `bevy_ui` + Fusion Pixel/Noto。不要把 pixelfx 的 `font.js` 当字体资产（仅 80 余字符、英文）。
+- **对我们的落点**：世界内飘字（伤害/暴击/经验/+1）与战斗提示走「特效位图字」：ASCII 用 3×5/5×7 或 Fusion Pixel 的 12 px 档，白字 + 1 px 深色描边（`#0b0a10` 类似 pixelfx `INK`）+ 右下 1 px 阴影；中文 UI 仍走 `bevy_ui` + Fusion Pixel/Noto。不要把 pixelfx 的 `font.js` 当字体资产（仅约 55 个字符（A–Z、0–9 与少量标点））。
 
 ### 3.3 像素化、缩放与后处理
 
@@ -320,7 +320,7 @@
 |---|---|---|
 | 两缓冲 `color`+`light` 与 `composite` 公式 | **改写（Rust/WGSL）** | 公式 30 行（已用 `port_check.rs` 对拍）；对应我们光照/自发光通道；可用于 CPU 烘焙器输出「颜色表 + 光表」两张图，或作为 shader 合成约定 `wb_render/src/fx/README` |
 | 4×4 Bayer 抖动 vs 真 alpha 规则 | **直接用（规范）** | 写进 10/25：硬边像素淡出用有序抖动，烟/雾用真 alpha（或抖动的软阈值），禁 AA；`check` 可检测半透明像素比例 |
-| 色带 `fit/at/blend` 与 27 组 hue-shift 预设 | **直接参考** | 我们的 `palette.ron` 已有色族（ART-B §5.3）；可借 `PAL.fire/ice/water/voltage/holy/...` 作为特效默认 ramp 的对照，`at()` 量化、`blend()` 仅光用 |
+| 色带 `fit/at/blend` 与 27 组 hue-shift 预设 | **直接参考** | 我们的 `palette.ron` 已有色族（ART-B §5.3）；可借 `PAL.fire/ice/water/volt/holy/...` 作为特效默认 ramp 的对照，`at()` 量化、`blend()` 仅光用 |
 | 确定性随机三件套（hash/rand、mulberry32、tileNoise/loopNoise/cycle） | **改写（Rust）** | 与 C-02/D-07「派生种子 hash(worldSeed,…)」一致；视觉特效独立 RNG 流 `hash(effectSeed, entityId, tick, salt)`，不得污染模拟 RNG；t 量化 1/30000 写进 10 章 |
 | 闭环纯特效方法论（`draw(t)`、无缝 loop、scrub、烘焙） | **直接采纳（方法）** | 与 RD-18「无状态着色器粒子：位置=f(显示时间, 视图哈希)」完全同构；装饰天气一律此路线 |
 | 火/水/雨/雷/转场/状态配方（`fire/_lib.js`、`water/ripples.js`、`weather/_lib.js`、`lightning-strike.js`、`crt-off.js`、`burning.js`） | **改写为 WGSL + 少量 Rust CPU** | 具体公式与参数见 §1.10；优先做「雷击/火环/水波/雨雪雾/CRT 转场」5 个 shader |
@@ -516,3 +516,119 @@
 8. **Q-PX-08（10/19）**：pixelfx 的 `onBody` 像素重投影（状态跟随动作）我们不采用，但状态特效如何跟随 2D 多向角色（遮罩/锚点/换色）？建议 25 章定义「状态特效锚点表」（头/肩/脚/全身）与 shader 白闪/染色，避免重造 3D 骨架。
 9. **Q-PX-09（12/14）**：跨平台确定性——pixelfx 只验证同进程；我们若用 Rust CPU 烘焙器，浮点三角函数（sin/exp）跨平台差异是否影响烘焙输出？建议烘焙在 CI 单平台产出并入库哈希，运行时不再烘焙 `[推断]`。
 10. **Q-PX-10（17/25）**：是否跟踪 pixelfx 后续版本（当前 0.3.1、无 release、48 天内 13k star）？建议只 pin commit `5294518` 作为素材/配方参考快照，不建立版本依赖。
+
+---
+
+## 6. 证据锚点索引（关键 66 条，均已回读）
+
+**仓库与元数据**
+1. `repos/ext-pixelfx/package.json:2-22` — name/version 0.3.1/type module/license MIT/engines node>=18/exports/devDeps esbuild。
+2. `repos/ext-pixelfx/LICENSE:1-3` — MIT，Copyright (c) 2026 Patch；Copyright (c) 2026 Hugo Duprez。
+3. `repos/ext-pixelfx/NOTICE.md:3-11` — Hugo Duprez（Sprite Fusion）、Hollow Crown（rehan-remade）、Patch Pixel 字体例外。
+4. `repos/ext-pixelfx/README.md:7-26` — 244 特效、无图片、Claude Code skill、Hugo Duprez 方法来源。
+5. `repos/ext-pixelfx/README.md:60-98` — 浏览器用法、精灵表用法（`node tools/render.mjs ice/frost-nova --sheet`）、palette 选项。
+6. `repos/ext-pixelfx/README.md:200-215` — 「how it works」：纯/模拟、两缓冲、seed、本地空间、骨架、与 Sprite Fusion 同帧形状。
+7. `repos/ext-pixelfx/README.md:217-221` — MIT 许可与非 MIT 字体说明。
+8. `repos/ext-pixelfx/docs/CATALOG.md:3-5` — 244 effects in 21 categories。
+9. `repos/ext-pixelfx/.github/workflows/gallery.yml:14-26` — CI：npm ci → check.mjs → build-gallery → Pages。
+10. `repos/ext-pixelfx/.claude-plugin/plugin.json:1-15` — 插件描述（20 categories 文案与 CATALOG 21 类的差异，不影响库）。
+
+**核心契约**
+11. `repos/ext-pixelfx/src/core/fx.js:12-19` — createFrame/clearFrame，color+light 两个 Uint32Array。
+12. `repos/ext-pixelfx/src/core/fx.js:29-44` — FADE=0.3、resolveOptions、ramp 重采样、stockActor 注入。
+13. `repos/ext-pixelfx/src/core/fx.js:51-93` — createFx：120 Hz 子步、place/fade/lightK、loop 取模、drawBack/draw 分层、stop/done。
+14. `repos/ext-pixelfx/src/core/fx.js:100-130` — composite 公式（颜色 over 背景 + light 加色/透明预乘）。
+15. `repos/ext-pixelfx/src/core/painter.js:9-10` — 4×4 Bayer 阈值 `(v+0.5)/16`。
+16. `repos/ext-pixelfx/src/core/painter.js:30-43` — place/toX/toY/fromX/fromY/cellX/cellY（整像素格变换）。
+17. `repos/ext-pixelfx/src/core/painter.js:46-77` — put（抖动/不擦 0）、add（加光）、blendPx（真 alpha over）。
+18. `repos/ext-pixelfx/src/core/painter.js:104-135` — each（像素中心逆变换采样）与 shade（逐像素回调 out.c/a/l/k）。
+19. `repos/ext-pixelfx/src/core/painter.js:253-296` — glow/glowLine/glowRing 的 `f=1-sqrt(d)`、`f*f*k` 衰减。
+20. `repos/ext-pixelfx/src/core/painter.js:323-339` — text/measure（mini/big、outline、shadow、align、scale）。
+21. `repos/ext-pixelfx/src/core/color.js:37-48` — fit/at/blend（重采样、量化、仅光混合）。
+22. `repos/ext-pixelfx/src/core/color.js:52-80` — PAL 27 组 hue-shift 色带。
+23. `repos/ext-pixelfx/src/core/math.js:53-99` — hash/rand/mulberry32 Rng/rng。
+24. `repos/ext-pixelfx/src/core/math.js:125-152` — tileNoise/tileFbm/loopNoise。
+25. `repos/ext-pixelfx/src/core/particles.js:10-55` — fly/flyV 闭式阻力解、burst/cycle/stream。
+
+**模拟与配方**
+26. `repos/ext-pixelfx/src/core/sim.js:10-23` — GRAVITY=950、FIRE_RAMP/SMOKE_RAMP、P 12 种、PF 3 标志。
+27. `repos/ext-pixelfx/src/core/sim.js:41-137` — spawn 字段与逐类物理公式。
+28. `repos/ext-pixelfx/src/core/sim.js:138-235` — 逐类绘制（SPARK 拉伸、FIRE 冷却色带、SMOKE 三软盘、VAPOUR/DUST）。
+29. `repos/ext-pixelfx/src/core/sim.js:242-276` — Blazes 余火发射（6+16·intensity/s、6% ember）。
+30. `repos/ext-pixelfx/src/core/sim.js:285-360` — Bits 碎片（SHARD/CHUNK/DRIP）与 Lights。
+31. `repos/ext-pixelfx/src/core/sim.js:362-442` — sparkle/flare/band（sy=0.16，keep）/crystal。
+32. `repos/ext-pixelfx/src/core/shapes.js:9-33` — bolt 中点位移（jag=0.22、depth=5）与 forks。
+33. `repos/ext-pixelfx/src/fx/fire/_lib.js:47-76,124-136` — flameTongue 分层与 firePuff 冷却。
+34. `repos/ext-pixelfx/src/fx/fire/campfire.js:98-187` — 营火闭环合成（11 舌、looped 烟/焰/火星、4 glow + floorLight）。
+35. `repos/ext-pixelfx/src/fx/water/ripples.js:17-55` — 环半径/强度、坡度叠加与像素着光（SY=0.26）。
+36. `repos/ext-pixelfx/src/fx/weather/rain.js:24-32,44,64-97` — 四层雨参数、t 量化、层循环/阵风/水洼/皇冠。
+37. `repos/ext-pixelfx/src/fx/weather/_lib.js:63-160,183-236` — pass/rows 全屏软件着色器、field/sample 烘焙噪声、trips、tree、crown/splash。
+38. `repos/ext-pixelfx/src/fx/weather/storm.js:1-60` — 风暴云内闪电/先导/双回击/片状闪电时间常量。
+39. `repos/ext-pixelfx/src/fx/lightning/lightning-strike.js:19-24,95-113,115-258` — 雷击时间线、FLICK、先导、回击、裂缝、余热。
+40. `repos/ext-pixelfx/src/fx/transitions/crt-off.js:16-27,29-87` — CRT 关机/开机时间轴与扫描线/余辉。
+41. `repos/ext-pixelfx/src/fx/status/burning.js:27-38,74-133` — onBody 状态、actorAlpha 白帧、0.6 s tick、焦痕、热点火舌。
+
+**Act 与骨架**
+42. `repos/ext-pixelfx/src/core/act.js:36-51` — poseAt 12 fps 步进 + 位移平滑 + snap。
+43. `repos/ext-pixelfx/src/core/act.js:111-163` — Target 弹簧（-60θ-3.4ω）、SKINS、稻草。
+44. `repos/ext-pixelfx/src/core/act.js:208-301` — createAct：span、stop 冻结、hits、shake 公式、dust、ghost、呼吸。
+45. `repos/ext-pixelfx/src/core/act.js:303-435` — draw 顺序、onBody 重投影（NEAREST/carry/shiftOf）。
+46. `repos/ext-pixelfx/src/core/act.js:454-466` — actTiming 纯数据导出。
+47. `repos/ext-pixelfx/src/core/rig.js:37-53,67-137` — 身体尺寸 M、2-bone IK、solve（胸朝向/骨盆下沉/持械极向量）。
+48. `repos/ext-pixelfx/src/core/rig.js:140-158,355-428` — z-buffer 网格、4 档平涂/墨线/轮廓、srcFor 站立映射。
+49. `repos/ext-pixelfx/src/core/actor.js:39-78,104-108` — HERO2 24×38 与 stockActor。
+50. `repos/ext-pixelfx/src/core/chain.js:10-46` — chain/cue 与 shiftKeys/shiftHits。
+
+**工具与文档**
+51. `repos/ext-pixelfx/tools/check.mjs:83-216` — meta/act/spill/末帧/循环缝/色板/确定性/慢帧规则与退出码。
+52. `repos/ext-pixelfx/tools/lib/fxlib.mjs:54-143,222-262` — renderFrames/renderAct/edgeFade/spriteSheet/writeVideo。
+53. `repos/ext-pixelfx/tools/act.mjs:20-58` — 12 fps 动作条与 act sheet。
+54. `repos/ext-pixelfx/tools/index.mjs:11-68` — 自动生成注册表/CATALOG/README 计数。
+55. `repos/ext-pixelfx/docs/AUTHORING.md:13-70,71-125,172-214` — 两分类、契约、acts、质量十条、方法。
+56. `repos/ext-pixelfx/skills/pixelfx/SKILL.md:39-85,87-144` — 接入游戏、`meta.pixelfx` 导出、act 用法、原生移植建议（保留两缓冲/Bayer/ramp）。
+
+**外部来源（抓取 2026-12-17）**
+57. https://www.spritefusion.com/pixel-art-vfx — 「Open Source Pixel Art VFX for your game」，25 free effects，FAQ「open source under the MIT license」。
+58. https://www.spritefusion.com/blog/how-to-make-good-pixel-art-effects-with-claude — Hugo Duprez，2026-10-28，「Code is clay / Trust your eyes / references」。
+59. https://github.com/rehan-remade/hollow-crown — MIT，2026-09-24 创建；README：技能循环「straw training dummy that actually reacts」「hitstop, per-row shear wobble on the dummy」。
+60. https://github.com/djeedai/bevy_hanabi — 1,464 star；crates.io 0.20.0（2026-11-01，MIT OR Apache-2.0）；X-RA §4.4（无碰撞、wasm 仅 WebGPU）。
+61. https://crates.io/api/v1/crates/{lyon,tiny-skia,cosmic-text,swash,tetra,bevy_enoki,bevy_modern_pixel_camera,bevy_light_2d,bevy_ecs_tilemap,bevy_pixel_camera} — 版本/更新日/许可（见 §3.1）。
+62. https://github.com/17cupsofcoffee/tetra — README：SDL + OpenGL 3.2；passively maintained since January 2022。
+63. https://github.com/linebender/tiny-skia — README：CPU only Skia subset，no text，「more of a research project」。
+64. https://github.com/pixijs/filters — 1,170 star；LICENSE MIT；README:41-95 滤镜列表（CRT/Glitch/Pixelate/Shockwave/Bloom/Displacement）。
+65. https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/canvas_item_shader.html、.../2d/particle_systems_2d.html、.../classes/class_gpuparticles2d.html — HTTP 200；Godot MIT。
+66. https://github.com/patch-gg/pixelfx（HTML 元数据）— createdAt 2026-10-30T06:43:25Z、stargazerCount 13103、forksCount 1629、isFork=false。
+
+---
+
+## 7. 原型、实验与附件（`prototype/pixelfx-demo/`）
+
+| 文件 | 内容 | 结论 |
+|---|---|---|
+| `bench.mjs` / `bench-out.txt` | 库存统计（244：loop 108/once 136；pure 112/sim 132；act 73；actor 73；drawBack 66；fps 全 30；宽度分布 <120:63、120–199:88、200–319:63、≥320:30）；21 个代表特效逐帧 update/draw/composite 耗时；4 个 act 整段耗时；composite 样本与 Bayer 行 | 见 §1.11；全屏 CPU 2–4 ms，核爆 5 ms 中位/15.6 P95 |
+| `sheetsize.mjs` | 按 meta 估算 244 个特效 1× 原始 RGBA 精灵表体积 | 总 2,937.9 MB，均值 12.04 MB；>10 MB 76 个；全屏 23 个共 979.3 MB；最大 nuke 132.32 MB |
+| `check-all.log` | `node tools/check.mjs` 全量输出（warn 4 条 + 汇总） | 244 pass / 0 fail / 4 warn；3m57.7s；exit 0 |
+| `port_check.rs` / `port_check.exe` / `port_check.out` | Rust 1.100.1 复写 composite 与 Bayer，与 JS 对拍 | 输出一致：`[255,102,51,255]`、`1010` |
+| `filters-README.md`、`sf-blog.html` / `sf-blog.txt` | 外部摘录（pixi-filters README；Sprite Fusion 博客正文） | 引用来源 |
+
+**复现命令**（Git Bash，cwd=`E:/新worldbox项目调查/参考项目`）：
+```bash
+cd repos/ext-pixelfx
+node tools/check.mjs                       # 全量门禁（约 4 分钟）
+node tools/render.mjs fire/torch --sheet   # 单特效 contact + 透明 sheet + JSON
+node tools/act.mjs melee/sword-slash --sheet
+node tools/sheets.mjs fire                 # 按类导出
+cd ../..
+node prototype/pixelfx-demo/bench.mjs
+node prototype/pixelfx-demo/sheetsize.mjs
+export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup'
+cd prototype/pixelfx-demo && rustc -O port_check.rs -o port_check.exe && ./port_check.exe
+```
+
+---
+
+## 结语（三句话）
+
+1. pixelfx 是「把像素艺术特效写成代码」的 MIT 配方库与工作流范本，不是文本/UI 引擎；它最值钱的是两缓冲帧契约、确定性闭环数学、`act` 编排数据与 `check.mjs` 式门禁，而不是 244 个 JS 特效本身。
+2. 对我们的运行时：**不引依赖、不全量搬素材**；全屏天气/转场/大场面用 WGSL 无状态 pass，小画布 one-shot 按 2 MiB/32 帧准入烘焙，配方与参数（火舌、水波坡度、雨层、雷击时间线、CRT 转轴）以 MIT 署名方式移植。
+3. 对蓝图：把 PF-01…PF-24 吸收进 10/19/25 章，用「显示时钟 + 派生 RNG + back/front 分层 + color/emissive 双通道 + 末帧空/循环缝/确定性门禁」统一我们未来的像素特效系统；hit-stop 只在表现层，不碰 10 Hz 模拟与回滚确定性。
