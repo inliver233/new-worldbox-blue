@@ -1,6 +1,6 @@
 # 23 多人联机与Mod架构
 
-> 文档版本: v0.2（R1 初融 + R2 早期审校 + R2 C 组修订） | 最近修订: 2026-12-17 R1（R1-CH23）；2026-12-18 R2 早期审校就地修订（v0.1r2）；2026-12-18 R2 C 组（C-10/R-9：net-loopback、快照 lane、重连目标）；2026-12-18 R2 A 组修复（fix-r2-a：契约/接口一致性） | 主责: R1-CH23 | 上游: 00 §2 铁律、01 §5 X8/S4、02 §2/§4/§5（crate/`wb_api`/`SystemId`）、12 §5/§6/§8/§10（命令/段表/`world_hash`/NWRP）、13 §1.3/§5/§13（预算/分频/门禁）、20（`CreatureDef`/规则 DSL）、21（`PowerOp`）、24（`NarrativeRecord`/`ExternalInput`）、CONTRACTS-R0 v0.3（含〔R0:C-03/NET-01〕） | 下游: 11（Mod 工具栏与调试面）、14/26（测试 ID 与用例登记）、16（C6 可选后置）、27（术语/D-T 台账）
+> 文档版本: v0.2（R1 初融 + R2 早期审校 + R2 C 组修订） | 最近修订: 2026-12-17 R1（R1-CH23）；2026-12-18 R2 早期审校就地修订（v0.1r2）；2026-12-18 R2 C 组（C-10/R-9：net-loopback、快照 lane、重连目标）；2026-12-18 R2 A 组修复（fix-r2-a：契约/接口一致性）；2026-12-17 I-09 裁决回填（apply-ideas-verdicts-i09：§4.7 可编程竞技场 V2 候选注记） | 主责: R1-CH23 | 上游: 00 §2 铁律、01 §5 X8/S4、02 §2/§4/§5（crate/`wb_api`/`SystemId`）、12 §5/§6/§8/§10（命令/段表/`world_hash`/NWRP）、13 §1.3/§5/§13（预算/分频/门禁）、20（`CreatureDef`/规则 DSL）、21（`PowerOp`）、24（`NarrativeRecord`/`ExternalInput`）、CONTRACTS-R0 v0.3（含〔R0:C-03/NET-01〕） | 下游: 11（Mod 工具栏与调试面）、14/26（测试 ID 与用例登记）、16（C6 可选后置）、27（术语/D-T 台账）
 > 落点：`wb_api`（`Issuer`/`Command`/`CommandBatch`/`HookHost`/`HookId`/`PeerId` 等纯类型）、`wb_mod`（清单/依赖求解/overlay 五阶段/补丁/`mod_data` 编解码/`SystemId` 分配）、`wb_net`（传输抽象/会话/`CommandSequencer`/`SnapshotService`/Epoch 门控/重连）、`wb_sim` 的 `HookDispatch` 注入点与 `CommandOutbox` 裁决、`wb_headless`（`net-loopback`/`serve`/`--validate-mods`）。`wb_script` 为保留名、**不创建**（〔R0:C-03/CRATE-06〕；I-01 裁决 B adopted）。
 > 一句话结论（2026-12-17 R1 初融）：**联机 = 把单机的命令日志搬上网——P0–P1 单机确定性由 12 章承担，P2 默认“主机排序的确定性合作锁步”（客户端只发意图 → 排序者赋 `seq`/`commit_tick = host_tick + D` → `CommandBatch` 广播 → 各端同一 `step_world` 重算）+ `wb_save` 快照 cut-over 重连；Mod = 把单机的内容加载变成可叠加、可校验、可哈希的 overlay——RON 五阶段 + 闭集补丁 + H01–H19 钩子，脚本化 Mod 运行时 deferred。两者按 01 X8 定位为 SHOULD/可选架构扩展，不进 MUST 主线，不开新预算行。**
 > 原稿状态：本文件为 R1 新增章节（19 份 v0 草案中无 23 章）；v0.1 于 2026-12-17 新建，2026-12-18 按 R2 早期审校（`synthesis/qa/r2-early-review-wave34.md`：V-19/V-20/V-29/V-30、X-28/X-33/X-35、N-17/N-20/N-21/N-23）与 R0 v0.3 修订为 v0.1r2；配套长表见同目录 `23-多人联机与Mod架构.fusion-notes.md`。
@@ -38,6 +38,7 @@
 | P2（**本章可选项**） | 主机排序确定性合作锁步 + `wb_save` 快照 cut-over 重连 + RON overlay 五阶段 + 闭集规则 DSL + H01–H19 钩子 | 本章 + `wb_net`/`wb_mod` | 16 C6（Mod/编辑器，可选后置）；01 R-25（非门禁）；feature `net`/`mod`；用例 `MP-T*`/`MOD-T*`/`HK-T*` |
 | P3（可选/后置） | 专用服 `wb_headless serve`、观战/权威主机状态镜像、主机迁移、资产按哈希分发、工坊治理 | 本章设计，不在本期范围 | 触发条件见 §9.2；不写进 16 主线里程碑 |
 | 脚本化 Mod 运行时 | WASM / 受限 Lua / Rhai | **deferred**（远期可选，不在蓝图书范围） | I-01 裁决 B adopted；重访条件 §4.3 |
+| 可编程竞技场（I-09） | A-lite 可视化规则积木/卡牌 + B 数据 DSL 竞技场（共享 Arena IR） | §4.7（I-09 裁决回填）；独立 `wb_arena` 仅 V2 候选 | **V2 候选·门控未过不启动**（不进 V1 主线；P0 离线 spike 不排主线；P1 五道门控；C wasm 延后；D 仅离线解说 P2；在线/赛季/云排行驳回） |
 
 **术语（本章使用；T 编号由 27 章统一登记）**：**排序者（sequencer）**＝给意图定序并分配 `seq`/`commit_tick` 的角色（单机＝本地，联机＝房主或 `wb_headless serve`）；**意图（`IntentEnvelope`）**＝客户端 → 排序者的未定序请求；**命令（`Command`）**＝排序者 → 全体的已定序写入，唯一世界写入口；**`commit_tick`**＝命令生效的逻辑刻；**`epoch`**＝批次世代号，失步/重连/交接时递增，旧世代消息一律丢弃；**cut-over**＝快照传输期间缓冲实时命令、加载完成后按序重放的切换协议；**overlay**＝在只读 `base` 内容之上按阶段叠加 Mod 定义与补丁得到的最终内容层；**补丁（`PatchOp`）**＝对已有定义的闭集操作；**钩子（`HookId` H01–H19）**＝引擎内建的单注入点订阅位；**`WorldView`**＝只读、分页、按稳定 ID 排序的世界查询接口；**`CommandOutbox`**＝钩子/扩展唯一的写入出口（产出命令/意图，不直接改世界）；**`Fuel`**＝钩子的确定性工作量预算；**`DataRevision`**＝内容包换包后的修订号，用于派生缓存失效；**`ModData`**＝存档段 20 中按 `ModId` 命名空间化的 Mod 自有状态。
 
@@ -693,6 +694,8 @@ rule_hash    = blake3( "WBRH1" || 模拟/构建版本 || 核心常量 || 规则 
 | ④ | 宿主提供只读快照、派生 RNG、限时/限调用沙箱、错误告警与降级 | `Observation`/`WorldView`；`derive_seed(world_seed, SCRIPT, script_id, tick, purpose)` 或 `MOD(id)`；fuel/内存/`epoch_interruption` 超时；失败 → `Fact::ModFault` → 回退原生 AI/默认行为（§5.4） |
 | ⑤ | 脚本 VM（Rhai/Lua/WASM）蓝图阶段只做离线评估不承诺 | 本章 §4.1/§4.5 仅归档评估；不建 crate、不公开 ABI；`BUD-SCRIPT` 为保留键，未启用为 0（〔R0:C-04/BUD-SCRIPT〕） |
 
+**注（I-09 竞技场裁决，2026-12-17）**：可编程竞技场的**数据 IR**（A-lite 可视化规则积木/卡牌 + B 数据 DSL 竞技场，共享 Arena IR）属“闭集动作/条件 + 权重数据 + 元数据注册”，**不触发脚本重访、不建 `wb_script`、不启用 `SCRIPT`（`0x0004` 保持保留未启用）**；WASM 竞技场（C，wasmi）**延后**，若启用需新裁决 + R0 v0.4；详见 §4.7。
+
 ### 4.3 重访触发条件（与 I-01 verdict 四项条件一致，全部满足才重访）
 
 1. **核心玩法闭环 P1 稳定、数据 DSL schema v1 冻结**（`RuleDef`/`ActionSpec` 已稳定运行一个里程碑）；
@@ -766,6 +769,18 @@ RuleDef(
     source: Mod("alice.more_beasts"),
 )
 ```
+
+### 4.7 可编程竞技场（I-09 裁决：V2 候选·不进 V1·门控后独立 `wb_arena`；2026-12-17 裁决回填）
+
+> 依据：`synthesis/ideas/I-09-arena-programming/verdict.md`（主进程 2026-12-17 裁决；探索/辩论摘要见 `exploration.md`/`debate.md`）。一句话裁决：**可编程竞技场不进 V1 主线**；采纳 P0 离线 spike（A-lite + B，共享 Arena IR，不建 crate/不排主线）；P1 五道门控通过后才进入 V2 候选实现（独立 `wb_arena` crate、8 条硬约束、确定性计数裁决、3 个新哈希角色进 R0 v0.4 候选）；C（wasm 脚本）延后、D 仅离线解说 P2；在线/赛季/云排行驳回。R0 候选登记见 `CONTRACTS-R0.md` §8.3（`V04-11…V04-16`）；需求条目见 `GAME_DEV_REQUIREMENTS.md` F-192…F-196；门控清单见 `workspace/state/queue.md`「V2 评估门控」。
+
+- **定位与范围**：竞技场是独立玩法模式（`Mode::Arena`，提议入口「竞技场/试炼场」），**不进 V0/V1 范围、不阻塞主线**（U37/U40 先做出完整可玩的整体游戏）。P0 只做离线 spike：A-lite（可视化规则积木/卡牌）+ B（数据 DSL 竞技场，共享 Arena IR）的可行性、闭集规则语言、确定性语义（固定 tick、纯函数 + 计数式裁决）、共享脚本包内容哈希、8 条硬约束落法、性能配额；产出 `prototype/arena-spike/` 或设计稿，只读现有 `wb_core`/`wb_api` 概念，**不修改主线 crate**。
+- **五道门控（P1，任一不满足即不启动实现）**：① V0/V1 可玩闭环已达成且稳定；② R0 v0.4 已发布且明确竞技场类型/命名空间/哈希角色；③ 闭集规则语言与内容沙箱通过审校（无需 `wb_script` 复活；若需 wasm 则另行裁决）；④ 性能配额/确定性回放/共享包内容哈希（3 个新哈希角色）通过测试；⑤ 主进程批准新裁决 + 架构巡检无 P0。
+- **独立 crate `wb_arena`（V2 候选，门控后）**：隔离竞技场、不污染 `wb_sim`/`wb_world` 主路径；依赖方向：仅 `wb_core` + `wb_api` + `wb_data`（纯数据定义）+ optional `wasmi`（feature 默认关），上层只读 `wb_api` 类型与独立 `ArenaWorld`；`wb_app`/`wb_headless` 以 feature `arena` 注入（默认关）；`cargo tree -p wb_sim` 出现 `wb_arena`/`wasmi` 即 FAIL，`wb_arena` 出现 `wb_sim`/`wb_render`/`wb_save`/`wb_net` 即 FAIL；`#![forbid(unsafe_code)]`；**不建 `wb_script`、不启用 `SCRIPT` SystemId**（与 I-01 一致）；`BUD-ARENA`（提议，独立预算键，不进 13/23 主线预算表；`BUD-SCRIPT` 保持 0）与 `GATE-ARENA`（候选门禁：主线 crate 不依赖 `wb_arena`、主线每 tick 调用计数 == 0、arena 双实例逐 tick 哈希一致、金样回放字节一致、不触碰主线存档文件）。
+- **A-lite + B 首发**：A-lite 可视化规则积木（卡牌式）+ B 数据 DSL 竞技场，共享同一 **Arena IR**（`Program`/`Rule`/`Cond`/`Selector`/`ArenaOp`，闭集条件/选择器/动作/记忆槽位）；闭集规则 schema 复用 `wb_data` 原子单一真源（M-04 口径）；无脚本引擎。**C（WASM 脚本 / wasmi）延后**（需新裁决：沙箱/计量/确定性/内存/版本）；**D（外部 LLM）仅离线解说可选（P2）**，在线代理玩家驳回、不参与主线模拟。
+- **类型/命名空间与哈希角色（R0 v0.4 候选）**：领域类型 `ArenaPack`/`ArenaScenario`/`RulesetDef`/`LevelDef`/`Arena IR` 留 `wb_arena` 内（若需进 `wb_api` 如 `ArenaObservation`/`ArenaReplayHeader` 按“只做加法”登记 `TYPE-xx`）；独立容器 `.wbarena`/`replay.json`/`trace.jsonl` 与独立存档命名空间，**不占主线 0–22 段号、不入主线 `world_hash`/`data_hash`、不写主线存档**；动作枚举映射 `IntentKind` 9 白名单子集，不改 `wb_api` 白名单；**3 个新哈希角色**：竞技场规则包（`arena_ruleset`）、竞技场脚本包（`arena_pack`）、竞技场回放（`arena_replay`），复用 `wb_core::blake3`（M-14 单源）；确定性复用 `wb_core` rng/`derive_seed(arena_seed, ARENA, …)`，不引入新随机源、不做浮点博弈（计数式裁决）。
+- **P2 与驳回项**：P1 最小观战 + P2 场地、本地 ELO/幽灵/本地锦标赛、8–10 关；社区数据包（规则包/脚本包）走闭集校验 + `content_hash` + 沙箱，**新下载默认禁用、试跑后允许**；本地 ELO/观战/离线解说为本地派生文件（不入档、不入 `world_hash`）；**在线赛季/云排行驳回**（随联机能力另行评估）。
+- **测试与巡检**：提议测试族 `R-26` / 用例 `AR-T01…`（IR 编译/双实例一致/回放一致/预算中止/恶意包/ELO 公式/关卡金样；全部未排期，V2 门控后另计）；每次架构巡检 A 线在 V2 前复查竞技场是否被误带入主线 `wb_sim`/`wb_world`（P0 即冻结）；见 `ARCH_HEALTH_PATROL.md` §1 注。
 
 ---
 
@@ -1348,6 +1363,7 @@ fn build_datapack(base, enabled: &[ModId]) -> Result<DataPack, ModError>:
 | prototype/script-bench（EV-P25…EV-P28）、prototype/content-schema（EV-P29…EV-P32） | 脚本 VM 离线评估（§4.5）；内容加载规模参照（§8.6）——均 `【代码事实】` + `[原型未迁移]`；`evidence-ledger.md` v1.2 已分配 EV-P17…EV-P35 | 原型实测·开发机 | `synthesis/blueprint/prototype-results.md` §script-bench/§content-schema；`prototype/script-bench/results/summary.txt`；`probe.txt`；`evidence-ledger.md` v1.2 §7.2 |
 | `evidence-ledger.md` v1.2；`synthesis/qa/r2-early-review-wave34.md` | EV-P17…P35 已分配（script-bench EV-P25…EV-P28、content-schema EV-P29…EV-P32）；R2 早期审校 V-19/V-20/V-29/V-30、X-28/X-33/X-35、N-17/N-20/N-21/N-23 已在本版修订；O-23-08/11/16/17 已关闭 | 裁决/审校 | `evidence-ledger.md` v1.2 §7.2；`synthesis/qa/r2-early-review-wave34.md:33-92` |
 | ext-research-civ-evolution-sim | 文明演进延伸调研（CE-07/25/28；§7.4）：新增 `realm.ron`/`tech.ron`/`tax.ron`/`faith.ron` 等数据表全部走 23 现有 overlay/`ModPin`/`content_hash`，不另造第二套 Mod；联机文明层事件（战争/条约/继承）走命令日志与固定顺序，禁随机打乱回合序（Clashvergence `random.shuffle(turn_order)` 为反例）；确定性思路（每回合摘要/split 续跑）与 lockstep 对齐；不采纳 LLM 生成规则/事件判定、`world_hash` 写叙事、外部 DB 作权威 `[待验证]` | 扩展调研（6 仓只读，`[待验证]`） | `synthesis/blueprint/ext-research-civ-evolution-sim.md:434-455`；§7.4 `synthesis/blueprint/ext-research-civ-evolution-sim.md:518-522` |
+| `synthesis/ideas/I-09-arena-programming/verdict.md`（2026-12-17） | 可编程竞技场：**不进 V1 主线**；采纳 P0 离线 spike（A-lite+B，共享 Arena IR，不建 crate/不排主线）；P1 五道门控通过后才进入 V2 候选（独立 `wb_arena` 只读 `wb_api`，不建 `wb_script`/不启用 `SCRIPT`）；3 个新哈希角色（规则包/脚本包/回放）进 R0 v0.4 候选；C wasm 延后；D 仅离线解说 P2；在线/赛季/云排行驳回 | IDEAS LAB 裁决（V2 候选·门控未过不启动） | `synthesis/ideas/I-09-arena-programming/verdict.md` L10–L24；§4.7；`CONTRACTS-R0.md` §8.3 |
 
 ---
 
