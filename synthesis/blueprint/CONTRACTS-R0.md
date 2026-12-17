@@ -1021,6 +1021,16 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `V04-16` | 竞技场内容包默认禁用/共享包治理：社区规则包/脚本包走闭集校验 + `content_hash` + 沙箱，新下载默认禁用、试跑后允许；P2 本地 ELO/关卡（8–10 关）/观战与离线解说（D-lite）为本地派生文件（不入档、不入 `world_hash`）；在线赛季/云排行/在线代理玩家**驳回** | I-09 verdict（社区数据包/P2 本地/驳回项） | `wb_data` schema（注记类，非四表）；23 §4.7；`GAME_DEV_REQUIREMENTS.md` F-192…F-196 | **V2 候选·门控未过不启动**（注记类；P2） |
 
 **V04-ARENA 候选计数**：6 条（`V04-11…V04-16`），均“**V2 候选·门控未过不启动**”；与 §8 `V04-01…V04-10`、§8.1 `V04-CE-01…V04-CE-08`、§8.2 `V04-R1…V04-R9` 独立编号、不改变其计数；**不修改 v0.3.2 版本号与四表已冻结行号/数值**。
+
+### 8.4 ONB/FHE 首小时验收条目（验收条目类候选；`apply-fhe-backfill` 回填，不改契约类型，不改变版本号）
+
+> 来源：`synthesis/blueprint/FHE_ONBOARDING_SPEC.md` v1.0（§0.0 主进程口径 4 项已裁，MVP 优先；§4 验收）与 `CONTENT_ONBOARDING_TUTORIAL.md` v1.0（§9）。**性质**：验收条目登记候选，**只登记已有验收族落点与 V0 子集，不新增字段/类型/存档段/预算行/SystemId，不修改 §1–§7 已冻结内容与 v0.3.2 版本号**；待主进程批准后随 v0.4 索引入册。
+
+| 候选编号 | 验收条目增量（R0 v0.4 候选） | 来源 | 落点（未冻结） | 门控 / 备注 |
+|---|---|---|---|---|
+| `V04-ONB-01` | 登记首小时验收族 `FHE-T01…FHE-T20`（`FHE_ONBOARDING_SPEC.md` §4 定义）与 `ONB-T01…ONB-T22`（`CONTENT_ONBOARDING_TUTORIAL.md` §9 定义）为 14 §1.3 / 26 §2.2 并行登记族，不重号、不互相替代；V0/M9 验收子集以 `V0_PLAYABLE_SLICE.md` §6.2 #8 为第一权威 = `FHE-T01/T02/T03/T04/T05/T07/T08/T09/T10/T11/T12/T15/T16`（`FHE-T04`=`ONB-T01`、`FHE-T05`=`ONB-T22`、`FHE-T16`=`ONB-T18`）；`FHE-T06/T13/T14/T17/T18/T19/T20` 与完整 12 步 `ONB-01…12`、50 条帮助、无障碍全套标 `[V1]`；全部 `[未运行]` | `FHE_ONBOARDING_SPEC.md` §0.0/§4/§6；`apply-fhe-backfill` | 14 §1.3、26 §1.4/§2.1/§2.2/§3.4/§9、16 M9/V0b、01 §8.2/§11.3、27 §1.3.10 | 候选·注记类（验收条目）；不改 `GATE-01…15` 编号；V0 口径另见主进程 4 项裁决（toast 同屏 3 条、首条编年史 600 tick 游戏时间、「3 次点击」单一口径 A、V0 最少提示与键位） |
+
+**V04-ONB 候选计数**：1 条（`V04-ONB-01`，验收条目类候选）；与 §8 `V04-01…V04-10`、§8.1 `V04-CE-01…V04-CE-08`、§8.2 `V04-R1…V04-R9`、§8.3 `V04-11…V04-16` 独立编号、不改变其计数；**不修改 v0.3.2 版本号与四表已冻结行号/数值**。
 ---
 
 > **完**。本文件 **v0.3.2（2026-12-18）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`、`r0-v03-changes.md`、`r0-v031-changes.md` 与 `r0-v032-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。
