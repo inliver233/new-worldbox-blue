@@ -87,3 +87,11 @@
 - **M-04 第 20 章内容数据裁决（bestiary 上报）**：Q-20-1 规则原子以 `wb_data::dsl::atoms` 为单一真源；Q-20-2 新增 45 条物种的 T0/T1 美术归属按 ART-P T0 40 种预算裁剪；Q-20-3 `evolve_from` 权威文件定为 `assets/species/_lineage.ron`，与 `SpeciesPrototype.evolve_from` 双向校验。
 - **M-05 脚本/WASM 口径（I-01 细节补充，不改 verdict B）**：蓝图主线仍是数据 DSL（不建 `wb_script`；脚本化 mod 运行时 deferred）；若 P3 可选 WASM mod 运行时启用：**wasmi 为确定性默认后端，wasmtime 仅离线/竞技场加速**；Rhai 仅点缀（≤~20 次/tick）；脚本子预算 0.4 ms 仅作 P3 条件性预留，不进 13/23 主线预算。
 - **M-06 AI 素材与工具（ext-aiart 采纳）**：25 章采纳 `tools/artgen`（幂等 job+内容哈希+check_cost 预算门+catalog lint+raw/approved 分离）与 `tools/artqa`（色数/网格/alpha 二值/四边透明/接缝比/帧间调色板漂移/脚线循环/唯一性，硬/警分级），AP-13…AP-18；AI 仅草稿/变体/图标/非 T0 基础帧，总 AI 像素 ≤30%、T0 关键轮廓 0% AI；合规登记（人类修改/Steam 申报/中国《标识办法》2025-09-01）。pixelfx 采纳 PF-01…PF-24：显示时钟+派生 RNG、`FxAct` 仅表现层（hit-stop 不冻结 10 Hz tick）、`fx_check` 9 门禁、全屏天气/核爆大表不入库（走 WGSL/小 one-shot 烘焙）。
+
+## 10. 主进程裁决 · 内容数据第二批（M-07，2026-12-18 初；来源：content-buildings 上报 / content-data 交叉核对）
+
+- **M-07-1 16 Good 口径**：`GoodMap` 槽位固定 16 个核心商品（D-05 不变），**不含 `Potion`**；药水/消耗品走 ext 槽（内容侧已用 8 个扩展槽解决）并在 08/09 章 R2 统一表述；`butcher.tool_req="knife"` 映射到 `flint_knife` 工具 id。
+- **M-07-2 科技研读节奏**：草案 08 `learn_tick` 逐 tick 累加会使 20 点科技数刻完成——改为 **40 tick 周期结算**（与账期月/经济周期一致），08 章 R2 修订。
+- **M-07-3 战利品与稀有掉落**：27 条战利品与 `drops.rare` 1:1 对应，**默认不进 `Luxury` 槽**。
+- **M-07-4 平衡锚**：1 农夫 ≈ 养 5–6 人，与「成人 5–6 营养单位/年」一致，作为 T0 经济与人口平衡基准锚点。
+- **M-07-5 内容规模落盘**：物品 271（244 主表+27 战利品，21 类目，16 Good 全覆盖）、建筑 105（11 类目）、配方 87（6 条生产链）、科技 55（E0–E6：7/9/8/10/8/7/6，13 文化变体）、职业 52（JobKind 28 桶、43 技能）、T0 价表 24 商品 + T1 参数；`synthesis/blueprint/data/items_buildings_tech.sample.ron` 71 条。

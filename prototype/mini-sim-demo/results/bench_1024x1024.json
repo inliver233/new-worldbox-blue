@@ -1,30 +1,30 @@
 {
   "size": 1024, "width": 1024, "height": 1024, "entities_target": 512, "seed": 135, "warmup_ticks": 150, "measured_ticks": 850, "trials": 3,
   "host": "CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=14 | logical=20 | RAM_GiB=15.8 | OS=Microsoft Windows 11 Home China 10.0.26100", "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)", "profile": "release(opt-level=3, lto=thin, codegen-units=1)",
-  "generation": {"worldgen_only_ms": 169.285, "chunks": 256, "hot_bytes": 16777216, "land_cells": 848963, "water_cells": 199613, "fresh_cells": 4223, "water_chunks": 9, "land_fraction": 0.8096},
+  "generation": {"worldgen_only_ms": 144.899, "chunks": 256, "hot_bytes": 16777216, "land_cells": 848963, "water_cells": 199613, "fresh_cells": 4223, "water_chunks": 9, "land_fraction": 0.8096},
   "summary": {
-    "tick_ms": {"median_ms_median_of_trials": 0.4108, "p95_ms_median_of_trials": 0.6666, "p99_ms_median_of_trials": 17.2655, "non_hash_p95_ms": 0.6469, "hash_tick_avg_ms": 17.6370, "hash_tick_max_ms": 20.9494, "hash_ticks_per_trial": 17},
-    "stage_avg_ms": {"input_cmd": 0.0001, "perception": 0.2444, "ai": 0.0228, "job_move": 0.0213, "path": 0.0468, "world_ca": 0.1053, "climate_eco": 0.0051, "stats_hash": 0.3446},
-    "stage_p95_ms": {"input_cmd": 0.0002, "perception": 0.3333, "ai": 0.0322, "job_move": 0.0386, "path": 0.0812, "world_ca": 0.1958, "climate_eco": 0.0073, "stats_hash": 0.0016},
+    "tick_ms": {"median_ms_median_of_trials": 0.3515, "p95_ms_median_of_trials": 0.4723, "p99_ms_median_of_trials": 16.4862, "non_hash_p95_ms": 0.4389, "hash_tick_avg_ms": 16.6375, "hash_tick_max_ms": 18.1380, "hash_ticks_per_trial": 17},
+    "stage_avg_ms": {"input_cmd": 0.0000, "perception": 0.2000, "ai": 0.0185, "job_move": 0.0139, "path": 0.0354, "world_ca": 0.0831, "climate_eco": 0.0043, "stats_hash": 0.3260},
+    "stage_p95_ms": {"input_cmd": 0.0001, "perception": 0.2273, "ai": 0.0211, "job_move": 0.0193, "path": 0.0623, "world_ca": 0.1407, "climate_eco": 0.0055, "stats_hash": 0.0008},
     "stage_contract_budget_ms_1024": {"input_cmd": 0.05, "perception": 0.75, "ai": 0.30, "job_move": 0.65, "path": 0.70, "world_ca": 0.30, "climate_eco": 0.35, "stats_hash": 0.15},
-    "stage_avg_over_contract_budget": {"input_cmd": 0.0015, "perception": 0.3258, "ai": 0.0760, "job_move": 0.0328, "path": 0.0668, "world_ca": 0.3510, "climate_eco": 0.0145, "stats_hash": 2.2976},
-    "step_gate": {"p95_gate_ms": 4.0, "p99_gate_ms": 8.0, "p95_pass": true, "p99_pass": false, "p95_margin_ms": 3.3334, "p99_margin_ms": -9.2655, "note": "p99 可能由每 50 tick 的全图 FNV-1a StateHash 决定；见 README 契约问题"},
-    "activity": {"active_chunks_avg": 24.47, "active_chunks_max": 35, "burns_max": 0, "path_pending_max": 0, "alive_final": 639, "pop_deer": 408, "pop_wolf": 72, "pop_human": 159, "births_total": 299, "deaths_total": 172, "jobs_posted": 42, "jobs_completed": 58, "path_enqueued": 17678, "path_expansions": 322546},
+    "stage_avg_over_contract_budget": {"input_cmd": 0.0007, "perception": 0.2667, "ai": 0.0617, "job_move": 0.0213, "path": 0.0505, "world_ca": 0.2772, "climate_eco": 0.0122, "stats_hash": 2.1732},
+    "step_gate": {"p95_gate_ms": 4.0, "p99_gate_ms": 8.0, "p95_pass": true, "p99_pass": false, "p95_margin_ms": 3.5277, "p99_margin_ms": -8.4862, "note": "p99 可能由每 50 tick 的全图 FNV-1a StateHash 决定；见 README 契约问题"},
+    "activity": {"active_chunks_avg": 24.53, "active_chunks_max": 35, "burns_max": 4, "path_pending_max": 0, "alive_final": 639, "pop_deer": 408, "pop_wolf": 72, "pop_human": 159, "births_total": 299, "deaths_total": 172, "jobs_posted": 42, "jobs_completed": 58, "path_enqueued": 17678, "path_expansions": 322546},
     "memory_estimate": {
     "hot_layer_bytes": 16777216, "chunk_meta_bytes": 39936, "warm_eco_bytes": 90112, "burns_bytes": 0, "entities_bytes": 109198, "spatial_csr_bytes": 135172, "astar_scratch_bytes": 12582912, "occ_bytes": 4194304, "path_queue_bytes": 8192, "jobs_bytes": 3584, "settlements_bytes": 192, "active_meta_bytes": 2692, "hash_log_bytes": 512,
     "total_bytes": 33944022, "total_mib": 32.372
   },
-    "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26456.1, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}}
+    "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26460.2, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}}
   },
   "trial_results": [
     {
-      "trial": 1, "init_ms": 168.021,
-      "tick_ms": {"median": 0.3856, "p95": 0.5863, "p99": 17.1102, "min": 0.2621, "max": 17.8260, "mean": 0.7301, "non_hash_p95": 0.5607, "hash_ticks": 17, "hash_tick_avg": 17.0628, "hash_tick_max": 17.8260},
-      "stage_avg_ms": {"input_cmd": 0.0000, "perception": 0.2190, "ai": 0.0208, "job_move": 0.0171, "path": 0.0408, "world_ca": 0.0935, "climate_eco": 0.0046, "stats_hash": 0.3341},
-      "stage_p95_ms": {"input_cmd": 0.0001, "perception": 0.3037, "ai": 0.0285, "job_move": 0.0327, "path": 0.0715, "world_ca": 0.1641, "climate_eco": 0.0065, "stats_hash": 0.0013},
-      "activity": {"active_chunks_avg": 24.47, "active_chunks_max": 35, "burns_max": 0, "path_pending_max": 0, "alive_final": 639, "hash_entries": 17},
+      "trial": 1, "init_ms": 165.177,
+      "tick_ms": {"median": 0.3515, "p95": 0.4723, "p99": 16.5379, "min": 0.2553, "max": 18.1303, "mean": 0.6817, "non_hash_p95": 0.4496, "hash_ticks": 17, "hash_tick_avg": 16.6375, "hash_tick_max": 18.1303},
+      "stage_avg_ms": {"input_cmd": 0.0000, "perception": 0.2000, "ai": 0.0186, "job_move": 0.0139, "path": 0.0358, "world_ca": 0.0831, "climate_eco": 0.0043, "stats_hash": 0.3260},
+      "stage_p95_ms": {"input_cmd": 0.0001, "perception": 0.2273, "ai": 0.0214, "job_move": 0.0191, "path": 0.0623, "world_ca": 0.1427, "climate_eco": 0.0055, "stats_hash": 0.0008},
+      "activity": {"active_chunks_avg": 24.53, "active_chunks_max": 35, "burns_max": 4, "path_pending_max": 0, "alive_final": 639, "hash_entries": 17},
       "final": {"pop_deer": 408, "pop_wolf": 72, "pop_human": 159, "births_total": 299, "deaths_total": 172, "jobs_posted": 42, "jobs_completed": 58, "path_enqueued": 17678, "path_expansions": 322546},
-      "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26456.1, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}},
+      "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26460.2, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}},
       "memory_estimate": {
     "hot_layer_bytes": 16777216, "chunk_meta_bytes": 39936, "warm_eco_bytes": 90112, "burns_bytes": 0, "entities_bytes": 109198, "spatial_csr_bytes": 135172, "astar_scratch_bytes": 12582912, "occ_bytes": 4194304, "path_queue_bytes": 8192, "jobs_bytes": 3584, "settlements_bytes": 192, "active_meta_bytes": 2692, "hash_log_bytes": 512,
     "total_bytes": 33944022, "total_mib": 32.372
@@ -32,13 +32,13 @@
     }
 ,
     {
-      "trial": 2, "init_ms": 181.946,
-      "tick_ms": {"median": 0.4108, "p95": 0.6666, "p99": 17.2655, "min": 0.2785, "max": 20.9494, "mean": 0.7920, "non_hash_p95": 0.6469, "hash_ticks": 17, "hash_tick_avg": 17.6370, "hash_tick_max": 20.9494},
-      "stage_avg_ms": {"input_cmd": 0.0003, "perception": 0.2457, "ai": 0.0228, "job_move": 0.0213, "path": 0.0468, "world_ca": 0.1053, "climate_eco": 0.0051, "stats_hash": 0.3446},
-      "stage_p95_ms": {"input_cmd": 0.0002, "perception": 0.3333, "ai": 0.0338, "job_move": 0.0386, "path": 0.0812, "world_ca": 0.1967, "climate_eco": 0.0073, "stats_hash": 0.0016},
-      "activity": {"active_chunks_avg": 24.47, "active_chunks_max": 35, "burns_max": 0, "path_pending_max": 0, "alive_final": 639, "hash_entries": 17},
+      "trial": 2, "init_ms": 161.163,
+      "tick_ms": {"median": 0.3468, "p95": 0.4536, "p99": 16.2859, "min": 0.2436, "max": 17.5108, "mean": 0.6727, "non_hash_p95": 0.4386, "hash_ticks": 17, "hash_tick_avg": 16.5309, "hash_tick_max": 17.5108},
+      "stage_avg_ms": {"input_cmd": 0.0000, "perception": 0.1965, "ai": 0.0182, "job_move": 0.0134, "path": 0.0351, "world_ca": 0.0811, "climate_eco": 0.0042, "stats_hash": 0.3242},
+      "stage_p95_ms": {"input_cmd": 0.0001, "perception": 0.2194, "ai": 0.0210, "job_move": 0.0193, "path": 0.0646, "world_ca": 0.1367, "climate_eco": 0.0054, "stats_hash": 0.0007},
+      "activity": {"active_chunks_avg": 24.53, "active_chunks_max": 35, "burns_max": 4, "path_pending_max": 0, "alive_final": 639, "hash_entries": 17},
       "final": {"pop_deer": 408, "pop_wolf": 72, "pop_human": 159, "births_total": 299, "deaths_total": 172, "jobs_posted": 42, "jobs_completed": 58, "path_enqueued": 17678, "path_expansions": 322546},
-      "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26456.1, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}},
+      "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26460.2, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}},
       "memory_estimate": {
     "hot_layer_bytes": 16777216, "chunk_meta_bytes": 39936, "warm_eco_bytes": 90112, "burns_bytes": 0, "entities_bytes": 109198, "spatial_csr_bytes": 135172, "astar_scratch_bytes": 12582912, "occ_bytes": 4194304, "path_queue_bytes": 8192, "jobs_bytes": 3584, "settlements_bytes": 192, "active_meta_bytes": 2692, "hash_log_bytes": 512,
     "total_bytes": 33944022, "total_mib": 32.372
@@ -46,13 +46,13 @@
     }
 ,
     {
-      "trial": 3, "init_ms": 195.529,
-      "tick_ms": {"median": 0.4254, "p95": 0.6847, "p99": 17.6080, "min": 0.2878, "max": 19.0971, "mean": 0.7981, "non_hash_p95": 0.6636, "hash_ticks": 17, "hash_tick_avg": 17.7321, "hash_tick_max": 19.0971},
-      "stage_avg_ms": {"input_cmd": 0.0001, "perception": 0.2444, "ai": 0.0231, "job_move": 0.0229, "path": 0.0482, "world_ca": 0.1081, "climate_eco": 0.0052, "stats_hash": 0.3462},
-      "stage_p95_ms": {"input_cmd": 0.0002, "perception": 0.3364, "ai": 0.0322, "job_move": 0.0405, "path": 0.0934, "world_ca": 0.1958, "climate_eco": 0.0075, "stats_hash": 0.0016},
-      "activity": {"active_chunks_avg": 24.47, "active_chunks_max": 35, "burns_max": 0, "path_pending_max": 0, "alive_final": 639, "hash_entries": 17},
+      "trial": 3, "init_ms": 165.311,
+      "tick_ms": {"median": 0.3542, "p95": 0.4743, "p99": 16.4862, "min": 0.2521, "max": 18.1380, "mean": 0.6862, "non_hash_p95": 0.4389, "hash_ticks": 17, "hash_tick_avg": 16.6773, "hash_tick_max": 18.1380},
+      "stage_avg_ms": {"input_cmd": 0.0000, "perception": 0.2033, "ai": 0.0185, "job_move": 0.0141, "path": 0.0354, "world_ca": 0.0838, "climate_eco": 0.0043, "stats_hash": 0.3268},
+      "stage_p95_ms": {"input_cmd": 0.0001, "perception": 0.2295, "ai": 0.0211, "job_move": 0.0200, "path": 0.0618, "world_ca": 0.1407, "climate_eco": 0.0056, "stats_hash": 0.0008},
+      "activity": {"active_chunks_avg": 24.53, "active_chunks_max": 35, "burns_max": 4, "path_pending_max": 0, "alive_final": 639, "hash_entries": 17},
       "final": {"pop_deer": 408, "pop_wolf": 72, "pop_human": 159, "births_total": 299, "deaths_total": 172, "jobs_posted": 42, "jobs_completed": 58, "path_enqueued": 17678, "path_expansions": 322546},
-      "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26456.1, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}},
+      "budgets": {"input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0}, "perception": {"limit": 2048, "avg_used": 245.2, "max_used": 274, "exhausted_ticks": 0}, "ai": {"limit": 8192, "avg_used": 872.0, "max_used": 925, "exhausted_ticks": 0}, "job_move": {"limit": 4096, "avg_used": 627.1, "max_used": 652, "exhausted_ticks": 0}, "path": {"limit": 4096, "avg_used": 362.0, "max_used": 2093, "exhausted_ticks": 0}, "world_ca": {"limit": 262144, "avg_used": 26460.2, "max_used": 45056, "exhausted_ticks": 0}, "climate_eco": {"limit": 8192, "avg_used": 159.2, "max_used": 223, "exhausted_ticks": 0}, "stats_hash": {"limit": 8192, "avg_used": 627.3, "max_used": 652, "exhausted_ticks": 0}},
       "memory_estimate": {
     "hot_layer_bytes": 16777216, "chunk_meta_bytes": 39936, "warm_eco_bytes": 90112, "burns_bytes": 0, "entities_bytes": 109198, "spatial_csr_bytes": 135172, "astar_scratch_bytes": 12582912, "occ_bytes": 4194304, "path_queue_bytes": 8192, "jobs_bytes": 3584, "settlements_bytes": 192, "active_meta_bytes": 2692, "hash_log_bytes": 512,
     "total_bytes": 33944022, "total_mib": 32.372

@@ -29,9 +29,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use metrics::{hash_hex, run_scenario, serialize_hashseq, write_hashseq_file};
-use rng::WorldSeed;
-use schedule::{Stage, STAGE_COUNT};
-use world::World;
+use schedule::Stage;
 
 const DEFAULT_RESULTS_DIR: &str = "results";
 
@@ -349,5 +347,4 @@ fn main() {
         eprintln!("错误: {e}");
         std::process::exit(1);
     }
-    let _ = (WorldSeed(0), World::generate as fn(WorldSeed, usize, usize) -> (World, world::GenStats), STAGE_COUNT);
 }

@@ -1,8 +1,8 @@
 # 第 02 册：底层世界：网格、元胞物理、地形、水文与气候
 
-> 分册定位：把「种子 → 网格 → 地形/水文/气候/群系 → 运行期慢演化 → 元素覆盖层物理 → 表现边界」这条底层链路写成可开工的教材。主要来源：专题 01/02/03/18/19（含 01 附录），蓝图研究 `research-worldgen-climate-gridphysics.md`、`art-baseline-research.md`、`research-weather-disaster-powers.md`、`ext-research-sim-foundations.md`，实测 `PERF_BUDGET.md` v1.0（EV-P01…P16）与上游 `prototype-results.md`，草案 03/04/13（只读）。全部裁决与 `CONFLICT_ADJUDICATION.md` 的 A-01…A-03、D-01/D-02/D-07/D-08/D-10 及 `SHARED_CONTEXT.md` §5–§8 保持一致。
+> 分册定位：把「种子 → 网格 → 地形/水文/气候/群系 → 运行期慢演化 → 元素覆盖层物理 → 表现边界」这条底层链路写成可开工的教材。主要来源：专题 01/02/03/18/19（含 01 附录），蓝图研究 `research-worldgen-climate-gridphysics.md`、`art-baseline-research.md`、`research-weather-disaster-powers.md`、`ext-research-sim-foundations.md`，实测 `PERF_BUDGET.md` v1.0（EV-P01…P16）与上游 `prototype-results.md`，草案 03/04/13（只读），契约 `CONTRACTS-R0.md` v0.2（19:11 终稿，本册字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；`DECISIONS-BASELINE.md` §4 仅索引）。全部裁决与 `CONFLICT_ADJUDICATION.md` 的 A-01…A-03、D-01/D-02/D-07/D-08/D-10、§F 及 `SHARED_CONTEXT.md` §5–§8 保持一致。
 >
-> 状态戳约定：前作数字用六档强制戳（`【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`，DR-04）；原型数字按 `synthesis/blueprint/PERF_BUDGET.md` v1.0 统一写 `【原型实测·开发机】` 并带 EV-P 编号（EV-P01…EV-P16；上游原始数据见 `prototype-results.md`；六档前作戳不适用于本项目原型）；未实测的预算写 `[推断]`/`[待实测]`。锚点格式统一为 `project_id:path:line`。
+> 引用与状态戳约定：契约引用统一写 `〔R0:C-0x/…〕` 行号格式（`〔R0:C-01/H-03〕`）；前作数字用六档强制戳（`【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`，DR-04）；原型数字按 `synthesis/blueprint/PERF_BUDGET.md` v1.0 统一写 `【原型实测·开发机】` 并带 EV-P 编号（EV-P01…EV-P16；上游原始数据见 `prototype-results.md`；六档前作戳不适用于本项目原型）；未实测的预算写 `[推断]`/`[待实测]`（如 GAP-P15）。锚点格式统一为 `project_id:path:line`。
 
 ## 本册导读
 
@@ -50,55 +50,64 @@
 | 生成版本 | `gen_version: u32` + 冻结子种子槽表（32 槽，16 已用；`StageSeeds[slot] = derive_seed(world_seed, WORLDGEN, slot, Tick(0), GEN_STAGE_SALT)`） | 〔R0:C-02/SYS-0001、HASH-01〕；`26-worldengine:worldengine/generation.py:218-233` |
 | 对照种子 | 135 / 136 / 3271（1024²），仅复现命名，不作验收阈值 | DR-05 |
 
-### 1.2 分层字段注册表：16 B 热层 + 暖层 + 冷层 + 派生
+### 1.2 分层字段注册表：16 B 热层 + 暖层 + 冷层 + 派生（唯一权威：〔R0:C-01〕）
 
-**总则（A-01/D-01 细化）**：每格常驻、参与裁决、入档且入 `world_hash` 的“热层”固定 16 B；其余字段按“稀疏/可重算/粗格”分入暖层、冷层或派生缓存。`Chunk` 的每格字段只在 `wb_world::chunk` 定义一次，其他 crate/文档只引用；任何新增字段先改 `FieldDef` 注册表并通过 CI 的 `size_of` 断言。
+**总则（〔R0:C-01/K-01…K-07、INV-01…08〕）**：每格常驻、参与裁决、入档且入 `world_hash` 的“热层” `TerrainBase` 固定 16 B（`C-01/K-04`）；其余字段按“稀疏/可重算/粗格”分入暖层 `C-01/W-*`、冷层/派生层 `C-01/D-*`。热层字段只在 `wb_world::chunk` 定义一次（`C-01/K-05`），其他 crate/章只引用本表行号；`CONTRACTS-R0.md` v0.2 是字段/偏移/位域的唯一权威，`DECISIONS-BASELINE.md` §4 仅为索引。任何新增每格字段先改 R0 C-01 并走契约变更流程（§5.3），不得在本册另起偏移。
 
-**热层 `TerrainBase`（16 B/格）**——行视图按对齐重排（`owner u32` 在前、`elev i16` 次之，其余 10 个 `u8`），使 `#[repr(C)]` 恰好 16 B 无填充：
+**热层 `TerrainBase`（16 B/格，零填充、自然对齐，v0.2 唯一偏移）**——`biome` 在偏移 0、`owner u32` 在偏移 12–15；`#[repr(C)]` 恰好 16 B、无隐式 padding（`size_of == 16`、`align_of == 4`、`offset_of!` 断言见 `C-01/INV-01`）：
 
-| 偏移 | 字段 | 类型 | 字节 | 语义 | 裁决要点 |
-|---:|---|---|---:|---|---|
-| 0–3 | `owner` | `u32` | 4 | 领土 `RealmId`（0 无主，实际控制；行政边界另层稀疏） | 08 只读；不缩 `u16` |
-| 4–5 | `elev` | `i16` | 2 | 床面高程（dm，海平面 0） | 08/09/10 只读 |
-| 6 | `biome` | `u8` | 1 | `BiomeId`（生成期单标签） | §6.1 |
-| 7 | `water` | `u8` | 1 | 基准水深（dm，0 为陆）；**水的唯一权威** | 元素层经桥接加/减，不另起水 CA |
-| 8 | `moist` | `u8` | 1 | 权威湿度 0–255（含雨影最终值） | 不含 `base_moist` 双重计湿 |
-| 9 | `temp` | `i8` | 1 | **基准温度**（℃，不含季节/局部热源） | 季节与热源只经 `temp_at()` 查询 |
-| 10 | `veg` | `u8` | 1 | 植被量 0–255 | 火/生态/渲染共用 |
-| 11 | `tree` | `u8` | 1 | 树高（米） | 砍伐/遮挡/燃料 |
-| 12 | `state` | `u8` | 1 | 位 1:0 火（0 无/1 燃烧/2 焦土/3 保留）；位 3:2 冰（0 无/1 薄/2 厚/3 保留）；位 7:4 见 §11 开放项 1 | **火/冰唯一权威**（A-01）；草稿 03 的 `rsv` 转正为 `state` |
-| 13 | `flags` | `u8` | 1 | bit0 `FRESH`、bit1 `BRACKISH`、bit2 `SNOW`、bit3 `BRIDGE`、bit4 预留（码头/农田）、bit5 `ROAD`、bit6 `LAKE_OUTLET`、bit7 预留（盐碱/污染） | 移除旧 ICE(bit2)/FIRE(bit4) 位，改由 `state` 单一写入 |
-| 14 | `flow_dir` | `u8` | 1 | 高 3 位下游方向 0–7；低 5 位 `min(31, ilog2(flux))`；**`level=0` 即无下游、方向位清零** | 禁止“8=无下游”（`8<<5=256` 溢出为 0=东向） |
-| 15 | `resource` | `u8` | 1 | 高 4 位矿种、低 4 位丰度 | **口径补全**：A-01/D-01 的文字枚举行了 11 个字段（1+2+1×9=15 B），16 B 必须含草稿 03 十二字段中的 `resource`；本册按 16 B 含 `resource` 记账（见 §11 开放项 6） |
+| R0 行 | 偏移 | 字段 | 类型 | 字节 | 语义（权威口径） | 唯一权威写入者 / 读出者 |
+|---|---|---:|---|---:|---|---|
+| `C-01/H-01` | 0 | `biome` | `u8` | 1 | `BiomeId`（0–25；生成/编辑后必须有效） | worldgen/rehydro、`WorldMap::edit`；渲染/生态/寻路 |
+| `C-01/H-02` | 1 | `resource` | `u8` | 1 | 高 4 位资源码（0=None,1=Ore,2=Coal,3=Gem,4=Oil,5=Fish,6=Clay,7=Stone,8=Gravel,9=Peat,10=WildCrop,11–15 预留；见 `H-02A`）、低 4 位丰度 0–15 等级 | worldgen、`edit`（开采/消耗）；AI/Job、结算 |
+| `C-01/H-03` | 2–3 | `elev` | `i16` | 2 | 床面高程，分米，海平面＝0（−32768..32767 dm） | worldgen/rehydro、`edit`；渲染/水文/气候/寻路 |
+| `C-01/H-04` | 4 | `water` | `u8` | 1 | 基准水深（dm，0＝陆；>0 为水体，淡水靠 `flags.FRESH`）；**水的唯一权威** | worldgen/rehydro、`edit`（漫水/抽水/填海）；元素层经桥接加/减 |
+| `C-01/H-05` | 5 | `moist` | `u8` | 1 | 权威湿度 0–255；不存季节瞬态 | worldgen、`climate`/`WEATHER`（只改此字段）；生态/火险/农业 |
+| `C-01/H-06` | 6 | `temp` | `i8` | 1 | **基准温度** °C（不含季节摆动/局部热源）；运行时有效温度＝`ClimateGrid` 季节项＋`lapse`＋局部项，不写回此字段 | worldgen（唯一基准）；运行期只读 |
+| `C-01/H-07` | 7 | `veg` | `u8` | 1 | 植被量/草被 0–255（非树植被） | worldgen、`ecology`/`edit`；火燃料/放牧/渲染 |
+| `C-01/H-08` | 8 | `tree` | `u8` | 1 | 树高（米，0＝无树，上限 255） | worldgen、`ecology`/`edit`；渲染/伐木/火 |
+| `C-01/H-09` | 9 | `flags` | `u8` | 1 | 位域 `C-01/FLAG-00…07`：bit0 `FRESH`、bit1 `BRACKISH`、bit2 `SNOW`、bit3 `BRIDGE`、bit4 `SPARE4`（未分配前必须 0）、bit5 `ROAD`、bit6 `LAKE_OUTLET`、bit7 `SPARE7`（未分配前必须 0）；**不再含火/冰位** | 按位分属（worldgen/rehydro、气候、建造、编辑）；按位掩码写 |
+| `C-01/H-10` | 10 | `flow_dir` | `u8` | 1 | 高 3 位＝下游方向 0–7（`D8` 索引）；低 5 位＝河流等级 `flow_level`（0＝无下游，1–31）；**`flow_level==0` 时方向位必须为 0**；禁止 `8<<5` 编码；`river_class(flow_dir, gen_t)` 派生 `RiverClass`（`C-01/H-10A`） | worldgen/rehydro（唯一）；04/09/19、渲染调试 |
+| `C-01/H-11` | 11 | `state` | `u8` | 1 | 位 1:0 `fire`（0 无/1 燃烧/2 焦土/3 保留禁用；`STATE-01`）＋位 3:2 `ice`（0 无/1 薄/2 厚/3 保留禁用；`STATE-02`）＋位 7:4 `stage`（0 稳定；1–7 退化链深度；8–15 恢复阶段；`STATE-03`）；**火/冰唯一权威** | 按位分属：`FIRE` 写 `fire`（`state.fire==1` ⇔ `Burns` 有同格条目）、`CLIMATE` 写 `ice`、`ECOLOGY` 写 `stage`；不得整字节覆盖 |
+| `C-01/H-12` | 12–15 | `owner` | `u32` | 4 | 领土实际控制者 `RealmId`（0＝无主；不等于 `settlement_owner`） | `territory`/`edit`；渲染疆域/外交/战争/统计 |
 
-合计：4 + 2 + 10×1 = **16 B**。`1024² = 16 MiB`、`2048² = 64 MiB`，与 A-01 一致。`size_of::<CellFields>() == 16`、`FIELDS` 中 Hot 层字节和 = 16、`state`/`flags` 位不重叠，全部进 CI。
+合计：1+1+2+1+1+1+1+1+1+1+1+4 = **16 B**。`1024² = 16 MiB`、`2048² = 64 MiB`（`C-01/K-04`）。位域不变量（`C-01/§1.3`）：`state` 保留码 3 永不得写入；`flags.FRESH` 与 `BRACKISH` 不得同时为 1；`flags.SNOW` 不得用于推断冰厚；`state.fire==1` ⇔ `Burns` 含该格条目；`flow_level==0 → dir==0`。
 
 ```rust
-// wb_world::chunk —— 每格字段唯一 owner（03 章）；SoA 按列存储，行视图仅用于打包/哈希/存档
+// wb_world::chunk —— 每格字段唯一 owner（〔R0:C-01/K-05〕）；SoA 按列存储，行视图仅用于打包/哈希/存档
 pub const CHUNK: usize = 32;
 pub const CHUNK_CELLS: usize = CHUNK * CHUNK; // 1024
 
 #[repr(C)]
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub struct CellFields {          // 16 B 行视图（字段顺序为对齐重排，语义与注册表一致）
-    pub owner: u32,              // 0..3
-    pub elev: i16,               // 4..5
-    pub biome: u8, pub water: u8, pub moist: u8, pub temp: i8,
-    pub veg: u8, pub tree: u8, pub state: u8, pub flags: u8,
-    pub flow_dir: u8, pub resource: u8, // 6..15
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct TerrainBase {      // 16 B，零填充（〔R0:C-01/H-01..H-12〕唯一偏移）
+    pub biome: u8,            // offset 0
+    pub resource: u8,         // offset 1
+    pub elev: i16,            // offset 2..3 (little-endian)
+    pub water: u8,            // offset 4
+    pub moist: u8,            // offset 5
+    pub temp: i8,             // offset 6
+    pub veg: u8,              // offset 7
+    pub tree: u8,             // offset 8
+    pub flags: u8,            // offset 9
+    pub flow_dir: u8,         // offset 10
+    pub state: u8,            // offset 11
+    pub owner: u32,           // offset 12..15 (little-endian)
 }
-const _: () = assert!(core::mem::size_of::<CellFields>() == 16);
-const _: () = assert!(core::mem::align_of::<CellFields>() == 4);
+const _: () = assert!(core::mem::size_of::<TerrainBase>() == 16);
+const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
+// CI 另断言 offset_of!(TerrainBase, biome)==0, resource==1, elev==2, water==4, moist==5, temp==6,
+// veg==7, tree==8, flags==9, flow_dir==10, state==11, owner==12（〔R0:C-01/INV-01〕）
 
-pub struct ChunkHot {            // 16 KiB/块；SoA 分列，迭代按列向量化
-    pub biome: [u8; CHUNK_CELLS], pub elev: [i16; CHUNK_CELLS], pub water: [u8; CHUNK_CELLS],
-    pub moist: [u8; CHUNK_CELLS], pub temp: [i8; CHUNK_CELLS], pub veg: [u8; CHUNK_CELLS],
-    pub tree: [u8; CHUNK_CELLS], pub owner: [u32; CHUNK_CELLS], pub state: [u8; CHUNK_CELLS],
-    pub flags: [u8; CHUNK_CELLS], pub flow_dir: [u8; CHUNK_CELLS], pub resource: [u8; CHUNK_CELLS],
+pub struct ChunkHot {         // 12 个 SoA 数组；16 KiB/块（〔R0:C-01/INV-02〕）
+    pub biome: [u8; CHUNK_CELLS], pub resource: [u8; CHUNK_CELLS], pub elev: [i16; CHUNK_CELLS],
+    pub water: [u8; CHUNK_CELLS], pub moist: [u8; CHUNK_CELLS], pub temp: [i8; CHUNK_CELLS],
+    pub veg: [u8; CHUNK_CELLS], pub tree: [u8; CHUNK_CELLS], pub flags: [u8; CHUNK_CELLS],
+    pub flow_dir: [u8; CHUNK_CELLS], pub state: [u8; CHUNK_CELLS], pub owner: [u32; CHUNK_CELLS],
 }
-pub struct ChunkWarm {           // 暖层：按需分配，Option 指针每块仅 4×8 B
-    pub eco: Option<Box<EcoDynamic>>,      // 64×64 超块，2 B/格（recover u8, grazed u8）
-    pub elem: Option<Box<ElemChunk>>,      // 32×32 区块，4 B/格 + 128 B present + 128 B moved
+pub struct ChunkWarm {        // 暖层：按需分配（〔R0:C-01/W-01…W-06〕）
+    pub eco: Option<Box<EcoDynamic>>,           // 64×64 超块：grazed u8 + recover u8（+可选 aux u8，默认不分配）
+    pub elem: Option<Box<ElemChunk>>,           // 32×32 区块：kind u8 + aux u8 + temp_cx10 i16（4 B/格持久）
     pub territory: Option<Box<TerritoryChunk>>, // settlement_owner u32 + dist u8（dist 派生）
 }
 pub struct Chunk { pub hot: ChunkHot, pub warm: ChunkWarm, pub revision: u64, pub dirty: [u64; 16], pub active: bool, pub last_tick: u64 }
@@ -106,35 +115,64 @@ pub struct Chunk { pub hot: ChunkHot, pub warm: ChunkWarm, pub revision: u64, pu
 pub enum Layer { Hot, Warm, Cold, Derived }
 pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u16, pub bytes: u16,
     pub layer: Layer, pub adjudicates: bool, pub renders: bool, pub saved: bool, pub hashed: bool, pub owner: &'static str }
+// FieldDef 表只作 03/04/12/19 的派生索引，语义与偏移以 CONTRACTS-R0 v0.2 C-01 为准；不得另立第二套
 ```
 
-**暖层（按块懒分配、稀疏、可存档）**：
+**暖层（按块懒分配、稀疏、可存档，〔R0:C-01/W-01…W-06〕）**：
 
-| 层 | 粒度 | 字段 | 字节/格（分配后） | 分配条件 | 说明 |
+| R0 行 | 层/结构 | 粒度 | 字段 | 字节/格（分配后） | 分配/回收条件 | 说明 |
+|---|---|---|---|---:|---|---|
+| `C-01/W-01` | `EcoDynamic` | 64×64 超块（2×2 Chunk；`(y>>6,x>>6)` 索引） | `grazed [u8;4096]`＋`recover [u8;4096]`；**可选第 3 字节 `aux [u8;4096]`（默认不分配，启用需另立子编号）** | 2（启用 aux 后 3） | 块内任一格 `grazed>0` 或 `recover>0` 或 `aux` 非空；全零且无恢复需求时可在阶段 8 `DeferredOps` 回收 | `grazed` 采食压力 0–255、每 10 tick 衰减 1（`GRAZE`，`SYS-0062`）；`recover` 剩余季度 0–255（最大 5 年＝20 季＝2000 tick 量级，按 100 tick/季）；留种成败用初值编码（成功 `years_to_mature×4`、失败 0 走 `degrade_to`）；`aux` 未启用前必须为 0 |
+| `C-01/W-02` | `ElemChunk` | 32×32 区块（`(y>>5,x>>5)` 索引；`ELEM_BLOCK`） | 持久：`kind [u8;1024]`＋`aux [u8;1024]`＋`temp_cx10 [i16;1024]`；**瞬态**：`moved [u64;16]`＝128 B/块（每 tick 重建，不入档、不入每格预算） | 4（持久）+ 0.125（瞬态）= **4.125** | 块内任一格 `kind != 0`；消空后按 19 章生命周期回收 | 持久部分 4 KiB/块、`size_of::<ElemChunk>() == 4096`（`C-01/INV-07`）；**无 `present` 位图**（以 `kind==0` 跳过）；`temp_cx10` 是 0.1℃ 元素温度 `i16`（覆盖熔岩 1200℃ 等，不是 LUT 索引）；`aux` 为生命/朝向/颜色变体/元素私有标志，语义由 19 章元素表显式声明 |
+| `C-01/W-03` | `TerritoryChunk` | 32×32 区块（可选） | `settlement_owner: u32`（存）＋`dist: u8`（派生重算） | 5（仅聚落占用块） | 有聚落的块 | 仅 `settlement_owner` 入档；`dist` 不入档、不入哈希 |
+| `C-01/W-04` | `Burns` | 稀疏 | `BTreeMap<Cell, BurnState>`（坐标键全序） | 不按格摊销 | 仅燃烧中格 | 与 `state.fire==1` 一一对应；阶段 2 `FIRE` 写 |
+| `C-01/W-05` | `HeatSources` | 稀疏 | `BTreeMap<Cell, i16>` | 不按格摊销 | 有局部热源格 | 熔岩/火/神力；与 `ElemChunk.temp_cx10` 经 19 桥接口协同 |
+
+> 懒分配地址确定性（`C-01/W-06`）：`EcoDynamic` 由 `(y>>6,x>>6)`、`ElemChunk` 由 `(y>>5,x>>5)` 得到，世界持固定行主序的 `Vec<Option<Box<…>>>` 或等价确定性映射；**禁止**把 `HashMap` 迭代顺序带入裁决；分块回收只发生在阶段 8 `DeferredOps`，且必须在存档前落定。未分配 ≡ 全零，稀疏不改变仲裁（`C-01/INV-06`）。
+
+**冷层/派生（不入热层、不入档、不入 `world_hash`，〔R0:C-01/D-01…D-06〕）**：
+
+| R0 行 | 名称 | 形态 | 1024² 大小 | 入档 | 说明 |
 |---|---|---|---:|---|---|
-| `EcoDynamic` | 64×64 超块（=2×2 Chunk） | `recover: u8`（剩余季度 0–255）、`grazed: u8`（采食压力 0–255，每 10 tick 衰减 1） | 2 | 块内任一格 `recover>0` 或 `grazed>0` | 留种成败用 `recover` 初值编码（成功 = `years_to_mature×4`，失败 = 0 且走 `degrade_to`）；`years_to_mature≤5` → 最大 20 季度，u8 不溢出 |
-| `ElemChunk` | 32×32 区块（与 Chunk 对齐） | `kind u8, life u8, aux u8, temp_idx u8` + 块级 `present: [u64;16]`、`moved: [u64;16]` | 4（+0.25 元数据） | 块内任一格 `kind != Empty` | 4 KiB/块；`temp_idx` 查 256 项温度 LUT（覆盖 −50…1500℃，含熔岩 1200℃），见 §7.2 |
-| `Territory` | 32×32 区块 | `settlement_owner: u32`（存）；`dist: u8`（派生重算） | 5（仅聚落占用块） | 有聚落的块 | 不占热层；`dist` 不入档 |
+| `C-01/D-01` | `shadow` | `Vec<i8>` n 格 | 1 MiB | 否 | 雨影派生；生成期全扫一次，编辑期按 `dirty_lines` 差值维护；不得写进 `moist` 之外的每格字段 |
+| `C-01/D-02` | `river_flow` | **删除** | — | 否 | 由 `flow_dir` 等级＋`RiverClass`＋`gen_t` 现场计算/查表；不得再建 `WorldMap.river_flow` |
+| `C-01/D-03` | 有效温度/季节项 | 粗格 `ClimateGrid`＋`lapse` 查询 | — | 否 | 不回写 `temp`（`temp` 只是基准） |
+| `C-01/D-05` | `NPP`/承载力 | 粗格 `u16`（或 4×4 格） | 256²×2 B ≈ 128 KiB | 可重算 | 冷层/派生缓存；季节切换刷新 |
+| `C-01/D-06` | `territory.dist` | 每格 `u8`（仅领土块） | 稀疏 | 否 | 由聚落位置 BFS/距离场重算 |
+| — | `ClimateGrid` | `C×C` 粗格：`temp_sea i8, precip u8, humidity u8, wind_dir u8, wind_speed u8, season_amp u8, npp u16` | 256²×9 B ≈ 576 KiB（`C-04/MEM-02`） | 否（由世界参数重算） | §5.4；NPP 每季重算；`SYS-0017` 周期 100 tick |
+| — | `field.terrain_dist` | 每格按需重算 | 0（不落数组） | 否 | 距海/距河距离只用于生成与图层 |
 
-**冷层/派生（不占每格热预算，可不入档，读档重建）**：
+**内存核算（〔R0:C-04/MEM-01…04〕，与 PERF_BUDGET §3.1 一致）**：
 
-| 名称 | 形态 | 1024² 大小 | 入档 | 说明 |
-|---|---|---:|---|---|
-| `ClimateGrid` | `C×C` 粗格（`temp_sea i8, precip u8, humidity u8, wind_dir u8, wind_speed u8, season_amp u8, npp u16`） | 256²×9 B ≈ 590 KiB | 否（由世界参数重算） | §5.4；NPP 每季重算 |
-| `shadow` | `Vec<i8>` n 格 | 1 MiB | 否 | 雨影派生；生成期全扫一次，编辑期按 `dirty_lines` 差值维护 |
-| `HeatSources` | `BTreeMap<Cell, i16>` | 稀疏 | 是（稀疏） | 熔岩/火/神力的局部热增量（℃，非每格） |
-| `Burns` | `BTreeMap<Cell, Burn{left: u8, intensity: u8, seeded: bool}>` | 稀疏 | 是（稀疏） | 火场唯一权威；与专题 03 的“活跃燃烧格”一致 |
-| `field.terrain_dist` | 每格按需重算 | 0（不落数组） | 否 | 距海/距河距离只用于生成与图层 |
+| 尺寸 | 热层 | 暖层最坏（EcoDynamic + Elem） | 冷层（粗格场 CELL=4 双缓冲 + ClimateGrid） | 典型稳态合计 | 全暖层最坏合计 | 档位上限 |
+|---|---:|---:|---:|---:|---:|---:|
+| 512² | 4 MiB | 0.50 + 1 = 1.5 MiB | 0.75 + ≈144 KiB | ≈ 5–6 MiB | ≈ 6.4 MiB | ≤192 MiB |
+| 1024² | 16 MiB | 2 + 4 = 6 MiB（元数据 156 KiB/块另计） | 3 + ≈576 KiB | ≈ 18–22 MiB | ≈ 25.8 MiB | ≤512 MiB |
+| 2048² | 64 MiB | 8 + 16 = 24 MiB | 12 + ≈576 KiB | ≈ 72–90 MiB | ≈ 101 MiB | ≤1 GiB |
 
-**内存核算（稳态典型 / 最坏）**：
+> 内存不是三档瓶颈，真正的约束是**单步时间**（§9）。`world_hash` 覆盖：12 个热层字段＋已分配暖层数组（`EcoDynamic.grazed/recover` 若启用 `aux` 亦含）＋`ElemChunk` 持久部分＋实体表定点字段＋`WorldHeader`/`WorldGenSpec`；不含 `shadow`、`NPP`、`dist`、`corner_*`、未分配暖层零占位、容器槽位/遍历顺序（〔R0:C-01/§1.7、C-04/GATE-06〕）。
 
-| 尺寸 | 热层 | 暖层最坏（EcoDynamic + Elem） | 冷层（粗格气候 + 空气/热场 Phase 2） | 典型稳态合计 |
-|---|---:|---:|---:|---:|
-| 512² | 4 MiB | 0.5 + 1 = 1.5 MiB | 0.13 + ≈0.75 MiB | ≈ 5–6 MiB |
-| 1024² | 16 MiB | 2 + 4 = 6 MiB | 0.59 + ≈1.5–3 MiB | ≈ 18–22 MiB |
-| 2048² | 64 MiB | 8 + 16 = 24 MiB | 0.59 + ≈6–12 MiB | ≈ 72–90 MiB |
+**归属、依赖与本册 SystemId 引用**：
 
-> 这与草案 13 的 512 MiB/1 GiB 稳态内存上限相比宽裕两个数量级；真正的约束是**单步时间**（§9），而非热层内存。`world_hash` 范围 = 热层 12 列 + 暖层已分配块（`recover/grazed/elem` 非空部分）+ 实体表定点字段 + `WorldHeader` + `WorldGenSpec`；不含 `shadow`、`ClimateGrid`、派生缓存、容器槽位/遍历顺序。
+- **crate 归属**（〔R0:C-03/CRATE-05、CRATE-01/02/03/06〕）：本册字段、生成管线、`WorldMap::edit`、`rehydro`、`ClimateGrid`、`shadow` 与 `wb_world::elem` 全部在 `wb_world`（L2）；允许依赖仅 `wb_core`、`wb_api`、`wb_data`（**不依赖** `wb_path`、`wb_sim`、`wb_save`、`wb_render`、`bevy_*`）。v0.2 crate 口径：**13 个 active crate + 1 个保留名**（`wb_script` 保留名、不创建；`C-03/CRATE-06`、`R0-DEC-03`）；`wb_render` 只依赖 `wb_core`+`wb_api`（+`bevy_*`），`wb_save` 依赖 `wb_core`/`wb_api`/`wb_world`/`wb_data`（不依赖 `wb_sim` 实现）；无 `wb_engine`。
+- **本册相关 `SystemId`**（〔R0:C-02/SYS-*〕，全大写为唯一名；旧名 `WorldGen`→`WORLDGEN`、`Elem`→`ELEM`、`Wind` 已由 `WIND` 取代，见 `C-02/ALIAS`）：
+
+| 常量 | 十六进制 | 阶段 | 默认周期(tick) | 预算键 | 本册用途 |
+|---|---:|---|---:|---|---|
+| `WORLDGEN` | 0x0001 | 非 tick | 生成期一次 | `BUD-GEN` | 17 步管线、`StageSeeds[0..31]`（`SYS-0001`） |
+| `FIRE` | 0x0010 | 2a | 1 | `BUD-ENV-A` | `state.fire`＋`Burns`（`SYS-0010`） |
+| `WATER` | 0x0011 | 2a | 1 | `BUD-ENV-A` | 水深/枯水/冰态（`SYS-0011`） |
+| `ELEM` | 0x0012 | 2b | 1（活跃元素块） | `BUD-ENV-B` | 元素层 CA（`SYS-0012`） |
+| `AIR` | 0x0013 | 2b | 1（活跃块）/4（全图低频） | `BUD-ENV-B` | 粗格空气场（`CELL=4`，Phase 2） |
+| `HEAT` | 0x0014 | 2b | 1/4 | `BUD-ENV-B` | 热传导/相变（与 `AirField` 合并存储） |
+| `WEATHER` / `HAZARD` | 0x0015 / 0x0016 | 2a | 8/40；事件驱动 | `BUD-ENV-A` | 天气/灾害接口（参数归 21 章） |
+| `CLIMATE` | 0x0017 | 2a | 100（季节） | `BUD-ENV-A` | `ClimateGrid`、`state.ice`、`flags.SNOW`、`moist` |
+| `INTEGRATE` | 0x0018 | 2a | 8（按块错相） | `BUD-ENV-A` | 非活跃块闭合积分/补结 |
+| `REHYDRO` | 0x0019 | 2a（事件） | 事件驱动 | `BUD-ENV-B` | 局部重算水文/雨影 |
+| `ECOLOGY` / `VEGETATION` / `GRAZE` | 0x0060 / 0x0061 / 0x0062 | 7 | 4 / 10 / 10 | `BUD-CYC` | `state.stage`、`veg/tree`、`EcoDynamic.grazed` |
+| `SEASON` / `YEAR_LEDGER` / `EVO` | 0x0074 / 0x0075 / 0x0076 | 7 | 100 / 400 / 400（默认关） | `BUD-CYC` | 季节切换/年度账本/可选 Auto-Evo |
+| `WIND` | 0x008B | 2a | 8（Hash） | `BUD-ENV-A` | 风场方向/强度；驱动 `sweep_line` 与火蔓延（取代 `hash(seed,"wind")`） |
+| `SAVE` / `HASH` / `PUBLISH` | 0x0087 / 0x0086 / 0x0088 | 8 | 事件 / 50 / 1 | `BUD-EVT` / `BUD-PUB` | 段 0–22、`world_hash`、`FrameDelta` |
 
 ### 1.3 确定性口径：D-02 的 L1/L2/L3 与生成/运行两段承诺
 
@@ -142,7 +180,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 
 | D-02 级别 | 本文对应 | 范围 | 承诺 | 手段 | 验证 |
 |---|---|---|---|---|---|
-| **L1（首版硬门禁）** | 运行期 Tier 1 | 逻辑刻裁决/模拟 | 同构建 × 同平台 × 同种子 × 同命令 → 逐字节一致 | 固定 dt；裁决只许整数/Q12/Q16 定点/查表/千分比 `chance`；`f32` 只进白名单非裁决字段；随机 `hash(seed, SystemId, cell/id, tick, salt)` 或入档 PRNG 子流；并行只做“只读输入 → 分区私有 → 有序提交”；预算用固定工作量（块数/格数/节点数），墙钟预算只作遥测 | 双实例逐拍 `world_hash`；线程 1 vs 8 哈希一致；命令回放 |
+| **L1（首版硬门禁）** | 运行期 Tier 1 | 逻辑刻裁决/模拟 | 同构建 × 同平台 × 同种子 × 同命令 × 同 `data_hash` × 同线程数 → 逐字节一致；**1T vs 8T 同哈希作为 L1 门禁子项**（`〔R0:C-04/GATE-03〕`，GAP-P04） | 固定 dt；裁决只许整数/Q12/Q16 定点/查表/千分比 `chance`；`f32` 只进白名单非裁决字段；随机唯一入口 `derive_seed(seed, sys, entity, tick, salt)` / `stream(...)`，`salt` 是固定 `SaltTag` 而非计数器，`entity` 用 `PermId`（〔R0:C-02/HASH-01〕）；并行只做“只读输入 → 分区私有 → 有序提交”；预算用固定工作量（块数/格数/节点数），墙钟预算只作验收目标/降级触发/遥测（`R0-DEC-13`） | 双实例逐拍 `world_hash`/`StateHash`（每 50 tick）；线程 1 vs 8 哈希一致；命令回放 |
 | **L2（目标，非首版门禁）** | 生成期 Tier 0 | 世界生成（噪声/侵蚀/填洼/汇流/气候/群系） | 同种子 + 同 `WorldGenSpec` + 同 `gen_version` → 跨平台/跨构建一致 | 哈希值噪声只用 `+ − × ÷ floor sqrt`（IEEE 754 正确舍入）；`sin/cos/exp/pow` 走自研固定 1024 项 Q16 LUT；中间 `f64`，写回热层前量化；阶段子种子冻结；`content_hash` 只哈希量化后的整数列 + `gen_version` | Windows/Linux 双平台 `content_hash` 金值；噪声/单步金值；RNG 序列锁 |
 | **L3（可选，仅热点）** | 运行期 Tier 2 | 联机锁步/哈希对比失败时的概率、坐标热点 | 任意平台/线程数逐字节一致 | 白名单公式改 Q12/Q16 定点或整数表 | 跨平台对照夹具 |
 
@@ -156,7 +194,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 | 转向/8 向 | `cos/sin/normalized` | `DIR8` 表 8 个 `(i8, i8)` + Q12 权重查表 | 与 09 章同表；`05-stella-dei` 教训 |
 | 承载力 | 5 因子 `f32` 乘积 + `ceil` | `range_fit_q10` 查表 + Q10 整数乘积（0–1024） | §6.3 |
 | 季节水深 | `(base as f32 * flow).round()` | `(base as u16 * flow_permille + 500) / 1000` | 季节系数 1200/800/1000/600‰ |
-| 热传导/相变（元素层） | 浮点温度 | `temp` 用 LUT 索引 `u8` 或 `i16`（0.1℃），概率用 `chance(n, 250)` 整数 | §7.5 |
+| 热传导/相变（元素层） | 浮点温度 | 元素温度用 `temp_cx10: i16`（0.1℃）；概率用 `chance(n, 250)` 整数（〔R0:C-01/W-02〕） | §7.5 |
 | `world_hash` | 直接哈希 `f32` 位模式 | 只哈希整数/定点/事实列；`f32` 先量化（如 `round(x×1024)`） | 蓝图研究 §1.2.2 |
 
 ### 1.4 性能数字与状态戳（唯一来源：PERF_BUDGET.md / EV-P01…P16；上游 prototype-results.md）

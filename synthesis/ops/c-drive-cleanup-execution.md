@@ -70,7 +70,7 @@
 
 - `manifest.csv` 生成于 `E:\c-drive-quarantine\2026-12-17\manifest.csv`（UTF-8 BOM，614 行数据 + 表头；列：`seq,item,original_path,size_bytes,mtime,new_path,status,note`）。593 条 `moved` 行逐条校验：quarantine 目标存在、源路径已不存在，**verify issues = 0**。
 - 保留项复核（全部仍存在）：`.nuget`（空目录）、`.cache\scapy` 等未列子目录、`vscode-cpptools\a0591ba179245fa76a5810343e09a56b`、`adspower_global-updater\pending` 等 updater 目录、`Tencent\QQ\Temp`、`C:\Windows\Temp`、`.claude\downloads\claude-2.0.37-win32-x64.exe`、`npm-cache` junction 及其 `E:\meme2\offload\…` 目标（4 个 junction 目标均完好）。
-- 未触碰：任何 `.claude` 路径、`E:\新worldbox项目调查` 下任何文件、`Downloads`/`Documents`/`Desktop`/`Pictures`/`Screenshots`、`Windows`/`Program Files*`/`ProgramData`、凭据/密钥/配置、页面/休眠文件；未结束进程、未改权限、未改 Hong 环境变量、未执行 git 操作（主进程负责提交）。
+- 未触碰：任何 `.claude` 路径、`E:\新worldbox项目调查` 下任何文件、`Downloads`/`Documents`/`Desktop`/`Pictures`/`Screenshots`、`Windows`/`Program Files*`/`ProgramData`、凭据/密钥/配置、页面/休眠文件；未结束进程、未改权限、未改环境变量、未执行 git 操作（主进程负责提交）。
 - 未删除任何内容：所有被移走的文件均完整位于 quarantine，可原路移回。
 
 ## 5. 异常与说明
@@ -87,7 +87,7 @@
 - `C:\Users\inliver\go\pkg`（3.41 GiB）：确认近期无离线 Go 构建后可移 E（或 `go clean -modcache`）。
 - 6 个 pending-only updater 目录（0.40 GiB）与 5 个未满 180 天的新 installer（0.78 GiB）。
 - `.claude\downloads\claude-2.0.37-win32-x64.exe`（81 MiB）：如主进程确认可动，需单独授权（本次按禁令未动）。
-- 其余迁移项见审计报告 §6.C（`.codex.bak` 1.8 GB、`.codex\sessions`、`.rembg`、Reqable、Downloads/HelloSuite/Screenshots、extensions 等）。
+- 其余迁移项见审计报告 §6.C（`.codex.bak` 1.8 GB、`.codex\sessions`、`.rembg`、Reqable、Downloads/HiSuite/Screenshots、extensions 等）。
 
 ## 7. 产物与脚本路径
 

@@ -263,180 +263,218 @@ flowchart TD
 
 ### 3.2 crate 划分与依赖边界
 
-**主 crate（任务书指定的十个）**：
+`CONTRACTS-R0.md` v0.2 §3.1 是 crate 名单与允许依赖的**唯一权威**：**13 个 active crate + 1 个保留名**（`wb_script` 不创建）＝ 14 个编号 `C-03/CRATE-01…14`。`wb_ui` 不是独立 crate（UI 在 `wb_render::ui`/`wb_app` 插件）；`wb_data` 名称冻结（不采用 `wb_content`，`R0-DEC-04`）；**没有 `wb_engine`、`wb_replay`、`wb_testkit` 独立 crate**（装配在 `wb_app`；回放归 `wb_save`/`wb_headless`；测试夹具 dev-only）。下表逐行引 `〔R0:C-03/CRATE-xx〕`：
 
-| crate | 所属层 | 职责 | 允许依赖 | 禁止依赖 | 关键契约/类型 |
-|---|---|---|---|---|---|
-| `wb_core` | 基础 | `EntityId(u64)`、`Table<T>`（index+generation）、`OrderKey`、`SystemId` 总表、`Tick`、`Cell`、`Layer`、`RngStream`（SplitMix64 无状态 `hash(seed, system, entity, tick, salt)`）、Q12 定点与查表数学、`Validate`/`ContentHash`、错误 | `std`、`smallvec`、`thiserror`、`blake3`(可选) | 任何引擎、任何业务 crate、可变全局状态 | `hash64(seed, purpose)`、`ORDER_KEY` 全序、世代回绕写进类型文档 |
-| `wb_api` | 契约 | 对外纯类型 + 校验函数：`Command`/`Intent`/`Event`/`Observation`/`SnapshotView`/`Delta`/`PowerOp`/`Receipt`/`RefuseReason`/`ScriptDescriptor`/`ApiVersion` | `wb_core`、`serde` | `wb_sim`、`wb_world`、`wb_script`、Bevy | 只增不改；serde schema；`API_VERSION: u32`；`FrameContract` 字段表单一数据源 |
-| `wb_data` | 数据定义 | RON 原型（物种/群系/物品/建筑/配方/神力/关系/事件/特质/反应/规则原语）；继承/抽象/变体；延迟解析；加载期校验；未读字段审计；`data_hash`；`tick_schedule.ron`；`freq.ron`（或合并为 `schedules.ron`） | `wb_core`、`serde`、`ron` | `wb_sim`、`wb_world`、Bevy | `PrototypeId`（字符串+内容哈希）；`validate()`；`SchemaVersion` |
-| `wb_world` | 内核·世界 | `WorldMap`/`Chunk`（16 B/格 `TerrainBase` + 稀疏暖层 `EcoDynamic` 64×64、`wb_world::elem` 元素覆盖层 4 B/格 × 32×32 活跃块）、生成管线、子种子表、`flow_dir`/河网、气候/群系查询、编辑 `revision`、`PassGrid` 实现 | `wb_core`、`wb_data`、`wb_path` | `wb_sim`、Bevy、`std::fs`（生成在 `wb_headless`/加载期） | 字段注册表 + `size_of::<CellFields>() == 16` 断言；`world_hash` 覆盖的权威字段白名单 |
-| `wb_path` | 内核·空间 | 8×8 空间桶 CSR + delta/gone 覆盖层、32×32 分区连通 + Portal 粗图、`AStar::poll(budget)`、共享目标流场、`PathQueue`、`BlockedReason`、`Reach::{Unknown,Blocked,Reached}` | `wb_core` | `wb_world`（不认 `Chunk`，只认 `PassGrid`）、`wb_sim`、Bevy | `PassGrid` trait 解耦世界；路径缓存键 `(goal, cost_profile, team, revision)` |
-| `wb_sim` | 内核·模拟 + 调度 | 名册列、阶段管线、Intent 裁决、工作/预留、定向事件总线、规则求值、AI 效用/状态机、经济/聚落/政体/关系/事件史、rtsim 层、LOD 与调度、`ScriptHost` trait 调用点 | `wb_core`、`wb_data`、`wb_world`、`wb_path`、`wb_api`、`rayon`、`serde`、`thiserror` | Bevy、`winit`、`wgpu`、`wb_render`/`wb_app`、`wb_save`（避免环）、具体脚本 VM、`wb_net`、`std::fs`/网络 | `step(&mut World, &mut CommandSink)`；`PublishedFrame`（定义在 `wb_api`）；所有列有唯一 `owner: SystemId` |
-| `wb_save` | 持久化 | 权威分区快照/增量编码、段目录、分段哈希、版本头、迁移链、内容/生成指纹、原子写 + 3 代备份、zstd/lz4、回放日志（命令 + 外部输入） | `wb_core`、`wb_data`、`wb_api`、`postcard`/`rmp-serde`、`zstd`、`lz4_flex`、`blake3` | `wb_sim`（只消费 `SnapshotFrame` 视图）、Bevy | `SaveHeader{magic, format_version, world_gen_version, content_hash, data_schema_version, tick, world_seed}`；`migrate_vN_to_vN+1` 纯函数 |
-| `wb_render` | 表现 | 分块瓦片（32×32/可见区块缓存）、精灵合批、2D 光照单 pass、覆盖层 LUT 烘焙、像素相机、y 行带排序；只读 `wb_api` 帧类型 | `wb_api`、`wb_core`、Bevy 渲染子 crate（或合并进 `wb_app`，见 §11） | `wb_sim`、`wb_world`、`wb_save` | 无游戏逻辑；只消费 `SnapshotView`/`Delta`；工作线程只产 CPU 顶点数组，主线程上传 |
-| `wb_app` | 表现 | Bevy 应用装配：输入→`Command`、`FixedUpdate` 驱动 `step`（累积固定步）、可见/近景稳定 ID→Bevy 实体映射、插值、相机、音频、暂停/倍速、自动存档触发、调试面板（egui） | `wb_render`、`wb_api`、`wb_core`、`wb_data`；可选 `wb_script`/`wb_net`/`wb_mod` | 直接依赖 `wb_sim` 内部类型（只走 `wb_api` 或 `wb_engine` 门面） | `SnapshotSync` 映射表；不可见即 despawn；暂停只停 `step`，不丢输入 |
-| `wb_script`（可选） | 工具·扩展 | `ScriptHost` 实现、沙箱 VM（WASM 或带 fuel 的 Lua/Rhai）、脚本包加载与版本、op/内存预算、脚本状态分区序列化、确定性适配；失败回退原生 AI | `wb_core`、`wb_api` | `wb_sim`、`wb_world`、Bevy、文件/网络 API（除加载期宿主读包） | `Engine::decide(&ObservationView, &mut Fuel) -> Option<Intent>`；每 tick 总脚本预算；L0 DSL 优先、L1 沙箱后置（D-09、C-04） |
+| 编号 | crate | 层 | 职责（权威口径） | 允许依赖（直接） | 禁止依赖/边界 | owner |
+|---|---|---|---|---:|---|---|
+| `C-03/CRATE-01` | `wb_core` | L0 | `Tick`、`Handle`、`PermId`、`SystemId`、`splitmix64`/PCG32/xoshiro、`derive_seed`、整数定点、`blake3` 包装、`OrderKey`、固定大小容器 | 仅 `std`/`core`（+哈希/序列化基础库，不含引擎） | 任何领域 crate、引擎、网络、存储、IO | 内核 |
+| `C-03/CRATE-02` | `wb_api` | L1 | 稳定纯类型契约：`FrameDelta`、`ViewSource`、`WorldView`、`PowerOp`、`PowerHandler`、`Receipt`、`RefuseReason`、`FxEvent`、`OverlayLayer`、`Tool`、`Pickable`、`DebugPanel`、`Observation`、`Intent`、`Command`/`CommandBatch`、`StateHash`、`SnapshotSource`、`SaveSectionProvider`、`HookHost`/`HookId` | `wb_core` | 一切引擎/网络/存储/模拟实现 crate；不得出现 `bevy_*`、`wb_sim` 类型或可变世界引用 | 02/内核 |
+| `C-03/CRATE-03` | `wb_data` | L1 | 内容 schema 与原型库（`CreatureDef`、`SpeciesPrototype`、`RuleDef`、`Reaction`、`PowerDef`、`BiomeDef`、`good/recipe` 等）、`validate()`、`data_hash`、`freq.ron` 解析、`ContentDiagnostic`+未读字段审计、稳定内容 ID、`schema_version`、`content_hash` 分层、闭集 Patch、加载阶段 0–5；**I-02 B0 权重/效用/参数表**（`weights.ron`）；**I-03 P0/P1** | `wb_core`、`wb_api` | 不依赖 `wb_world`、`wb_sim`、`wb_render`；加载期不持世界；不用 `bevy_asset` 作内容主加载器；不实现脚本层 | 内容 |
+| `C-03/CRATE-04` | `wb_path` | L2 | A* `poll`、流场、8×8 CSR 空间桶、`PassGrid` 契约、`PathQueue`、路线/连通缓存 | `wb_core`、`wb_api`、`wb_data` | **不依赖 `wb_world`**（以 `PassGrid` 只读适配解耦）；不直接写世界；不依赖渲染/模拟 | 09 |
+| `C-03/CRATE-05` | `wb_world` | L2 | 世界地图与字段（`TerrainBase`/`ChunkHot`/`ChunkWarm`/`EcoDynamic`/`ElemChunk`）、生成管线、`WorldMap::edit`、`rehydro`、`ClimateGrid`、`shadow`、`wb_world::elem` | `wb_core`、`wb_api`、`wb_data` | **不依赖 `wb_sim`、`wb_path`、`wb_save`、`wb_render`、`bevy_*`**；不读镜头；不得反向依赖实体表 | 03/04/19 |
+| `C-03/CRATE-06` | `wb_script`（**保留名，不创建**） | —（保留） | **保留名、不创建**；仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/订阅点 H01–H19）；I-01 裁决 B adopted、C-lite/D deferred；不公开 ABI、不承诺兼容；重访条件见 I-01 verdict | 若未来重访通过：仅 `wb_core`、`wb_api`（+可选 VM 运行时） | **当前不存在该 crate**；不得出现在 `wb_sim`/`wb_app`/`wb_headless` 依赖；不直接改世界、不持实体引用、不进每 tick 核心循环（D-09/C-04） | 23/20（保留） |
+| `C-03/CRATE-07` | `wb_mod` | L2 | Mod 清单/依赖图、内容 overlay 五阶段、补丁、`data_hash`/`content_hash`、`mod_data` 编解码、SystemId 分配表（0x8000–0xFFFF）、事务式启用 | `wb_core`、`wb_api`、`wb_data` | 不依赖 `wb_sim` 内部、`bevy_*`；不改世界 | 23 |
+| `C-03/CRATE-08` | `wb_render` | L2 | Bevy 视图层：像素相机、分块瓦片、单 pass 光照、精灵/动画、粒子、覆盖层、UI 渲染（`wb_render::ui`）、调试面板 | `wb_core`、`wb_api`、`bevy_*`/`wgpu`（Bevy 版本见 `C-03/BEVY-01`） | **不依赖 `wb_sim`、`wb_world`、`wb_save`**；只消费 `WorldView`/`FrameDelta`/`FxEvent`；工作线程不建 GPU 资源 | 10/11/25 |
+| `C-03/CRATE-09` | `wb_sim` | L3 | 八阶段模拟内核：命令、环境/CA/元素、感知、规划、裁决、移动/保管/战斗、周期、事件；显式 SoA 列+世代槽位+稳定 ID；实现 `ViewSource`/`PowerHandler`/`SaveSectionProvider`/`HookDispatch` | `wb_core`、`wb_api`、`wb_world`、`wb_path`、`wb_data` | **不依赖 `bevy_*`、`wb_render`、`wb_save`、`wb_net`、`wb_script`、`wb_mod`、`wb_narrative`**；不做磁盘 IO/网络/LLM | 02/内核 |
+| `C-03/CRATE-10` | `wb_save` | L3 | 段 0–22 编解码、TOC/校验、压缩、迁移、`world_hash`/`PartsHash`/`StateHash` 实现（经 `wb_api::SaveSectionProvider` 取段） | `wb_core`、`wb_api`、`wb_world`、`wb_data` | **不依赖 `wb_sim` 实现**；不依赖 `bevy_*`；不调用模拟可变接口 | 12 |
+| `C-03/CRATE-11` | `wb_net` | L3 | 传输抽象、会话、`CommandSequencer`、`SnapshotService`、消息编解码、Epoch 门控、重连 | `wb_core`、`wb_api`、`wb_save` | 不依赖 `wb_sim` 内部（快照经 `wb_api` trait）；不得被 `wb_sim` 依赖；不依赖 `bevy_*` | 23 |
+| `C-03/CRATE-12` | `wb_narrative` | L3 | 叙述层：`TaskSpec` 注册表、`LLMGateway`、录制/回放、解析校验、`NarrativeScheduler`、模板 fallback；默认 feature 关闭 | `wb_core`、`wb_api`、`wb_save` | 不依赖 `wb_sim` 内部、`bevy_*`；只经 `wb_api` 交互；不持世界锁 | 24 |
+| `C-03/CRATE-13` | `wb_app` | L4 | Bevy 应用：窗口、输入、UI、渲染装配、音频、线程桥、可见档位实体→Bevy 实体映射（ECS 仅视图） | `wb_core`、`wb_api`、`wb_sim`（启动/驱动单模拟线程）、`wb_save`、`wb_render`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**） | 不直接改模拟状态（必须走 `Command`）；不把不可见实体强映射为 Bevy 实体；不把镜头状态送入模拟 | 02/10/11 |
+| `C-03/CRATE-14` | `wb_headless` | L4 | 无头 CLI：`bench`/`replay`/`net-loopback`/`serve`/生成与存档校验；`wb_headless bench` 是唯一验收入口 | `wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`；可选 `wb_net`、`wb_narrative`、`wb_mod`（**不含 `wb_script`**） | 不依赖 `bevy_*`/`wb_render`/`wb_app`；不绕过命令直接改世界（测试夹具除外） | 13/14 |
 
-**可选外围 crate（专题 04/13/14/17 与 D-03/D-04/D-09 已给出边界，命名待主进程合并，见 §11）**：
+**允许依赖图（`〔R0:C-03/CRATE-* 允许依赖图〕`；箭头＝依赖，向下不可回指，CI `cargo tree` 双向门禁）**：
 
-| crate | 职责 | 允许依赖 | 关键约束 |
-|---|---|---|---|
-| `wb_headless` | 无头运行器：`scenario / longrun / bench / replay / dump`；与 `wb_app` 共用 `wb_sim` 入口 | `wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`、`wb_core`、`wb_api` | 禁止 Bevy；同种子 2000 tick 与 `wb_app` 哈希一致 |
-| `wb_mod` | 文件/VFS 资源覆盖、依赖求解、事务式启用计划、特征 DAG、Mod 数据命名空间；脚本 Mod 委托 `wb_script` | `wb_core`、`wb_data`、`wb_api`（可选 `wb_script`） | 不触 `wb_sim` 内部类型；新下载默认禁用；不可卸载写进契约 |
-| `wb_net` | P2 联机会话：意图上行、`CommandBatch` 广播、`Delta`/`Event` 下行、Epoch 门控、快照 cut-over | `wb_core`、`wb_api` | 只传 `Command`/`Delta`/`Event`；不直接读 `World`；`net.enabled` 在 P0–P1 恒为 `false` |
-| `wb_narrative` | 只读 `EventLog` 的模板/LLM 叙事、外交表演、低频提案、LLM 网关与预算熔断 | `wb_core`、`wb_api`、`wb_save` | 永不回写世界；默认关闭；结果作为 `NarrativeRecord` 落档段、LLM 原始响应作为 `ExternalInput` 进回放；不进 `world_hash` |
-| `wb_engine`（待定，可并入 `wb_api::runner`） | 只做装配：构造 `World`、加载数据、驱动 `step` 并发布帧，供 `wb_app` 与 `wb_headless` 共用 | `wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`、`wb_core`、`wb_api` | 不含规则；是否单列见 §11 |
+```text
+wb_app ──▶ wb_sim ──▶ wb_world ──▶ wb_data ──▶ wb_api ──▶ wb_core
+  │          ├──────▶ wb_path ────┘        │
+  │          └──────▶ wb_data              └─▶ wb_core
+  ├─▶ wb_render ─▶ wb_api/wb_core（+bevy_* =0.20.1）
+  ├─▶ wb_save ─▶ wb_world/wb_data/wb_api/wb_core（实现方 wb_sim 实现 wb_api trait）
+  ├─▶ wb_mod ─▶ wb_data/wb_api/wb_core
+  ├─▶ wb_net ─▶ wb_save/wb_api/wb_core
+  └─▶ wb_narrative ─▶ wb_save/wb_api/wb_core
+wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可选 net/narrative/mod）
+（保留名 wb_script：不创建、不在依赖图内；若未来重访通过，仅 wb_core+wb_api，由 wb_app/wb_headless 以 feature 注入）
+```
 
-**依赖门禁（写进 CI 与 `verify`）**：
+**依赖与版本门禁（写进 CI 与 `verify`；`C-03/CRATE-15`、`C-03/BEVY-01`、`C-03/ENV-01`）**：
 
 ```bash
-# 1) 内核零引擎：下面的 grep 必须为空
-cargo tree -p wb_sim -e normal | grep -E 'bevy|winit|wgpu'
-# 2) 依赖方向：wb_save / wb_render 不依赖 wb_sim 实现
-cargo tree -p wb_save -e normal | grep -E 'wb_sim\b' && exit 1
-cargo tree -p wb_render -e normal | grep -E 'wb_sim|wb_world|wb_save' && exit 1
-# 3) 禁止 unsafe（或集中白名单）于 wb_core/wb_sim/wb_world/wb_path
-grep -rn "unsafe" crates/wb_{core,sim,world,path}/src | grep -v "allow(unsafe_code)" && exit 1
+# 1) 内核零引擎/零扩展：下列 grep 必须为空
+cargo tree -p wb_sim -e normal | grep -E 'bevy|winit|wgpu|wb_net|wb_script|wb_mod|wb_narrative' && exit 1
+# 2) 视图/存档不依赖模拟实现
+cargo tree -p wb_render -e normal | grep -E 'wb_sim|wb_save|wb_world' && exit 1
+cargo tree -p wb_save -e normal | grep -E 'wb_sim' && exit 1
+# 3) wb_script 为保留名：不得出现在任何 crate 的依赖中
+cargo tree --workspace -e normal | grep -E 'wb_script' && exit 1
+# 4) 上述门禁任一失败即 FAIL（GATE-02）
 ```
+
+- **Bevy 版本**：精确锁 `bevy = "=0.20.1"` 并提交 `Cargo.lock`；仅当已有按 0.18 动工的代码、或 0.20.1 API/生态出现阻塞（如 `bevy_ui`/子 crate 拆分实测失败）时，精确锁 `=0.18.1` 并在蓝图 02/10/11/17/25 章标注（`C-03/BEVY-01`、`R0-DEC-02`）。**新仓库尚未动工，视觉层 crate 目前为占位**。
+- **工具链与构建**：Rust **1.100.1**、edition **2024**、`rust-version = "1.100"`、`resolver = "3"`；release `lto=thin`、`codegen-units=1`、`panic=unwind`、核心 crate `overflow-checks=true`；`#![forbid(unsafe_code)]`（计数分配器仅 dev harness）；禁用 `-C target-cpu=native`；`bincode`、`rand` 不进内核（`C-03/ENV-01`）。
+- **依赖门禁随 R0 冻结**：`wb_world` **不再依赖 `wb_path`**（VR-22）——`PassGrid` trait 定义在 `wb_path` 侧，`wb_world` 只提供 `PassGrid` 实现所需的只读适配；`wb_save` 新增对 `wb_world`/`wb_data` 的依赖（段 18 写 `ChunkHot`/`ElemChunk`）；`wb_net`/`wb_narrative` 依赖 `wb_save`；`wb_api` 只依赖 `wb_core`；`wb_data` 依赖 `wb_core + wb_api`。
 
 ### 3.3 一次 tick 的八阶段数据流
 
-时钟：`wb_app` 用 `FixedUpdate` 以 10 Hz 累积固定步，每次最多追赶 `MAX_TICKS=40`（对应 16× 倍速下的一帧上限）；模拟线程独占 `World`，单次 `step()` 只推进 1 个逻辑刻。8 阶段对齐草案 `00-总纲要.md:46` 与 `research-sim-ai-pathfinding-perf.md` §1.3、专题 11 M3：
+`〔R0:C-02/STAGE-01…08、STAGE-IO〕`：单步固定 **8 个模拟阶段**（`Phase::Command → Environment → Perception → Planning → Adjudicate → Move → Cycle → Event`）＋末尾 **`Publish` I/O 子步**（不是第 9 个模拟阶段；PB §3.3/旧 02 §4/13 §1.4 的 9 行只是预算行/子步映射，不得写成“9 阶段”）。阶段 1/5/6/7/8 串行唯一写者；阶段 2/3/4 可分区并行但必须“只读输入→分区私有缓冲→固定顺序合并”。模拟线程独占 `World`，`wb_app` 以 `FixedUpdate` 累积固定步（最多追赶 `MAX_TICKS=40`，`MAX_REAL=0.25 s`，`01-ashfolk:src/simulation/simulation.ts:45-46`）。
 
-| # | 阶段 | 并行 | 写者/产物 | 允许的延迟工作 | 不做什么 |
-|---|---|---|---|---|---|
-| 1 | 命令 `Command` | 否（按 `seq` 串行） | 命令去重表、命令日志、校验（`can_*`）、`IntentQueue`、玩家神力 `PowerOp` 转命令 | 读档校验、Mod 数据已加载、自动存档命令 | 不执行游戏规则；非法命令只告警不崩 |
-| 2 | 环境 `World` | 是：按 32×32 chunk 分块，读旧写新双缓冲 `swap` | 元素覆盖层（稀疏）、火/水/温度（`state` 位）、天气、河流、`ActiveSet` 更新 | 活跃块判定写入脏位图 | 不读实体列；`PARTS`/分块固定，不随线程数变 |
-| 3 | 感知 `Perception` | 是：按 `id % PARTS`（`PARTS=16`）分区 | 只读感知视图（半径内实体摘要、事件订阅、所属聚落聚合） | 脚本 `Observation` 在此填充 | 不写世界列；不读未探索区域 |
-| 4 | 规划 `Planning` | 是：同分区，写私有缓冲 | 原生效用/状态机/HTN + `wb_script` 产出 `Intent`；只入队路径请求（`PathQueue` 有界） | 流场/A* 在固定工作量预算内推进（`poll(4096)` 等） | 不已做裁决、不改共享列；不做全局 A* 风暴 |
-| 5 | 裁决 `Adjudicate` | 否 | 按 `(phase, OrderKey, EntityId)` 全序合并 `Intent`，`can_*` 复核，冲突丢弃并记 `Refused` | 命令日志落盘（异步） | 禁浮点归约并行、禁 HashMap 迭代顺序进入裁决 |
-| 6 | 提交 `Commit` | 否（领域阶段可各按自身分频） | 移动积分、保管/交易事务（`accepted = min(request, held, free)`）、建造、战斗结算、工作/预留推进 | 定时事件到期、时间轮出队、`Job` 阶段迁移 | 更新期禁结构增删：spawn/destroy 入 `CommandBuffer` |
-| 7 | 周期 `Periodic` | 否（慢系统按分频注册表 `due()`） | 经济（40 tick）、聚落/政体（120/400 tick）、生态弛豫（月度）、健康/需求、年结、Auto-Evo 批处理提交 | 预算状态机继续跑；`due()` 错峰 | 不做全表扫描；不在同刻集中触发（哈希错峰） |
-| 8 | 事件/发布 `Events & Publish` | 否 | 定向事件派发（`QueueLocal`）、只追加事件账本、编年史游标、`StateHash`（可按 40/400 tick）、`PublishedFrame` 三缓冲发布、`CommandBuffer` 应用 | 诊断计数、预算超限限频告警、脏列汇总 | 不阻塞等待渲染；不做墙钟 I/O |
+| # | 阶段（R0 v0.2 名称） | 并行性 | 允许工作与写入者（权威口径） | 主要输出 |
+|---|---|---|---|---|
+| 1 | `Phase::Command` 命令 | 否（按 `seq` 串行） | 命令去重/`epoch` 作废、神力/编辑命令、时间轮 `pop_due`、延迟命令入队 | 命令日志、回执队、待应用命令 |
+| 2 | `Phase::Environment` 环境 | 按空间块（rayon）；2b 独立子步 | 2a：火/水/气候/天气/灾害/植被/生态地表/风场（`WIND`）/积分；2b：元素与粗格空气/热场；非活跃块积分 | 热层/暖层脏格、元素层、`Burns`、气候场、`dirty` |
+| 3 | `Phase::Perception` 感知 | 是（按分区，只读→分区缓冲） | 空间桶/视线/听觉/事件线索→`Cue`/`Observation`；Belief 更新 | 分区 `Cue`/`Observation` 缓冲 |
+| 4 | `Phase::Planning` 规划 | 是（按分区，只读→分区缓冲） | 效用/Job 选择、转向、路径请求消费（预算内）、决策边界端口（保留） | 分区 `Intent` 缓冲、路径请求进度 |
+| 5 | `Phase::Adjudicate` 裁决 | 否（串行，`OrderKey` 全序） | 可行性/冲突/抢占/目标占用检查；`OrderKey(tick, phase, priority, id)` | 裁决后的 `Intent`/命令队列 |
+| 6 | `Phase::Move` 移动/保管/战斗 | 否（串行） | 位置提交、`custody::transfer`、工单执行提交、战斗与死亡事务、`DeferredOps` 应用 | 已提交事实、回执、实体表变更 |
+| 7 | `Phase::Cycle` 周期 | 否（内部可按分区/聚落并行，写者唯一或分区隔离） | 分频系统：生态 4/植被 10/家庭 8/聚落 16/经济与政权 40/季节 100/年 400 等；`EVO` 默认关 | 派生量、议案、市场、外交/战争、结算事实 |
+| 8 | `Phase::Event` 事件 | 否 | 事实归档、编年史、统计、哈希、快照差量编码；末尾 I/O 子步 `Publish` | 事件日志、`FrameDelta`、存档触发、发布快照 |
+| — | `Publish`（I/O 子步，`STAGE-IO`） | 主线程/视图线程读 | 只发脏 ID/三缓冲差量；可并行于下一 tick 模拟（只读快照） | 视图快照、`FrameDelta` |
 
-**每阶段时间预算（默认档 1024²、2,000 具名 + 20,000 统计群体，整步 P95 ≤ 4 ms；来自 `PERF_BUDGET.md` §3.3——阶段 2 拆 2a/2b、阶段 8 拆 events/publish，共 10 行，与 8 阶段不矛盾）**：
+**阶段边界规则（R0 §2.1）**：① 阶段 3/4/6 禁止增删实体，派生/销毁写 `DeferredOps`，阶段 6 末或阶段 8 统一应用；② 阶段 6 的提交在阶段 7 可见，跨阶段传递只能在阶段边界；③ 阶段 2 并行是块级“只读上一 tick 完整状态→写本块新值”；阶段 3/4 并行按固定分区合并（`PARTS=16` 不随线程数变）；④ 任何阶段不得读渲染镜头决定模拟；⑤ 发布不是第 9 个模拟阶段。`SystemId` 名称/数值只认 `〔R0:C-02/SYS-*〕` 全表（如 `FIRE`=0x0010、`WIND`=0x008B、`WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM/RELATION/MOOD/REPRO` 为 v0.2 补登；`BATTLE` 已拆为 `COMBAT` 0x0052 阶段 6＋`WAR` 0x006B 阶段 7），不得自造 `WorldGen/Elem/BATTLE/LIFE/Rule` 等名（VR-07）。
 
-| # | 阶段 | 可并行 | 预算 P95（ms/tick） | 实测/推算依据（`【原型实测·开发机】` = EV-P01…P16） |
-|---|---|---|---:|---|
-| 1 | 命令 `apply_commands` | 否 | 0.05 | 量级 <0.01 ms `[推断]`（调度 D 0.103 ms/百万到期条，EV-P15） |
-| 2a | 环境 `environment`（气候/火/水/植被） | 是（按块） | 0.30 | 1024² 全图 CA 1.79 ms（6.0×，EV-P01）；8T 全图 0.404 ms（1.35×，EV-P05）；脏块动态 0.408 ms（1.36×，EV-P03）；局部笔刷 0.080 ms（0.27×）；达标须活跃块 ≤约 100/1024（≤10%）串行，或 8T+活跃块 |
-| 2b | 元素网格物理 `grid_physics`（新增，待 R1 裁决） | 是（按块） | 0.50–0.60（新增） | 估算 64k 活跃元素格 × 10–20 ns/格 = 0.6–1.3 ms `[推断，待实测]`；与 2a 合计 0.8–0.9 ms，使整步预算 4.0 → 4.5–4.6 ms，待裁决（GAP-P15） |
-| 3 | 感知 `perception` | 是（按分区） | 1.00 | 空间查询 1.03–1.11 µs/次（EV-P08）；2,000 可见个体每 tick 全查 ≈2.1–2.2 ms（超 2×），须感知分频 2–4 + 相位错开 + 每 tick 查询上限（如 ≤1,500 次） |
-| 4 | 规划 `planning`（路径 + 效用） | 是（按分区） | 0.80（路径 ≤0.50 + 效用/规则 ≤0.30） | 短 A* median 8.6 µs / p95 27.8 µs（EV-P10）→ 0.50 ms ≈ 58 次 median / 18 次 p95；长 A* median 381 µs、扩展中位 2525（EV-P11）；流场建场 1.96 ms 按 1 ms/tick 分片需 2–3 帧（EV-P12）；**PathQueue 1.0 ms 与规划 0.80 ms 冲突（GAP-P17）待裁决** |
-| 5 | 裁决 `adjudicate` | 否 | 0.25 | 2,000 意图稳定排序 <0.05 ms `[推算]` |
-| 6 | 提交 `commit`（移动/保管/战斗） | 否 | 0.60 | 空间动态操作 46.6 ns/op（EV-P09）→ 2,000 具名移动 ≈0.093 ms；10,000 移动 ≈0.47 ms（占 78%） |
-| 7 | 周期 `cycles`（家庭/聚落/生态/政权） | 否（内部可并行） | 0.40 | 调度 D 0.103 ms/百万到期 18.3%（EV-P15）；真实成本在每个到期实体的 AI 工作量 `[推断]`（GAP-P09） |
-| 8a | 事件 `events` | 否 | 0.20 | 无实测；环形缓冲 + 冷分页 |
-| 8b | 发布 `publish` | 否 | 0.40 | 主线程快照同步 ≤1.5 ms；只发脏 ID，三缓冲 |
-| — | **合计** | | **4.00**（叠加 2b 后 4.5–4.6） | 阶段 P95 之和 > 整步 P95 属正常（不同 tick 达峰）；验收只认 `wb_headless bench`（GAP-P18） |
+**单步预算（1024² 默认档，`〔R0:C-04/STG-*〕`，v0.2 “常规/峰值”两列；`[设计冻结]` 非达标实测；GAP-P17 已按 `§4.2.1` 关闭）**：
 
-> 来源：`PERF_BUDGET.md` §3.3（v1.0，2026-12-17，派生自 `prototype-results.md` §sim-core）。AI 真实成本（GAP-P09）、元素层（GAP-P15）、渲染（GAP-P02）尚无实测；`render-demo`、`script-bench`、`wb_headless bench` 均未出数，相关数字不得当验收阈值（`PERF_BUDGET.md` §0.3；DR-06）。
+| 编号 | 阶段/子项 | 512² 峰值 | 1024² 常规 | 1024² 峰值 | 2048² 峰值 | 状态/依据 |
+|---|---|---:|---:|---:|---:|---|
+| `C-04/STG-1` | 1 Command | 0.02 | 0.02 | 0.05 | 0.10 | 引用 PB §3.3＋比例外推 `【推算】` |
+| `C-04/STG-2A` | 2a Environment（火/水/天气/灾害/气候/积分/风场） | 0.15 | 0.30 | 0.60 | 0.60 | 常规活跃块 0.3–0.6 ms（EV-P03 动态 0.408、EV-P05 8T 全图 0.404、笔刷 0.080）；**全图 1.79 ms（EV-P01）禁止常态**；>0.60 触发 `DEG-01` |
+| `C-04/STG-2B` | 2b Environment（元素层＋粗格空气/热场） | 0.25 | 0.25 | 0.50 | 1.50 | `[推算，待实测 GAP-P15]`；活跃元素格 ≤64k/tick、粗格 ≤16k/tick（`ENV-02`） |
+| `C-04/STG-2` | 2 Environment 合计 | 0.40 | 0.55 | 1.10 | 2.10 | 2a+2b |
+| `C-04/STG-3` | 3 Perception | 0.35 | 0.40 | 0.70 | 1.50 | 须感知分频 2–4、每 tick 查询 ≤1,500 次、CSR 桶；EV-P08 1.03–1.11 µs/次；`[推算]` |
+| `C-04/STG-4` | 4 Planning（AI/规则/路径共享） | 0.50 | 0.50 | 0.80 | 1.80 | `=4u+4p`；峰值 0.80＝规则/效用 ≤0.30＋路径峰值 0.50；常规 0.50＝0.20＋0.30 |
+| `C-04/STG-4U` | 其中 4u 效用/规则/Job 选择 | 0.15 | 0.20 | 0.30 | 0.40 | `[待实测 GAP-P09]` |
+| `C-04/STG-4P` | 其中 4p 路径（`PATH`/`PATH_TIE`） | 0.35 | 0.30（摊销 0.20–0.40） | 0.50（峰值上限/硬守卫 ≤1.00 ms P95） | 1.40 | **PathQueue 1.0 ms/tick P95 为峰值上限/硬守卫**；常规 0.20–0.40 摊销；>0.40/0.50 节流分帧，>1.00 熔断（`DEG-03/04`） |
+| `C-04/STG-5` | 5 Adjudicate | 0.10 | 0.15 | 0.25 | 0.40 | 2,000 意图稳定排序 <0.05 ms `【推算】` |
+| `C-04/STG-6` | 6 Move（移动/保管/战斗/Deferred） | 0.20 | 0.25 | 0.40 | 0.70 | EV-P09 46.6 ns/op → 2,000 移动 ≈0.093 ms、10,000 ≈0.47 ms（实测外推） |
+| `C-04/STG-7` | 7 Cycle | 0.18 | 0.20 | 0.30 | 0.70 | EV-P15 调度 0.103 ms/百万到期；实体工作量 `[待实测 GAP-P09]` |
+| `C-04/STG-8` | 8 Event（归档/哈希/存档编码，不含磁盘） | 0.10 | 0.10 | 0.15 | 0.30 | `[待实测 GAP-P18]` |
+| `C-04/STG-PUB` | Publish I/O 子步 | 0.15 | 0.15 | 0.25 | 0.40 | 主线程快照同步 ≤1.5 ms 另计 |
+| `C-04/STG-SUM` | **单步合计** | **2.00 ms** | **2.32 ms** | **4.00 ms** | **8.00 ms** | 峰值＝P95 目标（1024² P99 ≤8 ms）；常规留约 1.68 ms 余量；验收只认 `wb_headless bench`（GAP-P18） |
+
+> 旧口径（PB §3.3 原 9 行：0.30/1.00/0.80/0.25/0.60/0.40/0.20/0.40、2b 单列 0.5–0.6、总 4.5–4.6、planning“路径 ≤0.50”旧写法）**已 deprecated**；本册不再复述旧分配。降级触发见 `〔R0:C-04/DEG-01…07〕`：2a>0.60 或活跃块 >10% → 脏块跳过→8T 并行→分帧；2b>0.50 或元素格 >64k → 按块轮转欠账 `elem_backlog`；路径 >0.40/0.50 节流、>1.00 熔断；4U>0.30 或 4U+4P>0.80 或评估 >20k/tick → 低优先级 deferred（可见）；整步滚动 120 帧 P95 >4.00×1.25 持续 3 s → 质量档位降一档。任何降级不静默丢步，未完成写 `deferred/backlog` 计数（墙钟不决定单步结果，`R0-DEC-13`）。
 
 ### 3.4 接口契约草图（`wb_core` / `wb_api` / `wb_sim` 门面）
 
-以下为**接口草图**（不是最终源码；字段名以 `wb_api` 的 `API_VERSION=1` 冻结，新增只加不改）：
+以下按 `〔R0:C-03/TYPE-01…22、C-02/HASH-01〕` 给出**接口草图**（公共字段以 R0 为准，可加私有辅助，不得改公共字段含义；旧名如 `SnapshotView`/`Delta`→`WorldView`/`FrameDelta`、`GameCommand`→`Command`、`ScriptHost`→`HookHost`（脚本端口保留）标 deprecated 别名，走 `WB_API_VERSION`）：
 
 ```rust
-// ── wb_core ────────────────────────────────────────────────────────────────
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug)]
-pub struct EntityId(pub u64);            // 稳定永久编号，0 保留；对外引用永远是它
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
-pub struct OrderKey { pub phase: u16, pub priority: i16, pub sub: u16, pub entity: u64 }
-// 全序比较：phase → priority → sub → entity（稳定 ID 兜底，禁止未定义平局）
+// ── wb_core（C-03/CRATE-01；C-02/HASH-01）────────────────────────────────
+pub struct Tick(pub u64);
+pub struct PermId(pub u64);             // 永久稳定 ID（实体/人/物），进 OrderKey 兜底与随机 entity 键
+pub struct SystemId(pub u16);           // 全项目只在 wb_core::sys 定义一次（〔R0:C-02/SYS-*〕）
+pub struct OrderKey { pub tick: u64, pub phase: u8, pub priority: i16, pub id: u64 } // 全序（tick, phase, priority, id）
 
-/// 无状态派生随机：同 (seed, system, entity, tick, salt) 必得同一 u64。
-#[inline]
-pub fn stream(seed: u64, system: SystemId, entity: u64, tick: u64, salt: u32) -> RngStream { /* SplitMix64 */ }
+/// 唯一派生入口：salt 是固定标签（SaltTag as u64），不是计数器；同次调用多次抽样由 Rng 内部状态推进。
+pub fn derive_seed(seed: u64, sys: SystemId, entity: u64, tick: Tick, salt: u64) -> u64 { /* splitmix64 四次 */ }
+pub fn stream(seed: u64, sys: SystemId, entity: u64, tick: Tick, salt: u64) -> Rng { /* Rng { s: derive_seed(..) } */ }
 
-// ── wb_api（纯类型契约层）─────────────────────────────────────────────────
-pub const API_VERSION: u32 = 1;
+// ── wb_api（C-03/CRATE-02；TYPE-01…22）──────────────────────────────────
+pub const WB_API_VERSION: u32 = 1;
 
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct Command { pub seq: u64, pub tick: u64, pub issuer: Issuer, pub kind: CommandKind }
-pub enum Issuer { Player(u16), Script(ScriptId), Net(ClientId), Narrative, System }
-pub enum CommandKind {
-  GodPower(PowerOp), Pause(PauseMask), Speed(SpeedReq), PlaceSpawn { species: SpeciesId, at: Cell, n: u16 },
-  Order { entity: EntityId, intent: Intent }, LoadCheck, AutoSave, Debug(DebugCmd),
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Issuer { Local, Player(PeerId), Mod(ModId), Narrative(NarrativeId), Replay }
+pub struct Command { pub seq: u64, pub commit_tick: Tick, pub issuer: Issuer, pub kind: CommandKind }
+pub struct CommandBatch { pub head: BatchHeader, pub commit_tick: Tick, pub cmds: Vec<Command> }
+
+pub struct Intent {
+  pub actor: PermId, pub kind: IntentKind, pub target: Option<TargetRef>,
+  pub priority_class: u8, pub deadline_tick: Tick,
 }
-pub enum Intent { Move { to: Cell, mode: MoveMode }, Attack { target: EntityId }, Flee { from: Cell },
-  Interact { target: EntityRef }, Build { site: SiteId }, Produce { recipe: RecipeId },
-  Trade { other: SettlementId, good: GoodId, qty: u32 }, SetGoal { goal: GoalId }, EmitSignal { kind: SignalKind } }
+pub enum IntentKind { Move, Attack, Follow, Interact, Build, Produce, Trade, SetGoal, EmitSignal } // 白名单
 
-pub struct PublishedFrame {
-  pub tick: u64, pub epoch: Epoch,
-  pub snapshot: Arc<SnapshotView>,         // 基准（首帧/读档/按需全量）
-  pub delta: Arc<Delta>,                   // 自上一帧的脏 ID 增量
-  pub events: Arc<[Event]>,                // 语义事件（对外事件史）
+pub struct FrameDelta {
+  pub epoch: u64, pub seq: u64, pub prev_seq: u64,
+  pub from_tick: Tick, pub to_tick: Tick,
+  pub dirty_chunks: Vec<ChunkDelta>, pub entity_changes: Vec<EntityDelta>, pub fx: Vec<FxEvent>,
 }
 
-pub trait ScriptHost {                     // 内核不知道 VM 存在，只调它
-  fn decide(&mut self, obs: &ObservationView, fuel: &mut Fuel) -> Option<Intent>;
-  fn on_event(&mut self, ev: &EventView, fuel: &mut Fuel) -> Option<Intent>;
+pub trait ViewSource {                    // 模拟→视图/存档/网络的唯一只读入口
+  fn snapshot(&self, tick: Tick) -> Arc<WorldView>;
+  fn frame_delta(&self, since_seq: u64) -> Option<FrameDelta>;
+  fn epoch(&self) -> u64;
 }
-
-pub trait PassGrid {                       // wb_path 不认 Chunk，只认通行性视图
-  fn dims(&self) -> (u32, u32);
-  fn cost(&self, cell: Cell, layer: Layer, team: TeamId) -> Option<u16>; // None = 不可通行
-  fn revision(&self) -> u64;
+// WorldView：只读分页查询 tile(cell)/entity(id,kind)/in_rect/in_radius/settlement_summary/visible_chunks；
+// 不返回内部容器引用，禁止 &mut。
+pub struct Observation {                  // 脚本/AI 决策输入（只读快照；D-09）
+  pub self_view: EntityView, pub cues: SmallVec<[Cue; 8]>,
+  pub settlement: SettlementSummary, pub events: SmallVec<[EventRef; 4]>, pub tick: Tick,
 }
+pub struct PowerOp { pub power: PowerId, pub center: Cell, pub radius: u16,
+  pub target: Option<TargetRef>, pub strength: u16, pub aim: Aim, pub params: [i32; 4] }
+pub enum RefuseReason { OutOfBounds, NotOnLand, NotOnWater, TooCloseToExisting, OnCooldown{until: Tick},
+  TooManyHazards, NoTarget, TargetNotVisible, FaithTooLow, NoCharges, InvalidParams(&'static str), NotAllowedInState }
 
-// ── wb_sim（门面签名，供 wb_engine / wb_headless 调用）─────────────────────
+pub trait HookHost {                      // Mod/脚本经 &WorldView + CommandOutbox + emit_intent；写世界必须走命令
+  fn emit_intent(&mut self, i: Intent);
+  fn emit_command(&mut self, c: Command);
+  fn rng(&mut self, purpose: u32) -> Rng;
+}
+pub trait SnapshotSource { fn encode_snapshot(&self, tick: Tick) -> Result<Vec<u8>, SaveError>;
+  fn content_hash(&self) -> [u8; 32]; fn rule_hash(&self) -> [u8; 32]; }
+pub trait SaveSectionProvider { fn write_sections(&self, tick: Tick, out: &mut SectionWriter) -> Result<(), SaveError>;
+  fn read_section(&mut self, id: u8, bytes: &[u8]) -> Result<(), SaveError>; }
+
+// ── wb_path（C-03/CRATE-04）：不认 Chunk，只认 PassGrid ──────────────────
+pub trait PassGrid { fn dims(&self) -> (u32, u32); fn cost(&self, cell: Cell, layer: Layer, team: TeamId) -> Option<u16>;
+  fn revision(&self) -> u64; }
+
+// ── wb_sim（C-03/CRATE-09 门面，供 wb_app / wb_headless 调用）────────────
 impl World {
-  pub fn step(&mut self, cmds: &mut CommandSink) -> FrameHandle { /* 8 阶段 */ }
-  pub fn world_hash(&self) -> [u8; 32] { /* 只覆盖权威字段白名单，浮点先量化 */ }
-  pub fn observation(&self, entity: EntityId, view: &ViewSource, r: u8) -> ObservationView { /* 只读 */ }
+  pub fn step(&mut self, cmds: &mut CommandSink) -> FrameHandle { /* 8 阶段 + Publish */ }
+  pub fn state_hash(&self) -> StateHash { /* world_hash + PartsHash；白名单，浮点量化 */ }
+  pub fn world_view(&self, tick: Tick) -> Arc<WorldView> { /* 只读分页 */ }
 }
 ```
 
-**接口契约的六条纪律**：
+**接口契约的七条纪律（R0 对齐）**：
 
-1. **`Command` 是不可信输入**：每个 `Command` 带单调 `seq`、`issuer`、目标 `tick`；重复 `seq` 丢弃（幂等），非法命令返回 `RefuseReason` 并限频告警，不 panic、不崩 tick（T33、`01-ashfolk` 21 种 zod 判别联合命令）。
-2. **`Intent` 是白名单**：AI、脚本、联机意图共享同一枚举与同一 `can_*` 复核；新增意图 = 新枚举变体 + 校验 + 测试 + `API_VERSION` 递增（只增不改）。
-3. **`Observation` 只读且带视野**：脚本/LLM 只能看到 `ViewSource` 允许的自身组件、半径内感知摘要、所属聚落聚合与订阅事件（D-09）；不得读未探索区域或他脚本私有状态。
-4. **`PublishedFrame` 不可变**：三缓冲 / `ArcSwap` 发布；`wb_app` 与 `wb_save` 只拿只读句柄；`Snapshot` 仅首帧/读档/按需，稳态走 `Delta`（只读快照 + 差量按脏 ID 列表，专题 11 避坑 9）。
-5. **`FrameContract` 字段表单一数据源**：帧字段、transfer 清单、序列化、文档由同一 schema/宏生成，禁止 `01-ashfolk` 式“帧字段三处手工同步”（`docs/plan.md:67-68`；专题 20 避坑 20）。
-6. **`world_hash` 白名单**：只覆盖影响裁决的字段；浮点先量化；叙事日志、外部输入、脚本 op 计数不进 `world_hash`（但进存档段，见第 06 册与 `wb_narrative`）。
+1. **`Command` 是不可信输入**：`Command { seq, commit_tick, issuer, kind }` 是唯一世界写入口；`Issuer` 承载来源（`CommandKind` 只表示动作类型，不得用 `CommandKind{Player, Mod, Narrative, Net}` 复制来源）；单机 `commit_tick = current tick`，联机 `host_tick + D`（D=2）；重复 `seq` 丢弃并回 `Receipt::Duplicate`，非法命令回 `Refused { reason }` 并限频告警（T33、`〔R0:C-03/TYPE-06/07/15〕`）。
+2. **`Intent` 是白名单**：`Intent { actor, kind, target, priority_class, deadline_tick }`；AI、Mod/脚本端口、联机意图共享同一枚举与同一 `can_*` 复核；`priority_class/deadline_tick` 供阶段 5 抢占（`〔R0:TYPE-14〕`）。
+3. **`Observation`/`WorldView` 只读且带视野**：`ViewSource` 是模拟→视图/存档/网络的唯一只读入口，不暴露 `&mut World`；`WorldView` 不返回内部容器引用；`Observation` 只给自身视图、半径内线索、聚落摘要、订阅事件（`〔R0:TYPE-02/03/13〕`）。
+4. **`FrameDelta` 不可变、只含脏 ID**：`prev_seq != applied` 触发完整 `WorldView` 快照（三缓冲/`ArcSwap`）；稳态走差量；`FrameDelta` 字段表单一数据源（`〔R0:TYPE-01〕`）。
+5. **随机只走 `derive_seed`/`stream`**：`salt: u64` 是固定 `SaltTag` 而非计数器；`entity` 用 `PermId`，批次/全局动作（如 `WEATHER`/`WIND`）用 0；`world_hash` 只吃热层、已分配暖层、稳定 ID 与定点化字段（`〔R0:C-02/HASH-01〕`）。
+6. **存档经 `SaveSectionProvider`/`SnapshotSource`**：`wb_save` 只依赖 `wb_api` trait 取段，不依赖 `wb_sim` 实现（`〔R0:TYPE-18/20、SAVE-00…22〕`）。
+7. **`HookHost`/`HookId` 为扩展唯一端口**：Mod/脚本只能经 `&WorldView` + `CommandOutbox` + `emit_intent`/`emit_command` 交互，写世界必须走命令；`wb_script` 保留名、不创建，H01–H19 订阅点与 `SYS-0004`/`BUD-SCRIPT`/`GATE-13` 均标保留（`〔R0:TYPE-19、CRATE-06、C-04/GATE-13〕`）。
 
 ### 3.5 六层职责边界速查
 
-| 层 | 负责 | 不负责 | 失败模式 | 首要验收 |
+| 层 | 负责 | 不负责 | 失败模式 | 首要验收（R0 门禁） |
 |---|---|---|---|---|
-| 数据定义层 `wb_data` | 内容与配置的唯一声明处；启动期解析/继承/校验/指纹 | 不执行规则；不读渲染状态 | 原型失败仍注册；未读字段静默忽略；`serde(default)` 当迁移 | `validate-content --strict`；未读字段报告为 0；坏原型带行号拒绝加载 |
-| 模拟内核 `wb_sim`+`wb_world`+`wb_path`+`wb_core` | 唯一权威状态与全部规则裁决；无头可跑 | 不依赖引擎/UI/文件系统；不显示 | 每 tick 全量扫描；顺序隐式；全局可变单例；越权写列 | `cargo tree` 门禁；同种子 2000 tick 哈希一致；单步 P95 ≤4 ms（默认档） |
-| 调度层（内嵌于 `wb_sim` + `wb_data` 配置） | 阶段表、分频注册表、哈希错峰、时间轮、预算状态机、LOD 分区、暂停/倍速语义 | 不按墙钟决定结果；不按相机决定模拟档位 | 同时刻尖峰；相位 `rand()%N`；倍速放大 dt；`sleep` 延迟 | `--threads 1 vs 8`、倍速 1/2/4/8 同终态；暂停/恢复 tick 计数不丢 |
-| 表现与交互层 `wb_render`+`wb_app` | 输入→命令、只读帧→画面、插值、相机、UI、调试面板 | 不写世界列；不消耗模拟随机数；不创建游戏逻辑 | 渲染字段与模拟脱节；后台线程建 GPU 资源；暂停丢输入 | headless 与 app 同种子哈希一致；帧时间不随模拟倍速波动；截图/像素相机测试 |
-| 持久化层 `wb_save` | 段目录快照、增量、校验、迁移、原子写、多代备份、回放日志 | 不依赖 `wb_sim` 实现；不重算历史评语 | 全量重载周期快照；`serde(default)`；无版本号；读档半状态覆盖原档 | 中点存读等价；旧档金样升级；8 种损坏变体拒绝且原档不变 |
-| 工具与 Mod 层 `wb_headless`/`wb_mod`/`wb_script`/`wb_net`/`wb_narrative` | 无头 CI/基准；overlay 与事务启用；沙箱脚本；锁步与快照交接；叙事外挂 | 不绕过 `Command`/`Intent`；不改内核列；默认关闭 | 脚本直写世界；Mod 半加载；网络周期性全量快照；LLM 直接写状态 | 脚本超时/超预算回退原生且 hash 可复现；Mod 冲突启动失败；锁步 2 实例失步定位；LLM 录制回放 strict |
+| 数据定义层 `wb_data`（CRATE-03） | 内容与配置的唯一声明处；加载阶段 0–5 解析/继承/校验/指纹；`freq.ron`/`weights.ron`；`ContentDiagnostic`+未读字段审计 | 不执行规则；不读渲染状态；不用 `bevy_asset` | 原型失败仍注册；未读字段静默忽略；`serde(default)` 当迁移 | `validate-content --strict`；未读字段 0；坏原型带行号拒绝 |
+| 模拟内核 `wb_core`+`wb_api`+`wb_world`+`wb_path`+`wb_sim` | 唯一权威状态与全部规则裁决；无头可跑；`wb_api` 纯类型契约 | 不依赖引擎/UI/文件系统；不显示；不持可变世界引用 | 每 tick 全量扫描；顺序隐式；全局可变单例；越权写列 | `cargo tree` 门禁（GATE-02）；`size_of` 断言（GATE-01）；同种子 2000 tick 哈希一致+1T/8T 一致（GATE-03）；单步 P95 ≤4 ms 峰值（GATE-09） |
+| 调度层（内嵌于 `wb_sim` + `wb_data` 配置） | 8 阶段+`Publish`；分频注册表；哈希错峰；时间轮 4096 桶；固定工作量预算状态机；LOD 四档；暂停/倍速语义 | 不按墙钟决定结果；不按相机决定模拟档位；不自造 `SystemId`/周期 | 同时刻尖峰；相位 `rand()%N`；倍速放大 dt；`sleep` 延迟 | 倍速 1/2/4/8 同终态；暂停/恢复 tick 计数不丢；固定工作量完成条件（预算=验收目标，`R0-DEC-13`） |
+| 表现与交互层 `wb_render`+`wb_app`（CRATE-08/13） | 输入→命令、`ViewSource`→画面、插值、相机、UI（`wb_render::ui`）、调试面板（egui 仅 debug） | 不写世界列；不消耗模拟随机；不创建游戏逻辑；不把镜头送入模拟 | 渲染字段与模拟脱节；后台线程建 GPU 资源；暂停丢输入 | headless 与 app 同种子哈希一致；帧时间不随模拟倍速波动；截图/像素相机测试（GATE-12 待激活） |
+| 持久化层 `wb_save`（CRATE-10） | 段 0–22 编解码、TOC/`section_hash`/footer `file_hash`、压缩、迁移、`StateHash` 实现；回放日志 | 不依赖 `wb_sim` 实现；不重算历史评语；段 0–22 之外不自造段号（23–28 作废） | 全量重载周期快照；`serde(default)`；无版本号；读档半状态覆盖原档 | 中点存读等价（GATE-05）；旧档金样升级；8 种损坏变体拒绝且原档不变；存档体积（GATE-11） |
+| 工具与 Mod 层 `wb_headless`/`wb_mod`/`wb_net`/`wb_narrative`（+保留 `wb_script`） | 无头 CI/基准/`bench` 唯一验收入口；overlay 五阶段与事务启用；锁步与快照交接；叙事外挂（默认关） | 不绕过 `Command`/`Intent`；不改内核列；默认关闭；`wb_script` 不创建 | 脚本直写世界（重访前不应存在）；Mod 半加载；网络周期性全量快照；LLM 直接写状态 | 无 `wb_script` 依赖（GATE-02/GATE-13 保留门禁）；Mod 冲突启动失败；锁步 2 实例失步定位；LLM 录制回放 strict（GATE-15） |
 
 ### 3.6 从架构图到代码结构的映射
 
 ```text
 newworldbox/
-├─ Cargo.toml                  [workspace] members = crates/*
-├─ rust-toolchain.toml         固定工具链（当前环境 Rust 1.100.1；Bevy 0.20.1 MSRV 1.97.1）
+├─ Cargo.toml                  [workspace] members = crates/*（13 active + reserved 1）
+├─ rust-toolchain.toml         Rust 1.100.1、edition 2024、resolver = "3"（〔R0:C-03/ENV-01〕）
 ├─ crates/
-│  ├─ wb_core/                 Id / Table<T> / OrderKey / RngStream / 定点查表 / 错误
-│  ├─ wb_api/                  Command / Intent / Event / Frame / Observation / PowerOp / ScriptHost
-│  ├─ wb_data/                 RON 原型库 + validate + data_hash + tick_schedule.ron
-│  ├─ wb_world/                Chunk 16 B/格 + 生成管线 + elem 覆盖层 + 气候/群系
-│  ├─ wb_path/                 PassGrid + 空间桶 CSR + 分区连通 + A*::poll + 流场 + PathQueue
-│  ├─ wb_sim/                  phases/ · roster/ · ai/ · jobs/ · events/ · macro/ · rtsim/ · lods/
-│  ├─ wb_save/                 header + manifest + segments + migrate + replay
-│  ├─ wb_headless/             CLI: scenario / longrun / bench / replay / dump
-│  ├─ wb_script/ (opt)         L1 沙箱（feature 默认关）
-│  ├─ wb_mod/ (opt)            overlay / ModEnablePlan / hook registry
-│  ├─ wb_net/ (opt)            lockstep / snapshot cut-over / epoch
-│  ├─ wb_narrative/ (opt)      模板叙事 / LLM gateway / NarrativeRecord
-│  ├─ wb_render/               tilemap chunks / sprites / lighting.wgsl / pixel camera / overlays
-│  └─ wb_app/                  Bevy App / Input→Command / SnapshotSync / UI / egui debug
+│  ├─ wb_core/                 Tick/Handle/PermId/SystemId / OrderKey / splitmix64/derive_seed / 定点 / 错误
+│  ├─ wb_api/                  纯类型契约：Command/Intent/Observation/FrameDelta/ViewSource/WorldView/PowerOp/HookHost…
+│  ├─ wb_data/                 RON 原型库 + validate + ContentDiagnostic + data_hash + freq.ron + weights.ron
+│  ├─ wb_world/                ChunkHot(16 B/格 TerrainBase) + EcoDynamic/TerritoryChunk + elem + 生成管线 + 气候
+│  ├─ wb_path/                 PassGrid trait + 8×8 CSR 桶 + 分区连通 + A*::poll + 流场 + PathQueue
+│  ├─ wb_sim/                  phases/ · roster/ · ai/ · jobs/ · events/ · macro/ · rtsim/ · lods/ · hooks/
+│  ├─ wb_save/                 段 0–22 编解码 + TOC/footer + migrate + replay + StateHash
+│  ├─ wb_mod/                  overlay 五阶段 / ModEnablePlan / 钩子登记表 / SystemId 分配
+│  ├─ wb_net/                  CommandSequencer / SnapshotService / Epoch / 重连（P2）
+│  ├─ wb_narrative/            模板叙事 / LLMGateway / NarrativeRecord / ExternalInput（默认关）
+│  ├─ wb_render/               分块瓦片 / sprites / lighting.wgsl / pixel camera / overlays / ui
+│  ├─ wb_app/                  Bevy 0.20.1 App / Input→Command / SnapshotSync / 音频 / egui(debug)
+│  ├─ wb_headless/             CLI: bench / replay / net-loopback / serve / validate-content / migrate-samples
+│  └─ wb_script/               （保留名，不创建；仅 wb_api 端口预留）
 ├─ assets/                     PNG/图集/字体/音频 + data/*.ron + data_hash
-├─ tools/                      图标烘焙、图集打包、地图预览、调色板检查、gen-docs
-├─ docs/                       蓝图 27 章 + 证据台账 + 经验大全
+├─ tools/                      图标烘焙、图集打包、地图预览、调色板检查、gen-docs、离线权重调参（I-02 B0）
+├─ docs/                       蓝图 28 章 + R0 契约 + 证据台账 + 经验大全
 └─ .agents/notes/              决策笔记（write-notes-like-deepseek）
 ```
 
-新增系统时的**准入清单**：先在 `wb_core::sys` 登记 `SystemId` 与阶段；在 `wb_data` 加配置条目（周期/相位/预算/依赖）；声明读写列与 `owner`；写三组测试（触发/阻止/边界，铁律 6）；补性能预算与基准档；若新增每格字段，先改 `FieldDef` 注册表与 `size_of` 断言（A-01）。
+新增系统时的**准入清单**：先在 `〔R0:C-02/SYS-*〕` 取未用号（不得自造名/号）；在 `wb_data` 的 `freq.ron` 加 `FreqSpec`（周期/相位/依赖阶段/预算键）；声明读写列与唯一 `owner`（`〔R0:C-01/H-*〕`）；写三组测试（触发/阻止/边界，铁律 6）；补性能预算与基准档；若新增每格字段，先走 R0 变更流程（§5.3）+ 改 `FieldDef` 注册表与 `size_of` 断言（A-01）。
 
 ## 4. 三种规模原型
 

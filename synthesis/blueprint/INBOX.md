@@ -741,3 +741,10 @@
 - 证据：`synthesis/blueprint/CONTRACTS-R0.md:621-650,723,846,848,866`；`synthesis/qa/theme-11-fix-log.md`（补记节）；`synthesis/themes/11-performance-parallel-gpu.md`；`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-11-performance-parallel-gpu.md`。
 - 影响范围：专题 11；蓝图 09/13 章（须按 `R0-OPEN-09` 回改 planning 0.80、PathQueue 1.0 峰值上限、时间轮 4096 桶）；专题 07 若已写 1.00/0.70 亦须回改。
 - 建议：主进程以 19:11 盘上 v0.2 为唯一终稿核对 07/09/11/13；此前 INBOX 中 theme-11 关于 1.00=0.30+0.70 的条目作废，以本条为准。
+
+
+## 2026-12-17T23:40 from=content-buildings-items-tech type=finding
+- 摘要：内容数据设计《建筑/物品/配方/科技/职业》完成：`CONTENT_BUILDINGS_ITEMS_TECH.md`（约 1.7 万汉字）+ `data/items_buildings_tech.sample.ron`（71 条）。交付物品 271（244 主表 + 27 战利品，双轨 Bulk/Entity，16 Good 全覆盖）、建筑 105（含 lore 全部圣地/种族特色）、配方 87（含 6 条生产链图解）、科技 55（E0–E6 共 7 时代，5 固定 + 2 可选，13 文化前后缀变体）、职业 52（JobKind 28 粗桶、JobStep 8 变体、43 技能）、T0 基准价表 24 商品与 T1 弹性/置信度参数。
+- 证据：`synthesis/blueprint/CONTENT_BUILDINGS_ITEMS_TECH.md` §1–§9；`synthesis/blueprint/data/items_buildings_tech.sample.ron`；`synthesis/blueprint/CONTENT_BUILDINGS_ITEMS_TECH-SUMMARY.md`；上游 `CONTENT_WORLD_LORE.md` §2/§3/§4.1、`data/creatures.sample.ron`（`drops.rare` 27 个 `*_trophy`）。
+- 影响范围：蓝图 07/08/13/20 章内容侧；08 科技学习节拍；20 章物品/战利品交叉引用；13 章内容预算。
+- 建议（待裁决/确认）：① 草案 08 §3 `learn_tick` 按 tick 累加（points += Σ craft_skill/tick）会使 20 点科技数刻完成，建议改为 40 tick 经济周期调用或按 tick 但点数 ÷40（否则科技节奏失真）；② D-05 的 16 商品 `GoodMap` 不含 `Potion`，而 `themes/09` P9 的 Good 枚举曾列 `Potion` 且含 `Seed` 而非 `Hide`——本稿以 16 Good 为准（Grain/Flour/Bread/Meat/Fish/Hide/Wood/Plank/Stone/Ore/Ingot/Tool/Weapon/Cloth/Coin/Luxury），另设 8 个 ext 扩展槽（Potion/Seed/Ale/Herb/Leather/Charcoal/Salt/Glass），请主进程统一 09/08 口径；③ `CreatureDef.butcher.tool_req` 的 `"knife"` 需在物品表映射到 `flint_knife`（`ToolKind::Knife`），建议 20 章注明；④ 27 个战利品与 `creatures.sample.ron` 的 `drops.rare` 一一对应，本稿默认 `good: None`（仅实体轨、不进 16 商品 `Luxury` 槽），若需进市场请裁决；⑤ 口粮锚：1 农夫（`grain 8/100t`）≈养 5–6 人，与成人 5–6 营养单位/年一致，建议作为 08/07 平衡断言。

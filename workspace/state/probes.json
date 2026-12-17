@@ -599,6 +599,12 @@
       "probe": "impl_i2_wbdata",
       "agent": "acffa6f6ef8971ff7",
       "status": "dispatched"
+    },
+    {
+      "id": "ext",
+      "probe": "ext_audio_assets",
+      "agent": "ad303baa9b7f55ca6",
+      "status": "dispatched"
     }
   ]
 }
