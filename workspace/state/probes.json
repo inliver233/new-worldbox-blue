@@ -688,7 +688,7 @@
       "id": "impl",
       "probe": "impl_i4_wbsave",
       "agent": "a327699d4be01f725",
-      "status": "fix",
+      "status": "merged",
       "commit": "77c7fb7"
     },
     {

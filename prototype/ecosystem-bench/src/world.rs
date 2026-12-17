@@ -577,6 +577,9 @@ impl World {
             self.reg_temp_x10[r] = 0;
             self.reg_moist[r] = 0;
         }
+        // 累加用 i32/u32（i16 对 256 格 × ±600 会溢出）
+        let mut t_sum = vec![0i32; self.n_regions];
+        let mut m_sum = vec![0u32; self.n_regions];
         let mut veg_sum = vec![0u64; self.n_regions];
         let mut tree_sum = vec![0u64; self.n_regions];
         for y in 0..n {
@@ -588,8 +591,8 @@ impl World {
                 if b != B_WATER {
                     self.reg_land[r] += 1;
                     self.reg_biome_cnt[r][b as usize] += 1;
-                    self.reg_temp_x10[r] += self.temp[i] as i16 * 10;
-                    self.reg_moist[r] += self.moist[i] as u16;
+                    t_sum[r] += self.temp[i] as i32 * 10;
+                    m_sum[r] += self.moist[i] as u32;
                 }
                 veg_sum[r] += self.veg[i] as u64;
                 tree_sum[r] += self.tree[i] as u64;
@@ -598,8 +601,8 @@ impl World {
         for r in 0..self.n_regions {
             let land = self.reg_land[r];
             if land > 0 {
-                self.reg_temp_x10[r] /= land as i16;
-                self.reg_moist[r] /= land;
+                self.reg_temp_x10[r] = (t_sum[r] / land as i32) as i16;
+                self.reg_moist[r] = (m_sum[r] / land as u32) as u16;
             }
             self.reg_veg_q8[r] = ((veg_sum[r] << 8) as u64)
                 .saturating_sub(self.reg_graze_debt_g[r] as u64)

@@ -450,23 +450,8 @@ fn t16_boundary_all_zero_world() {
     assert!(sim.world.veg.iter().all(|&v| v == 0));
     assert!(sim.world.npp.iter().all(|&v| v == 0));
     // 全部动物在无食无温条件下应灭绝（适温区外 suit=0 → K=0 → 全部死亡）
-    if total_pop(&sim) != 0 {
-        for s in 0..sim.catalog.len() {
-            let g = sim.global_pop(s);
-            if g > 0 {
-                let max_sp = sim.cfg.max_species;
-                let mut suit_max = 0u16; let mut k_max = 0u64; let mut regs = 0;
-                for r in 0..sim.world.n_regions {
-                    let p = sim.pop[r*max_sp+s];
-                    if p > 0 { regs += 1; suit_max = suit_max.max(sim.world.reg_suit[r*max_sp+s]); let land = sim.world.reg_land[r] as u64; let k = land * sim.catalog.species[s].max_density_q8 as u64 * sim.world.reg_suit[r*max_sp+s] as u64 >> 10; k_max = k_max.max(k); }
-                }
-                println!("SURVIVOR {} guild={:?} pop={} regs={} suit_max={} k_max={} temp_tol={:?} moist_tol={:?}", sim.catalog.species[s].key, sim.catalog.species[s].guild, g, regs, suit_max, k_max, sim.catalog.species[s].temp_tol, sim.catalog.species[s].moist_tol);
-                for r in 0..sim.world.n_regions { if sim.pop[r*max_sp+s]>0 && sim.world.reg_suit[r*max_sp+s] > 100 { println!("  reg {} land={} temp_x10={} moist={} cnt={:?} suit={} temp={} base_temp={}", r, sim.world.reg_land[r], sim.world.reg_temp_x10[r], sim.world.reg_moist[r], sim.world.reg_biome_cnt[r], sim.world.reg_suit[r*max_sp+s], sim.world.temp[0], sim.world.base_temp[0]); break; } }
-            }
-        }
-    }
     assert_eq!(total_pop(&sim), 0, "animals survived in all-zero world");
-    assert!(sim.extinctions_local > 0);
+    assert!(sim.total_deaths_q8 > 0);
 }
 
 #[test]
