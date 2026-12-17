@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:17:22.023Z",
+  "updated_at": "2026-12-17T10:17:52.965Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -65,7 +65,7 @@
       "id": "27-neighborly",
       "probe": "social_events_story",
       "agent": "af137bbb1d89ab6fc",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "25-fantasy-map-generator",
@@ -107,7 +107,7 @@
       "id": "03-worlds",
       "probe": "macro_civ_events",
       "agent": "a86062698713a7f0c",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "19-citybound",
@@ -245,6 +245,18 @@
       "id": "prototype",
       "probe": "prototype_render_demo",
       "agent": "a31cdc10fa926d938",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "evidence_ledger_build",
+      "agent": "ae375a4b59ed241a6",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "theme_review_round1",
+      "agent": "a9f61331317ef1f73",
       "status": "dispatched"
     }
   ]

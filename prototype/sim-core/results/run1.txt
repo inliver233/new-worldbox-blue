@@ -1,0 +1,41 @@
+=== sim-core 微基准（《新世界盒》模拟内核原型）===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=14 | logical=20 | RAM_GiB=15.8 | OS=Microsoft Windows 11 Home China 10.0.26100
+toolchain: rustc 1.100.1 (20ddd0171 2026-11-25) | profile=release(opt-level=3, lto=thin, codegen-units=1) | available_parallelism=20
+
+## 5. 确定性 RNG 与噪声
+[rng] PCG32 next_u32 x1e8: median=111.72 ms p95=117.71 ms mean=111.32 ms | 1.12 ns/个 (0.90 G u32/s, 输出 3.58 GB/s)
+[rng] xoshiro256** next_u32 x1e8: median=96.28 ms p95=105.62 ms mean=98.65 ms | 0.96 ns/个 (1.04 G u32/s, 输出 4.15 GB/s)
+[rng] 白噪声 1024x1024 u32 (xoshiro256**): median=895.00 µs p95=1.47 ms | 1171.6 Mcell/s
+[rng] fBm 4 倍频 value noise 1024x1024 f32: median=40.88 ms p95=46.87 ms | 25.7 Mcell/s, ns/cell=38.98
+
+## 1+2. 网格 CA 吞吐与并行扩展
+
+--- CA 1024x1024 (1024 块, 3.0 MiB/缓冲) ---
+[ca] 1024^2 串行·全量扫描·动态期(200 tick): median=1.79 ms p95=2.71 ms max=3.57 ms mean=1.94 ms | 1.71 ns/格
+[ca] 1024^2 串行·脏块跳过·动态期(200 tick): median=396.60 µs p95=518.30 µs max=2.09 ms mean=414.00 µs | 活跃块均值=161/1024
+[ca] 1024^2 串行·脏块跳过·完全静止后(第 666..866 tick): median=2.10 µs p95=2.10 µs mean=2.07 µs | 活跃块均值=0.0/1024
+[ca] 1024^2 串行·全量扫描·完全静止后: median=1.73 ms p95=2.25 ms mean=1.79 ms
+[ca] 1024^2 校验: 脏块跳过==全量扫描 逐字节一致 (hash=5e78a38d63f5e3cb, 666 tick); 守恒 SAND=10132 WATER=105817 OK
+[ca] 1024^2 串行·稳态+扰动[顶部降雨 32 水+2 沙/tick](300 tick; settle 666 tick; 注入 33.4 格/tick): 脏块跳过 median=823.10 µs p95=1.40 ms mean=864.92 µs 活跃块均值=300.4/1024 | 全量 median=2.34 ms p95=3.43 ms mean=2.48 ms | 跳过提速 2.8x
+[ca] 1024^2 串行·稳态+扰动[局部笔刷 33×33 区 16 格/tick](300 tick; settle 666 tick; 注入 2.0 格/tick): 脏块跳过 median=81.60 µs p95=116.80 µs mean=83.94 µs 活跃块均值=39.2/1024 | 全量 median=2.00 ms p95=2.91 ms mean=2.16 ms | 跳过提速 24.5x
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=1: median=1.88 ms p95=2.70 ms mean=2.07 ms | 加速比 1.00x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=2: median=1.19 ms p95=1.73 ms mean=1.26 ms | 加速比 1.59x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=4: median=679.15 µs p95=840.90 µs mean=690.45 µs | 加速比 2.77x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=8: median=404.35 µs p95=536.60 µs mean=418.01 µs | 加速比 4.65x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=20: median=294.90 µs p95=414.40 µs mean=314.46 µs | 加速比 6.38x | 与串行逐字节一致=true
+[ca] 1024^2 并行(8 线程)·脏块跳过·稳态+降雨: median=322.60 µs p95=422.80 µs mean=324.72 µs | 活跃块均值=300.4/1024
+[ca] 1024^2 校验: 并行(8) 跳过 == 串行 跳过 逐字节一致
+
+--- CA 2048x2048 (4096 块, 12.0 MiB/缓冲) ---
+[ca] 2048^2 串行·全量扫描·动态期(200 tick): median=7.74 ms p95=11.19 ms max=14.37 ms mean=8.24 ms | 1.85 ns/格
+[ca] 2048^2 串行·脏块跳过·动态期(200 tick): median=928.95 µs p95=1.57 ms max=16.58 ms mean=1.12 ms | 活跃块均值=342/4096
+[ca] 2048^2 串行·脏块跳过·完全静止后(第 1301..1501 tick): median=8.10 µs p95=10.00 µs mean=8.40 µs | 活跃块均值=0.0/4096
+[ca] 2048^2 串行·全量扫描·完全静止后: median=7.01 ms p95=8.70 ms mean=7.29 ms
+[ca] 2048^2 校验: 脏块跳过==全量扫描 逐字节一致 (hash=904b896de7e928d6, 1301 tick); 守恒 SAND=20973 WATER=422529 OK
+[ca] 2048^2 串行·稳态+扰动[顶部降雨 32 水+2 沙/tick](300 tick; settle 1301 tick; 注入 33.7 格/tick): 脏块跳过 median=1.54 ms p95=2.57 ms mean=1.58 ms 活跃块均值=599.8/4096 | 全量 median=7.13 ms p95=8.19 ms mean=7.30 ms | 跳过提速 4.6x
+[ca] 2048^2 串行·稳态+扰动[局部笔刷 33×33 区 16 格/tick](300 tick; settle 1301 tick; 注入 3.4 格/tick): 脏块跳过 median=132.00 µs p95=232.70 µs mean=149.96 µs 活跃块均值=53.9/4096 | 全量 median=7.03 ms p95=8.74 ms mean=7.34 ms | 跳过提速 53.3x
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=1: median=7.10 ms p95=8.31 ms mean=7.29 ms | 加速比 1.00x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=2: median=4.44 ms p95=5.39 ms mean=4.56 ms | 加速比 1.60x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=4: median=2.30 ms p95=2.61 ms mean=2.25 ms | 加速比 3.08x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=8: median=1.39 ms p95=1.61 ms mean=1.38 ms | 加速比 5.12x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=20: median=1.03 ms p95=1.40 ms mean=1.10 ms | 加速比 6.92x | 与串行逐字节一致=true

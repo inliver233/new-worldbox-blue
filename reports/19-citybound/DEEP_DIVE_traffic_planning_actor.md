@@ -504,7 +504,7 @@ Family::plan (市场搜寻)
 | `planning_browser` | `start_new_gesture`（`:22`）、`with_control_point_added`（`:40`）、`set_intent`（`:63`）、`undo`（`:81`）、`redo`（`:88`）、`implement_project`（`:95`）、`start_new_project`（`:102`）、`new_road_intent`（`:111`）、`new_zone_intent`（`:122`） | 手势/项目/撤销/意图工厂 |
 | `debug` | `plan_grid`（`:14`）、`spawn_cars`（`:63`）、`get_newest_log_messages`（`:124`） | 调试压测与日志拉取 |
 | `land_use_browser` | `get_building_info`（`:18`） | 点选建筑时向该建筑发 `get_ui_info` |
-| `households_browser` | `get_household_info`（`:8`） | 向家庭发 `get_ui_info`（其 `on_household_ui_info` 的 `js!` 块整体被注释，见 `households_browser/mod.rs:30-34`，当前无可见效果） |
+| `households_browser` | `get_household_info`（`:8`） | 向家庭发 `get_ui_info`（其 `on_household_ui_info` 的 `js!` 块整体被注释，见 `households_browser/mod.rs:29-36`，当前无可见效果） |
 | `time_browser` | `set_sim_speed`（`:13`） | `TimeID::global_first(world).set_speed(new_speed, world)` |
 
 JS 侧的调用约定在 `cb_browser_ui/src/citybound.tsx`：`declare module '../target/wasm32-unknown-unknown/release/cb_browser_ui'`（`:57-74`）声明 `CBRustAPI`，`import('../target/wasm32-unknown-unknown/release/cb_browser_ui').then(mod => mod.default)` 动态加载（`:122`）赋给 `window.cbRustBrowser`（`:123`），渲染 React 根组件后调用 `cbRustBrowser.start()`（`:233`）。注意 `:122` 用的是**相对 `src/` 的 `../target/...`**，而 `build-rust` 脚本（`package.json:6`）是 `cargo-web build --release && node copyWasm.js`，`copyWasm.js:1-3` 把 `target/wasm32-unknown-unknown/release/cb_browser_ui.wasm` 拷到 `dist/cb_browser_ui.wasm`；`Web.toml:1` 指定 `default-target = "wasm32-unknown-unknown"`。打包产物 `cb_browser_ui/dist/` 由 `cb_server/browser_ui_server.rs:4-6` 的 `RustEmbed` 嵌进服务端二进制。
@@ -589,7 +589,7 @@ Construction 组内 Construct(LotPrototype)
 
 **时间（`BrowserTimeUI`，`cb_browser_ui/src/time_browser/mod.rs`）**：`FrameListener::on_frame` 每帧 `TimeID::global_first(world).get_info(self.id_as())`（`:36-38`）；`TimeUI::on_time_info(current_instant, speed)` 把时间与速度 `$set` 到 React；`Time.js:18-28` 的 antd `Slider`（`min=0 max=6`，刻度 `||, 1x, 4x, 32x`）`onChange` 计算 `newSpeed = newSpeedLog == 0 ? 0 : 2^(newSpeedLog-1)` 并调 `cbRustBrowser.set_sim_speed(newSpeed)`——**每拖动一格就发一次 `TimeID::set_speed` 消息**，`speed` 直接变成 `Time.progress` 的循环次数（§3.3）。
 
-**家庭（`BrowserHouseholdUI`，`cb_browser_ui/src/households_browser/mod.rs`）**：只有 `get_household_info` 导出，`on_household_ui_info` 的 `js!` 体被注释掉（`:30-34`），目前点选家庭不会更新 UI；`Households.js:88-91` 仍在调用 `get_building_info`/`get_household_info`。
+**家庭（`BrowserHouseholdUI`，`cb_browser_ui/src/households_browser/mod.rs`）**：只有 `get_household_info` 导出，`on_household_ui_info` 的 `js!` 体被注释掉（`:36` 起），目前点选家庭不会更新 UI；`Households.js:88-91` 仍在调用 `get_building_info`/`get_household_info`。
 
 ---
 
@@ -653,7 +653,7 @@ let mut system = Box::new(ActorSystem::new_mmap_persisted(
 | 结构（定义位置） | 关键字段：类型 | 说明 |
 |---|---|---|
 | `Lane`（`cb_simulation/src/transport/lane/mod.rs:11-18`） | `id: LaneID`；`construction: ConstructionInfo`；`connectivity: ConnectivityInfo`；`microtraffic: Microtraffic`；`pathfinding: PathfindingCore` | 一个 Actor 承载 6 个角色（`Actor`/`LaneLike`/`Temporal`/`Link`/`RoughLocation`/`Constructable`） |
-| `ConstructionInfo`（`transport/construction/mod.rs:109-115`） | `length: f32`；`path: LinePath`（定义在 `transport/construction/mod.rs`，`lane/mod.rs:5` 引入） | `length` 是车道弧长，也是寻路 `Next` 边代价 |
+| `ConstructionInfo`（`transport/construction/mod.rs:109-115`） | `length: f32`；`path: LinePath`；`progress: f32`（tick 中推进代码被注释，未使用）；`unbuilding_for: Option<CBConstructionID>`；`disconnects_remaining: u8` | `length` 是车道弧长，也是寻路 `Next` 边代价；后两字段用于异步拆除确认 |
 | `ConnectivityInfo`（`lane/connectivity.rs:5-9`） | `interactions: CVec<Interaction>`；`on_intersection: bool` | `Interaction` 4 变体见 `:28-53` |
 | `Microtraffic`（`microtraffic/mod.rs:19-27`） | `obstacles: CVec<(Obstacle, LaneLikeID)>`；`cars: CVec<LaneCar>`；`timings: CVec<bool>`；`green/yellow_to_green/yellow_to_red: bool` | 最后两个 yellow 字段只写不读 |
 | `LaneCar`（`:79-109`） | `trip: TripID`；`as_obstacle: Obstacle{position: OrderedFloat<f32>, velocity: f32, max_velocity: f32}`；`acceleration: f32`；`destination: PreciseLocation`；`next_hop_interaction: Option<u8>` | `Copy`，`Deref` 到 `Obstacle` |

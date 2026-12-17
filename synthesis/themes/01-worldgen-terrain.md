@@ -162,7 +162,6 @@
 
 ### 2. 确定性哈希值噪声（Tier 0，跨平台逐位一致；改写自草稿 03 §3.1，`03-世界生成与地形.md:110-124`）
 
-rust
 ```rust
 // 只用 + − × ÷ floor，整数哈希 → f64 [−1, 1)
 pub fn lattice(i: i32, j: i32, salt: u64) -> f64 {
@@ -191,7 +190,6 @@ pub fn noise(x: f64, y: f64, salt: u64) -> f64 {          // smoothstep 值噪�
 
 ### 3. 优先队列填洼 + 高程降序单趟 MFD + flow_dir 打包（综合 04/25/16/草稿 03；水位/流量以 f64 计算后量化）
 
-rust
 ```rust
 // 输入：height: Vec<i16>（分米），rain: Vec<u16>，sea: i16
 fn hydrology(height: &mut [i16], rain: &[u16], sea: i16, salt: u64) -> (Vec<u8>, Vec<u8>) {
@@ -233,7 +231,6 @@ fn hydrology(height: &mut [i16], rain: &[u16], sea: i16, salt: u64) -> (Vec<u8>,
 
 ### 4. 轻物理气候合成（以 04 climate-simulation.lua 为蓝本的参数化伪代码）
 
-text
 ```text
 输入：粗格 (x,y)，lat = -((y+0.5)/N - 0.5)π，elev_avg, water_fraction,
       dist_to_sea, itcz_jan/jul, hadley, med, cont_lr, rs_lr, cont_rl, rs_rl
@@ -269,7 +266,6 @@ true_cont = (cont_LR*w_LR + cont_RL*(1-w_LR)) * (2/3)
 
 ### 5. 温度/辐射-能量平衡（02 与 05 参考公式，量纲必须自检）
 
-text
 ```text
 # 02-gaia-maker EBM（每周期 1 天，6 次双缓冲子迭代；`heat_transfer.rs:57-99`）
 G_eff = clamp(co2_table(pCO2) + cloud_table(cloud), 0, 1) * max(0, 1 - 8e-5*max(h_above_sea,0)*atm)

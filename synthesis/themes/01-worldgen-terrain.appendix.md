@@ -50,7 +50,6 @@
 
 ### A.4 flow_dir 解码/编码规则
 
-text
 ```text
 方向码（高 3 位）: 0=E, 1=SE, 2=S, 3=SW, 4=W, 5=NW, 6=N, 7=NE
 level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, ilog2(flux))（flux≥1）
@@ -94,7 +93,6 @@ level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, il
 
 ### A.8 读写入口与脏传播
 
-text
 ```text
 WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
   ├─ 校验 edits（范围/最大高程/单次面积上限）
@@ -113,7 +111,6 @@ WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
 
 ## 附录 B：WorldGenSpec 与阶段子种子表（专题建议 schema）
 
-rust
 ```rust
 #[derive(Clone, Serialize, Deserialize)]
 pub struct WorldGenSpec {
@@ -156,7 +153,6 @@ pub struct WorldGenSpec {
 
 ### B.2 存档头建议
 
-text
 ```text
 [magic u32 "XWBW"] [save_version u16] [world_id u64]
 [world_gen_spec: rmp/json]

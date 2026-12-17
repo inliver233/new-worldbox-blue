@@ -195,3 +195,85 @@
 | 01-ashfolk | 640×640 网格 SoA；约 20 个系统对象；`Simulation` 969 行；370 个测试文件、2,089 个 `it`；新增火山改 35 文件 | `docs/plan.md:48`、`:685`；`src/simulation/simulation.ts:186`；`reports/01-ashfolk/SUMMARY.md:3-7` | 测试与 Chrome 表现好，但“注册点分散 + 两两硬编码”会随内容量线性放大（作者自述） |
 | 27-neighborly | 13 个系统；Python ECS；测试 1,020 行 | `reports/27-neighborly/REPORT.md:526-575`；`SUMMARY.md:3-7` | 月步进 + 考虑式事件的宏观社会模拟不需要 ECS 性能，但需要强定义校验 |
 
+## 共识与最佳实践
+
+> 每条按“**结论 — 机制/做法 — 代表项目与锚点 — 为什么 — 代价 — 适用条件**”写全。编号 C04-1…C04-15 为本专题内部编号，与 `CONFLICT_PRESCAN` 的全局 C01–C31 对应关系写在括号里。
+
+**C04-1（模拟-表现分离；对应全局 C01/C31）** 结论：模拟内核必须引擎无关、可无头运行，表现层只读快照/增量或接收语义下行。
+- 机制：`06-rim-rs` 的 `rimworld_sim` 编译期不依赖 Bevy，前端只经 `Sim::apply/tick/save/load` 白名单读写（`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`、`sim.rs:654`、`:729`）；`23-thrive` 的 `WorldSimulation` 用固定 1/60 步长，`ProcessFrameLogic` 只允许颜色/着色器类系统，Godot 节点、物理体、膜网格由 `SpatialAttachSystem` 与 `PhysicsBodyCreationSystem` 以“标记-清扫”挂接（`23-thrive:src/general/base_stage/WorldSimulation.cs:36`、`:183`；`doc/architecture.md:108-120`）；`02-gaia-maker` 的 Bevy 只是 `State + SystemSet` 外壳，模拟函数签名是 `(&mut Planet, &mut Sim, &Params)`（`02-gaia-maker:src/planet/mod.rs:135`）；`19-citybound` 服务端只广播 `Lot + BuildingStyle + 住户 ID` 等语义，浏览器端用共享规则树现场生成几何；`20-powder-toy` 渲染线程只基于只读 `RenderableSimulation` 副本。
+- 为什么：无头是测试、回放、确定性对拍、服务器运行与编辑器预览复用的前提；也是把“渲染帧率”与“逻辑刻”彻底分开的前提（全局 C02/C03）。反例：`05-stella-dei` 模拟代码内嵌 GL 调用无法无头；`10-project-porcupine` 模型层泄漏 Unity `Vector2/3`、`Time.realtimeSinceStartup`；`08-dwarfcorp` 后台线程直接建 GPU 网格；`23-thrive` 被否“Godot 场景树当玩法模拟”。
+- 代价：投影要对齐（Thrive 自记“系统清单双份维护”TODO）；帧契约字段表要单一数据源（Ashfolk 的 `frame.ts`/`FrameBuilder`/`frameBuffers` 三处手工同步是实锤）；表现会滞后 1 个快照周期，需插值/外推。
+- 适用条件：所有规模都适用，属于硬规则；只有“纯视觉粒子层”（`24-alien` 的渲染缓冲、`22-sands-of-rust` 的 GPU 可视化）可不受此限，但不得回写权威状态。
+
+**C04-2（数据驱动内容 + 原型继承 + 加载期校验；对应全局 C18）** 结论：内容用外部数据声明，支持继承/抽象/变体，加载期强校验并报告未读字段；代码只解释机制。
+- 机制：`14-space-station-14` 用 YAML `parent`/`abstract` 多父继承（首父优先、列表整体替换）并预编译 `EntitySpawnPlan`（`14-space-station-14:RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:145`、`:255`），`Content.YAMLLinter` 起真实 server/client 校验全部原型（`14-space-station-14:Content.YAMLLinter/Program.cs:81`）；`18-cataclysm-dda` 的 `generic_factory` 统一对象表、字符串→整数映射、`copy-from/abstract/extend/delete`，继承来源缺失进延迟队列，启动期报告未读字段（`18-cataclysm-dda:src/generic_factory.h:139`、`:245`）；`27-neighborly` 用 Pydantic `ContentDefinition` + 定义编译器 + 默认抽象工厂；`13-widelands` 两阶段懒加载让“主菜单只读地图头”不解析几百个 `init.lua`；`12-mindustry` 构建期自动追加 revision JSON 做字段级迁移。
+- 为什么：把变化最快的内容移出代码，社区/Mod 才敢加内容；继承消除重复；加载期报错比运行时 `null` 便宜一个数量级。反例：`02-gaia-maker` RON 未知冗余项被 serde 静默忽略；`10-project-porcupine` 原型失败仅打日志仍 `Set(prototype)`；`06-rim-rs` 用 `serde(default)` 当迁移。
+- 代价：加载器复杂度（继承解析、循环检测、延迟重试、审计）；列表继承是替换不是合并，语义要写进文档；Mod 组合爆炸难复现。
+- 适用条件：内容条目 > 数十种，或计划开放 Mod 时必须；MVP 可先“单层原型 + 校验”，但要预留 `[derive(Validate)]` 与 `schema_version`，不要等爆炸再改。
+
+**C04-3（固定阶段顺序或声明式拓扑，启动期校验；对应 T12/T35）** 结论：每刻系统顺序必须显式、可审计；能用声明式依赖拓扑就不要靠注释或代码位置。
+- 机制：`06-rim-rs` 的 `Sim::tick` 顺序写死（`06-rim-rs:crates/rimworld_sim/src/sim.rs:729`），以逐位复刻为目标；`02-gaia-maker` 的 `Planet::advance` 是唯一显式编排点（`src/planet/mod.rs:135`）；`17-project-alice` 在 `single_game_tick` 按命名空间自由函数调用（`system_state.cpp:4937`）；`14-space-station-14` 的系统级 `UpdatesAfter/Before` 拓扑排序（`EntitySystemManager.cs:244`）与事件级 `orderType+before/after`（`EntityEventBus.Ordering.cs:14`）在启动期解析，冲突直接抛错；`23-thrive` 用属性 + 代码生成把系统排进 `SimpleBarrier(2)` 时间槽（`SystemToSchedule.cs:75`）。
+- 为什么：隐式顺序是长期维护风险（Alice 只能写注释；Neighborly 插件默认 `priority=0`；`01-ashfolk` 靠固定表）；显式顺序让“插入新系统会不会改变语义”变成可检查问题，也让并行槽位有据可依。
+- 代价：写固定表时新增系统要改主流程（Alice/Gaia 的扩展成本）；声明式拓扑要维护 `SystemId` 单一登记表（baseline review C-08 指出的多文档枚举不一致必须一处登记）。
+- 适用条件：阶段数 > 10 或预计会持续加系统时用声明式；行为复刻/确定性对拍项目用固定表并在单测里钉住顺序。
+
+**C04-4（所有外部输入进命令/意图队列；跨模块通信定向事件优先；对应全局 C04/C17）** 结论：玩家、UI、网络、脚本只发命令/意图；模块间离散变化用定向事件，不要直接互调或全量广播。
+- 机制：`13-widelands` UI 只调 `Game::send_player_*` 构造 `PlayerCommand`（`13-widelands:src/logic/game.cc:850`、`:1086`），跨线程推入 `pending_player_commands_`，逻辑线程在 `Game::think()` 开头排空（`:1039` 附近），回放日志与入队同点写入（`:1056` 的 `Game::enqueue_command`）；`17-project-alice` 每条命令拆 `can_*`/`execute_*`（`commands_containers.hpp:11`）；`01-ashfolk` 21 种 zod 判别联合命令带墙钟时间戳；`06-rim-rs` `Sim::apply(Command)`；`12-mindustry` 服务端 `@Remote` 校验失败抛 `ValidateException`；`14-space-station-14` 的定向事件 `RaiseLocalEvent` + 构件型分发表（`EntityEventBus.Directed.cs:533`、`:562`）是“离散变化点”解耦的标杆。`01-ashfolk` 明令 worker 内无事件总线、交互走字段与已知顺序规则——说明事件总线不是无条件正确。
+- 为什么：单一入口带来可校验、可回放、可限速、可鉴权；定向事件让“谁处理”与调用方无关，且处理器可在分发中安全增删组件。
+- 代价：`can_*`/`execute_*` 双份维护；事件链隐式难调试（SS14 专门配指标与可视化）；热循环中到处抛事件会放大成本；事件总线在确定性要求高且交互简单的场景（Ashfolk worker）反而引入顺序不确定。
+- 适用条件：有 UI/网络/脚本/Mod 任一外部输入源时必须；系统数量 > 20 且跨领域交互多时用定向事件；单线内部交互（如 worker 内的场更新）用固定顺序字段即可。
+
+**C04-5（组件/数据纯化 + 单一写入口 + 脏标记；对应全局 C17）** 结论：数据组件不带行为；修改必须经拥有者系统/Helper；变化用脏标记/版本号驱动下游，禁止每 tick 无条件标脏。
+- 机制：`14-space-station-14` 组件是数据类，文档明禁组件内逻辑与 Method Event（被否记录 `reports/15-ss14-docs/notes/rejected/architecture/2026-12-17-fcmp-method-events-and-component-logic.md`），系统方法统一负责 dirty/appearance/事件，并用 `[Access]` 在编译期限制字段读写系统；`23-thrive` 组件 struct 内无业务方法，多步操作放同文件 `static class XxxHelpers`，脏标志如 `AllOrganellesDivided`/`ShapeCreated` 让系统跳过无变化工作；`18-cataclysm-dda` 用多代 revision + 输入快照 `memcmp` 判脏；`02-gaia-maker` 用 `UpdateDraw` 脏标记门控渲染重建；`33-zhulu-rebuild` 用 `ModifierPipeline` 做唯一数值出口、`ModifierChannels` 做唯一通道名。
+- 为什么：副作用集中才不遗漏（dirty、外观、事件、存档增量）；脏驱动让“只重算变化项”可落地（C12）；`15-ss14-docs` 反例：每 tick 无条件 `Dirty` 会毁掉预测性能。
+- 代价：写入口集中后单系统可能变大，需要 partial/Helper 拆分；脏传播链要可观测，漏标脏会造成难复现的显示/同步 bug。
+- 适用条件：所有实体/格/场状态；但纯函数派生量（可由其他列即时算出）不必存脏，避免“缓存与真值双写”。
+
+**C04-6（分频 + 错峰 + 帧预算 + 可续状态机；对应全局 C11/C12/C13 与 G14）** 结论：重系统一律“慢频 + 哈希错峰 + 每 tick 毫秒/工作量上限 + 跨帧游标”；“切片”是同一模拟线程内的分帧状态机，不是另开线程写世界。
+- 机制：`14-space-station-14` 大气 15 TPS、3 ms/帧预算、每 30 瓦片查时钟、超时保存游标（`AtmosphereSystem.Processing.cs:620`、`:682`、`:700`）；同一治理模式复用于爆炸、寻路、HTN（4 ms 队列 + 128 NPC 配额，`HTNSystem.cs:26`、`:178`）；`06-rim-rs` 的 `interval_part` 用相机分频 + 哈希偏移决定谁在哪个 tick 思考（`sim.rs:1356`）；`16-veloren` 离屏 NPC `SIMULATED_TICK_SKIP=10`（`rtsim/src/rule/npc_ai/mod.rs:97`）、按 `(seed+tick)%10` 分十批并累计 10 tick dt；`19-citybound` 车道按 `ticks%10==instance_id%10` 错峰（`microtraffic/mod.rs:254`）；`12-mindustry` 流场后台 12 ms 预算、完成后发布只读副本；`23-thrive` `SIMULATION_MAX_DELTA_TIME=0.2` 截断——慢于阈值进入慢动作而不是丢步。
+- 为什么：单系统耗时随地图/实体数线性增长，而帧预算固定；活跃集 + 预算 + 可续游标把最坏单帧成本钉住。`ext-research-sim-foundations.md` §3.3 更点明：**按墙钟切片的完成 tick 随机器变化，会破坏确定性**，应改为“每 tick 固定扩展节点数”或“每 tick 固定毫秒预算但结果与完成 tick 解耦”。
+- 代价：分频期间读到的可能是旧值（Gaia `advance` 最前端的文明能源用上周期环境、末尾读本周期生物量，形成半周期滞后）；跳帧必须配累计 dt 或离散概率，否则改变行为速率；预算边界状态要进存档。
+- 适用条件：单系统单步耗时超过总预算 10% 时必须；小型原型（< 100 实体）可先每 tick 全量，但接口要预留 `phase/offset/period` 三元组与 `due(tick)`。
+
+**C04-7（更新期禁结构修改；对应全局 C13）** 结论：遍历/更新期间不直接增删实体、不重排容器；用 `CommandBuffer`/删除队列/延迟池在阶段末统一应用。
+- 机制：`23-thrive` 的 `StartRecordingEntityCommands`（`WorldSimulation.cs:447`）与 `ProcessDestroyQueue`（`:822`）是唯一结构修改入口；`14-space-station-14` 事件分发遍历不可变表、逐条现取组件并跳过已删除者（`EntityEventBus.Directed.cs:562`），`QueueLocalEvent` 把本 tick 暂不派发的副作用推到 tick 末（`EntitySystem.cs:156`）；`12-mindustry` 空闲建筑 `sleep()` 后进入延迟池回收（`BuildingComp.java:655`）；`02-gaia-maker` 把“模拟推进 `advance`”与“玩家操作后立即重算 `update`”分开（`src/planet/mod.rs:135`、`:154`）。
+- 为什么：减少重入与迭代器失效；让“顺序确定性”不被结构修改时机污染；对 ECS 而言更是数组/缓存局部性前提。
+- 代价：新生成/删除的对象至少晚一个阶段生效；延迟队列的结算顺序要固定（按稳定 ID 排序，而非插入序随调度变化）。
+- 适用条件：所有多阶段模拟内核；单对象脚本（如某建筑 Lua 回调）若只改自身字段可放宽，但增删周围对象仍须走队列。
+
+**C04-8（稳定 ID + 确定性随机流 + 全序排序；对应全局 C14/C16）** 结论：跨 tick/跨层/跨存档引用一律用稳定 ID（u64 或内容 ID），随机按 `hash(seed, id, tick, purpose)` 或显式流；所有裁决用 `OrderKey` 全序。
+- 机制：`16-veloren` 的 `ActorId` 跨 Loaded/Simulated 两态保持身份；`24-alien` 用设备原子计数器发 u64 稳定 ID 经 GC 不变；`06-rim-rs` 用 `BTreeMap` 而非 `HashMap` 迭代，独立随机流用 `push_state_seeded(hash(...))` 后 `pop_state`；`12-mindustry` 的 `classids.properties` 只追加新 ID；`19-citybound` 的 ID 含版本位区分槽位复用；`03-worlds` 用位置+日期+偏移哈希做局部确定性随机。
+- 为什么：数组下标/枚举序会被插入与删除挪位；`HashMap` 迭代顺序与平台哈希会让状态哈希分叉；随机抽签次数与顺序本身就是行为语义（`06-rim-rs` 甚至有“无直接作用但为对齐抽签”的调用）。
+- 代价：稳定 ID 与世代槽位双轨（`u64` 稳定 ID + `(index, generation)` 槽位）要维护映射；ID 回收策略影响存档体积。
+- 适用条件：确定性与回放是硬要求时无条件成立；即使首版不做多人，也应从第一天这样做，否则后期改 ID 会波及存档与所有引用。
+
+**C04-9（代码生成/元数据驱动，按重复度启用）** 结论：横切样板（网络状态、序列化版本、池化、分组、系统时间表、协议包）在“变体数 × 字段数”足够大时用代码生成；一次性逻辑不要上生成器。
+- 机制：`14-space-station-14` 三个 Roslyn 生成器 + 30 余个分析器把订阅、组件状态、网络 delta 变编译期产物（`[AutoGenerateComponentState]` 覆盖 778 文件）；`23-thrive` 属性→时间表；`12-mindustry` `EntityProcess.java:60` / `EntityIO.java:131` 生成实体、组、同步、revision 读取；`17-project-alice` 从 `parser_defs.txt`/dcon schema 生成解析器、FIF 接口、Lua 绑定与 OOS 报告器，并用 `CHECK_LLVM_RESULTS` 对拍 JIT 与解释器；`19-citybound` `kay_codegen` 占 29% 代码；`36-df-structures` XML→XSLT→Perl 生成结构/虚表包装/反射字段表；`31-neomodloader` 用 Roslyn 做 Mod 运行时编译。
+- 为什么：这些地方手写必然漂移（加字段忘同步、改字段忘兼容、新实体忘分组）；生成器把漂移变成构建期错误。
+- 代价：生成物不可读、IDE 跳转与错误信息变差（Citybound `[推断]`）；生成器自身要测试与维护；构建变慢；对 Rust 而言，proc-macro/`build.rs` 的收益只在“多类型重复”时成立，单类型直接手写更清晰。
+- 适用条件：重复 ≥ 8–10 个实体类型或 ≥ 3 份必须同步的表示（数据/序列化/网络/校验）时启用；MVP 先用 serde 派生 + 少量 `#[derive(Validate)]` 宏即可。
+
+**C04-10（数据 / DSL / 脚本 / 本地代码四层分工）** 结论：内容与数值是数据；包内规则组合用可校验 DSL 编译成本地动作；通用脚本 VM 只放低频、边缘、可预算的逻辑；热点与裁决永远在原生代码里。
+- 机制：`13-widelands` 生产程序 DSL 在加载期解析为 C++ `Action` 子类并做静态校验（`production_program.cc:1231`），Lua 负责内容描述与事件钩子，热点不进 VM；`12-mindustry` 的 Rhino 沙箱 Mod 与 `LExecutor` 逻辑块按块计费；`14-space-station-14` 用 YAML 效果/条件组合“造成伤害/治疗/生成”等原语；`17-project-alice` 脚本编译成 16 位字节码，重函数 JIT；`10-project-porcupine` 的 Lua/C# 字符串函数钩子是反面：缺函数运行时才失败。
+- 为什么：脚本带来表达力但引入性能、确定性、沙箱与存档迁移四个问题；把它限制在边缘，既保住 Mod 生态，又不污染内核。
+- 代价：DSL 设计成本；脚本全局状态入档难（Widelands 用 Eris 序列化 Lua 全局，需白名单 `kPersistentGlobals` 与 Luna `__persist`）；版本协商要设计（Goblin Camp 的 `apiVersion` 思路正确但实现死掉）。
+- 适用条件：开放 Mod 或 I-01 这类可编程玩法时必做；闭源/小团队原型可先只做“数据 + 数据化效果/条件 DSL”，脚本层放到 v0.5 之后。
+
+**C04-11（内核存储：封闭实体种类用列式 SoA；组合爆炸/动态挂载才 ECS；对应本专题 G01 裁决）** 结论：《新世界盒》内核用“显式 SoA 列 + 世代槽位 + 稳定 u64 ID”，不用 `bevy_ecs`/`hecs` 当数据库；ECS 只用于视图层在场精灵；若出现“第三方以新组件 + 新系统挂接内核”或“实体种类与字段动态爆炸”再评估 hecs 的在场实体子域。
+- 机制：见 §1.1/§1.4 与 `ext-research-sim-foundations.md` §1.1、§1.3、§2.6：`02-gaia-maker` 单资源 + SoA 双缓冲、`01-ashfolk` typed array、`17-project-alice` schema 生成 SoA、`06-rim-rs` 手写 `Sim` 列、`19-citybound` 车辆值数组；反面对照是 `14-space-station-14` 的构件型分发表 + 事件解耦（它的查询仍是字典枚举）。
+- 为什么：WorldBox-like 的实体种类是封闭枚举（人、动物、物品、建筑、船…），核心成本在“每 tick 列更新 + 全量持久化”，不是“任意组件组合查询”；确定性要求全序裁决，而 `bevy_ecs` 的 `MultiThreadedExecutor` 明确允许乱序执行、archetype 迭代顺序不按稳定 ID；ECS 组件列没有统一序列化/迁移路径（Veloren 被否记录的硬理由）；内核绑 `bevy_ecs 0.20.x` 会被 Bevy 的 ~4 个月破坏性节奏与 MSRV 抬升拖住。
+- 代价：放弃“组件组合”的即兴表达力；跨领域共享状态要显式设计（列/标记/事件），新实体类型要改列定义与注册表（可用一个类型登记簿 + 宏缓解）。
+- 适用条件与重访触发：见 §分歧冲突 1 与 §行动项；三条触发任一命中先做 2 周 hecs 对照原型，不命中不摇摆。
+
+**C04-12（失败面治理：校验、登记、可观测；对应全局 C26/避坑）** 结论：把“失败”设计成加载期/启动期可见；补丁、规则通道、协议、内容 ID 必须有唯一登记表与启动回查；运行期失败要带上下文与限频告警。
+- 机制：`14-space-station-14` YAML Linter + 启动期依赖拓扑冲突抛错 + 分析器；`18-cataclysm-dda` 启动期报告未读字段；`33-zhulu-rebuild` `ZhuluPatchRegistry` 唯一安装入口 + 测试强制每补丁登记 + `ZhuluCompatibilityReport` 用 `Harmony.GetPatchInfo` 回查是否真挂上；`32-worldbox-mcp` 错误附 `did_you_mean`；`28-cultivation-world-sim` 未知任务失败封闭 + `test_mode` 确定性 fallback。
+- 为什么：`33` 的实锤是字符串类型名补丁解析到 0Harmony 使 5 个守卫空枪；`08-dwarfcorp` 570 处空 catch；`12-mindustry` 的 `ValidateException` 静默说明“静默”可接受的前提是有统一捕获点与日志。
+- 代价：登记表/回查/审计都是前期成本；对 Mod 作者要提供清晰错误信息而非堆栈。
+- 适用条件：从 P0 就有“内容 lint + 金种子回放 + 周期 StateHash”；Mod/补丁/脚本扩展接入时再加登记表与兼容报告。
+
+**C04-13（宏观/离屏用表与聚合，在场用个体，双轨用稳定 ID 连接；对应全局 C23/C24）** 结论：玩家可见性决定抽象层级：可见个体用个体模拟，不可见人口/文明用表或聚合格；两轨之间用稳定 ID 与“提升/降级”边界转换。
+- 机制：`16-veloren` rtsim 表 + `Actor.mode::{Simulated, Loaded}` 提升/降级；`18-cataclysm-dda` `horde_entity` 离屏代理 + 进入气泡才物化；`03-worlds` `CellGroup` 格级人口群 + `ExactPopulation` 闭式增长；`02-gaia-maker` 动物存量 `n∈[0,1]`；`23-thrive` Auto-Evo 对 Patch 物种做能量守恒式人口评估；`19-citybound` 车道聚合车流值数组。
+- 为什么：百万级个体的逐个体对象与寻路成本不可控（`02-gaia-maker` 被否记录、`19-citybound` 被否分片记录都证明）；聚合的叙事密度可通过“突出个体（具名角色）”补足（WorldBox 的“可点开查一生”应挂在具名个体层）。
+- 代价：边界一致性（进出气泡/区域时的状态换算）；两条账本的合并规则（Thrive 的 `gameplayPopulations` + `ExternalEffects` 双账本）；代理丢失个体差异。
+- 适用条件：地图 > 256² 或个体 > 数千时必用；代理粒度随玩法选（月步进表 / 格级存量 / 区域统计）。
+
