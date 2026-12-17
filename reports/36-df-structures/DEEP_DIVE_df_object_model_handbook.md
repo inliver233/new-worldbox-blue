@@ -940,3 +940,84 @@ DF 的地图按 **16×16 tile 的 block** 组织；`world.map.map_blocks` 是 `v
 | `building` | 建筑/工坊/仓库/区域 | `building_handler.all` + `other[building_type]` | `df.building.xml:323-546,2743-2766` |
 | `stockpile_settings` | 仓库过滤 | `building_stockpilest.settings` | `df.building.xml:950-999` |
 | `schedule_info` | 时段表 | `schedule_handlerst.all`；`unit.schedule_id` | `df.schedule.xml:2-20` |
+
+---
+
+## 7. 横向总结：布局、ID、历史存储、日程、容器与历史模拟
+
+### 7.1 位压缩与内存布局
+
+- **字段声明顺序 = 内存偏移顺序**：`SYNTAX.rst:36-53` 明确“XML 只是按正确顺序列出所有字段，几乎一一对应翻译成 C++ 头文件”；`Common.pm:531-569` 的 `generate_field_table` 为每个结构生成字段表（供 Lua/元数据访问），因此**不能在 XML 中间随意插字段**（会改布局），新字段只能按版本追加并配合 `since=` 标注。
+- **位域类型**：551 个 `bitfield-type`、2,671 个 `flag-bit`；典型宽度：`unit_flags1..3` 各 32 bit、`unit_flags4` 20 bit（`df.unit.xml:1319-1481`）、`tile_designation` 20 bit/32、`tile_occupancy` 24 bit/29、`block_flags` 16 bit、`item_flags` 32 bit、`item_flags2` 6 bit、`unit_wound_special_stats_flag` 32 bit、`artifact_flags` 用 `df-flagarray`（`df.item.xml:2456-2460`）。
+- **`df-flagarray`（65 处）**：以枚举项顺序作下标的一组 bool（如 `unit.status.labors` 用 `static-array<bool, unit_labor>`，`df.unit.xml:2976`；`artifact.flags`、`history_event.flags`、`unit.enemy.caste_flags`、`belief_system.value[64]`、`cultural_identity.values[64]`）。比位域更易读、可动态按枚举扩展，但每个元素至少 1 字节（或 bool 打包由生成器决定）`[推断]`。
+- **`static-array` 与 `df-other-vectors-type`**：定长数组用于“每枚举一项一个值”（`physical_attrs[6]`、`relationship_ids[9]`、`offerings_history[10]`、`traits[personality_facet_type]`、`shortterm[8]/longterm[8]`）；`df-other-vectors-type` 3 处（unit/item/building）是“按类型分桶”的辅助类型，注释明确 “Helper type for item_handlerst, not actually from bay12”（`df.item.xml:2334`）。
+- **“not a compound” 的真相**：166 处注释提醒这些“compound”只是逻辑分组，C++ 里字段是平铺的（`df.world.xml:572`、`df.unit.xml:1508`、`df.item.xml:304`、`df.entity.xml:1441`）。**教训**：不要按 XML 的 `compound` 边界假设子结构有独立地址/可整体 memcpy。
+- **假 union 与真 union**：`is-union='true'` 47 处，但有些只是“共享同一段字节的整数”而非带 tag 的 union（`df.unit.xml:1508` 注释 “not actually a union, just an int32”；`df.job.xml` 的 `specflag`/`specdata` 由 `job_type` 决定解释；真正带 tag 的是 `specific_ref`，`union-tag-attr='union_field'`，共 4 处）。
+- **失效指针**：`has-bad-pointers='true'` 42 处/35 个文件（如 `item_handlerst.temp_save`、`entity_handlerst.order_load`、`activity_handlerst.order_load`）——这些向量在加载/保存期间可能含旧地址，只能当 id 序列使用。
+- **未初始化/垃圾位**：`unit_health_flags`（`df.unit.xml:2226`）因字段初始化 bug 高位含垃圾；`historical_figure.nemesis_id`（`df.history_figure.xml:1063`）注释 “sometimes garbage”；`job.maxdur` 注释 “uninitialized”（`df.job.xml:1738`）；`map_block.layer_depth` 注释 “uninitialized”（`df.block.xml:241`）。自研若做“紧凑序列化”，必须区分“逻辑有效位”与“存储字节”。
+- **自研布局建议**：热数据 SoA（每格数组、每单位数组）→ 位域/位图压缩；冷数据 AoS；对“每枚举一项”的值用定长数组而非哈希表；任何位域字段在构造时零初始化（DF 的 bug 就是反例）。
+
+### 7.2 ID 分配与引用体系
+
+| 机制 | 位置/数量 | 说明 | 锚点 |
+|---|---|---|---|
+| 全局 `*_next_id` | 41 个 `global-object` | 每个大类一个 int32 自增：item/unit/soul/entity/nemesis/artifact/job/schedule/proj/building/machine/flow_guide/hist_figure/hist_event/hist_event_collection/unit_chunk/art_image_chunk/task/squad/formation/activity/interaction_instance/written_content/identity/incident/crime/vehicle/army/army_controller/army_tracking_info/cultural_identity/agreement/poetic_form/musical_form/dance_form/scale/rhythm/occupation/belief_system/image_set/divination_set | `df.game_v.xml:284-324` |
+| 存档头 `last_id` | 37 字段 | 注释：**读档时 DF 把 `*_next_id` 设为这些字段 + 1**；注意缺少 job/schedule/proj/flow_guide 等（它们在 `savegame_headerst` 有 `max_*`） | `df.region.xml:489-527` |
+| 存档头 `savegame_headerst` | 41 个 `max_*` | `max_unit_id`…`max_divination_set_id`，与 41 个 `*_next_id` 基本一一对应（多一个 `max_task_id` 对应 `task_next_id`） | `df.datafile.xml:25-80` |
+| `instance-vector` | 94 个不同表达式/61 文件 | 声明“规范向量”；生成器据此生成 `binsearch_index`、`get_vector`、`find`、`binsearch_in_vector`（`StructType.pm:43-102`），所以对象 ID 必须与向量排序一致 | `StructType.pm:43-102` |
+| 局部 ID | 多处 | `unit.body.wound_next_id`（`df.unit.xml:2815`）、`unit.next_action_id`（`2874`）、`unit_personality.next_dream_id`（`df.personality.xml:1492`）、`entity.positions.next_position_id`（`df.entity.xml:1616`）、`next_assignment_id`（`1619`）、`entity.next_uniform_id`（`1590`）、`site.next_building_id`（`df.site.xml:360`）、`next_property_ownership_id`（`363`）、`occupation.next_service_order_id`（`df.occupation.xml:60`）、`activity_entry.next_event_id`（`df.activity.xml:949`）、`world_data.next_site_id` 等（`df.region.xml:763-768`） | 作用域内自增，引用需带父对象 |
+| 分块/二级 ID | `unit_chunk` 100/页（`df.unit_chunk.xml:7-11`）、`art_image_chunk` 500/页（`df.art_image.xml:143-148`） | `(chunk_id, member_idx)`；`nemesis_record.save_file_id` = `unit_chunk_id`、`member_idx` = 块内下标（`df.nemesis.xml:26-27`）；`world.worldgen.next_unit_chunk_id`/`next_art_image_chunk_id`（`df.world.xml:691-693`） | 见左 |
+| `cached_index` | 约 30 处 | `general_ref_unit`（`df.reference.xml:368-372`）、`general_ref_item`（`df.reference.xml:422-426`）、`histfig_entity_link.entity_vector_idx`（`df.history_figure.xml:815`）、`histfig_hf_link.hf_vector_idx`（`946`）、`unit.enemy.histfig_vector_idx`（`df.unit.xml:3096`）、`building_civzonest.owner_unit_cached_index`（`df.building.xml:1082`） | 存“对象在其规范向量中的下标”，查找 O(1)；失效时回退 `find(id)` `[推断]` |
+| 对象池/槽 | `pool_id`（`df.history_figure.xml:1086`、`df.entity.xml:1814`、`df.nemesis.xml:50`）、`entity_handlerst.slots[20000]`（`df.entity.xml:1823-1824`） | 世界生成/临时对象的池化槽位 | 见左 |
+| “id 即下标” | `entity.id` 注释 “index in the array”（`df.entity.xml:1411`）、`nemesis_record.id` 注释 “sequential index in the array”（`df.nemesis.xml:23`） | 规范向量按 id 排序，`id` 与下标同构（删除会破坏，故用 `deleted_hfid` 墓碑/延迟删除） | 见左 |
+
+- **不对称性（重要坑）**：`region_headerst.last_id` 只有 37 个字段（`df.region.xml:489-527`），而 `game_v` 有 41 个 `*_next_id`、`savegame_headerst` 有 41 个 `max_*`；`job`/`schedule`/`proj`/`flow_guide` 等未出现在 `last_id`。`df.world.xml:435` 还有 “Toady forgot to set this to -1” 的枚举项。**自研启示**：ID 计数器与存档头字段必须由同一份 schema 生成，避免“新增对象类型忘加存档头”的手工漂移；同时要区分“最大已用 ID”与“下一个 ID”（DF 用 last_id+1 还原）。
+- **删除与墓碑**：`world_history.deleted_hfid`（`df.history.xml:304`）记录已删 histfig；`item_handlerst.deleters`（`df.item.xml:2450`）是延迟删除集合；`job_handler.postings` 注释 “entries never removed”（`df.job.xml:1799`）。**教训**：ID 永不复用、删除留墓碑或延迟清理，否则旧引用会指到新对象。
+
+### 7.3 事件日志与历史存储
+
+- **事件本体**：`history_event` 只有 4 个数据字段（`year`、`seconds`、`flags`、`id`，`df.history_event.xml:155-158`）+ 39 个虚方法（`160-291`）；134 个具体子类（`history_event_type` 134 项，`df.history_event.xml:2-144`）各自携带少量字段（见 §1.4.1）。这种“**基类极小 + 子类多态 + 虚方法查询**”让事件既能紧凑存储，又能被外交 AI/传说 UI 统一查询（`getWarStatus`、`getRelated*IDs`、`getImportance` 等）。
+- **主表与索引**：`world_history.events`（`df.history.xml:236`）是全部事件主表；`events_death`（`237`）是死亡类事件的二级索引（由 `categorize/uncategorize` 维护，`df.history_event.xml:277-278`）；`relationship_events` 用 **1024 条一块**的定长块存关系事件（`df.history.xml:166-174`）；`intrigues` 以 `event_id` 为键（`df.history.xml:176-189`）。
+- **集合/纪元**：`event_collections.all` + `other[18]`（`df.history.xml:245-249`）把事件组织成战争/战役/朝圣等叙事；`history_event_collection` 有 `events`、`collections`（可嵌套）、`start/end_year/seconds`（`df.history_collection.xml:28-66`）；`eras`（`df.history.xml:251`）按 `era_determinerst` 的量化状态划分（§1.6）。
+- **角色倒排索引**：`world_history` 里约 20 条 `hf_*` 向量（`df.history.xml:280-303`）：`live_megabeasts`、`hf_allbeasts`、`hf_beast_actors`、`hf_civ_actors`、`hf_plotters`、`hf_teachers[goal_type]`、`hf_artists`、`hf_poets`、`hf_bards`、`hf_dancers`、`hf_scholars`、`hf_heros`、`hf_underbelly`、`hf_religious`、`hf_merchant`、`new_hf_merchant`、`hf_custodial_prisoner`、`hf_personal_prisoner` 等。它们是“下一步谁可以行动”的候选池，避免扫描全部 `figures`。
+- **可见性**：`history_event_flags`（`hidden`、`realized`、`has_support_structure`，`df.history_event.xml:146-151`）控制传说模式中是否显示、是否已实例化；`artifact_flags.ART_REVEALED`（`df.item.xml:2456-2460`）同理。**自研启示**：历史事件要区分“模拟事实”与“世人已知/已实现”，并给 UI 留过滤位。
+- **RNG 独立**：`world.history_rng`（`hash_rngst`，`df.world.xml:699`；`df.d_basics.xml:2-6`）与地形/名字 RNG 分开，保证历史模拟可重放/不扰动世界生成 `[推断]`。
+- **自研启示**：历史存储推荐“**事件主表 + 多级索引 + 叙事集合 + 纪元**”四件套；事件用整数枚举类型 + 少量参数（年份、双方 id、地点 id），不要存长文本；文本由模板/虚方法在显示时生成。需要“传说模式”时再导出。
+
+### 7.4 日程与“桶”（bucket）
+
+- **年度桶**：`world.daily_events`（`df.world.xml:705`）类型为 `world_yearly_schedulest`（`df.world.xml:455-474`）：6 条 `static-array[336]`，每条是 `vector<int32>`（ref `nemesis_record`）——`deaths`、`pregnancies`、`births`、`grown_up`、`marriage_1`、`marriage_2`。即：**把未来一年按 336 个时间桶预排“某 nemesis 将在何时死亡/受孕/出生/成年/结婚”**，到点从桶里取出执行。`marriage_2` 注释说明与 `marriage_1` 等长对应。
+- **单位时段**：`schedule_info`（`df.schedule.xml:10-14`）的 `slot[7]`（`schedule_slot`，`df.schedule.xml:2-8`），由 `unit.schedule_id` 引用（`df.unit.xml:2661`）；`schedule_type` 7 项（`df.d_basics.xml:5021-5029`）。单位按当前时段切换活动，而不是每 tick 重算计划 `[推断]`。
+- **活动/节庆**：`entity_occasion_schedule`（`df.entity.xml:1206-1216`）、`occasion_schedule_type` 15 项（`1183-1200`）定义节庆日程；`entity_occasion_info` 挂在实体上（`1660`）。
+- **时间常量**：`time_without_distress/eustress` 注释范围 0-806400（`df.personality.xml:1504-1505`），与 336 桶×2400 tick = 806400 吻合 `[归纳]`；`unit.job.mood_timeout` 从 50000 倒数（`df.unit.xml:2784`）；`soldier_mood_countdown` init 300（`df.unit.xml:2894`）；`demand_timeout`/`mandate_timeout` init 1000（`df.unit.xml:2961-2962`）；`stockpile_countdown` 每 50 帧 -1（`df.item.xml:475`）；`expire_timer` 每 50 tick +1、到 20 删除（`df.job.xml:1749`）；`unit_demand.timeout_counter` 每 10 帧 +1（`df.unit.xml:1553`）。
+- **自研启示**：
+  1. **把“未来事件”放进环形时间桶**（如 336 槽），每 tick 只处理当前槽，避免全局定时器堆/全表扫描；DF 用固定 336 槽 + `vector<int32>`，自研可用 `bucket[tick % N]` 动态桶。
+  2. 时间单位统一用整数 tick/season_count，**不要混用浮点秒**；所有超时用计数器而非绝对时间戳（存档友好、可暂停）。
+  3. 桶中存 `nemesis_id`/`unit_id` 等整数 ID，不存指针（读档可重建）。
+
+### 7.5 容器选型统计与规律
+
+| 容器 | 次数 | 典型用途 | 为何不用 `vector` |
+|---|---:|---|---|
+| `stl-vector` | 3,427 | 一切“可变长列表”（对象列表、平行数组、ID 列表） | — |
+| `df-flagarray` | 65 | 按枚举索引的布尔/值数组（labors、values、flags） | 语义是“每枚举一项一个值”，定长更安全 |
+| `stl-bit-vector` | 40 | 紧凑位图（身体部位缺失、世界生成标记、newpop 标记） | 节省内存、可按位批量操作 |
+| `stl-shared-ptr` | 26 | 摔跤/共享对象等少数需要共享所有权处 | 避免悬空指针 |
+| `stl-unordered-map` / `stl-map` / `stl-unordered-set` | 14 / 5 / 4 | 稀疏查找（如 `item_handlerst.deleters` 延迟删除集合） | 绝大多数关系用 `vector` + `id` 二分/缓存下标即可 |
+| `df-linked-list` | 8 | 侵入式链表：`job_handler.list`、`block_burrows`、`cave_columns` | O(1) 摘除/插入，对象自带链接节点 |
+| `df-other-vectors-type` | 3 | 按类型分桶（unit/item/building） | 让类型批处理不扫全表 |
+| `static-array` | 大量 | 定长（每格 16×16、每枚举一项、固定 9 槽关系） | 编译期大小、无堆分配 |
+
+- **自研启示**：DF 的容器选择极其保守——**90% 以上是 `vector`，其余是定长数组、位图、侵入式链表**。哈希表只在“延迟删除集合”等少数场景出现。自研若要“可存档/可重放/可跨平台”，应优先 `vector` + 整数 ID + 排序约定（`id` 升序使二分可用），避免指针容器和哈希遍历顺序依赖。
+
+### 7.6 这套对象模型如何支撑“世界历史模拟”
+
+1. **两套人口**：在场 `unit`（有身体/位置/任务）与离屏 `entity_population`（只有种族/数量/上限/基因池四条平行向量，`df.region.xml:456-459`）。世界历史在离屏账本上跑，玩家附近才实例化 unit。
+2. **实体账本**：`historical_entity` 用 `resources`/`derived_resources`/`total_pop` 等做宏观资源与人口结算（`df.entity.xml:1441-1587,1788-1797`）；`world_site` 的 `populace`（`df.site.xml:322`）与 `resource_pile` 支撑地点级经济。
+3. **事件驱动**：每年/每季生成 `history_event` 子类实例（战争、死亡、神器、知识、艺术…），由 `history_event_collection` 串成战争/战役/朝圣，由 `eras` 按“存活强权/巨兽/文明人口”划分时代（§1.6）。
+4. **角色池**：`world_history.hf_*` 向量决定“谁可以当导师/艺术家/阴谋家/商人/囚犯”（`df.history.xml:280-303`），避免全量扫描。
+5. **宏观移动与战争**：`army`/`army_controller`（`df.army.xml:54-96`）、`entity_site_link`（控制关系）、`entity_influence`/`entity_territory`（位图范围，`df.region.xml:549-587`）让文明在地图上扩张/失地；`region_snapshotst`（`df.region.xml:606-611`）保存历史地图快照 `[推断]`。
+6. **时间推进**：`world_yearly_schedulest` 的 6×336 桶预排 nemesis 生死婚育（`df.world.xml:455-474`）；`worldgen_status`（`df.region.xml:863-990`）与 `cur_savegame.civ_history_complete`/`must_end_civ_history`（`df.world.xml:742-743`）控制“世界生成/文明历史是否完成”的阶段机。
+7. **产物**：`artifact_record`（§3.3）、`written_content`/`art_image`/`dance_form`（§5.4）、`historical_figure.info` 的 13 个档案（§5.2）共同构成“传说模式”可导出的世界记忆；`deleted_hfid`（`df.history.xml:304`）保留已删人物墓碑。
+
+**一句话总结**：DF 的世界历史不是“事件文本日志”，而是**少量持久对象（figures/entities/sites/artifacts/collections）+ 类型化事件流 + 角色倒排索引 + 时间桶**的组合；对象 ID 稳定、事件只增不改、删除留墓碑，所以整套历史可以被压缩存档、被传奇模式检索、被外交 AI 打分。

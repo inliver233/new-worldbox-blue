@@ -212,7 +212,7 @@
       "slug": "save-determinism-replay",
       "title": "存档、序列化、确定性与回放",
       "file": "synthesis/themes/12-save-determinism-replay.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "12-mindustry",
         "13-widelands",
@@ -224,7 +224,9 @@
         "16-veloren",
         "14-space-station-14"
       ],
-      "guide": "存档格式与版本迁移、快照 vs 事件日志、确定性模拟的要素（浮点/哈希/排序/随机数）、回放与调试、联机重连与断线恢复；自研存档设计建议。"
+      "guide": "存档格式与版本迁移、快照 vs 事件日志、确定性模拟的要素（浮点/哈希/排序/随机数）、回放与调试、联机重连与断线恢复；自研存档设计建议。",
+      "agent": "a8dc484683ce00cfe",
+      "started_at": "2026-12-17T10:07:15.182Z"
     },
     {
       "id": "13",

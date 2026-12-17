@@ -881,4 +881,340 @@ pub struct ChronicleEntry {
 | 09 寻路/空间索引 | `path.cost`、空间桶、流场 | 领土重算、商路、行军、迁徙、市场腹地（FlatQueue 扩张） |
 | 10/11 UI | 只读派生面板/图层 | 面板/图层只读 `derived`，禁止 UI 自行求和（08 §0 I9 保留） |
 
-<!-- APPEND-3 -->
+---
+
+## 5. 验证与测试
+
+### 5.1 逻辑测试用例（新增编号 H-xx，与草案 T/L 编号并存）
+
+**个体（06）**
+
+| 编号 | 用例 | 正例 | 反例/边界 | 断言 |
+|---|---|---|---|---|
+| H-01 | 需求尺度 | hunger Q12 0→4096 单调；`urgency` 查表单调非降 | 越界 clamp | 无浮点进入裁决；同输入同输出 |
+| H-02 | 迟滞 | hunger 在 25–55 摆动 1000 tick 只切 Eat 一次 | 恰好等于阈值 | 沿用 T12 |
+| H-03 | 人生事件概率 | 考虑项 >0 累加、=0 否决、<0 忽略；p≥0.5 命中 | 全否决 p=0；无候选 | 公式与手算一致；加权抽签可复现 |
+| H-04 | 冷却/互斥 | `marry` 冷却 1600 tick 内不再触发；`mutex` 互斥 | 冷却恰好到期 | 每角色每季 ≤1 事件 |
+| H-05 | 事件顺序 | `execute → record → notify`；监听器读到变更后状态 | execute 失败不落史 | 与 Neighborly 原顺序的差异有测试钉住 |
+| H-06 | 婚配约束 | 7 条约束顺序；`kin_depth` 预计算与 BFS 结果一致 | 表亲/年龄差 20/已有伴侣 | 返回枚举与顺序一致 |
+| H-07 | 继承 | 三子女按 `Primogeniture/Equal` 分配，总量守恒；无人继承归公 | 无子女、配偶死亡、债务 > 资产 | 守恒对账通过；无物品凭空消失 |
+| H-08 | 成长 | 12 岁可接学徒单、16 岁成人；技能随在岗/师徒增长 | 童年不接重工单 | `can_claim` 与 `LifeStage` 一致 |
+| H-09 | 死亡级联 | 五段顺序；关系反向边清理；岗位释放；继承触发；家系断代 | 复用槽位后旧句柄失效 | 沿用 T08/T09/T10 |
+| H-10 | 情绪 | 想法分组均值×堆叠幂；`seek` 每 150 tick 靠近；崩溃阈值 + MTB | 无想法、想法过期 | 与手算一致；崩溃不立即触发 |
+| H-11 | 记忆/流言 | Report 过期；Sentiment 衰减与上限淘汰 | 超 128 条保留绝对值最大 | 内存有界 |
+| H-12 | LOD 切换 | L0→L1→L2→L3 往返后人口/物品/事件守恒；聚合展开为真实 PersonId | 升档 `catch_up` 补结 | 一直观察 vs 从未观察摘要一致（误差界内） |
+| H-13 | 火种开局 | 3 处 × 3–6 户；推定年龄负 born；初始食物 2 年 | 选址重叠/无食物 | 人口守恒；每户可查 |
+
+**劳动/建造/物流（07）**
+
+| 编号 | 用例 | 正例 | 反例/边界 | 断言 |
+|---|---|---|---|---|
+| H-14 | Job 生命周期 | 11 态合法迁移；`Done/Cancelled` 终态 | 非法迁移 panic | 状态表覆盖 |
+| H-15 | 前置链 | 父 BuildJob 等全部 Haul 子作业；子失败级联 | 子作业超 attempts | 不卡死；`ChildFailed` 记录 |
+| H-16 | 预留互斥 | 两人抢同一施工位/同一把斧：恰一人成功 | 预留超时自动回收 | 无死锁；释放对称 |
+| H-17 | 20×20 匹配 | 20 job × 20 worker 匈牙利 = 暴力最优（随机 100 组） | 不可行/工具不符 −2000 | 结果确定、同分按 ID |
+| H-18 | 抢占冷却 | 硬抢占保留 work_done/carrying；60 tick 内不重复抢占同一单 | 火/兽/溺水 | 与 06 硬触发表一致 |
+| H-19 | 蓝图多格 | 2×2 房屋占格预留；旋转；依赖未完成不推进 | 重叠/不可建地形 | 材料送达才推进 |
+| H-20 | 配方/效率 | `Consume` 两级效率取最小；副产物概率可复现 | 缺料停工、腐败 | 守恒含 spoiled 栏 |
+| H-21 | 运输两档 | A 档任务搬运；B 档旗网合并即时/拆路 200 ms 后分裂 | 拆路不误分裂 | 两档总量守恒一致 |
+| H-22 | 补货/在途 | floor/ceiling 双阈值；四条在途过滤 | 承运者死亡/取消/排队 | 沿用 08 三条 inbound 测试 |
+| H-23 | ops 窗口 | 窗口内重复 op 返回同回执；窗口外非法 | 读档后窗口恢复 | 回放一致 |
+| H-24 | 调度预算 | 单 tick 匹配组数超预算时延后而非丢单 | 全空闲/全忙 | 工单不丢失 |
+
+**文明/经济/政权（08）**
+
+| 编号 | 用例 | 正例 | 反例/边界 | 断言 |
+|---|---|---|---|---|
+| H-25 | 价格反馈 | 供 < 求价格升；供 > 求价格降；EMA 平滑 | 零供给/零需求 | 价格有界、无 NaN；Q16 定点 |
+| H-26 | 市场守恒 | 市场库存 + 在途 + 消费 = 期初 + 产出；与 07 守恒对账 | 跨市场贸易 | 无凭空 |
+| H-27 | 税收/国库 | 人头/土地/贸易/关税按率征收；欠税/欠薪 | 国库为负 | 账本可逐笔追溯 |
+| H-28 | 附庸朝贡 | 附庸每年 `transfer` 贡品；独立后停止 | 宗主灭亡 | 贡品守恒；条约清理 |
+| H-29 | 王朝/继承 | 继承法五选一；幼主摄政；无继承人危机 | 三候选同分 | 继承稳定（正倒序同结果） |
+| H-30 | 稳定度 | 目标 + 惯性 0.8/0.2 + 软饱和；低稳定触发密谋 | 极端值不振荡 | 与税收/忠诚管道一致 |
+| H-31 | 战争分数 | 开战记录基线；胜/占城加分；和谈门槛；`WAR_SETTLED` 防二次赔款 | 双方低分白和 | 分数可分解显示 |
+| H-32 | 围城/占领 | 守军清空或断粮 → 占领；prominence 渐变 | 援军解围 | 只触发一次 |
+| H-33 | 文化扩散 | 四路径 + 征服/传教；合并带人口权重 | 不守恒合并（应禁止） | 总文化权重守恒 |
+| H-34 | 宗教 | Folk→Organized→Cult→Heresy；圣地脱离则迁移/消亡 | 异端冲突 | 信仰人口一致 |
+| H-35 | 命名 | 同 `base|pattern|tokens|salt` 永远同名；改名不扰动模拟 | 重名 salt 重掷 | 随机流隔离 |
+| H-36 | 疆域 | 181 桶 Dijkstra；稀疏 prominence 归一化；`Chunk.owner` 改写阈值 ≥500‰ | 边疆/被占领 | 重算统计（`TerritoryStats`）记录 |
+| H-37 | 编年史 | 分层写入；十年裁剪只删 Minor；亡国归档 | 软上限 600 | 永久条目永不丢；因果链可展开 |
+| H-38 | 宏观 LOD | M1 错相、M2 自适应跨度到期结算 | 激活 `catch_up` | 与全程精算误差在界内 |
+| H-39 | 聚落派生 | 人口 = 成员去重；面板 = 派生（沿用 `panel_matches_derived`） | 第二居所假设 | I1–I10 全过 |
+
+### 5.2 故事型回归："火种 → 村落 → 国家"
+
+**目的**：用一个可复现的种子与无头脚本，把 05/06/07/08 的耦合一次性跑通；每个阶段输出指标 JSON + 事件摘要 + 不变量审计；任何 R1 改动后必须重跑。
+
+**脚本**：`wb_headless scenario --seed <fixed> --map 512² --ticks 40000 --scenario ignite_to_realm --dump metrics.json --asserts scenario_asserts.ron`（[建议] 命令形状，与草案 `wb_headless replay` 一致）。
+
+| 阶段 | 时间窗（tick / 年） | 必须发生 | 关键断言（MUST） | 参考指标 |
+|---|---|---|---|---|
+| S0 火种 | 0（第 0 年） | 3 处 × 3–6 户；约 24 成人；每户 2 年口粮 | 人口守恒；每个 PersonId 可查；`FoundHousehold` 事件 = 户数；无 `Birth` | 户数 9–18；食物 ≥ 2×年耗 |
+| S1 立足 | 1–800（1–2 年） | 首次采集/狩猎/取水；首座房屋开工→完工（四阶段）；首个仓 | 材料守恒（含建造消耗）；每座房 `work_done` 只增；无负库存；无饿死（若选址合格） | 完工房 ≥ 户数×0.6；人均粮 ≥ 3 |
+| S2 村落 | 800–4000（2–10 年） | 首婚、首生、首死；首批分工（≥3 种 JobKind）；首个工坊/配方；技能等级出现 | 每起死亡有 `LifeArchive`；每起出生有 `Birth` + 母亲；婚配约束通过；`SeasonLabor` 归并生效 | 人口 +20%~+80%；技能 ≥1 者 ≥30%；饥荒周期 = 0 或 ≤1 |
+| S3 集镇 | 4000–16000（10–40 年） | 第二聚落（迁居/拓荒）；首条贸易路线；首批科技；首个 `Faith`；首个 `Motion`；首份编年史年条 | 迁居出发瞬间母城 −n、在途 +n、总数不变；贸易守恒；价格随供需变动；议案有证据 | 2–4 聚落；贸易量 > 0；价格波动 < ±50%/周期；科技 ≥2 |
+| S4 国家 | 16000–40000（40–100 年） | 首个 `Realm` 成立（六条件）；领袖/继承人；疆域 `Chunk.owner` 非零；与邻国建交/宣战/停战至少其一；至少一次灭亡或合并 | I1–I10 全过；`RealmFell` 恰一条；幸存者 `SurvivorFate` 数 = 灭亡前成员数；编年史含 Permanent 条目 | 1–3 政权；领土 > 0 格；战争 ≤ 2 次；人口 200–2000 |
+
+**故事回归的"三组测试"**（铁律 6）：每个新机制（如附庸、价格、继承法）必须同时提供：① 正例（触发并产生预期事件）；② 反例（条件不足时不触发）；③ 边界（阈值/同分/读档后/跨越 LOD 边界）。本表 H-01…H-39 与草案 T01–T14、L01–L12 共同构成验收清单。
+
+**存档/回放回归**：在 S1/S2/S3/S4 各存一次档，读档后再跑 400 tick，与不读档连续跑的 `world_hash` 逐字节一致（沿用 12 的确定性要求）；`ops` 窗口、预留表、Chronicle、prominence 稀疏层、市场状态都必须入档或可重建。
+
+### 5.3 性能预算
+
+沿用 13 §1.3 四档（唯一来源），本稿补充 06/07/08 的分配与降级：
+
+| 档 | 地图 | 具名个体 | 抽象乡民 | 单步 P95 | 06 分配 | 07 分配 | 08 分配 | 降级触发 |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| 小 | 512² | 500 | 5,000 | ≤ 2 ms | 0.20 ms | 0.15 ms | 0.15 ms | 单步 > 2 ms 连续 30 步 |
+| 默认 | 1024² | 2,000 | 20,000 | ≤ 4 ms | 0.55 ms | 0.45 ms | 0.40 ms | 单步 > 4 ms 连续 30 步 |
+| 大 | 2048² | 8,000 | 80,000 | ≤ 8 ms | 1.10 ms | 0.90 ms | 0.80 ms | 单步 > 8 ms 连续 30 步 |
+| 压力 | 2048² | 20,000 | 200,000 | ≤ 12 ms（尽力） | 1.80 ms | 1.40 ms | 1.20 ms | 允许 100× 降级并如实显示 |
+
+> [推断] 上表为初值，须由 M13 基准与 `prototype/sim-core` 校准后写入 13；任何一档不达标应在差距记录中写原因，不得改预算（13 §1.3 纪律）。
+
+**关键基准**（新增）：
+- `bench_life_event_10k`：10,000 个 L1 角色每月/季 LifeEvent 评估耗时（目标 < 0.3 ms/tick 摊薄）；
+- `bench_match_20x20`：20×20 匈牙利 × 20 组耗时（目标 < 0.15 ms）；
+- `bench_price_200x8`：200 市场 × 8 商品价格更新（目标 < 0.08 ms）；
+- `bench_chronicle_compact`：10 万条编年史裁剪（目标 < 2 ms，十年一次）；
+- `bench_lod_roundtrip`：1,000 户 L0↔L2 往返的守恒与误差（目标：人口/物品误差 0，事件误差 ≤ 1‰）。
+
+### 5.4 确定性、可观测与失败诊断
+
+- 所有新增系统走 `stream(seed, sys, entity, tick, salt)`；新增 `SystemId::{LIFE, MARKET, CULTURE, FAITH, NAMING, CHRONICLE, DIPLOMACY, PROMINENCE}` 并在 12 §2 的 SystemId 总表登记（C-08）。
+- 所有"排序/匹配/遍历"必须有稳定 tie-break（ID 升序）；禁止 `HashMap` 迭代顺序参与裁决（02 §5）。
+- 观察器/调试：每个 LifeEvent 可展开考虑项分值与否决原因；每笔 `OpinionDelta`/`TaxLedger`/`PriceUpdate` 可跳到证据事件；每个 ChronicleEntry 可展开因果树；每个聚落面板显示 `held/reserved/free/earmarked`。
+- 失败诊断：`wb_headless` 打印种子、首个分歧 tick、分歧字段；`AuditError` 覆盖人口/在途/负重/物料/价格/文化权重/编年史引用。
+
+---
+
+## 6. 逐节修改建议（HC-01 … HC-52）
+
+> 用法：R1 逐章融合时按编号采纳/否决/改写；每条给"位置 | 建议 | 依据 | 优先级"。P0 = 不改会导致返工或矛盾；P1 = 显著影响深度/性能；P2 = 可后置。
+
+### 6.1 第 05 章（社会部分与共享约定）
+
+| 编号 | 位置 | 修改建议 | 依据 | 优先级 |
+|---|---|---|---|---|
+| HC-01 | 05 §4 有向关系表 | 与 06 人际关系统一为共享 `RelationRule{from,to,kind,when,range,weight}` 与 `RelKind`；物种级表（静态）与个人级边（动态）共用 `when` 求值器与校验器 | 05 §4 已有 RON 示例与对称性校验；06 需要同构关系网 | P1 |
+| HC-02 | 05 §3.1 评分公式 | 与 06 需求统一 Q12；`sat` 用查表；在 06 中引用 05 公式，不另写一套 `urgency` | C-02/C-10；05 §3.1 已是 Q12 | P0 |
+| HC-03 | 05 §1.2/§5.4 | `altitude` 归入 `Where::Air{cell, altitude}`；`layer` 与 06 `Where` 统一（C-05） | 00 §2.1 已约定 `Where/Presence` 由 06 定义 | P0 |
+| HC-04 | 05 §5（移动/群居） | 新增"社会性群体"（pack/herd/colony）与 06 `Household` 共用 `Group` 抽象：共享食物/护幼/警报/领头者；群体可被 08 视为"非人聚落"（巢穴/兽群领地） | 05 有 Pack 关系；DF/Worlds 群居动物；[推断] | P2 |
+| HC-05 | 05 §2 感知/§4 | 增加"观察学习/文化影响"钩子：动物与神话生物可被 08 的文化/信仰影响（圣兽、图腾、讨伐对象）；不改变生态铁律 | GAP-06；05 已有 `canSense` | P2 |
+| HC-06 | 05 §6 神话生物状态机 | 状态转换表进 RON（铁律 7）；与 08 信仰耦合：守护兽/讨伐任务/祭品；巨兽袭击写编年史 | 00 铁律 7；GAP-05/06 | P2 |
+
+### 6.2 第 06 章
+
+| 编号 | 位置 | 修改建议 | 依据 | 优先级 |
+|---|---|---|---|---|
+| HC-07 | 06 §3 需求 | 五需求改 Q12 `u16`（0..4096），显示层换算 0–100；`urgency`/`curve` 查表；`safety` 保持派生不入 SoA | C-02/C-10；05 §3.1 | P0 |
+| HC-08 | 06 §1.2 `Roster` | 增 `mood: Vec<i16>`；新增稀疏扩展组件 `Persona/SkillSet/RelGraph/MoodState/MemorySlots`（仅具名个体），在 02 类型登记簿登记 | GAP-06；Neighborly 组件；rim-rs mood | P0 |
+| HC-09 | 06 §7.1 `Event` | 增 `parent_event_id: Option<EventId>`、`importance: u8`、`tags`、`visibility: Fact\|Rumor`；`EventKind` 扩 `Apprentice/Promote/Inherit/Convert/Pilgrimage/Court/MentalBreak/Veteran`；与 08 `Chronicle` 对接 | Neighborly 缺因果链；逐鹿个人史分级；FMG events | P0 |
+| HC-10 | 06 新增 §7A | 新增"人生事件引擎"：`LifeEventDef`（RON）、带否决算术平均、冷却/互斥、每角色每季 ≤1、候选索引、`execute→record→notify`、`LifeEventBlocked` 留痕；首批 24 事件清单 | Neighborly `life_event.py:223-348`、`systems.py:782-835` 及其缺陷；迁移手册阶段 0/3 | P0 |
+| HC-11 | 06 §4.3 婚配 | 婚配池索引；`kin_depth` 预计算；`MarriageType/Residence/Dowry`；跨聚落联姻写 `RoyalMarriage` 供 08 外交 | 草案已有约束顺序；逐鹿联姻/继承；[推断] | P1 |
+| HC-12 | 06 §4.4 生育 | 改 Q12 整数概率；增孕期（约 300 tick）与哺乳期；扣粮改 `Location::Consumed`（C-14） | 草案公式；Neighborly 9 个月孕期；C-14 | P1 |
+| HC-13 | 06 §4 新增 §4.7–4.9 | 新增：成长阶段与学徒/教育（§4.7）、继承规则与遗产分配（§4.8）、宗族 `Clan`（§4.9）；无人继承归公并记账 | 草案无继承/成长；逐鹿宗族；DF 家系 | P1 |
+| HC-14 | 06 §5 迁居 | 增 `Caravan` 容量/风险；链式迁移 `FollowKin`；难民 `Refugee`；与 08 殖民共用 `found_settlement`；`DepartBlock/ArriveBlock` 保留 | 草案 §5；08 §9 `SurvivorFate`；Worlds 迁移 | P1 |
+| HC-15 | 06 §1.5 死亡 | 统一 `DeathCause` 总枚举与 `kill` 唯一入口（C-15）；死亡时清关系反向边、释放岗位、触发继承、写编年史候选；五段顺序保留 | C-15；04/08 冲突 | P0 |
+| HC-16 | 06 新增 §8A | 新增"情绪、心情与记忆"：`Thought/MoodState`（rim-rs 分组均值×堆叠幂、seek、阈值+MTB）、`Sentiment/Report`（Veloren）、短期/长期记忆槽；接入决策与 LifeEvent | rim-rs `mood.rs`；Veloren `report.rs/sentiment.rs`；GAP-06 | P1 |
+| HC-17 | 06 §8 决策 | 明确执行循环：硬抢占 → 效用 Top-K → Job 状态机 → 可解释四元组；增选型对照表（ThinkTree/效用/Task-Act/事件/HTN）；人格/关系/长期目标进效用 | KeeperRL/rim-rs/DwarfCorp/Neighborly 对照；GAP-08 | P1 |
+| HC-18 | 06 新增 §2A | 新增 LOD 四档（L0–L3）与切换协议；重申铁律 2（聚合可展开、不参与裁决）；切换只看模拟状态 | 13 §4.2/§5；Veloren/CDDA；铁律 1/2 | P0 |
+| HC-19 | 06 新增 §10A | 每 tick 阶段—周期—预算表（§2.8）与降级顺序；与 13 §1.4 对齐 | 13 §1.4；C-11 | P1 |
+| HC-20 | 06 §3.4/§9 | 增"与气候/地形/网格物理耦合接口"表（食物/温度/房间/火/07/08/05） | 草案只提感知层；Porcupine 房间温度 | P1 |
+| HC-21 | 06 §2 冷档案 | `LifeArchive` 扩 `milestones/top_title/cause_chain/skills_at_death/importance`；压缩档保留 id/生卒/死因/重要度 | 草案 §2；逐鹿个人史分级 | P1 |
+| HC-22 | 06 §4.1 `Household` | 增 `lineage/clan`、`wealth`、`debt`、`storage`、`tenure`（租佃/自有）；与 08 税收/财产单位对齐 | 草案 Household；08 财政 | P2 |
+| HC-23 | 06 §10 测试 | 增 H-01…H-13 用例与故事回归 S0–S2；测试落位建议 `wb_sim/tests/life_events.rs`、`mood.rs`、`relations.rs`、`lod.rs` | 本稿 §5 | P1 |
+
+### 6.3 第 07 章
+
+| 编号 | 位置 | 修改建议 | 依据 | 优先级 |
+|---|---|---|---|---|
+| HC-24 | 07 §3.1 | 标题"八段"改"11 态生命周期"；补合法迁移表；`Done/Cancelled` 为终态 | 草案自相矛盾（D-07-01） | P0 |
+| HC-25 | 07 §3 | `Job` 增 `steps: SmallVec<JobStep,4>`、`pre_reqs`、`parent`、`attempts`、`step_idx`、`origin`；增 `JobEvent`；建造/生产的搬运拆为子作业 | GoblinCamp `Job.hpp:45-160`、`Job.cpp:64-79,186-225` | P0 |
+| HC-26 | 07 新增 §3.5 | 新增统一 `Reservation`（Item/Cell/Slot/Tool/Pile）与 `Destination`；`can_reserve/reserve/release_by_job`；`expires` 16 tick 巡检；玩家命令忽略占用视图 | rim-rs `reservation.rs:84-320`；GoblinCamp 预留 | P0 |
+| HC-27 | 07 §4 分配 | 六因子扩八因子（+tool/role），全部整数；候选桶 + Top-K + 每 tick 每 (priority,kind) ≤20×20 匈牙利（贪心回退）；`Matcher` trait；抢占冷却 40 tick | GoblinCamp `JobManager.cpp:376-518`、`KuhnMunkres.cpp:19-147`；DwarfCorp `TaskManager.cs:186-430`；rim-rs `work.rs:129-173` | P0 |
+| HC-28 | 07 §5 建造 | 新增 `BlueprintDef`（footprint/朝向/stages/deps/salvage/upgrade_to）；多格预留；维修/升级/施工优先级；部件状态按格；四阶段与"预留替代预付"保留 | 草案 §5；FMG/DF 蓝图思想 [推断] | P1 |
+| HC-29 | 07 §2 仓储 | 新增 `Stockpile` 与 `AcceptFilter`；`earmarked` 保留量；仓储再平衡（脏堆区）；`disposable = held - reserved - earmarked` | GoblinCamp `Stockpile.cpp:456-529,596-645`；08 §2 | P2 |
+| HC-30 | 07 新增 §7A | 新增"运输两档"：A 任务式（默认）/ B 旗-路-搬运工网（Widelands：双经济、合并即时/分裂延迟 200 ms、`balance` 五阶段、Request/Supply/Transfer、优先级公式、18 s 黑名单、拥堵代价）；切换判据（workforce>200 或 ≥3 条常规路线） | Widelands `economy.h:57-110`、`economy.cc:127-220,723-736,1370-1390`、`request.cc:282-350`、`flag.cc:282-320,443-479` | P1 |
+| HC-31 | 07 §6 工具与装备 | 增 `EquipSlot`、磨损率表、`RecipeDef`（`Consume` 组合、两级效率取最小、副产物、设施、技能、科技、腐败）；首批 8–10 条配方；食物腐败记 `lost.spoiled` | Mindustry `BuildingComp.java:1950-2011`、`Consume.java:8-62`；Porcupine `Workshop.cs:177-288`；Widelands `production_program.cc:1231-1410` | P1 |
+| HC-32 | 07 §1.5 `ops` | 改窗口化（在途 op 区间 + 最近 K 条）；窗口外重复提交 `debug_assert`；入档独立段（C-23）；与 12 §6 段表对齐 | C-23；[推断] | P0 |
+| HC-33 | 07 §7 载具 | 保留三级船/陆车到岸/撤港/沉没；增航线与船队调度（可选，P2）、装卸预算、港口容量；与 08 `TradeRoute` 共用 `RouteId` | 草案 §7；Widelands 船队/航线（报告标未逐行读，`[待验证]`） | P2 |
+| HC-34 | 07 §8 守恒 | 账本增 `spoiled`/`wear` 两栏（或归 `lost` 并注明）；`BuildSite/MaterialLedger/BlueprintDef/RecipeDef/Reservation` 在 02 类型登记簿登记（C-07） | C-07；草案 §8 | P1 |
+| HC-35 | 07 新增 §4A | 调度预算/分频表（§3.7）与降级顺序；`bench_match_20x20` 基准 | 13 §1.4；Veloren 错峰；SS14 时间片 | P0 |
+| HC-36 | 07 §10 测试 | 增 H-14…H-24 与故事回归 S1–S3；落位 `wb_sim/tests/jobs_chain.rs`、`reservation.rs`、`matching.rs`、`recipes.rs`、`transport.rs` | 本稿 §5 | P1 |
+
+### 6.4 第 08 章
+
+| 编号 | 位置 | 修改建议 | 依据 | 优先级 |
+|---|---|---|---|---|
+| HC-37 | 08 §2 经济 | 拆为 §2A 库存与补货（保留）、§2B 市场与价格（T1：每聚落 1 市场、首批 8 商品、Alice 价格反馈简化 + EMA + 置信度）、§2C 财政与税收（T3：税种/国库/工资/预算/稳定度）；补 C-12 面板字段 | GAP-07/C-12；Alice `price.hpp:13-51`；逐鹿 `StabilityManager.cs:68-199` | P0 |
+| HC-38 | 08 新增 §2D | 贸易路线与货币（T2）：`TradeRoute`（成本/风险/容量/关税）、价格差驱动、商队真实运输；`Coin` 商品、铸币、以物易物、工资与欠薪 | 草案贸易=交付回执过薄；Veloren `trade_at_site`；Alice `trade_route.volume`；DwarfCorp 欠薪 | P1 |
+| HC-39 | 08 §4 文化 | 改为 `Culture` 向量（偏好/活动/知识/发现）+ 双缓冲 + 时间效应 `dt/(dt+C)`；扩散保留四路径，追加征服同化/传教/语言替换；合并带人口权重 | Worlds `CellCulture.cs:273-404`、`CellCulturalPreference.cs:78-130`；草案 §4 | P0 |
+| HC-40 | 08 新增 §4A/§4B | 宗教：`Faith` 实体与 FMG 生成流程（Folk→Organized→Cult→Heresy）、圣地/国教/影响；语言与命名：轻量 `Language`（Worlds 音节+词素）+ FMG 两步命名 + 独立随机流 + 权威名/铭牌 | FMG `religions-generator.ts`、`meanings.ts:163-196`；Worlds `Language.cs:265-340`；逐鹿命名接管 | P0 |
+| HC-41 | 08 §5 政权 | 增 `Dynasty`、`RealmRank`、`Government`、`Stability`（目标+惯性+软饱和）、继承法五选一、摄政、继承危机、等级升级；保留六条件/抽签/忠诚/密谋/继承键 | 逐鹿天命/继承/稳定度；草案 §5 | P0 |
+| HC-42 | 08 §6 外交 | `TreatyKind` 扩（Alliance/NAP/Trade/RoyalMarriage/Vassal/Tributary/Peace/Truce）；附庸朝贡（实物 `transfer`）、联姻、联盟/城邦联盟；宣战须 `CasusBelli` 证据；`OpinionDelta` 保留 | 草案 §6；逐鹿附庸/战争网关；FMG 外交矩阵 | P1 |
+| HC-43 | 08 §8 战争 | 增 `WarGoal`、开战基线、`WarScore`、围城/占领、赔款/战利品（分期 ≤10 年）、厌战、老兵/创伤、和谈条款、`WAR_SETTLED` 幂等标记；保留动员/补给/接触战/撤退/迁都/分裂 | 逐鹿 `WarScoreRules.cs:11-71`、`ZhuluWarService.cs:380-560,958-1176`；草案 §8 | P1 |
+| HC-44 | 08 新增 §1A | 聚落选址与扩张：`colony_score`（06 选址 + 资源多样 + 距都城 + 重叠惩罚 + 文化/边界）；两段式（声索/核心区 → 真实迁居建镇）；门槛（母城 ≥96、余粮、科技 ≥2、3 户）；间距 ≥24 格；聚落等级 | FMG `states-generator.ts:456-522`、`cultures-generator.ts:1870-1947`；Worlds 核心区+迁徙；草案 06 §9.1 | P1 |
+| HC-45 | 08 §10 疆域 | 保留硬归属 Dijkstra；新增稀疏 `ProminenceCell`（仅多政体/边疆格，`SmallVec<(RealmId,u16),4>`，Σ≤1000，成对 delta，400 tick 结算，≥500‰ 改写 `Chunk.owner`）；`dist/settlement_owner` 为派生缓存不落盘；修正 C-01/C-04；Voronoi 仅作初值/备选 | Worlds `CellGroup.cs:2856-2901,3094-3124`、`Polity.cs:1347-1396`；C-01/C-04；草案 §10 | P0 |
+| HC-46 | 08 新增 §1B | 人口统计 `Demography`（出生/死亡/迁入/迁出/年龄组/拥挤/余粮）与迁徙类型（Colony/Chain/Refugee/Nomad/Exodus）；闭式人口只用于 L2/L3 与预演；Alice 两阶段/交错仅压力档 | Worlds `CellGroup.cs:2393-2476`、`TerrainCell.cs:390-451`；Alice `demographics.cpp:2113-2137`；草案 §1 | P1 |
+| HC-47 | 08 新增 §9A | 编年史：`ChronicleEntry` 分层（Permanent/Important/Minor）+ 十年裁剪（5/20 年桶）+ 软上限 600/政权 + 亡国归档 + 因果 `parent_id` + `text_key/args` + Story Sifting 预留接口 + 面板时间线 | 逐鹿 `ChronicleManager.cs:75-129,159-214`；FMG `events.ts:248-427`；Neighborly 事件史；Worlds 反面教训 | P1 |
+| HC-48 | 08 新增 §2E/§13 | 宏观 LOD M0–M3（在场/离屏具名/远区自适应/开局预演）与时间片预算；扩 13 §5 分频注册表（40/100/120/400/4000）；M1 年度错相、M2 Worlds 自适应跨度、时间片状态机 | Worlds `CellGroup.cs:2265-2391`；Veloren 错峰；SS14 时间片；逐鹿年度分帧；Alice 交错 | P0 |
+| HC-49 | 08 §3 科技 | 增 `Era`、知识（整数 0..上限）+ 发现（事件解锁）、贸易/征服扩散；保留 DAG 与 Kahn 校验 | Worlds 发现/知识链；FMG development；ashfolk 6 时代/19 科技 | P2 |
+| HC-50 | 08 §7 议案/§11 面板 | 可选 `Faction/Party`（影响力）、`Policy`（数据表）、官职任免、朝议；面板扩"市场/税率/国库/稳定度/信仰/王朝树/编年史"；图层增"市场/信仰/稳定度"（只读派生） | 逐鹿党争/国策/官制；C-12/C-13 | P2 |
+| HC-51 | 08 §12 测试 | 增 H-25…H-39 与故事回归 S3–S4；落位 `wb_sim/tests/market.rs`、`tax.rs`、`dynasty.rs`、`diplomacy.rs`、`war_score.rs`、`religion.rs`、`naming.rs`、`chronicle.rs`、`macro_lod.rs` | 本稿 §5 | P1 |
+| HC-52 | 00/02/13 横向 | 00 §2.1 增"类型登记簿入口 + 分频注册表入口 + 每格字段注册表入口"；02 附录登记新类型（Dynasty/Faith/Language/Chronicle/TradeRoute/Market/Stockpile/RecipeDef/BlueprintDef/Reservation/ProminenceCell）；13 §5 采用本稿 §4.9 注册表；12 §2 登记新 `SystemId`；12 §6 增 `ops/ops_floor/chronicle/prominence/market` 段 | C-01/C-04/C-07/C-08/C-11/C-23；00 §2.1 | P0 |
+
+---
+
+## 7. 开放问题（供主进程裁决；建议由主进程写入 INBOX）
+
+| 编号 | 问题 | 选项 | 本稿倾向 | 影响 |
+|---|---|---|---|---|
+| Q-HC-01 | 货币是否进主线（T3）？ | A 粮本位（Coin 仅计数单位）；B 完整 Coin + 铸币 + 工资 | **A 起步，B 作为 M12 后可选项**：先做"粮/物工资 + 实物税"，价格以粮计；再引入 Coin | 08 复杂度、UI、存档 |
+| Q-HC-02 | 是否启用旗路网 B 档？ | A 永远任务式；B 大规模切换；C 仅主干路 | **C**：>200 工人或 ≥3 条主干线时启用简化旗网（仅仓库—工地/工坊主干） | 07 性能与实现量 |
+| Q-HC-03 | 稀疏 prominence 是否值得？ | A 不做；B 做稀疏；C 全格向量 | **B**：仅多政体/边疆格，预计 <5% 格；若原型显示收益低则退 A | 08 领土/同化/文化 |
+| Q-HC-04 | L3 抽象乡民是否允许？铁律 2 如何表述例外？ | A 完全禁止；B 仅压力档显式标注；C 默认档也可 | **B**：默认档 100% 具名；L3 只在"压力"档且 HUD 明示"抽象乡民（可展开近似名单）" | 铁律 2、性能 |
+| Q-HC-05 | 语言是否演化（方言分裂）？ | A 仅生成+传播；B 轻量音变+方言树 | **B 轻量版**（每 2000 tick 按分裂/迁徙概率产生方言），若成本高退 A | 08 文化/命名 |
+| Q-HC-06 | 人格/情绪做多重？ | A 仅 mood 标量；B 8 维人格 + Thought + 记忆槽；C 完整 DF 式 | **B**，并允许 `personality` 为 0 时退化为纯需求个体 | 06 调试与可玩性 |
+| Q-HC-07 | 婚姻/继承是否随文化/政权分化？ | A 全局一套；B 数据表按文化/政权选 | **B**（数据表 + 默认值），首批只做 2–3 种继承法 | 内容量与平衡 |
+| Q-HC-08 | 宗教是否与 05 神话生物绑定？ | A 否；B 是（圣兽/神迹/讨伐） | **B 作为内容扩展**：先留 `Faith.forms` 与 `HolySite`，神话生物作为可选 `form` 来源 | 05/08 耦合 |
+| Q-HC-09 | 价格数值类型？ | A Q16 定点；B i32 千分比；C f32 | **A/B**（跨平台一致优先，禁 f32 进裁决，C-02） | 确定性 |
+| Q-HC-10 | 编年史是否允许 LLM 叙述？ | A 纯模板；B 可选 LLM 外挂（异步、熔断、必落档） | **B 仅作为可选模块**（对应 Q5），核心永远模板可离线复现 | 12/24 章 |
+| Q-HC-11 | 40 tick 经济周期是否足以稳定价格？ | A 40；B 80；C 按商品分频 | **先 A，原型实验后定**（`bench_price` + 波动指标） | 08 平衡 |
+| Q-HC-12 | 远区 M2 自适应跨度是否造成"历史跳跃"观感？ | A 不提示；B HUD/编年史标注"远区按跨度结算" | **B**：所有 M2 结算写编年史时标注跨度；玩家关注即激活 `catch_up` | 体验/可解释性 |
+| Q-HC-13 | 04 动物 `kill` 与 06 `kill` 统一后，动物是否也建 `LifeArchive`？ | A 仅具名动物；B 全部 | **A**：动物用轻量 `CreatureArchive`（id/种/生卒/死因），与 06 共 `DeathCause` 枚举 | C-15 |
+| Q-HC-14 | 05 关系表是否迁入 `wb_data` 共享 schema 还是保持独立？ | A 共享 `RelationRule`；B 各自 | **A**（HC-01），但允许 05 增加物种专用 `when` 变体 | 05/06 一致性 |
+
+---
+
+## 8. 附录
+
+### 8.1 参数总表（本稿建议初值；标注来源）
+
+| 参数 | 值 | 来源/说明 |
+|---|---|---|
+| 年/季/日 | 400 / 100 / 240 tick | 00 §2（草案） |
+| 经济周期 | 40 tick（0.1 年） | 08 §2（草案） |
+| 口粮 | 成人 5–6 单位/年，儿童约 3 | 06 §3.2（草案推导） |
+| 婚配年龄/年龄差 | ≥16 / ≤20 年 | 06 §4.3 |
+| 生育窗口/基准率 | 16–40 年 / 0.045 每 40 tick | 06 §4.4 |
+| 孕期 | ≈300 tick（9 个月） | Neighborly 9 个月 [推断换算] |
+| 寿命 | 60–89 年 | 06 §3.5 |
+| 成人/童工年龄 | 16 / 12 年 | 06 §3.5/§8.2 |
+| 技能等级 | 0–10（XP 0–1000） | [推断] |
+| 关系边上限 | 16–32/人 | [推断]；Neighborly 无上限是反例 |
+| LifeEvent 冷却 | 婚配 1600 tick、生育 1200 tick、升迁 400 tick | [推断] |
+| 工单等待饱和 `wait_full` | 400 tick | 07 §4.1（草案） |
+| 派工权重 | skill 30 / travel 20 / danger 15 / hunger 10 / urgency 15 / wait 10；新增 tool 5 / role 5（重归一 100） | 草案 + [推断] |
+| 匹配批次 | 每 (priority, kind) ≤ 20×20；每 tick ≤ 20 组 | GoblinCamp 20 上限；[推断] |
+| 抢占冷却 | 40 tick | DwarfCorp 4 s ≈ 40 tick |
+| 预留超时 | 400 tick（巡检 16 tick） | [推断] |
+| 建造四阶段 | 石 4；木 6；木 4+石 2；木 4；残料 0.3/0.4/0.5/0.6 | 07 §5.1/§5.4（草案） |
+| 仓库容量 | 粮 100000，木/矿 999；人手 255；地堆 255；工地 255 | 07 §2.1（草案） |
+| 旗网 `balance` 延迟 | 200 ms（本作换算 2 tick） | Widelands；[推断换算] |
+| 旗网工人黑名单 | 18 s（≈ 180 tick） | Widelands `request.cc:282-350`；[推断换算] |
+| 价格速度/平滑 | 商品 speed 0.02 / smoothing 0.0075；EMA 0.8 | Alice；Veloren |
+| 市场商品数 | 首批 8（上限 16–24） | [推断]；Veloren 24 |
+| 税率 | 0–30%（千分比 0–300） | [推断] |
+| 稳定度惯性 | 0.8/0.2；软饱和 ±50 | 逐鹿 `StabilityManager.cs:68-199` |
+| 稳定度→税收/忠诚 | 税收乘 `1+(stab-50)*0.004`；忠诚加 `(stab-50)*0.4` | 逐鹿 |
+| 建国门槛 | 六条件 + 存在 ≥400 tick + 抽签 1/4 | 08 §5（草案） |
+| 停战 | 战争 ≥2000 tick 或双方战士 <3；`Truce` 520 tick | 08 §6/§8（草案） |
+| 疆域 | 181 桶；起始 `180-10×radius`；止于 180；步 10–19；斜 1.4× | 08 §10（草案） |
+| prominence 阈值 | ≥2 政体且 ≥50‰；改写 owner ≥500‰；400 tick 结算 | [推断] |
+| 编年史裁剪 | >100 年：≤250 年 5 年桶、更老 20 年桶；软上限 600/政权 | 逐鹿 `ChronicleManager.cs` |
+| 编年史十年巡检 | 4000 tick | [推断] |
+| LOD | L1 8 tick；L2 40 tick；L3 40 tick；M1 400 tick；M2 1–50 年 | [推断] |
+| 远区自适应 | `span = clamp(1 年 + ceil(100×G×randFactor×circum×pop×prom), 1 年, 50 年)`（缩放版） | Worlds 公式缩放 [推断] |
+| 时间片预算 | 单系统 ≤0.5 ms/帧；每帧总 8 ms | SS14；13 §3 |
+| 单步预算 | 512² ≤2 ms；1024² ≤4 ms；2048² ≤8 ms；压力 ≤12 ms | 13 §1.3（草案） |
+
+### 8.2 术语对齐（本稿 → 蓝图/调研）
+
+| 本稿术语 | 蓝图/调研对应 | 备注 |
+|---|---|---|
+| L0–L3 | 13 活跃块/分频；Veloren Loaded/Simulated；CDDA 气泡 | 06/08 新增定义 |
+| M0–M3 | 同上（宏观侧）；Worlds 自适应更新 | 08 新增定义 |
+| T0–T3 | GAP-07 分层 | 08 新增定义 |
+| Job / JobStep / Task | GoblinCamp `Job`+`tasks`；DwarfCorp `Task`；rim-rs `Job` | 本稿 `Job` 是执行单元，`JobStep` 是其内部步骤 |
+| Reservation | rim-rs `Reservation`；GoblinCamp `reserved*`；草案 `reserved` 额度 | 草案额度是"物品量"，本稿扩为多目标 |
+| Prominence | Worlds `PolityProminence` | 本稿仅稀疏用于边疆 |
+| LifeEvent | Neighborly `LifeEvent`；06 `Event` | 本稿 LifeEvent 是"触发规则"，落盘仍是 `Event` |
+| Chronicle | 逐鹿 `ChronicleManager`；FMG `pack.events` | 08 新增 |
+| Faith / Language / Dynasty | FMG / Worlds / 逐鹿 | 08 新增 |
+
+### 8.3 证据锚点索引（转引 reports；原锚点路径相对各自 `repos/<id>/`）
+
+| # | 项目 | 锚点 | 要点 | 本稿落点 |
+|---:|---|---|---|---|
+| 1 | 27-neighborly | `src/neighborly/life_event.py:223-348` | LifeEvent 三件套与概率 | §2.3 |
+| 2 | 27-neighborly | `src/neighborly/life_event.py:288-318` | 带否决算术平均 | §2.3 |
+| 3 | 27-neighborly | `src/neighborly/systems.py:782-835` | LifeEventSystem 每月枚举/阈值 0.5/加权抽 1 | §2.3 |
+| 4 | 27-neighborly | `src/neighborly/components/relationship.py:20-328` | 有向关系实体/属性/特质/社会规则 | §2.2/§2.4 |
+| 5 | 27-neighborly | `src/neighborly/components/traits.py:87-107,148-202` | 可逆特质效果束 | §2.2 |
+| 6 | 27-neighborly | `src/neighborly/plugins/default_events.py:465-605` | 结婚事件与约束 | §2.4 |
+| 7 | 27-neighborly | `src/neighborly/plugins/default_events.py:829-931` | 退休/继承/关店闭环 | §2.4 |
+| 8 | 27-neighborly | `src/neighborly/events/defaults.py:37-105` | 死亡级联 | §2.4 |
+| 9 | 27-neighborly | `src/neighborly/life_event.py:320-331,351-473` | dispatch 顺序与事件史 | §2.3/§4.8 |
+| 10 | 27-neighborly | `src/neighborly/data_analysis.py:128-170,558-634` | 事件表/SQL 导出 | §4.8/§5 |
+| 11 | 03-worlds | `CellGroup.cs:2393-2476`、`TerrainCell.cs:390-451` | 闭式人口/承载量 | §2.7/§4.6 |
+| 12 | 03-worlds | `CellGroup.cs:2265-2391,13-18` | 自适应更新跨度 | §4.9 |
+| 13 | 03-worlds | `CellGroup.cs:2856-2901,3094-3124`、`Polity.cs:1347-1396` | prominence delta/归一化 | §4.3 |
+| 14 | 03-worlds | `CellCulture.cs:273-404,493-509` | 文化四层/双缓冲/语言传播 | §4.5 |
+| 15 | 03-worlds | `PolityCulture.cs:42-84`、`Language.cs:265-340` | 程序化语言/词素 | §4.5 |
+| 16 | 03-worlds | `TerrainCell.cs:632-698`、`CellGroup.cs:1329-1340,1390-1405,1543-1565` | 迁移价值/到达/份额 | §4.6 |
+| 17 | 03-worlds | `World.cs:1347-1694`、`RngOffsets.cs:1-48` | 事件排程/局部确定性 RNG | §4.9 |
+| 18 | 17-project-alice | `src/economy/price.hpp:13-51` | 价格反馈环 | §4.7 |
+| 19 | 17-project-alice | `src/economy/economy.cpp:1051-1070,5776-5787` | 730 天预模拟/价格平滑 | §4.7 |
+| 20 | 17-project-alice | `src/economy/demographics.hpp:15-59`、`demographics.cpp:2113-2137` | POP 量化/两阶段/交错 | §4.6 |
+| 21 | 17-project-alice | `src/gamestate/system_state.cpp:4937-5570,5274-5413` | 单线程固定 tick 表/交错月更 | §4.9 |
+| 22 | 13-widelands | `src/economy/economy.h:57-110`、`economy.cc:127-220,723-736,1370-1390` | 双经济/合并即时/分裂延迟/balance | §3.5 |
+| 23 | 13-widelands | `src/economy/request.cc:282-350`、`flag.cc:282-320,443-479` | 优先级公式/18s 黑名单/拥堵 | §3.5 |
+| 24 | 13-widelands | `src/logic/map_objects/tribes/production_program.cc:1231-1410` | 生产程序 DSL | §3.6 |
+| 25 | 13-widelands | `src/logic/map_objects/bob.h:77-211` | 任务栈 | §2.6 |
+| 26 | 16-veloren | `rtsim/src/rule/npc_ai/mod.rs:93-190` | 错峰跳帧 + 累计 dt | §4.9 |
+| 27 | 16-veloren | `rtsim/src/data/report.rs:25-63`、`sentiment.rs:109-156` | Report/Sentiment 轻量社会记忆 | §2.5 |
+| 28 | 16-veloren | `world/src/site/economy/mod.rs:899-909,922-954,980-999,1125-1141` | Lange-Lerner 经济公式 | §4.7 |
+| 29 | 16-veloren | `world/src/site/economy/map_types.rs:25-120` | GoodMap 定长数组 | §4.7 |
+| 30 | 16-veloren | `common/src/astar.rs:101,158` | 分帧可中断 A* | §3.8/§4.11 |
+| 31 | 06-rim-rs | `crates/rimworld_sim/src/think.rs:222-575` | ThinkTree 解释器 | §2.6 |
+| 32 | 06-rim-rs | `work.rs:129-173,534-656` | giver 排序/区域优先 | §2.6/§3.3 |
+| 33 | 06-rim-rs | `reservation.rs:84-320` | 声明式 Reservation/Destination | §3.2 |
+| 34 | 06-rim-rs | `mood.rs:319-349,351-373,380-395,554-653` | 想法分组/seek/崩溃阈值+MTB | §2.5 |
+| 35 | 06-rim-rs | `sim.rs:1356-1460`、`hash.rs:8-39` | 哈希错峰 | §4.9 |
+| 36 | 07-keeperrl | `monster_ai.cpp:1224-1262,1081-1096`、`task_map.cpp:64-123` | 效用行为栈/首命链/任务池 | §2.6 |
+| 37 | 08-dwarfcorp | `TaskManagement/Task.cs:9-55`、`TaskManager.cs:63-99,186-313,320-430` | Task/Act/贪心+匈牙利 | §2.6/§3.3 |
+| 38 | 08-dwarfcorp | `CreatureAI.cs:185-236`、`DwarfThoughts.cs:58-66`、`DwarfAI.cs:458-528` | 4s 抢占/想法/欠薪罢工 | §3.2/§2.5/§4.7 |
+| 39 | 09-goblin-camp | `Include/Goblin/Task/Job.hpp:45-160`、`Source/Task/Job.cpp:64-79,186-225` | Job 前置链/预留/级联 | §3.2 |
+| 40 | 09-goblin-camp | `Source/Task/JobManager.cpp:172-249,376-518`、`KuhnMunkres.cpp:19-147` | 20×20 匈牙利匹配 | §3.3 |
+| 41 | 09-goblin-camp | `Source/Mechanism/StockManager.cpp:62-128,130-322` | 最低库存自动派单 | §4.7 |
+| 42 | 09-goblin-camp | `Source/Mechanism/Stockpile.cpp:456-529,596-645` | 堆区 demand/再平衡 | §3.5 |
+| 43 | 10-porcupine | `AtmosphereComponent.cs:21-32,92-176,202-211`、`TemperatureDiffusion.cs:145-271` | 房间气体/内能/温度 | §2.9/§3.10 |
+| 44 | 10-porcupine | `Workshop.cs:177-288`、`JobQueue.cs:47-94` | 工坊输入输出槽/三路 JobQueue | §3.6 |
+| 45 | 12-mindustry | `BuildingComp.java:1950-2011`、`Consume.java:8-62` | Consume 组合/两级效率 | §3.6 |
+| 46 | 12-mindustry | `Universe.java:151-267` | 宏观回合结算 | §4.9 |
+| 47 | 14-space-station-14 | `HTNSystem.cs:26,178,342`、`HTNPlanJob.cs:39` | HTN 配额/可挂起 | §2.6 |
+| 48 | 14-space-station-14 | `AtmosphereSystem.Processing.cs:620,682,700`、`CCVars.Atmos.cs:123,129` | 时间片预算跨帧状态机 | §4.9 |
+| 49 | 18-cataclysm-dda | `horde_entity.h:18-45`、`horde_map.h:39-51`、`overmap.cpp:1559-1658` | 离屏代理/进入气泡物化 | §2.7 |
+| 50 | 25-fantasy-map-generator | `src/model/society/names/meanings.ts:163-196`、`toponyms-generator.ts:289-362` | 语义命名两步法 | §4.5 |
+| 51 | 25-fantasy-map-generator | `src/model/political/states-generator.ts:456-522,663-842`、`cultures-generator.ts:1870-1947` | 统一 Dijkstra 扩张/外交 | §4.2/§4.4 |
+| 52 | 25-fantasy-map-generator | `src/model/society/religions-generator.ts:634-655,952-1014,1486-1523` | 宗教生成/异端/命名 | §4.5 |
+| 53 | 25-fantasy-map-generator | `src/model/story/events.ts:248-427` | 事件二分插入/引用维护 | §4.8 |
+| 54 | 01-ashfolk | `src/simulation/society/work-planner.ts:38`、`era-work.ts:21`、`jobs/job.ts` | 权重工作/时代/Job 小对象 | §2.6 |
+| 55 | 33-zhulu-rebuild | `Scripts/Domain/ChronicleManager.cs:75-129,159-214,223-272` | 编年史分层裁剪 | §4.8 |
+| 56 | 33-zhulu-rebuild | `Scripts/Domain/StabilityManager.cs:68-199` | 稳定度目标+惯性+管道 | §4.4 |
+| 57 | 33-zhulu-rebuild | `Scripts/Domain/NoHeirResolver.cs:61-167` | 无继承人三结局 | §4.4 |
+| 58 | 33-zhulu-rebuild | `Scripts/Domain/WarScoreRules.cs:11-71`、`WarGateway.cs:13-156`、`ZhuluWarService.cs:380-560,958-1176` | 战争网关/分数/结算幂等 | §4.4 |
+| 59 | 33-zhulu-rebuild | `Scripts/Domain/KingdomCivilizationService.cs:38-177` | 双体制迟滞自愈 | §4.5 |
+| 60 | 33-zhulu-rebuild | `Scripts/Naming/ZhuluChineseNamePatches.cs:13-123` | 权威名/玩家改名捕获 | §4.5 |
+| 61 | 32-worldbox-mcp | `docs/game-api-notes.md:15-183` | WorldBox 对象模型（Kingdom/City/Actor 字段） | §1.1/§4.1 |
+| 62 | 19-citybound | `cb_simulation/src/economy/households/mod.rs:219-752`、`market/mod.rs:10-233` | 家庭市场搜索/deal_usefulness | §4.7 |
+
+> 说明：上表锚点均转引自 `reports/<id>/ESSENCE.md`、`SUMMARY.md` 或 `REPORT.md` 中已核验的源码位置；本稿未直接打开 `repos/` 复核行号。R1 融合时若需写入蓝图正文，建议由主进程按"符号名 + 路径"再核一次（行号可能随 commit 漂移）。
+
+---
+
+### 结语（给 R1 融合者的一句话）
+
+先做 HC-07/08/09/10/15/18（06 的尺度、组件、事件引擎、死因、LOD），再做 HC-24/25/26/27/32/35（07 的 11 态、JobStep、Reservation、匹配、ops、预算），最后做 HC-37/39/40/41/45/48（08 的价格财政、文化宗教命名、王朝、疆域、宏观 LOD）与 HC-52（横向登记）。每完成一组，跑一次 `ignite_to_realm` 故事回归与 §5.3 基准；任何"为了深度牺牲守恒/确定性"的改动一律否决。
+

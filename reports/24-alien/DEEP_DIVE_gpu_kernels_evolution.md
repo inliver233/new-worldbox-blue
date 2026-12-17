@@ -758,7 +758,7 @@ ALIEN **没有显式的 fitness 函数或选择算子**。选择完全由生态�
 | 统计 | `LineageIdMap` `1<<18` 槽（`LineageIdMap.cuh`）；`_lineageStatisticsEntries` 容量 `2<<18`（`SimulationStatistics.cuh`） | 哈希表数 MB；统计条目按每条数十字节估算可达数十 MB [推断] |
 | 渲染缓冲 | 10 类 geometry buffer、容量 `max(num*2, MinCapacities)`（`GeometryBuffers.cpp:40-55`） | 随实体数与顶点结构而定；Vulkan 与 CUDA 共享同一块分配时只计一份 |
 
-这张表解释了两个设计现象：一是 RNG 表（132 MiB）对 10 万对象级模拟是最大固定开销；二是 `processMemory` 与 `processMemory` 上界随容量线性增长，扩容不仅影响主数组，也影响临时内存。
+这张表解释了两个设计现象：一是 RNG 表（132 MiB）对 10 万对象级模拟是最大固定开销；二是 `processMemory` 上界随容量线性增长，扩容不仅影响主数组，也影响临时内存。
 
 ---
 
@@ -778,6 +778,9 @@ ALIEN **没有显式的 fitness 函数或选择算子**。选择完全由生态�
 10. **零拷贝渲染适合“大而静态”的缓冲**：ALIEN 用 Vulkan 外部内存导出 + CUDA 导入，省去整帧显存→主机→显存拷贝；同时保留“CUDA 设备缓冲 + 主机上传”的完整回退路径，并在启动时做写读校验（0xA5 模式）来自动判定是否启用。自研若有 Vulkan/DX12 渲染，值得照搬这套“能力探测 + 自检 + 回退”结构。
 11. **每个细胞自带小网络**：12×16 int8 权重仅 192 字节，整个 `NeuralNet`（含偏置、激活函数、6 个连接权重）约 300 字节/细胞，10 万细胞也只是约 30MB 量级的权重数据；相比“全局 brain 对象”，它把神经计算嵌入细胞数据流，省去对象管理。自研若要“每个单位一个小决策网络”，可考虑同样思路（固定小矩阵、量化权重、每单位自带）。
 12. **演化不设适应度函数**：ALIEN 把选择交给能量收支 + 死亡概率 + 捕食/被食 + 辐射 + 构造成功率组成的“物理生态”。这适合沙盒而非目标优化；若自研需要定向进化，需另加显式 reward/选择层。
+13. **把“可被上帝之手覆盖的常量”做成参数化类型**：`BaseLayerParameter<T>` 让基础值可在世界任意位置被至多 `MAX_LAYERS=20` 个图层（圆形/矩形、衰减半径、不透明度）覆盖，且 `numLayers=0` 时求值近乎零成本（`ParameterCalculator.cuh:40-52`）。自研若希望后期无痛加入“区域重力/温度/辐射带”，应尽早采用这种“基础值 + 图层 + 颜色”的统一参数封装，而不是在 kernel 里堆特判。
+14. **同构预览与快照**：预览世界复用同一 `SimulationData`、同一套 kernel 与同一 `CudaGraphPreviewConfig`，只改 `numBlocks`、容量、世界尺寸与参数；加 TO 快照（`TemporalControlService` 最近 20 步）即可实现“长世界预览 + 时间回溯”，无需第二套模拟器。自研应坚持“一个模拟内核，多套规模/配置”。
+15. **缓存键显式列举**：把影响启动序列的全部条件（相位余数、开关、块数）收进 `CudaGraphConfig` 并作 map key，可以杜绝“复用错图”的隐蔽 bug；代价是组合数，ALIEN 通过枚举受限组合（`timestep%3`、`%6`、图层开/关、刚性开/关、块数）控制规模（`SimulationKernelsService.cuh:14-24`）。
 
 ---
 
@@ -801,6 +804,8 @@ ALIEN **没有显式的 fitness 函数或选择算子**。选择完全由生态�
 | 随机不可复现 | 设备 RNG 用全局原子索引（`CudaNumberGenerator.cuh:130`）；主机表无 `srand`（同进程内固定、取决于 CRT） | 逐次结果不同；用确定性哈希流替代 |
 | 估算误差 | `cudaEstimateCapacityNeededForGpu` 重复计对象（`DataAccessKernels.cu:1338-1388` [推断]） | 估算偏保守，浪费显存 |
 | 性能测量 | Profiler 仅 debug 模式且 wall-clock 含同步（`KernelProfiler.h:23`、`KernelLauncher.cuh:29-47`）；无官方基准表 | TPS 数字不可直接对比 |
+| 显存预留 | `processMemory` 上界随 `cellsCap` 线性预留（`SimulationData.cu:135-138`） | 100k 容量下可达 70–120MB 级 [推断]，扩容成本高；应改为按需增长 |
+| 预览初始化 | `PreviewCapacityTO` 7 值填 8 字段（`SimulationCudaFacade.cu:65`、`ArraySizesForTOs.h:5-15`） | 预览 TO 的 `spawningPoints` 容量为 0；涉及生成点的预览导出有越界风险 [推断] |
 
 ---
 

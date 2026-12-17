@@ -808,6 +808,125 @@ fn emit(hook: HookId, w: &World, tick: Tick) {
 }
 ```
 
-<!-- PART4 -->
+### 3.5 版本兼容、存档与沙箱
+
+#### 3.5.1 版本兼容四层
+
+| 层 | 字段 | 协商时机 | 不匹配后果 |
+|---|---|---|---|
+| 协议版本 | `proto`（`wb_net`） | `Hello`/`Welcome` | 拒绝连接并告知双方版本（34 `ConnectKey` 握手，`GameServer.cs:94-104`） |
+| 宿主内容/脚本 API | `api_version`（SemVer 范围） | Mod 加载 | 拒绝加载（或降级禁用该 Mod），给出可读原因（DFHack ABI 校验，`PluginManager.cpp:244-400`） |
+| 内容 schema | `data_schema` | 加载期迁移链 `migrate_vN_to_vN+1` | 可迁移则迁移，否则拒绝；迁移只读原文件、产物另存（与 12 §8 `Assumption` 一致） |
+| Mod 存档数据 | `save_schema`（每 Mod） | 读档 | 调 Mod 自己的 `migrate` 钩子；缺失字段记 `Assumption`；未知命名空间原样保留 |
+| 游戏版本 | `game_version` | 加载 | 警告（可加 `--allow-mismatch`）；多人严格模式拒绝 |
+
+**依赖解析与事务式启用（参考 NML）**：`ModEnablePlan` 用三色 DFS 检测环、检查 `IncompatibleWith`、递归硬依赖、缺失时尝试磁盘重扫；算清闭包才提交（写盘/加载），失败整体回滚（`31-neomodloader:services/ModDepenSolveService.cs:144-279`、`services/ModEnablePlan.cs:5-20`）。拓扑分层 + 同层按 UID 排序保证确定性（`utils/ModDependencyUtils.cs:247-304`）。**我们补充**：给依赖增加版本范围字段（NML 只看 UID，无版本约束）；把"停用/卸载"也做成计划（NML 做不到运行期卸载，`services/InstalledMod.cs:80-84`）。
+
+**阶段化生命周期**：`OnLoad → Init → PostInit` 两段栅栏（NML `api/IMod.cs:14-33`、`WorldBoxMod.cs:180-196`）——插件数 >5 时单段初始化几乎必然出现顺序 bug；我们对应为 `content`（数据注册）→ `hooks`（钩子注册）→ `runtime`（世界挂载）三段，且全部 `Init` 先于全部 `PostInit`。
+
+#### 3.5.2 存档中的 Mod 数据
+
+- 在 12 的存档段表新增 **段 20 `mod_data`**（§5.1）：`BTreeMap<ModId, ModData { schema_version: u32, state: BTreeMap<String, Vec<u8>> }>`；
+- **未知 Mod 的命名空间在加载时保留而不是丢弃**（NML `DataExtension` 写 `{ModId, DataVersion, Data}` 但 `BasicCustomData` 明确无版本、不推荐复杂场景，`general/game/extensions/DataExtension.cs:18-103`；DFHack 旁路文件无 schema 版本，`library/modules/Persistence.cpp:202-254`；逐鹿证明宿主 `custom_data` 不能当复杂状态的权威源，`33-zhulu-rebuild:ZhuluSaveCore.cs:55-242`）；
+- 影响模拟的 Mod 状态应进入 `World` 的登记槽并参与 `world_hash`（注解 `#[hashed]`）；纯展示 Mod 数据不进哈希；
+- **写入 `mod_data` 的约定**：键 = `(mod_id, key)`；所有值自描述（`schema_version` + 字节）；只在 `save.before/load.after` 钩子写入；**禁止**把 Mod 状态散落到宿主实体字段的未声明位置（WorldBox 宿主的 `custom_data`/旁路竖线串正是反例）。
+
+#### 3.5.3 沙箱清单
+
+| 威胁 | 数据 Mod | 行为 DSL | WASM（P3） | 对策 |
+|---|---|---|---|---|
+| 任意代码执行 | 无（不可能） | 无（闭集动作） | 有（受限） | 沙箱 + 显式用户启用 + 来源信任标记（NML 新下载默认禁用） |
+| 改宿主状态 | 不可能（只加载数据） | 只能 `emit_intent` | 只能 `emit_intent` | 类型系统：`&WorldView` + `CommandOutbox`；`Adjudicate` 二次校验 |
+| 读文件/网络/环境 | 无 | 无 | 禁止 WASI fs/net/env | 只导出白名单 host imports |
+| 资源耗尽 | 加载期大小上限 | 指令预算 | `fuel` + 内存上限 + `epoch_interruption` 超时 | 超限中止并记 `Fact::ModFault` |
+| 非确定性 | 无 | 无（闭集 + 整数参数） | host 只给确定性 API | 禁浮点 libm/墙钟/哈希随机；输出由宿主排序裁决 |
+| 版本漂移 | schema 版本 | schema 版本 | `api_version` + 模块哈希 | 清单 + 加载期校验；字节码哈希进 `rule_hash` |
+| 热重载破坏进行中世界 | 默认禁止 | 默认禁止 | 禁止（除非 SafeFields 白名单） | 三档热重载策略（§3.2.5） |
+| 提示注入（内容进 LLM） | 文本字段需上限/清洗 | — | — | 见 §4.7：Mod/玩家文本只进独立消息，不携带格式契约 |
+
+**信任分级**：`Verified`（官方/签名/白名单）与 `Unverified`（NML 创意工坊的 verified/unverified 分级，w06 精华 11）；未验证 Mod 首次启用须显式确认；联机房间的 `mod_policy` 可配置为"只允许官方/已签名"。
+
+### 3.6 对自研引擎"内建哪些扩展点 / 调试接口"的清单
+
+#### 3.6.1 为什么要内建：WorldBox 被迫反射的五个教训
+
+| 教训 | 证据 | 对本项目的反向要求 |
+|---|---|---|
+| 无公开 API → 插件访问私有成员、Harmony 补丁面 64 处/7 文件，宿主一更新就碎 | `31-neomodloader:NeoModLoader.csproj:73-75`、`ESSENCE.md` 精华 17；`services/ModCompileLoadService.cs:1051-1071` | 从 M0 起定义稳定 `wb_api`（显式、带版本）；不把私有实现当 API |
+| 外部调试工具只能靠反射 + 猜委托字段 + 探测能力 | `32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Action/InvokePowerCommand.cs:70-155`、`PowerDelegateSelector.cs:45-94`、`docs/game-api-notes.md:193` | 提供：`apply_power/spawn/paint_tile` 三原语 + `list_*` 发现 + `capabilities` 自省（32 精华 3） |
+| 多 Mod 抢补丁冲突、Prefix/Postfix 性能差 | `w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-4` | 单向事件枢纽 + 有序处理器（§3.4） |
+| 事件只能靠轮询高水位/集合差推导（黑盒宿主） | `35-dfhack:library/modules/EventManager.cpp:316-460,492-1033` | 直接出版结构化 `Fact`（带 `EventId/source/targets/caused_by`） |
+| 模拟与外部调用没有协作边界：主线程阻塞 I/O、线程归属不明、权限/回合晚于准入 | `32-worldbox-mcp:Threading/MainThreadDispatcher.cs:94-116`、`Threading/ConcurrencyGate.cs:26-70`、`docs/game-api-notes.md:338-347`、`TODOS.md:174-181` | 一切外部动作 = 命令入队；I/O 不进模拟线程；显式准入闸与线程归属声明 |
+
+#### 3.6.2 内建扩展点清单
+
+| 能力 | 接口形态 | 建议阶段 | 说明 |
+|---|---|---|---|
+| 命令与来源 | `Command{seq,commit_tick,issuer,kind}` + `IntentEnvelope` + 回执 | P0 | 单机先跑通同一路径；Mod/LLM/网络只是不同 `Issuer` |
+| 资产注册表 + 发现 | `AssetRegistry<T>`（外部可 `list_*`/`get_*`）；模板资产过滤规则（`$`/`_` 前缀，32 `AssetCatalog.cs:46-128`）；`capabilities` 实时 schema | P0 | 32 的"内容规模与工具规模解耦" |
+| 只读世界视图 | `WorldView` trait：分页、按 ID、视野裁剪；禁止返回 `&mut`；永不暴露内部容器 | P0–P1 | 供 UI/调试/LLM/Mod 共用；避免 32 的 `GetSimpleList` 全量拷贝（`QueryActorsCommand.cs:144-246`） |
+| 事实事件流 | `Fact { id, tick, kind, subjects, place, source, caused_by, is_major }`；只追加、按 `EventId` 有序 | P1 | 叙事层、成就、统计、回放、测试断言共用 |
+| 钩子注册表 | `ModHook` + `HookCtx` + `CommandOutbox` + `Fuel` | P1 | §3.4；编译期/加载期冻结 |
+| 内容 overlay 与 lint | `wb_mod` 加载管线 + `mod_data` + `schemaVersion` | P1 | §3.2/§3.5 |
+| 分阶段可观测性 | `PerfCounter`：每 phase/系统/脚本/Mod/钩子耗时；脚本可读快照 | P0 | Mindustry `PerfCounter`（`12-mindustry:core/src/mindustry/core/Logic.java:464-500`）、DFHack `PerfCounters`（`35-dfhack:library/include/Core.h:83-131`）、逐鹿分帧预算（`33-zhulu-rebuild:Scripts/Adapters/ZhuluYearDriverPatch.cs:52-102`） |
+| 有效暂停模型 | `PauseSources { user, modal, loading, script, llm_wait }` → `effective_paused()`；提供解除阻塞命令 | P1 | 32 精华 12：把"用户意图暂停"与"阻塞源"分开；缺失符号不得 coalesce 成"未暂停"（`GameUiAccess.cs:12-15,42-98`） |
+| 主线程/帧边界调度 | 对外：`enqueue(cmd)`；对内：`tick_begin/end` 钩子；任何外部回调只在帧边界 | P1 | 模拟线程独占 World 已天然满足；不要再加协作锁（DFHack `CoreSuspender` 是黑盒方案，`Core.h:361-520`） |
+| 有界调试桥（仅 debug 构建） | `feature = "debug_bridge"`：本地 HTTP/pipe，绑定 127.0.0.1，token 认证，准入闸（并发 8、2 s 排队超时、60 s 兜底），存档路径沙箱（`Path::canonicalize` 后前缀判断），先 `stat` 再限量读（≤256 MiB），逐命令声明线程归属 | P1–P2 | 全部来自 32 的四件套：`HttpBridge.cs:58-70,515-551,584-645`、`SavePathResolver.cs:49-142`、`SaveFileReader.cs:43-224`、`ICommand.cs:24-55` |
+| UI 扩展 API | 页签→栏目→按钮三级；按钮绑定 `actionId`；本地化键派生；缺键加载期失败 | P1–P2 | w06 精华 5；对 `PowerLibrary` 开关状态统一由 `ToggleOption` 维护 |
+| 场景/无头回归 | `wb_headless` 子命令：`replay / bench / map-preview / serve / join / scenario --script`；断言不变量 | P0–P1 | Widelands `regression_test.py` 随机 homedir + `--fail-on-errors`（`13-widelands:regression_test.py:117-575`） |
+| 存档安全导入导出 | 路径规范化、上限、长度复核、可重试错误区分 | P1 | 32 精华 10 |
+| Mod 浏览器/工坊 | 目录拉取 + 串行下载队列 + 新下载默认禁用 + 显式启用 | P3 | NML `WorkshopCatalog.cs:32-186`、`WorkshopDownloadQueue.cs:69-301` |
+
+**明确不内建的**：私有字段访问、运行时字节码补丁/Harmony 式拦截、跨线程直接调用 `World`、无界反射桥、在模拟线程里做阻塞 I/O、未版本化的"万能"事件对象。
+
+### 3.7 架构图、配置项、测试与风险
+
+**加载与运行 ASCII 图**见 §3.1。**钩子调用伪代码**见 §3.4。
+
+**配置项（`ModConfig`）**：
+
+| 键 | 默认 | 含义 |
+|---|---|---|
+| `mods.dir` | `mods/` | Mod 根目录 |
+| `mods.enabled` | `[]` | 显式启用的 Mod 列表（新安装默认不启用） |
+| `mods.strict_validation` | `true` | 校验失败即启动失败 |
+| `mods.order_override` | `[]` | 人工覆盖加载顺序（仍须满足依赖） |
+| `mods.hot_reload` | `new_world_only` | `off｜new_world_only｜safe_fields` |
+| `mods.allow_scripts` | `false` | 是否允许 WASM 脚本（P3） |
+| `mods.script_fuel_per_tick` | `100000` | 每模块每 tick 指令预算 |
+| `mods.script_memory_mib` | `16` | 每实例内存上限 |
+| `mods.hook_budget_ms` | `2` | 每钩子点每 Mod 的等效耗时预算（实现为 fuel） |
+| `mods.max_data_bytes` | `67108864` | 单 Mod 数据体积上限 |
+| `mods.trust_policy` | `ask` | `ask｜official_only｜any`（未验证 Mod 需确认） |
+| `mods.lang_fallback` | `zh-CN` | 缺键回退策略；严格模式缺键报错（w06 精华 5） |
+
+**测试与验收用例**：
+
+| 编号 | 场景 | 断言 |
+|---|---|---|
+| MOD-T01 | base + 两个 Mod（A 依赖 B；B 定义物种，A 用 `inherit` + `Merge` 改字段） | 加载顺序 B→A；最终字段符合 `(base+add)*mul`；`data_hash` 稳定可复现 |
+| MOD-T02 | `copy-from`/`inherit` 指向尚未加载的 ID（前后顺序颠倒） | 进 `deferred` 后解析成功；不因声明顺序失败 |
+| MOD-T03 | 继承环 / 依赖环 / 不兼容声明 | 加载报错（带环路径/冲突 Mod 列表）；已启用集合回滚不变 |
+| MOD-T04 | 补丁路径不存在 / 类型不符 / 删除不存在项 | 严格模式报错；宽松模式 warning 并跳过；不崩溃 |
+| MOD-T05 | 未读字段/拼写错误字段 | `finalize` 报告该 `(mod_id, path)`；严格模式失败 |
+| MOD-T06 | 修改 `data_hash` 的进行中世界热重载 | 默认档拒绝并提示"仅新世界生效"；`safe_fields` 档仅白名单字段生效并产生 `Fact::DataHotReloaded` |
+| MOD-T07 | 同一世界加载含未知命名空间 `mod_data` 的存档 | 未知数据原样保留，再次保存不丢失 |
+| MOD-T08 | 双实例加载同一 Mod 集合 | `content_hash` 相同；缺一个 Mod 的实例被 `Reject{ContentMismatch}` |
+| MOD-T09 | 钩子处理器 panic / 超 fuel / 超过预算 | 记录 `Fact::ModFault/ModBudgetExceeded`（限频）；其余处理器与 tick 正常完成；哈希不因错误日志变化 |
+| MOD-T10 | 处理器顺序：同优先级两 Mod | 按 `mod_load_rank, handler_id` 稳定；不同运行次数结果一致 |
+| MOD-T11 | 脚本 Mod 尝试读文件/发网络/取墙钟 | 编译期无此 import；运行期被拒；加载失败给出可读原因 |
+| MOD-T12 | 脚本 Mod 输出意图顺序打乱 | 宿主按 `OrderKey` 排序裁决；`world_hash` 与顺序无关 |
+| MOD-T13 | 两个脚本 Mod 都带 WASM，回放同一命令日志 | `rule_hash` 含两模块哈希；回放哈希一致 |
+| MOD-T14 | `api_version` 不匹配 / 模块哈希变化 | 拒绝加载并报版本；哈希变化要求重新握手/重同步 |
+| MOD-T15 | 调试桥：路径穿越 `..`、超 256 MiB 存档、符号链接、慢读 | 被 `SavePathResolver/ReadBounded` 拒绝；主线程不阻塞；返回可重试/参数错误区分 |
+| MOD-T16 | 新安装 Mod 默认状态 | 禁用且首次启用弹安全提示（NML 思想） |
+
+**风险与"不做什么"**：
+
+- 风险：① 数据 Mod 组合爆炸（补丁顺序难追踪）→ "字段最终来源"可查询 + `data_hash` + 确定性排序；② WASM 沙箱逃逸/资源攻击 → 只导出白名单 import、fuel、内存上限、未验证默认禁用；③ 热重载引用一致性问题（Porcupine/NML 反例）→ 实例只存 ID + `DataRevision` 失效；④ 存档 `mod_data` 膨胀/损坏 → 版本化 + 上限 + 校验 + 未知保留；⑤ 与 12 的版本/迁移冲突 → Mod 数据独立版本、不混入 12 的 `LoadError` 管线（仅在段 20 内解析）。
+- **不做什么（23 章下半的"禁止清单"）**：不做运行时字节码补丁/反射读私有成员；不提供无版本全局注册表（所有注册表带 `api_version`）；不允许脚本直写 `World`；不在热路径调用解释器；不把 Mod 配置/状态塞进宿主 `custom_data` 或旁路竖线串；不允许 Mod 自定义"新事件/新阶段"打乱八阶段顺序（新订阅点必须进总表并版本化）；不做"下载即执行"。
+
+<!-- PART5 -->
+
 
 

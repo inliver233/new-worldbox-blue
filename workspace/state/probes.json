@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:06:54.614Z",
+  "updated_at": "2026-12-17T10:07:15.185Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -95,7 +95,7 @@
       "id": "08-dwarfcorp",
       "probe": "voxel_plan_ai",
       "agent": "a8ac53b0b55a734ee",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "36-df-structures",

@@ -1031,3 +1031,197 @@ pub fn resolve(w: &World, op: &PowerOp, tick: Tick) -> Result<Resolution, Refuse
 - worldbox-mcp：`repos/32-worldbox-mcp/docs/game-api-notes.md:187-244,308-320`；`repos/32-worldbox-mcp/docs/command-reference.md:39,48`；`reports/32-worldbox-mcp/ESSENCE.md:45-66`；`reports/32-worldbox-mcp/REPORT.md:737`（"新增 GodPower 资产即可被发现/执行"的最小侵入点）。
 - Ashfolk：`repos/01-ashfolk/src/simulation/powers/power-handler.ts:9-41`；`power-registry.ts:36-77`；`content/powers.ts:27-587`；`world/terrain-editing.ts:74-164,275-332`；`simulation.ts:644-648`（墙钟）；`reports/01-ashfolk/REPORT.md:327-339,418`。
 - Stella Dei：`reports/05-stella-dei/REPORT.md:293-305`；`repos/05-stella-dei/src/states/play.zig:87-99,616-653,633-642`。
+
+---
+
+## 5. 神话与超自然系统
+
+### 5.1 边界与与 08/05 的接口
+
+- 08 已定义：每个人有 `culture: CultureId`、`faith: Option<FaithId>`、`skills`，聚落文化是成员众数（`08 §4`，`:170`）；信仰/技艺传播有四条路径（随成员、共同活动、贸易、传授）。本章**不推翻**：`FaithId` 指向 `wb_data::faiths.ron` 的条目；新增的只是"神祇—信仰—神力"的反馈层（`Favor`、祝福/诅咒、神话生物、遗迹、末日）。
+- 05 已定义神话生物 6 种（`dragon/kraken/cyclops/vulture/jiao/roc`）、`altitude`、伤口 3→Rest/6→死（`05 §6.1`，`:318`）、投放初始 `hunger=0.45`（`05 §3.2`）。本章只定义"谁召唤/何条件/上限/离去冷却"，不改其状态机。
+- 铁律 7：`deities.ron`、`faiths.ron`、`blessings.ron`、`relics.ron`、`dooms.ron`、`ruins.ron`、`myths.ron` 全在 `wb_data` 启动校验；模拟代码不得出现 `if faith == "storm_cult"`。可借鉴 FMG：宗教类型 `Folk/Organized/Cult/Heresy`、神名由文化+神名基（`Names.getCultureDeity`）生成、起源树 `origins` 可多父（`reports/25-fantasy-map-generator/REPORT.md:230,250,359`）。
+- 偶像与叙事：所有神话事件写 `Fact`（`FaithFounded`、`Miracle`、`Curse`、`RelicFound`、`DoomStage`、`DoomEnded`），供编年史/LLM 叙事层只读引用（与 04 册的 LLM 边界一致）。
+
+### 5.2 数据驱动 Schema（RON 片段）
+
+```ron
+// assets/deities.ron
+Deity(
+  id: "tempest", name: "霆父", domains: [Storm, Sea], temperament: -20, // -100 暴戾 .. +100 仁慈
+  favored_powers: ["lightning", "rain", "tsunami", "tornado"],
+  hated_powers: ["drought", "fire"],
+  blessing_pool: ["storm_mark", "sailors_luck"], curse_pool: ["drowned_harvest", "black_sky"],
+  origin: "sky",
+)
+// assets/faiths.ron
+Faith(
+  id: "storm_cult", name: "雷祀", kind: Folk, parent: None, deity: "tempest",
+  shrine: "altar_storm",            // 建筑 id（07 表）
+  conversion: Conversion(contact_permille: 12, miracle_permille: 35, trade_permille: 4, witness_radius: 24),
+  decline: Decline(no_shrine_seasons: 6, favor_decay_per_season: 6, heretic_permille: 2),
+  ritual: Ritual(period_seasons: 1, at: Shrine, needs: None, favor_gain: 3, piety_gain: 1),
+  miracle_threshold: [(60, "rain"), (85, "heal_city")],
+  neglect_curse: [(40, "drought", 400), (70, "lightning", 1)],
+  icon: "icon_faith_storm", color: "#6fa8ff",
+)
+// assets/blessings.ron
+Blessing(
+  id: "storm_mark", name: "雷纹", kind: Bless, scope: Person, duration_ticks: 1200, max_stack: 1,
+  modifiers: [FireResist(300), SightMult(1150), SailSpeed(1100)],
+  spread: Contact { permille: 2, hops: 2 }, cures: ["black_sky"], icon: "icon_bless_storm",
+)
+// assets/relics.ron
+Relic(id: "tide_pearl", name: "潮珠", slot: Held, passive: ["sailors_luck"], curse_if_unfaithful: "drowned_harvest",
+      durability: 600, origin: Ruin, icon: "icon_relic_pearl")
+// assets/dooms.ron
+Doom(id: "ragnarok", name: "诸神黄昏", requires: [YearAtLeast(40), FaithCountAtMost(2), DisasterCountAtLeast(6, 12000)],
+     stages: [
+       Stage(after_ticks: 0,    ops: [PowerOpSpec("coldwave", at: Global, strength: 900)]),
+       Stage(after_ticks: 600,  ops: [PowerOpSpec("volcano", at: RandomLand, strength: 900)]),
+       Stage(after_ticks: 600,  ops: [PowerOpSpec("meteor_shower", at: LargestSettlement, strength: 800)]),
+       Stage(after_ticks: 1200, ops: [PowerOpSpec("set_sea_level", delta_dm: 60)]),
+     ],
+     end_after_last: true, chronicle: "doom_ragnarok")
+```
+
+**`validate()` 新增规则**（启动即失败）：
+1. `faith.deity`、`shrine`、`favored_powers`/`hated_powers`、`miracle_threshold[].power`、`neglect_curse[].power` 均存在；`temperament ∈ [-100,100]`；`threshold` 组按 favor 升序且 ≤ 100。
+2. `parent` 无环；`kind == Heresy` 必须有 `parent`；`Folk` 不允许 `parent`；`Cult` 允许。
+3. `blessing.cures` 引用的 curse 存在且 `kind == Curse`（反向对称校验，借鉴 05 §4.2 关系表对称性）。
+4. `relic.passive`/`curse_if_unfaithful` 在 `blessings.ron`；`doom.stages[].ops` 里的 power 存在且**不是** `undo`/`pause`/`step`/`speed`/`doom_start`（防递归末日）；`doom.requires` 的枚举合法。
+5. 文本/图标 id 唯一，图标在 11 §4.4 图标表中（与 14 §2 注册表测试联动）。
+
+### 5.3 神祇、信仰与 Favor（神力/神恩）
+
+**`Favor`（神恩/神怒）模型**：每个 `FaithId` 维护 `favor: i16`（-100..=100，默认 0）与 `last_ritual_season`，存于 `FaithState`（`BTreeMap<FaithId, Faith>`）。变化来源：
+
+| 事件 | 变化 | 说明 |
+|---|---|---|
+| 神迹（信徒目睹神力） | `+2..+10`，按 `power` 是否在 `deity.favored_powers`；`hated_powers` 则 −同值 | 神力 `resolve` 时查询 `radius` 内有该信仰信徒的聚落（成员在 `radius` 内计数），写 `Fact::MiracleWitnessed`；参考 Ashfolk 闪电教火（`lightning.ts:51-59`）与"信仰影响学习/出生"（`report:300-307`） |
+| 灾难降临于信徒 | 依 `deity.temperament`：暴戾神 `favor+`（敬畏）、仁慈神 `favor−`；`domains` 匹配（风暴神见雷暴）+ | 世界事件驱动，不消耗随机 |
+| 祭祀 `ritual` | 每季在 `shrine` 有 ≥1 信徒在场：`+favor_gain`，信徒 `piety+1` | 每季结算，遍历聚落 |
+| 忽视 | 连续 `no_shrine_seasons` 季无 shrine/无仪式：每季 −`favor_decay_per_season`，并累计 `neglect` 计数 | 归零后开始检查 `neglect_curse` 阈值 |
+| 异端/背教 | 见下 | | |
+
+**主动奇迹/天谴**：季末按 `favor` 达到 `miracle_threshold` 自动发出一次免费 `PowerOp`（`origin = Faith{faith}`，在最近圣地中心，`seed = stream(seed, FAITH, faith_id, season_tick, 0)`），并 `favor −= 该奇迹阈值/2`（避免无限刷）；`favor` 低于 `neglect_curse` 阈值（如 40/70）时，以同样方式发出惩罚 `PowerOp`。**这保证了信仰系统对世界的所有作用都走 4.1 的同一命令通道**——可回放、可预览（面板显示"下季可能天谴"）、可被玩家用神力对抗。
+
+**信仰生命周期 FSM（对照 FMG 的 Folk/Organized/Cult/Heresy）**：
+
+```text
+   ┌──────────┐  有圣地 + 信徒≥12 + 神迹≥1  ┌───────────┐  favor≥60 且与文化同化      ┌────────┐
+   │  Folk    │ ─────────────────────────▶ │ Organized │ ──────────────────────────▶ │  Cult  │
+   │ (草根)   │                            │ (建制)     │ ◀────────────────────────── │ (秘教) │
+   └────┬─────┘                            └─────┬─────┘     排斥/孤立 (favor 低)        └───┬────┘
+        │ 无信徒 2 年 / 圣地全毁                  │ 母教分裂 (parent 保留, origin 树)        │
+        ▼                                        ▼                                          ▼
+   ┌──────────┐                            ┌───────────┐   接触+教义冲突   ┌──────────┐
+   │ Extinct  │◀─── 信徒=0 ─────────────── │  Heresy   │ ◀─────────────── │ 母教传播  │
+   └──────────┘                            │ (异端)     │                  └──────────┘
+                                           └───────────┘
+```
+
+**传播与预算（借 FMG 的统一扩张框架思想，但不做 Voronoi Dijkstra）**：
+- 个人 `faith` 仅在四类事件上改变（与 08 §4 既有路径一致）：① 随成员（迁居/婚配/拓荒带走自身 faith）；② 共同活动（同工单/同住房/同设施在场，每周期以 `contact_permille` 判定改信：`stream(seed, FAITH, min(pid), tick, salt)`）；③ 贸易交付回执（`trade_permille`）；④ 神迹目睹（`miracle_permille`，带 `witness_radius`）。改信时若新信仰是异端且原信仰是母教，记 `Fact::HeresyEmbraced`（供 08 的 `grievance`/`motions` 使用）。
+- `favor` 高时 `conversion` 权重 ×`(1 + favor/200)`；有圣地（`consecrate` 或建造）使 `contact_permille×1.5`。参考 FMG 的成本思想（异文化/异国各 +10、异端跨教 +2000 的成本差，`reports/25-fantasy-map-generator/REPORT.md:218-219`）——在本作中对应"跨 `CultureId` 改信成本 ×2、异端改信成本 ×4"。
+- **性能**：抽象乡民（20 万）不逐人跑信仰传播；做**聚落粒度**的 `faith_share: SmallVec<(FaithId, u16)>`，仅在具名个体上跑逐人改信。WX 给 08 加派生字段 `derived.faith_share`。见 §7.1 分频表。
+
+**Favor 的存储与存档**：`FaithState { favor: BTreeMap<FaithId, i16>, last_ritual: BTreeMap<FaithId, u16>, faiths_alive: BTreeSet<FaithId> }` 进存档段 21（WX-32）与 `world_hash`。
+
+### 5.4 神话生物召唤
+
+- 召唤神力：`PowerOp::SummonMyth { species, count }`（`power.id = "summon_dragon"` 等，或统一 `summon_myth` + `params[0]=species 索引`）。位置准入复用 05 §6 的栖息/休息地要求：龙（悬崖/废墟）、海怪（深海 `depth ≥ 20`）、独眼巨人（荒野）、峰巅鹫（alpine 巢）、蛟龙（`depth ≥ 4` 连通水）、鹏（高峰）；不满足 `Refused`。
+- 初始状态：`hunger = 0.45`（05 §3.2 前作证据：投放时龙饥饿从 0 起需 42 秒才觅食）；`altitude` 初始由地形决定（龙 60、鹏 200）。
+- 上限与节奏：每图同类 `species.ron.myth.max_active`（建议龙 1、海怪 1、独眼巨人 2、鹏 1、蛟龙 2、鹫 2）；召唤后 200 tick 内不得再召唤同类（冷却）；`Leave` 后 400 tick 才可再召唤。数量**只由投放与剧情事件改变**（不繁殖，05 §6.1）。
+- 信仰加成：若召唤点 `radius` 内有该生物所属 `domain` 的圣地，召唤冷却 ×0.5、初始 `hunger = 0.35`（`[设计]`，让信仰影响玩法但不强制）。
+- 神话生物与灾害互动：`volcano`/`tornado`/`flood` 等 `Cue::Hazard` 同样进入 05 的抢占表（优先级 3）：龙 `altitude > 5` 遇火山灰不强制退，但 `LowFly` 不进入 `Hazard` 危险区；海怪遇海啸 `Submerge` 提前；这些是 05 状态机的边条件，本章只给 `Cue::Hazard` 的 `kind/radius/ttl` 字段（WX-27）。
+- 事件：`Fact::MythSummoned { id, species, by }`；`Leave` 类事件归入 05，本章不重复。
+
+### 5.5 遗迹与神器
+
+- **遗迹（Ruins）**：`ruins.ron` 定义 `Ruins(id, name, biome, min_elev, footprint, relic_slot, relic_id, icon)`；创世时由 03 的可选步骤（`plan_ruins`，参考 Ashfolk `planMonuments` 的 160 候选/间距 520 m/离岸余量 60 m，`generation/monuments.ts:20-30`）放置，或由 `PowerOp::ruin_relic`/末日生成。遗迹不占每格新字段：用稀疏表 `Ruins: BTreeMap<RuinsId, Ruin{kind, cell, state: Standing|Damaged|Rubble, relic: Option<RelicId>}>`，占格用既有 `flags` 新位 `RUIN`（建议 `flags` bit 7 之外的位或 `rsv`，见 WX-02）。
+- **灾难破坏矩阵**：借 Ashfolk 的"纪念碑 × 灾难类型 × 强度 → 三档损坏（Leaning/Fallen/Rubble）概率表"（`monument-damage.ts:3-80`、`content/monuments.ts`：`RUINATIONS` 对每种 `MonumentPiece` 给 3×n 概率表；`ruinMonuments` 写 warning，`monument-shock.ts`）。本作：`ruins.ron` 的每个遗迹给 `damage_odds[catastrophe][strength_tier]`；`earthquake/explosion/meteor/nuclear` 触发，`volcano/flood/tsunami` 增加 `kind`；损坏改变 `state`，`Rubble` 时释放 `relic` 到地面（`Location::Ground(PileId)`），可被个体拾取（走 `custody::transfer`）。
+- **神器（Relic）**：`RelicId` 指向 `relics.ron`；运行时实例 `RelicInstance { relic, holder: Location, durability, curse_active: bool }`，`Location` 复用 02 §3.5 的枚举（手、仓库、地面、船、已消耗）。效果：
+  - 持有者/所在聚落获得 `passive` 祝福（见 5.6）；
+  - `curse_if_unfaithful`：持有者 `faith` 与 `relic.faith` 不同时生效（每季检查，改信后触发）；
+  - 耐久：灾难对遗迹/持有物的 `durability` 扣减；归零 → `Rubble`/`Consumed`，写 `Fact::RelicLost`。
+- 获取：遗迹 `Rubble` 释放；`PowerOp::relic_grant`；末日/神话事件奖励（可后置）。
+
+### 5.6 祝福/诅咒的传播
+
+**Modifier 模型**：
+
+```rust
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct Modifier {
+    pub blessing: BlessingId,      // blessings.ron 条目（kind = Bless | Curse）
+    pub scope: Scope,              // Person(PersonId) | Household(HouseholdId) | Settlement(SettlementId) | Cell(Cell) | Realm(RealmId)
+    pub expires: Tick,             // duration_ticks
+    pub stacks: u8,                // 0..=max_stack
+    pub source: ModifierSource,    // Power{seq} | Faith{faith, deity} | Relic{id} | Spread{from}
+    pub hops_left: u8,             // spread.hops
+}
+```
+
+- **生效方式**：在读取点乘/加（不写回实体字段）：`effective_stat = base × Π(1 + mod.multiplier) + Σ mod.add`。可修改的数值：`FireResist`、`DiseaseResist`、`GrowthMult`、`FertilityMult`、`DefenseMult`、`SailSpeed`、`SightMult`、`LuckPermille`、`BirthPermille`、`LearningPermille`（参考 Ashfolk 的 `faith` 影响学习/出生，`report:300-307`）。
+- **传播（接触/地面/水）**：
+  - `spread: Contact { permille, hops }`：宿主与目标在"同一格/同户/同工单/贸易交付"事件上，每季以 `permille` 概率传递给未感染者；`hops_left -= 1`，到 0 停止（层次上限防止全图感染；参考 05 `Message.hops` 的去重/`expires` 思路）。
+  - `spread: Ground { radius, permille }`：诅咒之地点 `Cell` scope；个体进入该格 `permille` 概率获得；每季 `radius` 内衰减。
+  - `spread: Water { speed }`：沿 04 §3.4 的水体连通分量传播（复用并查集，只有同分量格能被污染）。
+  - 传递判定用 `stream(seed, FAITH, min(src_id, dst_id), tick, salt)`（与 08 §4 `CULTURE` 的"取较小 ID 保证一次接触只消耗一个随机数"同一手法）。
+- **解除**：`heal`/`bless` 的 `cures` 列表；`Faith` 的 `ritual`；时间到期；改信（`curse_if_unfaithful` 反向：离开信仰触发诅咒而不是解除）。
+- **可逆与一致性**：Modifier 是独立表（不散写在 `Person` 字段里）；`Roster` 不新增列，读取处通过 `Modifiers::for_person(pid)` 查询（可为空）；避免 Neighborly 那种"删除特质后残余社会规则"的可逆漏洞（`reports/27-neighborly/SUMMARY.md:28`）——`expires` 到期/移除时只从表删除本条并记 `Fact::ModifierEnded`，不做"反向 apply"。
+- **概率倾向的借鉴**：Neighborly 的 `LifeEvent.get_probability()` 用"带否决的算术平均"（>0 累加，==0 否决，<0 忽略，基率计 1 项；`life_event.py:288-318`）。本设计只在"是否触发诅咒传播/天谴"这类软事件上采用同构的**否决式打分**（如 `cures`、`faith` 相同直接否决），但**必须**加冷却/互斥（`last_fired`、每季一次、`max_active`）——Neighborly 的坑正是"纯概率阈值缺少冷却与互斥"导致高频离婚（`reports/27-neighborly/SUMMARY.md:29`）。
+
+### 5.7 末日事件
+
+- **定义**：`dooms.ron` 的 `Doom` 由 `requires`（纯谓词）与 `stages: [Stage{after_ticks, ops: [PowerOpSpec]}]` 组成；`PowerOpSpec` 是 `PowerOp` 的模板（`at: Global | RandomLand | LargestSettlement | Capital | RandomSea | NearestShrine` 等由 `stream(seed, DOOM, doom_id, stage_index, 0)` 解析成具体坐标）。
+- **启动**：`PowerOp::doom_start(doom_id)`（玩家）或 `DoomSystem` 每 40 tick 检查 `requires` 自动触发（自然末日，默认 `auto = false` 由世界规则开启）。同一世界同时至多 1 个 `DoomRun`；启动写 `Fact::DoomStarted`，`DoomRun { doom, stage: 0, next_tick, cancelled: false }` 进存档与 `world_hash`。
+- **推进**：每 40 tick 检查 `tick >= next_tick` 且该阶段条件满足 → 把该阶段 `ops` 解析为若干 `Command` 塞进 `ScheduledOp` 队列（`at_tick = tick`），`stage += 1`，`next_tick = tick + after_ticks`。所有效果仍然走 4.1 的同一通道（所以能预览、能落存档、能回放）。
+- **不可撤销**：`DoomRun` 活跃期间，`Undo` 目标早于 `DoomStarted` 的根时被 `Refused(NotAllowedInState)`（或要求额外确认并回滚 doom 状态与所有派生灾害）；末日进行中 `doom_start` 二次调用 `Refused`。
+- **结束**：最后一阶段后 `end_after_last` → 写 `Fact::DoomEnded{survivors, dead, hazards}`；`DoomRun` 清空；后续若玩家想恢复，只能开新世界/读档。
+- **海平面**：阶段 `set_sea_level(delta_dm)` 依赖 03 行 29 的 `sea_level_dm`（现为固定 0，"保留给海平面神力"），需要新增 `EditKind::SetSeaLevel`（WX-04）与全图重算（03 §4.7 海岸/§4.10 生境/04 §3.1 水深）；首版可**不实现**海平面，改用 `tsunami` + `flood` 的多次组合近似（开放问题 Q2/Q7）。
+- **FSM**：
+
+```text
+   ┌─────────┐  PowerOp::doom_start / 自然 requires 满足   ┌─────────┐
+   │ Dormant │ ──────────────────────────────────────────▶ │ Running │
+   └─────────┘                                              │ stage=k │
+                                                            └────┬────┘
+                                 每 40 tick：stage 阈值到 → 推进 ops / stage+1
+                                                                 │
+                          ┌──────────────────────────────────────┼────────────────────────────┐
+                          ▼                                      ▼                            ▼
+                   ┌────────────┐                     ┌─────────────────┐          ┌──────────────┐
+                   │ Running    │                     │  End (Done)     │          │ Cancelled    │
+                   │ (继续/等待) │                     │ Fact::DoomEnded │          │ 仅调试/测试    │
+                   └────────────┘                     └─────────────────┘          │ (不回滚世界)   │
+                                                                                    └──────────────┘
+```
+
+### 5.8 验收测试（神话/信仰）
+
+| 编号 | 组 | 构造 | 断言 |
+|---|---|---|---|
+| T-MY-01 | 触发 | 信仰 A 聚落 1 季内被自然雷击（`lightning` 神力在附近） | `Favor[A]` 按 `favored_powers` 上升；`Fact::MiracleWitnessed` 记 1 条 |
+| T-MY-02 | 阻止 | 同样神力作用于无人/无 shrine 聚落 | 无 Favor 变化；不产生 `Miracle`；神力本身仍成功 |
+| T-MY-03 | 奇迹自动触发 | `Favor[A] ≥ 60` 且季切 | 下季在最近圣地发出一次免费 `PowerOp`（`origin=Faith{A}`），`Favor` 减半；同一季不重复 |
+| T-MY-04 | 天谴 | 连续 6 季无 shrine 无仪式 | `Favor` 降到 40 以下后按 `neglect_curse` 发出惩罚 `PowerOp`；`Favor` 下限 −100 |
+| T-MY-05 | 改信传播 | 两聚落接触 10 年同工单 | `faith_share` 随 `contact_permille` 变化且仅来自接触事件；`stream` 键取 `min(pid)`（08 §4 风格） |
+| T-MY-06 | 符号对称 | `blessings.ron` 中 `cures` 引用的 curse 反向存在；`faith` 的 `parent` 无环 | `validate()` 通过；破坏一条时启动 `panic!`（测试） |
+| T-MY-07 | 神话召唤 | `summon_myth(dragon)` 于悬崖；两次连点 | 第一次 `Applied`，龙初始 `hunger=0.45`；第二次 200 tick 内 `Refused(OnCooldown)`；同图第 2 条龙被 per-kind 上限拒绝 |
+| T-MY-08 | 遗迹/神器 | 地震 `M=8` 震塌遗迹 | 依 `damage_odds` 掷出 `Rubble`；`relic` 落地面；被个体拾取后 `Location::Person`；`Fact::RelicFound` 一次 |
+| T-MY-09 | 祝福传播 | 祝福 `Contact{permille=200, hops=2}` 给 A（家庭 4 人 + 邻居 3 人） | 传播不超过 2 跳；每跳每季一次判定；同一次接触仅消耗一个随机数；`expires` 后全部移除且无残留（对 Neighborly 坑的回归测试） |
+| T-MY-10 | 诅咒不可逆 | 祝福 `cures` 命中诅咒 | 诅咒 Modifier 移除；`Fact::ModifierEnded` 一次；移除后 `effective_stat` 恢复 `base` |
+| T-MY-11 | 末日 | `doom_start("ragnarok")`，跑完 4 阶段 3000 tick | 每阶段 `PowerOp` 均产生对应 `Hazard`/`Weather`；`Fact::DoomEnded` 恰一次；`world_hash` 与同脚本重放一致 |
+| T-MY-12 | 末日撤销 | 末日进行中 `Undo` 到启动前 | `Refused(NotAllowedInState)`；`DoomRun` 仍在；世界未回滚 |
+| T-MY-13 | 回放 | 含 `Favor` 自动奇迹的 4000 tick 世界 threads 1 vs 8 | `world_hash` 相同 |
+
+### 5.9 证据锚点
+
+- 草案：`08-文明经济与政权.md:168-198`（文化/信仰/技艺、传播四路径、贸易是疫病通道）；`05-生物与神话生物AI.md:310-420`（神话生物状态机、伤口 3/6、`hunger=0.45`）。
+- FMG 宗教（类型/异端/起源树/扩张成本/神名）：`reports/25-fantasy-map-generator/REPORT.md:218-219,230,250,359`；`repos/25-fantasy-map-generator/src/model/society/religions-generator.ts`（`generateFolkReligions`/`generateOrganizedReligions`/`specifyReligions`/`expandReligions`/`generateHeresies`）。
+- Ashfolk 信仰与神迹：`reports/01-ashfolk/REPORT.md:301,304-307`（`faith` 初值 30 上限 100、每日向 30 漂移；`learning` 含 `faith×0.05`；生育含 `faith×0.004`；闪电 `teachFire`）；`repos/01-ashfolk/src/simulation/powers/lightning.ts:51-59`。
+- 遗迹破坏：`repos/01-ashfolk/src/simulation/world/monument-damage.ts:3-80`（`CATASTROPHE_NAMES`、`RUINATIONS` 概率表、`Catastrophe`）；`simulation/powers/monument-shock.ts`；`generation/monuments.ts:20-30`。
+- 否决式概率与可逆漏洞：`repos/27-neighborly/src/neighborly/life_event.py:288-318`；`reports/27-neighborly/SUMMARY.md:28-29`。
+- Gaia Maker 的"空瘟疫入口"反例：`repos/02-gaia-maker/src/planet/plague.rs:36`（`cause_plague_random` 空函数）。

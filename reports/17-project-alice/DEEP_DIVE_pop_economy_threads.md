@@ -344,7 +344,7 @@ POP 的消费预算（`economy_pops.cpp:125-520` 模板 `prepare_pop_budget_temp
   1. `execute_parallel_over_pop`（`:562`）逐 pop 预算并写一堆 buffer（life/housing/everyday/luxury/education_private/public、subsistence_ratio、各 demand、to_bank/to_investments），末尾 `pop_set_savings`（`:617`）；
   2. `parallel_for` 省服务需求汇总（`:622-639`）；
   3. `parallel_for` 市场级 `needs_scale`/`demand_per_consumption_category` 汇总（`:643-678`）；
-  4. `parallel_for` 国家级 `private_investment`/`national_bank` 汇总（`:682-702`），**同时执行 `ui_state.last_tick_investment_pool_change += investment`（`:682-694` 区间）——非原子 float 在并行循环里累加，见 §4.5**；
+  4. `parallel_for` 国家级 `private_investment`/`national_bank` 汇总（`:682-699`，按 nation id 分片、同一国的省在内层串行），并在 `n == local_player_nation` 分支写 `ui_state.last_tick_investment_pool_change += investment`（`:694`）——按国分片意味着同一时刻只有一个线程写它，**不构成并发写**；但“写发生在 worker 线程”这一事实要求读端必须等到 `parallel_for` 结束（当前读点在事后，安全）。见 §4.5 #2；
   5. `execute_parallel_over_market` 计算最终 demand：`base_life * scale_life * life_mul[strata] * life_weight * alice_lf_needs_scale` 等（`:735-783`），新 `consumption_category` 权重路径在 `:785-809`。
 - 需求权重漂移：`rebalance_needs_weights`（`economy.cpp:278`，static 的 `average_*_need` 缓冲 `:279-281`）与 `need_weight_change`（`economy_templates_pure.hpp:97-112`）：
   `10*max(0, 2*avail² - 1) + cost_life/total_cost - price*base/(cost_life*10000) - 1.5*total_count*base*price/total_cost`；另有 `alice_need_drift_speed=0.0001`。
@@ -624,7 +624,7 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 - **中位价**：`median_price_slow`（`:287-300`），每 16 天对所有市场价排序取中位，写入 `median_price` 与 `price_record`，影响 `gdp::value_nation_adjusted` 与 `register_intermediate_demand` 里的 `gdp -= consumed * median_price`。
 - **经济数据导出**：`economy.cpp:5914+` 的 ecodump（调试转储），格式与触发条件未在本轮深挖。
 - **MP 校验**：`docs/multiplayer_technical.md` 描述每 tick 的 checksum；`mp_checksum_excluded` 标签让并行 scratch buffer 不参与校验，意味着**任何并行不确定性若只污染 scratch，不会被 checksum 抓到**，但会被下一日计算读取，造成后续分歧。`[推断]`
-- **UI 显示的统计**：`player_data_cache`（`system_state.cpp:5528-5541`）每日记录给前端；`ui_state.last_tick_investment_pool_change`（§4.5 #2）是唯一被并行写坏的显示值候选。
+- **UI 显示的统计**：`player_data_cache`（`system_state.cpp:5528-5541`）每日记录给前端；`ui_state.last_tick_investment_pool_change`（§4.5 #2）虽在 worker 线程里被写，但因按国分片目前单写者、且读点在并行域之后，**不是**已知的坏值来源——§4.5 #2 已据此更正。
 - **`alice_economy_presim_days` 的双重默认**：`defines.hpp` 默认 730，但 `economy.cpp:1051-1070` 的 `NDEBUG` 分支把步数压到 2——**发布版不跑完整预模拟**，所以新开局的价格冷启动在 release 与 debug 下不同；这是作者有意的性能取舍，也意味着“预模拟期才暴露的数值漂移”不会被 CI 的 release 跑出来。`[实证]`（分支）+ `[推断]`（后果）
 
 ---
