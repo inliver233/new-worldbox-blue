@@ -64,6 +64,9 @@ pub struct Grid {
     pub next: Vec<ChunkBuf>,
     pub active: Vec<bool>,
     scratch_active: Vec<bool>,
+    /// 上一 tick / 本 tick 各块是否发生变化（奇偶交替规则需要变化后再多算 1 tick）
+    changed_prev: Vec<bool>,
+    changed_cur: Vec<bool>,
     pub tick: u64,
     pub last_active_count: usize,
 }
@@ -83,6 +86,8 @@ impl Grid {
             next: vec![ChunkBuf::empty(); n],
             active: vec![true; n],
             scratch_active: vec![false; n],
+            changed_prev: vec![true; n],
+            changed_cur: vec![false; n],
             tick: 0,
             last_active_count: n,
         }
@@ -113,7 +118,10 @@ impl Grid {
     pub fn wake_chunk(&mut self, cx: usize, cy: usize) {
         for ny in cy.saturating_sub(1)..=(cy + 1).min(self.rows - 1) {
             for nx in cx.saturating_sub(1)..=(cx + 1).min(self.cols - 1) {
-                self.active[ny * self.cols + nx] = true;
+                let ci = ny * self.cols + nx;
+                self.active[ci] = true;
+                // 规则含 tick 奇偶：编辑后再多保持 1 tick 活跃
+                self.changed_prev[ci] = true;
             }
         }
     }
@@ -156,9 +164,11 @@ impl Grid {
             next,
             active,
             scratch_active,
+            changed_prev,
+            changed_cur,
             ..
         } = self;
-        scratch_active.fill(false);
+        changed_cur.fill(false);
         let mut processed = 0usize;
         // 阶段 1：所有活跃块都从 tick 起始的 cur 读 halo、写 next（不能在读完全部块前回写 cur）
         for ci in 0..n {
@@ -168,13 +178,20 @@ impl Grid {
             processed += 1;
             process_chunk(cur, cols, rows, ci % cols, ci / cols, tick, &mut next[ci]);
         }
-        // 阶段 2：比较、回写 cur（未变化块 next==cur，无需拷贝），并更新下一 tick 的活跃块
+        // 阶段 2：比较、回写 cur（未变化块 next==cur，无需拷贝）
         for ci in 0..n {
             if !active[ci] {
                 continue;
             }
             if next[ci].changed_vs(&cur[ci]) {
                 cur[ci] = next[ci];
+                changed_cur[ci] = true;
+            }
+        }
+        // 阶段 3：下一 tick 的活跃块 = 本 tick 或上一 tick 有变化的块及其 8 邻
+        scratch_active.fill(false);
+        for ci in 0..n {
+            if changed_cur[ci] || changed_prev[ci] {
                 let cx = ci % cols;
                 let cy = ci / cols;
                 for ny in cy.saturating_sub(1)..=(cy + 1).min(rows - 1) {
@@ -185,6 +202,7 @@ impl Grid {
             }
         }
         std::mem::swap(active, scratch_active);
+        std::mem::swap(changed_prev, changed_cur);
         self.tick += 1;
         self.last_active_count = processed;
         processed
@@ -214,6 +232,8 @@ impl Grid {
             next,
             active,
             scratch_active,
+            changed_prev,
+            changed_cur,
             ..
         } = self;
         let mut processed = 0usize;
@@ -224,7 +244,7 @@ impl Grid {
                 }
             });
         });
-        scratch_active.fill(false);
+        changed_cur.fill(false);
         for ci in 0..n {
             if !active[ci] {
                 continue;
@@ -232,6 +252,12 @@ impl Grid {
             processed += 1;
             if next[ci].changed_vs(&cur[ci]) {
                 cur[ci] = next[ci];
+                changed_cur[ci] = true;
+            }
+        }
+        scratch_active.fill(false);
+        for ci in 0..n {
+            if changed_cur[ci] || changed_prev[ci] {
                 let cx = ci % cols;
                 let cy = ci / cols;
                 for ny in cy.saturating_sub(1)..=(cy + 1).min(rows - 1) {
@@ -242,6 +268,7 @@ impl Grid {
             }
         }
         std::mem::swap(active, scratch_active);
+        std::mem::swap(changed_prev, changed_cur);
         self.tick += 1;
         self.last_active_count = processed;
         processed
@@ -647,7 +674,8 @@ fn run_size(w: usize) {
 
     // 5) 并行扩展：全量扫描，动态场景（相同初始种子），线程数 1/2/4/8/20
     let mut serial_ref = init_dynamic(w, h, 0x3271);
-    for _ in 0..60 {
+    for _ in 0..65 {
+        // 5 tick 预热 + 60 tick 测量
         serial_ref.step_serial_full();
     }
     let mut base_ms = 0.0f64;
@@ -765,39 +793,3 @@ mod tests {
 
 
 
-#[cfg(test)]
-mod dbg_tests {
-    use super::*;
-    #[test]
-    fn dbg_1024() {
-        let mut a = init_dynamic(1024, 1024, 0x3271);
-        let mut b = init_dynamic(1024, 1024, 0x3271);
-        for t in 0..1000 {
-            a.step_serial_full();
-            let before_active: Vec<bool> = b.active.clone();
-            b.step_serial_skip();
-            if a.cur != b.cur {
-                let mut diffs = 0;
-                for ci in 0..a.cur.len() {
-                    if a.cur[ci] != b.cur[ci] {
-                        diffs += 1;
-                        if diffs <= 3 {
-                            let cx = ci % b.cols; let cy = ci / b.cols;
-                            for li in 0..CHUNK_CELLS {
-                                if a.cur[ci].kind[li] != b.cur[ci].kind[li] || a.cur[ci].energy[li] != b.cur[ci].energy[li] {
-                                    let lx = li % CHUNK; let ly = li / CHUNK;
-                                    let gx = cx * CHUNK + lx; let gy = cy * CHUNK + ly;
-                                    println!("  tick {} chunk ({},{}) cell ({},{}) lx={} ly={} prev_active={} full=({},{}) skip=({},{})",
-                                        t + 1, cx, cy, gx, gy, lx, ly, before_active[ci], a.cur[ci].kind[li], a.cur[ci].energy[li], b.cur[ci].kind[li], b.cur[ci].energy[li]);
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                println!("tick {}: DIFF chunks={}", t + 1, diffs);
-                break;
-            }
-        }
-    }
-}

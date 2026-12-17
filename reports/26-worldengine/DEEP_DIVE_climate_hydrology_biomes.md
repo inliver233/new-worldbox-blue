@@ -291,7 +291,7 @@ def precipitation_map(world, seed):
 
 - `radius = 10`（`irrigation.py:21`），对每个格构造 21×21 的核：`logs(dx,dy) = ln(sqrt(dx²+dy²) + 1) + 1`（`irrigation.py:24-27`）。
 - 用 `numpy.nditer` 遍历全图（`irrigation.py:32`）；**只有当中心格是海洋**（`if world.is_ocean((x,y))`，`:36`）时，读取 `world.layers["watermap"].data[y, x]`（`:49`），除以对应 `logs` 切片（`:45`），累加到以该格为中心的 21×21 窗口（`:48-50`）。
-- 返回值初始化为 `numpy.zeros((height, width))`（需看 `irrigation.py:9-16`），所以若所有海洋格的 `watermap` 都是 0，返回整个零矩阵。
+- 返回值初始化为 `numpy.zeros((height, width), dtype=float)`（`irrigation.py:29-30`），所以若所有海洋格的 `watermap` 都是 0，返回整个零矩阵。
 
 ### 3.2 为什么 `irrigation` 恒为 0（静态证明）
 

@@ -17,7 +17,7 @@
   - `std::atomic<OwnerInfoAndSelectionsType> owner_info_and_selections`，其中 `OwnerInfoAndSelectionsType = PlayerNumber`（本快照是 `uint8_t`）；`Border_Bit = digits - 1 = 7`、`Border_Bitmask = 1 << 7 = 128`、`Player_Number_Bitmask = 127`（`field.h:262-273`）；
   - `DescriptionIndex resources`（该格资源类型）、`ResourceAmount initial_res_amount`、`res_amount`；
   - `Terrains terrains`（一个格子的两个三角形地形，各一个 `DescriptionIndex`）。
-  - **大小计算 [计算/推断]**：LP64 下 2 个指针 16 B + 3×`RoadSegment`（底层整型枚举，通常 4 B）12 B + 3×`DescriptionIndex`（`uint16_t`）6 B + 7×`uint8_t` 7 B = **41 字节**；`#pragma pack(1)` 使编译器不插入填充。32 位目标机上是 33 B。任务书/主报告中“约 40 字节”“低 23 位选区位域”的表述与当前源码不完全一致：**注释（`field.h:259-268`）仍说最高 2 位是 selection A/B、次高位是 border 位，但实现只定义了 border 位（bit 7）与低 7 位玩家号，没有任何 selection 位**——`Selections` 相关的成员/方法在本快照中找不到，属于注释与实现脱节（见 §10）。
+  - **大小计算 [计算/推断]**：`RoadSegment` 是 `src/graphic/road_segments.h:24-31` 的无固定底层类型 `enum`（常见 ABI 下是 4 B `int`）。LP64 下：2 个指针 16 B + 3×`RoadSegment` 12 B + 3×`DescriptionIndex`（`uint16_t`）6 B + 7×`uint8_t` 7 B = **41 字节**；`#pragma pack(1)` 使编译器不插入填充，与 `static_assert` 的表达式一致。若编译器启用 `-fshort-enums` 则 `RoadSegment` 为 1 B，合计 32 B；32 位指针目标机上是 33 B。主报告表 6-1 把 `owner_info_and_selections` 写成 `std::atomic<PlayerNumber>（uint32）`、低 23 位玩家、bit23 border、高 2 位选择态，但本快照 `PlayerNumber` 是 `uint8_t`（`src/logic/widelands.h:36`），于是 `Border_Bit = digits - 1 = 7`、玩家掩码 127；**注释（`field.h:259-268`）确实仍说最高 2 位是 selection A/B，但实现只定义了 border 位（bit 7）与低 7 位玩家号，没有任何 selection 位的成员/方法**——注释与实现脱节（见 §10）。
 - **地形/高度**：`kDefaultMaxFieldHeightDiff = 5`（`field.h:37`）是寻路默认允许的最大单步高差。
 
 ### 4.2 坐标、六方向与距离
@@ -394,8 +394,8 @@
 | 经济定时器“合并重复定时器” | 任务书/二手描述称“`start_request_timer` 合并重复定时器” | `start_request_timer` 每次调用都会入队一条命令；合并发生在执行侧：`balance` 用 `request_timerid_ != timerid` 早退（`economy.cc:723-733, 1370-1374`） |
 | 经济成员集合 | 可能被描述为 `std::set` 容器/含 `idle_index_` 等 | 实际是 `std::vector`（`flags_`, `warehouses_`, `requests_`）+ `WareList wares_or_workers_` + 暂存向量 `possible_*` + `seen_flags_`（`std::set`）；`TargetQuantity` 是 `{permanent, last_modified}`（`economy.h:264-303, 107-110`） |
 | `Economy::split` 目标库存归属 | 可能称“只搬离开方的目标库存” | `split` 把**全部** `target_quantities_` 复制给新经济，旧经济保留（`economy.cc:698-701`） |
-| `LuaCoroutine::write` 的内容 | 主报告 §9.3 可能描述为持久化线程对象/对象引用 | v5 只写 `ninput_args_`、`nreturn_values_`、`idx_`、textdomain 栈；线程状态由 Eris 通过全局表 `__coroutine_registry` 持久化，`read` 用 `lua_rawgeti` 取回 thread（`lua_coroutine.cc:155-184`） |
-| `Field` 大小与位域 | 主报告记“约 40 字节”“低 23 位 selection 位域” | `#pragma pack(1)` + `static_assert`；LP64 下 [计算] 41 B（32 位 33 B）。实现只定义 `Border_Bit=7` 与低 7 位玩家号（`PlayerNumber=uint8_t`），**无 selection 位**；注释（`field.h:259-268`）与实现不一致 |
+| `LuaCoroutine::write` 的内容 | 主报告 §9.3（第 508 行）称其“保存输入/返回个数、线程状态与持久化对象引用（`persist_object`）” | 本快照 v5 只写 `ninput_args_`、`nreturn_values_`、`idx_`、textdomain 栈，没有在 `write` 内再调 `persist_object`；协程的 Lua 线程状态随**全局表** `__coroutine_registry` 由 Eris 全局持久化一起保存，`read` 用 `lua_rawgeti` 从该表取回 thread（`lua_coroutine.cc:34-62, 155-184`） |
+| `Field` 大小与位域 | 主报告表 6-1：`std::atomic<PlayerNumber>（uint32）`，低 23 位玩家、bit23 border、高 2 位选择态；大小“约 40 字节” | 本快照 `PlayerNumber = uint8_t`（`src/logic/widelands.h:36`），于是 `Border_Bit=7`、`Player_Number_Bitmask=127`；实现**无 selection 位**（注释 `field.h:259-268` 仍提 selection，与实现不一致）。`#pragma pack(1)` + `static_assert`；常见 ABI 下 LP64 [计算] 41 B（`RoadSegment` 为 4 B）、32 位 33 B、`-fshort-enums` 时 LP64 32 B |
 | `Pathfield` 大小 | 注释称 16 字节 | `Cookie` 持 `size_t pos`，LP64 下 24 B [计算]；16 B 仅 32 位成立（`pathfield.h:35-59`、`cookie_priority_queue.h:38-53`） |
 | 寻路“分区” | 任务书问“寻路实现与分区” | **不存在空间分区**：扁平 `Field[]`、每格 bobs 链表、`ObjectManager` 哈希；唯一“分区”是经济 district（多源 Dijkstra，`economy.cc:1251-1282`）；PathfieldManager 是 8 张表的复用池，不是分区 |
 | `Route::load_pointers` | 未提及 | 疑似 bug：`flag_serial = data.flags.size()`（`route.cc:101`）应为 `data.flags[i]` |

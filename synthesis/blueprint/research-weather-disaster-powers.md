@@ -268,7 +268,7 @@ snow'  = clamp(snow  + (Δsnow  × w × ticks/40), 0, 3)   // 仅当 temp ≤ 0�
 | 地形·湿度 | 降水按 `moist/40t` 加；干旱/热浪按负值减；蒸发在晴/热浪时 −1~−12 | 只改 `moist` 动态值，不改 03 的 `shadow` 与 `base_moist`（04 §2.2 语义） |
 | 地形·积雪 | `state` 位 4–5：0 无 / 1 薄(≤1 cm) / 2 压实 / 3 深；`temp > 0` 每 40 tick 融 1 级（升温再快 1 级） | 雪率参考 Ashfolk `SNOW_CAPACITY=1.2`、`ETERNAL_SNOW_COVER=0.45`（`surface.ts:12-13`） |
 | 植被 | 生长乘子 `sun = 1 − cloud/512`（阴天减光合）；雪位 ≥2 时 `veg` 不增；干旱连续 2 季触发 04 §5.2 退化链 | 04 §5.1 的 `tf` 只看 `temp`；这里把 `sun` 并入 `mf` 旁乘子（WX-20） |
-| 生物 | `Cue::Weather(kind)`：雨→`weatherwise` 避雨；雪/寒潮→趋 shelter/camp（新增意图，WX-25）；雾/暴风雪→`sight_cells × sight_mult`；雷暴→听觉范围 ×0.7（雨声掩盖）；风→空中层漂移 | 05 §2.1（`:86` 夜视）、§3.2（`:174` 避雨）；04 §2.4 风场"三件事"之一就是听觉偏置 |
+| 生物 | `Cue::Weather(kind)`：雨→`weatherwise` 避雨；雪/寒潮→趋 shelter/camp（新增意图，WX-26）；雾/暴风雪→`sight_cells × sight_mult`；雷暴→听觉范围 ×0.7（雨声掩盖）；风→空中层漂移 | 05 §2.1（`:86` 夜视）、§3.2（`:174` 避雨）；04 §2.4 风场"三件事"之一就是听觉偏置 |
 | 文明 | 农田：雨/适宜温度→生长 ×1.1；干旱/寒潮/热浪→减产（进 08 粮食分配 `short`）；风暴/暴风雪：海上船只每 40 tick 有 `intensity/2000` 概率受损；雾：商路到达延迟 +20% | 08 §3 `short > 0` 只推饥荒计数（`:113`）；08 §6 商路 |
 | 火 | `precip ≥ 96` 时燃烧格每 tick 按 `rain_extinguish(0.5) × precip/255` 扑灭且 `moist += 40`（04 §4.4）；`fire_mult` 乘以点火与蔓延概率；雪位 ≥1 阻断引燃 | 04 §4.2–4.4；Ashfolk `SNOW_BLOCKING_IGNITION=0.3`（`fire.ts:26,108`） |
 | 移动 | 雪位 2→陆行速度 ×0.85，雪位 3→×0.7；`Gale`/`Sandstorm` 对 `Air`/`Sky` 层施加 `wind` 漂移；洪水（灾害）由 `flags.FLOOD` 拦截地面通行 | 09 通行代价；草案 02 `Layer{Air,Sky}` |
@@ -558,7 +558,7 @@ p_permille = base_spread(80) × (f/255)^1.5 × wind_f × slope_f × (1 − moist
    Spent ◀── lava 清空且 age≥喷发结束 ── Cooling (400t，热按格哈希错相冷却)
                                            ▲
                                            │ 喷发期结束
-   Erupting (200 + 500×strength(t)  ; 2–6 条熔岩舌推进 + 火山弹 + 落灰) ──┘
+   Erupting (200 + 500×s tick，s=strength/1000∈[0,1]；2–6 条熔岩舌推进 + 火山弹 + 落灰) ──┘
 ```
 - **抬锥**：`WorldMap::edit` 批 `RaiseBy`，落差 `= r × PEAK_SHARE(0.55) × Δsmoothstep(0,60,age)`，剖面 `coneProfile`（火山口 `CRATER_SHARE 0.2`、`CRATER_LAVA_SHARE 0.85`、`RIM_SHARE 1.15`；参考 `terrain-editing.ts:115-134`、`volcanoes.ts:9-45`）。
 - **熔岩舌**：喷发起始 `plan_tongues` 选 2–6 条（`lerp(2,6,strength)`），起点在 `crater_r × 1.15` 环上、角度均分±抖动（`TONGUE_JITTER 0.35`）；每条沿 **8 邻最陡下降** `nextLavaCell`：`slope = (elev_n − elev_c)/dist`，若最小 `slope > POOLING_RISE(15 dm)` 则停；遇水即停并记录 `quenched`（冷却成岩，释放蒸汽）；`tongueReach = radius × lerp(1.4, 3.4, strength)`；舌推进速度 `= reach / (erupt_ticks × 0.75)`；每推进一格以 `WIDENING_CHANCE 0.6` 向两侧等高邻格加宽。
@@ -573,7 +573,7 @@ p_permille = base_spread(80) × (f/255)^1.5 × wind_f × slope_f × (1 − moist
 
 | 参数 | 值（tick/格） | 来源 |
 |---|---|---|
-| Swell / 喷发 / 冷却 | 60 / 200+500×s / 400 tick | Ashfolk `SWELL_SECONDS=6, 20+50×s, COOLING_SECONDS=40` ×10（`volcanoes.ts:9-17`） |
+| Swell / 喷发 / 冷却 | 60 / 200+500×s tick（s=strength/1000）/ 400 tick | Ashfolk `SWELL_SECONDS=6, 20+50×s, COOLING_SECONDS=40` 秒 ×10（`volcanoes.ts:9-17`） |
 | 半径 | 15–65 格（60–260 m） | `content/powers.ts:430-438` |
 | 熔岩舌数 / 最远 | 2–6 / 1.4–3.4×r | `volcanoes.ts:18-22,197-200` |
 | 加宽概率 / 聚池阈值 | 0.6 / 15 dm | `volcanoes.ts:24-25`（1.5 m） |
@@ -681,7 +681,7 @@ Hurricane = Active Hazard (radius 60–120 格, ttl 1200–2400 tick)
 | 地震 | 半径 280–900 m；伤害 45；倒树 0.08；恐惧 1.5R；zone 5 s | 70–225 格；45；0.08；1.5R；50 tick | 神力；自然 1/2000 每年 | 一次 edit 批 + 余震 3 | 地形疤痕保留；建筑重建 |
 | 海啸 | （Ashfolk 无；草案 11 有图标） | H0=8×(M−6) dm；波速 1 格/t；上溯 H/8 格 | 地震 M≥7 近海；神力 | 2048 格/t | 排干、淤积、重建 |
 | 洪水 | （Ashfolk 无） | depth 1–32 dm；≤4096 格 | 河溢/海啸/风暴潮/神力 | 2048 格/t | 每 8t −1dm |
-| 火山 | 半径 60–260 m；膨胀 6 s；喷发 20+50s s；冷却 40 s；舌 2–6 | 15–65 格；60+50t；200+500s t；400 t；2–6 | 神力/自然 0.004/年（Gaia 参照）/末日 | 熔岩 ≤4096；舌 ≤2048 格/t | 沃土/玄武岩 |
+| 火山 | 半径 60–260 m；膨胀 6 s；喷发 20+50×s s（s 为 0..1 强度）；冷却 40 s；舌 2–6 | 15–65 格；膨胀 60 t；喷发 200+500×s tick；冷却 400 t；舌 2–6 | 神力/自然 0.004/年（Gaia 参照）/末日 | 熔岩 ≤4096；舌 ≤2048 格/t | 沃土/玄武岩 |
 | 龙卷风 | 半径 45–140 m；寿命 5–60 s；路径步 0.5 s | 11–35 格；50–600 t；步 8 t | 神力/雷暴？/飓风子体 | 每 8t 一次 rage，O(πR²) | 自限（路径走完/离岛） |
 | 飓风 | — | 半径 60–120 格；ttl 1200–2400 | 神力；夏秋海面自然 | 60 格 Child ≤1 | 登陆衰减 |
 | 陨石 | 弹坑 40–320 m；落时 0.5–6 s；reach 1.8R；深 0.3R | 10–80 格；5–60 t；1.8R；0.3R | 神力/陨石雨/末日 | 每 tick ≤2048 格编辑 | 无种子；风媒补种 |
@@ -1126,7 +1126,7 @@ Doom(id: "ragnarok", name: "诸神黄昏", requires: [YearAtLeast(40), FaithCoun
 - `favor` 高时 `conversion` 权重 ×`(1 + favor/200)`；有圣地（`consecrate` 或建造）使 `contact_permille×1.5`。参考 FMG 的成本思想（异文化/异国各 +10、异端跨教 +2000 的成本差，`reports/25-fantasy-map-generator/REPORT.md:218-219`）——在本作中对应"跨 `CultureId` 改信成本 ×2、异端改信成本 ×4"。
 - **性能**：抽象乡民（20 万）不逐人跑信仰传播；做**聚落粒度**的 `faith_share: SmallVec<(FaithId, u16)>`，仅在具名个体上跑逐人改信。WX 给 08 加派生字段 `derived.faith_share`。见 §7.1 分频表。
 
-**Favor 的存储与存档**：`FaithState { favor: BTreeMap<FaithId, i16>, last_ritual: BTreeMap<FaithId, u16>, faiths_alive: BTreeSet<FaithId> }` 进存档段 21（WX-32）与 `world_hash`。
+**Favor 的存储与存档**：`FaithState { favor: BTreeMap<FaithId, i16>, last_ritual: BTreeMap<FaithId, u16>, faiths_alive: BTreeSet<FaithId> }` 进存档段 21（WX-33）与 `world_hash`。
 
 ### 5.4 神话生物召唤
 
@@ -1134,7 +1134,7 @@ Doom(id: "ragnarok", name: "诸神黄昏", requires: [YearAtLeast(40), FaithCoun
 - 初始状态：`hunger = 0.45`（05 §3.2 前作证据：投放时龙饥饿从 0 起需 42 秒才觅食）；`altitude` 初始由地形决定（龙 60、鹏 200）。
 - 上限与节奏：每图同类 `species.ron.myth.max_active`（建议龙 1、海怪 1、独眼巨人 2、鹏 1、蛟龙 2、鹫 2）；召唤后 200 tick 内不得再召唤同类（冷却）；`Leave` 后 400 tick 才可再召唤。数量**只由投放与剧情事件改变**（不繁殖，05 §6.1）。
 - 信仰加成：若召唤点 `radius` 内有该生物所属 `domain` 的圣地，召唤冷却 ×0.5、初始 `hunger = 0.35`（`[设计]`，让信仰影响玩法但不强制）。
-- 神话生物与灾害互动：`volcano`/`tornado`/`flood` 等 `Cue::Hazard` 同样进入 05 的抢占表（优先级 3）：龙 `altitude > 5` 遇火山灰不强制退，但 `LowFly` 不进入 `Hazard` 危险区；海怪遇海啸 `Submerge` 提前；这些是 05 状态机的边条件，本章只给 `Cue::Hazard` 的 `kind/radius/ttl` 字段（WX-27）。
+- 神话生物与灾害互动：`volcano`/`tornado`/`flood` 等 `Cue::Hazard` 同样进入 05 的抢占表（优先级 3）：龙 `altitude > 5` 遇火山灰不强制退，但 `LowFly` 不进入 `Hazard` 危险区；海怪遇海啸 `Submerge` 提前；这些是 05 状态机的边条件，本章只给 `Cue::Hazard` 的 `kind/radius/ttl` 字段（WX-28）。
 - 事件：`Fact::MythSummoned { id, species, by }`；`Leave` 类事件归入 05，本章不重复。
 
 ### 5.5 遗迹与神器
@@ -1295,7 +1295,7 @@ damage_scale = clamp(resilience, 0.3, 1.0)
 | 信仰 Favor/传播 | 100（季） | Cycle | O(#聚落 + #Modifier) | 0.03 ms |
 | 末日阶段检查 | 40 | Cycle | O(1) | 0.005 ms |
 | 天气/灾害快照差量 | 每 tick | Publish | O(24+32) | 0.01 ms |
-| **合计（新增）** | | | | **≤ 0.30 ms → 需把 environment 的旧 0.30 ms 中的火/水/气候预算重新分配给天气/灾害；见 WX-33** |
+| **合计（新增）** | | | | **≤ 0.30 ms → 需把 environment 的旧 0.30 ms 中的火/水/气候预算重新分配给天气/灾害；见 WX-34** |
 
 **分块活跃集（与 13 §4.1 对齐、只看模拟状态）**：
 1. 块内有活跃 `Hazard` 的效果格（龙卷风路径、熔岩、洪水、火山范围、雪崩路径、落灰范围）→ 活跃并 `wake()`。

@@ -9,7 +9,7 @@
 3. 设立 IDEAS LAB（`synthesis/ideas/`）：I-01 可编程生物行为脚本 API/编程对抗范式、I-02 极小快速决策模型、I-03 完备内容 API 体系 —— 探索 → 实验 → 正反辩论 → 主进程裁决 → 回填蓝图。
 4. 全程验证驱动：大量测试/实验/审校子进程、多轮迭代；追求“合理最优”而非处处最好，不为小部件牺牲整体。
 
-## 二、用户全部指示（摘要；完整版见 `workspace/state/directives.csv`）
+## 二、用户全部指示（原话存档：`用户全部指令记录.md`；结构化摘要：`workspace/state/directives.csv`）
 
 - D01 强制接入 `write-notes-like-deepseek` Skill；主进程独占管理 `.agents/notes/`；每次更新后运行 verify 门禁。
 - D02 主进程严禁亲自读 `repos/` 源码与把万字报告全文塞入上下文；只做：维护 manifest/notes、调度监控子进程（只收回执）、审查/裁决/融合。

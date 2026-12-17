@@ -1231,8 +1231,154 @@ Cost_rule(per tick) ≈ E × C_e × K × c_eval        // 事件驱动部分
 
 ---
 
+## 9. 证据锚点索引（按项目，≥40 条）
 
+> 格式：`project_id:路径:行号`（相对 `repos/<id>/`；`reports/` 下的锚点以 `reports/` 开头）；“内容”为本文引用该锚点的要点。所有路径已在 2026-12-17 用只读命令核验存在。
 
+### 9.1 生物定义与内容数据
 
+| # | 锚点 | 内容 |
+|---:|---|---|
+| A-01 | `07-keeperrl:data_free/game_config/creatures.txt:5-48` | `KEEPER_MAGE` 完整字段（`attr/body/permanentEffects/aiType/spells/inventory`）；268 个顶层定义、111 处 `inherit` |
+| A-02 | `07-keeperrl:data_free/game_config/creatures.txt:50-88` | `Def AdventurerEquipment(...)…End` 宏 + `ADVENTURER_MAGE inherit "KEEPER_MAGE"` + `append` |
+| A-03 | `07-keeperrl:data_free/game_config/creatures.txt:316-350` | `UNICORN`：`body.type=FourLegged LARGE`、`companions{count:5,summonFreq:0.03}`、`spells="advanced healing"` |
+| A-04 | `07-keeperrl:data_free/game_config/creatures.txt:1294-1337` | `RED_DRAGON`：`FIRE_IMMUNITY/STEED/REGENERATION`、`spells: fire breath`、`drops: RedDragonScales`、`hatedByEffect=HATE_DRAGONS` |
+| A-05 | `07-keeperrl:data_free/game_config/buffs.txt:1-12` | `SUPER_BONUS`：`startEffect/endEffect/tickEffect`、`combatConsumable/canWishFor/color`（76 条 buff） |
+| A-06 | `07-keeperrl:data_free/game_config/buffs.txt:27-37` | `Def ATTR_BUFF(...)` 宏化 Buff 定义 |
+| A-07 | `07-keeperrl:data_free/game_config/spells.txt:28-34` | `group healing`：`effect = Name ... Area 2 Filter Not Enemy Heal { FLESH }` 组合子 |
+| A-08 | `07-keeperrl:effect_type.h:435-543` | `EFFECT_TYPES_LIST`（`X(Escape,0)…`）80+ 效果变体 |
+| A-09 | `07-keeperrl:creature_predicate.h:24-120` | `SIMPLE_PREDICATE(Rider/Hidden/Indoors/Night/Spellcaster/Humanoid/…)` 谓词变体 |
+| A-10 | `07-keeperrl:pretty_archive.cpp:378-436` | `inherit`/`append` 文本 DSL 解析 |
+| A-11 | `07-keeperrl:content_factory.cpp:329-492` | `readData` + `KeyVerifier` 键校验 + 加载/交叉引用检查 |
+| A-12 | `18-cataclysm-dda:data/json/monsters/bird.json:3-18` | `abstract: mon_bird_flying_base` + `copy-from` + `delete.flags` + `extend.move_skills` |
+| A-13 | `18-cataclysm-dda:data/json/monsters/mammal.json:1027` | `mon_deer`（`hp:65`、`fear_triggers`、`reproduction`、`baby_flags`） |
+| A-14 | `18-cataclysm-dda:data/json/monsters/mammal.json:2756` | `mon_wolf`（`morale:20`、`reproduction baby_count:6/baby_timer:365`、`anger_triggers`、`armor`、`zombify_into`） |
+| A-15 | `18-cataclysm-dda:data/json/monsters/monster_goals.json:1-40` | `behavior { strategy:"sequential", conditions:[{predicate, invert_result, argument}], goal }` |
+| A-16 | `18-cataclysm-dda:data/json/monsters/monster_flags.json:1-60` | `monster_flag` 枚举（`SEES/HEARS/WARM/HAS_MIND/BASHES…`） |
+| A-17 | `18-cataclysm-dda:data/json/monsters/fungus_zombie.json` | `mon_zombie_dusted`：`upgrades{age_grow,into}`、`proportional`、`relative`、`extend` |
+| A-18 | `18-cataclysm-dda:data/json/monstergroups/mammal.json:1-30` | `monstergroup`：`monsters[{monster,weight,cost_multiplier,starts,ends}]` |
+| A-19 | `18-cataclysm-dda:data/json/monsterdrops/zombie.json:1-25` | `item_group`（`prob`、`count` 区间、嵌套 `distribution`）死亡掉落 |
+| A-20 | `18-cataclysm-dda:data/json/effects.json:1-60` | `effect_type` 状态效果（`rating:"bad"`、`flags:["CANNOT_MOVE"]`、`remove_message`） |
+| A-21 | `18-cataclysm-dda:data/json/monster_special_attacks/feral_weapon_attacks.json:10-30` | `monster_attack`（`cooldown/accuracy/range/damage_max_instance/condition: test_eoc`） |
+| A-22 | `18-cataclysm-dda:src/generic_factory.h:139-584` | 数据工厂（继承/延迟解析/校验/`string_id` 版本缓存，`:167-182`、`:245-286`、`:948-1019`） |
+| A-23 | `18-cataclysm-dda:data/json/damage_types.json:1-21` | `damage_type`（`physical`、`immune_flags.character:["BASH_IMMUNE"]`） |
+| A-24 | `14-space-station-14:RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:144-157` | `Parents`、`Abstract`、`Components`（原型继承） |
+| A-25 | `14-space-station-14:Resources/Prototypes/Entities/Mobs/NPCs/carp.yml:1-90` | `BaseMobCarp`：`parent` 数组、`HTN rootTask`、`MobThresholds`、`ToolRefinable`、`MeleeWeapon` 伤害类型 |
+| A-26 | `14-space-station-14:Resources/Prototypes/Entities/Mobs/base.yml:1-60` | `BaseControllable/BaseMob` 抽象父原型 |
+| A-27 | `14-space-station-14:Content.Shared/EntityEffects/EntityEffect.cs:23-45` | `Conditions`、`MinScale`、`Probability = 1.0f` |
+| A-28 | `14-space-station-14:Content.Shared/EntityEffects/SharedEntityEffectsSystem.cs:113-135` | `TryApplyEffect`：`MinScale → Probability → TryConditions → ApplyEffect` |
+| A-29 | `14-space-station-14:Content.Shared/Chemistry/Reaction/ReactionPrototype.cs:24-68` | `Reactants/Products/MaximumTemperature/Effects` |
+| A-30 | `14-space-station-14:Content.Shared/Chemistry/Reagent/ReagentPrototype.cs:25,173-182` | `Metabolisms`、`ReactiveEffects`、`PlantMetabolisms` |
+| A-31 | `14-space-station-14:Resources/migration.yml:1-25` | 旧原型 id → 新 id 映射（`null` 删除） |
+| A-32 | `06-rim-rs:crates/rimworld_defs/src/inherit.rs:39-131` | `merge_into`：`Inherit="False"` 替换、`<li>` 追加、按名递归合并、`Name/ParentName/Abstract` 不继承 |
+| A-33 | `06-rim-rs:crates/rimworld_sim/src/hash.rs:8-39` | `hash_combine_int`、`hash_offset(id)`、`is_tick_interval` |
+| A-34 | `06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42` | `ZoomRange::{Closest,Close,Middle,Far,Furthest}` |
+| A-35 | `06-rim-rs:crates/rimworld_sim/src/think.rs:222-575` | ThinkTree 解释器（`PrioritySorter`、`SubtreesByTag` 等） |
+| A-36 | `08-dwarfcorp:DwarfCorpContent/World/Races/Herbivore.json:1-19` | 种族：`EatsPlants/CreatureTypes/NaturalEnemies/IsIntelligent/IsNative` |
+| A-37 | `08-dwarfcorp:DwarfCorpContent/World/Races/Carnivore.json:1-16` | `EatsMeat/EatsPlants/BecomeWhenEvil` |
+| A-38 | `08-dwarfcorp:DwarfCorpContent/World/Classes/Bat.json:1-58` | 生物类：`Weapons[DamageAmount/Range/Mode/RechargeRate/DiseaseToSpread:"Rabies"]`、`Levels[BaseStats/XP]` |
+| A-39 | `08-dwarfcorp:DwarfCorpContent/World/Biomes/Boreal Forest.json:49-88` | 群系 `Fauna[{Name,SpawnProbability,MaxPopulation}]` + `Vegetation` + `Temp/Rain` |
+| A-40 | `08-dwarfcorp:DwarfCorpContent/Entities/Skeleton/skeleton.json:1-27` | 实体：`Race/Size/IsFlammable/SenseRange:"20 5 20"/CanSleep/CanEat/Tags` |
+| A-41 | `08-dwarfcorp:DwarfCorp/World/Events/Scheduler.cs:10-148` | 难度预算事件导演（`CurrentDifficulty/TargetDifficulty/DecayPerHour=0.5/MinSpacingHours/MaxSpacingHours`） |
+| A-42 | `09-goblin-camp:Library/gcamp_core/creatures.dat:1-130` | 46 个 `npc_type`；`tags/AI/stats{speed,health,dodge,size}/resistances{physical,magic,poison,bleeding}/attack{damage:"1d10+5",cooldown,statusEffects,effectChances}/spawnAsGroup/death/faction`（`troll` 在 `:59-95`） |
+| A-43 | `09-goblin-camp:Library/gcamp_core/factions.dat:1-98` | `faction_type`：`goals=["steal","steal","steal"]`、`goalSpecifiers`、`activeTime`、`friends`、`aggressive/coward`（`Kobolds` 在 `:44`） |
+| A-44 | `09-goblin-camp:Library/gcamp_core/spells.dat:22-30` | `spell_type "fireball"` 数据化法术 |
+| A-45 | `09-goblin-camp:Library/gcamp_core/names.dat:1-16` | 按种族的前/中/后音节与 `rules = "$s$30m$e_$50p, ..."` 命名生成 |
+| A-46 | `09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28-310` | 状态效果 `cooldown/statChanges/resistanceChanges/damage/contagionChance(:35,64,270)/applicableResistance` |
+| A-47 | `09-goblin-camp:Source/Mechanism/Fire.cpp:84-88` | 火蔓延方向由 `Map::GetWindDirection()` 8 向偏移 |
+| A-48 | `27-neighborly:src/neighborly/defs/base_types.py:35-47` | `ContentDefinition{definition_id, variants, extends, is_template, tags}` |
+| A-49 | `27-neighborly:src/neighborly/defs/definition_compiler.py:26-118` | `compile_definitions` / `_process_definition`：继承合并、`父ID.变体名`、标签并集 |
+| A-50 | `27-neighborly:src/neighborly/defs/defaults.py:111-141` | `DefaultSpeciesDef`：四年龄段 + `lifespan` + `can_physically_age` |
+| A-51 | `27-neighborly:src/neighborly/effects/effects.py:27-249` | 四效果：`StatBuff / IncreaseSkill / AddLocationPreference / AddSocialRule`，`apply/remove` 可逆 |
+| A-52 | `27-neighborly:src/neighborly/preconditions/defaults.py:15-154` | 六前置条件：`HasTrait/TargetHasTrait/SkillRequirement/AtLeastLifeStage/TargetIsSex/TargetLifeStageLT` |
+| A-53 | `27-neighborly:src/neighborly/plugins/data/traits.json` | 51 条特质（`effects+preconditions+probability+conflicts_with+inheritance_chance_*`）+ `human` 物种 |
+| A-54 | `27-neighborly:src/neighborly/life_event.py:288-318` | `get_probability`：算术平均 + 零否决 |
+| A-55 | `27-neighborly:src/neighborly/systems.py:782-835` | `LifeEventSystem`：阈值 0.5 后加权抽签（`EVENT_PROBABILITY_THRESHOLD` 在 `:795`） |
+| A-56 | `23-thrive:simulation_parameters/microbe_stage/bio_processes.json` | 29 个代谢过程 `{Inputs, Outputs, IsMetabolismProcess}`（如 `respiration`: oxygen 1 + glucose 0.1 → atp 70 + carbondioxide 1） |
+| A-57 | `23-thrive:simulation_parameters/microbe_stage/compounds.json` | 15 个化合物（`IsCloud/CanBeInitialCompound/Colour`） |
+| A-58 | `23-thrive:simulation_parameters/microbe_stage/membranes.json` | 6 种膜：`PhysicalResistance/ToxinResistance/MovementFactor/OsmoregulationFactor` |
+| A-59 | `23-thrive:simulation_parameters/microbe_stage/organelles.json` | 32 个细胞器（`Processes/FeatureTags/Density/UnlockConditions/AvailableUpgrades`） |
+| A-60 | `23-thrive:src/auto-evo/Miche.cs:213-309` | `InsertSpecies` 生态位插入/剪枝 |
+| A-61 | `23-thrive:src/auto-evo/simulation/MichePopulation.cs:289-447` | 叶节点能量按适应度份额 → 种群 |
+| A-62 | `01-ashfolk:src/content/animals.ts:19-152` | `AnimalDefinition` 18 字段 × 5 物种 `ANIMALS` 表 |
+| A-63 | `01-ashfolk:src/simulation/fauna/fauna.ts:154,536,799-824` | `FaunaSystem`、`#steerHerd`、`#breed`（`maximumHerdSize`）、`#disperse` |
+| A-64 | `01-ashfolk:src/simulation/fauna/beast-instincts.ts:245` | `BeastInstincts` 群猎 |
+| A-65 | `01-ashfolk:src/content/powers.ts:1-80` | zod 参数元数据（`label/description/default/min/max/step/unit`）驱动 UI |
+| A-66 | `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:65-155` | `foraging_efficiency`(:65)、`total_production`(:79)、`net_foraging_production`(:116) 八类觅食资源 |
+| A-67 | `04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472` | `biomes_load_order` 42 群系第一匹配 |
+| A-68 | `25-fantasy-map-generator:src/model/society/cultures-generator.ts:1870-1878` | `FlatQueue` + `maxExpansionCost = cells × 0.6 × growthRate` |
+| A-69 | `32-worldbox-mcp:docs/game-api-notes.md:192` | `spawnNewUnit(id, tile, spawnSound, miracle, spawnHeight, Subspecies, giveOwnerlessItems, adult)`；`ActorAsset.kingdom_id_wild` |
+| A-70 | `32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Discovery/ListActorsCommand.cs:15-24` | `ActorAsset` 反射字段：`id/race/subspecies/asset_type/base_health/base_damage/base_speed/water_walking` |
+| A-71 | `32-worldbox-mcp:reports/32-worldbox-mcp/REPORT.md:295,305` | ~322 ActorAsset / 339 GodPower；无二级索引线性 `query_actors`（反例） |
+| A-72 | `36-df-structures:df.personality.xml:1408-1413` | `personality_needst{focus_level 0..400, need_level}` |
+| A-73 | `36-df-structures:df.creaturebody.xml:2-15` | `unit_attribute{value, max_value 2000, improve_counter, rust…}` |
+| A-74 | `36-df-structures:df.d_basics.xml:685` | `emotion_type` 枚举（170 项） |
+| A-75 | `10-project-porcupine:Assets/StreamingAssets/Data/Need.xml:1-26` | 需求 XML：`GrowthRate/RestoreNeedFurnitureType/Damage/CompleteOnFail/HighToLow/Action event=OnUpdate` |
+| A-76 | `10-project-porcupine:Assets/StreamingAssets/Data/GameEvents.xml:1-10` | `GameEvent{Repeats, Precondition FunctionName, OnExecute FunctionName}` |
+| A-77 | `28-cultivation-world-sim:reports/28-cultivation-world-sim/SUMMARY.md` | 动作注册表 `PARAMS/PARAM_OPTION_SOURCES/IS_MAJOR/COOLDOWN`（`src/classes/action/action.py:47-283`） |
+| A-78 | `16-veloren:reports/16-veloren/SUMMARY.md` | `rtsim` `Loaded/Simulated` 双模式、`(seed+tick)%10` 错峰、Action 组合子 |
+| A-79 | `02-gaia-maker:reports/02-gaia-maker/SUMMARY.md` | 每格每体型 `Animal` 存量 `n∈0..1`、32 种动物只加 RON+PNG+文案 |
+| A-80 | `20-powder-toy:reports/20-powder-toy/SUMMARY.md` / `21-sandspiel:reports/21-sandspiel/SUMMARY.md` | 元素表 + 四阈值相变 + 概率门；4 字节 `Cell{species,ra,rb,clock}` |
+| A-81 | `12-mindustry:reports/12-mindustry/SUMMARY.md` | 存档内容头重映射 `SaveVersion`（`SaveVersion.java:64-88,627-676`） |
+| A-82 | `14-space-station-14:reports/14-space-station-14/DEEP_DIVE_content_subsystems.md:342-353` | 反应缓存双 `FrozenDictionary`、`MaxReactionIterations=20` |
+| A-83 | `14-space-station-14:reports/14-space-station-14/SUMMARY.md` | 2,218 个原型 `.yml`、1,250 个 `.ftl`、11,537 个实体原型（YAML 35.2 万行） |
+
+### 9.2 关键数字（可复算，2026-12-17 只读脚本）
+
+| 数字 | 值 | 来源 |
+|---|---:|---|
+| KeeperRL `creatures.txt` 顶层定义 / `inherit` / buffs / spells / enemies | 268 / 111 / 76 / 117 / 128 | `repos/07-keeperrl/data_free/game_config/` |
+| CDDA `data/json/monsters/*.json` `MONSTER` 条目 / `copy-from` / `special_attacks` / `species` / `upgrades` | 1,213 / 827 / 551 / 445 / 540 | 只读 Python 统计 `repos/18-cataclysm-dda/data/json/monsters/` |
+| Goblin Camp `creatures.dat` `npc_type`（`HostileAnimal 26 / HungryAnimal 6 / PeacefulAnimal 12 / PlayerNPC 2`） | 46 | `repos/09-goblin-camp/Library/gcamp_core/creatures.dat` |
+| DwarfCorp `World/Classes` / `World/Biomes` / `World/Races` JSON | 33 / 13 / 10 | `repos/08-dwarfcorp/DwarfCorpContent/World/` |
+| Thrive compounds / bio_processes / membranes / organelles / biomes | 15 / 29 / 6 / 32 / 14 | `repos/23-thrive/simulation_parameters/microbe_stage/` |
+| Ashfolk `ANIMALS` 物种数 | 5 | `repos/01-ashfolk/src/content/animals.ts` |
+| Neighborly `traits.json` 特质数 | 51 | `repos/27-neighborly/src/neighborly/plugins/data/traits.json` |
+| SS14 `Resources/Prototypes/**/*.yml` / `Resources/Locale/**/*.ftl` | 2,218 / 1,250 | `repos/14-space-station-14/Resources/` |
+| SongsOfFOSS `Biome:new` 数 / `biomes_load_order` | 42 | `repos/04-songs-of-foss/sote/game/raws/biomes-loader.lua:429` |
+| WorldBox 0.51.x `ActorAsset` / `GodPower`（第三方反射） | ~322 / ~339 | `32-worldbox-mcp:reports/32-worldbox-mcp/REPORT.md:295` |
+
+---
+
+## 10. 置信度、覆盖缺口与未验证项
+
+**置信度**
+- **高**：KeeperRL / CDDA / SS14 / rim-rs / Goblin Camp / DwarfCorp / Thrive / Neighborly / Ashfolk / SongsOfFOSS 的数据文件结构与字段（均直接读 `repos/` 核验，统计数字可复算）。
+- **中**：WorldBox 内部对象模型（`32-worldbox-mcp` 为第三方反编译笔记，非官方源码，见其 README/`docs/game-api-notes.md` 自述）；`DwarfCorp/WorldManager` 等运行期行为（来自其 `SUMMARY.md` 与报告，未运行）。
+- **低/未验证**：本文 §3.5/§6.1/§7.2/§6.7 的规模与性能数字为 `[设计估算]`，未在真实 `wb_sim` 上 profiling；`LOD 0–3` 阈值、`tag_bits` 64 个热标签的选型、`pair_cache` 命中率均为 `[推断]`。
+
+**覆盖缺口**
+1. 未系统调研商业游戏（RimWorld 本体 XML、WorldBox 源码）——仅通过 rim-rs（复刻 RimWorld Defs 语义）、worldbox-mcp（反射视野）间接取证；RimWorld 的 `Comp`/`Hediff`/`ThingDef` 完整字段体系未展开，后续可补。
+2. 未精读 Goblin Camp 的 NPC 状态机主循环（`Source/Entity/NPC.cpp` 3,635 行，`NPC::Think()` 约 1,000 行）——只取数据层，行为层结论来自其 SUMMARY/ESSENCE。
+3. 未展开 `data/json/monsters/*.json` 之外的 CDDA 怪物数据（如 `monstergroup` 的 28 个文件全量、`monster_weakpoints` 等）；未对 1,213 条全部做语义核验。
+4. 生态演化（Thrive Auto-Evo / Miche / 选择压力）只读其数据与 `MichePopulation` 主函数，未做参数敏感性实验。
+5. 文化/宗教传播只取 FMG 的 FlatQueue 扩张与 Neighborly 的事件/关系，尚无“生物 × 文化”的专门规则样本；留给 22 章。
+6. 未验证 RON 在 5 万条规则规模下的编译/加载时间（预计 < 1 s，需实测）。
+7. 未讨论联机/回放下规则求值的确定性细节（跨平台浮点禁用后，定点与排序是关键；留给 12/23 章）。
+8. 美术/动画只给方向（变体换色、LOD0/1 统计图元），像素规格留给 10/25 章。
+
+**建议的下一步验证（P0）**
+- 在 `wb_data` 原型里实现 `CreatureDef` + `extends/patch/variants` 的最小 schema 与 `validate()`，用 §6.3 的 10 个物种 + §3.4 的 10 条规则跑通编译；
+- 跑 `wb_headless --bench` 测 §7.2 的估算 vs 实测（目标误差 < 2×）；
+- 与主进程确认 §8.2 的 OQ-01（智慧种族归属）、OQ-02（规则条数口径）、OQ-04（热重载）三项后再冻结 20 章大纲。
+
+---
+
+## 11. 读完必须能回答（自测 10 问）
+
+1. 为什么分类学不直接用单一枚举？`tags` / `niche` / `myth_tier` / `LOD` 各自驱动了什么（预算、决策模型、状态机、架空规则）？
+2. LOD 0/1/2/3 的表示、更新频率与典型数量预算分别是什么？`LOD1→2` 物化时如何保证与 04 章账本守恒（`closing == live`）？
+3. `CreatureDef` 定义头里 `extends / patch / variants / tags` 的合并语义（标量覆盖、列表替换除非 `append/delete`、`父ID.变体名`、父标签并集）是什么？与 KeeperRL `inherit/append`、CDDA `copy-from/extend`、rim-rs `Inherit="False"` 的对应关系？
+4. 为什么主格式选 RON 而不是 YAML/JSON？TOML/JSON 各自在管线里扮演什么角色？
+5. 规则 DSL 的 `on / when / then` 三原子各解决什么问题？举一个“事件驱动”和“周期 Tick 规则”的例子，并说明后者如何用哈希错峰摊平成本。
+6. “数万条规则”里手写量是多少？`Derived` 规则如何从标签对模板展开、又如何在 `rule_id` 里保留可解释的来源？
+7. 交互矩阵的六类关系分别存在哪（`ReactionTable` 稀疏行 / `StatusEffect.contagion` / `armor` 通道 / `element_reactions`）？`Symbiosis/Parasite` 为什么是草案 05 关系表里缺失的？
+8. 事件总线 + 标签倒排 + `pair_cache` + 空间桶四件套分别把什么复杂度从 O(N×M) 降到了什么？
+9. 三层内容门禁（L1 schema / L2 引用与 lint / L3 三组测试 + `eco-run` smoke + 规则覆盖）各自抓什么缺陷？各给一个来自参考项目的教训（KeeperRL/Neighborly/CDDA 各一）。
+10. §8.1 的 CR 清单中，哪 5 条是“不改就无法支撑数百生物 × 数万规则”的 P0（提示：CR-01/02/03/04/10/11/13/14/16/21/22 中挑）？选一条说明改法对其下游章节（09/13/14/22）的连带影响。
+
+---
+
+*—— 文档结束。本文仅写入 `synthesis/blueprint/research-content-creature-rules.md` 与配套 `-SUMMARY.md`，未改动蓝图正文与其他任何文件。*
 
 

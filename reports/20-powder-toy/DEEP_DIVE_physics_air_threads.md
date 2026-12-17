@@ -781,3 +781,119 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 3. 给渲染做**只读快照 + 后台线程**（`RenderableSimulation` 风格的纯 POD 子结构 + 每帧一次 memcpy），比加锁读主状态简单且无撕裂；代价是拷贝带宽，需测。
 4. 编译器侧：`-ffast-math`、自动向量化、`-flto`/`/GL`、`X86KillDenormals` 这类“零代码改动”收益先拿；手写 SIMD 放到 profile 后再考虑。
 5. 用“**概率门 + 帧间隔轮询**”代替“全图每帧扫”（`elementCount` + `currentTick%180`），并保持全局 RNG 单序列以换存档复现/快照比对能力。
+
+---
+
+## 6. 字段表汇总、可迁移算法与避坑清单
+
+### 6.1 关键数据结构字段表（汇总，便于施工查表）
+
+**`Particle`（`Particle.h:15-30`，14×4B = 56B）**
+
+| 字段 | 类型 | 语义 |
+|---|---|---|
+| `type` | `int` | 元素 ID（`PT_*`）；0=空槽 |
+| `life` | `int` | 寿命/倒计时；空槽时复用为 `pfree` 链表 next；SPRK 存剩余传导步数 |
+| `ctype` | `int` | “内容物类型”：SPRK 记录被激活元素、PIPE 记录内容、PHOT 存波长掩码、CLNE 记录复制类型、LAVA 记录材质 |
+| `tmp` | `int` | 元素私有：LIFE 存 GoL 规则号；GEL 存 `tmp` 缩放；INVIS 存耐压；VOID/BHOL 存过滤位；SOLID? 各异 |
+| `tmp2` | `int` | 元素私有：LIFE 状态倒计时、其他 |
+| `tmp3` | `int` | 元素私有；旧存档压力曾放这里（`GameSave::PressureInTmp3`） |
+| `tmp4` | `int` | 元素私有（部分元素） |
+| `x, y` | `float` | 像素坐标（亚像素，`int(x+0.5f)` 取格） |
+| `vx, vy` | `float` | 像素/帧速度 |
+| `pavg[0..1]` | `float[2]` | 渲染/统计用的“平均”字段（`pavg0/pavg1` 别名；INSL 跨绝缘体检测等） |
+| `flags` | `uint32_t` | `FLAG_*`（STAGNANT/SKIPMOVE/MOVABLE/PHOTDECO/OLDSTKM） |
+| `dcolour` | `uint32_t` | 装饰色（低 24 位 RGB + 高 8 位 alpha 0-149）；`FLAG_PHOTDECO` 等旧兼容 |
+
+**`Neighbourhood`（`Simulation.cpp:28-35`）**：`unsigned r[8]; unsigned surround_space; unsigned nt; float pGravX, pGravY;`（`r[8]` 是 `pmap` 原始 int 值）。
+**`PlanMoveResult`（`Simulation.cpp:2139` 返回类型）**：`fin_x, fin_y, clear_x, clear_y; fin_xf, fin_yf, clear_xf, clear_yf; vx, vy`。
+**`wall_type`（`WallType.h:8-17`）**：见 4.4。
+**`gcache_item`（`ElementGraphics.h`/`gcache_item.h`）**：`std::unique_ptr<VideoBuffer> pixmap[8]?`、`isready`、`makeReady` 等，按 `p_mode` 索引（`Renderer.cpp:347-357`）。
+**`Simulation` 字段**：见 1.1 与 1.4；`Snapshot` 字段（`Snapshot.h`）：`Air` 动态部分、BlockMap、ElecMap、BlockAir、BlockAirH、Fan、Particles、Portal、Wireless、players、fighters、Grav、FrameCount、RngState；`SnapshotDelta`：Hunk/Diff（`ParticleUint32Count=14`）；`GameSave` 字段（`GameSave.h:61-150`）：版本、`pauseCount`、`frameCount`、`hasPressure/hasAmbientHeat`、`particles`、`signs`、`blockMap/fanVel/pressure/velocity/ambientHeat/blockAir/blockAirh`、`gravity`、`gravMass`（旧字段）、`hasRngState`、`EnsureDeterminism` 等；`playerst`/`fighterst`：`legs[4]/legsp[4]/accs[4]`、`elem`、`pcomm`、`dcolour` 等。
+**`GravityInput/Output`（`Fft.cpp`/`Gravity.h`）**：`GravityInput { float mass[YCELLS][XCELLS]; }`；`GravityOutput { float x[YCELLS][XCELLS], y[YCELLS][XCELLS], mass[YCELLS][XCELLS]; }`（FFT 卷积核来自 `M_GRAV` 与粗格尺度）；`mask` 为 `uint32_t[YCELLS][XCELLS]` 或 0xFFFFFFFF 集。
+
+### 6.2 可迁移到 WorldBox-like 元素/网格物理的算法与参数（清单）
+
+1. **双网格**：像素粒子 + `CELL=4` 粗格空气/热/墙（2.1）。自研若世界更大（如 1024×1024 像素），粗格 4×4 时 65k 格，仍可 60fps 单线程 `[推断]`。
+2. **五段式空气求解**（2.3）：边界 2 圈松弛（`Mix` 0.8/0.9）→ 墙边清零 → 散度→压力（`*0.3*0.5`、`AIR_PLOSS=0.9999`）→ 梯度→速度（`*0.4*0.5`、`AIR_VLOSS=0.999`）→ 3×3 核（中心 0.619/边 0.084/角 0.011）平滑 + 远距平流（0.7 格、0.3 混合）+ 涡量（`coeff/5`）+ 风扇 + `±256` 钳制 + 双缓冲。**参数可直接抄**；若嫌贵可去掉远距平流和涡量。
+3. **`bmap_blockair` / `bmap_blockairh`**：两种阻断旗标分离（空气 vs 环境热），每帧在粒子步之前按墙重算，粒子可写但只影响下一帧（2.5 的一帧延迟）。
+4. **温度/相变**（4.1）：`HeatConduct/250` 概率门、`aheat` 交换 `alpha=min(0.04, 0.4*hc)`、8 邻域热容加权等温、压力修正阈值 `-2*pv`、四阈值+转换表、`ST` 特例钩子。**参数**：`R_TEMP=22°C`（295.15K）、`IPL=-257/IPH=257/ITL=-1/ITH=10000`。
+5. **速度/重力**：`Loss` 乘性衰减、`Advection*vx + pGrav`、`Diffusion` 随机扰动、`Collision` 反弹系数、`Falldown` 0/1/2 三态分派的移动策略、`FLAG_STAGNANT` 停滞检测（`rt 30→10`）、`ISTP=2` 子步 `PlanMove`、`can_move[512][512]` 4 值碰撞矩阵。
+6. **元素数据表 + 钩子**（3.2-3.5）：一张扁平属性表 + `Update/Graphics/Create/CreateAllowed/ChangeType/CtypeDraw/IconGenerator` 函数指针；`Properties` 位标志；`DefaultProperties` 模板；`CarriesTypeIn`。可直接映射到数据驱动 ECS/资源表。
+7. **粒子池**（1.2）：定长数组 + `life` 复用空闲链表 + `active` 活前缀 + `Flatten`；渲染线程 `operator=` 只拷 `active`。
+8. **pmap 打包**（1.8）：`(id<<9)|type`，能量粒子单列 `photons`，`pmap_count` 叠堆计数，每帧 `RecalcFreeParticles` 重建（2.82MB memset，可用 dirty 列表优化）。
+9. **墙表**（4.4）：`wall_type` 数据数组 + `bmap/emap` 8 位计时器 + 扫描线 `set_emap`；新墙只需加一行并改 `IsWallBlocking`/`bmap_blockair*` 两处判定。
+10. **GoL 位打包**（1.9）：`gol[Y][X][5]` 5 槽位打包多规则/多状态一代更新（`NGOL=24`），可迁移为“多规则生命游戏/元胞层”的零分配批量求解器。
+11. **异步 FFT 引力**（5.1）：输入/输出双缓冲 + `swap` + `memcmp` 跳过未变 + 延迟一帧；若自研只做局部重力（向下 `Gravity` 常量），可直接放弃牛顿引力场，只留 `GetGravityField` 的 `Gravity` 分量与自定义重力模式 `GRAV_VERTICAL/CUSTOM_*`。
+12. **确定性序列化**：`RNG` 单序列 + 存档存 `rngState` + `Snapshot::Hash`（FNV-1a）+ `SnapshotDelta` 差分（`ParticleUint32Count=14`）——对做“存档复现/联机同步/回放”很有参考价值。
+13. **渲染**：只读快照 + 后台线程 + 软件光栅 + `graphicscache` + `drawing_budget` + 火焰 3×3 扩散/12×12 高斯；自研用 GPU 的话可只保留“逐元素 `Graphics` 回调 → 位图缓存”这层。
+
+### 6.3 取舍对照（至少 2 条）
+
+| 取舍 | TPT 的选择 | 代价 | 反面选择 |
+|---|---|---|---|
+| 顺序确定性 vs 粒子并行 | **全单线程顺序扫描**，用随机方向/概率门/停滞检测抵消偏置；只把 FFT 与渲染丢到后台（1.6, 5.1） | 无法利用多核跑粒子；结果依赖 `rng` 消费顺序与槽位顺序（改元素更新顺序会改手感/存档） | 分块并行 + 局部确定（每块独立 RNG）——速度快但边界交换复杂、结果不可复现 |
+| 概率门 vs 精确物理 | 热传导用 `rng.chance(HeatConduct,250)`、叠堆 `1/10` 检查、水位 `1/200`；等温化非严格守恒、忽略空气热容（4.1） | 不守恒、不可解释、极端温度/压力下漂移 | 通量式热传导 + 显式 CFL 求解——可解释但慢、参数敏感、易发散 |
+| 硬编码反应网 vs 数据化 | `try_move` 与 `TransitionPhase` 里大量 `if (t == PT_...)` 硬编码（4.2，约 400 行）；新元素想加反应要改 `Simulation.cpp` | 耦合重、新增元素难、`ST` 特例与特判散落多处 | 反应表/脚本驱动（TPT 自己也在用 Lua `element()` 覆盖缓解但不彻底） |
+| 双轨 `legacy_enable` vs 版本迁移 | 保留旧热模拟第二套代码路径（4.3：`Element::legacyUpdate` + 元素内 `updateLegacy`） | 两套逻辑都要维护、行为不一致 | 只保留新逻辑 + 存档迁移脚本 |
+| 位域复用 vs 独立字段 | `ElementDefs.h:35-40` 中 `FLAG_MOVABLE/PHOTDECO/OLDSTKM` 同值 0x8 按元素类型解释；`bmap_blockairh` 低 3 位计数 + 0x8 完全阻断（2.5） | 省内存（`unsigned char` 图）但可读性差、7→8 会自锁 | 独立 bool/uint8 字段——多 1-2 字节/格，但无隐式语义 |
+| 软件光栅 vs GPU | 纯 CPU `SDL_UpdateTexture(STREAMING)`，无 GPU compute（5.3） | CPU 绘制 60fps 上限、与模拟争抢核心 | GPU 纹理/计算着色器——性能上限高但移植/兼容性成本高（TPT 面向 XP/低端机） |
+
+### 6.4 避坑清单（每条带锚点）
+
+1. **直接写 `parts[i].type` 会账目漂移**：`TransitionPhase` 的 BRMT→TUNG 分支（`Simulation.cpp:2563-2574`）先写 `type = PT_TUNG` 再 `part_change_type(LAVA)`（`2792`），导致 `elementCount[BRMT]` 不减、`elementCount[TUNG]` 多减；靠 180 帧重数（`3755-3757`）兜底。新代码一律用 `part_change_type`（它会计数并调 `CreateAllowed/ChangeType`、搬 `pmap↔photons`）。
+2. **`part_change_type` 返回 `true` 不是成功，而是“粒子被杀了”**（目标 `Enabled==0` 或 `PT_NONE` 时 `kill_part` 后 `return true`，`Simulation.cpp:1800-1804`；注释在 `2857-2860` 明确指出这个语义反转，调用者须据此 `return true`）。`create_part` 返回 `-1` 才是失败。
+3. **`part_change_type` 不重置 `life/ctype/tmp/temp/flags/vx/vy`**（`1822-1834`）；`create_part` 则整颗覆盖 `DefaultProperties`（`1941`）。从 A 变 B 后沿用 A 的 `life` 是常见 bug 源；SPRK 必须手动设 `life/ctype`（如 `2774-2775` 的 `life=4, ctype=t`）。
+4. **`kill_part` 用 `if … else if` 清两张表**（`1767-1773`）：先看 `pmap` 再 `photons`；且要求 `ID == i`。若粒子类型/位置不一致就会留“幽灵条目”，所以 `move` 也在新格写表前清旧格（`1543-1554`）。
+5. **`move` 会自己判离屏处死**（`1558-1561`），而 `PlanMove`/`do_move` 的 `EDGE_LOOP` 折返坐标要与 `move` 的边界一致（`[CELL, XRES-CELL)`）；不一致会导致边缘粒子一帧消失。
+6. **`eval_move` 对 `pmap` 里过期的 type 有防御**（`1111-1113` 用 `parts[ID(r)].type` 覆盖），但 `can_move` 索引仍用 `TYP(r)`——若不在 `move/part_change_type` 里维护 `pmap`，`can_move` 会查到旧类型。`pmap` 每帧由 `RecalcFreeParticles` 全量重建（`3347`），所以最多错 1 帧 `[推断]`。
+7. **`bmap_blockairh` 的 0x8 位与低 3 位复用**（2.5）：`BeforeSim` 每帧重算只给 0 或 0x8；粒子 `Update` 的 `++` 会把 7 推成 8（自锁为“完全阻断”）；`update_airh` 用 `&0x8` 判定、`ApproximateBlockAirMaps` 也用它。自研请拆成 bool + uint8。
+8. **空气先于粒子更新**（`BeforeSim:3729-3737`）：粒子 `Update`/`TransitionPhase` 写 `vx/vy/pv/hv` 只影响下一帧；`TransitionPhase` 的 `pv += 0.50f`、`explosive` 的 `pv += 0.25*CFDS` 都是给下一帧空气“憋压”。反过来 `HotAir` 是每帧在粒子循环开头对 `pv` 直接加（`2345-2354`），本帧就被 `update_air` 之后的其他粒子读到 `pv`（如 `PVOD/INVIS/LAVA` 判定），时序要分清。
+9. **`update_airh` 原地改 `vx/vy` 且依赖 `update_air` 先跑**（5.2/2.4）：`BeforeSim` 顺序是 `update_air → update_airh`；关闭 `aheat_enable` 时只有 `update_air`。改顺序会改变对流手感。
+10. **`Air` 构造默认 `convectionMode = AIRC_BOUSSINESQ`**（`Air.cpp:562`），但读旧存档（version<99）时 `GameSave` 默认 `AIRC_LEGACY`（`GameSave.cpp`）；同理 `GameSave::vorticityCoeff` 只在 `(0.0001, 1.0)` 开区间才写出（`GameSave.cpp:2593`），设成 0 或 1.0 存档会丢。自研序列化别用“非默认才写 + 开区间”这种组合。
+11. **`Simulation::clear_sim()` 不清空气/环境热/选项参数**（1.9 末）：`ClearSimulation` 里要另调 `air->Clear(); air->ClearAirH()` 并重设 `airMode/ambientAirTemp/edge*/vorticityCoeff/convectionMode/gravityMode/legacy_enable/water_equal_test`（`GameModel.cpp:1227-1255`）。漏掉会“清屏后还残留上一局的风”。
+12. **`bmap_blockair` 与 `WL_ALLOWAIR` 的反直觉命名**（4.4）：`WL_ALLOWAIR` 墙在所有粒子进入时处死（`UpdateParticles:2319`），空气本身不是粒子；`WL_BLOCKAIR` 放行粒子但阻断空气（`bmap_blockair=1`）。`WL_GRAV` 挡环境热不挡空气。
+13. **`emap` 三个阈值语义**（4.4）：`<8`（STASIS 冻结 / DETECT 触发）与 `==12`（墙电点燃粒子）与 `!emap`（EWALL 阻挡）同时存在；`set_emap` 的扫描线只填“与导线同行的可激活段 + 上下邻行端点”，写异形墙电路会漏。
+14. **`-ffast-math` 与 `isnan`**（5.4）：`PlanMove:2154` 依赖 `std::isnan(mv)` 在 `-ffast-math` 下仍有效 `[推断：编译器通常保留 `__builtin_isnan`，但 `-ffinite-math-only` 可将其优化为 false]`——自研如用 `-ffast-math`，不要用 `isnan` 做速度合法性检查，改用显式钳制。
+15. **`Simulation::Load` 的 `-3` 创建与覆盖顺序**（1.10）：先 `create_part(-3, …)` 再 `parts[i] = tempPart` 整颗覆盖，意味着元素的 `Create` 钩子效果会被存档值盖掉（读档不重跑随机初值），而 `ChangeType` 钩子仍以 `oldType=PT_NONE` 被调用一次——读写档往返（OPS 测试）依赖这一点。
+16. **`GameSave::hasRngState` 只写不读**（`GameSave.h:81`，1.10）：存档总存 `rngState`，但 `GameModel` 的读档路径根据 `hasRngState` 决定是否恢复；普通 `.tpt` 存档不设该位时读档用新 `RNG()`，想要“同存档同演化”需确认该位为真。
+17. **`portalp[101][8][80]` 的 `tmp = (temp-73.15)/100+1`**（`try_move:1243-1250`）：温度量化到 100K 一档，共 `CHANNELS = int(MAX_TEMP-73)/100+2 = 101` 档；直接写 `tmp` 越界会越界访问`[推断：代码只钳了 0..CHANNELS-1]`。
+18. **`Renderer::prepare_alpha` 的 `TODO: implement size`**（`Renderer.cpp:1623-1648`）：12×12 高斯核尺寸是硬编码的，改窗口/分辨率时需同步改。
+19. **`FrameSchedule` 的毫秒级时钟**（`PowderToySDL.cpp:83-86`、1.3）：`GetNowNs()` 用 `SDL_GetTicks()*1e6`，60Hz 节拍实际抖动；自研做“固定步长”请用单调高精度时钟并累加器。
+20. **`X86KillDenormals` 仅 x86 且 `x86_sse != none` 才有**（`meson.build:16`）：ARM/禁用 SSE 时速度场趋近 0 会有 denormal 性能悬崖 `[推断]`。
+
+### 6.5 与主报告的纠错 / 增量
+
+| 主报告位置 | 主报告表述 | 本次核对 | 建议 |
+|---|---|---|---|
+| §3.3 Boussinesq 重力上限 | “归一化到 0.1 倍” | `Air.cpp:217-223`：`convGravX /= 0.1f*gravMagn; convGravY /= 0.1f*gravMagn;`，结果是**重力向量模长被钳到 10**（`|g|/(0.1|g|)=10`），方向不变；并非“×0.1” | 更正为“重力场模长上限 10（超限时按比例缩放）” |
+| §3.5 谁写 `gravIn.mass` | “只有读档与 NGRV/PGRV 写” | 除 `Simulation::Load` 与 `simtools/NGRV、PGRV` 外，**`GPMP.cpp:66` 也写**：`sim->gravIn.mass[Vec2{x,y}/CELL] = 0.2f*(temp-273.15)`；此外 `UpdateParticles` 的引力累加、`DispatchNewtonianGravity` 的交换 | 补上 `GPMP` 这一处 |
+| §2/§3 元素属性反射 | 写“36 项” | `Element::GetProperties()` 共 **38 项**（含 `Color` 别名与 `State` 的 Removed 占位） | 更正为 38（含 1 别名 + 1 占位，有效 36） |
+| 任务书对当前版本的假设 | `Simulate()`、`THREADED`、`SimThread/simThr`、奇偶扫描、`InvertE/InsideE/ClearAir/UpdateAir/UpdateAirTemp`、`ElementData`、`pcolors/ptype`、`AirData`、`gravMass`、`UpdateTick` | 全部**不存在**（见 1.6、2.7、3.8 的对照表与 `rg` 0 命中） | 新增本文作为“现版本符号对照 + 真实结构”依据 |
+| 主报告 §3.4 热传导“守恒” | 未细说 | `TransitionPhase` 的等温化在参与集合内热容加权守恒（`2492-2506`），但 `aheat` 交换忽略空气热容（`2457` 注释）、概率门抽样、`restrict_flt` 钳制使宏观不守恒（4.1） | 补充“统计性热扩散，非严格守恒” |
+
+### 6.6 未验证项与证据边界
+
+- **未运行**：仓库无构建产物，所有性能数字（拷贝量/每帧开销）是**按数组尺寸计算**的 `[推断]`，未实测 fps。
+- **未读全文**：195 个元素文件中的约 180 个只抽查（`FIRE/LAVA/WATR/WTRV/GAS/DUST/SAND/LIFE/SPRK/PHOT/TTAN/RSSS/GPMP/ROCK/NONE`），`try_move` 硬编码反应表逐对概率（`Simulation.cpp:1265-1498`）未逐行转录，只给结构与代表例；`GameSave.cpp` 的 palette/OPS1 重映射只核对了 `O_WL_*` 与 `vorticityCoeff` 两处；`LuaSimulation.cpp` 只核对了常见字段名。
+- **单条 git 提交**：无法验证“为何这样设计”的历史动因（例如 `UpdateParticles(start,end)` 是否为旧线程分片遗迹），凡涉及时序/历史的结论都标 `[推断]`。
+- **平台差异**：MSVC 与 GCC/Clang 的 `-ffast-math`/`/fp:fast` 对 `isnan`、`std::round`、`std::clamp` 的具体代码生成未实测。
+- **主报告内部一致性**：`REPORT.md` 对 `Element::GetProperties` 项数、Boussinesq 上限、`gravIn.mass` 写入点的三处偏差已在 6.5 列出，本文不改主报告，仅在此提示。
+
+---
+
+## 附录 A：本文引用的核心锚点速查
+
+| 主题 | 锚点 |
+|---|---|
+| 主循环/调度 | `src/PowderToySDL.cpp:423-504`；`src/PowderToySDL.cpp:83-86`；`src/FrameSchedule.h:4-34`；`src/FpsLimit.h:33-34` |
+| 模拟 tick | `GameView.cpp:1817-1821`；`GameController.cpp:917-948`；`GameModel.cpp:1696-1739`；`Simulation.cpp:3727-3912`（BeforeSim）、`3914-3926`（AfterSim） |
+| 粒子循环 | `Simulation.cpp:2292-2409`（UpdateParticles）、`2262-2290`（GetNeighbourhood）、`2411-2862`（TransitionPhase）、`2864-3345`（MovementPhase） |
+| 创建/变更/移动 | `Simulation.cpp:1751-1783`（kill）、`1794-1835`（part_change_type）、`1839-1974`（create_part）、`1104-1188`（eval_move）、`1190-1500`（try_move）、`1503-1534`（do_move）、`1536-1563`（move）、`2139-2253`（PlanMove） |
+| 地图重建/GoL | `Simulation.cpp:3347-3421`（RecalcFreeParticles）、`3423-3441`（Flatten）、`3443-3618`（SimulateGoL）、`3620-3682`（CheckStacking）、`3684-3724`（UpdateGravityMask） |
+| 空气 | `Air.h:7-32`；`Air.cpp:8-28`（kernel）、`64-74`（Clear/ClearAirH）、`79-253`（update_airh）、`260-497`（update_air）、`499-514`（Invert）、`516-551`（ApproximateBlockAirMaps）、`553-575`（ctor） |
+| 元素表 | `src/simulation/elements/meson.build:1-215`；`src/meson.build:208-218`；`Element.h:20-85`；`Element.cpp:4-111`；`ElementDefs.h:13-40, 55-90`；`SimulationData.cpp:44-247, 345-396` |
+| 渲染/并发 | `Renderer.cpp:24-48, 50-58, 242-970, 1051-1133, 1135-1388, 1623-1713`；`GameView.cpp:2168-2200, 2735-2837`；`Fft.cpp:107-129, 186-241`；`X86KillDenormals.cpp:5-9`；`PowderToySDL.cpp:107-115, 277` |
+| 编译 | `meson.build:15-16, 147-171, 260-340`；`src/meson.build:16, 147` |
+
+> 本文完。正文约 1.5 万中文字，与 `DEEP_DIVE_physics_air_threads_SUMMARY.md` 配套阅读。

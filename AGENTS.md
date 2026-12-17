@@ -1,6 +1,6 @@
 # AGENTS.md — 子进程/协作者须知（与 CLAUDE.md 同步）
 
-> 本文件面向所有子智能体与未来协作者。主进程总纲见 `CLAUDE.md`；共享上下文见 `synthesis/blueprint/SHARED_CONTEXT.md`；最新用户指示见 `workspace/state/directives.csv`。
+> 本文件面向所有子智能体与未来协作者。主进程总纲见 `CLAUDE.md`；共享上下文见 `synthesis/blueprint/SHARED_CONTEXT.md`；最新用户指示见 `workspace/state/directives.csv`；用户原话全集见 `用户全部指令记录.md`。
 
 ## 0. 开工顺序（必做）
 
