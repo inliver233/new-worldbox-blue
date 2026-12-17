@@ -100,23 +100,28 @@ pub fn read_ron_dir(root: &Path) -> std::io::Result<Vec<(String, String)>> {
 }
 
 fn serde_suggestion(msg: &str) -> Option<String> {
-    if let Some(pos) = msg.find("unknown variant `") {
-        let rest = &msg[pos + "unknown variant `".len()..];
+    let var_marker = ["unknown variant `", "Unexpected variant named `"].iter().find_map(|m| msg.find(m).map(|p| (p, m.len())));
+    if let Some((pos, mlen)) = var_marker {
+        let rest = &msg[pos + mlen..];
         let end = rest.find('`')?;
         let bad = &rest[..end];
         if let Some(exp) = rest.find("expected one of ") {
-            let list: Vec<&str> = rest[exp + "expected one of ".len()..]
+            let tail = &rest[exp + "expected one of ".len()..];
+            // 只取到 " instead" / 换行为止，避免把后续错误文本当候选
+            let tail = tail.split(" instead").next().unwrap_or(tail);
+            let list: Vec<&str> = tail
                 .split(|c| c == '`' || c == ',' || c == '\n' || c == ' ')
                 .filter(|s| !s.is_empty())
                 .collect();
-            if let Some(n) = nearest(bad, list) {
+            if let Some(n) = nearest(bad, list.iter().copied()) {
                 return Some(format!("未识别的枚举变体 `{bad}`，是否想写 `{n}`？"));
             }
-            return Some(format!("未识别的枚举变体 `{bad}`；合法值见 serde 列出的 expected one of 列表"));
+            return Some(format!("未识别的枚举变体 `{bad}`；合法值：{}", list.join("/")));
         }
     }
-    if let Some(pos) = msg.find("unknown field `") {
-        let rest = &msg[pos + "unknown field `".len()..];
+    let field_marker = ["unknown field `", "Unexpected field named `"].iter().find_map(|m| msg.find(m).map(|p| (p, m.len())));
+    if let Some((pos, mlen)) = field_marker {
+        let rest = &msg[pos + mlen..];
         let end = rest.find('`')?;
         let bad = &rest[..end];
         let hint = if bad.ends_with('_') || bad.ends_with('s') {
@@ -125,6 +130,9 @@ fn serde_suggestion(msg: &str) -> Option<String> {
             format!("未知字段 `{bad}`：检查拼写，或该字段属于草案但原型未建模（见 README「未覆盖项」）")
         };
         return Some(hint);
+    }
+    if msg.contains("out of bounds") {
+        return Some("整数字面量超出字段类型范围（如 u16 cooldown ≤ 65535、u32 gestation）；极大值请检查是否写错字段".into());
     }
     if let Some(pos) = msg.find("missing field `") {
         let rest = &msg[pos + "missing field `".len()..];

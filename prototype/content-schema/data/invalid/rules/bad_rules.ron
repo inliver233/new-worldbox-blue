@@ -19,7 +19,7 @@ RuleFile(rules: [
       Log("rule", "badkey"),
       PushIntent("hunt", Other, 100),
     ],
-    priority: 5000, weight: 1.5, cooldown: 70000,
+    priority: 5000, weight: 1.5, cooldown: 61000,
     tags: ["bad"],
     source: Derived(from: "tpl_missing"),
   ),

@@ -17,7 +17,9 @@
       "doc": "12",
       "slug": "determinism-save-replay",
       "agent": "a17128da88f1a17ea",
-      "status": "dispatched"
+      "status": "done",
+      "words": 13836,
+      "finished_at": "2026-12-17T10:57:22.676Z"
     },
     {
       "doc": "13",

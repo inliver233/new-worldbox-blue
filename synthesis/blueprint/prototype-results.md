@@ -76,3 +76,96 @@
 - 分频分组存储在实体移动/增删/槽位填洞时的维护成本（跨桶迁移 vs 周期性重排 vs 稳定 ID 重映射）。
 - 本次测试机有约 50% 背景负载且 run2 出现尖峰：正式基线须在空闲机器上按《13》§12 复测（三次取 P95 中位数、报告波动、标注电源模式）。
 - Bevy 视图层与模拟线程的帧预算、渲染 FPS、存档峰值 RSS——不在本原型范围（由其他原型覆盖）。
+
+## script-bench 脚本 VM 基准（2026-12-17）
+
+- **原型路径**：`prototype/script-bench/`（独立 Cargo 项目；`README.md` 说明运行方式、语义与局限；原始 stdout 见 `prototype/script-bench/results/run{1,2,3}.txt`，汇总 `results/summary.txt`，wasmi 燃料诊断 `results/probe.txt`）。
+- **问题与口径**：为 I-01/I-03 辩论与蓝图 13/23 章提供“可选生物行为脚本层”的真实运行时代价。同一段最小“生物决策”逻辑：输入 8 个只读 i32 事实（饥饿/生命/附近猎物数/附近捕食者数/最近猎物距/最近捕食者距/能量/时段）+ 8 邻域 `(kind, dist)` 数组；含 8 次邻居遍历循环、方向打分与 5 路分支；输出 `(action << 3) | dir`（action 0=吃草/闲逛 1=追猎 2=游荡 3=逃跑；dir 0..7）。全程 i32/i64 整数与定点（4096=1.0，无浮点）。实现：Rhai 脚本（2378 B，`src/logic.rhai`）与手写 WAT（703 B wasm，`src/logic.wat`，同时导出 `nop`/`spin`）；三引擎输出对 Rust 参考实现在 **131,072 条固定种子随机输入上全部逐位一致（mismatches=0）**。每次调用包含把 96 B 事实块写入 guest 内存（wasm）或构造 16 元素 neighbors `Array`（Rhai）的视图编码（实测 6 ns / 122 ns，占比可忽略）。
+- **依赖/构建**：`rhai 1.27.0`（default-features=false，features=`["std"]`，未启 `ahash/runtime-rng`；默认优化级别 Simple）、`wasmi 2.0.6`（default-features=false，features=`["std","stable","validate","wat"]`；`consume_fuel(true)` + `floats(false)`；默认 `CompilationMode::LazyTranslation`）、`wasmtime 51.0.1`（default-features=false，features=`["cranelift","runtime","std"]`；`consume_fuel(true)`）、`wat 1`；Windows 下用 `windows-sys 0.61` 读进程 PrivateUsage。crates.io 经代理下载成功，**未降级**；rustc 1.100.1 (20ddd0171 2026-11-25)，`x86_64-pc-windows-msvc`，`[profile.release] opt-level=3, lto="thin", codegen-units=1`。
+- **构建耗时**：依赖全量编译（stub）**3 分 57 秒**；之后改 WAT/特性触发 LTO 重链接 4 分 39 秒–5 分 09 秒（wasmtime+Cranelift 的链接成本，二进制 16.99 MB）。**wasmtime 51 在 10 分钟内编译成功，未改用 wasmi 替代；两者都测了。**
+- **命令**：`cargo build --release` → `target/release/script-bench.exe [-- --only rhai|wasmi|wasmtime]`（全量约 70–90 s）；`target/release/probe.exe`（wasmi 首调燃料异常诊断，约 1 s）；`python tools/summarize.py`（3 次中位数→`results/summary.txt`）。完整运行 3 次，取 3 次中位数。
+- **硬件**（程序启动时 PowerShell/WMI 读取，三次一致）：CPU = `12th Gen Intel(R) Core(TM) i7-12700H`（14 核 / 20 逻辑线程，24 MiB L3）；RAM 15.8 GiB；OS = `Microsoft Windows 11 Home China 10.0.26100`。下文硬件列简写 `i7-12700H/20T · Win11`。
+- **计时口径**：单次均值 = 批量循环总耗时/次数（n=100/1k/10k/100k，reps=20/10/5/3，取各 rep 均值的中位再跨 3 次运行取中位）；逐次分布（DIST）用 `Instant::now()` 逐次取样 10k 次——本机 `Instant` 粒度实测 100 ns，故 wasmtime 的 median/p95 被量化为 100–200 ns，**以批量均值为准**。wasm 主口径“fuel(reset20k)”= 每次调用 `set_fuel(20_000)` + 写内存 + 调用 + `get_fuel()`（对应“每调用燃料上限”）；“nofuel”为关闭计量的基线；“fuel,fixed”为只设一次燃料。每 tick 批量：N=100/1000/4000 分别跑 1000/300/100 tick，报告每 tick 耗时中位数与 p95/p99。**测试期间机器有其他后台负载**（run3 多数指标比 run1/2 慢 10–40%，如 wasmi N=4000 三次为 1.474/1.460/2.009 ms）；取中位数，波动 >20% 处标 `[波动]`。燃料/操作数只跑在单线程。
+
+### 1. 单次调用延迟（同一 think；3 次运行中位数）
+
+| 实现 | 模式 | 单次均值（n=100 / 1k / 10k / 100k） | 逐次分布 median / p95 / p99（10k 样本，跨 3 次范围） | 备注 | 硬件 |
+|---|---|---|---|---|---|
+| **Rhai 1.27** | think, `max_operations=0` | 15.81 / **16.17** / 17.14 / 18.14 µs | 15.7–16.3 / 16.6–26.4 / 21.0–38.7 µs | 约 21 ns/操作（最大路径 ≈744 ops）；建 Array 0.13 µs 仅占 0.8% | i7-12700H/20T · Win11 |
+| Rhai 1.27 | think, `max_operations=50_000` | 15.96 / 16.37 / 17.46 / 18.32 µs | 16.2–16.9 / 25.5–27.3 / 36.0–50.5 µs | 计数开销 ≤2%，与不限几乎相同 | 同上 |
+| Rhai 1.27 | `nop()` 空函数 | 0.104 / 0.104 / 0.106 / 0.148 µs | 0.1 / 0.2 / 0.2 µs | 纯调用/分派开销 ≈0.1 µs | 同上 |
+| **wasmi 2.0.6** | think, nofuel | 0.384 / 0.400 / 0.384 / 0.448 µs | 0.3–0.5 / 0.4–0.7 / 0.5–1.6 µs `[波动]` | 关闭燃料基线；写 96 B 内存 6 ns | 同上 |
+| wasmi 2.0.6 | think, fuel fixed（一次设 1e9） | 0.402 / 0.420 / 0.451 / 0.464 µs | 0.4–0.5 / 0.6 / 0.6–1.4 µs | 燃料计量开销约 +6–10% | 同上 |
+| wasmi 2.0.6 | think, **fuel reset 20k/次** | 0.431 / **0.418** / 0.481 / 0.457 µs | 0.4–0.6 / 0.4–0.7 / 0.5–1.4 µs | 主口径；`set_fuel`+`get_fuel` 另加约 15–30 ns | 同上 |
+| wasmi 2.0.6 | `nop()` | 0.074 / 0.074 / 0.075 / 0.070 µs | 0.1 / 0.2 / 0.2 µs | 调用+空函数 ≈50–75 ns | 同上 |
+| **wasmtime 51** | think, nofuel | 0.126 / 0.134 / 0.130 / 0.128 µs | 0.1–0.2 / 0.2 / 0.2–0.3 µs | 基线 | 同上 |
+| wasmtime 51 | think, fuel fixed | 0.153 / 0.155 / 0.159 / 0.151 µs | 0.1–0.2 / 0.2 / 0.2–0.3 µs | 燃料开销约 +15–20% | 同上 |
+| wasmtime 51 | think, **fuel reset 20k/次** | 0.150 / **0.149** / 0.114 / 0.123 µs | 0.1–0.2 / 0.2–0.3 / 0.2–0.3 µs | 主口径（逐次计时被 100 ns 粒度量化） | 同上 |
+| wasmtime 51 | `nop()` | 0.014 / 0.014 / 0.014 / 0.023 µs | 0.0 / 0.1 / 0.1 µs | 纯调用 ≈14–22 ns | 同上 |
+
+### 2. 每 tick 批量调用（模拟 N 个实体各调一次 think；3 次运行中位数）
+
+| 实现 | 模式 | N=100（1000 tick） | N=1000（300 tick） | N=4000（100 tick） | 0.4 ms 预算内可服务调用数（按每调用耗时推导） | 硬件 |
+|---|---|---|---|---|---|---|
+| **Rhai** | think(`ops=0`) | **1.66 ms**（4 ms 的 41.5%；p95 2.58） | **16.78 ms**（419%；p95 24.1） | **73.50 ms**（1837%；p95 87.8）`[波动]` | **≈22–24 次/tick**（4 ms 全给脚本也只有 ≈240） | i7-12700H/20T · Win11 |
+| Rhai | think(`ops=50k`) | 1.62 ms（40.4%；p95 2.47） | 17.35 ms（434%；p95 24.4） | 70.21 ms（1755%；p95 97.4）`[波动]` | ≈23–25 次/tick | 同上 |
+| **wasmi** | think(fuel,reset20k) | **0.049 ms**（1.23%；p95 0.066） | **0.445 ms**（11.1%；p95 0.57） | **1.474 ms**（36.9%；p95 2.35）`[波动: 1.46–2.01]` | **≈810–1,080 次/tick（保守 ~800）** | 同上 |
+| wasmi | think(nofuel) | 0.045 ms（1.11%） | 0.442 ms（11.1%） | 1.785 ms（44.6%）`[波动]` | —（基线） | 同上 |
+| **wasmtime** | think(fuel,reset20k) | **0.0118 ms**（0.29%；p95 0.017） | **0.123 ms**（3.08%；p95 0.16） | **0.573 ms**（14.3%；p95 0.64）`[波动: 0.45–0.64]` | **≈2,800–3,400 次/tick** | 同上 |
+| wasmtime | think(nofuel) | 0.0106 ms（0.27%） | 0.107 ms（2.66%） | 0.575 ms（14.4%） | —（基线） | 同上 |
+
+> 场景换算（按主口径每调用耗时）：① 默认档·点缀 40 个脚本实体、`think_rate=5` 错峰 → 8 次/tick：Rhai **0.13 ms**（4 ms 的 3.3%）、wasmi 3.6 µs、wasmtime 1.0 µs；② 默认档·较多 200 实体、`think_rate=10` → 20 次/tick：Rhai **0.33 ms**（8.3%，已占 0.4 ms 子预算 83%）、wasmi 8.9 µs、wasmtime 2.5 µs；③ 大档 800 实体、`think_rate=10` → 80 次/tick：Rhai **1.33 ms**（8 ms 的 16.6%，超 0.4 ms 子预算 3.3×）、wasmi 36 µs、wasmtime 9.8 µs；④ 竞技场（每 tick 全员）：1000 单位 → Rhai 16.8 ms（不可接受）、wasmi 0.445 ms（4 ms 的 11%）、wasmtime 0.123 ms（3.1%）；4000 单位 → Rhai 73.5 ms、wasmi 1.47 ms（36.9%）、wasmtime 0.57 ms（14.3%）。
+
+### 3. 加载 / 实例化 / 内存（3 次运行中位数或范围）
+
+| 项目 | 实现 | 次数 | 实测 | 备注 | 硬件 |
+|---|---|---|---|---|---|
+| Engine 创建 | Rhai | 20 次 | 179.5 µs（178.6–205.9） | Engine 不可变、可共享 | i7-12700H/20T · Win11 |
+| 源码编译→AST | Rhai | 20 次 | 73.9 µs（72.4–74.2） | 2378 B 脚本；AST 可复用 | 同上 |
+| 每实例状态容器创建 | Rhai | 10,000 次 | 200 ns/个 | `Scope::new()` + 4 个 i64 变量；跨刻变量读写实测持久且两 Scope 互不干扰（PASS） | 同上 |
+| 每实例状态内存 | Rhai | 10k 常驻 | **≈0.5 KiB/实例**（512/522/512 B，PrivateUsage 增量） | 4 个 i64 变量的 Scope（含分配器开销） | 同上 |
+| Engine 创建 | wasmi | 10 次 | 0.1 µs | 纯解释器 | 同上 |
+| Module 编译 | wasmi | 10 次 | 6.75 µs（6.25–11.85）；首次 177.9 µs（106–207） | 默认 LazyTranslation；`Eager` 实测 45–57 µs（probe） | 同上 |
+| Store+Instance 创建 | wasmi | 1000 次 | **32.4 µs/个**（30.3–44.0；p95 46.6–75.0） | 含 1 页线性内存 | 同上 |
+| 每实例内存 | wasmi | 1000 常驻 | **69.6 KiB/实例**（69,587–69,657 B） | 1 页 = 64 KiB 下限 + ≈5.5 KiB 开销 | 同上 |
+| Engine 创建 | wasmtime | 5 次 | 4.30 µs（2.8–4.4） | — | 同上 |
+| Module 编译（Cranelift，单线程） | wasmtime | 5 次 | **2.58 ms**（2.55–2.72）；首次 4.42 ms（3.52–5.94） | 703 B wasm；应在加载期一次性编译 | 同上 |
+| Store+Instance 创建 | wasmtime | 500 次 | **10.3 µs/个**（8.1–10.3；p95 18.9–25.7） | 含 1 页线性内存 | 同上 |
+| 每实例内存 | wasmtime | 500 常驻 | **79.2 KiB/实例**（78,930–79,380 B） | 1 页 64 KiB + ≈15 KiB 开销 | 同上 |
+
+### 4. 限额机制验证（确定性中止与耗时）
+
+| 实现 | 限额 | 正常 think 消耗 | 超限行为（`spin` 忙循环） | 10k/50k 上限下 think | 备注 |
+|---|---|---|---|---|---|
+| **Rhai** | `set_max_operations(N)` | 最大路径 **≈744 ops**（前 8192 输入二分得 743；全量 131072 中 743 时 1 条失败、742 时 2 条失败） | 10k：`ErrorTooManyOperations`，median **212.6 µs**（211–323）；50k：同错误，median **1077 µs**（1059–1484）；20/20 次均中止 | 10k：0/131072 错；50k：0/131072 错；耗时与不限差 ≤2% | 约 **21–22 ns/操作**；操作数可同时约束确定性与最坏耗时（10k ops≈0.22 ms）。外部 host 函数按 1 op 计，需另设调用配额 |
+| **wasmi** | `consume_fuel` + `Store::set_fuel(N)` | 稳态 **745–883 fuel**（前 4096 直方图 747–882；全量 min 745、avg 822.7，不含首调）；**每个 Engine 首次成功调用额外 +2905 fuel**（本 703 B 模块） | 10k：`OutOfFuel` trap 20/20，median **4.6 µs**（3.9–5.2）；50k：20/20，median **23.7 µs**（19.1–26.6） | 10k：0/131072 错；50k：0/131072 错 | **坑**：默认 `LazyTranslation` 把函数首次翻译计入燃料（+2905）。若预算 1000（稳态只需 794），首调及后续持续 `ResumableOutOfFuel{required_fuel:2905}` 直到给足燃料；改为 `CompilationMode::Eager`（加载 45–57 µs）后首调=稳态=794，跨实例/跨进程逐输入燃料一致 |
+| **wasmtime** | `consume_fuel` + `Store::set_fuel(N)` | **658–784 fuel**（avg 722.8，全量 131072；首调无异常） | 10k：`Trap::OutOfFuel` 20/20，median **3.3 µs**（1.3–3.4）；50k：20/20，median **11.1 µs**（3.2–11.1） | 10k：0/131072 错；50k：0/131072 错 | 两次独立 Store 复跑：输出与燃料逐输入一致（前 4096 条，`rerun_state_mismatches=0`） |
+
+> 注：wasmi 与 wasmtime 的 fuel 单价不同（每指令/每基本块计价策略不同），**两套 fuel 数值不可直接比较**；同一运行时升级版本后 fuel 单价也可能变化，须记录运行时版本与配置。
+
+### 5. 确定性结论
+
+1. **整数/定点可逐位一致**：3 引擎 × 131,072 输入对 Rust 参考实现 0 不一致；Rhai 跨刻状态测试 PASS（Scope 变量持久且按实例隔离）。本逻辑无浮点、无哈希遍历（neighbors 用下标循环）；只用 `% 13`、`% 8` 等非负取余，无舍入歧义。
+2. **Rhai**：整数溢出默认报错而非回绕（依据 Rhai 文档，本原型未触发 `[待验证]`）；`Map` 默认为 `BTreeMap`（未启 `hash-collections` 特性），键序确定；默认特性含 `ahash/runtime-rng`，本构建显式关闭；建议再关 `time`（`no_time`）并约定禁用浮点（`no_float` 特性或 API 只暴露整数/定点）。
+3. **wasmi**：`floats(false)` 可强制禁浮点；纯解释器，确定性中止；**必须处理首调惰性翻译燃料**（Eager 或预热一次），否则“同输入同燃料”在首个调用上不成立且紧预算会误杀。另有 `deterministic` 特性可选。
+4. **wasmtime**：整数模块下 fuel 与输出跨实例/进程一致；JIT 跨平台/跨 CPU 逐位一致本原型未测 `[待验证]`（若用浮点需 `cranelift_nan_canonicalization(true)`，本原型无浮点）。
+5. **预算数值应视为运行时元数据**：脚本存档/回放需记录 runtime 名+版本+配置（wasmi 的 `compilation_mode`/`floats`/fuel 默认单价等）；换运行时版本后 fuel/ops 上限不得静默沿用。
+
+### 对蓝图性能预算的结论（I-01 / I-03 辩论与 13/23 章）
+
+1. **0.4 ms 子预算（整步 4 ms 的 10%）的容量**：Rhai 每调用 ≈16–18 µs（≈21 ns/op），0.4 ms 只能服务 **≈22–25 次调用/tick**；wasmi 每调用 ≈0.37–0.49 µs，可服务 **≈810–1,080 次**（保守 ~800）；wasmtime 每调用 ≈0.12–0.14 µs，可服务 **≈2,800–3,400 次**。若按 4 ms 整步全给脚本（不可取，仅作上限）：Rhai ≈240、wasmi ≈9,000、wasmtime ≈28,000–34,000 次/tick。
+2. **Rhai 的定位**：仅适合“点缀档”（如 40 个英雄/神话/领袖，`think_rate=5` 错峰 → 8 次/tick → 0.13 ms，占 4 ms 的 3.3%）；200 实体 `think_rate=10`（20 次/tick）已到 0.33 ms，占满 0.4 ms 子预算的 83%；大档 800 实体（80 次/tick）需 1.33 ms，超子预算 3.3×。**不适合**每 tick 全员调用的竞技场（1000 单位 = 16.8 ms/tick）或 200+ 实体高频脚本。若选 Rhai，必须靠 `think_rate` 错峰 + 单实体/全局操作数双上限硬约束，并在《13》中把 Rhai 的 `think` 预算写成“每调用 ≤1–2k ops ≈ 20–40 µs”。
+3. **wasm 的定位**：若脚本要覆盖较多实体/竞技场，wasm 路线明显更合适。wasmi（0.42 µs/调用，纯 Rust 无 C 依赖、可 `floats(false)`、确定性解释器）可覆盖默认档 200 实体（8.9 µs/tick）、大档 800 实体（36 µs/tick）与竞技场 100–1000 单位（0.04–0.44 ms/tick）；wasmtime（0.13 µs/调用，JIT）速度约 3×，4000 次/tick 仅 0.57 ms（4 ms 的 14%），但首次模块编译 2.6–4.4 ms、二进制与链接成本大（冷构建 ~4 分钟、二进制 17 MB）。**推荐**：wasmi 作确定性默认后端、wasmtime 作可选加速后端（或仅在竞技场/离线模式启用）；两者共享同一 WASM ABI，按 C-04 不在默认主循环热路径调用。
+4. **每实体状态与内存**：wasm 实例最小 1 页 64 KiB 内存（wasmi 69.6 KiB、wasmtime 79.2 KiB/实例）→ **每实体一个实例不可行**（4000 实体 ≈272/309 MiB）；可行方案是“每 worker/分区 1 个 Store+Instance + 每实体固定状态区（本逻辑 ≤64 B，4000 实体 = 256 KiB）按偏移传入”，或只为少量英雄/神话实体各建实例（40–200 个 = 2.8–15.8 MiB，可接受）。wasmi 实例创建 32 µs、wasmtime 10 µs，**不可在 tick 热路径新建**，须加载期/池化。Rhai 的每实例 `Scope` 仅 ≈0.5 KiB、创建 200 ns，4000 实例 ≈2 MiB，可行但受解释速度限制。
+5. **限额机制可用，但要注意边界**：Rhai `max_operations` 10k/50k 对正常 think 零影响，忙循环在 0.21/1.08 ms 内确定性中止；wasmi/wasmtime fuel 10k/50k 忙循环在 3.9–26.6 µs 内 `OutOfFuel` 中止，think 在 10k 上限内全部通过；**wasmi 默认惰性翻译的首调附加燃料 2905 是必须写进实现的坑**（Eager 或预热）。燃料/操作数是“每调用”上限，每 tick 全局预算仍需宿主按实体稳定 ID 累加 used 并提前截断回退（确定性）。
+6. **确定性与数值**：脚本 API 只暴露整数/定点（与《05》Q12、`exploration.md` §3.4 一致）；避免浮点、墙钟、未受控随机与哈希遍历。Rhai/AOT/JIT 的跨平台逐位一致仍需按《12》回放用例验证（本轮只验证单机同进程/跨进程一致）。
+7. **构建/集成成本**：wasmtime 使冷构建 ~4 分钟、每次改动 LTO 链接 4.5–5 分钟、二进制 17 MB；若落地 `wb_script` 应把 wasmtime 设为可选 feature，wasmi/Rhai 默认；`Engine`/`Module` 加载期一次性编译（wasmtime 2.6–4.4 ms、wasmi 0.007–0.18 ms、Rhai 0.074 ms），AST/Module 跨实例共享。
+
+### [待验证]
+
+- 真实 `WorldView`（10–100 个可见实体、感知过滤、格摘要）的构造/编码成本；WASM 导入 host 函数（`rng`/`log`/`emit_intent`）每次跨界调用成本（本轮只测纯计算导出函数）。
+- 多线程分区（每分区独立 Store/实例）+ 固定归约顺序下的 `world_hash` 一致性与扩展比；`intent_reverse_invariant` 带脚本用例。
+- wasmi `deterministic` 特性与 `Eager` 模式下的完整回放一致性；wasmtime JIT 跨 CPU/跨平台（AVX2 有无）逐位一致与 `cranelift_nan_canonicalization` 的必要性。
+- Rhai 的多脚本/多 `Dynamic` 类型（字符串/Map）路径、`on_progress` 全局预算中止（而非 `max_operations`）、`no_float`/`only_i64` 裁剪后的性能差异。
+- 更复杂脚本（200–1000 ops 的状态机/记忆逻辑）下三者的成本曲线与每脚本状态序列化（存档/`world_hash`）耗时；空闲机器上按《13》§12 复测（本轮有后台负载，部分指标波动 20–40%）。
+- Luau/Lua 5.4（`mlua`）、LuaJIT、QuickJS 等未测（见 `prototype/script-bench/README.md` 局限）。

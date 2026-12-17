@@ -362,10 +362,10 @@ pub fn eval_cond(c: &Condition, q: &QueryCtx, reg: &RegIdx) -> bool {
     }
 }
 
-/// PackSize 的阈值按“个体数”解释：Cmp 里的 Q12 值 × 100 取整（Ge(2) = 至少 2 只）。
+/// PackSize 的阈值按“个体数”解释：Cmp 里的 Q12 值 ÷ 4096（Ge(2) = 至少 2 只）。
 #[inline]
 fn pack_cmp(cmp: &Cmp, pack: u16) -> bool {
-    let threshold = (cmp.value().0 as i64 * 100) / 4096;
+    let threshold = (cmp.value().0 as i64) / 4096;
     match cmp {
         Cmp::Lt(_) => (pack as i64) < threshold,
         Cmp::Le(_) => (pack as i64) <= threshold,

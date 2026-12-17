@@ -1,0 +1,13 @@
+[package]
+name = "mini-sim-demo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》最小可运行集成模拟原型：16B 热层 + 64x64 分块活跃集 + 8 阶段 tick + 数据驱动生物/人类规则 + 确定性 RNG/哈希"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

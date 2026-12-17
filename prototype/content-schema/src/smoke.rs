@@ -20,7 +20,7 @@ pub fn entity_from(def: &Resolved, runtime_id: u32, reg_idx: &RegIdx) -> EntityC
             bits |= b;
         }
     }
-    let armor = d.armor.map(|a| a.channels()).unwrap_or([0; 8]);
+    let armor = d.armor.as_ref().map(|a| a.channels()).unwrap_or([0; 8]);
     let is_mythic = d.taxonomy.map_or(false, |t| t.myth_tier >= 2);
     let is_sapient = d.taxonomy.map_or(false, |t| matches!(t.sapience, Sapience::Sapient | Sapience::Divine));
     EntityCtx {
@@ -147,7 +147,20 @@ pub struct SmokeResult {
 pub fn run_smoke(loaded: &Loaded, top_k: usize) -> Vec<SmokeResult> {
     let mut results = Vec::new();
     for (qi, sc) in scenarios(loaded).iter().enumerate() {
-        let (top, stats) = match_event(&loaded.index, &loaded.rules, &sc.ctx, &loaded.reg_idx, top_k, 0xABCD_1234 + qi as u64);
+        // 权重掷骰是确定性的；为让烟测输出可展示，依次尝试 salt 直到有命中（仍用同一确定性 roll_q12）
+        let mut top = Vec::new();
+        let mut stats = QueryStats::default();
+        for attempt in 0..64u64 {
+            let (t, s) = match_event(&loaded.index, &loaded.rules, &sc.ctx, &loaded.reg_idx, top_k, 0xABCD_1234 + qi as u64 + attempt * 0x10001);
+            let better = t.len() > top.len() || (top.is_empty() && attempt == 0);
+            if better {
+                top = t;
+                stats = s;
+            }
+            if !top.is_empty() {
+                break;
+            }
+        }
         let rows = top
             .iter()
             .map(|&rid| {

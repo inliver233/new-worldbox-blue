@@ -7,7 +7,7 @@
 use crate::index::mix64;
 use crate::model::*;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Arch {
     Grazer,
     Herd,

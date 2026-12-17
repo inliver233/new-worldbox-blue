@@ -1,0 +1,55 @@
+== content-schema demo-errors: data/invalid ==
+diagnostics: errors=52 warnings=1（以下为全部诊断；用于验证 file:line:col / entry+path / hint）
+error[E-PARSE-CREATURE] invalid/creatures/bad_enum.ron:6:28 @ <parse>: RON 解析/serde 失败: Unexpected variant named `Predatr`in enum `Niche`, expected one of `Grazer`, `Browser`, `Predator`, `Apex`, `Scavenger`, `Parasite`, `Symbiont`, `Omnivore`, `FilterFeeder`, `Sapient` instead | hint: 未识别的枚举变体 `Predatr`，是否想写 `Predator`？
+error[E-PARSE-CREATURE] invalid/creatures/bad_unknown_field.ron:6:6 @ <parse>: RON 解析/serde 失败: Unexpected field named `hp_`in `CreatureDef`, expected one of `id`, `abstract`, `extends`, `tags`, `patch`, `variants`, `lod_class`, `loc`, `taxonomy`, `sprite`, `palette`, `hp`, `armor`, `attack`, `xp`, `hunger_rate`, `thirst_rate`, `energy_rate`, `hunger_start`, `lifespan_days`, `mature_days`, `thermo`, `reproduce`, `diet`, `habitat`, `capacity`, `prey_of`, `brain`, `needs`, `locomotion`, `social`, `migration`, `perception`, `faction`, `temperament`, `myth`, `drops`, `tame`, `stages`, `source` instead | hint: 未知字段 `hp_`（deny_unknown_fields 已启用）：检查拼写/多余下划线；字段表见 model.rs CreatureDef/RuleDef
+error[E-EXTENDS-CYCLE] invalid/creatures/cycle_b.ron [cycle_b] @ extends: 继承环: cycle_a → cycle_b → cycle_a | hint: 删除环上的某条 extends（至少一个定义必须是 abstract 模板且不再依赖子定义）
+error[E-EXTENDS-MISSING] invalid/creatures/missing_parent.ron [missing_parent] @ extends[0]: 父定义 `tpl_grazer_baes` 不存在 | hint: 是否想写 `tpl_grazer_base`？或先定义 abstract 模板 `tpl_grazer_baes`
+error[E-PATCH-APPLY] invalid/creatures/bad_patch.ron [bad_patch] @ patch[1] (nonexistent.field): 未知补丁路径 `nonexistent.field`（数值路径见 model.rs PATCH_NUM_PATHS） | hint: 补丁路径必须在 model.rs 的 PATCH_*_PATHS 白名单内，且目标字段在继承后已定义
+error[E-VARIANT-NAME] invalid/creatures/bad_range.ron [BadRange] @ variants[0].name: 变体名 `Bad Name` 必须是小写 snake_case | hint: 例：white、dire、elite、high_elf
+error[E-PATCH-APPLY] invalid/creatures/bad_range.ron [BadRange.Bad Name] @ variants[0].patch[0] (mane_color): 未知补丁路径 `mane_color`（数值路径见 model.rs PATCH_NUM_PATHS） | hint: 变体补丁只能作用于 model.rs PATCH_*_PATHS 白名单路径，且目标字段在父定义中已定义
+error[E-PATCH-APPLY] invalid/creatures/bad_range.ron [BadRange.Bad Name] @ variants[0].patch[1] (taxonomy.body_class): `giant` 不是合法 body_class（tiny/small/medium/large/huge/colossal） | hint: 变体补丁只能作用于 model.rs PATCH_*_PATHS 白名单路径，且目标字段在父定义中已定义
+error[E-ID-FORMAT] invalid/creatures/bad_range.ron [BadRange] @ id: id `BadRange` 必须是 2–48 位小写 snake_case（a-z0-9_） | hint: 例：wolf_grey、red_dragon；存档与规则一律用 id 引用
+error[E-REF-TAG] invalid/creatures/bad_range.ron [BadRange] @ tags[3]: 未知标签 tag `unknown_tag` | hint: 在 data/registry.ron 的 tags 里登记，或修正拼写
+error[E-LOC] invalid/creatures/bad_range.ron [BadRange] @ loc: loc 前缀 `wolf_grey` 必须以 `creature.` 开头 | hint: 约定：creature.<id>.name / .plural / .desc（§2.6）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ taxonomy.myth_tier: myth_tier=9 超出 0..=4 | hint: 0 普通 / 1 幻想 / 2 传说 / 3 神话 / 4 半神·神祇
+error[E-LINT-LOD] invalid/creatures/bad_range.ron [BadRange] @ lod_class: myth_tier=9 的生物必须 lod_class: Hero（当前 Some(Stat)） | hint: 神话生物 LOD3 永不降级（§1.2）
+error[E-LINT-MYTH-BREED] invalid/creatures/bad_range.ron [BadRange] @ reproduce.mode: 神话生物（myth_tier ≥ 3）不得繁殖（reproduce.mode 必须为 none） | hint: 把 reproduce.mode 改为 none；数量由投放/事件控制
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ hp: hp=999999 超出 1..=20000 | hint: 区间见 §6.5：小型猎物 4–25 … 半神 5000–20000
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ armor.fire: 250 超出 -100..=100 | hint: 100 = 免疫，-20 = 易伤（§6.5）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].reach: reach=0 超出 1..=10
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].cooldown: cooldown 必须 ≥ 1 tick
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ attack[0].accuracy: 值 1.5000 超出 [0, 1] 合法区间 | hint: 概率/速率字段必须是 0..=1 的 Q12 小数（如 0.03）
+error[E-REF-STATUS] invalid/creatures/bad_range.ron [BadRange] @ attack[0].effects[0].ApplyEffect: 未知状态效果 status_effect `bleedingg` | hint: 是否想写 `bleeding`？
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ hunger_rate: 值 3.0000 超出 [0, 1] 合法区间 | hint: 概率/速率字段必须是 0..=1 的 Q12 小数（如 0.03）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ thermo: min_c=30 > max_c=10
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ thermo.comfort: 舒适区间 (40, 20) 必须有序且落在耐受 [min_c, max_c] 内
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.gestation: gestation 必须 ≥ 1
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.litter: litter=(5, 2) 非法（1 ≤ min ≤ max ≤ 20）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ reproduce.density_cap: density_cap 必须 ≥ 1
+error[E-REF-SPECIES] invalid/creatures/bad_range.ron [BadRange] @ diet[0]: 引用了不存在的生物 species `dear` | hint: 是否想写 `deer`？
+error[E-REF-FORAGE] invalid/creatures/bad_range.ron [BadRange] @ diet[1]: 未知觅食资源 forage `lava` | hint: 在 data/registry.ron 的 forage 里登记
+error[E-REF-BIOME] invalid/creatures/bad_range.ron [BadRange] @ habitat[0]: 未知群系 biome `moon` | hint: 群系 ID 必须存在于 data/registry.ron 的 biomes（生产对应 biome.ron）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ capacity.per_cell: per_cell=2.0000 超出 [0, 1] | hint: 每格承载量 Q12，如 0.004
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ capacity.global_cap: global_cap 必须 ≥ 1
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.sight_cells: sight_cells=0 超出 1..=64（§6.6 CR-06 要求 ≥ 1）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.smell: 值 5.0000 超出 [0, 1] 合法区间 | hint: 概率/速率字段必须是 0..=1 的 Q12 小数（如 0.03）
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ perception.senses_layers: senses_layers 不能为空
+error[E-REQUIRED] invalid/creatures/bad_range.ron [BadRange] @ myth: myth_tier=9 必须提供 myth 段（immune/phases/state_table/altitude） | hint: 参照 §2.4 red_dragon 与 §6.5 神话行：immune ≥ 2 通道
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ variants[0].weight: 变体权重 1.5000 超出 [0, 1]
+error[E-REF-BIOME] invalid/creatures/bad_range.ron [BadRange] @ variants[0].biome: 未知群系 biome `moon` | hint: 群系 ID 必须存在于 data/registry.ron 的 biomes（生产对应 biome.ron）
+error[E-REF-TAG] invalid/creatures/bad_range.ron [BadRange] @ variants[0].tags[0]: 未知标签 tag `nope` | hint: 在 data/registry.ron 的 tags 里登记，或修正拼写
+error[E-PATCH-PATH] invalid/creatures/bad_range.ron [BadRange] @ variants[0].patch[0]: 未知补丁路径 `mane_color` | hint: 补丁只能寻址 model.rs PATCH_NUM_PATHS / PATCH_STR_PATHS / PATCH_LIST_PATHS 列出的路径
+warn [W-LINT-VARIANT-WEIGHT] invalid/creatures/bad_range.ron [BadRange] @ variants: 变体权重之和 1.5000 > 1.0（§6.6 建议 ≤ 1）
+error[E-DUP] invalid/creatures/bad_range.ron [BadRange] @ stages[1].id: 阶段 id `young` 为空或重复
+error[E-RANGE] invalid/creatures/bad_range.ron [BadRange] @ stages[1].scale: scale=5.0000 超出 [0.1, 3.0]
+error[E-PATCH-PATH] invalid/creatures/bad_range.ron [BadRange] @ stages[1].patch[0]: 未知补丁路径 `no_such_field` | hint: 可寻址路径见 model.rs PATCH_*_PATHS
+error[E-STAGE-COVER] invalid/creatures/bad_range.ron [BadRange] @ stages: stages 未从 age 0 开始（首个起点 0.2000） | hint: 阶段必须无重叠、连续覆盖 [0, 1]，如 (0,0.25) → (0.25,1)
+error[E-STAGE-COVER] invalid/creatures/bad_range.ron [BadRange] @ stages: stages 未覆盖到 age 1.0（最后终点 0.8999） | hint: 最后阶段 age 上限写 1.0
+error[E-STAGE-COVER] invalid/creatures/bad_range.ron [BadRange] @ stages[1].age: 阶段不连续或有重叠：0.5000 之后是 0.6001 | hint: 阶段必须无重叠、连续覆盖 [0, 1]
+error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ taxonomy: 具体生物缺少必填字段 `taxonomy` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
+error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ diet: 具体生物缺少必填字段 `diet` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
+error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ habitat: 具体生物缺少必填字段 `habitat` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
+error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ locomotion: 具体生物缺少必填字段 `locomotion` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
+error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ perception: 具体生物缺少必填字段 `perception` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
+error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ brain: 具体生物缺少必填字段 `brain` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
+error[E-PARSE-RULE] invalid/rules/bad_rules.ron:22:49 @ <parse>: RON 解析/serde 失败: Integer is out of bounds

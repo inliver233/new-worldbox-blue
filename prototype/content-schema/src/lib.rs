@@ -3,7 +3,7 @@
 pub mod alloc;
 pub mod bench;
 pub mod demo;
-pub mod gen;
+pub mod generator;
 pub mod index;
 pub mod loader;
 pub mod model;

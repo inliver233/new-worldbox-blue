@@ -1,0 +1,158 @@
+== CALL mean_ns per run -> median of 3 runs ==
+rhai     nop                    n=   100      104.0     103.0     144.5  med=    104.0
+rhai     nop                    n=  1000      104.2     103.0     175.3  med=    104.2
+rhai     nop                    n= 10000      103.5     105.9     154.0  med=    105.9
+rhai     nop                    n=100000      109.4     149.1     148.4  med=    148.4
+rhai     think(ops=0)           n=   100    15781.0   15814.0   15891.5  med=  15814.0
+rhai     think(ops=0)           n=  1000    16166.0   15869.2   16210.0  med=  16166.0
+rhai     think(ops=0)           n= 10000    18810.2   17140.0   16413.6  med=  17140.0
+rhai     think(ops=0)           n=100000    17070.0   18135.3   21163.4  med=  18135.3
+rhai     think(ops=50000)       n=   100    15962.5   22360.0   15899.5  med=  15962.5
+rhai     think(ops=50000)       n=  1000    15398.6   17894.2   16371.3  med=  16371.3
+rhai     think(ops=50000)       n= 10000    15208.0   17500.2   17456.5  med=  17456.5
+rhai     think(ops=50000)       n=100000    16252.1   18315.7   19125.6  med=  18315.7
+wasmi    nop(nofuel)            n=   100       50.0      76.0      74.0  med=     74.0
+wasmi    nop(nofuel)            n=  1000       50.0      74.2      74.2  med=     74.2
+wasmi    nop(nofuel)            n= 10000       52.3      77.8      75.3  med=     75.3
+wasmi    nop(nofuel)            n=100000       68.4      69.7      72.5  med=     69.7
+wasmi    think(fuel,fixed)      n=   100      402.0     339.0     499.5  med=    402.0
+wasmi    think(fuel,fixed)      n=  1000      419.5     352.5     506.9  med=    419.5
+wasmi    think(fuel,fixed)      n= 10000      451.4     369.6     512.3  med=    451.4
+wasmi    think(fuel,fixed)      n=100000      463.7     433.8     542.5  med=    463.7
+wasmi    think(fuel,reset20k)   n=   100      431.0     391.0     499.5  med=    431.0
+wasmi    think(fuel,reset20k)   n=  1000      417.8     365.2     493.9  med=    417.8
+wasmi    think(fuel,reset20k)   n= 10000      480.8     389.1     508.3  med=    480.8
+wasmi    think(fuel,reset20k)   n=100000      409.1     456.8     523.6  med=    456.8
+wasmi    think(nofuel)          n=   100      384.0     329.5     466.0  med=    384.0
+wasmi    think(nofuel)          n=  1000      400.0     338.1     475.0  med=    400.0
+wasmi    think(nofuel)          n= 10000      383.8     334.9     479.2  med=    383.8
+wasmi    think(nofuel)          n=100000      448.0     333.0     492.2  med=    448.0
+wasmtime nop(nofuel)            n=   100       14.0      14.0      23.0  med=     14.0
+wasmtime nop(nofuel)            n=  1000       13.8      13.3      22.1  med=     13.8
+wasmtime nop(nofuel)            n= 10000       13.7      13.2      22.4  med=     13.7
+wasmtime nop(nofuel)            n=100000       13.9      22.6      22.5  med=     22.5
+wasmtime think(fuel,fixed)      n=   100      175.5     115.0     153.0  med=    153.0
+wasmtime think(fuel,fixed)      n=  1000      162.9     111.2     154.6  med=    154.6
+wasmtime think(fuel,fixed)      n= 10000      159.1     172.9     150.3  med=    159.1
+wasmtime think(fuel,fixed)      n=100000      123.1     150.9     155.4  med=    150.9
+wasmtime think(fuel,reset20k)   n=   100      113.0     151.0     150.0  med=    150.0
+wasmtime think(fuel,reset20k)   n=  1000      110.0     149.3     148.8  med=    148.8
+wasmtime think(fuel,reset20k)   n= 10000      112.2     113.9     154.0  med=    113.9
+wasmtime think(fuel,reset20k)   n=100000      114.7     123.4     166.5  med=    123.4
+wasmtime think(nofuel)          n=   100      125.5     109.0     158.5  med=    125.5
+wasmtime think(nofuel)          n=  1000      133.9     106.7     151.5  med=    133.9
+wasmtime think(nofuel)          n= 10000      130.1     109.0     145.1  med=    130.1
+wasmtime think(nofuel)          n=100000      127.8     108.8     149.4  med=    127.8
+
+== DIST (min, median, p95, p99, max) ns; per run ==
+rhai     nop                    (100, 100, 200, 200, 17100) | (100, 200, 200, 300, 11100) | (100, 100, 200, 200, 5600)
+rhai     think(ops=0)           (12600, 14600, 16200, 21000, 237600) | (14600, 16300, 26400, 38700, 205400) | (14500, 15700, 16600, 26000, 108600)
+rhai     think(ops=50000)       (14600, 16900, 26500, 43400, 382900) | (14600, 16200, 27300, 50500, 741200) | (14600, 16200, 25500, 36000, 968000)
+wasmi    nop(nofuel)            (0, 100, 200, 200, 17000) | (0, 100, 200, 200, 14500) | (100, 100, 200, 200, 28400)
+wasmi    think(fuel,fixed)      (300, 400, 600, 1200, 58200) | (300, 500, 600, 1400, 60500) | (400, 500, 600, 600, 9800)
+wasmi    think(fuel,reset20k)   (300, 400, 400, 500, 6600) | (300, 400, 700, 1400, 24500) | (400, 600, 700, 700, 9400)
+wasmi    think(nofuel)          (300, 500, 700, 900, 290200) | (200, 300, 400, 500, 28300) | (400, 500, 600, 1600, 75000)
+wasmtime nop(nofuel)            (0, 0, 100, 100, 1000) | (0, 100, 100, 100, 200) | (0, 100, 100, 100, 200)
+wasmtime think(fuel,fixed)      (0, 100, 200, 200, 13700) | (0, 200, 200, 300, 38100) | (100, 200, 200, 300, 13900)
+wasmtime think(fuel,reset20k)   (0, 100, 200, 200, 4900) | (0, 200, 200, 300, 16900) | (100, 200, 300, 300, 7900)
+wasmtime think(nofuel)          (0, 200, 200, 300, 5800) | (0, 100, 200, 200, 4700) | (100, 200, 200, 200, 13500)
+
+== BATCH: per-tick ms (median / p95 / p99), median of 3 runs ==
+rhai     think(ops=0)           N= 100 per-run=[1.5649, 1.6589, 2.0718] med=1.6589 p95=2.5837 p99=2.8957 pct_of_4ms=41.47%
+rhai     think(ops=0)           N=1000 per-run=[16.7794, 16.2875, 19.6621] med=16.7794 p95=24.1077 p99=24.9023 pct_of_4ms=419.48%
+rhai     think(ops=0)           N=4000 per-run=[75.6093, 64.8969, 73.495] med=73.4950 p95=87.8194 p99=93.9105 pct_of_4ms=1837.38%
+rhai     think(ops=50000)       N= 100 per-run=[1.5925, 1.6153, 2.0221] med=1.6153 p95=2.4711 p99=2.7393 pct_of_4ms=40.38%
+rhai     think(ops=50000)       N=1000 per-run=[16.3305, 17.3514, 26.2579] med=17.3514 p95=24.4353 p99=25.4133 pct_of_4ms=433.79%
+rhai     think(ops=50000)       N=4000 per-run=[70.2101, 67.3165, 108.3421] med=70.2101 p95=97.4133 p99=100.6012 pct_of_4ms=1755.25%
+wasmi    think(fuel,reset20k)   N= 100 per-run=[0.0351, 0.0492, 0.0566] med=0.0492 p95=0.0663 p99=0.0882 pct_of_4ms=1.23%
+wasmi    think(fuel,reset20k)   N=1000 per-run=[0.3563, 0.445, 0.4951] med=0.4450 p95=0.5699 p99=0.6602 pct_of_4ms=11.12%
+wasmi    think(fuel,reset20k)   N=4000 per-run=[1.4742, 1.4598, 2.0093] med=1.4742 p95=2.3455 p99=2.6303 pct_of_4ms=36.85%
+wasmi    think(nofuel)          N= 100 per-run=[0.0325, 0.0446, 0.0493] med=0.0446 p95=0.0536 p99=0.0664 pct_of_4ms=1.11%
+wasmi    think(nofuel)          N=1000 per-run=[0.3238, 0.4423, 0.4617] med=0.4423 p95=0.5113 p99=0.6866 pct_of_4ms=11.06%
+wasmi    think(nofuel)          N=4000 per-run=[1.7851, 1.4855, 1.8982] med=1.7851 p95=1.9665 p99=2.1235 pct_of_4ms=44.63%
+wasmtime think(fuel,reset20k)   N= 100 per-run=[0.0112, 0.0118, 0.0163] med=0.0118 p95=0.0166 p99=0.0185 pct_of_4ms=0.29%
+wasmtime think(fuel,reset20k)   N=1000 per-run=[0.1126, 0.1232, 0.162] med=0.1232 p95=0.1605 p99=0.1787 pct_of_4ms=3.08%
+wasmtime think(fuel,reset20k)   N=4000 per-run=[0.452, 0.5733, 0.6445] med=0.5733 p95=0.6430 p99=0.6678 pct_of_4ms=14.33%
+wasmtime think(nofuel)          N= 100 per-run=[0.0106, 0.0106, 0.015] med=0.0106 p95=0.0153 p99=0.0206 pct_of_4ms=0.27%
+wasmtime think(nofuel)          N=1000 per-run=[0.1065, 0.1053, 0.1493] med=0.1065 p95=0.1509 p99=0.1607 pct_of_4ms=2.66%
+wasmtime think(nofuel)          N=4000 per-run=[0.4284, 0.5752, 0.5975] med=0.5752 p95=0.6239 p99=0.6750 pct_of_4ms=14.38%
+
+== 派生容量（按 BATCH 中位数每调用耗时；0.4 ms = 400 µs；4 ms） ==
+rhai     think(ops=0)           N= 100 per_call= 16.589 us  calls_in_0.4ms=    24.1  calls_in_4ms=      241
+rhai     think(ops=0)           N=1000 per_call= 16.779 us  calls_in_0.4ms=    23.8  calls_in_4ms=      238
+rhai     think(ops=0)           N=4000 per_call= 18.374 us  calls_in_0.4ms=    21.8  calls_in_4ms=      218
+rhai     think(ops=50000)       N= 100 per_call= 16.153 us  calls_in_0.4ms=    24.8  calls_in_4ms=      248
+rhai     think(ops=50000)       N=1000 per_call= 17.351 us  calls_in_0.4ms=    23.1  calls_in_4ms=      231
+rhai     think(ops=50000)       N=4000 per_call= 17.553 us  calls_in_0.4ms=    22.8  calls_in_4ms=      228
+wasmi    think(fuel,reset20k)   N= 100 per_call=  0.492 us  calls_in_0.4ms=   813.0  calls_in_4ms=     8130
+wasmi    think(fuel,reset20k)   N=1000 per_call=  0.445 us  calls_in_0.4ms=   898.9  calls_in_4ms=     8989
+wasmi    think(fuel,reset20k)   N=4000 per_call=  0.369 us  calls_in_0.4ms=  1085.3  calls_in_4ms=    10853
+wasmtime think(fuel,reset20k)   N= 100 per_call=  0.118 us  calls_in_0.4ms=  3389.8  calls_in_4ms=    33898
+wasmtime think(fuel,reset20k)   N=1000 per_call=  0.123 us  calls_in_0.4ms=  3246.8  calls_in_4ms=    32468
+wasmtime think(fuel,reset20k)   N=4000 per_call=  0.143 us  calls_in_0.4ms=  2790.9  calls_in_4ms=    27909
+
+== 原始 LOAD/MEM/LIMIT/CHECK/STATE（各 run） ==
+[Y--] LOAD rhai engine_new_us=179.50
+[Y--] LOAD rhai compile_us=74.20 src_bytes=2378
+[YYY] LOAD rhai scope4_new_ns=200.0
+[Y-Y] MEM rhai scope4_private_bytes=512 (10k scopes, 4 i64 vars)
+[YYY] CHECK rhai think_vs_reference mismatches=0 inputs=131072
+[YYY] STATE rhai scope_vars_persist_pass=true a_out=[10,20,30,35] a_mem=35 a_calls=4 b_out=[7] b_mem=7 b_calls=1
+[YYY] LIMIT rhai think_max_ops=743 (min max_operations where all inputs pass; fails@exact=1 fails@exact-1=2)
+[Y--] LIMIT rhai spin max_operations=10000 err={"ErrorTooManyOperations"} median_us=323.4 iters=20
+[Y--] LIMIT rhai spin max_operations=50000 err={"ErrorTooManyOperations"} median_us=1484.0 iters=20
+[YYY] LIMIT rhai think max_operations=10000 errors=0 inputs=131072
+[YYY] LIMIT rhai think max_operations=50000 errors=0 inputs=131072
+[YYY] LOAD wasmi wasm_bytes=703
+[YY-] LOAD wasmi engine_new_us=0.10
+[Y--] LOAD wasmi module_compile_us_median=6.25 first=207.00
+[Y--] LOAD wasmi instance_create_us_median=43.95 p95=75.00 (Store+Instance, 1000x)
+[Y--] MEM wasmi per_instance_private_bytes=69587 (1000 live instances, 1-page memory = 65536 B min)
+[YYY] CHECK wasmi think_vs_reference mismatches=0 inputs=131072 rerun_state_mismatches=1
+[YYY] LIMIT wasmi think_fuel_per_call min=745 max=3699 avg=823.46 (consume_fuel=true, floats=false)
+[Y--] LIMIT wasmi spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=4.6 iters=20
+[Y--] LIMIT wasmi spin fuel=50000 trap_out_of_fuel=20 ok=0 median_us=23.7 iters=20
+[YYY] LIMIT wasmi think fuel=10000 errors=0 out_of_fuel=0 inputs=131072
+[YYY] LIMIT wasmi think fuel=50000 errors=0 out_of_fuel=0 inputs=131072
+[YYY] LOAD wasmtime wasm_bytes=703
+[Y--] LOAD wasmtime engine_new_us=4.40
+[Y--] LOAD wasmtime module_compile_ms_median=2.552 first=5.935
+[Y--] LOAD wasmtime instance_create_us_median=10.30 p95=25.20 (Store+Instance, 500x)
+[Y--] MEM wasmtime per_instance_private_bytes=79380 (500 live instances, 1-page memory = 65536 B min)
+[YYY] CHECK wasmtime think_vs_reference mismatches=0 inputs=131072 rerun_state_mismatches=0
+[YYY] LIMIT wasmtime think_fuel_per_call min=658 max=784 avg=722.83 (consume_fuel=true)
+[Y--] LIMIT wasmtime spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=3.4 iters=20
+[Y-Y] LIMIT wasmtime spin fuel=50000 trap_out_of_fuel=20 ok=0 median_us=11.1 iters=20
+[YYY] LIMIT wasmtime think fuel=10000 errors=0 out_of_fuel=0 inputs=131072
+[YYY] LIMIT wasmtime think fuel=50000 errors=0 out_of_fuel=0 inputs=131072
+[-Y-] LOAD rhai engine_new_us=178.55
+[-Y-] LOAD rhai compile_us=73.85 src_bytes=2378
+[-Y-] MEM rhai scope4_private_bytes=522 (10k scopes, 4 i64 vars)
+[-Y-] LIMIT rhai spin max_operations=10000 err={"ErrorTooManyOperations"} median_us=211.4 iters=20
+[-Y-] LIMIT rhai spin max_operations=50000 err={"ErrorTooManyOperations"} median_us=1058.7 iters=20
+[-Y-] LOAD wasmi module_compile_us_median=6.75 first=106.30
+[-Y-] LOAD wasmi instance_create_us_median=30.30 p95=51.30 (Store+Instance, 1000x)
+[-Y-] MEM wasmi per_instance_private_bytes=69607 (1000 live instances, 1-page memory = 65536 B min)
+[-Y-] LIMIT wasmi spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=3.9 iters=20
+[-Y-] LIMIT wasmi spin fuel=50000 trap_out_of_fuel=20 ok=0 median_us=19.1 iters=20
+[-Y-] LOAD wasmtime engine_new_us=2.80
+[-Y-] LOAD wasmtime module_compile_ms_median=2.722 first=3.517
+[-Y-] LOAD wasmtime instance_create_us_median=8.10 p95=18.90 (Store+Instance, 500x)
+[-Y-] MEM wasmtime per_instance_private_bytes=78930 (500 live instances, 1-page memory = 65536 B min)
+[-Y-] LIMIT wasmtime spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=1.3 iters=20
+[-Y-] LIMIT wasmtime spin fuel=50000 trap_out_of_fuel=20 ok=0 median_us=3.2 iters=20
+[--Y] LOAD rhai engine_new_us=205.85
+[--Y] LOAD rhai compile_us=72.40 src_bytes=2378
+[--Y] LIMIT rhai spin max_operations=10000 err={"ErrorTooManyOperations"} median_us=212.6 iters=20
+[--Y] LIMIT rhai spin max_operations=50000 err={"ErrorTooManyOperations"} median_us=1077.0 iters=20
+[--Y] LOAD wasmi engine_new_us=0.20
+[--Y] LOAD wasmi module_compile_us_median=11.85 first=177.90
+[--Y] LOAD wasmi instance_create_us_median=32.40 p95=46.60 (Store+Instance, 1000x)
+[--Y] MEM wasmi per_instance_private_bytes=69657 (1000 live instances, 1-page memory = 65536 B min)
+[--Y] LIMIT wasmi spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=5.2 iters=20
+[--Y] LIMIT wasmi spin fuel=50000 trap_out_of_fuel=20 ok=0 median_us=26.6 iters=20
+[--Y] LOAD wasmtime engine_new_us=4.30
+[--Y] LOAD wasmtime module_compile_ms_median=2.583 first=4.418
+[--Y] LOAD wasmtime instance_create_us_median=10.30 p95=25.70 (Store+Instance, 500x)
+[--Y] MEM wasmtime per_instance_private_bytes=79151 (500 live instances, 1-page memory = 65536 B min)
+[--Y] LIMIT wasmtime spin fuel=10000 trap_out_of_fuel=20 ok=0 median_us=3.3 iters=20

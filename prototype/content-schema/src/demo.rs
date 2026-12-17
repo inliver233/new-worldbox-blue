@@ -12,23 +12,31 @@ pub fn collect_invalid_diags(data_dir: &Path) -> Vec<Diag> {
     let main = pipeline::finish(pipeline::read_and_parse_dir(data_dir).expect("main data dir must load"));
     let mut diags: Vec<Diag> = Vec::new();
 
-    // 1) 故意写错的生物定义
-    let files = read_ron_dir(&invalid_dir.join("creatures")).unwrap_or_default();
+    // 1) 故意写错的生物定义：与主数据集（模板/生物）一起解析合并，只报告来源为 invalid/ 的条目
     let mut raw = Vec::new();
+    for (f, t) in read_ron_dir(&data_dir.join("creatures")).unwrap_or_default() {
+        if let Some(d) = parse_creature_file(&format!("creatures/{f}"), &t, &mut Vec::new()) {
+            raw.push((format!("creatures/{f}"), d));
+        }
+    }
+    let files = read_ron_dir(&invalid_dir.join("creatures")).unwrap_or_default();
     for (f, t) in &files {
         let label = format!("invalid/creatures/{f}");
         if let Some(d) = parse_creature_file(&label, t, &mut diags) {
             raw.push((label, d));
         }
     }
-    let invalid_set = resolve_creatures(raw, &mut diags);
-    let mut species = main.creatures.concrete_by_id.clone();
-    for id in invalid_set.concrete_by_id.keys() {
-        species.entry(id.clone()).or_insert(0);
-    }
-    let ctx = CheckCtx { reg: &main.reg, idx: &main.reg_idx, species: &species, all_creatures: &main.creatures.by_id };
-    for r in &invalid_set.concrete {
-        validate_creature(r, &ctx, &mut diags);
+    let combined = resolve_creatures(raw, &mut diags);
+    let ctx = CheckCtx {
+        reg: &main.reg,
+        idx: &main.reg_idx,
+        species: &combined.concrete_by_id,
+        all_creatures: &combined.by_id,
+    };
+    for r in &combined.concrete {
+        if r.origin.starts_with("invalid/") && r.variant_of.is_none() {
+            validate_creature(r, &ctx, &mut diags);
+        }
     }
 
     // 2) 故意写错的规则（引用主数据集的合法生物/注册表）

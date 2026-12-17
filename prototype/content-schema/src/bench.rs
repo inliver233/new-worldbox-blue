@@ -1,8 +1,8 @@
 //! 基准：解析（IO / RON）/ 合并展开 / 校验 / 建索引 / 规则匹配（100 次查询取中位数）+ 堆内存计量。
 
 use crate::alloc;
-use crate::gen::{self, GenOutput};
-use crate::index::{match_event, EntityCtx, QueryCtx, TagMask};
+use crate::generator::{self, GenOutput};
+use crate::index::{match_event, EntityCtx, QueryCtx};
 use crate::loader::{read_ron_dir, Diag, Level};
 use crate::model::*;
 use crate::pipeline::{self, Loaded};
@@ -181,14 +181,14 @@ pub struct RunResult {
 
 /// 把生成的数据集写到磁盘（每个生物一个文件，规则每 200 条一个文件）。
 pub fn materialize(dir: &Path, reg: &Registry, n_creatures: usize, n_rules: usize, seed: u64) -> std::io::Result<(GenOutput, u64)> {
-    let out = gen::generate(reg, n_creatures, n_rules, seed);
+    let out = generator::generate(reg, n_creatures, n_rules, seed);
     if dir.exists() {
         fs::remove_dir_all(dir)?;
     }
     fs::create_dir_all(dir.join("creatures"))?;
     fs::create_dir_all(dir.join("rules"))?;
     let mut bytes = 0u64;
-    let reg_text = gen::serialize_ron(reg);
+    let reg_text = generator::serialize_ron(reg);
     bytes += reg_text.len() as u64;
     fs::write(dir.join("registry.ron"), reg_text)?;
     for (name, text) in &out.creature_files {

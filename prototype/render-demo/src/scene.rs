@@ -375,6 +375,14 @@ mod tests {
         sc.sort_radix();
         let radix = sc.order.clone();
         sc.sort_std();
+        if radix != sc.order {
+            for (k, (&a, &b)) in radix.iter().zip(sc.order.iter()).enumerate() {
+                if a != b {
+                    eprintln!("first diff at {k}: radix={a} (key {:#x}, y={}) std={b} (key {:#x}, y={})", sc.keys[a as usize], sc.entities[a as usize].y, sc.keys[b as usize], sc.entities[b as usize].y);
+                    break;
+                }
+            }
+        }
         assert_eq!(radix, sc.order, "基数排序与标准排序结果必须一致");
         // Y 序：脚点 y 单调不减
         let mut prev = f32::MIN;
