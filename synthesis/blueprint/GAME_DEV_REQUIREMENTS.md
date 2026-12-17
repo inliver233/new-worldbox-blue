@@ -22,7 +22,7 @@
 | 开发阶段映射 | I0 脚手架 → I1 内核基础件 → I2 内容与数据 → I3 模拟/AI/寻路 → I4 存档/回放/无头 → I5 渲染/表现 → I6 内容与玩法闭环；蓝图验收轴 M0–M9（闭环）/C1–C6（内容）/A1–A3（美术）/V0–V4（验证），以 16 §1.6 映射表为权威。 |
 | 当前实现基线 | **2026-12-18 观测**：game `main` HEAD `7ccccd7`（`merge(I1): wb_core pure-Rust BLAKE3` ← `5e37b6e` `merge(I2): wb_data content schema/DSL/RON load/diagnostics/index/content_hash` ← `e557e4f` `merge(I6): wb_sim::life`）。已合：`wb_core`（含 BLAKE3）、`wb_api`、`wb_data`、`wb_world`（terrain/chunk/active/elem/gen）、`wb_sim`（sched/wheel/command/budget/econ/life）、`wb_path`、`wb_save`（TOC/codec/replay/world_hash/migrate）、`wb_headless`（CLI scenario/bench + ToyDriver）；`wb_mod`/`wb_narrative`/`wb_net`/`wb_render`/`wb_app` 在 main 仅 I0 占位；`content/` 在 main 为空（内容包 `feat/i6-content` `0f4eb17`：batch1 41 物种/96+8 规则/52 神力/26 生境；`feat/content-batch2` `6aeb924` 追加 batch2 60 种未审）。注：`synthesis/ops/game_merge_status.md`（20:57）早于上述两次合并，最新以 `merge-i2-wbdata-2026-12-17.md` 与 `git log` 为准。 |
 | 在飞/待合分支（2026-12-18 观测：18 未合 main） |  **已审有条件通过/通过、待修或待合**：i1-wbedit（P1 待修）、i1-wbhash（P1×5 待裁）、i2-wbmod（P1×2 待修）、i3-wbai（`b3c929d` 修复 P1×2 待复核）、i3-wbnarrative（`f8c6981` 修复 P1×4 待复核）、i3-wbnet（`8dea2c6` 有条件通过 3 P1 待修/裁）、i5-wbrender（`cce7a1d` 修 P1×2 待复核；12 模块 wb_render+wb_app 截图）、i6-audio（P1×2 待修/裁）、i6-poli（P1×1 待修）、i6-story（`f138702` 有条件通过 3 P1）、i6-eco（`db24436` 有条件通过 3 P1，含合同冲突待裁）、i6-wx（`a8074d7` 有条件通过 2 P1）。**未审/文档类**：i6-content、content-batch2、i6-baseline；产物分支 i5-atlas、i6-pipeline-roundtrip、i6-timeline（WIP）。 |
-| 本清单编号 | 页面 `UI-SCR-01…31`；功能 `F-01…F-186`；美术 `ART-01…ART-40`；音频 `AUD-01…AUD-28`；玩法 `PLY-01…PLY-30`；非功能 `NFR-01…NFR-47`；架构 `ARCH`（§6.2）；缺口任务 `T-next-01…16`。 |
+| 本清单编号 | 页面 `UI-SCR-01…31`；功能 `F-01…F-191`；美术 `ART-01…ART-40`；音频 `AUD-01…AUD-28`；玩法 `PLY-01…PLY-30`；非功能 `NFR-01…NFR-47`；架构 `ARCH`（§6.2）；缺口任务 `T-next-01…16`。 |
 | 真可玩闭环（D40） | `新游戏 → 生成世界 → 看到画面 → 时间流动 → 生物活动 → 玩家干预 → 存读档 → 连续游玩循环`；V0 垂直切片必须走通；所有实现任务按此判优先级（§7）。 |
 
 ---
@@ -133,13 +133,13 @@
 
 ### UI-SCR-10 生态系统 / 物种观察台
 
-- **目的**：物种列表、食物网、种群曲线、生态总览、进化 Lab（I-08 P0）、图鉴。
-- **布局分区**：右侧/全屏面板：顶（总览卡：物种数/动物数/生态健康）；左（物种列表 + 搜索 + 类目）；中（选中物种卡：六轴属性/食性/群系/关系/规则/美术图鉴）；右（种群曲线 1000 tick/食物网邻接图/事件）；浮层（进化 Lab 对照图）。
+- **目的**：物种列表、食物网、种群曲线、生态总览、演化观察台（I-08 P0，只读）、图鉴。
+- **布局分区**：右侧/全屏面板：顶（总览卡：物种数/动物数/生态健康）；左（物种列表 + 搜索 + 类目）；中（选中物种卡：六轴属性/食性/群系/关系/规则/美术图鉴）；右（种群曲线 1000 tick/食物网邻接图/事件）；浮层（演化观察台 P0：谱系树/性状轨迹/观察快照导出；条件实验档 P1 对照入口需 R0 v0.4 置灰）。
 - **控件列表**：物种列表项（图标 + 名称 + 存活数）；曲线缩放/时间窗；关系图节点点击跳转；按钮（定位、筛选群系、对比）；tooltip（数值 + 来源）；空态（无物种/未发现）；禁用态。
 - **数据绑定**：`WorldView` 生态快照（`Ledger` 13 列/物种存活/分布/栖息地）；`species.ron`/图鉴；`EcoDynamic` 只读；`--eco-run` 报告（可回放）；不写模拟。
 - **性能预算**：UI ≤1 ms/帧；查询 125 ms 节流；曲线采样 ≤200 点；列表虚拟滚动。
 - **状态**：`[缺口]`（`feat/i6-eco` 进行中/未审；UI 未编码）。
-- **验收要点**：`R-14`/`CN-08`、`AR-10`、`T-WG-17`、10 §4.6、I-08 用例。
+- **验收要点**：`R-14`/`CN-08`、`AR-10`、`T-WG-17`、10 §4.6、I-08 用例（P0 只读不变式/导出；P1 实验档隔离性与确定性，需 R0 v0.4）。
 - **里程碑**：M4（数据）/M9/I6。
 
 ### UI-SCR-11 设置
@@ -385,7 +385,7 @@
 
 ---
 
-## 2. 功能需求清单（F-01…F-186）
+## 2. 功能需求清单（F-01…F-191）
 
 > 每条：`F-id | 名称 | 需求描述（可验收） | 来源章/条款 | crate/模块 | 里程碑 | 状态 | 26 用例族`。覆盖 01 全部 MUST（W/P/H/C/E/PW/U/S/X）与 16 各里程碑交付物；状态对照 `game_merge_status.md`（main `e557e4f`）与 `impl_tasks.csv`（2026-12-18）；`[已实现-最小]` 表示已有模块/测试但属基础件或需集成（不代表验收通过）。来源缺失处标 `来源缺失→待回填`。
 
@@ -404,7 +404,7 @@
 | F-09 | 地形编辑 edit/rehydro | `WorldMap::edit` 规范操作 + `EditLog` + 不变量 + dirty/effects + `pending_hydro`/`rehydro` 分帧；堵河→修桥场景；不在编辑中丢水 | 03 §7；16 M1；GAP-11 | wb_world::edit | M1 | `[待合]`（feat/i1-wbedit `ad0a891`，P1 待修） | `T-WG-11/12/13`；`v2_rehydro` |
 | F-10 | 资源分布 | `resource` 高 4 位矿种/低 4 位丰度；`OreVein` 侧表（18D `resources`）入 `world_hash`；渔点/林点 | 03；04/07；R0 T-12 | wb_world::gen + wb_save | M1 | `[已实现-最小]` | `T-WG-*` |
 | F-11 | map-preview 预览 | `wb_headless map-preview` 输出 PNG（CPU 光栅化生境色 + 山体阴影）；`docs/evidence/preview/m1-3271.png` | 16 M1；03 | wb_headless | M1 | `[缺口]`（headless 仅 scenario/bench） | `T-WG-*` |
-| F-12 | 世界种子 DSL / 预设 | 种子分享/预设/`seeds.ron`（对照种子 135/136/3271/7/65537/8191 等只作复现命名）；WorldSeed 参数（片段/群岛/大陆度等，I-07 探索） | I-07；14 §4.1 | wb_data::seeds + wb_app | M1/M9 | `[缺口]`（I-07 仅 exploration） | `T-WG-*` |
+| F-12 | 世界种子 DSL / 预设 / 种子卡（I-07） | 种子分享/预设/`seeds.ron`（对照种子 135/136/3271/7/65537/8191 等只作复现命名）；**I-07 裁决 B 分阶段**：P0 SeedShare v2 完整参数卡（F-187，立即做）；P1 WorldSeedDoc/RulePack/Genesis/本地种子库（F-188，需 R0 v0.4）；P2 D-lite/每日种子/回执/搜索（默认关）；C 脚本 DSL 延后、LLM 自由生成驳回 | I-07 verdict；03 §7.6.1；14 §4.1 | wb_data::seeds + wb_world::gen + wb_app | M1/M9 | `[缺口]`（I-07 verdict-done；P0 待实现） | `T-WG-33`；`T-WG-41…43` |
 | F-13 | 世界元数据与命名 | 世界名（初火界）/种子/模式写入存档头段 2/3；HUD 显示「名 · 种子 3271」 | 11 §2.3；12 §6 | wb_save + wb_app | M9 | `[缺口]` | `R-19` |
 | F-14 | 4096² 档位门控（延后） | 4096² 仅作可选大档评估，须过内存/生成/CA/渲染实测门控；未过不承诺 | I-04；10 §4.6；13 §4.6 | — | 延后 | `[缺口]`（方向性提案） | `T-PERF-*` |
 
@@ -437,7 +437,7 @@
 | F-32 | 神话生物 | 原 6 种 + 扩到 12–20（18 种 = 12 新 + 原 6）：`dragon/ice_dragon/wyvern/roc/griffin/phoenix/vulture/kraken/leviathan/sea_serpent/jiao/hydra/cyclops/troll_lord/treant_lord/lich/bone_dragon/nine_tailed_fox`；RON 状态表 `sm_*.ron` + 3–5 规则 + 三组测试 | 01 E5/X3；05 §6.4；16 C3 | wb_data + wb_sim | C3 | `[缺口]`（仅 data 决策；fx 未做） | `R-16`；`CN-07`；`T-MY-07`；`T05-*` |
 | F-33 | 天气系统 13 种 | `WeatherKind` 13 种全谱（Clear…Sandstorm）；全局态 + ≤24 `WeatherCell`（自然 ≤16 + 神力 ≤8）；只改 `moist`/`SNOW`，不改 `shadow`/`temp` 基准；季节分布；同种子 `world_hash` 同 | 01 E7；21 §2；16 M2 基础→C5 全谱 | wb_sim::wx | M2/C5 | `[待合/进行中]`（feat/i6-wx 进行中；内容 52 在 i6-content） | `R-15`；`T-WX-01…08`；`T-HZ-02` |
 | F-34 | 无人大世界长跑 | `--eco-run --seed 135 --size 512 --ticks 10000 --no-towns`：`balance_ok=true`、桶溢出 0、`closing==census`、无 panic；三种子 20,000 tick 不爆炸/不全灭 | 01 R-14；26 §6 `CN-08`；16 M4 | wb_headless + wb_sim | M4 | `[缺口]`（headless 无 `--eco-run`） | `CN-08`；`v3_eco_smoke` |
-| F-35 | 演化/进化 Lab | Auto-Evo-lite 离屏演化默认关闭；`evolve_from` DAG 出边权重和 ≤1000；I-08 探索 | I-08；20 | wb_world::eco + wb_headless | 后置 | `[缺口]` | I-08 用例 |
+| F-35 | 演化/进化 Lab（I-08） | Auto-Evo-lite 离屏演化**默认关闭**（EVO 默认开/开放演化驳回）；`evolve_from` DAG 出边权重和 ≤1000；**I-08 裁决 B 分阶段**：P0 只读演化观察台（F-189，可立即做）；P1 条件实验档 LabProfile（F-190，需 R0 v0.4 独立命名空间）；P2 物种铸造器延后门控（F-191） | I-08 verdict；04 §8.6；20 §7.3 | wb_world::eco + wb_headless | 后置 | `[缺口]`（I-08 verdict-done；P0 待实现） | I-08 用例 |
 | F-36 | 生态暖层与摘要 | `EcoDynamic` 2 B/格（`grazed`/`recover`）；`ChunkSummary` 派生摘要（不入档/不入哈希） | 04；13；10 §4.6 | wb_world | M2/M4 | `[已实现-最小]`（eco.rs 基础） | `T-WG-*`；`DA-22` |
 
 ### 2.4 个体 / 家庭 LIFE（F-37…F-56）
@@ -665,7 +665,17 @@
 | F-185 | 存档压缩（18A） | 地形热层分块压缩（GAP-P13）：默认档 1024² 热层未压缩 16 MiB 须压到存档上限 8 MiB 以内；存档峰值在预算内；`save_bytes` 进 `BenchReport` | 13 §1.3；R0 `MEM-06`/`GATE-11`；GAP-P13 | wb_save::terrain + wb_world | M7 | `[缺口]`（wb_save 有 terrain 模块但压缩未验证达标） | `PF-10`；`DA-06`；`R-19` |
 | F-186 | 地图/场景编辑器接口 | 块构造/手工地图/PNG 或 JSON 导入导出（GAP-11；03 §7）；`gen_version` + 生成指纹；编辑走 `WorldMap::edit` | 03 §7；16 C6；GAP-11 | wb_world::edit + wb_app | C6 | `[缺口]` | `T-WG-13`；`v2_rehydro`；`R-01/02` |
 
-### 2.x 覆盖摘要（18 组 F 计数）
+### 2.19 Ideas 裁决回填新增条目（I-07 / I-08；F-187…F-191）
+
+| ID | 名称 | 需求描述（可验收） | 来源章/条款 | crate/模块 | 里程碑 | 状态 | 26 用例族 |
+|---|---|---|---|---|---|---|---|
+| F-187 | SeedShare v2 完整参数卡（I-07 P0） | 分享卡覆盖全部生效生成参数（`sea_level_dm`/`wind_belt_mode`/`data_hash`/`tuning_profile`/`enable_prewarm`/`enable_sites` 等，完整哈希不截断）；`GenParams` ↔ 分享卡 ↔ `WorldHeader` ↔ `gen_meta` 逐字段往返；缺/越界/未知字段拒绝 + 旧 `wb1` 兼容提示；`wb_headless seed` 输出/解析参数卡 JSON；`gen_content_hash` 仅展示/同版本比对不做硬拒绝 | I-07 verdict P0；03 §7.6.1 | wb_world::gen + wb_headless | I6 后续 | `[缺口]` | `T-WG-33`；`T-WG-41` |
+| F-188 | WorldSeedDoc / RulePack / Genesis / 本地种子库（I-07 P1） | `.wbseed` 世界配方文档 + 闭集校验（字段路径报错）；`RulePack` 开关进 `data_hash`、效果进 `world_hash`、运行中不可切换；Genesis 叙事（复用 22 章 Genesis）；本地种子库（收藏/标签/导入导出，格式版本化）；需 R0 v0.4 候选（`gen_meta` 可选字段/`TYPE-36`/段 1 `passport`） | I-07 verdict P1；03 §7.6.1；R0 §8 | wb_data + wb_world::gen + wb_app | V1 前 | `[缺口]`（需 R0 v0.4） | `T-WG-42`；`T-WG-43` |
+| F-189 | 演化观察台（I-08 P0，只读） | 只读展示物种谱系树/性状演化轨迹/种群消长/生态位与食性关系/观察快照导出；复用 `wb_story`/`wb_eco`/内容 lineage/creature 数据；不改世界、不引入新模拟规则、不入 `world_hash`；零契约改动可立即做 | I-08 verdict P0；04 §8.6；20 §7.3 | wb_sim::story + wb_sim::ecology 只读视图 + wb_app | I6 后续 | `[缺口]` | I-08 用例；`UI-SCR-10` |
+| F-190 | 条件实验档 LabProfile（I-08 P1） | 独立分支/独立存档命名空间内以闭集实验档改变生态/环境条件（隔离岛/气候带/资源丰度/捕食压力档），对照运行/导出种子与结果；不影响主线 `world_hash`；闭集参数非脚本；需 R0 v0.4 候选（`lab_profile_id`/独立存档命名空间/`lab_run` 待定） | I-08 verdict P1；04 §8.6；R0 §8 | wb_data + wb_world::eco + wb_save | V1 | `[缺口]`（需 R0 v0.4） | I-08 用例 |
+| F-191 | 物种铸造器 Species Forge（I-08 P2，延后门控） | 玩家自由拼性状/设计新物种；延后门控（V2+）：仅当 P0/P1 与内容管线稳定后重评；首版限定“基于既有模板/部件 + 闭集参数 + 校验 + 内容版本化” | I-08 verdict P2；04 §8.6；20 §7.3 | wb_data + wb_app | 延后 | `[缺口]`（门控） | 未排期 |
+
+### 2.x 覆盖摘要（19 组 F 计数）
 
 | 组 | 范围 | 条数 |
 |---|---|---:|
@@ -687,7 +697,8 @@
 | 无头基准 CI | F-169…F-174 | 6 |
 | 平台发布 REL | F-175…F-180 | 6 |
 | 补充（建造/交通/后置/存档压缩/编辑器） | F-181…F-186 | 6 |
-| **合计** | **F-01…F-186** | **186** |
+| Ideas 裁决回填（I-07/I-08：种子卡/WorldSeedDoc/演化观察台/实验档/铸造器） | F-187…F-191 | 5 |
+| **合计** | **F-01…F-191** | **191** |
 
 ---
 
@@ -898,7 +909,7 @@
 
 | 需求族 | 总数 | `[已实现-最小]` | `[待合]`/`[部分待合]` | `[缺口]` | 说明 |
 |---|---:|---:|---:|---:|---|
-| 功能 F-01…F-186 | 186 | 51 | 46（45 + 部分待合 1） | 89 | 已实现-最小集中在 wb_core/api/wb_data/wb_world（terrain/elem/gen/econ/life/save 骨架）；缺口集中在 07 章（custody/Job/建造/交通）、神力 `PowerOp` 管线、聚落/文化/信仰/王朝、Ministry 数据、编年史、UI、渲染视觉/资产、音频接入、发布 |
+| 功能 F-01…F-191 | 191 | 51 | 46（45 + 部分待合 1） | 94 | 已实现-最小集中在 wb_core/api/wb_data/wb_world（terrain/elem/gen/econ/life/save 骨架）；缺口集中在 07 章（custody/Job/建造/交通）、神力 `PowerOp` 管线、聚落/文化/信仰/王朝、Ministry 数据、编年史、UI、渲染视觉/资产、音频接入、发布；I-07/I-08 回填新增 F-187…F-191 均 `[缺口]` |
 | 页面 UI-SCR-01…31 | 31 | 3（06/08/12 数据基础） | 4（05/09/13/20 仅数据/系统在分支） | 24 | **无任何页面编码**（`wb_app` 仅 I0 占位；`feat/i5-wbrender` 有 `wb_app` 截图但无 `bevy_ui` 页面） |
 | 美术 ART-01…40 | 40 | 0 | 6（02/10/11/26/33） | 34 | `feat/i5-wbrender` 12 模块部分覆盖 ART-02/10/11/26；真实图集/字体/图标/管线/工具 0 |
 | 音频 AUD-01…28 | 28 | 0 | 27（`feat/i6-audio` 分支：导演/总线/cue 表/36 测试） | 1（AUD-26 kira 接入 wb_app） | 无真实音频资产 |
@@ -995,7 +1006,7 @@
 
 | 前缀 | 含义 | 范围 | 定义/维护 | 引用规则 |
 |---|---|---|---|---|
-| `F-xx` | 功能需求（§2） | F-01…F-186（18 组） | 主进程 / `game-dev-requirements` 子进程 | 唯一，不重排；新增追加、废弃保留空号；每条必填 来源章/条款、crate、里程碑、状态、26 用例族 |
+| `F-xx` | 功能需求（§2） | F-01…F-191（19 组） | 主进程 / `game-dev-requirements` 子进程 | 唯一，不重排；新增追加、废弃保留空号；每条必填 来源章/条款、crate、里程碑、状态、26 用例族 |
 | `UI-SCR-xx` | 页面/屏幕规格（§1） | UI-SCR-01…31 | 同上 | 新增页面追加编号（21–31 为本轮新增）；旧 01–20 语义不变 |
 | `ART-xx` | 画面/美术需求（§3） | ART-01…ART-40 | 同上 | 量化门槛以 25/10 章为权威，本清单只做索引与状态 |
 | `AUD-xx` | 音频需求（§4） | AUD-01…AUD-28 | 同上 | 参数以 `AUDIO_PLAN.md` 与 AUD-T01…T24 为权威 |
@@ -1106,4 +1117,5 @@
 |---|---|---|---|
 | v1.0 | 2026-12-18 早 | 主进程骨架：UI-SCR-01…20（简表）、NFR-01…09、ARCH、缺口派发简表 | 0→20 页；9 NFR |
 | **v2.0** | **2026-12-18** | 子进程 `game-dev-requirements` 扩展：§1 页面详细规格（每页 9 字段）+ 新增 11 页（UI-SCR-21…31）与优先级表；§2 功能清单 F-01…F-186（18 组，逐条验收/来源/crate/里程碑/状态/用例族）；§3 画面/美术 ART-01…40；§4 音频 AUD-01…28；§5 玩法 PLY-01…30；§6 NFR-01…47 + ARCH + 门禁；§7 差距矩阵（19 个在飞分支、缺口汇总、**T-next-01…16**）；§8 编号/覆盖矩阵（59 MUST 双向）/更新协议/待回填 G-1…G-10/变更记录；纠正旧总账「1×2×4×」倍率为 11 章 1/2/5/10/25/50/100×；基线更新为 main `7ccccd7`（含 i2-wbdata、i1-wbblake3）并记录 12 个分支最新审校状态；保留 U37/D37/U38/D38/D40 声明与旧 NFR-01…09 语义（并入 NFR-01…47） | UI 31；F 186（已实现-最小 51 / 待合 46 / 缺口 89）；ART 40；AUD 28；PLY 30；NFR 47；T-next 16 |
+| v2.1 | 2026-12-17 | Ideas 裁决回填（apply-ideas-verdicts-i07-i08）：F-12/F-35 状态更新（I-07/I-08 verdict-done）；新增 §2.19 F-187…F-191（SeedShare v2 完整参数卡 / WorldSeedDoc / 演化观察台 P0 / 条件实验档 P1 / 铸造器 P2 门控）；UI-SCR-10 改「演化观察台（I-08 P0，只读）」+ 条件实验档 P1 置灰入口；计数 F 186→191、18→19 组、缺口 89→94 | F 191（已实现-最小 51 / 待合 46 / 缺口 94） |
 

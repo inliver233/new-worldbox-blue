@@ -952,4 +952,42 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ---
 
+## 8. v0.4 候选增量（待主进程批准；现行权威仍为 v0.3.2，未生效）
+
+> 来源：IDEAS LAB 裁决 `synthesis/ideas/I-07-world-seed-dsl/verdict.md`（2026-12-17，P1 需 R0 v0.4 小幅增量）与 `synthesis/ideas/I-08-evolution-lab/verdict.md`（2026-12-17，P1 需 R0 v0.4 小幅增量）；由 `apply-ideas-verdicts-i07-i08` 回填（2026-12-17）。**性质**：待办/候选清单，**不改变本文件版本号、不修改 §1–§7 任何已冻结行/编号/数值**；未获主进程批准并走 §5.3 变更流程前，各章只能按「R0 v0.4 候选（未冻结）」引用，不得写入权威字段/段号/类型表。批准时升 v0.4、逐项分配行号、同步 `CONTRACTS-R0-SUMMARY.md` 与 §6 变更记录。I-07/I-08 的 P0 项（SeedShare v2 参数卡、只读演化观察台）**零 R0 改动**，不依赖本节。
+
+| 候选编号 | 候选增量 | 来源 | 建议落点（未冻结） | 门控 / 备注 |
+|---|---|---|---|---|
+| `V04-01` | `gen_meta` 可选字段 `rule_pack_id` / `genesis_spec_hash` / `seed_schema`（入 `data_hash`；缺省 0/空，旧档兼容） | I-07 P1（WorldSeedDoc / RulePack / Genesis） | `C-03/SAVE-18` 18D `gen_meta`（v0.3.1 T-12 子区） | 候选·未冻结；RulePack 开关进 `data_hash`、效果进 `world_hash`、运行中不可切换 |
+| `V04-02` | 槽 16 `GEN_HISTORY`（与 `StageSeeds[16]` 对齐） | I-07 P1（Genesis） | `C-02/STAGE` / §2.4 子种子槽 | **已在 v0.3.2 登记（R0-DEC-24 / R2I-0175，`StageSeeds[16]=GEN_HISTORY`）**；v0.4 仅确认语义并补 `genesis_spec_hash` 关联，不重复登记 |
+| `V04-03` | `TYPE-36`：`WorldSeedDoc` 类型登记（`.wbseed`；纯类型归属待定：`wb_api` 或 `wb_data`） | I-07 P1 | `C-03/TYPE-*` 追加（现行至 `TYPE-35`） | 候选·未冻结；不改既有 TYPE 编号、不新增 crate |
+| `V04-04` | 段 1 `header_toc` 可选 meta 增 `passport`（世界护照/名片：世界名/seed/`gen_version`/`data_hash`/`gen_content_hash`/`rule_pack_id`/创建纪元/父世界，只读派生，不新增权威状态） | I-07 P1（世界护照；与 I-06 P1 `parent_*` 谱系协同） | `C-03/SAVE-01` 可选 meta JSON | 候选·未冻结；派生自段 1/2/3/4/5/18D，不入 `world_hash`，不占段号 |
+| `V04-05` | 术语 `gen_content_hash`：03 章 `WorldHeader.content_hash`（生成输出指纹）改名或加注，与段 4 `content_hash`（内容最终态哈希）消歧（Q-07-01） | I-07（Q-07-01） | §0 / `C-03/SAVE-04` / 03 §1.2/§4.14 | 候选·待 R2/主进程裁；现行保留字段名并在 03 §1.2 加注；`Hasher256` 草案期不做硬拒绝（Q-07-02：blake3 接入后另行裁决） |
+| `V04-06` | `wb_headless seed` 职责注记：输出/解析 SeedShare v2 参数卡 JSON 与 `WorldSeedDoc`；解析耗时纳入 perf-regress 观测 | I-07 P0/P1 | §5.2 引用映射（注记类，不改四表） | 候选·注记类；P0 即可落地，不依赖 v0.4 |
+| `V04-07` | `gen_meta` 可选字段 `lab_profile_id`（实验档标识，闭集 `LabProfile` 参数：隔离岛/气候带/资源丰度/捕食压力档等） | I-08 P1（条件实验档） | `C-03/SAVE-18` 18D `gen_meta` + `wb_data` 内容表（闭集，非脚本） | 候选·未冻结；EVO 默认关不动；不得破坏主线确定性 |
+| `V04-08` | 实验档独立命名空间/存档槽约定（独立 `seq`/`epoch`；不复用主线 `world_hash`；候选方案：`saves/labs/<profile_id>/<lab_run_id>.wbsv` 或复用 I-06 P1 `saves/branches/` 命名空间，二选一待批） | I-08 P1（复用 I-06 P1 分支能力） | 12 章 §10.5 提案 + `C-03/SAVE-*`（不占 0–22 段号） | 候选·未冻结；不合并跨命名空间锁步；与 `BranchId`/`BranchMeta` 提案协同登记 |
+| `V04-09` | `lab_run` 存档类型待定：是否需独立 `lab_run` 存档类型/段（承载实验档参数、对照结果引用、种子与导出），或仅 `gen_meta` 标注 + 普通存档 | I-08 P1（Q-08-02） | `C-03/SAVE-*`（待定，二选一） | 待定·未冻结；随 v0.4 由主进程裁定 |
+| `V04-10` | 内容版本化字段（`lab_profile_version`/`content_schema_version`，随 `WorldSeedDoc`/`LabProfile` 与内容包校验） | I-08 P1；I-07 P1 | `wb_data` schema（注记类，非四表） | 候选·注记类；与 I-03 `schema_version` 对齐 |
+
+**v0.4 候选增量计数**：10 条（`V04-01…V04-10`），其中新增候选 8 条（`V04-01/03/04/05/07/08/09/10`）、确认类 1 条（`V04-02` 已在 v0.3.2 登记）、注记类 1 条（`V04-06`）。**本节不修改 v0.3.2 任何已冻结行号/数值**；I-07/I-08 的 P0 项零 R0 改动，不需要 v0.4。
+
+### 8.1 ext-research-civ-evolution-sim 回填候选（CE-01…CE-36；待主进程裁决；不改 v0.3.2）
+
+> 来源：`synthesis/blueprint/ext-research-civ-evolution-sim.md` §6.2（CE-01…CE-36）、§7.6（最小改动清单，2026-12-18）；由 `backfill-ext-civ-evolution` 回填。以下 8 条为**候选增量**，**待主进程裁决**，不改本节 `V04-01…V04-10` 编号与计数、不改 v0.3.2 版本号与四表；裁决通过后随 v0.4 正式发布。
+
+| 候选编号 | 关联 CE | 候选增量（待主进程裁决） | 建议落点（未冻结） | 门控 / 备注 |
+|---|---|---|---|---|
+| `V04-CE-01` | CE-26 | 守恒账本不变量门禁：人口/粮食/商品/国库/领土/贸易配对按 40/400 tick 开闭快照整数对账，所有 delta 带原因码；作为 L1 确定性门禁之外的**守恒门禁候选**（不改 `GATE-01…15` 既有编号，新增门禁编号待主进程分配） | 14 §5.7 / 26 §2.2 / 08 §0.1 I2/I14 / 12 | 候选·未冻结；测试族 `CONSERVATION_*` 名待 26 登记 |
+| `V04-CE-02` | CE-27 | 进程隔离确定性评测 + 中途存档→读档续跑等价（`split_turn`）+ 每 50/400 tick 摘要比对：补入确定性测试族（与 `GATE-03`、`StateHash@50`/`world_hash@400` 对齐，不替代既有 D1–D11） | 14 §5.2/§5.7、16 V 组、26 | 候选·未冻结 |
+| `V04-CE-03` | CE-01 | 周期折叠计数等价：`beats(tick,period,phase)` 语义（区间折叠计数 == 逐 tick 触发总和，不漏不重）用于 catch-up / 40 tick 折叠夹具；并登记“大步幅 ≠ 精确逐步”已知偏差（不得把 LOD 快进当精确回放） | 08 §13.3、13 §4.3/§5.2、14 §5.7、26 | 候选·未冻结；不改 `FREQ_TABLE`/`SystemId` |
+| `V04-CE-04` | CE-08 | 展示型编年史缓冲边界：展示/UI 缓冲（如每族 40 条/64 族）纯派生、不入档、不入 `world_hash`、读档可由权威账本重建（对 `C-03/SAVE-14/21` 与 `world_hash` 清单的边界注记） | 08 §9.3、22 §3、`C-03/SAVE-14/21` 注 | 候选·注记类；不新增段 |
+| `V04-CE-05` | CE-16 | 科技表/内容表“声明顺序 = RNG 抽取顺序”：重排即 value-breaking，需重录金样（与 `C-02/HASH-01`、12 §2 一致） | 08 §3、12 §2 | 候选·注记类 |
+| `V04-CE-06` | CE-02/03 | 政体/法律开关若首版纳入：`GovernmentKind`（`era_unlock/leader_count/default_tax_rate`）+ `LawKind` 政策位图存政权层（不新增热层每格字段）；政体转换保留法律/国库/税制（制度继承不变量）；需在 16A 字段表确认（Q-CE-01） | `C-03/SAVE-16` 16A、08 §5.3 | 候选·未冻结；建议不阻塞 T3（待主进程裁决） |
+| `V04-CE-07` | CE-15/CE-07 | 轻量数据对象候选：统治者特质派生（由个体 traits）/ `Claim` 声索 / `RoyalMarriage`；`TreatyKind` 五类 + `expires_tick` 与态度加成（与 08 §6 现有 `until` 语义对齐） | 段 16A（`Realm`/`Treaty` 字段表）、08 §5.3/§5.6/§6 | 候选·未冻结；类型/字段编号待主进程分配 |
+| `V04-CE-08` | CE-34 | 精度档位 `PRECISION_PROFILE`：仅允许降展示/局部事件生成密度，**不得降事实账本**（22 事实层永不丢）；作为无头验收“口径档”可选 | 13 §4、16 验收档、22 | 候选·未冻结；P2 |
+
+**CE 候选计数**：8 条（`V04-CE-01…V04-CE-08`），均标注“待主进程裁决”；与 §8 `V04-01…V04-10` 独立编号、不改变其计数。来源均为扩展调研（6 仓只读、未运行）；Clashvergence 无 LICENSE 仅读思路、不复制代码/常量/文本。
+
+---
+
 > **完**。本文件 **v0.3.2（2026-12-18）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`、`r0-v03-changes.md`、`r0-v031-changes.md` 与 `r0-v032-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。

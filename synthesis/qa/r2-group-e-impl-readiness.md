@@ -295,3 +295,41 @@
 | E2-26 | E | game | P2 | 许可/元数据未定稿：`license` TBD、无 LICENSE、缺 `.gitattributes`、`repository` 指向文档仓 | `game/Cargo.toml:24-29`；`ls game`；`qa/impl-review-fix-toolchain-SUMMARY.md` P2 | 主进程/I0 | 定许可证并落 LICENSE；补 `.gitattributes`；修 repository 字段 | open | DEV_STANDARDS §12；Q-TC-10 |
 | E2-27 | E | 14+16+26 | P2 | `T-MILE-09`/`MUST-16-xx` 命名与 26/14 登记未收口；`ART-P*` 白名单待确认 | `草案/16…:824,871,877`；`草案/14…:45-76`；`草案/26…` | 14/16/25/26 | R2 收口登记/改名并跑脚本 | open | O-16-07/13；X-41 |
 | E2-28 | E | 12/I4 | P2 | `wb_save` 复验 P3：NWRP_VERSION 仍 1 但头插 `hash_cadence`（旧录制不兼容）、`ReplaySim::state_hash_light` 回退全图、`max_tick_gap` 默认过大、`OnCommand` 命令密集时每命令全图 | `qa/impl-review-i4-wbsave-SUMMARY.md` 复验段 P3 | 12/wb_save | 升 NWRP 版本或注明预发布；随 D-1 上移 `HashCadence`；复核默认值 | open | M-08-2；DIF-05 |
+
+
+---
+
+## 修复清单（fix-r2-e，2026-12-18）
+
+> 依据：`synthesis/qa/fix-r2-e-log.md`；状态口径 FIXED（本次文档/状态表改动）｜CLOSED（裁决/合并生效，核对一致）｜SKIPPED（实现仓/主进程或超范围，附原因）。统计：P0 2/2 CLOSED；P1 16 项 = FIXED 11 / CLOSED 4 / SKIPPED 1；P2 10 项 = FIXED 5 / CLOSED 1 / SKIPPED 4。
+
+| 条目 | 级 | 状态 | 处理 / 落点 |
+|---|---|---|---|
+| E2-01 | P0 | CLOSED | M-14 裁决生效（blake3 单源 wb_core::blake3；纯类型 wb_api；实现 wb_world::hash；wb_save 只引用）；12 §8/§10.2、27 §3 M-14 行已对齐（12:4,468,503,506,518,519; 27:621; CH-12:102; CH-27:134） |
+| E2-02 | P0 | CLOSED | 18C/HeatSources/PendingBridge/FieldBlockRec/chunks_state 由 M-13/R0 v0.3.2 闭合；2b 预算由 M-14 ④ + R-1 裁决（fix-r2-c 落文）；ElemKind/ElemId 命名在 19 §2.4 调和（O-19-04）（19:1223,1226,1227; CH-19:109; R0 v0.3.2 SAVE-18/10） |
+| E2-03 | P1 | FIXED | 16 §1.6 重写为 2026-12-18T13:37Z 观测（game main 390dd67）：六行现状/在飞/缺口 + 覆盖列 + 观测标签 + 结论；O-16-03 关闭（16:87-102,881; CH-16:122） |
+| E2-04 | P1 | FIXED | impl_tasks.csv 9 列规范表；补 11 个缺失任务行；刷新 i1-wbhash/i2-wbmod/i6-poli/i6-eco/i6-wx/i6-content 状态；总 38 行（workspace/state/impl_tasks.csv:1-39） |
+| E2-05 | P1 | FIXED | 16 §1.6 增「覆盖 M/C/A/V」列 + 观测 tag 清单（impl-i0/…/impl-i6-story-v1）；里程碑汇总 tag impl-i1/i3/i4/i6 尚未打 → 主进程（16:91-102） |
+| E2-06 | P1 | FIXED | IMPLEMENTATION_PHASE_PLAN §四 登记 i0-verify-entry + M0 出口差异；16 §1.6 注明 M0 缺口（实现待派发）（IMPLEMENTATION_PHASE_PLAN.md:34-48; 16:92） |
+| E2-07 | P1 | FIXED | §四 登记 i3-m5-custody-jobs；16 §1.6 I3 行标注 M5 无任务（待主进程派发）（IMPLEMENTATION_PHASE_PLAN.md:34-48; 16:97） |
+| E2-08 | P1 | FIXED | i1-wbedit 已合入（d422a0c，tag impl-i1-wbedit-v1）；§四 登记 i3-m2-climate；16 §1.6 标注（IMPLEMENTATION_PHASE_PLAN.md:34-48; 16:96） |
+| E2-09 | P1 | FIXED | §四 登记 i4-simdriver-replay；16 §1.6 标注 wb_headless 仅 scenario/bench+ToyDriver；feat/i6-realdriver 85b060b 在飞（IMPLEMENTATION_PHASE_PLAN.md:34-48; 16:98） |
+| E2-10 | P1 | CLOSED | R-2 裁决（BUD-GEN 1024² 1T≤550 ms / 8T≤250 ms、rehydro ≤250 ms；fix-r2-c 落 03/13）；content_hash 切 wb_core::blake3 入 i1-hash-unify（master-rulings-r2-perf.md R-2; IMPLEMENTATION_PHASE_PLAN.md:34-48） |
+| E2-11 | P1 | CLOSED | R-1 裁决（ENV-02 1024² 8k–12k/tick；粗格 ~6k 或 ENV-04 0.25–0.30 ms；STG-2B 不变）+ M-14 ④；19 §15 #1 已更新；Snow/Ash 核对无冲突（19:1223,288,732-733） |
+| E2-12 | P1 | CLOSED | R-5 裁决（PATH-01：ASTAR_SHORT_BUDGET 512、PATH_EXPANSIONS_PER_TICK=2048、PATH_SLICES_PER_TICK=32、FLOW 4096=1 片/tick；fix-r2-c 落 09/13）（master-rulings-r2-perf.md R-5） |
+| E2-13 | P1 | CLOSED | 5 分支均修复：i3-wbai→merged a74f142；i6-life→e557e4f；i3-wbnarrative→ec15ce0；i5-wbrender→4122a55；i6-poli 复验通过（impl-review-i6-poli-fix.md）待合（game git; impl-review-i6-poli-fix.md） |
+| E2-14 | P1 | FIXED | 审校已补（i6-eco/i6-audio/i6-story/i6-wx/i3-wbnet/i1-wbblake3/i1-wbedit）；i6-content/content-batch2 待审；§四 登记 i2-wbdata-cli 与 batch2 审校（IMPLEMENTATION_PHASE_PLAN.md:34-48; 16:94,100） |
+| E2-15 | P1 | FIXED | §四 登记 i6-art-pipeline；feat/i5-atlas 6661e8a 在飞（未审）；16 §1.6 标注美术工具链无任务（IMPLEMENTATION_PHASE_PLAN.md:34-48; 16:99） |
+| E2-16 | P1 | FIXED | 并发口径统一 D34/D41（37 槽位/主进程自限 34）：00 §6.3+D-00-09+M-00-08+C-27、16 §1.5(4)+C-27+M-16-04+O-16-12、AGENTS.md:49、CLAUDE.md:16；双仓地址已由 M-13/R2I-0172 修复（00:318-319,599,624,642; 16:85,845,858,890; AGENTS.md:49; CLAUDE.md:16; CH-00:119; CH-16:122） |
+| E2-17 | P1 | SKIPPED | 原因：game 仓 CI（仅 fmt/clippy/test/deps+nextest 非阻断 = 2/10）非文档子进程范围；已在 IMPLEMENTATION_PHASE_PLAN §四 登记「CI 阶段 3–10 接入」（IMPLEMENTATION_PHASE_PLAN.md:34-48） |
+| E2-18 | P1 | FIXED | EV-P36–P87 已登记（evidence-ledger v1.3）；O-19-05/06 关闭（M-13/R0 v0.3.2）；O-19-01→R-1；O-19-04 文档侧调和；19 §15 #1/#4/#5/#11 更新；O-21-* 余项归 owner/R0 v0.4（19:1223,1226,1227,1233; evp-registration-log.md） |
+| E2-19 | P2 | SKIPPED | 原因：20/21/22/23 缺独立「接口契约」节，各章已有散见接口节（21 §8、22 §8、23 §2/§5/§6）；补总表需章节结构级重构，超出精确小修范围，交各章 owner R2 收口（） |
+| E2-20 | P2 | FIXED | 20 §2 新增「实现占位与替换计划」块：5 占位 schema + blake3 直依赖/常量占位 + CLI 缺（wb_data 已合入 5e37b6e）；替换待 i1-hash-unify/i2-wbdata-cli（20:108; CH-20:111） |
+| E2-21 | P2 | FIXED | 同上（占位/偏差在 20 章可见）；02 登记簿补登待 02 owner（20:108; CH-20:111） |
+| E2-22 | P2 | SKIPPED | 原因：实现侧残留（运行时表接 step、阈值滞回、bench 60 tick 内存口径）；预算随 E2-11/R-1，其余归 i1-wbelem 后续优化任务（） |
+| E2-23 | P2 | CLOSED | M-13/R0 v0.3.2 已登记 ElemChunkRec/FieldBlockRec/BridgeRec + HeatSources→18C、elem_backlog_cursor/coarse_backlog；12/19 核对一致（12:340,360,519; R0 SAVE-18C/10; 19 §10.2） |
+| E2-24 | P2 | SKIPPED | 原因：wb_headless 实现侧残留（--batch/--dual、FirstDivergence 字段数、未注册断言 ID、--ticks 上限、build.target）；随 E2-09 i4-simdriver-replay（） |
+| E2-25 | P2 | FIXED | COLLAB_WORKFLOW §二 step 4 增「worktree 卫生（E2-25）」规则（合并即 remove+branch -d；WIP 24h 回收；审校锁定 commit）；实际清理归主进程（COLLAB_WORKFLOW.md:23） |
+| E2-26 | P2 | SKIPPED | 原因：license 占位待主进程裁、LICENSE/.gitattributes 属 game 仓；repository 已改 new-worldbox-game（提交 390dd67）；已列入 i0-verify-entry（game/Cargo.toml:35; IMPLEMENTATION_PHASE_PLAN.md:34-48） |
+| E2-27 | P2 | FIXED | 10 §10.2 美术阶段 M0–M6 → ART-P0…ART-P6（与 25 §9.4/16 A1–A3 对齐，X-26）；14/26 T-MILE-01…09 与 M-<NN>-xx 规范已核对一致（10:1062-1072; CH-10:135） |
+| E2-28 | P2 | FIXED | 12 §10.2 新增「预发布说明」（NWRP_VERSION 仍 1 但头含 hash_cadence 5 B；正式冻结前升版本号/注记；state_hash_light 回退/max_tick_gap/OnCommand 归 i4-wbsave 复核）（12:602; CH-12:102） |
