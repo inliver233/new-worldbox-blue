@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
+
 use crate::atlas;
 use crate::bench::{BuildInfo, HostInfo};
 use crate::ext::*;
@@ -116,6 +118,20 @@ pub fn run_ext_suite(
     let mut adapters_seen: Vec<AdapterSummary> = Vec::new();
     let primary = adapter_summary(&gpu.info, gpu.has_timestamps);
     adapters_seen.push(primary.clone());
+    // 分阶段固定帧（主适配器），用于定位跨适配器差异来源
+    let stage_cfgs: Vec<(&str, ExtConfig)> = vec![
+        ("scene-only", ExtConfig { chunk: BATCH_CAP, ..base }),
+        ("lighting", ExtConfig { lighting: true, lights: 2, chunk: BATCH_CAP, ..base }),
+        ("light+weather", ExtConfig { lighting: true, lights: 2, weather: true, dither: true, water: true, rain: true, chunk: BATCH_CAP, ..base }),
+        ("full+ui", full_cfg),
+    ];
+    let mut primary_stage_frames: Vec<(&str, Vec<u8>)> = Vec::new();
+    if try_secondary {
+        for (stage, cfg) in &stage_cfgs {
+            let f = render_fixed_scene(gpu, *cfg, 5000, SEED, 0.5)?;
+            primary_stage_frames.push((stage, f));
+        }
+    }
     if try_secondary {
         // (1) 集显（IntegratedGpu） (2) 同 GPU 跨后端 DX12 (3) 软适配器（Cpu/WARP）
         let mut candidates: Vec<(Result<GpuCtx, String>, &str, usize)> = vec![
@@ -147,7 +163,21 @@ pub fn run_ext_suite(
                             save_png(&sec_png, full_cfg.out_w, full_cfg.out_h, &frame_s)?;
                             let tol = tolerance::compare_rgba(&frame_a, &frame_s, full_cfg.out_w, full_cfg.out_h, &ToleranceSpec::default())?;
                             println!("[跨适配器容差 primary vs {kind}] {} | 超阈值像素 {:.4}% | maxCh {} | MAD {:.3} | meanΔE {:.2} maxΔE {:.2}", tol.verdict, tol.over_thr_ratio * 100.0, tol.max_channel_diff, tol.mad_rgb, tol.mean_de76, tol.max_de76);
-                            cross.push(CrossAdapter { secondary: sum, tolerance: tol, png_primary: full_png.display().to_string(), png_secondary: sec_png.display().to_string() });
+                            // 分阶段比较（定位差异来源）
+                            let mut stages: Vec<StageTolerance> = Vec::new();
+                            for (stage, cfg) in &stage_cfgs {
+                                if let Some((_, pf)) = primary_stage_frames.iter().find(|(s, _)| s == stage) {
+                                    match render_fixed_scene(&g, *cfg, 5000, SEED, 0.5) {
+                                        Ok(sf) => {
+                                            let st = tolerance::compare_rgba(pf, &sf, cfg.out_w, cfg.out_h, &ToleranceSpec::default())?;
+                                            println!("  [stage {stage:14}] overThr={:.4}% maxCh={} MAD={:.4} meanΔE={:.3} maxΔE={:.2}", st.over_thr_ratio * 100.0, st.max_channel_diff, st.mad_rgb, st.mean_de76, st.max_de76);
+                                            stages.push(StageTolerance { stage: stage.to_string(), tolerance: st });
+                                        }
+                                        Err(e) => println!("  [stage {stage}] 渲染失败: {e}"),
+                                    }
+                                }
+                            }
+                            cross.push(CrossAdapter { secondary: sum, tolerance: tol, stages, png_primary: full_png.display().to_string(), png_secondary: sec_png.display().to_string() });
                         }
                         Err(e) => println!("[secondary:{kind}] 固定场景渲染失败: {e}"),
                     }
@@ -386,5 +416,139 @@ pub fn run_ext_selftest(gpu: &GpuCtx, out_dir: &Path) -> Result<Vec<(String, boo
         );
     }
 
+    // 8) U24/M-10：缩放锚点保持 + 整数缩放像素对齐
+    {
+        let ar = anchor_report();
+        let ok = ar.unsnapped_drift_world_px < 1e-3 && ar.snapped_drift_screen_px <= 1.0 && ar.integer_zoom_alignment_ok;
+        add(
+            "zoom-anchor-and-integer-alignment",
+            ok,
+            format!(
+                "锚点(412.3,198.7) 1×→各档：不吸附漂移 {:.6} 世界像素；吸附(1/zoom) 漂移 {:.3} 世界像素 = {:.3} 虚拟像素（≤1.0）；整数档 1/2/3/4/6/8 世界像素→虚拟像素严格整数对齐={}；相机更新 {:.3} µs/次",
+                ar.unsnapped_drift_world_px, ar.snapped_drift_world_px, ar.snapped_drift_screen_px, ar.integer_zoom_alignment_ok, ar.cpu_cam_update_us
+            ),
+        );
+    }
+
     Ok(tests)
+}
+
+// ---------------------------------------------------------------------------
+// U24/M-10 缩放/相机基准（补充）
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct AnchorReport {
+    pub unsnapped_drift_world_px: f64,
+    pub unsnapped_drift_screen_px: f64,
+    pub snapped_drift_world_px: f64,
+    pub snapped_drift_screen_px: f64,
+    pub integer_zoom_alignment_ok: bool,
+    pub integer_zoom_world_origin_screen: Vec<f32>,
+    pub cpu_cam_update_us: f64,
+    pub notes: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct ZoomReport {
+    pub title: String,
+    pub date: String,
+    pub tag: String,
+    pub host: HostInfo,
+    pub results: Vec<ZoomResult>,
+    pub anchor: AnchorReport,
+    pub notes: Vec<String>,
+}
+
+pub const ZOOM_LADDER: [f32; 10] = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0];
+
+pub fn anchor_report() -> AnchorReport {
+    let cam0 = [100.3f32, 50.7];
+    let anchor = [412.3f32, 198.7];
+    let z0 = 1.0f32;
+    let w0 = screen_to_world(anchor, cam0, z0);
+    let mut uns_w = 0.0f64;
+    let mut snap_w = 0.0f64;
+    let mut snap_s = 0.0f64;
+    for &z in &ZOOM_LADDER {
+        let c = zoom_about_anchor(cam0, anchor, z0, z, false);
+        let w = screen_to_world(anchor, c, z);
+        let dw = (((w[0] - w0[0]).powi(2) + (w[1] - w0[1]).powi(2)) as f64).sqrt();
+        uns_w = uns_w.max(dw);
+        let cs = zoom_about_anchor(cam0, anchor, z0, z, true);
+        let ws = screen_to_world(anchor, cs, z);
+        let dws = (((ws[0] - w0[0]).powi(2) + (ws[1] - w0[1]).powi(2)) as f64).sqrt();
+        snap_w = snap_w.max(dws);
+        snap_s = snap_s.max(dws * z as f64);
+    }
+    let mut align_ok = true;
+    let mut origins = Vec::new();
+    for &z in &[1.0f32, 2.0, 3.0, 4.0, 6.0, 8.0] {
+        let cam = snap_cam(cam_for_center([2048.0, 2048.0], 640.0, 360.0, z), z);
+        let p = world_to_screen([1000.0, 700.0], cam, z);
+        let o = world_to_screen([0.0, 0.0], cam, z);
+        origins.push(o[0]);
+        if (p[0].fract()).abs() > 1e-3 || (p[1].fract()).abs() > 1e-3 {
+            align_ok = false;
+        }
+    }
+    // 相机更新 CPU 开销：100k 次「居中 + 吸附 + 锚点缩放」
+    let iters = 100_000u32;
+    let t0 = std::time::Instant::now();
+    let mut acc = 0.0f32;
+    for i in 0..iters {
+        let z = ZOOM_LADDER[(i as usize) % ZOOM_LADDER.len()];
+        let c = cam_for_center([2048.0, 2048.0], 640.0, 360.0, z);
+        let c2 = zoom_about_anchor(c, [412.3, 198.7], z, ZOOM_LADDER[((i as usize) + 1) % ZOOM_LADDER.len()], true);
+        acc += c2[0] + c2[1];
+    }
+    let el = t0.elapsed().as_secs_f64() * 1e6 / iters as f64;
+    std::hint::black_box(acc);
+    AnchorReport {
+        unsnapped_drift_world_px: uns_w,
+        unsnapped_drift_screen_px: uns_w * 8.0,
+        snapped_drift_world_px: snap_w,
+        snapped_drift_screen_px: snap_s,
+        integer_zoom_alignment_ok: align_ok,
+        integer_zoom_world_origin_screen: origins,
+        cpu_cam_update_us: el,
+        notes: vec![
+            "锚点保持：world = cam + screen/zoom；缩放后 cam' = world - screen/zoom'（不吸附误差为浮点舍入级）。".into(),
+            "像素完美模式：cam 吸附到 1/zoom 虚拟像素格（(cam*zoom).floor()/zoom），锚点漂移 ≤0.5 世界像素 = ≤0.5*zoom 虚拟像素。".into(),
+            "整数缩放档（1/2/3/4/6/8）：世界像素边严格落在虚拟像素边界；非整数档（0.25/0.5/0.75/1.5）最近邻重采样导致纹素宽窄交替（1/2 px），不渗色但非均匀。".into(),
+        ],
+    }
+}
+
+pub fn run_zoom_suite(gpu: &GpuCtx, host: HostInfo, frames: usize, warmup: usize, tag: &str) -> Result<ZoomReport, String> {
+    let mut results = Vec::new();
+    for native in [false, true] {
+        for &z in &ZOOM_LADDER {
+            let mode = if native { "native1280" } else { "rt640x2" };
+            let name = format!("zoom-{mode}-x{:.2}", z);
+            let r = run_zoom_bench(gpu, native, z, 20000, frames, warmup, &name, SEED)?;
+            println!(
+                "[{:24}] vis sprites={:5} tiles={:5} (g{:5}/d{:4}/o{:4}) tris={:6} draws={:3} | CPU(upd/sort/cull/sub) P95={:5.3}/{:5.3}/{:5.3}/{:5.3} | 串行 P50={:6.3} P95={:6.3} P99={:6.3} 1%low={:5.1} | GPU P95={:5.3} (scene {:5.3} up {:5.3})",
+                r.name, r.visible_sprites, r.visible_tiles, r.visible_ground, r.visible_decor, r.visible_overlay, r.triangles, r.draw_calls,
+                r.cpu_update_ms.p95, r.cpu_sort_ms.p95, r.cpu_cull_ms.p95, r.cpu_submit_ms.p95,
+                r.frame_serial_ms.p50, r.frame_serial_ms.p95, r.frame_serial_ms.p99, r.fps_1pct_low,
+                r.gpu_total_ms.p95, r.gpu_scene_ms.p95, r.gpu_upscale_ms.p95
+            );
+            results.push(r);
+        }
+    }
+    Ok(ZoomReport {
+        title: "render-demo 缩放/相机阶梯（U24/M-10 补充：0.25×–8×，640×360 RT vs 1280×720 native，4096² 世界像素/256² 格，20k 精灵）".into(),
+        date: "2026-12-17".into(),
+        tag: tag.to_string(),
+        host,
+        results,
+        anchor: anchor_report(),
+        notes: vec![
+            "世界：4096×4096 世界像素 = 256×256 格（16 px/格），全图瓦片 3 层（地面 65,536 + 装饰 ~16,384 + 覆盖 ~6,554 = 88,474 实例）预生成，逐帧按相机 AABB 线性剔除；20k 精灵分布全图，逐帧 update+Y 基数排序后按 AABB 剔除再构建实例。".into(),
+            "rt640x2：640×360 RT + 最近邻 2× → 1280×720（world_scale=zoom）；native1280：直接 1280×720（world_scale=zoom*2，无 upscale pass）。".into(),
+            "相机：cam = center - vp/2/zoom，吸附到 1/zoom 虚拟像素格；可见世界宽=640/zoom 世界像素=40/zoom 格。".into(),
+            "剔除为朴素线性扫描（未做 32×32 块索引/可见集缓存）；生产应改块级 AABB 索引，见 README 扩展节 ③。".into(),
+        ],
+    })
 }

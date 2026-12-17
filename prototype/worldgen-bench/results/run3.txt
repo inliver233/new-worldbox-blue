@@ -7,26 +7,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 1/3] size=512 style=continent seed=135 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      1.096
-  2 detail (DETAIL)                 28.237
-  3 erosion (EROSION)                3.683
+  1 mask (MASK)                      0.984
+  2 detail (DETAIL)                 28.834
+  3 erosion (EROSION)                3.575
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   12.259
-  6 flux (FLUX)                     13.544
-  7 rivers (RIVERS)                  3.594
-  8 coast+dist (COAST)               2.716
-  9 climate (CLIMATE)                5.309
-  10 moist+grid (MOIST)             18.916
-  11 biome (BIOME)                  17.938
-  12 transition (TRANSITION)         2.252
-  13 resource+soil (RESOURCE)        5.470
-  14 fresh (FRESH)                   0.487
-  15 write+stats+hash                2.975
-  16 sites+regions (opt)             2.697
-  TOTAL steps 0..16                121.175
-  prewarm (simplified)               2.256
-  validate/repair                    2.131
-  TOTAL (all phases)               125.568
+  5 flood (FLOOD)                   12.645
+  6 flux (FLUX)                     14.034
+  7 rivers (RIVERS)                  3.509
+  8 coast+dist (COAST)               2.129
+  9 climate (CLIMATE)                5.194
+  10 moist+grid (MOIST)             18.985
+  11 biome (BIOME)                  20.847
+  12 transition (TRANSITION)         2.254
+  13 resource+soil (RESOURCE)        5.554
+  14 fresh (FRESH)                   0.468
+  15 write+stats+hash                2.867
+  16 sites+regions (opt)             2.542
+  TOTAL steps 0..16                124.422
+  prewarm (simplified)               2.301
+  validate/repair                    2.124
+  TOTAL (all phases)               128.854
   mem: hot=4.00 MiB (16 B/cell) temp_peak=4.75 MiB climate=0.14 MiB steady=5.14 MiB peak_total=8.89 MiB
   hash: content=cc465ccd88bad27c119013de7df02a89 world=8e210f8bf30e3da30dd3fa8d69c95601
   stats: land_dry=121260 land_surface=135912 (518‰) sea=125994 fresh=14459 brackish=431 lakes=0 ponds=2064 rivers=12805 falls=708 outlets=279 trees=15216 ore=26673 fish=103909 max_elev=1252 min_elev=-145 gen_t=453 violations=0 repairs=0 river_class_none=1029 prewarm_delta_milli=819
@@ -36,26 +36,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 2/3] size=512 style=continent seed=135 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      0.997
-  2 detail (DETAIL)                 30.177
-  3 erosion (EROSION)                3.408
+  1 mask (MASK)                      0.953
+  2 detail (DETAIL)                 29.338
+  3 erosion (EROSION)                3.509
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   12.097
-  6 flux (FLUX)                     13.322
-  7 rivers (RIVERS)                  3.664
-  8 coast+dist (COAST)               2.442
-  9 climate (CLIMATE)                5.263
-  10 moist+grid (MOIST)             19.816
-  11 biome (BIOME)                  18.139
-  12 transition (TRANSITION)         2.311
-  13 resource+soil (RESOURCE)        5.489
-  14 fresh (FRESH)                   0.458
-  15 write+stats+hash                2.827
-  16 sites+regions (opt)             2.554
-  TOTAL steps 0..16                122.966
-  prewarm (simplified)               2.308
-  validate/repair                    2.168
-  TOTAL (all phases)               127.445
+  5 flood (FLOOD)                   12.082
+  6 flux (FLUX)                     14.041
+  7 rivers (RIVERS)                  3.532
+  8 coast+dist (COAST)               2.497
+  9 climate (CLIMATE)                5.495
+  10 moist+grid (MOIST)             18.847
+  11 biome (BIOME)                  18.086
+  12 transition (TRANSITION)         2.233
+  13 resource+soil (RESOURCE)        5.501
+  14 fresh (FRESH)                   0.457
+  15 write+stats+hash                2.829
+  16 sites+regions (opt)             2.570
+  TOTAL steps 0..16                121.970
+  prewarm (simplified)               2.301
+  validate/repair                    2.123
+  TOTAL (all phases)               126.396
   mem: hot=4.00 MiB (16 B/cell) temp_peak=4.75 MiB climate=0.14 MiB steady=5.14 MiB peak_total=8.89 MiB
   hash: content=cc465ccd88bad27c119013de7df02a89 world=8e210f8bf30e3da30dd3fa8d69c95601
   stats: land_dry=121260 land_surface=135912 (518‰) sea=125994 fresh=14459 brackish=431 lakes=0 ponds=2064 rivers=12805 falls=708 outlets=279 trees=15216 ore=26673 fish=103909 max_elev=1252 min_elev=-145 gen_t=453 violations=0 repairs=0 river_class_none=1029 prewarm_delta_milli=819
@@ -64,26 +64,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 3/3] size=512 style=continent seed=135 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      0.969
-  2 detail (DETAIL)                 29.339
-  3 erosion (EROSION)                3.408
+  1 mask (MASK)                      0.987
+  2 detail (DETAIL)                 29.134
+  3 erosion (EROSION)                3.579
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   12.647
-  6 flux (FLUX)                     14.236
-  7 rivers (RIVERS)                  3.481
-  8 coast+dist (COAST)               3.256
-  9 climate (CLIMATE)                5.245
-  10 moist+grid (MOIST)             18.675
-  11 biome (BIOME)                  17.876
-  12 transition (TRANSITION)         2.250
-  13 resource+soil (RESOURCE)        5.503
-  14 fresh (FRESH)                   0.455
-  15 write+stats+hash                2.912
-  16 sites+regions (opt)             2.578
-  TOTAL steps 0..16                122.830
-  prewarm (simplified)               2.386
-  validate/repair                    2.188
-  TOTAL (all phases)               127.406
+  5 flood (FLOOD)                   12.159
+  6 flux (FLUX)                     14.202
+  7 rivers (RIVERS)                  3.718
+  8 coast+dist (COAST)               2.327
+  9 climate (CLIMATE)                5.195
+  10 moist+grid (MOIST)             18.766
+  11 biome (BIOME)                  17.848
+  12 transition (TRANSITION)         2.223
+  13 resource+soil (RESOURCE)        5.614
+  14 fresh (FRESH)                   0.460
+  15 write+stats+hash                2.835
+  16 sites+regions (opt)             2.734
+  TOTAL steps 0..16                121.783
+  prewarm (simplified)               2.364
+  validate/repair                    2.170
+  TOTAL (all phases)               126.320
   mem: hot=4.00 MiB (16 B/cell) temp_peak=4.75 MiB climate=0.14 MiB steady=5.14 MiB peak_total=8.89 MiB
   hash: content=cc465ccd88bad27c119013de7df02a89 world=8e210f8bf30e3da30dd3fa8d69c95601
   stats: land_dry=121260 land_surface=135912 (518‰) sea=125994 fresh=14459 brackish=431 lakes=0 ponds=2064 rivers=12805 falls=708 outlets=279 trees=15216 ore=26673 fish=103909 max_elev=1252 min_elev=-145 gen_t=453 violations=0 repairs=0 river_class_none=1029 prewarm_delta_milli=819
@@ -92,26 +92,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 1/3] size=512 style=continent seed=135 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      0.928
-  2 detail (DETAIL)                  8.601
-  3 erosion (EROSION)                3.471
+  1 mask (MASK)                      0.908
+  2 detail (DETAIL)                  8.235
+  3 erosion (EROSION)                3.563
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   12.284
-  6 flux (FLUX)                      3.614
-  7 rivers (RIVERS)                  3.679
-  8 coast+dist (COAST)               2.274
-  9 climate (CLIMATE)                1.652
-  10 moist+grid (MOIST)              7.421
-  11 biome (BIOME)                   3.817
-  12 transition (TRANSITION)         0.835
-  13 resource+soil (RESOURCE)        2.938
-  14 fresh (FRESH)                   0.304
-  15 write+stats+hash                2.839
-  16 sites+regions (opt)             2.603
-  TOTAL steps 0..16                 57.259
-  prewarm (simplified)               1.244
-  validate/repair                    2.110
-  TOTAL (all phases)                60.615
+  5 flood (FLOOD)                   12.279
+  6 flux (FLUX)                      4.252
+  7 rivers (RIVERS)                  3.659
+  8 coast+dist (COAST)               2.782
+  9 climate (CLIMATE)                1.625
+  10 moist+grid (MOIST)              8.407
+  11 biome (BIOME)                   3.826
+  12 transition (TRANSITION)         0.967
+  13 resource+soil (RESOURCE)        2.773
+  14 fresh (FRESH)                   0.438
+  15 write+stats+hash                2.857
+  16 sites+regions (opt)             2.562
+  TOTAL steps 0..16                 59.133
+  prewarm (simplified)               1.342
+  validate/repair                    2.133
+  TOTAL (all phases)                62.611
   mem: hot=4.00 MiB (16 B/cell) temp_peak=4.75 MiB climate=0.14 MiB steady=5.14 MiB peak_total=8.89 MiB
   hash: content=cc465ccd88bad27c119013de7df02a89 world=8e210f8bf30e3da30dd3fa8d69c95601
   stats: land_dry=121260 land_surface=135912 (518‰) sea=125994 fresh=14459 brackish=431 lakes=0 ponds=2064 rivers=12805 falls=708 outlets=279 trees=15216 ore=26673 fish=103909 max_elev=1252 min_elev=-145 gen_t=453 violations=0 repairs=0 river_class_none=1029 prewarm_delta_milli=819
@@ -121,26 +121,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 2/3] size=512 style=continent seed=135 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      0.758
-  2 detail (DETAIL)                  8.320
-  3 erosion (EROSION)                3.403
+  1 mask (MASK)                      0.742
+  2 detail (DETAIL)                  7.167
+  3 erosion (EROSION)                3.491
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   12.362
-  6 flux (FLUX)                      4.208
-  7 rivers (RIVERS)                  3.634
-  8 coast+dist (COAST)               2.232
-  9 climate (CLIMATE)                1.408
-  10 moist+grid (MOIST)              6.569
-  11 biome (BIOME)                   4.715
-  12 transition (TRANSITION)         0.837
-  13 resource+soil (RESOURCE)        2.407
-  14 fresh (FRESH)                   0.283
-  15 write+stats+hash                2.829
-  16 sites+regions (opt)             2.582
-  TOTAL steps 0..16                 56.547
-  prewarm (simplified)               1.452
-  validate/repair                    2.129
-  TOTAL (all phases)                60.131
+  5 flood (FLOOD)                   12.310
+  6 flux (FLUX)                      4.430
+  7 rivers (RIVERS)                  3.689
+  8 coast+dist (COAST)               2.429
+  9 climate (CLIMATE)                1.977
+  10 moist+grid (MOIST)              7.557
+  11 biome (BIOME)                   3.974
+  12 transition (TRANSITION)         1.010
+  13 resource+soil (RESOURCE)        2.555
+  14 fresh (FRESH)                   0.396
+  15 write+stats+hash                2.828
+  16 sites+regions (opt)             2.607
+  TOTAL steps 0..16                 57.163
+  prewarm (simplified)               1.307
+  validate/repair                    2.179
+  TOTAL (all phases)                60.651
   mem: hot=4.00 MiB (16 B/cell) temp_peak=4.75 MiB climate=0.14 MiB steady=5.14 MiB peak_total=8.89 MiB
   hash: content=cc465ccd88bad27c119013de7df02a89 world=8e210f8bf30e3da30dd3fa8d69c95601
   stats: land_dry=121260 land_surface=135912 (518‰) sea=125994 fresh=14459 brackish=431 lakes=0 ponds=2064 rivers=12805 falls=708 outlets=279 trees=15216 ore=26673 fish=103909 max_elev=1252 min_elev=-145 gen_t=453 violations=0 repairs=0 river_class_none=1029 prewarm_delta_milli=819
@@ -149,26 +149,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 3/3] size=512 style=continent seed=135 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      0.584
-  2 detail (DETAIL)                  7.108
-  3 erosion (EROSION)                3.461
+  1 mask (MASK)                      0.764
+  2 detail (DETAIL)                  6.208
+  3 erosion (EROSION)                3.403
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   12.084
-  6 flux (FLUX)                      3.973
-  7 rivers (RIVERS)                  3.686
-  8 coast+dist (COAST)               2.691
-  9 climate (CLIMATE)                1.470
-  10 moist+grid (MOIST)              7.920
-  11 biome (BIOME)                   3.878
-  12 transition (TRANSITION)         0.992
-  13 resource+soil (RESOURCE)        2.652
-  14 fresh (FRESH)                   0.371
-  15 write+stats+hash                2.945
-  16 sites+regions (opt)             2.598
-  TOTAL steps 0..16                 56.413
-  prewarm (simplified)               1.271
-  validate/repair                    2.127
-  TOTAL (all phases)                59.813
+  5 flood (FLOOD)                   12.198
+  6 flux (FLUX)                      3.448
+  7 rivers (RIVERS)                  3.575
+  8 coast+dist (COAST)               2.375
+  9 climate (CLIMATE)                1.930
+  10 moist+grid (MOIST)              7.700
+  11 biome (BIOME)                   4.067
+  12 transition (TRANSITION)         1.234
+  13 resource+soil (RESOURCE)        2.537
+  14 fresh (FRESH)                   0.418
+  15 write+stats+hash                2.932
+  16 sites+regions (opt)             2.608
+  TOTAL steps 0..16                 55.400
+  prewarm (simplified)               1.261
+  validate/repair                    2.451
+  TOTAL (all phases)                59.116
   mem: hot=4.00 MiB (16 B/cell) temp_peak=4.75 MiB climate=0.14 MiB steady=5.14 MiB peak_total=8.89 MiB
   hash: content=cc465ccd88bad27c119013de7df02a89 world=8e210f8bf30e3da30dd3fa8d69c95601
   stats: land_dry=121260 land_surface=135912 (518‰) sea=125994 fresh=14459 brackish=431 lakes=0 ponds=2064 rivers=12805 falls=708 outlets=279 trees=15216 ore=26673 fish=103909 max_elev=1252 min_elev=-145 gen_t=453 violations=0 repairs=0 river_class_none=1029 prewarm_delta_milli=819
@@ -177,26 +177,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 1/3] size=1024 style=watershed seed=3271 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      3.870
-  2 detail (DETAIL)                109.989
-  3 erosion (EROSION)               12.541
+  1 mask (MASK)                      3.927
+  2 detail (DETAIL)                115.797
+  3 erosion (EROSION)               13.896
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   52.346
-  6 flux (FLUX)                     55.096
-  7 rivers (RIVERS)                 20.071
-  8 coast+dist (COAST)               8.442
-  9 climate (CLIMATE)               21.863
-  10 moist+grid (MOIST)             73.004
-  11 biome (BIOME)                  71.468
-  12 transition (TRANSITION)        10.149
-  13 resource+soil (RESOURCE)       23.630
-  14 fresh (FRESH)                   1.485
-  15 write+stats+hash               10.871
-  16 sites+regions (opt)            10.667
-  TOTAL steps 0..16                485.491
-  prewarm (simplified)               9.169
-  validate/repair                    7.971
-  TOTAL (all phases)               502.635
+  5 flood (FLOOD)                   56.090
+  6 flux (FLUX)                     57.205
+  7 rivers (RIVERS)                 19.747
+  8 coast+dist (COAST)               8.581
+  9 climate (CLIMATE)               21.872
+  10 moist+grid (MOIST)             73.011
+  11 biome (BIOME)                  70.399
+  12 transition (TRANSITION)         9.361
+  13 resource+soil (RESOURCE)       23.620
+  14 fresh (FRESH)                   1.484
+  15 write+stats+hash               11.675
+  16 sites+regions (opt)            11.041
+  TOTAL steps 0..16                497.707
+  prewarm (simplified)               8.835
+  validate/repair                    7.356
+  TOTAL (all phases)               513.901
   mem: hot=16.00 MiB (16 B/cell) temp_peak=19.00 MiB climate=0.56 MiB steady=20.56 MiB peak_total=35.56 MiB
   hash: content=e472e83b7f8463a7709a2f670af71c0e world=5b336111b1df3b4c285e1ed9e3c4921b
   stats: land_dry=573167 land_surface=606304 (578‰) sea=432968 fresh=41926 brackish=515 lakes=7649 ponds=10820 rivers=23956 falls=513 outlets=2457 trees=57107 ore=140881 fish=378404 max_elev=1350 min_elev=-230 gen_t=2021 violations=0 repairs=0 river_class_none=212 prewarm_delta_milli=637
@@ -206,26 +206,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 2/3] size=1024 style=watershed seed=3271 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      3.870
-  2 detail (DETAIL)                116.388
-  3 erosion (EROSION)               15.880
+  1 mask (MASK)                      3.876
+  2 detail (DETAIL)                117.093
+  3 erosion (EROSION)               13.755
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   59.238
-  6 flux (FLUX)                     62.612
-  7 rivers (RIVERS)                 21.081
-  8 coast+dist (COAST)               9.494
-  9 climate (CLIMATE)               23.157
-  10 moist+grid (MOIST)             76.916
-  11 biome (BIOME)                  76.389
-  12 transition (TRANSITION)        12.353
-  13 resource+soil (RESOURCE)       25.451
-  14 fresh (FRESH)                   1.585
-  15 write+stats+hash               15.713
-  16 sites+regions (opt)            15.771
-  TOTAL steps 0..16                535.900
-  prewarm (simplified)              10.041
-  validate/repair                   10.805
-  TOTAL (all phases)               556.751
+  5 flood (FLOOD)                   54.736
+  6 flux (FLUX)                     54.111
+  7 rivers (RIVERS)                 17.931
+  8 coast+dist (COAST)               7.873
+  9 climate (CLIMATE)               20.484
+  10 moist+grid (MOIST)             70.103
+  11 biome (BIOME)                  66.004
+  12 transition (TRANSITION)         8.830
+  13 resource+soil (RESOURCE)       22.243
+  14 fresh (FRESH)                   1.340
+  15 write+stats+hash               11.529
+  16 sites+regions (opt)            10.874
+  TOTAL steps 0..16                480.782
+  prewarm (simplified)               8.219
+  validate/repair                    7.772
+  TOTAL (all phases)               496.776
   mem: hot=16.00 MiB (16 B/cell) temp_peak=19.00 MiB climate=0.56 MiB steady=20.56 MiB peak_total=35.56 MiB
   hash: content=e472e83b7f8463a7709a2f670af71c0e world=5b336111b1df3b4c285e1ed9e3c4921b
   stats: land_dry=573167 land_surface=606304 (578‰) sea=432968 fresh=41926 brackish=515 lakes=7649 ponds=10820 rivers=23956 falls=513 outlets=2457 trees=57107 ore=140881 fish=378404 max_elev=1350 min_elev=-230 gen_t=2021 violations=0 repairs=0 river_class_none=212 prewarm_delta_milli=637
@@ -234,26 +234,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 3/3] size=1024 style=watershed seed=3271 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      4.703
-  2 detail (DETAIL)                124.935
-  3 erosion (EROSION)               15.033
+  1 mask (MASK)                      3.622
+  2 detail (DETAIL)                112.830
+  3 erosion (EROSION)               13.823
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   59.976
-  6 flux (FLUX)                     57.251
-  7 rivers (RIVERS)                 20.364
-  8 coast+dist (COAST)               8.574
-  9 climate (CLIMATE)               22.031
-  10 moist+grid (MOIST)             73.629
-  11 biome (BIOME)                  71.081
-  12 transition (TRANSITION)        10.270
-  13 resource+soil (RESOURCE)       25.915
-  14 fresh (FRESH)                   1.764
-  15 write+stats+hash               12.081
-  16 sites+regions (opt)            11.250
-  TOTAL steps 0..16                518.856
-  prewarm (simplified)               8.887
-  validate/repair                    8.086
-  TOTAL (all phases)               535.835
+  5 flood (FLOOD)                   54.943
+  6 flux (FLUX)                     55.662
+  7 rivers (RIVERS)                 18.943
+  8 coast+dist (COAST)               8.882
+  9 climate (CLIMATE)               20.830
+  10 moist+grid (MOIST)             71.970
+  11 biome (BIOME)                  70.947
+  12 transition (TRANSITION)         8.998
+  13 resource+soil (RESOURCE)       23.290
+  14 fresh (FRESH)                   1.320
+  15 write+stats+hash               10.690
+  16 sites+regions (opt)            10.716
+  TOTAL steps 0..16                487.466
+  prewarm (simplified)               8.085
+  validate/repair                    7.160
+  TOTAL (all phases)               502.714
   mem: hot=16.00 MiB (16 B/cell) temp_peak=19.00 MiB climate=0.56 MiB steady=20.56 MiB peak_total=35.56 MiB
   hash: content=e472e83b7f8463a7709a2f670af71c0e world=5b336111b1df3b4c285e1ed9e3c4921b
   stats: land_dry=573167 land_surface=606304 (578‰) sea=432968 fresh=41926 brackish=515 lakes=7649 ponds=10820 rivers=23956 falls=513 outlets=2457 trees=57107 ore=140881 fish=378404 max_elev=1350 min_elev=-230 gen_t=2021 violations=0 repairs=0 river_class_none=212 prewarm_delta_milli=637
@@ -262,26 +262,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 1/3] size=1024 style=watershed seed=3271 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      1.698
-  2 detail (DETAIL)                 28.175
-  3 erosion (EROSION)               13.994
+  1 mask (MASK)                      1.820
+  2 detail (DETAIL)                 27.629
+  3 erosion (EROSION)               13.112
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   57.699
-  6 flux (FLUX)                     13.887
-  7 rivers (RIVERS)                 19.425
-  8 coast+dist (COAST)               7.967
-  9 climate (CLIMATE)                5.263
-  10 moist+grid (MOIST)             30.293
-  11 biome (BIOME)                  14.323
-  12 transition (TRANSITION)         2.733
-  13 resource+soil (RESOURCE)        7.873
-  14 fresh (FRESH)                   0.978
-  15 write+stats+hash               11.424
-  16 sites+regions (opt)            11.322
-  TOTAL steps 0..16                227.053
-  prewarm (simplified)               3.923
-  validate/repair                    7.666
-  TOTAL (all phases)               238.645
+  5 flood (FLOOD)                   52.668
+  6 flux (FLUX)                     15.919
+  7 rivers (RIVERS)                 17.819
+  8 coast+dist (COAST)               7.951
+  9 climate (CLIMATE)                5.009
+  10 moist+grid (MOIST)             23.508
+  11 biome (BIOME)                  12.556
+  12 transition (TRANSITION)         2.647
+  13 resource+soil (RESOURCE)        7.623
+  14 fresh (FRESH)                   0.767
+  15 write+stats+hash               11.218
+  16 sites+regions (opt)            10.976
+  TOTAL steps 0..16                211.222
+  prewarm (simplified)               3.450
+  validate/repair                    7.669
+  TOTAL (all phases)               222.344
   mem: hot=16.00 MiB (16 B/cell) temp_peak=19.00 MiB climate=0.56 MiB steady=20.56 MiB peak_total=35.56 MiB
   hash: content=e472e83b7f8463a7709a2f670af71c0e world=5b336111b1df3b4c285e1ed9e3c4921b
   stats: land_dry=573167 land_surface=606304 (578‰) sea=432968 fresh=41926 brackish=515 lakes=7649 ponds=10820 rivers=23956 falls=513 outlets=2457 trees=57107 ore=140881 fish=378404 max_elev=1350 min_elev=-230 gen_t=2021 violations=0 repairs=0 river_class_none=212 prewarm_delta_milli=637
@@ -291,26 +291,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 2/3] size=1024 style=watershed seed=3271 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      1.838
-  2 detail (DETAIL)                 26.039
-  3 erosion (EROSION)               13.910
+  1 mask (MASK)                      1.685
+  2 detail (DETAIL)                 26.366
+  3 erosion (EROSION)               13.820
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   57.122
-  6 flux (FLUX)                     18.343
-  7 rivers (RIVERS)                 19.796
-  8 coast+dist (COAST)               8.020
-  9 climate (CLIMATE)                4.614
-  10 moist+grid (MOIST)             32.109
-  11 biome (BIOME)                  14.719
-  12 transition (TRANSITION)         2.956
-  13 resource+soil (RESOURCE)        8.386
-  14 fresh (FRESH)                   0.716
-  15 write+stats+hash               11.649
-  16 sites+regions (opt)            11.162
-  TOTAL steps 0..16                231.377
-  prewarm (simplified)               3.833
-  validate/repair                    7.836
-  TOTAL (all phases)               243.051
+  5 flood (FLOOD)                   57.212
+  6 flux (FLUX)                     14.480
+  7 rivers (RIVERS)                 20.332
+  8 coast+dist (COAST)               7.500
+  9 climate (CLIMATE)                4.788
+  10 moist+grid (MOIST)             26.368
+  11 biome (BIOME)                  14.676
+  12 transition (TRANSITION)         2.883
+  13 resource+soil (RESOURCE)        6.657
+  14 fresh (FRESH)                   0.689
+  15 write+stats+hash               11.400
+  16 sites+regions (opt)            11.117
+  TOTAL steps 0..16                219.972
+  prewarm (simplified)               3.990
+  validate/repair                    7.775
+  TOTAL (all phases)               231.740
   mem: hot=16.00 MiB (16 B/cell) temp_peak=19.00 MiB climate=0.56 MiB steady=20.56 MiB peak_total=35.56 MiB
   hash: content=e472e83b7f8463a7709a2f670af71c0e world=5b336111b1df3b4c285e1ed9e3c4921b
   stats: land_dry=573167 land_surface=606304 (578‰) sea=432968 fresh=41926 brackish=515 lakes=7649 ponds=10820 rivers=23956 falls=513 outlets=2457 trees=57107 ore=140881 fish=378404 max_elev=1350 min_elev=-230 gen_t=2021 violations=0 repairs=0 river_class_none=212 prewarm_delta_milli=637
@@ -319,26 +319,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 3/3] size=1024 style=watershed seed=3271 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      1.811
-  2 detail (DETAIL)                 26.290
-  3 erosion (EROSION)               14.021
+  1 mask (MASK)                      1.696
+  2 detail (DETAIL)                 27.379
+  3 erosion (EROSION)               13.799
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                   57.330
-  6 flux (FLUX)                     14.044
-  7 rivers (RIVERS)                 19.138
-  8 coast+dist (COAST)               8.023
-  9 climate (CLIMATE)                5.211
-  10 moist+grid (MOIST)             32.696
-  11 biome (BIOME)                  49.811
-  12 transition (TRANSITION)        14.375
-  13 resource+soil (RESOURCE)       20.740
-  14 fresh (FRESH)                   1.403
-  15 write+stats+hash               12.266
-  16 sites+regions (opt)            12.618
-  TOTAL steps 0..16                289.779
-  prewarm (simplified)               6.768
-  validate/repair                   12.039
-  TOTAL (all phases)               308.591
+  5 flood (FLOOD)                   58.352
+  6 flux (FLUX)                     15.952
+  7 rivers (RIVERS)                 20.243
+  8 coast+dist (COAST)               7.488
+  9 climate (CLIMATE)                4.985
+  10 moist+grid (MOIST)             24.751
+  11 biome (BIOME)                  13.910
+  12 transition (TRANSITION)         3.022
+  13 resource+soil (RESOURCE)        7.935
+  14 fresh (FRESH)                   0.797
+  15 write+stats+hash               10.820
+  16 sites+regions (opt)            10.981
+  TOTAL steps 0..16                222.109
+  prewarm (simplified)               3.862
+  validate/repair                    7.767
+  TOTAL (all phases)               233.742
   mem: hot=16.00 MiB (16 B/cell) temp_peak=19.00 MiB climate=0.56 MiB steady=20.56 MiB peak_total=35.56 MiB
   hash: content=e472e83b7f8463a7709a2f670af71c0e world=5b336111b1df3b4c285e1ed9e3c4921b
   stats: land_dry=573167 land_surface=606304 (578‰) sea=432968 fresh=41926 brackish=515 lakes=7649 ponds=10820 rivers=23956 falls=513 outlets=2457 trees=57107 ore=140881 fish=378404 max_elev=1350 min_elev=-230 gen_t=2021 violations=0 repairs=0 river_class_none=212 prewarm_delta_milli=637
@@ -347,26 +347,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 1/3] size=2048 style=continent seed=8191 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                     21.702
-  2 detail (DETAIL)                595.086
-  3 erosion (EROSION)               63.478
+  1 mask (MASK)                     15.761
+  2 detail (DETAIL)                466.953
+  3 erosion (EROSION)               55.127
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                  268.032
-  6 flux (FLUX)                    260.083
-  7 rivers (RIVERS)                 92.649
-  8 coast+dist (COAST)              45.310
-  9 climate (CLIMATE)               88.013
-  10 moist+grid (MOIST)            340.116
-  11 biome (BIOME)                 325.541
-  12 transition (TRANSITION)        36.078
-  13 resource+soil (RESOURCE)       90.548
-  14 fresh (FRESH)                   5.706
-  15 write+stats+hash               46.408
-  16 sites+regions (opt)            50.725
-  TOTAL steps 0..16               2329.475
-  prewarm (simplified)              34.262
-  validate/repair                   31.665
-  TOTAL (all phases)              2395.406
+  5 flood (FLOOD)                  253.875
+  6 flux (FLUX)                    230.944
+  7 rivers (RIVERS)                 84.354
+  8 coast+dist (COAST)              34.947
+  9 climate (CLIMATE)               83.981
+  10 moist+grid (MOIST)            300.735
+  11 biome (BIOME)                 261.439
+  12 transition (TRANSITION)        30.675
+  13 resource+soil (RESOURCE)       79.872
+  14 fresh (FRESH)                   5.602
+  15 write+stats+hash               42.558
+  16 sites+regions (opt)            38.555
+  TOTAL steps 0..16               1985.378
+  prewarm (simplified)              29.498
+  validate/repair                   29.768
+  TOTAL (all phases)              2044.648
   mem: hot=64.00 MiB (16 B/cell) temp_peak=76.00 MiB climate=0.56 MiB steady=80.56 MiB peak_total=140.56 MiB
   hash: content=24c7fff84ba8049283e514ef778d450f world=e9d3db67dbd00a8f14cfd6d75b908e96
   stats: land_dry=2048739 land_surface=2166096 (516‰) sea=1999685 fresh=144946 brackish=934 lakes=32374 ponds=32632 rivers=80873 falls=85 outlets=12735 trees=207475 ore=436651 fish=1602029 max_elev=1300 min_elev=-146 gen_t=4096 violations=0 repairs=0 river_class_none=0 prewarm_delta_milli=649
@@ -376,26 +376,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 2/3] size=2048 style=continent seed=8191 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                     15.768
-  2 detail (DETAIL)                480.578
-  3 erosion (EROSION)               51.791
+  1 mask (MASK)                     15.451
+  2 detail (DETAIL)                438.172
+  3 erosion (EROSION)               47.575
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                  261.793
-  6 flux (FLUX)                    234.793
-  7 rivers (RIVERS)                 81.794
-  8 coast+dist (COAST)              34.491
-  9 climate (CLIMATE)               82.638
-  10 moist+grid (MOIST)            323.777
-  11 biome (BIOME)                 280.586
-  12 transition (TRANSITION)        33.619
-  13 resource+soil (RESOURCE)       83.722
-  14 fresh (FRESH)                   6.131
-  15 write+stats+hash               44.255
-  16 sites+regions (opt)            39.084
-  TOTAL steps 0..16               2054.820
-  prewarm (simplified)              30.944
-  validate/repair                   31.232
-  TOTAL (all phases)              2117.001
+  5 flood (FLOOD)                  244.208
+  6 flux (FLUX)                    221.690
+  7 rivers (RIVERS)                 75.152
+  8 coast+dist (COAST)              31.586
+  9 climate (CLIMATE)               81.635
+  10 moist+grid (MOIST)            278.284
+  11 biome (BIOME)                 258.883
+  12 transition (TRANSITION)        31.196
+  13 resource+soil (RESOURCE)       78.201
+  14 fresh (FRESH)                   5.645
+  15 write+stats+hash               42.625
+  16 sites+regions (opt)            39.935
+  TOTAL steps 0..16               1890.240
+  prewarm (simplified)              30.056
+  validate/repair                   29.235
+  TOTAL (all phases)              1949.535
   mem: hot=64.00 MiB (16 B/cell) temp_peak=76.00 MiB climate=0.56 MiB steady=80.56 MiB peak_total=140.56 MiB
   hash: content=24c7fff84ba8049283e514ef778d450f world=e9d3db67dbd00a8f14cfd6d75b908e96
   stats: land_dry=2048739 land_surface=2166096 (516‰) sea=1999685 fresh=144946 brackish=934 lakes=32374 ponds=32632 rivers=80873 falls=85 outlets=12735 trees=207475 ore=436651 fish=1602029 max_elev=1300 min_elev=-146 gen_t=4096 violations=0 repairs=0 river_class_none=0 prewarm_delta_milli=649
@@ -404,26 +404,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 3/3] size=2048 style=continent seed=8191 threads=1
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                     14.969
-  2 detail (DETAIL)                474.632
-  3 erosion (EROSION)               52.081
+  1 mask (MASK)                     15.671
+  2 detail (DETAIL)                453.492
+  3 erosion (EROSION)               47.912
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                  283.714
-  6 flux (FLUX)                    244.942
-  7 rivers (RIVERS)                 81.242
-  8 coast+dist (COAST)              35.174
-  9 climate (CLIMATE)               81.960
-  10 moist+grid (MOIST)            323.961
-  11 biome (BIOME)                 361.786
-  12 transition (TRANSITION)        39.024
-  13 resource+soil (RESOURCE)       83.873
-  14 fresh (FRESH)                   5.693
-  15 write+stats+hash               59.563
-  16 sites+regions (opt)            81.035
-  TOTAL steps 0..16               2223.649
-  prewarm (simplified)             101.554
-  validate/repair                   67.303
-  TOTAL (all phases)              2392.510
+  5 flood (FLOOD)                  250.199
+  6 flux (FLUX)                    231.767
+  7 rivers (RIVERS)                 77.800
+  8 coast+dist (COAST)              32.718
+  9 climate (CLIMATE)               78.852
+  10 moist+grid (MOIST)            297.518
+  11 biome (BIOME)                 280.595
+  12 transition (TRANSITION)        33.566
+  13 resource+soil (RESOURCE)       96.128
+  14 fresh (FRESH)                   5.588
+  15 write+stats+hash               52.403
+  16 sites+regions (opt)            42.093
+  TOTAL steps 0..16               1996.303
+  prewarm (simplified)              32.386
+  validate/repair                   31.672
+  TOTAL (all phases)              2060.364
   mem: hot=64.00 MiB (16 B/cell) temp_peak=76.00 MiB climate=0.56 MiB steady=80.56 MiB peak_total=140.56 MiB
   hash: content=24c7fff84ba8049283e514ef778d450f world=e9d3db67dbd00a8f14cfd6d75b908e96
   stats: land_dry=2048739 land_surface=2166096 (516‰) sea=1999685 fresh=144946 brackish=934 lakes=32374 ponds=32632 rivers=80873 falls=85 outlets=12735 trees=207475 ore=436651 fish=1602029 max_elev=1300 min_elev=-146 gen_t=4096 violations=0 repairs=0 river_class_none=0 prewarm_delta_milli=649
@@ -432,26 +432,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 1/3] size=2048 style=continent seed=8191 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                     12.938
-  2 detail (DETAIL)                137.184
-  3 erosion (EROSION)               54.092
+  1 mask (MASK)                      4.954
+  2 detail (DETAIL)                103.327
+  3 erosion (EROSION)               52.128
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                  262.905
-  6 flux (FLUX)                     63.313
-  7 rivers (RIVERS)                 85.834
-  8 coast+dist (COAST)              28.085
-  9 climate (CLIMATE)               20.757
-  10 moist+grid (MOIST)            104.739
-  11 biome (BIOME)                  53.614
-  12 transition (TRANSITION)         8.490
-  13 resource+soil (RESOURCE)       22.187
-  14 fresh (FRESH)                   1.612
-  15 write+stats+hash               51.034
-  16 sites+regions (opt)            44.794
-  TOTAL steps 0..16                951.579
-  prewarm (simplified)              12.307
-  validate/repair                   31.220
-  TOTAL (all phases)               995.111
+  5 flood (FLOOD)                  241.430
+  6 flux (FLUX)                     62.120
+  7 rivers (RIVERS)                 76.546
+  8 coast+dist (COAST)              27.904
+  9 climate (CLIMATE)               20.625
+  10 moist+grid (MOIST)             89.987
+  11 biome (BIOME)                  52.822
+  12 transition (TRANSITION)         7.600
+  13 resource+soil (RESOURCE)       20.840
+  14 fresh (FRESH)                   1.943
+  15 write+stats+hash               43.400
+  16 sites+regions (opt)            38.120
+  TOTAL steps 0..16                843.746
+  prewarm (simplified)              12.530
+  validate/repair                   30.811
+  TOTAL (all phases)               887.093
   mem: hot=64.00 MiB (16 B/cell) temp_peak=76.00 MiB climate=0.56 MiB steady=80.56 MiB peak_total=140.56 MiB
   hash: content=24c7fff84ba8049283e514ef778d450f world=e9d3db67dbd00a8f14cfd6d75b908e96
   stats: land_dry=2048739 land_surface=2166096 (516‰) sea=1999685 fresh=144946 brackish=934 lakes=32374 ponds=32632 rivers=80873 falls=85 outlets=12735 trees=207475 ore=436651 fish=1602029 max_elev=1300 min_elev=-146 gen_t=4096 violations=0 repairs=0 river_class_none=0 prewarm_delta_milli=649
@@ -461,26 +461,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 2/3] size=2048 style=continent seed=8191 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      5.239
-  2 detail (DETAIL)                100.209
-  3 erosion (EROSION)               51.656
+  1 mask (MASK)                      5.387
+  2 detail (DETAIL)                 91.218
+  3 erosion (EROSION)               48.354
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                  267.751
-  6 flux (FLUX)                     65.131
-  7 rivers (RIVERS)                 86.043
-  8 coast+dist (COAST)              29.601
-  9 climate (CLIMATE)               18.443
-  10 moist+grid (MOIST)             99.624
-  11 biome (BIOME)                  52.288
-  12 transition (TRANSITION)         8.123
-  13 resource+soil (RESOURCE)       22.457
-  14 fresh (FRESH)                   1.617
-  15 write+stats+hash               45.790
-  16 sites+regions (opt)            41.718
-  TOTAL steps 0..16                895.692
-  prewarm (simplified)              12.524
-  validate/repair                   31.892
-  TOTAL (all phases)               940.112
+  5 flood (FLOOD)                  253.893
+  6 flux (FLUX)                     52.924
+  7 rivers (RIVERS)                 76.964
+  8 coast+dist (COAST)              28.019
+  9 climate (CLIMATE)               16.593
+  10 moist+grid (MOIST)             91.618
+  11 biome (BIOME)                  50.449
+  12 transition (TRANSITION)         7.891
+  13 resource+soil (RESOURCE)       19.931
+  14 fresh (FRESH)                   1.325
+  15 write+stats+hash               42.526
+  16 sites+regions (opt)            38.413
+  TOTAL steps 0..16                825.504
+  prewarm (simplified)              11.172
+  validate/repair                   31.525
+  TOTAL (all phases)               868.206
   mem: hot=64.00 MiB (16 B/cell) temp_peak=76.00 MiB climate=0.56 MiB steady=80.56 MiB peak_total=140.56 MiB
   hash: content=24c7fff84ba8049283e514ef778d450f world=e9d3db67dbd00a8f14cfd6d75b908e96
   stats: land_dry=2048739 land_surface=2166096 (516‰) sea=1999685 fresh=144946 brackish=934 lakes=32374 ponds=32632 rivers=80873 falls=85 outlets=12735 trees=207475 ore=436651 fish=1602029 max_elev=1300 min_elev=-146 gen_t=4096 violations=0 repairs=0 river_class_none=0 prewarm_delta_milli=649
@@ -489,26 +489,26 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 [run 3/3] size=2048 style=continent seed=8191 threads=8
   step                              ms
   0 validate+seeds                   0.000
-  1 mask (MASK)                      6.095
-  2 detail (DETAIL)                 97.541
-  3 erosion (EROSION)               50.610
+  1 mask (MASK)                      5.528
+  2 detail (DETAIL)                 89.026
+  3 erosion (EROSION)               48.032
   4 hydro_erosion (opt, off)         0.000
-  5 flood (FLOOD)                  252.640
-  6 flux (FLUX)                     74.290
-  7 rivers (RIVERS)                 81.123
-  8 coast+dist (COAST)              28.828
-  9 climate (CLIMATE)               19.824
-  10 moist+grid (MOIST)             94.122
-  11 biome (BIOME)                  57.571
-  12 transition (TRANSITION)         8.712
-  13 resource+soil (RESOURCE)       22.253
-  14 fresh (FRESH)                   1.795
-  15 write+stats+hash               46.714
-  16 sites+regions (opt)            41.347
-  TOTAL steps 0..16                883.465
-  prewarm (simplified)              12.216
-  validate/repair                   31.007
-  TOTAL (all phases)               926.693
+  5 flood (FLOOD)                  246.039
+  6 flux (FLUX)                     57.115
+  7 rivers (RIVERS)                 81.037
+  8 coast+dist (COAST)              29.105
+  9 climate (CLIMATE)               15.446
+  10 moist+grid (MOIST)             91.926
+  11 biome (BIOME)                  50.784
+  12 transition (TRANSITION)         8.066
+  13 resource+soil (RESOURCE)       20.938
+  14 fresh (FRESH)                   1.463
+  15 write+stats+hash               45.401
+  16 sites+regions (opt)            38.722
+  TOTAL steps 0..16                828.630
+  prewarm (simplified)              11.949
+  validate/repair                   31.287
+  TOTAL (all phases)               871.870
   mem: hot=64.00 MiB (16 B/cell) temp_peak=76.00 MiB climate=0.56 MiB steady=80.56 MiB peak_total=140.56 MiB
   hash: content=24c7fff84ba8049283e514ef778d450f world=e9d3db67dbd00a8f14cfd6d75b908e96
   stats: land_dry=2048739 land_surface=2166096 (516‰) sea=1999685 fresh=144946 brackish=934 lakes=32374 ponds=32632 rivers=80873 falls=85 outlets=12735 trees=207475 ore=436651 fish=1602029 max_elev=1300 min_elev=-146 gen_t=4096 violations=0 repairs=0 river_class_none=0 prewarm_delta_milli=649
@@ -516,137 +516,137 @@ gen_version=1 stage_slots=0..15 (StageSeeds 0..31) hot_cell=16 B
 
 === B. median of 3 repeats ===
 size threads total_ms steps_ms prewarm_ms validate_ms hot_MiB temp_peak_MiB content_hash
-512 1 127.406 122.830 2.308 2.168 4.00 4.75 cc465ccd88bad27c119013de7df02a89
-512 8 60.131 56.547 1.271 2.127 4.00 4.75 cc465ccd88bad27c119013de7df02a89
-1024 1 535.835 518.856 9.169 8.086 16.00 19.00 e472e83b7f8463a7709a2f670af71c0e
-1024 8 243.051 231.377 3.923 7.836 16.00 19.00 e472e83b7f8463a7709a2f670af71c0e
-2048 1 2392.510 2223.649 34.262 31.665 64.00 76.00 24c7fff84ba8049283e514ef778d450f
-2048 8 940.112 895.692 12.307 31.220 64.00 76.00 24c7fff84ba8049283e514ef778d450f
+512 1 126.396 121.970 2.301 2.124 4.00 4.75 cc465ccd88bad27c119013de7df02a89
+512 8 60.651 57.163 1.307 2.179 4.00 4.75 cc465ccd88bad27c119013de7df02a89
+1024 1 502.714 487.466 8.219 7.356 16.00 19.00 e472e83b7f8463a7709a2f670af71c0e
+1024 8 231.740 219.972 3.862 7.767 16.00 19.00 e472e83b7f8463a7709a2f670af71c0e
+2048 1 2044.648 1985.378 30.056 29.768 64.00 76.00 24c7fff84ba8049283e514ef778d450f
+2048 8 871.870 828.630 11.949 31.287 64.00 76.00 24c7fff84ba8049283e514ef778d450f
 
 step medians (ms):
 step                                512²/1T      512²/8T     1024²/1T     1024²/8T     2048²/1T     2048²/8T
 0 validate+seeds                      0.000        0.000        0.000        0.000        0.000        0.000
-1 mask (MASK)                         0.997        0.758        3.870        1.811       15.768        6.095
-2 detail (DETAIL)                    29.339        8.320      116.388       26.290      480.578      100.209
-3 erosion (EROSION)                   3.408        3.461       15.033       13.994       52.081       51.656
+1 mask (MASK)                         0.984        0.764        3.876        1.696       15.671        5.387
+2 detail (DETAIL)                    29.134        7.167      115.797       27.379      453.492       91.218
+3 erosion (EROSION)                   3.575        3.491       13.823       13.799       47.912       48.354
 4 hydro_erosion (opt, off)            0.000        0.000        0.000        0.000        0.000        0.000
-5 flood (FLOOD)                      12.259       12.284       59.238       57.330      268.032      262.905
-6 flux (FLUX)                        13.544        3.973       57.251       14.044      244.942       65.131
-7 rivers (RIVERS)                     3.594        3.679       20.364       19.425       81.794       85.834
-8 coast+dist (COAST)                  2.716        2.274        8.574        8.020       35.174       28.828
-9 climate (CLIMATE)                   5.263        1.470       22.031        5.211       82.638       19.824
-10 moist+grid (MOIST)                18.916        7.421       73.629       32.109      323.961       99.624
-11 biome (BIOME)                     17.938        3.878       71.468       14.719      325.541       53.614
-12 transition (TRANSITION)            2.252        0.837       10.270        2.956       36.078        8.490
-13 resource+soil (RESOURCE)           5.489        2.652       25.451        8.386       83.873       22.253
-14 fresh (FRESH)                      0.458        0.304        1.585        0.978        5.706        1.617
-15 write+stats+hash                   2.912        2.839       12.081       11.649       46.408       46.714
-16 sites+regions (opt)                2.578        2.598       11.250       11.322       50.725       41.718
+5 flood (FLOOD)                      12.159       12.279       54.943       57.212      250.199      246.039
+6 flux (FLUX)                        14.041        4.252       55.662       15.919      230.944       57.115
+7 rivers (RIVERS)                     3.532        3.659       18.943       20.243       77.800       76.964
+8 coast+dist (COAST)                  2.327        2.429        8.581        7.500       32.718       28.019
+9 climate (CLIMATE)                   5.195        1.930       20.830        4.985       81.635       16.593
+10 moist+grid (MOIST)                18.847        7.700       71.970       24.751      297.518       91.618
+11 biome (BIOME)                     18.086        3.974       70.399       13.910      261.439       50.784
+12 transition (TRANSITION)            2.233        1.010        8.998        2.883       31.196        7.891
+13 resource+soil (RESOURCE)           5.554        2.555       23.290        7.623       79.872       20.840
+14 fresh (FRESH)                      0.460        0.418        1.340        0.767        5.602        1.463
+15 write+stats+hash                   2.835        2.857       11.529       11.218       42.625       43.400
+16 sites+regions (opt)                2.570        2.607       10.874       10.981       39.935       38.413
 
 === B2. step median CSV ===
 size,threads,step,ms
 512,1,0 validate+seeds,0.000
-512,1,1 mask (MASK),0.997
-512,1,2 detail (DETAIL),29.339
-512,1,3 erosion (EROSION),3.408
+512,1,1 mask (MASK),0.984
+512,1,2 detail (DETAIL),29.134
+512,1,3 erosion (EROSION),3.575
 512,1,4 hydro_erosion (opt, off),0.000
-512,1,5 flood (FLOOD),12.259
-512,1,6 flux (FLUX),13.544
-512,1,7 rivers (RIVERS),3.594
-512,1,8 coast+dist (COAST),2.716
-512,1,9 climate (CLIMATE),5.263
-512,1,10 moist+grid (MOIST),18.916
-512,1,11 biome (BIOME),17.938
-512,1,12 transition (TRANSITION),2.252
-512,1,13 resource+soil (RESOURCE),5.489
-512,1,14 fresh (FRESH),0.458
-512,1,15 write+stats+hash,2.912
-512,1,16 sites+regions (opt),2.578
+512,1,5 flood (FLOOD),12.159
+512,1,6 flux (FLUX),14.041
+512,1,7 rivers (RIVERS),3.532
+512,1,8 coast+dist (COAST),2.327
+512,1,9 climate (CLIMATE),5.195
+512,1,10 moist+grid (MOIST),18.847
+512,1,11 biome (BIOME),18.086
+512,1,12 transition (TRANSITION),2.233
+512,1,13 resource+soil (RESOURCE),5.554
+512,1,14 fresh (FRESH),0.460
+512,1,15 write+stats+hash,2.835
+512,1,16 sites+regions (opt),2.570
 512,8,0 validate+seeds,0.000
-512,8,1 mask (MASK),0.758
-512,8,2 detail (DETAIL),8.320
-512,8,3 erosion (EROSION),3.461
+512,8,1 mask (MASK),0.764
+512,8,2 detail (DETAIL),7.167
+512,8,3 erosion (EROSION),3.491
 512,8,4 hydro_erosion (opt, off),0.000
-512,8,5 flood (FLOOD),12.284
-512,8,6 flux (FLUX),3.973
-512,8,7 rivers (RIVERS),3.679
-512,8,8 coast+dist (COAST),2.274
-512,8,9 climate (CLIMATE),1.470
-512,8,10 moist+grid (MOIST),7.421
-512,8,11 biome (BIOME),3.878
-512,8,12 transition (TRANSITION),0.837
-512,8,13 resource+soil (RESOURCE),2.652
-512,8,14 fresh (FRESH),0.304
-512,8,15 write+stats+hash,2.839
-512,8,16 sites+regions (opt),2.598
+512,8,5 flood (FLOOD),12.279
+512,8,6 flux (FLUX),4.252
+512,8,7 rivers (RIVERS),3.659
+512,8,8 coast+dist (COAST),2.429
+512,8,9 climate (CLIMATE),1.930
+512,8,10 moist+grid (MOIST),7.700
+512,8,11 biome (BIOME),3.974
+512,8,12 transition (TRANSITION),1.010
+512,8,13 resource+soil (RESOURCE),2.555
+512,8,14 fresh (FRESH),0.418
+512,8,15 write+stats+hash,2.857
+512,8,16 sites+regions (opt),2.607
 1024,1,0 validate+seeds,0.000
-1024,1,1 mask (MASK),3.870
-1024,1,2 detail (DETAIL),116.388
-1024,1,3 erosion (EROSION),15.033
+1024,1,1 mask (MASK),3.876
+1024,1,2 detail (DETAIL),115.797
+1024,1,3 erosion (EROSION),13.823
 1024,1,4 hydro_erosion (opt, off),0.000
-1024,1,5 flood (FLOOD),59.238
-1024,1,6 flux (FLUX),57.251
-1024,1,7 rivers (RIVERS),20.364
-1024,1,8 coast+dist (COAST),8.574
-1024,1,9 climate (CLIMATE),22.031
-1024,1,10 moist+grid (MOIST),73.629
-1024,1,11 biome (BIOME),71.468
-1024,1,12 transition (TRANSITION),10.270
-1024,1,13 resource+soil (RESOURCE),25.451
-1024,1,14 fresh (FRESH),1.585
-1024,1,15 write+stats+hash,12.081
-1024,1,16 sites+regions (opt),11.250
+1024,1,5 flood (FLOOD),54.943
+1024,1,6 flux (FLUX),55.662
+1024,1,7 rivers (RIVERS),18.943
+1024,1,8 coast+dist (COAST),8.581
+1024,1,9 climate (CLIMATE),20.830
+1024,1,10 moist+grid (MOIST),71.970
+1024,1,11 biome (BIOME),70.399
+1024,1,12 transition (TRANSITION),8.998
+1024,1,13 resource+soil (RESOURCE),23.290
+1024,1,14 fresh (FRESH),1.340
+1024,1,15 write+stats+hash,11.529
+1024,1,16 sites+regions (opt),10.874
 1024,8,0 validate+seeds,0.000
-1024,8,1 mask (MASK),1.811
-1024,8,2 detail (DETAIL),26.290
-1024,8,3 erosion (EROSION),13.994
+1024,8,1 mask (MASK),1.696
+1024,8,2 detail (DETAIL),27.379
+1024,8,3 erosion (EROSION),13.799
 1024,8,4 hydro_erosion (opt, off),0.000
-1024,8,5 flood (FLOOD),57.330
-1024,8,6 flux (FLUX),14.044
-1024,8,7 rivers (RIVERS),19.425
-1024,8,8 coast+dist (COAST),8.020
-1024,8,9 climate (CLIMATE),5.211
-1024,8,10 moist+grid (MOIST),32.109
-1024,8,11 biome (BIOME),14.719
-1024,8,12 transition (TRANSITION),2.956
-1024,8,13 resource+soil (RESOURCE),8.386
-1024,8,14 fresh (FRESH),0.978
-1024,8,15 write+stats+hash,11.649
-1024,8,16 sites+regions (opt),11.322
+1024,8,5 flood (FLOOD),57.212
+1024,8,6 flux (FLUX),15.919
+1024,8,7 rivers (RIVERS),20.243
+1024,8,8 coast+dist (COAST),7.500
+1024,8,9 climate (CLIMATE),4.985
+1024,8,10 moist+grid (MOIST),24.751
+1024,8,11 biome (BIOME),13.910
+1024,8,12 transition (TRANSITION),2.883
+1024,8,13 resource+soil (RESOURCE),7.623
+1024,8,14 fresh (FRESH),0.767
+1024,8,15 write+stats+hash,11.218
+1024,8,16 sites+regions (opt),10.981
 2048,1,0 validate+seeds,0.000
-2048,1,1 mask (MASK),15.768
-2048,1,2 detail (DETAIL),480.578
-2048,1,3 erosion (EROSION),52.081
+2048,1,1 mask (MASK),15.671
+2048,1,2 detail (DETAIL),453.492
+2048,1,3 erosion (EROSION),47.912
 2048,1,4 hydro_erosion (opt, off),0.000
-2048,1,5 flood (FLOOD),268.032
-2048,1,6 flux (FLUX),244.942
-2048,1,7 rivers (RIVERS),81.794
-2048,1,8 coast+dist (COAST),35.174
-2048,1,9 climate (CLIMATE),82.638
-2048,1,10 moist+grid (MOIST),323.961
-2048,1,11 biome (BIOME),325.541
-2048,1,12 transition (TRANSITION),36.078
-2048,1,13 resource+soil (RESOURCE),83.873
-2048,1,14 fresh (FRESH),5.706
-2048,1,15 write+stats+hash,46.408
-2048,1,16 sites+regions (opt),50.725
+2048,1,5 flood (FLOOD),250.199
+2048,1,6 flux (FLUX),230.944
+2048,1,7 rivers (RIVERS),77.800
+2048,1,8 coast+dist (COAST),32.718
+2048,1,9 climate (CLIMATE),81.635
+2048,1,10 moist+grid (MOIST),297.518
+2048,1,11 biome (BIOME),261.439
+2048,1,12 transition (TRANSITION),31.196
+2048,1,13 resource+soil (RESOURCE),79.872
+2048,1,14 fresh (FRESH),5.602
+2048,1,15 write+stats+hash,42.625
+2048,1,16 sites+regions (opt),39.935
 2048,8,0 validate+seeds,0.000
-2048,8,1 mask (MASK),6.095
-2048,8,2 detail (DETAIL),100.209
-2048,8,3 erosion (EROSION),51.656
+2048,8,1 mask (MASK),5.387
+2048,8,2 detail (DETAIL),91.218
+2048,8,3 erosion (EROSION),48.354
 2048,8,4 hydro_erosion (opt, off),0.000
-2048,8,5 flood (FLOOD),262.905
-2048,8,6 flux (FLUX),65.131
-2048,8,7 rivers (RIVERS),85.834
-2048,8,8 coast+dist (COAST),28.828
-2048,8,9 climate (CLIMATE),19.824
-2048,8,10 moist+grid (MOIST),99.624
-2048,8,11 biome (BIOME),53.614
-2048,8,12 transition (TRANSITION),8.490
-2048,8,13 resource+soil (RESOURCE),22.253
-2048,8,14 fresh (FRESH),1.617
-2048,8,15 write+stats+hash,46.714
-2048,8,16 sites+regions (opt),41.718
+2048,8,5 flood (FLOOD),246.039
+2048,8,6 flux (FLUX),57.115
+2048,8,7 rivers (RIVERS),76.964
+2048,8,8 coast+dist (COAST),28.019
+2048,8,9 climate (CLIMATE),16.593
+2048,8,10 moist+grid (MOIST),91.618
+2048,8,11 biome (BIOME),50.784
+2048,8,12 transition (TRANSITION),7.891
+2048,8,13 resource+soil (RESOURCE),20.840
+2048,8,14 fresh (FRESH),1.463
+2048,8,15 write+stats+hash,43.400
+2048,8,16 sites+regions (opt),38.413
 
 === C. determinism ===
 512² continent seed=135: content_hash_eq=true world_hash_eq=true columns_byte_eq=true cells16_eq=true shadow_eq=true soil_eq=true hash=cc465ccd88bad27c119013de7df02a89
@@ -688,6 +688,6 @@ atoll-3271               512  atoll       3271    149   5849     0   667    20  
 7-watershed-512          512  watershed      7    576   9841  2908  3258    25     1350 68b8ef4c978267ac03f1057535410f79
 
 === F. rehydro_full (dam a Trunk+ river, 1024² watershed seed=3271) ===
-dam cross-section at (400,21) +80dm x3 cells: fresh 41926 -> 41926, lakes 7649 -> 7649, ponds 10820 -> 10821, restored_byte_equal=true, rehydro_full_ms(median3)=237.448
+dam valley cross-section at (711,343) +80dm x39 cells: fresh 41926 -> 41886, lakes 7649 -> 6924, ponds 10820 -> 11486, restored_byte_equal=true, rehydro_full_ms(median3)=373.746
 
 RUN_DONE

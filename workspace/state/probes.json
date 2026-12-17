@@ -582,8 +582,9 @@
       "id": "impl",
       "probe": "fix_i0_contract",
       "agent": "acccbc01352799e64",
-      "status": "review",
-      "commit": "430f991"
+      "status": "done",
+      "commit": "430f991",
+      "finished_at": "2026-12-17T11:51:12.786Z"
     },
     {
       "id": "qa",
@@ -616,7 +617,8 @@
       "id": "ext",
       "probe": "ext_audio_assets",
       "agent": "ad303baa9b7f55ca6",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:51:12.787Z"
     },
     {
       "id": "prototype",
@@ -645,7 +647,7 @@
       "id": "impl",
       "probe": "impl_i3_wbsim",
       "agent": "aa9f1ab0af9ac3e8f",
-      "status": "review",
+      "status": "fix",
       "commit": "284505e"
     },
     {
@@ -716,7 +718,8 @@
       "id": "qa",
       "probe": "volumes_review_round2",
       "agent": "aa16a0291638802bd",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:51:12.787Z"
     },
     {
       "id": "qa",
@@ -751,7 +754,8 @@
     {
       "id": "qa",
       "probe": "demo_validation_sync",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:51:12.787Z"
     },
     {
       "id": "doc",

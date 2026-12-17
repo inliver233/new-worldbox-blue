@@ -900,7 +900,9 @@ impl ExtRenderer {
         let clear = || wgpu::LoadOp::Clear(CLEAR_COLOR);
 
         // --- Pass 1：场景（瓦片 3 层 + 48 B 精灵；B11 时 MRT albedo+normal） ---
+        let direct = self.cfg.native && !self.cfg.lighting && !self.cfg.weather;
         {
+            let scene_target = if direct { &self.output_view } else { &self.scene_view };
             let mut pass = if self.cfg.lighting {
                 encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("ext_scene_mrt"),
@@ -913,7 +915,7 @@ impl ExtRenderer {
             } else {
                 encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("ext_scene"),
-                    color_attachments: &[color_att(&self.scene_view, clear())],
+                    color_attachments: &[color_att(scene_target, clear())],
                     depth_stencil_attachment: None,
                     timestamp_writes: ts(0),
                     occlusion_query_set: None,
@@ -979,8 +981,8 @@ impl ExtRenderer {
             draws += 1;
         }
 
-        // --- Pass 4：最近邻整数放大 ---
-        {
+        // --- Pass 4：最近邻整数放大（native 直绘模式跳过） ---
+        if !direct {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("ext_upscale"),
                 color_attachments: &[color_att(&self.output_view, wgpu::LoadOp::Clear(wgpu::Color::BLACK))],
@@ -1141,9 +1143,16 @@ pub struct ExtResult {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct StageTolerance {
+    pub stage: String,
+    pub tolerance: ToleranceReport,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct CrossAdapter {
     pub secondary: AdapterSummary,
     pub tolerance: ToleranceReport,
+    pub stages: Vec<StageTolerance>,
     pub png_primary: String,
     pub png_secondary: String,
 }
@@ -1400,4 +1409,268 @@ pub fn render_fixed_scene_ex(gpu: &GpuCtx, cfg: ExtConfig, n: usize, seed: u64, 
     let mut enc = r.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("ext_fixed") });
     r.encode_frame(&mut enc, sprites.len() as u32, if cfg.ui { ui_inst.len() as u32 } else { 0 }, None);
     r.submit_and_wait(enc);
-    Ok(r
+    Ok(r.read_output())
+}
+
+/// 保存 RGBA8 PNG
+pub fn save_rgba_png(path: &Path, w: u32, h: u32, rgba: &[u8]) -> Result<(), String> {
+    save_png(path, w, h, rgba)
+}
+
+pub fn full_cfg() -> ExtConfig {
+    ExtConfig { lighting: true, lights: 2, weather: true, dither: true, water: true, rain: true, ui: true, ui_labels: 120, sway: true, chunk: BATCH_CAP, ..ExtConfig::rt640() }
+}
+
+pub fn fixed_compare_spec() -> ToleranceSpec {
+    ToleranceSpec::default()
+}
+
+/// 供 suite 使用：比较两帧并返回报告
+pub fn compare_frames(a: &[u8], b: &[u8], w: u32, h: u32) -> Result<ToleranceReport, String> {
+    tolerance::compare_rgba(a, b, w, h, &ToleranceSpec::default())
+}
+
+// 占位：保持 `Instance` 导入用于 wb_tile 类型（编译期检查）
+const _: fn(&Instance) -> WbInstance = |i| wb_tile(i, 0, false);
+
+// ---------------------------------------------------------------------------
+// U24/M-10 补充：缩放/相机（0.25×–8× 连续缩放、锚点保持、缩放阶梯性能）
+// ---------------------------------------------------------------------------
+
+/// 相机中心 → 虚拟屏左上角世界坐标
+pub fn cam_for_center(center: [f32; 2], vw: f32, vh: f32, zoom: f32) -> [f32; 2] {
+    [center[0] - vw * 0.5 / zoom, center[1] - vh * 0.5 / zoom]
+}
+
+/// 相机吸附：世界→虚拟像素偏移量量化为整数虚拟像素（cam 为 1/zoom 的整数倍）
+pub fn snap_cam(cam: [f32; 2], zoom: f32) -> [f32; 2] {
+    [(cam[0] * zoom).floor() / zoom, (cam[1] * zoom).floor() / zoom]
+}
+
+/// 虚拟屏像素 → 世界像素
+pub fn screen_to_world(screen: [f32; 2], cam: [f32; 2], zoom: f32) -> [f32; 2] {
+    [cam[0] + screen[0] / zoom, cam[1] + screen[1] / zoom]
+}
+
+/// 世界像素 → 虚拟屏像素
+pub fn world_to_screen(world: [f32; 2], cam: [f32; 2], zoom: f32) -> [f32; 2] {
+    [(world[0] - cam[0]) * zoom, (world[1] - cam[1]) * zoom]
+}
+
+/// 以屏幕锚点（鼠标位置，虚拟像素）为中心缩放：保持锚点下的世界点不动。
+/// `snap=true` 时把结果相机吸附到 1/zoom 虚拟像素格（像素完美模式，锚点漂移 ≤0.5 世界像素）。
+pub fn zoom_about_anchor(cam: [f32; 2], anchor_screen: [f32; 2], z_old: f32, z_new: f32, snap: bool) -> [f32; 2] {
+    let w = screen_to_world(anchor_screen, cam, z_old);
+    let c = [w[0] - anchor_screen[0] / z_new, w[1] - anchor_screen[1] / z_new];
+    if snap { snap_cam(c, z_new) } else { c }
+}
+
+/// 整数缩放档（世界像素 → 整数虚拟像素：最近邻严格像素完美）
+pub fn is_integer_zoom(z: f32) -> bool {
+    (z - z.round()).abs() < 1e-4
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct ZoomResult {
+    pub name: String,
+    pub mode: String,
+    pub zoom: f32,
+    pub world_px: u32,
+    pub n_sprites_world: u32,
+    pub visible_sprites: u32,
+    pub visible_ground: u32,
+    pub visible_decor: u32,
+    pub visible_overlay: u32,
+    pub visible_tiles: u32,
+    pub triangles: u64,
+    pub draw_calls: u32,
+    pub upload_bytes_per_frame: u64,
+    pub cpu_update_ms: Stat,
+    pub cpu_sort_ms: Stat,
+    pub cpu_cull_ms: Stat,
+    pub cpu_submit_ms: Stat,
+    pub frame_serial_ms: Stat,
+    pub gpu_scene_ms: Stat,
+    pub gpu_upscale_ms: Stat,
+    pub gpu_total_ms: Stat,
+    pub fps_serial_p50: f64,
+    pub fps_1pct_low: f64,
+    pub ok_60fps_serial: bool,
+    pub ok_60fps_gpu: bool,
+}
+
+/// 缩放阶梯基准：4096×4096 世界像素（256×256 格）上 20k 精灵 + 全图瓦片，按相机 AABB 剔除后渲染。
+/// `native=false`：640×360 RT + 2× 放大；`native=true`：直接 1280×720（world_scale = zoom*2）。
+#[allow(clippy::too_many_arguments)]
+pub fn run_zoom_bench(gpu: &GpuCtx, native: bool, zoom: f32, n: usize, frames: usize, warmup: usize, name: &str, seed: u64) -> Result<ZoomResult, String> {
+    let world_px = 4096u32;
+    let layers = scene::build_tile_layers(world_px, world_px);
+    let g_tiles: Vec<WbInstance> = layers.ground.iter().map(|i| wb_tile(i, 0, false)).collect();
+    let d_tiles: Vec<WbInstance> = layers.decor.iter().map(|i| wb_tile(i, 1, false)).collect();
+    let o_tiles: Vec<WbInstance> = layers.overlay.iter().map(|i| wb_tile(i, 2, false)).collect();
+    let (vw, vh) = (640.0f32, 360.0f32);
+    let center = [world_px as f32 * 0.5, world_px as f32 * 0.5];
+    let cam = snap_cam(cam_for_center(center, vw, vh, zoom), zoom);
+    let cfg = ExtConfig { zoom, cam, native, chunk: BATCH_CAP, tile_capacity: 24000, ..ExtConfig::rt640() };
+    let mut r = ExtRenderer::new(gpu, cfg, &[], 0, 0, 0);
+    let mut sc = Scene::new(n, seed, world_px as f32, world_px as f32);
+    let mut vis_tiles: Vec<WbInstance> = Vec::with_capacity(24000);
+    let mut vis_sprites: Vec<WbInstance> = Vec::with_capacity(n);
+    let dt = 1.0 / 60.0;
+    let (wx0, wy0) = (cam[0], cam[1]);
+    let (wx1, wy1) = (cam[0] + vw / zoom, cam[1] + vh / zoom);
+    let inv = 1.0 / ENT_PAGE_DIM as f32;
+
+    let mut upd = Vec::with_capacity(frames);
+    let mut sort_t = Vec::with_capacity(frames);
+    let mut cull_t = Vec::with_capacity(frames);
+    let mut submit_t = Vec::with_capacity(frames);
+    let mut frame_t = Vec::with_capacity(frames);
+    let mut draws_last = 0u32;
+    let mut upload_last = 0u64;
+    let mut counts_last = (0u32, 0u32, 0u32, 0u32); // sprites, ground, decor, overlay
+
+    for f in 0..(warmup + frames) {
+        let t0 = Instant::now();
+        sc.update(dt);
+        let t1 = Instant::now();
+        sc.fill_keys(SortMode::Y);
+        sc.sort_radix();
+        let t2 = Instant::now();
+        // 瓦片剔除（3 层按 AABB）
+        vis_tiles.clear();
+        for t in &g_tiles {
+            if t.pos[0] + t.size[0] > wx0 && t.pos[0] < wx1 && t.pos[1] + t.size[1] > wy0 && t.pos[1] < wy1 {
+                vis_tiles.push(*t);
+            }
+        }
+        let gn = vis_tiles.len() as u32;
+        for t in &d_tiles {
+            if t.pos[0] + t.size[0] > wx0 && t.pos[0] < wx1 && t.pos[1] + t.size[1] > wy0 && t.pos[1] < wy1 {
+                vis_tiles.push(*t);
+            }
+        }
+        let dn = vis_tiles.len() as u32 - gn;
+        for t in &o_tiles {
+            if t.pos[0] + t.size[0] > wx0 && t.pos[0] < wx1 && t.pos[1] + t.size[1] > wy0 && t.pos[1] < wy1 {
+                vis_tiles.push(*t);
+            }
+        }
+        let on = vis_tiles.len() as u32 - gn - dn;
+        // 精灵剔除 + 构建（保持 Y 序）
+        vis_sprites.clear();
+        for pos in 0..sc.order.len() {
+            let ei = sc.order[pos];
+            let e = &sc.entities[ei as usize];
+            let sx = (e.x - 8.0).round();
+            let sy = (e.y - 24.0).round();
+            if sx + 16.0 <= wx0 || sx >= wx1 || sy + 24.0 <= wy0 || sy >= wy1 {
+                continue;
+            }
+            let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+            let (rx, ry, rw, rh) = atlas::entity_frame_rect(e.kind as u32, frame);
+            let key = (sc.keys.get(ei as usize).copied().unwrap_or(0) as u64) << 16 | e.id as u64;
+            vis_sprites.push(WbInstance {
+                pos: [sx, sy],
+                size: [16.0, 24.0],
+                uv: [rx as f32 * inv, ry as f32 * inv, (rx + rw) as f32 * inv, (ry + rh) as f32 * inv],
+                palette: [0, 255, (e.flash * 255.0).clamp(0.0, 255.0) as u8, 4],
+                page: 0,
+                flags: if e.vx < 0.0 { 1 } else { 0 },
+                key,
+            });
+        }
+        let t3 = Instant::now();
+        let up = r.upload_tiles(&vis_tiles, gn, dn, on) + r.upload_sprites(&vis_sprites);
+        r.set_time(f as f32 * dt);
+        let mut enc = r.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("zoom_frame") });
+        let draws = r.encode_frame(&mut enc, vis_sprites.len() as u32, 0, None);
+        r.queue.submit([enc.finish()]);
+        let t4 = Instant::now();
+        let _ = r.device.poll(wgpu::PollType::wait_indefinitely());
+        let t5 = Instant::now();
+        if f >= warmup {
+            upd.push(ms(t1 - t0));
+            sort_t.push(ms(t2 - t1));
+            cull_t.push(ms(t3 - t2));
+            submit_t.push(ms(t4 - t3));
+            frame_t.push(ms(t5 - t0));
+            draws_last = draws;
+            upload_last = up;
+            counts_last = (vis_sprites.len() as u32, gn, dn, on);
+        }
+    }
+
+    let mut gpu_scene = Stat::default();
+    let mut gpu_up = Stat::default();
+    let mut gpu_total = Stat::default();
+    if gpu.has_timestamps {
+        let f = (frames.min(MAX_TS_FRAMES as usize)).max(1) as u32;
+        let sp_n = vis_sprites.len() as u32;
+        let start = Instant::now();
+        for i in 0..f {
+            r.set_time(i as f32 * dt);
+            let mut enc = r.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("zoom_batch") });
+            r.encode_frame(&mut enc, sp_n, 0, Some(i * TS_PER_FRAME));
+            r.queue.submit([enc.finish()]);
+        }
+        let mut enc = r.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("zoom_ts") });
+        r.encode_ts_resolve(&mut enc, f * TS_PER_FRAME);
+        r.queue.submit([enc.finish()]);
+        let _ = r.device.poll(wgpu::PollType::wait_indefinitely());
+        let pipelined = start.elapsed().as_secs_f64() * 1000.0 / f as f64;
+        let _ = pipelined;
+        let ts = r.read_ts(f * TS_PER_FRAME);
+        let period = r.ts_period_ns as f64 / 1e6;
+        let mut vs = Vec::with_capacity(f as usize);
+        let mut vu = Vec::new();
+        let mut vt = Vec::with_capacity(f as usize);
+        for i in 0..f as usize {
+            let b = i * TS_PER_FRAME as usize;
+            let s = ts[b + 1].saturating_sub(ts[b]) as f64 * period;
+            vs.push(s);
+            let mut tot = s;
+            if !native {
+                let u = ts[b + 7].saturating_sub(ts[b + 6]) as f64 * period;
+                vu.push(u);
+                tot += u;
+            }
+            vt.push(tot);
+        }
+        gpu_scene = crate::bench::stat(&vs);
+        gpu_up = crate::bench::stat(&vu);
+        gpu_total = crate::bench::stat(&vt);
+    }
+
+    let frame_serial = crate::bench::stat(&frame_t);
+    let (vs_n, gn, dn, on) = counts_last;
+    let vis_tiles_n = gn + dn + on;
+    let triangles = ((vs_n + vis_tiles_n) as u64) * 2;
+    Ok(ZoomResult {
+        name: name.to_string(),
+        mode: if native { "native1280".into() } else { "rt640x2".into() },
+        zoom,
+        world_px,
+        n_sprites_world: n as u32,
+        visible_sprites: vs_n,
+        visible_ground: gn,
+        visible_decor: dn,
+        visible_overlay: on,
+        visible_tiles: vis_tiles_n,
+        triangles,
+        draw_calls: draws_last,
+        upload_bytes_per_frame: upload_last,
+        cpu_update_ms: crate::bench::stat(&upd),
+        cpu_sort_ms: crate::bench::stat(&sort_t),
+        cpu_cull_ms: crate::bench::stat(&cull_t),
+        cpu_submit_ms: crate::bench::stat(&submit_t),
+        frame_serial_ms: frame_serial.clone(),
+        gpu_scene_ms: gpu_scene,
+        gpu_upscale_ms: gpu_up,
+        gpu_total_ms: gpu_total.clone(),
+        fps_serial_p50: 1000.0 / frame_serial.p50.max(1e-6),
+        fps_1pct_low: 1000.0 / frame_serial.p99.max(1e-6),
+        ok_60fps_serial: frame_serial.p95 <= 16.667,
+        ok_60fps_gpu: gpu_total.p95 <= 16.667 && gpu.has_timestamps,
+    })
+}

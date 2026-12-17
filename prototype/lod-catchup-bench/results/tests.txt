@@ -1,31 +1,31 @@
 test tests::active_pop_capped_and_converges_to_popt ... ok
 test tests::active_pop_zero_is_absorbing ... ok
-test tests::bg_active_conversion_roundtrip ... ok
-test tests::catch_up_monotonic_ignores_past ... ok
-test tests::catch_up_1tick_equals_active_including_event ... ok
 test tests::catch_up_exact_matches_active ... ok
-test tests::catch_up_split_additivity_at_integration_point ... ok
-test tests::f_n_1_pop_equals_active_formula ... ok
-test tests::f_n_1_equals_active_continuous_random_states ... ok
+test tests::catch_up_switches_zone_dirty_revision_and_record ... ok
+test tests::catch_up_monotonic_ignores_past ... ok
 test tests::catch_up_deterministic_two_copies ... ok
+test tests::f_n_1_pop_equals_active_formula ... ok
+test tests::lod_switch_order_invariance ... ok
+test tests::catch_up_1tick_equals_active_including_event ... ok
+test tests::catch_up_split_additivity_at_integration_point ... ok
+test tests::error_table_n1_exact_all_groups ... ok
+test tests::f_n_1_equals_active_continuous_random_states ... ok
 test tests::catch_up_idempotent_same_t1 ... ok
+test tests::f_n_large_n_no_overflow_and_clamped ... ok
 test tests::f_n_n1_clamp_and_famine_exact ... ok
 test tests::famine_drains_food_and_pop_to_zero ... ok
-test tests::f_n_large_n_no_overflow_and_clamped ... ok
 test tests::integrate_range_matches_apply_f_n_and_metrics_bounded ... ok
-test tests::lod_switch_order_invariance ... ok
-test tests::catch_up_switches_zone_dirty_revision_and_record ... ok
-test tests::error_table_n1_exact_all_groups ... ok
+test tests::bg_active_conversion_roundtrip ... ok
 test tests::serialization_corruption_detected ... ok
-test tests::serialization_world_roundtrip ... ok
-test tests::zone_hysteresis_enter_requires_two_hot_checks ... ok
 test tests::zone_background_integrates_and_returns_to_loaded ... ok
+test tests::zone_hysteresis_enter_requires_two_hot_checks ... ok
 test tests::zone_hysteresis_exit_requires_four_cold_checks ... ok
+test tests::serialization_world_roundtrip ... ok
 test tests::f_n_error_within_bounds_normal ... ok
 test tests::zone_hysteresis_reduces_switches_vs_none ... ok
-test tests::observer_experiment_deterministic_two_runs ... ok
 test tests::zone_machine_experiment_deterministic ... ok
+test tests::observer_experiment_deterministic_two_runs ... ok
 test tests::observer_consistency_40_and_400_within_bounds ... ok
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

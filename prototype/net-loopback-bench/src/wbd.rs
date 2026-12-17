@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 
-use crate::world::{Command, Hash128, PART_NAMES};
+use crate::world::{Command, Hash128, PART_NAMES, part_names_from_mask};
 
 pub const SYNC_RING_CAP: usize = 64;
 pub const CMD_TAIL_CAP: usize = 64;

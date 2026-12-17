@@ -12,34 +12,9 @@ import { generateJob, generateSyntheticFrames, contentHash } from './lib/artgen.
 import { encodePng, decodePng } from './lib/png.mjs';
 import { checkFrames } from './lib/artqa.mjs';
 import { packFrames, validateAtlas } from './lib/packer.mjs';
+import { loadJobsFromIndex } from './lib/loader.mjs';
 
 const ms = (t0) => +(performance.now() - t0).toFixed(2);
-
-function loadFramesFileBased(root, index) {
-  const jobInputs = [];
-  for (const entry of index.jobs || []) {
-    const jobDir = path.join(root, entry.dir);
-    const manifest = readJson(path.join(root, entry.manifest));
-    const frames = [];
-    const missing = [];
-    for (const meta of manifest.frames) {
-      const file = path.join(jobDir, meta.file || `${meta.name}.png`);
-      if (!fs.existsSync(file)) {
-        missing.push(meta.file || `${meta.name}.png`);
-        continue;
-      }
-      const d = decodePng(fs.readFileSync(file));
-      frames.push({ meta, actual: { width: d.width, height: d.height }, data: d.data });
-    }
-    const declared = new Set(manifest.frames.map((m) => m.file || `${m.name}.png`));
-    const extra = fs
-      .readdirSync(jobDir)
-      .filter((f) => f.toLowerCase().endsWith('.png') && !declared.has(f))
-      .sort();
-    jobInputs.push({ id: entry.id, kind: entry.kind || manifest.kind, dir: entry.dir, manifest, frames, missing, extra, expected_frame_count: entry.frame_count });
-  }
-  return jobInputs;
-}
 
 function benchPack(frames, opts) {
   const t0 = performance.now();
@@ -100,7 +75,7 @@ function benchPipeline(jobList, opts = {}) {
     writeJson(path.join(tmpRoot, 'jobs.json'), { version: 1, seed: 135, jobs: entries });
     writeMs = ms(tw);
     const tc = performance.now();
-    const jobInputs = loadFramesFileBased(tmpRoot, readJson(path.join(tmpRoot, 'jobs.json')));
+    const jobInputs = loadJobsFromIndex(path.join(tmpRoot, 'jobs.json'), { root: tmpRoot });
     checkResult = checkFrames(jobInputs, { includeFiles: false });
     checkMs = ms(tc);
   } else {
@@ -176,12 +151,16 @@ function main() {
     const checkMs = ms(tc);
     const sky2048 = benchPack(w.frames, { pageSize: 2048, gutter: 2, border: 2, algo: 'skyline', tier: 'high' });
     const shelf2048 = benchPack(w.frames, { pageSize: 2048, gutter: 2, border: 2, algo: 'shelf', tier: 'high' });
+    const sky1024 = benchPack(w.frames, { pageSize: 1024, gutter: 2, border: 2, algo: 'skyline', tier: 'low' });
+    const shelf1024 = benchPack(w.frames, { pageSize: 1024, gutter: 2, border: 2, algo: 'shelf', tier: 'low' });
     const sky4096 = benchPack(w.frames, { pageSize: 4096, gutter: 2, border: 2, algo: 'skyline', tier: 'high' });
     const shelf4096 = benchPack(w.frames, { pageSize: 4096, gutter: 2, border: 2, algo: 'shelf', tier: 'high' });
     const rss = process.memoryUsage();
+    const cellArea = w.frames.reduce((s, f) => s + (f.meta.width + 2) * (f.meta.height + 2), 0);
     out.phases.n4060 = {
       frames: w.frames.length,
       totalPx,
+      cellArea,
       genMs,
       pngMs,
       pngBytes,
@@ -190,6 +169,8 @@ function main() {
       checkErrors: cr.summary.errors,
       checkWarnings: cr.summary.warnings,
       contentHash: w.manifest.content_hash,
+      skyline1024: sky1024,
+      shelf1024,
       skyline2048: sky2048,
       shelf2048,
       skyline4096: sky4096,
@@ -197,9 +178,11 @@ function main() {
       rssMiB: +(rss.rss / 1024 / 1024).toFixed(1),
     };
     log(`[2] N=4060 synthetic (T0 40x34=1360 @32x32, T1 80x18=1440 @16x12, T2 180x7=1260 @16x16): content_hash=${w.manifest.content_hash.slice(0, 23)}...`);
-    log(`    gen ${genMs} ms (${(totalPx / 1e6).toFixed(2)} M px) | png encode ${pngMs} ms (${(pngBytes / 1024 / 1024).toFixed(2)} MiB total) | artqa(in-mem) ${checkMs} ms (errors=${cr.summary.errors} warnings=${cr.summary.warnings})`);
+    log(`    gen ${genMs} ms (${(totalPx / 1e6).toFixed(2)} M px frame area, ${(cellArea / 1e6).toFixed(2)} M px incl. 2px gutter cells) | png encode ${pngMs} ms (${(pngBytes / 1024 / 1024).toFixed(2)} MiB total) | artqa(in-mem) ${checkMs} ms (errors=${cr.summary.errors} warnings=${cr.summary.warnings})`);
     const fmtPack = (name, r) =>
       log(`    pack ${name.padEnd(14)} ${r.packMs} ms -> ${r.pages} page(s), util max ${(r.utilizationMax * 100).toFixed(1)}% / mean ${(r.utilizationMean * 100).toFixed(1)}%, texture ${r.textureMiB} MiB (budget ${r.budgetTier} ${r.budgetMiB} MiB ok=${r.budgetOk}), atlas png ${(r.atlasPngBytes / 1024 / 1024).toFixed(2)} MiB, validate(roundtrip) ${r.validateMs} ms ok=${r.ok}`);
+    fmtPack('skyline@1024', sky1024);
+    fmtPack('shelf@1024', shelf1024);
     fmtPack('skyline@2048', sky2048);
     fmtPack('shelf@2048', shelf2048);
     fmtPack('skyline@4096', sky4096);

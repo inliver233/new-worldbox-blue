@@ -235,9 +235,6 @@ impl<'a> Rd<'a> {
     fn new(b: &'a [u8]) -> Self {
         Rd { b, p: 0 }
     }
-    fn rem(&self) -> usize {
-        self.b.len() - self.p
-    }
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
         if self.p + n > self.b.len() {
             return Err(format!("wire truncated at {} need {}", self.p, n));

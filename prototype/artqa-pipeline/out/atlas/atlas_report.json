@@ -45,10 +45,10 @@
     }
   ],
   "timings_ms": {
-    "load": 90.17,
-    "pack": 18.83,
-    "encode_png": 77.99,
-    "validate": 4.82,
-    "total": 200.7
+    "load": 57.49,
+    "pack": 10.94,
+    "encode_png": 62.47,
+    "validate": 3.24,
+    "total": 139.2
   }
 }

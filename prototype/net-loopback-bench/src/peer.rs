@@ -10,8 +10,8 @@ use crate::wbd::{
 };
 use crate::wire::{self, BatchHeader, HashReport, Msg, WBN_VER};
 use crate::world::{
-    Command, Hash128, IntentEnvelope, N_PARTS, PlayerOp, World, decode_snapshot, diff_mask,
-    diff_parts, encode_snapshot, hash_bytes,
+    Command, Hash128, IntentEnvelope, N_PARTS, PlayerOp, World, decode_snapshot, diff_parts,
+    hash_bytes,
 };
 
 pub const PEER_SNAPSHOT_MAX_BYTES: u64 = 64 * 1024 * 1024;
@@ -275,26 +275,6 @@ impl Peer {
         let json = self.build_wbd(tick, detected_by, reason, expected, got, diff);
         self.wbd_jsons.push(json);
         self.request_resync(net);
-    }
-
-    fn check_against_report(&mut self, rep: &HashReport, net: &mut Net, detected_by: &'static str) {
-        if let Some((wh, parts)) = self.hash_history.get(&rep.tick).copied() {
-            let rp = rep.parts.unwrap_or(parts);
-            if rep.world_hash != wh || rp != parts {
-                let d = diff_parts(&rp, &parts);
-                self.enter_desync(
-                    "HashMismatch",
-                    detected_by,
-                    rep.tick,
-                    rep.world_hash,
-                    wh,
-                    &d,
-                    net,
-                );
-            } else {
-                self.last_good_tick = self.last_good_tick.max(rep.tick);
-            }
-        }
     }
 
     pub fn on_msg(&mut self, from: u32, frame_epoch: u64, msg: Msg, net: &mut Net, now: u64) {

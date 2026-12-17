@@ -8,25 +8,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseArgs, readJson, writeJson, ensureDir, writeFileEnsured, listFiles } from '../lib/fsutil.mjs';
-import { decodePng, encodePng } from '../lib/png.mjs';
+import { parseArgs, writeJson, ensureDir, writeFileEnsured } from '../lib/fsutil.mjs';
+import { encodePng } from '../lib/png.mjs';
 import { packFrames, validateAtlas, buildLock, toRon, BUDGETS_MIB } from '../lib/packer.mjs';
-
-function loadFramesFromJobs(jobsPath, rootOverride) {
-  const root = path.resolve(rootOverride || path.dirname(path.resolve(jobsPath)));
-  const index = readJson(jobsPath);
-  const frames = [];
-  for (const entry of index.jobs || []) {
-    const jobDir = path.join(root, entry.dir);
-    const manifest = readJson(path.join(root, entry.manifest || path.join(entry.dir, 'manifest.json')));
-    for (const meta of manifest.frames) {
-      const file = path.join(jobDir, meta.file || `${meta.name}.png`);
-      const decoded = decodePng(fs.readFileSync(file));
-      frames.push({ meta, data: decoded.data });
-    }
-  }
-  return frames;
-}
+import { loadFramesFromJobs } from '../lib/loader.mjs';
 
 function cmdPack(args) {
   if (!args.jobs || !args.out) {

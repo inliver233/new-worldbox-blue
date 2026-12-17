@@ -35,7 +35,8 @@ fn print_help() {
          \x20 soft      CPU 软渲染填充率基准（无 GPU 降级方案）\n\
          \x20 window    打开 1280×720 窗口交互演示（1/2/3 切换精灵数，L 光照，Esc 退出）\n\
          \x20 ext       扩展验证套件（B5 48B 实例 / B8 640×360 完整档 / B9 字体 UI / B10 截图容差 / B11 光照 / B12 特效）\n\
-         \x20 ext-selftest  扩展验证自测（48B 布局/像素一致/光照/特效/UI/确定性/容差比较器）\n\
+         \x20 ext-zoom  缩放/相机阶梯基准（0.25×–8×，640×360 RT vs 1280×720 native，4096² 世界像素/256² 格）\n\
+         \x20 ext-selftest  扩展验证自测（48B 布局/像素一致/光照/特效/UI/确定性/容差比较器/缩放锚点）\n\
          \x20 tolerance <a.png> <b.png> [--channel 2] [--ratio 0.005] [--mad 2] [--de 2] [--de-max 4] [--out report.json]\n\
          \x20 adapters  列出 wgpu 可见的全部适配器（含集显/软适配器）\n"
     );
@@ -54,6 +55,7 @@ fn main() {
         "soft" => cmd_soft(&flag),
         "window" => cmd_window(&args, &flag),
         "ext" => cmd_ext(&flag, &has),
+        "ext-zoom" => cmd_ext_zoom(&flag, &has),
         "ext-selftest" => cmd_ext_selftest(&flag),
         "tolerance" => cmd_tolerance(&args, &flag),
         "adapters" => cmd_adapters(),
@@ -723,6 +725,29 @@ fn cmd_ext(flag: &dyn Fn(&str) -> Option<String>, has: &dyn Fn(&str) -> bool) ->
     }
     std::fs::write(&out_path, serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     println!();
+    println!("已写出 {}", out_path.display());
+    Ok(())
+}
+
+fn cmd_ext_zoom(flag: &dyn Fn(&str) -> Option<String>, has: &dyn Fn(&str) -> bool) -> Result<(), String> {
+    let out_path = PathBuf::from(flag("--out").unwrap_or_else(|| "results/render-ext-zoom.json".into()));
+    let tag = flag("--tag").unwrap_or_else(|| "run".into());
+    let quick = has("--quick");
+    let frames: usize = flag("--frames").and_then(|s| s.parse().ok()).unwrap_or(if quick { 40 } else { 100 });
+    let warmup: usize = flag("--warmup").and_then(|s| s.parse().ok()).unwrap_or(25);
+    let gpu = init_gpu()?;
+    let host = host_info(&gpu);
+    println!("=== render-demo 缩放/相机阶梯（U24/M-10 补充）===");
+    println!("gpu: {} | backend={} | frames={frames} warmup={warmup}", host.gpu_name, host.backend);
+    let report = ext_suite::run_zoom_suite(&gpu, host, frames, warmup, &tag)?;
+    let a = &report.anchor;
+    println!("[anchor] 不吸附漂移 {:.6} 世界px | 吸附漂移 {:.3} 世界px = {:.3} 虚拟px | 整数档对齐={} | 相机更新 {:.3} µs/次", a.unsnapped_drift_world_px, a.snapped_drift_world_px, a.snapped_drift_screen_px, a.integer_zoom_alignment_ok, a.cpu_cam_update_us);
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+    }
+    std::fs::write(&out_path, serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     println!("已写出 {}", out_path.display());
     Ok(())
 }
