@@ -1,0 +1,32 @@
+# `fix/simroot-p1-fix` + `fix/patrol-e-r2` · 独立审校摘要（task `review-simroot-e-r2`）
+
+**结论**
+- **A `fix/simroot-p1-fix @ 4d7bfa6`**：**有条件通过（Conditional Pass）｜不可直接合 main｜7.5/10｜P0×0 / P1×3 / P2×8**。需 rebase 到当前 main + 集成补丁 + 修 2 个新 P1 后复验。
+- **B `fix/patrol-e-r2 @ 1f7891b`**：**有条件通过（Conditional Pass）｜有条件可合 main｜7.8/10｜P0×0 / P1×3 / P2×6**。分支本身全绿；合入最新 main（`dbcdf0e`）前/随带需 ① `verify.mjs`/ci `docs` 补 `--no-default-features` ② 补 3 处 main 新增 rustdoc 错误 ③ 主进程裁决 ci 10 阶段取舍并修 I0 报告。
+- 详版：`synthesis/qa/impl-review-simroot-e-r2.md`。
+
+**复核（只读；detached 临时 worktree，已清理；`CARGO_TARGET_DIR='E:\rust\target-review-sre2'`；main 审校期间 `5d1bc45→959afe4→b26aa54→a074593→dbcdf0e`，合并主基线 `b26aa54`，冲突面/关键集成在 `dbcdf0e` 复核）**
+
+- **A 分支门禁**：`fmt` 0；`clippy --workspace --all-targets --locked -D warnings` 0；`test --workspace --locked --no-fail-fast` **1743 passed / 0 failed / 12 ignored**（58 行；base 1725 → **+18** ✓：`session_root` 21→34、`sim_driver` 6→8、`command` +2、`real_driver` +1）；heavy `full_stack --ignored` 2 passed；`cargo doc -D warnings` exit 101（42 条均 base `b0eeaf6` 既有，非 A 新增）。
+- **A P1×7 核实**：**5 闭 + 2 部分**（报告/任务「闭 6」偏高）。A-P1-1 `commit_tick`（`drain_due_into`/`restore_pending`+测试）✓；A-P1-5 `WeatherSystem`（`Phase::Environment`、`parts.weather`、80 tick 双实例确定性、save/restore 保留）✓；A-P1-6 `wheel_due`/`auto_save_due`/`Notice` ✓；A-P1-7 `SimView` 不可变地形快照（`Arc<Vec<TerrainBase>>` 脏块 COW+测试）✓；A-P1-3 端口齐全（`GameSession`/`SessionDriver`/`SessionSaveSource`/`ChronicleView`、`Box<dyn GameSession>` 测试）但见 P1-R3；A-P1-2 `PowerRuntime` 仍待 i6-powers（main 现无 `PowerRuntime`，过渡可接受）；A-P1-4 下钻已加但未集成 V0-05。
+- **A 新 P1**：
+  - **A-P1-R1（复现）**：`restore_from_bytes` 重放日志用 `commands.submit` → 乱序 seq + 未来 `commit_tick`（seq=1 未来 tick 5、seq=2 tick 0 先应用）时 `seq<=applied_through` 被判 Duplicate 丢弃 → 合法存档拒载 `Decode("restored simulation state hash does not match saved hash")`。修：重放用 `restore_pending`。
+  - **A-P1-R2（合并阻断）**：对 main 2 文件文本冲突（`session/host.rs` 尾断言、`session/mod.rs` 文档）+ 编译/语义：`from_bootstrapped` 缺 `terrain_snap/session_config/phase/session_events`（**E0063**）；未注册 `WeatherSystem`；`SimChronicle` 在 `session`/根级重复导出（E0252）且 A 的 `SimChronicle=StoryState` 占位渲染与 main V0-17 `wb_sim::chronicle::SimChronicle` 重复；`WHEEL_KIND_AUTO_SAVE` 重复 re-export；main `tests/bootstrap.rs:860` `system_count()==5` 失败（6）。最小补丁实测：workspace `cargo check --all-targets` 通过，`session_root` 34/34、`bootstrap` 24/24（约 0.5 人日）。
+  - **A-P1-R3**：`SessionSaveSource` 只写段 16、`terrain()` 默认 `None`、`format_major: 0`；V0-03 `WbsvCodec::encode_detailed` 要求 `format_major==1` 且必须段 18 → 必失败；base/main `wb_save` 尚无 `SaveCodec` 实现，`sim_save` 仍用 `SaveBuilder/SaveReader`。**`SessionSaveSource` 不调用 `wb_save`（分层如此），但端口实现不完整**。
+- **A P2×8 要点**：`view_source.rs` 新 allow 无 reason；`session_events` 经固有 `step()`（RealDriver）无界增长；固有 `submit`/`step_one` 遮蔽 trait 方法；`WeatherSystem` 独立预算不计入 `budget_used`；`WHEEL_KIND_AUTO_SAVE` 与 main `bootstrap.rs` 重复；存档测试比 cadence 缓存 `world_hash()` 未验真实状态；ViewSource 天气可见性无测试（经脏块 terrain 快照隐含覆盖，无专用天气视图）；highwater/hook_intents/host.rs 超长等已登记。A 报告「P2 10/14」实为 9 全修 + 2 部分 + 3 登记。
+
+- **B 分支门禁**：`fmt` 0；`clippy` 0；`test` **1725 passed / 0 failed / 12 ignored**（58 行）；heavy 2 passed；`doc -D warnings` **exit 0**；`check_deps_gate.sh` 0；`check_unsafe_scan.sh` 0；`verify.mjs --only deps/docs` PASS、`--only perf-regress` SKIP(exit 0)；`verify.mjs --fast` **PASS_WITH_SKIP exit 0**（PASS 4 / SKIP 3；test 含 heavy 两步）；docs 仓 `verify_all --fast` **37/26/0/1/10 gate PASS**、`arch.gate_config PASS diffs=0`；`check_layering` P0=0 WARN=72（unwrap 2/expect 19/allow 42/todo 70/dup 37）；`crates/**` 49 处 `#[allow]` 全带 reason（报告写 48）。
+- **B P1×6 核实**：**4 闭 + 1 部分 + 1 开**（任务「修 5」偏高）：R2-1 D44 三套一致 ✓、R2-2 i0 verify heavy/超时/吞错/perf 探测 ✓（base 范围）、R2-5 rustdoc base 65 条全修 ✓、R2-6 runbook G1–G10 矩阵 ✓；R2-3 perf 仅 hook；R2-4 仍开。P2：2 全修（allow reason、TESTING v1.3）+ 3 部分（check_layering `_tests.rs`、wb_data common、CI docs/perf job）+ 5 未动。
+- **B 新 P1**：
+  - **B-P1-R1（最新 main 实测）**：main `dbcdf0e` `wb_app` 默认开 `bevy_view`；B `verify.mjs` 的 `cargo metadata`/`cargo tree` 无 `--no-default-features` → `dbcdf0e+B` 实测 `verify.mjs --only deps` **FAIL 266 项 GATE-02 违规**（bevy/wgpu/winit…），且 B 的 ci.yml 把它加进 `deps` job → 合入即红；verify.mjs 的 clippy/test/docs 与 ci.yml `docs` job 也无 `--no-default-features`（会编译 Bevy）。修：补 `--no-default-features`。
+  - **B-P1-R2（实测）**：main `dbcdf0e` 自身仍有 3 条 rustdoc 错误（`wb_sim/src/chronicle/templates.rs:14`、`session/bootstrap.rs:696`、`session/mod.rs:34`，B 未触碰文件）→ `dbcdf0e+B` `doc exit 101`；临时补 3 行后 exit 0。B 新增阻断 `docs` job 合入即红；随带 3 行修复即可。
+  - **B-P1-R3**：B ci.yml 非 10 阶段（8 job = main 6 + docs + perf-regression），未按 `merge-fix-patrol-e-ci` §6「并集保留 i0 10 阶段」指示；i0 stage-05 bench-smoke / 07 screenshots / 09 nightly ubuntu+windows `--full` / 10 weekly release 未保留（03/04/06 本会 SKIP）；`docs/I0_VERIFY_ENTRY_REPORT.md` 正文仍写 10 阶段与 44 错误（矛盾）。
+- **B P2×6 要点**：`verify.config.json normalThirdParty` 仍 19 项（M-14 已移除 7 项，实际 12；verify.mjs 不校验第三方表）；perf artifact `${CARGO_TARGET_DIR}` 不展开；allow 计数 48 vs 49；P1/P2 汇总偏乐观；与 main 16 处冲突全机械（15 allow 文案 + `check_deps_gate.sh` D44 顺序，取 main 并保留 `--no-default-features`；`audio/mod.rs`/`poli/mod.rs` main 已删 allow）；`--fast` 默认 SKIP 仍 exit 0、P1-R2-4 等余项开放。
+- **B 合并实测**：`b26aa54+B`（15 冲突取 main + 重放 2 处 doc 链接）：fmt/clippy 0、test **1795/0/14**、heavy 2、verify-deps PASS、deps/unsafe 0、doc 101（3 条 main 新错；补 3 行后 0）；`dbcdf0e+B`：`check_deps_gate.sh` 0、`unsafe` 0、verify-deps FAIL（B-P1-R1）、ci.yml 自动合并保留 main `--no-default-features` + docs/perf。
+
+**合并建议**：先合 B（带上述 ①②③ 补丁）→ A 在最新 main rebase/重建并完成集成补丁（修 A-P1-R1/R3 + V0-05 `from_bootstrapped` 4 字段/weather + V0-17 `SimChronicle` 统一 + `WHEEL_KIND_AUTO_SAVE` 去重 + allow reason）→ 按 runbook §5.1 G1–G10 复跑。
+
+**修复复验（2026-12-18，`fix/patrol-e-r2` r2 @ `9bb4dd6`，merge main `4cf6d20` @ `87cb3f3`）**
+- B-P1-R1/R2/R3 全部关闭：verify.mjs+ci docs `--no-default-features`（deps PASS：23 包/12 第三方/0 违规，266 归零）；3 条 main rustdoc + 2 条合并覆盖 doc 修复（`cargo doc -D warnings` 两种 feature 组合 exit 0）；CI 恢复 i0 10 阶段并并集 main heavy/nightest/nightly-ignored + docs/perf（14 job，PyYAML OK，I0 报告已同步）。P2 6/6 处理（第三方白名单 12 项 + config↔sh 校验、perf artifact path、allow 49、口径修正、16 冲突取 main、开放项登记）。
+- 额外：merge main 后 `wb_headless` 新增 `wb_scenario_check` 二进制导致 bench 阶段缺 `--bin wb_headless` 失败 → 已修，`--only bench` PASS。
+- 门禁：fmt 0；clippy（no-default-features / 默认 bevy）均 0；test no-default-features **1920/0/14**、默认 **1920/0/15**；heavy 2/2；doc（两种 feature）0；`verify --fast` PASS_WITH_SKIP exit 0；`--only deps/docs/bench` PASS、`--only perf-regress` SKIP(0)。**B 可合并 main**（P0/P1/P2=0/0/6 处理）。

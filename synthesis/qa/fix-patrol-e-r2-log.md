@@ -127,3 +127,17 @@ Counts: PASS=4 FAIL=0 WARN=0 SKIP=3
 - **game `fix/patrol-e-r2 @ 1f7891b` 可合并**（以 `b0eeaf6` 为基；合并前 runbook §5.1 G1–G10 复跑）：合入后 `scripts/verify.mjs|verify.config.json|verify.sh|verify.ps1` 落地、`ci.yml` 增 `docs`/`perf-regression` job、D44 三套门禁一致、rustdoc 绿、heavy 进 verify。注意：`feat/i0-verify-entry` 的文件应与本分支取并集/以本分支为准（已含其全部能力 + 修复），避免重复维护。
 - **docs 仓改动已 commit，未 push**（按要求）。
 - 后续建议（主进程派发）：① 合并 `feat/i6-perf-regress` 后在 main 复跑 32 指标并把 `perf-regression` job 转阻断观察；② 补真实内核 1T vs 8T 确定性/基准测试；③ `verify.mjs` 在 main 合并后把 `--strict-skip` 用于发布/合并门禁；④ 按 runbook 新矩阵执行合并后编译/测试闸门（禁止 `96a9a4a` 类编译红入 main）。
+
+---
+
+## 9. 第二轮复修（2026-12-18，任务 `patrol-e-r2-fix`；对应审校 `impl-review-simroot-e-r2.md` §2 B 部分 P0/P1/P2 = 0/3/6）
+
+- 分支/worktree：`fix/patrol-e-r2` @ `E:/新worldbox项目调查/game-worktrees/fix-patrol-e-r2`；`git merge main`（main `4cf6d20`：V0-04 content bundle + V0-03 session save roundtrip）→ **merge commit `87cb3f3`**（16 冲突全取 main：15 个 allow reason / `gen_progress` `ReportInputs` / `wb_api/sim.rs` 等 + `scripts/check_deps_gate.sh` 取 main 保留 `--no-default-features` + D44；合并后重放 2 条被 main 覆盖的 doc 修复）+ **修复 commit `9bb4dd6`**（10 文件）。未 push / 未 merge 到 main。
+- **P1×3（3/3 修）**：
+  - B-P1-R1：`scripts/verify.mjs` workspace 级 cargo（metadata/tree/clippy/test/docs）统一 `--no-default-features`；`ci.yml` docs job 同步；`verify.mjs --only deps` 在合并树 **PASS**（normal/all 23 包、第三方白名单 12 项、0 违规；原 266 违规消除）。
+  - B-P1-R2：修 main 新增 3 条 rustdoc（`chronicle/templates.rs` `render_template_text`、`session/bootstrap.rs` `SITE_FALLBACK_TOP_K`、`session/mod.rs` `bootstrap()`）+ 恢复 2 条合并被覆盖 doc 修复（`wb_render/audio/mod.rs` `events_gen`、`wb_sim/wx/weather.rs` `NATURAL_SPAWN_TABLE`）；`cargo doc -D warnings`（no-default-features 与默认 bevy）均 **exit 0**。
+  - B-P1-R3：恢复 i0 **10 阶段** CI 并并集 main 能力（stage-01..10；stage-02 经 verify test 含 heavy；stage-08 = check_deps_gate.sh + check_unsafe_scan.sh + verify deps；stage-09 夜间 ubuntu+windows、stage-10 周/发布前；辅助 docs/nextest-optional/perf-regression/nightly-ignored；共 14 job，PyYAML 通过）；I0 报告 §3/§4/§5/§6/§8 与附 2 同步。
+- **P2×6（6/6 处理）**：normalThirdParty 同步 12 项 + config↔sh 第三方白名单校验；perf artifact path `target/perf_regress.json`；allow 计数 49（修正口径）；I0 报告口径修正；16 冲突取 main；开放项登记（`--fast` 默认 SKIP、P1-R2-4、`verify_v0.mjs` staged、`wb_headless` tmp_dir）。另更新 `docs/TESTING.md` v1.4。
+- **额外合并回归修复**：main 新增 `wb_scenario_check` 二进制后 `verify.mjs` bench 阶段 `cargo run -p wb_headless` 缺 `--bin wb_headless` 失败（exit 101）→ 已补；`--only bench` PASS（47.8s）。
+- **门禁（`CARGO_TARGET_DIR=E:\rust\target-e2`）**：fmt 0；clippy（no-default-features / 默认 bevy）均 0；test `--no-default-features --locked` **1920 passed / 0 failed / 14 ignored**（64 suites）；默认 feature **1920/0/15**；heavy `full_stack --ignored` **2 passed**；rustdoc（两种 feature）0；`check_deps_gate.sh` 0；`verify.mjs --fast` **PASS_WITH_SKIP exit 0**（fmt/clippy/test+deps PASS；validate-content/replay/scenario SKIP）；`--only deps/docs/bench` PASS、`--only perf-regress` SKIP（exit 0）。
+- 复验结论：**P0/P1/P2 = 0/0/6 处理完成，可合并 main**（基线 `4cf6d20`；main 再前进则按 runbook G1–G10 复跑）。
