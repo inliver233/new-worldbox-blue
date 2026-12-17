@@ -86,8 +86,8 @@ fn price_step_bounds_direction_and_extremes() {
             assert!((min..=max).contains(&out.0), "out of bounds cur={cur} s={s} d={d} -> {out:?}");
         }
     }
-    // 方向
-    assert_eq!(price_step(Price(4096), 100, 100), Price(4096));
+    // 方向（供需相等时近似不变，见 market.rs 单测的 1 Q12 偏置说明）
+    assert!((price_step(Price(4096), 100, 100).0 - 4096).abs() <= 1);
     assert!(price_step(Price(4096), 50, 100).0 > 4096);
     assert!(price_step(Price(4096), 200, 100).0 < 4096);
     // 单周期步长有界（≤ 3.5%）
@@ -195,10 +195,12 @@ fn t0_claim_deducts_inputs_and_completes() {
     s.inflight_outputs = GoodMap::default();
     s.market.stock = GoodMap::default();
     s.market.stock[WOOD] = 5;
+    s.wip_inputs = GoodMap::default();
+    s.ledger = Ledger::default();
+    s.ledger.initial = GoodMap::from_fn(|g| s.market.stock.as_array()[g] as i64);
     let ridx = RECIPES.iter().position(|r| r.name == "SawPlank").unwrap();
     s.orders.push(Order { good: PLANK, recipe: ridx as u8, batches: 2, labor_ticks: RECIPES[ridx].labor_ticks });
     s.inflight_outputs[PLANK] = 2;
-    let initial_ledger = s.ledger.clone();
     sim.step_workers();
     let s = &sim.settlements[0];
     // 已扣料：2 批 × 1 Wood；wip_inputs=2
@@ -217,7 +219,6 @@ fn t0_claim_deducts_inputs_and_completes() {
     assert_eq!(s.ledger.produced[PLANK], 2);
     assert_eq!(s.ledger.inputs_consumed[WOOD], 2);
     assert_eq!(s.inflight_outputs[PLANK], 0);
-    let _ = initial_ledger;
     sim.check_conservation().expect("conservation after manual job");
 }
 
@@ -228,6 +229,10 @@ fn t0_restock_respects_target_and_ceiling() {
     s.orders.clear();
     s.inflight_outputs = GoodMap::default();
     s.market.stock = GoodMap::default();
+    // 价格 = 基准价 → plan_target = target，便于断言
+    for g in 0..GOOD_COUNT {
+        s.market.price.as_array_mut()[g] = BASE_PRICE_Q12[g];
+    }
     // 全部低于目标（0）→ 规划后：projected(stock+inflight) 不应超过 ceiling，且订单产出计入 inflight
     s.plan_restock();
     assert!(!s.orders.is_empty());
@@ -259,6 +264,7 @@ fn t0_restock_respects_target_and_ceiling() {
 #[test]
 fn t2_trade_moves_goods_and_treasury_conserves() {
     let mut sim = Sim::new(SimConfig::new(SEED, 2, 200, 80));
+    sim.tick = 40; // 避开 tick=0 的年度税（tick % 400 == 0），只测贸易
     {
         let (left, right) = sim.settlements.split_at_mut(1);
         let s0 = &mut left[0];

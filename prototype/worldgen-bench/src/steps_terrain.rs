@@ -360,8 +360,10 @@ impl Gen {
                 let sp = spill[ci];
                 let ox = out[ci];
                 if sp <= 0 {
+                    // sea cell: rock == 0 is still sea (water >= 1 dm), otherwise
+                    // `water = -z = 0` would make it a "land" cell at sea level.
                     elev[ci] = z;
-                    water[ci] = (-z).min(255) as u8;
+                    water[ci] = (-z).clamp(1, 255) as u8;
                     flow_dir[ci] = 0;
                     continue;
                 }

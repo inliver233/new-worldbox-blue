@@ -174,7 +174,9 @@
     {
       "doc": "18",
       "slug": "startup-prompt",
-      "status": "dispatched"
+      "status": "done",
+      "words": 9170,
+      "finished_at": "2026-12-17T11:35:51.197Z"
     }
   ]
 }
