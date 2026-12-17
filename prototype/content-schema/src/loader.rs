@@ -105,9 +105,9 @@ fn serde_suggestion(msg: &str) -> Option<String> {
         let end = rest.find('`')?;
         let bad = &rest[..end];
         if let Some(exp) = rest.find("expected one of ") {
-            let list: Vec<&str> = exp["expected one of ".len()..]
+            let list: Vec<&str> = rest[exp + "expected one of ".len()..]
                 .split(|c| c == '`' || c == ',' || c == '\n' || c == ' ')
-                .filter(|s| !s.is_empty() && *s != "one" && *s != "of")
+                .filter(|s| !s.is_empty())
                 .collect();
             if let Some(n) = nearest(bad, list) {
                 return Some(format!("未识别的枚举变体 `{bad}`，是否想写 `{n}`？"));
@@ -322,7 +322,8 @@ fn patch_num(def: &mut CreatureDef, path: &str, op: &NumOp) -> Result<(), String
                 let (idx_s, tail) = rest.split_once("].").ok_or_else(|| format!("补丁路径 `{path}` 语法应为 `attack[<i>].<field>`"))?;
                 let idx: usize = idx_s.parse().map_err(|_| format!("补丁路径 `{path}` 的下标不是数字"))?;
                 let list = def.attack.as_mut().ok_or("字段 `attack` 未定义，无法打补丁")?;
-                let atk = list.get_mut(idx).ok_or_else(|| format!("attack[{idx}] 越界（当前只有 {} 条攻击）", list.len()))?;
+                let n_attacks = list.len();
+                let atk = list.get_mut(idx).ok_or_else(|| format!("attack[{idx}] 越界（当前只有 {n_attacks} 条攻击）"))?;
                 match tail {
                     "damage_bonus" => atk.dmg.2 = apply_num(atk.dmg.2 as i64, op).clamp(i16::MIN as i64, i16::MAX as i64) as i16,
                     "cooldown" => atk.cooldown = apply_num(atk.cooldown as i64, op).clamp(0, u16::MAX as i64) as u16,
@@ -569,7 +570,7 @@ pub fn resolve_creatures(raw: Vec<(String, CreatureDef)>, diags: &mut Vec<Diag>)
     let mut set = CreatureSet { cycles, ..Default::default() };
     for id in &order {
         let Some(def) = raw_defs.get(id).cloned() else { continue };
-        let file = raw_by_id.get(id).map(|(f, _)| f.0.clone()).unwrap_or_default();
+        let file = raw_by_id.get(id).map(|(f, _)| f.clone()).unwrap_or_default();
         let idx = set.defs.len();
         set.by_id.insert(id.clone(), idx);
         set.defs.push(Resolved {

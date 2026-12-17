@@ -72,3 +72,7 @@
 - **I-01 生物行为脚本/可编程 API**：方案 B（数据 DSL + Mod 数据 overlay + 类型/文档级端口预留）**adopted**；C-lite（可选沙箱脚本 `wb_script`）**deferred**（不建 crate、不公开 ABI，列出重访触发条件）；D（编程竞技场）**deferred 后置**。详见 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`。理由：C-04 约束下与数据 DSL 能力重叠、预算 0.4ms 上限紧张、C-lite 6–9 人周/D 8–16 人周成本、合理最优原则。
 - **I-02 极小快速决策模型**：探索在飞，待辩论裁决。
 - **I-03 完备内容 API 体系**：探索在飞，待辩论裁决（与 B 方案数据 DSL/overlay 直接衔接）。
+
+## E. IDEAS LAB 裁决（更新）
+
+- **I-02 极小快速决策模型**：B0 `adopted`（离线调参/训练 → 固化为可读参数/线性权重表，纯 Rust 确定性求值，可解释理由输出，无推理引擎依赖）；B1/C `deferred`（重访触发条件见 verdict）；D `rejected`。详见 `synthesis/ideas/I-02-tiny-decision-models/verdict.md`。回填：05/10/13/20 章。

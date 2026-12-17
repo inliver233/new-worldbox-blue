@@ -37,7 +37,7 @@ Registry(
     "honey", "venom_sac", "unicorn_hair", "griffin_feather", "slime_gel", "heartwood", "fairy_dust", "iron_sword",
     "vampire_fang", "phylactery", "bone_staff", "bone_dragon_skull", "dragon_scale", "fire_core", "water_core",
     "earth_core", "storm_core", "mammoth_tusk", "whale_oil", "roc_feather", "dragon_heart", "kraken_ink", "imp_horn",
-    "demon_crown", "hell_iron", "sun_shard", "elven_bow", "iron_ore", "orc_tusk", "goblin_ear", "mana_crystal",
+    "demon_crown", "hell_iron", "sun_shard", "elven_bow", "iron_ore", "orc_tusk", "goblin_ear", "mana_crystal", "antler", "shark_tooth", "feather",
   ],
   weather: ["clear", "sunny", "rain", "rainstorm", "storm", "snow", "fog", "heatwave", "drought", "dry", "blizzard"],
   intents: ["wander", "hunt", "flee", "fight", "lead_away", "approach", "patrol", "migrate", "rest", "seek_shade", "strike_vessel", "mate", "forage", "sleep", "eat", "idle"],

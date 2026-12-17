@@ -1,0 +1,48 @@
+// R-08..R-10, R-17：伤害结算修正（亡灵克制 / 火元素遇水 / 雷电湿地 / 吸血鬼日光）
+RuleFile(rules: [
+  RuleDef(
+    id: "r_holy_vs_undead",
+    on: Event("damage_calc"),
+    when: All([Tag("undead"), DamageType(Holy)]),
+    then: [ScaleDamage(1.5), ApplyEffect("smoldering_light", 0.5, 40), ClearFlag("reanimation_pending")],
+    priority: 90, weight: 1.0, cooldown: 2,
+    tags: ["combat", "counter"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_fire_elemental_water",
+    on: Event("damaged"),
+    when: All([Tag("elemental"), Tag("fire"), DamageType(Water)]),
+    then: [ApplyEffect("quenched", 1.0, 120), Transform("steam_wisp"), Spawn("steam_cloud", 3, 1)],
+    priority: 400, weight: 1.0, cooldown: 40,
+    tags: ["elemental", "reaction"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_fire_elemental_absorb",
+    on: Event("damage_calc"),
+    when: All([Tag("elemental"), Tag("fire_immune"), DamageType(Fire)]),
+    then: [Heal(Self, 8), Log("rule", "creature.reason.fire_immune")],
+    priority: 410, weight: 1.0, cooldown: 6,
+    tags: ["elemental", "counter"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_lightning_wet",
+    on: Event("damage_calc"),
+    when: All([DamageType(Lightning), Any([HasEffect("wet"), Biome("swamp"), Weather("rainstorm")])]),
+    then: [ScaleDamage(1.5), ApplyEffect("stunned", 0.4, 20)],
+    priority: 95, weight: 1.0, cooldown: 4,
+    tags: ["combat", "element"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_vampire_sunburn",
+    on: Tick(every: 20),
+    when: All([Tag("vampire"), Day, Weather("clear")]),
+    then: [Damage(Holy, 4), ApplyEffect("weakened", 0.5, 40), PushIntent("seek_shade", None, 30)],
+    priority: 85, weight: 1.0, cooldown: 20,
+    tags: ["undead", "weather"],
+    source: Handwritten,
+  ),
+])

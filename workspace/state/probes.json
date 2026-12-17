@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:46:28.132Z",
+  "updated_at": "2026-12-17T10:48:25.257Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -305,7 +305,7 @@
       "id": "blueprint",
       "probe": "art_content_pipeline_plan",
       "agent": "afc413d63fa6db078",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -371,7 +371,7 @@
       "id": "idea-02",
       "probe": "idea_i02_debate",
       "agent": "aed92dc40a9db1790",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "idea-03",
@@ -413,6 +413,30 @@
       "id": "blueprint",
       "probe": "r1_ch17",
       "agent": "a89a56535c90ee857",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_mini_sim_demo",
+      "agent": "ad1f7b45cf1888159",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "audit_blueprint_script",
+      "agent": "a1717577237bf1b7e",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "content_bestiary_expanded",
+      "agent": "a9f8718833977b7bd",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "content_world_lore",
+      "agent": "a4e88ab7ff02981aa",
       "status": "dispatched"
     }
   ]

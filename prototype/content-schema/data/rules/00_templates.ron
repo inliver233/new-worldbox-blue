@@ -1,0 +1,21 @@
+// 规则模板（Source::Template）：只供 Derived 规则引用，本身也可被索引（真实生产里模板不直接进索引）。
+RuleFile(rules: [
+  RuleDef(
+    id: "tpl_predation",
+    on: Tick(every: 8),
+    when: All([Tag("carnivore"), Hunger(Gt(0.30))]),
+    then: [PushIntent("hunt", Other, 120)],
+    priority: 100, weight: 0.8, cooldown: 20,
+    tags: ["predation", "template"],
+    source: Template,
+  ),
+  RuleDef(
+    id: "tpl_fear",
+    on: Event("sense"),
+    when: All([Tag("prey"), CanSense(Other), TagOf(Other, "predator")]),
+    then: [PushIntent("flee", Other, 150)],
+    priority: 200, weight: 1.0, cooldown: 10,
+    tags: ["fear", "template"],
+    source: Template,
+  ),
+])

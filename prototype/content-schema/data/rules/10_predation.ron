@@ -1,0 +1,52 @@
+// R-01..R-04：捕食 / 被捕食 / 群猎 / 群聚分离（§3.4 草案规则的合法 RON 改写版）
+RuleFile(rules: [
+  // R-01 捕食：捕食者追猎（当前标签组合下的“广谱”条目；真实展开由模板×标签对生成）
+  RuleDef(
+    id: "r_predation_pursue",
+    on: Tick(every: 8),
+    when: All([
+      Tag("carnivore"), Hunger(Gt(0.30)), Not(HasEffect("sated")),
+      Exists(Nearest("prey", 9)), CanSense(Other), Dist(Other, Le(9.0)), LineOfSight(Other),
+    ]),
+    then: [PushIntent("hunt", Other, 120), Log("rule", "creature.reason.hunt")],
+    priority: 100, weight: 0.8, cooldown: 20,
+    tags: ["predation", "derived"],
+    source: Derived(from: "tpl_predation"),
+  ),
+  // R-02 被捕食：看见捕食者 → 逃 + 恐慌
+  RuleDef(
+    id: "r_prey_flee",
+    on: Event("sense"),
+    when: All([
+      Tag("prey"), CanSense(Other), TagOf(Other, "predator"),
+      Dist(Other, Le(8.0)), Not(HasEffect("berserk")),
+    ]),
+    then: [PushIntent("flee", Other, 150), ApplyEffect("panicked", 0.5, 60)],
+    priority: 200, weight: 1.0, cooldown: 15,
+    tags: ["predation", "fear"],
+    source: Derived(from: "tpl_fear"),
+  ),
+  // R-03 群猎：狼群 ≥2 只才猎大型猎物
+  RuleDef(
+    id: "r_pack_hunt_large",
+    on: Tick(every: 8),
+    when: All([
+      Tag("pack"), Tag("predator"), Hunger(Gt(0.45)), PackSize(Ge(2)),
+      CanSense(Other), TagOf(Other, "large_prey"),
+    ]),
+    then: [PushIntent("hunt", Other, 120), ApplyEffect("pack_fervor", 0.3, 80)],
+    priority: 110, weight: 0.6, cooldown: 24,
+    tags: ["predation", "pack"],
+    source: Handwritten,
+  ),
+  // R-04 群聚分离
+  RuleDef(
+    id: "r_boids_separate",
+    on: Tick(every: 2),
+    when: All([Dist(Other, Lt(1.5)), SameSpecies(Other)]),
+    then: [SteerAway(Other, 0.5), Emit("sep_jitter")],
+    priority: 50, weight: 1.0, cooldown: 1,
+    tags: ["movement", "flock"],
+    source: Handwritten,
+  ),
+])

@@ -4,9 +4,11 @@
 #[path = "../../src/soft.rs"] mod soft;
 use std::hint::black_box;
 fn main() {
-    let ta = atlas::build_tile_atlas();
+    let mut sc = scene::Scene::new(black_box(20000usize), 1, 640.0, 360.0);
+    sc.update(1.0/60.0); sc.fill_keys(scene::SortMode::Y); sc.sort_radix();
+    let ea = atlas::build_entity_page(0);
     let mut fb = vec![0u8; black_box(640*360*4)];
     let mut touched = 0u64;
-    soft::test_blit(&mut fb, black_box(640), black_box(360), &ta, black_box(0), black_box(0), black_box(10), black_box(10), black_box(1), black_box(0), black_box(false), &mut touched);
+    soft::test_part_sprites5(&mut fb, black_box(640), black_box(360), black_box(1), &ea, &sc, &sc.order, &mut touched);
     println!("{}", touched);
 }

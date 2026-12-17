@@ -263,3 +263,125 @@ pub fn test_upscale(src: &[u8], sw: u32, sh: u32) -> Vec<u8> {
 pub fn test_blit(fb: &mut [u8], w: u32, h: u32, ta: &Image, sx: u32, sy: u32, dx: i32, dy: i32, scale: u32, flash: u8, flip: bool, touched: &mut u64) {
     blit(fb, w, h, ta, sx, sy, 16, 16, dx, dy, scale, flash, flip, touched)
 }
+
+#[inline(never)]
+pub fn test_part_clear(fb: &mut [u8]) {
+    for p in fb.chunks_exact_mut(4) { p[0] = 10; p[1] = 13; p[2] = 20; p[3] = 255; }
+}
+#[inline(never)]
+pub fn test_part_tiles(fb: &mut [u8], w: u32, h: u32, scale: u32, tile_atlas: &Image, layers: &TileLayers, touched: &mut u64) {
+    for inst in &layers.ground {
+        let (sx, sy) = tile_from_instance(inst);
+        blit(fb, w, h, tile_atlas, sx, sy, 16, 16, (inst.pos[0] as i32) * scale as i32, (inst.pos[1] as i32) * scale as i32, scale, 0, false, touched);
+    }
+    for inst in &layers.decor {
+        let (sx, sy) = tile_from_instance(inst);
+        blit(fb, w, h, tile_atlas, sx, sy, 16, 16, (inst.pos[0] as i32) * scale as i32, (inst.pos[1] as i32) * scale as i32, scale, 0, false, touched);
+    }
+    for inst in &layers.overlay {
+        let (sx, sy) = tile_from_instance(inst);
+        blit(fb, w, h, tile_atlas, sx, sy, 16, 16, (inst.pos[0] as i32) * scale as i32, (inst.pos[1] as i32) * scale as i32, scale, 0, false, touched);
+    }
+}
+#[inline(never)]
+pub fn test_part_sprites(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+        let (rx, ry, rw, rh) = atlas::entity_frame_rect(e.kind as u32, frame);
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        let flash = (e.flash * 255.0).clamp(0.0, 255.0) as u8;
+        blit(fb, w, h, ent_atlas, rx, ry, rw, rh, dx, dy, scale, flash, e.vx < 0.0, touched);
+    }
+}
+
+#[inline(never)]
+pub fn test_part_sprites2(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+        let (rx, ry, _rw, _rh) = atlas::entity_frame_rect(e.kind as u32, frame);
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        blit(fb, w, h, ent_atlas, rx, ry, 16, 16, dx, dy, scale, 0, false, touched);
+    }
+}
+#[inline(never)]
+pub fn test_part_sprites3(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        let flash = (e.flash * 255.0).clamp(0.0, 255.0) as u8;
+        blit(fb, w, h, ent_atlas, 0, 0, 16, 24, dx, dy, scale, flash, e.vx < 0.0, touched);
+    }
+}
+
+/// 精灵专用 blit：固定 16×24，避免通用 blit 被 LLVM 特化/展开导致 OOM（rustc 1.100.1 实测）
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn blit_entity(fb: &mut [u8], fw: u32, fh: u32, atlas: &Image, sx: u32, sy: u32, dx: i32, dy: i32, scale: u32, flash: u8, flip: bool, touched: &mut u64) {
+    let apx = &atlas.px;
+    let aw = atlas.w;
+    let dw = (atlas::ENT_W * scale) as i32;
+    let dh = (atlas::ENT_H * scale) as i32;
+    for yy in 0..dh {
+        let py = dy + yy;
+        if py < 0 || py >= fh as i32 { continue; }
+        let src_y = sy + (yy as u32 / scale);
+        for xx in 0..dw {
+            let px = dx + xx;
+            if px < 0 || px >= fw as i32 { continue; }
+            let mut src_x = xx as u32 / scale;
+            if flip { src_x = atlas::ENT_W - 1 - src_x; }
+            let si = ((src_y * aw + sx + src_x) * 4) as usize;
+            let (r, g, b, a) = (apx[si], apx[si + 1], apx[si + 2], apx[si + 3]);
+            if a == 0 { continue; }
+            if a == 255 && flash == 0 {
+                let di = ((py as u32 * fw + px as u32) * 4) as usize;
+                fb[di] = r; fb[di + 1] = g; fb[di + 2] = b; fb[di + 3] = 255;
+                *touched += 1;
+            } else {
+                put_px(fb, fw, fh, px, py, r, g, b, a, flash, touched);
+            }
+        }
+    }
+}
+#[inline(never)]
+pub fn test_part_sprites4(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+        let (rx, ry, _, _) = atlas::entity_frame_rect(e.kind as u32, frame);
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        let flash = (e.flash * 255.0).clamp(0.0, 255.0) as u8;
+        blit_entity(fb, w, h, ent_atlas, rx, ry, dx, dy, scale, flash, e.vx < 0.0, touched);
+    }
+}
+
+#[inline(never)]
+pub fn test_part_sprites5(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % 4;
+        let sx = (e.kind as u32 % 8) * 20 + 2;
+        let sy = frame * 28 + 2;
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        let flash = (e.flash * 255.0).clamp(0.0, 255.0) as u8;
+        blit(fb, w, h, ent_atlas, sx, sy, 16, 24, dx, dy, scale, flash, e.vx < 0.0, touched);
+    }
+}
+#[inline(never)]
+pub fn test_part_sprites6(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+        let (rx, ry, rw, rh) = atlas::entity_frame_rect(e.kind as u32, frame);
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        blit(fb, w, h, ent_atlas, rx, ry, rw, rh, dx, dy, scale, 0, false, touched);
+    }
+}

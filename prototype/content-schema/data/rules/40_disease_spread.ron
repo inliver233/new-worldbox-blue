@@ -1,0 +1,46 @@
+// R-11, R-12, R-16：疾病接触传播 / 火在植被扩散 / 亡灵击杀转化
+RuleFile(rules: [
+  RuleDef(
+    id: "r_spread_plague_contact",
+    on: Contact,
+    when: All([
+      HasEffect("plagued"), TagOf(Other, "mammal"), Not(TagOf(Other, "undead")),
+      Not(ResistOf(Other, Poison, Ge(0.5))), Not(HasTag(Other, "immune_plague")),
+    ]),
+    then: [ApplyEffectTo(Other, "plagued", 1.0, 600), Log("rule", "disease.contagion")],
+    priority: 120, weight: 0.25, cooldown: 60,
+    tags: ["disease", "spread"],
+    source: Derived(from: "tpl_contagion"),
+  ),
+  RuleDef(
+    id: "r_fire_spread",
+    on: Tick(every: 4),
+    when: All([
+      HasEffect("burning"),
+      Any([Biome("pine"), Biome("grove"), Biome("rainforest"), Tag("flammable")]),
+      Weather("dry"), Not(Weather("rain")),
+    ]),
+    then: [PickNeighbor(radius: 1, candidates: 4, require: [Any([Tag("plant_like"), HasEffect("wet")])], effect: ApplyEffect("burning", 1.0, 30))],
+    priority: 60, weight: 0.08, cooldown: 4,
+    tags: ["fire", "spread"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_undead_rise",
+    on: Event("killed_by_tag:undead"),
+    when: All([Tag("mammal"), Not(Tag("holy")), Not(Weather("sunny"))]),
+    then: [SpawnCorpseVariant("zombie_of", Self), ApplyEffect("rot", 1.0, 300)],
+    priority: 70, weight: 0.25, cooldown: 100,
+    tags: ["undead", "transform"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_zombie_grapple",
+    on: Contact,
+    when: All([HasEffect("plagued"), TagOf(Other, "sapient")]),
+    then: [ApplyEffectTo(Other, "plagued", 0.6, 600)],
+    priority: 118, weight: 0.35, cooldown: 30,
+    tags: ["disease", "variant"],
+    source: Variant(def: "zombie_walker"),
+  ),
+])

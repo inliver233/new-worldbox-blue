@@ -1266,4 +1266,234 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 
 **走查结论**：① 所有慢系统都落在明确相位/周期上，任何一格里都没有“全图扫描所有国家/聚落”的操作；② 每一条规则变化都产生一条 `EventRecord`（可因果、可编年、可 sift、可给 LLM 引用）；③ 经济/外交/战争/生态之间只通过 `transfer`/`short`/`ExternalEffect`/`Fact` 四个受控接口耦合，没有直接互相改数组；④ LLM 全程在 `Fact` 之外，默认关闭也能走完 8 年并产出模板叙事。
 
-<!-- VOL04_CONTINUE -->
+---
+
+## 9. 预算、降级与可观测性汇总
+
+### 9.1 预算口径速查（1024² 默认档；详细推导见 §1.6、§3.9、§4.7、§6.5）
+
+| 子系统 | 周期 | 预算（ms/tick 均摊） | 基准/目标 | 状态戳 |
+|---|---|---:|---|---|
+| 阶段 7 `cycles` 总 | 40/100/120/400 | 0.40（含余量 0.02） | `PERF_BUDGET.md` §3.3/§3.4 | 【实测·开发机】阶段总 4.00 ms；子项 `[推断]` |
+| 其中：经济（价格/补货/出清/税） | 40/400 | 0.05 + 0.08 + 0.05 | `bench_price_200x8 < 0.08 ms/周期` | `[待验证]` |
+| 其中：文明（recompute/议案/外交/战争） | 40/120/400 | 0.05 + 0.07 | 年度 0.30×摊帧；≤8 国/帧 | `[推断]`（借 zhulu 4 ms/8 国） |
+| 其中：社会叙事（关系漂移/LifeEvent/编年史/sifting） | 100/事件 | 0.10（关系 0.05 + LifeEvent 0.04 + sift 0.01） | `bench_life_event_10k < 0.3 ms/tick 摊薄` | `[待验证]` |
+| 生态慢层（演替/NPP/承载量/存量） | 10/100/50 | 0.10（`cycles` 部分）+ 2a 内植被增量 | 环境 2a 0.30 ms 预算已含 CA；NPP 每季 <2 ms | 2a 实测见 EV-P01–P06；生态分项 `[待验证]` |
+| Auto-Evo-lite（后台 Job） | 1–5 年/显式 | 不占 tick；单步 5–20 ms、可取消 | 每代 ≤2 s/区域（目标） | `[待验证]`；默认关 |
+| Story Sifting 离线重算 | 按需 | 不占 tick；目标 <500 ms/百万事件 | `wb_headless bench-sift` | `[待验证]` |
+| LLM（后台线程） | 事件/年/按需 | 不占 tick；每日 `≤400 calls / ≤300k tokens` | 审计 JSONL 统计 | `[推断]`；默认关 |
+
+### 9.2 超预算时的降级顺序（本册相关部分）
+
+1. **价格更新 40→80 tick**、文化扩散 100→200 tick、远区聚落 LOD 降频（1/2、1/4 频率，但**不得停止**）；2. **年度任务继续分片**（每帧 4 ms/8 国 → 每帧 2 ms/4 国，摊到更多帧，HUD 显示“年度结算进行中”）；3. **暂停 Minor 编年史写入 / 延后十年裁剪**（Permanent/Important 不丢）；4. **sifting 改离线按需**（在线游标停在新事件前，打开面板时补算）；5. **Auto-Evo 延后到玩家空闲/编辑器**（默认已关）；6. **降级不可改变语义**：不得静默丢事件、不得改变 `world_hash` 的定义字段、不得让相机决定 LOD（C-03）。每次降级写 `Fact::PerfDegraded{stage, reason}` 进遥测（不进玩家编年史），观测指标：`events_by_kind_per_year`、`life_events_fired/blocked`、`market_updates_ms`、`restock_jobs`、`territory_recompute_count`、`eco_active_chunks`、`auto_evo_ms`、`sift_threads_new`、`llm_calls/tokens/fallback_rate`（`PERF_BUDGET.md` §3.7 约定的过程指标扩展）。
+
+### 9.3 可观测性 / 调试面板（供第 10/11 章）
+
+- **聚落面板**：`pop`/户数/劳动力/住房拥挤、仓库 `held/reserved/free` 三栏、工单列表、归属政权、饥荒状态、成员列表（可点开观察器）；禁止 UI 自行求和（草案 08 §11）。
+- **政权面板**：国名/旗色/国祚/首都/迁都史、稳定度（展开各项与惯性前后值）、国库年报（收入/支出/税基/债务）、外交关系（展开 `OpinionDelta` 逐条）、条约与到期、附庸/宗主、编年史时间线。
+- **市场面板**：16 商品 `stock/demand/supply/price/ema/confidence/exp_pb/act_pb`；每次价格变动可跳回周期证据；贸易路线与在途商队。
+- **生态面板**：区域 `npp`、`foragers_limit`、物种存量/变体、最近一代 `NicheTree`（节点分/叶能量/占用者/灭绝原因，Auto-Evo 面板；`23-thrive:src/auto-evo/Miche.cs:213-309` 的叶/压力即解释）、生态事件日志。
+- **叙事面板**：人物页（`milestones`、父母/伴侣/子女、关系边、参与事件时间线、因果树）、编年史（按年/政权/类型筛选）、`StoryThread` 列表（salience、事件 ID、展开）、“世界事实 / 他所知”双栏；LLM 文本带“AI 生成”标记与 raw/规范对照。
+- **`wb_headless` 命令**：`bench_price_200x8`、`bench_restock_200`、`bench_life_event_10k`、`bench_chronicle_compact`、`bench_auto_evo --regions 256 --gens 100`、`bench_sift --events 1m`、`sim --seed 135 --years 100 --dump events.jsonl,chronicle.txt,markets.csv`；`--llm-replay strict` 进 CI（研究稿 §5.3；专题 16/17 验收）。
+
+---
+
+## 10. 开放冲突与待裁决项（供主进程裁决；勿自行改动其他文档）
+
+> 以下条目为撰写本册时发现的新冲突或口径缺口，已按 `CONFLICT_ADJUDICATION.md` 既有裁决推演“建议方案”，但需主进程在裁决文件中确认；对应 INBOX 条目 `from=vol-04`。
+
+| 编号 | 议题 | 冲突/缺口 | 本册建议 | 重访触发 |
+|---|---|---|---|---|
+| **O-04-01** | 领土暖层 5 B/格未进 `PERF_BUDGET.md` 内存列；`dist` 是否入档/入哈希 | A-01/D-01 只固定热层 16 B（含 `owner u32`）；`TerritoryChunk{settlement_owner u32, dist u8}` 为 5 B/格暖层。`PERF_BUDGET.md` §3.1 正文提及“领土暖层 5 B/格仅在聚落块分配”，但内存表列（热/暖/元素/冷）与最坏合计 25.8 MiB 未计该 5 B；若全图分配 1024² 为 +5 MiB、2048² 为 +20 MiB（仍在 512 MiB/1 GiB 内但需入账）。另：`dist` 是派生缓存还是存档字段？ | ① `dist` **不落盘、读档/生成后重算**，不进 `world_hash`；`settlement_owner` 入暖层、入档、进 `world_hash`；② `PERF_BUDGET.md` 内存表补“领土暖层（仅占用块）≤5 B/格”并列“全暖层最坏合计”；③ D-01 注册表登记 `TerritoryChunk` 为暖层。 | 2048² 压力档内存超 1 GiB；读档重算 >3 s；密集城市群使占用块 >80% |
+| **O-04-02** | 生态慢层周期与 `cycles` 预算未列线；`PERF_BUDGET.md` 写“生态分频（周期 4 或 10，待 C-11 注册表统一）” | 第 02 册：植被再生 10 tick（活跃块）、采食衰减 10 tick、NPP/承载量 100 tick（季）、演替 100 tick、生态事件 100/400 tick；`PERF_BUDGET.md` §3.4 的“周期 4 或 10”与本册/第 02 册不一致；`cycles` 0.40 ms 未给生态/承载量线项；Auto-Evo 后台 Job 无墙钟/内存线项 | ① C-11 注册表统一为“植被再生/采食衰减 10；NPP/承载量缓存失效/演替/生态事件 100；存量层 50；账本 400；Auto-Evo 1–5 年后台”；② `cycles` 或 2a 增生态线项 ≤0.10 ms/tick `[推断]`（允许从余量/2a 调平）；③ Auto-Evo 单列后台预算（墙钟、内存、可取消、默认关），不计 tick | 生态活跃块占比 >20%；NPP 每季 >2 ms；玩家神力大范围改地形导致演替峰值 |
+| **O-04-03** | LLM 存档段号 21/22 与第 12 章段表对齐；`NarrativeLog` 的校验口径 | `research-multiplayer-mod-llm.md` §4.4/§4.5 建议 `narrative_log` 段 21、`external_inputs` 段 22，但 12 章段表（D-01/主题 12）尚未冻结这些段号；LlmCommentStore 要求“读档不翻变”；`NarrativeLog` 不进 `world_hash` 是否进整档校验、写进哪一段未定 | ① 主进程在 12 章段表登记段 21 `narrative_log`、段 22 `external_inputs`（或顺延的正式号）；② 两段入档与整档校验、回放等式，**不入 `world_hash`**；③ `--llm-replay strict` 进 CI；④ 段带 `schema_version` + 迁移 | 联机/回放需要“同种子+同录制”验收；录制体积 >存档预算 10% |
+| **O-04-04** | Story Sifting 的时机与预算：在线增量 vs 离线查询 | 专题 16 裁决“编年史在线分层落盘，sifting 在线只做轻量 salience 标注、重规则离线/按需查询”，但未定在线是否每季跑、预算归哪一相位；若纯离线则面板首开可能卡顿；若在线全量则拖慢 `cycles` | ① 在线每季（100 tick）只对 `seq > cursor` 的新事件做**增量匹配**（类型位集预筛 + 角色索引）并算 Q12 salience，预算 ≤0.01–0.05 ms/tick 均摊；② 新规则回填/全量重算/LLM 扩写只在面板或 `wb_headless` 离线；③ 游标入档；若主进程判“有问题”，降级为纯按需（在线零成本） | 季增量超过 0.05 ms/tick；100 年历史首开面板 >200 ms；规则数 >50 条 |
+| **O-04-05** | “抽象乡民 / 统计群体 / 抽象人口”术语与 20,000 口径 | `PERF_BUDGET.md` §3.7 写“统计群体/抽象人口”，草案 08 C1 写“2 万抽象乡民（有 ID 的 SoA 条目）”，术语表 T60/T110 未单列；若把“抽象乡民”理解为无 ID 统计量，会与“按聚落成员众数/文化传播/抽人征兵”冲突 | 术语表登记：**抽象乡民（AbstractCitizen）**= 有稳定 `PersonId`、只参与聚落/政权聚合与聚落级抽样事件的轻量 SoA 条目（默认 2 万）；**统计群体（LOD2）**= 第 03 册的聚合代理（无个体）；二者分开写；抽象乡民不逐人跑 LifeEvent，但保留“按需晋升为具名”的协议 | 压力档 20 万抽象人口的内存/事件预算；需要“点开抽象乡民查一生”时评估晋升成本 |
+| **O-04-06** | 饥荒/瘟疫的跨章接口与唯一状态机归属 | 第 21 章（`research-weather-disaster-powers.md` §3.8/§3.9）定义 `DroughtAt`/`PlagueRun`/`Locust` 并“复用 08 的 `FamineState`”；草案 08 §2 已定义 `FamineState`（`Watch/Famine`，仅救济退出）；15 章（战斗/疾病）与 06 章也涉及 `DeathCause`/`sick`。多处可能各写一份 | 冻结“一状态一写者”：**08/经济**唯一拥有 `FamineState`；**21 章**唯一拥有 `PlagueRun`/`Drought`/`Locust` 实例，只向经济输出 `short`/`target_pop`/`crop` 等输入；**06/15** 唯一拥有具名个体 `sick`/`kill`；所有派生面板只读；跨章写 `Fact` 用同一 `EventId` 契约 | 出现“同一聚落两套饥荒/瘟疫计数”或面板与账本不一致；21 章与 08 章并行实现时 |
+| **O-04-07** | 文化：个体事实 vs `Culture` 对象（是否带 prefs/knowledge 向量） | `research-humans-labor-civ-economy.md` §4.5(a) 建议 `Culture{prefs[8], activities[6], knowledge[8], discoveries}` 双缓冲 + 渐变；专题 08 C7 裁决“个体层为唯一事实，聚落→格只读派生覆盖层，不另立逐格文化模拟”。两者在“文化是否持有可变属性”上不一致 | 采用**轻量 `Culture` 定义对象**（名称/语言/颜色/`NameBase`/`taboo_tags`/父文化），个体持 `CultureId`；**不设逐格文化场、不设 knowledge/discoveries 向量**（知识归 `Person.skills` + 政权 `TechState`/`tech.ron`）；若未来需要“文化偏好修正”，作为 `Culture` 数据表上的只读修正项（查表生效），不加每格字节、不双缓冲 | 需要“文化渐变/同化进度条”或“文化圈覆盖层连续权重”；M12+ 宗教/文化扩展 |
+| **O-04-08** | Auto-Evo-lite 默认关闭与触发时机（含开局预热是否跑） | D-07：“默认不跑 Auto-Evo，代际演化仅作可选显式种子层”；专题 10 S3 建议“生成期生态预热跑 N 代 Auto-Evo”；两者在“开局是否默认跑”上有张力；另需明确 Auto-Evo 与“纪元/时间跳跃/编辑器预测”的触发关系 | ① `auto_evo.enabled=false` 为默认，`prewarm_generations=0` 为默认（开局只做 NPP/植被/存量初始化，不跑 Auto-Evo）；② 启用方式：显式配置 `enabled=true` 或玩家进入“纪元/编辑器/时间跳跃”时同步/后台跑一次，带进度条可取消；③ 无论开关，`ExternalEffect` 契约与确定性测试先行 | 玩家反馈“物种永不变化”；需要“开局已有千年演化史”的剧本；Auto-Evo 影响 `world_hash` 的开关语义需回归 |
+| **O-04-09（次要）** | 科技/时代范围 | 专题 08 裁决保留 `tech.ron` DAG；研究稿 §4.1 D-08-11 建议加 `Era`/知识/发现/技术扩散；本册未展开（属 08 章 P2 增量） | 不阻塞本册；建议 08 章 owner 明确“首版只有 tech DAG + 时代作为数据标签，不做知识分层”或给出最小增量 | R1 修订 08 章 §3 时 |
+| **O-04-10（次要）** | 外交日志压缩后的可解释断言 | 本册 §2.5 建议每 400 tick 合并同 `(key,cause)` 日志并保持 `初值+Σ`；草案未规定压缩策略；若合并改写了 `tick`，编年史/面板时间线可能失真 | 压缩条目保留 `tick_min..tick_max` 与 `count`、`amount_sum`；`OpinionDelta` 断言改为“对压缩前/后都成立”；或仅压缩 `Decay` 类 | 日志条数 >50,000 或 UI 时间线显示异常 |
+
+---
+
+## 11. 自研落地清单（Must / Should / Nice）
+
+> 工作量以 1 名熟悉 Rust 的开发者估算（含测试不含调参）；依赖顺序：§11.1 先于其余；跨册依赖见第 02/03/06 册。
+
+### 11.1 Must（P1：不做就会在可追溯/守恒/确定性上翻车）
+
+| # | 动作 | 技术方案 | 参考项目与锚点 | 量/风险 |
+|---|---|---|---|---|
+| M1 | 冻结四张核心契约表与 ID | `RelEdge / EventRecord / ChronicleEntry / LifeArchive`；`Market / MarketGood / RecipeDef / RecipeState / TradeRoute / Treasury`；`SpeciesPrototype / SpeciesVariant / RegionEcology / NicheNode / ExternalEffect`；`TaskSpec / ProposalEnvelope / NarrativeRecord / StoryThread`；全部带 `schema_version` | 专题 16 M1；专题 09 P9；专题 10 §10.10；专题 17 M2 | 2–3 人日；低 |
+| M2 | 政权闭环六测试 + 不变量 + 重映射 | `wb_sim/tests/realm.rs` 先落 6 测试（三国十聚落/末城/继承/停战/议案撤销/幸存者）；`opinion_is_explainable`、`succession_is_stable`、`realm_falls_once`、`army_members_are_real`、`territory_stats_are_recorded`；`remap` 四表（state/settlement/culture/faith）+ `auto=false` 保护 | 草案 08 §12；专题 08 M1/M2/M5；`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:143-189` | 1–2 人周；中 |
+| M3 | 181 桶距离场 + 局部重算 + `TerritoryStats` | `territory_dijkstra`（整数桶、固定邻序、`min sid` tie-break）；`TerritoryChunk` 暖层（`settlement_owner` 入档、`dist` 派生）；事件驱动局部重算 + 预算上限；`Fact::TerritoryRecompute` | 草案 08 §10；`03-worlds:Assets/Scripts/WorldEngine/Territory.cs:166-268`；`25-fantasy-map-generator:src/model/political/states-generator.ts:456-522` | 3–5 人日；中 |
+| M4 | 40/120/400 tick 调度与按国错峰分帧 | 周期注册表（§1.4）；`RealmId` 年任务 O(1) 入队、每帧 4 ms/8 国双停止、同 key 合并；`ScheduledEvent` 到期复验；`sifting` 游标入档 | `reports/33-zhulu-rebuild/REPORT.md:141-155`；`04-songs-of-foss:sote/game/entities/world.lua:137-148`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97-120` | 2–3 人日；中 |
+| M5 | 命名最小语义壳 | `Meaning + NameBase`（lexicon + join_rules）+ 严格度阶梯 + 盐值重抽 + 编号兜底；2 个 NameBase（中文模板 / 音节词库）；独立 `NAMING` 流；`NameRef` 显示层与存储分离 | `25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196`、`toponyms-generator.ts:717-725`；`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-40` | 4–5 人日；低 |
+| M6 | 经济 T0 落地 | `StockPolicy(floor/target/ceiling)` + `plan_restock` + `distribute_food` + 饥荒状态机 + 四过滤 + 40 tick 截止点测试；`RecipeDef/RecipeState` + `efficiency=min(必需)` + 输出满保留 + 加载期校验 | `草案:08-文明经济与政权.md:52-129`；`09-goblin-camp:Source/Mechanism/StockManager.cpp:130-260`；`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950-2011` | 3–4 人日；低 |
+| M7 | 经济 T1 市场与价格 | `Market` 16 商品定长 `GoodMap`；Q12 定点 `price/ema/confidence`；`exp_pb/act_pb`（`DELAY=0.1`）；周期顺序固定、旧值冻结、最后 swap；`bench_price_200x8` | `17-project-alice:src/economy/price.hpp:13-51`、`economy.cpp:4338-4367,5776-5787`；`16-veloren:world/src/site/economy/mod.rs:886-910` | 3–4 人日；中 |
+| M8 | 生态 L-B 底座接入 | 群系 `priority+break+fallback`（照 D-07）；`pft_mix` 派生；演替状态机（暖层 `recover`、迟滞、留种/补种）；NPP 季度重算 + Q10 承载量 + `CapacityCache`；`eco_events.ron` | 第 02 册 §6；`04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-113`；`01-ashfolk:src/simulation/nature/succession.ts:72,185-193`；`02-gaia-maker:src/planet/biome.rs:194-265` | 1–2 人周；中 |
+| M9 | 物种目录 + 表型变异 | `SpeciesPrototype` 数据表（首批 40）；`evolve_from` 加权 DAG；`SpeciesVariant/GenomeLite`；变异带与代价；`VariantId` 默认就地继承、跨档才新建 `SpeciesId`；物种上限 + 墓碑；加载期校验 | `02-gaia-maker:src/planet/animal.rs:44-158`、`sim.rs:198-240`；`23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:82-117`；`24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599` | 1–2 人周；中 |
+| M10 | 事件账本 + 编年史 + 个人史 | `EventRecord`（`seq` 提交分配、`parent_seq`、payload、text_key+args）；`execute→record→notify`；分层编年史（Permanent/Important/Minor、4000 tick 裁剪、软上限 600/2000、亡国归档）；`LifeArchive.milestones ≤12`；热/温/冷分段 | 专题 16 P3/P5；`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:9-31,176-214`；`27-neighborly:src/neighborly/life_event.py:320-331`（反例顺序） | 1–2 人周；中 |
+| M11 | 关系边 + LifeEvent 内核（修补版） | `RelEdge` 有向双边索引 + 漂移/冲击/迟滞/回归；`SocialRule` 按 `source` 撤销 + 查询时评估；`LifeEventDef` 数据表 + `hard_guards` + 加权否决概率 + `P≥0.5` + 加权抽 1 + 冷却/互斥/索引/每季 ≤1；`LifeEventBlocked` | 专题 16 P1/P2；`27-neighborly:src/neighborly/life_event.py:288-318`、`systems.py:782-835`、`effects/effects.py:180-249`；`28-cultivation-world-sim:static/config.yml:147-175` | 1–2 人周；中高 |
+| M12 | 确定性 RNG 规范与测试 | `SystemId` 全表；`stream(seed, sys, key, tick, salt)`；无状态哈希；排序归约；双实例逐拍 `world_hash`；`135/136/3271` 金种子；`wb_headless` 2000 tick 两次一致 | D-02/D-07；专题 08 M5；`17-project-alice:tests/determinism_tests.cpp:95-119`；`06-rim-rs:crates/rimworld_sim/src/hash.rs:8-39` | 2–3 人日；低（必须早做） |
+| M13 | 预算/降级/遥测 | 阶段 7 子预算落地与探针；`deferred/backlog` 显式计数；降级顺序；`wb_headless bench-*` 与过程指标输出 | `PERF_BUDGET.md` §3.6/§3.7；研究稿 §5.3 | 3–4 人日；低 |
+
+### 11.2 Should（P2：显著提升可信度与密度）
+
+| # | 动作 | 技术方案 | 参考 | 量/风险 |
+|---|---|---|---|---|
+| S1 | 经济 T2 | `TradeRoute`（稀疏邻接）+ 价差阈值 + 温和调量 + `TradeCaravan` 真实运输 + 抵达回执传播（技/文/信/病）+ `Good::Coin` + 工资/欠薪 `Thought` | `17-project-alice:src/economy/economy_trade_routes.cpp:165-312`；`25-fantasy-map-generator:src/model/economy/trade.ts:19-27`；`08-dwarfcorp:DwarfCorp/Components/AI/DwarfAI.cs:458-528` | 4–6 人日；中 |
+| S2 | 经济 T3 财政 | `TaxPolicy`（基点）→ `Treasury` → 预算（军费/工程/救济/祭祀/俸禄）→ 稳定度；`TaxLedger` 可对账；债务/破产；税负→迁徙/逃亡 | `33-zhulu-rebuild:Scripts/Domain/StabilityManager.cs:68,163-172`；研究稿 §4.7(e) | 4–6 人日；中 |
+| S3 | 稳定度/合法性 + 继承法 + 王朝 | 惯性 + 连续管道 + 档位文案 + 10 年确认/60% 缓冲；继承法四选一；无嗣三结局；改朝清理清单；`Dynasty` | `33-zhulu-rebuild:Scripts/Domain/NoHeirResolver.cs:61-75`、`DynastyObserver.cs:90-104`；专题 08 S4 | 3–5 人日；中 |
+| S4 | 外交条约扩展 + 战争分数 | `Treaty` 全枚举（Alliance/NAP/Trade/RoyalMarriage/Vassalage/Tribute/Annexation）；附庸防链式；朝贡走 `transfer`；`WarGoal`/`WarScore`/白和/厌战/赔款分期/围城占领 | `33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11-71`、`VassalManager.cs:34-55,131-149`；专题 08 S3/S6 | 2–3 人日；中 |
+| S5 | 省份 + 宗教机构化（可选） | `Province` 只存引用集合，聚落图上预算 Dijkstra 划分 + 形态自增强；`Religion` 对象 + `FaithExpansion` + 异端边界聚落 + 每国上限/冷却；覆盖层只读 | `25-fantasy-map-generator:src/model/society/religions-generator.ts:1071-1080,1215-1222`；专题 08 S1/S2 | 2–3 人周；中 |
+| S6 | 生态 L-C Auto-Evo-lite（可选、默认关） | `EvolutionJob` 后台；5–8 压力树；相对分插入；20 候选/递归 ≤3；叶能量→人口；`min_viable=5`；`ExternalEffect` 双账本；`hash(seed, AutoEvo, gen, region, species, step)` + 排序归约；`auto_evo_ms` 遥测；`enabled=false` 零副作用测试 | 专题 10 M3/M4/M5/M6；`23-thrive:src/auto-evo/Miche.cs:213-309`、`AutoEvoRun.cs:72-89`；`23-thrive:src/general/utils/WorldSeed.cs:33,46` | 2–4 人周；中高 |
+| S7 | Story Sifting MVP + 模板叙事 | 模式 DSL（`story_patterns.ron`）+ 增量匹配（位集预筛 + 角色索引 + 游标）+ Q12 salience + 5–10 条模式 + 模板渲染 + `StoryThread` 落库；`bench-sift` | 专题 16 P4；`reports/27-neighborly/DEEP_DIVE_social_events_story.md:649-701`；本册 §6 | 1–2 人周；中 |
+| S8 | 观察者投影 + `Belief` | 1 跳亲密传播（90/70）+ 读取时重写 + `BeliefStore` ≤16 + 决策只读 `belief` + “世界事实/他所知”双栏；多跳流言后置 | `28-cultivation-world-sim:src/classes/close_relation_event_service.py:15-58`、`event_renderer.py:10-42`；`草案:06-人类个体与家庭.md:404-425` | 5–8 人日；中 |
+| S9 | 季节/灾情与经济的上游接口 | 冻结 O-04-06：`Drought/Locust/Plague → short/target_pop/crop` 输入；`FamineState` 归经济；具名 `sick`/`kill` 归 06/15；面板/事件一致 | `research-weather-disaster-powers.md` §3.8–§3.9；`草案:08-文明经济与政权.md:113-127` | 3–4 人日；中 |
+| S10 | 预模拟/开局历史（可选） | 200–800 步纯配置经济预模拟（不依赖构建宏，固定种子、可跳过，≤200 ms）；可选开局回溯 200–500 年 `Fact{source=Genesis}`，与运行期同结构、独立流 | `17-project-alice:src/economy/economy.cpp:1051-1070`；`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:153-189`；专题 08 S7 | 3–5 人日；中 |
+| S11 | 外交双调用 + 史官（LLM 可选） | `diplomacy.reply.v1` + `diplomacy.judge.v1`（双调用、裁判看世界状态、枚举单源）+ 史官异步队列/主线程落库/熔断/模板兜底；`lore.rewrite` 分块强校验 | `29-phos:backend/app/services/ai_service.py:847-921`；`33-zhulu-rebuild:Scripts/Interop/LlmEmperorService.cs:68-96,220-262`；专题 17 S1/S3 | 1–2 人周；中高 |
+| S12 | 无头调参/回归工具 | `wb_headless --years N --dump events.jsonl,chronicle.txt,markets.csv`；`bench_*`；金种子 100 年哈希；`--llm-replay strict`；故障注入（超时/401/429/坏 JSON） | 研究稿 §5.3；专题 17 S8 | 1 人周；低 |
+
+### 11.3 Nice（P3：锦上添花/有明确边界）
+
+| # | 动作 | 说明 | 量/风险 |
+|---|---|---|---|
+| N1 | LLM 叙事外挂全量接入 | `wb_narrative` 独立 crate：`TaskSpec` 注册表、统一网关、录制/回放、`ExternalInput`、预算与熔断、诊断面板；**默认关闭、不进 `world_hash`** | 2–3 人周；中 |
+| N2 | 政策提案（低频 LLM） | `policy.propose.v1`：每 3 年/每政权，合法动作清单 + 动态参数候选（稳定 ID、分页 ≤40）+ `can_start` 复验 + 冷却/配额 | 1–2 人周；中高 |
+| N3 | 语义级联改名/归化重拼 | 被征服聚落按征服者 `NameBase` 重拼（beam 5 候选），`Meaning.owner/after` 保留原义，历史事件记录旧名 | 4–5 人日；低 |
+| N4 | 边疆稀疏 prominence / 事件集合 / 战役编组 | `ProminenceCell`（≤4 项千分比，仅热点格，只读显示/外交摩擦）；`EventCollection`（战争/战役/演出）供 sifting 集合级查询 | 1–2 人周；中 |
+| N5 | 王朝树/关系图可视化 + 研究导出 | 因果树展开、家谱、关系图；Parquet/SQLite/JSONL 导出；批量种子实验 | 4–6 人日；低 |
+| N6 | 多跳流言 / 舆论 / 官方叙事 | `Belief` 传播队列（衰减/容量上限）、聚落公告板、政权官方叙事 | 1 人周；中 |
+| N7 | “神赐物种”小神经控制器 / 深度时间沙盒 | 固定 8→8 int8 小网络仅对单个神赐物种/精英、每 6 tick 推一次；`24-alien` 式 GPU 演化只作独立实验室模式、不回写主存档 | 1–2 人周；高 |
+| N8 | 冗余/离线摘要模拟器 | 千年尺度快进：闭式人口 + 定居点槽位 + 能源/粮食矩阵 + 回溯事件（`source=Genesis`），产物灌回名册，不直接改写运行态 ID | 2–3 人周；中 |
+
+---
+
+## 12. 本册决策记录建议（应由主进程沉淀为 `.agents/notes/implemented/`）
+
+本册已同步写出 2 篇 Agent Note 草稿，供主进程审阅后择优晋升到 `.agents/notes/implemented/architecture/`：
+
+1. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-macro-sim-layering.md`** —— 宏观模拟四层分层与周期预算决策。核心：具名名册 + 派生聚合；181 桶整数距离场（实际控制/行政边界分离，暖层 5 B/格口径）；40/120/400/4000 tick 周期与按 `RealmId` 错峰分帧；稳定度惯性 + 连续管道；`OpinionDelta` 日志 + `Treaty`；经济 T0→T3 分层与“运行期必须 tick”；三层生态分账与 Auto-Evo-lite 默认关闭；LifeEvent 修补 + append-only 账本 + 分层编年史 + 自建 Story Sifting；LLM 仅可选外挂（默认关闭、模板兜底、录制回放、不进 `world_hash`）。引用专题 08/09/10/16/17 锚点与 `PERF_BUDGET.md`。
+
+2. **`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-narrative-llm-contracts.md`** —— 叙事与 LLM 侧车契约决策。核心：`EventRecord`/`ChronicleEntry`/`LifeArchive` 四表与 `execute→record→notify`；`EventLedger` 与 `Fact` 同一契约；Story Sifting 模式 DSL + Q12 salience + 模板/LLM 只读事件 ID；`Proposal → Adjudication → NarrativeLog` 三段式；`TaskSpec` 单一数据源与双层 clamp；`ExternalInput`/录制键/`ReplayPolicy`/D9 不变量；种子化触发 `hash01(seed, Narrative, fact.id, tick) < p`；预算/熔断/失败分类；叙事不入 `world_hash`、入档段 21/22（待 O-04-03 对齐）。引用专题 16/17 与 `research-multiplayer-mod-llm.md` §4 锚点。
+
+**建议主进程另行沉淀/裁决的决策要点**（不在上述两篇内或需写进裁决文件）：
+- D-xx：`TerritoryChunk` 暖层 5 B/格登记与 `dist` 派生不落盘（O-04-01）；
+- D-xx：C-11 生态分频注册表统一（10/50/100/400）与 `cycles` 生态线项（O-04-02）；
+- D-xx：12 章段表登记 21/22 并冻结“读档不翻变、回放等式”（O-04-03）；
+- D-xx：sifting 在线增量 + 离线重算双轨与预算上限（O-04-04）；
+- D-xx：术语表登记“抽象乡民（AbstractCitizen）”与“统计群体（LOD2）”（O-04-05）；
+- D-xx：饥荒/瘟疫“一状态一写者”跨章契约（O-04-06）；
+- D-xx：`Culture` 轻量定义对象（无逐格向量、无 knowledge 向量）（O-04-07）；
+- D-xx：`auto_evo.enabled=false`、`prewarm_generations=0` 默认（O-04-08）。
+
+---
+
+## 13. 参考来源索引
+
+### 13.1 专题（全文通读/重点节）
+
+| 专题 | 本册使用内容 |
+|---|---|
+| `synthesis/themes/08-civilization-politics.md` | 一句结论/执行摘要；C1–C14 共识；冲突 1–8 与 Q01/Q03/Q05/Q22 核验；P1–P11（疆域/预算扩张/稳定度/外交/战争/继承/文化/命名/编年史/数据模型/预算）；Must/Should/Nice；104 条锚点 |
+| `synthesis/themes/09-economy-trade-production.md` | T0–T3 分层；共识 1–10；冲突 1–8（含 NDEBUG 纠错）；P1–P10；决策矩阵；避坑 1–16；Must–Nice；参数表 |
+| `synthesis/themes/10-evolution-artificial-life.md` | 三层生态裁决；共识 1–12；冲突 1–7（含 MICHE 裁剪、GPU、确定性、LV、基因组）；10.1–10.10；参数表；决策矩阵；避坑 1–16；Must–Nice |
+| `synthesis/themes/16-social-simulation-narrative.md` | 关系边/可逆规则/LifeEvent/事件账本/编年史/观察者投影/命名；C16-01–C16-15；冲突 1–8；P1–P7；参数表；避坑 1–25；MVP 结构；Must–Nice |
+| `synthesis/themes/17-llm-agent-world-sim.md` | 写权归规则/闭集候选/纵深契约/记忆三层/相位隔离/网关/双调用/内容格式隔离/诊断/六层阀门/录制回放/默认关闭；K17-1–K17-7；参数总表；P1–P10；决策树/矩阵；避坑 1–22；Must–Nice |
+| `synthesis/themes/02-ecology-biomes.md` | 群系 priority/break/fallback；PFT 乘子；顶极/演替；承载力/NPP；种群存量；生态事件；对 04 草案修订 R1–R12 |
+| `synthesis/themes/06-agent-ai-jobs.md` | 思考树/效用/HTN 取舍（C-01 个体 AI 分层）；工作优先级与预留；人生事件概率（§7） |
+| `synthesis/themes/07-pathfinding-spatial-index.md` | 分区/流场/空间桶；影响图只作打分/steering（§7）；区划/传播不进入寻路代价 |
+
+### 13.2 蓝图研究、实测与草案
+
+- `synthesis/blueprint/research-humans-labor-civ-economy.md`（§2.3 人生事件、§4 文明/经济/历史/LOD/预算、§5 测试）
+- `synthesis/blueprint/research-worldgen-climate-gridphysics.md`（§3.6–§3.9 演替/NPP/生态事件/分频）
+- `synthesis/blueprint/research-weather-disaster-powers.md`（§3.8 干旱与饥荒、§3.9 瘟疫与蝗灾、§3.10 雪崩/滑坡）
+- `synthesis/blueprint/research-multiplayer-mod-llm.md`（§4.1–§4.8 LLM 叙述层：定位/数据流/接口/回放/预算/安全/测试）
+- `synthesis/blueprint/research-content-creature-rules.md`（§4.5 传播模型、§4.6 与 05 衔接、§7 规则求值性能估算）
+- `synthesis/blueprint/prototype-results.md`、`synthesis/blueprint/PERF_BUDGET.md`（§2 实测 EV-P01–P16、§3 三档预算、§3.6 降级）
+- `synthesis/blueprint/SHARED_CONTEXT.md`、`synthesis/CONFLICT_ADJUDICATION.md`（A-01…A-03、C-01/C-04、D-01…D-10）、`synthesis/TERMINOLOGY_GLOSSARY.md`
+- 草案（只读）：`06-人类个体与家庭.md`（§7 个人史）、`07-劳动建造与物流.md`、`08-文明经济与政权.md`（§2/§4/§5/§6/§7/§8/§9/§10/§12）、`04-气候与生态.md`（§6 物种账本/§7 承载量）
+- 附录：`synthesis/volumes/04-macro-civilization-economy-ecology-narrative.appendix.md`（RON/JSON 数据表样例、参数总表、验收矩阵、开放冲突明细、锚点全表）
+
+### 13.3 引用项目 id（共 32 个）
+
+**文明/政治**：`03-worlds`、`25-fantasy-map-generator`、`17-project-alice`、`33-zhulu-rebuild`、`32-worldbox-mcp`（第三方反射，中置信）、`01-ashfolk`、`16-veloren`、`13-widelands`、`27-neighborly`、`07-keeperrl`、`w03-keeperrl-wiki`、`02-gaia-maker`、`04-songs-of-foss`、`29-phos`、`36-df-structures`、`12-mindustry`、`28-cultivation-world-sim`、`09-goblin-camp`、`34-worldbox-multiplayer`、`w06-modloader-wiki`、`w01-gleba-itch`、`18-cataclysm-dda`、`26-worldengine`。
+**经济**：`16-veloren`、`13-widelands`、`12-mindustry`、`09-goblin-camp`、`10-project-porcupine`、`11-porcupine-fork`、`08-dwarfcorp`、`19-citybound`、`06-rim-rs`。
+**生态/演化**：`23-thrive`、`24-alien`、`05-stella-dei`、`22-sands-of-rust`、`21-sandspiel`、`20-powder-toy`、`37-procgen-links`（外部资料清单）。
+**叙事/LLM**：`27-neighborly`、`28-cultivation-world-sim`、`29-phos`、`30-worldbox-llm`、`33-zhulu-rebuild`、`36-df-structures`、`35-dfhack`、`37-procgen-links`、`32-worldbox-mcp`。
+
+### 13.4 关键证据锚点（精选 60 条；全表见附录 F）
+
+> 核验口径：`源码回读` = 专题阶段已在 `repos/` 回读；`REPORT/DEEP_DIVE` = 来自已精读报告；`草案` = 草案原文。闭源/第三方观测（`32-worldbox-mcp`、`34-worldbox-multiplayer`）只写“观测”，不作权威规则。
+
+| # | 锚点 | 内容 | 核验 |
+|---|---|---|---|
+| 1 | `草案:08-文明经济与政权.md:23-50` | 名册派生 `members`/`population` | 草案 |
+| 2 | `草案:08-文明经济与政权.md:52-129` | 40 tick 经济周期、floor/target/ceiling、四过滤、饥荒状态机 | 草案 |
+| 3 | `草案:08-文明经济与政权.md:168-198` | 文化四路径、`trade_diffusion` | 草案 |
+| 4 | `草案:08-文明经济与政权.md:200-276` | 成立六条件、忠诚/密谋、继承键 | 草案 |
+| 5 | `草案:08-文明经济与政权.md:278-291` | `opinions`/`OpinionDelta`/`Treaty` | 草案 |
+| 6 | `草案:08-文明经济与政权.md:357-443` | 动员、接触战、占领/迁都/分裂 | 草案 |
+| 7 | `草案:08-文明经济与政权.md:445-481` | 灭亡、`SurvivorFate`、`RealmArchive` | 草案 |
+| 8 | `草案:08-文明经济与政权.md:483-523` | 181 桶距离场、双归属、局部重算、四图层 | 草案 |
+| 9 | `草案:06-人类个体与家庭.md:383-448` | `Event`/`Belief`/`SeasonLabor`/`LifeArchive` | 草案 |
+| 10 | `03-worlds:Assets/Scripts/WorldEngine/Polities/PolityProminence.cs:12-31` | prominence 向量（仅参考） | 源码回读 |
+| 11 | `03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2265-2476` | 自适应跨度、闭式人口 | 源码回读 |
+| 12 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:2272-2285` | 瞬态 toast、无持久历史（反例） | REPORT 回读 |
+| 13 | `25-fantasy-map-generator:src/model/political/states-generator.ts:456-522` | 预算 Dijkstra 扩张 | REPORT/DEEP_DIVE |
+| 14 | `25-fantasy-map-generator:src/model/society/religions-generator.ts:1071-1080,1215-1222` | 宗教三值扩张、`getPassageCost` | REPORT/DEEP_DIVE |
+| 15 | `25-fantasy-map-generator:src/model/society/names/meanings.ts:163-196` | `Meaning.compose` 两步命名 | REPORT/DEEP_DIVE |
+| 16 | `25-fantasy-map-generator:src/model/story/events.ts:248-258` | 事件账本单写入/二分/自愈 | REPORT/DEEP_DIVE |
+| 17 | `33-zhulu-rebuild:Scripts/Domain/StabilityManager.cs:163-172` | 惯性 0.80/0.20、税收/忠诚管道 | 源码回读 |
+| 18 | `33-zhulu-rebuild:Scripts/Domain/OrthodoxMandateManager.cs:330-335` | 天命 0.90/0.10、六档 | 源码回读 |
+| 19 | `33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:9-31,176-214` | 编年史分级、25 年桶、软上限 600 | 源码回读 |
+| 20 | `33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11-71` | 战争分数/白和/求和意愿 | 源码回读 |
+| 21 | `33-zhulu-rebuild:Scripts/Domain/VassalManager.cs:34-55,131-149` | 附庸防链式、随宗主参战 | 源码回读 |
+| 22 | `33-zhulu-rebuild:Scripts/Domain/NoHeirResolver.cs:61-75` | 无嗣三结局权重 | 源码回读 |
+| 23 | `33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-40` | FNV 稳定随机 | 源码回读 |
+| 24 | `27-neighborly:src/neighborly/life_event.py:288-331` | LifeEvent 三件套、历史优先（顺序反例） | 源码精读 |
+| 25 | `27-neighborly:src/neighborly/systems.py:782-835` | 月度阈值≥0.5 加权抽 1 | 源码精读 |
+| 26 | `27-neighborly:src/neighborly/components/relationship.py:20-70` | 有向关系边 | 源码精读 |
+| 27 | `27-neighborly:src/neighborly/effects/effects.py:180-249` | 可逆效果束 | 源码精读 |
+| 28 | `28-cultivation-world-sim:src/classes/event_storage.py:91-150` | 事件/观察者四表 | 源码精读 |
+| 29 | `28-cultivation-world-sim:src/classes/close_relation_event_service.py:15-58` | 1 跳亲密传播 90/70 | 源码精读 |
+| 30 | `28-cultivation-world-sim:src/classes/event_renderer.py:10-42` | 观察者视角重写 | 源码精读 |
+| 31 | `28-cultivation-world-sim:src/classes/event.py:14-45` | `is_major/is_story` 分离 | 源码精读 |
+| 32 | `36-df-structures:df.history_event.xml:153-292` | 134 类多态历史事件 | 源码（XML） |
+| 33 | `36-df-structures:df.history_collection.xml:28-40` | 事件集合（战争/战斗/演出） | 源码（XML） |
+| 34 | `36-df-structures:df.region.xml:449-466` | `entity_population` 人口直方图 | 源码（XML） |
+| 35 | `01-ashfolk:src/simulation/society/rivalry/relations.ts:20-45,59-73` | 立场滞回、指数回归 | 源码回读 |
+| 36 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97-120` | 错峰 + 累计 dt | 源码回读 |
+| 37 | `04-songs-of-foss:sote/game/entities/world.lua:137-148,412-415` | 经度错峰月结、月度弛豫 0.005 | 源码回读 |
+| 38 | `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-113` | NPP/觅食/承载力 | 源码回读 |
+| 39 | `04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472` | 42 群系有序表（后匹配覆盖） | 源码回读 |
+| 40 | `17-project-alice:src/economy/price.hpp:13-51,59-88` | 价格反馈环、速度/平滑 | 源码回读 |
+| 41 | `17-project-alice:src/economy/economy.cpp:1051-1070` | 预模拟（NDEBUG 730 步） | 源码回读 |
+| 42 | `17-project-alice:src/economy/economy.cpp:4338-4367,5776-5787` | 期望/实际概率、价格与置信度更新 | 源码回读 |
+| 43 | `17-project-alice:src/economy/economy_trade_routes.cpp:165-312` | 贸易路线调量 | 源码回读 |
+| 44 | `16-veloren:world/src/site/economy/mod.rs:886-910,912-954` | Lange-Lerner、Coin、站间贸易 | 源码回读 |
+| 45 | `16-veloren:world/src/lib.rs:169-171` | 运行期经济不 tick（反例） | 源码回读 |
+| 46 | `12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950-2011` | `Consume` 效率取最小 | 源码回读 |
+| 47 | `09-goblin-camp:Source/Mechanism/StockManager.cpp:130-260` | 最低库存派单 | 源码回读 |
+| 48 | `10-project-porcupine:Assets/Scripts/Models/Inventory/Inventory.cs:23,102-140` | 120 s TTL 认领 | 源码回读 |
+| 49 | `06-rim-rs:crates/rimworld_sim/src/reservation.rs:84-124` | 预留管理 | 源码回读 |
+| 50 | `23-thrive:src/auto-evo/Miche.cs:213-309` | Miche 插入/相对分/剪枝 | 源码回读 |
+| 51 | `23-thrive:src/auto-evo/simulation/MichePopulation.cs:399-447` | 叶能量→人口、`min_viable=5` | 源码回读 |
+| 52 | `23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:30,82-117` | 定向突变 20 候选/递归 3 | 源码回读 |
+| 53 | `23-thrive:src/auto-evo/AutoEvoRun.cs:53-89,336-379,673` | 后台步骤、ExternalEffect、非确定反例 | 源码回读 |
+| 54 | `24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599` | 谱系阈值 0.25 | 源码回读 |
+| 55 | `02-gaia-maker:src/planet/animal.rs:44-158` | 存量 + `evolve_from` 演化表 | 源码回读 |
+| 56 | `01-ashfolk:src/simulation/nature/succession.ts:25-34,72,185-193` | 顶极哈希、72 天、访问预算 | 源码回读 |
+| 57 | `28-cultivation-world-sim:src/utils/llm/client.py:281-293,444,473-496` | 网关/信号量/重试/test_mode | 源码回读 |
+| 58 | `28-cultivation-world-sim:src/classes/core/avatar/action_mixin.py:74-124` | `commit_next_plan` 二次校验 | 源码回读 |
+| 59 | `29-phos:backend/app/services/ai_service.py:622-701,847-921` | 解析层钳制、外交表演/裁判 | 源码回读 |
+| 60 | `33-zhulu-rebuild:Scripts/Interop/LlmEmperorService.cs:68-96,220-262`、`LlmCommentStore.cs:25-44` | 异步队列 + 主线程落库 + 读档不翻变 | 源码回读 |
+| 61 | `30-worldbox-llm:server.js:167-272,326-348,380-421` | 三级降级、双 system 隔离、`{state,raw,warnings}` | 源码回读 |
+| 62 | `13-widelands:src/logic/replay.cc:53-268` | 回放 = 存档 + RNG + 命令日志 + 同步校验 | 源码回读 |
+| 63 | `32-worldbox-mcp:docs/game-api-notes.md:15-183` | WorldBox 对象面（第三方观测，中置信） | 第三方反射 |
+
+*（本册正文与附录合计引用不同锚点 60 余条、覆盖 32 个项目 id 与 5 个专题；附录 F 给出按主题分组的完整锚点表含 `reports/*/REPORT.md` 与 `DEEP_DIVE_*` 行号。*）
+

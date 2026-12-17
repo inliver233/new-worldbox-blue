@@ -163,8 +163,8 @@ impl Index {
             n_post += list.len();
         }
         // 统计“计时/进入/死亡”等非事件类触发器也归入 ev_index（同一张表的不同 key）
-        n_other = n_event.saturating_sub(ev.keys().filter(|k| k.starts_with("event:")).map(|k| ev[*k].len()).sum::<usize>());
-        n_event = ev.keys().filter(|k| k.starts_with("event:")).map(|k| ev[*k].len()).sum::<usize>();
+        n_other = n_event - ev.keys().filter(|k| k.starts_with("event:")).map(|k| ev[k.as_str()].len()).sum::<usize>();
+        n_event = ev.keys().filter(|k| k.starts_with("event:")).map(|k| ev[k.as_str()].len()).sum::<usize>();
 
         Index {
             need_subject,

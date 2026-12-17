@@ -500,3 +500,400 @@ wb_headless net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt
 | REPLAY-T02 | 改写一条命令/删一条 ExternalInput → 命中 `first_diverge` 并落 desync 包 | 负向测试 |
 | REPLAY-T03 | `--llm-replay strict`：miss 即失败；录制命中时 `world_hash`+`NarrativeLog` 哈希一致 | 专题 17 D9' |
 | REPLAY-T04 | 不同 `content_hash/rule_hash` 回放被拒绝/警告 | D10' |
+
+---
+
+## 5. 数据驱动内容体系：RON 原型库、继承、Patch、校验与规则 DSL
+
+### 5.1 总原则：数据定义与行为执行分离，热点不进脚本 VM
+
+**结论**：内容（物种/群系/物品/建筑/科技/神力/事件/规则/UI 文案）用声明式数据写；规则用闭集动作/条件 DSL 表达并在加载期编译为强类型动作；只有低频、确需任意逻辑的扩展才考虑沙箱脚本，且必须计费。自研首版主路线：**RON 强类型原型库 + 显式 Patch + 加载期强校验 + 未读字段审计 + 三分哈希**；不把 Lua、运行时 C#、Harmony、私有成员反射作为首选。
+
+**代表项目证据**：`18-cataclysm-dda` 的 `generic_factory<T>` 统一工厂 + `copy-from` 延迟重试 + `report_unvisited` 未读字段审计（`src/generic_factory.h:245-286`、`src/flexbuffer_json.cpp:249-288`、`src/init.cpp:955-960`），是"统一注册表 + 延迟继承 + 最终校验"的教科书；`14-space-station-14` 用 YAML 多父继承 + partial 覆盖支撑 11,537 个实体原型并由 `Content.YAMLLinter` 起真实实例全量校验（`Content.YAMLLinter/Program.cs:81-108`、`RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:140-157`）；`13-widelands` 的 `register.lua` 只登记名字、`init.lua` 按需执行，生产程序用 `consume=/produce=/callworker=/return=` 声明并由 C++ `ProductionProgram` 解释，热点不进 Lua VM（`src/logic/map_objects/description_manager.cc:74-100`、`tribes/production_program.cc:1231-1410`）；`07-keeperrl` 的 `PrettyArchive` 用同一 `serialize()` 服务文本配置与二进制存档并用 `KeyVerifier` 校验跨表引用（`pretty_archive.cpp:130-160`、`content_factory.cpp:329-360`）；`12-mindustry` 的 revision JSON 让"字段表即版本"（`annotations/.../EntityIO.java:47-123`）。反面：`10-project-porcupine` 的 `PrototypeMap.LoadPrototype` 捕获异常后仍 `Set(prototype)`（`Assets/Scripts/Models/Prototypes/PrototypeMap.cs:176-190`）；`02-gaia-maker` 的 RON 冗余项被 serde 静默忽略；`06-rim-rs` 的 `DefId` 序列化为表下标（反例）。
+
+**格式选型**（`research-content-creature-rules.md` §2.3；专题 13 决策矩阵）：
+
+| 格式 | 定位 | 理由 | 禁止/注意 |
+|---|---|---|---|
+| **RON** `.ron` | 主格式（手写、可 diff、可审核） | 与 `serde` 一对一、支持枚举变体 `Effect::Heal{..}`、注释、`deny_unknown_fields` 抓拼写错误 | 非 Rust 工具链解析成本高（用 JSON 导出桥接） |
+| TOML | 图鉴/设计师参数表导出 | 扁平配置友好 | 嵌套枚举变体别扭；不作为运行时主格式 |
+| JSON | 编译产物/导出：Web 图鉴、Mod 编辑器、LLM/工具消费 | 工具链最广 | 不手写；不承载运行时权威 |
+| YAML | **不采用**（只借鉴 SS14 的继承/partial 思想） | 解析歧义（缩进/布尔）、无 schema 直连 | 需要 YAML 作者时走 JSON 中转 |
+| 文本 DSL + 二进制同构 | 借鉴 KeeperRL 思想：同一 `CreatureDef` 既是内容定义也是存档内"实体快照基础" | 零漂移；扩展需改 Rust 结构体 | 不手写文本 archive 解析器（用 serde） |
+
+**单一 schema → 代码生成**（专题 13 C4；`36-df-structures` 的 IDL 思想在自研的轻量落法）：用过程宏 `#[derive(Def)]` 同时产出 `serde` 反序列化、字段元数据（`DefSchema`）、校验器钩子、编辑器/LLM 工具 JSON Schema、文档表；可选 `build.rs` 导出 `content.schema.json`；`since`/`original-name` 作为字段迁移注释放进宏属性。不必抄 Perl/XSLT；先覆盖 2–3 类核心 Def 再推广（`36-df-structures:StructFields.pm:667-690`、`12-mindustry:EntityIO.java:47-80`、`17-project-alice` DataContainer schema 54 对象/78 关系 DDL 的"一处定义、多处生成"思想）。
+
+### 5.2 原型库数据模型与阶段 0–5 加载管线
+
+**DefId 与命名空间**：`DefId = (mod_id, local_id)`，全局唯一键 `"<mod_id>:<local_id>"`（官方内容 `base:*`；Mod 强制 `mod_id` 前缀，形如 `alice.more_beasts:ice_wolf`，沿用 NML 的"作者.名字"约定）。实例、存档、UI、缓存**只保存 `AssetId`（稳定 ID），不保存 `&Asset` 引用**——Porcupine 的 `ActorAsset` 被实例直引导致热替换后旧对象不更新是反例（专题 13 C10；`w06-modloader-wiki:Mod进阶教程8-模组重载.md:21`）。
+
+**数据模型（Rust 骨架）**：
+
+```rust
+pub struct RawDef { pub kind: DefKind, pub id: String /* "mod:local" */, pub file: FileId,
+                    pub line: u32, pub abstract_: bool, pub inherit: Vec<String>,
+                    pub attrs: ron::Value, pub src: DefSource }
+pub struct DefEntry { pub raw: RawDef, pub resolved: Option<ResolvedDef>,
+                      pub provenance: Vec<Prov>, pub tags: SmallVec<[TagId; 4]> }
+pub struct Prov { pub field_path: FieldPath, pub source: ProvSource } // Inherit(parent) | Patch(mod_id,file,index)
+pub struct DataPack { pub registry: BTreeMap<DefId, DefEntry>, pub tag_index: TagIndex,
+                      pub data_hash: [u8; 32], pub content_hash: [u8; 32], pub revision: u64 }
+```
+
+**阶段 0–5 加载管线**（专题 13 P1 + `research-content-creature-rules.md` §2.6 的 8 步合一）：
+
+```text
+fn load_content(base_dir, mods_enabled /* 已按拓扑序 */, lax: bool) -> Result<DataPack, Vec<LoadError>>:
+  # stage 0 Register：只登记 id/类型/源路径；不解析交叉引用
+  for src in [base_dir] + mods_enabled:
+    for file in walk_bfs(src):                 # BFS，同层字典序；根先于子目录（18 的目录序）
+      doc = parse_ron(file)                    # 错误带 file:line:col
+      for def in doc.defs:
+        key = def.id                           # 必须含 mod 前缀；无前缀按 base 处理并报 warning
+        if key in registry: error(DuplicateId, key, registry[key].src, file)
+        registry[key] = DefEntry{ raw: def, resolved: None, ... }
+  # stage 1 Load：解析 inherit；未知基进 deferred（最多 MAX_DEFER_ROUNDS 轮）
+  deferred = queue(defs where raw.inherit 非空)
+  for round in 0..MAX_DEFER_ROUNDS:            # 18：整轮无进展即判环/缺基
+    progressed = false
+    for item in deferred.copy():
+      match resolve_parents(item, registry):
+        Ok(parents) => { item.resolved = merge_inherit(item, parents); deferred.remove(item); progressed = true }
+        Err(Cycle)  => error(InheritCycle, item.chain)          # DFS 三色
+        Err(Missing) => continue                                 # 留待下一轮
+    if !progressed: for item in deferred: error(CircularOrMissing, item.id); break
+  # 展开 variants / stages（按 patch 编译成扁平派生条目，保留 source 指针）
+  expand_variants_stages(&mut registry)
+  # stage 2 Patch：按 Mod 拓扑序（Kahn，同层 mod_id 字典序）应用 patches/*.ron
+  for mod in topo_sorted(mods_enabled):
+    for patch in sort_by_path(mod.patches): apply_patch(&mut registry, patch, &mut provenance)
+  # stage 3 Interactions：最后应用对"他人内容"的交互补丁（18 的 mod_interactions 思想）
+  for mod in topo_sorted(mods_enabled):
+    for patch in sort_by_path(mod.interactions): apply_patch(&mut registry, patch, &mut provenance)
+  # stage 4 Finalize：校验 + 未读字段审计；错误聚合，不 fail-fast 丢弃其他
+  errors += validate(&registry)                  # 见 §5.4 校验清单
+  if !lax && !errors.is_empty(): return Err(errors)
+  # stage 5 Hash/Publish：按稳定键排序求和；冻结为不可变 Arc
+  data_hash    = blake3(sorted (mod_id, rel_path, file_hash))
+  content_hash = blake3(data_hash || sorted def effect-fields canonical bytes)
+  return Ok(DataPack::freeze(registry, data_hash, content_hash))   # 不可变 Arc
+```
+
+**复杂度与性能注意**：登记 O(文件数 + 定义数)；继承解析最坏 O(轮数 × 延迟数)，建议 `MAX_DEFER_ROUNDS ≥ 8` 或"无进展即停"；补丁 O(补丁数 × 字段数)；哈希 O(总字节)。`18-cataclysm-dda` 的 `string_id` 内联缓存版本在每次 `insert` 时失效，加载期最坏近似 O(n²)（`REPORT.md:525-536`），自研把 `find` 缓存放到 `freeze()` 之后再建（`IndexMap`/`FxHashMap`，仅用于查表、不用于迭代裁决）。热重载的 `content_hash` 变化使全部派生缓存按 `DataRevision` 失效。
+
+### 5.3 继承与 Patch 语义（必须写死并测试）
+
+**继承语义（本册裁决，供主进程确认，见 §11 O-06-2）**：
+
+- 单父默认；多父必须显式声明顺序，采用 **首父优先（first-parent-wins）**（与 SS14 规范一致：`15-ss14-docs:.../yaml-inheritance-guide.md:116-293`）；字段冲突时给出最终来源；需要覆盖时用显式 `override: ["field"]` 列表或派生后再 Patch。
+- **列表字段整体替换**，不自动合并（SS14 语义；`06-rim-rs` 的 `merge_into` 则规定 `Inherit="False"` 替换、`<li>` 追加、同名节点递归合并，属另一套；自研只取一套并测全矩阵）。
+- `abstract: true` 的原型不可实例化（SS14 `Abstract` 思想）；`abstract` 在 `finalize` 后清空（CDDA 的 abstracts 处理）。
+- 继承来源缺失进 `deferred` 延迟重试；继承环在 `finalize` 前报错并带环路径。
+- 设计意图：给 Mod 作者一个"只写差异"的机制，同时让"字段最终来自哪里"可查询（`provenance` 写进编辑器提示与 CLI `mod explain <def> <field>`）。
+
+**Patch 闭集操作**（专题 13 P4；`research-multiplayer-mod-llm.md` §3.2.3）：
+
+| 操作 | 语义 | RON 示例（伪代码） | 备注 |
+|---|---|---|---|
+| `inherit` | 复制基原型字段（多父显式顺序） | `Species(id:"mod:ice_wolf", inherit:["base:wolf_grey"])` | 解析失败进 deferred；环检测 |
+| `Replace` | 整字段替换（含数组整体替换） | `Patch(target:"base:wolf_grey", op:Replace, path:"diet", value:[...])` | 禁止跨类型（整数→数组报错，除非 `convert`） |
+| `Merge` | 结构字段递归合并（同名字段后者胜） | `Patch(..., op:Merge, fields:{moves:{walk:1.6}})` | 字段必须已存在于目标 schema |
+| `Append`/`Prepend` | 数组尾/头追加（按 `id` 或全等去重） | `op:Append, path:"diet", value:[Prey("boar")]` | 防"列表翻倍"（WBMP `PatchSettings` 陷阱） |
+| `Remove` | 删除数组元素/清空字段；`RemoveList` 清整表 | `op:Remove, path:"relations", match:{kind:"FearIfArmed"}` | 删不存在项 → warning 不报错 |
+| `Relative` | 数值相对修改，固定顺序 `(base + Σadd) × Πmul` | `op:Relative, fields:{moves:{walk:(mul:1.2)}}` | 缺省 `Mult` 必须为 1（Zhulu 曾因 `default(Agg).Mult==0` 整通道恒 0）；与 `33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:48-70` 同构 |
+| `When` | 条件补丁（仅当某 Mod 存在/标签成立） | `Patch(..., when: HasMod("bob.seasons"), op:Merge, ...)` | 条件在加载期求值并进 `data_hash` |
+| `New` | 新增顶级定义 | `Species(id:"alice.more_beasts:ice_wolf", ...)` | ID 强制命名空间 |
+
+- **应用顺序（确定）**：Mod 外层按依赖拓扑序（Kahn 分层，同层 `mod_id` 字典序）→ 文件按相对路径字典序 → 文件内 `PatchList([...])` 声明序；每个字段记录 `final_source = (mod_id, patch_file, patch_index, op)`，CLI `mod explain` 可查，编辑器高亮"由 Mod X 覆盖"。`Style`/`privilege`：官方内容只读，Mod 只能通过 Patch 改；Mod 之间的覆盖顺序由依赖图与 `load_after` 决定。
+- **测试矩阵**：列表替换/追加、多父冲突、`abstract` 实例化报错、`When` 求值、`Relative` 缺省乘数、删除不存在项 warning、字段来源追踪、`interactions` 晚于 `patches` 生效（对应 `MOD-T01`…`MOD-T04`、`MOD-T10`）。
+
+### 5.4 规则 DSL（闭集 ActionSpec）与 I-01 脚本层裁决
+
+**RuleDef 五元组 + 元数据**（`research-content-creature-rules.md` §3.1）：
+
+```rust
+pub struct RuleDef {
+    pub id: RuleId,            // 全局唯一；Fact/账本写 rule_id 以便"可解释"
+    pub on: Trigger,           // Event(..) | Tick(every) | Enter(..) | Contact | Death | Timer(..) | Zone(..)
+    pub when: Condition,       // 闭集变体：All/Any/Not/Tag/Hunger/HealthPct/InBiome/Dist/CanReach/HasEffect/Chance/...
+    pub then: Vec<Effect>,     // 闭集变体：Damage/Heal/Kill/ApplyEffect/AddTrait/SetIntent/MoveTo/Spawn/Transform/Chain/Choose/If/ForEach/Once/...
+    pub priority: i32,         // 同事件多规则命中：大者先；同优先级按 (rule_id, subject_id, target_id) 升序
+    pub weight: u16,           // Q12：0=禁用，4096=1.0；越界由 lint 报错
+    pub cooldown: u16,         // 同 (rule, subject[, target]) 冷却 tick
+    pub tags: Vec<TagId>,      // 来源/类别/可被模组覆盖
+    pub source: RuleSource,    // Handwritten | Derived{template} | Variant{def}
+}
+```
+
+- **求值语义写死**：`All([...])` 按序短路；`Chance(p)` 使用确定性流 `stream(seed, SystemId::Rule, subject, tick, salt_tag)`（同规则同 tick 同主体结果可重放）；`then` 按序执行，`Kill` 后不再作用于该主体；`priority` 降序、平局稳定排序；规则求值**不依赖 `HashMap` 迭代顺序**，所有随机只用 `stream`，效果提交走 `(tick, phase, priority, id)` 裁决四元组（`research-content-creature-rules.md` §3.6）。
+- **三层边界**：决策层数据化（触发/条件/权重/冷却）；条件层以"谓词原子"注册（新增谓词改 Rust 枚举 + 反序列化，不改规则数据）；执行层为代码（移动/寻路/伤害结算/事务提交），规则只发 `Effect`，不直接写世界。
+- **编译期展开**：`Derived` 规则（标签对模板）在加载期展开为扁平的 `CompiledRule` 数组，运行时不解析模板（否则每 tick 有字符串/枚举分发成本）；保留 `source` 以便 `rule_id` 回溯源模板。手写约 800–1,200 条，展开后约 16,000–33,000 条 `【设计估算】`（`research-content-creature-rules.md` §3.5）。
+- **静态校验**：`id` 唯一；`on` 的 `Event("x")` 必须在事件注册表；`when/then` 引用的 effect/trait/biome/item/loc key 必须存在；`weight ∈ [0,4096]`、`priority ∈ [-1000,1000]`、`cooldown ∈ [0,65535]`；禁 `Not(Not(..))` 与恒真/恒假（`True/False` 仅测试模板）。与 LLM 共享同一"合法动作清单"：`ActionSpec` 是闭集（每个有 `can_start/step/finish` 元数据），LLM 的候选枚举与 Mod 规则引用同源（修 29 的"枚举错配→条约奖励恒 0"）。
+
+**I-01 脚本层裁决与五条硬约束（C-04）**：
+
+- 裁决（`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`）：**方案 B adopted**——生物/规则行为由内置数据 DSL（RON RuleDef：`trigger → when → then`）与 Mod 数据 overlay 承载；在 `wb_api` 中预留扩展端口（`AgentFacts/Observation/Intent/Effect` 纯类型与 H01–H19 订阅点），R1 蓝图写端口但**不实现脚本 VM**。
+- **C-lite deferred**：不建 `wb_script` crate、不公开 ABI、不承诺兼容；重访条件全部满足才评估：① P1 核心玩法闭环稳定、数据 DSL schema v1 冻结；② 内容/Mod 作者出现 DSL 无法表达的真实需求清单（≥5 个具体用例）；③ `prototype/script-bench` 显示脚本调用可控制在 0.2–0.4 ms / 4 ms 预算内且确定性/回放可验证；④ 具备 6–9 人周独立排期。D（开放编程竞技场：WASM ABI + ELO + 幽灵回放）后置，8–16 人周起，仅在 C-lite 落地并验证后作为独立外围模式。
+- **五条硬约束（冻结，进 `wb_api` 类型与评审清单）**：① 脚本只扩展四类——考虑项/条件纯函数（只读 `AgentFacts`/事件）、权重/效用曲线（数据）、Effect/任务完成回调（宿主事务内、可按 `source` 回滚）、自定义工作/事件/节点元数据（注册到宿主类型表 + schema 校验）；② 每 tick 核心循环不调脚本，脚本只在决策边界/事件/任务完成被调用；③ 不得直接改世界或持有实体引用；④ 宿主提供只读快照、派生 RNG `derive_seed(entity, feature, time_bucket)`、限时/限调用沙箱、错误告警与降级；⑤ 脚本 VM（Rhai/Lua/WASM）阶段只做离线评估不承诺。预算约束：CA 已占 1.79/4 ms，规则求值 0.35–0.7 ms，脚本运行起点 0.1–0.2 ms、硬上限 0.4 ms（I-01 理由摘要）。
+- 若未来 C-lite 被重访：首选 WASM/WIT component（`wasmtime`，host imports 仅整定点/只读分页/`rng_stream`/`emit_intent`/`log`，fuel 默认 100,000/tick/模块、内存 16 MiB、禁 WASI fs/net/env、模块字节码哈希进 `rule_hash`、状态导出/导入进 `mod_data`），参考 `16-veloren:common/state/src/plugin/module.rs:33-41` 与 `35-dfhack` 的插件 ABI 校验；Lua 仅作受限子集、联机默认禁用，不作首选（专题 13 P8/取舍表）。
+
+### 5.5 加载期强校验与未读字段审计
+
+**校验清单（stage 4 `validate()`，与 02 §7 合并）**：① `DefId` 唯一且命名空间合法；② 继承环；③ 引用可达（species→item→building→biome→loc key）；④ 范围/单位（如 `birth` 0..=100 而非 0..=1；`weight` 0..=4096；`mood`、`morale` 等显式单位）；⑤ 科技/进化 DAG 无环；⑥ 捕食/恐惧等关系表对称性/有向性声明；⑦ `params` 候选来源存在；⑧ 枚举/量纲；⑨ 本地化键齐全（`zh-CN` 与 `en` 各一条，缺一失败或 `--allow-missing-loc` 告警）；⑩ schema 版本可迁移；⑪ **未读字段审计**（报告"定义了但代码没读"的字段与文件）；⑫ 未接线文件/字段（`Rules` 有消费点、`UI/Layout` 有引用）；⑬ 数据体积上限（单 Mod 默认 64 MiB）与 RON 嵌套深度上限。
+
+**未读字段审计的两种实现**：RON 侧用 `#[serde(deny_unknown_fields)]` 直接把未知/拼错键变成错误（最简单）；若需报告"结构体有字段但代码从不读"（`27-neighborly` 的 `DefaultJobRoleDef.requirements=[]` 硬编码致技能门槛失效；`33-zhulu-rebuild` 的 `Offices.json/UiLayout.json/Traits.json.condition` 零引用），则用字段访问位图：每个 `Def` 的字段读取器包一层 `mark_visited(field_id)`，在 `finalize` 析构时报告未访问字段（CDDA `report_unvisited` 思想，`flexbuffer_json.cpp:249-288`）。每个字段至少一个消费点测试；启动期报告"未接线文件/字段"清单。
+
+**错误格式与严格/宽松档**：默认严格——启动失败，列出 `(mod_id, file:line:col, path, 期望/实际)` 与"是谁的补丁导致"（`provenance`）；Mod 作者用 `--mods.lax` 降级为警告（如缺 Locale、未知字段、删除不存在项），但**宽松档不得进入多人严格房**（`mod_policy=strict` 时只回退严格结果）。解析失败的定义**不得注册**（修 Porcupine 的 `catch` 后仍 `Set`）；`--validate-mods` CI 门禁跑全量校验（对应 `MOD-T05`、`MOD-T14`、`MOD-T11`）。"文档/注释与实现漂移"列为坑：关键契约由测试锁定或从代码生成文档；引用前回码（`35-dfhack` 文档写 `LUA_MASKCOUNT,256` 实为 16384；`17-project-alice` 文档写 zlib 实为 Zstd）。
+
+### 5.6 热重载三档与`DataRevision`失效
+
+| 档 | 触发 | 允许变化 | 进行中世界 | 多人 |
+|---|---|---|---|---|
+| `Off` | — | — | — | — |
+| `NewWorldOnly`（默认） | 手动"应用"或重启 | 任意内容（新增/删除/改字段） | 环境记录 `data_hash`，不一致提示"数据已变，仅新世界生效" | 只影响新房间 |
+| `SafeFields`（可选） | 显式 `#[hot]` 白名单字段 | 名称/描述/图标/音效/纯调参（不改规则拓扑的数值） | `ArcSwap<DataPack>` 原子换包 + `DataRevision += 1` 失效派生缓存 + 发布 `Fact::DataHotReloaded{hash}` | 排序者广播新 `content_hash`，不一致端刷新或踢出；不允许"半新半旧" |
+| `RestartRequired` | schema 变更/增删定义/脚本字节码变化 | — | 禁止 | 禁止 |
+
+**实施要点**：① 实例只存 `AssetId`，查表读新 `DataPack`（防旧引用）；② 所有派生缓存（UI 图标/文本、AI 观察者、寻路/区域、工具 schema、LLM 候选清单）按 `DataRevision` 失效，加载期强制登记缓存所有者（SS14 要求所有系统订阅 `PrototypesReloadedEventArgs`，漏订即读旧数据，`PrototypeManager.cs:341-350`）；③ 回放中热重载视为外部输入或禁用；④ **不承诺运行期卸载/替换代码模组**（NML `InstalledMod.cs:76-85` 自认不能卸载；泛型/async/闭包类 IL 热修降级或必须重启）；"停用/卸载"做成下次启动生效的计划；⑤ 多人握手 `content_hash` 包括脚本字节码哈希；`rule_hash` 变即要求重新握手。
+
+---
+
+## 6. Mod 架构：清单、事务式启用、受控钩子与版本治理
+
+### 6.1 清单、依赖求解与事务式启用计划
+
+**目录与清单**（`research-multiplayer-mod-llm.md` §3.2.2；专题 13 C7/C12）：
+
+```text
+mods/<mod_id>/
+  mod.ron              # 清单（见下）
+  content/*.ron        # 新定义（可 inherit 官方或其它 Mod）
+  patches/*.ron        # 对既有定义的补丁
+  interactions/*.ron   # 最后加载的"对他人内容的交互补丁"（CDDA mod_interactions 思想）
+  lang/*.ftl|*.json    # 本地化（扁平键；缺键加载期告警/严格报错）
+  ui/*.ron             # 可选表现层（H15）
+  assets/...           # 可选资源（经 VFS 覆盖，记录来源）
+  (scripts/*.wasm 仅 P3 重访后；当前不建、不承诺 ABI)
+```
+
+```ron
+ModManifest(
+  id: "alice.more_beasts",          // 稳定 ID：作者.名字（NML 约定）
+  name: "更多异兽",
+  version: "1.2.0",                 // semver
+  api_version: "^1.0",              // 宿主内容/脚本 API 版本（SemVer 范围）
+  game_version: "^0.1",             // 目标游戏版本
+  data_schema: 1,                   // 内容 schema 版本（可迁移）
+  save_schema: 1,                   // Mod 自身存档数据版本
+  depends: [ModDep(id: "base.core", range: "^1.0")],
+  optional_depends: [ModDep(id: "bob.seasons", range: ">=0.3")],
+  load_after: ["alice.flora"],      // 仅排序提示（不构成依赖）
+  incompatible_with: [],
+  content_hash: "blake3:…",         // 安装/启用时由加载器回填校验
+  signature: None,                  // 可选（P3）
+  trust: Unverified,                // Verified | Unverified（NML 信任分级思想）
+)
+```
+
+**启用计划（三色 DFS + Kahn 分层 + Commit/Rollback）**——参考 `31-neomodloader` 的 `ModEnablePlan`/`ModDepenSolveService`（`services/ModEnablePlan.cs:5-20`、`services/ModDepenSolveService.cs:84-109,144-172`），并补 NML 缺失的版本范围校验（NML 的 `ParseVersion` 全仓无调用者、依赖只匹配 UID、`targetGameBuild` 未校验，见 `31-neomodloader:REPORT.md:438-444`）：
+
+```text
+fn build_enable_plan(graph, roots: Set<ModId>) -> ModEnablePlan:
+  snapshot = { n.id: n.desired_enabled for n in graph.nodes }     # 修改前抓快照（回滚依据）
+  plan = Plan{requested: roots, auto: {}, enabled: {}, load_order: [], snapshot, failure: None}
+  color = {}                                                       # 0 白 / 1 灰 / 2 黑
+  fn visit(n):
+    if color[n]==1: plan.fail(Cycle, n); return false
+    if color[n]==2: return true
+    color[n]=1
+    if n.incompatible_with.any(|m| m in plan.enabled): plan.fail(Conflict, n); return false
+    for dep in n.depends sorted by dep.id:                         # 确定顺序
+      if !graph.contains(dep.id): plan.fail(MissingDep, n, dep); return false
+      if !semver_range_contains(graph[dep.id].version, dep.range): plan.fail(VersionMismatch, n, dep); return false
+      if !visit(graph[dep.id]): return false
+      if dep.id !in plan.requested: plan.auto.add(dep.id)
+    if !api_compatible(n.api_version, HOST_API): plan.fail(ApiMismatch, n); return false
+    color[n]=2; plan.enabled.add(n); return true
+  for r in roots sorted by id: if !visit(graph[r]): return plan
+  plan.load_order = kahn_layers(plan.enabled, tie = mod_id)         # 同层按 mod_id 字典序
+  return plan
+
+fn try_enable(roots):
+  plan = build_enable_plan(roots)
+  if plan.has_failure: return Err(plan.failure)                     # 计划阶段不写盘、不加载
+  for node in plan.load_order:                                      # 三段栅栏：全部 content → 全部 hooks → 全部 runtime
+     register_content(node) and register_hooks(node) or { rollback(plan); return Err(...) }
+  commit(plan)                                                      # 写 enabled 标记；失败按 snapshot 回滚
+```
+
+**阶段化生命周期**：`content`（数据注册）→ `hooks`（钩子注册）→ `runtime`（世界挂载）；全部 `Init` 先于全部 `PostInit`（NML 两段栅栏 `OnLoad→Awake→OnEnable→Start→Update` / `IStagedLoad.Init/PostInit` 的教训：插件数 >5 时单段初始化几乎必然出顺序 bug，`31-neomodloader:api/IMod.cs:10-13`、`WorldBoxMod.cs:180-196`）。新安装 Mod 默认禁用，首次启用需显式安全确认（NML `ModDownloadService.cs:204-227`）。
+
+### 6.2 Mod 数据 overlay 与补丁来源追踪
+
+已在 §5.2/§5.3 定义加载管线与 Patch 语义；本节只补 Mod 特有约束：
+
+- **只读官方基准**：`assets/base/` 为只读基准，Mod 只能 `New`/`Patch`/`inherit`，不能原地改（避免"两个真相"）。
+- **冲突策略**：同一字段被多个 Mod 改时按确定性顺序（依赖拓扑 → `mod_id` → 文件路径 → 声明序）后写胜出，并在 `provenance` 记录全部历史；`mod lint --conflicts` 列出"被覆盖的覆盖"；`When` 条件可减少无谓冲突；`interactions` 晚于所有 `patches` 应用，专门用于"给别人的内容加交互规则"（CDDA 两阶段 `mod_interactions`）。
+- **未知字段/未知类型**：严格模式失败；`--mods.lax` 记录 warning 并跳过；失败的定义不注册。
+- **字段来源可查询**：`wb_headless mod explain <def_id> <field>` 输出最终值与来源链（`base → modA patch#2 Replace → modB patch#0 Relative×1.2`）；编辑器数据预览同源显示。
+
+### 6.3 受控钩子 H01–H19 与 `HookDispatch`
+
+**事件枢纽规范**（专题 13 C6/P3；`research-multiplayer-mod-llm.md` §3.4）：每个钩子点只允许引擎注入一次，Mod 通过注册处理器参与；**不做"抢补丁"**（NML `AbstractListener/AbstractHandler` 正是为消除多 Mod 各自 Prefix/Postfix 冲突与性能问题，见 `w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-16`）。注册在启动/加载期完成，`freeze()` 后不可变；热重载重建整张 `HookDispatch` 后以 `ArcSwap` 替换。处理器拿到 `&WorldView`（只读、分页、按稳定 ID 排序、从不给 `&mut`）与 `CommandOutbox`；写世界必须经 `Command`（`Issuer::Mod`）走同一裁决路径。
+
+```rust
+pub struct HookDispatch { hooks: BTreeMap<HookId, Vec<Handler>> }   // freeze 后不可变
+pub struct Handler { pub mod_id: ModId, pub rank: (u8, u8, u16), pub handler_id: u32,
+                     pub budget: Fuel, pub f: HandlerFn }
+fn emit(hook: HookId, w: &World, tick: Tick, hooks: &HookDispatch) {
+    let Some(list) = hooks.get(&hook) else { return };
+    let view = WorldView::new(w, tick);                 // 只读、分页；隐藏内部可变性
+    for h in list {                                      // 已按 (phase_rank, priority, mod_load_rank, handler_id) 排序
+        let mut fuel = Fuel::new(h.budget);              // 默认等价 2 ms 指令数；WASM 时为 fuel
+        let mut outbox = CommandOutbox::new();
+        match catch_unwind(AssertUnwindSafe(|| (h.f)(&view, tick, &mut outbox, &mut fuel))) {
+            Ok(Continue) => w.defer_commands(outbox.take()),            // 写意图经裁决，不直接改 World
+            Ok(SkipRest) => break,
+            Ok(Error) | Err(_) => w.push_fact_once_per_tick(Fact::ModFault { mod_id: h.mod_id, hook, .. }),
+        }
+        if fuel.exhausted() { w.push_fact_once_per_tick(Fact::ModBudgetExceeded { mod_id: h.mod_id, hook }); break; }
+    }
+}
+```
+
+**订阅点总表（v0 必建 = Must；其余 Should/Nice）**：
+
+| # | 订阅点 | 触发时机 | 处理器权限 | 顺序/预算键 | 级别 | 先例/备注 |
+|---|---|---|---|---|---|---|
+| H01 | `content.pre_register` / `content.post_register` | 数据加载阶段边界 | 数据 Mod 注册/改内容 | 阶段序 | Must | Widelands preload/postload（`lua_root.cc:943-960`） |
+| H02 | `content.finalize` | 校验前（只读）/后（事件） | 只读；可追加校验规则 | — | Must | 允许 Mod 注册自定义校验 |
+| H03 | `world.gen_stage(stage)` | 世界生成各阶段 | 只读视图 + 生成贡献（须用 stream） | stage 序 | Should | 加群系/物种投放 |
+| H04 | `sim.tick_begin(tick)` | 八阶段前 | 只读 + 出箱（仅产下一 tick 命令） | 每 tick | Must | — |
+| H05 | `sim.phase_begin(phase)` / `sim.phase_end(phase)` | 每阶段前后 | 只读 + 出箱（仅串行阶段） | 阶段序 | Must | SS14 `UpdatesAfter/Before` 显式化（`EntitySystemManager.cs:243-255`） |
+| H06 | `cmd.received(cmd)` | 命令进入 `Phase::Command` | 只读 + 可拒绝/白名单改写 | seq 序 | Must | 裁决前拦截/审计 |
+| H07 | `cmd.applied(cmd, receipt)` | 命令应用后 | 只读 | seq 序 | Must | 审计/日志/成就 |
+| H08 | `terrain.pre_change(cell, old)` / `terrain.changed(cell, old, new)` | 地形改写前后 | 只读 + 出箱 | 格序/块序 | Must | Mindustry `TilePreChange/TileChange` 双事件（`Tile.java:240-299,609-705`） |
+| H09 | `entity.spawned/died/removed(key, kind, cause)` | 名册/动物/物品变化 | 只读 + 出箱 | ID 序 | Must | 派生订阅 `Fact` |
+| H10 | `item.transferred(receipt)` | `custody::transfer` 回执 | 只读 | seq 序 | Should | 物流/任务 Mod |
+| H11 | `job.created/claimed/completed/failed(job)` | 工单状态机迁移 | 只读 + 出箱 | ID 序 | Should | 与第 03 册一致 |
+| H12 | `realm.*` / `war.*` / `treaty.*` / `settlement.*` / `disaster.*` | `Phase::Cycle/Event` 产生事实时 | 只读 + 出箱 | (tick, ID) | Must | 文明扩展类 Mod |
+| H13 | `fact.published(fact)` | `Phase::Event` 事实归档后 | 只读 | EventId 序 | Must | 叙事/UI/回放入口；**有结构化 Fact 就不需轮询高水位推导事件** |
+| H14 | `save.before(world)` / `save.after(bytes)` / `load.after(world)` / `world.unload` | 存读档边界 | 读；Mod 状态读写（写 `mod_data`） | — | Must | DFHack `SC_WORLD_LOADED/UNLOADED` 生命周期（`Core.cpp:1817-1933`）；`unload` 清定时器 |
+| H15 | `ui.toolbar` / `ui.panel` / `ui.overlay` / `ui.command_palette` | 客户端 UI 构建/每帧 | 仅客户端本地 | 客户端帧 | Should | NML 页签→栏目→按钮 + 本地化键 |
+| H16 | `render.overlay(cell)` / `render.sprite_override` | 渲染查询 | 只读、必须快；按块缓存 | 按块 | Should | 覆盖层须有缓存与预算（Porcupine 每帧 `valueAt` 反例） |
+| H17 | `net.mod_channel(channel, payload, from_authority)` | 收到 `ModChannel` | 只读 + 出箱（仅权威端执行） | 通道序 | Should | 命名通道 + `IsAuthority`（`WbmpApi.cs:23-41`）；schema/大小/频率限制 |
+| H18 | `narrative.before_task` / `narrative.after_adjudicate` | LLM 任务入队前/裁决后 | 只读（脱敏/替换模板/审计） | 任务序 | Nice | 允许 Mod 提供内容，不允许写规则 |
+| H19 | `capabilities.query` | 启动/连接握手 | 只读 | — | Must | 宣告 Mod 提供的命令/资产/事件，供工具/UI 发现（32 `capabilities`） |
+
+**钩子契约的纪律**：钩子点表是永久 API，宁少勿滥（v0 先建 10–12 个最核心点：H01/H02/H04/H05/H06/H07/H08/H09/H12/H13/H14/H19）；每个 HookId 带 `since_version`；新增/变更走版本化；并行阶段不派发可写钩子；处理器 panic/超 fuel/超时被捕获并记 `Fact::ModFault`/`ModBudgetExceeded`（每 Mod 每 tick 限 1 条，不打断 tick、不因错误日志改变哈希）；单处理器默认预算约 2 ms 等效指令（`mods.hook_budget_ms=2`），总钩子预算计入每 tick 遥测；异常隔离只影响该处理器，不影响后续处理器与其他 Mod（对应 `MOD-T09`/`MOD-T10`）。
+
+**为什么内建而非补丁**（WorldBox 五个教训 → 自研反向要求，`research-multiplayer-mod-llm.md` §3.6.1）：
+
+| 教训（闭源宿主） | 证据 | 自研反向要求 |
+|---|---|---|
+| 无公开 API → 插件访问私有成员、Harmony 补丁面大，宿主一更新就碎 | `31-neomodloader:NeoModLoader.csproj:73-75`、`ModCompileLoadService.cs:1051-1071` | 从 M0 起定义稳定 `wb_api`（显式、带版本）；不把私有实现当 API |
+| 外部调试工具只能靠反射猜委托字段/探测能力 | `32-worldbox-mcp:docs/game-api-notes.md:15-183`、`InvokePowerCommand.cs:157-185` | 内建三原语 `apply_power/spawn/paint_tile` + `list_*` 发现 + `capabilities` 自省 |
+| 多 Mod 抢补丁冲突、Prefix/Postfix 性能差 | `w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-16` | 单注入点 + 有序处理器 + 预算/异常隔离 |
+| 事件只能靠轮询高水位/集合差推导（黑盒宿主） | `35-dfhack:library/modules/EventManager.cpp:316-460,557-562` | 直接发布结构化 `Fact`（带 `EventId/source/subjects/place/caused_by/is_major`） |
+| 模拟与外部调用没有协作边界：主线程阻塞 I/O、线程归属不明、权限/回合晚于准入 | `32-worldbox-mcp:mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:25-40,94-116` | 一切外部动作 = 命令入队；I/O 不进模拟线程；显式准入闸与线程归属；有界调试桥仅 debug 构建 |
+
+### 6.4 `wb_api` 四件套：命令、只读视图、事实流、能力自省
+
+| 能力 | 接口形态（纯类型，`wb_api` 持有） | 阶段 | 说明 |
+|---|---|---|---|
+| 命令与来源 | `Command{seq, commit_tick, issuer: Issuer, kind: CommandKind}`；`Issuer::{Local, Player(PeerId), Mod(ModId), Narrative(NarrativeId), Replay}`；`Receipt::{Applied, Rejected(RefuseReason), Duplicate}` | P0 | 单机先走同一路径；Mod/LLM/网络只是不同 Issuer；去重规则：`seq <= last_seq` 丢弃；联机要求 `commit_tick == tick && seq == last_seq+1`，缺口请求补发 |
+| 只读世界视图 | `trait WorldView { fn roster_len(&self)->u32; fn roster_page(&self, cursor, n)->RosterPage; ... }`；分页、按稳定 ID 排序、视野裁剪；禁止返回 `&mut`、不暴露内部容器 | P0–P1 | 供 UI/调试/LLM/Mod 共用；避免全量拷贝（32 的 `GetSimpleList` 教训） |
+| 事实事件流 | `Fact{ id: EventId, tick, kind, subjects: SmallVec<[EntityRef;4]>, place, source: FactSource, caused_by: Option<EventId>, is_major: bool }`；只追加、按 `EventId` 有序；`Fact.source` 可标 `Narrative` 仅用于展示性事实，不进规则结算与规则记忆索引 | P1 | 叙事层/成就/统计/回放/测试断言共用；规则事实与叙事分离（专题 17 K17-5） |
+| 能力自省与资产注册表 | `AssetRegistry<T>`（`list_*`/`get_*`，模板过滤 `$`/`_` 前缀）；`capabilities()` 实时返回命令/钩子/资产/事件 schema；对外工具面固定为少量原语 | P0 | 32 的"内容规模与工具面解耦"；新增内容不需要新增工具 |
+| 钩子注册表 | `ModHook` + `HookCtx` + `CommandOutbox` + `Fuel` + `HookId` | P1 | §6.3；编译期/加载期冻结 |
+| 有效暂停模型 | `PauseSources { user, modal, loading, script, llm_wait } → effective_paused()`；提供解除阻塞命令；缺失来源不得合并成"未暂停" | P1 | 32 的"用户意图暂停 vs 阻塞源分离"教训（`GameUiAccess.cs:12-15,42-98`） |
+| 分阶段可观测性 | `PerfCounter`：每 phase/系统/钩子/Mod 耗时与计数；脚本/调试可读快照 | P0 | Mindustry `PerfCounter`、DFHack `PerfCounters`、Zhulu 分帧预算 |
+
+**明确不内建/禁止**：私有字段访问、Harmony 式运行时字节码补丁、跨线程直接调用 `World`、无界反射桥、在模拟线程里做阻塞 I/O、未版本化的"万能"事件对象、Mod 自定义新阶段打乱八阶段顺序、下载即执行/自动提权解压。`wb_mod` 只提供数据 overlay 与钩子；`wb_script` 不存在（I-01 deferred）。
+
+### 6.5 版本兼容四层与段 20 `mod_data`
+
+| 层 | 清单字段 | 协商时机 | 不匹配后果 |
+|---|---|---|---|
+| 协议版本 | `proto`（`wb_net`，如 `WBMP/4` 思想） | `Hello/Welcome` | 拒绝连接并告知双方版本 |
+| 宿主内容/脚本 API | `api_version`（SemVer 范围） | Mod 加载 | 拒绝加载或降级禁用，给出可读原因（DFHack ABI 校验思想：`PluginManager.cpp:283-300`） |
+| 内容 schema | `data_schema` | 加载期迁移链 `migrate_vN_to_vN+1` | 可迁移则迁移，否则拒绝；迁移只读原文件、产物另存 |
+| Mod 存档数据 | `save_schema`（每 Mod） | 读档 | 调 Mod `migrate` 钩子；缺失字段记 `Assumption`；未知命名空间原样保留 |
+| 游戏版本 | `game_version` | 加载 | 警告（`--allow-mismatch`）；多人严格模式拒绝 |
+
+**段 20 `mod_data` 契约**（专题 13 C13/F3；MM §3.5.2）：`BTreeMap<ModId, ModData{save_schema: u32, state: BTreeMap<String, Vec<u8>>}>`；键 = `(mod_id, key)`；所有值自描述（`save_schema` + 字节）；只经 `save.before/load.after` 钩子写入；未知 Mod 的命名空间在加载时**保留而不是丢弃**（`MOD-T07`：再保存不丢失）；`mod_data` 写坏只丢该 Mod 的分区（分区隔离），不连坐整档；影响模拟的 Mod 状态必须进入 `World` 的登记槽并参与 `world_hash`（`#[hashed]`），展示类不进；禁止把 Mod 状态散落到宿主实体字段的未声明位置或以竖线串/位置协议存储（`33-zhulu-rebuild` 旧版交通事故；`35-dfhack` 旁路 `dfhack-*.dat` 无版本字段反例）；Mod 数据版本独立、不混入 `wb_save` 主迁移链（仅在段 20 内解析）；多 Mod 的 `SystemId` 分配表随段 12/9 入档。
+
+### 6.6 资源覆盖 VFS、配置、本地化与素材资产
+
+- **资源覆盖（ResourceOverlay）**：所有资源经唯一入口 `load(path)` 进入；优先级 `base → 依赖拓扑 → 启用的 Mod（后者优先）`，覆盖来源可查询（`08-dwarfcorp:AssetManager.cs:54-62` 的 `DirectorySearchList` 思想、`10-project-porcupine:ModsManager.cs:204-221`）；同名文件整份替换对"只微调"不友好，故内容走 Patch 合并、文本/图标等原子资源才整份覆盖；热替换时实例只持 ID、不直引资产（防 Porcupine/NML 旧引用问题；`w06:Mod进阶教程8-模组重载.md:21`）。
+- **配置 schema/state 合并**：默认配置只当 schema，玩家配置只存值；类型变化宽松转换、越界夹取、缺项补默认；界面关闭统一触发回调并原子保存（`.tmp` + 原子替换）；默认值单一来源（从 Rust 默认值生成 schema，配 `config_version`）；避免"代码默认值 / 默认 JSON / 文档"三方漂移（Zhulu `SplitEventsEnabled` 三方矛盾、`PolicyManager` "JSON 存在即 return" 反例）；参考 `31-neomodloader:api/ModConfig.cs:423-440` 的 `MergeWith` 抽 schema/state 再合并。
+- **本地化**：扁平键 + 命名空间（`creature.<id>.name`、`creature.<id>.plural`、`creature.<id>.desc`、`buff.<id>.name`）；缺键默认加载期报错/告警（严格模式失败，`--allow-missing-loc` 降级）；Mod 可覆盖 `base` 键但记录来源；避免模板/字典在 import 时静态绑定（SS14 Fluent `.ftl`、`w06` 的 `Locales/<语言>.json` 扁平键）；`zh-CN` 与 `en` 各至少一条。
+- **素材/资产管线与许可**（`ext-research-art-tools-assets.md` §0/§2/§3/§6）：主编辑器 Aseprite（付费 $19.99，源码可见但二进制不可再分发；公司每人一份许可）+ 自研 `pack_atlas`/检查脚本 + 自建调色板 + 自绘素材；零预算替代 LibreSprite（GPL-2.0）或 Pixelorama（MIT）；**"免费下载 ≠ 可商用"**——逐个外部资产读许可正文、留快照、建台账；`art_manifest.json + CREDITS.csv + LICENSES/` 与 CI 绑定，外部素材 100% 登记；**商业游戏（WorldBox/Sea of Stars/Stardew Valley/RimWorld 等）的任何贴图/动画/UI 资产不得下载、提取、描摹、像素化重绘或作为 AI init image**；CC-BY-SA 与 GPL 素材默认不进主线仓库；AI 像素工具（PixelLab/Retro Diffusion）只作草稿与变体，T0 关键轮廓与图标禁 AI 直接定稿，产物须限色/重绘/对齐/登记 `ai_assisted`、`ai_tools`、`ai_prompt_digest`；管线：`src/*.aseprite → aseprite -b 导出 json-hash → pack_atlas + 检查器 → atlas_*.png/.ron + art.lock.json + contact_sheet/preview`，源与产物分层，禁止手改生成物，截图回归基线只能通过 `make art-accept` 显式更新；不使用 `pngquant` 类有损量化处理像素素材；首批 300 种总帧数约 4,000–4,500 帧、工作量约 1,470–2,610 人时 `【报告估算】`。
+
+### 6.7 生态治理（P3，有公开分发时才需要）
+
+- **下载即执行的反面**：NML 曾下载 Mod 后直接编译/加载、自动从 GitHub 下载并 `mklink` 需提权解压 BepInEx（`31-neomodloader:services/ModDownloadService.cs:204-226`、`WorkshopDownloadQueue.cs:100-285`）。自研：新下载默认保存为禁用；首次启用弹安全确认；主线程串行下载队列（250 ms 轮询、90 s/15 s 超时、失败退订/取消）；目录一次会话分页上限（NML `MaxPages=40` 后本地过滤排序）；信任分级 `Verified/Unverified`（官方/签名/白名单 vs 未验证）；AI 内容披露闭环（描述/缩略图徽章/商店标签）；上传治理最小形态；多人房间 `mod_policy` 可设为"只允许官方/已签名"或 `strict`（`content_hash` 一致）。
+- **版本范围**：`depends: [{id, range}]` 必须实际校验（NML 无版本约束是空白，不能作"已有版本约束"的先例，INBOX theme-13 correction）；求解先做区间校验 + 三色 DFS，不做过度设计的 SAT。
+
+---
+
+## 7. 逆向工程：WorldBox 内部模型、四条注入路线与 DFHack/df-structures 的方法论
+
+### 7.1 为什么要研究逆向：闭源宿主没有扩展点
+
+本节不是教如何破解商业游戏，而是回答两个问题：**① 当宿主闭源、无公开 API 时，第三方 Mod/工具/联机分别付出了什么代价（从而自研应在 M0 内建哪些扩展点）？② 当未来必须对接闭源/遗留格式（导入社区内容、兼容旧工具）时，用什么方法论把"内存布局/对象模型"变成可维护的资产？** 证据口径为第三方反编译笔记与公开源码，按 DR-07 只写"公开/第三方观察"，不写"内部实现一定是"。同时遵守素材红线（§6.6）：商业游戏资产只参考规格与原则，不提取、不重绘、不用于训练/提示。
+
+### 7.2 WorldBox 内部对象模型（第三方观察，基于 0.51.2 反编译笔记）
+
+来源：`32-worldbox-mcp:docs/game-api-notes.md:15-183`（自述非权威，基于 0.51.2 对 v0.1.1 的验证；0.5.0/0.6.0 仅静态证据）、`AssetCatalog.cs:46-153`、`PowerDelegateSelector.cs:45-94`、`InvokePowerCommand.cs:157-590`、`GenerateWorldCommand.cs:14-24,55-71`。
+
+| 观察 | 内容 | 置信/风险 |
+|---|---|---|
+| 地图网格 | `WorldTile[,]` 方形网格、`zone×64` 分区（4×4=256² 到 16×16=1024²）；`WorldTile{main_type, top_type, Height, x, y, _units}` | 中（反编译笔记）；与自研 1024² 方形格 + 16 B 热层一致 |
+| 双类型瓦片 | `main_type`（地形基底）/`top_type`（上层覆盖）双层 | 中；自研用 `biome`/`state`/`flags` 等 16 B 热层字段表达（A-01） |
+| 资产注册表 | `AssetManager` 的 `AssetLibrary<T>` 双层：模板资产库 vs 活体 `CoreSystemManager`；`Actor = data + ActorAsset` | 中；自研对应 `AssetRegistry<T>`（不可变 DataPack 模板）+ `World` 活体登记（稳定 ID） |
+| 王国/城市 | `Kingdom{id,name,asset,king,capital,cities,units,wild,isAlive}`、`City{id,name,kingdom,leader,buildings,units,isRekt}` | 中；自研用 `realm`/`settlement` 表（`BTreeMap` + 稳定 ID） |
+| 神力 | `GodPower` 的 5 个可驱动委托：`click_action / click_power_action / click_brush_action / click_power_brush_action / toggle_action`；笔刷半径经 `Config.current_brush="circ_N"` 注入（1–50） | 中；自研 `PowerOp` 命令化、可预览回滚（D-03） |
+| 资产规模 | 少量 tiles（约 20）、约 322 actors、约 339 powers（0.51.2 运行时发现） | 中；工具面不随内容增长（固定原语 + `list_*` + `capabilities`） |
+| 宿主缺陷/陷阱 | `GetMethod(name, flags)` 遇重载抛 `AmbiguousMatchException`；`System.ValueTuple` 不可靠；官方 `HttpListener` 文档实为 `TcpListener`；`MonoMod.Backports` 依赖升级导致发布 DLL 无法加载；`HttpListener` 静默不绑定；主线程排队 deadline 不是看门狗、阻塞 I/O 会冻结游戏 | 中；共 11 条 gotcha（`32-worldbox-mcp:REPORT.md:622-636`） |
+
+**自研反照**：这些观察里最有价值的不是字段名，而是**"工具面固定、内容由注册表发现"**（三原语 + `list_*` + `capabilities`）、**"模板资产 vs 活体实例分离"**与**"一切外部调用经主线程帧边界入队"**三条；以及**不要模仿**闭源外挂对私有字段的依赖。
+
+### 7.3 四条注入路线对照（NML / MCP / 逐鹿 / WBMP）
+
+| 维度 | 31 NML（NeoModLoader） | 32 MCP（worldbox-mcp） | 33 逐鹿（Zhulu rebuild） | 34 MP（WorldBox multiplayer） |
+|---|---|---|---|---|
+| 注入方式 | 加载器 + Harmony + Roslyn 运行时编译 + publicized 公共化程序集 + Mono.Cecil 方法体 IL 热更 | BepInEx 插件 + Unity `PlayerLoop` 调度 + 纯反射 | NML 编译 mod + Harmony 补丁（登记表）+ 年事件 | NML 编译 mod + Harmony 写入口 Prefix + 事件/差分 |
+| 是否改宿主程序集 | 是（publicized、热更 IL） | 否 | 否 | 否 |
+| 扩展面 | 资产库/资源/本地化/UI/配置/Workshop | 29 工具命令面（3 原语 + 4 `list_*` + `capabilities` 等） | 玩法系统 + 快照 v5 分区 | 网络镜像 + 写入口拦截 + `WbmpApi` |
+| 时间策略 | 生命周期事件（OnLoad→Awake→OnEnable→Start→Update，两段栅栏） | 命令即时；调用方轮询；`PlayerLoop` 注入 Update | 年边界 O(1) 入队 + 自建 Update 泵 4 ms/8 国 | 事件 + 100 ms/500 ms/1 s/4 s/30 s 轮询 |
+| 一致性/事务 | `ModEnablePlan` Commit/Rollback | 并发闸 + 排队 deadline（非看门狗） | 快照原子写 + 3 代备份 + `world_id` | 快照标记 + 缓冲重放 + epoch + 30 s 基线对账 |
+| 规模/代价 | 约 283 文件、31 MB 加载器；**不能卸载**已加载 mod（禁用仅下次启动生效）；`[Hotfixable]` 只对方法体、泛型/async/闭包降级；依赖无版本范围 | 11 条 gotcha；重载只能靠 `typeof` 精确签名；`GetMethod(name,flags)` 遇重载抛异常 | 36 项补丁登记 + 启动 `Harmony.GetPatchInfo` 回查 + `patch_mask.txt` 二分；**字符串类型名补丁解析到 0Harmony → 五个守卫空枪 → 船坞/扩区 NRE 炸断 `CityManager.update`，作者自述人口 3000→300**；数据文件零引用 | 约 51–94 处 Harmony（口径不同）；只关 AI 不够须逐写入口拦截；`Epoch` 用 `byte` 且主机继承不迁移；`TotalBytes` 未校验 |
+
+**锚点**：`31-neomodloader:services/InstalledMod.cs:76-85`、`utils/ModReloadUtils.cs:1070-1089`、`services/ModCompileLoadService.cs:1051-1071`、`services/ModEnablePlan.cs:5-20`；`32-worldbox-mcp:mod/src/WorldBoxBridge/Reflection/AssetCatalog.cs:46-72`、`Threading/MainThreadDispatcher.cs:25-40,94-116`、`Commands/Action/InvokePowerCommand.cs:157-185`、`REPORT.md:622-636`；`33-zhulu-rebuild:Scripts/Core/ZhuluPatchRegistry.cs:56-80`、`Scripts/Adapters/DegenerateCityGuardPatch.cs:9-16`、`Scripts/Persistence/ZhuluSaveCore.cs:55-158`；`34-worldbox-multiplayer:src/Client/Api/WbmpApi.cs:23-41`、`src/Client/Mirror/GameHooks.cs:680-702`、`src/Client/Mirror/MirrorManager.cs:155-160,1871-1893,2657-2801`、`src/Shared/Protocol/Packets.cs:267-279`。
+
+**四条路线的共同结论**：闭源宿主上的补丁式扩展"对观察/临时桥接有效，对写入语义/规则重写不可靠"——顺序、静态字段、旧程序集引用、字符串类型名都会坏；一旦可以自研/改源码，扩展点应做成一等公民。自研**把 32 的课程抄进 `wb_api`**（命令+能力自省+只读视图+调试桥有界），**把 33/34 的血泪抄进纪律**（补丁登记表/回查/字符串签名禁用、写入口清单、快照四件套）。
+
+### 7.4 DFHack / df-structures：元数据驱动 codegen 的完整方法论
+
+这是项目群中"把闭源内存变可编程表面"最成熟的一例，值得作为未来导入遗留/社区内容时的工具箱，而不是自研主路径：
+
+- **规模与元语言**：`36-df-structures` 129 个 `df.*.xml`、65,398 行，承载约 1,139 struct、960 class、672 enum、551 bitfield；`original-name` 17,784 处、`since` 787 处、`ref-target` 2,553 处（`36-df-structures:REPORT.md:288-314`、`df.world.xml`）；字段容器频次 `stl-vector` 3,427、`static-array` 1,569、`compound` 1,230、`pointer` 1,198。
+- **生成流水线**：`codegen.pl:43-54` 排序遍历 `df.*.xml` → XSLT lowering（结构规范化 → IR）→ `StructFields.pm:667-690` 生成结构/构造/`struct_field_info[]`/`type_identity_for<T>`/`bitfield_item_info[]` → `StructType.pm:43-60` 对 `instance-vector`/`key-field` 生成 `find(id)` 二分 → 生成虚表包装与继承链 → `dfhack` 侧用同一 XML 生成 C++ 头与 Lua 元数据；`symbols.xml` 按版本/渠道/OS 匹配 EXE 时间戳或 MD5；CI 做类型尺寸 PR diff（`check-type-sizes.yml` + `tools/compare-sizes.py`，新增类型也必须覆盖）。
+- **迁移与版本**：`read_file(loadversion)`/`write_file(loadversion)` 在字段顺序变化时迁移（`df.world.xml:686` `original_save_version`）；"字段顺序即布局"，普通字段禁止手写 offset；`36` 中"不是 compound，注意对齐"与"不是 union，只是复用的位段"（如 `unit_health_flags` 高位含垃圾、某事件 `season` 枚举尺寸）不可学——位域应与布局集中定义。
+- **运行时技术（可借鉴为接口思想）**：`VTableInterpose` 优先级链接管虚表（`35-dfhack:library/VTableInterpose.cpp:418-424`）；**协作式暂停点** `CoreWakeup.wait(toolCount == 0)`：模拟线程在帧末固定让路点等待外部工具批量进入，`CoreSuspender` 先登记 `toolCount` 再取递归锁、`ConditionalCoreSuspender` 100 ms 超时（`35-dfhack:library/Core.cpp:1662-1664`、`Core.h:412,468-545`）——自研的对应物不是粗锁，而是"外部动作 = 命令入队 + 帧边界消费"（`wb_api` 的 `enqueue(cmd)` + H04/H05）。插件 ABI 校验 6 项必需符号（`plugin_name/plugin_version/plugin_abi_version/plugin_self/plugin_init/plugin_globals`，`PluginManager.cpp:283-300`）；Lua 沙箱置空 `io.popen`/`os.execute`（`LuaTools.cpp:1934-1945`）并按指令计数 `lua_sethook(..., LUA_MASKCOUNT, 16384)`（文档写 256，代码为准，`LuaTools.cpp:507-509`）。
+- **轮询差分事件（只作兜底的反面教材）**：`EventManager` 以高水位 ID + 快照差分 + `freq` 节流推导 15 类事件（`EventManager.cpp:316-460,557-562`）；工作完成判定同时依赖 `completion_timer` 与工人动作计时器，任务数收缩时需重建索引；且存在 `reportStr.find("severed part")` 未与 `npos` 比较的疑似恒真缺陷。结论：**核心事件必须由模拟侧显式 `Fact` 派发**；轮询差分仅用于无回调宿主的观测或兼容导入。
+- **教训**：IDL 与生成器是长期维护资产（XSLT/Perl 难读）；字段顺序变更迫使偏移重算；文档/注释与实现漂移以代码为准；`symbols.xml` 每版本/渠道/OS 一张表。`35` 与 `36` 的生成器锚点均已回读，行为性结论（EventManager 误报率、VTableInterpose 成功率）未实测。
+
+### 7.5 逆向方法论与对自研的映射
+
+**方法论（若未来必须对接闭源/遗留格式，按序执行）**：
+
+1. **探针优先**：先写"手工反编译笔记 + 运行时反射/探针"（如 `32` 的 `docs/game-api-notes.md` 361 行），每一条标 版本/渠道/置信度/验证方式；笔记是版本快照，不是契约。
+2. **升格为 IDL**：当"要长期跨版本维护、被多个工具共用"时，把探针结果升格为结构 IDL（JSON Schema/RON schema 或 XML 式元语言 + `since`/`original-name`/`ref-target`），**单一事实源**生成读取器、校验器、反射元数据、调试面板与文档；版本化符号表 + CI 尺寸/摘要 diff。
+3. **显式事件优先**：能在宿主侧接入回调/钩子就显式派发；只能用轮询差分的场景写明误报率与最小间隔，不作为核心玩法事件的依据。
+4. **布局隔离**：位域集中注册表；`size_of`/偏移断言进 CI；禁止裸 `memcpy` 进存档；存档走显式版本化读写。
+5. **兼容边界**：文档与代码冲突以代码为准（`35` 的 256 vs 16384、`17-project-alice` 的 zlib vs Zstd）；引用前回码；旧版分支设淘汰窗口（`12-mindustry` 的 legacy if 链、CDDA 大量版本分支不照抄）。
+6. **法律与素材红线**：不提取商业素材（§6.6）；只借鉴公开规格、协议与设计原则；导入社区内容时保留来源/许可/作者台账（`CREDITS.csv`）。
+
+**自研映射**：自研**不逆向自身**；需要向前兼容时用 `wb_data` 的 schema 版本/迁移表与 `wb_mod` 的 `data_schema` 四层；"内建扩展点"清单（§6.4）直接对应上述 1–4 的自研版——`wb_api` 纯类型 + `AssetRegistry` + `Fact` + `HookDispatch` + `PerfCounter` + 有界调试桥（仅 debug 构建、loopback、token、准入闸、存档路径沙箱、逐命令线程归属；对应 `MOD-T15`）。

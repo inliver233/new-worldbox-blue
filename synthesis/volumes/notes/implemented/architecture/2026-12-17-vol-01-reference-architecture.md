@@ -34,7 +34,7 @@ Status: implemented
 
 ### 质量门与证据 discipline
 
-所有数字带六档状态戳或 `[推断]`/`[待验证]`，原型实测标 `【原型实测·sim-core 2026-12-17】`；唯一数字来源为 `evidence-ledger.md` 与 `prototype-results.md`（`PERF_BUDGET.md` 落盘前暂以前者为准）；一条 `verify` 流水线（fmt → clippy → deps → unit → content → determinism → save → golden → notes → docs；夜跑 longrun/bench/migrate）输出证据包；测试金字塔 L0–L9；里程碑门禁二值化（§7；专题 20 P1–P3、里程碑门禁；DR-04、DR-06）。
+所有数字带六档状态戳或 `[推断]`/`[待验证]`，原型实测标 `【原型实测·开发机】`；唯一数字来源为 `evidence-ledger.md`（EV/EV-P）与 `PERF_BUDGET.md`（v1.0，由 `prototype-results.md` 派生，统一性能数字与预算口径；引用写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留口径）；一条 `verify` 流水线（fmt → clippy → deps → unit → content → determinism → save → golden → notes → docs；夜跑 longrun/bench/migrate）输出证据包；测试金字塔 L0–L9；里程碑门禁二值化（§7；专题 20 P1–P3、里程碑门禁；DR-04、DR-06）。
 
 **适用边界**：本决定针对“实体种类封闭、单机/弱联机优先、确定性/回放为硬要求、内容规模中等偏大、1–3 人小团队、2D 俯视像素”的产品。以下情况需按重访流程重新评估：① 需要 Mod 以“新组件 + 新系统”方式运行时任意挂接且不重编译内核；② 实体种类与字段随内容包动态爆炸（>50 种新实体类型且字段各异）；③ 产品转向 3D/实时物理或以组件组合查询为核心的玩法；④ 联机/多进程成为主线且 `wb_api` 命令/帧契约无法表达。命中任一，先做 1–2 周对照原型（如 `hecs 0.11.4` 在场子域）并记录，不直接推翻内核（专题 04 §7.6）。
 
@@ -50,7 +50,7 @@ Status: implemented
 ## Consequences
 
 - **收益**：① 内核可无头、可单测、可回放、可多局并存，`wb_headless` 与 `wb_app` 共用同一 `wb_sim` 入口；② 列式存储 + 固定 8 阶段 + `OrderKey` 让“只读并行 → 私有缓冲 → 串行提交”的确定性并行成为默认（原型实测 8 线程 4.65–5.25× 且与串行逐字节一致，`prototype-results.md` 表 2）；③ 单一命令写入口把玩家、脚本、网络、LLM、Mod 全部收编到同一裁决面，外围能力默认关闭、失败可回退；④ 三档规模原型 + 三维预算（地图×人口×内容）防止“512² 替 2048² 说话”与过早优化；⑤ P0–P3 与门禁让“先垂直切片、后扩内容、不换技术栈”成为机器可检纪律；⑥ crate 边界与 `wb_api` 版本号使 Bevy 升级、渲染替换与内核演进解耦。
-- **代价与已知上限**：① 放弃 ECS 的即兴组合表达力，新增实体类型要改列定义/类型登记簿（用宏与登记表缓解）；② Bevy 0.20.1 的 API 仍可能破坏性变更，须锁 `=0.20.1` 并以 `wb_api`/只读帧隔离；`wb_render` 能否只依赖 Bevy 渲染子 crate 仍 `[待验证]`，失败则合并进 `wb_app`；③ 固定 8 阶段与分频/预算状态机会引入半周期滞后与“预算边界入档”的复杂度；④ 本册多数性能分配（阶段预算、三档阈值）为 `[推断]` 起始值，`PERF_BUDGET.md` 尚未落盘，原型仅覆盖 sim-core（CA/空间哈希/A*/流场/存档/调度），AI 工作量、Bevy 2D 渲染与 20k 精灵帧时间均 `[待验证]`；⑤ Rust 编译时间与样板高于 TS/C#，依赖宏/代码生成时需防“生成器与手写并存漂移”；⑥ 本册 §11 留有 9 项开放/待裁决事项（crate 命名、脚本预算、注册表 `resource`、P 阶段映射、IDEAS 状态等），在裁决前各章只能按本册建议口径执行。
+- **代价与已知上限**：① 放弃 ECS 的即兴组合表达力，新增实体类型要改列定义/类型登记簿（用宏与登记表缓解）；② Bevy 0.20.1 的 API 仍可能破坏性变更，须锁 `=0.20.1` 并以 `wb_api`/只读帧隔离；`wb_render` 能否只依赖 Bevy 渲染子 crate 仍 `[待验证]`，失败则合并进 `wb_app`；③ 固定 8 阶段与分频/预算状态机会引入半周期滞后与“预算边界入档”的复杂度；④ 原型实测目前仅覆盖 sim-core（CA/空间哈希/A*/流场/存档/调度，EV-P01…P16；带约 50% 背景负载，`[波动]` 项只按量级用），`render-demo`、`script-bench`、`wb_headless bench` 尚未出数（GAP-P02/P03/P18）；AI 工作量、Bevy 2D 渲染与 20k 精灵帧时间、`PathQueue 1.0 ms` vs `planning 0.80 ms` 预算冲突（GAP-P17）、元素层 2b 0.5–0.6 ms 是否单列均 `[待验证]`/待裁决；⑤ Rust 编译时间与样板高于 TS/C#，依赖宏/代码生成时需防“生成器与手写并存漂移”；⑥ 本册 §11 留有 9 项开放/待裁决事项（crate 命名、脚本预算、注册表 `resource`、P 阶段映射、IDEAS 状态等），在裁决前各章只能按本册建议口径执行。
 - **触发重访的信号**：① 1024² 实测单步 >4 ms 且 ≥30% 时间耗在“多列满载 SoA 的无效读写”，或内容包要求运行时动态增删组件/系统；② 需要 Mod 以“新组件 + 新系统”方式非侵入挂接且不重编译内核；③ 联机成为主线且命令/帧契约无法表达；④ Bevy 0.20.1 生态出现无法绕过的缺陷或自研渲染收益显著；⑤ 2000 具名/2 万抽象档的重心被 2048²/200k 取代（进入行星宏观档重评预算与存档分页）。
 
 ## Verification
@@ -58,4 +58,4 @@ Status: implemented
 - 架构文档：`synthesis/volumes/01-overview-reference-architecture.md`（本 Note 的完整展开，含六层图/ASCII + mermaid、crate 表、接口草图、三档矩阵、P0–P3 总表、检查清单）。
 - 依赖门禁（开工后）：`cargo tree -p wb_sim -e normal | grep -E 'bevy|winit|wgpu'` 为空；`wb_save`/`wb_render` 不依赖 `wb_sim`；`verify` 流水线见 `synthesis/themes/20-engineering-pitfalls-community.md` P1。
 - 确定性门：同种子 2000 tick 两次 `world_hash` 一致；`--threads 1 vs 8` 一致；中点存读逐字段一致（`evidence-ledger.md` EV-P 登记后回填）。
-- 证据戳检查：数字均带六档主戳或 `【原型实测·sim-core 2026-12-17】`/`[推断]`/`[待验证]`；`PERF_BUDGET.md` 落盘后以它替换本册中的临时引用（见 §11 第 1 项）。
+- 证据戳检查：数字均带六档主戳、`【原型实测·开发机】`（EV-P01…P16，见 `PERF_BUDGET.md` §2.1）或 `[推断]`/`[待验证]`；待台账 owner 将 `PERF_BUDGET.md` §2.4 的 EV-P 登记行合入 `evidence-ledger.md`，R1 13 章 owner 裁决 GAP-P17 与 2b 预算（见本册 §11 第 1 项）。

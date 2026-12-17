@@ -569,7 +569,7 @@ pub fn validate_creature(r: &Resolved, ctx: &CheckCtx, diags: &mut Vec<Diag>) {
                 if st.id.is_empty() || !ids.insert(st.id.as_str()) {
                     err(diags, "E-DUP", f, e, &format!("{p}.id"), format!("阶段 id `{}` 为空或重复", st.id), None);
                 }
-                if !(0..=4096).contains(&st.age.0) || !(0..=4096).contains(&st.age.1) || st.age.0 >= st.age.1 {
+                if !(0..=4096).contains(&st.age.0 .0) || !(0..=4096).contains(&st.age.1 .0) || st.age.0 >= st.age.1 {
                     err(diags, "E-RANGE", f, e, &format!("{p}.age"), format!("age=({}, {}) 必须满足 0 ≤ 起 < 止 ≤ 1", st.age.0, st.age.1), None);
                 }
                 if !(410..=12288).contains(&st.scale.0) {

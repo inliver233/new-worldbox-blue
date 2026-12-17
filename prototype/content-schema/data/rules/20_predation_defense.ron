@@ -1,0 +1,33 @@
+// R-05..R-07：护幼、火恐惧、龙低飞恐惧
+RuleFile(rules: [
+  RuleDef(
+    id: "r_protect_young",
+    on: Event("damaged"),
+    when: All([Tag("parent"), Exists(Child), Dist(Child, Lt(6.0)), Any([Wounded, Hunger(Lt(0.9))])]),
+    then: [If(Hunger(Lt(0.9)), PushIntent("fight", Other, 60), PushIntent("lead_away", Child, 80))],
+    priority: 300, weight: 1.0, cooldown: 20,
+    tags: ["social", "defense"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_fire_fear",
+    on: Event("sense"),
+    when: All([
+      Any([Tag("herbivore"), Tag("pack"), Not(Tag("fire_immune"))]),
+      CanSenseZone("fire", 6), Not(Tag("aquatic_only")),
+    ]),
+    then: [PushIntent("flee", Zone("fire"), 90), ApplyEffect("feared", 1.0, 90)],
+    priority: 180, weight: 1.0, cooldown: 30,
+    tags: ["fear", "fire"],
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_dragon_lowfly_terror",
+    on: StateEnter("low_fly"),
+    when: All([Tag("mythic"), Altitude(0, 20)]),
+    then: [ForEach(AllIn(12, Tag("herbivore")), PushIntent("flee", Self, 150)), Log("myth", "event.dragon_lowfly")],
+    priority: 220, weight: 1.0, cooldown: 60,
+    tags: ["mythic", "fear"],
+    source: Handwritten,
+  ),
+])

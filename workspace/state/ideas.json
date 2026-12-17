@@ -16,12 +16,13 @@
       "id": "I-02",
       "slug": "tiny-decision-models",
       "title": "极小快速决策模型（TinyML/微型神经网/轻量世界模型）",
-      "status": "explored",
+      "status": "adopted_B0",
       "exploration_agent": "a41c96cdb7807b46e",
       "files": "synthesis/ideas/I-02-tiny-decision-models/",
       "constraints_ref": "C-04",
       "exploration": "synthesis/ideas/I-02-tiny-decision-models/exploration.md",
-      "debate_agent": "aed92dc40a9db1790"
+      "debate_agent": "aed92dc40a9db1790",
+      "verdict": "synthesis/ideas/I-02-tiny-decision-models/verdict.md"
     },
     {
       "id": "I-03",
