@@ -611,7 +611,7 @@
       "id": "impl",
       "probe": "impl_i2_wbdata",
       "agent": "acffa6f6ef8971ff7",
-      "status": "dispatched"
+      "status": "fix"
     },
     {
       "id": "ext",
@@ -648,7 +648,7 @@
       "id": "impl",
       "probe": "impl_i3_wbsim",
       "agent": "aa9f1ab0af9ac3e8f",
-      "status": "fix",
+      "status": "merged",
       "commit": "284505e"
     },
     {
@@ -811,7 +811,8 @@
       "id": "qa",
       "probe": "impl_review_i2_wbdata",
       "agent": "a3ed5b63018eae35c",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:07:37.990Z"
     },
     {
       "id": "qa",

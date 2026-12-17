@@ -687,3 +687,11 @@
 - 迁移 Rust（`wb_render --features artqa` / `tools/art/pack_atlas`）后的耗时/内存与 `aseprite-loader`/json-hash 解析、`art_manifest.json`（`ArtAssetRecord`/`human_edit_ratio`/AI 登记比例）、`species_art.ron` 等注册表三向覆盖（ART-T18）、`icon_check` 五道门/对比度/色盲、截图回归（ART-T10/T26）。
 - CIEDE2000 替代 CIE76 ΔE 的漂移判定差异；索引色 PNG / oxipng 再压后单页 PNG 大小；`atlas.ron` 由真实 RON 解析器对拍。
 - 空闲机复测（本轮 run1 受背景负载约 2× 波动）；真实 `artgen` 后端（Retro Diffusion/PixelLab）的 `check_cost` 延迟、`task_id` 轮询与预算门实测。
+
+
+## net-loopback-bench 锁步/失步/重连原型（2026-12-17）
+
+- **原型路径**：`prototype/net-loopback-bench/`（纯 std 零依赖；`README.md` 含协议时序/与蓝图差异/测试清单；原始日志 `results/run1..3.txt`、`summary.txt`、`tests.txt`、`.wbd` 样例 `results/wbd/desync-*.json`）。
+- **完整结果（微基准、S1–S11 场景、对 23/12/13 章修订、`[待验证]`）**：见独立小节 [`prototype-results-net.md`](prototype-results-net.md)（避免并发追加冲突独立成文；本处仅留链接）。
+- **一句话实测** `[原型实测·开发机]` `[原型未迁移]`（i7-12700H/Win11，3 次中位）：42 项测试全过；`world_hash` 2.28 µs / `parts_hash` 2.26 µs（1024 格+64 单位；2,161 单位时 40.6 µs）；`CommandBatch` 1/4/16 cmd = 110/226/690 B、encode 0.15/0.32/0.95 µs；4 peer × 10,000 tick 密集（6,090 命令，latency 0，D=2）= **328.0 ms**、**6.29 帧/tick、354.6 B/tick**；2% 丢包（latency 1、jitter 1、RTO 5、D=12）= 333.6 ms、重传 2.009%、0 重同步、一致；失步注入（tamper@3003）→ 检出 tick 3050（`diff_parts=["terrain"]`）→ 快照 5,552 B/11 块 → Ack 延迟 7 tick → 一致，host+peer `.wbd` 各 ~13.3 KB；中途加入/断线重连快照 3.2/4.3 KB、Ack 5/6 tick、其他端 0 mismatch；暂停/加速不变性 true；双实例（丢包+抖动）指纹 `5089f9b19007b5e684a2544d0dbc6499` 三次相同。
+- **关键发现**：① 23 §7.3 主机伪代码在 `commit_tick` 当刻才广播 `CommandBatch`，任何非零延迟必失步 → 应改为赋值 tick 广播并写明 `D ≥ 单向延迟+抖动`（`D=0` 仅单机）；② 逐帧 ack 模型下 RTO 须 > 最大 RTT（L=2/J=1 时 RTO=4 产生 2,436 次虚假重传、RTO=6 为 0），`D ≥ k×RTO + L + J`；③ epoch bump 时已同步端应保留在途命令（或做全端 `effective_tick` 屏障）；④ `H=50` 全图哈希在 1024²（save-bench 23.2 ms）上不可行 → 50 tick 轻量/分块/`PartsHash`、400 tick 全图；⑤ 1024² 快照 8–13 MiB 在 2×48 KiB/tick（0.96 MiB/s）下需 8–14 s，与 MP-T04 <10 s 冲突 → 快照 lane 改字节预算/流控并重估 8 MiB 上限。

@@ -125,3 +125,14 @@
 - B12 1 个全屏 FX pass（4×4 Bayer 抖动+水面扭曲+雨丝+雾）0.009–0.010 ms、合计 +0.011 ms；风摆顶点位移 ≈0；显示时钟+hash 派生 RNG（对齐 pixelfx FxAct 仅表现层）。
 - U24/M-10 缩放阶梯（4096×4096 世界像素/256² 格，20k 精灵，逐帧 AABB 剔除）：0.25×–8× 全档 RT GPU 合计 P95 ≤0.12 ms、串行 P50 0.54–0.93 ms/P95 ≤1.5 ms；4× 近景仅 **19 精灵/84 瓦片/206 三角形**可见；RT640×2 广视角比 native1280 快 ~8×；锚点不吸附漂移 3.1e-5 世界像素、吸附 ≤1.07 虚拟像素；相机更新 4 ns；整数档 1/2/3/4/6/8 严格像素对齐、非整数档 0.25/0.5/0.75/1.5 最近邻宽窄交替（建议离散档+滞回）；线性剔除 0.25–0.61 ms（生产改块索引）；4096² 地图渲染层 `[推算]` 可行，需 32×32 块可见集索引+脏块重建。
 - 回写：10 §3.4 48 B 字段表与单批 4096 拆批、10 §5.2 光照、10 §5.7/§9.4 FX 与截图门禁、11 §6/§9 字体 UI、14 §7.2 容差三档、26 种子测试建议。
+
+## net-loopback-bench 锁步/失步/重连原型（42 测试全过；纯 std；3 次中位；详 `prototype-results-net.md`）
+- 微基准：`world_hash` **2.28 µs** / `parts_hash` 2.26 µs（1024 格+64 单位；2,161 单位时 40.6 µs）；`CommandBatch` 1/4/16 cmd = 110/226/690 B，encode 0.15/0.32/0.95 µs、decode 0.16/0.35/1.11 µs；Intent 65 B、IntentAck 55 B、HashReport 127 B、Invalidate 47 B、WBN1 开销 30 B；快照 2,258 B（encode 2.84/decode 3.94 µs）。
+- 锁步：4 peer × 10,000 tick 密集（6,090 命令，latency 0，D=2，H=50）= **328.0 ms**、**6.29 帧/tick、354.6 B/tick**（数据 3.15 帧/326.2 B，ack 占近半帧数）、峰值 22 帧/1,449 B、10.33 帧/582 B 每命令；host 788 KB/peer 133 KB（2,161 单位）。2/3/4 peer × 10k（每 10 tick/客户端）= 52.9/110.6/189.7 ms、0.70/1.80/3.30 帧/tick、36.4/99.1/188.1 B/tick。无输入 2 peer：0.08 帧/5.84 B 每 tick。延迟 2+抖动 1（D=4）、延迟 5+抖动 1（D=7）均一致。
+- 丢包：2% 丢包（latency 1、jitter 1、RTO 5、D=12）= 333.6 ms、重传 1,226（2.009%）、重复丢弃 609、**重同步 0**、一致；RTO 扫描（0% 丢包，L=2/J=1）：RTO 4/5/6/7 → 重传 2,436/763/0/0 → **RTO 须 > 最大 RTT 2×(L+J)**；`D ≥ k×RTO + L + J`。
+- 失步→Resync：tamper(peer2,Cell)@3003 → 检出 tick **3050**（延迟 47 tick，`diff_parts=["terrain"]`）；快照 tick 3051、5,552 B、11 块（512 B/块、2 块/tick）；Ack 延迟 **7 tick**；epoch=1；peer1/3 0 mismatch；一致；host/peer `.wbd` 13,345/13,376 B。篡改单位能量 → `diff_parts=["roster"]`（tick 250）。t13 慢速快照（128 B/块、1 块/tick）期间每 5 tick 命令流入 → 缓冲重放 seq 连续、不重不漏。
+- 重连/中途加入：3 peer 起步，Join(3)@1200 → 3,194 B/7 块/Ack 5 tick；Disconnect(2)@2000、Reconnect(2)@2300 → 4,274 B/9 块/Ack 6 tick；其他端 0 mismatch；一致（36.2 ms/5000 tick）。
+- 时间控制/协议：暂停+10/20/5 倍速 vs 1× → 哈希与命令日志逐字节相同；非排序者 `SetSpeed/SetPaused` → `NotSequencer`；同 tick 多客户端按 `(issuer_rank, client_seq, kind_tag)` 全序；重复 `client_seq`×3 → 1 条命令；旧 epoch 意图/批次被拒/丢弃；seq 缺口/迟到 → `Desynced`+`.wbd`+`ResyncRequest`；D=0 联网带输入必检测失步（D=0 仅 solo/无输入）；solo D=0 与直接 `step_world` 等价。
+- 确定性：双实例（丢包+抖动）指纹 `5089f9b19007b5e684a2544d0dbc6499` 三次进程相同、2,685 条投递逐字节一致、命令日志/校验点日志一致。
+- 结论/回写：① 23 §7.3 伪代码应在**赋值 tick** 广播 `CommandBatch`（非 `commit_tick` 当刻），并写明 `D ≥ 单向延迟+抖动`；② RTO 与 D 耦合规则补入 23 §2.4/§2.5；③ epoch bump 时已同步端保留在途命令（或全端 `effective_tick` 屏障）；④ `H=50` 全图哈希在 1024²（save-bench 23.2 ms）不可行 → 50 tick 轻量/分块/`PartsHash`、400 tick 全图；⑤ 1024² 快照 8–13 MiB 在 2×48 KiB/tick（0.96 MiB/s）需 8–14 s，与 MP-T04 <10 s 冲突 → 快照 lane 改字节预算/流控并重估 8 MiB 上限；⑥ I-NET-7 重放丢弃条件写 `commit_tick < snap.tick`（刻开始世界时钟）。
+- `[待验证]`：生产规模快照/重连时长；真实 QUIC/TCP RTT 与 D 自适应；content_hash 握手/限速/Mod/主机迁移/`pause_on_desync`；50,000 条缓冲上限真实触发；多线程归属与 `encode_snapshot` 5 ms 阈值；空闲机复测。

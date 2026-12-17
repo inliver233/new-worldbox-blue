@@ -478,8 +478,19 @@ impl EcoSim {
             total_dg += dg;
             total_db += db;
         }
-        let sat_g = if total_dg > 0 { ((pool_g0 * 1024) / total_dg).min(1024) } else { 1024 };
-        let sat_b = if total_db > 0 { ((pool_b0 * 1024) / total_db).min(1024) } else { 1024 };
+        // Holling II 型采食饱和：`sat = pool / (pool + HALF_K × demand)`（Q10）。
+        // 让采食率随standing crop 变化，植被有稳定平衡点（避免“池远大于需求时恒 sat=1 → 过牧崩溃”）。
+        const HALF_K: u64 = 12;
+        let sat_g = if total_dg > 0 {
+            ((pool_g0 * 1024) / (pool_g0 + HALF_K * total_dg)).min(1024)
+        } else {
+            1024
+        };
+        let sat_b = if total_db > 0 {
+            ((pool_b0 * 1024) / (pool_b0 + HALF_K * total_db)).min(1024)
+        } else {
+            1024
+        };
         let mut consumed_g = 0u64;
         let mut consumed_b = 0u64;
         for &s in plant_consumers.iter() {

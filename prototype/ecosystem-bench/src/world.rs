@@ -675,7 +675,9 @@ impl World {
                     let mf = ((self.moist[i] as u64) * light) >> 8; // 0..255
                     let gf = (255 - (gz as u64 >> 2)) as u64 * 4; // Q10（grazed 最多抑制 25% 再生）
                     let base = REGEN_BASE[b as usize] as u64;
-                    let regen = (base * tf * mf * gf) >> 26;
+                    // 密度因子（种子/根系限制）：低植被时再生按比例下降（logistic 型恢复，避免无恢复力的中性漂移）
+                    let vf = ((self.veg[i] as u64 * 256) / (cap.max(1) as u64)).clamp(24, 256);
+                    let regen = (((base * tf * mf * gf) >> 26) * vf) >> 8;
                     let nv = (self.veg[i] as u64 + regen).min(cap as u64) as u8;
                     regen_total += (nv - self.veg[i]) as u64;
                     self.veg[i] = nv;
