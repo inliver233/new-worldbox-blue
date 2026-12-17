@@ -436,7 +436,7 @@ POP 的“政治倾向”在实体与聚合两层都有落点：实体上是 `up
 | 27 | `update_pops_employment` | :5368 | `ve_parallel_for_each_land_province`（:1718-1819） | 把劳动供给转成各 pop 就业 |
 | 28 | 生产 | :5376-5421 | `update_artisan_production`/`advanced_province_buildings::update_production`/`update_factories_production`/`update_rgo_production`/逐国 `update_production_administration`/运输供给 | |
 | 29 | 收入缓冲 | :5427-5493 | 见下 | 静态 `income_buffer`（:5427-5435）初值 `-pop_get_savings`（:5438-5440）；`for_each_market_province_parallel_over_market` 算 factory profit 写 factory_bank/rgo_bank（:5446-5466）；`update_income_national_subsidy`/`non_labor`/`artisans`/`wages`（:5471-5485）；`income_buffer = max(savings + income_buffer, 0)`（:5490） |
-| 30 | `taxes` | :5534-5575 | `collect_taxes`（economy_government.cpp:298） | 含 `advance_nation_private_constructions`、presim 时 `emulate_construction_demand`；市场税 `market_tax=0.00001` 从 savings 扣给 market `pop_investments`（:5560-5575） |
+| 30 | `taxes` | :5534-5553 | `collect_taxes`（economy_government.cpp:298） | 含 `advance_nation_private_constructions`、presim 时 `emulate_construction_demand`；市场税 `market_tax=0.00001` 从 savings 扣给 market `pop_investments`（:5560-5575） |
 | 31 | `tariffs` | :5553-5580 | | tariff_collected 入国库 |
 | 32 | `need weights` → `reset prices` | :5673 / :5696 | `rebalance_needs_weights` | |
 | 33 | 劳动价格更新 | :5700-5752 | `parallel_for(0,labor::total)` + `ve_for_each_land_province` | 见 §3.2 |

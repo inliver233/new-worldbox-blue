@@ -347,7 +347,7 @@ world (df.world.xml:517)
 | `systemic_wound_id` | `static-array<int32, wound_effect_type>` | 全身性伤害（疼痛/昏迷/感染…）指向的伤口 id | `df.unit.xml:2817`；`df.d_basics.xml:11986` |
 | `body_plan` | `caste_body_info*` | 指向种姓身体蓝图（`caste_raw` 里的 body_info） | `df.unit.xml:2819` |
 | `weapon_bp` | int16（`refers-to` body_plan.body_parts） | 惯用手部位 | `df.unit.xml:2821` |
-| `physical_attrs` | `static-array<unit_attribute, 6>` | 力量/敏捷/韧性/感知/专注/意志 | `df.unit.xml:2823`；`df.creaturebody.xml:2-15` |
+| `physical_attrs` | `static-array<unit_attribute, 6>` | 力量/敏捷/坚韧/耐力/恢复/抗病（`physical_attribute_type`） | `df.unit.xml:2823`；`df.d_basics.xml:11138-11145`；`df.creaturebody.xml:2-15` |
 | `size_info` | `size_cur`/`size_base`/`size_bmi` 等 | 当前体型、基础体型、BMI、血容量 | `df.unit.xml:2825-2832` |
 | `blood_max` / `blood_count` | int32 | 最大血量/当前血量 | `df.unit.xml:2834-2835` |
 | `infection_level` | int32 | 感染程度 | `df.unit.xml:2837` |
@@ -369,12 +369,12 @@ world (df.world.xml:517)
 
 | 字段 | 语义 | 锚点 |
 |---|---|---|
-| `id` | `job_skill` 枚举（150 项，`df.skill_enum.xml`） | `df.unit.xml:1558` |
-| `rating` | 技能等级（`skill_rating`：Dabbling→Legendary） | `df.unit.xml:1559` |
-| `experience` | 经验值（向下一级推进） | `df.unit.xml:1560` |
-| `unused_counter` | 未用计数（生疏计时） | `df.unit.xml:1561` |
-| `rusty` / `rust_counter` / `demotion_counter` | 生疏标志、生疏计数、降级计数 | `df.unit.xml:1562-1564` |
-| `natural_skill_lvl` | 天生技能等级（种族/生物模板） | `df.unit.xml:1565` |
+| `id` | `job_skill` 枚举（150 项，`df.skill_enum.xml:2`） | `df.unit.xml:1558` |
+| `rating` | 技能等级（`skill_rating`：Dabbling→Legendary） | `df.unit.xml:1560` |
+| `experience` | 经验值（向下一级推进） | `df.unit.xml:1561` |
+| `unused_counter` | 未用计数（生疏计时） | `df.unit.xml:1562` |
+| `rusty` / `rust_counter` / `demotion_counter` | 生疏标志、生疏计数、降级计数 | `df.unit.xml:1563-1565` |
+| `natural_skill_lvl` | 天生技能等级（种族/生物模板） | `df.unit.xml:1566` |
 
 - 技能容器在 `unit` 侧并非显式字段，而经 `historical_figure.info.skills` 的 `skill_profilest`（`df.history_figure.xml:150-160`）与单位同步；`skill_profilest` 另有 `account_balance`（`df.history_figure.xml:158`，经济/工资账户 `[推断]`）。
 - 职业→技能映射：`world.profession_skills[profession]`（`df.world.xml:604-611`）给出每个职业的主/副技能向量，避免运行时 switch。
@@ -421,7 +421,7 @@ world (df.world.xml:517)
 - **思想枚举**：`unit_thought_type` 共 **282 项**（`df.personality.xml:119-1312`），每个 `<enum-item>` 带 `caption`/`xml_caption` 属性，即“被某物感动/被谁侮辱/亲人死亡/吃到好饭…”全部类型化。`circumstance_id` 是真正的带 tag 联合（`union-tag-attr`，`df.personality.xml:109-117`），用 `circumstance` 字段区分“物品/生物/历史人物/地点”等参数类型。
 - **情绪记录**：`personality_moodst`（`df.personality.xml:1326-1337`）= `type`（`emotion_type`，170 项，`df.d_basics.xml:685-729`）、`strength`、`relative_strength`、`thought`（思想类型）、`subthought`、`severity`、`flags`（`personality_mood_flag` 9 bit，`df.personality.xml:1314-1324`）、`next_overcome_timer`、`year`/`year_tick`。
 - **记忆**：`unit_emotion_memory`（`df.personality.xml:1438-1450`）与 `personality_moodst` 同构，但多了 `created_year`/`created_tick`（v0.50.01+）；`personality_memory_handlerst` 存 `shortterm[8]`、`longterm[8]`（定长数组）与 `core_memories` 向量（`personality_core_memoryst`，额外记录该记忆导致的人格/价值变化前后值，`df.personality.xml:1452-1460`）。
-- **`mood_type`** 11 项（`df.d_basics.xml:469-480`：None、Happy、Content、...、Insane 等）与 `soldier_mood_type`（`df.unit.xml:1305-1312`）分开：平民情绪与军人战斗士气是两套枚举。
+- **`mood_type`** 11 项（`df.d_basics.xml:469-481`：None、Happy、Content、...、Insane 等）与 `soldier_mood_type`（`df.unit.xml:1305-1312`）分开：平民情绪与军人战斗士气是两套枚举。
 - **压力相关计数器**：`counters`（`df.unit.xml:2876-2900`）中 `soldier_mood_countdown`（init 300，`df.unit.xml:2894`）、`soldier_mood`（`2895`）、`pain`/`nausea`/`dizziness`（`2897-2899`）；`counters2`（`df.unit.xml:2939-2954`）中 `hunger_timer`（`2945`）、`thirst_timer`、`sleepiness_timer`、`stomach`、`stored_fat`（`2953`，注释：饥饿会消耗能量储存）。
 - **自研启示**：
   1. **情绪/思想分离**：`thought`（282 种类型 + 参数）是“发生了什么”的归类，`emotion`（170 种）是“产生什么感受”，`mood` 记录把二者绑定并带强度/严重度/过期计时器。自研可简化数量，但保留三层。
@@ -459,10 +459,10 @@ world (df.world.xml:517)
 | `units_other` | `df-other-vectors-type`：按类型（普通/亡灵/...）的二级向量 | `df.unit.xml:3160-3166` |
 | `unit_context_block` | `context_unit[200]` 固定上下文槽 | `df.unit.xml:3155-3158` |
 | `unit_chunk` | 每页 100 个 `unit_chunk_memberst`，成员带 `unit_id`/`chunk_idx` 等；`world.unit_chunks` 向量，`world.worldgen.next_unit_chunk_id` 分配 | `df.unit_chunk.xml:7-11`；`df.world.xml:526,691` |
-| `unit` 位域 | `unit_flags1..4`：32/32/32/20 bit（`df.unit.xml:1319-1481`），`unit_flags1` 含 `dead`/`has_hidden_skills` 等 | `df.unit.xml:1319-1362`、`1364-1407`、`1409-1454`、`1456-1481` |
+| `unit` 位域 | `unit_flags1..4`：32/32/32/20 bit（`df.unit.xml:1319-1481`），`unit_flags1` 含 `inactive`（DEAD）/`has_mood` 等 | `df.unit.xml:1319-1362`、`1364-1407`、`1409-1454`、`1456-1481` |
 | `unit_health_flags` | 注释警告：因字段初始化 bug，高位含垃圾 | `df.unit.xml:2211-2226` |
 
-- **生命周期**：`unit.death_year`/`death_time`（`df.unit.xml:2723-2724` 附近）+ `unit_flags1.dead` + `hist_figure_id` 关联；死亡后单位可能转为尸体（`corpse_parts`）与 `historical_figure` 档案，不立即删除；`world.units.all` 只保存活/在场单位，离屏人口由 `entity_population` 账本承担（§1.2.4）。
+- **生命周期**：`unit.old_year`/`old_time`（`df.unit.xml:2725-2726`）+ `unit_flags1.inactive`（original-name `DEAD`，`df.unit.xml:1321`）+ `hist_figure_id` 关联；死亡时间记在 `historical_figure.died_year`/`died_seconds`（`df.history_figure.xml:1042-1043`）。死亡后单位可能转为尸体（`corpse_parts`）与 `historical_figure` 档案，不立即删除；`world.units.all` 只保存活/在场单位，离屏人口由 `entity_population` 账本承担（§1.2.4）。
 - **自研启示**：
   1. **规范向量 `all` + 在场向量 `active` + 类型分桶 `other`** 的三层设计：`all` 保证 `find(id)` 二分可用，`active` 是每 tick 的迭代集（且不排序，意味着增删 O(1) 靠 swap-remove），`other` 让按类型批处理不扫描全体。
   2. **分块存储（chunk）** 用于海量小对象：每页固定 100，页 id + 页内下标组成 `(chunk_id, subid)` 二级 ID（`art_image_chunk` 每页 500，见 §3.4）。自研存档/加载可参考“页表 + 页内定长”。
@@ -629,8 +629,8 @@ DF 的地图按 **16×16 tile 的 block** 组织；`world.map.map_blocks` 是 `v
 | `column_rectangles` | 洞穴矩形 | `df.block.xml:404` |
 | `z_shift` | 地图平移后的基准 z（注释：初始 0，地图平移时更新） | `df.block.xml:406` |
 | `flags` | `map_block_column_flags` 位数组 | `df.block.xml:408` |
-| `elevation[16][16]` | int16，init 100，绝对高程 | `df.block.xml:410-414` |
-| `minimum_river_z` | 河流最低 z | `df.block.xml:416` |
+| `elevation[16][16]` | int16，init 100，绝对高程 | `df.block.xml:408-410` |
+| `minimum_river_z` | 河流最低 z | `df.block.xml:412` |
 | `plants` | 植物向量（注释：只有最左列会填充） | `df.block.xml:417` |
 
 **自研启示**：把“列级”共享属性（高程、洞穴、河流）与“块级”属性分开存储，避免每个 block 重复；`plants` 只在最左列填充是典型的“稀疏归属”约定——自研若照搬需写清归属规则，否则易出现重复或遗漏 `[推断]`。
@@ -681,7 +681,7 @@ DF 的地图按 **16×16 tile 的 block** 组织；`world.map.map_blocks` 是 `v
 |---|---|---|---|
 | `name` | `language_name` | 地点名 | `df.site.xml:307` |
 | `civ_id` / `cur_owner_id` | int32（ref `historical_entity`） | 创建文明 / 当前拥有者 | `df.site.xml:313-314` |
-| `type` | `world_site_type` 11 项 | 城市/要塞/村落/洞穴/神殿… | `df.site.xml:315`；`df.d_basics.xml:3138-3152` |
+| `type` | `world_site_type` 12 项 | 城市/要塞/村落/洞穴/神殿… | `df.site.xml:315`；`df.d_basics.xml:3138-3151` |
 | `pos` | `coord2d`/`coord` | 世界坐标 | `df.site.xml:316-319` |
 | `id` | int32 | 地点 ID | `df.site.xml:320` |
 | `populace` | `populacest` | 人口构成（按种族/职业的计数与上限） | `df.site.xml:322`；`df.site.xml:67-85` |
@@ -923,7 +923,7 @@ DF 的地图按 **16×16 tile 的 block** 组织；`world.map.map_blocks` 是 `v
 - **容器**：`building_handler`（`df.building.xml:2743-2766`）：`all`（规范向量）、`other`（`buildings_other`，`2552-2741`，`df-other-vectors-type` 按 `building_type` 分桶）、`temp_save`、`bridge_collapse`/`machine_collapse` 标志；另有 `job_item_filter`（`2768-2830`）、`ui_build_item_req`（`2832-2848`）、`building_def`（`df.building_def.xml:28+`）。`building_type` 枚举 56 项。
 - **仓库（stockpile）**：`building_stockpilest`（`df.building.xml:990-999`）：`settings`（`stockpile_settings`，`950-971`，按类别 `animals/food/furniture/corpses/refuse/stone/ore/ammo/coins/bars_blocks/gems/finished_goods/leather/cloth/wood/weapons/armor/sheet/misc` 各一子结构）、`storage`（`stockpile_storage_infost`，`973-984`）、`links`、`stockpile_flag`、`stockpile_number`、`linked_stops`（`hauling_stop` 向量）。`stockpile_category` 20 项（`548-570`）；`stockpile_group_set`（`572+`）。
 - **区域（civzone）**：`building_civzonest`（`df.building.xml:1059-1085`）：`zone_settings` 联合（`1067-1077`）、`assigned_unit_id`、`owner_unit_cached_index`（`1081-1082`）。
-- **全局仓储/搬运**：`storage_handlerst`（`df.storage.xml:16-65`）、`hauling_stop`/`hauling_route`（`df.hauling.xml:32-53/51+`）。
+- **全局仓储/搬运**：`storage_handlerst`（`df.storage.xml:16-65`）、`hauling_stop`/`hauling_route`（`df.hauling.xml:37-49/51+`）。
 - **自研启示**：
   1. **建筑 = 几何（包围盒 + 占用图）+ 虚方法行为**：DF 用 `room.extents` 记录不规则占地，用虚方法分派“这是什么建筑、怎么更新”；自研可把“建筑类型定义”做成数据（尺寸、材料、功能），实例只存位置/材质/状态。
   2. **仓库设置按类别子结构**：`stockpile_settings` 每类一个结构体（而不是通用 `map<category, bool>`），编译期确定、序列化简单；自研做“仓库过滤规则”时可照此。

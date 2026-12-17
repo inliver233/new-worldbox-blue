@@ -710,3 +710,74 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 5. **`emap` 是 8 位计时器**：既用于“激活持续 16 帧”、又用于 `emap<8`（STASIS/DETECT/EWALL 的“未激活”）与 `emap==12`（墙电点燃）三套语义；`set_emap` 的扫描线算法假定“墙是线性/矩形连通”，异形墙会漏填。
 6. **`Option`**：`WL_ALLOWAIR` 名字表示“允许空气”但 `UpdateParticles` 对所有粒子处死——它其实是“空气墙”（只让空气过），`WL_BLOCKAIR` 才是“砖墙只挡空气”。两个名字极易搞反。
 7. **`WL_GRAV` 与 `bmap_blockairh`**：引力墙不挡空气却挡环境热，`BeforeSim` 的 `bmap_blockairh = (blockair || WL_GRAV) ? 0x8 : 0` 是唯一来源。
+
+---
+
+## 5. 并发、渲染、性能与“GPU 计算尝试”
+
+### 5.1 线程全景表
+
+| 线程 | 入口/文件 | 职责 | 与模拟线程的同步 |
+|---|---|---|---|
+| 主线程（GUI + 模拟 + 输入） | `PowderToy.cpp` `MainLoop` → `PowderToySDL.cpp:423-504` `EngineProcess` | 事件泵、`Tick`（UI 工具）、`SimTick`（BeforeSim/UpdateParticles/AfterSim）、`Draw`（当渲染线程不可用时的同步渲染 + 拷贝到屏幕） | 唯一可以写 `sim` 的线程 |
+| `rendererThread` | `GameView.cpp:2735-2837`；4 状态 `rendererThreadAbsent/Running/Paused/Stopping` | 后台把 `rendererThreadSim` 渲染成 `RendererFrame`（629×384×4≈966KB） | 主线程持 `rendererThreadMx` 与条件变量 `rendererThreadCv`；`DispatchRendererThread()` 每帧 `*rendererThreadSim = *sim`（`RenderableSimulation::operator=`，深拷贝字段 + `parts.active×56B`）；渲染线程 `ThreadedRenderingAllowed()` 三条件：`threadedRendering && !paused && !HaveSimGraphicsEventHandlers()` |
+| `GravityImpl::thr` | `Fft.cpp:186-207` 构造/循环；`Exchange` `209-241` | 后台 FFT 求解牛顿引力（`gravIn.mass` → 卷积 → 力场） | `stateMx/stateCv`：`Exchange` 里 `Wait()` 上一轮完成 → `swap` 输出 → `memcmp` 比较 `mass/mask`，与上次相同则跳过重算 → `std::swap(gravIn.mass, fftGravity->gravIn.mass)` → `Dispatch()`；**因此粒子看到的 `gravOut` 是上一帧提交的质量的求解结果（延迟 1 帧）**；首次 `Init()` 是同步等待，源码 `TODO: hide the wait somehow`（`Fft.cpp:213-219`） |
+| `Task::Start()` | `src/tasks/Task.cpp:15` | detached 线程：缩略图/文件 IO 等一次性任务 | 无共享模拟状态（`[推断]`：只读取文件、写独立结果对象） |
+| libcurl worker | `src/client/http/requestmanager/Libcurl.cpp:145,193` | 网络下载 | 回调队列投递到主线程 |
+
+**确认没有的并发机制**：`THREADED` 宏、`SimThread`、`simThr` 在 `src/` 命中 0；`UpdateParticles` 的分段参数只被 `debug_nextToUpdate`（暂停/慢放/调试）使用（1.3）；`getCoordStackSingleton()` 用 `thread_local` 保护，注释 “Future-proofing in case Simulation is later multithreaded”（`Simulation.cpp:512-517`）——说明“并行粒子模拟”在 v100.1.402 只是未来设想，**从未实现**。所有粒子/元素 `Update` 回调里**可以随意假设单线程**（静态局部变量、全局 `elementGraphicsMx` 只在 Lua 改图形时加锁）。
+
+### 5.2 渲染线程协议（`GameView.cpp:2168-2200, 2735-2837`）
+
+- **每帧主线程**：`OnDraw()` 读 `c->ThreadedRenderingAllowed()`（`2172`）：允许 → `StartRendererThread()`（若 absent 则 `make_unique<RenderableSimulation>()` + `make_unique<RendererFrame>()` 并建线程；若 paused 则改 Running）、`WaitForRendererThread()`、`*rendererThreadResult = ren->GetVideo()`（把渲染器的 `video` 换到主线程可读帧）、`DispatchRendererThread()`（把新 `sim` 快照交给渲染线程后立刻返回）。不允许 → `PauseRendererThread()` 并同步 `RenderSimulation(*sim, true)`（`2188`）。
+- **`DispatchRendererThread()`**：加锁，等渲染线程上一轮结束（若正在跑则等 condition），`*rendererThreadSim = *sim;`（`RenderableSimulation` 子对象拷贝：`vx/vy/pv/hv` 4×58,752≈235KB、`bmap/emap` 2×14,688≈29.4KB、`pmap/photons` 2×940,032≈1.88MB、`parts` 的 `active×56B`（满池 13.2MB）、`gravIn/Out`、`fighters/signs/player` 等，合计**约 2.4MB 固定 + 13MB 最坏**），并设 `rendererThreadSim->useLuaCallbacks = false`（渲染线程里绝不回调 Lua，避免跨线程 Lua 状态）；随后 notify 渲染线程。
+- **为什么每帧全量拷贝而不是加锁读**：让渲染线程看到的是一致快照，主线程在 `SimTick` 里改 `sim` 不会撕裂渲染（尤其是 `pmap` 与 `parts` 的对应关系、`emap` 等）；代价是每帧一次约 2.4MB+ 的 `memcpy`（60fps 约 150MB/s，可接受）`[推断]`。
+- **渲染线程状态机**：`Absent`（未建）→ `Running`（循环等待 dispatch → 渲染 → 等待下一次）→ `Paused`（保留线程但不渲染）→ `Stopping`（析构时置位、notify、`join()`）。`RenderSimulation(*rendererThreadSim, false)` 的第二个参数 false 表示不再分配/不跑 Lua 回调。
+- **`elementGraphicsMx`**：`std::shared_mutex`（`SimulationData.h:136-143`）；渲染读 `graphicscache` 时持 `shared_lock`（`SaveRenderer.cpp:22-24` 的 `SaveRenderer` 路径、`GameView.cpp:2155` 的 Lua 改元素图形持 `unique_lock`）。`render_parts` 在 `makeReady && sim->useLuaCallbacks` 时才写缓存（`Renderer.cpp:347-357`），渲染线程 `useLuaCallbacks=false` 故**只读** `graphicscache`，首次未就绪的位图由主线程同步渲染或用 `Graphics` 回调现场算 `[推断]`。
+
+### 5.3 渲染管线（`Renderer.cpp`）
+
+`Renderer::RenderSimulation(const Simulation *sim, bool update) `（`Renderer.cpp:24-48`）顺序固定：
+
+1. `draw_grav`（引力场可视化，按 `displayGrav`）；
+2. `DrawWalls`（`1135-1388`：墙图 `bmap` + 墙纹理 `wtypes[].textureGen`，`emap` 激活用 `eglow` 叠加）；
+3. `render_parts`（`242-970`，主体）：
+   - `update` 为真时遍历粒子（`i < parts.active`）：若 `graphicscache[t].isready` 直接用缓存位图；否则调 `elements[t].Graphics`（带 `GraphicsFuncContext`：`colr/colg/colb/cola/firer/fireg/fireb/firea/firea2/firea3`），把渲染结果按 `p_mode`（`PMODE_*`：`PMODE_NONE/FLAME/PHOT/...`）、`FIRE_*`、`EFFECT_*` 位掩码写进 `graphicscache`（`Renderer.cpp:347-357`，需 `makeReady && sim->useLuaCallbacks`）；`PROP_HOT_GLOW` 粒子按 `temp` 做正弦加亮（`363`）；
+   - 像素绘制：按粒子 `type` 和 `dcolour`（装饰色，alpha 0-149）叠加到 `video`；带 `drawing_budget = 1,000,000`（`255`）的像素预算，超预算降级（跳过部分粒子防卡帧）；
+   - 同时把每个粒子的“火焰贡献”累加到 `fire_r/fire_g/fire_b[YCELLS][XCELLS]`（`923-955`），供第 4 步扩散。
+4. `render_fire`（`~971-1050`）：对 `fire_r/g/b` 做一次 3×3 扩散 `r = (r*8 + Σ8邻)/16`，再 `max(0, r-4)` 衰减；再用预计算的 `fire_alpha` 12×12 高斯核（`prepare_alpha`，`1623-1648`，带 `TODO: implement size`）把火光以加法混合画到 `video` 上。
+5. `draw_air`（`1051-1133`）：5 种空气显示模式（压力/速度/涡量/环境热/无）下的伪彩色场。
+6. `draw_other`（`DISPLAY_PERS` 的持久化粒子、`render_parts` 中 `parts.active` 之外的“装饰”）、`draw_grav_zones`（引力区）、`DrawSigns`、`DISPLAY_WARP` 的引力透镜（`gravlensing`）。
+- **帧缓冲**：`RendererFrame`（继承 `VideoBuffer`）约 629×384×4 ≈ 966KB（含 17 像素工具栏/40 像素菜单的窗口尺寸 `WINDOW = 629×424`? 以 `VideoBuffer` 实际为准：模拟区 612×384 绘到偏移 `(BARSIZE=17, MENUSIZE=40)` 的窗口缓冲）；`persistentVideo`、`warpVideo` 同量级，三张常驻。
+- **`RenderView`（`src/gui/render/RenderView.cpp`）**：不是渲染核心，而是“渲染/显示设置”窗口（显示模式、空气模式、渲染线程开关等）；`OnDraw` 里 `PauseRendererThread()` 后同步渲染预览到小窗（与 `Renderer` 共用 `PopulateTables`）。
+- **`ApproximateAccumulation`**（`Renderer.cpp:50-58`）：对 `vx/vy` 场的“粗化显示”做 15 次采样/模糊（仅显示用）；`PopulateTables`（`1650-1713`）：预计算 `fire_alpha`、显示用颜色 LUT 等。
+
+**GPU**：全仓**没有** OpenCL/CUDA/Vulkan compute/GLSL 着色器/GPU 粒子计算。唯一提及 GPU/GL 的地方是 `PowderToySDL.cpp:157-171` 关闭窗口时针对 NVIDIA 驱动的 workaround（`SDL_GL_`? 实际是 SDL renderer 的 nvidia 卡顿规避）与 `FileBrowserActivity` 注释 `[推断：仅外围]`。渲染是纯 CPU 软件光栅 + `SDL_UpdateTexture(SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING)` + `SDL_RenderPresent`（`PowderToySDL.cpp:107-115, 277`）。FFT 用 FFTW3（CPU），重力线程是唯一的“重计算异步化”尝试。
+
+### 5.4 编译器/平台优化与性能技巧
+
+- **构建基础**（`meson.build`）：C++20、`cpp_rtti=false`、`b_ndebug=true`；`x86_sse` 选项（`auto` → 按构建机 CPU 取 SSE2..AVX512）生成 `-msse2/-msse3/-mssse3/-msse4.1/-msse4.2/-mavx/-mavx2/-mavx512f...` 或 MSVC `/arch:SSE2/AVX/AVX2/AVX512`（`meson.build:147-171, 325-340`）。
+- **优化选项**（`meson.build:260-305`）：GCC/Clang release `-ftree-vectorize -funsafe-math-optimizations -ffast-math -fomit-frame-pointer`；MSVC `/Oy- /fp:fast /GS` 链接 `/OPT:REF /OPT:ICF`；可选 `-flto=thin`（GCC）与 MSVC `/GL /LTCG`（LTO 选项）。
+- **`X86KillDenormals`**（`meson.build:16` `x86_kill_denormals = is_x86 and x86_sse_level != 0`；`X86KillDenormals.cpp:5-9`：`_MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON); _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);`，在 `PowderToy.cpp:530-533` 调用）——**关闭 denormal 慢路径**，对大量趋近 0 的速度/压力场至关重要（`AIR_VLOSS=0.999` 会让速度长时间处于极小区间）。
+- **无手写 SIMD intrinsics**：只有 `immintrin.h` 用于上条的特权指令；其余全靠 `-ftree-vectorize` 自动向量化。`-ffast-math` 下 `std::isnan(mv)`（`PlanMove:2154`）理论上可能被优化掉 `[推断：实际 GCC/Clang 对 `isnan` 仍保留检查，但这是可移植性隐患]`。
+- **缓存/预算**：
+  - `graphicscache[512]`（按元素类型缓存渲染位图）避免每帧调 `Graphics` 回调；
+  - `can_move[512][512]` 查表 O(1) 判碰撞；
+  - `elementCount` 门控避免绝大多数系统全图扫描（1.7）；
+  - 概率门（`rng.chance(1,10)` 叠堆检查、`rng.chance(1,200)` 水位均衡、`rng.chance(HeatConduct,250)` 热传导、`rng.chance(1,10)` 液面等）把 O(N) 稀有事件摊到多帧；
+  - `drawing_budget=1e6` 控制单帧绘制上限；
+  - 每帧 `RecalcFreeParticles` 的 2.82MB `memset`（`pmap/pmap_count/photons`）是最大固定开销之一——因此 `pmap` 只存 32 位打包值、`pmap_count` 用 `unsigned`、只对 `TYPE_ENERGY` 单独维护 `photons`；
+  - `flood_water`/`flood_prop`/`FloodParts` 每次调用堆分配约 235KB 的 `bitmap`（`Simulation.cpp` 的相关函数里 `new uint8_t[NPART]`），是液体大量流动时的 GC/分配抖动源 `[推断]`；
+  - **`portalp[101][8][80]`**（`Simulation.h`，`Particle[CHANNELS][8][80]`）≈ `101*8*80*56B ≈ 3.62MB` 常驻，只被 `PRTI/PRTO` 传送门用；
+  - **`gol[YRES][XRES][5]`** 的 `uint32_t` 数组 ≈ `384*612*5*4 ≈ 4.70MB` 常驻，只被 `SimulateGoL` 用；
+  - `FrameTime` 插桩：RAII `Span` 6 处（`Simulation.cpp:3349, 3732`、`GameModel.cpp:1698, 1725, 1736`、`GameController.cpp:932`），`frameTime->frame` 做 0.05 指数滑动平均（EMA），HUD 显示（`GameView.cpp:2636-2647`），需 `DEBUG_FRAMETIME` flag；`DEBUG_*` 模块定义在 `GameController.h:17-25`。
+- **确定性与复现**：`Simulation::Save` 存 `rngState`（`Simulation.cpp:346-347`）；`ensureDeterminism` 时强制写压力/环境热；`Snapshot::Hash` 用 FNV-1a（`Snapshot.cpp:3-45`）；`SnapshotDelta` 用 Hunk/Diff，`ParticleUint32Count=14`（`SnapshotDelta.cpp:71-72`）；`RNG` 是单一全局序列（`src/common/tpt-rand.h`）。**任何并行化都会破坏“单 RNG 顺序决定世界”的确定性**，这是项目选择全单线程粒子步的根本约束 `[推断]`。
+- **性能估算**（`[推断]`，未实测）：满池 235,008 粒子时每帧粒子循环至少 `235008 × ~20 次内存访问` ≈ 几 ms 级别（现代 CPU 4-8 核单线程）；空气 153×96=14,688 格 × 约 9 邻居 × 5 段 ≈ 百万次浮点运算/帧，是 FFT 之外第二大固定开销；渲染 612×384 像素叠加 + 火焰模糊也在这个量级。TPT 能在 2010 年代的笔记本上 60fps，靠的是**粗格 4/4、概率门、`elementCount` 门控、图形缓存**四件套，而不是多线程或 SIMD。
+
+### 5.5 对 WorldBox-like 自研的性能建议
+
+1. 先照搬 1.5 的“单线程顺序循环 + 活跃前缀 + 侵入式空闲链表”，把并行留到“字段只读、单元格独立”的空气/热扩散层（TPT 的 FFT 线程范式）。
+2. 粗格 `CELL=4` 的空气/压力/温度网格与像素级粒子网格分离——这是 TPT 性能与手感的核心；不要让每个像素都跑压力/热扩散。
+3. 给渲染做**只读快照 + 后台线程**（`RenderableSimulation` 风格的纯 POD 子结构 + 每帧一次 memcpy），比加锁读主状态简单且无撕裂；代价是拷贝带宽，需测。
+4. 编译器侧：`-ffast-math`、自动向量化、`-flto`/`/GL`、`X86KillDenormals` 这类“零代码改动”收益先拿；手写 SIMD 放到 profile 后再考虑。
+5. 用“**概率门 + 帧间隔轮询**”代替“全图每帧扫”（`elementCount` + `currentTick%180`），并保持全局 RNG 单序列以换存档复现/快照比对能力。

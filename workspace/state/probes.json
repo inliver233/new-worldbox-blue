@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:09:06.317Z",
+  "updated_at": "2026-12-17T10:09:38.897Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -89,7 +89,7 @@
       "id": "24-alien",
       "probe": "gpu_kernels_evolution",
       "agent": "aeb13221c86c1c1b4",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "08-dwarfcorp",

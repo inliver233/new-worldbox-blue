@@ -764,3 +764,40 @@ mod tests {
 
 
 
+
+#[cfg(test)]
+mod dbg_tests {
+    use super::*;
+    #[test]
+    fn dbg_1024() {
+        let mut a = init_dynamic(1024, 1024, 0x3271);
+        let mut b = init_dynamic(1024, 1024, 0x3271);
+        for t in 0..1000 {
+            a.step_serial_full();
+            let before_active: Vec<bool> = b.active.clone();
+            b.step_serial_skip();
+            if a.cur != b.cur {
+                let mut diffs = 0;
+                for ci in 0..a.cur.len() {
+                    if a.cur[ci] != b.cur[ci] {
+                        diffs += 1;
+                        if diffs <= 3 {
+                            let cx = ci % b.cols; let cy = ci / b.cols;
+                            for li in 0..CHUNK_CELLS {
+                                if a.cur[ci].kind[li] != b.cur[ci].kind[li] || a.cur[ci].energy[li] != b.cur[ci].energy[li] {
+                                    let lx = li % CHUNK; let ly = li / CHUNK;
+                                    let gx = cx * CHUNK + lx; let gy = cy * CHUNK + ly;
+                                    println!("  tick {} chunk ({},{}) cell ({},{}) lx={} ly={} prev_active={} full=({},{}) skip=({},{})",
+                                        t + 1, cx, cy, gx, gy, lx, ly, before_active[ci], a.cur[ci].kind[li], a.cur[ci].energy[li], b.cur[ci].kind[li], b.cur[ci].energy[li]);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                println!("tick {}: DIFF chunks={}", t + 1, diffs);
+                break;
+            }
+        }
+    }
+}

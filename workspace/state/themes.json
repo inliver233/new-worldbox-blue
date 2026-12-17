@@ -84,7 +84,7 @@
       "slug": "simulation-loop-scheduling",
       "title": "模拟循环、系统调度与时间抽象",
       "file": "synthesis/themes/05-simulation-loop-scheduling.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "01-ashfolk",
         "02-gaia-maker",
@@ -97,7 +97,9 @@
         "08-dwarfcorp",
         "09-goblin-camp"
       ],
-      "guide": "固定/可变步长、tick 分频、系统顺序与依赖、暂停/变速、事件队列/协程/活动调度、离屏/后台模拟、LOD 与聚合抽象；不同规模（方格/殖民地/行星）的调度方案选型。"
+      "guide": "固定/可变步长、tick 分频、系统顺序与依赖、暂停/变速、事件队列/协程/活动调度、离屏/后台模拟、LOD 与聚合抽象；不同规模（方格/殖民地/行星）的调度方案选型。",
+      "agent": "a1e901e37ef871f6e",
+      "started_at": "2026-12-17T10:09:38.894Z"
     },
     {
       "id": "06",

@@ -47,7 +47,7 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
   6. `check_imports()`（`1298-1364`）。
 - 此外还有按旗子触发的 `Flag::act`（`flag.cc:924-963`）与 `RoadBase`/`Road` 的搬运逻辑，是“纯逻辑线程中每个游戏 tick 都会跑”的（`Flag::do_schedule_act` `flag.cc:916-922` 重新排下一 tick）。
 
-**与任务书“经济如何从主游戏逻辑剥离”的准确回答**：它没有被放到别的线程，而是被“剥离”成**事件驱动的子状态机 + 一批 deferred 的 GameLogicCommand**（`CmdCallEconomyBalance`、`CmdAct` 驱动 Flag/Road 的 act、`CmdStartTransfer` 写入同步流）。好处是：经济的一切变更都发生在确定性命令的 `execute` 里、都能被 `GameLogicCommand::write/read` 序列化进存档与回放、都受命令队列的统一 duetime 调度；代价是经济没有自己的时间步，所有“多少毫秒后重试”都要靠重新入队实现（见 §1.6 的 15 s/200 ms/10 s 等硬编码）。
+**与任务书“经济如何从主游戏逻辑剥离”的准确回答**：它没有被放到别的线程，而是被“剥离”成**事件驱动的子状态机 + 一批 deferred 的 GameLogicCommand**（`CmdCallEconomyBalance`、`CmdAct` 驱动各类对象的 `act`、以及 `SyncEntry::kStartTransfer` 等同步流条目）。好处是：经济的一切变更都发生在确定性命令的 `execute` 里、都能被 `GameLogicCommand::write/read` 序列化进存档与回放、都受命令队列的统一 duetime 调度；代价是经济没有自己的时间步，所有“多少毫秒后重试”都要靠重新入队实现（见 §1.6 的 15 s/200 ms/10 s 等硬编码）。
 
 ### 1.2 合并与分裂（图的动态连通性）
 
@@ -117,12 +117,14 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 - 否则收集“别的经济里有可用材料”的仓库：`available_wares` 是 `std::map<Economy*, std::map<DescriptionIndex, Quantity>>`（`1052`），`available_wares[other_eco][ware_index] += ...`；之后按 `available_wares` 的顺序（即 **Economy* 指针序**）遍历，用 `min_workers_createable` 和 `total_planned` 计算 `newly_planning`，调用 `wh->plan_workers(game, index, newly_planning)`（`1081-1118`）。`plan_at_least_one`（`1089`、`1114-1118`）保证至少规划一个；`1094-1096` 有 TODO：worker 的 buildcost 没算进“已有供给/在途”里。
 - **[推断] 确定性风险**：`std::map<Request*, ...>` 与 `std::map<Economy*, ...>` 的迭代顺序取决于指针地址（ASLR 使不同进程/机器的地址不同）。如果不同顺序不改变结果，则无害：`open_requests` 这边只是“谁先被减”不影响总量；但 `available_wares` 这边，`newly_planning` 的分配是按“遍历顺序”先后拿预算的，**不同经济之间谁先拿到有限预算可能不同**，进而导致 `plan_workers` 落在不同仓库。由于多人模式下每个 peer 都运行同一份逻辑（且都是自己在本地重新模拟），指针序不一致会引起潜在 desync。源码注释中没有提这一点；值得作为“待验证的确定性隐患”留给 §8 与 §10。
 
-**(b) `handle_active_supplies`（`economy.cc:1162-1244`）**：这里处理的是 `Warehouse`（及 PortDock）这类“有库存（`has_storage`）的 supply”：如果某个有库存的仓库在 `request` 的需求下被选中，调度一次“从仓库取货”。两遍赋值（`1167` `assignments` 集合）以避免在遍历 `supplies_` 期间修改它；对每个 supply：
-- 若 `is_active` 且 `has_storage`，判断 `request` 的优先级策略（`kPrefer`：优先选库存最低的仓库；`1167-1206`）：对 `kPrefer` 的仓库，拿“库存最少”者作为候选；普通 `kNormal` 也作为候选；
-- 若没有任何 `kNormal`/`kPrefer` 仓库，跳过该供给（`1207-1209`）；
-- 否则 `find_closest_warehouse`（`1216-1220`）找能接收的最近仓库；
-- **若找不到仓库**：`log_warn` 后 **`return`**（`1222-1226`）——注意这里是 `return` 不是 `continue`，会**中止本轮剩余所有 supply 的处理**（是否故意不明，源码无注释说明 [推断] 可能遗留 bug；至少会让本轮后面的 supply 得不到处理，下一轮 200ms 才重来）；
-- 找到后写同步流 `SyncEntry::kHandleActiveSupplies`（`1234-1243`，记下两端的序列号），然后调用 `supply->send_to_storage(game, warehouse, request)`——对仓库 supply，这会创建一个新的 `Transfer`（`ware_instance.cc` 的 IdleWareSupply::send_to_storage 等）。
+**(b) `handle_active_supplies`（`economy.cc:1162-1244`）**：函数注释原文是 “Send all active supplies (wares that are outside on the road network without being sent to a specific request) to a warehouse.”——它处理的是**没有绑定到具体 Request、散落在旗/路上的“活跃供给”**（`IdleWareSupply`/`IdleWorkerSupply`），把它们送去仓库。逻辑：
+- 若本经济没有仓库直接 return（`1164-1166`）。
+- 遍历 `supplies_`，跳过 `has_storage()` 的供给（仓库/港口的本身已是存储，不在此列）；取该供给的 `(wwtype, ware)`，断言类型与本经济一致。
+- 在 `warehouses_` 中找 `get_stock_policy(type_, ware)` 为 `kPrefer` 的仓库：有多个时选**当前库存最少**的那个 `preferred_wh`（`1186-1202`）；同时记下是否存在 `kNormal` 仓库（`havenormal`）。
+- 若 `!havenormal && !haveprefer && type_ == wwWARE` 则 `continue`（ware 没有可放行的仓库政策就跳过；worker 不做这个跳过）。
+- 选目标仓：有 `preferred_wh` 用它；否则 `find_closest_warehouse(..., 0, 过滤函数)`：`havenormal` 时只接受 `kNormal` 政策的仓库，否则接受任意仓库（`1208-1220`）。
+- **若仍找不到仓库**：`log_warn_time(“…didn't find warehouse”)` 后 **`return`**（`1222-1226`）——注意这里是 `return` 不是 `continue`，会中止本轮剩余所有 supply 的处理（源码未说明是否故意，`[推断]` 可能是遗留 bug；下一轮 200 ms 重来）。
+- 否则把 `(supply, wh)` 放进 `assignments`，**两阶段**：先收集完，再统一写同步流 `SyncEntry::kHandleActiveSupplies`（`1233-1243`：先写 `assignments.size()`，再逐对写 supply 位置对象的 serial 与仓库 serial），然后调用 `supply->send_to_storage(game, wh)`。注释说明拆两阶段是为了避免遍历 `supplies_` 时它被修改。
 
 **(c) `check_imports`（`economy.cc:1284-1364`）**：处理“已经有 Transfer 在执行的 request，是否出现了更好的本地来源”，即**取消跨 district 进口、改用本地供给**。常量（`1284-1296`）：
 - `kTryOtherSupplyThreshold = 12`：剩余步数 ≤ 12 的 transfer 不再尝试替换（快到了就别折腾）；
@@ -136,7 +138,7 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 
 ### 1.6 请求（Request）生命周期与优先级老化
 
-- **构造**（`request.cc:51-80`）：`Request(Requester*, WareWorker type, DescriptionIndex, CallbackFn, bool exact_match, Requirements)`；字段见 `request.h:137-163`：`type_`、`target_`、`index_`、`requirements_`、`economy_`、`count_`、`exact_match_`、`callbackfn_`、`required_time_`、`required_interval_`、`last_request_time_`、`transfers_`（`std::vector<Transfer*>`）、`is_open_` 等。
+- **构造**（`request.cc:51-80`）：`Request(Requester*, WareWorker type, DescriptionIndex, CallbackFn, bool exact_match, Requirements)`；字段见 `request.h:137-163`：`type_`、`target_`、`index_`、`requirements_`、`economy_`、`count_`、`exact_match_`、`callbackfn_`、`required_time_`、`required_interval_`、`last_request_time_`、`transfers_`（`TransferList`）、`requirements_` 等。
 - **加入经济**：`set_economy`（`request.cc:359`）把 request 插入经济的 `requests_` 并 `start_request_timer`；`set_count`（`374`）调整需求数，多出来的 transfer 会被 cancel。
 - **基础时间**：`get_base_required_time`（`request.cc:241-266`）按类型算“默认提前量”（货物取决于目标建筑/仓库类型，工人取决于 tribe 的 `worker_required_time` 等）；`get_required_time` = `required_time_ * count_`。
 - **需求老化/黑名单**：`kBlacklistDurationAfterEvict = 18000`（`request.cc:277`）——被“踢出”的 worker 在 18 s 内不会被同一 request 再次匹配。
@@ -150,7 +152,7 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 
 ### 1.7 Flag（旗）的队列、容量与搬运工唤醒
 
-`Flag` 是经济图的节点，字段见 `flag.h:67` 起：`ware_economy_`/`worker_economy_`、`wares_`（`std::vector<PendingWare>`）、`ware_capacity_{8}`、`building_`、`roads_`、`capacity_wait_`、`district_center_[2]`、`flag_jobs_` 等（`219-235`）。关键算法：
+`Flag` 是经济图的节点，字段见 `flag.h:67` 起：`district_center_[2]`、`building_`、`roads_`（`RoadBase*[6]`）、`ware_capacity_{8}`、`ware_filled_`、`wares_`（`PendingWare*` 数组）、`always_call_for_flag_`、`capacity_wait_`（工人 FIFO）、`flag_jobs_` 等（`flag.h:214-241`）。关键算法：
 
 - **邻居与边权**（`Flag::get_neighbours`，`flag.cc:282-316`）：遍历 `roads_`：
   - 若是水路（waterway）且 `ww == wwWORKER` 则跳过（`289-291`）；
@@ -267,7 +269,7 @@ return { barbarians_lumberjacks_hut = {} }
 - **`LuaInterface` 构造（`src/scripting/lua_interface.cc:54-87`）** 打开 `base, table, string, math, debug, coroutine` 这几个标准库，**不打开 `io`/`os`/`package`**——即脚本是被沙箱化的（没有文件系统与进程 API）。在 registry 里建 `lua_interface`、`wl`、`hooks` 等表。
 - **绑定技术**：Luna（`src/scripting/luna.h:40-66, 90-95`）用 `PROP_RO / PROP_RW / METHOD` 宏声明 C++ 类到 Lua 的属性与方法；`LunaClass` 提供 `__persist`/`__unpersist`（`PERS_*`/`UNPERS_*`）以和 Eris 序列化器协作。`LuaCoroutine` 的持久化走 Eris 的 `persist_object`/`unpersist_object`（`src/scripting/persistence.cc:216,260`），全局表 `kPersistentGlobals` 列出的全局变量会随存档保存（`persistence.cc:156`，`map_scripting_packet.cc:37` 版本 5、`101` 接受 5..5）。
 - **桥到游戏**：`LuaGameInterface`（`src/scripting/logic.cc:139-163`）在构造时 `setup_for_editor_and_game`（`43-54`）打开 `wlbases/wlmap/wlui`，注册 registry 里的 `egbase`，把 `math.random` 覆写为 `L_math_random`（`104-137`）——**`math.random` 被重定向到 `game.logic_rand()`**（`146-150`），因此 Lua 里的随机数与逻辑同步 RNG 同源、可复现、能跨机一致；同时 `luaopen_wlroot(false)`、`luaopen_wlgame`，并把 `game`/`factory` 放进 registry。`LuaGameInterface` 还提供 `read_coroutine/read_global_env/write_global_env/get_hook`（`165-280`）。
-- **根对象**：`LuaRoot`（`lua_root.cc`）注册 `LuaGame`（Methods `89-95`、Properties `96-115`）：玩家可用的关键方法有 `launch_coroutine`（`445-462`：`luaL_checkthread` 取线程，运行时刻缺省为 `now`，第三参可指定 `Time`，最终把 `CmdLuaCoroutine` 入队）、`real_speed`/`desired_speed`/`set_desired_speed`、`save`/`read_file`? [读码] 以源码为准；`LuaDescriptions`（Methods `634-665`）通过 `new_*_type`（`808-820` 的 `new_map_object_description` → `mutable_descriptions()->add_object_description(table, type)`；`868/880/897/903/915/921/927` 分别对应船、不可移动物、货、工、建筑、部落、修正等）和 `new_tribe`（`927-939`）让 Lua 定义全部游戏内容；`modify_unit`（`942+`）仅允许 addon 的 `postload.lua` 使用（RST 有说明）。`lua_map.cc:1557+` 的 `luaopen_wlmap` 注册地图对象与请求类；`lua_game.cc:92-146` 注册 `LuaPlayer`。`lua_root_notifications.cc:166-171,281-302` 把 `NoteEconomy`/`NoteEconomyProfile` 暴露给 Lua 订阅者——Lua 可以在经济事件发生时被调用（如 UI 脚本）。
+- **根对象**：`LuaRoot`（`lua_root.cc`）注册 `LuaGame`（Methods `89-95`、Properties `96-115`）：玩家可用的关键方法有 `launch_coroutine`（`445-462`：`luaL_checkthread` 取线程，运行时刻缺省为 `now`，第三参可指定 `Time`，最终把 `CmdLuaCoroutine` 入队）、`real_speed`/`desired_speed`/`set_desired_speed` 等；`LuaDescriptions`（Methods `634-665`）通过 `new_*_type`（`808-820` 的 `new_map_object_description` → `mutable_descriptions()->add_object_description(table, type)`；`868/880/897/903/915/921/927` 分别对应船、不可移动物、货、工、建筑、部落、修正等）和 `new_tribe`（`927-939`）让 Lua 定义全部游戏内容；`modify_unit`（`942+`）仅允许 addon 的 `postload.lua` 使用（RST 有说明）。`lua_map.cc:1557+` 的 `luaopen_wlmap` 注册地图对象与请求类；`lua_game.cc:92-146` 注册 `LuaPlayer`。`lua_root_notifications.cc:166-171,281-302` 把 `NoteEconomy`/`NoteEconomyProfile` 暴露给 Lua 订阅者——Lua 可以在经济事件发生时被调用（如 UI 脚本）。
 - **脚本执行入口**：`run_script.cc:46-87` 的 `run_string_as_script`：设置/恢复 `__file__`，`luaL_loadbuffer` + `lua_pcall`，**脚本必须返回一个 table**（否则 `LuaError`）；`run_script`（`103-109`）按文件名执行。`LuaInterface::interpret`（`lua_interface.cc:93-106`）在 `kObjects → kLua` 锁序下运行。
 - **`LuaTable`**（`src/scripting/lua_table.h`）是 C++ 侧读 Lua 表的统一封装；`get_coroutine`（`210-230`）如果值是函数，就 `lua_newthread` + `lua_xmove` 自动包装成协程；`lua_table.h:240-242` 有 TODO 关于锁的使用。
 

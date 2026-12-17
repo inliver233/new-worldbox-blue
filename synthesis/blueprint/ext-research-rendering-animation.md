@@ -83,4 +83,107 @@
 - **推荐（已按 0.18 动工）**：`bevy = "=0.18.1"`，并按上表「0.18.1 可用版本」列锁死全部依赖；在 02 §1.2 写明「不跟随 minor 升级，升级需重跑截图回归 + 原型基准」。
 - **不推荐**：0.19.x（处于 RenderGraph→调度迁移期，且生态 crate 多数直接跳到 0.20）。
 
+---
+
+## 2. 像素完美渲染（对应 10 §2/§4/§7、11 §7）
+
+### 2.1 Bevy 0.18.1 的相机与缩放机制（源码事实）
+
+- `Camera2d` 是零大小组件（`bevy-0.18.1:crates/bevy_camera/src/components.rs:16`），默认要求 `Projection`（正交为 `OrthographicProjection`）与 `Camera`。`OrthographicProjection` 有三个决定画面比例的字段：`viewport_origin: Vec2`（默认 `(0.5, 0.5)`，中心缩放）、`scale: f32`（默认 1.0，「scale 越大物体越小」，缩放应改它而不是改 `scaling_mode` 参数）、`area: Rect`（由 `update()` 自动算出，不应手改）【A：`bevy-0.18.1:crates/bevy_camera/src/projection.rs:598-630`】。
+- `ScalingMode` 共 6 个变体（`projection.rs:520-554`）：`WindowSize`（默认，视口多大就映射多少世界单位，scale=1 且窗口缩放因子为 1 时 1 世界单位 = 1 像素）、`Fixed { width, height }`（忽略窗口尺寸，画面拉伸）、`AutoMin { min_width, min_height }`、`AutoMax { max_width, max_height }`（保比例且不小于/不大于给定世界尺寸）、`FixedVertical { viewport_height }`、`FixedHorizontal { viewport_width }`（固定高/宽，另一边随宽高比变化）。
+- `update(width, height)` 的公式（`projection.rs:690-735`）：先按模式算出投影的 `(projection_width, projection_height)`，再取 `origin = projection_size * viewport_origin`，最后 `area = Rect::new(scale·(−origin_x), scale·(−origin_y), scale·(projection_width−origin_x), scale·(projection_height−origin_y))`。**因此「整数倍放大」最直接的写法是：`ScalingMode::WindowSize` + `projection.scale = 1.0 / k`（k∈{1,2,3,4}），此时 1 个世界像素 = k 个屏幕像素；要固定虚拟分辨率则用 `FixedVertical { viewport_height: 270.0 }` 或 `Fixed { width: 480.0, height: 270.0 }`**。注意窗口 DPI 缩放（Windows 125%/150%）下逻辑像素 ≠ 物理像素，文档只保证「窗口缩放因子为 1 时 1:1」，原型必须实测 DPI 场景（可用 `WindowResolution::with_scale_factor_override(1.0)` 消除歧义，`bevy-0.18.1:crates/bevy_window/src/window.rs:921`）。
+- **官方两相机方案**（`bevy-0.18.1:examples/2d/pixel_grid_snap.rs:15,18,29,118-133,141-157`）：内相机 `order: -1`、`RenderTarget::Image` 渲染到 160×90 的低分辨率纹理（`Msaa::Off`），外相机（`Msaa::Off`）把该纹理当作 `Sprite` 放大显示并叠加高分辨率内容（如 UI、文字），窗口尺寸变化时 `projection.scale = 1.0 / (min(w/160, h/90).floor())`——**只允许整数倍**；采样用 `ImagePlugin::default_nearest()`。这一例子同时给出「逐精灵整数缩放」与「离屏纹理整数放大」两种路线的取舍（见 §2.2）。
+
+### 2.2 `bevy_pixel_camera` 源码剖析与替代品
+
+- 机制：`PixelZoom` 枚举有 `Fixed(i32)`、`FitSize { width, height }`、`FitWidth`、`FitHeight` 四种（`repos/ext-rendering/bevy_pixel_camera/src/pixel_zoom.rs:11-25`）。`auto_zoom()` 用**逻辑像素**做整数除法：`zoom_x = logical.x as i32 / width.max(1)`、`zoom_y` 同理，取 `min(zoom_x, zoom_y)` 并至少为 1（`pixel_zoom.rs:128-150`）；随后把 `ScalingMode::WindowSize(zoom)` 写进投影（0.13 时代 `WindowSize` 还带 zoom 参数；0.18 已改为 `scale = 1.0/zoom`，**直接抄代码会编译不过**）。`PixelViewport` 则按物理像素把相机视口居中裁成 `target×zoom` 大小（`pixel_zoom.rs:152-184`）。
+- 维护状态：最后版本 **0.13.0（2024-02-19）**，`Cargo.toml` 依赖 `bevy = "0.13"`，仓库最后一次提交 2024-02-19、最后 push 2024-07-05，**与 0.18/0.20 完全不兼容**【B/A】。
+- 它 README 里对两种路线的总结仍然很有价值（`bevy_pixel_camera/README.md`）：**逐精灵整数缩放**的优点是允许「暂时破坏虚拟像素对齐」的平滑滚动、容易混入高分辨率图形（文字、粒子、特效）；缺点是虚拟像素对齐不保证。**离屏纹理**的优点是永远严格对齐虚拟像素、通常更省；缺点是难混用高分辨率内容（需双相机 + RenderLayers，如官方例子）。另外 README 提醒：**宽或高为奇数的精灵用默认中心锚点会落在半个虚拟像素上，必须改锚点**。
+- 替代品（均需自行审阅，下载量很小）：`bevy_modern_pixel_camera` 0.5.1（Bevy 0.18，2026-01-22）/0.6.0（Bevy 0.20，2026-10-21，MIT/Apache，13 star，累计 8,499 下载）；`bevy_pixcam` 0.18.0（0.18）/0.20.1（0.20，MIT，10 star）；`bevy_smooth_pixel_camera` 只有 0.19/0.20 版本（0.6.0 要求 MSRV 1.97.1）【B】。
+- **结论**：`bevy_pixel_camera` 不采用为依赖，但可把 `pixel_zoom.rs` 的 150 行逻辑移植进 `wb_render::camera`（MIT/Apache 双许可，保留版权声明即可），改为 `scale = 1.0 / zoom` 并增加「相机平移吸附到整数屏幕像素」与「可选离屏 RT 模式」。
+
+### 2.3 纹理采样：nearest 的正确用法与渗色防治
+
+- Bevy 默认 `ImagePlugin::default_linear()`；像素画必须 `DefaultPlugins.set(ImagePlugin::default_nearest())`（`bevy-0.18.1:crates/bevy_image/src/image.rs:174-199`）。注意一个易误读的细节：`ImageFilterMode` 的 `#[default]` 是 `Nearest`（`image.rs:692-702`），但那是「`ImageSamplerDescriptor` 内部的默认」，而 `ImagePlugin::default()` 选的是 `default_linear()`——**不显式设置就会线性过滤**。
+- 单张纹理可覆盖采样器：`ImageSampler::Default` 或 `ImageSampler::Descriptor(ImageSamplerDescriptor)`（`image.rs:618-624`）；`ImageAddressMode` 有 `ClampToEdge`（默认）/`Repeat`/`MirrorRepeat`（`image.rs:663-675`）。
+- 图集渗色（texture bleeding）在 nearest + 非整数缩放时最明显，整数缩放 + 2 px gutter（10 §3.1 已规定）基本消除；仍建议：**图集不生成 mipmap、`ClampToEdge`、每个图集帧四边留 1 px 透明（10 §7.9 第 10 条）、所有缩放走整数倍**。文字方面，`FontSmoothing::None` 时 Bevy 自动把字体图集采样器设为 `ImageSampler::nearest()`（`bevy-0.18.1:crates/bevy_text/src/font_atlas.rs:45-49`），但 `UiAntiAlias` 组件在 0.18.1 中并不存在（只在 0.20 的 `bevy_ui_render` 里，见 `bevy-main:crates/bevy_ui_render/src/lib.rs:97,159`）——0.18.1 的 `FontSmoothing::None` 文档注释提前引用了 0.20 API，属于文档与实现的小错位【A】。
+
+### 2.4 像素网格对齐、锚点与亚像素抖动
+
+- **锚点**：0.18 起 `Anchor(pub Vec2)` 是独立组件而不是 `Sprite` 字段（`bevy-0.18.1:crates/bevy_sprite/src/sprite.rs:255-267`，`#[doc(alias = "pivot")]`，常量含 `BOTTOM_CENTER = (0, −0.5)`、`CENTER = (0, 0)` 等）。提取阶段 `sprite_center = −anchor × sprite_size`（`sprite.rs:84,111`），即锚点被烘进实例变换；图集帧的 `rect` 只决定 UV，不改变锚点语义。**蓝图的「脚点」可直接映射为 `Anchor(Vec2::new(0.0, -0.5))`（底中）或按帧像素算 `(px/w − 0.5, 0.5 − py/h)` 的归一化锚点**；巨兽分段时每段各自带锚点即可。
+- **相机吸附**：`bevy_pancam` 0.20/0.22 的拖拽与滚轮缩放是连续浮点（`repos/ext-rendering/bevy_pancam/src/lib.rs:128-200`：`proj.scale *= 1.0 − zoom_delta`，并以光标为锚点反算 `cursor_world_pos`，再用 `clamp_to_safe_zone` 把视口夹在边界内），它**不做像素吸附**。若追求像素完美，应在相机系统之后加一个「吸附系统」：把 `Transform.translation.x/y` 量化到 `1/zoom` 世界单位（即 1 屏幕像素）的整数倍；缩放档位量化到 `{1,2,3,4}`（或 10 §4 的 LOD 档）。
+- **实体吸附与亚像素抖动**：模拟位置经插值后是 f32，直接以小数像素位置渲染时，nearest 采样会在相邻两帧间来回取到不同纹素，产生「抖动/爬行」（pixel crawl）。建议在提取阶段做**只影响画面、不回写模拟**的吸附：`render_pos = round(interp_pos × px_per_cell × zoom) / (px_per_cell × zoom)`（[推断/建议]）。取舍：吸附后运动在低速时呈阶梯感（每 k 屏幕像素跳一次），但静态截图完全确定；不吸附则慢速移动更顺滑但截图回归对 0.01 像素级差异敏感。原型 B11 应同时量化两种策略的边缘像素抖动。`bevy_subpixel`（0.1.0，2026-10-10，14 次下载）是社区尝试的亚像素平滑着色器，过于早期，不纳入选型【B】。
+- **奇数尺寸与奇偶锚点**：按 §2.2 的提醒，16×24、16×12、32×92 等偶数画布用 `BOTTOM_CENTER` 天然落在整数像素；10×8 等奇数宽精灵需把锚点设在整数像素上（如 `(4.5/10 − 0.5, …)` 取整到像素中心）[推断/建议]。
+
+### 2.5 选型结论（像素完美）
+
+| 方案 | 结论 | 依据 |
+|---|---|---|
+| 自研 `wb_render::pixel_camera`（移植 `pixel_zoom.rs` + `scale=1/zoom` + 像素吸附 + 可选 RT 模式） | **首选** | 停更 crate 不可用；逻辑仅 ~150 行；完全掌控吸附与 DPI 行为 |
+| `bevy_modern_pixel_camera` 0.5.1 / 0.6.0（vendor 后审阅） | 备选 | 与 0.18/0.20 同步、API 延续 pixel_camera；但 13 star、下载量低 |
+| `bevy_pixcam` 0.18.0 / 0.20.1 | 备选 | 同上，10 star |
+| 官方 `pixel_grid_snap` 双相机 + RT 模式 | 作为原型的模式 B | 官方示例，严格虚拟像素对齐；UI 走外相机 |
+| `bevy_pixel_camera`、`bevy_tiled_camera`、`bevy_retro_camera` | **不采用** | 分别停在 Bevy 0.13 / 0.13 时代 / 2022 年 |
+
+---
+
+## 3. 2D 渲染与批量（对应 02 §6、10 §2/§3/§9）
+
+### 3.1 Bevy 内置 sprite 渲染管线拆解（0.18.1 与 0.20 对照）
+
+**数据流**：`Sprite`/`GlobalTransform`/`Anchor` → `extract_sprites`（只取 `ViewVisibility` 为真的实体；合并 `texture_atlas` 帧矩形与 `sprite.rect`）→ `queue_sprites`（对每个可见 sprite 生成 `Transparent2d` 阶段项，`sort_key = FloatOrd(transform.translation.z)`）→ 透明阶段排序 → `prepare`（清空实例缓冲、按排序结果顺序生成 80 B 实例、相邻同图集合并成 `SpriteBatch`）→ `DrawSprite`（`draw_indexed(0..6, 0, batch.range)`）【A：`bevy-0.18.1:crates/bevy_sprite_render/src/render/mod.rs:188,414,458-464,542,622,653,824-829,922`；`bevy-0.18.1:crates/bevy_core_pipeline/src/core_2d/mod.rs:358-420`】。
+
+关键细节与对蓝图的含义：
+
+1. **排序键就是 z**：0.18.1 与 0.20 都是 `FloatOrd(extracted_sprite.transform.translation().z)`（`render/mod.rs:542`）。内置 sprite **无法直接使用蓝图的 `SortKey(i64, u8, u64)`**；要用内置 sprite 做 y 排序，必须把排序结果映射到 z（例如每帧按脚点排序后写回 `Transform.translation.z = rank as f32 × 1e-3`，并保证相机 near/far 覆盖）。更稳妥的做法是自研批次把 `sort_key: u64` 放进实例并在 CPU 侧基数排序（蓝图 10 §3.4 的设计）。
+2. **排序算法**：0.18.1 的 `Transparent2d::sort` 用 `radsort::sort_by_key`（稳定基数排序，注释说明比 `sort_by_key`/`sort_unstable_by_key` 更快，`core_2d/mod.rs:417-420`）；0.20 改为对 `IndexMap` 做 `items.sort_by_key(|_, item| item.sort_key())`（`bevy-main:crates/bevy_core_pipeline/src/core_2d/mod.rs:369-370`）。20k 项排序成本很低【推断：基数排序 O(n)，约 0.2–0.5 ms 桌面 CPU】。
+3. **每帧全量重建实例**：`prepare` 每帧 `sprite_instance_buffer.clear()` 后按序 push（`render/mod.rs:622`），没有「保留式批次缓存」。20,000 精灵 × 80 B = **1.6 MB/帧**上传【C】；10,000 精灵 0.8 MB/帧。对 PCIe 3.0/4.0 是小事，但 CPU 端提取 + 构建 20k 个实例的耗时是原型必测项（B4）。
+4. **合批条件**：同视图内相邻阶段项若 `image_handle_id` 相同则并入同一 `SpriteBatch`，遇到非 sprite 阶段项或换图集即断批（`render/mod.rs:648-659`）。**因此「所有实体共用一张图集（或纹理数组）」是合批前提**；蓝图 4 张图集（地形/实体/特效/UI）对应至少 4 个断点，若实体图集分 4 页则最多 4 批（与 10 §3.2「实体类批次 ≤ 8」一致）。
+5. **混合与深度**：sprite 管线固定 `BlendState::ALPHA_BLENDING`，深度只读不写（`CompareFunction::GreaterEqual`），半透明排序完全依赖 CPU 排序（`bevy-main:crates/bevy_sprite_render/src/render/mod.rs:270-300`）。
+6. **视锥剔除**：`extract_sprites` 只提取 `ViewVisibility` 为真的实体，即由 Bevy 的可见性/视锥系统先筛过一遍；蓝图只需把不可见实体不 spawn 或不更新即可。
+7. **0.20 的两个增量**：`SpriteMaterial` + `MaterialExtension2d` 允许在 sprite 着色器里调用 `sample_final_color(uv, instance_index)`、`sample_sprite_texture`、`get_final_color`（`pages/bevy-0-20.txt:337-356`）；「Sprite Render Backend Unification」把 sprite 后端并入 3D 渲染基础设施，官方称「在许多情况下提升性能」【A】。**若走 0.20，受击闪白、调色板替换、昼夜 tint 可以做成 `SpriteMaterial` 而不是自研整条管线**；0.18 则需 `Mesh2d` + 自定义 `Material2d` 或改写批次。
+
+**填充率提醒**：16×24 px 精灵在 ×1 时每只覆盖 384 像素，20,000 只 = 7.68M 像素 ≈ 3.7× 1080p 屏幕（2.07M 像素）；若 60% 像素不透明，实际混合约 4.6M 像素【C】。10 §9.2 的「过绘 ≤ 2.5× 屏幕像素」意味着 **20k 可见精灵与 2.5× 过绘预算本身冲突**，除非这些精灵大量被遮挡/透明或处于低分辨率 RT 模式（480×270 下 20k×384=7.68M 像素 = 59× 虚拟屏幕，但 RT 只有 129,600 像素，过绘发生在低分辨率上，带宽骤降）。原型必须分别在「原生 1080p」与「480×270 RT」下测 20k。
+
+### 3.2 瓦片层：内置 `TilemapChunk` vs `bevy_ecs_tilemap` vs 蓝图自研分块网格
+
+- **Bevy 内置 `TilemapChunk`（0.17 起，0.18.1 已含）**：组件 `TilemapChunk { chunk_size, tile_display_size, tileset, alpha_mode }` + `TilemapChunkTileData(Vec<Option<TileData>>)`，`TileData { tileset_index: u16, color: Color, visible: bool, orientation }`（`bevy-0.18.1:crates/bevy_sprite_render/src/tilemap_chunk/mod.rs:93,113`；`examples/2d/tilemap_chunk.rs` 演示 64×64 chunk、8 px 瓦片、每 0.1 s 随机改 50 格）。材质着色器绑定 `tileset: texture_2d_array<f32>` 与 `tile_data: texture_2d<u32>`，片元用 `textureLoad(tile_data, coord, 0)` 取 `tileset_index`、`color`、`visible`，`textureSample(tileset, sampler, local_uv, tileset_index)` 采样，`0xffff` 或不可见则 `discard`（`tilemap_chunk_material.wgsl:7-52`）。**特点**：整块一次 draw、支持逐格 tint、图集是纹理数组（需把 tileset 排成行/层并配 `ImageArrayLayout`）；**局限**：每格是规则网格，没有「共享角点顶点色」与「水面独立子索引」，因此蓝图的 L0（角点平均色 + AO 烘顶点色 + 地面/水面共用顶点）仍需自研 chunk mesh；内置 `TilemapChunk` 更适合 L1 装饰、L3.5 叠加层或作为 A/B 对照。
+- **`bevy_ecs_tilemap` 0.18.1 / 0.20.0**：每格一个 ECS 实体、按 chunk 合网格、默认 `CHUNK_SIZE_2D = 64×64`（`web_refs/ext-rendering/pages/ecs_tilemap_src/src_map.rs:17`），`TilemapRenderSettings { render_chunk_size, y_sort }` 注释明确「chunk 越大越适合少变更的图，越小越适合频繁变更的图」（`src_map.rs:24-36`）；逐 chunk 视锥剔除（`src_lib.rs:137-138`）；0.20 版着色器已迁 WESL 并使用 `texture_2d_array`。若采用它，蓝图 32×32 分块预算需改成 64×64 或显式配置 `render_chunk_size`。
+- **蓝图自研分块网格**（10 §2）：33×33 顶点/块（1089 顶点）、顶点色 = 四邻格基色平均、`ground`/`water` 共享顶点缓冲、每帧重建预算 2 ms 且单块 ≤ 0.25 ms、最多 8 块。这套设计与 Bevy 的 `Mesh2d` + 自定义 `Material2d`（或 `Mesh2d` + `ColorMaterial` 顶点色）完全兼容，且能实现「水面只重建子索引」；**建议保留为 L0 主方案**，在原型 B2/B3 中实测单块重建耗时是否真的 ≤ 0.25 ms（33×33 顶点 + 2048 索引的 CPU 生成 + 上传，预计远低于 0.25 ms，风险低【推断】）。
+- **同类项目证据**：Mindustry 用 30×30 分块渲染缓存（`ChunkMesh` 地块 + `SpriteCache` 静态建筑），地形/建筑变更走单一入口 + `TilePreChange/TileChange` 双事件驱动缓存失效（`reports/12-mindustry/SUMMARY.md:20,23,69`）【D】；Gaia Maker（Bevy 0.15）用「脏标记 + 只重建屏幕可见瓦片范围」的全量重建，默认 7/15/30 FPS 刷新，3×3 角块拼贴 + 群系 z 叠层 + 图集单色化叠加层（`reports/02-gaia-maker/SUMMARY.md:25,37`、`REPORT.md:725-730,774`）【D】——说明在 8k 格规模下「全量重建可见区」在 Bevy 里都扛得住，蓝图的「增量脏块」是更稳的升级。
+
+### 3.3 自定义渲染管线（Bevy 内）
+
+- **`Material2d`**：0.18/0.20 均支持（`ColorMaterial`、自定义 `Material2d` + WGSL/WESL）；**`ExtendedMaterial2d`** 与 **`SpriteMaterial`/`MaterialExtension2d`** 是 0.20 新增（`pages/bevy-0-20.txt:337-376`）。
+- **手工管线**：官方 `examples/2d/mesh2d_manual.rs`（0.18.1 存在）展示「mid level render apis + 自定义 pipeline」：自定顶点缓冲（加顶点色）、`Transparent2d`、`AddRenderCommand`、`DrawFunctions`、`ViewSortedRenderPhases`、`SpecializedRenderPipeline`、`PipelineCache`（文件头注释 `examples/2d/mesh2d_manual.rs:1-6`）。若自研实例批次，这就是模板；但要注意 0.19 起 RenderGraph 节点改为 `Core2d` 调度系统（§1.1）。
+- **全屏后处理**：`examples/2d/bloom_2d.rs:23-33` 给出 2D Bloom 的最小写法：相机加 `Tonemapping::TonyMcMapface`（注释推荐用会去饱和到白的 tonemapper）+ `Bloom::default()` + `DebandDither::Enabled`，并让高亮物体颜色分量 > 1.0（HDR）。0.19 起后处理新增 `Vignette` 与 `LensDistortion`（`pages/bevy-0-19.txt:595-633`）；0.20 新增 2D 的 `ExtendedMaterial2d` 可做全屏材质。
+- **九宫格/切片**：`SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(..), center_scale_mode: SliceScaleMode::Stretch | Tile { stretch_value }, sides_scale_mode })`（`examples/2d/sprite_slice.rs:40-78`）——UI 面板的「九宫格贴图 + 噪点纹理 + 两层边框」（11 §6.1）可直接用 `ImageNode` 的 `image_mode` 或 `SpriteImageMode::Sliced` 实现，不必手写九宫格布局。
+- **CRT/像素化后期**：社区有 `bevy_retro_shaders` 0.3.0（2026-12-04，151 下载）、`crtsim-bevy` 1.8.4、`bevy-realistic-crt` 0.1.0 等，均为小体量新项目；蓝图并未把 CRT 列为需求（10 §8 只要求「暖色光、材质层次、清晰轮廓」），**建议不引入，需要时自写 60 行全屏 WGSL**。
+
+### 3.4 wgpu 直接渲染（备选对照路线）
+
+- 版本：`wgpu` 最新 **31.0.1（2026-12-05，MIT/Apache，6,405 万下载）**；Bevy 0.18.1 的 `bevy_render` 依赖 `wgpu ^27`（naga 27），Bevy 0.20.1 依赖 `wgpu ^30`（`bevy_hanabi 0.20` 亦声明 `wgpu ^30`）【B】。若自研 wgpu 2D 渲染器，直接依赖 wgpu 31 与 winit 0.30.13（2026-12-08）即可，不必跟 Bevy 的 wgpu 版本绑定。
+- **批量四边形的最小设计**（对照蓝图 10 §3.2 的 `Instance`）：每实例 `pos: [f32;2]`（8 B）+ `uv: [f32;4]`（16 B）+ `tint: [f32;4]`（16 B）+ `flip: u32` + `key: u32`（8 B）= **48 B/实例**；20,000 实例 = 960 KB/帧；索引缓冲只需 6 个 `u32`（`[0,1,2, 2,3,0]`）配合 `draw_indexed(0..6, 0, first..last)` 与实例步进（与 Bevy 内置做法同构，`bevy-0.18.1:crates/bevy_sprite_render/src/render/mod.rs:824-829,922`）。顶点着色器用 `vertex_index & 3` 生成四角（`sprite.wesl` 注释所述：`10 11 / 00 01`，`render/mod.rs` 索引注释）。比 Bevy 内置 80 B/实例省 40% 带宽【C】。
+- **硬件/API 上限（wgpu 默认 limits，docs.rs `wgpu_types::Limits`，2026-12-17 抓取）**：`max_texture_dimension_2d = 8192`、`max_bind_groups = 4`、`max_bind_groups_plus_vertex_buffers = 24`、`max_vertex_buffers = 8`、`max_vertex_attributes = 16`、`max_uniform_buffer_binding_size = 64 KiB`、`max_storage_buffer_binding_size = 128 MiB`、`max_buffer_size = 256 MiB`、`max_storage_buffers_per_shader_stage = 8`、`max_sampled_textures_per_shader_stage = 16`；**`downlevel_defaults` 把 2D 纹理上限降到 2048、UBO 降到 16 KiB**；`downlevel_webgl2_defaults` 更低【A：`pages/wgpu_limits.txt:404-470,480+`】。→ 4 张 2048² 图集（每张 RGBA8 = 16 MiB）共 64 MiB，在默认 limits 内；4096² 单张即 64 MiB（`4096×4096×4 B`）【C】，high 档若 4 张全上 4096² 就是 256 MiB，与 10 §9.2 的「纹理内存总预算 128 MiB」冲突（见 RD-17）。
+- **对照项目**：Veloren 用 Rust + wgpu + winit 自研 `voxygen` 渲染器（`reports/16-veloren/SUMMARY.md:4`）【D】，证明 wgpu 直写 3D/2D 可行，但代价是 UI、文本、拾取、输入全部自写——这正是蓝图把 wgpu 直写列为「M14 之后可选优化」的原因。Powder Toy 则给出另一个极端：612×384 像素网格、纯软件光栅、无 GPU 计算，渲染线程基于只读 `RenderableSimulation` 副本出帧（`reports/20-powder-toy/SUMMARY.md:4,14`）【D】——说明「模拟—渲染只读副本」的边界设计比 GPU 技术选型更根本。
+- **结论**：**首选 Bevy 内置 `Sprite`（0.20 可加 `SpriteMaterial`）**；仅当原型 B4/B5 证明 20k 可见精灵在内置路径下达不到帧预算，或需要「每实例排序键 + 自定义打包」时，再在 `wb_render` 内写一个 wgpu 实例批次（约 400–600 行）并保持与 Bevy 渲染器共存（用 `RenderCommand`/自定义阶段项，而不是另起窗口）。
+
+### 3.5 性能数字与上限速查表
+
+| 项 | 数值 | 性质 | 来源 |
+|---|---|---|---|
+| Bevy `SpriteInstance` 大小 | 80 B/实例（3×vec4 + color + uv_offset_scale） | A | `bevy-0.18.1:.../render/mod.rs:188,414` |
+| 自研紧凑实例 | 48 B/实例（pos8+uv16+tint16+flip/key8） | C | 按 10 §3.2 字段计算 |
+| 20k 精灵实例上传量 | 1.6 MB/帧（内置）/ 0.96 MB/帧（紧凑） | C | 上两行相乘 |
+| 索引缓冲 | 6 个 u32 共享（每批 `draw_indexed(0..6, 0, range)`） | A | `render/mod.rs:824-829,922` |
+| 透明排序 | 0.18 `radsort` 基数排序；0.20 `sort_by_key`（稳定） | A | `core_2d/mod.rs:417-420` / `bevy-main:.../core_2d/mod.rs:369-370` |
+| 排序键 | `Transform.translation.z`（f32） | A | `render/mod.rs:542` |
+| wgpu 默认 limits | 2D 纹理 8192；UBO 64 KiB；SSBO 128 MiB；顶点属性 16；顶点缓冲 8 | A | `pages/wgpu_limits.txt:404-470` |
+| wgpu downlevel limits | 2D 纹理 2048；UBO 16 KiB | A | `pages/wgpu_limits.txt:480+` |
+| `bevy_light_2d` 上限 | 点光 82、聚光 64、遮挡体 128、raymarch 48 步、light map `Rgba16Float` | A | `bevy_light_2d/src/render/light_map/light_map.wesl:16-17`、`sdf.wesl:11`、`pipeline.rs:106` |
+| 图集内存 | 2048² RGBA8 = 16 MiB；4096² = 64 MiB | C | 像素数×4 B |
+| 字体图集 | 每个（字体句柄, 缩放后字号）组合各一张 | A | `bevy-0.18.1:crates/bevy_text/src/text.rs:262-268` |
+| 20k 精灵 ×1 覆盖像素 | 7.68M px ≈ 3.7× 1080p（16×24 px） | C | 20,000×384 |
+| 同类项目瓦片缓存 | Mindustry 30×30 chunk；bevy_ecs_tilemap 默认 64×64 chunk；Gaia Maker 8,192 格可见区全量重建 @7/15/30 FPS | D | `reports/12-mindustry/SUMMARY.md:23,69`；`pages/ecs_tilemap_src/src_map.rs:17`；`reports/02-gaia-maker/REPORT.md:725-730` |
+
 <!-- APPEND-POINT -->

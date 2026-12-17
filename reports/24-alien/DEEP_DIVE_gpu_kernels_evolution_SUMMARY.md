@@ -19,4 +19,4 @@ ALIEN 是“全 GPU 个体生态模拟器”（C++23 + CUDA/HIP + Vulkan 1.3）�
 9. **调度特征**：CUDA Graph 以 `{timestep%3, %6, hasLayers, rigidity, numBlocks}` 为键缓存，debug 模式逐 kernel 同步；每 tick 至少 3 次同步、无异步拷贝；RNG 表 128MiB+4MiB 且全局原子索引，结果不可复现。
 10. **互操作链路**：Vulkan 外部内存导出 + CUDA 导入，`allocationId` 握手，0xA5 自检失败即回退主机路径；提取含 4 趟轮廓平滑与显示值平滑、`tempValue1` 暂存索引；README 的“百万粒子/500 TPS”为自述，无官方基准表。
 
-> 避坑清单（17 项，含 `return/continue` bug、预览容量少一项、`processMemory` 预留过大、同步墙等）见正文 §8；可迁移设计原则 15 条见 §7。
+> 避坑清单（18 项，含 `return/continue` bug、预览容量少一项、`processMemory` 预留过大、同步墙等）见正文 §8；可迁移设计原则 15 条见 §7。
