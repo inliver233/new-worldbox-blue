@@ -13,6 +13,7 @@
 - **避免 demo 拼接**：每个合并必须说明对整体可玩闭环的贡献；不以 demo/原型/模块数量充当进度。
 - **playtest / FHE 检查**：每 3–5 轮或每波次做一次 playtest/FHE（First Hour Experience：第一分钟/第一场意外/第一年到数代）检查，按结果调整下一轮 P0/P1 优先级。
 - **允许联网调研**：可派子进程联网搜索/学习游戏开发方法论（敏捷/MVP/垂直切片/里程碑/风险驱动等），用调研得到的思想指导主进程开发规划（结论回写本队列 / GAME_DEV_REQUIREMENTS / SHARED_CONTEXT）。
+- **执行协议**：`synthesis/ops/AGILE_PLAY_PROTOCOL.md`（PWP v1.1，2026-12-18；依据 `ext-research-agile-mvp-playable.md`）：wave 节拍/时间盒、Walking Skeleton 优先（G1/G2/G3）、P0–P3 分级与预提交砍单顺序（10 刀 + 永不砍 5 条）、P2 默认入 backlog 不阻塞合并、质量红线、每 wave 冷启动试玩 10 问、决策闸、角色一页表、复盘模板；调研回填见 `MVP_SCOPE_TRIAGE.md` §8。
 
 
 ## D42 冻结与优先级（D43 主进程裁决，2026-12-18；采纳 `synthesis/blueprint/MVP_SCOPE_TRIAGE.md`）
