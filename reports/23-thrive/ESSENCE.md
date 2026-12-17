@@ -5,7 +5,7 @@
 ---
 
 ### E01 固定步长逻辑 + 可变步长表现的“双时钟”
-- **机制锚点**：`src/general/base_stage/WorldSimulation.cs:71`（`minimumTimeBetweenLogicUpdates = 1/60`）、`183-233`（累积循环）、`340-356`（`ProcessFrameLogic`）；`Constants.cs:20`（`SIMULATION_MAX_DELTA_TIME = 0.2f`）；`doc/architecture.md:108-120`。
+- **机制锚点**：`src/general/base_stage/WorldSimulation.cs:36`（`minimumTimeBetweenLogicUpdates = 1/60.0f`）、`183-214`（`ProcessLogic` 累积与截断）、`340-356`（`ProcessFrameLogic`）；`Constants.cs:20`（`SIMULATION_MAX_DELTA_TIME = 0.2f`）；`doc/architecture.md:108-120`。
 - **设计洞察**：模拟的因果关系只由固定步长的逻辑 tick 推进；渲染帧只做颜色/着色器这类无状态表现。低帧率被截断并优雅变慢（而非让物理/生态积分爆炸）。
 - **可迁移模式/伪代码**：
   ```

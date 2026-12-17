@@ -69,4 +69,4 @@
 - `Assets/StreamingAssets/LUA/Furniture.lua:46-111,160-238` — 气闸门与 stockpile Lua
 
 ## 置信度与推荐精读指数
-- 置信度：高（核心模型/时间/房间/大气/温度/电力/工坊/任务/寻路/状态机/Mod/存档的 40+ 核心文件均全文精读并核对行号） | 精读指数：★★★☆ | 原文报告：`reports/11-porcupine-fork/REPORT.md`（约 2.18 万中文字）
+- 置信度：高（核心模型/时间/房间/大气/温度/电力/工坊/任务/寻路/状态机/Mod/存档的 40+ 核心文件均全文精读并核对行号） | 精读指数：★★★☆ | 原文报告：`reports/11-porcupine-fork/REPORT.md`（约 2.19 万中文字）；配套 `ESSENCE.md`（14 条精华）、`APPENDIX.md`、`READING_LOG.md`、`notes/`（4 篇 Agent Note，verify=ok）

@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T09:34:22.723Z",
+  "updated_at": "2026-12-17T09:42:21.755Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -1288,7 +1288,7 @@
       "language_hint": "C#/Unity",
       "focus": "社区接手维护分叉。重点：与 TeamPorcupine 原版相比新增/改进了哪些系统（diff 视角），继承到的有效设计；篇幅可较短但需给出 fork 差异清单。",
       "local_path": "repos/11-porcupine-fork",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -1380,12 +1380,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a55e3a73b9b9855a8",
         "report": "reports/11-porcupine-fork/REPORT.md",
         "summary": "reports/11-porcupine-fork/SUMMARY.md",
         "started_at": "2026-12-17T09:06:29.680Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:42:21.754Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",

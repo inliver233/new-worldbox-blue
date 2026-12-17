@@ -616,6 +616,160 @@ rim-rs 的“抢占”有三种来源，机制各不相同：
 - **`Map` 的 revision 字段**（`map.rs:361-364, 380, 400`）：`structure_revision`（蓝图/框/建筑增删）、`terrain_revision`（挖矿/铺地板）、`plant_revision`（植物与生长区变化）、`roof_revision`（屋顶与 build_roof 区域）；前端 `graphics.rs:507-516` 用 `Local<Option<u64>>` 记住上次 `terrain_revision` 决定是否重建地形 mesh，`designate.rs:203-209` 用 `StructureRevision`/`OverlayRevision` Resource 只在 revision 变化时同步结构/区域 overlay；`Sim.light_key: Option<u64>`（`sim.rs:222`）以 `structure_revision` 为 key 缓存灯光网格（`sim/lighting.rs:88-114`）。
 - **`spawn_pawn`**（`sim.rs:487-598`）：校验 `race_of(kind)` 可生成且 `is_pawn()`；`path_grid.walkable(at)`；`claimed_cells(None)` 不含 `at`（O(pawn) 线性）；读 `think_tree_main`、`is_colonist = kind_def.default_faction == Some("PlayerColony")`、`MoveSpeed` stat（缺省 `FALLBACK_MOVE_SPEED=4.6`）、`Needs::for_race(...)`（含 `rng.range_f32` 抽初始 rest/joy 等级——**生成顺序影响随机流**）、`EatingSpeed`、`CarryingCapacity`（缺省 75.0）、`WorkSettings::initialize`（仅殖民者）；`id_number = id.0 as i32`（注释承认原游戏是全局计数器）；动物 `update_rate = 15`（`sim.rs:594-596`）。`Pawn` 字段共 70+ 个（`pawn.rs:44-176`），是典型的 AoS 大结构体。
 
+---
+
+## 3. Bevy ECS 组织深挖（`crates/rimworld_app`）
+
+### 3.1 总体定位：Bevy 只是“壳”，模拟核心不在 ECS 里
+
+`docs/architecture.md` 与 `crates/rimworld_sim/src/lib.rs:1-5` 都明确：`rimworld_sim` 编译期不依赖 Bevy（`crates/rimworld_sim/Cargo.toml` 依赖仅 `rimworld_defs` + serde/thiserror），“Only `rimworld_app` knows about Bevy”。因此 **ECS 在 rim-rs 里的角色**不是“把世界拆成实体/组件/系统”，而是：
+
+1. **把 `Sim` 整个塞进一个 `Resource`**：`#[derive(Resource)] pub struct SimState(pub Sim);`（`main.rs:23-24`），所有系统用 `Res<SimState>` 只读或 `ResMut<SimState>` 调白名单方法；
+2. **用 `FixedUpdate` + `Time::<Fixed>::from_hz(60)` 驱动 `Sim::tick()`**（`main.rs:116, 152, 235-242`），帧率与模拟速率解耦；`SimSpeed { paused: bool, ticks_per_step: u32 }`（`main.rs:158-171`）支持暂停与 1×/3×/6×/15×（按键 1–4，`speed_controls` `main.rs:173-188`，注释说对应原游戏的 pause/1x/3x/6x/15x developer speed）；
+3. **渲染实体与模拟实体之间是“影子视图”**：模拟层真理是 `Pawn.position: Cell` 与 `Step{cost_left, cost_total}`；显示层用 `PawnView(PawnId)` 组件把 Bevy `Transform` 挂到模拟实体上，每帧读 `pawn.visual_position()` 插值（`view.rs:141-148`、`pawn.rs:185-197`），**从不回写**；
+4. **UI 是“自绘的立即模式层”**：`UiFrame`（Resource，`Vec<(u16, Draw)>`）收集本帧的矩形/图片/文字绘制命令，widget 系统每帧重新布局、压入命令并取走点击；`render_frame` 把命令映射到**对象池**的 Bevy UI 节点（`PoolBox`/`PoolText`）上，用 `set_if_neq` 最小化变更（`ui/mod.rs:98-100, 795-800, 896-960`）。不是 Bevy UI 树/`bevy_ui` 布局体系（仅用 `Node`/`Text`/`ImageNode` 作为渲染载体）。
+
+### 3.2 启动顺序与插件清单（`main.rs:106-154`）
+
+```text
+main():
+  boot::Args::parse(argv) → boot::boot(&args)   # 无窗口: 解析安装→load Defs→GameDefs→mapgen→Sim::with_seed→spawn 殖民者/动物/食物/武器/存储区→纹理库
+  --play <file> → script::parse → Vec<Cmd>
+  App::new()
+    .add_plugins(DefaultPlugins.set(WindowPlugin{ title:"rim-rs", resolution:(1400,900) }))
+    .insert_resource(ClearColor)
+    .insert_resource(Time::<Fixed>::from_hz(TICKS_PER_SECOND=60))
+    .insert_resource(GameTextures(boot.textures))     # 可选: 运行时解码自用户安装的 Unity 纹理库
+    .insert_resource(ViewTexture(args.view_texture))
+    .insert_resource(InitialZoom(args.zoom)) / InitialFocus(args.focus)
+    .insert_resource(SimState(boot.sim))
+    .insert_resource(GameInfo{summary})
+    .insert_resource(ui::Lang(KeyedStrings::load(Data/Core/Languages/English/Keyed)))
+    .insert_resource(Selection(默认选中第一个殖民者, 除非 click_test/box_test/play))
+    .insert_resource(AutoTest{...})
+    .add_plugins((ViewPlugin, GraphicsPlugin, CameraPlugin, InteractPlugin, DesignatePlugin, UiPlugin, AutoTestPlugin, ScriptPlugin))
+    .insert_resource(PlayScript{cmds: play})
+    .insert_resource(SimSpeed{paused:false, ticks_per_step: args.speed.max(1)})
+    .add_systems(Update, (speed_controls, quick_save_load))
+    .add_systems(FixedUpdate, tick_sim)
+    .run()
+```
+
+插件职责表：
+
+| 插件 | 文件 | 注册的系统（Schedule + SystemSet） | 主要 Resource / Component |
+|---|---|---|---|
+| `ViewPlugin` | `view.rs:46-53` | `Startup: spawn_map`（把地形/建筑渲成一张 `Image` Sprite，颜色来自 `TerrainDef.color` 或调试色表）；`Update: (sync_pawns, update_rates_from_camera)` | Component `PawnView(PawnId)`；无自有 Resource |
+| `GraphicsPlugin` | `graphics.rs:129-146` | `Startup: (spawn_pawn_sprites, spawn_view_texture)`；`Update: (spawn_textured_terrain, spawn_rock, sync_pawn_views, update_pawn_sprites, sync_item_sprites)`（**无显式顺序**，彼此不写同一状态，只写各自实体/资源） | `GameTextures`, `ViewTexture`, `PawnGraphics`, `PlaceholderPawn`, `ItemSprites`, `AnimalGraphics`；Component `BodySprite/HeadSprite/AnimalBody/ItemView/CarriedView/TerrainMesh` |
+| `CameraPlugin` | `camera.rs:85-101` | `Startup: spawn_camera`；`Update: (mouse_input, keyboard_input, apply_camera_intent).chain().in_set(CameraInputSet)` | `CameraIntent`, `PointerClicks`, `ScriptCursor`, `DragState`, `InitialZoom`, `InitialFocus`；SystemSet `CameraInputSet` |
+| `InteractPlugin` | `interact.rs:35-65` | `Startup: spawn_hud`；`configure_sets(Update, InteractSet.after(DesignatorSet).after(SelectSet))`；`Update: (update_hover, attack_order, combat_keys, work_toggle, draw_debug, update_hud, forward_status).chain().in_set(InteractSet)` | `Hover`, `StatusMessage`, `WorkCursor`, `HelpShown`；Component `HudText`；SystemSet `InteractSet` |
+| `DesignatePlugin` | `designate.rs:211-229` | `Startup: init_build_choice`；`Update: (legacy_keys, sync_zone_overlay, sync_structures, sync_plants).chain().after(UiSet::End).before(DesignatorSet)` | `StructureRevision`, `OverlayRevision`, `FloorChoice`, `PlantRevision`, `BuildChoice`, `FilterPreset`, `ThingTextures`；Component `StructureSprite` |
+| `UiPlugin` | `ui/mod.rs:662-712` | `configure_sets(Update, (UiSet::Begin, UiSet::Widgets, UiSet::End).chain().after(CameraInputSet))`；`Startup: (load_font, spawn_pool)`；`Update: begin_frame.in_set(Begin)`；11 个 widget 系统 `.chain().in_set(Widgets)`；`(end_frame, render_frame).chain().in_set(End)`；`architect::low_priority_map_clicks.after(DesignatorSet).before(SelectSet)`；并调用 `select::build(app)`、`designator::build(app)` 注册 `SelectSet`/`DesignatorSet` | `UiFrame`, `UiInput`, `UiHits`, `UiFont`, `Messages`, `UiPool`, `Selection`, `DesignatorManager`, `FloatMenuState`, `ArchitectState`, `MainTabs`, `Clipboards`, `GizmoState`, `ColonistBarState`, `Lang`；Component `PoolBox`, `PoolText` |
+| `AutoTestPlugin` | `autotest.rs:36-48` | `Startup: issue_order`（`--order x,z` 直接 `sim.apply(Command::MoveTo)`）；`Update: inject_clicks.after(CameraInputSet).before(UiSet::Begin)`；`Update: capture`（`--screenshot`/`--capture-tick` 截图退出） | `AutoTest`（含 `clicks: Vec<(frame, Gesture)>`） |
+| `ScriptPlugin` | `script.rs:242-250` | `PreUpdate: apply_keys.after(bevy::input::InputSystems)`；`Update: run_script.in_set(CameraInputSet).after(mouse_input)` | `PlayScript { cmds, next, wait_frames, held, pending, sweep, ui_wait }` |
+| （根 `main.rs`） | `main.rs:151-152` | `Update: (speed_controls, quick_save_load)`（无顺序约束，与其它 Update 系统并行）；`FixedUpdate: tick_sim` | `SimSpeed`, `SimState`, `GameInfo` |
+
+**调度结构的关键事实**：
+
+- **没有 `Event`/`Message`/`States`/`Observer`**：在 `rimworld_app/src` 全量检索 `EventWriter|EventReader|MessageWriter|Observer|States|OnEnter|OnExit|State<` 零命中。Bevy 0.19 的 `Event` 体系完全未使用——系统间通信靠 **Resource + Component + 链式顺序（`.chain()`）**。`[归纳]` 对一个“单窗口单模拟”的原型这是最省心智的模型：状态流是“输入资源 → UI 框架资源 → 命令直达 `SimState` → 下一帧渲染读 `SimState`”。
+- **`Update` 的固定拓扑**（按源码 `configure_sets` 推导）：
+
+```text
+PreUpdate:  InputSystems → ScriptPlugin::apply_keys (造按键输入)
+
+Update:
+  CameraInputSet:  mouse_input → keyboard_input → run_script(after mouse_input) [同 set 内]
+                   → apply_camera_intent            (三者 chain)
+  AutoTest::inject_clicks (after CameraInputSet, before UiSet::Begin)
+  UiSet::Begin:    begin_frame                     (清 UiFrame, 从 PointerClicks 抄 UiInput, 轮换 UiHits)
+  UiSet::Widgets:  messages_ui → float_menu_ui → main_buttons_ui → architect_ui → work_tab_ui
+                   → schedule_tab_ui → gizmos_ui → inspect_ui → colonist_bar_ui
+                   → designator_mouse_ui → map_float_menu      (11 个 .chain()，顺序=由顶层到地图)
+  UiSet::End:      end_frame → render_frame        (把落在 UI 上的点击从 PointerClicks 抹掉; 按 layer 排序 → 对象池)
+  DesignatePlugin: legacy_keys → sync_zone_overlay → sync_structures → sync_plants  (after UiSet::End, before DesignatorSet)
+  DesignatorSet:   designator_input → designator_preview   (after UiSet::End)
+  architect::low_priority_map_clicks (after DesignatorSet, before SelectSet)
+  SelectSet:       map_selection → draw_designations → draw_brackets → render_world   (after UiSet::End & after DesignatorSet)
+  InteractSet:     update_hover → attack_order → combat_keys → work_toggle → draw_debug → update_hud → forward_status   (after DesignatorSet & SelectSet)
+  （无约束）: speed_controls, quick_save_load, 以及 ViewPlugin/GraphicsPlugin 的 Update 系统（读 SimState，靠自动并行/顺序不确定但只读）
+```
+
+这个拓扑的直接目的：**输入优先级层层递减**——UI 模态（浮菜单/窗口/页签）优先吃掉点击（`UiInput::take_click` 设 `click_taken`，`end_frame` 再抹掉）；设计器（Architect 放置预览、设计工具）其次；地图选择再次；最后是悬浮提示/快捷键/HUD。原游戏里 IMGUI 的 `Event.current.Use()` 语义在这里被替换为“**显式 SystemSet 顺序 + 点击被取走标志**”：`UiInput::take_click/take_right_click` 一帧只能成功一次（`ui/mod.rs:157-168`），`end_frame` 里若 `input.click_taken || clicks.primary.is_some_and(on_ui)` 则 `clicks.primary = None`（`ui/mod.rs:751-764`），于是排在其后的地图系统看到的就是 `None`。
+
+- **`FixedUpdate` 与 `Update` 的关系**：Bevy 的 `FixedUpdate` 在每帧按 `Time::<Fixed>` 累加器运行 0 次或多次；`tick_sim` 每次执行 `speed.ticks_per_step` 次 `sim.0.tick()`。这意味着“1 倍速 = 每 1/60 秒 1 tick = 每秒 60 tick”（`TICKS_PER_SECOND=60`）；`3×` 每固定步 3 tick、`6×` 6 tick、`15×` 15 tick。**渲染帧率与模拟速率完全解耦**；`SimSpeed.paused` 只跳过 `tick()` 而 UI/相机仍运行。`quick_save_load` 在 `Update` 里 Ctrl+F5 调 `sim.0.save()` 写 `saves/quicksave.json`、Ctrl+F9 调 `Sim::load(sim.0.defs.clone(), &data)` 替换 `SimState` 并清空 `Selection`/`DesignatorManager`/`MainTabs`/`FloatMenuState`（`main.rs:196-233`）。
+
+### 3.3 Resource / Component / 通信模式清单
+
+**Resource（约 40+ 个）按角色分类**：
+
+| 角色 | Resource | 定义位置 | 说明 |
+|---|---|---|---|
+| 模拟本体 | `SimState(Sim)` | `main.rs:23-24` | 唯一可变模拟状态入口 |
+| 时间/速度 | `SimSpeed`、`Time::<Fixed>`（Bevy 内置） | `main.rs:116, 158-171` | 暂停与倍速 |
+| 启动配置 | `GameInfo`、`InitialZoom`、`InitialFocus`、`GameTextures`、`ViewTexture`、`Lang` | `main.rs:28-29, 105-123`、`camera.rs:104-109`、`graphics.rs:55-72`、`ui/mod.rs:211` | 只读元数据/资产 |
+| 输入意图 | `CameraIntent`、`PointerClicks`、`ScriptCursor`、`DragState`、`AutoTest`、`PlayScript` | `camera.rs:37-80`、`autotest.rs:16-34`、`script.rs:80-95` | 设备无关输入（见 §3.4） |
+| UI 框架 | `UiFrame`、`UiInput`、`UiHits`、`UiFont`、`Messages`、`UiPool` | `ui/mod.rs:98-240, 791-795` | 立即模式，每帧重建 |
+| UI 状态（跨帧持久） | `Selection`、`DesignatorManager`、`FloatMenuState`、`ArchitectState`、`MainTabs`、`Clipboards`、`GizmoState`、`ColonistBarState`、`BuildChoice`、`FilterPreset`、`FloorChoice`、`WorkCursor`、`HelpShown`、`Hover`、`StatusMessage` | `ui/select.rs`、`ui/designator.rs:411`、`ui/float_menu.rs:135`、`ui/architect.rs:60`、`ui/tabs.rs:49-80`、`ui/gizmo.rs:107`、`ui/colonist_bar.rs:29`、`designate.rs:37-110`、`interact.rs:19-26, 166-170` | 界面层“模型” |
+| 渲染缓存/增量键 | `StructureRevision`、`OverlayRevision`、`PlantRevision`、`ThingTextures`、`ItemSprites`、`AnimalGraphics`、`PawnGraphics`、`PlaceholderPawn`、`ViewTexture` | `designate.rs:200-209`、`thing_graphics.rs:26`、`graphics.rs:78-90, 190` | 按 `Map.*_revision` 判断是否重建 |
+| 编辑器绘制 | `WorldFrame`、`WorldPool` | `ui/select.rs:392, 490-493` | 盒子选择框/预约括号的自绘 |
+
+**Component（约 10 类）**：`PawnView(PawnId)`（`view.rs:43-44`）、`ItemView`、`CarriedView`（`graphics.rs:183-186`）、`BodySprite`、`HeadSprite`、`AnimalBody`、`TerrainMesh`（`graphics.rs:491`）、`HudText`（`interact.rs:28-29`）、`StructureSprite`（`designate.rs:196-197`）、`PoolBox`/`PoolText`（`ui/mod.rs:797-800`）、`WorldPoolSprite`（`ui/select.rs:492-493`）。**没有任何“玩法组件”**（没有 Health/Job/Position 组件）——ECS 实体只是“渲染/交互影子”。
+
+**系统间通信的四种手段**（全量归纳）：
+
+1. **直接调 `Sim` 方法写状态**：UI/命令系统拿 `ResMut<SimState>` 调 `sim.apply(Command)`、`sim.order_melee_attack(...)`、`sim.take_work_order(...)`、`sim.set_work_type_priority(...)`、`sim.place_blueprint(...)`、`sim.set_time_assignment(...)`、`sim.zone_add(...)`、`sim.toggle_switch(...)`、`sim.set_drafted(...)` 等；`Sim` 暴露的命令式 API 有几十个（`sim.rs` 中 `pub fn` 约 60 个 + `sim/*.rs` 里更多），但**全部是“验证 + 计划 + 改状态”，不直接读 UI**。
+2. **Resource 作为“一帧的输入/输出”**：`CameraIntent`/`PointerClicks` 由输入系统写 → 相机/UI/设计器/选择读；`UiFrame` 由 widget 写 → `render_frame` 读并清空（`frame.items.clear()` 在 `begin_frame`）；`Hover`/`StatusMessage`/`Messages` 由交互/UI 写 → HUD/消息条读。
+3. **Bevy `Query`/`Commands` 操作渲染实体**：`sync_pawn_views` 比对 `PawnView` 集合与 `sim.pawns()` 增删实体（`graphics.rs:806-820`）；`render_frame` 用 `BoxQuery`/`TextQuery` 复用池中实体；`sync_item_sprites` 用 `HashMap<ItemId,(Entity,String)>` 跟踪。
+4. **一次性事件语义用“标志/命令”而非 Event**：例如 `MenuAction`（`float_menu.rs:157-215` `perform`）把浮菜单点击翻译成 `sim.apply(...)` 等调用；`DesignatorManager.selected` 决定下一帧 `designator_input` 是否工作。
+
+### 3.4 设备无关输入意图（`camera.rs`）
+
+`CameraIntent { pan_screen: Vec2, zoom: f32, zoom_anchor: Option<Vec2> }`（`camera.rs:37-46`）与 `PointerClicks { primary, secondary, primary_drag, primary_drag_end, primary_held }`（`camera.rs:49-60`）：生产者只有 `mouse_input` 与 `keyboard_input`（`camera.rs:144-230`），消费者是 `apply_camera_intent`（`camera.rs:232-266`）：
+
+- 中键拖拽 → `pan_screen += cur - last`；WASD/方向键 → `pan_screen += (-dir.x, dir.y) * 700 * delta_secs`（`KEY_PAN_SPEED=700.0`）；
+- 滚轮 → `intent.zoom = 0.85f32.powf(lines)`，`zoom_anchor = cursor`；`apply_camera_intent` 计算 anchor 下的世界点并在新 scale 下保持不动（`camera.rs:250-259`）；`clamp_scale` 夹在 `SIZE_RANGE_MIN=11.0`–`SIZE_RANGE_MAX=60.0` 的 orthographic 区间（`rimworld_sim/src/camera.rs:13-14`、`camera.rs:22-33`）；相机位置限制在地图边界外扩 `CELL_SIZE*10` 的矩形内（`camera.rs:261-265`）；
+- 左键：`DRAG_THRESHOLD=6.0` px 内松开为 click（`primary`），拖动超过阈值记为 `primary_dragging`（`primary_drag` 每帧更新，松开给 `primary_drag_end`）；右键 → `secondary`；
+- `mouse_input` 每帧开头 `*intent = default(); *clicks = default();`（`camera.rs:152-153`）清空——因此 `run_script` 必须在 `mouse_input` 之后运行（`script.rs:248-249` 的 `.after(mouse_input)`），而 `keyboard_input` 在 `chain()` 里排在 `mouse_input` 之后叠加 `pan_screen`。
+
+**可迁移性**：这是“输入设备 → 意图资源 → 单一应用器”的标准解耦。自研若用多种输入（触屏/手柄/回放脚本/AI 托管），只需新增生产者，`apply_camera_intent`、`designator_input`、`map_selection`、`float_menu` 都不用改。回放脚本 `ScriptPlugin` 本质上就是“第四个生产者”：`PreUpdate` 里 `apply_keys` 直接把 `PlayScript.pending` 键码按进 `ButtonInput<KeyCode>` 并记到 `held` 下帧释放（`script.rs:253-262`），`run_script` 在 `CameraInputSet` 里写 `PointerClicks`/`ScriptCursor`/`Selection`——**走的是与真人输入相同的下游系统**（`script.rs:1-11` 注释：“drives the app through the same inputs a player uses”）。
+
+**确定性注意点**：`view::update_rates_from_camera`（`view.rs:154-182`）每帧由相机缩放/视野计算每个 pawn 的 `update_rate` 并写回 `Sim`（`sim.0.set_update_rate(id, rate)`）。因此 **应用内（带渲染）的模拟结果依赖相机状态**：视野内 zoom Closest→update_rate 1、Close→2、Middle→3、Far→4、Furthest→5，视野外恒 15（`rimworld_sim/src/camera.rs:30-42, 84-90`；阈值 `root_size`：`<12 → Closest`、`<13.8 → Close`、`<42 → Middle`、`<57 → Far`、否则 `Furthest`）。测试里无人调用 `set_update_rate`，`default_update_rate = OFFSCREEN_UPDATE_RATE = 15`（`sim.rs:156, 277`；`camera.rs:16`），所以 headless 测试以 15 tick 间隔运行全部 pawn（`interval_part` 的 `tick_delta >= rate` 分支，`sim.rs:1360-1365`）。`[推断]` 这是“逐 tick 对拍测试”与“真实游戏运行”之间最大的行为差异来源之一：原游戏本身也是相机分频（`GenTicks.GetCameraUpdateRate`），所以对拍时测试也必须用和录制时相同的 update_rate——`sim.set_default_update_rate`/`debug_set_tick_delta` 等 debug 接口（`sim.rs:3375-3398`）就是为此而设。
+
+### 3.5 自绘 UI 与点击路由（`UiFrame`/`UiInput` 机制）
+
+- **数据**：`UiFrame { items: Vec<(u16, Draw)> }`，`Draw ∈ {Rect{r,color}, Image{r,image,color,uv,slice,flip_x,flip_y}, Text{r,text,size,color,align,wrap}}`（`ui/mod.rs:78-100`）；层号常量 `layer::{COLONIST_BAR:10, INSPECT:20, GIZMOS:30, MAIN_BUTTONS:40, ARCHITECT:50, MAIN_TAB:50, MOUSE_ATTACHMENT:60, MESSAGES:70, FLOAT_MENU:90, TOOLTIP:100}`（`ui/mod.rs:39-51`）。
+- **`begin_frame`**（`ui/mod.rs:730-749`）：把 `PointerClicks` 与 `ScriptCursor` 抄进 `UiInput`；`frame.items.clear()`；`hits.last = take(hits.current)`（上一帧注册的可命中名，本帧重新注册）。
+- **widget 系统**（11 个，按链式顺序）：`messages_ui`（左上消息 13s 淡出，最多 8 条，`UiPlugin` 链首；`Messages::add` 去重并截断到 8，`ui/mod.rs:225-240`）、`float_menu_ui`（浮菜单）、`main_buttons_ui`、`architect_ui`、`work_tab_ui`、`schedule_tab_ui`、`gizmos_ui`、`inspect_ui`、`colonist_bar_ui`、`designator_mouse_ui`、`map_float_menu`。每个 widget 系统通过 `Paint`（`SystemParam`，`ui/mod.rs:640-660`）拿 `Painter { layer, ... }` 调 `rect/outline/texture/image/image_flipped/text/label_*` 等方法（`ui/mod.rs:244-500+`）。**先画的系统在前**，但渲染按 `layer` 排序，故层号才是视觉次序；系统顺序主要用于**点击归属**：链上靠前的先调用 `ui_input.take_click()`/`take_right_click()`，拿到返回 `Some(pos)` 就处理并吃掉点击。
+- **`end_frame`**（`ui/mod.rs:751-764`）：凡是落在 `input.blockers`（widget 用 `block(r)` 注册的遮挡矩形）或已被 `click_taken` 的 `PointerClicks` 字段一律清 `None`（含 drag/drag_end），于是 `DesignatePlugin`→`DesignatorSet`→`SelectSet`→`InteractSet` 看到的地图点击只包含“真正落在空地图上”的点击。
+- **`render_frame`**（`ui/mod.rs:896-985+`）：`frame.items.sort_by_key(|(l,_)| *l)`，顺序遍历，每项按层算 `GlobalZIndex(z = idx+1000)`，从 `UiPool.boxes/texts` 复用一个实体（不够则 `commands.spawn(box_bundle())`）；`place(node, r)` 只在位置变化时写 `Node`；`BackgroundColor`/`ImageNode`/`Text` 等均用 `set_if_neq` 减少变更检测传播；未用到的池实体在结尾会被 `Visibility::Hidden`。`UiPool` 避免了每帧 spawn/despawn 大量 UI 节点——这是 Bevy 下实现“即时模式 UI”的务实做法。`[推断]` 代价是每个 widget 都要手写布局像素（`text_width` 是按字符估算：`0.52*size` 一类近似，见 `ui/mod.rs:578-595`），没有自动换行/约束布局。
+- **`UiHits`**：widget 每次绘制时 `hits.name("gizmo:Draft", rect)` 之类注册命名区域（如 `gizmo:`, `arch:`, `menu:`, `bar:`, `main:`, `rotate:` 前缀），脚本 `uiclick ID`/`uilog` 通过 `UiHits.find(prefix)` 在上一帧的矩形容器里查找并点击（`ui/mod.rs:184-203`；`script.rs:1-60` 文件头列出所有命令）。这使得**无人值守 UI 回放**成为可能。
+
+### 3.6 性能注意点（Bevy/ECS 与本仓库的折中）
+
+1. **每帧全量只读 `Sim`**：`sync_pawns`、`update_pawn_sprites`、`sync_item_sprites`、`render_frame` 每帧遍历全部 pawn/item/UI 命令。`[推断]` 在数百实体规模下无碍；上万物品时需要按 `Map` revision/变更集增量同步（现有 `sync_item_sprites` 已用 `HashMap<ItemId,(Entity,String)>` 做增量，但每帧仍全扫）。
+2. **`transform` 同步无 change detection 短路**：`sync_pawns` 每帧给每个 `Transform.translation` 赋值（`view.rs:141-148`），Bevy 的 `Mut<Transform>` 解引用即标脏——1000 pawn 时每帧都触发变更检测。改为“位置不同才写”的 `set_if_neq` 风格可省。
+3. **UI 对象池**：已用 `set_if_neq` 与池复用，这是本项目对 Bevy 性能最认真的一点。
+4. **`Local<Option<u64>>` 增量键**：`spawn_textured_terrain`（`graphics.rs:507-516`）用 `Local` 存上次 `terrain_revision`；`spawn_rock`（`graphics.rs:623-640`）用 `structure_revision`；`designate.rs` 用 Resource 存 `StructureRevision`/`OverlayRevision`/`PlantRevision`。`Local` 是 Bevy 的“每系统私有状态”，比全局 Resource 更不污染。
+5. **排序与并行**：`ViewPlugin`/`GraphicsPlugin` 的 Update 系统没有 `.chain()`/`.after()`，Bevy 会尝试并行（但它们都只读 `SimState`，访问 `ResMut<Assets<Image>>`/`Commands` 等会由调度器自动串行化，不会数据竞争）。`UiPlugin` 的 11 个 widget 系统是 `.chain()` 的，无法并行——但 UI 规模小。
+6. **`SimEnv::tick()` 与渲染的线程模型**：`Sim` 不是 `Sync` 共享给后台线程的；`FixedUpdate` 的 `tick_sim` 拿 `ResMut<SimState>`，与任何读 `SimState` 的 `Update` 系统不会并发（`ResMut` 访问冲突由 Bevy 调度器保证，FixedUpdate 与 Update 之间也不并发）。因此**没有任何模拟并行**；与 `docs/architecture.md` 所说“deterministic、headless”一致。
+
+### 3.7 可测试性与确定性：四层测试设施
+
+rim-rs 把“可测试”当作一等公民，共有 4 层设施（这是比其他 RimWorld 复刻项目更独特的地方）：
+
+1. **无引擎 headless 单测（`#[test]` 149 个在 `src/` 内）**：每个模块自带测试，用最小 XML 字符串（如 `TREES`、`DEFS`）`load_documents("core", ...)` 构造 `GameDefs`，再构造 `Sim`/`Map`/`PathGrid`/`Regions` 跑纯 Rust 逻辑。`think.rs:1250-1532` 4 个测试用自制树直接验证解释器；`work.rs`/`work_tests.rs` 用“probe giver”测 `try_issue_job`/`giver_lists` 的全部 fixture A–Q；`reservation.rs:350-448` 用 4 个测试复刻外部报告的 case A/E/Q；`rand.rs:231-403` 把原游戏记录的种子前若干输出硬编码断言（如 seed 0 首四个 `int()`：`467335754, 1393367368, 1973359712, -1058127798`，`rand.rs:242-258`；`value()` 的 f32 位模式 `0x3F1B_DAFA`，`rand.rs:261-273`）；`hash.rs:42-86` 断言 id=1046 的 150 tick 命中落在 `[119,269,419,569]`（原游戏观察值）——**这些是“行为规格”的可执行形式**。
+2. **`tests/real_*.rs`（83 个测试，12 个文件）**：需要用户安装 RimWorld（`real_defs()` 用 `rimworld_assets::resolve_install` + `load_packs` 加载真实 Defs；没有安装则 `eprintln!("skipping")` + `return` 静默跳过）。例：`real_think.rs` 用真实 `Humanlike` 树跑 `support_stats` 并打印覆盖率；`real_construct.rs` 端到端把蓝图变墙；`colony_loop.rs` 给殖民地建房间/农场并断言“自主吃饭、睡床、收割、种地”事件集；`real_health.rs`、`real_cooking.rs`、`real_lifecycle.rs` 等。
+3. **`tests/differential*.rs`（95 个测试，17 个文件）**：重放**原游戏录制 trace** 逐 tick 对比我们的模拟。trace 来自作者本地的诊断 mod（`local/research/traces/` 或 `FERROCOLONY_TRACES` 环境变量），不在仓库中，缺文件则跳过（`differential.rs:1-11`）。例：`differential.rs` 有移动/门/光/床/近战/植物生长/清洁/收割搬运/砍树等 10 多个 `#[test]`；`differential_farm_door.rs` 的测试名直接说明了覆盖：`sowing_and_harvesting_match_original_game_traces`、`walking_through_a_door_matches_the_original_game`、`sun_glow_matches_the_original_game`、`sleeping_in_a_bed_and_on_the_ground_match_the_original_game`、`melee_approach_and_swing_timing_match_the_original_game`、`plant_growth_matches_the_original_game`、`cleaning_matches_the_original_game`、`harvesting_then_hauling_to_a_stockpile_matches_the_original_game`、`cutting_designated_plants_matches_the_original_game`、`leafless_temperatures_match_the_original_game`、`chopping_designated_trees_matches_the_original_game`（`differential_farm_door.rs:209-982`）。trace 是 CSV-like 文本：`Row { tick, x, z, next_x, next_z, cost_left, cost_total, job, move_speed }`（`differential.rs:17-29`）。
+4. **应用层脚本回放（`--play`）与合成点击/截图（`autotest`）**：`script.rs` 的 `Cmd` 枚举覆盖 `Key/Hover/Click/RightClick/Drag/Focus/Select/Ui/UiHold/UiLog/LogMap/Tick/Frames/Shot/Log/Quit`（`script.rs:64-78`）；单元格可用 `%DefName`（最近可采自然岩）、`^DefName`（最近植物）、`@Name+dx,dz`（相对 pawn）、`#DefName`（最近物品）定位（`script.rs:44-58`）；`autotest` 注入合成 `Gesture::Click/Box` 在真实输入入口（`PointerClicks`）并 `Screenshot::save_to_disk`（`autotest.rs:16-34, 52-100`）。这让“输入→UI→设计器→命令→模拟→渲染”整条链可以无人值守演练。
+
+**确定性清单（从源码反推的约束）**：`[归纳]`
+- 模拟层所有随机性来自 `Sim.rng: Rand`（一个 `(seed, iterations)` 计数式生成器），无 `HashMap` 迭代序参与决策（`Region` 构建用 `HashMap<Span, usize>` 仅作去重索引，遍历按显式 `Vec` 顺序；`bills` 用 `BTreeMap`；`storage` 用 `Vec`；`defs` 表用 `Vec` 保序）；`[推断]` 唯一可能引入非确定的是 `HashMap` 的 `iter()` 被用于输出（我在精读的 `work.rs`/`think.rs`/`region.rs` 中未发现；`Region` 的 `link_index: HashMap<Span, usize>` 只做 `entry` 查找，`links: Vec` 保持插入序）。
+- 遍历顺序：pawn 按 `Vec<Pawn>` 的 spawn 顺序；`Map.items/structures/doors/plants/constructibles` 均按 spawn 顺序 `Vec`；region 按 `z→x` 根点、块内 BFS 顺序 `south→west→north→east`，link 按 `north→south→east→west` 扫（`region.rs:1-10, 163-172, 296-307`）；`defs` 表按加载顺序（`BTreeMap<String, DefTable>` 按类型名字典序 + 每表 `Vec` 加载序）。
+- 时间：`Sim.tick` 从 0 单调递增；哈希错峰用 `hash_offset(id_number)` 与 32 位 wrapping（`hash.rs:21-40`）；`abs_tick = start_day_of_year*60000 + tick + 6*2500`（`sim.rs:705-711`）。
+- 浮点：大量“宽精度中间量→存 f32”的显式写法（`(a as f64 + b as f64) as f32`，如 `mood.rs:368`、`bills.rs:207`、`needs.rs:335-340`、`rand.rs:129-130`），复刻 .NET 运行时 `float` 表达式在 x87/SSE 下的求值精度；`round_ties_even` 复刻 Unity `Mathf.RoundToInt`。
+- 但**应用内相机 LOD**（§3.4 末）让“带渲染运行”依赖相机；要完全确定，需固定 `update_rate`（测试即如此）。`docs/status.md:101` 也坦承“Random draws generally differ from the game's, so behaviour that depends on them matches in rules, not in exact outcomes”——即随机流在真实运行中因未建模系统（音效/特效/其它 thing）而偏离原游戏，但对拍测试在受控 fixture 下是逐位对齐的。
+
+
 
 
 

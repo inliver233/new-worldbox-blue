@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T09:39:53.842Z",
+  "updated_at": "2026-12-17T09:43:05.690Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -29,7 +29,7 @@
       "id": "16-veloren",
       "probe": "rtsim_worldsim_economy",
       "agent": "a29b4aa37aa060625",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "12-mindustry",
@@ -149,7 +149,7 @@
       "id": "28-cultivation-world-sim",
       "probe": "llm_worldsim_patterns",
       "agent": "a75ae3f2cedc4311f",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -179,6 +179,18 @@
       "id": "blueprint",
       "probe": "weather_disaster_powers_research",
       "agent": "ac7a3283d5737c81c",
+      "status": "dispatched"
+    },
+    {
+      "id": "ext-rendering",
+      "probe": "ext_rendering_animation",
+      "agent": "a60aa1d9851724b87",
+      "status": "dispatched"
+    },
+    {
+      "id": "ext-sim",
+      "probe": "ext_sim_foundations",
+      "agent": "a424c6357de50d2ae",
       "status": "dispatched"
     }
   ]

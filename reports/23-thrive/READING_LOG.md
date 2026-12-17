@@ -141,7 +141,7 @@
 | `doc/` 其余文档（`style_guide` 以外的 `working_with_*`、`input_system.md` 全文等） | 只读了核心 6 篇与 `input_system` 片段 | 报告结论需要的是架构/Auto-Evo/存档/测试/性能/样式六篇 |
 | `test/` 中其余测试文件 | 只读了 3 个代表文件与目录计数 | 测试策略结论以 `doc/testing.md` 与代表性测试为准 |
 | `simulation_parameters/` 其余表（`biomes.json`、`membranes.json`、`enzymes.json`、`meteors.json`、`difficulty_presets.json`、`early_stage/*.json` 等） | 只检索了 `bio_processes.json`、`compounds.json`、`organelles.json`、`auto-evo_parameters.json` 的关键条目；其余只确认加载路径 | 数据表细节与结论关系不大；`biomes.json`/`organelles.json` 体量大，逐条阅读无边际收益 |
-| `src/engine/input/` 内部实现 | 只读了 `InputManager`/`InputActionItem` 的说明与 `Settings` 字段 | 输入重绑定细节不影响生态模拟结论；相关判断来自 `doc/input_system.md` 片段与接口签名 |
+| `src/engine/input/` 内部实现 | 只读了 `InputManager` 的属性分发机制、`key_mapping/` 的绑定编辑类名与 `doc/input_system.md` 前半 | 输入重绑定细节不影响生态模拟结论；相关判断来自 `doc/input_system.md` 片段与接口签名 |
 | Git 历史 | 浅克隆仅 1 条提交，无历史可读 | 无法分析演进史；已在 REPORT §14 说明 |
 
 ---

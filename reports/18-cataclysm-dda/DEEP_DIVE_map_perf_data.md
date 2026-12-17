@@ -298,3 +298,209 @@ shift(sp):                                   # sp ∈ {-1,0,1}²，不能为 0
 - `map::free_cache_pool`：`static std::list<std::unique_ptr<level_cache>>`，`level_cache_free` 删除器把对象放回池子而不归还 OS（`map.h:2391-2396`），`alloc_cache()` 复用并 `clear()`（`map_cache.cpp:55-68`）。这避免了 tinymap/生成临时 map 反复分配 1.5 MiB 级缓存造成的抖动。
 - `static level_cache nullcache`（`map_cache.cpp:53`）用于越界 Z：`access_cache` 越界时 `debugmsg` 并返回它，保证不崩。
 - `static submap null_submap`（`map.cpp:103`）：`maptile_at` 越界时返回指向它的 `maptile`（`map.cpp:105-121`），让上层可以用统一调用链处理越界格而不必处处判空。
+
+---
+
+## 4. 环境“场”之一：透明度、光照、视野、可见性
+
+CDDA 的“光/视野”不是一套算法，而是**五张逐层网格 + 三套投射器 + 两层缓存**：
+
+| 网格/缓存 | 写入者 | 读用途 |
+|---|---|---|
+| `outside_cache` | `build_outside_cache` | 阳光/雨/温度/透明度惩罚/扇区判定 |
+| `floor_cache` | `build_floor_cache` | 上下层视线是否被楼板挡住、阳光能否穿过 |
+| `transparency_cache` | `build_transparency_cache` | 灯光投射衰减；`is_transparent()` |
+| `sight_cache` | 同上（`TRANSLUCENT` 时置 0） | 3D 视野投射；`is_sight_clear()` |
+| `vision_transparency_cache` | `build_vision_transparency_cache` | 玩家 FOV 投射（叠加蹲/趴遮挡覆盖） |
+| `seen_cache` / `camera_cache` | `build_seen_cache` 的 `cast_zlight` | `apparent_light_at`、`Creature::sees`、怪物注意 |
+| `lm` / `sun_lm` / `sm` / `light_color_cache` | `build_sunlight_cache` + `generate_lightmap` | 每格亮度与颜色、显示 |
+| `visibility_cache` | `update_visibility_cache` | 终端/瓦片渲染查询 |
+
+### 4.1 `outside_cache`：三态+padding 技巧（`src/map_architectural.cpp:800-858`）
+
+- 只对 `outside_cache_dirty` 的层执行；z<0 一律全 false（地下不露天，`build_outside_cache` 直接 `uninitialized_fill_n(..., MAPSIZE_X*MAPSIZE_Y, false)` 并清脏，`:816-821`）。
+- 建一个比气泡每边大 1 的 `padded_cache(MAPSIZE_X+2, MAPSIZE_Y+2)` 并全填 true（“Make a bigger cache to avoid bounds checking”，`:808-812, 823`）；遍历每个 submap 的 12×12 格，若地形或家具带 `TFLAG_INDOORS`，就把该格在 padded 中的 **3×3 邻域**置 false（`:834-848`）——这样墙/门格本身也因旁边有室内格而被标为“非露天”；最后按列 `std::copy_n(&padded_cache[x+1][1], 144, &outside_cache[x][0])` 拷回（`:853-855`）。置 `outside_rewritten = true` 通知透明度构建“输入变了，需要比对”（`:815`）。
+
+### 4.2 `floor_cache`：楼板/支撑位图（`src/map_architectural.cpp:959-1015`）
+
+- 只对 `floor_cache_dirty` 的层执行；整层先填 true 并置 `no_floor_gaps=true`，然后逐 submap 逐格看当前层地形是否 `has_floor_gap_flag(terrain)`（`NO_FLOOR`、`NO_FLOOR_WATER`、`GOES_DOWN`、`TRANSPARENT_FLOOR` 等，注释在 `level_cache.h:51-57`）：
+  - 若有缺口，但**下一层同一格**的家具带 `TFLAG_SUN_ROOF_ABOVE`，则保留 true（`:996-999`）；
+  - 否则该格 `floor_cache=false` 且 `no_floor_gaps=false`（`:1000-1002`）。
+- 末尾清脏；若 `zlevels` 且确实重新算了，把本层 `seen_cache_dirty = true`，注释：“a floor gates every view across it, wherever a cast reached, so the next cache build recasts however this rebuild was reached”（`:1010-1014`）。这正是 `do_turn.cpp:759` 在怪物移动前单独调用 `build_floor_caches()` 的原因（门/地板被打开后重算）。
+- `map::get_inter_level_visibility`（`:936-957`）用 `no_floor_gaps` 位向上下扫描哪些 Z 层可以互相看见；注释希望有性能需求时把它预计算进 `map_cache`（“If this ever shows up on profiling, maybe prepopulate one of these in the map cache for each level”）。
+
+### 4.3 `build_transparency_cache`：按 submap 位图的局部重算（`src/lightmap.cpp:187-302`）
+
+流程：
+
+1. **输入变化检测**：若天气的 `sight_penalty` 与 `built_sight_penalty` 不同 → 整层 `transparency_cache_dirty.set()`（`:201-203`）；否则若 `outside_rewritten` 为真，用 `mark_changed_submaps_dirty(map_cache, outside_cache, transparency_outside, my_MAPSIZE)` 把输入副本与当前数组逐格比较，只把**有差异的 submap** 记脏；`vehicle_opaque_any` 或上次有载具不透明同样比对（`:205-212`）。`mark_changed_submaps_dirty` 先 `memcmp` 整块，相同直接返回；否则按 submap 逐列 `std::equal`（`:166-185`）。这是一个只 O(气泡格数) 的扫描，但只在相应输入被标记重写时才发生。
+2. `transparency_cache_dirty.none()` 时直接返回 false（`:216-218`）。
+3. 遍历被置脏的 submap（`dirty[smx*MAPSIZE+smy]`，`:242-246`）。每格：
+   - 若 `vehicle_opaque` 或地形/家具任一不 `transparent` → `write(p, SOLID, false, SOLID, false)`；
+   - 否则 `value = LIGHT_TRANSPARENCY_OPEN_AIR`；若该格 `outside_cache` 为真，`value *= sight_penalty`（雨水/雾/雪造成的能见度衰减折进透明度的方式，`:263-266`）；
+   - `value_wo_fields = value`；对格上每种字段：若强度级 `transparent` 则跳过，否则 `value *= i_level.translucency`（多字段累乘，`:268-275`）；
+   - `sight_blocked = blocks_sight(ter, furn)`（`TFLAG_TRANSLUCENT` 地形/家具，`:158-162`）；写入 `transparency_cache = value`、`transparent_cache_wo_fields = value_wo_fields > SOLID`、`sight_cache = sight_blocked ? SOLID : value`、`sight_cache_wo_fields = !sight_blocked && value_wo_fields > SOLID`（`:277-280`）。
+4. `write` 回调（`:224-239`）负责“是否变了”：只有该格四值任一变化且 `cast_reached(p)`（当前 `seen_cache`/`camera_cache` >0 或被 ledge 隐藏，`map_visibility.cpp:64-69`）成立时才置 `seen_cache_dirty = true`——**变化发生在玩家看不到的地方不会触发重投视野**。
+5. 收尾：把当前 `outside_cache`、`vehicle_opaque` 拷进 `transparency_outside`/`transparency_vehicle_opaque` 快照，记录 `built_sight_penalty`；`vision_transparency_dirty |= transparency_cache_dirty`；清空 `transparency_cache_dirty`；若有变化推进 `sight_revision` 并设 `last_scene_change`；若 `transparent_cache_wo_fields` 位图整体变了且是主地图，调用 `get_creature_tracker().invalidate_reachability_cache()`（`:286-300`）。
+
+`build_vision_transparency_cache`（`:328-385`）把 `sight_cache` 按 `vision_transparency_dirty` 拷进 `vision_transparency_cache`，并叠加“观察者姿态遮挡”：`observer_vision_overrides(zlev)`（`:304-326`）——玩家在蹲/趴/四足奔跑时，检查 8 邻格 `coverage>=30`（家具/地形掩体值）的格，把它在 `vision_transparency_cache` 临时置 `SOLID`；离开姿态或移动时按 `vision_observer_overrides` 列表恢复原值。这些覆盖只在“玩家自己那一层”生效，注释特别说明“other observers trace sight_cache, so cover the avatar crouches behind hides nothing from them”（`:314-315`）。
+
+### 4.4 太阳光 `build_sunlight_cache`：三态快速路径（`src/lightmap.cpp:409-551`）
+
+注释直接给出算法：“raytraces starting at the upper limit of the simulated area descending toward the lower limit. Since it's sunlight, the rays are parallel. Each layer consults the next layer up…”（`:409-412`）。
+
+- 起点 `zlev_max = min(calc_max_populated_zlev()+1, OVERMAP_HEIGHT)`；其上所有层直接填 `sun_uniform = g->natural_light_level(0)`（不必逐格，`:420-425`）。
+- 状态机：`fully_outside`（此前所有层都完全露天，无楼板、透明度≥空气）与 `fully_inside`（此前光已被完全挡光）。
+  - `fully_inside`：整层填 `inside_light_level` 后 `continue`（`:454-457`）；
+  - `fully_outside`：整层填 `outside_light_level`，然后**顺带**扫描本层算下一层的 `fully_outside/fully_inside`（注释强调 `&&` 短路语义必须保留，`:461-482`）；
+  - 混合态（`:487-549`）：逐格查“自身 + 四邻居”（`cardinals = {zero,north,west,east,south}`），对上层的 `prev_lm` 四象限取 `max()`：
+    ```
+    if prev_transparency > SOLID && !prev_floor && prev_max_light > 0:
+        light_level = clamp( prev_max_light * LIGHT_TRANSPARENCY_OPEN_AIR / prev_transparency,
+                             inside_light_level, prev_max_light )
+        中心( i=0 )：lm[x][y].fill(light_level)
+        方向邻居( i=1..4 )：只写该方向对应的两个象限（dir_quadrants 表）
+        fully_inside &= light_level <= inside_light_level
+    ```
+  其中 `outside_light_level = natural_light_level(0)`，`inside_light_level = (zlev>=0 && outside_light_level > LIGHT_SOURCE_BRIGHT) ? LIGHT_AMBIENT_DIM*0.8 : LIGHT_AMBIENT_LOW`（`:448-451`，即晴天白天室内基线 4.0、夜里/地下 3.5）。`outside_cache` 为真的格会把上层透明度除以 `sight_penalty` 以抵消天气对露天的衰减（`:525-529`）。
+- 已知近似与 TODO：`zlev<0` 开放向天时不正确（`:449`）；不做斜射（只做垂直+四方向 1 格平移，`:484-486`）。
+
+### 4.5 人工光 `generate_lightmap`：批量缓冲 + 八分象限投射（`src/lightmap.cpp:581-913`）
+
+1. **快速返回**：若 `light_full && !lightmap_dirty && same_tint && lightmap_sun_revision == sun_revision` 则返回（`:595-600`）。`ddc`（黎明/黄昏与天气色调）= `{max(twilight, weather) 各通道}`（`:586-593`）。
+2. `lm = sun_lm`（或整层 `sun_uniform` 填充），`sm`、`light_color_cache` 清零（`:612-620`）。
+3. **批量光源缓冲**：`light_source_buffer` 全清。注释给出量化：“a burning hospital can produce significant slowdown… unbuffered: 12^2 × (160×4) = apply_light_ray × 92160；buffered: (12×4) × 160 = × 7680”（`:622-630, 862-866`）。`add_light_source(p, lum, color)` 对每格只保留**最大亮度**（去重）与**按亮度加权累加的颜色**（`:915-928`）。
+4. 若 `ddc` 有颜色：扫描 `lm` 中超过室内基线的格（即阳光直射处），写入 `light_color_cache` 并置 `has_colored_lights`（`:649-671`）。
+5. 玩家/NPC 光源 `apply_character_light`（onfire 8 / haslight 4 / 手持 `active_light()>3.5`，持有亮度 ≥4 时给添加 `haslight` 1 回合并判是否 > 环境-0.5，`:387-407, 676-684`）。
+6. 逐 submap 逐格（`:688-763`）：
+   - **建筑外/内交界补光**：对非露天或被上层楼板覆盖的格，查四邻居中露天且无楼板者，取 `min(natural_light, 邻格 lm.max())` 作为“从门口/窗口渗入的光”，按方向做 `apply_directional_light`（不透明邻居写两象限，透明写四象限，`:700-727`）。
+   - 若 `submap->get_lum(sx,sy) != 0`（发光物品计数）：遍历该格物品 `add_light_from_items` → `add_item_light_recursive` 递归进入透明容器口袋（`:128-155, 729-739`）；若有任何发光物品置 `light_changes_by_turn=true`（燃烧物可能随时灭）。
+   - 地形 `light_emitted`、家具 `light_emitted`、字段各强度级 `light_emitted` → `add_light_source`；字段的 `local_light_override >= 0` 记入 `lm_override` 最后覆盖（`:741-759`）。
+7. 怪物（非幻觉）：onfire 8；`luminance()>0` 加光源（`:765-782`）。
+8. **载具灯**（`:785-860`）：`vehicle::lights()` 收集灯部件，`cone_light_luminance(lights)` 算锥灯聚合亮度；按标志分派：`VPFLAG_CONE_LIGHT`（45° 弧）、`VPFLAG_WIDE_CONE_LIGHT`（90°）、`VPFLAG_HALF_CIRCLE_LIGHT`（180°，墙挂的向前偏移一格）、`VPFLAG_CIRCLE_LIGHT`（带 `ODDTURN/EVENTURN` 奇偶回合开关，并置 `light_changes_by_turn`）；其余 `add_light_source(bonus)`。载具各 cargo 部件里未遮盖（无 `COVERED`）格上的发光物品也加入。
+9. **统一投射缓冲**：对气泡每格，若 `light_source_buffer` 亮度 >0 → `apply_light_source(p, lum)`（`:867-873`）；`lm_override` 覆盖；若 `has_colored_lights` 做一次 **3×3 盒式模糊**（`static` 复用的 `blur_buf`，`:882-910`）以减少象限接缝；最后 `lightmap_generation = next()` 发布。
+
+**衰减公式**（`src/lightmap.cpp:1573-1600`，`shadowcasting.h:109-118`）：
+```
+fastexp(x)  = Schraudolph 近似指数（两次整数乘加 + 浮点除，无 libm 调用）
+light_calc(numerator, transparency, distance) = numerator / ( fastexp(transparency * distance) * distance )
+light_check(transparency, intensity) = transparency > SOLID(0) && intensity > LIGHT_AMBIENT_LOW(3.5)
+accumulate_transparency(cum, current, distance) = ((distance-1)*cum + current) / distance   # 沿路径的累积平均透明度
+```
+即**亮度按 `1/d · e^{-t·d}` 衰减**，`t` 是路径上透明度的移动平均（每次 `castLight` 递归带 `accumulate(...)`），而 `LIGHT_TRANSPARENCY_OPEN_AIR = 2.3/60` 保证干净空气里 60 格处 `e^{-2.3}≈0.1`，正好落到 `LIGHT_AMBIENT_LOW` 级别（`lightmap.h:41-45`）。
+
+**八分象限递归投射 `castLight<xx,xy,yx,yy>`**（`lightmap.cpp:1227-1330`）：模板参数是 2×2 变换矩阵，8 个象限各实例化一次（`castLightAll`，`:1332-1359`）。核心是经典递归阴影投射：
+- 逐行 `distance = row..radius`（`radius = MAX_VIEW_DISTANCE - offsetDistance`），行内 `delta.x` 从 `-distance + max(ceil(away*(-distance-0.5)),0)` 扫到 0；
+- 用 `trailingEdge/leadingEdge` 斜率区间做精确覆盖，`end > trailingEdge` 提前 break；
+- 对每格按 `check(new_transparency, last_intensity)` 决定写入 `default_` 象限（可透）还是 `quad` 象限（不透明，给四象限着色）；
+- 遇到透明度变化时，若前一段可透则**递归**投射 `(distance+1, start, trailingEdge, accumulate(...))`；用 `start = trailingEdge` 或 `newStart` 更新区间；
+- 距离可用 `trigdist`（预计算 2D 欧氏距离 LUT `trig_dist_2d_lut()`，`lightmap.cpp:1188-1215`，注释“Eliminates sqrt calls from the hottest code path”）或 Chebyshev（`max(|dx|,|dy|)`）。
+- 带 `with_color` 模板参数时在同一遍历中把 `source_color * last_intensity` 以逐通道 `max` 写入 `light_color_cache`（`:1288-1294`），不额外开一次遍历。
+- `apply_light_source` 还有**邻格去重**：若北/南/东/西相邻缓冲光源亮度 ≥ 本格亮度，则跳过投向那个方向的 2 个象限（`north/south/east/west` 四个布尔量，`:1653-1694`），这是 12×12 火场射线从 92,160 降到 7,680 的直接原因。
+
+`apply_light_arc`（`:1747-1841`）用于锥形灯：先 `apply_light_source(p, LIGHT_SOURCE_LOCAL=0.1)` 看点，再把 `[angle-wide/2, angle+wide/2]` 区间按每 45° 拆到 8 个象限，用 `tan/cot` 把角度区间转换成 `castLight` 的 `start/end` 斜率，只投射该扇区。`apply_light_ray`（`:1843-1932`）是另一条不用 `castLight` 的直线版本（供 `apply_light_arc` 以外的 arc/直线光源? 实际是较早实现，带 `lit` 位图去重；当前 `generate_lightmap` 已不再用它主路径，但函数仍被保留并含多处 TODO：“Pull out the common code here rather than duplication”）。
+
+**查询接口**：`light_at(p)` 用 `sm >= BRIGHT(10)` → BRIGHT；`lm.max() >= LIT(10)` → LIT；`>= LOW(3.5)` → LOW；否则 DARK（`:962-986`）。`ambient_light_at` 返回 `lm.max()`（`:988-995`）。
+
+### 4.6 视野：`cast_zlight`、镜子、摄像头、ledge、`sees`
+
+- `build_seen_cache(origin, target_z, extension_range, camera, penalty, eye_level)`（`lightmap.cpp:1391-1536`）：
+  - 先对所有 21 层：把 `seen_caches[z]`（玩家→`seen_cache`；相机→static `camera_scratch[z]`）整块填 `SOLID(0)`，若 `!camera` 清 `seen_cache_dirty`；若 `origin.z()==z && no_floor_gaps` 只向上投；起点 `seen_caches[target_z][origin]=VISIBILITY_FULL(1.0)`（`:1413-1432`）。**每次 casts 都是清空重投整层**，不做“局部 patch”。
+  - `cast_zlight<float, sight_calc, sight_check, accumulate_transparency>(...origin, penalty, 1.0, directions_to_cast)`（`:1434-1436`）：3D 变体（`shadowcasting.h` 中 `cast_zlight`），沿 3D 射线跨 Z，遇 `floor_cache` 上层或 `sight_cache` 挡住；`sight_calc` 与 `light_calc` 形式相同但 `check` 用 `sight_check`（阈值 `VISIBILITY_FULL`/`LIGHT_TRANSPARENCY_SOLID`，见 `shadowcasting.h`）。
+  - `seen_cache_process_ledges(seen_caches, floor_caches, origin, eye_level)`（`:1538-1570`）：对每个 (smx,smy,sx,sy)，从 `origin.z()-1` 往下直到 `origin.z()-fov_3d_z_range`：若该格 seen 为 0 或已到地板层 → break；若到地板层且 `ledge_coverage(origin, p, eye_level) > 100` → 置 `seen=0` 并记 `ledge_hidden=true`。`ledge_coverage`（`map_visibility.cpp:403-459`）用“楼层高 = 2.0 格”、观察者眼高 `eye_level`（按体型 0.4/0.7/1.0/1.3/1.6 × 蹲 0.5 × 趴 0.275 + 家具 coverage×0.01，`map_visibility.cpp:361-401`）与 Bresenham 找到的第一个地板边缘算“被楼板边缘遮住多高”。
+  - 若起点在载具里：再遍历载具部件中带 `VPFLAG_EXTENDS_VISION` 且 `rl_dist(origin, part) <= extension_range` 的镜子/摄像头（`:1465-1533`）；非 `CAMERA` 的镜子必须已在 `out_cache` 看见才生效（`>=SOLID+0.1`）；摄像头 `CAMERA_CONTROL` 在 1 格内且 `veh->camera_on` 才启用；镜子从 `mirror_pos` 以 `offsetDistance = penalty + rl_dist(origin, mirror)` 投 `castLightAll` 到同一 `out_cache`（注释承认“naive solution… sounds reasonable”，TODO 未做反射方向，`:1526-1532`）；摄像头投到 `camera_cache` 并 `MAX_VIEW_DISTANCE - bonus*hp/durability` 当偏移距离。`merge_camera` 把 `camera_scratch` 与各层 `camera_cache` 逐格取 max（`:1445-1463`）。
+  - 每次 cast 后推进 `seen_cache_generation = next()`（`:1440, 1535`），`build_map_cache` 用它判断 `level_reached_by_cast` 是否过期。
+- **`map::sees(F, T, range, bresenham_slope, with_fields, allow_cached, trace)`**（`map_visibility.cpp:243-326`）：
+  - 先 `ensure_scene_caches()`；若 `skew_vision_scene_stamp != last_scene_change` 清空 4 个 LRU；
+  - 按 `trace`（optical 用 `is_sight_clear`/`with_fields`；physical 用 `is_transparent`）选透明度判定函数；
+  - 超出 `fov_3d_z_range`、距离超 `range`、`!inbounds(T)` 直接 false；
+  - 查 `skew_cache` LRU（键见 §3.3），命中即返回；
+  - 同层：Bresenham 逐格，除终点外每格必须透（终点可被挡），有阻即停；
+  - 跨层：3D Bresenham，若 `new_point.z != last_point.z`，要求“要么 `has_floor_or_support` 挡住视线变化，要么两端所在层的透明度允许通过”（`:302-317`，即上下楼板/开口判定）；
+  - 结果插入 LRU（`insert(100000, key, visible?1:0)`）。
+- **最终可见性**：`apparent_light_helper`（`lightmap.cpp:1024-1105`）取 `abs_vis = max(seen_cache, camera_cache)`，`vis = dist > unimpaired_range ? camera_cache : abs_vis`；若该格不透明但可见（`p_opaque && vis>0`），要按 8 邻格方向把“从哪几个象限看过来”的 `seen_from` 四象限乘到 `lm[p]` 上取 max（方向性遮挡）；否则直接 `vis * lm[p].max()`。`apparent_light_at`（`:1107-1154`）叠加心灵视界（`u_clairvoyance` 距离内 BRIGHT、`fd_clairvoyant` 字段格 BRIGHT）、超 `unimpaired_range` 但能看见光源 → `BRIGHT_ONLY`、`obstructed` 时 `apparent_light > LIGHT_AMBIENT_LIT` 且 > `g_light_level` → `BRIGHT_ONLY`，并按 `vision_threshold` 判 `LOW`/`BLANK`。
+- `update_visibility_cache`（`map_cache.cpp:82-174`）逐层：从 `lowest_vision_level(zlev)` 到 `zlev`（玩家下方 fov 范围）确保光图、比对 `visibility_inputs`；变了则 `visibility_cache[x][y] = apparent_light_at(p, ...)` 填满整层（132×132 次），并统计每 submap 中 `BRIGHT/LIT` 的格数，`>36`（25% 子图）就把对应 OMT `overmap_buffer.set_seen(abs_omt, full)`（`:150-159`）；最后恢复 `visibility_variables_cache` 为请求层的变量。
+
+**一个回合内光/视野的调用顺序总结**（对照 `do_turn.cpp`）：`do_turn` 开头 `reset_light_level()` + `mark_turn_light_dirty()`（只对 `light_changes_by_turn` 的层标光图脏，`:628-629`）→ …… → `m.build_floor_caches()`（`:759`）→ 怪物移动前 `m.build_map_cache(levz, true)`（跳过光图，`do_turn.cpp:791`）→ `monmove()` → 之后 `game::draw_ter`/`view` 调用 `build_map_cache`（不 skip）与 `update_visibility_cache`（`game.cpp:6257, 6332, 3388-3389`）。
+
+---
+
+## 5. 环境“场”之二：气味、温度与冷热传播
+
+### 5.1 气泡内气味场 `scent_map`（`src/scent_map.h`、`scent_map.cpp`）
+
+- **结构**：`std::array<std::array<int, MAPSIZE_Y>, MAPSIZE_X> grscent`（132×132 int，约 68 KiB）；`typescent`（气味类型，全局一种）；`player_last_position` 与 `player_last_moved`（控制停更）；**纯 2D**，不分 Z。`SCENT_MAP_Z_REACH = 1`（`scent_map.h:21`）：上层/下层若与玩家层相差 1 且 `valid_move(p, (p.xy, levz), false, true)`（可飞上去/下来）才可访问气味值；`get_unsafe` 返回 `grscent[x][y] - abs(levz - p.z)`（离玩家层每差一层减 1，`scent_map.cpp:122-125`）。
+- **写入**：`do_turn.cpp:750-754` 每回合把玩家气味写入当前格 `scent.set(u.pos_bub(), u.scent, type)`（若玩家没有 `NO_SCENT` 标志），并同步 `overmap_buffer.set_scent(u.pos_abs_omt(), u.scent)`。
+- **overmap 气味痕迹**：`overmap` 保存 `unordered_map<tripoint_abs_omt, scent_trace> scents`（`overmap.h:675`），`scent_trace` = `{time_point creation_time; int initial_strength}`，注释“Original strength, doesn't weaken, it's just adjusted by age”（`overmap_types.h:7-17`）；`overmapbuffer::set_scent` 用 `get_om_global` 把 OMT 痕迹写进对应 overmap（`overmapbuffer.cpp:804-809`）；`scents_near(origin)` 查 3×3 OMT（`:780-795`）。这是给怪物/追踪任务用的“宏观气味记忆”，与气泡内扩散场分离。
+- **更新 `scent_map::update(center, m)`**（`scent_map.cpp:169-267`）：
+  - **停更**：若 `player_last_position` 存在且 `center == *player_last_position` 且 `player_last_moved + 1000_turns < turn` → 直接 `return`（玩家原地不动超过 1000 回合后不再扩散，注释“Once wind is added, need to reset this on wind shifts as well”，`:171-178`）。
+  - 只处理以玩家为中心 `SCENT_RADIUS=40` 的 81×81 窗口（`:17, 193-196`）；`diffusivity = 100`（“decimal ×1000，keep under 125 for stability”，`:198-200`）。
+  - `m.scent_blockers(blocks_scent, reduces_scent, min-1, max+1)`（`map_visibility.cpp:670-715`）用 `function_over` 扫窗口覆盖的 submap：地形带 `TFLAG_NO_SCENT` → 阻挡；地形/家具带 `TFLAG_REDUCE_SCENT` → 减速；载具部件带 `VPFLAG_OBSTACLE`（门未开）或可开且关闭 → `reduces_scent=true`。
+  - **两遍差分**：先做 Y 向预求和（`sum_3_scent_y[y][x]`、`squares_used_y[y][x]`）：对方格 (x,y) 的 y-1..y+1 三格，若可透 `+= 10*grscent`、`+= 10`；若减速 `+= 2*grscent`、`+= 2`（减速格只透 20%）；被阻挡的邻居不计（`:211-229`）。再逐格：
+    ```
+    squares_used = squares_used_y[y][x-1] + squares_used_y[y][x] + squares_used_y[y][x+1]
+    this_diff = reduces_scent[x][y] ? diffusivity/5 : diffusivity
+    temp = scent * (10*1000 - squares_used * this_diff)
+    temp -= scent * this_diff * (90 - squares_used) / 5        # 邻格减速格吸收
+    scent = ( temp + this_diff * (sum_3_scent_y[y][x-1] + [y][x] + [y][x+1]) ) / (1000*10)
+    ```
+    阻挡格直接 `scent=0`（`:232-266`）。注释说明“in y direction first so each square called 3 times instead of 9”，并承认“Could probably still be better”（`:205-210`）。
+- **平移与衰减**：`scent.shift(sm_shift)` 在 `update_map` 里把 132×132 网格按 `sm_shift`（tile）方向搬移，越界补 0（`scent_map.cpp:81-98`，`game.cpp:10359`）。`scent_map::decay()` 每格 `max(0, v-1)`（`:59-66`），由 `map::decay_fields_and_scent(amount)`（`map_contextual.cpp:351-360`）调用；后者只在**下雨/下雪**时被 `handle_weather_effects` 调用（`weather.cpp:489-493`），并同时衰减字段（`decay_time` 按雨量 5/15/45/60 turns）。即干燥天气里气味场没有全局时间衰减，只有扩散稀释与玩家走到新格后的“1000 回合停更”。`map::decay_fields_and_scent` 开头有 `TODO: Make this happen on all z-levels`（`map_contextual.cpp:352`），目前只处理 `abs_sub.z()` 一层。
+- **存档**：`scent_map::serialize` 用 RLE：连续相同值输出 `[count] val`（`savegame.cpp:170-197`），`deserialize` 反向展开到 132×132（`:332-353`）；随主存档 JSON 的 `grscent`/`typescent` 两个字段（`savegame.cpp:132-133, 297-302`）。
+
+### 5.2 位置温度 `weather_manager::get_temperature`（`src/weather.cpp:1205-1232`）
+
+```
+get_temperature(location):
+  if forced_temperature: return *forced_temperature
+  if temperature_cache 命中 location: return cached
+  temp = (location.z() < 0) ? base_temperature(地下室恒温) : weather.temperature
+  if(!new_game && !swapping_dimensions):
+      temp += get_heat_radiation(location)          # 半径 6 内的火/热地形辐射
+            + get_convection_temperature(location)  # 所在格字段对流/熔岩
+            + get_map().get_temperature_mod(location)  # submap 的 temperature_mod（每个 submap 2×2 tile 共用）
+            + weather_id->temperature_modifier      # 天气类型的全局修正
+  temperature_cache.emplace(location, temp)         # 无序_map<tripoint_bub_ms, temperature>
+  return temp
+```
+
+- **缓存**：`temperature_cache` 是 `unordered_map<tripoint_bub_ms, units::temperature>`（`weather.h:238-239`），每回合开头 `do_turn.cpp:563` 直接 `.clear()`（注释“starting a new turn, clear out temperature cache”）。所以缓存的生命周期是**单回合内**，用来摊薄“同回合内多格查询/同格多次查询”（如物品腐烂、水体、体温）。
+- **天气基线**：`weather_manager::update_weather()`（`weather.cpp:1050-1093`）只在 `weather_id == WEATHER_NULL || turn >= nextweather` 时重算：`w = weather_gen.get_weather(pos_abs, turn, seed)` → `get_weather_conditions(w)` → `temperature = w.temperature`，`nextweather = turn + rng(duration_min, duration_max)`。天气类型的持续时长由 JSON 的 `duration_min/max` 控制。
+- **`weather_gen` 温度公式**（`weather_gen.cpp:125-155`）：
+  ```
+  x = location.x / 2000.0; y = location.y / 2000.0; z = days since turn_zero
+  modSEED = seed % SIMPLEX_NOISE_RANDOM_SEED_LIMIT     # 注释：大 seed 会把噪声压平为 0
+  seasonality = -cos(2π*(year_fraction - offset))      # -1 隆冬, +1 盛夏
+  dayv = cos(2π*(dayFraction + 0.5 - coldest_hour/24)) # 最冷时刻 -1，12 小时后 +1
+  baseline = base_temperature + seasonal_temp_mod[season]
+           + dayv * ( daily_magnitude_K + daily_seasonal_range_K * (-seasonality + 1)/2 )
+           + seasonality * seasonality_magnitude_K
+  T = baseline + raw_noise_4d(x, y, z, modSEED) * (1 + (1 + -seasonality) * seasonal_noise_magnitude/2) * noise_magnitude_K
+  ```
+  常量 `noise_magnitude_K = 6`、`seasonal_noise_magnitude = 0.5`（`weather_gen.cpp:42-45`）。**关键设计**：温度是位置、时间、世界种子的**纯函数**（不存每格温度），只有查询时才按需算；噪声用 4D simplex 并在 2000 tile 尺度上变化 → 大片区域温度平滑连续，不会栅格化。
+- **辐射/对流**（`src/game.cpp:1647-1746`）：
+  - `get_heat_radiation(location)` 遍历该格**半径 6** 内全部格（`points_in_radius(location,6)`，即 113 格），取 `fd_fire` 字段强度或地形 `heat_radiation`；玩家自己查询时用 `line_to` 检查可透/可通行路径，否则用 `sees(location, dest, -1, physical)` 判断视线；叠加 `from_fahrenheit_delta( 6 * intensity² / fire_dist )`（`fire_dist = max(1, square_dist)`）。注释说明把 `fd_fire.id()` 先转成 `field_type_id` 避免“每回合 139 次”重复转换（`:1652-1653`）。
+  - `get_convection_temperature(location)` 只看**当前格**：陷阱带 `CONVECTS_TEMPERATURE`（熔岩）给对流修正；当前格每个字段加 `get_intensity_level().convection_temperature_mod`；有明火字段则抵消熔岩修正（`:1727-1746`）。
+- **物体/物资温度**：`item::calc_temp(temp, insulation, time_delta)`（`item.cpp:4242` 起）按环境温度与绝热系数、经过时间更新物品温度；`map_items.cpp:699` 与 `map_contextual.cpp:1685` 用 `get_weather().get_temperature(p)` 取样。`map::get_temperature_mod(p)` 取 submap 的 `temperature_mod`（`map_contextual.cpp:738-767`），四个 submap 象限共享一个值（`map.h:1407-1410`），用于冷库/加热器等静态区域温度修正。
+- **体温**：`Character::update_bodytemp()`（`character_body.cpp:418-730`）每回合对每个身体部位计算“目标温度”：
+  - `ambient_norm = has_sleep ? 31_C : 19_C`（裸体舒适温度，`:457`）；
+  - 公式骨架：`temp_conv = BODYTEMP_NORM(37C) + adjusted_temp + clothing_warmth_adjustment + bp_temp_min + bugged_windchill + hunger_warmth + sleepiness_warmth + mutation + bmi + sunlight_warmth + ...`；
+  - `adjusted_temp = (player_local_temp - ambient_norm) / 5.0`——代码注释坦白这是为了**保留旧版 bug 的平衡性**（旧版单位混用 100u=1C vs 体温 500u=1C），`bugged_windchill` 同样是单位混用补偿（`:551-567`）；
+  - 穿水/浅水时把气温换成水温、去掉风寒（`:552-557`）；
+  - 体温按指数收敛到目标：`convergence_multiplier = 1 - exp(-0.002)`（≈0.001998，即每回合向目标前进约 0.2%），`temp_cur = temp_before + (temp_conv - temp_before) * convergence_multiplier`（`:655, 706`）；
+  - 结果对照阈值 `BODYTEMP_FREEZING=28C / VERY_COLD=31 / COLD=34 / NORM=37 / HOT=40 / VERY_HOT=43 / SCORCHING=46`（`weather.h:32-47`）添加冷/热 effect 等级。
+- **`get_local_windchill`**（`weather.cpp:673-710`）实现两个风寒公式：气温 <10C 用北美/英式风寒指数 `13.12 + 0.6215T - 11.37 v^0.16 + 0.3965 T v^0.16 - T`，高温段用另一公式（含 `exp(17.27T/(237.7+T))` 的露点/湿热项，注释承认模型是为常温设计的）。
+- **降雪深度**（`weather.cpp:1094-1160`）用 `max_snow_catchup = 1_hours` 的追赶上限、`snow_water_ratio = 12.0`、`melt_rate_per_deg_per_hour = 2.0`，按 OMT 粒度存 `snow_depth_map`（z 无关）。
+
+### 5.3 四个“场”的更新频率与预算汇总
+
+| 场 | 频率 | 范围 | 成本关键 | 锚点 |
+|---|---|---|---|---|
+| 透明度（outside/floor/transparency/sight） | 脏位/输入比对触发；通常每回合 `build_scene_caches` 只是检查 | 21 层 × 121 submap，仅脏 submap 重算 | 每 submap 144 格取 ter/furn/field | `map_cache.cpp:176-199`、`lightmap.cpp:188-302` |
+| 太阳光 | 自然光或任何层 `sight_revision/geometry_revision` 变化时 | 从最高被占层+1 到 -10 | 三态快速路径；混合态每格 5 邻 | `map_visibility.cpp:553-573`、`lightmap.cpp:413-551` |
+| 人工光 | 层 `lightmap_dirty`（`mark_turn_light_dirty` 或动态光源集合变、或地图变化） | 玩家层 + 可见层 | 12×12 缓冲 × 8 象限递归；`fastexp` | `lightmap.cpp:581-913` |
+| 玩家 FOV | 位置/范围/眼高/镜子状态变 或 seen_dirty | 玩家层向下可达层 | `cast_zlight` 清空重投 3D；ledge 后处理 | `lightmap.cpp:1391-1570`；`map_cache.cpp:232-270` |
+| 可见性 | `visibility_inputs` 变化 | `lowest_vision_level(zlev)..zlev` | 132×132 次 `apparent_light_at` | `map_cache.cpp:82-174` |
+| 气味 | 每回合（玩家 1000 回合不动则停）；雨季额外 `decay` | 玩家中心 81×81 窗口 | 两遍差分，~6.5k 格/回合 | `scent_map.cpp:169-267`、`do_turn.cpp:750-754` |
+| 温度 | 查询驱动 + 每回合清缓存；天气每 1–N 回合刷新 | 点查询（半径 6 热辐射） | 113 格扫描 + 视线 | `weather.cpp:1205-1232`、`game.cpp:1647-1688` |
+| 字段 | 每回合 `process_fields` 仅含 `field_cache` 置位的 submap | 有字段子图 | `field_count` 计数 | `map_field.cpp:164-184` |

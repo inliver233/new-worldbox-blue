@@ -57,7 +57,7 @@
 
 | 常量 | 值 | 文件:行 | 用途 |
 |---|---|---|---|
-| `minimumTimeBetweenLogicUpdates`（字段默认） | 1/60 | `src/general/base_stage/WorldSimulation.cs:71` | 固定逻辑步长（可被 可通过 `SetLogicMaxUpdateRate(logicFPS)` 调整，`WorldSimulation.cs:572-575`） |
+| `minimumTimeBetweenLogicUpdates`（字段默认） | `1 / 60.0f` | `src/general/base_stage/WorldSimulation.cs:36` | 固定逻辑步长；可通过 `SetLogicMaxUpdateRate(logicFPS)` 调整（`WorldSimulation.cs:572-575`） |
 | `SIMULATION_MAX_DELTA_TIME` | 0.2f | `Constants.cs:20` | 单步最大累积时间 |
 | `DEFAULT_DAY_LENGTH` | 180f | `Constants.cs:34` | 默认日长（秒） |
 | `INITIAL_COMPOUND_TIME` | 40.0f | `Constants.cs:50` | 细胞初始化合物按可维持秒数设定 |
@@ -344,7 +344,7 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | 1 | `ThriveWorld.Create` 默认参数 | `src/engine/ThriveWorld.cs:20-26` | Chunk 16384 字节、100 实体/块、文件头注释 |
 | 2 | Arch 组件扫描 | `src/engine/ThriveWorld.cs:37-43` | 75 个核心组件注册、`TODO: extend this to mod components` |
 | 3 | `SIMULATION_MAX_DELTA_TIME` | `simulation_parameters/Constants.cs:20` | 0.2s 截断 |
-| 4 | `minimumTimeBetweenLogicUpdates` | `src/general/base_stage/WorldSimulation.cs:71` | 1/60 固定步长 |
+| 4 | `minimumTimeBetweenLogicUpdates` | `src/general/base_stage/WorldSimulation.cs:36` | 1/60 固定步长 |
 | 5 | 逻辑累积循环 | `src/general/base_stage/WorldSimulation.cs:183-233` | 累积器/慢动作/最大补偿 |
 | 6 | `ProcessFrameLogic` 与帧级系统 | `src/general/base_stage/WorldSimulation.cs:340-356`；`src/microbe_stage/MicrobeWorldSimulation.cs:468-478` | 仅颜色/着色器类在帧级 |
 | 7 | `Create` 中禁止创建 | `src/general/base_stage/WorldSimulation.cs:711-740` | 更新中 `Create` 抛异常 |

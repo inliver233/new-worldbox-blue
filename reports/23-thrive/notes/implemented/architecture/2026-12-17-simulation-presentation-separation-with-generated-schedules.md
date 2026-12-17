@@ -16,7 +16,7 @@ Status: implemented
 
 ### 1) 双时钟：固定步长逻辑 + 可变步长纯表现
 
-- 逻辑以固定步长推进：`minimumTimeBetweenLogicUpdates = 1/60`（默认值，可通过 `SetLogicMaxUpdateRate` 调整（`WorldSimulation.cs:572-575`，注释推荐 60）），`WorldSimulation._Process` 把帧时间累积分发到 `ProcessLogic(fixedDelta)`；单次累积被 `SIMULATION_MAX_DELTA_TIME = 0.2f` 截断，慢于阈值时进入慢动作而不是丢步。实现见 `src/general/base_stage/WorldSimulation.cs:71`、`183-233`、`271-326` 与 `simulation_parameters/Constants.cs:20`。
+- 逻辑以固定步长推进：`minimumTimeBetweenLogicUpdates = 1/60`（默认值，可通过 `SetLogicMaxUpdateRate` 调整（`WorldSimulation.cs:572-575`，注释推荐 60）），阶段节点 `_Process(delta)` 调用 `WorldSimulation.ProcessAll(delta)`，后者调用 `ProcessLogic(delta)`：`accumulatedLogicTime += delta * WorldTimeScale`，不足 `minimumTimeBetweenLogicUpdates` 则直接返回；单次累积被 `SIMULATION_MAX_DELTA_TIME = 0.2f` 截断，慢于阈值时进入慢动作而不是丢步。实现见 `src/general/base_stage/WorldSimulation.cs:36`、`154-176`、`183-214`、`271-326` 与 `simulation_parameters/Constants.cs:20`。
 - 每帧路径 `ProcessFrameLogic` 只执行注册为 `[RunsOnFrame]` 的系统，被限制为颜色/着色器/染色等无状态表现（`src/general/base_stage/WorldSimulation.cs:340-356`；`src/microbe_stage/MicrobeWorldSimulation.cs:468-478`；`doc/architecture.md:108-120`）。
 - 物理在后台按 5 档 `PhysicsSteppingState` 异步推进并在主线程同步结果（`src/general/base_stage/WorldSimulationWithPhysics.cs:181-263`）；评估期 `PhysicsEvaluationPeriod=1` 秒、恢复期 `PhysicsRecoveryInterval=90` 秒（同文件 `27-33`）。物理体由 `PhysicsBodyCreationSystem`（`src/engine/common_systems/PhysicsBodyCreationSystem.cs:21`）在主线程按需为带 `PhysicsShapeHolder` 的实体创建 Jolt body，并在 `AfterUpdate` 删除未标记的 body；Godot 节点由 `SpatialAttachSystem` 以同样的“标记-清扫”方式挂到场景树/回收（`src/engine/common_systems/SpatialAttachSystem.cs:25-100`）。
 

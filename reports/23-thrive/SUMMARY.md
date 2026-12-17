@@ -53,7 +53,7 @@
 
 ## 关键源码路径
 
-- `src/general/base_stage/WorldSimulation.cs:71,183-233,447-486,711-740` — 双时钟、命令缓冲、更新期禁令
+- `src/general/base_stage/WorldSimulation.cs:36,183-214,358-367,447-486,711-740` — 双时钟、命令缓冲、更新期禁令
 - `src/microbe_stage/MicrobeWorldSimulation.generated.cs:11-37,675-702` — 生成的时间槽
 - `src/auto-evo/AutoEvoRun.cs:72-89,449-503,587-702` — Auto-Evo 调度与并发
 - `src/auto-evo/Miche.cs:213-309`、`src/auto-evo/simulation/MichePopulation.cs:289-447` — 生态位插入与人口模拟
