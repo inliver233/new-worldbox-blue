@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "seed": 135,
+  "jobs": [
+    {
+      "id": "icons/basic",
+      "kind": "Icon",
+      "tier": "T1",
+      "dir": "raw/icons/basic",
+      "manifest": "raw/icons/basic/manifest.json",
+      "spec_hash": "sha256:cc9d07cca1a1df457fa4f74bdccb1fa43ca48feca732b0a9878abb6e7981f8a7",
+      "content_hash": "sha256:46ad156c5893324dce987836aa930bb5e5b3100d2f24dd02d1f61a2c82fab9a1",
+      "frame_count": 8,
+      "expected_frame_count": 8,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    }
+  ]
+}

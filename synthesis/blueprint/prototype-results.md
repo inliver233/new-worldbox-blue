@@ -599,3 +599,10 @@
 - **完整结果（表格、预算对照、需 08/07/13 章修正的口径、`[待验证]`）**：见独立小节 [`prototype-results-economy.md`](prototype-results-economy.md)（为避免并发追加冲突独立成文；本处仅留链接）。
 - **一句话实测** `[原型实测·开发机]` `[原型未迁移]`（i7-12700H/20T·Win11，3 次中位）：T0+T1+T2-lite+T3-lite 每 tick **0.19 / 0.50 / 1.10 / 1.42 µs**（2×200 / 4×600 / 8×1200 / 8×2000，100k tick，p95 0.6–4.8 µs）；40 tick 经济周期 p95 1.1 / 2.7 / 8.1 / 6.8 µs；`bench_price_200x8` **18.39 µs**（23% of 0.08 ms 预算，余量 4.4×）；稳态价格平均相对基准偏差 32–38‰、最大 424–557‰、前后半均值差 8–11‰、缺货 0‰、积压 0–8‰；贸易 269–2,814 次/100k tick；双实例 10k tick 逐字节一致。
 - **结论要点**：D-05 分层可行且成本可忽略；08 §2B 的 demand 口径须补“合意库存/补货需求”（否则正库存稳态下价格跌至 MIN 并粘住）；Alice 公式无均衡锚、锯齿补货 × expm1 凸性导致块状/副产物单向漂移 → 原型用 order-up-to-target + 价格弹性/专精成本锚；T2 需本地成本差 > 运输+关税阈值才持续发车；灾后 6.4× 峰值恢复至 ±5% 需 487 周期（`SPEED_Q12=0.02` 步长上限）。
+
+### lod-catchup-bench LOD 积分/补结原型（13 §4 / 06 §4.4 / 08 §13.2 / D-02）
+
+- **原型路径**：`prototype/lod-catchup-bench/`（纯 Rust、std-only 零外部依赖、整数/Q12 定点、纯确定性；`README.md` 含模型/公式/表；`results/run1..3.txt` 3 次完整运行、`results/tests.txt`；28 项测试全过）。
+- **完整结果（误差界表、观察者一致性、性能基准、迟滞防抖、对 13/06/08 章的建议、`[待验证]`）**：见独立小节 [`prototype-results-lod.md`](prototype-results-lod.md)（独立成文避免并发追加冲突；本处仅留链接）。
+- **一句话实测** `[原型实测·开发机]` `[原型未迁移]`（i7-12700H/20T·Win11·rustc 1.100.1；3 次中位）：Active 1,000/2,000 组 **6.6 / 13.2 µs/tick**（6.6 ns/组）；Background 错相摊销 20,000 组 period=40 **14.9 µs/tick**、200,000 组 **194.1 µs/tick**（≈0.19 ms；全量单 tick 扫 200k 为 3.1–3.3 ms；Periphery period=8 20k/200k = 93.7 / 1,490 µs/tick）；`catch_up` 1,000 组 0→40 tick **161.6 µs**（`exact` 324.6 µs、折叠 period=40 67.0 µs）、0→400 tick **1,078.3 µs**（折叠 230.0 µs）；迟滞（2/4/8）在检查点抖动信号下切换 0 vs 1.25M（burst=1）、311k vs 625k（burst=4，0.50×）、233k vs 313k（burst=8，0.75×）；误差表 n=1 逐位相等，n=8..1000 max|Δpop|=1 人、food 实测 ≤0.48 食物单位@n=1000；观察者一致性 cold=40/50/100/400 全部 within_bounds（agg pop ≤0.09%、逐组 pop ≤1.64% 且由 1 人舍入主导、food ≤0.44%），FirstDivergence=None。
+- **结论要点**：`F_n` 人口必须带 Q12 小数余量（否则整数截断死区 `4096/r` 人使闭式/精算误差 34%+）；LUT 用 Q32；`catch_up` 按 INTEGRATE 周期 8 分段成本 ~1.1 µs/组@400 tick，Background 折叠 period=40 分段快 4.6× 且仍在界内；200k 抽象人口必须 Background/40 tick + 相位分组（0.19 ms/tick），Periphery 200k 不可行（1.49 ms/tick）。

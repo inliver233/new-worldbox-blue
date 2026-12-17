@@ -387,10 +387,16 @@ export function drawCreatureMask(kind, face, anim, frame, pose) {
 
 const CREATURE_ACCENT = { slime: 'P17', goblin: 'P17', wolf: 'P17', bird: 'P17' };
 
-export function generateCreatureFramePixels(kind, rampName, dir, anim, frame) {
+export function generateCreatureFramePixels(kind, rampName, dir, anim, frame, seed = 0) {
   const face = dir === 'w' ? 'e' : dir;
   const pose = poseFor(anim, frame);
   const mask = drawCreatureMask(kind, face, anim, frame, pose);
+  // seed-dependent 2x1 accent marking inside the body (interior, never affects outline/bounds)
+  const cx = 16 + pose.shiftX + pose.stride;
+  const j = deriveSeed(seed >>> 0, 'mark', kind, face, anim, frame);
+  const markX = cx - 2 + (j % 3);
+  const markY = Math.round((kind === 'wolf' ? 22 : kind === 'slime' ? 22 : 20) + pose.bob);
+  rect(mask, 32, 32, markX, markY, 2, 1, 3);
   const rgba = shadeAndOutline(mask, 32, 32, rampName, CREATURE_ACCENT[kind] || 'P17');
   if (dir === 'w') return flipHorizontal(rgba, 32, 32);
   return rgba;
@@ -585,7 +591,7 @@ export function generateJob(job) {
         const spec = animsSpec[anim];
         for (const dir of dirs) {
           for (let f = 0; f < spec.frames; f++) {
-            const data = generateCreatureFramePixels(c.id, ramp, dir, anim, f);
+            const data = generateCreatureFramePixels(c.id, ramp, dir, anim, f, seed);
             const name = `${c.id}_${anim}_${dir}_${String(f).padStart(2, '0')}`;
             const flipOf = dir === 'w' ? `${c.id}_${anim}_e_${String(f).padStart(2, '0')}` : null;
             frames.push({

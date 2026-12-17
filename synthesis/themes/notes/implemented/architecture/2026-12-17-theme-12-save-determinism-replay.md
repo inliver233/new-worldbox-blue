@@ -15,18 +15,18 @@ Status: implemented
 ### 1. 确定性规则（硬门禁）
 
 - 逻辑只读 `sim.tick`（10 tick/s、`DT=100ms`）；倍速 = 每帧多跑整数个逻辑刻、每 tick dt 恒定；自动存档/周期/冷却/定时事件全部挂 tick；暂停冻结 tick；`Speed` 命令只改墙钟节奏，不进 `world_hash`（回应 C-02 的三条补丁）。
-- 随机统一 `wb_core::rng`：默认无状态 `splitmix64` 派生 `stream(seed, sys, entity, tick, salt)`（与遍历顺序解耦）；少量连续抽签用有状态 `Rng{s}` 且入档（段 9）；`salt` 计数器入档；禁 `thread_rng`/`Math.random`/`SystemTime`/`Instant`、禁 `f32` 随机进裁决、禁模拟内不经查表/自研的 `sin/cos/exp/pow`。
+- 随机统一 `wb_core::rng`：默认无状态 `splitmix64` 派生 `stream(seed, sys, entity, tick, salt)`（与遍历顺序解耦，5 参数、`salt: u64`）；少量连续抽签用有状态 `Rng{s}` 且入档（段 5 根/实体状态）；**`salt` 是固定 `SaltTag` 不是计数器**（无 salt 计数器入档；〔R0:C-02/HASH-01〕）；禁 `thread_rng`/`Math.random`/`SystemTime`/`Instant`、禁 `f32` 随机进裁决、禁模拟内不经查表/自研的 `sin/cos/exp/pow`。
 - 排序/遍历显式全序：`OrderKey=(tick, phase, priority, stable_id[, salt])`；顺序敏感集合用 `BTreeMap`/排序 `Vec`；`HashMap::iter` 禁入模拟（lint + `deny`）。
 - 并行阶段只读世界、写私有缓冲、按固定分区收集后按唯一键全排序、单写者串行提交；禁共享可变写与并行浮点归约；跨块写用 owner-computes 或双缓冲/归档。
-- 活跃块/积分必须满足“镜头无关”：积分/补结是 `(权威状态, last_tick, now_tick, 参数)` 的纯函数且与逐步精算语义等价；存档持久化每块 `SimMode/last_tick`；新增测试 D9（全图常热 vs 默认热块+相机移动，同 tick 哈希相同）与 D10（1×/10×/暂停恢复，同 tick 哈希相同）。
-- 失败可观测：周期 `state_hash`（blake3，覆盖权威状态+稳定 ID+定时器+有状态 RNG；不含槽位/派生/表现/墙钟），失配落 `desync` 包（首分歧 tick/phase/entity + 双方状态 + 最近 32 条同步事件）。
+- 活跃块/积分必须满足“镜头无关”：确定性分级 `DetL1/DetL2/DetL3`（旧称 `L1/L2/L3`）；模拟档位 `Loaded/Settled/Periphery/Background`＝`LOD0–LOD3` 由持久模拟状态决定，不得由渲染相机决定；积分/补结是 `(权威状态, last_tick, now_tick, 参数)` 的纯函数且与逐步精算**严格等价**（DA-11：同 tick `world_hash` 相等；误差界只作观测）；**`INTEGRATE` 默认关**（`enabled=false`，〔R0:C-02/SYS-0018〕；§F-14/T-01），未通过 fallback=`DeferredSettlement`；存档持久化每块 `SimMode/last_tick`（段 10 `chunks_state`）；新增测试 D9（全图常热 vs 默认热块+相机移动，同 tick 哈希相同）与 D10（1×/10×/暂停恢复，同 tick 哈希相同）。
+- 失败可观测：**`StateHash`（每 50 tick 轻量增量，〔R0:C-03/TYPE-17〕、〔R0:C-02/SYS-0086〕）≠ `world_hash`（全图事实哈希，仅低频点计算；默认每 400 tick 或命令驱动 `HashCadence`；M-08-2；1024² 23.2 ms / 2048² 93.7 ms，save-bench【原型实测·开发机】[原型未迁移]；禁止每 50 tick 全图哈希）**；`world_hash` 覆盖改变世界事实的 `Fact`（排除叙事/派生/诊断类 Fact），懒层按 `C-01/INV-09` 规范化；失配落 `desync` 包（首分歧 tick/phase/part/entity + 双方状态 + 最近 32/64 条同步事件）。
 
 **锚点**：`blueprint:12-确定性存档与重放.md:6-27,61-118,119-155,420-446`；`17-project-alice:src/gamestate/system_state.hpp:890`、`tests/determinism_tests.cpp:12-119`；`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-991`；`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-56`；`06-rim-rs:crates/rimworld_sim/src/rand.rs:64-83`、`src/sim/save.rs:133-152`；`20-powder-toy:src/simulation/Snapshot.cpp:3-45`、`src/client/GameSave.cpp:2689-2695`；`13-widelands:src/logic/game.cc:1027-1032`；`w04-widelands-site:page-61.txt:24-54`。
 
 ### 2. 存档分层与格式（`wb_save`）
 
 - **WBSV 容器**：头（magic、`format_major/minor`、flags、`world_id: u128`、`rule_hash`、`content_hash`、`generator_fp`、tick/epoch/seq、`section_count`）+ **段目录 TOC**（`id/version/flags/offset/comp_len/raw_len/section_hash`）+ 各段（zstd 可选）+ 尾 `file_hash`。`meta` 段用 UTF-8 JSON（供菜单/迁移说明/内容缺失清单）。
-- **段划分**：clock、ids（高水位）、roster/social/world_objects/macro/events（权威状态，全量）、rng、terrain（32×32 分块 RLE，elev 拆字节平面）、chunks_state（活跃块积分模式）、mods（`mod_id/data_version/payload`）、可选 patches/checksums。只存权威状态，派生（寻路场/空间桶/区域/任务候选/渲染缓存）读档按固定顺序重建且幂等（`fill_unsaved` 测试）；保存前 `forget_unsaved_state`/`flush_pending`，进行中的命令/工单/定时器/outbox/LLM 评语必须入档、读档不重算。
+- **段划分（以 R0 v0.3 C-03/SAVE-00..22、SAVE-FOOTER 为唯一权威，段 0–22）**：0 magic；1 header_toc（含 meta JSON/TOC）；2 world_id；3 rule_hash；4 data_hash；5 clock_rng_root（原段 17 随机根并入、无 salt 计数器）；6 id_highwater；7 roster；8 kin_edges；9 custody_reservations；10 chunks_state；11 jobs_ops（含 `ops` 窗口 W=4096/硬顶 65536）；12 beliefs；13 outbox；14 facts；15 transport；16 world_state（16A 政权/16B 聚落与经济/16C 天气灾害+ScheduledOp/16D 信仰神话/16E 可选规则）；17 mods；18 terrain（18A 热层/18B 暖层/18C 元素层/18D gen_version·gen_t·edit_log·warm_alloc）；19 patches；20 mod_data；21 narrative_log；22 external_inputs；尾 file_hash。`Ledger`/`corpses`/`meals`/`detritus_pool` 按 M-09 **T-03** 入 16B/18B 子区（`Burns` 按 `C-01/W-04` 稀疏入档）；18D 增 `resources`（OreVein）/`gen_meta`（WorldHeader）按 T-12；`BlockPresence` 768 B/chunk（T-02）。只存权威状态，派生（寻路场/空间桶/区域/任务候选/渲染缓存）读档按固定顺序重建且幂等（`fill_unsaved` 测试）；保存前 `forget_unsaved_state`/`flush_pending`，进行中的命令/工单/定时器/outbox/LLM 评语必须入档、读档不重算。
 - **编码**：热段紧凑二进制（定长字段序 + 稳定 ID）；`meta`/调试用 JSON；不采用整对象图 `TypeNameHandling` 或裸指针；引用写稳定 `namespace:id` 名称表，读档按名重映射，缺失进哨兵并告警；`content_hash` 覆盖影响模拟的字段值（不只名字）；`generator_fp` 单列。
 - **版本与迁移**：`format_major` 变走纯函数链 `migrate_v(n)→v(n+1)`，记录 `Assumption`（缺字段/推定），每个历史 `major` 留金样夹具与迁移后哈希；内容 ID 改名走独立数据迁移表（RON）；更高版本存档**拒绝并保留原档**；结构/哈希校验严格，反序列化层禁 `serde(default)` 兜底。
 - **原子写**：`save.tmp → fsync → rename`、`.bak.1/.bak.2` 三代轮转、剩余磁盘检查、失败/损坏复制到 `quarantine/`，当前世界与原档不被覆盖；外部存档读取做路径包含判定、stat-before-open、大小上限、撕裂读检测。
@@ -36,8 +36,8 @@ Status: implemented
 
 ### 3. 回放与联机
 
-- **NWRP v1**：头（build/content/rule/gen 哈希 + 10 tick/s + 初始快照）+ 记录（`tick/seq/kind`：Cmd / StateHash / Speed / Pause / End）+ 可选关键帧；回放=从同一初始快照重放命令，每个检查点比对 `state_hash`；`--replay --verify --diff` 失败输出首分歧 tick/phase/entity 并落 desync 包。回放记录所有外部输入（神力/笔刷/建造/倍速/暂停/读档）；AI/天气由种子派生；LLM 输出只录裁决后的命令并附 `narrative_hash`。
-- **联机分阶段**：P0 单机确定性核心 + 回放；P1 若多人进主线，采用“单权威主机跑唯一模拟 + 事件镜像 + 分档差分/轮转 + 30 秒对账 + 按需快照交接四件套（SnapshotMark/缓冲/重放/Epoch）+ Follower 全写入口拦截 + 主机迁移协议”，不做周期全量快照；P2 仅在 L2 跨平台哈希通过且内容可锁定时才评估锁步（周期 StateHash + desync dump，可参考 Widelands/Alice）。
+- **NWRP v1**：头（build/content/rule/gen 哈希 + 10 tick/s + 初始快照）+ 记录（`tick/seq/kind`：Cmd / StateHash / Speed / Pause / End）+ 可选关键帧；回放=从同一初始快照重放命令，每 50 tick 校验轻量 `StateHash`、在检查点比对全图 `world_hash`（默认 400 tick 或命令驱动 `HashCadence`，M-08-2）；`--replay --verify --diff` 失败输出首分歧 tick/phase/part/entity 并落 desync 包。回放记录所有外部输入（神力/笔刷/建造/倍速/暂停/读档）；AI/天气由种子派生；LLM 输出录裁决后命令与 `ExternalInput`（段 22），`Narrative` 文本进段 21 但不入 `world_hash`（D-12-06）。
+- **联机分阶段**：P0 单机确定性核心 + 回放；P1 若多人进主线，采用“单权威主机跑唯一模拟 + 事件镜像 + 分档差分/轮转 + 30 秒对账 + 按需快照交接四件套（SnapshotMark/缓冲/重放/Epoch）+ Follower 全写入口拦截 + 主机迁移协议”，不做周期全量快照；P2 仅在 `DetL2` 跨平台哈希通过且内容可锁定时才评估锁步，且须全过〔R0:C-03/NET-01〕门控（同 `build_hash`+同平台/架构或 `DetL2`、`data_hash`/`rule_hash`、周期 `StateHash`、`.wbd` dump、Mod 回退、`Authority` 可切换、`D` 1–4 默认 2、按档快照 2/8/32/64 MiB 与超时 30/30/90/180 s）。
 
 **锚点**：`13-widelands:src/logic/replay.cc:53-56,201-268`、`src/logic/game.cc:147-182,976-1015`；`17-project-alice:src/gamestate/commands.cpp:6120-6165`、`src/network/network.cpp:1583`；`34-worldbox-multiplayer:src/Shared/Protocol/Packets.cs:267-279`、`src/Client/Mirror/MirrorManager.cs:159,1871-1893,2657-2801`、`GameHooks.cs:680-702`；`12-mindustry:core/src/mindustry/core/NetClient.java:630-633`；`14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637,704`、`RobustToolbox/Robust.Shared/Replays/IReplayRecordingManager.cs:29`。
 
@@ -67,5 +67,5 @@ Status: implemented
 ## Consequences
 
 - **收益**：① 单机存档、读档继续、回放、调试与 CI 共用同一套状态定义与哈希，出现分叉可定位到 tick/phase/实体；② 存档对生成器/内容迭代有版本与指纹保护，不会静默坏档；③ 回放日志小（命令级）且可验证；④ 联机 P1 有清晰低成本路线不必先背锁步；⑤ 迁移/测试夹具让旧档寿命可控。
-- **代价与已知上限**：① 约束容器/并行/随机写法，早期团队需要适应 lint 与“无状态随机键”；② 每段哈希/TOC 比草案原布局多几十字节×段与一次全文哈希；③ `state_hash` 每次 1–3 ms `[推断]`，只能按 40/400 tick 采样（开发期逐 tick）；④ 长程/双实例测试耗时（小时级夜间）；⑤ L1 不保证跨平台逐字节，跨平台回放/锁步需 L2 另付成本；⑥ 活跃块/积分的等价性（D9）需原型验证，不通过要降级为延迟结算；⑦ 增量存档/关键帧/联机镜像均为后续 Should，P0 未覆盖。
+- **代价与已知上限**：① 约束容器/并行/随机写法，早期团队需要适应 lint 与“无状态随机键”；② 每段哈希/TOC 比草案原布局多几十字节×段与一次全文哈希；③ 全图 `world_hash` 实测 23.2 ms@1024²/93.7 ms@2048²（save-bench，[原型未迁移]），只能低频（默认 400 tick/命令/存档/检查点）；每 50 tick 的轻量 `StateHash` 须留在 `STG-8` 0.15 ms 内否则降频/分块；④ 长程/双实例测试耗时（小时级夜间）；⑤ `DetL1` 不保证跨平台逐字节，跨平台回放/锁步需 `DetL2` 另付成本；⑥ 活跃块/积分的严格等价（DA-11）未验证前 `INTEGRATE` 默认关、fallback=`DeferredSettlement`（T-01）；⑦ 增量存档/关键帧/联机镜像均为后续 Should，P0 未覆盖。
 - **重访信号**：① 若 `wb_save` 全量存档实测超过 8 MiB 或保存 >150 ms，启动 S1/S2（增量+滚动全量）；② 若跨平台联机/跨平台回放成为产品需求，启动 S6（L2 整数化/查表/定点）并复评锁步；③ 若活跃块积分与逐步精算 D9 测试不等价，改为“按预算分帧、每 tick 同函数”的延迟结算；④ 若决定不做多人，P1 联机项冻结但保留 NWRP 回放；⑤ 若内容 schema 定型后 `content_hash` 误报/漏报，先修规范序列化再谈迁移；⑥ 若引入 LLM 影响规则状态，必须把其输出作为带 `narrative_hash` 的命令记录进回放，否则回放--verify 将分叉。

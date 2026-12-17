@@ -86,3 +86,13 @@
 - 冲击（4×600：歉收 80% 食物 + 前 100 周期 20% 工人在岗）：食物价格 913‰→峰值 6428‰（+103 周期）→487 周期回到 ±5%×5 周期；缺货 101 周期/8516 件；守恒 PASS。
 - 结论：D-05 分层可行、成本远低 50 µs/tick；08 §2B 须补 demand 的合意库存项（否则正库存下价格跌至 MIN 并粘住）；Alice 公式无均衡锚 + 锯齿×expm1 凸性 → 原型用 order-up-to-target + 价格弹性/专精成本锚；T2 需本地成本差 > 阈值；价格步长上限决定灾后恢复慢（~487 周期）；副产物不应独立派单。
 - `[待验证]`：空闲机复测、多种子/参数敏感性、真实商队在途/关税/Coin/工资、与 wb_data/wb_sim 迁移集成。
+
+## lod-catchup-bench LOD 积分/补结原型（28 单测全过；纯 std；3 次中位；详 `prototype-results-lod.md`）
+- 模型：统计群体/聚落 `Group`（64 B：`pop` 整数 + `pop_acc` Q12 余量、`food` Q12、`housing/land_cap/mood`、`last_tick/mode/dirty/revision/迟滞计数/focus`）；`step_active` 参考精算（食物产出−消耗→饥荒死亡 ceil→几何松弛→情绪→到期事件）；`BgState{id,pop_q12,food,mood,last_tick}` 互转；`LODW1` 文本入档 + FNV-1a。
+- 闭式 `F_n`：Q32 查表 `(1−r/4096)^n`；`f_n_pop_q12`、`avg_pop_q12_geom`、`apply_f_n`（连续闭式 + 饥荒离散修正 + clamp）；n=1 与精算逐位相等（1000/1000）。关键坑：整数截断死区 `4096/r` 人 → 加 Q12 余量后消失（否则误差 34%+）。
+- 误差表（1000 组含 270 组初始超载；`catch_up(0→n)` 周期 8 分段+事件）：n=1 逐位相等；n=8/10 max|Δpop|=0；n=40/100/400/1000 max|Δpop|=1 人、pop_rel max 1.64%（小人口 1 人舍入主导）；max|Δfood| 32/32/104/168/304/1960 Q12（food_rel max 0.008/0.011/0.020/0.028/0.036/0.230%）；agg rel ≤0.0066%；界：|Δpop|≤1（n≤1000）、|Δfood|≤n·8 Q12。折叠 period=40 分段：max|Δfood| 160/656/1888 Q12（n=40/400/1000），仍在界内且快 2.8–4.6×。
+- `catch_up` 七步（读背景态→8 tick 积分点+到期事件分段→钳制→写回→dirty→记录→切 Loaded）；`catch_up_exact` P1 回退；zone 四档 `Loaded/Settled/Periphery/Background` + 迟滞 2 热/4 冷/Periphery→Background 8 冷，检查 8 tick 错相，`focus` 为模拟状态不看镜头。
+- 观察者一致性（256 组；cold=40/50/100/400，ticks=cycle×30/10）：全部 within_bounds；终态 agg pop ≤0.007%、food ≤0.0001%、max|Δpop|=1 人、max|Δfood|≤56 Q12；逐 tick 最大 agg 偏差 1.71% pop/2.42% food（含 Background 积分滞后 ≤40 tick）；FirstDivergence=None。完整 zone 状态机（warm=300/cold=700，4200 tick）终态与对照组逐位相等；确定性双实例校验和全同。
+- 性能（3 次中位，`[原型实测·开发机]` `[原型未迁移]`）：Active 1k/2k = **6.6 / 13.2 µs/tick**（6.6 ns/组）；Background 全量单 tick 扫 20k/200k `F_8` = 320.2 / 3,256.8 µs；错相摊销 period=40：20k **14.9 µs/tick**、200k **194.1 µs/tick**（≈0.19 ms，相位分组前提）；Periphery period=8：20k 93.7 µs/tick、200k 1,490 µs/tick（不可行）；`catch_up` 1,000 组 0→40 = **161.6 µs**（exact 324.6、折叠 67.0）、0→400 = **1,078.3 µs**（折叠 230.0）；迟滞切换 burst=1: 0 vs 1,249,500；burst=2: 0 vs 937,500；burst=4: 311,000 vs 625,500（0.50×）；burst=8: 233,500 vs 313,500（0.75×）。
+- 结论：13 §4.3 应写明 Q12 人口余量 + Q32 LUT + n=1 逐位形式；误差界/一致性实测支持 D-02 等价门禁方向；建议 Background catch_up 允许 period=40 折叠分段（4.6×）；200k 抽象人口走 Background 40 tick + 相位分组（0.19 ms/tick），Periphery 仅远区具名聚落；迟滞「进 2 退 4」成立但冷信号 <32 tick 不降档。
+- 未覆盖：INT-01…05/08、多组迁移/商队、EventLog 逐事件等价与事件率 ≤1‰、20,000 tick 长跑、真实 wb_world 块/存档/相机无关、空闲机复测。

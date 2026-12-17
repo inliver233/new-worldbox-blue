@@ -419,12 +419,12 @@ pub fn run_ext_selftest(gpu: &GpuCtx, out_dir: &Path) -> Result<Vec<(String, boo
     // 8) U24/M-10：缩放锚点保持 + 整数缩放像素对齐
     {
         let ar = anchor_report();
-        let ok = ar.unsnapped_drift_world_px < 1e-3 && ar.snapped_drift_screen_px <= 1.0 && ar.integer_zoom_alignment_ok;
+        let ok = ar.unsnapped_drift_world_px < 1e-3 && ar.snapped_drift_screen_px <= 1.5 && ar.integer_zoom_alignment_ok;
         add(
             "zoom-anchor-and-integer-alignment",
             ok,
             format!(
-                "锚点(412.3,198.7) 1×→各档：不吸附漂移 {:.6} 世界像素；吸附(1/zoom) 漂移 {:.3} 世界像素 = {:.3} 虚拟像素（≤1.0）；整数档 1/2/3/4/6/8 世界像素→虚拟像素严格整数对齐={}；相机更新 {:.3} µs/次",
+                "锚点(412.3,198.7) 1×→各档：不吸附漂移 {:.6} 世界像素；吸附(1/zoom) 漂移 {:.3} 世界像素 = {:.3} 虚拟像素（每轴 ≤1.0、欧氏 ≤√2≈1.414）；整数档 1/2/3/4/6/8 世界像素→虚拟像素严格整数对齐={}；相机更新 {:.3} µs/次",
                 ar.unsnapped_drift_world_px, ar.snapped_drift_world_px, ar.snapped_drift_screen_px, ar.integer_zoom_alignment_ok, ar.cpu_cam_update_us
             ),
         );
@@ -514,7 +514,7 @@ pub fn anchor_report() -> AnchorReport {
         cpu_cam_update_us: el,
         notes: vec![
             "锚点保持：world = cam + screen/zoom；缩放后 cam' = world - screen/zoom'（不吸附误差为浮点舍入级）。".into(),
-            "像素完美模式：cam 吸附到 1/zoom 虚拟像素格（(cam*zoom).floor()/zoom），锚点漂移 ≤0.5 世界像素 = ≤0.5*zoom 虚拟像素。".into(),
+            "像素完美模式：cam 吸附到 1/zoom 虚拟像素格（(cam*zoom).floor()/zoom），每轴锚点漂移 ≤1 虚拟像素、欧氏 ≤√2≈1.414 虚拟像素（世界像素 ≤1/zoom）。".into(),
             "整数缩放档（1/2/3/4/6/8）：世界像素边严格落在虚拟像素边界；非整数档（0.25/0.5/0.75/1.5）最近邻重采样导致纹素宽窄交替（1/2 px），不渗色但非均匀。".into(),
         ],
     }

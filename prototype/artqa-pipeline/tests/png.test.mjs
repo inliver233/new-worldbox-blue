@@ -31,9 +31,15 @@ test('PNG encode/decode roundtrip (deflate mode)', () => {
 });
 
 test('PNG stored-block mode (pure JS zlib) roundtrips and decodes identically', () => {
-  const w = 8;
-  const h = 8;
-  const data = makeImage(w, h, 3);
+  const w = 32;
+  const h = 32;
+  const data = Buffer.alloc(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    data[i * 4] = 0x5a;
+    data[i * 4 + 1] = (i % 7) * 20;
+    data[i * 4 + 2] = 0xc3;
+    data[i * 4 + 3] = i % 5 === 0 ? 0 : 255;
+  }
   const stored = encodePng(w, h, data, { mode: 'stored' });
   const defl = encodePng(w, h, data, { mode: 'deflate' });
   const d1 = decodePng(stored);

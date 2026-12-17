@@ -112,6 +112,8 @@ pub struct EcoSim {
     pub sat_sum: Vec<u64>,
     pub sat_cnt: Vec<u64>,
     pub evo_pop_prev: Vec<u64>,
+    pub births_acc: Vec<u64>,
+    pub deaths_acc: Vec<u64>,
     // 账本/事件计数
     pub extinctions_local: u64,
     pub extinctions_global: u64,
@@ -157,6 +159,8 @@ impl EcoSim {
             sat_sum: vec![0; max_sp],
             sat_cnt: vec![0; max_sp],
             evo_pop_prev: vec![0; max_sp],
+            births_acc: vec![0; max_sp],
+            deaths_acc: vec![0; max_sp],
             extinctions_local: 0,
             extinctions_global: 0,
             recolonizations: 0,
@@ -588,7 +592,7 @@ impl EcoSim {
                 g = -1024;
             } else if n0 > k {
                 let over = (((n0 - k) * 1024) / k).min(1024);
-                g -= (over * 96) >> 10;
+                g -= ((over * 96) >> 10) as i64;
             }
             g = g.clamp(-1024, 1024);
             let body = sp.body_size as u64;
@@ -873,7 +877,7 @@ impl EcoSim {
     ///   新物种从亲代主要分布区转移 1/16 种群（不凭空产生），受 `max_species` 上限约束；
     /// - 随机：`derive_seed(seed, EVO, species, generation, candidate)`；不依赖 `thread_rng`。
     pub fn evo_step(&mut self, tick: u32) {
-        let gen = tick / self.cfg.evo_period.max(1);
+        let generation = tick / self.cfg.evo_period.max(1);
         self.evo_events += 1;
         let max_sp = self.cfg.max_species;
         let n_regions = self.world.n_regions;
@@ -887,7 +891,7 @@ impl EcoSim {
         }
         let mut created = 0usize;
         for s in 0..n_sp0 {
-            if self.catalog.species[s].is_pft() || !self.catalog.species[s].alive {
+            if self.catalog.species[s].is_pft || !self.catalog.species[s].alive {
                 continue;
             }
             let parent = self.catalog.species[s].clone();
@@ -921,7 +925,7 @@ impl EcoSim {
                 self.extinctions_global += 1;
                 self.year_extinct_global.push((tick / 400, s as u16));
                 self.evo_log.push(EvoEvent {
-                    generation: gen,
+                    generation,
                     parent: s as u16,
                     child: u16::MAX,
                     fitness_q10: fitness.max(0) as u16,
@@ -942,7 +946,7 @@ impl EcoSim {
                 let mut best: Option<(i64, SpeciesPrototype)> = None;
                 for cand in 0..20u64 {
                     let mut rng =
-                        Rng::new(derive_seed(self.cfg.seed, SYS_EVO, s as u64, gen as u64, cand));
+                        Rng::new(derive_seed(self.cfg.seed, SYS_EVO, s as u64, generation as u64, cand));
                     let mut child = parent.clone();
                     if !mutate_species(&mut child, &mut rng) {
                         continue;
@@ -972,8 +976,8 @@ impl EcoSim {
                     child.parent = s as i16;
                     child.generation = parent.generation.saturating_add(1);
                     child.alive = true;
-                    child.key = format!("{}_evo{}_{}", parent.key, gen, new_idx);
-                    child.name = format!("{}·演化{}", parent.name, gen);
+                    child.key = format!("{}_evo{}_{}", parent.key, generation, new_idx);
+                    child.name = format!("{}·演化{}", parent.name, generation);
                     let mut seeded = 0u64;
                     for &(r, _) in top_regions.iter() {
                         let base = r * max_sp;
@@ -997,7 +1001,7 @@ impl EcoSim {
                     created += 1;
                     self.evo_new_species += 1;
                     self.evo_log.push(EvoEvent {
-                        generation: gen,
+                        generation,
                         parent: s as u16,
                         child: new_idx as u16,
                         fitness_q10: fitness.min(1024) as u16,
@@ -1062,7 +1066,9 @@ impl EcoSim {
         push_u32(self.total_deaths_q8 as u32, &mut out);
         let w = &self.world;
         out.extend_from_slice(&w.biome);
-        out.extend_from_slice(&w.temp);
+        for &v in &w.temp {
+            out.push(v as u8);
+        }
         out.extend_from_slice(&w.moist);
         out.extend_from_slice(&w.veg);
         out.extend_from_slice(&w.tree);
@@ -1168,12 +1174,5 @@ impl EcoSim {
             t += self.pop[r * max_sp + s] as u64;
         }
         (t + 128) >> 8
-    }
-}
-
-impl SpeciesPrototype {
-    #[inline]
-    pub fn is_pft(&self) -> bool {
-        self.is_pft
     }
 }

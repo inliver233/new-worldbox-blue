@@ -46,7 +46,7 @@ fn vs_wb48(
         let amp = g.fx.x;
         p.x += sin(g.time * 2.2 + pos.y * 0.15 + pos.x * 0.03) * amp * (1.0 - c.y);
     }
-    let world = (p - g.cam) * g.world_scale;
+    let world = (p + c * size - g.cam) * g.world_scale;
     let ndc = vec2<f32>(world.x / g.viewport.x * 2.0 - 1.0, 1.0 - world.y / g.viewport.y * 2.0);
     var u = mix(uv.x, uv.z, c.x);
     let v = mix(uv.y, uv.w, c.y);

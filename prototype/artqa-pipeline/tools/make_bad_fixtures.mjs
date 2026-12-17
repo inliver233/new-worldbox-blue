@@ -136,13 +136,18 @@ export function buildBadCases(spec) {
     f.data = shifted;
     add({ case: 'footline_jump', desc: 'bird_walk_e_01 shifted up 3px (foot line jumps 30 -> 27)', job, frames, manifest, expected: ['Q12-footline'], expectOk: false });
   }
-  // 9. loop pop (warning only): replace last idle frame with a mirrored frame (same palette/edges/footline)
+  // 9. loop pop (warning only): shift last idle frame 4px right (same palette/edges/footline)
   {
     const { job, frames, manifest } = getJob('creatures/placeholders');
-    const f0 = frames.find((x) => x.meta.name === 'slime_idle_s_00');
     const f = frames.find((x) => x.meta.name === 'slime_idle_s_03');
-    f.data = flipHorizontal(f0.data, 32, 32);
-    add({ case: 'loop_pop', desc: 'slime_idle_s_03 replaced by mirrored slime_idle_s_00 (loop seam pop)', job, frames, manifest, expected: ['Q13-loop'], expectOk: true, expectWarningsOnly: true });
+    const shifted = Buffer.alloc(32 * 32 * 4);
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32 - 4; x++) {
+        f.data.copy(shifted, (y * 32 + (x + 4)) * 4, (y * 32 + x) * 4, (y * 32 + x + 1) * 4);
+      }
+    }
+    f.data = shifted;
+    add({ case: 'loop_pop', desc: 'slime_idle_s_03 shifted 4px right (loop seam pop)', job, frames, manifest, expected: ['Q13-loop'], expectOk: true, expectWarningsOnly: true });
   }
   // 10. duplicate frame
   {

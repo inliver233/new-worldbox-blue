@@ -693,7 +693,8 @@
       "id": "ext",
       "probe": "ext_llm_narrative_local",
       "agent": "aa8ab35a6c3f1edfd",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:52:27.439Z"
     },
     {
       "id": "prototype",
@@ -737,7 +738,8 @@
     {
       "id": "prototype",
       "probe": "prototype_lod_catchup_bench",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:52:27.442Z"
     },
     {
       "id": "qa",
@@ -796,6 +798,12 @@
       "id": "qa",
       "probe": "impl_review_i1_wbelem",
       "agent": "a1696a6d0d9c04183",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i2_wbdata",
+      "agent": "a3ed5b63018eae35c",
       "status": "dispatched"
     }
   ]

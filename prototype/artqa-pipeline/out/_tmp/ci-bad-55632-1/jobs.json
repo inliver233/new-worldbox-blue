@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "seed": 135,
+  "jobs": [
+    {
+      "id": "alpha_partial",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "alpha_partial/raw/creatures/placeholders",
+      "manifest": "alpha_partial/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:f2a6b0368a713c5a342ae312a22b55747bc5fcf1ea705bf1b9baef9d6f112ff0",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "colors_65",
+      "kind": "TileFamily",
+      "tier": "T0",
+      "dir": "colors_65/raw/tiles/terrain",
+      "manifest": "colors_65/raw/tiles/terrain/manifest.json",
+      "spec_hash": "sha256:8874f6e2a41a64542d02fa3d5a46e44edead9addc10d50e7763fa0a66806fac6",
+      "content_hash": "sha256:c73eb269f18007def751f7f113e3854b0025cecbf31ac2d20ebcb9776bf4f85b",
+      "frame_count": 32,
+      "expected_frame_count": 32,
+      "size": [
+        16,
+        16
+      ],
+      "seed": 135
+    },
+    {
+      "id": "wrong_size",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "wrong_size/raw/creatures/placeholders",
+      "manifest": "wrong_size/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:1072ba1eb284a22505b53ffbc29f68cc2a5d7a9f113b680ea03d1a45846b63b8",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "missing_frame",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "missing_frame/raw/creatures/placeholders",
+      "manifest": "missing_frame/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:a1b7381af48bcac4ecc185255231808713c736be3d32c0c305772791526731ce",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "extra_frame",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "extra_frame/raw/creatures/placeholders",
+      "manifest": "extra_frame/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:c40845408ce6847fccfb5eba15d00738fbfcb39c5b4391573496347706033e7d",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "palette_drift",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "palette_drift/raw/creatures/placeholders",
+      "manifest": "palette_drift/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:ce859fa6604d29144e44a210435401b0d17fb139d925d793f4656784e0b4b5d1",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "seam_bad",
+      "kind": "TileFamily",
+      "tier": "T0",
+      "dir": "seam_bad/raw/tiles/terrain",
+      "manifest": "seam_bad/raw/tiles/terrain/manifest.json",
+      "spec_hash": "sha256:8874f6e2a41a64542d02fa3d5a46e44edead9addc10d50e7763fa0a66806fac6",
+      "content_hash": "sha256:dcfdbde929ca60de85bbe49e92c841d7b3e600b042a5678b94000dcf4a0f0a34",
+      "frame_count": 32,
+      "expected_frame_count": 32,
+      "size": [
+        16,
+        16
+      ],
+      "seed": 135
+    },
+    {
+      "id": "footline_jump",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "footline_jump/raw/creatures/placeholders",
+      "manifest": "footline_jump/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:39b5eb6ce0d2bfdf2a386f70207ffa472e0bd28cb174acf16fdf076a54bf77b5",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "loop_pop",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "loop_pop/raw/creatures/placeholders",
+      "manifest": "loop_pop/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:96b35ff9830cefd80dd5053be2d102acdcd58462c89afe2c7fef6819b1f18360",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "duplicate_frame",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "duplicate_frame/raw/creatures/placeholders",
+      "manifest": "duplicate_frame/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:a5d366c1220239163ffdd17b49f6984a2fde109d7a934394f8af37700e505314",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "w_without_flip",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "w_without_flip/raw/creatures/placeholders",
+      "manifest": "w_without_flip/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:c40845408ce6847fccfb5eba15d00738fbfcb39c5b4391573496347706033e7d",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "coverage_unkeyed",
+      "kind": "Icon",
+      "tier": "T1",
+      "dir": "coverage_unkeyed/raw/icons/basic",
+      "manifest": "coverage_unkeyed/raw/icons/basic/manifest.json",
+      "spec_hash": "sha256:cc9d07cca1a1df457fa4f74bdccb1fa43ca48feca732b0a9878abb6e7981f8a7",
+      "content_hash": "sha256:46ad156c5893324dce987836aa930bb5e5b3100d2f24dd02d1f61a2c82fab9a1",
+      "frame_count": 8,
+      "expected_frame_count": 8,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "outline_wrong",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "outline_wrong/raw/creatures/placeholders",
+      "manifest": "outline_wrong/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:f42962bab02d9b06dd3f67ed203c289582db6bba6ca5982c6358234f18a8566d",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "event_missing_hit",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "event_missing_hit/raw/creatures/placeholders",
+      "manifest": "event_missing_hit/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:c40845408ce6847fccfb5eba15d00738fbfcb39c5b4391573496347706033e7d",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "anim_short",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "anim_short/raw/creatures/placeholders",
+      "manifest": "anim_short/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:9b5838cfc6993d81ef67bd7da0f04d42726f959d9a140d9870240ac79b8a04db",
+      "frame_count": 191,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "anchor_out",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "anchor_out/raw/creatures/placeholders",
+      "manifest": "anchor_out/raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:c40845408ce6847fccfb5eba15d00738fbfcb39c5b4391573496347706033e7d",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    },
+    {
+      "id": "transparent_rgb",
+      "kind": "Icon",
+      "tier": "T1",
+      "dir": "transparent_rgb/raw/icons/basic",
+      "manifest": "transparent_rgb/raw/icons/basic/manifest.json",
+      "spec_hash": "sha256:cc9d07cca1a1df457fa4f74bdccb1fa43ca48feca732b0a9878abb6e7981f8a7",
+      "content_hash": "sha256:5455972775e3db8e0abb746a4b057a876c6c61b0c0e0a97db9598a435b0dfb99",
+      "frame_count": 8,
+      "expected_frame_count": 8,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    }
+  ]
+}
