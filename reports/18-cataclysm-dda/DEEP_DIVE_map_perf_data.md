@@ -58,7 +58,7 @@
   **Z 是最快变化维**（同一 (x,y) 的 21 个 z 连续存放），因为多数遍历都是“对每层 Z 做某事”。注释在 `map_visibility.cpp:624`：“Z outermost, because submaps are flat”。
 - **`overmap` / `overmapbuffer`（宏观层）**：`overmap` 是 180×180×21 的 OMT 网格（`OMAPX*OMAPY*OVERMAP_LAYERS = 680,400` 个 OMT 地址），`src/overmap.h:674` 的 `std::array<map_layer, OVERMAP_LAYERS> layer`，每个 `map_layer` 含 `mdarray<oter_id> terrain`、`visible`（`om_vision_level`）、`explored`（bool）、`map_cache`（`shared_ptr<map_data_summary>`，`src/overmap.h:215-222`）。宏观附属索引：`horde_map hordes`（`:731`）、`unordered_map<tripoint_abs_omt, scent_trace> scents`（`:675`）、`multimap<tripoint_om_sm, mongroup> zg`（`:623`）、`cities`、`rivers`、`connections_out`、`mapgen_args_index`、`predecessors_` 等。
 - **`mapbuffer`（全局 submap 仓库）**：`std::map<tripoint_abs_sm, std::unique_ptr<submap>> submaps`（`src/mapbuffer.h:71,92`），全局单例 `MAPBUFFER`（`mapbuffer.h:95`）。它是“磁盘 ↔ 气泡”之间的中转缓存：`map::saven` 把 submap 指针所有权交回（`src/map.cpp:1071-1096`），`map::loadn` 再通过 `MAPBUFFER.lookup_submap(pos)` 懒反序列化取回（`src/mapbuffer.cpp:114-130`），`mapbuffer::save` 把四周的 quad 写盘并可选删除（`mapbuffer.cpp:178-231`）。`remove_submap` 私有，注释警告“if not handled carefully, this can erase in-use submaps and crash the game”（`mapbuffer.h:82-84`）。
-- **`tinymap`/`smallmap`/`fake_map`（局域临时地图）**：`tinymap` 私有继承 `map`，只覆盖单个 OMT 或单 Z 层（`src/map.h:2626-2638`，`tinymap() : map(2,false)`）；`smallmap() : tinymap(2,true)` 覆盖一个 OMT 的 2×2 submap × 21 层（`map.h:2883-2886`）。配合 `swap_map`（`src/current_map.h:29-37`，`current_map.cpp:11-20`）在构造期间把 `get_map()` 指向临时地图，用于 OMT 生成/爆炸/建造；`map::loadn` 发现 2×2×21 个 submap 不全时就构造 `smallmap tmp_map; swap_map swap(*tmp_map.cast_to_map()); tmp_map.generate(...)`（`src/map.cpp:1163-1168`）。`fake_map` 用预建的 `temp_submaps_` 撑起一块纯地形测试地图（`map.h:2861-2880`，`map.cpp:1461-1507`）。
+- **`tinymap`/`smallmap`/`fake_map`（局域临时地图）**：`tinymap` 私有继承 `map`，只覆盖单个 OMT 或单 Z 层（`src/map.h:2626-2638`，`tinymap() : map(2,false)`）；`smallmap() : tinymap(2,true)` 覆盖一个 OMT 的 2×2 submap × 21 层（`map.h:2883-2886`）。配合 `swap_map`（`src/current_map.h:29-39`，`current_map.cpp:11-20`）在构造期间把 `get_map()` 指向临时地图，用于 OMT 生成/爆炸/建造；`map::loadn` 发现 2×2×21 个 submap 不全时就构造 `smallmap tmp_map; swap_map swap(*tmp_map.cast_to_map()); tmp_map.generate(...)`（`src/map.cpp:1163-1168`）。`fake_map` 用预建的 `temp_submaps_` 撑起一块纯地形测试地图（`map.h:2866-2881`，`map.cpp:1461-1507`）。
 
 ### 1.3 强类型坐标与转换
 
@@ -100,13 +100,14 @@ game::handle_action()                       src/handle_action.cpp:3183
                  while remaining_shift != 0:
                      this_shift = clamp(remaining_shift, {-1,-1},{1,1})
                      here.shift( this_shift )                   src/game.cpp:10332-10335
-                 shift_monsters({shift,0})                      src/game.cpp:10338
-                 for npc: npc->shift(shift); 出界则 on_unload+从 active_npc 移除  src/game.cpp:10343-10356
+                 shift_monsters({shift,0})                      src/game.cpp:10339
+                 for npc: npc->shift(shift); 出界则 on_unload+从 active_npc 移除  src/game.cpp:10343-10357
                  scent.shift( shift_ms )                        src/game.cpp:10359
-                 load_npcs()                                    src/game.cpp:10366
+                 u.setpos(...)                                  src/game.cpp:10364
+                 load_npcs()                                    src/game.cpp:10370
                  for zlev in -10..10: here.invalidate_map_cache(zlev)  src/game.cpp:10373-10375
                  here.build_map_cache( here.get_abs_sub().z() ) src/game.cpp:10376
-                 here.spawn_monsters(false); update_overmap_seen()  src/game.cpp:10379-10382
+                 here.spawn_monsters(false); update_overmap_seen()  src/game.cpp:10380-10383
   └─ (回到 game::do_turn) ... m.vehmove()   src/do_turn.cpp:765
 ```
 
@@ -273,7 +274,7 @@ shift(sp):                                   # sp ∈ {-1,0,1}²，不能为 0
 - 视野可达：`level_reached_by_cast` 用 `level_reached_generation == seen_cache_generation` 缓存“该层是否有任何 cast 到达”（`map_visibility.cpp:512-533`）。
 - `skew_vision_caches`：`sees()` 用 `skew_vision_scene_stamp != last_scene_change` 判定场景是否变过，变了就清空全部 4 个 LRU（`map_visibility.cpp:247-252`）。
 
-**设计要点**：CDDA 的“代数”是**全局单调计数、比较相等**，不是每层自增的局部版本；好处是跨 map 实例（tinymap 与大图）也语义一致，坏处是任何一层的任何变化都会让全局计数前进，跨层的 `sees` 缓存（`last_scene_change`）一次变化全部作废（`skew_vision_scenes_stamp`），不做精细分区。
+**设计要点**：CDDA 的“代数”是**全局单调计数、比较相等**，不是每层自增的局部版本；好处是跨 map 实例（tinymap 与大图）也语义一致，坏处是任何一层的任何变化都会让全局计数前进，跨层的 `sees` 缓存（`last_scene_change`）一次变化全部作废（`skew_vision_scene_stamp`），不做精细分区。
 
 ### 3.3 `lru_cache` 与视野缓存
 
@@ -613,7 +614,7 @@ game::save()  src/game_io.cpp:734
 | 3 | **SoA `maptile_soa` + `mdarray` 列主序** | `submap.h:62-72`；`mdarray.h:60-105`；`map.cpp:1603-1619` | 按列扫描连续缓存行，Z 最快变化便于逐层处理 | 多维坐标类型各异，`get_ter({x,y})` 等要构造 `point_sm_ms` |
 | 4 | **`cata::colony<item>` 稳定地址容器** | `submap.h:66` | 物品句柄（`safe_reference<item>`、`item_location`）在增删邻居时保持有效 | 非连续内存，遍历比 vector 慢；`active_item_cache` 需额外 `active_items_index` 反查 |
 | 5 | **物品列/字段按格懒分配** | `mdarray<colony<item>>`（`submap.h:66`）、`field` 的 `lazy<std::map<...>>`（`field.h:201`）、`mm_submap::tiles` 空 vector（`map_memory.cpp:80-96`） | 大多数空格零堆分配 | `colony` 每个空格自身仍是对象（非零尺寸） |
-| 6 | **逐 submap 脏位图 + 输入快照比对** | `layer_cache.transparency_cache_dirty`（`level_cache.h:118`）、`mark_changed_submaps_dirty` memcmp（`lightmap.cpp:166-213`）、`outside_rewritten` | 不动的一大片 submap 不重算不重投 | 只覆盖 `outside`/`vehicle_opaque`/天气；地形/家具修改点必须自己 `set_transparency_cache_dirty` |
+| 6 | **逐 submap 脏位图 + 输入快照比对** | `level_cache.transparency_cache_dirty`（`level_cache.h:118`）、`mark_changed_submaps_dirty` memcmp（`lightmap.cpp:166-213`）、`outside_rewritten` | 不动的一大片 submap 不重算不重投 | 只覆盖 `outside`/`vehicle_opaque`/天气；地形/家具修改点必须自己 `set_transparency_cache_dirty` |
 | 7 | **全局 generation 比对跳过重建** | `level_cache.cpp:10-14`；`map_cache.cpp:82-174`；`map_visibility.cpp:553-573`；`lightmap.cpp:595-600` | O(1) 判定无变化；跨 map 实例一致 | 一改全表作废 `skew_vision` LRU；漏标脏即出现幽灵视野 |
 | 8 | **12×12 块光源缓冲 + 邻格去重 + 8 象限实例化投射** | `lightmap.cpp:622-630, 862-873, 1653-1694` | 注释量化：火场从 92,160 条射线到 7,680 条；8 象限编译期展开 | 仍近似（四象限 max + 3×3 模糊）；每层光源多时仍需标脏重建 |
 | 9 | **`fastexp` + 2D 距离 LUT + `std::exp` 仅用于视野** | `lightmap.cpp:1573-1588, 1188-1215`；`shadowcasting.h:97-100` | 去掉最热路径的 `sqrt`/`exp` 调用（视野 `sight_calc` 仍用 `std::exp`） | Schraudolph 近似精度有限（相对误差 ~3% 量级 `[推断]`） |
@@ -654,6 +655,8 @@ game::save()  src/game_io.cpp:734
 
 ### 8.3 注释中的“性能哲学”归纳 `[归纳]`
 
+0. **“近似与输入快照”各有边界**：`build_map_cache` 一带的代码说明这套“输入快照判脏”只用在**无法在修改点 hook** 的输入（天气、车辆、动态光源、相机），地形/家具改动仍由调用方显式调 `set_transparency_cache_dirty`（`map_cache.cpp:70-80` 的 `invalidate_map_cache` 是兜底）。自研时应明确区分“可钩住写入口的输入”与“只能采样比对的输入”，而不是指望一套机制通吃。
+
 1. **先活下来，再精确**：多处接受“近似/保留旧 bug”（体温单位混用、后视镜当作第二玩家、气味停更、horde 粗成本、太阳光不做斜射），并把取舍写进注释。
 2. **缓存判定靠“输入快照相等”而非“修改者记得打标记”**：`cached_light_sources`、`visibility_inputs`、`sunlight_scene_revisions`、`transparency_outside` 的 `memcmp` 都是这个思路；只有几何/地形这类修改点太分散的才要求显式脏位。
 3. **按类型/子图而非按格做簿记**：脏位是 submap 粒度（`bitset<121>`）、字段是 submap 粒度（`field_cache`）、活动物品是 submap 集合、光图是层粒度。格粒度只用于 `seen_cache` 这类要精确挡光的后处理。
@@ -669,7 +672,7 @@ game::save()  src/game_io.cpp:734
 
 **对照 B：全图统一 `level_cache` 大数组 vs 稀疏/按需结构**
 - 该抄：把热字段塞满固定大小的 `mdarray`（`level_cache.h:30-105`），用 `memset` 清空、`static_assert` 可平凡拷贝、每层懒分配 + 空闲池复用（`map_cache.cpp:57-68`）。对固定 132×132 气泡这使所有格内循环没有分支、没有哈希查找。
-- 不该照抄：照搬“每层都预分配 ~1.5 MiB × 21 层 ≈ 32 MiB 常驻”（`, 见 §3.1 估算`）到更大世界的 chunk 上；对 1000×1000 的 WorldBox 全图对每个 chunk 都挂 5 个 float mdarray + 4 个 bitset 不现实。应把“有实体/有光/已探索”的 chunk 才分配，或沿用 uniform chunk 全零/默认填充（CDDA 的 `sun_uniform` 负值就表示“该层全是均匀天光，无需整数组”，`level_cache.h:158-160`）。
+- 不该照抄：照搬“每层都预分配 ~1.5 MiB × 21 层 ≈ 32 MiB 常驻”（见 §3.1 估算）到更大世界的 chunk 上；对 1000×1000 的 WorldBox 全图对每个 chunk 都挂 5 个 float mdarray + 4 个 bitset 不现实。应把“有实体/有光/已探索”的 chunk 才分配，或沿用 uniform chunk 全零/默认填充（CDDA 的 `sun_uniform` 负值就表示“该层全是均匀天光，无需整数组”，`level_cache.h:158-160`）。
 - 代价：CDDA 的 `level_cache` 构造/清空耗内存带宽；读档时 21 层都要 `set_*_dirty` 并 `build_*`，首帧可见性更新代价高。
 
 **对照 C：`string_id` 内联 `_cid/_version` 缓存 vs 每次哈希查找，以及“单一 `int` 下标”vs ECS 句柄**

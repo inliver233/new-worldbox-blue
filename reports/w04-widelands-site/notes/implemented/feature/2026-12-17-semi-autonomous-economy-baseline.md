@@ -15,7 +15,7 @@ Status: implemented
 3. **目标库存（economy options / target stock）**：每个独立路网（economy）有自己的目标库存表；仓库中某货物低于目标值时生产建筑继续生产，高于目标值则停工；升级到 1.0 后支持建筑级货物优先级（very highest priority 定向供货）与输入储量上限（降到 0 可释放被占用的原料）（`page-16.txt:289`、`page-23.txt:251-253`、`page-24.txt:209`）。
 4. **工人由“仓库 + 工具 + 请求”三者合成**：仓库里工具齐备且存在请求时，才在仓库生成对应工人（例如野蛮人伐木工需要 felling axe，士兵需要对应武器，训练师需要武器/护甲）（`page-10.txt`、`page-24.txt:201-207`）；士兵自 Build 20 起改由兵营（Barracks）征募（`page-24.txt:207`）。
 5. **升级建筑 + 经验晋升链**：工人按经验等级晋升（如野蛮人矿工 19 级→Chief Miner、28 级→Master Miner；`encyclopedia_barbarians.md` 工人表），高级建筑需要高级工人；这是“产能增长靠人”的核心约束（`page-24.txt:213`、`page-12.txt:177-181`）。
-6. **半自治而非微操**：`StockLevels` 蓝图提出“玩家的决策应产生持续影响（continuous consequences）而非即时影响（immediate consequences）”，据此把军事建筑容量改成期望驻军/期望库存（`page-36.txt:145-171`）；`WorkerDistribution` 蓝图则主张把工人调配决策放在 Economy 层全局做，而不是各建筑各自为政（`page-38.txt:155-163`）。
+6. **半自治而非微操**：`StockLevels` 蓝图提出“玩家的决策应产生持续影响（continuous consequences）而非即时影响（immediate consequences）”，据此把军事建筑容量改成期望驻军/期望库存（`page-36.txt:145-173`）；`WorkerDistribution` 蓝图则主张把工人调配决策放在 Economy 层全局做，而不是各建筑各自为政（`page-38.txt:173-183`）。
 
 ## Alternatives considered
 

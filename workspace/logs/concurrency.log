@@ -11,3 +11,4 @@
 2026-12-17T09:09:43.722Z event=dispatch batch=1 inflight=30 ids=w03-keeperrl-wiki
 2026-12-17T09:10:02.236Z event=dispatch batch=1 inflight=30 ids=w04-widelands-site
 2026-12-17T09:10:27.900Z event=dispatch batch=1 inflight=30 ids=w05-ss14-docs-site
+2026-12-17T10:20:00Z event=wave3_ext_research dispatched=ext_rendering_animation,ext_sim_foundations,ext_worldsim_projects,ext_art_tools_assets,content_creature_rules_research,weather_disaster_powers_research,art_baseline_research,terminology_conflict_prescan

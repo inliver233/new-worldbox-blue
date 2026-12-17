@@ -444,5 +444,320 @@ rain_diff = f * 200 * is_temperate
 
 **承载力迁移要点**：`foragers_limit` 不是“人口上限”，而是“可采集热量总量”；人口由 `spawn-tribes` 的 `pop_to_spawn = max(5, foragers_limit / race.carrying_capacity_weight * race.fecundity * 0.5)`（`spawn-tribes.lua:52`）推导，部落出生条件 `ProvinceCheck`（`:134-148`）要求 `foragers_limit ≥ 5 * race.carrying_capacity_weight`、非已有领土、满足种族河流/森林/温度/高程偏好；`civs = 500 / #order`（`:181`，约 45 个文明/每族）按“河流专精→森林专精→其余”顺序随机选省。
 
+---
+
+## 8. 性能、数据布局与迭代预算
+
+### 8.1 复杂度清单（按 1,004,672 格、`world_size=183` 计）
+
+| 阶段 | 文件:行 | 主循环结构 | 量级 | 备注 |
+|---|---|---|---|---|
+| 网格分配 `allocate` | `world-allocator.lua:477-523` | 合法 `(q,r)` × 20 面 | O(1.01M) + 邻接表构建 O(1.01M×6) | 一次性 |
+| DLL 取数 `generate_world` | `libsote.lua:355-395` | 20 面 × 每格 7 次 FFI `GetVar` | ~7.05M 次 FFI 调用 + 1.01M 个 Lua 表 | `tile_data = {}` 每格新建，GC 压力 |
+| `post-tectonic` | `post-tectonic.lua:5-32` | 迭代直到无等高对 | 通常 1–2 遍 × N×6 | 最坏不可预估 |
+| `gen-climate` 预处理 | `buffer-tile-data.lua:17-21` | 7 个子阶段均在 256²=65,536 格上 | ~65k ×（BFS 8 邻 + 双向扫描 + 6×5 点平滑 ×4 字段） | 相对 1M 格极便宜 |
+| `cache_climate_data` | `world.lua:384-397` | N 格 × 4 格双线性 | 1M × 常数 | 写回 SoA |
+| `gen-rocks` | `gen-rocks.lua:14-31` | N | O(N) | `pcg_hash` 确定性 |
+| `calculate-waterflow`（每次 run） | `calculate-waterflow.lua:370-374` | 按高程排序 N 格 × 6 邻 | O(N log N)（堆排序 `create_elevation_list`）+ O(6N) | 整个 phase_02 调用 4 次（world_gen + current/jan/july）+ `gen-dynamic-lakes` 内部多轮不调用它 |
+| `gen-parent-material` | `gen-parent-material.lua:110-120` | N × 6 邻 | O(6N) | |
+| `glacial-formation` | `glacial-formation.lua:600-618` | 两期 × 14 步；前沿扩散 O(冰川格×6×轮) + 融冰省 BFS 50 环 + 随机扩张 ≤ ~80 轮 | 最坏 O(N×6×50×2) | `use_original=true`；RNG 顺序影响结果 |
+| `gen-dynamic-lakes` | `gen-dynamic-lakes.lua:297-315` | 前沿逐轮推进直到空；每轮对前沿+`resize_lakes` | 典型 O(N×轮数)，轮数≈到最近洼地/水体的路径长度 | `while #water_flow_now > 0` 无硬上限；`resize_lakes` 内 `while water_to_disburse > 0` 也无上限（依赖 `add_lowest_shore_tile` 必使湖体增大/`lake_open` 终止） |
+| `gen-rivers` | `gen-rivers.lua:517-549` | 10 阶段，各 O(N×6) 或堆排序 | O(N log N) | |
+| `gen-bedrock-buffer` | `gen-bedrock-buffer.lua:34-91` | 100 轮 × 陆地格 × 6 邻 × 4 字段 | **O(100×6×N_land)** ≈ 1.8 亿次读写 | 最重单步 `[推断]` |
+| `gen-sediment-load` | `gen-sediment-load.lua:150-227` | 前沿逐轮推进 | O(N×轮) | |
+| `gen-alluvial-soils` | `gen-alluvial-soils.lua:136-155` | 每水体格/岸格 BFS ≤20 环 | O(Σ水体格×20×6) | 河道格越多越贵 |
+| `plant-simulation`（运行期路径） | `plant-simulation.lua:38-575` | 1M 个 Lua `Tile` 对象 × 纯 Lua 算术 | O(N)，但 Lua 表访问远慢于 FFI | 仅在 `load_default`/`load_maps` 后跑一次 |
+| `recalculate-biomes` | `recalculate-biomes.lua:11-112` | N × 42 群系顺序检查（每个命中前会检查最多 20 个字段） | 最坏 O(42×N×字段) ≈ 数亿次比较 | 每格循环内反复 `t:get_climate_data()`（双线性插值 4 格）——同一 tile 被 42 个群系重复调 42 次 `[推断，性能陷阱]` |
+| `province-gen` | `province-gen.lua:71-583` | 5000 省：河型 625 + 沿海 1000 + 其余 + 海省 5000，`fill_out` BFS | 依赖 `random_tile` 重试，最坏 `tile_count/2` 次重试（`:283,301,326`） | 随机性重 |
+| `WORLD:tick()` | `game/entities/world.lua:368-689` | 每 tick：事件队列 + 当 `current_tick_in_month` 命中的省份月度更新 | 每月 120×24×30 = 86,400 tick 分摊到各省 | 见 §8.3 |
+
+### 8.2 时间尺度与迭代预算
+
+- **tick 层级**（`sote/game/entities/world.lua:772-773`）：`ticks_per_hour = 120`，`ticks_per_month = 30*24*120 = 86,400`。`tick()` 每调一次：`sub_hourly_tick += 1`、`current_tick_in_month += 1`（`:396-397`）；`sub_hourly_tick == 120` → 小时（`:583-585`）；`hour == 24` → 日（`:588-591`）；`day == 31` → 月（`:658-663`）；`month == 12` → 年（`:664-676`，触发 `pop_aging.age` 与税收清零）。
+- **省份错峰**（`world.lua:137-147` 的 `set_settled_province`）：按省份中心的经度 `lon∈[-π,π]` 映射到 `timz = ceil(clamp(lon+π, 0, 2π)/(2π) × ticks_per_month)`，把省放进 `settled_provinces_by_identifier[timz]`；每月 `current_tick_in_month` 命中某槽时只更新该槽省份（`:399-425` 植被弛豫 + 采集累加；`:429-540` 经济/建筑/人口/领域月度更新）。这样把“每月一次的全局结算”摊到 86,400 个 tick 上，每 tick 只处理 1/86400 的省份，实现近似恒定的帧开销——这是主报告已记录的亮点（`notes/implemented/architecture/2026-12-17-longitude-staggered-tick-scheduling.md`）。
+- **游戏速度**（`sote/game/scenes/game.lua:462-488`）：`gam.update(dt)` 以 30 Hz 累加 `time_since_last_tick`；未暂停时 `turbo` 模式在 0.1 s 预算内不断 `WORLD:tick()`；普通模式 `for _ = 1, 4^gam.speed do WORLD:tick(); if 用时 > timer_threshold(1/120 s) then break end end`（`:479-486`，`timer_threshold = 1/120`，`:421`）。所以一帧最多 `4^speed` 个 tick，但超过 8.3 ms 就提前退出——**时间推进由实时预算限流**。
+- **植被弛豫**（`main.lua:96` `VEGETATION_GROWTH = 0.005`）：`tile.x = tile.x*(1-0.005) + tile.ideal_x*0.005`（`world.lua:412-415`），每省每月一次，e 折时间约 200 个月 ≈ 16.7 年 `[验证：1/0.005=200 月]`。只有定居省份（`settled_provinces`）的 tile 会被更新——未定居省份的植被永远停在生成时的理想值。
+- **文化目标刷新**：`weight = current_tick_in_month % 10`，当 `weight == WORLD.month and weight == (WORLD.year % 12)` 时调 `cultural_foragable_targets`（`world.lua:421-424`），即每 10 个月且恰好与月份/年份余数重合的特定 tick 才刷新一次，频率低且依赖 tick 对齐 `[推断，条件相当苛刻]`。
+- **气候/水文/侵蚀的时间尺度**：世界生成期一次性完成（B 线 `gen_phase_02` 的 17 步）；运行期没有任何重算入口。`gen-dynamic-lakes.lua:336-347` 的注释给出了作者对运行期水文的设想（“每个 tick 只需算 waterflow，比原算法便宜得多；支流涨到阈值触发洪水事件”），但代码里没有实现 `WORLD:tick()` 内的水文调用。`world.lua:408-422` 的月内插值暗示运行期把气候视为静态场。因此“气候变化/侵蚀演化”在 v0.3 Lua 版中缺席，是 B 线只作“世界生成器”使用的原因之一 `[归纳]`。
+
+### 8.3 随机性与确定性
+
+- 生成期主 RNG：`world.rng = rand:new(seed)`（`world.lua:45`，`love.math.newRandomGenerator(seed)`，`randomness.lua:8-13`）；`rand.pcg_hash(input)`（`:65-69`）为无状态确定性哈希（`rock_layer` 选层用）。
+- `glaciation`/`soils` 的 `align_rng` 调试开关（`debug-control-panel.lua:18-23`）把 RNG 切到 `seed + 19832` 以与原 C++ 版逐格一致（`glacial-formation.lua:753-756`、`gen-sand-dunes.lua:296-298`、`gen-volcanic-silt.lua:89-91`、`gen-alluvial-soils.lua:228-230`）。
+- **运行期随机性不统一**：`world.rng` 只在生成期用；`spawn-tribes.lua`、`province-gen.lua`、`resource-gen.lua` 等直接调用全局 `love.math.random()`（如 `province-gen.lua:136,150,278,321,345`，`resource-gen.lua:44`，`spawn-tribes.lua:31-33,54,59,102`），而 `world-gen.lua:91-95` 用 `math.randomseed(os.time())` + `math.random(1,100000)` 抽种子。这意味着同一 seed 不保证可复现运行期生成结果 `[验证，代码事实]`——与存档/多人 checksum 目标相悖（README 提到 multiplayer checksum，但 v0.3 已无多人）。
+- `WORLD:tick()` 的事件/决策系统用 `love.math.random` 或 `decide` 模块（主报告 §4.2），同样不经过 `world.rng`。
+
+---
+
+## 9. 端到端调用链（B 线：New planet WIP）与 A 线（默认 New game）
+
+### 9.1 B 线（DLL + Lua phase_02）
+
+```
+主菜单 main.lua:53 "New planet (WIP)" → main-menu.lua:50-54 DEFINES=defines.init(); transition("world-gen")
+→ scene-manager.transition → wg.init() (scenes/world-gen.lua:57-86)
+   └ world_generator.init() → libsote.init() → init_mem_reserve() + ffi.load(libSOTE.dll) + LIBSOTE_Init
+   └ 建 dim=3*world_size 的 ImageData/Texture、planet_mesh、planet_shader
+   └ wg.coroutine = coroutine.create(wg.generate_coro)
+→ 每帧 wg.update(dt) (world-gen.lua:141-149) resume 一次 generate_coro：
+   ├ math.randomseed(os.time()); seed = math.random(1,100000) 或 debug.fixed_seed (:91-95)
+   ├ worldgen_coro = coroutine.create(world_generator.get_gen_coro) (:98)
+   ├ 循环 resume 直到 dead：
+   │   ├ states.phase_01: libsote.worldgen_phase01_coro(seed) → set_sote_params(50 项) → StartTask(init_world) → 轮询 IsRunning
+   │   ├ generate_world(seed): world-allocator.allocate(183, seed) → 1.01M 次 get_tile_data(7 字段) → set_tile_data
+   │   ├ states.cleanup: clean_up_coro → StartTask(clean_up)
+   │   ├ states.post_tectonic: post-tectonic.run(wg.world)  ← 无等高微扰
+   │   └ states.phase_02: gen_phase_02() 17 步 (world-generator.lua:171-225)
+   │         (进入 phase_02 时 world-gen.lua:107-118 先 raws(false)、world.empty()、cache_cube_world_tiles()→map_tiles_to_hex())
+   │         └ 完成后 wg.state=load_maps → wl.load_maps_from(wg.world) (libsote/world-loader.lua:169-230) → wg.state=completed
+   └ 此后 world-gen 场景只提供球面预览（WASD/鼠标旋转，e/r/t/k/shift+w 切高程/降雨/温度/柯本/水流），
+     代码中没有任何按钮或 transition 返回游戏/保存（rg scene-manager|transition 在 world-gen.lua 无命中）[验证]
+```
+**重要发现（纠偏 3）**：`world-gen` 场景在 `STATES.completed` 后没有出口——`draw()` 的 `completed` 分支只画球体与响应相机/键盘（`scenes/world-gen.lua:304-345`），没有“进入游戏/保存”按钮；`world-saver` 只在游戏内 `confirm-exit` 触发（`game/scenes/game/confirm-exit.lua:28-40`），且保存的是运行期 `WORLD`（立方球），不是 `wg.world`（hex SoF）。也就是说 v0.3 FOSS 的“New planet (WIP)”是一条**只能预览不能游玩**的展示路径；真正的可玩路径是 A 线。主报告已指出 README 与仓库不一致（“不包含原世界生成器”但仓库带 DLL），这里补上“即便带 DLL，其产出也没有接回游戏主循环”的现状 `[验证，基于全仓 rg]`。
+
+### 9.2 A 线（默认 New game：PNG 世界 + 运行期重算）
+
+```
+main-menu/main.lua:24-29 "New game" → main-menu.lua:43-49 DEFINES.default=true → transition("world-loader")
+→ world-loader.draw (scenes/world-loader.lua:28-67) 建协程 wl.load_default (:103-413)：
+   1. world.empty() → WORLD = World:new()：6*410²=1,008,600 个 Tile 对象 + 65,536 个 ClimateCell + tile→climate_cell 映射 (game/entities/world.lua:65-129)
+   2. raws()：RAWS_MANAGER 建表 → bedrocks(28) → biomes(42) → 其他
+   3. 读 PNG 并逐 tile 写入：
+      default/tectonics.png   → plate 对象与 tile→plate (world-loader.lua:129-145)
+      waterflow-january/july.png → 颜色→(is_land, is_fresh, waterflow 查表) → january/july_waterflow、has_river (>2500) (:150-198)
+      heightmap.png → 灰度-94 线性映射到 ±8000 m → elevation (:209-225)
+      soil-depth/organics/minerals/texture.png → sand/silt/clay = 占比 × depth(0–10)，soil_organics/minerals = 0–1 (:243-280)
+      ice.png / ice-age-ice.png → ice/ice_age_ice（10/25/40 三档）(:283-300；注意 :297 重复读 ice.png，ice_age_ice 实际用的是 ice.png 而非 ice-age-ice.png [验证])
+      rocks.png → 颜色→RAWS_MANAGER.bedrocks_by_color[id] → tile.bedrock (:303-318)
+   4. 运行期重算（均基于 Lua Tile 对象）：
+      climate-simulation.run() → buffer-tile-data.run() → reset-cell-data.run() (用 WORLD.tiles/tile_to_climate_cell)
+        → calculate-grid-elevation.run() → run_common() → simulate_climate() (:321-326)
+      plant-simulation.run() → tile.grass/shrub/conifer/broadleaf + ideal_* (:330-334)
+      recalculate-biomes.run() → tile.biome (:338-342)
+      province-gen.run() → 约 5000 省 (含河型/沿海/普通/海省 + 合并/中心重算/邻居) (:347-352)
+      resource-gen.run() → tile.resource + province.local_resources (:355-360)
+      province-movement-cost.run() → province.movement_cost (:364-369)
+      province-hydration.run() → province.hydration (:372-377)
+      determine-pathfinding-index.determine() → tile.pathfinding_index (陆/海连通域) (:380-385)
+      carrying-capacity.calculate() → foragers_limit + foragers_targets (:388-393)
+      spawn-tribes.run() → 约 45 个文明/种族/部落/POP (:396-401)
+      initialize_education.run() (:404-409)
+   → 协程 dead → transition("game") (:65-66)
+→ game 场景 gam.init() (scenes/game.lua:280-300)，gam.update(dt) 每帧 30Hz 调 WORLD:tick() (:442-488)
+```
+
+**A 线里气候与 B 线的差异**：(1) `reset-cell-data.run()` 读 `WORLD.tiles` 与 `tile_to_climate_cell`（由 `World:new` 建好，`world.lua:124-126`），而 B 线 `run_hex(world)` 读 hex SoA 并改写 `world.climate_cells`；(2) `calculate-grid-elevation.run()` 同样有 `cell.elevation = tile.elevation` 覆盖赋值缺陷（`calculate-grid-elevation.lua:19, 29`）；(3) A 线 `Tile:get_climate_data()` 每次现算双线性（`tile.lua:164-168`），不缓存到 tile 字段，因此 `recalculate-biomes`/`plant-simulation`/`tick()` 里对同一 tile 的反复调用会重复做 4 格插值；(4) A 线的 `sand/silt/clay` 是“占比×深度（0–10）”，而 `biomes-loader.lua` 的 `minimum_sand` 等阈值按 0–1 占比写，`recalculate-biomes.lua:73-81` 直接用 `t.sand` 比较——深度 >1 时 `sand > 1` 永远超出 `maximum_sand` 默认 `+∞` 不触发、但 `minimum_sand` 型条件会被放大 `[推断]`；`Tile:soil_permeability`（`tile.lua:437-453`）假设 sand/silt/clay 是 0–1 占比，直接与 0.15/0.85/0.2 比较，若深度 ≠1 则实际占比未归一——**A 线的土壤-群系-植被阈值存在量纲不一致** `[推断，基于 PNG 解码公式 world-loader.lua:243-280 与 biome 阈值]`。
+
+---
+
+## 10. 关键参数与常量总表（迁移速查）
+
+| 模块 | 常量（值） | 锚点 |
+|---|---|---|
+| 网格 | `tile_count = 30*size² + 2`；`world_size=183`(B) / `410`(运行期)；`climate_grid_size=256` | `libsote/world.lua:46`、`libsote/libsote.lua:18`、`game/defines.lua:18`、`game/entities/world.lua:95` |
+| 邻接/哈希 | `hash = (q+s)<<16 \| (r+s)<<5 \| face`；五边形第 6 邻 `-1` | `libsote/world.lua:140-146, 205-207` |
+| 取数 | `sote_vals = {lat=40, lon=41, elev=1, rug=43, rock=35, volc=5, plate=15}`；坐标位编码 `face<<26 \| r<<13 \| q` | `libsote/libsote.lua:76-86, 202-213` |
+| DLL 参数 | `MajorPlates=4, MinorPlates=11, MajorHotspots=4/Moderate=6/Minor=15, PercentCrust=40, PlateSpeed=1.0, hadleyMinLat=20° MaxLat=35°, hadleyTargetTemperature=306.15K, diffusionStrength=1/80, advectionStrength=0.4, evaporationConstant=5000, vapourAbsorptionFactor=0.00175, backgroundGreenhouseEffectFactor=0.21` | `libsote/libsote.lua:16-67` |
+| 后构造 | 等高微扰幅度 `rng:random()*0.001` | `libsote/post-tectonic.lua:16` |
+| 气候预处理 | `CONTINENTALITY_INCREASE=0.5, MAX_INC_ELE=10000, RAIN_SHADOW_DECREASE_RATE=30, RAIN_SHADOW_BASE_DECAY=6`；平滑 6 次；saldo clamp ±0.22；Hadley `(24°,10°,6,mirror)`、ITCZ 1 月 `(-8°,15°,3)`、7 月 `(8°,15°,-3)`、地中海 `(32°,8°,4,mirror)`；ITCZ 距海衰减 `/0.1`、地中海 `/0.05` | `game/climate/calculate-continentality.lua:7-10`、`post-process-tile-data.lua:27,56`、`calculate-saldo-based-zones.lua:14-16,43-65` |
+| 气候合成 | 基础降水 70；ITCZ 增量 200；大陆度季节 `temp_diff ≤40`、冬季 /1、夏季 /30；雨 /40 与 /10；内陆干 `sqrt(cont)` 上限 0.9；距海干 `(d-10)/75` 上限 0.9；地中海减 0.05；Hadley +6℃ 与 `rain *= 1-hadley^0.25`；降水 clamp [0,350]；湿度 0.25/0.75；风速系数 1/3/8/1/1/5/2 | `game/climate/climate-simulation.lua:4-33, 82-114, 117-128, 150-167, 175-182, 189-206, 211-217, 234-248, 254-272` |
+| 气温垂直递减 | `TEMP_DELTA_PER_KM = 4.3` | `game/climate/utils.lua:168-171` |
+| 柯本 | `P_year = 12*(janR+julR)/2`；`threshold_b = avgT*20 + (seasons≥0.7?280: seasons≥0.3?140:0)`；`Af: driest≥60`；`Am: driest≥100-P/25` | `game/climate/koppen.lua:60, 82-87, 104-106` |
+| 水文 | 流量阈值 100/500/2000/6000/15000/1e5/1e6；河口/源头 6000；支流/湿地 2000；`lake_divisor=20`；蒸发仅 `<6000`；`MONTH_OF_FIRST_MELT=3`；`SOIL_MOISTURE_MULTIPLIER=4`；土壤容量 `(sand%*.25+silt%*.75+clay%*1)*min(depth,1000)/1000*5000`；湖面土壤水 `wb.tmp^0.6`(淡)/`^0.55`(咸)，容量 3000；`winter_depression_factor` 系数 ×2；土壤水上坡衰减 `0.75^(Δh/50)`；`ocean > 5000 格` | `libsote/hydrology/calculate-waterflow.lua:31-32, 215-221, 292, 393-414, 467-468`；`gen-dynamic-lakes.lua:145`；`gen-rivers.lua:46,80,150`；`def-prelim-waterbodies.lua:6`；`world-gen-utils.lua:6-16` |
+| 冰川 | `ice_age_factor=-10/5`、`seed_threshold=0/-15`；`waterbody_size≥20000` 阻挡；扩散 `elevation_factor=500, base_expansion=100, expansion_threshold=300`；轮数 25/10；`ice_to_give` 上限 `ice_flow/3`、`diff/2`；`boost +ice_flow/40`；`ice_age_ice = clamp(ice_flow/100,1,250)`；化学风化 `(janR+julR)/40`、火山修正 0.3/0.5/0.65；`silt_rank 50/200/1000/5000`、`silt_limit=10000`、指数 0.8；融冰省 50 环、扩张概率 20%/50%、`sample_expansion=floor(M^0.25)+5` 封顶 `75+√`；保留 `wind=0.35+0.65*(1-w/25)`、`water/60`、温度 10 档 | `libsote/glaciation/glacial-formation.lua:57-75, 114-116, 271, 299-300, 309-325, 408, 537-540, 621-633, 647, 656-663, 668-692`；`glaciation/open-issues.lua:8-15, 149-164` |
+| 土壤 | 风化 `base=1, ice_wedging=3, ice_intensity=15, bio=200, tuner=10`；火山灰 35 轮、`VOLCANO_SPLOOGE_TUNER=50`、1% 源；沙丘 `DEATH=8, SUPER=100`、半径 `floor(√min(n,100))*12+15`、起点 `true_water≤40`、`composite≤9`、坡度<25；`thinning-silts` 阈值 60/30/15；基岩缓冲 100 轮；沉积 `MATERIAL_SLOPE=100, BASE_ORGANIC=100`、存留 5%、收敛阈值 20000；`BASE_SILTATION_TUNER=700`；冲积 `SCALING_THRESHOLD=30000`、20 环、`water_height = river?√(water_level/100):√(M/200)`、`base_dispersed = M^0.5` | `libsote/soils/gen-parent-material.lua:14-18`；`gen-volcanic-silt.lua:14-15, 109-116`；`gen-sand-dunes.lua:21-23, 258-260, 333-354`；`thinning-silts.lua:13-21`；`gen-bedrock-buffer.lua:34`；`gen-sediment-load.lua:32-33, 204-209, 238-246`；`weather_alluvial_texture.lua:62`；`gen-alluvial-soils.lua:94, 141, 157` |
+| 岩石 | 12 种岩石特征表（§6.1）；`pcg_hash` | `libsote/rock-qualities.lua:28-134`；`libsote/gen-rocks.lua:16` |
+| 生态 | 持水 `perm 2.5`、砂 0.15、粉砂 0.85、黏土 0.2；通气 `sand_max .5, silt_max .5, clay_max .3`，损失 2/0.5/2；`soil_organics` 系数 0.015；`permafrost_threshold=-20`；四类 base 30000/40000/30000/50000 与各自 floor/ceil 表（§7.1）；软增长阈值 60000；`seasonal_rain_extreme_factor` 指数 1.75 | `game/ecology/plant-simulation.lua:51-52, 86, 119-177, 189-446, 464-486` |
+| 群系 | `arctic=16.5, forest=.65, woodland=.4, savanna=.2, scrub=.4, tropical=18, warm_forest=9, desert=.35, moderate=.15, sparse=.50, severe=.90`；`minimum_slope=40`；`abyssal ≤-300, trench ≤-6000` | `game/raws/biomes-loader.lua:5, 22, 39, 57-68, 278-280` |
+| 承载/觅食 | `Te=(18W-10C)/(W-C+8)`；权重 `1/(1+e^(-0.2(Te-10)))`；pp 权重 0.5/0.4/0.3/0.2；wood 0.3/0.2/0.1；game 0.125；fruit `0.5/(1+e^(-10(x-0.5)))`；marine 温权 `0.75/(1+e^(-0.125(Te-16)))`；fungi 0.125；效率 `2-e^(-0.7(CC-f)/CC)`；部落门槛 `CC ≥ 5*weight` | `game/economy/diet-breadth-model.lua:65-153`；`game/world-gen/spawn-tribes.lua:137, 181` |
+| 时间 | `ticks_per_hour=120`、`ticks_per_month=86400`、`VEGETATION_GROWTH=0.005`、帧率 30 Hz、`timer_threshold=1/120`、速度倍率 `4^speed` | `game/entities/world.lua:772-773`；`main.lua:96`；`game/scenes/game.lua:464, 479-482, 421` |
+| 省份 | `prov_count=5000`；`expected_land = tile_count*0.3/5000`；`expected_water = tile_count*2/5000`；河型 1/8、沿海 1/5；`water_thre=2000`；坡度差阈值 350(陆)/700(海)；沿海递归 60；河型递归深度 20；移动成本 `elev/1000 + 0.01g+0.1s+1c+2b + 冰10/50`；hydration `5 + Σ (janR+julR)*0.5/2/30` | `game/world-gen/province-gen.lua:73-77, 98, 139, 153, 272, 289, 312`；`province-movement-cost.lua:7-21`；`province-hydration.lua:7-15` |
+
+---
+
+## 11. 核心公式伪代码（可直接照搬的骨架）
+
+### 11.1 单趟按高程降序的多流向汇流（地表水）
+
+```
+sort tiles by true_elevation DESC          # heap_sort_indices，O(N log N)
+processed[ti] = true                       # 初始全 true（未处理）
+for ti in sorted_tiles:
+    processed[ti] = false                  # 标记已处理
+    W = rainfall_to_movable(ti)            # 见 §4.3 分支树
+    if land and ice == 0:
+        W = infiltrate_and_evaporate(ti, W)   # 入渗进 soil_moisture，>=6000 不蒸发
+    if water and lake_open:  # 湖把水送到 lowest_shore_tile
+        W_shore += W; continue
+    if land:
+        total = Σ_{nti ∈ neighbors(ti), processed[nti]} (elev[ti] - elev[nti])
+        assert total > 0
+        for nti where processed[nti]:
+            W_out[nti] += (elev[ti] - elev[nti]) / total * W
+```
+关键不变量：`post-tectonic` 保证无相邻等高 → `total > 0`；降序遍历保证 `processed[nti]` 的邻居全是更低格且尚未接收其他上游水 → 单趟即可完成全部汇流，无需按拓扑序反复迭代。**迁移时若地形来自 Perlin 噪声，先做“微扰去平”或对等高邻居做确定性 tie-break（按 tile id 排序），否则会遇到总高差为 0。**
+
+### 11.2 动态湖泊的“蓄水—溢流—合并”状态机
+
+```
+frontier = local_maxima(tiles)            # 无更高邻居的陆地格
+while frontier not empty:
+    for ti in frontier:
+        w = movable_water[ti] - evaporation(ti)
+        if has_lower_neighbor(ti):        # 水体邻格用 water_level 比较
+            distribute w to lower neighbors by Δh share; 邻格进 next_frontier（每轮一次）
+        elif no waterbody(ti):
+            create saltwater_lake at ti; water_level = elev[ti]; lake_volume += w
+    for each lake wb with volume > 0:
+        disburse = volume / lake_divisor(20); volume = 0
+        while disburse > 0:
+            fill = (lowest_shore_elev - wb.water_level) * size(wb)
+            if disburse < fill: wb.water_level += disburse / size; break
+            disburse -= fill; wb.water_level = lowest_shore_elev
+            if neighbor lake has equal water_level: merge; absorb shore tile; continue
+            if lowest_shore has lower non-self neighbor:
+                wb.lake_open = true; wb.type = freshwater_lake
+                spill = disburse * lake_divisor → 岸格；岸格进 next_frontier；break
+            else: absorb lowest_shore into lake; continue
+    frontier = next_frontier
+```
+`volume = Δh × size` 是“高程×格数”的抽象体积；`lake_divisor=20` 是溢流阻尼，防止一次把全部水倒出。
+
+### 11.3 气候标量场管线
+
+```
+# 256×256 grid
+for tile: assign cell = floor((lon/π+1)/2*N, (lat/π+0.5)*N); accumulate land/water counts; cell.elev = mean(tile elev)  # 修正版
+distance_to_sea = multi-source BFS from water_fraction > 0 (8-neigh, x wrap, y clamp)
+saldo_north/south[x] = Σ_y (1 - water_fraction) * |sin(lat)| / N   # 每列陆地半球盈余
+zones = Hadley(24°±10°, shift 6), ITCZ_Jan(-8°±15°, shift 3), ITCZ_Jul(+8°±15°, shift -3), Med(32°±8°, shift 4)
+  center' = N/2 + center*N/180 + clamp(saldo_north-saldo_south, ±0.22)/0.22 * N/180 * shift
+  influence = 1 - |y - center'| / thickness (in band); ITCZ *= (1 - min(N, d_sea/0.1)/N); Med *= (1 - min(N, d_sea/0.05)/N)
+for each row y:
+  L→R and R→L scan from first water cell:
+    land: emit cont, rs; cont = min(1, cont + 0.5/N); rs = clamp(rs + max(0,Δelev)/10000, 0, 1); rs = max(0, rs - 6/N)
+    water: cont = max(0, cont - 2/N); rs = max(0, rs - wf*30/N); emit 0
+  w_LR = sigmoid(6·lat/90)^6 + sigmoid(-6·lat/90)^6
+  true_rs = LR_rs*w_LR + RL_rs*(1-w_LR); true_cont = (LR_cont*w_LR + RL_cont*(1-w_LR)) * 2/3
+smooth(true_cont, true_rs, med) × 6 (5-point Jacobi); hadley = sqrt(hadley * (1 - clamp(LR_cont/0.025))); smooth(hadley) × 6
+for each cell:
+  T_jan, T_jul = lat_band_base(lat)  # 7 段表；南半球交换
+  rain = 70 + itcz * 200
+  f = 16*cont² * tropic/polar latitude mask; temp_diff = min(40, f*400*is_temperate) * (1-hadley); rain_diff = f*200*is_temperate
+  winter: T -= temp_diff; rain -= rain_diff/40;  summer: T -= temp_diff/30; rain -= rain_diff/10   # 半球对调
+  rain *= 1 - min(0.9, sqrt(cont)); rain *= 1 - min(0.9, max(0,(d_sea-10)/75))
+  med: rain *= 1 ± (we - ew)  (winter +, summer -)
+  hadley *= land_in_cell * (1 - max(0, itcz_jan+itcz_jul)) * min(1, cont/0.05)
+  T += hadley*6; rain *= 1 - hadley^0.25
+  rain *= (1 - true_rs)^2
+  rain = clamp(rain, 0, 350)
+  humidity = 0.25*(1 - min(d_sea/25,1)) + 0.75*max(rain/350, min(1, 1 - T/50))
+  wind = (dist*1 + (1-rs_mult)*3 + elev^2*8 + lat*1 + cont*1 + hadley*5 + dist*lat*2) * (1 - 0.45*(itcz_jan+itcz_jul))^2
+tile sample: bilinear(jan/jul T, rain, humidity, wind) ; T -= 4.3 * elev/1000
+monthly: value(month) = lerp(jan, jul, 1 - |month - 6|/6)
+```
+
+### 11.4 群系判定（顺序覆盖式）
+
+```
+for tile:
+  slope = mean(|Δelev| over 4 neighbors)
+  biome = nil
+  for b in biomes_load_order:          # 注意：后者覆盖前者（无 break）
+     if all(b.min_* ≤ feature(tile) ≤ b.max_*): biome = b
+  tile.biome = biome
+```
+对应 `feature`：`slope, aquatic, marsh, icy, elevation, rain, available_water=rain*2*perm, T, summer, winter, soil_depth, soil_minerals, sand, clay, silt, shrub, grass, trees, dead_land, conifer_frac`。迁移建议改为显式 `priority` 字段并按优先级降序取首个命中，避免顺序语义反转。
+
+---
+
+## 12. 可迁移到自研 WorldBox-like 的设计清单
+
+### 12.1 该抄什么（Must）
+
+1. **“粗格气候场 + 双线性上采样 + 高程递减”两层气候架构**：256² 格（或 128×64）上跑解析规则 + 几次平滑，tile 采样 O(1)。比逐 tile 求解便宜 15 倍，且天然支持小地图快速重算。代价是细节被平滑（§3.2 的 6 次 5 点平滑），对 WorldBox 尺度可接受。
+2. **“按高程降序单趟 MFD 汇流 + 动态湖泊状态机 + 河网 source/drain 有向图”**：一套代码同时得到 `water_movement`、湖泊/河流/湿地水体、流域归属、下游链长（供泥沙/冲积用）。关键是前置 `post-tectonic` 去平，保证无等高、无环。
+3. **岩性→质地→养分的物理锚点**：`rock_type` 14 类 × `rock-qualities` 6 参数（sand/silt/clay%、mass_conversion、weathering_rate、mineral_nutrients）驱动母质风化、冰川粉砂、沙丘、火山灰、冲积土，整条链共享同一张表——任何土壤质地都能追溯到基岩。
+4. **可调参数集中 + 调试对拍通道**：`sote_params` 50 项写进 DLL；`debug-control-panel` 的 CSV 覆盖 + `align_rng` 让“移植版逐格对拍原版”成为可能；`open-issues.lua` 把与原版不一致处集中成函数。这套“黄金值对拍 + 差异登记”流程对任何自研世界生成器的回归测试都适用。
+5. **植被功能型“乘子模型”+ 归一竞争**：4 类植被各 5 个维度的 floor/ceil 分段幂函数，全部乘起来再按 60000 软上限归一——参数直观（每个 floor/ceil 就是一个生态位阈值），易于数据驱动（可以做成 JSON/RAWS）。
+6. **承载力/觅食产出模型**：Holdridge 生物温度 + 加权植被生物量 → `net_foraging_production` 分 8 类资源 → 省份 `foragers_limit`，把“地理/气候”直接映射到“经济/人口”，是 WorldBox-like 从环境到文明的关键接口；计算量小（每省每 tile 一次）。
+
+### 12.2 不该照抄什么（代价分析）
+
+1. **不要照抄 `recalculate-biomes` 的顺序覆盖语义与每格 42 次重复插值**：语义反转（纠偏 1）会让配置者困惑；每格循环内重复调 `get_climate_data()` 42 次是 O(42N) 的浪费。改为“先缓存 tile 气候/坡度/植被特征，再按优先级降序匹配，命中即 break”。
+2. **不要照抄 `cell.elevation` 覆盖赋值、`distance-to-sea` 重复邻居、`clay_aeration_loss` 判 `sand`、`load_default` 读两次 `ice.png` 这类移植笔误**：它们分别导致雨影/风速偏弱、距海偏斜、通气因子错、冰期冰盖永远等于当前冰盖（§9.2）。若做对拍移植，先修正再对拍，或至少用 open-issues 记录。
+3. **不要照抄 `gen-bedrock-buffer` 的 100 轮全图扩散**：O(100×6×N) 在 1M 格是数亿次操作；自研可用“热扩散的解析/多尺度近似（例如只对质地差异大的边界做 10–20 轮，或分层粗化）”，或把轮数做成随世界大小自适应（`rounds = clamp(2000/sqrt(N_land), 10, 100)`）`[推断，建议]`。
+4. **不要照抄运行期随机性混用 `love.math.random` 与 `world.rng`**：会导致同种子不可复现。自研应全局一个 seeded PRNG，按阶段/子系统派生独立子流（`rng_for("glaciation")`），存档保存各子流状态。
+5. **不要照抄“运行期不重算气候/水文”的取舍而不自知**：SotE v0.3 因此无法做气候变化、地形改造后的环境反馈、玩家上帝之手改地形后的再平衡；WorldBox-like 至少需要“脏区域重算”（修改某 tile 后标记其影响半径内的气候格/流域并异步重算）`[推断，建议]`。
+6. **不要把 DLL 式固定地址内存预留（`VirtualAlloc(0x8000000000, 0x5000002000)`）当通用方案**：它依赖 64 位 Windows 的固定基址可用性，失败即无法生成；自研应使用普通堆分配 + 整型索引，避免任何固定地址依赖。
+
+### 12.3 可选（Nice）
+
+- **冰期/当前两套冰盖**（`ice_age_ice` + `ice`）与冰川粉砂：若自研要“冰期遗迹/黄土带”，可简化为“种子→扩散→按坡度/水热保留率衰减”三步。
+- **saldo 驱动的 ITCZ/Hadley 纬向带偏移**：让陆地分布偏重半球的气候带整体南/北移，廉价且直观，可直接搬到任何粗格气候场。
+- **大陆度双向扫描 + 纬度权重融合**：无需风向矢量场即可近似信风/西风带的东西岸差异，代码仅 30 行。
+- **省份经度错峰调度**：把每月全局结算摊到 `ticks_per_month` 个 tick 上，每 tick 只处理一个经度槽的省份；与 SotE 的 86,400 tick/月搭配。自研若用“月 tick”而非“小时 tick”，可按 `province_id % K` 分 K 槽。
+- **`waterbody` 的 id 回收 + `source/drain` 拓扑 + `basin` 引用**：水体对象数可达数万，用 `killed_waterbodies` 回收避免 Lua 表增长；拓扑字段让下游泥沙/冲积与流域着色都变成 O(1) 查询。
+
+### 12.4 建议的自研分层管线（融合版）
+
+```
+Stage 0 种子与参数 schema（JSON：板块数/热点/气候系数/土壤系数/网格尺寸）
+Stage 1 球面网格（icosphere 或立方球 + 六边形/方形 tile；整数索引 + SoA 或扁平数组）
+Stage 2 板块与地形：Perlin 初始高程 → 板块势能扩散归属（plate-gen 思路）→ 边界造山/海沟/热点火山 → 高程
+Stage 3 地形去平（微扰 + 确定性 tie-break）
+Stage 4 粗格气候场（256×64 或 128×64）：距海 BFS → saldo 带偏移 → 双向大陆度/雨影 → 平滑 → 合成 T/R/H/W → 柯本
+Stage 5 水文：初始水体 → 单趟 MFD 汇流 → 动态湖泊 → 河网/流域/湿地（阈值化）
+Stage 6 冰川（可选，两期）→ 母质风化 → 火山灰/沙丘/粉砂减薄 → 质地扩散（限制轮数）→ 泥沙搬运 → 冲积土
+Stage 7 运行期重算（按需）：气候缓存写 tile → 植被功能型 → 群系（优先级）→ 省份 → 资源 → 承载力 → 部落
+Stage 8 运行期：静态环境查询 O(1)；仅在脏区域/事件时重算气候-水文子集
+```
+
+---
+
+## 13. 避坑清单（带证据与触发条件）
+
+| # | 坑 | 证据 | 触发条件/后果 | 迁移建议 |
+|---|---|---|---|---|
+| 1 | 群系列表“后者覆盖前者”，与“第一个匹配”直觉相反 | `recalculate-biomes.lua:18-109`（`t.biome=b` 无 break）；`biomes-loader.lua:429-472` | 修改群系顺序即改变结果；`rocky-wasteland` 必须排第一，`bog/marsh/swamp` 永不可达（`has_marsh` 恒 false，`tile.lua:70`） | 改显式 priority + 命中即 break |
+| 2 | `calculate-grid-elevation` 覆盖赋值后再除以格数 | `calculate-grid-elevation.lua:7, 19, 35` | `cell.elevation` 被缩小约 15 倍（`size=183`），风速高程项≈0、雨影 `Δele/10000` 偏弱 | 改为累加 `+=` |
+| 3 | `distance-to-sea` 的 `top_cell/bottom_cell` 取成右邻 | `calculate-distance-to-sea.lua:84, 92` | 南北向距海距离偏斜，影响距海干燥/ITCZ/地中海/风速/湿度 | 改为 `ut.get_id(x, up)` / `(x, down)` |
+| 4 | `clay_aeration_loss` 判断条件写成 `sand >= sand_max` | `plant-simulation.lua:155-156` | 砂超阈而黏土未超阈时损失为负→通气因子偏大→`soil_organics`/`real_nutrient_factor` 偏高 | 改 `if clay >= clay_max` |
+| 5 | `load_default` 读两次 `ice.png`，`ice_age_ice` 未用 `ice-age-ice.png` | `world-loader.lua:283-298`（`:297` `read_pixel(tile, ice)`） | A 线冰期冰盖 = 当前冰盖；冰期专属资源/群系判定失效 | 改 `read_pixel(tile, ice_age_ice)` |
+| 6 | `july_flow` 地图模式画的是 1 月流量 | `game/map-modes/climate.lua:42`（`tt.january_waterflow`） | 预览/调试 7 月水流看到的是 1 月 | 改 `july_waterflow` |
+| 7 | `calculate-waterflow` 湖分支 `or` 优先级导致 `body==nil` 崩溃 | `calculate-waterflow.lua:196`：`elseif body and body.type == saltwater_lake or body.type == freshwater_lake` | 无水体引用的水面格进入该分支时 nil 索引 | 加括号 `body and (… or …)` |
+| 8 | `calculate-waterflow` 遇总高差为 0 直接 `error` | `calculate-waterflow.lua:320` | 地形存在相邻等高（`post-tectonic` 被跳过或地形被外部改写，如 A 线 `load_default` 的 PNG 高程）时 | 加 tie-break 或跳过 |
+| 9 | `gen-rivers` 找不到入水口直接 `error` | `gen-rivers.lua:394` | 河流末格邻域无有效水体（如所有邻格被冰下河删除/水体被 kill） | 兜底为汇入最近海洋或标记内陆河 |
+| 10 | `gen-dynamic-lakes` 的 `while water_to_disburse > 0` 与 `while #water_flow_now > 0` 无硬上限 | `gen-dynamic-lakes.lua:269, 302` | 极端地形/浮点精度导致湖水位不收敛时可能长循环（`add_lowest_shore_tile` 每次至少吸收一格，正常会终止） | 加最大迭代计数与断言 |
+| 11 | `weather_alluvial_texture` 下游链最多 1000 步，超限后仍继续/报错 | `weather_alluvial_texture.lua:42-57` | 理论上 >1000 级支流的超长河链会 `error("Drainage error")` | 加 visited 检测防环 |
+| 12 | `weather_alluvial_texture` 把 `wb.water_level` 复用作“年平均流量” | `weather_alluvial_texture.lua:27`；`gen-alluvial-soils.lua:141` 用 `wb.water_level` 当流量算 `water_height` | 语义混淆；若之前阶段（湖泊）的 `water_level` 含义不同会算错 | 新增 `wb.mean_flow` 字段 |
+| 13 | `gen-sediment-load` 每轮 `fill(already_added, false)` 重置全图数组 | `gen-sediment-load.lua:219` | 轮数多时每次 O(N) 清零，比只清 `water_flow_later` 慢 | 只清用过的格 |
+| 14 | `province-gen` 随机重试无上限（`while not ...`）与 `love.event.quit()` 硬退出 | `province-gen.lua:280-284, 296-302, 322-327, 346`；`:53, 63, 468, 489, 543` | 小图/全海图/极端种子可能死循环或直接退出程序 | 加 failsafe 与优雅降级 |
+| 15 | `plate-gen` 无上限 `repeat ... until acceptable`（`disable_plate_gen=true` 掩盖） | `plate-gen.lua:127-145` | 若启用 Lua 板块生成，距离阈值可能无法满足而卡死 | 用软约束退火（每失败降阈值） |
+| 16 | 运行期随机性混用 `love.math.random()` 与 `world.rng` | `province-gen.lua:136, 150, 278…`；`spawn-tribes.lua:31-33`；`resource-gen.lua:44`；`world-gen.lua:91-92` | 同 seed 不可复现 | 统一 seeded PRNG + 子流 |
+| 17 | `sote_params` 的 `randomSeed` 被 `seed` 覆盖但 `world-gen.lua:92` 的种子来自 `math.random(1,100000)`（受 `os.time` 影响） | `world-gen.lua:91-95`；`libsote.lua:239-241` | 非 `debug.fixed_seed` 时每次不同，无法复现 `[推断]` | 用显式 seed 输入框 |
+| 18 | `bias-matrix` 占位使 `sand_clay_bias` 恒 1（永远偏砂） | `gen-bias-matrix.lua:46-53`；`soils/open-issues.lua:8-13` | 母质质地全部偏砂；`apply_bias` 中 `potential_increase = min(100-pct, 20)` 最多 +20% 砂 | 迁移时直接去掉偏置或实现真矩阵 |
+| 19 | `soil_organics`/`sand/silt/clay` 为 u16，多次累加会截断 | `world.lua:86-91`；`hydrology/open-issues.lua:33-36` | 高肥力格在 `gen-sediment-load`/`gen-alluvial-soils` 累加后被截断到 65535 或饱和 `[推断]` | 用 float 或 int32 |
+| 20 | A 线 `Tile` 的 `sand/silt/clay` 是“占比×深度”，而群系/植被阈值按 0–1 占比设计 | `world-loader.lua:243-280`；`recalculate-biomes.lua:73-81`；`tile.lua:437-453` | 深度 >1 时 `sand > 0.15` 等比较失真 `[推断]` | 存占比与深度分开字段 |
+| 21 | `world-gen` 场景无出口（只能预览） | `scenes/world-gen.lua:304-345`（无 transition）；`world-gen.lua:125-138` | 玩家点 New planet 后永远停在预览球 | 自研需显式“生成完成→进入游戏/保存”流程 |
+| 22 | `square_to_hex` 用 `table.insert` 依赖 `WORLD.tiles` 遍历顺序 | `libsote/world.lua:272-282`；`scenes/world-gen.lua:21-28`；`entities/world.lua:115-117` | 一旦 tile 数组非连续/乱序即静默错位 | 用 `square_to_hex[tile.tile_id] = ti` |
+| 23 | `hex_coords_to_latlon` 与正向映射往返不一致（16°–138°） | `hex-utils.lua:269-313` vs `:55-107`；本文 §1.4 只读脚本复核 | 目前无调用者，但若迁移时顺手复用会得到错误坐标 | 不迁移，只用正向映射+查表 |
+| 24 | `hydrology/open-issues.lua:20-23` 提示 rank 7 水流（≥1e6）在地图模式颜色未处理 | `hydrology/open-issues.lua:20-24`；`libsote/world-loader.lua:36-39` 返回 7 但 `load_default` 的 `process_pixel` 未列 7 级颜色 | A 线 `load_default` 读入原版 PNG 时若遇到 rank 7 颜色会报 `Unknown waterflow color` 并 error（`:184-188`） | 补 rank 7 颜色映射 |
+
+---
+
+## 14. 未验证项与待核验清单
+
+1. **DLL 内部算法**：`libSOTE.dll` 无源码，§2.1 对 `sote_params` 气候参数（蒸发/平流/扩散/Hadley）的解读为基于参数名的推断，未反编译；板块/热点/造山带的具体数学不可见。
+2. **`[验证]` 均为只读数学/代码枚举**（Python 复刻 `hex-utils` 映射、网格格数/内存算术、rg 调用点统计），未实际启动 LÖVE 运行项目；因此“`recalculate-biomes` 后者覆盖”虽由代码控制流确定，但实际 42 个群系的命中分布未实机打印验证。
+3. `gen-dynamic-lakes` 与 `gen-rivers` 在极端种子（如全陆/全海、`seed=20836` 等 `debug-control-panel.lua:37-44` 注释列出的问题种子）下的收敛性与 `error` 触发频率未实测。
+4. `world-size=183` 时各阶段耗时占比未实测（源码有 `profiling-helper` 打印，但仓库未附运行日志；`sote/logs/libSOTE/` 为空目录）。§8.1 的“最重单步”为复杂度推断。
+5. A 线 PNG 资产的实际像素分布（`default/*.png` 的 12 张图）未解码检查，`world_size=410` 与 PNG 分辨率/投影的对应关系仅由 `read_pixel` 的经纬度采样公式推断。
+6. `Tile.has_river`/`has_marsh`/`Tile.is_fresh` 在 A/B 两线的实际赋值路径已核对代码，但 `diet-breadth-model` 的 `marine_production` 实际数值影响未量化。
+7. `world-gen` 场景是否在其他分支/未合并代码里有出口——仅对当前仓库快照做 rg 确认（`transition` 无命中）。
+8. `hex_coords_to_latlon` 的往返偏差是否源于我复刻时对 0 基/1 基 `f` 编号的处理差异（`world-allocator.lua:506` 注释显示调用时传 `face - 1`，我的测试也传了 `f-1`）——结论“该函数无调用者、不建议复用”不受影响，但偏差的具体根因未定位。
+9. 主报告 §3 的若干表述（如 `recalculate-biomes` 的“第一个匹配者胜出”）已在本文 §0 纠偏；主报告本身未改动，请以本文为准。
+
+
 
 

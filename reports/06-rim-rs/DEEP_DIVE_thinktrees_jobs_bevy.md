@@ -573,7 +573,7 @@ rim-rs 的“抢占”有三种来源，机制各不相同：
 代表：`Haul`、`HaulToContainer`、`Ingest`、`FeedPatient`、`Refuel`、`Rescue`。
 
 - **`Haul`**（`sim.rs:4003-4050`；`haul_pick_up` `sim.rs:2874`；`haul_interval` `sim.rs:3078`）：`HaulStage::{GotoSource, CarryToCell, Delay}`。源物品被 `map.take_from_item(source, count)` 取走：**整堆取走保留原 `ItemId`；部分取走时 `allocate_item_id + copy_meta` 新建一个 id**（与 `ingest_pick_up` 同模式，`sim.rs:2335-2343`）。到目标格后进入 `Delay`，`haul_interval` 里要求“距 `start_tick` ≥ `MIN_HAUL_TICKS=30`（`PossiblyDelay`）且 `carried` 仍存在”才放下；`storage_valid()`（`sim.rs:3844-3858`）在 `GotoSource`/`CarryToCell` 阶段每 tick 复检目标格仍是合法存储（否则 `Failed`）；源被销毁时返回 `PatherError`（`sim.rs:4015-4017`）。**`HaulJob` 的 `count` 由 `haul_count` 计算**：目标格已有同 def 堆则要补到 `stack_limit`，否则 `UNLIMITED_COUNT=99999`；再扫 zone 内好格子累计 `stack_space_left` 直到达到 `wanted` 或 `carrying_capacity`（`haul.rs:252-278`）。搬运上限 `max_carry = round_ties_even(carrying_capacity / volume_per_unit).min(stack_limit)`（`haul.rs:282-287`）。**`MIN_HAUL_TICKS=30` 的“delay”**:`HaulStage::Delay` 只是占位等待，`haul_interval` 判到期后调用 `put_down`；`haul_pick_up` 后立刻 `refresh_path_grid()`（拿走后格子可走性/成本可能变）。
-- **`HaulToContainer`**（`sim/construction.rs:1252-1340` 的 `tick_construct` 分支 + `:90-160` `reserve_container_haul`）：源物品 → 容器（蓝图/框架）做多料配送；**队列语义**：`Pawn.target_queue`（`targetQueueA`）与 `target_queue_b/count_queue`（`targetQueueB/countQueue`）一起存原料与数量（`sim.rs:1534-1538`）；`reserve_container_haul` 把“混在 target_queue 里的容器 id”拆分到 `target_queue_b`（注释 `sim/construction.rs:103-106`：“Queue B (destinations) arrived mixed into the target queue”），逐个容器按 `space_remaining_with_enroute` 预留；容器不占 `ReservationManager`（`FRAME_DELIVERY_RESERVERS = 5` 是同一 frame 可被几人同时配送的上限，`sim/construction.rs:24-25`）。
+- **`HaulToContainer`**（`sim/construction.rs:1252-1338` 的 `tick_construct` 分支 + `:90-160` `reserve_container_haul`）：源物品 → 容器（蓝图/框架）做多料配送；**队列语义**：`Pawn.target_queue`（`targetQueueA`）与 `target_queue_b/count_queue`（`targetQueueB/countQueue`）一起存原料与数量（`sim.rs:1534-1538`）；`reserve_container_haul` 把“混在 target_queue 里的容器 id”拆分到 `target_queue_b`（注释 `sim/construction.rs:103-106`：“Queue B (destinations) arrived mixed into the target queue”），逐个容器按 `space_remaining_with_enroute` 预留；容器不占 `ReservationManager`（`FRAME_DELIVERY_RESERVERS = 5` 是同一 frame 可被几人同时配送的上限，`sim/construction.rs:24-25`）。
 - **`Ingest`**：`IngestStage::{GotoFood{dest}, CarryToChewSpot{spot}, Chew{ticks_left}}`；`ingest_pick_up`（`sim.rs:2318`）取 `count` 份并决定“整堆身份保留 vs 拆分新 id”；`ingest_pick_up` 之后的赶路阶段预约站位 `Target::Cell(spot)` 并 `destinations.reserve(claimant, job_id, spot)`（`sim.rs:2424-2428`），`ingest_start_chewing`（`sim.rs:2447-2469`）只算 `chew_ticks` 并置 `IngestStage::Chew{ticks_left}`；`Chew` 每 tick 减 1，`chew_ticks = baseIngestTicks / EatingSpeed`（四舍五入 ties-to-even，`food.rs:293-300`）；`ingest_finalize`（`:2473`）按 `ingested_count`（**向上取整**，`food.rs:282-289`）计算实际吃掉的份数、加营养、生成进食心情（`sim/mood.rs:581` `ingestion_thoughts`、`table_thoughts` `:560`）。`job_report`（`sim.rs:355-455`）对 `Ingest` 使用食物的 `ingestReportString` / `ingestReportStringEat`（非工具使用者=动物用 eat 版）。
 - **`Rescue`**（`sim/rescuing.rs:554` `tick_rescue`）：`Rescue{patient, bed, carrying}` 无 stage 枚举——状态靠 `carrying: bool` 与 job 阶段由事件推进：到达患者格→`rescue_pick_up`（把 `patient` 设为 `carried_pawn`、`carried_by = rescuer.id`、`carrying=true`）→ 到达床→`rescue_tuck`（`LayDown{spot, bed}` 给患者，`end_job(true)`）。
 
@@ -661,7 +661,7 @@ main():
 |---|---|---|---|
 | `ViewPlugin` | `view.rs:46-53` | `Startup: spawn_map`（把地形/建筑渲成一张 `Image` Sprite，颜色来自 `TerrainDef.color` 或调试色表）；`Update: (sync_pawns, update_rates_from_camera)` | Component `PawnView(PawnId)`；无自有 Resource |
 | `GraphicsPlugin` | `graphics.rs:129-146` | `Startup: (spawn_pawn_sprites, spawn_view_texture)`；`Update: (spawn_textured_terrain, spawn_rock, sync_pawn_views, update_pawn_sprites, sync_item_sprites)`（**无显式顺序**，彼此不写同一状态，只写各自实体/资源） | `GameTextures`, `ViewTexture`, `PawnGraphics`, `PlaceholderPawn`, `ItemSprites`, `AnimalGraphics`；Component `BodySprite/HeadSprite/AnimalBody/ItemView/CarriedView/TerrainMesh` |
-| `CameraPlugin` | `camera.rs:85-101` | `Startup: spawn_camera`；`Update: (mouse_input, keyboard_input, apply_camera_intent).chain().in_set(CameraInputSet)` | `CameraIntent`, `PointerClicks`, `ScriptCursor`, `DragState`, `InitialZoom`, `InitialFocus`；SystemSet `CameraInputSet` |
+| `CameraPlugin` | `rimworld_app/src/camera.rs:85-101` | `Startup: spawn_camera`；`Update: (mouse_input, keyboard_input, apply_camera_intent).chain().in_set(CameraInputSet)` | `CameraIntent`, `PointerClicks`, `ScriptCursor`, `DragState`, `InitialZoom`, `InitialFocus`；SystemSet `CameraInputSet` |
 | `InteractPlugin` | `interact.rs:35-65` | `Startup: spawn_hud`；`configure_sets(Update, InteractSet.after(DesignatorSet).after(SelectSet))`；`Update: (update_hover, attack_order, combat_keys, work_toggle, draw_debug, update_hud, forward_status).chain().in_set(InteractSet)` | `Hover`, `StatusMessage`, `WorkCursor`, `HelpShown`；Component `HudText`；SystemSet `InteractSet` |
 | `DesignatePlugin` | `designate.rs:211-229` | `Startup: init_build_choice`；`Update: (legacy_keys, sync_zone_overlay, sync_structures, sync_plants).chain().after(UiSet::End).before(DesignatorSet)` | `StructureRevision`, `OverlayRevision`, `FloorChoice`, `PlantRevision`, `BuildChoice`, `FilterPreset`, `ThingTextures`；Component `StructureSprite` |
 | `UiPlugin` | `ui/mod.rs:662-712` | `configure_sets(Update, (UiSet::Begin, UiSet::Widgets, UiSet::End).chain().after(CameraInputSet))`；`Startup: (load_font, spawn_pool)`；`Update: begin_frame.in_set(Begin)`；11 个 widget 系统 `.chain().in_set(Widgets)`；`(end_frame, render_frame).chain().in_set(End)`；`architect::low_priority_map_clicks.after(DesignatorSet).before(SelectSet)`；并调用 `select::build(app)`、`designator::build(app)` 注册 `SelectSet`/`DesignatorSet` | `UiFrame`, `UiInput`, `UiHits`, `UiFont`, `Messages`, `UiPool`, `Selection`, `DesignatorManager`, `FloatMenuState`, `ArchitectState`, `MainTabs`, `Clipboards`, `GizmoState`, `ColonistBarState`, `Lang`；Component `PoolBox`, `PoolText` |
@@ -706,8 +706,8 @@ Update:
 |---|---|---|---|
 | 模拟本体 | `SimState(Sim)` | `main.rs:23-24` | 唯一可变模拟状态入口 |
 | 时间/速度 | `SimSpeed`、`Time::<Fixed>`（Bevy 内置） | `main.rs:116, 158-171` | 暂停与倍速 |
-| 启动配置 | `GameInfo`、`InitialZoom`、`InitialFocus`、`GameTextures`、`ViewTexture`、`Lang` | `main.rs:28-29, 105-123`、`camera.rs:104-109`、`graphics.rs:55-72`、`ui/mod.rs:211` | 只读元数据/资产 |
-| 输入意图 | `CameraIntent`、`PointerClicks`、`ScriptCursor`、`DragState`、`AutoTest`、`PlayScript` | `camera.rs:37-80`、`autotest.rs:16-34`、`script.rs:80-95` | 设备无关输入（见 §3.4） |
+| 启动配置 | `GameInfo`、`InitialZoom`、`InitialFocus`、`GameTextures`、`ViewTexture`、`Lang` | `main.rs:28-29, 105-123`、`rimworld_app/src/camera.rs:104-109`、`graphics.rs:55-72`、`ui/mod.rs:211` | 只读元数据/资产 |
+| 输入意图 | `CameraIntent`、`PointerClicks`、`ScriptCursor`、`DragState`、`AutoTest`、`PlayScript` | `rimworld_app/src/camera.rs:37-80`、`autotest.rs:16-34`、`script.rs:80-95` | 设备无关输入（见 §3.4） |
 | UI 框架 | `UiFrame`、`UiInput`、`UiHits`、`UiFont`、`Messages`、`UiPool` | `ui/mod.rs:98-240, 791-795` | 立即模式，每帧重建 |
 | UI 状态（跨帧持久） | `Selection`、`DesignatorManager`、`FloatMenuState`、`ArchitectState`、`MainTabs`、`Clipboards`、`GizmoState`、`ColonistBarState`、`BuildChoice`、`FilterPreset`、`FloorChoice`、`WorkCursor`、`HelpShown`、`Hover`、`StatusMessage` | `ui/select.rs`、`ui/designator.rs:411`、`ui/float_menu.rs:135`、`ui/architect.rs:60`、`ui/tabs.rs:49-80`、`ui/gizmo.rs:107`、`ui/colonist_bar.rs:29`、`designate.rs:37-110`、`interact.rs:19-26, 166-170` | 界面层“模型” |
 | 渲染缓存/增量键 | `StructureRevision`、`OverlayRevision`、`PlantRevision`、`ThingTextures`、`ItemSprites`、`AnimalGraphics`、`PawnGraphics`、`PlaceholderPawn`、`ViewTexture` | `designate.rs:200-209`、`thing_graphics.rs:26`、`graphics.rs:78-90, 190` | 按 `Map.*_revision` 判断是否重建 |
@@ -724,16 +724,16 @@ Update:
 
 ### 3.4 设备无关输入意图（`camera.rs`）
 
-`CameraIntent { pan_screen: Vec2, zoom: f32, zoom_anchor: Option<Vec2> }`（`camera.rs:37-46`）与 `PointerClicks { primary, secondary, primary_drag, primary_drag_end, primary_held }`（`camera.rs:49-60`）：生产者只有 `mouse_input` 与 `keyboard_input`（`camera.rs:144-230`），消费者是 `apply_camera_intent`（`camera.rs:232-266`）：
+`CameraIntent { pan_screen: Vec2, zoom: f32, zoom_anchor: Option<Vec2> }`（`rimworld_app/src/camera.rs:37-46`）与 `PointerClicks { primary, secondary, primary_drag, primary_drag_end, primary_held }`（`rimworld_app/src/camera.rs:49-60`）：生产者只有 `mouse_input` 与 `keyboard_input`（`rimworld_app/src/camera.rs:144-230`），消费者是 `apply_camera_intent`（`rimworld_app/src/camera.rs:232-266`）：
 
 - 中键拖拽 → `pan_screen += cur - last`；WASD/方向键 → `pan_screen += (-dir.x, dir.y) * 700 * delta_secs`（`KEY_PAN_SPEED=700.0`）；
-- 滚轮 → `intent.zoom = 0.85f32.powf(lines)`，`zoom_anchor = cursor`；`apply_camera_intent` 计算 anchor 下的世界点并在新 scale 下保持不动（`camera.rs:250-259`）；`clamp_scale` 夹在 `SIZE_RANGE_MIN=11.0`–`SIZE_RANGE_MAX=60.0` 的 orthographic 区间（`rimworld_sim/src/camera.rs:13-14`、`camera.rs:22-33`）；相机位置限制在地图边界外扩 `CELL_SIZE*10` 的矩形内（`camera.rs:261-265`）；
+- 滚轮 → `intent.zoom = 0.85f32.powf(lines)`，`zoom_anchor = cursor`；`apply_camera_intent` 计算 anchor 下的世界点并在新 scale 下保持不动（`rimworld_app/src/camera.rs:250-259`）；`clamp_scale` 夹在 `SIZE_RANGE_MIN=11.0`–`SIZE_RANGE_MAX=60.0` 的 orthographic 区间（`rimworld_sim/src/camera.rs:13-14`、`rimworld_app/src/camera.rs:22-33`）；相机位置限制在地图边界外扩 `CELL_SIZE*10` 的矩形内（`rimworld_app/src/camera.rs:261-265`）；
 - 左键：`DRAG_THRESHOLD=6.0` px 内松开为 click（`primary`），拖动超过阈值记为 `primary_dragging`（`primary_drag` 每帧更新，松开给 `primary_drag_end`）；右键 → `secondary`；
-- `mouse_input` 每帧开头 `*intent = default(); *clicks = default();`（`camera.rs:152-153`）清空——因此 `run_script` 必须在 `mouse_input` 之后运行（`script.rs:248-249` 的 `.after(mouse_input)`），而 `keyboard_input` 在 `chain()` 里排在 `mouse_input` 之后叠加 `pan_screen`。
+- `mouse_input` 每帧开头 `*intent = default(); *clicks = default();`（`rimworld_app/src/camera.rs:152-153`）清空——因此 `run_script` 必须在 `mouse_input` 之后运行（`script.rs:248-249` 的 `.after(mouse_input)`），而 `keyboard_input` 在 `chain()` 里排在 `mouse_input` 之后叠加 `pan_screen`。
 
 **可迁移性**：这是“输入设备 → 意图资源 → 单一应用器”的标准解耦。自研若用多种输入（触屏/手柄/回放脚本/AI 托管），只需新增生产者，`apply_camera_intent`、`designator_input`、`map_selection`、`float_menu` 都不用改。回放脚本 `ScriptPlugin` 本质上就是“第四个生产者”：`PreUpdate` 里 `apply_keys` 直接把 `PlayScript.pending` 键码按进 `ButtonInput<KeyCode>` 并记到 `held` 下帧释放（`script.rs:253-262`），`run_script` 在 `CameraInputSet` 里写 `PointerClicks`/`ScriptCursor`/`Selection`——**走的是与真人输入相同的下游系统**（`script.rs:1-11` 注释：“drives the app through the same inputs a player uses”）。
 
-**确定性注意点**：`view::update_rates_from_camera`（`view.rs:154-182`）每帧由相机缩放/视野计算每个 pawn 的 `update_rate` 并写回 `Sim`（`sim.0.set_update_rate(id, rate)`）。因此 **应用内（带渲染）的模拟结果依赖相机状态**：视野内 zoom Closest→update_rate 1、Close→2、Middle→3、Far→4、Furthest→5，视野外恒 15（`rimworld_sim/src/camera.rs:30-42, 84-90`；阈值 `root_size`：`<12 → Closest`、`<13.8 → Close`、`<42 → Middle`、`<57 → Far`、否则 `Furthest`）。测试里无人调用 `set_update_rate`，`default_update_rate = OFFSCREEN_UPDATE_RATE = 15`（`sim.rs:156, 277`；`camera.rs:16`），所以 headless 测试以 15 tick 间隔运行全部 pawn（`interval_part` 的 `tick_delta >= rate` 分支，`sim.rs:1360-1365`）。`[推断]` 这是“逐 tick 对拍测试”与“真实游戏运行”之间最大的行为差异来源之一：原游戏本身也是相机分频（`GenTicks.GetCameraUpdateRate`），所以对拍时测试也必须用和录制时相同的 update_rate——`sim.set_default_update_rate`/`debug_set_tick_delta` 等 debug 接口（`sim.rs:3375-3398`）就是为此而设。
+**确定性注意点**：`view::update_rates_from_camera`（`view.rs:154-182`）每帧由相机缩放/视野计算每个 pawn 的 `update_rate` 并写回 `Sim`（`sim.0.set_update_rate(id, rate)`）。因此 **应用内（带渲染）的模拟结果依赖相机状态**：视野内 zoom Closest→update_rate 1、Close→2、Middle→3、Far→4、Furthest→5，视野外恒 15（`rimworld_sim/src/camera.rs:30-42, 84-90`；阈值 `root_size`：`<12 → Closest`、`<13.8 → Close`、`<42 → Middle`、`<57 → Far`、否则 `Furthest`）。测试里无人调用 `set_update_rate`，`default_update_rate = OFFSCREEN_UPDATE_RATE = 15`（`sim.rs:156, 277`；`rimworld_sim/src/camera.rs:16`），所以 headless 测试以 15 tick 间隔运行全部 pawn（`interval_part` 的 `tick_delta >= rate` 分支，`sim.rs:1360-1365`）。`[推断]` 这是“逐 tick 对拍测试”与“真实游戏运行”之间最大的行为差异来源之一：原游戏本身也是相机分频（`GenTicks.GetCameraUpdateRate`），所以对拍时测试也必须用和录制时相同的 update_rate——`sim.set_default_update_rate`/`debug_set_tick_delta` 等 debug 接口（`sim.rs:3375-3398`）就是为此而设。
 
 ### 3.5 自绘 UI 与点击路由（`UiFrame`/`UiInput` 机制）
 
@@ -891,7 +891,7 @@ rim-rs 把“可测试”当作一等公民，共有 4 层设施（这是比其�
 | `id_number` | `i32` | 哈希错峰用（原游戏 `thingIDNumber`） | 新 pawn = `id.0` |
 | `asleep`/`downed`/`dead`/`carried_by`/`carried_pawn`/`carried` | bool/Option | 生命与搬运态 | |
 
-**表 B：`ThinkNodeSpec` / `ThinkTreeDef` / `ThinkContext` / `ThinkResult`（`rimworld_defs/src/think.rs:14-89`；`sim/think.rs:162-219`）**
+**表 B：`ThinkNodeSpec` / `ThinkTreeDef` / `ThinkContext` / `ThinkResult`（`rimworld_defs/src/think.rs:14-89`；`rimworld_sim/src/think.rs:162-219`）**
 
 | 结构 | 字段 | 类型 | 语义 / 备注 |
 |---|---|---|---|
@@ -968,8 +968,8 @@ rim-rs 把“可测试”当作一等公民，共有 4 层设施（这是比其�
 | `INITIAL_MOOD` / `MIN_TICKS_BELOW_TO_BREAK` / `BREAK_COOLDOWN_TICKS` / `GAME_START_NO_JOY_TICKS` / `GAME_START_NO_IDLE_JOY_TICKS` | 0.5 / 2000 / 15_000 / 5000 / 60_000 | `mood.rs:15,568-570`；`recreation.rs:18-21` | 心情/娱乐 |
 | `LETHAL_DAMAGE_PER_HEALTH_SCALE` / `AWAKE_CONSCIOUSNESS` / `DEFAULT_PAIN_SHOCK_THRESHOLD` / `BLEED_STOP_BASE_TICKS` / `FRESH_MISSING_TICKS` | 150.0 / 0.3 / 0.8 / 90_000 / 90_000 | `health.rs:17-25` | 健康 |
 | `CLOSEST_TOUCH_MAX_PATH_COST` | 30 | `food.rs:24` | 进食接近方式判定 |
-| `GAME_STARTING_ROOT_SIZE` / `DRAG_THRESHOLD` / `KEY_PAN_SPEED` | 24.0 / 6.0 / 700.0 | `app/camera.rs:17-34` | 相机 UI |
-| `CELL_SIZE` | 32.0 | `app/view.rs:18` | 1 格=32 世界单位 |
+| `GAME_STARTING_ROOT_SIZE` / `DRAG_THRESHOLD` / `KEY_PAN_SPEED` | 24.0 / 6.0 / 700.0 | `rimworld_app/src/camera.rs:17-34` | 相机 UI |
+| `CELL_SIZE` | 32.0 | `rimworld_app/src/view.rs:18` | 1 格=32 世界单位 |
 
 ### 6.3 可迁移到自研 WorldBox-like 的 AI / 调度设计（对照表）
 
