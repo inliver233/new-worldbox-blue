@@ -99,7 +99,7 @@
 ## 四、精读统计
 
 - 全文 Read 精读：**45 个文件**（其中 C++ 头/源 39 个、Lua/测试 6 个；另用 Read 通读 `workspace/templates/` 3 个模板、Skill 文档与 `README.md` 等辅助文件，不计入上表）。
-- 分段/检索精读：**22 组、约 60 个文件**，含 `src/` 核心子系统全部入口。
+- 分段/检索精读：**21 组、约 60 个文件**，含 `src/` 核心子系统全部入口。
 - 总涉及核心文件约 105 个，源码读取量级约 6.9 万行（对所列文件 `wc -l` 汇总，含重复计列）。
 - 证据锚点：`APPENDIX.md` §E 登记 115 条；`REPORT.md` 全篇引用 126 个不同文件路径，均经脚本核验存在且行号未越界。
 - 核验命令：`AGENT_NOTE_ROOT=reports/13-widelands/notes npx tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `verify-agent-note-format.ts`（输出 `ok`，见 `SUMMARY.md` 与最终回执）。

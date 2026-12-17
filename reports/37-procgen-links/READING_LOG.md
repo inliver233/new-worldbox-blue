@@ -50,7 +50,7 @@
 | `external/_extracted/18.md` | 12 | 全文 | mewo2 | 已改为个人主页 | `external/_extracted/18.md:4-12` |
 | `external/_extracted/23.md` | 10 | 全文 | Frozen Fractal | 首页最新：Around The World Part 26: Biomes | `external/_extracted/23.md:4-8` |
 | `external/_extracted/51b.md` 等（51–56 空壳 + Wayback 429） | 3–729 | 检索 | Shadertoy | 403/429，无正文 | `external/_status.md:46-51` |
-| `external/01-…-27-*.md`（27 篇） | 共 17184 字符 | 全文（本报告撰写） | 外部资料证据卡 | 每篇含对应 README 行、抓取状态、要点、公式、摘录、局限；锚点逐条回填 | `external/01-redblob-planet-generation.md:1-66` 等 |
+| `external/01-…-27-*.md`（27 篇） | 共 17184 字符 | 全文（本报告撰写） | 外部资料证据卡 | 每篇含对应 README 行、抓取状态、要点、公式、摘录、局限；锚点逐条回填 | `external/01-redblob-planet-generation.md:1-38` 等 |
 | `tools/check_one.sh` | 12 | 全文 | 抓取脚本 | curl -L -m 30 -A UA 输出 http_code/size/content_type/url_effective | `tools/check_one.sh:1-12` |
 | `tools/extract.py` | 130 | 全文 | 抽取脚本 | BeautifulSoup+lxml；候选选择器；转 markdown-ish；_meta.json | `tools/extract.py:1-130` |
 | `tools/links.tsv` | 42 | 全文 | 链接清单 | 行号/URL/标签（label 部分为空） | `tools/links.tsv:1-42` |

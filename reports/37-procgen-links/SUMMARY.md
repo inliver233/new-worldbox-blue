@@ -57,7 +57,7 @@
 
 ## 关键源码路径
 - `repos/37-procgen-links/README.md:1-56` — 全部内容（42 链接、三层分类）
-- `reports/37-procgen-links/external/_status.md:1-58` — 42 条 URL 全量核验表
+- `reports/37-procgen-links/external/_status.md:1-56` — 42 条 URL 全量核验表
 - `reports/37-procgen-links/external/01-redblob-planet-generation.md` — 球面生成管线（板块/群系/河流）
 - `reports/37-procgen-links/external/11-davidar-sim-glsl.md` — 全环境公式
 - `reports/37-procgen-links/external/16-worldhistorysim-worlds.md` — 历史模拟速度档/Mod

@@ -69,7 +69,7 @@ repos/37-procgen-links/
 **不适用：本仓库无代码，无主循环。** 但清单中与“时间调度”最相关的资料提供了可直接迁移的参考，本章按“外部资料中的时间/速度设计”作答（均为抓取原文，非仓库实现）：
 
 1. **Worlds 的 8 档模拟速度**：键盘 `1`–`8` 分别对应 `Max 1 Day/sec`、`Max 7 Days/sec`、`Max 30 Days/sec`、`Max 1 Year/sec`、`Max 10 Years/sec`、`Max 100 Years/sec`、`Max 1000 Years/sec`、`Unlimited`，空格暂停/继续（`external/_extracted/29a.md:55-62`）。这是宏观历史模拟“快进”最直观的档位设计：从日到千年跨 6 个数量级。
-2. **Species/世界级的 LLM 步进**：Generative Agents 中“一个 game step 代表 10 秒”，命令 `run <step-count>` 推进、`fin` 保存退出（`external/_extracted/35.md:85-89`）；渲染/环境服务器（Django）与模拟服务器（`reverie.py`）分离（`external/_extracted/35.md:43-60`）。
+2. **Species/世界级的 LLM 步进**：Generative Agents 中“一个 game step 代表 10 秒”，命令 `run` 加步数参数推进（原文格式为 run 后跟步数）、`fin` 保存退出（`external/_extracted/35.md:85-89`）；渲染/环境服务器（Django）与模拟服务器（`reverie.py`）分离（`external/_extracted/35.md:43-60`）。
 3. **季节粒度的低频更新**：Undiscovered Worlds 为每个全球格存 12 个月的河流流量（`external/_extracted/17.md:5-7`）；Earthgen 把每个季节单独存一份，示例用 32 季做动画（`external/_extracted/47.md:28-30`）；davidar 的温度公式用 `season ∈ [-1, 1]` 连续驱动（`external/_extracted/50.md:118-122`）。
 4. **分块 LOD 的“按需渲染”**：Acko 的 chunked LOD 四叉树只在渲染时沿树下行走并挑选 chunk，所有 chunk 常驻 GPU、互不依赖（`external/_extracted/44.md:50-58`）——可类比为模拟层的“按可见/活跃度分级更新”。
 5. **事件式日推进**：Village 用 `python3 main.py` 启动后“按任意键模拟一天”，事件随机发生（相遇交谈、酒吧斗殴等，`external/_extracted/34.md:13-18`）。
@@ -198,7 +198,7 @@ repos/37-procgen-links/
 - **行星场数组**：`height/water/mslp/temp/velocity(2)/c(3)`（`external/_extracted/50.md:36-54,143-147`）。
 - **群系格子属性**：`cell_height ∈ [0.2, 0.8]`、`coastal_temperature`、降水等级 0–9、群系 ID 0–21（`external/_extracted/91.md:41-83`）。
 - **Neighborly ECS 组件**：traits、status、relationships、occupations、life events、plugin 的 `load_plugin(sim)`（`external/_extracted/33.md:19-32,118-127`）。
-- **LLM 智能体存档**：`storage/<sim>`、memory stream CSV、`run <steps>`/`fin`/forked simulation（`external/_extracted/35.md:63-135`）。
+- **LLM 智能体存档**：`storage/` 下按模拟名分目录、memory stream CSV、`run`（带步数）/`fin` 命令/ forked simulation（`external/_extracted/35.md:63-135`）。
 
 **容器选型观察** `[归纳]`：外部资料中的热数据几乎全用**平铺数组按区域/像素索引**（`Int32Array(numRegions)`、`float` 数组、tile 数组长度 `6×size²`，`external/_extracted/42.md:79`），而不是对象指针；这符合 GPU/缓存友好，与 SoA 思路一致。对自研世界模拟的启示是：地块属性按“层”存平铺数组、实体用 ID 池 + 稀疏组件表。清单中没有 ECS 框架的详细实现，Neighborly 的 ECS 仅 README 一句带过（`external/_extracted/33.md:23`）。
 
@@ -236,7 +236,7 @@ repos/37-procgen-links/
 
 **不适用：本仓库无代码、无存档格式。** 清单资料中与存档/数据/Mod 相关的证据：
 
-1. **Generative Agents（`README.md:35`）**：模拟存档位于 `environment/frontend_server/storage`，压缩演示在 `compressed_storage`；保存的模拟下次可作为 “forked simulation” 恢复；可用 CSV 载入智能体历史（memory stream）；`/replay/<name>/<step>` 回放、`/demo/<name>/<step>/<speed>` 演示（`external/_extracted/35.md:63-109,115-135`）。
+1. **Generative Agents（`README.md:35`）**：模拟存档位于 `environment/frontend_server/storage`，压缩演示在 `compressed_storage`；保存的模拟下次可作为 “forked simulation” 恢复；可用 CSV 载入智能体历史（memory stream）；`/replay/` 后跟模拟名与起始步的回放页、`/demo/` 后跟模拟名/起始步/速度的演示页（`external/_extracted/35.md:63-109,115-135`）。
 2. **Neighborly（`README.md:33`）**：导出模拟数据为 JSON，用 Polars 分析（`external/_extracted/33.md:31-32`）。
 3. **Worlds（`README.md:29`）**：Mod 可自定义/新增群系、图层、区域元素与 discoveries（`external/_extracted/29b.md:26`）；高度图导入支持 PSD/TIFF/JPG/TGA/PNG/BMP/PICT，灰度→高度 ±15000 m（`external/_extracted/29a.md:7-13`）。
 4. **SotE（`README.md:31`）**：几十个世界生成参数可调（`external/_extracted/31.md:36`）。
@@ -270,7 +270,7 @@ repos/37-procgen-links/
 
 ### 10.4 本项目产出的“表现层”即报告与抽取文本的组织方式
 
-- 外部正文抽取脚本 `tools/extract.py:1-130` 只保留可读文本（标题/段落/列表/代码块/表格），丢弃图与视频；卡片统一用固定节；全量状态表 `external/_status.md:1-58` 记录每条链接的 HTTP 结果与抽取字符数。
+- 外部正文抽取脚本 `tools/extract.py:1-130` 只保留可读文本（标题/段落/列表/代码块/表格），丢弃图与视频；卡片统一用固定节；全量状态表 `external/_status.md:1-56` 记录每条链接的 HTTP 结果与抽取字符数。
 - 这一组织本身是“表现层”：下游可按 `EXTRA_INDEX.md` 的路径直达每篇资料卡或抽取正文，不必重新访问外网。
 
 ## 11. 可直接迁移到自研 WorldBox-like 的设计清单
@@ -318,7 +318,7 @@ repos/37-procgen-links/
 
 ## 12. 避坑、失败教训与未竟之处
 
-本仓库无 TODO/FIXME/废弃目录（无代码）；“避坑”证据来自**清单所指向资料的作者自述**与**本报告本次抓取的一手事实**：
+本仓库无代码、无待办标记或废弃目录；“避坑”证据来自**清单所指向资料的作者自述**与**本报告本次抓取的一手事实**：
 
 1. **“均匀点很无聊”**：Red Blob 花 11 小时找均匀球面点，做图时发现不如加抖动（`external/_extracted/39.md:20`）。→ 不要追求纯均匀分布；自然地形需扰动。
 2. **任何微小板块运动都触发造山**：初版造山规则导致“每块板块最后都有陆地边界”，必须加阈值（-0.75），且 0.75 是任意值（`external/_extracted/39.md:151-162`）。
@@ -344,7 +344,7 @@ repos/37-procgen-links/
     - 不要照抄 davidar 的气候常数当物理真值（作者自述 `crude simulation`、`correlation is correlation`，`external/_extracted/50.md:118,132`）；
     - 不要照抄这里没有的东西：**清单不含 ECS 实现、不含 Dwarf Fortress/Tarn Adams 原则、不含存档版本迁移与网络同步资料**。
 
-## 13. “关键源码”/关键资料导读路径
+## 13. 关键源码导读路径（本仓库无源码，改为关键资料导读）
 
 本项目没有源码；以下给出 **20 条 README 行 + 外部证据卡**的导读路径（`path:line` 为 README 或证据卡锚点，外部正文见对应 `external/_extracted/` 文件）：
 
@@ -381,7 +381,7 @@ repos/37-procgen-links/
    - `README.md:48` Wayback 快照内容为停更公告而非星球生成文章；
    - `README.md:51-56` Shadertoy 6 条 HTTP 403（Wayback 429 或压缩未解码）；
    - `README.md:37` 直连 TLS 失败，改用 Wayback 快照（已标注）。
-   全部状态见 `external/_status.md:1-58`；逐条统计：HTTP 200 = 34，402 = 1，TLS 转 Wayback 成功 = 1，403 = 6；可达 35/42，可读且主题相关 32/42。
+   全部状态见 `external/_status.md:1-56`；逐条统计：HTTP 200 = 34，402 = 1，TLS 转 Wayback 成功 = 1，403 = 6；可达 35/42，可读且主题相关 32/42。
 4. **只抓到博客首页最新一篇的条目**：Here Dragons Abound、forhinhexes、Undiscovered Worlds、Frozen Fractal（Blogspot/WordPress 首页只展示最新文）；其中 azgaar、forhinhexes、boristhebrave 的二级文章被顺藤抓取并出卡，其余未逐篇抓取。
 5. **Dwarf Fortress / Tarn Adams 原则等关注点**：本清单无原文；仅二手提及与 3 条无摘要的演讲标题。报告中所有相关表述均为二手或 `[推断]`，详见 `external/27-dwarf-fortress-tarn-adams-in-repo.md`。
 6. **未验证的公式/数值**：davidar、Azgaar、forhinhexes、Red Blob 的公式均为原文转写，未经本报告独立复现；其中不少是作者经验近似（`crude simulation`、“记不清来源”）。HTML 抽取的代码块缩进/换行可能有噪声，引用以数值与条件为准。
@@ -396,8 +396,8 @@ repos/37-procgen-links/
 
 ### (1) 入口到第一帧模拟的完整调用链？
 
-- **本项目**：无模拟代码。唯一入口是 `repos/37-procgen-links/README.md:1`（标题）→ `README.md:4`（Link Collections）→ `README.md:12`（Blogs）→ `README.md:26`（World Generation）→ 到具体 URL（如 `README.md:50`）→ 外网抓取 → 本报告 `external/_extracted/50.md` → `external/11-davidar-sim-glsl.md` 证据卡。抓取链工具：`tools/check_one.sh:1-22` → `tools/extract.py:1-130` → `external/_extracted/NN.md`（见 `APPENDIX.md` D.1）。
-- **清单资料中的“第一帧”参考** `[归纳]`：davidar 的 shader 每帧执行“陨坑/板块/侵蚀/气候/生态”整套公式（`external/_extracted/50.md:6,12-152`）——无独立初始化阶段；Worlds 的编辑器/生成器先做高度图→气候→群系，再进入模拟器（`external/_extracted/29a.md:5-15,38-62`）；Generative Agents 是 `python reverie.py` → 输入 forked simulation 名 → `run <steps>`（`external/_extracted/35.md:55-85`）。本项目范围内没有“入口→第一帧”的代码调用栈。
+- **本项目**：无模拟代码。唯一入口是 `repos/37-procgen-links/README.md:1`（标题）→ `README.md:4`（Link Collections）→ `README.md:12`（Blogs）→ `README.md:26`（World Generation）→ 到具体 URL（如 `README.md:50`）→ 外网抓取 → 本报告 `external/_extracted/50.md` → `external/11-davidar-sim-glsl.md` 证据卡。抓取链工具：`tools/check_one.sh:1-12` → `tools/extract.py:1-130` → `external/_extracted/NN.md`（见 `APPENDIX.md` D.1）。
+- **清单资料中的“第一帧”参考** `[归纳]`：davidar 的 shader 每帧执行“陨坑/板块/侵蚀/气候/生态”整套公式（`external/_extracted/50.md:6,12-152`）——无独立初始化阶段；Worlds 的编辑器/生成器先做高度图→气候→群系，再进入模拟器（`external/_extracted/29a.md:5-15,38-62`）；Generative Agents 是 `python reverie.py` → 输入 forked simulation 名 → 执行 run 加步数（`external/_extracted/35.md:55-85`）。本项目范围内没有“入口→第一帧”的代码调用栈。
 
 ### (2) 一次 tick/step 的状态变化顺序与系统依赖？
 
@@ -434,7 +434,7 @@ repos/37-procgen-links/
 
 ### (9) 最大性能瓶颈在哪、作者用什么手段解决（证据）？
 
-- **本项目自身**：无性能问题（1 个文本文件）。本次抓取的性能瓶颈在“外部抓取”：Shadertoy 6 条 Cloudflare 403、extremelearning TLS 失败需 Wayback、Pinboard 验证码（`external/_status.md:12,33,46-51`）——用 `curl -L -A UA`、超时 30s、并发 8、失败重试、Wayback 兜底、`requests`/TLS 选项均试过（`tools/check_one.sh:1-22`）。
+- **本项目自身**：无性能问题（1 个文本文件）。本次抓取的性能瓶颈在“外部抓取”：Shadertoy 6 条 Cloudflare 403、extremelearning TLS 失败需 Wayback、Pinboard 验证码（`external/_status.md:12,33,46-51`）——用 `curl -L -A UA`、超时 30s、并发 8、失败重试、Wayback 兜底、`requests`/TLS 选项均试过（`tools/check_one.sh:1-12`）。
 - **清单资料中的瓶颈与手段**：Voronoi 多边形 CPU 算力不足→转 compute shader→转 SPH（`external/_extracted/49.md:29-100`）；GPU 上“内存昂贵”是瓶颈（`external/_extracted/49.md:106-107`）；球面 demo 在 10 万点偏慢（`external/_extracted/38.md:57`）；高度图阴影用单遍线性扫描而非深度阴影（`external/_extracted/46.md:48-50`）；LOD 用 chunked quadtree 控制渲染量（`external/_extracted/44.md:44-58`）；组合生成器用“保守规则”降低重跑（`external/_extracted/15.md:13`）。
 
 ### (10) 若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？
@@ -458,7 +458,7 @@ repos/37-procgen-links/
 - 其余：`README.md:7` PCG Wiki（学习 PCG 定义与游戏目录，`external/_extracted/7.md:12-34`）；`README.md:8` 已 402；`README.md:9` Pinboard 验证码（不可读）。
 
 **B. 从业者博客（`README.md:12-24`，11 条）— 必读 Top 4**
-1. `README.md:19` Red Blob Games（Amit Patel）：交互式讲解 + 5 篇 /x/ 球面文章，是清单权重最高的单一来源（`external/24-redblobgames-home-amit-patel.md:4-41`）。
+1. `README.md:19` Red Blob Games（Amit Patel）：交互式讲解 + 5 篇 /x/ 球面文章，是清单权重最高的单一来源（`external/24-redblobgames-home-amit-patel.md:4-20`）。
 2. `README.md:21` Azgaar：群系生成的温度/降水公式与 22 种群系表（`external/12-azgaar-biomes.md:14-30`）。
 3. `README.md:15` Here Dragons Abound：保守式 vs 创造式生成器的元设计反思（`external/14-heredragonsabound-home.md:9-28`）。
 4. `README.md:16` for h in hexes：板块边界类型学与地形降水公式（`external/13-forhinhexes-tectonics-rain.md:13-24`）。

@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-本报告对 42 条 URL 逐条执行 `curl -sS -L -m 30 -A <Mozilla UA> -o external/_raw/<idx>.body -w '%{http_code}\t%{size_download}\t%{content_type}\t%{url_effective}'`（脚本 `tools/check_one.sh:1-22`），把结果写入 `external/_status.tsv`，再以 `tools/extract.py:1-130`（BeautifulSoup + lxml，按 `article/main/.entry-content/body` 顺序取最大正文）抽取到 `external/_extracted/<idx>.md`，并把最终判定写入 `external/_status.md:1-58`。
+本报告对 42 条 URL 逐条执行 `curl -sS -L -m 30 -A <Mozilla UA> -o external/_raw/<idx>.body -w '%{http_code}\t%{size_download}\t%{content_type}\t%{url_effective}'`（脚本 `tools/check_one.sh:1-12`），把结果写入 `external/_status.tsv`，再以 `tools/extract.py:1-130`（BeautifulSoup + lxml，按 `article/main/.entry-content/body` 顺序取最大正文）抽取到 `external/_extracted/<idx>.md`，并把最终判定写入 `external/_status.md:1-56`。
 
 判定分三档，而不是只分“成功/失败”：
 
@@ -27,5 +27,5 @@ Status: implemented
 ## Consequences
 
 - **收益**：把“42 条链接”变成可核对的硬事实（34/1/1/6 及 35/42、32/42 两个口径），下游可据此决定哪些条目该深读、哪些改找替代来源或一手资料（例如 Dwarf Fortress/Tarn Adams 相关核查直接给出“本清单没有”，见 `external/27-dwarf-fortress-tarn-adams-in-repo.md:15-21`）。
-- **代价与已知上限**：状态是 2026-12-17 的时点快照，链接会变；curl 直连对 Cloudflare 站点（Shadertoy）无效，未尝试浏览器自动化或 cookie；抽取依赖 HTML 结构，Blogspot/WordPress 首页只能拿到最新一篇（`external/14-heredragonsabound-home.md:34-36`），部分短抽取可能漏掉图片内文字（`external/13-forhinhexes-tectonics-rain.md:39-40`）。重访信号：若下游发现某条“可读”条目实际无正文，或某条“不可读”已恢复访问，需更新 `external/_status.md` 与该卡。
+- **代价与已知上限**：状态是 2026-12-17 的时点快照，链接会变；curl 直连对 Cloudflare 站点（Shadertoy）无效，未尝试浏览器自动化或 cookie；抽取依赖 HTML 结构，Blogspot/WordPress 首页只能拿到最新一篇（`external/14-heredragonsabound-home.md:32-34`），部分短抽取可能漏掉图片内文字（`external/13-forhinhexes-tectonics-rain.md:39-40`）。重访信号：若下游发现某条“可读”条目实际无正文，或某条“不可读”已恢复访问，需更新 `external/_status.md` 与该卡。
 - **可迁移**：任何“链接合集/资料清单”类调研都可先跑 `tools/check_one.sh` 式健康检查再写内容卡；字段至少包含 `line,url,http_status,size,content_type,effective_url,extracted_chars,verdict`。

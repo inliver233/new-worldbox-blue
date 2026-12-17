@@ -48,3 +48,6 @@
 {"ts":"2026-12-17T09:22:58.630Z","id":"w05-ss14-docs-site","status":"researched","agent":"a7c2e0046ad631259","note":null}
 {"ts":"2026-12-17T09:22:58.765Z","id":"35-dfhack","status":"researched","agent":"a97bb51b86dcc5d61","note":null}
 {"ts":"2026-12-17T09:25:18.160Z","id":"w02-stella-dei-itch","status":"researched","agent":"a89b804b662fc0262","note":null}
+{"ts":"2026-12-17T09:27:06.941Z","id":"w01-gleba-itch","status":"researched","agent":"a3d2fa6f53f3da8fc","note":null}
+{"ts":"2026-12-17T09:40:00Z","event":"user_directive","note":"After project research: use 从零开始的全新worldbox文档大全（也是最初的草案） (seeded from E:/worldbox/docs/blueprint-2d 19 docs) as baseline; large subagent waves fuse project experience into it over multiple review rounds; rewrite/refactor every line; deliver implementation-ready architecture & guidance incl. algorithms/pseudocode, demo/logic validation, art/pixel-animation/asset plans; keep 32 slots busy."}
+{"ts":"2026-12-17T09:28:52.413Z","id":"13-widelands","status":"researched","agent":"a1211aa706e9410a0","note":null}

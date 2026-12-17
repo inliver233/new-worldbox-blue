@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-本报告对 27 篇外部资料卡（`external/01-*.md` 至 `27-*.md`）统一采用“证据卡”格式，每张卡固定包含：对应仓库条目（README 行号 + 原始 URL）、抓取状态（HTTP 结果/字节数/抽取字符数/原始文件路径）、核心要点（按原文顺序、每条尾部括号标注 `external/_extracted/NN.md:行号`）、关键公式/参数、可迁移结论、原文摘录（带锚点直接引文）、局限（`external/01-redblob-planet-generation.md:1-66` 为模板化实例）。
+本报告对 27 篇外部资料卡（`external/01-*.md` 至 `27-*.md`）统一采用“证据卡”格式，每张卡固定包含：对应仓库条目（README 行号 + 原始 URL）、抓取状态（HTTP 结果/字节数/抽取字符数/原始文件路径）、核心要点（按原文顺序、每条尾部括号标注 `external/_extracted/NN.md:行号`）、关键公式/参数、可迁移结论、原文摘录（带锚点直接引文）、局限（`external/01-redblob-planet-generation.md:1-38` 为模板化实例）。
 
 对仓库里不存在的关注点，不补写、不转述记忆，而是单列核查卡 `external/27-dwarf-fortress-tarn-adams-in-repo.md`：记录对 `README.md` 与 `resources.json` 的检索词与命中数（`dwarf` 在 resources.json 命中 3 条，`tarn`/`sifting`/`metadata` 命中 0，`external/27-dwarf-fortress-tarn-adams-in-repo.md:5-13`），结论写明“本清单不含任何 Dwarf Fortress 官方/开发者资料，也不含 Tarn Adams 的模拟原则、Metadata-driven RAWs、抽象层级或 Story Sifting 条目”（`external/27-dwarf-fortress-tarn-adams-in-repo.md:16`），只把二手提及（`external/_extracted/33.md:12`、`external/_extracted/34.md:8`）与 resources.json 中 3 条仅存标题的演讲（`external/25-procgenspace-resources-json.md:14-17`）列为“最接近的替代入口”，并标注 `[推断]` 的后续补资料建议（`external/27-dwarf-fortress-tarn-adams-in-repo.md:21`）。
 

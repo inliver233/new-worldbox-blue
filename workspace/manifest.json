@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T09:25:18.161Z",
+  "updated_at": "2026-12-17T09:28:52.414Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -1554,7 +1554,7 @@
       "language_hint": "C++/SDL",
       "focus": "《工人物语 2》开源重制。重点提取：经济系统（旗-路-搬运工网络、生产链、库存）、部落 AI 与军事、寻路、地图/地形、脚本/数据驱动（Lua）、多人同步与重放、渲染。",
       "local_path": "repos/13-widelands",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -1646,12 +1646,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a1211aa706e9410a0",
         "report": "reports/13-widelands/REPORT.md",
         "summary": "reports/13-widelands/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:28:52.412Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -4630,16 +4630,16 @@
       "tier": 3,
       "language_hint": "Calandiel 的下一代世界生成器：从页面/开发日志提取其相较于 SongsOfFOSS 的生成管线改进、板块/气候/地理模拟新思路。",
       "local_path": "web_refs/w01-gleba-itch",
-      "status": "researching",
+      "status": "researched",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a3d2fa6f53f3da8fc",
         "report": "reports/w01-gleba-itch/REPORT.md",
         "summary": "reports/w01-gleba-itch/SUMMARY.md",
         "started_at": "2026-12-17T09:08:26.138Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:27:06.940Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "web",

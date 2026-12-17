@@ -37,7 +37,7 @@
 | `creatures.txt` | `"ID" { ... }` | `viewId`、`attr = { DAMAGE ... }`、`body = { type FourLegged HUGE corpseIngredientType addBodyPart intrinsicAttacks { HEAD {{{ Intrinsic ... }}} } drops droppedPartUpgrade }`、`permanentEffects`、`spells`、`hatedByEffect`、`inventory`（可含 `Glyph`）、`steedAchievement`/`killedAchievement` | `Modding/ModTutorialChapter2.html:290-340` |
 | `keeper_creatures.txt` / `player_creatures.txt` | `{ { ... } { ... } }`（Keeper 段 + Adventurer 段） | `creatureId = { M F }`、`tribeAlignment = EVIL|LAWFUL`、`immigrantGroups`、`technology`、`initialTech`、`buildingGroups`、`workshopGroups`、`description`；新式另含 `baseName`、`villainGroups`、`zLevelGroups`、`minionTraits`、`maxPopulation`、`startingBase = { w h } "layout"`、`prisoners`、`requireQuartersForExp` | `Modding/ModTutorialChapter1.html:137-165`；`Modding/Modding_Old/Player_Creatures.txt.md` |
 | `technology.txt` | 双层 `{ { ... } }` | `"techId" { "描述" { "前置techId" } }`（前置可省） | `Modding/Modding_Old/Understanding_the_file_formats_for_KeeperRL.md:16-45`；`Modding_Technology.md` |
-| `build_menu.txt` | 顶层为分组名（`"structure"` 等） | `{ Dig ... }`、`{ Furniture {{ MOUNTAIN }} STONE 5 } "名称" "子菜单" "描述" 0 { TechId "..." }`、`{ Trap ALARM ALARM_TRAP } ...` | `Modding/Modding_Old/Build_Menu.txt.md:1-24`；`Build_Requirements.md` |
+| `build_menu.txt` | 顶层为分组名（`"structure"` 等） | `{ Dig ... }`、`{ Furniture {{ MOUNTAIN }} STONE 5 } "名称" "子菜单" "描述" 0 { TechId "..." }`、`{ Trap ALARM ALARM_TRAP } ...` | `Modding/Modding_Old/Build_Menu.txt.md:5-24`；`Build_Requirements.md` |
 | `workshops_menu.txt` | 分组 × 4 子表（Workshop/Forge/Lab/Jeweller） | `{{ ItemType [Variant] }} Speed Resource Amount ["techId"]` | `Understanding_the_file_formats_for_KeeperRL.md:48-95`；`Item_Types.md`；`Modding_Effect_Types.md` |
 | `immigration.txt` | 分组（`"imps"`, `"dark_keeper"`, `"white_keeper"`, `"tutorial"`…）→ 条目列表 | `ids`、`traits`、`frequency`、`spawnLocation`（NearLeader/Pregnancy/FurnitureType X）、`keybinding`、`noAuto`、`invisible`、`initialRecruitment`、`consumeIds`、`groupSize = {3 9}`、`autoTeam`、`requirements = { {...} }`、`specialTraits = { { p { ... } } }`、`tutorialHighlight`、`hiddenInHelp` | `Modding/Modding_Old/Modding_Immigration.md:1-130` |
 | `immigration.txt` 的 requirement 类型 | 加权元组 `{ 权重 类型 参数 }` | `AttractionInfo <k> {FurnitureType X ...}`、`MinTurnRequirement N`、`CostInfo CORPSE 1` / `GOLD 20`、`FurnitureType X`、`SunlightState DAY|NIGHT`、`TechId "x"`、`Pregnancy`、`RecruitmentInfo {ENEMY_GROUP} 3 FIGHTER`、`TutorialRequirement X`、`NegateRequirement`（Alpha 27 新增）、`Flag`（Alpha 32） | `Modding_Immigration.md:53-120`；`Releases/Alpha27.md`；`Releases/Alpha32.md:52` |
@@ -209,7 +209,7 @@
 | # | 主题 | 锚点 | 要点 |
 |---|---|---|---|
 | 1 | 双模式共用对象数据 | `repo/Gameplay/Roguelike_Realtime_Strategy_Concept.md:41` | "the object data is the same as playing RTS" |
-| 2 | 切换模式不推进时钟 | `repo/Releases/Alpha27.md:30` | 实时↔回合切换不推进游戏时钟 |
+| 2 | 切换模式不推进时钟 | `repo/Releases/Alpha27.md:46` | 实时↔回合切换不推进游戏时钟 |
 | 3 | 键位与 4 档速度 | `repo/Gameplay/RTS/Shortcut_Keys.md:53-57` | 1/2/3/4 调速、Space 暂停 |
 | 4 | 初始人口 10 | `repo/Gameplay/RTS/Quick_Start_Walkthrough.md:315` | 含 Keeper，另有劳工 |
 | 5 | Imp 指数成本 | `repo/Gameplay/RTS/Quick_Start_Walkthrough.md:249` | 4 只后金价指数增长 |
@@ -229,17 +229,17 @@
 | 19 | 经验与临时 XP | `repo/Gameplay/Roguelike/Experience.md:37-38` | 0.02 XP 下限；sidekick 临时经验 |
 | 20 | 宿舍等级门槛 | `repo/Gameplay/Roguelike/Experience.md:46-54` | 0–5 / 5–10 / 10–15 |
 | 21 | 法术全书架上限 | `repo/Creature/Spell/Spell_Guide.md:18-19` | 木 +3 铁 +7 金 +99；原版 ≤12 |
-| 22 | 攻击触发示例 | `repo/Modding/ModTutorialChapter3.html:455-460` | DRAGON_BASE triggers/attackBehaviour |
-| 23 | 部落示例 | `repo/Creature/Tribe/Tribe.md:13-90` | 人类村庄、矮人、精灵、龙穴… |
+| 22 | 攻击触发示例 | `repo/Modding/ModTutorialChapter3.html:448-500` | DRAGON_BASE triggers/attackBehaviour |
+| 23 | 部落示例 | `repo/Creature/Tribe/Tribe.md:8-90` | 人类村庄、矮人、精灵、龙穴… |
 | 24 | 终局 Adoxie | `repo/Creature/Tribe/Tribe.md:90-93` | 击败黑暗之神 Adoxie |
 | 25 | 伏击 5–10% | `repo/Gameplay/Counter-Attacks.md:22-24` | 作者称查代码不可降低 |
 | 26 | 远征零耗时/Stasis | `repo/Gameplay/Raiding For Beginners.md:56-62` | 地图移动零游戏时间；Base Stasis |
 | 27 | 奴隶头目掉落 | `repo/Gameplay/Raiding For Beginners.md:42` | Slayer 称号每属性 +1 |
 | 28 | 农业 16 格 | `repo/Gameplay/Farming.md:8` | 每科技 16 格动物房 |
 | 29 | 无尽模式波次与阶段 | `repo/Gameplay/RTS/Endless_Mode.md:13-45` | ~100k 回合后停波 |
-| 30 | 9 大派系 | `repo/Gameplay/RTS/Alternative_keeper_characters.md:3-60` | Evil Wizard/Goblins/Necro/Dwarves/Gnomes/White Knight/Fallen Knight/Cyclops/Zombies |
-| 31 | 阵营判定 | `repo/Gameplay/Roguelike/Tribe_Alignments.md:14-19` | EVIL / LAWFUL |
-| 32 | 反派类型 | `repo/Gameplay/Roguelike/Villain_Types.md:11-18` | MAIN / LESSER / ALLY |
+| 30 | 9 大派系 | `repo/Gameplay/RTS/Alternative_keeper_characters.md:13-60` | Evil Wizard/Goblins/Necro/Dwarves/Gnomes/White Knight/Fallen Knight/Cyclops/Zombies |
+| 31 | 阵营判定 | `repo/Gameplay/Roguelike/Tribe_Alignments.md:19-27` | EVIL / LAWFUL |
+| 32 | 反派类型 | `repo/Gameplay/Roguelike/Villain_Types.md:18-27` | MAIN / LESSER / ALLY |
 | 33 | 地形生物群系 | `repo/Gameplay/RTS/Campaign_mode.md:24-60` | Grassland/Forest/Mountain/Snow/Desert/Swamp |
 | 34 | 地下层特征 | `repo/Dungeon/Underground Features.md:10-45` | 14 层精金、24 层异金属、4x4 魔法池 |
 | 35 | 身体材质 | `repo/Creature/Body/Body.md:9-26` | 16 种材质规则 |
@@ -249,7 +249,7 @@
 | 39 | 抗性 30% | `repo/Creature/Buffs_And_Nurfs/Features.md:94-100` | 内禀/药水 |
 | 40 | 失肢减益 | `repo/Creature/Injury/Injury.md:1-40` | 各部位惩罚 |
 | 41 | Mod 语法 inherit | `repo/Modding/ModTutorialChapter1.html:137-165` | 龙裔冒险者 + inherit |
-| 42 | Mod 生物定义 | `repo/Modding/ModTutorialChapter2.html:290-340` | BLUE_DRAGON 全字段 |
+| 42 | Mod 生物定义 | `repo/Modding/ModTutorialChapter2.html:290-335` | BLUE_DRAGON 全字段 |
 | 43 | Mod 反派/append | `repo/Modding/ModTutorialChapter3.html:436-462` | DRAGON_COTTAGES inherit append |
 | 44 | 文件格式总览 | `repo/Modding/Modding_Old/Understanding_the_file_formats_for_KeeperRL.md:5-12` | 空格归一、# 注释、表结构 |
 | 45 | 移民配置 | `repo/Modding/Modding_Old/Modding_Immigration.md:1-130` | 7 类 requirement 实例 |
@@ -267,8 +267,8 @@
 
 ## I. 未验证项与局限
 
-1. **站点文本与当前 Steam 1.0 版的差异**：Wiki 最新发布日志停在 Alpha 36（`Releases/Alpha36.md`），而 `Gameplay/RTS/Quick_Start_Walkthrough.md:210` 提到"KeeperRL 1.0"，多处页面（Forge.md、Luxury.md、Crafting.md、Experience.md）也已按 1.0 口径写。两者并存，且 `Resources.md` 仍写"Adoxite"、`Quick_Start_Walkthrough.md` 仍写"Adoxium"，个别价格（王座 500 vs 800 金、Bridge 5 vs 20 木）不一致，无法从 Wiki 单独裁决。
-2. **数值表时效**：`Creature/Creatures_Guide.md:1` 明确"extracted from the game-code in February 2018"，`Creature/Bestiary/*.md` 的 Base Stats 更早；`Creature/Role/Minion/Minions.md` 自标"stats are out of date"。只能作为历史/结构性参考，不能当作当前数值。
+1. **站点文本与当前 Steam 1.0 版的差异**：Wiki 最新发布日志停在 Alpha 36（`Releases/Alpha36.md`），而 `Gameplay/RTS/Quick_Start_Walkthrough.md:256` 提到"KeeperRL 1.0"，多处页面（Forge.md、Luxury.md、Crafting.md、Experience.md）也已按 1.0 口径写。两者并存，且 `Resources.md` 仍写"Adoxite"、`Quick_Start_Walkthrough.md` 仍写"Adoxium"，个别价格（王座 500 vs 800 金、Bridge 5 vs 20 木）不一致，无法从 Wiki 单独裁决。
+2. **数值表时效**：`Creature/Creatures_Guide.md:9` 明确"extracted from the game-code in February 2018"，`Creature/Bestiary/*.md` 的 Base Stats 更早；`Creature/Role/Minion/Minions.md` 自标"stats are out of date"。只能作为历史/结构性参考，不能当作当前数值。
 3. **未读/未覆盖**：94 个 missing 存根页（含 `Missing/` 整目录 46 个）与 20 个 stub/tiny 页未提供事实；`Idea/` 66 页中约一半为 missing（32 个），其余 34 个为早期玩家点子，只有少量被采纳（`FAQ/FAQ.md` 承认"Most of them are not"）。
 4. **动态 HTML 页**：`Modding/VanillaConfigs.html`、`Modding/Mods.html` 系列、`Modding/Structs.html`、`Modding/ModBuilder.html`、`Modding/GithubModDownloader.html` 依赖浏览器端 JS/GitHub API，静态文本只有骨架；其中 VMG/Structs 的说明文字可读，实际配置内容未取得。
 5. **源码仓库未访问**：本次严格只读 `web_refs/w03-keeperrl-wiki/`；凡涉及"代码里到底怎么实现"的判断（如 `Counter-Attacks.md:24` 作者自述"quick code-check"、`Spell_Guide.md` 提到"per code"）均为转述，未独立验证。与源码仓库（07-keeperrl）的对照留待主进程做。

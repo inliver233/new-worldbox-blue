@@ -47,9 +47,9 @@
 | 一句话价值 | 该资料对自研的最高价值 | `external/11-davidar-sim-glsl.md:12` |
 | 核心要点 | 按原文顺序编号 | `external/04-redblob-planetary-dungeon.md:14-31` |
 | 关键公式/算法/参数 | 公式表或代码块 | `external/11-davidar-sim-glsl.md:33-40` |
-| 可迁移结论 | 对 WorldBox-like 的落点 | `external/03-redblob-square-tiling-sphere.md:44-48` |
-| 原文摘录（关键句） | 带 `external/_extracted/NN.md:行号` 的直接引文 | `external/02-redblob-delaunay-voronoi-sphere.md:48-51` |
-| 抓取备注与局限 | 失败/截断/图片丢失等 | `external/01-redblob-planet-generation.md:64-66` |
+| 可迁移结论 | 对 WorldBox-like 的落点 | `external/03-redblob-square-tiling-sphere.md:33-39` |
+| 原文摘录（关键句） | 带 `external/_extracted/NN.md:行号` 的直接引文 | `external/02-redblob-delaunay-voronoi-sphere.md:32-40` |
+| 抓取备注与局限 | 失败/截断/图片丢失等 | `external/01-redblob-planet-generation.md:36-38` |
 
 ### A.4 外部资料中的核心数据结构（可迁移到自研引擎）
 
@@ -478,6 +478,69 @@ World.step(dt):
 - **emergent narrative**：neighborly 的研究目标（`external/_extracted/33.md:10`）。
 - **forked simulation / memory stream**：Generative Agents 的存档/初始化术语（`external/_extracted/35.md:63,131`）。
 
+## G2. 补充字段表与公式（抓取/核验流程 + 球面采样）
+
+### G2.1 抓取状态记录 `external/_status.tsv` 的列
+
+| 列 | 名称 | 语义 | 示例 | 备注 |
+|---|---|---|---|---|
+| 1 | `idx` | README URL 序号（行号之一） | `6`、`29`、`37` | 与 `external/_raw/<idx>.body`、`external/_extracted/<idx>.md` 同名 |
+| 2 | `url` | README 原文 URL | `https://www.redblobgames.com/` | 不改写 |
+| 3 | `http_code` | curl `%{http_code}` | `200`、`402`、`403`、`000` | `000` 表示传输层失败 |
+| 4 | `size_download` | 下载字节数 | `53725` | 0 即未取到内容 |
+| 5 | `content_type` | 响应 Content-Type | `text/html; charset=UTF-8` | `text/plain` 11 字节为 Cloudflare 拦截体 |
+| 6 | `url_effective` | 跟随重定向后的最终 URL | `https://patrickcelentano.com/blog/...` | 用于识别改版/迁移 |
+| 7 | 错误备注（失败行） | curl 退出码与信息摘要 | `curl_exit_35: schannel ... SEC_E_ILLEGAL_MESSAGE` | 仅失败时追加在末列 |
+
+### G2.2 抽取元数据 `external/_extracted/_meta.json` 字段
+
+| 字段 | 类型 | 语义 | 示例 |
+|---|---|---|---|
+| 键 | string | 抽取文件序号 | `"39"` |
+| `title` | string | 页面 `<title>` 文本 | `"Procedural map generation on a sphere"` |
+| `selector` | string | 命中的正文选择器 | `main`、`.entry-content`、`article`、`body` |
+| `chars` | number | 抽取正文 Markdown 字符数 | `12543` |
+| `plain_chars` | number | 选择器纯文本字符数（对照用） | — |
+
+### G2.3 本报告证据卡的固定小节（再述）
+
+每张 `external/NN-*.md` 均含：标题、对应仓库条目（README 行号+原 URL）、作者/站点、抓取状态、原文链接、对应自研支柱、一句话价值、核心要点（带 `external/_extracted/NN.md:行`）、关键公式/算法/参数、可迁移结论、原文摘录（带行号引文）、抓取备注与局限。该结构保证“来源—原文—结论—局限”四段可分离，下游可只信“带行号的部分”。
+
+### G2.4 球面均匀布点标准实现（Extreme Learning 原文代码语义）
+
+```
+from numpy import arange, pi, sin, cos, arccos
+n = 50
+goldenRatio = (1 + 5**0.5)/2
+i = arange(0, n)
+epsilon = 查阶梯表(n)            # 0.33 / 1.33 / 3.33 / 10 / 27 / 75 / 214
+theta = 2*pi * i / goldenRatio
+phi = arccos(1 - 2*(i + epsilon)/(n - 1 + 2*epsilon))
+x, y, z = cos(theta)*sin(phi), sin(theta)*sin(phi), cos(phi)
+```
+
+- 取 `epsilon = 0.5` 即 canonical lattice（`external/_extracted/37.md:106-120`）；取 `epsilon = 0.36` 则优化平均最近邻（`external/_extracted/37.md:219-223`）。
+- 指标：`δ_min(n)=min_i δ_i`，`δ*(n)=√n·δ(n)`；表值 canonical 3.09、offset 最高 3.35、Coulomb/Log Energy 3.37（`external/_extracted/37.md:98-100,189-199`）。
+
+### G2.5 分形抖动 Voronoi 自适应终止（BorisTheBrave 原文语义）
+
+```
+influence_radius = 2 * sqrt(2) * s          # s = cell_size(layer)
+radius = 3                                   # 检查 ±3 格可覆盖影响半径内所有 site
+possible_roots = { root(layer, cell) : |site(layer,cell) - p| <= influence_radius }
+if len(possible_roots) == 1: 当前层即可安全停止（更深层不会改变结果）
+else: 继续下一层，直到 max_depth
+```
+
+（`external/_extracted/94.md:106-168`）——该性质等价于“用有限层近似分形边界，误差只在少数边界点”。
+
+### G2.6 方块世界/圆盘世界的失真取舍（Acko & Red Blob）
+
+- 柏拉图立体：奇点越少→单点失真越大、奇点越多→单点失真越小但拓扑约束越强（十二面体 20 个 36° 奇点最小但不可规则铺贴五边形面，`external/_extracted/41.md:34`）。
+- 立方体球角点：只有 3 格相交（其他为 4 格），决定其失真不可消除（`external/_extracted/43.md:632`）。
+- cube map 投影使 cube 空间直线 = 球面大圆，故玩法可在 2.5D 平面上处理并只在跨面处 wrap（`external/_extracted/46.md:26`）。
+- 经纬网格在极点格距趋近 0，比 cube map 更差（`external/_extracted/44.md:42`）。
+
 ## G. 未验证项与待核验清单
 
 1. **仓库历史版本**：本地 `repos/37-procgen-links` 为浅克隆（`git rev-list --count HEAD` = 1）；GitHub API 显示 10 次提交，未逐次查看 diff，不能排除早期提交含 Dwarf Fortress/Tarn Adams 相关链接（`external/27-dwarf-fortress-tarn-adams-in-repo.md:32`）。
@@ -492,3 +555,58 @@ World.step(dt):
 10. **外部文章数值公式**：davidar、Azgaar、forhinhexes、Red Blob 的公式均为原文转写；部分为作者经验/艺术近似，未经本报告独立复现验证；`external/_extracted/*.md` 中代码块的换行/缩进受 HTML 抽取影响，引用时以“数值与条件”为准。
 11. **语言与许可证**：README 未声明许可证；引用外部内容时遵循各站版权（本次仅用于研究性摘要与短引文）。
 12. **抓取结果的时效性**：所有 HTTP 状态为 2026-12-17 当天；链接可能随后变化，重访前请核对 `external/_status.md` 的日期说明。
+## H. 分类统计、Top 外部资料逐篇提炼与引用规范
+
+### H.1 42 条链接的分类统计（本报告归类，`[归纳]`）
+
+| 大类 | 子类 | 条数 | README 行 | 代表条目 | 抓取可读（本次） |
+|---|---|---|---|---|---|
+| 链接集合/维基 | 索引、Wiki | 5 | 6–10 | resources.json、PCG Wiki、RogueBasin | 3/5（`README.md:8` 402，`README.md:9` 验证码） |
+| 从业者博客 | 地图/世界生成作者 | 11 | 14–24 | Red Blob、Here Dragons Abound、Azgaar、BorisTheBrave、forhinhexes | 10/11（`README.md:14` JS 不可读；`README.md:18` 已改名） |
+| 程序化历史 | 历史/文明模拟器 | 4 | 29–31,30 | Worlds、WorldHistorySim、Songs of the Eons、Acko 引言 | 5/5（含 `README.md:29` 的两个 URL） |
+| 社会模拟 | 人物/LLM | 3 | 33–35 | neighborly、Village、Generative Agents | 3/3 |
+| 球面几何 | Fibonacci Sphere + Square tiled planet | 9 | 37–46 | Red Blob×5、Extreme Learning、Catlike Coding、Acko、Gaseous Giganticus、Willmott | 9/9（`README.md:37` 经 Wayback） |
+| 工具/文章/GPU 演示 | 星球生成器、博客、Shadertoy | 10 | 47–56 | earthgen-old、Experilous、Celentano、davidar、Shadertoy×6 | 4/10（Shadertoy 6 条 403；Experilous 快照为停更文） |
+| 合计 | — | **42** | 6–56 | — | 34/42 直连 200；加 Wayback 共 35/42 可达 |
+
+> 注：`README.md:29` 一行两 URL 使“程序化历史”行数 29–31 只占 3 行但 URL 4 个；上表合计以 URL 计。
+
+### H.2 15 篇 Top 外部资料的“核心公式/思想/可迁移结论”一句话提炼
+
+| # | 资料 | 核心公式/思想 | 可迁移结论 | 卡片 |
+|---|---|---|---|---|
+| 1 | davidar sim-glsl | 侵蚀 `0.05·w^0.8·s²`；MSLP `1012.5-6cos(latπ/45)`；温度 `40tanh(2.2e^{-0.5((lat+5s)/30)²})-15-(mslp-1012)/1.8+1.5·land-4·elev`；风 `15sin(latπ/180)(-g.y,g.x)-g`；生态 `dt=0.1` | 环境公式可直接低成本移植，先近似后精确 | `external/11-davidar-sim-glsl.md` |
+| 2 | Red Blob planet generation | 板块随机填充 N=10–50；`Δd<-0.75` 造山；三距离场插值；随机湿度 | 图上的局部规则即可产生大陆/山脉；阈值必须可调 | `external/01-redblob-planet-generation.md` |
+| 3 | Red Blob Delaunay+Voronoi | 立体投影→2D Delaunay→反投影→南极补点；质心代替外心 | 改输入不改算法；区域图比栅格更适合沿边系统 | `external/02-redblob-delaunay-voronoi-sphere.md` |
+| 4 | Red Blob Planetary Dungeon | `id=face·N²+x·N+y`；门扫描 `(room,room)` 哈希表；单轴 wrap 四旋转 | 房间生成与门解耦、tile id 整数化 | `external/04-redblob-planetary-dungeon.md` |
+| 5 | Red Blob square tiling | 柏拉图立体奇点表；跨面三类转换；面积/长宽/角度三不可兼得 | 球面方形网格需显式朝向与失真校正 | `external/03-redblob-square-tiling-sphere.md` |
+| 6 | Extreme Learning 斐波那契球 | `ε` 偏移阶梯表；`δ*` 3.09→3.35；平均最近邻 `ε=0.36` | 一行改动可显著提升球面采样质量；参数可外置 | `external/05-extremelearning-fibonacci-sphere.md` |
+| 7 | Catlike Coding Cube Sphere | 替代映射 `p·sqrt(1-((p²).yxx+(p²).zzy)/2+(p²).yxx(p²).zzy/3)` | Unity 程序化网格可直接照做；角点失真不可消 | `external/06-catlikecoding-cube-sphere.md` |
+| 8 | Willmott Tech Notes | cube map 直线=大圆；高度图阴影单遍 row-scan | 球面玩法可退化为 2.5D；单遍扫描做地形阴影 | `external/09-willmott-tech-notes.md` |
+| 9 | Azgaar Biomes | `T=coastal-(h-0.2)·20`；矩阵 `100×10`、modifier 12、22 群系 | 群系查表数据化，Mod 友好；注意岛屿尺度假设 | `external/12-azgaar-biomes.md` |
+| 10 | Celentano planet-sim | Voronoi→compute shader→SPH；内存比算力贵 | 架构选型要按瓶颈换；地壳形变代价高 | `external/10-patrickcelentano-planet-sim-1.md` |
+| 11 | Acko Making Worlds 1 | quadcube；chunked 四叉树 LOD；chunk 数据互不依赖 | chunk 化可同时服务渲染、流式加载与存档 | `external/07-acko-making-worlds-1.md` |
+| 12 | neighborly README | 低精度社会模拟；ECS；`load_plugin(sim)`；不建模位置 | 宏观历史层可脱离微观位置；插件即注册函数 | `external/18-neighborly.md` |
+| 13 | BorisTheBrave Fractal Jittered Voronoi | 分层 site+父链追溯；5×5/7×7 邻域；`2√2·s` 停止半径 | O(1)/点 分形边界，可做海岸线/国界 | `external/15-boristhebrave-fractal-jittered-voronoi.md` |
+| 14 | Undiscovered Worlds river flow | 12 个月逐月累计，1/7 月不可外推 | 非局部依赖系统不能做纯本地近似 | `external/21-undiscoveredworlds-river-flow.md` |
+| 15 | Worlds | 8 档速度（1 天/秒→Unlimited）；单一起点扩散；政体/语言/文化；Mod | 历史快进靠速度档与宏观抽象 | `external/16-worldhistorysim-worlds.md` |
+
+### H.3 引用与复核规范
+
+1. **仓库原文**：任何关于“这份清单说了什么”的结论必须给 `repos/37-procgen-links/README.md:<行>`；涉及分类/计数时同时给起始与结束行。
+2. **外部原文**：任何来自外部页面的数字、公式、引语必须给 `external/_extracted/<NN>.md:<行>`（抽取文本的行号）；卡片本身也可作为二级入口（`external/NN-*.md`）。
+3. **状态声明**：涉及“抓取失败/不可读”的表述必须对应 `external/_status.md` 的行或 `external/_status.tsv` 的行；不得把失败条目写成“已读”。
+4. **标注约定**：`[自述]` 用于原文作者自评（如“code is buggy”）；`[归纳]` 用于本报告跨来源总结（如“双时钟”）；`[推断]` 用于无直接原文支撑的建议（如“需另找一手来源补齐 Tarn Adams 原则”）。禁止把 `[归纳]/[推断]` 写成直接引文。
+5. **数字口径**：`字` 均指中文字符数（U+4E00–U+9FFF），与 `workspace/scripts/audit_deep.mjs` 的 `CJK` 正则一致；`字节` 指 curl `size_download`；`字符` 指 `tools/extract.py` 统计的正文长度。
+6. **复核脚本**（只读）：`node workspace/scripts/audit_deep.mjs`（查 REPORT/SUMMARY/APPENDIX/READING_LOG/ESSENCE/notes/selfTest）；`AGENT_NOTE_ROOT=reports/37-procgen-links/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `verify-agent-note-format.ts`（notes 结构校验，均输出 `ok`）。
+
+### H.4 对自研五大支柱的覆盖度自查（`manifest.json` 关注点对照）
+
+| 自研支柱 | 本清单覆盖度 | 最强入口 | 缺口/说明 |
+|---|---|---|---|
+| 网格/环境物理 | 高 | `README.md:37-50` 共 14 条 | 缺动力气象/洋流环流方程原文（仅洋流计划，未实现：`external/_extracted/31.md:29`、`external/_extracted/49.md:118-127`） |
+| 实体与 AI 调度 | 中低 | `README.md:33-35` | 无行为树/GOAP/效用 AI、无寻路正文；社会模拟多以事件规则驱动 |
+| 宏观历史演化 | 中 | `README.md:29,31,33` | 有政体/文化/语言概念与速度档，但无成文规则（Worlds 多为 Planned features，`external/_extracted/29b.md:30`） |
+| 数据驱动/存档/Mod | 中 | `README.md:33,29,31` | 有插件契约/群系参数/JSON 导出；缺存档版本迁移、确定性回放 |
+| 性能与并行 | 中 | `README.md:44,46,49,50` | 有 GPU/单遍扫描/chunk LOD 思想；缺 CPU 多线程/任务调度/缓存实测数字（仅“10 万点偏慢”一句，`external/_extracted/38.md:57`） |
+
