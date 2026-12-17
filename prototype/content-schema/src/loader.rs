@@ -144,8 +144,14 @@ pub fn parse_diag(file: &str, err: &ron::error::SpannedError, code: &'static str
     d
 }
 
+/// 解析选项：启用 `implicit_some`，使 `lod_class: Stat` 这类写法直接落到 Option 字段（不必写 Some(...)）。
+/// 这是对草案 §2.4 RON 示例的必要妥协：RON 0.8 默认要求显式 `Some(...)`。
+pub fn ron_options() -> ron::Options {
+    ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
+}
+
 pub fn parse_creature_file(file: &str, text: &str, diags: &mut Vec<Diag>) -> Option<CreatureDef> {
-    match ron::from_str::<CreatureDef>(text) {
+    match ron_options().from_str::<CreatureDef>(text) {
         Ok(d) => Some(d),
         Err(e) => {
             diags.push(parse_diag(file, &e, "E-PARSE-CREATURE"));
@@ -155,7 +161,7 @@ pub fn parse_creature_file(file: &str, text: &str, diags: &mut Vec<Diag>) -> Opt
 }
 
 pub fn parse_rule_file(file: &str, text: &str, diags: &mut Vec<Diag>) -> Vec<RuleDef> {
-    match ron::from_str::<RuleFile>(text) {
+    match ron_options().from_str::<RuleFile>(text) {
         Ok(f) => f.rules,
         Err(e) => {
             diags.push(parse_diag(file, &e, "E-PARSE-RULE"));
@@ -165,7 +171,7 @@ pub fn parse_rule_file(file: &str, text: &str, diags: &mut Vec<Diag>) -> Vec<Rul
 }
 
 pub fn parse_registry(file: &str, text: &str, diags: &mut Vec<Diag>) -> Option<Registry> {
-    match ron::from_str::<Registry>(text) {
+    match ron_options().from_str::<Registry>(text) {
         Ok(r) => Some(r),
         Err(e) => {
             diags.push(parse_diag(file, &e, "E-PARSE-REGISTRY"));

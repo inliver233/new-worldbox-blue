@@ -9,6 +9,6 @@ fn main() {
     let ea = atlas::build_entity_page(0);
     let mut fb = vec![0u8; black_box(640*360*4)];
     let mut touched = 0u64;
-    soft::test_part_sprites5(&mut fb, black_box(640), black_box(360), black_box(1), &ea, &sc, &sc.order, &mut touched);
+    soft::test_part_sprites7(&mut fb, black_box(640), black_box(360), black_box(1), &ea, &sc, &sc.order, &mut touched);
     println!("{}", touched);
 }

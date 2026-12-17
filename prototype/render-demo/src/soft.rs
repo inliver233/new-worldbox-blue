@@ -385,3 +385,58 @@ pub fn test_part_sprites6(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: 
         blit(fb, w, h, ent_atlas, rx, ry, rw, rh, dx, dy, scale, 0, false, touched);
     }
 }
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn blit_entity_v2(fb: &mut [u8], fw: u32, fh: u32, atlas: &Image, sx: u32, sy: u32, dx: i32, dy: i32, scale: u32, flash: u8, flip: bool, touched: &mut u64) {
+    let apx = &atlas.px;
+    let aw = atlas.w as i32;
+    let dw = (atlas::ENT_W * scale) as i32;
+    let dh = (atlas::ENT_H * scale) as i32;
+    let x0 = if flip { sx as i32 + atlas::ENT_W as i32 - 1 } else { sx as i32 };
+    let xstep = if flip { -1 } else { 1 };
+    let f = flash as u32;
+    let fi = 255 - f;
+    for yy in 0..dh {
+        let py = dy + yy;
+        if py < 0 || py >= fh as i32 { continue; }
+        let src_y = sy as i32 + (yy as u32 / scale) as i32;
+        let row_base = src_y * aw;
+        let frow = py as u32 * fw;
+        for xx in 0..dw {
+            let px = dx + xx;
+            if px < 0 || px >= fw as i32 { continue; }
+            let src_x = x0 + (xx as u32 / scale) as i32 * xstep;
+            let si = ((row_base + src_x) as u32 * 4) as usize;
+            let a = apx[si + 3];
+            if a == 0 { continue; }
+            let r = ((apx[si] as u32 * fi + 255 * f) / 255) as u8;
+            let g = ((apx[si + 1] as u32 * fi + 255 * f) / 255) as u8;
+            let b = ((apx[si + 2] as u32 * fi + 255 * f) / 255) as u8;
+            let di = ((frow + px as u32) * 4) as usize;
+            if a == 255 {
+                fb[di] = r; fb[di + 1] = g; fb[di + 2] = b; fb[di + 3] = 255;
+            } else {
+                let ia = 255 - a as u32;
+                let a32 = a as u32;
+                fb[di] = ((r as u32 * a32 + fb[di] as u32 * ia) / 255) as u8;
+                fb[di + 1] = ((g as u32 * a32 + fb[di + 1] as u32 * ia) / 255) as u8;
+                fb[di + 2] = ((b as u32 * a32 + fb[di + 2] as u32 * ia) / 255) as u8;
+                fb[di + 3] = 255;
+            }
+            *touched += 1;
+        }
+    }
+}
+#[inline(never)]
+pub fn test_part_sprites7(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+        let (rx, ry, _, _) = atlas::entity_frame_rect(e.kind as u32, frame);
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        let flash = (e.flash * 255.0).clamp(0.0, 255.0) as u8;
+        blit_entity_v2(fb, w, h, ent_atlas, rx, ry, dx, dy, scale, flash, e.vx < 0.0, touched);
+    }
+}

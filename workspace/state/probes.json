@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:48:25.257Z",
+  "updated_at": "2026-12-17T10:49:24.235Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -311,13 +311,13 @@
       "id": "blueprint",
       "probe": "decisions_baseline_build",
       "agent": "a16c74ee95d12b301",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
       "probe": "contracts_r0_freeze",
       "agent": "aa39232132e0c530c",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "ext-mods",
@@ -437,6 +437,36 @@
       "id": "blueprint",
       "probe": "content_world_lore",
       "agent": "a4e88ab7ff02981aa",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch03",
+      "agent": "aad59fa7faed242b5",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch04",
+      "agent": "a28fa31ce4d807d1a",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch05",
+      "agent": "a50a9adc89301d123",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch06",
+      "agent": "a89f13b24453104fb",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch10",
+      "agent": "a93ca850351404a22",
       "status": "dispatched"
     }
   ]

@@ -37,5 +37,61 @@
       "agent": "a89a56535c90ee857",
       "status": "dispatched"
     }
+  ],
+  "wave2": [
+    {
+      "doc": "03",
+      "slug": "worldgen",
+      "agent": "aad59fa7faed242b5",
+      "status": "dispatched"
+    },
+    {
+      "doc": "04",
+      "slug": "climate-ecology",
+      "agent": "a28fa31ce4d807d1a",
+      "status": "dispatched"
+    },
+    {
+      "doc": "05",
+      "slug": "creatures-ai",
+      "agent": "a50a9adc89301d123",
+      "status": "dispatched"
+    },
+    {
+      "doc": "06",
+      "slug": "humans-family",
+      "agent": "a89f13b24453104fb",
+      "status": "dispatched"
+    },
+    {
+      "doc": "10",
+      "slug": "render-pixel-art",
+      "agent": "a93ca850351404a22",
+      "status": "dispatched"
+    },
+    {
+      "doc": "07",
+      "slug": "labor-building-logistics",
+      "agent": null,
+      "status": "queued"
+    },
+    {
+      "doc": "08",
+      "slug": "civilization-economy",
+      "agent": null,
+      "status": "queued"
+    },
+    {
+      "doc": "09",
+      "slug": "pathfinding-spatial",
+      "agent": null,
+      "status": "queued"
+    },
+    {
+      "doc": "11",
+      "slug": "ui-icon",
+      "agent": null,
+      "status": "queued"
+    }
   ]
 }

@@ -102,4 +102,25 @@ fn main() {
     m5.write(&mut s5, 0, &enc[0]).unwrap();
     let r5b = f5.call(&mut s5, 0);
     println!("engine3 second call with fuel=1000: {:?}", r5b.as_ref().map_err(|e| format!("{e:?}")));
+
+    // Eager 编译模式：加载期完成翻译，首次调用不再有一次性附加燃料
+    let mut cfg4 = Config::default();
+    cfg4.consume_fuel(true);
+    cfg4.floats(false);
+    cfg4.compilation_mode(wasmi::CompilationMode::Eager);
+    let engine4 = Engine::new(&cfg4);
+    let t0 = std::time::Instant::now();
+    let module4 = Module::new(&engine4, &wasm).unwrap();
+    let compile_us = t0.elapsed().as_nanos() as f64 / 1e3;
+    let linker4: Linker<()> = Linker::new(&engine4);
+    let (mut s6, m6, f6) = make(&engine4, &module4, &linker4);
+    s6.set_fuel(1_000_000).unwrap();
+    m6.write(&mut s6, 0, &enc[0]).unwrap();
+    let _ = f6.call(&mut s6, 0).unwrap();
+    let u6a = 1_000_000 - s6.get_fuel().unwrap();
+    s6.set_fuel(1_000_000).unwrap();
+    m6.write(&mut s6, 0, &enc[0]).unwrap();
+    let _ = f6.call(&mut s6, 0).unwrap();
+    let u6b = 1_000_000 - s6.get_fuel().unwrap();
+    println!("eager compile_us={compile_us:.1} first-call fuel={u6a} second-call fuel={u6b}");
 }

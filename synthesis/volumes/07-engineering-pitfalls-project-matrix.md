@@ -682,7 +682,118 @@ fn verify(mode = "ci" | "nightly" | "release"):
 ### 2.5 三条阅读警告
 
 1. **区分证据级别**：`SUMMARY.md` 是导航摘要；参数/公式/边界条件必须读 `REPORT.md` 或回源码；本矩阵的“精华/避坑”只保证忠实于 SUMMARY，不替代原报告。专题 20 已回读 92 条锚点；其余标 `[报告]` 的条目不得作为裁决依据。
-2. **闭源边界**：`WorldBox` 本体（`32/34/31/w06/33` 的宿主）的内部规则不可见；`32-worldbox-mcp` 的 `docs/game-api-notes.md` 是第三方反编译笔记（0.51.2），`34` 是 Harmony 插件;只能写“公开声称/第三方观察”，不得写“WorldBox 内部实现是……”。
+2. **闭源边界**：`WorldBox` 本体（`32/34/31/w06/33` 的宿主）的内部规则不可见；`32-worldbox-mcp` 的 `docs/game-api-notes.md` 是第三方反编译笔记（0.51.2），`34` 是 Harmony 插件；只能写“公开声称/第三方观察”，不得写“WorldBox 内部实现是……”。
 3. **未运行**：所有性能/并发/崩溃结论都是静态阅读或作者注释；`PERF_BUDGET.md` 的 sim-core 实测是唯一一手性能数据；引用任何“某项目每秒 X 步”前先看是否标了 `[自述]`/`[推断]`。
+
+---
+
+## 3. 分阶段学习路径
+
+> 原则：**先读“能直接改你的代码”的项目，再读“能改你的判断”的项目**；每个项目都按“读什么 → 不读什么 → 练什么 → 交付什么”闭环，避免前作 `L-16` 的“读不完的字/上下文耗尽”。建议每读完一个项目写 1 页 Note（3 条可迁移 + 2 条不可照抄 + 1 条待验证锚点）。
+
+### 3.1 按技术栈的学习顺序
+
+#### 3.1.1 Rust + Bevy / Rust workspace（本项目主栈）
+
+**顺序：`06-rim-rs` → `02-gaia-maker` → `16-veloren` → `23-thrive`（C# 但思想关键）→ `19-citybound`（反面）→ `21-sandspiel`/`22-sands-of-rust`（Rust CA）→ `17-project-alice`（C++ 但数据导向必读）**
+
+| 阶段 | 读什么（精确到节/锚点） | 不读什么 | 练什么 | 交付物 |
+|---|---|---|---|---|
+| 第 1 周 | `06-rim-rs`：`crates/rimworld_sim/Cargo.toml:9-14`（零 Bevy 依赖）、`sim.rs:138-249`（Sim 状态）、`sim/save.rs:8-10,92-100`（DefId 下标/指纹反例）、`hash.rs:8-39`（哈希错峰）；`02-gaia-maker`：`src/planet/mod.rs`（单 Resource）、`manage_planet.rs:79,160-245`（Time<Real> 反例）、`misc.rs:118-121` | `06` 的 308 处 `COMPATIBILITY TODO`、Bevy UI；`02` 的 UI 20 个非核心文件 | 建 4-crate workspace（core/sim/save/app），跑通 `cargo tree -p sim` 断言、`unsafe_code=forbid`、dev 重依赖优化 profile | 1 页 Note：依赖方向 + 反例；`verify` 空壳可跑 |
+| 第 2 周 | `16-veloren`：`rtsim/src/data/mod.rs:35-70`、`rtsim/src/data/actor.rs:43`（双模式）、`common/src/slowjob.rs:44-52`、`rtsim/src/rule/npc_ai/mod.rs:97-120`（错峰+累计 dt）；`23-thrive`：`doc/testing.md:12-21`、`WorldSimulation.cs:358-367`、`AutoEvoRun.cs:57-60` | `16` 的渲染/网络/specs 细节；`23` 的微生物数值 | 写一个 1 万实体的 `(seed+tick)%N` 错峰微基准，对比全量与相位分组（对照 EV-P15） | Note：离屏/LOD 与错峰；微基准 JSON（PL-17 字段） |
+| 第 3 周 | `19-citybound`：`cb_planning/src/lib.rs:489-568`（Plan 差分）、`cb_server/main.rs:36-50`、`cb_util/src/random.rs:42-44`（反例）；`21-sandspiel`：`crate/src/lib.rs:28-36,180-231`（4B Cell/写戳）；`22-sands-of-rust`：`src/rules.rs:14-61`、`shaders/compute.frag:46-122` | `19` 的外部 kay crate 内部（不可见）；`22` 的 hist 细节 | 实现一个“双缓冲 + 活跃块”的 256² 沙/水 CA 原型，并与串行全量逐字节对拍 | Note：为什么不用 Actor、为什么 GPU 只做视觉；对拍测试 |
+| 第 4 周 | `17-project-alice`：`docs`/`dcon_generated.txt`（54 对象/78 关系）、`system_state.cpp:4937-5570`（固定顺序）、`tests/determinism_tests.cpp:95-119`；回看 `06-rim-rs` `app/script.rs`（`--play`） | `17` 的 1.0 经济重写、LuaJIT/LLVM JIT 细节 | 写一个“单一 schema → Rust 生成/宏”的最小例子（3 个类型 + 序列化 + hash），并做 2000 tick 双实例对拍 | Note：为什么单一 schema；对拍脚本与证据包 |
+| 第 5 周+ | `13-widelands` 的 `cmd_queue.h:28-96`/`economy`（第 4 册再深读）；`07-keeperrl` 的 `time_queue.h:35-76`、`monster_ai.cpp:1224-1262`；`09-goblin-camp` 的 `Job.hpp:45-160`、`JobManager.cpp:172-249` | `13` 的双线程粗锁（只作反例）；`07` 的 GUI/Steam | 时间轮 + Job 阶段机 + 预留三件套的最小实现 | Note：时间轮 vs 时间桶 vs 定时事件 |
+
+**Rust 栈的三个“先读”理由**：`06-rim-rs` 是唯一同时具备“Rust workspace + 零 Bevy 模拟 + 自研 Def + 大量注释坑”的项目，读完能同时建立正反两套直觉；`02-gaia-maker` 是 Rust+Bevy 上帝模拟的直接姐妹项目（尽管有 0 测试与 FixedUpdate 缺陷，边界可看清）；`16-veloren` 展示 Rust 大工程如何做离屏表与错峰，但不要抄它的 rtsim 硬清空（`16-veloren:rtsim/src/data/mod.rs:35-40`）。
+
+#### 3.1.2 C# + Unity / Godot
+
+**顺序：`03-worlds` → `10-project-porcupine` → `11-porcupine-fork` → `08-dwarfcorp` → `23-thrive`（Godot）→ `14-space-station-14` → `31-neomodloader` → `33-zhulu-rebuild` → `34-worldbox-multiplayer` → `32-worldbox-mcp`**
+
+| 阶段 | 重点读什么 | 学到什么 | 明确不学 |
+|---|---|---|---|
+| 宏观先导 | `03-worlds` 的 `PolityProminence.cs:12-31`、`CellGroup.cs:2393-2476`、`World.cs:2272-2280` | 格级聚合/闭式人口；事件消息不入档的反例 | 每格 `CellGroup` 作默认模型；无持久历史 |
+| 教学骨架与反面 | `10` 的 `Parameter.cs:242-255`、`JobQueue.cs:114-153`、`NeedState.cs:19-35`；`11` 的 `TemperatureDiffusion.cs:152-160`、`PrototypeManager.cs:135-143` | “测试文件多 ≠ 正确”；可逆/接线/加载校验的反例 | 字符串参数树、运行时 C# 编译、事件首参路由、每瓦片 GameObject |
+| 行为树/体素 | `08` 的 `Task.cs:9-55`、`Act.cs:20-70`、`VoxelData.cs:12-41`、`AStarPlanner.cs:343,713-719` | Task+Act 两级、体素 SoA 与缓存句柄、能力表加权 A* | 静态全局、`TypeNameHandling.Auto`、后台线程建 GPU 网格、空 catch |
+| ECS/工程上限 | `23` 的 `WorldSimulation.cs:358-367`、`doc/testing.md:12-21`；`14` 的 `Content.YAMLLinter/Program.cs:81-92`、`AtmosphereSystem.LINDA.cs:117-124`、`build-test-debug.yml:53-61` | 模拟/表现分离、生命期守卫、内容 Linter、时间片预算状态机、定向事件 | 每 tick 全量查询、每瓦片 `new GasMixture`、2333 个 `[Dependency] System` 互调 |
+| Mod/联机/工具 | `31` 的 `ModEnablePlan`、`ModFeatureManager.cs:80-90`、`InstalledMod.cs:80-84`；`33` 的 `ZhuluPatchRegistry.cs:56-70`、`DegenerateCityGuardPatch.cs:9-16`、`ZhuluSaveCore.cs:55-70`；`34` 的 `MirrorManager.cs:155-159`、`GameHooks.cs:618-625`；`32` 的 `MainThreadDispatcher.cs:30-40`、`game-api-notes.md:326-336` | 事务式启用、补丁登记/回查、分区快照、权威主机镜像的教训（不是锁步）、外部控制面 | 反射/Harmony/私有成员作长期契约；周期快照当兜底；Follower 只关 AI |
+
+#### 3.1.3 C++
+
+**顺序：`07-keeperrl` → `09-goblin-camp` → `20-powder-toy` → `13-widelands` → `18-cataclysm-dda` → `17-project-alice` → `24-alien` → `35-dfhack` → `36-df-structures`**
+
+- **第 1 层（小体量，机制清晰）**：`07`（时间队列、效用行为栈、惰性任务池、DirtyTable 0.1 万行）与 `09`（Job/预留/匈牙利、最低库存派单、25Hz 分层调度）。注意 `07` 的全局 `Random(time)` 与 `09` 的上帝类/无测试反例（`07-keeperrl:main.cpp:354`、`09-goblin-camp:Source/Entity/NPC.cpp:655-662`）。
+- **第 2 层（数据/工厂/确定性）**：`18`（三层 submap、`generic_factory`、延迟引用、`report_unvisited()`、旧档迁移）、`17`（Single schema → SoA + 固定 tick + 三套 checksum + 双实例对拍）、`13`（时间轮命令队列、双经济延迟分裂、`regression_test.py` 无头回归）。`13` 的粗锁与自动保存依赖 fps 只作反例（`13-widelands:src/logic/game.cc:883-886`）。
+- **第 3 层（物理/GPU/工具）**：`20`（像素网格 + 粗格场、56B AoS、三阶段四阈值、快照差分与 RNG 入快照）、`24`（Desc/TO/GPU 三层、CUDA Graph、守恒账本；注意主机 rand 与每 tick 同步 GC 读回）、`35`/`36`（结构 IDL、协作暂停锁、尺寸 CI）。`35` 的文档漂移（`35-dfhack:library/LuaTools.cpp:506-512`）与 `36` 的“字段顺序即布局”只作方法学，不用于自研数据格式。
+
+#### 3.1.4 TypeScript / JavaScript（含 Web 运行时）
+
+**顺序：`01-ashfolk` → `25-fantasy-map-generator` → `19-citybound`（浏览器层）→ `37-procgen-links` → 扩展 `Sandboxels`/`OpenFront.io`**
+
+- `01`：Worker 单向帧契约 + 时间戳命令批 + typed-array 活跃集 + `generationFingerprint`；同时读它的自述痛点（帧字段三处同步、每格强对象）作为我们 E-1/E-2 的反向注脚（`01-ashfolk:docs/plan.md:67-68`、`docs/plan.md:48-79`）。
+- `25`：46 步声明式生成管线、两级 Voronoi grid→pack、统一 FlatQueue Dijkstra 扩张、245 个测试文件 + Playwright；反面是全局 `Math.random = Alea(seed)` 替换（`25-fantasy-map-generator:src/model/graph/grid-generator.ts:30-34`）与无 Worker 边界。
+- `19`：声明式 `Gesture→Plan→PlanHistory→Project` 纯函数差分与 `KnownState` 增量、同构 WASM UI Actor；仅取规划/差分思想，不取每实体 Actor、`static mut`、`thread_rng`。
+- 扩展：`Sandboxels`（内容预设层/反应表/上限纪律；确定性反例）、`OpenFront.io`（零依赖 core、周期哈希、回放首个不匹配停止）。
+
+#### 3.1.5 Java（单点必读）
+
+`12-mindustry`：只读四块——注解处理器生成实体/IO/Groups（`EntityIO.java:47-60` 的 revision 迁移）、服务端权威快照 + 输入校验 + 字段插值、后台流场预算（源码 `maxUpdate = 8 ms`、`updateFPS = 60`，不是报告写的 12 ms/30 FPS；D-06 已修正）、`BuildingComp.java:184-188` 的自认 legacy mess。不读 498 方块内容与 UI；不抄 `ControlPathfinder.java:124-131` 的跨线程无锁读写与 `catch(Exception ignored)`。
+
+#### 3.1.6 Python（LLM/社会/生成）
+
+**顺序：`26-worldengine` → `27-neighborly` → `28-cultivation-world-sim` → `29-phos` → `30-worldbox-llm`**
+
+- `26`：9 阶段 + 100 冻结子种子 + 分位阈值世界观；同时看“README 宣称雨影未实现”“`is_applicable()` 未调用”的反例（`26-worldengine:worldengine/simulations/precipitation.py:31-45`）。
+- `27`：概率考虑式 `LifeEvent`、有向关系图、可逆特质/社会规则、历史优先事件流、Pydantic 定义编译器；注意 `requirements=[]` 硬编码、`remove_social_rule` 误调 `add_rule`、纯概率无冷却（`27-neighborly:src/neighborly/defs/defaults.py:758-762`、`src/neighborly/helpers/relationship.py:204-208`）。
+- `28`：LLM 只提案、规则裁决；29 相位月度管线 + 单步快照可中断；事实/小故事双层记忆；LLM 网关 + 测试模式（`client.py:281-496` 的 `[报告]`）；反面是空壳相位（`phases/social.py:7-14`）、死配置、全局原型原地改写、跨月 Task 不取消。
+- `29`/`30`：只看“该避免什么”——枚举契约漂移（`29-phos:backend/app/services/ai_service.py:866-870`）、只展示不生效、无测试/CI；LLM 直接写状态、无超时/持久化/鉴权（`30-worldbox-llm:server.js:288-295`）；`30` 的唯一正面是内容/格式双 System 隔离（`server.js:333-344`）。
+
+#### 3.1.7 Lua / Zig / 文档类
+
+- `04-songs-of-foss`：生成管线与气候/水文/植被/群系/省份月度弛豫；忽略 DLL 固定地址与隐式暂存区（`04-songs-of-foss:sote/libsote/libsote.lua:125-140`）。
+- `05-stella-dei`：icosphere/热传导/水循环公式参考；并行竞争与嵌 GL 是反例（`05-stella-dei:src/simulation/planet.zig:466-472`）。
+- `15-ss14-docs`/`w05`：ECS 契约、YAML 继承、预测陷阱、时间调度；`w03` KeeperRL 规则手册；`w04` Widelands 设计意图；`w06` NML 二手线索；`w01`/`w02` 设计愿景与反例（商店页≠实现）。文档类一律“查证用”，不作为实现规则的一手依据。
+
+### 3.2 按目标的学习路径
+
+| 目标 | 第一梯队（先读，1–2 周） | 第二梯队（按需） | 反面/注意 | 产出物 | 对应专题/分册 |
+|---|---|---|---|---|---|
+| **网格物理/元胞/元素** | `20-powder-toy`、`21-sandspiel`、`22-sands-of-rust` | `24-alien`、`01-ashfolk`、`05-stella-dei`、`04-songs-of-foss`（水文/气候） | `22` 的浮点相等匹配与规则上限；`21` 的 `Math.random`/写戳回绕；`05` 并行写竞争 | 4 B/格元素覆盖层 + `p=v/40` 概率门 + 反应表 + 活跃块基准 | 专题 03/11；第 02 册 |
+| **AI 调度/工作/寻路** | `06-rim-rs`、`07-keeperrl`、`09-goblin-camp` | `08-dwarfcorp`、`14-space-station-14`（HTN/Context Steering）、`16-veloren`、`27-neighborly`、`28-cultivation-world-sim` | `06` 巨 Sim/线性表/每 think 重建；`09` 上帝类；`10` 先删后判；GOAP/JPS 零实现，不得写成已有 | 效用 + Job 阶段机 + 预留三件套；8×8 空间桶；A* 短距 + 流场 + 降级状态机 | 专题 06/07；第 03 册 |
+| **宏观历史/文明/经济** | `03-worlds`、`17-project-alice`、`13-widelands`、`25-fantasy-map-generator` | `04-songs-of-foss`、`16-veloren`、`33-zhulu-rebuild`、`28/29/30`（LLM 叙事） | `03` 事件不入档/文化不守恒；`17` 文档代差与硬编码上限；`16` 经济冻结；`29` 只展示不生效 | 事件账本 + 编年史 + T0→T3 经济 + 命名/扩张内核 + 观察者一致性 | 专题 08/09/10/16/17；第 04 册 |
+| **数据/Mod/存档/逆向** | `18-cataclysm-dda`、`14-space-station-14`、`12-mindustry`、`31-neomodloader` | `33-zhulu-rebuild`、`13-widelands`、`06-rim-rs`、`35-dfhack`、`36-df-structures`、`32-worldbox-mcp`、`w06` | `10/11` 原型失败仍注册；`06` `DefId` 下标；`33` 字符串类型名补丁/custom_data；`31` 不可卸载/无版本约束 | RON 原型库 + 继承/变体/标签 + 未读字段/死配置审计 + 版本头/迁移链/旧档金样 + Mod 启用事务 | 专题 12/13；第 06 册 |
+| **渲染/美术/工具** | `01-ashfolk`、`02-gaia-maker`、`25-fantasy-map-generator`、`05-stella-dei` | `14-space-station-14`（UI/调试）、`32-worldbox-mcp`、`35-dfhack`、`w04` | `08` 后台线程建 GPU 资源；`05` 模拟嵌 GL；`10` 每瓦片 GameObject；`31/w06` 热替换引用失效 | 像素相机 + 分块瓦片 + 覆盖层注册表 + 截图矩阵 + 调色板/图集 lint + 调试面板 | 专题 19；`art-baseline-research.md`；第 05 册 |
+| **测试/工程治理** | `14-space-station-14`、`17-project-alice`、`13-widelands`、`23-thrive` | `33-zhulu-rebuild`、`01-ashfolk`、`20-powder-toy`、`36-df-structures`、`02-gaia-maker`（反例）、`07-keeperrl`（反例） | `02` CI 0 测试；`07` `check_serial.sh`/注释测试；`10/11` 17/22 测试文件仍有核心缺陷；`35` 文档漂移 | `verify` + T0–T9 + 契约映射 + 确定性对拍 + 证据台账 + M0–M6 门禁 | 专题 20；本册 §1/§7；第 06 册 |
+
+### 3.3 六周“从 0 到 M0”的最小学习与产出计划
+
+> 假设每周 8–12 小时；目标是让团队在 M0 评审前同时具备“工程手感 + 反例直觉 + 可运行骨架”。每个交付物都对应 §7.2 的 M0 检查项。
+
+| 周 | 读（≤3 个来源，配 1 个专题小节） | 练 | 交付物（进仓库） |
+|---|---|---|---|
+| 第 1 周 | `06-rim-rs`（Cargo/Sim/save 反例）、`02-gaia-maker`（单 Resource/FixedUpdate 反例）、专题 20 §1–§3 | 建 workspace（`wb_core/wb_api/wb_data/wb_sim/wb_save/wb_headless/wb_render/wb_app`），跑 `cargo tree` 断言、profile 落盘 | `Cargo.toml` + `rust-toolchain.toml` + 依赖断言脚本 + 1 篇 Note |
+| 第 2 周 | `17-project-alice`（determinism_tests）、`13-widelands`（regression_test/同步流）、专题 12 §1–§3 | 实现 `state_hash` 清单 + 双实例逐 tick 对拍 + `replay --verify`/`--diff` 骨架；写 8 种损坏档夹具 | `wb_headless replay` 最小命令 + 对拍输出 + 损坏档测试 |
+| 第 3 周 | `20-powder-toy`（快照/RNG/三阶段）、`21-sandspiel`（4B Cell/写戳）、`04-songs-of-foss`（生成管线/气候） | 落 16 B 热层 `CellFields` 与 `size_of` 断言；256²/1024² 活跃块 CA 微基准；按 PL-17 输出 JSON | `bench ca` 报告 + `EV-P` 对照说明（`[原型未迁移]` 或 fixture+test） |
+| 第 4 周 | `14-space-station-14`（YAML Linter/CI）、`18-cataclysm-dda`（report_unvisited/旧档）、`12-mindustry`（revision 迁移） | 写 RON schema + `validate()` 最小集（未知字段/悬空引用/无处理器/图标缺失）；写 `migrate-samples` 骨架 | `validate-content --strict` 报告 + 死配置/未读字段审计脚本 |
+| 第 5 周 | `33-zhulu-rebuild`（TestRunner/契约测试/快照）、`23-thrive`（双测试栈/系统守卫）、`01-ashfolk`（测试结构与帧字段反例） | 落 T0–T2 + T6；proptest 5 组；insta 快照 5 个；`contracts.yaml` → 测试映射脚本 | `docs/contracts.yaml` + `docs/coverage-map.md` + 缺测为零报告 |
+| 第 6 周 | `07-keeperrl`（时间队列/任务池）、`09-goblin-camp`（Job/预留/匹配）、`16-veloren`（离屏/错峰） | 把 66 条红宝书转为 PR 评审清单；按 §7.2 做 M0 干跑；补 `evidence-ledger` 样例与 2 篇决策 Note | M0 证据包 + 红宝书评审清单 + 复盘记录 |
+
+### 3.4 阅读深度分级与记录法
+
+| 级别 | 时间 | 做什么 | 产出 |
+|---|---|---|---|
+| L0 摘要级 | 10–15 min | 读 `SUMMARY.md` 的一句话定位/架构范式/五大精华/避坑 Top3/置信度 | 矩阵行 + “是否纳入第一梯队”判断 |
+| L1 报告级 | 1–2 h | 读 `REPORT.md` 的“一句话/架构/核心机制/避坑/局限”节，跳过附录与全文代码 | 3 条可迁移 + 2 条不可照抄 |
+| L2 锚点级 | 半天 | 回 `repos/<id>` 核对 3–6 条 `path:line`；记录是否与 SUMMARY 一致 | 锚点表（标“已核验/仅报告”） |
+| L3 精读级 | 1–3 天 | 全文/大段读目标文件，能复述数据结构与失败模式 | 专题片段/Note/原型夹具 |
+
+**记录模板**（放 `docs/reading-log.md` 或项目知识库）：
+
+```text
+[日期] project_id | 级别 L0–L3 | 读了哪些文件:行 | 可迁移 3 条 | 不可照抄 2 条 | 待验证 1 条 | 与本项目哪章/哪个 crate 相关
+```
+
+**反模式**：为了“读全”而通读 43 份 `REPORT.md`（前作 `L-16` 的上下文耗尽）；只读 SUMMARY 就下“某项目实现了 X”的结论（必须回源码或 REPORT）；把闭源项目 wiki 的数值当现行版本（`w03` 新旧口径混写、`w06` 半数占位页）。
 
 ---

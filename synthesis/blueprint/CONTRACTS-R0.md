@@ -283,7 +283,7 @@ pub fn due(spec: &FreqSpec, tick: Tick, entity: u64, seed: u64) -> bool {
 }
 ```
 
-**`freq.ron` 草案（逻辑路径 `wb_data/frequencies.ron`；数值与 C-02/SYS 表一致；完整表由 SYS 表生成，下列为必填核心与示例）**：
+**`freq.ron` 草案（逻辑路径 `wb_data/freq.ron`；数值与 C-02/SYS 表一致；完整表由 SYS 表生成，下列为必填核心与示例）**：
 
 ```ron
 // 版本：R0 v0.1；加载后编译为 FREQ_TABLE；加载期校验 sys 唯一 (sys,variant)、period 属于允许表。
@@ -370,7 +370,7 @@ pub fn stream(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64
 |---|---|---:|---|---|---|---|
 | `C-03/CRATE-01` | `wb_core` | L0 | `Tick`、`Handle`、`PermId`、`SystemId`、`splitmix64`/PCG32/xoshiro、`derive_seed`、整数定点、`blake3` 包装、`OrderKey`、固定大小容器 | 仅 `std`/`core`（+哈希/序列化基础库，不含引擎） | 任何领域 crate、引擎、网络、存储、IO | 内核 |
 | `C-03/CRATE-02` | `wb_api` | L1 | 稳定纯类型契约：`FrameDelta`、`ViewSource`、`WorldView`、`PowerOp`、`PowerHandler`、`Receipt`、`RefuseReason`、`FxEvent`、`OverlayLayer`、`Tool`、`Pickable`、`DebugPanel`、`Observation`、`Intent`、`CommandBatch`、`StateHash`、`SnapshotSource`、`SaveSectionProvider`、`HookHost` | `wb_core` | 一切引擎/网络/存储/模拟实现 crate；不得出现 `bevy_*`、`wb_sim` 类型或可变世界引用 | 02/内核 |
-| `C-03/CRATE-03` | `wb_data` | L1 | 内容定义 schema 与注册表（`CreatureDef`、`SpeciesPrototype`、`RuleDef`、`Reaction`、`PowerDef`、`BiomeDef`、`good/recipe` 等）、`validate()`、`data_hash`、`frequencies.ron` 解析、原型库 | `wb_core`、`wb_api` | 不依赖 `wb_world`、`wb_sim`、`wb_render`；不得在加载期持世界 | 内容 |
+| `C-03/CRATE-03` | `wb_data` | L1 | 内容定义 schema 与注册表（`CreatureDef`、`SpeciesPrototype`、`RuleDef`、`Reaction`、`PowerDef`、`BiomeDef`、`good/recipe` 等）、`validate()`、`data_hash`、`freq.ron` 解析、原型库 | `wb_core`、`wb_api` | 不依赖 `wb_world`、`wb_sim`、`wb_render`；不得在加载期持世界 | 内容 |
 | `C-03/CRATE-04` | `wb_path` | L2 | A* poll、流场、CSR 空间桶、`PassGrid` 契约、`PathQueue`、路线/连通缓存 | `wb_core`、`wb_api`、`wb_data` | **不依赖 `wb_world`**（以 `PassGrid` 只读适配解耦）；不直接写世界；不依赖渲染/模拟 | 09 |
 | `C-03/CRATE-05` | `wb_world` | L2 | 世界地图与字段（`TerrainBase`/`ChunkHot`/`ChunkWarm`/`EcoDynamic`/`ElemChunk`）、生成管线、`WorldMap::edit`、`rehydro`、`ClimateGrid`、`shadow`、`wb_world::elem`（19 元素层） | `wb_core`、`wb_api`、`wb_data` | 不依赖 `wb_sim`、`wb_path`、`wb_save`、`wb_render`、`bevy_*`；不读镜头；不得反向依赖实体表 | 03/04/19 |
 | `C-03/CRATE-06` | `wb_script` | L2 | 脚本宿主接口实现：只读 `Observation`→白名单 `Intent`、fuel/内存/时间沙箱、`HookHost`、fallback；VM 仅 P3 可选（wasmtime/WIT 等） | `wb_core`、`wb_api`（可选特性引入 VM 运行时） | **不依赖 `wb_sim`、`wb_world`、`wb_data`、`bevy_*`**；不直接改世界、不持实体引用、不进每 tick 核心循环（D-09/C-04） | 23/20 |
@@ -452,7 +452,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/SAVE-01` | 1 | `header_toc` | `format_major:u16, format_minor:u16, flags:u32`；`generator_fp:[u8;32]`；可选 meta JSON（供菜单/迁移说明）；段目录 TOC：每段 `id:u8, version:u16, flags:u32, offset:u64, raw_len:u64, section_hash:[u8;32]` | 定长头＋变长 TOC | 否 | 是 |
 | `C-03/SAVE-02` | 2 | `world_id` | `WorldId(u128)` | 16 B | 否 | 是 |
 | `C-03/SAVE-03` | 3 | `rule_hash` | 规则/构建哈希 `[u8;32]`；加载前比对 | 32 B | 否 | 是 |
-| `C-03/SAVE-04` | 4 | `data_hash` / `content_hash` | 内容最终态哈希 `[u8;32]`（含影响模拟的字段值、Mod 最终 overlay、`frequencies.ron`、`gen_version` 参数等；不只文件名） | 32 B | 否 | 是 |
+| `C-03/SAVE-04` | 4 | `data_hash` / `content_hash` | 内容最终态哈希 `[u8;32]`（含影响模拟的字段值、Mod 最终 overlay、`freq.ron`、`gen_version` 参数等；不只文件名） | 32 B | 否 | 是 |
 | `C-03/SAVE-05` | 5 | `clock_rng_root` | `tick:u64, epoch:u64, seq:u64, world_seed:u64`（原段 17 随机根并入；**无 salt 计数器**） | 32 B | 否（`tick` 进入 `StateHash` 头） | 是 |
 | `C-03/SAVE-06` | 6 | `id_highwater` | 13 域高水位见 C-03/ID-02；13×u64＝104 B | 定长 | 否 | 是 |
 | `C-03/SAVE-07` | 7 | `roster` | 名册热列 SoA＋冷页指针（`PersonId/AgentId`、位置、需求、动作、意图、Job 引用、flags、冷档案页表）；owner 05/06/20 | 变长，分页 | ✓ | 是 |
@@ -501,13 +501,13 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | 编号 | 阶段/子项 | 512²（总 2.00 ms） | 1024²（总 4.00 ms） | 2048²（总 8.00 ms） | 状态/依据 |
 |---|---|---:|---:|---:|---|
 | `C-04/STG-1` | 1 Command（含时间轮/命令） | 0.02 ms | 0.05 ms | 0.10 ms | 引用 PB §3.3（0.05）＋比例外推 512/2048【推算】 |
-| `C-04/STG-2A` | 2a Environment：火/水/天气/灾害/气候/积分 | 0.15 ms | 0.30 ms | 0.60 ms | 引用 PB §3.3；实测 CA 全图 1.79 ms@1024²（EV-P01），故 0.30 仅在活跃块 ≤约 100/1024（≤10%）或并行+活跃可达（PB §3.3） |
-| `C-04/STG-2B` | 2b Environment：元素层＋粗格空气/热场（`grid_physics`） | 0.25 ms | 0.50 ms | 1.50 ms | 引用 R-WG §4.10 初始值（512 0.25 / 1024 0.5–0.6 / 2048 1.5）；`[推算，待实测 GAP-P15]` |
+| `C-04/STG-2A` | 其中 2a Environment：火/水/天气/灾害/气候/积分 | 0.15 ms | 0.30 ms | 0.60 ms | 引用 PB §3.3；实测 CA 全图 1.79 ms@1024²（EV-P01），故 0.30 仅在活跃块 ≤约 100/1024（≤10%）或并行+活跃可达（PB §3.3） |
+| `C-04/STG-2B` | 其中 2b Environment：元素层＋粗格空气/热场（`grid_physics`） | 0.25 ms | 0.50 ms | 1.50 ms | 引用 R-WG §4.10 初始值（512 0.25 / 1024 0.5–0.6 / 2048 1.5）；`[推算，待实测 GAP-P15]` |
 | `C-04/STG-2` | 2 Environment 合计（2a+2b） | 0.40 ms | 0.80 ms | 2.10 ms | 本表加总；1024² 比 PB §3.3 原 0.30 新增 0.50，已通过重分配保持 4.00 |
 | `C-04/STG-3` | 3 Perception | 0.35 ms | 0.75 ms | 1.50 ms | PB §3.3 原 1.00@1024² 下调至 0.75（须感知分频 2–4、每 tick 查询 ≤1,500 次、CSR 桶）；`[推算]`（EV-P08 1.03–1.11 µs/次） |
 | `C-04/STG-4` | 4 Planning（路径＋效用） | 0.50 ms | 1.00 ms | 1.80 ms | PB §3.3 原 0.80@1024² 上调至 1.00；见 §4.2.1（GAP-P17 裁决） |
-| `C-04/STG-4U` | 4u 效用/规则/Job 选择 | 0.15 ms | 0.30 ms | 0.40 ms | 引用 PB §3.3（效用 0.30）；512/2048 为【推算】；`[待实测 GAP-P09]` |
-| `C-04/STG-4P` | 4p 路径（`PATH`；子预算） | 0.35 ms | 0.70 ms（硬守卫 ≤1.00 ms P95） | 1.40 ms | `C-04/STG-4 = 4u + 4p`；PathQueue 1.0 ms 为 P95 硬守卫（R-SA §4.9/09 §10），典型预算 0.70；见 §4.2.1 |
+| `C-04/STG-4U` | 其中 4u 效用/规则/Job 选择 | 0.15 ms | 0.30 ms | 0.40 ms | 引用 PB §3.3（效用 0.30）；512/2048 为【推算】；`[待实测 GAP-P09]` |
+| `C-04/STG-4P` | 其中 4p 路径（`PATH`；子预算） | 0.35 ms | 0.70 ms（硬守卫 ≤1.00 ms P95） | 1.40 ms | `C-04/STG-4 = 4u + 4p`；PathQueue 1.0 ms 为 P95 硬守卫（R-SA §4.9/09 §10），典型预算 0.70；见 §4.2.1 |
 | `C-04/STG-5` | 5 Adjudicate | 0.10 ms | 0.25 ms | 0.40 ms | 引用 PB §3.3（0.25）；512/2048【推算】；`[待实测 GAP-P18]` |
 | `C-04/STG-6` | 6 Move（移动/保管/战斗/Deferred） | 0.20 ms | 0.40 ms | 0.70 ms | PB §3.3 原 commit 0.60 下调至 0.40；EV-P09 46.6 ns/op → 2,000 具名移动≈0.093 ms【实测 EV-P09，外推标注】 |
 | `C-04/STG-7` | 7 Cycle（家庭/聚落/生态/政权/经济/文化/宗教/战争） | 0.18 ms | 0.35 ms | 0.70 ms | PB §3.3 原 cycles 0.40 下调至 0.35；EV-P15 调度 0.103 ms/百万到期；实体工作量未测 `[待实测 GAP-P09]` |

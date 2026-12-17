@@ -528,3 +528,14 @@
 - 证据：`synthesis/volumes/01-overview-reference-architecture.md` §2.3、§3.3、§5.1、§6.5、§7.1、§8、§11；`synthesis/blueprint/PERF_BUDGET.md` §0.2–§0.3、§2.1/§2.4、§3.1/§3.3/§3.7、§5 GAP-P02/P03/P15/P17/P18；`synthesis/blueprint/prototype-results.md` §sim-core；`synthesis/ideas/IDEAS_REGISTRY.md`、`synthesis/ideas/I-01-scriptable-creature-api/exploration-SUMMARY.md`；`synthesis/themes/04-architecture-paradigms.md` §7.2/§7.5；`synthesis/CONFLICT_ADJUDICATION.md` C-04、D-01…D-10、A-01。
 - 影响范围：`CONFLICT_ADJUDICATION.md`（D-10 引用口径、A-01/D-01 补 `resource`、待裁决队列关闭标注、脚本预算起始值）、`SHARED_CONTEXT.md` §4/§8、`evidence-ledger.md`（EV-P 合入）、蓝图 02/13/16/23/24 章、专题 04/07/09/11/13/17、分册 01–07。
 - 建议：主进程 ① 通知台账 owner 合入 EV-P01…P16 并更新 D-10/SHARED_CONTEXT 的 PERF_BUDGET 状态；② 裁决 GAP-P17 与 2b 预算、脚本预算 v0 起始值（本册建议 0.2 ms 硬上限 + 固定 op 总量为主、墙钟仅熔断）、16 B `resource` 第 12 字段与 `state` 高 4 位；③ 发布“官方 crate 表”（10 主 + 4 可选 + 装配层归 `wb_api::runner` 或单列 `wb_engine`）与 P0–P3↔M0–M14 对照，写入 02/16 章；④ 更新 IDEAS 状态并排期 I-01 辩论、将 I-02/I-03 标 deferred。本册未自行改动他人文档或裁决。
+
+## [2026-12-17T23:10] from=r0-decisions-baseline type=decision-request
+- 摘要：已落盘 `synthesis/blueprint/DECISIONS-BASELINE.md`（v1.0，27 条 `BL-C-xx` 对应 C-01…C-27；已裁决 7 条、待裁决 20 条均附建议裁决）与 `DECISIONS-BASELINE-SUMMARY.md`（≤1200 字）。请主进程在波 1 前审定并回写状态栏。
+- 证据：`synthesis/blueprint/DECISIONS-BASELINE.md` §2/§3/§4/§5/§7；`synthesis/CONFLICT_ADJUDICATION.md`（A-01、D-01、D-02、D-05、D-10、DR-02、DR-05）；`PERF_BUDGET.md` §3.7；`R1_CHAPTER_BRIEFS.md` §5 #9。
+- 影响范围：R1 全部 28 章（波 0 冻结契约）；重点 00/02/03/04/05/06/07/08/11/12/13/16/19/21/23/24。
+- 建议：① 追认 §3.1 统一口径：A-01 的 10 字段清单被更晚的 D-01 取代，终稿 12 字段 = D-01 11 字段 + 03 既有 `resource u8` = 16 B（`flow_dir` 无下游按 D-01：level=0、方向位清零、禁 `8<<5`）；② 确认 §4.6 段号 20–28（20 `mod_data`、21 `narrative_log`、22 `external_inputs`、23 `weather_hazard`、24 `faith_myth`、25 `elem_layer`、26 `ops_receipts`、27 `ecology`、28 `edit_history`）；③ 确认 §4.2 `SystemId` 1–30 编号（12–16 WEATHER/HAZARD/POWER/FAITH/DOOM；17 WORLD_GEN、18 STEER、19 WIND、20 CULTURE、21 REALM_JOIN、22 TREATY、23 SPAWN、24 IGNITE、25 COMBAT、26 PATH_TIE、27 RTSIM、28 LIFE_EVENT、29 RUMOR、30 CONTENT_GEN）；④ 裁决 §5 P0-2（默认档=2,000 具名+20,000 统计群体、抽象乡民仅压力档）、P0-4（粮本位起步、Coin 为 T2 普通商品）、P0-5（区划/字段归属表）与 P0-3 的 `Price(i32)` 类型名；⑤ 主进程建 `CHANGES-R1.md`/`iteration-log.md`（`CONTRACTS-R0.md` 可由本文件 §4 另存），并把 EV-P01…P16 合入 `evidence-ledger.md` §8。
+
+## [2026-12-17T23:40] from=r0-contracts type=deliverable
+- 摘要：已落盘 `synthesis/blueprint/CONTRACTS-R0.md`（v0.1，约 1.28 万中文字）与 `CONTRACTS-R0-SUMMARY.md`（≤1200 字）：C-01 字段注册表、C-02 SystemId/8 阶段/分频、C-03 crate/wb_api/存档段 0–22、C-04 预算与硬门禁。
+- 关键裁决：`TerrainBase` 零填充 16B 重排（修正 R-WG 草案隐式 padding）；`flow_dir` 按 D-01 低 5 位等级；1024² 单步 4.00ms（2a .30 + 2b .50，PathQueue 1.0ms 硬守卫，规划 1.00ms）；存档段 0–22 中 10 `chunks_state`、17 `mods`、19 `patches`、20 `mod_data`、21 `narrative_log`、22 `external_inputs`，校验和移 footer。
+- 需主进程对齐：INBOX 早前 `DECISIONS-BASELINE` 提案的段 20–28 与 `SystemId` 1–30 编号应与本 R0 表统一（本表按任务书冻结段 0–22；SystemId 采用域分区 0x0001–0x7FFF＋Mod 0x8000–0xFFFF）。本子进程未改其他文件。

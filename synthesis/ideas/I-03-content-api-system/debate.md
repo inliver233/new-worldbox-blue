@@ -114,3 +114,124 @@
 ### 正方让步（供交叉）
 
 正方承认：① P2 的平衡 lint、CSV 导入导出、只读检查器与 P3 的可视化编辑器不是 MVP 刚需，需求未验证；② `SafeFields` 热重载是编辑体验优化，不是正确性必需，回放/联机下必须禁用或记为外部输入；③ 生成物有维护成本（`--check` 门禁、CI 时间、schema 与 RON 的编辑器体验差异），不能生成全量类型；④ 探索报告 §6.1 的“方案 D”在编号上与本任务书不同，且其中“I-01 脚本钩子”部分已被 I-01 裁决为 deferred，I-03 不应再承诺脚本层；⑤ `wb_data` 改名不是价值点，可以不改；⑥ 加载性能/内存（探索 Q3/Q9）、`HotDiff` 成本（Q4）、`schemars` 对 RON 枚举/newtype 的表达（Q2）均未实测，需 `experiment.md` 验证。
+
+---
+
+## 3. 反方陈述：先做玩法闭环与最小内容层，警惕“平台先行”
+
+**反方立场**：支持“Rust 类型 + RON + 加载期校验 + 稳定 ID/hash”这一最小内核（≈方案 A），但反对在 P0/P1 阶段铺开代码生成、文档生成、JSON Schema、编辑器、迁移链与 `SafeFields` 热重载；主张按真实痛点演进，先把玩法闭环、40 物种 demo 与 20 章内容跑通，其余作为“有触发条件的后置项”。
+
+### N1 过度设计与开发成本：内容平台不直接让游戏更好玩
+
+- I-03 的登记包含八个能力面（探索 §1.1），探索报告给出的推荐路线又叠加了三档热重载、四轴版本、AST 迁移链、生成器、CLI 子命令面、游戏内检查器、调试桥、编辑器；`R1 任务书` 20 章下限 8,000 字、23 章下限 5,500 字，仅文档产出就是数万字。`theme 13` 的 Must 项合计 24–37 人日、Should 项合计 28–46 人日、Nice 项（WASM/Lua/Mod 浏览器/资产分发/IDL）另计 23–47 人日 `[设计估算]`。小团队的总预算有限，而 `SHARED_CONTEXT.md` §0 的原则是“优先保证整体架构、核心循环、可玩闭环、性能基线……不为小部件牺牲整体”。
+- 编辑器与内容平台是典型的“投入在现在、收益在未来、且收益依赖内容规模”的能力：只有 40 个物种、尚无第三方作者时，可视化编辑器与 Web 图鉴没有用户；`DEMO_VALIDATION_PLAN.md`（`INBOX.md` 2026-12-17T22:10 条目）的 Demo V1–V6 尚未跑通，`prototype/render-demo/results/` 仍为空、`prototype/script-bench` 不存在，此时把资源投向内容平台是倒置的。
+- 主题 13 避坑 19 直接警告“一次性把热重载/卸载/多人同房做满：资源/插件生命周期问题拖垮主线”，并以 `31-neomodloader` 不可卸载、`14-space-station-14` 版本 API 不承诺稳定、`34-worldbox-multiplayer` 晋升自愈复杂度高为证。
+
+### N2 schema 演进与迁移负担：过早承诺 API 就是永久负债
+
+- I-01 裁决已写明“**核心 schema 高频变动，应先做内容、玩法闭环与数据 DSL**”（`I-01-scriptable-creature-api/verdict.md`）。`R-CR` §2.2 的 12 组字段表、§3.2 的规则 DSL 仍在草案阶段（大量 `[建议]`），20 章尚未成文；此时把 `CONTENT_API_VERSION = "1.0.0"` 写进 `mod.ron` 并承诺 semver，等于在字段还会改名/增删的时期给第三方作者一个会碎的契约。
+- 四轴版本（探索 §3.3）与 AST 层迁移链（`migrate_vN_to_vN+1` 纯函数 + 旧 fixture 金样 + `migrated/<vN>/` 产物）本身是长期维护资产：每个 `CONTENT_SCHEMA_VERSION` 要保留 fixture、写迁移测试、在 CI 跑 `migrate-test`（探索 §4.6）；`theme 13` C12 也承认“迁移链需要测试与旧档金样，多人严格模式必须拒绝任何不匹配”。在 0.x 阶段，**“硬切 + 明确报错”**（`探索 §3.3` 自己也承认 `0.x` 可硬切）比维护一条空迁移链更诚实。
+- `migration.ron` 的 ID 改名/删除表在只有官方 base 时可后补：SS14 的 1,184 行 `migration.yml` 是在 11,537 个原型、多年积累后形成的（`14-space-station-14:Resources/migration.yml:1-12`），不是第一天写出来的。
+
+### N3 代码生成与动态加载的复杂度：收益被高估、维护被低估
+
+- **schema 生成对 RON 的覆盖存疑**：探索 Q2 自认未验证 `schemars 1.2.3` 对 RON 枚举变体（`Effect::Heal{..}`）、`Q12` newtype、`deny_unknown_fields` 的 JSON Schema 表达是否满足编辑器与 LLM 工具需要；RON 本身编辑器支持弱（探索 §5.2 已列弱点①），JSON Schema 只能约束“导出的 JSON 视图”，不是 RON 文件的实时补全/校验。要获得真正的 RON 编辑体验，仍需 `validate --watch` 或自研 LSP——前者已有，后者是另一个平台工程。
+- **生成物过期门禁的 CI 成本**：DF-structures 的 129 个 XML（65,398 行）→ XSLT/Perl 生成 C++/Lua，靠 `data-definition.xsd` + CI 尺寸 diff 才守住一致性（探索 §2.9；`36-df-structures:StructType.pm:72-100`）；NeoForge datagen 产物入库 + CI 检查（探索 §2.4）。这些都是“生成器 + 守护”的长期成本；小团队在 schema 每月都变时，`content gen --check` 会成为高频失败点。
+- **`content_ids.rs` 的反直觉成本**：生成官方 ID 常量意味着每次新增/删除官方物种都要重新生成并触发依赖该 crate 的重编译；探索 Q13 自认“是否需要给官方 ID 生成编译期常量”未定。热路径用稠密索引（按稳定 ID 排序后分配）已在 `KindTable` 解决，编译期常量只对“代码里硬编码引用官方 ID”的少量场景有价值，不值得为此增加生成链。
+- **动态加载与生成的边界容易混**：生成全量 Rust 数据模型会与 Mod 动态数据冲突（Mod 必须能新增实例），探索 §3.5 已明确“不生成完整数据模型”；但一旦有生成器，团队很容易滑向“生成 serde 结构/生成 match 分支”，与“Rust 类型是唯一事实源”形成双源。
+
+### N4 热重载与确定性冲突：默认不做才是成熟项目的常态
+
+- **先例**：Factorio 的原型阶段只在启动时跑、运行期 `data` 不可访问（W-06）；CDDA `finalize` 后只读、无热重载（探索 §2.2）；RimWorld 重启加载（探索 §2.6）；Widelands 的 `modify_unit` 事后不重算依赖缓存是明确反例（探索 §2.3）。SS14 的热重载要求所有依赖原型的缓存订阅 `PrototypesReloaded`（`PrototypeManager.cs:341-369`），Minecraft 的 `PreparableReloadListener` 提醒离开世界后旧数据过期/内存泄漏（W-17），Bevy 的 `AssetEvent` 重载会同时影响所有句柄（W-24/W-26）。**热重载是“所有缓存所有者都要配合”的全局契约，漏一个就出现半新半旧世界。**
+- **确定性与回放**：`data_hash` 变化必然改变 `rule_hash`；回放固定 `data_hash`，热重载在回放中要么禁用要么记为 `ExternalInput::HotReload { revision, data_hash }`（`R-MM` §3.2.5；探索 §3.8）；联机中权威端变更 `content_hash` 需重握手或重启，不允许半新半旧。这些都是额外的产品语义与测试面。
+- **成本与收益不对称**：`SafeFields` 需要 `#[hot]` 字段标注、`HotDiff` 字段级 diff（600 物种/30k 规则上的耗时未测，探索 Q4）、`ArcSwap<ContentDb>`、`DataRevision` 失效全部派生缓存（UI 文本/图标、AI 感知缓存、`pair_cache`、规则索引）、`Fact::DataHotReloaded`、以及“实例只存 `ContentId`”的纪律。换来的只是单机作者改名字/图标/数值不用重开世界——**这是体验优化，不是正确性或内容量产的瓶颈**。默认档 `NewWorldOnly`（草案 02 §7 已有“热重载只影响新世界”）已经够用。
+
+### N5 小团队先做玩法闭环：Demo 与内容清单优先于平台
+
+- `SHARED_CONTEXT.md` §0 的“合理最优”与 §1 的产品目标（“每个生物/人都有自己的理由，可点开查一生”）都指向：先把 40 物种 demo、生态 smoke、个体一生与“点开查一生”跑通，再谈平台。`R-CR` §6.6 的三层门禁与 §6.7 的 8 步管线已给出内容作者的最小工作流；`theme 13` 的 M1–M7 已覆盖加载管线、补丁语义、稳定 ID/哈希、`wb_api`、`wb_mod`、`mod_data`、校验门禁——这些是 Must，而 P1/P2 的生成/文档/编辑器/lint 是 Should/Nice。
+- `01-需求与约束` 只把 Mod 脚本接口列为 MAY（`I-01 debate.md` 引用 `01:98-113`）；`R1 任务书` 23 章任务书写明“联机/Mod 是 SHOULD/可选架构扩展，不写进 MUST 主线”（`R1_CHAPTER_BRIEFS.md` 2.24）。I-03 的 Mod 扩展 API 同样应遵循这一分层：P0 只保证 base 内容与最小 `mod.ron`/patch 规范，不承诺工坊、编辑器与完整冲突治理。
+
+### N6 已有研究是否已经足够：RON overlay + 数据 DSL + 校验覆盖了 80%
+
+- **已有覆盖**：`R-CR` §2（`CreatureDef` 定义头 + 12 组字段 + RON 主格式/TOML/JSON 导出 + 加载 8 步 + 本地化）、§3（`RuleDef` 五元组 + 闭集 `Condition`/`Effect` + 求值语义 + 五类规则载体 + “数万条”展开公式 + 静态校验与确定性）、§6.6（L1/L2/L3 三层门禁）、§6.7（制作管线与最小改动面）；`R-MM` §3.2（目录与 `mod.ron` 清单、`PatchOp` 八种语义、五阶段加载管线、校验清单、热重载三档表、`mod_data` 段）；`theme 13` M1–M7（加载管线/继承补丁测试矩阵/稳定 ID 与哈希/`wb_api` 四件套/`wb_mod` 事务启用/`mod_data`/校验门禁）；草案 02 §7 已有“`Species(...)` RON 片段 + `validate()` 四条 + 热重载只影响新世界”。
+- **尚未覆盖的只是“工程外环”**：JSON Schema 生成、Markdown/CSV 字段参考、`content_ids.rs`、`--check` 门禁、`lint` 平衡规则、CSV 单向导入导出、只读检查器、`explain/conflicts`、可视化编辑器、`SafeFields` 热重载。这些正是探索报告 §3.5–§4 的增量。反方认为：**它们是有价值的，但不是 P0 的必要条件；把它们一次性塞进 P0/P1 会把“已有研究足够”变成“重复造轮子 + 镀金”**。
+- 反方也承认已有研究有缺口：`R-CR` §6.6 的 L1/L2 校验“加载期 `panic!` + 输出所有错误”的写法、错误码/行列/did_you_mean/JSON 输出没有定稿；`R-MM` §3.2.4 的校验清单没有错误结构；`theme 13` M7 的 `--validate-mods` 没有约定输出格式。**所以反方支持 P0 补上“错误结构 + 全量收集 + 未读字段审计 + 稳定错误码”，反对 P0 补上生成/文档/编辑器/热重载。**
+
+### N7 先例反证：平台先行的代价被低估
+
+- DF-structures 的 IDL 生成路线（129 文件 6.5 万行 XML → XSLT/Perl → C++ 布局/反射/`find(id)`/Lua 元数据）是“外部 schema 优先”的极端样本，代价是生成器维护、字段顺序即布局、调试生成代码更难（探索 §2.9；`theme 13` C14）；本项目用 Rust 类型即 schema 可避开 XSLT/Perl 层，但一旦引入“生成 + 门禁 + 多目标”，复杂度会沿同一方向增长。
+- LDtk 发布 `JSON_SCHEMA.json` + QuickType 并列出 planned deprecations（W-31），说明外部 schema 也有版本弃用负担；Tiled JSON Map Format 1.12.2、Aseprite CLI JSON（W-32/W-33）都是外部工具的版本契约——它们适合地图/美术，不适合替代内核内容格式。
+- 闭源宿主的运行时编译/反射路线（`31-neomodloader` 的 Roslyn + publicized 程序集，`ModCompileLoadService.cs:1051-1071`；`32-worldbox-mcp` 的反射）是“宿主没有稳定扩展点”的不得已，不是自研应该模仿的目标（`theme 13` C15、避坑 11）。反方以此提醒：**平台能力一旦先于玩法，就容易为了“功能齐全”引入高维护组件**。
+
+### N8 风险不对称：宁可少承诺，按真实痛点演进
+
+- 校验过严/报错格式/迁移链出错会阻断作者（`R-MM` §3.2.4 的 `--mods.lax` 正是为此）；生成物与 schema 不同步会让 CI 频繁红；热重载会引入“半新半旧”事故；迁移链会在每次 schema 变更时增加维护面。相反，**晚一点做 P1/P2 的代价是可控的**：只要 P0 把稳定 ID、命名空间、`schema_version` 字段、`data_hash` 与补丁代数写死，生成物、迁移链、编辑器都可以后补而不推翻 P0。
+- 反方主张的裁决措辞：**采纳方案 A 作为 P0 的全部内容（再加“错误结构 + 未读字段审计 + 稳定 ID/`schema_version`/`data_hash` + 叠加/补丁规范”），把 P1–P3 写成“有触发条件的路线图”，不进入当前里程碑承诺；`wb_data` 不改名；不建 `wb_content_gen` 独立 crate 直到 P1 触发；热重载维持 `NewWorldOnly`。**
+
+### 反方让步（供交叉）
+
+反方承认：① 只有 P0 的“最小校验”而不写错误结构/未读字段审计，会在 100+ 物种时立刻返工，所以 P0 必须把 `ContentDiagnostic` 与全量收集做进去；② `schema_version` 字段与 `migration.ron` 的**文件格式**现在写入成本极低，可以预留（但不建完整 AST 迁移链）；③ P1 的 JSON Schema/ID 常量生成在“首个第三方 Mod 或内容二批”出现时是合理的，反方反对的是“P0 就做”；④ P2 的平衡 lint 在内容作者 ≥2 人时是刚需；⑤ `SafeFields` 若只做单机编辑器原型，风险可控，但不应进默认构建与联机。
+
+---
+
+## 4. 逐项交锋（10 项）
+
+### 交锋 1：分层与事实源（Rust 类型 SSOT vs 外部 schema/IDL；`wb_data` 改名）
+
+- **正方**：成熟体系没有一家把“schema 文件”当唯一事实源：SS14 的 YAML 字段由 C# 原型类/组件类定义并反射校验（`IPrototypeManager.cs:424`）；Minecraft 用 Java `Codec`/`RecordCodecBuilder`（W-19）；Bevy 用 `#[derive(Asset, Reflect)]`（W-24/W-26）；Godot/Unity 用 `Resource`/`ScriptableObject`（W-27/W-28）。外部 schema 优先的 DF/LDtk 必须配生成器 + XSD/CI 守护（探索 §2.9、§3.1）。因此应坚持 **Rust 类型即 schema、RON 是序列化形态、JSON Schema/文档/ID 常量由类型生成**；并建议 `wb_content` 取代 `wb_data`（可留 `wb_data` re-export 别名）。
+- **反方**：Rust 类型即 schema 没有争议；争议在“是否改名”。D-03 与 R1 02 章任务书已把 `wb_data` 写入内核六 crate，`R-CR` 与 20 章接口契约也写 `wb_data::validate()`；改名会牵动 02/20/23 章、`wb_api` 依赖表、CI `cargo tree` 断言与所有引用文档，收益只是语义更顺。主题 13 的 M1 直接写 `wb_data` crate（`theme 13` M1），并未要求改名。
+- **裁判判定**：**事实源采纳正方**——Rust 类型是唯一 schema，RON 是主序列化，JSON Schema/文档/ID 常量是派生物，不维护第二份手写字段表；`R-CR` §2.2 的 12 组字段表改写为“Rust 文档注释的镜像/生成物”。**命名采纳反方**——不强制改名：内容层在 `wb_data` 内实现（建议内部模块 `wb_data::content` 或直接分层 `schema/parse/inherit/patch/validate/index/hash`），工具生成器作为独立 crate `wb_content_gen`（或 xtask），`wb_mod` 负责清单/叠加/热重载/诊断渲染。若主进程坚持 `wb_content`，必须一次性同步 02/20/23 章与 R1 任务书并保留 `pub use wb_data` 别名；不推荐“双名长期并存”（探索 §5.3 自己也指出前作“双真源”教训）。
+
+### 交锋 2：版本化方案（四轴正交 vs 最小 `schema_version` + 硬切）
+
+- **正方**：四条轴独立：`CONTENT_SCHEMA_VERSION`（内容文件格式）、`CONTENT_API_VERSION`/`SCRIPT_API_VERSION`（Mod 面向 API，semver）、`save_schema`（每个 Mod 自身存档）、`GAME_VERSION`/`SAVE_FORMAT_VERSION`/`data_hash`（游戏与协议）（探索 §3.3；`theme 13` C12；`R-MM` §3.5.1）。证据：Minecraft 把 data pack 与 resource pack 版本独立递增（125/98 个值，W-23），`data_version` 独立；Factorio 的 `factorio_version` 只匹配主版本（W-07）；SS14 `migration.yml` 证明“ID 映射迁移”与“结构迁移”是两种工具；Bevy/Godot 的热重载只解决“重读”，不解决迁移（探索 §0 第 3 条）。四轴应在 P0 写进 `mod.ron` 与内容包头。
+- **反方**：四轴的方向对，但**现在只能冻结“字段名与含义”，不能冻结“值”与兼容承诺**。I-01 裁决明说核心 schema 高频变动；20 章尚未成文，12 组字段与规则 DSL 还会改。`api_version: "^1.0"` 一旦写进模板并允许第三方发布，就会把每次破坏性变更变成 semver 主版本 + 迁移说明 + 社区兼容测试。`migration.ron` 的 1,184 行是多年积累（SS14），不是 P0 产物；AST 层迁移链（探索 §3.3、§5.5）应等到**首个真实破坏性变更**之前再建（P2），现在只需“预留 `schema: 1` 字段 + `CONTENT_SCHEMA_VERSION = 1` 常量 + 无迁移则拒绝并报错”的硬切规则。
+- **裁判判定**：**折中，按阶段落**。P0：`CONTENT_SCHEMA_VERSION: u32 = 1`、`mod.ron` 必须显式 `schema: 1`（官方 base 可缺省）、`migration.ron` 文件格式与 `retired_ids` 规则写入契约、`data_hash`/`rule_hash`/`content_hash` 定义与进存档头/握手、`GAME_VERSION`/`SAVE_FORMAT_VERSION` 沿用 12 章；**不发布 `api_version` semver 承诺，`0.x` 阶段明确“硬切 + 明确报错”**（探索 §3.3 自己允许）。P1（首个第三方 Mod 或公开 Mod 文档时）：冻结 `CONTENT_API_VERSION = "1.0.0"` 与四轴不匹配处理表。P2（首个破坏性 schema 变更前）：AST 层迁移链 + 旧 fixture 金样 + `migrate-test`。禁止 `#[serde(default)]` 静默兼容（探索 §3.3；术语表 T47）。
+
+### 交锋 3：RON schema + 代码生成 vs 动态解析（生成什么、何时生成）
+
+- **正方**：RON 主格式 + 加载期动态解析是数据层的正确形态（Mod 可动态加实例）；代码生成只生成“稳定且值得编译期约束”的契约：`content_ids.rs`（官方 ID 常量/newtype）、`schema/*.schema.json`、`docs/content-reference.md`、`docs/content-fields.csv`、`loc_keys.txt`、`assets/manifest.json`；不生成全量 Rust 模型、不把内容值编进二进制（探索 §3.5；`theme 13` S6）。生成物进版本库 + `content gen --check` 门禁（DF codegen 零错、NeoForge datagen 入库，探索 §2.4、§2.9）；JSON Schema 给 VS Code/Web 图鉴/LLM 结构化输出（W-30/W-31/W-36）。成本 4–8 人日 `[设计估算]`（`theme 13` S6）。
+- **反方**：探索 Q2 未验证 `schemars` 对 RON 枚举/newtype 的表达；RON 编辑器支持弱，JSON Schema 只对“导出的 JSON 视图”有用，对 RON 文件本身不是补全/实时校验；`content_ids.rs` 会造成“增删官方 ID 即重编译”，探索 Q13 自认未定；`--check` 门禁在 schema 高频变动期是 CI 噪声源。反方主张：**P0 不做任何生成；P1 先做最便宜的 `schema --out`（JSON Schema）与文档生成，观察是否真的被编辑器/LLM/Web 使用，再决定是否生成 `content_ids.rs`；永远不生成全量类型。**
+- **裁判判定**：**采纳反方时机、采纳正方边界**。P0 不做代码生成/文档生成（`R-CR` 字段表仍以 Rust 文档注释为真源，手写文档只允许“概念指南”类，并接受在 P1 被生成物替换）；P1 生成四类：JSON Schema、Markdown/CSV 字段参考、`loc_keys.txt`、`content_ids.rs`（`content_ids.rs` 是否保留由 Q13 实测决定，若保留则明确“仅 ID 常量、不含字段值、内容调参不重编译”）。`--check` 门禁在 P1 与生成物同日上线；生成物与 `--check` 失败即 CI 阻断。**不生成**：完整 Rust 数据模型、内容值二进制、枚举大 switch（探索 §3.5）。注意：生成 JSON Schema 前先做 Q2 小实验，若 `schemars` 表达不足，P1 可退化为“手写 JSON Schema 模板 + 测试断言与 Rust 类型同步”，但仍不建第二份字段真源。
+
+### 交锋 4：热重载范围与时机（默认档、`SafeFields`、回放/联机）
+
+- **正方**：热重载要分档而不是全有或全无（探索 §0 第 4 条、§3.8）：`NewWorldOnly`（默认）→ `SafeFields`（仅 `#[hot]` 字段/展示资源，`ArcSwap<ContentDb>` + `DataRevision` 失效全部派生缓存 + `HotDiff` 判定）→ `RestartRequired`（schema/增删定义/规则/脚本变化）。先例：SS14 `ReloadPrototypes` + `PrototypesReloaded`（`PrototypeManager.cs:341-369`）、Minecraft `PreparableReloadListener`（W-17）、Bevy `file_watcher` + `AssetEvent`（W-24/W-25）；反例：Widelands `modify_unit` 不重算依赖缓存（探索 §2.3）。`SafeFields` 让内容作者改名字/图标/数值不必重启，对“数百物种”的调参效率有实际价值；回放/联机禁用或记为外部输入即可（`R-MM` §3.2.5）。
+- **反方**：默认档 `NewWorldOnly` 在草案 02 §7 已存在，**P0/P1 无需新增任何东西**。`SafeFields` 的成本被低估：`#[hot]` 标注、`HotDiff` 在 600 物种/30k 规则上的耗时未测（Q4）、`ArcSwap` 换包要求所有缓存所有者按 `DataRevision` 失效（SS14 的教训是“漏一个就旧引用”，Minecraft 提醒离开世界后数据过期/泄漏，W-17）、实例只存 `ContentId` 的纪律需要全代码审计、`Fact::DataHotReloaded` 与回放外部输入语义需要产品裁决。Factorio 运行期原型不可改（W-06）、CDDA `finalize` 后只读（探索 §2.2）说明“不做热重载”不影响成为成功的内容驱动游戏；主题 13 避坑 19 警告不要一次性做满。`SafeFields` 是体验优化，不是正确性必需，且只对单机/编辑器有意义。
+- **裁判判定**：**采纳反方时机**。默认 `NewWorldOnly`（P0 起写死）；`SafeFields` **不进 P0/P1**，仅在 P2 作为 `feature = "hot_reload"`、默认关闭的离线原型，且限定：单机 + 编辑器/调试模式 + `HotDiff` 白名单（无增删定义、无规则拓扑变化、仅 `#[hot]` 字段）+ `DataRevision` 失效 + `Fact` 记录；**回放/联机一律禁用或记为 `ExternalInput::HotReload { revision, data_hash }`，不得静默生效**；schema/规则/增删定义/脚本字节码变化一律 `RestartRequired`。资源（美术/音频）热重载可在 `wb_app` 展示层独立做（Bevy `AssetEvent` 思想，只改 `presentation_hash`，不影响 `data_hash`），不属于内容层 P0/P1。
+
+### 交锋 5：schema 演化与迁移（AST 迁移链 vs 硬切 + 报错）
+
+- **正方**：迁移在未类型化 AST 层（`ron::Value` 或自建 `ContentValue`）做 `vN→vN+1` 再按最新类型解析；迁移函数只读旧值、返回新值、不原地改源文件；结果写到 `migrated/<vN>/` 供核对；禁止 `#[serde(default)]` 掩盖必填缺失；`migration.ron`（`old_id → new_id | null`）处理 ID 改名/删除，读档时按 `MissingContentPolicy`（默认 `Fail`，单机可降级）（探索 §3.3、§5.5）。先例：SS14 `migration.yml`、Factorio `migrations/` + `on_configuration_changed`、Minecraft DataFixer（W-06/W-23）。存档头记录 `data_hash`、`CONTENT_SCHEMA_VERSION`、`migration_table_hash`、`mod_set_hash`、`rule_hash`；读档时相同直接加载、可迁移则迁移并写 `Fact::ContentMigrated`、否则拒绝并提示缺失内容。
+- **反方**：方向正确但时机应后置。AST 层迁移链的 API（`ContentValue` 形态、迁移函数注册、错误定位）尚未原型（探索 Q11 `[待验证]`）；每加一个版本要保留 fixture、写迁移测试、在 CI 跑 `migrate-test`；在 0.x 且无公开 Mod 时，“硬切 + 明确报错 + 旧档提示缺失内容”成本更低、更诚实。`migration.ron` 的格式可以现在写进契约（空表），但迁移链、`MissingContentPolicy` 与 `Fact::ContentMigrated` 应等到**首个真实破坏性变更或首个公开存档**再实现（P2）。
+- **裁判判定**：**折中**。P0：写死“禁止 `#[serde(default)]` 静默兼容”；`CONTENT_SCHEMA_VERSION` 与 `migration.ron`（`Vec<(old_id, Option<new_id>)>`）格式进入契约；存档头记录 `data_hash`/`CONTENT_SCHEMA_VERSION`/`rule_hash`；0.x 阶段策略 = 硬切 + 明确报错（列出缺失/旧版文件与字段）。P2 触发条件：首个 `CONTENT_SCHEMA_VERSION` 递增或首个公开可分发存档/Mod 之前，必须完成 AST 迁移链 + 旧 fixture 金样 + `migrate-test` + `migration.ron` 读档映射 + `MissingContentPolicy`。不提前承诺 `api_version` semver（见交锋 2）。
+
+### 交锋 6：Mod 覆盖与冲突检测（叠加顺序、补丁代数、interactions、同 ID 规则）
+
+- **正方**：叠加顺序必须写死：`base → official_overrides → mods（依赖深度 + mod_id 自然序）→ interactions（最后加载）→ user（本地、不进哈希/联机）`；每层内文件按相对路径字节序、文件内按声明序；最终排序写入 `DataPack` 元数据并参与 `data_hash`（探索 §3.10；`theme 13` C2/C7/C8；`R-MM` §3.2.2）。补丁代数为闭集：`Replace`（整字段/整元素替换，数组也整体替换）、`Merge`（仅结构体递归）、`Append`/`Prepend`、`Remove`、`Relative`（固定 `(base+add)*mul`，与逐鹿 `ModifierPipeline` 同构，`33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:24-99`）、`When(HasMod/ContentExists)`、`New`（必须带命名空间）。冲突检测：同 ID 重复定义未标 `override: true` → Error 并列两处 `file:line`；补丁目标/路径不存在 → Error + `did_you_mean`（strict）或 Warning（lax）；`incompatible_with` 命中 → Error；`content conflicts` 列出“被多个层修改的字段”及最终来源；`explain <id>.<field>` 给 provenance 链（探索 §3.4、§3.10；`R-MM` §3.2.3/§3.2.4）。先例：Factorio 记录“哪个 Mod 改了哪个原型”（W-06）、CDDA `mod_interactions` 最后加载（`18-cataclysm-dda:src/init.cpp:567`）、RimWorld `loadBefore/After`/`forceLoad*`/`incompatibleWith`/`MayRequire`（W-12/W-14）、SS14 `PartialDirectory(path, index)` 顺序索引（W-01）、`31-neomodloader` 的 `ModEnablePlan` 事务式启用/回滚（`ModDepenSolveService.cs:84-109`）。
+- **反方**：这些规范属于 P0 的“语义写死”，反方同意写入 `R-MM`/23 章；但**冲突检测工具（`conflicts`、`explain`、provenance、`incompatible_with` 强制、`When` 条件求值）与事务式启用计划是 P1 工程**，P0 只需“strict 模式下同 ID 重复/补丁目标缺失报错 + 两处 `file:line`”。`When` 条件加载在官方 base 无 Mod 时无用；`interactions` 层在第一个“Mod 改 Mod”的案例出现前可以只在目录约定中预留。依赖求解按 semver 范围求解是 `theme 13` 自己提醒的“别过度设计（先按区间校验）”（`theme 13` M5 风险行）。
+- **裁判判定**：**语义 P0 写死、工具 P1 落地**。P0：五层顺序、补丁代数、列表默认整体替换、命名空间（`base:` vs `mod_id:`，Mod 不得写 `base:` 或他人命名空间）、同 ID 需 `override: true`、strict 下目标缺失为 Error、`mod.ron` 最小字段（`id/name/version/schema/depends`）；P0 不做 `conflicts/explain` CLI、不做 `interactions` 实际加载（仅目录预留）、不做 `When`（P1 与 `R-MM` overlay 校验一起）。P1：`wb_mod` 清单完整字段（`api_version/game_version/save_schema/optional_depends/load_after/incompatible_with/trust`）、三色 DFS + Kahn + 事务式启用/回滚（与 `theme 13` M5 合并，4–6 人日）、`conflicts`/`explain`/provenance（仅 debug/`--explain`）、`interactions` 最后加载、`When` 加载期求值进 `data_hash`、路径规范化/禁 `..`/单 Mod 体积与文件数上限（`R-MM` §3.5.3 的 64 MiB 口径）、新下载默认禁用（`31-neomodloader:services/ModDownloadService.cs:204-227`）。
+
+### 交锋 7：校验错误报告（V0–V6 分层、全量收集、错误码/行列/`did_you_mean`/provenance）
+
+- **正方**：校验分 V0 语法/类型（RON `SpannedError{code, span}` + `Position{line,col}`，W-35；`serde_path_to_error` 给 `path`，W-34）、V1 定义结构（ID 语法/唯一/命名空间、`abstract` 不可实例化、`extends` 无环、patch 目标存在、变体/阶段名唯一、数值区间）、V2 引用完整性（正向 + 反向 `RefIndex`，报告“谁引用了不存在的谁”）、V3 语义不变量（`Hunt ⇔ diet.Prey`、`Pack`/`Symbiosis` 双向、科技/营养级 DAG 无环、`habitat ⊆ biomes`、规则 `on` 事件已注册、`weight/priority/cooldown` 范围、无恒真/恒假、模板存在）、V4 审计/警告（未读字段、废弃字段、不可达规则、孤立定义、重复本地化、过期模板）、V5 平衡/内容 lint、V6 运行前 smoke（探索 §3.4；`R-CR` §6.6）。错误结构固定为 `ContentDiagnostic { code, severity, file, line, col, path, def_id, message, suggestion, related, provenance }`；错误码分段 `E1xxx` 语法/类型、`E2xxx` 结构/继承、`E3xxx` 引用、`E4xxx` 语义、`E5xxx` 补丁/Mod、`E6xxx` 迁移/版本、`W7xxx` 审计/平衡；全量收集（按 `(layer, mod_id, path, line)` 排序，上限如 200 条 + 汇总）；终端用 `miette`/`ariadne`，CI/编辑器用 `--format json`；`did_you_mean` 用 Levenshtein（worldbox-mcp `AssetCatalog.cs:146-147` 的成熟做法），阈值按 ID 长度自适应、最多 3 个候选；`--lax` 仅 Mod 作者开发期降级且禁入多人严格房（探索 §3.4、§3.7；`R-MM` §3.2.4）。
+- **反方**：V0–V6 全做是平台工程；P0 只需 V0 + V1 + V2 的核心（ID 唯一/命名空间、`extends` 环、patch 目标、引用可达）+ 未读字段审计 + `ContentDiagnostic` 结构 + 行列/`path` + JSON 输出。V3 语义不变量与 `R-CR` §6.6 的 L2 关系一致性重叠，可随内容规则落地逐条加入；V5 平衡 lint 是 P2；V6 的 smoke/replay/eco-run 属 14/26 章既有测试，不是内容 API 的新增。`provenance` 在 P0 无补丁可解释（官方 base 无 Mod），应仅 debug/`--explain` 构建保留（探索 Q6）。`did_you_mean` 对字段名拼写错误可由 serde 错误 + 字段清单静态给出，成本低；对 ID 引用错误需要 ID 集合，P0 已有。错误码表一旦发布就是作者可见契约，应先小（E1/E2/E3/W4），不要一次定义 7 段 50 个码。
+- **裁判判定**：**P0 做 V0+V1+V2 核心 + 未读字段审计 + `ContentDiagnostic` + JSON 输出 + `did_you_mean`（ID/字段）+ 稳定错误码（先 E1–E3 + W4，预留 E5/E6 段）**；V3 语义不变量与 20 章规则/交互矩阵同步落地（P0 末到 P1 初）；V5 平衡 lint 放 P2（默认 warning、CI 可升 error）；V6 归 14/26 章既有门禁，不在内容 API 重复定义。全量收集与“按文件解析、不合并大文档”从 P0 起就是硬约束（RimWorld 级联红错反例，W-10）。`provenance` 仅 debug/`--explain`（P1 与补丁/Mod 一起）；`--lax` 规则随 `R-MM` §3.2.4 写入 23 章。
+
+### 交锋 8：工具链优先级（lint / 文档生成 / CSV / 只读检查器 / 可视化编辑器）
+
+- **正方**：优先级应为 **校验器/CLI/`--check`/JSON Schema/文档生成 > CSV/TOML 单向导入导出/本地化检查/只读检查器 > 游戏内调试检查器/调试桥 > 可视化编辑器**（探索 §0 第 10 条、§4.1）。证据：Godot Inspector/Unity `ScriptableObject` 是引擎内编辑器的标杆（W-27/W-28），但建立在类型稳定 + 引擎内建序列化之上，不适合无头内核；LDtk/Tiled/Aseprite 的外部工具路线更适合美术/地图侧（W-31/W-32/W-33）；表格双向同步会冲突、丢注释/结构，只能“CSV 单向导入生成 `generated/*.ron` patch + `generated_from` 哈希 + `--dry-run/--check`，禁止双向同步”（探索 §4.3）。`R-CR` §6.7 的 8 步管线与探索 §5.7 的 CLI 面已对齐：`new/fmt/validate/lint/explain/coverage/test/gen --check`。
+- **反方**：文档生成的价值在“字段参考”这一层，而 `R-CR` §2.2 已有一份字段表；P0 直接用它写 20 章即可，生成器（P1）应等字段表稳定。CSV/TOML 导出对策划/平衡有价值，但 `R-CR` §2.5 已给 TOML/JSON 等价示例；单向导入（`import --csv` → `generated/*.ron` patch）在 P2 前不是刚需。只读检查器/调试桥与 `R-MM` §3.6 的调试面、`theme 13` S5（5–8 人日）重叠，应归 23 章/调试面统一做，不在 I-03 另起。可视化编辑器（≥15–30 人日 `[推断]`）在作者需求验证前不做；若做，必须由生成的 JSON Schema 驱动，避免第二套 schema（探索 §4.1）。
+- **裁判判定**：**按正方优先级、按反方时机**。P0：`wb_headless content validate`（strict/json/watch 可后置）、`fmt`、`new species|rule|biome` 脚手架（可选）、`hash`；`--watch` 可在 P0 末作为 `notify` 防抖的轻量功能（2–3 人日 `[推断]`）。P1：`schema --out`、`docs`、`ids --check`、`loc-check`、`export --json`、`gen --check`、`explain`（debug）、`conflicts`；CSV/TOML 导出（单向）与 `import --csv`（生成 patch，`--dry-run/--check`）放 P2；游戏内只读内容检查器与调试桥的 `content.*` 命令归 23 章调试面（`R-MM` §3.6）在 P1–P2 统一实现，I-03 只提供 `ContentDb` 只读查询 API 与 `ContentDiagnostic` 渲染函数。可视化编辑器 P3，不承诺。
+
+### 交锋 9：与 I-01 脚本层 / I-02 小模型 / 13 章 / 20 章的职责边界
+
+- **正方**：边界按探索 §7 的“边界铁律”：I-03 负责内容数据是什么、如何加载/校验/版本化/生成/工具化；I-01 负责脚本运行时/沙箱/预算/Intent；共享 `mod.ron`（I-03 解释 `content/patches/interactions/lang/ui` 段，I-01 解释 `scripts` 段）、只读 `ContentApi`（`get_*`/`by_tag`/`rules_for`/`loc`/`hash`/`revision`）、`rule_hash`（`data_hash` + 模拟内核版本 + 核心常量 + 脚本字节码哈希）、`Fact`（统一事件流）。I-03 给 I-01 的接口：`ContentDb` 只读视图 + 选择器校验（`apply_to` 引用的物种/标签 ID 必须存在）+ 元数据注册 schema（脚本 Mod 想新增 work/event/node 类型，必须在 `content/meta/*.ron` 声明并由 V1–V3 校验）；I-01 给 I-03 的接口：脚本字节码/源码哈希进 `rule_hash`、脚本清单/ABI 版本进 Mod 依赖求解、脚本故障 `Fact` 与内容诊断统一进调试面板；脚本不参与 `data_hash` 但参与 `rule_hash`。I-02 若采纳，其权重表/行为参数是内容资产（schema/校验/哈希由 I-03 管），推理运行时归 I-02 且默认关闭（`INBOX.md` idea-02 建议）。13 章负责性能预算/基准（内容加载/编译/规则求值指标进 13 章）；20 章负责内容数据大全（`CreatureDef`/`RuleDef`/交互矩阵/148 清单/三层门禁），I-03 提供其工程层（schema/加载/校验/生成/CLI）。
+- **反方**：I-01 已裁决 C-lite deferred、不建 `wb_script`、不公开 ABI（`I-01 verdict.md`）；因此 I-03 **不应在 P0–P2 实现任何脚本元数据注册校验或 `scripts` 段解析**，只在 `mod.ron` 注释中写“`scripts` 段归 I-01 未来扩展”，避免“为不存在的功能建接口”。I-02 未裁决，权重表资产化同样只在 I-02 采纳后按需加入 schema，不提前设计。13 章/20 章是 R1 的写作任务，I-03 只应产出“可被回填的结论与接口”，不应替它们写章节正文（`AGENT_BRIEF` 权限纪律）。另外，20 章 `R-CR` 已有 `validate()` 与三层门禁，I-03 应“增强”而不是“替换”：保持 `CreatureDef`/`RuleDef` 字段名与 `R-CR` 一致，避免 20 章与 02 章出现两套类型名。
+- **裁判判定**：**采纳反方收紧**：I-03 的 P0–P2 **不实现脚本元数据注册、不解析 `scripts` 段、不建 `wb_script`**；`mod.ron` 只定义 `content/patches/interactions/lang/ui` 与 `schema`/依赖字段，并在 23 章写明“`scripts` 段字段由 I-01 将来定义、I-03 只做共存校验（未知顶层段在 strict 下报错需预留白名单）”。共享契约仍按探索 §7 写入 02/13/20/23/27 章：`ContentApi` 只读视图、`rule_hash` 组成、`Fact` 统一、`data_hash` 不含脚本、`rule_hash` 含脚本字节码哈希（为 I-01 未来留位）。I-02 的权重表作为“P3/条件项”：若 I-02 采纳，I-03 增加 `weights/*.ron` 或 `behavior_params` 字段的 schema/校验/哈希；当前不设计。13 章回填内容加载/编译基准与预算；20 章回填 schema/校验/CLI/管线，字段名以 `R-CR` 为准（I-03 不另造 `CreatureDef` 字段）。
+
+### 交锋 10：实现成本与时机（人日、哪些延后、`wb_data` 与 `wb_content_gen`）
+
+- **正方**：P0 可与 `theme 13` Must 项合并（M1 5–8 + M2 3–5 + M3 2–3 + M7 3–5 = 13–21 人日 `[设计估算]`），I-03 增量（错误结构/全量收集/未读字段审计/诊断渲染/CLI `validate/fmt`）约 5–10 人日 `[推断]`；P1 的 S6（4–8）+ M5（4–6）+ M6（3–4）+ 文档/JSON Schema/`explain/conflicts` 增量约 10–16 人日 `[设计估算]`；P2 的 S3（4–6）+ 检查器/调试桥（与 S5 重叠）+ lint/CSV/迁移链约 10–18 人日 `[推断]`。分期摊到 M0–M4，不集中爆发；每阶段可退出。**不要现在做 P3 编辑器（≥15–30 人日 `[推断]`）。**
+- **反方**：这些估算都是 `[设计估算]`，且主题 13 的 Must 合计 24–37 人日本身已是不小的投入；若 P1 的生成/文档/JSON Schema 与 P2 的 lint/CSV/迁移链都进主线，总额可能到 50–70 人日，挤占内容量产与性能优化。反方要求：**P1/P2 只在触发条件命中后批准，且在 `experiment.md` 里先验证 Q1/Q2/Q3/Q4/Q5 再投入**；P0 的增量应控制在 ≤10 人日 `[推断]`，并优先复用 `R-CR`/`theme 13` 的现成设计（不重写字段表、不另起 crate 名）。
+- **裁判判定**：**采纳反方预算纪律**。P0 增量 ≤10 人日 `[推断]`、与 M1/M2/M3/M7 合并；P1 触发后 10–16 人日 `[设计估算]`；P2 触发后 10–18 人日 `[推断]`；P3 不排期。P0 不建 `wb_content_gen` 独立 crate（P1 触发时再建，或先以 `wb_headless content gen` 子命令实现）；`wb_data` 不改名（见交锋 1）；`experiment.md` 只在 P1 触发或主进程批准时写，优先 Q1/Q3/Q5/Q4（探索 §8）。

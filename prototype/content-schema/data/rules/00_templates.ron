@@ -10,6 +10,15 @@ RuleFile(rules: [
     source: Template,
   ),
   RuleDef(
+    id: "tpl_contagion",
+    on: Contact,
+    when: All([HasEffect("plagued"), TagOf(Other, "mammal")]),
+    then: [ApplyEffectTo(Other, "plagued", 1.0, 600)],
+    priority: 120, weight: 0.25, cooldown: 60,
+    tags: ["disease", "template"],
+    source: Template,
+  ),
+  RuleDef(
     id: "tpl_fear",
     on: Event("sense"),
     when: All([Tag("prey"), CanSense(Other), TagOf(Other, "predator")]),
