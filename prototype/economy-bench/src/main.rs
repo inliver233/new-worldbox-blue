@@ -53,6 +53,10 @@ fn main() {
     if !results.is_empty() {
         print_summary_table(&results, &r8);
     }
+    if only.is_none() {
+        let shock = run_shock(SEED);
+        print_shock(&shock);
+    }
     println!();
     println!("DONE selftest={} scenarios={}", st_ok, results.len());
 }

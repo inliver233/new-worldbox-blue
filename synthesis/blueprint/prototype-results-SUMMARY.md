@@ -58,3 +58,13 @@
 - 确定性：同种子双实例/跨 3 次运行指纹 0x0416164B69D0A862 全同；固定工作量队列哈希 0x7F4BFEC4D81BEA0B；切片无关 0xC1A260AA1F1F287A；15 测试全过。
 - 结论：CSR 优于 FxHashMap 但覆盖层 BTree 与小 N 重建阈值需调；384 预算须按地形代价重估（512–768）；2048 硬上限对 ~200 格长距不够→流场/分层；区域流场必须坚持；PathQueue 固定工作量 4096 扩展与 0.70/1.0 ms 预算冲突（GAP-P17 新证据）；09/13 需修正 insert/gone、BlockPresence 坐标、流场反向方向笔误、多 job 交错状态后端。
 - 未覆盖：生产 PassGrid（水/火/冰/门/高程/多 Z）、分层长途/流场缓存/RouteCache、Retry/Blacklist、4 叉堆/桶队列、零分配计数、空闲机复测。
+
+
+## weather-elem-bench 元素/天气/灾害原型（std-only；46 测试全过=41 单测+5 集成；3 次中位；`prototype/weather-elem-bench/`；详见 `prototype-results-weather-elem.md`）
+- 网格物理 2b `[原型实测·开发机]` `[原型未迁移]`：1024² dense 0/1k/16k/64k 元素 = 0.001 / 0.102 / 1.487 / 4.956 ms（64k 实测均 55.3k 元素、176 块；分项 field 0.275 + transition 2.279 + update 0.550 + move 1.833 + bridge 0.001）；2048² dense 64k = 5.468 ms；scattered 64k（1024² 全 1024 块 / 2048² 全 4096 块）= 8.78 / 20.1 ms `[波动 17.6–25.5]`。
+- 粗格空气/热场（CELL=4，10 B/粗格）：16,000 单元 = 0.260 ms（≈16 ns/单元）；64,000 = 1.055 ms；1024² dense 64k 自然覆盖 11.5k 粗格 = 0.275 ms；2048² scattered 需求 262k 被 cap 32k（backlog 230k）。
+- 天气（13 枚举、24 天气体、8 tick 平流、区块级 moist/snow 只写）：错相（block%10）后 P50 0.0003 ms / P95 0.135 ms（1024²、覆盖 488 块、effect tick ≈54 块×2.4 µs）、平均 0.013 ms/tick；2048² P95 0.135 ms；`cover_blocked=0`、refused 2；若集中一 tick 尖峰 ≈1.3 ms（10× 超）。
+- 灾害 FSM（≤32；5 类 Wildfire(原型扩展)/Flood/Volcano/Earthquake/Tornado；共享 4096 格/tick）：5 类各 1 = 0.060 ms P50 / 0.120 ms P95（2,474 格/tick，budget_exceeded 0）；20 个 = 0.191/0.296 ms（3,077 格/tick，8 个/tick 被截断，flood 12.3k 格、lava 838 格）；2048² 同量级（0.062/0.188 ms）。
+- 确定性：600 tick 双实例逐 tick 哈希/逐字节 0 不一致；三次独立进程最终哈希同为 `0xd90cc1b67cbb9f67`；`elem_backlog` 路径（cap 4000）双实例一致；41 单测 + 5 集成全过。
+- 结论：**2b 0.5–0.6 ms @64k 元素不达标（≈9–10× 超）**，0.5–0.6 ms 仅够约 3k–5k 活跃元素；`AIR+HEAT ≤0.10 ms` 只够约 6k 粗格单元；32×32 块活跃集分散时退化为全图扫描 → 需 8×8 子块位图/活跃格列表且粗格活跃按元素密度阈值推导；天气需错相（建议写入 21 章/ENV-01 口径）；`HAZARD_BUDGET_CELLS_PER_TICK=4096` 实测 ≈0.2–0.3 ms（建议降到 ~1.2k–1.5k）；`aux: u8` 放不下 Steam 600/Gas 1200 寿命。
+- `[待验证]`：优化后 64k 元素下界（块内切片/SoA/活跃格列表/反应批量）、rayon 2b 并行收益与逐字节一致、接入 Burns/热层/EditLog/存档后的 2b/2a 合计、空闲机复测、含渲染的整步 4 ms 闭合。

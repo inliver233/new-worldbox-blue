@@ -313,14 +313,16 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 **`FreqSpec`（`wb_core::sys`）与 `due` 纯函数**：
 
 ```rust
-// wb_core/src/sys.rs（契约草案；w: 具体存储由 wb_data 解析 freq.ron 后编译为常量表）
+// wb_core/src/sys.rs（契约草案；具体存储由 wb_data 解析 freq.ron 后编译为常量表）
 pub struct FreqSpec {
+    pub sym: &'static str,    // 符号名（与 freq.ron `sym` 键一致；仅校验/遥测）
     pub sys: SystemId,
     pub variant: u8,          // 同一 SystemId 的多档（如 PERCEPTION 2/3/4 tick）
     pub period: u32,          // tick；1 表示每 tick；0 保留给“事件驱动/不周期”
     pub stagger: Stagger,     // None | IdMod | Hash(u32 salt)
-    pub phase_in_step: u8,    // 1..=8，对应 C-02/STAGE-01..08
-    pub budget_key: &'static str, // 指向 C-04 BUD-*（仅为遥测/守卫，不参与语义）
+    pub phase_in_step: u8,    // 1..=8，对应 C-02/STAGE-01..08（RON 键 `phase`）
+    pub budget_key: &'static str, // 指向 C-04 BUD-*（仅为遥测/守卫，不参与语义；RON 键 `budget`）
+    pub enabled: bool,        // 缺省 true；`EVO`（0x0076）与 `INTEGRATE`（0x0018）显式 false
 }
 pub enum Stagger { None, IdMod, Hash(u32) }
 
@@ -337,13 +339,13 @@ pub fn due(spec: &FreqSpec, tick: Tick, entity: u64, seed: u64) -> bool {
 }
 ```
 
-**`freq.ron` 草案（逻辑路径 `wb_data/freq.ron`；数值与 C-02/SYS 表一致；完整表由 SYS 表生成，下列为必填核心与示例；v0.2 新增 `0x008B–0x0091` 条目与 `enabled` 字段说明）**：
+**`freq.ron` 草案（逻辑路径 `wb_data/freq.ron`；数值与 C-02/SYS 表一致；完整表由 SYS 表生成，下列为必填核心与示例；v0.3：RON 键 `sym/phase/budget` 对应 `FreqSpec.sym/phase_in_step/budget_key`，`enabled` 缺省 `true`，`EVO`/`INTEGRATE` 显式 `enabled=false`）**：
 
 ```ron
-// 版本：R0 v0.2；加载后编译为 FREQ_TABLE；加载期校验 sys 唯一 (sys,variant)、period 属于允许表、
+// 版本：R0 v0.3；加载后编译为 FREQ_TABLE；加载期校验 sys 唯一 (sys,variant)、period 属于允许表、
 // phase ∈ 1..=8 且与 C-02/SYS 归属阶段一致、budget 指向 C-04/BUD-*（见 §2.2.2）。
 FreqTable(
-  version: 2,
+  version: 3,
   specs: [
     // 阶段 1：命令
     FreqSpec(sym: "COMMAND_INPUT", sys: 0x0002, variant: 0, period: 1, stagger: None, phase: 1, budget: "BUD-CMD"),
@@ -359,7 +361,7 @@ FreqTable(
     FreqSpec(sym: "WEATHER",       sys: 0x0015, variant: 0, period: 8, stagger: None, phase: 2, budget: "BUD-ENV-A"),
     FreqSpec(sym: "WEATHER",       sys: 0x0015, variant: 1, period: 40, stagger: None, phase: 2, budget: "BUD-ENV-A"),
     FreqSpec(sym: "CLIMATE",       sys: 0x0017, variant: 0, period: 100, stagger: None, phase: 2, budget: "BUD-ENV-A"),
-    FreqSpec(sym: "INTEGRATE",     sys: 0x0018, variant: 0, period: 8, stagger: Hash(0x494E5445), phase: 2, budget: "BUD-ENV-A"),
+    FreqSpec(sym: "INTEGRATE",     sys: 0x0018, variant: 0, period: 8, stagger: Hash(0x494E5445), phase: 2, budget: "BUD-ENV-A", enabled: false), // 默认关；仅 DA-11 严格等价通过后启用；fallback=DeferredSettlement
     FreqSpec(sym: "WIND",          sys: 0x008B, variant: 0, period: 8, stagger: Hash(0x57494E44), phase: 2, budget: "BUD-ENV-A"),
     // 阶段 3：感知（2–4 tick 三档，默认 3）
     FreqSpec(sym: "PERCEPTION",    sys: 0x0020, variant: 0, period: 2, stagger: Hash(0x50455243), phase: 3, budget: "BUD-PER"),
@@ -404,7 +406,7 @@ FreqTable(
     FreqSpec(sym: "LIFE_EVENT",    sys: 0x0073, variant: 0, period: 100, stagger: None, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "SEASON",        sys: 0x0074, variant: 0, period: 100, stagger: None, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "YEAR_LEDGER",   sys: 0x0075, variant: 0, period: 400, stagger: None, phase: 7, budget: "BUD-CYC"),
-    FreqSpec(sym: "EVO",           sys: 0x0076, variant: 0, period: 400, stagger: Hash(0x45564F00), phase: 7, budget: "BUD-CYC"), // enabled=false 默认
+    FreqSpec(sym: "EVO",           sys: 0x0076, variant: 0, period: 400, stagger: Hash(0x45564F00), phase: 7, budget: "BUD-CYC", enabled: false), // 默认关；Background/Periphery 持久分区
     FreqSpec(sym: "MIGRATION",     sys: 0x0077, variant: 0, period: 100, stagger: Hash(0x4D494752), phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "IGNITE",        sys: 0x008C, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "RUMOR",         sys: 0x008F, variant: 0, period: 10, stagger: Hash(0x52554D52), phase: 7, budget: "BUD-CYC"),
@@ -451,7 +453,7 @@ pub fn stream(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64
 - **`entity` 使用永久稳定 ID**（`PermId`），不用槽位；批次/全局动作用 0（如 `WEATHER` 的实体键 0）；`tick` 必须显式传入当前模拟 tick；`seed` 为存档保存的 `world_seed`。
 - **世界生成子种子**：`StageSeeds[slot] = derive_seed(world_seed, WORLDGEN, slot as u64, Tick(0), GEN_STAGE_SALT)`；槽位 0–15 固定为 `MASK, DETAIL, EROSION, HYDRO_EROSION, FLOOD, FLUX, RIVERS, COAST, CLIMATE, MOIST, BIOME, TRANSITION, RESOURCE, FRESH, SITES, ROADS`；16–31 预留，`GEN_VERSION` 入档；新增步骤只能取未用槽。
 - **脚本/Mod 派生**：`derive_seed(world_seed, SCRIPT, script_id, tick, purpose)` 或 `derive_seed(world_seed, MOD(id), entity, tick, purpose)`；`purpose` 为 Mod/脚本声明的固定标签；Mod 必须用分配的 `SystemId`，不得直接用 `world_seed` 裸哈希。
-- **硬规则**：① 阶段 2–8 的裁决只许整数/Q12/Q16/查表/千分比概率，`f32` 不得进裁决与 `world_hash`；② 禁止 `HashMap`/`HashSet` 迭代顺序进入结果，`wb_sim` 内排序用 `BTreeMap`/`BTreeSet`/排序 `Vec`；③ 同一 `(sys, entity, tick, salt)` 的随机消耗必须与分支无关，先判条件后取随机；④ 遍历按 `PermId` 升序，平局用全序键（`(priority, kind_rank, target_id, actor_id)` 或 `(key, cell)`）；⑤ `world_hash` 只吃热层、已分配暖层、稳定 ID 与定点化字段，不吃槽位/容器顺序/派生缓存；⑥ LOD 档位由持久模拟状态（L1 `Loaded/Settled/Periphery/Background` 或场景档）决定，不得由渲染相机决定；⑦ 活跃块积分补结必须与逐步精算等价或有独立等价测试（D12-08），否则不得启用；⑧ L2 跨平台一致需查表/自研 sqrt 等夹具；L3 全定点仅在联机锁步/哈希失败时对概率、坐标热点启用，不作默认（D-02）。
+- **硬规则**：① 阶段 2–8 的裁决只许整数/Q12/Q16/查表/千分比概率，`f32` 不得进裁决与 `world_hash`；② 禁止 `HashMap`/`HashSet` 迭代顺序进入结果，`wb_sim` 内排序用 `BTreeMap`/`BTreeSet`/排序 `Vec`；③ 同一 `(sys, entity, tick, salt)` 的随机消耗必须与分支无关，先判条件后取随机；④ 遍历按 `PermId` 升序，平局用全序键（`(priority, kind_rank, target_id, actor_id)` 或 `(key, cell)`）；⑤ `world_hash` 只吃热层、已分配暖层、稳定 ID 与定点化字段，不吃槽位/容器顺序/派生缓存（懒分配层按 `C-01/INV-09` 规范化：全零已分配块≡未分配）；⑥ **模拟档位 `Loaded/Settled/Periphery/Background`（LOD0–LOD3）由持久模拟状态决定，不得由渲染相机决定；确定性分级统一写 `DetL1/DetL2/DetL3`（不用 `L1` 指 LOD；测试层写 `T0–T9`）**；⑦ **活跃块积分补结（`INTEGRATE`）默认关闭；仅当 DA-11 严格等价（补结与逐步精算同 tick `world_hash` 相等）通过后才可启用；未通过/未实测时 fallback=`DeferredSettlement`（每 tick 同函数、固定工作量分帧，不改变语义只推迟完成）；误差界只可用于非哈希统计/观测，不得替代 D9 哈希相等（D-02r，见 §F-14）**；⑧ **`DetL2` 跨平台一致需查表/自研 sqrt 等夹具；`DetL3` 全定点仅在联机锁步/哈希失败时对概率、坐标热点启用，不作默认（D-02）**。
 
 ---
 
@@ -487,6 +489,16 @@ pub fn stream(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64
 | `C-03/BEVY-01` | Bevy 版本 | **Bevy 0.20.1**（精确锁 `=0.20.1`，提交 `Cargo.lock`；升级走独立 PR 并重跑截图回归 ART-24）。**新仓库尚未动工；视觉层 crate `wb_render`/`wb_app` 目前为占位**。**触发条件（必须锁旧版时）**：仅当已有按 0.18 动工的代码、或 0.20.1 API/生态出现阻塞（如 `bevy_ui`/子 crate 拆分实测失败）时，精确锁 **`=0.18.1`**，并在 02/10/11/17/25 章标注锁定版本；`bevy_ui` 以锁定版本实读 API 为准，`egui` 仅 debug（D-03/BL-C-24） | 主进程裁决；D-03；BL-C-24；CH-02 §1.2 |
 | `C-03/ENV-01` | 工具链与构建环境 | Rust **1.100.1**、edition **2024**、`rust-version = "1.100"`、`resolver = "3"`；release：`lto=thin`、`codegen-units=1`、`panic=unwind`、核心 crate `overflow-checks=true`；`#![forbid(unsafe_code)]`（计数分配器仅 dev harness）；`-C target-cpu=native` 禁用；`bincode`、`rand` 不进内核；第三方 crate 未核对项保持 17 章标记 | CH-02 §1.3/§9；SF-20/21；BL-C-24 |
 
+**联机锁步门控与重连契约（C-03/NET-01，D-04r，v0.3）**
+
+> 依据 D-04（P2 主机排序确定性合作锁步）＋ QA 红队 RT-06；`Authority` 角色与协议细节归 23 章，本节冻结准入门控与快照/超时口径。
+
+1. **P2 锁步准入门控（全部满足才可启用 Lockstep）**：① 各端同 `build_hash` + 同平台/架构，或确定性 `DetL2` 已通过（跨平台/跨构建必须 `DetL2`/`DetL3` 夹具通过，否则不得锁步）；② `data_hash`/`rule_hash` 一致（内容/Mod 锁定；不一致房间拒绝加入）；③ 周期 `StateHash`（每 50 tick，`C-04/GATE-03`）一致；④ 失步时输出 `.wbd` 取证包（含 tick/StateHash/首差异部位）；⑤ Mod 不一致/非确定性房间**自动回退权威主机状态同步**。`Authority` 可切换：`Lockstep ↔ AuthoritativeHost/StateSync`；状态同步/权威主机镜像是跨平台、非确定、Mod 房与观战的**合法回退路线**（不再只是“备选”）。
+2. **`D`（`commit_tick = host_tick + D`）可配 1–4，默认 2**（10 Hz 下默认 200 ms 输入前瞻）；由主机在会话参数中声明并随 `CommandBatch` 校验。
+3. **按档 `max_snapshot_bytes` 与重连超时**（与 `C-04/MEM-06` 存档上限对齐；分块 48 KiB、每 tick ≤2 块＝960 KiB/s@10 Hz）：小档 512² **2 MiB / 30 s**；默认 1024² **8 MiB / 30 s**（≈8.5 s 传输）；大档 2048² **32 MiB / 90 s**（≈34 s）；压力档 2048² **64 MiB / 180 s**（≈68 s@2 块/tick；若每 tick 1 块≈136 s 仍 <180 s）。`total_bytes ≤ max_snapshot_bytes`（**不再使用 512 MiB 总上限**）。原 `50,000 缓冲 / 120 s` 来自 34-worldbox-multiplayer，标 `[参考 34/待实测]`，按 10 Hz、2–8 人、命令率在 23 章重算，不作为冻结常数。
+4. **快照必含**：RNG 根/子流（段 5 `clock_rng_root`）、`chunks_state`（段 10，含 `SimMode/last_tick/active/elem_active`）、暖层/元素层稀疏位图（段 18B/18C）、`ScheduledOp`（段 16C）、`mod_data`（段 20）；恢复后 `world_hash` 与主机一致（`save_load_hash_equiv`）。
+5. **门禁**：`C-04/GATE-15` 增加“锁步门控检查”（build/平台或 DetL2、`data_hash`/`rule_hash`、周期 `StateHash`、`.wbd` dump、Mod 回退、`max_snapshot_bytes`/超时）；未过门控不得默认锁步。
+
 **允许依赖图（箭头＝依赖，向下不可回指；CI `cargo tree` 双向门禁）**：
 
 ```text
@@ -506,7 +518,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ### 3.1.1 数据与调参约定（I-01 / I-02 / I-03 裁决落实，v0.2）
 
-- **I-01（B adopted；C-lite/D deferred）**：生物/规则行为以**数据 DSL**（RON `RuleDef`：`trigger → when → then`，条件/权重/效果/元数据 schema 化）＋ **Mod 数据 overlay**（追加/覆盖/继承，校验＋版本化）承载；`wb_api` 预留 `AgentFacts/Observation/Intent/Effect` 与事件订阅点 H01–H19；**不建 `wb_script`、不公开 ABI、不实现脚本 VM**；脚本重访触发条件见 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（核心闭环稳定、DSL v1 冻结、≥5 真实用例、`script-bench` 证明 0.2–0.4 ms/4 ms 内且可验证、6–9 人周独立排期）。
+- **I-01（B adopted；C-lite/D deferred）**：生物/规则行为以**数据 DSL**（RON `RuleDef`：`trigger → when → then`，条件/权重/效果/元数据 schema 化）＋ **Mod 数据 overlay**（追加/覆盖/继承，校验＋版本化）承载；`wb_api` 预留 `AgentFacts/Observation/Intent/Effect` 与事件订阅点 H01–H19；**不建 `wb_script`、不公开 ABI、不实现脚本 VM**；脚本重访触发条件见 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（核心闭环稳定、DSL v1 冻结、≥5 真实用例、**script-bench 已实测（EV-P25–P28）并满足 M-05 条件（P3 条件预留 ≤0.4 ms；wasmi 确定性默认/wasmtime 离线加速/Rhai ≤~20 次/tick）且确定性/回放可验证**、6–9 人周独立排期）。**v0.3：`OnThink/OnEvent/OnSpawn/OnDeath` 决策边界超出 C-04 四类扩展，重访需新裁决**。
 - **I-02（B0 adopted，无新 crate）**：行为权重/效用曲线/参数系数可由**离线工具**（数据表/脚本/可选回归或进化调参）优化后固化为**可读 RON 数据表**（5–32 维线性权重/参数向量，归 `wb_data` 的 `weights.ron`/`RuleDef` 扩展）；运行时由**纯 Rust 确定性函数**求值（整数/Q12 或受控浮点＋派生种子），不引入任何推理框架/神经网络运行时；每条权重对应命名考虑项并可输出“理由”（可解释）；失败/缺省回退规则 AI；与 I-01 数据 DSL 共用加载/校验/`content_hash`。**AI 主路径仍为规则/效用**（C-01 裁决）；B1（小 MLP）/C（tract/ONNX）deferred，D（GPU 推理）rejected；不建 `wb_intuition` crate，仅保留可选“直觉层”端口与重访触发条件。
 - **I-03（B 分阶段 adopted）**：`wb_data` 不改名、不新建 `wb_content`；P0＝Rust 类型 SSOT＋RON＋`ContentDiagnostic`＋未读字段审计＋稳定内容 ID＋`schema_version`＋`content_hash` 分层＋闭集 Patch＋加载阶段 0–5；P1＝生成派生物/JSON Schema/文档/Mod overlay 校验＋`mod_data`（段 20）＋H01–H19；P2＝lint/单向 CSV/AST 迁移链/`SafeFields` 离线原型；P3＝可视化编辑器后置；C rejected；D 仅吸收 LDtk/Tiled/Aseprite/JSON Schema 编辑体验；不实现脚本层。
 
@@ -551,12 +563,13 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/TYPE-26` | `EquipSlot` | 07 | 枚举（手/身/工具等，07 §6 定义） | 装备槽；与 `ToolItem` 配套；内容定义入 `wb_data` | 7/9 |
 | `C-03/TYPE-27` | `BlueprintDef` | 07 | 内容定义（`wb_data`）；实例 `BuildSite` 在模拟 | 建造蓝图（footprint/rotatable/stages/deps/salvage/repair_cost/upgrade_to/priority_class） | 定义不入档；实例 7/11 |
 | `C-03/TYPE-28` | `Stockpile` / `AcceptFilter` | 07 | 模拟状态结构（`wb_sim`） | 仓储区、接受过滤、`earmarked`/`disposable`；`spoil_at` 40 tick 结算 | 9/16B |
-| `C-03/TYPE-29` | `RecipeDef` | 07 | 内容定义（`wb_data`） | 配方（`Consume` 组合、两级效率取最小、整数进度、副产物、`spoil_ticks`） | 定义不入档 |
+| `C-03/TYPE-29` | `RecipeDef` | 07 | 内容定义（`wb_data`） | 配方（`Consume` 组合、两级效率取最小、整数进度、副产物、`spoil_ticks`）；**v0.3：09/15 共享 `RecipeDef`/`Stock`/账本接口，唯一内容定义在 `wb_data`，不得另起同名类型** | 定义不入档 |
 | `C-03/TYPE-30` | `WorkOrderDef` | 07 | 内容定义（`wb_data`） | 数据化工单（触发条件→Job 模板） | 定义不入档 |
 | `C-03/TYPE-31` | `JobStep` / `Reservation` | 07 | `Job` 内嵌＋预留表 | `JobStep` 8 变体；`Reservation`（Item/Cell/Slot/Tool/Pile/Destination），`RESERVE_TTL=400`，16 tick 巡检，`(owner, job_id)` 对称释放 | 11 / 9 |
 | `C-03/TYPE-32` | `Change` | 10/12 | 视图差量语义标签 | `{Upsert, Remove, Terrain, Owner, …}`；属 `FrameDelta` 负载（TYPE-01），只含脏 ID；不进 `world_hash` | — |
 | `C-03/TYPE-33` | `ChunkDelta` / `EntityDelta` | 10/12 | `FrameDelta` 负载类型（TYPE-01 引用） | 差量编码单元；只含脏 ID；不进 `world_hash` | — |
 | `C-03/TYPE-34` | `TerritoryField` / `ProminenceCell` | 08 | 派生/可选结构 | `TerritoryField` 疆域查询派生（对应 C-01/W-03）；`ProminenceCell` 稀疏可选（M12+）；不写热层 | 派生不落盘；可选段待 R2 |
+| `C-03/TYPE-35` | `Price(i64)` / `GoodMap` | 08 | 经济价格与商品表 | **v0.3（RT-14）：价格统一 `i64 Q12`**（`Price(i64)`，范围 [1, 2^24]，不溢出；取代 DECISIONS-BASELINE P0-3 的 `Price(i32)`）；`GoodMap` 16 商品为 v1 冻结（扩展槽上限 24）；09/15 共享 `Stock`/`RecipeDef`/账本接口；T3 稳定度/税单写者 08 | 16B（Market/库存） |
 
 **归属说明**：`Location`（含 `Consumed`/`Container`）、`Item`、`Transfer`、`Receipt`、`Reservation`、`Job/JobStep`、`BlueprintDef`、`RecipeDef`、`Stockpile`、`Vessel`、`ToolItem` 均 owner=07（02 §3.5 登记）；`Wake` 由 09 权威定义；`Location::Consumed` 保持 BL-C-14 统一口径。`wb_ui` 不单列 crate（UI 归 `wb_render::ui`/`wb_app` 插件，owner 11）。
 

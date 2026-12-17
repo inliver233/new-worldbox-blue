@@ -74,6 +74,129 @@ pub struct PriceMicroResult {
     pub per_sweep_ns: f64,
 }
 
+/// 冲击—恢复基准结果：歉收（结算 0 损失 80% 食物库存）后食物综合价格响应与收敛。
+#[derive(Clone, Debug)]
+pub struct ShockResult {
+    pub settlement: usize,
+    pub shock_pct_permille: i32,
+    pub lost_units: i64,
+    pub pre_ratio_permille: i64,
+    pub peak_ratio_permille: i64,
+    pub peak_cycle_offset: i64,
+    pub recovery_cycles: i64,
+    pub post_last50_ratio_permille: i64,
+    pub stockout_cycles: i64,
+    pub stockout_units: i64,
+    pub food_stock_pre: i32,
+    pub food_stock_min: i32,
+    pub grain_peak_ratio_permille: i64,
+    pub bread_peak_ratio_permille: i64,
+    pub conservation_ok: bool,
+}
+
+fn food_price_ratio_permille(sim: &Sim, sidx: usize) -> i64 {
+    let m = &sim.settlements[sidx].market;
+    let mut num = 0i64;
+    let mut den = 0i64;
+    for &(g, share) in &FOOD_GOODS {
+        num += m.price[g] as i64 * 1000 * share as i64 / BASE_PRICE_Q12[g as usize] as i64;
+        den += share as i64;
+    }
+    num / den
+}
+
+fn food_stock(sim: &Sim, sidx: usize) -> i32 {
+    let m = &sim.settlements[sidx].market;
+    FOOD_GOODS.iter().map(|&(g, _)| m.stock[g]).sum()
+}
+
+/// 冲击—恢复：4 聚落/600 人口，先稳态 500 周期，再对结算 0 歉收 80%（Grain/Bread/Fish/Meat），
+/// 随后 500 周期记录食物综合价格（相对基准价，‰）与缺货。
+pub fn run_shock(seed: u64) -> ShockResult {
+    let pre_cycles = 500u32;
+    let post_cycles = 500u32;
+    let cfg = SimConfig::new(seed, 4, 600, (pre_cycles + post_cycles) * CYCLE_TICKS);
+    let mut sim = Sim::new(cfg);
+    for _ in 0..pre_cycles * CYCLE_TICKS {
+        sim.tick();
+    }
+    let pre_ratio = food_price_ratio_permille(&sim, 0);
+    let food_stock_pre = food_stock(&sim, 0);
+    let lost = sim.shock_harvest(0, 800);
+    let mut ratios: Vec<i64> = Vec::with_capacity(post_cycles as usize);
+    let mut grain_ratios: Vec<i64> = Vec::with_capacity(post_cycles as usize);
+    let mut bread_ratios: Vec<i64> = Vec::with_capacity(post_cycles as usize);
+    let mut min_stock = food_stock(&sim, 0);
+    let mut stockout_cycles = 0i64;
+    let mut stockout_units = 0i64;
+    let mut prev_unmet = sim.metrics.food_unmet_units;
+    let mut prev_stockout = sim.metrics.stockout_cycles;
+    for _ in 0..post_cycles {
+        for _ in 0..CYCLE_TICKS {
+            sim.tick();
+        }
+        ratios.push(food_price_ratio_permille(&sim, 0));
+        let m = &sim.settlements[0].market;
+        grain_ratios.push(m.price[GRAIN] as i64 * 1000 / BASE_PRICE_Q12[GRAIN as usize] as i64);
+        bread_ratios.push(m.price[BREAD] as i64 * 1000 / BASE_PRICE_Q12[BREAD as usize] as i64);
+        min_stock = min_stock.min(food_stock(&sim, 0));
+        let du = sim.metrics.food_unmet_units - prev_unmet;
+        prev_unmet = sim.metrics.food_unmet_units;
+        stockout_units += du as i64;
+        let ds = sim.metrics.stockout_cycles - prev_stockout;
+        prev_stockout = sim.metrics.stockout_cycles;
+        stockout_cycles += ds as i64;
+    }
+    let peak = ratios.iter().copied().max().unwrap_or(0);
+    let peak_idx = ratios.iter().position(|&v| v == peak).unwrap_or(0) as i64;
+    let grain_peak = grain_ratios.iter().copied().max().unwrap_or(0);
+    let bread_peak = bread_ratios.iter().copied().max().unwrap_or(0);
+    // 恢复：价格回到 pre ± 5% 且连续 5 个周期
+    let mut recovery: i64 = -1;
+    for i in 0..ratios.len() {
+        let ok = (i..(i + 5).min(ratios.len())).all(|j| (ratios[j] - pre_ratio).abs() <= 50);
+        if ok && i + 5 <= ratios.len() {
+            recovery = (i + 1) as i64;
+            break;
+        }
+    }
+    let tail_n = 50.min(ratios.len());
+    let tail = &ratios[ratios.len() - tail_n..];
+    let post_last50 = tail.iter().sum::<i64>() / tail_n as i64;
+    ShockResult {
+        settlement: 0,
+        shock_pct_permille: 800,
+        lost_units: lost,
+        pre_ratio_permille: pre_ratio,
+        peak_ratio_permille: peak,
+        peak_cycle_offset: peak_idx + 1,
+        recovery_cycles: recovery,
+        post_last50_ratio_permille: post_last50,
+        stockout_cycles,
+        stockout_units,
+        food_stock_pre,
+        food_stock_min: min_stock,
+        grain_peak_ratio_permille: grain_peak,
+        bread_peak_ratio_permille: bread_peak,
+        conservation_ok: sim.check_conservation().is_ok(),
+    }
+}
+
+pub fn print_shock(r: &ShockResult) {
+    println!();
+    println!("== SHOCK 歉收—恢复（4 聚落/600 人口；结算 0 损失 80% 食物库存；前 500 周期稳态，后 500 周期观察） ==");
+    println!(
+        "lost_units={} food_stock: pre={} min={}  food_price_ratio(‰ of base): pre={} peak={} (+{} 周期) grain_peak={} bread_peak={} 恢复(±5%×5周期)={} 周期  post_last50={}",
+        r.lost_units, r.food_stock_pre, r.food_stock_min, r.pre_ratio_permille, r.peak_ratio_permille,
+        r.peak_cycle_offset, r.grain_peak_ratio_permille, r.bread_peak_ratio_permille,
+        if r.recovery_cycles < 0 { -1 } else { r.recovery_cycles }, r.post_last50_ratio_permille
+    );
+    println!(
+        "post-shock stockout_cycles={} stockout_units={} conservation={}",
+        r.stockout_cycles, r.stockout_units, r.conservation_ok
+    );
+}
+
 pub fn bench_price_micro(markets: usize, goods: usize, sweeps: usize) -> PriceMicroResult {
     // 固定输入（无随机）：模拟 200 个市场的供需快照
     let mut price = vec![4096i32; markets * goods];
@@ -426,11 +549,7 @@ pub fn print_scenario(r: &ScenarioResult) {
     } else {
         0
     };
-    let div_permille = if first_avg > 0 {
-        second_avg * 1000 / first_avg
-    } else {
-        0
-    };
+    let div_permille = second_avg as i64 - first_avg as i64;
     let min_ratio = (0..GOOD_COUNT)
         .filter(|&g| ACTIVE_GOOD[g] && m.good[g].samples > 0)
         .map(|g| m.good[g].min_price as i64 * 1000 / BASE_PRICE_Q12[g] as i64)
@@ -457,7 +576,7 @@ pub fn print_scenario(r: &ScenarioResult) {
         0
     };
     println!(
-        "price(steady, n={} samples, 每样本=聚落×商品×周期): mean_rel_dev={}‰ max_rel_dev={}‰ mean_step={}‰ max_step={}‰ 区间=[{}‰,{}‰]×基准 发散比(后/前半)={}‰",
+        "price(steady, n={} samples, 每样本=聚落×商品×周期): mean_rel_dev={}‰ max_rel_dev={}‰ mean_step={}‰ max_step={}‰ 区间=[{}‰,{}‰]×基准 前后半均值差(后−前)={}‰",
         m.all_samples,
         mean_rel,
         m.all_max_rel_dev_permille,
@@ -537,14 +656,14 @@ pub fn print_scenario(r: &ScenarioResult) {
 pub fn print_summary_table(results: &[ScenarioResult], r8: &PriceMicroResult) {
     println!();
     println!("== SUMMARY TABLE ==");
-    println!("scenario  settlements pop ticks_run per_tick_avg_us per_tick_p50_us per_tick_p95_us econ_p95_us mean_rel_dev‰ max_rel_dev‰ mean_step‰ max_step‰ stockout‰ backlog‰ div‰ trade_cnt stability");
+    println!("scenario  settlements pop ticks_run per_tick_avg_us per_tick_p50_us per_tick_p95_us econ_p95_us mean_rel_dev‰ max_rel_dev‰ mean_step‰ max_step‰ stockout‰ backlog‰ half_diff‰ trade_cnt stability");
     for r in results {
         let m = &r.metrics;
         let mean_rel = if m.all_samples > 0 { m.all_sum_rel_dev_permille / m.all_samples } else { 0 };
         let mean_step = if m.all_samples > 0 { m.all_sum_step_permille / m.all_samples } else { 0 };
         let first_avg = if m.all_first_half_n > 0 { m.all_first_half_sum_rel / m.all_first_half_n } else { 0 };
         let second_avg = if m.all_second_half_n > 0 { m.all_second_half_sum_rel / m.all_second_half_n } else { 0 };
-        let div = if first_avg > 0 { second_avg * 1000 / first_avg } else { 0 };
+        let div = second_avg as i64 - first_avg as i64;
         let stockout = if m.food_need_units > 0 { m.food_unmet_units * 1000 / m.food_need_units } else { 0 };
         let backlog = if m.stock_samples > 0 { m.backlog_samples * 1000 / m.stock_samples } else { 0 };
         let stab = if m.stability_n > 0 { m.stability_sum as f64 / m.stability_n as f64 } else { 0.0 };

@@ -95,3 +95,14 @@
 - **M-07-3 战利品与稀有掉落**：27 条战利品与 `drops.rare` 1:1 对应，**默认不进 `Luxury` 槽**。
 - **M-07-4 平衡锚**：1 农夫 ≈ 养 5–6 人，与「成人 5–6 营养单位/年」一致，作为 T0 经济与人口平衡基准锚点。
 - **M-07-5 内容规模落盘**：物品 271（244 主表+27 战利品，21 类目，16 Good 全覆盖）、建筑 105（11 类目）、配方 87（6 条生产链）、科技 55（E0–E6：7/9/8/10/8/7/6，13 文化变体）、职业 52（JobKind 28 桶、43 技能）、T0 价表 24 商品 + T1 参数；`synthesis/blueprint/data/items_buildings_tech.sample.ron` 71 条。
+
+## 11. 主进程裁决 · R2 过渡期（M-08，2026-12-18）
+
+- **M-08-1 Demo/V 编号归口**：里程碑 V 系列**以 16 章 `V0–V4` 为唯一编号**（V0 垂直切片门、V1 demo 剧本、V2 数值/故事长跑、V3 性能/生态/灾害回归、V4 美术/截图/跨平台）；26 章的旧 `V1–V6` 在 26 章内做映射表（旧→新）并注明；`EV-DEMO-xx` 仅作用例 ID 前缀，与 V 系列分离；14 章 EV-DEMO 引用 26 的登记。
+- **M-08-2 `world_hash` 与 `StateHash` 口径（裁 mini-sim/save-bench 发现）**：`StateHash`（每 tick/每阶段可用的轻量增量哈希）≠ `world_hash`（全图事实哈希，覆盖事实、排除叙事/派生/诊断）。`world_hash` 全图只在存档、回放检查点、失步诊断等低频点计算（默认每 400 tick 或命令驱动；实测 1024² 约 23.2 ms、2048² 93.7 ms，禁止每 50 tick 全图造成帧尖峰）；`Fact`（改变世界事实）才进 `world_hash`；叙事/诊断类 Fact 不进（与 D-23-15 一致）。12 章 owner 在 R2 写明并给出 `HashCadence` 配置；14/26 的确定性测试用正确口径。
+- **M-08-3 Mod 多父继承**：**last-wins**（按拓扑/声明顺序，后声明父覆盖前父；同层同字段冲突报诊断）；专题 13 C2「首父优先」标 superseded。
+- **M-08-4 23 章 D-23 系列采纳**：不新增 `Receipt::Rejected`（改用 `NetMsg::RejectIntent`+`RefuseReason`）；联机会话控制命令用 `Issuer::Player(host_peer)` 广播，不新增 `Issuer::Host`；`Diagnostic` 类 Fact 不进 `world_hash`；`NarrativeCmd` 归 24 章定义、主机统一调用并广播 `NarrativeRecord`、H18 只读脱敏。
+- **M-08-5 `effects_enabled`**：24 章 `NarrativeCmd` 的效果性变体首发**默认关闭**（仅叙述/记录启用）；重访条件：回放测试通过且 08 章确认经济/外交无副作用。
+- **M-08-6 命名消歧**：`PatchOp` 专指 `wb_mod` 的闭集补丁操作（23 章）；20 章 `CreatureDef` 内的补丁字段在 R2 改名为 `overlay_ops`/`mod_ops` 以免同名不同义。
+- **M-08-7 纹理预算（重申 M-03）**：low≤16 / medium≤64 / high≤128 MiB（含法线与字体）；high 主图集 `atlas_entities` 4096²，其余图集 ≤2048²；旧「3×2048²」标 deprecated。
+- **M-08-8 `.claude` 与 `workspace/state` 纪律**：状态文件仅主进程改；子进程只写各自产物与报告。
