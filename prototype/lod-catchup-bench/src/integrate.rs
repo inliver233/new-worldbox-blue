@@ -191,9 +191,9 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
     // 人口（INT-07 几何闭式）
     let mut pop = f_n_pop(g.pop, popt, g.r_q12, n) as i64;
 
-    // 饥荒离散修正：总缺口 −raw 按 STARVE_Q12 折算死亡（与精算 n=1 精确一致）
+    // 饥荒离散修正：总缺口 −raw 按 STARVE_Q12 向上取整折算死亡（与精算 n=1 精确一致）
     if raw < 0 {
-        pop -= (-raw) / STARVE_Q12;
+        pop -= ((-raw) + STARVE_Q12 - 1) / STARVE_Q12;
     }
     pop = pop.clamp(0, POP_MAX as i64).min(g.housing as i64).max(0);
 

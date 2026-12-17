@@ -277,10 +277,12 @@ pub fn run_ext_selftest(gpu: &GpuCtx, out_dir: &Path) -> Result<Vec<(String, boo
         let reg0 = lum_region(&lit0, 1280, 270, 170, 370, 270);
         let reg_ratio = reg2 / reg0.max(1e-6);
         let ok = nonflat as f64 / total as f64 > 0.05 && (chg as f64 / n as f64) > 0.30 && ratio > 0.4 && ratio < 1.3 && reg_ratio > 1.05;
+        let nonflat_pct = nonflat as f64 / total as f64 * 100.0;
+        let chg_pct = chg as f64 / n as f64 * 100.0;
         add(
             "lighting-single-pass-normal",
             ok,
-            format!("法线图非平坦像素 {:.1}%（{nonflat}/{total}）；光照变化像素 {:.1}%；平均亮度 无光照={l_unlit:.1} → 光照={l_lit2:.1}（比值 {ratio:.2}）；点光中心区亮度 0 光={reg0:.1} → 2 光={reg2:.1}（比值 {reg_ratio:.2}，期望 >1.05）"),
+            format!("法线图非平坦像素 {nonflat_pct:.1}%（{nonflat}/{total}）；光照变化像素 {chg_pct:.1}%；平均亮度 无光照={l_unlit:.1} → 光照={l_lit2:.1}（比值 {ratio:.2}）；点光中心区亮度 0 光={reg0:.1} → 2 光={reg2:.1}（比值 {reg_ratio:.2}，期望 >1.05）"),
         );
         save_png(&out_dir.join("screenshot_pbr_lighting.png"), 1280, 720, &lit2)?;
     }
@@ -305,10 +307,11 @@ pub fn run_ext_selftest(gpu: &GpuCtx, out_dir: &Path) -> Result<Vec<(String, boo
         let (cr, _) = changed_pixels(&w_none, &w_rain);
         let (cs, _) = changed_pixels(&base, &sway);
         let ok = (chg_all as f64 / n as f64) > 0.20 && det == 0 && cd > 1000 && cw > 1000 && cr > 1000 && cs > 100;
+        let chg_all_pct = chg_all as f64 / n as f64 * 100.0;
         add(
             "fx-weather-dither-water-rain-sway",
             ok,
-            format!("全特效 vs 基础变化 {:.1}%；重复渲染差异 {det}；单独启用变化像素：Bayer 抖动={cd} 水面扭曲={cw} 雨丝/雾={cr} 风摆={cs}（均 >1000/100）"),
+            format!("全特效 vs 基础变化 {chg_all_pct:.1}%；重复渲染差异 {det}；单独启用变化像素：Bayer 抖动={cd} 水面扭曲={cw} 雨丝/雾={cr} 风摆={cs}（均 >1000/100）"),
         );
         save_png(&out_dir.join("screenshot_weather_fx.png"), 1280, 720, &all)?;
     }
@@ -326,10 +329,11 @@ pub fn run_ext_selftest(gpu: &GpuCtx, out_dir: &Path) -> Result<Vec<(String, boo
         let fb = font::build_font_atlas();
         let atlas_bytes = fa.bytes() as u64;
         let ok = (chg as f64 / n as f64) > 0.02 && det == 0 && fa.px == fb.px && atlas_bytes == 196_608;
+        let ui_pct = chg as f64 / n as f64 * 100.0;
         add(
             "ui-bitmap-font-500-labels",
             ok,
-            format!("500 标签 UI 覆盖像素 {chg} / {n}（{:.2}%）；重复渲染差异 {det}；字体图集 {}×{} = {atlas_bytes} B（{:.3} MiB，1 页，2 字号档 8/16 px，确定性={}）", fa.w, fa.h, atlas_bytes as f64 / 1048576.0, fa.px == fb.px),
+            format!("500 标签 UI 覆盖像素 {chg} / {n}（{ui_pct:.2}%）；重复渲染差异 {det}；字体图集 {}×{} = {atlas_bytes} B（{:.3} MiB，1 页，2 字号档 8/16 px，确定性={}）", fa.w, fa.h, atlas_bytes as f64 / 1048576.0, fa.px == fb.px),
         );
         save_png(&out_dir.join("screenshot_ui_500.png"), 1280, 720, &ui_frame)?;
     }

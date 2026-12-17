@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use wgpu::util::DeviceExt;
 
 use crate::atlas::{self, Image, ENT_PAGE_DIM};
-use crate::bench::{HostInfo, Stat};
+use crate::bench::{BuildInfo, HostInfo, Stat};
 use crate::font;
 use crate::renderer::{save_png, GpuCtx, CLEAR_COLOR};
 use crate::scene::{self, Instance, Scene, SortMode};

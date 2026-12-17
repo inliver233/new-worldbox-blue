@@ -644,7 +644,8 @@
       "id": "impl",
       "probe": "impl_i3_wbsim",
       "agent": "aa9f1ab0af9ac3e8f",
-      "status": "dispatched"
+      "status": "review",
+      "commit": "284505e"
     },
     {
       "id": "impl",
@@ -735,7 +736,8 @@
     {
       "id": "qa",
       "probe": "impl_review_fix_i0",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:42:20.279Z"
     },
     {
       "id": "prototype",
@@ -769,6 +771,12 @@
       "id": "qa",
       "probe": "impl_review_i1_wbworld_recheck",
       "agent": "ad80e91578e14709d",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i3_wbsim",
+      "agent": "a0cf9c3a8ea3dcf06",
       "status": "dispatched"
     }
   ]

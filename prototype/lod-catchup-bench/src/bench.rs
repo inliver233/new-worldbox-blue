@@ -130,10 +130,8 @@ pub fn bench_bg_staggered(groups: usize, period: u64, ticks: usize, repeats: usi
         let mut tick: u64 = 1;
         // 预热 40 tick
         for _ in 0..40 {
-            let b = (tick % period) as usize;
             // 到期条件：(tick + phase) % period == 0 ⇔ phase == (period - tick%period) % period
             let phase_idx = ((period - (tick % period)) % period) as usize;
-            let _ = b;
             for &i in &buckets[phase_idx] {
                 integrate_block(&mut gs[i], tick, seed, period);
             }

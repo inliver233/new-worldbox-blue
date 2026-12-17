@@ -172,8 +172,8 @@ pub fn step_active(g: &mut Group, tick: u64, seed: u64) {
     let shortfall = if raw < 0 { -raw } else { 0 };
     let food = raw.clamp(0, g.food_cap);
 
-    // 2) 饥荒死亡
-    let famine_deaths = shortfall / STARVE_Q12;
+    // 2) 饥荒死亡（向上取整：任何缺口至少死 1 人，避免小群体在 0 食物下卡死）
+    let famine_deaths = (shortfall + STARVE_Q12 - 1) / STARVE_Q12;
 
     // 3) 人口几何松弛 + 饥荒死亡 + 上限钳制
     let popt = g.popt() as i64;

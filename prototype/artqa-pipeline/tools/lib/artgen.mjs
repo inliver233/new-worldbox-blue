@@ -175,32 +175,53 @@ export function generateTilePixels(biome, variant, seed) {
   const ramp = rampRgb(biome);
   const rampLen = ramp.length;
   const lo = TILE_RAMP_LO[biome] ?? 1;
-  const rng = new Rng(deriveSeed(seed, 'tile', biome, variant));
+  const vseed = deriveSeed(seed, 'tile-noise', biome, variant);
+  const rng = new Rng(deriveSeed(seed, 'tile-phase', biome, variant));
   const phase = rng.nextF32() * Math.PI * 2;
-  const s2 = (seed ^ 0x9e3779b9) >>> 0;
+  const s2 = vseed;
+  const field = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      // pixel centers keep the torus sampling symmetric across the wrap edge
+      const px = x + 0.5;
+      const py = y + 0.5;
+      let v;
+      if (biome === 'water') {
+        v = 0.5 + 0.22 * Math.sin((2 * Math.PI * (py * 2 + px)) / 16 + phase) + 0.25 * (periodicNoise(px, py, 16, 4, s2) - 0.5);
+      } else if (biome === 'lava') {
+        const n = periodicNoise(px, py, 16, 4, s2);
+        v = 0.25 + 0.75 * Math.abs(n - 0.5) * 2 + 0.12 * (periodicNoise(px, py, 16, 8, s2 ^ 0x1234) - 0.5);
+      } else if (biome === 'sand') {
+        v = 0.5 + 0.2 * Math.sin((2 * Math.PI * (px + py * 2)) / 16 + phase) + 0.2 * (periodicNoise(px, py, 16, 4, s2) - 0.5);
+      } else if (biome === 'stone') {
+        const n = periodicNoise(px, py, 16, 4, s2);
+        v = 0.3 + 0.6 * Math.abs(n - 0.5) * 2 + 0.15 * (periodicNoise(px, py, 16, 8, s2 ^ 0x55aa) - 0.5);
+      } else if (biome === 'snow') {
+        v = 0.45 + 0.4 * (periodicNoise(px, py, 16, 4, s2) - 0.5) + 0.25 * (periodicNoise(px, py, 16, 8, s2 ^ 0x777) - 0.5);
+      } else if (biome === 'forest') {
+        v = 0.45 + 0.5 * (periodicNoise(px, py, 16, 4, s2) - 0.5) + 0.25 * (periodicNoise(px, py, 16, 8, s2 ^ 0x333) - 0.5);
+      } else {
+        v = 0.5 + 0.55 * (periodicNoise(px, py, 16, 4, s2) - 0.5) + 0.3 * (periodicNoise(px, py, 16, 8, s2 ^ 0x555) - 0.5);
+      }
+      // smooth periodic top-left light bias (keeps torus continuity)
+      v += 0.05 * Math.cos((2 * Math.PI * (px + py)) / 16);
+      field[y * W + x] = v;
+    }
+  }
+  // periodic 3x3 blur (torus wrap) removes single-pixel noise and keeps the seam continuous
   const data = Buffer.alloc(W * H * 4);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      let v;
-      if (biome === 'water') {
-        v = 0.5 + 0.22 * Math.sin((2 * Math.PI * (y * 2 + x)) / 16 + phase) + 0.25 * (periodicNoise(x, y, 16, 4, s2) - 0.5);
-      } else if (biome === 'lava') {
-        const n = periodicNoise(x, y, 16, 4, s2);
-        v = 0.25 + 0.75 * Math.pow(Math.abs(n - 0.5) * 2, 0.7) + 0.12 * (periodicNoise(x, y, 16, 8, s2 ^ 0x1234) - 0.5);
-      } else if (biome === 'sand') {
-        v = 0.5 + 0.2 * Math.sin((2 * Math.PI * (x + y * 2)) / 16 + phase) + 0.2 * (periodicNoise(x, y, 16, 4, s2) - 0.5);
-      } else if (biome === 'stone') {
-        const n = periodicNoise(x, y, 16, 4, s2);
-        v = 0.3 + 0.6 * Math.abs(n - 0.5) * 2 + 0.15 * (periodicNoise(x, y, 16, 8, s2 ^ 0x55aa) - 0.5);
-      } else if (biome === 'snow') {
-        v = 0.45 + 0.4 * (periodicNoise(x, y, 16, 4, s2) - 0.5) + 0.25 * (periodicNoise(x, y, 16, 8, s2 ^ 0x777) - 0.5);
-      } else if (biome === 'forest') {
-        v = 0.45 + 0.5 * (periodicNoise(x, y, 16, 4, s2) - 0.5) + 0.25 * (periodicNoise(x, y, 16, 8, s2 ^ 0x333) - 0.5);
-      } else {
-        v = 0.5 + 0.55 * (periodicNoise(x, y, 16, 4, s2) - 0.5) + 0.3 * (periodicNoise(x, y, 16, 8, s2 ^ 0x555) - 0.5);
+      let sum = 0;
+      let wsum = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const wgt = dx === 0 && dy === 0 ? 4 : dx === 0 || dy === 0 ? 2 : 1;
+          sum += field[((y + dy + H) % H) * W + ((x + dx + W) % W)] * wgt;
+          wsum += wgt;
+        }
       }
-      // smooth periodic top-left light bias (keeps torus continuity)
-      v += 0.05 * Math.cos((2 * Math.PI * (x + y)) / 16);
+      const v = sum / wsum;
       let q = Math.floor(((v - 0.15) / 0.7) * 4);
       q = Math.max(0, Math.min(3, q));
       let color = ramp[Math.min(rampLen - 1, lo + q)];
@@ -265,13 +286,15 @@ export function drawCreatureMask(kind, face, anim, frame, pose) {
   const cx = 16 + pose.shiftX;
   const bob = pose.bob;
   if (kind === 'slime') {
-    const rx = 9;
+    let rx = 9;
     const top = 18 + bob;
     const bottom = 29;
+    if (anim === 'walk') rx = [10, 9, 8, 9][frame % 4];
+    else if (anim === 'idle' && pose.blink) rx = 8;
     const cy = (top + bottom) / 2;
     const ry = (bottom - top) / 2;
     ell(m, W, H, cx, cy, rx, ry, 1);
-    if (anim === 'attack') ell(m, W, H, cx + 8, 25, 4, 4, 1);
+    if (anim === 'attack') ell(m, W, H, cx + 7, 25, 3, 3, 1);
     if (face === 's') {
       eye(m, W, H, cx - 4, 21 + bob, pose.blink);
       eye(m, W, H, cx + 3, 21 + bob, pose.blink);

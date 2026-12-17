@@ -553,8 +553,11 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
                 hh: 0.0,
                 h: urange(&mut r, 300.0, 600.0),
                 ring: true,
-                r: urange(&mut r, 0.22, 0.30),
-                rw: urange(&mut r, 0.03, 0.05),
+                // widened from draft 0.03..0.05: ring area must reach the 150‰
+                // land target (2*pi*r*2*rw ~ 17-27%), else the quantile correction
+                // lifts the whole lagoon floor into a giant inland lake.
+                r: urange(&mut r, 0.20, 0.30),
+                rw: urange(&mut r, 0.055, 0.085),
             });
         }
     }

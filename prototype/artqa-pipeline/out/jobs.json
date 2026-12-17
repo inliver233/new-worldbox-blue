@@ -9,7 +9,7 @@
       "dir": "raw/tiles/terrain",
       "manifest": "raw/tiles/terrain/manifest.json",
       "spec_hash": "sha256:8874f6e2a41a64542d02fa3d5a46e44edead9addc10d50e7763fa0a66806fac6",
-      "content_hash": "sha256:0e98c37c8d66ba75069708c88bdee468df9ba5cd563164fca4380b223068f486",
+      "content_hash": "sha256:0008068d33b7ec8fbfa36cb3ce2ae25633b85510c8efdb5f86ddc379b22ec452",
       "frame_count": 32,
       "expected_frame_count": 32,
       "size": [
