@@ -1,17 +1,17 @@
 # 24 LLM 叙述层可选架构
 
-> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH24） | 主责: R1-CH24 | 上游: 01 §5 X8、02 §2–§4、12 §5/§6/§10、13 §5（FD-56）、16 §C6、CONTRACTS-R0 v0.2、22（已落盘 §8.5）、23（已落盘 §2.5/§5）、专题 17、R-MM | 下游: 14、22、26、27
+> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH24）；2026-12-18 R0 v0.3 残留回改（fix-r0v03-residuals：FreqSpec `sym`/`enabled`、M-08-2 哈希节奏、M-08-4/M-08-5、段 21/22 侧车与按行编号引用） | 主责: R1-CH24 | 上游: 01 §5 X8、02 §2–§4、12 §5/§6/§10、13 §5（FD-56）、16 §C6、CONTRACTS-R0 v0.3、22（已落盘 §8.5）、23（已落盘 §2.5/§5）、专题 17、R-MM | 下游: 14、22、26、27
 
 ## 0. 一句话结论与范围
 
 1. **一句话结论**：LLM 在本作只是「被严格约束的提案者、演员与写手」——可选 crate `wb_narrative`（feature `narrative` 默认关闭、`--no-llm` 为默认），仅做叙述扩写、编年史摘要、外交表演/独立裁判、命名与低频策略提案；**永不直接写世界、永不裁决、永不持世界锁、永不进 `world_hash`**。
-2. **三层分离**：`Fact`（规则产生，进段 14 / 进 `world_hash`）／`Narrative`（模板或 LLM 文本，进段 21 `narrative_log`、不进 `world_hash` 但进 `file_hash`）／`Proposal·ExternalInput`（提案与录制，进段 22 `external_inputs`，供回放）。
+2. **三层分离**：`Fact`（规则产生，进段 14；改变世界事实的 `Fact` 进 `world_hash`，叙事/诊断类 `Fact` 不进，M-08-2/M-08-4）／`Narrative`（模板或 LLM 文本，进段 21 `narrative_log`、不进 `world_hash` 但进 `file_hash`）／`Proposal·ExternalInput`（提案与录制，进段 22 `external_inputs`，供回放）。
 3. **唯一通路**：`NarrativeProposal → Adjudicator（纯函数规则裁决）→ NarrativeLog / NarrativeCmd（白名单 Command，`Issuer::Narrative`）→ 事件日志`；模板 fallback 永远存在；失败必须告警 + 重试 + 记录，**绝不静默归零**。
 4. **离线可复现**：录制键 `blake3(task ‖ schema ‖ template ‖ canonical(context) ‖ model ‖ params)`；回放等式 = `seed + rule_hash + data_hash + Command 日志 + ExternalInput 日志`；`test_mode` 零网络且未知任务失败封闭。
 5. **定位**：SHOULD／可选扩展，**不进 01 MUST 门禁**（与 23 章同级，16 章 C6 的 P2 后置项）（[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/01-需求与约束.md:180（X8）]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/16-里程碑路线图.md:44（C6）]；[依据: synthesis/blueprint/00-baseline-review.md:288,331（GAP-16）]）。
 6. **范围**：`wb_narrative` 边界与开关、三层不变量、数据流与线程生命周期、接口 schema、裁决/钳制/候选集/双 System、录制回放/`test_mode`/`schemaVersion`、成本/并发/超时/熔断、安全与内容治理、与 12/22/02/16/23 衔接、测试与死路径。
 7. **非范围（不做）**：不写世界/不写数值/不裁决生死与守恒量/不决定坐标与拓扑/不当随机源/不在每 tick 或每实体调用/不重写已落档历史叙事/不替代 22 章故事筛选/不提供外部 AI 控制面（32 式另议）/不建 `wb_script`（I-01 裁决 B）。
-8. **修订**：2026-12-17 R1 初融新建（R1-CH24）；存档段号按 `CONTRACTS-R0` v0.2——段 21 `narrative_log`、段 22 `external_inputs`（任务卡旧称「段 20–22 / 21/22」按 v0.2 现行表写作：20 为 `mod_data` 属 23 章，21/22 属本章）；`SystemId::NARRATIVE = 0x0084` 以〔R0:C-02/SYS-0084〕为准。
+8. **修订**：2026-12-17 R1 初融新建（R1-CH24）；2026-12-18 R0 v0.3 残留回改（fix-r0v03-residuals）。存档段号按 `CONTRACTS-R0` **v0.3** 现行表（段 0–22）——段 21 `narrative_log`、段 22 `external_inputs`（任务卡旧称「段 20–22 / 21/22」按现行表写作：20 为 `mod_data` 属 23 章，21/22 属本章）；`SystemId::NARRATIVE = 0x0084` 以〔R0:C-02/SYS-0084〕为准。**R0 v0.3 / M-08 同步要点**：① `FreqSpec` 增 `sym: &'static str` 与 `enabled: bool`（`freq.ron` `version: 3`；`EVO` 0x0076 与 `INTEGRATE` 0x0018 显式 `enabled=false`，缺省 `true`）——`NARRATIVE` 仍为事件驱动例外、不生成周期 `FreqSpec` 条目（〔R0:C-02/FREQ、§2.2.2 例外表〕）；② `StateHash`（轻量增量，每 50 tick）≠ `world_hash`（全图事实哈希，仅在存档/回放检查点/失步诊断等低频点计算，默认每 400 tick 或命令驱动 `HashCadence`，M-08-2；懒层按 `C-01/INV-09` 规范化）；③ M-08-4：`NarrativeCmd` 归本章定义、主机统一调用并广播 `NarrativeRecord`、H18 只读脱敏；④ M-08-5：`NarrativeCmd` 效果性变体首发**默认关闭**（`effects_enabled=false`，仅叙述/记录启用）；重访条件＝回放测试通过且 08 章确认经济/外交无副作用；⑤ 本章 `CONTRACTS-R0.md:行号` 旧引用一律改为按表行编号引用（R0-OPEN-09）。
 
 ## 1. 不变量：事实 / 叙事 / 提案三层
 
@@ -23,7 +23,7 @@
 | **Narrative（叙事）** | 模板/LLM 生成的文本：事件扩写、编年史摘要 bullet、碑文、外交辞令、命名理由、史官评语 | `wb_narrative` 经 `Adjudicator` 接受分支追加（唯一写入点） | 段 21 `narrative_log`（〔R0:C-03/SAVE-21〕） | **否** | 是（整档校验，防读档后评语翻变） | 展示层；不参与规则；带 `cited_fact_ids` 可追溯；UI 标注「AI 生成文本」 |
 | **Proposal / ExternalInput（提案/外部输入）** | LLM 原始返回、解析后提案、裁决结果、拒绝原因、录制键与录制索引 | `wb_narrative` 录制；`Adjudicator` 结果写审计 | 段 22 `external_inputs`（〔R0:C-03/SAVE-22〕）；录制本体可外置，段内留 key 索引 | **否** | 是 | 离线可复现的关键；`seq` 与 `Command` 共用同一命名空间（见 12 §10.4） |
 
-来源：[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:933-954（§4.1）]；[依据: CONTRACTS-R0.md:586-598（〔R0:C-03/SAVE-14/21/22〕）]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:341-344,462-476（段 21/22、`world_hash` 排除项）]。
+来源：[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:933-954（§4.1）]；[依据: CONTRACTS-R0.md §3.4 表行〔R0:C-03/SAVE-14/21/22〕（按行编号引用）]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:341-344,462-476（段 21/22、`world_hash` 排除项）]。
 
 > 说明：本章不重定义 `Fact`、`HistoryEvent`、`EventKind`（owner＝22 章；字段见 22 章 §1/§6.3/§8.5）。`NarrativeId`、`EventId`、`RealmId`、`PersonId` 等域 ID 以〔R0:C-03/ID-02〕与 02 章类型登记簿为准；`NarrativeRecord`/`NarrativeProposal`/`ExternalInput`/`TaskSpec` 在 02 章类型登记簿表 #56 已登记 owner＝24（[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:303]）。
 
@@ -40,9 +40,9 @@
 | `INV-24-07` | 双 System 隔离：消息 1＝风格/人格（可含玩家/Mod 文本）；消息 2＝格式契约+枚举+范围（引擎生成、永不被用户文本覆盖）；消息 3＝事实与候选集 | `prompt_injection_isolation`（断言 `render_style(user_text)` 不含格式契约子串） |
 | `INV-24-08` | 单一数据源：prompt 中的枚举/范围/Schema 校验/模板参数由同一份代码常量与 `TaskSpec` 注册表渲染 | `enum_single_source`（逐字段比对 prompt 渲染文本与校验器常量） |
 | `INV-24-09` | 读档不重算：`NarrativeLog`/`ChronicleBrief`/`test_mode`/`NarrativeMeta` 从段 21 恢复；读档后绝不重新调用 LLM，历史文本逐字节不变 | `load_no_llm_recompute`（读档前后 `NarrativeLog` 哈希相等、provider 调用计数不增） |
-| `INV-24-10` | 触发种子化：是否生成/是否提交某叙事任务由纯函数 `hash01(world_seed, SystemId::NARRATIVE, fact.id, fact.tick, SALT_NARRATIVE_TRIGGER) < p_permille[kind]` 决定；世界 RNG 永不取自 LLM；`temperature/seed` 只记入录制与参数 | `narrative_trigger_seeded`（同世界同事实重复调用同结果）、`world_rng_never_from_llm`（源码检索） |
+| `INV-24-10` | 触发种子化：是否生成/是否提交某叙事任务由纯函数 `stream(world_seed, SystemId::NARRATIVE, fact.id.0, fact.tick, SALT_NARRATIVE_TRIGGER).next_u64() % 1000 < p_permille[kind]` 决定（〔R0:C-02/HASH-01〕：`salt` 为固定 `SaltTag`，非计数器）；世界 RNG 永不取自 LLM；`temperature/seed` 只记入录制与参数 | `narrative_trigger_seeded`（同世界同事实重复调用同结果）、`world_rng_never_from_llm`（源码检索） |
 | `INV-24-11` | `generation` 门控：每请求携带 `(world_id, epoch)`；读档/换世界/撤销/重置时 `generation += 1` 并 `cancel_all()`；过期结果直接丢弃 | `generation_discard_stale`、`cancel_all_on_load` |
-| `INV-24-12` | `NarrativeCmd` 白名单最小化：默认 `effects_enabled=false` 时只接受展示性变体；效果性变体须配置开启且由 08/21 规则系统二次校验与 clamp；文本不入 `world_hash`，已裁决效果作为 `Command` 进哈希（与 12 D-12-06 一致） | `narrative_cmd_whitelist`、`effects_disabled_rejects_effect_variants` |
+| `INV-24-12` | `NarrativeCmd` 白名单最小化：默认 `effects_enabled=false` 时只接受展示性变体；效果性变体须配置开启且由 08/21 规则系统二次校验与 clamp；**M-08-5：首发默认关闭（仅叙述/记录启用），重访条件＝回放测试通过且 08 章确认经济/外交无副作用**；文本不入 `world_hash`，已裁决效果作为 `Command` 进哈希（与 12 D-12-06 一致） | `narrative_cmd_whitelist`、`effects_disabled_rejects_effect_variants` |
 | `INV-24-13` | 可观测：每次调用写 `LLM_CALL` 审计（`task/model/mode/prompt_hash/tokens/latency/retry/parse_failed/warnings/fallback_used/fallback_reason`）；`source ∈ {Llm, TestFallback, Replay, Template}`；warnings 为 raw↔sanitized 差分 | `audit_jsonl_fields`、`warnings_diff_vector` |
 | `INV-24-14` | 版本化：提案/记录/存档/录制/模板/JSON Schema 全带 `schema_version`；`migrate(vN→vN+1)` 为纯函数 + golden 夹具 | `schema_migrate_golden` |
 | `INV-24-15` | 预算/熔断/限额不改世界：通知走 `NarrativeNotice`（段 21 侧车 + UI），**不写 `Fact`、不进 `world_hash`**（见 D-24-08） | `budget_notice_not_in_world_hash`、`budget_breaker` |
@@ -68,9 +68,9 @@
 
 ### 2.1 crate 边界与开关
 
-- **crate**：`wb_narrative` 是 13 个 active crate 之一（`C-03/CRATE-12`），L3，职责＝`TaskSpec` 注册表、`LLMGateway`、录制/回放、解析校验、`NarrativeScheduler`、模板 fallback；**默认 feature 关闭**；允许依赖 `wb_core`、`wb_api`、`wb_save`；**不依赖 `wb_sim` 内部、`bevy_*`；只经 `wb_api` 通道与模拟交互；不持世界锁**（〔R0:C-03/CRATE-12〕；[依据: CONTRACTS-R0.md:469]）。
-- **依赖门禁**：`wb_sim` 不得依赖 `wb_narrative`（`C-03/CRATE-15`：`cargo tree -p wb_sim` 出现 `wb_narrative` 即 FAIL）；`wb_app` / `wb_headless` 以可选 feature `narrative` 注入（〔R0:C-03/CRATE-13/14〕；[依据: CONTRACTS-R0.md:495]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:80-104,337-341]）。
-- **SystemId 与阶段**：`SystemId::NARRATIVE = 0x0084`，归属阶段 **8 Event（外部提案）**，事件驱动（`period=0`，不生成 `FreqSpec`），预算键 `BUD-EVT`，确定性说明「LLM 提案只经 `Command`/裁决；输出进段 21；不进 `world_hash`；无 LLM 时模板 fallback」（〔R0:C-02/SYS-0084〕；[依据: CONTRACTS-R0.md:250]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:362（FD-56）]）。
+- **crate**：`wb_narrative` 是 13 个 active crate 之一（`C-03/CRATE-12`），L3，职责＝`TaskSpec` 注册表、`LLMGateway`、录制/回放、解析校验、`NarrativeScheduler`、模板 fallback；**默认 feature 关闭**；允许依赖 `wb_core`、`wb_api`、`wb_save`；**不依赖 `wb_sim` 内部、`bevy_*`；只经 `wb_api` 通道与模拟交互；不持世界锁**（〔R0:C-03/CRATE-12〕；[依据: CONTRACTS-R0.md §3.1 表行〔R0:C-03/CRATE-12〕]）。
+- **依赖门禁**：`wb_sim` 不得依赖 `wb_narrative`（`C-03/CRATE-15`：`cargo tree -p wb_sim` 出现 `wb_narrative` 即 FAIL）；`wb_app` / `wb_headless` 以可选 feature `narrative` 注入（〔R0:C-03/CRATE-13/14〕；[依据: CONTRACTS-R0.md §3.1 关键边说明③〔R0:C-03/CRATE-15〕]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:80-104,337-341]）。
+- **SystemId 与阶段**：`SystemId::NARRATIVE = 0x0084`，归属阶段 **8 Event（外部提案）**，事件驱动（`period=0`，不生成 `FreqSpec` 周期条目，属〔R0:C-02/FREQ〕例外表），预算键 `BUD-EVT`，确定性说明「LLM 提案只经 `Command`/裁决；输出进段 21；不进 `world_hash`；无 LLM 时模板 fallback」（〔R0:C-02/SYS-0084〕；[依据: CONTRACTS-R0.md §2.2 表行〔R0:C-02/SYS-0084〕]；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:362（FD-56）]）。**R0 v0.3 分频口径**：`FreqSpec` 字段为 `sym/phase_in_step/budget_key/enabled`（RON 键 `sym/phase/budget`；`enabled` 缺省 `true`，仅 `EVO`/`INTEGRATE` 显式 `false`；`freq.ron` `version: 3`，〔R0:C-02/FREQ、C-02/SYS-0018/0076〕）；`NARRATIVE` 不因新增 `sym/enabled` 生成周期条目。
 - **不新增 `Phase`**：沿用 8 阶段 + `Publish` I/O 子步（〔R0:C-02/STAGE-01..08、STAGE-IO〕）；叙事输入在阶段 1 `Command` 开始处收割并裁决，叙事产出在阶段 8 之后异步产生、下一 tick 的 `Command` 收割生效（[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:1030-1037（§4.3 线程与生命周期规则）]）。
 - **双闸开关**：① 编译期 feature `narrative`；② 运行期配置 `narrative.enabled` 默认 `false`；CLI 默认 `--no-llm`，调试/回放用 `--llm-replay strict|if-miss|off|template`（与 12 §10.4 的 CLI 一致；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:556,611-616]）。
 
@@ -84,7 +84,7 @@
 │   └─ 拒绝：Reject{code,field,hint} → last_rejected（≤3）回灌；写审计                   │
 │ Phase 2..7：确定性模拟（不读 LLM 文本；不等待任何 IO）                                   │
 │ Phase 8 Event: 生成 Fact → FactLog.append（段 14；进 world_hash）                       │
-│   → NarrativeTrigger（纯函数、种子化 hash01）→ 入队 NarrativeRequest → mpsc（有界）     │
+│   → NarrativeTrigger（纯函数、种子化 stream）→ 入队 NarrativeRequest → mpsc（有界）     │
 │ 发布：Publish 子步（三缓冲差量）；NarrativeLog 追加（展示用，不进 world_hash）            │
 └───────────────┬──────────────────────────────────────────────────────────────────────┘
                 │ NarrativeRequest（只读快照切片：facts、brief、world 摘要、time、预算、generation）
@@ -114,7 +114,7 @@
 2. **`generation = (world_id, epoch)`**：读档、换世界、撤销、重置、联机 resync 时 `generation += 1` 并对任务表 `cancel_all()`（HTTP 层 abort）；旧结果到达直接丢弃（与 12 的 `epoch` 语义一致）。
 3. **取消表**：所有异步任务登记到可取消任务表；世界卸载/读档/实体死亡/取消外交时统一 `cancel()`；同一任务的两次调用（`DiplomacyReply` + `DiplomacyJudge`）串行编排在调度器内完成，只有最终 `NarrativeProposal` 回主线程。
 4. **无孤儿任务**：不 `detach`、不丢弃句柄；`Drop` 时取消在途请求（修 28 `MutualAction` `create_task` 不取消的缺陷，见 §10）。
-5. **多人（见 23 章 §2.5/§2.8/§5）**：由排序者/主机统一调用 LLM 并广播 `NarrativeRecord` 与 `Command{issuer: Issuer::Narrative}`；客户端可本地关闭显示或本地化渲染，但不回写规则、不各自计费（[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:1035]）。
+5. **多人（见 23 章 §2.5/§2.8/§5）**：由排序者/主机统一调用 LLM 并广播 `NarrativeRecord` 与 `Command{issuer: Issuer::Narrative}`；客户端可本地关闭显示或本地化渲染，但不回写规则、不各自计费（[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:1035]）。**M-08-4（2026-12-18 裁决）**：`NarrativeCmd` 归本章定义，主机统一调用并广播 `NarrativeRecord`，H18 只读脱敏。
 6. **回放不调用 provider**：`ReplayPolicy::Strict` 下命中录制返回 `source=Replay`；miss 即 `ReplayMiss` 错误（CI 失败）。
 
 ### 2.3 Rust 结构体 / 枚举草案（本章 owner）
@@ -493,7 +493,7 @@ TaskRegistry(
 }
 ```
 
-> `records[]` 的每行字段严格等于〔R0:C-03/SAVE-21〕；`briefs`/`meta` 是段 21 侧车（见 O-24-03）。`meta.notices` 与 `budget` 是运营性状态，**不入 `world_hash`**（INV-24-15）。
+> `records[]` 的每行字段严格等于〔R0:C-03/SAVE-21〕；`briefs`/`meta` 是段 21 侧车（见 O-24-03：R0 v0.3 §3.4 `SAVE-21` 现行表仍仅列 `Vec<NarrativeRecord>`，侧车未登记、待 R2；`ExternalInput` 双落点与体积口径列 R0 §4 Q10）。`meta.notices` 与 `budget` 是运营性状态，**不入 `world_hash`**（INV-24-15）。
 
 ### 3.3 录制行与外部输入（JSONL / JSON；段 22）
 
@@ -642,7 +642,7 @@ prompt_hash = blake3(rendered_prompt_bytes)      // 进 NarrativeRecord.prompt_h
 - **CLI（与 12 §10.4 一致）**：`wb_headless replay --seed 3271 --ticks 2000 --llm-record rec/ --llm-replay strict`；`--no-llm` 为默认（等价于强制 `Template` 层＋零网络）；`--llm-replay` 四策略见上表（[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:556,611-616]）。
 - **回放等式**：`Replay = seed + rule_hash + data_hash + Command 日志（tick/seq）+ ExternalInput 日志`；`NarrativeLog` 随包携带用于显示、**不参与重算**（与 12 §10.1 一致）。
 - **`ExternalInput` 写入点**：`Adjudicator` 接受后，由模拟线程在 `Phase::Command` 以 `ExternalInput { seq, tick, kind: Llm, prompt_hash, body }` 追加到输入日志；`seq` 与 `Command` 共用同一命名空间，保证「同一 tick 的命令与叙事输入」顺序一致（[依据: synthesis/blueprint/research-multiplayer-mod-llm.md:1165-1168]）。
-- **回放时不重掷触发骰**：`NarrativeTrigger` 的触发是纯函数（`hash01`），回放按 `ExternalInput` 对应 tick 重放；`temperature/seed` 只记在录制里，世界 RNG 永不取自 LLM（INV-24-10）。
+- **回放时不重掷触发骰**：`NarrativeTrigger` 的触发是纯函数（`stream` 派生，〔R0:C-02/HASH-01〕），回放按 `ExternalInput` 对应 tick 重放；`temperature/seed` 只记在录制里，世界 RNG 永不取自 LLM（INV-24-10）。
 - **不变量（12 章 D11，测试名 `replay_llm_recorded`）**：同 seed + 同命令 + 同录制 + 同内容包 → `world_hash` 与 `NarrativeLog` 哈希逐字节相同；`content_hash`/`rule_hash` 不一致时拒绝加载/加入（测试名 `content_mismatch_rejected`）（[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:42,616,672（D11 与 D-12-10 改号说明）]）。
 
 ### 5.5 `test_mode`（整局语义、失败封闭、零网络）
@@ -662,13 +662,15 @@ prompt_hash = blake3(rendered_prompt_bytes)      // 进 NarrativeRecord.prompt_h
 | 对象 | 段 | 是否进 `world_hash` | 读写要点 |
 |---|---|---|---|
 | `NarrativeRecord[]`（`NarrativeLog.records`） | 21（〔R0:C-03/SAVE-21〕） | 否 | append-only、按 `NarrativeId` 升序；读档原样恢复，不重调 LLM |
-| `ChronicleBrief[]`、`NarrativeMeta{test_mode, effects_enabled, budget, notices}` | 21 侧车（见 O-24-03） | 否 | 摘要/记忆前缀入快照；失败保留旧 brief；预算熔断通知可重建可保留 |
-| `ExternalInput{seq,tick,kind,prompt_hash,body}[]` | 22（〔R0:C-03/SAVE-22〕） | 否 | 回放输入；与 Command 日志共用 `seq`；大体积可外置 key 索引 |
+| `ChronicleBrief[]`、`NarrativeMeta{test_mode, effects_enabled, budget, notices}` | 21 侧车（见 O-24-03；R0 v0.3 §3.4 现行表未列侧车，待 R2） | 否 | 摘要/记忆前缀入快照；失败保留旧 brief；预算熔断通知可重建可保留 |
+| `ExternalInput{seq,tick,kind,prompt_hash,body}[]` | 22（〔R0:C-03/SAVE-22〕） | 否 | 回放输入；与 Command 日志共用 `seq`；大体积可外置 key 索引（双落点与体积口径列 R0 §4 Q10，待 R2） |
 | `NarrativeId` 高水位 | 6 `id_highwater`（〔R0:C-03/ID-02〕） | 否（高水位表） | 单调发放、永不复用 |
 | 录制本体 `llm.jsonl` | 外置文件（`recordings/<world_id>/`） | 否 | 由段 22 索引定位与校验 |
 | `NarrativeLog` 整体 | 21 + footer `file_hash` | 否 | 进整档校验，防读档后评语翻变（〔R0:C-03/SAVE-FOOTER〕） |
 
 > 所有"文本类"状态都**不进 `world_hash`**；若叙事结果反向影响模拟（例如外交裁判的已裁决效果），只把「已裁决效果」以 `Command`（`Issuer::Narrative`）落入 `world_hash`，绝不以文本入哈希（12 章 D-12-06；[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:668]）。
+>
+> **哈希节奏（M-08-2，2026-12-18 裁决）**：`StateHash` 为每 50 tick 的轻量增量哈希（〔R0:C-03/TYPE-17〕、〔R0:C-02/SYS-0086〕）；`world_hash` 为**全图事实哈希**，只在存档、回放检查点、失步诊断等低频点计算——默认每 400 tick 或命令驱动（`HashCadence`），1024²/20k 实体约 23.2 ms、2048²/100k 约 93.7 ms（save-bench【原型实测·开发机】[原型未迁移]），**禁止每 50 tick 全图哈希**（`STG-8` 0.15 ms 与 `GATE-09` P99）。叙事层不改该节奏：本章的「不进 `world_hash`」指不进全图事实哈希；`narrative_not_in_world_hash` / D11 `replay_llm_recorded` 按 `StateHash`/`world_hash` 各自口径断言，`NarrativeLog` 哈希与 `file_hash` 仍须一致。懒分配层按 `C-01/INV-09` 规范化后再入 `world_hash`。
 
 ## 6. 成本 / 并发 / 超时 / 熔断 / 降级
 
@@ -765,7 +767,7 @@ prompt_hash = blake3(rendered_prompt_bytes)      // 进 NarrativeRecord.prompt_h
 | `narrative.max_parse_retries` | `2` | 解析修复重试 |
 | `narrative.max_candidates` | `20` | 候选上限（硬上限，不可调高） |
 | `narrative.ext_key_cap` | `12` | 扩展字段每类键数上限 |
-| `narrative.effects_enabled` | `false` | 是否接受 `NarrativeCmd` 效果性变体（`DiplomacyAgreement`/`PolicyIntent`） |
+| `narrative.effects_enabled` | `false` | 是否接受 `NarrativeCmd` 效果性变体（`DiplomacyAgreement`/`PolicyIntent`）；**M-08-5：首发默认关闭（仅叙述/记录启用），重访条件＝回放测试通过且 08 章确认经济/外交无副作用** |
 | `narrative.locale` | `zh-CN` | 输出语言（模板与 LLM 同 locale） |
 | `narrative.include_only_observed_facts` | `true` | 上下文按观察者投影裁剪 |
 | `narrative.redact_names` | `false` | 可选：专名占位符脱敏后再还原（`[推断]`） |

@@ -338,4 +338,72 @@
 
 **基准项（R-WG §6.2，`wb_headless bench-*`，9 项）**：`bench-gen`（512/1024/2048×1/8 线程×5 次；1024² ≤300/100 ms）；`bench-gen-steps`（每步偏差 ≤50% 记录）；`bench-step`（1024² 2000 具名+2 万统计，10×/25×，整步 P95 ≤4.00 ms（常规 2.32）；2a 常规 ≤0.30/峰值 ≤0.60 ms）；`bench-elem`（2b：活跃元素 64k+粗格 16k，R0 常规 0.25/峰值 0.50 ms、`elem_backlog` 可见；**原型 weather-elem 实测 dense 64k 4.956 ms → 不达标，GAP-P15 待裁**）；`bench-elem-2048`（128k+32k，峰值 1.50 ms）；`bench-rehydro`（同步 ≤2 ms 半径 24；分帧 ≤20 tick）；`bench-sweep`（全图 ≤8 ms；单行 ≤0.05 ms）；`bench-climate-grid`（256² 重建+NPP ≤2 ms）；`bench-elem-mem`（1024² 10% 块分配 ≤0.5 MiB）。正式内核 `[未运行]`；指标为 R0 设计冻结/待实测 GAP-P15/P18；原型对照见 §2.1 与 §0.4。
 
+### 3.3 天气 / 灾害 / 神力 / 神话 / 性能确定性（来源：R-WX，60+ 条；owner 21，26 登记为 `WX-xx` 族）
+
+> 说明：本表 v1.0 为 58 条种子粒度；21 章 R1 已扩为 `T-WX-01…08`、`T-HZ-01…20` + `T-HZ-A1…A3`/`T-HZ-D1/D2`/`T-HZ-L1/L2`/`T-HZ-P1…P4`、`T-PW-01…14`、`T-MY-01…14`、`T-CV-01…06`、`T-PF-01…08`，完整步骤见 21 章 fusion-notes §6；26 章登记时补 `T-PW-11…14`、`T-MY-14`、`T-PF-08`、`T-CV-01…06` 与 `T-HZ-A/D/L/P` 变体。**存量编号不重排**，下述 58 条保留为聚合/别名，修订项已按 21 章 R1 口径就地同步。
+
+| 来源研究 | 编号 | 名称（组） | 前置 | 预期 | 关联裁决/章节 | 优先级 | 方式 |
+|---|---|---|---|---|---|---|---|
+| R-WX §2.9 | T-WX-01 | 季节分布（触发） | 种子 3271，1024²，各季跑 1 年 | 每季主天气符合 `season_odds`（冬雪>春雪；夏热浪/雷暴>冬）；同种子两次 `world_hash` 相同 | 21；12 | P0 | 自动 |
+| R-WX §2.9 | T-WX-02 | 手动晴阻断（阻止） | 雷暴 storm=200 时 `weather.manual=true, kind=Clear` | 无自然雷击、无天气体生成；`WeatherChanged` 不出现 | 21 | P1 | 自动 |
+| R-WX §2.9 | T-WX-03 | 雨扑灭（迟到） | 雨 precip=190 覆盖燃烧格 | 扑灭概率 ≈`0.5×precip/255`（±20%）；`moist` 立即 +40 再按 40t 增加 | 21/04 | P1 | 自动 |
+| R-WX §2.9 | T-WX-04 | 热浪 vs 晴（触发） | 同草地 1 年对照 | 热浪下 `moist` 低 ≥30、火蔓延概率高 ≥1.5×、`veg` 净减少 | 21/04 | P1 | 自动 |
+| R-WX §2.9 | T-WX-05 | 雪阻断引燃（阻止） | 雪位=2 的针叶林点火 | 引燃被阻断；雪融到 0 后恢复可点燃（`flags.SNOW` + `SnowPack`） | 21/04 | P1 | 自动 |
+| R-WX §2.9 | T-WX-06 | 活跃/半活跃一致（一致性） | 半块活跃半休眠 400 tick vs 全精算 | `moist` 差 ≤1、`snow` 相等；**`INTEGRATE` 默认关（D-02r）**：启用须与全程精算同 tick `world_hash` 相等（DA-11），否则走 `DeferredSettlement`；误差界只作观测、不得替代哈希相等 | D-02r/D9；13；R0-DEC-15 | P0 | 自动 |
+| R-WX §2.9 | T-WX-07 | 去镜头依赖 | 同种子同命令，相机置地图两端 | 雷击落点、天气体坐标、`world_hash` 完全相同 | C-03/D9；21 | P0 | 自动 |
+| R-WX §2.9 | T-WX-08 | 天气预算 | 1024²、24 天气体、2000 人、100× | 天气子项 ≤0.13 ms（错相后 P95/摊销口径；原型错相 P95 0.135 ms、平均 0.013 ms 接近未严格达标）；2a 常规 ≤0.30/峰值 ≤0.60 ms；`weather_cover_blocked==0` | 13/R0 C-04/ENV-01；21（M-21-13） | P0 | 自动 |
+| R-WX §3.14 | T-HZ-01 | 野火蔓延方向（触发） | 1024² 3271；草原 drought=1、风 12 m/s，点火 | 顺/侧/逆风到达时间比 ≈1:2.5:6；上坡更快；`Burns` 按 Cell 升序 | 21/04 | P0 | 自动 |
+| R-WX §3.14 | T-HZ-02 | 雨/雪阻止（阻止） | 同 T-HZ-01 先下雨或雪位=2 | 不产生新 `Burns`；已有在 40 tick 内熄灭；`FireOut{reason:Rain}` | 21/04 | P0 | 自动 |
+| R-WX §3.14 | T-HZ-03 | 雨后到（迟到） | 火场熄灭后才落雨 | 只产生 `moist+40`；无 `FireOut` 重复、无账本重复死亡 | 15·L25；21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-04 | 火山触发（触发） | 旱地施放火山强度 0.6 | 60 tick 后喷发；舌 2–6；遇水停；400 tick 冷却后 `lava` 空；`ground_mod=1` 2 季后更早返绿 | 21 | P0 | 自动 |
+| R-WX §3.14 | T-HZ-05 | 火山选址（阻止） | 选水格/与现有火山过近 | 立即 `Refused(NotOnLand/TooCloseToExisting)`，无副作用 | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-06 | 火山中断（迟到） | 喷发中途 `cancel_hazard` 或读档 | `Cooling` 正常完成；`Fact::HazardEnded` 恰一次 | 21/12 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-07 | 地震链（触发） | M=8 半径 70，附近有山与海 | `edit` 批只 1 个 revision；陡坡生成滑坡/雪崩链；近海生成海啸链；`Cue::Hazard` 下一 tick 被 05 感知 | 21/05/03 | P0 | 自动 |
+| R-WX §3.14 | T-HZ-08 | 地震平地（阻止） | 平地、无海、无陡坡 | 只抖动与倒树/建筑伤，无链式灾害；`rehydro` 不触发或 ≤1 次且 ≤2 ms | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-09 | 海啸（触发） | 震中距岸 60 格 | 60 tick 波前到岸；岸格 `flood_depth(cell)=H`（**不写 `flags.FLOOD`**，`C-01/FLAG-07` 为预留位）；`elev>H` 不受淹；退水后 `flood` 清零、`sum(water)` 基准不变 | 21/03 | P0 | 自动 |
+| R-WX §3.14 | T-HZ-10 | 海啸湖内（阻止） | 封闭湖/无岸线到海 | 只在湖内传播，不产生岸上洪水；上溯 0 格 | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-11 | 龙卷风（触发） | 半径 20、寿命 20 s、风 12 m/s | 路径预生成且偏向下风；核心 0.55R 拔树概率匹配（±20%）；离岛停止；回放路径逐点相同 | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-12 | 龙卷风海面（阻止） | 选海面（岛外） | `Refused(NotOnLand/OutOfBounds)`；无 `Hazard` | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-13 | 陨石陆/海差异 | 草地 vs 深海（>50% 水） | 陆地弹坑 0.3R、倒树 1.45R、碎屑与燃烧碎屑；水上无燃烧碎屑、无 `Fire` | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-14 | 瘟疫经商路（触发/阻止） | A 有瘟疫，A–B 商路，C 孤立 | A 每季 pop 下降；B 若干季后感染（经交付回执）；C 不感染；封锁后 B 不再被传 | 21/08/09 | P0 | 自动 |
+| R-WX §3.14 | T-HZ-15 | 治愈迟到（迟到） | 瘟疫到达前治愈 A | `cured=true` 当步；A 不再传 B；`Fact::PlagueEndedAt` 一次 | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-16 | 蝗灾（触发） | 干旱草原 | 每 4 tick `veg−40`；4 季后 `biome` 退化；入沙漠 `Waning` | 21/04 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-17 | 雪崩（触发） | 陡坡 slope≥0.6、`SnowPack≥2`、暴风雪结束 | 触发雪崩；`∑elev` 守恒；掩埋扣血；沉积 `SnowPack=3` | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-18 | 融雪阻止（迟到） | 雪崩前热浪/神力融雪 | 不触发；无 `Hazard` | 21 | P1 | 自动 |
+| R-WX §3.14 | T-HZ-19 | 灾害不变量 | 任意灾害序列 2000 tick | `moist∈[0,255]`、`water` 基准不变（陨石落水 `SetWater` 除外）、`flood/lava/ground_mods/snow_pack` 无越界、`Hazards.list.len()≤32`、账本等式成立 | 21/04 | P0 | 自动 |
+| R-WX §3.14 | T-HZ-20 | 灾害回放 | 同种子+同神力脚本（落雷/陨石/龙卷风/火山/瘟疫）threads 1 vs 8 | `world_hash` 相同；`HazardId`/`WeatherId` 序列相同 | 12/21 | P0 | 自动 |
+| R-WX §4.8 | T-PW-01 | 神力触发回执 | `PowerOp::Volcano` 旱地 strength=600 | `Applied{affected>0, hazard:Some, stale:false}`；`History` 根 +1；`Fact::PowerUsed` 恰一条 | 21/12 | P0 | 自动 |
+| R-WX §4.8 | T-PW-02 | 神力阻止 | 同命令落水格 | `Refused(NotOnLand)`；无 `Hazard`/History 根；`Fact::PowerRefused{reason}` 恰一条 | 21 | P1 | 自动 |
+| R-WX §4.8 | T-PW-03 | 预览一致 | 同世界同 tick 先 `preview()` 再 `apply()` | `preview.affected==receipt.affected`；`preview.bbox==EditLog bbox` | 21 | P0 | 自动 |
+| R-WX §4.8 | T-PW-04 | 冷却 | 连续两次 volcano 同 tick | 第二次 `Refused(OnCooldown{until})`；到 `until` 后成功 | 21 | P1 | 自动 |
+| R-WX §4.8 | T-PW-05 | 灾害上限 | 连续生成 33 个 `Hazard` | 第 33 个 `Refused(TooManyHazards)`；`len()==32` | 21（MAX_HAZARDS=32） | P1 | 自动 |
+| R-WX §4.8 | T-PW-06 | 撤销（修订，21 章 §4.7） | 施放 `meteor` 待其落地后 `Undo(1)` | 命令的 `TerrainEdit` 页与仍活跃的 `Hazard`/`ScheduledOp` 被回滚、`tick` 不回退、已计入 `Ledger` 的死亡不回滚、无新残留；对照“未施放分支”走重放（T-PW-08） | 21/12 | P0 | 自动 |
+| R-WX §4.8 | T-PW-07 | 撤销边界（修订） | 自然雷击后 `Undo(1)` 到较早玩家根 | 只回滚玩家编辑，自然事实按 12 `on_undo` 清理，不产生第二套撤销 | 21/12 | P1 | 自动 |
+| R-WX §4.8 | T-PW-08 | 神力回放 | 含 10 种神力脚本；threads 1/8、batch 1/2/5 | `world_hash` 相同；首分歧格式 `diverge tick=… phase=… entity=Hazard(id)` | 12/21 | P0 | 自动 |
+| R-WX §4.8 | T-PW-09 | 输入校验 | radius=0、strength=0、越界 center、未知 `PowerId`、params 超范围 | radius=0 用默认；越界 `OutOfBounds`；未知 `PowerId` 加载期拒绝；超范围 `InvalidParams`（默认不 clamp） | 21 | P1 | 自动 |
+| R-WX §4.8 | T-PW-10 | 参数面板 | 从 `wb_data` 读 `PowerDef` 生成 UI 控件 | 每个 `Range` 有 default/min/max/unit；每个 power 有图标、三组测试 | 21/11 | P1 | 自动+人工 |
+| R-WX §5.8 | T-MY-01 | 信仰触发 | 信仰 A 聚落被自然雷击 | `Favor[A]` 上升；`Fact::MiracleWitnessed` 记 1 条 | 21/08 | P1 | 自动 |
+| R-WX §5.8 | T-MY-02 | 无 shrine 阻止 | 同样神力作用于无人/无 shrine 聚落 | 无 Favor 变化；不产生 `Miracle`；神力本身仍成功 | 21 | P1 | 自动 |
+| R-WX §5.8 | T-MY-03 | 自动奇迹 | `Favor[A]≥60` 且季切 | 下季在最近圣地发出一次免费 `PowerOp`（origin=Faith{A}），Favor 减半；同季不重复（`last_auto`） | 21 | P1 | 自动 |
+| R-WX §5.8 | T-MY-04 | 天谴 | 连续 6 季无 shrine 无仪式 | Favor 降到 40 以下后按 `neglect_curse` 发惩罚 `PowerOp`；下限 −100 | 21 | P1 | 自动 |
+| R-WX §5.8 | T-MY-05 | 改信传播 | 两聚落接触 10 年同工单 | `faith_share` 随 `contact_permille` 变化且仅来自接触事件；`stream` 键取 `min(pid)` | 21/08 | P2 | 自动 |
+| R-WX §5.8 | T-MY-06 | 符号对称 | `blessings.ron` 的 `cures` 反向存在；`faith.parent` 无环 | `validate()` 通过；破坏一条时启动 `panic!`（测试） | 21 | P0 | 自动 |
+| R-WX §5.8 | T-MY-07 | 神话召唤 | `summon_myth(dragon)` 于悬崖；两次连点 | 第一次 Applied，龙 `hunger_start=1843`（Q12）；第二次 200 tick 内 `Refused(OnCooldown)`；第 2 条龙被 per-kind 上限拒绝 | 21/05 | P1 | 自动 |
+| R-WX §5.8 | T-MY-08 | 遗迹/神器 | 地震 M=8 震塌遗迹 | 按 `damage_odds` 掷出 `Rubble`；relic 落地；被拾取后 `Location::Person`；`Fact::RelicFound` 一次 | 21 | P2 | 自动 |
+| R-WX §5.8 | T-MY-09 | 祝福传播 | 祝福 `Contact{permille=200,hops=2}` 给 A（4 人+邻居 3 人） | 不超过 2 跳；每跳每季一次判定；同次接触仅消耗一个随机数；`expires` 后全部移除无残留 | 21 | P1 | 自动 |
+| R-WX §5.8 | T-MY-10 | 诅咒不可逆 | 祝福 `cures` 命中诅咒 | 诅咒 Modifier 移除；`Fact::ModifierEnded` 一次；`effective_stat` 恢复 `base` | 21 | P1 | 自动 |
+| R-WX §5.8 | T-MY-11 | 末日 | `doom_start("ragnarok")` 跑完 4 阶段 3000 tick | 每阶段产生对应 `Hazard`/`Weather`；`Fact::DoomEnded` 恰一次；`world_hash` 与重放一致 | 21/12 | P1 | 自动 |
+| R-WX §5.8 | T-MY-12 | 末日撤销 | 末日进行中 `Undo` 到启动前 | `Refused(NotAllowedInState)`；`DoomRun` 仍在；世界未回滚 | 21/12 | P2 | 自动 |
+| R-WX §5.8 | T-MY-13 | 信仰回放 | 含 Favor 自动奇迹的 4000 tick；threads 1 vs 8 | `world_hash` 相同 | 12/21 | P0 | 自动 |
+| R-WX §7.5 | T-PF-01 | 性能预算 | 1024²、2000 具名+20000 统计、24 天气体、8 灾害、100×、20000 tick | 2a 常规 ≤0.30/峰值 ≤0.60 ms；整步 P95 ≤4.00 ms（`C-04/GATE-09`）；`weather_cover_blocked==0`、`hazard_budget_exceeded==0` | 13/R0 C-04/STG-2A；21 | P0 | 自动 |
+| R-WX §7.5 | T-PF-02 | 线程回放 | 同上 threads 1 vs 8 | `world_hash` 相同；`WeatherCell`/`Hazard` 顺序相同；每 tick `StateHash` 相同 | 12；21 | P0 | 自动 |
+| R-WX §7.5 | T-PF-03 | 分批回放 | `--batch 1,2,5` 同命令脚本 | 三者 `world_hash` 相同 | 12 D2 | P0 | 自动 |
+| R-WX §7.5 | T-PF-04 | 相机无关 | 相机移动/缩放/暂停 100 次 | `world_hash` 不变 | D9；12/21 | P0 | 自动 |
+| R-WX §7.5 | T-PF-05 | 渲染缓存无关 | 改渲染缓存、清 `fx` 队列 | `world_hash` 不变 | D9；12/21 | P0 | 自动 |
+| R-WX §7.5 | T-PF-06 | 读档续跑 | 读档→再跑 1000 tick vs 连续跑 | `world_hash` 相同；从段 16C/16D 独立恢复（`T-PF-08`）；`Hazards`/`flood` 重建一致 | D-02；12/21 | P0 | 自动 |
+| R-WX §7.5 | T-PF-07 | 上限拒绝 | 超过上限（33 灾害/25 天气体） | `Refused` 原因正确、无静默截断、`Fact::PowerRefused` 有记录 | 21 | P1 | 自动 |
+
+**原型对照（21 章相关，均 `[原型实测·开发机]` `[原型未迁移]`，未登记 EV-P，不作阈值）**：weather-elem-bench（46 测试全过；i7-12700H/20T·Win11，3 次中位）——天气 24 天气体错相后 P50 0.0003 ms / P95 0.1352 ms / 平均 0.013 ms、`cover_blocked=0`、`refused=2`（若集中一 tick 尖峰 ≈1.3 ms）；灾害 5 类各 1 个 P50 0.060/P95 0.120 ms（cells/tick 2,474，`budget_exceeded=0`）、20 个 P50 0.191/P95 0.296 ms（3,077 格/tick，8 次/tick 被截断，`flood` 12.3k 格、`lava` 838 格）；确定性 600 tick 双实例逐 tick 哈希 0 不一致、三次独立进程最终哈希同为 `0xd90cc1b67cbb9f67`。ai-bench——4096 桶时间轮空轮 2.5 ns/tick、入轮 33.1 ns/op、稳态 10k pending 4.25 µs/tick；双实例 10,000 tick 逐 tick 状态哈希 10000/10000 逐字节一致（末态 `f11f33f158841583`）、阶段序 `[1..8]`、0 浮点/0 HashMap/0 unsafe。**整合建议**：按 21 章 O-21-01 由 13/R0 复核 `ENV-01/02` 与 `HAZARD_BUDGET_CELLS_PER_TICK`（降 4096→~1200–1500 或子预算调 0.20–0.30 ms）；天气 `EFFECT_EVERY` 可选 20。
+
+
 

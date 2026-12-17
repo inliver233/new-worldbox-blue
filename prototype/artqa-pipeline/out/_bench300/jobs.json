@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "seed": 135,
+  "jobs": [
+    {
+      "id": "bench/synthetic300",
+      "kind": "Creature",
+      "tier": "T0",
+      "dir": "raw/bench/synthetic300",
+      "manifest": "raw/bench/synthetic300/manifest.json",
+      "spec_hash": "sha256:ca4b857c3aa40b8fb0987780cab29ba1891fe13c75ba9c0b11739f5fbcd2f1aa",
+      "content_hash": "sha256:00b7028497b9b0e02b2eca23516b8142695712500ba3f6b7a131aea0c08b20ca",
+      "frame_count": 300,
+      "expected_frame_count": 300,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    }
+  ]
+}

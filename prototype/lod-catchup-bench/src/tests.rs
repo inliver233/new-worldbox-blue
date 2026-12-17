@@ -673,4 +673,7 @@ fn integrate_range_matches_apply_f_n_and_metrics_bounded() {
     g.pop = 1;
     apply_event(&mut g, 40, SEED);
     assert!(g.food <= g.food_cap && g.food >= 0 && g.pop >= 0);
-    let m = metrics(&init_world(10,
+    let m = metrics(&init_world(10, SEED));
+    assert_eq!(m.groups, 10);
+    assert!(m.pop > 0 && m.food > 0);
+}

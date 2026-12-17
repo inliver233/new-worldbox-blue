@@ -269,6 +269,19 @@ pub fn gpu_select(device_type: wgpu::DeviceType) -> Result<GpuCtx, String> {
     Err(format!("未找到 {device_type:?} 适配器"))
 }
 
+/// 选择指定后端的离散 GPU 适配器（用于同 GPU 跨后端容差对照，如 Vulkan vs DX12）。
+pub fn gpu_select_backend(backend: wgpu::Backend) -> Result<GpuCtx, String> {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+    for a in adapters {
+        let info = a.get_info();
+        if info.backend == backend && info.device_type == wgpu::DeviceType::DiscreteGpu {
+            return gpu_from_adapter(a);
+        }
+    }
+    Err(format!("未找到 {backend:?} 离散 GPU 适配器"))
+}
+
 pub fn adapter_summary(info: &wgpu::AdapterInfo, timestamps: bool) -> AdapterSummary {
     AdapterSummary {
         name: info.name.clone(),

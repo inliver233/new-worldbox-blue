@@ -441,14 +441,19 @@ fn bench(args: &[String]) {
         let h = base.h as usize;
         let mut site: Option<(usize, Vec<usize>)> = None;
         let mut probe;
-        'outer: for i in 0..base.n() {
-            if !(base.water[i] > 0
+        // candidate dam sites: Trunk+ fresh river cells, deepest first
+        let mut cands: Vec<(u8, usize)> = Vec::new();
+        for i in 0..base.n() {
+            if base.water[i] > 0
                 && base.flags[i] & worldgen_bench::hot::FLAG_FRESH != 0
                 && worldgen_bench::hot::river_class(base.flow_dir[i], base.gen_t)
-                    >= worldgen_bench::hot::RiverClass::Trunk)
+                    >= worldgen_bench::hot::RiverClass::Trunk
             {
-                continue;
+                cands.push((base.water[i], i));
             }
+        }
+        cands.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        'outer: for &(_depth, i) in cands.iter().take(400) {
             let (dx, dy) = worldgen_bench::hot::DIR8[(base.flow_dir[i] >> 5) as usize];
             let (px, py) = (-dy, dx);
             let x = (i % w) as i32;

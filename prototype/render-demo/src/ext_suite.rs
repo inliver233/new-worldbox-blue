@@ -62,6 +62,8 @@ pub fn run_ext_suite(
 ) -> Result<ExtReport, String> {
     std::fs::create_dir_all(shot_dir).map_err(|e| e.to_string())?;
     let base = ExtConfig::rt640();
+    // 套件级预热：GPU 频率/驱动路径爬坡（避免第一项配置吃冷启动；结果丢弃）
+    let _ = run_ext_bench(gpu, base, 20000, 300, 100, "warmup", SEED, "");
     let mut results: Vec<ExtResult> = Vec::new();
     let mut run = |cfg: ExtConfig, n: usize, name: &str, note: &str| -> Result<(), String> {
         let r = run_ext_bench(gpu, cfg, n, frames, warmup, name, SEED, note)?;
@@ -115,11 +117,14 @@ pub fn run_ext_suite(
     let primary = adapter_summary(&gpu.info, gpu.has_timestamps);
     adapters_seen.push(primary.clone());
     if try_secondary {
-        for (dt, kind, f_sec) in [
-            (wgpu::DeviceType::IntegratedGpu, "igpu", frames.min(60).max(20)),
-            (wgpu::DeviceType::Cpu, "soft", frames.min(24).max(8)),
-        ] {
-            match gpu_select(dt) {
+        // (1) 集显（IntegratedGpu） (2) 同 GPU 跨后端 DX12 (3) 软适配器（Cpu/WARP）
+        let mut candidates: Vec<(Result<GpuCtx, String>, &str, usize)> = vec![
+            (gpu_select(wgpu::DeviceType::IntegratedGpu), "igpu", frames.min(60).max(20)),
+            (gpu_select_backend(wgpu::Backend::Dx12), "dx12", frames.min(80).max(20)),
+            (gpu_select(wgpu::DeviceType::Cpu), "soft", frames.min(24).max(8)),
+        ];
+        for (res, kind, f_sec) in candidates.drain(..) {
+            match res {
                 Ok(g) => {
                     let sum = adapter_summary(&g.info, g.has_timestamps);
                     println!("[secondary:{kind}] {} | backend={} type={} | timestamps={}", sum.name, sum.backend, sum.device_type, sum.timestamps);
