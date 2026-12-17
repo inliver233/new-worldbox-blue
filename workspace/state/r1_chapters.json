@@ -14,8 +14,9 @@
       "slug": "tech-architecture",
       "agent": "a3a4c416b7e0503f0",
       "status": "done",
-      "words": 16237,
-      "finished_at": "2026-12-17T10:59:49.801Z"
+      "words": 17185,
+      "finished_at": "2026-12-17T10:59:49.801Z",
+      "revised": true
     },
     {
       "doc": "12",

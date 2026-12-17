@@ -132,7 +132,7 @@
 | P5 | 2b 元素层 `ElemChunk` 布局/内存口径（4 B/格 vs 10/24 种）与粗格场 `CELL=4` vs 16×16 | QA 红队 P1；vol-05 | **v0.3 已闭合**：`CELL=4` 冻结、16×16 列 Phase 2 重访；`ElemChunk` 4 B/格/v1 24 种；19/13 |
 | P6 | D-02 积分等价：`INTEGRATE` 默认关/严格等价才启用/fallback=DeferredSettlement；误差界与 D9 哈希相等不可兼得 | QA 红队 P0④；vol-05 open 5；CH-12 §4 | **v0.3 已闭合（D-02r，§F-14）** |
 | P7 | D-04 锁步门控（L2/内容哈希门控）与按档 `max_snapshot_bytes`/重连超时 | QA 红队 P0④；vol-05 open 10 | **v0.3 已闭合（D-04r，`C-03/NET-01`，§F-15）** |
-| P8 | D-07 内部矛盾：Auto-Evo-lite “默认不跑” vs 预热；群系语义“后者覆盖、rocky-wasteland 首位” vs theme-02/vol-02 “priority+命中即 break”；grazed 10 vs 4 tick；随机缺 step/排序归约；“离屏”与镜头无关 | QA 红队 P0⑤/P1；vol-04 | 04/10/02；D-07 重访 |
+| P8 | D-07 内部矛盾：Auto-Evo-lite “默认不跑” vs 预热；群系语义“后者覆盖、rocky-wasteland 首位” vs theme-02/vol-02 “priority+命中即 break”；grazed 10 vs 4 tick；随机缺 step/排序归约；“离屏”与镜头无关 | QA 红队 P0⑤/P1；vol-04 | 04/10/02；D-07 重访 **v0.3：D-07 已由 D-07r 改写（§F-16）；群系语义已由 M-02 裁决（后者覆盖、priority 升序），仅余落地核对** |
 | P9 | `world_hash` 空块规范化；D-05 Q12 `i32` 溢出；T3 稳定度双写；09/15 共享账本；L1/L2/L3 命名冲突（确定性与 LOD 同名）；`DAY_TICKS` 双历法 | QA 红队 P1 | 12/08/04/06 |
 | P10 | 13 §1.4 内容档 C1/C2 vs 01 X 系列 | CH-01 OQ-01-03；INBOX r1-ch01 | **已由 M-01 裁决（SHARED_CONTEXT §9）**；仅余 13 §1.4 加注落地（R2） |
 | P11 | 里程碑编号三套（M0–M14 / M0–M9+C/A/V / V1–V6 / M0–M6）与 P0–P3 映射 | CH-01 OQ-01-01；vol-01 open 7；vol-07 | 16/26/主进程 |

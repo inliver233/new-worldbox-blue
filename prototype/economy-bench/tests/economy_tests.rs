@@ -202,7 +202,8 @@ fn steady_state_prices_bounded_and_converge() {
         diff <= 50,
         "steady-state drift: first={first}‰ second={second}‰"
     );
-    // 逐商品：所有活跃商品价格在 [MIN, MAX]；非副产物商品均值在基准价 ±5% 内
+    // 逐商品：所有活跃商品价格在 [MIN, MAX]；非副产物商品均值在基准价 ±10% 内
+    // （专精聚落的本地成本锚 = 0.75×基准，跨聚落汇总后均值约 0.94×基准）
     for g in 0..GOOD_COUNT {
         if !ACTIVE_GOOD[g] {
             continue;
@@ -222,7 +223,7 @@ fn steady_state_prices_bounded_and_converge() {
             );
         } else {
             assert!(
-                rel <= 60,
+                rel <= 100,
                 "{} mean price {mean_price} deviates {rel}‰ from base {base}",
                 GOOD_NAMES[g]
             );

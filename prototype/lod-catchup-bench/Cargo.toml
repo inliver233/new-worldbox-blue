@@ -1,0 +1,14 @@
+[package]
+name = "lod-catchup-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》LOD 远区积分/补结（catch_up）最小可跑原型：整数/Q12 定点、纯确定性、std-only"
+
+[dependencies]
+# 零外部依赖：仅 std（确定性 / 性能基准 / 可离线复现）
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

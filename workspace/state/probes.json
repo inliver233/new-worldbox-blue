@@ -655,7 +655,8 @@
       "id": "qa",
       "probe": "r1_open_items_triage",
       "agent": "a39ccd61bfa11f0b4",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:39:44.656Z"
     },
     {
       "id": "qa",

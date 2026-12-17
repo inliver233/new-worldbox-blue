@@ -1,0 +1,132 @@
+economy-bench — 《新世界盒》经济原型基准（T0+T1+T2-lite+T3-lite；std-only 零外部依赖）
+os=windows arch=x86_64 cpu=Intel64 Family 6 Model 154 Stepping 3, GenuineIntel profile=release pkg_version=0.1.0
+seed=0x5eede0c000010001  tick=1 模拟步  经济周期=40 tick  年=400 tick  Q12: 4096=1.0
+口径：每 tick 计时含 Instant 计时器开销（约 30–60 ns）；报告层 µs/ms 换算用 f64 仅作显示。
+注：本原型实测数字为 [原型实测·开发机]，未迁移到游戏内核前引用须标 [原型未迁移]。
+
+== SELFTEST ==
+SELFTEST determinism: PASS (ticks=4000 bytes=13026 hash=35d41a64cc5863c4 same_seed_identical=true diff_seed_differs=true conservation=true)
+SELFTEST conservation: PASS (no_negative_stock=true detail=ok)
+SELFTEST price_bounds: PASS (prices_in_bounds=true confidence_in_1..4096=true)
+SELFTEST steady_state_price_bounded: PASS (samples=24000 mean_rel_dev=25‰ max_rel_dev=252‰)
+SELFTEST overall: PASS
+
+== MICRO bench_price_200x8（蓝图 08 §2B 目标 < 0.08 ms） ==
+200 markets × 8 goods  : 18.39 µs/sweep（18389 ns；20000 sweeps，合计 367.78 ms）
+200 markets × 16 goods : 38.34 µs/sweep（38343 ns；20000 sweeps，合计 766.87 ms）
+→ bench_price_200x8 预算判定: 18.39 µs vs 80 µs = 23.0% 预算（余量 4.4×）
+
+== SCENARIO s2_p200（聚落=2 人口=200 目标 tick=100000 时间上限=1000 ms） ==
+ticks_run=100000 wall=21.46 ms  per_tick: avg=0.185 µs p50=0.100 µs p95=0.500 µs p99=1.100 µs max=67.000 µs
+econ_cycle(40t): n=2500 avg=1.00 µs p50=1.00 µs p95=1.20 µs max=66.90 µs  （占每 tick 均值 0.025 µs）
+determinism: 双实例 10000 tick 逐字节一致=true (bytes=6082 hash=6a94d3cdfa54e9a8) 异种子不同=true conservation=true
+price(steady, n=60000 samples, 每样本=聚落×商品×周期): mean_rel_dev=38‰ max_rel_dev=557‰ mean_step=0‰ max_step=1‰ 区间=[442‰,1046‰]×基准 前后半均值差(后−前)=11‰
+stockout=0‰ (unmet=0/need=500000)  backlog(stock>target)=6‰  severe(stock>ceiling)=0‰  samples=60000
+trade: count=269 units=2617 value=2589.929 粮当量  tax: entries=500 assessed=5020.098 collected=5000.000 written_off=20.098 粮当量  stability: mean=51.0 min=51 max=51
+final: bytes=6082 fnv1a64=2b336a757a121764 conservation=true
+per-good（稳态）：good mean_q12(x基准) min max rel_dev‰ max_rel‰ step‰ max_step‰ stockout‰ final_stock/target‰
+  Grain       3554 (0.87x)   3056   4056   131   253    0     0     0 637
+  Flour       6145 (1.00x)   6143   6147     0     0    0     0     0 483
+  Bread      10453 (1.02x)  10340  10566    20    31    0     1     0 680
+  Meat        8193 (1.00x)   8191   8195     0     0    0     0     0 750
+  Fish        5375 (0.87x)   4607   6144   125   250    0     0     0 687
+  Hide        2883 (0.70x)   1811   3970   295   557    0     1     0 840
+  Wood        4082 (1.00x)   4069   4095     3     6    0     0     0 876
+  Plank       8192 (1.00x)   8190   8195     0     0    0     0     0 975
+  Stone       4096 (1.00x)   4095   4097     0     0    0     0     0 950
+  Ore         6143 (1.00x)   6142   6145     0     0    0     0     0 950
+  Ingot      16418 (1.00x)  16382  16744     1    21    0     0     0 950
+  Tool       32772 (1.00x)  32767  32778     0     0    0     0     0 983
+  Cloth      16387 (1.00x)  16383  16391     0     0    0     0     0 950
+  Medicine   24747 (1.01x)  24575  25708     6    46    0     1     0 933
+  Wine       12292 (1.00x)  12287  12297     0     0    0     0     0 880
+
+== SCENARIO s4_p600（聚落=4 人口=600 目标 tick=100000 时间上限=1000 ms） ==
+ticks_run=100000 wall=54.28 ms  per_tick: avg=0.512 µs p50=0.400 µs p95=1.800 µs p99=2.700 µs max=218.000 µs
+econ_cycle(40t): n=2500 avg=2.43 µs p50=2.40 µs p95=2.70 µs max=97.10 µs  （占每 tick 均值 0.061 µs）
+determinism: 双实例 10000 tick 逐字节一致=true (bytes=13026 hash=ffe099a3cd726973) 异种子不同=true conservation=true
+price(steady, n=120000 samples, 每样本=聚落×商品×周期): mean_rel_dev=34‰ max_rel_dev=459‰ mean_step=0‰ max_step=1‰ 区间=[540‰,1027‰]×基准 前后半均值差(后−前)=9‰
+stockout=0‰ (unmet=0/need=1500000)  backlog(stock>target)=0‰  severe(stock>ceiling)=0‰  samples=120000
+trade: count=776 units=12136 value=12205.277 粮当量  tax: entries=1000 assessed=15045.520 collected=15000.000 written_off=45.520 粮当量  stability: mean=50.8 min=50 max=51
+final: bytes=13014 fnv1a64=9fd92643c20463a7 conservation=true
+per-good（稳态）：good mean_q12(x基准) min max rel_dev‰ max_rel‰ step‰ max_step‰ stockout‰ final_stock/target‰
+  Grain       3804 (0.93x)   3062   4056    70   252    0     0     0 625
+  Flour       6143 (1.00x)   6143   6145     0     0    0     0     0 511
+  Bread      10318 (1.01x)  10305  10333     7     9    0     1     0 663
+  Meat        8192 (1.00x)   8191   8193     0     0    0     0     0 745
+  Fish        5759 (0.94x)   4607   6144    62   250    0     0     0 679
+  Hide        3072 (0.75x)   2213   4008   249   459    0     1     0 826
+  Wood        3830 (0.94x)   3071   4095    64   250    0     0     0 877
+  Plank       8191 (1.00x)   8190   8193     0     0    0     0     0 979
+  Stone       4095 (1.00x)   4095   4096     0     0    0     0     0 941
+  Ore         5759 (0.94x)   4606   6144    62   250    0     0     0 940
+  Ingot      16389 (1.00x)  16382  16486     0     6    0     0     0 966
+  Tool       32770 (1.00x)  32767  32774     0     0    0     0     0 977
+  Cloth      16385 (1.00x)  16383  16388     0     0    0     0     0 950
+  Medicine   24638 (1.00x)  24575  25243     2    27    0     0     0 909
+  Wine       12289 (1.00x)  12287  12293     0     0    0     0     0 891
+
+== SCENARIO s8_p1200（聚落=8 人口=1200 目标 tick=100000 时间上限=1000 ms） ==
+ticks_run=100000 wall=113.27 ms  per_tick: avg=1.099 µs p50=0.800 µs p95=3.800 µs p99=6.800 µs max=132.500 µs
+econ_cycle(40t): n=2500 avg=6.52 µs p50=6.30 µs p95=10.10 µs max=98.70 µs  （占每 tick 均值 0.163 µs）
+determinism: 双实例 10000 tick 逐字节一致=true (bytes=26000 hash=5fc127045e15c85d) 异种子不同=true conservation=true
+price(steady, n=240000 samples, 每样本=聚落×商品×周期): mean_rel_dev=34‰ max_rel_dev=483‰ mean_step=0‰ max_step=5‰ 区间=[516‰,1027‰]×基准 前后半均值差(后−前)=10‰
+stockout=0‰ (unmet=0/need=3000000)  backlog(stock>target)=8‰  severe(stock>ceiling)=0‰  samples=240000
+trade: count=2487 units=32186 value=34183.320 粮当量  tax: entries=2000 assessed=30062.755 collected=29875.000 written_off=187.755 粮当量  stability: mean=50.5 min=49 max=51
+final: bytes=26000 fnv1a64=c082447cfe76f2a5 conservation=true
+per-good（稳态）：good mean_q12(x基准) min max rel_dev‰ max_rel‰ step‰ max_step‰ stockout‰ final_stock/target‰
+  Grain       3802 (0.93x)   3062   4056    71   252    0     1     0 625
+  Flour       6143 (1.00x)   6143   6145     0     0    0     0     0 502
+  Bread      10318 (1.01x)  10303  10333     7     9    0     1     0 665
+  Meat        7935 (0.97x)   6143   8193    31   250    0     0     0 745
+  Fish        5949 (0.97x)   4607   6144    31   250    0     1     0 679
+  Hide        3092 (0.75x)   2115   4008   244   483    0     5     0 840
+  Wood        3951 (0.96x)   3071   4095    34   250    0     0     0 876
+  Plank       8191 (1.00x)   8190   8193     0     0    0     0     0 979
+  Stone       3967 (0.97x)   3071   4096    31   250    0     0     0 943
+  Ore         5951 (0.97x)   4606   6144    31   250    0     0     0 936
+  Ingot      16388 (1.00x)  16382  16486     0     6    0     0     0 970
+  Tool       32770 (1.00x)  32767  32774     0     0    0     0     0 976
+  Cloth      15873 (0.97x)  12287  16388    31   250    0     0     0 950
+  Medicine   24619 (1.00x)  24575  25243     1    27    0     0     0 909
+  Wine       12289 (1.00x)  12287  12293     0     0    0     0     0 891
+
+== SCENARIO s8_p2000（聚落=8 人口=2000 目标 tick=100000 时间上限=1000 ms） ==
+ticks_run=100000 wall=144.13 ms  per_tick: avg=1.410 µs p50=1.100 µs p95=4.800 µs p99=7.000 µs max=183.000 µs
+econ_cycle(40t): n=2500 avg=5.86 µs p50=5.80 µs p95=6.80 µs max=76.00 µs  （占每 tick 均值 0.147 µs）
+determinism: 双实例 10000 tick 逐字节一致=true (bytes=29638 hash=ebfec51332cdbd78) 异种子不同=true conservation=true
+price(steady, n=240000 samples, 每样本=聚落×商品×周期): mean_rel_dev=32‰ max_rel_dev=424‰ mean_step=0‰ max_step=2‰ 区间=[575‰,1019‰]×基准 前后半均值差(后−前)=8‰
+stockout=0‰ (unmet=0/need=5000000)  backlog(stock>target)=8‰  severe(stock>ceiling)=0‰  samples=240000
+trade: count=2814 units=53667 value=56822.912 粮当量  tax: entries=2000 assessed=50125.917 collected=49875.000 written_off=250.917 粮当量  stability: mean=50.6 min=49 max=52
+final: bytes=29638 fnv1a64=fdaf9e194170818e conservation=true
+per-good（稳态）：good mean_q12(x基准) min max rel_dev‰ max_rel‰ step‰ max_step‰ stockout‰ final_stock/target‰
+  Grain       3797 (0.93x)   3065   4047    72   251    0     1     0 629
+  Flour       6143 (1.00x)   6143   6144     0     0    0     0     0 491
+  Bread      10284 (1.00x)  10278  10301     3     5    0     1     0 662
+  Meat        7935 (0.97x)   6143   8192    31   250    0     0     0 742
+  Fish        5928 (0.96x)   4607   6143    34   250    0     1     0 679
+  Hide        3250 (0.79x)   2359   4054   205   424    0     0     0 839
+  Wood        3950 (0.96x)   3071   4095    35   250    0     0     0 876
+  Plank       8191 (1.00x)   8191   8192     0     0    0     0     0 977
+  Stone       3947 (0.96x)   3071   4095    35   250    0     0     0 940
+  Ore         5915 (0.96x)   4607   6143    36   250    0     0     0 942
+  Ingot      16462 (1.00x)  16385  16706     4    19    0     1     0 950
+  Tool       32775 (1.00x)  32767  32788     0     0    0     0     0 980
+  Cloth      15872 (0.97x)  12287  16386    31   250    0     0     0 946
+  Medicine   24596 (1.00x)  24575  24820     0     9    0     2     0 918
+  Wine       12289 (1.00x)  12287  12291     0     0    0     0     0 881
+
+== SUMMARY TABLE ==
+scenario  settlements pop ticks_run per_tick_avg_us per_tick_p50_us per_tick_p95_us econ_p95_us mean_rel_dev‰ max_rel_dev‰ mean_step‰ max_step‰ stockout‰ backlog‰ half_diff‰ trade_cnt stability
+s2_p200 2 200 100000 0.185 0.100 0.500 1.20 38 557 0 1 0 6 11 269 51.0
+s4_p600 4 600 100000 0.512 0.400 1.800 2.70 34 459 0 1 0 0 9 776 50.8
+s8_p1200 8 1200 100000 1.099 0.800 3.800 10.10 34 483 0 5 0 8 10 2487 50.5
+s8_p2000 8 2000 100000 1.410 1.100 4.800 6.80 32 424 0 2 0 8 8 2814 50.6
+bench_price_200x8: 18.39 µs/sweep（23.0% of 0.08 ms budget）
+
+== SHOCK 歉收+疫病—恢复（4 聚落/600 人口；结算 0 损失 80% 食物库存 + 前 100 周期仅 20% 工人在岗；前 500 周期稳态，后 500 周期观察） ==
+lost_units=331 food_stock: pre=415 min=0  food_price_ratio(‰ of base): pre=913 peak=6428 (+103 周期) grain_peak=5204 bread_peak=7267 恢复(±5%×5周期)=487 周期  post_last50=980
+post-shock stockout_cycles=101 stockout_units=8516 conservation=true
+timeline(食物综合价格‰ of base): c1:918‰ c11:1101‰ c26:1471‰ c51:2403‰ c76:3938‰ c100:6324‰ c101:6389‰ c111:6150‰ c126:5644‰ c151:4891‰ c201:3671‰ c301:2066‰ c401:1187‰ c500:951‰
+
+DONE selftest=true scenarios=4

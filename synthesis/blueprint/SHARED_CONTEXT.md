@@ -106,3 +106,40 @@
 - **M-08-6 命名消歧**：`PatchOp` 专指 `wb_mod` 的闭集补丁操作（23 章）；20 章 `CreatureDef` 内的补丁字段在 R2 改名为 `overlay_ops`/`mod_ops` 以免同名不同义。
 - **M-08-7 纹理预算（重申 M-03）**：low≤16 / medium≤64 / high≤128 MiB（含法线与字体）；high 主图集 `atlas_entities` 4096²，其余图集 ≤2048²；旧「3×2048²」标 deprecated。
 - **M-08-8 `.claude` 与 `workspace/state` 纪律**：状态文件仅主进程改；子进程只写各自产物与报告。
+
+## 12. 主进程裁决 · R1 开放项总台账批量采纳（M-09，2026-12-18；来源 `synthesis/qa/r1-open-items-triage.md`）
+
+主进程**整体采纳**台账中 `T-01…T-32` 的「建议裁决」列（逐条以 `r1-open-items-triage.md` §2 表中建议文本为准），要点：
+- **T-01** 积分层 `INTEGRATE`/`SimMode::Integrated` 默认关（默认档仅启用脏块跳过+分频）；严格等价测试后方可启。
+- **T-02** `BlockPresence` 为 **768 B/chunk**（6 层×1024 bit；1024² 768 KiB、2048² 3 MiB），CSR 6 层 `starts` 384 KiB@1024²；R0 `C-04/MEM-05` 96 B 算术错由 R0 v0.3 勘误。
+- **T-03** `Ledger`/`corpses`/`meals`/`detritus_pool` 入 16B/18B 子区（`Burns` 按 `C-01/W-04` 稀疏入档），由 12 owner 登记进 R0 §3.4（R0 v0.3）。
+- **T-04** 过绘分档：low/medium ≤2.5×、high（仅桌面独显）≤10×；起步可见实体 ≤5,000。
+- **T-05** `GroupAgent` 与 `expand(seed, group_id, tick)` owner=06；02 登记类型。
+- **T-06** 06 扩展组件入段 7 `roster` 分页热列、`RelGraph` 入段 8、`NameRecord.meaning_id/taken` 入档并由 `world_hash` 覆盖。
+- **T-07** T3 税—国库—稳定度入主线（owner 08 `TAX`/`SYS-0071`，周期 40）；`Coin` 仅作 T2 普通商品。
+- **T-08** 编号归口按 M-08-1（16 章 M0–M9/C1–C6/A1–A3/V0–V4 唯一；26 给 V1–V6→V0–V4 映射）。
+- **T-09** A-03 `p=v/40` 仅约束环境扩散/概率门；具名实体位移按逻辑格/tick 三档步速（`MOVE`）。
+- **T-10** v1 单一 `wind.dir`（默认 West）；3 风带 P1 重访。
+- **T-11** `lapse_c_per_m=0.35` 保持 `climate.ron` 可配（`[设计]`）；高程量程按 03 的 `i16`/`elev_range_dm`。
+- **T-12** 18D 子区增 `resources`（`OreVein` 侧表，入 `world_hash`）与 `gen_meta`（`WorldHeader` 生成参数）。
+- **T-13** 个人知识/退避/黑名单/`KnownGrid` 入段 12 `beliefs` 冷页（入档；不直接入 `world_hash`，按 12 章规则）。
+- **T-14** 水力侵蚀首版 `erosion=none`，保留参数/预算；开启须升 `GEN_VERSION` 并重录生成金值。
+- **T-15** `BlockMapSpec` 归 11 编辑器规格；03 只 owner 数据结构与导入校验。
+- **T-16** 智慧种族复用 06 `Person`；05 保留 `sapience` 标签与神话状态机；地精走 06/08/20 内容。
+- **T-17** 首版 P0 `LifeEvent` 12 个（marry/have_child/apprentice/migrate/move_out/inherit/start_job/quit_job/promote/convert_faith/befriend/feud），其余 P1/P2。
+- **T-18** 省份/城邦联盟/党派/政策首版不做（M12+ 可选）。
+- **T-19** E 组 7 项神力图标随 21 `powers.ron` enabled 条目按 `every_power_has_icon` 强约束；`nuclear` 首版照常交付。
+- **T-20** 调试控制台/外部控制面不入玩家发布面（debug feature，默认关）。
+- **T-21** `LayerId`/`LayerState` 首版留 `wb_app`/`wb_render`，不进 `wb_api`（H15 需要再走 R0 变更）。
+- **T-22** L1 为硬门禁、L2 生成金值双平台对齐；L3 热点定点化按 M13 压测后走 R0 变更。
+- **T-23** 教训编号按任务卡/DR-03：L37 确定性三件套 / L38 显式迁移与内容生成指纹 / L39 事件史持久化与事实叙事分离 / L40 内容加载期校验门禁；R-PL 原四条保留 L41–L44。
+- **T-24** 实现仓库 I0–I6 ↔ M/C/A/V 以 16 §1.6 映射表为权威；I 轴 `impl-i*` 与 M/C/A/V 不合并编号；R2 对齐 `impl_tasks.csv`。
+- **T-25** `presim_days=730` → `presim_ticks=800`（20 经济周期）；`spin_up_cycles=150` 按报告换算入 `gen_params`。
+- **T-26** V0b 交付 1 个示范神话 `dragon` + V0 示范神力集，不计入 C3/C5 广度。
+- **T-27** M1 建 2048² 基线如实标差距（不判失败）；默认验收档 1024²；GATE-10/11 随 bench 激活。
+- **T-28** 许可红线采纳 17 §6.4：GPL/CC-BY-SA 仅学设计不入主线；无 LICENSE 仅阅读/引用不拷贝；AI 直接像素 ≤30%、T0 关键轮廓 0%（与 M-06 一致）。
+- **T-29** `manifest deep.ok=false` 不影响证据等级（17 §2.1 表注说明）。
+- **T-30** X8 联机/Mod/LLM 维持 SHOULD/可选（Mod 数据驱动按 I-01/I-03 进主线；LLM 仅可选叙述层）。
+- **T-31** 保留 `R-01…R-25` 测试族，26 章索引不改号。
+- **T-32** 软件渲染（Minimal 档）不纳入正式发布支持矩阵（仅无 GPU 兜底与测试基准）。
+- **T-33…T-40** 均为 CLOSED-BY-R0/M（见台账），各章 R2 只做关闭与引用。
