@@ -915,6 +915,16 @@
       "id": "qa",
       "probe": "r2_group_d_content",
       "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "r1_wave5_consolidation",
+      "status": "done"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_group_a_contracts",
+      "status": "dispatched"
     }
   ]
 }
