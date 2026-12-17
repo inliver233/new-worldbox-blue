@@ -624,7 +624,7 @@ export function contentHash(frames) {
  *   T0: 40 species x 34 frames (32x32), T1: 80 x 18 (16x12), T2: 180 x 7 (16x16) = 4,060 frames.
  * Frames are grouped per species; foot line is constant; palette is fixed per species.
  */
-export function generateSyntheticFrames({ t0 = 40, t1 = 80, t2 = 180, seed = 135 } = {}) {
+export function generateSyntheticFrames({ t0 = 40, t1 = 80, t2 = 180, seed = 135, maxFrames = 0 } = {}) {
   const frames = [];
   const ramps = ['slime', 'goblin', 'wolf', 'bird', 'icon_green', 'icon_stone'];
   const addSpecies = (prefix, speciesCount, framesPer, W, H) => {
@@ -686,6 +686,7 @@ export function generateSyntheticFrames({ t0 = 40, t1 = 80, t2 = 180, seed = 135
   addSpecies('t0', t0, 34, 32, 32);
   addSpecies('t1', t1, 18, 16, 12);
   addSpecies('t2', t2, 7, 16, 16);
+  if (maxFrames && frames.length > maxFrames) frames.length = maxFrames;
   const job = { id: 'bench/synthetic', kind: 'Creature', size: [32, 32], count: frames.length, seed, prompt: 'bench synthetic frames', negative: '', refs: [], palette_id: 'P01-P64', budget_usd: 999 };
   const manifest = {
     job_id: job.id,

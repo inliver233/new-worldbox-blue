@@ -602,7 +602,8 @@
       "id": "prototype",
       "probe": "prototype_ai_bench",
       "agent": "ad181a08371a0e4f0",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:40:48.001Z"
     },
     {
       "id": "impl",
@@ -668,7 +669,8 @@
       "id": "qa",
       "probe": "fix_r2_batch",
       "agent": "ab8290bd828e35045",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:40:48.003Z"
     },
     {
       "id": "impl",
@@ -697,7 +699,8 @@
     {
       "id": "qa",
       "probe": "volumes_revision_spotcheck",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:40:48.003Z"
     },
     {
       "id": "qa",

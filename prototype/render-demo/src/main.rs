@@ -8,9 +8,13 @@
 
 mod atlas;
 mod bench;
+mod ext;
+mod ext_suite;
+mod font;
 mod renderer;
 mod scene;
 mod soft;
+mod tolerance;
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -29,7 +33,11 @@ fn print_help() {
          \x20 bench     跑完整基准矩阵，输出 JSON + 控制台表格\n\
          \x20 selftest  GPU 像素级自测（整数放大、Y 排序、闪白、瓦片逐像素、确定性）并保存截图\n\
          \x20 soft      CPU 软渲染填充率基准（无 GPU 降级方案）\n\
-         \x20 window    打开 1280×720 窗口交互演示（1/2/3 切换精灵数，L 光照，Esc 退出）\n"
+         \x20 window    打开 1280×720 窗口交互演示（1/2/3 切换精灵数，L 光照，Esc 退出）\n\
+         \x20 ext       扩展验证套件（B5 48B 实例 / B8 640×360 完整档 / B9 字体 UI / B10 截图容差 / B11 光照 / B12 特效）\n\
+         \x20 ext-selftest  扩展验证自测（48B 布局/像素一致/光照/特效/UI/确定性/容差比较器）\n\
+         \x20 tolerance <a.png> <b.png> [--channel 2] [--ratio 0.005] [--mad 2] [--de 2] [--de-max 4] [--out report.json]\n\
+         \x20 adapters  列出 wgpu 可见的全部适配器（含集显/软适配器）\n"
     );
 }
 
@@ -45,6 +53,10 @@ fn main() {
         "selftest" => cmd_selftest(&flag),
         "soft" => cmd_soft(&flag),
         "window" => cmd_window(&args, &flag),
+        "ext" => cmd_ext(&flag, &has),
+        "ext-selftest" => cmd_ext_selftest(&flag),
+        "tolerance" => cmd_tolerance(&args, &flag),
+        "adapters" => cmd_adapters(),
         _ => {
             print_help();
             Ok(())
@@ -682,4 +694,100 @@ fn cmd_selftest(flag: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
 
 fn cmd_window(_args: &[String], _flag: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
     Err("窗口模式未编译（见 README：使用 `--features window` 或运行 render-demo-window；无显示环境时用 bench/selftest/soft）".into())
+}
+
+// ------------------------------ 扩展验证（B5/B8/B9/B10/B11/B12） ------------------------------
+
+fn cmd_ext(flag: &dyn Fn(&str) -> Option<String>, has: &dyn Fn(&str) -> bool) -> Result<(), String> {
+    let out_path = PathBuf::from(flag("--out").unwrap_or_else(|| "results/render-ext.json".into()));
+    let shot_dir = PathBuf::from(flag("--shot-dir").unwrap_or_else(|| "results/ext_shots".into()));
+    let tag = flag("--tag").unwrap_or_else(|| "run".into());
+    let quick = has("--quick");
+    let frames: usize = flag("--frames").and_then(|s| s.parse().ok()).unwrap_or(if quick { 60 } else { 150 });
+    let warmup: usize = flag("--warmup").and_then(|s| s.parse().ok()).unwrap_or(40);
+    let try_secondary = !has("--skip-secondary");
+    let gpu = init_gpu()?;
+    let host = host_info(&gpu);
+    let build = build_info();
+    println!("=== render-demo 扩展验证（B5/B8/B9/B10/B11/B12）===");
+    println!("host: CPU={} cores={} logical={} RAM={}GiB OS={}", host.cpu, host.cores, host.logical, host.ram_gib, host.os);
+    println!("gpu: {} | backend={} type={} | TIMESTAMP_QUERY={}", host.gpu_name, host.backend, host.adapter_type, host.timestamp_query);
+    println!("driver: {}", host.gpu_driver);
+    println!("frames={frames} warmup={warmup} tag={tag} secondary={try_secondary}");
+    println!();
+    let report = ext_suite::run_ext_suite(&gpu, host, build, frames, warmup, &shot_dir, &tag, try_secondary)?;
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+    }
+    std::fs::write(&out_path, serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    println!();
+    println!("已写出 {}", out_path.display());
+    Ok(())
+}
+
+fn cmd_ext_selftest(flag: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
+    let out_dir = PathBuf::from(flag("--out-dir").unwrap_or_else(|| "results".into()));
+    std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
+    let gpu = init_gpu()?;
+    println!("=== render-demo 扩展验证自测 === gpu={} backend={:?} ts={}", gpu.info.name, gpu.info.backend, gpu.has_timestamps);
+    let tests = ext_suite::run_ext_selftest(&gpu, &out_dir)?;
+    let passed = tests.iter().filter(|t| t.1).count();
+    let total = tests.len();
+    let mut txt = String::new();
+    txt.push_str(&format!("render-demo ext-selftest: {passed}/{total} passed | gpu={} backend={:?}\n", gpu.info.name, gpu.info.backend));
+    for (name, pass, detail) in &tests {
+        txt.push_str(&format!("[{}] {} — {}\n", if *pass { "PASS" } else { "FAIL" }, name, detail));
+    }
+    std::fs::write(out_dir.join("ext_selftest.txt"), &txt).map_err(|e| e.to_string())?;
+    let json: Vec<serde_json::Value> = tests.iter().map(|(n, p, d)| serde_json::json!({"name": n, "pass": p, "detail": d})).collect();
+    std::fs::write(out_dir.join("ext_selftest.json"), serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    println!("{passed}/{total} 通过；已写出 {}", out_dir.join("ext_selftest.txt").display());
+    if passed != total {
+        return Err(format!("扩展自测失败 {}/{}", total - passed, total));
+    }
+    Ok(())
+}
+
+fn cmd_tolerance(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
+    let pngs: Vec<&String> = args.iter().skip(1).filter(|a| a.ends_with(".png")).collect();
+    if pngs.len() < 2 {
+        return Err("用法: render-demo tolerance <a.png> <b.png> [--channel 2] [--ratio 0.005] [--mad 2] [--de 2] [--de-max 4] [--out report.json]".into());
+    }
+    let mut spec = tolerance::ToleranceSpec::default();
+    if let Some(v) = flag("--channel").and_then(|s| s.parse::<u8>().ok()) {
+        spec.channel_thr = v;
+    }
+    if let Some(v) = flag("--ratio").and_then(|s| s.parse::<f64>().ok()) {
+        spec.ratio_thr = v;
+    }
+    if let Some(v) = flag("--mad").and_then(|s| s.parse::<f64>().ok()) {
+        spec.mad_thr = v;
+    }
+    if let Some(v) = flag("--de").and_then(|s| s.parse::<f64>().ok()) {
+        spec.de_thr = v;
+    }
+    if let Some(v) = flag("--de-max").and_then(|s| s.parse::<f64>().ok()) {
+        spec.de_max_thr = v;
+    }
+    let rep = tolerance::compare_files(std::path::Path::new(pngs[0]), std::path::Path::new(pngs[1]), &spec)?;
+    let js = serde_json::to_string_pretty(&rep).map_err(|e| e.to_string())?;
+    println!("{js}");
+    if let Some(out) = flag("--out") {
+        std::fs::write(&out, &js).map_err(|e| e.to_string())?;
+    }
+    if !rep.pass {
+        return Err(format!("容差比较 FAIL: {}", rep.verdict));
+    }
+    Ok(())
+}
+
+fn cmd_adapters() -> Result<(), String> {
+    let adapters = ext::list_adapters();
+    println!("wgpu 可见适配器（{} 个）:", adapters.len());
+    for (i, a) in adapters.iter().enumerate() {
+        println!("  [{i}] {} | backend={:?} type={:?} vendor={:#x} device={:#x} driver={} ({})", a.name, a.backend, a.device_type, a.vendor, a.device, a.driver, a.driver_info);
+    }
+    Ok(())
 }

@@ -188,7 +188,13 @@
     {
       "doc": "27",
       "slug": "glossary-decisions-index",
-      "agent": "pending",
+      "agent": "a3b9502c251c983a6",
+      "status": "dispatched"
+    },
+    {
+      "doc": "00",
+      "slug": "master-outline",
+      "agent": "aca5fff9a85016eef",
       "status": "dispatched"
     }
   ]

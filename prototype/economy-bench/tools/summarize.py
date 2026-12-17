@@ -88,6 +88,10 @@ def main() -> int:
     lines.append("(shock 为确定性模拟结果，3 次运行数值一致；仅计时类字段取中位数)")
     text = "\n".join(lines) + "\n"
     (root / "results" / "summary.txt").write_text(text, encoding="utf-8")
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     sys.stdout.write(text)
     return 0
 

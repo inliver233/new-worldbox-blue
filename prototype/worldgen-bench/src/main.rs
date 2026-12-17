@@ -414,7 +414,7 @@ fn bench(args: &[String]) {
         let w = base.w as usize;
         let h = base.h as usize;
         let mut site: Option<(usize, Vec<usize>)> = None;
-        let mut probe = base.clone();
+        let mut probe;
         'outer: for i in 0..base.n() {
             if !(base.water[i] > 0
                 && base.flags[i] & worldgen_bench::hot::FLAG_FRESH != 0
