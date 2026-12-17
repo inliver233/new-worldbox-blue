@@ -68,7 +68,7 @@
 - **适用边界**：T0 适合「玩家只想看聚落兴衰、不关心物价」；冻结价适合「世界生成历史 + 玩家不直接交易」；只有当玩法包含「玩家/事件能改变供需并期待物价与迁移响应」时，动态价格才值得。
 - **裁决建议（专题侧）**：**分层，不二选一**——T0 用无价库存；T1 在每聚落市场加「供需反馈价格 + 置信度 + 期望/实际概率」，但只用简化版（商品 speed 0.02/平滑 0.0075，价格与置信度各一个标量，需求看昨日价，每 40 tick 一次）；T2 才加价差商队与 Coin；生成期可选「离线历史（veloren 式）」。明确**不照抄** alice 的 40 阶段全管线与 veloren 的「运行期不 tick」（Q10 已核验：`Economy::tick` 只在 `context.rs:211` 被调用，`world/src/lib.rs:169-171` 的 `World::tick` 为空）。若自研要「玩家行为影响市场」，必须把经济 tick 接到 40 tick 周期或事件上并重做成本预算（转引 veloren DEEP_DIVE §4.6/§7.1 同一结论）。
 
-### 冲突 2（G02/G10  economia 侧）：经济放在生成期一次算完，还是运行期逐刻/每周期 tick？
+### 冲突 2（G02/G10，经济侧）：经济放在生成期一次算完，还是运行期逐刻/每周期 tick？
 
 - **正方（运行期 tick）**：alice 每日跑整条管线，04 把省月更错峰到整月 86,400 个 tick 槽（`04-songs-of-foss:sote/game/entities/world.lua:137-148`），goblin 以 1 Hz 跑 StockManager；经济必须是「活」的，玩家才能通过军事/神力/贸易改变它。
 - **反方（生成期冻结）**：veloren 的站点经济是纯 worldgen 阶段（`world/src/sim2.rs:4` → `world/src/site/economy/context.rs:211`；`world/src/lib.rs:169-171` 空 tick），fmg 根本没有主循环；这样世界生成慢一点、运行期零开销。
@@ -124,7 +124,7 @@
 // 输入：market m, good g, 昨日 supply/demand（已冻结）
 // 常量（商品）：SPEED=0.02, SMOOTH=0.0075, MIN=1e-6, MAX=1e6
 expm1_trunc(x):            // x ∈ [-1,1]，x 超出时先 clamp
-    return (1 + (0.5 + x/6) * x) * x          // 误差 ~O(x^4)，x=±1 时约 0.1667 vs 1.718 有~3%
+    return (1 + (0.5 + x/6) * x) * x          // 误差 ~O(x^4)，x=1 时得 1.6667 vs 1.7182，误差约 3%
 change(cur, supply, demand, SPEED, SMOOTH):
     s = supply + SMOOTH * 1.05                // 避免除零/奇点
     d = demand + SMOOTH
@@ -390,7 +390,7 @@ pub struct Treasury { pub coin: i64, pub income_year: i64, pub spent_year: i64,
 11. **全局随机替换与收敛陷阱** — FMG 首行 `Math.random = Alea(seed)`（`grid-generator.ts:32`），新增任一随机调用都会改变后续全部结果；09 用 `Random::Generate(9)` 全局抽签、`Tile::ResetType` 消耗全局随机 `[推断]`；neighborly/01 用显式流是正例。规避：只用 `hash(world_seed, SystemId::Economy, settlement_id, tick, salt)` 或入档 PRNG；禁止 `rand()`/`Math.random()`。
 12. **「经济单位」与「保管单位」两套账** — 草稿 08 已定 `custody` 的 `held/reserved/free` 与 `plan_restock` 的 `trusted_inbound` 四条过滤（存活/未取消/已接受/终点）。若市场再有 `stock`/`goods.stock`，两边必须同源。规避：Market.stock 直接引用 custody 的汇总视图（或每周期回填并校验 `Σcustody.held == market.stock + transit`），否则会出现「市场有货、仓库没有」。
 13. **`alice` 式的「期望/实际概率」写反更新顺序** — 源码在写 `expected/actual` 前先算 `price_ratio`（`economy.cpp:5776-5777`），并要求先算 ratio 再写；若先写再读会自污染。规避：周期内所有「旧值/新值」成对保存，计算完再统一 swap。
-14. **把 Coinf/价格当全局标量（忽略区域）** — FMG/veloren 全站同价、alice 的贸易矩阵 O(nation²)。规避：价格挂在市场（聚落）实体上；贸易网络用邻接表 + 距离/地形/关税；价格跨市场只通过商队与「价格扩散」（04 的 `PRICE_DIFFUSION=0.3` 是便宜的局部扩散，可做 T1 可选）。
+14. **把 Coin/价格当全局标量（忽略区域）** — FMG/veloren 全站同价、alice 的贸易矩阵 O(nation²)。规避：价格挂在市场（聚落）实体上；贸易网络用邻接表 + 距离/地形/关税；价格跨市场只通过商队与「价格扩散」（04 的 `PRICE_DIFFUSION=0.3` 是便宜的局部扩散，可做 T1 可选）。
 15. **过产/短缺的整除与取整坑** — goblin `max(1, diff/multiplier)` 必然过产；市场需求除 0；porcupine `TypeQuantity/Minimum` 除零（`Game.cpp:1413-1414`，转引）→ NaN/inf 影响优先级。规避：整数除法前显式判 `denom>0`；缺口为 1 时要么产一批并记库存、要么用「按需分批」；与 `reserved` 相减后再判。
 16. **把「性能优化」当成改变语义的许可** — 09 的 `sleep()`/`timeScale` 组合、12 的传送带休眠易漏醒（REPORT 避坑）；04 的 `-- TODO: rewrite to ffi` 未做导致 Lua 表热循环；alice 的 `median_price_slow` 每次新建 vector 排序（`economy_stats.cpp:287-300`，转引）。规避：休眠/唤醒统一 `is_idle()` 谓词；热循环复用缓冲；周期采样优先分桶而非全排序。
 

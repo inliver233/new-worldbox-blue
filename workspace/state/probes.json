@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:20:23.495Z",
+  "updated_at": "2026-12-17T10:24:50.463Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -185,7 +185,7 @@
       "id": "ext-rendering",
       "probe": "ext_rendering_animation",
       "agent": "a60aa1d9851724b87",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "ext-sim",
@@ -203,7 +203,7 @@
       "id": "ext-art",
       "probe": "ext_art_tools_assets",
       "agent": "a8e7153c5980f7ab6",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "prototype",
@@ -269,6 +269,18 @@
       "id": "idea-03",
       "probe": "idea_i03_content_api",
       "agent": "a551447191b2d9c23",
+      "status": "dispatched"
+    },
+    {
+      "id": "ops",
+      "probe": "c_drive_cleanup_audit",
+      "agent": "a0135bc5e022586e6",
+      "status": "dispatched"
+    },
+    {
+      "id": "idea-01",
+      "probe": "idea_i01_debate",
+      "agent": "af712f1f0827383d0",
       "status": "dispatched"
     }
   ]

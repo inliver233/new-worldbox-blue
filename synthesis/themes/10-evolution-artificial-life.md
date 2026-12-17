@@ -180,7 +180,7 @@
 ### 冲突 7（新发现 + 术语缺口）：物种是“预设数据表的演化 DAG”还是“真实基因组/器官图”？
 
 - **正方（预设 DAG）**：02-gaia-maker `evolve_from` 权重表 + 概率跳转（`src/planet/sim.rs:198-240`），内容可写、可平衡、可画图鉴、成本低，且与“数百物种”目标合拍。
-- **正方（真实基因组）**：24-alien 的 `Genome→Gene→Node` 图 + 构造器 + 13 类变异 + 元突变，能真正涌现新形态（`24-alien:source/Engine/Impl/Kernels/Genome.cuh:312-343`、`MutationProcessor.cuh:2576-2599`）；23-thrive 的细胞器/器官放置与定向突变也能“从单细胞到多细胞”。但需要基因组清理（可达性/去环/分离基因上限）、构造器、神经网等一系列重工程，且极易失衡。
+- **正方（真实基因组）**：24-alien 的 `Genome→Gene→Node` 图 + 构造器 + 十余类变异 + 元突变，能真正涌现新形态（`24-alien:source/Engine/Impl/Kernels/Genome.cuh:312-343`、`MutationProcessor.cuh:2576-2599`）；23-thrive 的细胞器/器官放置与定向突变也能“从单细胞到多细胞”。但需要基因组清理（可达性/去环/分离基因上限）、构造器、神经网等一系列重工程，且极易失衡。
 - **裁决建议**：**预设目录为主，缩略基因组为辅**：每个物种带 `GenomeLite`（见 §算法 10.10：8–12 个连续性状 + 16 位离散器官/特性位）与“演化 DAG”；Auto-Evo 只允许在该物种的“可变异带”内改动有限基因位（速度/体型/食性宽度/耐温/攻击/伪装/繁殖阈值等），达到阈值后以“亚种/变体”身份出现（新 `VariantId`，沿用父 `SpeciesId`），只有跨食性/跨栖息地等大变化才写入新 `SpeciesId`。这既满足“真实进化”的可信外观与可玩的变异，又避免完整器官图/神经网的工程量与平衡风险。
 - **术语缺口澄清（已核验）**：`24-alien` 的 README 写 “15 cell types”（`README.md:50`），但源码枚举 `CellType_Count` 为 14（含 `CellType_Base` 与 `CellType_Void`，实际功能类型 12 种：Depot/Sensor/Generator/Attacker/Injector/Muscle/Defender/Reconnector/Detonator/Digestor/Memory/Communicator；`source/Data/CellTypeConstants.h:46-63`）。引用时以代码为准，写“12 种功能细胞类型（枚举 14 项含 Base/Void）”。
 
@@ -474,3 +474,253 @@ pub struct EvolutionJob { pub stage: JobStage, pub cursor: (u16, u16), pub steps
 | 生成期 | 气候/水文/土壤/群系 + 生态预热 | 开局一次 | 无实时预算（限时/可显示进度） | 04-songs-of-foss、26-worldengine、02-gaia-maker（150 周期预热） |
 | 渲染帧 | 差分/插值/动画 | 可变（60fps） | 只读快照 | 23-thrive、01-ashfolk、20-powder-toy |
 
+## 选型决策树 / 决策矩阵
+
+### 按场景的决策树
+
+```
+Q1 你需要“几百种可辨识生物”还是“少数爆发式涌现的生命形态”？
+├─ 几百种可辨识生物（《新世界盒》默认）
+│   ├─ 物种内容是否预定义（美术/文案/图鉴）？ 是 → 数据表 SpeciesPrototype + 表型变体（gaia-maker/ashfolk 路线）
+│   └─ 演化压力从哪来？ → 区域 NPP/承载力 + 生态位树 Auto-Evo-lite（thrive 裁剪版）
+│        ├─ 需要“看得见的新物种”吗？ 否 → 只做变体/亚种（VariantId，沿用 SpeciesId）
+│        └─ 是 → 设 SpeciesId 上限 + 灭绝回收 + 命名/图鉴事件（命名用 25 的语义命名或模板）
+└─ 少数涌现式生命（实验室/沙盒模式）
+    ├─ 目标平台有 Vulkan/CUDA 且能容忍不可复现？ 是 → ALIEN 式 GPU 对象/细胞 + 神经控制器（独立模式，不写主存档）
+    └─ 否 → 21-sandspiel/22-sands-of-rust 式 CPU CA（B 类元胞）+ 可选 GPU 流体视觉层
+Q2 玩家是否会大范围改地形/气候（神力）？
+├─ 是 → 局部重算 + 区域版本号失效 + 0.7s 静默去抖（ashfolk 水文），不要全图重跑
+└─ 否 → 生成期一次求解 + 运行期采样（songs-of-foss/worldengine）
+Q3 是否需要回放/多人/确定性测试？
+├─ 是 → 所有随机 hash(seed, purpose, …)；Auto-Evo 固定归约序；禁用 thread_rng/atomicAdd 随机；RNG 状态/派生种子入档
+└─ 否 → 可放宽，但仍建议从 P0 做（返工成本高）
+Q4 地图规模？
+├─ ≤ 64×64（原型）→ 单线程慢层每 tick 全量也可；Auto-Evo 直接同步跑
+├─ 512²~1024²（目标）→ 区域分片（32×32/64×64）+ 活跃集 + 后台 Job + 代际批处理
+└─ ≥ 2048² 或 Web → Worker/多线程只读副本 + 粗格场 + 视口 LOD；GPU 仅视觉层
+```
+
+### 按维度决策矩阵（✓=首选 / ⚠️=可用但有明显代价 / ✗=不推荐）
+
+| 维度 | 预设目录 + 表型变体 | 表格式演化 DAG（gaia） | Miche 适应度 Auto-Evo（thrive 裁剪） | 无适应度 GPU 演化（alien） | LV 连续扩散 |
+|---|---|---|---|---|---|
+| 数百物种内容规模 | ✓ | ✓ | ⚠️（需物种原型+压力） | ✗（内容不可控） | ✗ |
+| 玩家可解释“为什么赢/输” | ⚠️（仅规则） | ✓（父子路径可读） | ✓（叶/压力/能量分项） | ✗（黑箱） | ⚠️（可画相图但参数不直观） |
+| 瞬时性能开销 | ✓ | ✓ | ⚠️（代际批处理即可） | ⚠️（GPU 专属） | ✓ |
+| 确定性/可回放 | ✓ | ✓（需种子化） | ✓（需修 Thrive 的非确定点） | ✗（原子 RNG/调度） | ✓（固定小步） |
+| 平衡/调参可控性 | ✓ | ✓ | ⚠️（压力权重多） | ✗ | ⚠️（易振荡） |
+| 涌现新形态 | ✗ | ⚠️（限预设路径） | ✓（定向突变） | ✓✓（最强） | ✗ |
+| 工程/美术成本 | 低 | 低-中 | 中-高 | 极高 | 低 |
+| 与“点开查一生”叙事兼容 | ✓（个体层另建） | ✓ | ⚠️（聚合层需补精英个体与事件史） | ✗ | ✗ |
+| 核心相关项目 | 02-gaia-maker、01-ashfolk、04-songs-of-foss | 02-gaia-maker | 23-thrive | 24-alien、22-sands-of-rust | 37-procgen-links（外部） |
+
+## 避坑清单
+
+1. **把 Auto-Evo 当确定性系统** — 现象：同存档、同种子两次进入编辑器，物种人口/新种不同，回归测试与回放不可用。证据：`23-thrive:src/auto-evo/AutoEvoRun.cs:53-60`（默认随机 `runSeed`，注释自认不确定）、`src/auto-evo/steps/CalculatePopulation.cs:67-69`（未设种子）、`AutoEvoRun.cs:673` 的并发完成顺序。规避：自研所有随机点 `hash(seed, purpose, generation, region, species, sub)`；结果按 `(variantId)` 排序归约；Auto-Evo 每次生成 `stateHash` 写入存档与日志，并在 CI 做“金种子—金结果”测试。
+2. **用全局/原子随机驱动演化** — 现象：ALIEN 文档承认两次运行不同（`24-alien:resources/docs/evolution.md:50`、`source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:130`）；sandspiel `Cell::new` 用 `js_sys::Math::random()`（`21-sandspiel:crate/src/lib.rs:41-48`）；songs-of-foss 运行期混用 `love.math.random`。规避：禁用 `thread_rng`/`rand()`/`Math.random`；GPU 用位置/ID/tick 哈希。
+3. **无约束开放式演化导致爆种/失衡** — 现象：ALIEN 的变异可任意改基因组图与元突变，无适应度约束，适合沙盒不适合需平衡的上帝模拟；文档建议调 `Food chain color matrix`/最大寿命等外部参数，且“新谱系编号每次不同”。规避：限制变异带（只允许 `variant_bands` 内的基因位）、设置物种上限/区域承载、用能量账本与灭绝阈值兜底。
+4. **每个变异体都新建物种导致物种爆炸** — 现象：图鉴/存档/缓存/UI 被大量近似种淹没。证据：23-thrive 用 `AddMutationResultForSpecies` 就地继承父种身份、只在跨阶段/占新叶时 `AddNewSpecies`（DEEP_DIVE 对 `RegisterNewSpecies.cs:31-137` 的转写）；24-alien 用谱系阈值 0.25 切 `lineageId`（`MutationProcessor.cuh:2576-2599`）。规避：默认 `VariantId` 变体；新 `SpeciesId` 仅在“食性/栖息地/体型跨档”时产生，且每区域/全局设上限。
+5. **量纲/单位/浮点事故** — 现象：05-stella-dei 温室项因 10⁹ kg 换算缺失只有约 2 W/m²（DEEP_DIVE 摘要）、热导率与热容尺度差 10⁶ 使传热近乎无效、沸腾通量少除 10⁹；26-worldengine 的冰盖 `np.interp` 拿绝对温度与温差比较（`DEEP_DIVE_climate_hydrology_biomes.md` §4.2）；02-gaia-maker `ConstantDist` 区间写成 `mean-d..=mean-d`（`src/planet/misc.rs:118-121`）。规避：所有场统一 SI 单位并在字段名带单位；每个公式配“地球参考值/数量级断言”单测；钳制 `[0, cap]`。
+6. **并行/后台线程读-改-写共享数组** — 现象：05-stella-dei `newTemp[neighbourIndex] += temperatureGain` 等在多线程分块下写-写竞争、非确定（`05-stella-dei:src/simulation/planet.zig:786-796`）；12-mindustry `ControlPathfinder.fields` 主线程读、寻路线程写被静默忽略。规避：owner-computes 或每块私有累加器后归约（读旧写新 + 双缓冲 + swap）；后台结果发布只读快照；结果提交串行。
+7. **把 GPU 条件分支/主机回读放进热路径** — 现象：24-alien 每 tick ≥3 次同步、GC 因 `cudaDeviceSynchronize`+D2H 无法入 CUDA Graph（DEEP_DIVE §4.3、`SimulationKernelsService.cu:231`）、128MiB+4MiB 随机表固定占显存。规避：主机回读按低频批量（每 10/60 tick）；条件分支用设备端队列/旗标；GPU 只做视觉物理层或独立模式。
+8. **CPU 参考实现与 GPU 内核漂移** — 现象：22-sands-of-rust CPU 两相位 vs GPU 四相位（`src/field.rs:40-61` vs `shaders/compute.frag:72-122`），DEEP_DIVE 已证实；浮点相等匹配 `pattern == nh` 依赖精度/过滤且 WebGL1 规则数约 255 上限。规避：规则/相位/常量单一真源（RON 表 → 构建期生成 CPU 表 + GLSL 常量/纹理）；CPU/GPU 共用同一组金用例并 CI 对拍。
+9. **随机/存档状态不全** — 现象：02-gaia-maker `Sim.rng` 不存档、并行闭包每格建 RNG（`src/planet/sim.rs:97`）；04-songs-of-foss 存档不含 RNG 状态与版本号；21-sandspiel 撤销/存档不保存 `winds/burns/rng/generation`。规避：RNG 派生种子与“发生器版本/派生表”入档；存档带版本号 + 迁移；Auto-Evo 的 generation/种子/生态区缓存在读档后可重建或存快照。
+10. **用数组下标/运行时序号当物种/实体 ID** — 现象：06-rim-rs `DefId` 序列化为表下标（`sim/save.rs:8-10`）；09-goblin-camp 预设数组下标；hash 迭代顺序/并发完成顺序影响结果。规避：稳定字符串/单调 ID + 名字重映射；物种用 `SpeciesId` 字符串或 `(namespace, index)` 内容表。
+11. **只存聚合存量、不存个体与事件史** — 现象：02-gaia-maker/03-worlds 只有存量/人口统计，玩家无法“点开某只生物查它一生”；而《新世界盒》核心卖点正是个体可追溯。规避：聚合层 + 精英/被关注个体的轻量记录 + append-only 事件史（学 27-neighborly 的 `LifeEvent`/`GlobalEventHistory`、28 的观察者视角、36 的 `history_event` 结构），个体死亡/迁徙/变异写事件并保留 `parent_event_id`。
+12. **数据表静默忽略/文档与代码不一致** — 现象：02-gaia-maker RON 冗余项被 serde 静默忽略；26-worldengine README 称有雨影但源码未实现；24-alien README “15 cell types” vs 枚举 14；04-songs-of-foss SUMMARY 说“第一匹配胜出”实为最后匹配覆盖（`recalculate-biomes.lua:18-109`）。规避：加载期强校验（未知字段报错/未读字段报告）+ 文档从代码生成或标注版本；引用前回源码（本专题全部锚点已核验）。
+13. **物种/基因/事件只增不回收** — 现象：27-neighborly 离场/死亡只 `deactivate` 不销毁，长跑内存与关系图线性增长；24-alien 灭绝谱系删历史/并账（`StatisticsService.cpp:49-68` 见 SUMMARY）。规避：灭绝物种/变体在 N 代后归档（保留 ID 墓碑 + 摘要），释放槽位；事件表按时间分区冷存。
+14. **在每格/每物种上先上 ECS/Actor/行为树** — 现象：02-gaia-maker 被否方案 `per-tile-ecs-entities-and-individual-ai`；19-citybound 每车道 Actor 被否；10-project-porcupine/11 每瓦片 GameObject 性能崩。规避：环境/生态是 SoA 场与数据表；实体只给“在场 + 精英”；ECS 仅用于玩家可见实体（若采用）。
+15. **把突变/行为参数当“纯装饰”或反之全量开放** — 现象：参数全开放（ALIEN）难平衡；只做贴图换皮则“演化”名存实亡。规避：开放 8–12 个有玩法回路的连续性状（速度/体型/攻击/防御/繁殖阈值/耐温/食性宽度/警觉/群居/寿命），每项有上下限与代价（能量/成本），并在 UI 中显示“这只生物为什么不同”。
+16. **忽视物种上限与食物网闭环** — 现象：ALIEN 普查/统计每 10 tick 才更新且灭绝即删，若 UI 每帧读会错；Thrive 用 `isOccupantSomewhere` 剪枝但依赖“每个物种都在某叶”。规避：Auto-Evo 每轮记录 `alive/extinct/new/migrated` 摘要与原因；物种目录留“灭绝墓碑”；食物网以能量层级 + 食性掩码闭环（植物→食草→食肉/分解者），能量缺口显式写日志。
+
+## 对自研 WorldBox-like 的行动项（Must / Should / Nice）
+
+> 假设沿用 `SHARED_CONTEXT.md` 锁定栈：Rust 模拟内核（引擎无关、可无头）+ Bevy 视图 + 数据驱动内容。工作量以单人/小团队相对估值（S=≤3 天、M=1–2 周、L=3–6 周）；风险指重访/返工概率。
+
+### Must（P0，不做会返工）
+
+| # | 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
+|---|---|---|---|---|
+| M1 | 定义五类核心数据与 ID 规范 | `SpeciesPrototype`（数据表）/`SpeciesVariant`/`RegionEcology`/`NicheNode`/`ExternalEffect`（见 §10.10）；物种/变体/谱系用稳定字符串或单调 u32；存档只存变体实例与引用 | `23-thrive:src/auto-evo/AutoEvoRun.cs:336-379`；`24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:104`；`02-gaia-maker:src/planet/sim.rs:198-240` | S；低 |
+| M2 | 实现“生态底图 + 承载力慢层” | 生成期：粗格气候（风带/雨影/温度/降水）+ 4 类植被功能型 + 群系有序表（显式 break、写测试）+ 每区域 NPP/承载力；运行期：月度弛豫 `v += (ideal-v)*0.005` 或每 tick 限定行数/预算，群系迟滞相变（阈值+优先级+平均转移时间） | `04-songs-of-foss:sote/game/entities/world.lua:412-415`；`sote/game/economy/diet-breadth-model.lua:79-113`；`02-gaia-maker:src/planet/biome.rs:194-265`；`01-ashfolk:src/simulation/nature/succession.ts:72,185-193` | M；中（量纲与表调参） |
+| M3 | 实现 Auto-Evo-lite 批处理 Job | 每区域 5–8 个压力（代谢稳定、耐受、能量消耗、资源叶×2–3、捕食/天敌 1–2）+ 相对分插入 + 叶能量→人口（`pop = energy / (静止消耗 + 运动消耗×活动度)`）+ 灭绝阈值 5；后台 `Job` 5–20ms/步、可取消、进度条；每年/进入纪元触发 | `23-thrive:src/auto-evo/Miche.cs:213-309`；`src/auto-evo/selection_pressure/SelectionPressure.cs:50-73`；`src/auto-evo/simulation/MichePopulation.cs:399-447`；`src/auto-evo/AutoEvoRun.cs:72-89` | L；中高（平衡/调参） |
+| M4 | 实现“外部效果双账本” | 局内击杀/繁殖/神力改种群只写 `ExternalEffect{coeff=1, constant=±N, reason}` 入队；下次 Auto-Evo 前按 `(species,patch)` 合并；应用后 `DiscardGameplayPopulations` 重建表现层；玩家物种设保护系数（对应 Thrive `PlayerAutoEvoStrength`） | `23-thrive:src/auto-evo/AutoEvoRun.cs:336-379`；`src/auto-evo/AutoEvoRun.cs:772-809`（DEEP_DIVE 转写） | M；低 |
+| M5 | 物种形成与变异预算 | `VariantId` 默认沿用父 `SpeciesId`；仅食性/栖息地/体型跨档才新建 `SpeciesId`；每区域每代候选 ≤20、递归 ≤3；`GenomeLite` 8–12 连续性状 + 16 位离散特性；可先做 gaia 式 `evolve_from` 加权 DAG（概率 0.01×滑块）作为最小版 | `23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:30,82-117`；`24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599`；`02-gaia-maker:src/planet/animal.rs:120-158` | M；中（物种爆炸风险） |
+| M6 | 确定性 RNG 规范与测试 | 定义 `RngPurpose` 枚举 + `hash(worldSeed, purpose, generation, regionId, speciesId, sub)`（xxHash64 或 FNV-1a）；禁止 `thread_rng`/`rand()`/`Math.random`；Auto-Evo 并行只读、结果按 ID 排序归约；CI 金种子回归 + 存档读档后 100 代状态哈希一致 | `23-thrive:src/general/utils/WorldSeed.cs:33,46`；`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:961-980`；`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`（反例） | S–M；低（但必须早做） |
+| M7 | 频率表与 LOD 框架 | 按 §10.10 表实现“逻辑刻/慢层 A/B/代际/生成期/渲染”六档；实体 AI 按关注度分频（视野内 1–5 tick、视野外 15 tick 或 10 tick 错峰）；慢系统用预算+游标 | `06-rim-rs:crates/rimworld_sim/src/camera.rs:84-90`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,129`；`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620` | M；低 |
+| M8 | 可解释与可观测最小闭环 | 每区域保存最近一代的生态位树（节点分/叶能量/占用者/灭绝原因），提供调试面板/日志：新种、灭绝、入侵、承载力变化；写编年史事件（“XX 区域出现了 XX 变体”） | `23-thrive:src/auto-evo/Miche.cs:213-309`（叶/压力即解释）；`27-neighborly:src/neighborly/life_event.py:223-270`；`33-zhulu-rebuild:Scripts/Presentation/ViewModels/KingdomStateVm.cs:46-177`（解释文本范式） | S–M；低 |
+
+### Should（P1，显著提升体验与可信度）
+
+| # | 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
+|---|---|---|---|---|
+| S1 | 精英/被关注个体层 | 聚合层外维护“精英个体”（首领/神赐/被点选）对象：出生地、父母变体、基因、经历事件；玩家可点开查一生；死亡写回聚合层并留事件史 | `16-veloren:rtsim/src/data/actor.rs:38-52`（Loaded/Simulated）；`27-neighborly:src/neighborly/systems.py:782-835` | M–L；中（范围控制） |
+| S2 | 表型参数变异可见化 | 对已有个体生成“变体外观/参数”（体型、速度、颜色、食性宽度）；每个性状配代价（能量/繁殖/寿命）；UI 显示“差异项 + 原因” | `24-alien:source/Engine/Impl/Kernels/NeuronProcessor.cuh:143-175`（只取“小基因组”思想）；`02-gaia-maker:src/planet/animal.rs:120-158` | M；中 |
+| S3 | 生成期生态预热 | 开档后先跑 N 代 Auto-Evo（无玩家干预）或 N 周期环境预热，使承载力/物种分布自洽；预热用同一确定性种子并记录 generation=0 基线 | `02-gaia-maker:src/planet/new.rs:81-117`（150 周期，SUMMARY）；`17-project-alice:src/economy/economy.cpp:1051-1070`（presimulate 730 天） | S；低 |
+| S4 | 可选 GPU 视觉物理层 | 只在世界渲染侧做沙/水/烟/热辉的 GPU 元胞（BCA/四相位或 WebGPU/WGSL compute）；CPU 为权威；规则/相位单一真源生成；GPU RNG 用 `hash(seed,tick,cellIdx)`；空块剪枝 | `22-sands-of-rust:shaders/compute.frag:46-122`；`22-sands-of-rust:src/rules.rs:14-62`；`21-sandspiel:crate/src/lib.rs:180-232` | L；中（平台/精度） |
+| S5 | 食物网/层级配额 | 用食性掩码 + 能量层级（植物→食草→食肉→分解者）分食性配额；专性捕食/寄生可挂“配对压力”；避免逐对 LV；每区域平衡日志 | `23-thrive:src/auto-evo/steps/GenerateMiche.cs:43-73`（捕食叶）；`04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-113` | M；中 |
+| S6 | 生态区调试视图与无头基准 | 地图模式显示承载力/植被/物种丰富度；`--headless --years N --dump` 导出每区域物种/承载力 CSV；基准：N 物种×M 区域×每代耗时 | `17-project-alice:src/headless_run.hpp:62-116`（SUMMARY）；`23-thrive:test/auto_evo.tests/`（16 文件，53 附录 E）；`12-mindustry:core/src/mindustry/ai/Pathfinder.java:78-95`（发布式后台） | M；低 |
+| S7 | 存档/版本/内容哈希 | 物种表带 `contentVersion`/哈希；存档分区（物种变体/区域生态/谱系/事件/生态位树缓存）；版本迁移链；读档后派生重建（生态位树可按需重算） | `23-thrive:src/saving/serializers/EntityWorldSerializers.cs:27-120`（SUMMARY）；`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:40-124`（反面） | M；低 |
+
+### Nice（P2/实验）
+
+| # | 动作 | 技术方案 | 参考项目与锚点 | 预估工作量/风险 |
+|---|---|---|---|---|
+| N1 | “神赐物种”小神经控制器 | 固定 8 输入×8 输出的 int8 小网络，权重作为可遗传基因；仅对单个被神赐物种/精英使用，每 6 tick 推一次；可关闭 | `24-alien:source/Engine/Impl/Kernels/NeuronProcessor.cuh:143-175`、`source/Data/EngineConstants.h:7-29` | M；高（平衡/不可解释） |
+| N2 | 深度时间沙盒模式 | 离屏 GPU 对象/细胞或 CPU BCA 的“百万 tick 演化”观赏模式，独立存档槽，不回写主世界 | `24-alien:source/Engine/Impl/SimulationKernelsService.cuh:14-24`；`22-sands-of-rust:shaders/compute.frag:46-122` | L；中 |
+| N3 | 外部设计工具/Mod 物种编辑 | 读取/写回 `SpeciesPrototype` 的校验器 + 预览（生成一张生态位图/预测 N 代），供 Mod 作者与未来 AI 工具使用 | `24-alien:source/McpTools/Impl/McpToolExecutor.cpp:79-102`（SUMMARY）；`32-worldbox-mcp:docs/game-api-notes.md:15-183` | M–L；低（可延后） |
+
+## 证据锚点汇总
+
+> 下列锚点均在本专题写作时回读 `repos/<id>/` 对应位置核验存在且内容相符（共 92 条，按项目分组）；标注“转引”的为引用各项目 REPORT/DEEP_DIVE 已核验锚点、本专题未逐行复读的部分。
+
+### 23-thrive（22 条）
+
+1. `23-thrive:src/auto-evo/AutoEvoRun.cs:53-60` — 默认构造器 `new XoShiRo256starstar().Next64()` 选 `runSeed`；注释“explicit seed … does not make the entire Auto-Evo result deterministic”
+2. `23-thrive:src/auto-evo/AutoEvoRun.cs:72-89` — `RunStage { GatheringInfo, Stepping, Ended }`
+3. `23-thrive:src/auto-evo/AutoEvoRun.cs:336-379` — `CalculateAndApplyFinalExternalEffectSizes`：ExternalEffect 合并为整数常量增量
+4. `23-thrive:src/auto-evo/AutoEvoRun.cs:668-702` — `FullSpeed`：`maxTasksAtOnce = 1000`，并行步骤交 `TaskExecutor.RunTasks`
+5. `23-thrive:src/auto-evo/Miche.cs:213-230` — `InsertSpecies`：只读树守卫、非细胞物种异常、`myScore <= 0` 剪枝、空叶占位
+6. `23-thrive:src/auto-evo/Miche.cs:274-309` — 叶占用者比较（`newScores[occupant] > 0` 替换）与递归子节点
+7. `23-thrive:src/auto-evo/selection_pressure/SelectionPressure.cs:50-73` — `WeightedComparedScores(new, old)` 相对分公式
+8. `23-thrive:src/auto-evo/steps/GenerateMiche.cs:43-73` — `GenerateMicheTree` 固定骨架（磷酸/氨/葡萄糖/铁/硫/辐射/光照/温度/捕食分支）
+9. `23-thrive:src/auto-evo/AutoEvoGlobalCache.cs:48-109` — 压力权重 10/1/0.4/3/0.03/1.5/2.0/8.0 与实例化
+10. `23-thrive:src/auto-evo/simulation/MichePopulation.cs:340-374` — 叶路径得分 `raw/occ*weight`、`StrictNicheCompetition` 平方
+11. `23-thrive:src/auto-evo/simulation/MichePopulation.cs:399-447` — `WritePatchPopulationResults`：`pop=(long)(energy/individualCost)`、非占位清零、<5 灭绝
+12. `23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:30` — `TotalMutationsToTry = 20`
+13. `23-thrive:src/auto-evo/steps/ModifyExistingSpecies.cs:82-117` — 构造器、`Step { Mutations, MutationFilter, MutationTest, FinalApply }`、`TotalSteps => 4 + SpeciesInPatch.Count`
+14. `23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69` — TODO 传种子；`new XoShiRo256starstar()`
+15. `23-thrive:simulation_parameters/Constants.cs:1331` — `BASE_MUTATION_POINTS = 100`
+16. `23-thrive:simulation_parameters/Constants.cs:1576,1580` — 最小可存活人口 5、最小迁移人口 50
+17. `23-thrive:simulation_parameters/Constants.cs:1603-1604` — 云 2400、块 90000000
+18. `23-thrive:simulation_parameters/Constants.cs:1637,1659,1661` — 多细胞跳过阈值 25、阈值压力满分 1、递归上限 3
+19. `23-thrive:src/general/utils/WorldSeed.cs:33,46` — `Derive(long seed, Domain)` / `Derive(long seed, Domain, long ownerId)`（xxHash64）
+20. `23-thrive:src/general/base_stage/WorldSimulation.cs:183-200` — `accumulatedLogicTime += delta * WorldTimeScale` 固定逻辑步
+21. `23-thrive:src/auto-evo/Miche.cs:370` — `GetHashCode` 含可变 `Occupant` 的 TODO（转引 DEEP_DIVE 转写）
+22. `23-thrive:src/auto-evo/RunResults.cs:458-510` — `ApplyResults` 顺序（新建种/就地突变/基础人口/迁移/分裂/`DiscardGameplayPopulations`）（转引 SUBAGENT 报告）
+
+### 24-alien（16 条）
+
+23. `24-alien:source/Data/EngineConstants.h:7-29` — `NEURAL_NET_INPUTS=16`、`OUTPUTS=12`、`TIMESTEPS_PER_CELL_FUNCTION=6`、`CELL_UPDATE_INTERVAL=100`、`MAX_LAYERS=20`、`MAX_SOURCES=40`
+24. `24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:104` — `createEntityId()` / `createLineageId()` 设备原子计数器
+25. `24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:130` — `getRandomNumber()` = `_array[atomicAdd(_currentRandomNumberIndex, 1u) & _indexMask]`
+26. `24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:114-128` — 主机随机表由 `rand()` 生成
+27. `24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599` — `updateAccumulatedMutationsAndLineageId`：超过 `newLineageThreshold` 换新 `lineageId`
+28. `24-alien:source/Data/SimulationParameters.h:133` — `newLineageThreshold = {0.25f}`
+29. `24-alien:source/Data/SimulationParameters.h:121-123` — `minCellEnergy=50`、`normalCellEnergy=100`、`cellDeathProbability=0.001`
+30. `24-alien:source/Engine/Impl/SimulationKernelsService.cuh:14-24` — `CudaGraphConfig{timestepMod3, executeCellFunction, hasLayers, rigidityEnabled, numBlocks}`
+31. `24-alien:source/Engine/Impl/Kernels/Genome.cuh:312-343` — `Node`/`Gene` 结构（`NeuralNetGenome`、`ConstructorGenome`、`transitiveNumCells`）
+32. `24-alien:source/Engine/Impl/Kernels/NeuronProcessor.cuh:143-175` — `processCell`：16 输入（8 邻接信号+4 记忆+4 遥测）组装
+33. `24-alien:source/Engine/Impl/Kernels/AttackerProcessor.cuh:105-108` — `attackerFoodChainColorMatrix` 颜色食物链矩阵
+34. `24-alien:source/Engine/Impl/Kernels/Entities.cuh:567-568` — `usableEnergy` / `rawEnergy`（另见 `:614-616` 合计含 `reservedEnergy`）
+35. `24-alien:README.md:50` — “15 cell types” 自述（与枚举 14 项不一致）
+36. `24-alien:source/Data/CellTypeConstants.h:46-63` — `enum CellType_`：Base/Depot/Sensor/Generator/Attacker/Injector/Muscle/Defender/Reconnector/Detonator/Digestor/Memory/Communicator/Void/`CellType_Count`
+37. `24-alien:source/Engine/Impl/Kernels/ConstructorProcessor.cuh:99-123` — `processSpawnedSeeds` 当前用 `continue`（DEEP_DIVE §8 所称 return/continue 缺陷在本快照未复现）
+38. `24-alien:resources/docs/evolution.md:50` — “Mutations happen by chance, so two runs of the same world can develop differently”
+
+### 05-stella-dei（7 条）
+
+39. `05-stella-dei:src/utils.zig:66-110` — icosphere `subdivide`（边中点归一化、查重表、四分裂）
+40. `05-stella-dei:src/simulation/planet.zig:702-712` — `computeHeatCapacity`：`groundCp=700`、`waterCp=4184/2093`
+41. `05-stella-dei:src/simulation/planet.zig:786-796` — `newTemp[neighbourIndex] += temperatureGain`（并发写-写竞争源）
+42. `05-stella-dei:src/simulation/planet.zig:820-822` — 温室 `min(radiantEmittance*0.9, (h2o*4+co2*40)*ln(E)*64000)`
+43. `05-stella-dei:src/simulation/planet.zig:1072` — `if (RH > 0.95 and T < 373.15)` 降水阈值
+44. `05-stella-dei:src/simulation/planet.zig:1402-1452` — `simulateVegetation`：维恩峰值波长着色、CO₂→O₂ 交换、植被扩散
+45. `05-stella-dei:src/simulation/planet.zig:1454-1528` — `simulate`：温度分块 Job（按 `parallelness` 切片）与双缓冲
+
+### 01-ashfolk（4 条）
+
+46. `01-ashfolk:src/simulation/nature/succession.ts:25-34` — `TREE_SCORCH=0.25`、`LONGEST_RECOVERY_DAYS=72`、`CLIMAX_SALT=61.7` 等常量
+47. `01-ashfolk:src/simulation/nature/succession.ts:72` — `export function climaxOf(world, cell)`（按格哈希算顶极）
+48. `01-ashfolk:src/simulation/nature/succession.ts:185-193` — `age > LONGEST_RECOVERY_DAYS` 直接恢复完成 + 读取 `climax`
+49. `01-ashfolk:docs/plan.md:685-694` — “No ECS / No event bus / No per-version save migrations / No GPU compute for reactions / Catalogs stay catalogs”
+
+### 04-songs-of-foss（9 条）
+
+50. `04-songs-of-foss:sote/game/entities/world.lua:137-148` — `set_settled_province` 按经度映射到 86,400 槽
+51. `04-songs-of-foss:sote/game/entities/world.lua:412-415` — `tile.conifer = tile.conifer*(1-G) + ideal*G`（G=0.005 月度弛豫）
+52. `04-songs-of-foss:sote/game/entities/world.lua:772-773` — `ticks_per_hour=120`、`ticks_per_month=30*24*120`
+53. `04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472` — `biomes_load_order` 有序表
+54. `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109` — 遍历有序表、命中后不回退（最后匹配覆盖）
+55. `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:65-113` — `foraging_efficiency`、`total_production`（`Te`、`temperature_weighting`、`primary/wood/marine`）
+56. `04-songs-of-foss:sote/game/ecology/carrying-capacity.lua:14-24` — `car.calculate()` 写 `province.foragers_limit`
+57. `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-80` — `process_tile_waterflow` 单格水量平衡入口
+58. `04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-60` — 植被生成（四类功能型、`soil_depth_tuner` 等）
+
+### 02-gaia-maker（7 条）
+
+59. `02-gaia-maker:src/planet/animal.rs:44-120` — `process_each_animal`：Logistic 生长、灭绝阈值、5×5 拥挤核分裂、`evo_exp`
+60. `02-gaia-maker:src/planet/animal.rs:120-158` — 演化/文明化：`evolve_prob = base_evolution_prob*(animal_evolution/100)`、`evolve_to`、`EventAnimalBorn`
+61. `02-gaia-maker:src/planet/animal.rs:212-260` — `calc_cap_by_atmo_temp` / `calc_cap`（生物量、温度/氧气梯形适宜度、settlement 影响）
+62. `02-gaia-maker:src/planet/sim.rs:198-240` — `AnimalEvolutionTable::new`（由 `evolve_from` 反向建 `WeightedIndex`）与 `evolve_to`
+63. `02-gaia-maker:src/planet/biome.rs:194-265` — `process_biome_transition`：阈值+优先级+`mean_transition_time`/`before_start` 概率
+64. `02-gaia-maker:assets/planet.params.ron:200-217` — 动物参数：灭绝阈值 0.04、增长 0.01、`needed_evo_exp_to_evolve=100`、`base_evolution_prob=0.01`
+65. `02-gaia-maker:assets/animals/allosaurus.animal.ron:9` — `evolve_from: [("lizard", 1.0)]`
+
+### 21-sandspiel（4 条）
+
+66. `21-sandspiel:crate/src/lib.rs:28-36` — `Cell { species: Species, ra: u8, rb: u8, clock: u8 }`
+67. `21-sandspiel:crate/src/lib.rs:41-48` — `Cell::new` 使用 `js_sys::Math::random()`（反例）
+68. `21-sandspiel:crate/src/lib.rs:180-232` — `tick()`：风送 pass + 奇偶交替扫描 pass + `generation += 1`
+69. `21-sandspiel:crate/src/species.rs:39-67` — `Species::update` match 分派到 17 个 `update_*`
+
+### 22-sands-of-rust（2 条）
+
+70. `22-sands-of-rust:src/rules.rs:14-62` — `with_symmetry`（9 条规则自动补镜像成 18 条）与 `[next_po2, 2]` 纹理布局
+71. `22-sands-of-rust:shaders/compute.frag:46-122` — `gridIndex` / `timedGridIndex` 四相位步进网格
+
+### 16-veloren（3 条）
+
+72. `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,129` — `SIMULATED_TICK_SKIP = 10`、`(actor.seed + tick) % 10` 错峰
+73. `16-veloren:rtsim/src/data/actor.rs:38-52` — `SimulationMode { Simulated(默认), Loaded }`
+74. `16-veloren:rtsim/src/rule/architect.rs:20-40` — `ARCHITECT_TICK_SKIP = 32`
+
+### 26-worldengine / 03-worlds / 27-neighborly / 20-powder-toy / 12-mindustry / 06-rim-rs / 14-space-station-14 及外部资料（18 条）
+
+75. `26-worldengine:worldengine/generation.py:208-235` — 100 个子种子表与 9 阶段顺序
+76. `26-worldengine:worldengine/simulations/biome.py:10-60` — Holdridge 嵌套分类（7 温度带 × 8 湿度级）
+77. `26-worldengine:worldengine/biome.py:13-40` — `_BiomeMetaclass` 注册表
+78. `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:390-451` — `EstimatePopulationCapacity`（觅食/农耕/渔业 × 存活率 × 可达性）
+79. `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:961-980` — `GetLocalRandomInt`：Seed+经纬度+日期+offset 的置换表随机
+80. `03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2265-2300` — `CalculateNextUpdateDate` 的自适应更新跨度因子
+81. `27-neighborly:src/neighborly/systems.py:782-835` — `LifeEventSystem`：阈值 0.5、加权抽签
+82. `27-neighborly:src/neighborly/life_event.py:223-270` — `LifeEvent` 字段（`base_probability=0.5`、`_timestamp/_roles/_data`）
+83. `20-powder-toy:src/common/tpt-rand.cpp:10-24` — `RNG::next()`（s[0]/s[1] 可入快照）
+84. `20-powder-toy:src/SimulationConfig.h:10-23` — `CELL=4`、`CELLS=(153,96)`、`RES=CELLS*CELL`
+85. `20-powder-toy:src/simulation/SnapshotDelta.cpp:5-40` — `Snapshot`/`SnapshotDelta`/`HunkVector` 差分设计注释
+86. `12-mindustry:core/src/mindustry/game/Universe.java:151-200` — `runTurn()` 扇区进出口/入侵/回合结算
+87. `12-mindustry:core/src/mindustry/ai/Pathfinder.java:78-95` — 流场代价函数（`impassable`/`health*3`/`nearSolid` 等）
+88. `06-rim-rs:crates/rimworld_sim/src/camera.rs:84-90` — `update_rate`：视野内 `ZoomRange+1`、视野外 `OFFSCREEN_UPDATE_RATE`
+89. `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620` — `UpdateProcessing` 跨帧状态机入口
+90. `37-procgen-links:reports/37-procgen-links/external/_extracted/50.md:140-152` — davidar Lotka–Volterra 扩散公式（植被/食草/食肉）
+91. `w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:62-78` — 地转风近似 + 季节气候带（12 采样/年，见 REPORT）
+92. `23-thrive:simulation_parameters/Constants.cs:1690` — `AUTO_EVO_SINGLE_STEP_WARNING_TIME = 0.4f`（Auto-Evo 单步耗时告警阈值，DEEP_DIVE §1.2 所述 0.4s 告警的常量来源）
+
+> 另：`synthesis/themes/10-evolution-artificial-life.appendix.md` 收录 30 条补充锚点（含 13/17/05/04/24 的深挖转写与参数推导），见“详实附录索引”。
+
+## 覆盖缺口与置信度
+
+- **未运行任何项目**：所有性能数字（Thrive 5–20ms/步、60 FPS、2500 实体；ALIEN 500 TPS、39K–261K 对象；Thrive 测试数）均为代码注释/文档自述，本专题未构建、未运行；平衡结论为 [综合推断]。
+- **23-thrive**：`DEEP_DIVE_autoevo_ecology.md` 仅含 §0–§3（625 行；其文首提到的 part2 §7–§12 在 `reports/23-thrive/` 下未找到独立文件，已在读取中确认目录仅有该文件）；`RunResults.cs`、`SimulationCache.cs`、18 个压力公式中部分系数来自 DEEP_DIVE 转写（标注“转引”），未逐行复读；宏观/文明阶段为原型，不纳入结论。
+- **24-alien**：`DEEP_DIVE_gpu_kernels_evolution.md` 已读 §3/§4/§6/§7/§8；§1–§2 的物理内核（SPH/弹簧/软体）未逐行读；`MutationProcessor.cuh` 约 1,500 行具体变异子函数未精读；DEEP_DIVE §8 所列 `processSpawnedSeeds` return/continue 缺陷在本快照未复现（当前为 `continue`，已更正）；“15 vs 14 cell types” 已按枚举核清。
+- **07-keeperrl**：生态很薄（无食物链/繁殖/迁徙，野怪固定上限刷新、移民按需求×吸引力、外部波次预生成时间表），本专题只取其“触发器+闸门+任务黑板+调度”旁证；`DEEP_DIVE_ai_ecology_squads.md` 仅读 SUMMARY，未逐节深读。
+- **05-stella-dei / 04-songs-of-foss / 26-worldengine**：分别读了 DEEP_DIVE 摘要 + 关键源码；`DEEP_DIVE_geology_climate_pipeline.md`（132KB）与 `DEEP_DIVE_climate_hydrology_biomes.md`（46KB）正文未通读，仅用其 SUMMARY 与源码抽样；04 的 `libSOTE.dll` 无源码，板块/原始气候不可验证。
+- **02-gaia-maker**：`Sim.rng` 不入档、并行闭包每格建 RNG、RON 静默忽略冗余项等为 REPORT/源码抽样结论；`biome.rs` 碳循环细节未在新代码上逐行复核。
+- **16-veloren / 27-neighborly / 03-worlds**：rtsim 离线 NPC 总量、wanted_population 实际值未验证；27 的 `remove_social_rule` 等缺陷为 REPORT 静态结论，本专题未复现；03 的 1000 年/秒、保存测试未运行。
+- **术语**：`Auto-Evo` 统一为“自动演化（AutoEvo）”；`Miche` 保留原词并注“生态位树”；`Niche` 统一“生态位（Niche）”；`Evolution` 在自研语境用“演化”，避免与“进程演进/迭代”混淆。
+- **置信度**：核心机制（Thrive/ALIEN/GAIA/ashfolk/foss 的演化与生态公式、锚点）为高；对《新世界盒》的“三层生态 + Auto-Evo-lite + 确定性 RNG”方案为高置信综合推断（多项目独立证据支撑，但无项目完整做过“数百物种 + 个体可追溯 + 真实进化”三者合一）；工作量估计为中低置信。
+
+## 详实附录索引
+
+- **主文**：本文件（`synthesis/themes/10-evolution-artificial-life.md`）——全部 13 节、92 条已核验锚点、10 段伪代码/公式、7 组冲突裁决。
+- **附录**：`synthesis/themes/10-evolution-artificial-life.appendix.md` —— 30 条补充锚点、Miche 压力全表与能量公式推导、ALIEN 分相/GC 细节、Thrive/ALIEN/GAIA/FOSS 参数表、自研数据结构字段表与 RNG 派生规范、迁移检查清单（已登记 `synthesis/themes/EXTRA_INDEX.md`）。
+- **Agent Note**：`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-10-evolution-artificial-life.md`（推荐路线、被否方案与后果）。
+- **所引用的项目级深读/台账文件**（供复核）：
+  - `reports/23-thrive/REPORT.md`、`APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`DEEP_DIVE_autoevo_ecology.md`、`notes/implemented/feature/2026-12-17-miche-niche-auto-evo.md`、`doc/auto_evo.md`（仓库内）
+  - `reports/24-alien/REPORT.md`、`APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`DEEP_DIVE_gpu_kernels_evolution.md`、`DEEP_DIVE_gpu_kernels_evolution_SUMMARY.md`、`notes/`
+  - `reports/05-stella-dei/REPORT.md`、`APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`DEEP_DIVE_climate_grid_simd.md`、`_part2.md`、`_part3.md`、`DEEP_DIVE_climate_grid_simd_SUMMARY.md`
+  - `reports/04-songs-of-foss/REPORT.md`、`APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`DEEP_DIVE_geology_climate_pipeline.md`、`DEEP_DIVE_geology_climate_pipeline_SUMMARY.md`
+  - `reports/26-worldengine/REPORT.md`、`APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`DEEP_DIVE_climate_hydrology_biomes.md`（Part 1）
+  - `reports/02-gaia-maker/REPORT.md`、`APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`DEEP_DIVE_bevy_ecs_patterns.md`
+  - `reports/07-keeperrl/REPORT.md`、`DEEP_DIVE_ai_ecology_squads.md`、`DEEP_DIVE_ai_ecology_squads_SUMMARY.md`、`DEEP_DIVE_ai_ecology_squads_part2.md`
+  - `reports/01-ashfolk/REPORT.md`、`ESSENCE.md`、`READING_LOG.md`；`reports/16-veloren/REPORT.md`、`ESSENCE.md`、`APPENDIX.md`；`reports/22-sands-of-rust/REPORT.md`、`ESSENCE.md`、`APPENDIX.md`；`reports/21-sandspiel/REPORT.md`、`APPENDIX.md`、`ESSENCE.md`、`DEEP_DIVE_ELEMENTS.md`、`DEEP_DIVE_FLUID.md`；`reports/03-worlds/REPORT.md`、`ESSENCE.md`、`APPENDIX.md`；`reports/27-neighborly/REPORT.md`、`ESSENCE.md`、`APPENDIX.md`、`DEEP_DIVE_social_events_story.md`；`reports/20-powder-toy/REPORT.md`、`ESSENCE.md`；`reports/12-mindustry/REPORT.md`、`ESSENCE.md`；`reports/17-project-alice/REPORT.md`、`ESSENCE.md`；`reports/14-space-station-14/REPORT.md`、`ESSENCE.md`；`reports/06-rim-rs/REPORT.md`、`ESSENCE.md`；`reports/36-df-structures/REPORT.md`、`ESSENCE.md`；`reports/37-procgen-links/REPORT.md`、`external/_extracted/50.md`；`reports/w01-gleba-itch/REPORT.md`；`reports/25-fantasy-map-generator/REPORT.md`；`reports/w04-widelands-site/REPORT.md` 等。

@@ -24,7 +24,7 @@
 | 17-project-alice | DataContainer 标签、三套校验和、双实例确定性矩阵、无状态随机、OOS | 强 | `17-project-alice:src/gamestate/system_state.cpp:5592-5627`；`17-project-alice:tests/determinism_tests.cpp:95-119` | 字段 tag 决定存/校验；每 tick 双实例 checksum、失配写 OOS；1826 天存读等价；自研 sin/cos 等数学函数 |
 | 20-powder-toy | 快照+差分、快照哈希、OPS1 容器、RNG 入档 | 强 | `20-powder-toy:src/simulation/Snapshot.cpp:3-45`；`20-powder-toy:src/client/GameSave.cpp:466-606` | Snapshot 含 `RngState/FrameCount` 并做 FNV-1a 哈希；OPS1 头 12B+bzip2 BSON；元素 ID 靠 `paletteLookup` 重映射 |
 | 12-mindustry | 7 区段存档、revision JSON 自动迁移、内容名重映射、放弃锁步 | 强 | `12-mindustry:core/src/mindustry/io/SaveVersion.java:64-88,604-676`；`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-123` | 构建期生成字段级 revision 表；按名重映射内容；源码自认同步种子不能保证一致；无回放 |
-| 18-cataclysm-dda | `savegame_version=40`+读分支、ID 迁移表、严格字段审计、无回放 | 强 | `18-cataclysm-dda:src/savegame.cpp:84-160`；`18-cataclysm-dda:src/savegame_json.cpp:721-721,2180-2218` | 三条迁移路径（版本分支/`MIGRATION`/遗留桩）有效但长期不删；RNG 状态与输入回放未发现 `[推断]` |
+| 18-cataclysm-dda | `savegame_version=40`+读分支、ID 迁移表、严格字段审计、无回放 | 强 | `18-cataclysm-dda:src/savegame.cpp:84-160`；`18-cataclysm-dda:src/savegame_json.cpp:721,947,2180-2218` | 三条迁移路径（版本分支/`MIGRATION`/遗留桩）有效但长期不删；RNG 状态与输入回放未发现 `[推断]` |
 | 06-rim-rs | 权威状态存档、`defs_fingerprint`、`forget_unsaved_state`、差分 trace | 强 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:40-124,133-152`；`06-rim-rs:crates/rimworld_sim/src/rand.rs:64-83` | 只存权威状态、读档重建派生；`serde(default)` 非迁移；`DefId` 存下标、指纹只含名字是反例 |
 | 01-ashfolk | 种子+稀疏差分+生成指纹、名称表、保存状态机 | 强 | `01-ashfolk:src/simulation/saved-world.ts:204-224,335-344`；`01-ashfolk:src/generation/generation-fingerprint.ts:45-111` | 指纹不符弹 `LandChangedDialog`；0.6.4 河流改动曾让旧档错位；确定性仅同 V8 |
 | 07-keeperrl | gzip+cereal、主版本窗口、`serialize()` 内分支、构建期 `check_serial` | 强 | `07-keeperrl:main_loop.cpp:96-98`；`07-keeperrl:game.cpp:52-68` | 同百位版本兼容；读档后重建扇区/FOV/TaskMap；全局 `Random` 按时间播种且不入档 |
@@ -201,7 +201,7 @@
 - **正方 A（锁步）**：Widelands 与 Project Alice 都证明“只交换命令、各端重算”可行，带宽最低且自带回放（`13-widelands:src/logic/replay.cc:53-56`；`17-project-alice:src/gamestate/commands.cpp:6120-6165`）；代价是确定性硬约束、失步排查、晚加入要传存档。Mindustry 曾保留“同步随机种子”的痕迹，作者否掉（`12-mindustry:core/src/mindustry/core/NetClient.java:630-633`）。
 - **正方 B（状态同步/服务端权威）**：Mindustry 改为 66ms 客户端上报 + 服务端校验移动/建造 + ≤800 字节快照 + `alpha=min(dt/spacing,2)` 插值；SS14 用共享逻辑 + 预测/回滚（`RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637,704`）；Veloren/Citybound 都是服务端权威；WorldBox 联机 Mod 用 King 权威 + 中继 + 三层同步（`34-worldbox-multiplayer:src/Shared/Protocol/Packets.cs:267-279`、`src/Client/Mirror/MirrorManager.cs:2657-2801`）。
 - **适用边界**：锁步适合“输入少、模拟完全确定、对带宽敏感、要同构回放”；状态同步适合“模拟复杂/闭源/不想背确定性/要防作弊”；预测回滚只适合高频动作、且所有可预测组件可完整序列化。
-- **裁决建议（分阶段）**：**P0 单机**=确定性核心 + 命令日志 + 回放（即使不联机，回放/调试/CI 已由它受益）；**P1 联机**若进入主线，先做“权威主机（King/Server 跑唯一模拟）+ 事件镜像 + 按需增量快照 + 重连快照交接四件套（Mark/缓冲/重放/Epoch）”（34 的验证模式），**不做周期全量快照**（34 作者把 `PeriodicSnapshotSeconds` 置 0）；**P2 锁步**仅在 L2 跨平台哈希通过、内容可锁定、已有周期 StateHash 与 `.wse` 式 dump 后再评估。预测/回滚对本作慢节奏上帝模拟不划算（Mindustry 笔记同样结论：回滚要保存/恢复整套工厂快照，成本远高于收益）。
+- **裁决建议（分阶段）**：**P0 单机**=确定性核心 + 命令日志 + 回放（即使不联机，回放/调试/CI 已由它受益）；**P1 联机**若进入主线，先做“权威主机（King/Server 跑唯一模拟）+ 事件镜像 + 按需增量快照 + 重连快照交接四件套（Mark/缓冲/重放/Epoch）”（34 的验证模式），**不做周期全量快照**（34 作者把 `PeriodicSnapshotSeconds` 置 0：`34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:159`）；**P2 锁步**仅在 L2 跨平台哈希通过、内容可锁定、已有周期 StateHash 与 `.wse` 式 dump 后再评估。预测/回滚对本作慢节奏上帝模拟不划算（Mindustry 笔记同样结论：回滚要保存/恢复整套工厂快照，成本远高于收益）。
 - **失步诊断**：若走锁步，必须有 Widelands/Alice 式周期校验和 + 首分歧定位 + 双方状态 dump；若走权威主机，至少要有 30 秒级对账/roster 与 `Epoch` 门控（34）。
 - **对 Q23 的关联**：WBMP 房主继承后 `_epoch` 未继承 `_appliedEpoch` 属静态推断，本专题未运行验证（仍为推断）；自研若照 34 模式必须补“主机迁移协议”。
 
@@ -224,7 +224,7 @@
 
 ### D12-08 【新】活跃块/积分/镜头 LOD 与“全局确定性”的张力
 
-- **冲突**：草案 13 为把 2048² 跑进预算，引入“热块精算 / 非活跃块 `Integrated{last_tick}` 积分 + 激活补结 + 按块错相”（`草案:13-性能工程与基准.md:143-165`）；Rim-rs 用相机 `update_rate` 决定视野内 1–5 tick、视野外 15 tick 的逻辑频率（`camera.rs:30-42,72-89`）；Veloren 的 rtsim 用错峰跳帧 + 累计 dt；SS14 的 PVS 只发视野内；而确定性要求“与帧率、线程数、相机无关”。
+- **冲突**：草案 13 为把 2048² 跑进预算，引入“热块精算 / 非活跃块 `Integrated{last_tick}` 积分 + 激活补结 + 按块错相”（`草案:13-性能工程与基准.md:143-165`）；Rim-rs 用相机 `update_rate` 决定视野内 1–5 tick、视野外 15 tick 的逻辑频率（`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89`）；Veloren 的 rtsim 用错峰跳帧 + 累计 dt；SS14 的 PVS 只发视野内；而确定性要求“与帧率、线程数、相机无关”。
 - **风险**：① 镜头移动会改变哪些块“热”，若补结逻辑与步进逻辑不是同一函数，到达同一 tick 的状态不同；② 激活顺序改变会让按顺序消耗的随机数/实体 ID 分配不同（`06-rim-rs` 与 `17-alice` 都强调稳定 ID 与遍历顺序）；③ 存档若只存“最后积分 tick”或漏存块模式，会与同 tick 精算结果不同。
 - **反方证据**：`01-ashfolk` 作者自述把“活跃顺序影响随机消耗”“动物按数组顺序处理导致后者读到前者新位置”列为前作核心 bug，并改用无状态随机流与稳定 ID 裁决（草案 12 §2 前作证据）；`03-worlds` 的局部 RNG 用 `(seed,格坐标,日期,offset)` 做到与遍历顺序无关，正是活跃块场景的现成解法。
 - **裁决建议**：**把“镜头/活跃度无关”写进确定性不变量（新增 D9）**：① 任何积分（植被、湿度、饥饿、焦土恢复）必须是 `(authoritative_state_at_last_tick, last_tick, now_tick, chunk_params)` 的纯函数，并与逐步精算语义等价（在误差界内，且误差界入档为规则版本）；② 激活/休眠只允许影响“何时算”，不允许影响“算什么”；③ 随机在积分点用 `hash(seed, system, chunk_id, tick, salt)` 或按 tick 聚合的稳定序抽取，禁止依赖激活顺序；④ core 测试新增：同种子分别以“全图精算（所有块常热）”与“默认热块+正常镜头移动”跑 N tick，在同一检查点 `world_hash` 必须相等；⑤ 存档必须持久化每块的 `SimMode/last_tick`（草案 13 已设字段，但草案 12 段目录需新增对应段或并入地形段），读档续跑等价。若做不到语义等价，就**不要用积分代替精算**，改用“按预算分帧但每 tick 仍走同一函数”的延迟结算（SS14 3ms 预算+游标模式）。
@@ -407,7 +407,7 @@ pub fn state_hash(w: &World, domain: &'static [u8]) -> [u8; 32] {
 
 - **原子写协议**（参考 Zhulu + Widelands）：
   1. 写 `save.tmp` → `flush` + `fsync(file)`；2. 轮转 `.bak.2←.bak.1←当前`（保留 3 代）；3. `rename(save.tmp → save.wbsv)`；4. `fsync(dir)`；5. 失败则回滚 `.bak.1`。读档/失败隔离：把坏档复制到 `saves/quarantine/<world_id>-<tick>-<reason>.wbsv`，原档不动。
-  2. 自动保存前检查剩余磁盘（Widelands `kMinimumDiskSpace=256MB`，`src/logic/filesystem_constants.h:24-25`），空间不足先告警而不是写半截。
+  2. 自动保存前检查剩余磁盘（Widelands `kMinimumDiskSpace=256MB`（`13-widelands:src/logic/filesystem_constants.h:24-25`）），空间不足先告警而不是写半截。
 - **为何保留段目录**：固定段序（Widelands、草案 12 原布局）在加段时只能靠版本号分支；段目录让“未知段可跳过、旧段可保留、按需懒读冷段、并行校验”成为可能（Mindustry 区段/自定义块、Thrive 冷热分离、CDDA mapbuffer 懒加载）。**兼容做法**：TOC 段按 id 升序写；旧读者遇到不认识的段按 `flags.unknown_ok` 跳过；`format_major` 变才要求迁移。
 - **段哈希**：每段 `section_hash` 让读档可“先验完整性再解码”，并可懒加载未用冷段；`file_hash` 兜底整体篡改。CDDA/Alice 用整体校验和，代价是任何一字节都要全读；段哈希增加 32 B×N 的极小开销。
 
@@ -588,5 +588,338 @@ fn tick_slow(sim: &mut World, sys: u16, period: u32) {
 | 错峰与热点 chunk | 热块精算不能用“相位抽样”跳步，见 D12-08；非活跃块积分必须可逆/等价 | 草案 13 §5 |
 | 上限 | 每 tick 预算/游标（SS14 3ms、Mindustry 12ms）只影响“何时算完”，不影响结果 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620-700` |
 
-<!-- CONTINUE -->
+## 选型决策树 / 决策矩阵
+
+### 场景决策树
+
+```text
+Q1 是否需要“同输入可重放 / 读档后继续等价 / 联机验证”？
+├─ 否（纯原型、无存档要求）→ 仅定 tick + 版本头 + 基本存档；不投入迁移/回放（但别把随机写死）
+└─ 是 → Q2 目标平台/规模？
+   ├─ A. 单机 ≤512²，1–2 平台 → L1 确定性 + 全量二进制 WBSV + 命令日志回放（同机构建）+ 最小迁移框架
+   ├─ B. 单机 1024² 默认档（《新世界盒》目标）→ A + 段目录/分段哈希 + 冷热分离 + RLE/zstd + 自动存档挂 tick
+   │      + 迁移夹具 + D1–D9 不变量 + `--replay --verify` + 损坏/篡改注入
+   ├─ C. 大规模/多人 → 先做 B；联机选“单权威主机 + 事件镜像 + 按需快照交接四件套 + Epoch”
+   │      （不要先锁步；锁步需 L2 跨平台哈希通过 + 周期 StateHash + desync dump）
+   └─ D. Web/GPU/无头服务端 → CPU 权威（或 WASM worker 同构确定性）+ GPU 只做视觉层
+          + 内容/版本由服务端固定；不使用 GPU 纹理当权威状态
+```
+
+### 方案对比矩阵（对《新世界盒》）
+
+| 维度 | 方案 A：草案 12 原始（二进制 19 段 + 无状态流 + 裁决键） | 方案 B：全文本 JSON（Rim-rs/CDDA 风） | 方案 C：极简种子+差分（Ashfolk 风） | 方案 D：全定点 L3 | 方案 E：服务端权威快照（Mindustry/WBMP 风） |
+|---|---|---|---|---|---|
+| 同构建同平台逐字节（L1） | ✅ 设计即保证 | ⚠️ 需禁 HashMap/浮点，文本层易漏 | ⚠️ 只在生成器锁定下成立 | ✅ | ❌ 不要求（客户端不重算） |
+| 跨平台 L2 | ⚠️ 裁决整数化后可达，需查表/自研数学 | ⚠️ 同左 | ❌ 跨浏览器数学未处理 | ✅（但表达力/成本差） | ❌ 不要求 |
+| 存档体积/速度 | ✅ 二进制+压缩最优 | ⚠️ 1024² 实体图体积大、解析慢 | ✅ 最小（但生成器一变就坏档） | ✅ | ⚠️ 带宽随实体数增长 |
+| 可调试/可检查 | ⚠️ 需要 `dump --json` 工具 | ✅ 直接可读 | ✅ | ⚠️ 定点难读 | ✅ 协议可抓包 |
+| 版本迁移/Mod | ✅ 段目录+版本链+内容名重映射 | ⚠️ 默认值易被当迁移（反例多） | ❌ 指纹拒绝、不迁移生成器 | ⚠️ 需另设计 | ⚠️ 依赖宿主/协议版本 |
+| 回放 | ✅ 命令日志+哈希（需补文件格式） | ✅ 可直接录 JSON 命令 | ❌ 无回放格式 | ✅ | ❌ 需另录消息流（SS14 模式） |
+| 多人 | ⚠️ 依赖 L2；可用权威主机 | ⚠️ 同左 | ❌ | ⚠️ | ✅（但主机迁移/带宽另算） |
+| 实施成本 | 中（1 人周级基础设施 `[推断]`） | 低起步、高维护 | 低起步、高事故风险 | 高 | 高（事件钩子/对账） |
+| 综合建议 | **采纳为主干**（含本专题补丁） | 仅作 `meta`/调试导出 | 仅作 P2 超大图选项（带指纹+基座） | 仅热点定点 | **P1 联机首选** |
+
+### 场景 × 机制勾选矩阵
+
+| 机制 | 512² 原型 | 1024² 单机（默认） | 2048² / 多人 | Web/GPU |
+|---|---|---|---|---|
+| 固定 tick + tick 计倍速 | ✓ | ✓ | ✓ | ✓ |
+| 无状态 RNG 流 + 有状态入档 | ✓ | ✓ | ✓ | ✓ |
+| OrderKey + 稳定 ID tie-break | ✓ | ✓ | ✓ | ✓ |
+| 段目录 + 分段哈希 + zstd | ⚠️ 可先固定段 | ✓ | ✓ | ✓ |
+| 内容名重映射 + 内容指纹 | ⚠️ 少量内容可后补 | ✓ | ✓ | ✓ |
+| 迁移链 + 旧档金样 | ⚠️ 最小版本头 | ✓ | ✓ | ✓ |
+| 回放文件格式 + `--verify` | ✓（命令日志最小版） | ✓ | ✓（另含联机校验） | ✓（服务端权威时录消息流） |
+| 增量/脏快照存档 | ✗ | ⚠️ P2 | ⚠️ P2（先全量基线） | ✗ |
+| 跨平台 L2（自研数学/定点） | ✗ | ⚠️ 设计预留 | ✓（若锁步） | ⚠️ WASM 同构时天然近 L1 |
+| 权威主机事件镜像 + 快照交接 | ✗ | ✗ | ✓（P1） | ✓（19 的语义下行） |
+| 预测/回滚 | ✗ | ✗ | ⚠️ 本项目不建议 | ✗ |
+
+## 避坑清单
+
+| # | 坑 | 现象/后果 | 代表项目证据 | 规避做法 |
+|---|---|---|---|---|
+| 1 | 用 `serde(default)`/缺字段静默忽略当迁移 | 旧档能读、新字段全是默认，语义错误不可见；`version` 不变造成“看似兼容” | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:60-124`；`02-gaia-maker` RON 冗余静默忽略 | 显式版本链 + `migrate()` + `Assumption` 记录；反序列化层禁 default 兜底 |
+| 2 | 内容引用存运行时下标 | Mod/更新一改下标全错，存档不可跨数据 | `06-rim-rs` `DefId` 存表下标（`sim/save.rs:8-10`）；`09-goblin-camp` 部分索引整数化 | `namespace:id` 字符串表 + 读档重映射 + 缺失哨兵（Mindustry content header） |
+| 3 | 全局/未入档随机 | 读档后随机序列改变；回放分叉 | `07-keeperrl:util.h:888`（时间播种、不入档）；`02-gaia-maker:src/planet/sim.rs:97`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:182`；`21-sandspiel` `Math.random`；`04-songs-of-foss` 存档无 RNG | 统一 `wb_core::rng` 无状态流；有状态流入档；CI 禁 `thread_rng`/`Math.random`/`SystemTime` |
+| 4 | 只存 `UnityEngine.Random.state` 却混用多套随机 | 只恢复其中一套，另一套继续漂移 | `11-porcupine-fork`（`Random`/`System.Random`/`UnityEngine.Random` 混用） | 单一随机抽象 + 禁止绕过；lint |
+| 5 | 种子+差分无指纹/无基座 | 生成器一改，旧档编辑“贴到新地形” | `01-ashfolk:docs/plan.md:80-101`（0.6.4 河流事故）；`src/simulation/saved-world.ts:335-344` | 内嵌压缩基础层；若用差分必带 `generator_fp`+玩家知情 UI+回退基座 |
+| 6 | 版本不符直接清空玩家可见数据 | NPC/关系/历史全部重置，玩家投入归零 | `16-veloren:rtsim/src/data/mod.rs:37`（CURRENT_VERSION=11 清空）；`33-zhulu-rebuild` v<5 硬切；`06-rim-rs` 直接拒绝 | 只对纯缓存硬切；玩家可见数据必须有迁移或只读降级；拒绝时保留原档并提示 |
+| 7 | 非原子写/无备份/写爆盘 | 崩溃或磁盘满留下半截档，唯一存档损坏 | Widelands `13-widelands:src/logic/generic_save_handler.cc:28-82,117-190`、`13-widelands:src/logic/filesystem_constants.h:24-25`（256MB 保护）；Zhulu `ZhuluSaveCore.cs:89-158`（正例） | `.tmp`→`fsync`→`rename` + 3 代备份 + 剩余空间检查 + 坏档隔离 `quarantine` |
+| 8 | 整对象图 + `TypeNameHandling.Auto`/裸指针 | 反序列化类型绑定宿主程序集；Boost 裸指针需读档后重连；改字段极易漏 | `08-dwarfcorp` SaveJson；`09-goblin-camp:Source/Config/Serialization.cpp:255-258`（Translate/ProvideMap）；`11-porcupine-fork` 静态原型直引 | 只序列化 DTO/SoA 列；引用用稳定 ID；读档显式重建；不序列化“原型对象本身” |
+| 9 | 手写序列化写漏/只写首键 | 多参数家具只剩第一个；Stats 写进 Needs；读档丢进度 | `10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`；`Character.ToJSon`；`11-porcupine-fork` `JobManager` 不入档 | 每段实现 `canonical_bytes` + 往返测试（save→load→save 字节/哈希相等）+ 字段清单生成 |
+| 10 | 内容指纹只哈希名字 | 改字段值（伤害/价格/速度）不触发告警，旧档按新规则跑 | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-124`（FNV-1a over defName only） | 指纹含所有模拟相关字段值（排序后规范序列化）；`rule_hash`/`content_hash`/`generator_fp` 三分 |
+| 11 | 依赖 `HashMap`/指针序/不稳定排序 | 同分不同选、跨机结果不同；`HashSet` 迭代顺序改变任务选择 | `08-dwarfcorp` `TaskManager.GetBestTask`；`13-widelands` `economy.cc:998,1052` `std::map<Request*>` 指针序 `[推断]` | 全部顺序敏感集合用 `BTreeMap`/排序 `Vec` + 显式 `OrderKey`；lint 禁用 `HashMap::iter` |
+| 12 | 用帧间隔/真实毫秒/渲染帧驱动规则或自动保存 | 帧率/倍速/卡顿改变世界；自动存档时机不可复现 | `08-dwarfcorp:DwarfCorp/World/WorldTime.cs:71`；`13-widelands:src/logic/game.cc:878-881`（TODO）；`02-gaia-maker:src/manage_planet.rs:79,160-245`；`13-widelands` `lua_globals.cc:474-479` `ticks()` 返真实毫秒 | 逻辑只读 `sim.tick`；自动存档/冷却/定时事件挂 tick；`Instant/SystemTime` 列入模拟禁用 API |
+| 13 | 浮点数学/跨平台 libm/浮点累加进裁决 | 同种子不同平台/不同优化级别结果不同；`f32` 尾数长期累加失真 | `17-project-alice:tests/determinism_tests.cpp:77-91`；Ashfolk 仅同 V8（`docs/roadmap.md`）；`22-sands-of-rust` `f32 timeStep mod 4` `[推断]` | 裁决整数/定点；禁 `sin/cos/exp/pow` 于规则；必须时查表或自研/钉版 `libm`；并行禁浮点归约 |
+| 14 | 回放=重跑但前提不成立；或回放录了帧级信息 | 回放与实机不一致；跨版本/跨构建播放直接分叉 | `12-mindustry`（无回放，自认非确定）；`04-songs-of-foss` README 声称的多人校验查无实现 | 回放前校验 `build/content/rule/gen` 哈希；录 tick 级命令 + 周期 StateHash；`--verify` 门禁 |
+| 15 | 存档不包含“进行中”的状态（命令/任务/计时器/LLM 输出） | 读档进行中任务全丢；LLM 评语读档后翻变；pending 编辑与快照不同步 | `11-porcupine-fork` `JobManager` 不入档；`01-ashfolk` `#hasPendingEdits` 返回 `null`（正例）；`33-zhulu-rebuild` `LlmCommentStore.cs:25-44`（评语入档） | 存档前 `flush`/等空闲；把命令队列/outbox/定时器/工单/叙事结果全列入段表；`snapshot()` 在 pending 时返回 busy 或先冲刷 |
+| 16 | 周期全量快照重载当兜底；或每帧全量 Actor JSON | 整世界重载打断操作/卡顿；带宽打满；客户端落后数分钟 | `34-worldbox-multiplayer`（`PeriodicSnapshotSeconds=0`；旧版每秒全量 JSON 的教训） | 事件+差分+滚动对账；按需快照走 `Mark/缓冲/重放/Epoch`；限流轮转 |
+| 17 | 把宿主 `custom_data`/引擎容器当复杂状态权威 | 读档时序不可靠→状态消失/串档；字段位置协议易错位 | `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-158`（事故注释）；`35-dfhack` 旁路无版本 | 自有快照为权威；宿主只存 `world_id` 指针；旁路文件也必须带 schema 版本 |
+| 18 | 读外部/上传存档无防护 | 路径穿越、超大文件 OOM、撕裂读、阻塞主线程 | `32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Control/SaveFileReader.cs:43-104` | 路径规范化包含判定、stat-before-open、大小上限、撕裂读检测、解析离主线程、加载编组主线程 |
+| 19 | 旧类型分支/双轨长期堆积 | “legacy mess”的 if 链、历史 type 分支、双物理路径，越改越不敢动 | `12-mindustry` `BuildingComp.writeBase/readBase` + `TypeIO.writeController`（type 4/6/7/8/9）；CDDA `savegame_json.cpp` 大量版本分支；Powder Toy `PSv/fuC` 旧格式 | 用段目录/每段版本/TLV/位图；旧段只读不写；设淘汰版本窗口并在窗口外硬切（需产品决策） |
+| 20 | 快照/历史漏掉“非模拟但影响体验”的状态 | 读档后画面全灰/重力开关丢失/任务状态重置 | Powder Toy `Snapshot` 不含牛顿引力开关（`Editing.cpp:76-78` TODO）；`11-porcupine-fork` 读档后 `CanSee` 全 false `[推断]` | 显式“存档字段清单”评审（规则开关、可见性、选择态、叙事）+ 读档截图/冒烟测试 |
+
+## 对自研 WorldBox-like 的行动项（Must / Should / Nice）
+
+> 落点沿用草案 crate 划分：`wb_core::rng`、`wb_core::order`、`wb_sim::step`、`wb_save`、`wb_headless`（`草案:12-确定性存档与重放.md:1-4`）。工作量为人日估算（单人、含测试），风险为“改错代价/不确定性”。
+
+### Must（P0，M1–M3 必须完成）
+
+| # | 动作 | 技术方案（可直接落地） | 参考项目与锚点 | 预估工作量/风险 |
+|---|---|---|---|---|
+| M1 | 落《确定性规则手册》+ 机器门禁 | 一页纸：L1 目标、固定 10 tick/s、整数裁决、浮点只做表现、禁 `HashMap::iter`/`thread_rng`/`SystemTime`/`Instant`/`sin/cos/exp/pow`（模拟 crate）；`#[deny(clippy::disallowed_methods)]` + 自定义 lint + 代码评审清单 | `草案:02-技术栈与架构.md:187-194`；`06-rim-rs` §7.2；`w04-widelands-site:page-61.txt:24-54`；`13-widelands` `economy.cc:856-878` | 1–2 人日 / 低 |
+| M2 | `wb_core::rng` 无状态流 + 有状态 `Rng` + 锚定向量 | 按 A1 实现 `splitmix64`/`stream`/`below`/`chance_permille`/`frac24`；测试向量表（前 4 个输出 + `below` 边界 + 同键一致）；`SystemId` 常量表；`salt` 计数器随实体入档 | `17-project-alice:src/gamestate/system_state.hpp:890`、`tests/determinism_tests.cpp:12-28`；`03-worlds:Terrain/TerrainCell.cs:960-991`；`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-56`；`06-rim-rs:crates/rimworld_sim/src/rand.rs:64-83` | 2–3 人日 / 低 |
+| M3 | 固定步时钟 + 命令队列（seq 去重）+ `OrderKey` + 发布三缓冲 | 按草案 12 §1–§5；`pump()` 用 A2（tick 计倍速、自动存档挂 tick）；`Command{seq,kind}`；命令时间戳；`BatchHeader{world_id,epoch,seq,prev_seq}`；`ArcSwap` 发布只读帧 | `草案:12-确定性存档与重放.md:29-47,156-211`；`17-project-alice:src/gamestate/commands.cpp:6120-6165`；`06-rim-rs` `app/main.rs:116,235-241`；`14-space-station-14` `GameLoop.cs:140` | 4–6 人日 / 中（与调度器耦合，需联调） |
+| M4 | `wb_save` v1 容器 + 段目录 + 分段 blake3 + zstd + 原子写 + 3 代备份 + 坏档隔离 | 按 A4：`WBSV` 头/`TOC`/每段 hash/`file_hash`；`meta` 用 JSON；热段二进制；`save.tmp→fsync→rename`；`.bak.1/.bak.2`；读失败复制 `quarantine/`；菜单只读 `meta` | `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-158`；`12-mindustry:core/src/mindustry/io/SaveVersion.java:64-88`；`20-powder-toy:src/client/GameSave.cpp:466-606`；草案 12 §6 | 5–8 人日 / 中 |
+| M5 | 稳定内容 ID + 三分指纹（`rule_hash`/`content_hash`/`generator_fp`） | 原型表用 `namespace:name`（或 intern 字符串表写头）；`content_hash` 覆盖影响模拟的字段值（排序规范序列化）；读档按名重映射；缺失内容 → 哨兵 + 告警 + 清单 | `12-mindustry:…SaveVersion.java:627-676`；`08-dwarfcorp:DwarfCorp/AssetManagement/GameSave/ChunkFile.cs:17-97`；反例 `06-rim-rs` `sim/save.rs:92-124` | 3–5 人日 / 中（需先定内容 schema） |
+| M6 | 迁移链框架 + `Assumption` + fixture 测试 | `format_major/minor` + 每段 `version`；`MIGRATIONS[v]` 纯函数；`Loaded{assumed}` 展示；`saves/fixtures/vN/*.wbsv` 金样哈希；高版本拒绝；`serde(default)` 禁入存档结构 | 草案 12 §8；`18-cataclysm-dda:src/savegame.cpp:84-160`；`23-thrive:doc/saving_system.md:16-160`；`25-fantasy-map-generator:src/services/io/auto-update.ts:131-176` | 3–4 人日（框架）/ 每个迁移另计 / 风险：旧分支累积 |
+| M7 | 回放格式 NWRP v1 + `--replay --verify` + 失步 dump | 按 A6：头（build/content/rule/gen 哈希）+ 初始快照 + tick/seq 命令 + 周期 StateHash + End；`first_diverge` 定位 tick/phase/entity；`desync-*.zip`；CI 录 2000 tick 回放验证 | `13-widelands:src/logic/replay.cc:53-56,201-268`；`17-project-alice:tests/determinism_tests.cpp:95-119`；草案 12 §10；`14-space-station-14` `IReplayRecordingManager.cs:29`（消息流对照） | 4–6 人日 / 中 |
+| M8 | 存档/确定性测试矩阵（提交级） | D1 threads 1/8、D2 batch 1/2/5、D3 意图逆序、D4 槽位交换、D5 逐步=成批、D6 存读续跑、D7 篡改检出、D8 短动作保留、**D9 镜头/热块不变性**；存读往返字节/哈希相等；损坏/截断/高版本注入 | 草案 12 §0、§10；草案 14 §5；`03-worlds:Assets/Scripts/Tests/SaveLoadTest.cs:15-80`；`13-widelands` `regression_test.py`；`26-worldengine` RNG 锁 | 5–8 人日 / 低–中（长程用例时间成本高） |
+| M9 | 派生重建清单 + `fill_unsaved` 幂等 + 存档前 `forget_unsaved` | 文档化重建顺序；每 tick/每测试断言重建前后哈希不变；保存前清理临时缓存（候选列表/搜索 tick/缓存 mood）；`snapshot()` 在 pending 时返回 busy | `17-project-alice:tests/determinism_tests.cpp:240-276`；`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:133-152,199-253`；`02-gaia-maker:src/saveload.rs:57-189` | 2–3 人日 / 低 |
+| M10 | 进行中状态全部入档（命令/outbox/定时器/工单/叙事结果） | 段表（A4）中列出；`Sim::snapshot()` 前 `flush_pending()`（命令/编辑/路径）；LLM 评语/史书入 `events` 或 `narrative` 段，不重算 | `01-ashfolk:src/game/game-session.ts:132-145`（`GameSession.saveWorld` 先 `whenIdle/update(0)`）、`src/simulation/simulation.ts:272-278,340-343`（`#hasPendingEdits` 时 `snapshot()` 返回 `null`）；`33-zhulu-rebuild:Scripts/Interop/LlmCommentStore.cs:25-44`；反例 `11-porcupine-fork` `JobManager` 未存 | 2–3 人日 / 低（前提是系统状态机可序列化） |
+| M11 | 自动存档与周期事件挂 tick；暂停/读档不漂移 | 自动存档排队为固定 `tick % N == 0` 的命令；暂停冻结 tick；读档后时间由 `clock` 段恢复（无墙钟累加器）；存档时间戳只进 `meta` | `15-ss14-docs:…prediction-guide.md:433-507`；`13-widelands:src/logic/game.cc:878-881`（反例）；`17-project-alice:system_state.cpp:4937-5570` | 1–2 人日 / 低 |
+| M12 | 读档安全与失败原子性 | 先解码到临时 `World`，全部校验通过再 `mem::swap`；失败不覆盖当前世界/原档；损坏隔离；外部存档走路径包含+大小上限+撕裂读检测 | 草案 12 §7；`32-worldbox-mcp:…SaveFileReader.cs:43-104`；`33-zhulu-rebuild:ZhuluSaveCore.cs:164-242` | 1–2 人日 / 低 |
+
+### Should（P1）
+
+| # | 动作 | 技术方案 | 参考 | 工作量/风险 |
+|---|---|---|---|---|
+| S1 | 修订《草案 12》为“可执行实现稿” | 在 §6 加 TOC/每段版本/每段 hash/`checksums` 段/`chunks_state` 段；§10 加 NWRP 文件格式与 `--verify`；§0 加 D9（镜头/热块不变性）；§8 加迁移夹具与 source 表；补“文本 vs 二进制”说明与 `wb_save dump --json` | 本专题 A4/A6/D12-08；`草案:12-确定性存档与重放.md:256-309,420-446` | 1–2 人日 / 低 |
+| S2 | 增量/脏快照存档 | 按 A7：`DirtySet`+`Manifest`+滚动全量；默认关，profile 显示全量保存 >预算再开；补丁合并 `Replace+Include` | `34-worldbox-multiplayer:MirrorManager.cs:1871-1893,2453-2528`；`01-ashfolk` 行位图/脏区 | 5–8 人日 / 中（一致性风险高，必须有哈希校验） |
+| S3 | 回放关键帧/拖动 + 叙事与模拟双哈希 | 每 N tick 存可选快照；`state_hash` 只含模拟，`narrative_hash` 校验评语/史书；回放 UI 用关键帧跳转 | Powder Toy `Snapshot`；`33-zhulu-rebuild` 评语入档；`14-space-station-14` `PrototypeCache` 差异 | 3–5 人日 / 中 |
+| S4 | `wb_save` 调试/巡检工具 | `dump --json`、`verify`、`--diff a b`（首个不同 tick/字段）、段懒加载、冷热分离（传记/事件页 4KiB） | 草案 12 §6 冷热分离；`18-cataclysm-dda:src/mapbuffer.cpp:114-365` 懒加载 | 2–4 人日 / 低 |
+| S5 | 内容数据迁移表（obsoletion/migration） | RON 表 `{old_id → new_id | null | {to, fields}}`；加载期应用并记录；与 `migration.yml` 思想一致 | `18-cataclysm-dda:src/item_factory.cpp:4694`；`14-space-station-14:Resources/migration.yml:1`；`12-mindustry` revision | 2–3 人日 / 低–中 |
+| S6 | 跨平台 L2 逐步达标 | 模拟内禁超越函数；需要时查表/自研 + 与 libm 误差测试；位置/概率热点定点化；CI 两个平台跑同种子 2000 tick 对比 `state_hash` 并记录差异 | `17-project-alice:tests/determinism_tests.cpp:77-91`；`01-ashfolk` roadmap；`draft 02:189-194` | 按需 5–15 人日 / 风险中（不能阻塞主线） |
+| S7 | 确定性并行阶段 | 按 A8：分区并行只读 + 私有缓冲 + OrderKey 合并；benchmark `threads 1 vs 8` 哈希相同；先用于感知/规划/场扩散 | 草案 12 §3；`17-project-alice:system_state.cpp:4937-5570`；`02-gaia-maker:heat_transfer.rs:53-102` | 4–6 人日 / 中 |
+| S8 | Mod 数据分区 + 数据版本 | `mods` 段 `{mod_id, data_version, payload}`；自研内容 RON 与存档结构解耦；禁用宿主容器当权威 | `31-neomodloader` `SerializedCustomData`；`33-zhulu-rebuild` 分区注册表；`12-mindustry` `custom` 块 | 3–4 人日 / 中 |
+| S9 | 联机 P1：单权威主机 + 事件镜像 + 快照交接 | 若多人进 P1：King/权威端跑唯一模拟；离散事件 + 分档差分 + 30 s 对账；`SnapshotMark`/缓冲/重放/`Epoch`；Follower 全写入口拦截；主机迁移协议（id 计数器/AI/脏队列/epoch） | `34-worldbox-multiplayer:Packets.cs:267-279`、`MirrorManager.cs:2657-2801`；`12-mindustry:NetClient.java:630-633`；`19-citybound` 语义下行 | 8–15 人日 / 高（若多人不在主线则仅留接口） |
+| S10 | 失步/OOS 取证包与回放分享 | `desync-*.zip`（JSON+双状态+32 条同步事件）；回放头带内容哈希，社区分享时提示内容不符；`wb_headless` 无头回放 CI | `13-widelands:game.cc:147-182,976-1015`；`17-project-alice:network/network.cpp:1583`；`21-sandspiel` md5 内容寻址 | 2–3 人日 / 低 |
+| S11 | 周期全量基线 + 滚动校验 | 存档 `Manifest` 链；每 N 次自动保存全量；读档发现 `seq` 断档请求全量/报错；避免“增量链断一节全坏” | `34-worldbox-multiplayer:MirrorManager.cs:2453-2528`；草案 12 `prev_seq` | 2–3 人日 / 中 |
+| S12 | 时间/存读冒烟测试 | 不同速度×不同存档点×暂停/恢复/读档组合矩阵；断言同 tick `state_hash` 相同；无头 `--save-every 400 --resume` | 草案 14 §5；`17-project-alice:determinism_tests.cpp:278-344` | 2–3 人日 / 低 |
+
+### Nice（P2）
+
+| # | 动作 | 说明 | 参考 |
+|---|---|---|---|
+| N1 | 锁步联机 | 在 L2 通过、内容可锁定后，做“只同步命令 + 周期 StateHash + `.wse` 式 dump + 晚加入快照”；不要提前 | Widelands、Alice；Mindustry 被否笔记 |
+| N2 | 内容寻址回放/存档分享与 Fork | `blake3(replay/save 规范内容)` 作 ID，`parent_id` 记 Fork；可做“世界种子挑战” | `21-sandspiel:functions/src/index.ts:138-139` |
+| N3 | 回放查看器/时间线 | 关键帧拖动、差分 overlay、事件标记、跳到分歧 tick；对调试/叙事均有用 | `06-rim-rs` `--play`；草案 12 §10 |
+| N4 | 全定点/确定性数学库模式 | 编译期开关 `fixed-point`；仅跨平台联机或哈希对比失败时启用；先覆盖坐标/弹道/概率 | `33-zhulu-rebuild` 24 位定点；Alice 自研数学 |
+| N5 | 冷热页/懒加载优化 | 传记/事件页 4KiB 页表；只读菜单/观察器按页 seek；减少读档耗时 | 草案 12 §6；CDDA `mapbuffer` |
+| N6 | 压缩与体积调参 | 地形分字节平面 RLE + zstd 级别扫描；默认档目标 ≤8 MiB；测量 `[需实测]` | 草案 13；Mindustry `FastDeflater`；Powder Toy bzip2 |
+| N7 | 积分/热块等价形式验证 | 对“逐步精算”与“积分补结”做 property test（随机切换热/冷状态，检查点哈希相等或在规则误差界内） | 草案 13 `SimMode`；`16-veloren` 累计 dt；D12-08 |
+
+## 证据锚点汇总
+
+> 说明：以下锚点均回查 `reports/<id>/REPORT.md` 对应章节或直接回读 `repos/<id>/` 对应位置；标注 `（核验）` 的是本次直接打开仓库确认文件存在且行号内容对应；标注 `（报告核验）` 的是报告作者已逐行核验、本次抽查起止行一致。共 90 条（≥40）。行号随上游版本可能漂移，复核时以符号名检索。
+
+### 13-widelands（确定性锁步/回放/同步流/包版本）
+
+1. `13-widelands:src/logic/game.h:67-107` — `enum SyncEntry`（4 位类型+4 位长度，`kDesync=0x14`…`kBobSetPosition=0xB8`）（核验 70）
+2. `13-widelands:src/logic/game.cc:147-182` — `Game::SyncWrapper::data()`：写 `.wss`、32 段环形 excerpt、喂 MD5（核验 147）
+3. `13-widelands:src/logic/game.cc:976-1015` — `Game::report_desync()` 写 `.wse`（核验 976）
+4. `13-widelands:src/logic/game.cc:1027-1032` — `Game::logic_rand()`：`rng().rand()` + 写 `kRandom` 入同步流（核验 1027）
+5. `13-widelands:src/logic/game.h:258-262` — `logic_rand_seed(seed)` 写 `kRandomSeed`（报告核验）
+6. `13-widelands:src/logic/replay.cc:53-56` — `kReplayMagic = 0x2E21A102`、`kCurrentPacketVersion = 4`（核验 53）
+7. `13-widelands:src/logic/replay.cc:201-268` — `ReplayWriter` 先 `save_game` 写 `.wgf` → 再重载初始档 → 写 `RNG::write_state`（核验 201/220）
+8. `13-widelands:src/commands/cmd_replay_sync_write.h:26` — `kReplaySyncInterval(200)` ms（核验）
+9. `13-widelands:src/network/gamehost.cc:2105-2180` — `GameHost::request_sync_reports()`（核验 2105）
+10. `13-widelands:src/commands/cmd_queue.h:28-46` — 65536 桶时间轮；全局 `priority_queue` 性能史注释（核验 28）
+11. `13-widelands:src/commands/queue_cmd_ids.h:39-124` — `QueueCommandTypes` 稳定枚举，“DO NOT CHANGE THE ORDER”（核验 39）
+12. `13-widelands:src/economy/economy.cc:856-878` — `RequestSupplyPair` 的 `pairid` 确定性 tie-break 注释（核验 856）
+13. `13-widelands:src/scripting/persistence.cc:151-300` — `kPersistentGlobals` 白名单与 Eris `persist_object`（核验 151）
+14. `13-widelands:src/map_io/map_object_saver.h:30-90` — `MapObjectSaver` 文件序号替代指针（核验 30）
+15. `13-widelands:src/ai/defaultai.cc:552` — `RNG::static_rand(30)` 非同步随机抖动（核验 552）
+16. `13-widelands:src/map_io/map_scripting_packet.cc:90-147` — Lua 全局环境 `globals.dump` 版本≥5 持久化（报告核验）
+17. `13-widelands:src/scripting/lua_globals.cc:474-479` — `ticks()` 返回真实毫秒（会破坏同步的陷阱）（报告核验）
+
+### 17-project-alice（确定性测试矩阵/校验和/无状态随机/存档）
+
+18. `17-project-alice:src/gamestate/system_state.cpp:5592-5627` — `get_save_checksum/get_mp_state_checksum/get_state_checksum`（核验 5592）
+19. `17-project-alice:tests/determinism_tests.cpp:95-119` — `compare_game_states` 双实例校验和 + OOS 报告 + 状态 bin（核验 95）
+20. `17-project-alice:src/gamestate/system_state.hpp:890` — `uint32_t game_seed = 0; // do *not* alter this value, ever`（核验 890）
+21. `17-project-alice:src/gamestate/system_state.cpp:4937-5570` — `state::single_game_tick()` 固定阶段顺序（核验 4937）
+22. `17-project-alice:src/gamestate/serialization.cpp:114-125` — `write_compressed_section` 用 Zstd 写“原始长度+压缩长度+数据”（核验；注：位于 `src/gamestate/` 非 `src/serialization/`）
+23. `17-project-alice:src/gamestate/commands.cpp:6120-6165` — `advance_tick` / `execute_advance_tick` 校验和失配置 `out_of_sync`（核验 6120）
+24. `17-project-alice:src/network/network.cpp:1583` — `dump_oos_report`（核验 1583）
+25. `17-project-alice:src/headless_run.hpp:62-116` — `headless::run` 无头年跑 + 月度 CSV（核验 62）
+26. `17-project-alice:tests/determinism_tests.cpp:12-119` — PRNG/浮点/自研数学/双实例/long replay 测试矩阵（报告核验）
+27. `17-project-alice:tests/determinism_tests.cpp:240-405` — `fill_unsaved_data` 幂等、1826 天存读、1846–1926 十年夹具（报告核验）
+
+### 20-powder-toy（快照/差分/OPS1/RNG 入档）
+
+28. `20-powder-toy:src/simulation/Snapshot.cpp:3-45` — `Snapshot::Hash()` FNV-1a 32 位（核验 3）
+29. `20-powder-toy:src/simulation/SnapshotDelta.cpp:5-75` — `SnapshotDelta` 连续差异段 + 粒子 14×u32 前缀 diff（核验 5）
+30. `20-powder-toy:src/client/GameSave.cpp:466-606` — `readOPS`：'OPS1' 12B 头 + BSON 长度上限 200MB（核验 466）
+31. `20-powder-toy:src/client/GameSave.cpp:2689-2695` — `EnsureDeterminism` 写 `rngState`（核验 2689）
+32. `20-powder-toy:src/client/GameSave.cpp:2732-2777` — `serialiseOPS` 写头与 bzip2 BSON（核验 2732）
+33. `20-powder-toy:src/common/tpt-rand.cpp:12-23` — `RNG::next()` xorshift128+（核验 12）
+34. `20-powder-toy:src/simulation/SnapshotDelta.cpp:71-75,210-216` — 粒子 `ParticleUint32Count=14` diff（报告核验）
+
+### 12-mindustry（区段存档/自动迁移/内容重映射/放弃锁步）
+
+35. `12-mindustry:core/src/mindustry/io/SaveVersion.java:64-88` — 7 个 `readRegion`/`writeRegion` 区段（核验 70/83）
+36. `12-mindustry:core/src/mindustry/io/SaveVersion.java:213-288` — 地图 RLE 与方块/多方块中心/建筑 7 字节 savedata（核验 213 起）
+37. `12-mindustry:core/src/mindustry/io/SaveVersion.java:604-676` — `writeDataPatches`、`readContentHeader`（按名重映射）、`writeContentHeader`（核验 604/627/656）
+38. `12-mindustry:core/src/mindustry/io/SaveIO.java:39-63` — `'MSAV'` 头、备份重命名与回退（核验 45/49/59/63）
+39. `12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-123` — revisions 加载、写短 REV、读 `short REV` 按字段表、未知 revision 抛错（核验 47/83/100/121）
+40. `12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:131-231` — `writeSync`/`writeInterpolate`（核验 131/207）
+41. `12-mindustry:core/src/mindustry/core/NetClient.java:630-633` — 作者注释：同步随机种子远非保证（核验 630）
+42. `12-mindustry:core/src/mindustry/core/NetServer.java:754-903` — `clientSnapshot` 校验 `maxMove` 与建造计划（报告核验）
+43. `12-mindustry:core/src/mindustry/core/NetServer.java:1148-1149` — `stateSnapshot` 广播 `rand.seed0/seed1`（核验 1148）
+
+### 18-cataclysm-dda（版本号/迁移表/严格字段审计）
+
+44. `18-cataclysm-dda:src/savegame.cpp:84-160` — `savegame_version=40`、`savegame_loading_version`、`serialize_json`（核验 84/91）
+45. `18-cataclysm-dda:src/savegame.cpp:170-197` — `scent_map::serialize` RLE（核验 170）
+46. `18-cataclysm-dda:src/savegame_json.cpp:721-2218` — 多处 `savegame_loading_version` 分支（核验 721/947/2180/2218）与 `:3296`
+47. `18-cataclysm-dda:src/item_factory.cpp:4674-4835` — 物品 `MIGRATION`/`migrate_item`（核验 4694 附近）
+48. `18-cataclysm-dda:src/mapbuffer.cpp:233` — `mapbuffer::save_quad` 子地图压缩保存（核验 233）
+49. `18-cataclysm-dda:src/savegame.cpp:443-560` — `overmap::unserialize` 无效 `oter_id` → `oter_omt_obsolete`（报告核验）
+
+### 06-rim-rs（最小确定性存档/指纹/独立随机流/差分 trace）
+
+50. `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:28-124` — `SAVE_VERSION=1`、`SaveGame` 权威字段、`defs_fingerprint` FNV-1a（只含 defName）（核验 28/40/92）
+51. `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:133-152` — `forget_unsaved_state`（核验 133）
+52. `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:199-253` — `Sim::load` 重建派生、检查版本/指纹（核验 199）
+53. `06-rim-rs:crates/rimworld_sim/src/rand.rs:64-83` — `push_state`/`push_state_seeded`/`pop_state` 独立子流（核验 64/69）
+54. `06-rim-rs:crates/rimworld_sim/src/sim.rs:150` — `rng: Rand`（核验 150，注：手稿/SUMMARY 写 155 为近似）
+55. `06-rim-rs:crates/rimworld_sim/src/sim.rs:729-882` — `Sim::tick` 固定顺序（报告核验）
+56. `06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42,72-89` — 视野内 1–5 tick、外 15 tick 逻辑更新率（报告核验）
+
+### 01-ashfolk（种子+稀疏差分/生成指纹/保存状态机）
+
+57. `01-ashfolk:src/simulation/saved-world.ts:204-224` — `savedWorldStateSchema` 顶层字段（核验 204）
+58. `01-ashfolk:src/simulation/saved-world.ts:335-344` — `hasLandChanged` 与指纹比较（核验 335）
+59. `01-ashfolk:src/simulation/saved-world.ts:241-266` — 无指纹旧档的“≥90% 河流点”启发式（核验 241）
+60. `01-ashfolk:src/generation/generation-fingerprint.ts:45-111` — `generationFingerprint()` 32 位哈希（核验 45）
+61. `01-ashfolk:src/simulation/simulation.ts:375-410` — `restore(snapshot)` 固定恢复顺序（核验 375）
+62. `01-ashfolk:docs/plan.md:80-101` — 0.6.4 河流改动坏旧档事故与长期方案（核验 80）
+63. `01-ashfolk:docs/plan.md:685-694` — No ECS/No event bus/No per-version save migrations 治理清单（报告核验）
+
+### 07-keeperrl（cereal+gzip/版本窗口/序列化门禁）
+
+64. `07-keeperrl:main_loop.cpp:96-98` — `isCompatible`: `>2 && <=saveVersion && /100 相同`（核验 96）
+65. `07-keeperrl:game.cpp:52-68` — `Game::serialize` 的 `version==1` 分支（核验 54/60/62）
+66. `07-keeperrl:pretty_archive.cpp:130-290` — `PrettyInputArchive` 文本 DSL 解析（核验 130）
+67. `07-keeperrl:util.h:888` — `extern RandomGen Random;` 全局随机（核验 888）
+
+### 08-dwarfcorp（名称重映射/TypeNameHandling/非确定反例）
+
+68. `08-dwarfcorp:DwarfCorp/AssetManagement/GameSave/ChunkFile.cs:17-97` — `ChunkFile` 5 字节数组 + 3 张 ID→名映射 + `Remap`（核验 18/31/65）
+69. `08-dwarfcorp:DwarfCorp/World/WorldManager-Saving.cs:14-63` — 后台 `SaveThreadRoutine` 与目录文件集（核验 14）
+70. `08-dwarfcorp:DwarfCorp/World/WorldTime.cs:71` — `ElapsedGameTime.Milliseconds * Speed`（核验 71）
+
+### 16-veloren（分层存档/版本硬清/对账/非确定随机）
+
+71. `16-veloren:rtsim/src/data/mod.rs:37` — `CURRENT_VERSION: u32 = 11`（核验 37）
+72. `16-veloren:rtsim/src/rule/migrate.rs:21-205` — `impl Rule for Migrate` 读档后对账站点/NPC（核验 21）
+73. `16-veloren:rtsim/src/rule/npc_ai/mod.rs:182` — `ChaChaRng::from_seed(rand::rng().random())`（核验 182）
+74. `16-veloren:server/src/persistence/mod.rs:46-52` — `refinery::embed_migrations!` 71 个 SQL 迁移（报告核验）
+75. `16-veloren:world/src/sim/mod.rs:545-586` — `WorldFile::Veloren0_5_0/0_7_0` 版本化枚举与 `into_modern`（报告核验）
+
+### 14-space-station-14 / 15-ss14-docs（原型差异存档/回放=消息/预测/时间戳）
+
+76. `14-space-station-14:RobustToolbox/Robust.Shared/EntitySerialization/EntitySerializer.cs:38-43,102` — `MapFormatVersion = 7`、`PrototypeCache`（核验 43/102/686）
+77. `14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637,704` — `PredictTicks` / `ResetPredictedEntities`（核验 637/704）
+78. `14-space-station-14:RobustToolbox/Robust.Shared/Replays/IReplayRecordingManager.cs:29` — `RecordServerMessage`（核验 29）
+79. `14-space-station-14:RobustToolbox/Robust.Shared/CVars.cs:288-348` — `net.pvs_range=25`、优先 32.5、预算 50/200/250（核验 288）
+80. `14-space-station-14:Resources/migration.yml:1` — 旧实体原型 ID→新 ID/`null` 映射表（核验 1）
+81. `15-ss14-docs:src/en/ss14-by-example/prediction-guide.md:433-507` — `NextUpdate += Interval` + `[AutoPausedField]` + `TimeOffsetSerializer`（报告核验）
+
+### 33-zhulu-rebuild / 34-worldbox-multiplayer / 19-citybound（快照权威/权威主机/内容哈希）
+
+82. `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-158` — `Save`/`StrictSave`/`AtomicWrite`/`RotateBackups`（核验 55/89/127 附近）
+83. `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:164-242,326-351` — `Load` 回退链/版本/world_id（核验 164/326 附近）
+84. `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveSchema.cs:25-132` — `ISnapshotSection<TState>` 注册表（核验 25）
+85. `33-zhulu-rebuild:Scripts/Persistence/ZhuluSnapshotCodec.cs:25-60` — `LooksGzip`/gzip 自动识别（核验 25）
+86. `33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-56` — FNV-1a+盐+24 位定点 `Roll01`（核验 16）
+87. `34-worldbox-multiplayer:src/Shared/Protocol/Packets.cs:267-279` — `MirrorMessage.Epoch`（核验 267/275）与 `:336-355` `SnapshotMark{transferId,target,Epoch}`
+88. `34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:2657-2801` — 分块快照与加载后重放（核验 2657）
+89. `34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:1871-1893,2310-2448,2453-2528` — 补丁合并陷阱、轮转 Patch、30 秒对账（核验 1871/2310）
+90. `34-worldbox-multiplayer:src/Client/Mirror/GameHooks.cs:680-702` — Follower 关闭 AI/写入口（核验 680）
+
+### 其余项目与蓝图（节选）
+
+91. `19-citybound:cb_server/main.rs:51-107` — `ActorSystem::new_mmap_persisted`（核验 51）
+92. `19-citybound:cb_planning/src/lib.rs:632-643` — `PrototypeID::from_influences` 内容哈希（核验 636）
+93. `02-gaia-maker:src/saveload.rs:57-189` — `save_to`/`load_from` rmp+zstd 与 `SaveFile` 头（核验 57/87/128）
+94. `02-gaia-maker:src/planet/sim.rs:97` — `rng: misc::get_rng()`（派生不存档）（核验 97）
+95. `02-gaia-maker:src/manage_planet.rs:227-232,307-345` — 自动存档周期与存读分支（报告核验）
+96. `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-991` — `GetLocalRandomInt(date, offset, max)`（核验 960）
+97. `03-worlds:Assets/Scripts/WorldEngine/World.cs:618-723` — `Synchronize()` 折叠运行时容器（核验 618）
+98. `03-worlds:Assets/Scripts/WorldEngine/World.cs:2350-2514` — `FinalizeLoad()` 八段重建（核验 2350）
+99. `03-worlds:Assets/Scripts/Tests/SaveLoadTest.cs:15-80` — 存读续跑确定性回归（核验 15）
+100. `23-thrive:src/saving/serializers/EntityWorldSerializers.cs:27-120` — `(Id, WorldId, Version)` 映射与 `WriteEntityWorldToArchive`（核验 27/86）
+101. `24-alien:source/Persister/Interface/SerializerService.cpp:1928-1970` — `serializeSimulationToFiles` zstd+cereal+版本串（核验 1928）
+102. `24-alien:source/Base/VersionParserService.cpp:67-81` — `isVersionOutdated` 主版本闸门（核验 67）
+103. `25-fantasy-map-generator:src/services/io/save.ts:72-221` — `prepareMapData()` 行式 `.map` 格式（核验 72）
+104. `25-fantasy-map-generator:src/services/io/auto-update.ts:131-176` — `isOlderThan` 迁移块（核验 131）
+105. `26-worldengine:worldengine/generation.py:218-233` — `RandomState(w.seed)` 派生 100 个子种子（核验 218）
+106. `26-worldengine:worldengine/world.py:220,289-370` — `worldengine_version` 只写不读（核验 220）
+107. `26-worldengine:worldengine/World.proto:44-49` — `GenerationData{seed,n_plates,ocean_level,step}` 缺气候参数（核验 44）
+108. `04-songs-of-foss:sote/engine/bitser.lua:396-440` — `serialize_async` 协程分帧（核验 396）
+109. `21-sandspiel:crate/src/lib.rs:28-36` — `Cell{species,ra,rb,clock}` 4 字节（核验 31）
+110. `21-sandspiel:functions/src/index.ts:138-139` — `md5(cells)` 内容 ID（核验 138）
+111. `09-goblin-camp:Source/Config/Serialization.cpp:45-97` — 头部注释、`saveMagicConst=0x47434d50`（核验 45/94）
+112. `10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255` — `ToJson` 只写首个子键（核验 242）
+113. `11-porcupine-fork:Assets/Scripts/Models/Area/World.cs:350-371` — `World.ToJson()` 存档状态清单（核验 350）
+114. `27-neighborly:src/neighborly/simulation.py:516-546` — `to_json` 导出（核验 516）
+115. `05-stella-dei:src/states/play.zig:1073-1137` — `saveGame`：metadata.json + planet.dat 6 组 f32（核验 1073）
+116. `35-dfhack:library/modules/Persistence.cpp:202` — 旁路 `save/current/dfhack-*.dat`（核验 202）
+117. `36-df-structures:df.world.xml:686` — `original_save_version` 字段（核验 686）
+118. `32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Control/SaveFileReader.cs:43-104` — 安全存档读取（核验 43）
+119. `22-sands-of-rust:shaders/compute.frag:46-122` — 块 CA 片元（GPU 状态无回读）（核验 46）
+120. `w04-widelands-site:page-61.txt:24-54` — 确定性三要素与禁用指针序（web 快照，报告核验）
+121. `blueprint:从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:61-118,256-309,355-382,420-446` — 草案随机流/存档 19 段/迁移/重放测试（核验章节标题行 61/256/355/420）
+122. `blueprint:从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:143-165` — `SimMode::Integrated{last_tick}` 活跃块积分（核验 143–165）
+123. `blueprint:从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md:181-193,251-252` — 重放矩阵与中途读档/损坏存档验收（核验 181）
+
+## 覆盖缺口与置信度
+
+1. **总体置信度：高（机制层）/ 中（数值与性能）**。43 份 `SUMMARY.md` 全部通读；30+ 份 `REPORT.md` 的“存档、序列化、数据驱动与 Mod”“确定性”“网络/回放”章节逐段回查；直接打开 `repos/` 核验 60 余条源码锚点（见上）。**未运行、未构建任何项目**，因此性能数字（哈希耗时、zstd 压缩率、8 MiB 预算、快照体积）均为设计目标或他人自述，不是实测。
+2. **未充分覆盖/缺失材料**：
+   - 任务提到的 `12-mindustry/DEEP_DIVE_netcode_entityc*.md` 在 `reports/12-mindustry/` 中**不存在**（仅有 `REPORT.md`/`APPENDIX.md`/`ESSENCE.md`/`READING_LOG.md`/`notes/`/`parts/00..05.md`）；本专题已用 `REPORT.md` §9–10 与两篇 Agent Note 补齐，并回读 `SaveVersion.java`/`EntityIO.java`/`NetClient.java`。
+   - `13-widelands/DEEP_DIVE_economy_lua_network.md` 与 `18-cataclysm-dda/DEEP_DIVE_map_perf_data.md` 已检索相关段落（确定性/同步/版本），其余章节未通读；Widelands `SYNCREPORT_INTERVAL` 精确值、`RNG::write_state` 字节布局、`MapObjectSaver` 序号分配细节仍未逐行核对（Q8 部分未验证）。
+   - `16-veloren` 的 `CURRENT_VERSION` 精确版本窗、`RTSIM_IGNORE_VERSION` 分支与离线 NPC 总量未运行验证（Q9 部分未验证）；`rtsim/data.dat` 保存时是否锁世界只读到注释级证据。
+   - `18-cataclysm-dda` “无 RNG 状态序列化/无输入回放”是源码检索后的 `[推断]`（未找到不等于不存在）；旧版 `savegame_json.cpp` 分支只抽查 4 处。
+   - `06-rim-rs` 的差分 trace（`differential_*.rs`）与 `--play` 未运行；“308 处 COMPATIBILITY TODO”“6 处 DIFFERENTIAL VERIFIED”沿用报告统计。
+   - `05-stella-dei`、`21-sandspiel`、`22-sands-of-rust`、`23-thrive`、`24-alien` 的随机/时间相关缺陷有静态证据，未运行复现；`23-thrive` Auto-Evo 非确定度对存档/回放的真实影响仍是 `[推断]`。
+   - `27-neighborly`、`29-phos`、`30-worldbox-llm`、`35-dfhack`、`36-df-structures` 与 w01–w06 在本专题只作旁证或反例；`w04-widelands-site` 的锚点是网页文本快照 `web_refs/w04-widelands-site/page-*.txt`，不是仓库源码。
+3. **路径/行号校正（供后续复用）**：报告锚点与仓库相对路径有几处差异已在本专题校正——`17-project-alice` 的 `serialization.cpp`、`commands.cpp` 在 `src/gamestate/` 下；`05-stella-dei` 的 `planet.zig` 在 `src/simulation/` 下；`26-worldengine` 的 `World.proto` 在 `worldengine/` 下；`11-porcupine-fork` 的 `Scheduler.cs` 在 `Assets/Scripts/Models/Scheduler/` 下；`06-rim-rs` `sim.rs` 的 `rng: Rand` 实测在 `:150`（SUMMARY 写 155）。行号可能随上游提交漂移，复核请用符号名检索。
+4. **需要后续用原型验证的结论**：
+   - `wb_core::rng` 的 SplitMix64 每调用成本、`state_hash` 在 1024²+2000 具名个体下的耗时（估算 1–3 ms/次 `[推断]`）。
+   - 增量存档的实际收益（全量 RLE+zstd 是否已满足 ≤8 MiB 预算）；若已满足，P2 增量可不做。
+   - “积分补结 == 逐步精算”在草案 13 的语义下能否严格成立（D12-08 的 D9 测试需原型确认）。
+   - 联机 P1 是否进主线（SHARED_CONTEXT Q4）未决；若做，需按 34 报告补主机迁移协议与安全边界。
+   - 全定点/自研数学是否必要取决于是否要求跨平台锁步（当前裁决为 L1 优先、L2 预留）。
+5. **术语与冲突**：本专题使用了统一术语表 T01–T06（tick/固定步长/倍速/双时钟）、T10（命令队列）、T36–T49（确定性/锁步/状态同步/预测/快照/增量/种子/PRNG/回放/校验和/版本迁移/内容指纹/原子写）、T50–T51（权威主机/NetEntity+Epoch）；未新增术语。`CONFLICT_PRESCAN` 的 G03/G12/G20/G21、共识 C-02 以及 Q8/Q9/Q18/Q28/Q29 已在本专题逐条回应；新增 D12-08、D12-09 两条议题并写入 `INBOX.md`。
+
+## 详实附录索引
+
+> 本专题主文件之外，另生成一份附录（已登记到 `synthesis/themes/EXTRA_INDEX.md`）：
+> `synthesis/themes/12-save-determinism-replay.appendix.md` — 逐项目存档格式/确定性事实卡、草案 12 逐节校核表、锚点核验台账、补充伪代码（desync 包、内容指纹、迁移测试矩阵）、回查清单与未验证项 — 约 1.1 万字 — 专题 12。
+
+**本专题实际回查/引用的项目材料（READING_LOG / ESSENCE / APPENDIX / 笔记）：**
+
+- `reports/12-mindustry/REPORT.md`（§9 存档、§10 网络）；`reports/12-mindustry/APPENDIX.md`；`reports/12-mindustry/ESSENCE.md`；`reports/12-mindustry/READING_LOG.md`；`reports/12-mindustry/notes/implemented/architecture/2026-12-17-server-authoritative-snapshot-sync.md`；`reports/12-mindustry/notes/rejected/architecture/2026-12-17-lockstep-random-seed-sync.md`
+- `reports/13-widelands/REPORT.md`（§6 表、§9 存档/同步/回放、§10 网络、§12 避坑）；`reports/13-widelands/DEEP_DIVE_economy_lua_network.md`（§3 多人/确定性）；`reports/13-widelands/APPENDIX.md`；`reports/13-widelands/ESSENCE.md`；`reports/13-widelands/READING_LOG.md`；`reports/13-widelands/notes/implemented/testing/2026-12-17-headless-regression-test-pipeline.md`
+- `reports/17-project-alice/REPORT.md`（§9 存档、§16.1 无头/确定性测试、§16.3 网络）；`reports/17-project-alice/APPENDIX.md`；`reports/17-project-alice/ESSENCE.md`；`reports/17-project-alice/READING_LOG.md`；`reports/17-project-alice/notes/implemented/testing/2026-12-17-determinism-dual-instance-checksum-tests.md`
+- `reports/18-cataclysm-dda/REPORT.md`（§9 存档/迁移/校验）；`reports/18-cataclysm-dda/DEEP_DIVE_map_perf_data.md`（§6 数据/§7 迁移段）；`reports/18-cataclysm-dda/APPENDIX.md`；`reports/18-cataclysm-dda/ESSENCE.md`；`reports/18-cataclysm-dda/READING_LOG.md`；`reports/18-cataclysm-dda/notes/implemented/process/2026-12-17-versioned-save-and-data-migration.md`
+- `reports/06-rim-rs/REPORT.md`（§7.2 确定性约束、§9 存档）；`reports/06-rim-rs/APPENDIX.md`；`reports/06-rim-rs/ESSENCE.md`；`reports/06-rim-rs/READING_LOG.md`；`reports/06-rim-rs/notes/implemented/architecture/2026-12-17-engine-free-deterministic-sim-core.md`
+- `reports/01-ashfolk/REPORT.md`（§9 存档/IndexedDB/确定性）；`reports/01-ashfolk/APPENDIX.md`；`reports/01-ashfolk/ESSENCE.md`；`reports/01-ashfolk/READING_LOG.md`；`reports/01-ashfolk/notes/implemented/feature/2026-12-17-sparse-save-with-generation-fingerprint.md`；`reports/01-ashfolk/notes/rejected/architecture/2026-12-17-per-version-save-migrations.md`
+- `reports/07-keeperrl/REPORT.md`（§9 存档/迁移/门禁）；`reports/07-keeperrl/APPENDIX.md`；`reports/07-keeperrl/ESSENCE.md`；`reports/07-keeperrl/READING_LOG.md`；`reports/07-keeperrl/notes/implemented/process/2026-12-17-build-time-serialization-guard.md`
+- `reports/08-dwarfcorp/REPORT.md`（§9 存档/数据/Mod）；`reports/08-dwarfcorp/APPENDIX.md`；`reports/08-dwarfcorp/ESSENCE.md`；`reports/08-dwarfcorp/READING_LOG.md`；`reports/08-dwarfcorp/notes/implemented/architecture/2026-12-17-json-content-overlay-and-name-remap-save.md`
+- `reports/16-veloren/REPORT.md`（§9 存档分层/序列化/确定性）；`reports/16-veloren/DEEP_DIVE_rtsim_worldsim_economy_SUMMARY.md`；`reports/16-veloren/APPENDIX.md`；`reports/16-veloren/ESSENCE.md`；`reports/16-veloren/READING_LOG.md`；`reports/16-veloren/notes/implemented/architecture/2026-12-17-versioned-snapshot-and-migrate.md`；`reports/16-veloren/notes/rejected/architecture/2026-12-17-keep-unloaded-in-ecs.md`
+- `reports/14-space-station-14/REPORT.md`（§9 存档/§10 预测/PVS）；`reports/14-space-station-14/APPENDIX.md`；`reports/14-space-station-14/ESSENCE.md`；`reports/14-space-station-14/READING_LOG.md`；`reports/15-ss14-docs/REPORT.md`（预测/时间/随机）；`reports/15-ss14-docs/READING_LOG.md`
+- `reports/20-powder-toy/REPORT.md`（§9 存档/快照/差分）；`reports/20-powder-toy/APPENDIX.md`；`reports/20-powder-toy/ESSENCE.md`；`reports/20-powder-toy/READING_LOG.md`；`reports/20-powder-toy/notes/implemented/feature/2026-12-17-snapshot-delta-undo-and-ops1-save.md`
+- `reports/33-zhulu-rebuild/REPORT.md`（§9 快照 v5/迁移）；`reports/33-zhulu-rebuild/APPENDIX.md`；`reports/33-zhulu-rebuild/ESSENCE.md`；`reports/33-zhulu-rebuild/READING_LOG.md`；`reports/33-zhulu-rebuild/notes/implemented/architecture/2026-12-17-snapshot-v5-single-source-of-truth.md`
+- `reports/34-worldbox-multiplayer/REPORT.md`（§9 存档、§10 协议）；`reports/34-worldbox-multiplayer/APPENDIX.md`；`reports/34-worldbox-multiplayer/ESSENCE.md`；`reports/34-worldbox-multiplayer/READING_LOG.md`；`reports/34-worldbox-multiplayer/notes/implemented/architecture/2026-12-17-three-tier-change-sync-and-snapshot-cutover.md`；`reports/34-worldbox-multiplayer/notes/rejected/architecture/2026-12-17-periodic-full-snapshot-and-full-actor-json.md`
+- `reports/19-citybound/REPORT.md`（§9/§10）；`reports/19-citybound/READING_LOG.md`；`reports/02-gaia-maker/REPORT.md`（存档/调度）；`reports/02-gaia-maker/APPENDIX.md`；`reports/02-gaia-maker/notes_probe/rejected/architecture/2026-12-17-save-without-migration.md`
+- `reports/03-worlds/REPORT.md`（§9）；`reports/03-worlds/READING_LOG.md`；`reports/03-worlds/notes/implemented/testing/2026-12-17-deterministic-save-load-regression.md`
+- `reports/23-thrive/REPORT.md`（§9）；`reports/24-alien/REPORT.md`（§9）；`reports/25-fantasy-map-generator/REPORT.md`（§9）；`reports/26-worldengine/REPORT.md`（§9）；`reports/26-worldengine/notes/implemented/architecture/2026-12-17-layered-world-and-dual-serialization.md`
+- `reports/27-neighborly/REPORT.md`（§9）；`reports/30-worldbox-llm/REPORT.md`（持久化缺失）；`reports/09-goblin-camp/REPORT.md`（§9）；`reports/10-project-porcupine/REPORT.md`（§9）；`reports/11-porcupine-fork/REPORT.md`（§9）；`reports/04-songs-of-foss/REPORT.md`（§9 bitser）；`reports/21-sandspiel/REPORT.md`（存档/内容寻址）；`reports/22-sands-of-rust/REPORT.md`；`reports/05-stella-dei/REPORT.md`（存档）；`reports/35-dfhack/REPORT.md`（§9 旁路）；`reports/36-df-structures/REPORT.md`（版本/IDL）；`reports/32-worldbox-mcp/REPORT.md`（安全存档）；`reports/w04-widelands-site/REPORT.md`（官网确定性红线）
+- 蓝图草案：`从零开始的全新worldbox文档大全（也是最初的草案）/00-总纲要.md`（铁律 5）、`02-技术栈与架构.md`（§4–§5 确定性清单）、`12-确定性存档与重放.md`（全文）、`13-性能工程与基准.md`（§5 活跃块/积分）、`14-测试与验证策略.md`（§5 重放确定性）
+
 

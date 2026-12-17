@@ -93,3 +93,124 @@
 - 摘要：裁决请求 DR-01…DR-08 已由主进程裁决（双层编号、唯一数字来源、六档状态戳、常量沿用清单、原型迁移门、证据等级、旧脚本迁移）。
 - 证据：CONFLICT_ADJUDICATION.md §B；SHARED_CONTEXT.md §6
 - 影响范围：R1 全部章节子进程、R3 验证门禁
+
+## [2026-12-17T18:20] from=I-01-scriptable-creature-api type=finding
+- 摘要：I-01 探索完成（exploration.md 约 1.8 万汉字）：成熟编程对抗游戏的共同骨架是"只读视图→每刻 Intent/命令→刻末统一裁决→每刻硬预算→超限中止→确定性回放"；Screeps: World 已用 WebAssembly 支持多种语言，Screeps 用 Node vm+fork+超时杀 fork（Node 官方称 vm 非安全边界）；WASM（wasmi/wasmtime 燃料、可禁浮点、NaN 规范化）与 Luau sandbox/Rhai max_operations 是可选沙箱。
+- 证据：web_refs/idea-01/（Screeps 文档/architecture.html/商店页、Robocode Book/FAQ、Gladiabots wiki、Halite game_engine/Constants.hpp+Networking.cpp、Lux kits、microRTS AIWithComputationBudget.java、Neural MMO docs、wasmtime/wasmi/mlua/rhai 文档）；repos/idea-01/{warriorjs,microrts,halite3}
+- 影响范围：02（crate 依赖/阶段 4b 预留）、05（脚本层定位/不改效用主范式）、12（带脚本 replay/内容哈希/ABI 版本）、13（脚本预算 0.2–0.4ms/4ms）、20/23（Mod/竞技玩法）、I-02/I-03 边界
+- 建议：主进程裁决时采纳"B 现在（规则 DSL+端口预留）→ C-lite 条件性原型（wb_script 独立 crate，feature 默认关；Rhai vs mlua+Luau 二选一做 2 周基准/确定性实验）→ D 后置（独立 wb_headless arena，WASM ABI+ELO/幽灵）"；把"脚本燃料/脚本 ABI 版本/脚本 content_hash"补入术语表与《02》/《12》；不将脚本引入默认 4ms 构建与主世界热路径。
+
+## 2026-12-17T20:40 from=theme-14-multiplayer-networking type=finding
+- 摘要：专题 14 联机路线裁决（回应 SHARED_CONTEXT Q4 与 CONFLICT_PRESCAN G03）：P0–P1 只做单机确定性；**P2 默认“主机排序的确定性合作锁步”**（意图→排序者赋 `seq/commit_tick=host_tick+D`（D=2）→广播 `CommandBatch`→各端同 `step_world` 重算）；断线/中途加入用“`wb_save` 存档即快照 + `SnapshotMark` + 缓冲重放 + Epoch 门控”（独立快照 lane、48 KiB/块、≤2 块/tick、缓冲 50,000/120 s、`total_bytes≤512 MiB`）；状态同步与权威主机镜像仅作 `state-sync only`/观战/闭源宿主备选；不做 P2P 与预测回滚。另：**禁止“同步全局随机种子”当机制**（Mindustry 源码自认不可靠），改用 `hash(world_seed, sys, entity, tick, salt)` 或每系统命名流。
+- 证据：`synthesis/themes/14-multiplayer-networking.md`（§一句话结论、C1–C13、K1–K10、P1–P10、行动项 M1–M6）；`13-widelands:src/network/gamehost.cc:706-721,2105-2180`、`src/logic/game.h:67-107,475-508`；`17-project-alice:src/gamestate/commands.cpp:6118-6166`、`src/gamestate/system_state.cpp:5592-5628`；`12-mindustry:core/src/mindustry/core/NetClient.java:630-633`、`NetServer.java:40,848-851`；`34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:155-160,812-830,930-938`、`src/Shared/Protocol/NetProtocol.cs:15-36`、`src/Shared/Protocol/Packets.cs:267-280`、`src/Server/Net/GameServer.cs:327-350`。
+- 影响范围：蓝图 23 章（联机与 Mod）上半、02 技术栈（`wb_net`/`wb_api` crate 与线程模型）、12 存档与重放（`Command` 增 `seq/commit_tick/issuer`、`IntentEnvelope`、`.wbd` 证据包、`--llm-replay` 与外部输入段）、05 调度（倍速/暂停只由排序者发命令）、专题 05/11/12。
+- 建议：主进程把 Q4 的答复口径冻结为“P0–P1 单机确定性；P2 主机排序锁步 + 快照 cut-over；状态同步/权威主机镜像为协议层可切换角色”；在 12 章加入 `PartsHash{tick, roster, fauna, custody, jobs, realms, terrain, rng}`、64 tick `SyncRing` 与 `.wbd` 包定义；在 02 章确认 `wb_api` 放命令/意图类型、`wb_net` 依赖 `wb_api+wb_save+wb_sim` 而 `wb_sim` 不依赖 `wb_net`。
+
+## 2026-12-17T20:40 from=theme-14-multiplayer-networking type=correction
+- 摘要：三条回查修正/补注：① 预扫描 Q7 已核验——`12-mindustry` **不是锁步**，是服务端权威快照+输入校验+插值+尽力而为的种子同步（`NetClient.java:630-633` 注释自认不可靠）；② 预扫描 Q8 部分核验——Widelands `SyncEntry` 打包注释“高 4 位类型、低 4 位参数字节长度”（`game.h:67-70`）、`SYNCREPORT_INTERVAL=1000`/`CLIENT_TIMESTAMP_INTERVAL=500`/`SERVER_TIMESTAMP_INTERVAL=100`/`NETWORK_PROTOCOL_VERSION=33`（`network_protocol.h:30,38,48,55`）已回读，`RNG::write_state` 二进制格式与 `MapObjectSaver` 序号分配仍未逐行核验；③ 预扫描 Q23 代码路径已核验——`34-worldbox-multiplayer` 的 `CurrentEpoch => IsKing ? _epoch : _appliedEpoch`（`MirrorManager.cs:168-171`）、`_epoch` 仅在 `PumpWorldChange` 自增（`:2806-2827`）、`RoomManager.cs:147-181` 继承只改 `Role/KingId4`、全仓无 `_epoch = _appliedEpoch`，运行时后果仍为 `[推断]`。
+- 证据：`synthesis/themes/14-multiplayer-networking.md` K8、锚点 5/12/44/45；`reports/12-mindustry/DEEP_DIVE_netcode_entityc.md` §3.7；`reports/13-widelands/DEEP_DIVE_economy_lua_network.md` §3.1–3.7。
+- 影响范围：专题 04/05/12/13/20、`CONFLICT_PRESCAN` Q7/Q8/Q23、`12-mindustry` 与 `13-widelands`/`34-worldbox-multiplayer` 的引用口径。
+- 建议：`CONFLICT_PRESCAN` Q7 标“已核验：非锁步”；Q8 标“部分核验”；Q23 标“代码路径已核验、运行时后果推断”。另：`16-veloren` 插值文件实际仓库路径为 `common/net/src/sync/interpolation.rs`（报告写作 `common/src/net/src/sync/interpolation.rs`），其他专题引用时以实际路径为准；`22-sands-of-rust` 的 CPU 参考 `src/field.rs:40-61` 用 `time_step % 2`（两相位），与 GPU 四相位已漂移，引用“四相位”时须注明仅 GPU 侧。
+
+## 2026-12-17T19:45 from=theme-05 type=correction
+- 摘要：预扫描与蓝图多处引用的“Mindustry 12ms 流场预算”源码实为 8ms：`maxUpdate = Time.millisToNanos(8)`；同项目 `EntityGroup.fixedUpdate`（`EntityGroup.java:101-145`）全仓未被调用，主循环仍是可变 delta（钳 4 帧）。另核验：`08-dwarfcorp` `WorldTime.cs:71` 确用 `ElapsedGameTime.Milliseconds`（Q20 实锤）；`24-alien` 的 `EngineConstants.h` 在 `source/Data/EngineConstants.h`；`06-rim-rs` tick 常量在 `sim.rs:82-84`；`13-widelands` 自动保存 TODO 在 `game.cc:883-886`。
+- 证据：`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26,500-548`；`12-mindustry:core/src/mindustry/entities/EntityGroup.java:101-145`；`08-dwarfcorp:DwarfCorp/World/WorldTime.cs:71`；`24-alien:source/Data/EngineConstants.h:21,30`；`06-rim-rs:crates/rimworld_sim/src/sim.rs:82-84`；`13-widelands:src/logic/game.cc:883-886`。
+- 影响范围：`CONFLICT_PRESCAN` G14/T13/T11、蓝图 13 章性能预算（“Mindustry 12ms”示例）、专题 05/07/11/12、报告 12/13/24/06 的摘要行号。
+- 建议：主进程把预扫描/蓝图中的“12ms 流场预算”统一改为“8ms（源码字面值；早期报告写 12ms 需勘误）”；Q20 标“已核验”；`12-mindustry` 的 `fixedUpdate` 标“定义但未调用”。
+
+## 2026-12-17T19:45 from=theme-05 type=finding
+- 摘要：共识 C02“倍速=每帧多跑 tick、不改 dt”应限定为**规则层**。项目群存在四种倍速/时间推进家族：①多跑 tick（`06-rim-rs` 60Hz 内 1/3/6/15 刻、`01-ashfolk` 10Hz 五档）；②放大 dt/TimeScale（`23-thrive` `accumulatedLogicTime += delta*WorldTimeScale` 且每帧只跑一次固定逻辑、`16-veloren` `DeltaTime=(dt*time_scale).min(0.2)`、`12-mindustry` 钳 4 帧、`08-dwarfcorp`、`13-widelands` 帧时间）；③跳日期/跳刻（`03-worlds` 无事件跳日、`35-dfhack` `timestream` 质数保护+deficit 补偿）；④行动点回合/月步进（`18-cataclysm-dda`、`27-neighborly`）。②只可作表现层或纯连续玩具；③只可宏层且必须补偿计数器；本作规则层坚持①。
+- 证据：`synthesis/themes/05-simulation-loop-scheduling.md`（冲突 05-4、§P1、§P7）；`23-thrive:src/general/base_stage/WorldSimulation.cs:194-217,319`；`16-veloren:common/state/src/state.rs:876-877`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:109-190`；`35-dfhack:plugins/timestream.cpp:100-135,731-755`；`03-worlds:Assets/Scripts/WorldEngine/World.cs:1347-1496`。
+- 影响范围：蓝图 13 章倍速/时钟、02 章“100× 尽力连跑多 tick”、专题 05/11/12/14、`CONFLICT_PRESCAN` C02。
+- 建议：在蓝图 13 章明确“规则倍速只多跑 tick；表现可插值；`TimeScale` 不进内核；跳期默认关闭，如启用须有 `TICK_TRIGGERS`+全计数器补偿+‘跳过 vs 逐刻’等价性测试”；把 `23-thrive`/`16-veloren` 的 scale-delta 标为“连续模拟/表现层可用、离散规则不可用”。
+
+## 2026-12-17T19:45 from=theme-05 type=finding
+- 摘要：LOD 判定不得用镜头：`06-rim-rs` 由相机缩放决定 pawn 更新率（1–5 vs 15 tick）只可作“玩家始终在场的小队殖民地”参考；蓝图铁律“镜头不改变模拟”与 `00-baseline-review.md` GAP-08 要求改为**按持久模拟状态分区的 LOD**：`Loaded`（在场/可交互，逐刻）/`Settled`（聚落核心，高频）/`Periphery`（边缘，中频）/`Aggregated`（远区聚合，月/年级）；提升/降级只由持久状态触发、写进存档与回放并做守恒断言，渲染/网络同步才可用相机距离。
+- 证据：`synthesis/themes/05-simulation-loop-scheduling.md`（冲突 05-2、共识 11）；`06-rim-rs:crates/rimworld_sim/src/camera.rs:16,72-89`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,129`；`16-veloren:server/src/sys/entity_sync.rs:276-296`（同步层按距离）；`13-性能工程与基准.md:189`（按模拟状态分频，不按镜头）；`synthesis/blueprint/00-baseline-review.md` GAP-08。
+- 影响范围：蓝图 13 章 LOD/分频、05 生物 AI、08 文明聚合、专题 05/06/08/19。
+- 建议：在 13 章把“关注度 LOD”改写为“状态分区 LOD”，并新增“镜头只影响表现/同步，不影响规则频率”的验收条款；`06-rim-rs` 的相机 LOD 仅作对比案例。
+
+## 2026-12-17T19:45 from=theme-05 type=finding
+- 摘要：专题 05 给出 C-11 的落地方案——唯一分频注册表 `data/freq.ron`（`wb_data`）：10 tick/s、`YEAR_TICKS=400`、`DAY_TICKS=240`、月=40 刻（0.1 年，10 月/年）；周期表：移动/火/水/战斗 1、感知 2–4、生态 4、家庭 8、聚落 16、政权/经济 40、季节 100、年 400。相位建议 `hash(world_seed, SystemId, stable_id) % period`，**不要**直接用 `entity_id % period`（连续 ID 成批发放会成批同刻触发，`06-rim-rs` 用 hash_offset、`16-veloren` 用 `(seed+tick)%N`、`19-citybound` 用 `instance_id%10`）。周期/相位/桶宽属规则，入 `data_hash`。
+- 证据：`synthesis/themes/05-simulation-loop-scheduling.md`（共识 6、§P2、行动项）；`13-性能工程与基准.md:185-203`；`00-总纲要.md:44,51`；`06-rim-rs:crates/rimworld_sim/src/hash.rs:8-39`；`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97,129`；`19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:254-255`；`04-songs-of-foss:sote/game/entities/world.lua:137-148`；`17-project-alice:src/gamestate/system_state.cpp:5274-5413`。
+- 影响范围：蓝图 13 章 §5 分频表、04/06/08 章周期定义、`wb_data` schema、存档 `data_hash`、专题 04/06/08/12。
+- 建议：主进程以 05 的表为唯一分频注册表底稿，收口 04（植被 10 tick）与 13/06/08（8/16/40）的冲突；在 13 章补“相位函数必须为 `(id,tick)` 纯函数且入 data_hash”的条款；月结按 `hash(region_id)%40` 错峰，避免 13 章只写 `entity_id % period`。
+
+## 2026-12-17T19:45 from=theme-05 type=finding
+- 摘要：`03-worlds` 的 1000 年/秒与“无事件跳日期”不可直接作为蓝图性能论据：其 `CellGroup.CalculateNextUpdateDate` 的自适应跨度为 5 年～约 58.4M 天，`World.Update` 每帧在 0.02s 预算内迭代跳日；但 Q1 未实测，且跳期需像 `35-dfhack` `timestream` 那样维护 `TICK_TRIGGERS` 保护表、生日触发器、`deficit` 误差补偿与全体计数器批量调整。`16-veloren` rtsim 总量/Q9 亦未实测。首版不建议跳期，仅保留“离屏聚合 + 月 40 刻错峰”。
+- 证据：`03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:13-18,2265-2391`；`03-worlds:Assets/Scripts/WorldEngine/World.cs:1347-1496`；`03-worlds:Assets/Scripts/2D/GuiManagerScript.cs:24,685-747`；`35-dfhack:plugins/timestream.cpp:100-135,286-289,731-755`；`16-veloren:rtsim/src/rule/architect.rs:27`（32 分频补员已核验）；`synthesis/themes/05-simulation-loop-scheduling.md`（冲突 05-1、§P7）。
+- 影响范围：蓝图 13 章“远区积分推进 + 激活补结”（GAP-13）、专题 05/08/12、`CONFLICT_PRESCAN` Q1/Q9。
+- 建议：13 章把“远区可积分推进”标注为 Phase 2 可选且默认关闭，并要求若启用必须给形式化规则（保护 tick 表、补偿公式、等价性测试）；Q1/Q9 维持“未实测/推断”。
+
+## 2026-12-17T19:05 from=theme-09 type=correction
+- 摘要：`17-project-alice` 的预模拟步数 `NDEBUG` 分支被两份报告写反：源码是 `#ifdef NDEBUG` 时 `steps = alice_economy_presim_days`（发布版 730 天），`#else` 才是 2 步（debug 版只跑 2 步）。DEEP_DIVE 及其 SUMMARY 写的“NDEBUG 下 presim 只跑 2 步、release 不预热”与源码相反。
+- 证据：`17-project-alice:src/economy/economy.cpp:1058-1062`（本次已回读 `repos/17-project-alice/` 核验）。
+- 影响范围：17-project-alice 的 DEEP_DIVE/SUMMARY、专题 09/12 的「预热/存档复现」结论、任何引用「release 不跑预模拟」的平衡/复现假设。
+- 建议：主进程在引用该结论处加勘误；并把「预模拟步数必须进配置、不得依赖构建宏」列入专题 09/12 的避坑红宝书。
+
+## 2026-12-17T19:05 from=theme-09 type=finding
+- 摘要：专题 09 裁决经济路线为 T0→T3 分层：T0 库存池+数据配方+最低库存派单（保留草稿 08 §2 的 40 tick 周期与 `floor/target/ceiling`/`custody`）；T1 每聚落 `Market`（16 商品定长 `GoodMap`）+ 供需反馈价格（Q12 定点；alice speed 0.02/smoothing 0.0075、置信度 +1/365、期望/实际双概率 `DELAY=0.1`；修正 veloren `surplus=supply+stocks−demand` 重复计库存）+ 需求看昨日价；T2 Coin 降格为普通 `Good` + 价差阈值触发的贸易路线/商队（抵达回执才入账并传播技术/文化/疫病）；T3 税收→国库→稳定度（0.8/0.2 惯性）。明确不做一般均衡/央行/汇率，不照搬 alice 6913 行 `economy.cpp`，运行期经济必须 tick（veloren 冻结经济只作开局预热选项）。
+- 证据：`synthesis/themes/09-economy-trade-production.md`（§共识、§P1–P10、§行动项）；`17-project-alice:src/economy/price.hpp:13-51`、`economy.cpp:4338-4367,5776-5787`；`09-goblin-camp:Source/Mechanism/StockManager.cpp:130-260`；`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950-2011`；`13-widelands:src/economy/request.cc:282-323`；`25-fantasy-map-generator:src/model/economy/trade.ts:19-27`；`33-zhulu-rebuild:Scripts/Domain/StabilityManager.cs:68`。
+- 影响范围：蓝图 08 文明经济与政权（§2 经济）、07 劳动建造与物流（配方/预留/搬运优先级）、12 存档（Market/RecipeState/TradeRoute 分区与定点）、13 性能（40 tick 经济周期预算）、专题 06/08/12/13。
+- 建议：主进程在 08 章 §2 后追加 T1–T3 渐进式补节（保留现有 T0 代码不动）；明确 `Market.stock` 必须与 `custody.held` 同源对账；把「40 tick 周期内昨日输入冻结 + 价格末尾更新」写进系统阶段顺序；草稿 08 仍只有 T0，勿把 T1–T3 写成既有蓝图文案。
+
+## 2026-12-17T19:05 from=theme-09 type=finding
+- 摘要：预扫描疑点 Q10、Q11 已升级为源码级核验：① Q10——Veloren 运行期不 tick 经济，`Economy::tick` 只在 `world/src/site/economy/context.rs:211`（worldgen 循环内）调用，`world/src/lib.rs:169-171` 的 `World::tick` 为空；② Q11——`19-citybound` 的 `Mill::EvaluationRequester` 两个方法均为空函数体（其余 4 种生产 kind 同构，转引 REPORT），且 `Offer` 价格全部硬编码、无价格发现。另：G17 已有明确落地建议（见上一条），Q10 的「是否被管理命令触发」未发现额外入口。
+- 证据：`16-veloren:world/src/site/economy/context.rs:37-38,155-165,211`、`world/src/lib.rs:169-171`、`world/src/site/economy/mod.rs:851-852,147-160`；`19-citybound:cb_simulation/src/economy/households/household_kinds/mill/mod.rs:139-142`、`economy/market/mod.rs:55-76`。
+- 影响范围：专题 09、专题 19（citybound 可复用性评估）、G17/G10 冲突裁决。
+- 建议：在 `CONFLICT_PRESCAN.md` 的 Q10/Q11 标注「已核验（theme-09）」；`19-citybound` 的「微观市场」只作需求/行程效用思想参考，不作为可复用市场实现。
+
+
+## [2026-12-17T20:05] from=theme-02-ecology-biomes type=finding
+- 摘要：给 04 章与专题 01/12 的生态侧修订：①04 群系实为「后匹配覆盖前者」（无 break），且 `bog/marsh/swamp` 因 `has_marsh` 全仓从未置真而永不可达，`rocky-wasteland` 必须排首位兜底；②`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:155-156` 在 `if sand >= sand_max` 分支里算 `clay_aeration_loss`（应比较 clay），是实锤静态 bug；③04 只对 `settled_province` 做月度植被弛豫，未定居区永远停在生成理想值——自研上帝沙盒需改为「活跃/半活跃块 + 年度轮询或扰动标脏」。
+- 证据：`04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`；`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`；`04-songs-of-foss:sote/game/entities/world.lua:405-420`；`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:147-158,201,228-229,307,342-343`；`reports/04-songs-of-foss/DEEP_DIVE_geology_climate_pipeline.md` 纠偏 1。
+- 影响范围：蓝图 04 章（04-气候与生态）、12 章存档（生成结果/动态字段分界）、15 章教训；专题 01/02/12。
+- 建议：主进程采纳 「对《新世界盒》生态设计的融合修订」R1–R12（见 `synthesis/themes/02-ecology-biomes.md`）；群系统一「显式 priority + 命中即 break + fallback + 可达性测试」；植物通气三变量分支加属性测试。
+
+## [2026-12-17T20:05] from=theme-02-ecology-biomes type=decision-request
+- 摘要：生态章（04 草案）需与专题 01 每格预算对齐并新增生态字段：建议 `TerrainBase` 16 B 不变，`recover u8 + grazed u8` 放按 64×64 块懒分配的 `EcoDynamic`（2 B/格仅发生时存在），火/冰有无并入 `flags` 位，`shadow` 作派生/稀疏差分不常驻每格；同时把「生态→文明」改为只读上一月/季冻结的 `RegionSnapshot{foragers_limit, habitability, carrying_capacity}`，避免 02 的隐式半周期滞后（`update_civ_energy` 用上周期环境、`sim_civs` 读本周期生物量，`src/planet/mod.rs:135-151`）。
+- 证据：`synthesis/themes/01-worldgen-terrain.md:67-76,285-300`（16 B + EcoDynamic 裁决）；`04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-148,184-238`；`04-songs-of-foss:sote/game/world-gen/spawn-tribes.lua:52,134-148`；`02-gaia-maker:src/planet/mod.rs:135-151`、`src/planet/biome.rs:284-325`。
+- 影响范围：蓝图 04 章 §1.2/§7/§10、08 章文明经济、12 章存档 schema；专题 01/02/05/08/12。
+- 建议：主进程裁决是否把 `EcoDynamic` 作为蓝图正式结构（含 `recover` 单位=季度、`grazed` 每 4 tick 衰减 1）；将 `RegionSnapshot` 写入 04/08 的接口契约，禁止文明系统直接读本 tick 生态值。
+
+## [2026-12-17T20:05] from=theme-02-ecology-biomes type=finding
+- 摘要：生态确定性与空白项：①23-thrive 的 Auto-Evo 被实锤非确定（`new XoShiRo256starstar()`），24-alien 随机来自主机 `rand()`，02/04/21 有未入档或 `Math.random`；自研生态默认应「主哈希 `hash(seed, SystemId, cell/id, tick, salt)` + 仅顺序抽样用入档 PRNG 子流」，每个物种独立 salt；②「蝗灾」在 42 份 SUMMARY 与核心 REPORT 全库零实现（`locust` 检索 0），只能作为自研设计并明确标注；02 的自动瘟疫入口是空函数，事件必须注册触发入口与可观测计数；③06-rim-rs 相机驱动的 `update_rate` 会改变同存档结果，生态 LOD 档位必须由逻辑状态推导并随存档保存（同 theme-06 发现）。
+- 证据：`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:69`；`02-gaia-maker:src/planet/sim.rs:97`；`04-songs-of-foss` 运行期 `love.math.random`；`21-sandspiel:crate/src/species.rs:905,1024,1158`；`02-gaia-maker:src/planet/plague.rs:46-95`（空 `cause_plague_random` 见 `:36`）；`06-rim-rs:crates/rimworld_sim/src/camera.rs:30-42`（转引 theme-06）。
+- 影响范围：蓝图 05 章调度、12 章确定性/回放、04 章生态事件、14 章测试；专题 05/10/12。
+- 建议：把「禁用 `rand()/Math.random/time()` + 哈希 salt 登记 + LOD 入档」写入 12 章硬约束；蓝图 04 的事件清单中把蝗灾标 `[自研设计]`，不要写成某项目已有实现。
+
+## 2026-12-17T20:40 from=theme-07-pathfinding-spatial-index type=correction
+- 摘要：`12-mindustry` 寻路预算常量在两份二手材料中写错：`reports/12-mindustry/REPORT.md`（§15 表、§(9)）与 `APPENDIX.md` 表 131/132 写“`Pathfinder` 流场 `maxUpdate=12ms`、`updateFPS=30`”；回读源码实为 `Pathfinder.java:26 maxUpdate = Time.millisToNanos(8)`、`:28 updateFPS = 60`、`:111 refreshIntervalMs = 100`；`12ms/30FPS` 属于 `ControlPathfinder.java:82,84`（HPA* 控制寻路）。其余 Mindustry 常量（256 队伍缓存、100 ms 节流、1 s 失效检查、`Pathfinder.java:201` “super slow”注释、`ControlPathfinder.java:126-130` 主线程读/后台写的危险注释）回读一致。
+- 证据：`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26,28,111`；`12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:82,84,85`；`reports/12-mindustry/REPORT.md` §15/§(9)；`reports/12-mindustry/APPENDIX.md:131-132`。
+- 影响范围：专题 07/05/11、蓝图 13 章预算表、所有引用“流场 12ms 后台预算”的案例。
+- 建议：主进程在引用处勘误为“流场 8 ms/场 @60 Hz 循环、HPA* 12 ms/帧 @30 FPS”，并提醒：二手报告里的毫秒常量须回读源码再进预算表。
+
+## 2026-12-17T20:40 from=theme-07-pathfinding-spatial-index type=finding
+- 摘要：专题 07 裁决与跨专题要点：①寻路默认“同模拟线程跨 tick 分帧 + 发布式只读”，不学 `12-mindustry` 主线程读、寻路线程写同一 `LongMap`（`ControlPathfinder.java:126-130` 源码注释“very dangerous usage”）；②`06-rim-rs` 对每个工作候选各跑一次 A*（`work.rs:211-233`）是二次瓶颈；工作/目标匹配应先用区域/连通分量预筛（`work.rs:486` 的 region BFS 版本），多候选货源用多源 A*（`13-widelands:src/economy/router.cc:111` `find_nearest`）——供专题 06/09 的工作分配章节引用；③`13-widelands` 寻路状态内嵌图节点，明确“同一经济不可能同时跑两个 RouteAStar”（`routeastar.h:67`），证明并发查询必须让状态归请求所有；④`prototype/sim-core` 已有 `path.rs`（256² A* + 流场）与 `spatial.rs`（10 万点均匀网格哈希）但 `synthesis/blueprint/prototype-results.md` 仍不存在，蓝图 13 章的寻路实测数字目前只能标“待回填”。
+- 证据：`synthesis/themes/07-pathfinding-spatial-index.md`（冲突 1–7、C1–C12、§算法速查、行动项 M1–M8）；`06-rim-rs:crates/rimworld_sim/src/work.rs:211,486`；`13-widelands:src/economy/routeastar.h:67`；`prototype/sim-core/src/path.rs:132,273`、`spatial.rs:24`。
+- 影响范围：蓝图 02（wb_path crate 与依赖表）、09 章（SA-21…SA-30 的增补）、13 章（预算与实测回填）、专题 05/06/09/11/12。
+- 建议：主进程采纳“8×8 空间桶 CSR + 32×32 分区连通 + poll A*（384/2048）+ 共享流场（≤8 场）+ 1 ms/tick PathQueue + 三类失效源”作为 09 章主线；把“工作匹配先分量预筛、禁止每候选 A*”写入 06/07 章硬约束；`prototype-results.md` 产出后回填本专题参数表。
+
+## 2026-12-17T20:20 from=theme-10 type=finding
+- 摘要：专题 10 裁决生态演化路线为「三层生态」：① 预设物种目录（SpeciesPrototype 数据表，含 `evolve_from` 加权 DAG）承载“数百种生物”；② 植被功能型 + 顶极/月度弛豫/迟滞相变 + 区域 NPP/承载力慢层承载“生态演替”；③ 仅离屏生态区做年度/代际后台批处理的 Auto-Evo-lite（5–8 个压力、生态位树硬约束剪枝+相对分、叶能量→人口 `pop=energy/individualCost`、灭绝阈值 5、每物种 ≤20 候选、递归 ≤3、默认就地继承父 SpeciesId 只产生 VariantId，跨食性/栖息地/体型档才新建 SpeciesId）。明确不做：24-alien 式 GPU 无适应度开放式演化作主线、Lotka–Volterra 连续方程作运行期生态、每 tick 全量生态、每变体新建物种。
+- 证据：`synthesis/themes/10-evolution-artificial-life.md`（共识 1–8、冲突 1/4/6/7、§10.10）；`23-thrive:src/auto-evo/Miche.cs:213-309`、`src/auto-evo/simulation/MichePopulation.cs:399-447`、`src/auto-evo/steps/ModifyExistingSpecies.cs:30,82-117`、`simulation_parameters/Constants.cs:1576,1603-1604,1637,1659,1661`；`02-gaia-maker:src/planet/animal.rs:44-158`、`src/planet/sim.rs:198-240`、`assets/planet.params.ron:200-217`；`04-songs-of-foss:sote/game/entities/world.lua:412-415`、`sote/game/economy/diet-breadth-model.lua:65-113`；`01-ashfolk:src/simulation/nature/succession.ts:25-34,72,185-193`；`24-alien:README.md:50`、`source/Data/CellTypeConstants.h:46-63`。
+- 影响范围：蓝图 04 气候与生态（生物/群系/演化节）、蓝图 08 文明（种群/承载力耦合）、蓝图 13 性能（分频/Job 预算）、12 存档（Variant/Species/生态位树缓存分区）、专题 02/05/11/12/16。
+- 建议：主进程在 04 章新增“三层生态”小节与频率表（逻辑刻/慢层 A/慢层 B/代际/生成期）；把 `SpeciesPrototype / SpeciesVariant / RegionEcology / NicheNode / ExternalEffect` 纳入 `wb_data` 与存档 schema 清单；在 04 章明确“每格/每物种的权威生态状态在 CPU，GPU 仅视觉物理层”；并要求“聚合层必须配套精英个体与事件史”，否则无法支撑“点开查一生”卖点。
+
+## 2026-12-17T20:20 from=theme-10 type=correction
+- 摘要：`04-songs-of-foss` 的群系判定语义被 SUMMARY/REPORT 写反：源码是**遍历 `biomes_load_order` 且命中后不 break、后者覆盖前者**（有序表的最后匹配者生效；`rocky-wasteland` 必须排第一才不会被后续覆盖），不是“第一匹配胜出”。这会影响任何照抄“有序范围表第一匹配”到蓝图 04 的写法。
+- 证据：`repos/04-songs-of-foss/sote/game/ecology/recalculate-biomes.lua:18-109`（本次回读：循环内仅赋值、无 break）；`reports/04-songs-of-foss/DEEP_DIVE_geology_climate_pipeline_SUMMARY.md` 第 2 条（已纠偏）；`synthesis/themes/10-evolution-artificial-life.md` §10.8/避坑 12。
+- 影响范围：蓝图 04 群系规则、专题 01/02/03 中引用 `04-songs-of-foss` 群系表的段落、`synthesis/TERMINOLOGY_GLOSSARY.md` C07 的“加载顺序即优先级”表述。
+- 建议：主进程在蓝图 04 群系判定处写明“自研显式 `break` 的第一匹配；`04` 实际是最后匹配覆盖，仅作反例”；在术语表 C07 加注“顺序即优先级，但胜出方向以各项目代码为准（04 为后者覆盖）”。
+
+## 2026-12-17T20:20 from=theme-10 type=correction
+- 摘要：两处资料纠错：① `24-alien` README 称 “15 cell types”，源码枚举 `CellType_Count` 为 14 项（含 `CellType_Base` 与 `CellType_Void`，实际功能细胞类型 12 种：Depot/Sensor/Generator/Attacker/Injector/Muscle/Defender/Reconnector/Detonator/Digestor/Memory/Communicator），以代码为准；② `reports/24-alien/DEEP_DIVE_gpu_kernels_evolution.md` §8 称 `ConstructorProcessor.cuh:113-114` 的 `processSpawnedSeeds` 用 `return` 而非 `continue` 导致漏处理，本次回读当前快照（commit e3b95be）该函数（`:99-123`）使用的是 `continue`，该缺陷未复现，不应作为避坑证据引用。
+- 证据：`24-alien:README.md:50`；`24-alien:source/Data/CellTypeConstants.h:46-63`；`24-alien:source/Engine/Impl/Kernels/ConstructorProcessor.cuh:99-123`；`synthesis/themes/10-evolution-artificial-life.md` 冲突 7/证据锚点 35–37。
+- 影响范围：`reports/24-alien/DEEP_DIVE_gpu_kernels_evolution.md` §8、专题 10/11/16、蓝图 20 生物图鉴（若引用 ALIEN 细胞类型数）、`CONFLICT_PRESCAN.md` §4.2 术语缺口（24-alien 15 vs 14）。
+- 建议：主进程在 `CONFLICT_PRESCAN.md` 术语缺口处标注“已核验：代码 14 项（12 功能）”；在 24-alien DEEP_DIVE 勘误处追加“该 return/continue 缺陷未在当前快照复现”；蓝图生物章节引用时写“12 种功能细胞类型（枚举 14 项）”。
+
+## 2026-12-17T20:20 from=theme-10 type=finding
+- 摘要：预扫描 Q4（Thrive Auto-Evo 非确定度）已核验并给出自研修法：Thrive 默认构造器用 `new XoShiRo256starstar().Next64()` 选 `runSeed`，注释明言显式种子不保证整体结果确定；`CalculatePopulation` 仍未传随机种子（TODO）；`FullSpeed` 并行完成顺序影响归约。自研 Auto-Evo-lite 必须：所有随机 `hash(worldSeed, Purpose::AutoEvo.*, generation, regionId, speciesId, sub)`（xxHash64，参考 `23-thrive:src/general/utils/WorldSeed.cs:33,46`）；并行只读、按 `variantId` 排序归约；每代写 `stateHash` 并做“金种子 100 代状态哈希一致”CI；禁用 `thread_rng`/`rand()`/`Math.random`（反例：`24-alien:CudaNumberGenerator.cuh:130` 的原子游标、`21-sandspiel:crate/src/lib.rs:41-48`、`02-gaia-maker:src/planet/sim.rs:96-97` 的 `Sim.rng` 不入档）。
+- 证据：`23-thrive:src/auto-evo/AutoEvoRun.cs:53-60,668-702`；`23-thrive:src/auto-evo/steps/CalculatePopulation.cs:67-69`；`24-alien:source/Engine/Impl/Kernels/CudaNumberGenerator.cuh:130`、`resources/docs/evolution.md:50`；`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:961-980`；`synthesis/themes/10-evolution-artificial-life.md` 冲突 5/共识 9/附录 D.1；`synthesis/themes/10-evolution-artificial-life.appendix.md` §D。
+- 影响范围：`CONFLICT_PRESCAN.md` Q4；蓝图 04 生态（Auto-Evo 随机纪律）、13 性能/调度（Job/归约）、12 存档（种子/派生表/stateHash）；专题 05/12。
+- 建议：把“派生随机 + 固定归约顺序 + 代际 stateHash”写入蓝图 13 与 12 的硬性验收条款；在 Q4 处标注“已核验（theme-10）：非确定属实，自研已给修法”。

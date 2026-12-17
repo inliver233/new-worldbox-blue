@@ -1,6 +1,6 @@
 # 专题 04：架构范式对比：ECS vs Actor vs 数据驱动 vs OOP
 
-> 专题定位：为《新世界盒》回答“模拟内核用什么骨架、模块怎么切、层间怎么解耦、系统爆炸怎么治、何时才该混入 ECS/Actor/脚本”这五个选型问题，并给出可直接落盘的 crate 划分、数据流与 I-01 脚本 API 边界。 | 核心相关项目：14-space-station-14、06-rim-rs、02-gaia-maker、16-veloren、19-citybound、12-mindustry、18-cataclysm-dda、13-widelands、23-thrive、27-neighborly、10-project-porcupine、07-keeperrl、08-dwarfcorp、17-project-alice、01-ashfolk、03-worlds（旁证：04-songs-of-foss、05-stella-dei、09-goblin-camp、11-porcupine-fork、15-ss14-docs、20-powder-toy、21-sandspiel、22-sands-of-rust、24-alien、25-fantasy-map-generator、26-worldengine、28-cultivation-world-sim、31-neomodloader、32-worldbox-mcp、33-zhulu-rebuild、34-worldbox-multiplayer、35-dfhack、36-df-structures、w01/w02/w06） | 置信度：高（回查 30 份 `REPORT.md` §7/§1、14 份 `DEEP_DIVE_*` 与摘要、9 篇 `notes/` 决策与被否记录、43 份 `SUMMARY.md` 的范式行；110 余条源码锚点已回读 `repos/` 逐条核验行内容）
+> 专题定位：为《新世界盒》回答“模拟内核用什么骨架、模块怎么切、层间怎么解耦、系统爆炸怎么治、何时才该混入 ECS/Actor/脚本”这五个选型问题，并给出可直接落盘的 crate 划分、数据流与 I-01 脚本 API 边界。 | 核心相关项目：14-space-station-14、06-rim-rs、02-gaia-maker、16-veloren、19-citybound、12-mindustry、18-cataclysm-dda、13-widelands、23-thrive、27-neighborly、10-project-porcupine、07-keeperrl、08-dwarfcorp、17-project-alice、01-ashfolk、03-worlds（旁证：04-songs-of-foss、05-stella-dei、09-goblin-camp、11-porcupine-fork、15-ss14-docs、20-powder-toy、21-sandspiel、22-sands-of-rust、24-alien、25-fantasy-map-generator、26-worldengine、28-cultivation-world-sim、31-neomodloader、32-worldbox-mcp、33-zhulu-rebuild、34-worldbox-multiplayer、35-dfhack、36-df-structures、w01/w02/w06） | 置信度：高（回查 30 份 `REPORT.md` §7/§1、14 份 `DEEP_DIVE_*` 与摘要、9 篇 `notes/` 决策与被否记录、43 份 `SUMMARY.md` 的范式行；160 条源码锚点已回读 `repos/` 逐条核验行内容，完整台账见附录 A）
 
 ## 一句话结论
 
@@ -603,3 +603,409 @@ fn diff_grid(a: &Grid, b: &Grid) -> Vec<GridCell> {
 - 复杂度：前缀 diff `O(k)`；网格 diff `O(格数)` 但哈希可比、传输只发变更格。
 - 注意：内容寻址 ID 的代价是“改内容 = 改身份”，必须存 `schema_version`/`rules_hash`；与单调分配 ID（`24-alien`）不可混用（术语 T51 禁止混用）。
 
+## 选型决策树 / 决策矩阵
+
+### 决策树（按问题顺序回答）
+
+```
+Q1 你的实体/内容类型是否封闭（核心团队枚举：人/动物/物品/建筑/船…）？
+├─ 是 → 继续 Q2
+└─ 否（希望 Mod 以“新组件 + 新系统”方式任意组合、且不重编译内核）
+   └─ 运行时 ECS（Rust 选 hecs 0.11.4 库；不要用 bevy_ecs 绑内核），并配 YAML/RON 原型 + 构件型分发表
+
+Q2 规模与主成本是什么？
+├─ 同构网格 / 宏观场为主（如 128×64～1024²，每格一值）→ 单大 Resource + SoA 双缓冲 + 固定阶段函数（02/01/17）
+├─ 封闭实体 + 大量内容原型 + 每 tick 列更新为主 → 显式 SoA 列 + 世代槽位 + 固定阶段 + 定向事件（本专题首选）
+└─ 低频强一致对象 + 跨进程/可编辑会话（规划/家庭/区域/联机）→ Actor 思想作外围服务层（不做每实体邮箱）
+
+Q3 是否要求确定性/回放/联机？
+├─ 是 → 单线程固定阶段 + 稳定 ID + OrderKey + 纯函数 RNG；并行只做“只读→私有写→串行提交”；
+│       切片用固定工作量而非墙钟；命令日志 + 周期 StateHash（联动专题 12/14）
+└─ 否（纯视觉演示）→ 可 GPU/多线程放宽，但仍不把权威状态放 GPU（03 冲突 1）
+
+Q4 内容/Mod/脚本要到什么程度？
+├─ 仅改数值与内容 → RON/数据原型 + 继承 + 加载校验 + 效果/条件原语（wb_data）
+├─ 要新规则组合但不写代码 → 数据化效果/条件/反应表 + 校验型 DSL（编译成本地动作，13 式）
+├─ 要玩家写 AI/算法对抗（I-01）→ 可选 wb_script 沙箱：只读 Observation + 发 Intent + fuel 预算 + 确定性 RNG
+└─ 要运行时改引擎/加系统 → 不开放；仅闭源宿主移植期用反射/补丁，长期走版本化公开 API（31/33 教训）
+
+Q5 性能预算吃紧时先做什么？
+① 活跃集/脏标记（10×）→ ② 分频 + 哈希错峰（5–10×）→ ③ 帧预算可续状态机（钉住 spike）→
+④ 只读→私有缓冲→串行提交的并行（2–4×）→ ⑤ 后台预算线程发布只读副本（流场）→ ⑥ 才考虑 GPU 视觉层
+```
+
+### 决策矩阵（✓ 首选 / ⚠️ 可用但需约束 / ✗ 不推荐）
+
+| 范式 | 小规模原型（<100 实体/20 系统） | 中等单机（WorldBox-like，1024²/数千具名） | 大规模/多人（万级在场/多端） | Web/GPU（WASM/浏览器） | 内容爆炸+Mod 任意组合 | 离线世界生成 |
+|---|---|---|---|---|---|---|
+| 显式 SoA 列 + 固定阶段 | ⚠️ 略重但可直接长成正式内核 | ✓ 首选 | ✓（配分频/并行提交） | ✓（WASM 线性内存友好，01/21 同构） | ⚠️ 需类型登记簿/宏 | ✓（配合 numpy/rayon 阶段） |
+| 运行时 ECS（hecs/bevy_ecs） | ✓ 上手快 | ⚠️ 仅在场实体的可选子域；内核不用 | ✓（若组件组合爆炸；注意序列化/顺序） | ⚠️ 包体与迭代顺序 | ✓ 首选 | ✗ 不必要 |
+| Actor（消息邮箱） | ⚠️ 概念先行 | ✗（每实体 Actor 成本不可控） | ✓ 仅外围服务/联机会话 | ⚠️ 浏览器单线程可用（19） | ⚠️ 需 trait 插件化 | ✗ |
+| OOP 对象图 + 工厂 | ✓ 最快 | ⚠️ 需无全局单例 + 显式 World 上下文 | ⚠️ 并行与测试是债 | ✗ 引擎类型泄漏（10/05 反例） | ⚠️ 靠数据工厂，系统仍要改码 | ⚠️ 可 |
+| 组件组合树（DwarfCorp/DF 式） | ✓ | ⚠️ 查找靠遍历、序列化图复杂 | ✗ | ⚠️ | ⚠️ | ✗ |
+| 编译期组件拼装 + 代码生成（12 式） | ⚠️ 构建复杂度高 | ✓（封闭实体种类 + 多横切表示时很划算） | ✓（协议/IO/迁移自动生成） | ⚠️ 构建链 | ✗（Mod 不能运行时加组件） | ⚠️ |
+| 数据驱动管线（content + 查表） | ✓ 首选 | ✓ 必配 | ✓ 必配 | ✓ | ✓ 必配 | ✓ 必配 |
+| 沙箱脚本 VM（Lua/WASM） | ✗ 过早 | ⚠️ 可选，仅低频决策点/Mod | ⚠️ 需 fuel/确定性/版本 | ⚠️ WASM-in-WASM 成本高 | ✓ 作为数据之上的一层 | ✗ 生成期用本地代码 |
+
+## 对《新世界盒》的架构推荐（Rust 独立模拟内核 + Bevy 视图层 + 可选脚本层）
+
+> 本推荐与 `synthesis/blueprint/SHARED_CONTEXT.md` 已锁定的技术栈、`ext-research-sim-foundations.md` 的选型结论以及 baseline 的 `wb_*` crate 命名对齐；对 baseline review 提的“依赖方向箭头是否精确（C-06/C-07）”给出明确表，而不是画单线箭头。
+
+### 7.1 五条总原则
+
+1. **一个写入口、两个世界钟、三类数据流**：所有外部输入只能作为 `Command` 进入 `wb_sim`；世界钟（固定步 `tick: u64`，10 Hz）与墙钟（仅 `wb_app` 插值/动画）分离；内核向外只发三种只读数据：`Snapshot`（全量基准）、`Delta`（自上一帧的增量）、`EventLog/Events`（语义事件）。
+2. **内核零引擎**：`wb_core / wb_data / wb_world / wb_path / wb_api / wb_sim / wb_save / wb_headless` 不得依赖 Bevy；CI 用 `cargo tree -p wb_sim -e normal` 做禁止依赖门禁，等价于 `06-rim-rs` 的 `rimworld_sim` 边界。
+3. **显式 SoA + 世代槽位 + 稳定 ID + OrderKey**：不用 ECS 当数据库（理由见冲突 1）；`generation: u32` 回绕写进类型文档，需要时用 `u64` 槽位代。
+4. **顺序即契约**：`SystemId` 在 `wb_core::sys` 一处登记（回应 baseline C-08）；阶段顺序写死或启动期拓扑 + 冲突抛错；每个阶段声明 `reads/writes/budget/due()`，跨阶段写列在 debug 构建里断言失败。
+5. **脚本是外设**：`wb_script` 只依赖 `wb_api` + `wb_core`；它看到的是只读 `Observation`，产出的是 `Intent`；内核不知道脚本 VM 的存在，只调用 `ScriptHost` trait。
+
+### 7.2 crate 划分与依赖边界
+
+| crate | 职责 | 允许依赖 | 禁止依赖 | 关键契约/内容 |
+|---|---|---|---|---|
+| `wb_core` | 基础类型：`EntityId(u64)`、`Table<T>` 世代槽位、`OrderKey`、`RngStream`（SplitMix64/无状态 hash）、`Time`、定点/查表数学、`Validate`/`ContentHash` 派生宏、错误 | `std`、`smallvec`、`thiserror`、`blake3`（可选） | 任何引擎、任何业务 crate | 无全局可变状态；`SystemId` 总表；`hash64(seed, purpose)` |
+| `wb_data` | 内容原型（RON）、继承/抽象/变体、延迟解析、加载期校验、未读字段审计、内容指纹、规则 DSL（条件/效果/反应原语） | `wb_core`、`serde`、`ron` | `wb_sim`、`wb_world`、Bevy | `PrototypeId`（字符串/内容哈希）；`validate()`；`SchemaVersion` |
+| `wb_world` | 地形/气候/群系/水文场（列式数组）、世界生成管线、子种子表、分块（Chunk）与 LOD 场 | `wb_core`、`wb_data` | `wb_sim`、Bevy | `WorldMap`（生成期只读 + 运行期可改层）；每阶段子种子 |
+| `wb_path` | 空间索引（8×8 桶 CSR + delta/gone）、路径（A* 预算/流场/分区粗图）、`PassGrid` trait | `wb_core` | `wb_world`、`wb_sim`、Bevy | `PassGrid` 契约解耦世界；`RouteCache`；`Reach::{Unknown,Blocked,Reached}` |
+| `wb_api` | **对外契约层（纯类型 + 校验函数）**：`Command`/`Intent`/`Event`/`Observation`/`SnapshotView`/`Delta`/`ContentQuery`/`ScriptDescriptor`/`ApiVersion` | `wb_core`、`wb_data`、`serde` | `wb_sim`、`wb_world`、`wb_script`、Bevy | `API_VERSION: u32`；只增不改；serde schema；`Observation` 由内核填充 |
+| `wb_sim` | 内核：名册列、阶段管线、Intent 裁决、工作/预留、定向事件总线（按标签/构件型缓存）、规则求值、AI 效用/状态机、事件史、`ScriptHost` trait 调用点 | `wb_core`、`wb_data`、`wb_world`、`wb_path`、`wb_api` | Bevy、`wb_render`、`wb_app`、`wb_save`、`wb_script`（具体 VM）、`wb_net`、`std::fs`/网络 | `World`/`Sim` 显式参数；`step(&mut World, &SnapshotIn, &mut CommandSink)`；`SnapshotFrame`（定义在 `wb_api`） |
+| `wb_save` | 分区快照/增量序列化、版本迁移链、内容/生成指纹、原子写 + 多代备份、压缩（zstd/lz4） | `wb_core`、`wb_data`、`wb_api`、`postcard`/`rmp-serde`、`zstd` | `wb_sim`（只消费 `SnapshotFrame` 视图）、Bevy | `saveVersion` + `migrate()`；`manifest` 段表；SHA-256/Blake3 |
+| `wb_headless` | 无头运行器：场景脚本、金种子回放、StateHash、性能基准、差分对拍、截图(可选) | `wb_core`、`wb_data`、`wb_world`、`wb_path`、`wb_api`、`wb_sim`、`wb_save` | Bevy、`wb_render`、`wb_app` | `scenario.toml` + `--years N --dump DIR`；与 `wb_app` 共用 `wb_sim` |
+| `wb_script`（可选） | 沙箱 VM（WASM 组件或带 fuel 的 Lua）、`ScriptHost` 实现、脚本包加载、脚本状态分区序列化、op/内存预算、确定性适配 | `wb_core`、`wb_api` | `wb_sim`、`wb_world`、Bevy、任何文件/网络 API（除加载期宿主读包） | `Engine::decide(&ObservationView, &mut Fuel) -> Option<Intent>`；每 tick 总脚本预算；超限降级原生 AI |
+| `wb_mod`（可选） | 资源覆盖（VFS）、包依赖求解、特征 DAG、Mod 数据命名空间；脚本 Mod 委托 `wb_script` | `wb_core`、`wb_data`、`wb_api`（可选 `wb_script`） | `wb_sim` 内部类型、Bevy | 事务式启用计划；数据版本；冲突报告 |
+| `wb_net`（可选） | 联机会话：命令上行、意图/增量下行、epoch 门控、快照切换；锁步或状态同步按专题 14 裁决 | `wb_core`、`wb_api` | `wb_sim` 内部、Bevy | 只传 `Command`/`Delta`/`Event`；`Epoch`；不直接读 `World` |
+| `wb_narrative`（可选） | 事件史导出、模板/LLM 叙事、LLM 网关；只读 `EventLog` | `wb_core`、`wb_api` | `wb_sim`、Bevy | 永不回写世界；保留模板兜底 |
+| `wb_render` | Bevy 渲染：瓦片、精灵、光照/着色器、UI widget 绑定；只读 `wb_api` 帧类型 | `wb_api`、`wb_core`、Bevy 渲染子 crate | `wb_sim`、`wb_world`、`wb_save` | 无游戏逻辑；只消费 `SnapshotView`/`Delta` |
+| `wb_app` | Bevy 应用装配：输入→`Command`、帧同步（可见实体才 spawn 为 Bevy 实体）、插值、相机、音频、暂停/倍速（暂停只停 `step`，不丢输入）、自动存档触发 | `wb_render`、`wb_api`、`wb_core`、`wb_data`；可选 `wb_script`/`wb_net`/`wb_mod` | 直接依赖 `wb_sim` 内部类型（可经 feature 调 `wb_headless` 共用内核，但只走 `wb_api`） | `FixedUpdate` 驱动 `step`（累积固定步）；`Update` 只做表现；SnapshotSync 实体映射表 |
+
+**对 baseline “箭头”问题的修法**：不要写成 `wb_app → wb_render → wb_save → wb_sim → wb_world → wb_path` 的单链（它暗示 `wb_render` 依赖 `wb_save`、`wb_save` 依赖 `wb_sim`）。正确的依赖是**分层表 + 一个契约 crate `wb_api`**：`wb_sim` 依赖 `wb_core/wb_data/wb_world/wb_path/wb_api`；`wb_save` 与 `wb_render` 都只依赖 `wb_api`（不互相依赖、不依赖 `wb_sim`）；`wb_app` 同时依赖 `wb_render/wb_api`，通过 `wb_sim` 的门面（或与 `wb_headless` 共用的 `wb_engine` 装配函数）拿 `SnapshotFrame`。若希望 `wb_app` 不直接依赖 `wb_sim`，可把“调用 `step` 并发布帧”的薄封装放 `wb_api::runner` 或新增 `wb_engine`（只做装配，不含规则）。
+
+### 7.3 数据流图
+
+```
+                        ┌──────────────────────────── wb_app (Bevy, 表现线程) ───────────────────────────┐
+ 玩家输入/神力/快捷键 ─▶│ Input → CommandBuilder ──(Command, wall_tick)──▶ CommandQueue                 │
+ 相机/UI/暂停/倍速     │        ▲                                                      │              │
+                        │        └──────────── SnapshotSync: 只把“可见/近景”稳定 ID 映射为 Bevy 实体 ─┤
+                        └────────┬───────────────────────────────────────────────────────│──────────────┘
+                                 │ 读 PublishedFrame（ArcSwap 三缓冲，锁外）               │ 写命令（有界队列）
+                                 ▼                                                         ▼
+ ┌──────────────────────────────────── wb_sim（模拟线程，单线程，固定 tick = 0.1 s）────────────────────────────────────┐
+ │ CommandQueue.drain(tick) → 校验(can_*) → IntentQueue                                                                  │
+ │ Phase 0  Perception   : 读“已发布列/上刻快照”，产只读感知视图                                                         │
+ │ Phase 1  Planning     : 原生效用/状态机/HTN + [wb_script: Observation → Intent]，分区并行写私有缓冲                   │
+ │ Phase 2  Adjudicate   : 按 (phase, OrderKey, EntityId) 全序合并 Intent，写回列（禁浮点归约并行）                     │
+ │ Phase 3..N 领域阶段   : Move/Economy/Realm/Battle/Territory/Fire/Climate/Ecology/AI(宏观) … 各自声明 reads/writes/due  │
+ │   · 定向事件总线（按标签/构件型缓存处理器数组；tick 末 QueueLocalEvent 派发）                                          │
+ │   · Job/Reservation（专题 06）与 TimeWheel（专题 05）                                                                │
+ │ Phase N+1 CommandBuffer : apply_spawn / apply_destroy（更新期禁结构修改）                                             │
+ │ Phase N+2 Dirty/EventLog: 收集脏列、写事件史（append-only）、更新 StateHash                                            │
+ └───────────────┬──────────────────────────────────────────────┬───────────────────────────────────────────────────────┘
+                 │ 发布 PublishedFrame{tick, Snapshot(基准), Delta, Events}（只读、不可变）  │ 事件史/只读快照
+                 ▼                                                              ▼
+   wb_app::SnapshotSync → wb_render（插值 dt/墙钟，渲染）         wb_narrative / 调试面板 / 统计
+                 │
+ 自动存档/手动存档 ▼（tick 边界，复制帧句柄）
+   wb_save：分区序列化 → 迁移链 → 内容/生成指纹 → 临时文件 + 原子替换 + 3 代备份
+
+ 可选外围：wb_script（由 wb_sim 的 Planning 阶段经 ScriptHost trait 调用；只读 Observation，只出 Intent）
+           wb_net（命令上行 / 帧下行；Epoch 门控）；wb_mod（启动期叠加数据，不触内核状态）
+```
+
+### 7.4 `wb_sim` 内部的模块边界
+
+- **列所有权（Column Ownership）**：每个 SoA 列（如 `pos.x/pos.y`、`hunger`、`health`、`civ_id`、`ai_state`）在类型系统/注册表里声明唯一 `owner: SystemId`；非 owner 阶段只能读；debug 构建用“写版本号 + 阶段断言”捕获越权（等价于 SS14 `[Access]` 的 Rust 版，简单实现：`World` 暴露 `read::<Col>()` / `write_owned::<Col>(SystemId)`）。
+- **事件目录**：`wb_sim::events` 一处登记全部事件（定向 `RaiseLocal<T>` / 广播 `Publish<T>` / 延迟 `QueueLocal<T>`），带 `order`、`cancel` 语义、`ByRef` 风格借用；与 `wb_api::Event`（对外事件史）分开，避免内部事件泄漏为公共 API。
+- **规则求值**：条件/效果/反应表由 `wb_data` 加载、`wb_sim::rules` 解释（SS14 EntityEffects / ChemicalReaction 式）；新机制 = 新原语（Rust enum/struct + 校验 + 测试），数据只引用已注册原语。
+- **AI 槽位**：每个决策实体有 `DecisionProvider` 槽：`Native(Utility | Fsm | HtnSpec)` 或 `Script(Handle)`；天然 AI 与脚本走同一个 `Intent` 接口，天然 AI 是脚本的 fallback（超时/异常/超预算）。
+- **预算表**：每个阶段/系统的 `budget_ms`、`period`、`offset_salt` 由 `wb_data` 的 `tick_schedule.ron` 加载（回应 Gaia 的“硬编码 `% N` 与 RON 参数混杂”）；预算超限写诊断事件（限频），不静默。
+
+### 7.5 与 I-01“生物行为脚本/可编程 API”的边界
+
+`synthesis/ideas/IDEAS_REGISTRY.md:5` 把 I-01 定义为“生物/聚落/国家脚本化行为接口（数据 DSL + 沙箱脚本 + 可选可视化），允许玩家/Mod 写 AI 参与算法对抗（Screeps/Robocode/Gladiabots 式）”。它对架构的要求是“**可编程但不破坏确定性、性能与公平**”，边界如下：
+
+| 维度 | 允许 | 禁止 | 依据/对照 |
+|---|---|---|---|
+| 输入 | 每决策点拿只读 `Observation`：自身组件视图、半径内感知实体摘要、所属聚落/政体聚合值、订阅的事件；可用 `RngHandle::fork("scout")` | 任何 `&mut World`/实体句柄写权限；读未探索区域（战争迷雾）；读其他脚本实例的私有状态 | Veloren `ActorSystemData` 只给 rtsim 最小 ECS 读权限；SS14 `[Access]`；Citybound `Observation` 式语义下行 |
+| 输出 | 白名单 `Intent`：`Move/Attack/Follow/Interact/Build/Produce/Trade/SetGoal/EmitSignal`（带目标、参数、请求优先级）；所有 Intent 经与原生 AI 相同的 `can_*` 校验与 OrderKey 裁决 | 直接改字段、直接生成/销毁实体、直接发内部事件、直接调用其他系统 | Widelands `PlayerCommand`、Alice `can_*/execute_*`、Rim-rs `Sim::apply(Command)`、Ashfolk 命令校验 |
+| 随机 | `rng = hash(world_seed, script_id, entity_id, tick, purpose)` 派生；或内核给的确定性流句柄（每 tick 重置） | `thread_rng`/时间/系统熵/浮点未定义行为 | 术语 T43/T44；`06-rim-rs` 独立流 `push_state_seeded(hash(...))`；`16-veloren` 错峰用 `(seed+tick)` |
+| 时间与并发 | 只在决策点被内核调用（`OnThink(interval)`、`OnEvent`、`OnSpawn/OnDeath`）；脚本内不得 sleep/等待/自行起线程 | 在移动积分、裁决、事件分发中间插队；阻塞调用；跨 tick 持锁 | Thrive `[RunsOnMainThread]`；SS14 事件分发安全迭代；`28` 的“LLM IO 不持世界锁”同理 |
+| 预算 | 每脚本每决策 op/指令数上限（如 2,000–10,000 op）+ 每实体每 tick 内存上限 + 全局“每 tick 脚本总预算”（如 ≤ 0.1–0.2 ms 或固定 op 总量） | 无上限循环/递归/分配；依赖墙钟切片决定完成 tick | Mindustry `LExecutor` 逻辑块计费；`14` 预算体系；ext-research §3.3“固定工作量而非墙钟” |
+| 状态 | 脚本实例状态序列化为 `<script_id, version, blob>` 独立分区进快照；脚本升级走迁移/丢弃策略 | 序列化宿主对象图；把脚本状态塞进实体列 | 术语 T130（插件数据分区）；Widelands Lua 持久化白名单的教训；`33` 快照分区 |
+| 失败 | 异常/超时/超预算 → 该实体本次回退原生效用 AI + 限频诊断 + 计数；死循环由 fuel 中止 | 脚本错误崩 tick、静默吞异常 | `28` 未知任务失败封闭 + test_mode fallback；`09` 空桥反例；`08` 空 catch 反例 |
+| 安全与公平 | WASM 组件（wasmi/wasmtime）或带 fuel 的 Lua 沙箱；能力白名单；排行榜按统一 op/内存预算比较 | 文件/网络/系统调用；把宿主秘密（种子/其他玩家状态）暴露给脚本 | `13`/`12` 沙箱；`31` publicized 私有成员是反例；I-01 的“算法对抗”需要可比较的预算 |
+| 内容注册 | 脚本包在 `wb_data` 注册（`ScriptDescriptor` + 版本 + 适用决策点），启动期校验引用；脚本提供者与内容 ID 分离 | 脚本按字符串函数名隐式挂在任意事件上（Porcupine 教训） | `14` 原型 + YAML linter；`10` `functionName` 运行时才报错的反例 |
+
+**分层落地顺序（I-01）**：L0 数据 DSL（`LifeEvent`/`Effect`/`Trait`/条件表，`wb_data` 解释；覆盖 80% 行为定制）→ L1 沙箱脚本（`wb_script`；仅 `OnThink`/`OnEvent` 两个决策点起步；算法对抗与高级 Mod）→ L2 原生扩展（新原语/新系统，走 `wb_api` 版本化，需重编译内核与测试）。L0 与 L1 输出同一种 `Intent`，L2 由内核开发者实现为原生 `DecisionProvider`。
+
+### 7.6 迁移路径与重访触发
+
+| 阶段 | 内容 | 验收（可自动化） | 重访/回退信号 |
+|---|---|---|---|
+| P0（1–2 周） | 工作区 + `wb_core/wb_data/wb_world/wb_path/wb_api/wb_sim/wb_headless` 骨架；固定 `step` 骨架（P1 伪代码）；`Table<T>` + 列 + `OrderKey`；`CommandQueue`；`SnapshotFrame` 三缓冲；headless 场景 runner | `cargo tree` 禁止依赖通过；同种子同命令 → StateHash 一致；1 万格 + 2,000 具名个体 10 Hz ≤ 单步 4 ms（目标） | 单步 > 4 ms 且 profiler 显示多列空读 → 评估 hecs 对照 |
+| P1 | `wb_render/wb_app`（Bevy）只读快照 + 可见实体映射 + 插值 + 相机 + UI 输入→Command；Tilemap/精灵/autotile 按专题 19 | 无头与带窗口 StateHash 一致；暂停/倍速/读档重放的 tick 一致；帧时间不随模拟倍速波动 | render 侧帧耗时 > 8 ms → 优化可见性/批处理，不动模拟 |
+| P2 | 数据原型继承 + 校验 + 未读字段审计 + 规则原语；定向事件总线（先按标签/`match` 分发，处理器 > 30 引入缓存分发表）；系统顺序声明式拓扑 + 冲突抛错 | 内容 lint（引用/范围/循环）；事件顺序冲突启动失败；坏原型拒绝加载并给行号 | 若数据结构承载不了某类内容 → 先加原语/列，再评估 ECS 子域 |
+| P3 | 活跃集 + 脏标记 + 分频/错峰表 + 帧预算可续状态机（天气/生态/AI 重活）；只读→私有缓冲→串行提交并行；StateHash 门禁 | 单线程 vs 8 线程 StateHash 一致；预算超限有诊断且不改变规则完成 tick（固定工作量） | 若出现必须由内容包动态加组件 → 触发 hecs 2 周对照原型 |
+| P4 | `wb_save` 迁移链 + 原子写 + 3 代备份；`wb_script` L0→L1；`wb_mod` 数据覆盖；`wb_net` 按专题 14 决策 | 旧档金样升级通过；脚本超时/超预算回退原生且 StateHash 可复现；Mod 冲突启动失败 | L1 脚本影响 StateHash 或单步超预算 → 收缩到仅宏观决策点 |
+
+## 避坑清单
+
+1. **坑：每 tick 全量查询/遍历所有实体或组件。** 现象/后果：`O(系统数 × 实体数)` 热循环，帧预算被吃光后只能砍玩法。证据：`14-space-station-14:Content.Server/Power/EntitySystems/PowerNetSystem.cs:292` 的 TODO“别每 tick 查询所有电力组件”；`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.Components.cs:2698` 的字典枚举查询；`02-gaia-maker` 每周期全图串行扫描；`06-rim-rs` `work.rs:486` 对候选逐个 `can_reach` A*。规避：活跃集 + 脏列表 + 分桶索引 + 查询缓存，阶段入口先看 `due()` 与 `dirty.is_empty()`。
+2. **坑：把“系统—系统依赖”当解耦，或用事件总线口号掩盖直接互调。** 证据：`Content.Server` 2,233 个 `[Dependency] XxxSystem` 字段（如 `14-space-station-14:Content.Server/Body/Systems/RespiratorSystem.cs:35`、`Content.Server/Atmos/EntitySystems/AtmosphereSystem.cs:36`）。规避：明确写清“哪层解耦”；跨领域调用收敛到门面（`wb_api`），领域内允许直接函数调用；用依赖清单做 CI 检查（禁止 `wb_sim` 依赖 `wb_render`）。
+3. **坑：组件/数据类里写逻辑，或用“方法式事件”做请求—响应。** 证据：`reports/15-ss14-docs/notes/rejected/architecture/2026-12-17-fcmp-method-events-and-component-logic.md`（SS14 明令禁止 Method Event，只允许系统方法内部包装）；`23-thrive` 组件无方法、多步操作走同文件 `Helpers`。规避：数据纯化 + 系统/Helper 单一写入口；需要返回值用系统方法，不借事件。
+4. **坑：用字符串函数名/类名做唯一契约，缺失时运行时才失败。** 证据：`10-project-porcupine` XML 的 `functionName`/`onFire` 缺函数时返回 null（`Furniture.IsEnterable` 直接 `(Enterability)ret.Number`）；`11-porcupine-fork` 的 `Trigger` 用首参类型名选域；`27-neighborly` `"type"` 类名字符串拼错运行时才报。规避：字符串 ID 配加载期/启动期存在性校验，或用宏/代码生成常量（如 `classids.properties` 只追加）。
+5. **坑：全局可变单例/静态服务定位。** 证据：`09-goblin-camp` 7 个 `Inst()` 单例（`Game.cpp` 3,004 行、`NPC.cpp` 3,650 行，唯一单测只测 `Coordinate`）；`12-mindustry` `Vars` 静态字段 + `import static`；`19-citybound` `static mut SYSTEM`（`cb_browser_ui/src/lib.rs:37` 自注 not thread safe）；`17-project-alice` 全局 `g->`。规避：`World/Sim` 显式参数或上下文注入；`wb_core` 禁止可变全局；测试并行跑多种子世界。
+6. **坑：系统顺序靠“碰巧的注册顺序/代码位置”，冲突不报错。** 证据：`27-neighborly` 插件系统默认 `priority=0` 无法插入组内；`17-project-alice` 依赖写在 `single_game_tick` 注释；`14-space-station-14` 之所以做拓扑校验正因为隐式顺序会引入难复现时序 bug。规避：阶段顺序写死或声明式拓扑 + 启动期冲突/环抛错；并列按 `SystemId` 升序保证确定性。
+7. **坑：更新/遍历期间直接增删实体或重排容器。** 证据：`23-thrive` 强制 `CommandBuffer`/删除队列（`WorldSimulation.cs:447`、`:822`）；`14-space-station-14` 事件分发安全迭代的前提是遍历不可变表并跳过已删组件（`EntityEventBus.Directed.cs:562`）。规避：所有结构修改进 `spawn_queue`/`destroy_queue`，阶段末按稳定 ID 排序应用；禁止迭代中 `swap_remove` 当前集合。
+8. **坑：分频相位用运行时 `rand()%N`，或全部实体同刻触发尖峰。** 证据：`06-rim-rs` 用 `hash_offset(id, period)`（`sim.rs:1356`）；`16-veloren` 用 `(seed+tick)%10`；`19-citybound` 用 `ticks%10==instance_id%10`；反例：`16-veloren` 若不用累计 dt 会让跳帧改变行为速率。规避：相位 = `hash(seed, id, purpose) % period`；跳帧用累计 dt 或离散概率；把 `(period, offset_salt)` 写进 `tick_schedule.ron`。
+9. **坑：用帧间隔/墙钟/引擎 `ElapsedGameTime.Milliseconds` 驱动规则或自动保存。** 证据：`08-dwarfcorp:DwarfCorp/World/WorldTime.cs:71`（`ElapsedGameTime.Milliseconds` 只取余数）；`02-gaia-maker:src/manage_planet.rs:79` 把模拟挂 `FixedUpdate` 却用 `Time<Real>` 自门控；`13-widelands` 自动保存受帧率影响（`src/logic/game.cc:878-881` TODO）。规避：固定步 `tick: u64` 驱动规则；自动保存排入固定 `gametime` 事件；墙钟只在 `wb_app` 用于插值。
+10. **坑：原型加载失败仍注册 / 未知字段静默忽略 / 用 `serde(default)` 当迁移。** 证据：`10-project-porcupine` 失败仅打日志仍 `Set(prototype)`；`02-gaia-maker` RON 有 `SimParams` 无对应字段的冗余项被忽略；`06-rim-rs` `serde(default)` 不是迁移。规避：加载期校验（类型/枚举/引用/循环）+ 未读字段审计 + `saveVersion` 显式迁移链（专题 12）。
+11. **坑：代码生成占比重、生成物不可读，IDE 跳转/错误信息受损；或生成器与手写两套并存漂移。** 证据：`19-citybound` `kay_auto.rs` 44 个 6,378 行 ≈ 手写 29%；`26-worldengine` `is_applicable()` 从未被调用。规避：只在重复 ≥ 8–10 变体时生成；生成物要能用 `cargo expand` 审阅 + 金样测试；生成器与手写共用同一 schema 源。
+12. **坑：把 ECS 当数据库后查询慢、序列化难、迭代顺序破坏确定性。** 证据：`16-veloren` 被否“未加载 NPC 常驻 ECS”（组件无统一序列化路径）；`06-rim-rs` 被否“模拟搬进 Bevy ECS”；`14-space-station-14` 查询仍是字典枚举并注释“将来用 Arch”。规避：内核列式 SoA；ECS 只在视图层；可重访条件见冲突 1。
+13. **坑：Actor 粒度过细（每车/每出行/每个小对象一个邮箱）。** 证据：`19-citybound` 自己把车放 `Lane.microtraffic.cars` 值数组，并否“每车道一线程分片”；`add_car` 线性插入、`SwitchLane` O(n²)、`global_broadcast` 无空间过滤。规避：高频同构个体用容器内值数组 + 相位错峰；Actor 只给低频事务对象/服务。
+14. **坑：跨层手工同步多份字段表（帧字段、协议字段、存档字段）。** 证据：`01-ashfolk` `frame.ts`/`FrameBuilder`/`frameBuffers` 三处手工同步（`docs/plan.md:67-68`）；`11-porcupine-fork` `Parameter.ToJson` 只写首键。规避：字段表单一数据源 + 代码生成/宏 + 契约测试；帧结构用 `#[repr(C)]`/serde 同一结构。
+15. **坑：后台线程写、主线程读同一结构；或并行归约浮点。** 证据：`12-mindustry` `ControlPathfinder` 寻路线程写、主线程读（`ControlPathfinder.java:126-130,1205-1210`）；`05-stella-dei` 双缓冲但 `newTemperature[邻居]` 读改写无同步；`02-gaia-maker` 并行闭包内 `get_rng()`。规避：只读→私有/双缓冲写→串行提交；后台线程只发布只读副本；账本求和用整数或按 ID 串行累加。
+16. **坑：用墙钟切“可续任务”的完成 tick。** 证据：`ext-research-sim-foundations.md` §3.3 指出按毫秒切片会使不同机器在不同 tick 完成 → 行为分叉；`14-space-station-14` 的预算只影响刷新延迟时才安全。规避：固定工作量/节点数每 tick；或把预算切片限定在与规则结果无关的系统（大气刷新、AI 候选扫描）。
+17. **坑：运行时编译 Mod 代码/反射私有成员无 ABI、无沙箱。** 证据：`10-project-porcupine` Mono.CSharp 运行时编译；`31-neomodloader` publicized 程序集 + 私有成员 + 无法卸载已加载 Mod；`33-zhulu-rebuild` 字符串类型名 `HarmonyPatch("Docks", ...)` 解析到 0Harmony 使 5 个守卫空枪。规避：长期契约走版本化公开 `wb_api`；Mod 代码只进沙箱脚本或独立进程；补丁必须登记 + 启动回查 + 二分屏蔽清单。
+18. **坑：数据驱动半途而废——数据参数化但新增行为仍要改多处 `match`/枚举。** 证据：`02-gaia-maker` `BuildingEffect` 在 `buildings.rs/heat_transfer.rs/water.rs/biome.rs` 各自匹配、新增行为改 `advance` 与枚举；`33-zhulu-rebuild` 职官 JSON 与代码 `GetExpectedSeats/GetOfficeTitle` 双重来源。规避：数据只引用“已注册原语”；新增机制 = 新原语 + 单点注册 + 测试，不在多处散落 `match`。
+19. **坑：死代码/双轨/接口在而调度不在。** 证据：`12-mindustry` `EntityGroup.fixedUpdate` 定义但全仓未调用（报告静态结论，Q7 仍待重跑核验）；`26-worldengine` `is_applicable()` 从未被调用；`06-rim-rs` 308 处 `COMPATIBILITY TODO`；`09-goblin-camp` Python 桥调用全注释。规避：功能要么接入并测，要么删；接口存在性由测试/CI 断言调用。
+20. **坑：空 catch/静默失败吞异常。** 证据：`08-dwarfcorp` 570 处空 catch、`09`/`12`/`24` 的静默分支；`12-mindustry` 的 `ValidateException` 可静默的前提是有统一捕获与日志。规避：限频告警 + 关键路径守护 + 失败计数进诊断面板；失败要带实体/命令/原型上下文。
+
+## 对自研 WorldBox-like 的行动项（Must / Should / Nice）
+
+| 级别 | 动作 | 技术方案 | 参考项目与锚点 | 预估工作量 / 风险 |
+|---|---|---|---|---|
+| Must | M1 冻结内核边界与禁止依赖 | 建 workspace 分层表（§7.2）；`wb_sim` 不依赖 Bevy/IO/脚本/网络；CI `cargo tree` 门禁 + 禁止 `unsafe` 于 `wb_sim`（或集中白名单） | `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`；`02-gaia-maker:src/planet/mod.rs:135` | 0.5–1 人日；风险低 |
+| Must | M2 固定阶段管线 + `SystemId` 单一总表 + 启动期校验 | `PHASES` 写死顺序或声明式拓扑；`due()` 分频三元组；并列按 `SystemId` 降序稳定；CI 钉住阶段顺序快照 | `06-rim-rs:crates/rimworld_sim/src/sim.rs:729`；`14-space-station-14:.../EntitySystemManager.cs:244`；`17-project-alice:.../system_state.cpp:4937` | 1–2 人日；风险低 |
+| Must | M3 显式 SoA 列 + 世代槽位 `Table<T>` + 稳定 u64 ID + `OrderKey` | 按列 `Vec<T>`；`Table<T>` idx+gen；稳定 ID 映射；删除 swap_remove 同步所有列；`OrderKey` 全序；单元测试覆盖 gen 回绕假设 | `ext-research-sim-foundations.md` §1.2/§2.3；`17-project-alice:.../commands_containers.hpp:11`；`02-gaia-maker:src/planet/sim.rs:11` | 2–3 人日；风险中（列同步易错，靠测试） |
+| Must | M4 命令队列 + Intent 提交（只读→私有缓冲→串行裁决） | `Command`（外部）→ `Intent`（内部）；规划阶段可 rayon 分区写私有缓冲；裁决按 `(phase, OrderKey, EntityId)` 稳定排序；禁浮点归约并行 | `13-widelands:src/logic/game.cc:850`、`:1039`；`17-project-alice:.../system_state.cpp:5135`；`06-rim-rs:.../sim.rs:654` | 2 人日；风险低–中 |
+| Must | M5 三缓冲只读帧（Snapshot/Delta/Events）+ 版本号 | `ArcSwap<PublishedFrame>` 或三缓冲；`tick/epoch` 单调；`wb_app` 只读；`StateHash` 按帧算 | `01-ashfolk:src/workers/simulation-worker-api.ts:131`、`src/game/world-mirror.ts:114`；`02-gaia-maker:src/saveload.rs:57` | 2 人日；风险低 |
+| Must | M6 定向事件总线（先 `match` 分发，处理器 > 30 再引入按标签/构件型缓存） | 事件目录一处登记；`order` 启动校验；`QueueLocal` 延迟；处理器遍历不可变表、现取组件 | `14-space-station-14:.../EntityEventBus.Directed.cs:533`、`:562`；`EntitySystem.cs:156` | 2–3 人日；风险中（顺序语义） |
+| Must | M7 数据原型继承/延迟解析/加载期校验/未读字段告警 | `wb_data` 加载器按 §P11；`#[derive(Validate)]`；内容哈希；`schema_version`；错误带行号 | `14-space-station-14:.../EntityPrototype.cs:145`、`:255`；`Content.YAMLLinter/Program.cs:81`；`18-cataclysm-dda:src/generic_factory.h:139`、`:245` | 2–3 人日；风险中（继承语义要写死） |
+| Must | M8 无头 runner + 金种子回放 + 周期 StateHash + 单/多线程一致门禁 | `wb_headless scenario.toml --tick N --dump DIR`；固定种子 + 命令日志重放；每 100 tick 哈希；`--threads 1 vs 8` 对比 | `17-project-alice` 确定性测试矩阵；`13-widelands` 无头回归；`06-rim-rs` 差分 trace | 2–3 人日；风险低（越早做越省） |
+| Must | M9 活跃集/脏标记 + 分频/错峰表 + 预算可续状态机 | 活跃块位图 + `dirty` 区；`tick_schedule.ron` 管 `period/offset`；大气/火/生态/流场先接入；预算超限诊断 | `01-ashfolk:src/simulation/simulation.ts:186`（活跃集）；`14-space-station-14:.../AtmosphereSystem.Processing.cs:620`；`12-mindustry:.../BuildingComp.java:655` | 3–5 人日；风险中 |
+| Must | M10 先立 I-01 契约类型：`Observation`/`Intent`/`Event`/`ApiVersion` | `wb_api` 纯类型 + serde schema + 版本；内核先只用 Observation/Intent；脚本 VM 后接；写契约测试 | `19-citybound` 语义下行思路；`16-veloren:common/src/rtsim.rs:235`；`synthesis/ideas/IDEAS_REGISTRY.md:5` | 1–2 人日设计；风险低 |
+| Should | S1 Bevy 视图层只做“可见实体映射 + 插值”，不做游戏逻辑 | `wb_app` 维护 `EntityId → bevy::Entity` 映射表；不可见即 despawn；相机驱动 LOD；暂停只停 `step` | `23-thrive:src/microbe_stage/MicrobeVisualOnlySimulation.cs:12`；`02-gaia-maker:src/manage_planet.rs:79`；`06-rim-rs:crates/rimworld_app/src/main.rs:152` | 2–3 人日；风险中 |
+| Should | S2 规则原语化（效果/条件/反应表）+ 单一数值管道 | 枚举/结构体原语 + 注册表；`ModifierPipeline` 式 `result=(base+ΣAdd)×ΠMult`；数据只引用原语 | `14-space-station-14` EntityEffects；`33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:19`、`:48`；`02-gaia-maker:src/planet/misc.rs:4` | 2–4 人日；风险中 |
+| Should | S3 类型登记簿 + `#[derive(ContentHash)]`/`Validate` 宏 | 一处登记所有内容类型/列 owner/事件；生成文档；加载期检查字段读取覆盖 | `36-df-structures:StructFields.pm:667`（元数据编译思路）；baseline 的“类型登记簿”建议 | 1–2 人日；风险低 |
+| Should | S4 流场/寻路后台预算：只发布只读副本 | 后台线程算流场/分区粗图，完成后 `ArcSwap` 发布；主线程读 `complete_weights`；未就绪用旧副本 | `12-mindustry:core/src/mindustry/.../BuildingComp.java` 不相关；见 `Pathfinder.java:82,284-355`（报告锚点）；`16-veloren` 错峰 | 2–3 人日；风险中（跨线程） |
+| Should | S5 脚本层 L0（数据 DSL）先行，L1（沙箱）后置 | L0：`LifeEvent`/`Effect`/Trait 数据表；L1：wasmi/wasmtime 或带 fuel 的 Lua，只挂 `OnThink`/`OnEvent`；每 tick 总预算；失败回退原生 AI | 对照 §7.5；`27-neighborly:src/neighborly/life_event.py:223`；`12-mindustry` LExecutor 计费；`13-widelands` 生产 DSL | L0 1–2 人日；L1 5–10 人日；风险高（沙箱/确定性） |
+| Should | S6 诊断可观测性：阶段耗时直方图、事件/队列深度、预算超限、拒绝命令原因 | `metrics` 模块；限频告警；`/diag` 快照；与 `wb_narrative`/调试面板共用事件史 | `14-space-station-14` 指标/`ToPrettyString`；`33-zhulu-rebuild` 兼容报告；`28` 失败封闭+告警 | 1–2 人日；风险低 |
+| Nice | N1 编译期/宏生成“实体类型 × 能力”的 SoA 列与序列化 | 用 proc-macro/`build.rs` 按类型登记簿生成列访问器、序列化、默认值、校验；保留 `cargo expand` 可读 | `12-mindustry:annotations/.../EntityProcess.java:60`、`EntityIO.java:131`；`23-thrive` 生成时间表 | 3–6 人日；风险中（过早引入会拖慢迭代） |
+| Nice | N2 原型热重载（仅开发构建） | 文件监视 + 解析入新 `PrototypeDB` → 原子切换 `ArcSwap`；游戏内实例直引旧原型的问题用内容 ID 间接引用规避 | `19-citybound` `config_manager` 热重载；`13-widelands` 懒加载；`31` 热重载教训 | 2–4 人日；风险中 |
+| Nice | N3 回放/时间倒流/编辑器预览 | 基于“只读帧 + 命令日志 + Dirty 增量”实现；预览用“仅视觉模拟”子集 | `23-thrive` 三态模拟；`20-powder-toy` `SnapshotDelta`；`01-ashfolk` 镜像 | 5+ 人日；风险中高 |
+| Nice | N4 多节点/Actor 外围服务 | 若做联机或跨进程编辑器，再把“规划/会话/市场”包成 Actor 式服务，内核消息化边界 | `19-citybound` `cb_time/src/actors/mod.rs:9`；被否记录 `per-lane-thread-sharding` | 视需求；风险高 |
+
+## 证据锚点汇总
+
+> 共 160 条，逐条回读 `repos/` 行内容核验（commit 以各项目报告标注为准；`14-space-station-14` 为 `e283f8c`、`19-citybound` 为 `817de55`、`12-mindustry` 为 `19a0f40`、`18-cataclysm-dda` 为 `45f787b`）。表中 `…` 为路径缩写，完整路径见附录 A。
+
+| # | 锚点 `project_id:path:line` | 符号/行内容要点 |
+|---|---|---|
+| 1 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533` | `BuildArchetypeEntries` 构件型事件分发表构建 |
+| 2 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:562` | `EntDispatch` 分发循环（现取组件、安全迭代） |
+| 3 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/Archetype.cs:9` | `internal sealed class Archetype`（轻量构件型） |
+| 4 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/Archetype.cs:11` | 注释“Will use Arch at some point…” |
+| 5 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs:244` | `CalculateUpdateOrder` 系统拓扑排序 |
+| 6 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs:326` | `TickUpdate` 每 tick 调度 |
+| 7 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystem.cs:156` | `QueueLocalEvent` 延迟到 tick 末 |
+| 8 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:272` | `TickUpdate(float frameTime, bool noPredictions, …)` |
+| 9 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:441` | `DirtyInternal` 脏组件 |
+| 10 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.Components.cs:2698` | `EntityQueryEnumerator<TComp1>`（字典枚举查询） |
+| 11 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.LifeCycle.cs:16` | `LifeAddToEntity` 生命周期 |
+| 12 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Ordering.cs:14` | `UpdateOrderSeq` 事件顺序拓扑 |
+| 13 | `14-space-station-14:RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:145` | `Parents` 多父继承 |
+| 14 | `14-space-station-14:RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:255` | `GetLoadPlan` 预编译生成计划 |
+| 15 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620` | `UpdateProcessing` 跨帧状态机入口 |
+| 16 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:682` | `ProcessAtmosphere` 状态机 |
+| 17 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:700` | `case AtmosphereProcessingState.Revalidate` |
+| 18 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:11` | `ProcessCell` 归档扩散 |
+| 19 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:117` | `Archive` 每瓦片归档 |
+| 20 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:121` | TODO：Archive 占 LINDA 约 1/5 耗时 |
+| 21 | `14-space-station-14:Content.Server/NPC/HTN/HTNSystem.cs:26` | `_planQueue = new(0.004)` 4 ms 队列 |
+| 22 | `14-space-station-14:Content.Server/NPC/HTN/HTNSystem.cs:178` | `UpdateNPC(ref int count, int maxUpdates, …)` 128 NPC 配额 |
+| 23 | `14-space-station-14:Content.Server/NPC/HTN/HTNSystem.cs:342` | `Update(HTNComponent, float)` 执行 |
+| 24 | `14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637` | `PredictTicks` 重放未确认输入 |
+| 25 | `14-space-station-14:RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:704` | `ResetPredictedEntities` 回滚 |
+| 26 | `14-space-station-14:Content.Server/NodeContainer/EntitySystems/NodeGroupSystem.cs:56` | `PauseUpdating` 单 bool（并发天灾应引用计数） |
+| 27 | `14-space-station-14:Content.Server/Power/EntitySystems/PowerNetSystem.cs:292` | TODO：别每 tick 查询所有电力组件 |
+| 28 | `14-space-station-14:Content.Server/Body/Systems/RespiratorSystem.cs:35` | `[Dependency] AlertsSystem`（2,233 个系统依赖之一） |
+| 29 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.cs:36` | `[Dependency] SharedPhysicsSystem` |
+| 30 | `14-space-station-14:Content.Shared/Atmos/TileAtmosphere.cs:154` | `AirArchived` 归档槽（顺序无关前提） |
+| 31 | `14-space-station-14:Content.YAMLLinter/Program.cs:81` | `ValidateInstance` 原型校验门禁 |
+| 32 | `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14` | 模拟 crate 仅依赖 defs/thiserror/serde（无 Bevy） |
+| 33 | `06-rim-rs:crates/rimworld_sim/src/sim.rs:654` | `Sim::apply(Command)` 唯一命令入口 |
+| 34 | `06-rim-rs:crates/rimworld_sim/src/sim.rs:729` | `Sim::tick` 固定顺序 |
+| 35 | `06-rim-rs:crates/rimworld_sim/src/sim.rs:1356` | `interval_part` 哈希错峰 |
+| 36 | `06-rim-rs:crates/rimworld_app/src/main.rs:116` | `Time::<Fixed>::from_hz(TICKS_PER_SECOND)` |
+| 37 | `06-rim-rs:crates/rimworld_app/src/main.rs:152` | `FixedUpdate` 的 `tick_sim` |
+| 38 | `06-rim-rs:crates/rimworld_app/src/main.rs:235` | `fn tick_sim(mut sim: ResMut<SimState>, speed: Res<SimSpeed>)` |
+| 39 | `06-rim-rs:crates/rimworld_sim/src/think.rs:222` | `think(tree, ctx)` ThinkTree 解释器 |
+| 40 | `06-rim-rs:crates/rimworld_sim/src/think.rs:288` | `"ThinkNode_PrioritySorter"` 分支 |
+| 41 | `06-rim-rs:crates/rimworld_sim/src/think.rs:327` | `"ThinkNode_SubtreesByTag"` 数据级挂点 |
+| 42 | `06-rim-rs:crates/rimworld_sim/src/think.rs:820` | `GiverEnv`（WorkGiver 按类名字符串分发区） |
+| 43 | `06-rim-rs:crates/rimworld_sim/src/work.rs:129` | `giver_lists` 工作优先级公式 |
+| 44 | `06-rim-rs:crates/rimworld_sim/src/work.rs:486` | `closest_thing_reachable` 逐候选 A* |
+| 45 | `06-rim-rs:crates/rimworld_sim/src/reservation.rs:84` | 预留结构字段 `stack_count` |
+| 46 | `06-rim-rs:crates/rimworld_app/src/camera.rs:30` | 相机/LOD 缩放区 |
+| 47 | `06-rim-rs:crates/rimworld_sim/src/path.rs:218` | `struct Frontier`（4 叉堆 A*） |
+| 48 | `02-gaia-maker:src/planet/mod.rs:135` | `Planet::advance` 唯一阶段编排 |
+| 49 | `02-gaia-maker:src/planet/mod.rs:154` | `Planet::update` 暂停/操作后重算 |
+| 50 | `02-gaia-maker:src/manage_planet.rs:79` | `.add_systems(FixedUpdate, update.run_if(in_state(Running)))` |
+| 51 | `02-gaia-maker:src/manage_planet.rs:160` | `fn update(...)` 模拟入口 |
+| 52 | `02-gaia-maker:src/planet/heat_transfer.rs:54` | `atemp_new.par_iter_mut()` 双缓冲并行 |
+| 53 | `02-gaia-maker:src/planet/sim.rs:11` | `pub struct Sim` 派生场工作区 |
+| 54 | `02-gaia-maker:src/planet/misc.rs:4` | `linear_interpolation(table, x)` 查表 |
+| 55 | `02-gaia-maker:src/planet/civ.rs:176` | `CHANGE_WEIGHT: OnceLock<Vec<WeightedIndex<u32>>>`（缺陷点） |
+| 56 | `02-gaia-maker:src/saveload.rs:57` | `save_to(planet, save_state, auto)` |
+| 57 | `02-gaia-maker:src/planet/animal.rs:44` | `process_each_animal`（聚合存量扫描） |
+| 58 | `02-gaia-maker:src/planet/biome.rs:196` | `let mut rng = misc::get_rng();`（并行闭包内非确定） |
+| 59 | `19-citybound:cb_time/src/actors/mod.rs:9` | `pub trait Temporal` |
+| 60 | `19-citybound:cb_time/src/actors/mod.rs:37` | `TemporalID::global_broadcast(world).tick(...)` |
+| 61 | `19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:19` | `Microtraffic` 结构（derive Compact/Clone） |
+| 62 | `19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:248` | `impl Temporal for Lane` |
+| 63 | `19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:254` | `do_traffic = current_instant.ticks() % TRAFFIC_LOGIC_THROTTLING` |
+| 64 | `19-citybound:cb_simulation/src/transport/lane/mod.rs:11` | `Lane` Actor 定义 |
+| 65 | `19-citybound:cb_server/main.rs:79` | `system.process_all_messages()`（回合循环） |
+| 66 | `19-citybound:cb_server/main.rs:100` | `networking_finish_turn()` 跳步 |
+| 67 | `19-citybound:cb_planning/src/lib.rs:152` | `PlanHistory::update_for` 首个分歧点差分 |
+| 68 | `19-citybound:cb_planning/src/lib.rs:489` | `PlanResult::actions_to` 动作组 |
+| 69 | `19-citybound:cb_planning/src/lib.rs:753` | `pub trait PlanningLogic` 纯函数规划 |
+| 70 | `19-citybound:cb_browser_ui/src/lib.rs:37` | `// TODO: not thread safe for now` |
+| 71 | `19-citybound:cb_browser_ui/src/lib.rs:66` | `kay::ActorSystem::new(Networking::new(...))` |
+| 72 | `16-veloren:rtsim/src/lib.rs:56` | rtsim “almost aggressively simplistic data…” 文档注释 |
+| 73 | `16-veloren:rtsim/src/lib.rs:162` | `pub struct RtState` 三张 AnyMap |
+| 74 | `16-veloren:rtsim/src/lib.rs:236` | `pub fn bind<R: Rule, E: Event>` |
+| 75 | `16-veloren:rtsim/src/lib.rs:314` | `pub fn tick` |
+| 76 | `16-veloren:rtsim/src/rule/mod.rs:28` | `pub trait Rule` |
+| 77 | `16-veloren:rtsim/src/ai/mod.rs:150` | `pub trait Action` 组合子 |
+| 78 | `16-veloren:rtsim/src/data/nature.rs:7` | 注释：只保存对世界的“modifications” |
+| 79 | `16-veloren:common/src/rtsim.rs:235` | `pub enum NpcActivity`（窄消息） |
+| 80 | `16-veloren:rtsim/src/data/mod.rs:37` | `CURRENT_VERSION: u32 = 11`（不符即重建） |
+| 81 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` | `SIMULATED_TICK_SKIP: u64 = 10` |
+| 82 | `12-mindustry:annotations/.../EntityProcess.java:60` | `process(RoundEnvironment)` 组件拼装生成入口 |
+| 83 | `12-mindustry:annotations/.../EntityProcess.java:346` | `if(!usedFields.add(f.name()))` 字段冲突报错 |
+| 84 | `12-mindustry:annotations/.../EntityProcess.java:792` | 生成 `nameMap.put(name, constructor)`（EntityMapping） |
+| 85 | `12-mindustry:annotations/.../EntityIO.java:47` | `//load old revisions` 版本化读取 |
+| 86 | `12-mindustry:annotations/.../EntityIO.java:131` | `writeSync` 生成 `@SyncField` 同步/插值 |
+| 87 | `12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:655` | `sleep()` 空闲建筑退出热循环 |
+| 88 | `12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:869` | `acceptItem` 统一物品接收契约 |
+| 89 | `12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950` | `updateConsumption` 组合消耗效率 |
+| 90 | `12-mindustry:core/src/mindustry/world/Tile.java:240` | `setBlock` 瓦片变更入口 |
+| 91 | `12-mindustry:core/src/mindustry/world/Tile.java:609` | `preChanged()` 变更前事件 |
+| 92 | `12-mindustry:core/src/mindustry/entities/EntityGroup.java:46` | `EntityGroup(type, spatial, mapping)` 构造 |
+| 93 | `12-mindustry:core/src/mindustry/entities/EntityGroup.java:258` | `add(T)` 分组注册 |
+| 94 | `13-widelands:src/commands/cmd_queue.h:28` | `kCommandQueueBucketSize = 65536` |
+| 95 | `13-widelands:src/commands/cmd_queue.h:30` | 注释：时间轮替代全局 priority_queue 的原因 |
+| 96 | `13-widelands:src/logic/game.cc:850` | `Game::do_send_player_command`（过期顺延 `gametime+1`） |
+| 97 | `13-widelands:src/logic/game.cc:1039` | `Game::send_player_command` 跨线程入 `pending_player_commands_` |
+| 98 | `13-widelands:src/logic/game.cc:1056` | `Game::enqueue_command` 回放日志与入队同点 |
+| 99 | `13-widelands:src/logic/game.cc:1086` | `Game::send_player_build_road`（UI 只发命令） |
+| 100 | `13-widelands:src/logic/game_controller.h:41` | `class GameController` 单机/回放/联机策略接口 |
+| 101 | `13-widelands:src/logic/map_objects/description_manager.cc:74` | `register_directory` 只执行 `register.lua` |
+| 102 | `13-widelands:src/logic/map_objects/description_manager.cc:132` | `register_description` add-on 覆盖语义 |
+| 103 | `13-widelands:src/logic/map_objects/tribes/production_program.cc:1231` | `ProductionProgram::ActConsume::execute`（生产 DSL） |
+| 104 | `13-widelands:src/logic/game.h:67` | 同步流写入条目类型注释 |
+| 105 | `13-widelands:src/network/gamehost.cc:2105` | `GameHost::request_sync_reports` 周期校验和 |
+| 106 | `18-cataclysm-dda:src/generic_factory.h:139` | `template<typename T>` 统一数据工厂契约 |
+| 107 | `18-cataclysm-dda:src/generic_factory.h:245` | `handle_inheritance` `copy-from/abstract/…` |
+| 108 | `18-cataclysm-dda:src/activity_actor.h:18` | `class activity_actor` 多态长动作 |
+| 109 | `18-cataclysm-dda:src/behavior_oracle.cpp:40` | `predicate_map = {{…` 行为谓词表 |
+| 110 | `18-cataclysm-dda:src/level_cache.h:135` | `uint64_t sight_revision = 0;` 多代版本号 |
+| 111 | `18-cataclysm-dda:src/map_scale_constants.h:11` | `constexpr int MAPSIZE = 11;` 现实气泡 |
+| 112 | `18-cataclysm-dda:src/submap.h:62` | `struct maptile_soa` 子地图 SoA |
+| 113 | `18-cataclysm-dda:src/lightmap.cpp:166` | `mark_changed_submaps_dirty` 脏 submap 重算 |
+| 114 | `23-thrive:src/general/base_stage/WorldSimulation.cs:36` | `minimumTimeBetweenLogicUpdates = 1/60.0f` |
+| 115 | `23-thrive:src/general/base_stage/WorldSimulation.cs:183` | `ProcessLogic(float delta)` 固定步累积 |
+| 116 | `23-thrive:src/general/base_stage/WorldSimulation.cs:358` | `CreateEmptyEntity` 唯一创建入口 |
+| 117 | `23-thrive:src/general/base_stage/WorldSimulation.cs:374` | `DestroyEntity` 统一销毁 |
+| 118 | `23-thrive:src/general/base_stage/WorldSimulation.cs:447` | `StartRecordingEntityCommands()` CommandBuffer |
+| 119 | `23-thrive:src/general/base_stage/WorldSimulation.cs:822` | `ProcessDestroyQueue()` |
+| 120 | `23-thrive:src/microbe_stage/MicrobeVisualOnlySimulation.cs:12` | 仅视觉模拟（编辑器/图鉴复用） |
+| 121 | `23-thrive:src/tools/SystemToSchedule.cs:75` | `ParseSystemAttributes` 属性→时间表 |
+| 122 | `27-neighborly:src/neighborly/ecs.py:902` | `def add_system(...)`（插件默认 priority=0） |
+| 123 | `27-neighborly:src/neighborly/ecs.py:1102` | `class EventManager` 发布—订阅 |
+| 124 | `27-neighborly:src/neighborly/systems.py:782` | `class LifeEventSystem(System)` |
+| 125 | `27-neighborly:src/neighborly/life_event.py:223` | `class LifeEvent(Event)` 业务事件三件套 |
+| 126 | `27-neighborly:src/neighborly/components/traits.py:87` | `def apply(self, target)` 可逆 Trait |
+| 127 | `01-ashfolk:src/simulation/simulation.ts:186` | `export class Simulation`（约 20 系统协调者） |
+| 128 | `01-ashfolk:docs/plan.md:48` | “What hurts” 作者自述（新增火山改 35 文件） |
+| 129 | `01-ashfolk:docs/plan.md:685` | “No ECS library and no full rewrite…” |
+| 130 | `01-ashfolk:src/workers/simulation-worker-api.ts:131` | `createSimulationWorkerApi` 四方法 Worker 门面 |
+| 131 | `01-ashfolk:src/game/world-mirror.ts:114` | `export class WorldMirror` 渲染镜像 |
+| 132 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:290` | `BinaryTree<long, WorldEvent> _eventsToHappen` |
+| 133 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:618` | `Synchronize()` 读档契约 |
+| 134 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:1347` | `EvaluateEventsToHappen()` 无事件跳日期 |
+| 135 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:1701` | `InsertEventToHappen` |
+| 136 | `03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:35` | `OnSpawnEventGenerators` 静态事件钩子列表 |
+| 137 | `03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2265` | `CalculateNextUpdateDate()` 自适应跨度 |
+| 138 | `03-worlds:Assets/Scripts/WorldEngine/Polities/PolityProminence.cs:12` | `MaxAdminCost`（prominence 行政成本上下文） |
+| 139 | `07-keeperrl:monster_ai.cpp:1224` | `MonsterAI::makeMove()` 效用行为栈 |
+| 140 | `07-keeperrl:task_map.cpp:64` | `TaskMap::getClosestTask` 懒惰任务黑板 |
+| 141 | `07-keeperrl:time_queue.h:35` | `makeExtraMove`（TimeQueue 接口区） |
+| 142 | `07-keeperrl:time_queue.h:70` | `ExtendedTime::extraTurn`（分桶键组成） |
+| 143 | `07-keeperrl:content_factory.cpp:329` | `ContentFactory::readData` 数据加载入口 |
+| 144 | `08-dwarfcorp:DwarfCorp/TaskManagement/Act.cs:14` | `class Act` 协程行为树（注释） |
+| 145 | `08-dwarfcorp:DwarfCorp/World/Voxels/ChunkUpdate.cs:32` | 按 Y 切片失效循环 |
+| 146 | `08-dwarfcorp:DwarfCorp/World/WorldTime.cs:71` | `ElapsedGameTime.Milliseconds` 时间坑 |
+| 147 | `17-project-alice:src/gamestate/system_state.cpp:4352` | LLVM JIT 编译热函数注释 |
+| 148 | `17-project-alice:src/gamestate/system_state.cpp:4937` | `state::single_game_tick()` 固定顺序 |
+| 149 | `17-project-alice:src/gamestate/system_state.cpp:5135` | `concurrency::parallel_invoke` 块内并行 |
+| 150 | `17-project-alice:src/gamestate/commands_containers.hpp:11` | `command_type type;` 命令头 |
+| 151 | `10-project-porcupine:Assets/Scripts/Models/Buildable/Components/BuildableComponent.cs:306` | `componentTypes = new Dictionary<string, Type>()` 反射注册 |
+| 152 | `10-project-porcupine:Assets/Scripts/Models/Buildable/Components/BuildableComponent.cs:393` | `[XmlAttribute("capacity")]` 组件数据字段 |
+| 153 | `10-project-porcupine:Assets/Scripts/Models/Job/JobQueue.cs:114` | `Job GetJob(Character)`（先删后判坑） |
+| 154 | `24-alien:source/Engine/Impl/SimulationKernelsService.cu:83` | `launchTimestepKernels` 固定内核序列 |
+| 155 | `28-cultivation-world-sim:src/sim/simulator_engine/phase_registry.py:135` | `SIMULATION_PHASES` 月度相位表 |
+| 156 | `28-cultivation-world-sim:src/sim/simulator_engine/simulator.py:10` | `class Simulator` 相位编排器 |
+| 157 | `31-neomodloader:services/ModEnablePlan.cs:5` | `internal sealed class ModEnablePlan` 事务式启用 |
+| 158 | `33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:19` | 单一数值管道注释 |
+| 159 | `33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:48` | `struct Agg { Add; Mult }` 聚合 |
+| 160 | `36-df-structures:StructFields.pm:667` | `emit_struct_fields` 反射字段表生成 |
+
+> 行号以外的“被否记录/实现记录”锚点（均为报告目录下真实文件，参见 §详实附录索引）：`reports/01-ashfolk/notes/rejected/architecture/2026-12-17-ecs-library-rewrite-for-the-grid.md`、`reports/02-gaia-maker/notes/rejected/architecture/2026-12-17-per-tile-ecs-entities-and-individual-ai.md`、`reports/06-rim-rs/notes/rejected/architecture/2026-12-17-ecs-simulation-core-and-central-job-queue.md`、`reports/16-veloren/notes/rejected/architecture/2026-12-17-keep-unloaded-in-ecs.md`、`reports/19-citybound/notes/rejected/architecture/2026-12-17-per-lane-thread-sharding.md`、`reports/23-thrive/notes/rejected/architecture/2026-12-17-godot-scene-tree-as-gameplay-simulation.md`、`reports/15-ss14-docs/notes/rejected/architecture/2026-12-17-fcmp-method-events-and-component-logic.md`、`reports/14-space-station-14/notes/implemented/architecture/2026-12-17-directed-event-bus-archetype-dispatch.md`、`reports/12-mindustry/notes/implemented/architecture/2026-12-17-compile-time-entity-codegen.md`、`reports/13-widelands/notes/implemented/architecture/2026-12-17-two-thread-gross-lock-borrowing.md`、`reports/23-thrive/notes/implemented/architecture/2026-12-17-simulation-presentation-separation-with-generated-schedules.md`。
+
+## 覆盖缺口与置信度
+
+**置信度总评：高。** 核心结论（不用 ECS 当数据库、数据原型与校验、固定阶段 + 定向事件、分频预算、脚本分层、健康的内核/视图边界）均由 2 个以上独立项目与已核验源码锚点支撑；被否记录（6 篇）提供了反方最强论据，避免了“一边倒”引证。
+
+**覆盖缺口与仍为推断/未核验的点**：
+1. **运行时基准全部缺失**：项目群均为只读调研，文中所有毫秒/实体数/内存数字都是源码常量或作者注释（如 `14` 的 3 ms/15 TPS、`12` 的 12 ms、`19` 的 `kay_auto` 29%、`18` 的 1.5 MiB/层），不是实测。`《新世界盒》` 的“10 Hz、4 ms/步、1024²”目标需原型实测确认（回应 Q1 的“1000 年/秒”未运行、Q18 的 `06-rim-rs` 差分未跑）。
+2. **`12-mindustry` `EntityGroup.fixedUpdate` 是否为死代码**（Q7）：本专题沿用报告静态结论，未重跑全仓调用检索；“实体组固定更新从未调用”只作为风险提示，不作为架构裁决依据。
+3. **`19-citybound` 的 kay 运行时外部 crate**（`kay 0.5.1`、`compact`、`descartes`）源码不在仓库，`global_broadcast` 的跨节点路由、ID 版本位语义、`networking_finish_turn` 内部算法均为 `[推断]`（DEEP_DIVE 已标注）。
+4. **`02-gaia-maker` 的 `OnceLock` 双 `get_or_init` 与 `biome.rs:196` 并行内 `get_rng()`** 为静态阅读确证，未运行复现（Q5）。
+5. **`05-stella-dei` 并行写-写竞争（Q2）** 为代码级静态确证，未复现；`21-sandspiel` 写戳回绕（Q13）与 `22-sands-of-rust` 相位漂移（Q12）不属本专题核心，仅作旁证。
+6. **“单线程 vs 多线程 StateHash 一致”**：`ext-research-sim-foundations.md` 给的是建议与外部证据（`17-project-alice`、`02-gaia-maker` 的局部实践），《新世界盒》里需原型验证（尤其 rayon 分块与 `f32` 场所）。
+7. **脚本层性能/安全**：43 个材料中只有 `13`/`12`/`17`/`31`/`35` 对脚本 VM 有规模级证据；`wb_script` 的“每 tick 总预算 0.1–0.2 ms、每决策 2,000–10,000 op”为 `[综合推断]` 的起始值，需原型校准；WASM 组件方案在本项目群无实例（`21` 是宿主自身编译到 WASM，不是沙箱脚本）。
+8. **I-01 的“算法对抗/排行榜”**：项目群零实现；公平性预算与确定性 RNG 边界完全来自一般工程推理与术语表，属 `[综合推断]`。
+9. **未通读全部 43 份 REPORT 的 §7**：本专题回查了 30 份 REPORT §7 + 14 份 DEEP_DIVE + 9 篇 notes；`29-phos`/`30-worldbox-llm`/`37-procgen-links`/`w03`/`w04`/`w05` 仅通过 SUMMARY/范式行与术语表交叉引用，它们对本专题贡献有限（无实时模拟内核架构）。
+10. **`19-citybound` `wake_up_in` 的 k+1 语义** 来自 DEEP_DIVE 逐行推导，本专题用源码复看确认了 `binary_search_by_key` 与 `current_instant += Ticks(1)` 结构，但未运行验证；标注为高置信源码结论而非实测。
+
+## 详实附录索引
+
+**本专题主文件引用的核心证据文件（均在 `reports/<id>/` 下）**：
+
+| 项目 | REPORT.md | DEEP_DIVE / 二次深挖 | NOTES（决策/被否） | 台账（READING_LOG / ESSENCE / APPENDIX） |
+|---|---|---|---|---|
+| 14-space-station-14 | `reports/14-space-station-14/REPORT.md`（§7 架构范式 407-439；§1/§9/§10） | `DEEP_DIVE_content_subsystems.md` + `_part2.md` + `_SUMMARY.md` | `notes/implemented/architecture/2026-12-17-directed-event-bus-archetype-dispatch.md` | `reports/14-space-station-14/READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 15-ss14-docs | `reports/15-ss14-docs/REPORT.md`（§7 271-300） | — | `notes/rejected/architecture/2026-12-17-fcmp-method-events-and-component-logic.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 06-rim-rs | `reports/06-rim-rs/REPORT.md`（§7 492-520；§12） | `DEEP_DIVE_thinktrees_jobs_bevy.md` + `_SUMMARY.md`、`PART_subsystems_driver_notes.md` | `notes/implemented/architecture/2026-12-17-engine-free-deterministic-sim-core.md`、`notes/rejected/architecture/2026-12-17-ecs-simulation-core-and-central-job-queue.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 02-gaia-maker | `reports/02-gaia-maker/REPORT.md`（§7 670-720） | `DEEP_DIVE_bevy_ecs_patterns.md`、`DEEP_DIVE_climate_civ_engine.md` + `_part2/_part3/_SUMMARY.md` | `notes/rejected/architecture/2026-12-17-per-tile-ecs-entities-and-individual-ai.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 16-veloren | `reports/16-veloren/REPORT.md`（§7 328-360） | `DEEP_DIVE_rtsim_worldsim_economy.md` + `_SUMMARY.md` | `notes/rejected/architecture/2026-12-17-keep-unloaded-in-ecs.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 19-citybound | `reports/19-citybound/REPORT.md`（§7 420-470） | `DEEP_DIVE_traffic_planning_actor.md`（§1、§3、§4） | `notes/rejected/architecture/2026-12-17-per-lane-thread-sharding.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 12-mindustry | `reports/12-mindustry/REPORT.md`（§7 370-440） | `DEEP_DIVE_netcode_entityc.md`（§0、§3.6、§4） | `notes/implemented/architecture/2026-12-17-compile-time-entity-codegen.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 18-cataclysm-dda | `reports/18-cataclysm-dda/REPORT.md`（§7 262-300） | `DEEP_DIVE_map_perf_data.md` + `_SUMMARY.md` | `notes/rejected/architecture/2026-12-17-resident-monster-objects-on-overmap.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 13-widelands | `reports/13-widelands/REPORT.md`（§7 453-500） | `DEEP_DIVE_economy_lua_network.md` + `_part2.md` + `_SUMMARY.md` | `notes/implemented/architecture/2026-12-17-command-queue-time-wheel.md`、`two-thread-gross-lock-borrowing.md`、`notes/rejected/architecture/2026-12-17-global-priority-queue-command-scheduler.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 23-thrive | `reports/23-thrive/REPORT.md`（§7 458-510） | `DEEP_DIVE_autoevo_ecology.md` | `notes/implemented/architecture/2026-12-17-simulation-presentation-separation-with-generated-schedules.md`、`notes/rejected/architecture/2026-12-17-godot-scene-tree-as-gameplay-simulation.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 27-neighborly | `reports/27-neighborly/REPORT.md`（§7 526-580） | `DEEP_DIVE_social_events_story.md`、`DEEP_DIVE_code_review.md` | `notes/rejected/architecture/2026-12-17-routine-and-position-based-simulation.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 10-project-porcupine | `reports/10-project-porcupine/REPORT.md`（§7 412-460） | `DEEP_DIVE_JOBS_AND_AI.md`、`DEEP_DIVE_gas_temp_power_lua.md`、`BUG_CATALOG.md` | `notes/implemented/architecture/2026-12-17-data-driven-scripted-furniture-components.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 11-porcupine-fork | `reports/11-porcupine-fork/REPORT.md`（§7 375-420） | — | `notes/rejected/architecture/2026-12-17-mutable-prototype-state-and-string-parameter-tree.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 07-keeperrl | `reports/07-keeperrl/REPORT.md`（§7 313-360） | `DEEP_DIVE_ai_ecology_squads.md` + `_part2.md` + `_SUMMARY.md` | `notes/implemented/architecture/2026-12-17-time-queue-two-layer-tick.md`、`utility-ai-task-scheduling.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 08-dwarfcorp | `reports/08-dwarfcorp/REPORT.md`（§7 356-400） | `DEEP_DIVE_voxel_plan_ai.md` + `_SUMMARY.md` | `notes/implemented/architecture/2026-12-17-task-act-layered-colony-ai.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 17-project-alice | `reports/17-project-alice/REPORT.md`（§7 214-270） | `DEEP_DIVE_pop_economy_threads.md` | `notes/rejected/architecture/2026-12-17-sequential-victoria2-economy-design.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 01-ashfolk | `reports/01-ashfolk/REPORT.md`（§7 407-460） | — | `notes/rejected/architecture/2026-12-17-ecs-library-rewrite-for-the-grid.md`、`notes/implemented/architecture/2026-12-17-worker-simulation-contract-with-timestamped-commands.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 03-worlds | `reports/03-worlds/REPORT.md`（§7 537-600） | `DEEP_DIVE_macro_civ_events.md` | `notes/implemented/architecture/2026-12-17-event-driven-lazy-scheduling.md` | `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 04-songs-of-foss / 05-stella-dei / 09-goblin-camp / 24-alien / 25-fantasy-map-generator / 26-worldengine / 28-cultivation-world-sim / 31-neomodloader / 32-worldbox-mcp / 33-zhulu-rebuild / 34-worldbox-multiplayer / 35-dfhack / 36-df-structures | 各 `REPORT.md`（§7：532-570 / 386-402 / 350-372 / 451-490 / 449-480 / 437-470 / 426-450 / 316-370 / 475-510 / 445-500 / 316-360 / 510-540 / 436-470） | 对应 `DEEP_DIVE_*`（见各目录） | 对应 `notes/`（如 `28` 的 `llm-writes-state-directly-and-unwired-war.md`、`33` 的 `custom-data-and-pipe-string-authority.md`） | 各目录 `READING_LOG.md`、`ESSENCE.md`、`APPENDIX.md` |
+| 蓝图/外部研究 | `synthesis/blueprint/SHARED_CONTEXT.md`、`00-baseline-review.md`（C-06/07/08、GAP-04）、`ext-research-sim-foundations.md`（§1.2/§1.3/§2.2/§2.3/§2.6/§3.3）、`synthesis/ideas/IDEAS_REGISTRY.md`（I-01、I-03）、`synthesis/TERMINOLOGY_GLOSSARY.md`、`synthesis/CONFLICT_PRESCAN.md` | — | — | — |
+
+**附录 A（独立文件）**：`synthesis/themes/04-architecture-paradigms.appendix.md` — 提供 160 条锚点的完整路径与行内容核验记录、43 个项目“架构范式一句话 + 关键 crate/类”索引、以及被否/实现 Agent Note 摘录与重访条件速查。已登记到 `synthesis/themes/EXTRA_INDEX.md`。
