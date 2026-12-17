@@ -623,7 +623,8 @@
     {
       "id": "prototype",
       "probe": "prototype_worldgen_bench",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:54:13.843Z"
     },
     {
       "id": "content",
@@ -687,7 +688,8 @@
       "id": "impl",
       "probe": "impl_i4_wbsave",
       "agent": "a327699d4be01f725",
-      "status": "dispatched"
+      "status": "review",
+      "commit": "77c7fb7"
     },
     {
       "id": "ext",
@@ -805,6 +807,11 @@
       "id": "qa",
       "probe": "impl_review_i2_wbdata",
       "agent": "a3ed5b63018eae35c",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i4_wbsave",
       "status": "dispatched"
     }
   ]

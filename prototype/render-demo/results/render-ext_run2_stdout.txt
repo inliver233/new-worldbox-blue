@@ -25,3 +25,11 @@ frames=150 warmup=40 tag=run2 secondary=true
   [stage light+weather ] overThr=1.3147% maxCh=74 MAD=0.4334 meanΔE=0.209 maxΔE=31.90
   [stage full+ui       ] overThr=1.2141% maxCh=74 MAD=0.3318 meanΔE=0.162 maxΔE=31.90
 [secondary:soft] Microsoft Basic Render Driver | backend=Dx12 type=Cpu | timestamps=true
+[b8-full-20k-soft              ] N=20000 draws=  12 | 串行 P50=327.850 P95=360.913 P99=362.793 ms 1%low=  2.8 | GPU P95=319.552 (ts=true)
+[跨适配器容差 primary vs soft] FAIL（over_thr_ratio 6.9513% > 0.5000%; mad 2.713 > 2.000; max_de76 97.58 > 4.00） | 超阈值像素 6.9513% | maxCh 230 | MAD 2.713 | meanΔE 1.30 maxΔE 97.58
+  [stage scene-only    ] overThr=0.0000% maxCh=1 MAD=0.0003 meanΔE=0.000 maxΔE=0.73
+  [stage lighting      ] overThr=0.0000% maxCh=1 MAD=0.0282 meanΔE=0.049 maxΔE=0.99
+  [stage light+weather ] overThr=6.8546% maxCh=165 MAD=1.9044 meanΔE=0.985 maxΔE=64.50
+  [stage full+ui       ] overThr=6.9513% maxCh=230 MAD=2.7132 meanΔE=1.304 maxΔE=97.58
+
+已写出 results/render-ext_run2.json

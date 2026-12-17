@@ -2,7 +2,7 @@
 
 > 分册定位：把专题 04（架构范式）、05（模拟循环与调度）、11（性能、并行与 GPU）、14（联机与网络同步）的结论，连同专题 03（CPU/GPU 边界）与 12（确定性分级）的相关裁决，融合成一册“架构师 + 性能工程师”可直接开工的手册：回答内核长什么样、crate 怎么切、线程怎么摆、内存怎么算、基准怎么跑、GPU 放在哪、联机接口预留什么。
 >
-> 证据口径：本册以 **`CONTRACTS-R0.md` v0.2（2026-12-17 19:11 终稿）为唯一权威**，字段/`SystemId`/阶段/分频/crate/预算一律写 `〔R0:…〕` 引用（如 〔R0:C-01/H-03〕、〔R0:C-02/SYS-0010〕、〔R0:C-04/STG-4P〕），不另起偏移/编号/数值；其余裁决见 `CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、D-01/D-02/D-03/D-04/D-09/D-10、C-03、R0-DEC-01…13）与 DR-04 数字状态戳。正文中的数字按以下带戳方式标注：`【代码事实】`＝来自被调研项目源码常量/结构；`【原型实测·开发机】`＝来自 `synthesis/blueprint/prototype-results.md` 的 sim-core（EV-P01…P16，i7-12700H/20T·Win11，3 次取中位，测试期间约 50% 背景负载）或 render-demo 等原型（正文按原型名注明）；`【报告估算】`＝报告作者的算术估算；`【推算】`＝本册基于已核验数据的推算；`【设计/推算】`＝按〔R0:C-04〕冻结但尚未实测的设计目标。蓝图 D-10 指定的唯一性能数字来源 `synthesis/blueprint/PERF_BUDGET.md` 已存在（v1.0，v1.1 同步 R0 v0.2 口径进行中）；EV-P01…P16 已在 `evidence-ledger.md` v1.1 §7.2 合入，render-demo 原型已出结果、EV-P17…P24 登记在飞（未登记前正文不引用其数字为阈值）。
+> 证据口径：本册以 **`CONTRACTS-R0.md` v0.3（2026-12-17，最小修订）为唯一权威**，字段/`SystemId`/阶段/分频/crate/预算/类型一律写 `〔R0:…〕` 引用（如 〔R0:C-01/H-03〕、〔R0:C-02/SYS-0010〕、〔R0:C-03/TYPE-15〕、〔R0:C-04/STG-4P〕），不另起偏移/编号/数值；v0.3 要点：`FreqSpec` 补 `sym`/`enabled`（`INTEGRATE`/`EVO` 默认 `enabled=false`）、`C-04/PATH-01` 路径固定工作量配额、`C-03/NET-01` 锁步门控/按档快照上限、`C-01/INV-09` 懒分配层哈希规范化、确定性分级统一写 `DetL1/DetL2/DetL3`（模拟档位 `LOD0–LOD3`、测试层 `T0–T9`）、`R0-DEC-14…21`。其余裁决见 `CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、D-01/D-02/D-03/D-04/D-09/D-10、C-03、R0-DEC-01…21）与 DR-04 数字状态戳。正文数字带戳：`【代码事实】`＝被调研项目源码常量/结构；`【原型实测·开发机】`＝`synthesis/blueprint/prototype-results.md` 的 sim-core（EV-P01…P16）/render-demo（EV-P17…P24）/script-bench（EV-P25…P28）等原型（i7-12700H/20T·Win11 或 RTX 3060 Laptop，3 次取中位；`[原型未迁移]` 表示未附 fixture+test+差异说明，不作验收阈值）；`【报告估算】`＝报告作者算术估算；`【推算】`＝本册基于已核验数据的推算；`【设计/推算】`＝按〔R0:C-04〕冻结但尚未实测的设计目标。三层数字来源（〔R0:C-04 引言〕）：预算数字与分配唯一权威＝R0 `C-04`；实测数字与口径唯一来源＝`PERF_BUDGET.md`（现行 v1.1，已落盘）；`evidence-ledger.md` 现行 v1.2（§7.2 已登记 EV-P01…P35）是唯一实测台账，13 章为基准执行/引用 owner。
 >
 > 术语：统一使用 `synthesis/TERMINOLOGY_GLOSSARY.md`——逻辑刻（tick）、渲染帧（frame）、固定步长、双时钟、倍速、分频更新、错峰、时间轮、命令队列、定向事件、活跃集、帧预算、工作（Job）/任务（Task）/预留（Reservation）、流场（FlowField）、影响图（InfluenceMap）、L1/L2/L3 确定性等级、主机排序锁步、Epoch 等。
 
@@ -47,7 +47,7 @@ GPU 仅做视觉层（渲染合批、光照、烟雾/水面/热浪、覆盖层�
 | R9 | **工作量预算而非墙钟**：进入裁决/哈希/回放的系统，其完成 tick 由固定节点数/条数/瓦片数决定；墙钟只做遥测与展示层守卫 | 裁决 D-10 扩展；专题 11 冲突 5；`16-veloren:common/src/astar.rs:53`（固定迭代） | 同一存档在快/慢机不同 tick 完成 → 回放/联机分叉 |
 | R10 | **零分配门禁**：`step()` 路径禁堆分配、禁 `String/format!/HashMap 新建/Box<dyn>`；`Scratch` 随 `World` 预分配；debug 计数分配器断言 `alloc_per_step.p95 == 0` | 专题 11 C9/§P8；草案 13 §6.3；`20-powder-toy:src/simulation/Simulation.cpp:1995` | 帧时间尖峰、缓存局部性崩坏 |
 | R11 | **GPU 仅视觉层、CPU 权威**：权威 CA/元素层/实体状态只在 CPU，可序列化、可回放；GPU 只做渲染、光照、视觉粒子/水面/烟/热浪与覆盖层，派生表示必须能从 CPU 状态重建 | A-02；专题 03 冲突 1；专题 11 C8；`22-sands-of-rust:shaders/compute.frag:72`（反面）、`21-sandspiel:js/fluid.js:802` | 存档/回放/查询不可得；跨 GPU 浮点不一致 |
-| R12 | **LOD 只看持久模拟状态、不看镜头**：`Loaded/Settled/Periphery/Background`（或 L0–L3）由模拟状态决定并随存档保存；回放/联机锁定同一档位；渲染 LOD 另有一套，只影响画面 | C-03；D-02；专题 05 冲突 05-2；`06-rim-rs:crates/rimworld_sim/src/camera.rs:84`（反例） | 镜头一挪结果就变，无法回放 |
+| R12 | **LOD 只看持久模拟状态、不看镜头**：模拟档位 `Loaded/Settled/Periphery/Background`（LOD0–LOD3；旧称 L0–L3）由模拟状态决定并随存档保存；回放/联机锁定同一档位；渲染 LOD 另有一套（仅渲染 LOD 可随镜头），只影响画面 | C-03；D-02；专题 05 冲突 05-2；`06-rim-rs:crates/rimworld_sim/src/camera.rs:84`（反例） | 镜头一挪结果就变，无法回放 |
 
 > 说明：R9 与 D-10 “性能数字以 PERF_BUDGET 为唯一来源”不冲突——D-10 管数字来源与状态戳，R9 管预算的语义单位（工作量 vs 墙钟）。两者合并表述为：**逻辑预算用工作量单位，墙钟只做 trace 遥测与 UI 守卫；墙钟毫秒只是验收目标/降级触发阈值（〔R0:R0-DEC-13〕、〔R0:C-04 引言〕），所有预算数字必须带状态戳并回引 PERF_BUDGET/EV-P**。
 
@@ -117,7 +117,7 @@ SS14 在问题 3 用事件做到极致，在问题 1 的查询上并没有赢；
 2. **实体层**（`wb_sim`）：**分域列式表**——`Roster`（人）、`Fauna`（动物）、`Items`、`Jobs`、`BuildSites`、`Vessels`、`Sites`、`Squads` 等，每表是并列的 `Vec<T>` 列；**稀有组件放旁表**（`MythState`、`BeliefStore`、`Wound`、`Inventory`、`Pregnancy`），用“槽位→稠密行”的稀疏映射 + 存在位图。热字段列式，冷/稀有组件按需挂载，避免“给每只鹿背上 `MythState`”。
 3. **视图层**（`wb_app`/`wb_render`）：Bevy ECS 只做可见精灵、UI、输入、相机与插值，从只读快照/差量同步；`wb_app` 维护 `EntityId(u64) → bevy::Entity` 映射，不可见即 despawn。表现层不能存权威玩法状态。
 
-**类型登记簿（Type Registry）是唯一真源**（研究稿 SA-04；回应 baseline C-07/C-08）：所有内容/结构类型、SoA 列、事件、`SystemId`、RNG 用途（salt）在一处登记，字段含“结构名 / owner 文档 / 字段 / 类型 / 位宽 / 引入版本 / 是否入档 / 是否入哈希”。`SystemId(pub u16)` 全表共 74 行（核心 73 + Mod 区间 `0x8000–0xFFFF`）见 〔R0:C-02/SYS-*〕：`0x0000` 保留非法、核心 `0x0001..=0x7FFF`、Mod `0x8000..=0xFFFF`（按 `(topo_layer, mod_id)` 分配并随存档段 17 `mods` 与 `content_hash` 保存）；`BATTLE` 已拆为 `COMBAT`（0x0052，阶段 6）＋`WAR`（0x006B，阶段 7），旧名映射见 〔R0:C-02/SYS-ALIAS〕；`WIND`（0x008B）、`IGNITE`（0x008C）、`SPAWN`（0x008D）、`PATH_TIE`（0x008E）、`RUMOR`（0x008F）、`CONTENT_GEN`（0x0090）、`DOOM`（0x0091）、`RELATION`（0x0092）、`MOOD`（0x0093）、`REPRO`（0x0094）为 v0.2 补登；`SCRIPT`（0x0004）为**保留未启用**（`wb_script` 保留名、不创建，只留 `wb_api` 端口）。`freq.ron` 与总表的一致性（`sys` 存在、`phase` 等于归属阶段 1..=8、周期系统至少 1 条 `FreqSpec`、`budget` 指向 `BUD-*`、无重复）由加载期与 CI 双重校验（〔R0:C-02/SYNC〕）。登记簿驱动三件产物：列访问器/默认值/文档（可手写或宏生成）、加载期引用校验、存档字段清单。
+**类型登记簿（Type Registry）是唯一真源**（研究稿 SA-04；回应 baseline C-07/C-08）：所有内容/结构类型、SoA 列、事件、`SystemId`、RNG 用途（salt）在一处登记，字段含“结构名 / owner 文档 / 字段 / 类型 / 位宽 / 引入版本 / 是否入档 / 是否入哈希”。`SystemId(pub u16)` 全表共 74 行（核心 73 + Mod 区间 `0x8000–0xFFFF`）见 〔R0:C-02/SYS-*〕：`0x0000` 保留非法、核心 `0x0001..=0x7FFF`、Mod `0x8000..=0xFFFF`（按 `(topo_layer, mod_id)` 分配并随存档段 17 `mods` 与 `content_hash` 保存）；`BATTLE` 已拆为 `COMBAT`（0x0052，阶段 6）＋`WAR`（0x006B，阶段 7），旧名映射见 〔R0:C-02/ALIAS〕；`WIND`（0x008B）、`IGNITE`（0x008C）、`SPAWN`（0x008D）、`PATH_TIE`（0x008E）、`RUMOR`（0x008F）、`CONTENT_GEN`（0x0090）、`DOOM`（0x0091）、`RELATION`（0x0092）、`MOOD`（0x0093）、`REPRO`（0x0094）为 v0.2 补登；`SCRIPT`（0x0004）为**保留未启用**（`wb_script` 保留名、不创建，只留 `wb_api` 端口）。`freq.ron` 与总表的一致性（`sys` 存在、`phase` 等于归属阶段 1..=8、周期系统至少 1 条 `FreqSpec`、`budget` 指向 `BUD-*`、无重复）由加载期与 CI 双重校验（〔R0:C-02/SYNC〕）。登记簿驱动三件产物：列访问器/默认值/文档（可手写或宏生成）、加载期引用校验、存档字段清单。
 
 ### 3.2 `Table<T>`、`Handle`、`PermId` 与槽位策略
 
@@ -169,16 +169,24 @@ pub struct Table {
 **四类队列的类型边界**（专题 04 §P2；术语 T10/T33/T90/T11）：
 
 ```rust
-pub struct Command { pub client: ClientId, pub seq: u64, pub commit_tick: u64,
-                     pub issuer: Issuer, pub body: CommandBody } // 外部输入：可校验/可回放/可限速
-pub struct Intent  { pub entity: PermId, pub phase: PhaseId, pub order_key: OrderKey,
-                     pub priority: u8, pub body: IntentBody }   // 模拟内部提案：只在阶段 5 提交
-pub struct Job     { pub id: JobId, pub actor: PermId, pub kind: JobKind, pub stage: Stage,
-                     pub reserves: SmallVec<[ResId; 4]> }       // NPC 派活 + 预留（专题 06/03）
-pub struct ScheduledEvent { pub due_tick: u64, pub seq: u64, pub kind: TimedKind } // 时间轮装载
+// TYPE-15 Command / Issuer（〔R0:C-03/TYPE-15〕；唯一世界写入口；来源由 Issuer 承载）
+pub struct Command { pub seq: u64, pub commit_tick: Tick, pub issuer: Issuer, pub kind: CommandKind }
+pub enum Issuer { Local, Player(PeerId), Mod(ModId), Narrative(NarrativeId), Replay }
+// TYPE-14 Intent（〔R0:C-03/TYPE-14〕；实体级内部提案，只在阶段 5 提交；白名单）
+pub struct Intent { pub actor: PermId, pub kind: IntentKind, pub target: Option<TargetRef>,
+                    pub priority_class: u8, pub deadline_tick: Tick }
+pub enum IntentKind { Move, Attack, Follow, Interact, Build, Produce, Trade, SetGoal, EmitSignal }
+// TYPE-16 CommandBatch（〔R0:C-03/TYPE-16〕；主机排序后广播，也是回放日志素材）
+pub struct CommandBatch { pub head: BatchHeader, pub commit_tick: Tick, pub cmds: Vec<Command> }
+pub struct BatchHeader { pub world_id: u128, pub epoch: u64, pub seq: u64, pub prev_seq: u64,
+                         pub from_tick: Tick, pub to_tick: Tick, pub data_hash: [u8; 32] }
+// Job / 预留（owner 07；〔R0:C-03/TYPE-31〕）与时间轮 ScheduledOp（〔R0:C-02/WHEEL-01〕）
+pub struct Job { pub id: JobId, pub actor: PermId, pub kind: JobKind, pub stage: Stage,
+                 pub reserves: SmallVec<[ResId; 4]> }
+pub struct ScheduledOp { pub due_tick: u64, pub category: u8, pub serial: u64, pub kind: TimedKind }
 ```
 
-约束：`Command` 只由 `wb_sim` 入口消费（阶段 1 去重 `seq`、校验 `epoch`）；`Intent` 只在裁决阶段提交，规划阶段可并行写入分区私有缓冲；`Job` 由调度员发布并由预留表互斥；“到期触发”只表达为 `ScheduledEvent`，不是事件总线；四者各有独立 ID 命名空间，不混用。`CommandKind` 含 `Player/Mod/Narrative/Net` 与 `Control{Pause,Speed,Step}`，使“暂停/倍速”也成为可回放命令（专题 14 M1；`13-widelands` 把玩家命令与逻辑命令同队）。
+约束：`Command` 只由 `wb_sim` 的 `Phase::Command`（阶段 1）按 `seq` 去重、按 `epoch` 作废后消费，是唯一世界写入口；单机 `Issuer::Local`、`commit_tick = 当前 tick`，联机 `Issuer::Player(peer)`/`Mod`/`Narrative`、`commit_tick = host_tick + D`（`D` 可配 1–4、默认 2；〔R0:C-03/NET-01〕）；**来源（Local/Player/Mod/Narrative/Replay）只由 `Issuer` 承载，`CommandKind` 只表示动作/负载种类，不得再用 `CommandKind{Player,Mod,Narrative,Net}` 复制来源**（〔R0:C-03/TYPE-15 注〕；23 章 §2.2 现行写法：`Player(..)`/`Mod(..)`/`Narrative(..)`/`Net(..)` 是负载类而非第二套来源）；不得新增 `Issuer::Host`——排序者的会话控制命令（`Pause/Step/Speed/SetReplayMarker`）由排序者以 `Issuer::Player(host_peer)` 产生并广播（23 章 §2.2）。`Intent` 是实体级白名单提案（与原生 AI 走同一 `can_*` 与 `OrderKey` 裁决），只在阶段 5 提交，规划阶段可并行写入分区私有缓冲；客户端会话层的 `IntentEnvelope` 是 `wb_net` 内部消息（23 章 §2.2），不要与实体级 `Intent` 混淆。`Job` 由调度员发布并由预留表互斥（`RESERVE_TTL=400`、16 tick 巡检、`(owner, job_id)` 对称释放；〔R0:C-03/TYPE-31〕）；“到期触发”只表达为 `ScheduledOp`（4096 桶时间轮，段 16C 重建），不是事件总线；四者各有独立 ID 命名空间，不混用（专题 04 §P2；术语 T10/T33/T90/T11）。
 
 **所有外部输入单一入口**：UI、网络、脚本、AI 外部工具、LLM 提案都只能构造 `Command`，经 `can_*` 校验后由模拟执行；非法只记账不崩世界。依据：`13-widelands:src/logic/game.cc:850`、`:1039`；`17-project-alice:src/gamestate/commands_containers.hpp:11`；`06-rim-rs:crates/rimworld_sim/src/sim.rs:654`。
 
@@ -198,12 +206,12 @@ pub struct ScheduledEvent { pub due_tick: u64, pub seq: u64, pub kind: TimedKind
 
 | 编号 | crate | 层 | 职责 | 允许依赖（直接） | 禁止依赖/边界 | 关键契约/内容 |
 |---|---|---|---:|---|---|---|
-| `CRATE-01` | `wb_core` | L0 | `Tick`/`Handle`/`PermId`/`SystemId`、`splitmix64`/PCG32/xoshiro、`derive_seed`、整数定点、`blake3` 包装、`OrderKey`、固定大小容器 | 仅 `std`/`core`（+哈希/序列化基础库，不含引擎） | 任何领域 crate、引擎、网络、存储、IO | 无全局可变状态；`SystemId` 总表；`stream(seed, sys, entity, tick, salt, ctr)` |
+| `CRATE-01` | `wb_core` | L0 | `Tick`/`Handle`/`PermId`/`SystemId`、`splitmix64`/PCG32/xoshiro、`derive_seed`、整数定点、`blake3` 包装、`OrderKey`、固定大小容器 | 仅 `std`/`core`（+哈希/序列化基础库，不含引擎） | 任何领域 crate、引擎、网络、存储、IO | 无全局可变状态；`SystemId` 总表；`derive_seed(seed, sys, entity, tick, salt)` / `stream(seed, sys, entity, tick, salt)`（salt 固定标签、非计数器；〔R0:C-02/HASH-01〕） |
 | `CRATE-02` | `wb_api` | L1 | 稳定纯类型契约：`FrameDelta`、`ViewSource`、`WorldView`、`PowerOp`、`PowerHandler`、`Receipt`、`RefuseReason`、`FxEvent`、`OverlayLayer`、`Tool`、`Pickable`、`DebugPanel`、`Observation`、`Intent`、`Command`/`CommandBatch`、`StateHash`、`SnapshotSource`、`SaveSectionProvider`、`HookHost` | `wb_core` | 一切引擎/网络/存储/模拟实现 crate；不得出现 `bevy_*`、`wb_sim` 类型或可变世界引用 | `WB_API_VERSION` 只增不改；`C-03/TYPE-01…22`；无 `serde` 直接依赖要求（由实现侧兼容） |
-| `CRATE-03` | `wb_data` | L1 | 内容 schema/注册表（`CreatureDef`/`SpeciesPrototype`/`RuleDef`/`Reaction`/`PowerDef`/`BiomeDef`/`good`/`recipe` 等）、`validate()`、`data_hash`、`freq.ron` 解析、原型库；I-02 B0 权重/效用表（`weights.ron`）；I-03 P0/P1 内容诊断/未读字段审计/稳定内容 ID/`content_hash` 分层/闭集 Patch | `wb_core`、`wb_api` | 不依赖 `wb_world`/`wb_sim`/`wb_render`；加载期不持世界；名称冻结 `wb_data` | `PrototypeId`（namespace:name/内容哈希）；`schema_version`；加载阶段 0–5 |
-| `CRATE-04` | `wb_path` | L2 | A* poll、流场、8×8 CSR 空间桶、`PassGrid` 契约、`PathQueue`、路线/连通缓存 | `wb_core`、`wb_api`、`wb_data` | **不依赖 `wb_world`**（以 `PassGrid` 只读适配解耦）；不直接写世界；不依赖渲染/模拟 | `RouteCache`；`Reach::{Unknown, Blocked, Reached}`；请求调度与退避 |
+| `CRATE-03` | `wb_data` | L1 | 内容 schema/注册表（`CreatureDef`/`SpeciesPrototype`/`RuleDef`/`Reaction`/`PowerDef`/`BiomeDef`/`good`/`recipe` 等）、`validate()`、`data_hash`、`freq.ron` 解析、原型库；**I-02 B0 数据机制**：离线工具（数据表/脚本/可选回归或进化调参）优化 5–32 维线性权重/参数向量后**固化为可读 RON 表**（`weights.ron`/`RuleDef` 扩展；每条权重对应命名考虑项并可输出“理由”，可解释），运行期由**纯 Rust 确定性函数**求值（整数/Q12 或受控浮点＋派生种子），无推理框架/神经网络运行时、无新 crate；失败/缺省回退规则 AI；B1/C deferred、D rejected；与 I-01 数据 DSL 共用加载/校验/`content_hash`（〔R0:C-03 §3.1.1 I-02〕；〔R0:C-02/HASH-01〕）；I-03 P0/P1 内容诊断/未读字段审计/稳定内容 ID/`content_hash` 分层/闭集 Patch | `wb_core`、`wb_api` | 不依赖 `wb_world`/`wb_sim`/`wb_render`；加载期不持世界；名称冻结 `wb_data` | `PrototypeId`（namespace:name/内容哈希）；`schema_version`；加载阶段 0–5 |
+| `CRATE-04` | `wb_path` | L2 | A* poll、流场、8×8 CSR 空间桶、`PassGrid` 契约、`PathQueue`、路线/连通缓存 | `wb_core`、`wb_api`、`wb_data` | **不依赖 `wb_world`**（以 `PassGrid` 只读适配解耦）；不直接写世界；不依赖渲染/模拟 | `PathQueue`（固定工作量配额见 `C-04/PATH-01`）；`Unknown ≠ No`（未知不是不可达，失败也进冷却）；请求调度与退避 |
 | `CRATE-05` | `wb_world` | L2 | `TerrainBase`/`ChunkHot`/`ChunkWarm`/`EcoDynamic`/`ElemChunk`、生成管线、`WorldMap::edit`、`rehydro`、`ClimateGrid`、`shadow`、`wb_world::elem`（19 元素层） | `wb_core`、`wb_api`、`wb_data` | 不依赖 `wb_sim`、`wb_path`、`wb_save`、`wb_render`、`bevy_*`；不读镜头；不得反向依赖实体表 | 〔R0:C-01〕字段注册表；每格 16 B 与 `size_of` 断言；`Chunk.revision`、`SimMode`、`last_tick` |
-| `CRATE-06` | `wb_script`（**保留名，不创建**） | — | 保留名；仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/事件订阅点 H01–H19）；I-01 B adopted，C-lite/D deferred | 若未来重访通过：仅 `wb_core`、`wb_api`（+可选 VM 运行时） | **当前不存在该 crate**；不得出现在 `wb_sim`/`wb_app`/`wb_headless` 依赖；不直接改世界、不持实体引用、不进每 tick 核心循环 | `Engine::decide(&ObservationView, &mut Fuel)` 仅为未来端口语义，非现行接口 |
+| `CRATE-06` | `wb_script`（**保留名，不创建**） | — | 保留名；仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/事件订阅点 H01–H19）；I-01 B adopted，C-lite/D deferred | 若未来重访通过：仅 `wb_core`、`wb_api`（+可选 VM 运行时） | **当前不存在该 crate**；不得出现在 `wb_sim`/`wb_app`/`wb_headless` 依赖；不直接改世界、不持实体引用、不进每 tick 核心循环 | 端口语义仅保留 `Observation`/`Intent`/`HookHost`（I-01 B adopted、C-lite deferred），非现行接口 |
 | `CRATE-07` | `wb_mod` | L2 | Mod 清单/依赖图、内容 overlay 五阶段、补丁、`data_hash`/`content_hash`、`mod_data` 编解码、SystemId 分配表、事务式启用 | `wb_core`、`wb_api`、`wb_data` | 不依赖 `wb_sim` 内部、`bevy_*`；不改世界 | 内容/规则哈希握手；冲突报告补丁 |
 | `CRATE-08` | `wb_render` | L2 | Bevy 视图层：像素相机、分块瓦片、单 pass 光照、精灵/动画、粒子、覆盖层、UI 渲染（`wb_render::ui`）、调试面板 | `wb_core`、`wb_api`、`bevy_*`/`wgpu`（Bevy `=0.20.1`，〔R0:C-03/BEVY-01〕） | **不依赖 `wb_sim`、`wb_world`、`wb_save`**；只消费 `WorldView`/`FrameDelta`/`FxEvent`；工作线程不建 GPU 资源 | 无游戏逻辑；只读视图；`wb_ui` 非独立 crate |
 | `CRATE-09` | `wb_sim` | L3 | 八阶段模拟内核：命令处理、环境/CA/元素、感知、规划、裁决、移动/保管/战斗、周期系统、事件；显式 SoA 列＋世代槽位＋稳定 ID；实现 `ViewSource`/`PowerHandler`/`SaveSectionProvider`/`HookDispatch` | `wb_core`、`wb_api`、`wb_world`、`wb_path`、`wb_data`（+`rayon`/`serde`/`thiserror` 经批准） | **不依赖 `bevy_*`、`wb_render`、`wb_save`、`wb_net`、`wb_script`、`wb_mod`、`wb_narrative`**；不直接做磁盘 IO/网络/LLM | `World`/`Sim` 显式参数；`step(&mut World, &mut Scratch, &Rules, &mut CommandQueue)`；永不持有全局 |
@@ -250,7 +258,7 @@ pub fn step(w: &mut World, sc: &mut Scratch, rules: &Rules, cmds: &mut CommandQu
     environment::run(w, sc, rules);
     // Phase 3 Perception：只读世界+空间桶 → 各分区 Cue/Observation 缓冲（rayon 分区并行）
     perception::run_parts(w, sc, rules);
-    // Phase 4 Planning：分区并行 效用/FSM/Job + 路径请求（只入队，不改世界；可调 ScriptHost）
+    // Phase 4 Planning：分区并行 效用/FSM/Job + 路径请求（只入队，不改世界；无脚本调用，wb_script 保留不建）
     planning::run_parts(w, sc, rules);
     // Phase 5 Adjudicate：按 (priority, kind_rank, target_id, actor_id) 全序串行合并 Intent → 写裁决队列
     adjudicate::commit(w, sc, rules);

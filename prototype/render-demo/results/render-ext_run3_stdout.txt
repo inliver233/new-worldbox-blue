@@ -4,24 +4,32 @@ gpu: NVIDIA GeForce RTX 3060 Laptop GPU | backend=Vulkan type=DiscreteGpu | TIME
 driver: NVIDIA GeForce RTX 3060 Laptop GPU (driver 560.94)
 frames=150 warmup=40 tag=run3 secondary=true
 
-[b5-20k-1batch                 ] N=20000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.061/0.169/0.300/0.000/0.140 | 串行 P50= 0.789 P95= 0.994 P99= 1.256 ms 1%low=796.2 | GPU P95=0.170 (scene 0.153 light 0.000 weather 0.000 up 0.017 ui 0.000) | pipe=0.225 | 60fps=true/true
-[b5-20k-chunk4096              ] N=20000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.066/0.164/0.370/0.000/0.169 | 串行 P50= 0.766 P95= 0.997 P99= 1.398 ms 1%low=715.6 | GPU P95=0.170 (scene 0.153 light 0.000 weather 0.000 up 0.017 ui 0.000) | pipe=0.226 | 60fps=true/true
-[b5-50k-1batch                 ] N=50000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.131/0.256/0.687/0.000/0.139 | 串行 P50= 1.564 P95= 1.695 P99= 2.015 ms 1%low=496.3 | GPU P95=0.379 (scene 0.362 light 0.000 weather 0.000 up 0.017 ui 0.000) | pipe=0.438 | 60fps=true/true
-[b5-50k-chunk4096              ] N=50000 draws=  17 | CPU(upd/sort/build/ui/sub) P95=0.228/0.448/1.128/0.000/0.323 | 串行 P50= 1.842 P95= 2.914 P99= 3.369 ms 1%low=296.8 | GPU P95=0.341 (scene 0.326 light 0.000 weather 0.000 up 0.015 ui 0.000) | pipe=0.398 | 60fps=true/true
-[b5-20k-1batch-sway            ] N=20000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.079/0.185/0.411/0.000/0.228 | 串行 P50= 0.815 P95= 1.171 P99= 1.537 ms 1%low=650.8 | GPU P95=0.153 (scene 0.137 light 0.000 weather 0.000 up 0.015 ui 0.000) | pipe=0.206 | 60fps=true/true
-[b8-scene-only-20k             ] N=20000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.067/0.175/0.394/0.000/0.184 | 串行 P50= 0.753 P95= 1.097 P99= 1.788 ms 1%low=559.4 | GPU P95=0.153 (scene 0.137 light 0.000 weather 0.000 up 0.015 ui 0.000) | pipe=0.209 | 60fps=true/true
-[b8-scene-light-20k            ] N=20000 draws=  10 | CPU(upd/sort/build/ui/sub) P95=0.077/0.180/0.411/0.000/0.244 | 串行 P50= 0.907 P95= 1.317 P99= 1.659 ms 1%low=602.9 | GPU P95=0.259 (scene 0.237 light 0.008 weather 0.000 up 0.014 ui 0.000) | pipe=0.332 | 60fps=true/true
-[b8-scene-light-weather-20k    ] N=20000 draws=  11 | CPU(upd/sort/build/ui/sub) P95=0.069/0.177/0.386/0.000/0.228 | 串行 P50= 0.950 P95= 1.280 P99= 1.583 ms 1%low=631.6 | GPU P95=0.261 (scene 0.230 light 0.008 weather 0.009 up 0.014 ui 0.000) | pipe=0.350 | 60fps=true/true
-[b8-full-20k                   ] N=20000 draws=  12 | CPU(upd/sort/build/ui/sub) P95=0.078/0.195/0.417/0.053/0.292 | 串行 P50= 1.024 P95= 1.421 P99= 1.577 ms 1%low=634.1 | GPU P95=0.264 (scene 0.223 light 0.008 weather 0.008 up 0.014 ui 0.012) | pipe=0.350 | 60fps=true/true
-[b8-full-5k                    ] N= 5000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.017/0.092/0.103/0.049/0.206 | 串行 P50= 0.478 P95= 0.715 P99= 0.940 ms 1%low=1063.9 | GPU P95=0.108 (scene 0.067 light 0.008 weather 0.008 up 0.014 ui 0.012) | pipe=0.185 | 60fps=true/true
-[b9-ui-500-labels              ] N=    0 draws=   6 | CPU(upd/sort/build/ui/sub) P95=0.000/0.000/0.000/0.213/0.179 | 串行 P50= 0.343 P95= 0.538 P99= 0.671 ms 1%low=1489.4 | GPU P95=0.041 (scene 0.010 light 0.000 weather 0.000 up 0.013 ui 0.018) | pipe=0.102 | 60fps=true/true
+[b5-20k-1batch                 ] N=20000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.153/0.239/0.727/0.000/0.400 | 串行 P50= 1.311 P95= 2.351 P99= 4.576 ms 1%low=218.5 | GPU P95=0.181 (scene 0.163 light 0.000 weather 0.000 up 0.018 ui 0.000) | pipe=0.242 | 60fps=true/true
+[b5-20k-chunk4096              ] N=20000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.106/0.211/0.508/0.000/0.355 | 串行 P50= 1.262 P95= 1.550 P99= 1.893 ms 1%low=528.1 | GPU P95=0.180 (scene 0.163 light 0.000 weather 0.000 up 0.018 ui 0.000) | pipe=0.241 | 60fps=true/true
+[b5-50k-1batch                 ] N=50000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.293/0.449/1.378/0.000/0.358 | 串行 P50= 2.597 P95= 3.088 P99= 3.325 ms 1%low=300.7 | GPU P95=0.404 (scene 0.387 light 0.000 weather 0.000 up 0.018 ui 0.000) | pipe=0.490 | 60fps=true/true
+[b5-50k-chunk4096              ] N=50000 draws=  17 | CPU(upd/sort/build/ui/sub) P95=0.258/0.459/1.300/0.000/0.362 | 串行 P50= 2.540 P95= 2.881 P99= 3.566 ms 1%low=280.4 | GPU P95=0.385 (scene 0.368 light 0.000 weather 0.000 up 0.017 ui 0.000) | pipe=0.462 | 60fps=true/true
+[b5-20k-1batch-sway            ] N=20000 draws=   5 | CPU(upd/sort/build/ui/sub) P95=0.118/0.236/0.537/0.000/0.397 | 串行 P50= 1.238 P95= 1.771 P99= 2.327 ms 1%low=429.8 | GPU P95=0.170 (scene 0.154 light 0.000 weather 0.000 up 0.017 ui 0.000) | pipe=0.235 | 60fps=true/true
+[b8-scene-only-20k             ] N=20000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.103/0.209/0.479/0.000/0.308 | 串行 P50= 1.225 P95= 1.448 P99= 1.862 ms 1%low=537.1 | GPU P95=0.170 (scene 0.154 light 0.000 weather 0.000 up 0.017 ui 0.000) | pipe=0.229 | 60fps=true/true
+[b8-scene-light-20k            ] N=20000 draws=  10 | CPU(upd/sort/build/ui/sub) P95=0.109/0.208/0.462/0.000/0.344 | 串行 P50= 1.376 P95= 1.605 P99= 1.923 ms 1%low=520.0 | GPU P95=0.290 (scene 0.265 light 0.009 weather 0.000 up 0.016 ui 0.000) | pipe=0.377 | 60fps=true/true
+[b8-scene-light-weather-20k    ] N=20000 draws=  11 | CPU(upd/sort/build/ui/sub) P95=0.101/0.216/0.514/0.000/0.394 | 串行 P50= 1.454 P95= 1.745 P99= 2.530 ms 1%low=395.3 | GPU P95=0.300 (scene 0.265 light 0.009 weather 0.010 up 0.016 ui 0.000) | pipe=0.397 | 60fps=true/true
+[b8-full-20k                   ] N=20000 draws=  12 | CPU(upd/sort/build/ui/sub) P95=0.107/0.227/0.574/0.063/0.528 | 串行 P50= 1.494 P95= 2.027 P99= 2.519 ms 1%low=396.9 | GPU P95=0.281 (scene 0.238 light 0.008 weather 0.009 up 0.015 ui 0.012) | pipe=0.372 | 60fps=true/true
+[b8-full-5k                    ] N= 5000 draws=   9 | CPU(upd/sort/build/ui/sub) P95=0.024/0.115/0.148/0.075/0.384 | 串行 P50= 0.796 P95= 1.073 P99= 3.390 ms 1%low=295.0 | GPU P95=0.113 (scene 0.071 light 0.008 weather 0.009 up 0.014 ui 0.012) | pipe=0.206 | 60fps=true/true
+[b9-ui-500-labels              ] N=    0 draws=   6 | CPU(upd/sort/build/ui/sub) P95=0.000/0.000/0.000/0.219/0.207 | 串行 P50= 0.487 P95= 0.587 P99= 0.746 ms 1%low=1340.8 | GPU P95=0.046 (scene 0.011 light 0.000 weather 0.000 up 0.015 ui 0.019) | pipe=0.124 | 60fps=true/true
 [B10 固定场景] results/ext_shots\fullscene_run3.png → PASS（超阈值像素 0.000% ≤ 0.50%，MAD 0.000 ≤ 2.00，max ΔE76 0.00 ≤ 4.00）（同适配器两次渲染逐像素一致: true）
 [secondary:igpu] 不可用: 未找到 IntegratedGpu 适配器
 [secondary:dx12] NVIDIA GeForce RTX 3060 Laptop GPU | backend=Dx12 type=DiscreteGpu | timestamps=true
-[b8-full-20k-dx12              ] N=20000 draws=  12 | 串行 P50= 1.655 P95= 2.082 P99= 2.328 ms 1%low=429.6 | GPU P95=0.321 (ts=true)
+[b8-full-20k-dx12              ] N=20000 draws=  12 | 串行 P50= 1.912 P95= 2.347 P99= 3.760 ms 1%low=265.9 | GPU P95=0.311 (ts=true)
 [跨适配器容差 primary vs dx12] FAIL（over_thr_ratio 1.2141% > 0.5000%; max_de76 31.90 > 4.00） | 超阈值像素 1.2141% | maxCh 74 | MAD 0.332 | meanΔE 0.16 maxΔE 31.90
+  [stage scene-only    ] overThr=0.0000% maxCh=0 MAD=0.0000 meanΔE=0.000 maxΔE=0.00
+  [stage lighting      ] overThr=0.0000% maxCh=0 MAD=0.0000 meanΔE=0.000 maxΔE=0.00
+  [stage light+weather ] overThr=1.3147% maxCh=74 MAD=0.4334 meanΔE=0.209 maxΔE=31.90
+  [stage full+ui       ] overThr=1.2141% maxCh=74 MAD=0.3318 meanΔE=0.162 maxΔE=31.90
 [secondary:soft] Microsoft Basic Render Driver | backend=Dx12 type=Cpu | timestamps=true
-[b8-full-20k-soft              ] N=20000 draws=  12 | 串行 P50=307.122 P95=322.154 P99=328.415 ms 1%low=  3.0 | GPU P95=223.624 (ts=true)
+[b8-full-20k-soft              ] N=20000 draws=  12 | 串行 P50=381.458 P95=410.373 P99=435.169 ms 1%low=  2.3 | GPU P95=269.265 (ts=true)
 [跨适配器容差 primary vs soft] FAIL（over_thr_ratio 6.9513% > 0.5000%; mad 2.713 > 2.000; max_de76 97.58 > 4.00） | 超阈值像素 6.9513% | maxCh 230 | MAD 2.713 | meanΔE 1.30 maxΔE 97.58
+  [stage scene-only    ] overThr=0.0000% maxCh=1 MAD=0.0003 meanΔE=0.000 maxΔE=0.73
+  [stage lighting      ] overThr=0.0000% maxCh=1 MAD=0.0282 meanΔE=0.049 maxΔE=0.99
+  [stage light+weather ] overThr=6.8546% maxCh=165 MAD=1.9044 meanΔE=0.985 maxΔE=64.50
+  [stage full+ui       ] overThr=6.9513% maxCh=230 MAD=2.7132 meanΔE=1.304 maxΔE=97.58
 
 已写出 results/render-ext_run3.json

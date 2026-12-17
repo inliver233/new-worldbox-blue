@@ -445,3 +445,181 @@ OnboardingState { current: OnbId, status: Pending|Active|Done|Skipped, skipped_a
 | `help.mod.validate` | 校验与报错 | 加载时会校验 id 唯一、引用存在与取值范围；错误会指出文件、行列与字段路径。 |
 | `help.mod.tools` | 本地试跑 | 可用无头模式运行内容校验与冒烟测试，确认 Mod 没有破坏世界规则与守恒。 |
 | `help.mod.sharing` | 分享与致谢 | 分享 Mod 时请附版本、依赖与许可信息，不要分发未授权的素材或字体。 |
+
+---
+
+## 5. 神力工具提示（41 项必装 + E 组 10 项 = 51 条）
+
+### 5.1 通用规则
+
+- **数值不重定义**：冷却、范围、强度、上限、`require` 与 `preview` 一律引用 21 §4.2/§4.3（`PowerDef` 注册表）与 `〔R0〕`；本文只写文案字段与「冷却/代价」列的展示值，若与 21 章不一致以 21 章为准（`ONB-T21` 自动比对）。
+- **字段**：每条 tooltip = `id / name(zh,en) / desc（一句，≤24 汉字） / scope（作用范围，形状+粒度） / cooldown（tick 或拖动） / cost（默认 free，可切 charges/faith，21 §4.3） / tip（使用提示，≤20 汉字） / warn（危险警示，无则空，≤14 汉字） / icon（11 §5.4.1/§5.4.2） / param_ref（章号）`。
+- **展示形态**：悬停图标 80 ms 后显示；第一行名称 + 冷却/代价徽章；第二行描述；第三行使用提示（金色小图标）；危险神力在底部加警示条（`icon_layer_threat` 形状 + 文字，不只靠颜色）；冷却中在图标上叠 8 段离散环形遮罩（11 §5.3）。
+- **失败原因**：`RefuseReason` 12 个变体各有 `power.<id>.refuse.<reason>` 或通用 `ui.refuse.<reason>` 文案（§5.5），与 21 §4.1 封闭枚举一一对应。
+- **默认代价**：`WorldRules.power_cost_mode` 默认 `free`；`charges`/`faith` 模式下 tooltip 的代价徽章显示次数或信仰需求（21 §4.3）；`faith_cost` 不足显示 `FaithTooLow`。
+
+### 5.2 A 组：地形画笔（6 项；经 `WorldMap::edit`，撤销 = 回滚命令编辑页）
+
+| ID | 名称（中 / 英） | 一句描述 | 作用范围 | 冷却 / 代价 | 使用提示 | 危险警示 | 图标 ID | 参数引用 |
+|---|---|---|---|---|---|---|---|---|
+| `raise` | 抬升 / Raise | 抬高一片土地，堆出山丘与山脊。 | 拖动笔刷（`Aim::Drag`，圆形衰减） | 0（拖动）/ free | 松手结束；河道会改道并局部重算水文。 | — | `icon_power_raise` | 21 §4.2-A |
+| `lower` | 下沉 / Lower | 压低土地，挖出洼地与河道。 | 拖动笔刷 | 0（拖动）/ free | 不能低于安全深度；旱湖底先沙后土。 | — | `icon_power_lower` | 21 §4.2-A |
+| `flatten` | 平整 / Flatten | 把一片地削高填低，整成平地。 | 拖动笔刷 | 0（拖动）/ free | 以落笔点高度为准，向四周衰减。 | — | `icon_power_flatten` | 21 §4.2-A |
+| `smooth` | 平滑 / Smooth | 抹平丘壑棱角，让地形过渡更柔和。 | 拖动笔刷 | 0（拖动）/ free | 邻域平均；不改变整体高低趋势。 | — | `icon_power_smooth` | 21 §4.2-A |
+| `paint_ground` | 铺地 / Paint Ground | 把地表换成草甸、沙、岩、雪、沼泽等材质。 | 拖动笔刷（先选材质） | 0（拖动）/ free | 只改地表与积雪/湿地标记，不改海拔。 | — | `icon_power_paint_ground` | 21 §4.2-A |
+| `forest` | 育林 / Grow Forest | 在一片地上播种森林。 | 拖动笔刷（可指定树种） | 0（拖动）/ free | 受树木间距限制；计入释放账本。 | — | `icon_power_forest` | 21 §4.2-A |
+
+### 5.3 B 组：天气与水气（10 项；生成/修改局部 `WeatherCell` 或 `WeatherState.manual`）
+
+| ID | 名称（中 / 英） | 一句描述 | 作用范围 | 冷却 / 代价 | 使用提示 | 危险警示 | 图标 ID | 参数引用 |
+|---|---|---|---|---|---|---|---|---|
+| `rain` | 降雨 / Rain | 在局部降下一场雨，湿润土地并浇灭火焰。 | 点/拖动 → 圆形天气体 | 8 tick / free | 拖过火场更有效；雨停需要时间。 | — | `icon_power_rain` | 21 §4.2-B |
+| `snow` | 降雪 / Snow | 在局部降雪，抬高积雪并冷却地面。 | 点/拖动 → 圆形天气体 | 8 tick / free | 水面跳过；气温高于 0 时融化。 | — | `icon_power_snow` | 21 §4.2-B |
+| `fog` | 起雾 / Fog | 降下一片浓雾，缩短视线但不挡路。 | 点 → 圆形天气体 | 20 tick / free | 雾中瘟疫更易传播；日神信徒不悦。 | — | `icon_power_fog` | 21 §4.2-B |
+| `lightning` | 落雷 / Lightning Strike | 召来落雷，点燃并击伤落点附近。 | 点（可多道散射） | 4 tick / free | 旱地与有植被处更易点燃；可启发控火知识。 | 会点燃、伤人、毁建筑 | `icon_power_lightning` | 21 §4.2-B |
+| `lightning_storm` | 雷暴 / Thunderstorm | 在较大范围内连续落雷。 | 点（环状连击） | 40 tick / free | 连击约每 4 tick 一道；注意风向。 | 连续落雷，可引发野火 | `icon_power_lightning_storm` | 21 §4.2-B |
+| `heatwave` | 热浪 / Heatwave | 烤干一片土地，提高火险并让植被失水。 | 点 → 圆形天气体 | 40 tick / free | 与火系神力叠加更危险。 | 提高火险、作物减产 | `icon_power_heatwave` | 21 §4.2-B |
+| `coldwave` | 寒潮 / Cold Wave | 让一片土地骤然降温，水面结冰、作物受冻。 | 点 → 圆形天气体 | 40 tick / free | 与降雪叠加形成积雪；怕冷物种受损。 | 作物减产、水面结冰 | `icon_power_coldwave` | 21 §4.2-B |
+| `drought` | 干旱 / Drought | 收走一片土地的雨水，引发持续干旱与饥荒链。 | 点 → 天气体 + 干旱灾害 | 80 tick / free | 会抬高火险；可用降雨或丰饶缓解。 | 触发干旱与饥荒链 | `icon_power_drought` | 21 §4.2-B |
+| `sandstorm` | 沙暴 / Sandstorm | 卷起沙尘，大幅降低能见度并吹干土地。 | 点 → 圆形天气体 | 40 tick / free | 不直接毁屋，但视线变差、湿度下降。 | 降低能见度、加剧干旱 | `icon_power_sandstorm` | 21 §4.2-B |
+| `set_weather` | 改天 / Set Weather | 把全球天气锁定为指定天气，或恢复自动。 | 全局（忽略落点） | 0 / free | 锁定后不再自动重抽；切回「自动」恢复季节权重。 | — | `icon_power_set_weather` | 21 §4.2-B |
+
+### 5.4 C 组：灾变（13 项；生成 `Hazard` 或触发环境事件）
+
+| ID | 名称（中 / 英） | 一句描述 | 作用范围 | 冷却 / 代价 | 使用提示 | 危险警示 | 图标 ID | 参数引用 |
+|---|---|---|---|---|---|---|---|---|
+| `fire` | 引火 / Ignite | 点燃一片地，让火借风势自行蔓延。 | 拖动笔刷 | 0（拖动）/ free | 只负责点火，蔓延交给火模型；雨雪可阻断。 | 会烧毁植被、建筑并伤人 | `icon_power_fire` | 21 §4.2-C |
+| `quake` | 地震 / Earthquake | 震裂大地，倒树毁墙，并可能带来余震。 | 点（圆形范围） | 60 tick / free | 余震最多 3 次；可能唤醒废墟巨像。 | 毁坏建筑、伤亡并有余震 | `icon_power_quake` | 21 §4.2-C |
+| `volcano` | 火山 / Volcano | 在旱地上隆起火山并喷发。 | 点（需旱地且不拥挤） | 120 tick / free | 水面或与已有灾害重叠会被拒绝；落灰后转沃土。 | 熔岩、火山灰与长期地形改变 | `icon_power_volcano` | 21 §4.2-C |
+| `tsunami` | 海啸 / Tsunami | 从海域或海岸掀起巨浪，冲上陆地。 | 点（海域/海岸） | 120 tick / free | 必须选海域或海岸；上岸后转为洪水。 | 淹没海岸与低地 | `icon_power_tsunami` | 21 §4.2-C |
+| `flood` | 洪水 / Flood | 把一片低地灌满水，持续一段时间。 | 点/拖动（圆形范围） | 40 tick / free | 可覆盖已有洪水并取较深值；到期退去。 | 淹没低地、冲毁道路与农田 | `icon_power_flood` | 21 §4.2-C |
+| `meteor` | 陨石 / Meteor | 召来一颗陨石，砸出撞击坑并点燃周围。 | 点（圆形范围，含下落延迟） | 60 tick / free | 下落需要数 tick，期间可暂停观察。 | 撞击坑、火焰与冲击伤亡 | `icon_power_meteor` | 21 §4.2-C |
+| `meteor_shower` | 流星雨 / Meteor Shower | 在较大范围内降下多颗小陨石。 | 点（大圆范围） | 120 tick / free | 每隔约 55 tick 落一颗；可暂停观察弹坑。 | 多点撞击、引发多处火情 | `icon_power_meteor_shower` | 21 §4.2-C |
+| `tornado` | 龙卷 / Tornado | 召来一股移动的龙卷风，掀屋拔树。 | 点（需在陆地上） | 60 tick / free | 会自行移动并持续一段时间。 | 掀屋拔树、卷起人畜 | `icon_power_tornado` | 21 §4.2-C |
+| `tornado_swarm` | 龙卷群 / Tornado Swarm | 同时召来多股龙卷。 | 点（大范围） | 120 tick / free | 漏斗数受灾害上限约束。 | 多漏斗同时破坏 | `icon_power_tornado_swarm` | 21 §4.2-C |
+| `hurricane` | 飓风 / Hurricane | 在海面生成飓风，带来狂风、暴雨与风暴潮。 | 点（海面） | 200 tick / free | 必须选海面；靠近海岸会推高洪水。 | 沿海地区强风暴雨 | `icon_power_hurricane` | 21 §4.2-C |
+| `plague` | 瘟疫 / Plague | 让一个聚落或地区爆发瘟疫。 | 点/目标聚落 | 200 tick / free | 会随贸易与难民传播；治愈可结束疫情。 | 持续扩散、可致大量死亡 | `icon_power_plague` | 21 §4.2-C |
+| `locust` | 蝗灾 / Locust Swarm | 召来蝗群，啃食植被与作物。 | 点（圆形范围） | 120 tick / free | 持续一段时间；鸟群与湿冷天气能抑制。 | 毁坏作物、引发饥荒 | `icon_power_locust` | 21 §4.2-C |
+| `avalanche` | 雪崩 / Avalanche | 在积雪山坡触发雪崩或滑坡。 | 点（雪山格） | 80 tick / free | 非雪山或无雪会被拒绝；地震可能连锁触发。 | 掩埋道路、建筑与人畜 | `icon_power_avalanche` | 21 §4.2-C |
+
+### 5.5 D 组：生物 / 文明投放与干预（12 项；全部走保管/账本/既有放置校验）
+
+| ID | 名称（中 / 英） | 一句描述 | 作用范围 | 冷却 / 代价 | 使用提示 | 危险警示 | 图标 ID | 参数引用 |
+|---|---|---|---|---|---|---|---|---|
+| `spawn_person` | 降生 / Spawn Person | 在落点降生一名或数名新人。 | 点（可选数量与年龄） | 0 / free | 计入释放账本；新人是具名个体，可点开查看。 | — | `icon_spawn_person` | 21 §4.2-D |
+| `spawn_tribe` | 立部 / Spawn Tribe | 在合适地点立起一个新的小部族。 | 点（需平坦旱地且离火） | 0 / free | 携带自己的文化与信仰；落点不合适会给出原因。 | — | `icon_spawn_tribe` | 21 §4.2-D |
+| `spawn_herd` | 放牧群 / Spawn Herd | 在落点投放一群动物。 | 点（按物种检查生境） | 0 / free | 先选物种再点地；生境不符会被拒绝。 | — | `icon_spawn_herd` | 21 §4.2-D |
+| `spawn_tree` | 植树 / Plant Tree | 在落点种下一棵树。 | 点/拖动（可选树种） | 0 / free | 受树木间距限制；成片造林用「育林」更快。 | — | `icon_spawn_tree` | 21 §4.2-D |
+| `spawn_building` | 立建筑 / Place Building | 在合法地基上直接放置一座建筑。 | 点（需合法地基） | 0 / free | 材料从外部释放池出，不绕过保管；失败会说明原因。 | — | `icon_spawn_building` | 21 §4.2-D |
+| `summon_myth` | 召神话生物 / Summon Myth | 在合适栖地召来一只神话生物。 | 点（按物种栖地准入） | 200 tick（同类；离去后 400）/ free | 每图有同类上限；圣地可减半冷却。 | 神话会捕食、毁屋、掠城 | `icon_power_summon_myth` | 21 §4.2-D、§5.4 |
+| `inspire` | 启智 / Inspire | 启发最近的聚落，推动它正在学的知识。 | 目标聚落（最近聚落） | 60 tick / free | 对正在研读的知识最有效；写「受启」事实。 | — | `icon_power_inspire` | 21 §4.2-D |
+| `abundance` | 丰饶 / Abundance | 让一片土地丰收，补足聚落的粮食。 | 点（圆形范围） | 40 tick / free | 可直接缓解饥荒；也会小幅提升信徒神恩。 | — | `icon_power_abundance` | 21 §4.2-D |
+| `heal` | 治愈 / Heal | 治愈范围内的人，并结束瘟疫。 | 点（圆形范围） | 40 tick / free | 恢复健康、饱食与温暖；对瘟疫聚落等于结束疫情。 | — | `icon_power_heal` | 21 §4.2-D |
+| `harm` | 伤害 / Harm | 对范围内的人造成伤害。 | 点（圆形范围） | 0 / free | 伤害走统一死亡入口；对龙裔/神裔会记下弑神企图。 | 直接伤人，可致死 | `icon_power_harm` | 21 §4.2-D |
+| `fund` | 资助 / Fund | 向目标聚落或政权注入物资或资金。 | 目标聚落/政权 | 0 / free | 计入外部释放注入，不破坏守恒账本；适合救急。 | — | `icon_power_fund` | 21 §4.2-D |
+| `mediate` | 调停 / Mediate | 调停两个政权，暂时降低敌意并停战。 | 目标政权/政权对 | 120 tick / free | 只作临时停战，不签永久条约；可配合资助巩固和平。 | — | `icon_power_mediate` | 21 §4.2-D |
+
+### 5.6 E 组：信仰 / 神话 / 控制（10 项，不计入 41；随 21 章 M4/C3 扩展落地）
+
+| ID | 名称（中 / 英） | 一句描述 | 作用范围 | 冷却 / 代价 | 使用提示 | 危险警示 | 图标 ID | 参数引用 |
+|---|---|---|---|---|---|---|---|---|
+| `bless` | 祝福 / Bless | 给目标或范围加上祝福效果。 | 目标/范围 | 40 tick / free | 按来源可撤销；同目标有叠加上限。 | — | `icon_power_bless` | 21 §4.2-E |
+| `curse` | 诅咒 / Curse | 给目标或范围加上诅咒效果。 | 目标/范围 | 40 tick / free | 可被对应解咒手段解除；有持续时间。 | 持续负面效果 | `icon_power_curse` | 21 §4.2-E |
+| `consecrate` | 祝圣 / Consecrate | 把一处地点祝圣为圣地，或升级现有圣地。 | 点（落点） | 100 tick / free | 改变圣地归属与传教权重。 | 可能引发宗教冲突 | `icon_power_consecrate` | 21 §4.2-E |
+| `relic_grant` | 赐神器 / Grant Relic | 发放一件神器给目标。 | 目标（人/聚落） | 0 / free | 走保管系统持有；不忠者会受诅咒。 | — | `icon_power_relic_grant` | 21 §4.2-E |
+| `ruin_relic` | 毁神器 / Ruin Relic | 毁掉一件神器或遗迹。 | 目标（神器/遗迹） | 0 / free | 不可恢复；写「神器失落」事实。 | 永久销毁神器 | `icon_power_ruin_relic` | 21 §4.2-E |
+| `doom_start` | 启末日 / Start Doom | 启动一个分阶段的末日剧本。 | 全局（选择末日） | 0 / free | 同时至多一个；可消灾救援，但不可撤销。 | 不可撤销；世界级灾难 | `icon_power_doom` | 21 §4.2-E、LORE §4.5 |
+| `pause` / `step` / `speed` | 时控 / Time Controls | 暂停、逐步推进或切换模拟倍率。 | 全局控制面 | 0 / 非神力代价 | 与空格、句号、1–7 键等价；不进世界哈希。 | — | `icon_speed_pause` / `icon_speed_play` / `icon_speed_step` / `icon_speed_ff`（复用） | 21 §4.2-E；11 §1.4 |
+| `undo` | 撤销 / Undo | 回滚最近的玩家命令编辑。 | 全局 | 0 / free | 最多回滚 64 步；不复活已死者。 | 会连带回滚之后的玩家命令 | `icon_power_undo` | 21 §4.2-E、§4.5 |
+| `combo` | 组合 / Combo | 按预设顺序连续施放多个神力。 | 由组合定义 | 0 / 各神力独立 | 各神力冷却独立结算；不新增模拟语义。 | 含灾变时按灾变警示 | `icon_power_combo` | 21 §4.2-E；`combos.ron` |
+| `cancel_hazard` | 消灾 / Cancel Hazard | 提前终止一个正在进行的灾害。 | 目标灾害/范围 | 0 / free | 不返还已造成伤害；对自然与神力灾害都可用；不取消末日本身。 | — | `icon_power_cancel_hazard`（建议新增，见下） | 21 §4.2-E |
+
+**计数核对**：A 6 + B 10 + C 13 + D 12 = **41 项必装**；E 组 **10 项**（`bless/curse/consecrate/relic_grant/ruin_relic/doom_start` 6 项 + 时控 1 项 + `undo/combo/cancel_hazard` 3 项）；合计 **51 条 tooltip**。
+
+**图标缺口说明**：11 §5.4.2 的 51 项神力图标清单未列出 `cancel_hazard` 的独立图标；本文建议新增 `icon_power_cancel_hazard`（遵循 11 §5.2 规则 9 的命名 `icon_power_<id>`，按「圆 + 手/器械 + 动作线」工具语法构图，如「断裂的灾云 + 环形箭头」），并已写入 INBOX 请 11/25 owner 在 R2 确认；若暂不新增，`cancel_hazard` 的 tooltip 不得回退到通用图案（11 §5.4「缺图 = 构建失败」），而应复用现有 `icon_tool_layers` 之外最接近的 `icon_power_undo` 临时占位并标 `[待美术]`。
+
+### 5.7 可选彩蛋 `nuclear`（不计入 51；默认 `enabled=false`）
+
+| ID | 名称（中 / 英） | 一句描述 | 作用范围 | 冷却 / 代价 | 使用提示 | 危险警示 | 图标 ID | 参数引用 |
+|---|---|---|---|---|---|---|---|---|
+| `nuclear` | 核爆 / Nuclear | 以陨石与焦土复刻一次毁灭性爆炸。 | 点（圆形范围） | 300 tick / free | 默认关闭；仅在规则显式开启后出现。 | 极高破坏，默认不启用 | `icon_power_nuclear` | 21 §4.2、LORE §7.3；11 §5.4.2 |
+
+> `nuclear` 在 `powers.ron` 中 `enabled=false`，不进入默认工具栏、首小时教学与 `every_enabled_power_has_tooltip` 的必需集合；其文案随可选内容交付，`ONB-T02` 仅校验「`enabled=true` 的条目都有 tooltip」。
+
+### 5.8 `RefuseReason` 人类可读文案（12 个变体，封闭枚举，R0 `C-03/TYPE-07`）
+
+| `RefuseReason` | key | 简中示例（≤20 汉字） | 说明 |
+|---|---|---|---|
+| `OutOfBounds` | `ui.refuse.out_of_bounds` | 落点超出世界边界。 | 地图外 |
+| `NotOnLand` | `ui.refuse.not_on_land` | 这里不是陆地，无法施放。 | 需要旱地 |
+| `NotOnWater` | `ui.refuse.not_on_water` | 这里不是水面，无法施放。 | 需要海域 |
+| `TooCloseToExisting` | `ui.refuse.too_close` | 离现有灾害太近。 | 火山等 |
+| `OnCooldown{until}` | `ui.refuse.on_cooldown` | 冷却中，还需 {n} tick。 | `{n}` 由 `until - tick` 填充 |
+| `TooManyHazards` | `ui.refuse.too_many_hazards` | 同时存在的灾害已到上限。 | `MAX_HAZARDS`/天气体上限 |
+| `NoTarget` | `ui.refuse.no_target` | 需要先选中一个目标。 | 聚落/政权/灾害 |
+| `TargetNotVisible` | `ui.refuse.target_not_visible` | 目标不在当前视野内。 | 需要先定位 |
+| `FaithTooLow` | `ui.refuse.faith_too_low` | 信仰不足，无法施放。 | `faith` 模式 |
+| `NoCharges` | `ui.refuse.no_charges` | 次数已用完。 | `charges` 模式 |
+| `InvalidParams(&str)` | `ui.refuse.invalid_params` | 参数不合法：{detail}。 | `detail` 取 `&'static str` 的本地化映射 |
+| `NotAllowedInState` | `ui.refuse.not_allowed_in_state` | 当前状态下不能这样做。 | 如末日中撤销/二次启末日 |
+
+**展示**：拒绝 toast 使用 `ui_error` 音效（AUDIO_PLAN §4.A）与 `pwr_refuse`（§4.B，若已加载）；文本同时写入 `Fact::PowerRefused` 的可读投影；失败不进冷却、不写 `History` 根（21 §4.3/§4.7）。
+
+---
+
+## 6. 快捷键与输入映射（键鼠，少而精）
+
+### 6.1 权威口径与倍率说明
+
+- **唯一权威**：11 §7.1（鼠标）、§7.2（触控）、§7.3（键盘）、§7.6（重绑与冲突）。本文**不新造倍率档**：11 §1.4 定义 `1/2/5/10/25/50/100×`（快捷键 `1`–`7`）；任务书提到的「1×/2×/4×」在 11 章口径下对应 `1×/2×/5×`（键 `1`/`2`/`3`），首小时只引导这三档，不出现 4× 档。
+- **键位表**：`assets/ui/keymap.ron`（可重绑，11 §7.6）；启动校验任意两动作不得绑定同一「按键 + 修饰键」组合；冲突时后加载覆盖先加载并提示；`Esc`/`Space` 等保留键可改但不可为空。输入框获得焦点或 IME 组合态时全局快捷键暂停（11 §6.3）。
+- **新增原则**：只补 11 §7.3 未覆盖、但任务书与首小时必需的 5 个动作：`P`（神力面板）、`I`（检查器/观察器）、`T`（时间轴/编年史）、`F2`（截图）、`F3`（调试，已有，仅 debug）。其余全部沿用 11 §7.3。
+
+### 6.2 键盘映射表（29 个动作）
+
+| 动作 ID（`keymap.ron`） | 按键 | 功能 | 来源 | 可重绑 | 冲突检查 |
+|---|---|---|---|---|---|
+| `camera.pan_up` | `W` / `↑` | 上移镜头 | 11 §7.3 | 是 | 唯一 |
+| `camera.pan_down` | `S` / `↓` | 下移镜头 | 11 §7.3 | 是 | 唯一 |
+| `camera.pan_left` | `A` / `←` | 左移镜头 | 11 §7.3 | 是 | 唯一 |
+| `camera.pan_right` | `D` / `→` | 右移镜头 | 11 §7.3 | 是 | 唯一 |
+| `camera.zoom_in` | `+` / `=` | 放大 | 11 §7.3 | 是 | `=` 为 `+` 的同动作别名，允许 |
+| `camera.zoom_out` | `-` | 缩小 | 11 §7.3 | 是 | 唯一 |
+| `camera.fullmap` | `0` | 全图 | 11 §7.3 | 是 | 唯一 |
+| `camera.follow` | `F` | 跟随选中目标 | 11 §7.3 | 是 | 唯一 |
+| `camera.locate` | `G` | 把目标移到视口中心 | 11 §7.3 | 是 | 唯一 |
+| `hud.toggle` | `H` | 隐藏/恢复 HUD | 11 §7.3 | 是 | 唯一 |
+| `speed.pause` | `Space` | 暂停/继续 | 11 §7.3（保留键） | 可改不可空 | 唯一 |
+| `speed.step` | `.` | 推进 1 tick 并保持暂停 | 11 §7.3 | 是 | 唯一 |
+| `speed.set_1`…`speed.set_7` | `1`…`7` | 1/2/5/10/25/50/100× | 11 §7.3 | 是 | 7 个键各唯一 |
+| `panel.power` | `P` | 打开/聚焦神力面板（神力组） | 本文新增 `ONB-K01` | 是 | 与 11 §7.3 现有键无冲突 |
+| `panel.inspector` | `I` | 打开/收起检查器（观察器） | 本文新增 `ONB-K02` | 是 | 无冲突（`Tab` 留给焦点遍历） |
+| `panel.timeline` | `T` | 打开/收起时间轴/编年史 | 本文新增 `ONB-K03` | 是 | 无冲突 |
+| `panel.help` | `F1` | 帮助 | 11 §7.3 | 是 | 唯一 |
+| `system.screenshot` | `F2` | 截图到 `screenshots/` | 本文新增 `ONB-K04` | 是 | 无冲突（`F1`/`F3` 之间） |
+| `system.debug_overlay` | `F3` | 调试叠加（仅 debug 构建） | 11 §7.3、§8.9 | 是（发布版隐藏） | 唯一 |
+| `system.cancel` | `Esc` | 关闭面板/取消当前工具（保留键） | 11 §7.3 | 可改不可空 | 唯一 |
+| `edit.undo` | `Ctrl+Z` | 撤销（仅玩家命令） | 11 §7.3/§7.5 | 是 | 唯一 |
+| `edit.redo` | `Ctrl+Y` | 重做 | 11 §7.3 | 是 | 唯一 |
+| `edit.redo_alt` | `Ctrl+Shift+Z` | 重做（同义） | 11 §7.3 | 是 | 与 `Ctrl+Z` 修饰键不同，不冲突 |
+
+**按键 + 修饰键唯一性核对**：`W/S/A/D/↑/↓/←/→`、`+`/`=`（同动作）、`-`、`0`、`F`、`G`、`H`、`Space`、`.`、`1`–`7`、`P`、`I`、`T`、`F1`、`F2`、`F3`、`Esc`、`Ctrl+Z`、`Ctrl+Y`、`Ctrl+Shift+Z`——共 29 个动作、30 个物理键位（`+`/`=` 同动作），无跨动作重复。`Tab` 不绑定（保留给焦点遍历与 `UiSemantics`，11 §6.3）；`Enter` 用于确认/激活焦点控件，不绑定全局动作。测试 `ONB-T07`（扩展 11 的 `keymap_conflict_detected`）。
+
+### 6.3 鼠标与触控（沿用 11 §7.1/§7.2）
+
+| 输入 | 行为 | 备注 |
+|---|---|---|
+| 滚轮 | 指针锚定缩放（1.1 倍/格，平滑 120 ms） | 跨越渲染 LOD 档位时播放 `ui_camera_zoom_tick`（可关） |
+| 左键拖动（空地/观察工具） | 平移 | 位移 <4 px 判为点击（拾取） |
+| 左键点击 | 拾取/选中；当前工具为神力/投放时按 `Tool` 规则执行 | 先过 UI 命中测试（11 §2.2） |
+| `Shift` + 左键拖动 | 框选（仅多选观察列表，不发命令） | 11 §7.1 |
+| 右键 | 返回观察工具/取消当前工具 | 2D 俯视不设旋转 |
+| 中键拖动 | 平移 | 11 §7.1 |
+| 双击 | 聚焦并缩放到近景 | 11 §7.1 |
+| 悬停 80 ms | 提示条「姓名 · 动作 · 原因」/ 工具 tooltip | 按下指针、离开画布、切换工具立即隐藏 |
+| 触控：单指拖动 / 双指捏合 / 点击 / 长按 500 ms / 双击 | 平移 / 缩放 / 拾取 / 提示条 / 聚焦 | 触控目标 ≥44×44 px；三指暂不绑定 |
+
+### 6.4 手柄与扩展（留待后续，不进入 v0.1）
+
+- 手柄映射、WASD 之外的键位方案、宏/快捷键组、鼠标侧键：**v0.1 不做**；`keymap.ron` 的 `actions[].scope` 预留 `gamepad` 字段，R4 再评估（11 §7.6；16 A3/V4）。
+- `--play` 脚本化 UI 回放与截图走同一输入路由（11 §1.6/§7.6），因此 `ONB-T17` 可用 `--play` 重放教学路径。

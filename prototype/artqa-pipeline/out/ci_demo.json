@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "gates": [
+    {
+      "name": "artgen run (clean spec)",
+      "ok": true,
+      "detail": "exit=0 (expected 0)"
+    },
+    {
+      "name": "artqa check (clean 232 frames = 0)",
+      "ok": true,
+      "detail": "exit=0 (expected 0)"
+    },
+    {
+      "name": "pack_atlas pack (2048 skyline = 0)",
+      "ok": true,
+      "detail": "exit=0 (expected 0)"
+    },
+    {
+      "name": "artqa check (bad fixtures => 坏帧=失败)",
+      "ok": true,
+      "detail": "exit=1 (expected 1)"
+    },
+    {
+      "name": "artqa check (missing frame => 漏图=失败)",
+      "ok": true,
+      "detail": "exit=1 (expected 1)"
+    },
+    {
+      "name": "artgen run (lint/budget => reject)",
+      "ok": true,
+      "detail": "exit=1 (expected 1)"
+    }
+  ]
+}

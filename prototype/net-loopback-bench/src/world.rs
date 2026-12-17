@@ -751,11 +751,18 @@ mod tests {
             cmd(1, 0, CommandKind::Spawn { x: 5, y: 6, pop: 7, energy: 8 }),
             cmd(2, 0, CommandKind::SetCell { x: 5, y: 6, value: 2 }),
         ];
-        w.step(0, &cmds);
+        for c in &cmds {
+            w.apply_command(c);
+        }
         assert_eq!(w.units.len(), n0 + 1);
         let u = w.units.last().unwrap();
         assert_eq!((u.id, u.x, u.y, u.pop, u.energy), (n0 as u32 + 1, 5, 6, 7, 8));
         assert_eq!(w.next_id, n0 as u32 + 2);
+        assert_eq!(w.cells[World::cell_index(5, 6)], 2);
+        let before = w.tick;
+        w.step(0, &cmds); // 再应用一次命令 + 演化 + tick += 1
+        assert_eq!(w.tick, before + 1);
+        assert_eq!(w.units.len(), n0 + 2, "second Spawn applied");
     }
 
     #[test]
@@ -779,7 +786,7 @@ mod tests {
         assert_eq!(keys[0], (0, 3, 1)); // Host first
         assert_eq!(keys[1], (2, 2, 1)); // Player(1) rank=2
         assert_eq!(keys[2], (2, 9, 1));
-        assert_eq!(keys[3], (3, 9, 1)); // Player(2) rank=3, kind tag 1 before 3
+        assert_eq!(keys[3], (3, 9, 2)); // Player(2) rank=3, Spawn tag 2 before Nudge tag 3
         assert_eq!(keys[4], (3, 9, 3));
     }
 }

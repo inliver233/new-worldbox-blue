@@ -215,7 +215,10 @@ impl Net {
     pub fn send(&mut self, from: u32, to: u32, lane: Lane, payload: Vec<u8>, reliable: bool) -> u64 {
         let msg_id = self.next_msg_id;
         self.next_msg_id += 1;
-        let rel = reliable && self.reliable_transport;
+        let rel = reliable
+            && self.reliable_transport
+            && !self.offline_peers.contains(&from)
+            && !self.offline_peers.contains(&to);
         if rel {
             self.unacked.insert(
                 msg_id,
