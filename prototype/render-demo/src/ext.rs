@@ -93,6 +93,11 @@ pub struct ExtConfig {
     pub ui_two_tier: bool,
     pub sway: bool, // 装饰瓦片风摆（顶点位移）
     pub chunk: u32, // 精灵单批上限（0 = 单 draw）
+    // --- 缩放/相机（U24/M-10 补充） ---
+    pub zoom: f32,      // 虚拟像素/世界像素（1.0 = 16 px/格基线）
+    pub cam: [f32; 2],  // 虚拟屏左上角世界坐标（世界像素）
+    pub native: bool,   // true = 直接渲染到 1280×720（world_scale=zoom*2，无 upscale pass）
+    pub tile_capacity: u32, // 动态瓦片缓冲容量（0 = 用初始 tiles 长度）
 }
 
 impl ExtConfig {
@@ -113,6 +118,10 @@ impl ExtConfig {
             ui_two_tier: false,
             sway: false,
             chunk: 0,
+            zoom: 1.0,
+            cam: [0.0, 0.0],
+            native: false,
+            tile_capacity: 0,
         }
     }
 }
@@ -306,6 +315,8 @@ struct ExtGlobals {
     world_scale: f32,
     time: f32,
     fx: [f32; 4],
+    cam: [f32; 2],
+    _pad2: [f32; 2],
 }
 
 #[repr(C)]
@@ -398,6 +409,7 @@ pub struct ExtRenderer {
     pipe_upscale: wgpu::RenderPipeline,
     pipe_ui: wgpu::RenderPipeline,
     tile_buf: wgpu::Buffer,
+    tile_capacity: u32,
     pub tile_ranges: [(u32, u32); 3],
     sprite_buf: wgpu::Buffer,
     pub sprite_capacity: u32,
@@ -544,10 +556,12 @@ impl ExtRenderer {
         let offset = ((cfg.out_w - vw * scale) / 2, (cfg.out_h - vh * scale) / 2);
 
         let globals_base = ExtGlobals {
-            viewport: [vw as f32, vh as f32],
-            world_scale: 1.0,
+            viewport: if cfg.native { [cfg.out_w as f32, cfg.out_h as f32] } else { [vw as f32, vh as f32] },
+            world_scale: if cfg.native { cfg.zoom * 2.0 } else { cfg.zoom },
             time: 0.0,
             fx: [if cfg.sway { 1.5 } else { 0.0 }, 0.0, 0.0, 0.0],
+            cam: cfg.cam,
+            _pad2: [0.0; 2],
         };
         let globals_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ext_globals"), contents: bytemuck::bytes_of(&globals_base), usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST });
 
@@ -738,8 +752,12 @@ impl ExtRenderer {
             cache: None,
         });
 
-        // 静态瓦片缓冲（3 层连续）
-        let tile_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ext_tile_instances"), contents: bytemuck::cast_slice(tiles), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST });
+        // 静态瓦片缓冲（3 层连续；zoom 基准可按帧上传可见瓦片子集）
+        let tile_cap = tiles.len().max(cfg.tile_capacity as usize).max(1024) as u32;
+        let tile_buf = device.create_buffer(&wgpu::BufferDescriptor { label: Some("ext_tile_instances"), size: tile_cap as u64 * 48, usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        if !tiles.is_empty() {
+            queue.write_buffer(&tile_buf, 0, bytemuck::cast_slice(tiles));
+        }
         let tile_ranges = [(0, ground_n), (ground_n, decor_n), (ground_n + decor_n, overlay_n)];
 
         let sprite_capacity = 1024u32;
@@ -797,6 +815,7 @@ impl ExtRenderer {
             pipe_upscale,
             pipe_ui,
             tile_buf,
+            tile_capacity: tile_cap,
             tile_ranges,
             sprite_buf,
             sprite_capacity,
@@ -835,6 +854,21 @@ impl ExtRenderer {
         if n > 0 {
             self.queue.write_buffer(&self.sprite_buf, 0, bytemuck::cast_slice(sprites));
         }
+        n as u64 * 48
+    }
+
+    /// 上传可见瓦片子集（zoom 基准：按相机 AABB 剔除后的 3 层瓦片）
+    pub fn upload_tiles(&mut self, tiles: &[WbInstance], gn: u32, dn: u32, on: u32) -> u64 {
+        let n = tiles.len() as u32;
+        if n > self.tile_capacity {
+            let new_cap = n.next_power_of_two().max(1024);
+            self.tile_buf = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("ext_tile_instances"), size: new_cap as u64 * 48, usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+            self.tile_capacity = new_cap;
+        }
+        if n > 0 {
+            self.queue.write_buffer(&self.tile_buf, 0, bytemuck::cast_slice(tiles));
+        }
+        self.tile_ranges = [(0, gn), (gn, dn), (gn + dn, on)];
         n as u64 * 48
     }
 
@@ -1366,26 +1400,4 @@ pub fn render_fixed_scene_ex(gpu: &GpuCtx, cfg: ExtConfig, n: usize, seed: u64, 
     let mut enc = r.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("ext_fixed") });
     r.encode_frame(&mut enc, sprites.len() as u32, if cfg.ui { ui_inst.len() as u32 } else { 0 }, None);
     r.submit_and_wait(enc);
-    Ok(r.read_output())
-}
-
-/// 保存 RGBA8 PNG
-pub fn save_rgba_png(path: &Path, w: u32, h: u32, rgba: &[u8]) -> Result<(), String> {
-    save_png(path, w, h, rgba)
-}
-
-pub fn full_cfg() -> ExtConfig {
-    ExtConfig { lighting: true, lights: 2, weather: true, dither: true, water: true, rain: true, ui: true, ui_labels: 120, sway: true, chunk: BATCH_CAP, ..ExtConfig::rt640() }
-}
-
-pub fn fixed_compare_spec() -> ToleranceSpec {
-    ToleranceSpec::default()
-}
-
-/// 供 suite 使用：比较两帧并返回报告
-pub fn compare_frames(a: &[u8], b: &[u8], w: u32, h: u32) -> Result<ToleranceReport, String> {
-    tolerance::compare_rgba(a, b, w, h, &ToleranceSpec::default())
-}
-
-// 占位：保持 `Instance` 导入用于 wb_tile 类型（编译期检查）
-const _: fn(&Instance) -> WbInstance = |i| wb_tile(i, 0, false);
+    Ok(r

@@ -134,7 +134,9 @@ fn main() {
     // ---------- 2. 观察者一致性 ----------
     println!("-- 2. 观察者一致性（对照组全程 Active；实验组暖 Loaded → 冷 Background 周期积分 → catch_up）--");
     for &cold in &[40u64, 50, 100, 400] {
-        let ticks = if cold >= 400 { 4200 } else { 2100 };
+        let cycle = 20 + cold;
+        // ticks 取 cycle 的整数倍，保证终态落在周期末 catch_up 之后（对照组与实验组对齐）
+        let ticks = cycle * if cold >= 400 { 10 } else { 30 };
         let r = observer_experiment(256, ticks, SEED, 20, cold, 0.02, 0.05);
         print_consistency(&format!("direct cold={cold}"), &r);
     }

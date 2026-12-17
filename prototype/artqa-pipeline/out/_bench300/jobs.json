@@ -9,7 +9,7 @@
       "dir": "raw/bench/synthetic300",
       "manifest": "raw/bench/synthetic300/manifest.json",
       "spec_hash": "sha256:ca4b857c3aa40b8fb0987780cab29ba1891fe13c75ba9c0b11739f5fbcd2f1aa",
-      "content_hash": "sha256:00b7028497b9b0e02b2eca23516b8142695712500ba3f6b7a131aea0c08b20ca",
+      "content_hash": "sha256:252a1703f53a62e1b46d1124178092ad56880ad5c3dddae0af3b0d6c129d52d7",
       "frame_count": 300,
       "expected_frame_count": 300,
       "size": [

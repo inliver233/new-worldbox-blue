@@ -282,8 +282,8 @@ impl Rng {
 | 参数 | 建议值 | 说明 | 依据 |
 |---|---|---|---|
 | 算法 | SplitMix64（固定实现，禁混用 wyhash） | 64 位状态、快、易测；`mixing` 常数固定 | 草案 12 §2；`20-powder-toy:src/common/tpt-rand.cpp:12-23`（xorshift128+ 也可，但项目只能选一种） |
-| 流键 | `(seed, sys, entity, tick, salt)` | `sys: u16` 来自固定常量表；`entity` 用稳定 ID；`tick` 用逻辑 tick；`salt` 是每个调用点的常量或单调计数器 | 草案 12 §2；`17-project-alice:src/gamestate/system_state.hpp:890` |
-| 多次抽取 | 同 `(sys, entity, tick)` 的多次抽样用 `salt = 0,1,2…` 计数器，计数器写入存档段 17 | 防止“调用顺序变化 → 消耗偏移” | 草案 12 §2 第 3 条 |
+| 流键 | `(seed, sys, entity, tick, salt)` | `sys: u16` 来自固定常量表；`entity` 用稳定 ID；`tick` 用逻辑 tick；`salt` 是每个调用点的固定标签 `SaltTag`（**非计数器**） | 草案 12 §2；〔R0:C-02/HASH-01〕；`17-project-alice:src/gamestate/system_state.hpp:890` |
+| 多次抽取 | 同 `(sys, entity, tick)` 的多个独立调用点使用**不同固定 `SaltTag`**；同一次调用内多次抽样由 `Rng` 内部状态顺序推进；**无 salt 计数器入档** | 防止“调用顺序变化 → 消耗偏移”；salt 不随世界状态增长 | 〔R0:C-02/HASH-01〕；草案 12 §2 第 3 条（计数器写法 deprecated in R0 v0.2） |
 | 概率表示 | 千分比 `u16` 或分数 `num/den`（`den` 为 2 的幂优先） | 严禁 `f32` 随机进裁决；显示用 `frac24` | 草案 02 §5；`33-zhulu-rebuild:Scripts/Core/DeterministicRandom.cs:16-56` |
 | 锚定测试 | SplitMix64 前 4 个已知输出 + `below(0..=N)` 边界 + 同键 1 万次一致 | 防止未来换算法静默漂移 | 草案 14；`17-project-alice:tests/determinism_tests.cpp:12-28` |
 | 存量流 | 有状态 `Rng { s: u64 }` 只用于牌堆/队列等；存档写 `s` | 读档后续抽必须与不读档一致 | `06-rim-rs:crates/rimworld_sim/src/rand.rs:64-83`；`20-powder-toy:src/simulation/Snapshot.cpp:3-45` |
@@ -329,6 +329,8 @@ fn maybe_autosave(sim: &Sim, every_ticks: u64) {
 
 ### A3. 状态哈希（StateHash）规范折与覆盖范围
 
+> **口径（R0 v0.3 / M-08-2，取代本文旧称）**：本文旧称 `state_hash` 对应 R0 的 **`world_hash`**——**全图事实哈希**，覆盖改变世界事实的 `Fact`、热层 12 字段、已分配暖层/元素层持久部分、稳定 ID 与定点化字段；排除叙事/派生/诊断类 Fact、槽位/容器顺序与派生缓存；懒分配层按 `C-01/INV-09` 规范化（全零已分配≡未分配；`SPARE4/SPARE7` 恒 0）。**`StateHash`** 是〔R0:C-03/TYPE-17〕的轻量增量哈希（`{tick, world_hash, parts}`；由 `HASH` 系统〔R0:C-02/SYS-0086〕每 50 tick 计算，预算在 `STG-8` 0.15 ms 内）。**节奏**：`StateHash` 每 50 tick/批次后；全图 `world_hash` **只在低频点**计算——存档、回放检查点、失步诊断等，默认每 400 tick 或命令驱动（`HashCadence::{Every(400), OnSave, OnCommand, OnCheckpoint}`）；实测 1024²/20k 实体 23.2 ms（地形 blake3 19.0 ms + 其余 4.3 ms）、2048²/100k 93.7 ms、`PartsHash` 23.6 ms（save-bench【原型实测·开发机】[原型未迁移]；生产 SIMD blake3 约 5–7 ms@1024²【推断】）；**禁止每 50 tick 全图哈希**（帧尖峰；`GATE-09` P99 不计全图 `world_hash` tick，单列 hash 预算；2048² 降频或按块 Merkle 增量）。旧估“1–3 ms/次”作废。
+
 ```rust
 /// 只吃权威状态 + 稳定 ID + 固定字段序；不吃槽位、HashMap 序、派生缓存、墙钟。
 pub fn state_hash(w: &World, domain: &'static [u8]) -> [u8; 32] {
@@ -340,32 +342,32 @@ pub fn state_hash(w: &World, domain: &'static [u8]) -> [u8; 32] {
     // 2) 聚落/政权/家庭/建筑：BTreeMap 升序，每行固定列序
     for (id, r) in w.realms.iter()   { h.update(&id.0.to_le_bytes()); h.update(&r.canonical_bytes()); }
     for (id, s) in w.settlements.iter() { h.update(&id.0.to_le_bytes()); h.update(&s.canonical_bytes()); }
-    // 3) 地形：按块坐标升序，RLE 归一化字节（同语义必须同字节）
+    // 3) 地形：按块坐标升序，RLE 归一化字节（同语义必须同字节；全零已分配暖层/元素层块≡未分配，C-01/INV-09）
     for ch in w.terrain.chunks_sorted() { h.update(&ch.idx.to_le_bytes()); h.update(&ch.canonical_rle()); }
     // 4) 进行中的状态机/定时器/队列（所有"将来会改变世界"的东西）
     for (id, job) in w.jobs.iter() { h.update(&id.0.to_le_bytes()); h.update(&job.canonical_bytes()); }
     for ev in w.timers_sorted() { h.update(&ev.canonical_bytes()); }
-    // 5) RNG 状态（有状态流 + salt 计数器）
-    h.update(&w.rng_counters_sorted());
+    // 5) 有状态 RNG 状态（无 salt 计数器；salt 为固定 SaltTag）
+    h.update(&w.rng_states_sorted());
     h.finalize().into()
 }
 ```
 
-| 覆盖范围 | 进 `state_hash`？ | 说明 | 先例 |
+| 覆盖范围 | 进 `world_hash`？ | 说明 | 先例 |
 |---|---|---|---|
 | tick、world_id、稳定 ID 高水位 | ✅ | 缺一项会导致读档后 ID 复用 | 草案 12 `world_hash`；`17-project-alice` `get_mp_state_checksum` |
-| 名册/聚落/政权/家庭/建筑/库存/工单/事件 | ✅ | 按稳定 ID + 字段固定序 | 草案 12 §10；`06-rim-rs` `SaveGame` 权威字段 |
-| 地形（RLE 归一化） | ✅ | 先归一化再哈希，避免同语义不同 RLE | `20-powder-toy` `Snapshot::Hash`（`src/simulation/Snapshot.cpp:3-45`） |
-| 定时器/在途命令/待送消息/生成物队列 | ✅ | “将来会改世界”的状态 | `17-project-alice` `fill_unsaved_data`; 草案 12 段 13 |
-| 有状态 RNG + salt 计数器 | ✅ | 读档续跑等价的前提 | `06-rim-rs` `rng: Rand`; Powder Toy `RngState` |
+| 名册/聚落/政权/家庭/建筑/库存/工单/事件 | ✅（仅改变世界事实的 `Fact`；诊断/叙事类 `Fact` 不进） | 按稳定 ID + 字段固定序；诊断类 `Fact` 标 `#[mp_checksum_excluded]`（M-08-2/M-08-4、D-23-15） | 草案 12 §10；`06-rim-rs` `SaveGame` 权威字段 |
+| 地形（RLE 归一化；12 热层字段 + 已分配暖层/元素层持久部分） | ✅ | 先按 `C-01/INV-09` 规范化再哈希：全零已分配暖层/元素层块≡未分配、保留位/`SPARE4/SPARE7` 恒 0；语义同必须同字节 | `20-powder-toy` `Snapshot::Hash`（`src/simulation/Snapshot.cpp:3-45`）；〔R0:C-01/INV-09〕 |
+| 定时器/在途命令/待送消息/生成物队列 | ✅ | “将来会改世界”的状态；`ScheduledOp` 随段 16C | `17-project-alice` `fill_unsaved_data`; 草案 12 段 13；〔R0:C-03/SAVE-16〕 |
+| 有状态 RNG（无 salt 计数器） | ✅ | 读档续跑等价的前提；`salt` 为固定 `SaltTag` | `06-rim-rs` `rng: Rand`; Powder Toy `RngState`；〔R0:C-02/HASH-01〕 |
 | 派生索引/寻路场/空间桶/缓存 | ❌ | 重建必须幂等 | C12-04；`17-project-alice:tests/determinism_tests.cpp:240-276` |
-| 表现层/插值/相机/选中/UI | ❌ | 不进任何哈希 | 草案 12 |
-| LLM 纯叙事文本（评语/史书） | 不进 `state_hash`，进 `narrative_hash` 或单独段 | 读档不重算，另用内容哈希校验 | `33-zhulu-rebuild:Scripts/Interop/LlmCommentStore.cs:25-44` |
+| 表现层/插值/相机/选中/UI | ❌ | 不进任何哈希；模拟档位 `LOD0–LOD3` 由持久模拟状态决定，渲染 LOD 不参与 | 草案 12；〔R0:C-02/HASH-01〕⑥ |
+| LLM 纯叙事文本（评语/史书） | 不进 `world_hash`；进段 21 `narrative_log` 与 `file_hash`（`NarrativeLog` 哈希另计） | 读档不重算，另用内容哈希/整档校验 | `33-zhulu-rebuild:Scripts/Interop/LlmCommentStore.cs:25-44`；〔R0:C-03/SAVE-21〕 |
 | 墙钟、帧号、线程数、速度档 | ❌ | 速度档只改何时 Hash，不改 Hash | 草案 12 D1/D2 |
 
-- **哈希函数**：`blake3`（32 B）用于存档文件/段与 `state_hash`；调试热路径可用 64 位 `xxh3`/FNV-1a 快速采样（参考 Powder Toy FNV-1a 32 位与 Alice 64 位 checksum），但**发布存档以 32 字节摘要为准**。
-- **采样频率**：开发/回放 `--hash-every 1`；CI 每 40 tick（4 s 世界时间）；正常游玩每 400 tick（1 世界年）或每 4000 tick 打点 `[建议]`。哈希成本随“实体数 + 地形块”线性，1024² 全量折叠估计 1–3 ms/次 `[推断]`。
-- **失步报告格式（建议）**：`diverge tick=1234 phase=Adjudicate entity=Person(8821) a=3f2c… b=91ae…` + 最近 32 条同步事件（Widelands `kExcerptSize=32` 的做法）+ 双份状态二进制。
+- **哈希函数**：`blake3`（32 B）用于存档文件/段与 `world_hash`/`StateHash`；调试热路径可用 64 位 `xxh3`/FNV-1a 快速采样（参考 Powder Toy FNV-1a 32 位与 Alice 64 位 checksum），但**发布存档以 32 字节摘要为准**；禁止逐字节 FNV-1a 作存档校验（EV-P14）。
+- **采样频率（M-08-2）**：轻量 `StateHash`：每 50 tick（〔R0:C-02/SYS-0086〕）或开发/回放 `--hash-every 1`；全图 `world_hash`：默认每 400 tick 或命令/存档/检查点驱动（`HashCadence`，CI 校验配置）；旧“CI 每 40 tick、正常每 400 tick/4000 tick”建议作废；P99 不计全图 `world_hash` tick。
+- **失步报告格式（建议）**：`diverge tick=1234 phase=Adjudicate part=roster entity=Person(8821) a=3f2c… b=91ae…` + 最近 32/64 条同步事件 + 双份状态二进制（`PartsHash` 仅在失配/取证时计算）。
 
 ### A4. 存档容器（WBSV 扩展版：头 + 段目录 + 分段哈希 + zstd）
 

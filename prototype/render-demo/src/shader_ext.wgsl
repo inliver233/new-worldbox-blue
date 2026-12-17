@@ -6,9 +6,11 @@
 
 struct ExtGlobals {
     viewport: vec2<f32>,   // 目标像素尺寸（RT 模式 = 虚拟分辨率）
-    world_scale: f32,      // 世界像素 → 目标像素倍率（RT=1）
+    world_scale: f32,      // 世界像素 → 目标像素倍率（RT=zoom，native=zoom*2）
     time: f32,             // 显示时钟（秒，仅表现层）
     fx: vec4<f32>,         // x = 风摆幅度(px)；yzw 保留
+    cam: vec2<f32>,        // 虚拟屏左上角对应的世界坐标（世界像素）
+    _pad2: vec2<f32>,
 };
 @group(0) @binding(0) var<uniform> g: ExtGlobals;
 @group(0) @binding(1) var albedo_tex: texture_2d_array<f32>;
@@ -44,7 +46,7 @@ fn vs_wb48(
         let amp = g.fx.x;
         p.x += sin(g.time * 2.2 + pos.y * 0.15 + pos.x * 0.03) * amp * (1.0 - c.y);
     }
-    let world = (p + c * size) * g.world_scale;
+    let world = (p - g.cam) * g.world_scale;
     let ndc = vec2<f32>(world.x / g.viewport.x * 2.0 - 1.0, 1.0 - world.y / g.viewport.y * 2.0);
     var u = mix(uv.x, uv.z, c.x);
     let v = mix(uv.y, uv.w, c.y);
