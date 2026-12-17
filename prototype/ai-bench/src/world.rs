@@ -288,9 +288,11 @@ impl World {
         self.counters.claim_conflicts += nreq - assigned as u64;
         for k in 0..self.claims.len() {
             let r = self.claims[k];
-            let s = &self.jobs.slots[r.slot as usize];
-            if s.holder == r.agent && s.state == crate::jobs::SLOT_CLAIMED {
-                let due = s.release_tick as u64;
+            let (holder, state, due) = {
+                let s = &self.jobs.slots[r.slot as usize];
+                (s.holder, s.state, s.release_tick as u64)
+            };
+            if holder == r.agent && state == crate::jobs::SLOT_CLAIMED {
                 self.wheel.schedule(due, CAT_JOB_RELEASE, r.slot as u32);
                 self.counters.wheel_scheduled += 1;
             }

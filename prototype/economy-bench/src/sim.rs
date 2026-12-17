@@ -733,6 +733,7 @@ impl Sim {
             s.produced_cycle = GoodMap::default();
             s.consumed_need_cycle = GoodMap::default();
             s.consumed_actual_cycle = GoodMap::default();
+            s.inputs_used_cycle = GoodMap::default();
             s.exported_cycle = GoodMap::default();
             s.imported_cycle = GoodMap::default();
             s.scan_failed = false;

@@ -1,0 +1,107 @@
+=== save-bench 存档/哈希/回放原型（《新世界盒》12 章 / R0 v0.2 C-03 SAVE-00..22）===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=14 | logical=20 | RAM_GiB=15.8 | OS=Microsoft Windows 11 Home China | rustc=rustc 1.100.1 (20ddd0171 2026-11-25) | available_parallelism=20
+profile: release(opt-level=3, lto=thin, codegen-units=1) | deps: none (std-only) | forbid(unsafe_code)
+blake3: self-written scalar reference impl (not production; production uses blake3 crate SIMD/rayon)
+[info] blake3 16 MiB: median=18.60 ms => 860.3 MiB/s (hash=eed1920f3fa314d3)
+[bench] blake3_16m_ms 18.599 ms
+[bench] blake3_16m_mb_s 860.271 MiB/s
+[info] world 1024_20k: 1024x1024 chunks=256 entities=20000 items=2000 jobs=400 facts=2000 eco=103 elem=61 narrative=64 (gen 161.3 ms)
+[bench] gen.1024_20k_ms 161.279 ms
+[info] world 1024_100k: 1024x1024 chunks=256 entities=100000 items=2000 jobs=400 facts=2000 eco=103 elem=61 narrative=64 (gen 151.4 ms)
+[bench] gen.1024_100k_ms 151.413 ms
+[info] world 2048_100k: 2048x2048 chunks=1024 entities=100000 items=2000 jobs=400 facts=2000 eco=435 elem=231 narrative=64 (gen 506.2 ms)
+[bench] gen.2048_100k_ms 506.222 ms
+[info] world_hash 1024_20k: median=22.89 ms (min 22.84, max 23.02) hash=077ab9f71facc805
+[bench] world_hash.1024_20k_ms 22.886 ms
+[info] world_parts 1024_20k: median=23.56 ms
+[bench] world_parts.1024_20k_ms 23.555 ms
+[info] world_hash breakdown 1024_20k: terrain-only blake3=18.97 ms (16.00 MiB), non-terrain+encode=3.92 ms
+[bench] world_hash.1024_20k_terrain_ms 18.970 ms
+[info] world_hash 2048_100k: median=92.45 ms (min 91.06, max 95.61) hash=46b88f0b40a112b0
+[bench] world_hash.2048_100k_ms 92.450 ms
+[info] RLE 18A 1024²: raw=16777216 B (16.00 MiB) -> rle=11090393 B (10.58 MiB), ratio=1.51x, encode=21.75 ms, decode=18.41 ms
+[bench] rle.1024_raw_bytes 16777216.000 B
+[bench] rle.1024_bytes 11090393.000 B
+[bench] rle.1024_ratio 1.513 x
+[bench] rle.1024_encode_ms 21.747 ms
+[bench] rle.1024_decode_ms 18.408 ms
+[info] RLE 18A 1024² row-delta+RLE: rle=11736365 B (11.19 MiB), ratio=1.43x, encode=32.16 ms
+[bench] rle.1024_delta_rows_bytes 11736365.000 B
+[bench] rle.1024_delta_rows_ratio 1.430 x
+[info] RLE 18A 1024² chunk=32×32: rle=11275901 B (10.75 MiB), ratio=1.49x, encode=26.64 ms
+[bench] rle.1024_side32_bytes 11275901.000 B
+[bench] rle.1024_side32_ratio 1.488 x
+[info] RLE 18A 1024² worst-case(random): raw=16777216 B -> rle=50143265 B, ratio=0.335x (RLE 最坏膨胀 3 B/run；实现必须 'RLE 更大则存 raw' 回退)
+[bench] rle.random_1024_bytes 50143265.000 B
+[bench] rle.random_1024_ratio 0.335 x
+[info] RLE 18A 2048²: raw=67108864 B (64.00 MiB) -> rle=44514632 B (42.45 MiB), ratio=1.51x, encode=88.22 ms, decode=75.75 ms
+[bench] rle.2048_raw_bytes 67108864.000 B
+[bench] rle.2048_bytes 44514632.000 B
+[bench] rle.2048_ratio 1.508 x
+[bench] rle.2048_encode_ms 88.219 ms
+[bench] rle.2048_decode_ms 75.755 ms
+[info] save/load 1024_20k: file=13767074 B (13.13 MiB) | encode+hash median=58.22 ms (min 57.56, max 65.74) | disk_write=12.54 ms | verify=31.17 ms | load=50.49 ms (min 49.96, max 56.56) | disk_load=55.69 ms | roundtrip=true resave_equal=true
+[bench] save.1024_20k.encode_ms 58.218 ms
+[bench] save.1024_20k.file_bytes 13767074.000 B
+[bench] save.1024_20k.file_mib 13.129 MiB
+[bench] save.1024_20k.disk_write_ms 12.538 ms
+[bench] save.1024_20k.verify_ms 31.172 ms
+[bench] save.1024_20k.load_ms 50.494 ms
+[bench] save.1024_20k.disk_load_ms 55.693 ms
+[bench] save.1024_20k.roundtrip 1.000 bool
+[bench] save.1024_20k.resave_equal 1.000 bool
+[bench] save.1024_20k.entities 20000.000 count
+[bench] breakdown.1024_20k.section_hash_ms 15.762 ms | blake3 over all section payloads
+[bench] breakdown.1024_20k.file_hash_ms 15.294 ms | blake3 over header+TOC+meta+sections
+[bench] breakdown.1024_20k.rle_encode_ms 21.268 ms | 18A encode inside encode_sections
+[bench] breakdown.1024_20k.entities_encode_ms 0.448 ms | roster 20k x 64 B
+[info] save/load 1024_100k: file=19087072 B (18.20 MiB) | encode+hash median=72.16 ms (min 71.92, max 72.34) | disk_write=17.36 ms | verify=43.86 ms | load=64.28 ms (min 63.99, max 66.22) | disk_load=70.81 ms | roundtrip=true resave_equal=true
+[bench] save.1024_100k.encode_ms 72.164 ms
+[bench] save.1024_100k.file_bytes 19087072.000 B
+[bench] save.1024_100k.file_mib 18.203 MiB
+[bench] save.1024_100k.disk_write_ms 17.361 ms
+[bench] save.1024_100k.verify_ms 43.855 ms
+[bench] save.1024_100k.load_ms 64.278 ms
+[bench] save.1024_100k.disk_load_ms 70.812 ms
+[bench] save.1024_100k.roundtrip 1.000 bool
+[bench] save.1024_100k.resave_equal 1.000 bool
+[bench] save.1024_100k.entities 100000.000 count
+[info] save/load 2048_100k: file=55947815 B (53.36 MiB) | encode+hash median=235.86 ms (min 234.34, max 236.83) | disk_write=48.23 ms | verify=129.82 ms | load=214.14 ms (min 209.76, max 223.07) | disk_load=241.55 ms | roundtrip=true resave_equal=true
+[bench] save.2048_100k.encode_ms 235.855 ms
+[bench] save.2048_100k.file_bytes 55947815.000 B
+[bench] save.2048_100k.file_mib 53.356 MiB
+[bench] save.2048_100k.disk_write_ms 48.230 ms
+[bench] save.2048_100k.verify_ms 129.821 ms
+[bench] save.2048_100k.load_ms 214.144 ms
+[bench] save.2048_100k.disk_load_ms 241.553 ms
+[bench] save.2048_100k.roundtrip 1.000 bool
+[bench] save.2048_100k.resave_equal 1.000 bool
+[bench] save.2048_100k.entities 100000.000 count
+[info] replay 1024²/20k 10,000 tick: commands=927 hash_checks=25 nwrp=13799448 B | record total=4250.9 ms (step 2894.7 + hash 1253.9) | verify total=4068.4 ms (step 3394.5 + hash 622.9) | verify 0.407 ms/tick, step-only 0.339 ms/tick
+[bench] replay.record_total_ms 4250.879 ms
+[bench] replay.record_step_ms 2894.742 ms
+[bench] replay.record_hash_ms 1253.863 ms
+[bench] replay.verify_total_ms 4068.390 ms
+[bench] replay.verify_step_ms 3394.452 ms
+[bench] replay.verify_hash_ms 622.927 ms
+[bench] replay.verify_ms_per_tick 0.407 ms/tick
+[bench] replay.step_ms_per_tick 0.339 ms/tick
+[bench] replay.hash_check_ms 23.959 ms
+[bench] replay.commands 927.000 count
+[bench] replay.hash_checks 26.000 count
+[bench] replay.nwrp_bytes 13799448.000 B
+[bench] replay.verify_ok 1.000 bool
+[info] replay verify final_hash=b1420b4d5a3e7c14 match_sim=true
+[info] replay tamper: Diverge tick=400 part=roster cmd_tick=0
+[bench] replay.tamper_diverge_tick 400.000 tick
+[info] replay 1,000 tick hash/100: verify 0.633 ms/tick (step 0.321 + hash 0.258 ms/tick), checks=11
+[bench] replay1k.verify_ms_per_tick 0.633 ms/tick
+[bench] replay1k.step_ms_per_tick 0.321 ms/tick
+[bench] replay1k.hash_checks 11.000 count
+[info] migration v0-draft12(simplified) -> v1: load=0.352 ms, from=(0, 1), assumptions=12, world_hash_ok=true
+[bench] migration.load_ms 0.352 ms
+[bench] migration.assumptions 12.000 count
+[bench] migration.ok 1.000 bool
+[info] smoke: roundtrip=true corrupt_1bit=ChecksumMismatch higher_version=UnsupportedVersion bad_magic=Invalid
+[bench] smoke.roundtrip 1.000 bool
+=== done ===

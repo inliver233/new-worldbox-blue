@@ -1,10 +1,11 @@
 //! 基准与确定性验证（输出到 stdout；`results/run{1,2,3}.txt` 为完整 3 次运行日志）。
 
-use crate::elem::{self, ElemLayer, K_ACID, K_ASH, K_EMBER, K_GAS, K_ICE, K_LAVA, K_OIL, K_SAND, K_SMOKE, K_SPARK, K_STEAM, K_WATER};
+use crate::elem::{ElemLayer, K_ACID, K_ASH, K_EMBER, K_GAS, K_ICE, K_LAVA, K_OIL, K_SAND, K_SMOKE, K_SPARK, K_STEAM, K_WATER};
 use crate::hazard::{HazardKind, IMPLEMENTED_KINDS, HAZARD_BUDGET_CELLS_PER_TICK};
 use crate::rng::{cell_key, hash, SYS_ELEM};
 use crate::sim::Sim;
 use crate::weather::WeatherKind;
+use std::fmt::Write as _;
 use std::time::Instant;
 
 // ---------------------------------------------------------------------------
@@ -24,10 +25,6 @@ pub fn pct(sorted: &[f64], q: f64) -> f64 {
 pub fn median_p95(v: &mut Vec<f64>) -> (f64, f64) {
     v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     (pct(v, 0.5), pct(v, 0.95))
-}
-
-fn mean(v: &[f64]) -> f64 {
-    if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +390,7 @@ pub fn run_weather(out: &mut String) {
     );
     let _ = writeln!(
         out,
-        "{:<11} {:>7} {:>7} {:>8} {:>8} {:>8} {:>7} {:>7} {:>7} {:>7} {:>9} {:>7} {:>8} {:>7}",
+        "{:<11} {:>7} {:>7} {:>8} {:>8} {:>8} {:>7} {:>7} {:>7} {:>9} {:>7} {:>8} {:>7}",
         "size", "cells", "covered", "wx_p50", "wx_p95", "global", "advect", "effect", "eff_p95", "blocked", "refused", "blk/tick", "spawn/exp"
     );
     for (w, h) in [(1024u32, 1024u32), (2048u32, 2048u32)] {
@@ -664,7 +661,7 @@ pub fn run(only: Option<&str>) {
     let cpu = std::env::var("PROCESSOR_IDENTIFIER").unwrap_or_else(|_| "unknown".into());
     let nproc = std::env::var("NUMBER_OF_PROCESSORS").unwrap_or_else(|_| "?".into());
     let _ = writeln!(out, "host: {} | logical_cpus={} | os={} | arch={}", cpu, nproc, std::env::consts::OS, std::env::consts::ARCH);
-    let _ = writeln!(out, "elem: ElemChunk={} B (4 B/cell) + moved 128 B/block (0.125 B/cell) = 4.125 B/cell; 24 ElemKind; 15 reaction entries");
+    let _ = writeln!(out, "elem: ElemChunk=4096 B (4 B/cell) + moved 128 B/block (0.125 B/cell) = 4.125 B/cell; 24 ElemKind; 15 reaction entries");
     let _ = writeln!(out, "budgets: R0 C-04 STG-2B 1024² 0.25(常规)/0.50(峰值) ms [R-WG 0.5–0.6]；2048² 1.50 ms；ENV-04 ELEM 0.40–0.50 + AIR+HEAT ≤0.10 ms；ENV-01 天气 ≤0.13 ms；R-WX §7.1 灾害(野火/熔岩/洪水/龙卷风/雪崩) 0.08 ms、地震 0.05 ms");
 
     let do_all = only.is_none();

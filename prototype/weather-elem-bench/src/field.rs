@@ -112,7 +112,7 @@ impl CoarseField {
             self.mark.fill(0);
             self.mark_gen = 1;
         }
-        let gen = self.mark_gen;
+        let cur_gen = self.mark_gen;
         self.touched.clear();
         let cw = self.cw as i32;
         let ch = self.ch as i32;
@@ -127,8 +127,8 @@ impl CoarseField {
                 let row = (cy * cw) as usize;
                 for cx in cx0..=cx1 {
                     let c = row + cx as usize;
-                    if self.mark[c] != gen {
-                        self.mark[c] = gen;
+                    if self.mark[c] != cur_gen {
+                        self.mark[c] = cur_gen;
                         self.touched.push(c as u32);
                     }
                 }
@@ -136,11 +136,11 @@ impl CoarseField {
         }
         if self.touched.len() * 6 >= self.mark.len() {
             // 大范围活跃：直接按行主序扫描标记位图得到升序列表（避免 O(n log n) 排序）
-            let gen = self.mark_gen;
+            let cur_gen = self.mark_gen;
             let mut active = std::mem::take(&mut self.active);
             active.clear();
             for (i, &m) in self.mark.iter().enumerate() {
-                if m == gen {
+                if m == cur_gen {
                     active.push(i as u32);
                 }
             }

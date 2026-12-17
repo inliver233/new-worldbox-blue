@@ -1533,6 +1533,10 @@ fn bench_queue(seed: u64) {
     // 4) short_only 1000 µs
     let (rep, _q) = run_queue_scenario(&g, &short_only, cfg1000);
     print_queue_report("short_only 1000µs", &rep, ticks);
+    // 4b) 轻载 mixed（2 req/tick，700 µs）：需求低于预算时的等待延迟
+    let light = gen_arrivals(&g, mix_seed(seed, 0x404, 3), ticks as u64, 2, Mix::Mixed);
+    let (rep, _q) = run_queue_scenario(&g, &light, cfg700);
+    print_queue_report("light mixed 2req/tick 700µs", &rep, ticks);
 
     // 5) 固定工作量（4096 扩展/tick，无墙钟）——确定性模式
     let cfg_fixed = QueueCfg {

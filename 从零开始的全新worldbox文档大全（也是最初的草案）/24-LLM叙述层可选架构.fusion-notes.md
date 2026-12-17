@@ -309,7 +309,7 @@ recording_key     = blake3( len("task_name")||"task_name"||0x1F||... )
 | 28 | 每角色每月一次请求，成本随人口线性；默认 9 NPC 才成立 | `src/classes/ai.py:50-120`；REPORT §12.8；`static/config.yml:94-101` | 仅低频高价值岗位 + 零 LLM 背景模板层 + 每世界硬预算（§1.3、§6.1；D-24-11） |
 | 28 | 只有 `test_mode` 规则 fallback；无录制回放/无种子/无硬预算 | `test_mode_fallbacks.py:41-77`；DEEP_DIVE §7.4/§7.5 | 录制键 + `ExternalInput` + 四策略 + 预算熔断（§5、§6；D-24-07/08） |
 | 29 | `at_war_with` 无写入入口 → 战争系统不可达；`economy_modifier` 只显示不生效 | `backend/app/services/game_engine.py:851-856,712-742`（DEEP_DIVE §6.2 #1/#4） | 每个状态字段列「写者/读者/触发/测试」四列清单；UI 标注是否驱动规则（§10、§13.2） |
-| 29 | 裁判枚举 vs 引擎枚举漂移（`trade|military|diplomatic` vs `commercial/diplomatique/militaire`）→ 条约奖励恒 0 | `ai_service.py:868` vs `game_engine.py:624-625` | 枚举从代码常量渲染进 prompt 与 schema；逐字段契约测试（§4.4、§4.5、`enum_single_source`、`LLM-T10`） |
+| 29 | 裁判枚举 vs 引擎枚举漂移（`trade/military/diplomatic` vs `commercial/diplomatique/militaire`，原文以竖线分列）→ 条约奖励恒 0 | `ai_service.py:868` vs `game_engine.py:624-625` | 枚举从代码常量渲染进 prompt 与 schema；逐字段契约测试（§4.4、§4.5、`enum_single_source`、`LLM-T10`） |
 | 29 | 解析失败静默全零；动态摘要 `except: pass`；无测试/无锁/无超时/无 `schemaVersion` | `ai_service.py:693-701`；`routers/game.py:248-249` | 失败必记 `fallback_reason`/warnings；摘要失败保留旧 brief；超时/取消/预算/schemaVersion 全配（§4.6、§5.6、§6.4） |
 | 29 | 裁判不看世界状态；延迟后果 `source_action` 只存文本、无 `caused_by` | `ai_service.py:847-921`；`models/game.py:85-94` | 裁判输入补世界状态摘要；延迟后果由规则触发并带 `caused_by_event_id`（§4.5、§8 与 22 接口） |
 | 30 | LLM 即状态转移函数、开放 schema 全量替换失忆（"食物" vs "粮食产量"）、键漂移 | `server.js:12-26,52,55,228-272` | 规则独享写权；不接受整份状态 payload；扩展字段并集合并 + 别名 + delta 钳制 + 变化率上限（§4.1；D-24-03/06） |

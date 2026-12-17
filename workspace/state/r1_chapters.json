@@ -125,7 +125,9 @@
       "doc": "14",
       "slug": "testing-validation",
       "agent": "ac2322c6db9d244f7",
-      "status": "dispatched"
+      "status": "done",
+      "words": 19922,
+      "finished_at": "2026-12-17T11:25:43.072Z"
     },
     {
       "doc": "16",

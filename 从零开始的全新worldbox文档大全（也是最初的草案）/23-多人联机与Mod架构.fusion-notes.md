@@ -354,13 +354,14 @@ saves/desync/desync-<world_id>-<tick>.zip
 ### 场景 A：继承 + Merge + Relative（正）
 
 - **Mod**：`base`（官方 wolf）；`alice.more_beasts`（依赖 `base.core`）定义 `snow_wolf` 继承 `base:species/wolf`，`patches/wolf_fix.ron` 对 `base:species/wolf` 做 `Merge(moves.walk=1600)` 与 `Relative(moves.walk ×1.2)`。
-- **预期**：`base:species/wolf.moves.walk = 1920`（1600×1.2）；`alice.more_beasts:snow_wolf` 继承后的 `moves.walk = 1920`（继承在 Load 阶段解析；注意：若 `snow_wolf` 在 Load 时复制父值，Patch 阶段修改父定义**不会**追溯改变已加载的子——本项目约定：**Patch 先于 `inherit` 快照？** 不——阶段顺序是 Load 先展开 inherit 再 Patch。为保证“Patch 父定义应影响子定义”，`inherit` 只记录父子链接与显式覆盖，字段读取时按“父链 + Patch 后最终值”解析（延迟绑定），或在 Patch 后对继承链拓扑重算一次派生缓存。**实现约定（O-23-08 关联）**：`Load` 只建父链与子自有字段；`Patch` 修改原型后，`Finalize` 前按父链拓扑重算所有子定义的派生字段（确定性顺序 `(topo_layer, id)`），`FieldOrigin` 追到父与补丁双方。若 R2 认为成本高，可改为“继承在 Patch 之后展开”（代价：子不能覆盖父补丁）——列入开放问题。）→ 验收以“Patch 父后子读到 1920”为准，测试 MOD-T01 覆盖。
+- **预期**：`base:species/wolf.moves.walk = 1920`（`Merge` 1600 → `Relative` ×1.2）；`alice.more_beasts:snow_wolf` 未显式覆盖 `moves.walk`，继承展开在 `Patch` 之后、`Finalize` 前按父链求值，故读到 `base:species/wolf` 的补丁后最终值 **1920**。`FieldOrigin` 对子字段记录完整链（`base → 父补丁 → 子 Inherited`）。
+- **实现约定**：`Load` 只建 `inherit` 链、处理 `deferred` 与环检测，不立即拷贝字段；`Inherited(parent_id, field)` 延迟绑定到父的补丁后最终值，`Finalize` 前按 `(topo_layer, id)` 拓扑解析（避免“先拷贝后补丁父”导致子读旧值）；两跑确定。测试 MOD-T01 覆盖“Patch 父 → 子读到 1920”。
 - **`data_hash`**：两跑同字节 → 相同；改动 `alice` 任一字节 → 变。
 
 ### 场景 B：两 Mod 改同一字段（边界：补丁冲突与来源）
 
 - **Mod**：`bob.tweaks`（无依赖）`patches/wolf.ron` 改 `base:species/wolf.moves.walk = 1500`；`alice.more_beasts`（`load_after: ["bob.tweaks"]`，且按 `mod_id` 字典序 `alice` < `bob`）`patches/wolf_fix.ron` 改 1600。
-- **排序**：拓扑层相同 → 按 `mod_id` 字典序：`alice.more_beasts` 先、`bob.tweaks` 后（`load_after` 只是提示，不违反字典序时可用；若 `load_after` 与字典序冲突，`load_after` 可在同层内调整顺序，但必须在 `load_order` 中显式体现并进 `data_hash`——**实现约定**：`load_after` 表达为同层偏序，Kahn 同层按 `mod_id` 字典序取最小可入队者；因此 `alice` 声明 `load_after: ["bob.tweaks"]` 后，同层顺序为 `bob` → `alice`）。
+- **排序**：`load_after` 表达同层偏序；Kahn 同层按 `mod_id` 字典序取最小可入队者。`alice.more_beasts` 声明 `load_after: ["bob.tweaks"]`，故同层顺序为 `bob.tweaks`（1500）→ `alice.more_beasts`（1600）；`load_order` 显式体现并进 `data_hash`。
 - **预期**：最终 `moves.walk = 1600`（`alice` 后写）；`origin_of = { mod_id: "alice.more_beasts", file: "patches/wolf_fix.ron", op_kind: Merge, ordinal }`；两跑一致；把 `alice` 的补丁 `Remove` 掉后 `origin_of` 回到 `bob.tweaks`。
 - **测试**：MOD-T19。
 

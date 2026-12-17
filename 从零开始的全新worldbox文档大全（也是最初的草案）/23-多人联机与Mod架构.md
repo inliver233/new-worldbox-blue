@@ -546,6 +546,8 @@ fn commit_enable_plan(plan) -> Result<(), ModError>:
 | **3 Finalize** | 全面校验 + 未读字段审计 + 来源可查 | 最终原型表 | 校验报告 `ContentDiagnostic[]` | 默认**启动失败**（严格模式）；`--mods.lax` 降级为警告但禁止进入联机严格房 | 校验顺序按 `(type, id)` |
 | **4 Hash/Publish** | 每文件 blake3 → 排序汇总；`DataPack(Arc)` 换包；`DataRevision += 1` | 最终字节 + 顺序 + 来源表 | `data_hash`/`content_hash`、不可变 `DataPack` | 哈希失败即中止（不发布半成品） | 哈希输入 `(mod_id, path, bytes)` 排序后拼接 |
 
+- **继承展开时机**：`Load` 只解析 `inherit` 链（多父顺序、`abstract`、环检测、前向/未知名进 `deferred`）；字段从父链的最终拷贝发生在 `Patch` 之后、`Finalize` 校验之前，按 `(topo_layer, id)` 拓扑序求值（`Inherited(parent_id, field)` 延迟绑定到父的补丁后最终值）。因此**对父定义的 Patch 会传播到未显式覆盖该字段的子定义**；子显式字段/补丁覆盖父值。
+
 **继承（`inherit`）语义（本章 owner；§11 D-23-08）**：
 
 - 单父默认；多父显式：`inherit: ["base:human", "archetype:warrior"]`，**按声明顺序依次合并，后者覆盖前者（last-wins）**；列表字段**整体替换**（要追加用显式 `Append`）；`abstract: true` 原型不可实例化、不进图鉴/UI 枚举；继承环检测（灰遇灰报错并给出环路径）；跨类型字段报错（除非显式 `convert`）；父字段与子字段的最终来源记录在 `FieldOrigin`。

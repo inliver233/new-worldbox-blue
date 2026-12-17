@@ -169,18 +169,29 @@ pub fn score_candidate(
     s
 }
 
-/// 单个体一次决策：打分 → 取最高（平局取候选 id 小者）→ 切换冷却 → 应用效果。
+/// 平局确定性规则：分数相同取候选 id 小者。
 #[inline]
-pub fn decide_one(sat: &[[i32; 1001]; 3], a: &mut Agent) -> (u8, i32) {
+pub fn pick_best(scores: &[i32; N_CAND]) -> (u8, i32) {
     let mut best = 0u8;
     let mut best_s = i32::MIN;
     for cand in 0..N_CAND {
-        let s = score_candidate(sat, a, cand);
+        let s = scores[cand];
         if s > best_s {
             best_s = s;
             best = cand as u8;
         }
     }
+    (best, best_s)
+}
+
+/// 单个体一次决策：打分 → 取最高（平局取候选 id 小者）→ 切换冷却 → 应用效果。
+#[inline]
+pub fn decide_one(sat: &[[i32; 1001]; 3], a: &mut Agent) -> (u8, i32) {
+    let mut scores = [0i32; N_CAND];
+    for cand in 0..N_CAND {
+        scores[cand] = score_candidate(sat, a, cand);
+    }
+    let (best, best_s) = pick_best(&scores);
     if best != a.current {
         let old = a.current as usize;
         a.cooldown[old] = COOLDOWN_ON_SWITCH[old];

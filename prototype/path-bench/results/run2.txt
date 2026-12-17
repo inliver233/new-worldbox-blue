@@ -1,0 +1,71 @@
+=== path-bench 寻路原型微基准（《新世界盒》）===
+seed=0x00005EED20261217 | host: CPU=Intel64 Family 6 Model 154 Stepping 3, GenuineIntel | logical_cpus=20 | OS=Windows_NT | rustc 1.100.1 | profile=release(opt-level=3, lto=thin, codegen-units=1)
+说明: 单线程；每项先预热再多次取中位；P50/P95/P99 为最近秩；计时 std::time::Instant；[原型实测·开发机] [原型未迁移]
+
+## 1. 8×8 空间桶 CSR（位图 + 计数排序构建 + 覆盖层 delta/gone）
+[spatial] 1024² N=2000: build median=219.10 µs P95=301.70 µs (109.55 ns/个) | presence=43.90 µs | occupancy=113.70 µs | idx_mem=391 KiB
+[spatial] 1024² N=2000: 半径查询 20,000 次(r∈[4,24]) mean=143.42 ns/个 | 逐次 P50=100.0 ns P95=300.0 ns P99=400.0 ns | 命中=1.4 候选=2.7 | 朴素=2.27 µs/个 | 加速=16x | 校验=PASS
+[spatial] 1024² N=2000: 动态 200,000 次(50% move/25% rm/25% ins) 原始 overlay=344.79 ns/个 | 阈值重建=1.01 µs/个 (重建 757 次) | 邻近移动(±1格)=202.12 ns/个 | 期末 gone=2000 delta=1332 | 查询校验=PASS
+[spatial] 1024² N=20000: build median=273.70 µs P95=291.60 µs (13.69 ns/个) | presence=57.20 µs | occupancy=137.40 µs | idx_mem=462 KiB
+[spatial] 1024² N=20000: 半径查询 20,000 次(r∈[4,24]) mean=461.49 ns/个 | 逐次 P50=400.0 ns P95=900.0 ns P99=1.00 µs | 命中=13.7 候选=27.1 | 朴素=23.04 µs/个 | 加速=50x | 校验=PASS
+[spatial] 1024² N=20000: 动态 200,000 次(50% move/25% rm/25% ins) 原始 overlay=384.78 ns/个 | 阈值重建=343.36 ns/个 (重建 74 次) | 邻近移动(±1格)=240.40 ns/个 | 期末 gone=19999 delta=13299 | 查询校验=PASS
+[spatial] 1024² N=100000: build median=542.80 µs P95=782.40 µs (5.43 ns/个) | presence=219.70 µs | occupancy=292.30 µs | idx_mem=774 KiB
+[spatial] 1024² N=100000: 半径查询 20,000 次(r∈[4,24]) mean=1.15 µs/个 | 逐次 P50=900.0 ns P95=2.30 µs P99=2.70 µs | 命中=68.6 候选=135.6 | 朴素=112.93 µs/个 | 加速=98x | 校验=PASS
+[spatial] 1024² N=100000: 动态 200,000 次(50% move/25% rm/25% ins) 原始 overlay=358.11 ns/个 | 阈值重建=321.06 ns/个 (重建 13 次) | 邻近移动(±1格)=171.85 ns/个 | 期末 gone=86432 delta=54750 | 查询校验=PASS
+[spatial] 2048² N=2000: build median=917.00 µs P95=973.80 µs (458.50 ns/个) | presence=114.00 µs | occupancy=529.80 µs | idx_mem=1543 KiB
+[spatial] 2048² N=2000: 半径查询 20,000 次(r∈[4,24]) mean=95.33 ns/个 | 逐次 P50=100.0 ns P95=200.0 ns P99=300.0 ns | 命中=0.3 候选=0.7 | 朴素=2.34 µs/个 | 加速=25x | 校验=PASS
+[spatial] 2048² N=2000: 动态 200,000 次(50% move/25% rm/25% ins) 原始 overlay=336.70 ns/个 | 阈值重建=3.86 µs/个 (重建 757 次) | 邻近移动(±1格)=197.63 ns/个 | 期末 gone=2000 delta=1332 | 查询校验=PASS
+[spatial] 2048² N=20000: build median=999.40 µs P95=1.05 ms (49.97 ns/个) | presence=145.80 µs | occupancy=766.60 µs | idx_mem=1614 KiB
+[spatial] 2048² N=20000: 半径查询 20,000 次(r∈[4,24]) mean=256.92 ns/个 | 逐次 P50=300.0 ns P95=700.0 ns P99=800.0 ns | 命中=3.4 候选=6.9 | 朴素=23.70 µs/个 | 加速=92x | 校验=PASS
+[spatial] 2048² N=20000: 动态 200,000 次(50% move/25% rm/25% ins) 原始 overlay=408.11 ns/个 | 阈值重建=642.18 ns/个 (重建 74 次) | 邻近移动(±1格)=232.19 ns/个 | 期末 gone=19999 delta=13299 | 查询校验=PASS
+[spatial] 对照 EV-P07/P08/P09: FxHashMap 10 万点构建 3.29 ms(32.9 ns/点)、查询 1.03–1.11 µs、朴素 81.4 µs、动态 46.6 ns/op
+
+## 2. A* poll 分帧（整数代价 10/14 + 地形代价，BinaryHeap + 懒删除 + epoch/stamp，octile 启发，不穿角）
+[astar] 1024² 短距(octile 8–32,~20格) budget=384→2048 slice=384: n=1000 Found=999 No=1 Unknown=0 | time P50=27.00 µs P95=64.30 µs P99=87.90 µs max=151.80 µs mean=29.92 µs | expanded P50=214 P95=459 P99=582 mean=227 | ns/扩展=131.9
+[astar] 1024² 长距(~200格) budget=384 不续扩: n=1000 Found=0 No=1 Unknown=999 | time P50=48.40 µs P95=55.10 µs P99=73.40 µs max=136.40 µs mean=49.25 µs | expanded P50=384 P95=384 P99=384 mean=384 | ns/扩展=128.4
+[astar] 1024² 长距(~200格) budget=2048: n=1000 Found=0 No=1 Unknown=999 | time P50=282.85 µs P95=415.10 µs P99=538.50 µs max=848.60 µs mean=322.09 µs | expanded P50=2048 P95=2048 P99=2048 mean=2046 | ns/扩展=157.4
+[astar] 1024² 长距(~200格) 成功预算=32768(超出 2048 上限): n=500 Found=498 No=0 Unknown=2 | time P50=2.30 ms P95=3.65 ms P99=4.18 ms max=5.37 ms mean=2.41 ms | expanded P50=14870 P95=21427 P99=24007 mean=15302 | ns/扩展=157.6
+[astar] 1024² 失败(封闭小室→真 No) budget=2048: n=1200 Found=0 No=1200 Unknown=0 | time P50=6.20 µs P95=7.70 µs P99=10.30 µs max=65.30 µs mean=5.59 µs | expanded P50=81 P95=81 P99=81 mean=81 | ns/扩展=69.0
+[astar] 1024² 短距 4 邻接 budget=2048: n=300 Found=299 No=1 Unknown=0 | time P50=30.50 µs P95=92.80 µs P99=141.70 µs max=178.40 µs mean=37.23 µs | expanded P50=274 P95=609 P99=723 mean=295 | ns/扩展=126.0
+[astar] 1024² 短距 8 邻接 budget=2048: n=300 Found=299 No=1 Unknown=0 | time P50=31.00 µs P95=66.40 µs P99=118.00 µs max=157.50 µs mean=33.91 µs | expanded P50=222 P95=453 P99=552 mean=230 | ns/扩展=147.6
+[astar] 4 邻接 vs 8 邻接（300 条同批短距）: 总代价 4 邻接=113987 8 邻接=99924 (比值 1.14x)
+[astar] 1024² 短距 SparseJob slice=64(逐 job): n=300 Found=299 No=1 Unknown=0 | time P50=43.00 µs P95=93.90 µs P99=158.70 µs max=246.40 µs mean=47.21 µs | expanded P50=222 P95=453 P99=552 mean=230 | ns/扩展=205.5 | 与 Dense 一致=true
+[astar] 1024² 长距 SparseJob slice=64(逐 job) budget=2048: n=300 Found=0 No=0 Unknown=300 | time P50=450.80 µs P95=632.80 µs P99=682.00 µs max=745.70 µs mean=493.37 µs | expanded P50=2048 P95=2048 P99=2048 mean=2048 | ns/扩展=240.9
+[astar] 1024² 长距 SparseJob slice=64 成功预算=32768: n=100 Found=100 No=0 Unknown=0 | time P50=4.33 ms P95=6.79 ms P99=7.16 ms max=7.46 ms mean=4.32 ms | expanded P50=14642 P95=21278 P99=21784 mean=15181 | ns/扩展=284.8 | 与 Dense 一致=true
+[astar] SparseJob 每 job 内存: P50=52224 B max=71680 B (1024² 下 Dense scratch=12 MiB/job)
+[astar] 2048² 短距(octile 8–32) budget=384→2048 slice=384: n=200 Found=198 No=0 Unknown=2 | time P50=52.35 µs P95=136.20 µs P99=226.60 µs max=608.00 µs mean=66.23 µs | expanded P50=209 P95=466 P99=633 mean=248 | ns/扩展=266.9 | Dense scratch=48 MiB
+[astar] 2048² 长距(~200格) budget=2048: n=200 Found=0 No=0 Unknown=200 | time P50=346.00 µs P95=421.50 µs P99=499.90 µs max=562.50 µs mean=336.57 µs | expanded P50=2048 P95=2048 P99=2048 mean=2048 | ns/扩展=164.3
+[astar] 2048² 长距(~200格) 成功预算=32768: n=100 Found=100 No=0 Unknown=0 | time P50=2.28 ms P95=3.24 ms P99=4.06 ms max=4.15 ms mean=2.35 ms | expanded P50=14896 P95=20602 P99=22474 mean=15278 | ns/扩展=153.8
+[astar] 每 tick 请求容量(0.70 ms 典型 / 1.0 ms 守卫): 短 P50=27.00 µs → 26/37 次; 短 P95=64.30 µs → 11/16 次; 短 P99=87.90 µs → 8/11 次; 长(2048 耗尽) P50=282.80 µs → 2.5/3.5 次; 长成功 P50=2.30 ms → 0.3/0.4 次; 长成功 P95=3.65 ms → 0.2/0.3 次
+[astar] 固定工作量: 4096 扩展 × 154.9 ns/扩展 = 0.63 ms (占 0.70 ms 的 91% / 1.0 ms 的 63%) | 384 预算=6 片(64/片), 2048 预算=32 片; 短距超 384 续扩=124/1000
+
+## 3. 反向流场（多源 Dijkstra 10/14 代价，8 邻域不穿角；dist u32 + next u8）
+[flow] 256² 单目标全图建场: median=5.89 ms P95=6.44 ms P99=6.44 ms max=6.44 ms | pops=52308 reachable=52308 (79.8%) | mem=320 KiB | 对照 EV-P12 BFS 1.96 ms(P95 2.40)
+[flow] 256² 回溯(500 条随机可达): 复核回溯 P50=1.60 µs P95=2.90 µs | 原始指针回溯 P50=600.0 ns P95=1.00 µs | 单次 next_step(含 grid.step 复核)=12.45 ns/个 | 校验=PASS
+[flow] 256² 与 A* 对拍 30 条可达格代价一致=true
+[flow] 256² 多源 512 目标建场: median=7.78 ms P95=9.43 ms | pops=52310 reachable=52310 (79.8%)
+[flow] 256² 整行墙(第 128 行)多连通域: 上分量=26059 下分量=26035 (不同分量=true) | 单目标可达=26059 多源可达=52094 期望=52094 | 校验=PASS
+[flow] 256² 固定工作量分片(4096 pops/片, 4 片/tick=16384 pops/tick): slices=13 ticks=4 | 单片 P50=0.463 ms P95=0.555 ms max=0.555 ms
+[flow] 256² 墙钟分片(1 ms/tick, 128 pops/块): frames=6(三次 6/6/6) total=5.74 ms | 帧 ms P50=1.006 max=1.012 | 对照 EV-P12: BFS 1.96 ms → 2–3 帧
+[flow] 1024² 单目标全图 Dijkstra 建场: median=108.76 ms P95=112.47 ms max=112.47 ms (n=5) | pops=836514 reachable=836514 (79.8%) | mem=5.0 MiB
+[flow] 1024² 回溯 P50=11.50 µs P95=32.70 µs | 固定分片(4096/片): slices=205 ticks=52 单片 P50=0.510 ms max=0.700 ms | 墙钟 1 ms/tick: frames=107 帧 P50=1.009 ms max=1.020 ms
+[flow] 2048² 单目标全图 Dijkstra 建场: median=515.93 ms P95=530.85 ms max=530.85 ms (n=2) | pops=3348268 reachable=3348268 (79.8%) | mem=20.0 MiB
+[flow] 2048² 回溯 P50=31.20 µs P95=80.10 µs | 固定分片(4096/片): slices=818 ticks=205 单片 P50=0.632 ms max=1.409 ms | 墙钟 1 ms/tick: frames=517 帧 P50=1.010 ms max=1.138 ms
+
+## 4. PathQueue 分帧循环（优先级桶 0–3，每请求单片 64 扩展，每 tick ≤4096 扩展，墙钟守卫 slice_us）
+[queue] 工作负载: 1024² 20% 障碍, 2000 实体, ticks=200 | mixed: 40 req/tick 共 8000 (70% 短 8–32格 / 20% 中 48–96格 / 10% 长 160–240格; 优先级 10/20/40/30%) | short_only: 60 req/tick 共 12000
+[queue] mixed 700µs(典型预算): ticks=200 wall=143.5 ms | tick_ms P50=0.710 P95=0.721 P99=0.745 max=0.783 mean=0.711 | exp/tick mean=2135 | admitted=2440 skipped_busy=5560 completed=602 (found=488 no=2 unknown=112 cancelled=0 rejected=0 dropped=0) | 每 tick 完成均值=3.0 | 吞吐=4196 req/s | 等待 ticks P50=59 P95=131 P99=142 | 等待墙钟 P50=41.93 ms P95=93.03 ms P99=100.96 ms | max_inflight=1866 max_pending=40 | deferred_ticks=200 deferred_req_ticks=291041 | 期末 pending=0 inflight=1838 | ns/扩展=336.0
+[queue] mixed 1000µs(P95 守卫): ticks=200 wall=203.3 ms | tick_ms P50=1.008 P95=1.023 P99=1.035 max=1.269 mean=1.009 | exp/tick mean=3032 | admitted=2637 skipped_busy=5363 completed=818 (found=653 no=4 unknown=161 cancelled=0 rejected=0 dropped=0) | 每 tick 完成均值=4.1 | 吞吐=4025 req/s | 等待 ticks P50=34 P95=87 P99=181 | 等待墙钟 P50=33.86 ms P95=87.72 ms P99=182.68 ms | max_inflight=1819 max_pending=40 | deferred_ticks=200 deferred_req_ticks=282460 | 期末 pending=0 inflight=1819 | ns/扩展=335.2
+[queue] short_only 700µs: ticks=200 wall=143.3 ms | tick_ms P50=0.708 P95=0.718 P99=0.728 max=0.760 mean=0.709 | exp/tick mean=2578 | admitted=3857 skipped_busy=8143 completed=2250 (found=2239 no=6 unknown=5 cancelled=0 rejected=0 dropped=0) | 每 tick 完成均值=11.2 | 吞吐=15698 req/s | 等待 ticks P50=22 P95=121 P99=124 | 等待墙钟 P50=15.61 ms P95=85.79 ms P99=87.93 ms | max_inflight=1686 max_pending=60 | deferred_ticks=200 deferred_req_ticks=289044 | 期末 pending=0 inflight=1607 | ns/扩展=278.0
+[queue] short_only 1000µs: ticks=200 wall=191.2 ms | tick_ms P50=0.928 P95=1.016 P99=1.073 max=1.964 mean=0.949 | exp/tick mean=3900 | admitted=4865 skipped_busy=7135 completed=3399 (found=3376 no=12 unknown=11 cancelled=0 rejected=0 dropped=0) | 每 tick 完成均值=17.0 | 吞吐=17778 req/s | 等待 ticks P50=20 P95=57 P99=62 | 等待墙钟 P50=19.07 ms P95=53.28 ms P99=57.84 ms | max_inflight=1500 max_pending=60 | deferred_ticks=200 deferred_req_ticks=256080 | 期末 pending=0 inflight=1466 | ns/扩展=245.1
+[queue] light mixed 2req/tick 700µs: ticks=200 wall=54.9 ms | tick_ms P50=0.153 P95=0.707 P99=0.716 max=0.804 mean=0.274 | exp/tick mean=1141 | admitted=400 skipped_busy=0 completed=400 (found=291 no=4 unknown=105 cancelled=0 rejected=0 dropped=0) | 每 tick 完成均值=2.0 | 吞吐=7292 req/s | 等待 ticks P50=0 P95=1 P99=2 | 等待墙钟 P50=0.00 ms P95=0.70 ms P99=1.40 ms | max_inflight=3 max_pending=2 | deferred_ticks=18 deferred_req_ticks=30 | 期末 pending=0 inflight=0 | ns/扩展=240.3
+[queue] mixed 固定工作量(4096 扩展/tick, 无墙钟): ticks=200 wall=259.5 ms | tick_ms P50=1.239 P95=1.792 P99=1.920 max=2.121 mean=1.291 | exp/tick mean=4096 | admitted=2834 skipped_busy=5166 completed=1098 (found=872 no=3 unknown=223 cancelled=0 rejected=0 dropped=0) | 每 tick 完成均值=5.5 | 吞吐=4231 req/s | 等待 ticks P50=28 P95=173 P99=184 | 等待墙钟 P50=38.60 ms P95=227.15 ms P99=240.65 ms | max_inflight=1747 max_pending=40 | deferred_ticks=200 deferred_req_ticks=273896 | 期末 pending=0 inflight=1736 | ns/扩展=316.8
+[queue] 固定工作量结果哈希=0x7F4BFEC4D81BEA0B (跨运行应一致; 供 3 次运行对拍)
+[queue] 切片无关性(固定工作量, 300 唯一实体各 1 条短距请求, ticks=400): slice64=0xC1A260AA1F1F287A slice128=0xC1A260AA1F1F287A slice256=0xC1A260AA1F1F287A | 结果一致=true | counts=[294, 1, 5, 0, 0, 0]
+[queue] 参数关系: 384 预算=6 片(64/片), 2048 预算=32 片; 每 tick 4096 扩展=64 片; 单片 64 扩展实测 ≈ 316.8 ns/扩展 → 4096 扩展 ≈ 1.30 ms
+
+## 5. 确定性（同种子双实例逐字节一致）
+[det] 双实例 A=0x0416164B69D0A862 B=0x0416164B69D0A862 equal=true | A: spatial=7D001BFC5BC68DBF astar=A4340F9EB2998BC7 flow=4E11DC10FAB30735 queue=2D07207C797E8EFD | B: spatial=7D001BFC5BC68DBF astar=A4340F9EB2998BC7 flow=4E11DC10FAB30735 queue=2D07207C797E8EFD
+[det] 本进程确定性指纹=0x0416164B69D0A862（同种子跨运行应一致；与 run1/run2/run3 对照）
+
+[done] seed=0x00005EED20261217 total_wall=12.89 s

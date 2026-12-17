@@ -22,7 +22,7 @@ Status: implemented
 
 **确定性口径**：首版只承诺 L1；L2 跨平台是夜跑目标；L3 全定点只对锁步/哈希失败热点启用。场景矩阵固定为 threads 1/8、batch 1/2/5、逐步、镜头/渲染/UI 无关、LOD 切换不改哈希、中点存读续跑；失败输出 `FirstDivergence{observer,tick,action,event,resource_delta}`，不得提高容差。全部随机来自 `stream(seed, sys, entity, tick, salt)` 或入档 `RngStream`，渲染/镜头/UI 不得消耗模拟随机。
 
-**性能口径**：四口径分开报告（步耗时 P50/P95/P99/max、渲染 FPS、实测倍率 `speed_achieved`、吞吐 `throughput_sps`）；报告必填字段按 PL-17（`git_sha/data_hash/content_hash/seed/map/ticks/mode/step_ms/throughput_sps/speed_requested/speed_achieved/peak_mib/save_bytes/host.renderer/software_renderer/warmup/batch/threads`）；同机同构建比较，三次取 P95 中位数并报波动，>10% 标“环境不稳定”；软件渲染单列；P95 退化 >10%、`alloc_per_step.p95` 由 0 变非 0、`unknown_rate>5%`、`rules_evaluated_per_tick` 异常放大 → 阻断。所有性能数字唯一来源为 `synthesis/blueprint/PERF_BUDGET.md` 与 `evidence-ledger.md` 的 `EV-P`（EV-P01…P16），本决定不另立数字。
+**性能口径**：四口径分开报告（步耗时 P50/P95/P99/max、渲染 FPS、实测倍率 `speed_achieved`、吞吐 `throughput_sps`）；报告必填字段按 PL-17（`git_sha/data_hash/content_hash/seed/map/ticks/mode/step_ms/throughput_sps/speed_requested/speed_achieved/peak_mib/save_bytes/host.renderer/software_renderer/warmup/batch/threads`）；同机同构建比较，三次取 P95 中位数并报波动，>10% 标“环境不稳定”；软件渲染单列；P95 退化 >10%、`alloc_per_step.p95` 由 0 变非 0、`unknown_rate>5%`、`rules_evaluated_per_tick` 异常放大 → 阻断。所有性能数字唯一来源为 `synthesis/blueprint/PERF_BUDGET.md` 与 `evidence-ledger.md`（v1.1 §7.2）的 `EV-P`（EV-P01…P16），本决定不另立数字；预算/阶段/crate/存档段/类型引用以 `CONTRACTS-R0.md` v0.2 为唯一权威（行内写 `〔R0:…〕`；预算按 `R0-DEC-09` / `C-04/STG-*`：1024² 常规 2.32 / 峰值 4.00 ms，旧 PB 九行 deprecated，GAP-P17 已关闭）。
 
 **内容校验三档**：内建内容严格失败并指出 ID/字段/文件:行（`deny_unknown_fields`、引用完整性、处理器覆盖、图标存在、数值范围）；Mod overlay 可声明 `schema_version` 走迁移，失败则禁用并显示原因，绝不半加载；所有加载器输出未读字段报告与“配置键↔调用点/测试引用”死配置报告。CI 同时检查图标 RGBA/轮廓/24 px 三哈希唯一、关系对称/有向、规则 `when` 无 panic、`demand_is_reachable` 与每条 Handwritten 规则的 `rule_hits`。
 
@@ -42,10 +42,10 @@ Status: implemented
 
 - **收益**：四类最贵的失败（契约漂移、确定性破坏、存档破坏、内容静默错误）在最早可发现阶段二值失败；`wb_headless` 与正式入口同源使测试能证明玩家真正运行的东西；数字与旧构建不再跨文档漂移；每个非平凡决策有 Alternatives/Consequences 可追溯；新成员按 PR 模板与红宝书编号即可参与审查。
 - **代价与已知上限**：M0 的 `verify` + 契约/测试脚手架约 6–10 人日；夜间全量 ≤4 小时、1000 年长跑约 26.7 分钟纯模拟（默认档，周/发布前才跑）；严格内容校验会阻断旧数据，需要迁移窗口；AI 分级政策可能挡掉部分贡献者；所有门禁的有效性依赖“阈值来自 `01` 需求而非旧脚本”，而 `01` 的 MUST 映射仍需 R1 维护。`prototype/render-demo` 与 `script-bench` 尚无结果，相关渲染/脚本预算只能标 `[待实测]`/`[原型未迁移]`；跨平台 L2、真实 `verify` 耗时、1000 年长跑可行性均未实测。
-- **重访信号**：提交级 `verify` 超过约 15 分钟或夜间超过 4 小时导致开发节奏受阻；门禁 flaky 比例升高；严格内容校验造成大量 Mod/旧 define 无法加载；AI 政策出现真实版权/评审积压问题；跨平台 L2 方案需要升级为 L1；`PERF_BUDGET.md` 的 GAP-P17/GAP-P18 裁决改变预算口径。
+- **重访信号**：提交级 `verify` 超过约 15 分钟或夜间超过 4 小时导致开发节奏受阻；门禁 flaky 比例升高；严格内容校验造成大量 Mod/旧 define 无法加载；AI 政策出现真实版权/评审积压问题；跨平台 L2 方案需要升级为 L1；`R0-DEC-09` 或 GAP-P15/P18 实测结果改变预算口径。
 
 ## Verification
 
 - 本决定的规则清单与检查表落在 `synthesis/volumes/07-engineering-pitfalls-project-matrix.md` §1（E-1…E-7、workspace/profile、T0–T9、`verify` 伪代码、CI 三级预算、PR 评审清单、§1.9 文档/日志/崩溃/治理）。
-- 唯一数字来源与实测表见 `synthesis/blueprint/PERF_BUDGET.md` §2.1（EV-P01…P16）与 `synthesis/blueprint/evidence-ledger.md`；用例/门禁/清单索引见 `synthesis/blueprint/DEMO_VALIDATION_PLAN.md` §1、§3、§4、§5、§6、§8。
+- 唯一数字来源与实测表见 `synthesis/blueprint/PERF_BUDGET.md` §2.1（EV-P01…P16）与 `synthesis/blueprint/evidence-ledger.md`（v1.1 §7.2）；契约/预算/字段/阶段/crate/存档段以 `synthesis/blueprint/CONTRACTS-R0.md` v0.2 为唯一权威（`〔R0:C-01…C-04〕`、`R0-DEC-09`）；用例/门禁/清单索引见 `synthesis/blueprint/DEMO_VALIDATION_PLAN.md` §1、§3、§4、§5、§6、§8。
 - 草稿笔记树校验：`AGENT_NOTE_ROOT=synthesis/volumes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `.../verify-agent-note-format.ts` 均返回 `ok`。
