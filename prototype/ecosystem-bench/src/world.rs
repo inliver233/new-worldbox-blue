@@ -790,7 +790,7 @@ impl World {
         (regen_total, consumed_total)
     }
 
-    /// 年度顶极弛豫（每 400 tick，按区域）：`tree += (tree_cap − tree) / 4`。
+    /// 年度顶极弛豫（每 400 tick，按区域）：`tree += (tree_cap − tree) / 2`。
     pub fn tree_climax_region(&mut self, r: usize) {
         let n = self.n;
         let rps = self.rps;
@@ -809,7 +809,7 @@ impl World {
                 let cap = self.tree_cap[i] as i32;
                 let cur = self.tree[i] as i32;
                 let d = cap - cur;
-                let step = if d > 0 { (d + 2) / 4 } else if d < 0 { -((-d + 2) / 4) } else { 0 };
+                let step = if d > 0 { (d + 1) / 2 } else if d < 0 { -((-d + 1) / 2) } else { 0 };
                 let nv = (cur + step).clamp(0, 255) as u8;
                 self.tree[i] = nv;
                 tb += nv as u64;
