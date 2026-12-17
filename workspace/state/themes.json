@@ -165,7 +165,7 @@
       "slug": "economy-trade-production",
       "title": "经济、贸易、市场与生产链",
       "file": "synthesis/themes/09-economy-trade-production.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "17-project-alice",
         "13-widelands",
@@ -176,7 +176,9 @@
         "01-ashfolk",
         "27-neighborly"
       ],
-      "guide": "商品/价格/供需/市场出清、货币与库存、生产链与建筑、物流（搬运工/传送带/商队/贸易路线）、POP 职业与需求、经济与模拟主循环的解耦；自研文明经济的轻量到复杂路线。"
+      "guide": "商品/价格/供需/市场出清、货币与库存、生产链与建筑、物流（搬运工/传送带/商队/贸易路线）、POP 职业与需求、经济与模拟主循环的解耦；自研文明经济的轻量到复杂路线。",
+      "agent": "adbe643df831f4035",
+      "started_at": "2026-12-17T10:11:29.877Z"
     },
     {
       "id": "10",

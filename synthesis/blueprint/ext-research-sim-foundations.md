@@ -204,3 +204,90 @@ hecs 的定位是“a library, not a framework”：没有显式 System 抽象�
 5. **多线程寻路**：原型阶段**单线程**（与 12 §1 阶段 3/4 的 rayon 分区并行分开：寻路属于规划阶段，可按分区并行只写各自 `Intent`）；若以后要独立寻路线程，只允许“请求队列 + 只读 `PassGrid` 快照 + 完成副本发布”，不允许在模拟线程外改世界（与 13 §2 一致）。
 
 ---
+
+## 5. 空间索引：grid / 空间哈希 / 四叉树 / BVH / interval tree
+
+### 5.1 候选事实
+
+| crate / 方案 | 最新版（日期） | 许可证 | 近期下载 | 维护（最近提交） | 结构/用途 | 适配我们的世界 | 结论 |
+|---|---|---|---|---|---|---|---|
+| **自研 8×8 CSR 桶 + delta/gone**（09 §2） | — | 自有 | — | — | 行偏移 `starts` + 成员 `ids`，按 `(layer, by, bx)` 行；重建用计数排序 O(n)；两次重建间用 `BTreeMap<u32, SmallVec<[EntityId;8]>>` 覆盖层 + `BTreeSet` 墓碑 | **完全适配**：所有个体大小相近、以格为单位；层仅 6 个枚举；查询“矩形/最近邻”固定 3×3 桶；顺序稳定（桶内按 ID） | **首选** |
+| **rstar** | 0.14.0（2026-11-01） | MIT OR Apache-2.0 | 21,667,218 | 2026-11-30，MSRV 1.90 | R*-tree；`RTreeObject`/`PointDistance`；`bulk_load`（可开 `rayon` 并行构建）、`insert/remove`、`nearest_neighbor_iter`、`locate_within_distance`、`locate_in_rectangle`；支持任意维度/矩形/线段（`geo` 用其做空间索引） | 适合**非均匀尺寸对象**（建筑占地、船、巨兽、疆域矩形、兴趣区、事件点）与“最近 k 个/范围查询”；对同尺寸一格一点的海量个体不划算（每个对象带 AABB 与平衡树开销） | **可选二级索引**（先不引入；当出现 >5,000 个非均匀对象或范围查询 P95 超标时再引入） |
+| **kiddo** | 6.4.0（2026-12-14） | MIT OR Apache-2.0 | 1,265,521 | 2026-12-14，MSRV 1.89 | k-d tree；`KdTree` 支持 `f64/f32/f16`、`fixed` 定点、`u8/u16/u32` 坐标；可选 SIMD；最近邻/半径/范围内查询；适合低维静态点集 | 适合“离线分析/工具”（例如 200 万格地图上的聚落选址、30 个气候站最近邻），不适合每 tick 动态位置 | 不引入（可选工具） |
+| **spatial** | 1.0.1（2024-05-03） | MIT/Apache-2.0 | 9,787 | 2024-05-03 | 2D/3D 空间哈希/四叉树等 | 近 90 天下载 37，维护弱，无理由替换自研 | **不采用** |
+| **bvh** | 0.13.0（2026-10-12） | MIT | 45,011（90 天） | 2026-10-12，MSRV 1.90 | 3D AABB 层次包围盒，射线求交、最近命中；`bvh::bvh::Bvh` 支持 `rayon` 构建 | 为 3D 光线追踪/碰撞设计；2D 瓦片世界用不到 | **不采用** |
+| **grid** | 1.0.1（2026-04-20） | MIT | 6,992,363（90 天） | 2026-10-22，MSRV 1.59 | 2D 容器 `Grid<T>`：`get/get_mut`、`index`、行/列迭代、`from_vec`；`no_std` 可；无空间查询、无邻域搜索 | 可替代手写 `Vec` 索引做工具/编辑器层；内核热路径用 `Vec<u8>` 平面数组更快 | 不强制；工具层可选 |
+| **quadtree** | 0.5.0（2025-10-16） | MIT | 631（90 天） | 2025-10-16 | 简单四叉树 | 低使用、功能少；均匀网格世界不需要 | **不采用** |
+| **rust-lapper** | 2.0.1（2026-11-10） | 见 crates.io | 589,984（90 天） | 2026-11-10，MSRV 1.59 | 区间重叠查询（interval overlap）；`Lapper`/`LapperIterator` | 可用于“时间轴区间”查询（编年史事实的存活区间、工单占用区间、议案有效期）；也可用自研 `BTreeMap` 区间树 | 可选（M10+ 若需要区间检索再引入） |
+| interval tree（theban_interval_tree 0.7.1 / unbounded-interval-tree 1.1.2 / nodit 0.10.2） | — | — | 小到中 | 部分停更 | 通用区间树 | 二选一即可；不进入内核基线 | 不纳入首批 |
+
+### 5.2 自研轻量网格索引 vs 库的取舍分析
+
+- **为什么自研 CSR 比通用空间哈希更合适**：① 我们的主键就是整数格坐标 `(x, y)`，`bucket = layer*(bh*bw) + (y/8)*bw + x/8` 是纯算术，无哈希函数、无桶内链表指针；② 计数排序重建是 O(n)，10k 实体 ≤0.3 ms（09 §10 的预算，需由 B-02 基准验证），而 `HashMap<Bucket, Vec<Id>>` 每 tick 重建会产生大量小分配与哈希开销；③ CSR 的桶内成员按 ID 升序（调用方传入已按 ID 排序的 `ids`），查询顺序天然确定，符合 02 §5 第 3–4 条；④ 覆盖层（`delta`/`gone`）只在“两次重建之间”使用，迁出/迁入/删除的 O(1) 写入由移动提交阶段统一维护（09 §2.3），避免 CSR 单点删除的 O(n)。
+- **何时该换库**：① 查询类型从“点/矩形/最近邻”扩展到“任意多边形/线段相交/范围聚合”；② 实体尺寸差异大（建筑 5×5、巨兽 9×9、船 3×1、区域 64×64），此时一格一点的一级桶仍用于“格上有什么”，再叠加一个 `RTree<SiteRect>` 做“区域与实体相交”的二级索引；③ 对象数量 >100k 且动态增删频繁（rstar 的 `insert/remove` 是 O(log n) 且缓存友好；但每 tick 大量移动仍应重建而非逐点更新）。
+- **rstar 0.14 的注意点**：`bulk_load` 需要一次性给出全量迭代器，`rayon` feature 可并行构建（`rstar/Cargo.toml` 的 `rayon = ["dep:rayon"]`）；`locate_within_distance` 返回的迭代器顺序不保证与 ID 序一致——若结果要进入裁决，必须排序或转成 `BTreeSet`。`rstar` 的 MSRV 1.90 高于 `hecs` 的 1.81，与工具链 1.100.1 无冲突。
+- **与项目经验的对应**：06-rim-rs 的“区域 BFS + `max_regions` 上限”是一个“分区级索引”；12-mindustry 的 `EntityGroup` 用 `Seq + QuadTree + IntMap`（`reports/12-mindustry/SUMMARY.md:280`），说明“动态实体用序列 + 四叉树做范围查询”在工业级 RTS 可用，但它是 2D 动态实体 + 大量单位；我们 1024² 世界的最优结构仍是“桶 + 分块”。
+
+**推荐（结论 SF-14）**：一级索引 = 自研 8×8 CSR（按层）；暂不引入 rstar/kiddo/spatial/bvh；`grid` 仅可作工具层；`rust-lapper` 等区间结构按 M10+ 需求再评估。原型 `sim-core` 必须先跑 B-02（空间哈希/桶查询）拿实测数据再决定是否加二级索引。
+
+---
+
+## 6. 噪声与生成、Voronoi/Delaunay、随机与浮点确定性
+
+### 6.1 噪声 crate
+
+| crate | 最新版（日期） | 许可证 | 近期下载 | 维护（最近提交） | 要点 | 结论 |
+|---|---|---|---|---|---|---|
+| **noise** | 0.9.0（2024-03-23） | Apache-2.0/MIT | 565,408（90 天） | 2025-02-14 | 纯 Rust；`NoiseFn::get([f64; N])`；提供 `Perlin`、`OpenSimplex`、`Simplex`、`SuperSimplex`、`Value`、`Worley`、`Fbm`、`Billow`、`RidgedMulti`、`HybridMulti`、`BasicMulti`、`Checkerboard`、`Cylinders`、`ScaleBias`、`Displace`、`Cache` 等；`Seedable` 接口；依赖 `rand 0.9` + `rand_xorshift 0.4`；`images` feature 可选（依赖 `image 0.25`） | **首选（仅 `wb_world` 生成期）**；钉 `=0.9.0`；注意其 `rand` 依赖会带入 `rand 0.9` 与 `rand_xorshift`（只在 `wb_world`，不进 `wb_core`/`wb_sim`） |
+| **fastnoise2**（+ fastnoise2-sys） | 0.4.0（2026-01-21） | MIT | 883（90 天） | 2026-01-21 | 包装 C++ FastNoise2（C++17；需要 CMake 与 C++ 编译器，或预编译 `FastNoise2` 静态库 + `FASTNOISE2_LIB_DIR`）；`SafeNode::from_encoded_node_tree` + `gen_uniform_grid_2d(&mut buf, x_off, y_off, x_size, y_size, x_step, y_step, seed) -> min_max`；节点树可编码为字符串；线程安全；FastSIMD 编译多档 SIMD（Scalar/SSE2/SSE4.1/AVX2/AVX512/NEON/WASM SIMD）运行时选最快；上游 README 明示“On Windows using ClangCL is recommended as MSVC has SIMD compiler bugs, which cause incorrect generation” | **不纳入首批**；仅当 1024²/2048² 多倍频噪声生成实测 >3 s 冷启动预算且愿意引入 C++ 工具链与跨 ISA 一致性验证（B-07b）时再评估；Windows 上必须 ClangCL |
+| **simdnoise** | 3.1.6（2020-05-30） | Apache-2.0/MIT | 4,666 | 仓库 2026-10-28 仍有提交但 crate 自 2020 未发版 | 运行时特性检测的 SIMD 噪声（Perlin/Fractal/Worley/Cellular/Planar） | **不采用**（发布停更 6 年；与 noise 重叠） |
+| **libnoise** | 1.2.0（2025-04-29） | MIT | 6,043 | 2025-04-29 | libnoise 的 Rust 移植；模块化生成器/修改器/组合器 | 不采用（非必需；与 noise 重叠） |
+
+**要点**：
+- noise-rs 的梯度噪声本身只做加减乘与查表（不含 `sin/cos/exp`）[推断：基于 Perlin/Simplex/Worley 的常规实现]，但 `Fbm` 的 octave 叠加是 `f64` 加法，需固定 octave 数与顺序；**生成期用 `f64` 可以做确定性计算**（IEEE 754 基本运算跨平台一致），但不得调用 `powf`/`exp`/`sin`（噪声库的 `ScaleBias`、`Power` 等修改器可能涉及这些——使用前检查/避免，或结果量化到整数地形列后不再回写浮点）。真正的风险是“噪声库版本升级改变输出”：`noise 0.9.0` 自 2024-03 未发新版，钉死版本即可；建议在 `wb_data` 的 `data_hash` 之外再加一个 `gen_version`（含 noise 版本）。
+- 世界生成的输出应只依赖 `WorldSeed` + 生成器版本；生成后的地图列（`elev: i16`、`temp: i8`、`moist: u8`、`biome: u8`）是整数，存档只存整数列（12 §6 段 18），不存浮点噪声中间值。
+
+### 6.2 Voronoi / Delaunay / Poisson disk
+
+| crate | 最新版（日期） | 许可证 | 近期下载 | 要点 | 结论 |
+|---|---|---|---|---|---|
+| **spade** | 2.15.1（2026-03-24） | MIT OR Apache-2.0 | 8,178,127 | 2D Delaunay（可带 hierarchy 加速插入/最近邻）、增量/批量构建、顶点删除、约束 Delaunay（CDT）、Delaunay refinement、Voronoi 对偶提取、自然邻域插值；默认使用精确几何谓词（`precise` kernel）避免舍入错误 | **首选**（当需要 CDT/鲁棒几何时）；Voronoi 单元格 / 板块 / 气候带 / 聚落势力范围生成 |
+| **delaunator** | 1.1.0（2026-05-12） | ISC | 251,936 | Mapbox delaunator 的 Rust 移植；极快 2D Delaunay（README 参考：1 万点 3.75 ms、10 万点 63.6 ms、100 万点 0.9 s，旧 i7 实测）；只做三角剖分，无 CDT/Voronoi 提取；MSRV 1.87 | **备选**：仅需要“快速三角剖分 + 自己提对偶”时用（voronoice 即基于它） |
+| **voronoice** | 0.2.0（2022-02-28） | MIT | 8,186（90 天） | 基于 delaunator 的 Voronoi 构建，带 `set_lloyd_relaxation_iterations(n)`、边界框、单元迭代；README 参考 1,000 点 150 µs、10,000 点 1.5 ms | 备选；停更于 2022 但代码简单稳定；若需要 Lloyd 松弛的“漂亮”Voronoi 格子可直接用，或按 spade/delaunator 自写 50 行 |
+| **fast_poisson** | 1.0.2（2025-03-26） | MIT OR Apache-2.0 | 5,553（90 天） | Bridson 算法 2D/3D Poisson disk；`Poisson2D::new().generate()` 返回 Vec；MSRV 1.67 | 可选：森林/矿石/遗迹/聚落的蓝噪声散点；也可自写（Bridson 约 80 行）但没必要 |
+
+**建议**：Tile 网格世界不需要全局三角剖分。Voronoi 只在生成期用于“把世界分成不规则区域”（板块、文化区、聚落腹地、生态省），生成一次后**栅格化为 `u16 region_id` 列**再进入模拟；不要把 Delaunay 结构带进每 tick 循环。如果只需要“抖动网格”，用“每个 32×32 块内一个抖动种子点 + 最近种子点归属”的整数 Voronoi（`jittered grid`）即可，不必引库；当真需要鲁棒 CDT（例如可编辑的地图区划）时选 spade 2.15.1。
+
+### 6.3 随机数：rand 0.8 / 0.9 / 0.10 与可用的替代
+
+**版本事实**：`rand` 最新 0.10.5（2026-12-09），0.9.5（2026-07-11）、0.8.8（2026-08-25）仍维护；配套 `rand_pcg 0.10.3`、`rand_chacha 0.10.0`、`rand_xoshiro 0.8.2`、`rand_xorshift 0.5.0`（均 2026-11-18 前后更新，MSRV 1.85）。`rand 0.10.0`（2026-02-08）把 `StdRng` 内部的 `rand_chacha` 换成 `chacha20`（输出不变），并重命名了 `choose_multiple`→`sample` 等；`rand 0.9.0`（2025-01-27）把 `thread_rng()` 改为 `rand::rng()`、`gen`→`random`、`gen_range`→`random_range`、`distributions`→`distr`、`uniform` 构造返回 `Result`、`usize/isize` 不再被 `StandardUniform` 直接支持等。
+
+**Rust Rand Book 的可复现性政策（`pages/rand_book_crate_reprod.html`，2026-12-17 抓取）**：
+- 库只做“有限承诺”：值改变（value-breaking）但非 API 破坏的更改**允许在 minor 版本发生**；
+- `rand::rngs::SmallRng` 与 `rand::rngs::StdRng` 被明确声明为 **non-portable**：可有确定性，但不同平台/库版本可给出不同结果（且 0.10 起 non-portable 项在 patch 版本也可改值）；
+- 其余 PRNG/分布“expected to be portable”：跨平台可复现、跨 patch 可复现、minor 可有据可查地改值；PRNG 用参考向量测试（如 `Pcg64Mcg::seed_from_u64(0)` 首个 u64 为 `0x5603f242407deca2`，`rand_pcg/src/lib.rs:69-70`）；
+- **不要直接采样 `usize`/`isize`**（32/64 位宽度不同）——0.9 起已从多数 API 移除，`random_range` 内部用 `UniformUsize` 尽量用 u32 采样提高可移植性；
+- **浮点分布（`rand_distr`）的 `f32`/`f64` 结果不保证可移植**（舍入模式与超越函数依赖平台；他们倾向用 `libm` 而非 std）。
+
+**各生成器**（Rand Book `guide-rngs.html` 表中“AMD Ryzen 9 9950X3D 上 u64 输出”的粗略吞吐，仅作相对量级）：
+- `Pcg32`（5 GB/s，16 B 状态）、`Pcg64`（7 GB/s，32 B）、`Pcg64Mcg`（8 GB/s，16 B）：可移植、参考向量验证、支持 jump-ahead；`rand_pcg` 0.10.3。
+- `Xoshiro256PlusPlus`（11 GB/s，32 B）、`Xoshiro256Plus`（13 GB/s，32 B，低位线性复杂度低不适合作为最低位随机源）；`SplitMix64`（13 GB/s，8 B）；`rand_xoshiro` 0.8.2 同时导出 `SplitMix64`（可用于初始化）。
+- `ChaCha8/12/20Rng`（5.8/4.1/2.6 GB/s，320 B 状态）：可移植、密码学级、`rand_chacha 0.10.0` 提供 `get_seed/get_stream/get_word_pos/set_stream/set_word_pos`（16 个 u32 词一块，计数器 64 位 → 68 位偏移）——适合“每系统独立流 + 可跳转/可存档”的方案。
+- `SmallRng`：快但 **non-portable**，禁止出现在任何影响世界哈希或重放的地方（可用于视图层粒子特效等纯表现随机）。
+- `fastrand 2.5.0`、`nanorand 0.8.0`、`smallrand 1.1.0`：轻量非 rand 生态；无“跨版本值稳定”承诺，不进入内核。
+
+**对蓝图的建议（结论 SF-12）**：保持 12 §2 的自研无状态 `stream(seed, sys, entity, tick, salt)` + SplitMix64 混合（`wb_core` 零依赖），**不把 `rand` 加入 `wb_sim`**。理由：① 值稳定完全由我们自己负责（可写黄金向量测试，例如 `stream(WorldSeed(3271), sys::PLANNING, 42, Tick(7), 0).next_u64() == <常量>`）；② 无状态流天然与遍历顺序解耦，避免“活跃顺序影响随机数消耗”（12 §11 前作证据）；③ 不引入 `rand` 的版本漂移（0.8→0.9→0.10 三次 API/值变更）。外部工具/基准/测试如需标准 PRNG，选 `rand_pcg 0.10.3`（可移植）或 `rand_chacha 0.10.0`（需要可跳转流时）；所有概率接口用整数千分比（`chance(permille)` 已有 Lemire 乘法降偏差）；**禁止** `Uniform`/`f32` 随机进入裁决。
+
+### 6.4 浮点确定性：证据与替代方案
+
+1. **std 文档的第一手证据**（`https://doc.rust-lang.org/std/primitive.f32.html`，2026-12-17）：`sin`、`cos`、`tan`、`asin`、`acos`、`atan`、`atan2`、`exp`、`exp2`、`exp_m1`、`ln`、`ln_1p`、`log`、`log2`、`log10`、`powf`、`powi`、`sqrt` 之外的 `cbrt`、`hypot`、`sinh`、`cosh`、`tanh`、`asinh`、`acosh`、`atanh`、`to_degrees`、`to_radians`、`fdim` 等逐项带 “**§ Unspecified precision** — The precision of this function is non-deterministic. This means it varies by platform, Rust version, and can even differ within the same execution from one invocation to the next.”；`mul_add` 的 FMA 结果文档称按 IEEE 754 精确舍入，但“是否有原生 FMA 指令取决于目标硬件”；NaN 位模式“not guaranteed to be portable or even fully deterministic”；`f32::algebraic_add` 等 `algebraic_*` 运算文档明示 “Algebraic operations are non-deterministic”。
+2. **稳定 Rust 没有 `-ffast-math` 开关**（不是 C/C++ 的 `-ffast-math` 场景）；但 `-C target-cpu=native` 会让 LLVM 为本机启用 AVX2/FMA 等特性、改变内联与向量化路径，`-C target-feature` 同理（`rustc` codegen options：`target-cpu native` 使用宿主处理器）。**发布构建固定 `target-cpu=generic`（默认）与 target-feature，不用 `native`**；若使用 `mul_add` 则要求在 x86_64/ARM64/WASM 上都走同一库实现（`libm` 的 `fma`）或干脆不用 FMA 指令。
+3. **`libm 0.2.16`**（2026-01-24，Rust 实现、原 `compiler-builtins` 项目的一部分；`docs.rs/libm`）提供纯 Rust 的 `sin/cos/exp/pow/log/atan2/...`，是“跨平台确定性超越函数”的可行来源；rapier 的 `enhanced-determinism` feature 就是“`simba/libm_force` + 标量数学 + `indexmap`”的组合（`rapier2d/Cargo.toml`：`enhanced-determinism = ["simba/libm_force", "parry2d/enhanced-determinism"]`，parry 侧为 `["simba/libm_force", "indexmap", "glamx/libm", "glamx/scalar-math"]`）——这是业界成熟做法，但它同时**禁用了 SIMD** 且用 `f32`/`f64` 仍依赖库版本；所以我们不把物理引擎搬进内核，只借其“固定 libm + 标量 + 确定性容器”的思路。
+4. **落地规则（回应 baseline review C-02，并扩到生成期）**：
+   - 裁决层（阶段 5–8）与任何进入 `world_hash` 的状态：只用整数/定点（建议 Q16.16 或 Q8.8，按 04/05 文档的量纲选）；加减乘与移位天然确定；除法用“乘倒数表”或 `i32::div_euclid`（Rust 整数除法跨平台确定）；
+   - 连续量（连续气候场、植被、热度扩散）：若必须用 `f32`/`f64`，**只允许 `+ - * / sqrt`（IEEE 754 保证正确舍入）**，禁止 `sin/cos/exp/ln/powf/atan2`；必须的三角函数用 1024 项 `i16` 查表 + 线性插值（表由 `libm` 生成一次后作为常量数据进仓库）；必须的 `exp(-x)` 用查表或定点近似多项式；
+   - 并行/串行必须给出相同结果：禁止浮点并行归约；双缓冲并行只做逐格独立函数（与顺序无关）；
+   - `world_hash` 只对整数列、定点列（转换后的 `i32`/`i64`）与事实列做哈希，不对 `f32` 位模式直接做哈希（不同编译器版本的 NaN/中间精度风险）；
+   - CI 加一条“数学一致性”测试：在同一输入下，用 `libm` 调用与查表结果对比（容差固定）、检查所有 `f32::sin/exp/powf` 在 `wb_sim`/`wb_world`/`wb_path` 源码中零出现（clippy `disallowed_methods` 或 `rg` 门禁）。
+
+---

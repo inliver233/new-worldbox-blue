@@ -45,7 +45,7 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
   4. `balance_requestsupply()`（`949-985`，内部先 `process_requests` `894-944`）；
   5. `handle_active_supplies()`（`1162-1244`）；
   6. `check_imports()`（`1298-1364`）。
-- 此外还有按旗子触发的 `Flag::act`（`flag.cc:924-963`）与 `RoadBase`/`Road` 的搬运逻辑，是“纯逻辑线程中每个游戏 tick 都会跑”的（`Flag::do_schedule_act` `flag.cc:916-922` 重新排下一 tick）。
+- 此外还有按需调度的 `Flag::act`（`flag.cc:924-963`，经 `do_schedule_act` 用 `act_pending_` 防重入后 `schedule_act` 排 `CmdAct`；它只处理 `flag_jobs_`，scout 任务若找不到侦察屋/侦察兵就 1000 ms 后重试，成功后给侦察屋设置 `targeted_scouting` 程序覆盖）——**不是每 tick 都跑**；逻辑线程每 tick 的常规工作是由 `CmdAct` 驱动的各类 `Bob`/`Worker` 任务（如搬运工路上的 `road_update`），以及到期的经济/队列命令。
 
 **与任务书“经济如何从主游戏逻辑剥离”的准确回答**：它没有被放到别的线程，而是被“剥离”成**事件驱动的子状态机 + 一批 deferred 的 GameLogicCommand**（`CmdCallEconomyBalance`、`CmdAct` 驱动各类对象的 `act`、以及 `SyncEntry::kStartTransfer` 等同步流条目）。好处是：经济的一切变更都发生在确定性命令的 `execute` 里、都能被 `GameLogicCommand::write/read` 序列化进存档与回放、都受命令队列的统一 duetime 调度；代价是经济没有自己的时间步，所有“多少毫秒后重试”都要靠重新入队实现（见 §1.6 的 15 s/200 ms/10 s 等硬编码）。
 
@@ -164,7 +164,7 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 - **`fetch_pending_ware`**（`587-617`）：搬运工真正从旗上取货时调用；优先取已 ack 的（`pending==true`）并从前到后用 `memmove` 删除。
 - **`call_carrier`**（`711-791`）：尝试让“当前旗的搬运工”（若果旗连着建筑，建筑有工人）或“路上的搬运工”来取货：先检查缓存 `(carrier, ware)` 短路（`733-735`）；建筑→`fetch_from_flag`（`741-751`）；旗→`road->notify_ware`（`754-788`）；若唤不醒则置 `pending=true`（`787`），留给之后 `update_wares`（`793-811`）再试。`always_call_for_flag_` 的注释说明“双路场景下必须每次都调”。
 - **`cleanup`**（`825-864`）：旗被删除时把 `wares_` 里的货放回原处/转给其他旗，并取消所有 `flag_jobs_`。
-- **`Flag::act`**（`924-963`）：每 tick 检查是否有 scout 之类的任务；1000 ms 重试；`add_flag_job` 可以给 `kGeologist` 用 `Request + program "expedition"` 实现“派地质学家出去”的旗任务（`969-988`）。
+- **`Flag::act`**（`924-963`）：按需调度（`do_schedule_act`，`act_pending_` 防重入），只检查 `flag_jobs_` 里的 `kScout` 等任务；找不到 Scout 屋或侦察兵时 `need_act=true` → 1000 ms 后重试；`add_flag_job` 可以给 `kGeologist` 用 `Request + program "expedition"` 实现“派地质学家出去”的旗任务（`969-988`）。
 - `Flag::propagate_promoted_road`（`622-645`）已经在 §1.5(d) 说明。
 
 ### 1.8 仓库与生产建筑：需求如何被发起
@@ -358,7 +358,7 @@ return { barbarians_lumberjacks_hut = {} }
 
 ### 3.5 同步报告与 desync（`SyncWrapper`、`CmdNetCheckSync`）
 
-- **同步流（syncstream）**：`Game` 内有 `SyncWrapper syncstream_`（`game.h:475-508`，`kExcerptSize=32`），它维护一个 MD5 和若干 32 字节 excerpt，`data()`（`game.cc:147-182`）在写满 16 MB 或每轮检查磁盘剩余空间（`kMinimumDiskSpace=256MB`）时：（1）写入 `.wss` 文件（sync stream，可用于事后逐字节比较）；（2）把最近 excerpt 追加成 `.wse`（desync excerpt）；（3）喂给 MD5（`md5_`）；（4）`counter_++`。写同步流的点（`SyncEntry` 的 kind 值见 `game.h:70-114`）：`kDesync=0x14`、`kDestroyObject=0x24`、`kProcessRequests=0x36`、`kHandleActiveSupplies=0x44`、`kStartTransfer=0x58`、`kRunQueue=0x68`、`kRandomSeed=0x74`、`kRandom=0x84`、`kCmdAct=0x95`、`kBattle=0xA8`、`kBobSetPosition=0xB8`——注释要求与 `utils/syncstream/syncexcerpt-to-text.py` 的解析保持同步（该脚本 136 行，正是把这些 kind 还原成可读文本的工具）。`sync_reset()`（`game.cc:198-203`）在游戏开始时清空。
+- **同步流（syncstream）**：`Game` 的 `SyncWrapper`（`game.h:475-508`，`kExcerptSize=32`）把同步字节一路转发给哈希目标（`synchash_`）。`data(const void*, size_t)`（`game.cc:147-182`）：若已通过 `start_dump` 打开 `.wss` 文件，则每累计 16 MiB（`counter_ - next_diskspacecheck_ >= 0`）检查一次磁盘剩余空间，低于 `kMinimumDiskSpace=256MB` 就 `dump_.reset()` 停止写盘并 `log_warn`；写盘成功后把本次字节追加进 `excerpts_buffer_[current_excerpt_id_]`（32 个槽的环形/轮转缓冲，用于生成 desync 摘录）；最后转发给 `target_` 并 `counter_ += size`。`.wse`（desync excerpt）不是在这里写，而是由 `report_desync`/`save_syncstream(true)` 在检测到分歧时落盘（`game.cc:976-1007`）。写同步流的点（`SyncEntry` 的 kind 值见 `game.h:70-114`）：`kDesync=0x14`、`kDestroyObject=0x24`、`kProcessRequests=0x36`、`kHandleActiveSupplies=0x44`、`kStartTransfer=0x58`、`kRunQueue=0x68`、`kRandomSeed=0x74`、`kRandom=0x84`、`kCmdAct=0x95`、`kBattle=0xA8`、`kBobSetPosition=0xB8`——注释要求与 `utils/syncstream/syncexcerpt-to-text.py` 的解析保持同步（该脚本 136 行，正是把这些 kind 还原成可读文本的工具）。`sync_reset()`（`game.cc:198-203`）在游戏开始时清空。
 - **同步点**：`Game::report_sync_request()`（`game.cc:965-969`）让本地 `CmdNetCheckSync` 走一遍；`GameHost::request_sync_reports`（`gamehost.cc:2105-2131`）：`syncreport_pending=true`、`syncreport_time=committed+1`、调用 `game->report_sync_request()`、广播 `NETCMD_SYNCREQUEST(time)`、并向本地命令队列压入 `CmdNetCheckSync(time, callback)`、`committed_network_time(time)`。`CmdNetCheckSync` 继承 `Command` 而**不是** `GameLogicCommand`（`cmd_net_check_sync.h`），所以它不入同步流、不参与命令序列化——它只是一个“到点回调”的容器。到达时 `get_sync_hash()`（`game.cc:1016-1019`）返回当前 MD5，`check_sync_reports`（`gamehost.cc:2136-2180`）比较本地与所有客户端的哈希：
   - 不一致：`log_err`、`save_syncstream(true)`（把完整 `.wss` 落盘）、`report_desync(i)`（写 `.wse`，`game.cc:976-1007`）、向全体广播 `NETCMD_INFO_DESYNC`、`disconnect_client(i, "CLIENT_DESYNCED")`、`networkspeed = 0`、广播 `real_speed(0)`；
   - 客户端收到 `NETCMD_INFO_DESYNC` 时（`gameclient.cc:1218-1228`）：`save_syncstream(true)` + `report_desync(-1)`，但**不主动断开**（由主机断）。

@@ -5,7 +5,7 @@
 
 ## 摘要
 
-本手册按“自研世界模拟数据模型直接对照”的方式，把 df-structures 的对象模型拆成 8 个域：world/world_data/world_raws/world_history（历史事件 134 类、事件集合 19 类、artifact、era）；unit（身份/姓名、body/body_part/wound、属性/技能、profession、needs、thoughts/memory、stress、关系、inventory、labors、schedule）；item/itemimprovement/artifact；map_block/map_tile（位域、材质、液体、温度、占用、指定）与 region/world_site/abstract_building/world_site_realization；historical_entity/historical_figure/宗教/文化身份/艺术形式；job/work_order/activity/building/stockpile；最后横向总结位压缩与布局、ID 分配、事件存储、时间桶、容器选型与历史模拟支撑，并给出 WorldBox-like 数据模型的 Must/Should/Nice 清单及 15 条避坑。每类均给字段表、语义、容器/ID/引用方式与对自研的启示。
+本手册按“自研世界模拟数据模型直接对照”的方式，把 df-structures 的对象模型拆成 8 个域并逐类速查：world/world_data/world_raws/world_history（历史事件 134 类、事件集合 19 类、artifact、era）；unit（身份/姓名、body/body_part/wound、属性/技能、profession、needs、thoughts/memory、stress、关系、inventory、labors、schedule）；item/itemimprovement/artifact；map_block/map_tile（位域、材质、液体、温度、占用、指定）与 region/world_site/abstract_building/world_site_realization；historical_entity/historical_figure/宗教/文化身份/艺术形式；job/work_order/activity/building/stockpile；随后横向总结位压缩与内存布局、ID 分配（`*_next_id`/instance-vector/`cached_index`/局部 ID/分块）、事件日志与历史存储、日程与时间桶、容器选型，以及这些机制如何支撑“世界历史模拟”；最后给出 WorldBox-like 数据模型的 Must/Should/Nice 设计清单、15 条避坑和最小对象映射表。每个对象均给出字段表、语义、容器与引用方式、真实 `路径:行号` 锚点，以及对自研引擎的取舍建议；可直接当查表手册用，也可按 §8.5 的映射表裁剪出 MVP。
 
 ## 10 条核心发现
 

@@ -350,7 +350,7 @@
 2. 修路执行（`Player::build_road`，`player.cc:632-664`）：逐段建 `Road`（`Road::create`→`init`：按 `tribe.carriers()` 建 `CarrierSlot`，`road.cc:63-94`），并把 flag 建出来（`PlanBuildFlag` 或已有旗）、`RoadBase::set_path`/`link_into_flags`。
 3. `link_into_flags`（`road.cc:113-129`）把路挂到两端旗（`flag->` 的 `roads_`/`building_`），并对 `ware_economy`/`worker_economy` 各调一次 `check_merge`（`115-116`），必要时合并经济（§1.2）；随后 `request_carrier` 给路各 slot 发 `Request(wwWORKER)`（`123-126`）。
 4. 经济侧的 Request 进入 `balance`（`CmdCallEconomyBalance`，计时器 200 ms 节流）：若有旗货/工人供给，`process_requests` 找到 supply → `balance_requestsupply` 选它 → `Request::start_transfer` → `Supply::launch_worker` 把工人/货交给 `Transfer`。
-5. `Transfer::get_next_step`（`transfer.cc:120-230`）用 `Router::find_route` 在旗图上算到目的地的最短旗路，从当前旗沿 `Road` 逐段走；到达旗时 `Flag::add_ware`/`receive_worker`，货在旗上等搬运工（`Flag::act` 每 tick 调度）。
+5. `Transfer::get_next_step`（`transfer.cc:120-230`）用 `Router::find_route` 在旗图上算到目的地的最短旗路，从当前旗沿 `Road` 逐段走；到达旗时 `Flag::add_ware`（末了调 `ware.update()` → `call_carrier()` 唤搬运工）/`receive_worker`；唤不醒的货留在旗上等后续再被 `call_carrier`。
 6. 搬运工任务（`carrier_road.cc:47-101`）：`road_update` 在两端旗上找待运货（`Worker::find_pending_ware` → `Flag::ack_pickup`），50 ms 起两段延迟移动，运到对端 `fetch_pending_ware`/放下，`pay_for_road` 积累路钱包（§1.5(d)），到阈值升级为 animal 路并传播给邻路。
 7. 到达 request 的目标建筑时 `Transfer::get_next_step` 走“进入建筑/仓库”分支，触发 `Request::transfer_finish` → 回调（如 `Warehouse::request_cb`、`ProductionSite::request_worker_callback`）完成交付；写 `kStartTransfer` 等同步流条目。
 

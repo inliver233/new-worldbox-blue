@@ -2,7 +2,7 @@
 
 正文：DEEP_DIVE_pop_economy_threads.md（约1.2万字；锚点已核对，未运行代码，推断标[推断]）。
 
-摘要：四层容器（dcon schema 61对象/79关系；object contiguous39/erasable19/compactable3；tagged_vector、已死的fixed_size_vector、ve缓冲、SPSC队列）。POP 每日7路并行计算→7路应用→串行apply，操作按day+0/1/6/7/8/9/10交错；demographics 双缓冲并行汇总后swap。经济 daily_update 约3000行48个profile阶段：消费→市场出清→满意度→就业→生产→收入→税→价格；730天预模拟在release仅2步。并行按市场/国/省/pop四类；隐患见正文§4.5。
+摘要：四层容器（dcon schema 61对象/79关系；object contiguous39/erasable19/compactable3；tagged_vector、已死的fixed_size_vector、ve缓冲、SPSC队列）。POP 每日7路并行计算→7路应用→串行apply，操作按day+0/1/6/7/8/9/10交错；demographics 双缓冲并行汇总后swap。经济 daily_update 约3000行47个profile点：消费→市场出清→满意度→就业→生产→收入→税→价格；730天预模拟在release仅2步。并行按市场/国/省/pop四类；隐患见正文§4.5。
 
 10条核心发现
 1. pop属compactable，id不稳定，跨tick须存（省,文化,宗教,职业）四元组（docs/accessing_data.md:99）。

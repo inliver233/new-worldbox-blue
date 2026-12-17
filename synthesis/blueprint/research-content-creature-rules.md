@@ -73,7 +73,7 @@
 | 7 | 巨兽 | `body_class huge/colossal`，tier 2 | 2 | 可（ specie 唯一则 3） | 1–12 | 猛犸/巨鲸/巨龟/巨猿/巨鹰/利维坦；高血量、低密度；参考 Goblin Camp `mumak/mastodon/Baluchitherium`（`creatures.dat:1208-1295`）。 |
 | 8 | 龙/海怪等神话生物 | `myth_tier 3` | 3 | 是（默认） | 1–8（全图） | 6 个显式状态机（草案 05 §6）+ 扩展至 12–20 种；不繁殖、只由投放/事件改变数量；参考 KeeperRL `RED_DRAGON` 与草案 05 的 `dragon/kraken/roc/jiao/vulture/cyclops`。 |
 | 9 | 半神/神祇 | `myth_tier 4`，`sapience: divine` | 3（近似全局） | 是 | 0–6 | 不参与常规生态；以“领域光环 + 神谕/神迹”影响区域，事件驱动；可参考 KeeperRL `haloedByEffect`/`hatedByEffect` 的阵营级效果字段。 |
-| 10 | 恶魔 | `nbiche: predator` + `faction_kind: demon`，tier 2–3 | 2（恶魔领主 3） | 领主 3 | 事件期 20–300；平时 0–20 | 由召唤/裂隙/契约事件出现；有腐化/契约/恐惧光环；参考 Goblin Camp `imp`（`creatures.dat:1121`）与 DwarfCorp `Demon` 种族（`08-dwarfcorp:DwarfCorpContent/World/Races/Demon.json`）。 |
+| 10 | 恶魔 | `niche: predator` + `faction_kind: demon`，tier 2–3 | 2（恶魔领主 3） | 领主 3 | 事件期 20–300；平时 0–20 | 由召唤/裂隙/契约事件出现；有腐化/契约/恐惧光环；参考 Goblin Camp `imp`（`creatures.dat:1121`）与 DwarfCorp `Demon` 种族（`08-dwarfcorp:DwarfCorpContent/World/Races/Demon.json`）。 |
 | 11 | 智慧种族（精灵/矮人/兽人/地精/鱼人/蜥蜴人…） | `sapience: sapient`，`faction_kind: tribe` | 2（复用 06 系统） | 领袖 3 | 总人口另由 06 预算约束（建议 500–5,000）；每个村落 1–3 个 LOD3 领袖 | 不走 `Fauna` SoA，走 06 的 `Person`；“种族”是 `CreatureDef` 的 `sapient` 变体 + `race` 标签；参考 DwarfCorp 10 个 `World/Races/*.json`、Goblin Camp `orc/goblin/elven scout/kobold`、WorldBox `ActorAsset.race/subspecies`。 |
 
 > **注**：草案 04 §9 的“40 物种清单”只覆盖第 1/2/3/4/8 类中的一部分；本表是它的**超集**。`目标 ≥ 300 物种` 的分解见 §7.1：其中约 120 个为“可完整模拟的 LOD2+ 物种”（§7.3 清单），其余约 180 个为变体/亚种/近缘种（靠 `extends` + `variants` 生成，展示于图鉴与生态统计）。

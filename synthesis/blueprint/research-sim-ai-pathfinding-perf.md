@@ -502,3 +502,233 @@ MythFsms([
 
 ---
 
+## 4. 寻路与空间索引（对应 09 章）
+
+### 4.1 空间索引选型与实现草案
+
+| 索引 | 查询 | 更新 | 内存（1024²/10k 实体） | 结论 |
+|---|---|---|---|---|
+| **8×8 空间桶 CSR（按层）+ 覆盖层** | 矩形/环形/最近邻 O(桶+命中) | 批量 O(n) 计数排序；单点走覆盖层 | `starts`: 6×128×128×4 B ≈ 0.39 MB；`ids`: 10k×8 B ≈ 0.08 MB | **主索引**（09 §2 保留） |
+| 空间哈希（均匀网格 + `FxHashMap`） | 同上 | O(1) 增删 | 哈希表开销 + 不可控迭代序 | 仅稀疏/原型对照（`prototype/sim-core/src/spatial.rs`） |
+| 四叉树 | 范围/最近邻 | 指针多、重建贵 | 高 | 否 |
+| 分层位图/密度槽 | 点查/粗筛 | 位运算 O(1) | 每块 96 B（6 层×1024 bit） | **辅助**（整块跳过、点查有无实体） |
+| 每格占用表 | 同层同格唯一 | 移动提交时写 | `u32`/格 或 `u16` | **辅助**（移动裁决；与 05「同层同格唯一占用」对齐） |
+
+```rust
+// wb_path/src/spatial.rs（保留 09 §2 结构，补两点）
+pub struct SpatialIndex {
+    pub bw: u32, pub bh: u32,
+    pub starts: Vec<u32>,                     // LAYERS*bw*bh + 1
+    pub ids: Vec<u64>,                        // 桶内按永久 ID 升序
+    pub delta: BTreeMap<u32, SmallVec<[u64; 8]>>, // 覆盖层：迁入/新增
+    pub gone: BTreeSet<u64>,                  // 覆盖层：删除/迁出
+    pub built_tick: Tick,
+    pub needs_rebuild_at: usize,              // 覆盖层 > live/4 时置位（09 §2.3）
+}
+pub struct BlockPresence { pub bits: [u64; 16], pub count: u16 } // 每 32×32 块、每层：哪些格有实体
+```
+
+**查询**：`for_each_in_rect` 先扫覆盖层 `gone` 过滤；`nearest` 环形扩张（09 §2.4）；补 `for_each_in_radius`（圆）与 `any_in_block`（O(1) 位图）。**确定性**：桶内按 ID 升序，`delta` 用 `BTreeMap`/`BTreeSet`；所有输出按 ID 排序后交给裁决。**测试**：`spatial_vs_bruteforce`（09 §2.5 保留）+ 覆盖层随机增删移动后再对照。
+
+### 4.2 A*：堆、预算、分帧、取消
+
+**保留 09 §5**：整数代价 10/14、octile 启发、穿角检查（两条正交路径每一段）、`stamp/epoch` 懒删除、`Node { score, cost, cell }` 全序（同分：cost 大者优先 → 更接近目标，再 cell 升序）、`PathResult { Found(Vec<Cell>), No, Unknown }`、预算 384（上限 2048）、相邻直连快路径。
+
+**增补**：
+
+1. **分帧/可取消接口**（16-veloren `Astar::poll` 每帧迭代预算、返回 `Pending/Path/Exhausted`，`common/src/astar.rs:101,158`）：
+
+```rust
+pub struct AStarJob { pub from: Cell, pub to: Cell, pub layer: Layer, pub profile: u8, pub budget: u32, pub expanded: u32 }
+pub enum Poll { Pending, Found(Vec<Cell>), No, Unknown, Cancelled }
+impl AStar {
+    /// 每 tick 由路径调度器在预算内调用；状态存于 AStar 的 scratch（按 job 槽位复用）
+    pub fn poll(&mut self, job: &mut AStarJob, grid: &impl PassGrid, slice: u32, cancel: &dyn Fn(Cell) -> bool) -> Poll { /* ... */ }
+}
+```
+
+2. **堆选型**：09 用 `BinaryHeap`（原型 `path.rs` 同）；rim-rs 为复刻 .NET 排序用 4 叉堆（`path.rs:218-266,332-420`）。建议：**先实测**（`prototype-results` 的 A* 扩展/秒）再决定是否换 4 叉堆或**桶队列**（整数代价有界时 Dial 算法 O(1)/op，`[设计]`）。不提前优化。
+3. **固定邻居序**：`DIR8` 常量序；`Node` 全序；`HashMap` 不进入。
+4. **预算策略**：默认 384 扩展/请求（P95），硬上限 2048；`Unknown` ≠ `No`（09 §4 保留）。
+5. **失败降级梯**（回答 GAP-09）：
+
+```text
+请求路径 (from → goal, profile, layer)
+  ├─ 0. 相邻/直线快路径: 同层且 step 链全可走 → Found（LOS 拉直，Mindustry raycast 快路径；01-ashfolk LOS 拉直）
+  ├─ 1. 路线缓存命中且未失效 → 直接返回
+  ├─ 2. 局部 A*（预算 384，可分帧）→ Found / No / Unknown
+  ├─ 3. Unknown → 流场（若 goal ∈ 共享目标集）→ 若流场未就绪/过期 → 用上一次有效流场
+  ├─ 4. 仍 Unknown → 分层长途（32×32 分区粗搜 + 局部细化）
+  ├─ 5. 仍 Unknown → 本 tick 不移动，记 BlockedReason::Unknown，退避 5–8 tick 重试（指数退避上限 60）
+  ├─ 6. No → 记 BlockedReason::Unreachable；换目标（效用重评）；同目标 3 次失败进黑名单 180 tick
+  └─ 7. 紧急（逃离/战斗）且无路 → 局部避障（context steering 向远离威胁方向）+ 直线尝试，绝不返回非法步
+```
+
+### 4.3 JPS 评估
+
+CONFLICT_PRESCAN G08 与术语表 T70 均指出：**JPS 在 42 份摘要中零实现案例**，仅 `06-rim-rs` ESSENCE 一句建议。JPS 依赖「均匀代价 + 固定转向规则」，而本项目地形代价 10–24、涉水 ×2.5、火场/冰面特殊，且 09 已用穿角规则；JPS 直接套用会破坏代价语义。**结论：不采用、不引用为证据**；若未来出现「纯均匀代价 profile（如飞行/道路）」且实测 A* 成为热点，再评估 JPS+。
+
+### 4.4 HPA* / 分层长途（09 §7 保留 + 增补）
+
+- 32×32 分区（`PART`）、每分区每 `(profile, layer)` 四邻接 BFS 连通分量（u16，`u16::MAX` 不可站）、相邻分区公共边界扫描 `portals`（每对 ≤4 条最小代价）、粗图 Dijkstra（平局按 `(分区, 分量)` 升序）、相邻 portal 间局部 A*（每段预算 256），失败改次优 portal，仍失败 → `Unknown`。
+- 依据：Mindustry `ControlPathfinder` 12×12 簇 HPA* + 直线 raycast 快路径（`ControlPathfinder.java:88,1130-1212`）；rim-rs 12×12 `Regions` + Portal + 两种 flood（`region.rs:152-224,442-475`）；Ashfolk 40m 区域图 CSR 邻接 + 区域 A* → 格 A* → LOS 拉直（`land-areas.ts:56`、`navigation.ts`）。
+- **增补**：① 粗路线缓存（`(from_part, to_part, profile, layer) → Vec<part>`，LRU，分区修订变化即失效）；② 分区 8 邻校验（portal 跨两分区）；③ 误差目标保留（≤1.5× 精确，95% ≤1.2×，09 §7；CI 对照全图 Dijkstra）；④ **不保证全局最优**要在观察器如实显示「近似」。
+- 内存估算：分量 `[profile][cell] u16`，1024²/32² = 1024 分区 × 1024 格 × 2 B = 2 MB/profile；按 `CACHE_COMPS=1024` 项 LRU（约 2 MB 上限）懒计算，不预计算全部 profile。
+
+### 4.5 流场（09 §6 保留 + 发布式只读副本）
+
+- 反向 Dijkstra 从目标集向外扩展；`dist: Vec<u32>` + `next: Vec<u8>`；缓存键 `FlowKey = hash(goal_set_hash, profile_id, layer, blockers_hash, region, min_chunk_rev)`。
+- **发布式并发**：构建在预算状态机里分帧推进（256² ≤8 ms，单片 ≤1 ms），完成后 `Arc<FlowField>` 原子发布；读者只读 `Arc`，**禁止**主线程读、后台写同一 Map（Mindustry `ControlPathfinder.java:126-130,1205-1210` 反例；`Pathfinder.java:610-640` `completeWeights` 正例；术语表 T71）。
+- **共享目标**：回城/取水/觅食点/逃难点/商队目标；`step()` 返回前复核一步 `grid.step`（不信任缓存）。
+- 与 09 不同：09 写「超过 1 ms 的切片放后台」——按 C-06 裁决改为「同一模拟线程跨 tick 分帧」，不另开线程。
+
+### 4.6 区域图 / 连通分量
+
+- 分区内连通分量：**修订号驱动懒重算**（每分区 32×32=1024 格，BFS 微秒级）；不做全局并查集的分裂维护（KeeperRL `Sectors` 并查集式增删 `sectors.cpp:38-135,198-209` 很强，但分裂/合并复杂；Widelands 用「合并即时、分裂延迟 200 ms + balance 判定」`economy.cc:127-220,1370-1390`——我们分区粒度小，直接重算分区更简单）。
+- 可达性 `No` 判定：同层同 profile 下，`from` 与 `goal` 在同一分区 → 分量号比较；跨分区 → 粗图连通性（portal 边 BFS）。流场 `next` 全 255 也可判 `No`。
+- 区域图（聚落/房间/站点）可选：与 32×32 分区独立；用于「站点内/站间两级寻路」（Veloren `movement.rs:3,75`）与聚落间商路。
+
+### 4.7 动态障碍与缓存失效
+
+- **三类失效源分离**：① 地图修订（`Chunk.revision`，完整 `u64`）；② 临时阻断 `Blockers`（火场、敌对单位、施工区）不进地图修订号，单独哈希进 `FlowKey`/`RouteKey`；③ 个人知识 `RouteKnowledge.version`（09 §9 `KnownGrid`）。
+- `RouteCache::get_valid` 校验路径经过的 chunks；`validate_remaining` 从当前索引逐段 `step`；每 K=8 步主动校验；每步提交 `can_contact(cur,next)` 复核（09 §8.1 保留）。
+- **编辑事件到达**：按格算 `(cx,cy)` 与分区号 O(1) 标脏；流场按 `min_chunk_rev` 失效；分区按 `revision[part]` 与 8 邻失效。
+- 前作教训保留：`NextStep` 只验第一步 → 走到断点才停（09 §8.3）；本方案「三重校验 + `BlockedReason::Stale` 事件」。
+
+### 4.8 多 Z 层与移动类型（飞行/游泳/挖掘/穿门）
+
+- **不引入 CDDA 式 21 层 Z 网格**（其 132×132×21 的现实气泡与 `level_cache` 每层约 1.5 MiB、21 层约 32 MiB 是反面参照，`map_scale_constants.h:11-51`、`level_cache.h:30-197`）。本项目用 `Layer { Ground, Water, Bed, Air, Cave, Sky }` 枚举 + 2D 网格；Cave/Sky 层 M10 前以**每块可选层存在位图 + 稀疏格数组**实现（`[设计]`），不预分配全图。
+- `Profile` 增补字段（09 §3.1 保留 + 扩展）：
+
+```rust
+pub struct Profile {
+    pub id: u8, pub mode: Mode,         // Walk | Swim | Sail | Fly | Burrow(新增)
+    pub climb_dm: u16, pub wade_dm: u8, pub swim_max_dm: u8,
+    pub ice: bool, pub fire: bool,
+    pub door: bool,                     // 可穿门/闸门（建筑门）
+    pub dig: bool,                      // 可挖隧道（矮人/蚁/蠕虫）
+    pub clearance: u8,                  // 体型净空（格高的分米/或 0..=255 抽象）
+    pub fly_min_alt: u16,               // 飞行最低高度（米）；Air 层用
+    pub sight: u8, pub hear: u8, pub night_sight: u8,
+}
+```
+
+- 层间切换（上船、进洞、起飞/降落）是显式 `Transfer` 动作，不是寻路边（09 §3.3 保留）；飞行在 Air 层用同一 A*（`climb_dm=600` 限制单步爬升；`altitude` 单独维护，05 §5.4）；挖掘（Burrow）只在 `dig=true` 的 profile 下把「可挖但非可站」格视作代价 30 的可走格，并在提交时产生地形修改事件（走 `WorldMap::edit`）。
+
+### 4.9 路径请求调度与预算（回答 GAP-09）
+
+```rust
+// wb_path/src/queue.rs
+pub struct PathQueue { pub buckets: [Vec<PathReq>; 4], pub in_flight: FxHashMap<PermId, u64> } // 优先级桶：0 紧急 1 工单 2 常规 3 闲逛
+pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Cell, pub layer: Layer, pub profile: u8,
+                     pub kind: ReqKind, pub issued: Tick, pub deadline: Tick, pub retries: u8 }
+// 每 tick 阶段 4 内：在 PATH_TICK_BUDGET_US（建议 1000us，09 §10 的 1.0 ms）内按优先级轮转消费；
+// 每请求单片 SLICE_EXPANSIONS=64；未完成保留在 in_flight，下一 tick 续跑；同一实体在途请求 ≤1。
+// 低优先级（闲逛）可被丢弃或降级为直线；紧急请求可抢占低优先级预算。
+```
+
+| 参数 | 建议值 | 说明 |
+|---|---:|---|
+| `PATH_TICK_BUDGET_US` | 1000 | 09 §10：每 tick 寻路总耗时 P95 ≤1.0 ms |
+| `SLICE_EXPANSIONS` | 64 | 单片扩展数（分帧粒度） |
+| `ASTAR_BUDGET_DEFAULT` / `MAX` | 384 / 2048 | 09 §1.2 |
+| `MAX_PENDING_REQUESTS` | 4096 | 超限拒绝低优先级并计数 |
+| `PER_ENTITY_IN_FLIGHT` | 1 | 防请求风暴 |
+| `RETRY_MIN/MAX` | 5 / 60 tick | 失败退避（前作 5–8 步重试） |
+| `BLACKLIST_TICKS` | 180 | 同目标 3 次失败黑名单（≈18 s） |
+| `FLOW_REGION` | 256×256 | 09 §1.2 |
+| `FLOW_CACHE_MAX` | 8 场 | `[设计]` 每场 320 KB → ≤2.6 MB |
+| `CACHE_ROUTES/WAYPOINTS/COMPS` | 2048 / 524 288 / 1024 | 09 §1.2 保留 |
+
+### 4.10 影响图 / 势场（若适用）
+
+- **定位**：术语表 T71 明确「流场只指寻路；AI 打分写影响图；势场指物理/避让」。影响图**不替代** A*/流场，只服务：① 效用里的 `exposure`（威胁/火/龙/洪水）；② steering 的 `danger[slot]`；③ 领地/威望/气味/狩猎压力等粗格打分；④ 猎食压力、聚落吸引力。
+- **实现**：粗格（建议每 4×4 格一格，或每 chunk 32×32 一格，`[设计]`）`i16` 数组，读旧写新双缓冲扩散+衰减；来源由事件写入（龙低飞、火灾、战斗、巨兽、领地）；Powder Toy 的 `CELL=4` 粗格场（`SimulationConfig.h:10-41`）与 ALIEN 的密度槽（`DensityGrid.cuh`）是先例。查询 O(1)，在阶段 2 与积分块同步更新。
+- **不用于**：逐格寻路代价（会与 `PassGrid` 重复且难失效）。
+
+### 4.11 对 09 章的 SA 修改建议
+
+- **SA-21（09 §1.2）**：常量表补 §4.9 的 `PATH_TICK_BUDGET_US`、`SLICE_EXPANSIONS`、`MAX_PENDING_REQUESTS`、`PER_ENTITY_IN_FLIGHT`、`RETRY_MIN/MAX`、`BLACKLIST_TICKS`、`FLOW_CACHE_MAX`、`BLOCK_PRESENCE`。
+- **SA-22（09 §2）**：保留 CSR+覆盖层；补「每块存在位图」「每格占用」「覆盖层重建阈值」与内存估算表（§4.1）；明确输出排序。
+- **SA-23（09 §3）**：`Profile` 增 `door/dig/clearance/fly_min_alt/Burrow`；补多 Z 层（Cave/Sky 稀疏层）与层切换走 `Transfer`（§4.8）。
+- **SA-24（09 §4）**：三查询保留；补 `Reach::Unknown` 的降级去向与 `can_contact` 每步复核。
+- **SA-25（09 §5）**：A* 增 `poll(budget)` 分帧/取消接口、固定邻居序、堆选型实测决策、失败降级梯（§4.2）。
+- **SA-26（09 §6/§7）**：流场改发布式只读 `Arc`（不跨线程写）；分层补 raycast 快路径与粗路线缓存；portal ≤4 与误差目标保留。
+- **SA-27（09 §8）**：动态障碍三类失效源分离（`Blockers` 不入修订号）；缓存键、`validate_remaining`、LRU 保留（§4.7）。
+- **SA-28（09 §9）**：`KnownGrid` 的 `known_bridges/roads/fires/parts` 与 05 的 `Belief` 同步字段写入 05；知识更新事件携带 `(cell, flag, version)`。
+- **SA-29（09 新增节「路径请求调度与降级」）**：§4.9 + §4.2 降级梯；影响图适用范围（§4.10）。
+- **SA-30（09 §10/§11）**：预算表补 2048² 规模与内存；JPS 结论（不采用、不引用为证据，§4.3）；测试增「分帧结果与整次 A* 一致」「请求预算耗尽不产生非法步」「LOD 降级后路径仍合法」。
+
+---
+
+## 5. 性能工程与基准（对应 13 章）
+
+### 5.1 目标与预算表（在 13 §1.3 上增「内容档」与 AI/寻路指标）
+
+13 §1.3 的四档（小/默认/大/压力）保留；新增一维「**内容档**」：C0 基线（40 物种、约 1,000 条规则，对应草案现状）、C1（150 物种/5,000 规则）、C2 愿景（300+ 物种、10,000+ 规则）。规则求值成本应随「每 tick 实际求值的规则条数」线性增长，而不是随「规则表总条数」；因此基准必须报告 `rules_evaluated_per_tick` 与 `ai_evals_per_tick`。
+
+| 档 | 地图 | 具名个体 | 统计群体/抽象人口 | 物种/规则 | 单步 P95 | 单步 P99 | 1× 帧 | 稳态内存 | 依据 |
+|---|---|---|---:|---|---:|---:|---:|---:|---|
+| 小 | 512² | 500 | 5,000 群体单位 | C0 | ≤2 ms | ≤4 ms | ≥60 FPS | ≤192 MiB | 13 §1.3 |
+| 默认 | 1024² | 2,000 | 20,000（压力档才叫抽象人口） | C1 | ≤4 ms | ≤8 ms | ≥60 FPS | ≤512 MiB | 13 §1.3 + 01 §3 |
+| 大 | 2048² | 8,000 | 80,000 | C2 | ≤8 ms | ≤16 ms | ≥60 FPS | ≤1 GiB | 13 §1.3 |
+| 压力 | 2048² | 20,000 | 200,000 抽象人口（显式标注） | C2 | ≤12 ms（尽力） | ≤24 ms | ≥60 FPS | ≤2 GiB | 13 §1.3；C-19 裁决见 §2.5 |
+
+**新增过程指标**（写进 bench JSON）：`ai_evals_per_tick`、`rules_evaluated_per_tick`、`path_requests_issued / completed / unknown / pending`、`path_ms_p95`、`flow_fields_built`、`entities_by_tier {L0,L1,L2,L3}`、`active_chunks`、`spatial_rebuilds`、`deferred_evals`。**预算分解**（默认档 4 ms）沿用 13 §1.4，但把「路径请求」明确计入阶段 4 的 0.80 ms 内（子预算 ≤0.50 ms 为路径，≤0.30 ms 为效用/规则求值，`[设计]`）。
+
+### 5.2 数据结构布局
+
+- **SoA 与列对齐**：热列连续 `Vec<T>`；每列长度 = 槽位数；访问按槽位顺序即缓存友好（原型 `save.rs` 用 10 万实体 SoA 对比手写二进制 vs bincode）。
+- **位压缩**：`BitSet`（alive/active/dirty/present）；小整数列（`u8/u16/i16`）；Q12 `i16/i32`；枚举 `#[repr(u8)]`；`flags: u16`；坐标 `u16` + 子格 `u8`。参考：Powder Toy 56 B 定长粒子 + 空闲链表 + `pmap` 打包索引（`Particle.h:5-22`、`Simulation.h:38-84`）；DwarfCorp 16³ 体素 5 字节（`VoxelData.cs:12-41`）；Widelands 每节点 40 B 六边形 `Field`（`field.h:55-303`）。
+- **字符串驻留**：模拟内禁止 `String`；名称/物种/事件文本用 `SymbolId(u32)`（内容表下标或哈希）；事件用 `EventId + 参数枚举`，文本只在视图层生成（13 §6.4）。
+- **临时缓冲**：`Scratch { intents: Vec<Vec<Intent>>, cues: Vec<Vec<Cue>>, merge: Vec<(OrderKey, Intent)>, ... }` 随 `World` 持有，容量按人口档预留；debug 用 `Counting` 分配器断言「一步内零堆分配」（13 §6.3 保留，原型可验证）。
+
+### 5.3 并行划分
+
+| 阶段 | 划分 | 读写 | 合并 | 依据 |
+|---|---|---|---|---|
+| 2 环境 | 按 chunk（32×32） | 读旧场/写新场（双缓冲 `swap`）或各写各的脏格 | 按 chunk 索引顺序 | Gaia Maker `heat_transfer.rs:53-102`、`water.rs:74-112`；CA 原型 |
+| 3 感知 | 按分区（`entity_id % PARTS`，默认 16） | 只读世界+空间桶 → 写分区 `Observation/Cue` 缓冲 | 按分区索引升序再全排序 | 12 §2；rim-rs 哈希错峰 |
+| 4 规划 | 同上 | 只读 + 写分区 `Intent` 缓冲（路径请求只入队，不在此改世界） | 按 `OrderKey` 全排序 | 12 §2；02 §4 |
+| 5–8 | 串行 | 唯一写入者 | — | 02 §4 |
+
+**规则**：任何并行闭包不得持有 `&mut World`；`rayon` 的 `par_iter_mut` 只在「按 chunk 的独立列切片」上用（Gaia Maker `swap` 模式）；并行结果必须与串行**逐字节一致**（原型 `ca.rs` 已验证「串行/并行/脏块跳过三者逐字节一致」——待 prototype-results 回填数字）。**反例**：Mindustry 后台寻路线程写、主线程读（`ControlPathfinder.java:126-130`）；DwarfCorp 后台线程创建 GPU 网格（`ChunkManager.cs:178`、`VoxelChunk.cs:105-127`）。
+
+### 5.4 避免分配 / 对象池
+
+- 池化：槽位空闲栈；`SmallVec`；`Arc<FlowField>` 复用；`Vec` 容量预留；`mem::take` 技巧仅用于「取出—并行—放回」（Veloren `par_iter_mut` 用法）。
+- 禁止：step 路径里的 `format!`/`String`/`HashMap` 新建/`Vec` 扩容（超出预留时扩容一次并记事件）；`Box<dyn Trait>` 在热路径（用枚举/函数指针表；Powder Toy `SimTool` 函数指针表 `src/simulation/simtools/`）。
+- 对象池验证：`alloc_per_step.p95 == 0` 作为 CI 回归门槛（13 §12）。
+
+### 5.5 渲染批处理（只给与模拟的接口，细节归 10/13 §7）
+
+保留 13 §7 的预算（draw call、过绘、纹理内存、精灵实例、快照同步 ≤1.5 ms、UI ≤1 ms）；强调三点：① **模拟 LOD 与渲染 LOD 分开**（渲染按缩放三档：≥1.0 全动画、0.25–1.0 单帧简化、<0.25 聚合标记可展开——聚合只影响画面，不改变模拟档位）；② 帧字段单一来源（Ashfolk `frame.ts`/`FrameBuilder`/`frameBuffers` 三处手工同步的反面，`docs/plan.md:67-68`）；③ 工作线程只产 CPU 数据、主线程上传 GPU（CONFLICT_PRESCAN C27）。快照只发脏 ID（三缓冲/差量，02 §4）。
+
+### 5.6 基准与回归
+
+- **微基准（criterion）**：`wb_path/benches/{spatial,astar,flow,regions}.rs`、`wb_sim/benches/{rng,rule_eval,utility,reservation,snapshot}.rs`、`wb_world/benches/{chunk_edit,ca_parallel}.rs`；原型 `prototype/sim-core` 的微基准（RNG/CA/空间/A*/流场/存档）作为首版基线。
+- **整机基准**：保留 13 §8.1 命令与 JSON 报告格式；新增 `--content C0|C1|C2`、`--tier-bench`（打印各 LOD 档实体数与耗时）、`--path-bench`（路径请求/完成/降级统计）、`--species 300 --rules 10000`。
+- **回归门槛**（13 §12 保留 + 增）：相对上一已接受基线，P95 退化 >10% 或 `alloc_per_step.p95` 0→非 0 或 `unknown_rate` 超 5% 或 `rules_evaluated_per_tick` 异常放大 → CI 失败；确属必要的退化须同提交附笔记。
+- **环境记录**：构建哈希、命令、CPU/GPU/RAM/OS/电源模式/软件渲染、线程数、计时开关；每档三次取 P95 中位数并报波动（>10% 标「环境不稳定」）（13 §12）。
+
+### 5.7 Profiling
+
+保留 13 §9：`tracing` + `tracing-chrome`（阶段/分区 span）、`cargo flamegraph`、VS 并发可视化/Superluminal、`dhat-rs`、criterion、egui 性能面板（debug）；Bevy `FrameTimeDiagnosticsPlugin` 仅 debug。新增：`wb_headless --features trace -- bench ... --trace` 输出每阶段 P95；`--profile-paths` 统计 A* 扩展直方图（P50/P95/P99 与 Unknown 率）。
+
+### 5.8 prototype-results 读取与引用协议（实测数字回填位）
+
+`prototype/sim-core` 的模块与本文章节的对应：`rng.rs`（无状态哈希/PCG32/xoshiro 吞吐）→ §1.4；`ca.rs`（32×32 分块 SoA CA 串行/并行/脏块逐字节一致与吞吐）→ §5.3；`spatial.rs`（10 万点 16 格均匀网格哈希 vs 朴素 O(N²)）→ §4.1/§2.4；`path.rs`（256²、20% 障碍：A* 二叉堆+懒删除+时间戳+octile+不穿角；单目标流场 BFS 反向 next）→ §4.2/§4.5；`save.rs`（10 万实体 SoA：手写二进制 vs serde+bincode 往返字节/耗时）→ §5.2/§5.6。**R1 融合时**：读取 `synthesis/blueprint/prototype-results.md`，把每个数字连同「主机、线程数、种子、是否 release、warmup/采样」写入 13 §1.5「Rust 基线」新表，并在本文对应小节把「待回填」替换为 `[实测: prototype-results §x]`。**注意**：原型数字是开发机单次/小样本微基准，不得直接当作 13 §1.3 预算的验收证据；它回答「量级是否可信」，整机验收仍靠 `wb_headless bench`。
+
+### 5.9 对 13 章的 SA 修改建议
+
+- **SA-31（13 §1.3）**：预算表加「内容档 C0/C1/C2」与过程指标（§5.1）；把「抽象乡民」口径按 §2.5 改写（C-19）。
+- **SA-32（13 §1.4）**：阶段预算与 12 的 8 阶段对齐；规划阶段内拆分「路径 ≤0.50 ms / 效用与规则求值 ≤0.30 ms」子预算（`[设计]`，M13 按实测修订）。
+- **SA-33（13 §4/§5）**：活跃块+积分推进扩展为「精算/积分/rtsim 表」三档 + 四档 LOD（§2.5）；分频表并入分频注册表（C-11）；补时间轮与预算状态机（§1.3）。
+- **SA-34（13 §6）**：热点方法补 4 叉堆/桶队列实测选型、发布式只读副本、`SymbolId` 驻留、位压缩、`Scratch`、每格占用/每块存在位图；引用 prototype-results。
+- **SA-35（13 §7）**：渲染预算保留；明确「渲染 LOD ≠ 模拟 LOD」；不重复 10 章细节，只留接口与预算。
+- **SA-36（13 §8）**：基准命令与 JSON 字段扩展（§5.6）；新增 `--content`、`--tier-bench`、`--path-bench`；新增 Rust 基线表（原型数字回填位，§5.8）。
+- **SA-37（13 §11/§12）**：坑清单增补：相机 LOD 破坏确定性（rim-rs）、后台线程写/主线程读 Map（Mindustry）、每候选 A*（rim-rs）、`HashMap` 迭代进裁决、浮点进裁决（C-02）、迭代中增删实体（Thrive 反面）、无界队列/请求风暴、自动存档依赖帧率（Widelands 反面）、`serde(default)` 当迁移（rim-rs 反面）；回归门槛加 `unknown_rate` 与 `rules_evaluated_per_tick`。
+- **SA-38（13 新增 §「实体与内存预算」）**：每类实体热列字节估算（人 ~160–240 B、动物 ~64–96 B、规则 64 B/条、空间索引/缓存上限，§4.1/§4.11），作为 2048² 与 C2 档的内存验收依据。
+
+---
+

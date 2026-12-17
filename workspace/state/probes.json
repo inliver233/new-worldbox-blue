@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:11:00.793Z",
+  "updated_at": "2026-12-17T10:11:29.880Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -173,7 +173,7 @@
       "id": "blueprint",
       "probe": "content_creature_rules_research",
       "agent": "ab0c1998972eae9a8",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",

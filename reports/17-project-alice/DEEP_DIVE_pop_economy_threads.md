@@ -54,7 +54,7 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 
 ### 1.4 relationship 与 fat handle
 
-- 关系在 schema 里也是双端链接：`relationship { name{province_ownership} ... }` 生成 `province_get_nation_from_province_ownership(pid)` 与 `nation_get_province_ownership(nid)` 两个方向访问器，以及 `for(auto po : nation_get_province_ownership(nid))` 的迭代器。关系本身有上限（如 `province_adjacency` 28000），达到上限时新建会静默失败——`province.cpp` 连通区构造里就有对应防御。
+- 关系在 schema 里也是双端链接：`relationship { name{province_ownership} ... }` 生成 `province_get_nation_from_province_ownership(pid)` 与 `nation_get_province_ownership(nid)` 两个方向访问器，以及 `for(auto po : nation_get_province_ownership(nid))` 的迭代器。关系本身有上限（如 `province_adjacency` 28000），由 dcon 预分配；`[推断]` 达到上限时新建可能静默失败（未见显式容量检查）。
 - `docs/accessing_data.md` 介绍 “fat handle”（`dcon::province_fat_id` 等）：把 id 与其地址上下文绑定的“厚句柄”，用于跨系统暂存“我指的是哪个实体”。`docs/accessing_data.md:1-105` 全文只有 105 行，核心就两点：fat handle 在遍历中能省一次查表；pop_id 不稳定，必须用四元组。
 - `docs/datacontainer_serialization_tags.md`（15 行）列出 6 种序列化标签：`save`、`scenario`、`local_save`、`keep_after_state_reload`、`mp_checksum_excluded`、`mp_data`。MP 同步校验（checksum）会排除 `mp_checksum_excluded` 字段，并且**并行 scratch buffer 特意打了 `keep_after_state_reload + mp_checksum_excluded` 标签**（`dcon_generated.txt:4796-4808` 的 `nation_commodity_float_buffer_1/2/3` 等）——这就是“把临时缓冲寄存到 dcon 里以省分配、但又不想进存档和校验和”的做法。
 
@@ -403,7 +403,7 @@ POP 的“政治倾向”在实体与聚合两层都有落点：实体上是 `up
 
 ### 3.1 每日经济管线总览（`src/economy/economy.cpp:2923-5987`，约 3000 行主体）
 
-`economy::daily_update(state, presimulation, presimulation_stage, date_offset)`（声明 `economy.hpp:111`）。函数内部以 48 个 `set_profile_point(...)` 阶段标记切分（供外部 profile 抓点），阶段顺序如下（锚点为 `economy.cpp` 内）：
+`economy::daily_update(state, presimulation, presimulation_stage, date_offset)`（声明 `economy.hpp:111`）。函数内部以 47 个 `set_profile_point(...)` 调用（共 48 条匹配含定义行）做阶段标记切分（供外部 profile 抓点），阶段顺序如下（锚点为 `economy.cpp` 内）：
 
 | # | 阶段标记/动作 | 行 | 并行方式 | 说明 |
 |---|---|---|---|---|
@@ -789,7 +789,7 @@ game thread: single_game_tick()
 1. **给动态调度留口子**：`parallel_for` 的区间可以被切成块，任一完成即可取下一个，避免长任务（如 `update_employment`）成为 straggler；
 2. **避免 lambda 捕获膨胀**：`parallel_invoke` 需要捕获 `state` 与局部量 15 次，`parallel_for` 只有一份 lambda。
 
-代价是可读性差，且调试器/原生栈里都看不到“第几项”的名字；`set_profile_point` 的 48 个点也说明作者是靠 profile 工具而非栈来定位阶段的。另一个后果是**这 15 项必须在语义上彼此独立**：它们不能有先后依赖，否则 `parallel_for` 的乱序完成会让结果不确定。实际检查 15 项（`system_state.cpp:5137-5195`）：`ai::refresh_home_ports`、`research_points`、`land_unit_average`、`ship_scores`、`naval_supply_points`、`recruitable_regiments`、`total_regiment_counts`、`update_employment`、`admin efficiency + rebel org`、`daily_leaders_update`、`party_loyalty`、`flashpoint_tension`、`ticking_war_score`、`dig_in`、`blockade_status`——表面上互不相干，但 `update_employment` 与其它项都读 `labor` 相关量，因此 `update_employment` 写入的字段必须不被同日其它 14 项读取；若新增任务依赖其中任何一项，就需要把它挪到 `parallel_for` 之外。`[实证]`（列表）+ `[推断]`（依赖分析）
+代价是可读性差，且调试器/原生栈里都看不到“第几项”的名字；`set_profile_point` 的 47 个点也说明作者是靠 profile 工具而非栈来定位阶段的。另一个后果是**这 15 项必须在语义上彼此独立**：它们不能有先后依赖，否则 `parallel_for` 的乱序完成会让结果不确定。实际检查 15 项（`system_state.cpp:5137-5195`）：`ai::refresh_home_ports`、`research_points`、`land_unit_average`、`ship_scores`、`naval_supply_points`、`recruitable_regiments`、`total_regiment_counts`、`update_employment`、`admin efficiency + rebel org`、`daily_leaders_update`、`party_loyalty`、`flashpoint_tension`、`ticking_war_score`、`dig_in`、`blockade_status`——表面上互不相干，但 `update_employment` 与其它项都读 `labor` 相关量，因此 `update_employment` 写入的字段必须不被同日其它 14 项读取；若新增任务依赖其中任何一项，就需要把它挪到 `parallel_for` 之外。`[实证]`（列表）+ `[推断]`（依赖分析）
 
 ### 4.12 线程数与负载均衡
 

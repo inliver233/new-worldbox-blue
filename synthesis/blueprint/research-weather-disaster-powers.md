@@ -1102,7 +1102,7 @@ Doom(id: "ragnarok", name: "诸神黄昏", requires: [YearAtLeast(40), FaithCoun
 | 灾难降临于信徒 | 依 `deity.temperament`：暴戾神 `favor+`（敬畏）、仁慈神 `favor−`；`domains` 匹配（风暴神见雷暴）+ | 世界事件驱动，不消耗随机 |
 | 祭祀 `ritual` | 每季在 `shrine` 有 ≥1 信徒在场：`+favor_gain`，信徒 `piety+1` | 每季结算，遍历聚落 |
 | 忽视 | 连续 `no_shrine_seasons` 季无 shrine/无仪式：每季 −`favor_decay_per_season`，并累计 `neglect` 计数 | 归零后开始检查 `neglect_curse` 阈值 |
-| 异端/背教 | 见下 | | |
+| 异端/背教 | 见 5.3 传播规则 | 改信至异端记 `Fact::HeresyEmbraced` |
 
 **主动奇迹/天谴**：季末按 `favor` 达到 `miracle_threshold` 自动发出一次免费 `PowerOp`（`origin = Faith{faith}`，在最近圣地中心，`seed = stream(seed, FAITH, faith_id, season_tick, 0)`），并 `favor −= 该奇迹阈值/2`（避免无限刷）；`favor` 低于 `neglect_curse` 阈值（如 40/70）时，以同样方式发出惩罚 `PowerOp`。**这保证了信仰系统对世界的所有作用都走 4.1 的同一命令通道**——可回放、可预览（面板显示"下季可能天谴"）、可被玩家用神力对抗。
 
@@ -1414,11 +1414,11 @@ damage_scale = clamp(resilience, 0.3, 1.0)
 | 编号 | 优先级 | 现状（锚点） | 建议 |
 |---|---|---|---|
 | WX-23 | P0 | 05 §1.2 `Cue::Weather { kind: WeatherKind }`（`:46`）；`WeatherKind` 在全套草案中**没有定义**；§2.5 环境线索也没写 `Cue::Weather` 的产生规则（`:139-141`） | 在 04/21 定义 `WeatherKind` 13 种枚举（2.2 节）与产生规则：环境阶段对每个被 `WeatherCell` 覆盖的活跃块广播给块内具名个体的感知源；**不**每 tick 每人对全图天气发 Cue（只在"kind 变化"或"个体首次进入覆盖/离开覆盖"时发，避免 Cue 表爆炸）；`manual` 切换立即广播 |
-| WX-24 | P0 | 05 §3.3 抢占表第 3 行"收到 `Cue::Weather(Tsunami/Volcano)`，向高处/远处撤离"（`:187`）——与 §1.2 的 Cue 枚举不符（没有 Tsunami/Volcano 变体；它们不是天气） | 新增 `Cue::Hazard { id: HazardId, kind: HazardKind, cell: Cell, radius: u16, ttl: u16, strength: u8 }`（环境阶段由 `Hazards` 写入）；抢占表改为 `Cue::Hazard(Tsunami | Volcano | Flood | Tornado | Wildfire | Avalanche | Hurricane | Locust)`；感知半径给默认 `DANGER_AWARENESS = 18 格`（Ashfolk `70 m`，`flee-job.ts:10`），由 `species.ron.perception.danger_awareness` 按物种可调；`Pending/Warning` 阶段就发 Cue 以便提前撤离（`ttl` 预告） |
+| WX-24 | P0 | 05 §3.3 抢占表第 3 行"收到 `Cue::Weather(Tsunami/Volcano)`，向高处/远处撤离"（`:187`）——与 §1.2 的 Cue 枚举不符（没有 Tsunami/Volcano 变体；它们不是天气） | 新增 `Cue::Hazard { id: HazardId, kind: HazardKind, cell: Cell, radius: u16, ttl: u16, strength: u8 }`（环境阶段由 `Hazards` 写入）；抢占表改为 `Cue::Hazard(Tsunami, Volcano, Flood, Tornado, Wildfire, Avalanche, Hurricane, Locust)`；感知半径给默认 `DANGER_AWARENESS = 18 格`（Ashfolk `70 m`，`flee-job.ts:10`），由 `species.ron.perception.danger_awareness` 按物种可调；`Pending/Warning` 阶段就发 Cue 以便提前撤离（`ttl` 预告） |
 | WX-25 | P0 | 05 §2.1 视线（`:86` 只乘夜视 `night_sight`）与 §2.2 听觉（`:89-113` 未提天气） | `sight_cells_eff = max(1, round(sight_cells × night_factor × weather.sight_mult))`（雾 0.45、暴风雪 0.4、雷暴 0.65）；雷暴/暴风雪时听觉范围 ×0.7（雨声掩盖）；`night_factor` 只在 `isNight` 时取 `night_sight`。测试：雾中隔 8 格看不见、晴天可见 |
 | WX-26 | P1 | 05 §3.2 意图表"避雨：`Cue::Weather(Rain)` 且 `weatherwise` → 雨停"（`:174`）；`weatherwise` 特质在草案中无定义 | 定义 `weatherwise` 来源：`species.ron.traits`（动物）或 06 个体特质/08 技艺（人类），默认 `false`；新增"避寒潮/热浪：去营地/阴凉（shelter）"与"避洪水：去高处（`elev` 高于水位 8 dm）"两条意图及迟滞阈值；行内写清"进入/退出"条件 |
 | WX-27 | P1 | 05 §5 移动（boids/分层）未提风与地表摩擦；§5.4 层规则 | 空中/Air/Sky 层加风漂移项（`WindSample` 位移，固定点）；地面雪位 2/3 与 `flags.FLOOD` 的速度/通行修正（与 09 通行代价一致，不在 05 重复写代价表，引用 09 的 `TerrainCost`）；`Cue::Hazard` 危险区参与路径代价，绕行或撤离 |
-| WX-28 | P1 | 05 §6 神话生物：状态机、`altitude`、`wound 3/6`（`:310-420`）；投放初始 `hunger=0.45`（§3.2） | 增加"来源"字段：`Event::Myth { id, from, to, cell, altitude, reason, source: Natural | Summoned{power_seq} | Doom }`；`summon_myth` 的 `max_active`/冷却/离去再召唤由 `species.ron` 的 `myth` 段给出（5.4）；与 `Cue::Hazard` 的交互作为状态机边条件（`LowFly` 不进入危险区、海怪遇海啸提前 `Submerge`、陆生巨兽绕开熔岩/洪水格） |
+| WX-28 | P1 | 05 §6 神话生物：状态机、`altitude`、`wound 3/6`（`:310-420`）；投放初始 `hunger=0.45`（§3.2） | 增加"来源"字段：`Event::Myth { id, from, to, cell, altitude, reason, source }`（`source` 取 `Natural`、`Summoned{power_seq}`、`Doom` 之一）；`summon_myth` 的 `max_active`/冷却/离去再召唤由 `species.ron` 的 `myth` 段给出（5.4）；与 `Cue::Hazard` 的交互作为状态机边条件（`LowFly` 不进入危险区、海怪遇海啸提前 `Submerge`、陆生巨兽绕开熔岩/洪水格） |
 | WX-29 | P2 | 05 §2.5 `Trail` "每 tick 随降雨衰减"（`:141`）；§4 关系表；§8.3 三组测试模板 | `Trail` 衰减与 04 的 `precip` 挂钩（雨时衰减 ×2）；§4 关系表加 `Fear → HazardKind` 的对称校验（"A 怕火"对应"火 `threatens` A"由系统生成，不需人类手写）；§8.3 模板补灾害/天气列（触发/阻止/迟到） |
 | WX-30 | P2 | 05 §2.2 听觉"有界成本场、到达步"（`:89-113`）未考虑环境噪声 | 可选：雷暴/瀑布格作为 `SoundKind::Weather` 噪声源，听觉有效半径乘 `(1 − 0.3×storm)`；默认关闭（`weather.ron.audio_masking=false`），免得影响已有因果测试 |
 
