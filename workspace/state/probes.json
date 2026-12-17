@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:08:31.223Z",
+  "updated_at": "2026-12-17T10:09:06.317Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -233,7 +233,7 @@
       "id": "blueprint",
       "probe": "humans_labor_civ_economy_research",
       "agent": "aac64a252d5e1837a",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",

@@ -1370,3 +1370,178 @@ damage_scale = clamp(resilience, 0.3, 1.0)
 | T-PF-05 | 改渲染缓存、清 `fx` 队列 | `world_hash` 不变（派生缓存不进哈希） |
 | T-PF-06 | 读档→再跑 1000 tick vs 不读档连续跑 | `world_hash` 相同；`Hazards`/`Weather` 索引重建正确（`flood` 格数一致） |
 | T-PF-07 | 超过上限（33 个灾害 / 25 个天气体） | `Refused` 原因正确、无静默截断、`Fact::PowerRefused` 有记录 |
+
+---
+
+## 8. 对蓝图 03/04/05 章的修改建议清单（WX-01…，含相邻章联动）
+
+> 优先级：P0 = 不解决就无法通过 `validate()`/回放/预算（阻塞实现）；P1 = 影响语义正确与可测性；P2 = 完善与延伸。每条给"现状（带锚点）→ 建议"。相邻章的联动条目用同一编号序列，便于主进程统一吸收。
+
+### 8.1 对草案 03《世界生成与地形》
+
+| 编号 | 优先级 | 现状（锚点） | 建议 |
+|---|---|---|---|
+| WX-01 | P0 | 03 §2.1 稳态字段：8 个 02 字段 12 B + `flags`/`flow_dir`/`resource`/`rsv` = **16 B**（`:63-67`）；04 §1.2 又"已有 12 B，本文新增恰好 4 B（state/recover/grazed/shadow），总计 16 B 正好触顶"（04 `:37-48`）——两章相加实为 **20 B/格**，预算冲突 | 二选一并写入两章：**A（推荐）** 每格预算上调到 20 B（1024² = 20 MiB、2048² = 80 MiB，仍远小于 13 §1.3 的 512 MiB/1 GiB 稳态内存），`debug_assert!(size_of::<CellFields>() <= 20)` 进 CI；**B** 坚持 16 B：`owner` 改 `u16`（RealmId 上限 65535）、`grazed` 压到 4 bit 并入 `state`、砍 `rsv`——需实测确认。无论 A/B，04 的 `state`/`recover`/`grazed`/`shadow` 必须在 03 §2.1 的字段表登记 |
+| WX-02 | P0 | 03 §2.3 `flags` 位 0–6（`:88-96`）：bit2 `ICE`、bit4 `FIRE` 与 04 `state` 位 0–1 火、位 2–3 冰**双真相**；03 `rsv` "预留，必须为 0"（`:67`）未利用 | 定单一真相：`state` 为权威（bits0–1 火 0 无/1 燃烧/2 焦土；bits2–3 冰 0/1 薄/2 厚；bits4–5 **雪位** 0–3；bits6–7 **ground_mod** 0 普通/1 火山灰/2 玄武岩/3 淤积）；`flags` 的 `ICE`/`FIRE` 改为 `edit` 同步的派生镜像（寻路/渲染 O(1) 读）；`flags` bit7 新定义 `FLOOD`（地表临时洪水，09 拦截）；`rsv` 保持 0 或填入 `RUIN` 位 |
+| WX-03 | P0 | 雨影有两套实现：03 §4.9 用 deficit 单扫描（`shadow` 生成期临时数组、§4.9 后释放，`03:79-80,335-353`）；04 §2.3 要 `shadow: i8` 常驻并做 `sweep_line` 增量及 `flush`（`04:44,76-110`） | 以 04 §2.3 的 `sweep_line` + `Wind` 结构为准（它带 `base_vapor/refill/rain_k/lee_dry/recover` 且可增量）；在 03 §2.1 把 `shadow` 列为稳态字段（计入 WX-01 的预算），03 §4.9 改为调用同一函数；两章参数统一到 `climate.ron` |
+| WX-04 | P0 | 03 §7.1 `EditKind` 只有 `RaiseBy/SetWater/SetBiome/SetFlag/SetFlowDir/SetTree/SetResource/SetOwner`（`:477-478`）；`sea_level_dm` 注释"保留给海平面神力，生成期禁止改动"（`:29`）但无对应 EditKind；无 `SetState/SetGroundMod` | 增补：`SetState(u8)`（雪位/火/冰/地表改性，或拆成语义化 `SetSnow(u8)`/`SetGroundMod(u8)`）、`SetFlag(FLOOD)` 已有 `SetFlag(u8,bool)` 可复用、`SetSeaLevel(i16)`（仅运行期神力/末日，生成期 `debug_assert` 禁止，触发全图 03 §4.7/§4.10 与 04 §3 重算，必须分帧）；`EditLog`/消费者表同步 |
+| WX-05 | P0 | 03 §7.4 `rehydro` 半径默认 24 格（可调 12–64）、单次预算 ≤2 ms、超预算"按编辑格为中心分帧，每帧推进 ≥256 格"（`:539-548`）；但 §7.2 `edit()` 是同步返回 `EditReceipt{hydro}`（`:489-509`），且 `RaiseBy` 一律置 `hydro=true`（`:502`）——地震（半径可达 225 格）/陨石（2R）一次 `edit` 会触发超大 bbox 重算 | 在 `WorldMap::edit` 引入 `pending_hydro: Option<HydroJob>`：当 bbox 展开 24 格后面积超阈值（如 > 4096 格）时只登记任务、按帧推进（每帧 ≥256 格，≤2 ms），`EditReceipt.hydro = true` 但 `hydro_done = false`，后续 tick 补完；读档时 `pending_hydro` 不落盘（重算）或落盘均可，但需 `world_hash` 只覆盖地表格（不含中间态） |
+| WX-06 | P1 | 03 §7.3 派生量重算表（`:515-521`）与消费者表（`:525-531`）只列 `elev/water/biome/flags/tree/resource/owner` 与 `wb_path/wb_sim::realm/wb_world::climate/wb_app`；没有 `weather`/`hazard`/`faith`，也没有"坡度"作为派生量 | 表内新增：`wb_world::weather`（雪位/湿度依赖）、`wb_world::hazard`（火/熔岩/洪水/遗迹占用）、`wb_sim::faith`（圣地/遗迹格）；`elev` 改动重算项加"坡度"（雪崩/熔岩/火/寻路共用，缓存到块级或现算） |
+| WX-07 | P1 | 03 §4.10 规则 70：`volcano` = "全图最高峰 && `elev ≥ 1000`"（`:372`），§4.14 说 Atoll 允许没有火山（`:390`） | 神力 `volcano` 可在任意旱地生成、末日/自然可在山地生成：规则 70 改为"创世初判 + 运行期可被 `SetBiome(Volcano)` 追加"；Atoll 仍允许无火山（检查条件改为"最高陆格 elev ≥ 1000 才标"）；并写明新火山不重排其他生境优先级 |
+| WX-08 | P1 | 03 §4.8 `temperature()` 是生成期函数（`:323-330`），04 §2.1 `temp_at` 再叠 `season_offset + heat` | 在 03 加注：`Chunk.temp` 只在创世与 `edit` 时写；运行期天气/火山灰不改 `temp` 字段，通过 04 的 `temp_at` 叠加 `air_temp_c`；避免有代码误以为 `temp` 是"当前气温"而每 tick 写（破预算） |
+| WX-09 | P1 | 03 §6 `Chunk` 已有 `revision/dirty/active/last_tick`（`:456-463`），但没有块级天气索引 | **不要**在 `Chunk` 再加天气字段（预算）；在 `wb_world::weather` 维护 `cover_index: BTreeMap<u32 /*chunk_idx*/, SmallVec<[WeatherId; 4]>>`，`WeatherCell` 生成/移动/消亡时增量更新（8 tick 一次），随存档段 20 重建（读档时由 cells 重建，不必存） |
+
+### 8.2 对草案 04《气候与生态》
+
+| 编号 | 优先级 | 现状（锚点） | 建议 |
+|---|---|---|---|
+| WX-10 | P0 | 04 §1.1：年 400 tick、季 100 tick（`:27-33`）；00 §2：`DAY_TICKS=240`、`YEAR_TICKS=400` "不要求整除" | 在 04 §1.1 表加两行：**日相** `(tick % 240)` 只驱动 05 夜视/10 光照；**天气切换** 只用 tick（`duration_ticks`），不以"天"为单位；明确天气/日相与季节解耦，禁止写 `tick / 240` 去推季节 |
+| WX-11 | P0 | 04 §2.4：`Wind.dir` 只取四正方向；"每 **64×64** 块有一个……±30° 缓慢摆动"（`:120`）而 `CHUNK=32`（03 §6） | 保留四正方向 `Wind.dir` 只给雨影扫描（O(W) 一行/列）；新增 `WeatherState.wind_dir_deg`/`wind_mps` 与 `wind_sample(cell, tick) -> (angle, speed)` 给火/余烬/烟雾/天气体/飞行/Air 层；把"64×64 块"改为"32×32 块（CHUNK）"或"2×2 块"，并写清偏移幅度与周期（`tick >> 7`） |
+| WX-12 | P0 | 04 §2.1 `temp_at = (base_temp + season_offset + heat).clamp(-60,60)`（`:60-62`）；`heat(c)` 稀疏表 `HeatSources` "熔岩、火、神力的局部增量"（`:65`）没有写入方列表；`Wind` 结构无风速 | `temp_at` 增加 `+ air_temp_c`（全局 `i16`，来自天气 + 火山灰）；定义 `HeatSources` 的写入方：熔岩（`+LAVA_HEAT`）、火（04 §4.3 `heat += 4`）、闪电落点、神力 `heatwave`、陨石核心；给出衰减率（按指数/每 tick 定点）；`Wind` 增加 `speed_mps`/`angle_deg` 或引 `WeatherState` 的采样 |
+| WX-13 | P0 | 04 §4.1 燃料公式 `fuel = biome.fuel × veg/255 × (1 − moist×0.7/255)`（`:178`）；§4.3 `p = 0.08 × (f/255)^1.5 × wind_f × (1 − moist/255) × (1 − grazed/512)`（`:220-221`）——无坡度、无雪、无干旱、无风向量、无余烬 | 按 3.2 节增量改：`slope_f`（`slope_k` 默认 0.6，钳 [0.4,3.0]）、`snow_block`（雪位 ≥1 阻断）、`fire_mult(kind)`（天气乘子）、`wind_f` 由风向量相对方向给出、余烬抛射（`0.0005×intensity×wind_mps`）；幂 1.5 用 256 项预查表；参数写进 `climate.ron` 的 `fire` 段（新增 `slope_k, snow_block, ember_rate, ember_ignite`）；默认值须使原验收（04 §11.4 火烧针叶林）仍通过 |
+| WX-14 | P0 | 04 §4.2 点火来源表（`:195-201`）只有"神力点火/闪电(神力/雷暴事件)/熔岩/恶龙/人类意外"——"雷暴事件"没有系统定义；缺自然闪电、陨石碎屑、火山弹、龙卷风（吹灭非点火）、干旱自燃 | 表中新增/补齐：**自然雷暴闪电**（21 章 §2.3 `lightning_per_min` 倒计时、从活动 `WeatherCell(Thunderstorm)` 中心采样、落点须旱地且高程/冠层燃料条件，参考 Ashfolk `isStrikeSite`/`naturalStrikeSite`，`lightning.ts:61-87`）；**陨石碎屑**（3.7）；**火山弹**（3.4）；**干旱自燃**（默认 0，可由 `fire_mult` 开启）；龙卷风 `blowOut`（每 tick 吹灭） |
+| WX-15 | P1 | 04 §4.5 留种/恢复只服务火（`recover` = 季度数，6 格风媒）；`recover` 在其他章未定义 | 新增 `disturb(cell, cause)` 统一入口；`cause ∈ {Fire, Flood, Lava, Crater, Landslide, Snow, Blight, Harvest}`；`ground_mod` 语义见 6.1；`years_to_mature/seed_bank` 仍按 `biome.ron`（可按 cause 加乘子表）；`Lava/Crater` 的 `recover=0` 且无种子库（走 6 格风媒），`Flood` 的恢复更快（`moist` 已 +40、`years×0.5`） |
+| WX-16 | P1 | 04 §2.5 活跃块三档（活跃每 tick 火/热、每 10 tick 植被/水；半活跃 40 tick；休眠只季节）与 13 §4.1 活跃条件（`:137-160`）需对齐 | 两边同步：活跃新增"被 `WeatherCell` 覆盖且强度 > 64"与"含 Pending/Warning 灾害"；半活跃新增"被低强度天气覆盖"；休眠块不做天气（见 7.1）；13 §4.2 的积分点补 `moist` 蒸发与雪融的闭式（仅在无天气覆盖时） |
+| WX-17 | P1 | 04 §3.1 水深按季节系数换算（春 1.2/夏 0.8/秋 1.0/冬 0.6，`:143-146`）；§3.2 流量等级（`:155`） | 洪水不改 `Chunk.water`（基准）；新增 `Hazards.flood` 稀疏表与 `flags.FLOOD`；定义河溢流阈值（`rain_acc ≥ 2400` 且相邻河 `flow ≥ 3`）与干旱时当季 `flow ×0.85`（`drought.ron` 可调）；洪水/海啸的退水与 `moist+40` 回写走 04 的 `moist` 语义 |
+| WX-18 | P1 | 04 §6.1 `DeathCause` 只有 `Predated/Harvested/Starved/Aged/Environment/Culled/Accident`（`:298`）；`Ledger` 与 §11.2 CSV 列已固定 | 保持 `Ledger` 等式和 CSV 列**不变**（减少迁移/测试破坏），在 `Event::Died`/`Fact` 增 `disaster: Option<DisasterKind>` 与 `hazard_id`；若未来要单独统计"灾害死亡"，加派生列（`disaster` 计数）而非改等式；`kill()` 签名加 `by_hazard: Option<HazardId>`（默认 None） |
+| WX-19 | P1 | 04 §10.1 `climate.ron` 已有 `Wind/Season/Ice/Fire/Veg`；§10.4 `validate()` 规则（`:529-534`） | 新增 `weather.ron`/`hazards.ron`/`powers.ron`/`faiths.ron`/`deities.ron`/`blessings.ron`/`relics.ron`/`dooms.ron`/`plagues.ron`/`ruins.ron`（或并入 `climate.ron` 的 `weather/hazard` 段）；`validate()` 增：季节权重非负且总和 > 0、`temp_c ∈ [-30,30]`、`snow/moist_per_40t` 范围、`ground_mod` 引用合法、`crop_mult ∈ [0,2]` |
+| WX-20 | P2 | 04 §5.1 再生 `veg += biome.regen × tf × mf × gf`（`:259`）无云量/雪；§9 物种无温度/寒冷需求 | 在 `mf` 旁乘 `sun = 1 − cloud/512`（晴=1、阴≈0.54）；雪位≥2 时 `veg` 增长 0；`species.ron` 可选 `cold_tolerance` 供 05 的寒潮避让（不强制）；火山灰 `ground_mod=1` 进 `gf`（×1.5） |
+| WX-21 | P2 | 04 §11.4 场景表（`:563-572`）只有"火烧针叶林/拆山雨影/冬季枯水/过度捕猎/火烧后投狼" | 新增：`T-HZ-01` 风+坡火、`T-HZ-04/09/11/13` 火山/海啸/龙卷风/陨石、`T-HZ-14/16` 瘟疫/蝗灾、`T-HZ-17` 雪崩、`T-WX-06` 闭式积分、`T-HZ-19` 不变量；全部进 `eco-run`/`hazard-run` CLI 长跑 |
+| WX-22 | P2 | 04 §2.6 季节说"季节是查表"（`:132-134`）；`season_offset` 分段表 0/+7/−3/−12 °C（`:59`） | 加注：季节同时喂给 `weather.ron` 的 `season_odds`；外部天气体的 `intensity` 不受季节直接缩放；雪只在 `temp ≤ 0` 累积 |
+
+### 8.3 对草案 05《生物与神话生物 AI》
+
+| 编号 | 优先级 | 现状（锚点） | 建议 |
+|---|---|---|---|
+| WX-23 | P0 | 05 §1.2 `Cue::Weather { kind: WeatherKind }`（`:46`）；`WeatherKind` 在全套草案中**没有定义**；§2.5 环境线索也没写 `Cue::Weather` 的产生规则（`:139-141`） | 在 04/21 定义 `WeatherKind` 13 种枚举（2.2 节）与产生规则：环境阶段对每个被 `WeatherCell` 覆盖的活跃块广播给块内具名个体的感知源；**不**每 tick 每人对全图天气发 Cue（只在"kind 变化"或"个体首次进入覆盖/离开覆盖"时发，避免 Cue 表爆炸）；`manual` 切换立即广播 |
+| WX-24 | P0 | 05 §3.3 抢占表第 3 行"收到 `Cue::Weather(Tsunami/Volcano)`，向高处/远处撤离"（`:187`）——与 §1.2 的 Cue 枚举不符（没有 Tsunami/Volcano 变体；它们不是天气） | 新增 `Cue::Hazard { id: HazardId, kind: HazardKind, cell: Cell, radius: u16, ttl: u16, strength: u8 }`（环境阶段由 `Hazards` 写入）；抢占表改为 `Cue::Hazard(Tsunami | Volcano | Flood | Tornado | Wildfire | Avalanche | Hurricane | Locust)`；感知半径给默认 `DANGER_AWARENESS = 18 格`（Ashfolk `70 m`，`flee-job.ts:10`），由 `species.ron.perception.danger_awareness` 按物种可调；`Pending/Warning` 阶段就发 Cue 以便提前撤离（`ttl` 预告） |
+| WX-25 | P0 | 05 §2.1 视线（`:86` 只乘夜视 `night_sight`）与 §2.2 听觉（`:89-113` 未提天气） | `sight_cells_eff = max(1, round(sight_cells × night_factor × weather.sight_mult))`（雾 0.45、暴风雪 0.4、雷暴 0.65）；雷暴/暴风雪时听觉范围 ×0.7（雨声掩盖）；`night_factor` 只在 `isNight` 时取 `night_sight`。测试：雾中隔 8 格看不见、晴天可见 |
+| WX-26 | P1 | 05 §3.2 意图表"避雨：`Cue::Weather(Rain)` 且 `weatherwise` → 雨停"（`:174`）；`weatherwise` 特质在草案中无定义 | 定义 `weatherwise` 来源：`species.ron.traits`（动物）或 06 个体特质/08 技艺（人类），默认 `false`；新增"避寒潮/热浪：去营地/阴凉（shelter）"与"避洪水：去高处（`elev` 高于水位 8 dm）"两条意图及迟滞阈值；行内写清"进入/退出"条件 |
+| WX-27 | P1 | 05 §5 移动（boids/分层）未提风与地表摩擦；§5.4 层规则 | 空中/Air/Sky 层加风漂移项（`WindSample` 位移，固定点）；地面雪位 2/3 与 `flags.FLOOD` 的速度/通行修正（与 09 通行代价一致，不在 05 重复写代价表，引用 09 的 `TerrainCost`）；`Cue::Hazard` 危险区参与路径代价，绕行或撤离 |
+| WX-28 | P1 | 05 §6 神话生物：状态机、`altitude`、`wound 3/6`（`:310-420`）；投放初始 `hunger=0.45`（§3.2） | 增加"来源"字段：`Event::Myth { id, from, to, cell, altitude, reason, source: Natural | Summoned{power_seq} | Doom }`；`summon_myth` 的 `max_active`/冷却/离去再召唤由 `species.ron` 的 `myth` 段给出（5.4）；与 `Cue::Hazard` 的交互作为状态机边条件（`LowFly` 不进入危险区、海怪遇海啸提前 `Submerge`、陆生巨兽绕开熔岩/洪水格） |
+| WX-29 | P2 | 05 §2.5 `Trail` "每 tick 随降雨衰减"（`:141`）；§4 关系表；§8.3 三组测试模板 | `Trail` 衰减与 04 的 `precip` 挂钩（雨时衰减 ×2）；§4 关系表加 `Fear → HazardKind` 的对称校验（"A 怕火"对应"火 `threatens` A"由系统生成，不需人类手写）；§8.3 模板补灾害/天气列（触发/阻止/迟到） |
+| WX-30 | P2 | 05 §2.2 听觉"有界成本场、到达步"（`:89-113`）未考虑环境噪声 | 可选：雷暴/瀑布格作为 `SoundKind::Weather` 噪声源，听觉有效半径乘 `(1 − 0.3×storm)`；默认关闭（`weather.ron.audio_masking=false`），免得影响已有因果测试 |
+
+### 8.4 相邻章联动（同编号序列）
+
+| 编号 | 优先级 | 目标章/节 | 建议 |
+|---|---|---|---|
+| WX-31 | P0 | 01 §2.6 / §2.4 H7 | §2.6 神力清单（现 13 项 + 撤销）扩展为：现有 13 项 + `meteor, meteor_shower, tornado, tornado_swarm, hurricane, plague, locust, avalanche, snow, fog, heatwave, coldwave, sandstorm, bless, curse, consecrate, summon_myth, doom_start` 等；**每项仍须** 命中预览、合法范围、实际影响数量、失败原因；H7 避险清单加干旱/饥荒/瘟疫/雪崩/龙卷风；E4 已有"避雨/避灾" |
+| WX-32 | P0 | 11 §4.4 神力图标（`:314-331`）与 U1 | 新增神力必须有独立、24px 可辨的图标（如 `icon_power_meteor`、`icon_power_tornado`、`icon_power_plague`、`icon_power_locust`、`icon_power_bless`、`icon_power_curse`、`icon_power_summon`、`icon_power_doom`），且清单由 `powers.ron` 注册表生成（14 §2/§3 要求），禁止手写漏项 |
+| WX-33 | P0 | 12 §2、§5、§6、§7、§10 | ① §2 `SystemId` 增 12–16（`WEATHER/HAZARD/POWER/FAITH/DOOM`）；② §5 `CommandKind::Power(PowerOp)` 给出 `PowerOp/PowerTarget/Aim/Receipt/RefuseReason` 结构与去重时序；③ §6 存档增段 20/21/22（或复用预留段+`minor` 版本迁移）；④ §7 迁移须处理"旧档无天气/灾害/信仰段 → 默认空表"；⑤ §10 回放增 `replay_weather_threads`/`replay_hazard_threads`/`replay_undo_meteor`/`replay_doom`；`world_hash` 覆盖 7.3 列表 |
+| WX-34 | P0 | 13 §4.1、§4.2、§5、§2 | ① §4.1 活跃条件加"活跃/预警灾害格、被天气体覆盖（强度>64）、最近 8 tick 被神力编辑"；② §4.2 积分点补 `moist` 蒸发/雪融闭式（仅无天气覆盖的休眠块）；③ §5 分频表加行：天气体平流 8、全球天气态 8、格级天气 10/40、龙卷风 8、雪崩 2、瘟疫 100、信仰 100、末日 40；④ §2 把 environment 0.30 ms 重新分配（天气 0.13 + 火/水/气候/灾害 0.17）并在预算表标注 |
+| WX-35 | P1 | 14 §2、§4 | ① 三组测试由注册表生成的门禁扩展到 `powers.ron`/`hazards.ron`（每个 `PowerId`/`HazardKind` 缺三组直接 `cargo test` 失败，`:261-271` 已有此精神）；② 长跑/压力场景加 `hazard-run`（灾害 10 次/年）；③ 不变量加 `moist∈[0,255]`、`snow∈[0,3]`、`flood`/`lava` 格无越界、`world_hash` 含 Hazard 后 threads 1 vs 8 一致 |
+| WX-36 | P1 | 08 §3、§4、§5 | ① §4 个人 `faith: Option<FaithId>` 需用 `faiths.ron` 校验；聚落派生 `derived.faith_share`；② 接入 `Favor` 与 `Modifier` 查询点（学习/出生/产量/防御）；③ §3 粮食：作物表接收 `crop_mult`（灾害）；`abundance/fund` 作为"救济送达"退出 `Famine`；④ 贸易 `Transfer` 回执处调用 `plague_on_delivery`（08 `:198` 的前作证据：商队传病）；⑤ §5/§6 战争评分加 `Famine≥4 季`、`refuse_aid`、难民 `unrest`、`HeresyEmbraced` 证据项 |
+| WX-37 | P1 | 10 §1 L7、§5.2 | 快照增加 `weather_snapshot`（只读：`kind/cloud/fog/storm/wind_dir/wind_mps/air_temp_c` 与 ≤24 个 `WeatherCell` 的投影）；云量调光 `sun_mult = 1 − cloud×k`；闪电闪光用 `hash(cell, floor(display_time×8))`，**不得**耗模拟随机（10 §5.3 已规定火光闪烁同法）；雪覆盖材质由 `state` 雪位驱动；粒子层仍 L7 GPU 绝对时间直算 |
+| WX-38 | P2 | 09 通行/寻路 | `flags.FLOOD` 使 Ground 层不可通行（洪水深度可在格级/块级近似），`flags.RUIN` 占格不可建；熔岩格（`lava` 稀疏表）代价 ∞ 且 `Air` 层可过；`Cue::Hazard` 危险区加入路径代价（撤离时走向高处/逆风）；雪位 2/3 增加地面代价（与 WX-27 同表） |
+| WX-39 | P2 | 15 经验教训清单 | 新增条目：① 自然事件不得以镜头为锚（Ashfolk `viewFocus`）；② 神力/延迟不得用墙钟秒（Ashfolk `#advanceClocks`）；③ 神力必须有显式强度与显式时长（WorldBox 无强度+按帧）；④ 自动事件必须有冷却/互斥（Neighborly 高频离婚）；⑤ 可逆效果用独立表删除而非反向 apply（Neighborly 残留） |
+| WX-40 | P2 | 16 M10 | 建议 M10 拆为 M10a（天气 + 基础灾害：火增量/地震/洪水/火山/闪电）、M10b（神力注册表 + 预览 + 撤销 + 上限）、M10c（信仰/神话/末日）；并写清 M10b 依赖 M10a、M10c 依赖 M10b 与 08 的 `faith` 字段 |
+| WX-41 | P2 | 17 参考资料 | 补：The Powder Toy（`FIRE.cpp:304-317`、`SimulationConfig.h:10-41`）、Sandspiel（`lib.rs:352-439`、`species.rs:591-930`）、Ashfolk（`powers/*`、`nature/{weather,fire,surface,succession}.ts`）、Stella Dei（`planet.zig:702-1184`）、Songs of FOSS 气候、WorldEngine 温度/降水、worldbox-mcp `game-api-notes`、Gaia Maker `tile_event.rs/plague.rs/geological_event.rs` |
+| WX-42 | P2 | 00 §2 常量表 | 注明：1 格 = 4 m 与 Ashfolk 10 m 的换算；`DAY_TICKS=240`/`YEAR_TICKS=400` 不整除时，天气/日相/季节三者各自按 tick 计算；`SystemId` 预留 12–16 |
+
+---
+
+## 9. 开放问题（Q1–Q14）
+
+| 编号 | 问题 | 备选与倾向 |
+|---|---|---|
+| Q1 | 天气/灾害状态是否进入 `world_hash` 与回放日志？ | 倾向：进入（否则 D1/D2 失效）；代价是旧档/旧回放不兼容，需版本号与迁移。若坚持"旧回放兼容"，可在 `world_hash` 版本里加 `schema_rev` 并保留旧算法分支（不推荐，草案 15 L13） |
+| Q2 | 陨石堵河/海啸改岸是否永久改变 `water` 基准/`flow_dir`？ | 倾向：一律走 `EditKind::RaiseBy/SetWater/SetFlowDir` + `rehydro` 局部重算（03 §7.4）；**不**允许灾害直接改 `Chunk.water` 基准；海平面只由 `SetSeaLevel` 改（需全图重算，首版延后） |
+| Q3 | 每格预算 16 B 还是 20 B（WX-01 的 A/B）？ | 倾向 A（20 B）：内存 1024²=20 MiB、2048²=80 MiB，对 13 的 512 MiB/1 GiB 预算可接受；B（16 B）需要 `owner` u16 与 `grazed` 4-bit 压缩，省 4 MiB 但增加语义约束。应让主进程按 13 §1.3 的"压力档 2048²/20 万具名 + 20 万抽象"实测后拍板 |
+| Q4 | 信仰逐人还是逐聚落？ | 倾向：逐人仅具名个体（2000 级），抽象乡民按聚落 `faith_share`；20 万乡民逐人改信会破坏 4 ms 预算。需要 08 的 `Derived` 加 `faith_share` 与 06 的迁居事务同步 |
+| Q5 | 延迟类神力（陨石落体、火山预警）在暂停/高倍速下的语义？ | 倾向：全部按 tick（不做 Ashfolk 的 wall-clock fall）；暂停即冻结、100× 下按模拟步。若希望"暂停时也能看见陨石下落动画"，只让视图层做表现补间，不改模拟 |
+| Q6 | 是否引入"神力资源/信仰成本"？ | 倾向：默认无成本（WorldBox 风格），`charges/faith_cost` 作为可选世界规则；若做成"信仰经济"，需与 08 的忠诚/国库耦合，单独评审 |
+| Q7 | 末日事件的撤销与海平面？ | 倾向：末日不可撤销（`Refused`），海平面首版不做（用 tsunami/flood 组合近似）；若做 `SetSeaLevel`，需定义"全图重算在多少帧内完成"与存档一致性（重算中的世界不能存档？） |
+| Q8 | 天气/灾害如何喂给 LLM 叙事层（04 册）？ | 倾向：只喂 `Fact`（含 `EventId`、`HazardId`、`tick`、`affected`、`deaths`）与 `Chronicle` 文本模板；LLM 不得写回世界（沿用 04 册的确定性规则裁决边界） |
+| Q9 | 多人大图下天气/灾害如何同步？ | 倾向：客户端只发 `PowerOp` 命令（带 seq），天气/灾害是确定性的派生物，不需每 tick 同步（同 Mindustry/Widelands 的回放/帧同步思路）；`set_weather` 是命令，走同一路径；UI 预览用本地快照可能 stale，以回执为准 |
+| Q10 | 瘟疫是否要个体级传播？ | 倾向：默认聚落级（SIR + 目标人口）；个体级仅具名个体做"患病"状态用于表现与 `Cue`。若做个体级，必须用空间桶 + 分频（每 100 tick 轮询），并评估 20 万乡民的预算 |
+| Q11 | 火山灰/全球变冷是否写入 03 的 `temp` 字段？ | 倾向：不写字段；在 04 的 `temp_at` 叠加 `air_temp_c`（全局）；`aerosol` 衰减进 `WeatherState`，随存档；避免全图写 `temp` 破坏休眠块积分 |
+| Q12 | 雪崩/滑坡是否真的改地形（成本/存档）？ | 首版可"只做伤害+植被清除+少量沉积"（一次 edit ≤ 864 格）；若改地形导致 `rehydro`（WX-05）超预算，可退化为 `RaiseBy` 小幅度（±3 dm）而不触发 `rehydro`（只在 `water` 变化时触发） |
+| Q13 | 天气的 `pressure_field` 是否值得实现？ | 倾向：首版关闭；等"锋面/雨带演出"确实需要再做，打开后必须单独基准与 `data_hash` 隔离；目前的 blob 模型已覆盖 13 种天气 |
+| Q14 | `powers.ron` 与 08 的 `world-rules` 的可调参数如何分工？ | 倾向：`powers.ron` 是内容（参数范围/默认/冷却/图标），`world-rules.ron` 是玩家可调的全局倍率（如 `burnDuration/lightningFrequency`，Ashfolk `world-rules.ts:5-55` 的做法）；两者都进 `data_hash`，改后只影响新世界或显式"应用"（02 §7） |
+
+---
+
+## 10. 附录：证据锚点索引
+
+> 下列锚点均已在本次调研中打开核对（草案行号以 `从零开始的全新worldbox文档大全（也是最初的草案）\` 为根；仓库行号以 `repos\` 为根；报告行号以 `reports\` 为根）。验证方式：`Read` 整段或 `rg -n`。
+
+| # | 锚点 | 内容 |
+|---:|---|---|
+| 1 | `03-世界生成与地形.md:477-509` | `EditKind`、`TerrainEdit`、`edit()` 提交流程与 `revision`/`EditLog` |
+| 2 | `03-世界生成与地形.md:515-533` | 派生量重算表、`EditLog` 消费者表 |
+| 3 | `03-世界生成与地形.md:539-550` | `rehydro` 局部水系重算（半径 24、预算 2 ms、分帧 256 格） |
+| 4 | `03-世界生成与地形.md:335-353` | 雨影生成期扫描（deficit + 三行平滑） |
+| 5 | `03-世界生成与地形.md:372`、`:390` | 火山生境规则（最高峰 && elev≥1000）、Atoll 可无火山 |
+| 6 | `03-世界生成与地形.md:88-96` | `flags` 位定义（ICE/FIRE/BRIDGE/ROAD/LAKE_OUTLET 等） |
+| 7 | `04-气候与生态.md:37-48` | 每格 4 B 的新增字段（state/recover/grazed/shadow）与 16 B 声明 |
+| 8 | `04-气候与生态.md:58-65` | `season_offset`、`temp_at` 与 `HeatSources` |
+| 9 | `04-气候与生态.md:76-110` | `Wind`、`sweep_line` 与 `CONVERGE_RUNS=8` |
+| 10 | `04-气候与生态.md:180-191`、`:195-201`、`:208-228` | 燃料表、点火来源表、`spread_tick` 公式与代码 |
+| 11 | `04-气候与生态.md:237-253` | 熄灭、留种恢复（`seed_bank`、`recover`、6 格风媒） |
+| 12 | `04-气候与生态.md:486-501` | `climate.ron`（Wind/Season/Ice/Fire/Veg 参数） |
+| 13 | `05-生物与神话生物AI.md:44-55`、`:139-141` | `Cue`/`Observation`/`Message` 结构；环境线索 `Trail` |
+| 14 | `05-生物与神话生物AI.md:166-190` | 意图迟滞表（避雨/归巢）、硬约束抢占表 |
+| 15 | `05-生物与神话生物AI.md:310-420` | 神话生物状态机（dragon/kraken/cyclops/vulture/jiao/roc） |
+| 16 | `08-文明经济与政权.md:113-115`、`:168-198` | 饥荒状态机；文化/信仰/技艺四路径；贸易是疫病通道 |
+| 17 | `10-渲染与像素美术.md:270-347` | 2D 光照、四时段色表、点光、季节色调（L7 粒子见 §1） |
+| 18 | `11-UI与图标设计规范.md:314-331`、`:515` | 14 项神力图标；只撤销玩家命令 |
+| 19 | `12-确定性存档与重放.md:87-106`、`:215-238`、`:383-418` | `SystemId` 1–11、`CommandKind::Power(PowerOp)`、撤销 History |
+| 20 | `13-性能工程与基准.md:137-201` | 活跃块条件、`SimMode/INTEGRATE_EVERY=8`、分频表、阶段预算 |
+| 21 | `01-需求与约束.md:40-41`、`:66-68` | H7 避险；§2.6 神力与干预清单 |
+| 22 | `repos/01-ashfolk/src/simulation/nature/weather.ts:7-9,45-67,147-222` | 天气缓动/季节权重/雷暴倒计时（`ease 0.12`、`storm>0.5`） |
+| 23 | `repos/01-ashfolk/src/content/weather.ts:31-122` | 9 种天气参数表（cloud/precip/temp/odds/windFactor） |
+| 24 | `repos/01-ashfolk/src/simulation/nature/environment.ts:28-33` | `droughtLevel` 公式 |
+| 25 | `repos/01-ashfolk/src/simulation/nature/fire.ts:9-35,177-401` | 火常数（`HEAT_RETENTION 0.99` 等）、`#refreshWind`/`#nextIntensity`/`#spreadHeat`/`#heatCell` |
+| 26 | `repos/01-ashfolk/src/simulation/nature/surface.ts:8-13,178-194,277` | `ROWS_PER_TICK=32`、`ICE_TEMPERATURE=-2`、`SNOW_CAPACITY`、`#isSettled` |
+| 27 | `repos/01-ashfolk/src/simulation/nature/succession.ts:21,31,72-173` | `VISITS_PER_CELL_PER_DAY=2`、`LONGEST_RECOVERY_DAYS=72`、`climaxOf`、访问预算 |
+| 28 | `repos/01-ashfolk/src/simulation/simulation.ts:622-648,820-874` | `step()` 顺序、`#updateWeather`、`#strikeNaturalLightning`（镜头焦点）与 `#updateNature` 顺序 |
+| 29 | `repos/01-ashfolk/src/simulation/powers/lightning.ts:9-26,35-59,61-114` | 雷击常量、`isRainedOn`、`teachFire`、`naturalStrikeSite`、`strikeLightning` |
+| 30 | `repos/01-ashfolk/src/simulation/powers/earthquakes.ts:7-15,36-72` | 地震常量与 `shakeLand` |
+| 31 | `repos/01-ashfolk/src/simulation/powers/tornadoes.ts:11-28,45-75,99-122,167-185,187-231` | 龙卷风常量、`chartPath`、`rage`、`whirl`、`TornadoSystem` |
+| 32 | `repos/01-ashfolk/src/simulation/powers/tornado-path.ts:4-20` | `TORNADO_STEP_SECONDS=0.5`、`tornadoPositionAt` 整数 lerp |
+| 33 | `repos/01-ashfolk/src/simulation/powers/volcanoes.ts:9-45,114-167,169-195,227-256,258-274,326-354,377-388,470-482` | 火山常量、`swell`、`beginEruption`、`fallAsh`、`nextLavaCell`、`erupt`、`cover`、`cool`、`createVolcano` |
+| 34 | `repos/01-ashfolk/src/simulation/powers/explosions.ts:8-35,172-230` | 爆炸/陨石常量与 `explode`（reachScale、craterDepth、碎屑、伤害） |
+| 35 | `repos/01-ashfolk/src/simulation/powers/element-powers.ts:13-27,82-102,150-186` | `rainPower`/`snowPower`/`meteorPower`/`earthquakePower` 等参数与公式 |
+| 36 | `repos/01-ashfolk/src/simulation/powers/great-elements.ts:8-13,20-60,62-133` | 雷暴/流星雨/龙卷风群/核弹/黑洞神力（`castCluster`） |
+| 37 | `repos/01-ashfolk/src/simulation/powers/life-powers.ts:16-24,85-179` | `abundance`/`inspiration`/`healing` 的数值与信仰加成 |
+| 38 | `repos/01-ashfolk/src/simulation/powers/power-handler.ts:9-41`、`power-registry.ts:36-77` | 神力统一签名、`PowerServices`、`PowerOutcome`、注册表 |
+| 39 | `repos/01-ashfolk/src/content/powers.ts:27-587` | 29 个神力的 zod 参数定义（默认/范围/单位） |
+| 40 | `repos/01-ashfolk/src/content/world-rules.ts:5-55` | 玩家可调世界规则（fire/life/nature/storms/water） |
+| 41 | `repos/01-ashfolk/src/simulation/world/terrain-editing.ts:74-134,275-332` | `brushFalloff`、`coneProfile`、`swellCone`、`carveCrater`、`shakeTerrain` |
+| 42 | `repos/01-ashfolk/src/simulation/world/monument-damage.ts:3-80` | `Catastrophe` 与 `RUINATIONS` 概率表 |
+| 43 | `repos/01-ashfolk/src/simulation/agents/hazards.ts:26-48`、`society/decisions.ts:27-28,135-155` | `HazardMap`/`DangerZone`、`DANGER_CHECK_SECONDS=0.5`、`FIRE_ESCAPE_RADIUS=40` |
+| 44 | `repos/02-gaia-maker/src/planet/tile_event.rs:41-183,185-222` | 格事件推进（火/黑尘/气溶胶/太阳射线/战争/核爆）与 `cause_tile_event` |
+| 45 | `repos/02-gaia-maker/src/planet/plague.rs:7-140` | `cause_plague`/`sim_plague`（目标人口、传播、免疫；`cause_plague_random` 为空） |
+| 46 | `repos/02-gaia-maker/src/planet/geological_event.rs:3-110` | 火山事件概率/推进/抬升/气溶胶 |
+| 47 | `repos/02-gaia-maker/src/planet/biome.rs:194-265` | 群系迟滞相变（Fire/Nuclear 强制迁移） |
+| 48 | `repos/02-gaia-maker/assets/planet.params.ron:314-380` | 事件参数（成本、瘟疫、火山、核爆、太阳射线） |
+| 49 | `repos/02-gaia-maker/src/action.rs:44-140`、`src/screen.rs:33-53` | `CursorMode`/`CauseEventKind` 上帝工具分发 |
+| 50 | `repos/20-powder-toy/src/SimulationConfig.h:10-41` | `CELL=4`、153×96 粗格、空气常数 |
+| 51 | `repos/20-powder-toy/src/simulation/elements/FIRE.cpp:304-317` | 点燃概率 `chance(Flammable + pv×10, 1000)`、`FIRE` 寿命 180–259 |
+| 52 | `repos/20-powder-toy/src/simulation/simtools/WIND.cpp`、`HEAT.cpp` | `SimTool` 函数指针工具（风/热） |
+| 53 | `repos/21-sandspiel/crate/src/lib.rs:180-231,352-432` | 两遍 tick、clock 写戳、奇偶扫描；`blow_wind` 物种阈值表 |
+| 54 | `repos/21-sandspiel/crate/src/species.rs:591-630,680-800,802-928` | `update_fire`/`update_wood`/`update_plant`（`ra/rb` 倒计时与引燃） |
+| 55 | `repos/22-sands-of-rust/shaders/compute.frag:46-226`、`src/rules.rs:14-118` | 2×2 块 CA + 四相位步进网格 + 规则纹理表 |
+| 56 | `repos/04-songs-of-foss/sote/game/climate/utils.lua:168-171`、`sote/libsote/world.lua:408-422` | 4.3 °C/km 递减；1 月/7 月线性插值到月 |
+| 57 | `repos/26-worldengine/worldengine/simulations/temperature.py:57-95`、`precipitation.py:31-109` | 温度/降水生成公式（无雨影/风向/高程降水） |
+| 58 | `repos/05-stella-dei/src/states/play.zig:87-99,616-653,633-642` | 7 个 `GameTool` 与 `RaiseTerrain` 的 `+0.4/+0.2` 邻域抬升 |
+| 59 | `repos/32-worldbox-mcp/docs/game-api-notes.md:187-244,308-320` | `GodPower` 五委托、笔刷/`circ_N`、`pulses`、无强度参数 |
+| 60 | `repos/32-worldbox-mcp/docs/command-reference.md:39,48` | 339 个神力、`invoke_power` 参数与停止原因 |
+| 61 | `repos/27-neighborly/src/neighborly/life_event.py:288-318` | `get_probability` 带否决算术平均 |
+| 62 | `repos/25-fantasy-map-generator/src/model/society/religions-generator.ts`（`reports/25-fantasy-map-generator/REPORT.md:218-219,230,250,359`） | 宗教类型/异端/扩张成本/起源树 |
+| 63 | `reports/16-veloren/SUMMARY.md`、`reports/16-veloren/DEEP_DIVE_rtsim_worldsim_economy_SUMMARY.md` | 离屏世界演化（表 + 规则 + 事件）的 LOD 对照 |
+| 64 | `reports/23-thrive/SUMMARY.md`、`reports/24-alien/SUMMARY.md` | Auto-Evo 生态位/选择压力；GPU 开放演化（背景对照） |
+| 65 | `reports/01-ashfolk/REPORT.md:159-190,327-339,418` | 天气/火/演替/神力/注册分散的汇总（含行号） |
+| 66 | `reports/02-gaia-maker/SUMMARY.md`、`reports/05-stella-dei/SUMMARY.md`、`reports/20-powder-toy/SUMMARY.md`、`reports/21-sandspiel/SUMMARY.md`、`reports/22-sands-of-rust/SUMMARY.md` | 五个核心项目的精华与避坑清单 |
+
+**本文档对任务书 §5/§7/§8 的落实自查**：
+- 精读与核验的参考源码：Ashfolk（`simulation/nature/{weather,environment,fire,surface,succession}.ts`、`simulation/powers/{earthquakes,tornadoes,tornado-path,lightning,volcanoes,explosions,element-powers,great-elements,life-powers,power-handler,power-registry,monument-shock}.ts`、`world/terrain-editing.ts`、`world/monument-damage.ts`、`agents/hazards.ts`、`content/{powers,weather,world-rules,seasons}.ts`、`generation/monuments.ts`、`simulation.ts` 关键段）；Gaia Maker（`tile_event.rs`、`plague.rs`、`geological_event.rs`、`biome.rs`、`action.rs`、`screen.rs`、`planet.params.ron`、`defs.rs`）；Powder Toy（`FIRE.cpp`、`Simulation.cpp` 片段、`SimulationConfig.h`、`WIND.cpp`、`HEAT.cpp`、`SimTool.h`、`Air.cpp` 头部）；Sandspiel（`lib.rs`、`species.rs`）；Sands of Rust（报告与关键摘要）；Stella Dei（报告与 `play.zig` 段）；Songs of FOSS（`utils.lua`、`world.lua`、`continentality`）；WorldEngine（`temperature.py`、`precipitation.py`）；worldbox-mcp（`game-api-notes.md`、`command-reference.md`）；Neighborly（`life_event.py`）；FMG（报告与 `religions-generator.ts` 引用）。
+- 端到端调用链：4.1（PowerOp → resolve → apply → History → Fact → 快照）与 4.7（状态机）。
+- ≥2 个核心数据结构字段表：`WeatherState`/`WeatherCell`（2.2/2.3）、`Hazard`/`Hazards`（3.1）、`PowerOp`/`Receipt`（4.1）、`Modifier`（5.6）。
+- 参数/常量表：2.2（13 种天气）、3.12（灾害总表与换算）、4.2（41 个神力能力）、4.3（冷却/限额）、7.1（预算）。
+- 状态机图（ASCII）：2.7（天气）、3.1（灾害生命周期）、3.4（火山）、5.3（信仰）、5.7（末日）、4.7（神力命令）。
+- 取舍对照（该做什么/不该照抄什么）：2.1、3.11、3.15、4.4、4.5、6.1、7.4。
+- 避坑证据化：7.4 共 13 条，全部带锚点。
+- 验收测试：2.9、3.14、4.8、5.8、6.3/6.4、7.5 合计 60+ 条，含触发/阻止/迟到三组与第一处分歧约定（沿用草案 14 §2.1）。
+- 对 03/04/05 与相邻章的修改建议：第 8 节 WX-01…WX-42；开放问题第 9 节 Q1–Q14。

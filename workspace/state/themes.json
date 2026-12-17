@@ -26,7 +26,7 @@
       "slug": "ecology-biomes",
       "title": "生态、生物群系与生态演替",
       "file": "synthesis/themes/02-ecology-biomes.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "04-songs-of-foss",
         "26-worldengine",
@@ -36,7 +36,9 @@
         "02-gaia-maker",
         "05-stella-dei"
       ],
-      "guide": "生物群系分类（Holdridge/温度-降水矩阵）、植被/森林生长与演替、物种分布、承载力、生态事件与灾害；生态如何反馈到文明与模拟。"
+      "guide": "生物群系分类（Holdridge/温度-降水矩阵）、植被/森林生长与演替、物种分布、承载力、生态事件与灾害；生态如何反馈到文明与模拟。",
+      "agent": "aaa9b505c1f407283",
+      "started_at": "2026-12-17T10:09:06.314Z"
     },
     {
       "id": "03",

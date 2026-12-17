@@ -550,3 +550,65 @@ assets/art/atlas_*.png + atlas_*.ron + art.lock.json（逐帧哈希锁）
 
 ---
 
+## 7. 来源清单（URL、抓取日期、可信度）
+
+> 抓取日期均为 2026-12-17（本机时区）；HTTP 状态为当日实测。可信度：**高** = 官方文档/官方 Wiki/实测图片；**中** = 官方商店页/前作复盘（二手）；**低** = 仅搜索摘要转引或未抓到正文。
+
+### 7.1 本地基线（只读）
+
+| 路径 | 用途 | 可信度 |
+|---|---|---|
+| `从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md` | 分层/图集/动画表/像素圣经/调色板/检查清单（L23-35、126-131、182-193、234-244、302-346、358-378、417-456、458-483、520-550、602-627） | 高（基线正文） |
+| `…/11-UI与图标设计规范.md` | HUD/图标规则/SVG 管线/检查门/主题与字体（L22-43、110-128、267-394、420-459） | 高（基线正文） |
+| `…/00-总纲要.md`、`01-需求与约束.md`、`02-技术栈与架构.md`、`03-世界生成与地形.md`、`04-气候与生态.md`、`05-生物与神话生物AI.md`、`07-劳动建造与物流.md`、`13-性能工程与基准.md`、`15-经验教训清单.md`、`16-里程碑路线图.md` | 常量/需求/物种表/生境表/性能预算/L07-L30（引文行号见正文） | 高 |
+| `E:/worldbox/docs/visuals.md` | 前作 LOD、密度图、图集、特效（L49-59、61-71、89、115-117） | 中（前作复盘） |
+| `E:/worldbox/docs/roster-rendering.md` | 精灵表布局、步态、命中（L5-60） | 中 |
+| `E:/worldbox/docs/research/art-direction-2026-12-15.md` | HD-2D、星之海/风来之国/Hades 等二手要点（L17-53） | 中 |
+| `E:/worldbox/docs/research/render-stack-2026-12-15.md` | 前作渲染栈（对照组） | 中 |
+| `E:/worldbox/docs/research/motion-and-light.md` | 6.67 px 跳变、2.5×、龙 48×38、点光阈值（L5、20、49、55、63-65） | 中 |
+| `E:/worldbox-审查/reports/02-render.md` | Canvas2D 前作审计、P=6、12 项行动（L120-158、347-416、794-820） | 中 |
+| `synthesis/blueprint/00-baseline-review.md` | 基线审查的 C-17/C-21/GAP-14 等（避免重复或冲突） | 高（主进程审查） |
+| `reports/01-ashfolk/ESSENCE.md:115-129`、`02-gaia-maker/ESSENCE.md:146-152`、`08-dwarfcorp/ESSENCE.md:41-47`、`10-project-porcupine/ESSENCE.md:123-129`、`12-mindustry/ESSENCE.md:121-126`、`07-keeperrl/ESSENCE.md:111-117`、`13-widelands/ESSENCE.md:278-289`、`22-sands-of-rust/ESSENCE.md:52-62`、`04-songs-of-foss/ESSENCE.md:157-163`、`06-rim-rs/ESSENCE.md:13-19`、`37-procgen-links/ESSENCE.md:83-89`、`33-zhulu-rebuild/ESSENCE.md:128-131`、`w06-modloader-wiki/ESSENCE.md:61-65` | LOD/角块/自动拼接/缓存/调色板纹理/图标注入等复用模式 | 中（调研库二手） |
+
+### 7.2 外部公开来源
+
+| # | URL | 内容 | 抓取/状态 | 可信度 |
+|---|---|---|---|---|
+| S1 | `https://the-official-worldbox-wiki.fandom.com/api.php`（WorldBox 官方 Wiki，MediaWiki API；页面：Map Creation、Tiles、Palette、Creature Aesthetics、Creature Size、Phenotypes、Skin Colors、Banner Colors、Creature Traits、Powers、Houses、Ages、Creature Taxonomy and Collectives、Creature Genomes and Stats、Human、Dragon、Wolf and Howleer、Modding Code Examples、World and Game Statistics） | 地图尺寸、瓦片数 185/71、表型 52、旗色 88、特质 116、神力页签条目、建筑 7 级×2 设计、分类表 150 行 | 2026-12-17；API 200 | 高（官方 Wiki） |
+| S2 | `https://static.wikia.nocookie.net/the-official-worldbox-wiki/images/…/TileGrassHigh10x1.png`（及 `FullTileSheet10x.png`、`DwarfHouseT6D110x.png`、`IconHumans_scaled_10x.png`、`UnitsAllStuff_Complete2x.png`、`Human_buildings5x.gif`、`Elf_buildings5x.gif`、`Evil_computer10x.gif`、`Ethereal_harp10x.gif`） | 逐像素实测：8×8 瓦片、275×131 瓦片表、25×25 建筑、28×28 图标、1038×1109 单位表、4/5/11 帧局部动画 | 2026-12-17；需 Referer 才 200（首次 403） | 高（官方 Wiki 素材实测） |
+| S3 | `https://store.steampowered.com/app/1206560/WorldBox__God_Simulator/`；`https://store.steampowered.com/feeds/news/app/1206560/`；`https://www.superworldbox.com/` | 商店描述（四种族、神力、程序生成、300 MB 需求）；新闻 0.50.5 Monolith、0.51.0 ArmyBox、0.50.2/0.50.3/0.50.6 修复项（图标灰显、名牌 LOD、预加载） | 2026-12-17；200 | 中（官方商店/新闻） |
+| S4 | `https://www.aseprite.org/docs/cli/`、`/docs/slices/`、`/docs/tags/`、`/docs/tilemap/`、`/docs/sprite-sheet/`、`/docs/animation/`、`/docs/exporting/`、`/docs/scripting/` | CLI 选项全集、slice 9-patch/pivot、tag 方向、Tilemap v1.3、导出 | 2026-12-17；各页 200 | 高（官方文档） |
+| S5 | `https://rimworldwiki.com/wiki/Modding_Tutorials/Textures`、`https://rimworldwiki.com/wiki/Modding_Tutorials/Plant_Rendering` | 64/128 ppt、2 px 黑描边/64 px、红绿遮罩、3+1 头饰、5 体型×3、16 子图联动图集、白边提示；植物 maxMeshCount 平方数、topWindExposure、shadowData、秋色 | 2026-12-17；200（`Pawn_Rendering` 页为空占位，404） | 高（官方 Wiki） |
+| S6 | `https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html`、`/tutorials/2d/2d_lights_and_shadows.html`、`/tutorials/shaders/shader_reference/canvas_item_shader.html`、`/tutorials/2d/particle_systems_2d.html`、`/tutorials/2d/2d_sprite_animation.html` | 地形 peering bits（2×2/3×3/3×3 minimal，-1 空）、CanvasModulate/PointLight2D/DirectionalLight2D/LightOccluder2D、blend_add/blend_mul、INSTANCE_CUSTOM、粒子固定 FPS/explosiveness、8 帧 @10 fps 示例 | 2026-12-17；200 | 高（官方文档） |
+| S7 | `https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@14.0/manual/2d-pixelperfect.html` | Pixel Perfect Camera：统一 PPU、Point 过滤、不压缩、自定义像素 pivot、按 1/PPU 吸附 | 2026-12-17；200 | 高（官方文档） |
+| S8 | `https://www.boristhebrave.com/permanent/24/06/cr31/stagecast/wang/blob.html`（Guy Walker Stagecast 的镜像，原站 cr31.co.uk 已停放） | Blob 47 子集、8 位权值、旋转 ×4 mod 256、6×8/7×7 最小排布 | 2026-12-17；200 | 高（原文镜像） |
+| S9 | `https://www.derekyu.com/makegames/pixelart.html`；`https://www.slynyrd.com/blog/2018/1/10/pixelblog-1-color-palettes` | Derek Yu：jaggies、AA、selout、dithering；Slynyrd：HSB、色阶 ramp、hue-shifting、峰值饱和 | 2026-12-17；200 | 中高（从业者教程） |
+| S10 | `https://lospec.com/palette-list`、`/about`、`/palette-list/resurrect-64`、`/sweetie-16`、`/pico-8` | 调色板库与工具（Quantizer/Identifier/Dither Generator/Procedural Generator/Parallaxer/PNG Crusher）；Resurrect 64（Kerrie Lake）、Sweetie 16（GrafxKid）、PICO-8（Lexaloffle） | 2026-12-17；200 | 中高（社区标准站） |
+| S11 | `https://www.pixellab.ai/` | AI 像素素材：一键动画、骨骼动画、4/8 方向、inpainting、tileset、UI 元素、风格一致（“3,000+ indie devs”为自述） | 2026-12-17；200 | 低中（自述） |
+| S12 | `https://sabotagestudio.com/presskits/sea-of-stars/` | 官方 Press Kit：“Full-on dynamic lighting… custom-made render pipeline”“breaks free from the classic bound-to-the-grid tileset movement” | 2026-12-17；200 | 高（官方） |
+| S13 | `https://store.steampowered.com/app/1162750/Songs_of_Syx/`；`https://www.songsofsyx.com/` | 50,000 独立单位、1:1 建筑、像素风标签、单人工作室 Gamatron AB | 2026-12-17；200 | 中（官方商店/官网） |
+| S14 | `https://store.steampowered.com/app/701160/Kingdom_Two_Crowns/`；`https://www.nintendo.com/us/store/products/kingdom-two-crowns-switch/`；`https://www.kingdomthegame.com/` | “side-scrolling… minimalist feel… modern pixel art aesthetic”；主题化 DLC | 2026-12-17；200 | 中（官方商店/官网） |
+| S15 | `https://store.steampowered.com/app/2198150/Tiny_Glade/` | 无网格建造、自动拼装砖/石/木、常春藤/羊/萤火虫；Vulkan 1.2 | 2026-12-17；200 | 中（官方商店） |
+| S16 | `https://store.steampowered.com/app/413150/Stardew_Valley/`、`https://store.steampowered.com/app/294100/RimWorld/` | 仅商店介绍（无美术技术细节） | 2026-12-17；200 | 中（官方商店；技术细节未取得） |
+| S17 | `https://www.paletton.com/` | 配色工具（可达，未深入核读） | 2026-12-17；200 | 低（未使用其数据） |
+| S18 | WebSearch 摘要（2026-12-17）：WorldBox 地图尺寸（与 S1 一致）、Stardew 16×16 瓦片 / NPC 16×32 行走 4 向 ×4 帧 / 立绘 64×64（Stardew Wiki 直连 403）、像素动画帧率指南（idle 4–8 / walk 8–12 / run 10–15 / 特效 12–24 fps；12 fps 整除 60/120/144） | 仅转引；未抓到原页正文 | 2026-12-17 | 低（二手摘要，待验证） |
+
+### 7.3 抓取失败/未核实项
+
+- `worldbox.fandom.com`（旧 Wiki，Cloudflare 403）、`worldbox.wiki.gg`（401）、`stardewvalleywiki.com`（Cloudflare 403）、`rimworldwiki.com/.../Pawn_Rendering`（页面为空占位）：未取得正文，相关事实一律用官方 Wiki API 或标注“二手摘要”。
+- `cr31.co.uk` 原域名已被停放（返回域名出售页），Blob 文档改用 BorisTheBrave 的永久镜像（S8）。
+- `pixelprobe.com` TLS 握手失败（未使用）；`boristhebrave.com/2021/11/14/autotiling-tutorial/` 返回 404（未使用）。
+- Sea of Stars、Eastward、Hades、Kingdom Two Crowns 的“像素分辨率/精灵尺寸/帧数”一手数据未在公开可抓页面找到，正文已标 `[待验证]`；WorldBox 的动画帧时长（GIF 未带 duration）同样 `[待验证]`。
+- `usvg::render_to_png(…, 32, 32)` 是否能彻底关闭抗锯齿、以及 `--trim` 在 Aseprite 当前版本 JSON 中的字段名，均需以本地 Aseprite/项目依赖版本为准 `[待验证]`。
+
+### 7.4 交给融合子进程的开放问题
+
+1. **画质档 Q-05**：是否采用“基线 16 px/格 + 可选高精度 2× 素材档”？本报告建议“不换轴、只换素材源；基线维持 16 px/格”，理由见 §0 第 2 条与 §1.1。请主进程裁决。
+2. **过渡方案**：dual-grid（16 帧/生境）vs 3×3 角块（Gaia Maker）vs 共享 blob（6 组）三选一或混合，建议在原型里各绘 2 个生境做视觉对比（1 天内可完成）。
+3. **图集纹理预算**：13 号 §7 高档 64 MiB 与 10 号 §9.2 总预算 128 MiB 二选一，或改写为“图集 60 MiB + 法线/UI/字体 ≤68 MiB”。
+4. **UI 与世界的调色板边界**：采纳 ART-17/31 的“两段式 palette.ron”，还是让图标强行回到 P01–P64（会损失 11 号主题的珐琅质感）。
+5. **转换工具**：是否引入 Aseprite CLI 作为唯一导出路径（需在团队许可/采购中确认 Aseprite 版本；LibreSprite 不保证同一 CLI 选项） `[待验证]`。
+
+---
+
+*本文所有外部事实均标注抓取日期与可信度；所有未抓到正文的二手信息已标 `[二手]` 或 `[待验证]`。文中数值如与后续原型实测冲突，以原型为准并回写本文件与 10/11 章修订记录。*

@@ -26,8 +26,9 @@ pub const WATER: u8 = 2;
 pub const STONE: u8 = 3;
 pub const SPREAD: u16 = 5;
 
-const HALO: usize = CHUNK + 2; // 34
-const HALO_CELLS: usize = HALO * HALO; // 1156
+const PAD: usize = 2; // 上下左右各 2 格 halo：上 2 格用于识别“被沙挤上来的水”，其余 1 格足够
+const HALO: usize = CHUNK + 2 * PAD; // 36
+const HALO_CELLS: usize = HALO * HALO; // 1296
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct ChunkBuf {
@@ -247,7 +248,7 @@ impl Grid {
     }
 }
 
-/// 把块及其 1 格 halo 拷入 34×34 栈缓冲（越界 = STONE）。
+/// 把块及其 PAD 格 halo 拷入 HALO×HALO 栈缓冲（越界 = STONE）。
 #[inline]
 fn load_halo(
     chunks: &[ChunkBuf],
@@ -259,8 +260,9 @@ fn load_halo(
     se: &mut [u16; HALO_CELLS],
 ) {
     let map_h = rows * CHUNK;
+    let map_w = cols * CHUNK;
     for sy in 0..HALO {
-        let gy_i = cy as isize * CHUNK as isize + sy as isize - 1;
+        let gy_i = cy as isize * CHUNK as isize + sy as isize - PAD as isize;
         let dst = sy * HALO;
         if gy_i < 0 || gy_i >= map_h as isize {
             sk[dst..dst + HALO].fill(STONE);
@@ -271,32 +273,43 @@ fn load_halo(
         let cyy = gy >> 5;
         let ly = gy & 31;
         let row0 = ly * CHUNK;
-        // 左邻块最右列
-        if cx == 0 {
-            sk[dst] = STONE;
-            se[dst] = 0;
-        } else {
-            let c = &chunks[cyy * cols + cx - 1];
-            sk[dst] = c.kind[row0 + CHUNK - 1];
-            se[dst] = c.energy[row0 + CHUNK - 1];
+        // 左侧 PAD 列（可能越界 → STONE）
+        for sx in 0..PAD {
+            let gx_i = cx as isize * CHUNK as isize + sx as isize - PAD as isize;
+            if gx_i < 0 || gx_i >= map_w as isize {
+                sk[dst + sx] = STONE;
+                se[dst + sx] = 0;
+            } else {
+                let gx = gx_i as usize;
+                let c = &chunks[cyy * cols + (gx >> 5)];
+                let li = row0 + (gx & 31);
+                sk[dst + sx] = c.kind[li];
+                se[dst + sx] = c.energy[li];
+            }
         }
-        // 自身行
+        // 自身块整行
         let c = &chunks[cyy * cols + cx];
-        sk[dst + 1..dst + 1 + CHUNK].copy_from_slice(&c.kind[row0..row0 + CHUNK]);
-        se[dst + 1..dst + 1 + CHUNK].copy_from_slice(&c.energy[row0..row0 + CHUNK]);
-        // 右邻块最左列
-        if cx + 1 == cols {
-            sk[dst + HALO - 1] = STONE;
-            se[dst + HALO - 1] = 0;
-        } else {
-            let c = &chunks[cyy * cols + cx + 1];
-            sk[dst + HALO - 1] = c.kind[row0];
-            se[dst + HALO - 1] = c.energy[row0];
+        sk[dst + PAD..dst + PAD + CHUNK].copy_from_slice(&c.kind[row0..row0 + CHUNK]);
+        se[dst + PAD..dst + PAD + CHUNK].copy_from_slice(&c.energy[row0..row0 + CHUNK]);
+        // 右侧 PAD 列
+        for sx in 0..PAD {
+            let gx_i = cx as isize * CHUNK as isize + CHUNK as isize + sx as isize;
+            if gx_i < 0 || gx_i >= map_w as isize {
+                sk[dst + PAD + CHUNK + sx] = STONE;
+                se[dst + PAD + CHUNK + sx] = 0;
+            } else {
+                let gx = gx_i as usize;
+                let c = &chunks[cyy * cols + (gx >> 5)];
+                let li = row0 + (gx & 31);
+                sk[dst + PAD + CHUNK + sx] = c.kind[li];
+                se[dst + PAD + CHUNK + sx] = c.energy[li];
+            }
         }
     }
 }
 
 /// 单格规则（纯函数）。`prefer_right` = `(gx + tick) & 1 == 1`。
+/// 读 3×3 邻域（空格判定落水时额外读正上方第 2 格以识别“被沙挤上来的水”）。
 #[inline(always)]
 fn cell_next(
     sk: &[u8; HALO_CELLS],
@@ -306,7 +319,7 @@ fn cell_next(
 ) -> (u8, u16) {
     let k = sk[i];
     let above = sk[i - HALO];
-    // 上方沙落入（空格或水格；水格入沙即交换，上方格自己会输出 WATER）
+    // 上方沙落入（空格或水格；水格入沙即交换：上方格自己会输出 WATER）
     if above == SAND && (k == EMPTY || k == WATER) {
         return (SAND, se[i - HALO].saturating_add(1));
     }
@@ -343,11 +356,19 @@ fn cell_next(
         _ => {
             // EMPTY
             if above == WATER {
-                return (WATER, SPREAD); // 落点：能量回满
+                // 落水来自正上方；若上方水正被更上方的沙挤上来（再上一格是沙），它不会落下
+                if sk[i - 2 * HALO] != SAND {
+                    return (WATER, SPREAD);
+                }
+                return (EMPTY, 0);
             }
             // 上方为 EMPTY/STONE → 允许接收侧向水；按奇偶只可能有一侧推入
             let src = if prefer_right { i + 1 } else { i - 1 };
-            if sk[src] == WATER && se[src] > 0 && sk[src + HALO] != EMPTY {
+            if sk[src] == WATER
+                && se[src] > 0
+                && sk[src + HALO] != EMPTY   // 源水本身不在下落
+                && sk[src - HALO] != SAND    // 源水本身不被上方沙挤走
+            {
                 (WATER, se[src] - 1)
             } else {
                 (EMPTY, 0)
@@ -371,7 +392,7 @@ pub fn process_chunk(
     load_halo(cur, cols, rows, cx, cy, &mut sk, &mut se);
     let t = (tick & 1) as usize;
     for ly in 0..CHUNK {
-        let srow = (ly + 1) * HALO + 1;
+        let srow = (ly + PAD) * HALO + PAD;
         let orow = ly * CHUNK;
         for lx in 0..CHUNK {
             let i = srow + lx;
@@ -743,38 +764,3 @@ mod tests {
 
 
 
-#[cfg(test)]
-mod dbg_tests {
-    use super::*;
-    #[test]
-    fn dbg_water3() {
-        let mut a = init_dynamic(256, 256, 99);
-        let prev = a.cur.clone();
-        a.step_serial_full();
-        let g = |c: &[ChunkBuf], x: usize, y: usize| -> (u8, u16) {
-            let ci = (y >> 5) * a.cols + (x >> 5);
-            let li = (y & 31) * CHUNK + (x & 31);
-            (c[ci].kind[li], c[ci].energy[li])
-        };
-        let mut gains = 0; let mut losses = 0;
-        for y in 0..256usize {
-            for x in 0..256usize {
-                let new = a.get(x, y); let old = g(&prev, x, y);
-                if new.0 == WATER && old.0 != WATER {
-                    gains += 1;
-                    // 合法来源：N 水落下；W/E 水推开；S 水被上方沙挤上来（old[c]==SAND && old[S]==WATER）
-                    let n_lost = y > 0 && g(&prev, x, y-1).0 == WATER && a.get(x, y-1).0 != WATER;
-                    let w_lost = x > 0 && g(&prev, x-1, y).0 == WATER && a.get(x-1, y).0 != WATER;
-                    let e_lost = x+1 < 256 && g(&prev, x+1, y).0 == WATER && a.get(x+1, y).0 != WATER;
-                    let swap = old.0 == SAND && y+1 < 256 && g(&prev, x, y+1).0 == WATER && a.get(x, y+1).0 == SAND;
-                    if !(n_lost || w_lost || e_lost || swap) {
-                        println!("UNEXPLAINED gain at ({},{}) old={:?} e={} Nold={:?} Wold={:?} Eold={:?} Sold={:?}", x, y, old, new.1,
-                            if y>0 { g(&prev,x,y-1) } else { (0,0) }, if x>0 { g(&prev,x-1,y) } else { (0,0) }, if x+1<256 { g(&prev,x+1,y) } else { (0,0) }, if y+1<256 { g(&prev,x,y+1) } else { (0,0) });
-                    }
-                }
-                if old.0 == WATER && new.0 != WATER { losses += 1; }
-            }
-        }
-        println!("gains={} losses={}", gains, losses);
-    }
-}
