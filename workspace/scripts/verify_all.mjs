@@ -713,15 +713,18 @@ const QA_CORE_REPORTS = [
 ];
 
 const QA_R2_DELIVERABLES = [
-  "synthesis/qa/R2_ISSUES.csv",
-  "synthesis/qa/R2_ISSUES.jsonl",
-  "synthesis/qa/R2-A-contract-report.md",
-  "synthesis/qa/R2-B-flow-report.md",
-  "synthesis/qa/R2-C-perf-det-report.md",
-  "synthesis/qa/R2-D-content-art-report.md",
-  "synthesis/qa/R2-E-implementation-report.md",
-  "synthesis/qa/R2_ACCEPTANCE.md",
-  "synthesis/qa/R2_SUMMARY.md",
+  "synthesis/qa/R2_ISSUES_REGISTRY.md",
+  "synthesis/qa/R2_ISSUES_REGISTRY.json",
+  "synthesis/qa/R2_ISSUES_REGISTRY-SUMMARY.md",
+  "synthesis/qa/r2-group-a-contracts.md",
+  "synthesis/qa/r2-group-b-flow.md",
+  "synthesis/qa/r2-group-c-perf.md",
+  "synthesis/qa/r2-group-d-content-art-audio.md",
+  "synthesis/qa/r2-group-e-impl-readiness.md",
+  "synthesis/qa/r2-group-f-links-index.md",
+  "synthesis/qa/themes-final-signoff.md",
+  "synthesis/qa/volumes-final-signoff.md",
+  "synthesis/qa/triage-closure-verification.md",
 ];
 
 function checkDirHealth() {
@@ -746,7 +749,7 @@ function checkDirHealth() {
   {
     const t = Date.now();
     const id = "dir.r2_deliverables";
-    const name = "synthesis/qa R2 交付物（R2_ISSUES/各组报告/SUMMARY/ACCEPTANCE）";
+    const name = "synthesis/qa R2 交付物（R2_ISSUES_REGISTRY/各组报告/signoff/closure）";
     const missing = QA_R2_DELIVERABLES.filter((p) => !existsSync(resolve(ROOT, p)));
     const present = QA_R2_DELIVERABLES.length - missing.length;
     addItem(id, "dir", name, missing.length ? "WARN" : "PASS", {

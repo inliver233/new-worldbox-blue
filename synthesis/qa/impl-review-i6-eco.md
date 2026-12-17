@@ -129,3 +129,37 @@
 - 只读审校：未修改 `E:/新worldbox项目调查/game-worktrees/i6-eco` 任何文件；未执行 git 写操作（`git log/diff/show/merge-base/archive/worktree list` 均为只读；3-way 合并模拟用 `git merge-file` 在仓外副本进行）；未访问 `repos/`。
 - 复核构建产物仅写入 `E:\rust\target-review-eco`、`E:\rust\target-review-eco-base` 与 `E:\rust\review-eco-merge`（均在 E 盘、仓外）；分支 worktree 复核后 `git status --short` 为空。
 - 本报告写入 `synthesis/qa/impl-review-i6-eco.md`，摘要写入 `synthesis/qa/impl-review-i6-eco-SUMMARY.md`（参考项目设计库文档，不涉及 game 仓库）。
+
+---
+
+## 6. 修复复验（`i6-eco-fix`，2026-12-17）
+
+> 修复分支：`feat/i6-eco`（worktree `E:/新worldbox项目调查/game-worktrees/i6-eco`）；已 `git merge main`（合并提交 `6936fdf`，解 `crates/wb_world/src/lib.rs` 模块文档表 1 处冲突：保留 main 的 `elem` 文档行 + 追加 `ecol` 行）；修复提交见分支 HEAD。仅改 `i6-eco` worktree/分支；未 push/merge 到 main。
+
+### 6.1 P1 逐项复验
+
+| 项 | 结论 | 复验要点 |
+|---|---|---|
+| **P1-1 `recover` 语义越界** | **已闭合（按主进程裁决，审校建议案 B 最保守可测语义）** | ① `EcoLayer.recover` 回归 `C-01/W-01`：恢复剩余季度 `0..=20`（`RECOVER_MAX_QUARTERS=20`，100 tick/季＝`SEASON_TICKS`，每季 −1）；目标/现存植被量迁入冷层侧表 `EcoState.target_veg`/`veg`，bootstrap/慢层/植被步不再写 `recover`（暖层恢复稀疏：bootstrap `allocated_blocks()==0`，仅采食/恢复分配）。② 新增唯一恢复入口 `EcoState::recover(map, region, species, quarters) -> Result<RecoverReport, EcoRecoverError>`：越界区域/物种（含幻影演化槽：`id`/世代/亲代自洽校验）→ `RegionOutOfRange`/`SpeciesOutOfRange`；`alive==false` → `ExtinctSpecies`（不复活已灭绝物种）；非合法生态位（`K < 2×thr` 或 `region_target_stock==0`）→ `IllegalNiche`；`quarters ∉ 1..=20` → `QuartersOutOfRange`；重复恢复 → `AlreadyRecovering`（同区域任意物种在恢复中）/`AlreadyPresent`（已有种群）；失败时状态逐位不变；成功仅写合法植被生态位格（`target_veg>0`）的 `recover=quarters`、`recover_init`、清 `veg/regen_accum`、保守播种 `clamp(K/8, thr, 4×thr).min(K)`；不消耗随机流、不改热层、全量入 `state_hash`。③ 恢复季度步 `step_recovery`（`SEASON` 100 tick，`recover_pending` 全 0 时零开销跳过；受 `EcoBudget` 切片、`recover_cursor` 续做）；恢复期植被按 `progress=(init−recover)/init` 曲线封顶目标；`1→0` 清 `recover_init` 并计 `recoveries_completed`。④ 裁决理由/接口语义已写入 `docs/I6_ECO_REPORT.md` §3.6。⑤ 边界测试：`recover_rejects_illegal_species_extinct_out_of_range_and_duplicate`、`recover_countdown_is_quarterly_bounded_and_veg_regrows_along_curve`、`recover_is_deterministic_hash_covered_and_rejects_phantom_evolved_species`、`recovery_countdown_respects_budget_slices`。残留 open：热层 `veg/tree` 回写、`state.stage`/群系迟滞相变（`recover>0` 阻挡）待 R2 接 `wb_world::climate`/FIRE（报告 §8 open-1）。 |
+| **P1-2 基准与预算** | **已重跑 3 次（合并后 profile，`wb_world` release `overflow-checks=true`）；gap 如实登记** | 合并 `main` 后按 D-10 重跑 `bench_ecol -- 1|2|3` → `results/eco_run{1,2,3}.txt`（新增 1024² 实测、`worst_tick_us`、`full_pft_sliced`）。**1024² `full_pft` 中位 @@PFT1024@@ µs/tick（3 次范围 @@PFT1024_RANGE@@；安静窗口探针 247–266 µs）**：> `STG-7` 1024² 常规 0.20 ms（约 @@GAP_PFT1024@@×、峰值 0.30 ms 的 @@GAPPEAK_PFT1024@@×）——**超预算 gap 保留**（未改预算口径/未删对比）；另按主进程 R-3 独立子预算（1024²/32 种合计 0.9–1.0 ms：ECOLOGY ≤0.35 / VEG(+GRAZE) ≤0.25 / CLIMATE/NPP ≤0.30）在范围内（摊薄子项均达标，§4.4）。512² `full_pft` 中位 @@PFT512@@ µs（×4 外推 @@EST1024@@ µs ≈ 1024² 实测）。低风险优化已做并记录前后（LUT、u64→u32 慢层目标、`normalize_255` 倒数乘、植被步稳态短路/zip、bootstrap/slow 不再写暖层；§4.5）；后续优化计划见报告 §4.6。 |
+| **P1-3 慢层/长任务未受 `EcoBudget` 约束** | **已闭合** | 月结 NPP（40 tick）、PFT 慢弛豫+区域摘要/目标刷新（400 tick）、恢复季度扫描（100 tick）均按 4×4 粗格工作单元切片；`EcoBudget` 新增 `max_coarse`/`max_slow_regions` 与 `EcoBudget::slow_slice(coarse, regions)`（`limited(mr, mc)` 同步启用切片）；未完成分片由 `month_cursor`/`relax_cursor`/`slow_region_cursor`/`recover_cursor` 续做（不丢工作；`slow_slices_deferred` 计数）；`max_regions` 改为每次调用共享（灭绝+草食+捕食合计 ≤ `max_regions`）。最坏 tick：512² `full_pft` **@@W512@@ µs → @@SW512@@ µs**（约 @@IMP512@@× 改善）；1024² **@@W1024@@ µs → @@SW1024@@ µs**（约 @@IMP1024@@×；切片场景 `worst_tick_us` 中位 @@SW1024@@ µs，安静窗口约 0.8–1.1 ms）。测试：`slow_layer_is_sliced_by_budget_and_matches_unlimited`、`monthly_npp_is_sliced_by_budget_and_matches_unlimited`、`sliced_budget_keeps_up_without_backlog_and_bounds_work`、`slow_slice_budget_keeps_up_at_512_with_bench_budget`、`recovery_countdown_respects_budget_slices`（切片与 unlimited 冷层产物逐位一致、每 tick 粗格 ≤ 预算、无积压）。 |
+| **P1-4 报告“6 代”不一致** | **已闭合** | `run_ticks(0, 400*6)` 触发 tick 400/800/1200/1600/2000 = **5 代**；报告 §3.5/§4/§6 已勘误；金样测试断言 `evo_generations == 5`；新金样 `0x327e_6157_29dd_ebe8`（状态哈希覆盖扩展后重算）；`full_evo` 说明修正为 `alive=21 = 15 基础 + 6 演化，evo_culled=0`（`last_culled=1` 为 `bench_evo_step` 9 次独立调用计数）。 |
+
+### 6.2 P2 处理
+
+- 修复 10 项：P2-1（`report.ecology_ran` 仅到期处理时为真；周期/流口径偏差登记 §8）、P2-3（`carrying_capacity` 文档、`mean_temp` 四舍五入）、P2-4（`block_slices_mut_untracked` + `mark_block_dirty`，ecol 仅在实际变更/新分配时置脏；植被步稳态不置脏）、P2-5（`remove_evolved_species` 子代父下标改指亲代、`parent>idx` 递减、`id` 重编、`recover_pending` 列压缩）、P2-6（报告数字）、P2-7（`state_hash` 覆盖 cfg/物种全字段/parent/suit_sum/summaries/slow.climate_*/新冷层表/游标）、P2-10（`PftSlowLayer` 零尺寸/尺寸不一致守卫、`normalize_255` u64 倒数乘不溢出、`prey_share_q10` 饱和、`thr.saturating_mul(2)`）、P2-12（+15 项测试：恢复边界/切片/多区域/remove/hash/溢出/脏位）、P2-13（文档/不变量）。
+- 登记 4 项（报告 §8）：P2-2（PFT 顺序/`RELAX_Q10`/粗格采样）、P2-8（`SpeciesId`→`SpeciesIdx` 重命名/`wb_data` 接入）、P2-9（`Disturb` 统一扰动接口待 R2，与 `i6-wx` 单写者边界）、P2-11（内存盘点：冷层 6 B/格）、P2-14（`wb_world::ecol` vs `wb_sim::ecology` 归属）。
+
+### 6.3 门禁复跑（`CARGO_TARGET_DIR=E:\rust\target-eco`）
+
+| 命令 | 结果 |
+|---|---|
+| `cargo fmt --check` | ✅ 通过 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | ✅ 0 warning |
+| `cargo test --workspace --locked` | ✅ 全绿（无回归） |
+| `cargo test -p wb_world --lib ecol --locked` | ✅ **54 passed**（`tests.rs` 53 + `species.rs` 1），0 failed |
+| `bench_ecol -- 1|2|3`（合并后 profile） | ✅ 3 次完成、守卫全过；结果写入 `crates/wb_world/results/eco_run{1,2,3}.txt` |
+
+### 6.4 结论
+
+P0×0；P1×3 全部处理（P1-1 按裁决落地并记录、P1-2 已按最新 profile 重测并如实登记 STG-7 gap / R-3 口径、P1-3 切片修复并有测试与最坏 tick 数字、P1-4 已勘误）；P2 修复 10 项、登记 4 项；fmt/clippy/test 全绿。**建议可合并入 main**（合并后注意：`docs/I6_ECO_REPORT.md` 的基准数字为共享机 3 次中位，噪声范围大，建议在空闲机复测 1024² 复核；后续优化项见报告 §4.6）。

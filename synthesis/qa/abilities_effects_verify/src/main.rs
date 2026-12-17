@@ -614,12 +614,37 @@ fn main() {
     }
     let mut content_loaded = false;
     let mut content_counts = (0usize, 0usize, 0usize, 0usize, 0usize);
+    // 基线快照（content-batch2 @ feat/content-batch2 的 registry.ron，确定性；避免 live worktree 并发修改影响结果）
+    let snapshot_path = manifest_dir.join("content_registry_snapshot.ron");
+    if let Ok(t) = read_text(&snapshot_path) {
+        match wb_data::load::ron_options().from_str::<Registry>(&t) {
+            Ok(r) => {
+                content_loaded = true;
+                content_counts = (r.tags.len(), r.status_effects.len(), r.events.len(), r.items.len(), r.weather.len());
+                dedup_extend(&mut reg.tags, &r.tags);
+                dedup_extend(&mut reg.biomes, &r.biomes);
+                dedup_extend(&mut reg.damage_types, &r.damage_types);
+                dedup_extend(&mut reg.status_effects, &r.status_effects);
+                dedup_extend(&mut reg.traits, &r.traits);
+                dedup_extend(&mut reg.events, &r.events);
+                dedup_extend(&mut reg.items, &r.items);
+                dedup_extend(&mut reg.weather, &r.weather);
+                dedup_extend(&mut reg.intents, &r.intents);
+                dedup_extend(&mut reg.state_tables, &r.state_tables);
+                dedup_extend(&mut reg.states, &r.states);
+                dedup_extend(&mut reg.zones, &r.zones);
+                dedup_extend(&mut reg.targets, &r.targets);
+                dedup_extend(&mut reg.forage, &r.forage);
+                dedup_extend(&mut reg.event_kinds, &r.event_kinds);
+            }
+            Err(e) => notes.push(format!("WARN: content registry 快照解析失败: {e}")),
+        }
+    }
+    // live worktree registry（可选并集；若 content-batch2-fix 正在改且字段领先于 wb_data::Registry，则仅告警跳过）
     match read_text(&content_registry_path)
         .and_then(|t| wb_data::load::ron_options().from_str::<Registry>(&t).map_err(|e| format!("{e}")))
     {
         Ok(r) => {
-            content_loaded = true;
-            content_counts = (r.tags.len(), r.status_effects.len(), r.events.len(), r.items.len(), r.weather.len());
             dedup_extend(&mut reg.tags, &r.tags);
             dedup_extend(&mut reg.biomes, &r.biomes);
             dedup_extend(&mut reg.damage_types, &r.damage_types);
@@ -637,7 +662,7 @@ fn main() {
             dedup_extend(&mut reg.event_kinds, &r.event_kinds);
         }
         Err(e) => {
-            notes.push(format!("WARN: content-batch2 registry 不可读（可能正被 content-batch2-fix 修改），仅用 wb_data ∪ 增补清单: {e}"));
+            notes.push(format!("NOTE: live content-batch2 registry 跳过（wb_data::Registry 尚不识别新字段或正在修改）: {e}"));
         }
     }
     // 增补清单

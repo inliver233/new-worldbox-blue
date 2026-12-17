@@ -1,0 +1,19 @@
+=== abilities_effects_verify（只读校验，wb_data 真实 DSL 原子 + 拟议 R0 v0.4 内容 schema） ===
+sample: E:\新worldbox项目调查\参考项目\synthesis\qa\abilities_effects_verify\..\..\blueprint\data\abilities_effects.sample.ron
+registry merged: wb_data(tags=67, status=24, events=20, items=46, weather=11) + content-batch2(tags=83, status=39, events=43, items=54, weather=13) + addendum(status=92, tags=34, intents=4, states=3, events=17) -> merged(tags=125, status=94, events=64, items=89, weather=17, intents=29, states=18, biomes=37)
+content-batch2 registry loaded: true
+species: 121（content-batch2 creatures + creatures.sample.ron）
+parse: OK  StatusEffectDef=30 AbilityDef=16 SpellDef=4 DiseaseDef=4 SpreadDef=7 total=61
+status categories: {"Blessing": 2, "Curse": 4, "Disease": 3, "Elemental": 4, "Environment": 3, "Mental": 6, "Physical": 4, "Social": 4}
+ability kinds: {"Active": 10, "Aura": 2, "Passive": 3, "Reaction": 1}
+ability animations: {"cast@1": 7, "hit@2": 3, "none": 5, "projectile@2": 1}
+spell kinds: {"Ritual": 1, "Spell": 3} schools: {"Death": 1, "Harvest": 1, "Life": 1, "Light": 1}
+--- schema checks: errors=0 warnings=2
+  WARN  [swamp_flux] Vector 物种 `locust` 存在但 content-batch2 尚未打 `vector` 标签（待 content 侧补）
+  WARN  [corpse_rot] Vector 物种 `bat` 存在但 content-batch2 尚未打 `vector` 标签（待 content 侧补）
+--- wb_data validate_effect/validate_condition: errors=0 warnings=0
+  NOTE: live content-batch2 registry 跳过（wb_data::Registry 尚不识别新字段或正在修改）: 22:3-22:8: Unexpected field named `auras` in `Registry`, expected one of `tags`, `biomes`, `damage_types`, `status_effects`, `traits`, `events`, `items`, `weather`, `intents`, `state_tables`, `states`, `zones`, `targets`, `forage`, or `event_kinds` instead
+content-batch2 status_effects: 39 项，未覆盖（不在 §3 92 表）: 0
+§3 92 表中 content-batch2 registry 尚未登记的: 53 项（见文档 §8.7 增补清单）
+--- TOTAL: errors=0 warnings=2
+RESULT: PASS 61/61 parsed; 0 error（30 status + 16 ability + 4 spell + 4 disease + 7 spread）

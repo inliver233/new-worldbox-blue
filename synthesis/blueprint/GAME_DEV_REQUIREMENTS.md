@@ -2,7 +2,7 @@
 
 > 主进程维护（由 `game-dev-requirements` 子进程汇总产出，2026-12-18 v2.0 扩展）｜用途：把「完整游戏开发需求：功能、页面、UI、画面、美术、音频、玩法循环、非功能」从 28 章蓝图（00–27）与内容/音频/美术补充稿里提炼成**可逐条验收、可挂接实现任务**的权威开发清单，供 I0–I6 实现、审校、QA 与里程碑判定逐条对照；不新造与蓝图冲突的需求，一切以蓝图章为权威并标出处。
 > 状态图例：`[已实现-最小]` game `main` 已有对应 crate/模块（列提交/报告）；`[进行中]` 在飞分支（附 `feat/*`）；`[待合]` 分支实现/修复已完成或在审、尚未合入 main；`[缺口]` 尚未有实现。里程碑：`M0–M9 / C1–C6 / A1–A3 / V0–V4`（16 章唯一 owner）＋ `I0–I6`（实现工程轴，16 §1.6 映射）；测试 ID 引 26 章用例族（`T-WG-*`/`T-WX-*`/`T-HZ-*`/`T-PW-*`/`T-MY-*`/`T-PF-*`/`H-*`/`DA-*`/`CN-*`/`AR-*`/`FT-*`/`S-*`/`OE-*`/`EV-DEMO-*`/`R-*` 等）。
-> 权威顺序：蓝图章（00–27）> `CONTRACTS-R0.md` v0.3.1 > `PERF_BUDGET.md`/`AUDIO_PLAN.md`/`ART_CONTENT_PIPELINE_PLAN.md`/`CONTENT_*` > 本清单。本清单**只定义「需求 ↔ 验收 ↔ 实现状态」**；参数表/字段表/预算数字仍以 owner 章与 R0 为准，正文不复制第二套预算（C-16）。game 状态以 `synthesis/ops/game_merge_status.md`（main `e557e4f`，2026-12-17 晚）、`workspace/state/impl_tasks.csv`（2026-12-18 快照）与各 `game/docs/I*_REPORT.md` 为准；分支头可能继续前进。
+> 权威顺序：蓝图章（00–27）> `CONTRACTS-R0.md` v0.3.2 > `PERF_BUDGET.md`/`AUDIO_PLAN.md`/`ART_CONTENT_PIPELINE_PLAN.md`/`CONTENT_*` > 本清单。本清单**只定义「需求 ↔ 验收 ↔ 实现状态」**；参数表/字段表/预算数字仍以 owner 章与 R0 为准，正文不复制第二套预算（C-16）。game 状态以 `synthesis/ops/game_merge_status.md`（main 见 §0“当前实现基线”，快照 `f888a23`/其后 `f5fba43`+）、`workspace/state/impl_tasks.csv`（2026-12-18 快照）与各 `game/docs/I*_REPORT.md` 为准；分支头可能继续前进。
 > **目的声明（U37/D37，2026-12-18）**：一切模块 / 调研 / 审校 / IDEAS 都服务于**最终做成一个完整、好玩、高质量的游戏**；学习开源项目只是手段。每轮规划必须对照本总账（功能/页面/UI/画面/玩法）与 V0–V4 里程碑检查遗漏或偏离。
 > **质量与架构声明（U38/D38，2026-12-18）**：游戏性、画面、代码规范/质量/拓展性、可维护性四维并重——详见 §6 NFR/ARCH；每轮实现 review 必检架构分层与模块边界。
 > **D40 可玩性铁律（U40，2026-12-18，原话：「一个游戏要真的能玩 注意要真的能玩 这很重要 就像环世界 rimworld 雨世界 worldbox 矮人要塞那样 是一个完全可以玩的整体游戏 而不是各种技术demo测试大拼接 永远不要忘了 以及对于画面要求 都是高的 做好各层分离 这样万一哪个部分不好被审核出来 也可以快速敏捷开发修改」）**：
@@ -26,6 +26,7 @@
 | 在飞/待合分支（2026-12-18 22:2x 观测：**11 未合 main**） | **未合 main（11）**：`feat/i6-eco`（`da48f27` 修复中）、`feat/i6-wx`（`b8528cd` 修复中）、`feat/i3-wbnet`（`93b575b` 修/审中）、`feat/i6-realdriver`（`f963a40` 审校中）、`feat/i5-atlas`（`89da934` 修复中）、`feat/i6-perf-regress`（`fe67875` 审校中）、`feat/content-batch2`（`5ca7839`）/`feat/content-fix-lab`（`9ae3a22`）审校/修复中、`feat/i6-content`（`0f4eb17` batch1 内容包）、`feat/i6-baseline`（`ba33787` 基线文档）、`feat/v0-01-wbapi-contracts`（`45353a2`）。**已合入 main（7ccccd7 之后）**：i5-wbrender、i3-wbnarrative、i6-audio、i3-wbai、i6-story、i1-wbedit、i2-wbmod、i6-poli、i1-wbhash、i6-timeline、i6-seedshare-v2、i6-pipeline-roundtrip + patrol-D P0 fix（`01bcad4`）。 |
 | 本清单编号 | 页面 `UI-SCR-01…31`；功能 `F-01…F-196`；美术 `ART-01…ART-40`；音频 `AUD-01…AUD-28`；玩法 `PLY-01…PLY-30`；非功能 `NFR-01…NFR-47`；架构 `ARCH`（§6.2）；缺口任务 `T-next-01…16`。 |
 | 真可玩闭环（D40） | `新游戏 → 生成世界 → 看到画面 → 时间流动 → 生物活动 → 玩家干预 → 存读档 → 连续游玩循环`；V0 垂直切片必须走通；所有实现任务按此判优先级（§7）。 |
+| MVP 分级（D42/D43 裁决） | **MVP-V0 174 / V1 142 / V2 32 / CUT（冻结）24**（372 条 v2.2；折算 v2.0：174/140/30/18）。**V0 前冻结 24 条 CUT/冻结项与全部非 V0 新派**；MVP-V0 优先、V1 排在 V0 之后、V2 过门控才启动、CUT 标 `[冻结/延后]` 可砍。详见 `synthesis/blueprint/MVP_SCOPE_TRIAGE.md`、`workspace/state/queue.md`「D42 冻结与优先级」与 §8.7；裁决：FHE-R07（M9 必测 ONB-01…08/11/12 子集；ONB-09/10/全量英文/无障碍归 V0b→V1）、FHE-R14（toast 同屏 3，5 归 V1）、V0_PLAYABLE_SLICE §7.1 出口（龙版 first-accident/first-year/12 神力/dragon 移 M9 收尾→M10 早期）、M9 前 3 人内测 + V0b 前 5 人走查（闭合 G-8）。 |
 
 ---
 
@@ -108,7 +109,7 @@
 - **控件列表**：小地图点击跳转/拖动连续跳转/右键取消跟随；2 px 鎏金视口框；全景图层切换按钮（人口/生物量/归属）；符号点击→定位并切近景（可展开到实体/聚落）；图例；tooltip；快捷键 `0` 全图、`+`/`-` 缩放；禁用态：未发现区域不显示（已发现掩码）。
 - **数据绑定**：`overview_chain` 与 `SummaryPyramid`（派生缓存，不入档/不入 `world_hash`，读档后按 `revision` 懒算）；`LayerState` 与 LUT；`WorldView` 只读；`FrameDelta` 脏块位图；`DA-21…24`、`AR-21/22`。
 - **性能预算**：小地图地形 1 s、覆盖层 100 ms 节流；概览 `ppc<1` CPU+GPU <0.2 ms/帧（`[推算]`，待实测）；摘要错相刷新 period=40（1024² 25 块/tick ≈50–100 µs/tick）；不入模拟预算。
-- **状态**：`[缺口]`（`feat/i5-wbrender` 仅有相机/裁剪/实例契约；无小地图/概览实现）。
+- **状态**：`[缺口]`（wb_render/wb_app 已合 main `4122a55`；小地图/概览尚未实现）。
 - **验收要点**：`AR-10`、`R-18`、`R10-AGG-01`、`AR-22`、`DA-22/23/24`、`AR-21`、11 §2.5/§4.5/§4.7、10 §4.3/§4.6、I-04 P0。
 - **里程碑**：M9（小地图）/I-04 P0/I5。
 
@@ -188,16 +189,17 @@
 - **状态**：`[缺口]`。
 - **验收要点**：`ONB-T01…T22`、`OE-01`、`AR-11/17`、CONTENT_ONBOARDING §3/§9、11 §2.2/§6.3。
 - **里程碑**：M9/V0/I6。
+- **V0 口径（D42，`apply-fhe-backfill`，见 `FHE_ONBOARDING_SPEC.md` §0.0）**：V0/M9 只做最少提示与键位（`V0_PLAYABLE_SLICE.md` §6.2 #8，V0 范围第一权威）；完整 12 步 `ONB-01…12`、50 条帮助、无障碍全套标 `[V1]`（V1-P08 起点为 ONB 最小 6 步）。
 
 ### UI-SCR-15 帮助 / 提示 / toast / 对话条
 
 - **目的**：帮助页 8 节 50 条、toast 20 条、`bark` 对话条、`NarrativeLog` 模板 12 条、`RefuseReason` 人类可读原因。
-- **布局分区**：帮助面板（左目录 8 节/中正文/右搜索）；toast 右下堆叠（3 s 自动消失，悬停暂停，上限 5 条）；提示条左下悬停 80 ms；对话条底部（bark）；浮层（警告金色图标 + 原文）。
+- **布局分区**：帮助面板（左目录 8 节/中正文/右搜索）；toast 右下堆叠（3 s 自动消失，悬停暂停，上限 3 条——V0 最小可行口径，5 条 `[V1]`；优先级 ≥4 停留 6 s、同类同目标 5 s 去重）；提示条左下悬停 80 ms；对话条底部（bark）；浮层（警告金色图标 + 原文）。
 - **控件列表**：帮助搜索/目录/关闭；toast 点击跳转证据；提示条不拦截点击；快捷键 `F1`/`Esc`；空态；禁用态（无）。
 - **数据绑定**：`help.ron`/`toast.ron`/narrative templates/`RefuseReason` 文案；`Receipt`→toast；`Fact`/`EventLog`→toast/对话；只读。
-- **性能预算**：UI ≤1 ms/帧；toast 上限 5 条；125 ms 节流；不每帧重建文本。
+- **性能预算**：UI ≤1 ms/帧；toast 上限 3 条（V0；5 条 `[V1]`）；125 ms 节流；不每帧重建文本。
 - **状态**：`[缺口]`。
-- **验收要点**：`ONB-T*`、`R-18`、`U2`、`AUD-21` 字幕、11 §1.2/§2.5、CONTENT_ONBOARDING §4/§7。
+- **验收要点**：`ONB-T*`、`R-18`、`U2`、`AUD-21` 字幕、11 §1.2/§2.5、CONTENT_ONBOARDING §4/§7、`FHE-T07`（反馈时延）。
 - **里程碑**：M9/I6。
 
 ### UI-SCR-16 调试 / 开发者面板
@@ -423,7 +425,7 @@
 | F-19 | ElemOp 写入队列 | 熔岩/酸/沙/烟/蒸汽经 `ElemOp` 入 `PendingElemOps`（2b 开头落地）；`ELEM_OP_CAP_PER_TICK=8`、`ELEM_OP_CELLS_CAP=4096`；超限 `elem_op_backlog` | 21 §1.5；19 §8 | wb_sim + wb_world::elem | M2/C5 | `[缺口]` | `T-ELEM-*`；`T-HZ-*` |
 | F-20 | GPU 仅视觉 | GPU/渲染只做元素视觉投影，不做权威 CA（A-02） | A-02；19；CONFLICT A-02 | wb_render | M2/A2 | `[缺口]` | `T-ELEM-*` |
 | F-21 | 元素视觉映射 | 24 元素 → 瓦片/overlay 静态图或 4–6 帧循环 + 半透明染色；Ember/Spark/Magic 4 帧 + 点光 | 25 §4.3；10 §5.8 | wb_render + assets | A2 | `[缺口]` | `ART-T*` |
-| F-22 | 元素层存档段 | 元素层 18B 部件/`ecology_state` 16B 子区归属（R0 T-03）；稀疏入档；读档重建 | R0 C-03/SAVE-18；T-03 | wb_save | M7 | `[已实现-最小]`（wb_save 有 elements 部件） | `DA-06` |
+| F-22 | 元素层存档段 | 元素层 **18C** 部件（`ElemChunkRec`/`FieldBlockRec`/`BridgeRec` + `HeatSources`；18B 为暖层）/`ecology_state` 16B 子区归属（R0 T-03）；稀疏入档；读档重建 | R0 C-03/SAVE-18；T-03；R0 v0.3.2 | wb_save | M7 | `[缺口]`（`wb_save` 18C 占位、解码跳过；`elements` 部件为临时映射 18B 暖层；`ecology_state` 16B 待实现；见 `I4_WBSAVE_REPORT.md`） | `DA-06` |
 
 ### 2.3 气候 / 生态 / 演化 ECO（F-23…F-40）
 
@@ -434,7 +436,7 @@
 | F-25 | 火模型 | `SPREAD_LUT` 整数查表 + 风因子；`p = v/40` 概率门（A-03）；与 `powf` 误差 ≤1 级；雨/雪阻止火蔓延 | 04 §4；01 E7；A-03 | wb_world::eco | M2 | `[缺口]` | `T-ECO-*`；`T-HZ-02` |
 | F-26 | 水枯荣/冰封/连通 | 水枯荣、冰封、连通；`state` 冰位；`flow_dir` 低 5 位；分流守恒 | 04 §3；16 M2 | wb_world::eco | M2 | `[缺口]` | `T-ECO-*` |
 | F-27 | 植被演替 | `state.stage` + 暖层 `recover`（最大 20 季度）；火烧尽后留种恢复；恢复工单 | 04 §5；16 M4 | wb_world::eco | M2/M4 | `[待合]`（feat/i6-eco 未审；main 仅 `eco.rs` 基础） | `T-HZ-02`；`R-14` |
-| F-28 | 物种首批 40（C0） | `content/creatures/batch1/` 40 种（main 内容包为 41 物种）；每物种 RON + 三组测试骨架 + 数值基线；不含神话 | 01 E1/X1；16 M4/C1 | wb_data + content | M4 | `[待合]`（feat/i6-content `0f4eb17` 未审） | `R-14`；`CN-08/09`；`CN-13` |
+| F-28 | 物种首批 40（C0） | C0 门槛 40；`content/creatures/batch1/` 实产 41 种（超 1）；batch2 60 种待审（均未合 main）；每物种 RON + 三组测试骨架 + 数值基线；不含神话 | 01 E1/X1；16 M4/C1 | wb_data + content | M4 | `[待合]`（feat/i6-content `0f4eb17` 未审） | `R-14`；`CN-08/09`；`CN-13` |
 | F-29 | 食物链与物种账 | 捕食者吃猎物、尸体/转运/进食分开记账；`Ledger::check` 13 列恒等式；`kill` 唯一入口；一具尸体一次 | 01 E2；04 §6.3 | wb_sim（生态）+ wb_world | M4 | `[待合]`（feat/i6-eco） | `R-14`；`T-WG-17`；`SA-03` |
 | F-30 | 关系有向与营养级 | 羊怕龙≠龙追羊；`Pack`/`Symbiosis` 双向；营养级无环 ≤6；`CN-04` | 01 E3；20 §11 | wb_data | M4 | `[已实现-最小]`（wb_data 5e37b6e 合并；内容规则在 `feat/i6-content`） | `R-14`；`CN-04` |
 | F-31 | 生态行为 | 群聚/分离/迁徙/领地/昼夜节律/避雨/避灾各一组测试；栖息地评分/扩散/承载力 NPP；空间桶繁殖密度 | 01 E4；04/05 | wb_sim + wb_world::eco | M4 | `[待合]`（feat/i6-eco） | `R-14`；`T-ECO-*` |
@@ -473,7 +475,7 @@
 
 | ID | 名称 | 需求描述（可验收） | 来源章/条款 | crate/模块 | 里程碑 | 状态 | 26 用例族 |
 |---|---|---|---|---|---|---|---|
-| F-57 | 8 阶段 tick + Publish | 8 阶段（Command/2a 环境/2b 元素/Perceive/Plan/Adjust/Move/Cycle/Event）+ `Publish` I/O 子步；阶段边界可断言；`STAGE-01…08` | 02；R0 C-02/STAGE | wb_sim（phase/schedule） | M0/M2 | `[已实现-最小]` 7fe50bf | `T-PF-02`；`T-PERF-*` |
+| F-57 | 8 阶段 tick + Publish | 8 阶段（`Command → Environment（含 2a/2b 子步）→ Perception → Planning → Adjudicate → Move → Cycle → Event`）+ `Publish` I/O 子步（R0 `C-02/STAGE-01..08`）；阶段边界可断言；`STAGE-01…08` | 02；R0 C-02/STAGE | wb_sim（phase/schedule） | M0/M2 | `[已实现-最小]` 7fe50bf | `T-PF-02`；`T-PERF-*` |
 | F-58 | 分频注册表 + 时间轮 | `freq.ron`（FreqSpec：sym/sys/variant/period/stagger/phase_in_step/budget_key/enabled）；4096 桶时间轮；`due()` 与串行等价；`FD-01…73` | 13 §5；R0 C-02/WHEEL | wb_sim（freq/timewheel） | M0/M2 | `[已实现-最小]` | `T-PERF-*`；`L0` |
 | F-59 | 效用决策与权重 | 效用/权重评分 + 纯数据 Job 阶段枚举 + 按 JobKind 分桶 driver；候选索引；`ai_evals_per_tick` 可观测；规则求值不扫全表 | 05 §3；16 M3；01 H3 | wb_sim::ai | M3 | `[待合]`（feat/i3-wbai P1×2） | `R-07`；`T05-*`；`PF-07` |
 | F-60 | 感知/信念 9 类记录 | Cue→Observation→Message→Belief→Intent→可行性→裁决→提交→事实 9 类记录生命周期；`canSense/canReach/canContact`；转告去重 | 05；16 M3 | wb_sim::ai | M3 | `[待合]` | `R-06`；`T05-*` |
@@ -573,7 +575,7 @@
 | F-124 | 规则 DSL 原子 | 51+51 原子（`when`/`then`）、模板×标签展开、倒排索引、`rules_evaluated_per_tick` 线性；规则健康 lint（无恒真/恒假、`dead_rule`） | 01 X2；20 §3；16 C2 | wb_data::dsl + wb_sim | I2/C2 | `[已实现-最小]`（DSL 原子 in main；模板展开/求值器在 `feat/i6-content`/待做） | `CN-05/09`；`R-21`；`PF-07` |
 | F-125 | 内容包 content/ | `content/creatures/batch1` 41 种、rules 96+8 模板、lore 14 条、goods/recipes/buildings/tech/jobs、weather/hazards/powers 52、biomes 26；`content/creatures/batch2` 60 种（`feat/content-batch2`） | 16 M4/C1；20 | content/ + wb_data | M4/C1 | `[待合]`（feat/i6-content `0f4eb17` 未审；batch2 `6aeb924` 未审；`content/` 未入 main） | `CN-08/09/13`；`R-21` |
 | F-126 | 内容可扩展性 | 新增 1 普通物种 ≤4 文件/0 行 Rust/≤0.5 人日；1 规则 ≤2 文件/≤1 小时；1 建筑 ≤3 文件/≤1 人日；`wb_data validate → lint → smoke creature:<id>` | 01 §7.2；R-24 | wb_data + wb_headless | C1 | `[缺口]`（`wb_data` CLI 未做） | `R-24`；`CN-14` |
-| F-127 | 内容规模阶梯 | 物种首批 40 → 二批 ≥120 → 三批 300–500；可求值规则 20,000–50,000（C2 基准 ≥10k、20k 达标线）；神话 12–20；`wb_headless validate-content --content C0/C1/C2` | 01 X1/X2/X3；16 C1/C2/C3 | content/ + wb_headless | C1/C2/C3 | `[缺口]`（首批 41 在分支；batch2 60 在分支） | `CN-13`；`R-21` |
+| F-127 | 内容规模阶梯 | 物种首批 40 → 二批 ≥120 → 三批 300–500；可求值规则 20,000–50,000（C2 基准 ≥10k、20k 达标线）；神话 12–20；`wb_headless validate-content --content C0/C1/C2` | 01 X1/X2/X3；16 C1/C2/C3 | content/ + wb_headless | C1/C2/C3 | `[缺口]`（C0 门槛 40；batch1 实产 41、batch2 60 待审，均在分支未合 main） | `CN-13`；`R-21` |
 | F-128 | Mod overlay 五阶段 | `wb_mod`：`register → load(inherit + deferred) → patch(Replace/Merge/Append/Remove/Relative) → finalize(校验) → hash`；目录 `base / mods/<id> / mods/<id>/interactions`；`mod_data` 段 20、`patches` 段 19；事务式启用 | 23 §3；16 C6 | wb_mod | C6 | `[待合]`（feat/i2-wbmod `f16f1d5` P1×2 待修） | `MOD-T01…T32`；`T-MOD-*` |
 | F-129 | 钩子 H01–H19 | 订阅点清单 + 单注入点有序处理器（只读视图 + 命令出箱、异常隔离 + 预算 `Fuel`）；`wb_script` 保留不建（I-01 B）；`wb_api` 端口 `Observation`/`Intent`/`HookHost` | 23 §5；16 C6 | wb_api + wb_mod | C6 | `[缺口]` | `HK-T01…T12`；`I-HOOK-1…3` |
 | F-130 | 热重载三档 | 默认最保守；overlay 重载/冲突策略/内容治理；`data_hash` 变化诊断 | 23 §3.5/§3.6 | wb_mod | C6 | `[缺口]` | `MOD-T*` |
@@ -586,7 +588,7 @@
 | F-132 | 段 0–22 存档格式 | TOC/段 0–22 编解码 + `file_hash`；`wb_save` 容器/terrain/entities/sections；读档九步 + 结构校验 + 8 类 `LoadError`；损坏/缺段/`data_hash` 失配严格拒绝并指出偏移/段名，不 panic、不覆盖原档 | 01 S3；12 §6；R0 SAVE-00…22 | wb_save（container/sections/terrain/entities/error） | M7 | `[已实现-最小]` 1736fc8 | `R-19`；`FT-07/08/15`；`DA-09/14` |
 | F-133 | 自动存档 + 手动槽 | 自动存档只排进固定游戏时间时间轮（`AUTO_SAVE`，`SYS-0078`），禁止按墙钟触发；手动槽；导出/导入往返逐字段一致；`DA-06` | 01 S1/S2；12 §6 | wb_save + wb_sim | M7 | `[已实现-最小]`（存档 I/O；自动存档时间轮排程未接） | `R-19`；`DA-06`；`FT-07` |
 | F-134 | 字段级迁移 | 字段级迁移（`migrate.rs`）、`schema_version`/`data_hash` 校验、`mp_checksum_excluded`；样例档库 + CI `migrate_all_samples`；旧档可读或明确拒绝 | 01 S3；12；GAP-19 | wb_save::migrate | M7 | `[已实现-最小]`（migrate 模块在 main；样例库 CI 未做） | `DA-09`；`M-12-06/07` |
-| F-135 | world_hash / StateHash | `world_hash` 全清单（热层/暖层/元素层/实体/事件事实/territory/weather/hazards/faith/elem/chronicle facts；不含 `narrative_log`/`shadow`/UI/槽位顺序）；`StateHash`@50 与 `world_hash`@400/命令驱动 `HashCadence`（M-08-2）；哈希单源（`wb_core::blake3` 7ccccd7） | 01 S4；R0 C-04/GATE-06；M-08-2；M-14 | wb_save::world_hash + wb_world::hash（feat/i1-wbhash） | M7 | `[已实现-最小]`（wb_save 有 world_hash/replay；i1-wbhash `c063d99` 待合/待裁） | `DA-01/04/05/16`；`GATE-03/06` |
+| F-135 | world_hash / StateHash | `world_hash` 全清单（热层/暖层/元素层/实体/事件事实/territory/weather/hazards/faith/elem/chronicle facts；不含 `narrative_log`/`shadow`/UI/槽位顺序）；`StateHash`@50 与 `world_hash`@400/命令驱动 `HashCadence`（M-08-2）；哈希单源（`wb_core::blake3` 7ccccd7） | 01 S4；R0 C-04/GATE-06；M-08-2；M-14 | wb_save::world_hash + wb_world::hash（i1-wbhash 已合 `d7f7d78`） | M7 | `[已实现-最小]`（wb_save 有 world_hash/replay；wb_world::hash + wb_core::hash::HashCadence + WBH2 已合；wb_data 外部 blake3 与 gen Hasher256 待切，见 M-14） | `DA-01/04/05/16`；`GATE-03/06` |
 | F-136 | 回放 NWRP | `wb_headless replay`（`--compare-threads 1,8`、`--compare-batch 1,2,5`、跨进程、双实例 `--dual`）；`--llm-replay` 钩子；首个不匹配即停（`.wbd` 取证包） | 01 S4；12 §10；16 M7 | wb_save::replay + wb_headless | M7 | `[已实现-最小]`（replay 模块/headless CLI 部分；timeline WIP 在 feat/i6-timeline） | `DA-01/04/05/25/26/27`；`EV-DEMO-02` |
 | F-137 | 撤销/重做页历史 | 内容寻址 8 KiB 页历史 + `History`/`snaps` + 分叉清理 cap 4096（C-20）；`Undo(n)` n≤64；只撤销玩家命令（tick 不回退）；重做栈仅 UI 内存 | 01 PW6；12 §9；11 §7.5 | wb_sim + wb_save | M7 | `[缺口]`（`History` 未实现） | `T-PW-06/07`；`DA-17`；`undo_redo_roundtrip` |
 | F-138 | 确定性分级 DetL1–3 | DetL1 同构建×同平台×同种子×同命令×同线程逐字节一致（硬门禁）；DetL2 跨平台/跨构建逻辑一致 + 生成金值双平台；DetL3 热点定点化按需 | 01 S4；12 §1.1；D-02；R0-DEC-19 | wb_core + wb_save + wb_headless | M7/V4 | `[已实现-最小]`（框架在；跨平台报告未做） | `DA-01…05/10`；`GATE-03` |
@@ -599,7 +601,7 @@
 
 | ID | 名称 | 需求描述（可验收） | 来源章/条款 | crate/模块 | 里程碑 | 状态 | 26 用例族 |
 |---|---|---|---|---|---|---|---|
-| F-143 | 像素相机与虚拟画布 | 640×360 主虚拟画布（480×270 回退）；模式 B（低分辨率 RT，2×/3×/4× 整数放大）+ 模式 A（`scale=1/zoom` + 吸附）均可切换；`nearest`、`Msaa::Off`、`ClampToEdge`、无 mipmap、`Tonemapping`/`DebandDither` 固定；`UiScale = clamp(min(w/1440,h/900),0.75,1.25)` | 10 §4.1；25 §1.1 | wb_render::camera/quality | M9/I5 | `[待合]`（feat/i5-wbrender `cce7a1d` 12 模块；P1×2 已修待复核） | `R-18`；`AR-10`；`R10-FC-*`；`R10-CACHE-01` |
+| F-143 | 像素相机与虚拟画布 | 640×360 主虚拟画布（480×270 回退）；模式 B（低分辨率 RT，2×/3×/4× 整数放大）+ 模式 A（`scale=1/zoom` + 吸附）均可切换；`nearest`、`Msaa::Off`、`ClampToEdge`、无 mipmap、`Tonemapping`/`DebandDither` 固定；`UiScale = clamp(min(w/1440,h/900),0.75,1.25)` | 10 §4.1；25 §1.1 | wb_render::camera/quality | M9/I5 | `[已实现-最小]`（main `4122a55` 已合：wb_render 12 模块 + wb_app 截图；P1×2 已修） | `R-18`；`AR-10`；`R10-FC-*`；`R10-CACHE-01` |
 | F-144 | 分块瓦片网格 | 32×32 分块；`(CHUNK+1)²` 角点顶点；顶点色四邻平均 + AO；地面/水面共用缓冲；dual-grid 角块叠加；水面深度 alpha/泡沫/冰面/河流 8 向流动 | 10 §3.2；25 §4.1 | wb_render::tiles | M9/I5 | `[待合]` | `T-WG-*`；`AR-08`；`ART-T08` |
 | F-145 | 11 层合成顺序 | `RenderLayer` Ground→Deco→Shadow→Water→Overlay→Entity→Canopy→Lighting→Weather→Selection→Ui 固定顺序；L4 按脚点 y 排序；L5 遮挡 >60% 选中对象降 0.45；L8 只画已察觉目标 | 10 §3.1/§3.4 | wb_render::layer/instance | M9/I5 | `[待合]` | `AR-04`；`AR-10` |
 | F-146 | 48B 实例批次与合批 | Y 序 48 B 实例单页图集 5 draw（20k P95 0.933 ms 原型）；Bevy 内置 Sprite 20k 不达标则走实例批；实体图集须单页；可见实体 ≤5,000；过绘 low/medium ≤2.5×、high ≤10× | 10 §3.4；R0 C-04/RENDER-04；ext 实测 | wb_render::instance | M9/I5 | `[待合]`（评审：1149 实例 2 draw、过绘 1.051×、30 色） | `PF-11`；`R10-*` |
@@ -634,7 +636,7 @@
 | F-165 | 图层总表 12+3 | 12 `LayerId`（环境 7 + 文明 5）+ 疆域 3 子模式；`LayerState` 仅视图；图层切换 `world_hash` 不变（100 次）；`OverlayLayer` LUT 烘焙（64/256 色）；`OverlayLegend`；调试数据视图 13 项（F3 仅 debug） | 01 U4；11 §4；C-13 | wb_render::overlay + wb_app | M9 | `[缺口]` | `R-18`；`layer_toggles_never_change_world_hash`；`AR-20` |
 | F-166 | 输入/暂停/撤销 UI/快捷键 | 鼠标/触控/键盘全套；滚轮锚定缩放 1.1 倍/格平滑 120 ms；`Space` 暂停、`.` 逐步、`1`–`7` 倍率、`WASD`、`+`/`-`、`0`、`F`、`G`、`H`、`Esc`、`Ctrl+Z`/`Ctrl+Y`、`F1`、`F3`；`keymap.ron` 可重绑 + 冲突检测；IME 组合不触发；隐藏界面 `H`；`--play` 脚本化回放 | 01 U6；11 §7；CONTENT_ONBOARDING §6（29 键位动作） | wb_app | M9 | `[缺口]` | `R-18`；`OE-01`；11 §9.4 |
 | F-167 | 主题/字体/无障碍 | 9 令牌主题「珐琅玻璃+黄铜双线+羊皮纸噪声」；Fusion Pixel 12/24 + Noto 子集 13/16 + JetBrains Mono；字体句柄 ≤2、图集 ≤4 张、缺字回退链；对比度正文 ≥4.5:1/非文字 ≥3:1；焦点 2 px `#ffe9b4`；语义树；减少动效；色盲；字号缩放 100/125/150% | 11 §6；25 §3.1；ART-31/36 | wb_app + assets/fonts | M9/A1 | `[缺口]` | `ART-T22/T24`；`R-18`；`ONB-T*` |
-| F-168 | 官方入口三剧本 + 首小时引导 | `first-minute`/`first-accident`/`first-year` 通过（正式 `wb_app` 入口，禁私有构造器）；12 步 `ONB-01…12` 非模态引导；toast 20 条；帮助 8 节 50 条；`NarrativeLog` 模板 12 条 | 16 M9/V0；26 §1.4；CONTENT_ONBOARDING | wb_app + wb_headless + wb_data | M9/V0b | `[缺口]` | `OE-01…03`；`EV-DEMO-01`；`ONB-T01…T22` |
+| F-168 | 官方入口三剧本 + 首小时引导 | `first-minute`/`first-accident`/`first-year` 通过（正式 `wb_app` 入口，禁私有构造器）；12 步 `ONB-01…12` 非模态引导；toast 20 条；帮助 8 节 50 条；`NarrativeLog` 模板 12 条；**V0 口径（D42）**：V0 只做最少提示与键位，完整 12 步教学/50 条帮助/无障碍全套标 `[V1]`（`FHE_ONBOARDING_SPEC.md` §0.0；`V0_PLAYABLE_SLICE.md` §6.2 #8） | 16 M9/V0；26 §1.4；CONTENT_ONBOARDING；FHE_ONBOARDING_SPEC | wb_app + wb_headless + wb_data | M9/V0b | `[缺口]` | `OE-01…03`；`EV-DEMO-01`；`ONB-T01…T22`；`FHE-T01…T20` |
 
 ### 2.16 无头 / 基准 / CI TOOL（F-169…F-174）
 
@@ -721,12 +723,12 @@
 
 ## 3. 画面 / 美术需求（ART-01…ART-40）
 
-> 来源：10 章（像素美术圣经）、25 章（M-01…M-28 / ART-T01…T26 / 许可 / 管线）、11 章（图标/主题/字体）、`ART_CONTENT_PIPELINE_PLAN.md`、I-04 裁决、`prototype-results-render-ext.md`。指标门槛为默认值（`【设计】`；标 `[待验证]` 需实物校准）；工具栏中 `CI` 指 `check_art`/`icon_check`/`artqa`/`fx_check`，`人工` 指每周评审。状态对照 game main（wb_render/wb_app 仅占位；`feat/i5-wbrender` `cce7a1d` 12 模块在分支）。
+> 来源：10 章（像素美术圣经）、25 章（M-01…M-28 / ART-T01…T26 / 许可 / 管线）、11 章（图标/主题/字体）、`ART_CONTENT_PIPELINE_PLAN.md`、I-04 裁决、`prototype-results-render-ext.md`。指标门槛为默认值（`【设计】`；标 `[待验证]` 需实物校准）；工具栏中 `CI` 指 `check_art`/`icon_check`/`artqa`/`fx_check`，`人工` 指每周评审。状态对照 game main（wb_render/wb_app 已合 `4122a55`，12 模块 + 截图；真实资产 0）。
 
 | ID | 要求（具体指标） | 来源 | 验收 / 量化门 | 状态 |
 |---|---|---|---|---|
 | ART-01 | 基线密度 **16 px/格**（= 4 px/m，1 px = 25 cm）；竖立物 10 px/m；人物画布 16×24 px（可见高 17 px ≈ 1.7 m，头 2–3 px，6–7 头身）；幼童 12×18/老人 16×22 | 10 §4.2/§7.1–7.2；25 §2.1；C-25 | 截图对照；`size_of`/数值表；`R-22` | `[缺口]`（数据在 10/25；渲染占位） |
-| ART-02 | 主虚拟画布 **640×360**（×2=1280×720 默认窗口、×3=1920×1080、×4=2560×1440）；低档回退 480×270；模式 B（低分辨率 RT + 外相机整数放大，`floor` 取整）为主 + 模式 A（`scale=1/zoom` + 相机/实体吸附）可切换；`nearest`、`Msaa::Off`、`ClampToEdge`、无 mipmap、`Tonemapping`/`DebandDither` 固定 | 10 §4.1；25 §1.1；X-RA | 640×360 2× 放大逐像素一致（原型 0/921,600）；`AR-10` | `[待合]`（feat/i5-wbrender `camera.rs`/`quality.rs`；P1×2 已修待复核） |
+| ART-02 | 主虚拟画布 **640×360**（×2=1280×720 默认窗口、×3=1920×1080、×4=2560×1440）；低档回退 480×270；模式 B（低分辨率 RT + 外相机整数放大，`floor` 取整）为主 + 模式 A（`scale=1/zoom` + 相机/实体吸附）可切换；`nearest`、`Msaa::Off`、`ClampToEdge`、无 mipmap、`Tonemapping`/`DebandDither` 固定 | 10 §4.1；25 §1.1；X-RA | 640×360 2× 放大逐像素一致（原型 0/921,600）；`AR-10` | `[已实现-最小]`（main `4122a55`；`camera.rs`/`quality.rs`） |
 | ART-03 | **64 色唯一调色板** P01–P64（**P60 = `#ff3b30`**）；world/ui/fx 三段独立（`palette.ron`）；世界素材不透明像素 100% ∈ P01–P64 且唯一色 = 64；透明像素 RGB 为 0 或描边色 ≥99% | 01 W5/X6；10 §7.4；25 §3.1；ART-T01 | `palette_lint`（ART-T01）；`R-22` | `[缺口]` |
 | ART-04 | 描边 1 px `#2a1a12`（P02，外轮廓 ≥90%）；左上暖主光（左上/右下亮度比 >1.15）；五级色阶（阴影/主体/受光/高光/描边）；**每图标 ≤16 色**；明度 ≥5 级、极差 ≥25 L*；单帧色数：生物/人 ≤16、建筑 ≤24、瓦片 ≤8、特效 ≤16 | 10 §7.5；25 §1.3 M-01…M-05；11 §5.2 | `palette_lint`/`icon_check`/`ART-T24`；`M-01/03/04/05` 自动闸 | `[缺口]` |
 | ART-05 | 动画默认 **10 fps = 100 ms/帧**；逐帧 40–300 ms（idle/walk 80–250 ms，无 1 fps 级）；按累计毫秒取帧（`Σduration_ms`）；idle 4–6 fps、walk 6–8/8–12 fps；12 fps 仅可选；特效采样/导出 30 fps（可 15） | 10 §6.1；25 §5.1/§5.2；ART-T12 | `duration_bounds`；`ART-T05/T12`；`AR-04` | `[缺口]`（anim.rs 在分支） |
@@ -757,7 +759,7 @@
 | ART-30 | 字体与字号：`Fusion Pixel` 12/24 px（OFL-1.1；`FontSmoothing::None`、整数坐标）+ `Noto Sans/Serif SC` 子集 13/16 px + `JetBrains Mono` 13 px；字体句柄 ≤2；字体图集 ≤4 张（>8 张砍字号档）；缺字回退链 Fusion Pixel→Ark Pixel→Noto Sans SC→系统（日志告警）；CI 遍历全部 UI 文案字形覆盖；整包 Noto OTF 7.95/11.23 MiB 必须子集化 | 11 §6.2；25 §6；ART-36 | 字形覆盖 CI；字体 0.426 ms（原型）；`ART-T*` | `[缺口]` |
 | ART-31 | 图标三类视觉语法（工具/物种/生境）一眼可分且 CVD 模拟（deuteranopia/protanopia）仍可分；图层 LUT 温度带明度梯度、忠诚/饥荒语义层色相+明度/斜线/边界双编码；疆域三档用线型（实线/虚线/灰填充）；图例文字与色带同时给出 | 11 §5.3/§6.4/§4.4；25 §1.3 M-22 | `icon_contrast_and_colorblind`（ART-T22）；色盲评审 | `[缺口]` |
 | ART-32 | 小地图/缩略图/概览派生链：每 2×2 格取主导生境色；远景色块与 200×200 小地图共用「每格取样 + LUT」烘焙；静态层仅脏时重烘；动态层 5 s 节流；`overview_chain`（级 k=1..4/5；RGBA8 1024² 1.4 MiB/2048² 5.6 MiB `[推算]`）同源；小地图地形 1 s/覆盖层 100 ms | 10 §4.3/§4.6；11 §2.5/§4.5 | `DA-23 overview_staleness_bound`；`AR-22` | `[缺口]` |
-| ART-33 | 当前渲染进展（对照）：`feat/i5-wbrender` `cce7a1d` 含 `wb_render` 12 模块（anim/atlas/camera/instance/layer/lighting/palette/quality/shaders/tiles/ui/vec）+ `wb_app` 截图（`wb_app/tests/screenshot_regression.rs`）；审校复现 1280×720、991 实例、2 draw calls、过绘 1.051×、30 色；**无真实图集/字体/图标资产**；`check_art`/`artqa`/`fx_check` 未实现；render-ext 原型（`[原型未迁移]`）：48 B 20k GPU P95 0.188 ms、640×360 1.49/2.03 ms、字体 0.426 ms、光照 0.119 ms | `impl-review-i5-wbrender`；`prototype-results-render-ext.md`；主进程总账 v1 | 合并门禁；A1 真实资产 | `[待合]`（P1×2 已修待复核）+ `[缺口]` 资产 |
+| ART-33 | 当前渲染进展（对照）：`feat/i5-wbrender` `cce7a1d` 含 `wb_render` 12 模块（anim/atlas/camera/instance/layer/lighting/palette/quality/shaders/tiles/ui/vec）+ `wb_app` 截图（`wb_app/tests/screenshot_regression.rs`）；审校复现 1280×720、991 实例、2 draw calls、过绘 1.051×、30 色；**无真实图集/字体/图标资产**；`check_art`/`artqa`/`fx_check` 未实现；render-ext 原型（`[原型未迁移]`）：48 B 20k GPU P95 0.188 ms、640×360 1.49/2.03 ms、字体 0.426 ms、光照 0.119 ms | `impl-review-i5-wbrender`；`prototype-results-render-ext.md`；主进程总账 v1 | 合并门禁；A1 真实资产 | `[已实现-最小]`（main `4122a55`）+ `[缺口]` 资产 |
 | ART-34 | 动画状态与映射数据驱动：`AnimState`/`AnimEventKind`（Hit/Impact/Footstep/Corpse/Hurt/Cast/Projectile/Emerge；`Death` 缺口待 10 章确认）→ `anim_map.ron`；T0 必备 tag：idle/walk/fight/hurt/dead + gather/build/eat/rest（+swim/fly）；T1/T2 精简表；神话状态动画；物种专属 anim 需白名单（未登记启动失败） | 10 §6.3/§6.4；25 §5.2；ART-T11/12 | `tag_whitelist_and_coverage`（ART-T11）；`anim_frame_counts_match_table`（ART-T05） | `[缺口]` |
 | ART-35 | 染色/变体：`Instance.tint` 解释为「色系索引 + 强度」；运行期仅 1D LUT 或通道遮罩（红=主色/绿=副色/值=强度），T0 成品预烘入图集；变体 `variants[]` 声明、`hash(world_seed,id,"appearance")` 确定性；T0 ≤6、T2 ≤2 变体；同变体单帧 RGBA 哈希唯一 | 10 §5.2；25 §8.5；ART-T25 | `variant_whitelist_and_determinism`（ART-T25） | `[缺口]` |
 | ART-36 | 季节专属帧：4 种阔叶树 ×4 季 = 64 帧 + 2 套草簇；针叶/雨林/棕榈/仙人掌不换季；雪盖 mask 4 级由 `state` 雪位派生；色偏只作用 L0–L5 | 10 §5.6；25 §4.1；ART-22 | 截图（春季 `AR-10`）；`ART-T08` | `[缺口]` |
@@ -770,7 +772,7 @@
 
 ## 4. 音频需求（AUD-01…AUD-28）
 
-> 来源：`AUDIO_PLAN.md`（AUD-T01…T24、AU-01…AU-20、Q-AU-01…10、D-AUD-01…12）。状态：`feat/i6-audio` `79070cd` 在分支（`wb_render::audio` 270 cue 表、36 测试、`48dcf40`；审校 8.3 有条件通过、P1×2 待修：限频令牌桶与 UI/prio5 豁免、bench 稳态；须在 `i5-wbrender` 后合）；main 上 `wb_render` 仅占位。
+> 来源：`AUDIO_PLAN.md`（AUD-T01…T24、AU-01…AU-20、Q-AU-01…10、D-AUD-01…12）。状态：`feat/i6-audio` 已合 main（`5bc164b`；`wb_render::audio` 270 cue 表、36 测试；原审校 P1×2 见 `impl-review-i6-audio`）。
 
 | ID | 需求（可验收） | 来源 | 验收 / 用例 | 状态 |
 |---|---|---|---|---|
@@ -812,8 +814,8 @@
 | ID | 需求（可验收） | 来源 | 验收 / 用例 | 状态 |
 |---|---|---|---|---|
 | PLY-01 | **真可玩闭环（D40）**：新游戏 → 生成世界 → 看到画面 → 时间流动 → 生物活动 → 玩家干预 → 存读档 → 连续游玩循环（可反复游玩、不是一次性演示）；每个合并必须服务于整体可玩闭环 | 主进程 D40；16 M9 | V0 垂直切片必须走通；`v0_slice`；`OE-01…03`；`EV-DEMO-01` | `[缺口]` |
-| PLY-02 | **FHE 首小时**：目标「3 次点击内看到活着」；三条承诺：不打断（非模态、不冻结世界/不锁输入/不拦截点击）、不空转（每次点击都有回应：预览圈/Toast/音效/世界变化）、不越界（首小时只用视图状态，引导不进存档/不进哈希） | CONTENT_ONBOARDING §1.1 | `ONB-T01…T22`；FHE 走查 | `[缺口]` |
-| PLY-03 | FHE 节拍 B0–B9：好奇（0:00–0:15 落点河谷一户劳作）→发现（0:15–1:00 点开一个人）→掌控（1:00–3:00 3 次点击投放）→惊喜（3:00–8:00 第一次降雨 + 撤销）→牵挂（8:00–15:00 第一次意外：地震/野火/赤龙，6 状态可辨）→拥有感（15:00–30:00 2×/5× 看营地→村落，第一条编年史，第一次存档）→叙事与分享（30:00–60:00） | CONTENT_ONBOARDING §1.2–1.4 | 人工走查 FHE 表；`OE-01/02` | `[缺口]` |
+| PLY-02 | **FHE 首小时**：目标「3 次点击内看到活着」；三条承诺：不打断（非模态、不冻结世界/不锁输入/不拦截点击）、不空转（每次点击都有回应：预览圈/Toast/音效/世界变化）、不越界（首小时只用视图状态，引导不进存档/不进哈希）；**V0 单一口径**：仅取 `CONTENT_ONBOARDING_TUTORIAL.md` §1.5 口径 A（3 次点击投放/降雨 = `ONB-T01/T22`），口径 B（`FHE-T06` 三操作组）标 `[V1]`；首条编年史 V0 取 600 tick 游戏时间口径、toast 同屏 3 条（`FHE_ONBOARDING_SPEC.md` §0.0） | CONTENT_ONBOARDING §1.1；FHE_ONBOARDING_SPEC §0.0 | `ONB-T01…T22`；`FHE-T01…T20`（V0 子集）；FHE 走查 | `[缺口]` |
+| PLY-03 | FHE 节拍 B0–B9：好奇（0:00–0:15 落点河谷一户劳作）→发现（0:15–1:00 点开一个人）→掌控（1:00–3:00 3 次点击投放）→惊喜（3:00–8:00 第一次降雨 + 撤销）→牵挂（8:00–15:00 第一次意外：地震/野火/赤龙，6 状态可辨）→拥有感（15:00–30:00 2×/5× 看营地→村落，第一条编年史，第一次存档）→叙事与分享（30:00–60:00）；映射 `FHE-S1…S5`：B0–B1→FHE-S1、B2–B5→FHE-S2、B6–B7→FHE-S3、B8→FHE-S4、B9→FHE-S5（`FHE_ONBOARDING_SPEC.md` §1.2/§1.3） | CONTENT_ONBOARDING §1.2–1.4；FHE_ONBOARDING_SPEC §1.2 | 人工走查 FHE 表；`OE-01/02`；`FHE-T*` | `[缺口]` |
 | PLY-04 | 新手预设：1024² / 种子 3271 / 火种 S0 / 世界名「初火界」/ 预热 150 周期（可选 512² seed 7）；默认镜头落在河谷最近一户火种旁 | CONTENT_ONBOARDING §1/§2；16 M1/M9 | `OE-01`；`R-03` | `[缺口]` |
 | PLY-05 | **V0 垂直切片门**：V0a（M3 后个体一天/意外短窗）；V0b（M9 后完整切片）；`v0_slice`/`first-minute`/`first-accident`/`first-year` 退出码 0、四类产物齐全；`OE-01…03`；未过 V0b 禁止内容广度（PL-12） | 16 §1.4/§2.4；01 §8.2 | `EV-DEMO-01`；`R-23`；`OE-01…03` | `[缺口]` |
 | PLY-06 | 三剧本 `first-minute`：3271/1024²，240 tick（`DAY_TICKS=240`）；镜头落河谷，看清一户劳动；缩小可见无人区、异地家庭、水域生物；截图入 `docs/evidence/screens/` | 16 M9；26 §1.4；`OE-01` | `OE-01`；`AR-11` | `[缺口]` |
@@ -875,7 +877,7 @@
 | NFR-21 | 确定性 L2 | 跨平台/跨构建**逻辑一致**报告；生成金值双平台对齐；有差异则阻断发布或记录并公告 | 01 S4；`DA-10`；`V4` |
 | NFR-22 | 确定性 L3 | 全定点仅联机/哈希失败/热点按需启用（D-02）；热点浮点白名单唯一（C-02）；`GATE-14` 无浮点/无 HashMap 序静态扫描零命中 | 12；R0 `GATE-14`；`DA-*` |
 | NFR-23 | 确定性·随机 | 所有随机走 `stream(seed, sys, entity, tick, salt)`；无计数器入档；渲染/装饰/天气视觉不耗模拟 RNG；禁止 `HashMap` 迭代序、墙钟时间 | C-02/HASH-01；C-09；`DA-01/04` |
-| NFR-24 | 确定性·哈希单源 | `wb_core::blake3`（7ccccd7）为唯一哈希实现；`wb_save::blake3` 改薄封装；`wb_world::gen::hash` 切 BLAKE3 并 bump `GEN_VERSION` 重录金值（M-14） | M-14；`feat/i1-wbhash`；`cargo tree` |
+| NFR-24 | 确定性·哈希单源 | `wb_core::blake3`（`7ccccd7`）为唯一 BLAKE3 实现；`wb_save::blake3`/`wb_world::hash` 已改薄重导出（i1-wbhash `d7f7d78`）；**剩余 open**：`wb_data` 直依赖外部 `blake3 =1.8.9` crate 待切 `wb_core::blake3`、`wb_world::gen::hash::Hasher256` 切 BLAKE3 并 bump `GEN_VERSION` 重录金值（M-14） | M-14；i1-wbhash（已合）；`cargo tree` |
 | NFR-25 | 守恒不变量 | 四本账（人口/物料/物种/营养）+ 预留/空间索引/LOD/身份不变量每步成立；三处检查（debug 断言/长跑每 400 tick/基准末尾）；`audit_violations=0`；幽灵人口守卫 9 项 | 14 §3；`SA-01…14`；`FT-16`；`R-09` |
 | NFR-26 | 确定性·无 `unsafe` | 全 workspace `#![forbid(unsafe_code)]`（计数分配器仅 dev harness）；库代码热路径无 `unwrap/expect`；无未评审 `unsafe` | `GATE-02`/review；`DEV_STANDARDS` |
 | NFR-27 | 零依赖核心 | `wb_core` 仅 std/core（自实现 SplitMix64/PCG32/BLAKE3/Q12）；`wb_api` 无引擎依赖；默认 feature 下第三方依赖 0（bevy 仅 `wb_app` 可选 `bevy_view` 默认关）；Bevy `=0.20.1` 精确锁、`Cargo.lock` 入库；第三方按授予表 `=x.y.z` | R0 `CRATE-01`/`ENV-01`/`BEVY-01`；`TOOLCHAIN_DECISIONS`；`cargo tree` |
@@ -927,7 +929,7 @@
 | 需求族 | 总数 | `[已实现-最小]` | `[待合]`/`[部分待合]` | `[缺口]` | 说明 |
 |---|---:|---:|---:|---:|---|
 | 功能 F-01…F-196 | 196 | 51 | 46（45 + 部分待合 1） | 99 | 已实现-最小集中在 wb_core/api/wb_data/wb_world（terrain/elem/gen/econ/life/save 骨架）；缺口集中在 07 章（custody/Job/建造/交通）、神力 `PowerOp` 管线、聚落/文化/信仰/王朝、Ministry 数据、编年史、UI、渲染视觉/资产、音频接入、发布；I-07/I-08 回填新增 F-187…F-191 均 `[缺口]`；I-09 回填新增 F-192…F-196 均 `[延后]`（V2 候选·门控未过不启动，不进 V0/V1；计入缺口列） |
-| 页面 UI-SCR-01…31 | 31 | 3（06/08/12 数据基础） | 4（05/09/13/20 仅数据/系统在分支） | 24 | **无任何页面编码**（`wb_app` 仅 I0 占位；`feat/i5-wbrender` 有 `wb_app` 截图但无 `bevy_ui` 页面） |
+| 页面 UI-SCR-01…31 | 31 | 3（06/08/12 数据基础） | 4（05/09/13/20 仅数据/系统在分支） | 24 | **无任何页面编码**（`wb_app` 已有 `wb_render`/截图（main `4122a55`）但无 `bevy_ui` 页面） |
 | 美术 ART-01…40 | 40 | 0 | 6（02/10/11/26/33） | 34 | `feat/i5-wbrender` 12 模块部分覆盖 ART-02/10/11/26；真实图集/字体/图标/管线/工具 0 |
 | 音频 AUD-01…28 | 28 | 0 | 27（`feat/i6-audio` 分支：导演/总线/cue 表/36 测试） | 1（AUD-26 kira 接入 wb_app） | 无真实音频资产 |
 | 玩法 PLY-01…30 | 30 | 0 | 2（PLY-21 联机/PLY-22 LLM 分支） | 28 | V0–V4 全部 `[未运行]` |
@@ -977,12 +979,12 @@
 | 优先 | 缺口族 | 涉及条目 | 现状 | 建议落点 crate | 里程碑 |
 |---|---|---|---|---|---|
 | **P0** | 交付/集成链：`verify` 一键、真实 scenario driver、`wb_headless` 9+ 子命令、四类产物 | F-169/170/172/174；NFR-37 | main 仅 ToyDriver；verify 无 | `wb_headless`、`scripts/`、`.github/` | M0/M7/M9 |
-| **P0** | 第一屏：`wb_app` 主循环 + `bevy_ui` HUD 骨架 + 相机/缩放 + 截图 | UI-SCR-01/02/04；F-143/144/145/146/147；ART-02/26 | 仅 `feat/i5-wbrender` 12 模块在分支 | `wb_app` + `wb_render` | M9/I5 |
+| **P0** | 第一屏：`wb_app` 主循环 + `bevy_ui` HUD 骨架 + 相机/缩放 + 截图 | UI-SCR-01/02/04；F-143/144/145/146/147；ART-02/26 | wb_render 12 模块 + `wb_app` 截图已合 main（`4122a55`）；页面/HUD 未编码 | `wb_app` + `wb_render` | M9/I5 |
 | **P0** | 开局/新世界：火种布置 P1、空白/压力模式、预热 150、gen/map-preview | F-06/11/37/38；UI-SCR-03/29；PLY-04 | 无 | `wb_world::gen` + `wb_headless` + `wb_app` | M1/M9 |
 | **P0** | 神力 `PowerOp` 管线：`resolve` 预览=执行、注册表 41+10、冷却/限额/回执、示范 12 项 | F-98…105/111；UI-SCR-05；PLY-13 | 仅 `powers` 数据在 `feat/i6-content`；wx 分支无 PowerOp | `wb_sim` + `wb_data` + `wb_app` | M9/C5 |
 | **P0** | 07 章劳动/建造/物流：custody/transfer/Receipt/ops、Job/Reservation/匹配、四阶段建造、载具 | F-46/61/62/181/182；PLY-16 | 无 impl 任务（E2-07） | `wb_sim` + `wb_data` | M5 |
 | **P0** | 景物/资产 MVP：`palette.ron`/字体/人形 base/12 T0 物种/2 生境/10 建筑/30 图标/6 fx；`pack_atlas`/`check_art` | ART-01/03/04/08/16/19/22/30；F-163/167 | 无 | `assets/art` + `tools/art` + `wb_render` | A1 |
-| **P0** | 官方三入口 + `v0_slice` + 截图入仓 + `verify` 纳入 | F-110/122/168；PLY-05…09；UI-SCR-14/15 | 无 | `wb_headless` + `wb_app` + `wb_sim` | M9/V0 |
+| **P0** | 官方三入口 + `v0_slice` + 截图入仓 + `verify` 纳入 | F-110/122/168；PLY-05…09；UI-SCR-14/15（V0 只做最少提示与键位；完整 12 步教学 `[V1]`） | 无 | `wb_headless` + `wb_app` + `wb_sim` | M9/V0 |
 | **P1** | 观察器 + 面板 + 图层 + 图标注册表 + 帮助/toast | UI-SCR-06/15/17/22；F-54/95/163/164/165 | life/poli/story 数据部分在分支 | `wb_app` + `wb_render` | M9 |
 | **P1** | 小地图/全景概览 + 连续缩放 + SummaryPyramid | UI-SCR-07；F-148；ART-23/32 | 无 | `wb_render` + `wb_app` + `wb_world` | I-04 P0/I5 |
 | **P1** | 存读档 UI + 世界画廊 + 自动存档时间轮 + 18A 压缩 | UI-SCR-12/21；F-133/185 | wb_save 核心在；UI 无 | `wb_app` + `wb_save` | M7/M9 |
@@ -1015,6 +1017,8 @@
 | T-next-15 | `i6-v0-slice-scenarios`：`wb_headless` 真实 driver（gen→world→sim 8 阶段→save→replay）+ `v0_slice`/`first-minute`/`first-accident`/`first-year` 场景 + `MetricsReport` 必填字段 + 截图入 `docs/evidence/screens/` + 纳入 `verify` | `wb_headless`、`wb_sim`、`wb_app` | T-next-03/05/06/07/08 | M9/V0b | `EV-DEMO-01`；`OE-01…03`；`R-23`；`EV-DEMO-02` | F-110/122/168/170；PLY-05…09 |
 | T-next-16 | `i6-onboarding-l10n-a11y`：本地化 zh-CN/en 全量 key + 首次运行/语言切换/设置/无障碍（减少动效、字号缩放、色盲、按键重绑）+ 崩溃恢复/安全模式 + 新世界预设与模式页 | `wb_app`、`assets/ui`、`lang/` | T-next-09/10 | M9/V4 | `ONB-T*`；11 §9.4/§9.5；`ART-T22`；`R-18` | UI-SCR-11/14/25/26/27/28/29；PLY-25/26/27；NFR-45/46 |
 
+> **T-next 首小时验收口径（`apply-fhe-backfill` 回填）**：T-next-09/10/16 产出需过 `FHE-T01/02/03/04/05/07/08/09/10/11/12/15/16`（V0 子集，`FHE_ONBOARDING_SPEC.md` §0.0/§4）；`FHE-T06/T13/T14/T17/T18/T19/T20` 与 `ONB-01…12` 完整 12 步教学、50 条帮助、六视口/伪本地化/字号缩放按 `V0_PLAYABLE_SLICE.md` §6.2 #8 归 `[V1]`。
+>
 > **I-09 竞技场（F-192…F-196）不在本批**：V2 候选·门控未过不启动（不进 V0/V1、不占 T-next 编号、不占主线实现资源）；P0 离线 spike 仅设计/原型，五道门控通过后才评估 V2 实现（见 `workspace/state/queue.md` V2 评估门控）。
 
 **并行的「先修再审再合」队列（不占 T-next 编号，按 §7.3）**：i1-wbedit（P1-1）→ i2-wbmod（P1×2）→ i3-wbai（复核）→ i3-wbnarrative（复核）→ i3-wbnet（P1-1 修 + 裁决）→ i6-story（P1×3）→ i6-poli（P1-1）→ i6-audio（复核）→ i6-wx（P1×2）→ i6-eco（裁 P1-1 + 分摊）→ i6-content/content-batch2（派审校）→ i6-baseline（审校/裁决）。每项修完须复核，合并后由主进程重跑 `cargo test --workspace` 并更新本总账 §7 与 `impl_tasks.csv`。
@@ -1156,3 +1160,18 @@
 | playtest / FHE | 每 3–5 轮或每波次做一次 playtest / FHE（第一分钟/第一场意外/第一年到数代）检查，按结果调整下一轮 P0/P1 |
 | 联网调研 | 允许派子进程联网搜索/学习游戏开发方法论（敏捷/MVP/垂直切片/风险驱动等）指导主进程规划 |
 | 巡检分诊 | 巡检发现分「阻塞可玩（当轮修）/ 非阻塞（入 backlog）」；非关键 P1/P2 不阻塞可玩节拍（见 `synthesis/ops/ARCH_HEALTH_PATROL.md` 与台账） |
+
+### 8.7 D42 MVP 分级（MVP-V0 / V1 / V2 / CUT）与冻结清单（D43 主进程裁决，2026-12-18）
+
+> 依据：`synthesis/blueprint/MVP_SCOPE_TRIAGE.md`（372 条逐条分诊；本清单不改已有编号，仅引用其分级标签）+ U42/D42 + U40/D40。主进程**采纳**其冻结集、优先级与 3 项口径裁决。
+
+| 标签 | 条数 | 定义 | 合并门禁/处置 |
+|---|---:|---|---|
+| **MVP-V0** | 174 | 阻塞 V0 可玩垂直切片 / M9 出口（`V0-P01…P18`、`V0-00…V0-18`；UI-SCR 01/02/03/04/05/06/09/12 + HUD 子集 toast/提示条；A1-lite 资产；NullBackend 音频接口） | 优先派发当轮推进；V0 出口必达 |
+| **V1** | 142 | 首个可发布版本（M10/V1-P01…P14）：41 物种全套/12–20 神力/8+ 天气视觉/4+ 灾害/故事卡/设置/教学/双语/无障碍/Kira 音频/完整小地图/回放只读等 | V0 之后排期；**V0 前不新派 V1 任务** |
+| **V2** | 32 | 延后/门控（I-05 B-lite、I-06 P1、I-07 P1、I-08 P1、联机、Mod 闭环、文化/信仰/王朝、交通、编辑器接口等） | 需 R0 v0.4 / 门控通过才启动 |
+| **CUT/冻结** | 24 | 本轮冻结/不做：I-09 竞技场 F-192…F-196、I-08 P2 铸造器 F-191、I-05 D-lite F-121、4096² F-14、内容规模阶梯 F-127（content batch2/3 扩展）、SHOULD/MAY 扩展 F-183/184、Mod 钩子/热重载/分发 H01–H19/F-130/F-180/UI-SCR-13、联机大厅/玩法 UI-SCR-20/PLY-21、LLM 叙述 PLY-22、回放剪辑/成就 UI-SCR-23/24、地图编辑器 UI-SCR-31/F-186、Coin F-81、F-12 的 P2 等（完整 24 条见 MVP_SCOPE_TRIAGE §0.3/§1 逐条 CUT/冻结 标记） | 标 `[冻结/延后]`，可砍；**已在进行/已完成的收尾分支照常合入**（content-batch2 已修好则合仅取 batch1 修复；i3-m5-custody-jobs-build、i6-audio-kira、i6-evo-observatory-p0、i6-perf-regress 等在飞继续收尾入 backlog/V1），不再新派 V1/V2 任务 |
+
+- **迭代节拍**：Iter-0 解阻与冻结（0.5 迭代）→ Iter-1 生成→看见世界 → Iter-2 时间流动+生物活动+神力 → Iter-3 编年史+存读档续跑 → Iter-4 首分钟 FHE+截图/artqa/soak → Iter-5 V0 验收审校+M9 出口；每迭代产出 1 个可运行可玩 build 增量 + 一次 playtest/FHE 检查；每迭代 DoD 见 `queue.md` 与 MVP_SCOPE_TRIAGE §4.1。
+- **主进程裁决（D43）**：① **FHE-R07** → M9 必测 **ONB-01…08/11/12 子集**；ONB-09/10 与全量英文/无障碍归 **V0b→V1**。② **FHE-R14** → toast 同屏 **3** 条（5 条归 V1）。③ **V0_PLAYABLE_SLICE §7.1 出口口径** → 龙版 `first-accident`/`first-year`/12 神力/`dragon` 移 **M9 收尾→M10 早期**（V0 用 MVP 威力子集 + 现有内容即可）。④ M9 前 **3 人内测**、V0b 前 **5 人走查**（闭合 G-8）。⑤ 质量红线不降（D26/D42）：fmt/clippy/test/独立审校/确定性 L1/分层门禁/防 panic/截图证据/许可合规每轮必做；存量债入 **hardening backlog**，新增零容忍；巡检发现分「阻塞可玩当轮修 / 非阻塞入 hardening backlog」。
+- **状态回填**：本分级标签以 `MVP_SCOPE_TRIAGE.md` 逐条表为准；本总账逐行 `状态` 列的 `[MVP 范围]/[V1]/[V2 门控]/[可砍]` 回填由 `game-dev-requirements` 子进程按需进行（不改已有编号）。

@@ -997,3 +997,217 @@ DiseaseDef(
   tags: ["plague", "fever", "core"],
 )
 ```
+
+## 8. 与现有内容的对齐表（覆盖、映射、增补与验收）
+
+### 8.1 已引用状态 id 覆盖核对（蓝图样例 50/50；content-batch2 33/33）
+
+| 来源文件 | 引用形式 | 引用 id 数 | 在本稿 §3 的落点 | 缺失 |
+|---|---|---:|---|---:|
+| `data/rules.sample.ron`（96 条） | `HasEffect("x")` / `ApplyEffect("x",p,d)` / `ApplyEffectTo(role,"x",p,d)` / `RemoveEffect("x")` / `RemoveEffectFrom(role,"x")` | 50 | §3.1–§3.8 全部 8 类（逐 id 见 §3.9 语义还原表）；其中 `trample`→`trampled`、`surprise`→`surprised` 经 §8.7 别名映射 | 0（48 直接 + 2 别名） |
+| `data/creatures.sample.ron`（62 条 `AttackDef.effects`） | `ApplyEffect("poisoned",0.35,60)` / `plagued` / `burning` / `chilled` | 4（⊂ 50） | §3.3 `poisoned`、§3.3 `plagued`、§3.4 `burning`、§3.4 `chilled` | 0 |
+| `data/rules.sample.ron`（R-18、R-44） | `Event("ability:fire_breath")` / `Event("ability:cleanse")` | 2 | §4.5.1 `fire_breath`、§4.5.3 `cleanse`（事件名 = `Event("ability:<id>")`） | 0 |
+| `content-batch2/content/**`（`rules/*.ron` + `creatures/**/*.ron`） | `HasEffect` / `ApplyEffect` / `ApplyEffectTo` / `RemoveEffect` / `RemoveEffectFrom` | **33** | 全部命中 §3（原缺 `enraged`/`frenzied`/`soothed` 已补；`trampled`/`surprised`/`marked` 已入表） | **0** |
+| `CONTENT_BESTIARY_EXPANDED.md` / `CONTENT_WORLD_LORE.md` | 文字提及 `fire_breath`、`cleanse`、`feared`、`plagued`、`cursed`、`blighted` | — | 同上 | 0 |
+
+**逐 id 映射（蓝图样例 50 个，按字母序；`→` 后为 §3 小节与中文名；`*` 为迁移别名）**：
+
+`agitated`→§3.2 焦躁｜`berserk`→§3.2 狂暴｜`blessed_land`→§3.5 祥瑞福地｜`blighted`→§3.6 枯萎｜`blinded`→§3.2 致盲｜`buffeted`→§3.4 受风扰｜`burning`→§3.4 燃烧｜`calm`→§3.2 镇定｜`carrier_plague`→§3.3 带疫者｜`chilled`→§3.4 受寒｜`contested`→§3.2 争位对峙｜`corroded`→§3.6 腐蚀｜`corrupted`→§3.6 腐化｜`cursed`→§3.6 诅咒｜`exhausted`→§3.1 力竭｜`feared`→§3.2 恐惧｜`heatstroke`→§3.4 中暑｜`intimidated`→§3.2 威慑｜`last_stand`→§3.1 背水一战｜`necrosis`→§3.1 坏疽｜`pack_fervor`→§3.8 群猎狂热｜`panicked`→§3.2 惊慌｜`parasites`→§3.1 寄生虫（仅 `RemoveEffectFrom` 目标，仍定义）｜`parasitized`→§3.1 被寄生｜`plagued`→§3.3 染疫｜`poisoned`→§3.3 中毒｜`quenched`→§3.4 淬冷｜`rally`→§3.8 鼓舞｜`rebirth_flame`→§3.5 涅槃之火｜`regrowing`→§3.5 再生中｜`revealed`→§3.7 暴露｜`rot`→§3.1 腐烂｜`sated`→§3.1 饱食｜`scalded`→§3.4 烫伤｜`sickened`→§3.3 病弱｜`slowed`→§3.1 减速｜`smitten`→§3.6 天罚｜`smoldering_light`→§3.4 圣焰灼痕｜`stampede`→§3.8 惊群奔逃｜`stealthed`→§3.7 潜行｜`stunned`→§3.1 眩晕｜`surprise`*→§3.2 惊愕（规范 id `surprised`）｜`swarmed`→§3.8 被围攻｜`terrified_myth`→§3.2 神话恐惧｜`torpor`→§3.7 蛰伏｜`trample`*→§3.1 被践踏（规范 id `trampled`）｜`travel_worn`→§3.7 旅途劳顿｜`wary`→§3.2 戒备｜`weakened`→§3.1 虚弱｜`wet`→§3.4 潮湿。
+
+**content-batch2 引用的 33 个状态 id（33/33 命中 §3）**：
+
+`agitated`、`berserk`、`bleeding`、`blessed`、`blighted`、`burning`、`cursed`、`enraged`（新）、`exhausted`、`feared`、`freezing`、`frenzied`（新）、`intimidated`、`pack_fervor`、`panicked`、`parasitized`、`plagued`、`poisoned`、`quenched`、`rally`、`rot`、`sated`、`scalded`、`sickened`、`smoldering_light`、`soothed`（新）、`stealthed`、`stunned`、`terrified_myth`、`travel_worn`、`wary`、`weakened`、`wet`。
+
+**新增 42 个状态 id（按类；含对齐 content-batch2 的 4 个）**：
+
+- Physical（5）：`bleeding`、`fractured`、`dazed`、`crippled`、`suffocating`
+- Mental（6）：`confident`、`demoralized`、`awestruck`、`confused`、`enraged`、`frenzied`
+- Disease（6）：`fever`、`nauseated`、`coughing`、`wasting`、`infected_wound`、`insomnia`
+- Elemental（5）：`freezing`、`overheated`、`electrified`、`soot_covered`、`frostbite`
+- Blessing（5）：`blessed`、`fertile_ground`、`hearth_warmth`、`guardian_ward`、`swift_wind`
+- Curse（4）：`doomed_mark`、`blood_debt`、`shattered_faith`、`gravecall`
+- Environment（5）：`fogbound`、`quagmired`、`sandblasted`、`buried`、`sunlit`
+- Social（6）：`inspired`、`loyal`、`mutinous`、`renowned`、`soothed`、`marked`
+
+### 8.2 能力 id 覆盖核对（2/2 + 新增 70）
+
+| 能力 id | 来源 | 类型 | 在 §4 的落点 | 与 `creatures.sample.ron` 的关系 |
+|---|---|---|---|---|
+| `fire_breath` | `rules.sample.ron` R-18 `Event("ability:fire_breath")`；草案 20 红龙 sample `AbilityDef(id: "fire_breath", cooldown: 240, range: 6, cone_deg: 35, effect: Damage(Fire, Dice(6,8,10)), ignite: 0.8)` | Active | §4.5.1 首行；样例 `data/abilities_effects.sample.ron` `[AB-01]` | `cooldown 240 / range 6 / Cone 35° / DamageDice(Fire, Dice(6,8,10)) / Ignite 0.8` 与草案 sample 语义一致（骰子伤害按 wb_data 走 `DamageDice`） |
+| `cleanse` | `rules.sample.ron` R-44 `Event("ability:cleanse")` | Active | §4.5.3 首行；样例 `[AB-02]` | 与 R-44 `then` 语义等价（`RemoveEffect("plagued")…, Heal("hp", 10)`），v1.1 修正为对 Aura 内盟友逐个生效：`ForEach(Allies(3), RemoveEffectFrom(Other, "plagued"))` 等 + `ForEach(Allies(3), Heal(Other, 10))`；R-44 的 `priority 160 / cd 120` 与能力 `cooldown 120` 对齐 |
+| 其余 70 | 本稿新增 | A/P/R/U | §4.5.1–§4.5.6 各 12 条 | 供 `CreatureDef.signature_abilities[]`、`StateTableDef` 与规则 `Event("ability:<id>")` 引用 |
+
+### 8.3 命名规范落地核对
+
+| 规范项 | 要求 | 本稿执行 | 核对方法 |
+|---|---|---|---|
+| 状态 id | 小写 snake、≤32 字符、无占位 | 92 个全部满足（最长 `smoldering_light` **16** 字符） | 正则 `^[a-z][a-z0-9_]{1,31}$` |
+| 能力 id | 小写 snake、≤32；事件名 `ability:<id>` | 72 个全部满足；`fire_breath`/`cleanse` 与既有 `ability:` 事件一一对应 | 同上 + `Event("ability:<id>")` 扫描 |
+| 法术/仪式 id | `spell_<school>_<verb>` / `ritual_<noun>`、≤40 | 12 + 12 全部满足 | 前缀 + 正则 `^[a-z][a-z0-9_]{1,39}$` |
+| 疾病 id | 与 `PlagueStrain.id` 一致、≤32 | 12 个全部一致（`red_fever` 与 21 §4.3 原值一致） | 字段比对 |
+| 图标 | `icon_status_<id>` / `icon_ability_<id>` / `icon_<id>`（法术/仪式）/ `icon_plague_<id>` | 全部按规范生成；样例 30 状态 + 4 疾病显式写出 34 个 `icon_id` 全合规；`red_fever` 沿用 `icon_plague_red_fever` | SE-V01/AB-V01/SP-V01/DI-V01 |
+| 音效 cue | 仅 `cr_/hum_/pwr_/wx_/stg_` 前缀且存在于 `AUDIO_PLAN.md` | 样例 20 条含 `sfx_cue`（16 能力 + 4 法术；其余 41 条为状态/疾病/传播规则，无 `sfx_cue` 字段）全部命中且存在于 `AUDIO_PLAN.md` 与 `wb_render/src/audio/table.rs` | 前缀扫描 + 验证工具 |
+| 动画事件 | `"<anim>@<frame>"`，`cast@1`/`projectile@2`/`hit@2`/`none`，10 fps | 72 条能力全部满足（`cast@1` 31 / `hit@2` 17 / `projectile@2` 1 / `none` 23）；样例 16 能力 `cast@1` 7 / `hit@2` 3 / `projectile@2` 1 / `none` 5，4 法术 `cast@1` | AB-V06 + 验证工具 |
+| 本地化 | `loc: Option<String>`，缺省 `status.<id>` / `ability.<id>` / `spell.<id>` / `disease.<id>`；中文名 2–4 字 | 样例 54 条全部写出 `loc` 且与派生一致；92 个中文名均 2–4 字 | SE-V10 / AB-V01 / SP-V01 / DI-V01 |
+
+### 8.4 与 21 章 / 15 章 / 06 章的接口清单（不改 owner）
+
+| 接口 | 对端 owner | 本稿提供 | 对端消费方式 |
+|---|---|---|---|
+| `StatusEffectDef` 加载与施加 | `wb_data` / `wb_sim` 阶段 6 | 92 条定义 + SE-V01…13 校验 | `EffectQueue` 的 `ApplyEffect/ApplyEffectTo/RemoveEffect/RemoveEffectFrom` 查表；`HasEffect` 查询 |
+| 天气/灾害施加环境状态 | 21 章 `HAZARD`/`Weather` | `wet`/`chilled`/`heatstroke`/`burning`/`fogbound`/`sandblasted`/`buried`/`soot_covered` | 21 章天气/灾害在活跃块按 `WeatherMod` 或规则施加；状态自身 `remove_conditions` 在天气转晴时自解 |
+| 聚落级瘟疫 | 21 章 `PlagueRun` | 12 条 `DiseaseDef`（`strain` 原值 + `symptoms` + `spread_ids`） | `PlagueRun.strain` 取 `PlagueStrain`；个体级症状状态由 20 规则按 `SpreadDef` 施加 |
+| 祝福/诅咒 `BlessingDef` | 21 章 `blessings.ron` | 不重复定义；`blessed`/`cursed` 为个体/格状态，与 12 条 `BlessingDef` 分属两层（§5.3） | `Modifier` 走 21 章；`StatusEffectDef` 走 20 章 |
+| 健康与伤害 | 15 章 `DamageEvent` / `StatusEffectDef` | 10 通道 `DmgType` `resist_channel`；`tick_effect` 的 `Damage(type, n)` / `DamageDice(type, Dice(…))` | 15 章 `DamageEvent` 管线结算；`armor[8]` 减免前 8 通道 |
+| 个体/聚落健康 | 06 章 `DiseaseStat` / `Person` | `plagued`/`fever`/`sickened` 等状态与 `DiseaseDef.symptoms` | 06 章 L0/L1 抽签引用 `DiseaseStat.strain`；LOD2 个体挂状态 |
+| 物品侧解药 | 07/09 章 `items` / `recipes` | `dispel_by: [Antidote]` 等与 `potion_heal/potion_antidote/potion_fever` 对齐（`potion_*` 待内容包落盘，§8.7） | 物品 `use` 调 `RemoveEffect`/`Heal`；不新增物品 |
+| 建筑仪式 | 07 章 `BuildingDef` | 12 条 `Ritual`（`caster: Building`，`cost: Items`） | 07 章建筑运行态触发；`custody` 扣料 |
+| 神迹 41+E | 21 章 `PowerOp` | **不定义**；`SpellDef`/`StatusEffectDef` 不调用 `PowerOp` | 21 章 `bless`/`curse`/`heal`/`plague` 等可施加本稿状态（如 `blessed_land`），但由 21 章发起 |
+
+### 8.5 RON 真实解析/校验与一致性自检记录（2026-12-18，v1.1 修订后实测）
+
+**验证工具**：`synthesis/qa/abilities_effects_verify/`（只读 Cargo 工程；依赖 `game/crates/wb_data` 的 `Effect`/`Condition`/`DmgType`/`Dice`/`Q12`/`Role`/`Selector`/`Cmp` 真实类型 + §2.7 拟议 schema 镜像类型；不写入 game 仓；`CARGO_TARGET_DIR=E:/rust/target/ae-verify` 在仓外；content registry 基线用仓内快照 `content_registry_snapshot.ron`（content-batch2 @ `4a60c5f`）保证确定性，live worktree registry 若可被 `wb_data::Registry` 解析则并入——当前 content-batch2-fix 已给 registry 增加 `auras` 字段，`wb_data::Registry` 尚不识别，故 live 解析被跳过并记 NOTE）。
+
+```bash
+CARGO_TARGET_DIR=E:/rust/target/ae-verify cargo run --offline \
+  --manifest-path synthesis/qa/abilities_effects_verify/Cargo.toml
+# 输出存档：synthesis/qa/abilities_effects_verify_output.txt
+```
+
+**实测结果（真实运行）**：
+
+| 检查项 | 结果 |
+|---|---|
+| RON 解析（`wb_data::load::ron_options()` + `deny_unknown_fields`） | **PASS 61/61**：StatusEffectDef 30 / AbilityDef 16 / SpellDef 4 / DiseaseDef 4 / SpreadDef 7（另 4 个 `PlagueStrain.id` 成对同名） |
+| `wb_data::validate::{validate_effect, validate_condition}` 逐原子校验 | **errors=0 warnings=0**（注册表 = wb_data 原型 ∪ content-batch2 ∪ §8.7 增补清单：merged tags 125 / status 94 / events 64 / items 89 / weather 17 / intents 29 / states 18 / biomes 37；物种 121） |
+| 拟议 schema 规则（SE-V/AB-V/SP-V/DI-V 子集） | **errors=0 warnings=2**：`swamp_flux`/`corpse_rot` 的 `Vector(locust/bat)` 物种存在但 content-batch2 尚未打 `vector` 标签（待 content 侧补，§8.7） |
+| content-batch2 状态覆盖 | `registry.status_effects` 39 项，未覆盖（不在 §3 92 表）= **0**；§3 92 表中 content-batch2 registry 尚未登记 53 项（§8.7 增补清单） |
+| 括号/引号配平（`node content/tools/check_ron_balance.mjs synthesis/blueprint/data`） | `6 files, 0 failed -> OK`（复跑通过） |
+| 样例行数 / 字节 | 775 行 / 47,972 字节 |
+| 样例 `id:` 计数 | 顶层 `id:` 65 = 61 条目 + 4 `PlagueStrain.id`（`red_fever`/`swamp_flux`/`ash_lung`/`corpse_rot` 各 2 次，有意同名，DI-V01） |
+| 样例 `icon_id` / `sfx_cue` / `loc` | `icon_id` 34（30 状态 + 4 疾病）；`sfx_cue` 20（16 能力 + 4 法术）；`loc` 54（30+16+4+4） |
+| 样例覆盖 | 状态 30 条 = 已引用 21 条（`sated/berserk/panicked/feared/stunned/wet/burning/chilled/poisoned/plagued/cursed/blighted/blessed_land/rally/pack_fervor/stealthed/revealed/corrupted/torpor/smitten/carrier_plague`）+ 草案 20 §3.5 代表/新增 3 条（`bleeding`/`freezing`/`blessed`）+ 对齐 content-batch2 6 条（`enraged`/`frenzied`/`soothed`/`marked`/`trampled`/`surprised`）；能力 16 条含 `fire_breath`、`cleanse`；法术 4 条；疾病 4 条（含 `red_fever`）；传播规则 7 条 |
+| 文档表格计数 | §3 状态唯一 id **92**（50 引用含 2 别名 + 42 新增）；§4 能力唯一 id **72**；§6 法术/仪式 **24**；§7 疾病 **12**；§3 缺失引用 **0**；content-batch2 33/33 |
+
+**未做（留给 `wb_data` 实现/R3）**：`StatusEffectDef`/`AbilityDef`/`SpellDef`/`DiseaseDef`/`SpreadDef` 的 Rust 类型落地（R0 v0.4）；`remove_events`/`trigger_events`/`SpreadTrigger` 扩展；`icon_registry.ron` 覆盖门禁（AE-T22）；`locales/{zh-CN,en}.ron` 双语存在性（AE-T23）；`wb_sim` 行为单测（AE-T07…T14、T19、T26…T28）。
+
+### 8.6 验收与测试项（28 条，AE-T01…AE-T28）
+
+| 编号 | 测试项 | 输入 / 期望 | 方法 | 状态 |
+|---|---|---|---|---|
+| AE-T01 | RON 解析 + 原子校验 | `abilities_effects.sample.ron` 被 wb_data 真实 DSL 原子解析为 61 条（30/16/4/4/7），`validate_effect/validate_condition` 0 error | `CARGO_TARGET_DIR=E:/rust/target/ae-verify cargo run --offline --manifest-path synthesis/qa/abilities_effects_verify/Cargo.toml`（或 R0 落地后 `cargo test -p wb_data --test content_abilities_effects`） | `[已运行·61/61 PASS]` |
+| AE-T02 | 括号/引号配平 | 括号深度归零、无未闭合字符串 | `node content/tools/check_ron_balance.mjs synthesis/blueprint/data` | `[已运行·通过]` |
+| AE-T03 | 已引用 50 状态全覆盖 | 扫描 `rules.sample.ron`/`creatures.sample.ron` 全部 `HasEffect/ApplyEffect*/RemoveEffect*` id ⊆ `status_effects.ron` ∪ 别名映射 | CI 扫描脚本（SE-V12） | `[已运行·验证工具]` |
+| AE-T04 | 必含能力存在 | `fire_breath` 被 R-18 `Event("ability:fire_breath")` 引用；`cleanse` 被 R-44 引用 | grep + AB-V08 | `[已运行·验证工具]` |
+| AE-T05 | 状态 id 唯一/正则 | 92 个 id 全部匹配 `^[a-z][a-z0-9_]{1,31}$` 且无重复 | SE-V01 | `[未运行]` |
+| AE-T06 | 8 类每类 ≥1 | Physical 16 / Mental 17 / Disease 10 / Elemental 13 / Blessing 8 / Curse 9 / Environment 9 / Social 10 | SE-V12 | `[未运行]` |
+| AE-T07 | 叠层三模式 | `Stack` 的 `burning` 叠至 3 后不再增；`Refresh` 的 `plagued` 重复施加只刷新；`Unique` 的 `torpor` 重复施加无效 | 单测 `test_stack_refresh_unique` | `[未运行]` |
+| AE-T08 | 互斥裁决 | 先挂 `burning` 再挂 `wet`：`burning` 被移除并触发 `on_expire`（无 `dispel` 日志）；`wet` 的 `remove_conditions: [Weather("clear")]` 生效 | 单测 `test_conflict_burning_wet` | `[未运行]` |
+| AE-T09 | 免疫标签 | `Tag("fire_immune")` 个体 `ApplyEffect("burning",1.0,40)` 被拒；`undead` 免疫 `poisoned`/`plagued` | 单测 `test_immunity_tags` | `[未运行]` |
+| AE-T10 | 抗性通道减免 | `armor[poison]=50` 目标对 `ApplyEffect("poisoned", 0.35, 60)` 的实际概率 = 0.35×0.5 = 0.175（Q12 4096 舍入）；`armor=100` 免疫；`armor=-20` 易伤 ×1.2 | 单测 `test_resist_channel` | `[未运行]` |
+| AE-T11 | `on_apply/on_expire` 可逆 | 样例 30 条（覆盖全部 8 类）：`Add` 等量抵消、`Mul` 互为倒数（Q12 误差 ≤1）；`stealthed` 的 `SetFlag/ClearFlag` 配对；`Set` 仅 `*_mul=0` | SE-V06 静态校验 | `[未运行]` |
+| AE-T12 | 移除条件 | `burning` 在 `Weather("rain")` 下被移除（R-93 规则 + 状态自解双路径）；`stunned` 被 `remove_events: ["damaged"]` 移除；`sated` 在 `Hunger(Gt(0.30))` 时移除 | 单测 `test_remove_conditions` | `[未运行]` |
+| AE-T13 | 周期结算 | `period_ticks: Some(40)` 的 `blessed_land`/`blighted`/`corrupted`/`blessed`/`torpor` 只在账期 tick 结算 `tick_effect`；`Some(10)` 的 `burning` 每 10 tick 结算 | 单测 `test_period_ticks` | `[未运行]` |
+| AE-T14 | 疾病症状链 | `red_fever`：t=0 施 `plagued`(1.0)、t=400 `fever`(0.8)、t=1200 `weakened`(0.6)；`limit_ticks=4800` 后不再追加 | 单测 `test_disease_symptoms_red_fever` | `[未运行]` |
+| AE-T15 | 疾病字段对齐 | `red_fever` 的 `lethality=500/infectivity=400/distant_infectivity=200/base_lethality_speed=80/limit_ticks=4800/immunity_ticks=800` 与 21 §4.3 `PlagueStrain` 逐字段相等 | DI-V02 | `[已运行·验证工具]` |
+| AE-T16 | `SpreadDef` 引用 | 12 条疾病的 `spread_ids` 全部存在于 `rules/spread.ron` 且 `channel == Disease`；`max_infected=400` 截断 | DI-V05 + 单测 `test_max_infected_cap` | `[未运行]` |
+| AE-T17 | 能力越界拒绝 | 构造含 `SetWeather("rain")` 的 `SpellDef` → 加载期 error（SP-V06）；`Spawn count 5` → error；`Ritual` 非 Building 施法 → error | 负例单测 `test_spell_boundary_reject` | `[未运行]` |
+| AE-T18 | 能力冷却与成本 | `fire_breath` 240 tick 内二次触发被拒；`Stamina 30` 不足不可用；`spell_ward_plague` 的 `Items(herb_common×2)` 走 `custody` 扣 2 个实物（库存不足失败且不扣） | 单测 `test_ability_cooldown_cost` | `[未运行]` |
+| AE-T19 | 确定性对拍 | 同种子、同初始态下，对 50 个随机个体施加 92 种状态 400 tick，两实例 `world_hash` 逐字节一致；状态迭代顺序按 `effect_id` 升序 | L1 双实例对拍（D-02） | `[未运行]` |
+| AE-T20 | 性能 | LOD3 单个体 12 状态 400 tick 的 `tick_effect` 执行 ≤0.05 ms/个体；LOD1 聚落 500 人的 `DiseaseStat` 摘要每 40 tick ≤0.1 ms（`[设计估算]`，待实测；`wb_headless bench` 当前仅接受 `--profile small\|default\|large\|stress\|all`，无 `status-effects` 子命令 → 先在 `wb_headless` 新增 bench profile 或并入 `--profile small` 的状态场景） | `wb_headless bench --profile small`（新增 `status_effects` 场景后） | `[未运行]` |
+| AE-T21 | registry 全量登记（正例+负例） | 92 状态 + 2 别名 + §8.7 的 tags/intents/states/events/weather/items/species/jobs/buildings 全在 `registry.ron`；负例：删一条状态 → `E-REF-STATUS`；删一个 tag → `E-REF-TAG` | 校验器测试 `test_registry_addendum` + 验证工具 merged registry 检查 | `[未运行]` |
+| AE-T22 | `icon_registry.ron` 覆盖 | 92 状态 + 72 能力 + 24 法术/仪式 + 12 疾病 = 200 个图标 id 全部注册且命名符合 §1.4 | `icon_check`（ART-T06/T18） | `[未运行]` |
+| AE-T23 | 本地化双语存在 | `locales/zh-CN.ron` 与 `locales/en.ron` 均含 200 条 `<loc>.name` 与 `<loc>.desc`；中文名 2–4 字 | 本地化门禁 | `[未运行]` |
+| AE-T24 | `sfx_cue` 存在性 | 全部 `sfx_cue` 前缀 ∈ {`cr_`,`hum_`,`pwr_`,`wx_`,`stg_`} 且存在于 `AUDIO_PLAN.md` 与 `wb_render/src/audio/table.rs` | AB-V06 可执行化（验证工具已对样例 20 条检查） | `[已运行·样例 20/20]` |
+| AE-T25 | `conflicts_with` 对称性 | 对每条 `A.conflicts_with ∋ B`，要么 `B.conflicts_with ∋ A`，要么在 §3 表注明单向声明 | SE-V08 | `[未运行]` |
+| AE-T26 | LOD0/1 降级 | LOD0 物种目录不逐个体挂 `StatusEffectDef`；LOD1 军队用 `GroupAgent` 摘要（`rally`→士气 +10%、`plagued`→`DiseaseStat`）；`lod_min` 生效 | 单测 `test_lod_degrade` | `[未运行]` |
+| AE-T27 | 存档往返 | 存档→读档后 `Stack` 层数与 `remaining_ticks` 一致且入 `world_hash`；状态集合按 `effect_id` 升序 | 单测 `test_save_roundtrip_status` | `[未运行]` |
+| AE-T28 | 语义回归 | `cleanse` 对 Aura(3) 内盟友逐一移除 `plagued`/`cursed`/`blighted` 并 `Heal(Other, 10)`；`phoenix_rebirth` 首次触发置 `SetFlag("reborn_once")`，第二次 `Not(HasFlag("reborn_once"))` 不满足不再触发 | 单测 `test_cleanse_allies` / `test_phoenix_once` | `[未运行]` |
+
+> 状态说明：AE-T01/T02/T03/T04/T15/T24 已在本轮用验证工具或脚本实际运行通过；其余 22 条 `[未运行]`，依赖 `wb_data` 四类 Def 类型落地与 `wb_sim` 执行器实现后补齐。
+
+### 8.7 registry 增补清单与迁移映射（P0-2 / P0-3 交付；待 content-batch2-fix / 后续合并）
+
+> 现状：`content-batch2/content/registry.ron`（基线快照 @ `4a60c5f`）为 `tags 83 / status_effects 39 / events 43 / intents 25 / states 15 / items 54 / weather 13`；`wb_data/data/registry.ron` 为原型表。`validate.rs:473-700` 对 `HasEffect/ApplyEffect*/RemoveEffect*`、`Tag`、`PushIntent`、`SetState`、`Emit/Event`、`Item`、`Weather` 等一律查 `registry.ron`，未登记即 `E-REF-*`。以下清单为**待合入 content 侧**的增量（本子进程不改 game worktree；可合入片段见 `synthesis/qa/content-abilities-effects-registry-addendum.md`）。**并发发现**：`content-batch2-fix` 正在给 `Registry` 增加 `auras` 字段（`content/registry.ron:22`），而 `wb_data` main 的 `Registry` 结构体尚无该字段（`deny_unknown_fields` 会报 `Unexpected field named 'auras'`）→ 合并时需 wb_data 侧同步扩展 `Registry`/`RegIdx`/校验器，或 content 侧回退该字段。
+
+| 类别 | 增补项（待合入 `content/registry.ron`） | 数量 | 余量/说明 |
+|---|---|---:|---|
+| `status_effects` | §3 92 表中 content-batch2 尚未登记的 53 项（`92 − 39`）：`last_stand`, `necrosis`, `parasites`, `slowed`, `fractured`, `dazed`, `crippled`, `suffocating`, `blinded`, `contested`, `confident`, `demoralized`, `awestruck`, `carrier_plague`, `fever`, `nauseated`, `coughing`, `wasting`, `infected_wound`, `insomnia`, `chilled`, `heatstroke`, `overheated`, `electrified`, `soot_covered`, `frostbite`, `blessed_land`, `rebirth_flame`, `regrowing`, `fertile_ground`, `hearth_warmth`, `guardian_ward`, `swift_wind`, `corroded`, `corrupted`, `smitten`, `doomed_mark`, `blood_debt`, `shattered_faith`, `gravecall`, `revealed`, `torpor`, `fogbound`, `quagmired`, `sandblasted`, `buried`, `sunlit`, `stampede`, `swarmed`, `inspired`, `loyal`, `mutinous`, `renowned`；另建议过渡期登记 2 个 deprecated alias：`trample`（→`trampled`）、`surprise`（→`surprised`） | 53（+2 别名） | 39 个既有 id 全部在 §3 表内（0 漂移） |
+| `tags` | `war_beast`, `ambush`, `constrictor`, `spider`, `vector`, `rebirth`, `corrupted`, `beast`, `pack_animal`, `engineer`, `standard_bearer`, `egg`, `mimic`, `crop`, `corpse`, `humanoid`, `venom_resist`, `nest_guard`, `sentinel`, `herd_defender`, `regenerator`, `hibernator`, `summoner`, `angel`, `qilin`, `unicorn`, `hostile`, `shapeshifter`, `fear_immune`, `stun_immune`, `construct`, `cold_immune`, `water_immune`, `poison_immune` | 34 | content 83 + 34 = **117 ≤ 128**（`u128` 位集上限，余量 11；`enemy`/`vessel` 不新增 tag，改用 `Enemies(r)` 选择器与 `CanSenseTarget("vessel")`） |
+| `intents` | `stunned`, `staggered`, `immobilized`, `track` | 4 | content 25 + 4 = 29 |
+| `states` | `hibernate`, `burrowed`, `disguised` | 3 | content 15 + 3 = 18 |
+| `events` | `healed`, `attack`, `cleaned`, `freed`, `damaged_fire`, `dug_out`, `swarm_dispersed`, `doom_averted`, `left_settlement`, `effect_conflict`, `would_die`, `dig`, `forage`, `qilin_blessing`, `lich_summon`, `track`, `migration_call` | 17 | content 43 + 17 = 60；`event_kinds` 已有 `ability`/`witnessed`/`killed_by_tag` |
+| `weather` | 无（样例已统一用 content-batch2 13 天气：`rainstorm`→`thunderstorm`、`storm`→`gale`） | 0 | wb_data 原型 registry 的 `rainstorm`/`storm`/`sunny`/`dry` 与 content 13 项不一致，建议 R2 统一为 content 口径 |
+| `items` | 无（样例/法术/仪式已改用 content 既有 `grain`/`wood`/`cloth`/`herb_common`/`bread`/`luxury`/`stone`/`ingot`）；待新增物品（总表已有、content 待落盘）：`potion_heal`, `herb_antidote`, `potion_fever`, `potion_antidote`, `log`（若保留旧 id） | 0（+5 待新增） | 待 content 侧 09 章配方/物品落盘 |
+| 物种（`creatures`） | 无（样例 `Spawn("fire_elemental")`、`Vector("locust")`/`Vector("bat")`、caster `lich`/`vampire`/`fire_elemental`/`ice_elemental`/`jiao`/`treant`/`elf` 均为 content-batch2 既有物种）；待新增物种：`mosquito`, `fly`, `flea`（带 `Tag("vector")`）、`slime`（仅 creatures.sample 有）、`steam_cloud`、`fire_burst`（VFX 占位，建议改为事件而非物种） | 0（+6 待新增） | 另需给 `locust`/`bat` 补 `Tag("vector")`（验证工具 2 条 warning 即此项） |
+| `jobs` | 无（`priest` 在 content-batch2 jobs.ron）；待新增职业：`healer`（总表 L1262 已有）、`alchemist`、`druid` 等按 06/07 章节奏 | 0（+1 待新增） | `spell_mend_wounds`/`spell_ward_plague` 依赖 `Job(healer)` |
+| `buildings` | 无（`hearth_shrine`/`forge`/`granary` 在 content-batch2 buildings.ron）；待新增建筑（总表已有定义）：`sun_altar`, `tide_shrine`, `grove_shrine`, `dragon_shrine`, `stone_ring`, `deep_pit`, `cemetery`, `rift_stone` | 0（+8 待新增） | 8 座仪式建筑落盘后对应 8 条 `Ritual` 方可启用 |
+
+**迁移映射表（旧 id → 规范 id）**：
+
+| 旧 id（来源） | 规范 id | 说明 | 过渡处理 |
+|---|---|---|---|
+| `trample`（`rules.sample.ron` R-36 `ApplyEffect("trample", 0.6, 20)`；v1.0 状态表） | `trampled`（Physical，被践踏） | 旧语义「冲锋方自身硬直」在 content-batch2 `r39_war_beast_charge` 中改由 `frenzied` 承接；`trampled` 施加给被践踏目标（能力 `trample`/`charge`/`ride_charge`） | `registry.status_effects` 过渡期同时登记 `trample` 别名；建议 20 章 R2 把 R-36 同步为 `ApplyEffect("frenzied", 0.6, 20)`（或 `ApplyEffectTo(Other, "trampled", 0.6, 20)`，按设计意图二选一） |
+| `surprise`（`rules.sample.ron` R-49 `ApplyEffect("surprise", 1.0, 60)`；v1.0 状态表） | `surprised`（Mental，惊愕） | 语义一致（伏击第一击的错愕），仅词形对齐 content-batch2 registry | 过渡期登记 `surprise` 别名；建议 R2 同步 R-49 为 `ApplyEffectTo(Other, "surprised", 1.0, 60)`（原 R-49 施加给自身，建议改为施加给被突袭目标） |
+| `trample`（能力 §4.5.2） | 保留 `trample`（能力） | 与状态 `trampled` 不再撞名；能力效果 `ApplyEffectTo(Other, "trampled", 0.8, 20)` | 无需改名（v1.0 的 P1-3 撞名已通过状态改名为 `trampled` 消除） |
+
+**样例与文档引用修复（P1-4）摘要**：法术 `caster` 全部改为既有 id（`priest`/`healer`/`lich`/`vampire`/`fire_elemental`/`ice_elemental`/`jiao`/`treant`/`elf`，替换 `fire_mage`/`frost_mage`/`storm_mage`/`druid`/`necromancer`/`witch`）；`Items` 全部改为 content 既有 id（`wood`/`ingot`/`herb_common`/`luxury` 替换 `log`/`ingot_iron`/`herb_antidote`/`potion_heal`）；疾病 `Vector` 改用既有 `locust`/`bat`（替换 `mosquito`/`fly`/`flea`）；`Spawn("fire_burst", 5, 2)` 改 `Spawn("fire_elemental", 1, 1)`；`Tag("enemy")`/`Tag("vessel")` 改用 `Enemies(r)`/`CanSenseTarget("vessel")`；`HasTag("immune_plague")` 改 `HasTag(Self, "immune_plague")` 或 `Not(Tag("immune_plague"))`；`Nearest(Tag("egg"), 6)` 改 `Nearest("egg", 6)`；`EventArg("food") == "carrion"` 改 `EventArgEq("food", "carrion")`。
+
+## 9. 开放问题、风险与最小改动路径
+
+### 9.1 开放问题（建议写入 INBOX，待主进程裁决）
+
+| 编号 | 问题 | 本稿建议 | 影响 |
+|---|---|---|---|
+| O-AE-01 | `StatusEffectDef.category` 用 8 类（本稿）还是 15 章附录 A.2 的 5 类（Injury/Disease/Buff/Debuff/Environment）？ | 采纳 8 类，`wb_data` 加载时映射到 15 章 5 类（Physical→Injury、Mental→Debuff/Buff、Elemental→Environment、Social→Buff/Debuff、Blessing/Curse 直通） | 15 章附录、20 章 §3.5 |
+| O-AE-02 | `AbilityDef` 是全局表（本稿）还是只保留 `CreatureDef.signature_abilities[]` 精简内联？ | 全局表 `data/abilities.ron` 为真源，`signature_abilities[]` 保留为引用+覆盖；与 M-04 原子单源同思路 | 20 章 §2.2/§2.4、05 章 `StateTableDef` |
+| O-AE-03 | `DiseaseDef.strain` 内嵌 `PlagueStrain` 与 21 章 `plagues.ron` 的 `PlagueStrain` 是否同一文件？ | 合并：`data/diseases.ron` 即 21 章 `plagues.ron` 的超集（增加 `symptoms/channels/spread_ids/on_recover`），21 章 `PlagueStrain` 字段不改 | 21 章 §4.3、V21-05、12 章 `data_hash` |
+| O-AE-04 | 7 条基础 `SpreadDef`（`plague_air/soil/food` 等）放 `rules/spread.ron` 还是 `diseases.ron`？ | 放 `rules/spread.ron`（20 §5.1 owner），`DiseaseDef.spread_ids` 只引用 | 20 章 §5.1、`data_hash` |
+| O-AE-05 | `symptoms` 是否允许引用 `Elemental`/`Environment` 类状态？ | **已裁决并落表**：DI-V06 允许 `{Disease, Physical, Mental}` + 跨类白名单 `{chilled, bleeding, necrosis, exhausted, insomnia}`（§7.3 `marsh_ague`/`frost_ague` 的 `chilled` 合规） | DI-V06、§7.3 表 |
+| O-AE-06 | 法术 `school` 8 学派是否需与 21 章 `Deity.domains` 映射（如 `Light→Sun/Law`）？ | 仅作 UI 分类与 `tags` 映射，不建立机制耦合 | §6、21 章 §4.2 |
+| O-AE-07 | `Effect::Spread` 通道白名单（`validate.rs:2554-2560`：`fire/disease/culture/corruption`）是否扩展 `fertility`/`purify`？ | R0 v0.4 暂不扩展；样例改用合法等价原子 `ForEach(AllIn(r, Tag("plant_like")), ApplyEffect("fertile_ground", ...))`；R-76/R-63 的 `Spread("fertility"/"purify")` 由 R2 同步或登记通道扩展 | §3.5 `blessed_land`、§4.5.3 `qilin_blessing`/`purify_aura`、§6.3 `spell_growth`/`ritual_forest_wake` |
+| O-AE-08 | `SpreadDef` / `SpreadTrigger::Attack(String)` 是否随 R0 v0.4 进入 `wb_data`？ | 建议随四类 Def 一并进入 `wb_data::schema::effect`；`SpreadTrigger` 可替换为 `Trigger` 扩展 `Attack(String)` | §2.7、§7.2 |
+| O-AE-09 | 疾病媒介物种与 `vector` 标签 | 过渡用既有 `locust`/`bat` + content 侧补 `Tag("vector")`；后续新增 `mosquito`/`fly`/`flea` 并替换 | §7.3、§8.7 |
+
+### 9.2 已知局限与风险
+
+- **数值未平衡**：92 状态、72 能力、24 法术、12 疾病的修饰值均为 `[设计初值]`，v1.1 已把 DoT/HoT 从「每 tick × 高量」改为 `period_ticks` 10/20/40 + 1–2 点/跳（如 `burning` 满层 12、`bleeding` 满层 30、`blessed` 400 tick 共 10 HP、`plagued` 600 tick 共 15 HP），仍未经 `wb_sim` 对拍；`Mul` 逐层相乘在 `Stack(5)` 的 `poisoned` 上不乘 `attack_mul`（只取最高层或线性叠，需 `wb_sim` 定死）。
+- **schema 尚未进入 `wb_data`**：四类 Def + `SpreadDef` 为 R0 v0.4 候选（§2.7）；样例的「解析通过」由镜像类型 + 真实 DSL 原子证明，待类型落地后以 `cargo test -p wb_data` 复跑（AE-T01）。
+- **`StatusEffectDef` 字段名与 15 章附录 A.2 有差异**：`duration_ticks`（15 用 `duration`）、`dispel_by` 枚举、`visual`→`icon_id`、`name_zh/name_en/loc_key`→`loc`；建议 15 章 R2 对齐（见 O-AE-01）。
+- **`AbilityDef` 与 `CreatureDef.signature_abilities[]` 字段名不同**：本稿 `shape: Cone(deg)` vs 草案 `cone_deg: 35`、`range_cells` vs `range`、`effects[]` vs `effect`；`wb_data` 需做归一（`signature_abilities` 读入后映射到 `AbilityDef` 默认值再覆盖）。
+- **`symptoms` 元组在 RON 中可读性一般**：正式数据可改为 `Symptom(at_ticks: u32, effect: "fever", chance: 0.8)` 结构体；本样例用元组以保持紧凑。
+- **`PlagueStrain.base_lethality_speed` 量纲**：21 §3.9 写「`0.08`/季」而 `plagues.ron` 样例写 `80`（‰/季），本稿统一按 `80` = 8%/季（‰ 整数），与 V21-05 的 ‰ 口径一致；需 21 章 R2 注明。
+- **`icon_id` 图标未实产**：本稿只给命名规范，图标绘制归 ART-P `icon_registry.ron`（ART-T06 覆盖门禁）。
+- **音效 cue 复用**：新增能力大多复用 `cr_*`/`pwr_*` 通用 cue，未新增专属音效；`AUDIO_PLAN.md` 无对应条目时以 `cr_small_hurt`/`cr_medium_hurt` 兜底。
+- **content-batch2 待补**：`Job(healer)`、8 座仪式建筑、`vector` 标签（`locust`/`bat`）、`potion_*` 物品、`mosquito`/`fly`/`flea`/`slime` 物种、53 个状态 id 的 registry 登记——见 §8.7，需由 content-batch2-fix/后续合并落盘。
+
+### 9.3 新增内容的最小改动路径（含 `registry.ron` 步骤）
+
+0. **registry 登记（所有路径的公共前置）**：在 `content/registry.ron` 增补对应类别条目（§8.7）；未登记即 `E-REF-*`。`tags` 总数 ≤ 128（`u128` 位集，`validate_registry`）。
+1. **新增 1 个状态**：在 `data/status_effects.ron` 追加 `StatusEffectDef`（`id/loc/category/stacking/duration_ticks/period_ticks/modifiers/tick_effect/remove_conditions|remove_events/icon_id`）；在 `registry.ron` 的 `status_effects` 登记 id（及新 tag/intent/state/event）；若需图标，在 `icon_registry.ron` 增 `icon_status_<id>` 条目；跑 SE-V01…13（R0 落地后 `wb_data` 加载器 + 验证工具）。
+2. **新增 1 个能力**：在 `data/abilities.ron` 追加 `AbilityDef`（引用既有状态/物种/物品 id）；在 `registry.ron` 登记 `ability:<id>` 事件（及新 tag/intent）；在 `rules/<class>.ron` 追加 `RuleDef(on: Event("ability:<id>"), …)`；跑 AB-V01…10。
+3. **新增 1 个法术**：在 `data/spells.ron` 追加 `SpellDef`（`caster` 引用既有 `Job`/`Building`/`Creature`）；如需新建筑/职业，按 07 章路径加 `BuildingDef`/`JobDef` 并登记 `registry.ron`；跑 SP-V01…10。
+4. **新增 1 个疾病**：在 `data/diseases.ron` 追加 `DiseaseDef`（`strain` 按 21 §4.3 字段；`spread_ids` 引用既有 `SpreadDef`；`symptoms` 引用既有状态）；在 `registry.ron` 登记新状态/新事件/新物种（Vector）；跑 DI-V01…10 + V21-05。
+
+> 说明：v1.0 的「≤3 文件、0 代码改动」不成立——`registry.ron` 是 `wb_data::validate` 的权威引用表，且四类 Def 类型尚需 R0 v0.4 在 `wb_data` 落地（一次性代码改动，之后新增内容才是纯数据改动）。
+
+### 9.4 自测十问（§7 深度标准）
+
+1. **50 个已引用状态是否 100% 覆盖？** 是——§3.1–§3.8 全表 + §3.9 语义还原 + §8.1 逐 id 映射；48 直接 + 2 迁移别名（`trample→trampled`、`surprise→surprised`）；content-batch2 33/33。
+2. **2 个已引用能力是否 100% 覆盖且事件名一致？** 是——`fire_breath`（§4.5.1）↔ `Event("ability:fire_breath")`（R-18）；`cleanse`（§4.5.3）↔ `Event("ability:cleanse")`（R-44），且 `cleanse` 对 Aura 内盟友逐个生效。
+3. **92 条状态是否覆盖 8 类且每类 ≥1？** 是——Physical 16 / Mental 17 / Disease 10 / Elemental 13 / Blessing 8 / Curse 9 / Environment 9 / Social 10。
+4. **72 条能力是否覆盖 4 种类型？** 是——A 46 / P 4 / R 11 / U 11（按 §4.5 表逐行计数；`fire_breath` 为 A、`cleanse` 为 A、`holy_aura` 为 U、`phoenix_rebirth` 为 R、`camouflage` 为 P）。
+5. **24 条法术/仪式是否与 21 章神迹分层？** 是——§1.3 边界表 + SP-V06 越界拒绝 + 每条 `boundary_note`；无 `SetWeather/Doom/SeaLevel`/`FaithWorld` 直写；`caster`/`Items` 全部改为既有 id。
+6. **12 条疾病是否与 `PlagueStrain` 字段及 `SpreadDef` 对齐？** 是——§7.1 字段表、§7.2 七条 `SpreadDef`、§7.3 全表、`red_fever` 与 21 §4.3 原值逐字段一致；`symptoms` 全在 §3 表。
+7. **样例 RON 是否可被 `wb_data` 真实解析？** 是——61/61 解析通过、`validate_effect/validate_condition` 0 error（§8.5，验证工具实测）；配平 0 failed。
+8. **命名规范是否可被校验器强制？** 是——§1.4 规范 + SE-V01/AB-V01/SP-V01/DI-V01 强制 `icon_*_<id>`、正则、前缀；动画 `cast@1`/`projectile@2`/`hit@2`；`loc` 派生。
+9. **是否给出验收/测试项？** 是——§8.6 共 28 条（AE-T01…T28），AE-T01/T02/T03/T04/T15/T24 已运行，其余 `[未运行]`。
+10. **是否越权改动他人文件？** 否——只改 `CONTENT_ABILITIES_EFFECTS.md`、`-SUMMARY.md`、`data/abilities_effects.sample.ron`，新增 `synthesis/qa/abilities_effects_verify/`（只读校验工具）与 `synthesis/qa/` 日志；未改 `rules.sample.ron`、`creatures.sample.ron`、`lore.sample.ron`、`SHARED_CONTEXT.md`、`game/` 与 `content-batch2` worktree。
+
+### 9.5 改动清单与交接
+
+- 修改：`synthesis/blueprint/CONTENT_ABILITIES_EFFECTS.md`（本文件，v1.1）、`synthesis/blueprint/CONTENT_ABILITIES_EFFECTS-SUMMARY.md`、`synthesis/blueprint/data/abilities_effects.sample.ron`（61 条，v1.1）。
+- 新增：`synthesis/qa/abilities_effects_verify/`（Cargo 只读校验工程：拟议 schema 镜像 + wb_data 真实原子解析/校验）、`synthesis/qa/abilities_effects_verify_output.txt`（实测输出）、`synthesis/qa/content-abilities-effects-fix-log.md`（逐条修复日志）、`synthesis/qa/content-abilities-effects-registry-addendum.md`（registry 可合入片段与迁移映射）。
+- 追加：`synthesis/qa/content-review-abilities-effects.md` 与 `-SUMMARY.md` 的「修复复核」节。
+- 未改动：`rules.sample.ron`、`creatures.sample.ron`、`lore.sample.ron`、`items_buildings_tech.sample.ron`、`SHARED_CONTEXT.md`、任何草案章节、`game/` 与 `content-batch2` worktree（待合入项见 §8.7 与 `content-abilities-effects-registry-addendum.md`）。
+- 交接：建议 20 章 R2 将 §3.5 的 `StatusEffectDef` 行与 §4.5 的 `AbilityDef` 行升级引用本稿，并把 `rules.sample.ron` R-36/R-49 的 `trample`/`surprise` 同步为 `frenzied`/`surprised`；21 章 R2 将 `plagues.ron` 与 §7 对齐；15 章 R2 对齐 `StatusEffectDef` 字段名（O-AE-01）；content-batch2-fix/后续合并按 §8.7 与 `content-abilities-effects-registry-addendum.md` 合入 registry/物种/职业/建筑/物品增量。

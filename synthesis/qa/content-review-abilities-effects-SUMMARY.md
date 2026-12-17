@@ -13,3 +13,7 @@
 **正面**：结构/边界表/校验编号/开放问题质量高；13 个 sfx cue 在 `AUDIO_PLAN.md` 与游戏 `wb_render/src/audio/table.rs` 全部存在；`red_fever` 与 21 §4.3 逐字段一致；12 条 BlessingDef、96 规则引用、R-xx 抽检全部属实。
 
 **Top 5 最需修**：① 原子方言对齐 `wb_data::dsl::atoms` 并重跑解析；② 补 `enraged`/`frenzied`/`soothed` + 统一 `trample/trampled`、`surprise/surprised`、`marked` + 同步 registry；③ 给出 registry 增补清单并入 §9.3；④ 修 AB-V03/AB-V09/DI-V06/SE-V04 与 `cleanse`/`phoenix_rebirth`/`trample`；⑤ 定死 `Modifier.value` i32/Q12 与 `loc` 约定、重标 DoT/HoT 数值。
+
+---
+
+**修复复核（2026-12-18，`content-abilities-effects-fix`）**：P0 3/3、P1 8/8、P2 13/13 已处置；`CONTENT_ABILITIES_EFFECTS.md` v1.1（92 状态 = 50 引用含 2 迁移别名 + 42 新增；72 能力；24 法术/仪式；12 疾病）；`abilities_effects.sample.ron` 重写为 61 条（30/16/4/4/7）；新增只读验证工具 `synthesis/qa/abilities_effects_verify/`（wb_data 真实 DSL 原子 + 拟议 R0 v0.4 镜像 schema）：**61/61 解析通过、validate_effect/validate_condition 0 error、2 warning（content 侧待补 `locust`/`bat` 的 `vector` 标签）**；content-batch2 引用 33 个状态 33/33 覆盖、registry 39 项 0 漂移（53 项待登记，§8.7 + `content-abilities-effects-registry-addendum.md`）；配平 0 failed。详见本报告 §11 与 `synthesis/qa/content-abilities-effects-fix-log.md`。

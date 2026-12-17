@@ -962,7 +962,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 - **做对了什么**：房间级环境模型（BFS 围合识别 + 房间对稀疏矩阵的温度扩散）；“XML 原型 + 字符串参数树 + 可组合组件 + Lua 事件钩子”四件套，家具无需专属 C# 类；统一 `Job/OrderAction` 体系与链式 State；对教学读者非常友好。
 - **死因**：① **序列化/参数树实锤缺陷未清**：`Parameter.ToJson` 首键即返回（`10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`；`11-porcupine-fork:Assets/Scripts/Models/Functions/Parameter.cs:195-208`）；`Character.ToJSon` 把 stats 写进 needs 且读档不恢复属性/需求（`[报告]`）；② **队列与状态机缺陷**：`JobQueue.GetJob` 先 `RemoveAt(i)` 再判断（`10` `JobQueue.cs:114-153` `[报告]`）；分叉 `TemperatureDiffusion` 重建条件 `Count != diffusion.Length` 恒真（`11-porcupine-fork:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:152-160`）；`PrototypeManager.Initialize` 的 `isInitialized` 守卫阻止重进世界刷新（`11-porcupine-fork:Assets/Scripts/Models/Prototypes/PrototypeManager.cs:135-143`）；③ **数据驱动缺校验**：原型失败仍注册、字符串函数名无加载期校验、`ModsManager` 文件名拼写错（`[报告]`）；④ **半成品/死代码长期滞留**：`NeedState` 的 `needPercent` 从不赋值（`10` `NeedState.cs:19-35`）、`RoomBehavior.Update`/`QuestController.Update` 无人调用（`[报告]`）；⑤ **运行时 C# 编译 + 事件首参类型路由**（`11` `CSharpFunctions.cs:72-126`、`EventActions.Trigger` `[报告]`）：安全/兼容/性能风险；⑥ **测试打了纯函数，没打契约**：17/22 个测试文件仍掩盖上述缺陷。
 - **如果重来/对自研的禁令**：分叉不等于清债——继承前先做“缺陷清单 + 回归测试”，否则旧债+新债叠加（`11` 的温度扩散恒真与原型守卫）；序列化只留一条通道，拒绝“为文件另写 `ToJson`”；数据加载严格失败；每个“声明字段/行为”必须有接线测试；Mod 脚本只学 `31` 的事务启用/登记/资源覆盖，**不学**运行时 C# 编译与私有成员补丁（A-07、D-01、D-02、C-05、ENG-06）。
-- **对应**：`L-01`、`L-11`、`L-06`、`L-15`；红宝书 D-01/D-02/C-05/C-02/ENG-06/A-07；§1.8 内容门。
+- **对应**：`L-01`、`L-11`、`L-06`、`L-15`；红宝书 D-01/D-02/C-05、C-02、ENG-06、A-07；§1.8 内容门。
 
 ### 5.3 Worlds（`03-worlds`）：事件驱动与聚合代理的半成品
 
@@ -1029,7 +1029,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 
 | 共性死因 | 典型项目 | 在新世界盒的“反死法” | 由哪个门禁保证 |
 |---|---|---|---|
-| **骨架没有接线**：接口/空函数/数据表都在，行为链断掉 | Citybound 空 `EvaluationRequester`；Porcupine `NeedState`/`RoomBehavior`；Cultivation 空相位；Gaia 空瘟疫；Goblin `Camp::UpdateTier` | 每个里程碑只交付“可观察闭环”；空函数/未接线字段进 lint；内容卡片 + 三组测试 | V0/M3 垂直切片门；`validate-content`；§4 C-02/ENG-06 |
+| **骨架没有接线**：接口/空函数/数据表都在，行为链断掉 | Citybound 空 `EvaluationRequester`；Porcupine `NeedState`/`RoomBehavior`；Cultivation 空相位；Gaia 空瘟疫；Goblin `Camp::UpdateTier` | 每个里程碑只交付“可观察闭环”；空函数/未接线字段进 lint；内容卡片 + 三组测试 | V0/M3 垂直切片门；`validate-content`；§4 C-02、ENG-06 |
 | **测试打了数量没打契约** | Porcupine 17/22 测试；sands-of-rust `1+1=2`；LLM 原型 52 单测无双端一致性 | `docs/contracts.yaml` → 测试名映射；bug 必附先失败测试；注册表派生测试 | M0–M6 全部；T0–T6；L-11 |
 | **确定性与性能当事后补丁** | Citybound `thread_rng`/`static mut`；02 RNG 不入档/`Time<Real>`；05 并行写竞争；24 主机 rand | 固定 tick + 显式 RNG 流 + L1 对拍从 M0 起；活跃块/零分配/预算从 M1 起；`PERF_BUDGET` 唯一来源 | M0/M1/M4；T3/T7/T9；D-02/D-10 |
 | **没有单一真源** | 前作双真源；01 帧三处同步；32 工具数六处手写；33 配置零引用 | schema/宏/代码生成 + CI 脏 diff；`evidence-ledger` 六档戳；`gen-docs --check` | E-1/E-7；§1.3/§1.9 |

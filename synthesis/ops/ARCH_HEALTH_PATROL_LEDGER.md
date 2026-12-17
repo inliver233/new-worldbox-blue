@@ -3,7 +3,7 @@
 > 依据：U39/D39 常设巡检制度 + `synthesis/ops/ARCH_HEALTH_PATROL.md`（维度 A–G、节奏、轮值、分诊）+ U42/D42 敏捷迭代协议（`workspace/state/queue.md`）。
 > 首轮巡检（2026-12-17 晚）：A/B/C/D/E/F/G 七线报告落盘 `synthesis/qa/`（见下表）。本台账按 **H-01…** 编号逐条登记 **P0 / P1** 的转派任务与关闭状态。
 > 状态图例：`OPEN`（未派/待派）｜`FIXING`（已派子进程/在飞 worktree）｜`FIXED`（修复落地，待复验）｜`VERIFIED`（复验通过关闭）｜`WONTFIX`（主进程裁决不做）｜`DEFERRED`（有理由延后并定复检点/到期）。
-> 分诊（D42）：`阻塞可玩`（当轮修；P0 默认）/ `非阻塞`（入 backlog，不阻塞可玩节拍）。
+> 分诊（D42/D43）：`阻塞可玩`（当轮修；P0 默认）/ `非阻塞`（入 **hardening backlog**，不阻塞可玩节拍）。存量债冻结、新增零容忍（V0 期间只守不增）。
 > 最新 game main 观测：`1a8754d`（SeedShare v2）← `01bcad4`（patrol-D P0 fix）← `f888a23`（i6-timeline）← `d7f7d78`（i1-wbhash）← `6164961`（i6-poli）← `899a1f5`（i2-wbmod）← `3442e42`（chore）← `d422a0c`（i1-wbedit）；main 仍在高频推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准。
 
 ## 0. 首轮巡检总览（A–G）
@@ -72,7 +72,8 @@
 ## 3. 分诊汇总（D42）
 
 - **阻塞可玩（当轮修）**：H-01/02/05/06/07/08/11/12/13/14/15/17/18/20/22/23/24/25/26/27/28/29（22 条；含已 FIXED 的 H-12/H-13/H-29，待复验转 VERIFIED）。其余 A/B/C/D/E/F/G 线非阻塞 P1/P2 入 backlog，不阻塞可玩节拍。
-- **技术债记账**：MVP 简化项在各任务/需求行标注 `[MVP 简化]` + 后续加固任务；严禁隐性遗留（D42）。
+- **技术债记账**：MVP 简化项在各任务/需求行标注 `[MVP 简化]` + 后续加固任务；存量 non-blocking P1/P2 入 **hardening backlog**（V0 关闭后 1–2 轮批量处理；不影响可玩节拍）；严禁隐性遗留（D42）。
+- **D43 冻结**：V0 前冻结 24 条 CUT/冻结项（见 `MVP_SCOPE_TRIAGE.md` 与 `GAME_DEV_REQUIREMENTS.md` §8.7），非 V0 新派冻结；已进行中的收尾分支照常合入后入 backlog/V1。
 - **复检节奏**：下一轮 Standard 巡检（3–5 轮后）或 M1/V0 前 Deep 巡检逐条复核本台账；P0 未清零（或阻塞可玩 P1 未关闭）不得进入下一里程碑。
 
 ## 4. 变更记录

@@ -523,3 +523,24 @@ function checkGameGoldenPinned() {
 | 脚本扫描（扫描 `game-worktrees/patrol-e` 的 a74f142） | prod 82,338 行；测试 43,368 行；unsafe 0；allow 24（16 无 reason）；unwrap 28/expect 14/panic 1；TODO 71；FIXME/HACK 0；dbg 0 |
 
 > 报告完。巡检人：`patrol-e-tests-gates-r1`（独立只读巡检子进程）。配套摘要见 `synthesis/qa/patrol-e-tests-gates-r1-SUMMARY.md`。
+
+---
+
+## 修复复核（2026-12-17，`fix-patrol-e-ci`）
+
+> 分支 `fix/patrol-e-ci`（game worktree `E:/新worldbox项目调查/game-worktrees/fix-patrol-e-ci`），commit `4527786`（基线 main `f888a23`）；未 push / 未合并。详细报告见 game 仓 `docs/PATROL_E_CI_FIX_REPORT.md`。
+
+- **P0-E1 已修（待在线验证）**：
+  - 根因 1 禁止边误伤：`wb_net`/`wb_narrative` 允许直接依赖 `wb_save`（CRATE-11/12），`wb_save` 合法依赖 `wb_world`（CRATE-10）→ 传递闭包 forbid 不再禁止 `wb_world`/`wb_data`（与 `check_layering.mjs` 的 `FORBIDDEN_TRANSITIVE` 口径一致）；其余禁止项保留传递闭包检查，直接越界由直接白名单逐 crate 拦截。
+  - 根因 2 offline 缺 fetch：`cargo tree --locked` 去掉 `--offline`；`deps` job 补 `Swatinem/rust-cache@v2`；门禁脚本化为 `scripts/check_deps_gate.sh`（2 次 cargo 调用重建依赖图；全新空 `CARGO_HOME` 冷跑 13.6 s、热跑约 4.1 s）与 `scripts/check_unsafe_scan.sh`。
+  - 本地验证：旧脚本复现 `FAIL: wb_net/wb_narrative 依赖树命中禁止项`（exit 1）与空 `CARGO_HOME` `no matching package named blake3 found`（exit 101）；新脚本在全新空 `CARGO_HOME` 通过（exit 0）；合成负例（直接/闭包越界、未授予包、`wb_script`）均正确 FAIL；`.github/workflows/ci.yml` YAML 解析通过（本机无 actionlint）。`cargo fmt --all -- --check` exit 0；`cargo clippy --workspace --all-targets --locked -- -D warnings` 0 warning；`cargo test --workspace --locked --no-fail-fast` **1374 passed / 0 failed / 9 ignored**；ignored 套件 `cargo test -p wb_world --locked -- --ignored` 全部通过。
+  - 仍待在线：push/PR 后主进程确认 GitHub Actions `dependency-gate`（全新 runner + 缓存）与 `nightly-ignored`（`workflow_dispatch`/schedule）为 success。
+- **顺带修复**：
+  - P1-E1：`docs/TESTING.md` 升至 v1.2（修正“零第三方”表述、§5.3 命令标 `[现行]/[规划]`、新增 §7.1 现行门禁实况）；`docs/ARCHITECTURE.md`/`docs/DEV_STANDARDS.md` 依赖门禁节同步。
+  - P1-E4（部分）：新增 `crates/wb_world/tests/gen_golden.rs`，钉住 3 组 `content_hash`/`world_hash_draft`/首尾 step hash（512/135、1024/3271 默认；2048/8191 ignored）。
+  - P1-E3（部分）：提供 `scripts/check_deps_gate.sh` + `scripts/check_unsafe_scan.sh` 本地/合并门禁脚本（未改 docs 仓 runbook/模板、未改 `verify_all.mjs`/`check_layering.mjs`；建议 merge runner 在 runbook §5 追加这两条命令与 CI 最新 run 检查）。
+  - P2-E2：`t22` 拆为 10 个 512²/1024² 快种子 + `t22b_invariants_2048_seed`（`#[ignore]`，由 `nightly-ignored` 跑）。
+  - P2-E3：当前 main 上 25 处无 reason 的 `#[allow]` 全部补 `// reason:`（全仓 33 处均带 reason）。
+  - P2-E5：`wb_sim`/`wb_narrative` 的 `examples/bench.rs` 改名 `bench_sim.rs`/`bench_narrative.rs`（同步报告命令；`output filename collision` 告警消失）。
+  - P2-E8（部分）：ci.yml 新增 `workflow_dispatch`/`schedule`/`concurrency` + `nightly-ignored` job。
+- **未处理 / 留给其他任务**：P0-E2（在飞 `i6-realdriver`/`i6-pipeline-roundtrip` 等）、P0-E3（`gate-tooling-arch`/docs 仓）、P1-E2（perf harness 未合并）、P1-E4 其余（跨平台 L2、真实 sim 续跑、金样流程）、P2-E1/E4/E6/E7/E9。

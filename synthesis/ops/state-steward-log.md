@@ -159,3 +159,13 @@
 ### 10.5 本轮提交与推送
 - 提交与推送结果见本次回执；包含本批子进程产出（R2 fixes、ext backfill、ideas backfill、patrol 报告/ledger、V0_PLAYABLE_SLICE 等）与上述 steward 改动。
 - 冲突/半成品检查：未发现冲突标记；因多子进程并发写（impl_tasks/probes/章节），提交为写时快照。
+
+---
+
+## 11. 本轮追加（2026-12-18 22:3x–22:4x）——D43：MVP_SCOPE_TRIAGE 冻结与优先级裁决
+
+- **D43 记录**：`workspace/state/directives.csv`（D43，6 列）、`CLAUDE.md` §九、`AGENTS.md` §6。
+- **`workspace/state/queue.md` 顶部**新增「D42 冻结与优先级（D43 主进程裁决）」：MVP-V0 174 / V1 142 / V2 32 / CUT 24（372 条 v2.2；v2.0 折算 174/140/30/18）；24 条冻结集（I-09 F-192…196、I-08 P2 铸造器、I-05 D-lite、4096²、content batch2/3 扩展、SHOULD/MAY、Mod UI/钩子/热重载/分发、联机大厅/玩法、LLM 叙述、回放剪辑/成就、地图编辑器、Coin 等）；已在进行/已完成收尾分支照常合入（content-batch2 已修好则合；i3-m5-custody-jobs-build、i6-audio-kira、i6-evo-observatory-p0、i6-perf-regress 等收尾入 backlog/V1，不再新派 V1/V2）；Iter-0…Iter-5 表 + 每迭代 DoD；裁决摘要；在飞与待派（已派 v0-01/02/03/05/06/14/16/17、i5-first-screen、i6-real-assets、i6-powers-handlers 等；待派 v0-12-hud-panels 待 first-screen、v0-15 audio 收口等）。
+- **`GAME_DEV_REQUIREMENTS.md`**：§0 新增「MVP 分级（D42/D43 裁决）」行；新增 §8.7「D42 MVP 分级（MVP-V0/V1/V2/CUT）与冻结清单（D43 裁决）」含分级表、迭代节拍、裁决（FHE-R07、FHE-R14、V0_PLAYABLE_SLICE §7.1、M9 前 3 人内测 / V0b 前 5 人走查、质量红线/hardening backlog）。
+- **`ARCH_HEALTH_PATROL_LEDGER.md` / `ARCH_HEALTH_PATROL.md`**：分诊措辞更新为「阻塞可玩（当轮修）/ 非阻塞（入 hardening backlog）」，并加 D43 冻结说明（存量债冻结、新增零容忍）。
+- 提交：含 7b245f1 之后其他子进程 commit（fix-r2-a/c/d、apply-ideas-i09、apply-fhe-backfill、check_layering 等）与最新未提交产出；冲突扫描无冲突标记；排除 tmp（`workspace/tmp_r2` 仍为 tracked 旧 a*.json/scan.mjs，无新增未跟踪临时文件）。

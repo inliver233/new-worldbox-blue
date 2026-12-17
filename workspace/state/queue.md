@@ -15,6 +15,47 @@
 - **允许联网调研**：可派子进程联网搜索/学习游戏开发方法论（敏捷/MVP/垂直切片/里程碑/风险驱动等），用调研得到的思想指导主进程开发规划（结论回写本队列 / GAME_DEV_REQUIREMENTS / SHARED_CONTEXT）。
 
 
+## D42 冻结与优先级（D43 主进程裁决，2026-12-18；采纳 `synthesis/blueprint/MVP_SCOPE_TRIAGE.md`）
+
+> 依据：MVP_SCOPE_TRIAGE.md（372 条逐条分诊）+ 用户指令 U42/D42 + U40/D40。**V0 前冻结非 V0 新派，集中资源打通 V0 垂直切片**。
+
+### 分级总览（v2.2 现行 372 条）
+
+| 标签 | 条数 | 定义 | 处置 |
+|---|---:|---|---|
+| **MVP-V0** | 174 | 阻塞 V0 可玩垂直切片 / M9 出口（UI-SCR 01/02/03/04/05/06/09/12 + HUD 子集 toast/提示条；V0-P01…P18、V0-00…V0-18） | 优先派发、当轮推进 |
+| **V1** | 142 | 首个可发布版本（M10/V1）必备：广度/打磨/全套神力/13 天气视觉/故事卡/设置/教学/双语/无障碍/Kira 音频等 | V0 后再排（不新派 V1 任务） |
+| **V2** | 32 | 延后/门控（I-05 B-lite、I-06 P1、I-07 P1、I-08 P1、联机、Mod 闭环、文化/信仰/王朝、交通、编辑器接口等） | 门控/R0 v0.4 通过前不启动 |
+| **CUT/冻结** | 24 | 本轮冻结/不做（见下「24 条冻结集」） | 标记 `[冻结/延后]`，可砍 |
+| 合计 | 372 | v2.0 折算：MVP-V0 174 / V1 140 / V2 30 / CUT 18 | — |
+
+### 24 条冻结集（V0 前冻结，标 `[冻结/延后]` 可砍）
+
+- I-09 竞技场 F-192…F-196（5 条，V2 门控/离线 spike 不排主线）；I-08 P2 铸造器 F-191；I-05 D-lite F-121；F-14 4096² 档位；F-127 内容规模阶梯（content batch2/3 扩展）；F-183 SHOULD 玩法扩展；F-184 MAY 扩展；F-129 钩子 H01–H19；F-130 热重载三档；F-180 Mod/内容分发；UI-SCR-13 Mod 管理；UI-SCR-20 多人/联机大厅；UI-SCR-23 回放剪辑/影片导出；UI-SCR-24 成就/统计/世界档案；UI-SCR-31 地图/场景编辑器；PLY-20 Mod 玩法；PLY-21 多人合作；PLY-22 LLM 叙述；F-186 地图/场景编辑器接口；F-81 货币 Coin（待裁）；F-12 的 P2（每日种子/搜索等）；content batch2/3 扩展与规模阶梯（PL-12）；Mod UI/钩子/热重载/分发等。完整 24 条以 `MVP_SCOPE_TRIAGE.md` §0.3/§1 逐条 CUT/冻结 标记为准。
+- **已在进行/已完成的收尾分支照常合入**（不再新派 V1/V2 任务）：`content-batch2` 已修好则合（仅取 batch1 修复不引入 batch2 60 物种）；`i3-m5-custody-jobs-build`、`i6-audio-kira`、`i6-evo-observatory-p0`、`i6-perf-regress`、`i6-baseline` 等在飞继续收尾 → 合入后入 backlog/V1；其余非 V0 新任务不派。
+
+### 迭代节拍（Iter-0…Iter-5，每迭代产出 1 个可运行可玩 build 增量 + 迭代末 playtest/FHE 检查）
+
+| 迭代 | 可玩增量（一句话） | 出口 DoD（关键） |
+|---|---|---|
+| Iter-0（预备 0.5） | 解阻与冻结：`wb_api::session` 合入、content batch1 加载 errors=0、CI 绿、缺口派发 | `cargo test --locked` 绿、`cargo tree` 门禁绿、`verify_v0 --fast` 可跑、无新增 V0 阻塞 |
+| Iter-1「生成→看见世界」 | 启动→主菜单→新世界→Loading→首帧真实像素世界（≥12 类生境、可燃植被/聚落/人形/≥8 物种、四时段色偏）；平移/滚轮锚点缩放 | V0-P01/02/03；`wb_headless gen` 与 `wb_app` content_hash 一致；artqa 0 hard fail；3 张截图入仓；FHE-T01/02 |
+| Iter-2「时间流动+生物活动+神力」 | 8 阶段 SimSession 在真实世界跑（1×/2×/5×/10×）；人/动物可见移动觅食逃捕生亡；点选开观察器；5–8 项神力；编年史首条 | V0-P04…P09；FHE-T03…T08/10/11/12；`wb_headless scenario v0_slice ... --ticks 240` 退出 0 |
+| Iter-3「编年史+存读档续跑」 | 手动存档+自动存档；读档回到同一 tick；续跑 200–400 tick 与不中断跑 `world_hash` 一致（DA-06）；≤8 MiB@1024² | V0-P10/11/12；FHE-T13/15/16；DA-06 逐字节一致；1 字节损坏→ChecksumMismatch 且原档不变 |
+| Iter-4「首分钟 FHE+截图/artqa+soak」 | A1-lite 资产齐全（≥8 物种、≥12 生境、30 图标、6 组 fx、字体）；≥8 张 V0 截图基线；`verify_v0` 全量；soak/性能降级 | V0-P13…P18；FHE-T01…T09；artqa 0 hard fail；独立美术审校 PASS；soak 在预算内或登记差距 |
+| Iter-5「V0 验收审校+M9 出口」 | 独立可玩性审校（V0-P01…P18 + D40 专项）+ U39 Deep 巡检 A–G（P0=0）+ 回填总账/impl_tasks + tag `m9-v0-playable` + 双仓推送 | `V0_PLAYABLE_SLICE` §7.1 出口 11 条全过；FHE-T17 5 人走查排期已定（V0b 前）；状态回填 |
+
+### 主进程裁决（D43，写入 `GAME_DEV_REQUIREMENTS.md` §8.7 与本节）
+- **FHE-R07**：M9 必测 **ONB-01…08/11/12 子集**；ONB-09/10、全量英文/无障碍归 V0b→V1。
+- **FHE-R14**：toast 同屏 **3** 条（5 条归 V1）。
+- **V0_PLAYABLE_SLICE §7.1 出口口径**：龙版 `first-accident`/`first-year`/12 神力/`dragon` 移 **M9 收尾 → M10 早期**；V0 用 MVP 威力子集 + 现有内容即可。
+- **试玩**：M9 前 3 人内测、V0b 前 5 人走查（闭合 G-8）。
+- **质量红线不降**（D26/D42）：fmt/clippy/test/独立审校/确定性 L1/分层门禁/防 panic/截图证据/许可合规每轮必做；存量债入 **hardening backlog**，新增零容忍；非阻塞 P1/P2 不阻塞可玩节拍。
+
+### 在飞与待派（2026-12-18 深夜）
+- **已派/在飞**：`v0-01-wbapi-contracts`、`v0-02`（arch-sim-composition-root + v0-05-session-bootstrap 合并口径）、`v0-03`（session save roundtrip）、`v0-05-session-bootstrap`、`v0-06-fauna-behavior`、`v0-14`、`v0-16-verify-v0`、`v0-17`、`i5-first-screen`、`i6-real-assets-a1`、`i6-powers-handlers`、`i6-audio-kira`、`i3-m5-custody-jobs-build`、`i6-evo-observatory-p0`、`i6-perf-regress`、`content-fix-lab`、`fix-patrol-e-ci`、`fix-m14-hash-patrol-c`、`arch-passgrid-cell-fix` 等（以 worktree/impl_tasks 为准）。
+- **待派**：`v0-12-hud-panels`（待 `i5-first-screen` 合入/接口稳定后派）、`v0-15` 音频收口（NullBackend/`--audio-null`；真实 Kira 音频资产归 V1）、以及 Iter-1/2 缺口（`v0-07` 神力管线如未并入 powers-handlers、`v0-08` 真实 driver 合并 `i6-realdriver`+`v0-slice-scenarios`、`v0-09` 会话桥等，按 MVP_SCOPE_TRIAGE Iter 表补位）。
+
 ## Wave-1 在飞（32）——完成后从下列队列补位，保持 32 在飞
 
 ## 队列 A：剩余目标（11）
