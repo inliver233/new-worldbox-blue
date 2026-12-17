@@ -70,7 +70,7 @@ impl World {
                 let food = r5 % 200;
                 let biomass = r6 % 100;
                 // 归属按 64×64 区域聚簇（无主 0 约占 1/5；有聚落处必有主）。
-                let owner = if pop > 0 || (r2 % 8) == 0 {
+                let owner = if pop > 0 || r2.is_multiple_of(8) {
                     (hash2(seed, TAG_OWNER, (x / 64) as i32, (y / 64) as i32, 0) % 16) as u16
                 } else {
                     0

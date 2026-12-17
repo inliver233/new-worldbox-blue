@@ -43,11 +43,7 @@ pub fn choose_minimap_level(
         } else {
             (target, cell)
         };
-        if l == 1 {
-            best_l = l;
-            best_max = mx;
-            best_min = mn;
-        } else if mx * best_min < best_max * mn {
+        if l == 1 || mx * best_min < best_max * mn {
             best_l = l;
             best_max = mx;
             best_min = mn;

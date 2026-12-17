@@ -32,8 +32,8 @@ pub struct Summary {
     pub cell_count: u32,
     pub max_pop: u32,
     pub rev: u32,
-    pub mode_biome: u8,
     pub mode_owner: u16,
+    pub mode_biome: u8,
     pub _pad: u8,
 }
 
@@ -371,8 +371,16 @@ impl SummaryPyramid {
                 {
                     return Err(format!(
                         "L1 mismatch at ({gx},{gy}): summary pop/food/biomass/cells/max={}/{}/{}/{}/{} truth={}/{}/{}/{}/{}",
-                        s.sum_pop, s.sum_food, s.sum_biomass, s.cell_count, s.max_pop,
-                        t.pop, t.food, t.biomass, t.cells, max_pop
+                        s.sum_pop,
+                        s.sum_food,
+                        s.sum_biomass,
+                        s.cell_count,
+                        s.max_pop,
+                        t.pop,
+                        t.food,
+                        t.biomass,
+                        t.cells,
+                        max_pop
                     ));
                 }
                 if s.mode_biome as usize >= NUM_BIOMES || s.mode_owner as usize >= NUM_OWNERS {
@@ -410,10 +418,7 @@ impl SummaryPyramid {
                         || s.cell_count as u64 != sc
                         || s.max_pop != mp
                     {
-                        return Err(format!(
-                            "L{} mismatch at ({gx},{gy})",
-                            li + 1
-                        ));
+                        return Err(format!("L{} mismatch at ({gx},{gy})", li + 1));
                     }
                 }
             }

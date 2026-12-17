@@ -126,5 +126,5 @@ pub fn div_round_i128(num: i128, den: i128) -> i128 {
 #[inline]
 pub fn ceil_div_u32(a: u32, b: u32) -> u32 {
     debug_assert!(b > 0);
-    (a + b - 1) / b
+    a.div_ceil(b)
 }

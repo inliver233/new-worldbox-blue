@@ -299,15 +299,23 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
             let level = ladder.select_level(&pyr_1024);
             let mut h = Hasher64::new();
             let s = bench(30, 3, || {
+                // 渲染循环每帧选级一次，随后 20k 块复用该级别
+                let lvl = ladder.select_level(&pyr_1024);
                 let mut acc = 0u64;
                 for &(sx, sy) in &coords {
-                    match ladder.sample_screen(&world_1024, &pyr_1024, sx, sy) {
+                    match ladder.sample_screen_at_level(&world_1024, &pyr_1024, sx, sy, lvl) {
                         crate::zoom::Sample::Cell { x, y, cell } => {
                             acc = acc.wrapping_add(x as u64 + y as u64 + cell.pop as u64);
                         }
-                        crate::zoom::Sample::Summary { level, gx, gy, summary } => {
-                            acc = acc
-                                .wrapping_add(level as u64 + gx as u64 + gy as u64 + summary.sum_pop);
+                        crate::zoom::Sample::Summary {
+                            level,
+                            gx,
+                            gy,
+                            summary,
+                        } => {
+                            acc = acc.wrapping_add(
+                                level as u64 + gx as u64 + gy as u64 + summary.sum_pop,
+                            );
                         }
                     }
                 }
@@ -322,7 +330,12 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
                         h.write_u32(y);
                         h.write_u32(cell.pop);
                     }
-                    crate::zoom::Sample::Summary { level, gx, gy, summary } => {
+                    crate::zoom::Sample::Summary {
+                        level,
+                        gx,
+                        gy,
+                        summary,
+                    } => {
                         h.write_u8(level);
                         h.write_u32(gx);
                         h.write_u32(gy);
@@ -349,11 +362,12 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
         // 整帧 640×360 概览采样
         let ladder = ZoomLadder::new(PPC_ONE / 2, 512 * 65536, 512 * 65536);
         let full = bench(10, 1, || {
+            let lvl = ladder.select_level(&pyr_1024);
             let mut acc = 0u64;
             for sy in 0..360 {
                 for sx in 0..640 {
                     if let crate::zoom::Sample::Summary { summary, .. } =
-                        ladder.sample_screen(&world_1024, &pyr_1024, sx, sy)
+                        ladder.sample_screen_at_level(&world_1024, &pyr_1024, sx, sy, lvl)
                     {
                         acc = acc.wrapping_add(summary.sum_pop);
                     }
@@ -373,7 +387,13 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
         for &(ax, ay) in &[(0i64, 0i64), (320, 180), (639, 359), (123, 45)] {
             let mut l = ZoomLadder::new(PPC_ONE, 512 * 65536, 512 * 65536);
             let (wx, wy) = l.screen_to_world_q16(ax, ay);
-            for &q in &[PPC_ONE / 4, PPC_ONE / 2, PPC_ONE * 2, PPC_ONE * 16, PPC_ONE * 48] {
+            for &q in &[
+                PPC_ONE / 4,
+                PPC_ONE / 2,
+                PPC_ONE * 2,
+                PPC_ONE * 16,
+                PPC_ONE * 48,
+            ] {
                 l.apply_zoom(q, ax, ay);
                 let (dx, dy) = l.anchor_drift_q16(wx, wy, ax, ay);
                 drift_max_q16 = drift_max_q16.max(dx.abs()).max(dy.abs());
@@ -429,7 +449,11 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
             oneshot_t.median_ns as f64 / (w as f64 * w as f64),
             oneshot_hash
         ));
-        for &(budget, label) in &[(4096u32, "budget=4096 (4 chunks/tick)"), (8192, "budget=8192 (8 chunks/tick)"), (16384, "budget=16384 (16 chunks/tick)")] {
+        for &(budget, label) in &[
+            (4096u32, "budget=4096 (4 chunks/tick)"),
+            (8192, "budget=8192 (8 chunks/tick)"),
+            (16384, "budget=16384 (16 chunks/tick)"),
+        ] {
             let mut world = World::zeros(w, w, seed);
             let mut tick_ns: Vec<u64> = Vec::new();
             let mut max_cells_per_tick = 0u32;
@@ -503,9 +527,9 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
             verify_macro_totals(&fr256, &plan256, &macros256).is_ok(),
             fr256.hash()
         ));
-        lines.push(format!(
-            "[catchup-context] 对照 lod-catchup-bench：Background 20k/200k 组 14.9/194.1 µs/tick（40 tick 错相）；catch_up 1000 组 0→400 tick 1.078 ms、折叠 period=40 0.230 ms；误差 ≤1.64% 单组 / ≤0.09% 聚合。本原型为守恒账本展开（误差 0），同结论：切回视野必须分帧 + 固定配额（budget_cells/tick）。"
-        ));
+        lines.push(
+            "[catchup-context] 对照 lod-catchup-bench：Background 20k/200k 组 14.9/194.1 µs/tick（40 tick 错相）；catch_up 1000 组 0→400 tick 1.078 ms、折叠 period=40 0.230 ms；误差 ≤1.64% 单组 / ≤0.09% 聚合。本原型为守恒账本展开（误差 0），同结论：切回视野必须分帧 + 固定配额（budget_cells/tick）。".into()
+        );
     }
 
     // ---------- 6. DetailProvider / ChunkDelta ----------
@@ -517,7 +541,9 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
             let mut acc = 0u64;
             for cy in 0..32 {
                 for cx in 0..32 {
-                    let v = prov.materialize_chunk(&ctx, ChunkKey::new(cx, cy), None).unwrap();
+                    let v = prov
+                        .materialize_chunk(&ctx, ChunkKey::new(cx, cy), None)
+                        .unwrap();
                     acc = acc.wrapping_add(v.cells[0].variant as u64);
                 }
             }
@@ -586,7 +612,9 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
 /// 内存与 4096² 外推表（`[推算]`，只估算/线性外推，不实际分配 4096²）。
 pub fn extrapolation_lines(kn: &KeyNumbers) -> Vec<String> {
     let mut out = Vec::new();
-    out.push("-- 8. 内存 / 4096² 门控测算（[推算]：按格数线性外推，不实际分配 4096²；非承诺）--".into());
+    out.push(
+        "-- 8. 内存 / 4096² 门控测算（[推算]：按格数线性外推，不实际分配 4096²；非承诺）--".into(),
+    );
     out.push(format!(
         "[sizes] Cell={} B Summary={} B MinimapPixel={} B DetailCell={} B ChunkView={} B MacroSummary={} B",
         std::mem::size_of::<crate::world::Cell>(),
@@ -596,7 +624,11 @@ pub fn extrapolation_lines(kn: &KeyNumbers) -> Vec<String> {
         std::mem::size_of::<crate::detail::ChunkView>(),
         std::mem::size_of::<MacroSummary>()
     ));
-    let tiers: [(u32, &str); 3] = [(1024, "1024²(实测)"), (2048, "2048²[推算]"), (4096, "4096²[推算]")];
+    let tiers: [(u32, &str); 3] = [
+        (1024, "1024²(实测)"),
+        (2048, "2048²[推算]"),
+        (4096, "4096²[推算]"),
+    ];
     for &(w, label) in &tiers {
         let n = (w as u64) * (w as u64);
         let hot_mib = n as f64 * 16.0 / (1024.0 * 1024.0);
@@ -605,7 +637,7 @@ pub fn extrapolation_lines(kn: &KeyNumbers) -> Vec<String> {
         let mut nodes: u64 = 0;
         let mut s = 32u64;
         loop {
-            let g = ((w as u64) + s - 1) / s;
+            let g = (w as u64).div_ceil(s);
             nodes += g * g;
             if g == 1 {
                 break;
@@ -634,16 +666,14 @@ pub fn extrapolation_lines(kn: &KeyNumbers) -> Vec<String> {
             kn.minimap_320_us_1024
         ));
     }
-    let framed_4096_ms_per_128ticks = kn.catchup_framed_8192_us * 128.0 / 1000.0;
     out.push(format!(
-        "[gate-4096] 建议 go/no-go 阈值（待 wb_headless 3 次中位实测；任一不过则只保留 2048²）：① 8T 生成 ≤5 s（worldgen 外推 ≈3.8 s）；② 全图 world_hash ≤0.5 s（外推 ≈0.37 s）且 400 tick 一次；③ 稳态 RSS ≤1.5 GiB（热 256 + 暖 32 + 生成期临时 320 + 摘要 <1 + 引擎开销）；④ 摘要全量重建 ≤{:.0} ms（外推 ≈{:.1} ms）或只用 dirty 单块（≈{:.1} µs）；⑤ catch-up 不得一次性展开（外推 ≈{:.0} ms），必须分帧：budget=8192 格/tick ≈{:.1} µs/tick × 128 tick/1024² 块群（4096² 为 16× 块数 → {:.1} ms 总墙钟，按 40 tick 周期摊 ≈{:.1} µs/tick）；⑥ 单步 P95 ≤8 ms。",
+        "[gate-4096] 建议 go/no-go 阈值（待 wb_headless 3 次中位实测；任一不过则只保留 2048²）：① 8T 生成 ≤5 s（worldgen 外推 ≈3.8 s）；② 全图 world_hash ≤0.5 s（外推 ≈0.37 s）且 400 tick 一次；③ 稳态 RSS ≤1.5 GiB（热 256 + 暖 32 + 生成期临时 320 + 摘要 <1 + 引擎开销）；④ 摘要全量重建 ≤{:.0} ms（外推 ≈{:.1} ms）或只用 dirty 单块（≈{:.1} µs）；⑤ catch-up 不得一次性展开（外推 ≈{:.0} ms），必须分帧：budget=8192 格/tick ≈{:.1} µs/tick（4096² 全图 16.7M 格需 2048 tick、总墙钟 ≈{:.0} ms，按帧配额分片）；⑥ 单步 P95 ≤8 ms。",
         (kn.rebuild_ms_1024 * 16.0).max(50.0),
         kn.rebuild_ms_1024 * 16.0,
         kn.dirty_block_us_1024,
         kn.catchup_oneshot_1024_ms * 16.0,
         kn.catchup_framed_8192_us,
-        framed_4096_ms_per_128ticks * 16.0,
-        framed_4096_ms_per_128ticks * 16.0 * 1000.0 / 40.0
+        kn.catchup_framed_8192_us * 2048.0 / 1000.0
     ));
     out
 }

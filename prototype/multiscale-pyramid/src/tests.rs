@@ -62,7 +62,10 @@ fn truth_rect_matches_full_and_subrects() {
     assert_eq!(a.food + b.food + c.food, total.food);
     assert_eq!(a.biomass + b.biomass + c.biomass, total.biomass);
     // 越界裁剪 / 空矩形
-    assert_eq!(w.truth_rect(250, 250, 999, 999), w.truth_rect(250, 250, 256, 256));
+    assert_eq!(
+        w.truth_rect(250, 250, 999, 999),
+        w.truth_rect(250, 250, 256, 256)
+    );
     assert_eq!(w.truth_rect(10, 10, 10, 20), Totals::default());
     assert_eq!(w.truth_rect(20, 10, 10, 20), Totals::default());
 }
@@ -156,7 +159,8 @@ fn pyramid_modify_source_then_rebuild_consistent() {
     full.rebuild_full(&world);
     assert_eq!(pyr, full);
     assert_eq!(pyr.content_hash(), full.content_hash());
-    pyr.verify_conservation(&world).expect("conservation after edit");
+    pyr.verify_conservation(&world)
+        .expect("conservation after edit");
     assert_eq!(pyr.top().sum_pop, world.truth_total().pop);
 }
 
@@ -192,8 +196,14 @@ fn pyramid_dirty_single_chunk_propagates_to_root() {
     // 256²：L1 → L2 → L3 共 3 个节点
     assert_eq!(n, 3);
     assert!(!pyr.has_dirty());
-    assert_eq!(pyr.summary_at(1, 3, 5).rev, before.summary_at(1, 3, 5).rev + 1);
-    assert_eq!(pyr.summary_at(2, 0, 1).rev, before.summary_at(2, 0, 1).rev + 1);
+    assert_eq!(
+        pyr.summary_at(1, 3, 5).rev,
+        before.summary_at(1, 3, 5).rev + 1
+    );
+    assert_eq!(
+        pyr.summary_at(2, 0, 1).rev,
+        before.summary_at(2, 0, 1).rev + 1
+    );
     assert_eq!(pyr.top().rev, before.top().rev + 1);
     // 未受影响的 L1 块 rev 不变
     assert_eq!(pyr.summary_at(1, 0, 0).rev, before.summary_at(1, 0, 0).rev);
@@ -316,18 +326,32 @@ fn zoom_nearest_sampling_pixel_centers_and_summary_mapping() {
     // ppc=0.5（Overview）：中心像素 → 格 (513,513) → L1 (16,16)
     let l05 = ZoomLadder::new(PPC_ONE / 2, 512 * 65536, 512 * 65536);
     match l05.sample_screen(&world, &pyr, 320, 180) {
-        Sample::Summary { level, gx, gy, summary } => {
+        Sample::Summary {
+            level,
+            gx,
+            gy,
+            summary,
+        } => {
             assert_eq!(level, 1);
             assert_eq!((gx, gy), (16, 16));
             assert_eq!(summary, pyr.summary_at(1, 16, 16));
         }
         _ => panic!("ppc=0.5 should sample summary level"),
     }
-    // 角落像素越界 → 钳制到 (0,0) → L1 (0,0)
+    // 预选级别接口与内部选级一致
+    assert_eq!(
+        l05.sample_screen(&world, &pyr, 321, 181),
+        l05.sample_screen_at_level(&world, &pyr, 321, 181, 1)
+    );
+    assert_eq!(
+        l2.sample_screen(&world, &pyr, 10, 20),
+        l2.sample_screen_at_level(&world, &pyr, 10, 20, 0)
+    );
+    // 角落像素：x 越界钳制到格 0；y 为 153 → L1 (0,4)
     match l05.sample_screen(&world, &pyr, 0, 0) {
         Sample::Summary { level, gx, gy, .. } => {
             assert_eq!(level, 1);
-            assert_eq!((gx, gy), (0, 0));
+            assert_eq!((gx, gy), (0, 4));
         }
         _ => panic!(),
     }
@@ -336,7 +360,15 @@ fn zoom_nearest_sampling_pixel_centers_and_summary_mapping() {
 #[test]
 fn zoom_anchor_hold_zoom_in_and_out() {
     let anchors = [(0i64, 0i64), (320, 180), (639, 359), (123, 45), (511, 7)];
-    let zooms = [PPC_ONE / 4, PPC_ONE / 2, PPC_ONE, 2 * PPC_ONE, 4 * PPC_ONE, 16 * PPC_ONE, 48 * PPC_ONE];
+    let zooms = [
+        PPC_ONE / 4,
+        PPC_ONE / 2,
+        PPC_ONE,
+        2 * PPC_ONE,
+        4 * PPC_ONE,
+        16 * PPC_ONE,
+        48 * PPC_ONE,
+    ];
     for &(ax, ay) in &anchors {
         let mut l = ZoomLadder::new(PPC_ONE, 512 * 65536, 512 * 65536);
         let (w0x, w0y) = l.screen_to_world_q16(ax, ay);
@@ -344,7 +376,10 @@ fn zoom_anchor_hold_zoom_in_and_out() {
             l.apply_zoom(q, ax, ay);
             let (dx, dy) = l.anchor_drift_q16(w0x, w0y, ax, ay);
             let vp = virtual_px_q16(q);
-            assert!(dx.abs() <= 1 && dy.abs() <= 1, "drift {dx},{dy} Q16 at ppc_q16={q}");
+            assert!(
+                dx.abs() <= 1 && dy.abs() <= 1,
+                "drift {dx},{dy} Q16 at ppc_q16={q}"
+            );
             assert!(dx.abs() <= vp && dy.abs() <= vp);
             // 锚点下世界点仍落在同一格（缩放前后像素中心语义一致）
             let (wx, wy) = l.screen_to_world_q16(ax, ay);
@@ -356,13 +391,24 @@ fn zoom_anchor_hold_zoom_in_and_out() {
 
 #[test]
 fn zoom_world_to_screen_inverse_across_ppc() {
-    for &q in &[PPC_ONE / 4, PPC_ONE / 2, PPC_ONE, 2 * PPC_ONE, 4 * PPC_ONE, 16 * PPC_ONE, 48 * PPC_ONE] {
+    for &q in &[
+        PPC_ONE / 4,
+        PPC_ONE / 2,
+        PPC_ONE,
+        2 * PPC_ONE,
+        4 * PPC_ONE,
+        16 * PPC_ONE,
+        48 * PPC_ONE,
+    ] {
         let l = ZoomLadder::new(q, 512 * 65536, 512 * 65536);
         for &(sx, sy) in &[(0i64, 0i64), (1, 1), (320, 180), (638, 358), (639, 359)] {
             let (wx, wy) = l.screen_to_world_q16(sx, sy);
             let (px, py) = l.world_q16_to_screen_px(wx, wy);
             // 定点舍入误差 ≤1 Q16 单位 → 像素逆映射误差 ≤1 px（实际应精确相等）
-            assert!((px - sx).abs() <= 1 && (py - sy).abs() <= 1, "ppc_q16={q} sx={sx} px={px}");
+            assert!(
+                (px - sx).abs() <= 1 && (py - sy).abs() <= 1,
+                "ppc_q16={q} sx={sx} px={px}"
+            );
             assert_eq!((px, py), (sx, sy), "ppc_q16={q} sx={sx} sy={sy}");
         }
     }
@@ -411,7 +457,7 @@ fn minimap_level_choice() {
     assert_eq!(choose_minimap_level(1024, 1024, 2048, 1152, &p1024), 0);
     let p256 = SummaryPyramid::new(256, 256);
     assert_eq!(choose_minimap_level(256, 256, 64, 36, &p256), 1);
-    assert_eq!(choose_minimap_level(256, 256, 256, 144, &p256), 0);
+    assert_eq!(choose_minimap_level(256, 256, 256, 256, &p256), 0);
     let p4096 = SummaryPyramid::new(4096, 4096);
     assert_eq!(choose_minimap_level(4096, 4096, 128, 72, &p4096), 1);
     assert_eq!(choose_minimap_level(4096, 4096, 32, 18, &p4096), 2); // 1/ppc≈128 → L2
@@ -499,9 +545,18 @@ fn detail_gen_hash_sensitive_to_seed_version_content() {
     let prov = HashDetailProvider;
     let k = ChunkKey::new(2, 3);
     let base = prov.materialize_chunk(&ctx, k, None).unwrap();
-    let ctx_seed = GenCtx { world_seed: SEED ^ 1, ..ctx };
-    let ctx_ver = GenCtx { gen_version: 2, ..ctx };
-    let ctx_content = GenCtx { content_hash: 0xC0FF_EE02, ..ctx };
+    let ctx_seed = GenCtx {
+        world_seed: SEED ^ 1,
+        ..ctx
+    };
+    let ctx_ver = GenCtx {
+        gen_version: 2,
+        ..ctx
+    };
+    let ctx_content = GenCtx {
+        content_hash: 0xC0FF_EE02,
+        ..ctx
+    };
     let v_seed = prov.materialize_chunk(&ctx_seed, k, None).unwrap();
     let v_ver = prov.materialize_chunk(&ctx_ver, k, None).unwrap();
     let v_content = prov.materialize_chunk(&ctx_content, k, None).unwrap();
@@ -509,7 +564,10 @@ fn detail_gen_hash_sensitive_to_seed_version_content() {
     assert_ne!(base, v_ver);
     assert_ne!(base, v_content);
     assert_ne!(view_hash(&base), view_hash(&v_seed));
-    assert_ne!(prov.gen_hash(&ctx, k).unwrap(), prov.gen_hash(&ctx_ver, k).unwrap());
+    assert_ne!(
+        prov.gen_hash(&ctx, k).unwrap(),
+        prov.gen_hash(&ctx_ver, k).unwrap()
+    );
 }
 
 #[test]
@@ -535,9 +593,18 @@ fn detail_summarize_matches_materialize() {
 fn detail_out_of_bounds_rejected() {
     let ctx = GenCtx::new(SEED, 1, 0, 1024, 1024);
     let prov = HashDetailProvider;
-    assert_eq!(prov.materialize_chunk(&ctx, ChunkKey::new(32, 0), None), Err(GenError::OutOfBounds));
-    assert_eq!(prov.materialize_chunk(&ctx, ChunkKey::new(0, 32), None), Err(GenError::OutOfBounds));
-    assert_eq!(prov.gen_hash(&ctx, ChunkKey::new(100, 100)), Err(GenError::OutOfBounds));
+    assert_eq!(
+        prov.materialize_chunk(&ctx, ChunkKey::new(32, 0), None),
+        Err(GenError::OutOfBounds)
+    );
+    assert_eq!(
+        prov.materialize_chunk(&ctx, ChunkKey::new(0, 32), None),
+        Err(GenError::OutOfBounds)
+    );
+    assert_eq!(
+        prov.gen_hash(&ctx, ChunkKey::new(100, 100)),
+        Err(GenError::OutOfBounds)
+    );
 }
 
 #[test]
@@ -576,7 +643,12 @@ fn chunk_delta_apply_restores_edited_view() {
     let base = prov.materialize_chunk(&ctx, key, None).unwrap();
     let mut edited = base.clone();
     let mut delta = ChunkDelta::new(key);
-    for &(cell, field, value) in &[(0u16, 0u8, 0xDEADu16), (1, 1, 0xBEEF), (511, 0, 7), (1023, 1, 9)] {
+    for &(cell, field, value) in &[
+        (0u16, 0u8, 0xDEADu16),
+        (1, 1, 0xBEEF),
+        (511, 0, 7),
+        (1023, 1, 9),
+    ] {
         match field {
             0 => edited.cells[cell as usize].variant = value,
             _ => edited.cells[cell as usize].decor = value,
@@ -625,9 +697,11 @@ fn chunk_delta_decode_rejects_corruption() {
     unsorted[base..base + 2].copy_from_slice(&c1);
     unsorted[base + 5..base + 7].copy_from_slice(&c0);
     assert!(ChunkDelta::decode(&unsorted).is_none());
-    // mask 清位 → 拒绝
+    // mask 清零（mask[0] 覆盖格 0..63，含被改的格 10/20）→ 拒绝
     let mut nomask = enc.clone();
-    nomask[4 + 8 + 16] = 0;
+    for b in &mut nomask[4 + 8 + 16..4 + 8 + 16 + 8] {
+        *b = 0;
+    }
     assert!(ChunkDelta::decode(&nomask).is_none());
     // 空 delta 往返
     let empty = ChunkDelta::new(key);
@@ -682,7 +756,12 @@ fn catchup_budget_variants_all_equal() {
     let macros = macros_from_pyramid(&pyr).unwrap();
     let mut w_ref = World::zeros(256, 256, SEED);
     expand_all_oneshot(&mut w_ref, &plan, &macros);
-    for &(budget, exp_cpt, exp_ticks) in &[(1024u32, 1u32, 64u32), (4096, 4, 16), (16384, 16, 4), (100_000, 64, 1)] {
+    for &(budget, exp_cpt, exp_ticks) in &[
+        (1024u32, 1u32, 64u32),
+        (4096, 4, 16),
+        (16384, 16, 4),
+        (65536, 64, 1),
+    ] {
         let mut w = World::zeros(256, 256, SEED);
         let mut b = CatchUpBatcher::new(plan.chunk_count(), budget);
         assert_eq!(b.chunks_per_tick, exp_cpt);

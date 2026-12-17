@@ -99,3 +99,4 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 
 - 游戏实现仓库：本地 `E:/新worldbox项目调查/game` ↔ GitHub 私有仓库 `https://github.com/inliver233/new-worldbox-game.git`（origin 已设；主进程用 `workspace/scripts/push_game_github.sh` 推送，token 从 `.secrets/gh_token.txt` 读取）；与文档仓库 `new-worldbox-blue` 完全分离。
 - 文档仓库：参考项目 ↔ `https://github.com/inliver233/new-worldbox-blue.git`（main）。
+- D32 并发上限 64、在飞常态 ≥48：不足立即批量补位（质量不降）；ListAgents 核对后批量派发，覆盖编码/测试/审校/调查/IDEAS/文档/扩展。

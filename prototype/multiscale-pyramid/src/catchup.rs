@@ -87,7 +87,7 @@ impl ExpansionPlan {
                     }
                 }
                 chunk_w_total[idx] = sum;
-                let m = ((y0 / MACRO_CELL) * macro_gw + (x0 / MACRO_CELL)) as u32;
+                let m = (y0 / MACRO_CELL) * macro_gw + (x0 / MACRO_CELL);
                 chunk_macro[idx] = m;
                 macro_w_total[m as usize] += sum;
             }
@@ -185,8 +185,16 @@ pub fn expand_chunk_into(
             let w = plan.weights[world.idx(x, y)] as u64;
             let np = prefix + w;
             let c_pop = if cwt == 0 { 0 } else { mul_div(a_pop, np, cwt) };
-            let c_food = if cwt == 0 { 0 } else { mul_div(a_food, np, cwt) };
-            let c_biom = if cwt == 0 { 0 } else { mul_div(a_biom, np, cwt) };
+            let c_food = if cwt == 0 {
+                0
+            } else {
+                mul_div(a_food, np, cwt)
+            };
+            let c_biom = if cwt == 0 {
+                0
+            } else {
+                mul_div(a_biom, np, cwt)
+            };
             let cell = world.get_mut(x, y);
             cell.pop = (c_pop - p_pop) as u32;
             cell.food = (c_food - p_food) as u32;
@@ -299,7 +307,7 @@ impl CatchUpBatcher {
         if p == 0 {
             0
         } else {
-            (p + self.chunks_per_tick - 1) / self.chunks_per_tick
+            p.div_ceil(self.chunks_per_tick)
         }
     }
 

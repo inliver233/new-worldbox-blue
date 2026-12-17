@@ -26,7 +26,13 @@ pub struct GenCtx {
 }
 
 impl GenCtx {
-    pub fn new(world_seed: u64, gen_version: u32, content_hash: u64, world_w: u32, world_h: u32) -> Self {
+    pub fn new(
+        world_seed: u64,
+        gen_version: u32,
+        content_hash: u64,
+        world_w: u32,
+        world_h: u32,
+    ) -> Self {
         Self {
             world_seed,
             gen_version,
@@ -205,10 +211,10 @@ impl ChunkDelta {
             if (cell as usize) >= CHUNK_CELLS || field >= 2 {
                 return None;
             }
-            if let Some(pv) = prev {
-                if (cell, field) <= pv {
-                    return None; // 非严格升序 / 重复
-                }
+            if let Some(pv) = prev
+                && (cell, field) <= pv
+            {
+                return None; // 非严格升序 / 重复
             }
             prev = Some((cell, field));
             let bit = (mask[(cell as usize) / 64] >> ((cell as usize) % 64)) & 1;
@@ -259,18 +265,18 @@ pub struct HashDetailProvider;
 impl HashDetailProvider {
     #[inline]
     fn cell_hash(ctx: &GenCtx, wx: u32, wy: u32) -> u64 {
-        hash2(
-            ctx.detail_seed(),
-            TAG_DETAIL,
-            wx as i32,
-            wy as i32,
-            0,
-        )
+        hash2(ctx.detail_seed(), TAG_DETAIL, wx as i32, wy as i32, 0)
     }
 
     fn check_bounds(ctx: &GenCtx, key: ChunkKey) -> Result<(), GenError> {
-        let x0 = key.cx().checked_mul(DETAIL_CHUNK).ok_or(GenError::OutOfBounds)?;
-        let y0 = key.cy().checked_mul(DETAIL_CHUNK).ok_or(GenError::OutOfBounds)?;
+        let x0 = key
+            .cx()
+            .checked_mul(DETAIL_CHUNK)
+            .ok_or(GenError::OutOfBounds)?;
+        let y0 = key
+            .cy()
+            .checked_mul(DETAIL_CHUNK)
+            .ok_or(GenError::OutOfBounds)?;
         if x0 >= ctx.world_w || y0 >= ctx.world_h {
             return Err(GenError::OutOfBounds);
         }

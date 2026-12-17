@@ -141,7 +141,13 @@ impl ZoomLadder {
     }
 
     /// 锚点漂移（Q16.16 格单位）：给定缩放前记录的世界点 `(wx, wy)` 与锚点屏幕坐标。
-    pub fn anchor_drift_q16(&self, wx_q16: i64, wy_q16: i64, anchor_sx: i64, anchor_sy: i64) -> (i64, i64) {
+    pub fn anchor_drift_q16(
+        &self,
+        wx_q16: i64,
+        wy_q16: i64,
+        anchor_sx: i64,
+        anchor_sy: i64,
+    ) -> (i64, i64) {
         let (ax, ay) = self.screen_to_world_q16(anchor_sx, anchor_sy);
         (ax - wx_q16, ay - wy_q16)
     }
@@ -154,16 +160,16 @@ impl ZoomLadder {
         (cx, cy)
     }
 
-    /// 最近邻采样（世界坐标 Q16.16）：ppc≥1 读 L0 格；ppc<1 读摘要层。
-    pub fn sample_world_q16(
+    /// 最近邻采样（世界坐标 Q16.16，给定已选级别；渲染循环每帧选一次级别后复用）。
+    pub fn sample_world_q16_at_level(
         &self,
         world: &World,
         pyr: &SummaryPyramid,
         wx_q16: i64,
         wy_q16: i64,
+        lvl: u8,
     ) -> Sample {
         let (cx, cy) = Self::cell_at_world_q16(world, wx_q16, wy_q16);
-        let lvl = self.select_level(pyr);
         if lvl == 0 {
             Sample::Cell {
                 x: cx,
@@ -183,10 +189,35 @@ impl ZoomLadder {
         }
     }
 
-    /// 屏幕像素 → 最近邻采样。
-    pub fn sample_screen(&self, world: &World, pyr: &SummaryPyramid, sx: i64, sy: i64) -> Sample {
+    /// 最近邻采样（世界坐标 Q16.16）：ppc≥1 读 L0 格；ppc<1 读摘要层（内部选级）。
+    pub fn sample_world_q16(
+        &self,
+        world: &World,
+        pyr: &SummaryPyramid,
+        wx_q16: i64,
+        wy_q16: i64,
+    ) -> Sample {
+        let lvl = self.select_level(pyr);
+        self.sample_world_q16_at_level(world, pyr, wx_q16, wy_q16, lvl)
+    }
+
+    /// 屏幕像素 → 最近邻采样（给定已选级别；每帧选级一次）。
+    pub fn sample_screen_at_level(
+        &self,
+        world: &World,
+        pyr: &SummaryPyramid,
+        sx: i64,
+        sy: i64,
+        lvl: u8,
+    ) -> Sample {
         let (wx, wy) = self.screen_to_world_q16(sx, sy);
-        self.sample_world_q16(world, pyr, wx, wy)
+        self.sample_world_q16_at_level(world, pyr, wx, wy, lvl)
+    }
+
+    /// 屏幕像素 → 最近邻采样（内部选级）。
+    pub fn sample_screen(&self, world: &World, pyr: &SummaryPyramid, sx: i64, sy: i64) -> Sample {
+        let lvl = self.select_level(pyr);
+        self.sample_screen_at_level(world, pyr, sx, sy, lvl)
     }
 }
 
@@ -197,7 +228,7 @@ pub fn select_level(ppc_q16: u64, pyr: &SummaryPyramid) -> u8 {
         return 0;
     }
     // 每像素覆盖的格数（Q16.16）：cells_per_px = 1/ppc
-    let target = ((1u128 << 32) / (ppc_q16 as u128)) as u128;
+    let target = (1u128 << 32) / (ppc_q16 as u128);
     let mut best_l = 1u8;
     let mut best_max = 0u128;
     let mut best_min = 1u128;
@@ -208,12 +239,8 @@ pub fn select_level(ppc_q16: u64, pyr: &SummaryPyramid) -> u8 {
         } else {
             (target.max(1), cell)
         };
-        if l == 1 {
-            best_l = l;
-            best_max = mx;
-            best_min = mn;
-        } else if mx * best_min < best_max * mn {
-            // 严格小于才替换：平局保留更细层（更小层号）。
+        // 严格小于才替换：平局保留更细层（更小层号）。
+        if l == 1 || mx * best_min < best_max * mn {
             best_l = l;
             best_max = mx;
             best_min = mn;
