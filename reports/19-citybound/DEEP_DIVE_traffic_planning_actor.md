@@ -645,3 +645,172 @@ let mut system = Box::new(ActorSystem::new_mmap_persisted(
 **热重载的覆盖范围**：只有 `ArchitectureRule` 这一份 YAML（路径硬编码 `"modding/architecture_rules.yaml"`，`architecture/mod.rs:547`，相对于服务进程工作目录）。所有其它调参（`ASSUMED_AVG_SPEED`、`MICROTRAFFIC_UNREALISTIC_SLOWDOWN`、`PATHFINDING_THROTTLING`、`TICKS_PER_SIM_SECOND`、`ROUTE_TIMEOUT` 等）都是 `const` 编译期常量，不能热改。`cb_time/units.rs` 的 `TICKS_PER_SIM_SECOND` 参与 `Instant`/`Duration` 换算，改它需要重新编译 + 存档大概率不兼容。
 
 ---
+
+## 7. 数据结构字段表、迁移设计与避坑清单
+
+### 7.1 关键数据结构总表（跨模块）
+
+| 结构（定义位置） | 关键字段：类型 | 说明 |
+|---|---|---|
+| `Lane`（`cb_simulation/src/transport/lane/mod.rs:11-18`） | `id: LaneID`；`construction: ConstructionInfo`；`connectivity: ConnectivityInfo`；`microtraffic: Microtraffic`；`pathfinding: PathfindingCore` | 一个 Actor 承载 6 个角色（`Actor`/`LaneLike`/`Temporal`/`Link`/`RoughLocation`/`Constructable`） |
+| `ConstructionInfo`（同文件；参考 `transport/construction/mod.rs:390-445`） | `path: ArcLinePath`；`length: f32`；`disconnects_remaining: u8`；`unbuilding_for: COption<CBConstructionID>`；`progress: f32`（未使用） | `length` 是车道弧长，也是寻路 `Next` 边代价 |
+| `ConnectivityInfo`（`lane/connectivity.rs:11-27`） | `interactions: CVec<Interaction>`；`on_intersection: bool` | `Interaction` 4 变体见 `:30-54` |
+| `Microtraffic`（`microtraffic/mod.rs:19-27`） | `obstacles: CVec<(Obstacle, LaneLikeID)>`；`cars: CVec<LaneCar>`；`timings: CVec<bool>`；`green/yellow_to_green/yellow_to_red: bool` | 最后两个 yellow 字段只写不读 |
+| `LaneCar`（`:79-109`） | `trip: TripID`；`as_obstacle: Obstacle{position: OrderedFloat<f32>, velocity: f32, max_velocity: f32}`；`acceleration: f32`；`destination: PreciseLocation`；`next_hop_interaction: Option<u8>` | `Copy`，`Deref` 到 `Obstacle` |
+| `TransferringLaneCar`（`:111-118`） | `as_lane_car: LaneCar`；`switch_position/switch_velocity/switch_acceleration: f32`；`cancelling: bool` | `SwitchLane` 上的车；`switch_position ∈ [-1,1]` 横向归一化位移 |
+| `TransferringMicrotraffic`（`:46-58`） | `left_obstacles/right_obstacles: CVec<Obstacle>`；`cars: CVec<TransferringLaneCar>` | |
+| `Trip`（`pathfinding/trip/mod.rs:15-23`） | `id`；`rough_source/rough_destination: RoughLocationID`；`source/destination: Option<PreciseLocation>`；`listener: Option<TripListenerID>` | 短命 Actor，`finish` 返回 `Fate::Die` |
+| `PathfindingCore`（`pathfinding/mod.rs:273-284`） | `location: Option<Location>`；`hops_from_landmark: u8`；`learned_landmark_from: Option<LinkID>`；`routes: CHashMap<Location, StoredRoutingEntry>`；`routes_changed: bool`；`tell_to_forget_next_tick: CVec<Location>`；`query_routes_next_tick: bool`；`routing_timeout: u16`；`attachees: CVec<AttacheeID>` | 每条车道一份 |
+| `StoredRoutingEntry`（`:336-342`） | `outgoing_idx: u8`；`distance: f32`；`distance_hops: u8`；`learned_from: LinkID` | 路由表项 |
+| `Location` / `PreciseLocation`（`:286-296`） | `Location{landmark: LinkID, link: LinkID}` / `{location: Location, offset: f32}` | 目的地最小粒度是车道 |
+| `PlanHistory`（`cb_planning/src/lib.rs:78-81`） | `gestures: CHashMap<GestureID, VersionedGesture<GI>>`；`steps: CVec<StepID>` | 已提交世界的手势时间线 |
+| `Project`（`:238-246` 附近） | `undoable_history: CVec<Plan>`；`ongoing: Plan`；`redoable_history: CVec<Plan>` | 每个编辑项目一套撤销栈 |
+| `PlanResult`（`:475-479`） | `prototypes: CHashMap<PrototypeID, Prototype<PK>>`；`grid: PrototypesSpatialGrid<PK>` | 推导结果 + 100m 空间索引 |
+| `PrototypesSpatialCell`（`:360-363`） | `content_hash: PrototypeID`；`members: CVec<PrototypeID>`（有序） | 差分剪枝单元 |
+| `ActionGroups`（`:702-703`） | `CVec<IndependentActions>`（`CVec<Action>`） | 固定顺序 `[Destruct, Morph, Construct]` |
+| `Construction<PK>`（`cb_planning/src/construction/mod.rs:47-58`） | `id`；`constructed: CHashMap<PrototypeID, CVec<ConstructableID<PK>>>`；`pending_constructables: CVec<ConstructableID<PK>>`；`queued_action_groups: ActionGroups`；`new_prototypes: CHashMap<PrototypeID, Prototype<PK>>` | 单例施工调度器 |
+| `Time`（`cb_time/src/actors/mod.rs:17-23`） | `id: TimeID`；`current_instant: Instant`；`sleepers: CVec<(Instant, SleeperID)>`（`-t` 升序）；`speed: u16` | 唯一时钟 |
+| `Log`（`cb_util/src/log/mod.rs:21-26`） | `id`；`entries: CVec<Entry{topic_start, message_start, message_len, level, from}>`；`text: CString` | 无界持久化 |
+| `Building`（`land_use/buildings/mod.rs:63-72`） | `id`；`units: CVec<Unit(Option<HouseholdID>, UnitType)>`；`lot: Lot`；`location: Option<PreciseLocation>`；`style: BuildingStyle`；`being_destroyed_for: COption<CBConstructionID>`；`started_reconnect: bool` | 入住/拆除状态机 |
+| `BuildingGeometry`（`architecture/mod.rs:38-42`） | `meshes: HashMap<BuildingMaterial, Mesh>`；`props: HashMap<BuildingProp, Vec<Instance>>` | 客户端生成物 |
+| `ConfigFileWatcher<CD>`（`cb_util/src/config_manager/mod.rs:77-84`） | `id`；`target: ConfigManagerID<CD>`；`file: CString`；`state: External<Option<ConfigFileWatcherState>>`（server） | 热重载 |
+
+### 7.2 常量与规模数字总表
+
+| 常量 / 数字 | 值 | 位置 |
+|---|---|---|
+| `TICKS_PER_SIM_SECOND` / `TICKS_PER_SIM_MINUTE` | 3 / 180 | `cb_time/src/units.rs:1-2` |
+| `MICROTRAFFIC_UNREALISTIC_SLOWDOWN` | 6.0（有效 dt = 1/18 s） | `microtraffic/mod.rs:44` |
+| `TRAFFIC_LOGIC_THROTTLING` / `PATHFINDING_THROTTLING` | 10 / 10 tick | `microtraffic/mod.rs:151-152` |
+| 红绿灯槽长 | 30 tick = 10 模拟秒 | `microtraffic/mod.rs:262, 268, 274` |
+| IDM 参数 | `s0=4.0`，`car_length=4.0`，`a=0.4`，`b=0.4`，`delta=4.0`，`max_decel=-5.0`，`v0=8.0`（Trip 写死） | `intelligent_acceleration.rs:3-35`；`trip/mod.rs:145` |
+| IDM 安全时距 T | 跟车 2.0；障碍 3.0；红灯 2.0；SwitchLane 1.0 | `microtraffic/mod.rs:312, 325, 337-345, 590` |
+| 红灯停车线 | `length + 2.0` | `microtraffic/mod.rs:340` 附近 |
+| `MIN_SWITCHING_LANE_LENGTH` | 6.0 m | `transport_planning/mod.rs:455` 附近 |
+| 变道横向速度上限 | `velocity / 12` | `microtraffic/mod.rs:616-626` |
+| `LANE_CHANGE_COST_LEFT / RIGHT` | 5.0 / 3.0 | `road_pathfinding/mod.rs:136-137` |
+| `IDEAL_LANDMARK_RADIUS` / `MIN_LANDMARK_INCOMING` / `ROUTING_TIMEOUT_AFTER_CHANGE` | 3 / 3 / 15 | `pathfinding/mod.rs:350-352` |
+| 地标选举门槛 | 前驱数 ≥ 3 且非路口车道 | `pathfinding/mod.rs:53`；`road_pathfinding/mod.rs:34-36` |
+| `ASSUMED_AVG_SPEED`（经济估算） | 10.0 m/s | `economy/market/mod.rs:195` |
+| `PROTO_SPATIAL_GRID_CELL_SIZE` | 100.0 m | `cb_planning/src/lib.rs:356` 附近 |
+| `DECISION_PAUSE` / `N_TOP_PROBLEMS` / `UPDATE_EVERY_N_SECS` | 200 tick / 5 / 4 s | `economy/households/mod.rs:39-41` |
+| `LANE_CONNECTION_TOLERANCE` | 0.1 | `transport/construction/mod.rs:164` 附近 |
+| 建筑连接重试 | 10 模拟分钟 | `land_use/buildings/mod.rs:82-86, 225-229, 254-258` |
+| 客户端帧率上限 / 服务端 | rAF / 120 FPS | `cb_server/main.rs:106`；`cb_server/init.rs:221-227` |
+| 速度档位 | 0，1，2，4，8，16，32 | `cb_browser_ui/src/time_browser/Time.js:17-34` |
+| 预分配规模提示 | 车 600,000；植被 100,000；网格组 2000 | `transport_browser/mod.rs:64`；`vegetation/mod.rs:110`；`transport_browser/mod.rs:51-53` |
+| 网络参数 | batch 500,000 B；ok-turn-dist 2/10/30；skip-ratio 5；skip 上限 100 | `cb_server/init.rs:82-105`；`cb_server/main.rs:102` |
+| WASM 栈（Win 服务端） | 32 MB | `cb_server/init.rs:121-135` |
+| 工具链 | Rust nightly-2020-03-10，cargo-web 0.6.24 | `repo_scripts/tooling.js:4-6` |
+
+### 7.3 迁移到自研 WorldBox-like 的设计建议
+
+WorldBox 类游戏（大量无个体差异的移动体、格子化世界、可随时暂停/倍速、需存档、桌上量级实体）与 Citybound 的差异在于：不需要「每辆车真实路径博弈」，但「大量值实体 + 单线程确定性 + 存档」的骨架可复用。按优先级给出：
+
+**Must（直接决定能否支撑规模与正确性）**
+1. **车=值，路/格=宿主**。把移动体放进「段」的连续数组里（`CVec<LaneCar>` 式），只让「段」成为被调度的对象；移动体之间用排序后的一维相对位置（前车/障碍）而非全局空间查询。WorldBox 可把「段」换成「格子边/城际路」，车仍是 `(entity_id, pos, vel, dest, next_hop_idx)` 纯值。
+2. **相位错峰**。`ticks % N == instance_id % N` 做重计算门控，轻量积分每 tick 做、重决策每 N tick 做；邻接数据推送提前 1 tick 对齐对端相位。这是单线程下把成本摊平的最便宜手段。
+3. **分阶段施工 + 完成屏障**。把「拆除 → 变形 → 新建」写成有序动作组，每次只启动一组并等所有被创建者回报 `action_done` 才进入下一组（`cb_planning/src/construction/mod.rs:136-160`）。**但必须加超时/重试**（见避坑 #10），否则一个卡住的实体冻结整个计划链。
+4. **内容寻址的原型 ID + 空间格差分**。移动/领地修改产生新原型 ID（哈希含「手势 UUID + 步骤 ID + 几何 bits」），再按固定格（100m）对有序成员列表做归并 diff（`cb_planning/src/lib.rs:424-472`），把「重算全量」与「只同步/施工变化」分离。WorldBox 可把格缩到 8~16 tile。
+5. **客户端只收增量 / 上传 KnownState 游标**。把「客户端已知内容」编码成可比较的小结构（前缀哈希或版本号，而非 Citybound 那样每帧 clone 整张网格），服务端回 `drop/add` 差量；每帧全量上传/全量下发是 Citybound 的空间与带宽痛点。
+6. **确定性随机只吃 `(实体/地块 ID, 字段名 ident)`**。外观、植被、行为多样性全部 `seed((entity_id, ident))`，保证读档/客户端重建一致；同时允许多字段共享 ident 形成有意联动（Citybound 的 `fenceGapPoint` 技巧）。
+7. **统一的模拟时钟与「事件唤醒」**。所有周期行为走 `Temporal::tick` 广播 + `Sleeper::wake_up_in(Ticks)` 延迟队列；不要用真实墙钟或每实体一个 timer。实现时把 `wake_up_in` 语义定义为「N tick 后」并写单测锁死（Citybound 的严格 `<` 导致 k+1 才醒）。
+8. **所有经济/任务时长与交通时长同源**。Citybound 的 `ASSUMED_AVG_SPEED=10` 与车辆 8 m/s + 6× 慢放脱节（约 7.5× 偏差）是「两个时钟」的典型反例；WorldBox-like 若做商队/军队，应直接用「移动速度 × 距离」并考虑拥堵系数，把总时长写进一笔账。
+
+**Should（决定可维护性与手感）**
+9. **landmark 式分层路由**适合「稀疏节点 + 大量局部边」的图（城际道/航线）；WorldBox 的陆地格子路可退化为「区域出口表 + 局部贪心」，不要一开始就上每实体 Dijkstra；但必须加跳数上限与路由撤销的「来源检查」（`learned_from`）以及「道路变化后统一延迟重算」（`ROUTING_TIMEOUT_AFTER_CHANGE` 思路）。
+10. **数据驱动的程序化外观 DSL**：`Variable{min,max,ident}` / `Choice(…, ident)` / 名字引用 `RuleRef` 足够表达 Citybound 的房屋；把「同 ident 同值」写进规范。修正 Citybound 的楼层规则的三个 bug，且把 `Random` 上界语义在文档中写死（避免 `Random(1,2)` 恒取 1 的坑）。
+11. **客户端生成纯函数外观**（几何 = `f(实体, 规则)`），服务端只存最小空间占用（footprint 面积）用于碰撞/植被排除；规则热重载时按「受影响实体」局部重建，而非像 Citybound 一样每条变更广播全城重建。
+12. **存档：周期快照 + 原子替换**。Citybound 的「Actor 堆直接 mmap」很酷，但要求所有类型 POD/相对指针，且崩溃半写会坏档、版本号只警告不迁移；WorldBox-like 建议每 N 秒/重大操作后写临时文件再 rename，头部带 schema 版本号并做向前迁移，而不是 mmap 直写。若确实要用 mmap，至少加双缓冲/superblock 校验。
+13. **前端 WASM 与 JS 的接口自动生成/校验**。Citybound 的 `#[js_export]` 手写 + TS 手写 `CBRustAPI` 导致四个导出漂移、调用即崩；用 wasm-bindgen 或从 Rust 导出的类型定义生成 TS 即可根除。
+14. **配置热重载必须容错**：解析失败保留旧配置并上报，不 panic；删除条目要广播 `None`；`notify` 事件合并后再一次性替换；每次变更只重算依赖它的实体。
+
+**Nice（有余力再做）**
+15. **WASM 同构 UI Actor**：客户端跑同一套消息/状态机、从服务端镜像少量 Actor（Citybound 的 `BrowserTransportUI` 本地缓车道与车）。WorldBox-like 的实体量小，直接「服务端权威 + 增量推送」更简单。
+16. **多端同步 lockstep**：`ok_turn_dist/skip_ratio` 的自适应跳步（服务端 `main.rs:97-104` 的 `skip_turns = should_skip.min(100)`）适用于弱网多人；单机可不做。
+17. **调试工具**：网格化 `plan_grid`、随机刷车 `spawn_cars`、日志拉取 `get_newest_log_messages` 的「一键压测」接口值得保留，但应做成脚本化 benchmark 而非藏在 `debug` 里。
+
+### 7.4 证据化避坑清单（按严重度）
+
+**P0：会直接丢数据、卡死或崩溃**
+
+| # | 问题 | 证据 |
+|---|---|---|
+| 1 | `Log::get_after` 的 `self.entries.len() - max_diff as usize` 在条目数 < 500 时 usize 下溢：debug 构建 panic；release 回绕成巨大值，`effective_last >= len`，**一条日志都不发**；客户端每 300ms 用 `max_diff=500` 拉日志，WASM release 下日志面板空到 500 条为止 | `cb_util/src/log/mod.rs:69-89`（`:76`）；`cb_browser_ui/src/debug/mod.rs:124-142`（`:137-142`）；`debug/Debug.js:33` |
+| 2 | `Log` 的 `entries`/`text` 无上限持久化增长；高频 `debug` 路径（`Construction pending`、路由失败 `warn`、`Lane::tick` 等）持续写入，存档随运行时间线性膨胀 | `cb_util/src/log/mod.rs:21-26, 48-67`；`cb_planning/src/construction/mod.rs:136-160` 每 tick 的 `debug` |
+| 3 | `PlanManager::implement` 先从 `projects` `remove` 项目，再算 `calculate_result`；`Err` 分支只写 `error` 日志、**不把项目放回** → 一次几何失败的提交会让用户项目凭空消失 | `cb_planning/src/plan_manager/mod.rs:76-107` |
+| 4 | 前端 4 个被 TSX 调用的 WASM 导出在 Rust 侧不存在：`move_gesture_point`、`insert_control_point`、`split_gesture`、`set_n_lanes`；`citybound.tsx` 的接口声明把它们「藏」到运行时 | `citybound.tsx:62-73`；`ControlPoints.tsx:12`；`InsertControlPointInteractable.tsx:11`；`SplitControlPointInteractable.tsx:10`；`ChangeNLanesInteractable.tsx:11`；`planning_browser/mod.rs:21-135`（仅 9 个 `js_export`） |
+| 5 | `PlanningMenu.tsx` 的 `undo` 回调引用未定义的 `oldState` 与 `update` → 在项目打开时按撤销键抛 `ReferenceError` | `planning_browser/PlanningMenu.tsx:30-47` |
+| 6 | `ConfigFileWatcher::reload` 对文件缺失/ YAML 解析错误 `expect` → 模拟线程 panic；配置文件被编辑器保存为半写状态时可能命中；`notify` 监听的是整个文件 | `cb_util/src/config_manager/mod.rs:102-113`（`:109`）、`:121-136` |
+| 7 | `ConfigManager::update_all_entries` 不广播被删除的条目（源码 `TODO: handle disappearing entries?`）→ `ConfigUser.local_cache` 残留旧规则；新客户端却拿不到 | `cb_util/src/config_manager/mod.rs:47-57` |
+| 8 | 建筑规则 YAML 若把 `n_floors` 调成 `Random` 允许 ≥2 且 `floor_rules.len()==1`，`CorpusRule` 的 `len() - 2` usize 下溢（debug panic）；当前因 `Random(1,2)` 上界排他而未触发 | `architecture/language.rs:299-313`；`modding/architecture_rules.yaml:82-95`；`language.rs:31` |
+| 9 | `VacantLot::morph` 是 `unreachable!()`，只靠 `LotPrototype::morphable_from`「两边都非 Vacant」的约定护栏；改动约定即 panic | `land_use/vacant_lots/mod.rs:342-349`；`land_use/construction/mod.rs:28-33` |
+| 10 | `Construction` 无超时：`pending_constructables` 永不空则整个队列卡死；`Building::destruct` 要等所有住户移除才 `action_done`，任一住户卡住/不销毁则全城施工队列停摆；拆楼请求后该建筑仍可接新住户？——`try_offer_unit` 检查了 `being_destroyed_for.is_none()`（`buildings/mod.rs:103-131`），所以不会；但住户「来不及迁出」无兜底 | `cb_planning/src/construction/mod.rs:136-160`；`land_use/buildings/mod.rs:192-204, 135-150` |
+
+**P1：逻辑错误、泄漏与明显错位**
+
+| # | 问题 | 证据 |
+|---|---|---|
+| 11 | `Lane::destruct` 调 `self.unbuild(report_to, world);` 后**丢弃返回值**并固定返回 `Fate::Live`；`unbuild` 在无邻居时已 `finalize` 并返回 `Fate::Die` → 该车道 Actor 不被 kay 回收，继续每 tick 收广播（泄漏）`[推断]`。`SwitchLane::destruct` 同样 | `transport/construction/mod.rs:87-90`（Lane）、紧邻的 SwitchLane `destruct`；`:422-429`（unbuild 的返回） |
+| 12 | 拆一条车道会对其每个邻居调用 `neighbor.disconnect(self.id)`，而 `disconnect` 里 `cars.drain()` 把**邻居车道上的所有车**以 `HopDisconnected` 判死——不是只影响被拆车道上的车；`disconnect_switch` 同理。一次编辑可能清空一整片道路上的交通 | `transport/construction/mod.rs:343-365, 367-388`；`unbuild` 调用处 `:390-413` |
+| 13 | `PlanHistory::and_then` 在内层手势循环里 `history.steps.push(plan.step_id)`：N 个手势的 Plan 会把同一 `step_id` 推 N 次；`new()` 的空计划推 0 次。当前每手势一步掩盖了它，`steps` 长度/前缀 diff 语义已脆弱 | `cb_planning/src/lib.rs:91-104`（`:99`） |
+| 14 | `Project::update_for` 首分支把 `known_first_redoable.is_none()` 写了两次，漏判 `known_last_undoable`；因 `known_ongoing` 恒为 Some 进入死分支，暂未发作 | `cb_planning/src/lib.rs:298-303` |
+| 15 | `PrototypesSpatialGrid::add_protoype` 新建格子的 `content_hash = from_influences(proto.id)`，而更新/删除用 `from_influences(&members)`：单成员格子在「新建」与「后续」两路径哈希不同 → 差分总走慢路径（结果正确、性能受损）`[推断]`；函数名亦拼写为 `add_protoype` | `cb_planning/src/lib.rs:385-421`（`:389/:398/:421`） |
+| 16 | 客户端预览对 `Morph` 不显示：drop 侧按旧 id 查、`corresponding_action` 的 Morph 却按 new id 匹配；add 侧能命中 Morph 但 `is_construct()` 为 false | `cb_planning/src/lib.rs:664-670, 710-743`；`cb_browser_ui/src/planning_browser/mod.rs:391-511` |
+| 17 | `Lane::morph` / `SwitchLane::morph` 是空操作（只 `action_done`），几何变化实际从不走 Morph | `transport/construction/mod.rs:79-86, 93-99` |
+| 18 | `HouseholdCore::on_tick` 周期是 `UPDATE_EVERY_N_SECS * 3 = 12` tick（= 4 模拟秒），却传 `Duration(12)`（12 模拟秒），而各 household 的 `decay(dt)` 用 `dt.as_days()` 缩放 → 衰减/增长速率偏快 3 倍 `[推断]` | `economy/households/mod.rs:41, 745-752`；如 `household_kinds/bakery/mod.rs:101-116` |
+| 19 | `Bakery::decay` 对 `BakedGoods/Flour/DairyGoods` 全部用 `+=`（连原料都增加），疑似把「产量」当「衰减」写反了符号 `[推断]` | `economy/households/household_kinds/bakery/mod.rs:101-116` |
+| 20 | `Household::top_problems`：`graveness = -amount * importance`，过滤 `graveness > 0.1` 只留下「库存为负（赤字）且权重 > 0.1」的资源；随后按 graveness **升序** `sort_by_key(OrderedFloat(i))` 再 `truncate(5)` → 保留的是 5 个**最不紧急**的赤字，疑似排序方向反了 `[推断]`（主报告对符号的理解也需要校正，见 §7.5） | `economy/households/mod.rs:60-62, 244-263` |
+| 21 | 换道触发条件 `car.position > start && car.position > end - 300.0` 的 `300.0` 魔数：对短于 300m 的变道带等价于「只要进入 start 就进 SwitchLane」，对长变道带则要求接近末端才换道；且 `end - 300.0` 语义上不是「进入变道区」 | `transport/microtraffic/mod.rs:404-416` |
+| 22 | `Lane::finalize` 以 `&self` 只做 `action_done` + 结束车上 Trip + 通知 attach 建筑；`unbuild` 的 `switch_lane.disconnect(self.id)` 与 `lane.disconnect(self.id)` 调用的是**对端**的 `disconnect`（对端会 drain 自己全部车，见 #12），而被拆者自己的车要等 `finalize` 才以 `LaneUnbuilt` 结束 | `transport/construction/mod.rs:390-464` |
+| 23 | 经济行程估算 `ASSUMED_AVG_SPEED=10.0` 对真实车 `max_velocity=8.0` 且微交通 dt 再 ÷6：自由流下真实模拟耗时 `6·d/8 = 0.75d` 模拟秒，而估算 `d/10 = 0.1d` 模拟秒，**偏乐观约 7.5 倍** `[推断]`；另有 `// TODO: adjust resources to incorporate travel costs` 未做 | `economy/market/mod.rs:194-214`（`:195`, `:204`）；`trip/mod.rs:145`；`microtraffic/mod.rs:44, 250` |
+| 24 | 信号灯 `yellow_to_green` / `yellow_to_red` 两个字段全仓只写不读，绿灯无黄灯过渡；新接入车道靠每 tick 重发补齐（作者自注 hacky） | `microtraffic/mod.rs:21-25, 257-284`；`lane/connectivity.rs:36-40` |
+| 25 | `Time::wake_up_in` 严格 `<` 使 `Ticks(k)` 实际在 k+1 tick 后唤醒；`Time.sleepers` 无取消接口，重复 `wake_up_in` 会插入重复条目（如 `TripCreator::add_lane_for_trip` 每新增一条车道就插一个 sleeper） | `cb_time/src/actors/mod.rs:42-54, 58-67`；`trip/mod.rs:209-215` |
+| 26 | `TripCreator::wake` 用 `rand::thread_rng().shuffle` 而非确定性种子 RNG，随机车流不可复现；`DEBUG_MANUALLY_SPAWN_CARS=false`，`manually_spawn_car_add_lane` 经 `cb_browser_ui/src/debug/mod.rs:63-68` 的 `spawn_cars(tries)` 每 lane 广播调用，`Lane` 侧只接受非路口车道 | `trip/mod.rs:218-238, 240-249`；`debug/mod.rs:63-68` |
+| 27 | 路由 `distance_hops: u8`、`outgoing_idx: u8`：跳数超过 255 回绕可被误判为「≤3 跳」而接受；每条车道交互数上限 255（实际不会触达）`[推断]` | `pathfinding/mod.rs:120-171, 336-342`；`lane/connectivity.rs:11-27` |
+| 28 | `OCC_VEG_CELLS` 是 `static mut`：自然生长噪声只在第一次调用时用当时 gesture 的 `gesture_id` 与种子生成一张 100×100 格位图并缓存到进程全局，之后所有 gesture/新地图都复用同一张，且从不释放；忽略后续 `Random` 种子与每个 gesture 的意图 | `environment/vegetation/mod.rs:103, 168-197` |
+| 29 | `MEMOIZED_BANDS_OUTLINES`：填充 `get_or_insert_with` 的代码被注释（`:256, :267`），但 `unbuild` 仍 `unsafe` 取 `&self` 的该表并 `remove`（`:416-420`）；表恒为空，删除无副作用，但留下未使用的 `static mut` 与 unsafe 块 | `transport/construction/mod.rs:132, 256, 267, 416-420` |
+| 30 | `BrowserTransportUI::on_lane_destructed` 不清理 `car_instance_buffers`，被拆车道最后的车辆实例永远残留在每帧拼接里（幽灵车）`[推断]`；每帧 `require("../../../src/colors")` 重新取色、`Vec::with_capacity(600_000)` 重新分配 | `cb_browser_ui/src/transport_browser/mod.rs:59-97, 168-225, 227-238` |
+| 31 | `BrowserLandUseUI::on_config_change` 每次配置变更先广播全量 `get_render_info`，而 `update_all_entries` 每条目广播一次 → 保存一次 YAML 触发「条目数 × 全城建筑重建」；有 `TODO: make this more specific` | `cb_browser_ui/src/land_use_browser/mod.rs:47-63`；`cb_util/src/config_manager/mod.rs:47-57` |
+| 32 | 拆楼/拆路期间 `Construction` 每 tick 打 `debug("Construction pending")`，结合日志无界（#2）会刷爆日志 | `cb_planning/src/construction/mod.rs:146-155` |
+| 33 | `HouseholdCore::stop_task` 在 `InTrip(trip)` 时 `trip.finish(ForceStopped)` 并「复用失败回调」，但 `Trip::finish` 对 `ForceStopped` 不打 warn 且 `TripFate` 只有 `location_now: None`；若此时车仍在车道上，车的副本（`LaneCar`）靠 `trip_result` 回调里的 `Household` 状态迁移管理，若该回调因 Trip 已提前 `Die` 未触发，状态机可能悬空 `[推断]`（未验证 listener 与车清理的先后） | `economy/households/mod.rs:703-718`；`trip/mod.rs:70-105` |
+| 34 | 服务端 `main.rs:74-77` 称「随时可停，存档安全」而 panic hook `init.rs:177` 称「崩溃很可能已损坏存档」，两者矛盾；仓库内无 fsync/事务代码 | `cb_server/main.rs:74-77`；`cb_server/init.rs:176-179` |
+
+**P2：性能与代码卫生（不影响正确性但决定天花板）**
+
+- 建路 `Lane::spawn_and_connect` 对每条新车道`LaneID::global_broadcast(world).connect(...)`，每条已有车道比较两端点 → 建 n 条道路 O(n²) 消息（`transport/construction/mod.rs:152-156`；所有手写 `global_broadcast(` 29 处、`global_first(` 18 处、`local_first(` 18 处、`local_broadcast(` 1 处）。
+- `add_car` 线性找插入点（`microtraffic/mod.rs:202-212`）、`SwitchLane` 每车 O(n) 找后车（`:552-557`）、`overlap` 检查两两车道（`transport/construction/mod.rs:234-322`）都是 O(n) 起步。
+- `Time::progress` 每帧 `speed` 次全局广播；`speed=32` 时每帧 32 轮 `TemporalID::global_broadcast(world).tick`，每条车道每 tick 至少一条消息。
+- `as_known_state` 每帧 clone 整张原型网格 + 整条 `steps`（§5.3）；`FrameCounter.elapsed_ms_collected` 收集后从未消费（`cb_server/init.rs:195-219`）。
+- 路由消息：每次路由变化独立向每个前驱发一条 `on_routes` 消息（带整表 `routes` 的 clone），无合并（`pathfinding/mod.rs:90-95`）；`routing_timeout` 15 相位虽有防抖但每相位只减 1。
+- `ConfigFileWatcher` 每 tick `try_recv`，但 `speed` 高时一帧 32 次空转轮询；无 `Tuning` 线程调参入口。
+- 仓库无任何 `#[test]`/benchmark/CI 测试步骤（`CONTRIBUTING.md` 提到手工测试流程），所有行为只能靠读码；`repo_scripts/tooling.js:4-6` 锁定 nightly-2020-03-10 与 cargo-web 0.6.24，导致现代工具链必须重写构建。
+
+### 7.5 对主报告的校正与补充
+
+1. **「YAML 规划规则树」只用于建筑外观，不参与规划推导**。规划推导（`PlanningLogic::planning_step_functions` → `calculate_result`）是 3 个 Rust 纯函数硬编码的线性管线（`cb_simulation/src/planning/mod.rs:19-25`；`cb_planning/src/lib.rs:753-777`）；YAML（`modding/architecture_rules.yaml`）只服务 `BuildingStyle::FamilyHouse` 的程序化几何，其余 5 种风格硬编码在 `architecture/mod.rs:99-360`。所谓「规则树的推导（deduction）/增量」在规划层并不存在；规划层的「增量」只有 `PrototypesSpatialGrid::difference` + `actions_to` + `KnownState` 差分。
+2. **信号灯的相位时长不是固定值**，而是「该相位所含连接车道原型数 × 10 模拟秒」（`intersection_connections.rs:352` 的 `phases[iteration].1 = current_lanes.len()` + `microtraffic/mod.rs:262` 的 `(ticks/30) % len`）；`yellow_to_green/yellow_to_red` 为死字段，没有黄灯过渡（§1.4）。
+3. **`Household::top_problems` 的极性**：主报告称「graveness 越负越靠前」有误。`graveness = -amount * importance`（`households/mod.rs:60-62`），过滤 `> 0.1` 后只剩正值（即 `amount < 0` 的赤字）；`sort_by_key(OrderedFloat(i))` 升序 + `truncate(5)` 取到的是最小正值（最不紧急），排序方向疑似写反（`[推断]`，`households/mod.rs:244-263`）。
+4. **「规模数字 600,000 / 100,000」不是运行上限**，只是 `Vec::with_capacity` 的预分配提示：`600_000` 在 `BrowserTransportUI::on_frame` 每帧新建的临时 `car_instances`（`transport_browser/mod.rs:64`），`100_000` 在植被原型计算（`environment/vegetation/mod.rs:110`）。仓库内没有基准测试可给出实际吞吐。
+5. **经济行程估算的偏差量级**：`ASSUMED_AVG_SPEED=10.0` 对车 `8.0 m/s` 且微交通 `dt/6` 慢放，自由流下约 **7.5 倍偏乐观**（`distance/10` vs `0.75·distance` 模拟秒；`economy/market/mod.rs:195, 204`；`trip/mod.rs:145`；`microtraffic/mod.rs:44`）。
+6. **WASM 导出缺口**：`planning_browser` 只有 9 个 `js_export`，TSX 调用的 `move_gesture_point`/`insert_control_point`/`split_gesture`/`set_n_lanes` 均不存在；另有 `PlanningMenu.tsx:30-47` 的未定义变量与 TSX 错误导入路径（§5.1）。
+7. **`Log::get_after` 下溢**：日志不足 500 条时 release 不返回任何日志，debug 直接 panic（`cb_util/src/log/mod.rs:76`；`cb_browser_ui/src/debug/mod.rs:137-142`），主报告若只把它当普通日志 actor 会漏掉这一必现缺陷。
+8. **`Lane::destruct` 丢弃 `unbuild` 的 `Fate::Die`**（`transport/construction/mod.rs:87-90`）、**`PlanManager::implement` 失败丢项目**（`plan_manager/mod.rs:76-107`）、**`PlanHistory::and_then` 重复推 `step_id`**（`cb_planning/src/lib.rs:91-104`）等均为主报告未列的缺陷（§7.4 P0/P1）。
+9. **信号/障碍物错峰的精确相位**：除 `ticks % 10 == instance_id % 10` 外，跨车道障碍物推送用的是 `(ticks + 1) % 10 == partner.instance_id % 10`（`microtraffic/mod.rs:448-450, 694-716`），即「提前一 tick 推给对端」，不是同一相位。
+10. **时间语义**：滑块 0 暂停 / `2^(x-1)` 最大 32×（`Time.js:17-34`），`Time::progress` 每帧循环 `speed` 次 tick（`cb_time/src/actors/mod.rs:35-56`）；模拟不与真实时间对齐。
+11. **`PlanResult::as_known_state` 是整张网格 clone**（`cb_planning/src/lib.rs:570-574`），每帧上传/比对，并非「轻量指纹」——这是与「增量同步」字面印象最大的出入。
+12. **`PrototypesSpatialGrid` 新建格子哈希不一致**（`:398` vs `:389, :421`）与拼写 `add_protoype`（`:385` 定义、`:770` 调用）为事实。
+
+### 7.6 未验证项与边界
+
+- **kay 内部语义**：`Fate::Live/Die` 的回收时机、`add_handler` 最后一个 `bool` 参数含义、消息队列是否分本地/网络两队列、`Tuning` 字段、`World::send` 是否同步、`Networking` 的 `ok_turn_dist/skip_ratio` 算法、`world.local_broadcast::<T>()` 的 swarm 行为、`RawID` 的 `version/machine` 位的过期判断——`kay 0.5.1` 源码不在仓库，相关结论均标 `[推断]`。
+- **`compact` / mmap 文件布局**：是否每 Actor 一文件、是否 fsync、`new_mmap_persisted` 的分块策略、崩溃半写行为——不在仓库。
+- **`rand 0.6` 的 `gen_range` 上界排他**、`SeedableRng` 对 `seed()` 的细节——依据 rand 0.6 公共 API 语义，标 `[推断]`。
+- **`HouseholdCore::stop_task` 与 Trip 清理的竞态**（P1 #33）未通过运行验证。
+- **`SwitchLane::unbuild` 的精确行号与分支** 只核到 `transport/construction/mod.rs:617-683`；其 `disconnect` 对端确认路径未逐行展开。
+- **`Debug.js` 的 React 渲染**与 `Stage.js`/`monet` 渲染管线只读到调用点，未追图形正确性。
+- 仓库不存在测试/基准，所有「吞吐/规模」结论来自常量、预分配与调用结构，不是实测。
+
+---
+
+*全文完。所有 `路径:行号` 锚点均以仓库 `repos/19-citybound/` 为根、相对路径书写；`kay_auto.rs` 行号以本快照生成文件为准（重新生成可能变化）。*

@@ -599,7 +599,7 @@ if dt <= 1: p_dt = clamp(p * dt, 0, 1)  else: p_dt = 1 - (1 - p)^dt      # p 为
 ## 详实附录索引
 
 - **本专题引用的核心深挖与分册**：
-  - `reports/06-rim-rs/DEEP_DIVE_thinktrees_jobs_bevy.md`（1,032 行）— ThinkTree/WorkGiver/预留/Be经过前端/测试四层设施全解（§1–§6；本专题公式 1–3、锚点 1–18 主要来源）
+  - `reports/06-rim-rs/DEEP_DIVE_thinktrees_jobs_bevy.md`（1,032 行）— ThinkTree/WorkGiver/预留/Bevy 前端/测试四层设施全解（§1–§6；本专题公式 1–3、锚点 1–18 主要来源）
   - `reports/07-keeperrl/DEEP_DIVE_ai_ecology_squads.md`（559 行）— 效用行为栈、ByCollective、TaskMap、13 触发器、小队/阵营（§1–§3；公式 4、锚点 19–27）
   - `reports/08-dwarfcorp/DEEP_DIVE_voxel_plan_ai.md`（870 行）— Task/Act/PlanService/需求情绪/寻路（§2–§3；锚点 28–35）
   - `reports/10-project-porcupine/DEEP_DIVE_JOBS_AND_AI.md`（272 行）— JobQueue/状态机/失败模式（锚点 44–47）

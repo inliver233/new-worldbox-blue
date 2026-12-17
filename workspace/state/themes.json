@@ -328,13 +328,15 @@
       "slug": "llm-agent-world-sim",
       "title": "LLM Agent 驱动世界模拟",
       "file": "synthesis/themes/17-llm-agent-world-sim.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "28-cultivation-world-sim",
         "29-phos",
         "30-worldbox-llm"
       ],
-      "guide": "确定性规则与 LLM 分工、Agent 记忆/规划/工具调用、事件生成与传播、成本/一致性/防幻觉、本地模型与 API、世界状态表示；LLM 在自研世界模拟中的定位（事件叙述层/外交角色/内容生成）与风险。"
+      "guide": "确定性规则与 LLM 分工、Agent 记忆/规划/工具调用、事件生成与传播、成本/一致性/防幻觉、本地模型与 API、世界状态表示；LLM 在自研世界模拟中的定位（事件叙述层/外交角色/内容生成）与风险。",
+      "agent": "a0ad3eefe29c72451",
+      "started_at": "2026-12-17T10:13:56.798Z"
     },
     {
       "id": "18",

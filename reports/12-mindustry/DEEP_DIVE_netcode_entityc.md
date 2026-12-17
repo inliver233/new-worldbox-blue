@@ -346,7 +346,7 @@ ConnectPacket 通过校验: hasBegunConnecting = true
 8. `con.lastReceivedClientSnapshot = snapshotID; con.lastReceivedClientTime = Time.millis();`（`:901-902`）。
 
 **要点**：
-- `maxMove` 钳制 + 1.1 余量 + `unit.move`（含碰撞/地形修正）构成防瞬移的核心；`verifyPosition` 只在 `strict && headless` 生效，因此普通图形客户端开服（`headless=false`）时客户端上报的 x/y 直接被服务端采信（`unit.set(prevx, prevy)` 后 `newx=x; newy=y`）。这是有意的折中（本地玩家零延迟）还是安全缺口取决于部署模式：`[推断]` 在公开服务器必须使用 headless dedicated + `strict` 默认 true（`Administration.java:545`）。
+- `maxMove` 钳制 + 1.1 余量 + `unit.move`（含碰撞/地形修正）构成防瞬移的核心；`verifyPosition` 只在 `strict && headless` 生效，因此普通图形客户端开服（`headless=false`）时客户端上报的 x/y 直接被服务端采信（`unit.set(prevx, prevy)` 后 `newx=x; newy=y`）。这是有意的折中（本地玩家零延迟）还是安全缺口取决于部署模式：`[推断]` 在公开服务器必须使用 headless dedicated + `strict` 默认 true（`Administration.java:542`）。
 - 服务端用 `readSyncManual` 把远端玩家位置写入其单位的 `@SyncField` 插值状态，使服务端视角里远端玩家也按插值平滑移动（与客户端视角的 `interpolate()` 对称）。
 - 输入上报的频率 66ms 与实体广播 200ms 不同步：服务端以 200ms 广播，客户端本地玩家直接用自己输入预测（不会等服务器），其它实体在 5Hz 下行率上做插值。
 
