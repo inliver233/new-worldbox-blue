@@ -1,0 +1,13 @@
+[package]
+name = "worldgen-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》原型：17 步世界生成管线最小实测（std-only，零外部依赖）"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

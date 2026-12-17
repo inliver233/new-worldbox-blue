@@ -33,7 +33,7 @@ Status: implemented
 ### 存档、确定性分级与性能门（`〔R0:C-03/SAVE-00…22、C-04〕`）
 
 - **存档**：段 **0–22 + footer `file_hash` + 子区**（`18A` 热层 `ChunkHot` 16 KiB/块、`18B` 暖层、`18C` 元素层、`18D edit_log`、`16C` 天气/灾害、`16D` 信仰/神话、`16B` 市场/库存、段 11 `jobs_ops`、段 20 `mod_data`、段 21 `narrative_log`、段 14 `facts`、段 17 `mods`、段 19 `patches`、段 22 `external_inputs` 等）；无 23–28；TOC + 逐段 `section_hash` + footer `blake3`；读档顺序 magic→版本→TOC→逐段 hash→`file_hash`→`rule_hash/content_hash`→段内校验→重建派生；原子写 + 3 代备份；`serde(default)` 不是迁移。
-- **确定性**：L1＝同构建 × 同平台 × 同种子 × 同命令 × 同 `data_hash` × 同线程数 → 每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 同哈希为 `C-04/GATE-03` 门禁子项**（原型仅证明局部 CA/跳过/并行一致 EV-P16）；L2 跨平台/跨构建靠查表/自研数学；L3 全定点仅联步热点（D-02）。
+- **确定性**：L1＝同构建 × 同平台 × 同种子 × 同命令 × 同 `data_hash` × 同线程数 → 每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 同哈希为 `C-04/GATE-03` 门禁子项**（原型仅证明局部 CA/跳过/并行一致 EV-P16）；L2 跨平台/跨构建靠查表/自研数学；L3 全定点仅锁步热点（D-02）。
 - **性能**（`〔R0:C-04/STG-*〕`，v0.2 常规/峰值两列，`[设计冻结]` 非达标实测）：1024² 常规 2.32 ms / 峰值 4.00 ms（P99 ≤8 ms）；512² 峰值 2.00 ms；2048² 峰值 8.00 ms；压力档 ≤12 ms 尽力。2a 常规 0.30/峰值 0.60（全图 CA 1.79 ms 禁常态，EV-P01）；2b 0.25/0.50（`[待实测 GAP-P15]`）；Perception 0.40/0.70；**Planning 0.50/0.80＝4u 0.20/0.30＋4p 0.30/0.50**；Adjudicate 0.15/0.25；Move 0.25/0.40；Cycle 0.20/0.30；Event 0.10/0.15；Publish 0.15/0.25；**PathQueue 1.0 ms/tick P95 为峰值上限/硬守卫，常规 0.20–0.40 ms 摊销**（超 0.40/0.50 节流分帧、>1.00 熔断；GAP-P17 已由 `R0:§4.2.1` 关闭）；降级触发 `DEG-01…07`、硬门禁 `GATE-01…15`。数字来源：`PERF_BUDGET.md` v1.0（EV-P01…P16，已并入 `evidence-ledger.md` v1.1 §7.2）与 `prototype-results.md`；`render-demo`/`script-bench`/`wb_headless bench` 尚未实测（GAP-P02/P03/P18）。
 
 ### 规模原型、路线、技术栈与 IDEAS LAB（`〔R0:C-04/TIER-*、§3.1.1〕`）

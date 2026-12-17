@@ -25,11 +25,12 @@
       "id": "03",
       "slug": "03-time-entities-ai-pathfinding",
       "file": "synthesis/volumes/03-time-entities-ai-pathfinding.md",
-      "status": "revising-r0v02",
+      "status": "revised-r0v02",
       "agent": "aa9914465e16bca58",
       "started_at": "2026-12-17T10:28:45.940Z",
       "finished_at": "2026-12-17T10:45:56.997Z",
-      "review_round1": "synthesis/qa/volumes-review-round1.md"
+      "review_round1": "synthesis/qa/volumes-review-round1.md",
+      "words": 18716
     },
     {
       "id": "04",

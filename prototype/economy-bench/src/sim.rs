@@ -18,7 +18,7 @@ pub const CYCLE_TICKS: u32 = 40;
 pub const YEAR_TICKS: u32 = 400;
 pub const TAX_RATE_PERMILLE: u16 = 100; // 10% 人头税率（0–30% 区间内）
 pub const POLL_UNIT_Q12: i64 = Q12; // 每成人每年 1 粮当量
-pub const WORKER_SHARE_PERMILLE: u32 = 300; // 30% 人口为生产者
+pub const WORKER_SHARE_PERMILLE: u32 = 500; // 50% 人口为生产者
 pub const SPECIALTY_LABOR_PERMILLE: u16 = 700; // 专精商品劳动 70%
 pub const TRADE_MARGIN_PERMILLE: i64 = 150; // 运输+风险 15%
 pub const TRADE_TARIFF_PERMILLE: i64 = 50; // 关税 5%
@@ -104,6 +104,8 @@ pub struct Settlement {
     pub produced_cycle: GoodMap<i32>,
     pub consumed_need_cycle: GoodMap<i32>,
     pub consumed_actual_cycle: GoodMap<i32>,
+    /// 本周期被生产工单领料消耗的投入品（需求口径的“生产消费/预留”项）。
+    pub inputs_used_cycle: GoodMap<i32>,
     pub exported_cycle: GoodMap<i32>,
     pub imported_cycle: GoodMap<i32>,
     // T0 在制 / 排队
@@ -442,6 +444,7 @@ impl Sim {
                 produced_cycle: GoodMap::default(),
                 consumed_need_cycle: GoodMap::default(),
                 consumed_actual_cycle: GoodMap::default(),
+                inputs_used_cycle: GoodMap::default(),
                 exported_cycle: GoodMap::default(),
                 imported_cycle: GoodMap::default(),
                 wip_inputs: GoodMap::default(),
@@ -548,6 +551,7 @@ impl Sim {
                             let q = ins.qty[k] * batches;
                             s.market.stock[g] -= q;
                             s.wip_inputs[g] += q;
+                            s.inputs_used_cycle[g] += q;
                         }
                         let w = &mut s.workers[wi];
                         w.recipe = order.recipe;
@@ -654,7 +658,7 @@ impl Sim {
                     break;
                 }
                 let price = BASE_PRICE_Q12[g as usize] as i64;
-                let max_units = (remaining << 12) / price;
+                let max_units = remaining / price;
                 let take = (s.market.stock[g] as i64).min(max_units);
                 if take > 0 {
                     s.market.stock[g] -= take as i32;
@@ -690,10 +694,22 @@ impl Sim {
                 supply[g] = s.start_stock[g] as i64
                     + s.produced_cycle[g] as i64
                     + s.imported_cycle[g] as i64;
-                let desired = (s.market.floor[g] + s.market.target[g]) / 2;
-                demand[g] = s.consumed_need_cycle[g] as i64
-                    + desired as i64
+                // 需求 = 最终消费 + 生产领料 + 外销 + 合意库存。
+                // 合意库存取 floor/target 锯齿策略下的稳态期初库存（由本周期吞吐 c 推出）：
+                // c <= 0 → target；否则 K = (target-floor)/c + 1，desired = target - c*(K+1)/2。
+                // 这样在 price = base（plan_target = target）时 E[supply] = E[demand]，价格不漂移。
+                let c = s.consumed_need_cycle[g] as i64
+                    + s.inputs_used_cycle[g] as i64
                     + s.exported_cycle[g] as i64;
+                let target = s.market.target[g] as i64;
+                let floor = s.market.floor[g] as i64;
+                let desired = if c <= 0 {
+                    target
+                } else {
+                    let k = (target - floor) / c + 1;
+                    (target - c * (k + 1) / 2).max(0)
+                };
+                demand[g] = c + desired;
             }
             settle_market(&mut s.market, &supply, &demand);
         }
@@ -961,6 +977,7 @@ impl Sim {
                 &s.produced_cycle,
                 &s.consumed_need_cycle,
                 &s.consumed_actual_cycle,
+                &s.inputs_used_cycle,
                 &s.exported_cycle,
                 &s.imported_cycle,
                 &s.wip_inputs,

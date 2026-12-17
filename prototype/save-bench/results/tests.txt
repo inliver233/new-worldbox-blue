@@ -1,0 +1,8 @@
+test replay::tests::replay_speed_pause_records_ignored ... ok
+test replay::tests::replay_tamper_command_reports_first_checkpoint ... ok
+test replay::tests::replay_tamper_snapshot_and_truncation ... ok
+test save::tests::hash_determinism_and_exclusions ... ok
+test replay::tests::replay_roundtrip_and_verify ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

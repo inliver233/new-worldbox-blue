@@ -936,20 +936,20 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 ---
 
-## 11. 开放冲突与待裁决事项（本册不自行改写其他文档，列此供主进程裁决）
+## 11. 遗留项与待实测缺口（R0 v0.2 生效后；非阻塞冲突）
 
-| # | 议题 | 各方论据/现状 | 本册建议 | 影响范围 |
+> **Round-1 八条开放项的裁决结果（〔R0 v0.2〕）**：① `state[7:4]` → 已冻结为 `stage`（`C-01/STATE-03`）；② 粗格空气场 → 已冻结 `CELL=4` 双缓冲（`C-02/SYS-0013/0014`、`C-04/MEM-02/03`）；③ 网格物理子预算 → `R0-DEC-09` 关闭（1024² 常规 2.32 / 峰值 4.00 ms；2a 0.30/0.60 + 2b 0.25/0.50 → 2 Environment 0.55/1.10；旧 PB 九行 deprecated）；⑤ `ElemChunk` → `C-01/W-02` 冻结 4 B 持久（`kind/aux/temp_cx10 i16`）+ 128 B 瞬态 `moved`（4.125 B/格合计），无 `present`；⑥ `resource` → `C-01/H-02` 12 字段含 `resource`（偏移 1）。以下 6 项为仍需实测/参数确认的遗留项，均不阻塞 R1：
+
+| # | 遗留项 | 现状/依据 | 处置建议 | owner |
 |---:|---|---|---|---|
-| 1 | `state[7:4]` 用途（演替阶段） | A-01/D-01 只定义 `state` 位 0–1 火、位 2–3 冰；蓝图研究 D-02/§3.6 建议高 4 位放演替 `stage`（0 稳定 / 1–7 退化链深度 / 8–15 恢复阶段），与暖层 `recover` 配套；专题 02 的融合也采用该混合方案 | **建议采纳** `stage` 占位 7:4，并在注册表加位断言与“未批准前恒 0”过渡；若主进程否决，则 `state` 高 4 位保留为 0，演替阶段另存暖层（`EcoDynamic` 增 1 B/格） | `wb_world::chunk` 注册表、CI 位断言、04/19 章；需主进程写入 `CONFLICT_ADJUDICATION` |
-| 2 | Phase 2 粗格空气场分辨率 | 专题 03 冲突 3：16×16 瓦片（64 m）粗格 → 1024² 为 64×64=4,096 格（4 float/格=64 KiB，双缓冲 128 KiB，每 2 tick，<0.1 ms 估算 `[推断]`）；蓝图研究 §4.5：`CELL=4`（4×4 世界格）→ 1024² 为 256²，1024² 约 1.5 MiB，常量沿用 TPT；MVP 均不做逐格气压 | **MVP 无空气场**；Phase 2 先用 16×16 瓦片粗格（便宜、足够“蒸汽/烟受风偏置”），仅在实玩证明需要局部压力梯度时升 `CELL=4`；参数名统一 `air_field_cell_tiles` | 19 章、13 章预算、`gridphysics.ron` |
-| 3 | 网格物理子预算与总单步预算 | 草案 13 §1.4：1024² 整步 P95 4 ms，`environment` 0.30 ms；`PERF_BUDGET.md` §3.3：全图 CA 实测 1.79 ms（EV-P01，6.0× 预算）、2048² 7.74 ms（EV-P02，占 8 ms 的 96.8%）；2b grid_physics 0.50–0.60 ms 为“待 R1 裁决”新增行（与 2a 合计 0.8–0.9 ms，总预算 4.0→4.5–4.6 ms，须借 0.25–0.3 ms 或调总预算）；专题 03 §P8 给“活跃 ≤64 块、非空 ≤20% → 约 0.4–3.3 ms”；GAP-P15 记该行与粗格气候均 `[待实测]` | 请 13 章 owner 按 PERF_BUDGET §3.3/§3.7 裁决：推荐 `2b = 0.5 ms` 且把 `elem_blocks=64 / elem_cells=65_536 / field_cells=16_384` 写成固定工作量上限，超限按块轮转（`elem_backlog` 可见）；若预算不可加，则 MVP 元素层仅 10 元素 + 更严活跃上限并把 04 解析式作为全图事件兜底 | 13 章、19 章、`PERF_BUDGET.md` §3.3/GAP-P15 |
-| 4 | 元素层/气候管线实测缺口（PERF_BUDGET GAP-P15） | `PERF_BUDGET.md` v1.0 已落盘并收录 EV-P01…P16（sim-core 原型），但“生产级元素层 64k×10–20 ns/格、粗格空气场 16k 单元/tick、`ClimateGrid` 256² 季节重建 <2 ms”均为 `[推断]`，对应 §5 GAP-P15 与 §3.3 的 2b 行 | 由元素物理/世界生成 owner 在 M1 实现 `wb_headless bench-elem`、`bench-climate-grid` 后，按 PERF_BUDGET §2.4 登记为 EV-P 新号段（预留 EV-P29…P39 整机基线、EV-P40+ 复测）；本册数字已回链 EV-P01…P04 与 `【原型实测·开发机】` 戳；`bench-elem` 等目标待实测替换 | 19 章、13 章、`PERF_BUDGET.md`、`evidence-ledger.md` §8；已同步追加 `INBOX.md` |
-| 5 | `ElemChunk` 字节口径：4 B vs 4.125 B | A-02/专题 03：4 B/格（`{kind,state,aux,stamp}`）→ 1024² 全活跃 4 MiB；蓝图研究：`kind u8 + aux u8 + temp i16 + moved 位图` = 4.125 B/格 负载 | 维持 **4 B/格负载**（`kind, life, aux, temp_idx`），另计块级 `present/moved` 元数据 256 B/块（0.25 B/格）；A-02 的“4 KiB/块、4 MiB 最坏”指负载，元数据最坏 0.25 MiB，文档写清两者 | 19 章、12 章存档预算、13 章内存表；已同步 `INBOX.md` |
-| 6 | D-01 文字枚举漏 `resource`（15 vs 16 B） | D-01/A-01 枚举 `biome, elev, water, moist, temp, veg, tree, owner, state, flags, flow_dir` 共 15 B（1+2+1×9）；草稿 03 的 16 B 由 12 字段构成（含 `resource`）；R1 需按 16 B 落地 | 以“12 字段含 `resource u8`”为准（本册 §1.2 已按此写），并建议 `CellFields` 行视图按 `owner u32 → elev i16 → 10×u8` 重排以零填充；D-01 文字补 `resource`（纯文档勘误，不改裁决实质） | 00 注册表、03/02/12 章；已同步 `INBOX.md` |
-| 7 | 2048² 粗格气候分辨率 | 蓝图研究 §5.1 `clamp(size/4,128,256)` → 2048² 为 256²（1/64，每粗格 8×8 格）；Q-WG-5 问是否升 512²（1/16） | 2048² 初用 256²，以 T-WG-14 容差测试与 `bench-climate-grid` 判定；若雨影/垂直带在 2048² 失真再升 512²（内存约 2.4 MiB，可接受） | 03/04 章、`ClimateGrid`、13 章 |
-| 8 | 元素层水量阈值与“元素水淹没建筑”玩法 | 蓝图研究 Q-WG-9：`merge_threshold=32` 是否合理；是否需要元素水淹没建筑（会扩大元素层职责，与 04 `water`、灾害系统的洪水冲突） | 维持 `merge_threshold = 32`；元素层不做“淹没建筑/冲毁”玩法（洪水/海啸由第 21 章 `hazard` 系统处理，其 `Flood` 表不改 `Chunk.water` 基准）；元素水超阈值即并入 tile，避免双份水 | 19/21 章接口 |
+| 1 | 生产级 2b 与气候粗格实测缺口（`GAP-P15`） | `PERF_BUDGET.md` v1.0 的 EV-P01…P16 只覆盖 sim-core 简化 CA；2b 常规 0.25 / 峰值 0.50 ms、`ELEM 0.40–0.50 ms`、`AIR+HEAT ≤0.10 ms`、`ClimateGrid 256² <2 ms` 均为 `[推算]/[待实测]`（`C-04/STG-2B`、`C-04/ENV-04/05`、GAP-P15） | M1 实现 `wb_headless bench-elem`（1024² 活跃 64k+粗格 16k，P95 ≤0.50 ms、`elem_backlog==0`）、`bench-climate-grid`、`bench-rehydro` 后按 PERF_BUDGET §2.4 登记 EV-P 新号段（预留 EV-P29…P39 整机基线、EV-P40+ 复测）；未出数前不得把设计冻结当已达标 | 元素物理/世界生成 owner；13 章 |
+| 2 | 2048² 粗格气候分辨率 | `C=clamp(size/4,128,256)` → 2048² 取 256²（1/64；`C-04/MEM-03` 约 576 KiB）；Q-WG-5 曾问是否升 512²（1/16） | 先按 R0 的 256² 落地，以 T-WG-14（temp 差 ≤2℃、moist 差 ≤8 覆盖 99% 格）与 `bench-climate-grid` 判定；若雨影/垂直带在 2048² 失真，走 R0 §5.3 CONTRACT-CHANGE 升 512²（约 2.4 MiB） | 03/04 章 owner |
+| 3 | 元素水 `merge_threshold=32` 与“元素水淹没建筑” | `04` 的 `water` 热层与 21 章 `Flood`（临时积水、不改 `Chunk.water` 基准）各有权威；元素层只做小股/瞬时水（§7.1） | 维持 `merge_threshold = 32`；元素层不做“淹没建筑/冲毁”玩法（洪水/海啸走 `HAZARD`/`Flood`）；若玩法确需，走 CONTRACT-CHANGE 并明确与 04/21 的边界 | 19/21 章 owner |
+| 4 | `EcoDynamic.aux` 第三字节（默认不分配） | `C-01/W-01` 允许可选第 3 字节 `aux`（如土壤扰动/肥力），但要求“语义须另立子编号后方可启用”；当前基础 2 B（`grazed`+`recover`） | 默认不分配；启用前先在 R0 C-01 立子编号并定义位语义、存档/哈希/内存增量（+1 B/格：1024² +1 MiB） | 04 章 owner |
+| 5 | 天气/灾害/神力参数与常量 | `WeatherKind` 13 种、`WeatherState`/`WeatherCell`、Storm 时长与风力常量、41 项神力与 `PowerOp` 清单不在本册；owner = 21 章与 `research-weather-disaster-powers.md` | 本册只引接口与预算键（`WEATHER` 0x0015、`HAZARD` 0x0016、`POWER` 0x0003；`C-04/ENV-01` 天气子帽 ≤0.13 ms 计入 2a）；R1 21 章按 owner 稿落稿并在 04/19 章回引 | R1 21 章 owner |
+| 6 | `flow_dir` 方向表与 `gen_t` 阈值公式的单一定义 | `C-01/H-10A` 规定方向表由 03/04 单一定义；本册 §2.1 给方向码 `E,SE,S,SW,W,NW,N,NE`（0–7），§4.3 给 `T=clamp(land/300,64,4096)` 与 `river_class(flow_dir, gen_t)` 派生 | R1 在 03/04 章形成唯一权威定义并写入 `worldgen.ron`（`river_T_div=300` 等），本册引用；若数值需改（如 300→400）走数据表版本而非章节私改 | 03/04 章 owner |
 
-**开放冲突计数：8 条**（其中 #1/#2/#3 需主进程裁决并回写 `CONFLICT_ADJUDICATION.md`；#4 为流程缺口；#5/#6 为口径勘误；#7/#8 为参数/边界，可由 13/19 owner 在 R1 定稿）。
+**遗留项计数：6 条（均为实测缺口/参数确认，无阻塞性开放冲突；R0 v0.2 已解决原 8 项中的 5 项，另 1 项 `Element` 字节口径转为 W-02 已实现口径）。**
 
 ---
 

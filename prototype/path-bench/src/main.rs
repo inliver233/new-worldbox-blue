@@ -1548,8 +1548,9 @@ fn bench_queue(seed: u64) {
     );
 
     // 6) 切片无关性：固定工作量下 slice=64/128/256 结果哈希一致（300 个唯一实体各发 1 条短距请求，避免因完成 tick 不同触发替换）
-    let mixed_s = gen_unique_arrivals(&g, mix_seed(seed, 0x403, 2), 300, 20, Mix::ShortOnly);
+    let mut mixed_s = gen_unique_arrivals(&g, mix_seed(seed, 0x403, 2), 300, 20, Mix::ShortOnly);
     let ticks_s = 400usize;
+    mixed_s.resize(ticks_s, Vec::new());
     let mut hashes: Vec<(u32, u64, [u64; 6])> = Vec::new();
     for &slice in &[64u32, 128, 256] {
         let cfg = QueueCfg {
