@@ -371,7 +371,7 @@ repos/37-procgen-links/
 
 ## 14. 局限与未验证项
 
-1. **仓库内容极薄**：唯一文件为 README（56 行），没有设计文档、没有代码、没有测试；本报告不可能像代码项目那样给出“核心源文件精读 8–12 个”。我们把“精读”转移到 42 条链接的抓取正文（成功抓取 27 个 URL 的内容 + 5 篇二级文章 + raw JSON，共落到 `external/_extracted/` 的 36 个正文文件与 27 篇证据卡）。
+1. **仓库内容极薄**：唯一文件为 README（56 行），没有设计文档、没有代码、没有测试；本报告不可能像代码项目那样给出“核心源文件精读 8–12 个”。我们把“精读”转移到 42 条链接的抓取正文：`external/_extracted/` 共 52 个抽取文本（其中 40 个非空正文，含 raw JSON 的 GitHub blob 页 `6.md`、Wayback 版 `37.md`/`51b.md` 与二级抓取 `91–95.md`；其余 10 个为空壳/验证码/失败响应），并落成 27 篇证据卡（`external/01-*.md`–`27-*.md`，中文字符合计约 1.7 万）。
 2. **历史版本未读**：本地为浅克隆（1 个提交）；GitHub API 显示上游 10 次提交，未逐次查看 diff，无法排除早期版本曾含 Dwarf Fortress/Tarn Adams 相关链接（`external/27-dwarf-fortress-tarn-adams-in-repo.md:32`）。
 3. **抓取失败/不可读（如实记录）**：
    - `README.md:8` HTTP 402；
@@ -444,7 +444,7 @@ repos/37-procgen-links/
 
 ---
 
-**附：本报告支撑材料清单**（详见 `EXTRA_INDEX.md`）：`SUMMARY.md`、`READING_LOG.md`、`ESSENCE.md`（12 条）、`APPENDIX.md`、`external/_status.md`（42 条全量核验表）、`external/01-*.md`–`27-*.md`（27 篇外部资料卡）、`external/_extracted/`（36 个抽取正文）、`external/_raw/`（原始抓取）、`tools/`（抓取/抽取脚本与 `links.tsv`）、`notes/`（4 篇 implemented + 1 篇 rejected 结构化 Agent Note，`verify=ok`）。
+**附：本报告支撑材料清单**（详见 `EXTRA_INDEX.md`）：`SUMMARY.md`、`READING_LOG.md`、`ESSENCE.md`（12 条）、`APPENDIX.md`、`external/_status.md`（42 条全量核验表）、`external/01-*.md`–`27-*.md`（27 篇外部资料卡）、`external/_extracted/`（52 个抽取文本，40 个非空正文）、`external/_raw/`（原始抓取）、`tools/`（抓取/抽取脚本与 `links.tsv`）、`notes/`（4 篇 implemented + 1 篇 rejected 结构化 Agent Note，`verify=ok`）。
 
 ## 16. 分类必读 Top N 与“自研世界模拟学习+检索地图”
 
@@ -509,7 +509,7 @@ repos/37-procgen-links/
 | 14 | Undiscovered Worlds《River flow》 | `README.md:17` | 200 | 河流流量必须 12 个月从上游累计 | `external/21-undiscoveredworlds-river-flow.md` |
 | 15 | Worlds README / itch 页 | `README.md:29` | 200 | 8 档速度、单一起点扩散、政体/语言/文化、Mod | `external/16-worldhistorysim-worlds.md` |
 
-> 说明：27 篇证据卡中有 12 篇为二级页面（azgaar 1、forhinhexes 2、boristhebrave 2、mewo2 探测、resources.json raw、Wayback 探测、Experilous 等）或短卡（目录速览、核查卡）；上表 Top 15 只列对“世界模拟构建”迁移价值最高且有实质正文的条目。完整 42 条状态见 `external/_status.md`。
+> 说明：27 篇证据卡中 15 篇对应上表 Top 15（卡 01–07、09–12、15、16、18、21）；其余 12 篇为：系列开篇短文（08）、forhinhexes 板块/降水卡（13）、Here Dragons Abound 首页反思（14）、Village（19）、Generative Agents（20）、Gaseous Giganticus（22）、Earthgen（23）、Red Blob 首页（24）、resources.json 统计（25）、目录速览（26）与 DF 缺口核查（27）。完整 42 条状态见 `external/_status.md`。
 
 ### 16.3 如何用这份清单构建自研世界模拟的“学习 + 检索地图”
 

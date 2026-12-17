@@ -511,7 +511,7 @@ Thrive 的“宏观”分成两层：一是**生态宏观**（Patch 图上的种
 - 模拟主循环中**没有 GPU 计算**：云/流体的计算全在 CPU，GPU 只负责把 CPU 结果通过 `Image`/`ImageTexture` 更新（`CompoundCloudPlane.UpdateTexture`，`CompoundCloudPlane.cs:445-453`）和着色器渲染；`CameraFollow`/`SpatialPositionSystem` 等只是把模拟坐标同步给 Godot 节点。
 - 着色器与 CPU 共享公式：流体噪声采样公式必须在 `CurrentsParticles.gdshader` 与 `FluidCurrentsSystem.VelocityAt` 中一致（`FluidCurrentsSystem.cs:26-28`、`75`）；云贴图亮度/UV 通过 `MaterialOverride` 参数更新（`CompoundCloudPlane.cs:153-157`）。
 - 原生物理：Jolt 在 `src/native/physics/PhysicalWorld.cpp`（1643 行），C# 通过 `PhysicalWorld`/`NativePhysicsBody`/`PhysicsShape` 封装（`WorldSimulationWithPhysics.cs:11-120`）。`doc/architecture.md:267-307` 警告：Release 下 Jolt 基本不做错误检查，非法 shape/参数不会立即报错，而是对象行为异常、穿模或后续崩溃；因此物理开发必须用 debug 原生库，凸包形状（膜、Godot 资源转换）必须保证点构成真实 3D 体积、尺寸远大于 Jolt 默认 1mm 的 hull tolerance。
-- 性能剖析：`doc/profiling.md` 只给出 Mono profiler 与重编 Godot + gprof 的办法；没有内建火焰图。`src/benchmark/MicrobeBenchmark.cs:19-44` 是官方性能基准：阶段一 150 细胞/10 物种，按 FPS 动态加压，压力测试直到 2500 实体或阈值 0.5，另有 30s AI 战斗与“微生物死亡吞吐”阶段，目标 60 FPS；`CloudBenchmark` 独立测云。`test/code_benchmarks/` 是脱离 Godot 的微基准（`ComparerBenchmark.cs`、`FrozenDictionaryBenchmark.cs`、`Program.cs`），不随测试自动运行（`doc/testing.md:23-25`）。
+- 性能剖析：`doc/profiling.md` 只给出 Mono profiler 与重编 Godot + gprof 的办法；没有内建火焰图。`src/benchmark/microbe/MicrobeBenchmark.cs:19-44` 是官方性能基准：阶段一 150 细胞/10 物种，按 FPS 动态加压，压力测试直到 2500 实体或阈值 0.5，另有 30s AI 战斗与“微生物死亡吞吐”阶段，目标 60 FPS；`CloudBenchmark` 独立测云。`test/code_benchmarks/` 是脱离 Godot 的微基准（`ComparerBenchmark.cs`、`FrozenDictionaryBenchmark.cs`、`Program.cs`），不随测试自动运行（`doc/testing.md:23-25`）。
 
 ## 9. 存档、序列化、数据驱动与 Mod
 
@@ -634,7 +634,7 @@ Thrive 的表现层不是“每个实体一个 Godot 节点”的 1:1 映射，�
 | P3 | 用 Godot 物理/节点承载玩法模拟 | `doc/architecture.md:27-31`（“Why does it use its own ECS?”） | 把移动/碰撞/吸收写进 `Node` 回调后，无法固定步长、无法并行、读档难、用引擎物理导致数值不稳定 | 逻辑自己算，物理只在需要时作为碰撞/查询工具；见 Note `rejected/architecture/...` |
 | P4 | 在 `ProcessFrameLogic`（每帧）里做重计算 | `doc/architecture.md:108-120`（只允许颜色/着色器类系统）；`MicrobeWorldSimulation.cs:468-478` | 帧率波动会直接改变模拟结果或把逻辑步拖长 | 所有玩法逻辑放 `ProcessLogic`（固定步长）；帧级只做纯表现 |
 | P5 | 主线程等待后台物理完成而卡死/掉帧 | `WorldSimulationWithPhysics.cs:181-263`（`ProcessPhysics` 与 `UseBackGroundThread` 分支）；状态机 `PhysicsSteppingState` | 物理慢时若用 `WaitForTask` 会卡在主线程；状态机的 5 档降级正是为长 `elapsed` 时减少物理并最终跳过 | 保留“可降级的后台物理”或干脆把物理做成逻辑的一部分（小规模项目） |
-| P6 | 后台任务/系统里碰时间、超时逻辑假设墙上时钟 | `Constants.cs:20` 注释（`TickSpeed` 不受时间膨胀影响）；`WorldSimulationWithPhysics.cs:47-52`（模拟时间戳只增、不可改历史）；`WorldSimulation.cs` 中用 `elapsed`/`deltaRemainder` | 低帧率时“1 秒”被拉成数秒，AI 动作与云更新漂移；回溯/回放时间戳不单调 | 逻辑计时全部用模拟时间 `elapsed`，表现计时用真实时间；区分 `DeltaTime`（模拟用）与 `TimeScale` |
+| P6 | 后台任务/系统里假设墙上时钟、或把 `delta` 当固定值 | `WorldSimulation.cs:192-214`（`accumulatedLogicTime` 截断到 `SIMULATION_MAX_DELTA_TIME`，低帧率慢动作）；`WorldSimulationWithPhysics.cs:127-137`（`physicsTimeSinceLastRun += delta / WorldTimeScale`，物理耗时按墙上时间对比模拟时间）；`doc/architecture.md:330-340`（`ProcessFrameLogic` 不得读物理状态，因为后台物理可能已在下一轮运行） | 低帧率时“1 秒”被拉成数秒，AI 思考间隔/云更新与真实秒不一致；在帧级系统读物理状态会拿到撕裂数据 | 逻辑计时全部用模拟时间（`delta * WorldTimeScale`）并明确 `WorldTimeScale`；帧级系统不读物理；耗时统计按“物理耗时 vs 模拟 delta”比较 |
 | P7 | 玩家输入绕过 `MicrobeControl` 直接改位置/速度，或从 AI 与玩家分别写两套控制字段 | `PlayerMicrobeInput.cs:62-132` 只写 `MicrobeControl.MovementDirection`；`MicrobeMovementSystem.cs:13-17` 是唯一消费处，且“只有归一化会写回 MovementDirection”；`MicrobeControl.cs:19-23` 注释说明 `QueuedToxinToEmit` 是专门为多线程 AI 决定的“延迟意图” | 新增控制方式时若直接写物理速度，会被 `MicrobeMovementSystem` 下一 tick 覆盖；若绕开 `Queued*` 在多线程 AI 里直接开火，会与主线程冲突 | 所有意图（玩家/AI）只写 `MicrobeControl` 的意图字段；需要多线程安全的命令用 `Queued*` 字段延后到主线程执行 |
 | P8 | 以为 `RunsOnMainThread` 的并行查询真的并行 | `ProcessSystem.cs:28-32` 注释“Arch 不保证处理顺序/并行受限制”；`CompoundAbsorptionSystem.cs:14-17` | 加 `[Query(Parallel=true)]` 以为提速，实际仍单线程；或误以为可以跨线程访问 Godot API | 要并行就把系统拆到不同时间槽；真正线程安全的是纯数学/云系统 |
 | P9 | 同步的云扩散/平流在低帧率下炸掉 | `CompoundCloudSystem.cs:462-496` 用 `Task.WaitAll`；`CloudUpdateInterval=0.040f`；`CompoundCloudPlane` 扩散使用 `delta` | 帧率低于 25Hz 时云仍按固定间隔排队，`WaitAll` 阻塞主线程导致雪崩 | 用异步续接/工作队列而不是 `WaitAll`；或调低云更新频率 |
@@ -675,11 +675,11 @@ Thrive 的表现层不是“每个实体一个 Godot 节点”的 1:1 映射，�
 15. **`src/microbe_stage/CompoundCloudPlane.cs`**（约 1320 行，分段）——网格云的全部：数据布局、扩散（AVX2）、平流（SSE2 打包纹理）、原子吸收、半衰期；性能优化章节的实物证据。
 16. **`src/general/world_effects/CompoundDiffusionEffect.cs`**（231 行，全文）与 **`PhotosynthesisProductionEffect.cs`**（164 行，全文）——两个典型的世界效果；配合 `TimedWorldOperations.cs`（93 行，全文）与 `IWorldEffect.cs`（24 行，全文）理解全局规则如何挂接。
 17. **`src/general/base_stage/EditorBase.cs`**（约 1250 行，分段）——编辑器主流程：进入时推进时间、收束 Auto-Evo 结果、保存/读档、应用结果、与命令历史/UI 的交互；是“回合制流程”的入口。
-18. **`src/engine/GameWorld.cs`**（约 1140 行，分段）——全局领域根：种群修改、世界效果注册表、代际历史、Auto-Evo 工厂、`WorldSeed`。
+18. **`src/general/GameWorld.cs`**（约 1140 行，分段）——全局领域根：种群修改、世界效果注册表、代际历史、Auto-Evo 工厂、`WorldSeed`。
 19. **`src/saving/serializers/EntityWorldSerializers.cs`**（约 500 行，分段）与 **`src/general/base_stage/WorldSimulation.cs:601-666`**——ECS 存档与实体引用重映射。
 20. **`doc/architecture.md`**（约 320 行，分段）——上述所有设计动机的官方说明；先读懂代码再读文档，能看出哪些是承诺、哪些是实况。
 
-**按需查阅**：`src/microbe_stage/PatchManager.cs`（生成密度与反生成）、`src/microbe_stage/PatchMapGenerator.cs`（世界生成与海洋学）、`src/microbe_stage/Spawners.cs`（实体刷怪）、`src/microbe_stage/editor/EditorActionHistory.cs`（编辑操作与 MP 重算）、`src/engine/TaskExecutor.cs`（线程配置）、`simulation_parameters/Constants.cs`（全部平衡参数）、`simulation_parameters/microbe_stage/*.json`（内容表）、`test/code_benchmarks/` 与 `src/benchmark/MicrobeBenchmark.cs`（性能口径）。
+**按需查阅**：`src/microbe_stage/PatchManager.cs`（生成密度与反生成）、`src/microbe_stage/PatchMapGenerator.cs`（世界生成与海洋学）、`src/microbe_stage/Spawners.cs`（实体刷怪）、`src/microbe_stage/editor/EditorActionHistory.cs`（编辑操作与 MP 重算）、`src/engine/TaskExecutor.cs`（线程配置）、`simulation_parameters/Constants.cs`（全部平衡参数）、`simulation_parameters/microbe_stage/*.json`（内容表）、`test/code_benchmarks/` 与 `src/benchmark/microbe/MicrobeBenchmark.cs`（性能口径）。
 
 ## 14. 局限、未验证项与成熟度判断
 
@@ -714,7 +714,7 @@ Thrive 的表现层不是“每个实体一个 Godot 节点”的 1:1 映射，�
 以下十问是任何团队要“照抄或借鉴 Thrive 做生态/进化模拟”前必须先答的题；每题给出 Thrive 的答案与源码锚点，并附“对自研的追问”。
 
 **Q1. 一帧里到底哪些东西在跑？逻辑与表现怎么分时？**
-答：Godot 引擎回调分三路进入模拟。逻辑主时钟是 `WorldSimulation._Process`（或 `_PhysicsProcess`）里的固定累积器：`ProcessLogic` 累积 `deltaRemainder`，以 `minimumTimeBetweenLogicUpdates`（玩家设置 `SIMULATION_MINIMUM_TIME_STEP = 1/60`，`Settings.cs:392-398`，常量 `minimumTimeBetweenLogicUpdates = 1/60` 见 `WorldSimulation.cs:36`）为步长循环，单次最多累积到 `SIMULATION_MAX_DELTA_TIME = 0.2f`（`Constants.cs:20`），并维护 `logicAccumulator`/`logicTimeRemainder`/`processLogicTime`（`WorldSimulation.cs:36-39`, `183-214`）；物理在后台按 `PhysicsSteppingState` 5 档异步推进并在主线程同步结果（`WorldSimulationWithPhysics.cs:181-263`）；每帧另跑 `ProcessFrameLogic`（`WorldSimulation.cs:340-356`），只允许注册为 `[RunsOnFrame]` 的纯表现系统（颜色/着色器/染色，`MicrobeWorldSimulation.cs:468-478`；`doc/architecture.md:108-120`）。在 `MicrobeWorldSimulation` 中，固定步长入口还驱动云更新与 `WorldEffects` 的定时操作（`MicrobeWorldSimulation.cs:419-446`；`TimedWorldOperations.cs:46-92`）。
+答：由阶段节点驱动模拟。`MicrobeStage._Process(delta)` 每帧调用 `WorldSimulation.ProcessAll(delta)`（`src/microbe_stage/MicrobeStage.cs:420-452`）；`ProcessAll` 在一个帧里依次调用 `ProcessLogic(delta)` 与 `ProcessFrameLogic(delta)`（`WorldSimulation.cs:154-176`）。`ProcessLogic` 把时间累进 `accumulatedLogicTime += delta * WorldTimeScale`，不足 `minimumTimeBetweenLogicUpdates`（默认 `1/60.0f`，`WorldSimulation.cs:36`；可用 `SetLogicMaxUpdateRate` 调整，第 572-575 行）直接返回；单帧累积超过 `SIMULATION_MAX_DELTA_TIME = 0.2f`（`Constants.cs:20`）时截断并记 `missedUpdates`（极端低帧率下进入慢动作），随后按顺序执行一致性检查、命令回放、销毁队列、系统的固定步逻辑（`OnProcessFixedLogic`）与物理推进（`WorldSimulation.cs:183-326`）。`MicrobeWorldSimulation.OnProcessFixedLogic` 根据 `TaskExecutor.Instance.ParallelTasks`（Auto-Evo 开启时减 1；`RunGameSimulationMultithreaded` 关闭或启用组件检查时强制为 1）与 `TargetThreadCount + 1` 比较，决定走多线程时间槽 `OnProcessFixedWithThreads` 还是单线程 `OnProcessFixedWithoutThreads`（`src/microbe_stage/MicrobeWorldSimulation.cs:419-446`；`Settings.cs:410`）。`ProcessFrameLogic` 只跑 `[RunsOnFrame]` 的纯表现系统（`MicrobeWorldSimulation.cs:448-451`、`468-478`；`doc/architecture.md:108-120`）。物理按 5 档 `PhysicsSteppingState` 在 `OnProcessPhysics` 中推进（主线程或后台线程；`WorldSimulationWithPhysics.cs:181-284`）；世界效果由 `GameWorld.OnTimePassed` 在进入编辑器等时机按 `WorldEffectInterval` 调用（`GameWorld.cs:534-539`；`TimedWorldOperations.cs:46-92`）。
 自研追问：你的逻辑 tick 多长？低帧率时补偿上限多少？哪些系统被允许跑在渲染帧？
 
 **Q2. 系统之间的执行顺序和并发由什么决定？为什么不靠人肉排序？**

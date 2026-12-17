@@ -274,3 +274,73 @@
 5. **源码仓库未访问**：本次严格只读 `web_refs/w03-keeperrl-wiki/`；凡涉及"代码里到底怎么实现"的判断（如 `Counter-Attacks.md:24` 作者自述"quick code-check"、`Spell_Guide.md` 提到"per code"）均为转述，未独立验证。与源码仓库（07-keeperrl）的对照留待主进程做。
 6. **第三方资料**：未使用 keeperrl.fandom.com 等外部 Wiki；若需补充 1.0 后的最新内容，需另行抓取并标注域名与可信度。
 7. **行号漂移**：所有行号为 HEAD `5babcdc` 的 `repo/` 原始文件行号；仓库后续提交会漂移，届时以标题/关键词检索为准。
+
+---
+
+## J. 版本时间线：机制里程碑速查（`Releases/Alpha*.md`）
+
+| 版本 | 页面标注时间 | 关键机制（页面原文要点） | 锚点 |
+|---|---|---|---|
+| Alpha15 | 2015-07-02 | 人口上限（初始 10）+ 王座 +10 + 猪圈 +4 + 雕像 +1；取消随从工资；Forbid zone；队伍 go-to 取代 guardpost | `Releases/Alpha15.md:8-20` |
+| Alpha16 | — | 墓园/地下墓穴；矿镇；友好村庄招募；赎金；商店；牛头人/九头蛇/巨蛛/巨蚁反派；程序化推箱子关；Elementalist 反派 | `Releases/Alpha16.md` |
+| Alpha17 | — | 传说随从预生成（16 个）；缩放 1x/2x | `Releases/Alpha17.md` |
+| Alpha18 | 2016-05 | 战役模式含 Keeper 对 Keeper；geology 科技；换队长；王座产 mana | `Releases/Alpha18.md` |
+| Alpha19 | 2016-07 | 冒险者战役；SFML→SDL2/OpenGL/OpenAL；内存 −50%（复用相同地图格对象）；帧率 +50%；留言板；小聚落 | `Releases/Alpha19.md:15-25` |
+| Alpha20 | 2016-10 | 钢资源/熔炉；自由铺地板与家具；手动排产；自动机/合并制作任务；新技能影响工坊与法力 | `Releases/Alpha20.md` |
+| Alpha21 | — | 新移民系统与 UI（统一移民/招募/繁殖/imp 召唤）；"新战役"模式（固定 Keeper 位置与反派）；旧战役改名 free play；邪恶度触发 → 已征服反派数 | `Releases/Alpha21.md:1-12` |
+| Alpha22 | — | 教程模式；存档时间/体积减 2–3 倍；传送门变建筑；资源缩 5 倍 | `Releases/Alpha22.md` |
+| Alpha23 | — | 无尽模式；法术伤害/远程伤害属性；移除力/敏/命中与 miss；3 类经验（近战/法术/远程）；木/铁/金三档图书馆；技能/任务不再硬编码；抗性/易伤改效果 | `Releases/Alpha23.md:16-45` |
+| Alpha24 | — | 囚犯保留身份、可转化、可做工、可越狱；矿脉被守卫；geology 移除；steel→adamantium；quarters；硬岩；铁/精金门；显式回合/半回合；3 档速度；hand torch；王座/铁匠等 | `Releases/Alpha24.md:16-50` |
+| Alpha25 | — | 黑暗骑士；挖护城河；ego 物品；门/镜子/魔抗；工具 AI 多格拾取；stand ground/ignore enemies；狼群占 1 人口；石雕像（最多 +4）；impossible 移除 cyclops proximity 触发；最多 4 囚犯免牢房 | `Releases/Alpha25.md` |
+| Alpha26 | — | 白骑士；室外建筑；基础 Mod 支持；地牢等级替代 mana；Luxury 系统替代格子效率；亡灵睡棺材；细/豪华床；木乃伊；王座召敌；racist traits | `Releases/Alpha26.md:10-35` |
+| Alpha27 | — | Z-levels；glyph 升级物品；神庙/遗迹；龙火焰 AI；leisure 区；无方向投掷/远程；阵型 AI；trap disarm；entertainer/bad breath 特质；Hydra 7 头；僵尸啃咬等 | `Releases/Alpha27.md:14-48` |
+| Alpha28 | — | 合并 campaign/free play/endless；多法术学校；demon ritual 由普通随从执行；spirit 有 materialization 血条；新 Mod 菜单+在线下载；自定义 sprite；campaign 与 endless 敌人可 Mod；全部家具/陷阱可 Mod；magical floor | `Releases/Alpha28.md:8-30` |
+| Alpha29 | — | Steam Workshop；传染瘟疫；Z 层敌人发现即攻；elite 设置；间谍；格挡（parry）；诗；尸体血水；随机词缀；Adoxie 实体；黑鼠瘟疫层；净化等 | `Releases/Alpha29.md:8-30` |
+| Alpha30 | — | 侏儒；自动机拼装 4 种机身×头×臂；新陷阱（destroy walls/trap trigger）；retired enemy 复用玩家基地；slayer 称号；绘画/诗；multi-weapon；Swarmer；Filter Effect；多 Mod 并存；自定义 biome/作坊/资源；`--worldgen_test` | `Releases/Alpha30.md:8-60` |
+| Alpha31 | — | Warlord 模式；Adoxie 冒险者；重做 Demon Den/城堡；可 Mod 地图生成；宏；Unlock Effect；Vec2 规则；append 工坊；itemsRemovedEffect | `Releases/Alpha31.md:15-40` |
+| Alpha32 | 2021-04 | 阵型 AI 排后；melee/ranged AI 每生物可选；polymorph；bypass allies；spell AI 求最大收益；speed 只影响移动；3 组守卫；vampire lord/blink；companion 系统；Effect 转化；SpecialAttr；predicate AI；远程武器=法术；maxHits | `Releases/Alpha32.md:14-62` |
+| Alpha33 | — | 可选矮人派系；Adoxium/Infernite；经验按"唯一击杀数"；专门存储；flanking/parry 重做；熔炉回收；石像鬼/爆炸陷阱；箭缝墙；监狱必须栅栏围合；Z 层敌人 | `Releases/Alpha33.md` |
+| Alpha34 | — | 坐骑（steed）自动分配；多楼梯/跨层传送门；Z 层对齐；屋顶只需 building interior；自动机组装简化；非人形肉身可俘；捕获抗性；野生动物重生；牛鸡育种；djinn 挪位 | `Releases/Alpha34.md` |
+| Alpha35 | — | 军团开阔地增强；spell speed 属性；技能→属性；偷盟友变敌对；旅行后伏击；infernite 火伤；自动机必须带升级；冷/酸/火伤与免疫；属性/Buff/材质可 Mod；算术表达式；冷却区间 | `Releases/Alpha35.md:3-54` |
+| Alpha36 | — | Steam Deck；训练提速 70%；AI 不再对友军扔治疗药；移除火把另立命令；起始 biome 随机；Z 层敌人再平衡；Mod 菜单重做；所有 build item 必须进组；单 tick ≤20ms；物品堆 2^16 | `Releases/Alpha36.md:20-105` |
+
+---
+
+## K. 部落/定居点与触发速查（`Creature/Tribe/Tribe.md`、`Modding/Modding_Old/Modding_Enemies.md`）
+
+| 类别 | 成员（页面列举） | 要点 |
+|---|---|---|
+| 人类系 | 村庄（knight+archers+peasants+children+牲畜，大村有名字）、孤屋（peasant+牲畜+女巫人守卫）、铁匠铺（town+forge，可招传奇匠）、城堡（duke 领 knights/archers/priests；建王座或挂囚犯头会被攻；可接受赎金）、Teuton 城堡（teuton boss+teutons+friars）、强盗洞穴（bandit leader，会伏击/勒索/偷金）、沙漠盗贼（sandstone 城堡、骆驼、thief leader+独有 sorcerer，可被 throne/head 触发，地下有时有 Djinn） | `Tribe.md:13-33` |
+| 精灵/蜥蜴/黑暗精灵/侏儒 | 精灵小屋（elven archers）；Dark Elf Caves / 矿镇（可招 dark elf warrior、dark elf lord、children，有移民，入口隐蔽）；侏儒矿镇（gnome chief，和平不入侵，商店好货）；蜥蜴人（森林小屋/泥屋/沙漠大泥村，lizard lord，商店蘑菇，可伏击、憎恨扩张的 Keeper，immunity 毒） | `Tribe.md:43-55` |
+| 兽人系/哥布林 | goblin cottage（常在精灵旧址上）；goblin caves（greenskins 忠诚，可有 troll 领，地下多层）；goblin king 最大聚落（warriors/guards/wizards/archers/priests/kaboomers+troll）；orc 村庄/兽人系（warrior/shaman 领 warrior） | `Tribe.md:34-42` |
+| 矮人 | Dwarf Vaults（Z 层，other dwarves 忠诚）、Dwarf Caves、矿镇（dwarf baron 领，有 shop/宝箱）；被挑衅/偷窃才攻，可赎金 | `Tribe.md:38-39` |
+| Z 层怪物 | 鼠洞（rat king）、蝙蝠层、红龙+fire elemental 的熔岩层、僵尸城堡（swarmer）、黑龙城堡、Balrog 层（troll+goblin）、Kraken 层、空层 | `Tribe.md:40-42` |
+| 其他 | 狼窝/蝙蝠洞/熊窝；蚁巢（ant queen/worker/soldier）；黑鼠（带瘟疫）；巨蛛洞/独眼巨人洞/雪人/九头蛇沼泽/牛头人迷宫；红/黑/绿龙洞、白龙冰窟；Adamantium Golems；墓园（zombies）；Harpy Caves；Vampire Vaults；独角兽群；Darkshrine（demon lord）；Ent Woods/Dryad Woods；Rat People；Wizard Towers；Dark Mages；黑市（隐藏，守卫）；Death's lair；Hell（Satan 领 devil） | `Tribe.md:55-95` |
+| 非生物地点 | 散落尸体堆（可拾）、远古遗迹（幽灵夜出）、Sokoban 谜题、圣殿/邪殿（可破坏祭坛获利）、Adoxie 双脚雕像、终局 Adoxie 神庙（Adoxie priest+abomination+spider food） | `Tribe.md:86-94` |
+| 触发类型（`campaign_villains.txt` / `enemies.txt` 配置） | `RoomTrigger "THRONE" 0.0003`、`RoomTrigger "THRONE_HUMAN" 0.0003`、`RoomTrigger "IMPALED_HEAD" 0.0001`、`SelfVictims`、`NumConquered 2`、`StolenItems`、`FinishOff`、`Proximity`、`AggravatingMinions`、`MinPopulation`、`Attack Trigger: 玩家金太多`（Bandit）、`Army size`（Cyclops） | `ModTutorialChapter3.html:455-500`；`Creature/Bestiary/Bandit.md`、`Cyclops.md` 的 Behavior 节 |
+| 友好度/行动方式 | `ambushChance`（如 0.1）、`attackBehaviour = KillLeader`（或偷金/掳人）、可勒索赎金、可被盟友偷窃激怒、White Knight 阵营专属 allies（Teutons、Angels、dwarven blacksmiths） | `ModTutorialChapter3.html:490-500`；`Alternative_keeper_characters.md` |
+
+---
+
+## L. Endless 波次与早期设计素材（`Gameplay/RTS/Endless_Mode.md`、`Idea/` 抽样）
+
+- 无尽波次名（28 条，从弱到强）：`a curious bandit`、`a lizardman scout`、`an ant patrol`、`a nest of lizardmen`、`a gang of bandits`、`an ant soldier patrol`、`an alchemist's clay golems`、`an alchemist's stone golems`、`an ant soldier patrol`、`an army of ants`、`a group of ents`、`a band of dwarves`、`an alchemist's iron golems`、`a dwarf tribe`、`a patrol of archers`、`a lonely knight`、`a group of warriors`、`an army of warriors`、`an army of knights`、`a cyclops`、`a witchman`、`a minotaur`、`an elementalist`、`a green dragon`、`a red dragon`、`a black dragon`、`a group of adventurers`、`a pack of trolls`（`Endless_Mode.md:58-90`）。
+- 无尽三阶段：①从零建地牢、扛零星 bandit/lizardman，直到波次打不过、高级随从练满；②靠转化入侵者扩军，同时抓 goblin（做陷阱）、shaman/priest（治疗）、能管监狱不暴动的随从，并打 adamantium golem；③波次约 turn 100k 后停止，再击败 Adoxie 即胜（`Endless_Mode.md:28-45`）。
+- 早期玩家点子（`Idea/`，多数未采纳，仅供 WorldBox-like 参考做"文明/生态扩展"脑洞）：Jungle/Ocean/Huge city/Mountain 等新 biome 需求；新触发（Disillusionment/Assassination/Arson/Betrayal/Greed/Defend the forest/Vampiric Influence）；新任务（Necromancy/Drinking/Brawling/Rebellion/Fishing/Alluring Dance）；新反派配置（Ant Hive/Grand Elvish City/Three cyclops/The forty thieves/Wolfville/The seven witches）；新资产管理（Map Editor Ideas 约 7KB）；新生物（Eagle/Red Scorpion/Red and black snake/Giant snake 等）。这些页是 2017 年前后的社区提案，页面自身声明"很多已过时"（`Idea/Idea.md`）。
+
+---
+
+## M. 与自研引擎的"最小可行规则集"（从本 Wiki 抽取的 12 条）
+
+1. 每生物 = 名称 + 属性包（≤17 项）+ 二进制技能集 + 持久效果集 + 身体部位/材质 + 装备槽 + 库存表。
+2. 每科技 = 名称 + 描述 + 1 个前置（链式树，宽而浅）。
+3. 每建筑 = 家具类型枚举 + 资源×数量 + 所属菜单组 + 前置条件（TechId/DungeonLevel）+ 效果钩子（entry/tick/usage/itemsRemoved）。
+4. 每部落 = settlement(种族/领袖/战士/库存/家具) + config(移民间隔/人口上限/囚犯开关) + behaviour(触发条件表/伏击率/攻击行为) + immigrants(可招表)。
+5. 每移民 = ids + traits + frequency + spawnLocation + requirements(加权门槛) + specialTraits(概率特质)。
+6. 每法术 = 学校 + 解锁等级 + 冷却区间 + 目标/范围 + Effect 链（替代关系）。
+7. 每陷阱 = 触发范围 + Effect（恐慌/毒气/蛛网/巨石/传送/警报）。
+8. 每状态 = 长效 Effect 枚举（60+），统一由装备/药水/法术/建筑/事件施加。
+9. 每资源 = 有限矿藏 + 回收比 50% + 金兑换科技。
+10. 每局 = 人口上限标量（10 + 建筑加成）；每 10–15 级老兵需 Luxury 配额；Luxury=工位效率倍率（≤2x）。
+11. 每队 = 队长控制模式（跟随/固守/追击/全控）+ 临时 XP。
+12. 每图 = 区块 + Z 层深度（资源带 3/14/24）+ 距离难度曲线 + 零星兴趣点（标记主特征/隐藏次特征）。

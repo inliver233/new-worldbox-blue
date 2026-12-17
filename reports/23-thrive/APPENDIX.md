@@ -36,14 +36,14 @@
 | `PatchSnapshot` | `src/microbe_stage/Patch.cs`（结构定义） | `BiomeConditions`, `SpeciesInPatch`, `RecordedSpeciesInfo`, `EventsLog`, `ActivePatchEvents` | 用于历史/逐代对比 |
 | `BiomeConditions` | `src/microbe_stage/BiomeConditions.cs:16-115` | `compounds`（基准）, `current`/`average`/`maximum`/`minimum`（`DictionaryWithFallback`）, `Pressure`, `Depth`, `StartingSunlightValue`, `StartingTemperatureValue`, `WaterSurfaceLevel` 等 | 后四个字典未设时回退到 `compounds` |
 | `WorldGenerationSettings` | `src/general/WorldGenerationSettings.cs` | 地图大小、温度、`LAWK`、`AIMutationMultiplier`、`PlayerAutoEvoStrength`、`CompoundDensity`、`DayNightCycleEnabled`、日长、起始条件 | 由 `NewGameSettings`/存档持有 |
-| `GameWorld` | `src/engine/GameWorld.cs` | `gameSpeed (GameSpeed)`, `WorldTimedEffects`, `worldEffects (List<IWorldEffect>)`, `GenerationHistory`, `TotalPassedTime`, `LightLevel`, `RunAutoEvoDuringGamePlay`, `AutoEvoExternalEffects`, `autoEvoRuns`, `WorldSeed` | 领域根；`_Process`/`ProcessAutoEvo` 等 |
+| `GameWorld` | `src/general/GameWorld.cs` | `gameSpeed (GameSpeed)`, `WorldTimedEffects`, `worldEffects (List<IWorldEffect>)`, `GenerationHistory`, `TotalPassedTime`, `LightLevel`, `RunAutoEvoDuringGamePlay`, `AutoEvoExternalEffects`, `autoEvoRuns`, `WorldSeed` | 领域根；`_Process`/`ProcessAutoEvo` 等 |
 | `WorldSeed` | `src/general/WorldSeed.cs` | `seed (ulong)`, `Domain` 枚举（`GameWorld` 等） | `Derive` 为子系统派生 |
 | `RunResults` | `src/auto-evo/RunResults.cs:33-61` | `results (ConcurrentDictionary<Species, SpeciesResult>)`, `micheByPatch`, `readonlyMicheByPatch`, `ExternalEffects` | `SpeciesResult`：`NewPopulationInPatches`, `OldPopulationInPatches`, `MutatedProperties`, `SpreadToPatches`, `NewlyCreated`, `SplitOff`, `SplitFrom`, `SplitOffPatches`, `EnergyResults` |
 | `MichePopulation.WorkingMemory` | `src/auto-evo/simulation/MichePopulation.cs:452-460` | 多个 `List`/`Dictionary` 工作集 | 每线程/每模拟复用，避免分配 |
 | `Miche` | `src/auto-evo/Miche.cs:28-53` | `Pressure`, `Children`, `Parent`, `Occupant`, `locked`, `Readonly` | 树节点；`DeepCopy`/`Lock`/`SetReadOnly` |
 | `SelectionPressure` | `src/auto-evo/selection_pressure/SelectionPressure.cs:10-37` | `Weight`, `Mutations (List<IMutationStrategy<Species>>)` | 无状态评分 + 突变策略表 |
 | `AutoEvoRun` | `src/auto-evo/AutoEvoRun.cs:57-120` | `gameWorld`, `seed`, `cachedConfig`, `globalCache`, `results`, `steps`, `Aborted`, `State`, `Metrics`, `ExternalEffects`, `PlayerAutoEvoStrength` | 状态机 + 任务 |
-| `SimulationCache` | `src/auto-evo/SimulationCache.cs:41-95` | `cachedPressureScores`, `cachedSimpleEnergyBalances`, `cachedProcessSpeeds`, `cachedProcessLists`, `cachedBaseSpeeds`, `cachedBaseHexSizes`, `predationScores`, `cachedPredationToolsRawScores`, `cachedSupplyLimits`, `cachedUsefulEnergy` 等 | 键为 `ulong` 哈希 |
+| `SimulationCache` | `src/auto-evo/simulation/SimulationCache.cs:41-95` | `cachedPressureScores`, `cachedSimpleEnergyBalances`, `cachedProcessSpeeds`, `cachedProcessLists`, `cachedBaseSpeeds`, `cachedBaseHexSizes`, `predationScores`, `cachedPredationToolsRawScores`, `cachedSupplyLimits`, `cachedUsefulEnergy` 等 | 键为 `ulong` 哈希 |
 | `Biome` | `src/microbe_stage/Biome.cs` | `Name`, `Conditions`, `Chunks`, `IsValid` | 注册表 `biomes.json` 的条目 |
 | `OrganelleLayout<T>` | `src/microbe_stage/OrganelleLayout.cs` | `Dictionary<Hex, T>`, `HexLayout<T>` 相关 | Hex 网格布局与重叠校验；`CanPlace`/`Add`/`Remove` |
 | `HexLayout<T>` | `src/general/HexLayout.cs:18` | `elements`, 坐标包围盒, `WorldToHex`, `CalculateWorldSize` | 纯数据网格 |
@@ -246,7 +246,7 @@ for step in 1..StepsLeft:
 Godot SceneTree._Process(delta)                (帧级，可变步长)
 └─ WorldSimulation._Process(delta)              src/general/base_stage/WorldSimulation.cs:183-233
    ├─ ProcessPhysics(...)                       WorldSimulationWithPhysics.cs:181-263  (后台物理同步/推进)
-   ├─ if deltaRemainder >= minLogic:  while ... ProcessLogic(fixedDelta)     WorldSimulation.cs:183-233
+   ├─ ProcessLogic(delta)  (accumulatedLogicTime < 1/60 则直接返回)           WorldSimulation.cs:183-214
    │   └─ ProcessLogic(fixedDelta)              WorldSimulation.cs:271-326
    │      ├─ 若 Processing 期间不允许 CreateEmptyEntity；系统时间槽在 Processing=true 下运行
    │      ├─ OnProcessFixedLogic(fixedDelta)    MicrobeWorldSimulation.cs:419-446
@@ -372,19 +372,19 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | 29 | 繁殖系统回调与玩家分支 | `src/microbe_stage/systems/MicrobeReproductionSystem.cs:305-356`, `369-496` | 繁殖→回调/进编辑器 |
 | 30 | 繁殖系统线程本地工作集 | `src/microbe_stage/systems/MicrobeReproductionSystem.cs:57-61`, `396-399` | ThreadLocal 零分配与枚举器注释 |
 | 31 | 死亡系统种群惩罚 | `src/microbe_stage/systems/MicrobeDeathSystem.cs`（`-30`/TimedLife/尸体块） | 局内人口即时变化 |
-| 32 | 生成系统限额 | `src/microbe_stage/SpawnSystem.cs:140-182` | `MAX_SPAWNS_PER_FRAME=1`、反生成周期 |
+| 32 | 生成系统限额 | `src/microbe_stage/systems/SpawnSystem.cs:140-182` | `MAX_SPAWNS_PER_FRAME=1`、反生成周期 |
 | 33 | 生成权重 | `src/microbe_stage/Spawners.cs:1740-1930` | 实体权重、`TriggerOnMicrobeSpawned` |
 | 34 | 密度公式 | `src/microbe_stage/PatchManager.cs:253-255` | `max(log(pop/(1/25))*0.022, 0)` |
 | 35 | Patch 历史与快照 | `src/microbe_stage/Patch.cs:25-33`, `549-566` | 10 代快照上限 |
 | 36 | gameplayPopulations 覆盖层 | `src/microbe_stage/Patch.cs:431-460` | 局内与模拟人口双账本 |
-| 37 | `AlterSpeciesPopulation` | `src/engine/GameWorld.cs:642-682` | 记录外部效果而不是直接改 |
-| 38 | 世界效果注册顺序 | `src/engine/GameWorld.cs:73-108` | 光合→火山→…→patch events 最后 |
+| 37 | `AlterSpeciesPopulation` | `src/general/GameWorld.cs:642-682` | 记录外部效果而不是直接改 |
+| 38 | 世界效果注册顺序 | `src/general/GameWorld.cs:73-108` | 光合→火山→…→patch events 最后 |
 | 39 | `TimedWorldOperations.OnTimePassed` | `src/general/TimedWorldOperations.cs:46-92` | 按间隔调用 |
 | 40 | `IWorldEffect` 接口 | `src/general/world_effects/IWorldEffect.cs:7-23` | ToJSON/FromJSON/OnPatchEvent |
 | 41 | `PhotosynthesisProductionEffect` | `src/general/world_effects/PhotosynthesisProductionEffect.cs:48-144` | 0.8/1.2 修饰与 0.000012f |
 | 42 | `CompoundDiffusionEffect` | `src/general/world_effects/CompoundDiffusionEffect.cs:52-205` | 最多半数差额均分 |
 | 43 | `PatchEventsManager` | `src/general/world_effects/patch_events/PatchEventsManager.cs:54-94` | 温度/光照事件 |
-| 44 | `DayNightCycle` 公式 | `src/general/world_effects/DayNightCycle.cs:54-58`, `149-153`, `167-202` | 光照曲线与日长 |
+| 44 | `DayNightCycle` 公式 | `src/general/DayNightCycle.cs:54-58`, `149-153`, `167-202` | 光照曲线与日长 |
 | 45 | 云平面常量 | `simulation_parameters/Constants.cs:180-192`, `741` | 4 通道/3×3/0.007/半衰期 |
 | 46 | 云平面数据与 `FrozenDictionary` | `src/microbe_stage/CompoundCloudPlane.cs:41-66` | `Vector4 Density/OldDensity`、81 邻域缓存 |
 | 47 | 云扩散 AVX2 | `src/microbe_stage/CompoundCloudPlane.cs:916-981` | `Vector256` 五点模板 |
@@ -429,7 +429,7 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | 86 | 多细胞化突变 | `src/auto-evo/steps/ModifyExistingSpecies.cs:671-710` | Binding Agent 即尝试 |
 | 87 | `MigrateSpecies` | `src/auto-evo/steps/MigrateSpecies.cs:41-156` | 50 人口门槛、0.1–0.4 比例、只读树 |
 | 88 | `CalculatePopulation` | `src/auto-evo/steps/CalculatePopulation.cs:37`, `45-72` | 非并发、未设种子 TODO |
-| 89 | `SimulationCache` 缓存键 | `src/auto-evo/SimulationCache.cs:147-177` | ulong 哈希、`CollectionsMarshal` |
+| 89 | `SimulationCache` 缓存键 | `src/auto-evo/simulation/SimulationCache.cs:147-177` | ulong 哈希、`CollectionsMarshal` |
 | 90 | `RunResults` 结果结构 | `src/auto-evo/RunResults.cs:33`, `458-510`, `547`, `1689-1747` | 并发字典、Apply、只读树 |
 | 91 | `EditorAutoEvoPrediction` | `src/microbe_stage/editor/EditorAutoEvoPrediction.cs:9-140` | 0.95s 防抖预测 |
 | 92 | `EditorBase` 进入/应用结果 | `src/general/base_stage/EditorBase.cs:896`, `1029-1031`, `1071`, `1175-1186`, `1192-1206` | 回合流程与动作 |
@@ -437,7 +437,7 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | 94 | `CreatureStageBase<TSimulation>` 约束 | `src/general/base_stage/CreatureStageBase.cs:15`, `103-160` | 通用阶段基类与模拟注入 |
 | 95 | `StageBase` 基类与 `[GodotAbstract]` | `src/general/base_stage/StageBase.cs:9-10`, `29`, `181` | 抽象契约与随机数 |
 | 96 | `MicrobeVisualOnlySimulation` | `src/microbe_stage/MicrobeVisualOnlySimulation.cs:12-14`, `114`, `436-446` | 仅视觉模拟与同步 TODO |
-| 97 | `DummyWorldSimulation` | `src/microbe_stage/MacroscopicStage.cs:11`；`src/general/base_stage/DummyWorldSimulation.cs`（108 行） | 宏观占位 |
+| 97 | `DummyWorldSimulation` | `src/macroscopic_stage/MacroscopicStage.cs:11`；`src/general/base_stage/DummyWorldSimulation.cs`（108 行） | 宏观占位 |
 | 98 | 阶段选择枚举 | `src/saving/MainGameState.cs:10-51` | 枚举只可追加 |
 | 99 | `Save` 常量与写入 | `src/saving/Save.cs:24`, `254-292` | 截图条目、写归档 |
 | 100 | `TarHelper` | `src/saving/TarHelper.cs:9-27`, `50-75` | tar.gz 读写（PaxTarEntry） |
@@ -447,9 +447,9 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | 104 | `WorldSimulation` 写出基础属性 | `src/general/base_stage/WorldSimulation.cs:601-666` | 世界读取上下文与基础属性 |
 | 105 | `IMod` / `IModInterface` | `src/modding/IMod.cs:9-47`；`src/modding/IModInterface.cs:21-49` | Mod 接口与事件 |
 | 106 | `TaskExecutor` 线程配额 | `src/engine/TaskExecutor.cs:66-76`, `100-110`, `197-260` | JobScheduler 2–4、Auto-Evo 预留 |
-| 107 | `WorldSeed` 派生 | `src/engine/GameWorld.cs:70`, `AutoEvoRun.cs:476-486` | 子系统种子 |
+| 107 | `WorldSeed` 派生 | `src/general/GameWorld.cs:70`, `AutoEvoRun.cs:476-486` | 子系统种子 |
 | 108 | `DayNightCycle` 开关与默认 | `src/engine/Settings.cs:403` 附近（`RunAutoEvoDuringGamePlay`） | 默认开启 Auto-Evo |
-| 109 | 基准测试 | `src/benchmark/MicrobeBenchmark.cs:19-44` | 150 细胞/10 物种、2500 上限、60FPS |
+| 109 | 基准测试 | `src/benchmark/microbe/MicrobeBenchmark.cs:19-44` | 150 细胞/10 物种、2500 上限、60FPS |
 | 110 | 测试文档 | `doc/testing.md:12-21` | xUnit vs gdUnit4 划分与原因 |
 | 111 | 架构文档 | `doc/architecture.md:27-31`, `108-144`, `146-176`, `247-266` | 自研 ECS、双时钟、分层、原生模块警告 |
 | 112 | Auto-Evo 文档 | `doc/auto_evo.md:12-75` | Miche 设计约束 |

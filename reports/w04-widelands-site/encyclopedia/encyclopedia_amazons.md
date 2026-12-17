@@ -49,47 +49,47 @@
 
 | 货物 | 内部名 | 生产建筑 | 生产工人 | 说明 |
 |---|---|---|---|---|
-| Balsa | `balsa` |  |  | Balsa wood is an important building material. It is also used to make light armor. Balsa trees are cut by an experienced woodcutter. |
-| Bread | `amazons_bread` |  |  | This tasty bread is made in cassava root cookeries out of cassava root and water. It is the basic ingredient of a ration that is made by a food preserver. Soldiers like it too. |
-| Cassava Root | `cassavaroot` |  |  | Cassava roots are a special kind of root produced at cassava plantations. The Amazons like their strong taste for making bread and they also feed their tapirs with them. |
-| Chisel | `chisel` |  |  | The chisel is an essential tool. Stone carvers need a chisel. Make sure you’ve always got some in reserve! They are produced by the stone carvers themselves. |
-| Chocolate | `chocolate` |  |  | Chocolate is produced by chocolate breweries and used to train soldiers. |
-| Coal | `coal` |  |  | Charcoal is produced out of logs by a charcoal burner. The Amazons use charcoal for drying their food and for smelting gold. |
-| Cocoa Beans | `cocoa_beans` |  |  | Cocoa beans are gathered from cocoa trees by a cocoa farmer. They are used for producing chocolate. |
-| Felling Ax | `felling_ax` |  |  | The felling ax is the tool to chop down trees. It is used by a woodcutter and produced by the stone carver. |
-| Firestones | `firestones` |  |  | Firestones are used to light the fires of charcoal kilns and furnaces. |
-| Fish | `fish` |  |  | Fish is one of the two major food resources of the Amazons. It is used by the food preserver to prepare rations for the workers digging for gold dust and granite. It is also consumed at the training sites (training glade and warriors’ gathering) and for recruiting new soldiers. |
-| Gold | `gold` |  |  | Gold is the most valuable of all metals. It is smelted out of gold dust by the furnace and used by the dressmaker and for special buildings. |
-| Gold Dust | `gold_dust` |  |  | Gold dust is washed in a gold digger dwelling. Smelted in a furnace, it turns into gold which is used as a precious building material and to produce armor. |
-| Granite | `granite` |  |  | Granite is a basic building material. The Amazons use granite for making some tools as well. It is produced by the stonecutters and in stone mines. |
-| Hammer | `hammer` |  |  | The hammer is an essential tool. Geologists, builders, shipwrights and stone carvers all need a hammer. Make sure you’ve always got some in reserve! They are produced by the stone carver. |
-| Hardened Spear | `spear_hardened` |  |  | This is a hardened spear with a stone tip. It is produced in a stone workshop and used in a warriors’ gathering – together with food – to train soldiers from attack level 1 to level 2. |
-| Hero Boots | `boots_hero` |  |  | Hero boots! The only suitable footwear for a real hero. They are produced by the dressmaker and used to train soldiers’ evade from level 2 to level 3. |
-| Ironwood | `ironwood` |  |  | This very hard wood is as hard as iron and it is used for several buildings, tools and weapons. It is cut by a very experienced woodcutter. |
-| Kitchen Tools | `kitchen_tools` |  |  | Kitchen tools are needed for preparing rations, baking cassava bread and brewing chocolate. Be sure to have a stone carver to produce this basic tool. |
-| Liana | `liana` |  |  | Lianas grow on trees. Very durable ropes are made out of them. |
-| Light Wooden Armor | `armor_wooden` |  |  | This light wooden armor is a basic piece of armor for the Amazons’ soldiers. It is produced by a dressmaker and used in a training glade – together with food – to train soldiers from health level 0 to level 1. |
-| Log | `log` |  |  | Logs are an important basic building material. They are produced by felling trees. Amazon woodcutters fell trees and jungle preservers will plant them. The resulting logs are used by the stone carver. The charcoal kiln also needs logs to produce charcoal. |
-| Machete | `machete` |  |  | The machete is the tool of the liana cutters. |
-| Meat | `meat` |  |  | Meat contains a lot of energy, and it is obtained from wild game taken by hunter-gatherers. Meat is used by the food preserver to prepare rations for the workers digging for gold dust and granite. It is also consumed at the training sites (training glade and warriors’ gathering) and for recruiting new soldiers. |
-| Needles | `needles` |  |  | Needles are used by dressmakers to make dresses, boots and armor for the soldiers. |
-| Padded Protector | `protector_padded` |  |  | Padded protectors are strong and durable armor. They are produced by the dressmaker and used to train soldiers’ defence from level 1 to level 2. |
-| Padded Vest | `vest_padded` |  |  | Padded vests are light but durable armor. They are produced by the dressmaker and used to train soldiers’ defence from level 0 to level 1. |
-| Pick | `pick` |  |  | Picks are used by stonecutters to cut granite from rocks or mine granite and quartz in stone mines. |
-| Quartz | `quartz` |  |  | Amazons use quartz for sharp tools and weapons. It is also a building material for some advanced buildings. It is produced in stone mines. |
-| Ration | `ration` |  |  | A small bite to keep the workers digging for gold dust and granite strong and working. The scout also consumes rations on her scouting trips. Rations are produced by the food preserver out of fish or meat and bread. They are dried using a charcoal fire. |
-| Rope | `rope` |  |  | This rope is made out of lianas. It is used for armor dresses and to construct buildings and ships. |
-| Rubber | `rubber` |  |  | Rubber is important for making warriors’ armor and shoes. Rubber trees are collected by experienced woodcutters. |
-| Shovel | `shovel` |  |  | Shovels are needed for the proper handling of plants. Therefore the jungle preservers, the cassava farmers and the cocoa farmers use them. They are produced by the stone carver. |
-| Stone Bowl | `stone_bowl` |  |  | Stone bowls are used to wash gold and to smelt gold dust. |
-| Stone-tipped Spear | `spear_stone_tipped` |  |  | This spear has a stone spike. It is produced in a stone workshop and used in a warriors’ gathering – together with food – to train soldiers from attack level 0 to attack level 1. |
-| Sturdy Boots | `boots_sturdy` |  |  | Sturdy boots are excellent footwear for soldiers to be quicker on their feet. They are produced by the dressmaker and used to train soldiers’ evade from level 0 to level 1. |
-| Swift Boots | `boots_swift` |  |  | Swift boots are light and durable footwear for soldiers to be quicker on their feet. They are produced by the dressmaker and used to train soldiers’ evade from level 1 to level 2. |
-| Tunic | `tunic` |  |  | Rubber can be bound into a tunic, which is used as basic armor. All new soldiers are clothed in a tunic. |
-| Warrior’s Coat | `warriors_coat` |  |  | Ordinary tunics can be decorated and reinforced with gold and wood chunks. Such tunics are the best armor. |
-| Water | `water` |  |  | Water is the essence of life! Water is used by the cassava root cooker, the chocolate brewery, the gold digger and the tapir farm. |
-| Wooden Helmet | `helmet_wooden` |  |  | A wooden helmet is a basic piece of equipment for protecting soldiers. It is produced by the dressmaker and used to train soldiers from health level 1 to level 2. |
-| Wooden Spear | `spear_wooden` |  |  | This spear is the basic weapon in the Amazon military system. It is produced by the stone carver. In combination with a tunic, it is the equipment to fit out young soldiers. It is used by the Amazon hunter-gatherers as well. |
+| Balsa | `balsa` | Rare Tree Cutter’s Hut | Master Woodcutter | Balsa wood is an important building material. It is also used to make light armor. Balsa trees are cut by an experienced woodcutter. |
+| Bread | `amazons_bread` | Cassava Root Cooker | Cook | This tasty bread is made in cassava root cookeries out of cassava root and water. It is the basic ingredient of a ration that is made by a food preserver. Soldiers like it too. |
+| Cassava Root | `cassavaroot` | Cassava Plantation | Cassava Farmer | Cassava roots are a special kind of root produced at cassava plantations. The Amazons like their strong taste for making bread and they also feed their tapirs with them. |
+| Chisel | `chisel` | Stone Workshop | Stone Carver | The chisel is an essential tool. Stone carvers need a chisel. Make sure you’ve always got some in reserve! They are produced by the stone carvers themselves. |
+| Chocolate | `chocolate` | Chocolate Brewery | Cook | Chocolate is produced by chocolate breweries and used to train soldiers. |
+| Coal | `coal` | Charcoal Kiln | Charcoal Burner | Charcoal is produced out of logs by a charcoal burner. The Amazons use charcoal for drying their food and for smelting gold. |
+| Cocoa Beans | `cocoa_beans` | Cocoa Farm | Cocoa Farmer | Cocoa beans are gathered from cocoa trees by a cocoa farmer. They are used for producing chocolate. |
+| Felling Ax | `felling_ax` | Stone Workshop | Stone Carver | The felling ax is the tool to chop down trees. It is used by a woodcutter and produced by the stone carver. |
+| Firestones | `firestones` | Stone Workshop | Stone Carver | Firestones are used to light the fires of charcoal kilns and furnaces. |
+| Fish | `fish` | Hunter-Gatherer’s Hut | Hunter-Gatherer | Fish is one of the two major food resources of the Amazons. It is used by the food preserver to prepare rations for the workers digging for gold dust and granite. It is also consumed at the training sites (training glade and warriors’ gathering) and for recruiting new soldiers. |
+| Gold | `gold` | Furnace | Gold Smelter | Gold is the most valuable of all metals. It is smelted out of gold dust by the furnace and used by the dressmaker and for special buildings. |
+| Gold Dust | `gold_dust` | Gold Digger Dwelling | Gold Digger | Gold dust is washed in a gold digger dwelling. Smelted in a furnace, it turns into gold which is used as a precious building material and to produce armor. |
+| Granite | `granite` | Stonecutter’s Hut, Stone Mine | Stonecutter, Stonecutter | Granite is a basic building material. The Amazons use granite for making some tools as well. It is produced by the stonecutters and in stone mines. |
+| Hammer | `hammer` | Stone Workshop | Stone Carver | The hammer is an essential tool. Geologists, builders, shipwrights and stone carvers all need a hammer. Make sure you’ve always got some in reserve! They are produced by the stone carver. |
+| Hardened Spear | `spear_hardened` | Stone Workshop | Stone Carver | This is a hardened spear with a stone tip. It is produced in a stone workshop and used in a warriors’ gathering – together with food – to train soldiers from attack level 1 to level 2. |
+| Hero Boots | `boots_hero` | Dressmakery | Dressmaker | Hero boots! The only suitable footwear for a real hero. They are produced by the dressmaker and used to train soldiers’ evade from level 2 to level 3. |
+| Ironwood | `ironwood` | Rare Tree Cutter’s Hut | Master Woodcutter | This very hard wood is as hard as iron and it is used for several buildings, tools and weapons. It is cut by a very experienced woodcutter. |
+| Kitchen Tools | `kitchen_tools` | Stone Workshop | Stone Carver | Kitchen tools are needed for preparing rations, baking cassava bread and brewing chocolate. Be sure to have a stone carver to produce this basic tool. |
+| Liana | `liana` | Liana Cutter’s Hut | Liana Cutter | Lianas grow on trees. Very durable ropes are made out of them. |
+| Light Wooden Armor | `armor_wooden` | Dressmakery | Dressmaker | This light wooden armor is a basic piece of armor for the Amazons’ soldiers. It is produced by a dressmaker and used in a training glade – together with food – to train soldiers from health level 0 to level 1. |
+| Log | `log` | Woodcutter’s Hut | Woodcutter | Logs are an important basic building material. They are produced by felling trees. Amazon woodcutters fell trees and jungle preservers will plant them. The resulting logs are used by the stone carver. The charcoal kiln also needs logs to produce charcoal. |
+| Machete | `machete` | Stone Workshop | Stone Carver | The machete is the tool of the liana cutters. |
+| Meat | `meat` | Hunter-Gatherer’s Hut | Hunter-Gatherer | Meat contains a lot of energy, and it is obtained from wild game taken by hunter-gatherers. Meat is used by the food preserver to prepare rations for the workers digging for gold dust and granite. It is also consumed at the training sites (training glade and warriors’ gathering) and for recruiting new soldiers. |
+| Needles | `needles` | Stone Workshop | Stone Carver | Needles are used by dressmakers to make dresses, boots and armor for the soldiers. |
+| Padded Protector | `protector_padded` | Dressmakery | Dressmaker | Padded protectors are strong and durable armor. They are produced by the dressmaker and used to train soldiers’ defence from level 1 to level 2. |
+| Padded Vest | `vest_padded` | Dressmakery | Dressmaker | Padded vests are light but durable armor. They are produced by the dressmaker and used to train soldiers’ defence from level 0 to level 1. |
+| Pick | `pick` | Stone Workshop | Stone Carver | Picks are used by stonecutters to cut granite from rocks or mine granite and quartz in stone mines. |
+| Quartz | `quartz` | Stone Mine | Stonecutter | Amazons use quartz for sharp tools and weapons. It is also a building material for some advanced buildings. It is produced in stone mines. |
+| Ration | `ration` | Food Preserver | Cook | A small bite to keep the workers digging for gold dust and granite strong and working. The scout also consumes rations on her scouting trips. Rations are produced by the food preserver out of fish or meat and bread. They are dried using a charcoal fire. |
+| Rope | `rope` | Rope Weaver Booth | Liana Cutter | This rope is made out of lianas. It is used for armor dresses and to construct buildings and ships. |
+| Rubber | `rubber` | Rare Tree Cutter’s Hut | Master Woodcutter | Rubber is important for making warriors’ armor and shoes. Rubber trees are collected by experienced woodcutters. |
+| Shovel | `shovel` | Stone Workshop | Stone Carver | Shovels are needed for the proper handling of plants. Therefore the jungle preservers, the cassava farmers and the cocoa farmers use them. They are produced by the stone carver. |
+| Stone Bowl | `stone_bowl` | Stone Workshop | Stone Carver | Stone bowls are used to wash gold and to smelt gold dust. |
+| Stone-tipped Spear | `spear_stone_tipped` | Stone Workshop | Stone Carver | This spear has a stone spike. It is produced in a stone workshop and used in a warriors’ gathering – together with food – to train soldiers from attack level 0 to attack level 1. |
+| Sturdy Boots | `boots_sturdy` | Dressmakery | Dressmaker | Sturdy boots are excellent footwear for soldiers to be quicker on their feet. They are produced by the dressmaker and used to train soldiers’ evade from level 0 to level 1. |
+| Swift Boots | `boots_swift` | Dressmakery | Dressmaker | Swift boots are light and durable footwear for soldiers to be quicker on their feet. They are produced by the dressmaker and used to train soldiers’ evade from level 1 to level 2. |
+| Tunic | `tunic` | Dressmakery | Dressmaker | Rubber can be bound into a tunic, which is used as basic armor. All new soldiers are clothed in a tunic. |
+| Warrior’s Coat | `warriors_coat` | Dressmakery | Dressmaker | Ordinary tunics can be decorated and reinforced with gold and wood chunks. Such tunics are the best armor. |
+| Water | `water` | Water Gatherer’s Hut | Carrier | Water is the essence of life! Water is used by the cassava root cooker, the chocolate brewery, the gold digger and the tapir farm. |
+| Wooden Helmet | `helmet_wooden` | Dressmakery | Dressmaker | A wooden helmet is a basic piece of equipment for protecting soldiers. It is produced by the dressmaker and used to train soldiers from health level 1 to level 2. |
+| Wooden Spear | `spear_wooden` | Stone Workshop | Stone Carver | This spear is the basic weapon in the Amazon military system. It is produced by the stone carver. In combination with a tunic, it is the equipment to fit out young soldiers. It is used by the Amazon hunter-gatherers as well. |
 
 ## 工人（26）
 

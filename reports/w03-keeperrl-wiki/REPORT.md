@@ -50,7 +50,7 @@
 - **游戏内时钟**：底部状态栏同时显示人口上限、当前 turn、白昼/夜晚剩余时间（`Quick_Start_Walkthrough.md` Resources 节末尾小字）；昼夜影响夜视、亡灵日光化灰（`Roguelike_Realtime_Strategy_Concept.md:25-26`）、移民概率（`Modding_Immigration.md` 的 `SunlightState DAY|NIGHT`）、狼群夜间出没等。
 - **"土地/相位"与半回合**：Alpha 23 起"生物有独立的战斗经验与训练"；Alpha 24 战斗改为半回合制（`Alpha24.md:35`）；Alpha 32 阵型 AI 会让法系/治疗站后排（`Alpha32.md:17`）。单次 tick 的 CPU 预算在 Alpha 36 被硬限："limiting single gameplay ticks to 20ms"（`repo/Releases/Alpha36.md:101`）——`[推断]` 说明其主循环是"每 tick 至多跑 20ms 逻辑，其余让给渲染/输入"。
 - **探索与突袭的异步性**：玩家带队去别的地图区块时，移动**零游戏时间**（`Raiding For Beginners.md:56`）；离开后自家基地处于 **Stasis**，"time-of-day moves on but that's it"，回来时再结算（`Counter-Attacks.md:18`）。无尽模式中 "adventuring missions … occur in a moment… Your dungeon will not be attacked while you are away"（`Endless_Mode.md:20`）。`[推断]` 这是一套"离屏冻结 + 瞬间切换"的伪并发方案，没有后台线程模拟别处的地图。
-- **事件/延迟任务**：页面仅见"敌人波次 / 无尽波次 / 触发条件（triggers）"这类定时/条件事件（`Endless_Mode.md`、`Modding_Heart`），没有协程或 ECS 系统调度细节——源码调研应补这一块。
+- **事件/延迟任务**：页面仅见"敌人波次 / 无尽波次 / 触发条件（triggers）"这类定时/条件事件（`Endless_Mode.md`、`Modding/Modding_Old/Modding_Enemies.md` 等），没有协程或 ECS 系统调度细节——源码调研应补这一块。
 
 ---
 
@@ -83,7 +83,7 @@
 - **决策/触发层**：反派行为是**触发条件表**而非行为树——`RoomTrigger "THRONE" 0.0003`、`IMPALED_HEAD` 0.0001、`SelfVictims`、`NumConquered 2`、`StolenItems`、`FinishOff`、`Proximity`、`AggravatingMinions` 等（`ModTutorialChapter3.html:448-500` DRAGON_BASE 示例），另有 `attackBehaviour = KillLeader`、`ambushChance`、`minPopulation`、`minTeamSize`、`immigrantInterval`。`Alpha27.md` 新增 `NegateRequirement`，`Alpha30.md` 给 AI 增加 `Filter`/`AIBelowHealth` 等谓词化 Effect（`Alpha32.md:59` 把 `AITarget/AIDistance/AIBelowHealth` 重写为"通用 AI Effect + 生物谓词"）。
 - **任务分配与寻路**：页面只零散提到"优先任务（Prioritize task）让 Imp 立刻放下手头活"（`Alpha24.md`）、"多任务按技能与 trait 决定而非硬编码"（`Alpha23.md:38`）、"Alpha 36 修复了 'creatures trying to pathfinding to different maps' 的 FPS 问题"（`Alpha36.md`）、"AI 会用传送门/会造桥以免被水困住"（`Alpha25.md`、`FAQ.md`）。**没有**关于任务队列/工作池/寻路算法（A*、流场）的页面；这是源码调研必须补的空缺。
 - **群体与队伍（Team）**：可把随从编队，选队长并直接操控；按 `g` 切换"只控队长、其余靠 AI"或"逐个全控"；队伍指令有 Don't chase / Stop（固守）/ 无限制 / 全控；治疗者与护卫可"原地固守"。玩家直接操控的队伍给低级成员**临时战斗 XP**（`Gameplay/Roguelike/Experience.md:38`；`Team_Strategy.md`；`Shortcut_Keys.md` "Minion Control Mode"）。
-- **骑乘（Steeds，Alpha 34）**：生物按体型匹配（small 骑 small，如 Imp 骑 rat/bat/raven；medium 骑 wolf/deer；large 骑 large 或 huge；huge 不能骑人），骑手列表与坐骑列表见 `Team_Strategy.md`；`Transcription: Body_Size.md`。
+- **骑乘（Steeds，Alpha 34）**：生物按体型匹配（small 骑 small，如 Imp 骑 rat/bat/raven；medium 骑 wolf/deer；large 骑 large 或 huge；huge 不能骑人），骑手列表与坐骑列表见 `Team_Strategy.md`；`Creature/Body/Body_Size.md`。
 
 ---
 

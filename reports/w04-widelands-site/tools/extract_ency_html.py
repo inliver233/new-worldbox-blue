@@ -52,49 +52,57 @@ def parse_buildings(h):
     return recs
 
 
+def split_rows(h, suffix):
+    """Split HTML at <tr class=... id="X{suffix}"> starts; return [(iname, segment)]."""
+    pat = re.compile(r'<tr class="[^"]*" id="([^"]+)%s">' % re.escape(suffix))
+    ms = list(pat.finditer(h))
+    out = []
+    for i, m in enumerate(ms):
+        end = ms[i + 1].start() if i + 1 < len(ms) else min(len(h), m.end() + 6000)
+        out.append((m.group(1), h[m.end():end]))
+    return out
+
+
 def parse_wares(h):
     recs = []
-    for rm in re.finditer(r'<tr class="[^"]*" id="([^"]+)-row">(.*?)</tr>\s*(?=<tr class="[^"]*" id="|\s*</table>)', h, re.S):
-        iname, row = rm.group(1), rm.group(2)
-        tds = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
-        if len(tds) < 3:
+    for iname, seg in split_rows(h, "-row"):
+        # first two top-level cells: name, description; the rest is the nested At/By table
+        m1 = re.search(r"<td[^>]*>(.*?)</td>", seg, re.S)
+        if not m1:
             continue
-        raw0 = re.sub(r"<img[^>]*>", "", tds[0])
+        m2 = re.search(r"<td[^>]*>(.*?)</td>", seg[m1.end():], re.S)
+        if not m2:
+            continue
+        cell0 = m1.group(1)
+        cell1 = m2.group(1)
+        sub = seg[m1.end() + m2.end():]
+        raw0 = re.sub(r"<img[^>]*>", "", cell0)
         name = clean(re.search(r"<a [^>]*>(.*?)</a>", raw0, re.S).group(1)) if "<a " in raw0 else clean(raw0)
-        desc = clean(re.sub(r'<div class="small scripting">.*?</div>', "", tds[1], re.S))
+        desc = clean(re.sub(r'<div class="small scripting">.*?</div>', "", cell1, flags=re.S))
         at, by = [], []
-        sub = tds[2]
-        # rows inside nested table
-        cells = re.findall(r"<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*</tr>", sub, re.S)
-        for a, b in cells:
+        for a, b in re.findall(r"<tr>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*</tr>", sub, re.S):
             for nm in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', a, re.S):
-                nmtxt = re.sub(r"<img[^>]*>", "", nm[1])
-                at.append(clean(nmtxt))
+                at.append(clean(re.sub(r"<img[^>]*>", "", nm[1])))
             for nm in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', b, re.S):
-                nmtxt = re.sub(r"<img[^>]*>", "", nm[1])
-                by.append(clean(nmtxt))
+                by.append(clean(re.sub(r"<img[^>]*>", "", nm[1])))
         recs.append({"name": name, "internal": iname, "desc": desc, "produced_at": at, "produced_by": by})
     return recs
 
 
 def parse_workers(h):
     recs = []
-    for rm in re.finditer(r'<tr class="[^"]*" id="([^"]+)">(.*?)</tr>\s*(?=<tr class="[^"]*" id="|\s*</table>)', h, re.S):
-        iname, row = rm.group(1), rm.group(2)
-        if iname.endswith("-row") or iname == "":
-            continue
-        tds = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+    for iname, seg in split_rows(h, ""):
+        tds = re.findall(r"<td[^>]*>(.*?)</td>", seg, re.S)
         if len(tds) < 3:
             continue
         raw0 = re.sub(r"<img[^>]*>", "", tds[0])
         name = clean(re.search(r"<a [^>]*>(.*?)</a>", raw0, re.S).group(1)) if "<a " in raw0 else clean(raw0)
-        tds1 = re.sub(r'<div class="small scripting">.*?</div>', "", tds[1], re.S)
+        tds1 = re.sub(r'<div class="small scripting">.*?</div>', "", tds[1], flags=re.S)
         lis = [clean(li) for li in re.findall(r"<li>(.*?)</li>", tds1, re.S)]
         desc = clean(re.sub(r"<ul>.*?</ul>", "", tds1, flags=re.S))
         works = []
         for nm in re.findall(r'<a [^>]*href="\.\./buildings/#[^"]+"[^>]*>(.*?)</a>', tds[2], re.S):
-            nmtxt = re.sub(r"<img[^>]*>", "", nm)
-            w = clean(nmtxt)
+            w = clean(re.sub(r"<img[^>]*>", "", nm))
             if w:
                 works.append(w)
         recs.append({"name": name, "internal": iname, "desc": desc, "works_at": works, "promotion": lis})

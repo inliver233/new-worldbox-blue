@@ -7712,1752 +7712,2754 @@
    "name": "Ax",
    "internal": "ax",
    "desc": "The ax is the basic weapon of the Barbarians. All young soldiers are equipped with it.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Ax Workshop",
+    "War Mill"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Battle Ax",
    "internal": "ax_battle",
    "desc": "This is a dangerous weapon the Barbarians are able to produce. It is produced in the war mill. Only trained soldiers are able to wield such a weapon. It is used – together with food – in the training camp to train soldiers from attack level 3 to 4.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "War Mill"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Beer",
    "internal": "beer",
    "desc": "Beer is produced in micro breweries and used in inns and big inns to produce snacks.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Micro Brewery"
+   ],
+   "produced_by": [
+    "Brewer"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Blackwood",
    "internal": "blackwood",
    "desc": "This fire-hardened wood is as hard as iron and it is used for several buildings. It is produced out of logs in the wood hardener.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Wood Hardener"
+   ],
+   "produced_by": [
+    "Lumberjack"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Bread Paddle",
    "internal": "bread_paddle",
    "desc": "The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced in the metal workshop like all other tools (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Broad Ax",
    "internal": "ax_broad",
    "desc": "The broad ax is produced by the ax workshop and the war mill. It is used in the training camp – together with food – to train soldiers with a fundamental fighting knowledge from attack level 1 to attack level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Ax Workshop",
+    "War Mill"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Bronze Ax",
    "internal": "ax_bronze",
    "desc": "The bronze ax is considered a weapon that is hard to handle. Only skilled soldiers can use it. It is produced at the war mill and used in the training camp – together with food – to train soldiers from attack level 2 to level 3.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "War Mill"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Cloth",
    "internal": "cloth",
    "desc": "Cloth is needed for Barbarian ships. It is produced out of reed.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weaving Mill"
+   ],
+   "produced_by": [
+    "Weaver"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Coal",
    "internal": "coal",
    "desc": "Coal is mined in coal mines or produced out of logs by a charcoal kiln. The fires of the Barbarians are usually fed with coal. Consumers are several buildings: lime kiln, smelting works, ax workshop, war mill, and helm smithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Charcoal Kiln",
+    "Coal Mine",
+    "Deep Coal Mine",
+    "Deeper Coal Mine"
+   ],
+   "produced_by": [
+    "Charcoal Burner",
+    "Miner",
+    "Miner",
+    "Chief Miner",
+    "Miner",
+    "Chief Miner",
+    "Master Miner"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Felling Ax",
    "internal": "felling_ax",
    "desc": "The felling ax is the tool to chop down trees. Felling axes are used by lumberjacks and produced in the metal workshop (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Fire Tongs",
    "internal": "fire_tongs",
    "desc": "Fire tongs are the tools for smelting ores. They are used in the smelting works and produced by the metal workshop (but they cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Fish",
    "internal": "fish",
    "desc": "Besides pitta bread and meat, fish is also a foodstuff for the Barbarians. It is used in the taverns, inns and big inns and at the training sites (training camp and battle arena).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Fisher’s Hut"
+   ],
+   "produced_by": [
+    "Fisher"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Fishing Rod",
    "internal": "fishing_rod",
    "desc": "Fishing rods are needed by fishers to catch fish. They are one of the basic tools produced in a metal workshop (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Gold",
    "internal": "gold",
    "desc": "Gold is the most valuable of all metals, and it is smelted out of gold ore. Only very important things are embellished with gold. It is produced by the smelting works and used as a precious building material and to produce different axes (in the war mill) and different parts of armor (in the helm smithy).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smelting Works"
+   ],
+   "produced_by": [
+    "Smelter"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Gold Ore",
    "internal": "gold_ore",
    "desc": "Gold ore is mined in a gold mine. Smelted in a smelting works, it turns into gold which is used as a precious building material and to produce weapons and armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Gold Mine",
+    "Deep Gold Mine",
+    "Deeper Gold Mine"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Chief Miner",
+    "Miner",
+    "Chief Miner",
+    "Master Miner"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Granite",
    "internal": "granite",
    "desc": "Granite is a basic building material. The Barbarians produce granite blocks in quarries and granite mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Granite Mine",
+    "Quarry"
+   ],
+   "produced_by": [
+    "Miner",
+    "Stonemason"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Grout",
    "internal": "grout",
    "desc": "Granite can be processed into grout which provides a solid, non burning building material. Grout is produced in a lime kiln.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Lime Kiln"
+   ],
+   "produced_by": [
+    "Lime-Burner"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Hammer",
    "internal": "hammer",
    "desc": "The hammer is an essential tool. Geologists, builders, blacksmiths, helmsmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are one of the basic tools produced at the metal workshop (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Helmet",
    "internal": "helmet",
    "desc": "A helmet is a basic tool to protect soldiers. It is produced in the helm smithy and used in the training camp – together with food – to train soldiers from health level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Helm Smithy"
+   ],
+   "produced_by": [
+    "Helmsmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Hunting Spear",
    "internal": "hunting_spear",
    "desc": "This spear is light enough to be thrown, but heavy enough to kill any animal in one blow. It is only used by hunters. Hunting spears are produced in the metal workshop (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Iron",
    "internal": "iron",
    "desc": "Iron is smelted out of iron ores. It is produced by the smelting works and used to produce weapons and tools in the metal workshop, ax workshop, war mill and helm smithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smelting Works"
+   ],
+   "produced_by": [
+    "Smelter"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Iron Ore",
    "internal": "iron_ore",
    "desc": "Iron ore is mined in iron mines. It is smelted in a smelting works to retrieve the iron.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Iron Mine",
+    "Deep Iron Mine",
+    "Deeper Iron Mine"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Chief Miner",
+    "Miner",
+    "Chief Miner",
+    "Master Miner"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Kitchen Tools",
    "internal": "kitchen_tools",
    "desc": "Kitchen tools are needed for preparing rations, snacks and meals. Be sure to have a metal workshop to produce this basic tool (but it ceases to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Log",
    "internal": "log",
    "desc": "Logs are an important basic building material. They are produced by felling trees. Barbarian lumberjacks fell the trees; rangers take care of the supply of trees. Logs are also used in the metal workshop to build basic tools, and in the charcoal kiln for the production of coal. The wood hardener refines logs into blackwood by hardening them with fire.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Lumberjack’s Hut"
+   ],
+   "produced_by": [
+    "Lumberjack"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Mask",
    "internal": "helmet_mask",
    "desc": "A mask is an enhanced armor for Barbarian soldiers. It is produced in the helm smithy and used in the training camp – together with food – to train soldiers from health level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Helm Smithy"
+   ],
+   "produced_by": [
+    "Helmsmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Meal",
    "internal": "meal",
    "desc": "A meal is made out of pitta bread, strong beer and fish/meat in a big inn. This substantial food is exactly what workers in a deeper mine need.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Big Inn"
+   ],
+   "produced_by": [
+    "Innkeeper"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Meat",
    "internal": "meat",
    "desc": "Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat is used in the taverns, inns and big inns to prepare rations, snacks and meals for the miners. It is also consumed at the training sites (training camp and battle arena).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Hunter’s Hut"
+   ],
+   "produced_by": [
+    "Hunter"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Pick",
    "internal": "pick",
    "desc": "Picks are used by stonemasons and miners. They are produced in the metal workshop (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Pitta Bread",
    "internal": "barbarians_bread",
    "desc": "The Barbarian bakers are best in making this flat and tasty pitta bread. It is made out of wheat and water following a secret recipe. Pitta bread is used in the taverns, inns and big inns to prepare rations, snacks and meals. It is also consumed at training sites (training camp and battle arena).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Bakery"
+   ],
+   "produced_by": [
+    "Baker"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Ration",
    "internal": "ration",
    "desc": "A small bite to keep miners strong and working. The scout also consumes rations on his scouting trips. Rations are produced in a tavern, an inn or a big inn out of fish or meat or pitta bread.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Big Inn",
+    "Inn",
+    "Tavern"
+   ],
+   "produced_by": [
+    "Innkeeper",
+    "Innkeeper",
+    "Innkeeper"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Reed",
    "internal": "reed",
    "desc": "Reed is produced in a reed yard and used to make the roofs of buildings waterproof.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Reed Yard"
+   ],
+   "produced_by": [
+    "Gardener"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Scythe",
    "internal": "scythe",
    "desc": "The scythe is the tool of the farmers. Scythes are produced by the metal workshop (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Sharp Ax",
    "internal": "ax_sharp",
    "desc": "Young soldiers are proud to learn to fight with this powerful weapon. It is heavier and sharper than the ordinary ax. It is produced in ax workshops and war mills. In training camps, it is used – together with food – to train soldiers from attack level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Ax Workshop",
+    "War Mill"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Shovel",
    "internal": "shovel",
    "desc": "Shovels are needed for the proper handling of plants. Therefore the gardener and the ranger use them. Produced at the metal workshop (but cease to be produced by the building if it is enhanced to an ax workshop and war mill).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Metal Workshop"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Snack",
    "internal": "snack",
    "desc": "A bigger morsel than the ration to provide miners in deep mines. It is produced in an inn or a big inn out of fish/meat, pitta bread and beer.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Big Inn",
+    "Inn"
+   ],
+   "produced_by": [
+    "Innkeeper",
+    "Innkeeper"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Strong Beer",
    "internal": "beer_strong",
    "desc": "Only this beer is acceptable for the soldiers in a battle arena. Some say that the whole power of the Barbarians lies in this ale. It helps to train the soldiers’ evade level from 0 to 1 to 2. Strong beer is also used in big inns to prepare meals.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Brewery"
+   ],
+   "produced_by": [
+    "Brewer",
+    "Master Brewer"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Warhelm",
    "internal": "helmet_warhelm",
    "desc": "This is the most enhanced Barbarian armor. It is produced in a helm smithy and used in a training camp – together with food – to train soldiers from health level 2 to level 3.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Helm Smithy"
+   ],
+   "produced_by": [
+    "Helmsmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Warrior’s Ax",
    "internal": "ax_warriors",
    "desc": "The warrior’s ax is the most dangerous of all Barbarian weapons. Only a few soldiers ever were able to handle this huge and powerful ax. It is produced in a war mill and used – together with food – in a training camp to train soldiers from attack level 4 to level 5.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "War Mill"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Water",
    "internal": "water",
    "desc": "Water is the essence of life! Water is used in the bakery, the micro brewery and the brewery. The lime kiln and the cattle farm also need to be supplied with water.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Well"
+   ],
+   "produced_by": [
+    "Carrier"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Wheat",
    "internal": "wheat",
    "desc": "Wheat is essential for survival. Wheat is produced by farms and consumed by bakeries, micro breweries and breweries. Cattle farms also need to be supplied with wheat.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Farm"
+   ],
+   "produced_by": [
+    "Farmer"
+   ],
    "tribe": "barbarians"
   },
   {
    "name": "Advanced Spear",
    "internal": "spear_advanced",
    "desc": "This is an advanced spear with a steel tip. It is produced in a weapon smithy and used in a training camp – together with food – to train soldiers from attack level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Armor",
    "internal": "armor",
    "desc": "Basic armor for Empire soldiers. It is produced in the armor smithy and used in the training camp – together with food – to train soldiers from health level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Armor Smithy"
+   ],
+   "produced_by": [
+    "Armorsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Basket",
    "internal": "basket",
    "desc": "This basket is needed by the vine farmer for harvesting the grapes. It is produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Beer",
    "internal": "beer",
    "desc": "This beer is produced in a brewery out of wheat and water. It is consumed by miners in coal and iron mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Brewery"
+   ],
+   "produced_by": [
+    "Brewer"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Bread",
    "internal": "empire_bread",
    "desc": "The bakers of the Empire make really tasty bread out of flour and water. It is used in taverns and inns to prepare rations and meals. Bread is also consumed at the training sites (arena, colosseum, training camp).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Bakery"
+   ],
+   "produced_by": [
+    "Baker"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Bread Paddle",
    "internal": "bread_paddle",
    "desc": "The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Chain Armor",
    "internal": "armor_chain",
    "desc": "The chain armor is a medium armor for Empire soldiers. It is produced in an armor smithy and used in a training camp – together with food – to train soldiers from health level 2 to level 3.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Armor Smithy"
+   ],
+   "produced_by": [
+    "Armorsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Cloth",
    "internal": "cloth",
    "desc": "Cloth is needed to build several buildings. It is also consumed in the armor smithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weaving Mill"
+   ],
+   "produced_by": [
+    "Weaver"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Coal",
    "internal": "coal",
    "desc": "Coal is mined in coal mines or produced out of logs by a charcoal kiln. The fires of the Empire smelting works, armor smithies and weapon smithies are usually fed with coal.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Charcoal Kiln",
+    "Coal Mine",
+    "Deep Coal Mine"
+   ],
+   "produced_by": [
+    "Charcoal Burner",
+    "Miner",
+    "Miner",
+    "Master Miner"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Felling Ax",
    "internal": "felling_ax",
    "desc": "The felling ax is the tool to chop down trees. Felling axes are used by lumberjacks and produced by the toolsmithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Fire Tongs",
    "internal": "fire_tongs",
    "desc": "Fire tongs are the tools for smelting ores. They are used in the smelting works and produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Fish",
    "internal": "fish",
    "desc": "Besides bread and meat, fish is also a foodstuff for the Empire. Fish are used in taverns, inns and training sites (arena, colosseum, training camp).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Fisher’s House"
+   ],
+   "produced_by": [
+    "Fisher"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Fishing Rod",
    "internal": "fishing_rod",
    "desc": "Fishing rods are needed by fishers to catch fish. They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Flour",
    "internal": "flour",
    "desc": "Flour is produced by the mill out of wheat and is needed in the bakery to produce the tasty Empire bread.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Mill"
+   ],
+   "produced_by": [
+    "Miller"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Gilded Armor",
    "internal": "armor_gilded",
    "desc": "The gilded armor is the strongest armor an Empire soldier can have. It is produced in the armor smithy and used in the training camp – together with food – to train soldiers from health level 3 to level 4.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Armor Smithy"
+   ],
+   "produced_by": [
+    "Armorsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Gold",
    "internal": "gold",
    "desc": "Gold is the most valuable of all metals, and it is smelted out of gold ore. It is produced by the smelting works. Armor and weapons are embellished with gold in the armor smithy and the weapon smithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smelting Works"
+   ],
+   "produced_by": [
+    "Smelter"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Gold Ore",
    "internal": "gold_ore",
    "desc": "Gold ore is mined in a gold mine. Smelted in a smelting works, it turns into gold which is used as a precious building material and to produce weapons and armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Gold Mine",
+    "Deep Gold Mine"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Master Miner"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Granite",
    "internal": "granite",
    "desc": "Granite is a basic building material. The Empire produces granite blocks in quarries and marble mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Marble Mine",
+    "Deep Marble Mine",
+    "Quarry"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Master Miner",
+    "Stonemason"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Grape",
    "internal": "grape",
    "desc": "These grapes are the base for a tasty wine. They are harvested in a vineyard and processed in a winery.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Vineyard"
+   ],
+   "produced_by": [
+    "Vine Farmer"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Hammer",
    "internal": "hammer",
    "desc": "The hammer is an essential tool. Geologists, builders, weaponsmiths, armorsmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Heavy Spear",
    "internal": "spear_heavy",
    "desc": "This is a strong spear with a steel-tip and a little blade. It is produced in the weapon smithy and used in the training camp – together with food – train soldiers from attack level 2 to level 3.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Helmet",
    "internal": "armor_helmet",
    "desc": "The helmet is the basic defense of a soldier. It is produced in an armor smithy. In combination with a wooden spear, it is the equipment to fit out young soldiers. Helmets are also used in training camps – together with food – to train soldiers from health level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Armor Smithy"
+   ],
+   "produced_by": [
+    "Armorsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Hunting Spear",
    "internal": "hunting_spear",
    "desc": "This spear is light enough to be thrown, but heavy enough to kill any animal in one blow. It is only used by hunters. They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Iron",
    "internal": "iron",
    "desc": "Iron is smelted out of iron ores. It is produced by the smelting works. Weapons, armor and tools are made of iron.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smelting Works"
+   ],
+   "produced_by": [
+    "Smelter"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Iron Ore",
    "internal": "iron_ore",
    "desc": "Iron ore is mined in iron mines. It is smelted in a smelting works to retrieve the iron.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Iron Mine",
+    "Deep Iron Mine"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Master Miner"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Kitchen Tools",
    "internal": "kitchen_tools",
    "desc": "Kitchen tools are needed for preparing rations and meals. They are produced in a toolsmithy and used in taverns and inns.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Log",
    "internal": "log",
    "desc": "Logs are an important basic building material. They are produced by felling trees. Imperial lumberjacks fell the trees; foresters take care of the supply of trees. Logs are also used by the charcoal kiln, the toolsmithy and the sawmill.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Lumberjack’s House"
+   ],
+   "produced_by": [
+    "Lumberjack"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Marble",
    "internal": "marble",
    "desc": "Marble is the beautiful stone which is cut out of the mountains or produced in a quarry. Marble is used as a building material and gets chiseled into marble columns in the stonemason’s house.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Marble Mine",
+    "Deep Marble Mine",
+    "Quarry"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Master Miner",
+    "Stonemason"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Marble Column",
    "internal": "marble_column",
    "desc": "Marble columns represent the high culture of the Empire, so they are needed for nearly every larger building. They are produced out of marble at a stonemason’s house.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stonemason’s House"
+   ],
+   "produced_by": [
+    "Stonemason"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Meal",
    "internal": "meal",
    "desc": "A real meal is made in inns out of bread and fish/meat. It satisfies the needs of miners in deep mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Inn"
+   ],
+   "produced_by": [
+    "Innkeeper"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Meat",
    "internal": "meat",
    "desc": "Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat can also be obtained as pork from piggeries. It is used in the inns and taverns to prepare lunch for the miners and is consumed at the training sites (arena, colosseum, training camp).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Hunter’s House",
+    "Piggery"
+   ],
+   "produced_by": [
+    "Hunter",
+    "Pig Breeder"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Pick",
    "internal": "pick",
    "desc": "Picks are used by stonemasons and miners. They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Planks",
    "internal": "planks",
    "desc": "Planks are an important building material. They are produced out of logs by the sawmill. They are also used by the weapon smithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Sawmill"
+   ],
+   "produced_by": [
+    "Carpenter"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Ration",
    "internal": "ration",
    "desc": "A small bite to keep miners strong and working. The scout also consumes rations on his scouting trips. Rations are produced in a tavern out of fish or meat or bread.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Inn",
+    "Tavern"
+   ],
+   "produced_by": [
+    "Innkeeper",
+    "Innkeeper"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Saw",
    "internal": "saw",
    "desc": "This saw is needed by the carpenter. It is produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Scythe",
    "internal": "scythe",
    "desc": "The scythe is the tool of the farmers. Scythes are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Shovel",
    "internal": "shovel",
    "desc": "Shovels are needed for the proper handling of plants. Therefore the forester and the vine farmer use them. They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Spear",
    "internal": "spear",
    "desc": "This spear has an iron spike. It is produced in a weapon smithy and used in a training camp – together with food – to train soldiers from attack level 0 to attack level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "War Spear",
    "internal": "spear_war",
    "desc": "This is the best and sharpest weapon the Empire weaponsmith creates for the soldiers. It is used in the training camp – together with food – to train soldiers from attack level 3 to level 4.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Water",
    "internal": "water",
    "desc": "Water is the essence of life! Water is used in the bakery and the brewery. The donkey farm, the sheep farm and the piggery also need to be supplied with water.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Well"
+   ],
+   "produced_by": [
+    "Carrier"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Wheat",
    "internal": "wheat",
    "desc": "Wheat is essential for survival. Wheat is produced by farms and used by mills and breweries. Donkey farms, sheep farms and piggeries also need to be supplied with wheat.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Farm"
+   ],
+   "produced_by": [
+    "Farmer"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Wine",
    "internal": "wine",
    "desc": "This tasty wine is drunk by the miners working the marble and gold mines. It is produced in a winery.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Winery"
+   ],
+   "produced_by": [
+    "Vintner"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Wooden Spear",
    "internal": "spear_wooden",
    "desc": "This wooden spear is the basic weapon in the Empire military system. It is produced in the weapon smithy. In combination with a helmet, it is the equipment to fit out young soldiers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Wool",
    "internal": "wool",
    "desc": "Wool is the hair of sheep. Weaving mills use it to make cloth.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Sheep Farm"
+   ],
+   "produced_by": [
+    "Shepherd"
+   ],
    "tribe": "empire"
   },
   {
    "name": "Advanced Shield",
    "internal": "shield_advanced",
    "desc": "These advanced shields are used by the best soldiers of the Atlanteans. They are produced in the armor smithy and used in the labyrinth – together with food – to train soldiers from defense level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Armor Smithy"
+   ],
+   "produced_by": [
+    "Armorsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Blackroot",
    "internal": "blackroot",
    "desc": "Blackroots are a special kind of root produced at blackroot farms and processed in mills. The Atlanteans like their strong taste and use their flour for making bread.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blackroot Farm"
+   ],
+   "produced_by": [
+    "Blackroot Farmer"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Blackroot Flour",
    "internal": "blackroot_flour",
    "desc": "Blackroot Flour is produced in mills out of blackroots. It is used in bakeries to make a tasty bread.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Mill"
+   ],
+   "produced_by": [
+    "Miller"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Bread",
    "internal": "atlanteans_bread",
    "desc": "This tasty bread is made in bakeries out of cornmeal, blackroot flour and water. It is appreciated as basic food by miners, scouts and soldiers in training sites (labyrinth and dungeon).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Bakery"
+   ],
+   "produced_by": [
+    "Baker"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Bread Paddle",
    "internal": "bread_paddle",
    "desc": "The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Buckets",
    "internal": "buckets",
    "desc": "Big buckets for the fish breeder – produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Coal",
    "internal": "coal",
    "desc": "Coal is mined in coal mines or produced out of logs by a charcoal kiln. The Atlantean fires in smelting works, armor smithies and weapon smithies are fed with coal.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Charcoal Kiln",
+    "Coal Mine"
+   ],
+   "produced_by": [
+    "Charcoal Burner",
+    "Miner"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Corn",
    "internal": "corn",
    "desc": "This corn is processed in the mill into fine cornmeal that every Atlantean baker needs for a good bread. Also horse and spider farms need to be provided with corn.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Farm"
+   ],
+   "produced_by": [
+    "Farmer"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Cornmeal",
    "internal": "cornmeal",
    "desc": "Cornmeal is produced in a mill out of corn and is one of three parts of the Atlantean bread produced in bakeries.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Mill"
+   ],
+   "produced_by": [
+    "Miller"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Diamond",
    "internal": "diamond",
    "desc": "These wonderful diamonds are used to build some exclusive buildings. They are mined in a crystal mine.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Crystal Mine"
+   ],
+   "produced_by": [
+    "Miner"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Double Trident",
    "internal": "trident_double",
    "desc": "The double trident is one of the best tridents produced by the Atlantean weapon smithy. It is used in a dungeon – together with food – to train soldiers from attack level 2 to level 3.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Fire Tongs",
    "internal": "fire_tongs",
    "desc": "Fire tongs are the tools for smelting ores. They are used in the smelting works and produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Fish",
    "internal": "fish",
    "desc": "Fish is one of the biggest food resources of the Atlanteans. It has to be smoked in a smokery before being delivered to mines, training sites and scouts.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Fisher’s House"
+   ],
+   "produced_by": [
+    "Fisher"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Fishing Net",
    "internal": "fishing_net",
    "desc": "The fishing net is used by the fisher and produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Gold",
    "internal": "gold",
    "desc": "Gold is the most valuable of all metals, and it is smelted out of gold ore. It is produced by the smelting works and used by the armor smithy, the weapon smithy and the gold spinning mill.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smelting Works"
+   ],
+   "produced_by": [
+    "Smelter"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Gold Ore",
    "internal": "gold_ore",
    "desc": "Gold ore is mined in a gold mine. Smelted in a smelting works, it turns into gold which is used as a precious building material and to produce weapons and armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Gold Mine"
+   ],
+   "produced_by": [
+    "Miner"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Gold Thread",
    "internal": "gold_thread",
    "desc": "This thread, made of gold by the gold spinning mill, is used for weaving the exclusive golden tabard in the weaving mill.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Gold Spinning Mill"
+   ],
+   "produced_by": [
+    "Carrier"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Golden Tabard",
    "internal": "tabard_golden",
    "desc": "Golden tabards are produced in Atlantean weaving mills out of gold thread. They are used in the labyrinth – together with food – to train soldiers from health level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weaving Mill"
+   ],
+   "produced_by": [
+    "Weaver"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Granite",
    "internal": "granite",
    "desc": "Granite is a basic building material. The Atlanteans produce granite blocks in quarries and crystal mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Crystal Mine",
+    "Quarry"
+   ],
+   "produced_by": [
+    "Miner",
+    "Stonecutter"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Hammer",
    "internal": "hammer",
    "desc": "The hammer is an essential tool. Geologists, builders, weaponsmiths, armorsmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Heavy Double Trident",
    "internal": "trident_heavy_double",
    "desc": "This is the most dangerous weapon of the Atlantean military. Only the best of the best soldiers may use it. It is produced in the weapon smithy and used in the dungeon – together with food – to train soldiers from attack level 3 to level 4.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Hook Pole",
    "internal": "hook_pole",
    "desc": "This hook pole is used by the smoker to suspend all the meat and fish from the top of the smokery. It is created by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Hunting Bow",
    "internal": "hunting_bow",
    "desc": "This bow is used by the Atlantean hunter. It is produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Iron",
    "internal": "iron",
    "desc": "Iron is smelted out of iron ores. It is produced by the smelting works and used in the toolsmithy, armor smithy and weapon smithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smelting Works"
+   ],
+   "produced_by": [
+    "Smelter"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Iron Ore",
    "internal": "iron_ore",
    "desc": "Iron ore is mined in iron mines. It is smelted in a smelting works to retrieve the iron.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Iron Mine"
+   ],
+   "produced_by": [
+    "Miner"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Light Trident",
    "internal": "trident_light",
    "desc": "This is the basic weapon of the Atlantean soldiers. Together with a tabard, it makes up the equipment of young soldiers. Light tridents are produced in the weapon smithy as are all other tridents.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Log",
    "internal": "log",
    "desc": "Logs are an important basic building material. They are produced by felling trees. Atlanteans use logs also as the base for planks, which are used in nearly every building. Besides the sawmill, the charcoal kiln, the toolsmithy and the smokery also need logs for their work.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Woodcutter’s House"
+   ],
+   "produced_by": [
+    "Woodcutter"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Long Trident",
    "internal": "trident_long",
    "desc": "The long trident is the first trident in the training of soldiers. It is produced in the weapon smithy and used in the dungeon – together with food – to train soldiers from attack level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Meat",
    "internal": "meat",
    "desc": "Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat has to be smoked in a smokery before being delivered to mines and training sites (dungeon and labyrinth).",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Hunter’s House"
+   ],
+   "produced_by": [
+    "Hunter"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Milking Tongs",
    "internal": "milking_tongs",
    "desc": "Milking tongs are used by the spider breeder to milk the spiders. They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Pick",
    "internal": "pick",
    "desc": "Picks are used by stonecutters and miners. They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Planks",
    "internal": "planks",
    "desc": "Planks are an important building material. They are produced out of logs by the sawmill. The weapon smithy and the shipyard also use planks to produce the different tridents and mighty ships.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Sawmill"
+   ],
+   "produced_by": [
+    "Sawyer"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Quartz",
    "internal": "quartz",
    "desc": "These transparent quartz gems are used to build some exclusive buildings. They are produced in a crystal mine.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Crystal Mine"
+   ],
+   "produced_by": [
+    "Miner"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Saw",
    "internal": "saw",
    "desc": "The saw is needed by the sawyer, the woodcutter and the toolsmith. It is produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Scythe",
    "internal": "scythe",
    "desc": "The scythe is the tool of the farmers. Scythes are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Shovel",
    "internal": "shovel",
    "desc": "Shovels are needed for the proper handling of plants. Therefore the forester and the blackroot farmer use them. They are produced by the toolsmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Toolsmithy"
+   ],
+   "produced_by": [
+    "Toolsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Smoked Fish",
    "internal": "smoked_fish",
    "desc": "As no Atlantean likes raw fish, smoking it in a smokery is the most common way to make it edible.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smokery"
+   ],
+   "produced_by": [
+    "Smoker"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Smoked Meat",
    "internal": "smoked_meat",
    "desc": "Smoked meat is made out of meat in a smokery. It is delivered to the mines and training sites (labyrinth and dungeon) where the miners and soldiers prepare a nutritious lunch for themselves.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smokery"
+   ],
+   "produced_by": [
+    "Smoker"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Spider Silk",
    "internal": "spider_silk",
    "desc": "Spider silk is produced by spiders, which are bred by spider farms. It can be processed into spidercloth or tabards in a weaving mill, or used to make tools in the toolsmithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Spider Farm"
+   ],
+   "produced_by": [
+    "Spider Breeder"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Spidercloth",
    "internal": "spidercloth",
    "desc": "Spidercloth is made out of spider silk in a weaving mill. It is used in the shipyard. Also some higher developed buildings need spidercloth for their construction.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weaving Mill"
+   ],
+   "produced_by": [
+    "Weaver"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Steel Shield",
    "internal": "shield_steel",
    "desc": "This steel shield is produced in the armor smithy and used in the labyrinth – together with food – to train soldiers from defense level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Armor Smithy"
+   ],
+   "produced_by": [
+    "Armorsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Steel Trident",
    "internal": "trident_steel",
    "desc": "This is the medium trident. It is produced in the weapon smithy and used by advanced soldiers in the dungeon – together with food – to train from attack level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weapon Smithy"
+   ],
+   "produced_by": [
+    "Weaponsmith"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Tabard",
    "internal": "tabard",
    "desc": "A tabard and a light trident are the basic equipment for young soldiers. Tabards are produced in the weaving mill.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weaving Mill"
+   ],
+   "produced_by": [
+    "Weaver"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Water",
    "internal": "water",
    "desc": "Water is the essence of life! Water is used in the bakery and the horse and spider farms.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Well"
+   ],
+   "produced_by": [
+    "Carrier"
+   ],
    "tribe": "atlanteans"
   },
   {
    "name": "Barley",
    "internal": "barley",
    "desc": "Barley is a slow-growing grain that is used for baking bread and brewing beer. It is also eaten by reindeer.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Farm"
+   ],
+   "produced_by": [
+    "Farmer"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Basket",
    "internal": "basket",
    "desc": "Baskets are needed by the fruit collector to gather berries. They are woven from reed and wood by the blacksmith.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Beer",
    "internal": "beer",
    "desc": "Beer is produced in breweries and used in drinking halls to produce meals. Soldiers drink beer while receiving basic training.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Brewery",
+    "Mead Brewery"
+   ],
+   "produced_by": [
+    "Brewer",
+    "Brewer",
+    "Master Brewer"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Bread",
    "internal": "bread_frisians",
    "desc": "Bread is made out of barley and water and is used in the taverns to prepare rations. It is also consumed by training soldiers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Bakery",
+    "Honey Bread Bakery"
+   ],
+   "produced_by": [
+    "Baker",
+    "Baker",
+    "Master Baker"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Bread Paddle",
    "internal": "bread_paddle",
    "desc": "The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the blacksmithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Brick",
    "internal": "brick",
    "desc": "Bricks are the best and most important building material. They are made out of a mix of clay and granite dried in a coal fire.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Brick Kiln"
+   ],
+   "produced_by": [
+    "Brickmaker"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Broadsword",
    "internal": "sword_broad",
    "desc": "The broadsword is the weapon used by level 2 soldiers. Level 5 soldiers are equipped with a broadsword and a double-edged sword.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Large Armor Smithy"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Clay",
    "internal": "clay",
    "desc": "Clay is made out of water and mud to be turned into bricks, used in ship construction and to improve the charcoal kiln.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Clay Pit"
+   ],
+   "produced_by": [
+    "Clay Digger"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Cloth",
    "internal": "cloth",
    "desc": "Cloth is needed for ships. It is produced out of reindeer fur and reed.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Weaving Mill"
+   ],
+   "produced_by": [
+    "Seamstress"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Coal",
    "internal": "coal",
    "desc": "Coal is mined in coal mines or produced out of logs by a charcoal burner in a charcoal kiln or charcoal burner’s house. The fires of the brick kilns, furnaces, armor smithies and recycling centers are fed with coal.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Charcoal Burner’s House",
+    "Charcoal Kiln",
+    "Coal Mine",
+    "Deep Coal Mine"
+   ],
+   "produced_by": [
+    "Charcoal Burner",
+    "Charcoal Burner",
+    "Miner",
+    "Miner",
+    "Master Miner"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Double-edged Sword",
    "internal": "sword_double",
    "desc": "The double-edged sword is the weapon used by level 3 soldiers. Level 6 soldiers are equipped with two of these ferocious swords.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Large Armor Smithy"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Felling Ax",
    "internal": "felling_ax",
    "desc": "The felling ax is the tool to chop down trees. Felling axes are used by woodcutters and produced by the blacksmithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Fire Tongs",
    "internal": "fire_tongs",
    "desc": "Fire tongs are the tools for smelting ores. They are used in the furnace and the brick kiln and produced by the blacksmithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Fish",
    "internal": "fish",
    "desc": "Fish is a very important food resource for the Frisians. It is fished from the shore or reared in aqua farms.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Aqua Farm",
+    "Fisher’s House"
+   ],
+   "produced_by": [
+    "Fisher",
+    "Fisher"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Fishing Net",
    "internal": "fishing_net",
    "desc": "Fishing nets are the tool used by fishers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Fruit",
    "internal": "fruit",
    "desc": "Fruit are berries gathered from berry bushes by a fruit collector. They are used for rations and for feeding the fish at the aqua farms.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Fruit Collector’s House"
+   ],
+   "produced_by": [
+    "Fruit Collector"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Fur",
    "internal": "fur",
    "desc": "Fur is won from reindeer in a reindeer farm. It is woven into cloth or turned into fur garments for soldiers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Hunter’s House",
+    "Recycling Center",
+    "Reindeer Farm"
+   ],
+   "produced_by": [
+    "Hunter",
+    "Smelter",
+    "Reindeer Breeder"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Fur Garment",
    "internal": "fur_garment",
    "desc": "Fur can be sewn into garments. They are used as basic armor. All new soldiers are clothed in a fur garment.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Sewing Room"
+   ],
+   "produced_by": [
+    "Seamstress"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Gold",
    "internal": "gold",
    "desc": "Gold is the most valuable of all metals, and it is smelted out of gold ore. Only very important things are embellished with gold. It is produced by the furnace and is used to produce better swords and the best helmets. The best armor is also decorated with gold.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Furnace",
+    "Recycling Center"
+   ],
+   "produced_by": [
+    "Smelter",
+    "Smelter"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Gold Ore",
    "internal": "gold_ore",
    "desc": "Gold ore is mined in a gold mine. Smelted in a furnace, it turns into gold which is used as a precious building material and to produce weapons and armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Gold Mine",
+    "Deep Gold Mine"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Master Miner"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Golden Fur Garment",
    "internal": "fur_garment_golden",
    "desc": "Ordinary fur garments can be decorated with iron and gold. Such clothes are the best armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Tailor’s Shop"
+   ],
+   "produced_by": [
+    "Seamstress",
+    "Master Seamstress"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Golden Helmet",
    "internal": "helmet_golden",
    "desc": "A golden helmet protects soldiers. It is produced in the large armor smithy and used to train soldiers from health level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Large Armor Smithy"
+   ],
+   "produced_by": [
+    "Blacksmith",
+    "Master Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Granite",
    "internal": "granite",
    "desc": "Granite is a basic building material. The Frisians produce granite blocks in quarries and rock mines. They can be refined in a brick kiln.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Quarry",
+    "Rock Mine",
+    "Deep Rock Mine"
+   ],
+   "produced_by": [
+    "Stonemason",
+    "Miner",
+    "Miner",
+    "Master Miner"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Hammer",
    "internal": "hammer",
    "desc": "The hammer is an essential tool. Geologists, builders, blacksmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the blacksmithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Helmet",
    "internal": "helmet",
    "desc": "A helmet is a basic tool to protect soldiers. It is produced in the small armor smithy and used to train soldiers from health level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Small Armor Smithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Honey",
    "internal": "honey",
    "desc": "Honey is produced by bees belonging to a beekeeper. It is used to bake honey bread and brew mead.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Beekeeper’s House"
+   ],
+   "produced_by": [
+    "Beekeeper"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Honey Bread",
    "internal": "honey_bread",
    "desc": "This bread is sweetened with honey. It is consumed by the most experienced miners and in advanced soldier training.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Honey Bread Bakery"
+   ],
+   "produced_by": [
+    "Baker",
+    "Master Baker"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Hunting Spear",
    "internal": "hunting_spear",
    "desc": "This spear is light enough to be thrown, but heavy enough to kill any animal in one blow. It is only used by hunters. Hunting spears are produced by the blacksmithy",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Iron",
    "internal": "iron",
    "desc": "Iron is smelted out of iron ores. It is produced by the furnace. Tools and weapons are made of iron. It is also used as jewellery for fur garment armor to give it a silver shine.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Furnace",
+    "Recycling Center"
+   ],
+   "produced_by": [
+    "Smelter",
+    "Smelter"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Iron Ore",
    "internal": "iron_ore",
    "desc": "Iron ore is mined in iron mines. It is smelted in a furnace to retrieve the iron.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Iron Mine",
+    "Deep Iron Mine"
+   ],
+   "produced_by": [
+    "Miner",
+    "Miner",
+    "Master Miner"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Kitchen Tools",
    "internal": "kitchen_tools",
    "desc": "Kitchen tools are needed for preparing rations and meals. The smoker also needs them.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Log",
    "internal": "log",
    "desc": "Logs are an important basic building material. They are produced by felling trees. Woodcutters fell the trees; foresters take care of the supply of trees. Logs are also used in the blacksmithy to build basic tools, and in the charcoal kiln for the production of coal. Smokeries use logs as fuel for smoking meat and fish.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Woodcutter’s House"
+   ],
+   "produced_by": [
+    "Woodcutter"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Long Sword",
    "internal": "sword_long",
    "desc": "The long sword is the weapon used by level 1 soldiers. Level 4 soldiers are equipped with a long and a double-edged sword.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Small Armor Smithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Mead",
    "internal": "mead",
    "desc": "Mead is produced by mead breweries. Soldiers drink mead during advanced training.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Mead Brewery"
+   ],
+   "produced_by": [
+    "Brewer",
+    "Master Brewer"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Meal",
    "internal": "meal",
    "desc": "A meal is made out of honey bread and beer and either smoked fish or meat. It is consumed by miners in deep mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Drinking Hall"
+   ],
+   "produced_by": [
+    "Landlady"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Meat",
    "internal": "meat",
    "desc": "Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat has to be smoked in a smokery before being delivered to taverns, drinking halls and training sites.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Hunter’s House",
+    "Reindeer Farm"
+   ],
+   "produced_by": [
+    "Hunter",
+    "Reindeer Breeder"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Mixed Scrap Metal",
    "internal": "scrap_metal_mixed",
    "desc": "Discarded weapons and armor can be recycled in a recycling center to produce new tools, weapon and armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Training Arena",
+    "Training Camp"
+   ],
+   "produced_by": [
+    "Trainer",
+    "Trainer"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Needles",
    "internal": "needles",
    "desc": "Needles are used by seamstresses to sew cloth and fur garments.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Old Fur Garment",
    "internal": "fur_garment_old",
    "desc": "Old garments can be turned into fur in a recycling center.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Training Arena",
+    "Training Camp"
+   ],
+   "produced_by": [
+    "Trainer",
+    "Trainer"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Pick",
    "internal": "pick",
    "desc": "Picks are used by stonemasons and miners.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Ration",
    "internal": "ration",
    "desc": "A small bite to keep miners strong and working. The scout also consumes rations on his scouting trips. Rations are produced in taverns and drinking halls out of something to eat: Fruit, bread or smoked meat or fish.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Drinking Hall",
+    "Tavern"
+   ],
+   "produced_by": [
+    "Landlady",
+    "Landlady"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Reed",
    "internal": "reed",
    "desc": "Reed is grown in a reed farm. Nothing is better suited to make roofs waterproof. It is also used to make baskets and fishing nets as well as cloth.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Reed Farm"
+   ],
+   "produced_by": [
+    "Reed Farmer"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Scrap Iron",
    "internal": "scrap_iron",
    "desc": "Discarded weapons and armor can be recycled in a recycling center to produce new tools, weapon and armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Training Arena",
+    "Training Camp"
+   ],
+   "produced_by": [
+    "Trainer",
+    "Trainer"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Scythe",
    "internal": "scythe",
    "desc": "The scythe is the tool of the farmers. Scythes are produced by the blacksmithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Short Sword",
    "internal": "sword_short",
    "desc": "This is the basic weapon of the Frisian soldiers. Together with a fur garment, it makes up the equipment of young soldiers. Short swords are produced by the small armor smithy.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Small Armor Smithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Shovel",
    "internal": "shovel",
    "desc": "Shovels are needed for the proper handling of plants. They are used by berry and reed farmers as well as foresters. Clay diggers also need them to dig mud out of hard soil.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Blacksmithy"
+   ],
+   "produced_by": [
+    "Blacksmith"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Smoked Fish",
    "internal": "smoked_fish",
    "desc": "Fish is smoked in a smokery. Smoked fish is then consumed by soldiers in training or turned into rations and meals for miners and scouts.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smokery"
+   ],
+   "produced_by": [
+    "Smoker"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Smoked Meat",
    "internal": "smoked_meat",
    "desc": "Meat is smoked in a smokery. Smoked meat is then consumed by soldiers in training or turned into rations and meals for miners and scouts.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Smokery"
+   ],
+   "produced_by": [
+    "Smoker"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Studded Fur Garment",
    "internal": "fur_garment_studded",
    "desc": "Ordinary fur garments can be decorated with iron to give them a silvery shine. These clothes make good armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Tailor’s Shop"
+   ],
+   "produced_by": [
+    "Seamstress",
+    "Master Seamstress"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Water",
    "internal": "water",
    "desc": "Water is the essence of life! Water is used to bake bread and brew beer. Reindeer farms and aqua farms also consume it.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Well"
+   ],
+   "produced_by": [
+    "Carrier"
+   ],
    "tribe": "frisians"
   },
   {
    "name": "Balsa",
    "internal": "balsa",
    "desc": "Balsa wood is an important building material. It is also used to make light armor. Balsa trees are cut by an experienced woodcutter.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Rare Tree Cutter’s Hut"
+   ],
+   "produced_by": [
+    "Master Woodcutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Bread",
    "internal": "amazons_bread",
    "desc": "This tasty bread is made in cassava root cookeries out of cassava root and water. It is the basic ingredient of a ration that is made by a food preserver. Soldiers like it too.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Cassava Root Cooker"
+   ],
+   "produced_by": [
+    "Cook"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Cassava Root",
    "internal": "cassavaroot",
    "desc": "Cassava roots are a special kind of root produced at cassava plantations. The Amazons like their strong taste for making bread and they also feed their tapirs with them.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Cassava Plantation"
+   ],
+   "produced_by": [
+    "Cassava Farmer"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Chisel",
    "internal": "chisel",
    "desc": "The chisel is an essential tool. Stone carvers need a chisel. Make sure you’ve always got some in reserve! They are produced by the stone carvers themselves.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Chocolate",
    "internal": "chocolate",
    "desc": "Chocolate is produced by chocolate breweries and used to train soldiers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Chocolate Brewery"
+   ],
+   "produced_by": [
+    "Cook"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Coal",
    "internal": "coal",
    "desc": "Charcoal is produced out of logs by a charcoal burner. The Amazons use charcoal for drying their food and for smelting gold.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Charcoal Kiln"
+   ],
+   "produced_by": [
+    "Charcoal Burner"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Cocoa Beans",
    "internal": "cocoa_beans",
    "desc": "Cocoa beans are gathered from cocoa trees by a cocoa farmer. They are used for producing chocolate.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Cocoa Farm"
+   ],
+   "produced_by": [
+    "Cocoa Farmer"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Felling Ax",
    "internal": "felling_ax",
    "desc": "The felling ax is the tool to chop down trees. It is used by a woodcutter and produced by the stone carver.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Firestones",
    "internal": "firestones",
    "desc": "Firestones are used to light the fires of charcoal kilns and furnaces.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Fish",
    "internal": "fish",
    "desc": "Fish is one of the two major food resources of the Amazons. It is used by the food preserver to prepare rations for the workers digging for gold dust and granite. It is also consumed at the training sites (training glade and warriors’ gathering) and for recruiting new soldiers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Hunter-Gatherer’s Hut"
+   ],
+   "produced_by": [
+    "Hunter-Gatherer"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Gold",
    "internal": "gold",
    "desc": "Gold is the most valuable of all metals. It is smelted out of gold dust by the furnace and used by the dressmaker and for special buildings.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Furnace"
+   ],
+   "produced_by": [
+    "Gold Smelter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Gold Dust",
    "internal": "gold_dust",
    "desc": "Gold dust is washed in a gold digger dwelling. Smelted in a furnace, it turns into gold which is used as a precious building material and to produce armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Gold Digger Dwelling"
+   ],
+   "produced_by": [
+    "Gold Digger"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Granite",
    "internal": "granite",
    "desc": "Granite is a basic building material. The Amazons use granite for making some tools as well. It is produced by the stonecutters and in stone mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stonecutter’s Hut",
+    "Stone Mine"
+   ],
+   "produced_by": [
+    "Stonecutter",
+    "Stonecutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Hammer",
    "internal": "hammer",
    "desc": "The hammer is an essential tool. Geologists, builders, shipwrights and stone carvers all need a hammer. Make sure you’ve always got some in reserve! They are produced by the stone carver.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Hardened Spear",
    "internal": "spear_hardened",
    "desc": "This is a hardened spear with a stone tip. It is produced in a stone workshop and used in a warriors’ gathering – together with food – to train soldiers from attack level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Hero Boots",
    "internal": "boots_hero",
    "desc": "Hero boots! The only suitable footwear for a real hero. They are produced by the dressmaker and used to train soldiers’ evade from level 2 to level 3.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Ironwood",
    "internal": "ironwood",
    "desc": "This very hard wood is as hard as iron and it is used for several buildings, tools and weapons. It is cut by a very experienced woodcutter.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Rare Tree Cutter’s Hut"
+   ],
+   "produced_by": [
+    "Master Woodcutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Kitchen Tools",
    "internal": "kitchen_tools",
    "desc": "Kitchen tools are needed for preparing rations, baking cassava bread and brewing chocolate. Be sure to have a stone carver to produce this basic tool.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Liana",
    "internal": "liana",
    "desc": "Lianas grow on trees. Very durable ropes are made out of them.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Liana Cutter’s Hut"
+   ],
+   "produced_by": [
+    "Liana Cutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Light Wooden Armor",
    "internal": "armor_wooden",
    "desc": "This light wooden armor is a basic piece of armor for the Amazons’ soldiers. It is produced by a dressmaker and used in a training glade – together with food – to train soldiers from health level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Log",
    "internal": "log",
    "desc": "Logs are an important basic building material. They are produced by felling trees. Amazon woodcutters fell trees and jungle preservers will plant them. The resulting logs are used by the stone carver. The charcoal kiln also needs logs to produce charcoal.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Woodcutter’s Hut"
+   ],
+   "produced_by": [
+    "Woodcutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Machete",
    "internal": "machete",
    "desc": "The machete is the tool of the liana cutters.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Meat",
    "internal": "meat",
    "desc": "Meat contains a lot of energy, and it is obtained from wild game taken by hunter-gatherers. Meat is used by the food preserver to prepare rations for the workers digging for gold dust and granite. It is also consumed at the training sites (training glade and warriors’ gathering) and for recruiting new soldiers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Hunter-Gatherer’s Hut"
+   ],
+   "produced_by": [
+    "Hunter-Gatherer"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Needles",
    "internal": "needles",
    "desc": "Needles are used by dressmakers to make dresses, boots and armor for the soldiers.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Padded Protector",
    "internal": "protector_padded",
    "desc": "Padded protectors are strong and durable armor. They are produced by the dressmaker and used to train soldiers’ defence from level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Padded Vest",
    "internal": "vest_padded",
    "desc": "Padded vests are light but durable armor. They are produced by the dressmaker and used to train soldiers’ defence from level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Pick",
    "internal": "pick",
    "desc": "Picks are used by stonecutters to cut granite from rocks or mine granite and quartz in stone mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Quartz",
    "internal": "quartz",
    "desc": "Amazons use quartz for sharp tools and weapons. It is also a building material for some advanced buildings. It is produced in stone mines.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Mine"
+   ],
+   "produced_by": [
+    "Stonecutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Ration",
    "internal": "ration",
    "desc": "A small bite to keep the workers digging for gold dust and granite strong and working. The scout also consumes rations on her scouting trips. Rations are produced by the food preserver out of fish or meat and bread. They are dried using a charcoal fire.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Food Preserver"
+   ],
+   "produced_by": [
+    "Cook"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Rope",
    "internal": "rope",
    "desc": "This rope is made out of lianas. It is used for armor dresses and to construct buildings and ships.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Rope Weaver Booth"
+   ],
+   "produced_by": [
+    "Liana Cutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Rubber",
    "internal": "rubber",
    "desc": "Rubber is important for making warriors’ armor and shoes. Rubber trees are collected by experienced woodcutters.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Rare Tree Cutter’s Hut"
+   ],
+   "produced_by": [
+    "Master Woodcutter"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Shovel",
    "internal": "shovel",
    "desc": "Shovels are needed for the proper handling of plants. Therefore the jungle preservers, the cassava farmers and the cocoa farmers use them. They are produced by the stone carver.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Stone Bowl",
    "internal": "stone_bowl",
    "desc": "Stone bowls are used to wash gold and to smelt gold dust.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Stone-tipped Spear",
    "internal": "spear_stone_tipped",
    "desc": "This spear has a stone spike. It is produced in a stone workshop and used in a warriors’ gathering – together with food – to train soldiers from attack level 0 to attack level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Sturdy Boots",
    "internal": "boots_sturdy",
    "desc": "Sturdy boots are excellent footwear for soldiers to be quicker on their feet. They are produced by the dressmaker and used to train soldiers’ evade from level 0 to level 1.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Swift Boots",
    "internal": "boots_swift",
    "desc": "Swift boots are light and durable footwear for soldiers to be quicker on their feet. They are produced by the dressmaker and used to train soldiers’ evade from level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Tunic",
    "internal": "tunic",
    "desc": "Rubber can be bound into a tunic, which is used as basic armor. All new soldiers are clothed in a tunic.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Warrior’s Coat",
    "internal": "warriors_coat",
    "desc": "Ordinary tunics can be decorated and reinforced with gold and wood chunks. Such tunics are the best armor.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Water",
    "internal": "water",
    "desc": "Water is the essence of life! Water is used by the cassava root cooker, the chocolate brewery, the gold digger and the tapir farm.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Water Gatherer’s Hut"
+   ],
+   "produced_by": [
+    "Carrier"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Wooden Helmet",
    "internal": "helmet_wooden",
    "desc": "A wooden helmet is a basic piece of equipment for protecting soldiers. It is produced by the dressmaker and used to train soldiers from health level 1 to level 2.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Dressmakery"
+   ],
+   "produced_by": [
+    "Dressmaker"
+   ],
    "tribe": "amazons"
   },
   {
    "name": "Wooden Spear",
    "internal": "spear_wooden",
    "desc": "This spear is the basic weapon in the Amazon military system. It is produced by the stone carver. In combination with a tunic, it is the equipment to fit out young soldiers. It is used by the Amazon hunter-gatherers as well.",
-   "produced_at": [],
-   "produced_by": [],
+   "produced_at": [
+    "Stone Workshop"
+   ],
+   "produced_by": [
+    "Stone Carver"
+   ],
    "tribe": "amazons"
   }
  ],

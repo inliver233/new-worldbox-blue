@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T09:28:05.189Z",
+  "updated_at": "2026-12-17T09:34:03.960Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -155,6 +155,18 @@
       "id": "blueprint",
       "probe": "baseline_review",
       "agent": "a99c8d1cf3c6f13b8",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "art_baseline_research",
+      "agent": "aa8d5df6991a42974",
+      "status": "dispatched"
+    },
+    {
+      "id": "synthesis",
+      "probe": "terminology_conflict_prescan",
+      "agent": "a06eb28bff1dd1b7f",
       "status": "dispatched"
     }
   ]

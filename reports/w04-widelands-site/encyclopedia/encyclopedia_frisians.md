@@ -66,56 +66,56 @@
 
 | 货物 | 内部名 | 生产建筑 | 生产工人 | 说明 |
 |---|---|---|---|---|
-| Barley | `barley` |  |  | Barley is a slow-growing grain that is used for baking bread and brewing beer. It is also eaten by reindeer. |
-| Basket | `basket` |  |  | Baskets are needed by the fruit collector to gather berries. They are woven from reed and wood by the blacksmith. |
-| Beer | `beer` |  |  | Beer is produced in breweries and used in drinking halls to produce meals. Soldiers drink beer while receiving basic training. |
-| Bread | `bread_frisians` |  |  | Bread is made out of barley and water and is used in the taverns to prepare rations. It is also consumed by training soldiers. |
-| Bread Paddle | `bread_paddle` |  |  | The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the blacksmithy. |
-| Brick | `brick` |  |  | Bricks are the best and most important building material. They are made out of a mix of clay and granite dried in a coal fire. |
-| Broadsword | `sword_broad` |  |  | The broadsword is the weapon used by level 2 soldiers. Level 5 soldiers are equipped with a broadsword and a double-edged sword. |
-| Clay | `clay` |  |  | Clay is made out of water and mud to be turned into bricks, used in ship construction and to improve the charcoal kiln. |
-| Cloth | `cloth` |  |  | Cloth is needed for ships. It is produced out of reindeer fur and reed. |
-| Coal | `coal` |  |  | Coal is mined in coal mines or produced out of logs by a charcoal burner in a charcoal kiln or charcoal burner’s house. The fires of the brick kilns, furnaces, armor smithies and recycling centers are fed with coal. |
-| Double-edged Sword | `sword_double` |  |  | The double-edged sword is the weapon used by level 3 soldiers. Level 6 soldiers are equipped with two of these ferocious swords. |
-| Felling Ax | `felling_ax` |  |  | The felling ax is the tool to chop down trees. Felling axes are used by woodcutters and produced by the blacksmithy. |
-| Fire Tongs | `fire_tongs` |  |  | Fire tongs are the tools for smelting ores. They are used in the furnace and the brick kiln and produced by the blacksmithy. |
-| Fish | `fish` |  |  | Fish is a very important food resource for the Frisians. It is fished from the shore or reared in aqua farms. |
-| Fishing Net | `fishing_net` |  |  | Fishing nets are the tool used by fishers. |
-| Fruit | `fruit` |  |  | Fruit are berries gathered from berry bushes by a fruit collector. They are used for rations and for feeding the fish at the aqua farms. |
-| Fur | `fur` |  |  | Fur is won from reindeer in a reindeer farm. It is woven into cloth or turned into fur garments for soldiers. |
-| Fur Garment | `fur_garment` |  |  | Fur can be sewn into garments. They are used as basic armor. All new soldiers are clothed in a fur garment. |
-| Gold | `gold` |  |  | Gold is the most valuable of all metals, and it is smelted out of gold ore. Only very important things are embellished with gold. It is produced by the furnace and is used to produce better swords and the best helmets. The best armor is also decorated with gold. |
-| Gold Ore | `gold_ore` |  |  | Gold ore is mined in a gold mine. Smelted in a furnace, it turns into gold which is used as a precious building material and to produce weapons and armor. |
-| Golden Fur Garment | `fur_garment_golden` |  |  | Ordinary fur garments can be decorated with iron and gold. Such clothes are the best armor. |
-| Golden Helmet | `helmet_golden` |  |  | A golden helmet protects soldiers. It is produced in the large armor smithy and used to train soldiers from health level 1 to level 2. |
-| Granite | `granite` |  |  | Granite is a basic building material. The Frisians produce granite blocks in quarries and rock mines. They can be refined in a brick kiln. |
-| Hammer | `hammer` |  |  | The hammer is an essential tool. Geologists, builders, blacksmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the blacksmithy. |
-| Helmet | `helmet` |  |  | A helmet is a basic tool to protect soldiers. It is produced in the small armor smithy and used to train soldiers from health level 0 to level 1. |
-| Honey | `honey` |  |  | Honey is produced by bees belonging to a beekeeper. It is used to bake honey bread and brew mead. |
-| Honey Bread | `honey_bread` |  |  | This bread is sweetened with honey. It is consumed by the most experienced miners and in advanced soldier training. |
-| Hunting Spear | `hunting_spear` |  |  | This spear is light enough to be thrown, but heavy enough to kill any animal in one blow. It is only used by hunters. Hunting spears are produced by the blacksmithy |
-| Iron | `iron` |  |  | Iron is smelted out of iron ores. It is produced by the furnace. Tools and weapons are made of iron. It is also used as jewellery for fur garment armor to give it a silver shine. |
-| Iron Ore | `iron_ore` |  |  | Iron ore is mined in iron mines. It is smelted in a furnace to retrieve the iron. |
-| Kitchen Tools | `kitchen_tools` |  |  | Kitchen tools are needed for preparing rations and meals. The smoker also needs them. |
-| Log | `log` |  |  | Logs are an important basic building material. They are produced by felling trees. Woodcutters fell the trees; foresters take care of the supply of trees. Logs are also used in the blacksmithy to build basic tools, and in the charcoal kiln for the production of coal. Smokeries use logs as fuel for smoking meat and fish. |
-| Long Sword | `sword_long` |  |  | The long sword is the weapon used by level 1 soldiers. Level 4 soldiers are equipped with a long and a double-edged sword. |
-| Mead | `mead` |  |  | Mead is produced by mead breweries. Soldiers drink mead during advanced training. |
-| Meal | `meal` |  |  | A meal is made out of honey bread and beer and either smoked fish or meat. It is consumed by miners in deep mines. |
-| Meat | `meat` |  |  | Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat has to be smoked in a smokery before being delivered to taverns, drinking halls and training sites. |
-| Mixed Scrap Metal | `scrap_metal_mixed` |  |  | Discarded weapons and armor can be recycled in a recycling center to produce new tools, weapon and armor. |
-| Needles | `needles` |  |  | Needles are used by seamstresses to sew cloth and fur garments. |
-| Old Fur Garment | `fur_garment_old` |  |  | Old garments can be turned into fur in a recycling center. |
-| Pick | `pick` |  |  | Picks are used by stonemasons and miners. |
-| Ration | `ration` |  |  | A small bite to keep miners strong and working. The scout also consumes rations on his scouting trips. Rations are produced in taverns and drinking halls out of something to eat: Fruit, bread or smoked meat or fish. |
-| Reed | `reed` |  |  | Reed is grown in a reed farm. Nothing is better suited to make roofs waterproof. It is also used to make baskets and fishing nets as well as cloth. |
-| Scrap Iron | `scrap_iron` |  |  | Discarded weapons and armor can be recycled in a recycling center to produce new tools, weapon and armor. |
-| Scythe | `scythe` |  |  | The scythe is the tool of the farmers. Scythes are produced by the blacksmithy. |
-| Short Sword | `sword_short` |  |  | This is the basic weapon of the Frisian soldiers. Together with a fur garment, it makes up the equipment of young soldiers. Short swords are produced by the small armor smithy. |
-| Shovel | `shovel` |  |  | Shovels are needed for the proper handling of plants. They are used by berry and reed farmers as well as foresters. Clay diggers also need them to dig mud out of hard soil. |
-| Smoked Fish | `smoked_fish` |  |  | Fish is smoked in a smokery. Smoked fish is then consumed by soldiers in training or turned into rations and meals for miners and scouts. |
-| Smoked Meat | `smoked_meat` |  |  | Meat is smoked in a smokery. Smoked meat is then consumed by soldiers in training or turned into rations and meals for miners and scouts. |
-| Studded Fur Garment | `fur_garment_studded` |  |  | Ordinary fur garments can be decorated with iron to give them a silvery shine. These clothes make good armor. |
-| Water | `water` |  |  | Water is the essence of life! Water is used to bake bread and brew beer. Reindeer farms and aqua farms also consume it. |
+| Barley | `barley` | Farm | Farmer | Barley is a slow-growing grain that is used for baking bread and brewing beer. It is also eaten by reindeer. |
+| Basket | `basket` | Blacksmithy | Blacksmith | Baskets are needed by the fruit collector to gather berries. They are woven from reed and wood by the blacksmith. |
+| Beer | `beer` | Brewery, Mead Brewery | Brewer, Brewer, Master Brewer | Beer is produced in breweries and used in drinking halls to produce meals. Soldiers drink beer while receiving basic training. |
+| Bread | `bread_frisians` | Bakery, Honey Bread Bakery | Baker, Baker, Master Baker | Bread is made out of barley and water and is used in the taverns to prepare rations. It is also consumed by training soldiers. |
+| Bread Paddle | `bread_paddle` | Blacksmithy | Blacksmith | The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the blacksmithy. |
+| Brick | `brick` | Brick Kiln | Brickmaker | Bricks are the best and most important building material. They are made out of a mix of clay and granite dried in a coal fire. |
+| Broadsword | `sword_broad` | Large Armor Smithy | Blacksmith, Master Blacksmith | The broadsword is the weapon used by level 2 soldiers. Level 5 soldiers are equipped with a broadsword and a double-edged sword. |
+| Clay | `clay` | Clay Pit | Clay Digger | Clay is made out of water and mud to be turned into bricks, used in ship construction and to improve the charcoal kiln. |
+| Cloth | `cloth` | Weaving Mill | Seamstress | Cloth is needed for ships. It is produced out of reindeer fur and reed. |
+| Coal | `coal` | Charcoal Burner’s House, Charcoal Kiln, Coal Mine, Deep Coal Mine | Charcoal Burner, Charcoal Burner, Miner, Miner, Master Miner | Coal is mined in coal mines or produced out of logs by a charcoal burner in a charcoal kiln or charcoal burner’s house. The fires of the brick kilns, furnaces, armor smithies and recycling centers are fed with coal. |
+| Double-edged Sword | `sword_double` | Large Armor Smithy | Blacksmith, Master Blacksmith | The double-edged sword is the weapon used by level 3 soldiers. Level 6 soldiers are equipped with two of these ferocious swords. |
+| Felling Ax | `felling_ax` | Blacksmithy | Blacksmith | The felling ax is the tool to chop down trees. Felling axes are used by woodcutters and produced by the blacksmithy. |
+| Fire Tongs | `fire_tongs` | Blacksmithy | Blacksmith | Fire tongs are the tools for smelting ores. They are used in the furnace and the brick kiln and produced by the blacksmithy. |
+| Fish | `fish` | Aqua Farm, Fisher’s House | Fisher, Fisher | Fish is a very important food resource for the Frisians. It is fished from the shore or reared in aqua farms. |
+| Fishing Net | `fishing_net` | Blacksmithy | Blacksmith | Fishing nets are the tool used by fishers. |
+| Fruit | `fruit` | Fruit Collector’s House | Fruit Collector | Fruit are berries gathered from berry bushes by a fruit collector. They are used for rations and for feeding the fish at the aqua farms. |
+| Fur | `fur` | Hunter’s House, Recycling Center, Reindeer Farm | Hunter, Smelter, Reindeer Breeder | Fur is won from reindeer in a reindeer farm. It is woven into cloth or turned into fur garments for soldiers. |
+| Fur Garment | `fur_garment` | Sewing Room | Seamstress | Fur can be sewn into garments. They are used as basic armor. All new soldiers are clothed in a fur garment. |
+| Gold | `gold` | Furnace, Recycling Center | Smelter, Smelter | Gold is the most valuable of all metals, and it is smelted out of gold ore. Only very important things are embellished with gold. It is produced by the furnace and is used to produce better swords and the best helmets. The best armor is also decorated with gold. |
+| Gold Ore | `gold_ore` | Gold Mine, Deep Gold Mine | Miner, Miner, Master Miner | Gold ore is mined in a gold mine. Smelted in a furnace, it turns into gold which is used as a precious building material and to produce weapons and armor. |
+| Golden Fur Garment | `fur_garment_golden` | Tailor’s Shop | Seamstress, Master Seamstress | Ordinary fur garments can be decorated with iron and gold. Such clothes are the best armor. |
+| Golden Helmet | `helmet_golden` | Large Armor Smithy | Blacksmith, Master Blacksmith | A golden helmet protects soldiers. It is produced in the large armor smithy and used to train soldiers from health level 1 to level 2. |
+| Granite | `granite` | Quarry, Rock Mine, Deep Rock Mine | Stonemason, Miner, Miner, Master Miner | Granite is a basic building material. The Frisians produce granite blocks in quarries and rock mines. They can be refined in a brick kiln. |
+| Hammer | `hammer` | Blacksmithy | Blacksmith | The hammer is an essential tool. Geologists, builders, blacksmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the blacksmithy. |
+| Helmet | `helmet` | Small Armor Smithy | Blacksmith | A helmet is a basic tool to protect soldiers. It is produced in the small armor smithy and used to train soldiers from health level 0 to level 1. |
+| Honey | `honey` | Beekeeper’s House | Beekeeper | Honey is produced by bees belonging to a beekeeper. It is used to bake honey bread and brew mead. |
+| Honey Bread | `honey_bread` | Honey Bread Bakery | Baker, Master Baker | This bread is sweetened with honey. It is consumed by the most experienced miners and in advanced soldier training. |
+| Hunting Spear | `hunting_spear` | Blacksmithy | Blacksmith | This spear is light enough to be thrown, but heavy enough to kill any animal in one blow. It is only used by hunters. Hunting spears are produced by the blacksmithy |
+| Iron | `iron` | Furnace, Recycling Center | Smelter, Smelter | Iron is smelted out of iron ores. It is produced by the furnace. Tools and weapons are made of iron. It is also used as jewellery for fur garment armor to give it a silver shine. |
+| Iron Ore | `iron_ore` | Iron Mine, Deep Iron Mine | Miner, Miner, Master Miner | Iron ore is mined in iron mines. It is smelted in a furnace to retrieve the iron. |
+| Kitchen Tools | `kitchen_tools` | Blacksmithy | Blacksmith | Kitchen tools are needed for preparing rations and meals. The smoker also needs them. |
+| Log | `log` | Woodcutter’s House | Woodcutter | Logs are an important basic building material. They are produced by felling trees. Woodcutters fell the trees; foresters take care of the supply of trees. Logs are also used in the blacksmithy to build basic tools, and in the charcoal kiln for the production of coal. Smokeries use logs as fuel for smoking meat and fish. |
+| Long Sword | `sword_long` | Small Armor Smithy | Blacksmith | The long sword is the weapon used by level 1 soldiers. Level 4 soldiers are equipped with a long and a double-edged sword. |
+| Mead | `mead` | Mead Brewery | Brewer, Master Brewer | Mead is produced by mead breweries. Soldiers drink mead during advanced training. |
+| Meal | `meal` | Drinking Hall | Landlady | A meal is made out of honey bread and beer and either smoked fish or meat. It is consumed by miners in deep mines. |
+| Meat | `meat` | Hunter’s House, Reindeer Farm | Hunter, Reindeer Breeder | Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat has to be smoked in a smokery before being delivered to taverns, drinking halls and training sites. |
+| Mixed Scrap Metal | `scrap_metal_mixed` | Training Arena, Training Camp | Trainer, Trainer | Discarded weapons and armor can be recycled in a recycling center to produce new tools, weapon and armor. |
+| Needles | `needles` | Blacksmithy | Blacksmith | Needles are used by seamstresses to sew cloth and fur garments. |
+| Old Fur Garment | `fur_garment_old` | Training Arena, Training Camp | Trainer, Trainer | Old garments can be turned into fur in a recycling center. |
+| Pick | `pick` | Blacksmithy | Blacksmith | Picks are used by stonemasons and miners. |
+| Ration | `ration` | Drinking Hall, Tavern | Landlady, Landlady | A small bite to keep miners strong and working. The scout also consumes rations on his scouting trips. Rations are produced in taverns and drinking halls out of something to eat: Fruit, bread or smoked meat or fish. |
+| Reed | `reed` | Reed Farm | Reed Farmer | Reed is grown in a reed farm. Nothing is better suited to make roofs waterproof. It is also used to make baskets and fishing nets as well as cloth. |
+| Scrap Iron | `scrap_iron` | Training Arena, Training Camp | Trainer, Trainer | Discarded weapons and armor can be recycled in a recycling center to produce new tools, weapon and armor. |
+| Scythe | `scythe` | Blacksmithy | Blacksmith | The scythe is the tool of the farmers. Scythes are produced by the blacksmithy. |
+| Short Sword | `sword_short` | Small Armor Smithy | Blacksmith | This is the basic weapon of the Frisian soldiers. Together with a fur garment, it makes up the equipment of young soldiers. Short swords are produced by the small armor smithy. |
+| Shovel | `shovel` | Blacksmithy | Blacksmith | Shovels are needed for the proper handling of plants. They are used by berry and reed farmers as well as foresters. Clay diggers also need them to dig mud out of hard soil. |
+| Smoked Fish | `smoked_fish` | Smokery | Smoker | Fish is smoked in a smokery. Smoked fish is then consumed by soldiers in training or turned into rations and meals for miners and scouts. |
+| Smoked Meat | `smoked_meat` | Smokery | Smoker | Meat is smoked in a smokery. Smoked meat is then consumed by soldiers in training or turned into rations and meals for miners and scouts. |
+| Studded Fur Garment | `fur_garment_studded` | Tailor’s Shop | Seamstress, Master Seamstress | Ordinary fur garments can be decorated with iron to give them a silvery shine. These clothes make good armor. |
+| Water | `water` | Well | Carrier | Water is the essence of life! Water is used to bake bread and brew beer. Reindeer farms and aqua farms also consume it. |
 
 ## 工人（37）
 

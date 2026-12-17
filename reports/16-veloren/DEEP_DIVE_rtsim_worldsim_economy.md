@@ -475,3 +475,416 @@ ctx.current_action_priority = old_priority;
 | `server/src/rtsim/tick.rs:57-105` | 上线补丁（食物/配方最低 10000、Ingredients/Wood 放大 10 万倍、Coin 截断、整体 0.1） | 说明“worldgen 离线经济 → 运行期商人库存”衔接处靠手工补丁 |
 | `world/src/civ/econ.rs:1` | 整套 `SellOrder/Belief/buy_units` 模型 `dead_code` 未接线 | 弃用/实验遗留，不要误读为主经济 |
 | `world/src/site/economy/mod.rs:793-1169` | 服务器运行期不 tick economy，只读快照 | **价格不随运行期玩家行为变化**（只有 `unconsumed_stock` 被商人 loadout 读取）；要让经济“活着”，必须把它接入 rtsim 规则层（[推断] 这是自研项目必须改的第一点） |
+
+---
+
+## 5. worldsim：地形生成、侵蚀/水文、站点与道路
+
+### 5.1 生成管线与阶段回调
+
+`World::generate(seed, opts, threadpool, report_stage)`（`world/src/lib.rs:133-163`）在 `threadpool.install(|| ...)` 内顺序执行：
+1. `Index::new(seed)`：加载 colors/features 资产、`wildlife_spawns`、`sites: Store<Site>`、`trade: TradeInformation`、`noise: Noise`（`world/src/index.rs:18-26,60-70`）。
+2. `WorldSim::generate(seed, opts, threadpool, stage_report)`（`world/src/sim/mod.rs:759-1717`）。
+3. `Civs::generate(seed, &mut sim, &mut index, calendar, stage_report)`（`world/src/civ/mod.rs:230-714`）。
+4. `sim2::simulate(&mut index, &mut sim)` → `simulate_economy(index)`（`world/src/sim2.rs:4-7`）。
+5. `Spot::generate(&mut sim)`（`world/src/lib.rs:158-159`）。
+`WorldGenerateStage::{WorldSimGenerate(WorldSimStage::Erosion{progress,estimate}), WorldCivGenerate(WorldCivStage::{CivCreation(i,n), SiteGeneration}), EconomySimulation, SpotGeneration}`（`world/src/lib.rs:94-100`）通过回调给服务器 `ServerInitStage::WorldGen(stage)` 报告进度（`server/src/lib.rs:306-322`）；侵蚀阶段用最近两次进度差值做 ETA 估算（`sim/mod.rs:1344-1365`）。
+
+`WorldOpts { seed_elements: bool, world_file: FileOpts, calendar: Option<Calendar> }`（`sim/mod.rs:458-463`）；`FileOpts::{Generate(GenOpts), Save, LoadOrGenerate{name,opts,overwrite}, LoadLegacy, Load, LoadAsset}`（`:167-198`）；`GenOpts { x_lg, y_lg, scale, map_kind, erosion_quality }` 默认 `10,10,2.0,Square,1.0`（`:145-165`）；`DEFAULT_WORLD_CHUNKS_LG = MapSizeLg::new(Vec2{x:10,y:10})` 即 1024×1024 chunk（`:83-93`）；默认地图资产 `DEFAULT_WORLD_MAP="world.map.veloren_0_18_0_0"`、`DEFAULT_WORLD_SEED=130626853`（`:580-586`）。`WorldFile` 版本枚举 `Veloren0_5_0=0, Veloren0_7_0=1`，`ModernMap = WorldMap_0_7_0 { map_size_lg, continent_scale_hack, alt, basement }`，逐版本 `into_modern()` 迁移（`:485-668`）；`FileOpts::LoadOrGenerate` 在 `./maps/<name>.bin` 查找并比对 `continent_scale_hack/map_size_lg`，不一致则 `panic!` 除非 `overwrite`（`:325-394`）。`WorldFile` 用 bincode `legacy()` 配置读写（`:295,341,449`）。[推断] 世界文件只存 `alt` 与 `basement` 两张高度图（每 chunk 一个 `Alt=f32`），加载后下游所有河流/群系/气候重新计算——这使世界生成缓存极小（默认地图 1M chunk × 2 × 4B ≈ 8MB），但依赖噪声/算法版本一致，注释 `:520-537`、`:352-360` 明确“不检测 map 失配、非同 seed 失败”。
+
+### 5.2 `WorldSim::generate` 分步与参数
+
+`world/src/sim/mod.rs:759-1717` 关键步骤与常量：
+
+| 步骤 | 内容 | 关键参数 | 锚点 |
+|---|---|---|---|
+| 种子展开 | `ChaChaRng::from_seed(seed_expan::rng_state(seed))` | `continent_scale = scale * 5000/32 * RECT_SIZE.x`（默认 scale 2.0、RECT_SIZE 32 → 约 10000） | `:775-779` |
+| 噪声源 `GenCtx` | turb_x/y SuperSimplex, chaos RidgedMulti(7 oct), alt HybridMulti(8 oct), hill SuperSimplex, temp Fbm(6 oct, pers 0.5), humid Billow(9 oct, pers 0.4), small BasicMulti(2), rock HybridMulti(10 oct, pers=lacunarity^-0.75), tree BasicMulti(12 oct, pers 0.75), rock_strength Fbm(10 oct), uplift Worley(euclidean, freq=1/(RECT*128)) | `uplift_scale=128.0`, `turb_wposf_div=8.0` | `:781-841` |
+| 缩放因子 | `grid_scale = 1.0/(4.0/gen_opts.scale)`；`k_fs_scale(theta,n)=grid_scale^(-2θn)`、`k_da_scale(q)=grid_scale^(-2q)`、`height_scale/time_scale/delta_t_scale=grid_scale^n` | `n_approx=1.0`；`max_erosion_per_delta_t = 64.0*delta_t_scale(1.0)`；`n_steps = (100.0*erosion_quality) as usize`；`n_small_steps=0`；`n_post_load_steps=0` | `:846-893` |
+| 基础高程/混沌 | `uniform_noise` 并行求 `alt_base`（Square: `alt_nz(wpos/10000).clamp(-1,1)-0.05` ×0.35；Circle: 额外径向衰减 `0.2-0.6*|2p-1|^0.75`）与 `chaos ∈ [0.12, 1.32]` | hill 两层 1500m/400m；`map_edge_factor` 边缘衰减 | `:906-1009` |
+| 初始高程 `alt_old` | `alt_main = |alt_nz(wpos/2000)|^1.35` + 小噪声项 + 正弦项；`alt = (alt_base + alt_main*chaos^1.2) * edge + sea/scale*edge - sea/scale` | `CONFIG.sea_level=140.0`, `mountain_scale=2048.0` | `:1018-1089` |
+| 海洋/抬升/参数函数 | `get_oceans`；`old_height = alt_old*mountain_scale*height_scale`；`theta_func=0.4`；`kf_func`: 海洋 `1e-4`、陆地 `1e-6` × scale；`kd_func` 均 `1e-2/4` × scale；`g_func=1.0`；`epsilon_0_func`: 海洋 `2.078e-3/4`，陆地按 `ustrength` 在 `[5.3e-5, 2.078e-3]/4` 插值；`alpha_func`: 海洋 `3.7e-2`、陆地 `[1.6e-2, 4.2e-2]` × scale；`uplift_fn`: `erosion_factor(height) * max_erosion_per_delta_t` | 经验标定（注释列 San Gabriel、Oregon Coast、Frog Hollow 等实测值） | `:1091-1337` |
+| 侵蚀 | `do_erosion(...)` 运行 `n_steps=100` 步；地图文件已有 `alt/basement` 则跳过 | `do_erosion`: `dt=max_uplift/1e-3`，`q=0.2`, `q_=1.5`, `k_da=2.5*k_da_scale(q)`，`kdsed=1.5e-2/4*k_d_scale`，`k_fs_mult_sed=4.0`，`p=1.0`，`min_erosion_height=0.0`，`sediment_thickness=1e-4*dt` | `sim/mod.rs:1367-1422`；`erosion.rs:699-811,2524-2683` |
+| 水文 | `get_oceans → downhill → get_lakes(&mut dh)` 得 `(boundary_len, indirection, water_alt_pos, maxh)`；`get_multi_rec → get_multi_drainage` 得 `flux_old`；`water_height_initial` 由湖泊/海洋 pass 高度决定；`fill_sinks` 填洼得 `water_alt`；`get_rivers` 按 `drainage` 与 `CONFIG.rainfall_chunk_rate=1/(512*32*32)` 计算 `RiverData` | `CONFIG.river_roughness=0.06125, river_max_width=2.0, river_min_height=0.25, river_width_to_depth=8.0`；`mins_per_sec=1/scale²` | `sim/mod.rs:1474-1692`；`erosion.rs:219-360,1738-1824,2332-2523` |
+| `SimChunk::generate` | 并行组装 `SimChunk`：温度 `cdf_irwin_hall([1,2,1],[temp_uniform, 1-alt_uniform, rock_nz])*2-1`；湿度 `cdf_irwin_hall([1,1,0.75],[humid_uniform, flux_uniform, 1])` 再按高温蒸发衰减；`tree_density` logistic + `(humidity-0.15).max(0)*1.15/temp.max(0.75) * (0.25+flux*0.05)`；沙丘/土壤起伏 warp；`rockiness`；`forest_kind` 取 `proclivity` 最大；`get_biome` 阈值链 | `MIN_TREE_HUM=0.15`, `DUNE_SCALE=24, DUNE_LEN=96, SOIL_SCALE=16` | `sim/mod.rs:2547-2785,2793-2824` |
+| `generate_cliffs` | 随机 `size.product()/10` 个起点沿最陡梯度走 ≤64 步成崖线，对 4 格半径内 chunk 做 `tree_density *= 1-1/(1+d)`、`cliff_height=lerp(44,0,-1+d/3.5)`（非近水） | `cliff_height` 阈值 25 用于 Adlet 选址等 | `sim/mod.rs:1866-1910` |
+| `seed_elements` | 100 个 `Location`（16×16 chunk 网格）→ 25 轮“入侵”扩散；每 16 chunk 撒 waypoint 并沿 downhill 滑到水边/坡底（最多 64 步） | `loc_count=100, cell_size=16, invasion_cycles=25, WAYPOINT_EVERY=16, SLIDE_THRESHOLD=5.0` | `sim/mod.rs:1913-2070` |
+
+**`SimChunk` 字段表**（`world/src/sim/mod.rs:2503-2528`）：
+`chaos, alt, basement, water_alt, downhill: Option<Vec2<i32>>(指向下坡 chunk 的 wpos 中心), flux, temp, humidity, rockiness, tree_density, forest_kind: ForestKind, spawn_rate, river: RiverData, surface_veg, sites: Vec<Id<Site>>, place: Option<Id<Place>>, poi: Option<Id<PointOfInterest>>, path: (Way, Path), cliff_height, spot: Option<Spot>, contains_waypoint: bool`。`is_underwater()` = `water_alt > alt || river.river_kind.is_some()`（`:2787-2789`）；`get_base_z() = alt - chaos*50 - 16`（`:2791`）。`Way { offset: Vec2<i8>, neighbors: u8 }`（位图 8 邻接，`sim/way.rs:3-17`）；`Path { width: f32 (默认 5.0) }`（`:20-34`）。
+
+**`RiverData` 字段**（`world/src/sim/erosion.rs:152-187`）：`velocity: Vec3<f32>`（m/分钟，即 voxel/秒）、`spline_derivative: Vec2<f32>`、`river_kind: Option<RiverKind>`（`Ocean | Lake{neighbor_pass_pos} | River{cross_section: Vec2<f32>}`，`:100-120`）、`neighbor_rivers: Vec<u32>`。注释注明结构约 57–64 字节，已提示可压缩成 u8。
+
+**采样与查询 API**：`get(cpos)` 边界检查 + `vec2_as_uniform_idx(map_size_lg, cpos)` 线性索引（`sim/mod.rs:2072-2081`）；`get_wpos(wpos)` 转 chunk（`:2105-2109`）；`get_base_z` 对 3×3 邻域取最小值且要求邻域内非水的项（`:2123-2147`）；`get_interpolated` 用 Catmull-Rom 四次采样（`:2149-2180`）；`get_interpolated_monotone` 用 Steffen 单调样条（用于河床，`:2191-2250`）；`get_interpolated_bilinear`（`:2255-2298`）；`get_surface_alt_approx(wpos)=max(alt,water_alt)`（`:2094-2099`）；`get_nearest_way(s)` 用 8 邻域 chunk 的 `Way` 偏移构造二次贝塞尔并二分找最近点（`:2300-2410`）；`get_nearest_path` = `get_nearest_way(|c| Some(c.path))`（`:2412-2414`）；`get_nearest_spot` 用 `Spiral2d` 全图扫（`:2418-2431`）；`make_forest_lottery` 按 `ForestKind::proclivity(env)` × 64m 尺度 `FastNoise2d` 权重（`:2436-2457`）。
+
+**`get_map`（世界地图缩略图）**：`MapConfig::orthographic` + 全部 chunk 的 `ColumnGen` 采样（并行 `map_init`）→ `get_horizon_map` 计算两方向地平线 → `map_config.generate` 逐像素调用 `sample_pos`/`sample_wpos` 写入 RGBA（高 13 位存海拔，`:1849-1850`）；`sites/pois/possible_starting_sites` 由 `World::get_map_data` 后填，其中 `possible_starting_sites` 评分：`Refactor` 基础 2.0、Settlement 1.0、非城镇 0；`OPTIMAL_STARTER_TOWN_SIZE=30.0` plots 的 size_score（两侧幂函数）；pos_score 偏好地图中心；对 Spiral 半径 10 的群系难度 `20/(20+difficulty^4/5)` 按距离加权连乘（`world/src/lib.rs:210-297`）。[推断] 评分函数可作为自研“出生点推荐”算法的直接参考。
+
+### 5.3 `Civs::generate`：文明、选址、路网、资源归属
+
+`world/src/civ/mod.rs:230-714`：
+1. 命名：`peak_naming`、`biome_naming` 若 features 开启（`:242-249`）；`name_biomes` 对群系做 flood fill（`:843` 起）并按面积阈值起名。
+2. 文明数：`initial_civ_count = ((3 << (x_lg+y_lg)) >> 16).max(1)`（默认 10+10 → 48，`:34-41`）。
+3. `birth_civ`（`:789-831`）：按 `rng(0..64)` 选主城类型（CliffTown 9/64、DesertCity 9/64、SavannahTown 6/64、CoastalTown 10/64、其余 Refactor）；`avoid town_enemies 60`；`(0..100)` 次找 `find_site_loc` 计算 `town_attributes_of_site` 评分取前 4 个中最优；建 `Place`、`Site`、`Civ{capital, homeland}`。
+4. 其它站点：`for _ in 0..initial_civ_count*3`（默认 144 次），`attempt(5, ...)` 按 `rng(0..116)` 的权重表选 `SiteKind`（GiantTree 5、Gnarling 11、ChapelSite 5、Adlet 7、PirateHideout 11、JungleRuin 7、RockCircle 10、TrollCave 11、Camp 6、Haniwa 4、Terracotta 5、DwarvenMine 6、Cultist 4、Sahagin 5、VampireCastle 6、GliderCourse 6、其余 13 → Myrmidon），各带 `avoid_all_of(该类型 enemies, 40)` 邻近约束（`:273-465`）。
+5. `find_site_loc`（`:1571-1604`）：`MAX_ATTEMPTS=10000`，在 `location_hint` 矩形内随机抽点，`site_kind.is_suitable_loc` + `proximity_reqs.satisfied_by` + `exclusion_radius_clear`；若不满足则从该点 `downhill` 继续试。`SiteKind::is_suitable_loc` 的类型专属条件（`:1766-1900` 附近）：城镇需 potable_water（或 CliffTown 的 aquifer）&& building_materials && heating && on_land；Gnarling 要求平地、temp∈(-0.3,0.4)、tree_density>0.75；Adlet 要求 temp<-0.2 && cliff_height>25；DwarvenMine 要求 Forest|Desert、非崖、非近水、平地；Haniwa 平地+temp 区间等。
+6. 站点落地与绘图（`:471-650`）：对每个 `sim_site` 用 `ctx.reseed().rng` 调 `WorldSite::generate_city/cliff_town/...`（`Refactor` 城市大小 `Lerp::lerp(0.03,1.0,rng^5)` 偏小），插入 `index.sites`，记 `sim_site.site_tmp`，并将 site 写入 `radius_chunks = ceil(site.radius()/RECT_SIZE.x)` 的 Spiral 覆盖内所有 `SimChunk.sites`（`:641-648`）。`Site::radius()` 由 tile 边界绝对值最大 + 5（GiantTree 为 25）乘 `TILE_SIZE` 得到（`world/src/site/mod.rs:244-266`）。
+7. 经济邻居与资源（`:657-711`，已述 4.4）。
+8. 飞艇航线：`airships.generate_airship_routes(ctx.sim, index)`（`:682`；实现 `world/src/civ/airship_travel.rs`，文档头部提到用 `delaunator` 做三角剖分）。
+9. 道路 `Track` 生成：`find_path`（`:1446-1485`）在站点间做 `Astar::new(100_000, ...).with_max_cost(max_path_cost)`，启发式欧氏距离；`walk_in_all_dirs` 8 方向代价 = `1.0 + hill_cost + water_cost + wild_cost`，`hill_cost=((alt_b-alt_a).abs()/5)^2`、`water_cost=(water_alt-alt+8).clamp(0,8)*3`、`wild_cost = 0 if 已在 path 上 else 3.0`；若 `loc_suitable_for_walking` 为 false（任一 8 邻域 chunk `river.near_water()`）则在 4 个正方向尝试跳 4–5 chunk 建桥，代价 `120.0 + (i-4)*10.0`（`:1493-1553`）；`loc_suitable_for_walking` 要求该点及其 8 邻域都不近水（`:1556-1565`）。`route_between` 在站点图上用 `Astar::new(100, ...)` 求最便宜的 `Track` 路径（`:764-787`）。
+10. `Track { cost: f32, path: Path<Vec2<i32>> }`（`:1736-1746`）；`Civs.track_map: DHashMap<Id<Site>, DHashMap<Id<Site>, Id<Track>>>`（FxHasher64 选型注释：不防 DOS、跨机确定、8 字节键最快，`:50-54`）。
+11. 地形属性评分 `TownSiteAttributes`（`:1606-1720`）：在 `RESOURCE_RADIUS=1` 范围统计 river/lake/ocean/tree/rock/farmable 等 chunk 计数，得出 `food_score/mining_score/forestry_score/trading_score` 与 4 个布尔属性；`score()` = `1.5*log2(food+1) + 2.0*log2(forestry+1) + log2(mining+1) + log2(trading+1)`。
+
+### 5.4 `Site` 的数据结构与生成/渲染流程
+
+`world/src/site/mod.rs:203-214`：
+```rust
+pub struct Site {
+    pub origin: Vec2<i32>,          // 世界坐标（block）
+    name: Option<String>,
+    pub tiles: TileGrid,            // 站点内 tile 网格（TileKind/Plot 引用/hard_alt）
+    pub plots: Store<Plot>,         // 房屋/道路/广场/功能建筑等
+    pub plazas: Vec<Id<Plot>>, pub roads: Vec<Id<Plot>>,
+    pub economy: Option<Box<Economy>>,
+    pub kind: Option<SiteKind>,
+}
+```
+- `SiteKind` 24 种（`world/src/site/mod.rs:107-132`），`meta()` 映射为 `SiteKindMeta::{Settlement(SettlementKindMeta::...), Dungeon(DungeonKindMeta::...)}`（`:135-159`）；`marker()` 提供地图标记（`:172-200`）。
+- `PlotKind`（`world/src/site/plot/mod.rs:147-190+`）：House、AirshipDock、GliderRing/Platform/Finish、Tavern、Coastal*、Workshop、DesertCityMultiPlot/Temple/Arena/AirshipDock、SeaChapel、JungleRuin、Plaza、Castle、Cultist、Road、Gnarling、Adlet、Haniwa、GiantTree、CliffTower、Sahagin、Citadel、Savannah*、Barn、Bridge、PirateHideout、RockCircle、TrollCave、Camp、DwarvenMine、TerracottaPalace 等（每类有独立 plot 子模块，`world/src/site/plot/` 下 30+ 文件，最大的 3.4k 行）。
+- `generate_city`（`:1242-1630`）：`demarcate_obstacles` → `make_initial_plaza_default` → `Lottery`（house 64、guard tower 5（其 plot 创建代码已注释掉，`:1364-1385`，实际等同空转，但仍消耗概率与尝试）、field 25、workshop 5（保底 1，上限 `size*5`）、airship dock 15、tavern 15、barn 5）迭代 `size*200` 次，每次 `find_roadside_aabr(rng, 4..(size+1)^2, Extent2::broadcast(size))` 找路边地块，失败则 `make_plaza` 扩广场；各 plot `generate(...)` 后 `create_plot` + `blit_aabr(TileKind::Building, plot, hard_alt)`。
+- 道路：`create_road`（`:339` 起）在 tile 网格上 `Astar`（`MAX_ITERS=4096`，曼哈顿启发），代价 `1 + |alt差|/TILE_SIZE + (转向?1:0) + 障碍 +1000 / 非空非路 +25`（`:349-390`）。
+- 运行时区块生成：`World::generate_chunk`（`world/src/lib.rs:339-614`）在每次加载 chunk 时对 `sim_chunk.sites` 调 `site.render(&mut canvas, &mut dynamic_rng)`（`:509-512`）把站点 tile/plot 写进体素 chunk，并对 `Gnarling/Adlet` 调 `apply_supplement`（`world/src/site/mod.rs:3328-3343`）。`Site::render`（`:3173-3327`）把站点包围盒内的 tile 先 `render_tile`，然后收集涉及该 chunk 的 plots（含 GiantTree 全部），按 `(render_ordering(), id)` 排序后用 `render_collect` 生成的 `prim_tree/fills/entities` 填方块与实体；`plot.terrain_surface_at` 处理地表贴图；`apply_supplement` 可追加实体生成器（如怪物窝）。
+- 区块生成中 rtsim 资源的消耗流程见 3.7。
+
+### 5.5 三套 `Site` 的关系（历史包袱）
+
+- `world::site::Site`（`Index.sites: Store<Site>`）承载几何/Plot/经济，`world::civ::Site`（`Civs.sites: Store<civ::Site>`）承载文明选址、`site_tmp: Option<Id<world::site::Site>>` 互指（`civ/mod.rs:1748-1755`）。`rtsim::data::Site` 又是第三套，`world_site: Option<Id<WorldSite>>` 在 `Migrate` 中按 `origin` 重建映射（`rtsim/src/data/site.rs:28-42`）。源码多处注释称将来会合并（`data/site.rs:30-31`、`civ/mod.rs:1751`、`world/src/site/mod.rs:253-254`）。
+- 对自研项目的启示：**站点/定居点应当单一真相源**，rtsim 与经济只存 `SiteId` 外键，不要复制三份；若必须分层，至少用稳定 ID（而非坐标 `origin`）做绑定。[推断]
+
+### 5.6 `world` 运行期的唯一动态入口与缺口
+
+- `World::tick(&self, _dt: Duration) { // TODO }`（`world/src/lib.rs:169-171`）：world 层运行期**没有任何动态演化**；`WorldSim` 的 alt/water_alt/river/群系、`Index.sites` 的 plots/tiles/economy 在服务器整个生命周期里都是只读的（`World` 以 `Arc<World>` 存入 ECS，`server/src/lib.rs:540-543`）。唯一可变的是 rtsim `Data.nature.chunks` 与各类 `Site.count_loaded_chunks`（skip 字段）。
+- 因此 [推断] “世界状态随时间改变”在 Veloren 里只有四个来源：① rtsim 的 NPC/站点/阵营/报告/任务/资源丰度；② 玩家/实体对方块的改动（`TerrainPersistence` 实验性持久化，`server/src/lib.rs:403-421` 注释“may break, be disabled, or otherwise change under your feet at any time”）；③ 天气网格 `WeatherGrid`（`server/src/weather/`，独立规则）；④ 持久化的玩家角色数据（`server/src/persistence/`，SQLite + 71 个 migration 文件，`server/src/migrations/`）。植被/建筑/河流/站点不随游戏进程演化。
+
+---
+
+## 6. ECS 与 tick：specs、系统、调度与时间
+
+### 6.1 `State` 与 `specs::Dispatcher` 的组织
+
+`common/state/src/state.rs:135-140`：`State { ecs: specs::World, thread_pool: Arc<rayon::ThreadPool>, dispatcher: SendDispatcher<'static> }`。`State::new` 用 `DispatcherBuilder::new().with_pool(Arc::clone(&pools))` → `add_systems(&mut builder)` → `build().try_into_sendable().unwrap_or_else(|_| panic!("Thread local systems not allowed"))`（`:241-272`）。线程池 `State::pools(GameMode)`：线程名 `rayon-s-{i}`/`rayon-c-{i}`，服务器/客户端主任务线程把优先级设为 50（Linux 设 `Realtime(RoundRobin)`），至少 `MIN_RECOMMENDED_RAYON_THREADS=2` 线程（`:145-201`）。
+
+`State::setup_ecs_world`（`:277-442`）注册组件与资源：
+- **同步组件（server→clients）**：`Body, Hardcore, Heads, Player, Stats, SkillSet, ActiveAbilities, Buffs, Auras, EnteredAuras, Energy, Combo, Health, Poise, CanBuild, LightEmitter, PickupItem, ThrownItem, Scale, Is<Mount/Rider/VolumeRider/Leader/Follower/Interactor>, Interactors, Mass, Density, Collider, Sticky, Immovable, CharacterState, CharacterActivity, Object, Group, Shockwave, ShockwaveHitEntities, ProjectileHitEntities, Beam, Arcing, Pool, Alignment, LootOwner, Admin, Stance, Teleporting, GizmoSubscriber, FrontendMarker`（`:288-336`）。
+- **client→server**：`Controller`（`:338-339`）。
+- **server→all but one**：`PhysicsState`（`:341-342`）。
+- **双向**：`Pos, Vel, Ori, Inventory`（`:344-348`）。
+- **普通未同步**：`PreviousPhysCache, PosVelOriDefer`（`:350-352`）。
+- **客户端本地**：`LightAnimation`、`InterpBuffer<Pos/Vel/Ori>`（`:354-359`）。
+- **服务器本地**：`Last<Pos/Vel/Ori>`、`Agent`、`WaypointArea`、`ForceUpdate`、`InventoryUpdateBuffer`、`Waypoint`、`MapMarker`、`Projectile`、`Melee`、`ItemDrops`、`ChatMode`、`Faction`、`Invite`、`PendingInvites`、`VolumeRiders`、`DeathEffects`、`RiderEffects`、`SpectatingEntity`（`:361-382`）。
+- **同步资源**：`TimeOfDay(0.0), Calendar, WeatherGrid::new(zero), Time(0.0), ProgramTime(0.0), TimeScale(1.0)`（`:384-390`）。
+- **未同步资源**：`DeltaTime(0.0), PlayerEntity, TerrainGrid::new(map_size_lg, default_chunk), BlockChange, ScheduledBlockChange, AreasContainer<BuildArea/NoDurabilityArea/BattleModeChangeArea>, TerrainChanges, EventBus<LocalEvent>, GameMode, EventBus<Outcome>, CachedSpatialGrid, EntitiesDiedLastTick, RtsimGizmos`（`:392-407`）；`SlowJobPool::new(slow_limit = (num_cpu/2 + num_cpu/4).max(1), 10_000, thread_pool)`（`:409-412`）；`GroupManager, SysMetrics, PhysicsMetrics, Trades, PlayerPhysicsSettings, VolumeRiders`（`:414-420`）。插件 `PluginMgr.load_event(&ecs_world, game_mode)` 失败则 `PluginMgr::default()`（`:422-439`）。
+
+服务端追加系统（`server/src/lib.rs:350-366`）：`add_local_systems`、`sys::msg::add_server_systems`、`sys::add_server_systems`、`rtsim::add_server_systems`、`weather::add_server_systems`。`server/src/sys/mod.rs:32-49` 的依赖声明：`melee::Sys` 依赖 `projectile::Sys`；`agent::Sys` 无依赖；`terrain::Sys` 依赖 `msg::terrain::Sys`；`waypoint, teleporter, invite_timeout, persistence, object, wiring, chunk_serialize, chunk_send, item, server_info` 无依赖。`run_sync_systems(ecs)`（`:51-60`）在服务器 tick 后段顺序 `run_now::<sentinel::Sys>`、`subscription::Sys`、`terrain_sync::Sys`、`entity_sync::Sys`。
+
+`common/ecs/src/system.rs` 的 `common_ecs::System` trait 是 specs::System 的包装：要求 `NAME`、`ORIGIN`、`PHASE`，运行数据被 `Job<T>` 包一层以收集 `CpuTimeline`（`ParMode::{None,Single,Rayon,Exact}`）；`dispatch::<T>(builder, deps)` 用 `T::sys_name() = "{ORIGIN}_{NAME}_sys"` 注册，`Job::run` 超过 500ms 打 `warn!("slow system execution")`（`:263-294`）。`Phase` 注释 `//TODO: make use of the phase of a system for advanced scheduling and logging`（`:16`）——实际调度只靠 specs 的显式依赖名（[推断] Phase 目前只是标签）。`gen_stats`（`:163-213`）按时间线把多系统并行度折算成每核占用，用于 `/metrics` 诊断。
+
+### 6.2 `State::tick` 与时间推进
+
+`common/state/src/state.rs:847-925`：
+```rust
+pub fn tick(&mut self, dt: Duration, update_terrain: bool, mut metrics, server_constants, block_update) {
+    // 时间推进（用 time_scale 缩放）
+    let time_scale = self.ecs.read_resource::<TimeScale>().0;
+    TimeOfDay.0 += dt.as_secs_f64() * server_constants.day_cycle_coefficient * time_scale;
+    Time.0      += dt.as_secs_f64() * time_scale;
+    ProgramTime.0 += dt.as_secs_f64();                          // 不受 time_scale
+    DeltaTime.0 = (dt.as_secs_f32() * time_scale as f32).min(MAX_DELTA_TIME); // MAX_DELTA_TIME = 1.0
+    self.dispatcher.dispatch(&self.ecs);                        // 所有系统（并行，按依赖）
+    self.maintain_ecs();                                        // ecs.maintain()
+    if update_terrain { self.apply_terrain_changes_internal(true, block_update); } // client 侧
+    // 处理 LocalEvent（Jump/ApplyImpulse/Boost/CreateOutcome）
+    ...
+}
+```
+`MAX_DELTA_TIME = 1.0` 与原因注释：超过则物理开始落后于真实时间以避免跳过碰撞等重要物理事件（`:52-57,873-877`）。`TimeScale` 是暂停/加速的统一旋钮：影响 `TimeOfDay/Time/DeltaTime`，**不影响 `ProgramTime`、也不影响依赖 tick 计数的节流**（`Tick`、`tick % N`、`seed+tick`、rtsim 分频都按服务器 tick 数，不随 TimeScale 变慢——[推断] 若把 `TimeScale=0` 暂停，rtsim 的 10 tick 分频仍会以 30 TPS 触发，只是 `dt.0=0` 使位置不动、累计 `simulated_dt=0` 使 `chance()` 为 0、`timeout()` 不减；`CleanUp`/`ReplenishResources` 等按 tick 的规则会继续按固定相位运行但增量为 0）。`replenish_amount` 含 `dt` 所以暂停时也为 0。
+
+`server/src/lib.rs:792-1259` 的 `Server::tick(_input, dt)` 顺序（代码顶部有 1–9 步骤注释 `:825-844`）：
+1. `Tick.0 += 1`、`TickStart = now`；读服务器 `Settings.calendar_mode.calendar_now()` 刷新 `Calendar` 资源（`:793-805`）。
+2. `#[cfg(feature="hot-site")]` 热重载世界库并 `reload_chunks_inner`（`:807-823`）。
+3. `handle_new_connections`（`:854`）。
+4. `self.state.tick(dt, false, Some(&mut state_tick_metrics), &server_constants, on_block_update)`（`:877-883`）。
+5. `maintain_links()`（挂载链维护）；`self.handle_events()` 处理服务器事件并收集 `frontend_events`（`:892-895`）。
+6. `update_region_map()`（`RegionMap.tick(pos, vel, presence, entities)`，`common/src/region.rs:104`）；`self.state.apply_terrain_changes(on_block_update)`（`:903-906`）。
+7. `sys::run_sync_systems(self.state.ecs_mut())`（`:911`）。
+8. `self.world.tick(dt)`（空实现，`:916`）。
+9. 若“断开所有玩家且不持久化”则再 `run_now::<terrain::Sys>`（`:924-926`）。
+10. 卸载钩子：对 `terrain_changes().removed_chunks` 调 `rtsim.hook_unload_chunk`（`:929-936`）。
+11. 防止 Anchor 链：检测 `Anchor::Entity` 指向另一个 `Anchor::Entity` 的实体，删除其 `Anchor` 组件并 `error!`（`:948-977`；注释解释链式卸载可能跨无界 tick，且 DB 错误踢人时需有限 tick 清理）。
+12. 计算 `to_delete`：带 `Pos`、无 `Presence` 的实体中，`Anchor::Chunk(hc)` 要求当前 chunk 与 hc 都已卸载；`Anchor::Entity(e)` 要求目标不存活；无 Anchor 则当前 chunk 已卸载；`VolumeRider` 以所乘载具位置为准（`:981-1024`）；随后对带 `ActorId` 的调 `hook_rtsim_entity_unload`（`:1026-1035`），再逐个 `delete_entity_recorded`（`:1038-1042`）。
+13. 持久化消息（角色加载/创建/更新响应）、`CharacterUpdater` 等（`:1055-1221`）；指标（`:1222-1258`）。
+14. 服务器循环外 `Server::cleanup()` 调 `self.state.cleanup()`（清空 `TerrainChanges`，`common/state/src/state.rs:933-937`）与 `TerrainPersistence::maintain`；`server-cli/src/main.rs:322-334` 每轮 `server.tick(...)` 后 `server.cleanup()`。
+
+**`State::apply_terrain_changes_internal`**（`common/state/src/state.rs:671-844`）：
+- 取出 `BlockChange.blocks` 与到期 `ScheduledBlockChange`（`TimerQueue` 按 `Time*1000` 毫秒轮询，`:685-705`）。
+- `terrain.map(wpos, |old| updated_blocks.push(BlockDiff{wpos, old, new}); new)` 逐点写入，收集真实 `BlockDiff`（只保留成功项；`during_tick` 时 `modified_blocks` 回填旧值供客户端同步，`:708-753`）。
+- `if !updated_blocks.is_empty() { block_update(&self.ecs, updated_blocks) }`（`:755-757`）→ 服务器的 rtsim hook。
+- 非 during_tick（服务器）时，对受影响位置周围 `(-1..=h+1)` 及水平 4 邻接的方块检查 `SpriteAdjecencyRequirement`（AllSolid/AnySolid，按旋转矩阵与多格高度 `solid_height` 查找支撑），不满足则 bonk 或转 vacant（`:759-841`）。
+- 写回 `TerrainChanges.modified_blocks`（`:843`）。
+
+### 6.3 主循环的时钟与节拍
+
+`server-cli/src/main.rs:49` `const TPS: u64 = 30;`；`server_loop`（`:287-442`）`Clock::new(Duration::from_secs_f64(1.0/TPS as f64))`（`:299`），循环内 `server.tick(Input::default(), clock.game_dt())`（`:324`），末尾 `clock.tick()`（在 `server_loop` 循环体内，区间 `:287-442`，未逐行确认精确行号）。`common/src/clock.rs`：
+- `Clock { target_dt, real_time, game_time, last_tick, last_work, tick, average_dt, average_busy, average_variance, last_real_dt, last_game_dt }`（`:6-34`）。
+- 常量：`SMOOTH_WEIGHT=0.05`（EMA 权重）、`NUDGE_RATE=0.05`、`MAX_GAME_DT=1.0/5.0=0.2s`（`:47-53`）。
+- `tick()`（`:97-179`）：更新 `average_busy/average_dt/average_variance`；`spin_sleep::sleep(target_dt - busy_time)`；`last_game_dt = (average_dt + (real_time-game_time)*NUDGE_RATE).min(MAX_GAME_DT)` 且 `game_time = game_time.min(real_time)`——**游戏时间向真实时间缓动而非跳变**，单帧 dt 上限 0.2s；第一次 tick 将线程优先级设 90（Linux `Realtime(Fifo)`）。
+- 结果：典型 dt≈1/30s；服务器 `State::tick` 得 `dt*time_scale` 截断到 1.0s；`rtsim::tick::Sys` 用 `dt.0` 即此值。
+
+`common/src/resources.rs`：`DAY=86400.0`（`:7`）；`TimeOfDay(pub f64)` 有 `day()`（当天秒数 mod 86400）、`get_sun_dir/get_moon_dir`、`day_period()`（`:10-43`）；`Time(pub f64)` 是“tick（物理）时间”累计、提供 `add_seconds/add_minutes/add_days`（`:50-58`，注意 `add_days` 除以 `day_cycle_coefficient`，源码注释“applies in 'game time' and does not respect either real time or in-game time of day”）；`ProgramTime(pub f64)` 真实时间；`TimeScale(pub f64)`；`DeltaTime(pub f32)`；`Secs(pub f64)`（`:45-88`）。`common/src/time.rs`：`DayPeriod::{Night, Morning, Noon, Evening}` 由 `time_of_day.rem_euclid(86400)` 划界：<6h Night、<11h Morning、<16h Noon、<19h Evening、否则 Night（`:11-26`）；`DAYS_IN_MONTH=40.0`（`:34`）；`MoonPeriod`（`:36-42`）。`common/src/calendar.rs` 定义 `Calendar`（服务器 `Settings.calendar_mode.calendar_now()` 生成，`server/src/lib.rs:799-805`；[推断] 用于节日/日历事件，本次未深读该文件）。
+
+### 6.4 `tick` 频率/节流汇总（与主报告 2.2 的交叉印证，本文补全 rtsim 内部细节）
+
+| 机制 | 周期/节流 | 时间依据 | 锚点 |
+|---|---|---|---|
+| 服务器 tick | 30 TPS | `Clock` target_dt=1/30 | `server-cli/src/main.rs:49,299` |
+| `TimeScale` | 乘到 TimeOfDay/Time/DeltaTime | 不乘 Tick 计数 | `common/state/src/state.rs:867-877` |
+| `DeltaTime` 上限 | 1.0s | 防物理跳步 | `common/state/src/state.rs:57,876-877` |
+| `Clock` 游戏 dt 上限 | 0.2s | 缓动回真实时间 | `common/src/clock.rs:48-53,174-176` |
+| rtsim `OnTick` | 每服务器 tick | `rtsim::tick::Sys` Phase::Create | `server/src/rtsim/tick.rs:521-537` |
+| 离屏 NPC AI | 每 10 tick，`(seed+tick)%10` 错峰，累计 `simulated_dt` | `SIMULATED_TICK_SKIP=10` | `rtsim/src/rule/npc_ai/mod.rs:97,111-149` |
+| `Architect` | 每 32 tick | `ARCHITECT_TICK_SKIP=32` | `rtsim/src/rule/architect.rs:27,56` |
+| `CleanUp` | 情绪 30 / NPC 清理 100 / 阵营 30 / 站点 30 tick 错峰；死亡 NPC 每 tick | `seed+tick` | `rtsim/src/rule/cleanup.rs:6-9,26-75` |
+| `ReplenishResources` | 每 tick 8192 chunk 轮转；每 chunk 累计 3600 游戏秒补满 | `REPLENISH_TIME=3600` | `rtsim/src/rule/replenish_resources.rs:9-40` |
+| rtsim 存档 | 每 60 秒墙钟 | `last_saved.elapsed()>60s` | `server/src/rtsim/tick.rs:540-547` |
+| 区块卸载扫描 | 每 16 tick，`k.x%4 + (k.y%4)*4 == tick%16` | 四分之一分片 | `server/src/sys/terrain.rs:329-352` |
+| 区块卸载滞回 | view_distance + `UNLOAD_THRESHOLD=2`，最低 `MIN_VD=6` | 防边界抖动 | `server/src/sys/terrain.rs:661-682`；`server/src/lib.rs:166-172` |
+| 节流网络更新 | `Tick(u64)` “doesn't account for dt” | — | `server/src/lib.rs:170-174` |
+| `PersistenceScheduler` | 每 10 秒墙钟 | `SysScheduler::every` | `server/src/lib.rs:459-462`；`server/src/sys/mod.rs:62-97` |
+| `RegionMap` | 每 tick | — | `server/src/lib.rs:1277-1285`；`common/src/region.rs:104` |
+
+### 6.5 加载/卸载的阈值与双轨并行的理由
+
+- `convert_to_loaded_vd(vd, max_vd)`（`server/src/sys/terrain.rs:661-682`）：`(vd.clamp(MIN_VD, max_vd) + UNLOAD_THRESHOLD).min(MAX_VD=128)`。
+- `prepare_player_presences`（`:732-790` 起）：收集带 `Presence` 的玩家（`Client` 与实体分开成两个列表），按 `(pos.x, pos.y, Reverse(vd²))` 排序后用 `partition_point` 在 X 轴上二分，再对每个候选检查 `chunk_in_vd`——用排序代替 KD-tree（注释解释 KD-tree 开销对 ≤1000 玩家不划算，`:778-782`）。
+- 新 chunk 发送给附近玩家：对 `new_chunks.par_iter()` 同样用 `partition_point` 找 X 区间再过滤 `chunk_in_vd`（`:287-327`）。
+- 为什么 rtsim 不把“加载”做成直接切换模拟器：[归纳] 3.1–3.3 表明 rtsim 与 ECS 并非二选一，而是**双轨并存**：一个 rtsim NPC 在加载时成为 ECS 实体，但 `rtsim::tick::Sys` 仍然在 `NpcAi` 中每 tick 为 Loaded NPC 跑行为树，只是 `dt` 改为当帧 `ctx.event.dt`（`npc_ai/mod.rs:177-181`），并且 `SimulateNpcs` 跳过其位置推进（`simulate_npcs.rs:137`），位置由 ECS 物理决定后回写 `actor.wpos`。这样**加载/卸载不改变 NPC 的决策代码**，只是“谁来执行位置与动作”：离屏由 `SimulateNpcs` 直线推进 + `controller.actions` 丢弃；在场由 ECS 的 `agent::Sys` 行为树读取 `rtsim_controller.activity` 用物理/寻路执行，并把 `Dialogue/Interaction` 通过 `rtsim_outbox` 写回。这避免了“两套 AI 行为不一致”的经典难题，代价是 Loaded NPC 的思考频率比 Simulated 高 10 倍，需要 `dt` 无关的 AI 代码——`npc_ai/mod.rs:93-96` 注释明确要求“AI code should be broadly DT-independent”。
+
+### 6.6 端到端调用链 ③：玩家靠近 → chunk 加载 → rtsim NPC 实体化 → 交互 → 卸载溶解
+
+1. 客户端上报 view distance/移动，服务器 `subscription::Sys` 发出 `ChunkRequest`（`server/src/lib.rs:376` 的 `Vec<ChunkRequest>` 资源）。
+2. `server/src/sys/terrain.rs:120-130` 把请求交给 `ChunkGenerator::generate_chunk` → 慢作业池 `"CHUNK_GENERATOR"` 线程 `world.generate_chunk(index, key, rtsim_resources, cancel, time)`（`server/src/chunk_generator.rs:43-85`）。
+3. 生成完成回到 `terrain::Sys::run`：`chunk_generator.recv_new_chunk()` → `terrain.insert` 返回 None（新 chunk）→ `terrain_changes.new_chunks.insert` + `data.rtsim.hook_load_chunk(key, supplement.rtsim_max_resources, &world)`（`server/src/sys/terrain.rs:136-175`）→ `ChunkStates[key] = Some(LoadedChunkState{max_res})`、`site.count_loaded_chunks += 1`（`server/src/rtsim/mod.rs:190-215`）。
+4. `rtsim::tick::Sys`（**同一 tick 的调度顺序或下一 tick**，取决于系统依赖，terrain::Sys 无依赖、rtsim::tick 依赖 phys）：Load 循环发现 `actor.mode==Simulated && ChunkStates[chunk].is_some()` → `mode=Loaded` → `create_event` → `CreateNpcEvent` / `CreateShipEvent`（带 `rtsim_actor: Some(id)`、`with_rider`、`with_economy`、`with_lazy_loadout` 等）。
+5. `server/src/events/entity_creation.rs:129-196,336-346` 处理事件：`entity.with(rtsim_actor).with(RepositionToFreeSpace{...})` 构建实体，`IdMaps.add_rtsim(rtsim_actor, entity)` → ECS 实体进入世界；`reposition` 由下一轮 `terrain::Sys` 的 `repositioned` 段落回地面（`terrain.rs:240-269`）。
+6. 之后每 tick `server/src/sys/agent/mod.rs::Sys::run`（`par_join`）为每个带 `Agent` 的实体跑 `BehaviorTree::root()`；`handle_rtsim_actions` 弹出 `rtsim_controller.actions`（Say/Attack/Dialogue）；`idle` 节点读 `rtsim_controller.activity` 的 `Goto` 调 `path_toward_target`（在体素网格寻路）、`GotoFlying` 对飞艇用 `PidControllers` 高度控制、`Gather`/`Dance`/`Cheer`/`Sit`/`HuntAnimals`/`Talk` 转成本地动作（`server/agent/src/action_nodes.rs:273-640`）。
+7. 交互：玩家的 `Interaction`/对话事件被 `behavior_tree/interaction.rs:73-110` 写到 `agent.rtsim_outbox`；敌人攻击/受伤等事件走 `ServerEvent`（`entity_manipulation.rs`）→ `hook_rtsim_actor_hp_change`/`hook_rtsim_actor_death`。
+8. 每 tick `rtsim::tick::Sys` 的同步段把 ECS `Pos/Body` 回写到 `actor.wpos/body`，把 `npc.controller` 写回 `agent.rtsim_controller` 并把 `rtsim_outbox` 追加到 `npc.inbox`（`tick.rs:673-724`）。
+9. 玩家离开 → `terrain::Sys` 每 16 tick 扫描发现 chunk 不在任何玩家 vd 内 → `terrain.remove(key)` 收集到 `removed_chunks`（`terrain.rs:336-403`）→ `Server::tick` 第 10 步调 `rtsim.hook_unload_chunk(key, &world)`（`server/src/lib.rs:928-936`）→ `ChunkStates[key]=None`、`count_loaded_chunks -= 1`。
+10. `Server::tick` 第 12 步计算 `to_delete`（`server/src/lib.rs:979-1024`）：没有 `Presence` 组件的实体（NPC 没有 `comp::Presence`，只有玩家有——**这是判断“玩家/NPC”的关键组件差异**，`:986`），其 chunk 已卸载且无存活 `Anchor::Entity` → 收集；对带 `ActorId` 的调 `rtsim.hook_rtsim_entity_unload(*actor)` 把 `mode` 设回 `Simulated`（`server/src/rtsim/mod.rs:246-255`）；再删实体。
+11. 下一轮 `rtsim::tick::Sys` 看到 actor 为 `Simulated` 且位置在 `ChunkStates=None` 的 chunk，不再 Load；由 `SimulateNpcs` 接着直线推进位置、`NpcAi` 每 10 tick 继续跑行为树。如果该 actor 被生成在别的已加载 chunk 或有残留实体，同步段兜底 `delete_emitter.emit(DeleteEvent(entity))`（`tick.rs:716-721`）。
+
+---
+
+## 7. 可迁移到自研 WorldBox-like 的离屏世界模拟架构
+
+> 面向单机/轻联网的 2D/2.5D WorldBox 式游戏（引擎无关，以下用 Rust 风格伪代码描述）。目标：地图远大于屏幕，玩家只渲染局部，但“全图文明、人口、经济、任务、历史”持续演化并且可存档/迁移。
+
+### 7.1 分层蓝图（借鉴 Veloren 的 4 层 + 1 根）
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ L4 表现/交互层（客户端或前端）                                           │
+│   地图视图、像素精灵、UI、事件日志、上帝之手工具                         │
+├──────────────────────────────────────────────────────────────────────┤
+│ L3 在场模拟层（ECS，仅“活跃区”）                                        │
+│   specs/Bevy ECS：Pos、Vel、Agent、Health、Inventory、Controller          │
+│   仅玩家视野 ± 缓冲区（ViewDistance + hysteresis）内实体是 ECS 实体      │
+│   负责：瓦片物理、精细寻路、战斗、物品、动画                            │
+├──────────────────────────────────────────────────────────────────────┤
+│ L2 离屏规则层 rtsim（常驻、全图低分辨率、表驱动，不用 ECS）               │
+│   Data { actors: SlotMap<ActorId, Actor>, sites, factions, reports,     │
+│          quests, nature: Grid<Chunk>, tick, clock }                    │
+│   每 tick 调 RtState.tick OnTick → 规则链（错峰/分频/并行）              │
+│   规则：SyncActors、SimulateMovement、NpcBrain、Architect(补员)、        │
+│         Reports/Sentiment、CleanUp、Replenish、DepleteResources          │
+│   双态 Actor.mode::{Simulated, Loaded} + ChunkStates 网格                │
+├──────────────────────────────────────────────────────────────────────┤
+│ L1 世界底盘（基本只读）                                                  │
+│   WorldSim：ChunkSim（地形/高程/水文/温度/湿度/群系/道路/站点覆盖）        │
+│   Sites（站点几何+plots） + Economy 快照 + Tracks（站点图）+ POI/Spot     │
+├──────────────────────────────────────────────────────────────────────┤
+│ L0 生成期离线模拟（只在开新世界时跑一次，可后台线程 + 进度条）             │
+│   地形生成/侵蚀 → 定居点选址/道路 → 经济历史模拟（可选）→ 人口初始化       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+与 Veloren 的差异建议（针对 WorldBox-like）：
+- **经济必须留在 L2/L1 可写层**并在运行期按低频（如每游戏日/每月）推进，而不是像 Veloren 只在 worldgen 跑一次；否则玩家/事件无法改变物价与城市兴衰。可在 `OnTick` 中每 N 个游戏小时调一次 `economy.tick(dt)`，用与 `Architect` 相同的分频（每站错峰）。
+- 2D 游戏不需要 Veloren 的 `comp::Body` 体素体；角色外观/速度用配置表 `SpeciesDef { max_speed, flying, water_bound, ... }` 即可，`NpcActivity::Goto/GotoFlying` 足够表达；如需“进建筑”可把站内 tile A*（`path_in_site`）移植为站点内小网格寻路。
+- 如果引擎已有成熟 ECS（Bevy/Heaps/自研），L2 **不要**用 ECS——Veloren `rtsim/src/lib.rs:56-65` 解释了理由：离屏数据是稀疏、跳跃式按 ID 访问，SlotMap + 业务规则函数比 archetype 遍历更合适、也更容易序列化迁移。L2 只用 ECS 作为“外部只读查询/少数写回”（如 Veloren 的 `ActorSystemData`）。
+- 把“上帝之手”实现为 **L2 的 Event**（如 `OnSmite{wpos, radius, power}`、`OnSpawnArmy{...}`、`OnPlague{site}`）：与 `OnDeath/OnTheft` 走同一 `emit` 通道，规则订阅后修改 `Data` 并在下次同步时反映到 ECS 与地图。这是 Veloren 架构里最自然的扩展点（[推断]，它没有“上帝之手”但事件模型天然支持）。
+
+### 7.2 L2 规则层伪代码（Rust 风格）
+
+```rust
+// —— 每 tick 入口（服务器 30/20 TPS）——
+pub fn server_tick(state: &mut GameState, dt: f32) {
+    // 1. 时间资源
+    state.time.advance(dt * state.time_scale);            // TimeOfDay / Time
+    state.delta = (dt * state.time_scale).min(MAX_DELTA); // 防跳步
+    // 2. 在场层（ECS）先跑，或与离屏规则有明确顺序（见"坑"）
+    ecs_dispatch(state);                                   // physics, agent_bt, combat, items
+    // 3. 离屏层
+    state.rtsim.tick(&mut ActorSystemData { pos: ecs_pos, weather: .. }, &state.world, dt);
+    // 4. 双向同步：Load/Unload/回写
+    sync_rtsim_ecs(state);
+    // 5. 地形改动回灌（方块/瓦片变更 → 资源丰度）
+    apply_terrain_changes(state, |diff| rtsim.hook_block_update(diff));
+    // 6. 清理/存档（60s 墙钟或每游戏日）
+}
+
+// —— rtsim.tick ——
+fn tick(&mut self, sys: &mut ActorSystemData, world: &World, dt: f32) {
+    self.tick_no += 1;
+    for rule in &mut self.rules {
+        rule.on_tick(self, sys, world, TickCtx { dt, tick: self.tick_no, .. });
+    }
+    // 顺序即依赖： Sync→Simulate→Brain→Architect→CleanUp（与 Veloren 类似）
+}
+```
+
+### 7.3 L2 规则实现清单（逐条映射 Veloren 证据 → 自研实现）
+
+1. **`SyncActors`（≈`SyncNpcs`）**：每 tick 更新 `current_site`（根据位置查 `SimChunk.sites`）、维护 `actor_grid`（chunk 级 `Vec<ActorId>` 或 `spatial_hash`）、流言共享（可选“回家乡/到酒馆即交换”）。代码原则：**只做 O(1) 增量**；`nearby()` 限定 3×3 chunk 且半径 ≤32 chunk。
+2. **`SimulateMovement`（≈`SimulateNpcs`）**：只处理 `Simulated`；按 `activity` 直线步进（速度×dt，方向朝目标）；水上单位校验所在 chunk 是水；飞行单位 z=地形高度+offset；xy clamp 到地图；跨 chunk 更新 `chunk_pos` 与 grid；坐骑/载具链接维护（骑手位置=载具位置）。**不要**在离屏做碰撞/寻路；堵了就靠 `timeout` 重选目标（Veloren 的 `stop_if(timeout(...))` 与 `monster/bird` 的 10 秒卡住重选）。
+3. **`NpcBrain`（≈`NpcAi`）**：把 NPC 按 `(seed+tick)%K==0` 分 K 批（K=10 对 30TPS 是 3Hz 思考；WorldBox-like 可 K=20~60 以省性能，配合累计 `dt`）；`std::mem::take` 出可变字段后 `par_iter_mut`（或按世界分片并行）跑行为树；每次思考前 `controller.reset(npc)`；把“短期意图 activity”与“长期状态 job/sentiments/known_reports”分开——前者每轮重算，后者持久化。行为树用组合子（`then/and_then/repeat/stop_if/interrupt_with/choose`）而非大 match 状态机；用“条件满足才会被选”的 `choose` + 优先级（urgent/important/casual）表达打断（见 2.2）。
+4. **`Architect`（补员/配额）**：`Deaths: VecDeque<Death{time, kind, faction}>`；每 32 tick 检查人口配额缺口（按站点/群落/野怪类型），缺口造“假死亡”补足；队列按 FIFO 取出，若 `now < death.time + 1 游戏日` 放回；按类型选重生点（同阵营未加载站点 / 房屋 plot / 物种适生 chunk）；连续失败 5 天则 `spawn_anywhere` 兜底。**注意用 `site.is_loaded()`（玩家视野内不刷）**，并按地图面积算种群密度上限，避免人口爆炸。
+5. **`Reports/Sentiment`**：`Report { kind, at_tod }` 有过期时间（可配）；`Sentiments: small_map<Target, i8>` 有阈值常量、饱和 `change_by`、概率衰减、超限按强度淘汰。用于“村民记得谁杀了人/谁偷了东西/是否敌对”，配合 `known_reports` 的“家乡公告板”传播流言。
+6. **`CleanUp`**：错峰清理；死亡 Actor 立即/延后从表删除并从站点人口与 grid 移除；`Reports::cleanup` 按时间过期；限制情绪条目数与流言条目数（Veloren `TODO: Limit number of reports` 未做，自研应做）。
+7. **`ReplenishResources` + `DepleteResources`**：`Nature.chunks[cpos].res: EnumMap<Resource, f32>`（只存“修正因子”而非总量，初始 1.0）；玩家破坏/采集时按 `1/max_res` 扣减，自然恢复按 `dt/REPLENISH_TIME` 分片轮转；区块生成/重建时按 `res` 概率决定是否生成资源节点（Veloren `random_bool(res)`，注释 TODO：应生成精确数量而非掷骰——自研可用确定性散列实现）。
+8. **`Migrate`（启动对账）**：数据版本号 + `ReadError::VersionMismatch`；启动时把数据表的世界实体 ID 与当前世界生成结果对账（按稳定 ID，而不是坐标），删除孤立的、为新生成对象补建；不可迁移时“备份旧档 + 重新生成”，并保留 `should_purge` 手动清空开关。
+9. **`Economy`（运行期版本，自研新增）**：保留 Veloren 的 `GoodMap` 定长数组、`Labor` RON 表、价值 EMA + 劳动力再配置 + 缺料限制 + 以物易物贸易三步；但**必须修掉**：地区差价（按到资源地距离/运输成本调整）、`surplus` 公式重复计入库存的问题、按站点而非全局的运输容量、运行期每 N 个游戏日 tick 并随玩家行为（生产/消费/破坏）调整 stock。WorldBox-like 可简化：人口增长只受食物+住房+安全限制（Veloren 自己注释希望用 NPC 房屋限制人口，`server/src/rtsim/tick.rs:83-90`）。
+10. **任务与对话（可选）**：把 `Quest { arbiter, kind, timeout, deposit, res(Atomic) }` 作为 L2 数据；用 `AtomicBool/U8` 保证一次结算防重复发奖；任务只在 `Simulated` 大脑中推进，玩家相关对话由 ECS/前端桥接（`outbox/inbox` 双向队列）。若自研不做对话，至少保留“事件驱动的目标 + 押金/奖励 + 超时”——是所有随机任务的简化骨架。
+
+### 7.4 双域同步协议设计（不要照抄 Veloren 的具体实现，照抄其原则）
+
+- **身份**：ECS 实体挂 `Option<ActorId>` 组件；`HashMap<ActorId, Entity>` 双射 `IdMaps`；生成与销毁都要保持两表一致（Veloren 在 `entity_creation.rs`、`state_ext.rs`、`rtsim::tick` 三处维护）。
+- **提升（Load）条件**：`actor.mode==Simulated && chunk_states[cpos].is_some() && 非骑乘乘客`；载具先提升、乘客作为 rider 一起生成；玩家永不从 rtsim “生成”实体；提升时把 rtsim 的 `health_fraction/presence` 带到 ECS `Health`。
+- **降级（Unload）条件**：ECS 实体所在 chunk 卸载且没有 Anchor 挂靠（或锚定对象已死）→ 先记 `rtsim.mode=Simulated`，再删实体；下一 tick 若发现“Simulated 却还有实体”则兜底删。
+- **每 tick 双向写**（`Loaded` 时）：rtsim → ECS：`activity/actions/look_dir/personality`；ECS → rtsim：`wpos/dir/body`；反馈 `outbox → inbox`；事件型 `hook_*` 同步 emit。
+- **事件回灌清单**（WorldBox-like 需要的最小集）：`OnDeath(actor, wpos, killer)`、`OnHealthChange`、`OnHelped`、`OnTheft`、`OnBlockChange`、`OnMount`、`OnPlayerInteract`、`OnGodPower`。全部通过 `rtsim.hook_*` 的窄接口进入，不要让 rtsim 直接读 ECS 存储（除 `ActorSystemData` 那种只读/受限写）。
+
+### 7.5 性能与确定性工程要点（从 Veloren 源码反推）
+
+- **错峰相位**：所有“每 N tick 一次”的规则用 `(seed + tick) % N == 0` 或 `tick % N == 0`；大批量维护任务（资源恢复、区块扫描）用“分片指针” `tick % group_count`，保证每 tick 成本恒定。
+- **累计 dt**：跳帧 AI 拿“距离上次思考的累计 dt”；所有概率/计时器必须 `dt` 化（`discrete_chance`、`EveryRange` 递减 `ctx.dt`、`timeout` 递减），禁止假设固定帧长。Veloren 的 `last_ticks` 初值是硬编码 `1/30`（`npc_ai/mod.rs:111`）——自研应初始化成 `target_dt`。
+- **并行**：可并行的只有“互不写共享表”的纯计算：Veloren 从 `data` `mem::take` 出每个 NPC 私有字段进 `Vec` 再 Rayon 并行、写回；经济模拟 `sites.par_iter_mut()`；注意 `Quests` 用原子计数器 `register()` 保证并行领取 ID 不冲突。不要在并行段里改全局 HashMap（Veloren 用 `AtomicU64` 的妥协示例）。
+- **空间索引**：chunk 级网格 `Grid<Vec<ActorId>>` 够用；自研若改成 `SpatialHash<ActorId>` 注意“每个 actor 移动时增量更新、死亡时移除”（Veloren `actor_grid` 只纳入 `presence.is_some()`，并在 `SyncNpcs` 里每 tick 检测 `chunk_pos` 变化才 `swap_remove`+`push`）。
+- **内存/存档体积**：rtsim 数据每 60 秒全量 `Data::clone` 发送到 IO 线程写文件——对 WorldBox-like（单机、数据小）可以每游戏日/退出时全量序列化；若数据大，借鉴 `rugged_ser_enum_map` 只存非默认值。
+- **确定性**：Veloren 的 rtsim AI 用每 tick 随机种子（不可复现），但世界生成与 `Economy` 用 `seed` 派生的 `ChaChaRng`。WorldBox-like 若要有“回放/联机一致”，应给每个决策点派生确定性 RNG `rng(actor.seed, tick, purpose)`（如 Veloren `Actor::rng(perm)` 的用法，`rtsim/src/data/actor.rs:527-529`），而不是 `rand::rng()`。
+
+### 7.6 数据模型速查（移植最小集）
+
+```rust
+// —— L2 核心（全部可 serde）——
+struct Data {
+    version: u32,
+    actors: SlotMap<ActorId, Actor>,
+    sites: SlotMap<SiteId, Site>,
+    factions: SlotMap<FactionId, Faction>,
+    reports: SlotMap<ReportId, Report>,
+    quests: HashMap<QuestId, Quest>,
+    nature: Grid<ChunkResources>,   // res: EnumMap<Resource, f32>
+    architect: Architect,           // deaths: VecDeque<Death>
+    tick: u64, time_of_day: f64,
+}
+struct Actor {
+    kind: ActorKind,                // Npc{..., controller, inbox, brain(skip)} | Character{last_present_at}
+    seed: u32, wpos: Vec3<f32>, dir: Vec2<f32>,
+    body: BodyId, role: Role, home: Option<SiteId>, faction: Option<FactionId>,
+    presence: Option<Presence>,     // Presence{health_fraction: f32}
+    #[serde(skip)] mode: SimMode,   // Simulated | Loaded
+    #[serde(skip)] current_site: Option<SiteId>,
+}
+struct Npc {
+    known_reports: HashSet<ReportId>, personality: Personality,
+    sentiments: Sentiments, job: Option<Job>, // Hired(ActorId, Time) | Quest(QuestId)
+}
+```
+
+---
+
+## 8. 避坑清单（每条带源码证据与触发条件）
+
+### 8.1 rtsim 层
+
+1. **事件“立刻同步执行”而非排队**：`RtState::emit` 直接遍历处理器（`rtsim/src/lib.rs:298-312`，自带 TODO）。后果：在 `OnTick` 中发出的 `OnDeath/OnBlockChange` 会重入修改正在遍历的 `Data`；外部 `hook_*` 在服务器 tick 中同步改 rtsim 状态。自研建议：事件入队、在 rtsim tick 的统一阶段按类别排序后消费（或至少规定“hook 只入队”）。
+2. **AI 不可复现**：每 tick 随机种子 `ChaChaRng::from_seed(rand::rng().random())`（`rtsim/src/rule/npc_ai/mod.rs:182`）；`Sentiment::decay` 也用 `rand::rng()` 在 `cleanup.rs:21` 现造的 `rng`。做回放/联机时需改为确定性种子。
+3. **`is_weekend` 判定用了 `time_of_day.day() % 6`**（`rtsim/src/rule/npc_ai/mod.rs:789`）——`day()` 是当天秒数（`common/src/resources.rs:41-43`），不是第几天；[推断] 这导致“周末休闲”几乎是随机噪声而非每 6 天一次。自研的时间/日历应提供 `day_index()` 与 `is_weekend()` 明确 API 并单测。
+4. **O(n²) 或全表扫描热点**：`Actors::nearby` 只查 3×3 chunk 且半径>32 不保证（`rtsim/src/data/actor.rs:811-814`）；`check_for_enemies` 每 tick 对每个思考中的 NPC 扫附近 actor（`npc_ai/mod.rs:1480-1491` 自带 TODO）；`CleanUp` 每 tick `actors.retain` 全表删死亡（`cleanup.rs:36-45`）；`SyncNpcs::on_tick` 每 tick 遍历全部 actor 更新 current_site/grid（`sync_npcs.rs:95-158`）。NPC 数量 >1 万后这些是首要 CPU 热点；自研应把“死亡列表”增量维护、把 `current_site` 更新放在移动后只在 `chunk_pos` 变化时做、把 `nearby` 改为候选差分（源码 TODO 也这么说）。
+5. **`Architect` 补员不知道 `ChunkStates`**：`spawn_anywhere`/Monster 重生只随机选 chunk，可能刷在玩家眼前的已加载 chunk（`rtsim/src/rule/architect.rs:304-305,560-561` TODOs）。自研应把 ChunkStates 传进选点，排除已加载 chunk 或至少加最小距离。
+6. **`Architect` 逻辑依赖“死亡与配额同表”**：补员用 `population.of_death(&death)` 与 `wanted_population.of_death(&death)` 比较，`population` 在 `Migrate` 里只算一次（活人+deaths）；运行期新生成（例如任务/脚本刷怪）若不走 `population.on_spawn` 会导致配额漂移。自研应集中“生成/销毁 Actor”到唯一入口并更新计数。
+7. **`SimulateNpcs` 不处理攻击/交互动作**：`controller.actions.retain(|_| matches!(mode, Loaded))` 直接丢弃离屏动作（`simulate_npcs.rs:132-135`，TODO）；因此离屏 `NpcAction::Attack` 不会产生伤害，离屏“打猎/采集”也不会掉落资源或消耗 `Nature`（`simulate_npcs.rs:290-300` 是空分支）。自研若要让“离屏战争/采集”影响世界，需要在 L2 里把动作翻译成数值事件（例如 `Attack` → 对目标 `presence.health_fraction -= dmg`；`Gather` → 调 `DepleteResources` 等）。
+8. **`SimulateNpcs` 用 `world.sim().get(...).is_none_or(...)` 判定水域**（`simulate_npcs.rs:160-173`）：地图外返回 `None` 也视为“可通行”，所以船会开出地图边界直到被后面 `clamped` 拉回；自研若禁止船出界应显式判 `None` 为不可通行。
+9. **离线移动贴地与跨区块跳变**：`z = surface_alt + flying_height` 每 tick 重算（`simulate_npcs.rs:319-324`），NPC 不会随地形逐步爬升，加载时 ECS `RepositionToFreeSpace` 会做 `try_find_ground/try_find_space/find_accessible_pos` 纠正（`server/src/sys/terrain.rs:240-269`）。自研在从 L2 提升到 L3 时也要做一次“合法落点”修正，避免卡墙。
+10. **`Migrate` 用 `origin` 坐标绑定两套 Site**（`rtsim/src/rule/migrate.rs:29-38`）：世界生成变更（半径、位置微调、地图版本升级）就会使 rtsim Site 被删重建，连带 NPC 重分配。自研必须用稳定 `SiteId`（持久 UUID/递增 ID），而非坐标/名字匹配。
+11. **`Data::CURRENT_VERSION` 不匹配 = 全部 rtsim 状态被丢弃重建**（`server/src/rtsim/mod.rs:58-64`）：对玩家是“世界记忆清空”；自研应提供分级迁移（字段级 serde default + 显式 migration 函数）而不是硬重置，或把重置做成显式 UI 选项。
+12. **Save 线程 `Data::clone()` 全量拷贝**（`server/src/rtsim/mod.rs:326`）：数据变大后克隆开销随 NPC/站点数线性上涨；自研可用 `Arc` 不可变快照或“先序列化到内存再发送”。
+
+### 8.2 economy 层
+
+13. **经济只在 worldgen 运行**（`world/src/lib.rs:155-156`；`world/src/sim2.rs:4-7`；`context.rs:173-176` 是唯一入口）：运行期价格/库存/人口是静态快照；若不改造，WorldBox 的“城市兴衰/物价波动”不会发生。
+14. **`surplus` 公式重复加了一次 `stocks`**（`economy/mod.rs:851`：`supply[g] + stocks[g] - demand[g]`，而 `supply = stocks + production`，`:828-839`）；后果是 `surplus` 实际 `2*stocks + production - demand`，导出的 `values = 2^(1 - surplus/demand)` 与 `population_growth = surplus[Food]>0` 的阈值都偏向库存；同包中还写 `marginal_surplus = supply - demand` 作为对照（`:852`）。自研应把 `stocks` 与 `production` 分开命名（`available = stocks + production`），避免此类隐蔽重复。
+15. **同价化 FIXME**（`:147-160`）：几乎全部站点价格趋同；有 `minimum price 0.1`、`smoothing 0.8` 等硬编码。
+16. **订单列表上限 100 静默丢弃**（`:546-550`）；负数库存 BUG 日志（`:674-685`）；`active_exports` 计划可能超库存（`:860-863` TODO）。对自研：每一笔订单/交付都应有守恒校验（总库存 + 在途 ≠ 凭空生成），并写测试。
+17. **运行期商人 loadout 靠一大堆魔法补丁**（`server/src/rtsim/tick.rs:57-105`：食物/配方最低库存、原料 ×10 万、金币截断、整体 ×0.1），说明“离线经济产出 → 实体物品”适配层脆弱；自研应让经济产出直接以“可交易物品清单/数量”导出，而不是靠临时常数拍平。
+18. **`Good` 数量膨胀**：`Good` enum 里 `Territory(BiomeKind)/Terrain(BiomeKind)` 实际是“资源倾向”而非可交易物品，`GoodIndex` 又硬编码 24 长度；`TradePricing::good_from_name` 注释吐槽“Territory 等抽象商品居然挂在具体物品上”（`common/src/trade.rs:364-371` FIXME）。自研把“资源/商品/货币”分开建表，不要混在一个 enum 里。
+19. **`world/src/civ/econ.rs` 是死代码**（模块头 `#![expect(dead_code)]`，`world/src/civ/mod.rs:4` 私有 `mod econ;` 无调用者）——参考实现时别把它当主经济。
+
+### 8.3 worldsim / ECS 层
+
+20. **`World::tick` 是空的**（`world/src/lib.rs:169-171`）：别指望 `World` 自己演化；所有运行期演化都在 rtsim/天气/持久化层。
+21. **`WorldFile` 只存 alt/basement**（`sim/mod.rs:485-561`）：加载后所有河流/湖泊/群系/站点/经济都重新计算；噪声库版本、参数、顺序任何改动都会让同 seed 地图变化（`sim/mod.rs:520-527` 明确“不检测 map 失效”）。自研要么存全量结果，要么像 Veloren 一样固定并版本化生成算法（bulk 版本号 + 缓存）。
+22. **`continent_scale_hack` 与 `grid_scale` 的耦合**：`scale` 同时影响大陆尺度、`grid_scale`、侵蚀步长缩放 `delta_t_scale`、河流形成频率 `mins_per_sec=1/scale²`（`sim/mod.rs:775-779,849-893`；`erosion.rs:243`）；源码 `FIXME: This is a hack!`（`sim/mod.rs:223-227`）。自研如调参要同时改所有依赖 scale 的公式，最好把缩放集中在配置派生函数里。
+23. **`MapConfig`/`MapSample` 渲染与 `WorldSim` 路径耦合**（`sim/map.rs:73-291`）：地图缩略图要全图遍历所有 chunk 调 `ColumnGen::get`（`sim/mod.rs:1779-1806`，`// TODO: Parallelize again.` 在 `:1831`）——大图生成小地图是 O(n_chunks) 且部分串行，注意生成耗时。自研可在 worldgen 时顺手输出小地图，避免启动时重算。
+24. **`SimChunk::get_biome` 阈值链硬编码**（`sim/mod.rs:2793-2824`），`savannah_hum_temp/taiga_hum_temp` 是局部数组；改群系需改代码而非数据。
+25. **`Civs::generate` 的选址 10000 次随机采样 + `attempt(5)` 重试**（`civ/mod.rs:1571-1604,273-275`）在默认 1024×1024 图上耗时不可忽视；`find_site_loc` 的 FIXME 指出有 `close_to_one_of` 时应该从附近 chunk 采样而非全图随机（`:1567-1570`）。自研应加空间局部性。
+26. **`Track` 与 `find_path` 的 A* 启发式可高估**：注释承认既有桥代价 1.0 覆盖多 chunk 时启发式可能非最优（`civ/mod.rs:1456-1461`）；对“路网最短路”要求严格的游戏应修正启发式或改用 Dijkstra。
+27. **`ChunkStates` 的 `max_res` 在 `hook_load_chunk` 时写入**（`server/src/rtsim/mod.rs:196-198`）；`sys/terrain.rs:168-175` 只在 `terrain.insert` 返回 `None`（真新 chunk）时调 `hook_load_chunk`——即“已加载 chunk 被重新生成/热重载”不会刷新 `max_res`；`reload_chunks`（`server/src/cmd.rs`，未读）可能留下旧 `max_res` [推断]。自研注意 load/unload 钩子配对。
+28. **Anchor 链禁止**（`server/src/lib.rs:938-977`）：实体 A 锚定实体 B 且 B 又锚定实体时会被强行删 `Anchor` 并在 debug 下 `panic!`；设计“挂载/载具/骑乘/绑定实体”时要保证锚定深度 ≤1。
+29. **`to_delete` 的判定依据是“没有 `comp::Presence`”**（`server/src/lib.rs:986`）：Presence 是玩家专用组件；NPC 一旦所在区块卸载就会在同一个 tick 被删除并回写 `Simulated`。自研若引入“被玩家召唤/任务刷出的临时 NPC”，要用类似 `Anchor` 的机制保住它，否则玩家走远就消失。
+30. **`TerrainPersistence` 是实验特性**（`server/src/lib.rs:403-421`：“may break, be disabled, or otherwise change under your feet at any time”）：Veloren 的方块修改默认**不持久化**，重进世界（重启服务器）方块回到生成态；只有玩家角色数据（SQLite `server/src/persistence/` + 71 个迁移）持久化。自研若需“玩家改地形永久保留”，必须自己做“区块 diff 持久化（像 Veloren 的 terrain_persistence 思路：按 chunk 存 changed blocks + apply_changes）”，或至少把玩家建造的持久实体化。
+31. **`TimeScale` 不缩放 tick 计数与节流相位**（`common/state/src/state.rs:867-877`；`server/src/lib.rs:170-174` 注释“Note this doesn't account for dt”）：如果游戏有“暂停/加速”，所有 `tick % N` 的节流仍按墙钟 tick 走——加速 5× 时 rtsim AI 仍 3Hz（不是 15Hz），暂停时 `CleanUp` 等仍运行（但 dt=0 使数值不变）。自研若希望“加速即等比加速离屏模拟”，要把节流也改用累计游戏时间或让 `TimeScale` 进入 rtsim 的 phase 计算。
+32. **无玩家在线时全图都在离屏模拟**：rtsim 的加载判定仅看 `ChunkStates`（由玩家 vd 驱动），因此**没有玩家在线或玩家在别处时所有 chunk 都未加载，全部 NPC 都在 `Simulated`**；这让“空服务器”时世界也能照常演化（`SimulateNpcs` 直线 + `NpcAi` 3Hz）——[推断] 自研单机版可照搬“无观察者时全图离屏模拟，只有镜头附近提升到 ECS”。
+
+### 8.4 通用设计坑（来自 Veloren 文档注释与 TODO 汇总）
+
+33. **不要假设不变式**：`rtsim/src/lib.rs:67-93` 列出 9 条“不能假设”的清单：对象/NPC 下 tick 可能消失、职业可变、位置可能跳变、载具可能无人驾驶、骑乘关系可能已失效、消息可能不被确认/接收、双向关系可能不对称等。自研 L2 所有按 ID 查找必须返回 `Option`/`ok_or`，在 `match None` 时静默跳过并继续（Veloren 的代码全都用 `if let Some(...) && let Some(...)` 链式守卫）；**禁止 unwrap/expect**（Veloren 少量 `expect` 都是“刚创建”的确定性场景）。
+34. **稳定器优先**：文档哲学要求规则“以稳定为默认、带阻尼与硬上限防止失控”（`rtsim/src/lib.rs:95-118`：例如两派负情绪应有硬上限 `Sentiment::change_by(cap)`；经济里 EMA `smooth=0.8`、劳动力下限 `sum/1000`、价格 `2^(1-surplus/demand)` 天然有界）。自研在写任何反馈回路时先定钳制。
+
+---
+
+## 9. 未验证项与待核验清单
+
+- **存档体积/性能数字**：仓库未提供默认 1024×1024 世界 `data.dat` 大小或 rtsim tick 耗时样本；`metrics` 只显示代码采样点，无实测数据。相关结论（如 300–2000 NPC 量级）是 [推断]。
+- **`common.professions` RON 内容**：未在 `assets/` 中核对各职业的 `orders/products` 具体数值（本次仅在 `map_types.rs` 看到加载方式）；若需精确复现经济需读该资产。
+- **`Calendar`**（`common/src/calendar.rs`）：只读了资源创建与使用点，未读实现细节（节日/事件如何影响 `Economy`/rtsim 的 `is_weekend` 本应基于它）。
+- **`Spot` 生成与 `Spot::generate`**（`world/src/lib.rs:159`、`common/src/spot.rs`）：未深读生成算法与对商队/任务的影响（`get_nearest_spot` 依赖它）。
+- **`airship_travel.rs`（2652 行）**：只读了调用点与 AI 头部，未读 Delaunay 航线生成与 `AirshipDockingApproach` 计算细节。
+- **`server/src/cmd.rs` 管理命令**（如 `reload_chunks`、`kill_npcs`、`spawn` 如何与 rtsim 交互）：未读；`reload_chunks` 对 `ChunkStates` 的影响（第 27 条）属 [推断]。
+- **`server/src/sys/entity_sync.rs`、`subscription.rs`**：未深读（主报告已覆盖其节流与 RegionMap 订阅）；本文 6.4 表格直接引用主报告结论并只复核了 `terrain.rs`。
+- **`server/src/weather/`**：未读；天气如何写入 `WeatherGrid` 与 rtsim 的 `is_raining` 交互只确认了接口（`rtsim/src/rule/npc_ai/mod.rs:794`）。
+- **`server/agent/src/behavior_tree` 细节**：只读了 `mod.rs` 的 `handle_rtsim_actions` 与 `action_nodes.rs` 的 `idle`/`Goto`/`GotoFlying` 片段，未读全部节点（主报告 4.4 已给出更高层梳理）。
+- **`common/src/region.rs::tick` 的完整实现**：只读到签名与结构体，未逐行读 tick 的滞回细节（主报告已引 `REGION_LOG2=9`/`TETHER_LENGTH` 等）。
+- **`server-cli/src/main.rs`** 主循环末尾 `clock.tick()` 精确行号未逐行确认（见 6.3）。
+
+---
+
+## 10. 一页纸结论（供主智能体/专题汇总直接摘用）
+
+- **Veloren 离屏演化 = 生成期离线历史（地形侵蚀 + 文明选址 + 500 年经济）+ 运行期 rtsim 规则层（表驱动、非 ECS、事件驱动、10/30/32/100 tick 错峰）+ Loaded/Simulated 双态与 ChunkStates/ECS 双向同步**（`world/src/lib.rs:133-163`；`rtsim/src/lib.rs:56-65,199-209`；`server/src/rtsim/tick.rs:447-725`）。
+- **NPC AI 的写法**是最值得抄的：`Action` 组合子（then/and_then/repeat/stop_if/interrupt_with/choose/seq）把“长时行为+打断+超时+随机”表达成可组合闭包；`Tree`/`Consider` 用 `max(base, override)` 优先级做可抢占决策；`with_important_priority` 让对话/任务在任意嵌套层级防打断（`rtsim/src/ai/mod.rs:150-424,656-739`；`rtsim/src/rule/npc_ai/util.rs:58`）。
+- **调度三件套**：`(seed + tick) % N` 错峰、累计 `simulated_dt` + `discrete_chance(dt,p)` 保证 dt 无关、`std::mem::take` + `par_iter_mut` 并行（`rtsim/src/rule/npc_ai/mod.rs:97-190`；`rtsim/src/ai/mod.rs:89-96`）。
+- **补员闭环**：死亡队列 `Death` + 配额 `TrackedPopulation::wanted_population` + 1 游戏日延迟 + 按阵营/房屋/物种适生地选点 + 5 日兜底（`rtsim/src/rule/architect.rs:27-252,421-615`；`rtsim/src/generate/mod.rs:26-82`）。
+- **经济**：Lange-Lerner 价值迭代 `val=2^(1-surplus/demand)` + EMA 0.8、劳动力再配置带 1/1000 保底、缺料限制 `min(stock/demand)`、三步站间贸易（`world/src/site/economy/mod.rs:767-1169,352-765`；`context.rs:197-236`）；但**只在 worldgen 运行 2000 步（每步 90 游戏日）**，运行期是冻结快照，必须移植为运行期低频规则。
+- **worldsim**：侵蚀（stream power + hillslope diffusion + 泥石流 + 土壤/基岩，`n_steps=100`）、多接收者汇流、`fill_sinks` 湖泊、`get_rivers` 按排水量算河宽流速、`SimChunk` 气候/群系、`Civs` 选址/`Track` 路网、`Spot`/waypoint（`world/src/sim/mod.rs:759-1717`；`world/src/sim/erosion.rs:219-360,699-811`）。
+- **最需要自研改造的三点**：①经济接入运行期；②rtsim 事件队列化/确定性 RNG/增量清理网格；③地形/建筑持久化（Veloren 默认不持久化方块）。

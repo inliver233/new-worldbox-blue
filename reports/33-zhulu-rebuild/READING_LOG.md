@@ -18,7 +18,7 @@
 | `Scripts/Core/ZhuluCompatibilityReport.cs` | 235 | 全文 | 启动自检 | 检查关键 API 存在与补丁真挂载（`Harmony.GetPatchInfo` owner）；缺失升 Error 点名；快照分区期望 23（实际注册 25，已漂移） | `ZhuluCompatibilityReport.cs:29-129, 211-233, 41-44` |
 | `Scripts/Core/ZhuluModConfig.cs` | 56 | 全文 | NML ModConfig | 仅 `SplitEventsEnabled` 一项，回调反射同步；注释/字段默认值自相矛盾 | `ZhuluModConfig.cs:14-24, 39-54` |
 | `Scripts/Gameplay/ModifierPipeline.cs` | 219 | 全文 | 数值管道 | `(base+ΣAdd)×ΠMult`；写时复制 `AggSnapshot` + 锁 + volatile dirty；`default(Agg).Mult=0` 陷阱；`Suspended` 软回滚；年度修剪死计划 | `ModifierPipeline.cs:19-23, 43-102, 104-149, 163-217` |
-| `Scripts/Gameplay/ModifierChannels.cs` | 53 | 全文 | 通道常量 | 17 个通道的语义/单位/消费方注释；乘算清单；删除死声明的教训 | `ModifierChannels.cs:5-52` |
+| `Scripts/Gameplay/ModifierChannels.cs` | 53 | 全文 | 通道常量 | 15 个通道常量的语义/单位/消费方注释；乘算清单；删除死声明的教训 | `ModifierChannels.cs:5-52` |
 | `Scripts/Persistence/ZhuluSaveCore.cs` | 446 | 全文 | 存档核心 | 25 分区注册；strict_save 抛异常阻断宿主保存；原子写 `.tmp`+`File.Replace`；3 代备份；v<5 硬切；world_id 双写反射 internal `map_stats` | `ZhuluSaveCore.cs:55-158, 164-242, 271-369, 407-444` |
 | `Scripts/Persistence/ZhuluSaveSchema.cs` | 141 | 全文 | 快照引擎 | `ISnapshotSection<TState>` 两方法；注册表驱动收集/恢复；JToken→强类型显式转换；缺段跳过、单区损坏隔离 | `ZhuluSaveSchema.cs:10-39, 67-132` |
 | `Scripts/Persistence/ZhuluSnapshotV5.cs` | 46 | 全文 | 快照容器 | Version=5 硬切；`Sections: Dictionary<string,object>`；旧格式返回 null | `ZhuluSnapshotV5.cs:8-45` |

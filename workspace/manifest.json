@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T09:28:52.414Z",
+  "updated_at": "2026-12-17T09:34:22.723Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -4566,7 +4566,7 @@
       "language_hint": "Markdown/Link collection",
       "focus": "程序化生成与世界模拟资料合集。重点提取：链接分类与高价值资料清单（Red Blob Games、Here Dragons Abound、Tarn Adams 模拟原则、Metadata-driven RAWs、抽象层级、Story Sifting 等）的要点摘要，标注值得深读的条目；可适当 WebFetch 抓取 3-6 篇关键外部文章补充要点。",
       "local_path": "repos/37-procgen-links",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -4590,12 +4590,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "aeadbbd873f98687a",
         "report": "reports/37-procgen-links/REPORT.md",
         "summary": "reports/37-procgen-links/SUMMARY.md",
         "started_at": "2026-12-17T09:04:12.066Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:33:26.899Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -4718,16 +4718,16 @@
       "tier": 3,
       "language_hint": "KeeperRL 玩法/AI/机制文档 wiki，补充源码中的 AI 小队、地牢生态、存档/模组规则。可尝试 clone miki151/keeperrl_wiki 仓库或抓取页面快照。",
       "local_path": "web_refs/w03-keeperrl-wiki",
-      "status": "researching",
+      "status": "researched",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "ab90b5f51bbfb1ed6",
         "report": "reports/w03-keeperrl-wiki/REPORT.md",
         "summary": "reports/w03-keeperrl-wiki/SUMMARY.md",
         "started_at": "2026-12-17T09:09:43.722Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:34:22.722Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "web",

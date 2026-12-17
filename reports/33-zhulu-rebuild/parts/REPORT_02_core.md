@@ -137,7 +137,7 @@
 | 宏观系统 | 写入的数值通道/原生结果 | 原生读取点（补丁） | 锚点 |
 |---|---|---|---|
 | 稳定度 | 税收乘算 `gold_income_multiplier`、忠诚加算 `city_loyalty_bonus` | `TaxModifierPatch`、`LoyaltyModifierPatch`、`StabilityChannelPatch` | `StabilityManager.cs:169-195`；`NativeModifierPatches.cs:37-81`；`DegenerateCityGuardPatch.cs:118-134` |
-| 国策/官制/腐败 | 12 个通道（忠诚、税收、兵员上限、外交好感、建筑耐久、人口上限、科举效率、攻/防/速/血、稳定、厌战率、腐败率、朝贡） | 上述 + `CombatChannelPatches.ActorUpdateStatsPatch`（`damage/health/speed/armor`） | `ModifierChannels.cs:10-39`；`CombatChannelPatches.cs:26-52` |
+| 国策/官制/腐败 | 15 个通道（忠诚、税收、兵员上限、外交好感、建筑耐久、人口上限、科举效率、攻/防/速/血、稳定、厌战率、腐败率、朝贡） | 上述 + `CombatChannelPatches.ActorUpdateStatsPatch`（`damage/health/speed/armor`） | `ModifierChannels.cs:10-39`；`CombatChannelPatches.cs:26-52` |
 | 天命 | 忠诚大档位 | `LoyaltyModifierPatch` | `OrthodoxMandateManager.cs:757-807` |
 | 爵位/天命 | 城市上限保底（天命按天命值分档 8→30；公 10/侯 8/伯 6） | `MandateCityCapPatch`（`Kingdom.getMaxCities`） | `NativeModifierPatches.cs:198-249` |
 | 爵位 | 地图铭牌显示爵位文字与贴图（不改存档国名） | `NameplateTierPatch`（`NameplateText.showTextKingdom`） | `Scripts/Adapters/NameplateTierPatch.cs:17-130` |

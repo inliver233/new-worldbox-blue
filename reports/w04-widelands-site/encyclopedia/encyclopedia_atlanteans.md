@@ -51,50 +51,50 @@
 
 | 货物 | 内部名 | 生产建筑 | 生产工人 | 说明 |
 |---|---|---|---|---|
-| Advanced Shield | `shield_advanced` |  |  | These advanced shields are used by the best soldiers of the Atlanteans. They are produced in the armor smithy and used in the labyrinth – together with food – to train soldiers from defense level 1 to level 2. |
-| Blackroot | `blackroot` |  |  | Blackroots are a special kind of root produced at blackroot farms and processed in mills. The Atlanteans like their strong taste and use their flour for making bread. |
-| Blackroot Flour | `blackroot_flour` |  |  | Blackroot Flour is produced in mills out of blackroots. It is used in bakeries to make a tasty bread. |
-| Bread | `atlanteans_bread` |  |  | This tasty bread is made in bakeries out of cornmeal, blackroot flour and water. It is appreciated as basic food by miners, scouts and soldiers in training sites (labyrinth and dungeon). |
-| Bread Paddle | `bread_paddle` |  |  | The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the toolsmith. |
-| Buckets | `buckets` |  |  | Big buckets for the fish breeder – produced by the toolsmith. |
-| Coal | `coal` |  |  | Coal is mined in coal mines or produced out of logs by a charcoal kiln. The Atlantean fires in smelting works, armor smithies and weapon smithies are fed with coal. |
-| Corn | `corn` |  |  | This corn is processed in the mill into fine cornmeal that every Atlantean baker needs for a good bread. Also horse and spider farms need to be provided with corn. |
-| Cornmeal | `cornmeal` |  |  | Cornmeal is produced in a mill out of corn and is one of three parts of the Atlantean bread produced in bakeries. |
-| Diamond | `diamond` |  |  | These wonderful diamonds are used to build some exclusive buildings. They are mined in a crystal mine. |
-| Double Trident | `trident_double` |  |  | The double trident is one of the best tridents produced by the Atlantean weapon smithy. It is used in a dungeon – together with food – to train soldiers from attack level 2 to level 3. |
-| Fire Tongs | `fire_tongs` |  |  | Fire tongs are the tools for smelting ores. They are used in the smelting works and produced by the toolsmith. |
-| Fish | `fish` |  |  | Fish is one of the biggest food resources of the Atlanteans. It has to be smoked in a smokery before being delivered to mines, training sites and scouts. |
-| Fishing Net | `fishing_net` |  |  | The fishing net is used by the fisher and produced by the toolsmith. |
-| Gold | `gold` |  |  | Gold is the most valuable of all metals, and it is smelted out of gold ore. It is produced by the smelting works and used by the armor smithy, the weapon smithy and the gold spinning mill. |
-| Gold Ore | `gold_ore` |  |  | Gold ore is mined in a gold mine. Smelted in a smelting works, it turns into gold which is used as a precious building material and to produce weapons and armor. |
-| Gold Thread | `gold_thread` |  |  | This thread, made of gold by the gold spinning mill, is used for weaving the exclusive golden tabard in the weaving mill. |
-| Golden Tabard | `tabard_golden` |  |  | Golden tabards are produced in Atlantean weaving mills out of gold thread. They are used in the labyrinth – together with food – to train soldiers from health level 0 to level 1. |
-| Granite | `granite` |  |  | Granite is a basic building material. The Atlanteans produce granite blocks in quarries and crystal mines. |
-| Hammer | `hammer` |  |  | The hammer is an essential tool. Geologists, builders, weaponsmiths, armorsmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the toolsmith. |
-| Heavy Double Trident | `trident_heavy_double` |  |  | This is the most dangerous weapon of the Atlantean military. Only the best of the best soldiers may use it. It is produced in the weapon smithy and used in the dungeon – together with food – to train soldiers from attack level 3 to level 4. |
-| Hook Pole | `hook_pole` |  |  | This hook pole is used by the smoker to suspend all the meat and fish from the top of the smokery. It is created by the toolsmith. |
-| Hunting Bow | `hunting_bow` |  |  | This bow is used by the Atlantean hunter. It is produced by the toolsmith. |
-| Iron | `iron` |  |  | Iron is smelted out of iron ores. It is produced by the smelting works and used in the toolsmithy, armor smithy and weapon smithy. |
-| Iron Ore | `iron_ore` |  |  | Iron ore is mined in iron mines. It is smelted in a smelting works to retrieve the iron. |
-| Light Trident | `trident_light` |  |  | This is the basic weapon of the Atlantean soldiers. Together with a tabard, it makes up the equipment of young soldiers. Light tridents are produced in the weapon smithy as are all other tridents. |
-| Log | `log` |  |  | Logs are an important basic building material. They are produced by felling trees. Atlanteans use logs also as the base for planks, which are used in nearly every building. Besides the sawmill, the charcoal kiln, the toolsmithy and the smokery also need logs for their work. |
-| Long Trident | `trident_long` |  |  | The long trident is the first trident in the training of soldiers. It is produced in the weapon smithy and used in the dungeon – together with food – to train soldiers from attack level 0 to level 1. |
-| Meat | `meat` |  |  | Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat has to be smoked in a smokery before being delivered to mines and training sites (dungeon and labyrinth). |
-| Milking Tongs | `milking_tongs` |  |  | Milking tongs are used by the spider breeder to milk the spiders. They are produced by the toolsmith. |
-| Pick | `pick` |  |  | Picks are used by stonecutters and miners. They are produced by the toolsmith. |
-| Planks | `planks` |  |  | Planks are an important building material. They are produced out of logs by the sawmill. The weapon smithy and the shipyard also use planks to produce the different tridents and mighty ships. |
-| Quartz | `quartz` |  |  | These transparent quartz gems are used to build some exclusive buildings. They are produced in a crystal mine. |
-| Saw | `saw` |  |  | The saw is needed by the sawyer, the woodcutter and the toolsmith. It is produced by the toolsmith. |
-| Scythe | `scythe` |  |  | The scythe is the tool of the farmers. Scythes are produced by the toolsmith. |
-| Shovel | `shovel` |  |  | Shovels are needed for the proper handling of plants. Therefore the forester and the blackroot farmer use them. They are produced by the toolsmith. |
-| Smoked Fish | `smoked_fish` |  |  | As no Atlantean likes raw fish, smoking it in a smokery is the most common way to make it edible. |
-| Smoked Meat | `smoked_meat` |  |  | Smoked meat is made out of meat in a smokery. It is delivered to the mines and training sites (labyrinth and dungeon) where the miners and soldiers prepare a nutritious lunch for themselves. |
-| Spider Silk | `spider_silk` |  |  | Spider silk is produced by spiders, which are bred by spider farms. It can be processed into spidercloth or tabards in a weaving mill, or used to make tools in the toolsmithy. |
-| Spidercloth | `spidercloth` |  |  | Spidercloth is made out of spider silk in a weaving mill. It is used in the shipyard. Also some higher developed buildings need spidercloth for their construction. |
-| Steel Shield | `shield_steel` |  |  | This steel shield is produced in the armor smithy and used in the labyrinth – together with food – to train soldiers from defense level 0 to level 1. |
-| Steel Trident | `trident_steel` |  |  | This is the medium trident. It is produced in the weapon smithy and used by advanced soldiers in the dungeon – together with food – to train from attack level 1 to level 2. |
-| Tabard | `tabard` |  |  | A tabard and a light trident are the basic equipment for young soldiers. Tabards are produced in the weaving mill. |
-| Water | `water` |  |  | Water is the essence of life! Water is used in the bakery and the horse and spider farms. |
+| Advanced Shield | `shield_advanced` | Armor Smithy | Armorsmith | These advanced shields are used by the best soldiers of the Atlanteans. They are produced in the armor smithy and used in the labyrinth – together with food – to train soldiers from defense level 1 to level 2. |
+| Blackroot | `blackroot` | Blackroot Farm | Blackroot Farmer | Blackroots are a special kind of root produced at blackroot farms and processed in mills. The Atlanteans like their strong taste and use their flour for making bread. |
+| Blackroot Flour | `blackroot_flour` | Mill | Miller | Blackroot Flour is produced in mills out of blackroots. It is used in bakeries to make a tasty bread. |
+| Bread | `atlanteans_bread` | Bakery | Baker | This tasty bread is made in bakeries out of cornmeal, blackroot flour and water. It is appreciated as basic food by miners, scouts and soldiers in training sites (labyrinth and dungeon). |
+| Bread Paddle | `bread_paddle` | Toolsmithy | Toolsmith | The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the toolsmith. |
+| Buckets | `buckets` | Toolsmithy | Toolsmith | Big buckets for the fish breeder – produced by the toolsmith. |
+| Coal | `coal` | Charcoal Kiln, Coal Mine | Charcoal Burner, Miner | Coal is mined in coal mines or produced out of logs by a charcoal kiln. The Atlantean fires in smelting works, armor smithies and weapon smithies are fed with coal. |
+| Corn | `corn` | Farm | Farmer | This corn is processed in the mill into fine cornmeal that every Atlantean baker needs for a good bread. Also horse and spider farms need to be provided with corn. |
+| Cornmeal | `cornmeal` | Mill | Miller | Cornmeal is produced in a mill out of corn and is one of three parts of the Atlantean bread produced in bakeries. |
+| Diamond | `diamond` | Crystal Mine | Miner | These wonderful diamonds are used to build some exclusive buildings. They are mined in a crystal mine. |
+| Double Trident | `trident_double` | Weapon Smithy | Weaponsmith | The double trident is one of the best tridents produced by the Atlantean weapon smithy. It is used in a dungeon – together with food – to train soldiers from attack level 2 to level 3. |
+| Fire Tongs | `fire_tongs` | Toolsmithy | Toolsmith | Fire tongs are the tools for smelting ores. They are used in the smelting works and produced by the toolsmith. |
+| Fish | `fish` | Fisher’s House | Fisher | Fish is one of the biggest food resources of the Atlanteans. It has to be smoked in a smokery before being delivered to mines, training sites and scouts. |
+| Fishing Net | `fishing_net` | Toolsmithy | Toolsmith | The fishing net is used by the fisher and produced by the toolsmith. |
+| Gold | `gold` | Smelting Works | Smelter | Gold is the most valuable of all metals, and it is smelted out of gold ore. It is produced by the smelting works and used by the armor smithy, the weapon smithy and the gold spinning mill. |
+| Gold Ore | `gold_ore` | Gold Mine | Miner | Gold ore is mined in a gold mine. Smelted in a smelting works, it turns into gold which is used as a precious building material and to produce weapons and armor. |
+| Gold Thread | `gold_thread` | Gold Spinning Mill | Carrier | This thread, made of gold by the gold spinning mill, is used for weaving the exclusive golden tabard in the weaving mill. |
+| Golden Tabard | `tabard_golden` | Weaving Mill | Weaver | Golden tabards are produced in Atlantean weaving mills out of gold thread. They are used in the labyrinth – together with food – to train soldiers from health level 0 to level 1. |
+| Granite | `granite` | Crystal Mine, Quarry | Miner, Stonecutter | Granite is a basic building material. The Atlanteans produce granite blocks in quarries and crystal mines. |
+| Hammer | `hammer` | Toolsmithy | Toolsmith | The hammer is an essential tool. Geologists, builders, weaponsmiths, armorsmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the toolsmith. |
+| Heavy Double Trident | `trident_heavy_double` | Weapon Smithy | Weaponsmith | This is the most dangerous weapon of the Atlantean military. Only the best of the best soldiers may use it. It is produced in the weapon smithy and used in the dungeon – together with food – to train soldiers from attack level 3 to level 4. |
+| Hook Pole | `hook_pole` | Toolsmithy | Toolsmith | This hook pole is used by the smoker to suspend all the meat and fish from the top of the smokery. It is created by the toolsmith. |
+| Hunting Bow | `hunting_bow` | Toolsmithy | Toolsmith | This bow is used by the Atlantean hunter. It is produced by the toolsmith. |
+| Iron | `iron` | Smelting Works | Smelter | Iron is smelted out of iron ores. It is produced by the smelting works and used in the toolsmithy, armor smithy and weapon smithy. |
+| Iron Ore | `iron_ore` | Iron Mine | Miner | Iron ore is mined in iron mines. It is smelted in a smelting works to retrieve the iron. |
+| Light Trident | `trident_light` | Weapon Smithy | Weaponsmith | This is the basic weapon of the Atlantean soldiers. Together with a tabard, it makes up the equipment of young soldiers. Light tridents are produced in the weapon smithy as are all other tridents. |
+| Log | `log` | Woodcutter’s House | Woodcutter | Logs are an important basic building material. They are produced by felling trees. Atlanteans use logs also as the base for planks, which are used in nearly every building. Besides the sawmill, the charcoal kiln, the toolsmithy and the smokery also need logs for their work. |
+| Long Trident | `trident_long` | Weapon Smithy | Weaponsmith | The long trident is the first trident in the training of soldiers. It is produced in the weapon smithy and used in the dungeon – together with food – to train soldiers from attack level 0 to level 1. |
+| Meat | `meat` | Hunter’s House | Hunter | Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat has to be smoked in a smokery before being delivered to mines and training sites (dungeon and labyrinth). |
+| Milking Tongs | `milking_tongs` | Toolsmithy | Toolsmith | Milking tongs are used by the spider breeder to milk the spiders. They are produced by the toolsmith. |
+| Pick | `pick` | Toolsmithy | Toolsmith | Picks are used by stonecutters and miners. They are produced by the toolsmith. |
+| Planks | `planks` | Sawmill | Sawyer | Planks are an important building material. They are produced out of logs by the sawmill. The weapon smithy and the shipyard also use planks to produce the different tridents and mighty ships. |
+| Quartz | `quartz` | Crystal Mine | Miner | These transparent quartz gems are used to build some exclusive buildings. They are produced in a crystal mine. |
+| Saw | `saw` | Toolsmithy | Toolsmith | The saw is needed by the sawyer, the woodcutter and the toolsmith. It is produced by the toolsmith. |
+| Scythe | `scythe` | Toolsmithy | Toolsmith | The scythe is the tool of the farmers. Scythes are produced by the toolsmith. |
+| Shovel | `shovel` | Toolsmithy | Toolsmith | Shovels are needed for the proper handling of plants. Therefore the forester and the blackroot farmer use them. They are produced by the toolsmith. |
+| Smoked Fish | `smoked_fish` | Smokery | Smoker | As no Atlantean likes raw fish, smoking it in a smokery is the most common way to make it edible. |
+| Smoked Meat | `smoked_meat` | Smokery | Smoker | Smoked meat is made out of meat in a smokery. It is delivered to the mines and training sites (labyrinth and dungeon) where the miners and soldiers prepare a nutritious lunch for themselves. |
+| Spider Silk | `spider_silk` | Spider Farm | Spider Breeder | Spider silk is produced by spiders, which are bred by spider farms. It can be processed into spidercloth or tabards in a weaving mill, or used to make tools in the toolsmithy. |
+| Spidercloth | `spidercloth` | Weaving Mill | Weaver | Spidercloth is made out of spider silk in a weaving mill. It is used in the shipyard. Also some higher developed buildings need spidercloth for their construction. |
+| Steel Shield | `shield_steel` | Armor Smithy | Armorsmith | This steel shield is produced in the armor smithy and used in the labyrinth – together with food – to train soldiers from defense level 0 to level 1. |
+| Steel Trident | `trident_steel` | Weapon Smithy | Weaponsmith | This is the medium trident. It is produced in the weapon smithy and used by advanced soldiers in the dungeon – together with food – to train from attack level 1 to level 2. |
+| Tabard | `tabard` | Weaving Mill | Weaver | A tabard and a light trident are the basic equipment for young soldiers. Tabards are produced in the weaving mill. |
+| Water | `water` | Well | Carrier | Water is the essence of life! Water is used in the bakery and the horse and spider farms. |
 
 ## 工人（31）
 

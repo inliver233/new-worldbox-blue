@@ -114,7 +114,7 @@
 - **对自研落点**：资源网格用“扩散率 + 半衰期 + 边界”三参数即可；不要一上来就 SIMD。
 
 ### E15 性能：零分配约定 + 缓存 + 基准
-- **机制锚点**：`doc/style_guide.md:445-475`；`MicrobeReproductionSystem.cs:57-61`（`ThreadLocal` 工作集）、`396-399`（手写循环替代枚举器注释）；`MichePopulation.cs:452-460`（`WorkingMemory`）；`Miche.cs:388-406`（`InsertWorkingMemory`）；`SimulationCache.cs:147-177`（`CollectionsMarshal` + ulong 键）；`CompoundCloudPlane.cs:53-66`（`FrozenDictionary` 邻域，注释引用基准）；`src/benchmark/MicrobeBenchmark.cs:19-44`（150 细胞/10 物种、2500 上限、60FPS 目标）；`test/code_benchmarks/`（`FrozenDictionaryBenchmark`、`ComparerBenchmark`）。
+- **机制锚点**：`doc/style_guide.md:445-475`；`MicrobeReproductionSystem.cs:57-61`（`ThreadLocal` 工作集）、`396-399`（手写循环替代枚举器注释）；`MichePopulation.cs:452-460`（`WorkingMemory`）；`Miche.cs:388-406`（`InsertWorkingMemory`）；`SimulationCache.cs:147-177`（`CollectionsMarshal` + ulong 键）；`CompoundCloudPlane.cs:53-66`（`FrozenDictionary` 邻域，注释引用基准）；`src/benchmark/microbe/MicrobeBenchmark.cs:19-44`（150 细胞/10 物种、2500 上限、60FPS 目标）；`test/code_benchmarks/`（`FrozenDictionaryBenchmark`、`ComparerBenchmark`）。
 - **设计洞察**：高频路径零分配（复用列表/字典、`ThreadLocal` 临时容器）、热点数据哈希/冻结缓存、用基准把性能目标写成代码。
 - **可迁移模式/伪代码**：每系统持有可复用工作集；在关键阵列上做 micro-benchmark；基准有明确阈值（FPS/实体数）。
 - **边界与代价**：`SimulationCache` 的 `ulong` 键脆弱（加维度必须改哈希）；工作集若被重入则出错（并行查询必须配 ThreadLocal）；基准覆盖不到全部路径。
@@ -135,7 +135,7 @@
 - **对自研落点**：先用 YAML/JSON + 启动校验；稳定后再做编辑器工具，不要过早做热重载。
 
 ### E18 双测试栈：xUnit 纯算法 + gdUnit4 引擎内集成（含测试世界与基准）
-- **机制锚点**：`doc/testing.md:12-21`（xUnit 用于无引擎依赖代码，gdUnit4 用于需场景/注册表/native 的测试）；`test/code_tests/`（22 个文件，XUnit）；`test/*.tests/`（44 个文件，gdUnit4）；`test/utils/TestWorldSimulation.cs`；`src/benchmark/MicrobeBenchmark.cs`、`CloudBenchmark`；`test/code_benchmarks/`。
+- **机制锚点**：`doc/testing.md:12-21`（xUnit 用于无引擎依赖代码，gdUnit4 用于需场景/注册表/native 的测试）；`test/code_tests/`（22 个文件，XUnit）；`test/*.tests/`（44 个文件，gdUnit4）；`test/utils/TestWorldSimulation.cs`；`src/benchmark/microbe/MicrobeBenchmark.cs`、`CloudBenchmark`；`test/code_benchmarks/`。
 - **设计洞察**：把可测性分层：纯算法（Hex 数学、存档序列化、工具类）用毫秒级 xUnit；涉及 `SimulationParameters`/Godot/native 的 Auto-Evo、代谢、云放 gdUnit4。测试模拟器让“几十 tick 后还剩多少实体”这类集成断言可写。
 - **可迁移模式/伪代码**：`[Test] class CsvParserTests`；`[SceneTree] class MichelePopulationTests`（见 `test/auto_evo.tests/MichePopulationTests.cs`）；`TestWorldSimulation.CreateTestMicrobe()`。
 - **边界与代价**：gdUnit4 测试依赖 Godot 运行时与数据文件、启动慢；Auto-Evo 的不确定性让断言需要放宽（存在性/范围）；无头 CI 需配置。

@@ -568,7 +568,7 @@ Decide(p):
 | 谥法 / 庙号 / 年号 / 庙号 | 盖棺定谥（恶/悯/平/美四类谥字）、庙号（太祖…武宗）、年号（EraNames.json 池） | `ShiCandidateProvider.cs:77-150`；`EraNameService.cs:23-76` |
 | 汗号 / 九等第 | 游牧可汗盖棺史评（天可汗之业…丧乱之汗）与汗号 | `NomadicMandateManager.cs:227-241` |
 | 大一统 | 天命国（含附庸）城或人口占天下 ≥90%，皇帝 `Unified=1` | `OrthodoxMandateManager.cs:155-222` |
-| 国策 / 通道（Channel） | 政策定义；数值修正通道（17 个，加算/乘算） | `PolicyManager.cs:12-50`；`ModifierChannels.cs:8-52` |
+| 国策 / 通道（Channel） | 政策定义；数值修正通道（15 个常量，加算/乘算） | `PolicyManager.cs:12-50`；`ModifierChannels.cs:8-52` |
 | 厌战（WarExhaustion） | 0–100，交战+3/年、亏空+2、和平−3、高稳定−2；≥50 禁宣、≥30 需理由 | `ZhuluWarService.cs:36-37, 144-171` |
 | 宣称（Claim） | 对某城的领土主张，持续 50 年；谋取需谋划，宣称战后冷却 3 年 | `ClaimManager.cs:13-35` |
 | 附庸 / 宗主 / 朝贡 | 防链式附庸；朝贡=min(人口÷2, 岁入×25%)×宗主等级；独立冷却/赈济 | `VassalManager.cs:34-55`；`ZhuluDiplomacyService.cs:131-176` |

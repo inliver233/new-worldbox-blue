@@ -61,50 +61,50 @@
 
 | 货物 | 内部名 | 生产建筑 | 生产工人 | 说明 |
 |---|---|---|---|---|
-| Advanced Spear | `spear_advanced` |  |  | This is an advanced spear with a steel tip. It is produced in a weapon smithy and used in a training camp – together with food – to train soldiers from attack level 1 to level 2. |
-| Armor | `armor` |  |  | Basic armor for Empire soldiers. It is produced in the armor smithy and used in the training camp – together with food – to train soldiers from health level 1 to level 2. |
-| Basket | `basket` |  |  | This basket is needed by the vine farmer for harvesting the grapes. It is produced by the toolsmith. |
-| Beer | `beer` |  |  | This beer is produced in a brewery out of wheat and water. It is consumed by miners in coal and iron mines. |
-| Bread | `empire_bread` |  |  | The bakers of the Empire make really tasty bread out of flour and water. It is used in taverns and inns to prepare rations and meals. Bread is also consumed at the training sites (arena, colosseum, training camp). |
-| Bread Paddle | `bread_paddle` |  |  | The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the toolsmith. |
-| Chain Armor | `armor_chain` |  |  | The chain armor is a medium armor for Empire soldiers. It is produced in an armor smithy and used in a training camp – together with food – to train soldiers from health level 2 to level 3. |
-| Cloth | `cloth` |  |  | Cloth is needed to build several buildings. It is also consumed in the armor smithy. |
-| Coal | `coal` |  |  | Coal is mined in coal mines or produced out of logs by a charcoal kiln. The fires of the Empire smelting works, armor smithies and weapon smithies are usually fed with coal. |
-| Felling Ax | `felling_ax` |  |  | The felling ax is the tool to chop down trees. Felling axes are used by lumberjacks and produced by the toolsmithy. |
-| Fire Tongs | `fire_tongs` |  |  | Fire tongs are the tools for smelting ores. They are used in the smelting works and produced by the toolsmith. |
-| Fish | `fish` |  |  | Besides bread and meat, fish is also a foodstuff for the Empire. Fish are used in taverns, inns and training sites (arena, colosseum, training camp). |
-| Fishing Rod | `fishing_rod` |  |  | Fishing rods are needed by fishers to catch fish. They are produced by the toolsmith. |
-| Flour | `flour` |  |  | Flour is produced by the mill out of wheat and is needed in the bakery to produce the tasty Empire bread. |
-| Gilded Armor | `armor_gilded` |  |  | The gilded armor is the strongest armor an Empire soldier can have. It is produced in the armor smithy and used in the training camp – together with food – to train soldiers from health level 3 to level 4. |
-| Gold | `gold` |  |  | Gold is the most valuable of all metals, and it is smelted out of gold ore. It is produced by the smelting works. Armor and weapons are embellished with gold in the armor smithy and the weapon smithy. |
-| Gold Ore | `gold_ore` |  |  | Gold ore is mined in a gold mine. Smelted in a smelting works, it turns into gold which is used as a precious building material and to produce weapons and armor. |
-| Granite | `granite` |  |  | Granite is a basic building material. The Empire produces granite blocks in quarries and marble mines. |
-| Grape | `grape` |  |  | These grapes are the base for a tasty wine. They are harvested in a vineyard and processed in a winery. |
-| Hammer | `hammer` |  |  | The hammer is an essential tool. Geologists, builders, weaponsmiths, armorsmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the toolsmith. |
-| Heavy Spear | `spear_heavy` |  |  | This is a strong spear with a steel-tip and a little blade. It is produced in the weapon smithy and used in the training camp – together with food – train soldiers from attack level 2 to level 3. |
-| Helmet | `armor_helmet` |  |  | The helmet is the basic defense of a soldier. It is produced in an armor smithy. In combination with a wooden spear, it is the equipment to fit out young soldiers. Helmets are also used in training camps – together with food – to train soldiers from health level 0 to level 1. |
-| Hunting Spear | `hunting_spear` |  |  | This spear is light enough to be thrown, but heavy enough to kill any animal in one blow. It is only used by hunters. They are produced by the toolsmith. |
-| Iron | `iron` |  |  | Iron is smelted out of iron ores. It is produced by the smelting works. Weapons, armor and tools are made of iron. |
-| Iron Ore | `iron_ore` |  |  | Iron ore is mined in iron mines. It is smelted in a smelting works to retrieve the iron. |
-| Kitchen Tools | `kitchen_tools` |  |  | Kitchen tools are needed for preparing rations and meals. They are produced in a toolsmithy and used in taverns and inns. |
-| Log | `log` |  |  | Logs are an important basic building material. They are produced by felling trees. Imperial lumberjacks fell the trees; foresters take care of the supply of trees. Logs are also used by the charcoal kiln, the toolsmithy and the sawmill. |
-| Marble | `marble` |  |  | Marble is the beautiful stone which is cut out of the mountains or produced in a quarry. Marble is used as a building material and gets chiseled into marble columns in the stonemason’s house. |
-| Marble Column | `marble_column` |  |  | Marble columns represent the high culture of the Empire, so they are needed for nearly every larger building. They are produced out of marble at a stonemason’s house. |
-| Meal | `meal` |  |  | A real meal is made in inns out of bread and fish/meat. It satisfies the needs of miners in deep mines. |
-| Meat | `meat` |  |  | Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat can also be obtained as pork from piggeries. It is used in the inns and taverns to prepare lunch for the miners and is consumed at the training sites (arena, colosseum, training camp). |
-| Pick | `pick` |  |  | Picks are used by stonemasons and miners. They are produced by the toolsmith. |
-| Planks | `planks` |  |  | Planks are an important building material. They are produced out of logs by the sawmill. They are also used by the weapon smithy. |
-| Ration | `ration` |  |  | A small bite to keep miners strong and working. The scout also consumes rations on his scouting trips. Rations are produced in a tavern out of fish or meat or bread. |
-| Saw | `saw` |  |  | This saw is needed by the carpenter. It is produced by the toolsmith. |
-| Scythe | `scythe` |  |  | The scythe is the tool of the farmers. Scythes are produced by the toolsmith. |
-| Shovel | `shovel` |  |  | Shovels are needed for the proper handling of plants. Therefore the forester and the vine farmer use them. They are produced by the toolsmith. |
-| Spear | `spear` |  |  | This spear has an iron spike. It is produced in a weapon smithy and used in a training camp – together with food – to train soldiers from attack level 0 to attack level 1. |
-| War Spear | `spear_war` |  |  | This is the best and sharpest weapon the Empire weaponsmith creates for the soldiers. It is used in the training camp – together with food – to train soldiers from attack level 3 to level 4. |
-| Water | `water` |  |  | Water is the essence of life! Water is used in the bakery and the brewery. The donkey farm, the sheep farm and the piggery also need to be supplied with water. |
-| Wheat | `wheat` |  |  | Wheat is essential for survival. Wheat is produced by farms and used by mills and breweries. Donkey farms, sheep farms and piggeries also need to be supplied with wheat. |
-| Wine | `wine` |  |  | This tasty wine is drunk by the miners working the marble and gold mines. It is produced in a winery. |
-| Wooden Spear | `spear_wooden` |  |  | This wooden spear is the basic weapon in the Empire military system. It is produced in the weapon smithy. In combination with a helmet, it is the equipment to fit out young soldiers. |
-| Wool | `wool` |  |  | Wool is the hair of sheep. Weaving mills use it to make cloth. |
+| Advanced Spear | `spear_advanced` | Weapon Smithy | Weaponsmith | This is an advanced spear with a steel tip. It is produced in a weapon smithy and used in a training camp – together with food – to train soldiers from attack level 1 to level 2. |
+| Armor | `armor` | Armor Smithy | Armorsmith | Basic armor for Empire soldiers. It is produced in the armor smithy and used in the training camp – together with food – to train soldiers from health level 1 to level 2. |
+| Basket | `basket` | Toolsmithy | Toolsmith | This basket is needed by the vine farmer for harvesting the grapes. It is produced by the toolsmith. |
+| Beer | `beer` | Brewery | Brewer | This beer is produced in a brewery out of wheat and water. It is consumed by miners in coal and iron mines. |
+| Bread | `empire_bread` | Bakery | Baker | The bakers of the Empire make really tasty bread out of flour and water. It is used in taverns and inns to prepare rations and meals. Bread is also consumed at the training sites (arena, colosseum, training camp). |
+| Bread Paddle | `bread_paddle` | Toolsmithy | Toolsmith | The bread paddle is the tool of the baker, each baker needs one. Bread paddles are produced by the toolsmith. |
+| Chain Armor | `armor_chain` | Armor Smithy | Armorsmith | The chain armor is a medium armor for Empire soldiers. It is produced in an armor smithy and used in a training camp – together with food – to train soldiers from health level 2 to level 3. |
+| Cloth | `cloth` | Weaving Mill | Weaver | Cloth is needed to build several buildings. It is also consumed in the armor smithy. |
+| Coal | `coal` | Charcoal Kiln, Coal Mine, Deep Coal Mine | Charcoal Burner, Miner, Miner, Master Miner | Coal is mined in coal mines or produced out of logs by a charcoal kiln. The fires of the Empire smelting works, armor smithies and weapon smithies are usually fed with coal. |
+| Felling Ax | `felling_ax` | Toolsmithy | Toolsmith | The felling ax is the tool to chop down trees. Felling axes are used by lumberjacks and produced by the toolsmithy. |
+| Fire Tongs | `fire_tongs` | Toolsmithy | Toolsmith | Fire tongs are the tools for smelting ores. They are used in the smelting works and produced by the toolsmith. |
+| Fish | `fish` | Fisher’s House | Fisher | Besides bread and meat, fish is also a foodstuff for the Empire. Fish are used in taverns, inns and training sites (arena, colosseum, training camp). |
+| Fishing Rod | `fishing_rod` | Toolsmithy | Toolsmith | Fishing rods are needed by fishers to catch fish. They are produced by the toolsmith. |
+| Flour | `flour` | Mill | Miller | Flour is produced by the mill out of wheat and is needed in the bakery to produce the tasty Empire bread. |
+| Gilded Armor | `armor_gilded` | Armor Smithy | Armorsmith | The gilded armor is the strongest armor an Empire soldier can have. It is produced in the armor smithy and used in the training camp – together with food – to train soldiers from health level 3 to level 4. |
+| Gold | `gold` | Smelting Works | Smelter | Gold is the most valuable of all metals, and it is smelted out of gold ore. It is produced by the smelting works. Armor and weapons are embellished with gold in the armor smithy and the weapon smithy. |
+| Gold Ore | `gold_ore` | Gold Mine, Deep Gold Mine | Miner, Miner, Master Miner | Gold ore is mined in a gold mine. Smelted in a smelting works, it turns into gold which is used as a precious building material and to produce weapons and armor. |
+| Granite | `granite` | Marble Mine, Deep Marble Mine, Quarry | Miner, Miner, Master Miner, Stonemason | Granite is a basic building material. The Empire produces granite blocks in quarries and marble mines. |
+| Grape | `grape` | Vineyard | Vine Farmer | These grapes are the base for a tasty wine. They are harvested in a vineyard and processed in a winery. |
+| Hammer | `hammer` | Toolsmithy | Toolsmith | The hammer is an essential tool. Geologists, builders, weaponsmiths, armorsmiths and shipwrights all need a hammer. Make sure you’ve always got some in reserve! They are produced by the toolsmith. |
+| Heavy Spear | `spear_heavy` | Weapon Smithy | Weaponsmith | This is a strong spear with a steel-tip and a little blade. It is produced in the weapon smithy and used in the training camp – together with food – train soldiers from attack level 2 to level 3. |
+| Helmet | `armor_helmet` | Armor Smithy | Armorsmith | The helmet is the basic defense of a soldier. It is produced in an armor smithy. In combination with a wooden spear, it is the equipment to fit out young soldiers. Helmets are also used in training camps – together with food – to train soldiers from health level 0 to level 1. |
+| Hunting Spear | `hunting_spear` | Toolsmithy | Toolsmith | This spear is light enough to be thrown, but heavy enough to kill any animal in one blow. It is only used by hunters. They are produced by the toolsmith. |
+| Iron | `iron` | Smelting Works | Smelter | Iron is smelted out of iron ores. It is produced by the smelting works. Weapons, armor and tools are made of iron. |
+| Iron Ore | `iron_ore` | Iron Mine, Deep Iron Mine | Miner, Miner, Master Miner | Iron ore is mined in iron mines. It is smelted in a smelting works to retrieve the iron. |
+| Kitchen Tools | `kitchen_tools` | Toolsmithy | Toolsmith | Kitchen tools are needed for preparing rations and meals. They are produced in a toolsmithy and used in taverns and inns. |
+| Log | `log` | Lumberjack’s House | Lumberjack | Logs are an important basic building material. They are produced by felling trees. Imperial lumberjacks fell the trees; foresters take care of the supply of trees. Logs are also used by the charcoal kiln, the toolsmithy and the sawmill. |
+| Marble | `marble` | Marble Mine, Deep Marble Mine, Quarry | Miner, Miner, Master Miner, Stonemason | Marble is the beautiful stone which is cut out of the mountains or produced in a quarry. Marble is used as a building material and gets chiseled into marble columns in the stonemason’s house. |
+| Marble Column | `marble_column` | Stonemason’s House | Stonemason | Marble columns represent the high culture of the Empire, so they are needed for nearly every larger building. They are produced out of marble at a stonemason’s house. |
+| Meal | `meal` | Inn | Innkeeper | A real meal is made in inns out of bread and fish/meat. It satisfies the needs of miners in deep mines. |
+| Meat | `meat` | Hunter’s House, Piggery | Hunter, Pig Breeder | Meat contains a lot of energy, and it is obtained from wild game taken by hunters. Meat can also be obtained as pork from piggeries. It is used in the inns and taverns to prepare lunch for the miners and is consumed at the training sites (arena, colosseum, training camp). |
+| Pick | `pick` | Toolsmithy | Toolsmith | Picks are used by stonemasons and miners. They are produced by the toolsmith. |
+| Planks | `planks` | Sawmill | Carpenter | Planks are an important building material. They are produced out of logs by the sawmill. They are also used by the weapon smithy. |
+| Ration | `ration` | Inn, Tavern | Innkeeper, Innkeeper | A small bite to keep miners strong and working. The scout also consumes rations on his scouting trips. Rations are produced in a tavern out of fish or meat or bread. |
+| Saw | `saw` | Toolsmithy | Toolsmith | This saw is needed by the carpenter. It is produced by the toolsmith. |
+| Scythe | `scythe` | Toolsmithy | Toolsmith | The scythe is the tool of the farmers. Scythes are produced by the toolsmith. |
+| Shovel | `shovel` | Toolsmithy | Toolsmith | Shovels are needed for the proper handling of plants. Therefore the forester and the vine farmer use them. They are produced by the toolsmith. |
+| Spear | `spear` | Weapon Smithy | Weaponsmith | This spear has an iron spike. It is produced in a weapon smithy and used in a training camp – together with food – to train soldiers from attack level 0 to attack level 1. |
+| War Spear | `spear_war` | Weapon Smithy | Weaponsmith | This is the best and sharpest weapon the Empire weaponsmith creates for the soldiers. It is used in the training camp – together with food – to train soldiers from attack level 3 to level 4. |
+| Water | `water` | Well | Carrier | Water is the essence of life! Water is used in the bakery and the brewery. The donkey farm, the sheep farm and the piggery also need to be supplied with water. |
+| Wheat | `wheat` | Farm | Farmer | Wheat is essential for survival. Wheat is produced by farms and used by mills and breweries. Donkey farms, sheep farms and piggeries also need to be supplied with wheat. |
+| Wine | `wine` | Winery | Vintner | This tasty wine is drunk by the miners working the marble and gold mines. It is produced in a winery. |
+| Wooden Spear | `spear_wooden` | Weapon Smithy | Weaponsmith | This wooden spear is the basic weapon in the Empire military system. It is produced in the weapon smithy. In combination with a helmet, it is the equipment to fit out young soldiers. |
+| Wool | `wool` | Sheep Farm | Shepherd | Wool is the hair of sheep. Weaving mills use it to make cloth. |
 
 ## 工人（34）
 

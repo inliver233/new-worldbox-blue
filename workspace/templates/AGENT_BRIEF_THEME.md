@@ -108,3 +108,14 @@ caveats: <缺口/异常，或 none>
 4. 每份额外文档都必须在 `reports/<id>/EXTRA_INDEX.md`（专题为 `synthesis/themes/EXTRA_INDEX.md`，分册为 `synthesis/volumes/EXTRA_INDEX.md` 对应条目）登记：`相对路径 — 一句话内容 — 字数`，保证下游主进程/专题/分册能发现并复用全部材料。
 5. 唯一保持简短的是 `SUMMARY.md`（供主进程快速扫描的导航摘要，1200–3000 字）与最终回执（≤400 字）。其余内容多多益善，宁详勿略，但必须真实、有锚点、不重复灌水。
 6. 材料越多越好时，优先补充：源码精读细节、真实代码片段、参数/公式、反例与失败教训、跨项目可迁移模式、外部资料摘录；不要用空话凑数。
+
+---
+
+## 专题阶段前置材料（主进程提供，2026-12-17 追加）
+
+1. **必读前置**：
+   - `synthesis\TERMINOLOGY_GLOSSARY.md`：统一术语与“旧词→新词”对照，专题正文必须使用统一用词，首次出现时括注项目原词。
+   - `synthesis\CONFLICT_PRESCAN.md`：跨项目分歧预扫描与高置信共识、避坑 Top30；你的 `## 分歧、冲突与裁决建议` 必须逐条回应预扫描中分给你的议题（见 `workspace\state\themes.json` 的 `guide` 与主进程任务），并补充你新发现的冲突。
+2. **证据来源优先级**：① `reports\<id>\REPORT.md` 对应章节；② `reports\<id>\ESSENCE.md` 精华卡；③ `reports\<id>\APPENDIX.md` 字段表/参数表/伪代码；④ `reports\<id>\DEEP_DIVE_*.md` 与 `DEEP_DIVE_*_SUMMARY.md`（二次深挖探针）；⑤ `reports\<id>\notes\` 下的 Agent Notes（决策与踩坑）；⑥ `SUMMARY.md`（仅导航用）。引用格式统一为 `` `<project_id>:<路径>:<行号>` ``。
+3. **无上限原则**：篇幅与锚点数量只设下限不设上限；可拆 `NN-<slug>.part2.md`、`NN-<slug>.appendix.md`，并写入 `synthesis\themes\EXTRA_INDEX.md`（用追加式单行登记，避免重写他人行：`- <相对路径> — 一句话 — 字数 — 来源专题 NN`）。
+4. **可执行验证物**：每个专题在 `## 算法与数据结构速查` 给出可直接转成代码的伪代码/类型定义/参数表；涉及公式的必须写清单位、范围、数值稳定性注意点。
