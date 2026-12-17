@@ -107,6 +107,8 @@ registry 漂移 6 个（`trampled`/`soothed`/`marked`/`enraged`/`surprised`/`fre
 
 ## 8. 改动文件清单（docs 仓）
 
-- 修改：`synthesis/blueprint/CONTENT_ABILITIES_EFFECTS.md`（v1.1，1214 行）、`synthesis/blueprint/CONTENT_ABILITIES_EFFECTS-SUMMARY.md`、`synthesis/blueprint/data/abilities_effects.sample.ron`（61 条，775 行 / 47,972 B）、`synthesis/qa/content-review-abilities-effects.md`（追加 §11 修复复核）、`synthesis/qa/content-review-abilities-effects-SUMMARY.md`（追加修复复核段）。
+- 修改：`synthesis/blueprint/CONTENT_ABILITIES_EFFECTS.md`（v1.1，1213 行 / 约 17.5 万字符）、`synthesis/blueprint/CONTENT_ABILITIES_EFFECTS-SUMMARY.md`、`synthesis/blueprint/data/abilities_effects.sample.ron`（61 条，775 行 / 47,972 B）、`synthesis/qa/content-review-abilities-effects.md`（追加 §11 修复复核）、`synthesis/qa/content-review-abilities-effects-SUMMARY.md`（追加修复复核段）。
 - 新增：`synthesis/qa/content-abilities-effects-fix-log.md`（本文件）、`synthesis/qa/content-abilities-effects-registry-addendum.md`、`synthesis/qa/abilities_effects_verify/{Cargo.toml, src/main.rs, content_registry_snapshot.ron}`、`synthesis/qa/abilities_effects_verify_output.txt`。
 - 未改动：`rules.sample.ron`、`creatures.sample.ron`、`lore.sample.ron`、`items_buildings_tech.sample.ron`、`SHARED_CONTEXT.md`、草案章节、`game/`、`game-worktrees/content-batch2/`。
+
+> 并发提交说明：本次改动在完成瞬间被主进程的 state-steward 并发提交 `05f7c85`（`chore(state): record D43 MVP_SCOPE_TRIAGE ruling — freeze 24 CUT items, priorities, §8.7`）一并收入；本子进程随后以任务要求的提交信息 `fix(content): abilities/effects QA fixes (...)` 追加本说明性提交，内容与 `05f7c85` 中对应文件一致（无冲突、无覆盖他人改动）。
