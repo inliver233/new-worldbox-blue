@@ -16,3 +16,4 @@ D14,2026-12-17,用户消息,GitHub 仓库 new-worldbox-blue 纳入 git 管理：
 D15,2026-12-17,用户消息,全力配合 github/tree/分支/git/skills 文件夹/子进程和谐推进，利用工具便利,CLAUDE.md/AGENTS.md 固化；skills 已入库；每波 commit+push+tag,active
 D16,2026-12-17,用户消息,把全部任务与指示牢牢写入当前文件夹 CLAUDE.md/AGENTS.md 等，压缩对话也不丢；用 csv 等辅助管理,"CLAUDE.md, AGENTS.md, workspace/state/directives.csv, tasks.csv",done
 D17,2026-12-17,用户消息,IDEAS LAB：①完备内容/生物 API 系统(脚本化行为逻辑，编程对抗范式) ②极小快速决策模型(联网搜索 jev 等) ③生物脚本 API；分配子进程调查/clone/讨论/辩论/架构测试，采纳与否看探索结果,synthesis/ideas/ + README/REGISTRY + proposed note；I-01 探索已派发；I-02 排队,active
+D18,2026-12-17,用户消息,"调查基本完成后新建 E:/新worldbox项目调查/game 文件夹开始逐步实现(任务/实现/测试/审核/合并)，不只是调研写文档；子进程未满32","game git 仓库 + IMPLEMENTATION_PHASE_PLAN.md(I0-I6) + impl_tasks.csv + CLAUDE.md §7；已派发 I0 脚手架与 docs 两个实现子进程",active

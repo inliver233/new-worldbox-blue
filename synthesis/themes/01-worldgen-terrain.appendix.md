@@ -208,7 +208,7 @@ pub struct WorldGenSpec {
 | # | 位置 | 原文/常见说法 | 源码事实 | 锚点 | 处理建议 |
 |---|---|---|---|---|---|
 | D1 | reports/04-songs-of-foss/REPORT.md §3.7 | 群系“第一个匹配者胜出” | recalculate-biomes.lua 循环无 break，每次命中 t.biome = b，实为**后匹配覆盖前者**；rocky-wasteland 排第一=兜底；bog/marsh/swamp 因 has_marsh 恒 false 永不可达 | `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`、`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`（DEEP_DIVE 摘要已纠偏） | 以 DEEP_DIVE 为准，主报告待勘误 |
-| D2 | 草稿 `草案:03-世界生成与地形.md:98,271,284` | flow_dir “高 3 位方向 0..=7、8=无下游” | flow_dir[c] = 8 写入 u8 可存 8，但按“高 3 位”约定 8<<5=256 溢出 u8 → 0（东向）；方向码 8 在 3 位里装不下 | 同左 | 改“level=0 即无下游，方向位清 0”，或使用 flags bit7 |
+| D2 | `草案:03-世界生成与地形.md:98,271,284` | flow_dir “高 3 位方向 0..=7、8=无下游” | flow_dir[c] = 8 写入 u8 可存 8，但按“高 3 位”约定 8<<5=256 溢出 u8 → 0（东向）；方向码 8 在 3 位里装不下 | 同左 | 改“level=0 即无下游，方向位清 0”，或使用 flags bit7 |
 | D3 | reports/26-worldengine/REPORT.md/README | README 称有 rain shadow | precipitation.py 不读 elevation/风向/海洋距离，只读 temperature 与噪声 | `26-worldengine:worldengine/simulations/precipitation.py:31-109` | 文档标“未实现”；不要作为雨影证据 |
 | D4 | reports/02-gaia-maker/SUMMARY.md 自述 | README “real physics and geology” | 量纲真实+查表近似；无风带/洋流/季节；板块/侵蚀/河流均无；Sim.rng 不入档；thread_rng 派生 | `reports/02-gaia-maker/SUMMARY.md:53`；`02-gaia-maker:src/planet/sim.rs:12-13,97` | 报告中已标注；引用时保留“近似”限定 |
 | D5 | reports/05-stella-dei/DEEP_DIVE_climate_grid_simd_SUMMARY.md | 温室近似 | 温室项 (h2o*4+co2*40)*ln(E)*64000 量纲错 10⁹（面密度未换算 kg）；热传导尺度差 10⁶；分块并行写共享 newTemperature[邻居] | `05-stella-dei:src/simulation/planet.zig:819-822,1354-1368` | 仅作网格/SoA/数据视图参考，不抄公式 |
