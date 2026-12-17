@@ -10,6 +10,7 @@
 - 许可证：代码 GPL-3.0（`Cargo.toml:5`、`LICENSE`）；`assets` 下为 CC BY 4.0（除字体外），README 注明预编译包含不在仓库中的非自由素材（`README.md`）。
 - 版本 / 平台：`Cargo.toml:3` 版本 `1.0.1`，Rust edition 2024；Steam 版本对应 app 3662040；同时有 wasm/itch 构建（`Cargo.toml` 的 `wasm32` 依赖、`src/platform/wasm.rs`）与 deb 打包元数据（`Cargo.toml` `[package.metadata.deb]`）。
 - 维护状态：CI 为 `cargo check/test/fmt/clippy -D warnings`（`.github/workflows/ci.yml`），但源码内 grep `#[test]` 为空，仓库无单元测试；有持续打磨迹象（clippy 白名单、profiling profile、`.clippy.toml`）。综合判断为“已发布 1.0.1 的独立游戏、以快照形式开源、单人维护”[归纳]。
+- 关键锚点：版本号与许可证在 `Cargo.toml:3-5`；窗口标题由 `APP_NAME` 拼接（`src/main.rs:38`）；native 数据目录为 `dirs::data_dir()/gaia-maker`（`src/platform/native.rs:24-26`），wasm 端 `SAVE_DIRS_LIMIT = true`（`src/platform/wasm.rs:5`）；CI 在 33 行内串跑 `check/test/fmt --check/clippy -D warnings`（`.github/workflows/ci.yml:20-33`），但 `src/` 中 `#[test]`/`#[cfg(test)]` 计数为 0；`TILE_SIZE=48`、`KELVIN_CELSIUS=273.15`、`RAINFALL_DURATION=360`、`AnimalId=ArrayString<20>` 见 `src/planet/defs.rs:13-19`；默认参数文件 477 行（`assets/planet.params.ron:1`），生物群系 142 行（`assets/biomes/list.biomes.ron:1`），建筑 75 行（`assets/structures/list.structures.ron:1`）。
 - 一句话定位：以真实天文/热力学量纲为骨架、用查表函数逼近行星气候与碳循环，再叠加生态位/演化/文明/事件模拟的“行星改造（terraforming）上帝模拟器”；Bevy 0.15 只承担应用框架、渲染与 UI，模拟本体是纯数据 + 过程式函数。
 
 ## 1. 项目定位与架构总览
@@ -61,6 +62,21 @@ main.rs (App 组装 / 插件注册 / GameState / GameSpeed / GameSystemSet)
 5. 运行期：`FixedUpdate` 中的 `update` 系统（`src/manage_planet.rs:160-245`）按 `GameSpeed` 与真实时间节流，调用 `planet.advance(&mut sim, &params)`；达到刷新帧率时置位 `UpdateDraw`。
 6. `DrawPlugin`（`src/draw.rs:67-93`）只在 `UpdateDraw` 置位时，清空并重建**屏幕可见瓦片范围**内的精灵（生物群系拼块、建筑、动物、事件动画、叠加层网格）。
 7. 玩家输入：`screen.rs` 的 `mouse_event` 产生 `CursorAction` → `action.rs` 调用 `planet.place / demolition / cause_tile_event / spawn_animal / edit_biome / change_height / civilize_animal` 等 → 这些方法内部调用 `planet.update` 并 `update_draw.update()`，立刻刷新画面（即使暂停）。
+### 1.5 端到端调用链（输入/事件 → 状态变更 → 渲染/存档）
+
+**链路 A：玩家用“Build → OxygenGenerator”放置制氧机**
+
+1. **UI 选工具**：`build_menu`（`src/ui/toolbar.rs:255-290`）遍历 `StructureKind::iter().filter(|kind| kind.buildable_by_player())`，点击后写 `*cursor_mode = CursorMode::Build(kind)`（`src/ui/toolbar.rs:269-275`）。
+2. **地图输入事件**：`mouse_event`（`src/screen.rs:139-224`）在左键按下且鼠标未被 UI 占用时读取 `HoverTile`，`ew_cursor_action.send(CursorAction { p, _drag: false })`（`src/screen.rs:206-214`）；按住拖动跨格时以 `_drag: true` 连发（`src/screen.rs:216-222`），右键复位为 `CursorMode::Normal`（`:161-163`）。
+3. **动作系统校验**：`cursor_action`（`src/action.rs:32-146`）匹配 `CursorMode::Build(kind)`，先 `planet.buildable(params.structures[&kind].as_ref()).is_ok()` 检查功率余量与材料（`src/planet/action.rs:4-12`），再 `planet.placeable(p)` 要求目标格 `structure.is_none()`（`src/planet/action.rs:14-19`）。
+4. **状态变更**：`planet.place(p, new_structure(kind), &mut sim, &params)`（`src/planet/action.rs:21-29`）写 `map[p].structure`、扣 `res.material`，随后调用 `planet.update(sim, params)`（`src/planet/mod.rs:154-167`）：`res.reset_before_update()` → `update_civ_domain` → `buildings::update`（`src/planet/buildings.rs:29-60`，重新统计 `working_buildings` 并汇总 `res.power/used_power/diff_material/solar_power_multiplier`）→ 重算 `state.solar_power` 与 `res.diff_gene_point`。
+5. **置脏与渲染**：`cursor_action` 在改动前先调用 `update_draw.update()`（`src/action.rs:77-84`）；随后 `DrawPlugin` 在 `GameSystemSet::Draw` 中运行 `spawn_structure_textures`（`src/draw.rs:222-315`），只为 `InScreenTileRange` 内的格子以 `Sprite::from_atlas_image` 生成建筑精灵（z≈300），然后 `reset_update_draw` 清除脏标记（`src/draw.rs:546-548`）。若此时 `GameSpeed::Paused`，画面仍即时更新，但模拟不推进。
+6. **后续周期生效**：下一次 `planet.advance` 的 `buildings::advance`（`src/planet/buildings.rs:62-99`）按 `working_buildings[BuildingKind::Structure(OxygenGenerator)]` 计数执行 `BuildingEffect::SprayToAtmo { kind: Oxygen, mass: 4000, limit_atm: 0.21 }`（数据在 `assets/structures/list.structures.ron`），向大气加 O₂；`sim_atmosphere` 重算 `mole_ratio/atm`（`src/planet/atmo.rs:118-132`）；`heat_transfer`、`biome`、`animal` 在后续阶段读取新大气分压。
+7. **存档路径**：`manage_planet::update` 在 `planet.cycles % conf.autosave_cycle_duration(1000) == 0` 时发送 `ManagePlanet::Save { auto: true, _new_name: None }`（`src/manage_planet.rs:227-232`）；`manage_planet` 系统读取事件后调用 `saveload::save_to`（`src/manage_planet.rs:307-320`）→ `rmp_serde::to_vec(planet)` 全量序列化含新建筑的 `Planet`（`src/saveload.rs:57-65`）→ `SaveFile::to_bytes()` 拼版本/时间/名称/元数据头（`src/saveload.rs:128-143`）→ `platform::write_savefile` 以 zstd level 3 写盘（`src/platform/native.rs:44-58`）→ `check_save_files_limit` 淘汰最旧档（`src/saveload.rs:284-307`）。
+
+**链路 B：读档恢复（`ManagePlanet::Load`）**
+
+`ui/saveload.rs` 发 `ManagePlanet::Load { sub_dir_name, auto, n }` → `manage_planet` 的 Load 分支（`src/manage_planet.rs:321-345`）→ `saveload::load_from`（`src/saveload.rs:87-99`）→ `SaveFile::from_reader` 读头 + `rmp_serde::from_slice::<Planet>` → 返回 `(planet, metadata)` 并在统一出口处 `Sim::new(&new_planet, &params)`（`src/manage_planet.rs:388`）重建 SoA 工作区，同时从 `Tile.temp/vapor` 回填 `atemp/vapor`（`src/planet/sim.rs:88-94`）→ `command.insert_resource(sim)` 并替换 `Planet`（`src/manage_planet.rs:390-397`）→ `SwitchPlanet` 事件把速度置 Paused（`:182-185`）、UI 清空对话框（`src/ui/mod.rs:334-341`）→ 下一帧 `DrawPlugin` 重建可见区域精灵。
 
 ## 2. 核心模拟循环与时间调度
 
@@ -80,6 +96,30 @@ main.rs (App 组装 / 插件注册 / GameState / GameSpeed / GameSystemSet)
 - `Medium`：> `medium_speed_sim_duration_ms`（默认 100 ms），约 10 周期/秒。
 - `Fast`：自适应。若帧间隔 > 20 ms，则 `delay_counter += diff.subsec_millis()/(1000/60)`；否则 `delay_counter -= 1`（饱和）。当 `delay_counter < 100` 时每帧都推进；超过 100 说明持续卡顿，改为按 `medium/2 = 50 ms` 的步调推进（`src/manage_planet.rs:197-211`）。这是“先尝试每帧一次，跑不动就降频”的实用节流。
 - 所有速度共有的硬限制：只有 `now - last_frame < 33 ms` 才推进（`src/manage_planet.rs:213-217`），即最快约 30 周期/秒。
+
+关键节选（`src/manage_planet.rs:189-217`）：
+
+```rust
+let advance_planet = match *speed {
+    GameSpeed::Paused => false,
+    GameSpeed::Slow => now - *last_advance_planet > Duration::from_millis(conf.slow_speed_sim_duration_ms),
+    GameSpeed::Medium => now - *last_advance_planet > Duration::from_millis(conf.medium_speed_sim_duration_ms),
+    GameSpeed::Fast => {
+        let diff = now - *last_frame;
+        if diff > Duration::from_millis(1000 / 50) {
+            let n = diff.subsec_millis() / (1000 / 60);
+            *delay_counter = delay_counter.saturating_add(n as u8);
+        } else {
+            *delay_counter = delay_counter.saturating_sub(1);
+        }
+        if *delay_counter < 100 { true }
+        else { now - *last_advance_planet > Duration::from_millis(conf.medium_speed_sim_duration_ms / 2) }
+    }
+};
+let advance_planet = if advance_planet {
+    now - *last_frame < Duration::from_millis(1000 / 30)
+} else { advance_planet };
+```
 
 由于 `FixedUpdate` 默认 64 Hz 且真实时间门控，模拟推进速率与物理帧率解耦、但**不是确定性锁步**；同一存档在不同帧率机器上推进行数会不同，且随机数未持久化（见 §9、§12）。
 
@@ -178,6 +218,27 @@ stat::record_stats                     // 每 100 周期写一条历史记录
 6. **海洋内部热扩散**（并行）：仅 `sea_heat_cap>0` 的格，四邻取两格热容较小者 `c`，流量 `0.5×sea_diffusion_factor(0.02)×c×ΔT`（`src/planet/heat_transfer.rs:104-133`）。
 7. **海气交换**（串行）：`ΔQ = 0.25 × (T_deep - T_air) × tile_area × d × sea_heat_cap`，`d=min(8 m, 深海层厚)`；大气与深海分别加/减 `ΔQ/C`；非海格 `sea_temp` 被写成 `NaN` 作哨兵（`src/planet/heat_transfer.rs:135-159`）。
 8. 汇总平均气温、海温写入 `stat`（`src/planet/heat_transfer.rs:161-174`）。
+
+核心更新式（`src/planet/heat_transfer.rs:57-99` 节选）：
+
+```rust
+let old_heat_amount = sim.atmo_heat_cap[p] * sim.atemp[p];
+let insolation = sim.insolation[p] * (1.0 - sim.albedo[p]);
+let greenhouse_effect = greenhouse_effect
+    * (1.0 - params.sim.green_house_effect_height_decrease
+        * planet.height_above_sea_level(p).max(0.0) * planet.atmo.atm()).max(0.0);
+let inflow = insolation * sim.tile_area + sim.geothermal_power_per_tile;
+let outflow = STEFAN_BOLTZMANN_CONSTANT * sim.atemp[p].powi(4)
+    * sim.tile_area * (1.0 - greenhouse_effect);
+let adjacent_tile_flow: f32 = Direction::FOUR_DIRS.into_iter().map(|dir| {
+    if let Some(a) = coords_converter.conv(p + dir.as_coords()) {
+        0.5 * params.sim.air_diffusion_factor * air_heat_cap_per_tile * (sim.atemp[a] - sim.atemp[p])
+    } else { 0.0 }
+}).sum();
+let heat_amount = old_heat_amount + (inflow - outflow) * secs_per_loop
+    + adjacent_tile_flow + structure_heat;
+*atemp_new = heat_amount / sim.atmo_heat_cap[p];
+```
 
 这是一个 0 维辐射平衡 + 1 维（4 邻）扩散的“能量平衡模型”（EBM），时间步长 1 天、每周期内迭代 6 次用来缓解显式格式的稳定限制[推断]；对流/风带/纬度热输送以扩散系数近似，能耗与地球量级一致（大气柱热容、地壳表层 5e6 J/K·m²、海洋混合层）。
 
@@ -336,6 +397,27 @@ base_civ_prob(0.0006) × (state.civ_prob/100) × attr.civ_prob × aquatic_factor
 4. `sum_eff += 消耗/eff`，`energy_eff[p] = demand / sum_eff`，即“效率加权平均”；低于 `energy_efficiency_required[age]` 定居点会衰败；
 5. 计算废弃能耗（`energy_source_waste_by_age`）；生态冲击 `impact_on_biomass = Σ energy_source_biomass_impact[src]×消耗`（生物质 1.0、风/光 0.02、水/地热 8e-5、化石 4e-5、核 2e-5，高效风/光 6e-5），再除以 `biomass_energy_factor=40000` 得 `settlement.biomass_consumption`——这就是人类取能与毁林的耦合点。
 
+能源分配核心（`src/planet/civ_energy.rs:204-225` 节选）：
+
+```rust
+v.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap()); // 按效率降序
+let mut remaining = demand;
+let mut sum_eff = 0.0;
+remaining -= high_eff_biomass_supply;
+sum_eff += high_eff_biomass_supply
+    / params.sim.energy_high_efficiency[age][EnergySource::Biomass as usize];
+consume[EnergySource::Biomass as usize] = high_eff_biomass_supply;
+for (src, eff, supply) in v {
+    let demand_limit =
+        demand * params.sim.energy_source_limit_by_age[age][src] * limit_by_control[src];
+    let a = (demand_limit - consume[src]).min(supply).min(remaining);
+    consume[src] += a;
+    remaining -= a;
+    if eff > 0.0 { sum_eff += a / eff; }
+}
+consume[EnergySource::Biomass as usize] += remaining;
+```
+
 `consume_buried_carbon` 把化石能耗折算回埋碳消耗并等量释放 CO₂ 到大气（`src/planet/civ_energy.rs:286-303`）；生物质消耗在 `src/planet/biome.rs:158` 从本格生物量扣除（优先扣定居点附近生物量最大的一格，`src/planet/biome.rs:334-362`）。由此形成完整的**“工业 → 烧化石 → CO₂↑ → 温室↑ → 温度/降水变 → 生物量/承载力变 → 定居点容量变”**闭环，加上 `biomass_to_buried_carbon_ratio` 的负反馈。
 
 ### 5.3 微观—宏观耦合点一览
@@ -369,6 +451,58 @@ new_achievements, animal_evolution_table
 
 之所以这样切分：`Planet.map` 的 `Tile` 是 AoS（一个格子的温度、生物量、群系、事件放一起），串行阶段（生物量应用、碳交换、动物/文明扫描）逐格读取全部字段友好；并行阶段只需单一标量场，拆出 `Sim` 的 SoA 数组才能 `par_iter_mut` 同时读取邻居并写另一缓冲。`Sim` 在加载存档后用 `Sim::new(&planet, &params)` 重建（`src/manage_planet.rs:388`），`atemp/vapor` 从 `Tile.temp/vapor` 回填（`src/planet/sim.rs:88-94`）。
 
+### 6.1.1 核心数据结构字段表
+
+**表 6-1 `Tile`（`src/planet/mod.rs:55-74`，AoS，`Array2d<Tile>` 行主序连续存放）**
+
+| 字段 | 类型 | 语义与单位 | 主要写入者 | 布局/备注 |
+|---|---|---|---|---|
+| `biome` | `Biome` | 群系；`#[repr(u8)]` + `Serialize_repr`（Rock=1、Ocean=21、Grassland=41、BorealForest=61…，`src/planet/defs.rs:68-88`） | `src/planet/water.rs:44-50`、`src/planet/biome.rs:194-265`、`geological_event.rs`、`src/planet/tile_event.rs:132-135`、`src/planet/debug.rs:122-124` | 1 字节枚举判别值 |
+| `structure` | `Option<Structure>` | 玩家设施或 `Settlement`；每格至多 1 个 | `action.rs`/`planet/action.rs`、`civ.rs`、`tile_event.rs`、`geological_event.rs` | 最大变体为 `Settlement`（约 32 B 载荷）+ 判别符，约 36–40 B [推断] |
+| `animal` | `[Option<Animal>; 3]` | 按 `AnimalSize`（Small/Medium/Large）三槽，每槽至多 1 个物种存量 | `animal.rs`、`src/planet/tile_event.rs:74,111,173`、`debug.rs` | `Animal{id:ArrayString<20>, n:f32, evo_exp:f32}` 约 28 B/槽 [推断] |
+| `height` | `f32` | 海拔 [m]，0 起算 | `map_generator.rs`、`new.rs`、`src/planet/debug.rs:126-130`、`src/planet/geological_event.rs:84`、`src/planet/tile_event.rs:122` | 4 B |
+| `biomass` | `f32` | 生物量密度 [kg/m²]；全球合计乘 `tile_area·1e-9` 得 Mt | `src/planet/biome.rs:168-186`、`src/planet/tile_event.rs:56-75,113-114,162-168` | 4 B |
+| `fertility` | `f32` | 肥力 [%]，clamp 0..100 | `src/planet/biome.rs:92-106`、`src/planet/water.rs:48` | 4 B |
+| `temp` | `f32` | 空气温度 [K]，默认 300.0 | `src/planet/heat_transfer.rs:161-167`、`src/planet/initial_conditions.rs:23` | 4 B |
+| `sea_temp` | `f32` | 海水温度 [K]；非海格存 `NaN` 哨兵（`src/planet/heat_transfer.rs:140-141`） | `src/planet/heat_transfer.rs:132,156`、`src/planet/water.rs:46`、`src/planet/initial_conditions.rs:20` | 4 B |
+| `rainfall` | `f32` | 年降水量 [mm/year] = `vapor×360` | `src/planet/water.rs:118-120` | 4 B |
+| `vapor` | `f32` | 格点水汽（未乘 360 的日尺度量） | `src/planet/water.rs:117-118`、`src/planet/initial_conditions.rs:24` | 4 B |
+| `buried_carbon` | `f32` | 埋藏碳 [Mt]（1 Mt = 10¹² g） | `src/planet/new.rs:148-151`、`src/planet/biome.rs:183`、`src/planet/buildings.rs:127`、`src/planet/geological_event.rs:73-74`、`src/planet/civ_energy.rs:298` | 4 B |
+| `ice` | `f32` | 冰厚 [m] | `src/planet/water.rs:141-155`、`src/planet/initial_conditions.rs:22` | 4 B |
+| `tile_events` | `TileEvents(SmallVec<[TileEvent; 4]>)` | 格上时效事件集合，12 变体；同 `kind()` 原地替换 | `tile_event.rs`、`civ.rs`、`war.rs`、`plague.rs`、`decadence.rs`、`exodus.rs` | 内联 4 槽 + 长度；`TileEvent` 最大变体（含 `Vehicle`/`Troop`/`War`）约 40 B，总体约 180–200 B [推断] |
+
+**表 6-2 `Sim` 工作区（`src/planet/sim.rs:11-76`，不进存档，读档/新建时由 `Sim::new` 重建）**
+
+| 字段 | 类型 | 语义 | 写→读 | 并行 |
+|---|---|---|---|---|
+| `insolation` | `Array2d<f32>` | 日照 [J/m²]（按纬度表 × `state.solar_power`） | `calc_insolation` → `heat_transfer` | 否（仅太阳常数变时重算） |
+| `atemp` / `atemp_new` | `Array2d<f32>` | 大气+地表温度 [K] 双缓冲 | 每轮子迭代读旧写新后 `swap`（`src/planet/heat_transfer.rs:101`） | 是（写 `atemp_new`） |
+| `atmo_heat_cap` / `sea_heat_cap` | `Array2d<f32>` | 大气柱与深海层热容 [J/K] | `src/planet/heat_transfer.rs:19-34` → 温度计算/海气交换 | 是（生成）/串行读 |
+| `stemp` | `Array2d<f32>` | 深海温度 [K] | 从 `Tile.sea_temp` 拷贝（`src/planet/heat_transfer.rs:105-107`） | 是（海洋扩散） |
+| `albedo` | `Array2d<f32>` | 反照率 0..1 | `src/planet/heat_transfer.rs:37-46` → 温度计算 | 是 |
+| `vapor` / `vapor_new` | `Array2d<f32>` | 水汽双缓冲 | `src/planet/water.rs:74-112` 子迭代后 `swap` | 是（写 `vapor_new`） |
+| `humidity` | `Array2d<f32>` | 温度修正后的有效湿度 [mm] | `src/planet/water.rs:122-125` → `biome.rs` 肥力/生物量 | 是（读） |
+| `fertility_value_and_effect` | `Array2d<(f32, f32)>` | 新肥力值 + 建筑/定居点效果 | `src/planet/biome.rs:18-41` 串行写效果，`:47-96` 并行算新值 | 部分 |
+| `diff_biomass` | `Array2d<f32>` | 本周期生物量增量 [kg/m²] | `src/planet/biome.rs:136-165` → `src/planet/civ.rs:169` 判断状态 | 是（写） |
+| `domain` | `Array2d<Option<(AnimalId, f32)>>` | 定居点及其 8 邻的文明归属（附带定居点人口作权重，用于覆盖） | `src/planet/civ_energy.rs:90-112` → `src/planet/biome.rs:159`、`src/planet/animal.rs:157`、`src/ui/map.rs:288-296` | 否 |
+| `settlement_cr` | `Array2d<f32>` | 5×5 核定居点拥挤度 0..1 | `src/planet/civ_energy.rs:12-24` → 能源供给折减、扩张阈值 | 是 |
+| `energy_eff` | `Array2d<f32>` | 能源效率 `demand/sum_eff` | `src/planet/civ_energy.rs:239` → 定居点存亡、兵力基础值（`src/planet/war.rs:491`） | 否 |
+| `biomass_consumption` | `Array2d<f32>` | 定居点生物质消费 [Mt]，集中于附近生物量最大格 | `src/planet/biome.rs:334-362` → `src/planet/biome.rs:158` | 否 |
+| `civ_sum` | `CivSum(HashMap<AnimalId, CivSumValues>)` | 每文明每周期聚合：总人口、各时代定居点数、各能源消耗、Top-36 化石格 `BTreeMap<NotNan<f32>, Coords>`、赠礼供给、移动人口 | `src/planet/civ_energy.rs:8-88`、`src/planet/civ.rs:116-139` | 否 |
+| `working_buildings` | `FnvHashMap<BuildingKind, u32>` | 运作中的建筑计数（太空建筑 `n` + 地图非定居点设施） | `src/planet/buildings.rs:134-155` → `:29-99` | 否 |
+| `animal_evolution_table` | `AnimalEvolutionTable` | `evolve_from` 反向索引 + `WeightedIndex<f32>` | `src/planet/sim.rs:198-240` → `src/planet/animal.rs:123` | 否 |
+
+**表 6-3 文明/生态核心结构（`src/planet/defs.rs`）**
+
+| 结构 | 字段（类型） | 要点 |
+|---|---|---|
+| `Animal`（`:288-293`） | `id: AnimalId`、`n: f32`、`evo_exp: f32` | `n` 是 0..1 的占位/存量（非个体数），`n/cap` 进入 Logistic；`evo_exp` 累计到 100 触发演化抽签 |
+| `Settlement`（`:326-336`） | `id: AnimalId`、`age: CivilizationAge`、`pop: f32`、`tech_exp: f32`、`str: f32`、`biomass_consumption: f32`、`state: SettlementState`、`kind: SettlementKind`、`since_state_changed: u16` | 每个定居点都复制一份“文明身份 + 本地状态”，无独立实体表；`kind` 含 Normal/Aquatic/Shelter 但源码中未见写入 Shelter 的逻辑 [归纳] |
+| `Civilization`（`:296-304`） | `name: Option<String>`、`most_advanced_age`、`total_pop: f32`、`total_settlement: [u32; 6]`、`total_energy_consumption: [f32; 6]`、`civ_control: CivControl` | 以 `AnimalId` 为键存于 `Planet.civs: FnvHashMap`；`current_age()` 由 `total_settlement` 中最大非零下标反推（`src/planet/civ.rs:504-515`） |
+| `CivControl`（`:307-323`） | `pop_growth/tech_development/aggressiveness: i16`、`energy_weight: BTreeMap<EnergySource, u8>` | 默认 100；滑条范围 0..=200（`src/ui/control.rs:229,243,257`），能源权重 0..=100（`:274`） |
+| `Building`（`src/planet/mod.rs:97-109`） | `n: u32`、`control: BuildingControlValue` | 太空建筑全局计数；`control` 取 `AlwaysEnabled` 或 `IncreaseRate(i32)`（轨道镜太阳倍率） |
+| `BuildingAttrs`（`src/planet/defs.rs:424-435`） | `power: f32`、`cost: f32`、`build_max: Option<u32>`、`effect: Option<BuildingEffect>`、`control: BuildingControl` | `power` 正=发电、负=耗电；`buildable` 以 `surplus_power() < -power` 判失败 |
+
 ### 6.2 参数与查表：`Params` 体系
 
 `Params`（`src/planet/defs.rs:572-598`）由四层组成：
@@ -401,6 +535,48 @@ new_achievements, animal_evolution_table
 ### 6.4 存档时被序列化的枚举
 
 `TileEvent`（`src/planet/defs.rs:174-221`）带 12 种变体，部分携带运行数据（如 `Vehicle{kind,id,age,direction,moved_counter}`、`Troop{id,age,dest,str}`、`War{i,offence_str,offence}`、`Plague{i,cured,target_pop}`）；`PlanetEvent`（`src/planet/defs.rs:524-529`）只有 4 种持续事件（Plague/Decadence/War/Exodus），存放在 `Events.in_progress` 的 `Vec<EventInProgress{event,progress,duration}>`（`src/planet/event.rs:65-70`）；`TileEvents` 的 `insert` 按 `kind()` 去重替换，保证一格同类事件唯一。
+
+### 6.5 关键常量与参数表（节选）
+
+| 常量 / 参数 | 值 | 位置 | 作用 |
+|---|---|---|---|
+| `TILE_SIZE` / `PIECE_SIZE` | 48.0 / 24.0 px | `src/planet/defs.rs:13-14` | 渲染格尺寸与角块半格 |
+| `KELVIN_CELSIUS` | 273.15 | `src/planet/defs.rs:16` | 温度换算；RON 中以 °C 书写、反序列化加该值（`src/planet/serde_with_types.rs:9-33`） |
+| `RAINFALL_DURATION` | 360.0 | `src/planet/defs.rs:17` | 年降水 mm 与日水汽互转系数（`src/planet/water.rs:84,119`） |
+| `AnimalId` | `ArrayString<20>` | `src/planet/defs.rs:19` | 物种/文明 ID，栈上、可哈希 |
+| `STEFAN_BOLTZMANN_CONSTANT` | 5.670e-8 W/(m²·K⁴) | `src/planet/heat_transfer.rs:7` | 辐射出射 |
+| `MOLECULAR_WEIGHT_*` | N₂ 28 / O₂ 32 / CO₂ 44 / Ar 40 | `src/planet/atmo.rs:9-12` | 质量↔摩尔↔分压 |
+| `AEROSOL_EQUILIBRIUM_TARGET` | 1.0 | `src/planet/atmo.rs:26` | 气溶胶松弛目标（覆盖 RON 同名冗余项） |
+| `MATERIAL_MAX` / `GENE_POINT_MAX` | 0.999e6 / 999.0 | `src/planet/resources.rs:4-5` | 资源上限 |
+| `FERTILITY_MAX` | 100.0 | `src/planet/biome.rs:9` | 肥力上界 |
+| `N_POINTS` | 64 | `src/overlay.rs:29` | 叠加层色阶数 |
+| `mol_per_atm` | 1.85e8 | `assets/planet.params.ron:3` | 1 atm 对应摩尔数（10¹² mol 单位） |
+| `secs_per_cycle` | 86400 | `assets/planet.params.ron:4` | 1 周期=1 天 |
+| `air_heat_cap` | 1000 J/(kg·K) | `assets/planet.params.ron:5` | 空气比热 |
+| `land_surface_heat_cap` | 5.0e6 J/(K·m²) | `assets/planet.params.ron:6` | 陆地表层热容 |
+| `sea_heat_cap` | 4.0e6 J/(K·m³) | `assets/planet.params.ron:7` | 海水体积热容 |
+| `sea_surface_depth` / `sea_heat_transfer_layer_thickness` / `max_deep_sea_layer_thickness` | 10 / 8 / 300 m | `assets/planet.params.ron:8-10` | 海洋混合层与深海层参数 |
+| `air_diffusion_factor` / `sea_diffusion_factor` | 0.30 / 0.02 | `assets/planet.params.ron:23-24` | 四邻热扩散强度 |
+| `n_loop_atmo_heat_calc` / `n_loop_vapor_calc` | 6 / 4 | `assets/planet.params.ron:25,60` | 每周期子迭代次数 |
+| `aerosol_remaining_rate` | 0.9992 | `assets/planet.params.ron:32` | 气溶胶每周期留存率 |
+| `green_house_effect_height_decrease` | 8.0e-5 | `assets/planet.params.ron:59` | 海拔对温室效应的削弱系数（×海拔 m ×atm） |
+| `vapor_diffusion_factor` / `coeff_vapor_diffusion_adjust_by_h_diff` / `vapor_loss_ratio` | 0.03 / 0.04 / 0.005 | `assets/planet.params.ron:61-63` | 水汽扩散、地形阻滞、水汽损失 |
+| `drying_factors` | (24.0, 10.0) | `assets/planet.params.ron:71` | `humidity=rainfall-24×(T°C-10)` |
+| 默认地图 `size` / `cycles_before_start` | (128, 64) / 150 | `assets/planet.params.ron:399,413` | 8192 格；开局预热 150 周期 |
+| 默认半径/太阳常数/地热功率 | 6.3e6 m / 1400 W/m² / 3.0e13 W | `assets/planet.params.ron:395-397` | `Basics` 默认值 |
+| 默认材料/水体积 | 1000.0 / 5.0e17 m³ | `assets/planet.params.ron:401,408` | 开局资源 |
+| `history.max_record` / `interval_cycles` | 101 / 100 | `assets/planet.params.ron:418-419` | 历史环形采样 |
+| `animal_sim_interval` / `settlement_spread_interval_cycles` / `advance_tech_interval_cycles` | 5 / 7 / 5 | `assets/planet.params.ron:199,247,256` | 分频 |
+| `SETTLEMENT_STATE_UPDATE_INTERVAL_CYCLES` / `SETTLEMENT_RANDOM_EVENT_INTERVAL_CYCLES` | 8 / 10 | `src/planet/civ.rs:12-13` | 状态评估与事件轮盘 |
+| `SETTLEMENT_STR_SUPPLY_INTERVAL_CYCLES` / `TROOP_STR_THRESHOLD` | 3 / 0.01 | `src/planet/war.rs:5-6` | 兵力补给与部队消亡阈值 |
+| `CAUSE_EXODUS_INTERVAL_CYCLES` | 4 | `src/planet/exodus.rs:5` | 出埃及检查间隔 |
+| `CHECK_ACHIVEMENT_INTERVAL_CYCLES` | 10 | `src/achivement_save.rs:23` | 成就检查间隔 |
+| `autosave_cycle_duration` / `autosave_max_files` / `manual_max_files` | 1000 / 5 / 5 | `assets/default.conf.toml:5-7` | 自动存档周期与保留数 |
+| `slow_speed_sim_duration_ms` / `medium_speed_sim_duration_ms` | 250 / 100 ms | `assets/default.conf.toml:13-14` | 慢/中速推进间隔 |
+| `screen_refresh_rate` | `"medium"`（→15 FPS） | `assets/default.conf.toml:9`、`src/manage_planet.rs:235-239` | 地图重绘帧率 |
+| `settlement_max_pop` | 16, 120, 400, 3200, 4000, 5200 | `assets/planet.params.ron:222` | 六时代人口上限 |
+| `energy_demand_per_pop` | 10, 33, 66, 170, 340, 420 GJ | `assets/planet.params.ron:253` | 六时代人均能耗 |
+| `tech_exp_evolution` | 150, 200, 300, 500, 800 | `assets/planet.params.ron:261` | 升代科技阈值 |
 
 ## 7. 架构范式与解耦机制
 
@@ -495,6 +671,15 @@ new_achievements, animal_evolution_table
 
 `CursorMode`（`src/screen.rs:33-45`）是唯一“工具选择”状态；`toolbar`/`tools_expander` 只写它，`action.rs` 只读它并在左键按下/拖动时执行。左键在 UI 内不触发地图操作，右键/空白左键复位为 Normal。拖动（`_drag=true`）时每跨一格发一次 `CursorAction`，但 `EditBiome` 专门在左键 `just_pressed` 时不复位工具（`src/screen.rs:167-171`），方便连续刷群系，其余工具单击后仍保持工具模式（除非右键）。`Conflict`：`CursorMode::ChangeHeight(f32)` 的 `f32` 用于地形抬升/下降；`PlaceSettlement` 是调试功能。
 
+### 10.4 其余 UI 面板与细节（补读）
+
+- **新星球/自定义星球**：`new_planet` 窗口列出 `params.start_planets`（跳过 `TUTORIAL_PLANET`，`src/ui/new_planet.rs:79-103`），选中后显示 `habitability` 色标（Ideal 蓝、Adequate 绿、Poor 黄、Hostile 红，`:208-227`）。自定义模式仅暴露 5 个滑条：`solar_constant`（500..2000）、`difference_in_elevation`（1000..15000）、`water/nitrogen/carbon_dioxide` 百分比（`src/ui/new_planet.rs:232-297`，范围来自 `assets/planet.params.ron` `custom_planet`）。提交时 `start()`（`src/ui/new_planet.rs:169-198`）把氮/碳按 `custom_planet.*.max × 百分比/100` 换算成 atm、水按 `water_volume.max × 百分比/100`，其余字段用 `default_start_params`（因此继承 128×64 地图、150 周期预热和初始太空建筑），然后发 `ManagePlanet::New`。玩家手动输入星球名上限 30 字符，并在获得焦点时打开 IME（`:123-131`）。
+- **动物图鉴**：`animals_window`（`src/ui/animals.rs:15-72`）按 ID 排序展示每个物种的大小/基因点成本/栖息地/可适温度区间（RON 中为 Kelvin，UI 减 273.15 显示 °C，`:121-127`）/文明概率，底部“spawn”按钮把 `CursorMode` 设为 `SpawnAnimal(id)`（`:136-140`）。文件前部的 `State{ civ_default_name, civ_name }` 字段在 `select_panel` 中被赋值（`:163-166`）却未在渲染中使用，是重构遗留（见 §12）。
+- **太空建筑面板**：`space_buildings_window`（`src/ui/space_buildings.rs:16-79`）遍历 `SpaceBuildingKind::iter()`，每项渲染 `BuildingImage`（按背景贴图 + 重复建筑图标画出存量，`:198-274`）。`buildng_row`（`:81-188`）先汇总不可建造原因 `Limit`（`build_max <= n`）或 `Cost`（`planet.buildable(attrs)` 失败），据此禁用 “+1/+5” 并给出悬浮提示；点击后直接 `planet.build_space_building(kind, sim, params)`（`src/planet/action.rs:42-64`，扣材料、`n+=1`、首次建造时把 `IncreaseRate` 控制值初始化为 0、调用 `update`）。减建按钮“-1/-5”只在 `attrs.power < 0.0` 时显示（`:156-171`），因此正发电建筑（聚变堆 +30、戴森群 +1000）在 UI 上无法减少，只能靠存档/调试手段 [归纳]。若 `BuildingControl::IncreaseRate`，底部直接绑定 `planet.space_building_mut(kind).control` 的 `-100..=100` 滑条（`:175-187`）。
+- **控制面板**：`control_window`（`src/ui/control.rs:24-88`）分 `Planet`/`Civilization` 两页。Planet 页的四个滑条都带前置门槛：轨道镜滑条仅在 `building.n > 0` 时可调（`:105-119`）；“森林化速度”需已建 ≥1 座施肥厂（`Requirement::StructureBuilt{kind: FertilizationPlant, n: 1}` 检查，`:128-144`）；“动物演化”“文明概率”分别 0..=200（`:152-170`）。Civilization 页用 `ComboBox` 选文明，提供 `pop_growth/tech_development/aggressiveness`（0..=200）与 6 种能源权重（0..=100）（`:190-296`），并复用 `HelpItem::EnergySources` 悬浮说明。所有滑条只做 `changed()` 音效，不调用 `update`（控制值在下一模拟周期生效）。
+- **小地图与图例**：`map_img`（`src/ui/map.rs:240-326`）以 `m=3` 对每格采样生成 `w×m × h×m` 的 `egui::ColorImage`（y 轴翻转：`h-1-coords.1/m`），Biome 层用群系颜色，6 个叠加层复用 `ColorMaterials::get_rgb`，Cities 层用 `CITY_COLORS[age]`，Civilizations 层直接读 `sim.domain` 的 `AnimalId` 再查 `params.animals[id].color`，Structures 层用 `STRUCTURE_COLORS`；`map_ui` 用双色描边（黑/白）画当前视口矩形，并支持横向环绕副本以及左侧边栏遮挡修正（`:206-235`）。`Legend`（`:328-380`）把 `ColorMaterials::color_list()` 的两条 64 级渐变烘焙成 8 px 高的 egui 纹理。
+- **教程状态机**：`TutorialState { current: TutorialStep, checklist: Vec<(ChecklistItem, bool)> }`（`src/tutorial.rs:14-17`）随存档元数据保存（`SaveFileMetadata.tutorial_state`，`src/saveload.rs:109-115`）。`TutorialStep::ORDER` 定义 17 个线性步骤（`src/tutorial.rs:130-148`）；`update_tutorial` 在 `Running` 状态每帧、于 `UiWindowsSystemSet` 之前运行（`src/manage_planet.rs:87-92`）：先重置 `CIVILIZEABLE=true`，若教程处于 Start/Power/Fertilize/BuildOxygen/WaitOxygen/Carbon/Animal 阶段则置 false 以禁止自动文明化（`src/tutorial.rs:63-90`）；每一步的检查项都通过 `Requirement` 枚举（如建 5 座聚变堆、O₂ 分压 >0.12、50 格森林、30 格有动物、人口滑条 150..=200，`src/tutorial.rs:195-252`）。这使 `Requirement` 同时服务成就、教程与 UI 门槛三处（`src/planet/requirement.rs:5-35`）。
+
 ## 11. 可直接迁移到自研 WorldBox-like 的设计清单
 
 ### Must
@@ -542,6 +727,12 @@ new_achievements, animal_evolution_table
 13. **报告过期清理**：`monitor` 每 100 周期才 `remove_outdated`，`report_lifespan=10000` 周期，报告 BTreeMap 长期增长缓慢；可接受但应知晓。
 14. **无测试**：17.5k 行无任何单元/集成测试；CI 的 `cargo test` 只验证可编译。复用时则必须在纯函数层（`linear_interpolation`、碳化学计量、群系判定、能源分配）补单测。
 
+15. **只读资源却无门槛的调试工具模式**：`CursorMode::EditBiome/ChangeHeight/PlaceSettlement/CauseEvent` 在 `src/action.rs:110-143` 直接改世界且不做成本/科技检查，仅靠 `ui/debug_tools.rs`（`Alt+F12`）与主工具栏不暴露来限制；`PlanetDebug` trait 中的 `delete_civilization/delete_animals/height_map_as_string`（`src/planet/debug.rs:116-118,155-181`）更是无 UI 入口。自研时应将作弊接口放在独立类型或 feature 门后。
+16. **UI 面板的直接 `ResMut` 写与状态残留**：`src/ui/animals.rs:11-12` 的 `civ_default_name/civ_name` 只在 `select_panel` 赋值、渲染时未用；`src/ui/space_buildings.rs:156-171` 只对耗电建筑给减建按钮；`src/ui/animals.rs:171-173` 直接 `ids[0]`（若未来 `params.animals` 为空会 panic）。这些不影响核心模拟，但说明 UI 层缺少一致性测试。
+17. **硬编码与配置化的边界不一致**：`tech_exp` 降代条件把 `-100.0` 写死在代码里（`src/planet/civ.rs:307`），而升代阈值来自 RON；`src/planet/civ.rs:185-192` 的 `OnceLock` 静态缓存还意味着修改 `Params` 中的权重表在首次调用后不会生效（若做运行时改参/Mod 必须规避）。
+18. **`exec_combat` 的“是否结束”判定**：`src/planet/war.rs:494-501` 返回 `(d_defence, d_defence <= 0.0 || d_offence <= 0.0)`，而 `d_defence/d_offence` 是扣血前按对方强度算出的伤害，不是扣血后的剩余强度；当伤害恰好小于当前强度时，单位可能先变为负值但仍要到下一周期才判定结束（`src/planet/tile_event.rs:139-157` 每周期结算一次），属于轻微延迟而非致命错误 [归纳]。
+19. **`definitions` 与文案的缺口**：`SettlementKind` 的 `Aquatic/Shelter`（`src/planet/defs.rs:372-379`）未在模拟中赋值；`src/planet/plague.rs:36` `cause_plague_random` 为空；`BuildingEffect` 的 `RemoveAtmo` RON 中 `efficiency_table` 以 `(0,0),(0.1,1),(500,1)` 控制高气压效率。若后续要“海洋文明/避难所”，`SettlementKind` 与 `water.rs`/`civ.rs` 的栖息地判定需要同步扩展。
+
 ## 13. 关键源码导读路径
 
 1. `src/main.rs:53-114` — `main()` 插件组装、`AssetPlugin` 的 `asset_tar`/`deb` 分支、命令行 `--num_threads`。
@@ -569,7 +760,7 @@ new_achievements, animal_evolution_table
 
 ## 14. 局限与未验证项
 
-- **未读/略读文件**：`src/ui/*` 仅精读了 `mod.rs`、`toolbar.rs`、`map.rs` 前 200 行、`control.rs` 前 60 行，其余（`animals.rs`、`space_buildings.rs`、`stat.rs` 后半、`saveload.rs`、`new_planet.rs`、`help.rs`、`debug_tools.rs`、`reports.rs`、`tutorial.rs`、`achievements.rs` 等）未逐行阅读；`src/audio.rs`、`src/title_screen.rs`、`src/image_assets.rs`、`src/tutorial.rs`、`src/ui/indicators.rs`、`src/ui/tools_expander.rs` 只做了符号级浏览，不影响核心模拟结论。
+- **未读/略读文件**：`src/planet/*` 的 28 个模块、`src/manage_planet.rs`、`src/saveload.rs`、`src/draw.rs`、`src/screen.rs`、`src/overlay.rs`、`src/assets.rs`、`src/action.rs`、`src/conf.rs`、`src/text_assets.rs`、`src/tutorial.rs`、`src/platform/{native,wasm}.rs` 已逐行精读；`src/ui/` 中 `mod.rs`、`toolbar.rs`、`map.rs`、`control.rs`、`new_planet.rs`、`animals.rs`、`space_buildings.rs` 已精读，其余 `main_menu.rs`、`saveload.rs`、`stat.rs` 后半（图表绘制细节）、`help.rs`、`debug_tools.rs`、`reports.rs`、`achivements.rs`、`preferences.rs`、`dialogs.rs`、`indicators.rs`、`tools_expander.rs`、`hover_tile_tooltip.rs`（前 60 行已读）、`ui/tutorial.rs` 仅做符号级浏览；`src/audio.rs`、`src/title_screen.rs`、`src/image_assets.rs`、`src/gz.rs`、`src/ui/misc.rs` 未逐行阅读，不影响核心模拟结论。
 - **外部依赖源码不可见**：`tile-geom`（作者自研 git 依赖，未固定 rev）提供的 `Array2d`、`Coords`、`CyclicMode::X`、`RectIter`、`SpiralIter`、`Shape::Circle`、`Direction::EIGHT_DIRS`、`CHEBYSHEV_DISTANCE_1/2_COORDS`、`CDistRangeIter` 的内部实现未读；关于其索引/内存布局、环绕语义的描述基于调用方式推断 [推断]。`bevy_asset_tar` 的 `addon_directories` 覆盖机制同理 [推断，未验证]。
 - **精度说明**：报告内所有性能与内存估算（如单周期耗时、常驻内存 2–2.5 MB、存档压缩体积）为基于代码结构的推断，未运行构建/基准验证；未运行游戏，因此 GUI 布局与手感描述来自代码。
 - **数值平衡**：文中引用的参数值均来自 `assets/planet.params.ron`、`assets/biomes/list.biomes.ron`、`assets/structures/list.structures.ron`、`assets/animals/*.ron`、`assets/start_planets/*.ron`，未做公式量纲完整性核验（例如部分经验系数与真实物理常数混用，存在“游戏化缩放”）。

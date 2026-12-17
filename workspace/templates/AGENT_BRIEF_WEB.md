@@ -38,3 +38,8 @@
 2. 写 1–3 篇 Agent Note 到 `reports\<id>\notes\implemented\<class>\2026-12-17-<slug>.md`（严格格式：`# Agent Note: ...`、空行、`Status: implemented`、空行、`## Problem`、`## Decision`、`## Alternatives considered`、`## Consequences`），并写 `reports\<id>\APPENDIX.md`（API/规则/对象模型速查表、证据锚点索引 ≥15 条、未验证项）。
 3. 运行 `AGENT_NOTE_ROOT=reports/<id>/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `.../verify-agent-note-format.ts` 确保 `ok`。
 4. 回执追加 `notes=<N> appendix=<N chars> verify=ok`。
+
+---
+
+## 终极深度要求（第二次追加）
+- 覆盖全部抓到的页面并写 `READING_LOG.md`（每页一行）+ `ESSENCE.md`（≥5 条精华）；REPORT.md ≥3000 字、APPENDIX.md ≥2500 字；Agent Notes 1–3 篇通过 verify 脚本。

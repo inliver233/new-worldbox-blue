@@ -222,6 +222,7 @@ flowchart TB
 2. **输出解析与容错**（`ai.py:83-120`）：兼容 `[[name, params], ...]` 与 `[{action_name, action_params}]` 两种形态，`null` 参数转 `{}`；无有效动作则跳过该角色（保持无动作，下回合再决策）；`current_emotion` 非法值回退 `CALM`；`avatar_thinking/short_term_objective` 写入角色。
 3. **动作链**：一次可返回多个动作按序入队（`load_decide_result_chain`），后续月份逐个提交，避免空闲角色每月都调 LLM（`src/classes/core/avatar/action_mixin.py:41-66`、`src/sim/simulator_engine/phases/actions.py:19-24` 只给“无 current_action 且无计划”的角色补决策）。
 4. **JSON 解析**：`parse_json` 先用正则提取 markdown 代码块（json/json5），再退化为整体 `json5.loads`，失败抛 `ParseError`，`call_llm_json` 按 `ai.max_parse_retries=3`（`config.yml:34-35`）重试整次调用（`src/utils/llm/parser.py:8-50`、`src/utils/llm/client.py:437-458`）。
+5. **互动动作的“异步回复 + 按月轮询”**（精读 `src/classes/mutual_action/mutual_action.py:358-388`）：`MutualAction.step()` 首次调用时用 `loop.create_task(self._call_response_resolution(target))` 发起 LLM 响应任务并立刻返回 `ActionStatus.RUNNING`，之后每个月的 `tick_action()` 检查 `task.done()`，完成则取回结果调用 `_handle_response_result()`（写入对方 `thinking`、执行 `_settle_response`，如接受攀谈则把 `Conversation` 以 `prepend=True` 入队并立刻 `commit_next_plan()`，见 `src/classes/mutual_action/talk.py:50-77`）并返回 `COMPLETED`。这意味着一次“对方是否接受”的 LLM 调用可跨多个月份而不阻塞整个世界循环；代价是任务句柄 `_response_task` 在动作被抢占/发起者死亡/被替换时没有取消逻辑（全文件仅 `:118`、`:367-380` 引用，无 `cancel()`），[推断] 会留下完成后无人消费的孤儿 Task。
 
 ### 4.4 记忆系统：SQLite 事件表 + 观察者传播
 
@@ -239,7 +240,9 @@ flowchart TB
 
 - `RelationState` 维护 `friendliness`（-100..100）与 `identity_relations` 集合（师徒/父母/子女/道侣/义兄弟等）；`NumericRelation` 由阈值分级（敌人 -60、厌恶 -25、朋友 25、挚友 60，`config.yml:147-169`），带迟滞阈值 `transition_hysteresis=10` 与 12 个月冷却，且每年向 0 回归 2 点（有身份关系时 1 点）（`config.yml:151-161`、`src/classes/relation/relations.py`）。
 - 增量来源两轨：① 固定表 `fixed_deltas` 按动作结局写死（表白接受 +35/+25、拒绝 -20/-8、双修 +12、结拜 +22、攻击 -25/-35 等，`config.yml:172-216`、`relation_delta_service.py:40-46`）；② 配置为 `llm` 的动作（conversation/talk/gift/spar/gathering/random_minor_event）调用 `relation_delta` 让 LLM 返回 `delta_a_to_b/delta_b_to_a`，**强制钳制在 [-6, 6]**（`config.yml:163-171`、`relation_delta_service.py:49-81`）。
-- 身份关系的改变由 `RelationResolver.resolve_pair()` 通过 LLM 判定 `changed/change_type/relation/reason`，用枚举名解析后调用语义化方法（如 `become_lovers_with`）（`src/classes/relation/relation_resolver.py:62-120`）。
+- 身份关系的改变由 `RelationResolver.resolve_pair()` 通过 LLM 判定 `changed/change_type/relation/reason`，用枚举名解析后调用语义化方法（如 `become_lovers_with`），并支持 `ADD/REMOVE` 与批量 `run_batch()`（`src/classes/relation/relation_resolver.py:62-181`）。**但本轮精读确认：`RelationResolver.run_batch/resolve_pair` 在 `src/` 内没有任何调用点**（`rg` 仅命中定义、`tests/conftest.py:257` 的 mock 与单测），相位 9/26 的 `phase_handle_interactions` 已是空壳（仅把事件 id 记入 `processed_ids`，`src/sim/simulator_engine/phases/social.py:7-14`），`phase_evolve_relations` 只调用 `ensure_numeric_relation_state()` 刷新数值关系档位（`social.py:17-23`）。因此当前身份关系的产生来自动作结算（表白、结拜、收徒等）与初始化，而不是 LLM 自动判定——`relation_resolver` 任务、`relation_update.txt` 模板及其 `fast` 档位配置均属于历史遗留死路径。
+- 关系的年度维护在 1 月的 `phase_update_calculated_relations` 完成：每人执行 `regress_yearly_friendliness()`（有身份关系每年回归 1、否则 2，并在归零时清档）+ `update_second_degree_relations()`（由父母/子女/师徒关系推导兄弟姐妹、祖孙、师兄弟姐妹、师祖/师孙等二阶关系）+ 刷新数值档位（`src/sim/simulator_engine/phases/social.py:26-35`、`src/classes/relation/relations.py:151-196`、`440-457`）。数值档位切换有 12 个月冷却与 10 点迟滞阈值（`relations.py:109-141`），身份关系对友好度设下限（道侣 20、义兄弟 20、师徒 10，`config.yml:170-173`、`relations.py:317-323`；代码内默认值 30/20/10 只在配置缺失时生效）。
+- `Relation` 枚举把旧 `IS_FRIEND_OF/IS_ENEMY_OF` 标为“Deprecated compatibility aliases. New code should use friendliness-derived NumericRelation.”（`src/classes/relation/relation.py:23-25`），`set_relation()` 仍把二者转写为 ±35/±70 的友好度（`relations.py:224-231`），`get_possible_new_relations()` 仍会把它们列为候选（`relations.py:199-217`），说明新旧双轨尚未收干净。
 
 ### 4.7 寻路与空间
 
@@ -349,6 +352,51 @@ class ActionPlan:
 - `Realm`/`Stage`（`src/systems/cultivation.py:6-141`）、`Alignment`、`EmotionType`、`Root`（五行灵根）、`Race`（人/狐/狼/鸟/蛇/龟等，`static/game_configs/race.csv`）、`TechniqueAttribute/Grade`、`WeaponType`。
 - 数据表：`game_configs/` 下 30+ CSV（`sect.csv`、`technique.csv`(53 条)、`persona.csv`(88 条)、`race.csv`、`elixir.csv`、`weapon.csv`、`auxiliary.csv`、`fortune.csv`、`misfortune.csv`、`goldfinger.csv`、`world_secret.csv`、`hidden_domain.csv`、`formation.csv`、`random_minor_event.csv`、`background_npc_*.csv` 等），统一由 `src/utils/df.py:6-80` 读取（自动跳过第 2 行说明行、按 `name_id/title_id` 注入当前语言翻译）。
 - 容器选型：以 `dict[str|int, Obj]` 索引为主，`set` 存 `known_regions`，`dict[Avatar, RelationState]` 存关系；无 SoA/ECS/句柄池。规模假设很小（默认 9 个初始 NPC、3 个宗门，`settings_schema.py:85-87`），[归纳] 因此线性扫描与 Rich OOP 完全够用，但把 NPC 数放大到数百/数千会首先在 LLM 成本与 O(N²) 的宗门战争/关系演化上遇到瓶颈。
+
+### 6.5 核心字段表（字段 / 类型 / 容器与内存布局）
+
+**（1）World（`src/classes/core/world.py:32-71`，AoS 富对象，单例引用图根节点）**
+
+| 字段 | 类型 | 容器/布局与说明 |
+|---|---|---|
+| `map` | `Map` | `tiles: dict[(x,y), Tile]`、`regions: dict[int, Region]`（唯一语义真源，另有 `normal_regions/cultivate_regions/city_regions` 分类索引） |
+| `month_stamp` | `MonthStamp(int)` | 不可变 `int` 子类，`year=stamp//12`，`month=stamp%12+1` |
+| `avatar_manager` | `AvatarManager` | `avatars: dict[str, Avatar]`（含死者直到清理）、`dead_avatars`、`newly_born/newly_dead/removed` 增量集；`get_living_avatars()` 被每步快照 |
+| `mortal_manager` / `deceased_manager` | `MortalManager` / `DeceasedManager` | 凡人列表与已故档案列表，按 ID/月份清理 |
+| `event_manager` | `EventManager` | 持有 `EventStorage`（SQLite 单连接 + `RLock`）或内存列表（测试） |
+| `poi_manager` | `POIManager` | `dict` 存墓碑/宝藏 POI，月度增量 `pop_updates()` 推前端 |
+| `current_phenomenon` | `Optional[CelestialPhenomenon]` | 静态 CSV 对象引用 + `phenomenon_start_year` |
+| `sect_diplomacy` | `SectDiplomacyState` | 关系修正列表、战争列表，按 `sect_a_id/sect_b_id` 规范化 key |
+| `circulation` / `gathering_manager` | `CirculationManager` / `GatheringManager` | 售出物品流通池；聚会实例列表（类注册表生成） |
+| `world_lore` / `world_lore_snapshot` | `WorldLore` / `dict` | 文本 + 重写前后快照（存档/还原用） |
+| `opportunity_manager` | `OpportunityManager` | `active: dict[avatar_id, OpportunityRecord]` + 冷却表 |
+| `sect_context` | `SectContext`（惰性属性） | `active_sect_ids: set[int]`，过滤 `existed_sects` |
+
+**（2）Event 与 EventObservation（`src/classes/event.py:14-59`、`event_observation.py:9-17`、`event_storage.py:91-150`）**
+
+| 字段 | 类型 | 存储/索引 |
+|---|---|---|
+| `id` | `str`（uuid4） | `events.id TEXT PRIMARY KEY`，`INSERT OR IGNORE` 幂等 |
+| `month_stamp` | `int` | `INTEGER NOT NULL`，索引 `idx_events_month_stamp DESC`，游标为 `"{month_stamp}_{rowid}"` 复合键（`event_storage.py:398-408`） |
+| `content` | `str` | `TEXT NOT NULL` |
+| `related_avatars` | `Optional[list[str]]` | 拆到 `event_avatars(event_id, avatar_id)` 复合主键 + `idx_event_avatars_avatar_id` |
+| `related_sects` | `Optional[list[int]]` | 拆到 `event_sects(event_id, sect_id)` + 索引 |
+| `is_major` / `is_story` | `bool` | `BOOLEAN DEFAULT FALSE`；`is_major=True` 进长期记忆，`is_story=True` 只做正文展示不进长期记忆索引 |
+| `event_type` / `render_key` / `render_params` | `str` / `str?` / `dict?` | `render_params` 以 JSON 文本落库，供前端模板渲染与观察者视角重写 |
+| `subject_snapshots` | `dict[str, str]` | JSON 文本，人物被清理后事件仍可显示名字（旧库自动 `ALTER TABLE ADD COLUMN`，`event_storage.py:152-156`） |
+| `observations` | `list[EventObservation]` | 运行时挂载，落库到 `event_observations(id, event_id, observer_avatar_id, subject_avatar_id, propagation_kind, relation_type)`；`related_avatars` 中每人自动补 `self_direct` 行（`event_storage.py:236-263`） |
+
+**（3）RelationState（`src/classes/relation/relation.py:115-184`，每人 `relations: dict[Avatar, RelationState]`）**
+
+| 字段 | 类型 | 语义 |
+|---|---|---|
+| `blood_relation` | `Relation | None` | 血缘关系单值（parent/child/sibling/kin/grand_*），互逆写入 |
+| `identity_relations` | `set[Relation]` | 身份关系集合（师徒/道侣/义兄弟），可并存 |
+| `friendliness` | `int` | -100..100，每次 `add/set_friendliness` 后 clamp 并套身份下限 |
+| `last_numeric_relation` | `NumericRelation` | 档位缓存（敌人/厌恶/陌生/朋友/挚友），带迟滞与冷却 |
+| `last_numeric_relation_change_month` | `int | None` | 上次切档月份，用于 12 个月冷却 |
+
+存档布局：`relations` 以 `dict[str, dict]`（`other_id -> RelationState.to_save_dict()`）序列化，`materials` 为 `dict[int, int]`，武器/辅助装备只存 `weapon_id + weapon_special_data`，加载时对原型 `copy.copy()` 后回填 `special_data`（`src/sim/save/avatar_save_mixin.py:27-54`、`src/sim/load/avatar_load_mixin.py:110-130`），关系网络在全部 Avatar 加载完后由 Membership 阶段二阶段重建（`src/sim/load/avatar_load_mixin.py:234-236`、`src/sim/save/sections/load_restore.py:22-27`）。
 
 ---
 

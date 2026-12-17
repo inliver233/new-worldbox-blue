@@ -188,7 +188,67 @@ wiki 中可确认的数据结构/类型如下（均为 `[自述]`，来自教程
 8. **`ModConfigItem`**：字段 `Id`、`Type`（`SWITCH`/`SLIDER`/`TEXT`）、`IconPath`、`TextVal`、`FloatVal`、`BoolVal`、`MinFloatVal`（默认 0）、`MaxFloatVal`（默认 1）、`Callback`（`Mod制作教程5-模组配置.md:23-31`）；`default_config.json` 被解析为 `Dictionary<string, List<ModConfigItem>>`，键为 `groupId`（`Mod制作教程5-模组配置.md:19`）。
 9. **`mod.json` 清单**：字段 `name`、`author`、`version`、`description`、`RepoUrl`、`iconPath`（`Mod制作教程主页.md:59-74`），以及依赖字段 `Dependencies`、`OptionalDependencies`（`string[]`，`Mod进阶教程6-模组依赖.md:5,15-22,34-41`）。模组 ID 约定为 `"{作者名}.{模组名}"`，例 `"Inmny.Example-Mod"`（`Mod进阶教程6-模组依赖.md:7`）。
 
-内存布局（AoS/SoA/句柄池）、容器选型理由、核心枚举全集：wiki 未提供。
+内存布局（AoS/SoA/句柄池）、容器选型理由、核心枚举全集：wiki 未提供。以下把散见于各教程页的字段整理成三张速查表（“类型/默认值”列若 wiki 未写明则标“未说明”，内存布局列统一注明 wiki 未涉及）。
+
+**表 6-1 `mod.json` 清单字段（`Mod制作教程主页.md:59-74`；`ModTutorialHome.md:55-66`；`Mod进阶教程6-模组依赖.md:5,15-41`）**
+
+| 字段 | 类型 | 必填/默认 | 语义与约束 | 锚点 |
+|---|---|---|---|---|
+| `name` | string | 必填 | 模组名称；模组 ID 为 `{作者名}.{模组名}` | `Mod制作教程主页.md:74`；`Mod进阶教程6-模组依赖.md:7` |
+| `author` | string | 必填 | 作者名，参与模组 ID 与可选依赖宏前缀 | 同上 |
+| `version` | string | 必填（示例 `"1.0.0"`） | 模组版本 | `Mod制作教程主页.md:63` |
+| `description` | string | 必填 | 描述文本 | `:64` |
+| `RepoUrl` | string | 可省略（“如果没有的话, 可以直接去掉这一项”） | 仓库地址 | `:74` |
+| `iconPath` | string | 示例 `"icon.png"`；从模组文件夹起算 | 图标路径 | `:74`；`ModTutorialHome.md:62` |
+| `Dependencies` | string[] | 选填 | 必需依赖 ID 列表；全部存在且正确编译后才加载本模组 | `Mod进阶教程6-模组依赖.md:5,11,18-20` |
+| `OptionalDependencies` | string[] | 选填 | 可选依赖 ID 列表；存在时生成编译宏 `AUTHOR_MODNAME` | `:5,37-39,47-48` |
+
+**表 6-2 `ModConfigItem` 字段（`Mod制作教程5-模组配置.md:19-31`；容器为 `Dictionary<string, List<ModConfigItem>>`，键=`groupId`，列表顺序即界面从上到下顺序）**
+
+| 字段 | 类型 | 默认/适用 | 语义 | 行号 |
+|---|---|---|---|---|
+| `Id` | string | 适用于全部 | 配置项唯一标识，代码中用 `GetConfig()[groupId][Id].GetValue()` 取值（示例见 `Mod进阶教程6-模组依赖.md:63`） | `:23`；`Mod进阶教程6-模组依赖.md:63` |
+| `Type` | string | `SWITCH` / `SLIDER` / `TEXT` | 控件类型 | `:24` |
+| `IconPath` | string | 可省略 | 经 `Resources.Load` 按根目录加载 | `:25` |
+| `TextVal` | string | 仅 `TEXT` | 文本框默认值 | `:26` |
+| `FloatVal` | float | 仅 `SLIDER` | 滑动条默认值 | `:27` |
+| `BoolVal` | bool | 仅 `SWITCH` | 开关默认值 | `:28` |
+| `MinFloatVal` | float | 默认 `0` | 滑动条最小值 | `:29` |
+| `MaxFloatVal` | float | 默认 `1` | 滑动条最大值 | `:30` |
+| `Callback` | string | 可选 | 形如 `"ExampleType:ExampleCallbackMethod"`；文本要求静态、示例为非静态（文档矛盾） | `:31,33,40,51` |
+
+**表 6-3 `ActorTrait` 与 `sprites.json` 配置字段**
+
+| 对象.字段 | 类型/取值 | 语义 | 锚点 |
+|---|---|---|---|
+| `ActorTrait.id` | string | 唯一标识；locale key `trait_{id}` / `trait_{id}_info` | `Mod制作教程6-特质.md:14,21` |
+| `ActorTrait.path_icon` | string（根目录起） | 图标路径 | `:13,22` |
+| `ActorTrait.type` | 枚举 `TraitType`，示例 `TraitType.Positive` | 特质类型（正/负面等，全集未给出） | `:23` |
+| `ActorTrait.birth` | float，[0,100]，示例 `50f` | 出生携带概率（百分比量纲） | `:15,24` |
+| `ActorTrait.group_id` | 枚举 `TraitGroup`，示例 `TraitGroup.fun` | 特质分组 | `:25` |
+| `ActorTrait.base_stats` | 字典，键如 `S.damage`，值 `10` | 属性加成 | `:28` |
+| `ActorTrait.oppositeArr` | 数组 | 单向互斥：添加 A 时移除 A 所列 B | `:12` |
+| `sprites.json` `Default` | object | 默认配置，作用于所有图片 | `Mod制作教程6-资源加载.md:37-40,58` |
+| `sprites.json` `Specific[].Path` | string，相对 `sprites.json` | 指定命中某个 Sprite 的配置 | `:44,66` |
+| `PixelsPerUnit` / `PivotX,PivotY` / `RectX,RectY` | 数值；默认 1 / (0.5,0.5) / (0,0) | 单位像素数 / 中心点相对位置 / 左下角 | `:62-66` |
+
+**表 6-4 关键常量与参数（全部来自 wiki 原文）**
+
+| 常量/参数 | 取值 | 语义 | 锚点 |
+|---|---|---|---|
+| 搜索与编译根 | `GameResources`（自动加载）；`worldbox_Data/StreamingAssets/mods/NML/CompiledMods`（依赖 dll 目录）；`Mods`（模组安装目录） | 资源/编译产物/模组的位置约定 | `Mod制作教程6-资源加载.md:3`；`Mod进阶教程6-模组依赖.md:24`；`Mod制作教程主页.md:25` |
+| 隐藏项规则 | 以 `.` 开头的文件/文件夹不自动加载；`GameResourcesReplace` 不加载 | 资源扫描过滤 | `Mod制作教程6-资源加载.md:5` |
+| `.meta` 优先级 | 高于 `sprites.json` | 两种 Sprite 配置冲突时的裁决 | `Mod制作教程6-资源加载.md:21` |
+| `birth` 范围 | [0, 100] | 特质出生概率 | `Mod制作教程6-特质.md:15` |
+| `MinFloatVal` / `MaxFloatVal` 默认 | 0 / 1 | SLIDER 边界 | `Mod制作教程5-模组配置.md:29-30` |
+| 配置生效时机 | 窗口关闭后 | 批提交 | `Mod制作教程5-模组配置.md:59` |
+| 语言代码 | `en`=英语、`cz`=简体中文、`ch`=繁体中文（照录，`cz` 可疑） | 语言文件名 `语言代码.json` | `Mod制作教程3-语言文件.md:11` |
+| 依赖宏转换 | 大写、非字母数字→`_`；`Inmny.Example-Mod` → `INMNY_EXAMPLE_MOD` | 可选依赖编译期判定 | `Mod进阶教程6-模组依赖.md:47-48` |
+| 热重载粒度 | 仅函数体内代码可改；新增函数为实验性 | Hotfix 限制 | `Mod进阶教程8-模组重载.md:7-8` |
+| 上传手势 | 图标连续点击 8 次、间隔 ≤1 秒、等待 3 秒 | 打开上传窗口 | `Mod制作教程N-上传.md:9-11` |
+| 发布者身份 | Discord Modder role 或 GitHub 组织 `WorldBoxOpenMods`；否则 `Unverified Mod` | 上传验证分级 | `Mod制作教程N-上传.md:21-25` |
+| 内置监听器数量 | 7 组（CityCreate/ClanCreate/CultureCreate/KingdomSetup/PlotStart/WarStart/WarEnd） | NML 事件覆盖范围 | `Mod进阶教程2-监听与处理.md:22-28` |
+| 模板目录项 | `Locales/`（`en.json`,`cz.json`）、`Properties/AssemblyInfo.cs`、`.gitignore`、`ModClass.cs`、`ModTemplate.csproj`、`ModTemplate.sln`、`default_config.json`、`icon.png`、`mod.json` | 新模组起始结构 | `Mod制作教程主页.md:33-47` |
 
 ## 7. 架构范式与解耦机制
 
@@ -201,7 +261,11 @@ wiki 中可确认的数据结构/类型如下（均为 `[自述]`，来自教程
 
 ## 8. 性能优化、并发与 GPU
 
-**基本不适用**。wiki 中唯一的性能性表述是设计动机层面的：一般 `HarmonyPrefix`/`HarmonyPostfix` 存在性能问题，故 NML 用 Listener + 单次 HarmonyTranspiler 注入来替代（`Mod进阶教程2-监听与处理.md:3-4`）。`[归纳]` 这属于“减少补丁数量与调用开销”的架构级优化，而非多线程/SIMD/GPU 层面的内容。`类介绍-Asset.md:11` 提到 asset 按引用共享可节省内存。没有实测数字、没有并发或渲染管线描述。
+**基本不适用（无多线程/SIMD/GPU/实测数字）**。可查证的相关发现仅 3 条，均属“架构级性能取舍”：
+
+1. **用单点 transpiler 注入替代大量 Prefix/Postfix**：原文直言“一般的 HarmonyPrefix、HarmonyPostfix 带来的性能问题”是引入 Listener/Handler 的动机之一（`Mod进阶教程2-监听与处理.md:3-4`）。`[归纳]` 每个 Mod 对同一游戏方法各打一个补丁会放大方法调用开销与冲突面，收敛到 Listener 内部列表循环可摊薄。
+2. **Asset 引用共享省内存**：`类介绍-Asset.md:11` 说明 asset 以引用共享可节省内存、避免同类实例重复属性。`[推断]` 这是“原型/实例分离”的内存收益。
+3. **资源目录级批量配置代替逐文件配置**：`sprites.json` 的 `Default`/`Specific` 按目录继承覆盖（`Mod制作教程6-资源加载.md:29,58-60`），`[归纳]` 降低配置体积与加载期逐文件解析成本，但不是运行时性能措施。此外 `Mod进阶教程8-模组重载.md:23` 提到匿名函数可热更（需 `Hotfixable`），暗示运行时存在按方法粒度的替换机制，`[推断]` 与 .NET 方法体热替换/Harmony 类技术相关，wiki 未说明实现。
 
 ## 9. 存档、序列化、数据驱动与 Mod
 
@@ -222,6 +286,8 @@ wiki 中可确认的数据结构/类型如下（均为 `[自述]`，来自教程
   - 按钮工厂 `PowerButtonCreator`（`NeoModLoader.General` 下），与 NCMS 创建方法不同、把不同按钮的创建方法分离（`Mod制作教程4-按钮.md:5-7`）：`CreateWindowButton(ButtonId, WindowId, iconSprite, customParent, customPosition)` 打开指定窗口（`:12`）、`CreateGodPowerButton(GodPowerId, ...)` 普通 GodPower 按钮（`:26`）、`CreateToggleButton(GodPowerId, ...)` 开关按钮（`:39`）。`customParent`/`customPosition` 可选，为 null 时需后期自行 `PowersTab::AddPowerButton` 指定（`:20`）。本地化键约定：按钮需要 `"ButtonId"` 与可选 `"ButtonId Description"`，窗口按钮还需 `"WindowId Title"`（`:17-18`）。
 - **窗口/特效/法术/状态效果**：对应 `Mod制作教程25-窗口.md`、`22-特效.md`、`23-法术.md`、`24-状态效果.md` 均为占位/空文件，无信息。
 - **渲染解耦、批量渲染、调试工具、多人同步/网络**：wiki 无对应内容。仅 `Mod进阶教程10-Debug.md:1-3` 说明调试工具仍在开发，“核心组件（大致是提供断点、监视和表达式求值的等效功能）仍处在构思阶段”。`Mod进阶教程9-NCMS与NML通用mod.md:13` 提到 NCMS 仅把 `Code` 文件夹下文件当代码。
+
+本章可查证发现汇总（均带锚点）：(1) 交互栏采用“页签→栏目列→按钮”三级结构，栏目名只作分组且按钮按添加顺序从左到右排列、栏间有分割线（`Mod制作教程2-交互栏.md:31-40`）；(2) 按钮工厂把“打开窗口”“GodPower 按钮”“开关按钮”三类创建方法分离（`Mod制作教程4-按钮.md:5-7,12,26,39`），按钮/窗口的本地化键命名固定（`:17-18`）；(3) 配置界面由 NML 统一渲染，配置类型仅三种控件 `SWITCH/SLIDER/TEXT`（`Mod制作教程5-模组配置.md:24`），并提供“友好交互界面”（`:3`）；(4) 图标来源以路径字符串为主：`SpriteTextureLoader.getSprite("ui/icons/iconKingdomZones")`（`Mod制作教程2-交互栏.md:14`）、`Resources.Load`（`Mod制作教程5-模组配置.md:25`）、模组 `iconPath`（`Mod制作教程主页.md:74`）。网络/多人：wiki 零信息。
 
 ## 11. 可直接迁移到自研 WorldBox-like 的设计清单
 
@@ -268,6 +334,28 @@ wiki 中可确认的数据结构/类型如下（均为 `[自述]`，来自教程
 8. **`Reload` 方法不要重复 `Dictionary::Add`**（`Mod进阶教程8-模组重载.md:20`）。
 9. **配置修改非即时生效**：关闭窗口后才应用（`Mod制作教程5-模组配置.md:59`）；新建 `PowersTab` 若未配语言文件，`LocalizedTextManager` 报错且显示原始键（`Mod制作教程3-语言文件.md:3`）。
 10. **依赖“存在且编译成功”不保证运行正确**（`Mod进阶教程6-模组依赖.md:11`）；可选依赖调用前必须 `#if` 判断（`:45`）。
+
+**避坑速查表（触发条件 → 后果 → 规避 → 证据锚点）**
+
+| # | 触发条件 | 后果 | 规避 | 证据锚点 |
+|---|---|---|---|---|
+| 1 | 为同一 `ItemAsset` 填入只对另一库有意义的字段 | 字段被静默忽略、语义混乱；跨 5 个库只有 `id` 与 `base_stats` 通用 | 先用 `ItemAssetCreator` 参数学会各库有效字段，不要复用同一结构体 | `Mod制作教程7-装备.md:5-8,12,19` |
+| 2 | 热重载时用 `AssetLibrary<T>::Add` 覆写已有 `ActorAsset` | `Actor` 仍引用旧实例，改动不生效 | Reload 中只改原 `ActorAsset` 实例的字段，或手动更新所有引用 | `Mod进阶教程8-模组重载.md:21` |
+| 3 | `Reload` 中重复执行 `Dictionary::Add` 同一键 | 抛重复键异常/重载失败 | 覆写赋值而非追加；保持幂等 | `Mod进阶教程8-模组重载.md:20` |
+| 4 | 试图用热重载修改函数签名或新增函数 | 不生效或实验性失败 | 热更只用于改函数体；结构改动走重启 | `Mod进阶教程8-模组重载.md:7-8` |
+| 5 | 匿名函数想被热更但未加 `[Hotfixable]` | 不热更 | 对匿名函数同样标注该特性（可运行时增删） | `Mod进阶教程8-模组重载.md:22-23` |
+| 6 | 只给 A 特质配置 `oppositeArr` 包含 B，期望加 B 时自动移除 A | 反向不生效（列表是单向的） | 需要双向互斥时两边都配置，或显式处理 | `Mod制作教程6-特质.md:12` |
+| 7 | `birth` 按 [0,1] 填小数（如 0.5） | 概率被当作 0.5% 而非 50% | 使用 [0,100] 量纲（示例 50f=50%） | `Mod制作教程6-特质.md:15,24` |
+| 8 | 为开关按钮对应的 GodPower 在 `toggle_action` 里再加 `PowerLibrary::toggleOption` | 开关逻辑被重复处理 | 使用 `CreateToggleButton` 时不要自行添加 | `Mod制作教程4-按钮.md:44` |
+| 9 | 两个 Mod 使用相同 `TabId`/`ButtonId`/`GodPowerId`，或同命名空间/类名 | ID 冲突、本地化或加载问题 | 全部加唯一前缀；命名空间取自己独有的 | `Mod制作教程2-交互栏.md:18`；`Mod制作教程4-按钮.md:17,31`；`Mod制作教程主页.md:91` |
+| 10 | 创建页签但未在 `Locales/*.json` 添加显示名/描述键 | `LocalizedTextManager` 抛错、界面显示原始键 | 每个可见 ID 都配 locale：`ButtonId`、`ButtonId Description`、`WindowId Title`、`groupId`、`Id` | `Mod制作教程3-语言文件.md:3`；`Mod制作教程4-按钮.md:17-18`；`Mod制作教程5-模组配置.md:61` |
+| 11 | 以为改配置滑块后立刻生效而在同帧读取新值 | 读到旧值，因为关闭窗口才统一应用 | 把依赖逻辑放进配置回调或在关闭后触发 | `Mod制作教程5-模组配置.md:59` |
+| 12 | 把 `Callback` 写成非静态/实例方法（或反之） | 取决于运行时实际绑定规则，可能找不到回调 | 先按文本“静态、单参数、值类型”写并核对源码；注意文档示例自相矛盾 | `Mod制作教程5-模组配置.md:33,51` |
+| 13 | 图标路径以 `Assets/` 等游戏安装路径为基准 | 加载失败：`path_icon`/`iconPath` 从根目录、模组文件夹起算 | 统一用相对根目录路径字符串（如 `ui/icons/...`） | `Mod制作教程6-特质.md:13`；`Mod制作教程主页.md:74` |
+| 14 | 在 `GameResources` 下放置以 `.` 开头的资源或依赖 `GameResourcesReplace` | 不被自动加载 | 改名，或代码自行加载 | `Mod制作教程6-资源加载.md:5` |
+| 15 | 认为声明了 `Dependencies` 就保证依赖模组运行正常 | 依赖“编译成功”不等于运行正常 | 运行时仍需容错 | `Mod进阶教程6-模组依赖.md:11` |
+| 16 | 直接调用可选依赖的方法而未用 `#if MACRO` 判断 | 可选依赖缺失时编译/加载失败 | `#if AUTHOR_MOD` 包裹调用，IDE 手动加 `DefineConstants` | `Mod进阶教程6-模组依赖.md:45,47-55,73-78` |
+| 17 | 修改游戏常用事件时直接给多个 Mod 各写 Prefix/Postfix | 补丁冲突、性能下降 | 改用 Listener/Handler 或通过 PR 将新监听器并入 NML | `Mod进阶教程2-监听与处理.md:3-4,33-35` |
 
 ### 文档/仓库自身的未竟之处与“不要照抄的部分”
 

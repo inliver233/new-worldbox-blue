@@ -33,7 +33,7 @@
 | `Cargo.toml` / `Makefile` / `.gitignore` / `README.md` / `text` | — | — | 全文 | 依赖、构建、说明与设计自述 |
 | `docs/index.html`、`docs/*.bootstrap.js`（头部）、`docs/*.svg`（标题） | — | — | 部分 | 旧版部署产物，与 `www/` 有漂移 |
 
-`Cargo.toml:8` 声明 `crate-type = ["cdylib", "rlib"]`（`cdylib` 给 wasm-pack，`rlib` 使 `cargo test` 可链）；`Makefile:1-16` 定义 `wasm`→`wasm-pack build`、`build`→`cd www && npm i .`、`serve`→`npm run start`、`test`→`cargo test`、`package`→删除并重建 `docs/`。`.gitignore` 忽略 `/target`、`Cargo.lock`、`www/node_modules`、`www/package-lock.json`——**`Cargo.lock` 不在库中**，依赖版本范围（`Cargo.toml:11` `console_error_panic_hook = "*"` 等）不可复现 `[归纳]`。
+`Cargo.toml:8` 声明 `crate-type = ["cdylib", "rlib"]`（`cdylib` 给 wasm-pack，`rlib` 使 `cargo test` 可链）；`Makefile:1-15` 定义 `wasm`→`wasm-pack build`、`build`→`cd www && npm i .`、`serve`→`npm run start`、`test`→`cargo test`、`package`→删除并重建 `docs/`。`.gitignore` 忽略 `/target`、`Cargo.lock`、`www/node_modules`、`www/package-lock.json`——**`Cargo.lock` 不在库中**，依赖版本范围（`Cargo.toml:11` `console_error_panic_hook = "*"` 等）不可复现 `[归纳]`。
 
 ### 0.2 关键常量参数表
 
@@ -201,6 +201,26 @@ const renderLoop = (timestamp) => {
 
 四个相位依次轮换 2×2 块的锚点奇偶类，使得**每一帧块与块不重叠地铺满全场，四帧之后每个格子在四个对角方向上都当过一次“块内焦点”**。这正是 README 所称 “stepping grid”（`README.md:23-32`）与着色器注释引用的 “Cellular Gravity Tromp, Gruau”（`compute.frag:71`）。CPU 参考实现只做了两相位（`t%2` 交换 `1↔4, 2↔3`，`field.rs:40-61`），与着色器的四相位不一致，见 §3.5 与 §12。
 
+### 2.4 update pass 的 uniform 契约表
+
+`Render::frame` 每次调用把 11 个 uniform 装进 `HashMap<&str, UniformData>`（`src/lib.rs:209-229`），名称由着色器声明的同名变量消费（`shaders/compute.frag:3-16`）。这是 Rust 与 GLSL 之间唯一的运行时数据接口：
+
+| uniform 名 | 类型 | Rust 侧来源（`lib.rs` 行） | 着色器用途（`compute.frag` 行） |
+|---|---|---|---|
+| `num_rules` | float | `self.rules.num_rules()`（210） | 扫描上界 `i >= 2.*num_rules`（195） |
+| `rules_texture_size` | float | `self.rules.texture_len()`（211） | 换算 pattern/rules 纹理坐标（199-202） |
+| `patterns` | sampler2D | `&mut self.patterns_texture`（213-215） | 图案匹配（205-208） |
+| `rules` | sampler2D | `&mut self.rules_texture`（216） | 取结果列（213-219） |
+| `position` | vec2 | `[self.brush.x, self.brush.y]`（218-220） | `brush()` 圆心（28） |
+| `color` | vec4 | `self.brush.color.pack_rgba()`（221） | 画笔颜色向量（32） |
+| `radius` | float | `self.brush.radius`（222） | 画布半径（29-31） |
+| `field` | sampler2D | `self.temp_fb.color_slot()`（223） | 上一帧状态（3,24,42） |
+| `field_size` | vec2 | `self.dimensions`（224） | 格坐标换算（24,48,29） |
+| `time_step` | float | 入参 `time_step`（225） | 相位 `mod 4`（74） |
+| `update` | float | `update as i32 as f32`（226） | 是否执行规则（236） |
+
+其余两个 pass 的 uniform 更简单：copy 只有 `field ← state_fb.color_slot()`（`lib.rs:238-243`）；display 有 `field ← state_fb.color_slot()` 与 `color_texture`（`lib.rs:252-259`）。由于 uniform 按字符串查表，**任何一侧拼写/名称漂移都只能在运行期暴露**；仓库没有对这张契约表的自动校验（`[归纳]`）。
+
 ## 3. 世界生成与环境模拟（BCA 核心算法）
 
 ### 3.1 没有世界生成
@@ -314,13 +334,35 @@ void main() {
 
 时间 O(W·H·R)，无剪枝。作者自己也承认“Since we compute values per pixel we do some extra work here”（`README.md:41`）。
 
+### 3.7 单格推演示例：一块 2×2 内的“一沙下落”如何自洽
+
+以 `time_step ≡ 0 (mod 4)` 的一帧、一个 2×2 对齐块（行 r、r+1；列 c、c+1，均为偶数起点）为例，假设初始仅块内左上角 `(r,c)` 是 `Sand`，其余三格 `Empty`，四周无墙：
+
+1. 块内 4 格的 `gridIndex` 分别为 `gid=1,2,3,4`（`compute.frag:46-69`）；`timedGridIndex` 在 `t%4==0` 时恒等（`compute.frag:76-77`）。
+2. 4 格各自调用 `neighborhood()`，因 `gid` 不同而取各自的偏移（`compute.frag:136-164`），但**都落在同一个对齐块上**：四者读到的 `nh` 列序一致，均为 `[Sand, Empty, Empty, Empty]`。
+3. `gravityBlackMagic` 扫描到第 1 条规则 `([Sand,Empty,Empty,Empty] → [Empty,Empty,Sand,Empty])`（`rules.rs:27`），4 格返回同一个结果矩阵的各自列：
+   - `(r,c)` 取第 1 列 → `Empty`；`(r,c+1)` 取第 2 列 → `Empty`；`(r,c+1+? )` 即 `(r+1,c)` 取第 3 列 → `Sand`；`(r+1,c+1)` 取第 4 列 → `Empty`（`compute.frag:211-220`）。
+4. 下一帧状态：沙子从 `(r,c)` 移到 `(r+1,c)`，正好下落一格；4 格的结果彼此无冲突，且不需要知道“谁先算”。
+5. 若 `(r,c)` 在右上角（`gid=2` 类奇偶），则命中镜像规则 `([Empty,Sand,Empty,Empty] → [Empty,Empty,Empty,Sand])`（由 `rules.rs:15-20` 生成），同样落一格；这就是自动镜像存在的意义。
+6. 若邻域无规则匹配（例如四格全 `Sand`，如沙堆内部），循环跑完 18 条后返回 `nh * vectorId(gid)`（`compute.frag:224-225`）＝取回自身列，沙保持静止。
+
+该推演也解释了为何规则必须按“整块一致”来写：若某条规则把结果写成与图案无关的任意 2×2 组合，块内 4 格虽仍自洽，但会凭空增减物质；当前 9 条规则都是守恒的（沙粒数不变）`[归纳]`。
+
 ## 4. 实体、AI 与任务系统
 
-**不适用**：项目没有任何实体、生物、殖民者、AI、寻路或任务系统。全部“行为”来自 §3 的静态 2×2 规则表与画笔 uniform；`Render` 是唯一被导出的状态对象（`lib.rs:120-136`），`BrushStroke` 只是 4 个标量/枚举字段的指针状态（`lib.rs:77-118`）。对自研 WorldBox-like 而言，本章只能作为反例参考：纯 GPU 场模拟里**没有放置实体的自然位置**，这也是 §11 建议“CPU 管实体与宏观、GPU 只管高分辨率物理层”的原因之一。
+**不适用**：项目没有任何实体、生物、殖民者、AI、寻路或任务系统。为便于自查，给出三条带锚点的判定依据：
+
+1. **Rust 侧全部类型清单**只有 `BrushStroke`（`lib.rs:77-83`）、`Render`（`lib.rs:120-136`）、`CellType`（`cell.rs:8-15`）、`Rules`（`rules.rs:7-11`）、`Field`（`field.rs:6-10`），没有任何实体/组件/ID 池/行为树类型；`Field.values` 只存 `CellType`（`field.rs:9`）。
+2. **交互模型是“指针 → 画笔 uniform”而非“选择/命令实体”**：JS 仅导出 `brush_move_to/brush_change_radius/brush_change_color/brush_color` 与 `frame`（`lib.rs:192-208`），`BrushStroke` 的 `move_to/change_color/change_radius`（`lib.rs:95-106`）只在同一帧的着色器里被读取，不产生任何持久实体或任务。
+3. **无调度/队列结构**：`Render::frame` 每帧固定调三次 `pipeline.shade`（`lib.rs:231-266`），JS 主循环仅 `r.frame(timeStep, update)` 一次（`index.js:144-148`）；全仓库没有任务队列、优先级或事件循环相关符号（唯一“回放”是演示录屏 `MediaRecorder`，`index.js:100-137`，属视频而非实体状态）。对自研 WorldBox-like 而言，本章只能作为反例参考：纯 GPU 场模拟里**没有放置实体的自然位置**，这也是 §11 建议“CPU 管实体与宏观、GPU 只管高分辨率物理层”的原因之一。
 
 ## 5. 宏观系统
 
-**不适用**：无国家、文明、文化、宗教、经济、贸易、人口、生态、政治、战斗、健康系统；无宏观/微观耦合。唯一可勉强算“宏观层”的是 `docs/` 里的演示页面与 JS 调度，与模拟状态无耦合。
+**不适用**：无国家、文明、文化、宗教、经济、贸易、人口、生态、政治、战斗、健康系统；无宏观/微观耦合。判定依据：
+
+1. **状态只有“每格一个 `CellType`”**：GPU 纹理每 texel 的 R 通道是唯一状态（`cell.rs:29-32`、`lib.rs:163-165`），G/B/A 恒为 0，不承载任何人口、归属、资源量或随时间累计的量。
+2. **规则表只有沙与墙的局部运动**：`Rules::new` 的 9 条规则涉及的物质只有 `Sand`、`Wall`、`Empty`（`rules.rs:24-52`），`Water` 被注释（`cell.rs:12`），没有任何跨格聚合、计数或全局事件。
+3. **无时间尺度的分层**：整个程序只有 `time_step mod 4` 一个相位变量（`compute.frag:74`），没有“每 N tick 宏观更新一次”的分频机制（§2.1、§2.3）；`docs/` 与 `www/` 也只是演示外壳（`www/index.html:44-53`），不参与模拟。因此对 WorldBox-like 的宏观层没有可直接迁移的代码，只能借鉴其“显示与模拟解耦”的呈现层思路（§10.1）。
 
 ## 6. 关键数据模型与数据结构
 
@@ -383,6 +425,72 @@ pub struct Render {
 
 `field.rs:1-2,39-152` 全部在 `#[cfg(test)]` 下，包括 `grid_idx`、`encodde_neighborhood`（源码拼写如此）、`get_idx_clamp`、`step`。`Field::step` 对每个格按 `grid_idx` 取 2×2 邻域、查 `Rules::rules`、把结果的 `gid-1` 列写进 `new_values`，再整体替换（`field.rs:126-151`）；这是双缓冲的“全同步”更新，等价于 GPU 一帧。测试覆盖：`test_grid_idx`、`test_rules_invariant`（四沙不变）、`test_encode_nh`、`test_encode_nh_small_field`、`test_step`（`field.rs:191-278`）。
 
+### 6.5 核心数据结构字段表
+
+**(1) `CellType`（`src/cell.rs:8-15`，`wasm_bindgen` 导出枚举，Rust 默认判别式，`Copy`；CPU 侧存于 `Vec<CellType>`，GPU 侧编码为 `f32`）**
+
+| 变体 | 判别式 idx | `pack_rgba()` 的 R 值 `(idx+0.5)/3` | 颜色（`color()`，`cell.rs:34-42`） | 备注 |
+|---|---|---|---|---|
+| `Empty` | 0 | 0.166667 | `[0,0,0,1]` 黑 | 初始场填充值 |
+| `Water`（注释掉） | — | — | `[103/255,133/255,193/255,1]` | `cell.rs:12,39`，残留 |
+| `Sand` | 1 | 0.5 | `[168/255,134/255,42/255,1]` 沙黄 | 唯一会动的物质 |
+| `Wall` | 2 | 0.833333 | `[148/255,148/255,148/255,1]` 灰 | 初始顶行/边界用 |
+
+`pack_rgba()` 的 G/B/A 恒为 0（`cell.rs:31`）。注意实现每次调用都跑两遍 `Self::iter()`（`take_while(...).count()` 与 `.len()`，`cell.rs:30-31`），在初始化上传时无足轻重，但属于可缓存的重复计算 `[归纳]`。
+
+**(2) `Rules`（`src/rules.rs:7-11`，CPU 侧 AoS，仅初始化时构造一次）**
+
+| 字段 | 类型 | 语义 | 内存/规模 |
+|---|---|---|---|
+| `rules` | `Vec<([CellType; 4], [CellType; 4])>` | 规则真源：`(pattern, result)`，`pattern` 按 `p0,p1,p2,p3`（上左、上右、下左、下右） | 18 条 × 8 个枚举；若枚举占 1 字节约 144 B（实际布局以编译器为准）`[推断]` |
+| `useful_size` | `u32` | `rules.len()*2`，有效 texel 数（每条规则占每行 2 texel） | 36 |
+| `next_po2` | `u32` | 严格大于 `useful_size` 的最小 2 的幂，规则纹理宽度 | 64 |
+
+**(3) `Field`（`src/field.rs:6-10`，`#[cfg(test)]` CPU 参考，AoS `Vec<CellType>`；`width/height` 为 `usize`）**
+
+| 字段 | 类型 | 语义 | 布局细节 |
+|---|---|---|---|
+| `width` | `usize` | 列数 | 与 GPU 纹理宽一致 |
+| `height` | `usize` | 含顶部 `Wall` 填充行的总行数 | GPU 纹理高同值 |
+| `values` | `Vec<CellType>` | 行主序（row-major）单元数组 | 长度 `width*(height-1)`（`field.rs:16`），不含填充行；`bytes()` 前置 `width` 个 `Wall` 后长度 `width*height`（`field.rs:27-34`） |
+
+**(4) `BrushStroke`（`src/lib.rs:77-83`，`#[wasm_bindgen]`，JS 侧持句柄；`Render::brush` 内嵌）**
+
+| 字段 | 类型 | 语义 | 默认值（`lib.rs:109-118`）/ 运行时 |
+|---|---|---|---|
+| `x` | `f32` | 画笔圆心 UV x（0..1，自左向右） | `0.` |
+| `y` | `f32` | 画笔圆心 UV y（0..1，GL 自下而上） | `0.` |
+| `color` | `CellType` | 绘制颜色/类型 | `CellType::Sand` |
+| `radius` | `f32` | 半径（以 x 方向“格”为单位再除以 `field_size.x`） | `0.`；拖动时 `index.js:46` 设 10，抬起设 0（`index.js:50`） |
+
+**(5) `Render`（`src/lib.rs:120-136`，`#[wasm_bindgen]`，全局单实例）**
+
+| 字段 | 类型 | 语义/生命周期 | 关键行 |
+|---|---|---|---|
+| `pipeline` | `gl::Pipeline` | glsmrs 绘制封装 | 172, 231 |
+| `rules` | `Rules` | 规则真源与 size 元数据 | 160 |
+| `mesh` | `gl::Mesh` | 单位四边形（4 顶点 + 6 索引，`make_quad`） | 28-34, 69-75 |
+| `brush` | `BrushStroke` | 交互状态 | 178 |
+| `display_shader` / `update_shader` / `copy_shader` | `gl::Program` | 三个片元程序（共用 `dummy.vert`） | 42-67, 151-153 |
+| `display_fb` | `EmptyFramebuffer` | 默认帧缓冲代理，视口 = 画布像素 | 155-156 |
+| `state_fb` | `ColorFramebuffer` | 最新状态（display 与 copy 的输入） | 165 |
+| `temp_fb` | `ColorFramebuffer` | 上一状态（update 的输入，copy 的目标） | 167-168 |
+| `patterns_texture` / `rules_texture` | `UploadedTexture` | 规则/图案纹理 `[64,2]` FLOAT RGBA | 161, 185-186 |
+| `color_texture` | `UploadedTexture` | 调色板 `[3,1]` FLOAT RGBA | 170, 187 |
+| `dimensions` | `[f32; 2]` | `[w, h]`，作为 `field_size` uniform | 188, 224 |
+
+### 6.6 纹理/帧缓冲布局与显存估算
+
+| GPU 资源 | 尺寸（texel） | 格式 | 每 texel | 当前（假设 800×450 格） | 4K 场（3840×2160 格）`[推断]` |
+|---|---|---|---|---|---|
+| `state_fb` 颜色槽 | `w × h` | RGBA FLOAT | 16 B | 5.76 MB | 132.7 MB |
+| `temp_fb` 颜色槽 | `w × h` | RGBA FLOAT | 16 B | 5.76 MB | 132.7 MB |
+| `patterns_texture` | `next_po2 × 2` = 64×2 | RGBA FLOAT | 16 B | 2 KB | 同左（与场大小无关） |
+| `rules_texture` | 64×2 | RGBA FLOAT | 16 B | 2 KB | 同左 |
+| `color_texture` | `3 × 1` | RGBA FLOAT | 16 B | 48 B | 同左 |
+
+推理：单张 `w×h` RGBA FLOAT 纹理占 `16·w·h` 字节；乒乓两张即 `32·w·h` 字节。`docs` 预览中的“2K/4K”（`text:43`）若指 3840×2160 格，则仅两张状态纹理就约 265 MB 显存，再加上显示帧缓冲与驱动开销，对移动端（README 提到 iPhone 6，`README.md:47`）不现实；更可能“4K”指**显示画布**为 4K 而格数按 50 格/英寸换算后约 1500×800 级（约 38 MB），这与 `www/index.js:11-14` 的格数换算一致 `[归纳]`。规则纹理大小与物质种类呈**线性**（`2×R` 向上取 2 的幂），并非 README 字面所说的指数；但可编写规则的空间是 `|CellType|^4`，随物质种类四次方增长（§12）。
+
 ## 7. 架构范式与解耦机制
 
 - **范式**：极小规模“函数式 map 思维 + 数据驱动规则表 + 薄命令式宿主壳”。没有 ECS、没有 Actor、没有事件总线。
@@ -424,6 +532,19 @@ pub struct Render {
 
 - 并行只存在于 GPU 内部；CPU 侧单线程（WASM 无 worker）。JS 只负责调度与输入。
 - **确定性**：在当前规则下，`float` 相等比较 + 固定的每格独立计算，理论上 GPU 各片元无数据竞争，同一 GPU 上结果可复现；但**跨 GPU/驱动不保证**：依赖浮点纹理格式支持、过滤模式、坐标舍入以及 `pattern == nh` 的精确相等，且 `display.frag` 的噪声用 `sin` 哈希（仅视觉）。因此不适合做“确定性回放/联机同步” `[推断]`。
+
+### 8.5 每帧工作量与带宽估算表
+
+设场地为 `W×H` 格、规则数 `R=18`、画布显示像素 `C`：
+
+| pass | 每片元纹理采样（最坏/典型） | 每片元写出 | 备注 |
+|---|---|---|---|
+| update | 4（场地邻域）+ 4R=72（无匹配时扫完）/ 典型 4+4·k（k 为命中规则序号） + 1（结果） | 1 texel | `compute.frag:169-172,194-221` |
+| copy | 1 | 1 texel | `copy.frag:8`，“多余的一遍”（§2.2） |
+| display | 2（state + 调色板） | 1 像素 | 按画布分辨率 `C`，非 `W×H` |
+| **合计（状态纹理访问）** | 约 `(5 + 4k)·W·H` 读 + `2·W·H` 写 | — | 每帧 |
+
+以 `W×H=800×450=36 万格`、平均命中在第 6 条规则（`k≈6`）估算：update 读约 `(5+24)×36万≈1040 万` texel，写出 36 万；copy 读 36 万写 36 万。按 RGBA FLOAT 16 B/texel 计，总流量约 `(10.4M+0.36M+0.36M)×16 B ≈ 178 MB/帧`，60 fps 下约 **10.7 GB/s**，对桌面 GPU 的纹理缓存/显存带宽很轻松，但对移动 GPU 已接近中等负载 `[推断]`（未计纹理缓存命中与硬件压缩，实际会低很多）。若所有格都是规则未覆盖的“满沙块”（`k=18`），单帧读流量升至约 `(5+72)×36万×16 B ≈ 444 MB`，60 fps 约 26.6 GB/s，是同一场景 2.5 倍；这说明了“规则顺序 + 未匹配走完全表”是主要成本变量。如果把场扩大到 2048×1024（210 万格），带宽相应放大 5.8 倍，约 62–154 GB/s，已到中端独显极限；此时若无空块跳过/分层规则，帧率会明显下降 `[归纳]`。以上均为算术估算，仓库无基准代码，切勿当作实测数据（见 §14）。
 
 ## 9. 存档、序列化、数据驱动与 Mod
 
@@ -472,7 +593,7 @@ void main() {
 
 - `docs/index.html:46-51` 只有 `play`/`pause` 两个 SVG 图标；而 `www/index.html:46-51` 是 `record`/`play-pause` 两个组合 SVG。说明 `docs/` 是较早一次 `make package` 构建的部署产物，没有随最新源码重打包 `[归纳]`。
 - `docs/a560b05bf8c214a22e8e.module.wasm` 约 92 KB，与 `Cargo.toml:37-39` 的 `lto = true, opt-level = 's'` 体积优化目标一致。
-- `www/webpack.config.js:5-18`：入口 `bootstrap.js`，输出到 `../docs`，开发服务器 `0.0.0.0:8888`，`disableHostCheck: true`；`package.json:10` 通过 `file:../pkg` 依赖 `wasm-pack build` 的产物；`Makefile:1-16` 提供 `wasm/build/serve/test/package`。
+- `www/webpack.config.js:5-18`：入口 `bootstrap.js`，输出到 `../docs`，开发服务器 `0.0.0.0:8888`，`disableHostCheck: true`；`package.json:10` 通过 `file:../pkg` 依赖 `wasm-pack build` 的产物；`Makefile:1-15` 提供 `wasm/build/serve/test/package`。
 
 ## 11. 可直接迁移到自研 WorldBox-like 的设计清单
 
@@ -514,7 +635,14 @@ void main() {
 8. **规则表含 `[0,0,0,0]` 填充**：`rules.rs:88-90` 填充值为零向量，对应编码 `0` 而非任何合法 `CellType`（合法最小是 `0.5/3≈0.1667`）。由于循环上界用 `num_rules` 控制，正常不会匹配到填充；但若 `num_rules` 传错（如传入 `texture_len()`），填充可能被误当“空格图案”匹配。
 9. **画笔覆盖的语义副作用**：画笔在 `texture(uv, offset)` 里对 4 个邻域采样一视同仁地覆盖（`compute.frag:37-44`），使被涂格“看不见”周围已有沙子；急涂时可能把正在下落的沙瞬间替换/重置。作为演示无妨，作为游戏笔刷会与玩家预期冲突 `[归纳]`。
 10. **每帧 HashMap 分配、`frame` 返回值未检查、`docs/` 与 `www/` 漂移、无许可证**：见 §8.3、§10.2、§10.4、§0。均属工程化欠债。
-11. **“不要照抄”清单**：浮点色值编码 + 浮点相等匹配；常量 512 的规则循环；update 后跟一个 copy pass；所有物质混在单一全局规则表且无裁剪；`Field::new` 的 `h-1` 语义；把 `timeStep` 以累加浮点传 uniform；无读回/无存档的单对象 `Render` 设计。
+11. **`encode` 闭包只拿 `idx` 不拿 `(x,y)`**：`Field::new` 的签名是 `fill: impl Fn(usize) -> CellType`（`field.rs:13`），测试 `test_encode_nh` 只能自己把 `idx` 换算成 `(x,y)`（`field.rs:184-189,216-225`）。对一个二维场而言这是 API 设计缺陷，移植时应传 `(x,y)` 或 `(col,row)` `[归纳]`。
+12. **`Field::step` 混入调试输出**：`step` 在规则结果变化时 `println!("gid=... -> ...")`（`field.rs:144-146`），并且测试 `test_step` 也大量 `println!`（`field.rs:266-272`）；说明该参考实现从设计就是一次性对齐工具，而非可维护的参考模型（与 `text:42` 自述吻合）。不要把它当可复用库。
+13. **`Rules::to_textures` 中的无谓 `clone`**：`rules.iter().map(|(p, _)| p.clone())` 与 `(|(_, r)| r.clone())`（`rules.rs:72-73`）对 `[CellType; 4]`（`Copy` 数组）调用 `clone`，只是风格问题，不影响正确性 `[归纳]`；类似地 `Field::step` 每步 `values.clone()` 是 O(w·h) 拷贝（`field.rs:129`），参考实现本可双缓冲复用。
+14. **着色器内的 TODO 与未完成优化**：`compute.frag:20`（`MAX_RULES_TEXTURE_SIZE` 需随规则数调整）、`compute.frag:135`（`// todo: time-based shifting`，邻域偏移未做时间移位，改由 `timedGridIndex` 置换 `gid` 间接实现）、`compute.frag:224`（`// todo: check`，未匹配回退路径）；以及 `README.md:41` “Another room for optimization is here”、`README.md:47` 希望做层级匹配。这些是作者明示的未竟之处，也是移植时的改造清单。
+15. **`Field::new` 的 `height-1` 与 `Render` 的 `h` 同值不同义**：`Render::new` 中 `Field::new(w, h, ...)` 用 `h` 生成 `w*(h-1)` 行数据（`lib.rs:147`、`field.rs:16`），而纹理/视口用 `w×h`（`lib.rs:158,163`），靠 `bytes()` 前置一行 `Wall` 才凑齐 `w*h` 个 texel（`field.rs:27-34`）。如果未来把 `Field` 用于运行期导出/导入，必须明确这 1 行的偏移，否则会整体错行 `[归纳]`。
+16. **JavaScript 侧的两个小 bug 倾向**：`play_pause` 回调里 `let pp = play_pause.getElementById('pp')`（`index.js:92`），`Element.getElementById` 并不存在（标准是 `document.getElementById`；SVG 元素继承自 `Element`，没有该方法），点击播放/暂停时该行会抛 `TypeError`，`update` 已被翻转但图标不更新 `[推断]`（未运行验证，属静态读码结论）；同样 `record.getElementById('cc')`（`index.js:107`）与 `record.getElementById('pp')` 写法一致，说明作者依赖了某处非标准行为或此路径未在浏览器实测。同类问题还有 `index.js:144` 比较 `cum > 1000/fps` 后 `cum = 0` 丢弃余量。
+17. **`docs` 下的 `index.html` 引用的是旧版 UI（`play`/`pause` 两个 SVG）**，而 `www/index.html:46-51` 已改成 `record`/`play-pause`；`Makefile:13-15` 的 `package` 才会重建 `docs`，说明仓库所带演示页面落后于源码（§10.4）。
+18. **“不要照抄”清单**：浮点色值编码 + 浮点相等匹配；常量 512 的规则循环；update 后跟一个 copy pass；所有物质混在单一全局规则表且无裁剪；`Field::new` 的 `h-1` 语义；把 `timeStep` 以累加浮点传 uniform；无读回/无存档的单对象 `Render` 设计。
 
 ## 13. 关键源码导读路径
 
@@ -537,7 +665,7 @@ void main() {
 17. `src/field.rs:191-278` — 5 个单测（规则不变性、邻域编码、步进示例）。
 18. `www/index.js:11-17,139-153` — 格数换算（50 格/英寸、`ppi=dpr*96`）、rAF 限频主循环与 `timeStep` 递增。
 19. `www/index.js:34-80` — ZingTouch 平移画笔坐标换算与从枚举自动生成的调色板。
-20. `www/webpack.config.js:5-18` + `Makefile:1-16` — 构建/打包/部署（输出到 `docs/`）流程。
+20. `www/webpack.config.js:5-18` + `Makefile:1-15` — 构建/打包/部署（输出到 `docs/`）流程。
 
 ## 14. 局限与未验证项
 

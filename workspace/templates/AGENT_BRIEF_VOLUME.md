@@ -32,3 +32,8 @@ summary: 1) ... 2) ... 3) ...
 2. 每册额外写 1–2 篇 Agent Note 草稿：`synthesis\volumes\notes\implemented\architecture\2026-12-17-vol-<NN>-<slug>.md`（严格 Agent Note 格式：`# Agent Note: ...`、空行、`Status: implemented`、空行、`## Problem`、`## Decision`、`## Alternatives considered`、`## Consequences`；简体中文；引用专题与锚点），供主进程审阅后择优晋升到 `.agents/notes/implemented/`。
 3. 运行 `AGENT_NOTE_ROOT=synthesis/volumes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `.../verify-agent-note-format.ts` 确保 `ok`。
 4. 回执追加 `notes=<N> verify=ok`。
+
+---
+
+## 终极深度要求（第二次追加）
+- 每册 ≥10000 中文字（建议 12000–18000）；必须引用 ≥15 个专题证据锚点并在原型/伪代码/数据结构/决策矩阵上给足细节；`## 本册决策记录建议` 须指向已写的 Agent Note 草稿文件；鼓励在分册内给出可直接开工的模块接口草图与数据表 schema。

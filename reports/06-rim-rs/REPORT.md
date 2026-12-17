@@ -13,6 +13,15 @@
 - 维护状态与成熟度：`docs/status.md` 与 README 自述为“experimental and incomplete”，能跑一个小型殖民地循环（建造、种植、烹饪、研究、搬运、采矿、狩猎、战斗、存读档），但缺 storyteller、袭击、世界地图、任务、贸易、大多数心情与精神崩溃、大量建筑/物品、DLC/Mod（`README.md:27-55`、`docs/status.md:74-96`）。代码中 `COMPATIBILITY TODO: currently approximate` 标注共 308 处，`DIFFERENTIAL VERIFIED` 仅 6 处，`STATIC VERIFIED` 1 处；`#[test]` 共 414 个。参考版本 RimWorld 1.6.4871 rev591，仅基础游戏（`docs/compatibility.md:5-17`）。整体 `[归纳]` 为“单提交开源、高完成度原型/行为兼容实验”，不是可上线框架。
 - 一句话定位：用 Rust 与 Bevy 从零复刻 RimWorld 殖民地模拟逻辑，运行时读取用户自己安装的 RimWorld XML Defs 与纹理，以“行为等价”为目标，模拟层完全脱离引擎且单线程确定性推进。
 
+### 0.1 仓库结构读数（补充核实）
+
+- 工作区只有 4 个成员 crate，且只有 `rimworld_app` 依赖 Bevy：`Cargo.toml:1-8` 列出 `members`；`crates/rimworld_sim/Cargo.toml:9-14` 仅依赖 `rimworld_defs, thiserror, serde, serde_json`，`crates/rimworld_defs/Cargo.toml:9-13` 仅依赖 `roxmltree, thiserror, serde`，`crates/rimworld_app/Cargo.toml:9-14` 才是 `bevy.workspace = true`。`[归纳]` “模拟无引擎依赖”不是口号，而由 Cargo 依赖图强制。
+- 模拟 crate 顶层有 51 个 `pub mod`（`crates/rimworld_sim/src/lib.rs:6-57`），含 `path, region, think, job, work, needs, mood, health, combat, ranged, map, native_mapgen, climate, light, reservation, cell_finder, rand, hash, netsort, camera` 等；`lib.rs:59-66` 对外重导出 `Cell/Grid/Map/Pawn/PathGrid/find_path/Sim/Command/SAVE_VERSION` 相关的核心类型，使前端无需进入内部模块。`sim` 根模块下另以 `mod` 拆分约 40 个 `impl Sim` 子系统（`crates/rimworld_sim/src/sim.rs:37-80`），`sim.rs:85-114` 集中定义时间与行为常量，`sim.rs:138-249` 定义 `Sim`。
+- 工程纪律可量化：工作区设 `unsafe_code = "forbid"`、clippy `all = warn`（`Cargo.toml:28-32`）；README 要求提交前 `cargo fmt --all --check` 与 `cargo clippy --workspace --all-targets -- -D warnings`（`README.md:213-219`）；`[profile.dev]` 对依赖包开 `opt-level = 3`（`Cargo.toml:34-39`），说明作者明确遇到“Bevy 调试构型过慢”的问题。
+- 验证标注体系（`docs/status.md:9-17`）：`STATIC VERIFIED`（仅按数据/行为描述核对）、`DIFFERENTIAL VERIFIED`（对照原游戏录制逐 tick 对比）、`COMPATIBILITY TODO: currently approximate`（已知近似）。全仓 grep 统计分别为 1、6、308 处；`crates/*/tests/*.rs` 集成测试 24 个文件、13,940 行，`#[test]` 共 414 个（其中大量是 `rimworld_sim` 内置单测与 `ranged`/`mood`/`rand` 的位级固定用例）。
+- 维护状态：仓库仅 1 个提交 `b61b88f`（“Initial public rim-rs source release”，2026-10-08），无历史演进；白名单 `.gitignore:1-30` 与 `docs/provenance.md:13-31` 表明这是刻意避免分发任何 RimWorld 资产的研究型仓库；`docs/research.md` 在 README 中被引用（`README.md:269-270`）但未随仓库发布，导致很多 `§N` 结论不可复核。
+- 阅读覆盖说明：本报告在初读基础上又逐段精读了 `sim.rs`（tick/思考入口/健康/移动/沾食/预留）、`think.rs`、`work.rs`、`reservation.rs`、`path.rs`、`region.rs`、`map.rs`、`native_mapgen.rs`、`health.rs`、`mood.rs`、`ranged.rs`、`sim/ranged.rs`、`sim/temperature.rs`、`sim/power.rs`、`sim/lighting.rs`、`sim/steady.rs`、`sim/farming.rs`、`sim/save.rs`、`sim/mood.rs`、`plant.rs`、`netsort.rs`、`rand.rs`、`hash.rs`、`main.rs`、`view.rs`、`camera.rs`、`graphics.rs`、`ui/mod.rs`、`ui/designator.rs`、`ui/float_menu.rs` 等 20 余个核心文件；未逐行精读的清单见第 14 章。
+
 ## 1. 项目定位与架构总览
 
 - 解决的问题：RimWorld 的模拟规则（工作优先级、思考树、寻路、房间温度、电网、健康等）强耦合在 Unity/C# 中。rim-rs 希望在不复制游戏代码/数据的前提下，用 Rust 独立实现相同规则与 timing，并把数据格式（XML Def）与行为规则分开：XML 是数据规格，行为是手写 Rust。README 声明“not a decompiled copy / not an automated C#→Rust conversion”（`README.md:12-20`），仓库有 `provenance.md` 与白名单 `.gitignore` 防游戏资产入库（`docs/provenance.md:13-31`、`.gitignore:1-30`）。
@@ -48,6 +57,13 @@ rimworld_app ─── Bevy：渲染、相机、输入、选择、界面、脚�
 | `crates/rimworld_app/src/{main,boot,view,graphics,camera,interact,designate,script,autotest,showcase,thing_graphics}.rs` 与 `ui/*.rs` | `main.rs` 装配 Bevy App 与 Schedule；`boot.rs` 在开窗前加载安装/Defs/建图/生成殖民者；`view.rs`/`graphics.rs` 为地图与物种渲染；`ui/` 为自绘即时式 UI（`UiFrame`+`Painter`）、选择、命令、建筑师、工作/日程页 |
 
 - 依赖方向：`rimworld_app → rimworld_sim → rimworld_defs → (无)`；`rimworld_app → rimworld_assets`；`rimworld_sim` dev 依赖 `rimworld_assets`（真实安装测试用）。`rimworld_sim` 的 `Cargo.toml` 只依赖 `rimworld_defs, thiserror, serde, serde_json`，没有 Bevy（`crates/rimworld_sim/Cargo.toml:9-14`）。`rimworld_defs` 依赖 `roxmltree, thiserror, serde`（`crates/rimworld_defs/Cargo.toml:9-13`）。边界清晰，`[推断]` 这是全项目最值得借鉴的工程决策。
+- 边界的三条实证（源码核对）：
+  1. `rimworld_sim` 的公开接口面向“状态+命令”，而非暴露全部内部结构：`Sim::apply(Command)`（`sim.rs:654`）、`Sim::tick/advance`（`sim.rs:729`、`3725`）、`Sim::save/load`（`sim/save.rs:154`、`199`）、`Sim::plan_path`（`sim.rs:602`）；前端不直接 new `Pawn` 或改 `Job`，而是通过 `designate_*`/`zone_add`/`place_blueprint_rotated` 等显式 `Sim` 方法（如 `ui/designator.rs:678-705`）。
+  2. `rimworld_defs` 与 `rimworld_sim` 之间只传 `Arc<GameDefs>`：`Sim { defs: Arc<GameDefs>, ... }`（`sim.rs:139`），`boot.rs` 在开窗前完成加载并把 `Sim` 交给 Bevy（`main.rs:112-128`）；`Sim::load` 同样接收 `Arc<GameDefs>` 并校验 `defs_fingerprint`（`sim/save.rs:199-206`）。
+  3. 数据加载顺序被刻意固定：`loader.rs:36-80` 对每个 pack 递归收集 XML 后 `files.sort()`，再按序 `add_document`；`DefTable` 按插入序保存 `defs: Vec<Def>`、`index: HashMap<String, usize>`（`database.rs:15-34`），因为后续 `GameDefs` 的类型化表下标（`DefId`）与 `work_types`/`givers_by_priority` 的顺序都依赖它。
+- 前端装配与启动细节：`boot.rs:220` 起 `boot(args)` 依次 `AppConfig::load`、`resolve_install`、读取 `install.content_packs()` 构造 `PackSource`、`load_packs`、建图与 `Sim::with_seed`、生成殖民者并 `spawn_starting_food`/`spawn_starting_weapons`、`--colony`/`--showcase` 预置场景；`main.rs:90-153` 把 `SimState(boot.sim)`、`Time::<Fixed>`、`GameTextures`、选区、`SimSpeed` 等插入 Bevy App 并注册 8 个插件。`readme` 的 `--check` 路径在 `main.rs:44-46` 直接 return，不打开窗口，是 CI/环境自检入口。
+- 顶层模块图（再补一处）：`rimworld_assets` 的 `unity/` 子模块（`lib.rs`、`reader.rs`、`serialized.rs`、`texture.rs`、`bcn.rs`、`resources.rs`）在内存中解析用户安装的 Unity 资源并返回 `TextureLibrary`（`boot.rs:113-115` 把它放入 `graphics::GameTextures` 资源），不落盘，符合 `docs/provenance.md:13-31`。
+- `[归纳]` 这个架构的“代价”是：`Sim` 承担了绝大多数状态，`rimworld_sim` 内部模块之间靠 `Sim` 方法互相调用而非清晰接口；好处是单线程确定性、可直接 headless 测试、可把前端替换成任意框架。对于自研项目，关键借鉴是“边界”和“数据流方向”，而不是照抄 `Sim` 的体量。
 - 入口文件与一次典型运行的数据流：`rimworld_app/src/main.rs:27-36` 解析 `Args`→`boot::boot(&args)`（`boot.rs:220-` 解析配置、`resolve_install`、`load_packs`、`generate_test_map`/`native_mapgen`、`Sim::with_seed`、生成殖民者与起始食物/武器）→ 若 `--check` 则直接退出（`main.rs:44-46`）→ 否则建立 Bevy `App`，插入 `SimState(boot.sim)` 等资源，注册 `ViewPlugin/GraphicsPlugin/CameraPlugin/InteractPlugin/DesignatePlugin/UiPlugin/AutoTestPlugin/ScriptPlugin`，在 `FixedUpdate` 注册 `tick_sim`（`main.rs:112-153`）。每帧 `Update` 中相机输入→UI→设计器→选择→交互顺序运行；`FixedUpdate` 以 60 Hz 每次按 `SimSpeed.ticks_per_step` 调 `sim.0.tick()` 若干次（`main.rs:224-230`）。
 
 ## 2. 核心模拟循环与时间调度
@@ -72,7 +88,49 @@ rimworld_app ─── Bevy：渲染、相机、输入、选择、界面、脚�
 - 每条 pawn 的“间隔逻辑”与相机分频（`sim.rs:1356-1460`、`sim/camera.rs:17-108`）：`interval_part` 令 `tick_delta += 1`，当 `tick_delta >= rate` 或 `is_tick_interval(t, hash_offset(id_number), rate)` 时执行 `tick_interval(i, delta)`。`rate` 取自 `pawn.update_rate`，范围 1–15，由前端相机决定：视野内 `ZoomRange + 1`（Closest=0→1、Close→2、Middle→3、Far→4、Furthest→5），视野外 15；动物固定 15（`sim/camera.rs:94-107`、`sim.rs:593-596`）。`tick_interval` 的顺序（`sim.rs:1370-1460`）：技能（200 tick hash 间隔）→ `clean_interval→haul_interval→goto_build_interval/build_interval→sow→roof→mine→deconstruct→affect_floor→smooth_wall→harvest→research→joy→do_bill→attack_static→melee` → Wait job 到期检查 → `health_interval`（死亡则返回）→ `mind_state_interval` → 若 `job.is_none()` 且未被搬运则 `find_and_start_job(i)` → 倒地爬行失效检查 → 需求（`NEED_INTERVAL_TICKS = 150`，hash 对齐；`mood_need_interval`→`needs.interval`→`joy_need_interval`→`malnutrition_interval`；体力耗尽且醒着则 `start_involuntary_sleep`）。
 - “无 job 就思考”的主入口 `find_and_start_job`（`sim.rs:1516-1546`）：倒地者走 `downed_job`；否则 `think_for(i, hour)` 得 `Thought`（job、debug trail、target queue、bill queue），做食物预留 `reserve_food`，写入 `think_trail/target_queue/target_queue_b/count_queue`，再 `start_job`；失败则清空 job。`end_job`（`sim.rs:1488-1513`）在成功结束非姿态/非玩家 Goto 且静止时，会先起一个 1 tick 的 `Wait` 以“保持姿态到下一个间隔”，否则立刻重新思考。
 - 事件/延迟机制：没有中央事件总线；使用 `JobEvent` 枚举作为 job driver 与 `Sim` 的返回值（`sim.rs:3743-3801`）、`pending_exits: Vec<PawnId>`、`roof_collapse: Vec<Cell>`、`queued_roof_rooms: Vec<u64>`、`PowerGrid.pending: Vec<PowerAction>` 这类“队列+下一 tick 处理”结构，以及 `think_data: BTreeMap<i32,i64>` 保存每 pawn 的 ChancePerHour 上次触发 tick（`sim.rs:205-215`、`think.rs:358-392`）。
-- 随机数（`rand.rs`）：`Rand` 是计数器式 MurmurHash3 风格 32 位混合（`murmur_hash`，`rand.rs:11-25`），状态 `(seed: u32, iterations: u32)` 加 `stack` 支持 `push_state/pop_state/push_state_seeded`（`rand.rs:29-83`）；测试固定了 6 组种子与位级输出（`rand.rs:233-262`）。方法 `value/int/range/range_inclusive/range_f32/chance/shuffle/mtb_event_occurs` 均复刻“不抽签的分支也不消耗随机数”的抽签次数（`rand.rs:85-186`）；`Reservoir<T>` 实现按权重懒序列选择（`rand.rs:197-232`）。`[归纳]` 这是为“逐 tick 行为对齐”而不是一般游戏随机性服务的：所有可能影响顺序与抽签次数的代码都刻意按原游戏方式写。
+- 随机数（`rand.rs`）：`Rand` 是计数器式 MurmurHash3 风格 32 位混合（`murmur_hash`，`rand.rs:11-25`），状态 `(seed: u32, iterations: u32)` 加 `stack` 支持 `push_state/pop_state/push_state_seeded`（`rand.rs:29-83`）；测试固定了 6 组种子与位级输出（`rand.rs:233-262`）。方法 `value/int/range/range_inclusive/range_f32/chance/shuffle/mtb_event_occurs` 均复刻“不抽签的分支也不消耗随机数”的抽签次数（`rand.rs:85-186`）；`Reservoir<T>` 实现按权重懒序列选择（`rand.rs:197-232`）。`[归纳]` 这是为“逐 tick 行为对齐”而不是一般游戏随机性服务的：所有可能影响顺序与抽签次数的代码都刻意按原游戏方式写。另有 `netsort.rs:1-14` 完整复刻 .NET `List<T>.Sort` 的内省排序（三数取中快排、≤16 插入排序、深度耗尽转堆排序），只为让“相等元素的任意但固定顺序”与游戏一致；`rand.rs` 的 `shuffle` 是降序 Fisher-Yates（`rand.rs:145-153`），抽签次数 `n-1`。
+
+### 2.1 关键时间与调度常量表（源码核对）
+
+| 常量/参数 | 值 | 含义 | 锚点 |
+|---|---|---|---|
+| `TICKS_PER_SECOND` | 60 | 模拟基准频率（1×） | `sim.rs:88` |
+| `TICKS_PER_HOUR` / `TICKS_PER_DAY` | 2,500 / 60,000 | 游戏时制换算 | `sim.rs:89-90` |
+| `START_HOUR` | 6 | tick 0 对应 06:00（approx） | `sim.rs:91-95` |
+| `OFFSCREEN_UPDATE_RATE` | 15 | 视野外/动物逻辑步长（ticks） | `sim/camera.rs:17` |
+| 相机缩放 `SIZE_RANGE_MIN/MAX` | 11 / 60 | `root_size` 半可见高度，起始 24 | `sim/camera.rs:14-16` |
+| `NEED_INTERVAL_TICKS` | 150 | 需求/心情/营养不良间隔（hash 对齐） | `needs.rs:12` |
+| `BODY_HEAT_INTERVAL` | 250 | 身体散热 hash 间隔 | `sim.rs:96` |
+| `PATH_START_LATENCY_TICKS` | 2 | 起步寻路延迟 | `sim.rs:99` |
+| `PATH_RECHECK_INTERVAL_TICKS` | 30 | 路径未就绪重查间隔 | `sim.rs:101` |
+| `JOB_OVERRIDE_CHECK_TICKS` | 211 | 躺卧清醒时重想 job 的 hash 间隔 | `sim.rs:103` |
+| `MAX_FOOD_RESERVERS` | 10 | 同一食物堆最多预留人数 | `sim.rs:109` |
+| 技能 hash 间隔 | 200 | `SkillsTickInterval` | `sim.rs:1372` |
+| 健康出血/愈合/comp | 60 / 600 / 200 | 各自 hash 间隔 | `sim.rs:1036-1037`、`1106` |
+| 需求间隔 | 150 | 见上 | `needs.rs:12`、`sim.rs:1445` |
+| 植物长 tick | 2,000 | `LONG_TICK`，按 `id_number % 2000` 分桶 | `plant.rs:17`、`sim/farming.rs:410-416` |
+| 物品罕见 tick / 腐坏 | 250 | `id_number % 250` 分桶 | `sim/rot.rs:8`、`29-40` |
+| 房间温度均衡 | 120（偏移 7） | `tick % 120 == 7` | `sim/temperature.rs:10-11`、`294-297` |
+| 门温度均衡 | 375 关 / 34 开 | 门的 hash 间隔 | `sim/temperature.rs:20-22` |
+| 热源推送 | 60 正常 / 250 罕见×4.1667 | `CompHeatPusher` | `sim/lighting.rs:9-12`、`121-140` |
+| 稳态环境每 tick 抽检 | `ceil(area × 0.0006)` | 约每天每格 36 次 | `sim/steady.rs:13-15`、`39-55` |
+| 野生植物再生每 tick 抽检 | `ceil(area × 0.0001)` | `WildPlantSpawnerTick` | `sim/farming.rs:520-527` |
+| 世界生成矿脉密度 | 4/8/11/15/16 每万格 | Flat→Impassable | `native_mapgen.rs:78-88` |
+| 矿脉最小中心间距 | 平方距离 > 25（5 格） | `TryFindRandomNotEdgeCellWith(5)` | `native_mapgen.rs:541-547` |
+| 天然屋顶最小连通组 | 20 格 | 小于则移除屋顶 | `native_mapgen.rs:26`、`443-477` |
+
+### 2.2 端到端调用链（输入/事件 → 状态变更 → 渲染 → 存档）
+
+以“玩家右键命令殖民者移动”为例，完整链路都能落到真实源码：
+
+1. **输入采集**：`camera.rs:93-100` 在 `Update` 的 `CameraInputSet` 中按 `mouse_input → keyboard_input → apply_camera_intent` 链式运行；鼠标点击被写入 `PointerClicks` 资源（`camera.rs:56-66`）。
+2. **UI 命中与浮菜单**：`ui/mod.rs:678-704` 让 `UiSet::{Begin,Widgets,End}` 在 `CameraInputSet` 之后运行；`map_float_menu` 系统生成“Go here”选项，点击后 `ui/float_menu.rs:163-185` 的 `perform(MenuAction::GoHere)` 对每个选中 pawn 调用 `sim.apply(Command::MoveTo { pawn, target })`（`ui/float_menu.rs:173-184`）。
+3. **模拟校验与状态变更**：`Sim::apply`（`sim.rs:654-682`）先 `pawn()` 查 id，再用 `order_destination` 找未被他人占据的可走落点（`sim.rs:630-651`），`plan_path` 校验存在路径（`sim.rs:602-611`），随后 `drop_carried`、`start_job(..., forced: true, urgency: Jog)` 写入 `JobKind::Goto { target }` 并设置 `pawn.destination` 与 `path`（`sim.rs:1576-1629`、`2207` 的 `on_start_path`）。
+4. **固定步推进**：Bevy `FixedUpdate` 调 `tick_sim`（`main.rs:152`、`224-230`），按 `SimSpeed.ticks_per_step` 连续 `sim.0.tick()`（1/3/6/15）。`Sim::tick`（`sim.rs:729-882`）在该 pawn 的循环里调 `tick_movement`（`sim.rs:4124-4187`）：每 tick 从 `Step.cost_left` 扣除 `cost_paid_per_tick(total)=max(1,total/450)`（`path.rs:162-164`），扣完则把 `position` 更新到 `step.to`，`entered_cell=true`，`setup_next_step` 取下一个格（`sim.rs:4192-4258`）；遇到关闭的门设 `door_request` 并等待下一 tick 的 `handle_door_contact`（`sim.rs:1264-1284`）。移动完成后 `path.is_empty()` 将 `destination` 置空，`tick_job` 在下一 tick 返回 `Ended(true)`，`end_job` 进入 `Wait` 姿态或重新思考（`sim.rs:1488-1513`）。
+5. **渲染同步（读模型）**：`rimworld_app/src/view.rs:48-52` 在 `Update` 注册 `sync_pawns` 与 `update_rates_from_camera`。`sync_pawns`（`view.rs:158-165`）每帧调用 `pawns().find(pawn(id))` 取权威 `Pawn`，以 `Pawn::visual_position()`（`pawn.rs:171-184`）按 `step.cost_left/cost_total` 插值算出连续坐标，写入 Bevy `Transform`（`sim_to_world`，`view.rs:26-30`）；纹理精灵的生成与姿态更新由 `graphics.rs:806`（`sync_pawn_views`）和 `graphics.rs:941`（`update_pawn_sprites`）负责，后者根据 `is_lying_down/downed/dead/rotation` 旋转与换图（`graphics.rs:949-971`）。`update_rates_from_camera`（`view.rs:167-195`）把正交相机换算为 `CameraView`，再 `sim.set_update_rate(id, rate)`（`sim.rs:3375`）写回每个 pawn 的分频。
+6. **存档**：`Update` 中 `quick_save_load`（`main.rs:200-222`）在 Ctrl+F5 时调用 `sim.0.save()`（`sim/save.rs:154-195`），生成 `SaveGame` 的 `serde_json::to_string` 并写 `saves/quicksave.json`（`main.rs:203`）；`SaveGame` 保存 `pawns: Vec<Pawn>`、`map: Map`、`rng: Rand`、`reservations`、`destinations`、`tick` 等（`sim/save.rs:40-90`）；Ctrl+F9 时 `Sim::load` 重建 `path_grid/regions/job_defs` 并恢复状态（`save.rs:199-253`），并清空选区/设计器/标签页状态（`main.rs:206-216`）。
+
+另一条同样值得迁移的链路是“框选拖拽放置仓库区”：`ui/designator.rs:736-800` 的 `designator_input` 从 `PointerClicks.primary_drag_end` 取得起止格 → `drag_cells` 生成格集 → `designate`（`ui/designator.rs:663-700`）调用 `sim.can_zone_cell`/`sim.zone_add` → 写入 `Map.storage`/`growing` 与 `zone_colors` 状态 → 同帧 `designator_preview` 读取 `sim.zone_cells(z)` 绘制边缘框（`ui/designator.rs:802-830`）→ 下一 tick `HaulGeneral` 等 work giver 在 `think_for` 中读到新区域并生成搬运 job。
 
 ## 3. 世界生成与环境模拟
 
@@ -134,6 +192,12 @@ rimworld_app ─── Bevy：渲染、相机、输入、选择、界面、脚�
   - 叶子 `JobGiver_*`：已实现 `ExitMapRandom`、`WanderColony/WanderAnywhere/WanderCurrentRoom`、`Manhunter`、`Orders`（已征召→`WaitCombat`）、`GetRest`（优先找床，否则 `find_ground_sleep_spot`，受 `maxLevelPercentage` 限制）、`GetFood`、`GetJoy/IdleJoy`、`SeekSafeTemperature`（重伤失温/中暑时用 `regions.traverse` BFS 找室温舒适房间随机格或原地等待 500 tick，`think.rs:577-640`）、`Work`（普通/emergency 列表）、`IdleError`（Wait 100 tick，标 approx）。
 - 条件分支目录（`condition`，`think.rs:667-701`）：`ConditionalColonist/OfPlayerFaction/PlayerControlledColonist/HasFaction`（目前统一 `is_colonist`，`COMPATIBILITY TODO` 阵营未建模）、`ConditionalPawnKind`、`ConditionalStarving`、`ConditionalAnimalWrongSeason`、`ConditionalDangerousTemperature`、`ConditionalOutdoorTemperature`、`ConditionalCanReachMapEdge`、`ConditionalExitTimedOut`（恒 false）、`ConditionalMentalState`、`ConditionalMentalStateClass`、`ConditionalMentalStates`、`ConditionalNeedPercentageAbove`（仅 Joy）。
 - 未实现的节点：落入 `_ => ctx.unsupported.insert(class); None`，等价于“该 giver 没找到工作”，求值自然落到后续兄弟节点（文件头注释明确说明，`think.rs:14-16`、`570-573`）。未实现 `JobGiver_GetJoyInBed`（返回 None，approx）。`think_for` 还支持“无思考树”的兜底 `think_idle`（在 `job.rs`，提供原地 Wait/Wander 交替），供动物或测试使用（`sim.rs:3547-3577`）。
+- 叶子 giver 的实现细节（精读 `think.rs:832-1197`）：
+  - `work_giver_for`（`think.rs:832-1014`）以 Def 的 `giver_class` 字符串分发到约 20 个结构体：`WorkGiver_ConstructDeliverResourcesToBlueprints/Frames`→`DeliverResources`、`GrowerHarvest/GrowerSow`、`HunterHunt`、`FixBrokenDownBuilding`、`DoBill`、`Researcher`、`Flick`、`Deconstruct`、`Miner`、`Refuel`、`ConstructRemoveFloor/ConstructSmoothFloor`、`FeedPatient`、`TendOther_Humanlike/TendOtherUrgent`、`PatientGoToBedEmergencyTreatment/Treatment/Recuperate`、`RescueDowned`、`ConstructSmoothWall`、`BuildRoof`、`PlantsCut`、`ConstructFinishFrames`、`HaulGeneral`、`CleanFilth`；未知类返回 `None`（`_ => None`，等同无工作）。
+  - `get_food`（`think.rs:1041-1112`）：按节点参数 `minCategory`（默认 Fed）与 `maxLevelPercentage`（默认 1.0）判断是否触发；人类用 `best_food_source` 找食物并先验证 `spot_to_chew_standing_near`（没有进食站位就不给 job），`will_ingest_stack_count(food.max-food.level, unit_nutrition, maxNumToIngestAtOnce)` 算份数；动物直接使用预搜索的 `animal_food`（饥饿时用 `forceScanWholeMap` 版本的 `animal_food_whole_map`）。
+  - `exit_map_random`（`think.rs:1128-1155`）与 `random_exit_spot`（`1157-1177`）：下地者不触发；最多 40 次尝试随机 x/z 后推到四条边之一，要求 `MapView::standable` 且与当前位置同连通分量；`defaultLocomotion` 可设 Walk/Amble/Sprint。
+  - `JobGiver_GetRest` 的 `rest_max_level` 与 `wander_params`（`think.rs:1180-1197`）从节点 XML 读 `maxLevelPercentage`、`ticksBetweenWandersRange`、`wanderRadius`，表明参数全部来自数据而非硬编码。
+  - `ThinkNode_ChancePerHour_Constant` 的 `save_key` 由 `ThinkNodeSpec::assign_keys`（`rimworld_defs/src/think.rs:44-50`）以“树名稳定 hash + 先序下标”生成，避免依赖原游戏的类名 hash 冲突重排（注释自述 approx，`rimworld_defs/src/think.rs:22-25`）。
 
 ### 4.3 Jobs、JobDriver 与状态机
 
@@ -156,6 +220,11 @@ rimworld_app ─── Bevy：渲染、相机、输入、选择、界面、脚�
   - 自发性：`check_for_job_override` 仅在“躺着但醒着、未移动、job 非 forced”且每 211 tick hash 命中时重新思考（`sim.rs:846-856`、`2275-2317`），避免睡眠被打断。
   - 状态变化：健康转 downed 时 `drop_carried`、`cleanup_job`、清空 job/path/step、卸下武器（`sim.rs:1189-1207`）；`die()` 释放 job、目标与预留、抛下被搬运者（`sim.rs:1132-1158`）；精神崩溃由 `mind_state_interval` 在需求前处理（`sim.rs:1413-1414`、`mood.rs:554-730`）。
   - `[归纳]` 调度层没有中央工作队列/优先队列：每个空闲 pawn 各自在 `interval_part` 时独立思考、按自身优先级表扫描、用预留避免冲突。也就没有全局“最多 N 个搬运工”上限，只有看门狗式的预留与记忆目标。
+- 精读补充（`sim.rs:1576-1780`、`2275-2317`）：
+  - `start_job` 的预留是“按 JobKind 分派”的大 `match`：`Goto/ExitMap` 只预约 `destinations`；`LayDown(bed)` 预约床的 `sleeping_slots`；`Ingest` 对食物堆按 `MAX_FOOD_RESERVERS=10` 预约 `count` 份；`IngestInPlace` 对地图食物或植物（可生食）预约；`Haul` 先预约目标格再预约整堆源物；`HaulToContainer` 走 `reserve_container_haul`；`BuildRoof` 用 `Target::Ceiling(cell)`、`AffectFloor` 用 `Target::Floor(cell)`，与普通站位预留分层；`FeedPatient/Rescue` 先预约 `Target::Pawn(patient)` 再预约食物/床；`DoBill` 依次预约工作台、交互格、`target_queue_b` 中的每种原料（`ReserveAsManyAsPossible`）。
+  - `check_for_job_override` 只有在“新 job 与当前不同，或同 job 但 `think_trail` 变化”时才 `start_job`；对 `LayDown` 特判床或地面格相同视为 continuing（`sim.rs:2288-2308`），避免每 211 tick 无谓重启睡眠 job。
+  - `end_job` 中若结果是 `success`、不是 `Wait`（保持姿态）且不是玩家 `Goto`、并且 pawn 未在移动，会立刻起一个 `Wait{expiry_interval:1}` 的 job 把姿态维持到下一个间隔；否则尽快重新 `find_and_start_job`（`sim.rs:1488-1513`）。这解释了为什么任务尝试失败不会在同一 tick 无限重试：失败路径会落到下一次 `interval_part`。
+  - JOB 选择后 `find_and_start_job` 把思考结果写入 pawn 的三个队列：`target_queue`（`targetQueueA`，物品 id）、`target_queue_b/count_queue`（`targetQueueB/countQueue`，如账单原料与数量）+ `think_trail`（`sim.rs:1530-1539`），这些字段随 `Pawn` 一起进存档（`pawn.rs:96-104`），所以读档后当前 job 的原料队列不会丢失。
 
 ### 4.5 寻路、区域与空间索引
 

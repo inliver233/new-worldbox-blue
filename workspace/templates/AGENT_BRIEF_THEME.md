@@ -89,3 +89,9 @@ caveats: <缺口/异常，或 none>
 2. 每个专题额外写 1 篇决策式 Agent Note：`synthesis\themes\notes\implemented\architecture\2026-12-17-theme-<NN>-<slug>.md`，格式要求：`# Agent Note: 专题 <NN> 推荐技术路线：<标题>` / 空行 / `Status: implemented` / 空行 / `## Problem` / `## Decision`（给出该专题首选路线、适用边界、关键机制与锚点）/ `## Alternatives considered`（至少 2 个真实对手方案，先写最强论据）/ `## Consequences`（收益、代价与已知上限、触发重访的信号）。
 3. 在项目根目录运行并确保通过：`AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `.../verify-agent-note-format.ts`。
 4. 专题报告主体另加 `## 详实附录索引`，指向证据锚点与伪代码小节；回执追加 `note=<path> verify=ok`。
+
+---
+
+## 终极深度要求（第二次追加）
+- 回查 `REPORT.md` ≥20 份（优先相关项目），并至少核验 15 条关键源码锚点（回读 `repos\<id>` 对应位置确认）；专题篇幅下限 8000 中文字（目标 10000–16000）；证据锚点汇总 ≥40 条、伪代码/公式 ≥5 段、冲突组 ≥4；每个共识条目写全“机制+锚点+为什么+代价+适用条件”。
+- 专题的 Agent Note 必须通过 write-notes-like-deepseek 的 verify 脚本，并在 `## 详实附录索引` 中列出所引用的 READING_LOG / ESSENCE / APPENDIX 文件。
