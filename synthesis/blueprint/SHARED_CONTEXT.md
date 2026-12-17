@@ -1,0 +1,44 @@
+# 蓝图工程共享上下文（SHARED_CONTEXT）——所有子进程开工前必读
+
+> 本文件由主进程维护，是所有子进程之间的**信息同步单点**：已锁定的方向、技术栈、约束、禁止事项与开放问题。子进程**不得直接修改本文件**；需要补充/纠错时写入 `synthesis/blueprint/INBOX.md`（追加式），由主进程定期合入本文件并在 `synthesis/blueprint/iteration-log.md` 留痕。最后更新：2026-12-17。
+
+## 0. 主进程统筹原则
+
+- 主进程永远是统筹规划者：只维护状态表、派发与审查、裁决冲突、防止方向跑偏；源码/资料的细读与撰写全部由子进程完成。
+- 子进程只在各自获准路径读写；跨领域发现写入 `INBOX.md`，不要越权修改他人的文件或蓝图正文（除非任务明确要求改写该蓝图章节）。
+- “合理最优”：优先保证整体架构、核心循环、可玩闭环、性能基线、美术一致性；小部件不钻牛角尖，每条设计写清已知局限与代价上限。
+- 质量底线：真实锚点（`路径:行号` 或 URL+日期）、推断标 `[推断]/[归纳]/[自述]/[待验证]`、禁止编造、简体中文正文、无上限原则（下限不是上限）。
+
+## 1. 已锁定的方向（v0，可被证据推翻但须写入 INBOX 并说明理由）
+
+- 目标产品：2D 俯视像素风世界沙盒《新世界盒》（暂名），玩家是上帝；WorldBox 的上帝视角/笔刷/大地图缩放 + 矮人要塞式个体可追溯 + 雨世界式生态行为；核心卖点是“每个生物/人都有自己的理由，可点开查一生”。
+- 技术栈（来自草案 `00-总纲要.md`/`18-启动提示词.md`，待扩展调研与原型验证复核）：
+  - 语言/内核：**Rust**，模拟内核为不依赖引擎的独立 crate（确定性、可测试、可无头运行）；
+  - 视图层：**Bevy**（版本以调研时的最新稳定版为准，草案写 0.18；需在原型中确认）；
+  - 数据：数据驱动内容（schema 待内容研究定稿），存档确定性与版本迁移；
+  - 渲染：像素完美缩放、瓦片层、精灵动画、2D 光照/着色器。
+- 蓝图基底：`从零开始的全新worldbox文档大全（也是最初的草案）/` 下 19 份 v0 文档（00-总纲要 … 18-启动提示词）；最终目标是把它们多轮改写为“只差填代码”的实现级蓝图，并新增章节（19 元素网格物理、20 生物图鉴与交互规则、21 天气灾害与神力、22 宏观历史与涌现叙事、23 联机与 Mod、24 LLM 叙述层、25 美术素材规格与像素动画管线、26 Demo 与逻辑验证用例集、27 术语与决策索引）。
+- 环境：Rust 1.100.1 已安装于 `E:\rust\cargo\bin`（`CARGO_HOME=E:\rust\cargo`，`RUSTUP_HOME=E:\rust\rustup`；C 盘已满，工具链装在 E 盘）。子进程调用 Rust：`export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup'`。Node v24、Python 3.14/3.13/3.11、Go 1.22、.NET 7 可用。代理：`http://127.0.0.1:7892`。
+
+## 2. 证据地图（去哪找）
+
+- 43 个输入目标调研：`reports/<id>/{REPORT.md, SUMMARY.md, ESSENCE.md, APPENDIX.md, READING_LOG.md, notes/, DEEP_DIVE_*.md}`；清单见 `workspace/manifest.json`。
+- 专题聚合（将产出）：`synthesis/themes/NN-<slug>.md`；分册：`synthesis/volumes/`；总纲：`synthesis/MASTER_ARCHITECTURE_BIBLE.md`。
+- 扩展调研与蓝图研究：`synthesis/blueprint/*.md`（`00-baseline-review.md`、`art-baseline-research.md`、`research-*.md`、`ext-research-*.md`、`prototype-results.md`、`review-rounds.md`、`iteration-log.md`）。
+- 术语与冲突：`synthesis/TERMINOLOGY_GLOSSARY.md`、`synthesis/CONFLICT_PRESCAN.md`、`synthesis/CONFLICT_ADJUDICATION.md`。
+- 历史复盘（只读参考）：`E:/worldbox/docs/`、`E:/worldbox-审查/reports/`、`E:/worldbox/HANDOFF.md`、`下一步和当前.md`。
+
+## 3. 禁止事项
+
+- 不修改 `repos/`、`web_refs/`、`E:/worldbox/`、`E:/worldbox-审查/`；不运行被调研项目的构建/脚本。
+- 不越权写其他子进程目录；不编造事实/路径/数字；不把 README 营销语当结论；不把 `[推断]` 写成确定事实。
+- 不为小部件牺牲整体；不重复造轮子（先用成熟实现，自制须基于成熟实现并说明理由）。
+
+## 4. 开放问题（待裁决，最新状态看 INBOX）
+
+- Q1 模拟内核是否采用 ECS（bevy_ecs 独立使用 / 自研 SoA / 混合）——等 ext-research-sim-foundations 与专题 04。
+- Q2 渲染路径：Bevy 默认 2D vs 自定义 wgpu 管线——等 ext-research-rendering 与原型。
+- Q3 内容数据格式：RON/TOML/JSON + 代码生成？——等内容研究定稿。
+- Q4 多人联机是否进入蓝图主线（P0–P2）或仅设计预留接口。
+- Q5 LLM 叙述层的定位（可选模块，离线可复现）。
+- Q6 世界规模目标（512²/1024²/2048²）与性能预算（tick 时间、实体数上限）——等原型实测。

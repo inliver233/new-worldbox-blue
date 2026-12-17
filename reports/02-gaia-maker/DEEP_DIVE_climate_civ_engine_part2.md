@@ -178,7 +178,7 @@ P_civ = base_civ_prob(0.0006)
 
 **(10) 载具 Vehicle**（`src/planet/civ.rs:326-405`、`src/planet/tile_event.rs:227-337`）：每 10 周期（`cycles%10==1`）`spawn_vehicles` 遍历每个定居点的 8 邻：若邻格是海而本格是陆，Iron+ 生成 `Ship`（Atomic+ 40% 为 `AirPlane`）；Atomic+ 且邻格无结构 20% 生成 `AirPlane`；方向 `(±1, dy)`，`moved_counter=0`。`advance_vehicle` 每周期：取出现有 Vehicle、`moved_counter+1`，超过地图宽 `w` 则消失；以 `vehicle_ns_move_prob(0.25)` 决定是否沿 y 移动；目标格有结构则消失；目标格生境不匹配则继续移动（Ship 遇非海格消失）；匹配则按 `1 − pop_growth_control` 概率放弃殖民，否则以 `settlement_cr < 0.67 × (fertility/100) × cap_animal × vehicle_settlement_penalty(0.8)` 判定建立新定居点（人口 = `settlement_init_pop[age]`），AirPlane 不满足则继续飞。这本质上是**文明自动跨海/远距离殖民的“随机游走粒子”**，不是寻路。
 
-**(11) 火山 VolcanicEruption**（`src/planet/geological_event.rs:41-92`）：每周期对中心及 8 邻：清除定居点与动物；陆地非沙漠群系置 `Rock`；烧 `burn_ratio × power`（clamp 0..1）的生物量，其中 `volcanic_eruption_carbon_release_ratio(0.9)` 释放到大气、其余 0.1 埋回 `buried_carbon`；抬升 `U(0.1,0.2)×power`（中心翻倍；若海拔已 >10000 m 则只抬 1%）；中心外每格都加一次 `aerosol += 0.0005×power`，并对整个事件加一次 `CO₂ += 0.5 × power²` Mt（注意在 9 格循环内**每格都执行一次** `aerosol +=` 与 `CO₂ +=`，即 9 倍，`:48-91`[推断：循环体包含在 `for &d in ...` 内]）。人工触发时 `power` 范围 `(20,40)`，是自然值的 100 倍量级，且 `CO₂` 按 `power²` 放大到数千 Mt。
+**(11) 火山 VolcanicEruption**（`src/planet/geological_event.rs:41-92`）：每周期对中心及 8 邻：清除定居点与动物；陆地非沙漠群系置 `Rock`；烧 `burn_ratio × power`（clamp 0..1）的生物量，其中 `volcanic_eruption_carbon_release_ratio(0.9)` 释放到大气、其余 0.1 埋回 `buried_carbon`；抬升 `U(0.1,0.2)×power`（中心翻倍；若海拔已 >10000 m 则只抬 1%）；循环结束后对整个事件加一次 `aerosol += 0.0005×power`，再加一次 `CO₂ += 0.5 × power²` Mt（`:85-91`）。人工触发时 `power` 范围 `(20,40)`，是自然值的 100 倍量级，且 `CO₂` 按 `power²` 放大到数千 Mt，足以在数十年周期内显著抬升温室。
 
 ### 4.4 事件系统设计评价与迁移要点
 

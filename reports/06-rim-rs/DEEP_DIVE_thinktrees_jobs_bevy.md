@@ -769,6 +769,263 @@ rim-rs 把“可测试”当作一等公民，共有 4 层设施（这是比其�
 - 浮点：大量“宽精度中间量→存 f32”的显式写法（`(a as f64 + b as f64) as f32`，如 `mood.rs:368`、`bills.rs:207`、`needs.rs:335-340`、`rand.rs:129-130`），复刻 .NET 运行时 `float` 表达式在 x87/SSE 下的求值精度；`round_ties_even` 复刻 Unity `Mathf.RoundToInt`。
 - 但**应用内相机 LOD**（§3.4 末）让“带渲染运行”依赖相机；要完全确定，需固定 `update_rate`（测试即如此）。`docs/status.md:101` 也坦承“Random draws generally differ from the game's, so behaviour that depends on them matches in rules, not in exact outcomes”——即随机流在真实运行中因未建模系统（音效/特效/其它 thing）而偏离原游戏，但对拍测试在受控 fixture 下是逐位对齐的。
 
+---
+
+## 4. 地图 / 房间 / 温度 / 光照 / 电网 / 健康 / 战斗 / 寻路：文件分布与实现要点
+
+本节是索引式深挖：每个子系统给出“文件 → 核心数据结构 → 算法/常量 → 锚点”，与前文不重复的细节尽量补全。
+
+### 4.1 地图与网格（`grid.rs`、`map.rs`、`geom.rs`、`mapgen.rs`、`native_mapgen.rs`、`noise.rs`）
+
+- `grid.rs`：`Cell{x: i32, z: i32}`（`NEIGHBORS_8` 四正交后四对角、`NEIGHBORS_4` N/E/S/W、`is_diagonal_step`、`chebyshev`、`distance_squared`）；`GridSize{width, height}`（`index(c)=z*width+x`、`cell(i)`、`area()`、`contains`）；`Grid<T>{size, data: Vec<T>}`（`new/from_fn/get/iter/Index<Cell>/IndexMut<Cell>`，`grid.rs:105-156`）。`x` 向东、`z` 向北，与 RimWorld 一致。
+- `map.rs` 的 `Map`（`map.rs:333-437`）：所有每格状态是 `Grid<T>`：`terrain: Grid<DefId<TerrainDef>>`、`buildings: Grid<Option<DefId<ThingDef>>>`、`building_stuff`、`home: Grid<bool>`、`plant_grid: Grid<Option<ItemId>>`、`growing_at: Grid<Option<usize>>`；可选层 `roofs: Option<Grid<bool>>`、`natural_roofs: Option<Grid<u8>>`（1 薄 2 厚）、`build_roof: Option<Grid<bool>>`、`under_terrain: Option<Grid<Option<DefId<TerrainDef>>>>`（铺地板前的原地形）；`light: Option<Grid<LightCell>>`（`#[serde(skip)]` 派生，由 `refresh_light` 重建）。**顺序敏感列表**：`items: Vec<Item>`（spawn 序）、`filth_in_home: Vec<ItemId>`、`constructibles: Vec<Constructible>`、`doors: Vec<Door>`、`structures: Vec<Structure>`、`plants: Vec<Plant>`（+ `plant_index: HashMap<ItemId, usize>` `#[serde(skip)]` 读档重建 `reindex_plants`）、`growing: Vec<GrowingZone>`、`corpses`（在 `Sim` 里 `BTreeMap<ItemId, PawnId>`）、`mined: Vec<(Cell, i32, f32)>`（受损岩石：格、剩余 HP、已挖产量）。设计ation 列表：`mine_designations / remove_floor_designations / smooth_floor_designations / smooth_wall_designations / deconstruct_designations / flick_designations / hunt_designations / cut_designations / harvest_designations`（全部按标记顺序 `Vec`）。`next_item_id: u32`（单调分配，`ItemId` 与 `Constructible` 共享编号空间）。`build_path_grid`（`map.rs:1278`）综合 terrain 的 `path_cost/passability`、building 的 `path_cost/passability/fill_percent` 生成 `PathGrid` 与 `full_buildings` 掩码；`standable_things`（`:1182`）、`ground_glow`（`:592`, `sky_glow*terrain/roof/light 合成`，供 `StatPart_Glow`）、`nearest_walkable`（`:1344`）。
+- `Item`（`map.rs:24-51`）：`{id, def, position, stack_count, thickness(污物), grow_tick, rot: f32(#default), id_number, hit_points: Option<i32>, disappear_after, forbidden}`。`blend_hit_points`/`blend_rot` 定义堆叠合并规则（`map.rs:61-78`）。
+- `Structure`（`map.rs:227-246`）：`{id, def, stuff, footprint: Footprint, owners: Vec<PawnId>, fuel: f32, id_number, edifice: bool(默认 true), power: StructurePower}`；`StructurePower { on, output: f32(W, 负=耗), stored: f32(W·天), switch_on, connect_parent: Option<ItemId>, target_temperature(默认 21.0), want_switch_on, high_power, broken_down }`（`map.rs:277-314`）。`Door`（`map.rs:166-222`）：`{cell, open, ticks_since_open, ticks_until_close, last_friendly_touch, ticks_to_open, close_delay, id_number, powered}`；方法 `slows_pawns`（未通电或 `ticks_to_open > 20`）、`must_wait`（`slows_pawns && (!open || ticks_till_fully_opened > 0)`）、`open_door`、`will_close_soon`；常量 `DOOR_CLOSE_DELAY_TICKS = 110`、`DOOR_TOUCH_MEMORY_TICKS = 120`（`map.rs:161-163`）。`Footprint`（`geom.rs:32-100`）：`{center, rot, size}`，`rect()` 按 `GenAdj.AdjustForRotation`（横转交换 size、偶数尺寸补中心偏移），`cells()` 矩形格、`adjacent_8_way()` 外环、`sleeping_slots()`（床的睡眠槽数，`BedUtility`），用于所有大于 1×1 的建筑。
+- 地图生成两条路径：`native_mapgen.rs`（780 行，复刻原游戏 `GenStep_ElevationFertility / GenStep_RocksFromGrid / GenStep_Terrain`）：`TileInput { world_seed, tile, size, hilliness, biome, starting_map, forced_rocks, ore_blotches_override }`，`Hilliness::{Flat, SmallHills, LargeHills, Mountainous, Impassable}` 对应 `elevation_factor` 0.8–1.2 与 `ore_blotches_per_10k` 4.0–16.0；`Generated { elevation, fertility, rock_types, rock_noise_seeds, rock, roof, terrain, step_streams: [(u32,u32);3] }`；`map_seed(world_seed, tile) = hash_combine(stable_string_hash(world_seed), tile.wrapping_mul(397))`（`:154-156`）；`SEED_PART_ELEVATION=826_504_671`、`SEED_PART_ROCKS=1_182_952_823`、`SEED_PART_TERRAIN=262_606_459`（`:18-22`）；`ROCK_ELEVATION=0.7`、`MIN_ROOFED_CELLS_PER_GROUP=20`；`noise.rs` 自写 `Perlin/Displace/RotateY/ScaleBias/StretchX/Times` 模块以对齐原游戏 Perlin 采样；`to_map` 把层写入 `Map`（`terrain/buildings/set_natural_roof`）。`mapgen.rs` 是更简单的 `generate_test_map(TestMapPalette)` 供 `--showcase`；`boot.rs:253-287` 决定走哪条。
+- 其它：`roof.rs` 屋顶持有 (`holds_roof/roof_holder_or_impassable/within_range_of_roof_holder/connected_to_roof_holder/blocking_plant`，`MAX_SUPPORT_DISTANCE = 6.9`，`roof.rs:14`)、`auto_roof_area`（房间格数 ≤26 region、≤320 格、不靠边、边界全为己方 roof holder 且 `allow_autoroof`）与 `room_signature`；`sim/collapse.rs` 屋顶塌落 `collapse_marked_roofs`；`sim/roofing.rs` `queue_changed_rooms/resolve_queued_roofs`、`roof_interval`。
+
+### 4.2 房间与区域（`region.rs`、`sim.rs:3216-3224`、`sim/flooring.rs`、`sim/mining.rs`）
+
+- `REGION_SIZE = 12`（`region.rs:22`）；`RegionType::{Normal, Portal(单格门), ImpassableFreeAir(不可走但不填满, 如水面)}`；`Normal|Portal` 为 `passable()`（`region.rs:33-46`）。
+- 构建算法（`Regions::build`，`region.rs:152-175`）：(1) `expected_type(map, defs, grid, c)`（`:134-148`）：门→Portal；可走→Normal；建筑 `fill_percent > 0.99`→None（区域外）；否则 ImpassableFreeAir。(2) 以 `z→x` 扫描未分配的格作根，`generate`（`:241-309`）：块 = 根所在 12×12 对齐块；块内 BFS（`FILL_ORDER = [S, W, N, E]`，`region.rs:24-30`）收集同类型 4 连通格（Portal 只取自身一格）；计算 `extents`、`cell_count`；对每个格按 `north→south→east→west` 调 `sweep_link` 扫出相邻异类型的边段 `Span{root, north, len}`，用 `link_index: HashMap<Span, usize>` 去重，`Link{regions: [Option<RegionId>; 2]}` 记录两端（`region.rs:312-395`）。
+- 聚合（`assign_rooms`，`region.rs:186-223`）：`room_of = flood(Normal|ImpassableFreeAir)`——**空气穿过水面/低障碍**，故水不隔断房间；`component_of = flood(passable)`——经门可连通；每个 Portal 自成一室（`room_of` 分配新编号）。`flood` 是对 region 链接图的 DFS。
+- 查询：`region_at(c)`、`room_at(c)`、`room_of_region(id)`、`component_at(c)`、`connected(a,b)`（两格同连通分量，即“能开门就可达”）、`rooms() -> Vec<Vec<RegionId>>`（每室 region 列表，温度系统用）、`cells(id)`（按 extents 行列序过滤）、`random_cell(id, rng)`（最多 1000 次在 extents 随机抽样命中该 region，否则首格）、`try_find_random_cell_in_region(id, validator, rng)`（先 10 次随机、再整体 shuffle 线性找、末尾无论成败再抽一次 `random_cell` 对齐原游戏抽签数，`region.rs:500-519`）、`traverse(root, entry, processor, max_regions)`（带 `closed` 访问表与 `max_regions` 上限的 BFS，Portal 不计入 max_regions，`region.rs:442-475`）、`neighbors(id)`（按 link 序可重复）。
+- **何时重建**：任何 walkability 变化→`refresh_path_grid` 比较后 `rebuild_regions`（§2.7）；全量重建代价 O(area + 链接) —— 250×250 ~62k 格，每次建房/挖矿触发一次 `[推断]` 是当前最高频的全局成本之一。
+
+### 4.3 温度（`sim/temperature.rs`、`climate.rs`、`sim/lighting.rs`、`sim/power.rs:759-875`、`plant.rs`）
+
+- 常量（`sim/temperature.rs:13-24`）：`EQUALIZE_INTERVAL=120`、`EQUALIZE_OFFSET=7`（每 120 tick 在 `(T-1)%120==7` 触发）；`WALL_EQUALIZE_FACTOR=0.00017`、`FRACTION_WALL_EQUALIZE_CELLS=0.2`、`THIN_ROOF_EQUALIZE_RATE=5e-5`、`NO_ROOF_EQUALIZE_RATE=0.0007`；门 `DOOR_EQUALIZE_INTERVAL_CLOSED=375` / `OPEN=34` / `RATE=1.0`。
+- `RoomTemps { temps: Vec<f32>, cycle: Vec<usize>, data: Vec<RoomData>, roof_revision: Option<u64> }`（`sim/temperature.rs:27-47`）；`RoomData { cells, doorway, uses_outdoor, no_roof, thin_roof, equalize: Vec<Cell> }`。`uses_outdoor` = 房间任一格贴地图边 或 无顶格数 ≥ `ceil(cells*0.25)`（`:226-227`）。`regenerate_room_data` 每次 `roof_revision` 变化时重建，`equalize` 是“墙外两步远的他室/无室格”（`RegenerateEqualizeCells`，`:250-289`），且 **`self.rng.shuffle(&mut d.equalize)`**——重建会消耗随机流，所以 `data` 被存进存档（`RoomTemps` 的 `data` 有 `Serialize/Deserialize`，`sim/save.rs:79, 244-246`；`sim/temperature.rs:32-33` 注释：“saved, since rebuilding shuffles with the random stream”）。
+- 每 120 tick `tick_room_temperatures`（`:294-328`）：`uses_outdoor` 室直接设为 `outdoor`；`doorway`（纯门室）跳过；否则 `t += thin + open + wall`：`thin = diff_adjusted(outdoor, t) * thin_roof * 5e-5 * 120`，`open = diff_adjusted(outdoor,t) * no_roof * 0.0007 * 120`，`wall = 每次取 ceil(n*0.2) 个 `equalize` 格（`cycle` 轮转）的温差均值 × `n_count * 120 * 0.00017 / cells`（`:333-350`）；`diff_adjusted(outdoor,t)`：`|d|<100 ? d : sign*100 + 5*(d-sign*100)`（超过 100°C 的温差放大 5 倍，`:49-57`）。`tick_door_temperatures`（`:354-374`）：门开着每 34 tick（自 hash 对齐）、关着每 375 tick hash 对齐时 `equalize_through(cell)`：取门四邻室的均值，门自身室 = 均值；周围室按 `RATE=1.0` 向均值移动且按最小缩放防过冲（`:379-432`）。
+- `push_heat(c, energy)`（`:106-135`）：把 `energy / rooms.len() / cells` 加到所在室（无室则按 8 邻逐室累加），`uses_outdoor` 不收热，夹 `[-273.15, 1000.0]`。热量来源：`CompHeatPusher`（`sim/lighting.rs:121-158`：Normal 型每 60 tick hash 推 `heat_per_second`，Rare 型每 250 tick 推 `×4.1666665`）、工作台（`sim/cooking.rs:231-235`）、加热器/空调 `tick_temp_control`（`sim/power.rs:759-875`）。
+- 室外温度 `climate.rs`：`outdoor_temperature(climate, latitude, abs_tick, local_day_percent) = tile_temperature + season_offset + sun_offset`；`season_offset = -amplitude * cos(TAU*(year_pct - 10/12))`（北半球最冷在第 11 个 1/12 中段）；`seasonal_amplitude(lat) = seasonal_variation(|sin(lat)|)`（0→3°C、0.1→4°C、1→28°C 线性插值）；`sun_offset = 7.0 * cos(TAU*(day_pct + 0.32))`（约 16:19 最热）；`local_day_percent` 用 `time_zone(longitude)=(longitude/15).round_ties_even()`；`CACHE_TICKS=60`（`sim.rs:687-703` 每 60 tick 刷新一次 `outdoor_temperature`）。近似：未加每日随机变化（3 层 Perlin ×7°C）与 game condition。
+- `cell_temperature(c)`（`:72-77`）= 所在室温度或 `outdoor_temperature`；`remap_room_temps(old)` 在 `rebuild_regions` 时按新室所含格旧温度均值继承（`:186-211`）。
+- 植物生长温度：`plant.rs:117-166` `fertility_factor/light_factor/temperature_factor/growth_season_now/resting(day_percent)`、`GrowthConditions`、`tick_long`（每 2000 tick 长一截）；`sun_glow(latitude, day_of_year, day_percent)`（`plant.rs:294`）给 `Map.sky_glow`；`sim.rs:732-734` 每 tick 设 `map.sky_glow`。
+
+### 4.4 光照（`light.rs`、`sim/lighting.rs`、`map.rs:592`）
+
+- `LightCell { rgb: [u8;3], overlit: bool }`（`light.rs:15-19`）；`light_grid(size, blocks, lights)` 对每个发光建筑 `flood` 一次 Dijkstra 距离泛洪（4 叉堆 `BinaryHeap<Reverse<(d,x,z)>>`，代价 cardinal=100 / diagonal=141，`limit = round_ties_even(radius*100)`，局部 `(2*reach+1)` 方阵；被 `blocks(c)`（`block_light` 建筑）挡；**对角不允许从两遮挡角之间挤过**（`corner = blockers[a] && blockers[b]`，`light.rs:117-126`）），亮度衰减 `SetGlowFromDist`：`a = 1 - cells/radius`，`b = 1/cells²`，`f = a + (b-a)*0.4`（`light.rs:82-95`）；多灯叠加时 `project` 到 8 位并按 `overlight_radius` 置 `overlit`（`:139-168`）；`lamp_glow = overlit ? 1.0 : min(0.5, max_channel/255 * 3.6)`（`:172-178`）。
+- 触发与缓存：`refresh_light`（`sim/lighting.rs:88-114`）以 `map.structure_revision()` 为 key，变化才重算；`lit = (无 refuelable || fuel>0) && (无 power || s.power.on) && switch_on && !broken_down`；`Sim.light_key` 在燃料耗尽、电网变化、debug set fuel 时为 `None`（`sim/lighting.rs:41-43, 71`；`sim/power.rs:233, 507-509`）。
+- `ground_glow = max(sky_glow * ... , lamp_glow)` 由 `Map::ground_glow(c)`（`map.rs:592`）合成，被 `MoveCosts` 的 `StatPart_Glow` 曲线（`sim.rs:321-334` 从 `StatDefs["MoveSpeed"].glow_part.curve` 读）与 `plant::light_factor` 使用。
+
+### 4.5 电网（`sim/power.rs`、`map.rs StructurePower`）
+
+- 常量（`sim/power.rs:19-29`）：`WATTS_TO_WATT_DAYS_PER_TICK = 1.666_666_7e-5`、`CONNECT_MAX_DIST = 6`、`MIN_STORED_ENERGY_TO_TURN_ON = 5.0`、`SELF_DISCHARGE_WATTS = 5.0`、`RARE_TICK = 250`、`RARE_SECONDS = 4.166_666_5`。
+- `PowerGrid { nets: Vec<PowerNet>, pending: Vec<PowerAction>, children: BTreeMap<ItemId, Vec<ItemId>> }`；`PowerNet { transmitters, traders, batteries, cells }`；`PowerAction::{RegisterTransmitter(id, fp), DeregisterTransmitter(id, fp), RegisterConnector(id), DeregisterConnector(id)}`（`sim/power.rs:32-60`）。
+- 生命周期：`power_spawned/power_despawned` 只往 `pending` 压延迟动作（`:70-134`）；每 tick 末尾 `update_power_nets`（`:175-234`）做**三趟**：先处理 deregister/销毁旧网，再对 transmitter 及四邻 `try_create_net_at`（`contiguous_transmitters` 边相邻 transmitter 分层 BFS + 注册 `traders/batteries` + `connect_all_connectors_to` 6 格内空闲 connector），第三趟处理 connector 的 `try_connect_to_any_net`/`disconnect`。`transmits_now` 对 `Building_PowerSwitch` 要求 `switch_on && !broken_down`（`:157-162`）。
+- 每 tick `tick_power_nets`（`:502-511`）→ `power_net_tick(n)`（`:577-649`）：`gain = Σ on 状态 traders 的 energy_per_tick`；`stored = Σ 电池 stored`；若 `stored + gain >= -1e-7`：保留 `reserve = stored - 5.0`（有电池且 stored≥0.1 时）；若 `reserve+gain >= 0`：对“想开但没开（`!on && switch_on && !broken_down`）”的 traders 每 `interval = max(200 / wanting.len(), 30)` tick 随机启用 `k = max(round(wanting.len()*0.05), 1)` 个（抽 `rng.range(0, len)`，且 `gain+stored >= -(e+1e-7)` 才开，`self.rng` 被消耗）；最后 `change_stored_energy(batteries, gain)`。**若总能量不足**：每 20 tick 随机关闭 `5%`（至少 1 个）正在耗电的 trader（`:626-647`）。`change_stored_energy`（`:654-737`）：盈余时按 `rng.shuffle` 的电池顺序均摊（按 `can_accept = (max - stored)/eff` 最小者先充满，最多 10000 轮）；亏空时均分抽取（最多 11 轮循环）。`add_battery_energy` 效率损失 `stored += min(amount, (max-stored)/eff) * eff`。
+- `tick_fuel`（`sim/lighting.rs:19-44`）：每 tick 对每个 `refuelable` 建筑扣 `consumption_rate / 60_000`（除非 `consume_fuel_only_when_used`、无油、`!switch_on` 或 broken_down）；`tick_temp_control`（`sim/power.rs:759-875`）处理加热器/空调（罕见 tick，每次搬 `energy * 250/60 / cells`）；`tick_breakdowns`（`:929-955`）随机故障；`tick_flick`（`:1165-1208`，`JobDriver_Flick`：走到开关，`FlickStage::Wait{ticks_left}` 后 `toggle_switch`）、`tick_fix`（`:1210-1241`，`FixBrokenDownBuilding`：带 `ComponentIndustrial` 修好）；`update_door_power`（`:517-553`）：通电门 `TicksToOpenNow = 45 / DoorOpenSpeed * (0.25 * poweredDoorOpenSpeedFactor)`、`close_delay = floor(110 * closeFactor)`。
+
+### 4.6 健康（`health.rs`、`rimworld_defs/src/health.rs`、`sim.rs` 健康段、`sim/tending.rs`、`sim/mood.rs` 痛苦/温度）
+
+- `Health`（`health.rs:55-61`）：`{ hediffs: Vec<Hediff>, downed: bool, dead: bool }`；`Hediff { def: DefId<HediffDef>, part: Option<usize>(BodyDef 部件下标), severity: f32, age_ticks: i64, comps: HediffComps }`；`HediffComps { initialized, severity_per_day, disappears_after: i64, tend_ticks_left: i32, tend_quality: f32 }`（`health.rs:27-53`）。**没有单一血条**——伤害是挂在身体部件上的 hediff；部件 HP 归零则 `destroy_part` 加 `MissingBodyPart` 并移除该部件及其子树的 hediff（`health.rs:728-749`）。
+- `HealthView<'a>`（零拷贝查询视图，`health.rs:63-71`）实现的能力计算：`coverage_of_not_missing_natural_parts`（`:97-128`）、`summary_health_percent`（`× (1 - min(severity/(75*scale), 0.95))` 夹 0.05..1，`:136-145`）、`part_health`（max_health − 该部件 injuries，round_ties_even；不可破坏部件至少 1，`:193-208`）、`part_efficiency`（`Outside` 且非核心部件时 `inverse_lerp(0.1, 1.0, frac)`，`:213-227`）、`tag_efficiency(_with)`（标签部件效率均值，可带 best-part 权重，`:231-264`）、`limb_efficiency`（四肢核心×节段×指/趾加权，`:281-329`）、`pain_total`（stage pain_offset + injury severity×pain_per_severity/scale + fresh missing 的痛；再乘各 stage 的 `pain_factor`，夹 0..1，`:335-359`）、`bleed_rate(_total)`（未处理伤口 severity × bleed_rate × factor × 部件系数；90k tick 后自停，`bleed_rate_factor` 种族因子，`:387-419`）、`tendable_now/tend_priority`（`1.0 if life_threatening; max(bleed*1.5, 0.025 if heals with tend)`，`:430-461`）、`ticks_until_death_by_blood_loss = (1 - BloodLoss.severity)/bleed * 60_000`（`:476-487`）、`worker_level`/`capacity`/`capable_of`/`can_be_awake`（`Consciousness ≥ 0.3`，`:492-607`）、`should_be_downed`（pain_shock ≥ 阈值（默认 `0.8`）或不能清醒或不能移动，`:611-615`）、`should_be_dead`（达到 lethal_severity、`lethal_flesh` 能力丧失、核心部件效率 ≤ 0.0001、或总 injury severity ≥ `150 × health_scale`，`:620-642`）、`random_not_missing_part(depth, rng)`（按 `coverage_abs` 加权 `random_element_by_weight`，`:648-665`）。
+- `apply_damage`（`health.rs:773-917`）：选部位（指定或随机）→ 护甲 `apply_armor`（护甲层反向遍历，先滚一次 `dmg*0.25` 的“衣物受击”抽签，被挡钝则切换 `Blunt` damage def）→ `ReduceDamageToPreserveOutsideParts`（Outside 非核心部件：若 `dmg >= hp`，按 `overkill_pct_to_destroy_part (lo,hi)` 计算 `over = (dmg-hp)/part_max`，`rng.chance(inverse_lerp(lo,hi,over))` 不过则 `dmg = hp-1`）→ `hediff_for` 选 def（`skin_covered && hediff_skin` / `solid && hediff_solid` / 默认 `hediff`）→ `add_injury`（`can_merge` 同 def 同部位累加 severity）→ `harm_all_layers_until_outside` 时对 Inside 部的父链补伤（≥1.0）。
+- 每 60/600 tick hash 间隔的 `health_interval`（`sim.rs:1033-1110`）：`bleed_tick = is_hash_interval_tick_delta(t, id, 60, delta)`、`heal_tick = ...600`、`comp_tick = ...200`；`push_body_heat`（`sim.rs:1016-1031`，每 250 tick hash：体温向室温靠拢，再 `push_heat` 给房间）；`check_health_state`（`sim.rs:1164-1212`）用 `state_key()`（`health.rs:924-939`：每 hediff 的 def/part/stage/injury_severity bits/lethal 的向量）做脏检查，只在变化时重算 downed/dead 与 `move_capacity_factor`；变 downed 触发 `drop_carried/cleanup_job/drop_equipment/job=None/...`（§2.5）。`tend` 的 `TendGiver`/`tick_tend` 见 §2.6。`sim/mood.rs` 的 `ThoughtWorker_Pain/Cold/Hot` 等通过 `HealthView` 获取。
+- 近似点：护甲/伤害传播/特殊 worker（Cut/Blunt 等）/永久伤/instant-kill protection 未做（`health.rs:768-771`）。
+
+### 4.7 战斗（`combat.rs`、`sim/combat.rs`、`ranged.rs`、`sim/ranged.rs`、`hunt.rs`、`sim/hunting.rs`、`sim/predation.rs`）
+
+- 近战：`melee_verbs(defs, race) -> Vec<MeleeVerb>`（race 的 tools × capacities × maneuvers，`combat.rs:26-49`）；`Attacker`（race/skills/health）计算 `damage_amount = power * group_efficiency * MeleeDamageFactor`、`cooldown_seconds = cooldown * MeleeCooldownFactor`、`initial_weight = dps * chance_factor`（`armor_penetration < 0` 时按 `dmg * 0.015`）、`final_weights` 三档（≥95% 最高 → 0.75 均分；≥25% → 0.25 均分；<25% → 0）；`hit_chance = MeleeHitChance`、`dodge_chance`（不能动=0）。`melee_swing_with`（`sim/combat.rs:148-239`）：`rng.chance(0.04)` 地形工具抽签 → `random_element_by_weight` → `target_immobile || surprise ? 1.0 : hit_chance` → 命中后 `target_immobile || surprise ? 0 : dodge` → 穿透 `verb.armor_penetration < 0 ? amount*0.015 : armor_penetration` → `damage_pawn_full(..., depth: Outside)` → `notify_damage_taken`（反击/逃跑）→ `stance_until = tick + cooldown`，`last_swings.push((id, swing))`（`take_swings()` 给前端/测试取）。`order_melee_attack` 设 forced 的 `AttackMelee{target}`。
+- 远程：`ranged.rs`（883 行）把命中建模拆成纯函数：`Vec3`、`pawn_draw_pos(cell, id_number)`、`shot_distance`、`line_of_sight(m, start, end, skip_first)`（`ShotMap` trait 的 `in_bounds/can_see_over/cover_at` 实现于 `sim/ranged.rs:30-75` `SimShotMap`）、`find_shoot_line`、`covers`（掩体 `CoverInfo`）、`ShotReport { standard/ignoring_posture/pass_cover/total_estimate }`、`hit_report`（`TargetFacts`）、`gaussian/unit_vector2/miss_radius/miss_wild`（未命中落点）、`decide_shot`/`launch_destination/starting_ticks`（弹道）、`Projectile`（§2.6）。`Sim` 侧：`Stance/StanceKind`、`VerbState`、`tick_projectiles`（`sim.rs:860`）按 `ticks_to_impact` 递减、到点用 `flags` 决定命中谁（`HIT_INTENDED=1 / HIT_NON_TARGET_PAWNS=2 / HIT_NON_TARGET_WORLD=4`，`ranged.rs:17-19`）；`FRIENDLY_FIRE_FACTOR=0.4`。
+- 狩猎与捕食：`hunt.rs`（`CastEnv/find_cast_position/flee_dest_animal/manhunter_on_damage_chance`，266 行）+ `sim/hunting.rs`（615 行）+ `sim/predation.rs`（480 行，`PredatorHunt` 跟随→咬食尸体→`Chew`）；`sim/wildlife.rs`（965 行：`AnimalCheckInterval=1213`、`BASE_ANIMAL_SPAWN_CHANCE=0.026955556`、`ANIMAL_SIGHT_RADIUS_SQ=900`、`WILD_FOOD_REGIONS=30`；`wild_animal_spawner_tick`、放牧 `tick_ingest_in_place`、`tick_exit_map`、`generate_wild_animals`、`desired_animal_density`）。`manhunter`（首次命中非殖民者偷袭 `surprise = first_hit && !is_colonist`）。
+
+### 4.8 寻路（`path.rs`、`cell_finder.rs`）
+
+- 成本模型：`MoveCosts::from_move_speed(ms)`：`per_tick = ms/60`，`cardinal = (1/per_tick).clamp(1, 450)`，`diagonal = (cardinal * 1.41421).clamp(1, 450)`（`path.rs:110-123`）；`search_cardinal/diagonal = round_half_even`；`step_cost(dir, cell_cost, urgency) = min(base + cell_cost, 450)` 再按 `Amble ×3 下限 60`、`Walk ×2 下限 50`、`Jog ×1`、`Sprint ×0.75 round_half_even`，最后 `max(1)`（`path.rs:142-156`）；`cost_paid_per_tick(total) = max(1.0, total / 450)`（`path.rs:164-166`）；`IMPASSABLE = 10_000`。
+- `PathGrid { costs: Grid<u32>, full_buildings: Grid<bool> }`；`can_step(from, dir)`：目标可走；对角还要求两个正交侧格可走且非 full-fill 建筑（`path.rs:71-83`）。
+- A* `search`（`path.rs:332-422`）：`nodes: Vec<Node{g, f: f32, h, parent, status: None|Open|Closed}>` 长度=面积（每次搜索 O(area) 初始化，无复用池）；`Frontier` 是**4 叉最小堆**（`(i-1)>>2` 父、子 `(i<<2)+1..+4`；上浮严格 `<`，下沉取首最小子节点且 `last.f <= best.f` 即止，`path.rs:217-264`）；邻居顺序固定 `[N, S, E, W, NE, SE, SW, NW]`（`SEARCH_NEIGHBORS`, `:268-277`）；启发式 `((dx+dz) - 0.58579004*min(dx,dz)) * 13.0 * strength`（`COLONIST_HEURISTIC_STRENGTH=1.0`，`:352-356`）；重开已关闭节点仅当 `g + reopen_margin < old_g`，`reopen_margin = ceil(card * 0.8)`（`:351, 408`）；`step = raw_cost(next) + (diag or card)`；`f = (g + h).max(0.0)`；跳过过期堆项（`status==Closed || f != nodes[ci].f`）。`find_path`（`:280-298`）与 `find_path_touch`（`:304-327`，终止条件 `chebyshev(target) <= 1 && allowed(c)`，启发式仍瞄准目标格）。`Path { cells: Vec<Cell>, cost: u32 }`；`PathError::{StartOutOfBounds, GoalOutOfBounds, GoalImpassable, NoPath}`。
+- `cell_finder.rs` 是随机格子搜索工具集（复刻 `CellFinder` / `RCellFinder`）：`MapView { map, defs, grid, regions }` 及 `standable`；`try_find_random_reachable_nearby_cell`（取 radius 内可达 region，按格数加权随机挑 region 再随机格，`:52-87`）；`try_random_closewalk_cell_near`（`:90-105`）；`random_wander_dest_for`（≤35 次尝试×每次 ≤5 格，早期更严格，`:119-166`）；`colony_wander_root`（随机可到达的闲散殖民者，`:201-217`）；`spot_to_stand_during_job`（`RCellFinder.SpotToStandDuringJob`，30 次尝试逐步放宽半径/区域数，含“desperate”少检查模式，`:240-293`）；`random_region_near`（按大小加权，`:294-318`）；`IngestionSpotOrder { cardinals: [Cell;4], diagonals: [Cell;4] }` 持久化洗牌顺序与 `ingestion_place_spot`（`Toils_Ingest.TryFindAdjacentIngestionPlaceSpot`：6 次抽签洗牌 cardinal/diagonal 顺序，选第一个可走且无同 def 物品的相邻格，`:322-367`）。
+- 复杂度：单次 `find_path` 最坏 O(area log area)（节点数=地图格数，堆操作常数），且每次调用零复用分配 `vec![Node; area]`；`can_reach`（`work.rs:211-233`）对每个候选最多 1+8 次 A*。`[推断]` 在 100×100 地图、3 殖民者下没问题；250×250 地图 + 20 殖民者高频工作扫描时，`try_issue_job` 的 `closest_thing_global(reachable=true)` 每个候选一次 A* 会是主要 CPU 热点（源码注释 `path.rs:332-422` 与 `work.rs:486-526` 的 region BFS 回退就是为此而起，但 30 region 回退后仍会对全图候选做 `can_reach`）。
+
+---
+
+## 5. 存档（serde / 版本）与随机数
+
+### 5.1 存档格式与字段清单（`sim/save.rs`）
+
+- 格式：`serde_json::to_string(&SaveGame)`——**纯 JSON、单文件、无压缩/无分块**；`SAVE_VERSION: u32 = 1`（`sim/save.rs:28`）；`LoadError::{Format(serde_json::Error), Version(u32), Defs}`（`:30-38`）。
+- `SaveGame` 字段（`sim/save.rs:40-90`）：`version, defs_fingerprint, tick, map, pawns, next_pawn_id, rng, reservations, destinations, next_job_id, ingest_order, use_work_priorities, enroute, wander, default_update_rate, latitude, outdoor_temperature, wild, start_day_of_year(#[serde(default)]), climate(Option<Climate>, default), longitude(default), next_temperature_refresh(default), room_signatures: Vec<u64>(default, 存时排序), queued_roof_rooms(default), roof_collapse: Vec<Cell>(default), steady_cycle(default), steady_seed(default), room_temps: Option<RoomTemps>(default), corpses: Vec<(ItemId, PawnId)>(default), power: PowerGrid(default), research: ResearchState(default), projectiles: Vec<Projectile>(default), bills: BillStacks(default)`。
+- **不存的重建类**：`path_grid`（`load` 里 `map.build_path_grid`）、`regions`（`Regions::build`）、`job_defs`（`JobDefs::resolve`）、`recipe_filters`、`stored_counts`（`load` 末尾 `update_resource_counts`，`sim/save.rs:252`）、`light`（`Map.light` 是 `#[serde(skip)]`）、`plant_index`（`map.reindex_plants`，`:208`）、`room_temps.data` 若 `roof_revision` 不符会重建。`corpses` 存成 `Vec` 因为 `BTreeMap` 在 JSON 里键必须是字符串（`ItemId` 不行）——这是一个实用细节（`sim/save.rs:81, 188, 247`）。
+- **`defs_fingerprint`**（`sim/save.rs:92-124`）：FNV-1a 64 位，顺序喂入 16 张 Def 表（terrain, things, pawn_kinds, jobs, think_trees, needs, work_types, work_givers, stats, bodies, body_parts, hediffs, damages, capacities, maneuvers, biomes）的 `def_name` 加 `\0`；**不包含字段值**——同一组 defName 但内容不同（改了 XML 数值）会通过指纹检查；`DefId<T>` 序列化为表下标（`typed.rs:52-60`），因此**不能跨 Def 数据迁移**（`sim/save.rs:5-11` 注释坦承）。
+- **版本迁移**：没有迁移框架；`load` 只接受 `version == SAVE_VERSION`，否则 `Version` 错误；新增字段靠 `#[serde(default)]` 兼容**旧档缺字段**（只对后加字段有效，且不会做语义迁移）。`inspect_save.rs` 可读 Ferrocolony 原游戏存档？——不，它是读 rim-rs 自己格式的 save（`Sim::load`）。
+- `load` 的兼容补丁：`map.mine_designations.reverse()`（`:209-213`，模拟原游戏 `DesignationManager.ExposeData` 逆序加载，仅挖矿被验证）；`forget_unsaved_state()`（§1.10）。
+- **读档后状态的一致性设计**：(1) 只存权威状态；(2) 派生在 `load` 重建；(3) 易失缓存在 `save` 时也清空，保证“存后继续=读后继续”；(4) 指纹拒绝不同 Def 数据。**缺口**：`DefId` 下标不按名重映射（Mod/版本变动即失效）；无 `SAVE_VERSION` 升级函数；`#[serde(default)]` 字段若语义变更是静默错值。`[推断]` 迁移到自研系统时，应改成“Def 引用按 defName/稳定 ID 序列化（或存 `(defName, table)`) + 版本号 + 显式迁移函数链”。
+
+### 5.2 随机数（`rand.rs`）
+
+- `Rand { seed: u32, iterations: u32, stack: Vec<(u32,u32)> }`（`rand.rs:29-35`）；`int()`：`murmur_hash(seed, iterations); iterations = iterations.wrapping_add(1)`（`:86-90`）；`murmur_hash` 是 MurmurHash3 32 位变体但带原游戏的额外流常数 `h ^= 0xA8F3_B65A`（`:11-27`）。`value()`：`(int as f64 + 2^31) / (2^32 - 1) as f32`（双精度中间量，两端可达，`:94-96`）；`bool() = value() < 0.5`；`range(min,max)`：`max<=min` 不抽；否则 `min + |int % width|`（有符号余数取绝对值，**宽度 1 仍抽一次**，`:106-112`）；`range_inclusive` 调 `range(min, max+1)`（`max+1` 会 wrapping）；`range_f32(min,max)`：`(u * (max-min) + min) as f32` 以 f64 求值（`:125-131`）；`chance(p)`：`p<=0` false、`p>=1` true（不抽）、否则 `value() < p`（`:134-142`）；`shuffle(list)` 降序 Fisher-Yates 共 n-1 次抽签（`:145-152`）；`mtb_event_occurs(mtb, unit, check_ticks)`（§1.6，`:158-186`）；`push_state/push_state_seeded/pop_state`（`:64-83`）；`value_seeded(seed: i32) -> f32`（`:50-52`，用于 `malnutrition_per_interval(id_number ^ 0x0026_EF7A)`，`health.rs:954-957`）。`Reservoir<T>`（`:196-229`）：`TryRandomElementByWeight` 的惰性加权蓄水池——第一个正权重项不抽签直接选中；之后每项（含 0 权重）都 `range_f32(0, total+weight) >= total` 才替换；`offer` 顺序敏感。
+- **抽签次数即语义**：`rand.rs:3-8` 注释“Helpers consume draws exactly as the game's do (including the cases that consume none), so a caller that draws in the game's order sees the game's numbers”；测试 `rand.rs:239-375` 用原游戏记录值验证。`[归纳]` 这是把 RNG 当作“可观测行为规格”而非实现细节来复刻：只要所有调用顺序一致，`(seed, iterations)` 就与原游戏完全同步，使逐 tick 对拍成为可能。代价是任何遗漏一个“看似无害”的 `rng.chance(0.04)`（如 `sim/combat.rs:178` 的地形工具抽签）都会导致之后全部随机结果错位——所以源码里保留了若干“抽了但不用”的调用。
+- `hash::hash_offset(id)`/`is_hash_interval_tick`（`hash.rs:8-40`）不消耗 `Rand` 流，是独立的错峰散列；`hash_combine_int` 按 64 位算中间和再截断（注释：原游戏 `int + uint` 提升，`hash.rs:6-13`）。
+- 种子来源：`Sim::with_seed(defs, map, seed as u32)`（`sim.rs:257-274`）；`boot.rs:295` 用 `args.seed`；`native_mapgen` 用 `map_seed(world_seed, tile)` 派生各 `GenStep` 的种子流（`native_mapgen.rs:154-156`、`step_streams`）；`sim.rs:341` `with_room_signatures` 初始化 `room_temps`。
+
+---
+
+## 6. 关键数据结构字段表、可迁移设计、避坑清单
+
+### 6.1 关键数据结构字段表（字段 / 类型 / 语义 / 容器与原因）
+
+**表 A：`Pawn`（`crates/rimworld_sim/src/pawn.rs:44-176`，按职责分组；仅列本专项关注字段）**
+
+| 字段 | 类型 | 语义 | 容器/布局与原因 |
+|---|---|---|---|
+| `id` | `PawnId(u32)` | 单调递增身份（`next_pawn_id`），无回收 | 值类型 Newtype，在 `Vec<Pawn>` 中做线性查找 |
+| `position` | `Cell{i32,i32}` | 权威格坐标（当前/正在离开的格） | `Copy`，8 字节 |
+| `step` | `Option<Step{to, cost_left, cost_total}>` | 当前步的代价余量（`visual_position` 线性插值） | `Option<Copy>` |
+| `path` | `VecDeque<Cell>` | 剩余路径（不含当前步目标？包含 `step.to` 之后） | `VecDeque` 前端 pop 高效 |
+| `destination` | `Option<Cell>` | 当前移动终点（寻路失败重寻用） | |
+| `job` | `Option<Job>` | 当前任务（纯数据，可序列化） | `Option<enum>`，~大变体 |
+| `job_id` | `u64` | 当前 job 身份（预留键） | 每次 `start_job` 自增 |
+| `think_tree` | `Option<DefId<ThinkTreeDef>>` | 种族 `thinkTreeMain` 解析结果 | `DefId` 句柄 |
+| `think_trail` | `Vec<String>` | 上次思考成功路径（覆盖判定/调试） | 小 Vec |
+| `next_idle_is_wait` | `bool` | 闲逛/等待交替位 | |
+| `target_queue`/`target_queue_b`/`count_queue`/`placed_things` | `Vec<ItemId>` / `Vec<(ItemId,u32)>` | `targetQueueA/B`、`countQueue`、`placedThings` | 随 `job` 进存档 |
+| `needs` | `Needs{list: Vec<Need>, rates, rest_ticks_at_zero, joy: JoyState}` | Food/Rest/Joy（按 `listPriority` 排序） | 小 Vec；`JoyState` 含 `BTreeMap<String,f32>` tolerances、`BTreeSet` bored（名字序确定） |
+| `health` | `Health{hediffs, downed, dead}` | hediff 列表与状态 | `Vec<Hediff>` |
+| `timetable` | `Option<Vec<TimeAssignment>>` | 24 小时时间表（`None`=默认） | |
+| `work` | `Option<WorkSettings>` | 工作优先级表（仅殖民者） | `Vec<i32>` 按 work type 696 下标 |
+| `mind` | `MindState{breaker, mental_state, think_data: BTreeMap<i32,i64>}` | 精神崩溃器、精神态、节点冷却 | `BTreeMap` 键序确定 |
+| `mood` | `Option<MoodState>` | 心情与记忆（仅 humanlike） | `Vec<Memory>`（加入序）+ 缓存 `#[serde(skip)]` |
+| `mood`…`stance`/`equipment`/`drafted` | `Option<Stance>`/`Option<Equipped>`/`bool` | 战斗态 | 见 §4.7 |
+| `update_rate` / `tick_delta` | `u32` / `u32` | 相机 LOD 更新率 ∈[1,15] 与累计计数 | 每帧可能被前端写 |
+| `id_number` | `i32` | 哈希错峰用（原游戏 `thingIDNumber`） | 新 pawn = `id.0` |
+| `asleep`/`downed`/`dead`/`carried_by`/`carried_pawn`/`carried` | bool/Option | 生命与搬运态 | |
+
+**表 B：`ThinkNodeSpec` / `ThinkTreeDef` / `ThinkContext` / `ThinkResult`（`rimworld_defs/src/think.rs:14-89`；`sim/think.rs:162-219`）**
+
+| 结构 | 字段 | 类型 | 语义 / 备注 |
+|---|---|---|---|
+| `ThinkNodeSpec` | `class` | `String` | C# 类名字符串，`eval_inner` 按它 match |
+| | `sub_nodes` | `Vec<ThinkNodeSpec>` | 子节点（仅 `<li>`） |
+| | `params` | `XmlNode` | 去 `<subNodes>` 的原节点，`param(name)=child_text` |
+| | `save_key` | `i32` | `hash_combine(stable_string_hash(treeDefName), preorder_idx)`，`ChancePerHour` 冷却键 |
+| `ThinkTreeDef` | `def_name`/`root: Option<ThinkNodeSpec>`/`insert_tag: Option<String>`/`insert_priority: f32` | — | `SubtreesByTag` 按 tag 过滤、按 priority 降序 |
+| `ThinkContext<'a>` | `defs, pawn: PawnFacts, map, grid, job_defs, default_wander, claimant, reservations, destinations, regions, colonists: &[Cell], ingest_order: &mut IngestionSpotOrder, work: Option<&GiverLists>, tick, job_queue_out: Vec<ItemId>, rng: &mut Rand, unsupported: BTreeSet<String>, next_idle_is_wait_out: Option<bool>, construction: Option<ConstructionEnv>, beds: Option<BedEnv>, room_temperatures: &[f32], abs_tick: i64, think_data: BTreeMap<i32,i64>` | — | 决策所需全部只读快照 + 少量输出 |
+| `ThinkResult` | `job, tag, trail, next_idle_is_wait, queue` | — | 单次 `think` 的产物 |
+
+**表 C：`WorkSettings`/`GiverLists`/`Reservation`/`Destination`（`work.rs`、`reservation.rs`）**
+
+| 结构 | 字段 | 类型 | 语义 |
+|---|---|---|---|
+| `WorkSettings` | `priorities` | `Vec<i32>` | 索引=work type 下标；0 关，1 最高…4 最低 |
+| `GiverLists` | `normal`/`emergency` | `Vec<DefId<WorkGiverDef>>` | 有序 giver 列表 |
+| `Reservation` | `claimant`/`job`/`target`/`max_pawns`/`stack_count` | — | `Target ∈ {Item, Cell, Ceiling, Floor, Pawn}`；`STACK_ALL=-1` |
+| `Destination` | `cell`/`pawn`/`job: Option<JobId>`/`obsolete: bool` | — | 行“活得比 job 久” |
+| `Enroute` | `container`/`pawn`/`def`/`count` | — | 在途材料追踪 |
+
+**表 D：环境/战斗核心结构（各模块）**
+
+| 结构 | 关键字段 | 锚点 |
+|---|---|---|
+| `Map` | `terrain/buildings/building_stuff/home/plant_grid/growing_at: Grid<...>`；`items/constructibles/doors/structures/plants/growing/mined: Vec`；`roofs/natural_roofs/build_roof/under_terrain/light: Option<Grid>`；各 designations `Vec` | `map.rs:333-437` |
+| `RoomTemps` | `temps: Vec<f32>`、`cycle: Vec<usize>`、`data: Vec<RoomData>`、`roof_revision` | `sim/temperature.rs:27-47` |
+| `PowerGrid`/`PowerNet`/`PowerAction` | `nets/pending/children`；`transmitters/traders/batteries/cells` | `sim/power.rs:32-60` |
+| `Health`/`Hediff`/`HediffComps` | `hediffs/downed/dead`；`def/part/severity/age_ticks/comps` | `health.rs:27-61` |
+| `Stance`/`VerbState`/`Projectile` | `kind/ticks_left/target/...`；`bursting/burst_shots_left/ticks_to_next_burst_shot/target/last_shot_tick/can_hit_non_target_pawns`；`origin/destination/ticks_to_impact/lifetime/used/flags/launcher/...` | `ranged.rs:602-686` |
+| `Regions` | `grid: Grid<Option<RegionId>>`, `regions: Vec<Region>`, `links: Vec<Link>`, `room_of`, `component_of` | `region.rs:118-129` |
+| `PathGrid` | `costs: Grid<u32>`, `full_buildings: Grid<bool>` | `path.rs:26-30` |
+| `Rand` | `seed: u32`, `iterations: u32`, `stack: Vec<(u32,u32)>` | `rand.rs:29-35` |
+| `SaveGame` | 见 §5.1 | `sim/save.rs:40-90` |
+
+### 6.2 关键常量与参数表（调度/AI 相关）
+
+| 常量 | 值 | 位置 | 语义 |
+|---|---|---|---|
+| `TICKS_PER_SECOND / HOUR / DAY` | 60 / 2_500 / 60_000 | `sim.rs:82-84` | 时间基 |
+| `START_HOUR` | 6 | `sim.rs:88` | tick0 的钟点（近似） |
+| `MAX_DEPTH` | 64 | `think.rs:42` | ThinkTree 递归深度上限 |
+| `IDLE_ERROR_WAIT_TICKS` | 100 | `think.rs:45` | IdleError 等待（近似） |
+| `SAFE_TEMPERATURE_WAIT_TICKS` | 500 | `think.rs:578` | 安全温度原地等待 |
+| `GET_FOOD_PRIORITY` | 9.5 | `food.rs:20` | 饿时的 PrioritySorter 权重 |
+| `GET_REST_PRIORITY` | 8.0 | `rest.rs:16` | 想睡时的权重 |
+| Work 权重 | Work 9.0 / Anything 5.5 / Sleep 3.0 / Joy·Meditate 2.0 | `work.rs:177-187` | 按时间表 |
+| Joy 权重 | Anything(<0.35)=6.0 / Joy(<0.95)=7.0 / Sleep(<0.95)=2.0 | `recreation.rs:52-65` | |
+| `MAX_PRIORITY / DEFAULT_PRIORITY / INITIAL_ACTIVE_WORKS` | 4 / 3 / 6 | `work.rs:23-28` | 工作优先级表 |
+| `GLOBAL_INITIAL_DIST_SQ` / `REACHABLE_RADIUS` / `UNREACHABLE_RADIUS` / `CELL_INITIAL_DIST_SQ` | 2.147_483_6e9 / 9999.0 / 99999.0 / 99999.0 | `work.rs:29-35` | 工作搜索半径 |
+| `MAX_REGIONS_BEFORE_GLOBAL` | 30 | `work.rs:425` | region BFS 上限后回退全图 |
+| `PATH_START_LATENCY_TICKS` / `PATH_RECHECK_INTERVAL_TICKS` | 2 / 30 | `sim.rs:93-95` | 路径请求延迟与重检 |
+| `JOB_OVERRIDE_CHECK_TICKS` | 211 | `sim.rs:98` | 躺醒重想间隔（hash 对齐） |
+| `PATHER_ERROR_WAIT_TICKS` | 250 | `sim.rs:109` | 寻路错误后的等待 |
+| `MAX_FOOD_RESERVERS` | 10 | `sim.rs:111` | 一个食物堆最多共享预留者 |
+| `NEED_INTERVAL_TICKS` | 150 | `needs.rs:13` | 需求结算间隔（hash 对齐） |
+| `BODY_HEAT_INTERVAL` | 250 | `sim.rs:90` | 体温推送间隔 |
+| `MIN_HAUL_TICKS` | 30 | `haul.rs:23` | 搬运放置前最小延迟 |
+| `MAX_ITEMS_IN_CELL` | 1 | `haul.rs:19` | 每格最多 1 个普通堆 |
+| `SAMPLE_FRACTION` | (0.005, 0.018) | `haul.rs:25` | 存储搜索随机提前终止比例 |
+| `REGION_SIZE` | 12 | `region.rs:22` | 区域块边长 |
+| `IMPASSABLE` / `MAX_MOVE_TICKS` / `DIAGONAL_FACTOR` / `HEURISTIC_CELL_COST` / `COLONIST_HEURISTIC_STRENGTH` | 10_000 / 450 / 1.41421 / 13.0 / 1.0 | `path.rs:14-22` | 寻路成本 |
+| `FRAME_DELIVERY_RESERVERS` / `BUILD_TOIL_TICKS` / `WORK_PER_SPEED_TICK` | 5 / 5000 / 1.7 | `sim/construction.rs:20-25` | 建造 |
+| `RECHECK_FAILED_BILL_TICKS` / `RESOURCE_COUNT_INTERVAL` / `COLLECT_NEXT_MAX_DIST_SQ` | (500,600) / 204 / 64 | `cook.rs:19`；`sim/cooking.rs:24-26` | 账单 |
+| `RESEARCH_TOIL_TICKS` / `RESEARCH_POINTS_PER_SPEED` / `RESEARCH_XP_PER_TICK` | 4000 / 0.00825 / 0.1 | `research.rs:14-18` | 研究 |
+| `MINING_JOB_TICKS` / `HARVEST_QUEUE_CELLS` / `HARVEST_QUEUE_WORK` | 20_000 / 40 / 2400.0 | `mine.rs:16`；`farm.rs:17-19` | 采集 |
+| `HUNT_TIMEOUT_TICKS` / `EXECUTION_TICKS` / `IMPACT_CLAMOR_RADIUS` | 5000 / 180 / 12.0 | `sim/hunting.rs:20-24` | 狩猎 |
+| `ANIMAL_CHECK_INTERVAL` / `BASE_ANIMAL_SPAWN_CHANCE` / `ANIMAL_SIGHT_RADIUS_SQ` / `WILD_FOOD_REGIONS` | 1213 / 0.026955556 / 900 / 30 | `sim/wildlife.rs:16-22` | 野生动物 |
+| `EQUALIZE_INTERVAL/OFFSET`、`WALL_EQUALIZE_FACTOR`、`FRACTION_WALL_EQUALIZE_CELLS`、`THIN/NO_ROOF_EQUALIZE_RATE`、`DOOR_EQUALIZE_INTERVAL_CLOSED/OPEN` | 120/7、0.00017、0.2、5e-5/0.0007、375/34 | `sim/temperature.rs:13-24` | 房间温度 |
+| `CONNECT_MAX_DIST` / `MIN_STORED_ENERGY_TO_TURN_ON` / `SELF_DISCHARGE_WATTS` / `WATTS_TO_WATT_DAYS_PER_TICK` / `RARE_TICK` | 6 / 5.0 / 5.0 / 1.666_666_7e-5 / 250 | `sim/power.rs:19-29` | 电网 |
+| `OFFSCREEN_UPDATE_RATE` / `SIZE_RANGE_MIN/MAX` | 15 / 11.0 / 60.0 | `rimworld_sim/src/camera.rs:13-16` | 相机 LOD |
+| `DOOR_CLOSE_DELAY_TICKS` / `DOOR_TOUCH_MEMORY_TICKS` | 110 / 120 | `map.rs:161-163` | 门 |
+| `FALL_ASLEEP_MAX_LEVEL` / `WAKE_THRESHOLD` / `REST_EXHAUSTED/VERY_TIRED/TIRED` | 0.75 / 1.0 / 0.01/0.14/0.28 | `needs.rs:21-27` | 睡眠阈值 |
+| `INITIAL_MOOD` / `MIN_TICKS_BELOW_TO_BREAK` / `BREAK_COOLDOWN_TICKS` / `GAME_START_NO_JOY_TICKS` / `GAME_START_NO_IDLE_JOY_TICKS` | 0.5 / 2000 / 15_000 / 5000 / 60_000 | `mood.rs:15,568-570`；`recreation.rs:18-21` | 心情/娱乐 |
+| `LETHAL_DAMAGE_PER_HEALTH_SCALE` / `AWAKE_CONSCIOUSNESS` / `DEFAULT_PAIN_SHOCK_THRESHOLD` / `BLEED_STOP_BASE_TICKS` / `FRESH_MISSING_TICKS` | 150.0 / 0.3 / 0.8 / 90_000 / 90_000 | `health.rs:17-25` | 健康 |
+| `CLOSEST_TOUCH_MAX_PATH_COST` | 30 | `food.rs:24` | 进食接近方式判定 |
+| `GAME_STARTING_ROOT_SIZE` / `DRAG_THRESHOLD` / `KEY_PAN_SPEED` | 24.0 / 6.0 / 700.0 | `app/camera.rs:17-34` | 相机 UI |
+| `CELL_SIZE` | 32.0 | `app/view.rs:18` | 1 格=32 世界单位 |
+
+### 6.3 可迁移到自研 WorldBox-like 的 AI / 调度设计（对照表）
+
+| 设计点 | rim-rs 做法 | 自研建议（该做什么） | 不要照抄 / 代价 |
+|---|---|---|---|
+| **决策与执行分离** | XML 行为树产出纯数据 `Job`；driver 按 `JobKind` 阶段枚举执行；`JobEvent` 回报 | 采用“决策树（数据驱动）× 任务对象（纯数据可序列化）× 阶段机执行器”的三层；Job 不持有对实体的可变引用，只持有 ID/格坐标 | rim-rs 的 `JobKind` 34 变体集中在一个枚举、35 个 `sim/*.rs` 的 `tick_job` 顺序链——实体/工作类型上千时会变成维护瓶颈；[推断] 应改为“Driver 注册表 + `JobKindId → fn` 分桶”或 Bevy 组件驱动 |
+| **数据驱动 AI 节点** | `ThinkNodeSpec` 泛型树 + `eval_inner` 字符串 `match` + `is_supported` + `support_stats` 体检 | 保留“中心 match + 未实现→降级 None + 启动覆盖率报告”；节点参数从数据读 | 用 C# 类名当键依赖原游戏 XML；自研应定义自己的稳定节点类型枚举（字符串仅作存档兼容） |
+| **优先级公式** | `naturalPriority + (4 - priority) * 100_000`（f32）；emergency 列表阈值分流 | 用“整数主优先级 + 次优先级”两段 key，避免浮点大数（`f32` 在 100_000×4 时仍精确，但可读性差） | 别把分数塞进 f32 |
+| **无中央队列的声明式互斥** | `ReservationManager`（普通物品/格/Pawn/层）+ `DestinationManager`（站位，行比 job 活得久）+ `EnrouteManager`（在途量） | 采用“目标级互斥行 + 站位占位行 + 在途清单”三件套；所有行带 `(owner, job_id)`，job 结束按 `(owner, job_id)` 精确释放；数值可共享用 `(max_pawns, stack_count)` | 线性 `Vec` 扫描行：O(rows)；上百 pawn 时行数上千，查找应换 `HashMap<Target, SmallVec<Row>>` + 按 `(pawn,job)` 索引 |
+| **优先级抢占** | 仅玩家强制可抢占（`release_others_on` → 清目标 → `end_job(other)`）；自发覆盖仅躺醒 211 tick 检查 | 保留“玩家命令 > AI 自发”的不对称；若需要“紧急工作抢人”，实现显式的 `Preempt { reason, target }` 事件而不是靠扫描 | 没有全局优先级队列 → 不能实现“全村最紧急的活优先派最闲的人”这类全局最优；WorldBox 式多 agent 若需要负载均衡，应加中心调度器或“租约（lease）”机制 |
+| **哈希错峰 + 关注度 LOD** | `hash_offset(id)` 决定周期任务相位；相机视野内 update_rate=zoom+1、视野外 15 | 直接照抄；用“实体 id 的 hash 偏移”打散周期，用“是否可见/关注距离”调 interval 的 `delta`（但注意：LOD 改变模拟结果——若要确定性复放，必须固定 update_rate 或把相机状态纳入存档） | 相机依赖的 update_rate 让“带渲染运行”不可复现；要么离线模拟不做 LOD，要么把每个实体的 rate 入档 |
+| **冷却/概率门** | `ChancePerHour` 用 `(entity_id, node_key, hour)` 派生独立种子流，冷却只存 last_try_tick；`mtb_event_occurs` 带 `<1e-4` 放缩保护 | 对低频事件全部用 `derive_seed(entity, feature, time_bucket)`；冷却字段只存一个小整数 | 主随机流顺序敏感；不要把 `rng` 到处传导致系统间耦合（rim-rs 正是为此不得不全量复刻抽签次数） |
+| **寻路** | 8 向 A*，4 叉堆固定 sift、固定邻居序、octile 系数、重开余量；`find_path_touch` 用于触摸交互 | 保留“固定邻居序 + 固定 tie-break”以获得确定性；用平坦数组 `Vec<Node>` 以格索引；自研应引入节点复用池/开放集上限/分层或 JPS 优化 | 每次搜索 O(area) 分配；`can_reach` 对每候选一次 A*；`close` 检查无上限；大地图需换 |
+| **工作扫描** | 全局扫描 + region BFS 30 上限回退；两阶段 `has_job`/`job_on`；`priorityInType` 断点 | 保留“候选预筛（region/空间索引）+ 两阶段验证 + 同优先级别降级”的结构；把 `ItemId` 集合改为空间索引/区域倒排 | `closest_thing_global` 对每个候选调 A* `can_reach`；`haulables()` 每次重建全图列表；[推断] 成百上千物品时是 O(N²) 级别风险 |
+| **睡眠/工作/娱乐三表** | 时间表（24 小时 `TimeAssignment`）→ `assignment_for` → 各类 giver 的 priority 数值权重 | 保留“时间表影响权重而非硬开关”（`work_priority` 按时间表返回 2.0–9.0）；用单一 `priority(pawn, giver)` 函数 | 数值硬编码在 `work_priority`/`get_rest_priority` 里，非数据驱动；自研应进 Def/TOML |
+| **商品化 job 设计** | 模式 A/B/C/D（§2.6） | 新 job 先套模式：到点工作型 / 取放运型 / 到达即做型 / 队列循环型；用 `Extract/Goto/…` 阶段枚举 + 一个 `tick_xxx(pawn, world) -> Event` 纯函数 | 35 个 `sim/*.rs` 与 `sim.rs` 大 `match` 分散了目标有效性检查；建议用一个 `JobSpec` 表（阶段→动作/失败条件）或 Bevy 组件 tick |
+| **存档** | 纯 JSON、版本号、Def 指纹、只存权威状态、`forget_unsaved_state` | 照搬“权威状态 + 派生重建 + 存读一致清缓存”；把 Def 引用改为 `defName`/稳定 ID（避免下标）并写迁移函数链 | `DefId` 下标 + 无迁移；JSON 无压缩；大世界（万级实体）需二进制/分块/增量 |
+| **RNG** | counter-based MurmurHash3 `(seed, iterations)`；抽签次数即语义；`Reservoir` | 采用 counter-based PRNG（可派生、可复现、可并行）；把“事件概率”封装为 `chance(p)`、`mtb(mtb, unit, delta)` 且**守卫路径不抽签** | 为对齐原游戏而保留“抽了不用”的调用是反例；自研只需保证自己版本内抽签序列稳定，不要模仿无意义消费 |
+| **测试设施** | headless 单测 + real_*（真实数据）+ differential_*（录 trace 对拍）+ `--play` 脚本回放 | 从第一天就建“确定性 trace 对拍”框架：记录 `(tick, 关键状态)` 并回放断言；再加 UI 脚本回放 | trace 不入库导致 CI 里 95 个 differential 测试在无本地数据时静默 skip——自研应把 fixture 以最小化、脱敏合成数据入库以保证 CI 覆盖 |
+| **Bevy ECS 使用** | Sim 整体作 `Resource`；FixedUpdate 驱 tick；渲染影子实体；自绘 UI 池；SystemSet 排序 | 若用 Bevy：`FixedUpdate` + `Time::<Fixed>` + 资源边界非常稳；输入做“意图资源+单应用器”；UI 若坚持自绘用对象池；系统顺序用 `SystemSet::chain` 显式声明 | 不用 Bevy Event/States 而全靠 Resource：在单窗口原型可行，多场景（世界地图↔殖民地、菜单↔游戏）时需要 `States`/`OnEnter`；ECS 实体每帧全扫无变更短路；`Sim` 单资源使模拟无法并行 |
+
+### 6.4 避坑清单（每条带证据锚点与触发条件）
+
+1. **`DefId<T>` 是表下标，不是稳定 ID**——存档/网络/Mod 都会失效。证据：`typed.rs:52-60`（`serialize_u32(index)`）、`sim/save.rs:8-10`（注释坦承不能跨 Def 数据）、`sim/save.rs:92-124`（指纹只含 defName 不含字段值）。触发条件：换 RimWorld 版本/装 Mod/改 XML 后读旧档。对策：按名（或稳定 hash）序列化 + 迁移表。
+2. **相机依赖的 `update_rate` 破坏“带渲染运行”的可复现性**——`view.rs:154-182` 每帧按窗口/相机写 `Sim.pawns[i].update_rate`；`interval_part` 用 `rate` 决定 `delta`（`sim.rs:1360-1365`）。同一存档在不同窗口大小/缩放下继续跑，Tick 间隔不同、结果不同。触发条件：改变窗口/缩放/相机移动。对策：把 LOD 开关与每个实体的 rate 入档，或模拟层不读相机。
+3. **`HashMap` 迭代序 + `rng` 顺序敏感**——`[推断]` 需持续审计：`try_issue_job` 的 giver 遍历顺序、`haulables()` 在 `should_skip` 与 `potential_things` 中调用两次、`closest_thing_reachable` 的 `HashMap<region, Vec<ItemId>>`（值序=set 顺序，安全），但任何新增的 `HashMap.iter()` 写入输出都会引入平台相关的非确定性（Rust `HashMap` 默认 `RandomState` 每次运行种子不同！）。源码里我看到的 `HashMap` 典型用法是 `link_index`（只做 entry 查找）与 `by_region`（只按 key 取，不迭代），但如果自研模仿时把 `HashMap` 用于输出遍历，就会出 bug——**自研一律用 `BTreeMap` 或 `Vec` 保序，或在测试用 `FxHashMap`/固定 hasher**。
+4. **线性扫描与每次 A* 的可扩展性悬崖**——`sim.rs:469-485`（`pawn(id)`/`pawn_at` 线性）、`reservation.rs:97-120`（预留行线性扫）、`work.rs:383-421` + `211-233`（每个候选 `can_reach` 一次 `find_path`，每路径 `vec![Node; area]` 分配，`path.rs:358-368`）、`sim.rs:3202-3214`（每次地形/物品变化全量重算 `PathGrid`）、`sim.rs:3475-3686`（每次思考重建十余个候选 `Vec`：`rescue_candidates/feed_candidates/tend_candidates/research_benches/table_infos/...`）。触发条件：地图 ≥250×250 且殖民者/物品 ≥几十~上百。对策：空间哈希、按格索引的 item 列表、预留索引、`Region` 增量更新、路径缓存/复用、候选按需惰性计算。
+5. **未建模系统导致随机流与原游戏错位（以及由此带来的“看起来无意义”抽签）**——`docs/status.md:101`、`needs.rs:455-458`（注释承认共享流位置不同）、`sim/combat.rs:178`（`let _terrain = self.rng.chance(0.04)`）。不要以为随机结果能 1:1 匹配原游戏；自研不要继承这种心智负担。
+6. **`COMPATIBILITY TODO` 密度 308 处**——`rimworld_sim/src` 274 处；意味着大量规则是近似（如 `JobGiver_IdleError` 100 tick、`Environment` 无天气、`mood` 只支持 `Wander_Sad`、`MentalState` 只有一种、`faction` 只分殖民者/非殖民者、`work_type_disabled` 恒 false、`skills` 只升不降的“干活不学技能”若干处：`sim/construction.rs:541-543` 写明 construction XP 未实现）。自研若引用其数值需重新核对原游戏。
+7. **未用 `Event`/`States` 的架构上限**——单 `SimState` Resource + `Update` 系统树对单窗口原型够用；`[推断]` 加入主菜单/世界地图/多殖民地/网络同步时，全部状态挤在一个 `Sim` 里会使存档粒度与系统依赖爆炸（`Sim` 60+ 字段、`sim.rs` 4258 行已可见端倪）。
+8. **`think_data` 的键是近似 `save_key`**——`rimworld_defs/src/think.rs:23-25` 自述与原游戏 `UniqueSaveKey` 不同；若自研要兼容原游戏存档（不适用）或做跨版本迁移，需另起稳定键。
+9. **`#[serde(default)]` 不是迁移**——`sim/save.rs:60-89` 大量新增字段只靠 default 补旧档；字段语义变化（如单位、枚举新增变体）时旧档会被静默错解；`SAVE_VERSION` 从未升过（恒 1）。对策见 §6.3 存档行。
+10. **`PrioritySorter` 对包装节点给 0 优先级**——`think.rs:645-662` 只识别 4 个类名；若数据里 `PrioritySorter` 直接包了 `Conditional*`/`Tagger`/`Subtree`，它们在 `PrioritySorter` 下永远不被求值（测试树 `think.rs:1299-1301` 把 `JobGiver_Work` 直接挂上）。触发条件：新增/修改树结构时。对策：若自研采用类似设计，让 `priority()` 可递归穿透装饰器，或在加载时校验树形并告警（rim-rs 仅通过 `support_stats` 统计类名是否支持，不检查“可被排序器选中”的语义）。
+11. **`WorkGiver` 扫描期间消耗共享随机流**——`WorkContext.rng: RefCell<&mut Rand>`（`work.rs:196`）允许 `should_skip/potential_things/job_on_thing` 抽签（`haul.rs:188-193` 的 `range_f32`；`HaulGeneral` 注释 `haul.rs:319-322` “成功选择会搜索两次 storage”）；`work_order_options` 用克隆/恢复 `self.rng` 来避免浮菜单查询扰动（`sim/orders.rs:102-107`）。自研应把“查询（预览/浮菜单）”与“提交（真实决策）”的 RNG 流隔离（例如给查询用独立派生子流），不要依赖全局 `clone/restore`。
+12. **`Sim::tick` 中 `sim.rs:739-859` 的 pawn 循环内多次 `self.` 借用与克隆 `defs: Arc`**——`[推断]` 为绕 Rust 借用检查，部分路径 `self.defs.clone()`（Arc 克隆，如 `sim/combat.rs:149`、`sim/cooking.rs:215`、`sim/lighting.rs:20`），在高频循环中是原子计数开销（小但真实）；且每次 `think_for` 都 `skills.clone()`（`sim.rs:3522`）。自研可用 `Arc` 只读引用拆分或索引化。
+13. **`fixed build` 的 `BUILD_TOIL_TICKS=5000` 定义但未使用**——`sim/construction.rs:20-21` 定义常量并注释“the build toil's duration: after this many ticks the job ends and the pawn looks for work again”，但 `build_interval` 中无该检查（`sim/construction.rs:544-604`），`[推断]` 遗留死常量或行为被简化（一次建成，不中途重想）。类似地 `FALLBACK_MOVE_SPEED`/`DEFAULT_*` 等为近似缺省，不是规格。自研引用时注意“常量定义存在 ≠ 被使用”。
+
+### 6.5 十条核心发现（与 SUMMARY 呼应）
+
+1. ThinkTree 是**只读的“选择树”解释器**：无 running/success 状态、无跨 tick 节点记忆，每需要决策时从根全量重求值；唯一持久化是 `mind.think_data`（每节点冷却 last-try）与 `next_idle_is_wait`。
+2. `ThinkNode_PrioritySorter` 的“随机插入洗牌 + 按 priority 依次尝试”是唯一权重选择器；权重来自 `work_priority`（按时间表 2–9）与 `get_rest_priority`（8.0）等硬编码表；洗牌消耗 RNG（n-1 次），因此求值顺序是确定性关键。
+3. `ThinkNode_ChancePerHour_Constant` 用 `(id_number, save_key, abs_tick/2500)` 派生独立随机流（`push_state_seeded` 不扰动主流），是低频概率事件的可迁移范本。
+4. `JobGiver_Work` 桥接 ThinkTree 与 `WorkGiver` 扫描器：`giver_lists` 用 `naturalPriority + (4-priority)*100000` 排序并按 `threshold` 分流 emergency；`try_issue_job` 是“按名单顺序 → 两阶段验证 → 记住失败目标 → `priorityInType` 变化即停”的调度器。
+5. `WorkSettings` 初始化 = 按相关技能均值取前 6 个非 always_active 类型 + 所有 always_active 设 3；非手动模式所有启用类型 effective 恒 3。
+6. 互斥靠声明式预留三件套：`ReservationManager`（物品/格/Pawn/层，按 `(pawn, job_id)` 释放，数量可共享 `max_pawns`/`stack_count`）、`DestinationManager`（站位，行比 job 活得久）、`EnrouteManager`（在途材料）；无中央工作队列，优先级无法跨 pawn 抢占。
+7. Job = 纯数据 `{def, kind, forced, urgency, start_tick}` + 34 变体枚举（每变体内嵌阶段枚举）；执行靠 `tick_job` 顺序询问 19+ 个 `sim/*.rs` driver（`Option<JobEvent>` 短路）；51 个 `JobEvent` 变体由 `Sim::tick` 大 `match` 处理；`start_job` 负责清理旧预留、新预留、首段寻路与瞬时 toil，失败就等下一 interval 重想。
+8. Bevy 0.19 只做前端：`SimState(pub Sim)` 单个 Resource；`FixedUpdate` + `Time::<Fixed>::from_hz(60)` 按 `SimSpeed.ticks_per_step` 调 `Sim::tick`；`Update` 用 `CameraInputSet → UiSet::Begin → UiSet::Widgets(11 个 chain) → UiSet::End → DesignatePlugin → DesignatorSet → SelectSet → InteractSet` 的 SystemSet 链实现输入优先级；**零 Event/States/Message**；UI 是自绘 `UiFrame` 命令表 + 对象池 `PoolBox/PoolText` + `set_if_neq`；`CameraIntent`/`PointerClicks` 设备无关输入意图；脚本回放 `--play` 与合成点击走同一输入入口。
+9. 可测试性四层：149 个 headless 单测（含 RNG 位级、哈希对齐、.NET 排序复刻断言）+ 83 个 `real_*`（真实 Defs，无安装则 skip）+ 95 个 `differential_*`（重放原游戏 trace 逐 tick 对拍，trace 不入库则 skip）+ `--play` UI 脚本回放/截图；但后者在 CI 无本地 trace 时大量静默跳过。
+10. 存档 = `serde_json` 的 `SaveGame`（`SAVE_VERSION=1`、16 表 defName 的 FNV-1a `defs_fingerprint`、`DefId` 存表下标、大量 `#[serde(default)]`、无迁移函数）；派生状态（path_grid/regions/job_defs/light/plant_index）在 `load` 重建；`forget_unsaved_state` 保证存后继续 = 读后继续；RNG 是 counter-based MurmurHash3 `(seed, iterations)` 且“抽签次数即语义”，但未建模系统的缺失使真实运行仍与原游戏随机流错位。
+
+### 6.6 局限与未读部分
+
+- 未全文精读：`ranged.rs` 883 行中仅通读结构定义与关键函数签名/注释；`mood.rs` 420–650 之间的 `gain_memory`/`observer` 等只读了签名与片段；`sim/farming.rs`(704)、`sim/power.rs` 800 行之后、`sim/joy.rs`、`sim/cooking.rs` 260 行之后、`sim/researching.rs`、`sim/hunting.rs`、`sim/predation.rs`、`sim/wildlife.rs` 70 行之后、`sim/roofing.rs`、`sim/flooring.rs`、`sim/mining.rs`、`sim/deconstructing.rs`、`sim/filth.rs`、`sim/zones.rs`、`sim/placing.rs`、`sim/designators.rs` 90 行之后、`sim/collapse.rs`、`sim/steady.rs`、`sim/rot.rs`、`sim/apparel.rs`、`sim/butchering.rs`、`sim/corpses.rs`、`sim/crawling.rs` 等只按 grep 大纲/头部浏览；`rimworld_defs/src/typed.rs` 4141 行只读前 80 行与结构统计；`rimworld_app` 的 `ui/*` 各 widget 文件只读了 `mod.rs` 与 `float_menu.rs`/`select.rs`/`designator.rs` 片段；`rimworld_assets` 未读。这些未读部分主要影响 §4/§6.6 的完整度，不影响 §1–§3 的核心结论。
+- 量化性能数据缺失：仓库无 benchmark/实测帧率/内存数字，本专项所有性能判断为基于代码结构的 `[推断]`。
+
+
 
 
 

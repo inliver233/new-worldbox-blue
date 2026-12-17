@@ -504,3 +504,98 @@ get_temperature(location):
 | 气味 | 每回合（玩家 1000 回合不动则停）；雨季额外 `decay` | 玩家中心 81×81 窗口 | 两遍差分，~6.5k 格/回合 | `scent_map.cpp:169-267`、`do_turn.cpp:750-754` |
 | 温度 | 查询驱动 + 每回合清缓存；天气每 1–N 回合刷新 | 点查询（半径 6 热辐射） | 113 格扫描 + 视线 | `weather.cpp:1205-1232`、`game.cpp:1647-1688` |
 | 字段 | 每回合 `process_fields` 仅含 `field_cache` 置位的 submap | 有字段子图 | `field_count` 计数 | `map_field.cpp:164-184` |
+
+---
+
+## 6. 数据驱动与校验：`generic_factory`、`json_loader`、`init`、模组加载链
+
+### 6.1 `DynamicDataLoader`：按 `"type"` 分派的中央注册表（`src/init.cpp`）
+
+- 单例 `DynamicDataLoader::get_instance()`（`init.cpp:138-149`）。构造即 `initialize()`（`:263-521`），把上百个 `"type"` 字符串映射到 4 种签名的函数指针/`std::function` 重载之一（`load_object`，`init.cpp:151-161`）：`(jo, src, base_path, full_path)`、`(jo, src, base_path_str, full_path_str)`、`(jo, src)`、`(jo)`。`add()` 重复注册同一 type 会 `debugmsg`（`:225-233`）。
+- 读 JSON 的入口只有 `load_all_from_json`（`init.cpp:625-643`）：根是对象→单对象；根是数组→逐对象；其它直接抛错；每对象调 `load_object`，按 `jo.get_string("type")` 查表，未识别类型抛 `throw_error_at("type", "unrecognized JSON object")`。每读完一对象 `inp_mngr.pump_events()`（处理 UI 事件，防止加载长文件时窗口无响应）。
+- **目录加载 = BFS**：`load_data_from_path(path, src)`（`init.cpp:523-551`）对目录用 `get_files_from_path(".json", path, true, true)`。该函数底层是 `find_file_if_bfs`（`src/filesystem.cpp:313-368`，模板版 `:370-428`）：用 `std::deque` 当队列，每弹出目录遍历条目：子目录入队、匹配谓词的文件入结果，然后把“本次新增段”按字典序 `std::sort`（`:359-363`）。因此 **`data/json/x.json` 总在 `data/json/subdir/x.json` 之前，同深度按文件名码点序**；`data/json/LOADING_ORDER.md:9-12, 31-35` 把这条约定写给数据作者，并说明依赖靠目录深度编码（skills.json → professions/ → scenarios/）。注释也说了遍历结果“ordering depth-first with directories searched in lexical order”，名称是 bfs 但结果按层展开（层内有序）。
+- 模组数据入口 `load_mod_data_from_path`（`init.cpp:553-584`）用 `get_files_from_path_with_path_exclusion(".json", "mod_interactions", ...)`——排除任何路径含 `mod_interactions` 的文件，留到第二阶段。
+- **延迟加载 `load_deferred`**（`init.cpp:186-215`）：轮询 `deferred_json` 队列，每轮尝试 `load_object`，成功/失败的都从队列移除，`catch (JsonError)` 只 `debugmsg` 不中断；若一整轮一个都没减少（`data.size() == n`），对剩余对象逐个 `throw_error("JSON contains circular dependency, this object is discarded")` 并清空返回。即**循环依赖检测靠“无进展”判定**，不是显式依赖图。
+- **`finalize_loaded_data`**（`init.cpp:806-953`）：是一个按跨类型依赖手工排好序的 `vector<pair<名称, std::function<void()>>>` 大表（约 115 项，`:817-942`），逐项 `loading_ui::show(...)` 并执行。顺序要点：Flags/Options/Addictions/… → Items → Crafting requirements → Vehicle parts → Traps → Terrain/Furniture（`set_ter_ids`/`set_furn_ids`/`finalize_terrain`/`finalize_furniture` 分开出现两次）→ Overmap terrain/specials/locations → Monster types → Recipes → … → Scent Types → Zones → Tileset → Math expressions。表最后若未设 `SKIP_VERIFICATION` 选项就调用 `check_consistency()`（`:949-951`）。`finalize` 期间启用 `cached_streams`（LRU 缓存 8 份 `istringstream`，`init.cpp:163-184`），供需要重读原 JSON 的 `finalize()` 使用——这解释了为什么很多类型的 `finalize` 可以二次读原始文件而不重复 I/O 解析。
+- **`check_consistency`**（`init.cpp:955-1059`）同样是约 100 项的手工表（Flags、Items、Vehicle parts、Mapgen definitions、Monster types、Recipes、Terrain migrations、Scent types…），任何一项失败通常 `debugmsg`（开发模式报错）而不是直接崩溃；配合上面“未读字段审计”（见 6.4）。
+
+### 6.2 `generic_factory<T>` 的契约与机制（`src/generic_factory.h`）
+
+- **类型要求**（`:56-75` 类注释）：`T` 有默认构造、`load(JsonObject&, src)`、`id`（`string_id<T>`）、`was_loaded`（bool，首次加载前 false）；可选 `finalize()`/`check()`；`load` 返回 bool 时可返回 false 表示“暂缓”（`:72-75, 288-351`）。`load` 失败应 `throw_error`。
+- **存储**（`:146-165`）：`std::vector<T> list`（整数下标连续内存，`int_id<T>` 就是该下标）、`std::unordered_map<string_id<T>, int_id<T>> map`、`std::unordered_map<std::string, T> abstracts`、`DynamicDataLoader::deferred_json deferred`、`int64_t version`（每次 `insert/finalize/reset` 递增；跳过 `INVALID_VERSION=-1`，`string_id.h:14-15`）。
+- **查找缓存协议**（`find_id`，`:167-182`）：若 `id._version == version` 直接返回 `int_id<T>(id._cid)`（并检查 `< list.size()`）；否则哈希查 `map`，命中则 `id.set_cid_version(cid, version)`，未命中则写入 `INVALID_CID` 也带 version。`string_id` 的 `_cid/_version` 是 `mutable`（`src/string_id.h:350-360`）。因此热路径上 `ter_id.obj()` 这类调用在“工厂定型后”是**一次 int 比较 + 数组下标**，不碰哈希表；但每 `insert` 一个对象就让全表缓存作废一次（注释承认：`insert` 递增版本“invalidates `_cid` cache for all previously added string_ids, but! it's necessary to invalidate cache for all possibly cached 'missed' lookups”，`:393-397`）——加载期因此是 O(n²) 最坏（每次都作废），但加载完成后 `finalize` 会一次性把所有 id 的缓存填满（`:423-428`）。
+- **继承 `copy-from` 与 `abstract`**（`handle_inheritance`，`:245-286`）：
+  1. 若 `jo` 有 `"copy-from"`：先查 `map`（已加载的真实对象），再查 `abstracts`；命中就 `handle_inheritance_on_T(def, base_obj)`（若 `T` 定义了 `handle_inheritance(copy_from, abstracts)` 成员就用它——目前 `vpart_info` 使用，`:201-225`；否则直接赋值拷贝）；都不命中则 `def.was_loaded=false; deferred.emplace_back(jo, src); jo.allow_omitted_members(); return false`。命中后 `def.was_loaded = true`。
+  2. 若 `jo` 有 `"abstract"`：不允许同时有 `id`（`throw_error("cannot specify both ...")`）；`def.id = abstract_id; def.load(jo,src); abstracts[abstract_id] = def`。
+  3. 返回值 true 表示可继续正常加载。
+- **`load` 的三种 id 形态**（`:311-386`）：`"id"` 为字符串 → 单个；`"id"` 为数组 → 同一对象体循环生成多个 `T`（每个都重新做一遍继承拷贝，`:330-345`）；既无 `id` 也无 `abstract` → `throw_error("must specify either 'abstract' or 'id'")`。
+- **`insert` 覆盖语义**（`:392-415`）：同 id 已存在 → 调 `mod_tracker::check_duplicate_entries(obj, 旧对象)`（同一来源重复定义同一 id 抛 `mod_error`，不同来源视为“后加载模组覆盖先加载模组”，`src/mod_tracker.h:73-82`），然后 `list[idx] = obj`；新 id → `push_back` 并写 `map`。`mod_tracker::assign_src(def, src)` 在每个加载对象 `src` 向量里追加 `(id, mod_id)`（`mod_tracker.h:49-57`），使每个对象知道自己被哪些模组定义/修改过（用于 `get_origin` 调试显示与重复检测）。
+- **`finalize`**（`:418-429`）：先 `DynamicDataLoader::get_instance().load_deferred(deferred)`，再 `abstracts.clear()`（抽象体只用于加载期继承），`inc_version()`，遍历所有对象写回 `_cid/_version` 并对有 `finalize()` 的调用之。`reset`（`:455-464`）放行 deferred 里未读成员（避免析构时报未访问成员）、清空三容器并 `inc_version()`。
+- **字段读取 `mandatory` / `optional`**（`:590-1019`）：
+  - `mandatory(jo, was_loaded, name, member)`：`jo.read(name, member)` 成功则完；失败且 `!was_loaded` → `throw_error("missing mandatory member" 或 "failed to read mandatory member")`；`was_loaded==true` 时缺字段**不报错也不改默认值**（因为 `copy-from` 已经拷贝了基类值）。`mandatory` 还会对 `extend/delete/relative/proportional` 报“disabled for mandatory”警告（`:668-671`）。
+  - `optional(jo, was_loaded, name, member[, default])`：先 `jo.read`；失败再试 `handle_proportional`（乘标量，要求 `0<scalar≠1`，适用于支持 `*=` 或定义了 `handle_proportional` 的类型，`:796-861`）→ `handle_relative`（同类型相加，`+=`，对 bool/string/string_id 显式禁用，`:866-906`）；都没命中且 `!was_loaded` 才赋默认值；无论是否命中都再调 `handle_extend`/`handle_delete`（对读进容器的元素做增删；若类型没有 `handle_extend` 就提示“does not use reader”，`:908-944`）。无 `copy-from`（`was_loaded==false`）时用了 relative/proportional/extend/delete 会报“no copy-from”警告（`:951-956`）。
+  - 这套设计使**模组覆盖**只需写差异字段：`{"id":"x","copy-from":"base","relative":{"weight":"+100 g"},"extend":{"flags":["MYFLAG"]},"delete":{"flags":["OLD"]}}`。文档 `doc/JSON/JSON_INHERITANCE.md:15, 21, 54, 81, 155, 185` 明确：“继承并非对所有 type 完全一致；是否支持 `copy-from` 取决于该类型是否用 `generic_factory`”；`abstract` 缺必填字段不报错是因为“abstract 在加载完成后被丢弃”（`:155`）。
+
+### 6.3 模组系统：加载顺序、依赖、冲突、迁移、交互文件
+
+- **发现模组**：`mod_manager` 在 `mods/` 下搜 `modinfo.json`（`MOD_SEARCH_FILE`，`src/mod_manager.cpp:31`），`refresh_mod_list()` 解析每个 mod 的 `MOD_INFORMATION`（`ident` 即 `id`、`path`、`dependencies`、`conflicts`、`core`、`obsolete`、`category`，`src/mod_manager.h:36-84`），并用 `dependencies` 构建 `dependency_tree`（`mod_dependency_map`，`mod_manager.cpp:191-207`）；`load_modfile` 拒绝含 `#` 的 id（`#` 用于 `mod_interactions` 的 `src` 合成名，`:269`）。
+- **mod 迁移**：`mod_migrations::load` 把旧 id 映射到新 id 或记录移除原因（`mod_manager.cpp:119-133`），`mod_manager::check_mods_list(world)` 在存档/读档时替换旧模组 id（`:477+`）；`data/core/mod_migrations.json` 提供数据。
+- **世界启动加载链**（`src/game_io.cpp:507-568`）：
+  1. `load_world_modfiles()`：取 `active_world->active_mod_order`，用 `std::set` 去重并保序（`:511-520`）；若没有任何 `core` 模组则把 `dda` 插到最前（`:522-527`）——`data/mods/dda/modinfo.json` 的 `"core": true, "path": "../../json"` 表明“核心内容 = 直接加载 `data/json`”；
+  2. `load_packs("Loading files", mods)`：先对每个模组 `load_mod_data_from_dir(mod->path, mod.str())`（**顺序即 `active_mod_order`**，后加载者可覆盖前者、可用 `extend/delete` 修改前者，`mac` 重复定义抛错），全部主数据加载完，再第二轮对每个模组加载 `mod->path / "mod_interactions"` 下的 JSON（用 `load_mod_interaction_files_from_path`，`src/init.cpp:586-623`，只加载 `mod_interactions/<已激活 mod id>/` 子目录，`src` 写成 `"<src>#<mod>"`）（`game_io.cpp:544-568`）；
+  3. 再加载存档目录内的 `mods/` 与 `mods/mod_interactions/` 下的世界自定义数据（`src="custom"`，`game_io.cpp:537-539`）；
+  4. 最后 `finalize_loaded_data()`（`game_io.cpp:541`）。
+- `load_core_data()`（`game_io.cpp:218-225`）先 `unload_data()` 再 `load_data_from_path(PATH_INFO::jsondir(), "core")`。`check_mod_data`（`:127-211`）为每个 mod 建临时世界，先加载 core 再加载其依赖（`tree.get_dependencies_of_X_as_strings` 去重）再加载自身，`finalize` 检查数据错误，然后删世界清 MAPBUFFER——这是开发期“模组数据校验”的入口。
+- 模组冲突与实际数据规模：`data/mods/` 48 个目录，如 `No_Hope/modinfo.json` 声明 `dependencies:["dda"]` 与一串 `conflicts`；`Magiclysm` 依赖 `dda` 与 `no_npc_food`。`data/json/` 有 3,380 个 `.json`、`data/mods/` 3,355 个 `.json`；`data/json` 里 `"type":"ITEM"` 出现 10,476 次、`MONSTER` 1,250 次、`MIGRATION` 884 次。
+- **加载顺序由世界创建设定的 `active_mod_order` 决定**，源码注释明说：“this code does not care about mod dependencies, it assumes that those dependencies are static and are resolved during the creation of the world. That means world->active_mod_order contains a list of mods in the correct order.”（`game_io.cpp:529-534`）。`overmap_special`、`city_building` 只部分支持 `copy-from`（`doc/JSON/JSON_INHERITANCE.md:182`）。
+
+### 6.4 JSON 后端：flexbuffer 缓存、错误定位、未读字段审计
+
+- **解析后端**：`json_loader.cpp` 通过 `flexbuffer_cache`（`src/flexbuffer_cache.h/.cpp`）把 JSON 一次性解析成 FlatBuffers 风格的 FlexBuffer 二进制并**可 mmap**；文件按来源根（base/config/data/memorial/user/save）各自一个缓存目录（`json_loader.cpp:14-43, 70-92`；存档数据用“每个世界一个内存缓存，不落盘”，`:46-68`）。磁盘缓存文件名格式 `<输入文件名>.<mtime>.fb`（`flexbuffer_cache.cpp:260`），启动时扫描 `.fb` 清理损坏/过期项（`:246-300`），加载时比较源文件 mtime 与缓存 mtime（`:324-360`），“命中则 mmap 直接读，未命中解析并写 `.fb`”。这把数千 JSON 的二次启动降到接近 mmap 开销；注释提醒“there's no measurable need to persist flatbuffers for save data”（`json_loader.cpp:46-47`）。
+- **`from_path_at_offset` 支持“跳过 `# version` 文本头”**：`savegame.cpp:199-214` 的 `chkversion` 读第一行 `# version N` 并设 `savegame_loading_version`，返回偏移量；`json_loader::from_path_at_offset(path, offset)` 从该字节偏移解析剩余 JSON（`json_loader.cpp:117-150`）。这是“人类可读版本头 + 二进制 JSON 体”的兼容手法。
+- **错误定位**：`JsonError` 由 `throw_error_at(member, msg)` 抛出，带 `src` 行与成员名（`src/json.h:108-171`、`flexbuffer_json.h:97-99`）；`load_data_from_path` 捕获 `JsonError` 转 `std::runtime_error`（`init.cpp:547-549`）。
+- **未读字段审计**：`JsonObject` 维护 `visited_fields_bitset_`，析构时若 `report_unvisited_members` 为真、没有异常在栈、且仍有未访问字段，就 `report_unvisited()` 报错（`flexbuffer_json.cpp:249-285`；文本版 `json.cpp:143-189`）。`allow_omitted_members()` 把该对象的审计关掉（`flexbuffer_json.cpp:678`）。`//`、`//~` 字段豁免（`json.cpp:157-167`）。这条机制迫使每个新字段要么被读取、要么显式放行，是数据模式演进时的第一道防线；也带来“旧字段/动态字段必须记得放行”的成本。
+
+---
+
+## 7. 存档与版本迁移
+
+### 7.1 版本模型
+
+- `const int savegame_version = 40;`（`src/savegame.cpp:84`），注释“Changes that break backwards compatibility should bump this number, so the game can load a legacy format loader”。`int savegame_loading_version = savegame_version;` 全局，被“从 .sav / maps.txt / overmap 的版本头检测到”的版本覆盖（`:86-91`）。全仓 `savegame_loading_version` 出现 16 次（`savegame.cpp` 9 处、`savegame_json.cpp` 5 处、`game.cpp`、`worldfactory.cpp` 各 1 处），可见版本分支是**稀疏的定点补丁**而不是每版一个 loader。
+- **版本头**：`.sav` / 主文件 / 视图文件第一行写 `# version 40`（`savegame.cpp:1147, 1273, 1843, 1872, 2158`）；`game::serialize_json` 同时把 `savegame_loading_version` 作为 JSON 成员写入（`:107`）。压缩存档转换时 `worldfactory.cpp:2261-2282` 会把旧文本头手术式改成 JSON 成员。
+- **读取检测**：`chkversion` 读 `# version`（`savegame.cpp:199-214`）；`game::unserialize` 先 `chkversion` 再读 JSON，若 JSON 内有 `savegame_loading_version` 则以它为准（`:220-233`）。
+
+### 7.2 四条迁移手法（源码实例）
+
+1. **数据驱动 `MIGRATION` JSON**：`data/json` 中 `"type":"MIGRATION"` 884 条；`doc/JSON/OBSOLETION_AND_MIGRATION.md:41-43, 397` 规定移除物品用 `{type:"MIGRATION", id:旧, replace:新, variant, flags, charges, contents, sealed}`，放在 `data/json/obsoletion_and_migration_<当前稳定版>/`。读档时 `item_controller->migrate_id(old)`（`savegame_json.cpp:326-331`、`:3248-3255`）与 `item_factory.cpp:4630-4835` 的 `MIGRATION` 处理。地形/家具/陷阱/字段/怪物/配方/技能/专长/车辆部件/法术都有各自的 migration 表（`doc/JSON/OBSOLETION_AND_MIGRATION.md` 目录 24 节）。
+2. **版本号分支**：例如 `if( savegame_loading_version <= 31 ) stored_calories *= 1000;`（`savegame_json.cpp:721-723`，卡路里单位从 kcal 改为 cal）；`if( savegame_loading_version <= 28 )`（`:947`）；`if( savegame_loading_version < 36 )`（`:3296`，旧物品字段）；`if( savegame_loading_version < 40 )`（`:2180` NPC 字段）；`if( savegame_loading_version <= 38 )`（`:2218-2228` NPC 任务/阵营迁移）；`overmap::unserialize_view` 里 `if( savegame_loading_version < 34 )` 把旧的 bool `visible` 位图转成 `om_vision_level`（`savegame.cpp:1011-1020`）；`game::legacy_migrate_npctalk_var_prefix` 对 `<36` 去掉 `npctalk_var_` 前缀（`game.cpp:766-786`）。每个分支都有“remove after 0.J / remove in 0.K”之类的待删注释，显示这是被接受为**技术债**的过渡代码。
+3. **遗留格式/旧类型的专用加载器**：`savegame_legacy.cpp`（245 行）只有两个函数：`convert_talk_topic(talk_topic_enum)` 把旧枚举映射成字符串话题（大表，`:36-185`）与 `player_activity::deserialize_legacy_type(int legacy_type, activity_id&)` 把旧的整型活动类型映射到 `activity_id` 或 `NULL_ID`（`:188-245`，表里标注哪些已变成 actor、哪些已废弃）。`mongroup::deserialize_legacy` 手写解析旧字段名（`savegame.cpp:1572-1609`）。`player_activity::deserialize` 先判断 `type` 是字符串还是整型（旧存档），并对已废弃的 8 个活动名置 `is_obsolete`；若该活动需要 actor 但存档没有 actor，就用 `migration_cancel_activity_actor` 兜底并改成 `ACT_MIGRATION_CANCEL`（`savegame_json.cpp:412-477`）。
+4. **按 id 查找的迁移/兜底**：车辆部件 `vehicle_part::deserialize` 查 `vpart_migration::find_migration(pid)`，命中就换成新部件 id/variant、把 base item 重建为 `part_id_new->base_item`、并追加 `add_veh_tools`（`savegame_json.cpp:3650-3676`）；字段强度级、陷阱、家具在 `submap::load` 里查 `field_migrations`/`trap_migrations`/`furn_migrations`（`savegame_json.cpp:5380-5480`）；专长迁移 `mutation_branch::trait_migration`（`savegame_json.cpp:800-825`）；无效地形 id 回退 `t_dirt` 并 `debugmsg`（`:5390-5395`）。
+   - `item::deserialize`（`savegame_json.cpp:3552-3629`）除 `io()` 外还要做：旧 `contents` 迁移（`SOFTWARE` 口袋 → `E_FILE_STORAGE`；相机/手机类把配方/照片搬进新 e-file 物品，`:3563-3620`）；`itype_variant` 缺失时补齐（`:3621-3627`）；`update_inherited_flags()`。
+
+### 7.3 序列化布局：紧凑编码 + 流式读取
+
+- **`submap::store` / `load`**（`savegame_json.cpp:5106-5336` / `:5338-5600+`）：
+  - `turn_last_touched`、`temperature`；`terrain` 用 RLE：`"id"` 或 `["id", count]`（uniform 直接 `[uniform_ter, 144]` 后 `return`，`:5112-5143`）；`radiation` 用 `[count, val]` 交替对；`furniture` 稀疏三元组 `[i, j, "id"]`；`items` 流式 `[i, j, itemJSON...]`；`traps` `[i, j, "trap", optional item_type]`；`fields` `[i, j, [type, intensity, age, (version>=39 时 source)]...]`；`graffiti`/`cosmetics`（兼容旧 map 形式）；`phase_reverts`、`spawns`。加载时先 `ensure_nonuniform()`（所以哪怕全同质写回也会变成非 uniform 的普通子图，`:5340`）；`version < 22` 的 `rubble/wreckage/ash` 等旧地形做逐格替换并直接生成掉落物（`:5342-5385`）。注释“TODO: try block around this to error out if we come up short?”承认 RLE 解析对损坏数据不设防（`:5361`）。
+  - `mapbuffer::deserialize` 先读 `version` 再循环成员（注释：JSON 成员迭代顺序未定义，必须先取 version，`mapbuffer.cpp:433-436`），逐成员调 `submap::load(jv, member_name, version)`——**流式按成员分派**而不是把整个 submap 读成对象再逐个 get，减少临时对象。
+- **overmap 的紧凑编码**（`savegame.cpp:1271-...`）：`layers` 每层是 RLE 行程序列 `[ [ter_id, count], ... ]`（`:1279-1309`）；`map_data` 只写非 placeholder 的 `map_data_summary` 的 24×24 `passable` 位图（base64，`base64_encode_bitset`，`:1315-1331`）；视图文件 `visible`/`explored` 用 `serialize_enum_array_to_compacted_sequence`/`serialize_array_to_compacted_sequence` 做“值+连续计数”压缩（`:1090-1145`），读取端对应 `unserialize_array_from_compacted_sequence`（`:974-993`）。`horde_map` 每个条目写位置、类型或完整 `monster_data`、`destination`、`tracking_intensity`、`last_processed`、`moves`（`:1361-1376`）。
+- **RLE 的气味场**（`savegame.cpp:170-197`）：`grscent` 与 `typescent` 两个字符串成员。
+- **单文件/压缩**：非压缩为明文 JSON（`o.x.y`、`<omt_x.omt_y.omt_z>.map`、`.mm1/<mmr>.mmr`）；压缩存档用 `zzip`/`zzip_stack` 把多个文件塞进一个归档并用词典压缩（`maps.dict`、`overmaps.dict`、`mmr.dict`，`map_memory.cpp:383-401, 497-521`，`savegame.cpp:3747-3790`）。
+- **`weather_manager` 存档**（`savegame.cpp:1705-1772`）：`lightning`、`weather_id`、`next_weather`、`temperature`（华氏）、`winddirection`、`windspeed`、可选 `forced_temperature`、`snow_depth` 稀疏数组（`x,y,depth_mm,last_update`，旧格式的 `z` 被读出并忽略、同 xy 取更深的条目，`:1751-1770`）。
+- **`item_location` 的序列化演进**（`src/item_location.cpp:1064-1150`）：5 种 `type` 字符串（`"map"`, `"character"`, `"vehicle"`, `"in_container"`, `"null"`，注意容器类型名是 `"in_container"` 而非枚举的 `container`）。`item_on_map::serialize` 写 `position`（绝对坐标）+ `idx`（`find_index` 遍历该点所有物品计数）+ 可选 `uid`（`target()->uid()`，新机制）；`deserialize` 时若 `position` 缺失则回退读旧字段 `pos`（相对气泡坐标）再用 `here.get_abs(pos_)` 转换（“Save compatibility for change made 2025-02-19”，`:1082-1086`）；`"character"` 缺 `character` 字段时默认玩家（`:1090-1096`）；`"in_container"` 优先按 `uid` 在父容器顶层物品中查找，`uid==0` 时回退 `idx`（`:1124-1141`）；`impl` 的延迟解包 `ensure_unpacked()` 先按 `uid_hint` 查 `unpack_by_uid`，失败且 `uid_hint==0` 才用旧 `idx` `unpack`，都失败 `debugmsg("item_location lost its target item during a save/load cycle")`（`:164-181`）。`item_on_vehicle::serialize` 里载具 base item 用 `idx=-1` 哨兵表示（注释：`#85905` 之后仅保留给旧存档与 base item，`:52-58, 594-618`）。
+
+### 7.4 存档写读入口链
+
+```
+game::save()  src/game_io.cpp:734
+ ├─ save_player_data() → serialize_json(fout) → # version 头 + JSON       src/savegame.cpp:96-168
+ ├─ save_factions_missions_npcs() → master.gsav                           src/savegame.cpp:1841-1868
+ ├─ save_dimension_data() → 维度数据（天气、overmapbuffer 全局状态）        src/savegame.cpp:1870-1889
+ ├─ save_maps() → map::save() → saven(11×11×21) → MAPBUFFER.add_submap     src/game_io.cpp:586-599
+ │               → overmap_buffer.save() → 每 overmap: 视图 + 地形(zzip)   src/overmapbuffer.cpp:247-253
+ │               → MAPBUFFER.save() → save_quad → zzip.add_file + compact  src/mapbuffer.cpp:178-361
+ └─ save_map_memory() → map_memory::save(pos) → 按 mm_region(8×8) 写 .mmr   src/map_memory.cpp:470-559
+```
+
+`map_memory::save` 先把所有已加载的 `mm_submap` 按 `mm_region` 归组、清空 `submaps`，只把距离玩家 `MM_SIZE/2 = 11` 个 submap 内的 `mm_region` 重新装回内存（`rect_keep`，`map_memory.cpp:489-550`）；`load` 时环绕玩家抓取 `MM_SIZE×MM_SIZE = 22×22` 个 submap（`:455-468`），`fetch_submap` 先查缓存、再读盘、否则 `allocate_submap` **整区 8×8 一次分配**（注释“all save/load operations are done on regions of submaps, we need to allocate the whole region at once”，`:333-354`）。`mm_submap::tiles` 懒分配：只有被写过才 `reserve(144)` 并 resize（`:88-96`），读空返回 `default_tile`（`:80-86`）。

@@ -99,3 +99,11 @@ caveats: <未读到的部分/异常，或 none>
 4. 每份额外文档都必须在 `reports/<id>/EXTRA_INDEX.md`（专题为 `synthesis/themes/EXTRA_INDEX.md`，分册为 `synthesis/volumes/EXTRA_INDEX.md` 对应条目）登记：`相对路径 — 一句话内容 — 字数`，保证下游主进程/专题/分册能发现并复用全部材料。
 5. 唯一保持简短的是 `SUMMARY.md`（供主进程快速扫描的导航摘要，1200–3000 字）与最终回执（≤400 字）。其余内容多多益善，宁详勿略，但必须真实、有锚点、不重复灌水。
 6. 材料越多越好时，优先补充：源码精读细节、真实代码片段、参数/公式、反例与失败教训、跨项目可迁移模式、外部资料摘录；不要用空话凑数。
+
+---
+
+## 信息同步与统筹纪律（2026-12-17 追加，必读）
+
+1. 开工先读 `synthesis\blueprint\SHARED_CONTEXT.md`；涉及蓝图研究的任务还要读 `synthesis\blueprint\INBOX.md` 末尾 50 行（最新同步信息）。
+2. 跨领域/影响方向的信息、纠错、裁决请求：**追加**写入 `synthesis\blueprint\INBOX.md`（格式见文件头），不要直接改共享上下文或他人文件。
+3. 环境：Rust 在 `E:\rust\cargo\bin`（`export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup'`）；代理 `http://127.0.0.1:7892`。

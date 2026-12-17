@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-逐鹿以 Harmony 寄生在 WorldBox v0.51.2（build 549）+ NeoModLoader 上，全工程有三十余个属性式补丁类加 5 个手工 `Mount` 项。旧实现是「反射扫描 + 5 处散落的手工 `Mount`」，能装上，但回答不了三个运维问题：一共装了多少补丁、哪个失败了、线上某功能失效时能不能只关它来定位。
+逐鹿以 Harmony 寄生在 WorldBox v0.51.2（build 549）+ NeoModLoader 上，全工程有 31 个属性式补丁项（嵌套类按「外层+内层」计）加 5 个手工 `Mount` 项，`Purposes` 共 36 条登记（`Scripts/Core/ZhuluPatchRegistry.cs:56-109`）。旧实现是「反射扫描 + 5 处散落的手工 `Mount`」，能装上，但回答不了三个运维问题：一共装了多少补丁、哪个失败了、线上某功能失效时能不能只关它来定位。
 
 代价已经真实发生：F1（玩家改名捕获补丁）因 `AccessTools.Method(typeof(Actor), "setName", new[] { typeof(string) })` 参数个数写错（实际是 `setName(string, bool)` 两参）恒返回 null，补丁从未挂载却无任何告警，潜伏整整一年，表现为「改名后立刻被覆盖回权威名」（`Scripts/Naming/ZhuluChineseNamePatches.cs:22-32`）。另一条教训是 v3 用字符串类型名 `[HarmonyPatch("Docks", ...)]`，在 NML 动态程序集环境下被 Harmony 解析到 0Harmony 程序集触发 `TypeLoadException`，五个守卫全部挂载失败，船坞 NRE 每帧炸断 `CityManager.update` 城市队列，人口从 3000 跌到 300（`Scripts/Adapters/DegenerateCityGuardPatch.cs:9-17`）。
 

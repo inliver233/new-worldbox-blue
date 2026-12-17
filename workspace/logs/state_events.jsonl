@@ -58,3 +58,4 @@
 {"ts":"2026-12-17T09:42:21.755Z","id":"11-porcupine-fork","status":"researched","agent":"a55e3a73b9b9855a8","note":null}
 {"ts":"2026-12-17T10:05:00Z","event":"ext_dispatch","items":[{"probe":"ext_rendering_animation","agent":"a60aa1d9851724b87"},{"probe":"ext_sim_foundations","agent":"a424c6357de50d2ae"}]}
 {"ts":"2026-12-17T10:10:00Z","event":"user_directive","note":"Many tests/experiments/review subagents, multi-round iterations; not everything must be optimal — choose reasonable best direction, don't sacrifice overall for a small part; install needed environments (Rust etc.), space not a concern."}
+{"ts":"2026-12-17T10:14:00Z","event":"user_directive","note":"All work is dispatched to subagents; master process only orchestrates/plans to avoid wrong directions; syncing information between subagents is essential -> SHARED_CONTEXT.md + INBOX.md established."}

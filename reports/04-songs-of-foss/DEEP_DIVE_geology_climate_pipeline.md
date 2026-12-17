@@ -129,3 +129,202 @@ B 线世界生成在“二十面体 20 面 × 每面六边形网格”拼成的�
 
 **迁移价值**：这套“Perlin 初始高程 + 势能扩散归属 + 包围吞并”的板块划分算法复杂度仅 O(N × 邻居)，没有物理模拟，适合作为 WorldBox-like 的“板块归属/造山带骨架”廉价替代；但要补上真正的聚合/张裂边界高程增量（本文件没有），否则只得到 Voronoi 式板块分区。
 
+---
+
+## 3. 气候模拟：256×256 标量场规则模型（`sote/game/climate/`）
+
+### 3.1 设计总览
+
+气候不是逐 tile 解方程，而是在**独立的 256×256 等距圆柱格网**（65,536 个 `ClimateCell` Lua 表）上做一套“解析规则 + 若干次邻域平滑”的标量场推导，再把结果双线性插值 + 高程递减写回 1,004,672 个 tile。它没有任何迭代求解器（不是能量平衡/浅水方程），也没有水汽输运；风的“盛行方向”用两次反向一维扫描 + 纬度权重融合来廉价近似。
+
+`ClimateCell` 字段（`sote/game/entities/climate-cell.lua:1-29, 39-78`）：`cell_id, elevation, water_fraction, january/july_temperature/rainfall/humidity/wind_speed, hadley_influence, med_influence, itcz_january, itcz_july, left_to_right_continentality, right_to_left_continentality, true_continentality, distance_to_sea, left_to_right_rain_shadow, right_to_left_rain_shadow, true_rain_shadow, saldo_north, saldo_south, water_tiles, land_tiles, cache[10]`。其中 `cache` 是 10 个槽位的复用数组（平滑时用 `cell.cache[1]` 暂存，`:13-19`），避免每次分配表。
+
+坐标约定（`sote/game/climate/utils.lua`）：索引 1 基，`get_x_y(i)` 先减 1 再取 `x = i % 256, y = floor(i/256)`（`:39-44`）；`get_id(x,y) = x + y*256 + 1`（`:50-53`）；x 环绕 `get_x`（`:13-22`），y 截断 `get_y`（`:27-33`）；`longitude(x) = ((x+0.5)/N*2-1)*π`（`:58-64`）；`latitude(y) = -((y+0.5)/N - 0.5)*π`（`:69-74`，北纬为正）；`latitude_degrees` 同理 ×180（`:79-84`）。
+
+### 3.2 预处理管线（`buffer-tile-data.lua:17-21` 的 `run_hex(world)`）
+
+顺序固定：`reset-cell-data` → `calculate-grid-elevation` → `run_common`（`calculate-distance-to-sea` → `calculate-saldo` → `calculate-saldo-based-zones` → `calculate-continentality` → `post-process-tile-data`）→ `simulate_climate()`。逐步：
+
+**(1) `reset-cell-data.run_hex(world)`**（`reset-cell-data.lua:3-27`）：`reset_climate_cells()` 重建 65,536 个 `ClimateCell`（注意它操作的是全局 `WORLD.climate_cells`，而非参数 `world` 的——生成期靠 `world.empty()` 已把 `WORLD` 换成同一个世界对象来“碰巧”成立，`:5-7`）；随后 `world.climate_cells[i+1] = ut.get_climate_cell(lat, lon)`（`:23-26`），即每个 hex tile 指向其所属气候格的引用。`ut.get_climate_cell`（`utils.lua:97-111`）按 `floor((0.5 + 0.5*lon/π)*N)`、`floor((0.5 + lat/π)*N)` 定位，双向 clamp 到 `[0,255]`。
+
+**(2) `calculate-grid-elevation.run_hex(world)`**（`calculate-grid-elevation.lua:3-46`）：对每个 tile，`cell.elevation = world.elevation[i]`（`:35`，**覆盖**而非累加），统计 `land_tiles/water_tiles`；随后 `update_climate_cells()` 对所有格 `cell.elevation = cell.elevation / tt`（`:7`，`tt = land_tiles + water_tiles`），`water_fraction = water_tiles / tt`（`:8`）；空格按 `water_tiles=1, water_fraction=1`。**缺陷**：`elevation` 被“最后一个写入的 tile 高程 ÷ 格内 tile 总数”，不是格平均，普遍偏小（`size=183` 时每格约 15 个 tile，高程缩 15 倍）`[验证，代码事实]`。后果：`climate-simulation.lua:254-255` 的风速项 `(clamp(elevation,0,4500)/4500)^2` 几乎为 0；`calculate-continentality.lua:32,39` 的雨影高差 `delta_ele` 也偏小约 15 倍——这会使雨影效应整体偏弱。迁移时必须改为累加再除（`cell.elevation = cell.elevation + world.elevation[i]`），并考虑仅对陆地 tile 求平均。
+
+**(3) `calculate-distance-to-sea.run()`**（`calculate-distance-to-sea.lua:3-100`）：多源 BFS。先把所有 `water_fraction > 0` 的格标记并入队（`:9-46`），随后出队直到队空：未标记的格出队后置 `marked`，检查已标记邻居取 `distance_to_sea + 1` 的最小值（`:58-97`），未标记邻居重新入队。复杂度 O(65536×8)。**缺陷**：`top_cell` 写成 `ut.get_id(right, up)`、`bottom_cell` 写成 `ut.get_id(right, down)`（`:84, 92`），与 `top_right_cell/bottom_right_cell` 重复，漏了正上/正下两个方向；结果是南北向距离被低估/偏斜 `[验证，代码事实]`。另注意队列是 `engine.queue`，同一格可能被多次入队，但 `marked` 保证只处理一次。
+
+**(4) `calculate-saldo.run()`**（`calculate-saldo.lua:8-33`）：对每一列 `x`，累加 `val = (1 - water_fraction) * |sin(lat)| / N` 到 `saldo_north`（`l>0`）或 `saldo_south`，写回该列所有格。语义：每列陆地的“半球加权盈余”，用于把 ITCZ/Hadley/地中海带向陆地更多的一侧整体偏移。
+
+**(5) `calculate-saldo-based-zones.run()`**（`calculate-saldo-based-zones.lua:9-66`）：`apply_saldo_based_variable(center, thickness, saldo_influence, mirror, apply)`：
+```
+cont = clamp(saldo_north - saldo_south, -0.22, 0.22) / 0.22   -- -1..1
+dist = cont * cells_per_degree * saldo_influence              -- cells_per_degree = N/180
+new_center  = N/2 + center*cells_per_degree + dist
+mirr_center = N/2 - center*cells_per_degree + dist            -- mirror=true 时再用
+y 在带内: influence = 1 - |center - y| / thickness
+```
+四条带：Hadley `center=24°, thickness=10, influence=6, mirror=true`（`:43-45`）；ITCZ 1 月 `center=-8°, thickness=15, influence=3, mirror=false`（`:47-49`）；ITCZ 7 月 `center=+8°, thickness=15, influence=-3`（`:50-52`）；地中海 `center=32°, thickness=8, influence=4, mirror=true`（`:59-61`）。之后 ITCZ 按 `dist_factor = min(N, distance_to_sea/0.1)/N` 衰减（`:53-57`，越靠海 `dist_factor` 越大→衰减越多→ITCZ 越弱），地中海按 `distance_to_sea/0.05`（`:62-65`）。注意 `influence` 在 `[0,1]`（带内线性），负的 `saldo_influence=-3` 只是把带中心往反方向移。
+
+**(6) `calculate-continentality.run()`**（`calculate-continentality.lua:4-116`）：常量 `CONTINENTALITY_INCREASE=0.5, MAX_INC_ELE=10000, RAIN_SHADOW_DECREASE_RATE=30, RAIN_SHADOW_BASE_DECAY=6`（`:7-10`）。每行 `y` 做两遍扫描（`do_one`，`:16-80`）：先找行内第一个 `water_fraction>0` 的格作起点（`:19-26`；整行无水则陆地全 `cont=1, rs=0`，`:65-79`）；沿方向逐格：
+- 水格：`cont = max(0, cont - (1/N)*0.5*4)`，`rs = max(0, rs - water_fraction*(1/N)*30)`，输出 `cont=0, rs=0`（`:41-52`；`:46` 的 `if cell.water_fraction == 0` 在 `water_fraction>0` 分支内恒假，是死分支）；
+- 陆格：先输出当前 `cont/rs`，再 `cont = min(1, cont + (1/N)*0.5)`（`:53-57`）；
+- 每步雨影：`delta = max(0, ele - prev_ele)`，`rs = clamp(rs + delta/10000, 0, 1)`，再 `rs = max(0, rs - (1/N)*6)`（`:59-63`）。
+
+即“每经过 1 格陆地大陆度 +0.5/N，跨 1 格水 -2/N；每升高 1 单位雨影 +1/10000，每格基础衰减 6/N”。左→右写 `left_to_right_*`（`:83-89`），右→左写 `right_to_left_*`（`:91-97`）。最后按纬度融合（`:100-114`）：
+```
+scaled_lat = 6 * lat_deg / 90
+w_LR = sigmoid(scaled_lat)^6 + sigmoid(-scaled_lat)^6
+true_rain_shadow   = LR_rs*w_LR + RL_rs*(1 - w_LR)
+true_continentality= (LR_cont*w_LR + RL_cont*(1 - w_LR)) * 2/3   -- 源码注释 "don't ask me why" (:113)
+```
+`w_LR` 在赤道附近≈1（信风自东向西→取左→右扫描结果，即从西岸向内陆推进）、中纬度≈0（西风自西向东→取右→左扫描结果，即从东岸向内陆推进），极地又≈1 `[推断，基于 sigmoid 形状]`。乘 2/3 是无解释的经验缩放。
+
+**(7) `post-process-tile-data.run()`**（`post-process-tile-data.lua:4-63`）：`apply_from_closure` 对全格做 5 点均值（左/右/上/下/自身，x 环绕、y 截断）先写入 `cell.cache[1]` 再统一回写（Jacobi 式双缓冲）；对 `true_continentality`、`true_rain_shadow`、`med_influence` 各 **6 次**（`:27-43`）；然后 Hadley 先 `had *= (1 - clamp(left_to_right_continentality/0.025, 0, 1))` 再 `sqrt`（`:47-55`），再 6 次 5 点平滑（`:56-62`）。6 次 5 点平滑近似高斯模糊，扩散半径约 √6 ≈ 2.4 格（约 2.4×0.7° ≈ 1.7° 纬度 ≈ 190 km）`[推断]`。
+
+### 3.3 气候合成公式（`sote/game/climate/climate-simulation.lua:35-274`）
+
+常量（`:4-33`）：`BASE_TEMPERATURE_DEVIATION=0, BASE_RAINFALL_DEVIATION=0, AXIAL_TILT_TEMPERATURE_DEVIATION=0`（轴向倾角项被置 0 失效）；`HADLEY_CONTINENTALITY_DIVISOR=0.05, HADLEY_TEMPERATURE_IMPACT=6.0, OROGRAPHIC_LIFT_MULTIPLIER=1.0, ITCZ_RAINFALL_IMPACT=200.0`；`SEASONALITY_TEMPERATURE_BASE=400.0, SEASONALITY_RAINFALL_BASE=200.0`；`AXIAL_TILT_WINTER_TEMPERATURE_DIVISOR=1.0, SUMMER=30.0, WINTER_RAINFALL_DIVISOR=40.0, SUMMER=10.0`；`MEDITERRANEAN_SUBTRACTION_CONSTANT=0.05, MEDITERRANEAN_COAST_IMPACT_MULTIPLIER=1.0`；湿度 4 个（`HUMIDITY_DISTANCE_TO_SEA_DIVISOR=25, FACTOR=0.25, RAINFALL_DIVISOR=350, TEMPERATURE_DIVISOR=50`）；风速 9 个（`ELEVATION_CAP=4500, LATITUDE_DIVISOR=40, DISTANCE_TO_SEA_FACTOR=1, RAIN_SHADOW_FACTOR=3, ELEVATION_FACTOR=8, LATITUDE_FACTOR=1, CONTINENTALITY_FACTOR=1, HADLEY_FACTOR=5, MULTIPLIED_DISTANCE_AND_LATITUDE_FACTOR=2`）。
+
+对每个格（`for i, cell in pairs(WORLD.climate_cells)`，`:39`）：
+
+**预处理**（`:69-76`）：`hadley = (cell.hadley_influence)^0.25`（两次 `sqrt`）；`land_in_cell = 1 - water_fraction`；`rs_mult = max(0, 1 - true_rain_shadow)`；`itcz_jan = itcz_january * rs_mult`，`itcz_jul = itcz_july * rs_mult`。
+
+**① 纬向基温（℃）**（`:79-114`）按 `|lat|` 分段线性，每段 `lower`（冬）/`higher`（夏）：
+
+| |lat| 区间 | lower（冬） | higher（夏） |
+|---|---|---|
+| >80° | `-20 - (lat-80)*10` | `0 - (lat-80)*10` |
+| 68.5–80° | `-10 → -20` | `10 → 0` |
+| 59.5–68.5° | `-3 → -10` | `18 → 10` |
+| 43.1–59.5° | `6 → -3` | `22 → 18` |
+| 21–43.1° | `30 → 6` | `32 → 22` |
+| 5–21° | `29 → 30` | `30 → 32` |
+| 0–5° | `28 → 29` | `28 → 30` |
+
+北半球 `jan_temp_base = lower`、`jul = higher`；南半球互换（`:104-114`）。轴向倾角偏差项恒为 0。
+
+**② 基础降水** = 70 mm/月（1、7 月同），叠加 ITCZ：`rain_base += itcz_influence * 200`（`:117-128`）。`extra_deposit`（地形抬升）当前恒 0（`:73`，`:227-228` 加了个 0）。
+
+**③ 大陆度季节性**（`:134-167`）：
+```
+f = true_continentality
+is_tropics  = 1 - (sigmoid(7*lat)^6 + sigmoid(-7*lat)^6)   -- 赤道≈0.97，中高纬≈0
+is_temperate= 1 - is_tropics
+f = 16*f*f
+if |lat| < 30: f *= |lat|/30
+if |lat| > 75: f *= ((90-|lat|)/15)^3                       -- 极地涡旋区衰减
+temp_diff = clamp(f * 400 * is_temperate, 0, 40) * (1 - hadley)
+rain_diff = f * 200 * is_temperate
+北半球: jan_temp -= temp_diff/1 ; jul_temp -= temp_diff/30 ; jan_rain -= rain_diff/40 ; jul_rain -= rain_diff/10
+南半球: 1 月与 7 月角色互换
+```
+即内陆冬季大幅降温（/1）、夏季小幅降温（/30）；降水冬季少减（/40）、夏季多减（/10）——即“内陆夏季更干” `[代码事实；与真实大陆性气候夏季多雨相反，属经验调参]`。
+
+**④ 内陆干燥**：`rain *= 1 - min(0.9, sqrt(true_continentality))`（`:175-178`）。
+**⑤ 距海干燥**：`rain *= 1 - min(0.9, max(0, (distance_to_sea - 10)/75))`（`:181-182`）——距海 10 格内不干，85 格后封顶 -90%。
+
+**⑥ 地中海气候**（`:189-206`）：`val = max(0, med_influence - 0.05)`；`q = left_to_right_continentality * 30`；`we_val = max(0, val*(1-q))`；若 `we_val < 0.1` 则 `ew_val = val^2 * min(1, val)`（即 val³ 量级）；北半球 1 月 `rain *= 1 + (we-ew)`、7 月 `*= 1 - (we-ew)`（南半球对调）。西岸（`q` 小）→ `we` 大 → 冬湿夏干；东岸 → `we` 小 → `ew` 主导 → 冬干夏湿。
+
+**⑦ Hadley 带**（`:211-217`）：`cont_hadley_factor = min(1, true_continentality/0.05)`；`hadley = hadley * land_in_cell * (1 - max(0, itcz_jan+itcz_jul)) * cont_hadley_factor`；`temp += hadley * 6.0`；`rain *= 1 - hadley^0.25`。
+
+**⑧ 雨影**：`rain *= rs_mult` **连续两次**（`:222-225`，等效平方；源码如此，疑似重复粘贴但形成非线性强化）。
+
+**⑨ 写回**（`:234-237`）：`january/july_rainfall = clamp(rain, 0, 350)`；温度不截断；`january/july_temperature` 写回。
+
+**⑩ 湿度**（`:244-248`）：`dist_factor = 1 - min(distance_to_sea/25, 1)`；`humidity = 0.25*dist_factor + 0.75*max(rain/350, min(1, 1 - temp/50))`。
+
+**⑪ 风速（标量）**（`:254-272`）：`elev_factor = (clamp(cell.elevation,0,4500)/4500)^2`；`lat_factor = min(1, |lat|/40)`；`base_wind = dist_factor*1 + (1-rs_mult)*3 + elev_factor*8 + lat_factor*1 + true_continentality*1 + hadley*5 + dist_factor*lat_factor*2`；`itcz_factor = (1 - 0.9*(itcz_jan+itcz_jul)/2)^2`；`wind = base_wind * itcz_factor`；1 月与 7 月相同（`:271-272`）。
+
+### 3.4 tile 采样与季节插值
+
+`ut.get_tile_lerp_factors(lat, lon)`（`utils.lua:124-144`）把经纬度映射到 4 个格与双线性权重；`ut.get_climate_data(lat, lon, elevation)`（`:154-172`）对 1/7 月降水与温度做四格双线性，再减 **`TEMP_DELTA_PER_KM = 4.3` × elevation/1000**（`:168-171`，高程 1000 m 降 4.3℃）；`get_humidity_and_wind_speed`（`:181-194`）同理。`world:cache_climate_data()`（`sote/libsote/world.lua:384-397`）对 1M tile 各做一次 4 格插值写入 8 个 float。
+
+季节插值：`world:get_temperature_for(ti, month) = lerp(jan, jul, 1 - |month-6|/6)`（`world.lua:408-410`），`get_rainfall_for`/`get_humidity_for` 同式并截断 ≥0（`:414-422`）。即 `month=0`（1 月）→因子 0→jan 值；`month=6`（7 月）→因子 1→jul 值。因此 12 个月温度/降水是**两段线性**（1→7 月升、7→1 月降），没有季风突变，也没有年际变化。
+
+### 3.5 柯本分类（`sote/game/climate/koppen.lua`）
+
+`KOPPEN` 列表 30 项含 `W`（水）与 `R`（错误占位，函数从不返回 `R`）（`:5-17`）；`KOPPEN_COLORS` 为 30 个 RGB 色表（`:19-49`）；`get_koppen(janT, julT, janR, julR, is_land)`（`:57-175`）：
+- 非陆地 → `'W'`；
+- `avgT = (janT+julT)/2`；`P_year = 12*(janR+julR)/2`（用两月均值×12 近似年降水）；
+- `minT/maxT`；`driest = min(janR, julR)`；`winter_precip/summer_precip` 按 `janT < julT` 判定；
+- 干燥线 `threshold_b = avgT*20`，`seasons_factor = summer/(summer+winter)`（`>=0.7` 加 280、`>=0.3` 加 140）——柯本干燥线两季变体；
+- `P_year < threshold_b` → B；`< 0.5*threshold_b` → BW（`avgT>18` 为 `BWh` 否则 `BWk`），否则 BS（`BSh/BSk`）；
+- `minT >= 18` → A：`driest>=60` → `Af`；`driest >= 100 - P_year/25` → `Am`；否则 `Aw`；
+- `maxT > 10` → C（`minT >= -3`）或 D：冬雨占比 >0.7 → s；夏雨占比 >0.7 → w；否则 f；再按 `maxT > 22` → a、`>18` → b、否则 c；
+- 否则 `maxT >= 0` → `ET`，`<0` → `EF`。
+
+柯本只用于地图模式（`sote/game/map-modes/climate.lua:16-27` 的 `kopp.get_koppen`）与地块检查器（`tile-inspector.lua:709`），不参与任何模拟。
+
+### 3.6 太阳辐照与“气候随时间变化”
+
+`sun.yearly_irradiance(lat_deg)`（`sote/game/climate/sun.lua:12-23`）：`colat = π/2*(90-lat)/90`，返回 `max(0, -colat*(colat-3.1415) + 1.7)`，注释称抄自旧 C# 的抛物线近似（`:3-11`，并留有 `TODO: vary it based on cloud cover`）。仅用于 `plant-simulation` 光照乘子与 `gen-sediment-load` 有机质。
+
+**随时间的气候变化：Lua 版没有。** 运行期 `WORLD:tick()` 的月度循环（`sote/game/entities/world.lua:368-689`）不含任何气候/水文/侵蚀重算；唯一的动态环境量是定居省份植被的线性弛豫（§8）。冰期信息只以 `ice_age_ice` 静态字段保留（来自世界生成时的 `process_age(AGE_TYPES.ice_age)`，§5）。DLL 参数里虽有 `iceAgeSeverity=1.0`，Lua 侧没有对应接口。若需要“气候漂移”，要么重跑 `climate-simulation.run_hex`，要么另写偏移层 `[推断]`。
+
+---
+
+## 4. 水文系统：按高程降序的多流向汇流 + 湖泊蓄水 + 河网拓扑（`sote/libsote/hydrology/`）
+
+### 4.1 数据结构与不变量
+
+`waterbody.lua:4-12` 的 `TYPES`：`ocean=0, sea=1, saltwater_lake=2, freshwater_lake=3, river=4, wetland=5, invalid=6`。水体对象字段（`:14-39`）：`id, tiles(Lua 数组), type, basin, water_level, river_slope, perimeter(Lua 哈希集合 ti→true), lowest_shore_tile, lake_open, source(数组), drain(水体引用), tmp_float_1, sand_load, silt_load, clay_load, mineral_load, organic_load`。`kill()` 清空但保留 `type/water_level/lowest_shore_tile/lake_open` 等字段（`:41-54`）供 id 回收复用；`world:create_waterbody` 优先从 `killed_waterbodies` 取 id（`sote/libsote/world.lua:500-514`），`kill_waterbody` 清 `waterbody_id_by_tile` 并排序回收表（`:526-534`），`merge_waterbodies(to, from)` 合并 tiles 与 perimeter 并 kill `from`（`:572-583`）。`build_perimeter` 收集所有邻接陆地格（`waterbody.lua:96-107`），`set_lowest_shore_tile` 取 perimeter 中 `true_elevation_for_waterflow` 最低者（`:110-122`）——这两个是湖泊“溢流口”的基础。
+
+**`true_elevation` 的三种定义**（`sote/libsote/world.lua:432-467`），不同阶段用不同版本，是最易踩坑处：
+- `update_true_elevation`（`:451-455`）：陆地 = `elevation + ice`；水面 = 水体 `water_level + ice + 0.0001`（`:442-449`）。用于水流汇流（`create_elevation_list`，`:469-472`）。
+- `update_true_elevation_for_waterflow`（`:457-461`）：陆地 = `elevation + ice`；水面 = `elevation*0.001 + ice`（把深海深度压缩到 0.1% 量级，仍可比较冰盖高低，`:432-438`）。用于动态湖泊与冰川。
+- `update_true_elevation_for_glaciation`（`:463-467`）：陆地 = `elevation`，水面 = 0。
+
+### 4.2 初始水体与分类
+
+- `gen-initial-waterbodies.run(world)`（`gen-initial-waterbodies.lua:8-37`）：对每个 `is_land == false` 且无有效水体的格，BFS 洪水填充整个连通水域，先全部建为 `ocean`（`:15`，注释“everything seems to start out as oceans?”），相邻判定只看 `is_land` 与是否已有有效水体。
+- `def-prelim-waterbodies.run(world)`（`def-prelim-waterbodies.lua:3-16`）：`#tiles > 5000` → `ocean`，否则 `saltwater_lake`；`build_perimeter`、`set_lowest_shore_tile`、`water_level = 0`。阈值 5000 格 ≈ 全球 0.5% 的格数。
+
+### 4.3 地表水量平衡（`calculate-waterflow.lua`，522 行）
+
+`cwf.TYPES = {january=1, july=2, current=3, world_gen=4}`（`:4-9`）；常量 `MONTH_OF_FIRST_MELT = 3`、`SOIL_MOISTURE_MULTIPLIER = 4`（`:31-32`）。入口 `cwf.run(world, flow_type, month, year)`（`:489-517`）：清空临时数组（`tmp_float_1..4=0, tmp_bool_1=true`，`:15-21`）→ 清湖泊 `wb.tmp_float_1 = 0`（`:23-29`）→ `process_waterflow` 按 `tiles_by_elevation` **从高到低**逐格调 `process_tile_waterflow`（`:370-374`）→ `apply_waterflow` 按 `flow_type` 写 `jan/jul/water_movement`（`:377-391`，`world_gen` 与 `current` 都写 `water_movement`）→ 仅 `current` 再跑 `initialize_soil_moisture` → `soil_waterflow` → `apply_soil_moisture`（`:512-516`）。
+
+`process_tile_waterflow`（`:51-365`）分支树（每格）：
+1. 读 `is_land, jan/jul_rainfall/temperature, seasonal_rainfall/temperature/humidity, sand/silt/clay, total_soil`（`:54-69`）。
+2. **降水→可动水 `tmp_float_2`**：
+   - 有冰（`ice > 0`，`:89-111`）：`january` 模式且 1 月更暖 → `janR+julR`；`july` 且 7 月更暖 → 同；`world_gen` → `(janR+julR)/2`；`current` → 仅北半球月份 `3..8`（南半球 `(month+5)%12`）释放 `(250 + x^3) * 6 * (janR+julR) * (sin(π*(x-3+1)/7) / 946)`（`:106-108`，经验“融冰释放曲线”）。
+   - 无冰且 `seasonal_temp <= 0`（`:113-132`）：陆地按 `temp_mult = min(1, temp/-10)` 把 `rain*temp_mult` 累进 `snow`，余下 `(1-temp_mult)` 进 `tmp_float_2`；水面调 `open_issues.add_sea_ice`（空实现，只置 `snow=0`，`:131`）。
+   - 温暖（`:134-164`）：`january` → `janR`；`july` → `julR`；`world_gen` → `(janR+julR)/2`；`current` → `seasonal_rainfall`，且若 `snow>0` 融雪：`soil_depth_factor = total_soil<1000 ? 0.75*(total_soil/1000)+0.25 : 1`；`melt_mult = (sand%*0.65 + silt%*0.85 + clay%*1)/3`；`melt_qty = min(snow, (T*15 + T*snow*melt_mult) * soil_depth_factor)`（`:149-162`）。
+3. **水面格**（`:182-206`）：`body.lake_open` 的湖 → 把 `tmp_float_1[ti] + tmp_float_2[ti]` 加到 `tmp_float_1[body.lowest_shore_tile]` 与 `body.tmp_float_1`；否则若为咸水/淡水湖 → 只累加 `body.tmp_float_1`；海洋不做任何事。**缺陷**：`:196` 的条件 `elseif body and body.type == wb_types.saltwater_lake or body.type == wb_types.freshwater_lake then` 因 `or` 优先级在 `body == nil` 时会访问 `body.type` 报错（Lua 的 `and` 优先于 `or`）——只有当无水体引用的水面格（如新淹没的湖格尚未登记）走到这里才会触发 `[推断，静态分析]`；应改为 `elseif body and (body.type == ... or body.type == ...)`。
+4. **陆地格**（`:208-326`）：
+   - 无冰时：`soil_depth_factor = min(total_soil, 1000)/1000`；`capacity = (sand%*0.25 + silt%*0.75 + clay%*1) * soil_depth_factor * 5000`（`:215-221`）存入 `tmp_float_3`；`organic_factor = open_issues.calc_organic_factor(soil_organics) = floor(organics/1000)^0.5 + 1`；多年冻土折减 `winter_depression_factor`（`wgu.winter_depression_factor(janT,julT)`：若 `winter<0` 且 `|winter|>|summer|` 返回 `(|winter|-|summer|)*2`，`world-gen-utils.lua:6-16`），若 `seasonal_temp - wdf < -10` 则 `permafrost_factor = 1 - clamp((T-wdf+10)/-10, ...)`（`:227-237`）；土壤水损失 `water_loss = soil_moisture * (1 - soil_depth_factor*(sand_factor+silt_factor+clay_factor)) * permafrost_factor`（`:239-251`，各质地系数 `sand%*(1-0.85/(org*12))`、`silt%*(1-0.25/(org*6))`、`clay%*(1-0.10/(org*6))`）；`current_saturation` 恒 0（`open-issues.lua:15-18`）；`infiltration = (sand%*0.9 + silt%*0.75 + clay%*0.1) * (1 - current_saturation)`（`:257`）；`rain_in = tmp_float_2 * infiltration * 4`；`moving_water_in = (tmp_float_1^0.6 / 4) * infiltration * 4`（`:258-262`）；若 `soil_moisture + total_water_added < capacity` 则全部入渗（`tmp_float_1 += tmp_float_2 - (rain_in+moving_water_in)/4`），否则填满容量、超出部分回到 `tmp_float_1`（`:268-274`）。
+   - 有冰时：`tmp_float_1 += tmp_float_2`（`:279-282`）。
+   - **蒸发**（`:289-302`）：仅 `tmp_float_1 < 6000` 且 `seasonal_temp > 0` 时 `evaporation_volume = sqrt(tmp_float_1)/seasonal_humidity`；源码注释：“Don't evaporate big rivers — we don't want to kill our Niles!”（`:292`）——≥6000 的大河永不蒸发。
+   - **汇流**（`:304-325`）：`total_elevation_diff = Σ_{邻居 nti 且 tmp_bool_1[nti]} (true_elevation[ti] - true_elevation[nti])`；再按 `elev_diff/total * tmp_float_1[ti]` 分配给每个 `tmp_bool_1[nti]` 为真的邻居（这些是尚未处理的低邻居，因为降序遍历、已处理者 `tmp_bool_1=false`，`:52` 每格处理时置 false）。这就是“单趟 MFD（多流向按高差加权）”，复杂度 O(N×6)，无迭代、无汇流累积的二次遍历。
+
+**土壤水侧向流**（仅 `current`）：`initialize_soil_moisture`（`:393-414`）：淡水湖格 `soil_moisture = wb.tmp_float_1^0.6`、咸水湖 `^0.55`，容量 `tmp_float_3 = 3000`；`soil_waterflow`（`:423-476`）：按降序遍历陆地与淡水湖格，找容量饱和度 `soil_moisture/tmp_float_3` 更低的邻居，`deficit_difference = 自身饱和度 - 邻居加权平均饱和度`，`water_up_for_grabs = deficit_difference * soil_moisture / 2`，按邻居亏缺占比转移；上坡方向乘 `elevation_mult = 0.75^(elev_diff/50)`（`:467-468`）；`apply_soil_moisture` 把 `tmp_float_4` 加回（`:478-483`）。源码注释承认“soil_waterflow 不区分 flow_type 是容易出错的隐患”（`:424-427`）。
+
+**流量分级**（`sote/libsote/world-loader.lua:21-40` 的 `gen_water_movement_rank`）：`<100` 黏土红、`<500` 红、`<2000` 橙、`<6000` 黄、`<15000` 绿、`<100000` 青蓝、`<1000000` 深蓝、否则 7。生成期 `world_gen` 模式先以统一质地 `333/334/333` 跑一遍（`world-generator.lua:142-145`），所以这一遍的入渗/容量是“标准壤土”近似；真正带土壤质地的是最后 `recalc_waterflow` 的 `current/january/july` 三次（`:150-159`）。
+
+### 4.4 动态湖泊（`gen-dynamic-lakes.lua`，379 行）
+
+算法本质：把每格 `janR+julR` 作为可动水，沿坡面逐轮前沿推进，遇到局部洼地就蓄水成湖，水满则溢流/合并/扩湖，直到前沿为空。关键步骤：
+- `find_start_tiles()`（`:19-45`）：`tmp_float_2 = janR + julR`（`<15` 时 ×0.75 模拟沙漠蒸散），`set_water_movement_for_lakes` 把水体格的 `water_movement` 清零（`open-issues.lua:29-31`），`true_elevation < 0` 跳过，把“没有更高邻居”的格作为 `water_flow_now` 初始前沿。
+- `water_flow_from_tile_to_tile()`（`:47-143`）：按 `water_movement` 估额外蒸发（`<25` 加 1、`<20` 加 2、`<10` 加 3，乘两月湿度均值，`:51-64`），`water_to_give = max(0, tmp_float_2 - evap)`；有更低邻居（水体格用 `wb.water_level` 作高程）时按高差占比分配，进入水体的累加到 `nwb.tmp_float_1`，进入陆地的写入 `tmp_float_3[nti]` 并加入下一轮前沿 `water_flow_later`（每轮每格只加一次，`:89-117`）；**无更低邻居且无水体**时新建 `saltwater_lake`（`is_land[ti]=false`、邻格入 perimeter、`set_lowest_shore_tile`、`water_level = true_elevation_for_waterflow`、`tmp_float_1 += water_to_give`，`:122-138`）。
+- `resize_lakes()`（`:256-273`）：每个非海洋且有 `tmp_float_1 > 0` 的水体，`water_to_disburse = tmp_float_1 / lake_divisor`（`lake_divisor = 20`，`:145`），清零 `tmp_float_1`，循环 `manage_expansion_and_drainage` 直到水用完。
+- `manage_expansion_and_drainage(wb, water)`（`:171-254`）：`volume_to_fill = (lowest_shore_elev - water_level) * size`（`:174`，“高程差×格数”作为体积单位）；水不够 → `water_level += water/size` 返回 0（`:178-182`）；够 → 水位抬到最低岸格高程、扣掉体积，检查最低岸格邻居：若邻水体水位相等 → `merge_waterbodies` 并把该岸格并入（`:205-226`）；若存在更低邻居（非本湖）→ `lake_open = true`、`type = freshwater_lake`，剩余水 `×20` 写回岸格 `tmp_float_2` 与 `water_movement` 并加入下一轮前沿（`:229-246`，注释“Convert back to centimeters”说明 `lake_divisor` 是厘米/体积换算的阻尼）；否则把最低岸格并入湖体并继续（`:250-253`）。
+- `prep_for_next_round()`（`:275-295`）：把本轮 `tmp_float_3` 累加到 `tmp_float_2` 与 `water_movement`，交换前沿列表。
+- `dl.run`（`:317-358`）：先 `fill(tmp_bool_1, false)`；把恰好 `elevation == 0` 的格改为 `0.1`（`:322-326`）；`update_true_elevation_for_waterflow`；`find_start_tiles`；`water_flow_phase`；最后把湖体内所有格 `is_land = false`（`:351-357`）。源码大段注释（`:332-347`）说明了作者设计意图：世界生成期跑一次“类降雨侵蚀”确定河网与泥沙负荷，运行期每 tick 只做便宜得多的水量再分配，季节变化用 1 月/7 月两套降雨各跑一遍来推断河流季节性。
+
+### 4.5 河网、流域、湿地（`gen-rivers.lua`，575 行）
+
+`rivers.run(world)`（`:517-549`）复用临时数组：`true_lake = tmp_bool_1, true_river = tmp_bool_2, fork_count = tmp_int_1`，逐阶段计时。十阶段：
+
+| 序 | 函数（行号） | 逻辑 | 阈值 |
+|---|---|---|---|
+| 1 | `construct_start_locations`（`:41-57`） | 遍历所有 `is_lake_or_ocean` 水体的 perimeter，`water_movement >= 6000` 的岸格进 `initial_candidates`；再把所有水体内格 `water_movement` 清零 | 河口 6000 |
+| 2 | 堆排序（`:533-540`） | `heap_sort_indices_with_lambdas2` 按 `true_elevation` 升序排候选（最低河口先处理） | — |
+| 3 | `construct_drainage_basins` → `process_drainage_basins`（`:59-109`） | 从河口向上游 BFS：无有效水体且 `water_movement > 2000` 且高程更高的陆格并入临时 `river` 水体；遇到淡水湖则记 `stored_bodies[nti]=nwb`、把格改指向当前盆地、`nwb.basin = wb` 并借湖出口继续上溯 | 2000 |
+| 4 | `tag_and_prep_all_tributaries`（`:145-211`） | 找源头：`water_movement >= 6000`、`ice == 0`、有有效水体、且同水体内不存在更高且 ≥6000 的邻格；再把所有淡水湖 `lowest_shore_tile` 也作为候选标 `true_lake`；按高程升序排序；从每个候选沿“最低的下游水体格”（`find_path_using_waterbodies`，`:111-143`）走，沿途 `fork_count[ti] += 1` | 源头/干流 6000，支流 2000 |
+| 5 | `kill_old_basins`（`:213-229`） | 把旧 `river` 水体成员记到 `watershed[ti]` 并销毁旧水体；海洋/咸水湖格 `fork_count = 1e6`、`true_river = true` | — |
+| 6 | `split_river_up_into_tributaries` → `process_tributary`（`:270-317`） | 从每个候选沿 `watershed` 向下游走（`find_path_using_watershed`，`:231-268`，只走严格更低邻居，遇淡水湖直接跳到其 `lowest_shore_tile`，遇海洋/咸水湖终止）：只要 `fork_count[lowest_nti] == fork_count[ti]` 就同属一条支流；一旦分叉计数不同或已是 `true_river`，把已收集 `members` 建为一个独立 `river` 水体 | 分叉计数 |
+| 7 | `reassign_proper_tile_waterbody_to_lakes`（`:319-351`） | 湖格重新指回湖水体；对 river 统计冰覆盖份额：`ice==0` 不计；`>1000`→2、`>500`→1.75、`>200`→1.5、`>100`→1.25、`>50`→1、`>25`→0.75、否则 0.51；加权和/总格数 `> 0.5` 则删除该河（冰下河不可见） | 0.5 |
+| 8 | `connect_all_waterbodies`（`:353-439`） | river：首格邻域有高于首格高程的水体 → `source`；`lake_open = #source>0`；末格邻域选高程最低者（湖/海用 `water_level`，否则 `true_elevation`）作 `drain`，找不到 → `error("River ... does not feed into a waterbody")`（`:394`）；若 `drain` 是淡水湖则跳到湖出口所在水体（`:397-402`）。湖/海：perimeter 中高于 `water_level` 且有其他水体的格进 `source`；淡水湖以其出口所在水体为 `drain`，否则 `lake_open=false, drain=nil`（`:421-435`） | 拓扑不变量：唯一 drain、不自指 |
+| 9 | `assigning_drainage_basin_value_to_rivers`（`:441-446`） | `wb.basin = watershed[wb.tiles[1]]` | — |
+| 10 | `construct_wetlands`（`:448-514`） | 非水体格且 `water_movement > 2000`，6 邻中 ≥3 个是有效水体或 `water_movement > 2000` → 标 `true_river`（复用临时布尔）；再把相连的湿地格 BFS 成 `wetland` 水体（`lake_open=true`） | 2000 / ≥3 邻 |
+
+**要点与坑**：(a) `gen-rivers` 的 `water_movement` 阈值 2000/6000 是整套水文/土壤/省份（`province-gen.lua:98` 的 `water_thre = 2000`）共享的“河”定义；(b) `connect_all_waterbodies` 的 `source/drain` 有向图在土壤阶段被 `weather_alluvial_texture.lua:29-57` 用来求“下游链长”（沿 drain 最多 1000 步，`current_wb.tmp_float_1 += 1`），并在 `:56` 遇到无 drain 时 `error("Drainage error: ...")`；(c) `reassign_proper_tile_waterbody_to_lakes` 删除冰下河后，下游水体 `source` 里可能残留已 kill 的水体引用，但后续 `weather_alluvial_texture` 只检查 `drain:is_valid()`，且 `kill()` 把 `id` 置 0（`waterbody.lua:42`）`[推断，影响有限]`；(d) `rivers.run` 把 `tmp_bool_1/2` 复用作 `true_lake/true_river`，调用方 `gen-dynamic-lakes` 已不再需要 `tmp_bool_1`，但 `dl.run` 末尾并没有为下一阶段重置它——`rivers.run` 开头显式 `fill(false)`（`:523-525`），所以安全。
+
+

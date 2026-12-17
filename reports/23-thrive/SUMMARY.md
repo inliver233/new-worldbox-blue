@@ -66,4 +66,4 @@
 
 ## 置信度与推荐精读指数
 
-- 置信度：高（35 个核心文件 Read 全文精读 + 70 个文件分段检索，115 条锚点核对；未运行代码） | 精读指数：★★★★★（5/5） | 原文报告：`reports/23-thrive/REPORT.md`（总字符 110,046，中文字符 22,900；另有 `APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`notes/`）
+- 置信度：高（35 个核心文件 Read 全文精读 + 70 个文件分段检索，115 条锚点核对；未运行代码） | 精读指数：★★★★★（5/5） | 原文报告：`reports/23-thrive/REPORT.md`（总字符 116,132，中文字符 23,576；另有 `APPENDIX.md`、`ESSENCE.md`、`READING_LOG.md`、`notes/`）

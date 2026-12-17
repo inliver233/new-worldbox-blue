@@ -119,3 +119,11 @@ caveats: <缺口/异常，或 none>
 2. **证据来源优先级**：① `reports\<id>\REPORT.md` 对应章节；② `reports\<id>\ESSENCE.md` 精华卡；③ `reports\<id>\APPENDIX.md` 字段表/参数表/伪代码；④ `reports\<id>\DEEP_DIVE_*.md` 与 `DEEP_DIVE_*_SUMMARY.md`（二次深挖探针）；⑤ `reports\<id>\notes\` 下的 Agent Notes（决策与踩坑）；⑥ `SUMMARY.md`（仅导航用）。引用格式统一为 `` `<project_id>:<路径>:<行号>` ``。
 3. **无上限原则**：篇幅与锚点数量只设下限不设上限；可拆 `NN-<slug>.part2.md`、`NN-<slug>.appendix.md`，并写入 `synthesis\themes\EXTRA_INDEX.md`（用追加式单行登记，避免重写他人行：`- <相对路径> — 一句话 — 字数 — 来源专题 NN`）。
 4. **可执行验证物**：每个专题在 `## 算法与数据结构速查` 给出可直接转成代码的伪代码/类型定义/参数表；涉及公式的必须写清单位、范围、数值稳定性注意点。
+
+---
+
+## 信息同步与统筹纪律（2026-12-17 追加，必读）
+
+1. 开工先读 `synthesis\blueprint\SHARED_CONTEXT.md`（共享上下文：锁定方向、技术栈、证据地图、禁止事项、开放问题）与 `synthesis\TERMINOLOGY_GLOSSARY.md`、`synthesis\CONFLICT_PRESCAN.md`。
+2. 发现跨领域/影响方向的信息（与共享上下文冲突的证据、对他人结论的纠错、需要裁决的冲突、重要新发现），**追加**写入 `synthesis\blueprint\INBOX.md`（格式见文件头），不要直接改共享上下文或他人文件。
+3. 主进程负责统筹方向与同步：你的专题结论会被其他专题、分册、蓝图融合复用，因此结论要可检索、锚点要真实、术语用统一表。

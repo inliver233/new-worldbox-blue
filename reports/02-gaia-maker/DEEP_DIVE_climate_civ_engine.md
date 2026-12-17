@@ -40,7 +40,7 @@
 
 `Tile`（`src/planet/mod.rs:54-74`）是 AoS 的“世界单元格”，固定 13 个字段（`biome`、`structure: Option<Structure>`、`animal: [Option<Animal>; 3]`、`height`、`biomass`、`fertility`、`temp`、`sea_temp`、`rainfall`、`vapor`、`buried_carbon`、`ice`、`tile_events: TileEvents`），没有实体 ID、没有指针、没有 `Vec` 堆分配（`TileEvents` 用 `SmallVec<[TileEvent; 4]>` 内联）。`Animal` 仅 3 字段（`id: AnimalId`=ArrayString<20>、`n: f32`、`evo_exp: f32`，`src/planet/defs.rs:287-293`），`Settlement` 9 字段（`src/planet/defs.rs:325-336`）。
 
-**`Sim` 是不进存档的派生工作区**（`src/planet/sim.rs:10-76`），共 26 个字段，全部是每周期可重算的量：
+**`Sim` 是不进存档的派生工作区**（`src/planet/sim.rs:10-76`），共 32 个字段，全部是每周期可重算的量：
 
 - **双缓冲对**：`atemp/atemp_new`（大气+地表温度 K）、`vapor/vapor_new`（水汽 mm）；
 - **单缓冲 SoA 场**（`Array2d<f32>`）：`insolation`、`atmo_heat_cap`、`stemp`、`sea_heat_cap`、`albedo`、`humidity`、`diff_biomass`、`energy_hydro_geothermal`、`energy_eff`、`settlement_cr`、`biomass_consumption`；
@@ -54,7 +54,7 @@
 
 ### 1.2 `Planet::advance` 的完整阶段序列与依赖图
 
-`advance`（`src/planet/mod.rs:134-151`）依次执行 **2 个状态推进 + 12 个阶段函数**（原任务所说“12 阶段”对应从 `atmo` 到 `stat` 的 12 个函数）：
+`advance`（`src/planet/mod.rs:134-151`）函数体共 **14 条语句** = 3 条前置状态推进（`self.update` 刷新派生、`cycles += 1`、`res.apply_diff`）+ **11 个模块阶段函数**（`atmo` → `stat`，即通常所说“12 阶段”若把前置 `update` 也算作第一阶段）：
 
 ```rust
 pub fn advance(&mut self, sim: &mut Sim, params: &Params) {
@@ -278,7 +278,7 @@ T_new = Q_new / C
 1. **CO₂ 负反馈**：CO₂↑ → 温室↑ → 温度↑ → 蒸发/降水↑ → 肥力与生物量↑ → 固碳消耗 CO₂；但温度过高时 `temperature_fertility_table` 与 `biomass_growth_speed_atm_table` 归零，反而转向衰减放碳（正反馈），所以系统存在“温和区间稳定、极端区间失控”的双稳态特征[推断]。
 2. **O₂ 反馈**：光合作用按 `44/32` 的质量比放氧，`max_biomass_factor_o2_table` 在 O₂ > 0.3 atm 后下降，形成“氧过多抑制生物量”；而埋藏比例在 O₂ 高时趋近 0，使碳回到大气，长期看氧与碳相互制约。
 3. **雪球反照率正反馈**：冰盖/海冰反照率 0.7 vs 海洋 0.2，温度下降 → 结冰 → 反照率上升 → 吸收更少 → 更冷；`Planet::new` 用 `Snowball` 初始条件 + 预热期强制 `albedo.fill(0.8)` 制造“冰封星球”开局（`src/planet/new.rs:102-108`、`src/planet/initial_conditions.rs:12-25`）。
-4. **人类活动**：化石能源把埋藏碳按 `consume_buried_carbon` 转为大气 CO₂（每周期每文明 `mass = 能耗 / fossil_fuel_combustion_energy(1e7 GJ/Mt)`，`src/planet/civ_energy.rs:286-303`）；生物质能源直接扣生物量（§3）；碳捕获器把大气 CO₂ 的 `mass × (CO₂ 质量占比)` 抽走并以 `carbon_mass` 埋入附近 ±3 格（`src/planet/buildings.rs:101-132`）——注意其 `co2_mass_to_remove = (CO₂ 质量 / 总质量) × mass`，当 `mass=2e4 Mt`、CO₂ 占比 0.0004 时每次只抽 8 Mt 量级[推断]，且仅当 `pO₂ < limit_atm(0.3)` 才额外加氧（否则只扣 CO₂ 不补氧，守恒略有偏差）。
+4. **人类活动**：化石能源把埋藏碳按 `consume_buried_carbon` 转为大气 CO₂（每周期每文明 `mass = 能耗 / fossil_fuel_combustion_energy(1e7 GJ/Mt)`，`src/planet/civ_energy.rs:286-303`）；生物质能源直接扣生物量（§3）；碳捕获器把大气 CO₂ 的 `mass × (CO₂ 质量占比)` 抽走并以 `carbon_mass` 埋入附近 ±3 格（`src/planet/buildings.rs:101-132`）——注意其 `co2_mass_to_remove = (CO₂ 质量 / 总质量) × mass`，当 `mass=2e4 Mt`、CO₂ 占比 0.0004 时每次只抽 8 Mt 量级[推断]；且 `atmo.remove_carbon(carbon_mass)` 内部已按 `44/32` 比例补氧（1.375 倍碳质量），`src/planet/buildings.rs:118-122` 在 `pO₂ < limit_atm(0.3)` 时**又**额外加 `co2_mass_to_remove − carbon_mass`（2.667 倍碳质量），合计约 4.04 倍碳质量，高于化学计量 2.667 倍，存在重复补氧[推断：按 `remove_carbon` 定义核算，`src/planet/atmo.rs:89-100`]。
 
 ### 2.6 气候相关关键参数速查（`assets/planet.params.ron`）
 
