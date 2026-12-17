@@ -54,9 +54,41 @@
 7. **事件回灌**：主线程 `ChunkManager.Update`（`World/Voxels/ChunkManager.cs:248-271`）取出本帧 `ChangedVoxels`，对每个变化体素枚举相交实体并回调 `IVoxelListener.OnVoxelChanged`，再 `World.TaskManager.OnVoxelChanged`（→ `KillVoxelTask` 把可行性缓存置脏；其它任务可能据此取消）。完成的任务在 `TaskManager.Update` 中 `IsComplete` 后移除并 `OnDequeued` 撤销 Designation（`KillVoxelTask.cs:109-114`）。
 8. **网格与渲染**：失效切片进入 `ChunkManager.RebuildQueue` 并由 `RebuildEvent` 唤醒 `RebuildVoxelsThread`，只对 `Visible` 区块调用 `VoxelChunk.Rebuild`（`ChunkManager.cs:147-211`）→ 默认走 `VoxelListPrimitive.InitializeFromChunk`，按切片缓存 `SliceCache[localY]` 复用未变 y 层、`RawPrimitive.Concat` 合并（`World/Voxels/VoxelListPrimitive.cs:183-242`）；下一帧 `WorldRenderer.Render → ChunkRenderer.Render` 逐可见区块 `Primitive.Render(device)`（`World/Voxels/ChunkRenderer.cs:52-85`）。`DesignationType.Dig` 的彩色线框则在同一网格构建阶段由 `BuildDesignationGeometry` 生成（`VoxelListPrimitive.cs:332-360`）。
 
-**存档链**：`PlayState-Input.Update` 每帧更新 `AutoSaveTimer`（`TimerMode.Real`，默认 20 分钟，`GameSettings.cs:200`），触发即 `AutoSave()`（`PlayState-Input.cs:380-383`）→ `World.Save` 把 `Paused` 置真并压入 `WaitState`（`World/WorldManager-Saving.cs:14-21`）→ `SaveGame.CreateFromWorld`（Metadata + PlayData + 所有区块 `ChunkFile`）→ `WriteFile` 逐区块写 `Chunks/X_Y_Z.chunk`、`Metadata.json`、`World.json`（`AssetManagement/GameSave/SaveGame.cs:24-34, 163-172`），并保留最近 `MaxSaves=15` 份（`WorldManager-Saving.cs:38-41`）。
+**存档链**：`PlayState-Input.Update` 每帧更新 `AutoSaveTimer`（`TimerMode.Real`，默认 20 分钟，`GameSettings.cs:198`），触发即 `AutoSave()`（`PlayState-Input.cs:380-383`）→ `World.Save` 把 `Paused` 置真并压入 `WaitState`（`World/WorldManager-Saving.cs:14-21`）→ `SaveGame.CreateFromWorld`（Metadata + PlayData + 所有区块 `ChunkFile`）→ `WriteFile` 逐区块写 `Chunks/X_Y_Z.chunk`、`Metadata.json`、`World.json`（`AssetManagement/GameSave/SaveGame.cs:24-34, 163-172`），并保留最近 `MaxSaves=15` 份（`WorldManager-Saving.cs:38-41`）。
 
 以上链路说明它的架构主线：**指令只改"任务 + 标记"这两个逻辑事实，体素数据只被真正的执行行为改写，渲染网格是体素数据的纯函数缓存**——这对任何 WorldBox-like 的"宏观可玩性优先"项目都是可借鉴的分层。
+
+### 1.5 全模块覆盖表（每个顶层目录/主要子模块一行）
+
+| 顶层模块/子目录 | 职责 | 关键文件 | 精读程度 | 核心机制 | 可借鉴点 |
+| --- | --- | --- | --- | --- | --- |
+| 根 `DwarfCorp/` | 入口、主循环、全局设置、调试 | `DwarfGame.cs`、`Program*.cs`、`GameSettings.cs`、`Debugger.cs` | 分段精读 | XNA Game 循环 + 状态栈 + `DwarfTime`；反射式控制台命令 | 时间倍率模型、`AutoReset` 配置字段、控制台 `SET/LIST` |
+| `GameStates/` | 状态机与全部屏幕 | `GameStateManager.cs`、`Play/PlayState*.cs`、`WorldGeneration/*`、`FrontEnd/*` | 精读核心 3 文件 + 检索其余 | 栈式状态机、`PlayState` 输入/渲染/GUI 三 partial、世界生成预览 | `Insert(0)` 栈顶 + `RenderUnderneath` 叠加渲染；输入→工具事件绑定 |
+| `GameStates/Play/` | 游戏内交互与 HUD | `PlayState.cs`、`-Input.cs`、`-Render.cs`、`-GUI.cs`、`GodMenu.cs` | 精读 Input/Render，GUI 检索 | Gum 输入动作、右键上下文菜单、切片热键、速度控制、自动存档 | 右键用 `SelectionBuffer` 查实体再查 `ContextCommands` |
+| `GameStates/WorldGeneration/` | 出征选点与 Overworld 预览 | `WorldGeneratorState.cs`、`WorldGeneratorPreview.cs`、`EmbarkmentEditor.cs` | 检索（未精读） | 在 Overworld 上选格、预览群系/资源、设公司信息 | 宏观选点→微观出征的两层设计 |
+| `World/`（核心） | 世界运行时与规则 | `WorldManager.cs` 及 7 个 partial、`WorldTime.cs`、`WorldRenderer.cs`、`MonsterSpawner.cs` | 精读多文件 | 上帝对象 hub；每帧顺序固定；世界时钟事件 | 用 partial 分文件组织子系统；事件化昼夜/发薪 |
+| `World/Voxels/` | 体素存储、区块、网格、渲染 | `VoxelData.cs`、`VoxelHandle.cs`、`VoxelChunk.cs`、`ChunkManager*.cs`、`VoxelListPrimitive.cs`、`ChunkBuilder/GeometryBuilder.cs` | 全文精读 | SoA+位打包+缓存句柄；切片缓存；草更新；两套网格器 | 切片级失效、可见区块 LRU、模板面剔除（新网格器方向） |
+| `World/ChunkGeneration/` | 体素世界生成 | `Generate.cs`、`GenerateChunk.cs`、`GenerateCaves.cs`、`GenerateOres.cs`、`GenerateWater.cs`、`GenerateLava.cs`、`GenerateRuins.cs`、`CastSunlight.cs`、`GenerateSurfaceLife.cs` | 精读 5 文件 + 检索 | Overworld 场→分层体素；3D 噪声洞/矿；海平面水/冰；Raw 写入 | 生成期绕过簿记、最后统一投光与入队重建 |
+| `World/Water/` | 液体模拟 | `WaterManager.cs`、`Splasher.cs`、`LiquidType.cs`、`LiquidAsset.cs` | 全文精读 `WaterManager` | 0–8 液面 CA、随机访问序、下落优先、水岩成石 | 低成本伪流体；线程安全飞溅队列 |
+| `World/Overworld/` | 宏观大地图与文明 | `Overworld.cs`、`OverworldMap.cs`、`OverworldGenerator.cs`、`OverworldImageOperations.cs`、`OverworldFaction.cs`、`OverworldCell.cs`、`BiomeData.cs` | 精读 4 文件 + 检索 | Perlin 高程+Voronoi 断层+水力侵蚀+降雨→群系→派系洪泛扩张 | 宏观场驱动微观生成；图像式域扭曲/Blur |
+| `World/Zones/` | 房间/区域 | `Zone.cs`、`Stockpile.cs`、`BuildZoneOrder.cs`、`AnimalPen.cs`、`Graveyard.cs`、`BalloonPort.cs`、`ZoneType.cs` | 全文精读 3 文件 | 体素集合区域；库存 1 箱/32 资源；螺旋摆放；建造订单与资源预留 | 区域=体素集合+实体列表；建造订单状态机 |
+| `World/Designations/` | 挖掘/采集等标记 | `DesignationSet.cs`、`DesignationType.cs`、`DesignationTypeProperties.cs` | 精读 1 文件 + 枚举 | ulong 打包坐标→标记列表；标记与 Task 互指 | 标记与任务同生命周期 |
+| `World/Economy/` | 公司经济、派系、交易、工资 | `Company.cs`、`Faction.cs`、`Payroll/*`、`Resources/*`、`Factions/Politics.cs`、`TradeEnvoy.cs`、`TradeState/*` | 精读 4 文件 + 检索 | 现金工资流、库存 `ResourceSet`、政治 `Feeling`、商队与贡金 | 发薪/欠薪→Thought→罢工/离职链；事件驱动外交 |
+| `World/Events/` | 定时世界事件 | `Scheduler.cs`、`ScheduledEvent.cs`、`Spawn*Event.cs`、`PlagueEvent.cs` | 全文精读 `Scheduler` | 难度预算、预告队列、冷却、时段限制 | 事件导演（Director）模式 |
+| `World/Weather/` | 风雨雪 | `Weather.cs`、`Cloud.cs`、`Storm.cs` | 检索 | 由 Overworld 降雨推演风暴；风向驱动着色器 | 视觉风场与逻辑风暴分离 |
+| `World/Rail/`、`World/Gambling/`、`World/LanguageGenerator/`、`World/Combat/` | 铁轨与矿车、骰子小游戏、语言生成、攻击定义 | `RailEntity.cs`、`RailHelper-Combinations.cs`、`Gambling.cs`、`TextGenerator.cs`、`Language.cs`、`Attack.cs` | 检索（仅接口/规模） | 铁轨用位掩码组合表；文本模板生成 | 文本模板化命名（人名/食物名/世界名） |
+| `Components/`（含 `AI/`、`Physics/`、`Graphics/`、`Systems/`、`GUI/`） | 组件树与实体能力 | `GameComponent.cs`、`Systems/ComponentManager.cs`、`AI/Creature.cs`、`CreatureAI.cs`、`DwarfAI.cs`、`CreatureMovement.cs`、`CreatureStats*.cs`、`Physics/Physics.cs`、`AI/Sensors/*`、`AI/StatusEffects/*`、`Graphics/LayeredSprites/*` | 精读 8 文件 + 检索 | 组件树 + ID 字典 + 延迟增删/消息；需求状态机；行为树 Tick；AABB 物理 | 帧末批量变更；需求/Thought 可解释；算法能力表驱动寻路 |
+| `Entities/` | 实体工厂与具体实体 | `EntityFactory.cs`、`Dwarves/Dwarf.cs`、`Animals/*`、`Monsters/*`、`Fixtures/*`、`Elevators/*`、`Plants/*`、`Steam/*`、`Traps/*` | 精读 2 文件 + 检索 | `[EntityFactory]` 反射注册；矮人以 `Physics` 为根挂载多组件 | 子类组装 + 工厂字符串 ID；注意其静态 `World` 反模式 |
+| `TaskManagement/` | 任务与行为树 | `Task.cs`、`TaskManager.cs`、`Act.cs`、`ControlFlow/*`、`LeafActs/PlanAct.cs`、`FollowPathAct.cs`、`Tasks/KillVoxelTask.cs`、`Blackboard.cs` | 精读 7 文件+检索 | 任务代价/可行性/优先级；协程行为树；黑板；贪心/匈牙利分配 | Task↔Act 分层；协同程序即状态机 |
+| `Tools/` | 数学、噪声封装、规划、服务、计时、树 | `Timer.cs`、`Planning/AStarPlanner.cs`、`PlanService.cs`、`ServiceArchitecture/Service.cs`、`Math/*`、`Datastructures/OctTree.cs`、`HungarianAlgorithm.cs`、`PerformanceMonitor.cs` | 精读 4 文件 + 检索 | `DwarfTime`、加权 A*、线程服务池、匈牙利指派、性能计数器 | 把重算下沉到服务池；自研 `PerformanceMonitor` 指标 |
+| `Graphics/` | 渲染后端封装 | `Instancing/*`、`Effects/Shader.cs`、`Primitives/*`、`Drawing/*`、`Particles/*`、`SelectionBuffer.cs`、`Cameras/OrbitCamera.cs` | 精读 3 文件 + 检索 | 硬件实例化+降级；选择缓冲拾取；绘制队列 `Drawer3D/2D` | 实例化抽象与降级；GPU 拾取 |
+| `Gui/` | 自研 GUI | `Root.cs`、`Widget.cs`、`TileSheet.cs`、`TextureAtlas.cs`、`Widgets/*` | 检索（未精读） | Widget 树、布局、图集、输入分发 | 自绘 UI 不依赖引擎控件 |
+| `Player/` | 玩家工具与输入 | `InputManager.cs`、`VoxelSelector.cs`、`Tools/*`、`Crafting/*` | 检索（未精读） | 工具模式、框选/拖拽、体素/实体选择器 | 选择器→工具事件解耦 |
+| `Library/` | 内容库 | `VoxelLibrary.cs`、`ResourceLibrary.cs`、`ClassLibrary.cs`、`BiomeLibrary.cs`、`DesignationLibrary.cs`、`ZoneLibrary.cs` 等 | 精读 2 + 检索其余 | `LoadJsonListFromDirectory<T>`→静态字典；惰性初始化；ID 重排 | 名称主键、内容与代码分层、MetaResource 工厂 |
+| `AssetManagement/` | 资源、mod、存档 | `AssetManager.cs`、`AssetManager-ModDiscovery.cs`、`ModCompiler.cs`、`ModMetaData.cs`、`FileUtils-LoadJson.cs`、`FileUtils-SaveJson.cs`、`GameSave/SaveGame.cs`、`GameSave/ChunkFile.cs`、`ContentPaths.cs` | 精读 7 文件 | 多来源路径解析、内存编译 C# mod、Newtonsoft 引用/类型序列化、区块文件 | 内容覆盖顺序、存档名称重映射、mod 钩子特性 |
+| `Sound/`、`Ancora/`、`FontBuilder/`、`YarnSpinner/`、`MaybeNullSpeedTest/`、`MXA/`、`FNA_libs/`、`LibNoise/`、`DwarfCorpContent/`、`ManaLampMod/` | 音频封装、辅助库/工具、Yarn 对话、第三方/内容/示例 mod | `SoundManager.cs`、`YarnState.cs`、`DwarfCorpContent/World/**/*.json`、`ManaLampMod/*` | 检索/抽样 | 内容 JSON、对话脚本、示例 mod | 内容是游戏的一半：424 个规则 JSON + 动画 JSON |
+
+> 覆盖率说明：精读（全文/关键路径逐段）约 30 个核心文件，涵盖主循环、体素容器、生成、水、任务、AI、寻路、物理、渲染、内容、存档、mod；GUI、铁轨、赌博、音频等边缘子系统仅做接口/规模级检索，详见 `READING_LOG.md` 与第 14 章。
 
 ## 2. 核心模拟循环与时间调度
 
@@ -89,7 +121,7 @@
 | `checkFoodTimer` | 60 真实秒 | "没食物了"公告 | `World/WorldManager.cs:33, 201-207` |
 | `HandleThreatsTimer` | 1 真实秒 | 派系把威胁批量转 `KillEntityTask` 并贪心分配 | `World/Economy/Factions/Faction.cs:22, 52-58, 108-122` |
 | `EventScheduler` | 每游戏小时 | 难度衰减、弹出到期事件、维持最多 2 条预告 | `World/Events/Scheduler.cs:122-147` |
-| `AutoSaveTimer` | 20 真实分钟 | 自动存档 | `GameSettings.cs:200`；`PlayState-Input.cs:380-383` |
+| `AutoSaveTimer` | 20 真实分钟 | 自动存档 | `GameSettings.cs:198`；`PlayState-Input.cs:380-383` |
 
 **发现**：
 - 整套模拟没有"逻辑 tick"，而是"每帧按 dt 连续推进 + 用 `Timer` 把低频行为降到秒级"。优点是接入物理/动画直观；代价是倍速时（`Speed` 变大）所有 dt 同步放大，行为树 `Tick()` 仍每帧只走一步，于是"完成同一段动作所需的游戏内时间"随倍速缩短或物理子步被 `MaxTimesteps=5` 截断（`Physics.cs:165` 用 `Math.Min(5, dt/FixedDT)`）——高倍速下实体移动与 AI 步进不再守恒。[推断]

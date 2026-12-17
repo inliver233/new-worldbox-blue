@@ -10,7 +10,7 @@
 - 维护状态与成熟度：活跃维护的离线生成工具。CI 覆盖 Ubuntu/macOS/Windows × Python 3.11–3.14（`.github/workflows/ci.yml`）并在 512×512 下做 CLI smoke test（`worldengine world -s 42 -n test_world -x 512 -y 512`）；最近提交在 2026-11。但 Windows 上 PyPlatec 被测试标记为“known issues”（`tests/generation_test.py:15`、`tests/cli_test.py:43,71,108`），`CHANGELOG.md` 显示 0.18→0.20 仍在大改（0.19 提速/确定性/HDF5/GDAL，0.20 海深/水文/古地图/BiomeGroup）。
 - 一句话定位：一个用 Python + NumPy（板块模拟外包给 C 扩展 PyPlatec）做**离线、一次性、“科学化”行星生成**的程序：顺序执行板块、温度、降水、河流侵蚀、水文、湿度、渗透率、Holdridge 生命带、冰盖，输出 `.world` 数据文件（protobuf 默认 / HDF5 可选）与一组 PNG 地图（海洋、降水、温度、生物群系、高程、河流、灰度高度、卫星图、古地图、散点图、冰盖图）。
 
-**调研方法与覆盖**：本报告逐行通读了以下核心源文件全文：`plates.py`、`generation.py`、`step.py`、`cli/main.py`、`model/world.py`、`simulations/{temperature,precipitation,erosion,hydrology,irrigation,humidity,permeability,biome,icecap,basic}.py`、`biome.py`、`common.py`、`simplex.py`、`astar.py`、`hdf5_serialization.py`、`imex/__init__.py`、`image_io.py`、`eyeball World.proto`，并分段通读了 `draw.py`（849 行，仅颜色表未逐色核对）、`drawing_functions.py`（542 行）、`tests/*` 与 `manual/*.rst`。所有关键锚点均已在源码中用 `rg`/`grep -n` 复核。
+**调研方法与覆盖**：本报告逐行通读了以下 23 个核心源文件全文：`plates.py`、`generation.py`、`step.py`、`cli/main.py`、`model/world.py`、`simulations/{temperature,precipitation,erosion,hydrology,irrigation,humidity,permeability,biome,icecap,basic}.py`、`biome.py`、`common.py`、`simplex.py`、`astar.py`、`hdf5_serialization.py`、`imex/__init__.py`、`image_io.py`、`World.proto`、`basic_map_operations.py`、`version.py`、`__main__.py`；并通读/分段通读了 `draw.py`（849 行，仅颜色表未逐色核对）、`drawing_functions.py`（542 行）、`tests/*` 与 `manual/*.rst`。逐文件台账见 `READING_LOG.md`，精华卡见 `ESSENCE.md`，参数/公式/锚点索引附录见 `APPENDIX.md`，Agent Notes 见 `notes/`。所有关键锚点均已在源码中用 `rg`/`grep -n` 复核。
 
 ## 1. 项目定位与架构总览
 
@@ -746,3 +746,39 @@ def _from_protobuf_matrix(p_matrix, transformation=None):
 - **仍需复核的静态推断**：(a) `basic.py:61-62` 中 `numpy.ma.masked_less_equal(mask, e).count()` 统计“未掩码（>e）”元素数——依据 NumPy 掩码 API 语义，且与 `manual/biomes.rst:41` 默认 `temps` 的 12.6% 冷区描述、CLI 的 `1-v` 翻转互相印证；(b) `generation.py:112-113` 的 `find_threshold_f(e, 0.10)` 未传 `ocean` 是否导致山线偏低于预期，取决于板块高度图分布（海洋占多数时全图 top10% 可能落在海底，实际 hill/mountain 阈值会偏低，需运行验证）；(c) `humidity.py` 的减法权重与 `humids` 键名方向；(d) `draw_ancientmap` 在 `draw_outer_land_border=True` 时 `outer_borders` 变量在 `for i in range(2)` 只有循环内赋值，若循环 0 次不存在——但 `range(2)` 恒定 2 次，安全 `[推断]`；(e) `erosion.py:356-358` 的 `if [x,y]==[0,0]: continue` 写的是“ignore center”但实际判断坐标原点而非当前河道格，可能是笔误，影响极小 `[归纳]`。
 - **未展开的细节**：`draw.py:1-150` 的颜色常量表只抽样核对；`drawing_functions.py:109-180` 的 `_draw_forest_pattern1/2` 像素偏移未逐点核对；`tests/cli_test.py` 的 smoke 测试依赖外部 `worldengine-data` 数据，本地无法断言通过；`setup_venv.sh`、`tox.ini`、`Dockerfile`、`bin/run_in_docker.sh`、`.pre-commit-config.yaml` 只读了摘要。整体上核心生成、模型、序列化、CLI、渲染主干已逐行覆盖并带真实锚点，未发现隐藏的其它气候或板块实现。
 - **锚点自查说明**：报告与 APPENDIX 中的 `路径:行号` 均基于本仓库 commit `3b9113e` 的静态快照；行号可能随上游提交漂移，引用时以符号名（`generate_world`、`find_threshold_f`、`BiomeSimulation.execute` 等）为准。
+
+## 15. 架构自测：十个必须能回答的问题
+
+以下十题用于检验“是否真正吃透项目”，每题给出带锚点的直接答案；若只能答出半句，说明对应章节需要回读。
+
+**Q1：世界的初始状态从哪里来，第一份图层是什么？**
+`worldengine plates` 或 `world world` 经 `world_gen` → `_plates_simulation`（`plates.py:61-89`）调用外部 PyPlatec 的 `platec.create(seed,width,height,sea_level=0.65,erosion_period=60,folding_ratio=0.02,aggr_overlap_abs=1000000,aggr_overlap_rel=0.33,cycle_count=2,num_plates=10)`，循环 `platec.step` 直到 `is_finished` 为 0，再 `get_heightmap`/`get_platesmap`（`plates.py:36-54`）。返回的 `elevation` 被 reshape 成 `(height,width)`，`plates` 转 `uint16`，构造 `World` 并写入 `world.elevation=(e,None)`、`world.plates=...`（`plates.py:77-88`）。因此第一份“真实”图层只有高程与板块 id；`ocean`、阈值、`sea_depth` 是后续 `initialize_ocean_and_thresholds` 从高程推导的（`generation.py:103-118`）。
+
+**Q2：管线如何排序？为什么改一个阶段基本不扰动其它阶段？**
+顺序硬编码在 `generation.generate_world`：Temperature(235) → Precipitation(237) → 若 `include_erosion` 为假返回(239-240) → Erosion(241) → Watermap(245) → Irrigation(248) → Humidity(249) → Permeability(251) → Biome(253) → Icecap(268)。数据依赖决定顺序：降水乘温度、侵蚀/水文用降水、湿度用水文+灌溉、生物群系查温度×湿度（见 2.2 表）。`RandomState(w.seed)` 一次派生 100 个 `int32` 子种子并按固定槽位分给各模拟（`generation.py:218-233`），所以每个模拟有独立随机流；但**并非完全隔离**：侵蚀原地改 `elevation` 会影响后续水文；水文用全局 `numpy.random` 采样（`world.py:395`）；任何阶段只读/写约定图层之外无强制检查。
+
+**Q3：温度、降水、生物群系三者的核心公式/判定是什么？**
+温度：`T=(lat_factor*12+n)/13/d²`，`lat_factor=numpy.interp(y/H-0.5,[tilt-0.5,tilt,tilt+0.5],[0,1,0])`，轨道 `d~N(1,0.12/1.1774)` 平方、`tilt~N(0,0.07/1.1774)` clamp ±0.5，山线以上乘 `(e-mtn)/30` 递减（≥mtn+29 取 0.033）（`temperature.py:57-95`）。降水：6 octave simplex（`n_scale=1024/H`，`freq=384`）+ 左 1/4 环绕混合，归一化后乘 `t^γ(1-o)+o`（γ=1.25、o=0.2）再归一化到 `[-1,1]`（`precipitation.py:42-107`）。生物群系：`BiomeSimulation.execute` 用 7 温度带 × 8 湿度级的嵌套 if/elif 查表（`simulations/biome.py:10-116`）；温度带由 `find_threshold_f(t,temps[i],ocean)` 分位确定（`temperature.py:18-26`），湿度级由 `humidity` 的 7 个分位确定（`humidity.py:28-35`、`world.py:576-628`）。
+
+**Q4：河流、湖泊与水量图分别怎么产生？**
+河流由 `ErosionSimulation` 产生：4 邻最陡流向（`erosion.py:75-122`）→ 沿流向累加降水，山地且累计 ≥`RIVER_TH=0.02` 且源距 ≥9 为河源（`:125-173`）→ 从源追踪，遇已有河合并、最陡下降、卡住时半径 1..40 找更低格并 A* 接地（环绕时对侧边缘跳接，失败成湖，`:175-338`）→ `cleanUpFlow` 压平河床 + 半径 2 侧壁 `e+=(river_e-e)·curve`（0.2/0.05）侵蚀（`:281-379`）→ 河图累加降水（`:381-394`）；湖泊只在 `lake_map` 写 0.1（`:70`）。水量图由 `WatermapSimulation` 另行计算：20000 个随机陆地起点，按 `dq=int(Δe)<<2` 权重向 8 邻更低处分流，`ql>0.05` 递归下流，无更低则沉积（`hydrology.py:18-57,67-73`），并按 5%/2%/0.7% 分位定义 creek/river/main river（`:77-79`）。两者互不写入对方图层。
+
+**Q5：README 说的“雨影效应”、季节、大气、洋流存在吗？**
+不存在。“雨影”只在 `README.md:17,214` 与过时的 `.github/copilot-instructions.md` 出现；`precipitation.py` 不读取 `elevation`/风向/海洋距离（全文无 `elevation` 引用），`rg -i "shadow|wind|latitud"` 在 `worldengine/` 只命中卫星图光照阴影（`draw.py:43-46,467-494`）与河流注释（`erosion.py:129`）。季节：`manual/biomes.rst:19,35` 自述没有季节天气系统、温湿度为年均值；大气：`temperature.py:64` TODO 明确“an atmosphere would soften the effect of distance_to_sun”；洋流无任何代码。因此“科学模型”是简化的二维年均模型 `[归纳]`。
+
+**Q6：`Step`/CLI 如何控制生成深度？“-t plates”到底跑多少？**
+`Step` 有三个标志 `include_precipitations/include_erosion/include_biome`（`step.py:7-12`）；`Step.full()` 三者 True（`:25-32`），`Step.precipitations()` 只开第一个（`:35-40`），`Step.plates()` 却把三者全置 True（`:42-50`）。`generate_world` 只在开头检查 `include_precipitations`（`generation.py:212-213`）和 `include_erosion`（`:239-240`），不检查 `include_biome`。所以 `-t precipitations` 只跑温度+降水；`-t plates` 与 `-t full` 跑一模一样的 9 个阶段，只是 `world.step.name` 不同；`include_biome` 只影响 CLI 是否输出 `_biome.png`（`cli/main.py:105-108`）。要只跑板块必须用 `worldengine plates` 操作（`cli/main.py:142-167`），它直接调用 `generate_plates_simulation` 并输出两张图。
+
+**Q7：如何复现同一个世界？边界与陷阱是什么？**
+复现依赖三件事：(1) 主种子 `0..65535`（`cli/main.py:564-567`），CLI 在生成前 `numpy.random.seed(seed)`（`:570`）；(2) `generate_world` 的固定子种子表（`generation.py:218-233`，注释要求 0.19.0 起不得改映射）；(3) 每个模拟内部自建 `RandomState(seed)`（`temperature.py:34`、`precipitation.py:33`、`permeability.py:24`、`icecap.py:62`、`draw.py:389`、`drawing_functions.py:369`）。陷阱：`add_noise_to_elevation` 的 base 取自全局 `numpy.random.randint(0,4096)`（`plates.py:125-127`）；水文通过 `World.random_land` 用全局 RNG 抽 20000 个起点（`world.py:383-398`、`hydrology.py:67`），`tests/simulation_test.py:22-50` 甚至锁死 RNG 后续状态；PyPlatec 跨平台结果不同（`tests/data/data_generator.py:7-9`，Windows 跳过测试 `tests/generation_test.py:15`）。所以“100% reproducible”（`CHANGELOG.md:14`）仅限同平台、同依赖版本、且经 CLI 或先手动设全局种子 `[归纳]`。
+
+**Q8：存档有几种格式？哪些生成参数读档后会丢？**
+两种：默认 protobuf `.world`（`world.py:131-149,216-370`；schema `World.proto:1-116`），可选 HDF5（`--hdf5`，`hdf5_serialization.py:9-109,123-227`）。CLI 加载只支持 protobuf（`cli/main.py:247-255`），HDF5 只能库调用且函数名为 `load_world_to_hdf5`（语义是 from）。**丢失的参数**：`temps/humids/gamma_curve/curve_offset/fade_borders` 均未写入——`GenerationData` 只有 `seed,n_plates,ocean_level,step`（`World.proto:44-49`），HDF5 的 `generation_params` 同样只有这四项（`hdf5_serialization.py:103-108`）；读档构造 `World` 用默认气候参数（`world.py:291-300`）。`worldengine_version` 写入了（`world.py:220`）但读取时未校验/迁移（`:289-370`）。Biome 以排序后索引存（`biome.py:271-284`），测试锁死 41 项顺序（`tests/biome_test.py:35-110`）。
+
+**Q9：性能瓶颈在哪？哪些地方能安全并行/向量化？**
+瓶颈在 Python 逐格循环：`erosion.river_sources` 全图沿流向累加（最坏 `O((WH)²)`，`erosion.py:140-172`）、`findLowerElevation` 半径 40 同心圆 + 朴素 A*（`:294-338`；`astar.py:65-73,91-136`，open 表线性扫描、10000 步上限）、`hydrology.droplet` Python 递归（`hydrology.py:18-57`）、冰盖/生物群系双循环（`icecap.py:67-91`；`simulations/biome.py:20-114`）、绘图逐像素 `set_pixel`（`draw.py:510-530` 等；`image_io.py:176-214`）。向量化部分：噪声/温度/降水/湿度/渗透率/灌溉核/抗锯齿（`simplex.py:40-98`、`temperature.py:73-95`、`precipitation.py:49-107`、`humidity.py:20-23`、`irrigation.py:24-50`、`common.py:84-156`）。全项目单线程无 GPU；可并行前提是替换全局 RNG 与共享 `_watermap` 递归写入（见 8.3）。
+
+**Q10：表现层、GUI、网络和外部工具的边界在哪里？**
+表现层是离线 `World`→PNG：`draw.py:763-849` 的 `*_on_file` 薄包装 + `image_io.PNGWriter`（pypng 唯一出口，`image_io.py:32-270`）；核心视觉特产是卫星图（`draw.py:380-494`）与古地图（`drawing_functions.py:358-560`）。GUI 完全在外部 Qt 项目（`README.md:52`；`manual/gui.rst` 仅占位）。无网络、无多人同步、无实时渲染循环、无 Mod 加载；数据驱动入口只有 CLI 参数（`cli/main.py:276-525`）和 Python API（`world_gen`、`World.open_protobuf`、`protobuf_serialize`、`draw_*`、`imex.export`）。外部工具出口：GDAL 栅格导出（`imex/__init__.py:52-167`）、Java 端库读取 `.world`（`README.md:40-42`）。
+
+**自测结论**：WorldEngine 是一个“**离线管线式世界生成库**”，精华集中在（a）分阶段独立子种子与分位阈值思想、（b）温度/降水/Holdridge/河流/水文/海冰的可复现近似公式、（c）干净的 2D 图层容器与 protobuf/HDF5 存档、（d）不依赖 PIL 的卫星图与古地图程序化绘制、（e）blessed 图像 + RNG/噪声金值测试。其短板是文档夸大（雨影）、半成品开关（`Step.plates`）、未使用的 `permeability`/`is_applicable`、Python 逐格性能、参数持久化不完整与跨平台不可复现。对自研 WorldBox-like，建议把它定位为“开档前地形/气候生成器 + 2D 渲染参考”，管线、分位气候、Holdridge、河流/水量、存档与测试策略均可迁移，但运行时模拟、实体 AI 与文明系统必须另行设计。

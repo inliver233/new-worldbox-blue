@@ -68,6 +68,29 @@ flowchart TB
 | `web/` | 前端：Vue3 + Pinia + PixiJS(vue3-pixi) + Naive UI | `docs/frontend.md`、`web/src/stores/`、`web/src/components/game/` |
 | `tests/` | 164 个 pytest 文件；另有前端 vitest/playwright 测试 | `tests/test_backend_phase2_architecture.py` 等 |
 
+### 1.2.1 全模块覆盖表（项目顶层目录/大型子系统，逐项核对）
+
+| 模块 | 职责 | 关键文件 | 是否精读 | 核心机制 | 可借鉴点 |
+|---|---|---|---|---|---|
+| `src/classes/` | 全部领域对象与静态模型 | `core/avatar/core.py`、`core/world.py`、`action/action.py`、`event.py`、`relation/relations.py` | 部分全文精读（avatar/action/event/relation 全文） | dataclass+Mixin 富对象；动作注册表；事件不可变事实 | 动作空间声明式元数据；双轨关系；事件事实/故事分离 |
+| `src/systems/` | 规则系统集合 | `battle.py`、`cultivation.py`、`fortune.py`、`sect_decider.py`、`world_lore_rewrite/` | 部分全文精读（battle/cultivation 核心段、story、rewrite runner/validation） | 确定性数值公式 + 少量 LLM 决策/文本，按 `StoryEventKind` 概率控故事 | 战斗公式；分块重写+校验+fallback；背景板 NPC 零成本层 |
+| `src/sim/` | 模拟编排、管理器、初始化、存读档 | `simulator_engine/phase_registry.py`、`save/`、`load/`、`avatar_init/planning.py` | 主循环/存读档全文精读 | 29 相位顺序执行；`StepContext` 快照；section 化存档 | 相位管线；存档 section 注册顺序；两阶段关系重建 |
+| `src/sim/simulator_engine/` | 单步管线实现 | `simulator.py`、`phase_runner.py`、`finalizer.py`、`phases/*` | 全文精读 | reset 中断、事件集中入库、月度推进 | 编排与业务分离；可中断 step |
+| `src/server/` | FastAPI 服务、运行时、循环、业务服务 | `loop/runner.py`、`runtime/session.py`、`init_flow.py`、`services/roleplay_service.py` | 全文精读核心 6 文件 | runtime mutation 锁；WS 增量 tick；初始化 7 阶段；扮演决策边界 | 单锁串行世界写；prepare/LLM/commit 三段式不持锁 IO；稳定 v1 query/command |
+| `src/config/` | 设置 schema 与数据目录 | `settings_schema.py`、`data_paths.py`、`settings_service.py` | schema/data_paths 全文 | Pydantic 三层配置；`CWS_DATA_DIR` 持久化 | 静态/用户/单局三层配置分离，密钥只落 `secrets.json` |
+| `src/utils/llm/` | LLM 网关 | `client.py`、`config.py`、`parser.py`、`test_mode_fallbacks.py` | 全文精读 | 信号量+线程池 urllib；task 分档；JSON5 重试；测试模式封闭 | 统一任务名路由 + 确定性 fallback + 未知任务失败封闭 |
+| `src/utils/` | 通用工具 | `config.py`、`df.py`、`strings.py` | 全文/分段 | OmegaConf 静态配置；CSV 说明行解析与 i18n 注入 | CSV 两行表头（字段+说明）适合策划维护 |
+| `src/run/` | 地图/静态数据加载与快照 | `load_map.py`、`map_source.py`、`map_snapshot.py`、`static_catalog.py` | 分段 | region_rows→tile 推导；全量地图快照 | region 为语义真源、地图可快照回放 |
+| `src/i18n/` | 翻译与模板解析 | `__init__.py`、`template_resolver.py`、`story_styles.py` | 检索 | `.po`→`.mo`，按 locale 选择模板目录 | 运行期生成内容的提示词也走 locale 模板 |
+| `static/` | 配置、数据表、模板、locale | `config.yml`、`game_configs/*.csv`、`maps/*/map.json`、`locales/*/templates/*.txt` | config.yml 全文 | 30+ CSV + 3 张官方地图 + 28 个模板/语言 | 数值与文案完全数据驱动 |
+| `web/` | Vue3 前端表现层 | `stores/world.ts`、`socketMessageRouter.ts`、`components/game/*`、`api/*` | stores 全文，组件按文档/检索 | Pinia + shallowRef + PixiJS；revision 去重增量合并 | 服务端权威 + 增量 tick + DTO mapper 收口 |
+| `tests/` | 后端自动化测试 | 164 个 `test_*.py`、`conftest.py` | 抽样（conftest/test_llm_test_mode） | mock LLM 与 `test_mode` 双保险；架构约束测试 | 架构分层测试（phase2-4）与规则模式集成测试 |
+| `tools/` | 构建/地图/i18n/打包脚本 | `map_creator/`、`map_presets/`、`i18n/`、`package/` | 仅目录盘点 | 地图校验/预览、`.mo` 构建、桌面/Steam/Epic 发布 | 地图“可看预览再定稿”的编辑流程 |
+| `docs/` | 设计与维护文档 | `specs/*.md`、`frontend.md`、`map-design-notes.md` | 重点 6 篇 | spec 记录“当前已落地实现”，含非目标清单 | 每系统一份“当前结论 + 非目标 + 限制”文档 |
+| `deploy/`、`desktop/`、`desktop-eos-helper/` | Docker 与 Electron 桌面壳 | `deploy/Dockerfile.*`、`desktop/` | 未读（仅 README/文档） | 前端 nginx 反代 + 后端容器；Electron 启后端 | Docker 健康检查覆盖代理链路 |
+| `.cursor/` | 仓库级 AI 规则/技能/命令 | `.cursor/rules/*.mdc`、`skills/` | 经 `AGENTS.md` 摘要 | 硬约束清单进入 AGENTS.md 供代理读取 | 把架构约束写成 agent 可执行的规则文件 |
+| `assets/` | 美术/音频资源 | 1601 个 PNG、5 个 mp3 等 | 忽略（目录统计） | 无业务逻辑 | 不适用 |
+
 ### 1.3 依赖方向与入口
 
 - 后端入口 `src/server/main.py:1-198`：创建全局 `game_instance = create_default_game_state()` 与 `runtime = GameSessionRuntime(game_instance)`（`src/server/main.py:175-177`），随后由 `src/server/host_app.py` 装配路由并启动 uvicorn。
@@ -657,8 +680,42 @@ class ActionPlan:
 
 ## 14. 局限与未验证项
 
-- 未逐行阅读的大文件/子系统：`src/classes/event_storage.py` 后半（查询 SQL 细节）、`src/classes/action/*` 48 个动作中的大多数实现（仅精读 Respite/Breakthrough/Move/Talk/MutualAction）、`src/classes/mutual_action/*` 其余 13 种、`src/classes/gathering/*` 的 Auction 后半与 HiddenDomain/SectTeaching 的完整结算、`src/sim/avatar_init/*` 的约束规划与关系生成、`src/classes/effect/*` 与物品系统、`src/systems/formation.py`/`gu.py`/`tribulation.py` 的细节、`src/server/services/game_queries.py` 与 `roleplay_service.py` 后半（对话提交与摘要落地细节）、前端源码（仅读 `docs/frontend.md` 与目录/统计，未逐组件阅读）。
+- 未逐行阅读的大文件/子系统：`src/classes/event_storage.py` 的 `query_page` 后半与清理 SQL（前 420 行已读）、`src/classes/action/*` 48 个动作中的大多数实现（精读 Respite/Breakthrough/Move/Talk/MutualAction 及其基类，其余按模式抽样）、`src/classes/mutual_action/*` 其余 12 种、`src/classes/gathering/*` 的 Auction 后半与 HiddenDomain/SectTeaching 完整结算、`src/sim/avatar_init/*` 的约束规划与关系生成、`src/classes/effect/*` 与物品系统、`src/systems/formation.py`/`gu.py`/`tribulation.py` 细节、`src/server/services/game_queries.py`、前端组件（已全文读 `socketMessageRouter.ts`/`world.ts`/`avatar.ts`，其余按 `docs/frontend.md` 与检索）。详见 `READING_LOG.md`。
 - 推断项：LLM 调用成本量级、故障传播路径（StoryTeller 异常是否被上层全部捕获）、切语言后模板静态绑定的实际影响、资源无再生的判断，均已标 [推断]/[归纳]，未运行仓库验证。
 - 文档与代码可能的出入：`README.md:366-372` 称“协程化决策机制，异步运行，多线程加速 AI 决策”，实际是 asyncio 并发 + `asyncio.to_thread` 包同步 `urllib` 调用（受全局信号量约束），并非自建线程池或多进程；`README.md:446` 称“全员 LLM 驱动”，实际每回合只有空闲且无计划的角色才调 LLM，沐浴、拾取、背景板 NPC、战斗、宗门招人响应外的多数结算均为确定性规则。`config.yml:21` 的 `history_influence` 无调用点。
 - 未验证：Epic/Steam/桌面打包链路、Docker 健康检查、前端 e2e 测试、实际 LLM 输出质量与稳定性（无 API Key，且任务禁止运行仓库代码）。测试共 164 个 Python 文件表明后端自动化覆盖较广，但未执行。
 - 规模边界提醒：默认初始 NPC 仅 9 人、3 个宗门、地图 84×60，所有性能与并发假设建立在这一尺度上；迁到 WorldBox 式数百实体网格时，需要重做实体存储、空间索引与 LLM 批处理层。
+
+---
+
+## 15. 架构自测：十个必须能回答的问题
+
+1. **入口到第一帧模拟的完整调用链？**
+   `src/server/main.py:175-177` 创建 `game_instance`/`GameSessionRuntime` → `host_app.py` 装配 FastAPI 与 `GameLoopRunner` 后台任务 → 启动后循环先 `wait_for_initialization()`（`src/server/loop/runner.py:23-33`）轮询 `init_status`；玩家 `POST /api/v1/command/game/start` → `GameCommandService.start_game()`（`game_command_service.py:117-124`）→ `start_game_lifecycle` → `perform_game_initialization()`（`src/server/init_flow.py:176-320`）完成 0–6 阶段并置 `ready`；循环随后每 `sleep(1.0)` 调 `run_once()` 执行 `sim.step()` 并广播首帧 `tick`（`runner.py:35-73`）。前端 `useGameInit` 轮询 ready 后 `worldStore.initialize()` 拉初始快照（`web/src/stores/world.ts:115-140`），收到首个 `tick` 即第一帧模拟。
+
+2. **一次 tick/step 的状态变化顺序与系统依赖？**
+   29 相位定序见 `phase_registry.py:135-165`：感知/占洞府(1) → 长期目标(2) → 聚会(3) → 决策(4) → 提交计划(5) → 执行动作含补跑(6) → 机缘结算(7) → 世界秘密(8) → 交互一(9，现为空操作) → 关系档位(10) → 死亡(11) → 宝物/POI(12-13) → 年龄/觉醒/出生(14) → 身世(15) → 被动效果/奇遇/机缘生成(16) → 自创内容(17) → 小事件(18) → 背景板(19) → 宗门随机事件(20) → 宗门战争(21) → 绰号(22) → 天象(23) → 城市人口(24) → 王朝官员(25) → 交互二(26) → 年度二阶关系/回归(27) → 年度维护(28) → 集中入库+月份+1(29)。依赖关系：相位 14 移除/新增角色会改写共享的 `ctx.living_avatars` 供后续相位使用（`context.py:22-30`、`lifecycle.py:16-64`）；相位 28 仅在 1 月执行（`annual.py:40-41`）。
+
+3. **新增元素/物种/建筑/物品/事件要改哪些文件、走什么注册或数据流程？**
+   ① 新动作：建 `src/classes/action/<name>.py` 继承 `InstantAction/TimedAction` 或 `MutualAction`，声明 `ACTION_NAME_ID/DESC_ID/REQUIREMENTS_ID/EMOJI/PARAMS/PARAM_OPTION_SOURCES`，加 `@register_action()`，在 `src/classes/action/__init__.py` 导入，补 po 文案与测试（`action/registry.py:47-57`、`AGENTS.md` 硬约束 1-3）。② 新功法/兵器/丹药/材料/性格/种族/宗门：在 `static/game_configs/*.csv` 加行（第 2 行说明行），引用对象按 ID 由 `df.py` 载入全局 `*_by_id` 字典；宗门功法关联由 `technique.csv` 的 `sect` 列决定（`sect.py:48-72`、`utils/df.py:6-80`）。③ 新事件类型：产出 `Event(event_type=..., is_major=..., render_params=...)`，字段需落入 `event_storage.py:91-100` 已有列；若要 LLM 扩写，加入 `StoryEventKind` 与 `config.yml:110-122` 概率（`story_event_service.py:16-68`）。④ 新地图区域：改 `static/game_configs/maps/<id>/map.json` 的 `region_rows` 与 `region_override`，并在对应 region CSV 与 `region_tile.csv` 登记（`docs/specs/region-first-map-system.md`）。⑤ 新 LLM 任务：`call_llm_with_task_name("task", ...)` + `config.yml llm.default_modes` + `test_mode_fallbacks.py` 注册 fallback，否则测试模式失败封闭（`AGENTS.md` 硬约束 15）。
+
+4. **典型智能体从感知到行动/完成任务的完整决策链？**
+   感知：每步相位 1 按观察半径刷新 `known_regions`，`world.get_info(avatar=...)` 仅输出已知区域与距离（`observe.py:11-30`、`map.py:93-129`）。上下文：`LLMAI._decide()` 组装 `world_info + world_lore + general_action_infos(已剔除 can_possibly_start=False 的动作、含 param_options) + avatar_info + avatar_ai_context(自评/宗门/附近/记忆/提示)`（`ai.py:55-77`、`actions.py:39-58`、`prompt_context.py:9-120`）。决策：单次 LLM 返回 thinking/emotion/short_term/action 链（`ai.txt`），解析为 `ActionPlan` 列表（`ai.py:83-118`）。执行：每月 `commit_next_plan` 校验首个计划并 `start`，`tick_action` 推进 `step/finish`；互动动作再发 `single_choice` LLM 求对方响应并可抢占对方动作（`action_mixin.py:74-184`、`mutual_action.py:358-388`）。结果：事件入 `_pending_events`，`finalize_step` 去重入库并传播观察者，形成角色下一次 prompt 的记忆（`finalizer.py:16-56`）。
+
+5. **实体如何存储、索引、查找、销毁？**
+   `AvatarManager.avatars: dict[str, Avatar]` 为权威表，`get_avatar(id)`/`get_living_avatars()` 线性过滤；关系由双方 `relations: dict[Avatar, RelationState]` 双向对象引用维护；死亡时 `handle_death()` 置 `is_dead`、移出宗门、释放洞府、关系转 `archived_relations`（`core/avatar/core.py:376-410`、`relations.py:402-405`），`phase_resolve_death` 从 `living_avatars` 原地移除（`lifecycle.py:59-62`）。长期死亡由 1 月年度维护 `cleanup_long_dead_avatars` 清理（`annual.py:53-71`）；事件里保存 `subject_snapshots` 保证清理后仍能显示名字（`event_manager.py:72-84`）。无 ID 池/对象池/空间索引；查找一律 O(N) 遍历。
+
+6. **寻路/空间查询怎么做、复杂度与缓存？**
+   无寻路，移动按月步长沿曼哈顿方向 `clamp_manhattan_with_diagonal_priority` 直线逼近（`move.py:24-45`、`move_helper.py:4-45`）；交互/观察用曼哈顿半径 3/5/7/9（`observe.py:11-30`）；感知新区域用包围盒 + 曼哈顿裁剪 O(r²)（`phases/world.py:48-65`）；`get_observable_avatars` 线性扫描 O(N)（`observe.py:44-52`）；宗门战争每步 O(N²) 两两配对但用 `engaged_avatar_ids` 提前剪枝（`sect_war.py:38-109`）。缓存：每步 `living_avatars` 快照、`SectTerritorySnapshot`（`sect_manager.py:18-26`）、宗门中心缓存；无空间网格索引。
+
+7. **世界如何生成、随机性/种子如何管理？**
+   世界地图不生成，来自 3 张官方 `map.json` 预设（`load_map.py:17-29`、`docs/map-design-notes.md`）；世界“内容”在开局生成：CSV 配置表 + `generate_dynasty()/generate_emperor()`（`init_flow.py:240-241`）、随机抽选宗门（`init_flow.py:21-28`）、`make_avatars()` 做受约束的人口规划（`avatar_init/planning.py` 拓扑排序约束求解等级/关系/宗门）、可选 LLM 重写地名/宗门/物品文案（`world_lore.py:21-48`）、角色长期目标与身世 LLM 并发（`init_flow.py:98-133`）。随机性统一用 Python `random` 模块，**无显式 seed/可复现回放**；运行时随机包括概率触发、战斗 `random.random()`、`random.randint` 伤害、`uuid4` 事件 ID（`battle.py:150`、`event.py:35`）。测试模式（`RunConfig.test_mode`）只去掉 LLM 非确定性，不固定随机种子。
+
+8. **存档/读档/版本迁移覆盖哪些状态、如何一致？**
+   存档 = JSON（`meta/run_config/custom_content/world/avatars/events/simulator` 7 sections）+ 同目录 `_events.db` 副本（`save_game.py:82-121`、`registry.py:14-30`）。覆盖：地图全量快照、全部 Avatar（含 `current_action/planned_actions/relations/world_secret_knowledge/metrics` 等，`avatar_save_mixin.py:66-151`）、宗门运行时、天象、外交战争、机缘、POI、死者档案、世界秘密、世界设定快照、自定义内容注册表、最近 1000 条事件（完整历史在 SQLite）。读档固定 8 段顺序，Avatar 两阶段加载后用 Membership 段按 ID 重建双向关系（`load_restore.py:11-30`、`avatar_load_mixin.py:234-236`）。版本：`meta.version` 仅展示，`check_save_compatibility()` 不阻断（`load_game.py:72-79`）；开发规则明确不保证旧档兼容（`AGENTS.md` development-phase）。不做回放/确定性校验。
+
+9. **最大性能瓶颈在哪、作者用什么手段解决（证据）？**
+   瓶颈是 LLM 调用延迟与费用，而非 CPU：每角色每轮决策、身世、绰号、小事件、奇遇/霉运/命格都是独立请求（`ai.py:80-81`、`phases/world.py:103-120`），且世界状态单线程串行。作者手段：① 全局 `asyncio.Semaphore(max_concurrent_requests≤50)` + `asyncio.to_thread(urllib)` 并发（`client.py:281-434`）；② 任务分档 `fast/normal` 及独立 fast 端点（`config.yml:8-32`、`llm/config.py:24-58`）；③ 动作链一次决策多步执行、只给空闲无计划角色调 LLM（`phases/actions.py:19-24`）；④ 背景板 NPC 预写模板零 LLM（`background_npc/service.py:30-99`）；⑤ 故事概率化 + 事件层级（`config.yml:110-122`）；⑥ 互动响应跨月轮询不阻塞（`mutual_action.py:358-388`）；⑦ 开局重写 240s 总预算/分块/fallback（`world_lore_rewrite/runner.py:31-70`）；⑧ 事件 SQLite 分页与存档只留 1000 条（`event_storage.py`、`config.yml:221-222`）；⑨ 前端增量 tick 限制 50 个角色更新（`loop_runtime.py:12`）。CPU/内存侧未见优化：O(N) 感知与 O(N²) 宗门战争在小规模（默认 9 NPC）下未构成问题。
+
+10. **若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？**
+    ① 世界级干预：在 `src/server/services/world_control.py` 加语义命令 + `public_v1/command.py` DTO + `GameCommandService` 经 `runtime.run_mutation()` 落地，前端加状态栏面板（现有先例：`set_phenomenon`、`create_avatar`、`set_long_term_objective`，`game_command_service.py:150-276`）。② 新动作玩法：加动作类 + 注册 + po 文案，无需改主循环；需要新状态就挂 `Avatar` 字段并在 `avatar_save_mixin.py/avatar_load_mixin.py` 补序列化。③ 新世界随机事件：在 `phases/world.py` 新增 phase 函数并插入 `phase_registry.py` 索引 + `config.yml` 概率。④ 新 UI 面板：`web/src/components/game/panels/` + composable + `stores/ui.ts`，数据走 `/api/v1/query/*` 与 socket router 新消息类型。⑤ 外部 Agent 控制：直接调 `/api/v1/command/*` 与 `/api/v1/query/*`（`docs/specs/external-control-api.md`）。注意所有写操作必须走 `runtime.run_mutation()`，否则会与 `Simulator.step()` 并发写 world。

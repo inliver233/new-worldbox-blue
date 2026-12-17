@@ -22,6 +22,8 @@ Status: implemented
 
 篇幅下限（中文字符）：tier-1 ≥ 9000；tier-2 ≥ 4500；tier-3 ≥ 2000；`web_refs` 类 ≥ 1200。鼓励 tier-1 在 9000–18000 字之间充分展开，不灌水。
 
+> 该下限与“双产物”范围已被 [深度研究产物标准升级](2026-12-17-deep-research-output-standard.md) 上调并扩展（新增 READING_LOG/ESSENCE/APPENDIX/notes/EXTRA_INDEX、§15 架构自测、取消上限）；本篇的下限条款作历史基线，现行要求以该篇为准。
+
 ### `SUMMARY.md` 规范（模板 `workspace/templates/SUMMARY_TEMPLATE.md`）
 
 固定头部字段（项目/来源/commit/许可证/技术栈/规模/架构范式/一句话定位/成熟度）与固定小节：`## 五大精华`、`## 可复用设计 Top 5（Must/Should）`、`## 避坑与不要照抄 Top 3`、`## 独特亮点（其他项目没有的）`、`## 对自研 WorldBox-like 的关键启示（≤5 条）`、`## 局限与未验证项`、`## 关键源码路径`、`## 置信度与推荐精读指数`。总长 1200–2800 字。

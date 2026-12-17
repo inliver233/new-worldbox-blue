@@ -19,7 +19,7 @@ Neighborly 采用“月为最小时间步 + 抽象空间 + 事件史优先”的
 ## Alternatives considered
 
 - **基于 Routine/OperatingHours 的日程模拟**：能产生“白天上班、晚上去酒吧”的更具生活感的叙事；作者实测每角色都要查日程会拖慢运行，1.x 的 `Routine` 与 `OperatingHours` 组件被移除（`CHANGELOG.md:210-211`、`docs/source/location-preferences.rst:49-52`），说明已被否掉。
-- **年步进（1.0 曾改为一年一 tick）**：能进一步提速，但会丢失生育到期、失业月数、分阶段恋爱等事件时序；`CHANGELOG.md:189` 表明 1.0 曾“Time moves at single year time steps”，2.x 回到月步，是对“叙事时间分辨率 vs 性能”的再平衡。
+- **年步进（1.0 曾改为一年一 tick）**：能进一步提速，但会丢失生育到期、失业月数、分阶段恋爱等事件时序；`CHANGELOG.md:192` 表明 1.0 曾“Time moves at single year time steps”，2.x 回到月步，是对“叙事时间分辨率 vs 性能”的再平衡。
 - **完整存档/读档与版本迁移**：能停止并恢复模拟；但 Neighborly 的定位是研究/导出工具，没有系统状态（监听器、事件类型、随机状态）可序列化的公开契约，因此只实现单向 `to_json()`（`src/neighborly/simulation.py:516-546`），没有读档入口，也没有存档版本字段。
 
 ## Consequences

@@ -60,6 +60,34 @@ settings/options.generation ──► grid (Voronoi) ──► heightmap ──�
 - 生成器之间靠共享全局 `grid`/`pack`/`options`/`styles` 隐式耦合（`CONTEXT.md:92` 明确列为"Sharp Edges"），顺序由管线声明保证。
 - 实体编辑是模型类的公有方法（如 `States.merge`、`Burgs.rename`、`Biomes.setCells`），编辑器与助手脚本共用同一实现（`architecture.md:443-446`），依赖校验与错误抛出（如 `states-generator.ts:1267-1331`、`biomes-generator.ts:197-258`）。
 
+### 1.5 全模块覆盖表（每个顶层目录/主要子模块一行）
+
+| 模块 / 目录 | 职责 | 关键文件（行数） | 是否精读 | 核心机制 | 可借鉴点 |
+|---|---|---|---|---|---|
+| `src/main.ts` + `src/app/` | 入口、组合根、生命周期、快捷键、chrome | `main.ts`(21)、`app/index.ts`(59)、`app/lifecycle.ts`(181)、`app/hotkeys.ts`、`app/fmg.ts` | 是（lifecycle/hotkeys/index 全文，chrome 搜读） | 延迟加载词条后 `boot`；`generate()` 驱动 `GenerationPipeline`；`bindApp` 命令表；`window.FMG` 脚本面 | 入口只做装配；**管线与 UI 解耦** |
+| `src/model/graph/` | Voronoi 图、重打包、覆盖 | `grid-generator.ts`(293)、`lattice.ts`(208)、`voronoi.ts`(179)、`pack-generator.ts`(117)、`graph-override.ts`(138) | 是（前四全文；override 分段） | 5 格型 + 抖动点阵 → Delaunator/Voronoi；pack 去深海+海岸加密；WeakMap quadtree；图编辑增量 | **两级图 + typed array**；`cells.g` 回查 |
+| `src/model/physical/` | 高程/气候/水文/群系/海岸/冰/湖泊/浮雕/坐标 | `heightmap-generator.ts`(579)、`temperature-generator.ts`(65)、`precipitation-generator.ts`(149)、`river-generator.ts`(1082)、`biomes-generator.ts`(291)、`coastline-generator.ts`(289)、`features-generator.ts`(455)、`lakes.ts`(131)、`relief-generator.ts`(431)、`ice-generator.ts`(146)、`coordinates.ts`、`ocean-generator.ts` | 是（前 7 全文；relief/ice/lakes/coordinates 分段） | 模板 DSL 笔刷；纬度温度；风带扫掠降水；排序汇流+下切；群系矩阵；轮廓分形；BFS 特征与距离场 | 模板化高程、Dijkstra-free 水文、分形海岸、距离场 `t` |
+| `src/model/graph` + `pipeline.ts` + `generation-pipeline.ts` | 生成顺序与 Erase 管线 | `pipeline.ts`(50)、`generation-pipeline.ts`(141) | 是（全文） | 46 步/36 步声明式数组；每步计时与性能测量；失败带步骤名 | 管线即依赖图；双清单需 Checklist 同步 |
+| `src/model/society/` | 人口、文化、宗教、发展、命名 | `population-generator.ts`(125)、`cultures-generator.ts`(2136)、`religions-generator.ts`(1549)、`development-generator.ts`(205)、`names/*`（12 文件约 3,400 行） | 是（population/development 全文；cultures/religions 分段+全文核心；names 的 names/toponyms/corpora/meanings/sites 全文） | 适宜度；文化集抽选+中心放置+类型+扩张；宗教 Folk/Organized/Cult/Heresy 与异端；语义命名两步法+马尔可夫链 | 命名系统；统一扩张框架；dev 场平滑 |
+| `src/model/political/` | 国家、省份、城市、外交、军事、区域、纹章、战斗 | `states-generator.ts`(1755)、`provinces-generator.ts`(606)、`burgs-generator.ts`(1168)、`military-generator.ts`(1004)、`zones-generator.ts`(858)、`emblems-generator.ts`(639)、`stability.ts`、`battle/`（约 15 文件 ~12,000 行） | 是（states/provinces/burgs 全文；military/zones 分段；battle 读头部+官方 docs） | 国家扩张/归一/外交概率矩阵/政体；省扩张与殖民地；burg 选址/港口/分组/人口；军团与战斗 tick | 外交与政体数据表、港口规则、确定性战斗 |
+| `src/model/economy/` | 商品、市场、生产、交易、路线、税收、繁荣 | `routes-generator.ts`(1145)、`markets-generator.ts`(368)、`production-generator.ts`(1252)、`trade.ts`(1043)、`goods-generator.ts`(387)、`taxes.ts`、`accounts.ts`(467)、`prosperity.ts`、`deals.ts`、`state-orders.ts`、`trade-routes.ts`、`trade-traffic.ts`、`demand.ts`、`output.ts` | 是（markets 全文；routes 大部；production/trade/goods 读核心+官方 economy.md） | 一日冻结闭环；价格纯函数；订单簿；Urquhart 路网 + Dijkstra；腹地扩张 | 确定性经济、市场边际、路线成本模型 |
+| `src/model/story/` | 事件、历史、传说、标记、笔记、旅程 | `events.ts`(820)、`history-generator.ts`(159)、`lore.ts`、`markers-generator.ts`(1685)、`notes.ts`、`dates.ts`、`journeys/*` | 是（events/history/lore 全文；markers/journeys 头部） | `pack.events` 唯一写入；二分插入；关系跟随；过去战争抽样；旅程寻路 | 事件数据模型（war/battle/alliance/vassalage/custom + replay） |
+| `src/model/annotations/` | 标签、测距、图例 | `labels-generator.ts`(286)、`measurers-generator.ts`、`added-labels.ts`(57)、`legends.ts` | 部分（labels/added-labels 头部） | 标签组/缩放范围/DOM 物化；`labels` 数据在实体上 | 标签组与层依赖 |
+| `src/model/styles/` | 样式记录 schema 与存储 | `styles-schema.ts`(1076)、`styles.ts`、`styles-formats.ts`、`default-styles.json` | 部分（schema 头部+架构文档） | zod 一次声明→类型/默认/校验/表单；attrs/options/groups 三类节点 | 单一 schema 源**
+| `src/model/options/` | 配置 schema、模型、存储、旧版兼容 | `options-schema.ts`(454)、`options-model.ts`(401)、`options-defaults.ts`、`options-storage.ts`、`options-legacy.ts`、`pins.ts` | 是（schema/model 全文） | map/generation/app 三段；localStorage+IndexedDB；防抖持久化；`randomize` 与 `Pins`；加载校验替换 | 配置生命周期划分与"请求 vs 结果" |
+| `src/model/map-*.ts` | 一致性/恢复/历史记录 | `map-restoration.ts`(1137)、`map-integrity.ts`(237)、`map-history.ts`（~50） | 部分（integrity/history 读头部与规则） | 重建后按位置找回实体；不变量清单；会话地图记录 | 改图不丢数据的快照/恢复模式 |
+| `src/model/icons.ts`、`map-entities.ts`、`tags.ts`、`units.ts` | 图标集、实体检索、标签、单位换算 | — | 否（被引用为主） | 图标按集加载；`MapEntities` 统一 keys | 实体统一寻址 |
+| `src/controllers/` | 编辑器/工具/概览/助手 | 11 个领域子目录；`paint-editor.ts`、`heightmap-editor.ts`、`assistant/*`、`battle/battle-screen.ts`、`view-3d.ts` | 否（读 paint/heightmap 关键段、battle 屏幕文档、assistant 架构） | 打开时构建 DOM、关闭销毁；改模型再 `Layers.draw`；局部 undo（100 笔） | 编辑器薄层、临时 UI 生命周期 |
+| `src/renderers/` | SVG/WebGL 地图层 | `layers.ts`(411)、`viewport/viewport-renderer.ts`、`draw-*.ts`、`emblems/*`、`battle/*`、`heightmap/*`、`labels/*`、`overlays/*`、`erosion-bake.ts`(1071)、`ocean-cache.ts`(225) | 部分（layers/performance/viewport 全文；draw-states/labels 等读头部） | 38 层有序注册；批量字符串注入；12 层视口物化；隐藏即丢弃；栅格化重层；WebGL 光照/天气 | 图层注册表 + 视口裁剪 |
+| `src/ui/` | 对话框、表格、toast、地图交互 | `ui/dialog/*`、`ui/map/zoom.ts`、`map-brush.ts`、`viewbox-events.ts` 等 | 部分（zoom 全文） | d3 zoom 单 transform；rAF 合帧；事件委托 | 每帧只 `transform`，手势结束再重绘 |
+| `src/services/` | IO、平台、助手服务、字体、版本 | `io/save.ts`(252)、`io/load.ts`(473)、`io/auto-update.ts`(2705)、`io/export.ts`(1009)、`io/export-json.ts`(258)、`io/styles-legacy.ts`(1046)、`io/map-repair.ts`(318)、`io/cloud.ts`、`assistant/*`、`versioning.ts`、`fonts.ts`(415)、`platform.ts` | 是（save/load 全文；auto-update/export 头部与结构；versioning 头部） | 行式 `.map`；一次性版本迁移；JSON/SVG/PNG/GeoJSON 导出；Dropbox；PWA | 迁移隔离；多格式导出 |
+| `src/data/` | 静态数据 | `heightmap-templates.ts`、`culture-sets.ts`、`culture-types.ts`、`goods.ts`、`name-bases/`(81 文件)、`name-concepts.ts`(550)、`name-patterns.ts`(73)、`battle-options.ts`、`markers.ts`、`diplomacy.ts`、`expenses.ts`、`ocean-patterns.ts`、`style-choices.ts`、`grid-types.ts`、`graph-density.ts` 等 | 部分（读模板/名基/culture/diplomacy/grid-density 等；其余按引用） | "数据而非行为"：查表、权重、模板、词库 | 全数据化与可编辑定义集 |
+| `src/types/` | 共享类型 | `packed-graph.ts`(82)、`grid-graph.ts`、`names.ts`、`economy.ts`、`military.ts`、`journey.ts`、`emblems.ts`、`styles.ts`、`icons.ts` | 部分（packed-graph 全文） | 接口与枚举 | SoA 类型契约 |
+| `src/utils/` | 纯工具 | `flat-queue.ts`、`probability-utils.ts`、`path-utils.ts`、`number-utils.ts`、`height-utils.ts`、`registry.ts`、`logger.ts`、`notices.ts`、`validation-utils.ts`、`quadtree.ts`、`simplify.ts` | 部分（flat-queue/height-utils/probability 头部/path-utils 片段） | FlatQueue、Alea 封装、Dijkstra、isoline、注册表、日志 | 可独立复用的基础件 |
+| `src/locales/` | 多语言界面词条 | — | 否 | `t()` 运行时加载语言包 | i18n 按需加载 |
+| `electron/`、`scripts/`、`tests/` | 桌面壳、构建/基准/助手上下文/调参脚本、E2E | `scripts/benchmark.mjs`、`battle-diagrams.mjs`、`economy-tuner/`、`tests/e2e/*` | 否（读 benchmark 文档） | Electron 打包；基准脚本；Playwright | 基准测六项总量 |
+| `docs/` | 架构/领域/PRD/更新/wiki | `architecture.md`、`generation-pipeline.md`、`semantic-names.md`、`economy.md`、`battles.md`、`configuration.md`、`data-model.md` 等 | 是（多篇全文/大部） | 设计文档与代码并行维护 | 文档作为"活契约" |
+
 ## 2. 核心模拟循环与时间调度
 
 ### 2.1 没有实时主循环：一次性生成管线

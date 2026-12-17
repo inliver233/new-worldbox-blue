@@ -401,3 +401,59 @@ wiki 中链接的上游源码路径（仅线索，未读取）：`general/event/
 5. **文档内部不一致**：`Callback` 静态性（`Mod制作教程5-模组配置.md:33` vs `:51`）、`cz`=简体中文（`Mod制作教程3-语言文件.md:11`）、`BasicMod` 与 `IMod` 关系（`Home(English).md:12` vs `Mod制作教程主页.md:53` vs `Mod进阶教程6-模组依赖.md:59` 的 `BasicMod<ModClass>`）三处需以源码为准。
 6. **向自研引擎迁移的取舍**：wiki 展示的是 Unity/Mono 上的“运行时 Harmony 注入 + 资产注册表”式插件方案；其 Listener/Handler、依赖宏、默认配置合并策略与引擎无关、可迁移；而热重载与 `HarmonyTranspiler` 高度依赖 .NET/Mono 运行时，若自研引擎非 .NET，需替换为原生事件钩子或脚本层拦截，成本显著上升 `[推断]`。
 7. **置信度**：对 wiki “写了什么”的置信度为高（逐行读取原文）；对 WorldBox/NML “实际如何实现”的置信度为低-中。
+
+## 15. 架构自测：十个必须能回答的问题（Mod 开发视角）
+
+> 说明：本 wiki 是 Mod 开发教程而非引擎源码，问题按“若我是 NML Mod 开发者/自研插件系统设计者，能否据此回答”改写。凡 wiki 无信息的题，如实写“无法回答（wiki 未覆盖）”并给出可查证的相关线索与锚点，不编造。
+
+**Q1. 模组入口到游戏内首次可用（第一帧/首次加载）的完整调用链是什么？**
+- **可答部分**：工程放入 `Mods` → NML 读取 `mod.json`（`name/author/version/description/RepoUrl/iconPath`，`Mod制作教程主页.md:59-74`）→ 解析 `Dependencies`，全部存在且正确编译才加载（`Mod进阶教程6-模组依赖.md:11,24`）→ 加载主类 `BasicMod`/`BasicMod<ModClass>`（`Mod制作教程主页.md:53`；`Mod进阶教程6-模组依赖.md:59`）→ 基类打 `OnLoad` 日志后执行 `OnModLoad()`（用户代码，`Mod进阶教程6-模组依赖.md:61-63`）→ 最后打 `Loaded`（`Mod制作教程主页.md:93-98`）→ 模组出现在 NML 模组管理界面（`Mod制作教程主页.md:99`）。
+- **不可答部分**：“第一帧模拟”如何启动、`OnLoad` 与游戏主循环/世界加载的先后关系、是否有 `OnUnload`/逐帧回调：wiki 无正文（`Mod进阶教程1-Harmony.md` 为占位）。
+- **锚点**：`Mod制作教程主页.md:53,59-74,93-99`；`Mod进阶教程6-模组依赖.md:11,24,59-67`。
+
+**Q2. 一次 tick/step 的状态变化顺序与系统间依赖是什么？**
+- **无法回答（wiki 未覆盖）**：没有任何主循环、更新顺序、固定步长或系统依赖描述。可查证的只有两类“游戏内触发点”：一是七组 Listener 所代表的事件（城市创建/家族创建/文化创建/国家创建/Plot 开始/战争开始/战争结束，`Mod进阶教程2-监听与处理.md:22-28`），二是 `GodPower` 代表的玩家行为（放置生物、修改地形、调整时间流速等，`类介绍-GodPower.md:3`）。`[推断]` 事件触发时 Listener 注入代码依次调用已注册 Handler（`Mod进阶教程2-监听与处理.md:12`），但触发时机相对 tick 的位置、处理器顺序 wiki 未写。
+- **锚点**：`Mod进阶教程2-监听与处理.md:12,22-28`；`类介绍-GodPower.md:3`；`Mod进阶教程3-城市AI.md`（空文件）。
+
+**Q3. 新增元素/物种/建筑/物品/事件要改哪些文件、走什么注册或数据流程？**
+- **可答**：
+  - 通用：在模组工程（`ModClass.cs` + `mod.json` + `Locales/*.json`，`Mod制作教程主页.md:45-53`）的 `OnModLoad()` 中构造资产并 `Add` 到对应 `AssetManager` 库。
+  - 特质：`new ActorTrait{ id, path_icon, type, birth, group_id }`，设置 `base_stats[...]`，然后 `AssetManager.traits.Add(trait)`；必须配 `trait_{id}` / `trait_{id}_info` 语言键（`Mod制作教程6-特质.md:14,20-30`）。
+  - 物品/装备/材料/词条：统一为 `ItemAsset`，分别注册到 `ItemLibrary`、`ItemArmorMaterialLibrary`、`ItemAccessoryMaterialLibrary`、`ItemWeaponMaterialLibrary`、`ItemModifierLibrary`；有效通用字段仅 `id` 与 `base_stats`；`ItemAssetCreator` 参数即各库有效字段（`Mod制作教程7-装备.md:5-6,12,19`）。具体注册调用未在 wiki 给出。
+  - 神力/按钮：先创建并添加对应 `GodPower`（`AssetManager.powers`，`PowerLibrary`），再用 `PowerButtonCreator.CreateGodPowerButton`/`CreateToggleButton` 生成按钮，挂到 `PowersTab` 栏目（`Mod制作教程4-按钮.md:26,31,39`；`Mod制作教程2-交互栏.md:31-37`；`类介绍-GodPower.md:5`）。
+  - 事件：继承 `AbstractHandler`（如 `CityCreateHandler`）并用对应监听器的 `RegisterHandler` 注册，或继承 `AbstractListener` 自建监听器（`Mod进阶教程2-监听与处理.md:16,22-28,33`）。
+- **缺口（占位页）**：生物、建筑、资源、地形、群系、阵营、种族、科技、成就、属性、灾难、纪元、特效、法术、状态效果、窗口的添加流程均无正文（对应 `Mod制作教程8~25` 为占位或空文件）。
+- **锚点**：`Mod制作教程6-特质.md:20-30`；`Mod制作教程7-装备.md:5-19`；`Mod制作教程4-按钮.md:26-44`；`Mod进阶教程2-监听与处理.md:16,33`。
+
+**Q4. 典型智能体（Actor/城市/国家）从感知到行动/完成任务的完整决策链？**
+- **无法回答（wiki 未覆盖）**：`Mod进阶教程3-城市AI.md`（0 字节）、`Mod进阶教程4-国家AI.md`（占位）、`Mod进阶教程5-生物AI.md`（占位）、`Mod进阶教程7-特殊生物.md`（占位）全部无正文。仅能确认实体具备的静态线索：`Actor` 的 `data` 含当前血量、位置、等级，`ActorAsset` 含种族与“能否在山地行走”（`类介绍-Asset.md:7-9`）；属性由装备/词条的 `base_stats` 叠加（`Mod制作教程7-装备.md:23,25`）；特质可影响属性（`Mod制作教程6-特质.md:28`）。无需求、目标、计划、行为树、效用、任务队列任何信息。
+- **锚点**：`类介绍-Asset.md:7-9`；`Mod制作教程6-特质.md:28`；`Mod制作教程7-装备.md:23-25`。
+
+**Q5. 实体如何存储、索引、查找、销毁？**
+- **可答部分**：存储上 `[推断]` 采用“实例 data + 共享 asset 引用”的对象模型：生物 data 存当前血量、位置、等级；asset 存种族、山地通行等类级信息；“一般 asset 都是引用，而不是拷贝”，以省内存并避免重复设置（`类介绍-Asset.md:7-11`）。`Actor` 直接引用 `ActorAsset`（`Mod进阶教程8-模组重载.md:21`）。资产按类型放入 `AssetLibrary<T>`（`AssetManager.traits`、`AssetManager.powers`）（`Mod制作教程6-特质.md:30`；`类介绍-GodPower.md:5`；`Mod进阶教程8-模组重载.md:21`）。
+- **不可答部分**：实体 ID 分配、对象池、空间索引、查找 API、销毁/回收机制：wiki 零信息。
+- **锚点**：`类介绍-Asset.md:7-11`；`Mod进阶教程8-模组重载.md:21`；`Mod制作教程6-特质.md:30`。
+
+**Q6. 寻路/空间查询怎么做、复杂度与缓存如何？**
+- **无法回答（wiki 未覆盖）**：无寻路、网格/分块、空间索引、缓存条目。唯一相关线索是 `ActorAsset` 的“能否在山地行走”属性（`类介绍-Asset.md:9`），`[推断]` 移动需按地形类型判断通行性；`GodPower` 可修改地形（`类介绍-GodPower.md:3`），`[推断]` 地形变化后通行性判定会随之变化，但重算/缓存策略不明。
+- **锚点**：`类介绍-Asset.md:9`；`类介绍-GodPower.md:3`；`Mod制作教程11-地形.md`（占位）。
+
+**Q7. 世界如何生成、随机性与种子如何管理？**
+- **无法回答（wiki 未覆盖）**：`Mod制作教程11-地形.md`、`Mod制作教程12-群系.md` 均为占位，无生成管线、噪声、种子、RNG 的说明。仅可确认“地形”是神力可编辑对象（`类介绍-GodPower.md:3`），“群系”被列为计划教程主题。训练可确定的唯一概率量纲示例是特质 `birth` 取 [0,100] 表示出生携带概率（`Mod制作教程6-特质.md:15,24`），其 RNG 来源未说明。
+- **锚点**：`类介绍-GodPower.md:3`；`Mod制作教程6-特质.md:15,24`；`Mod制作教程12-群系.md`（占位）。
+
+**Q8. 存档/读档/版本迁移覆盖哪些状态、如何一致？**
+- **可答部分（只涉及配置）**：`default_config.json` 是模组默认配置，加载后写入玩家长期数据；对新增配置项，NML 会自动加入玩家长期数据（`Mod制作教程5-模组配置.md:12-13`）。`[归纳]` 这是“默认值合并进玩家持久数据”的迁移策略：老存档缺新键时补默认值。配置修改在窗口关闭后统一应用（`:59`）。
+- **不可答部分**：世界状态存档格式、实体/资产序列化、版本号与迁移脚本、确定性：wiki 零信息。另：模组清单有 `version` 字段（`Mod制作教程主页.md:63`），但无任何版本迁移规则。
+- **锚点**：`Mod制作教程5-模组配置.md:12-13,59`；`Mod制作教程主页.md:63`。
+
+**Q9. 最大性能瓶颈在哪、作者用什么手段解决（证据）？**
+- **有证据的两条**：(1) 多 Mod 对常用事件各自打 `HarmonyPrefix`/`HarmonyPostfix` 的冲突与性能开销 → 改为 `AbstractListener` 用一次 HarmonyTranspiler 注入并按列表依次调用 Handler（`Mod进阶教程2-监听与处理.md:3-4,12`）；(2) 同类实体重复设置相同属性浪费内存 → `Asset` 共享引用（`类介绍-Asset.md:11`）。此外资源侧用 `sprites.json` 的 `Default`/`Specific` 按目录继承覆盖，避免逐文件配置（`Mod制作教程6-资源加载.md:29,58-60`）。
+- **无证据**：任何量化基准、主循环耗时、渲染/寻路/人口规模瓶颈、多线程/GPU 方案均未提及。
+- **锚点**：`Mod进阶教程2-监听与处理.md:3-4,12`；`类介绍-Asset.md:11`；`Mod制作教程6-资源加载.md:29,58-60`。
+
+**Q10. 若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？**
+- **可答（最小侵入路径）**：不改游戏源码，走 NML 的扩展点：① 在 `OnModLoad()` 中用 `AssetLibrary` 注册新资产（特质：`AssetManager.traits.Add`，`Mod制作教程6-特质.md:30`；物品等经 `ItemAsset` 库，`Mod制作教程7-装备.md:5-6`）；② 新“上帝权力”实现为 `GodPower` 资产并加入 `AssetManager.powers`（`PowerLibrary`），`GodPower` 涵盖放置生物、修改地形、调整时间流速等行为（`类介绍-GodPower.md:3-5`）；③ 用 `PowerButtonCreator.CreateGodPowerButton("GodPowerId", icon, parent, pos)` 或 `CreateToggleButton(...)` 生成按钮（开关按钮会代管 `PowerLibrary::toggleOption`，不要自行再加，`Mod制作教程4-按钮.md:39,44`）；④ 用 `TabManager.CreateTab` 建页签、`SetLayout([...])` 分栏、`AddPowerButton` 挂按钮、`UpdateLayout()` 生效（`Mod制作教程2-交互栏.md:9-40`）；⑤ 补全本地化键（`ButtonId`、`ButtonId Description`、`TabDisplayName's Key`、`TabDescription's Key` 等，`Mod制作教程4-按钮.md:17`；`Mod制作教程3-语言文件.md:19-28`）；⑥ 若需响应城市/家族/文化/国家/Plot/战争事件，注册 Handler 到对应 Listener（`Mod进阶教程2-监听与处理.md:16,22-28`）；⑦ 需要跨 Mod 复用时声明 `Dependencies`/`OptionalDependencies`（`Mod进阶教程6-模组依赖.md:5-7`）。
+- **锚点**：`类介绍-GodPower.md:3-5`；`Mod制作教程4-按钮.md:26,39,44`；`Mod制作教程2-交互栏.md:9-40`；`Mod进阶教程2-监听与处理.md:16,22-28`。
+
+**自测结论**：10 题中可给出实际答案或部分答案的为 Q1、Q3、Q5、Q8（仅配置）、Q9（仅两条架构动机）、Q10；无法回答的为 Q2、Q4、Q6、Q7。原因一致：wiki 24 篇无正文且无源码；自研引擎迁移时须把这些问题列为需以源码/GitBook 回填的缺口（见第 14 章与 `APPENDIX.md` 的“未验证项清单”）。

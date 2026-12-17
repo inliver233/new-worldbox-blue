@@ -64,7 +64,117 @@ rimworld_app ─── Bevy：渲染、相机、输入、选择、界面、脚�
 - 前端装配与启动细节：`boot.rs:220` 起 `boot(args)` 依次 `AppConfig::load`、`resolve_install`、读取 `install.content_packs()` 构造 `PackSource`、`load_packs`、建图与 `Sim::with_seed`、生成殖民者并 `spawn_starting_food`/`spawn_starting_weapons`、`--colony`/`--showcase` 预置场景；`main.rs:90-153` 把 `SimState(boot.sim)`、`Time::<Fixed>`、`GameTextures`、选区、`SimSpeed` 等插入 Bevy App 并注册 8 个插件。`readme` 的 `--check` 路径在 `main.rs:44-46` 直接 return，不打开窗口，是 CI/环境自检入口。
 - 顶层模块图（再补一处）：`rimworld_assets` 的 `unity/` 子模块（`lib.rs`、`reader.rs`、`serialized.rs`、`texture.rs`、`bcn.rs`、`resources.rs`）在内存中解析用户安装的 Unity 资源并返回 `TextureLibrary`（`boot.rs:113-115` 把它放入 `graphics::GameTextures` 资源），不落盘，符合 `docs/provenance.md:13-31`。
 - `[归纳]` 这个架构的“代价”是：`Sim` 承担了绝大多数状态，`rimworld_sim` 内部模块之间靠 `Sim` 方法互相调用而非清晰接口；好处是单线程确定性、可直接 headless 测试、可把前端替换成任意框架。对于自研项目，关键借鉴是“边界”和“数据流方向”，而不是照抄 `Sim` 的体量。
-- 入口文件与一次典型运行的数据流：`rimworld_app/src/main.rs:27-36` 解析 `Args`→`boot::boot(&args)`（`boot.rs:220-` 解析配置、`resolve_install`、`load_packs`、`generate_test_map`/`native_mapgen`、`Sim::with_seed`、生成殖民者与起始食物/武器）→ 若 `--check` 则直接退出（`main.rs:44-46`）→ 否则建立 Bevy `App`，插入 `SimState(boot.sim)` 等资源，注册 `ViewPlugin/GraphicsPlugin/CameraPlugin/InteractPlugin/DesignatePlugin/UiPlugin/AutoTestPlugin/ScriptPlugin`，在 `FixedUpdate` 注册 `tick_sim`（`main.rs:112-153`）。每帧 `Update` 中相机输入→UI→设计器→选择→交互顺序运行；`FixedUpdate` 以 60 Hz 每次按 `SimSpeed.ticks_per_step` 调 `sim.0.tick()` 若干次（`main.rs:224-230`）。
+- 入口文件与一次典型运行的数据流：`rimworld_app/src/main.rs:27-36` 解析 `Args`→`boot::boot(&args)`（`boot.rs:220-` 解析配置、`resolve_install`、`load_packs`、`generate_test_map`/`native_mapgen`、`Sim::with_seed`、生成殖民者与起始食物/武器）→ 若 `--check` 则直接退出（`main.rs:44-46`）→ 否则建立 Bevy `App`，插入 `SimState(boot.sim)` 等资源，注册 `ViewPlugin/GraphicsPlugin/CameraPlugin/InteractPlugin/DesignatePlugin/UiPlugin/AutoTestPlugin/ScriptPlugin`，在 `FixedUpdate` 注册 `tick_sim`（`main.rs:112-153`）。每帧 `Update` 中相机输入→UI→设计器→选择→交互顺序运行；`FixedUpdate` 以 60 Hz 每次按 `SimSpeed.ticks_per_step` 调 `sim.0.tick()` 若干次（`rimworld_app/src/main.rs:224-230`）。
+
+### 1.1 全模块覆盖表（每个顶层模块一行）
+
+> “精读”列：全文=用 Read/分段读过全部主体代码；头部=读过文件头与符号/关键函数；检索=按需 grep 定位。未逐行精读的模块在 §14 说明原因。
+
+**Crate 级**
+
+| 模块/crate | 职责 | 精读 | 核心机制（锚点） | 可借鉴点 |
+|---|---|---|---|---|
+| `rimworld_assets` | 定位/校验安装、版本、ContentPack、Unity 资源/纹理内存解码 | 头部 | `resolve_install`（lib.rs:14-22）、`GameVersion`/`SUPPORTED_VERSIONS`、`unity/` 的 `TextureLibrary`（boot.rs:113-115） | 内容资产“只读自用户安装、不落盘”的 provenance 边界 |
+| `rimworld_defs` | XML 加载、MayRequire、继承、DefDatabase、类型化 GameDefs | 全文/头部 | 见 §9；`xml.rs:98-171`、`inherit.rs:30-87`、`loader.rs:36-80`、`typed.rs:3362-3391` | 通用 XML 树先继承再类型化视图；`DefId<T>` 索引句柄 |
+| `rimworld_sim` | 无引擎确定性模拟（地图/实体/AI/环境/战斗/存档） | 全文（核心 20+ 文件） | `Sim::tick`（sim.rs:729-882）、`think`（think.rs:222）、`find_path`（path.rs:332）、`Regions`（region.rs:152） | 单线程确定性核心 + 命令/只读边界 |
+| `rimworld_app` | Bevy 渲染、相机、输入、UI、脚本化回放 | 全文（main/view/camera/ui.mod/ui.designator/ui.float_menu 等） | `Time::<Fixed>::from_hz(60)`（main.rs:113）、`UiSet`（ui/mod.rs:632-706）、`CameraIntent`（camera.rs:39-56） | 引擎层只读模拟、SystemSet 管线、设备无关输入、脚本化 UI 测试 |
+
+**rimworld_defs 顶层模块**
+
+| 模块 | 职责 | 精读 | 核心机制/锚点 | 可借鉴点 |
+|---|---|---|---|---|
+| `xml.rs` | 自有 XML 树、`MayRequire`/`MayRequireAnyOf` 过滤 | 头部 | `ActivePackages::allows`（98-139）、`parse_document`（141-171） | 内容包条件加载 |
+| `inherit.rs` | `Name/ParentName/Abstract/Inherit` 继承合并 | 全文 | `merge_into`（33-73）、`resolve_all`（76-100+）、同包优先查找 | 类 RimWorld 的 XML 继承算法 |
+| `loader.rs` | 收集/排序/解析 XML → 建库 | 全文 | `load_packs`（36-80）、`collect_xml_files`（92-115） | 加载顺序稳定即模拟稳定 |
+| `database.rs` | `Def`、`DefTable`、`DefDatabase`（按类型+defName） | 全文 | `insert` 覆盖同名（36-52）、`iter` 保序 | 保序 + 名称索引双结构 |
+| `typed.rs` | 4,141 行类型化 Def 视图与引用校验 | 头部/检索 | `DefId<T>`（18-60）、`GameDefs`（3362-3391）、`from_database`（3396+） | 类型化视图容忍缺失字段 |
+| `think.rs` | `ThinkTreeDef`/`ThinkNodeSpec` 解析与 save_key | 全文 | `from_xml`（27-43）、`assign_keys`（44-50）、`insert_tag/priority` | 行为树数据化 |
+| `health.rs` | BodyDef/BodyPartDef/HediffDef/DamageDef/PawnCapacityDef | 检索/头部 | 部件树的 `parent/coverage/depth/groups` 等字段供 `health.rs` 使用 | 数据驱动健康模型 |
+| `values.rs` / `keyed.rs` | 数值/范围解析、Keyed UI 字符串 | 头部 | `parse_float_range`（values.rs）、`KeyedStrings::load`（main.rs:74-82） | 数据解析与本地化分离 |
+
+**rimworld_sim 顶层模块（算法/系统库）**
+
+| 模块 | 职责 | 精读 | 核心机制/锚点 | 可借鉴点 |
+|---|---|---|---|---|
+| `lib.rs` | crate 门面与重导出 | 全文 | 51 个 `pub mod`（6-57）、重导出（59-66） | 清晰模块边界 |
+| `sim.rs` | 根 `Sim`、tick、各 Job driver 分派、思考入口、健康/移动/进食/搬运驱动 | 分段（主体全读） | `tick`（729-882）、`think_for`（3475-3723）、`tick_job`（3860-4123）、`tick_movement`（4124-4258） | 固定顺序 tick 管线 |
+| `think.rs` | ThinkTree 解释器、条件、优先级、giver、食物/休息/安全温度/工作 | 全文 | `eval_inner`（279-575）、`condition`（667-701）、`work_giver_for`（832-1014） | 行为树 + 数据 giver 分发 |
+| `work.rs` | 工作优先级、giver 列表、扫描器契约、`try_issue_job` | 全文 | `WorkSettings`（40-115）、`giver_lists`（129-173）、`try_issue_job`（534-656） | 优先级排序 + 预留式调度 |
+| `job.rs` | `Job`、`JobKind`、阶段枚举、`JobDefs`、`think_idle` | 全文 | JobKind（57-282）、各 Stage（284-470+） | 每 driver 一状态机 |
+| `reservation.rs` | `ReservationManager`、`DestinationManager` | 全文 | `can_reserve`（84-124）、`reserve`（170-203）、`DestinationManager`（264-330） | 声明式互斥/站位 |
+| `path.rs` | `PathGrid`、`MoveCosts`、4 叉堆 A*、Touch 搜索 | 全文 | `search`（332-420+）、`Frontier`（214-266） | 可复刻的确定性 A* |
+| `region.rs` | 12×12 region、link、room、connected component、BFS | 全文 | `build`（152-179）、`assign_rooms`（181-199）、`generate`（243-310）、`traverse`（442-475） | 粗粒度空间索引/房间推导 |
+| `map.rs` | `Map` 状态容器、地形/建筑/物品/建筑/植物/屋顶/设计ation | 全文 | `Map`（334-430）、`build_path_grid`（1278-1341） | 保序 Vec + 稠密 Grid |
+| `pawn.rs` | `Pawn`、`Carried`、`Step`、`visual_position` | 全文 | 字段（56-165）、插值（171-184） | 权威格坐标 + 渲染插值 |
+| `grid.rs` | `Cell`、`GridSize`、`Grid<T>` | 全文 | 行主序索引（76-120）、`Index` | SoA 网格存储 |
+| `hash.rs` | `hash_combine_int`/`hash_offset`/hash interval | 全文 | 8-40 | 实体错峰分频 |
+| `rand.rs` | MurmurHash 计数器 RNG、`Reservoir` | 全文 | 11-25、30-186、197-232 | 确定性、抽签次数敏感 RNG |
+| `netsort.rs` | .NET 内省排序复刻 | 全文 | `sort`（14-27）、partition/heapsort | 平局顺序可复现 |
+| `camera.rs` | 相机缩放分档与 `update_rate` | 全文 | `CameraView`（52-108） | 视野 LOD 分频 |
+| `climate.rs` | 季节/日照/时区室外温度 | 全文 | `chapter` 公式（16-78） | 宏观气候解析式 |
+| `light.rs` | 灯光 Dijkstra 泛洪与 GlowGrid | 全文 | `flood`（52-137）、`light_grid`（139+） | 事件驱动脏重算 |
+| `native_mapgen.rs` | 原游戏地图生成切片（海拔/岩/矿/地形/屋顶） | 全文 | `generate`（344-441）、`elevation_module`（247-274）、`terrain_step`（675-749） | 种子子流 + 噪声管线 |
+| `mapgen.rs` | 早期测试地图（value noise） | 全文 | `generate_test_map`（76-116） | 最小可玩启动图 |
+| `plant.rs` | 植物结构、长 tick、生长因子、太阳光 `sun_glow` | 全文 | `tick_long`（180-208）、`sun_glow`（294+） | 数据驱动生长模型 |
+| `needs.rs` | 食物/休息/娱乐需求与分类 | 全文 | `Needs`（160+）、阈值（11-30） | 需求驱动的 AI 权重 |
+| `mood.rs` | 想法、记忆、情境想法、精神崩溃 | 全文 | `MoodState`（121-156）、`total_mood_offset`（319-349）、`MentalBreaker`（554-653） | 加权分组/衰减/MTB |
+| `health.rs` | Hediff、部位效率、能力、伤害、温度伤、包扎、护甲 | 全文 | `apply_damage`（773-922）、`capacity`（571-593）、`health_interval`（1189-1344） | 部位树 + 能力聚合 + 状态键 |
+| `combat.rs` | 近战动词、伤害/冷却/闪避公式 | 全文 | `melee_verbs`（26-50）、`dodge_chance`（167+） | 数据驱动武器动词 |
+| `ranged.rs` | 射击报告、掩体、射界、弹道公式 | 全文 | `hit_report`（409-444）、`decide_shot`（531-565） | 可单测的纯公式模块 |
+| `stats.rs` | Stat 求值顺序、技能/经验/热情 | 头部 | `Skills`（16-160）、`pawn_stat` | 数据/技能/装备合成属性 |
+| `storage.rs` | 储藏区优先级与过滤 | 头部 | `Storage`/`StoragePriority`/zone cells | 库存规则集中 |
+| `food.rs` | 食物选择、进食规则、曲线求值 | 头部/检索 | `best_food_source`、`unit_nutrition`、`evaluate_curve` | 营养/偏好模型 |
+| `rest.rs` | 时间表、床选择、地面睡点 | 头部/检索 | `find_bed_for`、`assignment_for`、`rest_effectiveness` | 日程驱动决策 |
+| `recreation.rs` | 娱乐需求与 Joy giver | 检索/头部 | `get_joy_priority`、`JoyFacts`、`get_joy` | 需求-活动匹配 |
+| `cell_finder.rs` | 随机近邻格/游荡/进食站位 | 头部 | `random_wander_dest_for`、`IngestionSpotOrder` | 区域随机采样 |
+| `geom.rs` | Footprint、床位槽、邻接 | 头部 | `Footprint`、`sleeping_slots/adjacent_8_way` | 多格建筑几何 |
+| `reservation.rs` 已列 | — | — | — | — |
+| `construct.rs` | 蓝图/框架成本、在途资源、建造 giver | 头部 | `EnrouteManager`（45-90）、`DeliverResources/FinishFrames` | 交付协调 |
+| `haul.rs` | 储物查询、搬运 job、`HaulGeneral` | 头部 | `Storable`、`max_carry`、`MIN_HAUL_TICKS` | 容量/堆叠约束 |
+| `clean.rs` | `CleanFilth` giver、径向模式 | 头部 | `radial_pattern`、600 tick 污物 | 复用径向模式 |
+| `cook.rs` / `bills.rs` | 账单 giver 与配方需求 | 头部 | `BillStacks`、`RECHECK_FAILED_BILL_TICKS` | 配方/库存协同 |
+| `farm.rs` | 收获/播种/砍伐 giver | 头部 | `HARVEST_QUEUE_CELLS=40`、`HARVEST_QUEUE_WORK=2400` | 批量化工作目标 |
+| `mine.rs` / `deconstruct.rs` / `floorwork.rs` / `roof.rs` / `flick.rs` / `refuel.rs` / `repair.rs` / `research.rs` / `rescue.rs` / `tend.rs` | 各工作 giver + 部分驱动辅助 | 头部/检索 | 各自 `impl WorkGiver`，见 §4.4 列表 | 新工作按同一 trait 扩展 |
+| `hunt.rs` | 狩猎站位/逃跑/猎手反应 | 头部 | `CastPositionFinder`、`GetFleeDestAnimal` | 行为与战斗衔接 |
+| `scenario.rs` | ScenarioDef 起始物品/武器摆放 | 全文 | `starting_things`、`spawn_starting_food`（11-150） | 剧本数据化 |
+| `sha256.rs` | 测试用 SHA-256 指纹 | 头部 | 与 `research` 指纹对比 | 生成网格可复现校验 |
+| `noise.rs` / `noise_vectors.rs` | Perlin 等相干噪声与 256 梯度向量 | 头部 | `Perlin/Displace/ScaleBias/RotateY/StretchX/Times` | 与原游戏同源噪声 |
+| `bills.rs` 等已列 | — | — | — | — |
+
+**rimworld_sim/src/sim/* 子系统模块**
+
+| 模块 | 职责 | 精读 | 核心机制/锚点 | 可借鉴点 |
+|---|---|---|---|---|
+| `sim/temperature.rs` | 房间温度均衡、门/热源推热 | 全文 | `tick_room_temperatures`（294-330）、`push_heat`（106-133）、`wall_equalization`（333-350） | 房间级热模型 |
+| `sim/lighting.rs` | 燃料消耗、光照刷新、热源 | 全文 | `tick_fuel`（19-46）、`refresh_light`（88-115）、`tick_heat_pushers`（121-158） | 脏标记重算 |
+| `sim/power.rs` | 电网、电池、开关、温控、故障、修复 | 分段 | `power_net_tick`（577-636）、`change_stored_energy`（638-734）、`tick_temp_control`（759+） | 网络级能量结算 |
+| `sim/steady.rs` | 风化/腐蚀/污物消失抽检 | 全文 | `tick_steady_effects`（35-55）、`deterioration_rate`（122-158） | 抽样遍历降低每 tick 成本 |
+| `sim/rot.rs` | 腐坏与腐烂日伤害 | 全文 | `rot_rate_at_temperature`（11-20）、`tick_rot`（29-80） | 温度→速率分段 |
+| `sim/save.rs` | 存档/读档/指纹 | 全文 | `SAVE_VERSION`（28）、`fingerprint`（93-124）、`save/load`（154-253） | 权威状态+派生重建 |
+| `sim/mood.rs` | 情境想法、心情间隔、记忆事件、精神崩溃执行 | 分段 | `mood_need_interval`（280-335）、`mind_state_interval`（336-400） | 用 `with_mood` 暂取结构解借用 |
+| `sim/combat.rs` | 近战 job 驱动、挥砍/闪避/冷却 | 全文 | `melee_interval`（59-140）、`melee_swing_with`（148-239） | 影响抽签次数的细节 |
+| `sim/ranged.rs` | 征召/射击 job、姿态、弹道、命中 | 分段 | `stance_tick`（505-548）、`try_cast_shot`（630-759）、`impact`（1013+） | 状态机 + 弹道 |
+| `sim/farming.rs` | 播种/收获驱动、植物长 tick、野生再生 | 分段 | `tick_plants`（389-460）、`tick_wild_plants`（494-560）、`outdoor_glow`（62-70） | 日照/温度/肥力耦合 |
+| `sim/designators.rs` | 命令设计器与蓝图放置规则 | 头部/检索 | `OrderDesignator`（28-39）、`can_designate_cell`（45+）、`designate_cells`（292+） | 校验与执行分离 |
+| `sim/zones.rs` / `sim/orders.rs` | 区域创建/删除；浮菜单工作命令 | 头部 | `zone_add/zone_delete_cells`、`take_work_order` | UI 意图→模拟命令 |
+| `sim/work_settings.rs` | Work 页读写设置 | 头部 | `WorkSettings` 桥接 | 数据→UI |
+| `sim/construction.rs` / `sim/cooking.rs` / `sim/deconstructing.rs` / `sim/flooring.rs` / `sim/mining.rs` / `sim/roofing.rs` / `sim/refueling.rs` / `sim/rescuing.rs` / `sim/researching.rs` / `sim/tending.rs` / `sim/farming.rs` | 各 `JobDriver_*` 的具体 tick 与到达处理 | 头部/函数清单 | `tick_construct/tick_do_bill/tick_mine/tick_research…` 在 `tick_job` 中被依次询问（sim.rs:3864-3889） | 一个 driver 一文件 |
+| `sim/hunting.rs` / `sim/predation.rs` / `sim/wildlife.rs` / `sim/corpses.rs` / `sim/butchering.rs` / `sim/crawling.rs` / `sim/collapse.rs` / `sim/apparel.rs` / `sim/filth.rs` / `sim/joy.rs` / `sim/placing.rs` | 狩猎/捕食/野生动物/尸体/屠宰/爬行/坍塌/服装/污物/娱乐/放置 | 头部/检索 | 各自挂在 `tick` 或 `tick_job` 分支（sim.rs:860-881、3911-3920） | 生态与尸体生命周期 |
+
+**rimworld_app 顶层模块**
+
+| 模块 | 职责 | 精读 | 核心机制/锚点 | 可借鉴点 |
+|---|---|---|---|---|
+| `main.rs` | 启动、App 装配、固定步 tick、倍速、快速存读档 | 全文 | `main`（27-153）、`SimSpeed`（155-171）、`tick_sim`（224-230） | 最薄的引擎外壳 |
+| `boot.rs` | 开窗前加载/建图/生成殖民者/场景参数 | 全文 | `boot`（220+）、`Args`（19-97） | 环境自检 `--check` |
+| `view.rs` | 地图图块、坐标换算、pawn 同步、相机→update_rate | 全文 | `sync_pawns`（158-165）、`update_rates_from_camera`（167-195） | 只读前端 + 插值 |
+| `camera.rs` | 相机意图/点击资源与系统 | 全文 | `CameraIntent`（39-48）、`CameraInputSet`（82-100） | 输入意图解耦 |
+| `graphics.rs` | 纹理精灵、地形网格、pawn/物品精灵同步 | 分段 | `sync_item_sprites`（316）、`spawn_textured_terrain`（499）、`sync_pawn_views`（806）、`update_pawn_sprites`（941） | 版本号驱动重建 |
+| `designate.rs` | 设计器快捷键与区域/建筑/植物绘制 | 头部 | 调 `sim.zone_add/place_blueprint_rotated` 等 | 原型级 UI 状态 |
+| `ui/mod.rs` | 自绘 UI 框架（UiFrame/Painter/UiSet） | 分段 | `UiSet`（632-636）、`UiPlugin`（664-711） | 即时式 UI 批绘制 |
+| `ui/designator.rs` / `ui/float_menu.rs` / `ui/select.rs` | 设计器输入、浮菜单、框选 | 分段 | `designator_input`（736+）、`perform`（163+）、`SelectSet`（496-520） | UI→Sim 调用链 |
+| `ui/architect.rs` / `gizmo.rs` / `inspect.rs` / `work_tab.rs` / `schedule_tab.rs` / `tabs.rs` / `colonist_bar.rs` | 建造菜单、命令按钮、检视、工作/日程页、主标签、殖民者条 | 头部/检索 | 各自注册到 `UiSet::Widgets` 的 `.chain()`（ui/mod.rs:686-702） | 同帧点击优先级 |
+| `interact.rs` / `script.rs` / `autotest.rs` / `showcase.rs` / `thing_graphics.rs` / `ui/lang.rs` | 调试快捷键、脚本回放、合成输入、展示场景、图形查找、语言 | 头部/检索 | `InteractSet`（32-62）、`play` 解析（script.rs:1-60）、`AutoTestPlugin`（autotest.rs:36-48） | 无人值守验收 |
 
 ## 2. 核心模拟循环与时间调度
 
@@ -243,9 +353,14 @@ rimworld_app ─── Bevy：渲染、相机、输入、选择、界面、脚�
   - 健康/身体部位见 4.6 与第 6 节；战斗见 4.7。
   - 野生动物与生态：`wild_animal_spawner_tick`、`tick_wild_plants`、`plants` 生长（`plant.rs` `LONG_TICK = 2000`，生长随光照/温度/肥力因子，`sim/farming.rs:389-`、`494-`）；捕食、狩猎、动物离图（`sim/predation.rs`、`hunting.rs`、`wildlife.rs`）。
   - 环境：温度/光照/电网/腐坏/稳态（第 3 节）。
-- 宏观-微观耦合点：`tick()` 中所有“地图/全局”系统都在 pawn 循环之后按固定顺序运行（`sim.rs:860-881`），pawn 只读写 `Map`、`Regions`、`room_temps`、`power` 等共享状态；`think_for` 每次汇集大量环境事实（`room_temperatures`、`outdoor_temperature`、`stored_counts`、`research`、`bill env`、`beds`、`joy`、`temperature_facts`、`leave facts` 等，`sim.rs:3475-3686`）作为只读上下文传给思考树。`[归纳]` 更新频率分层明显：每 tick（移动、投射物、门、燃料）、每 60 tick（热源）、每 120 tick（房间温度）、每 150 tick（需求/心情/健康出血? 否，健康 60/200/600）、每 200 tick（技能、Hediff comp）、每 250 tick（身体散热、物品罕见 tick、加热器/制冷器、腐坏）、每 2000 tick（植物长 tick）、每 2500 tick（ChancePerHour 判定）、每 60000 tick（日/季）。
+- 精读补充（宏观系统的挂接细节）：
+  - **心情与精神崩溃的调用链**（`sim/mood.rs:280-400`、`mood.rs:319-654`）：`tick_interval` 在 150 tick 需求窗口里先调 `mood_need_interval(i)`（`sim.rs:1447`、`sim/mood.rs:280-335`）：`mood_params()` 读 `Need_Mood`；睡着且 `freezeWhileSleeping` 时冻结；否则 `instant_level = clamp(base + total_mood_offset/100 + colonistOffset, 0, 1)`（`mood.rs:351-373`），再 `seek(target, rise, fall)` 每次按 `rise*0.06`/`fall*0.06` 向即时值靠近（`mood.rs:380-395`）；根据 `ground_glow <= 0.3` 更新 `last_light_tick`、根据房间“心理上室外”更新 `last_outdoor_tick`；`update_situational` 重建情境想法缓存；`memory_interval` 以 `MEMORY_AGE_STEP=150` 老化记忆并移除过期项（`mood.rs:469-493`、`mood.rs:20`）。`mind_state_interval`（`sim/mood.rs:336-400`）里 `mental_state_interval` 每 30 tick hash 调 `MentalState::tick_should_recover`（`mood.rs:678-704`：年龄 ≥max、≥min 后按 `recovery_mtb_days` 掷 MTB、强制截止、或 `recover_from_sleep` 且睡着）；`mental_breaker_interval` 递减 `cooldown`（`BREAK_COOLDOWN_TICKS = 15_000`，`mood.rs:570`），用 `break_thresholds(threshold) = (t/7, t×0.5714286, t)`（`mood.rs:563-566`）和 `update_counters` 累计“低于阈值 150 tick 计数”，`desired_intensity` 要求 `>= MIN_TICKS_BELOW_TO_BREAK(2000)`（`mood.rs:568`、`589-601`），`test_mood_break` 按 extreme/major/minor 用 MTB 0.5/0.8/4 天掷一次（`mood.rs:603-621`），`select_break` 用 `Reservoir` 按 `commonality` 从目标强度（若无可选则降级）里选（`mood.rs:623-653`）。
+  - **需求与饥饿分类**（`needs.rs:11-20`、`74-103`、`114-170`）：`Food` 每 tick 减少 `BASE_FOOD_FELL_PER_TICK = 2.6666667e-5`（约 1/37500）；`Rest` 每 tick 减少 `1.5833333e-5`，休息每 150 tick 增 `REST_GAIN_PER_INTERVAL = 0.005714286`（约 10.5 小时恢复满）；`HungerCategory::of(percent, want_eat)`：`<=0` Starving、`<0.4*want_eat` UrgentlyHungry、`<0.8*want_eat` Hungry、否则 Fed，对应食欲乘子 1.0/0.5/0.25/0；`RestCategory` 阈值 0.01/0.14/0.28（`needs.rs:20-24`、`84-90`），`fall_factor` 分别 1.0/0.7/0.3/0.6。
+  - **植物生长**（`plant.rs:117-208`、`sim/farming.rs:389-460`、`plant.rs:294-330`）：`tick_plants` 只处理 `(tick % 2000) == (id_number mod 2000)` 的植物；每株植物取 `terrain.fertility`、`roofed`（有顶则天空光=0）、所在房间 `cell_temperature`、`day_percent`；`tick_long` 先 `check_make_leafless`（温度低于 `leafless_temperature(props, id_number)` 时：若 `die_if_leafless` 死亡，否则记录 `made_leafless_tick`，`plant.rs:53-59`、`211-225`）；生长季内且处于 Growing 阶段且不在休息时段（`resting(day_percent)`：夜间/清晨 `!(0.25..=0.8).contains(day_percent)` 停止生长，`plant.rs:160-162`）时 `growth += 1/(60000×grow_days) × fertility_factor × temperature_factor × light_factor × 2000`，四因子分别为 `fertility×sensitivity+(1-sensitivity)`、分段 `inverse_lerp`、`inverse_lerp(growMinGlow,growOptimalGlow,glow)`（`plant.rs:117-153`）；随后 `age += 2000`，超过寿命则每长 tick 掉 `ceil(0.005×2000)=10` HP（`plant.rs:10`、`180-208`）。太阳光由 `plant.rs:294-330` 的 `sun_glow(latitude, day_of_year, day_percent)` 计算（旋转太阳向量 + 季节倾角曲线），`sim/farming.rs:47-70` 的 `day_percent/day_of_year/outdoor_glow` 封装给 `tick`、植物、心情与光照使用；`Sim::tick` 每 tick 写入 `map.sky_glow`（`sim.rs:732-734`）。
+  - **野生植物再生**（`sim/farming.rs:494-560`）：每 tick 取 `ceil(area × 0.0001)` 个按 `order_seed` 洗牌的行主序格；动态维护 `chance_from_density = Σ min(1, fertility×plant_density×fertility) / 肥沃格数`（每巡完一遍重算）；对每格先 `rng.chance(chance_from_density)`，再 `mtb_event_occurs(wildPlantRegrowDays, 60000, 10000)`，可走时调 `mapgen::spawn_wild_plant`；成功则 `refresh_path_grid()`。作者标注这仍是简化版（`sim/farming.rs:490-493`）。
+  - **研究**（`research.rs:15-24`、`45-110`）：`ResearchGiver` 对每个 `ResearchBench` 检查 `usable`、是否可预约工作台与 `InteractionCell`、`should_skip`（无项目则 benches 为空）；`prioritized() = true`，`thing_priority = ResearchSpeedFactor`；工作阶段每 4000 tick 结算 `RESEARCH_POINTS_PER_SPEED = 0.00825` 点并给 `Intellectual` 经验 `0.1/tick`；`cost_factor(project_tech, researcher_tech)` 对高于研究者科技等级（上限 Industrial）的项目每级加半。
 
-### 4.6 健康、身体部位、伤害与死亡
+## 6. 关键数据模型与数据结构
 
 - 数据模型（`health.rs:1-60`）：没有单一血条；`Health { hediffs: Vec<Hediff>, downed, dead }`；`Hediff { def, part: Option<usize>, severity, age_ticks, comps: HediffComps{initialized, severity_per_day, disappears_after, tend_ticks_left, tend_quality} }`。`BodyDef`/`BodyPartDef`/`HediffDef`/`DamageDef`/`PawnCapacityDef` 来自 `rimworld_defs/src/health.rs` 的 XML 类型化视图；身体部位有 `parent`、`coverage_abs`、`depth`、`groups`、`skin_covered/solid`、`hit_points`（可缩放 `health_scale`）。
 - 部位与覆盖率：`coverage_of_not_missing_natural_parts` 从核心部位（`parent==None`）深度优先累加仍存在部位（含子树）的 `coverage_abs`（`health.rs:97-134`）；`summary_health_percent` 对每条 injury `v *= 1 - min(severity/(75*health_scale), 0.95)` 并 clamp 0.05..1（`health.rs:136-147`）；`not_missing_parts`、`part_health`、`part_efficiency`、`tag_efficiency`、`limb_efficiency` 构建四肢/器官效率（读 `sim.rs` 中 `health_interval` 与 `think` 的 temperature giver 时使用）。

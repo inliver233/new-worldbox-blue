@@ -91,6 +91,27 @@ ALIEN 最有辨识度的架构决策是**同一份模拟数据有三种表示，
 - 交互：鼠标力 `applyForce_async` 先入队（`EngineWorker.cpp:321-325`），由 GPU 线程在 `processJobs()` 中消费（`:611-625`）；编辑操作则通过 `EngineWorkerGuard` 握手抢占 GPU 线程（`:687-718`）。
 - 存档：每 10 tick（`EvolutionStatisticsUpdateInterval = 10`，`SimulationCudaFacade.cu:63,961-964`）更新统计；保存时 UI 通过 `Persister` 请求工作线程，从 Facade 取 Desc 并压缩写盘。
 
+### 1.5 全模块覆盖表
+
+| 顶层模块 | 职责 | 关键文件 | 是否精读 | 核心机制 | 可借鉴点 |
+| --- | --- | --- | --- | --- | --- |
+| `source/Apps/Alien` | GUI 组合根 | `Main.cpp` | 全文（短） | 注入 5 个 Facade Impl；`--no-interop`、`-d` 开关；`_GuiFacade::setup/runMainLoop/shutdown` | 组合根 + 接口定位模式 |
+| `source/Apps/Alien-cli` | 无窗口 CLI / MCP / 云上传 | `Main.cpp`、`SimulationRunner.cpp`、`CommandLineParser.cpp` | 全文（`SimulationRunner` 头部 1-145） | 自适应分块步进（100ms 目标、4× 上限）；`--mcp`、`-t`、`--upload-*` | 长跑基准与云实验的批处理技巧 |
+| `source/Base` | 通用工具：日志、资源、数学、ID、随机、Profiler、HTTP 无关工具 | `Resources.cpp`、`VersionParserService.cpp`、`KernelProfiler.*`、`KernelTracer.*`、`ZstdStream` 不在此 | 部分 | 版本串解析与 outdated 判定；`ProgramVersion` 单点；profiler 在 debug 下工作 | 版本闸门 + 逐核 profiling 的思路 |
+| `source/ConsoleUi` | CLI 控制台控件与实时输出 | `ConsoleSimulationPanel.*`、`ConsoleLiveOutput.*` | 检索级 | 面板/纯文本双输出，`fitsIntoConsole()` | 无界面长跑状态显示 |
+| `source/Data` | CPU 描述对象、基因组、参数、规格、统计历史、编辑/校验服务 | `Descs.h`、`SimulationParameters.h`、`Genome.cuh` 对应 `GenomeDesc.h`、`ShapeGenerator.h`、`NeuralNetWeight.h`、`CreatorService.h`、`StatisticsHistory.h`、`DataPointCollection.h`、`CpuGeneGraphProcessor.*` | 核心结构全文/分段；其余检索级 | 纯值 `*Desc`；模板化参数（Base/Layer/Source × Color 向量/矩阵）；8 种构造形状；CPU 侧基因图与 GPU 版一致性测试 | 描述层与 UI 规格同源；参数分层模型 |
+| `source/Engine/Interface` | 无 CUDA 抽象：Facade、几何缓冲、统计结构、时间控制 | `SimulationFacade.h`、`GeometryBuffers.h`、`StatisticsEntry.h`、`TemporalControlService.*`、`KernelLaunchSettings.h`、`ArraySizesForGpuEntities.h`、`InspectedEntityIds.h` | 精读 | 接口隔离；`SharedGeometryMemory` 契约；`MaxInspectedObjects=20`；上一步快照队列 | 可替换渲染/引擎实现的边界 |
+| `source/Engine/Impl` | CUDA 引擎实现：数据、调度、内核、服务、GC、统计、测试 | 见 §13 清单（约 40 个 `.cuh` + 10 个 `.cu` + 服务容器） | **大量全文精读**（≥28 个文件全文，见 READING_LOG） | 指针数组+堆+GC；CUDA Graph 按 `timestepMod3/executeCellFunction/hasLayers/rigidity/numBlocks` 缓存；约 50 内核/tick；6 tick 细胞功能段；warp/block/thread 三种划分 | 本项目最核心的可迁移资产 |
+| `source/Gui` | Dear ImGui 界面（无图形 API 代码） | `GuiFacadeImpl.*`、`MainLoopController.*`、`AlienGui.cpp`、`PreviewWidget.cpp`、`StatisticsWindow.cpp`、`CreatorController.*`、`EditorController.*`、`GenomeEditorWidget.*`、`NeuralNetEditorWidget.cpp` | 部分精读（`MainLoopController`、`PreviewWidget`、`Creator/EditorController` 接口、`StatisticsWindow` 结构） | 程序状态机；预览世界复用模拟内核；统计/基因组/检查窗口 | 编辑器内“真模拟预览”工作流 |
+| `source/McpTools` | 面向 AI 代理的 76 个工具 | `McpToolsFacadeImpl.cpp`、`McpToolExecutor.cpp`、`Mcp*Tools.cpp`（15 个文件） | 核心全文；工具表统计 | 工具分 6 组；在主线程任务队列中执行、50ms 轮询 future；命令日志最多 1000 条 | 给模拟器装“可控 MCP 工具面”的范式 |
+| `source/Network` | HTTP 客户端、MCP JSON-RPC 服务、资源树/校验 | `McpServer.h/.cpp`、`NetworkService.*`、`McpJson.*`、`McpSchema.*` | `McpServer` 全文精读 | `POST /mcp`、127.0.0.1、Origin 白名单、协议版本协商、`listTools/callTool` | 本地回环服务的安全小细节 |
+| `source/Persister` | 持久化工作线程、序列化、本地库、下载缓存 | `PersisterWorker.cpp`、`SerializerService.cpp`、`ZstdStream.h`、`LocalLibraryService.*`、`TaskProcessor.*` | `PersisterWorker` 全文；`SerializerService` 分段；`ZstdStream` 头部 | 单请求队列 + 条件变量；zstd(13, 多线程) + cereal 便携二进制 + 版本串；`.genome` 复用 ContentDesc；下载缓存 | 存档格式与异步 IO 设计 |
+| `source/Rendering` | Vulkan 1.3 渲染、光栅/光追、纹理、图片导出 | `VulkanContext.cpp`、`VulkanGeometryBuffers.cpp`、`SimulationRenderer.cpp`、`RenderGraph.cpp`、`RenderSteps.cpp`、`RayTracing*`、`Shaders/*`（81 个） | 分段精读（上下文/缓冲/渲染器/渲染图核心） | 外部内存导出导入；光栅 20+ pass；可选 KHR 光追 + 阴影网格；16 帧抖动出图 | 与模拟解耦的“可见区几何缓冲”契约 |
+| `source/Server` | 云端 FastAPI 后端 | `main.py`（1,977 行）、`tests/` | 头部与路由级 | SQLAlchemy 模型（User/Resource/Like/ActiveSimulatorCount）；活跃模拟器上报与交接文件 | 仅作云功能参考，与模拟内核无关 |
+| `source/Video` | 相机路径与录屏 | `CameraPath.*`、`RecordingSchedule.*`、`SmoothCurve.*`、`VideoWriter.*` | 未读（仅文件名） | 路径点、平滑曲线、定时录屏 | 低优先级 |
+| `external/` | 第三方（字体、ImFileDialog、WinReg、cpp-httplib、cuda/hip 兼容头、imgui_impl_vulkan；vcpkg 子模块未拉取） | — | 未读 | 依赖代码 | 无 |
+| `installer/`、`resources/`、`workspace/`（不在仓库） | Inno Setup 安装包；运行时资源（文档、图片、CA 证书） | `installer/*.iss`、`resources/docs/*.md`（24 篇） | 文档检索+重点章节精读 | 内置 Markdown 文档与 `contents.md` 目录 | 游戏内文档系统 |
+
 ---
 
 ## 2. 核心模拟循环与时间调度

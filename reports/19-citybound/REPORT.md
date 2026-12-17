@@ -99,6 +99,52 @@
 5. 用户在浏览器画一条路：TS 调 WASM 导出 `start_new_gesture`/`set_intent` → WASM 里 `CBPlanManagerID::global_first(world)` 发消息到服务端 `PlanManager`（`cb_browser_ui/src/planning_browser/mod.rs:21-78`）→ 服务端更新 `Project.ongoing`，使预览缓存失效；下一帧浏览器对 `get_all_plans`/`get_project_preview_update` 带去 `Known*State` 拉取增量（`cb_browser_ui/src/planning_browser/mod.rs:245-274`）→ 浏览器端用同一套 `CBPrototypeKind` 生成预览 mesh；`implement_project` 时服务端把项目并入 `master_plan`、重算 `PlanResult`、差分出动作组交给 `Construction`，`Construction::tick` 再分帧、分组调用各原型的 `construct`/`morph`/`destruct` 生成 `Lane`/`SwitchLane`/`Building`/`VacantLot`/`Plant` Actor（`cb_planning/src/plan_manager/mod.rs:76-107`、`cb_planning/src/construction/mod.rs:136-160`）。
 6. 模拟进行中：`ImmigrationManager` 定时尝试让新家庭搬入（`economy/immigration_and_development/mod.rs:100-180`）；家庭 Actor 随机选空闲成员，按需求挑报价、发 `Trip`；`Lane` Actor 在每 tick 推进其 `CVec<LaneCar>`；建筑、车道、植被的状态变化通过 `LandUseUI`/`TransportUI`/`VegetationUI` 等 trait 广播给浏览器里的 `Browser*UI` Actor，后者把 mesh/实例数组写入 React state 完成渲染。
 
+### 1.6 全模块覆盖表（每个顶层目录 / crate / 子模块一行）
+
+| 模块 / crate | 职责 | 关键文件 | 是否精读 | 核心机制 | 可借鉴点 |
+|---|---|---|---|---|---|
+| `cb_server/` | 可执行进程、CLI/网络参数、HTTP 静态服务、主循环、panic 存档告警 | `main.rs`、`init.rs`、`browser_ui_server.rs` | 全文精读 | mmap 持久化 `ActorSystem`；每帧 `process_all_messages → time.progress → networking_send_and_receive → networking_finish_turn`；`FrameCounter` 120FPS 限帧；`Networking` 客户端参数由 `index.html` 模板注入 | 模拟进程与 UI 进程分离；网络参数可调（batch/ok_turn_dist/skip_ratio）；崩溃现场落盘 |
+| `cb_time/` | 时间单位、Time Actor、Temporal/Sleeper trait、速度设定 | `units.rs`、`actors/mod.rs`、`actors/ui/mod.rs` | 全文精读 | `TICKS_PER_SIM_SECOND=3`；`progress` 按 `speed` 倍率循环广播 `TemporalID::tick` 并弹出到期 sleeper；负键二分插入定时器 | 定时任务有序表 + 按 Actor 定时唤醒替代每 tick 扫描 |
+| `cb_planning/` | 通用规划-建造框架：Gesture/Plan/PlanHistory/Project/PlanResult/Prototype/Action/Construction/PlanManager/PlanningLogic | `lib.rs`、`construction/mod.rs`、`plan_manager/mod.rs`、`plan_manager/interaction/mod.rs`、`plan_manager/ui/mod.rs` | 全文精读 | 纯函数 `PlanningLogic::calculate_result`；`PrototypeID` 内容哈希；`PrototypesSpatialGrid` 100m 单元哈希差分；动作三组（Destruct/Morph/Construct）；`Construction` 分阶段施工；`Project` 三段历史 + KnownState 增量同步 | 声明式编辑 + 可 diff 推导 + 撤销/重做与预览共享一套语义（本仓库最值得抄的架构决策） |
+| `cb_planning/`（辅助） | 泛型 Actor Compact workaround（遗留） | `plan_manager/compact_workaround.rs`、`construction/compact_workaround.rs` | 全文精读 | 手写 `Compact` 直接 `ptr::copy`/`ptr::read`，但 `mod` 声明已注释 | 警示：泛型容器曾需绕过宏/序列化 |
+| `cb_simulation/` 根 | 模块装配与根 Actor 生成 | `lib.rs`、`planning/mod.rs`、`dimensions.rs` | 全文精读 | `setup_common` 依次注册 8 个 setup；`spawn_for_server` 生成 log/time/plan_manager/construction/land_use/transport/economy/vegetation 根；`CBPlanningLogic` 组合 3 个 step fn | 组合式规划管线；模块注册集中一处 |
+| `cb_simulation/transport/transport_planning/` | 手势 → 平滑路径 → 车道/变道/路口/铺装原型 | `mod.rs`、`smooth_path.rs`、`intersection_connections.rs` | `mod.rs`、`intersection_connections.rs` 全文；`smooth_path.rs` 前 60 行 | `EditArcLinePath` 平滑（max angle 0.12）；`AreaEmbedding` 求路口（15m 分辨率，端帽 15m）；车道偏移 `CENTER_LANE_DISTANCE/2 + i*LANE_DISTANCE`；路口车道角色（直行/内转/外转/掉头）与相位生成 | 几何求交直接产出拓扑与信号配时的思路；注意其几何库耦合成本高 |
+| `cb_simulation/transport/construction/` | 道路原型 → `Lane`/`SwitchLane` Actor 及车道互联/断开/重连 | `mod.rs` | 全文精读 | `connect` 按首尾点近似相等建 `Next`/`Previous`；`connect_overlaps` 用 4.5m Band 求交得 `Conflicting` 与 `can_weave`；`unbuild` 引用计数 `disconnects_remaining` 后 `Fate::Die`；`try_reconnect_building` 3×LANE_DISTANCE | 车道连接即 Actor 间消息协商；拆除的延迟销毁计数 |
+| `cb_simulation/transport/lane/` | 车道 Actor 状态容器与连接信息 | `mod.rs`、`connectivity.rs` | 全文精读 | `Lane{construction, connectivity, microtraffic, pathfinding}`；`Interaction` 四型枚举；`SwitchLane` 距离映射 | 拓扑与动力学同属一个 Actor，避免跨表同步 |
+| `cb_simulation/transport/microtraffic/` | 微观跟驰、信号灯、变道、障碍物导出、车辆渲染信息 | `mod.rs`、`intelligent_acceleration.rs` | 全文精读 | 车为 `CVec<LaneCar>`；IDM；10-tick 按实例错峰；`MICROTRAFFIC_UNREALISTIC_SLOWDOWN=6`；障碍物按交互对象推送 | 少量 Actor + 值数组 + 边界消息的批处理范式 |
+| `cb_simulation/transport/pathfinding/` | 分布式 landmark 路由、路口寻路、`Trip` 与 `TripCreator` | `mod.rs`、`road_pathfinding/mod.rs`、`trip/mod.rs` | 全文精读 | `Link` trait：landmark 自荐（前驱≥3）、3 跳内路由传播、`routes_changed`/超时 15 tick、forget 传播；`Trip` 解析起终点后向起点 lane 加车，到达 `Fate::Die` | 图拓扑内的局部路由收敛协议；注意 `thread_rng().shuffle` 破坏确定性 |
+| `cb_simulation/transport/ui/` | 模拟侧 → UI 的下行 trait 与渲染数据打包 | `mod.rs`、`kay_auto.rs` | 全文精读 | `TransportUIID::global_broadcast().on_lane_constructed/on_car_info`；`car_info()` 按路径段把车位置投影为 `CarRenderInfo` | 模拟端只发语义/位置，不生成 mesh |
+| `cb_simulation/land_use/zone_planning/` | 分区/建筑/邻镇/空置地块原型推导 | `mod.rs` | 全文精读 | `AreaEmbedding` 30m；建筑地块扣铺装；邻镇在 300m 外八分圆取最远 lane 生成箭头 lot；按 6 种 `LandUse` 求 vacant lot 并记录 `road_boundaries`、`original_lot_id` | 分区规则与几何叠加顺序（道路→建筑→分区→空置）可复用 |
+| `cb_simulation/land_use/vacant_lots/` | 空置地块 Actor、几何切地建议 | `mod.rs` | 全文精读 | `split_for`：临路宽/深比与紧凑度判定，宽比 >2 时左右切分并递归（宽度上限 ×0.66）；`suggest_lot` 回调 `DevelopmentManager` | 几何递归切地算法；注意依赖 `descartes::AreaEmbedding` |
+| `cb_simulation/land_use/buildings/` | 建筑 Actor、单元与家庭绑定、渲染事件、`architecture/` 程序化建筑语言 | `mod.rs`、`rendering/mod.rs`、`architecture/mod.rs`、`architecture/language.rs`、`materials_and_props.rs` | 全文精读 | `BuildingStyle` 6 种；`units_for_style`；`Attachee` 道路重连；`Sleeper` 每 10 分钟重试；规则树 Building→Corpus→Fundament/Floor/Facade/Roof→装饰；`Variable/Choice` 以 `(lot.original_lot_id, ident)` 取随机；YAML 热重载 | 数据驱动建筑生成的完整骨架（规则引用树 + 稳定随机 + 热重载） |
+| `cb_simulation/land_use/construction/` & `ui/` | 地块原型落地为 `VacantLot`/`Building`；`LandUseUI` trait | `construction/mod.rs`、`ui/mod.rs` | 全文精读 | `LotPrototype::construct` 二选一生成 Actor；`LandUseUI::{on_building_constructed, on_building_destructed, on_building_ui_info}` | 原型→Actor 的最小分发点 |
+| `cb_simulation/economy/resources.rs` | 资源枚举与库存容器 | `resources.rs` | 全文精读 | 11 种 `Resource`；`ResourceMap = CVec<Entry>` 二分；`Inventory = ResourceMap<f32>` 共享/私有转移 | 小枚举键的排序数组 map，零哈希开销 |
+| `cb_simulation/economy/market/` | `Deal`/`EvaluatedDeal`/`Market`/`TripCostEstimator` | `mod.rs` | 全文精读 | 市场按资源存 `OfferID` 列表；search 扇出 `evaluate` 并告知期望数；`TripCostEstimator` 用 10 m/s 估算行程并把时长并入 `deal.duration`、前移营业时间 | 异步扇出 + 计数汇聚的轻量市场；行程成本折算方式 |
+| `cb_simulation/economy/households/` | `Household` trait、决策状态机、任务调度、报价、8 种 kind、UI | `mod.rs`、`tasks/mod.rs`、`offers/mod.rs`、`household_kinds/*/mod.rs`、`ui/mod.rs` | 全文精读（8 种 kind 均读；`cow_farm`/`grain_farm`/`vegetable_farm`/`bakery` 读报价与 `decay` 关键段） | 需求 `importance` 两小时查表 → top 5 problems → 市场评估 → 效用评分 → 成交/出行/任务状态机；`TaskEndScheduler` 定时；超卖回滚 hack 与竞态 TODO；5 种生产型 kind 的 `EvaluationRequester` 为空实现 | 需求-市场-出行闭环可裁剪复用；生产型 kind 的空实现是重要避坑点 |
+| `cb_simulation/economy/immigration_and_development/` | 移民与开发经理：人口生成、住房匹配、空置地块→建造 | `mod.rs` | 全文精读 | 加权随机选 household 类型；`BuildingID::global_broadcast.try_offer_unit`；未找到则 `DevelopmentManager::try_develop` → `VacantLot::global_broadcast.suggest_lot` → `implement_artificial_project` | 宏观人口/开发请求与微观看地的桥接模式 |
+| `cb_simulation/environment/vegetation/` | 自然植被与农田边植被原型、植物 Actor、UI trait | `mod.rs`、`ui/mod.rs` | 全文精读 | `BasicMulti`（octaves 9, persistence 0.98）在 100×100×10m 网格取 >0.12；`add_winding_numbers_batching` 剔除建筑/道路范围；`static mut OCC_VEG_CELLS` 缓存 | 噪声+环绕数批量剔除；注意全局可变缓存 |
+| `cb_util/` | 随机种子、异步计数、日志 Actor、配置管理器与 YAML 文件监视 | `random.rs`、`async_counter.rs`、`log/mod.rs`、`config_manager/mod.rs` | 全文精读 | `FnvRng` 链式哈希；`AsyncCounter{count,target}`；`Log` 文本池 + 偏移条目，`get_after(last_known, max_diff=500)` 增量；`ConfigFileWatcher` notify 1s 防抖 | 日志增量拉取；配置热重载广播；FNV 内容随机 |
+| `cb_browser_ui/`（Rust） | 浏览器 WASM 节点、`Browser*UI` Actor、JS 导出、WASM 启动循环 | `src/lib.rs`、`src/planning_browser/mod.rs`、`transport_browser/mod.rs`、`land_use_browser/mod.rs`、`vegetation_browser/mod.rs`、`households_browser/mod.rs`、`time_browser/mod.rs`、`debug/mod.rs`、`browser_utils/mod.rs` | 全文精读 | `request_animation_frame` 驱动；`FrameListener` 每帧拉取；`External<T>` 非持久化 UI 状态；`js_export` 上行命令；`js!` + `boundSetState` 下行；`TypedArray` 零拷贝传 mesh/实例；客户端 `build_building` 生成几何 | 同构 WASM UI + 语义下行 + 客户端程序化渲染 |
+| `cb_browser_ui/`（TS/JS/LESS/HTML） | React 16 + antd + Monet WebGL 渲染层、相机、规划画布、Typescript 互动控件 | `src/citybound.tsx`、`src/planning_browser/*.tsx`、`src/transport_browser/*.js`、`src/land_use_browser/*.js`、`src/stage/Stage.js`、`src/camera/Camera.js`、`index.html` | 抽样（`citybound.tsx` 全文；其余按检索与关键段） | 动态 `import()` WASM 后 `ReactDOM.render` 再 `cbRustBrowser.start()`；共享 state 分片 `planning/transport/landUse/households/vegetation/debug/system/time/camera/settings`；`immutability-helper` 更新 | state 分片与 UI 模式切换；错误浮层 `#errors` |
+| `modding/` | 建筑规则 YAML（当前仅 `FamilyHouse` 一套规则） | `architecture_rules.yaml` | 全文精读 | 规则引用 `ResWindowedFac`/`FamilyHouseCorp`/`FamilyHouseFund` 等；`Random:[min,max,ident]` 与 `Specific` | 规则名 16 字节上限；可作为自研内容 DSL 范例 |
+| `repo_scripts/` | 工具链固定脚本 | `tooling.js` | 前 50 行精读 | 固定 `nightly-2020-03-10` 与 `cargo-web 0.6.24`；不匹配则 `rustup override set` | 工具链锁定做法与其过期风险 |
+| `.github/`、`.travis.yml`、根配置 | CI、workspace、依赖、npm 脚本 | `Cargo.toml`、`package.json`、`.github/workflows/build.yml`、`.travis.yml` | 全文精读 | workspace 4 成员 + 排除 `cb_browser_ui`；CI 三平台构建 server bundle + browser | 构建顺序：先 browser 后 server bundle |
+
+### 1.7 端到端调用链（示例 A：从拖拽一条路到道路建成并渲染）
+
+1. **输入**：用户在 `PlanningMenu.tsx` 点击"Road"按钮，调用 `cbRustBrowser.new_road_intent(1, 1)` 得到 `RoadIntent`；`GestureCanvas.tsx:16-35` 在按下/拖动/松开时调用 `window.cbRustBrowser.start_new_gesture(projectId, gestureId, intent)`、`with_control_point_added(intent, point, addToEnd)`、`set_intent(currentProject, editedGesture, newIntent, doneAdding)`（`cb_browser_ui/src/planning_browser/GestureCanvas.tsx:16-35`、`cb_browser_ui/src/planning_browser/PlanningMenu.tsx:102`）。
+2. **进入 WASM Actor 世界**：`set_intent` 导出函数取全局 `SYSTEM`，`let world = &mut system.world()`，调用 `CBPlanManagerID::global_first(world).set_intent(project_id.0, gesture_id.0, intent.0, commit, world)`（`cb_browser_ui/src/planning_browser/mod.rs:62-78`）；该消息在 kay 中以 `world.send(raw_id, MSG_PlanManager_set_intent(...))` 发出（生成形式见 `cb_planning/src/plan_manager/kay_auto.rs:71-80` 同类方法）。
+3. **状态变更（服务端）**：`PlanManager::set_intent` 取 `get_current_version_of(gesture_id, project_id)`（在项目历史中逆序找最新版本，找不到再退回 `master_plan`，`cb_planning/src/plan_manager/mod.rs:48-70`），构造新的 `Plan::from_gestures(...)` 写入 `Project.ongoing`（`set_ongoing_step` 同时清空 redo 栈，`cb_planning/src/lib.rs:259-262`），`invalidate(project_id)` 丢弃预览缓存；`is_move_finished` 为真时 `start_new_step()` 把 ongoing 推入 undo 栈并开启新步骤（`cb_planning/src/plan_manager/interaction/mod.rs:176-207`）。
+4. **预览拉取与重算**：每帧 `BrowserPlanningUI::on_frame` 调 `get_all_plans(self.id_as(), master_plan.as_known_state(), projects 的已知状态集合, world)`；若在规划模式且有 `currentProject` 且不等待回包，则 `get_project_preview_update(..., result_preview.as_known_state(), world)`（`cb_browser_ui/src/planning_browser/mod.rs:245-274`）。服务端 `try_ensure_preview` 以"项目历史叠加在 master_plan 上"构造 `preview_history`，调用 `Logic::calculate_result(&preview_history)`（此时依次执行道路、分区、植被三个 step fn），失败则记录 `Preview Plan Error`；成功后用 `master_result.actions_to(preview_result)` 生成预览动作组并缓存（`cb_planning/src/plan_manager/interaction/mod.rs:101-154`、`cb_simulation/src/planning/mod.rs:19-25`）。
+5. **预览渲染（客户端）**：`on_project_preview_update` 对 `PlanResultUpdate` 中新/删原型逐个匹配 `ActionGroups::corresponding_action`，只为 `Action::Construct` 生成几何：普通车道 `lane_mesh(path)`、变道带 `switch_marker_gap_mesh`、路口把每条连接车道 mesh 相加、地块用 `Mesh::from_area` 与轮廓带；经 `MeshGrouper::update(rem, add)` 增量更新分组后 `js!` 写入 `planning.rendering.currentPreview`（`cb_browser_ui/src/planning_browser/mod.rs:351-560`）。
+6. **提交并施工**：用户点 Implement → `implement_project` 导出函数 → `CBPlanManagerID::global_first(world).implement(project_id, world)`（`cb_browser_ui/src/planning_browser/mod.rs:94-99`）。服务端 `PlanManager::implement` 把项目从 `projects` 移除、`project.apply_to(&self.master_plan)` 合并历史、`Logic::calculate_result` 重算 `result`、`self.master_result.actions_to(&result)` 得到 `(actions, new_prototypes)`、调用 `ConstructionID::global_first(world).implement(actions, new_prototypes, world)`，成功则替换 `master_result` 并把项目记入 `implemented_projects`（`cb_planning/src/plan_manager/mod.rs:76-107`）。
+7. **动作落地为 Actor**：`Construction::implement` 把动作组追加到 `queued_action_groups`、新原型存入 `new_prototypes`（`cb_planning/src/construction/mod.rs:120-133`）；每个 tick（`Temporal for Construction`）当 `pending_constructables` 为空时取出一组，`start_action` 对 `Construct` 调 `prototype.construct(self.id, world)`、对 `Morph` 逐个 `id.morph(...)`、对 `Destruct` 逐个 `id.destruct(...)`，并把返回的 `ConstructableID` 加入 pending（`cb_planning/src/construction/mod.rs:75-118, 136-160`）。道路侧 `RoadPrototype::construct` 对 `Lane` 调 `LaneID::spawn_and_connect(path, false, CVec::new(), report_to, world)`、对 `SwitchLane` 调 `SwitchLaneID::spawn_and_connect(...)`、对 `Intersection` 为 `connecting_lanes` 中每条 `LanePrototype` 调 `LaneID::spawn_and_connect(path, true, timings, report_to, world)` 并互相 `start_connecting_overlaps`（`cb_simulation/src/transport/construction/mod.rs:25-75`）。
+8. **状态再变更与 UI 广播**：`Lane::spawn_and_connect` 先 `LaneID::global_broadcast(world).connect(...)` 让所有已有车道检查首尾相接，非路口再 `SwitchLaneID::global_broadcast(world).connect_switch_to_normal(...)`，然后 `report_to.action_done(id.into(), world)`，最后 `Lane::spawn` 中 `super::ui::on_build(&lane, world)` 广播 `TransportUIID::global_broadcast(world).on_lane_constructed(lane.id.as_raw(), path, false, on_intersection, world)`（`cb_simulation/src/transport/construction/mod.rs:135-156`、`cb_simulation/src/transport/lane/mod.rs:21-39`、`cb_simulation/src/transport/ui/mod.rs:151-159`）。
+9. **浏览器渲染落地**：`BrowserTransportUI::on_lane_constructed` 用 `lane_mesh(lane_path)` / `marker_mesh(lane_path)` 生成 `MeshGrouper` 更新并 `js!` 写 `transport.rendering.laneAsphaltGroups`/`laneMarkerGroups`（`cb_browser_ui/src/transport_browser/mod.rs:101-166`）；`on_lane_destructed` 以 `grouper.update(Some(id), None)` 移除（`mod.rs:168-225`）。
+10. **存档**：以上所有 Actor 状态（`PlanManager`、`Construction`、`Lane` 等）都位于服务端 mmap 持久化 `ActorSystem` 的 `World` 内（`cb_server/main.rs:51-61`），对 `Compact` 字段的修改随 kay/compact 的持久化机制落盘；浏览器侧 `BrowserPlanningUI` 的状态放在 `External<BrowserPlanningUINonPersistedState>`，不进入持久化（`cb_browser_ui/src/planning_browser/mod.rs:137-172`）。
+
+**示例 B（一次家庭采购的决策链）**：`Family::move_into` 睡 `Ticks(0)`（`household_kinds/family/mod.rs:34`）→ `Family::wake`→`update_core` 选空闲成员→`find_new_task_for` 取 `top_problems`（例如 Satiety 低）→ 无惯用报价则 `MarketID::global_first(world).search(instant, home, Groceries, household_id, world)`（`economy/households/mod.rs:321-327`）→ `Market::search` 对 `offers_by_resource[Groceries]` 中每个 `OfferID` 调 `offer.household.evaluate(...)` 并 `requester.expect_n_results(resource, n)`（`economy/market/mod.rs:55-76`）→ `GroceryShop::evaluate` 在营业时间内 spawn `TripCostEstimator`（`households/mod.rs:762-811`）→ `TripCostEstimator` 解析两端、`source.link.get_distance_to(destination.location, ...)`、`on_distance` 以 `ASSUMED_AVG_SPEED=10.0` 调时长与营业时间（`market/mod.rs:148-233`）→ 回调 `Family::on_result` → `update_results` 以 `deal_usefulness` 更新最优并 `AsyncCounter` 计数到齐后 `choose_deal`（`households/mod.rs:347-555`）→ `request_receive_deal` 即时转账、`TripID::spawn` 生成出行（`households/mod.rs:528-574, 813-823`）→ `Trip` 在两端解析后向起点 lane `add_car`（`pathfinding/trip/mod.rs:136-155`），车道推进并最终回调 `TripListener::trip_result`（`households/mod.rs:587-674`）→ 成功后 `TaskEndScheduler.schedule(start + duration, ...)`（`households/mod.rs:676-701`）→ 到期 `task_succeeded`→`stop_task` 回 `IdleAt` 并 `wake_up_in(Ticks(0))` 重新决策（`households/mod.rs:91-123, 703-743`；`tasks/mod.rs:74-89`）。
+
 ## 2. 核心模拟循环与时间调度
 
 ### 2.1 主循环位置与结构
@@ -211,6 +257,19 @@
 - 没有空间索引（R-tree/网格）用于临近查询：所有"附近"关系都通过几何库 `descartes` 的 `project_with_max_distance`、`Area` 包含/相交计算，或通过 Actor 间关系（`connectivity.interactions`）遍历。`[推断]` 在万级车道时会成为瓶颈。
 - 路口寻路：`Trip` 创建后沿 `next_hop_interaction` 在 lane 间跳转；每个 lane 的 `Interaction::{Next, Previous, Conflicting, Switch}` 同时承载交通让行语义与寻路图边（`lane/connectivity.rs:30-54`）。
 
+### 4.5 路口的"角色—连接车道—信号相位"推导（`intersection_connections.rs` 精读）
+
+规划阶段对每个 `IntersectionPrototype` 调用 `create_connecting_lanes(intersection)`（`cb_simulation/src/transport/transport_planning/mod.rs:529-537`），它把几何相遇结果进一步变成可通行的车道与配时：
+
+- **入/出连接器排序**：对每个 `incoming`/`outgoing` 组（`CHashMap<GestureSideID, CVec<IntersectionConnector>>`），以 `incoming_group[0]` 为基准点、其方向右正交为轴，用 `(position - base).dot(direction_right)` 升序排序，从而从内到外编号（`intersection_connections.rs:10-26`）。
+- **连接角色判定** `role_between_groups`：取 `incoming[0].direction` 为直行方向、`outgoing[0].position - incoming[0].position` 为连接方向；夹角绝对值小于 `STRAIGHT_ANGLE_THRESHOLD = FRAC_PI_6`（30°）判 `straight`；否则按 `connection_direction.dot(straight.orthogonal_right()) > 0` 判 `outer_turn`（右转），否则若 `outgoing[0].position` 与 `incoming[0].position` 近似相等（`LANE_DISTANCE*4.0`）且方向相反（0.1 容差）判 `u_turn`，其余为 `inner_turn`（`intersection_connections.rs:28-79`）。
+- **按车道分配角色**：对每个入组统计是否存在内转/掉头、直行、外转（`has_inner_turn/has_straight/has_outer_turn`），再按 7 种组合决定 `n_inner_turn_lanes`/`n_outer_turn_lanes`：三者都有时各 `(n_lanes/4).max(1)`、仅直行+外转时 `(0, (n_lanes/3).max(1))`、仅内转+直行时 `((n_lanes/3).max(1), 0)`、仅内转（含掉头）时 `(n_lanes, 0)`、仅外转时 `(0, n_lanes)`、仅内转+外转时各 `(n_lanes/2).max(1)`；然后按车道序号 `l` 打标：`l==0 && has_inner_turn` 同时标 `u_turn`，`l < n_inner_turn_lanes` 标 `inner_turn`，`n_lanes < 3 || (l >= 内转数 && l < n_lanes - 外转数)` 标 `straight`，`l >= n_lanes - n_outer_turn_lanes` 标 `outer_turn`（`intersection_connections.rs:82-176`）；出组做对称处理（`178-229`）。
+- **连接车道生成**：对每一对 `(incoming_gesture_side_id, outgoing_gesture_side_id)` 求角色，从入组/出组各筛出角色匹配的连接器（`u_turn` 匹配 `u_turn`、`inner_turn` 匹配 `inner_turn`、`straight` 匹配 `straight`、`outer_turn` 匹配 `outer_turn`），取 `max(入数, 出数)` 条，逐条 `ArcLinePath::biarc(start.position, start.direction, end.position, end.direction)?.to_line_path_with_max_angle(0.6)` 生成 `LanePrototype(path, CVec::new())`；不足时用 `l.min(len-1)` 重复最后一个连接器（`intersection_connections.rs:232-268`）。
+- **信号相位贪心分组**：`compatible(lanes_a, lanes_b)` 要求两束中任一对车道满足"若起点相同（0.1 容差）则兼容，否则终点不同且两路径不相交"（`intersection_connections.rs:283-291`）。随后 `while !unused_connecting_bundles.is_empty()` 逐相位贪心：偶数相位先收 `straight`、再 `outer_turn`、再 `inner_turn||u_turn`；奇数相位按相反优先级（先 `inner_turn||u_turn`、再 `outer_turn`、再 `straight`）；每轮先用 `retain` 从未分配束中取出兼容者，再从已分配束中 `reuse_compatible_where` 补齐同角色兼容者，记下 `phases[iteration].1 = current_lanes.len()` 作为该相位时长（`intersection_connections.rs:293-355`）。最后对每条连接车道生成 `timings: CVec<bool>`：把每个相位展开成 `vec![in_phase; duration]` 再拼接（`intersection_connections.rs:357-371`）。`Lane::tick` 以 `timings[(ticks / 30) % len]` 取当前绿/红（30 tick=10 模拟秒/相位单位）（`microtraffic/mod.rs:258-275`）。
+- **与既有车道的衔接**：交叉口连接车道 `on_intersection = true`（`transport/construction/mod.rs:42-72`），故 `can_be_landmark() = !on_intersection` 为假（`road_pathfinding/mod.rs:34-36`），`self_as_route()` 返回 `None`（`road_pathfinding/mod.rs:18-32`）——路口只作为过境边，不被选为 landmark，路由表以路口外的普通车道为地标节点。
+
+**这项实现的设计洞察**：把"路网拓扑 + 转向合法性 + 信号配时"全部从几何意图一次性推导成与车流无关的静态结构，运行时 `Lane` 只需查 `Interaction` 与 `timings`，无需在线计算转向或相位冲突。**代价**：强依赖 `descartes` 的 ``Band``/`AreaEmbedding`/biarc 几何，`to_line_path_with_max_angle(0.6)` 离散分段；相位贪心是启发式且 `compatible` 的"起点相同即兼容"假设同一起点的车道不会冲突 `[推断]`；对多路口的协调绿波、公交优先等没有任何扩展点。
+
 ## 5. 宏观系统
 
 本仓库的"宏观"只有**经济—人口—土地开发闭环**，且是微缩演示级；**没有国家/文明/文化/宗教/政治/军事/健康/税收/财政/污染/交通需求预测（RCI）等系统**。
@@ -232,6 +291,23 @@
 | 人工开发项目 | `plan_manager.implement_artificial_project(Project::from_plan(Plan::from_gestures(Building(intent))), based_on: vec![prototype_id])`，前提是 `based_on` 原型仍在 `master_result` 中，否则记日志丢弃 | 事件驱动 | `cb_planning/src/plan_manager/mod.rs:109-130` |
 | 建筑单元↔家庭 | `Building.units: CVec<Unit(Option<HouseholdID>, UnitType)>`，`units_for_style` 决定每种风格提供哪些单元：`FamilyHouse` 1×Dwelling、`GroceryShop` 1×Retail、`Field` 1×Agriculture、`Mill` 1×Mill、`Bakery` 1×Bakery、`NeighboringTownConnection` 1×NeighboringTownTrade + 5×Dwelling（`FAMILIES_PER_NEIGHBORING_TOWN = 5`） | 构造时 | `land_use/buildings/mod.rs:24-48, 293-313` |
 | 拆除→家庭消失 | `Building::destruct` 把所有家庭 `destroy()`，家庭注销市场报价、停止使用他人报价，待建筑内无家庭时 `finally_destroy` | 事件驱动 | `buildings/mod.rs:159-168, 192-204`；`households/mod.rs:184-216` |
+
+### 5.3 生产型 household 的配方与"半实现"现状（逐 kind 精读）
+
+各 household kind 在 `move_into` 中硬编码 `Offer::new(member, TimeOfDayRange, Deal::new(delta, duration), max_users, is_internal)`，在 `decay(dt)` 中按 `dt.as_days()` 线性增减库存（相当于每天固定产量/消耗，没有输入约束，见下表）。`Temporal::tick` 每 4 模拟秒一次、按 `(ticks + instance_id) % 12 == 0` 错峰（`cb_simulation/src/economy/households/household_kinds/grocery_shop/mod.rs:177-185`，其余 kind 同构）。特别注意：`Bakery`、`CowFarm`、`GrainFarm`、`Mill`、`VegetableFarm` 的 `impl EvaluationRequester` 全部是空函数体（`expect_n_results`/`on_result` 均为 `{}`），即它们发起 `Market::search` 后会停在 `DecisionState::Choosing` 而**不消费返回结果**（`bakery/mod.rs:152-155`、`cow_farm/mod.rs:162-165`、`grain_farm/mod.rs:130-133`、`mill/mod.rs:139-142`、`vegetable_farm/mod.rs:130-133`；`Family`/`GroceryShop`/`NeighboringTownTrade` 则有真实转发实现，如 `family/mod.rs:73-90`）。因此当前真正跑通"找市场→出行→消费"闭环的只有家庭、杂货店与邻镇贸易。
+
+| kind | 读取的初始 Offer（营业时段；内容；max_users） | `decay` 每日变化 | 锚点 |
+|---|---|---|---|
+| `Family`（3 人） | 内部 Wakefulness +3.0，16:00–11:00，1h，max 1，`is_internal=true` | 成员 Wakefulness −1.0×个性×dt 小时；Satiety <0 时扣 1 Groceries 补 1 Satiety，之后 Satiety −3.0×个性×dt 天 | `family/mod.rs:36-57, 169-207` |
+| `GroceryShop`（1 人） | Groceries +30 / Money −81，7:00–20:00，30min，max 16；Money +50 / 5h，7:00–15:00，max 5 | Groceries +500；Meat −100；Dairy −50；Produce −50；Grain −25；Flour −5；BakedGoods −150（均 ×dt 天） | `grocery_shop/mod.rs:25-56, 102-137` |
+| `CowFarm`（1 人） | Meat 5 / Money −15，10min，max 4；DairyGoods 10 / Money −13.1，10min，max 4；Money +40 / 4h，5:00–15:00，max 2 | Meat +20；Dairy +40；Grain −(20×0.2 + 40×0.1)=−8（×dt 天） | `cow_farm/mod.rs:25-62, 113-124` |
+| `GrainFarm`（1 人） | Grain 200 / Money −26，10min，max 4；Money +40 / 4h，max 2 | Grain +800 | `grain_farm/mod.rs:36-58, 91-92` |
+| `VegetableFarm`（1 人） | Produce 20 / Money −26，10min，max 4；Money +40 / 4h，max 2 | Produce +80 | `vegetable_farm/mod.rs:36-58, 91-92` |
+| `Mill`（1 人） | Flour 200 / Money −60，10min，max 4；Money +40 / 4h，max 3 | Flour +800；Grain −800 | `mill/mod.rs:22-49, 95-110` |
+| `Bakery`（1 人） | BakedGoods 100 / Money −250，10min，max 30；Money +50 / 5h，max 3 | BakedGoods +300；Flour +30；Dairy +15（全部为正，配方明显是占位/笔误） | `bakery/mod.rs:25-60, 101-116` |
+| `NeighboringTownTrade`（10 人） | 以 2.7×Groceries、1.3×Produce、0.13×Grain、0.3×Flour、2.5×BakedGoods、3.0×Meat、1.31×Dairy 的价格出售并回收 Money；Money +50 / 5h，max 300 | 无 | `neighboring_town_trade/mod.rs:29-183, 232` |
+
+这张表说明了三件事：其一，经济是**没有真正生产函数的"固定配方 + 固定价格"**，价格从未变化、供需不影响定价；其二，玩法闭环实际靠 `NeighboringTownTrade` 作为外部"资源水龙头/回收站"维持（它每天向系统注入 Money、商品）；其三，多个 kind 的决策链尚未接通（空 `EvaluationRequester`）且 `Bakery::decay` 出现原材料只增不减，是典型的"演示先行、模型未完成"。
 
 ## 6. 关键数据模型与数据结构
 
@@ -386,6 +462,65 @@ impl Constructable<CBPrototypeKind> for Building {
 
 - 模拟端无 GPU 计算。渲染在浏览器：React 管理状态，WebGL 通过 `gl-matrix`/`Stage.js` 绘制（`cb_browser_ui/package.json`、`src/stage/Stage.js`、`src/camera/Camera.js`）；几何 mesh 由 Rust 侧的 `michelangelo`（`Mesh`/`Sculpture`/`FlatSurface`/`SkeletonSpine`/`Instance`/`MeshGrouper`）生成，再以 `TypedArray` 传入 React（`cb_browser_ui/src/browser_utils/mod.rs:7-42` 用 `unsafe { slice::from_raw_parts }` 把 `Vec<Vertex>`（每顶点 3 个 f32）与 `Vec<Instance>`（每实例 8 个 f32）零拷贝展平）。车辆、窗户等使用实例化渲染（`Instance{instance_position, instance_direction, instance_color}`）。
 - 实测性能数字：仓内没有 benchmark、profiling 结果或目标 fps 的文档记录；只有 `FrameCounter` 的 120 FPS 上限与上述容量预估。
+
+### 8.5 关键常量与参数总表
+
+| 常量 / 参数 | 值 | 位置与作用 | 锚点 |
+|---|---|---|---|
+| `TICKS_PER_SIM_SECOND` | 3 | 1 模拟秒 = 3 tick，tick 的 `dt=1/3` | `cb_time/src/units.rs:1`、`cb_time/src/actors/mod.rs:37-41` |
+| `TICKS_PER_SIM_MINUTE` | 180 | 分钟换算 | `cb_time/src/units.rs:2` |
+| `BEGINNING_TIME_OF_DAY` | 7（时） | `Instant 0` 对应 07:00 | `cb_time/src/units.rs:110, 157-165` |
+| `MINUTES_PER_DAY` | 1440 | 时刻环绕 | `cb_time/src/units.rs:111` |
+| 主循环限帧 | 120 FPS | `sleep_if_faster_than(120)` | `cb_server/main.rs:106` |
+| `skip_turns` 上限 | 100 | 网络落后时跳过的回合上限 | `cb_server/main.rs:97-104` |
+| `batch_msg_bytes` 默认 | 500,000 字节 | kay 网络批处理上限 | `cb_server/init.rs:82-87` |
+| `ok_turn_dist`（local/lan/internet） | 2 / 10 / 30 回合 | 允许落后回合数 | `cb_server/init.rs:88-98` |
+| `skip_ratio` 默认 | 5 | 落后时每次跳过的回合数 | `cb_server/init.rs:99-105` |
+| HTTP / 模拟端口默认 | 1234 / 9999 | `rouille` 静态服务与 WS 模拟连接 | `cb_server/init.rs:59-80`、`cb_browser_ui/src/lib.rs:66-72` |
+| Windows 模拟线程栈 | 32 MB | 仅为 Windows 起带自定义栈的线程 | `cb_server/init.rs:121-135` |
+| `N_TOP_PROBLEMS` | 5 | 家庭决策只看最缺的 5 种资源 | `cb_simulation/src/economy/households/mod.rs:39` |
+| `DECISION_PAUSE` | 200 tick（≈66.7 模拟秒） | 无问题/无合适 deal 时的休眠 | `cb_simulation/src/economy/households/mod.rs:40, 278, 544` |
+| `UPDATE_EVERY_N_SECS` | 4 模拟秒 | household `decay` 周期与错峰模数（12 tick） | `economy/households/mod.rs:41, 745-752` |
+| `graveness` 阈值 | > 0.1 | 进入 top problems 的最低缺口 | `economy/households/mod.rs:252` |
+| `ASSUMED_AVG_SPEED` | 10.0 m/s | 交易行程时间估算 `distance / 10.0` | `economy/market/mod.rs:195, 204` |
+| 车长 / 加速度 / 最大减速度 / 最小间距 | 4.0 / 0.4 / 5.0 / 4.0 | IDM 参数 | `transport/microtraffic/intelligent_acceleration.rs:12-17` |
+| IDM 加速度指数 / 舒适减速度 | 4.0 / 0.4 | `(v/v0)^4` 与 `s*` 分母 | `intelligent_acceleration.rs:3, 16` |
+| 车辆 `max_velocity` | 8.0 m/s | `Trip::location_resolved` 生成的 `LaneCar` 初值 | `transport/pathfinding/trip/mod.rs:141-146` |
+| `MICROTRAFFIC_UNREALISTIC_SLOWDOWN` | 6.0 | 交通 `dt` 缩慢系数 | `transport/microtraffic/mod.rs:42-44, 250, 533` |
+| `TRAFFIC_LOGIC_THROTTLING` / `PATHFINDING_THROTTLING` | 10 / 10 tick | `Lane` 交通计算与寻路节流模数 | `transport/microtraffic/mod.rs:151-152, 254-255, 286-288` |
+| 信号相位单位 | 30 tick（10 模拟秒） | `(ticks / 30) % len` | `transport/microtraffic/mod.rs:258-275`、`intersection_connections.rs:357-371` |
+| 变道横向速度上限 | `velocity / 12.0` | `switch_velocity` 钳制 | `transport/microtraffic/mod.rs:623-625` |
+| 变道交接阈值 | `position > length`、`switch_position > 1.0` | 车从开/关车道交接 | `mod.rs:410-421, 651-678` |
+| 车道宽 / 车道间距 / 中央车道距离 | 3.9 / 3.12 / 3.432 m | `LANE_WIDTH`、`LANE_DISTANCE=0.8×`、`CENTER_LANE_DISTANCE=1.1×` | `cb_simulation/src/dimensions.rs:5-7` |
+| 控制点手柄半径 | 1.5 m | `CONTROL_POINT_HANDLE_RADIUS` | `dimensions.rs:3` |
+| `LANE_CONNECTION_TOLERANCE` | 0.1 m | 首尾点近似相等阈值 | `dimensions.rs:14`、`transport/construction/mod.rs:179, 200` |
+| `MAX_SWITCHING_LANE_DISTANCE` / `MIN_SWITCHING_LANE_LENGTH` / `SWITCHING_LANE_OVERLAP_TOLERANCE` | 1.872 m / 6.0 m / 0.3 m | 变道带投影与最短长度 | `dimensions.rs:15-17` |
+| `connect_overlaps` Band 半宽 | 4.5 m | 交叉口重叠检测与冲突区 | `transport/construction/mod.rs:242, 248` |
+| 建筑重连搜索半径 | `3.0 × LANE_DISTANCE` ≈ 9.36 m | `try_reconnect_building` 与 `project_with_max_distance(..., 0.5, 3.0*LANE_DISTANCE)` | `transport/construction/mod.rs:492-495` |
+| 道路端帽深度 | 15.0 m | 起终点路口区域 | `transport/transport_planning/mod.rs:238` |
+| 路口/分区 `AreaEmbedding` 分辨率 | 15.0 m / 30.0 m | 区域求交的空间划分粒度 | `transport_planning/mod.rs:221`、`land_use/zone_planning/mod.rs:146` |
+| `ROAD_CAP_DEPTH` 宽度系数 | 0.4× 车道间距（无车道时） | 端帽宽度 | `transport_planning/mod.rs:201-212, 250-255` |
+| 路径平滑最大角度 | 0.12 rad / 路口连接 0.6 rad | `to_line_path_with_max_angle` | `transport_planning/mod.rs:178`、`intersection_connections.rs:252-255` |
+| 路口直行角阈值 | `FRAC_PI_6`（30°） | 角色分类 | `intersection_connections.rs:28, 37` |
+| 车道变换寻路代价 | 左 5.0 / 右 3.0 | `LANE_CHANGE_COST_LEFT/RIGHT` | `transport/pathfinding/road_pathfinding/mod.rs:136-137` |
+| `IDEAL_LANDMARK_RADIUS` / `MIN_LANDMARK_INCOMING` / `ROUTING_TIMEOUT_AFTER_CHANGE` | 3 跳 / 3 个前驱 / 15 tick | landmark 路由传播与变更合并 | `transport/pathfinding/mod.rs:350-352` |
+| `PROTO_SPATIAL_GRID_CELL_SIZE` | 100.0 m | 规划结果空间网格 | `cb_planning/src/lib.rs:362` |
+| 理想地块（宽, 深, 紧凑度） | FamilyHouse (20,30,0.5)；GroceryShop (15,20,0.5)；Bakery/Mill (20,30,0.5)；Field (50,100,0.1)；NeighboringTownConnection (5,5,0.1) | `ideal_lot_shape`，切地判定用 | `land_use/buildings/architecture/mod.rs:20-29` |
+| 建筑足迹基准（宽, 深） | FamilyHouse (12,8)；其余 (15,10)；实际 × `rng.gen_range(0.7, 1.3)` | `footprint_dimensions`、`generate_house_footprint` | `architecture/mod.rs:31-36, 499-500` |
+| 切地比例窗口 / 递归宽度上限 | 宽深比 ∈ (0.5, 2.0) 接受；宽比 >2.0 时切分；递归上限 `width * 0.66` | `split_for` | `land_use/vacant_lots/mod.rs:114-127, 195, 242` |
+| 邻镇生成距离阈值 | 300.0 m | 距原点 >300m 的非路口 lane 参与八分圆邻镇 | `land_use/zone_planning/mod.rs:259-261` |
+| `FAMILIES_PER_NEIGHBORING_TOWN` | 5 | 邻镇连接建筑附带的 Dwelling 单元数 | `land_use/buildings/mod.rs:293, 302-310` |
+| 建筑重连重试间隔 | 10 模拟分钟（`Duration::from_minutes(10)`） | `Building::spawn` 与 `Sleeper::wake` 自我续约 | `land_use/buildings/mod.rs:82-86, 225-229, 254-258` |
+| 植被噪声参数 | `BasicMulti`，octaves=9，persistence=0.98，阈值 0.12 | `NaturalGrowth` 生成 | `environment/vegetation/mod.rs:171-183` |
+| 植被网格范围/步长/抖动 | `-50..50` 单元、10 m/格、±10 m 抖动 | 约 1 km×1 km | `vegetation/mod.rs:176-203` |
+| 建筑重连/开发/移民节奏 | `IMMIGRATION_PACE = Duration(10)` 秒；`DEVELOPMENT_WAKE` 同 | 移民经理与开发经理每 10 模拟秒唤醒 | `economy/immigration_and_development/mod.rs:98, 177-178, 258-259` |
+| 移民权重 | Family 1.0、GroceryShop 0.2、CowFarm 0.3、VegetableFarm 0.26、GrainFarm 0.2、Mill 0.2、Bakery 0.2 | 归一化后按 `seed(instant).gen_range(0, total)` 抽类型 | `immigration_and_development/mod.rs:104-149` |
+| 植物渲染实例容量 / 车辆实例容量 | `prototypes Vec::with_capacity(100_000)` / `car_instances Vec::with_capacity(600_000)` | 预分配提示 | `environment/vegetation/mod.rs:110`、`cb_browser_ui/src/transport_browser/mod.rs:64` |
+| `MeshGrouper` 分组大小 | 2000 个原型/组 | 预览与车道网格增量重建 | `cb_browser_ui/src/planning_browser/mod.rs:228-239`、`transport_browser/mod.rs:51-53` |
+| 日志增量拉取上限 | 500 条 | `get_after(last_log_entry, 500, ...)` | `cb_browser_ui/src/debug/mod.rs:127-135`、`cb_util/src/log/mod.rs:69-89` |
+| 配置防抖 | notify 1 秒 | `notify::watcher(tx, Duration::from_secs(1))` | `cb_util/src/config_manager/mod.rs:126` |
+| 网络类型 ID 映射 | 启动时导出到 JS | `window.cbTypeIdMapping` | `cb_browser_ui/src/lib.rs:84-86` |
+| 固定工具链 | Rust `nightly-2020-03-10`、`cargo-web 0.6.24` | `repo_scripts/tooling.js:4-6` | 同左 |
 
 ## 9. 存档、序列化、数据驱动与 Mod
 

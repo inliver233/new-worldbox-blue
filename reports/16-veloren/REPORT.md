@@ -167,7 +167,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 - `NpcCtx` 提供 `data/world/index/time_of_day/time/actor/npc/controller/inbox/sentiments/known_reports/rng/dt/system_data/current_action_priority`（`rtsim/src/ai/mod.rs:61-87`）。随机事件用 `chance(per_second)` 做与 dt 无关的离散化：`dt<=1` 时线性 clamp，否则 `1-(1-p)^dt`（`discrete_chance`，`:89-96`，自带单测证明 10 秒 0.2/s ≈ 89%）。
 - 顶层行为 `think()` 按体型/角色分派（`rtsim/src/rule/npc_ai/mod.rs:1766-1781`）：人形→`humanoid()`；大型鸟→`bird_large()`；其余按 `Role` 走 `socialize()/monster()/idle()`。
 - `humanoid()`（`:1500-1569`）优先序：骑乘且掌舵→按载具类型 `pilot()/pilot_airship()/captain()`（important）；普通乘客→`socialize()`；有工作 `Job::Hired` → `hired()` 跟随雇主；`Job::Quest` → 护送任务；否则按职业：`Adventurer|Merchant` → `adventure()`（随机挑一个有工坊的近处站点，说一句"moving on"，`travel_to_site` 后在该地 `villager()` 停留 15 分钟/商人、3 分钟/冒险者，`:584-610`）；`Pirate` → `pirate()`；其余有家者 → `villager(home)`，无家者 `idle()`。整个 `choose` 用 `interrupt_with(react_to_events)` 包裹，事件可抢占（`:1568`）。`think().repeat()` 默认每 15–30 秒社交一次、每 400–2000 秒以 50% 概率回一次家（`:136-141`）。
-- `check_inbox`（`:1244` 起）消费 `NpcInput::Report`：根据死者/杀手/角色/职业关系改变对凶手的 `Sentiments`，并能触发追击/对话；对话通过 `DialogueSession` + `dialogue_start/question/statement/response` 生成 `NpcAction::Dialogue`，响应带 tag 与白名单校验以防伪造（`rtsim/src/rule/npc_ai/util.rs:25-110`；`rtsim/src/data/actor.rs:164-263`）。对话有 10 分钟兜底超时（`util.rs:43`）。
+- `check_inbox`（`:1244` 起）消费 `NpcInput::Report`：根据死者/杀手/角色/职业关系改变对凶手的 `Sentiments`，并能触发追击/对话；对话通过 `DialogueSession` + `dialogue_start/question/statement/response` 生成 `NpcAction::Dialogue`，响应带 tag 与白名单校验以防伪造（`rtsim/src/rule/npc_ai/util.rs:25-110`；`rtsim/src/data/actor.rs:164-263`）。对话有 10 分钟兜底超时（`rtsim/src/rule/npc_ai/util.rs:43`）。
 - 任务：`rtsim/src/data/quest.rs` 与 `rule/npc_ai/quest.rs` 实现快递/护送等 `QuestKind`，任务要求 NPC 库存里有押金/物品，可用 `create_deposit` 检查并扣减 ECS 库存（`rtsim/src/rule/npc_ai/quest.rs:12-70`）。[归纳：这是 rtsim 少数直接读改 ECS 库存的路径，经 `ActorSystemData.inventories: Mutex<WriteStorage<Inventory>>`，`rtsim/src/ai/mod.rs:119-129`]
 - 飞艇：`airship_ai.rs` 以 `AirshipRouteContext` 维护航线腿、进近/停靠阶段、公告队列，`AIRSHIP_PROGRESS_UPDATE_INTERVAL = 5.0` 秒（`rtsim/src/rule/npc_ai/airship_ai.rs:40`）；路线数据来自 `world::civ::airship_travel` 的 Delaunay 三角剖分（`world/src/civ/airship_travel.rs` 头部 `use delaunator::{Point, Triangulation, triangulate}`，`:12`）。`AirshipSim` 本身不持久化（`rtsim/src/data/airship.rs:14-24`），每次启动在 `Migrate` 规则里重新绑定（`rtsim/src/rule/migrate.rs:146-187`）。
 
@@ -175,15 +175,15 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 
 - 离屏移动不看体素：`SimulateNpcs::on_tick`（`rtsim/src/rule/simulate_npcs.rs:87-360`）对每个存活 NPC：维护坐骑/乘客链接（骑手位置=坐骑位置，`:90-118`）；清理 Loaded 才需要的动作队列（`:132-135`）；若 `Simulated` 且活动为 `Goto(target, speed)`，就朝目标按 `body.max_speed_approx() * speed_factor * dt` 做直线步进，船/鱼只在 `world.sim()` 判定为河流的 chunk 内移动（`:147-183`）；`GotoFlying` 水平移动后**直接**把 `z` 设为地形高程+高度（`get_surface_alt_approx`），理由注释解释得很细：防止飞艇在 chunk 刚加载时卡地下（`:185-289`）；最后把 xy clamp 到地图范围并把 z 贴到地表/飞行高度（`:304-325`）。
 - 站内寻路：`path_in_site`（`rtsim/src/rule/npc_ai/movement.rs:3-73`）在站点 tile 网格上跑 `Astar`，`ASTAR_ITERS = 1000`，代价 `distance * terrain + building`：`Plaza/Road/Path/Bridge` 为 1.0，`Field` 8.0，`Hazard` 50.0，`Empty` 3.0，建筑 5.0，非门禁的建筑穿越 10000.0（软禁行）。
-- 站间寻路：`path_between_sites`（`movement.rs:75-130`）在文明图层面的站点图上跑 A*，`Astar::new(250, …)`，边代价为 `Track.cost`，邻居来自 `world.civs().neighbors(site)`；路径展开为每段道路的路径节点，`traverse_points` 在站内先走出站点出口再做站间行走，无路时退化为直线 `travel_to_point`（`movement.rs:334-480`）。
+- 站间寻路：`path_between_sites`（`rtsim/src/rule/npc_ai/movement.rs:75-130`）在文明图层面的站点图上跑 A*，`Astar::new(250, …)`，边代价为 `Track.cost`，邻居来自 `world.civs().neighbors(site)`；路径展开为每段道路的路径节点，`traverse_points` 在站内先走出站点出口再做站间行走，无路时退化为直线 `travel_to_point`（`rtsim/src/rule/npc_ai/movement.rs:334-480`）。
 - 在场实体寻路：`common/src/path.rs:825-1072` 的 `find_path` 在 3D 体素上以 `Node{pos,last_dir,last_dir_count}` 为状态跑 `Astar`，转向与跳跃加罚（`+ last_dir_count*0.01`、`+ jump*2.0`，`:875-883`）；按 `PathLength::{Small,Medium,Long,Longest}` 设预算 `max_iters = 500/5000/25000/75000`、每帧 poll `250/400/500/750` 次（`:1035-1069`）；目标未加载时允许"假定可走"的局部路径（`:785-790, 857-860`），`server/agent/src/action_nodes.rs:140-163` 把 `is_target_loaded` 传给 `TraversalConfig`。`Astar` 用 `BinaryHeap` + `HashMap`，`PathResult::{None,Exhausted,Path,Pending}` 支持增量式分帧搜索（`common/src/astar.rs:43-62,84-115`）。
 - 空间索引：ECS 侧 `RegionMap` 把世界按 512×512 方块（16×16 chunk，`REGION_LOG2=9`）分region，实体跨区有 16 方块滞回 `TETHER_LENGTH`（`common/src/region.rs:51,62-64,74-115`）；agent 侧有 `CachedSpatialGrid` 用于分离力（`server/agent/src/action_nodes.rs:110-134`）；rtsim 侧 `actor_grid: Grid<GridCell>` 以 chunk 为单元存 `Vec<ActorId>`，`nearby()` 查 3×3 chunk，半径>32 不保证正确且理论 O(n²)（`rtsim/src/data/actor.rs:577-580,808-834`）。
 
 ### 4.4 在场 NPC 的微观 AI 与 rtsim 的耦合
 
 - 服务器 `sys::agent::Sys`（`server/src/sys/agent/mod.rs`）用 `par_join` 并行遍历带 `Agent` 的实体跑行为树；`BehaviorTree::root()`（`server/src/sys/agent/behavior_tree/mod.rs:66-84`）固定顺序：滑翔维持→危险坠落→着火→被攻击→处理受伤/声音→交互→目标树/空闲树。
-- `handle_rtsim_actions`（`behavior_tree/mod.rs:598-660`）把 `agent.rtsim_controller.actions` 逐条弹出转成 ECS 控制动作：`Say`→设为目标并交互/ `push_utterance` + `chat_npc`；`Attack`→设敌对目标；`Dialogue`→`ControlEvent::Dialogue`。
-- `action_nodes.rs:273-640` 的 idle 节点读取 `agent.rtsim_controller.activity`：`Goto` 用 `path_toward_target` 走向目标并按 PID 控制高度（`:275-388`）；`Gather/Dance/Cheer/Sit/HuntAnimals/Talk` 分别转成采集、跳舞、坐下等本地动作。也就是说：**离屏 AI 决定"去哪、干什么"，在场 AI 用体素碰撞/物理替代粗粒度位置推进**。
+- `handle_rtsim_actions`（`server/src/sys/agent/behavior_tree/mod.rs:598-660`）把 `agent.rtsim_controller.actions` 逐条弹出转成 ECS 控制动作：`Say`→设为目标并交互/ `push_utterance` + `chat_npc`；`Attack`→设敌对目标；`Dialogue`→`ControlEvent::Dialogue`。
+- `server/agent/src/action_nodes.rs:273-640` 的 idle 节点读取 `agent.rtsim_controller.activity`：`Goto` 用 `path_toward_target` 走向目标并按 PID 控制高度（`:275-388`）；`Gather/Dance/Cheer/Sit/HuntAnimals/Talk` 分别转成采集、跳舞、坐下等本地动作。也就是说：**离屏 AI 决定"去哪、干什么"，在场 AI 用体素碰撞/物理替代粗粒度位置推进**。
 - 反向信息流：`server/src/rtsim/tick.rs:673-724` 把 ECS 的 `Pos/Body` 写回 `Actor.wpos/body`，对玩家 `Character` 记录 `last_present_at` 并发 `Presence`；Loaded NPC 的 `rtsim_controller` 被 `npc.controller` 覆盖，`agent.rtsim_outbox` 追加进 `npc.inbox`（`:699-714`）；若某实体的 actor 变回 `Simulated` 且不是玩家，就发 `DeleteEvent` 删掉 ECS 实体（`:716-721`）。
 
 ## 5. 宏观系统（以及"玩家不在场时世界如何持续演化"）
@@ -196,14 +196,14 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 2. **规则化更新**：默认规则在 `RtState::new → start_default_rules` 注册：`Migrate`(仅 OnSetup)、`Architect`、`ReplenishResources`、`ReportEvents`、`SyncNpcs`、`SimulateNpcs`、`NpcAi`、`CleanUp`（`rtsim/src/lib.rs:199-209`）；服务器再追加 `DepleteResources`（`server/src/rtsim/rule/mod.rs:6-9`）。
 3. **Loaded / Simulated 双态**：`SimulationMode` 只有两个值（`rtsim/src/data/actor.rs:42-49`）。`ChunkStates(Grid<Option<LoadedChunkState>>)` 在 `hook_load_chunk` 时置 `Some(LoadedChunkState{max_res})`，`hook_unload_chunk` 置 `None`，并在站点上维护 `count_loaded_chunks`（`server/src/rtsim/mod.rs:190-237,374-379`）。
    - 提升：`server/src/rtsim/tick.rs:653-670` 遍历所有 actor，若 `mode==Simulated` 且其 chunk 在 `ChunkStates` 中为 `Some` 且不是乘客，则改 `mode=Loaded`，对非玩家发出 `CreateNpcEvent`（或对 `Body::Ship` 发出 `CreateShipEvent`，`:552-592`）。坐骑单独处理：先提升坐骑，再把掌舵者作为 rider 生成（`:594-651`）。
-   - 降级：服务器 tick 中把"所在 chunk 已卸载且无 Anchor 挂靠"的 ECS 实体收集为 `to_delete`（`server/src/lib.rs:979-1024`），删除前对带 `ActorId` 的调 `hook_rtsim_entity_unload`，该函数把 `actor.mode` 设回 `Simulated`（`server/src/rtsim/mod.rs:246-255`）；下一轮 rtsim tick 会因 `Simulated` 且 `character().is_none()` 发 `DeleteEvent` 做兜底清理（`tick.rs:716-721`）。玩家永不溶解（`actor.character().is_none()` 判断，`:718`）。
+   - 降级：服务器 tick 中把"所在 chunk 已卸载且无 Anchor 挂靠"的 ECS 实体收集为 `to_delete`（`server/src/lib.rs:979-1024`），删除前对带 `ActorId` 的调 `hook_rtsim_entity_unload`，该函数把 `actor.mode` 设回 `Simulated`（`server/src/rtsim/mod.rs:246-255`）；下一轮 rtsim tick 会因 `Simulated` 且 `character().is_none()` 发 `DeleteEvent` 做兜底清理（`server/src/rtsim/tick.rs:716-721`）。玩家永不溶解（`actor.character().is_none()` 判断，`:718`）。
 4. **离线期间的"活着"感**：
-   - 位置：`Simulated` NPC 由 `SimulateNpcs` 按 `NpcActivity::Goto/GotoFlying` 直线推进并贴地（`simulate_npcs.rs:147-325`），每 10 tick 一次、dt 累计 10 tick，速度与在场同公式。
+   - 位置：`Simulated` NPC 由 `SimulateNpcs` 按 `NpcActivity::Goto/GotoFlying` 直线推进并贴地（`rtsim/src/rule/simulate_npcs.rs:147-325`），每 10 tick 一次、dt 累计 10 tick，速度与在场同公式。
    - 行为：`NpcAi` 用组合子行为树跑 `adventure/villager/hired/pirate/airship` 等，中途可发 `Say` 气泡（对玩家）或对其它 NPC 的 `NpcAction`；对话/任务/雇佣由 `Dialogue`/`Quest` 状态在数据表中推进。
    - 死亡与补员：NPC 死亡在在场时由服务器 ECS 触发 `hook_rtsim_actor_death` → `OnDeath`（`server/src/events/entity_manipulation.rs:1369`；`server/src/rtsim/mod.rs:279-297`），`Architect` 记录 `Death{time, body, role, faction}` 到 `deaths: VecDeque`（`rtsim/src/data/architect.rs:13-19,148-157`）；每 32 tick，`architect_tick` 先按 `current < wanted` 生成"假死亡"补足配额，再按 `MIN_SPAWN_DELAY = 86400 秒（游戏时间 1 天）`延迟从队头取出尝试在合适站点重生，每次最多尝试 `count_to_spawn` 个（`rtsim/src/rule/architect.rs:27-32,55-252`）。
    - 信息传播：死亡/偷窃产生 `Report`，推给半径 32/24 内 NPC 的 `inbox`（`rtsim/src/rule/report.rs:19-74`）；`Report` 有记忆期（谋杀 15 天、普通死亡 5 天、偷窃 1.5 天，`rtsim/src/data/report.rs:31-47`）；NPC 回到家乡会把 `known_reports` 并入站点公告板，再从站点接收自己不知道的报告（`rtsim/src/rule/sync_npcs.rs:108-124`），实现"消息沿商旅/回家路线扩散"。
    - 情绪：`Sentiment` 用 i8 存储、-1..1 语义，`change_by` 带饱和与上限，按 `DECAY_TIME_FACTOR=2500` 的特殊概率衰减（`rtsim/src/data/sentiment.rs:12-14,109-187`）；NPC 上限 128 条、阵营 1024 条，超限按绝对值保留重要项（`:9-10,77-96`）。
-   - 资源：每 chunk 有一份 0..1 的"自然丰度因子" `Nature.chunks[key].res: EnumMap<TerrainResource, f32>`（`rtsim/src/data/nature.rs:14-16,42-66`），初始全 1.0；`ReplenishResources` 每 tick 均匀补 8192 个 chunk，目标 1 小时游戏时间回满（`replenish_resources.rs:9-40`）；玩家挖矿/拾取触发 `OnBlockChange` → `DepleteResources` 用 `max_res` 把因子按被破坏方块的 damage 比例扣减或加回（`server/src/rtsim/rule/deplete_resources.rs:7-53`，`server/src/lib.rs:858-870`）。
+   - 资源：每 chunk 有一份 0..1 的"自然丰度因子" `Nature.chunks[key].res: EnumMap<TerrainResource, f32>`（`rtsim/src/data/nature.rs:14-16,42-66`），初始全 1.0；`ReplenishResources` 每 tick 均匀补 8192 个 chunk，目标 1 小时游戏时间回满（`rtsim/src/rule/replenish_resources.rs:9-40`）；玩家挖矿/拾取触发 `OnBlockChange` → `DepleteResources` 用 `max_res` 把因子按被破坏方块的 damage 比例扣减或加回（`server/src/rtsim/rule/deplete_resources.rs:7-53`，`server/src/lib.rs:858-870`）。
 5. **事件驱动而非轮询**：外部事件（死亡、治疗、偷窃、上载具、方块变更、挂载）以 `RtSim::hook_*` 进入 `state.emit(...)`（`server/src/rtsim/mod.rs:151-308`）；调度上只有 `OnTick` 是周期性的，其余都是服务器事件即时触发，保证"玩家互动的后果立刻进入离线世界的记忆"。
 
 ### 5.2 站点经济（worldgen 期离线模拟）
@@ -223,7 +223,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 - 贸易：`plan_trade_for_site`（`:352-575`）从 `surplus<0` 的缺货与 `surplus>0` 的余货出发，比较 `neighbors` 的 `last_values/last_supplies`，基于运输能力 `stocks[Transportation]` 生成 `TradeOrder{ customer, amount: GoodMap<f32> }`（正=买入、负=卖出）。`trade_at_site`（`:576-720`）为每个客户按本地价格先卖低价值、再买高价值商品，以物易物并用 `Coin` 结算，产出 `TradeDelivery{ supplier, amount, prices, supply }`；下一 tick 的 `collect_deliveries` 更新邻居的 `last_values/last_supplies` 并入账（`:723-765`）。
 - 商品与职业数据驱动：`GoodIndex::VALUES` 固定 24 种"Good"（`Territory/Flour/Meat/Terrain/Transportation/Food/Wood/Stone/Tools/Armor/Ingredients/Potions/Coin/RoadSecurity/Recipe` 等，`world/src/site/economy/map_types.rs:25-56`）；职业 `Labor` 从 `common.professions` RON 表加载 `orders/products`（`:292-316`）。`GoodMap<V>` 是定长数组 `[V; 24]`，无哈希开销（`:69-120`）。
 - 站点连接与资源：生成时 `track_map` 决定经济邻居（`world/src/civ/mod.rs:654-679`）；每个 chunk 归到最近的可模拟站点并按 `distance_squared` 分箱累计资源（`Economy::add_chunk`，`world/src/site/economy/mod.rs:280-312`；调用 `world/src/civ/mod.rs:685-710`），最后 `cache_economy` 汇总 `chunks_per_resource` 与 `average_yield_per_chunk`（`:213-232`）。
-- 与玩家的耦合：在场商人的初始货物由 `server/src/rtsim/tick.rs:40-141` 的 `trader_loadout` 从站点 `SiteInformation.unconsumed_stock` 抽样生成（`Actor.home → sites.world_site → index.sites[site].trade_information`，`tick.rs:370-392` 与 `world/src/site/mod.rs:235-242`）；站点真实商品价格 `get_site_prices` 把 `values` 与 `labor_values` 各归一化后取平均并设最低价 0.1（`world/src/site/economy/mod.rs:161-163,323-346`），交易 UI 通过 `notify_agent_prices` 读取（`server/src/events/trade.rs:35-51`）。代码里也有明显的临时补丁，例如强制商人至少带上 10,000 食物/配方、把 `Ingredients/Wood` 下限放大 100000 倍（`tick.rs:57-96`）。
+- 与玩家的耦合：在场商人的初始货物由 `server/src/rtsim/tick.rs:40-141` 的 `trader_loadout` 从站点 `SiteInformation.unconsumed_stock` 抽样生成（`Actor.home → sites.world_site → index.sites[site].trade_information`，`server/src/rtsim/tick.rs:370-392` 与 `world/src/site/mod.rs:235-242`）；站点真实商品价格 `get_site_prices` 把 `values` 与 `labor_values` 各归一化后取平均并设最低价 0.1（`world/src/site/economy/mod.rs:161-163,323-346`），交易 UI 通过 `notify_agent_prices` 读取（`server/src/events/trade.rs:35-51`）。代码里也有明显的临时补丁，例如强制商人至少带上 10,000 食物/配方、把 `Ingredients/Wood` 下限放大 100000 倍（`server/src/rtsim/tick.rs:57-96`）。
 
 ### 5.3 文明、国家与政治
 
@@ -316,7 +316,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 2. 服务器把"同步给客户端"的系统单独收拢到 `sys::run_sync_systems`（`server/src/lib.rs:911`），与本地模拟系统分开调用；`server/src/sys/mod.rs` 负责组装。
 3. 双层模拟以"窄消息"解耦：rtsim→ECS 只有 `NpcActivity/NpcAction`，ECS→rtsim 只有 `NpcInput/Report/OnHealthChange/OnDeath/OnBlockChange` 等（`common/src/rtsim.rs:235-348`，`rtsim/src/event.rs:24-91`）。`ActorSystemData` 只给 rtsim 最小 ECS 读权限：`Pos`、`IdMaps`、`ServerConstants`、`WeatherGrid`、`RtsimGizmos`、`AbilityMap`、`MaterialStatManifest`、`Inventory`（写锁包在 `Mutex` 里），`rtsim/src/ai/mod.rs:119-129`。
 4. `world` 与 `rtsim` 之间通过 `IndexRef`/`World` 只读访问，不反向依赖；经济/分阵营/站点等"底盘事实"来自 world，rtsim 只保存"变化量"（`Nature` 注释明确说"Where possible, this data does not define the state of natural aspects of the world, but instead defines 'modifications'"，`rtsim/src/data/nature.rs:7-12`）。
-5. 调试钩子：rtsim 可将可视化 gizmo 推入 `RtsimGizmos`（`rtsim/src/ai/mod.rs:76,112-116`），调试命令可输出 NPC 的动作回溯 `backtrace`（`rtsim/src/rule/npc_ai/mod.rs:1-8` 与 `ai/mod.rs:153`、`debug` 组合子）。
+5. 调试钩子：rtsim 可将可视化 gizmo 推入 `RtsimGizmos`（`rtsim/src/ai/mod.rs:76,112-116`），调试命令可输出 NPC 的动作回溯 `backtrace`（`rtsim/src/rule/npc_ai/mod.rs:1-8` 与 `rtsim/src/ai/mod.rs:153`、`debug` 组合子）。
 
 ## 8. 性能优化、并发与 GPU
 
@@ -343,7 +343,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 
 ### 8.4 GPU
 
-[voxygen 未精读，仅基于目录与 shader/网格文件的静态观察，标 [推断]] GPU 计算主要用于客户端渲染（`.glsl` 67 个、`.vox` 模型 4753 个），服务器不依赖 GPU。`common/src/lod.rs:96-99` 的 `to_wpos/from_wpos` 暗示客户端按 zone 拉取 LOD 实例。项目没有基于 GPU 的世界模拟。
+[voxygen 未精读，仅基于目录与 shader/网格文件的静态观察，标 [推断]] GPU 计算主要用于客户端渲染（`.glsl` 67 个、`.vox` 模型 4753 个），服务器不依赖 GPU。`common/src/lod.rs:67-69` 的 `to_wpos/from_wpos` 暗示客户端按 zone 拉取 LOD 实例。项目没有基于 GPU 的世界模拟。
 
 ## 9. 存档、序列化、数据驱动与 Mod
 

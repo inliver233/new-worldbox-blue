@@ -697,3 +697,38 @@ void main() {
 - **`text` 文件**：是草稿性质的自述（含未填的“(diagram)”占位，`text:24,28,35`），不作为代码事实依据，仅用于说明动机。
 - **中文写作范围**：`docs/rules-illustration.svg` 与 `docs/stepping-grid.svg` 为示意图，未逐一解析其图形元素（与 README 文字描述一致，信息冗余）。
 - **元数据**：git 历史仅 1 个提交，无法判断项目是否曾在其他分支开发过水/更多物质；`Water` 仅在 `cell.rs:12,39` 以注释形式残留。
+
+## 15. 架构自测：十个必须能回答的问题
+
+**(1) 入口到第一帧模拟的完整调用链？**
+`www/bootstrap.js:1` 动态 import `www/index.js` → `index.js:4-17` 取 canvas、算格数并 `sor.Render.new(...)` → `src/lib.rs:140-190` 建 WebGL 上下文、编译 3 个程序、上传规则/初始场纹理、建乒乓 FBO → `index.js:153` 启动 `requestAnimationFrame(renderLoop)` → `index.js:144-148` 首次 `cum > 1000/120` 时调 `r.frame(0, true)` → `lib.rs:209-236` 装 uniform 并 `pipeline.shade(update_shader, …, state_fb)` → `compute.frag:228-242` 每片元算出一格写入 `state_fb`。详见 §1.4(A)。
+
+**(2) 一次 tick/step 的状态变化顺序与系统依赖？**
+一帧内严格三段：update 以 `temp_fb` 为唯一输入读旧状态、写 `state_fb`（`lib.rs:223,231-236`）；copy 读 `state_fb` 写 `temp_fb`（`lib.rs:238-250`、`copy.frag:8`）；display 只读 `state_fb` 与 `color_texture` 写画布（`lib.rs:252-266`）。无系统分层、无分频；同一 pass 内各片元互相不可见，相位由 uniform `time_step` 传入（`compute.frag:74,229`）。因此依赖只有“帧内 temp→state→temp 的乒乓顺序”和“`time_step mod 4` 的四相位循环”（§2.2–§2.3）。
+
+**(3) 新增元素/物种/建筑/物品/事件要改哪些文件、走什么注册或数据流程？**
+- 新增一种**物质**：在 `CellType` 枚举加变体（`src/cell.rs:10-15`），在 `CellType::color` 加颜色分支（`cell.rs:34-42`）；编码分母、调色板长度、JS 调色板自动跟随（`cell.rs:29-48`、`index.js:57-80`）。然后为该物质在 `Rules::new` 增加 2×2 规则（`src/rules.rs:24-52`，镜像自动生成），并检查规则总数是否仍 ≤255（§3.4 常量 512 上界）。无需改着色器与 JS。
+- 新增**建筑/物品/事件**：项目没有此类系统或注册表，最小侵入点只能是 `CellType` + 规则表（把建筑当静态 `Wall` 类元胞）；真正需要新系统时必须扩 CPU 侧状态与回读通道（当前完全没有，§9、§11 Must 4）。
+
+**(4) 典型智能体从感知到行动/完成任务的完整决策链？**
+不适用：不存在智能体、感知、计划或任务（§4）。最接近“感知→行动”的链路是“指针 Pan 事件 → `brush_move_to/radius`（`index.js:36-50`）→ 下一帧 uniform（`lib.rs:217-223`）→ `brush()` 在着色器里覆盖本格邻域（`compute.frag:27-44`）→ 规则把颜料落下（`compute.frag:236-237`）”。整个“决策”是硬编码的圆内着色，没有状态机或目标。
+
+**(5) 实体如何存储、索引、查找、销毁？**
+没有实体。唯一“索引”是纹理坐标：`texel (col,row)` 对应 `uv=(col+0.5)/w,(row+0.5)/h`（§3.5 texel 中心推导）；CPU `Field::get_idx(row,col)=row*width+col`（`field.rs:65-67`）。销毁不存在；画笔只能把格设为某 `CellType`（`compute.frag:27-35` + `cell.rs:29-32`）。
+
+**(6) 寻路/空间查询怎么做、复杂度与缓存？**
+无寻路、无空间索引。唯一的“查询”是每片元读自己所在 2×2 块的 4 个邻格（`compute.frag:169-172`）并线性扫描规则纹理（最多 18 条，`compute.frag:194-222`），复杂度 O(1) 邻域 + O(R) 规则，无跨帧缓存（每帧重算，无活性块/脏块，§8.3）。
+
+**(7) 世界如何生成、随机性/种子如何管理？**
+没有生成管线：全空场 + 顶部/底部一整行 `Wall` 填充（`lib.rs:147`、`field.rs:27-34`）。没有随机数、没有种子；唯一的“噪声”是 display pass 里基于 `frag_uv` 的确定性哈希 `rand()`（`display.frag:8-10,15`），只影响亮度，不影响模拟。测试里用圆形沙环作为手工初始场（`field.rs:216-225`）。
+
+**(8) 存档/读档/版本迁移覆盖哪些状态、如何一致？**
+没有任何存档/读档/迁移（§9）：`Render` 不暴露导出或回读（`lib.rs:139-270`），状态只在两张 GPU 浮点纹理里；`time_step` 只存在于 JS 局部变量（`index.js:86,147`），规则表编译进 WASM（`rules.rs:24-52`）。因此“一致性”无从谈起；若要加，最小方案是 CPU 侧维护权威格数组 + `readPixels` 或重新上传（§11）。
+
+**(9) 最大性能瓶颈在哪、作者用什么手段解决（证据）？**
+作者的手段：① 用 BCA + 步进网格把顺序依赖变成可并行块变换（`compute.frag:72-175`、`rules.rs:14-61`）；② 规则纹理化一次上传（`lib.rs:160-161`）；③ 模拟/显示分辨率解耦（`lib.rs:155-168`、`index.js:11-14`）；④ 120 fps 上限避免无谓步进（`index.js:15,144`）；⑤ 规则顺序短路（`compute.frag:211-221`）。剩余瓶颈（证据来自代码结构，无基准）：每格每步 4 次邻域 + 最多 72 次图案采样 + 1 次结果采样（`compute.frag:169-221`），每帧一次多余 copy（`lib.rs:238-250`），无空块/活性块跳过，规则上限 255 条（`compute.frag:20-21,194-197`）。此外作者自述 GPU 调试困难只能用染色法（`text:39-40`）。
+
+**(10) 若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？**
+- **即时涂画类权力**（生成/删除/画墙）：复用画笔 uniform 通道（`lib.rs:217-223`、`compute.frag:27-44`）；可在 JS 增加半径/颜色 setter 或扩展 `CellType`（`cell.rs:10-15`），改 `index.js:52-80` 的 UI 即可，不动模拟内核。
+- **规则型新玩法**（新物质/新反应）：只改 `CellType` + `Rules::new`（§3.3、§15(3)），风险是规则数与扫描成本（§3.4）。
+- **全局/宏观权力**（天气、事件、统计）：当前架构没有入口——需要新增 CPU 侧场/实体、GPU→CPU 回读（`readPixels` 未实现）或把 uniform 作为全局参数注入着色器（如“重力方向/风”可加一个 vec2 uniform 到 update pass，侵入很小）。最小侵入点是每帧 `Render::frame` 的 uniform 表（`lib.rs:209-229`）与 `compute.frag:3-16` 的声明。

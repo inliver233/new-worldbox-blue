@@ -124,7 +124,7 @@
     - 对策：条件取反并先判空。
 
 14. **静态全局状态与 `EntityFactory` 静态 `World`**
-    - 证据：`EntityFactory.cs:31-32` `// Todo: Dear god. Kill these statics!`；`Library` 全是静态字典与静态 `Initialized` 标志（`VoxelLibrary.cs:68-71` 等），`GameSettings.Current` 也是全局（`GameSettings.cs:270`）。单次游玩进程没问题，但无法同时加载两个世界/做无头测试（[推断] 需重启进程或反射重置静态字段）。
+    - 证据：`EntityFactory.cs:31-32` `// Todo: Dear god. Kill these statics!`；`Library` 全是静态字典与静态 `Initialized` 标志（`VoxelLibrary.cs:68-71` 等），`GameSettings.Current` 也是全局（`GameSettings.cs:275`）。单次游玩进程没问题，但无法同时加载两个世界/做无头测试（[推断] 需重启进程或反射重置静态字段）。
     - 触发条件：自动化测试、服务器同时跑多个世界实例、热重载 mod。
     - 对策：把 Library/Settings/World 作为显式依赖注入；若保留静态，至少提供 `Reset()`。
 
@@ -139,7 +139,7 @@
     - 对策：加载用 `await`/帧驱动状态机，而非跨线程 `Thread.Sleep` 忙等。
 
 17. **`DwarfAI` 里若干"魔法数"与 TODO 化行为**
-    - 证据：`DwarfAI.cs:501` `MathFunctions.Rand(0,1) < 0.15f` 罢工概率；`DwarfAI.cs:532` 溺水 `0.01f`；`DwarfAI.cs:396` 仅在 `!Tasks.Any(t => t.BoredomIncrease < 0)` 时才加休闲任务；`IdleTasks` 的 `Chance` 为权重（`GameSettings.cs:241-259` 集中了一批 `IdleBehavior_*`、`Boredom_*`、`Energy_*` 参数）。大部分可调但部分硬编码。
+    - 证据：`DwarfAI.cs:501` `MathFunctions.Rand(0,1) < 0.15f` 罢工概率；`DwarfAI.cs:532` 溺水 `0.01f`；`DwarfAI.cs:396` 仅在 `!Tasks.Any(t => t.BoredomIncrease < 0)` 时才加休闲任务；`IdleTasks` 的 `Chance` 为权重（`GameSettings.cs:228-259` 集中了一批 `IdleBehavior_*`、`Boredom_*`、`Energy_*` 参数）。大部分可调但部分硬编码。
     - 触发条件：调平衡时需在代码与设置两处改。
     - 对策：全部参数进配置表。
 

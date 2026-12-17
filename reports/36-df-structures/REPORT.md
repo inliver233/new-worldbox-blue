@@ -23,7 +23,35 @@ df-structures 的设计目标可归纳为四点（均有文档/源码支撑）�
 3. **元数据可反射**：除了 C++ 类型定义，还生成字段元数据表（`FLD/SUBSTRUCT/POINTER/STL_VECTOR_PTR/...`）与 `type_identity_for<T>` 对象，供 DFHack 的 Lua 绑定、内存扫描/调试工具、DFHack 命令行与文档使用（`StructFields.pm:512-664`、`Common.pm:531-569`、`codegen.pl:142-162`）。
 4. **版本化符号表**：数值性数据仅保留“全局对象绝对地址”和“虚表地址”，按游戏版本、OS、发行渠道（STEAM/ITCH/CLASSIC/LOCAL）分表存放，运行时按可执行文件 MD5 或 PE 时间戳匹配（`SYNTAX.rst:646-685`、`symbols.xml:122-126`、`.github/workflows/check-type-sizes.yml`）。
 
-### 1.2 顶层目录/文件职责表
+### 1.2 全模块覆盖表（顶层文件/目录/模块逐行）
+
+说明：本仓库是“单一 XML 数据仓 + 一套生成器”，没有传统子包/目录分层；下表中的“模块”按顶层文件与逻辑子系统划分，覆盖全部顶层文件组，不遗漏大型模块。“精读”列区分“全文”（Read/sed 覆盖 100%）与“分段”（关键区段全文 + 全文件检索）。
+
+| 模块 | 关键文件 | 是否精读 | 核心机制 | 可借鉴点 |
+|---|---|---|---|---|
+| 代码生成主程序 | `codegen.pl` | 全文 | 通配读 `df.*.xml` → 2 遍 XSLT → 全局类型/全局对象登记 → 渲染 → 写 `.h`/`.inc`/`codegen.out.xml` + 清理陈旧文件 | 单一定义源生成 C++ + 元数据；增量写文件 |
+| 生成器公共设施 | `Common.pm` | 全文 | 原语表、weak/strong 引用、头文件前向声明、匿名命名、字段表 `generate_field_table`、注释与 `since` 处理 | 弱引用解决循环依赖；字段元数据表 |
+| 枚举生成 | `Enum.pm` | 全文 | 自增/显式值检查、`key_table`、`attr_table`、`enum-attr`/`item-attr` 属性表、复杂枚举 `ComplexData` | 枚举属性查找表 |
+| 位域生成 | `Bitfield.pm` | 全文 | `union{whole; bits}`、`Shift`/`Mask` 枚举、`bitfield_item_info bits[bit_count]` | 位域元数据、按位读写 |
+| 结构字段生成 | `StructFields.pm` | 全文 | 类型分派、容器映射、构造初值、字段元数据宏、`_identity` 注册、26 分片 | 容器→STL 映射；元数据驱动反射 |
+| 结构/类生成 | `StructType.pm` | 全文 | `find/binsearch_index`、虚表继承合并、`df-linked-list`/`df-other-vectors`、custom methods、codegen-override | 用 `instance-vector`+`key-field` 自动生成按 ID 查找 |
+| XSLT lowering | `lower-1.xslt`、`lower-2.xslt` | 全文 | 统一 `ld:field`/`ld:global-type`、展开 DF 专用容器、折叠 `ld:item`、非法字段终止 | 把“人写 XML”降为“机器 IR” |
+| 模式校验 | `data-definition.xsd` | 分段 | 定义 TypeDef/Struct/Class/Enum/Bitfield/SymbolTable 结构 | schema 作为 CI 门禁 |
+| 全局世界聚合 | `df.world.xml` | 全文 | `world` 聚合根：全部 handler、`map`、`raws`、`history`、`features`、`pathfinder`、`worldgen`、`cur_savegame`、`arena/dungeon` | 宏观对象图总入口；handler + instance-vector 模式 |
+| 单位与人格 | `df.unit.xml`、`df.soul.xml`、`df.personality.xml`、`df.creaturebody.xml`、`df.skill_enum.xml` | 分段（关键区段全文） | `unit` 巨型多态对象；`soul` 承载属性/技能/人格；需求/情绪/记忆/思想；技能/属性成长衰变 | 慢变量+快变量分层；定长记忆环 |
+| 物品与神器 | `df.item.xml`、`df.itemdef.xml` | 分段 | `item` 虚方法族 + 温度/重量缓存；`artifact_record` 独立档案；`itemdef` 定义 | 预计算属性缓存；神器“最后已知位置”模型 |
+| 建筑与机器 | `df.building.xml`、`df.building_def.xml`、`df.machine.xml`、`df.abstract_building.xml` | 分段 | `building` 矩形/占用图/虚方法；建筑定义；机器。`building.xml` 达 178 KB | 占用图 + 建筑基类多态 |
+| 地图与区域/环境 | `df.block.xml`、`df.region.xml`、`df.region_midmap.xml`、`df.region_weather.xml`、`df.world_construction.xml`、`df.flow.xml`、`df.event.xml`、`df.site.xml`、`df.regionpop.xml`、`df.wilderpop.xml` | 全文/分段（block、regionpop、wilderpop、region_weather、flow、world_construction、event 全文；region/site/region_midmap 分段） | 16×16 `map_block` 数组、列结构、世界瓦片 midmap 17×17、区域天气、世界建筑、流体对象池、事件监控器、地点与种群 | 分块 + 位压缩 + 流式加载 |
+| 历史与宏观 | `df.history.xml`、`df.history_event.xml`、`df.history_figure.xml`、`df.history_collection.xml`、`df.entity.xml`、`df.civagreement.xml`、`df.agreement.xml`、`df.army.xml`、`df.army_controller.xml`、`df.squad.xml`、`df.formation.xml` | 分段（history、history_collection 全文；其余关键区段） | 世界历史、134 类事件子类、历史人物 profile 指针、事件集合、实体资源/外交、军队 | 多态事件 + 分类索引向量；瘦对象 + 可选 profile |
+| 任务/活动/生产 | `df.job.xml`、`df.activity.xml`、`df.workquota.xml`、`df.storage.xml`、`df.hauling.xml` | 全文/分段（workquota、storage 全文） | `job` 链表节点 + `job_spec_flags` 重载联合 + 申请优先队列；`activity_event` 社交/训练系统；`manager_order` 周期订单与条件；搬运路线 | 职位发布-申请模型；条件链订单 |
+| 引用体系 | `df.reference.xml` | 全文 | `specific_ref` 标记联合指针、`general_ref` 虚基类子类族、`cached_index` | 通用对象引用层与 O(1) 缓存查找 |
+| 材料/生物 raws | `df.material.xml`、`df.creature.xml`、`df.creaturebody.xml`、`df.descriptor.xml`、`df.language.xml`、`df.art_image.xml`、`df.written_content.xml`、`df.musical_form.xml`、`df.poetic_form.xml`、`df.dance_form.xml`、`df.music.xml`、`df.sound.xml` | 分段/检索 | 材料热学/强度/颜色表、`creature_raw`/`caste_raw`、身体模板、语言/艺术/音乐形式 | 数据驱动定义持久化进 `world.raws` |
+| 基础枚举/界面/引擎 | `df.d_basics.xml`（672 KB）、`df.d_interface.xml`（376 KB）、`df.g_src.*.xml`、`df.widgets.*.xml`、`df.game_v.xml`、`df.game_g.xml`、`df.d_init.xml`、`df.dfhack.xml`、`df.functions.xml` | 分段（game_v 全文；d_basics/d_interface 关键区段） | 瓦片/情绪/劳工等大枚举，UI 大结构，全局变量与 `*_next_id`，DFHack 专用类型与函数地址 | 全局时钟/`*_next_id`；UI 状态与模拟同图 |
+| 符号表与逆向工具 | `symbols.xml`、`symbols_gen_*.sh`、`new-release.pl`、`match-ctors.pl`、`match-vtables.pl`、`make-dt.pl`、`list.pl` | 全文/分段 | 按版本/OS/渠道的全局与虚表地址；MD5/PE 时间戳匹配；符号抽取与虚表/构造匹配；生成 Dwarf Therapist ini | 版本化符号匹配；虚表规模校验 |
+| CI 与类型尺寸工具 | `.github/workflows/*.yml`、`tools/*` | 全文 | schema 校验、codegen 零错、`list.pl` 一致性、PR 尺寸 diff 评论、与 DFHack 联编测试 | 布局变更自动告警 |
+| 文档与规范 | `README.md`、`SYNTAX.rst`、`changelog.txt`、`defs.xml-empty`、`.pre-commit-config.yaml`、`CMakeLists.txt`、`tools/CMakeLists.txt` | 全文/分段 | XML 语法、Lisp 引用表达式、设计权衡、变更记录、格式约束 | 文档与 schema 同步演进 |
+
+### 1.3 顶层目录/文件职责表
 
 | 路径 | 职责 | 关键锚点 |
 |---|---|---|
@@ -138,6 +166,15 @@ df.*.xml ──XML::LibXML解析──► lower-1.xslt ──► lower-2.xslt �
 | 历史杀敌同级事件上限 | 100 | `artistic_profile.top_related_heid[100]` | `df.history_figure.xml:100-102` |
 | 地质层数 | 100 | `world_generatorst.geo_layers/placement_freq/placement_parent[100]` | `df.region.xml:887-889` |
 | 区域块等级数 | 6 | `world_data.region_block[6]` 二维指针数组 | `df.region.xml:813-817` |
+| 年度日程槽位 | 336 | `world_yearly_schedulest` 中 `deaths/pregnancies/births/grown_up/marriage_1/marriage_2` 各为 `static-array count='336'` 的 `stl-vector<int32_t>`（`nemesis_record` id） | `df.world.xml:455-474` |
+| 天气单元尺寸 | 5×5 | `current_weather[5][5]`（`weather_type` 枚举） | `df.game_v.xml:48-54` |
+| 雨/雪槽位 | 1280 / 256 | `cur_rain[1280]`、`cur_snow[256]` 的 `coord` 静态数组 | `df.game_v.xml:40-47` |
+| 关系事件批次 | 1024 | `relationship_event` 五个平行 `static-array count='1024'` + `next_element`（注释“1024 for all vectors except the last one”） | `df.history.xml:166-174` |
+| 世纪/事件演出槽位 | 20 / 15 / 23 | `site_religious_structure_batchst.rstruct[20]`、`flow_guide_* line[15]`、`object_loaderst.token_by_mod_id[23]` | `df.site.xml:282-285`、`df.flow.xml:72,87`、`df.world.xml:356-363` |
+| 演出/竞赛 occasion 观测值 | 0–11 / 0–13 / 0–14 / 0–14；schedule 0–9 / 0–10 | `history_event_collection_performance/competition/procession/ceremony` 注释 | `df.history_collection.xml:256-286` |
+| 单次世界生成“难度修正”等区间 | -16..315、-141..351、-100..125、-10..12 | `intrigue_corruption` 各 roll 字段注释 | `df.history.xml:64-77` |
+
+从 `world_yearly_schedulest`（`df.world.xml:455-474`）可反推出 DF 的**年历调度器**：一年 336 个槽位（恰好 12 月×28 天 `[推断]`），`deaths/pregnancies/births/grown_up/marriage_1/marriage_2` 六类生命周期事件按“日”分桶存放 `nemesis_record` id 向量，世界推进时按当前日槽位批量处理，避免每年全量扫描所有历史人物。`region_weather.remaining_duration` 注释“ticks down 1 every 10 ticks”（`df.region_weather.xml:31`）、`cloud_x/y_movement` 注释“movement per 10 ticks”（`df.region_weather.xml:29-30`）又给出一个“每 10 tick 推进一次”的天气子步长；`cur_rain[1280]/cur_snow[256]` 则是全局降水单元数组（`df.game_v.xml:40-47`）。`jobvalue[job_type]`（`int32_t` 数组）与 `jobvalue_setter[job_type]`（`unit*` 数组）是全局“每种工作类型的价值/设置者”查表（`df.game_v.xml:21-26`），说明工作优先级并非纯个体决策，还有全局覆盖表 `[归纳]`。
 
 对自研启示：DF 把“派发”做成显式全局布尔 + 分块脏位，把“队列”做成定长堆，把“计时”做成若干显式计数器；这些比泛化 ECS 调度器更朴素，但可预测、易序列化、易定点复现。
 
@@ -155,6 +192,9 @@ df.*.xml ──XML::LibXML解析──► lower-1.xslt ──► lower-2.xslt �
 - `world_data`（`df.region.xml:758-861`）是宏观世界状态：`world_width/world_height`、`moon_angle/moon_phase`、`flip_latitude/flip_longitude`、`incoming_temp[3]`、`front_count[3]`（`df.region.xml:770-778`）；`region_edge_datast`、`region_midmap_datast`、`world_construction_datast` 等子块（`df.region.xml:780-782`）；世界实体向量 `sites / resource_piles / resource_allotments / breeds / battlefields / region_weather / object_data / landmasses / regions / underground_regions / geo_biomes / mountain_peaks / rivers`（`df.region.xml:787-800`）；ID 分配器 `next_site_id / next_resource_pile_id / next_resource_allotment_id / next_breed_id / next_battlefield_id / next_region_weather_id`（`df.region.xml:763-768`）说明世界级对象采用**每类独立递增 ID**。
 - 世界瓦片用 `region_map`（二维指针数组，元素 `region_map_entry`）、`variant_flag`（`dimx*dimy`）、`corner_variant_flag`（`(dimx+1)*(dimy+1)`）、`feature_map_seed`（`((dimx+15)>>4)*((dimy+15)>>4)`）表达（`df.region.xml:802-807`）；`feature_map` 注释极详细：按 16×16 世界瓦片分“feature shell”，shell 按焦点动态加载/卸载，非焦点 shell 访问会崩溃（`df.region.xml:823-842`）——这是典型的**分块流式加载 + 局部峰值内存**设计 `[归纳]`。
 - `region_midmap.xml` 的 `world_region_details` 用 17×17 数组保存每个世界瓦片周围 9 邻域（外加一圈边界）的 `biome`、`elevation` 等（`df.region_midmap.xml:107-119`；`biome` 注释给出 3×3 方向编码与 `|=0x30 if fort` 的位复用）。`world_region_feature` 描述跨瓦片特征（河流/洞穴层）的走向、流量 `u_flow/d_flow/l_flow/r_flow`、最小/最大 z、`passage_density` 等（`df.region_midmap.xml:30-97`）。
+- 中观地图（midmap）补充：`world_region_details` 除了 17×17 的 `biome`/`elevation`，还保存 16×16 的 `seed`（`uint32_t[16][16]`，`df.region_midmap.xml:121-123`）、边缘生物群系合并规则数组 `edges.split_x[16][17]`/`split_y[17][16]`（`local_edge_datast` 对）、四角/四边归属 `biome_corner[16][16]`、`biome_x[16][16]`、`biome_y[16][16]`（`df.region_midmap.xml:125-193`），并附带大段注释说明“每个 embark tile 边缘被拆成 4 角 + 4 直边，各自指定归属 4/2 个相邻瓦片中的哪一个；海洋/湖泊边可被山脉夺走；实际生物群系按边规格半随机插值；南/东边缘角需到下一个世界瓦片取数据；世界最南/最东的角使用固定回退规则”（`df.region_midmap.xml:126-167`）。跨瓦片河流用 `rivers_vertical.x_min/x_max/active/elevation[16][17]` 与 `rivers_horizontal.y_min/y_max/active/elevation[17][16]` 描述（`df.region_midmap.xml:200-229`）；`other_features[16][16]` 是 `midmap_square_flag` 位域（`construction/minor_site_footprint/river`，`df.region_midmap.xml:101-105,231-235`）；`features[16][16]` 是 `stl-vector<world_region_feature*>` 的网格（`df.region_midmap.xml:237-241`）；`loadarea_sx/sy/ex/ey` 记录当前加载窗口（`df.region_midmap.xml:268-271`），`midmap_place` 是键为 `int16_t[2]` 的 `std::map` 且注释“not saved”（`df.region_midmap.xml:273-278`）。`region_midmap_datast.region_details` 是 `stl-vector<world_region_details*>`（`df.region_midmap.xml:260-261`）。
+- 天气：`region_weather`（`df.region_weather.xml:14-33`）只表示“邪恶天气”（注释“only evil weather, not the regular kind”），类型含 `CreepingGas/CreepingVapor/CreepingDust/FallingMaterial`（`df.region_weather.xml:6-12`），字段有 `mat_type/mat_index`（气体/雨滴材质）、`flags(announced)`、世界瓦片坐标 `region_x/region_y`、游戏内坐标 `world_in_game_x/y/z`（初值 -30000）、`cloud_x/y_movement`（-1/0/1，每 10 ticks 移动）、`remaining_duration`（每 10 ticks 减 1）、`region_id`（云为有效 region，雨为 -1）（`df.region_weather.xml:14-33`）。
+- 流体与事件监控：`flow_info`（`df.flow.xml:26-36`）含 `type: flow_type`（Miasma/Steam/Mist/MaterialDust/MagmaMist/Smoke/Dragonfire/Fire/Web/MaterialGas/MaterialVapor/OceanWave/SeaFoam/ItemCloud，`df.flow.xml:2-18`）、`mat_type/mat_index`、`density`、`pos/dest`、`expanding(canspread)`、`flags(DEAD/FAST/CREEPING)`、`guide_id`；`flow_reuse_pool{reuse_idx, flags(active)}`（`df.flow.xml:42-45`）是“空闲链表头 + 复用”的池；`flow_guide` 多态类（`TrailingFlow` 与 `ItemCloud`，各带 `line[15]` 路径坐标，`df.flow.xml:47-88`）。`event_handlerst`（`df.event.xml:215-245`）集中保存所有世界级“事件监控器”：`glowing_barriers`（恶魔屏障）、`deep_vein_hollows`（地底空洞）、`divine_treasures`、`encased_horrors`、`cursed_tombs`、`engravings`、`vermin/vermin_colonies`、`dirty_waters`、`campfires`、`web_clusters`、`fires`、`ocean_wave_makers/ocean_waves`、`constructions`、`murky_pools`、`embark_features`，并有一整组 `temp_save_*` 向量，注释原文 `bay12: "THESE ARE USED DURING SITE SAVE/LOAD"`（`df.event.xml:234-244`）。`fire` 结构还给出火焰温度常量：`inner_temp_cur` 初值 10508、`outer_temp_cur` 初值 10000、`inner/outer_temp_max` 初值 10708（`df.event.xml:152-159`）；`ocean_wave.vis_duration` 注释“starts at 120 and randomly decrements”（`df.event.xml:182`）；`search` 等见后述。
 - 地表生态：`wilderpop`/`regionpop` 用 `world_population_type`（Animal、Vermin、ColonyInsect、Tree、Grass、Bush 等）表示世界级种群，`count_min/count_max/temp_num` 控制数量区间（`df.regionpop.xml:2-34`）；`local_population` 是上表中的局部实例，带 `quantity/quantity_max` 与 `wilderpop_flag`（`discovered/extinct/already_removed/need_offload`，`df.wilderpop.xml:2-30`）；`world_population_ref` 负责跨尺度定位（区域坐标/feature_idx/cave_id/site_id/population_idx，`df.regionpop.xml:36-64`）。
 
 ### 3.3 方块（map_block）的 16×16×N 瓦片模型

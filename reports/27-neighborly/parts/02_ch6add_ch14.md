@@ -164,7 +164,7 @@ Neighborly 用四层机制把新玩法挡在“新增系统”之外：
 
 - 插件 = 可导入 Python 模块/包，约定 `load_plugin(sim)`（`docs/source/plugins.rst:6-25`、`README.md:114-122`）；仓库自带的 4 个“插件”就是内置内容的组织方式（`plugins/default_events.py`、`default_traits.py`、`default_character_names.py`、`default_settlement_names.py`），`notebooks/sample_plugin.py` 是示例。
 - 插件能做的事：调用 loaders 注入定义、`register_life_event_type` 注册事件类、`sim.world.resource_manager.get_resource(...).add_effect_type(...)` 注册新 Effect/Precondition、`EventConsiderations.add_consideration` 追加考虑项、`sim.world.system_manager.add_system(...)` 挂新系统。这相当于“代码级 mod”，没有沙箱、没有权限模型、没有插件版本/兼容性校验；README 提醒“下载第三方插件自行谨慎”（`README.md:118-120`）。
-- API 稳定性：`docs/source/index.rst:54-57` 与 `README.md:29-30` 明确说不同次版本可能有破坏性改动、文档常滞后于代码；`CHANGELOG.md` 显示 1.0→2.0→2.5 多次破坏性重写。仓库已归档，不提供迁移工具（如定义 JSON 的旧字段自动升级）。
+- API 稳定性：`docs/source/index.rst:34` 与 `README.md:29-30` 明确说不同次版本可能有破坏性改动、文档常滞后于代码；`CHANGELOG.md` 显示 1.0→2.0→2.5 多次破坏性重写。仓库已归档，不提供迁移工具（如定义 JSON 的旧字段自动升级）。
 
 ### 9.5 导出分析路径（事实上的“存档消费端”）
 
@@ -298,13 +298,13 @@ Neighborly 没有做的、而自研 WorldBox-like 必须补的：**故事筛选�
 8. **`clear_dead_gameobjects` 的 `delete_entity` 条件几乎恒假**：`destroy_gameobject` 已移除所有组件（`ecs.py:1319-1321`），随后 `clear_dead_gameobjects` 以 `len(gameobject.get_components()) > 0` 决定是否 `delete_entity`（`:1326-1327`），逻辑上应为“实体仍存在则删除”；后果是 esper 内部实体表残留空实体（ID 不复用，影响有限）。
 9. **事件 `data` 未序列化**：`LifeEvent.to_dict()` 未包含 `_data`（`life_event.py:333-339`），导出 JSON 丢失 `reason`、`is_owner` 等；`inspection`/SQL 分析中只能看到事件类型与角色，看不到“因何退休/被裁/是否业主”。
 10. **`LifeEvent.dispatch` 先通知监听器再执行与记录**（`life_event.py:320-331`）：监听器在 `execute()` 改变状态前触发，若监听器读取“事件造成后的状态”会读到旧值；同时事件日志在 `execute()` 前写入，若 `execute()` 抛异常，事件已入史但状态未变（无事务）。
-11. **缺少冷却/互斥导致高频事件**：`GetDivorced` 与 `BreakUp` 的考虑项 `1 - romance.normalized` 与基率 0.5 平均后恒 ≥ 0.5（见 4.2），只要存在婚姻/恋爱关系就每月进入候选池，形成极高离婚/分手频率；`StartDating` 对“对方已有伴侣”只降到 0.05 权重但仍可被抽中（出轨）。`CHANGELOG.md:105` 也提到曾修复 “event considerations that cause over reproduction and unwanted polyamory”。
+11. **缺少冷却/互斥导致高频事件**：`GetDivorced` 与 `BreakUp` 的考虑项 `1 - romance.normalized` 与基率 0.5 平均后恒 ≥ 0.5（见 4.2），只要存在婚姻/恋爱关系就每月进入候选池，形成极高离婚/分手频率；`StartDating` 对“对方已有伴侣”只降到 0.05 权重但仍可被抽中（出轨）。`CHANGELOG.md:110` 也提到曾修复 “event considerations that cause over reproduction and unwanted polyamory”。
 12. **Libraries 拼写/重复问题**：`ContentDefinitionLibrary.__init__` 里写的是 `_slots__ = (...)`（少一个下划线，`libraries.py:43-47`），导致该类没有 `__slots__`；`helpers` 中多个 `register_*_def` 连续调用两次 `add_definition(definition)`（`helpers/character.py:54-55`、`helpers/business.py:72-73`、`helpers/residence.py:42-43`、`helpers/settlement.py:110-111`），属于复制粘贴残留（同 id 第二次只是覆盖）。
 13. **`load_tracery` 文档说是 JSON、实现用 `yaml.safe_load`**（`loaders.py:190-204`）：JSON 恰好是 YAML 子集所以可用，但若换成严格 JSON 或含 YAML 特性会混淆语义；同理所有 loaders 都接受 YAML。
 14. **`LifeEventSystem` 遍历全部事件类型逐个 `instantiate`**（`systems.py:806-818`）：没有按主体标签/条件索引事件，也没有跳过 `base_probability == 0`（`:807-811` 的跳过逻辑被注释）。对新增事件类型零门槛，但事件类型一多就成为 O(角色×事件) 热点；且 `StartDating.instantiate` 对关系目标直接 `target.get_component(Character)`（`plugins/default_events.py:433`），若未来允许角色与企业/物品建立关系会抛 `ComponentNotFoundError`。
 15. **多个考虑函数类型标注复制粘贴错误**（如 `StartANewJob.life_stage_consideration(event: GetMarried)`、`TryFindOwnPlace.boldness_consideration(event: StartANewJob)`，`plugins/default_events.py:116, 132, 702, 1536`）：不影响运行但是维护噪声，也说明该仓未做严格静态检查（`pyproject.toml` 仅配置 black/isort/pytest/pyright 的少量选项）。
 16. **`StartANewJob` 的 retired 考虑项未生效的语义**：`retired_consideration` 返回 0.2（有 `retired` 特质）或 -1（无），这是合理设计；但 `life_stage_consideration` 对青年/成年给 0.9、老年 0.1、未成年 0.0。由于 `retired` 特质从未被移除，“退休后仍可再就业”，与 “retired” 语义冲突（`plugins/default_events.py:132-139`，`Retire.execute` `:886` 只加不移除）。
-17. **文档陈旧**：`docs/source/index.rst:54-57`、`README.md:144` 自己承认文档滞后、测试是更可靠的示例；第 12.1 节列出多处实例。
+17. **文档陈旧**：`docs/source/index.rst:34`、`README.md:144` 自己承认文档滞后、测试是更可靠的示例；第 12.1 节列出多处实例。
 
 ### 12.3 “不要照抄”清单
 
