@@ -132,7 +132,7 @@ Job 创建（调用方 shared_ptr）
 
 几个容易被忽略、但对正确理解行为很关键的细节：
 
-- **失败重试计数只增不减**：`Attempt()` 是 `if (++attempts > attemptMax) return false;`（`Source/Task/Job.cpp:166-169`）。缺省的 `attemptMax=5` 意味着“首次入队 + 5 次重试 = 最多 6 次入队”；`Attempts(1)`（如入库作业）表示“只有首次机会”；`Attempts(50)`（如砍树，`Source/Mechanism/StockManager.cpp:160`）表示可重试很久；`Attempts(3)`（拆建筑，`Source/Mechanism/Construction.cpp:963`）表示 4 次。`Attempts(int)` 实际写 `attemptMax`，`Attempts()` 读 `attempts`（`Job.cpp:161-165`），命名极具误导性。
+- **失败重试计数只增不减**：`Attempt()` 是 `if (++attempts > attemptMax) return false;`（`Source/Task/Job.cpp:166-169`）。缺省的 `attemptMax=5` 意味着“首次入队 + 5 次重试 = 最多 6 次入队”；`Attempts(1)`（如入库作业）表示“只有首次机会”；`Attempts(50)`（如砍树，`Source/Mechanism/StockManager.cpp:160`）表示可重试很久；`Attempts(3)`（拆建筑，`Source/Mechanism/Construction.cpp:967`）表示 4 次。`Attempts(int)` 实际写 `attemptMax`，`Attempts()` 读 `attempts`（`Job.cpp:161-165`），命名极具误导性。
 - **`RemoveJob(Action,Coordinate)` 的 `Attempts(0)` 技巧**：先找任意 task 匹配 `action&&target==location` 的作业，对在岗的调用 `npc->AbortJob(job)`，不在岗的从两个队列直接 erase；匹配到的作业被 `Attempts(0)`，之后一旦失败被 CancelJob 送回重试队列时 `++attempts > 0` 必然失败（`JobManager.cpp:520-553`，尤其 538-541）。这是“外部标记删除”而非直接析构在岗作业的折中方案。
 - **`Fail()` 会递归父作业**：`completion=FAILURE; if(parent) parent->Fail(); Remove();`（`Job.cpp:221-226`）。`Removable()` 要求 `waitingForRemoval && PreReqsCompleted()`（`Job.cpp:156-159`）。由于“已完成或已失败”都算 `Completed()`（`Job.cpp:91-93`），因此父子作业的清理必须等整条前置链都落定；失败会沿 `parent` 链自底向上传染。
 - **`OutsideTerritory()` 是“任一任务出界即整单失败”**：只要有一个 task（`target` 不在图内时退回 `entity` 坐标）在领地外就返回 true，`AddJob` 直接送 failList（`Job.cpp:295-313`、`JobManager.cpp:47-51`）。需要越域的作业必须显式 `DisregardTerritory()`（伐木、运水、逃生、Migrate 都这么做）。
@@ -161,7 +161,7 @@ Goblin Camp **没有统一资源锁/预约管理器**，预留散落在 7 处字
 
 ### 1.4 显式预留之外：`internal` 作业与 NPC 本地的“隐性任务链”
 
-NPC 自己还会构造不经过 JobManager 的**内部作业**（`job->internal = true`）：`Idle`（`Source/Entity/NPC.cpp:1628-1652`）、`Flee`（`1601-1626`）、`Huh?`（醉酒，`1589-1600`）、`Leave`（阵营超时，`Source/Mechanism/Faction.cpp:206-213`）、`Follow orders`（小队，`NPC.cpp:1900`）、`Patrol`/`Destroy building`/`Attack settlement`/`Steal`（阵营，`Faction.cpp:215-300`）、`Migrate`（事件，`Source/Mechanism/Events.cpp:370-395`）、饥饿/口渴/疲劳内部作业（`NPC.cpp:268-406`）、`Jump into water` 等。
+NPC 自己还会构造不经过 JobManager 的**内部作业**（`job->internal = true`）：`Idle`（`Source/Entity/NPC.cpp:1628-1652`）、`Flee`（`1601-1626`）、`Huh?`（醉酒，`1589-1600`）、`Leave`（阵营超时，`Source/Mechanism/Faction.cpp:206-213`）、`Follow orders`（小队，`NPC.cpp:1900`）、`Patrol`/`Destroy building`/`Attack settlement`/`Steal`（阵营，`Faction.cpp:215-300`）、`Migrate`（事件，`Source/Mechanism/Events.cpp:385-400`）、饥饿/口渴/疲劳内部作业（`NPC.cpp:268-406`）、`Jump into water` 等。
 
 - `internal` 只影响一件事：失败时**不**调用 `JobManager::CancelJob`（`NPC.cpp:235`），因此不会重试，也不会进 waitingList。
 - 内部作业的“WAIT 计时”语义：`case WAIT: if (++timer > currentTarget().X()) { timer=0; TaskFinished(SUCCESS); }`（`NPC.cpp:783-786`）。每执行一次 Think 迭代（约 5Hz）计时 +1，所以 `WAIT(x)` 的实际时长约为 `x/5` 秒。代码里全是 `5*5`（5 秒）、`5*15`（15 秒）这类写法（`NPC.cpp:1970,1982,1990`；`NPC.cpp:1647` 的 `Random::Generate(9)` 是 0..9 → 0..1.8 秒）。

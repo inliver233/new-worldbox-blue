@@ -773,7 +773,7 @@ salience: 0.9
 
 ### 6.5 事件定义字段（`defs/base_types.py`、`defs/defaults.py`）
 
-见 §4.1 表；补充 `Default*Def` 的 `instantiate` 行为：`DefaultCharacterDef` 加 9 个组件（Character, Traits, Skills, Stats, FrequentedLocations, Relationships, LocationPreferences, SocialRules, PersonalEventHistory）(`defaults.py:489-502`)，`DefaultBusinessDef` 加 `Business`/`JobRole`? （`defaults.py:783-802`，具体组件组合按代码），`DefaultResidenceDef` 加 `ResidentialUnit`/`ResidentialBuilding` 等。
+见 §4.1 表；补充 `Default*Def` 的 `instantiate` 行为：`DefaultCharacterDef` 加 9 个组件（Character, Traits, Skills, Stats, FrequentedLocations, Relationships, LocationPreferences, SocialRules, PersonalEventHistory）(`defaults.py:489-502`)，`DefaultBusinessDef` 给企业 GameObject 加 `Business`、`Traits`、`FrequentedBy`、`PersonalEventHistory`、`Stats`、`Relationships`、`SocialRules`（`defaults.py:783-802`），再 `initialize_name`、按 `open_to_public` 加 `OpenToPublic`、对 `self.traits` 逐个 `add_trait`；`DefaultResidenceDef` 加住宅组件（`defaults.py:380-409`）；`DefaultTraitDef` 用 `self.effects` 实例化 Effect（`defaults.py:85-108`，所以 `TraitDef.effects` 虽标 Deprecated 但仍在生效），`DefaultJobRoleDef` 则把 `requirements` 置 `[]` 而只保留 `effects`/`monthly_effects` 实例（`defaults.py:737-766`）。
 
 ### 6.6 关键常量与参数总表
 

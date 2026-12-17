@@ -14,14 +14,14 @@
 | 字段 | 类型 | 默认 | 说明 | 锚点 |
 |---|---|---|---|---|
 | `name` | string | "Noname nancyboys" | 同时是 `Game::squadList` 的 map 键 | `Squad.hpp:51`，`Squad.cpp:29-42` |
-| `memberReq` | int | 构造参数(0) | 编制上限；`MemberLimit()` 可改 | `Squad.hpp:52`，`Squad.cpp:115-116` |
+| `memberReq` | int | 构造参数(0) | 编制上限；`MemberLimit()` 可改 | `Squad.hpp:52`，`Squad.cpp:114-115` |
 | `members` | list<int> | 空 | 成员 NPC uid 列表 | `Squad.hpp:54` |
 | `generalOrder` | Order | NOORDER | 仅用于 UI 高亮按钮（`OrderSelected`） | `Squad.hpp:55`，`SquadsDialog.cpp:248-251` |
 | `orders` | vector<Order> | 空 | 命令轮转序列 | `Squad.hpp:56` |
 | `targetCoordinates` | vector<Coordinate> | 与 orders 等长 | 每条命令的目标格 | `Squad.hpp:57` |
 | `targetEntities` | vector<weak_ptr<Entity>> | 与 orders 等长 | 每条命令的目标实体 | `Squad.hpp:58` |
 | `priority` | int | 0 | 只用于 UI/tooltip，未参与任何调度逻辑 | `Squad.hpp:59`，`Squad.cpp:128-129` |
-| `weapon` / `armor` | ItemCategory | -1 | 兵种要求的武器/护甲类别 | `Squad.hpp:60-61`，`Squad.cpp:143-160` |
+| `weapon` / `armor` | ItemCategory | -1 | 兵种要求的武器/护甲类别 | `Squad.hpp:60-61`，`Squad.cpp:140-158` |
 
 - **成员补充 `UpdateMembers()`**（`Source/Mechanism/Squad.cpp:47-68`，由 `Game::Update` 1Hz 调用，`Game.cpp:1247-1256`）：成员数 `< memberReq` 时调 `Game::FindMilitaryRecruit()`；`>=` 时从尾部裁掉；返回值表示“是否还需要人”。`FindMilitaryRecruit()`（`Game.cpp:2185-2203`）只筛 `npc->type == orc && faction == PLAYERFACTION && !npc->squad.lock()`，并选 `health` 最高的那个——即**小队只收玩家阵营兽人，且优先满血个体**；战士补充速度受 1Hz × 每次最多 1 人的节流约束。
 - **`GetOrder(int& orderIndex)` 轮转语义**（`Squad.cpp:70-77`）：`++orderIndex; if (orderIndex < 0 || orderIndex >= orders.size()) orderIndex = 0; return orders.empty() ? NOORDER : orders[orderIndex];`。对 size=1：0→1→越界归 0→恒返回 orders[0]；对 size=2：第一次 0→1 返回 orders[1]，第二次 1→2→0 返回 orders[0]——**第一条命令要第二次调用才轮到**。每个 NPC 有独立 `orderIndex`（`NPC.cpp:87` 附近初始化 0，随 NPC 存档 3495-3633），所以同一小队的不同成员可按各自节奏轮换，而非全队同步。

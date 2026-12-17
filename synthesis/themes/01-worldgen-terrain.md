@@ -14,51 +14,51 @@
 
 ## 证据地图
 
-| 项目 | 相关机制/模块 | 证据强度 | 关键锚点 `project_id:path:line` | 一句话要点 |
+| 项目 | 相关机制/模块 | 证据强度 | 关键锚点 project_id:path:line | 一句话要点 |
 |---|---|---|---|---|
-| 04-songs-of-foss | 1,004,672 格 Goldberg 球面 FFI SoA；256×256 粗格气候；高程降序单趟 MFD；动态湖泊、河网拓扑；冰川/土壤；42 群系表 | 强 | `04-songs-of-foss:`sote/libsote/world.lua:4`6`、`04-songs-of-foss:`sote/libsote/world-generator.lua:171-22`7`、`04-songs-of-foss:`sote/game/entities/world.lua:9`5`、`04-songs-of-foss:`sote/game/climate/utils.lua:168-17`1`、`04-songs-of-foss:`sote/libsote/hydrology/calculate-waterflow.lua:290-29`4` | 生成期一次求解；粗格气候+双线性+4.3℃/km；大河水永不蒸发；群系按加载序覆盖 |
-| 26-worldengine | 9 阶段离线管线；100 个冻结子种子；温度公式；6 octave 降水×gamma；河流侵蚀+20000 雨滴；Holdridge；海冰 | 强 | `26-worldengine:`worldengine/generation.py:218-23`3`、`26-worldengine:`worldengine/simulations/temperature.py:90-9`5`、`26-worldengine:`worldengine/simulations/erosion.py:2`1`、`26-worldengine:`worldengine/simulations/biome.py:24-3`6` | 分位阈值稳定地图比例；每阶段独立 RNG；README 宣称雨影但代码未实现 |
-| 25-fantasy-map-generator | 两级 Voronoi（grid→pack）；46 步 {id,run} 管线；模板高程；风带扫掠降水+雨影；按高降序汇流+下切；5×26 群系矩阵 | 强 | `25-fantasy-map-generator:`src/model/generation-pipeline.ts:38-8`5`、`25-fantasy-map-generator:`src/model/physical/precipitation-generator.ts:24,44-5`2`、`25-fantasy-map-generator:`src/model/physical/river-generator.ts:17-1`9`、`25-fantasy-map-generator:`src/model/physical/biomes-generator.ts:150-15`6` | 步表可单步重跑；风带扫描是廉价雨影；全局 Math.random=Alea(seed) 是坏味道 |
-| 02-gaia-maker | 128×64 行星格；EBM 温度 6 子迭代；水汽 4 子迭代；群系迟滞相变；预热 150 周期 | 强 | `02-gaia-maker:`src/planet/mod.rs:135-15`1`、`02-gaia-maker:`src/planet/heat_transfer.rs:57-7`2`、`02-gaia-maker:`src/planet/water.rs:68-8`0`、`02-gaia-maker:`src/planet/biome.rs:194-20`0`、`02-gaia-maker:assets/planet.params.ron:413` | 查表量纲真实近似；无风带/季节/洋流；阶段顺序是隐式契约 |
-| 16-veloren | 1024×1024 chunk 世界；100 步水蚀（SPL+坡面扩散+泥石流+土壤/基岩）；MFD 汇流与填洼；按体积流量生成河；阈值链群系；rayon | 强 | `16-veloren:`world/src/sim/erosion.rs:744-75`0`、`16-veloren:`world/src/sim/mod.rs:889-89`3`、`16-veloren:`world/src/config.rs:58-7`4`、`16-veloren:`world/src/sim/mod.rs:2793-280`4` | 侵蚀最完整、最接近地学；生成期一次性、运行期不做网格环境物理 |
-| 03-worlds | 400×200 球面经纬格；9 步管线；15 大陆椭圆+9 层 Perlin；正弦纬度温度+上风高差雨影；堆排水/侵蚀；群系软混合 | 强 | `03-worlds:`Assets/Scripts/WorldEngine/World.cs:2551-256`2`、`03-worlds:`Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-96`8` | 便宜伪气候；局地哈希 RNG 与格位置/日期绑定；biome 是混合分布不是单选 |
-| 05-stella-dei | 测地 icosphere（16 万点）；热容/6 邻热传导；Stefan-Boltzmann+简化温室；Tetens comptime LUT；RH 蒸发/降水；科氏+阻力风 | 中高（代码注释级；多处量纲/并行缺陷） | `05-stella-dei:`src/simulation/planet.zig:702-71`4`、`05-stella-dei:`src/simulation/planet.zig:819-82`2`、`05-stella-dei:`src/simulation/planet.zig:1354-136`8`、`05-stella-dei:`src/utils.zig:28,10`5` | 网格与数据视图值得抄；气候公式需重做，温室项量纲错 10⁹，并行写共享数组 |
-| w01-gleba-itch | 地转风近似+12 采样/年；ITCZ/STHZ/极锋→高低压→风；洋流；雨影；气候带由风/洋流格局分类；三条导入工作流 | 中（闭源） | `w01-gleba-itch:`web_refs/w01-gleba-itch/page-12.txt:72-7`8`、`w01-gleba-itch:`reports/w01-gleba-itch/DEEP_DIVE_01_pipeline.md:20-8`6` | 轻量季节气候链的最佳“产品级”示例；公式与参数不可核 |
-| 37-procgen-links | davidar 流功率侵蚀、MSLP/温度/科氏风公式；Azgaar 群系矩阵与地形降水；球面 Delaunay；cube-sphere | 中（外部文章转写） | `37-procgen-links:`reports/37-procgen-links/REPORT.md:103-11`0` | 公式可直接抄；提醒“加物理/加多边形不等于更好” |
+| 04-songs-of-foss | 1,004,672 格 Goldberg 球面 FFI SoA；256×256 粗格气候；高程降序单趟 MFD；动态湖泊、河网拓扑；冰川/土壤；42 群系表 | 强 | `04-songs-of-foss:sote/libsote/world.lua:46`、`04-songs-of-foss:sote/libsote/world-generator.lua:171-227`、`04-songs-of-foss:sote/game/entities/world.lua:95`、`04-songs-of-foss:sote/game/climate/utils.lua:168-171`、`04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:290-294` | 生成期一次求解；粗格气候+双线性+4.3℃/km；大河水永不蒸发；群系按加载序覆盖 |
+| 26-worldengine | 9 阶段离线管线；100 个冻结子种子；温度公式；6 octave 降水×gamma；河流侵蚀+20000 雨滴；Holdridge；海冰 | 强 | `26-worldengine:worldengine/generation.py:218-233`、`26-worldengine:worldengine/simulations/temperature.py:90-95`、`26-worldengine:worldengine/simulations/erosion.py:21`、`26-worldengine:worldengine/simulations/biome.py:24-36` | 分位阈值稳定地图比例；每阶段独立 RNG；README 宣称雨影但代码未实现 |
+| 25-fantasy-map-generator | 两级 Voronoi（grid→pack）；46 步 {id,run} 管线；模板高程；风带扫掠降水+雨影；按高降序汇流+下切；5×26 群系矩阵 | 强 | `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85`、`25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:24,44-52`、`25-fantasy-map-generator:src/model/physical/river-generator.ts:17-19`、`25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156` | 步表可单步重跑；风带扫描是廉价雨影；全局 Math.random=Alea(seed) 是坏味道 |
+| 02-gaia-maker | 128×64 行星格；EBM 温度 6 子迭代；水汽 4 子迭代；群系迟滞相变；预热 150 周期 | 强 | `02-gaia-maker:src/planet/mod.rs:135-151`、`02-gaia-maker:src/planet/heat_transfer.rs:57-72`、`02-gaia-maker:src/planet/water.rs:68-80`、`02-gaia-maker:src/planet/biome.rs:194-200`、`02-gaia-maker:assets/planet.params.ron:413` | 查表量纲真实近似；无风带/季节/洋流；阶段顺序是隐式契约 |
+| 16-veloren | 1024×1024 chunk 世界；100 步水蚀（SPL+坡面扩散+泥石流+土壤/基岩）；MFD 汇流与填洼；按体积流量生成河；阈值链群系；rayon | 强 | `16-veloren:world/src/sim/erosion.rs:744-750`、`16-veloren:world/src/sim/mod.rs:889-893`、`16-veloren:world/src/config.rs:58-74`、`16-veloren:world/src/sim/mod.rs:2793-2804` | 侵蚀最完整、最接近地学；生成期一次性、运行期不做网格环境物理 |
+| 03-worlds | 400×200 球面经纬格；9 步管线；15 大陆椭圆+9 层 Perlin；正弦纬度温度+上风高差雨影；堆排水/侵蚀；群系软混合 | 强 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:2551-2562`、`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-968` | 便宜伪气候；局地哈希 RNG 与格位置/日期绑定；biome 是混合分布不是单选 |
+| 05-stella-dei | 测地 icosphere（16 万点）；热容/6 邻热传导；Stefan-Boltzmann+简化温室；Tetens comptime LUT；RH 蒸发/降水；科氏+阻力风 | 中高（代码注释级；多处量纲/并行缺陷） | `05-stella-dei:src/simulation/planet.zig:702-714`、`05-stella-dei:src/simulation/planet.zig:819-822`、`05-stella-dei:src/simulation/planet.zig:1354-1368`、`05-stella-dei:src/utils.zig:28,105` | 网格与数据视图值得抄；气候公式需重做，温室项量纲错 10⁹，并行写共享数组 |
+| w01-gleba-itch | 地转风近似+12 采样/年；ITCZ/STHZ/极锋→高低压→风；洋流；雨影；气候带由风/洋流格局分类；三条导入工作流 | 中（闭源） | `w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:72-78`、`w01-gleba-itch:reports/w01-gleba-itch/DEEP_DIVE_01_pipeline.md:20-86` | 轻量季节气候链的最佳“产品级”示例；公式与参数不可核 |
+| 37-procgen-links | davidar 流功率侵蚀、MSLP/温度/科氏风公式；Azgaar 群系矩阵与地形降水；球面 Delaunay；cube-sphere | 中（外部文章转写） | `37-procgen-links:reports/37-procgen-links/REPORT.md:103-110` | 公式可直接抄；提醒“加物理/加多边形不等于更好” |
 | 20-powder-toy | 像素格 612×384 + 粗格场 153×96（CELL=4）气压/风速/环境热；3×3 高斯核；固定顺序 | 强（旁证） | `20-powder-toy:src/SimulationConfig.h:10-14`、`20-powder-toy:src/simulation/Air.cpp:260-270` | 双网格（细格+1/16 粗格场）是粗格气候分层的最直接工程类比 |
-| 21-sandspiel | 300×300 CPU CA（4 B Cell）+ GPU 流体；写戳+奇偶扫描；固定字节接口 | 强（旁证） | `21-sandspiel:`crate/src/lib.rs:180-19`5` | 运行时场接口以固定字节缓冲收敛；不代表世界生成 |
-| 01-ashfolk | 640×640 方形格；6 种岛屿布局；多尺度液滴侵蚀；priority fill；汇流阈值；0.7s 静默后全量重算水文；生成指纹 | 强 | `01-ashfolk:`src/generation/world-generator.ts:173-18`2`、`01-ashfolk:`src/generation/erosion.ts:7-1`4`、`01-ashfolk:`src/simulation/world/water-recomputation.ts:11,112-11`6` | 方形 2D 世界生成+编辑重算的完整参考；重算成本 O(N) 需去抖 |
-| 08-dwarfcorp | 128×128 Overworld + 16³ 体素；4 层 Perlin + 3 条 Voronoi 断层；1000 场雨侵蚀；行扫描降雨；JSON 群系查表 | 强 | `08-dwarfcorp:`DwarfCorp/World/Overworld/OverworldGenerator.cs:158-16`6` | 两阶段生成（宏观气候+局部体素），适合“地图层→玩法层”分层 |
-| 13-widelands | MapGenerator：中点位移+1024 桶直方图均衡+地形带映射+资源/造物；独立 RNG 以 mapNumber 播种 | 强 | `13-widelands:`src/editor/map_generator.cc:255-26`6` | 直方图均衡让 waterRatio/landRatio 成为可靠旋钮；无气候，仅地形与布局 |
-| 06-rim-rs | native_mapgen：Perlin 链（freq/Displace/Stretch/Rotate）+hilliness 系数；矿脉/屋顶散布；每步独立子流 | 强 | `06-rim-rs:`crates/rimworld_sim/src/native_mapgen.rs:247-25`8` | 种子子流与步骤隔离是复刻原游戏逐位对齐的关键；缺河流/海岸 |
-| 32-worldbox-mcp | 反编译笔记：WorldTile{main_type, top_type, Height, x, y, _units[]}、TileLibrary 高度带/水深带；zone×64 粗块推断 | 中（静态笔记） | `32-worldbox-mcp:`docs/game-api-notes.md:15-3`0` | 生成算法不可见；可见的是「地面/顶层双层 + 高度独立字段 + 资产携带规则」 |
-| 27-neighborly | 无地形/气候/水文/群系/元胞代码；只有聚落社会装配 | 反例 | `27-neighborly:`reports/27-neighborly/REPORT.md:22`0` | 说明“宏观社会模拟可以完全没有世界生成”，但需要外部世界数据 |
+| 21-sandspiel | 300×300 CPU CA（4 B Cell）+ GPU 流体；写戳+奇偶扫描；固定字节接口 | 强（旁证） | `21-sandspiel:crate/src/lib.rs:180-195` | 运行时场接口以固定字节缓冲收敛；不代表世界生成 |
+| 01-ashfolk | 640×640 方形格；6 种岛屿布局；多尺度液滴侵蚀；priority fill；汇流阈值；0.7s 静默后全量重算水文；生成指纹 | 强 | `01-ashfolk:src/generation/world-generator.ts:173-182`、`01-ashfolk:src/generation/erosion.ts:7-14`、`01-ashfolk:src/simulation/world/water-recomputation.ts:11,112-116` | 方形 2D 世界生成+编辑重算的完整参考；重算成本 O(N) 需去抖 |
+| 08-dwarfcorp | 128×128 Overworld + 16³ 体素；4 层 Perlin + 3 条 Voronoi 断层；1000 场雨侵蚀；行扫描降雨；JSON 群系查表 | 强 | `08-dwarfcorp:DwarfCorp/World/Overworld/OverworldGenerator.cs:158-166` | 两阶段生成（宏观气候+局部体素），适合“地图层→玩法层”分层 |
+| 13-widelands | MapGenerator：中点位移+1024 桶直方图均衡+地形带映射+资源/造物；独立 RNG 以 mapNumber 播种 | 强 | `13-widelands:src/editor/map_generator.cc:255-266` | 直方图均衡让 waterRatio/landRatio 成为可靠旋钮；无气候，仅地形与布局 |
+| 06-rim-rs | native_mapgen：Perlin 链（freq/Displace/Stretch/Rotate）+hilliness 系数；矿脉/屋顶散布；每步独立子流 | 强 | `06-rim-rs:crates/rimworld_sim/src/native_mapgen.rs:247-258` | 种子子流与步骤隔离是复刻原游戏逐位对齐的关键；缺河流/海岸 |
+| 32-worldbox-mcp | 反编译笔记：WorldTile{main_type, top_type, Height, x, y, _units[]}、TileLibrary 高度带/水深带；zone×64 粗块推断 | 中（静态笔记） | `32-worldbox-mcp:docs/game-api-notes.md:15-30` | 生成算法不可见；可见的是「地面/顶层双层 + 高度独立字段 + 资产携带规则」 |
+| 27-neighborly | 无地形/气候/水文/群系/元胞代码；只有聚落社会装配 | 反例 | `27-neighborly:reports/27-neighborly/REPORT.md:220` | 说明“宏观社会模拟可以完全没有世界生成”，但需要外部世界数据 |
 
 ## 共识与最佳实践
 
-1. **生成期分阶段固定管线，每阶段独立子种子（T115 世界生成管线）** — 机制：把生成写成有序步骤表，每步只读前序产物并写自己的图层，随机数由冻结子种子或 hash(seed, stage, x, y) 派生。代表：`26-worldengine:`worldengine/generation.py:218-23`3`（sub_seeds = rng.randint(0, int32.max, size=100)，注释“0.19.0 之后不要换这里”）、`04-songs-of-foss:`sote/libsote/world-generator.lua:171-22`7`（gen_phase_02 固定次序）、`25-fantasy-map-generator:`src/model/generation-pipeline.ts:38-8`5`（46 步 {id, run}）、`03-worlds:`Assets/Scripts/WorldEngine/World.cs:2551-264`6`（9 步 TerrainGenerationSteps）。为什么：旧世界可复现、可单步重跑、可单步热图/计时；新增阶段只占新子种子槽位。代价：阶段顺序与子种子映射成为公开契约，插队会改后序所有阶段输入；25 的 ErasePipeline 还需同步维护第二套 36 步清单。适用条件：所有有存档/分享需求的生成器；对一次性原型也建议保留步骤表，便于调参。
+1. **生成期分阶段固定管线，每阶段独立子种子（T115 世界生成管线）** — 机制：把生成写成有序步骤表，每步只读前序产物并写自己的图层，随机数由冻结子种子或 hash(seed, stage, x, y) 派生。代表：`26-worldengine:worldengine/generation.py:218-233`（sub_seeds = rng.randint(0, int32.max, size=100)，注释“0.19.0 之后不要换这里”）、`04-songs-of-foss:sote/libsote/world-generator.lua:171-227`（gen_phase_02 固定次序）、`25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85`（46 步 {id, run}）、`03-worlds:Assets/Scripts/WorldEngine/World.cs:2551-2646`（9 步 TerrainGenerationSteps）。为什么：旧世界可复现、可单步重跑、可单步热图/计时；新增阶段只占新子种子槽位。代价：阶段顺序与子种子映射成为公开契约，插队会改后序所有阶段输入；25 的 ErasePipeline 还需同步维护第二套 36 步清单。适用条件：所有有存档/分享需求的生成器；对一次性原型也建议保留步骤表，便于调参。
 
-2. **生成期一次性求解，运行期只读 + 少量慢弛豫（T01 生成期/运行期区分）** — 机制：气候、水文、侵蚀、土壤在开档时算完并缓存为每格字段；运行期只做 O(1) 采样，仅允许少量慢变量按逻辑刻/月演化。代表：`04-songs-of-foss:`reports/04-songs-of-foss/REPORT.md:385-39`9`（运行期气候/水文/侵蚀不重算，仅定居省份植被 v += (ideal-v)*0.005，见 `sote/game/entities/world.lua:412-415`，e 折约 16.7 年）、26-worldengine 纯离线、25 无实时主循环、`02-gaia-maker:`src/planet/new.rs:100-11`4`（预热 150 周期后交给玩家）。为什么：把成本与运行帧预算解耦，运行时每格查询 O(1)；也比“每 tick 解 PDE”稳定得多。代价：自然状态下不会有新的气候/侵蚀演化，玩家改变大尺度地形（火山、冰期、CO₂）必须显式调用“重算气候/水文”作业；存档必须保存生成结果或（种子+参数+版本+差分+指纹）。适用条件：WorldBox-like 上帝沙盒默认；若核心卖点是行星改造（02、05），才把连续场放进运行期并配固定步长与双缓冲。
+2. **生成期一次性求解，运行期只读 + 少量慢弛豫（T01 生成期/运行期区分）** — 机制：气候、水文、侵蚀、土壤在开档时算完并缓存为每格字段；运行期只做 O(1) 采样，仅允许少量慢变量按逻辑刻/月演化。代表：`04-songs-of-foss:reports/04-songs-of-foss/REPORT.md:385-399`（运行期气候/水文/侵蚀不重算，仅定居省份植被 v += (ideal-v)*0.005，见 `sote/game/entities/world.lua:412-415`，e 折约 16.7 年）、26-worldengine 纯离线、25 无实时主循环、`02-gaia-maker:src/planet/new.rs:100-114`（预热 150 周期后交给玩家）。为什么：把成本与运行帧预算解耦，运行时每格查询 O(1)；也比“每 tick 解 PDE”稳定得多。代价：自然状态下不会有新的气候/侵蚀演化，玩家改变大尺度地形（火山、冰期、CO₂）必须显式调用“重算气候/水文”作业；存档必须保存生成结果或（种子+参数+版本+差分+指纹）。适用条件：WorldBox-like 上帝沙盒默认；若核心卖点是行星改造（02、05），才把连续场放进运行期并配固定步长与双缓冲。
 
-3. **粗格气候求解 + 双线性上采样 + 高程递减（T114 气候模型）** — 机制：温度/降水/湿度/风速在独立粗格（04 为 256×256 等距圆柱；相对 1,004,672 tile 为 1/15）上求解，再按 tile 经纬度双线性插值，并叠加高程气温递减。代表：`04-songs-of-foss:`sote/game/entities/world.lua:9`5`（climate_grid_size=256）、`sote/game/climate/utils.lua:124-152`（四格权重）、`utils.lua:168-171`（TEMP_DELTA_PER_KM=4.3）、`20-powder-toy:src/SimulationConfig.h:10-14`（CELL=4、CELLS=153×96 对 RES=612×384 即 1/16 粗格做空气/热场）。为什么：计算量降低约 15 倍且场天然平滑，山地垂直带由每格高程补充。代价：粗格看不见小尺度山脊的雨影与山谷冷湖；在 512 以下小图收益有限；上采样边界要处理经度环绕（04 的 get_x 环绕、get_y 截断）与极点。适用条件：≥512² 的 2D 地图；球面/3D 也可用（04 即球面）。建议粗格取世界边长的 1/4（1024²→256²；2048²→512² 或 256²）。
+3. **粗格气候求解 + 双线性上采样 + 高程递减（T114 气候模型）** — 机制：温度/降水/湿度/风速在独立粗格（04 为 256×256 等距圆柱；相对 1,004,672 tile 为 1/15）上求解，再按 tile 经纬度双线性插值，并叠加高程气温递减。代表：`04-songs-of-foss:sote/game/entities/world.lua:95`（climate_grid_size=256）、`sote/game/climate/utils.lua:124-152`（四格权重）、`utils.lua:168-171`（TEMP_DELTA_PER_KM=4.3）、`20-powder-toy:src/SimulationConfig.h:10-14`（CELL=4、CELLS=153×96 对 RES=612×384 即 1/16 粗格做空气/热场）。为什么：计算量降低约 15 倍且场天然平滑，山地垂直带由每格高程补充。代价：粗格看不见小尺度山脊的雨影与山谷冷湖；在 512 以下小图收益有限；上采样边界要处理经度环绕（04 的 get_x 环绕、get_y 截断）与极点。适用条件：≥512² 的 2D 地图；球面/3D 也可用（04 即球面）。建议粗格取世界边长的 1/4（1024²→256²；2048²→512² 或 256²）。
 
-4. **优先队列填洼 + 高程降序单趟多流向汇流（T66/T71 的水文前置）** — 机制：先用 priority-flood 消除洼地（记录 spill/湖面），再按高程严格降序一次性把每格水量按高差权重分给未处理低邻（MFD），避免逐格寻路；等高/平台用确定性微扰动或索引 tie-break 打破。代表：`04-songs-of-foss:`sote/libsote/hydrology/calculate-waterflow.lua:51-36`7`（process_tile_waterflow 按 tiles_by_elevation 降序；world:for_each_tile_by_elevation）、04:`sote/libsote/post-tectonic.lua:4-27`（等高 + rng*0.001 迭代消平）、`25-fantasy-map-generator:`src/model/physical/river-generator.ts:168-18`3`（按高度从高到低 drainWater 一次汇流）、`26-worldengine:`worldengine/simulations/erosion.py:125-17`3`（沿流向累加降雨）、`16-veloren:`world/src/sim/mod.rs:1474-150`0`（get_multi_rec/get_multi_drainage）。为什么：一次排序解决“流向 + 累积顺序”，复杂度 O(N log N)+O(N·k)，CPU 友好；相比每格 A*/递归雨滴（26 的 hydrology.py 20000 滴递归、erosion.py 最坏 O((WH)²)）更适合大图。代价：必须保证严格高程序、处理平局/平台；池塘与湖的迭代（04 动态湖泊多轮前沿推进）仍可能成为热区；MFD 产生的流量是“经验权重”，不是物理管流。适用条件：所有需要河网/湖泊的生成器；若只需装饰性河流可用脊线噪声+样条，跳过填洼与汇流。
+4. **优先队列填洼 + 高程降序单趟多流向汇流（T66/T71 的水文前置）** — 机制：先用 priority-flood 消除洼地（记录 spill/湖面），再按高程严格降序一次性把每格水量按高差权重分给未处理低邻（MFD），避免逐格寻路；等高/平台用确定性微扰动或索引 tie-break 打破。代表：`04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-367`（process_tile_waterflow 按 tiles_by_elevation 降序；world:for_each_tile_by_elevation）、`04-songs-of-foss:sote/libsote/post-tectonic.lua:4-27`（等高 + rng*0.001 迭代消平）、`25-fantasy-map-generator:src/model/physical/river-generator.ts:168-183`（按高度从高到低 drainWater 一次汇流）、`26-worldengine:worldengine/simulations/erosion.py:125-173`（沿流向累加降雨）、`16-veloren:world/src/sim/mod.rs:1474-1500`（get_multi_rec/get_multi_drainage）。为什么：一次排序解决“流向 + 累积顺序”，复杂度 O(N log N)+O(N·k)，CPU 友好；相比每格 A*/递归雨滴（26 的 hydrology.py 20000 滴递归、erosion.py 最坏 O((WH)²)）更适合大图。代价：必须保证严格高程序、处理平局/平台；池塘与湖的迭代（04 动态湖泊多轮前沿推进）仍可能成为热区；MFD 产生的流量是“经验权重”，不是物理管流。适用条件：所有需要河网/湖泊的生成器；若只需装饰性河流可用脊线噪声+样条，跳过填洼与汇流。
 
-5. **河网阈值与流量等级数据化，并保留“大河不蒸发”式保鲜规则（T71 流场/河网）** — 机制：用流量阈值区分溪/河/干流/可通航，把阈值写入配置；在水量平衡里仅对小水量做蒸发，保留大流量河道。代表：`04-songs-of-foss:`sote/libsote/hydrology/calculate-waterflow.lua:290-29`4`（if tmp_float_1[ti] < 6000 then ... -- Don't evaporate big rivers -- we don't want to kill our Niles!）、04:`sote/libsote/hydrology/gen-rivers.lua:41-44`（从湖海周边 >6000 的河口开始反推流域）、`25-fantasy-map-generator:`src/model/physical/river-generator.ts:17-1`9`（MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100）、`26-worldengine:`worldengine/simulations/erosion.py:2`1`（RIVER_TH=0.02）、01-ashfolk 汇水面积阈值（湖 3000 m²、河 200,000 m²）。为什么：阈值让河网密度、通航性成为可调旋钮；保留大河避免“蒸发把尼罗河蒸干”。代价：阈值强依赖降水尺度与格面积，跨地图/跨分辨率会漂移，建议用分位或归一化流量标定；04 的阈值（2000/6000/15000…）与 26 的小数阈值不在同一量纲。适用条件：河流影响玩法（淡水、通航、国界、渔场）时；纯视觉可只按坡度与噪声画河。
+5. **河网阈值与流量等级数据化，并保留“大河不蒸发”式保鲜规则（T71 流场/河网）** — 机制：用流量阈值区分溪/河/干流/可通航，把阈值写入配置；在水量平衡里仅对小水量做蒸发，保留大流量河道。代表：`04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:290-294`（if tmp_float_1[ti] < 6000 then ... -- Don't evaporate big rivers -- we don't want to kill our Niles!）、`04-songs-of-foss:sote/libsote/hydrology/gen-rivers.lua:41-44`（从湖海周边 >6000 的河口开始反推流域）、`25-fantasy-map-generator:src/model/physical/river-generator.ts:17-19`（MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100）、`26-worldengine:worldengine/simulations/erosion.py:21`（RIVER_TH=0.02）、01-ashfolk 汇水面积阈值（湖 3000 m²、河 200,000 m²）。为什么：阈值让河网密度、通航性成为可调旋钮；保留大河避免“蒸发把尼罗河蒸干”。代价：阈值强依赖降水尺度与格面积，跨地图/跨分辨率会漂移，建议用分位或归一化流量标定；04 的阈值（2000/6000/15000…）与 26 的小数阈值不在同一量纲。适用条件：河流影响玩法（淡水、通航、国界、渔场）时；纯视觉可只按坡度与噪声画河。
 
-6. **轻物理气候公式 + 查表，而非全物理求解（T114/T80）** — 机制：纬度基温表 + 高程递减 + 海陆/距海/大陆度修正 + 风向水汽扫描/雨影 + 分段查表；不做完整流体力学。代表：`04-songs-of-foss:`sote/game/climate/climate-simulation.lua:4-1`2`（一组经验常量）、:82-115（按 |lat| 分段基温）、:117-128（基础降水 70 + ITCZ×200）、:244-275（湿度与风速公式）；`calculate-continentality.lua:105-116`（按 sigmoid(6*lat/90)^6 融合左右扫描方向）；`25-fantasy-map-generator:`src/model/physical/precipitation-generator.ts:44-52,80-9`0`（水汽 +5、陆地损耗、地形雨 diff*(h/70)^2、MAX_PASSABLE_ELEVATION=85 翻山倾倒）；`03-worlds:`Assets/Scripts/WorldEngine/World.cs:3642-372`5`（用上游 5 个偏移格高差近似雨影）；`02-gaia-maker:`src/planet/heat_transfer.rs:57-7`2`（辐射平衡+4 邻扩散，2 次查表）；`05-stella-dei:`src/simulation/planet.zig:1249-128`2`（Tetens 饱和蒸气压 comptime LUT）；`w01-gleba-itch:`web_refs/w01-gleba-itch/page-12.txt:72-7`8`（地转风+12 采样/年+洋流+雨影）。为什么：公式可读、可调参、可数据化、可单测；26 用 T=(lat*12+n)/13/d² 再加山线递减即可出合理纬向带，37 的 davidar 公式也能直接抄。代价：物理保真度有限，参数常来自“调出来”（04 注释“don't ask me why”、05 107 处 TODO）；错误容易隐藏（05 温室项少乘 10⁹ 导致温室近乎 0，02 无极地高斯/风带）。适用条件：默认所有 2D 上帝沙盒；若需硬核气候或“气候变化”主题再加 EBM/水汽迭代。
+6. **轻物理气候公式 + 查表，而非全物理求解（T114/T80）** — 机制：纬度基温表 + 高程递减 + 海陆/距海/大陆度修正 + 风向水汽扫描/雨影 + 分段查表；不做完整流体力学。代表：`04-songs-of-foss:sote/game/climate/climate-simulation.lua:4-12`（一组经验常量）、:82-115（按 |lat| 分段基温）、:117-128（基础降水 70 + ITCZ×200）、:244-275（湿度与风速公式）；`calculate-continentality.lua:105-116`（按 sigmoid(6*lat/90)^6 融合左右扫描方向）；`25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:44-52,80-90`（水汽 +5、陆地损耗、地形雨 diff*(h/70)^2、MAX_PASSABLE_ELEVATION=85 翻山倾倒）；`03-worlds:Assets/Scripts/WorldEngine/World.cs:3642-3725`（用上游 5 个偏移格高差近似雨影）；`02-gaia-maker:src/planet/heat_transfer.rs:57-72`（辐射平衡+4 邻扩散，2 次查表）；`05-stella-dei:src/simulation/planet.zig:1249-1282`（Tetens 饱和蒸气压 comptime LUT）；`w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:72-78`（地转风+12 采样/年+洋流+雨影）。为什么：公式可读、可调参、可数据化、可单测；26 用 T=(lat*12+n)/13/d² 再加山线递减即可出合理纬向带，37 的 davidar 公式也能直接抄。代价：物理保真度有限，参数常来自“调出来”（04 注释“don't ask me why”、05 107 处 TODO）；错误容易隐藏（05 温室项少乘 10⁹ 导致温室近乎 0，02 无极地高斯/风带）。适用条件：默认所有 2D 上帝沙盒；若需硬核气候或“气候变化”主题再加 EBM/水汽迭代。
 
-7. **群系判定数据化：二维矩阵或有序谓词表 + 显式唯一胜出 + 兜底 + 可达性测试（T113 群系）** — 机制：以温度×湿度矩阵（25 的 5×26、Holdridge 生命周期表用 7 温带×8 湿度级、26 的 41 个注册群系稳定索引）或有序谓词表（04 的 42 个群系按 biomes_load_order 逐条范围检查）决定群系；保证每格恰有一个结果并允许“混合分布”变体（03 的 presence 归一）。代表：`26-worldengine:`worldengine/simulations/biome.py:24-3`6`、`25-fantasy-map-generator:`src/model/physical/biomes-generator.ts:150-15`6`（moistureBand = min((moisture/5)|0,4)、temperatureBand = clamp(20-temp,0,25)）、`04-songs-of-foss:`sote/game/raws/biomes-loader.lua:429-43`6` 与 `sote/game/ecology/recalculate-biomes.lua:18-109`、`02-gaia-maker:`src/planet/biome.rs:194-20`0`（优先级阈值迟滞相变）、`03-worlds:`Assets/Scripts/WorldEngine/World.cs:4529-457`5`（presence 归一化）。为什么：加群系不改算法，便于 Mod 和调参。代价：有序规则容易互相遮蔽（04 的 bog/marsh/swamp 因 has_marsh 恒 false 永不可达；主报告误写“first match”，代码无 break 实为“后匹配覆盖前者”）；矩阵需要外置阈值表与单调性校验。适用条件：所有含群系/生境的游戏；矩阵适合纯气候驱动，谓词表适合叠加土壤/坡度/植被/冰盖等多因子。
+7. **群系判定数据化：二维矩阵或有序谓词表 + 显式唯一胜出 + 兜底 + 可达性测试（T113 群系）** — 机制：以温度×湿度矩阵（25 的 5×26、Holdridge 生命周期表用 7 温带×8 湿度级、26 的 41 个注册群系稳定索引）或有序谓词表（04 的 42 个群系按 biomes_load_order 逐条范围检查）决定群系；保证每格恰有一个结果并允许“混合分布”变体（03 的 presence 归一）。代表：`26-worldengine:worldengine/simulations/biome.py:24-36`、`25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156`（moistureBand = min((moisture/5)|0,4)、temperatureBand = clamp(20-temp,0,25)）、`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-436` 与 `sote/game/ecology/recalculate-biomes.lua:18-109`、`02-gaia-maker:src/planet/biome.rs:194-200`（优先级阈值迟滞相变）、`03-worlds:Assets/Scripts/WorldEngine/World.cs:4529-4575`（presence 归一化）。为什么：加群系不改算法，便于 Mod 和调参。代价：有序规则容易互相遮蔽（04 的 bog/marsh/swamp 因 has_marsh 恒 false 永不可达；主报告误写“first match”，代码无 break 实为“后匹配覆盖前者”）；矩阵需要外置阈值表与单调性校验。适用条件：所有含群系/生境的游戏；矩阵适合纯气候驱动，谓词表适合叠加土壤/坡度/植被/冰盖等多因子。
 
-8. **确定性随机：阶段子流 + 无状态 hash(seed, key)，禁止全局替换 RNG、RNG 状态入档（T43/T44 种子与 PRNG）** — 机制：世界种子只派生各阶段/各用途的独立子流；局部随机直接用位置/日期/用途哈希，保证遍历顺序无关、可增量重算；PRNG 状态与种子随存档或由种子重建。代表：`26-worldengine:`worldengine/generation.py:218-23`3`（冻结 100 子种子）、`03-worlds:`Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-96`8`（GetLocalRandomInt(date, queryOffset, maxValue) 局部哈希）、`06-rim-rs:`crates/rimworld_sim/src/native_mapgen.rs:247-25`8` 与 :18-24（步骤子流种子常量与 push_state_seeded）、01-ashfolk 的 hashToUnit（生成/演替共用）。反例：`25-fantasy-map-generator:`src/model/graph/grid-generator.ts:3`2`（首行 Math.random = Alea(seed)，任一新增随机调用都会改后续全部结果；需多处手动复位）、`04-songs-of-foss:`sote/game/world-gen/spawn-tribes.lua:31-5`9`（运行期/生成期混用 love.math.random，同 seed 不可复现）、`02-gaia-maker:`src/planet/sim.rs:12-13,9`7`（Sim.rng: SmallRng 不存档）、05-stella-dei 分块并行写-写竞争。为什么：顺序无关、可复现、可单阶段重跑、便于并行。代价：需要设计用途键与域分离，哈希函数要稳定（不能用语言默认字符串哈希，参见 34 string.GetHashCode() 教训）；跨语言/跨版本要固定实现。适用条件：所有；若只做单机原型可放宽但返工成本高。
+8. **确定性随机：阶段子流 + 无状态 hash(seed, key)，禁止全局替换 RNG、RNG 状态入档（T43/T44 种子与 PRNG）** — 机制：世界种子只派生各阶段/各用途的独立子流；局部随机直接用位置/日期/用途哈希，保证遍历顺序无关、可增量重算；PRNG 状态与种子随存档或由种子重建。代表：`26-worldengine:worldengine/generation.py:218-233`（冻结 100 子种子）、`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-968`（GetLocalRandomInt(date, queryOffset, maxValue) 局部哈希）、`06-rim-rs:crates/rimworld_sim/src/native_mapgen.rs:247-258` 与 :18-24（步骤子流种子常量与 push_state_seeded）、01-ashfolk 的 hashToUnit（生成/演替共用）。反例：`25-fantasy-map-generator:src/model/graph/grid-generator.ts:32`（首行 Math.random = Alea(seed)，任一新增随机调用都会改后续全部结果；需多处手动复位）、`04-songs-of-foss:sote/game/world-gen/spawn-tribes.lua:31-59`（运行期/生成期混用 love.math.random，同 seed 不可复现）、`02-gaia-maker:src/planet/sim.rs:12-13,97`（Sim.rng: SmallRng 不存档）、05-stella-dei 分块并行写-写竞争。为什么：顺序无关、可复现、可单阶段重跑、便于并行。代价：需要设计用途键与域分离，哈希函数要稳定（不能用语言默认字符串哈希，参见 34 string.GetHashCode() 教训）；跨语言/跨版本要固定实现。适用条件：所有；若只做单机原型可放宽但返工成本高。
 
-9. **编辑路径：唯一写入口 + EditLog + 有界局部 rehydro + 去抖/可回滚** — 机制：玩家改地形只走 WorldMap::edit，登记变更事件；按脏区外扩 bbox 重跑填洼/汇流/河湖（04 式 flow_dir 保留）；静默去抖合并连续笔刷；高风险重建先快照再恢复或事务回滚。代表：草稿 `03-世界生成与地形.md:537-552`（rehydro bbox 24 格、单次 ≤2 ms、分帧推进）、`01-ashfolk:`src/simulation/world/water-recomputation.ts:11,112-11`6`（静默 0.7s 后全图重算；768² 上静态推断有数十至百毫秒卡顿）、`25-fantasy-map-generator:`src/controllers/physical/heightmap-editor.ts:452-45`4`（Keep/Erase/Risk + MapRestoration.snapshot/restore + transaction() 回滚）、32-worldbox-mcp 记录 WorldTile.setTileType 内部做脏标记/邻接重算/统计更新（`PaintTileCommand.cs:19` 注释）。为什么：编辑响应必须可预期且不会破坏“河网拓扑/湖泊容量”不变量。代价：局部重算边界条件必须保留“已知出口/海”作为汇，否则堵河成湖会算错；全图重算在 768²+ 上不可接受；去抖期间需阻止半结算存档（01 的 snapshot() 在 pending 时抛错）。适用条件：所有有地形编辑/神力的大地图。
+9. **编辑路径：唯一写入口 + EditLog + 有界局部 rehydro + 去抖/可回滚** — 机制：玩家改地形只走 WorldMap::edit，登记变更事件；按脏区外扩 bbox 重跑填洼/汇流/河湖（04 式 flow_dir 保留）；静默去抖合并连续笔刷；高风险重建先快照再恢复或事务回滚。代表：草稿 `03-世界生成与地形.md:537-552`（rehydro bbox 24 格、单次 ≤2 ms、分帧推进）、`01-ashfolk:src/simulation/world/water-recomputation.ts:11,112-116`（静默 0.7s 后全图重算；768² 上静态推断有数十至百毫秒卡顿）、`25-fantasy-map-generator:src/controllers/physical/heightmap-editor.ts:452-454`（Keep/Erase/Risk + MapRestoration.snapshot/restore + transaction() 回滚）、32-worldbox-mcp 记录 WorldTile.setTileType 内部做脏标记/邻接重算/统计更新（`PaintTileCommand.cs:19` 注释）。为什么：编辑响应必须可预期且不会破坏“河网拓扑/湖泊容量”不变量。代价：局部重算边界条件必须保留“已知出口/海”作为汇，否则堵河成湖会算错；全图重算在 768²+ 上不可接受；去抖期间需阻止半结算存档（01 的 snapshot() 在 pending 时抛错）。适用条件：所有有地形编辑/神力的大地图。
 
-10. **大地图数据结构：SoA 定长数组/typed array + 分区/分块，禁止每格对象（T54/T56）** — 机制：每格字段分配在连续列式数组；区块（Chunk）是加载、并行与脏追踪单位；粗格气候与细格地形分层。代表：`04-songs-of-foss:`sote/libsote/world.lua:38-11`1`（约 45 个 ffi.new("[?]") 数组、231 B/tile 含临时数组 ≈221 MB）、`02-gaia-maker:`src/planet/sim.rs:11-7`6`（Sim SoA 双缓冲）、`05-stella-dei:`src/simulation/planet.zig:258-27`6`（alignedAlloc SoA + Arena + 双缓冲）、`16-veloren:`world/src/sim/mod.rs:83-9`3`（1024×1024 chunk 世界）、26-worldengine:worldengine/model/world.py（每层一个 numpy 数组）。为什么：缓存局部性、零 GC、可批量上传/并行、易于分块存档。代价：下标易错（0/1 基混用，04 的 tile_id 1 基与 SoA 0 基需桥接）；字段增删需要迁移；可读性差。适用条件：>10 万格一律 SoA；原型期也不要每格建对象（25 的 typed array + 紧凑结构可参考）。
+10. **大地图数据结构：SoA 定长数组/typed array + 分区/分块，禁止每格对象（T54/T56）** — 机制：每格字段分配在连续列式数组；区块（Chunk）是加载、并行与脏追踪单位；粗格气候与细格地形分层。代表：`04-songs-of-foss:sote/libsote/world.lua:38-111`（约 45 个 ffi.new("[?]") 数组、231 B/tile 含临时数组 ≈221 MB）、`02-gaia-maker:src/planet/sim.rs:11-76`（Sim SoA 双缓冲）、`05-stella-dei:src/simulation/planet.zig:258-276`（alignedAlloc SoA + Arena + 双缓冲）、`16-veloren:world/src/sim/mod.rs:83-93`（1024×1024 chunk 世界）、26-worldengine:worldengine/model/world.py（每层一个 numpy 数组）。为什么：缓存局部性、零 GC、可批量上传/并行、易于分块存档。代价：下标易错（0/1 基混用，04 的 tile_id 1 基与 SoA 0 基需桥接）；字段增删需要迁移；可读性差。适用条件：>10 万格一律 SoA；原型期也不要每格建对象（25 的 typed array + 紧凑结构可参考）。
 
-11. **可观测与测试：固定种子 + 阶段热图/耗时 + 金值/快照/RNG 序列锁（T141/T146）** — 机制：每个生成阶段可输出一张热图/统计、打印耗时；测试用固定种子断言最终格哈希/像素快照、噪声金值、单步迭代金值与 RNG 消耗序列；另设 --headless 无头生成。代表：04-songs-of-foss 的 debug_channels/dump_maps_from/PROFILER/run_with_profiling（见 `reports/04-songs-of-foss/ESSENCE.md:149-155`）、26-worldengine 的 simplex 金值、draw_test.py 逐像素回归、`simulation_test.py:22-50` RNG 序列后状态断言（见 `reports/26-worldengine/SUMMARY.md:32`）、`25-fantasy-map-generator:`src/model/pipeline.ts:39-4`1` 每步 performance.measure、`13-widelands:src/editor/map_generator.h:43-69` 的 map ID 分享。为什么：世界生成的正确性多为“看起来对 + 分布稳定”，只断言“不崩”不够；金值让无意改动可检测。代价：需维护基线；跨平台浮点要容差或 Tier 0 保证。适用条件：从原型第一天；至少保留 seed → 最终哈希 与两级热图。
+11. **可观测与测试：固定种子 + 阶段热图/耗时 + 金值/快照/RNG 序列锁（T141/T146）** — 机制：每个生成阶段可输出一张热图/统计、打印耗时；测试用固定种子断言最终格哈希/像素快照、噪声金值、单步迭代金值与 RNG 消耗序列；另设 --headless 无头生成。代表：04-songs-of-foss 的 debug_channels/dump_maps_from/PROFILER/run_with_profiling（见 `reports/04-songs-of-foss/ESSENCE.md:149-155`）、26-worldengine 的 simplex 金值、draw_test.py 逐像素回归、`simulation_test.py:22-50` RNG 序列后状态断言（见 `reports/26-worldengine/SUMMARY.md:32`）、`25-fantasy-map-generator:src/model/pipeline.ts:39-41` 每步 performance.measure、`13-widelands:src/editor/map_generator.h:43-69` 的 map ID 分享。为什么：世界生成的正确性多为“看起来对 + 分布稳定”，只断言“不崩”不够；金值让无意改动可检测。代价：需维护基线；跨平台浮点要容差或 Tier 0 保证。适用条件：从原型第一天；至少保留 seed → 最终哈希 与两级热图。
 
-12. **地形生成的两条路线都可，但要把“宏观形状”和“局部细节”拆开** — 机制：宏观大陆/山脉可用低频噪声+域扭曲/椭圆（03、16、06、08、13）或板块模拟（04、26），局部细节用高频噪声、侵蚀、河切；25 用模板 DSL 保证可复现与艺术可控。代表：`03-worlds:`Assets/Scripts/WorldEngine/World.cs:2723-283`1`（15 大陆椭圆+9 层 Perlin 混合）、`16-veloren:`world/src/sim/mod.rs:1018-108`9`（HybridMulti/RidgedMulti/Worley）、`13-widelands:`src/editor/map_generator.cc:255-42`5`（中点位移+直方图均衡）、25 的 heightmap-templates.ts（Hill/Range/Trough/Strait/Mask/Invert）。为什么：拆开后可以独立替换/调参；直方图均衡（13）或分位阈值（26）可把“陆地/山地比例”变成稳定旋钮。代价：噪声参数难调、易出“blob 大陆”（w01 自述地壳扭曲重做就是为了减少 blob）；板块模拟代码/参数复杂度高且常缺源码（04 DLL、26 PyPlatec）。适用条件：任何 2D 世界；若没有地学模拟需求，不建议一开始上板块。
+12. **地形生成的两条路线都可，但要把“宏观形状”和“局部细节”拆开** — 机制：宏观大陆/山脉可用低频噪声+域扭曲/椭圆（03、16、06、08、13）或板块模拟（04、26），局部细节用高频噪声、侵蚀、河切；25 用模板 DSL 保证可复现与艺术可控。代表：`03-worlds:Assets/Scripts/WorldEngine/World.cs:2723-2831`（15 大陆椭圆+9 层 Perlin 混合）、`16-veloren:world/src/sim/mod.rs:1018-1089`（HybridMulti/RidgedMulti/Worley）、`13-widelands:src/editor/map_generator.cc:255-425`（中点位移+直方图均衡）、25 的 heightmap-templates.ts（Hill/Range/Trough/Strait/Mask/Invert）。为什么：拆开后可以独立替换/调参；直方图均衡（13）或分位阈值（26）可把“陆地/山地比例”变成稳定旋钮。代价：噪声参数难调、易出“blob 大陆”（w01 自述地壳扭曲重做就是为了减少 blob）；板块模拟代码/参数复杂度高且常缺源码（04 DLL、26 PyPlatec）。适用条件：任何 2D 世界；若没有地学模拟需求，不建议一开始上板块。
 
 ## 分歧、冲突与裁决建议
 
@@ -77,7 +77,7 @@
 
 ### 冲突 2（C-02）：确定性承诺与浮点自相矛盾——「分级确定性 + 唯一浮点白名单」裁决
 
-- **正方 A（限定“同构建同平台同线程数”逐字节一致）最强论据**：基线审查建议 A（`00-baseline-review.md:215`）；现实项目 04/05/25 的气候公式大量使用 math.pow/sigmoid、exp/sin（04:`sote/game/climate/calculate-continentality.lua:105-116`、05:`src/simulation/planet.zig:821`），跨平台 libm 与 f32 化简会给出末位差异；全链路定点化的改造成本远高于单机上帝沙盒的收益。并且 05 的非确定性主因是并行写共享 newTemperature[新] 等，不是浮点本身（05:`src/simulation/planet.zig:1354-1368`）。
+- **正方 A（限定“同构建同平台同线程数”逐字节一致）最强论据**：基线审查建议 A（`00-baseline-review.md:215`）；现实项目 04/05/25 的气候公式大量使用 math.pow/sigmoid、exp/sin（`04-songs-of-foss:sote/game/climate/calculate-continentality.lua:105-116`、`05-stella-dei:src/simulation/planet.zig:821`），跨平台 libm 与 f32 化简会给出末位差异；全链路定点化的改造成本远高于单机上帝沙盒的收益。并且 05 的非确定性主因是并行写共享 newTemperature[新] 等，不是浮点本身（`05-stella-dei:src/simulation/planet.zig:1354-1368`）。
 - **反方 B（生成期应逐字节一致）最强论据**：世界生成只跑一次，输出本就是整数/量化字段（elev i16, temp i8, moist u8, biome u8），完全可用「哈希值噪声（只用 +−×÷/floor）+ 查表 sin/exp/pow + 最后量化」做到跨平台逐位一致（草稿 `03-世界生成与地形.md:110-124` 已给 lattice/noise 实现）；玩家分享种子、社群复现地图、跨端回放都要求这个（26 的 sub_seeds 冻结、01 的 generationFingerprint、13 的 map ID）。
 - **裁决建议（专题侧）**：**分级承诺**，而不是二选一：
   - **Tier 0（世界生成，必须跨平台逐位一致）**：噪声/哈希只用整数运算与 + − × ÷ floor sqrt；sin/cos/exp/pow/log 一律走自研固定 LUT（例如 1024 项 Q16，范围写死）；中间用 f64，写回 Chunk 时按字段量化（elev 分米、temp 摄氏整度、moist 0–255）；阶段子种子与参数哈希入 WorldGenSpec。这样“同 seed + 同 WorldGenSpec + 同生成版本 → 同世界”。
@@ -96,7 +96,7 @@
 
 - **正方（科学模型）最强论据**：04 的 256² 气候（Hadley/ITCZ/地中海/雨影/大陆度）能产出可解释的干湿带、雨影与可承载文明；02 的 EBM+碳循环让“行星改造”有真实反馈（雪球/温室逃逸）；26 的 Holdridge+侵蚀+雨滴能给出“教科书式”的气候-群系；05 把辐射/热传导/相变写成体系；w01 的地转风+12 采样/年+洋流是产品级轻量链。硬核模拟/世界观工具/教育受众需要这套。
 - **反方（程序化/可玩性）最强论据**：25 的 46 步步表 + Voronoi + 模板高程完全不追物理，换来可控地图与语义命名；03 的“15 椭圆+9 层 Perlin+正弦温度+上风高差雨影”几十行就出类地行星；01 用 6 种岛屿布局 + simplex + 液滴侵蚀做 640² 岛屿；13 用中点位移+直方图均衡让水位/陆地比例成为可靠旋钮；37 明确警告“加物理/加多边形不等于更好”（Voronoi CPU 慢、加流体没显著改善观感）。
-- **裁决建议（专题侧）**：**混合路线**：分阶段管线 + 轻物理气候（纬度基温+高程递减+风向水汽/雨影+距海/大陆度） + 数据表群系 + 可选侵蚀。理由：(a) 物理模型的“宣称”普遍高于实现——26 的 README 宣称 rain shadow 但 precipitation.py 全文不读 elevation/风向（已核验，`26-worldengine:`worldengine/simulations/precipitation.py:31-10`9`）；05 的温室项量纲错 10⁹、热传导近无效、并行写共享数组（05:`src/simulation/planet.zig:819-822`、DEEP_DIVE 摘要 3-9）；02 自述“量纲真实、查表近似”，无风带/洋流/季节（`reports/02-gaia-maker/SUMMARY.md:53`）；04 的板块/原始气候在无源码 DLL 里（04:`sote/libsote/libsote.lua:16-67` 只有 50 个参数可见）。(b) 轻物理已能覆盖 80% 的叙事收益：雨影、山脉垂直带、内陆干燥、季风/风带只差一个方向扫描。(c) 完整 EBM/水汽仅当“气候变化/行星改造”是核心玩法时上线，且必须做量纲/守恒测试（参考 02 的查表或 05 的 mesh 骨架，但不抄其 bug）。
+- **裁决建议（专题侧）**：**混合路线**：分阶段管线 + 轻物理气候（纬度基温+高程递减+风向水汽/雨影+距海/大陆度） + 数据表群系 + 可选侵蚀。理由：(a) 物理模型的“宣称”普遍高于实现——26 的 README 宣称 rain shadow 但 precipitation.py 全文不读 elevation/风向（已核验，`26-worldengine:worldengine/simulations/precipitation.py:31-109`）；05 的温室项量纲错 10⁹、热传导近无效、并行写共享数组（`05-stella-dei:src/simulation/planet.zig:819-822`、DEEP_DIVE 摘要 3-9）；02 自述“量纲真实、查表近似”，无风带/洋流/季节（`reports/02-gaia-maker/SUMMARY.md:53`）；04 的板块/原始气候在无源码 DLL 里（`04-songs-of-foss:sote/libsote/libsote.lua:16-67` 只有 50 个参数可见）。(b) 轻物理已能覆盖 80% 的叙事收益：雨影、山脉垂直带、内陆干燥、季风/风带只差一个方向扫描。(c) 完整 EBM/水汽仅当“气候变化/行星改造”是核心玩法时上线，且必须做量纲/守恒测试（参考 02 的查表或 05 的 mesh 骨架，但不抄其 bug）。
 - **适用边界**：WorldBox-like 沙盒默认选混合；若产品是 Gleba/SotE 式“硬核世界观工具”或带“气候工程”卖点，则把 EBM+水汽+碳循环列为第二阶段，仍建议先用轻气候做基线。
 
 ### 冲突 5（G02 + G12）：生成期一次求解 vs 运行期持续演化；种子+差分 vs 全量快照
@@ -122,8 +122,8 @@
 
 ### 冲突 8：分位阈值 vs 绝对阈值；群系“first/last match”语义
 
-- **正方（分位阈值）**：26 的 find_threshold_f 让“山顶 10%/3%、极地 12.6%、湿度 7 档”在任意种子下稳定成立，--temps/--humidity 直接成比例旋钮（`26-worldengine:`worldengine/generation.py:112-11`3`、`worldengine/simulations/temperature.py:18-26`）；13 的直方图均衡同理保证 water/land 比例可靠。
-- **反方（绝对阈值）**：04/25/03/02 用绝对温度/降水/高程值，物理意义清晰，便于群系/农业/文明规则跨系统引用；分位阈值让同一绝对高度在不同地图对应不同“山线”（26 的温度海拔项用 mountain_level 分位而非海平面，导致山线以下不降温，且同高程不同地图表现不同，`26-worldengine:`worldengine/simulations/temperature.py:90-9`5`）。
+- **正方（分位阈值）**：26 的 find_threshold_f 让“山顶 10%/3%、极地 12.6%、湿度 7 档”在任意种子下稳定成立，--temps/--humidity 直接成比例旋钮（`26-worldengine:worldengine/generation.py:112-113`、`worldengine/simulations/temperature.py:18-26`）；13 的直方图均衡同理保证 water/land 比例可靠。
+- **反方（绝对阈值）**：04/25/03/02 用绝对温度/降水/高程值，物理意义清晰，便于群系/农业/文明规则跨系统引用；分位阈值让同一绝对高度在不同地图对应不同“山线”（26 的温度海拔项用 mountain_level 分位而非海平面，导致山线以下不降温，且同高程不同地图表现不同，`26-worldengine:worldengine/simulations/temperature.py:90-95`）。
 - **裁决建议（专题侧）**：**混合**——气候/高程/降水用绝对物理量；只在“世界构图比例目标”（山/丘/极地/荒漠占比）用分位阈值，并把求得的分位阈值冻结进 WorldGenSpec（不要在运行期重算分位）；群系判定统一“有序谓词 + 显式优先级 + 兜底”，用测试锁定唯一胜出；04 的 `recalculate-biomes.lua:18-109` 无 break、后匹配覆盖前者（与主报告 §3.7 的“第一个匹配者胜出”相反，详见避坑 1），必须更正并在代码层给每条规则显式 priority 与 fallback；同时用可达性测试保证每个群系至少在一个种子/参数下出现（04 的 bog/marsh/swamp 因 has_marsh 恒 false 永不可达）。
 - **适用边界**：比例稳定优先的地图生成器（分享地图/均衡玩法）用分位；硬核模拟/与真实地球对照用绝对；二者可共存但必须分层命名（TargetRatio vs PhysicalThreshold）。
 
@@ -162,7 +162,8 @@
 
 ### 2. 确定性哈希值噪声（Tier 0，跨平台逐位一致；改写自草稿 03 §3.1，`03-世界生成与地形.md:110-124`）
 
-``rust
+rust
+```rust
 // 只用 + − × ÷ floor，整数哈希 → f64 [−1, 1)
 pub fn lattice(i: i32, j: i32, salt: u64) -> f64 {
     let mut z = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
@@ -183,13 +184,15 @@ pub fn noise(x: f64, y: f64, salt: u64) -> f64 {          // smoothstep 值噪�
 }
 // LUT：sin/cos/exp/pow 用固定 1024 项 Q16 表 + 线性插值；写回 Chunk 前量化
 // 阶段子流：stream(seed, STAGE_ID) = SplitMix64(seed ^ (STAGE_ID as u64).wrapping_mul(...))
-`
+```
+
 
 要点：不用 libm 的 pow/exp/sin；对每个阶段用不同 salt（如 salt = hash(seed, stage_id)），保证阶段独立；索引范围与量化规则写进 WorldGenSpec。
 
 ### 3. 优先队列填洼 + 高程降序单趟 MFD + flow_dir 打包（综合 04/25/16/草稿 03；水位/流量以 f64 计算后量化）
 
-`rust
+rust
+```rust
 // 输入：height: Vec<i16>（分米），rain: Vec<u16>，sea: i16
 fn hydrology(height: &mut [i16], rain: &[u16], sea: i16, salt: u64) -> (Vec<u8>, Vec<u8>) {
     // 0) 打破平台：相邻等高时按 hash(tile, salt) 加 [+0, +1] 分米确定性微扰，直至严格不等
@@ -223,13 +226,15 @@ fn hydrology(height: &mut [i16], rain: &[u16], sea: i16, salt: u64) -> (Vec<u8>,
 // level 与显示/玩法等级映射（写进 00 常量表）：
 //   level 0 → 无河；1..3 → 溪/支流；4..6 → 主干；>6 → 大河（按地图标定）
 // 大河保水：仅在 flux < 6000（04 阈值）时做蒸发；否则 evaporation = 0
-`
+```
 
-注意：priority_flood 必须把“边界/海”作为已知汇；tie_key 只依赖格坐标与种子，保证并行/串行结果一致；04 的动态湖泊是更完整的“体积填满→合并/排水/吞并”版本（`04-songs-of-foss:`sote/libsote/hydrology/gen-dynamic-lakes.lua:171-18`0`），在需要“堵河成湖”的编辑器里建议实现其简化版。
+
+注意：priority_flood 必须把“边界/海”作为已知汇；tie_key 只依赖格坐标与种子，保证并行/串行结果一致；04 的动态湖泊是更完整的“体积填满→合并/排水/吞并”版本（`04-songs-of-foss:sote/libsote/hydrology/gen-dynamic-lakes.lua:171-180`），在需要“堵河成湖”的编辑器里建议实现其简化版。
 
 ### 4. 轻物理气候合成（以 04 climate-simulation.lua 为蓝本的参数化伪代码）
 
-`text
+text
+```text
 输入：粗格 (x,y)，lat = -((y+0.5)/N - 0.5)π，elev_avg, water_fraction,
       dist_to_sea, itcz_jan/jul, hadley, med, cont_lr, rs_lr, cont_rl, rs_rl
 # 1) 双向扫描（`calculate-continentality.lua:105-116`）
@@ -257,13 +262,15 @@ true_cont = (cont_LR*w_LR + cont_RL*(1-w_LR)) * (2/3)
 # 13) 上采样到 tile：双线性 4 格权重（get_tile_lerp_factors），
 #     T_tile = T_surface - 4.3℃/km * (elev_tile/1000)
 # 14) 月内插值：T(month) = lerp(jan, jul, 1 - |month-6|/6)；降水/湿度同式并 clamp≥0
-`
+```
+
 
 来源与出处：04 `climate-simulation.lua:4-12,82-115,117-128,244-275`、`calculate-continentality.lua:105-116`、`utils.lua:124-196`、`world.lua:408-422`；25 的风带扫描更简单（`precipitation-generator.ts:44-52,80-90`）：水面 +5*modifier*stepLength、陆面 max(h/(10*modifier),1)*stepLength 损耗、地形雨 max(h[next]-h[i],0)*(h[next]/70)^2、h[next] > 85 全倾倒、temp < -5 跳过；26 温度是 T=(lat*12+n)/13/d² 且山线以上 *(1-(e-mtn)/30)（`temperature.py:90-95`）。选哪套取决于“地理正确” vs “可调参”。
 
 ### 5. 温度/辐射-能量平衡（02 与 05 参考公式，量纲必须自检）
 
-`text
+text
+```text
 # 02-gaia-maker EBM（每周期 1 天，6 次双缓冲子迭代；`heat_transfer.rs:57-99`）
 G_eff = clamp(co2_table(pCO2) + cloud_table(cloud), 0, 1) * max(0, 1 - 8e-5*max(h_above_sea,0)*atm)
 inflow  = insolation(lat) * (1 - albedo) * tile_area + geothermal_per_tile
@@ -278,7 +285,8 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 #   heatCapacity = cp(waterLevel 混合 700/4184) * area * 0.1m * 5513
 #   E = σT⁴*0.93；greenhouse = min(0.9E, (h2o*4 + co2*40)*ln(E)*64000)   ← 量纲错 10^9，必须换算 kg/m² 与 W/m²
 #   Tetens 查表：0.61078*exp(17.27*T'/(T'+237.3))*1000（0–1000K 每 1K 一项）
-`
+```
+
 
 **参数对照（可抄的数值）**：04 climate_grid_size=256、TEMP_DELTA_PER_KM=4.3、BASE_RAINFALL=70、rain clamp [0,350]、蒸发阈值 <6000 不蒸发、河网阈值 2000/6000；26 temps=[0.874,0.765,0.594,0.439,0.366,0.124]（分位）、降水 gamma=1.25/offset=0.2、RIVER_TH=0.02、雨滴 20000、dq=int(Δe)<<2、ql>0.05 续流、分级 5%/2%/0.7%；25 MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100、MAX_PASSABLE_ELEVATION=85、矩阵 5×26、雨影系数 (h/70)^2；02 cycles_before_start=150、air_diffusion_factor=0.30、温度表赤道 0.315→极地 0.131、温室表 CO₂ 0.0001→0.20 / 0.01→0.40 / 1→0.50 / 80→0.75；05 groundCp=700/waterCp=4184/ice=2093、导热放大 ×10、太阳常数 1361 W/m²；16 侵蚀 n_steps=(100*erosion_quality)、q=0.2、q_=1.5、k_da=2.5、kf=1e-6(陆)/1e-4(海)、kd=1e-2/4；01 CAPACITY=4, DEPOSITION_SPEED=0.3, EROSION_SPEED=0.32, HEIGHT_SCALE=1600, MAXIMUM_STEPS=60；06 base_freq 0.015–0.0225、rock_freq≈0.005；13 直方图 1024 桶。**使用前必须把单位/值域写进配置 schema，并用单调性/守恒断言校验。**
 
@@ -350,12 +358,12 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 ## 避坑清单
 
 1. **把“首个匹配”与“后者覆盖”读反，且群系规则无可达性测试** — 现象/后果：04 主报告 §3.7 写“第一个匹配者胜出”，但 `sote/game/ecology/recalculate-biomes.lua:18-109` 循环里没有 break，每命中一次就 t.biome = b，实际是“加载序靠后的覆盖靠前的”；rocky-wasteland 排第一只是兜底，而 bog/marsh/swamp 因 has_marsh 恒 false 永不可达（`sote/game/raws/biomes-loader.lua:429-472`）。规避：显式 priority+唯一胜出+兜底字段；为每个群系写“至少在一个种子/气候组合下出现”的测试；文档与 DEEP_DIVE 同步勘误。
-2. **README/文档把未实现的机制写成已实现** — 26 的 README 宣称“rain shadows”，但 precipitation.py 全文不读 elevation/风向（`26-worldengine:`worldengine/simulations/precipitation.py:31-10`9`）；04 README 与实际 Lua 管线不一致；w01 闭源自述无源码。规避：引用前回代码/锚点；文档标版本与审计状态；对“物理”词保持怀疑。
-3. **全局替换随机源 / 未种子化随机进入世界生成** — 25 首行 Math.random = Alea(seed)（`25-fantasy-map-generator:`src/model/graph/grid-generator.ts:3`2`），任一新增随机调用改变后续全部结果；04 生成/运行期混用 love.math.random（`sote/game/world-gen/spawn-tribes.lua:31-59`）；02 的 Sim.rng 不存档（`src/planet/sim.rs:12-13,97`）；23 的 Auto-Evo 仍 new XoShiRo256starstar()。规避：只用注入的 RngStream/无状态 hash(seed,key)；每阶段子流；RNG 状态入档；测试 RNG 序列。
+2. **README/文档把未实现的机制写成已实现** — 26 的 README 宣称“rain shadows”，但 precipitation.py 全文不读 elevation/风向（`26-worldengine:worldengine/simulations/precipitation.py:31-109`）；04 README 与实际 Lua 管线不一致；w01 闭源自述无源码。规避：引用前回代码/锚点；文档标版本与审计状态；对“物理”词保持怀疑。
+3. **全局替换随机源 / 未种子化随机进入世界生成** — 25 首行 Math.random = Alea(seed)（`25-fantasy-map-generator:src/model/graph/grid-generator.ts:32`），任一新增随机调用改变后续全部结果；04 生成/运行期混用 love.math.random（`sote/game/world-gen/spawn-tribes.lua:31-59`）；02 的 Sim.rng 不存档（`src/planet/sim.rs:12-13,97`）；23 的 Auto-Evo 仍 new XoShiRo256starstar()。规避：只用注入的 RngStream/无状态 hash(seed,key)；每阶段子流；RNG 状态入档；测试 RNG 序列。
 4. **等高/平台破坏严格降序汇流** — 04 的 `post-tectonic.lua:4-27` 必须先把相邻等高加 rng*0.001 迭代消平，否则按高程降序的 MFD 假设“高邻已处理、低邻未处理”失败；草稿 03 也要求保留分米小数+平台微坡。规避：填洼/汇流前做确定性 tie-break，或排序键包含稳定坐标；断言无环。
-5. **量纲/单位与守恒错误藏在“看起来合理”的物理公式里** — 05 的温室项 (h2o*4+co2*40)*ln(E)*64000 未把 10⁹kg 换成 kg，温室只有约 2 W/m²、模型退化成裸黑体（`05-stella-dei:`src/simulation/planet.zig:819-82`2`；DEEP_DIVE 摘要 3）；热传导尺度差 10⁶ 几乎无效；水循环沸腾少除 10⁹。规避：量纲表+守恒断言（质量/能量/水）+ 单点数值金值；逐步可视化物理量（05 的 F3 面板是正面）。
-6. **并行写共享邻居数组（写-写竞争）** — 05 的 newTemperature[邻居]、newWaterMass[目标]、vegetation[邻居] 在分块并行中读改写无同步，导致非确定/丢水（`05-stella-dei:`src/simulation/planet.zig:1354-136`8`；`reports/05-stella-dei/SUMMARY.md:25`）；12 寻路线程写、主线程读同 Map。规避：owner-computes（每块只写自己）或每块私有累加器后归约；双缓冲读旧写新但只写自身；渲染/主线程只读已发布副本。
-7. **主线程同步生成/重算大地图** — 25 全仓库无 Web Worker（只有 PWA Service Worker），100k 格只是实验档、默认 10k；01 的地形静默 0.7s 后全图重算水文，在 768² 上静态推断有数十至百毫秒卡顿（`01-ashfolk:`src/simulation/world/water-recomputation.ts:11,112-11`6`）。规避：生成放工作线程，分阶段/分块推进并给进度；编辑去抖+有界 bbox 重算；超预算分帧。
+5. **量纲/单位与守恒错误藏在“看起来合理”的物理公式里** — 05 的温室项 (h2o*4+co2*40)*ln(E)*64000 未把 10⁹kg 换成 kg，温室只有约 2 W/m²、模型退化成裸黑体（`05-stella-dei:src/simulation/planet.zig:819-822`；DEEP_DIVE 摘要 3）；热传导尺度差 10⁶ 几乎无效；水循环沸腾少除 10⁹。规避：量纲表+守恒断言（质量/能量/水）+ 单点数值金值；逐步可视化物理量（05 的 F3 面板是正面）。
+6. **并行写共享邻居数组（写-写竞争）** — 05 的 newTemperature[邻居]、newWaterMass[目标]、vegetation[邻居] 在分块并行中读改写无同步，导致非确定/丢水（`05-stella-dei:src/simulation/planet.zig:1354-1368`；`reports/05-stella-dei/SUMMARY.md:25`）；12 寻路线程写、主线程读同 Map。规避：owner-computes（每块只写自己）或每块私有累加器后归约；双缓冲读旧写新但只写自身；渲染/主线程只读已发布副本。
+7. **主线程同步生成/重算大地图** — 25 全仓库无 Web Worker（只有 PWA Service Worker），100k 格只是实验档、默认 10k；01 的地形静默 0.7s 后全图重算水文，在 768² 上静态推断有数十至百毫秒卡顿（`01-ashfolk:src/simulation/world/water-recomputation.ts:11,112-116`）。规避：生成放工作线程，分阶段/分块推进并给进度；编辑去抖+有界 bbox 重算；超预算分帧。
 8. **每格一个对象/容器** — 02、01、04、25 的教训一致；10-porcupine 每瓦片一个 GameObject 是反例。规避：SoA typed array/FFI 定长数组；区块懒分配；导出只写增量。
 9. **阈值与等级两套尺、位打包溢出** — 04 的流量等级 0–4 与草稿 03 的 ilog2(flux) 0–31 不是同一把尺；草稿 03 的 flow_dir=8 在“高 3 位方向”中写不下（8<<5 溢出 u8）。规避：0 级=无下游；方向位 0–7；显示等级由阈值表派生；常量表统一在 00。
 10. **群系/气候参数散落、注释承认“don't ask me why”** — 04 `calculate-continentality.lua:107-115` 注释“don't ask me why”，climate-simulation.lua 大量经验常量；05 有 107 处 TODO。规避：常量进 RON/schema 并做单调性/范围校验；每阶段热图；固定种子回归。
@@ -416,76 +424,76 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 
 | # | 锚点 | 符号/内容 |
 |---|---|---|
-| 1 | `04-songs-of-foss:`sote/libsote/world.lua:4`6` | obj.tile_count = obj.size * obj.size * 30 + 2 |
-| 2 | `04-songs-of-foss:`sote/libsote/world-generator.lua:171-22`7` | gen_phase_02 固定阶段顺序 |
-| 3 | `04-songs-of-foss:`sote/libsote/libsote.lua:16-6`7` | sote_params 50 项（MajorPlates/Hotspots/evaporationConstant/…） |
-| 4 | `04-songs-of-foss:`sote/game/entities/world.lua:9`5` | w.climate_grid_size = 256 |
-| 5 | `04-songs-of-foss:`sote/game/climate/utils.lua:124-15`2` | get_tile_lerp_factors 双线性权重 |
-| 6 | `04-songs-of-foss:`sote/game/climate/utils.lua:168-17`1` | TEMP_DELTA_PER_KM = 4.3 与温度递减 |
-| 7 | `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:4-1`2` | 气候常量组（HADLEY_CONTINENTALITY_DIVISOR 等） |
-| 8 | `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:82-11`5` | 纬向分段基温表 |
-| 9 | `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:117-12`8` | 基础降水 70 与 ITCZ |
-| 10 | `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:244-27`5` | 湿度/风速公式 |
-| 11 | `04-songs-of-foss:`sote/game/climate/calculate-continentality.lua:105-11`6` | sigmoid(6lat/90)^6 双向融合 |
-| 12 | `04-songs-of-foss:`sote/libsote/hydrology/calculate-waterflow.lua:51-5`6` | process_tile_waterflow 入口 |
-| 13 | `04-songs-of-foss:`sote/libsote/hydrology/calculate-waterflow.lua:290-29`4` | <6000 才蒸发（大河水不蒸发） |
-| 14 | `04-songs-of-foss:`sote/libsote/hydrology/gen-dynamic-lakes.lua:171-18`0` | manage_expansion_and_drainage 水位/体积 |
-| 15 | `04-songs-of-foss:`sote/libsote/hydrology/gen-rivers.lua:41-4`4` | construct_start_locations 河口候选 |
-| 16 | `04-songs-of-foss:`sote/game/ecology/recalculate-biomes.lua:18-10`9` | 群系循环无 break、覆盖写 t.biome = b |
-| 17 | `04-songs-of-foss:`sote/game/raws/biomes-loader.lua:429-43`6` | biomes_load_order（rocky-wasteland 第一） |
-| 18 | `04-songs-of-foss:`sote/libsote/world.lua:408-41`0` | 月内温度线性插值 |
-| 19 | `04-songs-of-foss:`sote/libsote/world.lua:432-43`8` | true_elevation_for_waterflow |
-| 20 | `04-songs-of-foss:`sote/libsote/post-tectonic.lua:4-2`7` | fix_elevation 等高消平 |
-| 21 | `04-songs-of-foss:`sote/game/entities/world.lua:412-41`5` | 植被月度弛豫 VEGETATION_GROWTH |
-| 22 | `04-songs-of-foss:`sote/game/world-gen/spawn-tribes.lua:31-5`9` | love.math.random 未种子化 |
-| 23 | `26-worldengine:`worldengine/generation.py:218-23`3` | 100 个子种子与冻结注释 |
-| 24 | `26-worldengine:`worldengine/generation.py:112-11`3` | find_threshold_f(e, 0.10/0.03) 分位 |
-| 25 | `26-worldengine:`worldengine/simulations/temperature.py:90-9`5` | 温度公式与山线递减 |
-| 26 | `26-worldengine:`worldengine/simulations/precipitation.py:31-10`9` | 降水仅用噪声×温度 gamma 曲线（无雨影） |
-| 27 | `26-worldengine:`worldengine/simulations/erosion.py:2`1` | RIVER_TH = 0.02 |
-| 28 | `26-worldengine:`worldengine/simulations/erosion.py:125-13`5` | river_sources 沿流向累加降雨 |
-| 29 | `26-worldengine:`worldengine/simulations/hydrology.py:17-3`4` | droplet 递归雨滴 |
-| 30 | `26-worldengine:`worldengine/simulations/biome.py:24-3`6` | Holdridge 7×8 分类分支 |
-| 31 | `26-worldengine:`worldengine/simulations/irrigation.py:21-2`9` | radius=10、对数衰减核 |
-| 32 | `26-worldengine:`worldengine/simulations/humidity.py:15-2`4` | 湿度 (precip - 3*irrigation)/4 |
-| 33 | `26-worldengine:`worldengine/simulations/icecap.py:36-4`4` | 海冰冻结比例/窗口/邻域影响 |
-| 34 | `25-fantasy-map-generator:`src/model/generation-pipeline.ts:38-8`5` | 46 步 {id, run} 管线 |
-| 35 | `25-fantasy-map-generator:`src/model/graph/grid-generator.ts:3`2` | Math.random = Alea(seed) |
-| 36 | `25-fantasy-map-generator:`src/model/physical/temperature-generator.ts:12-2`5` | 纬度温度与 6.5℃/km 递减 |
-| 37 | `25-fantasy-map-generator:`src/model/physical/precipitation-generator.ts:24,44-5`2` | MAX_PASSABLE_ELEVATION=85、地形雨公式 |
-| 38 | `25-fantasy-map-generator:`src/model/physical/precipitation-generator.ts:80-9`0` | 水面增湿/降水倾倒 |
-| 39 | `25-fantasy-map-generator:`src/model/physical/river-generator.ts:17-1`9` | MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100 |
-| 40 | `25-fantasy-map-generator:`src/model/physical/biomes-generator.ts:150-156,278-28`0` | biomesMatrix 5×26 与 band 计算 |
-| 41 | `02-gaia-maker:`src/planet/mod.rs:135-15`1` | advance 固定 11 阶段（文明能源在前、生态在后） |
-| 42 | `02-gaia-maker:`src/planet/heat_transfer.rs:57-7`2` | EBM 热量收支更新式 |
-| 43 | `02-gaia-maker:`src/planet/water.rs:68-8`0` | advance_rainfall_calc（水汽 4 次迭代） |
-| 44 | `02-gaia-maker:`src/planet/biome.rs:194-20`0` | process_biome_transition 优先级迟滞 |
-| 45 | `02-gaia-maker:`src/planet/new.rs:100-11`4` | cycles_before_start 预热循环 |
-| 46 | `02-gaia-maker:`src/planet/sim.rs:12-13,9`7` | Sim.rng: SmallRng 不入档 |
+| 1 | `04-songs-of-foss:sote/libsote/world.lua:46` | obj.tile_count = obj.size * obj.size * 30 + 2 |
+| 2 | `04-songs-of-foss:sote/libsote/world-generator.lua:171-227` | gen_phase_02 固定阶段顺序 |
+| 3 | `04-songs-of-foss:sote/libsote/libsote.lua:16-67` | sote_params 50 项（MajorPlates/Hotspots/evaporationConstant/…） |
+| 4 | `04-songs-of-foss:sote/game/entities/world.lua:95` | w.climate_grid_size = 256 |
+| 5 | `04-songs-of-foss:sote/game/climate/utils.lua:124-152` | get_tile_lerp_factors 双线性权重 |
+| 6 | `04-songs-of-foss:sote/game/climate/utils.lua:168-171` | TEMP_DELTA_PER_KM = 4.3 与温度递减 |
+| 7 | `04-songs-of-foss:sote/game/climate/climate-simulation.lua:4-12` | 气候常量组（HADLEY_CONTINENTALITY_DIVISOR 等） |
+| 8 | `04-songs-of-foss:sote/game/climate/climate-simulation.lua:82-115` | 纬向分段基温表 |
+| 9 | `04-songs-of-foss:sote/game/climate/climate-simulation.lua:117-128` | 基础降水 70 与 ITCZ |
+| 10 | `04-songs-of-foss:sote/game/climate/climate-simulation.lua:244-275` | 湿度/风速公式 |
+| 11 | `04-songs-of-foss:sote/game/climate/calculate-continentality.lua:105-116` | sigmoid(6lat/90)^6 双向融合 |
+| 12 | `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-56` | process_tile_waterflow 入口 |
+| 13 | `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:290-294` | <6000 才蒸发（大河水不蒸发） |
+| 14 | `04-songs-of-foss:sote/libsote/hydrology/gen-dynamic-lakes.lua:171-180` | manage_expansion_and_drainage 水位/体积 |
+| 15 | `04-songs-of-foss:sote/libsote/hydrology/gen-rivers.lua:41-44` | construct_start_locations 河口候选 |
+| 16 | `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109` | 群系循环无 break、覆盖写 t.biome = b |
+| 17 | `04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-436` | biomes_load_order（rocky-wasteland 第一） |
+| 18 | `04-songs-of-foss:sote/libsote/world.lua:408-410` | 月内温度线性插值 |
+| 19 | `04-songs-of-foss:sote/libsote/world.lua:432-438` | true_elevation_for_waterflow |
+| 20 | `04-songs-of-foss:sote/libsote/post-tectonic.lua:4-27` | fix_elevation 等高消平 |
+| 21 | `04-songs-of-foss:sote/game/entities/world.lua:412-415` | 植被月度弛豫 VEGETATION_GROWTH |
+| 22 | `04-songs-of-foss:sote/game/world-gen/spawn-tribes.lua:31-59` | love.math.random 未种子化 |
+| 23 | `26-worldengine:worldengine/generation.py:218-233` | 100 个子种子与冻结注释 |
+| 24 | `26-worldengine:worldengine/generation.py:112-113` | find_threshold_f(e, 0.10/0.03) 分位 |
+| 25 | `26-worldengine:worldengine/simulations/temperature.py:90-95` | 温度公式与山线递减 |
+| 26 | `26-worldengine:worldengine/simulations/precipitation.py:31-109` | 降水仅用噪声×温度 gamma 曲线（无雨影） |
+| 27 | `26-worldengine:worldengine/simulations/erosion.py:21` | RIVER_TH = 0.02 |
+| 28 | `26-worldengine:worldengine/simulations/erosion.py:125-135` | river_sources 沿流向累加降雨 |
+| 29 | `26-worldengine:worldengine/simulations/hydrology.py:17-34` | droplet 递归雨滴 |
+| 30 | `26-worldengine:worldengine/simulations/biome.py:24-36` | Holdridge 7×8 分类分支 |
+| 31 | `26-worldengine:worldengine/simulations/irrigation.py:21-29` | radius=10、对数衰减核 |
+| 32 | `26-worldengine:worldengine/simulations/humidity.py:15-24` | 湿度 (precip - 3*irrigation)/4 |
+| 33 | `26-worldengine:worldengine/simulations/icecap.py:36-44` | 海冰冻结比例/窗口/邻域影响 |
+| 34 | `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85` | 46 步 {id, run} 管线 |
+| 35 | `25-fantasy-map-generator:src/model/graph/grid-generator.ts:32` | Math.random = Alea(seed) |
+| 36 | `25-fantasy-map-generator:src/model/physical/temperature-generator.ts:12-25` | 纬度温度与 6.5℃/km 递减 |
+| 37 | `25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:24,44-52` | MAX_PASSABLE_ELEVATION=85、地形雨公式 |
+| 38 | `25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:80-90` | 水面增湿/降水倾倒 |
+| 39 | `25-fantasy-map-generator:src/model/physical/river-generator.ts:17-19` | MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100 |
+| 40 | `25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156,278-280` | biomesMatrix 5×26 与 band 计算 |
+| 41 | `02-gaia-maker:src/planet/mod.rs:135-151` | advance 固定 11 阶段（文明能源在前、生态在后） |
+| 42 | `02-gaia-maker:src/planet/heat_transfer.rs:57-72` | EBM 热量收支更新式 |
+| 43 | `02-gaia-maker:src/planet/water.rs:68-80` | advance_rainfall_calc（水汽 4 次迭代） |
+| 44 | `02-gaia-maker:src/planet/biome.rs:194-200` | process_biome_transition 优先级迟滞 |
+| 45 | `02-gaia-maker:src/planet/new.rs:100-114` | cycles_before_start 预热循环 |
+| 46 | `02-gaia-maker:src/planet/sim.rs:12-13,97` | Sim.rng: SmallRng 不入档 |
 | 47 | `02-gaia-maker:assets/planet.params.ron:413` | cycles_before_start: 150 |
-| 48 | `16-veloren:`world/src/sim/erosion.rs:744-75`0` | q=0.2 / q_=1.5 / k_da=2.5 侵蚀系数 |
-| 49 | `16-veloren:`world/src/sim/mod.rs:889-89`3` | n_steps=(100.0*erosion_quality) |
-| 50 | `16-veloren:`world/src/config.rs:58-7`4` | sea_level=140.0、mountain_scale=2048.0、阈值链 |
-| 51 | `16-veloren:`world/src/sim/mod.rs:2793-282`4` | get_biome 阈值链 |
-| 52 | `03-worlds:`Assets/Scripts/WorldEngine/World.cs:2551-256`2` | GenerateTerrain 9 步入口 |
-| 53 | `03-worlds:`Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-96`8` | GetLocalRandomInt(date, queryOffset, maxValue) |
-| 54 | `05-stella-dei:`src/simulation/planet.zig:702-71`4` | computeHeatCapacity（700/4184/2093） |
-| 55 | `05-stella-dei:`src/simulation/planet.zig:819-82`2` | 温室近似式（量纲缺陷） |
-| 56 | `05-stella-dei:`src/simulation/planet.zig:1354-136`8` | sendWater SIMD 写 newWaterMass[target]（竞争） |
-| 57 | `05-stella-dei:`src/utils.zig:28,10`5` | IcosphereMesh.generate(numSubdivisions) |
-| 58 | `w01-gleba-itch:`web_refs/w01-gleba-itch/page-12.txt:72-7`8` | 地转风近似、ITCZ/STHZ/极锋、12 采样、洋流/雨影 |
-| 59 | `37-procgen-links:`reports/37-procgen-links/REPORT.md:103-11`0` | 流功率侵蚀 0.05·water^0.8·slope^2、MSLP/温度/科氏风、ΔP=max(0,0.005z−7.6) |
-| 60 | `01-ashfolk:`src/generation/world-generator.ts:173-18`2` | generateWorld(seed, options, onProgress, …) 入口 |
-| 61 | `01-ashfolk:`src/generation/erosion.ts:7-1`4` | 液滴侵蚀参数（CAPACITY/ED…/HEIGHT_SCALE/MAXIMUM_STEPS） |
-| 62 | `01-ashfolk:`src/simulation/world/water-recomputation.ts:11,112-11`6` | QUIET_SECONDS_BEFORE_RECOMPUTE=0.7 与去抖 |
-| 63 | `08-dwarfcorp:`DwarfCorp/World/Overworld/OverworldGenerator.cs:158-16`6` | GenerateWorld 起点（两阶段管线） |
-| 64 | `13-widelands:`src/editor/map_generator.cc:255-26`6` | generate_random_value_map 中点位移+直方图均衡入口 |
-| 65 | `06-rim-rs:`crates/rimworld_sim/src/native_mapgen.rs:247-25`8` | elevation_module Perlin 参数抽取 |
+| 48 | `16-veloren:world/src/sim/erosion.rs:744-750` | q=0.2 / q_=1.5 / k_da=2.5 侵蚀系数 |
+| 49 | `16-veloren:world/src/sim/mod.rs:889-893` | n_steps=(100.0*erosion_quality) |
+| 50 | `16-veloren:world/src/config.rs:58-74` | sea_level=140.0、mountain_scale=2048.0、阈值链 |
+| 51 | `16-veloren:world/src/sim/mod.rs:2793-2824` | get_biome 阈值链 |
+| 52 | `03-worlds:Assets/Scripts/WorldEngine/World.cs:2551-2562` | GenerateTerrain 9 步入口 |
+| 53 | `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-968` | GetLocalRandomInt(date, queryOffset, maxValue) |
+| 54 | `05-stella-dei:src/simulation/planet.zig:702-714` | computeHeatCapacity（700/4184/2093） |
+| 55 | `05-stella-dei:src/simulation/planet.zig:819-822` | 温室近似式（量纲缺陷） |
+| 56 | `05-stella-dei:src/simulation/planet.zig:1354-1368` | sendWater SIMD 写 newWaterMass[target]（竞争） |
+| 57 | `05-stella-dei:src/utils.zig:28,105` | IcosphereMesh.generate(numSubdivisions) |
+| 58 | `w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:72-78` | 地转风近似、ITCZ/STHZ/极锋、12 采样、洋流/雨影 |
+| 59 | `37-procgen-links:reports/37-procgen-links/REPORT.md:103-110` | 流功率侵蚀 0.05·water^0.8·slope^2、MSLP/温度/科氏风、ΔP=max(0,0.005z−7.6) |
+| 60 | `01-ashfolk:src/generation/world-generator.ts:173-182` | generateWorld(seed, options, onProgress, …) 入口 |
+| 61 | `01-ashfolk:src/generation/erosion.ts:7-14` | 液滴侵蚀参数（CAPACITY/ED…/HEIGHT_SCALE/MAXIMUM_STEPS） |
+| 62 | `01-ashfolk:src/simulation/world/water-recomputation.ts:11,112-116` | QUIET_SECONDS_BEFORE_RECOMPUTE=0.7 与去抖 |
+| 63 | `08-dwarfcorp:DwarfCorp/World/Overworld/OverworldGenerator.cs:158-166` | GenerateWorld 起点（两阶段管线） |
+| 64 | `13-widelands:src/editor/map_generator.cc:255-266` | generate_random_value_map 中点位移+直方图均衡入口 |
+| 65 | `06-rim-rs:crates/rimworld_sim/src/native_mapgen.rs:247-258` | elevation_module Perlin 参数抽取 |
 | 66 | `20-powder-toy:src/SimulationConfig.h:10-14` | CELL=4、CELLS=153×96、RES=CELLS*CELL |
 | 67 | `20-powder-toy:src/simulation/Air.cpp:260-270` | Air::update_air 粗格气压/风速场 |
-| 68 | `21-sandspiel:`crate/src/lib.rs:180-19`5` | tick() 两遍循环入口 |
-| 69 | `32-worldbox-mcp:`docs/game-api-notes.md:15-3`0` | MapBox 单例/WorldTile[,]/WorldTile[] |
-| 70 | `27-neighborly:`reports/27-neighborly/REPORT.md:22`0` | 无地形/气候/水文/群系/元胞（反例） |
+| 68 | `21-sandspiel:crate/src/lib.rs:180-195` | tick() 两遍循环入口 |
+| 69 | `32-worldbox-mcp:docs/game-api-notes.md:15-30` | MapBox 单例/WorldTile[,]/WorldTile[] |
+| 70 | `27-neighborly:reports/27-neighborly/REPORT.md:220` | 无地形/气候/水文/群系/元胞（反例） |
 
 ## 覆盖缺口与置信度
 
@@ -501,4 +509,4 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 
 - synthesis/themes/01-worldgen-terrain.appendix.md — 附录 A 每格字段注册表完整草案（位表/读写入口/哈希/内存）；附录 B WorldGenSpec 与阶段子种子表；附录 C 气候/水文/侵蚀算法公式与参数对照；附录 D 文档勘误清单（04 群系 first/last、草稿 03 flow_dir 溢出等）；附录 E 源码锚点核验记录（回读行号与所见）；附录 F 各项目 REPORT/ESSENCE/APPENDIX/DEEP_DIVE 引用清单。
 - 本专题引用的一手材料：reports/04-songs-of-foss/{REPORT.md,SUMMARY.md,ESSENCE.md,DEEP_DIVE_geology_climate_pipeline_SUMMARY.md}；reports/26-worldengine/{REPORT.md,SUMMARY.md,ESSENCE.md}；reports/25-fantasy-map-generator/{REPORT.md,SUMMARY.md}；reports/02-gaia-maker/{REPORT.md,SUMMARY.md,DEEP_DIVE_climate_civ_engine_SUMMARY.md}；reports/16-veloren/{REPORT.md,SUMMARY.md}；reports/03-worlds/{REPORT.md,SUMMARY.md}；reports/05-stella-dei/{REPORT.md,SUMMARY.md,DEEP_DIVE_climate_grid_simd_SUMMARY.md}；reports/w01-gleba-itch/{REPORT.md,SUMMARY.md,DEEP_DIVE_01_pipeline.md}；reports/37-procgen-links/{REPORT.md,SUMMARY.md}；reports/01-ashfolk/{REPORT.md,SUMMARY.md}；reports/08-dwarfcorp/{REPORT.md,SUMMARY.md}；reports/13-widelands/REPORT.md；reports/06-rim-rs/REPORT.md；reports/20-powder-toy/{REPORT.md,SUMMARY.md}；reports/21-sandspiel/{REPORT.md,SUMMARY.md}；reports/32-worldbox-mcp/REPORT.md；reports/27-neighborly/REPORT.md；synthesis/blueprint/00-baseline-review.md；草稿 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md、04-气候与生态.md。
-- 配套决策 Note：synthesis/themes/notes/implemented/architecture/2026-12-17-theme-01-worldgen-terrain.md`（write-notes-like-deepseek 格式，verify 通过）。
+- 配套决策 Note：synthesis/themes/notes/implemented/architecture/2026-12-17-theme-01-worldgen-terrain.md（write-notes-like-deepseek 格式，verify 通过）。

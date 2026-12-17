@@ -867,3 +867,40 @@ function GenerateMutations(baseSpecies, micheNode, depth, lastChild, speciesInPa
 
 ---
 
+
+## 6. 宏演化与世界阶段
+
+### 6.1 阶段清单
+
+`Stage` 枚举（`ThriveScriptsShared/Stage.cs:11-39`）：`MicrobeStage=0, MulticellularStage=1, MacroscopicStage=2, AwareStage=3, AwakeningStage=4, SocietyStage=5, IndustrialStage=6, SpaceStage=7, AscensionStage=8`。对应启动器在 `src/stage_starters/`（MicrobeStageStarter、MicrobeEditorStarter、MulticellularStageStarter、MulticellularEditorStarter、MacroscopicStageStarter、MacroscopicEditorStarter、AwareStageStarter、AwakeningStageStarter、SocietyStageStarter、IndustrialStageStarter、SpaceStageStarter、AscensionStageStarter）。`GameProperties` 提供阶段启动入口（`GameProperties.cs:165` `StartNewMacroscopicGame`、`183` `StartNewAwareStageGame`、`236` `StartNewAwakeningStageGame`、`379` `EnterPrototypes`、`420` `OxygenateWorld` 等）。
+
+### 6.2 宏观物种与宏观阶段
+
+`MacroscopicSpecies`（`src/macroscopic_stage/MacroscopicSpecies.cs`）：
+
+- 继承 `Species`，字段 `ModifiableCellTypes`（`List<CellType>` 或接口列表，`MacroscopicSpecies.cs:50` 附近）、`ModifiableBodyLayout`（`MacroscopicMetaballLayout`，元球布局，`19-21`）、`Scale`、`BrainPower`（`32`）、`MuscularPower`（`34`）、`MacroscopicType`（`MacroscopicSpeciesType`：`Macroscopic/Aware/Awakened`）。
+- `CalculateMacroscopicTypeFromLayout(layout, scale)`（`60-76`）：`brainPower >= BRAIN_POWER_REQUIRED_FOR_AWAKENING(5)` → `Awakened`；`>= BRAIN_POWER_REQUIRED_FOR_AWARE(0.5)` → `Aware`；否则 `Macroscopic`（`Constants.cs:1935-1936`）。另有 `SPECIALIZATION_REQUIRED_FOR_MACROSCOPIC = 0.4`（`Constants.cs:1932`），宏观化前置特化门槛。
+- `OnAttemptedInAutoEvo`（`154-171`）：基类之后算初始化合物（`UpdateInitialCompounds` 简化为按是否含 rusticyanin/chemoplast/chemoSynthesizingProteins 给三类初始配方，`178-204`，带 TODO 改为动态）、算 `BrainPower`/`MuscularPower`、`SetTypeFromBrainPower`（注意玩家阶段的显式转换由编辑器覆盖）。
+- `GetPredationTargetSizeFactor()`（`238-241`）直接 `throw new NotImplementedException("Size factor for auto-evo not implemented for macroscopic species")`；`WriteToArchive`（`127-130`）也 `NotImplementedException`——宏观物种**不参与 Auto-Evo 与存档**（由阶段本身与玩家推进）。
+- `ChangeSpeciesToMacroscopic(species)`（`GameWorld.cs:897-960+`）：仅接受 `MulticellularSpecies`；`CopyDataToConvertedSpecies`（保留 ID、颜色、行为、人口、世代、玩家标记、内共生、耐受）；复制全部细胞类型（含未使用类型，避免玩家进入宏观阶段后丢细胞类型）；把每个 gameplay 细胞位置转成一个 `MacroscopicMetaball`（`Position = Hex.AxialToCartesian(...)`, `Size=1`），取离原点最近的元球为根，其余按距离取最近元球作父节点并防止父链成环（`914-960`）。
+
+`MacroscopicStage`（`src/macroscopic_stage/MacroscopicStage.cs:11`）：`CreatureStageBase<MacroscopicCreature, DummyWorldSimulation>`——宏观/觉醒阶段**不用真实 Arch 物理模拟**，而是 `DummyWorldSimulation`（`src/general/base_stage/DummyWorldSimulation.cs:9-30+`），几乎所有实体操作都抛 `NotSupportedException`；生物以 3D 场景/元球网格与自定义移动/捕食系统驱动。`DummyWorldSimulation` 仍持有 `EntitySystem = ThriveWorld.Create()` 以共享世界容器但不跑系统。
+
+### 6.3 社会 / 工业 / 太空 / 升天阶段现状
+
+- `SocietyStage`、`IndustrialStage`、`SpaceStage` 都继承 `StrategyStageBase`（`src/general/base_stage/StrategyStageBase.cs:10`）；`StrategyStageBase : StageBase, IStrategyStage`，面向"策略层"（建筑/单位/科技/资源），不是 Arch 微生物模拟。
+- 数据驱动文件很少、处于早期/原型状态：`awakening_stage/structures.json` 3 条（`societyCenter`、`hunterGathererLodge`、`steamFactory`）、`awakening_stage/technologies.json` 6 条（`simpleStoneTools`、`societyCenter`、`hunterGathering`、`steamPower`、`rocketry`、`ascension`）、`awakening_stage/world_resources.json`、`equipment.json`、`crafting_recipes.json`；`industrial_stage/units.json` 2 条（`simpleSpaceRocket`、`advancedSpaceship`）；`space_stage/space_structures.json` 2 条（`dysonSwarm`、`ascensionGate`）。`stage_resources.json`/`scene_resources.json` 做阶段资源登记。
+- 与 Auto-Evo 的关系：社会/工业阶段**不运行** `AutoEvoRun`（无 Miche、无 PC）；世界里的其它物种人口保留在 `SpeciesInPopulation` 与 `Patch.SpeciesInPatch` 中仅作展示/时间线；玩家的关注点从"物种演化"转为"文明/技术推进"。`GameWorld.AddCurrentGenerationToHistory` 记录每代世界摘要（人口、物种、灭绝），历史阶段仍可在百科中查看。
+
+### 6.4 Auto-Evo 对非细胞物种的兼容边界
+
+- `Miche.InsertSpecies` 顶层拒绝非 `MicrobeSpecies`/`MulticellularSpecies`（`Miche.cs:219-224`）；`GenerateMiche.PopulateMiche` 插入前用 `is not MicrobeSpecies and not MulticellularSpecies` 跳过（`GenerateMiche.cs:86-87`）；`AddSpeciesBranches` 也只统计/挂载细胞物种（`233-234`）。
+- `MichePopulation.WritePatchPopulationResults` 对非细胞物种**直接保留原人口**（`MichePopulation.cs:408-413`）；`CalculateLeafSpeciesScores` 对非细胞物种跳过（`320-321`）。
+- 测试 `test/auto_evo.tests/MacroscopicSpeciesCompatibilityTests.cs` 专门覆盖这一契约（宏观物种种群不被 Miche 模拟误删，且插入会抛 `ArgumentException`）。
+- `MulticellularSpecies` 支持 picky 的捕食（用 `CellTypes`/`EditorCells` 判断哪类细胞能吞噬块，`ReproductionCompoundPressure.cs:144-167`、`ChunkCompoundPressure.GetEngulfingCapability`），但 `Miche` 的 `GetPredationScore` 对多细胞用 `CalculateMulticellularPredationToolsRawScores`（`SimulationCache.cs:1337` 起）。
+- 内共生：仅玩家可发起（`EndosymbiosisData`），`GenerateMiche` 对玩家宿主挂 `EndosymbiosisPressure`；内共生完成后器官变为 `IsEndosymbiont`（`MicrobeSpecies.cs:255-259` 一段重置/更新），Auto-Evo 的普通器官计数/成本照常处理。
+
+[归纳] 宏演化在 Thrive 中其实**不是 Auto-Evo 的延伸**，而是阶段切换后的另一套玩法：Auto-Evo 只覆盖"单细胞 + 多细胞"两个阶段；宏观阶段从"多细胞布局→元球"的转换开始，之后由玩家/脚本驱动并逐渐进入策略层（社会/工业/太空）。这对自研 WorldBox-like 的启示是：自动生态不必覆盖全部文明阶段，可在"生物阶段"用类似 Miche+能量预算的推演，在"文明阶段"转为事件/科技/人口模型，只把生物阶段的物种与地块状态作为背景输入。
+
+---
+

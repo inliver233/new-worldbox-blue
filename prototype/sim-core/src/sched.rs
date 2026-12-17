@@ -1,8 +1,10 @@
 //! 实体调度微基准：100 万条轻量实体，按“分频 + 哈希错峰”遍历。
-//! 对照三种遍历方式（每 tick 的耗时，取中位数）：
-//!   A. 全量扫描：所有实体每 tick 都执行工作（最坏基线）
-//!   B. 全量扫描 + 错峰过滤：扫描 100 万条，仅当 `tick % period == phase` 时执行工作
-//!   C. 预分桶错峰：按 (period, phase) 预建 71 个桶，每 tick 只遍历到期桶（分频哈希错峰的推荐实现）
+//! 对照五种遍历方式（每 tick 耗时，取中位数；160 tick = 2 个 80-tick 周期）：
+//!   A  全量扫描：所有实体每 tick 都执行工作（最坏基线）
+//!   B  全量扫描 + 错峰过滤（`tick % period == phase`，每实体一次除法）
+//!   B2 全量扫描 + 错峰过滤（位掩码/无除法：p∈{1,2,4,8,16} 用 `tick & (p-1)`，p=40 用 `tick % 40` 的每 tick 预计算值）
+//!   C  预分桶索引：按 (period, phase) 预建 71 个桶，每 tick 只遍历到期桶（桶内按 ID 升序，但索引在 SoA 中离散）
+//!   D  分频分组存储：把实体按 (period, phase) 桶顺序重排成紧凑 SoA，每 tick 只顺序遍历到期组
 //! period ∈ {1,2,4,8,16,40}（对应蓝图《13》§5 的移动/感知/生态/家庭/聚落/政权分频），
 //! phase = splitmix64(id ^ SALT) % period（哈希错峰）。
 
@@ -15,6 +17,8 @@ use crate::util::{fmt_ms, stats};
 pub const N: usize = 1_000_000;
 const SALT: u64 = 0x5C4E_D01E_1234_5678;
 const PERIODS: [u8; 6] = [1, 2, 4, 8, 16, 40];
+const TICKS: u32 = 160; // 2 × 80 = lcm(1,2,4,8,16,40) 的整数倍
+const WARMUP: u32 = 80;
 
 pub struct Crowd {
     pub x: Vec<f32>,
@@ -23,6 +27,24 @@ pub struct Crowd {
     pub state: Vec<u32>,
     pub period: Vec<u8>,
     pub phase: Vec<u8>,
+}
+
+#[inline(always)]
+fn work_at(
+    x: &mut [f32],
+    y: &mut [f32],
+    energy: &mut [i32],
+    state: &mut [u32],
+    i: usize,
+    tick: u32,
+) {
+    let s = state[i];
+    let e = energy[i].wrapping_add(((s & 7) as i32) - 3) & 0x0FFF;
+    let ns = s.rotate_left(1) ^ (tick & 0xFF);
+    energy[i] = e;
+    state[i] = ns;
+    x[i] += ((ns & 3) as f32 - 1.0) * 0.01;
+    y[i] += (ns & 12) as f32 * 0.0025 - 0.01;
 }
 
 impl Crowd {
@@ -60,17 +82,7 @@ impl Crowd {
 
     #[inline(always)]
     fn work(&mut self, i: usize, tick: u32) {
-        let s = unsafe { *self.state.get_unchecked(i) };
-        let e = unsafe { self.energy.get_unchecked(i) }
-            .wrapping_add(((s & 7) as i32) - 3)
-            & 0x0FFF;
-        let ns = s.rotate_left(1) ^ (tick & 0xFF);
-        unsafe {
-            *self.energy.get_unchecked_mut(i) = e;
-            *self.state.get_unchecked_mut(i) = ns;
-            *self.x.get_unchecked_mut(i) += ((ns & 3) as f32 - 1.0) * 0.01;
-            *self.y.get_unchecked_mut(i) += (ns & 12) as f32 * 0.0025 - 0.01;
-        }
+        work_at(&mut self.x, &mut self.y, &mut self.energy, &mut self.state, i, tick);
     }
 
     pub fn checksum(&self) -> u64 {
@@ -82,10 +94,14 @@ impl Crowd {
     }
 }
 
-/// 预分桶结构：6 个 period 的偏移 + 71 个紧凑桶（存槽位索引，按 ID 升序构建以利局部性）。
+/// 分频哈希错峰调度表：71 个 (period, phase) 桶 + 前缀和 + 分组顺序 + 无除法过滤掩码。
 pub struct Schedule {
     pub offsets: [usize; 6],
     pub buckets: Vec<Vec<u32>>,
+    pub starts: Vec<usize>,
+    pub order: Vec<u32>,
+    pub mask: Vec<u32>,
+    pub sel40: Vec<u32>,
 }
 
 impl Schedule {
@@ -101,15 +117,36 @@ impl Schedule {
             let k = PERIODS.iter().position(|&p| p == c.period[i]).unwrap();
             buckets[offsets[k] + c.phase[i] as usize].push(i as u32);
         }
-        Schedule { offsets, buckets }
+        let mut starts = Vec::with_capacity(total + 1);
+        let mut order = Vec::with_capacity(c.period.len());
+        let mut acc = 0usize;
+        for b in &buckets {
+            starts.push(acc);
+            order.extend_from_slice(b);
+            acc += b.len();
+        }
+        starts.push(acc);
+        let mask: Vec<u32> = c
+            .period
+            .iter()
+            .map(|&p| if p == 40 { u32::MAX } else { p as u32 - 1 })
+            .collect();
+        let sel40: Vec<u32> = c
+            .period
+            .iter()
+            .map(|&p| if p == 40 { u32::MAX } else { 0 })
+            .collect();
+        Schedule {
+            offsets,
+            buckets,
+            starts,
+            order,
+            mask,
+            sel40,
+        }
     }
 
-    pub fn bucket_count(&self) -> usize {
-        self.buckets.len()
-    }
-
-    /// 每 tick 访问的到期实体数（一个 80-tick 周期内的平均值）。
-    pub fn avg_due_per_tick(&self, _c: &Crowd) -> f64 {
+    pub fn avg_due_per_tick(&self) -> f64 {
         let mut per80 = 0usize;
         for (k, &p) in PERIODS.iter().enumerate() {
             for ph in 0..p as usize {
@@ -120,15 +157,21 @@ impl Schedule {
     }
 }
 
-/// 一个 80 tick 周期内，实体 i 到期的 tick：`tick % period == phase`。
 #[inline(always)]
 fn due(period: u8, phase: u8, tick: u32) -> bool {
     tick % period as u32 == phase as u32
 }
 
+fn bucket_range(sched: &Schedule, tick: u32, k: usize) -> std::ops::Range<usize> {
+    let p = PERIODS[k] as u32;
+    let b = sched.offsets[k] + (tick % p) as usize;
+    sched.starts[b]..sched.starts[b + 1]
+}
+
 pub fn run() {
     let mut crowd_a = Crowd::new(N, 0x3271);
     let mut crowd_b = Crowd::new(N, 0x3271);
+    let mut crowd_b2 = Crowd::new(N, 0x3271);
     let mut crowd_c = Crowd::new(N, 0x3271);
     let sched = Schedule::build(&crowd_c);
     let bytes = N * (4 + 4 + 4 + 4 + 1 + 1);
@@ -137,13 +180,10 @@ pub fn run() {
         N,
         bytes / N,
         bytes as f64 / (1024.0 * 1024.0),
-        sched.bucket_count(),
-        sched.avg_due_per_tick(&crowd_c),
-        100.0 * sched.avg_due_per_tick(&crowd_c) / N as f64
+        sched.buckets.len(),
+        sched.avg_due_per_tick(),
+        100.0 * sched.avg_due_per_tick() / N as f64
     );
-
-    const WARMUP: u32 = 80;
-    const TICKS: u32 = 160; // 2 个 80-tick 周期（lcm(1,2,4,8,16,40)=80）
 
     // --- A: 全量扫描（全部执行工作） ---
     for t in 0..WARMUP {
@@ -161,7 +201,7 @@ pub fn run() {
     }
     let (med_a, p95_a, _, mean_a) = stats(&a_ns);
 
-    // --- B: 全量扫描 + 错峰过滤 ---
+    // --- B: 全量扫描 + 错峰过滤（取模除法） ---
     for t in 0..WARMUP {
         for i in 0..N {
             if due(crowd_b.period[i], crowd_b.phase[i], t) {
@@ -185,7 +225,35 @@ pub fn run() {
     }
     let (med_b, p95_b, _, mean_b) = stats(&b_ns);
 
-    // --- C: 预分桶错峰（只遍历到期桶） ---
+    // --- B2: 全量扫描 + 无除法过滤（位掩码） ---
+    for t in 0..WARMUP {
+        let t40 = t % 40;
+        for i in 0..N {
+            let x = t ^ ((t ^ t40) & sched.sel40[i]);
+            if (x & sched.mask[i]) == crowd_b2.phase[i] as u32 {
+                crowd_b2.work(i, t);
+            }
+        }
+    }
+    let mut b2_ns = Vec::with_capacity(TICKS as usize);
+    let mut b2_visits = 0u64;
+    for t in WARMUP..WARMUP + TICKS {
+        let t0 = Instant::now();
+        let t40 = t % 40;
+        let mut visits = 0u32;
+        for i in 0..N {
+            let x = t ^ ((t ^ t40) & sched.sel40[i]);
+            if (x & sched.mask[i]) == crowd_b2.phase[i] as u32 {
+                crowd_b2.work(i, t);
+                visits += 1;
+            }
+        }
+        b2_visits += visits as u64;
+        b2_ns.push(t0.elapsed().as_secs_f64() * 1e9);
+    }
+    let (med_b2, p95_b2, _, mean_b2) = stats(&b2_ns);
+
+    // --- C: 预分桶索引（只遍历到期桶，按原 SoA 下标离散访问） ---
     for t in 0..WARMUP {
         for (k, &p) in PERIODS.iter().enumerate() {
             let list = &sched.buckets[sched.offsets[k] + (t % p as u32) as usize];
@@ -211,13 +279,62 @@ pub fn run() {
     }
     let (med_c, p95_c, _, mean_c) = stats(&c_ns);
 
-    // 校验：B 与 C 两种遍历访问到的实体集合/次数一致，且最终状态逐字节一致
-    assert_eq!(b_visits, c_visits, "B 与 C 到期访问次数不一致");
-    assert!(crowd_b.x == crowd_c.x && crowd_b.y == crowd_c.y, "错峰遍历 B/C 最终位置不一致");
-    assert!(crowd_b.state == crowd_c.state && crowd_b.energy == crowd_c.energy, "错峰遍历 B/C 最终状态不一致");
+    // --- D: 分频分组存储（按桶顺序重排为紧凑 SoA，只顺序遍历到期组） ---
+    let n = N;
+    let crowd_d0 = Crowd::new(N, 0x3271);
+    let mut gx = vec![0f32; n];
+    let mut gy = vec![0f32; n];
+    let mut genergy = vec![0i32; n];
+    let mut gstate = vec![0u32; n];
+    for (g, &orig) in sched.order.iter().enumerate() {
+        let o = orig as usize;
+        gx[g] = crowd_d0.x[o];
+        gy[g] = crowd_d0.y[o];
+        genergy[g] = crowd_d0.energy[o];
+        gstate[g] = crowd_d0.state[o];
+    }
+    drop(crowd_d0);
+    for t in 0..WARMUP {
+        for k in 0..PERIODS.len() {
+            for g in bucket_range(&sched, t, k) {
+                work_at(&mut gx, &mut gy, &mut genergy, &mut gstate, g, t);
+            }
+        }
+    }
+    let mut d_ns = Vec::with_capacity(TICKS as usize);
+    let mut d_visits = 0u64;
+    for t in WARMUP..WARMUP + TICKS {
+        let t0 = Instant::now();
+        let mut visits = 0u32;
+        for k in 0..PERIODS.len() {
+            for g in bucket_range(&sched, t, k) {
+                work_at(&mut gx, &mut gy, &mut genergy, &mut gstate, g, t);
+                visits += 1;
+            }
+        }
+        d_visits += visits as u64;
+        d_ns.push(t0.elapsed().as_secs_f64() * 1e9);
+    }
+    let (med_d, p95_d, _, mean_d) = stats(&d_ns);
 
+    // 校验：五种方式的到期访问次数一致；B/B2/C/D 最终状态逐字节一致
+    assert_eq!(b_visits, c_visits, "B 与 C 到期访问次数不一致");
+    assert_eq!(b2_visits, c_visits, "B2 与 C 到期访问次数不一致");
+    assert_eq!(d_visits, c_visits, "D 与 C 到期访问次数不一致");
+    assert!(crowd_b.x == crowd_c.x && crowd_b.y == crowd_c.y, "B/C 最终位置不一致");
+    assert!(crowd_b.state == crowd_c.state && crowd_b.energy == crowd_c.energy, "B/C 最终状态不一致");
+    assert!(crowd_b2.x == crowd_c.x && crowd_b2.state == crowd_c.state, "B2/C 最终状态不一致");
+    for (g, &orig) in sched.order.iter().enumerate() {
+        let o = orig as usize;
+        assert!(
+            gx[g] == crowd_c.x[o] && gy[g] == crowd_c.y[o] && gstate[g] == crowd_c.state[o] && genergy[g] == crowd_c.energy[o],
+            "D 与 C 最终状态不一致 g={g} orig={o}"
+        );
+    }
+
+    let vis = b_visits as f64 / TICKS as f64;
     println!(
-        "[sched] A 全量扫描(全部工作) x{} tick: median={} p95={} mean={} | {:.3} ms/tick, {:.1} ns/实体",
+        "[sched] A  全量扫描(全部工作) x{} tick: median={} p95={} mean={} | {:.3} ms/tick, {:.2} ns/实体",
         TICKS,
         fmt_ms(med_a),
         fmt_ms(p95_a),
@@ -226,25 +343,41 @@ pub fn run() {
         med_a / N as f64
     );
     println!(
-        "[sched] B 全量扫描+错峰过滤: median={} p95={} mean={} | 每 tick 访问 {:.0} 条, 相对 A {:.2}x",
+        "[sched] B  全量扫描+错峰过滤(取模): median={} p95={} mean={} | 每 tick 到期 {:.0} 条, 相对 A {:.2}x",
         fmt_ms(med_b),
         fmt_ms(p95_b),
         fmt_ms(mean_b),
-        b_visits as f64 / TICKS as f64,
+        vis,
         med_a / med_b
     );
     println!(
-        "[sched] C 预分桶错峰(只遍历到期桶): median={} p95={} mean={} | 每 tick 访问 {:.0} 条, 相对 A {:.2}x, 相对 B {:.2}x | 每到期实体 {:.1} ns",
+        "[sched] B2 全量扫描+错峰过滤(位掩码无除法): median={} p95={} mean={} | 相对 A {:.2}x, 相对 B {:.2}x",
+        fmt_ms(med_b2),
+        fmt_ms(p95_b2),
+        fmt_ms(mean_b2),
+        med_a / med_b2,
+        med_b / med_b2
+    );
+    println!(
+        "[sched] C  预分桶索引(只遍历到期桶): median={} p95={} mean={} | 相对 A {:.2}x, 相对 B {:.2}x | 每到期实体 {:.1} ns",
         fmt_ms(med_c),
         fmt_ms(p95_c),
         fmt_ms(mean_c),
-        c_visits as f64 / TICKS as f64,
         med_a / med_c,
         med_b / med_c,
-        med_c / (c_visits as f64 / TICKS as f64)
+        med_c / vis
     );
     println!(
-        "[sched] 校验: B/C 访问次数一致 ({c_visits} 次/{} tick) 且最终状态逐字节一致; checksum={:016x}",
+        "[sched] D  分频分组存储(到期组紧凑顺序): median={} p95={} mean={} | 相对 A {:.2}x, 相对 C {:.2}x | 每到期实体 {:.1} ns",
+        fmt_ms(med_d),
+        fmt_ms(p95_d),
+        fmt_ms(mean_d),
+        med_a / med_d,
+        med_c / med_d,
+        med_d / vis
+    );
+    println!(
+        "[sched] 校验: B/B2/C/D 到期访问次数一致 ({c_visits} 次/{} tick) 且最终状态逐字节一致; checksum={:016x}",
         TICKS,
         crowd_c.checksum()
     );

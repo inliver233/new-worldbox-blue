@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:15:36.698Z",
+  "updated_at": "2026-12-17T10:17:22.023Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -131,7 +131,7 @@
       "id": "09-goblin-camp",
       "probe": "jobs_matching_economy",
       "agent": "a9787319bbfc9aa99",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "05-stella-dei",
@@ -240,6 +240,12 @@
       "probe": "sim_ai_pathfinding_perf_research",
       "agent": "a5b141c12fea709e8",
       "status": "done"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_render_demo",
+      "agent": "a31cdc10fa926d938",
+      "status": "dispatched"
     }
   ]
 }

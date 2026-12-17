@@ -50,14 +50,16 @@
 
 ### A.4 flow_dir 解码/编码规则
 
-``text
+text
+```text
 方向码（高 3 位）: 0=E, 1=SE, 2=S, 3=SW, 4=W, 5=NW, 6=N, 7=NE
 level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, ilog2(flux))（flux≥1）
 无下游            : level==0（方向位必须清 0）；海/湖心/平原/冰盖均如此
 编码              : flow_dir = (level == 0) ? 0 : ((dir & 7) << 5) | level
 显示/玩法等级     : 阈值表（写进 00 常量表，按地图尺度标定），例如
                     level 0 → 无河；1..3 → 溪；4..6 → 支流；7..10 → 主干；>10 → 大河
-`
+```
+
 
 ### A.5 EcoDynamic（独立块级数组，懒分配；2 B/格）
 
@@ -92,7 +94,8 @@ level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, il
 
 ### A.8 读写入口与脏传播
 
-`text
+text
+```text
 WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
   ├─ 校验 edits（范围/最大高程/单次面积上限）
   ├─ 写入 TerrainBase（elev/water/biome/flags/flow_dir/resource…）
@@ -105,11 +108,13 @@ WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
   wb_world climate（雨影脏行/列）
   wb_world water（去抖后 rehydro，有界 bbox）
   wb_render（脏块重建子块网格）
-`
+```
+
 
 ## 附录 B：WorldGenSpec 与阶段子种子表（专题建议 schema）
 
-`rust
+rust
+```rust
 #[derive(Clone, Serialize, Deserialize)]
 pub struct WorldGenSpec {
     pub format_version: u16,          // 序列化格式版本，如 1
@@ -128,7 +133,8 @@ pub struct WorldGenSpec {
     pub features: u32,                // 位标志：动态湖泊/季节/雪线/…
     pub fingerprint: u32,             // 对以上字段 + 最终输出层的混合哈希（01 式）
 }
-`
+```
+
 
 ### B.1 阶段子种子表（建议固定槽位，新增只追加到末尾）
 
@@ -150,13 +156,15 @@ pub struct WorldGenSpec {
 
 ### B.2 存档头建议
 
-`text
+text
+```text
 [magic u32 "XWBW"] [save_version u16] [world_id u64]
 [world_gen_spec: rmp/json]
 [chunk table: chunk_id, revision, dirty/compressed, length, data...]
 [dynamic layers: presence bitmap, block data...]
 [fingerprint u32] [optional world_hash u64]
-`
+```
+
 
 读档流程：校验 magic/version → 迁移链 → 读 WorldGenSpec → 若 gen_version 或 params_hash 与当前运行不同，弹知情提示（“此存档由旧版生成算法创建，地形可能与你看到的不同”），不静默重算地形；缺失的动态块按空处理。
 
@@ -203,91 +211,91 @@ pub struct WorldGenSpec {
 
 | # | 位置 | 原文/常见说法 | 源码事实 | 锚点 | 处理建议 |
 |---|---|---|---|---|---|
-| D1 | reports/04-songs-of-foss/REPORT.md §3.7 | 群系“第一个匹配者胜出” | recalculate-biomes.lua 循环无 break，每次命中 t.biome = b，实为**后匹配覆盖前者**；rocky-wasteland 排第一=兜底；bog/marsh/swamp 因 has_marsh 恒 false 永不可达 | `04-songs-of-foss:`sote/game/ecology/recalculate-biomes.lua:18-10`9`、`sote/game/raws/biomes-loader.lua:429-472`（DEEP_DIVE 摘要已纠偏） | 以 DEEP_DIVE 为准，主报告待勘误 |
+| D1 | reports/04-songs-of-foss/REPORT.md §3.7 | 群系“第一个匹配者胜出” | recalculate-biomes.lua 循环无 break，每次命中 t.biome = b，实为**后匹配覆盖前者**；rocky-wasteland 排第一=兜底；bog/marsh/swamp 因 has_marsh 恒 false 永不可达 | `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-109`、`sote/game/raws/biomes-loader.lua:429-472`（DEEP_DIVE 摘要已纠偏） | 以 DEEP_DIVE 为准，主报告待勘误 |
 | D2 | 草稿 `03-世界生成与地形.md:98,271,284` | flow_dir “高 3 位方向 0..=7、8=无下游” | flow_dir[c] = 8 写入 u8 可存 8，但按“高 3 位”约定 8<<5=256 溢出 u8 → 0（东向）；方向码 8 在 3 位里装不下 | 同左 | 改“level=0 即无下游，方向位清 0”，或使用 flags bit7 |
-| D3 | reports/26-worldengine/REPORT.md/README | README 称有 rain shadow | precipitation.py 不读 elevation/风向/海洋距离，只读 temperature 与噪声 | `26-worldengine:`worldengine/simulations/precipitation.py:31-10`9` | 文档标“未实现”；不要作为雨影证据 |
-| D4 | reports/02-gaia-maker/SUMMARY.md 自述 | README “real physics and geology” | 量纲真实+查表近似；无风带/洋流/季节；板块/侵蚀/河流均无；Sim.rng 不入档；thread_rng 派生 | `reports/02-gaia-maker/SUMMARY.md:53`；`02-gaia-maker:`src/planet/sim.rs:12-13,9`7` | 报告中已标注；引用时保留“近似”限定 |
-| D5 | reports/05-stella-dei/DEEP_DIVE_climate_grid_simd_SUMMARY.md | 温室近似 | 温室项 (h2o*4+co2*40)*ln(E)*64000 量纲错 10⁹（面密度未换算 kg）；热传导尺度差 10⁶；分块并行写共享 newTemperature[邻居] | `05-stella-dei:`src/simulation/planet.zig:819-822,1354-136`8` | 仅作网格/SoA/数据视图参考，不抄公式 |
-| D6 | reports/04-songs-of-foss/REPORT.md §3.3.2 | 气候格平均高程 | calculate-grid-elevation.lua 中 cell.elevation = world.elevation[i] 疑似覆盖而非累加，随后又除 tt → 格平均高程被缩小 | `04-songs-of-foss:`sote/game/climate/calculate-grid-elevation.lua:29,3`8`（静态推断未运行） | 标 [推断]，原型复现前不当定论 |
-| D7 | reports/04-songs-of-foss/REPORT.md 运行期随机 | 生成/运行期确定性 | 运行期 spawn-tribes.lua 等用未种子化 love.math.random；world.rng 与 love.math.random 混用 | `04-songs-of-foss:`sote/game/world-gen/spawn-tribes.lua:31-5`9` | 引用为“同 seed 不可复现”反例 |
+| D3 | reports/26-worldengine/REPORT.md/README | README 称有 rain shadow | precipitation.py 不读 elevation/风向/海洋距离，只读 temperature 与噪声 | `26-worldengine:worldengine/simulations/precipitation.py:31-109` | 文档标“未实现”；不要作为雨影证据 |
+| D4 | reports/02-gaia-maker/SUMMARY.md 自述 | README “real physics and geology” | 量纲真实+查表近似；无风带/洋流/季节；板块/侵蚀/河流均无；Sim.rng 不入档；thread_rng 派生 | `reports/02-gaia-maker/SUMMARY.md:53`；`02-gaia-maker:src/planet/sim.rs:12-13,97` | 报告中已标注；引用时保留“近似”限定 |
+| D5 | reports/05-stella-dei/DEEP_DIVE_climate_grid_simd_SUMMARY.md | 温室近似 | 温室项 (h2o*4+co2*40)*ln(E)*64000 量纲错 10⁹（面密度未换算 kg）；热传导尺度差 10⁶；分块并行写共享 newTemperature[邻居] | `05-stella-dei:src/simulation/planet.zig:819-822,1354-1368` | 仅作网格/SoA/数据视图参考，不抄公式 |
+| D6 | reports/04-songs-of-foss/REPORT.md §3.3.2 | 气候格平均高程 | calculate-grid-elevation.lua 中 cell.elevation = world.elevation[i] 疑似覆盖而非累加，随后又除 tt → 格平均高程被缩小 | `04-songs-of-foss:sote/game/climate/calculate-grid-elevation.lua:29,38`（静态推断未运行） | 标 [推断]，原型复现前不当定论 |
+| D7 | reports/04-songs-of-foss/REPORT.md 运行期随机 | 生成/运行期确定性 | 运行期 spawn-tribes.lua 等用未种子化 love.math.random；world.rng 与 love.math.random 混用 | `04-songs-of-foss:sote/game/world-gen/spawn-tribes.lua:31-59` | 引用为“同 seed 不可复现”反例 |
 | D8 | synthesis/CONFLICT_PRESCAN.md Q6/Q14 | 04 多处疑似缺陷 / 26 雨影未实现 | Q14 已核验为真（无雨影）；Q6 群系覆盖语义已核验（无 break）；其余缺陷仍未运行验证 | 表中 | Q6 更新为“部分核验”；Q14 标“已核验” |
 
 ## 附录 E：源码锚点回读核验记录（节选，≥30 条）
 
 | 锚点 | 回读所见（摘要） | 核验方式 |
 |---|---|---|
-| `04-songs-of-foss:`sote/libsote/world.lua:4`6` | obj.tile_count = obj.size * obj.size * 30 + 2 | 读行 |
-| `04-songs-of-foss:`sote/libsote/world-generator.lua:171-18`0` | local function gen_phase_02() / gen-rocks / gen-climate | 读段 |
-| `04-songs-of-foss:`sote/libsote/world-generator.lua:224-22`6` | recalc_waterflow() / end 结束于约 226 | 读段 |
-| `04-songs-of-foss:`sote/game/entities/world.lua:9`5` | w.climate_grid_size = 256 | 读行 |
-| `04-songs-of-foss:`sote/game/climate/utils.lua:124-13`2` | get_tile_lerp_factors 计算四格权重 | 读段 |
-| `04-songs-of-foss:`sote/game/climate/utils.lua:168-17`1` | TEMP_DELTA_PER_KM = 4.3 与递减返回 | 读段 |
-| `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:4-1`2` | 常量组 BASE_TEMPERATURE_DEVIATION、HADLEY_CONTINENTALITY_DIVISOR 等 | 读段 |
-| `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:82-9`0` | if latabs > 80.0 then lower = ... 分段基温 | 读段 |
-| `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:117-12`8` | jan_rain_base = max(0, BASE_RAINFALL_DEVIATION + 70.0) | 读段 |
-| `04-songs-of-foss:`sote/game/climate/climate-simulation.lua:244-27`5` | 湿度公式与 base_wind | 读段 |
-| `04-songs-of-foss:`sote/game/climate/calculate-continentality.lua:105-11`6` | scaled_lat = 6*lat/90、pow(sigmoid(scaled),6) 融合 | 读段 |
-| `04-songs-of-foss:`sote/libsote/hydrology/calculate-waterflow.lua:51-5`6` | process_tile_waterflow 开头、tmp_bool_1[ti]=false | 读段 |
-| `04-songs-of-foss:`sote/libsote/hydrology/calculate-waterflow.lua:290-29`4` | <6000 才蒸发；注释 “Don't evaporate big rivers…” | 读段 |
-| `04-songs-of-foss:`sote/libsote/hydrology/gen-dynamic-lakes.lua:171-18`0` | manage_expansion_and_drainage / volume_to_fill = (true_elevation - water_level) * size | 读段 |
-| `04-songs-of-foss:`sote/libsote/hydrology/gen-rivers.lua:41-4`4` | construct_start_locations 遍历水体 | 读段 |
-| `04-songs-of-foss:`sote/game/ecology/recalculate-biomes.lua:18-24,98-10`9` | 循环无 break；末尾 t.biome = b | 读段 |
-| `04-songs-of-foss:`sote/game/raws/biomes-loader.lua:429-43`6` | biomes_load_order 首项 rocky-wasteland | 读段 |
-| `04-songs-of-foss:`sote/libsote/world.lua:408-41`0` | get_temperature_for 月内 lerp | 读段 |
-| `04-songs-of-foss:`sote/libsote/world.lua:432-43`8` | true_elevation_for_waterflow 陆/水分支 | 读段 |
-| `04-songs-of-foss:`sote/libsote/post-tectonic.lua:4-1`2` | fix_elevation 循环遍历邻居 | 读段 |
-| `04-songs-of-foss:`sote/game/entities/world.lua:412-41`5` | 四类植被 tile.x*(1-VEGETATION_GROWTH)+ideal*VEGETATION_GROWTH | 读段 |
-| `04-songs-of-foss:`sote/game/world-gen/spawn-tribes.lua:31-5`9` | love.math.random() 调用 | 读段 |
-| `26-worldengine:`worldengine/generation.py:218-23`3` | sub_seeds = rng.randint(0, iinfo(int32).max, size=100) 与冻结注释 | 读段 |
-| `26-worldengine:`worldengine/generation.py:112-11`4` | find_threshold_f(e, 0.10) / 0.03 | 读段 |
-| `26-worldengine:`worldengine/simulations/temperature.py:90-9`5` | temp = (latitude_factor*12+n*1)/13.0/distance_to_sun 与山线递减 | 读段 |
-| `26-worldengine:`worldengine/simulations/erosion.py:2`1` | RIVER_TH = 0.02 | 读行 |
-| `26-worldengine:`worldengine/simulations/erosion.py:125-13`5` | river_sources docstring 与沿流向累加说明 | 读段 |
-| `26-worldengine:`worldengine/simulations/hydrology.py:17-3`4` | _watermap/droplet 定义 | 读段 |
-| `26-worldengine:`worldengine/simulations/biome.py:24-3`6` | is_temperature_polar 与 is_humidity_superarid 分支 | 读段 |
-| `26-worldengine:`worldengine/simulations/irrigation.py:21-2`9` | radius = 10、d = arange(...) | 读段 |
-| `26-worldengine:`worldengine/simulations/humidity.py:15-2`4` | precipitationWeight = 1.0 / irrigationWeight = 3 | 读段 |
-| `26-worldengine:`worldengine/simulations/icecap.py:36-4`4` | max_freeze_percentage = 0.60 / freeze_chance_window = 0.20 | 读段 |
-| `26-worldengine:`worldengine/simulations/precipitation.py:31-4`0` | _calculate 开头只取 gamma_curve/curve_offset/height/width/border（无 elevation） | 读段 + grep |
-| `25-fantasy-map-generator:`src/model/generation-pipeline.ts:38-4`8` | grid → heightmap → markupGrid → depressionLakes → nearSeaLakes → … | 读段 |
-| `25-fantasy-map-generator:`src/model/graph/grid-generator.ts:3`2` | Math.random = Alea(seed); // reset PRNG | 读行 |
-| `25-fantasy-map-generator:`src/model/physical/temperature-generator.ts:12-2`5` | tropics=[16,-20]、tropicalGradient=0.15 | 读段 |
-| `25-fantasy-map-generator:`src/model/physical/precipitation-generator.ts:24,44-5`2` | MAX_PASSABLE_ELEVATION=85；diff=max(h[i+n]-h[i],0)、mod=(h[i+n]/70)**2 | 读段 |
-| `25-fantasy-map-generator:`src/model/physical/river-generator.ts:17-1`9` | MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100 | 读段 |
-| `25-fantasy-map-generator:`src/model/physical/biomes-generator.ts:150-156,278-28`0` | biomesMatrix 5 行、moistureBand/temperatureBand | 读段 |
-| `02-gaia-maker:`src/planet/mod.rs:135-15`1` | advance 11 次模块调用 + update/cycles/apply_diff | 读段 |
-| `02-gaia-maker:`src/planet/heat_transfer.rs:57-7`2` | old_heat_amount/insolation/greenhouse_effect | 读段 |
-| `02-gaia-maker:`src/planet/water.rs:68-8`0` | advance_rainfall_calc 开头 | 读段 |
-| `02-gaia-maker:`src/planet/biome.rs:194-20`0` | process_biome_transition + current_priority | 读段 |
-| `02-gaia-maker:`src/planet/new.rs:100-11`4` | sim.before_start = true 与 for _ in 0..cycles_before_start | 读段 |
-| `02-gaia-maker:`src/planet/sim.rs:12-13,9`7` | pub rng: SmallRng；rng: misc::get_rng() | 读段 |
+| `04-songs-of-foss:sote/libsote/world.lua:46` | obj.tile_count = obj.size * obj.size * 30 + 2 | 读行 |
+| `04-songs-of-foss:sote/libsote/world-generator.lua:171-180` | local function gen_phase_02() / gen-rocks / gen-climate | 读段 |
+| `04-songs-of-foss:sote/libsote/world-generator.lua:224-226` | recalc_waterflow() / end 结束于约 226 | 读段 |
+| `04-songs-of-foss:sote/game/entities/world.lua:95` | w.climate_grid_size = 256 | 读行 |
+| `04-songs-of-foss:sote/game/climate/utils.lua:124-132` | get_tile_lerp_factors 计算四格权重 | 读段 |
+| `04-songs-of-foss:sote/game/climate/utils.lua:168-171` | TEMP_DELTA_PER_KM = 4.3 与递减返回 | 读段 |
+| `04-songs-of-foss:sote/game/climate/climate-simulation.lua:4-12` | 常量组 BASE_TEMPERATURE_DEVIATION、HADLEY_CONTINENTALITY_DIVISOR 等 | 读段 |
+| `04-songs-of-foss:sote/game/climate/climate-simulation.lua:82-90` | if latabs > 80.0 then lower = ... 分段基温 | 读段 |
+| `04-songs-of-foss:sote/game/climate/climate-simulation.lua:117-128` | jan_rain_base = max(0, BASE_RAINFALL_DEVIATION + 70.0) | 读段 |
+| `04-songs-of-foss:sote/game/climate/climate-simulation.lua:244-275` | 湿度公式与 base_wind | 读段 |
+| `04-songs-of-foss:sote/game/climate/calculate-continentality.lua:105-116` | scaled_lat = 6*lat/90、pow(sigmoid(scaled),6) 融合 | 读段 |
+| `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:51-56` | process_tile_waterflow 开头、tmp_bool_1[ti]=false | 读段 |
+| `04-songs-of-foss:sote/libsote/hydrology/calculate-waterflow.lua:290-294` | <6000 才蒸发；注释 “Don't evaporate big rivers…” | 读段 |
+| `04-songs-of-foss:sote/libsote/hydrology/gen-dynamic-lakes.lua:171-180` | manage_expansion_and_drainage / volume_to_fill = (true_elevation - water_level) * size | 读段 |
+| `04-songs-of-foss:sote/libsote/hydrology/gen-rivers.lua:41-44` | construct_start_locations 遍历水体 | 读段 |
+| `04-songs-of-foss:sote/game/ecology/recalculate-biomes.lua:18-24,98-109` | 循环无 break；末尾 t.biome = b | 读段 |
+| `04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-436` | biomes_load_order 首项 rocky-wasteland | 读段 |
+| `04-songs-of-foss:sote/libsote/world.lua:408-410` | get_temperature_for 月内 lerp | 读段 |
+| `04-songs-of-foss:sote/libsote/world.lua:432-438` | true_elevation_for_waterflow 陆/水分支 | 读段 |
+| `04-songs-of-foss:sote/libsote/post-tectonic.lua:4-12` | fix_elevation 循环遍历邻居 | 读段 |
+| `04-songs-of-foss:sote/game/entities/world.lua:412-415` | 四类植被 tile.x*(1-VEGETATION_GROWTH)+ideal*VEGETATION_GROWTH | 读段 |
+| `04-songs-of-foss:sote/game/world-gen/spawn-tribes.lua:31-59` | love.math.random() 调用 | 读段 |
+| `26-worldengine:worldengine/generation.py:218-233` | sub_seeds = rng.randint(0, iinfo(int32).max, size=100) 与冻结注释 | 读段 |
+| `26-worldengine:worldengine/generation.py:112-114` | find_threshold_f(e, 0.10) / 0.03 | 读段 |
+| `26-worldengine:worldengine/simulations/temperature.py:90-95` | temp = (latitude_factor*12+n*1)/13.0/distance_to_sun 与山线递减 | 读段 |
+| `26-worldengine:worldengine/simulations/erosion.py:21` | RIVER_TH = 0.02 | 读行 |
+| `26-worldengine:worldengine/simulations/erosion.py:125-135` | river_sources docstring 与沿流向累加说明 | 读段 |
+| `26-worldengine:worldengine/simulations/hydrology.py:17-34` | _watermap/droplet 定义 | 读段 |
+| `26-worldengine:worldengine/simulations/biome.py:24-36` | is_temperature_polar 与 is_humidity_superarid 分支 | 读段 |
+| `26-worldengine:worldengine/simulations/irrigation.py:21-29` | radius = 10、d = arange(...) | 读段 |
+| `26-worldengine:worldengine/simulations/humidity.py:15-24` | precipitationWeight = 1.0 / irrigationWeight = 3 | 读段 |
+| `26-worldengine:worldengine/simulations/icecap.py:36-44` | max_freeze_percentage = 0.60 / freeze_chance_window = 0.20 | 读段 |
+| `26-worldengine:worldengine/simulations/precipitation.py:31-40` | _calculate 开头只取 gamma_curve/curve_offset/height/width/border（无 elevation） | 读段 + grep |
+| `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-48` | grid → heightmap → markupGrid → depressionLakes → nearSeaLakes → … | 读段 |
+| `25-fantasy-map-generator:src/model/graph/grid-generator.ts:32` | Math.random = Alea(seed); // reset PRNG | 读行 |
+| `25-fantasy-map-generator:src/model/physical/temperature-generator.ts:12-25` | tropics=[16,-20]、tropicalGradient=0.15 | 读段 |
+| `25-fantasy-map-generator:src/model/physical/precipitation-generator.ts:24,44-52` | MAX_PASSABLE_ELEVATION=85；diff=max(h[i+n]-h[i],0)、mod=(h[i+n]/70)**2 | 读段 |
+| `25-fantasy-map-generator:src/model/physical/river-generator.ts:17-19` | MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100 | 读段 |
+| `25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156,278-280` | biomesMatrix 5 行、moistureBand/temperatureBand | 读段 |
+| `02-gaia-maker:src/planet/mod.rs:135-151` | advance 11 次模块调用 + update/cycles/apply_diff | 读段 |
+| `02-gaia-maker:src/planet/heat_transfer.rs:57-72` | old_heat_amount/insolation/greenhouse_effect | 读段 |
+| `02-gaia-maker:src/planet/water.rs:68-80` | advance_rainfall_calc 开头 | 读段 |
+| `02-gaia-maker:src/planet/biome.rs:194-200` | process_biome_transition + current_priority | 读段 |
+| `02-gaia-maker:src/planet/new.rs:100-114` | sim.before_start = true 与 for _ in 0..cycles_before_start | 读段 |
+| `02-gaia-maker:src/planet/sim.rs:12-13,97` | pub rng: SmallRng；rng: misc::get_rng() | 读段 |
 | `02-gaia-maker:assets/planet.params.ron:413` | cycles_before_start: 150 | 读行 |
-| `16-veloren:`world/src/sim/erosion.rs:744-75`0` | let q = 0.2; 后续 q_=1.5、k_da | 读段 |
-| `16-veloren:`world/src/sim/mod.rs:889-89`3` | max_erosion_per_delta_t、n_steps = (100.0*erosion_quality) | 读段 |
-| `16-veloren:`world/src/config.rs:58-7`4` | sea_level: 140.0、mountain_scale: 2048.0 | 读段 |
-| `16-veloren:`world/src/sim/mod.rs:2793-280`4` | get_biome 阈值链（Ocean/Lake/Snowland/Mountain/Desert…） | 读段 |
-| `03-worlds:`Assets/Scripts/WorldEngine/World.cs:2551-256`2` | GenerateTerrain 前几步调用 | 读段 |
-| `03-worlds:`Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-96`8` | GetLocalRandomInt(long date, int queryOffset, int maxValue) | 读段 |
-| `05-stella-dei:`src/simulation/planet.zig:702-71`4` | groundCp=700、waterCp=4184/2093、pointMass | 读段 |
-| `05-stella-dei:`src/simulation/planet.zig:819-82`2` | greenhouseEffect = min(radiantEmittance*0.9, (h2o*4+co2*40)*log(E)*64000) | 读段 |
-| `05-stella-dei:`src/simulation/planet.zig:1354-136`8` | targetTotalHeight、originalTransmitted、newWaterMass[target] += | 读段 |
-| `05-stella-dei:`src/utils.zig:28,10`5` | IcosphereMesh、generate(allocator, numSubdivisions, octants) | 读段 |
-| `01-ashfolk:`src/generation/world-generator.ts:173-18`2` | generateWorld(seed, options, onProgress, …) | 读段 |
-| `01-ashfolk:`src/generation/erosion.ts:7-1`4` | CAPACITY=4 / DEPOSITION_SPEED=0.3 / EROSION_SPEED=0.32 / HEIGHT_SCALE=1600 / MAXIMUM_STEPS=60 | 读段 |
-| `01-ashfolk:`src/simulation/world/water-recomputation.ts:11,112-11`6` | QUIET_SECONDS_BEFORE_RECOMPUTE=0.7；去抖后 return this.recompute() | 读段 |
-| `08-dwarfcorp:`DwarfCorp/World/Overworld/OverworldGenerator.cs:158-16`6` | public void GenerateWorld() 起点 | 读段 |
-| `13-widelands:`src/editor/map_generator.cc:255-26`6` | generate_random_value_map 分配 values 数组 | 读段 |
-| `06-rim-rs:`crates/rimworld_sim/src/native_mapgen.rs:247-25`8` | elevation_module 抽 base_freq/detail_freq/detail_strength | 读段 |
+| `16-veloren:world/src/sim/erosion.rs:744-750` | let q = 0.2; 后续 q_=1.5、k_da | 读段 |
+| `16-veloren:world/src/sim/mod.rs:889-893` | max_erosion_per_delta_t、n_steps = (100.0*erosion_quality) | 读段 |
+| `16-veloren:world/src/config.rs:58-74` | sea_level: 140.0、mountain_scale: 2048.0 | 读段 |
+| `16-veloren:world/src/sim/mod.rs:2793-2804` | get_biome 阈值链（Ocean/Lake/Snowland/Mountain/Desert…） | 读段 |
+| `03-worlds:Assets/Scripts/WorldEngine/World.cs:2551-2562` | GenerateTerrain 前几步调用 | 读段 |
+| `03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-968` | GetLocalRandomInt(long date, int queryOffset, int maxValue) | 读段 |
+| `05-stella-dei:src/simulation/planet.zig:702-714` | groundCp=700、waterCp=4184/2093、pointMass | 读段 |
+| `05-stella-dei:src/simulation/planet.zig:819-822` | greenhouseEffect = min(radiantEmittance*0.9, (h2o*4+co2*40)*log(E)*64000) | 读段 |
+| `05-stella-dei:src/simulation/planet.zig:1354-1368` | targetTotalHeight、originalTransmitted、newWaterMass[target] += | 读段 |
+| `05-stella-dei:src/utils.zig:28,105` | IcosphereMesh、generate(allocator, numSubdivisions, octants) | 读段 |
+| `01-ashfolk:src/generation/world-generator.ts:173-182` | generateWorld(seed, options, onProgress, …) | 读段 |
+| `01-ashfolk:src/generation/erosion.ts:7-14` | CAPACITY=4 / DEPOSITION_SPEED=0.3 / EROSION_SPEED=0.32 / HEIGHT_SCALE=1600 / MAXIMUM_STEPS=60 | 读段 |
+| `01-ashfolk:src/simulation/world/water-recomputation.ts:11,112-116` | QUIET_SECONDS_BEFORE_RECOMPUTE=0.7；去抖后 return this.recompute() | 读段 |
+| `08-dwarfcorp:DwarfCorp/World/Overworld/OverworldGenerator.cs:158-166` | public void GenerateWorld() 起点 | 读段 |
+| `13-widelands:src/editor/map_generator.cc:255-266` | generate_random_value_map 分配 values 数组 | 读段 |
+| `06-rim-rs:crates/rimworld_sim/src/native_mapgen.rs:247-258` | elevation_module 抽 base_freq/detail_freq/detail_strength | 读段 |
 | `20-powder-toy:src/SimulationConfig.h:10-14` | CELL=4、CELLS=153×96、RES=CELLS*CELL | 读段 |
 | `20-powder-toy:src/simulation/Air.cpp:260-270` | Air::update_air 开头 | 读段 |
-| `21-sandspiel:`crate/src/lib.rs:180-19`5` | pub fn tick(&mut self) | 读段 |
-| `32-worldbox-mcp:`docs/game-api-notes.md:15-3`0` | MapBox 字段/WorldTile[,]/WorldTile[] | 读段 |
-| `w01-gleba-itch:`web_refs/w01-gleba-itch/page-12.txt:72-7`8` | 地转风近似、ITCZ、STHZ、极锋、季节风与洋流、气候带 | 读段 |
-| `37-procgen-links:`reports/37-procgen-links/REPORT.md:103-11`0` | davidar 流功率侵蚀/MSLP/温度/科氏风；Azgaar 矩阵 | 读报告段 |
+| `21-sandspiel:crate/src/lib.rs:180-195` | pub fn tick(&mut self) | 读段 |
+| `32-worldbox-mcp:docs/game-api-notes.md:15-30` | MapBox 字段/WorldTile[,]/WorldTile[] | 读段 |
+| `w01-gleba-itch:web_refs/w01-gleba-itch/page-12.txt:72-78` | 地转风近似、ITCZ、STHZ、极锋、季节风与洋流、气候带 | 读段 |
+| `37-procgen-links:reports/37-procgen-links/REPORT.md:103-110` | davidar 流功率侵蚀/MSLP/温度/科氏风；Azgaar 矩阵 | 读报告段 |
 
 ## 附录 F：本专题引用材料清单
 
 - 一手 REPORT（≥20 份）：reports/04-songs-of-foss/REPORT.md、reports/26-worldengine/REPORT.md、reports/25-fantasy-map-generator/REPORT.md、reports/02-gaia-maker/REPORT.md、reports/16-veloren/REPORT.md、reports/03-worlds/REPORT.md、reports/05-stella-dei/REPORT.md、reports/01-ashfolk/REPORT.md、reports/08-dwarfcorp/REPORT.md、reports/13-widelands/REPORT.md、reports/06-rim-rs/REPORT.md、reports/20-powder-toy/REPORT.md、reports/21-sandspiel/REPORT.md、reports/27-neighborly/REPORT.md、reports/32-worldbox-mcp/REPORT.md、reports/37-procgen-links/REPORT.md、reports/w01-gleba-itch/REPORT.md、reports/04-songs-of-foss/DEEP_DIVE_geology_climate_pipeline_SUMMARY.md、reports/02-gaia-maker/DEEP_DIVE_climate_civ_engine_SUMMARY.md、reports/05-stella-dei/DEEP_DIVE_climate_grid_simd_SUMMARY.md、reports/w01-gleba-itch/DEEP_DIVE_01_pipeline.md、reports/26-worldengine/ESSENCE.md、reports/04-songs-of-foss/ESSENCE.md。
 - 摘要（全部 43 份中与本专题相关）：04/26/25/02/16/03/05/w01/37/20/21/01/08/13/06/27/32 的 SUMMARY.md；未逐份读但用于全局地图的其余 SUMMARY 不作证据引用。
 - 蓝图与预扫描：synthesis/blueprint/00-baseline-review.md、synthesis/blueprint/SHARED_CONTEXT.md、synthesis/CONFLICT_PRESCAN.md、synthesis/TERMINOLOGY_GLOSSARY.md、草稿 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md 与 04-气候与生态.md。
-- 源码核验：repos/<id>/` 下逐条回读（附录 E）。
+- 源码核验：repos/<id>/ 下逐条回读（附录 E）。

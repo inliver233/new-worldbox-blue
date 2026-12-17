@@ -136,3 +136,62 @@
 
 `12-mindustry` 的 `LExecutor` 是“脚本按块计费”的好例子：逻辑块单步 VM（`core/src/mindustry/logic/LExecutor.java`，见 `reports/12-mindustry/DEEP_DIVE_netcode_entityc.md:1-40` 的精读清单）把脚本执行成本限制在可控范围；`17-project-alice` 的 FIF 字节码 + LLVM JIT 对照解释器（`CHECK_LLVM_RESULTS`）则是“快路径与慢路径同语义对拍”的范本。`09-goblin-camp` 的 Python 桥有 `apiVersion == Script::version` 门禁却全部注释，说明脚本桥必须从第一天就有真实用例与测试，否则很快腐烂。
 
+## 解耦机制谱系：从定向事件到代码生成
+
+> 把 30 份 REPORT 的“解耦机制”小节归并后，实际被反复使用的只有 13 种机制。它们不是互斥选项，而是按“通信—顺序—数据—安全”四个问题各管一段。
+
+| # | 机制 | 代表实现与锚点 | 解决的问题 | 代价 / 失效条件 |
+|---|---|---|---|---|
+| D1 | **定向事件 + 构件型分发表** | SS14：`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533`、`:562`；`EntityEventBus.Ordering.cs:14`；`[ByRefEvent]` 零分配 | 调用方不知道谁处理；处理器可按组件组合缓存；回调中增删组件安全 | 需要构件型/组件索引基础设施；事件链隐式，调试靠指标与日志；热循环“到处抛事件”会放大成本 |
+| D2 | **广播/订阅总线** | SS14 广播事件、Mindustry `Events.on/fire`（约 181 处）、Neighborly `EventManager`（`27-neighborly:src/neighborly/ecs.py:1102`）、Widelands `Notifications::publish` | 一对多通知（统计、成就、UI、日志） | 订阅顺序与重复订阅风险；SS14 规则是“定向优先于广播”；不能拿它替代请求—响应 |
+| D3 | **声明式顺序 + 启动期校验** | SS14 `UpdatesAfter/Before` 拓扑排序（`EntitySystemManager.cs:244`）、事件 `orderType+before/after`（`EntityEventBus.Ordering.cs:14`），冲突启动即抛错；Thrive 属性生成时间表（`23-thrive:src/tools/SystemToSchedule.cs:75`） | 顺序可见、可重排、不靠“碰巧的代码位置” | 需要写约束；`01-ashfolk`/`17-project-alice` 用固定表或注释法，规模大后维护风险高 |
+| D4 | **延迟事件 / 事件队列** | SS14 `QueueLocalEvent` 在 tick 末统一处理（`EntitySystem.cs:156`）；Worlds `BinaryTree<long, WorldEvent>`（`03-worlds:.../World.cs:290`）；Widelands `CmdQueue` 65536 桶（`13-widelands:src/commands/cmd_queue.h:28`） | 避免重入、保证顺序、可存档定时 | 队列膨胀要限流；Widelands 注释记录早期全局 `priority_queue` 在大对局成瓶颈，改定长桶 |
+| D5 | **命令 / 意图队列** | Widelands UI 只发 `PlayerCommand`（`13-widelands:src/logic/game.cc:850`、`:1039`），逻辑线程 `Game::think` 开头排空；Alice `command_data` + `can_*/execute_*`（`commands_containers.hpp:11`）；Ashfolk zod 命令批（`simulation-worker-api.ts:131`）；Rim-rs `Sim::apply(Command)`（`06-rim-rs:crates/rimworld_sim/src/sim.rs:654`）；Mindustry `@Remote` 校验抛 `ValidateException` | 所有外部输入（玩家/网络/脚本/UI）单一入口，可校验、可回放、可限速 | 每个动作要写 `can_*` 与 `execute_*` 两份；命令格式版本化；别与 JobQueue 混（见术语 T10） |
+| D6 | **显式上下文 / 依赖注入** | SS14 IoC + `[Dependency]`（2,233 处）；Ashfolk 构造函数注入 `WorldState/IdentifierSource/Chronicle/EffectLog`；Cultivation `GameCommandDependencies` 等 dataclass；反面：Goblin Camp 7 单例、Alice/Mindustry 全局静态 | 依赖可见、可替换测试替身 | DI 容器本身不制造边界：SS14 系统间仍互依；全局单例让并行与单测不可能（`09-goblin-camp` 整章证据） |
+| D7 | **数据原型继承 + 延迟解析 + 工厂** | SS14 `parent/abstract` + `EntityPrototype.cs:145`（`Parents`）、`:255`（`GetLoadPlan` 预编译生成计划）、`migration.yml`；CDDA `generic_factory.h:139/245` 的 `copy-from` + 延迟队列 + 未读字段审计；Neighborly Pydantic `ContentDefinition` + 定义编译器；Widelands 两阶段懒加载（`description_manager.cc:74`、`:132`） | 内容复用、变体微调、Mod 覆盖、加载期报错 | 列表继承是“整体替换”不是深合并；加载顺序/目录顺序影响结果；失败仍注册/静默未知字段是常见实锤坑（`10`/`02`） |
+| D8 | **代码生成替代样板** | SS14 组件状态/网络生成器 + `[SubscribeLocalEvent]` 生成 `AutoSubscriptions`；Thrive 时间表（`SystemToSchedule.cs:75`）；Mindustry `EntityProcess.java:60`、`EntityIO.java:131`；Alice `ParserGenerator`/`FifInterfaceGenerator`；Citybound `kay_codegen`；DF 结构 IDL（`36-df-structures:StructFields.pm:667`） | 状态同步/序列化/池化/分组/调度等横切代码不再手写漂移 | 生成物不可读、IDE 跳转受损（Citybound `kay_auto` 占 29%）；生成器本身要维护；构建期需自动追加 revision（Mindustry 43 目录 205 份 JSON） |
+| D9 | **脏标记 / 版本号缓存** | SS14 `Dirty(uid, comp)`（`EntityManager.cs:441`）；Thrive 组件内脏标志；CDDA `level_cache` 多代 revision（`level_cache.h:135`）；Gaia `UpdateDraw`；Ashfolk `RegionChangeTracker` | 只重算/只同步变化项 | 无条件每 tick 标脏会毁掉预测与增量同步；版本号要集中管理、可平凡清空（CDDA 的 21 层缓存约 32 MiB 靠 generation 判脏） |
+| D10 | **窄契约 / 帧契约** | Veloren `NpcActivity`/`NpcInput`（`16-veloren:common/src/rtsim.rs:235`）；Rim-rs 白名单 API（`apply/tick/save/load`）；Ashfolk `createSimulationWorkerApi` 四方法 + typed frame；Gaia `Planet/Sim/Params` 三资源 | 层间只传固定字段，测试可替换、可无头 | 帧字段多份手工同步是反例（Ashfolk `frame.ts`/`FrameBuilder`/`frameBuffers` 三处）；字段表与 transfer 清单必须单一数据源 |
+| D11 | **纯函数推导 + 差分** | Citybound `PlanningLogic`/`actions_to`（`19-citybound:cb_planning/src/lib.rs:489`、`:753`）与 `KnownState` 差分（`:152`） | 计划可预览、可 diff、可撤销；网络只发最小增量 | 纯函数需不可变输入；原型用内容哈希做身份（`PrototypeID::from_influences`）会让“改内容=改身份”，要配版本 |
+| D12 | **单一写入入口 / 访问面收窄** | SS14 系统方法 + `[Access]` 编译期拦截；Thrive `XxxHelpers`；CDDA 长动作对象；Cultivation `runtime.run_mutation`；ZhuLu `ModifierPipeline` + `ModifierChannels` 唯一通道名（`33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:19`、`:48`） | 副作用集中（dirty、appearance、事件）不遗漏；通道名一致 | 写入口太少会变回“上帝方法”；历史教训：ZhuLu 曾因手写通道字符串对不上导致整场 Buff 失效 |
+| D13 | **脚本/DSL 钩子** | Widelands 生产 DSL 编译为 C++ 动作（`production_program.cc:1231`）；SS14 YAML 效果/条件；Porcupine Lua 函数名；Mindustry Rhino + LExecutor；NML Harmony；DFHack IDL | 内容作者不改引擎；Mod 生态 | 字符串函数名无加载期校验；运行时编译/反射无 ABI；脚本全局状态入档复杂；热点绝不能进 VM |
+
+**三条解耦纪律（从反例提炼）**：
+1. **区分“解耦哪一层”**。SS14 在实体/组件/行为层用事件完全解耦，但系统—系统层保留 2,233 个 `[Dependency]` 字段；这不是失败，而是明确边界。自研应把“跨领域调用”收敛到少数门面（`wb_api` + 事件队列），领域内允许直接函数调用。
+2. **不让字符串成为唯一契约**。Porcupine 的 XML `functionName`、Goblin Camp 的硬编码消息、Citybound 的 `"type"` 字符串都有运行时才暴露的失败；字符串 ID 必须配加载期/启动期校验（`KeyVerifier` 式）或代码生成常量（Mindustry `classids.properties` 只追加）。
+3. **事件链要可观测**。SS14 的代价一段写得很清楚：事件链隐式，调试靠 `EntitySystemManager` 指标、HTN/节点可视化、`ToPrettyString` 与日志；所以自研从第一天就该有事件计数器、阶段耗时直方图与每 tick 预算超限告警。
+
+## 系统爆炸治理：八个项目的处方与失效点
+
+| 项目 | 规模事实 | 治理处方 | 失效点 / 代价 |
+|---|---|---|---|
+| 14-space-station-14 | 316 Server + 776 Shared + 79 Client 个 `EntitySystem`；254 个 Server 子系统目录；11,537 实体原型；35.2 万行 YAML | ① 一个机制一个系统，但一个领域可拆多个 partial 文件（`AtmosphereSystem` 17 个 partial）；② 状态进组件、跨实体关系进容器/节点图（身体=器官实体容器、电网=`NodeContainerComponent` 的 Node 图）；③ 通信优先定向事件、按引用结构体、`QueueLocalEvent`；④ `[Access]` 收窄字段；⑤ 逻辑放 Shared、两端差异同名前缀覆写；⑥ 初始化放 `MapInitEvent`、分配/释放成对 `ComponentInit/Shutdown`；⑦ 能写进数据就别写代码；⑧ 顺序声明式、冲突启动期抛错；⑨ 源码生成替代模板、分析器替代码评；⑩ 预算/暂停/校验是一等公民 | 查询仍是字典枚举（`EntityManager.Components.cs:2698`）；系统—系统 2,233 个 `[Dependency]`；事件链调试成本；`Content.Server` 仍有每 tick 全量查询 TODO（`PowerNetSystem.cs:292`） |
+| 23-thrive | 150 细胞/10 物种 60 FPS 基准、压测到 2,500 实体；`SimpleBarrier(2)` 时间槽 | 属性声明（`RunsAfter/Reads/Writes/RunsOnMainThread/RuntimeCost`）由工具求解时间表并生成；组件纯数据 + 同文件 `Helpers` 做多步操作；脏标志/缓存标志；数据注册表 `Check(name)` 完整性校验；更新期 `CommandBuffer`/删除队列；Auto-Evo 后台任务 5–20 ms/步 | “系统清单双份维护”（完整模拟与仅视觉模拟）；时间表依赖构建期代码生成，调试需看生成物；Auto-Evo 仍非确定（`new XoShiRo256starstar()`） |
+| 02-gaia-maker | 128×64=8,192 格；28 个模拟模块；`advance` 固定流水线；17.5k 行 | ① `Planet::advance` 是唯一显式编排点；② 分频写在模块首行 `cycles % N`；③ 查表 `linear_interpolation` 代替分支；④ `EnumDiscriminants` 生成 `*Kind` 纯标签枚举用于计数/去重；⑤ Bevy `SystemSet` 粗粒度分层避免 `.before(具体系统)` 成网 | 新增行为要改 `advance`、多个 enum 与数处 `match`（`BuildingEffect` 四处匹配）；`Structure` 枚举决定代码分支，数据加新结构仍需改码；源码 0 测试 |
+| 27-neighborly | 13 个固定系统；Python ECS；`tests` 1,020 行 | 固定 13 系统只覆盖“必须每 tick 的机制”；新增行为写成 `LifeEvent` 子类；Trait=可撤销效果束（`StatBuff/AddSocialRule/...`）；社会规则/地点偏好规则数据化并可 `source` 撤销；扩展点注册（`add_effect_type/add_precondition_type/add_consideration/add_system`） | 系统顺序隐式、插件 `priority=0`；字符串 stat/类名；组件反向 import 抽象层；`remove_social_rule` 误调 `add_rule` 等未测实锤 |
+| 12-mindustry | 48 个 `@Component`；约 166 个 `@Remote`；约 181 处 `Events.on/fire`；43 目录 205 份 revision | 五道收缩阀：① 统一建造/拆除入口 + `acceptItem/updateConsumption` 最小契约；② `Consume` 组合式消耗（约 30 个子类）把“投入/效率/扣料”集中；③ `BlockIndexer` 标志位索引替代全图扫描；④ `@EntityDef` 编译期复用组件；⑤ `@Remote` 注解生成协议，校验失败 `ValidateException` 静默忽略 | 方块类 1,000–2,000 行内聚逻辑；`Vars` 全局静态服务定位；运行时不能增删组件；`fixedUpdate` 定义未调用（Q7 待核） |
+| 19-citybound | 44 个 `kay_auto.rs` 6,378 行 ≈ 手写 15,626 行 29%；单线程 | trait 即接口、实现即插件（20 余个 trait，如 `Temporal/Sleeper/Constructable/Link/Household/...`）；`kay_codegen` 为每个 `pub fn` 生成消息 struct 与 handler；组合式规划管线（道路/分区/植被三个 `PlanningStepFn` 叠加）；Actor 作事务边界；`Known*State` 最小 diff | 单线程 + `static mut`；`global_broadcast` 无空间过滤；每车道/每出行一个 Actor 的粒度在百万个体下会放大消息量（被否记录五条前提）；代码生成影响 IDE 体验 |
+| 13-widelands | 50 ms 逻辑帧、30 FPS 渲染；65536 桶时间轮；13 个 CI | UI→`GameController`→`PlayerCommand`→`CmdQueue` 单线；`GameController` 策略接口统一单机/回放/主机/客户端；`DescriptionManager` 懒加载 + Add-on 覆盖语义；生产程序 DSL 编译为 `Action`；`regression_test.py` 无头跑地图 + 存档-重启-读档循环 | 双线程粗锁 `kObjects` 过宽（`panel.cc:427-432` 自认）；`SyncWrapper`/MD5 周期 200 ms；旧全局队列教训；场景/热路径不能进 Lua VM |
+| 06-rim-rs | `rimworld_sim` 约 50 个 `sim/*.rs`；308 处 `COMPATIBILITY TODO`；单线程零 `unsafe` | `Sim` 固定 tick 顺序 + 每 job 阶段枚举 driver；XML Def 类型化视图；ThinkTree 解释器（`think.rs:222`）未知节点安全降级返 None；`WorkGiver` 按 `giver_class` 字符串工厂匹配（`think.rs:820` 起）；`SubtreesByTag` 数据级树插入挂点（`think.rs:327`）；声明式 `ReservationManager`/`DestinationManager` 互斥，无中央队列 | 逐位复刻原游戏的代价：顺序/抽签/Python 排序细节大量 `COMPATIBILITY TODO`；`work.rs:486` 的 `closest_thing_reachable` 对候选逐个 `can_reach` A*；`serde(default)` 不是迁移 |
+
+**治理的元规律**：所有可持续的系统拆分都做了同一件事——**把“变化频率”当作切分依据**：变化最快的（内容、数值、行为树、配方）外置成数据；变化中等的（系统逻辑）按领域切成小模块、用声明式顺序粘合；几乎不变的（主循环、坐标系、序列化格式）固化并配迁移。反过来，失败的系统通常把“变化快”的东西硬编码进“变化慢”的代码里（`09-goblin-camp` 规则全硬编码、`02` 的 `BuildingEffect` 四处 `match`、`10` 的原型失败仍注册）。
+
+## 规模与性能证据
+
+> 以下数字**均为源码常量、作者注释或结构统计**，项目方未运行基准（只读调研纪律）；引用时不要写成实测。
+
+| 项目 | 规模/性能事实 | 锚点/来源 | 对架构的含义 |
+|---|---|---|---|
+| 14-space-station-14 | 10,642 个 C# 文件（Shared 28.1 万行、Server 19.5 万行、Client 14.5 万行、RobustToolbox 37.4 万行）；11,537 个实体原型；4,179 处 `SubscribeLocalEvent<`；778 文件 `[AutoGenerateComponentState]`；310 个集成测试文件 | `reports/14-space-station-14/SUMMARY.md:3-7,31-35`；`REPORT.md:407-439` | ECS+事件能撑“千级系统、万级原型、社区并行贡献”，但靠 analyzer/生成器/校验门禁配套 |
+| 14-space-station-14 | 大气 15 TPS、3 ms/帧预算、每 30 瓦片查时钟、超时存游标；LINDA `Archive` 每瓦片 `new GasMixture` 约占其 1/5 耗时；HTN `JobQueue(0.004)` 4 ms + 128 NPC 配额；PVS 50/200/250 实体预算 | `AtmosphereSystem.Processing.cs:620`、`:682`；`AtmosphereSystem.LINDA.cs:117`、`:121`；`HTNSystem.cs:26`、`:178`；`reports/14-space-station-14/SUMMARY.md:12,35` | 重模拟的成本必须“按领域时间片 + 预算 + 活跃集 + 可续状态机”压住，单靠 ECS 不够 |
+| 06-rim-rs | 模拟 crate 依赖仅 `rimworld_defs/thiserror/serde/serde_json`；`Time::<Fixed>::from_hz(60)`；`interval_part` 哈希错峰；308 处 `COMPATIBILITY TODO` | `crates/rimworld_sim/Cargo.toml:9-14`；`crates/rimworld_app/src/main.rs:116`；`crates/rimworld_sim/src/sim.rs:1356` | 引擎无关内核可用极小依赖实现；代价是行为复刻的兼容债 |
+| 02-gaia-maker | 8,192 格；`Planet::advance` 固定阶段；热/水双缓冲 6/4 次子迭代 + `par_iter_mut`；约 17.5k 行；CI 跑 `cargo test` 但源码 0 测试 | `src/planet/mod.rs:135`；`src/planet/heat_transfer.rs:54`；`reports/02-gaia-maker/DEEP_DIVE_bevy_ecs_patterns.md:5-9`；`reports/02-gaia-maker/SUMMARY.md:49-53` | 小规模同构网格上“单资源 + 阶段函数”开发成本最低；无测试是最大风险 |
+| 19-citybound | 44 个 `kay_auto.rs` 共 6,378 行；4 类发送原语使用次数 29/18/18/1；`TICKS_PER_SIM_SECOND=3`；速度 `2^(slider-1)` 上限 32；10 tick 交通分频；单线程 | `reports/19-citybound/DEEP_DIVE_traffic_planning_actor.md:276-397`；`cb_time/src/actors/mod.rs:9-68`；`microtraffic/mod.rs:254` | Actor 方案开发速度快，但代码生成占 ~29%、单线程上限明确、`wake_up_in` 有 k+1 语义坑 |
+| 12-mindustry | 48 个 `@Component`；约 166 个 `@Remote`；约 181 处事件注册；流场 12 ms/场后台预算；30×30 渲染分块；43 目录 205 份 revision；`classids.properties` 50 条 | `reports/12-mindustry/REPORT.md:370-440`；`reports/12-mindustry/SUMMARY.md:9-26`；`reports/12-mindustry/DEEP_DIVE_netcode_entityc.md:28-40` | 编译期组件+代码生成把“横切样板”清零；后台预算与“发布只读副本”是并发纪律 |
+| 13-widelands | 50 ms 逻辑帧、30 FPS 渲染；65536 桶时间轮；经济 200 ms 后 `balance`；同步校验周期 200 ms、32 段 MD5 | `src/commands/cmd_queue.h:28`；`reports/13-widelands/SUMMARY.md:9-27`；`src/network/gamehost.cc:2105` | 定长桶时间轮 + 单线命令流是确定性多人/回放的基础设施 |
+| 18-cataclysm-dda | submap 12×12；现实气泡 11×11×21 = 132×132×21 格；overmap 180×180 OMT；`level_cache` 约 1.5 MiB/层 × 21 层 ≈ 32 MiB；光场五张网格，射线量化 92,160→7,680；EOC 约 1,130 | `src/map_scale_constants.h:11`；`src/submap.h:62`；`src/level_cache.h:135`；`reports/18-cataclysm-dda/DEEP_DIVE_map_perf_data_SUMMARY.md:1-25` | 多层空间切片 + 版本号缓存是 OOP 大世界撑性能的正面样本 |
+| 23-thrive | 基准 150 细胞/10 物种 60 FPS、压测到 2,500 实体；Auto-Evo 单步 5–20 ms、`FullSpeed` 并发 ≤1,000 步；`SIMULATION_MAX_DELTA_TIME=0.2` 截断 | `reports/23-thrive/notes/rejected/architecture/2026-12-17-godot-scene-tree-as-gameplay-simulation.md:1-20`；`reports/23-thrive/SUMMARY.md:9-26`；`src/general/base_stage/WorldSimulation.cs:36` | 纯模拟 ECS 的可行规模量级 + “慢动作而非丢步”的时间纪律 |
+| 17-project-alice | 单线程固定 tick；块内 `parallel_invoke`；`economy.cpp` 约 6,913 行；POP 量化字段压缩；`presimulate` 730 天 | `system_state.cpp:4937`、`:5135`；`reports/17-project-alice/SUMMARY.md:9-26`；`DEEP_DIVE_pop_economy_threads.md:221-260` | 数据导向 + 固定顺序可支撑超高复杂度宏观模拟，但单文件复杂度是维护代价 |
+| 01-ashfolk | 640×640 网格 SoA；约 20 个系统对象；`Simulation` 969 行；370 个测试文件、2,089 个 `it`；新增火山改 35 文件 | `docs/plan.md:48`、`:685`；`src/simulation/simulation.ts:186`；`reports/01-ashfolk/SUMMARY.md:3-7` | 测试与 Chrome 表现好，但“注册点分散 + 两两硬编码”会随内容量线性放大（作者自述） |
+| 27-neighborly | 13 个系统；Python ECS；测试 1,020 行 | `reports/27-neighborly/REPORT.md:526-575`；`SUMMARY.md:3-7` | 月步进 + 考虑式事件的宏观社会模拟不需要 ECS 性能，但需要强定义校验 |
+
