@@ -39,3 +39,24 @@ node workspace/scripts/audit_blueprint.mjs --help
 - 行号按文件 `\r?\n` 切分，1 基；跨行 `start-end` 会校验结束行范围。
 - 默认全书运行写 `synthesis/qa/blueprint-audit-r1.md` 与 `.json`；`--doc` / `--json` 默认不写文件，避免覆盖基线报告。
 - 自测：`node workspace/scripts/audit_blueprint.mjs --self-test`（覆盖参数解析、矩阵/认领解析、证据戳/术语/锚点纯函数、真实 `blueprint.json` 与 `01-需求与约束.md`、单章端到端）。
+
+## verify_all.mjs — 统一验证入口（文档/仓库门禁汇总）
+
+零 npm 依赖（仅 `node:fs` / `node:path` / `node:url` / `node:child_process`），Node >= 18，跨平台；串行执行文档/仓库门禁并输出汇总 JSON/Markdown/日志。
+
+### 用法
+
+```bash
+node workspace/scripts/verify_all.mjs                 # 完整模式，写三件套报告
+node workspace/scripts/verify_all.mjs --fast          # 快速模式：跳过 archived notes / audit_reports / audit_deep / 链接抽检（记 SKIP）
+node workspace/scripts/verify_all.mjs --json          # stdout 仅输出汇总 JSON（仍写报告，除非 --no-write）
+node workspace/scripts/verify_all.mjs --out <file>    # 自定义状态 JSON 输出路径（默认 synthesis/qa/verify_all_status.json）
+node workspace/scripts/verify_all.mjs --no-write      # 只读运行：不写任何文件（调试/自测用）
+node workspace/scripts/verify_all.mjs --timeout <ms>  # 单个子命令超时（默认 180000 ms）
+node workspace/scripts/verify_all.mjs --help
+```
+
+- **输出**：`synthesis/qa/VERIFY_ALL_STATUS.md`、`synthesis/qa/verify_all_status.json`（schema `verify_all_status/v1`）、`synthesis/qa/verify_all.log`。
+- **只读保证**：不修改 `workspace/state/*`、`reports/`、`synthesis/` 既有内容；只写上述报告文件（`--out` 可改 JSON 路径）。
+- **退出码**：`0` = 无 FAIL（WARN/SKIP 不阻断）；`1` = 存在 FAIL；`2` = 参数/致命错误。
+- 相关产物：`synthesis/qa/VERIFY_ALL_STATUS.md`、`synthesis/qa/verify_all_status.json`、`synthesis/qa/verify_all.log`。

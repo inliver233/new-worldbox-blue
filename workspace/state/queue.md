@@ -51,3 +51,16 @@
 2. Ideas Lab I-02 探索（极小快速决策模型）→ I-01/I-02/I-03 debate 与裁决
 3. prototype/render-demo（等 ext-research-rendering-animation）
 4. 主进程 CONFLICT_ADJUDICATION.md → 7 分册 → 蓝图 R1 逐章融合 → R2/R3/R5
+
+## 2026-12-18 待办登记（U38/D38 架构分层与扩展性审计/门禁）
+- [ ] **架构分层与扩展性审计**（子进程）：按 `synthesis/blueprint/GAME_DEV_REQUIREMENTS.md` §8 NFR/ARCH 检查 game 仓库——依赖方向（wb_core→wb_api→wb_data/wb_world→wb_sim→装配层，禁反向/环依赖）、模块边界、接口 trait/适配层（渲染/音频/LLM/存档/Mod）、内容与表现解耦、UI 模块（UI-SCR-01…20）可维护可替换；产出 `synthesis/qa/arch-layering-audit.md` + 问题清单。
+- [ ] **review 门禁升级**：在实现审校检查清单/模板中加入「架构分层与扩展性检查」必检小节（NFR-03…08），后续 impl-review 子进程执行；由主进程裁决后回写 `synthesis/qa/R2_ISSUES_REGISTRY` 或新 ARCH 台账。
+- [ ] **替换演练/扩展样例**：新增一个内容包条目与一个 UI 页面/适配层替换样例，验证不改内核即可扩展（排入 I5/I6 后续批次）。
+
+## 2026-12-18 常设巡检（U39/D39，经常进行）
+- [ ] **架构/健康度巡检（Quick，每次合并后）**：按 `synthesis/ops/ARCH_HEALTH_PATROL.md` 维度 A/B/D/E 抽查 + 门禁实跑 → `synthesis/ops/patrols/quick-<date>-<n>.md` + 台账。
+- [ ] **架构/健康度巡检（Standard，每 3–5 轮）**：A–G 全类（代码仓 / 文档仓 / 稳定性专项并行）→ `synthesis/ops/patrols/patrol-<date>-<n>.md`。
+- [ ] **架构/健康度巡检（Deep，里程碑前必做）**：A–G 全量 + 依赖图/模块度量/替换演练/压力/文档全量审计 → `synthesis/ops/patrols/deep-<milestone>-<date>.md`；**未关闭 P0/P1 不得进入下一里程碑**。
+- [ ] 维护 `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`（ARCH-YYYYMMDD-nn 台账：OPEN→FIXING→FIXED/WONTFIX/DEFERRED，含复验）。
+
+

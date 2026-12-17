@@ -105,3 +105,5 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 - **D35（U35）双仓 token 推送**：文档仓 `new-worldbox-blue`（main）与游戏仓 `new-worldbox-game`（main）每个批次 / 合并后都要用 token 推送（`workspace/scripts/push_github.sh` / `push_game_github.sh`）；token 仅从 `E:/新worldbox项目调查/.secrets/gh_token.txt` 读入进程环境变量，不落盘 / 不入库 / 不打印 / 不写 `.git/config` 或日志；推送后记录 hash 与结果。
 - **D36（U36）完整游戏开发需求总账**：开发需求（功能 / 页面 / UI / 画面 / 美术 / 音频 / 玩法循环）必须持续对照 `synthesis/blueprint/GAME_DEV_REQUIREMENTS.md`（UI-SCR-01…20、功能清单、美术/音频/玩法、实现对照、缺口派发优先级）；每轮状态同步更新需求状态并派发缺口任务，不得只推进内核而遗忘完整游戏功能与页面/UI/画面要求。
 - **D37（U37）目的导向**：一切模块 / 调研 / 审校 / IDEAS 都服务于**最终做成一个完整、好玩、高质量的游戏**；学习开源项目只是手段。每轮规划必须对照 `GAME_DEV_REQUIREMENTS.md` 与 V0–V4 里程碑检查整体需求是否有遗漏或偏离。
+- **D38（U38）质量四维并重**：游戏性要好、画面要好、代码规范/质量/拓展性要好；结构清晰、模块设计与分层结构合理，便于后期大量更新修改、UI 模块与接口维护、方便替换更新。架构审计与分层契约纳入每轮 review 门禁；要求模块边界 / 接口 trait / 适配层 / 内容与表现解耦；写入 `GAME_DEV_REQUIREMENTS.md` NFR 与 ARCH 章节并在实现 review 检查。
+- **D39（U39）常设架构/健康度巡检**：单独分配审校子进程，周期性严格检查整个项目的架构/框架/分层/模块/可维护性/整体稳定性（文档蓝图 + 游戏代码双仓）；检查→建议→修改→复验闭环，经常进行。维度、节奏、轮值与台账见 `synthesis/ops/ARCH_HEALTH_PATROL.md`；未关闭 P0/P1 不得进入下一里程碑。

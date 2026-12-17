@@ -48,3 +48,5 @@ D34,2026-12-18,用户消息,"总进程上限38含主进程=子进程最多37；�
 D35,2026-12-18,用户消息,"不要忘记文档和游戏的github仓库都用token推送；文档仓new-worldbox-blue main与游戏仓new-worldbox-game main每批次/合并后推送；token仅从.secrets/gh_token.txt读入环境变量，不落盘/不入库/不打印/不写.git/config",active
 D36,2026-12-18,用户消息,"完整游戏开发需求（功能/页面/UI/画面/美术/音频/玩法）持续对照 synthesis/blueprint/GAME_DEV_REQUIREMENTS.md；每轮同步需求状态与缺口派发",active
 D37,2026-12-18,用户消息,"不能因为一直想着模块把整体需求抛弃或遗漏；最终要吸取大量经验做一个游戏；学习大量项目只是手段；每轮规划对照GAME_DEV_REQUIREMENTS与V0–V4里程碑检查遗漏/偏离",active
+D38,2026-12-18,用户消息,"游戏性/画面/代码规范质量与拓展性/结构清晰/模块与分层设计合理/便于后期大量更新修改/UI模块与接口维护可替换更新；架构审计与分层契约纳入每轮review门禁；模块边界/接口trait/适配层/内容表现解耦；写入GAME_DEV_REQUIREMENTS的NFR与ARCH章节并在实现review检查",active
+D39,2026-12-18,用户消息,"常设架构/健康度巡检制度：单独分配审校子进程，周期性严格检查整个项目的架构/框架/分层/模块/可维护性/整体稳定性（文档蓝图+游戏代码双仓）；检查→建议→修改→复验闭环，经常进行；规则见 synthesis/ops/ARCH_HEALTH_PATROL.md",active
