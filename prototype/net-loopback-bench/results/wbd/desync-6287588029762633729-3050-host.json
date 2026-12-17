@@ -159,6 +159,6 @@
     {"tick":3000,"hash":"68046ecb22ce5d70fc0ce88797812502"},
     {"tick":3050,"hash":"79238c79b49a1875a3d639c51a576cfe"}
   ],
-  "perf": {"world_hash_us": 5.300, "parts_hash_us": 5.200},
+  "perf": {"world_hash_us": 5.800, "parts_hash_us": 6.200},
   "note": "prototype JSON summary; production .wbd zip has a.state/b.state/sync_ring.jsonl/commands.bin/hash_reports.jsonl/perf.json (12 §10.3, 23 §2.3)"
 }

@@ -702,7 +702,8 @@
       "id": "prototype",
       "probe": "prototype_render_ext",
       "agent": "adbbf63158174b1c7",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:00:29.352Z"
     },
     {
       "id": "qa",

@@ -100,4 +100,14 @@ pub fn quick_probe() {
     }
     let s = metrics::summarize(&sim, 10);
     print!("{}", metrics::format_summary(&s));
+    let last = sim.series.last().unwrap();
+    let mut v: Vec<(u64,String)> = Vec::new();
+    for s in 0..sim.catalog.species.len() { if sim.catalog.species[s].is_animal() && last.species_pop[s] > 0 { v.push((last.species_pop[s] as u64, sim.catalog.species[s].key.clone())); } }
+    v.sort_unstable_by(|a,b| b.0.cmp(&a.0));
+    println!("final pops: {:?}", v);
+    let gs2 = sim.world.grid_stats();
+    println!("final veg_mean={:.1} tree_mean={:.1} cover={:.1}%", gs2.veg_mean_q8() as f64/256.0, gs2.tree_mean_q8() as f64/256.0, gs2.veg_cover_permille() as f64/10.0);
+    let mut pf=[0u64;4]; let mut lc=0u64;
+    for i in 0..sim.world.n*sim.world.n { if sim.world.biome[i]!=0 { lc+=1; let q=sim.world.pft_q[i]; for k in 0..4 { pf[k]+= (q[k]>>8) as u64; } } }
+    println!("final pft: grass={} shrub={} forest={} wet={}", pf[0]/lc, pf[1]/lc, pf[2]/lc, pf[3]/lc);
 }
