@@ -755,7 +755,8 @@
       "id": "prototype",
       "probe": "prototype_net_loopback_bench",
       "agent": "af3eac89a5bad1955",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:08:31.974Z"
     },
     {
       "id": "qa",

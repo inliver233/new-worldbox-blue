@@ -575,24 +575,39 @@ impl EcoSim {
             *flow_prey_killed += allocated;
         }
 
-        // ---- Phase C：分解者摄食碎屑 ----
-        for &d in decomposers.iter() {
-            let di = d as usize;
-            let n = pop[base + di] as u64;
-            if n == 0 {
-                continue;
+        // ---- Phase C：分解者摄食碎屑（共享池，Holling II 饱和：`sat = pool/(pool + 8×总需求)`） ----
+        {
+            let pool0 = world.reg_detritus[r] as u64;
+            let mut total_dd = 0u64;
+            for &d in decomposers.iter() {
+                let di = d as usize;
+                let n = pop[base + di] as u64;
+                if n == 0 {
+                    continue;
+                }
+                let sp = &catalog.species[di];
+                total_dd += (n * sp.decomp_q10 as u64) >> 10;
             }
-            let sp = &catalog.species[di];
-            let demand = (n * sp.decomp_q10 as u64) >> 10; // Q8 质量
-            if demand == 0 {
-                continue;
+            let sat_d = if total_dd > 0 {
+                ((pool0 * 1024) / (pool0 + 8 * total_dd)).min(1024)
+            } else {
+                1024
+            };
+            let mut eaten_total = 0u64;
+            for &d in decomposers.iter() {
+                let di = d as usize;
+                let n = pop[base + di] as u64;
+                if n == 0 {
+                    continue;
+                }
+                let sp = &catalog.species[di];
+                let demand = (n * sp.decomp_q10 as u64) >> 10;
+                sat_buf[di] = sat_d as u16;
+                eaten_total += (demand * sat_d) >> 10;
             }
-            let pool = world.reg_detritus[r] as u64;
-            let sat_d = ((pool * 1024) / demand).min(1024);
-            let eaten = (demand * sat_d) >> 10;
-            world.reg_detritus[r] = (pool - eaten) as u32;
-            sat_buf[di] = sat_d as u16;
-            *flow_detritus_consumed += eaten;
+            let eaten_total = eaten_total.min(pool0);
+            world.reg_detritus[r] = (pool0 - eaten_total) as u32;
+            *flow_detritus_consumed += eaten_total;
         }
         // 碎屑：捕食效率损失进入 + 自然呼吸衰减 1/1024 每步
         let mut det = world.reg_detritus[r] as u64 + det_pred_add;

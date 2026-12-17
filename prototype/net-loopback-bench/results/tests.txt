@@ -1,4 +1,3 @@
-   Compiling net-loopback-bench v0.1.0 (E:\新worldbox项目调查\参考项目\prototype\net-loopback-bench)
 warning: function `cfg_peers` is never used
   --> tests\selftest.rs:10:4
    |
@@ -8,21 +7,21 @@ warning: function `cfg_peers` is never used
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `net-loopback-bench` (test "selftest") generated 1 warning
-    Finished `release` profile [optimized] target(s) in 11.45s
+    Finished `release` profile [optimized] target(s) in 0.03s
      Running unittests src\lib.rs (E:\rust\target-net\release\build\net-loopback-bench/f854981123720f4b\out\net_loopback_bench-f854981123720f4b.exe)
 
 running 12 tests
-test net::tests::net_jitter_is_deterministic_and_bounded ... ok
-test wire::tests::wire_roundtrip_all_messages ... ok
+test net::tests::net_offline_peer_drops_and_recovers ... ok
+test net::tests::net_zero_loss_delivers_exactly_once_in_order ... ok
 test net::tests::net_loss_triggers_retransmit_and_dedup ... ok
+test wire::tests::wire_header_layout_is_stable ... ok
+test world::tests::world_hash_and_parts_sensitive_to_state ... ok
 test wire::tests::wire_rejects_corruption_and_bad_frames ... ok
 test world::tests::snapshot_roundtrip_and_tamper ... ok
-test world::tests::commands_are_applied_in_order ... ok
-test net::tests::net_offline_peer_drops_and_recovers ... ok
 test world::tests::order_key_is_total_and_deterministic ... ok
-test net::tests::net_zero_loss_delivers_exactly_once_in_order ... ok
-test world::tests::world_hash_and_parts_sensitive_to_state ... ok
-test wire::tests::wire_header_layout_is_stable ... ok
+test wire::tests::wire_roundtrip_all_messages ... ok
+test net::tests::net_jitter_is_deterministic_and_bounded ... ok
+test world::tests::commands_are_applied_in_order ... ok
 test world::tests::world_step_same_seed_identical ... ok
 
 test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -36,20 +35,20 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests\selftest.rs (E:\rust\target-net\release\build\net-loopback-bench/f8fe70b74a98b962\out\selftest-f8fe70b74a98b962.exe)
 
 running 14 tests
-test t07_stale_epoch_intent_rejected ... ok
 test t08_epoch_gate_drops_old_epoch_batch ... ok
-test t10_tamper_cell_detected_next_checkpoint_terrain_part ... ok
-test t09_seq_gap_enters_desynced ... ok
 test t06_duplicate_intent_idempotent ... ok
-test t04_latency5_jitter1_d7_consistent ... ok
-test t12_resync_restores_and_other_peers_unaffected ... ok
+test t07_stale_epoch_intent_rejected ... ok
+test t09_seq_gap_enters_desynced ... ok
 test t11_tamper_unit_detected_roster_part ... ok
+test t10_tamper_cell_detected_next_checkpoint_terrain_part ... ok
+test t12_resync_restores_and_other_peers_unaffected ... ok
+test t04_latency5_jitter1_d7_consistent ... ok
 test t13_resync_replay_buffer_no_dup_or_loss ... ok
 test t01_two_peers_no_input_hash_equal ... ok
 test t05_loss_retransmit_consistent ... ok
-test t02_four_peers_with_inputs_hash_equal ... ok
 test t14_disconnect_reconnect_snapshot_cutover ... ok
 test t03_latency2_jitter1_consistent ... ok
+test t02_four_peers_with_inputs_hash_equal ... ok
 
 test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
@@ -57,16 +56,16 @@ test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 16 tests
 test t16_snapshot_bad_hash_rejected_and_dup_chunk_aborts ... ok
-test t19_edge_single_peer_solo_d0_matches_direct_step ... ok
-test t24_snapshot_bytes_roundtrip_via_sim ... ok
 test t18_non_host_time_control_rejected ... ok
-test t21_edge_d0_two_peers_with_input_desync_detected ... ok
-test t20_edge_d0_two_peers_no_input_ok ... ok
-test t26_order_tie_break_multi_client_same_tick ... ok
+test t19_edge_single_peer_solo_d0_matches_direct_step ... ok
 test t28_snapshot_buffer_limit_triggers_resync ... ok
-test t30_wbd_bundle_host_and_peer_both_saved ... ok
+test t24_snapshot_bytes_roundtrip_via_sim ... ok
+test t20_edge_d0_two_peers_no_input_ok ... ok
+test t21_edge_d0_two_peers_with_input_desync_detected ... ok
+test t26_order_tie_break_multi_client_same_tick ... ok
 test t22_empty_commands_noop_and_hash_reports ... ok
 test t29_solo_equals_multi_peer_no_input ... ok
+test t30_wbd_bundle_host_and_peer_both_saved ... ok
 test t25_single_mismatch_no_cascade ... ok
 test t27_net_stats_and_memory_sanity ... ok
 test t15_mid_join_peer_gets_snapshot_equal ... ok
