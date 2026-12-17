@@ -45,3 +45,43 @@
 
 - 中文字数：终稿 11,813（初稿 11,104；≥3,500 要求；脚本统计 `[\u4e00-\u9fff]`）；行数 389；表格列数一致性检查通过（脚本扫描无 pipe 错位）。
 - 产物路径：`synthesis/blueprint/V0_ACCEPTANCE_CHECKLIST.md`、`synthesis/blueprint/V0_ACCEPTANCE_CHECKLIST-SUMMARY.md`、`synthesis/qa/v0-acceptance-checklist-log.md`；`synthesis/blueprint/INBOX.md` 追加 1 条。
+
+
+---
+
+# r2 刷新日志（task `v0-acceptance-checklist-r2`，2026-12-18）
+
+| 项 | 内容 |
+|---|---|
+| 日期 | 2026-12-18 |
+| 任务 | `v0-acceptance-checklist-r2`：刷新 V0-P01…P18 状态逐条 + 证据、FHE-T 子集、DA-06/artqa/可玩审校/U39 四项出口判据、M9 出口 11 条、§3 命令/解除表、§4 Iter 当前差距、§5 状态表、§6 证据索引；新增「最接近 PASS 5 条 / 仍缺证据 5 条」 |
+| 写出文件（仅 3 个） | `synthesis/blueprint/V0_ACCEPTANCE_CHECKLIST.md`（r2：428 行 / 13,984 汉字 / 95k+ 字符）、`synthesis/blueprint/V0_ACCEPTANCE_CHECKLIST-SUMMARY.md`、`synthesis/qa/v0-acceptance-checklist-log.md`（本追加） |
+| 未修改（只读） | `game/`、`game-worktrees/`（只读 `git log/status/branch/ls` 与源码/报告/截图尺寸）；`V0_INTEGRATION_WIRING_PLAN.md`、`V0_PLAYABLE_SLICE.md`、`GAME_DEV_REQUIREMENTS.md`、`patrol-g-requirements-r2.md`、各审校/合并报告；未追加 INBOX（遵守「只改这三个文件」） |
+| 未运行声明 | 未运行任何 cargo/verify_v0/wb_headless/wb_app/soak；测试数字引自已落盘合并报告/审校报告；未访问 `repos/` |
+
+## 观测快照
+
+- `game` main HEAD = **`9933317`**（`merge(fix): patrol d r2`，2026-12-18 03:43:49 +0800；工作树干净）；期间从 `4f5525d`（merge arch P0 passgrid，合并报告：2203 passed / 0 failed / 16 ignored，74 bins；fmt/clippy/deps/unsafe/doc exit 0）推进；`git branch --no-merged main` = **19**。初版快照为 `1f5be7e`（后观测 `b0eeaf6`）。
+- 收尾观测（04:16）：main 再推进至 `f67303a`（merge chore hardening S batch 1，非 V0 变更）；本清单数字与状态以 03:45 观测 `9933317` 只读核查为准。
+- 已合关键分支：V0-01 `b0eeaf6`、V0-05 `5d1bc45`、V0-17 `b26aa54`/`dbcdf0e`(v2)、i5-first-screen `a074593`、V0-03 `4cf6d20`、V0-04 `860ef8f`、content-lang `782161b`、V0-16b `bff651d`、V0-18 `cf199bf`、V0-06 `3474e3c`、powers `b4563fb`、real-assets `f90f873` + extra `7241d83`、fonts/ui `767dedc`、wbnet-hashcadence `6e26b9f`、types-unify `44de2d6`、perf `8ac356d`、content-alignment `b364a6e`、patrol-e-r2 `6362339`、T1 seg `cc376d6`、simroot-p1-fix `49924ed`、V0-12 `112b557`、passgrid `78c5320`/`4f5525d`、patrol-d-r2 `9933317`。
+- 未合关键：`feat/v0-08-slice-run @ c9acc18`（`real_scenario.rs`；v0_slice 15 PASS/0 FAIL/4 PENDING exit 0、first-minute 11/0/2、save 4,829,437 B=4.61 MiB、DA-06 `world_hash` 逐字节一致 `25b52696…c1fb45`）、`feat/v0-10b-assets-bind @ 99c987f`、`feat/v0-14-input-script @ 6257bd1`、`feat/i6-perf-regress @ 036b4bd`、`feat/i6-audio-kira`（worktree `3510428`）、`feat/v0-T2…T7`、`feat/i6-realdriver`、`feat/i6-baseline`、`feat/i6-eco` 等。
+- main 事实核对：`crates/wb_sim/src/session/ports.rs` 存在（`GameSession`/`SessionSaveSource`/`SimSessionDriver` for `SimSession`）；`session/bootstrap.rs`、`fauna/`、`chronicle/`、`powers/`、`wx/` 存在；`wb_sim` 内无 `PowerSystem`/FaunaSystem 默认注册（测试手动 `register_system`）；`wb_headless/src/` 无 `real_scenario.rs`；`wb_headless/scenarios/{v0_slice,first-minute}.ron` 存在；`scripts/` 含 `verify_v0.mjs`/`verify_v0.test.mjs`/`soak.mjs`/`verify.mjs`/`check_deps_gate.sh`/`check_unsafe_scan.sh`；`tests/screenshots/` 17 PNG（01..10 + v0_12_01..07，1280×720）+ 2 metrics；`tests/screenshots/v0/` 仅 README；`assets/{art,fonts,ui}`、`tools/{art,ui_assets}` 存在；`docs/benchmarks/` 仅 `longrun_thresholds.json`；`wb_app` 默认 `bevy_view`、仍 `FirstAtlas` 程序化图集、`font.rs::draw_text` 仅 5×7 ASCII（中文不可渲染）、主菜单 NEW WORLD/CONTINUE/SETTINGS/QUIT（无读取，SETTINGS COMING SOON）、无 `--screenshot-script`/`--soak`/`--audio-null`。
+- 证据摘要：`V0_16B_VERIFY_V0_UPGRADE_REPORT.md`（b26aa54：exit 0、`overall=PASS_WITH_WARNINGS`、`complete=false`、C.dual_run PASS `0x18ff0cf68e8b1feb`、B–G PENDING）；`merge-perf-sim-tick-spike`（512²/2000t PASS p95 0.0311/p99 0.9330，gate_eligible=true）；`sim-tick-spike-investigation`（3 次中位：512² p99 58.36→0.937 ms、1024² p99 230.21→0.9457 ms；soak --quick PASS p99 0.96）；`impl-review-simroot-e-r2`（A 7.5/P1×3→r2 全闭；B 7.8；最终 2006/0/15-16）；`impl-review-v0-12-hud-panels`（Cond 7.5→fix 可合并；7 图双跑逐字节一致；240t 39 条编年史）；`merge-v0-12`（2199/0/16）、`merge-passgrid`（2203/0/16）；`impl-review-v0-10b-assets-bind`（Cond 7.6→fix `99c987f` 可合并）；`impl-review-i6-real-assets-a1-extra`（8.5/P0=0/P1×2，独立复验 0 FAIL/0 WARN）；`impl-review-i6-fonts-ui-assets`（8.5/P0=0/P1×2）；`impl-review-v0-03-04-17`、`impl-review-v0-06-18`、`impl-review-v0-01`、`impl-review-i6-powers-handlers`、`impl-review-i5-first-screen`；`patrol-g-requirements-r2`（r3 未出）；`artqa-real-assets-r1`（PASS 49/FAIL 17/WARN 12，V0-13 Partial，视觉 6.9/10）。
+
+## 交付计数（r2）
+
+| 项 | 数量/状态 | 明细 |
+|---|---|---|
+| V0-P 矩阵条目 | 18 | 已满足 0 / 部分 18（P01–P18）/ 未满足 0 / 未运行 0；初版 0/8/7/3 |
+| 出口判据 | 4 | DA-06 部分（接近）、artqa 部分（V0-13 未通过）、可玩审校 未运行、U39 巡检 P0/P1 关闭 未运行；附 M9 出口 11 条刷新 |
+| FHE-T 映射 | 20 | M9 必测 13 正式均 `[未运行]`（多数有部分自动证据）；`[V1]` 7 不变 |
+| 最接近 PASS 5 条 | 5 | P04、P13、P16、P09、P10 |
+| 仍缺证据 5 条 | 5 | P05、P08、P17、P18、P03 |
+| 新合入证据 | 清单 | v0_slice 15/4（分支 c9acc18）、verify_v0 C.dual_run PASS（b26aa54）、perf p99 0.9457 ms@1024²、17 张 flat 截图、V0-03/04/05/06/12/17/18 + powers + real-assets + fonts 合并报告 |
+
+## 变更要点
+
+- 头注/§0 全量重写（r2 快照、合并清单、分支边界、17 张截图、真实资产/字体入 main 但未接 app、中文不可渲染、app 自有会话栈）。
+- §1 矩阵 18 行逐条更新（状态全部「部分」+ 新证据/阻塞/路径），统计行更新；§1.1 四项判据更新；§1.2 M9 出口 11 条刷新。
+- §2.1 当前状态与 §2.2 FHE-T 20 行状态列刷新；§3.1 基线命令换 main 9933317 并加入 session_root/behaviors/chronicle_feed/bootstrap/powers/session_roundtrip/sim_driver/session_codec_roundtrip/wb_app/longrun/verify_v0；§3.2 删旧实跑注（21→29 自测、b26aa54 实跑说明、real_scenario 未合警示）；§3.3 解除条件表按 r2 重写；§4 各 Iter「当前差距」与 4.1 当前状态/4.2 进入条件更新；§5 简介更新 + 新增 §5.0 状态表 + 优先级结论更新；§6.1/6.2/6.3 全量刷新；变更记录加 v2.0。
+- 表格列一致性脚本复检：0 错位；终稿 428 行 / 13,984 汉字。
