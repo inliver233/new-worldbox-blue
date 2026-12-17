@@ -893,6 +893,11 @@
       "probe": "impl_review_fix_toolchain",
       "status": "done",
       "finished_at": "2026-12-17T12:13:21.206Z"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_group_b_flow",
+      "status": "dispatched"
     }
   ]
 }

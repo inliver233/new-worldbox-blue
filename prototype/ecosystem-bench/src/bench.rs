@@ -445,6 +445,17 @@ pub fn bench_micro() {
             "MICRO monthly_slow_layer n={}: {:.3} ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = {:.1} µs/tick)",
             n, monthly_ms, monthly_ms * 1000.0 / 40.0
         );
+        let mut v = Vec::new();
+        for k in 0..7u32 {
+            let t0 = Instant::now();
+            sim.monthly(400 * (k as u32 + 2) + 40);
+            v.push(t0.elapsed().as_secs_f64() * 1e3);
+        }
+        let full_ms = median_ms(v);
+        println!(
+            "MICRO monthly_full n={} sp=32 (slow layer + migration/recolonization): {:.3} ms/call (amortized = {:.1} µs/tick)",
+            n, full_ms, full_ms * 1000.0 / 40.0
+        );
     }
     for &n in &[256usize, 512usize] {
         for &sp in &[24usize, 64usize] {
@@ -479,20 +490,29 @@ pub fn bench_micro() {
         cfg.evo_enabled = true;
         cfg.evo_period = 4000;
         let mut sim = EcoSim::new(cfg);
-        for _ in 0..4000 {
-            sim.step();
-        }
         let before = sim.catalog.len();
         let mut v = Vec::new();
-        for i in 0..7 {
+        let mut first_created = 0u64;
+        for i in 0..5u32 {
+            // 每 4000 tick 正常步进（期间不让 step 触发 evo），再单独计时一次 evo_step（带完整饱腹统计与候选）
+            sim.cfg.evo_period = 1_000_000_000;
+            for _ in 0..4000 {
+                sim.step();
+            }
+            sim.cfg.evo_period = 4000;
+            let prev_new = sim.evo_new_species;
             let t0 = Instant::now();
-            sim.evo_step(4000 * (i as u32 + 2));
-            v.push(t0.elapsed().as_secs_f64() * 1e3);
+            sim.evo_step(4000 * (i + 1));
+            let ms = t0.elapsed().as_secs_f64() * 1e3;
+            if i == 0 {
+                first_created = sim.evo_new_species - prev_new;
+            }
+            v.push(ms);
         }
         let ms = median_ms(v);
         println!(
-            "MICRO evo_step_single sp={} species_before={} after={} evo_new={} evo_culled={}: {:.3} ms/call (amortized over 4000 ticks = {:.3} µs/tick)",
-            sp, before, sim.catalog.len(), sim.evo_new_species, sim.evo_culled, ms, ms * 1000.0 / 4000.0
+            "MICRO evo_step_single sp={} species_before={} after={} evo_new={} (first_call_created={}) evo_culled={}: median {:.3} ms/call (amortized over 4000 ticks = {:.3} µs/tick)",
+            sp, before, sim.catalog.len(), sim.evo_new_species, first_created, sim.evo_culled, ms, ms * 1000.0 / 4000.0
         );
     }
 }
