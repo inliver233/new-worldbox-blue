@@ -165,7 +165,9 @@
       "doc": "24",
       "slug": "llm-narrative-layer",
       "agent": "a72b51d48a0dea29d",
-      "status": "dispatched"
+      "status": "done",
+      "words": 16223,
+      "finished_at": "2026-12-17T11:30:53.734Z"
     },
     {
       "doc": "18",

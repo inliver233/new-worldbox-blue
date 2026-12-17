@@ -37,11 +37,12 @@
       "id": "04",
       "slug": "04-macro-civilization-economy-ecology-narrative",
       "file": "synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md",
-      "status": "revising-r0v02",
+      "status": "revised-r0v02",
       "agent": "a46d81d4226ac0cc8",
       "started_at": "2026-12-17T10:36:28.305Z",
       "finished_at": "2026-12-17T10:52:42.356Z",
-      "review_round1": "synthesis/qa/volumes-review-round1.md"
+      "review_round1": "synthesis/qa/volumes-review-round1.md",
+      "words": 27086
     },
     {
       "id": "05",

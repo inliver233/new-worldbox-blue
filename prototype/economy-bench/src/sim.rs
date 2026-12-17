@@ -131,7 +131,8 @@ impl Settlement {
         for g in 0..GOOD_COUNT as GoodId {
             let per = CONSUME_PER_1000_POP[g as usize];
             if per > 0 {
-                need[g] += pop * per / 1000;
+                // 向上取整，保证小聚落（pop 25）也有非食物磨损/消费
+                need[g] += (pop * per + 999) / 1000;
             }
         }
         need
@@ -695,22 +696,15 @@ impl Sim {
                     + s.produced_cycle[g] as i64
                     + s.imported_cycle[g] as i64;
                 // 需求 = 最终消费 + 生产领料 + 外销 + 合意库存。
-                // 合意库存取 floor/target 锯齿策略下的稳态期初库存（由本周期吞吐 c 推出）：
-                // c <= 0 → 取本期可供量（无需求商品价格不漂移）；否则
-                // K = (target-floor)/c + 1，desired = target - c*(K+1)/2。
-                // 这样在 price = base（plan_target = target）时 E[supply] = E[demand]，价格不漂移。
+                // 合意库存取期初库存 start_stock（“以现有库存为合意持有量，只补本期消耗”的
+                // 库存调整口径）：于是 supply - demand = 本期产出 + 进口 - 消费 - 领料 - 出口
+                // ≈ 库存变化 ΔS（缺货时另加未满足需求），累计偏差有界 → 价格不会单边漂移；
+                // 配合 T0 补货的价格弹性（price > base → plan_target 上调 → 累库 → 降价），
+                // 价格被拉回基准价附近。副产物/块状供给/无消费商品同样适用。
                 let c = s.consumed_need_cycle[g] as i64
                     + s.inputs_used_cycle[g] as i64
                     + s.exported_cycle[g] as i64;
-                let target = s.market.target[g] as i64;
-                let floor = s.market.floor[g] as i64;
-                let desired = if c <= 0 {
-                    supply[g]
-                } else {
-                    let k = (target - floor) / c + 1;
-                    (target - c * (k + 1) / 2).max(0)
-                };
-                demand[g] = c + desired;
+                demand[g] = c + s.start_stock[g] as i64;
             }
             settle_market(&mut s.market, &supply, &demand);
         }

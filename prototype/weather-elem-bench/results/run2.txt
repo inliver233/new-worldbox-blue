@@ -1,0 +1,71 @@
+weather-elem-bench — 元素稀疏层 ElemChunk / 粗格空气热场 / 天气 / 灾害 FSM 最小实测原型
+std-only（零外部依赖），release: opt-level=3 lto=thin cgu=1；整数/定点，无浮点累加
+host: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel | logical_cpus=20 | os=windows | arch=x86_64
+elem: ElemChunk=4096 B (4 B/cell) + moved 128 B/block (0.125 B/cell) = 4.125 B/cell; 24 ElemKind; 15 reaction entries
+budgets: R0 C-04 STG-2B 1024² 0.25(常规)/0.50(峰值) ms [R-WG 0.5–0.6]；2048² 1.50 ms；ENV-04 ELEM 0.40–0.50 + AIR+HEAT ≤0.10 ms；ENV-01 天气 ≤0.13 ms；R-WX §7.1 灾害(野火/熔岩/洪水/龙卷风/雪崩) 0.08 ms、地震 0.05 ms
+
+== 1. 网格物理 2b：稀疏元素层 ElemChunk + 粗格空气/热场（CELL=4） ==
+口径：grid_ms = field(粗格场) + transition(相变/热传导/反应) + update(寿命/Ember 放热) + move + bridge；每项取 tick 中位，grid_p95 为整项 P95。
+
+-- 1024×1024 --
+scenario                              elems  blocks  coarse   cbklg grid_p50 grid_p95   field   trans  update    move  bridge backlog trans/t moved/t
+dense N=0                                 0       0       0       0    0.001    0.001   0.001   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=0.001 ms
+dense N=1000                            874      10     738       0    0.104    0.123   0.019   0.041   0.012   0.032   0.000       0     0.6   760.2
+                                     reactions/t=0.1  step_total_p50=0.105 ms
+dense N=16000                         13714      97    6584       0    1.487    1.731   0.181   0.606   0.182   0.497   0.000       0    10.5 11568.7
+                                     reactions/t=2.2  step_total_p50=1.488 ms
+dense N=64000                         55283     176   11544       6    5.365    6.952   0.280   2.426   0.559   1.965   0.001       0    77.8 47298.4
+                                     reactions/t=13.0  step_total_p50=5.367 ms
+N=0 coarse=16000                          0       0   16000       0    0.260    0.295   0.259   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=0.260 ms
+N=64k dense coarse=16000              55283     176   16000       0    5.230    6.410   0.274   2.411   0.559   1.910   0.001       0    77.8 47298.3
+                                     reactions/t=13.0  step_total_p50=5.233 ms
+N=0 coarse=64000                          0       0   64000       0    1.064    1.348   1.064   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=1.065 ms
+N=64k dense coarse=64000              55283     176   64000       0    6.108    6.996   1.075   2.445   0.565   1.916   0.001       0    77.8 47298.3
+                                     reactions/t=13.0  step_total_p50=6.110 ms
+scattered N=64k                       60618    1024   16000   49536    8.779   10.502   0.401   3.575   1.645   3.185   0.011       0   315.9 55385.3
+                                     reactions/t=133.3  step_total_p50=8.782 ms
+
+-- 2048×2048 --
+scenario                              elems  blocks  coarse   cbklg grid_p50 grid_p95   field   trans  update    move  bridge backlog trans/t moved/t
+dense N=0                                 0       0       0       0    0.003    0.003   0.003   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=0.004 ms
+dense N=1000                            874      10     738       0    0.102    0.122   0.020   0.040   0.011   0.031   0.000       0     0.6   760.2
+                                     reactions/t=0.1  step_total_p50=0.102 ms
+dense N=16000                         13714      97    6584       0    1.514    1.956   0.190   0.621   0.184   0.505   0.000       0    10.5 11568.7
+                                     reactions/t=2.2  step_total_p50=1.515 ms
+dense N=64000                         55589     260   17228       0    5.468    6.355   0.517   2.356   0.640   1.911   0.001       0    63.8 46378.9
+                                     reactions/t=11.9  step_total_p50=5.473 ms
+N=0 coarse=16000                          0       0   16000       0    0.260    0.271   0.260   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=0.260 ms
+N=64k dense coarse=16000              55589     260   16000       0    5.126    6.060   0.277   2.326   0.627   1.877   0.001       0    63.8 46378.9
+                                     reactions/t=11.9  step_total_p50=5.128 ms
+N=0 coarse=64000                          0       0   64000       0    1.063    1.935   1.062   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=1.064 ms
+N=64k dense coarse=64000              55589     260   64000       0    6.577    8.823   1.117   2.675   0.669   2.068   0.001       0    63.8 46378.9
+                                     reactions/t=11.9  step_total_p50=6.581 ms
+scattered N=64k                       62178    4096   32000  230144   25.480   29.599   1.315   8.718   5.470   9.180   0.026       0   379.6 57244.5
+                                     reactions/t=62.7  step_total_p50=25.487 ms
+
+== 2. 天气：WeatherState(13) + ≤24 WeatherCell（8 tick 平流）+ 区块级 moist/snow 效果 ==
+口径：24 个局部天气体（9 类循环：Rain/Snow/Blizzard/Thunderstorm/Fog/HeatWave/ColdWave/Drought/Sandstorm，r=28..120）；360 tick（预热 40）；天气子帽 R0 C-04/ENV-01 ≤0.13 ms。
+size          cells covered   wx_p50   wx_p95   global  advect  effect eff_p95   blocked refused blk/tick spawn/exp
+1024x1024      24.0     488   0.0003   0.1421   0.0000  0.0001  0.0000  0.1387         0       2      5.4    24/0
+            dropped=0 strikes=0
+2048x2048      24.0     508   0.0002   0.1405   0.0000  0.0001  0.0000  0.1379         0       2      5.6    24/0
+            dropped=0 strikes=0
+
+== 3. 灾害 FSM：稀疏 Hazard（≤32）+ 5 类效果（Wildfire/Flood/Volcano/Earthquake/Tornado） ==
+口径：5 类各 1 个 vs 5 类各 4 个（20 个）；基准令 Active 时长=100000 以测稳态（Earthquake 正常为 1 tick 瞬时）；共享格预算 4096/tick；160 tick（预热 12）；底图 8000 元素 dense。
+size        scenario              haz_p50  haz_p95 cells_p50 cells_max bud_exc/t    flood     lava    spawn  ended in_flight
+1024x1024   5 kinds x1             0.0753   0.1493    2474.0    2549.0     0.000   3077.0    211.0    15332      0      5.0
+1024x1024   20 hazards (5x4)       0.2203   0.3635    3077.0    3136.0     8.000  12302.0    838.1    50316      0     20.0
+2048x2048   5 kinds x1             0.0662   0.1157    2474.0    2549.0     0.000   3077.0    211.0    15332      0      5.0
+2048x2048   20 hazards (5x4)       0.2018   0.3122    3077.0    3136.0     8.000  12302.0    834.9    50236      0     20.0
+
+== 4. 确定性：同种子双实例 600 tick 逐字节一致（1024², 4096 元素 dense, 8 天气体, 5 灾害） ==
+ticks=600 hash_mismatch=0 bytes_mismatch=0 final_hash=0xd90cc1b67cbb9f67 twin_hash=0xd90cc1b67cbb9f67 elapsed=11296.1 ms
+seed2: hash=0xd0683ecafab52a04 twin_ok=true differs_from_seed1=true
+final: elems=4389 active_blocks=73 weather_cells=8 hazards_ended=5 hazards_in_flight=0

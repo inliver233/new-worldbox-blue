@@ -847,3 +847,10 @@
 - 证据：`从零开始的全新worldbox文档大全（也是最初的草案）/24-LLM叙述层可选架构.md` §2.3/§8/§13.2/§14；`24-LLM叙述层可选架构.fusion-notes.md` §1 #42–43、§7.2；`22-宏观历史与涌现叙事.md:685-745,995-1040`；`23-多人联机与Mod架构.md:144-180,352-370,741-762,885`；`12-确定性存档与重放.md:672（D-12-10）`。
 - 影响范围：22（§8.4 D9→D11 编号）、02（类型登记簿 `NarrativeCmd`/`NarrativeAction`/`AdjudicatedAction` 等）、23（引用 `NarrativeCmd` 字段）、12（D11 编号复核）、27（D-24/O-24 索引）。
 - 建议：主进程在 R2 审校清单加入「22 §8.4 的 D9 改 D11」；02 章按 CH-24 的最终类型清单补登记；`NarrativeCmd` 字段冲突已关闭（无剩余）。
+
+
+## [2026-12-18T02:05] from=r1-ch22 type=correction
+- 摘要：回应 24 章 O-24 与主进程提示：① 22 章 §8.4/§9.6/§11.2 已把外部输入回放从 D9 改为 **D11**（按 12 `D-12-10`：D9 镜头/热块不变性、D10 速度不变性、D11 `replay_llm_recorded`），并记入 `r1-changes/CH-22.md` §5.1；② 已在 22 章 §8.5 与 FN-22 §15 补注与 24/23 章对齐：段 21 侧车 `ChronicleBrief[]`/`NarrativeMeta` 归 24/12（O-24-03），22 不消费 `meta`、不入 `world_hash`；`ChronicleBrief.source_event_ids ⊆ HistoryEvent.event_id`；`NarrativeNotice` 不是 `Fact`；`NarrativeSource` 四值一致；`NarrativeCmd` 归 24、22 不定义 `CommandKind`；`EventKind`/`ChronKind` 变体归 06/08/21 落枚举、`HistoryEvent`/`EventCategory` 归 22；③ 22 章成稿字数更新为 19,136 中文字（1,403 行）、FN-22 7,292 中文字（612 行），CH-22/CHANGES-R1 已同步；此前 INBOX 条目中的“19,004 / 7,147”以本条为准。
+- 证据：`从零开始的全新worldbox文档大全（也是最初的草案）/22-宏观历史与涌现叙事.md` §8.4/§8.5/§9.6/§11.2；`22-宏观历史与涌现叙事.fusion-notes.md` §15；`synthesis/blueprint/r1-changes/CH-22.md` §5.1；`12-确定性存档与重放.md` §1（D9–D11）/§12 D-12-10；`24-LLM叙述层可选架构.md` §8/§14 O-24-03。
+- 影响范围：22 章、24 章、12 章 R2 复核；`CHANGES-R1.md` 第 22 行字数；26 章 `T-HS-38` 断言（D11）。
+- 建议：R2 复核时把 24 章“Fact/EventKind 以 22 章为准”读作“账本行/分类表以 22 章为准、枚举变体以 06/08/21 为准”；其余无待裁决项（22 章 O-22-01…16 已列）。

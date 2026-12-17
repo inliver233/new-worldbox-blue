@@ -17,3 +17,4 @@ i2-wbdata,worktree=game-worktrees/i2-wbdata;branch=feat/i2-wbdata,dispatched,acf
 i3-wbsim,worktree=game-worktrees/i3-wbsim;branch=feat/i3-wbsim,dispatched,aa9f1ab0af9ac3e8f,2026-12-17,wb_sim 8阶段调度/分频表/4096时间轮/命令队列/预算状态机 + benches
 i3-wbpath,worktree=game-worktrees/i3-wbpath;branch=feat/i3-wbpath,dispatched,ab8c5eb00128915d8,2026-12-17,wb_path PassGrid/CSR 空间桶/A* poll/流场/PathQueue + benches
 i1-wbelem,worktree=game-worktrees/i1-wbelem;branch=feat/i1-wbelem(base feat/i1-wbworld 9f9c76d),dispatched,a8411f3a1b59a05d2,2026-12-17,wb_world::elem ElemChunk 4KiB/ElemLayer/ElemId表/粗格空气热/step骨架 + benches
+i4-wbsave,worktree=game-worktrees/i4-wbsave;branch=feat/i4-wbsave(base feat/i1-wbworld 9f9c76d),dispatched,a327699d4be01f725,2026-12-18,wb_save TOC 段0–22+footer/快照往返/world_hash/NWRP 回放骨架 + benches

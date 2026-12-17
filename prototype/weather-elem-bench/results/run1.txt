@@ -11,61 +11,61 @@ budgets: R0 C-04 STG-2B 1024² 0.25(常规)/0.50(峰值) ms [R-WG 0.5–0.6]；2
 scenario                              elems  blocks  coarse   cbklg grid_p50 grid_p95   field   trans  update    move  bridge backlog trans/t moved/t
 dense N=0                                 0       0       0       0    0.001    0.001   0.001   0.000   0.000   0.000   0.000       0     0.0     0.0
                                      reactions/t=0.0  step_total_p50=0.001 ms
-dense N=1000                            874      10     738       0    0.106    0.145   0.019   0.041   0.012   0.033   0.000       0     0.6   760.2
-                                     reactions/t=0.1  step_total_p50=0.106 ms
-dense N=16000                         13714      97    6584       0    1.483    1.853   0.203   0.602   0.184   0.494   0.000       0    10.5 11568.7
-                                     reactions/t=2.2  step_total_p50=1.484 ms
-dense N=64000                         55283     176   11544       6    4.919    5.695   0.271   2.281   0.546   1.827   0.001       0    77.8 47298.4
-                                     reactions/t=13.0  step_total_p50=4.921 ms
-N=0 coarse=16000                          0       0   16000       0    0.259    0.286   0.259   0.000   0.000   0.000   0.000       0     0.0     0.0
-                                     reactions/t=0.0  step_total_p50=0.259 ms
-N=64k dense coarse=16000              55283     176   16000       0    4.920    5.710   0.263   2.261   0.547   1.819   0.001       0    77.8 47298.3
-                                     reactions/t=13.0  step_total_p50=4.921 ms
-N=0 coarse=64000                          0       0   64000       0    1.026    1.127   1.026   0.000   0.000   0.000   0.000       0     0.0     0.0
-                                     reactions/t=0.0  step_total_p50=1.026 ms
-N=64k dense coarse=64000              55283     176   64000       0    5.656    6.309   1.046   2.236   0.542   1.797   0.000       0    77.8 47298.3
-                                     reactions/t=13.0  step_total_p50=5.657 ms
-scattered N=64k                       60618    1024   16000   49536    8.709    9.045   0.398   3.447   1.614   3.127   0.011       0   315.9 55385.3
-                                     reactions/t=133.3  step_total_p50=8.711 ms
+dense N=1000                            874      10     738       0    0.099    0.119   0.018   0.039   0.011   0.031   0.000       0     0.6   760.2
+                                     reactions/t=0.1  step_total_p50=0.100 ms
+dense N=16000                         13714      97    6584       0    1.520    2.197   0.207   0.612   0.186   0.495   0.000       0    10.5 11568.7
+                                     reactions/t=2.2  step_total_p50=1.522 ms
+dense N=64000                         55283     176   11544       6    4.956    5.987   0.275   2.279   0.550   1.833   0.001       0    77.8 47298.4
+                                     reactions/t=13.0  step_total_p50=4.958 ms
+N=0 coarse=16000                          0       0   16000       0    0.261    0.321   0.261   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=0.261 ms
+N=64k dense coarse=16000              55283     176   16000       0    5.126    6.026   0.273   2.385   0.555   1.872   0.001       0    77.8 47298.3
+                                     reactions/t=13.0  step_total_p50=5.128 ms
+N=0 coarse=64000                          0       0   64000       0    1.055    1.327   1.055   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=1.056 ms
+N=64k dense coarse=64000              55283     176   64000       0    5.884    6.686   1.067   2.318   0.552   1.859   0.001       0    77.8 47298.3
+                                     reactions/t=13.0  step_total_p50=5.886 ms
+scattered N=64k                       60618    1024   16000   49536    8.636    9.084   0.402   3.452   1.630   3.139   0.012       0   315.9 55385.3
+                                     reactions/t=133.3  step_total_p50=8.639 ms
 
 -- 2048×2048 --
 scenario                              elems  blocks  coarse   cbklg grid_p50 grid_p95   field   trans  update    move  bridge backlog trans/t moved/t
 dense N=0                                 0       0       0       0    0.003    0.003   0.003   0.000   0.000   0.000   0.000       0     0.0     0.0
                                      reactions/t=0.0  step_total_p50=0.004 ms
-dense N=1000                            874      10     738       0    0.107    0.131   0.021   0.041   0.012   0.032   0.000       0     0.6   760.2
-                                     reactions/t=0.1  step_total_p50=0.108 ms
-dense N=16000                         13714      97    6584       0    1.465    1.713   0.174   0.603   0.177   0.493   0.000       0    10.5 11568.7
-                                     reactions/t=2.2  step_total_p50=1.466 ms
-dense N=64000                         55589     260   17228       0    5.373    6.038   0.492   2.315   0.616   1.868   0.001       0    63.8 46378.9
-                                     reactions/t=11.9  step_total_p50=5.376 ms
-N=0 coarse=16000                          0       0   16000       0    0.260    0.282   0.260   0.000   0.000   0.000   0.000       0     0.0     0.0
-                                     reactions/t=0.0  step_total_p50=0.261 ms
-N=64k dense coarse=16000              55589     260   16000       0    5.308    5.734   0.276   2.389   0.631   1.926   0.001       0    63.8 46378.9
-                                     reactions/t=11.9  step_total_p50=5.311 ms
-N=0 coarse=64000                          0       0   64000       0    1.056    1.480   1.056   0.000   0.000   0.000   0.000       0     0.0     0.0
-                                     reactions/t=0.0  step_total_p50=1.057 ms
-N=64k dense coarse=64000              55589     260   64000       0    6.368    8.587   1.085   2.507   0.655   1.962   0.001       0    63.8 46378.9
-                                     reactions/t=11.9  step_total_p50=6.370 ms
-scattered N=64k                       62178    4096   32000  230144   19.492   26.138   1.126   7.093   4.210   6.942   0.016       0   379.6 57244.5
-                                     reactions/t=62.7  step_total_p50=19.497 ms
+dense N=1000                            874      10     738       0    0.108    0.128   0.022   0.042   0.012   0.032   0.000       0     0.6   760.2
+                                     reactions/t=0.1  step_total_p50=0.109 ms
+dense N=16000                         13714      97    6584       0    1.436    1.673   0.173   0.594   0.173   0.484   0.000       0    10.5 11568.7
+                                     reactions/t=2.2  step_total_p50=1.437 ms
+dense N=64000                         55589     260   17228       0    5.402    6.380   0.519   2.327   0.627   1.896   0.001       0    63.8 46378.9
+                                     reactions/t=11.9  step_total_p50=5.403 ms
+N=0 coarse=16000                          0       0   16000       0    0.262    0.267   0.262   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=0.262 ms
+N=64k dense coarse=16000              55589     260   16000       0    5.112    5.757   0.273   2.287   0.618   1.881   0.001       0    63.8 46378.9
+                                     reactions/t=11.9  step_total_p50=5.114 ms
+N=0 coarse=64000                          0       0   64000       0    1.052    1.201   1.052   0.000   0.000   0.000   0.000       0     0.0     0.0
+                                     reactions/t=0.0  step_total_p50=1.053 ms
+N=64k dense coarse=64000              55589     260   64000       0    5.787    6.505   1.051   2.271   0.607   1.844   0.000       0    63.8 46378.9
+                                     reactions/t=11.9  step_total_p50=5.789 ms
+scattered N=64k                       62178    4096   32000  230144   17.633   18.831   1.075   6.357   3.884   6.209   0.023       0   379.6 57244.5
+                                     reactions/t=62.7  step_total_p50=17.638 ms
 
 == 2. 天气：WeatherState(13) + ≤24 WeatherCell（8 tick 平流）+ 区块级 moist/snow 效果 ==
 口径：24 个局部天气体（9 类循环：Rain/Snow/Blizzard/Thunderstorm/Fog/HeatWave/ColdWave/Drought/Sandstorm，r=28..120）；360 tick（预热 40）；天气子帽 R0 C-04/ENV-01 ≤0.13 ms。
 size          cells covered   wx_p50   wx_p95   global  advect  effect eff_p95   blocked refused blk/tick spawn/exp
-1024x1024      24.0     488   0.0002   0.1340   0.0000  0.0001  0.0000  0.1329         0       2      5.4    24/0
+1024x1024      24.0     488   0.0002   0.1255   0.0000  0.0000  0.0000  0.1252         0       2      5.4    24/0
             dropped=0 strikes=0
-2048x2048      24.0     508   0.0002   0.1375   0.0000  0.0000  0.0000  0.1354         0       2      5.6    24/0
+2048x2048      24.0     508   0.0002   0.1348   0.0000  0.0000  0.0000  0.1339         0       2      5.6    24/0
             dropped=0 strikes=0
 
 == 3. 灾害 FSM：稀疏 Hazard（≤32）+ 5 类效果（Wildfire/Flood/Volcano/Earthquake/Tornado） ==
 口径：5 类各 1 个 vs 5 类各 4 个（20 个）；基准令 Active 时长=100000 以测稳态（Earthquake 正常为 1 tick 瞬时）；共享格预算 4096/tick；160 tick（预热 12）；底图 8000 元素 dense。
 size        scenario              haz_p50  haz_p95 cells_p50 cells_max bud_exc/t    flood     lava    spawn  ended in_flight
-1024x1024   5 kinds x1             0.0723   0.1284    2474.0    2549.0     0.000   3077.0    211.0    15332      0      5.0
-1024x1024   20 hazards (5x4)       0.1956   0.3408    3077.0    3136.0     8.000  12302.0    838.1    50316      0     20.0
-2048x2048   5 kinds x1             0.0612   0.1053    2474.0    2549.0     0.000   3077.0    211.0    15332      0      5.0
-2048x2048   20 hazards (5x4)       0.2088   0.3365    3077.0    3136.0     8.000  12302.0    834.9    50236      0     20.0
+1024x1024   5 kinds x1             0.0571   0.0720    2474.0    2549.0     0.000   3077.0    211.0    15332      0      5.0
+1024x1024   20 hazards (5x4)       0.1449   0.1874    3077.0    3136.0     8.000  12302.0    838.1    50316      0     20.0
+2048x2048   5 kinds x1             0.0572   0.0695    2474.0    2549.0     0.000   3077.0    211.0    15332      0      5.0
+2048x2048   20 hazards (5x4)       0.1588   0.2033    3077.0    3136.0     8.000  12302.0    834.9    50236      0     20.0
 
 == 4. 确定性：同种子双实例 600 tick 逐字节一致（1024², 4096 元素 dense, 8 天气体, 5 灾害） ==
-ticks=600 hash_mismatch=0 bytes_mismatch=0 final_hash=0xd90cc1b67cbb9f67 twin_hash=0xd90cc1b67cbb9f67 elapsed=7609.0 ms
+ticks=600 hash_mismatch=0 bytes_mismatch=0 final_hash=0xd90cc1b67cbb9f67 twin_hash=0xd90cc1b67cbb9f67 elapsed=6410.5 ms
 seed2: hash=0xd0683ecafab52a04 twin_ok=true differs_from_seed1=true
 final: elems=4389 active_blocks=73 weather_cells=8 hazards_ended=5 hazards_in_flight=0

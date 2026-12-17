@@ -1,0 +1,63 @@
+=== ai-bench results/summary.txt（3 次运行逐项中位数；行模板对齐）===
+=== ai-bench AI 决策/调度微基准（《新世界盒》#/#/# 原型）===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=# | logical=# | RAM_GiB=# | OS=Microsoft Windows # Home China 10.0.26100
+toolchain: rustc 1.100.1 (20ddd0171 2026-11-25) | profile=release(opt-level=3, lto=thin, codegen-units=1) | available_parallelism=#
+
+## agent：效用 AI 决策（Q12 整数 + LUT 响应曲线；# 候选 × # 需求）
+[agent] N=# 纯决策吞吐（无漂移，# 次）: # ns/decision (# ns) | 全量 # 决策外推 # µs
+[agent] phase-grouped N=# think_rate=# tick: median=# µs p95=# µs p99=# µs max=# µs mean=# µs | decisions/tick=# | # ns/decision | vs 4u 0.30ms: #% (余量 #x)
+[agent] full-scan+filter N=# think_rate=# tick: median=# µs p95=# µs p99=# µs max=# µs mean=# µs | decisions/tick=# | # ns/decision | vs 4u 0.30ms: #% (余量 #x)
+[agent] drift N=# tick: median=# µs p95=# µs (# ns/agent)
+## rules：数据驱动规则表 + event×tag 位集倒排索引（# 条 const 规则；规模 #/#/4096）
+[rules] build: rules=# words=# index_bytes=# B build_time=# ns (# µs)
+[rules] # 条索引查询（# 事件 × # 主体 = # 次）: # ns/query | 候选/查询=# 评估/查询=# 命中/查询=# | # ns/规则评估
+[rules]   ev=00: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=01: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=02: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=03: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=04: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=05: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=06: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=07: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=08: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=09: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=10: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=11: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=12: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=13: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=14: # ns/query | 候选=# 评估=# 命中=#
+[rules]   ev=15: # ns/query | 候选=# 评估=# 命中=#
+[rules] # 条暴力扫描对照: # ns/query（命中合计 2585）| 索引加速 #x
+[rules] N=# 每 tick # 次查询: median=# µs p95=# µs p99=# µs | # ns/query | vs 4u 0.30ms: #%（差 # µs，#x 预算）
+[rules] 规模 # 条: words=# index_bytes=# B build=# µs | 索引 # ns/query vs 暴力 # ns/query（#x，暴力命中 4215）| 候选/查询=# 评估/查询=# 命中/查询=# | # ns/规则评估 | # 次/tick 外推 # µs
+[rules] 规模 # 条: words=# index_bytes=# B build=# µs | 索引 # ns/query vs 暴力 # ns/query（#x，暴力命中 16715）| 候选/查询=# 评估/查询=# 命中/查询=# | # ns/规则评估 | # 次/tick 外推 # µs
+## jobs：JobClaim / Reservation（# 稀疏工作位；空间网格 16×# 桶；裁决 (score desc, id asc)）
+[jobs] 最近可用位搜索（# 槽全部可用，# 次随机位置）: 空间网格 # ns/req vs 直接扫描 # ns/req（#x）| 结果一致=true（不一致 0）
+[jobs] 默认档饱和(N=2000, think=4) slots=# ticks=2000: 到期=#/tick 提交请求=#/tick 成功 claim=#/tick 释放=#/tick 争用=#% 失败=#% 无空闲跳过=#/tick 活跃=# | fallback=# | 不变量=OK
+[jobs]   默认档饱和(N=2000, think=4) tick: median=# µs p95=# µs p99=# µs max=# µs mean=# µs | 单请求均摊 # ns
+[jobs] 小档(N=500, think=4) slots=# ticks=2000: 到期=#/tick 提交请求=#/tick 成功 claim=#/tick 释放=#/tick 争用=#% 失败=#% 无空闲跳过=#/tick 活跃=# | fallback=# | 不变量=OK
+[jobs]   小档(N=500, think=4) tick: median=# µs p95=# µs p99=# µs max=# µs mean=# µs | 单请求均摊 # ns
+[jobs] 压力(N=2000, think=# 全量) slots=# ticks=2000: 到期=#/tick 提交请求=#/tick 成功 claim=#/tick 释放=#/tick 争用=#% 失败=#% 无空闲跳过=#/tick 活跃=# | fallback=# | 不变量=OK
+[jobs]   压力(N=2000, think=# 全量) tick: median=# µs p95=# µs p99=# µs max=# µs mean=# µs | 单请求均摊 # ns
+## wheel：# 桶时间轮 + 分频注册表调度（C-#/WHEEL-01；# 系统；对照 EV-P15）
+[wheel] 顺序校验（10,# 事件，半在窗口内/半在溢出区，BTreeSet 全序参考）: 一致=true popped=# migrated=# reference=#
+[wheel] 空轮 advance（1,000,# tick）: # ns/tick (# ns)
+[wheel] schedule 入轮（100,# 次，窗口内均匀分布）: # ns/op | pending=#
+[wheel] 已排 # 事件·逐 tick 推进 # tick（仅弹出）: 合计 # ms（单次计时）| 每事件弹出 # ns/op | 逐 tick 样本 median=# µs p95=# µs max=# µs | popped=#
+[wheel] 稳态 churn pending=1000（# tick，弹出即重排）: tick median=# µs p95=# µs p99=# µs max=# µs | popped/tick=# | 每事件 # ns（含重排）
+[wheel] 稳态 churn pending=10000（# tick，弹出即重排）: tick median=# µs p95=# µs p99=# µs max=# µs | popped/tick=# | 每事件 # ns（含重排）
+[wheel] 分频注册表: # 系统 | 周期集合含 #/#/#/#/#/#/#/#/#/#/# | LCM 窗口=# tick (# KB) | 到期系统均值=#/tick | 循环 vs 位图一致=true（不一致 0）
+[wheel] # 系统调度开销（1,000,# tick）: 循环取模 # ns/tick vs LCM 位图 # ns/tick（#x）| 到期系统合计=# / # | 占 STG-# 0.05ms 预算 #% / #% | 对照 EV-P15 # ms/百万到期
+## life：宏观 LifeEvent 加权抽样（20,# 统计群体）+ 具名个体 LifeEvent（2,# 人 × # def）
+[life] macro E=#/tick (groups=20000): tick median=# µs p95=# µs p99=# µs max=# µs | # ns/event | vs # share 0.10ms: #% · BUD-CYC 0.30ms: #% | births=# deaths=# migrations=# pop=# 守恒=true
+[life] macro 全量扫描对照（# 组 × # 类事件判定/tick）: median=# ms/tick p95=# ms | 每 tick 判定 # 次 | 较 E=# 抽样慢 #x | births=# deaths=# migrations=#
+[life] named LifeEvent（# 人错峰 #/# → 均值 # 人/tick，最大 32；# def × # 考虑项）: tick median=# µs p95=# µs p99=# µs | # ns/人 | # ns/def 评估 | 命中=# 无候选=# 候选均值=#/人 | vs # 份额 0.10ms: #%
+[life] named 命中分布（前 12）: [("court", 2264), ("marry", 2633), ("divorce", 2412), ("have_child", 1741), ("apprentice", 196), ("graduate", 594), ("start_job", 5950), ("promote", 5730), ("quit_job", 2856), ("retire", 814), ("inherit", 18362), ("move_out", 1832)]
+## det：确定性集成世界（# 阶段；N=# 个体 think=# / # 槽 JOB_CLAIM=# / # 群体 LifeEvent=# / # 规则 / # 桶时间轮）
+[det] 双实例 # tick 同种子: 每 tick state_hash 相同 #/# | 逐字节一致=true | 末态 state_hash A=f11f33f158841583 B=f11f33f158841583 | rolling_hash A=408c76caca5b6e61 B=408c76caca5b6e61 相等=true
+[det] 集成世界耗时: 实例A # ms（# µs/tick；tick median=# µs p95=# µs p99=# µs max=# µs）| 实例B # ms（# µs/tick）| 其中每 tick 全量 state_hash 成本 median=# µs（覆盖 # 个体 + # 槽 + # 桶 + # 群体）→ 不含哈希的 # 阶段步进约 # µs/tick
+[det] 阶段顺序: 首 tick trace=[1, 2, 3, 4, 5, 6, 7, 8] | 全部 # tick 固定为 [1..=8] = true (A) / true (B)
+[det] 事件计数（10,# tick）: decisions=# rule_queries=# rule_hits=# claim_reqs=# claims=# conflicts=# skipped_no_free=# wheel_scheduled=# wheel_ops=# life_events=# births=# deaths=# migrations=# | 活跃槽位=# 守恒=true
+[det] 异种子（seed^1，# tick）哈希不同=true (A@199=10b804b708af3fae C@199=9fe8272b99001c06)
+[det] 10,# tick 哈希链摘要=5dc313b4a4916c24 | 逻辑代码 # 处浮点（f32/f64 仅用于计时统计）| HashMap # 处（仅 Vec/定长数组/BTreeMap 溢出表）| unsafe # 处（#![forbid(unsafe_code)]）
+=== 全部完成，总耗时 # s ===

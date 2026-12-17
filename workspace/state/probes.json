@@ -538,7 +538,8 @@
       "id": "prototype",
       "probe": "prototype_save_bench",
       "agent": "x",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:30:53.739Z"
     },
     {
       "id": "qa",
@@ -569,7 +570,8 @@
       "id": "qa",
       "probe": "r0_v02_verification",
       "agent": "a82a10dcc08301ded",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:30:53.739Z"
     },
     {
       "id": "impl",
@@ -664,6 +666,29 @@
       "id": "impl",
       "probe": "impl_i1_wbelem",
       "agent": "a8411f3a1b59a05d2",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i4_wbsave",
+      "agent": "a327699d4be01f725",
+      "status": "dispatched"
+    },
+    {
+      "id": "ext",
+      "probe": "ext_llm_narrative_local",
+      "agent": "aa8ab35a6c3f1edfd",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_render_ext",
+      "agent": "adbbf63158174b1c7",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "volumes_revision_spotcheck",
       "status": "dispatched"
     }
   ]
