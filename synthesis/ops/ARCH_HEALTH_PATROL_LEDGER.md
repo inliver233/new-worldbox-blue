@@ -41,11 +41,11 @@
 | H-14 | E-P0-E1 | GitHub Actions `dependency-gate` 连续 14 次推送全红（ci.yml 传递闭包误判 + 无 cache/offline 缺包） | 阻塞可玩 | `fix-patrol-e-ci`（worktree 在飞） | FIXING | 合并全程在红 CI 上进行；修复后复跑 CI 绿 |
 | H-15 | E-P0-E2 | `gen→sim→save→replay→load` 端到端 0 自动化测试（唯一 SimDriver 是 ToyDriver） | 阻塞可玩 | `i6-realdriver` + `i6-pipeline-roundtrip` + `v0-slice-scenarios` | FIXING | 同步打通 G-P0-01 |
 | H-16 | E-P0-E3 | `verify_all.mjs` 对 game 仓 0 检查且可静默通过（WARN/SKIP 不阻断） | 阻塞可玩 | `gate-tooling-arch` / verify_all 增强（+CI） | OPEN | 待派/并入 `fix-patrol-e-ci` 或 gate-tooling-arch |
-| H-17 | F-P0-01 | R0 `C-04/GATE-03` 仍写“每 50 tick world_hash/StateHash”与 SYS-0086/TYPE-17/M-08-2 矛盾 | 阻塞可玩（契约） | `fix-r2-c`（fix-r2-c-log 已落盘 22:02） | FIXING | 待 R0 v0.4/回写与复验 |
-| H-18 | F-P0-02 | `GAME_DEV_REQUIREMENTS` 基线（`7ccccd7`/18 未合）与状态列失真 | 阻塞可玩（规划） | 需求基线更新（本 steward 已改 §0/§7 基线为 `1a8754d`/12 未合）+ `game-dev-requirements` 重算状态 | FIXING | §7.1 计数与逐行状态待子进程重算回填 |
-| H-19 | F-P0-03 | `TOOLCHAIN_DECISIONS` 仍称 main“10 crate/stable/零第三方” | 阻塞可玩（文档） | 需求基线更新（`fix-r2-c` / toolchain 文档回改） | OPEN | 13 crate / rustc 1.100.1 / wb_data 依赖 serde/ron/blake3 |
-| H-20 | F-P0-04 | M-14 哈希/blake3 单源契约 vs main 三份 blake3、wb_save 自建 HashCadence/StateHash | 阻塞可玩 | `fix-m14-hash-patrol-c`（worktree 在飞） | FIXING | 与 H-02、H-25 同源 |
-| H-21 | F-P0-05 | R0 v0.3.2 新勘误（18C 子块/16B ecology_state/GEN_HISTORY 槽 16）无实现承接；F-22 误标 `[已实现-最小]` | 非阻塞 | `fix-r2-c` / owner 章回改（需求基线更新） | OPEN | 走 v0.4 批次 |
+| H-17 | F-P0-01 | R0 `C-04/GATE-03` 仍写“每 50 tick world_hash/StateHash”与 SYS-0086/TYPE-17/M-08-2 矛盾 | 阻塞可玩（契约） | `fix-r2-c`（V04-R7① 候选）+ `fix-patrol-f-r1`（2026-12-18：GATE-03/GATE-15 字面已按 M-08-2 限定为 StateHash@50 / world_hash@400 或命令驱动，并注 V04-R7①） | FIXED | 待复验；14 章 O-14-11 已关闭，16 章 O-16-14 已登记 V04-R7①；详见 `fix-patrol-f-r1-log.md` P0-01 |
+| H-18 | F-P0-02 | `GAME_DEV_REQUIREMENTS` 基线（`7ccccd7`/18 未合）与状态列失真 | 阻塞可玩（规划） | 需求基线更新（本 steward 已改 §0/§7 基线为 `1a8754d`/12 未合）+ `game-dev-requirements` 重算状态 + `fix-patrol-f-r1`（F-22/F-57/UI-SCR-07/F-143/ART-02/33/音频/F-135/NFR-24 状态与 §0 权威版本 v0.3.2 已修） | FIXING | §7.1 计数与逐行状态待子进程重算回填 |
+| H-19 | F-P0-03 | `TOOLCHAIN_DECISIONS` 仍称 main“10 crate/stable/零第三方” | 阻塞可玩（文档） | `fix-patrol-f-r1`（2026-12-18：文件头“当前仓库事实”、§1 行、§2.3、§4.1 D-01/D-02、§4.2 已按 main 13 active crate / Rust 1.100.1 / wb_data serde+ron+blake3 / wb_app optional bevy 刷新） | FIXED | 待复验；详见 `fix-patrol-f-r1-log.md` P1-05 |
+| H-20 | F-P0-04 | M-14 哈希/blake3 单源契约 vs main 三份 blake3、wb_save 自建 HashCadence/StateHash | 阻塞可玩 | `fix-m14-hash-patrol-c`（worktree 在飞）+ `fix-patrol-f-r1` 复核（2026-12-18） | FIXING | i1-wbhash 已合 `d7f7d78`：wb_world::hash 落盘、wb_save::blake3 为薄重导出、HashCadence 唯一在 wb_core::hash；**剩余多源**：wb_data 直依赖外部 blake3=1.8.9、wb_world::gen::hash::Hasher256（待切+GEN_VERSION bump）；详见 `fix-patrol-f-r1-log.md` P0-05 |
+| H-21 | F-P0-05 | R0 v0.3.2 新勘误（18C 子块/16B ecology_state/GEN_HISTORY 槽 16）无实现承接；F-22 误标 `[已实现-最小]` | 非阻塞 | `fix-r2-c` / owner 章回改（需求基线更新）+ `fix-patrol-f-r1`（F-22 改 18C 并标 `[缺口]`） | OPEN | 文档侧已改；实现缺口（StageSlot 0–15 无 GEN_HISTORY、18C 占位、无 ecology_state/段10 游标）转派生任务 i6-worldgen/i4-wbsave |
 | H-22 | G-P0-01 | 真可玩闭环 0/8 步打通（main 无装配入口/无真实 SimDriver/wb_app 仅 DemoWorld） | 阻塞可玩 | V0 任务（`V0_PLAYABLE_SLICE.md` + `v0-slice-scenarios`/T-next-15 + `i6-realdriver`） | FIXING | 最高优先；与 H-01/H-15 同源 |
 | H-23 | G-P0-02 | UI 页面 0/31 编码；wb_app 未启用 bevy_ui/bevy_text；无 UiPlugin/页面契约 | 阻塞可玩 | 第一屏 / `i5-first-screen` / T-next-08/09/10 | FIXING | 与 H-06/H-08 同源 |
 | H-24 | G-P0-03 | 玩家干预链路无实现（CommandKind 仅 Power；PowerHandler 无实现；powers.ron 在分支；i6-wx 未合） | 阻塞可玩 | `i6-powers-handlers`（worktree）+ i6-content/i6-wx 合入 | FIXING | T-next-06 |
@@ -64,7 +64,7 @@
 | H-32 | C | 10 | C-02…C-11：`allow` 缺 reason 31 处（27 生产）、TOO_MANY_ARGUMENTS 32 处、巨型文件/函数、TODO(merge)/(v0.3) 65 处、多套同构数值/解析实现、API 全公开等（`patrol-c-code-quality-r1.md` §5） | 非阻塞 | backlog（3–5 轮内）；建议 `patrol-c-fix` 批次 | OPEN |
 | H-33 | D | 7 | D-03 IO/UTF-8 静默吞错、D-04 `Instant::now()` + TickStats PartialEq 含墙钟、D-05 尺寸无上限、D-06 非法 kind debug/release 行为不一致、D-07 overflow-checks 缺 wb_narrative、D-08 symlink/深度、D-09 `--threads/--batch` 无上界（`patrol-d-stability-r1.md` §P1） | 非阻塞（D-04/D-06/D-07 涉确定性/红线→优先） | `fix/patrol-d-p0` 同批 P1 quick fixes（`01bcad4`）已含部分；余入 backlog | FIXING/OPEN |
 | H-34 | E | 4 | P1-E1 `docs/TESTING.md` 漂移；P1-E2 性能回归 harness 未合并/未接 CI；P1-E3 合并 runbook 门禁缺 deps/unsafe/CI/bench 四项；P1-E4 确定性/金值缺口（`patrol-e-tests-gates-r1.md` §P1） | 非阻塞（P1-E2/E3 与 E-P0 同源） | `fix-patrol-e-ci` + `gate-tooling-arch` + runbook 更新 | OPEN |
-| H-35 | F | 19 | 事实源冲突（TOOLCHAIN 漂移、GAME_DEV 计数、M-14、R0 v0.3.2、themes/27 残留、DIRECTIVES 列数等）与文档-契约-实现一致性项（`patrol-f-consistency-r1.md` §五 P1-01…P1-19） | 非阻塞 | `fix-r2-c` / `fix-r2-residuals` / `wbhash` / 需求基线更新；逐条登记 R2_ISSUES_REGISTRY | OPEN（部分已随 fix-r2-* 关闭） |
+| H-35 | F | 19 | 事实源冲突（TOOLCHAIN 漂移、GAME_DEV 计数、M-14、R0 v0.3.2、themes/27 残留、DIRECTIVES 列数等）与文档-契约-实现一致性项（`patrol-f-consistency-r1.md` §五 P1-01…P1-19）；`fix-patrol-f-r1` 已逐条复核/修复（见 `fix-patrol-f-r1-log.md`） | 非阻塞 | `fix-r2-c` / `fix-r2-residuals` / `wbhash` / 需求基线更新；逐条登记 R2_ISSUES_REGISTRY | OPEN（部分已随 fix-r2-* 关闭） |
 | H-36 | G | 10 | 状态文件滞后 main、总账计数不一致、NFR 无状态列、缺 WON'T 附录、FHE 证据缺、存档闭环未验证、合并队列瓶颈、资源错配（content-batch2/i3-wbnet 排在 V0 前）、集成/可替换契约缺、可验证性缺口（`patrol-g-requirements-r1.md` §P1-01…P1-10） | 非阻塞 | 状态文件由 steward/merge runner 刷新；NFR 状态列/需求重算交 `game-dev-requirements`；资源错配由主进程调度裁决 | OPEN（部分 FIXING） |
 
 > 注：P1 明细共 75 条（A14+B11+C10+D7+E4+F19+G10），逐条原文见各线报告；后续由巡检复检子进程按本台账 H-30…H-36 拆分逐条更细编号（必要时升 H-37…）。P2（合计 71 条）不在此台账主表，保留在各线报告 P2 清单，按 D42 非阻塞 backlog 管理。
@@ -81,3 +81,4 @@
 | 日期 | 变更 |
 |---|---|
 | 2026-12-18 | 建册：登记 A–G 首轮巡检 P0×29（H-01…H-29）与 P1×75（H-30…H-36 分组）；D 线 P0×2 已随 `01bcad4` 修复待复验；G-P0-08 随 `V0_PLAYABLE_SLICE.md` 落盘关闭；新增 D42 阻塞/非阻塞分诊列 |
+| 2026-12-18 | `fix-patrol-f-r1`：F 线首轮 P0×5/P1×19/P2×14 逐条复核处置（H-17/H-19 → FIXED；H-18/H-20 补注；H-21 文档侧已改+转派生；H-35 见 `synthesis/qa/fix-patrol-f-r1-log.md`） |

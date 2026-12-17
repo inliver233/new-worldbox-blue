@@ -27,6 +27,7 @@
 | **深度巡检（Deep）** | 里程碑前必做（M1…M9 / I1…I6 节点）；大重构或架构裁决后 | A–G 全类 + 依赖图/模块度量/替换演练/稳定性压力/文档全量审计 | `synthesis/ops/patrols/deep-<milestone>-<date>.md` + 复核记录 |
 
 - 巡检子进程独立于实现/审校子进程；巡检任务登记在 `workspace/state/queue.md`「常设巡检」节。
+- **路径约定（2026-12-18 patrol-f r1 补注）**：并行/专线巡检报告可落 `synthesis/qa/patrol-<line>-<round>.md`（首轮 A–G 七线即如此：`arch-layering-u38.md`、`synthesis/qa/patrol-{b,c,d,e,f,g}-*-r1.md`）并在台账登记；`synthesis/ops/patrols/` 保留给 Quick/Standard/Deep 例行报告。台账文件名统一为 `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`（已建册，H-xx 编号）。
 - 巡检人轮值见 §4；每次巡检须写明确切的文件路径/行号/命令输出作为证据，不臆测。
 
 ## 3. 闭环流程与门禁规则
@@ -49,6 +50,7 @@
 | 巡检汇总/复验 | 合并清单、定级、核销 | 主进程指派的巡检负责人 |
 
 - 轮值表（示例，实际以 `queue.md` 登记为准）：Quick 巡检按合并批次轮换 A/B、C/D、E/F/G 三组；Standard 巡检三组并行；Deep 巡检全组 + 主进程裁决。
+- **线名对齐**：A=架构分层与依赖方向、B=模块边界与接口可替换性、C=代码质量与规范、D=稳定性与健壮性、E=测试与门禁、F=文档-契约-实现一致性、G=需求覆盖与可维护性/UI 可替换；三组（A/B、C/D、E/F/G）只是调度合并，与 A–G 线一一对应。
 - 巡检报告不得改他人正文/代码，只读检查并产出报告与清单；修复由对应实现子进程执行。
 
 ## 5. 台账格式（`synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md` 或合并至 R2_ISSUES_REGISTRY 的 ARCH 区）
