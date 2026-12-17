@@ -39,7 +39,36 @@ export function listFiles(dir, filter = () => true) {
 }
 
 export function rmrf(dir) {
-  if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+  // Manual recursive delete: fs.rmSync({recursive:true}) silently no-ops on some Windows
+  // volumes (observed on E: here), so unlink/rmdir with retries instead.
+  if (!fs.existsSync(dir)) return;
+  const retry = (fn) => {
+    for (let i = 0; i < 6; i++) {
+      try {
+        return fn();
+      } catch (e) {
+        if (i === 5) return;
+        const until = Date.now() + 30;
+        while (Date.now() < until) {
+          /* brief spin for transient Windows locks */
+        }
+      }
+    }
+  };
+  const walk = (p) => {
+    const st = fs.lstatSync(p);
+    if (st.isDirectory()) {
+      for (const e of fs.readdirSync(p)) walk(path.join(p, e));
+      retry(() => fs.rmdirSync(p));
+    } else {
+      retry(() => fs.unlinkSync(p));
+    }
+  };
+  try {
+    walk(dir);
+  } catch {
+    /* best effort */
+  }
 }
 
 /** Path relative to a base dir, always forward slashes. */

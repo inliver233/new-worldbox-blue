@@ -129,7 +129,7 @@ pub fn moist_factor(moist: u16) -> u8 {
 }
 
 /// 由 PFT 权重（和 255）与温度/水分/光照/养分计算单粗格 NPP（u16，0..=NPP_MAX）。
-/// `prod = (128*草 + 102*灌 + 77*林 + 64*湿) >> 8`；`npp = prod × w × mf × light × nutrient >> 27`。
+/// `prod = (128*草 + 102*灌 + 77*林 + 64*湿) >> 8`；`npp = prod × w × mf × light × nutrient >> 26`。
 #[inline]
 pub fn npp_from_parts(pft: [u8; 4], temp_x10: i32, moist: u16, light: u8, nutrient: u8) -> u16 {
     let prod = (128u32 * pft[PFT_GRASS] as u32
@@ -140,7 +140,7 @@ pub fn npp_from_parts(pft: [u8; 4], temp_x10: i32, moist: u16, light: u8, nutrie
     let w = temp_weight(temp_x10) as u64;
     let mf = moist_factor(moist) as u64;
     let v = (prod as u64) * w * mf * light as u64 * nutrient as u64;
-    (v >> 27).min(NPP_MAX as u64) as u16
+    (v >> 26).min(NPP_MAX as u64) as u16
 }
 
 /// 04 §5.1 `pft_mix(biome, tree)` 派生函数（不落盘；O(1)；和 = 255）。
@@ -276,23 +276,23 @@ fn biome_rule(elev: i32, temp_c: i32, moist: i32) -> u8 {
         B_WATER
     } else if elev < 105 {
         B_BEACH
-    } else if elev > 218 {
+    } else if elev > 198 {
         B_MOUNTAIN
-    } else if temp_c < -1 {
+    } else if temp_c < -2 {
         B_TUNDRA
-    } else if moist > 168 && elev < 142 && temp_c > 4 {
+    } else if moist > 172 && elev < 142 && temp_c > 4 {
         B_WETLAND
-    } else if temp_c < 7 {
+    } else if temp_c < 6 {
         if moist > 95 { B_PINE } else { B_TUNDRA }
-    } else if moist > 145 {
+    } else if moist > 150 {
         B_FOREST
-    } else if moist < 58 {
-        if temp_c > 14 { B_DESERT } else { B_GRASSLAND }
-    } else if temp_c > 21 && moist < 105 {
+    } else if moist < 62 {
+        if temp_c > 13 { B_DESERT } else { B_GRASSLAND }
+    } else if temp_c > 21 && moist < 108 {
         B_SAVANNA
     } else if moist < 92 {
-        if temp_c > 23 { B_SAVANNA } else { B_GRASSLAND }
-    } else if temp_c > 23 && moist < 122 {
+        if temp_c > 22 { B_SAVANNA } else { B_GRASSLAND }
+    } else if temp_c > 23 && moist < 124 {
         B_SAVANNA
     } else {
         B_GRASSLAND
@@ -351,14 +351,15 @@ impl World {
                 let dx = ((x as i32 * 2 - (n as i32 - 1)).abs() * 100 / n as i32).min(100);
                 let dy = lat;
                 let d = dx.max(dy);
-                let fall = if d > 62 { (d - 62) * 3 } else { 0 };
+                let fall = if d > 70 { (d - 70) * 2 } else { 0 };
                 let elev = (f - fall).clamp(0, 255);
                 // 温度：赤道 30°C → 极地 −4°C，再按高程递减（100 高程单位 ≈ 11°C），加 ±2°C 噪声
                 let nz = value_noise(x, y, seed, (n / 8).max(1), 7) as i32 - 128;
-                let base_x10 = 300 - lat * 340 / 100 - (elev - 100).max(0) * 110 / 100 + nz * 20 / 128;
+                let base_x10 = 310 - lat * 310 / 100 - (elev - 100).max(0) * 90 / 100 + nz * 20 / 128;
                 let base_temp = (base_x10 / 10).clamp(-30, 40) as i8;
-                let fm = fbm(x, y, seed, n, 11) as i32;
-                let base_moist = (25 + fm * 200 / 255).clamp(0, 255) as u8;
+                let fm0 = fbm(x, y, seed, n, 11) as i32;
+                let fm = ((fm0 - 128) * 2 + 128).clamp(0, 255);
+                let base_moist = (20 + fm * 215 / 255).clamp(0, 255) as u8;
                 w.base_temp[i] = base_temp;
                 w.base_moist[i] = base_moist;
                 w.temp[i] = base_temp;
@@ -375,16 +376,16 @@ impl World {
                 let dx = ((x as i32 * 2 - (n as i32 - 1)).abs() * 100 / n as i32).min(100);
                 let dy = ((y as i32 * 2 - (n as i32 - 1)).abs() * 100 / n as i32).min(100);
                 let d = dx.max(dy);
-                let fall = if d > 62 { (d - 62) * 3 } else { 0 };
+                let fall = if d > 70 { (d - 70) * 2 } else { 0 };
                 let elev = (f - fall).clamp(0, 255);
                 if elev < 100 {
-                    let y0 = y.saturating_sub(2);
-                    let y1 = (y + 2).min(n - 1);
-                    let x0 = x.saturating_sub(2);
-                    let x1 = (x + 2).min(n - 1);
+                    let y0 = y.saturating_sub(1);
+                    let y1 = (y + 1).min(n - 1);
+                    let x0 = x.saturating_sub(1);
+                    let x1 = (x + 1).min(n - 1);
                     for yy in y0..=y1 {
                         for xx in x0..=x1 {
-                            bonus[yy * n + xx] = bonus[yy * n + xx].saturating_add(24);
+                            bonus[yy * n + xx] = bonus[yy * n + xx].saturating_add(10);
                         }
                     }
                 }
@@ -402,7 +403,7 @@ impl World {
                 let dx = ((x as i32 * 2 - (n as i32 - 1)).abs() * 100 / n as i32).min(100);
                 let dy = ((y as i32 * 2 - (n as i32 - 1)).abs() * 100 / n as i32).min(100);
                 let d = dx.max(dy);
-                let fall = if d > 62 { (d - 62) * 3 } else { 0 };
+                let fall = if d > 70 { (d - 70) * 2 } else { 0 };
                 let elev = (f - fall).clamp(0, 255);
                 let b = biome_rule(elev, w.base_temp[i] as i32, w.base_moist[i] as i32);
                 w.biome[i] = b;

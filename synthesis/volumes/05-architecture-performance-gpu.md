@@ -354,13 +354,13 @@ pub fn advance(sim: &mut Sim, wall_ms: u32, cmds: &[TimedCmd]) -> AdvanceReport 
 
 ### 4.2 分频注册表与哈希错峰
 
-周期与相位必须是 `(SystemId, tick, id)` 的纯函数，集中在 `wb_data` 的 `freq.ron`（由 `wb_data` 解析，〔R0:C-02/FREQ、SYNC〕），**禁止在代码里散落 `if tick % 8 == 0`**（解决 baseline C-11）。`SystemId` 全表 74 行见 〔R0:C-02/SYS-*〕；周期只取冻结允许表 1/2/3/4/8/10/16/40/50/100/400（事件驱动 `period=0`，仅视图 25 帧），`phase_in_step` 只取 1..=8。要点摘录（默认周期/错峰，以 R0 总表与 `freq.ron` 为准）：
+周期与相位必须是 `(SystemId, tick, id)` 的纯函数，集中在 `wb_data` 的 `freq.ron`（v0.3 `version: 3`；`FreqSpec` 含 `sym: &'static str`、`phase_in_step`、`period`、`stagger`、`budget_key`、`enabled: bool`，RON 键 `sym/phase/budget`；加载期校验 `sys` 唯一 `(sys, variant)`、`phase` 等于归属阶段 1..=8、周期属允许表、`budget` 指向 `BUD-*`、`freq.ron` 与 `SystemId` 总表双向完整；〔R0:C-02/FREQ、SYNC〕），**禁止在代码里散落 `if tick % 8 == 0`**（解决 baseline C-11）。`SystemId` 全表 74 行见 〔R0:C-02/SYS-*〕；周期只取冻结允许表 1/2/3/4/8/10/16/40/50/100/400（事件驱动 `period=0`，仅视图 25 帧），`phase_in_step` 只取 1..=8。**`INTEGRATE` 与 `EVO` 在 `freq.ron` 中 `enabled=false`（默认关闭）**。要点摘录（默认周期/错峰，以 R0 总表与 `freq.ron` 为准）：
 
 | SystemId（〔R0:C-02/SYS-*〕） | 周期（tick）/错峰 | 落在阶段 | 依据/说明 |
 |---|---|---|---|
 | `FIRE` 0x0010、`WATER` 0x0011、`ELEM` 0x0012、`AIR` 0x0013、`HEAT` 0x0014 | 1（`ELEM/AIR/HEAT` 活跃块；全图低频 4） | 2（2a/2b） | 火/水 2a；元素与粗格空气/热 2b |
 | `CLIMATE` 0x0017、`SEASON` 0x0074 | 100 / 全局 phase=0 | 2（2a）/7 | 季=100 tick；`CLIMATE` 季节边界只在 100 tick |
-| `INTEGRATE` 0x0018 | 8 / 按块坐标错相（Hash） | 2（2a） | 非活跃块闭合积分；切换回精算前 `catch_up` |
+| `INTEGRATE` 0x0018（**`enabled=false` 默认关**） | 8 / 按块坐标错相（Hash） | 2（2a） | v0.3/D-02r：仅 DA-11 严格等价（补结与逐步精算同 tick `world_hash` 相等）通过后启用；未通过/未实测 fallback=`DeferredSettlement`（同函数固定工作量分帧，只推迟完成不改语义）；误差界只作观测；切换回精算前 `catch_up`（〔R0:C-02/SYS-0018、C-04/GATE-04、R0-DEC-15〕） |
 | `WIND` 0x008B、`WEATHER` 0x0015 | 8 / Hash；40（全球态重抽与格效果） | 2（2a） | 风场只写天气/风场，不写 `temp` 基准 |
 | `PERCEPTION` 0x0020、`COMMUNICATION` 0x0021 | 2–4 / Hash（按物种 `think_rate`）；4 / Hash | 3 | `06-rim-rs:.../sim.rs:1356`；`hash.rs:8-39` |
 | `PLANNING` 0x0030、`STEER` 0x0031、`PATH` 0x0032、`JOB_CLAIM` 0x0034 | 1–4 / Hash；1–2 / Hash；1 / 分帧；4 / IdMod | 4 | `PATH` 每请求单片 64 扩展；`HTN` 仅关键个体 ≤128/tick |
@@ -372,7 +372,7 @@ pub fn advance(sim: &mut Sim, wall_ms: u32, cmds: &[TimedCmd]) -> AdvanceReport 
 | `ECONOMY` 0x0068、`REALM` 0x0069、`DIPLOMACY` 0x006A、`WAR` 0x006B、`CULTURE` 0x006D、`FAITH` 0x006E、`TREATY` 0x006F、`REALM_JOIN` 0x0070、`TAX` 0x0071 | 40 / IdMod(realm 或 settlement) | 7 | 0.1 年；`17-project-alice:.../system_state.cpp:5274-5413` |
 | `RTSIM` 0x0072、`RUMOR` 0x008F | 10 / Hash（`(seed+tick)%10` 范式） | 7 | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97` |
 | `LIFE_EVENT` 0x0073、`MIGRATION` 0x0077 | 100 / 事件/季节；Hash(聚落) | 7 | 人生事件/迁徙 |
-| `YEAR_LEDGER` 0x0075、`EVO` 0x0076 | 400 / 全局 phase=0；400（可选，默认关） | 7 | `SYSTEM_YEAR_LEDGER`；`EVO` 关闭仍保留条目 `enabled=false` |
+| `YEAR_LEDGER` 0x0075、`EVO` 0x0076（**`enabled=false` 默认关**） | 400 / 全局 phase=0；400（可选） | 7 | `YEAR_LEDGER` 年账本；`EVO`（Auto-Evo-lite）默认关，开启时仅在 `Background/Periphery` 持久分区、400 tick 固定工作量，随机含 generation/regionId/speciesId/step/salt＋`(speciesId,variantId)` 稳定排序归约＋区域独立子种子（〔R0:C-02/SYS-0076、R0-DEC-17〕） |
 | `AUTO_SAVE` 0x0078、`EVENT` 0x0080、`HASH` 0x0086、`PUBLISH` 0x0088 | 固定游戏时间 400（时间轮）；1；50；1 | 8（I/O 子步） | 自动存档不得按墙钟；`HASH` 每 50 tick |
 | `STATS` 0x0085、`DIAGNOSTIC` 0x008A | 25 帧 / 事件驱动 | 仅视图 | 不进模拟、不进 `world_hash` |
 | `WORLDGEN` 0x0001、`CONTENT_GEN` 0x0090 | 生成期一次 / 生成期 | 非 tick | 结果固化入数据表并进 `content_hash` |
@@ -438,17 +438,21 @@ fn flow_poll(f: &mut FlowBuild, budget: u32) -> FlowResult {
     }
     FlowResult::Pending                               // 下 tick 从 f.heap 续跑；完成前读旧只读副本
 }
-// 每 tick 调度（R0 C-04/BUD-PATH、C-02/SYS-0032/8E）：PathQueue 1.0 ms 峰值上限/硬守卫；
-// 常规摊销 0.20–0.40 ms；单请求单片 64 扩展；A* 384/2048 预算口径见 09 章；
-// MAX_PENDING_REQUESTS=4096；流场缓存 ≤8 场，按 1 ms/tick 分片（1.96 ms → 2–3 帧）
-const PATH_SLICE_EXPANSIONS: u32 = 64;           // 每请求单片扩展数
-const MAX_PENDING_REQUESTS: usize = 4096;        // 挂起上限；超限拒绝低优先级并记 path_backlog
-const ASTAR_BUDGET_DEFAULT: u32 = 384;           // 短途本地 A*（超限 -> Unknown，可重试）
+// 路径固定工作量配额（〔R0:C-04/PATH-01〕、R0-DEC-18）：逻辑调度一律用配额，墙钟只作验收/降级触发/遥测
+const PATH_REQUESTS_PER_TICK: usize = 256;       // 每 tick 新受理上限
+const SLICE_EXPANSIONS: u32 = 64;                // 每请求单片扩展数
+const ASTAR_BUDGET_LOCAL: u32 = 384;             // 局部/短途（超限 -> Unknown≠No，失败也进冷却）
+const ASTAR_BUDGET_GENERAL: u32 = 512;           // 一般
 const ASTAR_BUDGET_HARD: u32 = 2048;             // 硬上限
-const FLOW_CACHE_CAP: usize = 8;                 // 流场缓存场数（R-SA §4.9）
+const MAX_PENDING_REQUESTS: usize = 4096;        // 挂起上限；超限拒绝低优先级并记 path_backlog
+const FLOW_NODES_PER_TICK: usize = 4096;         // 流场建场分帧
+const FLOW_CACHE_MAX: usize = 8;                 // 流场缓存场数
+const RETRY_TICKS: (u32, u32) = (5, 60);         // 重试退避区间
+const BLACKLIST_TICKS: u32 = 180;                // 失败黑名单
+// 长距必须走共享目标流场或 32×32 分区 Portal 粗图；Unknown ≠ No；每实体在途 ≤1
 ```
 
-参数起点（〔R0:C-04/BUD-PATH、STG-4U/4P、DEG-03/04、GATE-08〕；〔R0:R0-DEC-09〕）：**PathQueue `path_ms_p95 ≤ 1.0 ms` 为峰值上限/硬守卫**（>1.0 ms 熔断本 tick 新请求、只续在途、按优先级抢占，不产生非法步）；路径常规按 **0.20–0.40 ms** 摊销（规划常规 0.50＝4u 0.20＋4p 0.30）；规划峰值 **0.80＝4u 0.30＋4p 0.50**；每请求单片 64 扩展；`MAX_PENDING_REQUESTS=4096`；`A* 384/2048`；流场缓存 ≤8 场；规划阶段每 tick 评估次数上限（如 20k 次/tick，超限低优先级 deferred 且可见）；2b 活跃元素格 ≤64,000/tick、活跃粗格单元 ≤16,000/tick（1024²；2048² 为 128k/32k）【设计/推算，待实测 GAP-P15】。实测支持：`prototype-results`/EV-P10 中 256² A* 短距（8–32 格）median 8.6 µs / p95 27.8 µs、扩展 P50/P95=72/220、超 384 仅 0.5%；EV-P11 长距（约 150 格）median 381 µs、中位扩展 2525，944/1000 超 384（【原型实测·开发机】`[原型未迁移]`）——**384 预算只适合短途本地 A*；长途必须走流场或分区粗图**。EV-P12 流场 256² 单次建场 1.96 ms（p95 2.40），回溯 0.5–0.8 µs/次，1 ms/tick 分片需 2–3 帧；盈亏平衡：1 次建场 ≈ 5 次长距 A* ≈ 230 次短 A*，同一目标缓存窗内 ≥5 次查询即用流场（同上）。这些属于专题 03/09 的算法细节，本册只借用其“固定工作量预算”形态。
+参数口径（〔R0:C-04/PATH-01、BUD-PATH、STG-4U/4P、DEG-03/04、GATE-08〕；〔R0:R0-DEC-18〕）：**固定工作量配额是逻辑调度判据**（上述 256/64/384/512/2048/4096/8、每实体在途 ≤1、重试 5–60、黑名单 180；配额耗尽即节流/分帧、记 `path_backlog` 与 `deferred`，下一 tick 续跑，不产生非法步）；**墙钟 `path_ms_p95 ≤ 1.0 ms` 仅作峰值上限/验收与降级触发阈值**（常规摊销 0.20–0.40 ms、规划内峰值子预算 0.50 ms@1024²），**不作逻辑完成/失败判据**。规划常规 0.50＝4u 0.20＋4p 0.30、峰值 0.80＝4u 0.30＋4p 0.50；规划阶段每 tick 评估次数上限（如 20k 次/tick，超限低优先级 deferred 且可见）；2b 活跃元素格 ≤64,000/tick、活跃粗格单元 ≤16,000/tick（1024²；2048² 为 128k/32k）【设计/推算，待实测 GAP-P15】。实测支持：`prototype-results`/EV-P10 中 256² A* 短距（8–32 格）median 8.6 µs / p95 27.8 µs、扩展 P50/P95=72/220、超 384 仅 0.5%；EV-P11 长距（约 150 格）median 381 µs、中位扩展 2525，944/1000 超 384（【原型实测·开发机】`[原型未迁移]`）——**384 预算只适合短途本地 A*；长途必须走流场或分区粗图**。EV-P12 流场 256² 单次建场 1.96 ms（p95 2.40），回溯 0.5–0.8 µs/次，1 ms/tick 分片需 2–3 帧；盈亏平衡：1 次建场 ≈ 5 次长距 A* ≈ 230 次短 A*，同一目标缓存窗内 ≥5 次查询即用流场（同上）。这些属于专题 03/09 的算法细节，本册只借用其“固定工作量预算”形态。
 
 **工作量的两层**：① **逻辑预算**（固定工作量）决定“是否完成、在第几 tick 完成”；② **墙钟兜底**（trace/告警）只保证单帧不超显示器预算，不改变规则。`bench` 同时记录“请求/完成/Unknown/挂起”与阶段 P95；墙钟超限写诊断事件（限频）、不静默。
 
@@ -456,18 +460,18 @@ const FLOW_CACHE_CAP: usize = 8;                 // 流场缓存场数（R-SA §
 
 **活跃判定（草案 13 §4.1）**：块内有具名个体、船、进行中的战斗，或与这样的块相邻（1 圈）；块内有火、洪水、熔岩等正在扩散的灾害；块内有未完成工单的工地、地堆、靠岸的船；最近 8 tick 内被命令编辑（神力、改造）；块内有巨兽（龙、海怪、独眼巨人、鹏）。**镜头范围只影响渲染 LOD，不影响活跃判定。**
 
-**两态块**：`SimMode::{Precise, Integrated{last_tick}}`。非活跃块每 8 tick（按块坐标错相）或被激活时，用闭合形式把连续量从 `last_tick` 推到现在（植被增长、土壤水分、水位、焦土恢复、冰雪消融、抽象人口营养/饥饿），积分公式与步进公式同一组参数；被激活时先 `catch_up(last_tick, now)` 补结离散事件再进精算。硬约束（裁决 D-02 + 专题 12 D12-08）：① 积分必须是 `(state_at_last_tick, last_tick, now, chunk_params)` 的纯函数，并与逐步精算**语义等价**（误差界入档为规则版本）；② 激活/休眠只允许影响“何时算”，不允许影响“算什么”；③ 随机在积分点用 `hash(seed, sys, chunk_id, tick, salt)` 抽取，禁止依赖激活顺序；④ core 测试新增 **D9 镜头/热块不变性**：同种子分别以“全图常热”与“默认热块 + 正常镜头移动”跑 N tick，同一检查点 `world_hash` 必须相等；⑤ 存档必须持久化每块 `SimMode/last_tick`。做不到等价就不启用积分，退回“按预算分帧但每 tick 走同一函数”的延迟结算。`prototype-results` 的提示：块规则若依赖 tick 奇偶，变化块必须连续重算 2 tick 且每次唤醒 3×3 邻块（“每变化 1 块 ≈ 多算 18 块”），建议改静态方向偏好或只唤醒受影响边界 `[待验证]`【实测·sim-core】。
+**两态块（v0.3：`INTEGRATE` 默认关闭）**：`SimMode::{Precise, Integrated{last_tick}}`。非活跃块积分（`INTEGRATE`，周期 8 按块坐标错相）在 `freq.ron` 中默认 `enabled=false`；**仅当 DA-11 严格等价（补结与逐步精算同 tick `world_hash` 相等）通过后才可启用**；未通过/未实测时 fallback=`DeferredSettlement`（每 tick 同一函数、固定工作量分帧，只推迟完成、不改变语义）；误差界只作观测、不得替代 D9 哈希相等（〔R0:C-02/SYS-0018、C-04/GATE-04、HASH-01⑦、R0-DEC-15〕）。启用后的规则：非活跃块每 8 tick（按块坐标错相）或被激活时，用闭合形式把连续量从 `last_tick` 推到现在；被激活时先 `catch_up(last_tick, now)` 补结离散事件再进精算。硬约束（D-02/D-02r + 专题 12 D12-08）：① 积分必须是 `(state_at_last_tick, last_tick, now, chunk_params)` 的纯函数并与逐步精算**严格等价**；② 激活/休眠只允许影响“何时算”，不允许影响“算什么”；③ 随机在积分点用 `derive_seed(seed, sys, chunk_id, tick, salt)` 抽取，禁止依赖激活顺序；④ **D9 镜头/热块不变性**测试（同种子“全图常热”与“默认热块 + 正常镜头移动”同检查点 `world_hash` 相等）；⑤ 存档持久化每块 `SimMode/last_tick`。`prototype-results`/EV-P03 提示：块规则若依赖 tick 奇偶，变化块必须连续重算 2 tick 且每次唤醒 3×3 邻块（“每变化 1 块 ≈ 多算 18 块”），建议改静态方向偏好或只唤醒受影响边界 `[待验证]`（【原型实测·开发机】`[原型未迁移]`）。
 
-**LOD 四档（研究稿 §2.5；C-03/D-02）**：
+**模拟档位 LOD0–LOD3（〔R0:C-02/HASH-01 规则⑥、C-04 §4.7 第 3 条〕；旧称 L0–L3）**：
 
-| 档 | 名称 | 谁处于此档（只看模拟状态） | 更新频率 | 行为保真 | 身份 |
+| 档（R0 命名） | 名称 | 谁处于此档（只看模拟状态） | 更新频率 | 行为保真 | 身份 |
 |---|---|---|---|---|---|
-| L0 | 完整个体 | 活跃块内个体；或被玩家命令/事件唤醒者 | 感知/规划 1–2 tick；移动每 tick | 完整效用 + 小 FSM + 路径 + Belief | 永久 ID |
-| L1 | 简化代理 | 非活跃块但有具名 ID 的居民/动物 | 4–10 tick（哈希错峰），缓存意图/直线移动 | 少量需求项、无逐候选 A* | 永久 ID |
-| L2 | 统计群体（GroupAgent） | 野生动物群/鱼群/兽群 | 8–16 tick 或事件触发 | 群体扩散/迁移/被捕食；接触时物化成员 | 成员永久 ID 可 `expand(seed, group_id, tick)` |
-| L3 | rtsim 表 | 远处聚落级人口、商队、流言、资源丰度；压力档“抽象人口” | 10 tick 错峰 / 季节事件 | 事件规则 + 闭合积分 | 聚落 ID / 成员可展开 |
+| LOD0 / `Loaded` | 完整个体 | 活跃块内个体；或被玩家命令/事件唤醒者 | 感知/规划 1–2 tick；移动每 tick | 完整效用 + 小 FSM + 路径 + Belief | 永久 ID |
+| LOD1 / `Settled` | 简化代理 | 非活跃块但有具名 ID 的居民/动物 | 4–10 tick（哈希错峰），缓存意图/直线移动 | 少量需求项、无逐候选 A* | 永久 ID |
+| LOD2 / `Periphery` | 统计群体（GroupAgent） | 野生动物群/鱼群/兽群 | 8–16 tick 或事件触发 | 群体扩散/迁移/被捕食；接触时物化成员 | 成员永久 ID 可 `expand(seed, group_id, tick)` |
+| LOD3 / `Background` | rtsim 表 | 远处聚落级人口、商队、流言、资源丰度；压力档“抽象人口” | 10 tick 错峰 / 季节事件 | 事件规则 + 闭合积分 | 聚落 ID / 成员可展开 |
 
-切换带迟滞（进 2 次热、退 4 次冷）；跨档身份不变（`16-veloren:rtsim/src/data/actor.rs:43` 的 `ActorId` 跨 Loaded/Simulated 保持）；降档压成代理/统计，升档从代理/统计重建或从档案取回。**LOD 档位与 `SimMode` 都是持久模拟状态，必须随存档保存并参与回放/联机锁定同一档位**（C-03；〔R0:C-04 §4.7 第 3–4 条〕）；渲染 LOD 按距离阈值（远 `<4`、中 `4–16`、近 `≥16` px/格；滞回 4.0/3.2、16.0/12.8）只影响画面（〔R0:C-04/RENDER-05〕）。人口术语统一：小/默认/大档为**统计群体（单位）** 5,000 / 20,000 / 80,000；**仅压力档**为 200,000「抽象人口」（显式标注，不进 `LifeArchive`、只进聚落账本；〔R0:C-04/TIER-01…04〕）。默认档（1024² / 2,000 具名 + 20,000 统计群体单位）不启用“假数量”抽象人口；L2 统计群体必须持有成员永久 ID 列表或可确定性展开（`expand(seed, group_id, tick)`）。
+切换带迟滞（进 2 次热、退 4 次冷）；跨档身份不变（`16-veloren:rtsim/src/data/actor.rs:43` 的 `ActorId` 跨 Loaded/Simulated 保持）；降档压成代理/统计，升档从代理/统计重建或从档案取回。**LOD 档位与 `SimMode` 都是持久模拟状态，必须随存档保存并参与回放/联机锁定同一档位**（C-03；〔R0:C-04 §4.7 第 3–4 条〕）；渲染 LOD 按距离阈值（远 `<4`、中 `4–16`、近 `≥16` px/格；滞回 4.0/3.2、16.0/12.8）只影响画面（〔R0:C-04/RENDER-05〕）。人口术语统一：小/默认/大档为**统计群体（单位）** 5,000 / 20,000 / 80,000；**仅压力档**为 200,000「抽象人口」（显式标注，不进 `LifeArchive`、只进聚落账本；〔R0:C-04/TIER-01…04〕）。默认档（1024² / 2,000 具名 + 20,000 统计群体单位）不启用“假数量”抽象人口；LOD2 统计群体必须持有成员永久 ID 列表或可确定性展开（`expand(seed, group_id, tick)`）。确定性分级统一写 `DetL1/DetL2/DetL3`（不用 L1 指 LOD；测试层写 `T0–T9`；〔R0:C-02/HASH-01 规则⑥、R0-DEC-19〕）。
 
 **预算**：L0 实体数上限建议默认档 3,000–5,000；每 tick 感知/规划总评估次数设上限（如 20k 次/ tick），超限顺延到下一 tick 并记 `deferred` 计数，不静默丢。
 
@@ -492,7 +496,7 @@ SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8（稳定 ID 映射�
 
 ### 5.2 空间索引与占用
 
-主索引：**8×8 格空间桶 CSR（按层）+ 覆盖层 `delta/gone`**；重建阈值：覆盖层 > 活跃实体 1/4 时下次提交重建；10k 实体重建目标 ≤0.3 ms（草案 09/13，待实测；`prototype-results` 的 FxHashMap 空间哈希插入 32.9 ns/点 ⇒ 10k ≈ 0.33 ms，CSR 计数排序应更快 `[待验证]`）。辅助：**每块存在位图**（chunk 内哪些格有实体；6 层 × 1024 位 = 96 B/chunk ⇒ 1024² 共 1024 块 × 96 B = 96 KiB）用于“整块跳过”；**每格占用**（同层同格唯一占用表，移动裁决用）。“点查/范围扫/粗筛”三分参照 `24-alien` 的分层位图（`ObjectGrid.cuh`、`OccupancyGrid.cuh`、`DensityGrid.cuh`，注意其链上限 10 的反例）。四叉树/BVH 只作物理宽相位或非均匀对象（建筑占地、船、巨兽、疆域矩形）的二级索引，且 `rstar::locate_within_distance` 迭代序不保证 ID 序，进入裁决前必须排序（研究稿 §2.4）。
+主索引：**8×8 格空间桶 CSR（按层）+ 覆盖层 `delta/gone`**；重建阈值：覆盖层 > 活跃实体 1/4 时下次提交重建；10k 实体重建目标 ≤0.3 ms（草案 09/13，待实测；`prototype-results` 的 FxHashMap 空间哈希插入 32.9 ns/点 ⇒ 10k ≈ 0.33 ms，CSR 计数排序应更快 `[待验证]`）。辅助：**`BlockPresence` 每块存在位图**（16×u64/块/层＝128 B/层，6 层＝**768 B/chunk** ⇒ 1024² = 768 KiB、2048² = 3 MiB；查询用 32×32 块坐标 `(bx>>2, by>>2)`；用于“整块跳过”；更正 PB/13 旧“96 B/chunk”口径；〔R0:C-04/MEM-05 校正；CH-09 §2〕）；**每格占用**（同层同格唯一占用表，移动裁决用）。“点查/范围扫/粗筛”三分参照 `24-alien` 的分层位图（`ObjectGrid.cuh`、`OccupancyGrid.cuh`、`DensityGrid.cuh`，注意其链上限 10 的反例）。四叉树/BVH 只作物理宽相位或非均匀对象（建筑占地、船、巨兽、疆域矩形）的二级索引，且 `rstar::locate_within_distance` 迭代序不保证 ID 序，进入裁决前必须排序（研究稿 §2.4）。
 
 实测参考（EV-P07/P08/P09，【原型实测·开发机】`[原型未迁移]`）：10 万点 `FxHashMap<u64, Vec<u32>>` 构建 3.29 ms（32.9 ns/点）；半径查询（2 万次，平均命中 67.8）1.03–1.11 µs/次，较朴素 O(N²) 81.4 µs/次快约 74×；move/remove/insert 46.6 ns/op（每 tick 1 万次移动 ≈ 0.47 ms）。这满足“矩形查询 ≤2 µs”的预算量级，但生产版应换固定 8×8 CSR 避免每桶堆分配。
 
@@ -527,7 +531,7 @@ SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8（稳定 ID 映射�
 | 1024² | 16 MiB | 156 KiB | 2 MiB | 4 MiB | 3 MiB | ≈576 KiB | ≈18–22 MiB | ≈25.8 MiB | ≤512 MiB |
 | 2048² | 64 MiB | 625 KiB | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | ≈72–90 MiB | ≈101 MiB | ≤1 GiB / 压力 ≤2 GiB |
 
-**实体、索引与缓存（〔R0:C-04/MEM-05〕；均为 PB §3.1/SA-38 推算）**：具名个体 160–240 B/人 → 2,000 人≈0.3–0.5 MiB、8,000 人≈1.3–1.9 MiB、20,000 人≈3.2–4.8 MiB；动物 64–96 B/只；规则≈64 B/条（C2 档 10,000 条≈0.6 MiB）；8×8 CSR 桶 offsets u32≈64 KiB@1024²＋members 4 B/实体；每块存在位图 6 层×1024 bit＝96 B/chunk（1024² 约 96 KiB）；流场缓存 ≤8 场×≈320 KB ≤2.6 MB；路线缓存 2,048 条/路点 524,288 上限。`Scratch` 分区缓冲（PARTS=16）按人口档预留，默认档约 8–16 MiB【推算，未单列于 R0】。引擎/运行时基线（Bevy/wgpu/字体/音频/窗口）约 80–150 MiB【推算，未单列于 R0】；内存不是三档的瓶颈，真正压力是单步算力、存档压缩峰值与渲染纹理/过绘（〔R0:C-04/MEM-* 结论〕）。
+**实体、索引与缓存（〔R0:C-04/MEM-05〕；均为 PB §3.1/SA-38 推算）**：具名个体 160–240 B/人 → 2,000 人≈0.3–0.5 MiB、8,000 人≈1.3–1.9 MiB、20,000 人≈3.2–4.8 MiB；动物 64–96 B/只；规则≈64 B/条（C2 档 10,000 条≈0.6 MiB）；8×8 CSR 桶 offsets u32≈64 KiB@1024²＋members 4 B/实体；`BlockPresence` 768 B/chunk（16×u64/块/层×6 层；1024² 768 KiB、2048² 3 MiB）；流场缓存 ≤8 场×≈320 KB ≤2.6 MB；路线缓存 2,048 条/路点 524,288 上限。`Scratch` 分区缓冲（PARTS=16）按人口档预留，默认档约 8–16 MiB【推算，未单列于 R0】。引擎/运行时基线（Bevy/wgpu/字体/音频/窗口）约 80–150 MiB【推算，未单列于 R0】；内存不是三档的瓶颈，真正压力是单步算力、存档压缩峰值与渲染纹理/过绘（〔R0:C-04/MEM-* 结论〕）。
 
 **存档体积与生成期内存（〔R0:C-04/MEM-06/07〕）**：目标 512² ≤2 MiB、1024² ≤8 MiB、2048² ≤32 MiB、压力档 ≤64 MiB；**前提**是地形热层分块 RLE/压缩（1024² 热层未压缩 16 MiB 已超 8 MiB 上限，压缩体积/耗时 `[待实测 GAP-P13]`）。EV-P14 只测内存内 10 万实体/5.34 MiB 编解码 1.22/1.38 ms（【原型实测·开发机】`[原型未迁移]`）；禁止 FNV-1a（另占 5.52 ms ≈80%），改用 CRC32/xxhash/blake3 类校验。生成期临时内存峰值 20 B/格（512²≈5 MiB、1024²≈20 MiB、2048²≈80 MiB），分阶段释放，不入稳态。
 
@@ -542,7 +546,7 @@ SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8（稳定 ID 映射�
 ```
 ┌──────────── 主线程（wb_app / Bevy 表现线程）───────────────────────────┐
 │ 输入采集 → CommandBuilder{seq, target_tick} ──(有界 mpsc)──▶ 模拟线程   │
-│ 渲染/UI ◀── 只读 PublishedFrame（三缓冲 / ArcSwap：Snapshot 基准 + Delta + Events）│
+│ 渲染/UI ◀── 只读帧（ViewSource::snapshot→WorldView / frame_delta→FrameDelta；三缓冲/ArcSwap）│
 │ SnapshotSync：只把“可见/近景”稳定 ID 映射为 bevy::Entity，Update 插值   │
 │ 相机/暂停/倍速/神力预览：只读帧 + 本地预览，不改 World                    │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -652,19 +656,21 @@ fn perception_planning(world: &World, scratch: &mut Scratch) {
 - **对齐与尾部**：SIMD 的 bug 主要在对齐与尾部处理；写黄金对拍测试（标量 vs 向量路径、逐元素比特相等）。
 - **发布构建禁 `-C target-cpu=native`**：它改变代码生成并引入 CPU 特性差异；需要跨平台一致时只允许 baseline 特性集。
 
-### 7.2 浮点白名单与确定性分级（L1 / L2 / L3）
+### 7.2 浮点白名单与确定性分级（DetL1 / DetL2 / DetL3；旧称 L1/L2/L3）
 
 裁决 D-02 采纳专题 12 的三级分级：
 
 | 级别 | 承诺 | 适用 | 措施 |
 |---|---|---|---|
-| **L1（首版硬门禁；〔R0:C-04/GATE-03〕）** | 同构建 × 同平台 × 同种子 × 同命令 × 同线程数 × 同 `data_hash` → 每 50 tick `world_hash`/`StateHash` 逐字节一致；**线程无关（1T vs 8T 亦一致，GAP-P04）作为 L1 门禁子项** | 单机读档继续、同机回放、CI 回归、调试 | 固定步长、稳定 ID/`OrderKey`、无状态哈希、禁 `HashMap::iter`、禁墙钟、计数分配器；`world_hash` 只覆盖 C-01 热层/已分配暖层/元素层/实体/事件事实（不含 `narrative_log`、`shadow`、UI、槽位/容器顺序；〔R0:C-04/GATE-06〕），不对裸 `f32` 位模式哈希 |
-| **L2（M13 选项）** | 跨平台/跨构建逻辑一致或逐字节一致 | 跨平台回放分享、跨平台联机 | 自研/钉版 `libm 0.2.16` 或查表 `sqrt/sin/cos/acos/exp/pow`；双实例夹具；`build_hash` 与 `content_hash` 入档并告警 |
-| **L3（仅供热点）** | 全定点化（坐标子格、概率 Q12、分数千分比） | 仅当联机锁步/哈希对比失败时对概率、坐标、弹道等热点启用 | 编译期开关；表版本入 `data_hash`；对照 f64 黄金用例 |
+| **DetL1（首版硬门禁；〔R0:C-04/GATE-03〕）** | 同构建 × 同平台 × 同种子 × 同命令 × 同线程数 × 同 `data_hash` → 每 50 tick `world_hash`/`StateHash` 逐字节一致；**线程无关（1T vs 8T 亦一致，GAP-P04）作为 L1 门禁子项** | 单机读档继续、同机回放、CI 回归、调试 | 固定步长、稳定 ID/`OrderKey`、无状态哈希、禁 `HashMap::iter`、禁墙钟、计数分配器；`world_hash` 只覆盖 C-01 热层/已分配暖层/元素层/实体/事件事实（不含 `narrative_log`、`shadow`、UI、槽位/容器顺序；〔R0:C-04/GATE-06〕），不对裸 `f32` 位模式哈希 |
+| **DetL2（M13 选项）** | 跨平台/跨构建逻辑一致或逐字节一致 | 跨平台回放分享、跨平台联机 | 自研/钉版 `libm 0.2.16` 或查表 `sqrt/sin/cos/acos/exp/pow`；双实例夹具；`build_hash` 与 `content_hash` 入档并告警 |
+| **DetL3（仅供热点）** | 全定点化（坐标子格、概率 Q12、分数千分比） | 仅当联机锁步/哈希对比失败时对概率、坐标、弹道等热点启用 | 编译期开关；表版本入 `data_hash`；对照 f64 黄金用例 |
+
+> 命名约定（〔R0:C-02/HASH-01 规则⑥、R0-DEC-19〕）：确定性分级统一写 **`DetL1/DetL2/DetL3`**；模拟档位写 `LOD0–LOD3`（`Loaded/Settled/Periphery/Background`）；测试层写 `T0–T9`。旧文中的“L1/L2/L3”仅作别名。GATE-03 的 `DetL1` 含“同线程数”但 1T vs 8T 一致（GAP-P04）为门禁子项；跨平台/跨构建走 `DetL2`/`DetL3`（不承诺 `DetL1`）。
 
 **浮点白名单（写进 00 总纲/12 章）**：`wb_sim/wb_path/wb_world` 的裁决与哈希路径禁止 `f32/f64` 的 `powf/exp/ln/sin/cos/atan2/normalized` 与浮点比较；允许：① `wb_app/wb_render` 的插值、相机、动画；② `wb_sim` 输出给视图的派生 `pos_f32`（由整数状态算出、不入 `world_hash`）。原因：Rust `std` 对 `sin/cos/tan/exp/ln/powf/atan2/hypot` 等逐项标注精度未指定、随平台/版本/甚至同一执行内变化（`ext-research-sim-foundations-SUMMARY.md` 结论 7）；超越函数用查表（1024 项 `i16` + 线性插值）或钉版 `libm`；CI 用 `clippy::disallowed_methods` 或 `rg` 白名单扫描。专题 12 已用 `#![deny(clippy::disallowed_methods)]` 禁 `HashMap::iter`。
 
-**RNG**：默认无状态 `stream(seed, SystemId, entity_or_cell, tick, salt, ctr)`（SplitMix64 派生；`ctr` 为同一 `(sys, entity, tick)` 多次调用时的单调计数器并随实体入档）；只有全局事件流用一条显式入档的 `RngStream`；并行闭包禁止新建 RNG；「先判条件再取随机」与「失败也进冷却」；遍历一律稳定 ID 升序。实测：EV-P13 PCG32 1.12 ns/u32、xoshiro256** 0.96 ns/u32（【原型实测·开发机】`[原型未迁移]`）；无状态 SplitMix64 单次约 2–3 ns `[推断]`；2000 实体/万级事件规模可忽略。
+**RNG（〔R0:C-02/HASH-01〕）**：唯一派生入口 `wb_core::rng`——`derive_seed(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64) -> u64` 与 `stream(seed, sys, entity, tick, salt) -> Rng`（全部整数；SplitMix64 链）。**`salt` 是固定标签，不是计数器**：每个调用点一个固定 `salt`（常量枚举 `SaltTag as u64`）；同一次调用内多次抽样由 `Rng` 内部状态顺序推进；**删除“各系统 salt 计数器入档”（C-09）**；同一 `(sys, entity, tick)` 有多个独立调用点时必须用不同 `SaltTag`，不得依赖调用顺序。`entity` 用永久稳定 ID（`PermId`）、不用槽位，批次/全局动作用 0（如 `WEATHER` 的实体键 0）；`tick` 显式传当前模拟 tick；`seed` 为存档保存的 `world_seed`。世界生成子种子 `StageSeeds[slot] = derive_seed(world_seed, WORLDGEN, slot as u64, Tick(0), GEN_STAGE_SALT)`（槽 0–15 固定，16–31 预留，`GEN_VERSION` 入档）；脚本/Mod 用 `derive_seed(world_seed, SCRIPT/MOD(id), id, tick, purpose)`。只有需要“一局一序列”的全局事件流才用显式入档的 `RngStream`；并行闭包禁止新建 RNG；「先判条件再取随机」与「失败也进冷却」；遍历一律 `PermId` 升序、平局用全序键。实测：EV-P13 PCG32 1.12 ns/u32、xoshiro256** 0.96 ns/u32（【原型实测·开发机】`[原型未迁移]`）；无状态 SplitMix64 单次约 2–3 ns `[推断]`；2000 实体/万级事件规模可忽略。
 
 ### 7.3 状态哈希与审计
 
@@ -717,10 +723,10 @@ GPU（视觉派生）: 2D 渲染 pass / 光照 1/4 分辨率 / 视觉粒子（�
 |---|---|---|---|
 | `RENDER-01` | 帧预算 | 16.6 ms/帧 @60 FPS（1080p 独显）；集显 ≥30 FPS（33.3 ms）可玩 | 〔R0:C-04/RENDER-01〕；`[待实测 GAP-P02]` |
 | `RENDER-02` | 模拟→渲染快照同步 | 主线程 ≤1.5 ms；UI ≤1 ms（仅变更时） | 〔R0:C-04/RENDER-02、BUD-VIEW〕；`[待实测]` |
-| `RENDER-03` | 20k 精灵整帧 | 帧 P95 ≤8.8 ms、1% low ≥55 FPS（B4 退出标准；否则进 B5 自研批次） | 〔R0:C-04/RENDER-03〕；render-demo 已出结果、EV-P17…P24 登记在飞（未登记前不作阈值） |
-| `RENDER-04` | 可见上限/过绘 | 起步可见实体 **≤5,000**；过绘 ≤2.5×；可走 480×270 RT 模式 B8 对照 | 〔R0:C-04/RENDER-04〕；`[待实测 GAP-P02]` |
-| `RENDER-05` | 渲染 LOD 阈值 | 远 `<4`、中 `4–16`、近 `≥16` px/格；滞回 4.0/3.2、16.0/12.8（仅 10 章定义，13/本册只引用） | 〔R0:C-04/RENDER-05〕 |
-| `RENDER-06` | 渲染降级边界 | 只能降视觉项（光照/点光/阴影/精灵 LOD/RT），**绝不改模拟精度、活跃块、分频与 LOD 成员语义** | 〔R0:C-04/RENDER-06〕；铁律 |
+| `RENDER-03` | 20k 精灵整帧 | 帧 P95 ≤8.8 ms、1% low ≥55 FPS（B4 退出标准；否则进 B5 自研批次；render-demo 已实测 EV-P17–P24，RTX 3060 Laptop·Vulkan·wgpu·离屏无呈现·非 Bevy，`[原型未迁移]`；B4 内置 Sprite 20k 未达、自研实例批次达） | 〔R0:C-04/RENDER-03、GATE-12〕；B10/B11/集显/端到端呈现/UI 中文/真实阴影仍 `[待实测 GAP-P02]` |
+| `RENDER-04` | 可见上限/过绘 | 起步可见实体 **≤5,000**；**过绘分档（T-04）：low/medium ≤2.5×、high ≤10×**；可走 480×270 RT 模式 B8 对照；可见上限/过绘分档由 10 §9.4/25 定义 | 〔R0:C-04/RENDER-04/06〕；`[待实测 GAP-P02]` |
+| `RENDER-05` | 渲染 LOD 阈值 | 远 `<4`、中 `4–16`、近 `≥16` px/格；滞回 4.0/3.2、16.0/12.8（仅 10 章定义，13/本册只引用）；**仅渲染 LOD 可随镜头，模拟 LOD 由持久模拟状态决定（`C-02/HASH-01` 规则⑥），10/15 章不得以“视野内/镜头内”决定模拟 LOD** | 〔R0:C-04/RENDER-05〕 |
+| `RENDER-06` | 渲染降级边界 | 只能降视觉项（光照/点光/阴影/精灵 LOD/RT），**绝不改模拟精度、活跃块、分频与 LOD 成员语义**；可见实体上限/过绘分档由 10 §9.4/25 定义（R2 对齐） | 〔R0:C-04/RENDER-06〕；铁律 |
 | `MEM-08` | 纹理内存 | 目标 ≤128 MiB（B12 退出标准），GPU 纹理由 wgpu 诊断单独报告、不计入 CPU RSS | 〔R0:C-04/MEM-08〕；`[待实测 GAP-P02]` |
 
 自动降档规则（与 PB §3.6 一致）：滚动 120 帧 P95 > 预算×1.25 持续 3 s 降一档；恢复需 <预算×0.6 持续 30 s 且距上次降档 >60 s（〔R0:C-04/DEG-07〕）。网格/瓦片选型：保留自研 32×32 分块 mesh（`12-mindustry:.../FloorRenderer.java:37` 的 30×30 `ChunkMesh` 与 `LightRenderer.scaling=4` 为参照）；`bevy_ecs_tilemap`/内置 `TilemapChunk` 作对照；`bevy_pixel_camera` 停更于 0.13，改自研像素相机约 150 行；**Bevy 0.20.1 精确锁 `=0.20.1`**（新仓库尚未动工、视觉层 crate 占位；仅已有 0.18 动工代码或 0.20.1 阻塞时锁 `=0.18.1`；〔R0:C-03/BEVY-01〕、〔R0:R0-DEC-02〕）；运行环境 Rust 1.100.1、edition 2024、`resolver=3`、release `lto=thin`/`codegen-units=1`/`panic=unwind`、`overflow-checks=true`、`#![forbid(unsafe_code)]`、禁 `-C target-cpu=native`、`bincode`/`rand` 不进内核（〔R0:C-03/ENV-01〕）。`bevy_light_2d` 仅作参考（82 点光/128 遮挡/48 步）；字体首选 Fusion Pixel/Ark Pixel/Cubic 11（Zpix 商用收费不用），正文 Noto Sans/Serif SC（`ext-research-rendering-animation-SUMMARY.md`）。
@@ -744,20 +750,20 @@ GPU（视觉派生）: 2D 渲染 pass / 光照 1/4 分辨率 / 视觉粒子（�
 ### 9.1 路线与裁决（D-04）
 
 - **P0–P1 单机确定性**：只做固定步长 + 命令日志 + 周期 StateHash + 回放；`net.enabled=false` 恒关。
-- **P2 默认“主机排序的确定性合作锁步”**：客户端只发**意图**（会话层的客户端意图信封 `IntentEnvelope{client, client_seq, sent_tick, epoch, op}` 归 `wb_net` 内部、未列入 〔R0:C-03/TYPE-01…22〕，建议 R2 在 `wb_net` 章登记；不要与内核 `Intent`（TYPE-14，实体级提案）混淆）→ 排序者（房主或 `wb_headless serve` 无头排序者）校验并赋 `seq` 与 `commit_tick = host_tick + D`（`D = 2` tick，取 `max(host_tick + D, min_commit_tick)`）→ 广播 `CommandBatch{head: BatchHeader, commit_tick, cmds}`（TYPE-16；`BatchHeader{world_id, epoch, seq, prev_seq, from_tick, to_tick, data_hash}`）→ 各端同 `step_world` 重算。
-- **断线/中途加入**：`wb_save` 全量快照（`SnapshotSource::encode_snapshot`，TYPE-18）+ 独立快照 lane（48 KiB 分块，每 tick ≤2 块）+ 实时消息缓冲（上限 50,000、超时 120 s）+ 加载后按序重放 + **`Epoch: u64` 门控**（不匹配即丢弃，未加载前 `applied_epoch=0` 不应用任何消息）；快照走 `wb_save::load` 到临时 `World`，全部校验通过再 `mem::swap`，接收端校验 `total_bytes`（上限按档位在 `PERF_BUDGET.md` 给出，见 §11.2）。
-- **状态同步/权威主机镜像**：只作备选（Mod 非确定房间、观战/大观众），走 `Authority` 角色切换；**不做 P2P、不做客户端预测回滚**。修正：`12-mindustry` 不是锁步（服务端权威快照 + 输入校验 + 插值 + 尽力种子同步）；`34-worldbox-multiplayer` 是权威主机镜像。
+- **P2 默认“主机排序的确定性合作锁步”**（门控见〔R0:C-03/NET-01〕、D-04r）：客户端只发**意图**（会话层 `IntentEnvelope` 是 `wb_net` 内部消息，23 章 §1–§2 已登记；不要与内核 `Intent` TYPE-14 混淆）→ 排序者（房主或 `wb_headless serve` 无头排序者）校验并赋 `seq` 与 `commit_tick = host_tick + D`（**`D` 可配 1–4、默认 2**；取 `max(host_tick + D, min_commit_tick)`）→ 广播 `CommandBatch{head: BatchHeader, commit_tick, cmds}`（TYPE-16；`BatchHeader{world_id, epoch, seq, prev_seq, from_tick, to_tick, data_hash}`）→ 各端同 `step_world` 重算。**准入门控（全部满足才可启用 Lockstep）**：各端同 `build_hash`＋同平台/架构，或确定性 `DetL2` 已通过；`data_hash`/`rule_hash` 一致；周期 `StateHash`（每 50 tick）一致；失步输出 `.wbd` 取证包；Mod 不一致/非确定性房间**自动回退权威主机状态同步**（`Authority` 可切换 `Lockstep ↔ AuthoritativeHost/StateSync`；状态同步/权威主机镜像是跨平台、非确定、Mod 房与观战的合法回退路线）。
+- **断线/中途加入**（〔R0:C-03/NET-01〕）：`wb_save` 全量快照（`SnapshotSource::encode_snapshot`，TYPE-18；必含 RNG 根/子流段 5、`chunks_state` 段 10、暖层/元素层稀疏位图段 18B/18C、`ScheduledOp` 段 16C、`mod_data` 段 20；恢复后 `world_hash` 与主机一致）+ 独立快照 lane（48 KiB 分块，每 tick ≤2 块＝960 KiB/s@10 Hz）+ 加载后按序重放 + **`Epoch: u64` 门控**；快照走 `wb_save::load` 到临时 `World`，全部校验通过再 `mem::swap`。**按档 `max_snapshot_bytes` 与重连超时**：小档 512² 2 MiB/30 s；默认 1024² 8 MiB/30 s；大档 2048² 32 MiB/90 s；压力档 2048² 64 MiB/180 s；`total_bytes ≤ max_snapshot_bytes`（**不再使用 512 MiB 总上限**）。原“50,000 缓冲 / 120 s”来自 34-worldbox-multiplayer，标 `[参考 34/待实测]`，不作冻结常数。
+- **状态同步/权威主机镜像**：作为跨平台、非确定、Mod 非确定房与观战的**合法回退路线**（`Authority` 角色切换 `Lockstep ↔ AuthoritativeHost/StateSync`；Mod 不一致/非确定房间自动回退）；**不做 P2P、不做客户端预测回滚**。修正：`12-mindustry` 不是锁步（服务端权威快照 + 输入校验 + 插值 + 尽力种子同步）；`34-worldbox-multiplayer` 是权威主机镜像。
 
 ### 9.2 锁步对内核的接口要求（本册关心的部分）
 
 | 要求 | 具体口径 | 出处/锚点 |
 |---|---|---|
 | 命令模型（R0 类型） | `Command { seq: u64, commit_tick: Tick, issuer: Issuer, kind: CommandKind }`（TYPE-15）；来源由 `Issuer::{Local, Player(PeerId), Mod(ModId), Narrative(NarrativeId), Replay}` 承载，`CommandKind` 只表示动作类型（不得再用 `CommandKind{Player,Mod,Narrative,Net}` 复制来源）；`BatchHeader { world_id, epoch, seq, prev_seq, from_tick, to_tick, data_hash }`（TYPE-16）；`Phase::Command` 只接受 `commit_tick == 当前 tick && seq == last_seq + 1`，缺口请求补发；单机 `Issuer::Local` 走同一分支 | 〔R0:C-03/TYPE-15/16〕；〔R0:C-02/STAGE-01〕；专题 14 M1；`13-widelands:src/network/gamehost.cc:706-721` |
-| 确定性预算 | 一切影响状态的切片按固定工作量，完成 tick 与机器无关（R9；〔R0:R0-DEC-13〕）——否则同样第 N tick 两端状态不同 | 专题 11 冲突 5；〔R0:C-04 引言〕 |
+| 确定性预算 | 一切影响状态的切片按固定工作量（路径 `C-04/PATH-01` 的 256/64/384/512/2048/4096/8；积分 `INTEGRATE` 默认关、fallback=`DeferredSettlement`；`EVO` 默认关、仅 `Background/Periphery` 持久分区），完成 tick 与机器无关（R9；〔R0:R0-DEC-13/15/17/18〕）——否则同样第 N tick 两端状态不同 | 专题 11 冲突 5；〔R0:C-04 引言、PATH-01〕 |
 | LOD 锁定 | 每实体更新率/LOD 档位由逻辑规则固定或随存档保存，不从渲染相机推导；回放/联机锁定同一档位 | 裁决 C-03；〔R0:C-04 §4.7 第 3 条〕 |
-| 积分等价 | 活跃块积分与逐步精算等价（D12-08），否则不得在联机/回放启用 | 裁决 D-02；〔R0:C-04/GATE-04〕 |
+| 积分等价 | 活跃块积分（`INTEGRATE`）默认关闭；仅 DA-11 严格等价（同 tick `world_hash` 相等）通过后才启用；未通过 fallback=`DeferredSettlement`；误差界只作观测 | 裁决 D-02/D-02r；〔R0:C-02/SYS-0018、C-04/GATE-04、R0-DEC-15〕 |
 | 状态哈希与取证 | `StateHash { tick, world_hash: [u8;32], parts: PartsHash }`（TYPE-17）分部件 + `SyncRing`（64 tick 命令 seq/事实摘要环）+ `.wbd` 证据包（meta/save_prev/commands/hash_reports/sync_ring/perf）；失配默认只重同步失步端（`pause_on_desync=false` 仅调试/赛事开） | 〔R0:C-03/TYPE-17〕；专题 14 C5/C6/M2；`13-widelands:src/network/gamehost.cc:2105-2180` |
-| 内容/规则握手 | `content_hash/rule_hash`（含影响模拟的字段值）+ `SnapshotSource::content_hash/rule_hash`（TYPE-18）+ `WB_API_VERSION`；版本不符拒绝；命令每类消息声明 min/max 长度 | 〔R0:C-03/TYPE-18〕；专题 14 M5/避坑 8 |
+| 内容/规则握手 | `content_hash/rule_hash`（含影响模拟的字段值）+ `SnapshotSource::content_hash/rule_hash`（TYPE-18）+ `WB_API_VERSION`；版本不符拒绝；命令每类消息声明 min/max 长度；锁步准入门控 5 项与按档 `max_snapshot_bytes`/超时见〔R0:C-03/NET-01〕 | 〔R0:C-03/TYPE-18、NET-01〕；专题 14 M5/避坑 8 |
 | 回放同源 | 回放 = 初始存档 + RNG/种子 + 命令日志 + 外部输入录制；联机 = 同一命令日志 + 周期哈希；重连 = 同一存档字节 | 专题 14 C13；`13-widelands:src/logic/replay.cc:53-56` |
 | 时间控制 | 倍速/暂停/单步只有排序者能发（作为命令）；`commit_tick` 按 tick 而非墙钟定时；慢端弹性追赶/等齐不改规则与哈希 | 专题 14 C9；`17-project-alice:src/network/network_containers.hpp:53-65` |
 
@@ -768,7 +774,7 @@ SS14 的预测回滚是为高频动作游戏设计：共享逻辑两端跑 + `_p
 ### 9.4 失步证据包与验收
 
 - `.wbd` 证据包字段：`meta.json`（构建哈希、内容哈希、规则哈希、主机信息）、`save_prev`、`commands`（最近 N tick）、`hash_reports`（分部件哈希）、`sync_ring`、`perf`（阶段 P95/活跃块/alloc）。
-- 验收门：进程内双实例 10,000 tick 每 50 tick 哈希一致；`wb_headless replay --compare`；`--compare-threads 1,8`；同种子跨“全图常热 vs 默认热块 + 镜头移动”D9 不变性；分批 1/2/5 与逐步一致；槽位交换/意图逆序不改变裁决（专题 12 §M8/专题 14 M3）。
+- 验收门：`DetL1`（同构建×同平台×同种子×同命令×同线程数，每 50 tick `world_hash`/`StateHash` 一致；1T vs 8T 一致为门禁子项）；进程内双实例 10,000 tick 每 50 tick 哈希一致；`wb_headless replay --compare`；`--compare-threads 1,8`；D9 镜头/热块不变性；分批 1/2/5 与逐步一致；槽位交换/意图逆序不改变裁决；锁步门控检查（build/平台或 `DetL2`、`data_hash`/`rule_hash`、周期 `StateHash`、`.wbd` dump、Mod 回退、`max_snapshot_bytes`/重连超时、`D∈1..4`）纳入 GATE-15（专题 12 §M8/专题 14 M3；〔R0:C-04/GATE-15、C-03/NET-01〕）。
 
 ---
 
@@ -836,24 +842,24 @@ wb_headless replay --save-every 400 --resume --compare-hash
 | 格式/静态检查 | `cargo fmt --check && cargo clippy --workspace --all-targets -D warnings` | 任意告警 | 已可执行；P0 |
 | GATE-01 热层尺寸与偏移 | `size_of::<TerrainBase>() == 16`、`align == 4`、`offset_of!` 表（C-01/INV-01） | 断言失败 | **已激活**（编译期） |
 | GATE-02 crate 依赖方向 | §3.5 依赖图；`cargo tree -p wb_sim` 禁 `bevy/wb_net/wb_script/wb_mod/wb_narrative`；`wb_render` 禁 `wb_sim/wb_save`；`wb_script` 不出现在任何依赖（保留名门禁）；`wb_api` 无引擎依赖；**13 active + 1 reserved** | 出现禁止 crate | **已激活**（M0 起） |
-| GATE-03 L1 确定性 | 同构建×同平台×同种子×同命令×同线程数×同 `data_hash`，每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 亦一致（GAP-P04）作为 L1 门禁子项** | 哈希不一致 | **待激活**（原型仅证局部 CA/跳过/并行一致：EV-P16）；P0 |
-| GATE-04 局部/并行等价 | 脏块跳过==全量；按块并行==串行；积分补结==逐步精算（D12-08） | 不等 | 部分已激活（sim-core 11 单测全过；生产规则待迁移）；P1 |
+| GATE-03 确定性 `DetL1` | 同构建×同平台×同种子×同命令×同线程数×同 `data_hash`，每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 亦一致（GAP-P04）作为 `DetL1` 门禁子项**；跨平台/跨构建走 `DetL2`/`DetL3`（不承诺 `DetL1`） | 哈希不一致 | **待激活**（原型仅证局部 CA/跳过/并行一致：EV-P16）；P0 |
+| GATE-04 局部/并行等价 | 脏块跳过==全量；按块并行==串行；**积分补结==逐步精算（DA-11/D12-08，同 tick `world_hash` 相等）——未通过则 `INTEGRATE` 默认禁用，fallback=`DeferredSettlement`（同函数固定工作量分帧）；误差界只作观测、不得替代 D9 哈希相等** | 不等 / 未过仍启用积分 | 部分已激活（sim-core 11 单测全过；生产规则待迁移；积分等价未实测 → 默认关）；P1 |
 | GATE-05 存档往返 | 写→读→续跑 100 tick 的 `world_hash` 与原实例一致；TOC/`file_hash` 校验通过；无数据丢失 | 不一致/校验失败 | 待激活；P1 |
-| GATE-06 `world_hash` 范围 | 覆盖 C-01 热层/已分配暖层/元素层/实体/事件事实；**不含** `narrative_log`、`shadow`、UI、槽位/容器顺序 | 范围不符 | 待激活（随实现）；P1 |
+| GATE-06 `world_hash` 范围 | 覆盖 C-01 热层/已分配暖层/元素层/实体/事件事实；**不含** `narrative_log`、`shadow`、UI、槽位/容器顺序；**懒分配层按 `C-01/INV-09` 规范化：已分配但全零的暖层/元素层块按未分配处理（或阶段 8 确定性压实后再哈希）；`SPARE4/SPARE7`/保留位恒 0；测试 `warm_sparse_hash_equiv`/`elem_empty_hash_equiv`/`save_load_hash_equiv`** | 范围不符/规范化缺失 | 待激活（随实现）；P1 |
 | GATE-07 热路径零分配 | debug `Counting` 分配器断言 `alloc_per_step.p95 == 0` | 非 0 | 待激活（GAP-P11）；P0 可先作软门禁 |
-| GATE-08 PathQueue 守卫 | `path_ms_p95 ≤ 1.0 ms`（**峰值上限/硬守卫**；常规 0.20–0.40 ms 摊销、规划内峰值子预算 0.50 ms@1024²）；超限节流/分帧/欠账且不产生非法步 | 超限或非法步 | 待激活（GAP-P18）；P1 |
+| GATE-08 PathQueue 守卫 | **固定工作量配额（`C-04/PATH-01`）为逻辑调度判据**：`PATH_REQUESTS_PER_TICK=256`、`SLICE=64`、`ASTAR 384/512/2048`、`MAX_PENDING=4096`、`FLOW_NODES_PER_TICK=4096`；墙钟 `path_ms_p95 ≤ 1.0 ms` 为**峰值上限/验收与降级触发阈值**（常规 0.20–0.40 ms 摊销、规划峰值子预算 0.50 ms@1024²），**不作逻辑完成/失败判据**；超限走节流/分帧/欠账且不产生非法步 | 配额越界/非法步 | 待激活（GAP-P18）；P1 |
 | GATE-09 单步性能档 | 512² P95≤2/P99≤4 ms；1024² ≤4/≤8 ms；2048² ≤8/≤16 ms；压力 ≤12/≤24 ms；3 次取 P95 中位并报波动 | 超阈值 | 待激活（`wb_headless bench` 未建；GAP-P18）；P1 |
 | GATE-10 内存上限 | 稳态 RSS：512²≤192 MiB、1024²≤512 MiB、2048²≤1 GiB、压力≤2 GiB；分项 `mem_mib` 与 GPU 纹理分开 | 超上限 | 待激活（GAP-P18）；P1 |
 | GATE-11 存档体积 | 512²≤2 MiB、1024²≤8 MiB、2048²≤32 MiB、压力≤64 MiB（地形压缩后）；含 mod/narrative 样例往返 | 超体积 | 待激活（GAP-P13）；P1 |
-| GATE-12 渲染退出基准 | B1–B12：60 FPS 帧预算；B4 20k 精灵帧 P95≤8.8 ms 且 1% low≥55 FPS；B10 截图逐像素一致；B11 像素吸附；B12 纹理≤128 MiB | 未达 | 待激活（render-demo 已出结果、EV-P17…P24 登记在飞；GAP-P02）；P1 |
-| GATE-13 脚本隔离（保留门禁） | 当前 `wb_script` 保留未创建（I-01 B adopted，C-lite deferred）→ 校验 `wb_sim`/`wb_app`/`wb_headless` 无脚本依赖、核心每 tick 循环脚本调用计数==0、`wb_api` 仅保留端口 | 出现脚本依赖/调用 | 已激活（保留门禁部分）；完整门禁待 C-lite 重访 |
+| GATE-12 渲染退出基准 | B1–B12：60 FPS 帧预算；B4 20k 精灵帧 P95≤8.8 ms 且 1% low≥55 FPS；B10 截图逐像素一致；B11 像素吸附；B12 纹理≤128 MiB；**render-demo 已实测（EV-P17–P24，RTX 3060 Laptop·Vulkan·wgpu·离屏无呈现·非 Bevy，`[原型未迁移]`；B4 内置 Sprite 20k 未达、自研实例批次达）；B10/B11/集显/端到端呈现/UI 中文/真实阴影仍 `[待实测 GAP-P02]`**；过绘分档 low/medium ≤2.5×、high ≤10×（T-04），可见上限/过绘由 10 §9.4/25 定义 | 未达 | 部分已出数、**正式门禁待 `wb_app`**；P1 |
+| GATE-13 脚本隔离（保留门禁） | 当前 `wb_script` 保留未创建（I-01 B adopted，C-lite deferred）→ 校验 `wb_sim`/`wb_app`/`wb_headless` 无脚本依赖、核心每 tick 循环脚本调用计数==0、`wb_api` 仅保留端口；**script-bench 已实测（EV-P25–P28），0.4 ms 为 M-05 的 P3 条件预留、非当前契约值**；若 C-lite 重访通过再激活完整门禁（`OnThink/OnEvent/OnSpawn/OnDeath` 决策边界**超出 C-04 四类扩展，重访需新裁决**；每 tick 总预算熔断；失败回退原生 AI） | 出现脚本依赖/调用 | 已激活（保留门禁部分）；完整门禁待 C-lite 重访（GAP-P03 已有 EV-P25–P28） |
 | GATE-14 裁决无浮点/无哈希序 | 模拟裁决路径 `f32/f64` 静态扫描零命中（显示/生成白名单除外）；`HashMap::iter` 不进结果；`#![deny(clippy::disallowed_methods)]` | 命中 | 已激活（代码规则可起）；P0 |
-| GATE-15 确定性回放 | `wb_headless replay` 同 seed+`rule_hash`+`data_hash`+命令日志+外部输入 → `world_hash` 与 `NarrativeLog` 哈希一致；content/rule 不一致拒载；双实例 loopback 每 50 tick 哈希一致 | 不一致/未拒载 | 待激活（CLI/网络未实现）；P1 |
+| GATE-15 确定性回放与联机门控 | `wb_headless replay` 同 seed+`rule_hash`+`data_hash`+命令日志+外部输入 → `world_hash` 与 `NarrativeLog` 哈希一致；content/rule 不一致拒载（`content_mismatch_rejected`）；双实例 loopback 每 50 tick 哈希一致（`net_two_instance_equal`）；**`C-03/NET-01` 锁步门控检查**（同 build/平台或 `DetL2`、`data_hash`/`rule_hash`、周期 `StateHash`、`.wbd` dump、Mod 回退、`max_snapshot_bytes`/重连超时、`D∈1..4`） | 不一致/未拒载/未过门控 | 待激活（CLI/网络未实现）；P1 |
 | 内容 lint / 金种子 / 损坏注入 / 笔记 | 原型引用/范围/环、未读字段审计、三组测试骨架、`data_hash`/`content_hash`；`scenario.toml`+种子 135/136/3271；截断/位翻转/高版本/缺段/伪造 `total_bytes`；`verify-agent-note-*` | 任意错误 | P0–P1 |
 
 ### 10.5 实测数字台账（`prototype-results.md` / `PERF_BUDGET.md` / `evidence-ledger.md` §7.2，带状态戳）
 
-下表只摘本册直接引用的条目，完整表见 `synthesis/blueprint/prototype-results.md` 与 `synthesis/blueprint/PERF_BUDGET.md`；编号/口径以 `synthesis/blueprint/evidence-ledger.md` §7.2 为准（EV-P01…P16 已合入；render-demo 的 EV-P17…P24 登记在飞，其数字未登记前不作阈值）。所有条目为【原型实测·开发机】`[原型未迁移]`（未附 fixture+test+差异说明的正文引用不写成验收阈值）：`i7-12700H/20T · Win11`、`rustc 1.100.1`、release、`opt-level=3, lto="thin", codegen-units=1`、3 次运行取中位、测试期间约 50% 背景负载；`[波动]` 项按量级使用。
+下表只摘本册直接引用的条目，完整表见 `synthesis/blueprint/prototype-results.md` 与 `synthesis/blueprint/PERF_BUDGET.md`（v1.1）；编号/口径以 `synthesis/blueprint/evidence-ledger.md`（v1.2）§7.2 为准（EV-P01…P16＝sim-core，EV-P17…P24＝render-demo，EV-P25…P28＝script-bench 均已登记；`[原型未迁移]` 者不作验收阈值）。所有条目为【原型实测·开发机】`[原型未迁移]`（未附 fixture+test+差异说明的正文引用不写成验收阈值）：`i7-12700H/20T · Win11`、`rustc 1.100.1`、release、`opt-level=3, lto="thin", codegen-units=1`、3 次运行取中位、测试期间约 50% 背景负载；`[波动]` 项按量级使用。
 
 | 编号 | EV-P（〔R0:C-04 锚点〕） | 基准项 | 实测 | 对架构/预算的含义 |
 |---|---|---|---|---:|
@@ -868,7 +874,7 @@ wb_headless replay --save-every 400 --resume --compare-hash
 | M-09 | EV-P14 | 存档 10 万实体 5.34 MiB：手写编/解；FNV-1a；bincode | 1.22 / 1.38 ms；FNV-1a 5.52 ms；1.54 / 2.32 ms | 校验改 CRC/xxhash/blake3；不用 bincode（3.0 墓碑版）；存档压缩/体积 GAP-P13 待实测 |
 | M-10 | EV-P15 | 调度 100 万轻量实体：全扫/过滤/掩码/桶索引/相位分组 | 0.705 / 3.49 / 2.63 / 3.09 / 0.103 ms | 错峰过滤只有在相位分组连续存放时才划算；否则顺序全扫 |
 
-**当前状态与未结项（非“缺失/阻塞”表述）**：① `synthesis/blueprint/PERF_BUDGET.md` 已存在（v1.0；v1.1 正按 R0 v0.2 口径同步，预算数字以 〔R0:C-04〕 与 PERF_BUDGET 互引为准）；② `evidence-ledger.md` v1.1 已把 EV-P01…P16 合入 §7.2（旧称“§8”作废；v1.2 进行中，render-demo/script-bench/content-schema/pixelfx 的 EV-P17…P35 已分配号、逐项 fixture/test 待绑定），GAP-P17 已由〔R0:C-04 §4.2.1〕关闭，GAP-P15/P18 待实测；③ `prototype/render-demo` 已产出结果（`prototype/render-demo/results/bench*.json` 等），但 EV-P17…P24 登记在飞、迁移门三件套未齐，正文不引用其数字为验收阈值；④ `prototype/sim-core` 的 `[待验证]` 清单（tick 奇偶规则、16×16 vs 32×32 块、生产物理复杂度、Dijkstra 流场、A* 堆/tie-break、分层长途、CSR 重建、CRC 实测、分组迁移成本、空闲机复测）未完成；⑤ 2b 元素层 0.50 ms、粗格气候重建 <2 ms、2048² 2b 1.50 ms 均为 `[推算/待实测 GAP-P15]`（〔R0:R0-OPEN-02〕）。
+**当前状态与未结项**：① `synthesis/blueprint/PERF_BUDGET.md` 现行 **v1.1**（已落盘，含 EV-P01…P35 与 GAP-P01…P23；预算数字与分配唯一权威仍是〔R0:C-04〕，PB 是实测数字与口径唯一来源）；② `evidence-ledger.md` 现行 **v1.2**（§7.2 已登记 EV-P01…P35：sim-core/render-demo/script-bench/content-schema/pixelfx；逐项 fixture/test 仍待绑定）；GAP-P17 已由〔R0:C-04 §4.2.1〕关闭，GAP-P21 已由 Move 口径关闭，GAP-P15（2b 元素层 0.50 ms、2048² 2b 1.50 ms）与 GAP-P18（整机基准）待实测；③ `prototype/render-demo`、`script-bench` 已实测并登记（EV-P17…P28），B4 内置 Sprite 20k 未达/自研实例批次达，B10/B11/集显/端到端/UI 中文/真实阴影仍 `[待实测 GAP-P02]`，正文不把 `[原型未迁移]` 数字当阈值；④ `prototype/sim-core` 的 `[待验证]` 清单（tick 奇偶规则、16×16 vs 32×32 块、生产物理复杂度、Dijkstra 流场、A* 堆/tie-break、分层长途、CSR 重建、CRC 实测、分组迁移成本、空闲机复测）未完成；⑤ `INTEGRATE` 与 `EVO` 在 `freq.ron` 默认 `enabled=false`（前者仅 DA-11 严格等价通过后启用、fallback=`DeferredSettlement`；后者开启时仅 `Background/Periphery` 持久分区）；⑥ `BlockPresence` 按 CH-09 校正为 768 B/chunk（1024² 768 KiB、2048² 3 MiB），PB/13 旧“96 B/chunk”待同步。
 
 ### 10.6 性能问题排查顺序
 

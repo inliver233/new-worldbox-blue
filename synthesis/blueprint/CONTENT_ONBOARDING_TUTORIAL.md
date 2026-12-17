@@ -623,3 +623,263 @@ OnboardingState { current: OnbId, status: Pending|Active|Done|Skipped, skipped_a
 
 - 手柄映射、WASD 之外的键位方案、宏/快捷键组、鼠标侧键：**v0.1 不做**；`keymap.ron` 的 `actions[].scope` 预留 `gamepad` 字段，R4 再评估（11 §7.6；16 A3/V4）。
 - `--play` 脚本化 UI 回放与截图走同一输入路由（11 §1.6/§7.6），因此 `ONB-T17` 可用 `--play` 重放教学路径。
+
+---
+
+## 7. 通知与警告文案（Toast + `NarrativeLog` 模板）
+
+### 7.1 Toast 规则
+
+- **位置与层级**：提示条/吐司永远在最上但不拦截点击（11 §2.2）；默认右下或左下堆叠（避让小地图与提示条），单条最大宽 420 px（11 §2.1），最多同时 3 条，超出排队/合并。
+- **节流**：事件驱动 + 125 ms 节流（11 §1.5）；同类同目标 5 s 内去重（`toast.dedupe_key`）；不每帧重建。
+- **优先级**：0 装饰 / 1 常驻小音 / 2 常规反馈 / 3 重要 / 4 重大 / 5 关键（对齐 `AUDIO_PLAN` §4 优先级）；优先级 ≥4 的 toast 停留 6 s 并可点击跳转（跳到事件/实体），其余 3 s；点击跳转不消费模拟输入。
+- **类别编码**：6 类 = 生态（`eco`）、灾害（`hazard`）、战争（`war`）、信仰（`faith`）、饥荒（`famine`）、神话（`myth`）；每类有「图标 + 前缀标签 + 文案」，不只靠颜色（11 §6.3/§6.4）。图标只引用 11 §5.4 的 `icon_layer_*`/`icon_power_*`/`icon_species_*`/`icon_panel_*`。
+- **音效**：一般 toast 用 `ui_notify`（AUDIO_PLAN §4.A）；拒绝/非法操作 toast 用 `ui_error` + `pwr_refuse`（§4.B）；重大事件自身音效（如 `pwr_quake_start`）由 `fx`/音频管线另行触发，不重复叠放。
+- **数据来源**：只读 `Fact`/事件投影与 `Hazard`/`Weather`/`Famine` 的视图差量；**不改世界**；`--no-llm` 下全部可用模板渲染（§7.3）。
+- **key 规范**：`toast.<category>.<event>`；文案中 `{arg}` 占位由 `args` 填充，禁止字符串拼接（对齐 LORE §5.3 模板纪律）。
+
+### 7.2 示例 20 条（6 类）
+
+| # | key | 类别 | 简中示例 | 触发来源（只读投影） | 优先级 | 图标建议 | 音效 |
+|---:|---|---|---|---|---:|---|---|
+| 1 | `toast.eco.extinct` | 生态 | 「{species} 在这片土地上灭绝了。」 | 04 `Ledger`/`Fact::SpeciesExtinct`（占位名，以 12/20 为准） | 3 | `icon_species_{species}` | `ui_notify` |
+| 2 | `toast.eco.predation` | 生态 | 「{predator} 盯上了 {prey}。」 | `Fact::HuntStarted`（占位） | 1 | `icon_species_{predator}` | `ui_notify` |
+| 3 | `toast.eco.recover` | 生态 | 「雨后草场返青，{species} 回来了。」 | `Fact::EcoRecover`（占位） | 1 | `icon_layer_species` | `ui_notify` |
+| 4 | `toast.hazard.quake` | 灾害 | 「地震！震中在 {place}。」 | `HazardKind::Earthquake` Warning/Active | 5 | `icon_power_quake` | `ui_notify` |
+| 5 | `toast.hazard.volcano` | 灾害 | 「火山喷发，灰云遮住了 {place}。」 | `HazardKind::Volcano` Active | 5 | `icon_power_volcano` | `ui_notify` |
+| 6 | `toast.hazard.tsunami` | 灾害 | 「海啸正向 {place} 海岸推进！」 | `HazardKind::Tsunami` Warning | 5 | `icon_power_tsunami` | `ui_notify` |
+| 7 | `toast.hazard.wildfire` | 灾害 | 「野火在 {place} 蔓延。」 | `HazardKind::Wildfire`（Cue 投影） | 4 | `icon_power_fire` | `ui_notify` |
+| 8 | `toast.hazard.cancelled` | 灾害 | 「{hazard} 已平息。」 | `Fact::HazardCancelled` | 2 | `icon_power_cancel_hazard` | `ui_notify` |
+| 9 | `toast.war.declared` | 战争 | 「{a} 向 {b} 宣战！」 | `Fact::WarDeclared`（占位） | 4 | `icon_layer_war` | `ui_notify` |
+| 10 | `toast.war.city_fallen` | 战争 | 「{city} 陷落了。」 | `Fact::CityFallen` | 5 | `icon_layer_war` | `ui_notify` |
+| 11 | `toast.war.peace` | 战争 | 「{a} 与 {b} 议和。」 | `Fact::PeaceSigned` | 3 | `icon_power_mediate` | `ui_notify` |
+| 12 | `toast.faith.miracle` | 信仰 | 「信徒目睹了 {power}，神恩上升。」 | `Fact::MiracleWitnessed` | 2 | `icon_power_consecrate` | `ui_notify` |
+| 13 | `toast.faith.curse` | 信仰 | 「{deity} 降下天谴：{power}。」 | `Fact::CurseSent` | 4 | `icon_power_curse` | `ui_notify` |
+| 14 | `toast.faith.schism` | 信仰 | 「{faith} 自 {parent} 裂出。」 | `Fact::SchismOccurred` | 4 | `icon_layer_loyalty` | `ui_notify` |
+| 15 | `toast.famine.started` | 饥荒 | 「{place} 出现饥荒。」 | `FamineState`/`Fact::FamineStarted` | 4 | `icon_layer_famine` | `ui_notify` |
+| 16 | `toast.famine.relief` | 饥荒 | 「{place} 的饥荒缓解了。」 | `Fact::FamineEnded` | 2 | `icon_power_abundance` | `ui_notify` |
+| 17 | `toast.myth.summoned` | 神话 | 「{myth} 现身于 {place}。」 | `Fact::MythSummoned` | 5 | `icon_power_summon_myth` | `ui_notify` |
+| 18 | `toast.myth.rampage` | 神话 | 「{myth} 开始追逐猎物！」 | `Event::Myth{source}` 状态变化 | 4 | `icon_species_red_dragon` | `ui_notify` |
+| 19 | `toast.myth.doom_omen` | 神话 | 「预兆：{doom} 将临。」 | `Fact::DoomOmen` | 5 | `icon_power_doom` | `ui_notify` |
+| 20 | `toast.myth.doom_averted` | 神话 | 「{doom} 之兆现而复隐。」 | `Fact::DoomAverted` | 5 | `icon_power_doom` | `ui_notify` |
+
+> 事实名以 12/21 章为准；表中带「占位」的事实名在实现期以 `Fact` 枚举定稿同步改名（与 `AUDIO_PLAN` §4 的占位纪律一致）。`place` 由聚落/地名 `NameRef` 渲染；`deity`/`myth`/`power` 由 `NameRef`/本地化名渲染；所有文案不得编造事件里没有的因果。
+
+### 7.3 `NarrativeLog` 模板（12 条；模板 fallback，可由 LLM 改写，但 LLM 非必需）
+
+- **定位**：`NarrativeLog` 是观察器「经历」/编年史/事件流共用的短句模板层（22 章 `Narrative` 与 24 章可选 LLM 叙述层均只读 `text_key + args + event_seq`，LORE §5.3）。**默认 `--no-llm`**：模板直接渲染；开启 LLM 时只允许改写措辞，不得新增/篡改事实、数字与 `PersonId`（T156 叙事外挂）。
+- **模板纪律**：`text_zh` 只含 `{arg}` 占位与标点；`args_schema` 声明类型；key 唯一；`fallback` 必填；确定性渲染（无随机、无时间依赖）。
+
+| # | key | `args` | 简中模板（fallback） | 英文 key 示例 |
+|---:|---|---|---|---|
+| 1 | `log.creature.hunt` | predator:NameRef, prey:NameRef | 「{predator} 追上了 {prey}。」 | `{predator} caught up with {prey}.` |
+| 2 | `log.creature.flee` | prey:NameRef, predator:NameRef | 「{prey} 察觉了 {predator}，转身就逃。」 | `{prey} sensed {predator} and fled.` |
+| 3 | `log.person.eat` | person:Person, place:Place | 「{person} 饿了，走向 {place} 找吃的。」 | `{person} is hungry and heads to {place} for food.` |
+| 4 | `log.person.build` | person:Person, building:NameRef | 「{person} 开始建造 {building}。」 | `{person} started building {building}.` |
+| 5 | `log.person.born` | person:Person, place:Place | 「{person} 出生在 {place}。」 | `{person} was born in {place}.` |
+| 6 | `log.person.died` | person:Person, cause:DeathCause, age:u32 | 「{person} 死于 {cause}，年 {age}。」 | `{person} died of {cause} at {age}.` |
+| 7 | `log.settlement.founded` | people:u32, place:Place | 「{people} 人在 {place} 立起营地。」 | `{people} people raised a camp at {place}.` |
+| 8 | `log.settlement.harvest` | settlement:NameRef, crop:NameRef | 「{settlement} 收下了第一批 {crop}。」 | `{settlement} brought in its first {crop}.` |
+| 9 | `log.hazard.quake` | place:Place, affected:u32 | 「大地在 {place} 颤抖，{affected} 人受灾。」 | `The earth shook at {place}; {affected} were affected.` |
+| 10 | `log.hazard.fire` | place:Place | 「野火从 {place} 烧起。」 | `A wildfire broke out at {place}.` |
+| 11 | `log.myth.dragon` | myth:NameRef, place:Place | 「{myth} 在 {place} 上空盘旋。」 | `{myth} circles above {place}.` |
+| 12 | `log.power.rain` | deity:NameRef, place:Place | 「{deity} 降下甘霖，落在 {place}。」 | `{deity} sent rain upon {place}.` |
+
+> 可复用的既有模板：LORE §5.3 的 27 条编年史模板（`chron.*`）与 §7.2 的 `miracle.*`/`curse.*` 神力叙事模板；本文的 `log.*` 只覆盖观察器/事件流的高频短句，不重复注册 `chron.*`。`NarrativeLog` 行结构引用 24 章 `NarrativeLog`（本文只给 key 与 fallback 文案）。
+
+---
+
+## 8. 可访问性与本地化
+
+### 8.1 语言与 key 命名规范
+
+| 项 | 规则 | 示例 |
+|---|---|---|
+| 源语言/回退 | 简中 `zh_cn` 为源语言与默认；英文 `en` 同 key 提供；缺失时回退 `zh_cn` 并在 debug 日志告警，不显示裸 key（debug 构建可显示 `[key]`） | `lang/zh_cn.ron`、`lang/en.ron` |
+| 文件/键结构 | 小写 `snake_case` 段，点号分层：`<域>.<子域>.<条目>.<字段>`；字段后缀 `.title/.body/.hint/.desc/.tip/.warn/.name` | `ui.onboarding.step.05.title` |
+| 教学 | `ui.onboarding.step.NN.{title,body,hint,done,skip}`、`ui.onboarding.skipped_hint`、`ui.help.reopen_tutorial` | `ui.onboarding.step.07.body` |
+| 神力 | `power.<id>.{name,desc,tip,warn}`、`power.<id>.refuse.<reason>`（可选）；通用拒绝 `ui.refuse.<reason>` | `power.rain.desc`、`ui.refuse.on_cooldown` |
+| 帮助 | `help.<section>.<item>.{title,body}`、`help.<section>.name` | `help.powers.preview.body` |
+| Toast | `toast.<category>.<event>` | `toast.hazard.quake` |
+| 叙事日志 | `log.<category>.<event>`；编年史沿用 `chron.*`（LORE §5.3）；神力叙事沿用 `miracle.*`/`curse.*`（LORE §7.2） | `log.person.died` |
+| 快捷键 | `keymap.<action>` 与 `ui.key.<action>` | `keymap.panel.power` |
+| 占位符 | 只用 `{name}`；`args` 与占位名一一对应（加载期校验）；禁止字符串拼接、禁止复数/性别硬编码（英文用中性动词句式） | `ui.refuse.on_cooldown`：`冷却中，还需 {n} tick。` |
+| 禁用 | 不把可读句子写进代码/规则表；不出现未本地化的 `&'static str`（`InvalidParams` 的 detail 也走映射表） | LORE §5.3 模板纪律 |
+
+### 8.2 文本长度上限（按 11 UI 预算）
+
+依据 11 §2.1/§2.5/§6.2：基准 1440×900；右侧面板宽 360 px、提示条最大宽 420 px；正文 Noto Sans SC 13/16 px；像素 UI Fusion Pixel 12/24 px；按钮/标签 12 px。按 13 px 汉字约 13 px 宽、面板内宽约 328 px 估算，一行约 25 个汉字 `[推算]`。
+
+| 文本类型 | 字体/字号（11 §6.2） | 容器 | 上限（简中，含标点） | 英文上限（ASCII 字符） | 备注 |
+|---|---|---|---:|---:|---|
+| 工具栏标签 | Fusion Pixel 12 px | 4 列网格 | ≤5 汉字 | ≤12 | 超长用 tooltip 全称 |
+| 按钮/菜单项 | Fusion Pixel 12 px 或 Noto 13 px | 面板/底栏 | ≤6 汉字 | ≤14 | 动词开头 |
+| 工具 tooltip 名称 | Noto 13 px | 360 px 面板/浮层 | ≤6 汉字 | ≤18 | 与 `PowerDef` 名称一致 |
+| 神力 `desc` | Noto 13 px | 浮层（≤360 px） | ≤24 汉字（1 行） | ≤48 | 一句，句号结尾 |
+| 神力 `tip` | Noto 13 px | 同上 | ≤20 汉字（1 行） | ≤40 | 可省略 |
+| 神力 `warn` | Noto 13 px | 同上 | ≤14 汉字（1 行） | ≤28 | 危险神力必填 |
+| 拒绝原因 | Noto 13 px | toast（≤420 px） | ≤20 汉字 | ≤40 | 必须说明原因 |
+| 教学卡标题 | Noto Serif 16 px | 卡片 ≤420 px | ≤10 汉字 | ≤22 | 像素标题可选 12 px |
+| 教学卡正文 | Noto 13/16 px | 卡片 ≤420 px，≤2 行 | ≤56 汉字 | ≤110 | 超长拆两步 |
+| 教学卡提示 | Noto 13 px | 卡片 | ≤16 汉字 | ≤32 | 键帽/操作摘要 |
+| Toast 文案 | Noto 13 px | ≤420 px 单行 | ≤24 汉字 | ≤48 | 超长拆行或转日志 |
+| 帮助标题 | Noto 16 px | 帮助页右栏 | ≤10 汉字 | ≤22 | |
+| 帮助正文 | Noto 13/16 px | 帮助页右栏（可滚动） | ≤80 汉字（1–2 句） | ≤160 | 不做省略 |
+| 叙事日志 | Noto 13 px | 观察器/日志行 | ≤60 汉字 | ≤120 | 模板生成 |
+| 顶栏/面板数值 | JetBrains Mono 13/24 px | 固定列 | 不适用 | 不适用 | 千分位、等宽；不截断数字与单位 |
+
+> 注：表中「英文上限」按汉字宽约 2× ASCII 字符宽折算 `[推算]`；伪本地化按 **+30%** 长度（§8.3）。任何新增文案超限即 lint 失败（`ONB-T12`）。
+
+### 8.3 伪本地化与截断规则
+
+- **伪本地化（pseudo-locale）**：`lang/qps_ploc.ron` 由源文案自动生成：每个拉丁字符/汉字扩展 **+30%**（如重复元音/插入占位符），保留 `{arg}` 不展开；在六视口（1440×900、1024×768、760×1024、390×844、320×640、740×360，11 §2.6）× 字号缩放 100/125/150% 下渲染，断言：无溢出、无重叠、无截断、无未渲染 key（`ONB-T12`）。
+- **中文截断规则**：
+  1. **不截断语义**：按钮/标签/tooltip 优先换行到上限行数；仍超长则改写文案，不用「…」硬切。
+  2. **允许省略的唯一场景**：toast 超过 24 汉字时拆成「短句 + 日志」，不显示半句；帮助正文可滚动，不省略。
+  3. **避头尾**：`，。！？；：、」』）》` 不落行首；`（「『《` 不落行尾；数字与单位（`120 tick`、`1,204`、`30%`）不拆行。
+  4. **数字优先**：含数值的文案必须保留数字、单位与符号；宁可换行也不删数字。
+  5. **省略号**：统一全角「…」占 1 个汉字宽；仅用于「展开全文」入口，不用于工具提示正文。
+  6. **中英混排**：中文与英文/数字间留 1 个半角空格（如「120 tick」「Ctrl+Z」）；专名用 `NameRef` 渲染，不在模板里拼词。
+- **字形覆盖**：CI 遍历 `assets/ui/*.ron`、`lang/*.ron`、`powers.ron`、`species.ron`、`biomes.ron` 的 `name/desc/hint/label` 检查 Fusion Pixel → Ark Pixel → Noto Sans SC 回退链字形存在（11 §6.2，ART-36）；缺失即失败。
+
+### 8.4 对比度、色盲与动效（引用 11 §6.3/§6.4）
+
+| 项 | 要求 | 验证 |
+|---|---|---|
+| 正文对比度 | ≥4.5:1（WCAG 2.1 SC 1.4.3），在主题 9 令牌底色（`ink #0d2422`、`jade #2c7f6d`、`paper #efe0bd`）上计算 | `ONB-T14` 遍历文本节点 |
+| 非文字对比度 | 图标/焦点环/边框 ≥3:1（SC 1.4.11） | `ONB-T14`；`icon_check` 量 1 |
+| 焦点环 | 2 px `#ffe9b4`、offset 2 px、永不移除；`Tab` 顺序与视觉顺序一致 | `focus_ring_visible`（11 §9.4） |
+| 色盲 | toast 类别、危险警示、冷却/禁用状态不只靠红绿；用图标形状 + 文字 + 明度/斜线双编码；deuteranopia/protanopia 模拟下仍可分 | `ONB-T14`；11 §6.4 CVD 模拟 |
+| 动效 | 尊重「减少动态效果」：过渡 0 ms、关闭选中环脉动与镜头平滑/抖动；不改世界信息 | 11 §6.3；`ONB-T12` 截图 |
+| 字号缩放 | 100/125/150% × 六视口不重叠、不截断 | `ONB-T12`（`[未运行]`，与 11 §9.5 `[待验证]` 同步） |
+| 触控目标 | ≥44×44 px；按钮间距 ≥8 px | 11 §2.6/§7.2 |
+| 语义树 | 每个交互节点有 role/name/value，`UiSemantics` 无空名称；提示卡/ toast 可被读屏朗读（aria-live 等价） | 11 §6.3；`ONB-T13` 语义断言 |
+
+---
+
+## 9. 验收与测试（22 条，全部 `[未运行]`）
+
+> 编号规则：本文新增的测试统一用 `ONB-T01…ONB-T22`；能复用既有测试名的一律并引（`space_pauses_and_dot_steps`、`keymap_conflict_detected`、`ime_composition_does_not_trigger_shortcuts`、`focus_ring_visible`、`undo_redo_ui_reflects_receipts`、`every_interactive_node_is_hittable`、`hud_does_not_overlap_in_six_viewports`、`icon_check`、`OE-01…03`、`T-PW-*`、`T-MY-*`、`DA-06`、`ART-36`）。所有项现状一律 `[未运行]`（实现期由 `wb_app --play`、`wb_headless` 或 UI 测试驱动；无原型证据，不写「已通过」）。
+
+| ID | 前置 | 操作 / 输入 | 期望断言 | 类别 | 种子 / 窗口 | 主责 | 现状 |
+|---|---|---|---|---|---|---|---|
+| `ONB-T01` | 全新档（默认 1024² seed 3271 火种） | `wb_app --play`：投放 → 人 → 点合法陆地（3 次点击） | 3 次点击内收到 `Receipt::Applied`；1 tick 内新 `PersonId` 出现在名册与提示条；`display_count_equals_roster` 通过；落水时 `Refused(NotOnLand)` 且不扣冷却 | 正/反/边界 | 3271；≤5 tick | wb_app/wb_sim | `[未运行]` |
+| `ONB-T02` | `powers.ron` 已加载 | 遍历 `enabled=true` 的 `PowerDef`（41 必装 + 已启用 E 组）与 `onboarding.sample.ron` | 每条都有 `name/desc/scope/cooldown/tip/icon` 本地化 key 与图标 ID；图标存在于 `atlas_ui`（`every_power_has_icon`）；`nuclear` 不要求 | 正 | 注册表全集 | wb_data/wb_app | `[未运行]` |
+| `ONB-T03` | — | 解析 `onboarding.sample.ron` | `tutorial_steps` 8–12 步（本稿 12）；每步含 `id/title/body/trigger/complete_when/skip/tests`；id 唯一；`ONB-01…ONB-12` 连续 | 正 | — | wb_data/wb_app | `[未运行]` |
+| `ONB-T04` | 任意步骤激活 | 点「跳过本步」/「跳过全部」；随后 `F1` →「重新打开教学」 | 跳过立即生效且不写世界；`reopen` 后回到 `ONB-01`、世界状态不变；本地偏好持久化，读档后仍保留 | 正/反 | — | wb_app | `[未运行]` |
+| `ONB-T05` | 同种子同命令 | 分别以 `onboarding=on/off` 跑 2,000 tick | `world_hash` 逐字节一致；教学不发 `Command`、不改模拟状态；`--threads 1/8` 一致 | 正/对照 | 3271；2,000 tick | wb_app/wb_sim | `[未运行]` |
+| `ONB-T06` | 教学文案全集 | 扫描 `ui.onboarding.*` 与步骤表 | 零步骤包含 Mod/LLM/联机/脚本/服务器等关键词；`help.mod.*` 仅存在于帮助页且不被教学引用 | 反 | — | wb_app | `[未运行]` |
+| `ONB-T07` | `keymap.ron` | 启动校验 + 注入重复绑定 | 任意两动作不得绑定同一「按键+修饰键」；新增 `P/I/T/F2` 与 11 §7.3 现有键无冲突；冲突触发 `keymap_conflict_detected`；`Esc`/`Space` 不可为空 | 正/反 | — | wb_app | `[未运行]` |
+| `ONB-T08` | 输入框聚焦/IME 组合 | 重绑 `panel.power` 后按新键；IME 组合态按 `H` | 重绑生效并持久化；IME 组合态不触发快捷键（`ime_composition_does_not_trigger_shortcuts`）；焦点环可见（`focus_ring_visible`） | 正/反 | — | wb_app | `[未运行]` |
+| `ONB-T09` | — | 按 `Space`、`.`、`1`–`7` | 暂停/逐步/倍率映射为 1/2/5/10/25/50/100×（`space_pauses_and_dot_steps`）；实测倍率显示与 `SpeedMeter` 一致；不出现 4× 档 | 正 | — | wb_app | `[未运行]` |
+| `ONB-T10` | 帮助注册表 | 解析 `help_sections` + `help_entries` | 8 节、≥40 条（本稿 50 条）；key 唯一；`title/body` 简中齐备；英文 key 可解析；`ART-36` 字形覆盖通过 | 正 | — | wb_app/wb_data | `[未运行]` |
+| `ONB-T11` | 术语表 | 扫描帮助正文与 tooltip | 统一使用「神力/工具、图层、生境、观察器、编年史、回放、种子、模拟 LOD/渲染 LOD」等词；不出现禁用旧词（TERMINOLOGY K1/K2） | 正 | — | wb_app | `[未运行]` |
+| `ONB-T12` | 全部文案 | 伪本地化 +30% × 六视口 × 字号 100/125/150% | 所有文案不超过 §8.2 上限；无溢出/重叠/截断/裸 key；`hud_does_not_overlap_in_six_viewports` 通过；减少动态效果下无过渡动画 | 正/边界 | 六视口矩阵 | wb_app | `[未运行]` |
+| `ONB-T13` | 教学卡/ toast 可见 | 点击被 toast 覆盖的地图位置；连发 20 条同类事件 | toast 不拦截点击（`every_interactive_node_is_hittable`）；125 ms 节流；最多 3 条同屏；5 s 去重；读屏语义无空名称 | 正/反 | — | wb_app | `[未运行]` |
+| `ONB-T14` | 6 类 toast + 危险警示 | 计算对比度并跑 CVD 模拟 | 正文 ≥4.5:1、非文字 ≥3:1；deuteranopia/protanopia 下类别仍可分（图标+文字+形状）；不只靠红绿 | 正 | — | wb_app | `[未运行]` |
+| `ONB-T15` | 12 个 `RefuseReason` | 对每个变体构造一次拒绝 | 都有简中/英文文案；toast 显示人类可读原因；写 `Fact::PowerRefused`；不写 `History` 根、不进冷却 | 正/反 | — | wb_app/wb_sim | `[未运行]` |
+| `ONB-T16` | 危险神力集合（C 组 + `doom_start`/`harm`/`ruin_relic`/`curse`/`combo`） | 检查 tooltip 与预览 | 每条 `warn` 非空；预览为警示红；`doom_start` 二次确认且文案含「不可撤销」；`Ctrl+Z` 对可撤销神力生效（`T-PW-06`） | 正/边界 | — | wb_app | `[未运行]` |
+| `ONB-T17` | 全新本地偏好 + 默认 1024² seed 3271 | `wb_app --play onboarding_full.ron` 走完 ONB-01…ONB-12 | 每步 ≤3 次点击完成（ONB-09/10 允许跳过）；末态 `onboarding_step_reached=12`；`first-minute` 截图入 `docs/evidence/screens/`；`OE-01` 通过 | 正 | 3271；≤3,600 tick | wb_app/wb_headless | `[未运行]` |
+| `ONB-T18` | 教学进行到 ONB-05 后存档并读档 | 存档 → 读档 → 续跑 | 教学状态仍按本地偏好（不随存档回退/前进）；读档续跑与连续跑 `world_hash` 一致（`DA-06`）；教学不污染存档 | 正/反 | 3271；400 tick 检查点 | wb_app/wb_save | `[未运行]` |
+| `ONB-T19` | `--no-llm` 默认 | 渲染 12 条 `log.*` 与 20 条 `toast.*` 模板 | 所有 `{arg}` 被正确填充、无残留占位；确定性输出；LLM 关闭可跑；LLM 改写仅改措辞不改事实（24 章约束） | 正/反 | — | wb_app | `[未运行]` |
+| `ONB-T20` | 新手预设 | 连续两次生成 `NewPlayerWorld`（1024²、seed 3271、火种） | `content_hash` 一致；世界名「初火界」、`start_era=stone_age`、2–4 处火种、每处 3–6 户、每户 2 成人；`gen_params` 含 `spin_up_cycles=150`、`gen_version` | 正 | 3271 | wb_world/wb_headless | `[未运行]` |
+| `ONB-T21` | `onboarding.sample.ron` + 21 §4.2 | 脚本比对冷却/范围/上限字段 | 51 条 tooltip 的 `cooldown_ticks` 与 21 §4.2 表一致（A 0；B 8/8/20/4/40/40/40/80/40/0；C 0/60/120/120/40/60/120/60/120/200/200/120/80；D 0/0/0/0/0/200/60/40/40/0/0/120；E 40/40/100/0/0/0/0/0/0/0）；差异即失败 | 正 | — | wb_data | `[未运行]` |
+| `ONB-T22` | 全新档 | `wb_app --play`：神力 → 天气 → 降雨 → 点地图（3 次点击） | 预览显示命中/范围/影响估算；`Receipt::Applied` 且 `Fact::PowerUsed(rain)` 恰 1 条；`pwr_rain_start` 触发；`T-PW-01…03` 通过 | 正 | 3271；≤20 tick | wb_app/wb_sim | `[未运行]` |
+
+**三组覆盖核对**：正例 15 条（T01–T05、T07–T12、T14–T22 中的主路径）；反例/失败路径 8 条（T01 落水、T04 跳过/重开、T06 关键词、T07 冲突、T08 IME、T13 拦截/节流、T15 拒绝、T18 读档）；边界 4 条（T12 六视口×字号、T13 同屏上限、T16 危险神力、T19 占位符）。所有测试项均为 `[未运行]`，待 M9/I6 实现后接入 `verify --full` 与 26 章用例索引。
+
+---
+
+## 10. 与里程碑 / 内容的映射
+
+### 10.1 里程碑映射
+
+| 本文内容 | 里程碑（16 章） | 实现轴（16 §1.6） | 说明 |
+|---|---|---|---|
+| FHE 体验设计、12 步教学、3-click 指标、失败清单 | `M9`（最小可玩闭环）、`V0b` 垂直切片门、`V1` demo 剧本 | `I5` 渲染/表现层 + `I6` 玩法闭环 | `M9` 验收含 `first-minute`/`first-accident`/`first-year`（OE-01…03）；教学脚本 `ONB-T17` 与 `v0_slice`/V1 同构；未过 V0 不扩内容 |
+| 新手预设（1024² seed 3271 火种、初火界、预热 150 周期） | `M1`（世界生成/预热）、`M9` | `I1`/`I2`/`I6` | 世界名/开局状态引用 LORE §1.5；种子/尺寸引用 16 M1、01 W1/P1 |
+| 51 条神力 tooltip + 12 个拒绝原因 | `M9`（V0 示范神力集 12 项 + `dragon`）→ `C5`（41 全谱）→ `M4/C3/M8`（E 组） | `I2`/`I6` | 文案一次写全；`v0_demo` 标记只点亮 V0 已交付项；启用项由 `PowerDef.enabled` 派生（11 §2.4） |
+| 50 条帮助文案（8 节） | `M9`（基本操作/神力/存档先上）→ `R4`（全量润色 + 插图 + 英文） | `I6` → R4 | 帮助页 `PanelId::Help` 已存在于 11 §3.8；首版简中 + key，英文与插图 R4 |
+| 20 条 toast + 12 条 `NarrativeLog` 模板 | `M9`（UI 通知）→ `R4`（本地化/LLM 可选改写） | `I5`/`I6` | 模板 fallback 默认可用；LLM 仅可选改写（24 章默认关闭） |
+| 快捷键（29 动作）与重绑 | `M9`（基础键）→ `R4`（重绑 UI、手柄评估） | `I5` | `keymap.ron` 启动校验；`P/I/T/F2` 为本文新增 |
+| 可访问性/本地化（对比度、CVD、伪本地化、字形覆盖） | `M9`（对比度/焦点/语义）→ `R4`（伪本地化矩阵、字号缩放） | `I5` → R4 | 与 11 §6.3/§6.4 及 `ART-36` 同源 |
+| 22 条验收测试 | `M9`/`I6` 起接入 `verify --full`；`V4` 发布前复跑 | `I6` | 全部 `[未运行]`；26 章登记不改号 |
+
+### 10.2 首批覆盖 vs R4 细化
+
+| 项 | 首批（M9 / V0b–V1 最小集） | R4 细化（内容与打磨） |
+|---|---|---|
+| 教学步骤 | ONB-01…ONB-12 全部简中 + 英文 key；ONB-01…08/11/12 为必测路径，ONB-09/10 可跳过 | 补齐英文正文；为 ONB-09/10 增加 2 张示意小图；按真实玩家走查调整步序 |
+| 神力 tooltip | 41 必装 + E 组 10 项全部字段与文案；V0 已启用项实测 | 随 C5/M4/C3 启用逐批回归；`cancel_hazard` 图标由 11/25 owner 确认；补充 `power.<id>.refuse.*` 特化文案 |
+| 帮助文案 | 50 条简中 + 英文 key；基本操作/神力/存档/灾害优先 | 英文全量翻译；插图/图示；搜索框；术语表内链；`Mod 入门` 链接到 23 章 |
+| Toast/日志 | 20 条 toast + 12 条 `log.*` 模板 + LORE 既有 `chron.*` 复用 | 事件覆盖补全（更多 `Fact` 类型）；本地化审校；LLM 改写开关的文案提示（可选） |
+| 快捷键 | 29 动作默认表 + 冲突校验 + 重绑存储 | 重绑 UI（设置页）；手柄映射评估；按键冲突可视化 |
+| 可访问性/本地化 | 对比度、焦点环、语义树、CVD 类别可分、+30% 伪本地化 | 字号缩放 150% 全量走查；六视口截图矩阵；读屏走查；英文长度复核 |
+| 内容广度 | 首批 40 物种中的教学常用 6 种（人、鹿、狼、羊、野牛、鹰）+ 赤龙 | 随 C1 二批 ≥120 / 三批 300–500 补齐图鉴文案与物种提示；12–20 神话全量 |
+| 世界与模式 | 默认 1024² seed 3271 火种；512² seed 7 小世界可选 | 更多开局预设（空白/压力）的新手提示；种子分享 UI |
+
+---
+
+## 11. 实现落点与数据文件（给 I6 / R4）
+
+| 文件（实现仓库 `game`，非本文创建） | 内容 | 归属 |
+|---|---|---|
+| `assets/ui/onboarding.ron`（样例见 `synthesis/blueprint/data/onboarding.sample.ron`） | 步骤、触发/完成表达式、高亮控件、文案 key、测试 ID | `wb_app`（只读加载；启动 `validate()`） |
+| `assets/ui/keymap.ron` | 29 个动作 + 鼠标/触控表；`scope`/`rebindable`/`reserved` | `wb_app`（11 §7.6） |
+| `assets/ui/help.ron` | 8 节目录 + 50 条 `help.*` 条目（或拆入 `lang/*.ron`） | `wb_app`（`PanelId::Help`） |
+| `assets/ui/toasts.ron` | 20 条 toast 模板、类别、优先级、图标、音效 | `wb_app` |
+| `lang/zh_cn.ron` / `lang/en.ron` / `lang/qps_ploc.ron` | 全部 `ui.*`/`power.*`/`help.*`/`toast.*`/`log.*` 文案；伪本地化由脚本生成 | `wb_app`/`tools` |
+| `wb_app::ui::onboarding` | `OnboardingState`、`OnboardingPlugin`：只读视图事件；非模态卡片；`skip`/`reopen`；写 `profile` | `wb_app`（视图层） |
+| `wb_app::ui::toast` | `ToastQueue`：125 ms 节流、去重、同屏上限、优先级、跳转事件 | `wb_app` |
+| `wb_app::ui::help` | 帮助页目录/正文/搜索（搜索 R4）；`reopen_tutorial` 按钮 | `wb_app` |
+| `wb_app::input::keymap` | 加载/校验/重绑；IME 过滤；`--play` 复用 | `wb_app`（11 §7.6） |
+| 测试 | `ONB-T01…T22`；`wb_app --play onboarding_full.ron`；`wb_headless scenario first-minute|first-accident|first-year|v0_slice` | `wb_app`/`wb_headless` |
+
+**实现纪律**：`wb_app` 只读 `Observation`/`WorldView`/视图事件；不写 `wb_sim`；不新增 `CommandKind`/`PowerId`/`RefuseReason`；`onboarding.sample.ron` 的校验规则（`validate()` 思路，参照 `prototype/content-schema`）：id 唯一、步骤顺序 1..N 连续、`tests` 引用的 `ONB-T*` 存在、`icon` 存在于 `atlas_ui`、`power_tooltips` 与 `powers.ron` 的 `enabled` 集合一致、`keymap` 键位唯一、`args` 与 `{arg}` 占位一一对应、`lang` key 存在。
+
+---
+
+## 12. 开放问题、局限与自检
+
+### 12.1 开放问题（建议写入 INBOX，待主进程/owner 裁决）
+
+1. **`cancel_hazard` 图标**：11 §5.4.2 未列其独立图标；本文建议新增 `icon_power_cancel_hazard`，请 11/25 owner 在 R2 确认（或指定临时占位并标 `[待美术]`）。
+2. **倍率口径**：任务书出现「1×/2×/4×」，11 §1.4/§7.3 为 `1/2/5/10/25/50/100×`；本文按 11 章执行并在 §6.1 说明，请主进程确认无需新增 4× 档。
+3. **新增快捷键归属**：`P/I/T/F2` 为本文新增（11 §7.3 未列）；建议在 11 章 R2 补入 §7.3 表或明确由 `keymap.ron` 默认表承载。
+4. **`Fact` 占位名**：§7.2 中 `Fact::SpeciesExtinct`/`HuntStarted`/`EcoRecover`/`WarDeclared`/`PeaceSigned`/`FamineStarted`/`FamineEnded` 为占位，需 12/21/22 章定稿后同步（与 AUDIO_PLAN §4 的占位纪律一致）。
+5. **首版神话数量**：LORE §4.2 首版 6 神话 + 4 神使；16 M9 的 V0 只含 `dragon` 1 种；ONB-10 在 V0 用 `red_dragon`/`dragon` 均可，具体 id 以 20 章 `species.ron` 与 05 章状态表为准。
+6. **帮助页搜索与插图**：R4 评估；不影响首版 `F1` 可用。
+7. **手柄**：v0.1 不做，`keymap.ron` 预留 `scope: "gamepad"` 字段。
+
+### 12.2 已知局限
+
+- 文本长度上限基于 13 px Noto 与 360/420 px 容器的估算 `[推算]`，需 M9 实测（GAP-P02 字体图集/UI 帧预算同批验证）。
+- 教学步骤的「完成判定」依赖视图事件命名（如 `camera.panned_px`），实现期需与 `wb_app` 事件枚举对齐；本文给的是语义契约，不是 Rust 类型。
+- 英文正文为 key + 示例句，未做全量英译审校（R4）。
+- 首小时节拍基于 1×/2×/5× 混合与暂停观察的典型玩家；极限速通/挂机玩家不适用。
+- 未覆盖多人联机/Mod 运行时/LLM 叙述层教学（有意不做；属 23/24 章可选范围）。
+
+### 12.3 自检清单
+
+| # | 检查项 | 结果 |
+|---:|---|---|
+| 1 | 首小时体验含目标玩家/情绪曲线/第一分钟→15 分钟→1 小时节拍/3 次点击/失败清单 | 通过（§1） |
+| 2 | 新手世界种子与预设（固定种子 + 1024² 默认 + 小地图） | 通过（§2） |
+| 3 | 教学 8–12 步，每步含 7 要素，全部可跳过、不教 Mod/LLM | 通过（§3，12 步） |
+| 4 | 帮助目录 8 节 + ≥40 条 key 与中文示例，术语一致 | 通过（§4，50 条） |
+| 5 | 41+10 神力 tooltip 逐项含 ID/名称/描述/范围/冷却/提示/警示/图标/引用 | 通过（§5，51 条 + `nuclear` 另列） |
+| 6 | 快捷键含平移/缩放/暂停/加速/神力面板/检查器/时间轴/截图/调试 + 冲突检查 | 通过（§6，29 动作） |
+| 7 | Toast 6 类 20 条 + `NarrativeLog` 模板（fallback，不依赖 LLM） | 通过（§7，20 + 12 条） |
+| 8 | 可访问性与本地化：长度上限、key 规范、伪本地化 +30%、截断规则、WCAG 3:1/4.5:1 | 通过（§8） |
+| 9 | RON 样例合法（括号/引号配平、字段自洽） | 通过（`data/onboarding.sample.ron`；脚本配平检查见交付回执） |
+| 10 | ≥15 条可测项并标 `[未运行]` | 通过（§9，22 条） |
+| 11 | 与 M9/V0/V1/R4/I6 的映射 | 通过（§10） |
+| 12 | 只写指定 3 文件 + INBOX 1 条，不访问 `repos/`、不改其他文件 | 通过 |
+
+---
+
+## 变更记录
+
+| 版本 | 日期 | 说明 |
+|---|---|---|
+| v1.0 | 2026-12-18 | 首版：FHE、12 步教学、50 条帮助、51 条神力 tooltip、29 个键位动作、20 条 toast、12 条 `NarrativeLog` 模板、可访问性/本地化、22 条验收测试、`onboarding.sample.ron`。全部测试 `[未运行]`。 |

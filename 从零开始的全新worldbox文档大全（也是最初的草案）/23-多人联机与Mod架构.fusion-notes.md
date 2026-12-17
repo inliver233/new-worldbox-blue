@@ -1,7 +1,7 @@
 # 23 多人联机与Mod架构 · R1 融合长表（fusion-notes）
 
-> 配套主文件：`23-多人联机与Mod架构.md`（v0.1，R1-CH23，2026-12-17）。本文件承载主文件放不下的长表、字段表、RON 样例、协议时序、测试全表、锚点台账与改动清单；**所有结论以主文件为准**，本文件不改写任何契约。契约行号一律引 `synthesis/blueprint/CONTRACTS-R0.md`（`〔R0:C-0x/…〕`），不复制第二份定义；原型数字一律 `【代码事实】` + `[原型未迁移]`。
-> 上游：R-MM（`research-multiplayer-mod-llm.md`）、专题 14/13、项目 34/31/12/13/14/16/19/33/35/36/32/06、`ext-research-oss-game-mods.md`、`ext-research-pixelfx.md`、`synthesis/blueprint/prototype-results.md`、`CONTRACTS-R0.md` v0.2、`CONFLICT_ADJUDICATION.md`（D-04、C-04、C-06、C-08、I-01、M-05、DR-07）。
+> 配套主文件：`23-多人联机与Mod架构.md`（v0.1r2，R1-CH23，2026-12-17 新建；2026-12-18 按 R2 早期审校与 R0 v0.3 修订）。本文件承载主文件放不下的长表、字段表、RON 样例、协议时序、测试全表、锚点台账与改动清单；**所有结论以主文件为准**，本文件不改写任何契约。契约行号一律引 `synthesis/blueprint/CONTRACTS-R0.md`（`〔R0:C-0x/…〕`），不复制第二份定义；原型数字一律 `【代码事实】` + `[原型未迁移]`。
+> 上游：R-MM（`research-multiplayer-mod-llm.md`）、专题 14/13、项目 34/31/12/13/14/16/19/33/35/36/32/06、`ext-research-oss-game-mods.md`、`ext-research-pixelfx.md`、`synthesis/blueprint/prototype-results.md`、`CONTRACTS-R0.md` v0.3（含〔R0:C-03/NET-01〕）、`CONFLICT_ADJUDICATION.md`（D-04、C-04、C-06、C-08、I-01、M-05、DR-07）、`SHARED_CONTEXT.md` §11（M-08-1…M-08-8）、`evidence-ledger.md` v1.2（EV-P17…EV-P35）。
 
 ## A. 同步状态清单（完整 12 行；主文件 §2.1 摘要）
 
@@ -33,7 +33,7 @@
 | 类型（owner） | 字段 | 类型 | 约束/语义 | 入档/入哈希 |
 |---|---|---|---|---|
 | `Command`（〔R0:C-03/TYPE-15〕；12 §5.3） | `seq` | `u64` | 排序者分配全局单调；单机本地 | 命令日志/回放；不进 `world_hash` |
-| | `commit_tick` | `Tick` | 单机=当前 tick；联机=`max(host.tick + D, min_commit_tick)`（D=2 默认） | 同上 |
+| | `commit_tick` | `Tick` | 单机=当前 tick；联机=`max(host.tick + D, min_commit_tick)`（`D` 可配 1–4、默认 2；〔R0:C-03/NET-01〕） | 同上 |
 | | `issuer` | `Issuer` | `Local｜Player(PeerId)｜Mod(ModId)｜Narrative(NarrativeId)｜Replay`（来源唯一载体） | 同上 |
 | | `kind` | `CommandKind` | 动作/负载类（见 B.2）；`#[repr(u16)]` 追加不重排 | 同上 |
 | `CommandBatch`（TYPE-16） | `head` | `BatchHeader` | `{ world_id, epoch, seq, prev_seq, from_tick, to_tick, data_hash }` | 广播/回放；`data_hash` 可填本批应用后 `world_hash`（可选，`[待验证]`） |
@@ -246,7 +246,7 @@ PatchList(
 ```sh
 cargo run -p wb_headless -- net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt
 # 可选：--record rec/mp.nwrp  --verify  --inject delay=0..300ms,reorder --inject desync=peer1@tick=5000
-#       --cutover-at 4000（在指定 tick 触发失步端快照 cut-over） --hash-every 50
+#       --cutover-at 4000（在指定 tick 触发失步端快照 cut-over） --sync-hash-every 50 --keyframe-every 400
 ```
 
 - **Harness 设计**：同一进程内跑 `peers` 个 `wb_sim::World` 实例（同 seed/data_hash/rule_hash）+ 一个进程内 `Transport`（`Lane::{Control, Snapshot, State}` 内存队列）；排序者逻辑跑在 host 实例侧；所有 `NetMsg` 编码为 `WBN1` 字节后再解码（不走 JSON 旁路）。
@@ -260,35 +260,37 @@ cargo run -p wb_headless -- net-loopback --peers 2 --seed 3271 --ticks 10000 --s
   4000 peer0 ResyncRequest
   ```
 - **注入器**：`--inject delay=<min>..<max>ms`（对 Control lane 消息随机延迟）、`--inject reorder`（可控乱序）、`--inject desync=peerN@tick=T`（在指定 peer 的模拟状态改一个计数/替换一个 RNG 调用，制造分叉）、`--inject kill=peerN@tick=T,down=5s`（断线/重连）、`--inject badbytes=...`（越界/超大/重复 chunk）、`--inject mixed_mods=...`（内容握手差异）。
-- **断言接口**：每 50 tick 比对各端 `world_hash`/`PartsHash`；与单机同 seed+脚本的 `wb_headless replay` 哈希比对；比对结束时 `Ack` 计数、`.wbd` 文件存在性、`Resync` 次数（应仅失步端 1 次、其他端 0 次）。
+- **断言接口**：每 50 tick 比对各端 `StateHash`（`HashReport.sync_hash`；轻量增量，≠ `world_hash`；M-08-2）；每 400 tick（或脚本触发的关键帧）比对 `world_hash`+`PartsHash`（`HashReport.keyframe`）；与单机同 seed+脚本的 `wb_headless replay` 的关键帧/终态 `world_hash` 比对；比对结束时 `Ack` 计数、`.wbd` 文件存在性、`Resync` 次数（应仅失步端 1 次、其他端 0 次）。
 
 ### E.2 协议时序（cut-over，含错误分支）
 
 ```text
 client                                         host(sequencer)
-  |-- Hello{proto=1, content_hash, rule_hash, mods, player} ----------->|
+  |-- Hello{proto=1, build_hash, platform, content_hash, rule_hash, mods, player} ----------->|
   |<-- Reject{ContentMismatch{missing,extra,hash_diff}} ----------------|  （分支 A：握手不一致 → 不进世界）
-  |<-- Welcome{peer, role, epoch=E, tick=T, world_hash, command_delay=2, hash_every=50} --|
+  |<-- Welcome{peer, role, epoch=E, tick=T, world_hash, command_delay=2, sync_hash_every=50, keyframe_every=400, max_snapshot_bytes, reconnect_timeout_s} --|
   |    （此时 client 进入 Synced 之前的等待态；若 host 已在跑，直接触发快照）
   |<-- SnapshotBegin{tid=7, epoch=E, tick=T, seq=S, total_bytes, blake3, chunk_count=K} --|  （Lane::Control）
   |<-- SnapshotChunk{tid=7, idx=0..K-1} ----------------------------------------------|  （Lane::Snapshot，≤2/tick）
   |    host 期间照常广播 CommandBatch{head.epoch=E, commit_tick>T, …} -----------------|
-  |       client: awaiting_snapshot=true → 只 push 进 buffer（≤50,000 条 / 120 s）
+  |       client: awaiting_snapshot=true → 只 push 进 buffer（≤50,000 条 `[参考 34/待实测]`；超时按档 30/30/90/180 s）
   |<-- SnapshotEnd{tid=7} --------------------------------------------------------------|
-  |    client: 校验 total_bytes ≤ net.snapshot_max_bytes、chunk_count 一致、blake3 一致
+  |    client: 校验 total_bytes ≤ net.max_snapshot_bytes（按档 2/8/32/64 MiB）、chunk_count 一致、blake3 一致
   |            → wb_save::load（九步）到临时 World → 全部通过才 mem::swap（失败：不 swap，发 ResyncRequest）
   |-- Ack{tid=7, tick=T, seq=S} -------------------------------------------------->|
   |    client: 按 commit_tick 顺序重放 buffer（丢弃 ≤T；seq 必须连续）；host 开始把该 peer 纳入哈希报告
-  |<-- HashReport{tick=T+50, world_hash, parts} ----------------------------------|
+  |<-- HashReport{tick=T+50, sync_hash: StateHash, keyframe: None} ----------------|
+  |<-- HashReport{tick=T+400, sync_hash: StateHash, keyframe: Some(world_hash, parts)} --|
   |    client: 首次比对一致 → Synced
 ```
 
 ```text
 错误分支：
-  (a) 快照期间 buffer 溢出（>50,000 条或 >120 s）：client 丢弃旧 buffer，发 ResyncRequest，重新 Begin。
+  (a) 快照期间 buffer 溢出（>50,000 条 `[参考 34/待实测]`）或超时（按档 30/30/90/180 s）：client 丢弃旧 buffer，发 ResyncRequest，重新 Begin。
   (b) SnapshotEnd 的 blake3 不符 / chunk idx 越界或重复：client 丢弃整次传输，发 ResyncRequest（不写临时 World）。
   (c) 读档失败（LoadError）：client 不 swap、保留原世界与原档，发 ResyncRequest；坏档进 saves/quarantine/。
-  (d) 重放后首个哈希仍不一致：进入 Desynced，落 .wbd，再 ResyncRequest（防止无限循环：max 3 次后 Bye/人工处理）。
+  (d) 重放后首个 `StateHash` 仍不一致：进入 Desynced，落 `.wbd`（含取证用 `world_hash`/`PartsHash`），再 ResyncRequest（防止无限循环：max 3 次后 Bye/人工处理）。
+  (f) 门控失败：`build_hash`/平台不匹配且无 `DetL2` 资格、`data_hash`/`rule_hash` 不一致 → `Reject`；Mod 不一致/非确定房间 → `SetAuthority{AuthoritativeHost/StateSync}` 自动回退（〔R0:C-03/NET-01〕①⑤）。
   (e) 收到 epoch != local.epoch：丢弃该消息（Epoch 门控）；旧 epoch 的 CommandBatch/Intent 不改世界。
 ```
 
@@ -306,11 +308,12 @@ Idle ──Welcome──▶ AwaitSnapshot{tid} ──SnapshotEnd+校验+九步+s
 ```text
 saves/desync/desync-<world_id>-<tick>.zip
   meta.json            # world_id, seed, rule_hash, content_hash, build_hash, tick, phase, part, entity,
-                       # a_hash, b_hash, proto, epoch, local_peer, seq, host_peer, net_hash_every
+                       # a_hash, b_hash, proto, epoch, local_peer, seq, host_peer, sync_hash_every, keyframe_every
+                       # 另含取证快照：state_hash_sync、world_hash_a/b、parts_a/b（12 §10.3）
   a.state / b.state    # wb_save 格式（全量或分歧实体邻域，按开关）
   sync_ring.jsonl      # 最近 64 tick：(tick, cmd_seqs[], fact_digest)
   commands.bin         # 两 tick 间 CommandBatch 原文（WBN1 编码）
-  hash_reports.jsonl   # 收到的 HashReport/HashMismatch 序列
+  hash_reports.jsonl   # 收到的 HashReport（sync_hash/keyframe）与 HashMismatch 序列
   perf.json            # 各 phase/钩子/快照传输计时（仅诊断）
 ```
 
@@ -320,27 +323,27 @@ saves/desync/desync-<world_id>-<tick>.zip
 
 | ID | 类 | 前提/步骤 | 断言 | 自动化命令（示意） | CI(P2) |
 |---|---|---|---|---|---|
-| MP-T01 | 正 | `net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt`（脚本含 Power/Pause/Speed/Step） | 两端每 50 tick `world_hash` 相同；与 `wb_headless replay --seed 3271 --ticks 10000`（同脚本转 NWRP）最终哈希相同；`net_two_instance_equal` | `wb_headless net-loopback …` + `replay --verify` | 是 |
+| MP-T01 | 正 | `net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt`（脚本含 Power/Pause/Speed/Step） | 两端每 50 tick `StateHash` 相同（`HashReport.sync_hash`）；每 400 tick/脚本触发关键帧 `world_hash`+`PartsHash` 相同；与 `wb_headless replay --seed 3271 --ticks 10000`（同脚本转 NWRP）的关键帧/终态 `world_hash` 相同；`net_two_instance_equal` | `wb_headless net-loopback …` + `replay --verify` | 是 |
 | MP-T02 | 正 | `--inject delay=0..300ms,reorder` 跑 10,000 tick | 排序后命令序列一致（按 `(commit_tick, issuer_rank, client_seq, kind_tag)`）；无重复执行；最终哈希一致 | 同上 | 否 |
 | MP-T03 | 正 | 运行至 3000 tick 时 `--inject kill=peer1@3000,down=5s` 再重连 | 重连走 cut-over + 缓冲重放；从 `snap.tick` 起哈希一致；无重复/丢失命令；`Ack` 后纳入哈希报告 | 同上 | 是 |
-| MP-T04 | 边界 | `--peers 2 --world 1024 --persons 2000`，世界跑 10,000 tick 并铺 5,000 物品后 `--join-at 10000 peer1` | 九步全过；`Ack` 后纳入哈希报告；加入耗时 <10 s @10 MiB LAN `[待验证]`；记录 `snapshot_bytes`/`snapshot_ms` | 同上 | 否 |
+| MP-T04 | 边界 | `--peers 2 --world 1024 --persons 2000`，世界跑 10,000 tick 并铺 5,000 物品后 `--join-at 10000 peer1`（1024² 默认档 `max_snapshot_bytes=8 MiB`/超时 30 s） | 快照必含五项（`clock_rng_root`/`chunks_state`/暖层与元素层稀疏位图/`ScheduledOp`/`mod_data`）；九步全过；`save_load_hash_equiv`（恢复后 `world_hash` 与主机一致）；`Ack` 后纳入哈希报告；加入耗时 <10 s @10 MiB LAN `[待验证]`；记录 `snapshot_bytes`/`snapshot_ms` | 同上 | 否 |
 | MP-T05 | 边界 | 快照传输期间持续 `Power`/`Pause`/`Speed`（脚本在 `SnapshotBegin` tick 后注入） | 无丢失/乱序；`commit_tick <= snap.tick` 命令丢弃不重放；`>` 的命令按序重放；哈希一致 | 同上 | 是 |
-| MP-T06 | 反 | `--inject desync=peer1@5000`（改计数/换 RNG 流） | ≤50 tick 检出（`HashMismatch`/哈希报告不一致）；peer1 落 `.wbd`；仅 peer1 重同步（`Resync` 计数=1，peer0=0）；peer0 继续；`.wbd` 可离线复现 | 同上 + `replay --compare` | 是 |
+| MP-T06 | 反 | `--inject desync=peer1@5000`（改计数/换 RNG 流） | ≤50 tick 检出（`StateHash` 不一致 → `HashMismatch{kind: Sync}`）；peer1 落 `.wbd`（含 tick/StateHash/首差异部位与取证 `world_hash`/`PartsHash`）；仅 peer1 重同步（`Resync` 计数=1，peer0=0）；peer0 继续；`.wbd` 可离线复现 | 同上 + `replay --compare` | 是 |
 | MP-T07 | 反 | 发送 `epoch=E-1` 的 `CommandBatch`/`Intent`（注入器） | 被丢弃/`RejectIntent{StaleEpoch}`；世界哈希不变 | 同上 | 是 |
 | MP-T08 | 反 | peer1 脚本发 `Pause`/`Speed`/`Step` | `RejectIntent{NotSequencer}`；世界不变 | 同上 | 否 |
 | MP-T09 | 反 | 注入重复 `client_seq`（同 peer 同 seq 两条不同 op） | 只执行第一条；第二条被去重；回执/日志无第二条命令 | 同上 | 否 |
 | MP-T10 | 边界 | 100× 倍速、6 peers、`--inject slow=peer3`（限 CPU） | peer3 `FlowControl{backlog_ticks}` 上升 → 主机 `elastic` 降速或 `max_lag_ticks=10` 暂停等齐；无哈希分歧；恢复后追上 | 同上 | 否 |
 | MP-T11 | 反 | peer1 少一个 Mod / 多一个 Mod / 版本不同 | `Reject{ContentMismatch{missing,extra,hash_diff}}` 列明差异；peer1 不进入世界；`content_mismatch_rejected` | 同上 | 是 |
 | MP-T12 | 边界 | `--allow-host-migration`，host 在 6000 tick 退出 | 剩余端选出新排序者；`epoch+1`（继承 `applied_epoch+1`）；`seq` 续接；各端哈希一致（P3 默认关） | 同上 | 否 |
-| MP-T13 | 正 | `--record rec/mp.nwrp` 录 3000 tick 后退出；`wb_headless replay --verify rec/mp.nwrp --strict` | 末尾 `world_hash` 与实机一致；`Speed`/`Pause` 仅观众节奏 | `replay --verify` | 是 |
+| MP-T13 | 正 | `--record rec/mp.nwrp` 录 3000 tick 后退出；`wb_headless replay --verify rec/mp.nwrp --strict` | 末尾/检查点 `world_hash` 与实机一致；周期 `StateHash` 一致；`Speed`/`Pause` 仅观众节奏 | `replay --verify` | 是 |
 | MP-T14 | 反 | 注入 `total_bytes=2^40`、超长 payload（>256 KiB 非分块）、超频 Intent（>20/s） | 被 `TooLarge`/`RateLimited`/`InvalidPayload` 拒绝；不预分配；不崩溃；日志限频 | 同上 | 否 |
 | MP-T15 | 反 | 快照传至一半 `--inject kill=peer1`（或 `--inject corrupt=chunk`）后重连 | 接收端不 swap 半成品；原世界保留；重连重新快照；`LoadError`/blake3 失败走错误分支 (b)(c) | 同上 | 否 |
-| MP-T16 | 反 | 含非确定性脚本 Mod 的房间加入 strict 房 | 被拒绝或标记 `state-sync only`（按 `mod_policy`），给可读原因（`[未运行 · deferred]`） | 同上 | 否 |
+| MP-T16 | 反 | 含非确定性脚本 Mod 的房间加入 strict 房 | 按〔R0:C-03/NET-01〕门控⑤自动回退 `AuthoritativeHost/StateSync`（`SetAuthority`；回退未实现时拒绝加入并给可读原因；`mod_policy=strict` 可拒绝）（`[未运行 · deferred]`） | 同上 | 否 |
 | MP-T17 | 边界 | 两端 `data_hash/rule_hash` 同但 `content_hash` 不同（仅展示 Mod）；`net.mod_policy=display_only` | 允许并记录差异（段 1 meta/段 17 `ModPin.mode`）；strict 下拒绝 | 同上 | 否 |
 | MP-T18 | 正 | 注入 `ResyncRequest`/`Handover`（`invalidate` 触发） | 在途命令清空、`epoch+1`、插值重置、`Fact::CommandsInvalidated{reason}`；之后哈希一致 | 同上 | 是 |
 | MP-T19 | 正 | 同 `commit_tick` 构造多 peer 命令（同 `issuer_rank` 不同 `client_seq`，不同 `kind_tag`） | 3 次独立运行排序结果一致；排序键全序 | 同上 | 否 |
 | MP-T20 | 反 | 注入 `seq` 缺口（丢一条 CommandBatch）或 `prev_seq` 不接 | 接收端不应用该 tick 之后批次，进入 `Desynced` 发 `ResyncRequest`；不静默跳过 | 同上 | 否 |
-| MP-T21 | 边界 | 快照期间持续发命令直到 buffer >50,000 或等待 >120 s | 丢弃旧缓冲并重新 `ResyncRequest`；内存不无限增长 | 同上 | 否 |
+| MP-T21 | 边界 | 快照期间持续发命令直到 buffer >`net.snapshot_buffer_max=50_000`（`[参考 34/待实测]`）或等待超过 `net.reconnect_timeout_s`（按档 30/30/90/180 s） | 丢弃旧缓冲并重新 `ResyncRequest`；内存不无限增长 | 同上 | 否 |
 | MP-T22 | 边界 | 注入 `chunk_count` 不符 / `chunk idx` 越界或重复 / `SnapshotEnd.blake3` 不符 | 整次传输被拒绝重试；不进入加载；不 swap | 同上 | 否 |
 | MP-T23 | 正 | 同命令流配不同 `Speed/Pause` 序列 | `world_hash` 不变（12 D10 `speed_invariance` 联机侧） | 同上 | 否 |
 | MP-T24 | 正 | `net-loopback --peers 1`（单 peer，`is_solo` 路径）与单机 `replay` 同命令流 | 哈希/命令日志一致（同一 `step_world`）；`Local` 与 `Player(host)` 转换不改状态 | 同上 | 否 |
@@ -404,16 +407,17 @@ saves/desync/desync-<world_id>-<tick>.zip
 | `net.transport` | `loopback` | loopback/udp/quic/tcp | `[待验证]`（O-23-01） | 传输实现切换 |
 | `net.bind`/`net.port` | `0.0.0.0:40441` | — | `[本稿推断，待验证]`（对齐 34 默认端口习惯） | 网络配置 |
 | `net.max_peers` | `8` | 2–16 | `[本稿推断，待验证]`（R-MM §2.11） | 房间规模 |
-| `net.command_delay_ticks`（D） | `2` | 0–10 | `【代码事实】[依据: 裁决 D-04；01 X8]` | 命令延迟/手感 |
-| `net.hash_every_ticks`（H） | `50` | 10–600 | `【代码事实】[依据: 〔R0:C-02/SYS-0086〕HASH 周期 50]` | 失步检出时延/CPU |
-| `net.hash_each_batch` | `false` | bool | `[本稿推断，待验证]` | CPU/带宽 |
+| `net.command_delay_ticks`（D） | `2` | 1–4 | `【代码事实】[依据: 〔R0:C-03/NET-01〕（D-04r）：可配 1–4、默认 2]` | 命令延迟/手感 |
+| `net.sync_hash_every_ticks` | `50` | 10–600（默认 50） | `【代码事实】[依据: 〔R0:C-02/SYS-0086〕HASH 周期 50；〔R0:C-03/NET-01〕③；C-04/GATE-03]` | `StateHash` 周期（失步检出时延） |
+| `net.keyframe_hash_every_ticks` | `400` | 100–4000 | `【代码事实】[依据: SHARED_CONTEXT §11 M-08-2（默认每 400 tick 或命令驱动）；范围为设计默认]` | 全图 `world_hash` 关键帧周期（**禁止 50 tick 全图**） |
+| `net.hash_each_batch` | `false` | bool | `[本稿推断，待验证]`（仅对轻量 `StateHash`；不做全图 `world_hash`） | CPU/带宽 |
 | `net.max_lag_ticks` | `10` | 2–60 | `[本稿推断，待验证]`（R-MM §2.11） | 流控暂停阈值 |
 | `net.elastic` | `true` | bool | `[本稿推断，待验证]`（Widelands `NetworkTime` 对照） | 追赶策略 |
-| `net.snapshot_chunk_bytes` | `49152` | 8 KiB–1 MiB | `【代码事实】[依据: 34 ESSENCE 精华 4；`NetProtocol.cs:25-35`]` | 快照传输分块 |
-| `net.snapshot_chunks_per_tick` | `2` | 1–8 | `[本稿推断，待验证]`（34 为每帧≤2 块，改按 tick） | 重连时长 |
-| `net.snapshot_buffer_max` | `50000` | 1000–200000 | `【代码事实】[依据: 34 ESSENCE 精华 4；`MirrorManager.cs:878-893`]` | 内存峰值/溢出重试 |
-| `net.snapshot_timeout_s` | `120` | 10–600 | `【代码事实】[依据: 34 ESSENCE 精华 4]` | 超时重试 |
-| `net.snapshot_max_bytes` | `536870912` | 1 MiB–4 GiB | `[本稿推断，待验证]`（防恶意分配；修正 34 未校验） | 接收上限 |
+| `net.snapshot_chunk_bytes` | `49152`（48 KiB） | 固定口径 | `【代码事实】[依据: 〔R0:C-03/NET-01〕（分块 48 KiB、每 tick ≤2 块＝960 KiB/s@10 Hz）；34 `NetProtocol.cs:25-35` 同值]` | 快照传输分块 |
+| `net.snapshot_chunks_per_tick` | `2` | 1–2 | `【代码事实】[依据: 〔R0:C-03/NET-01〕]` | 重连时长 |
+| `net.snapshot_buffer_max` | `50000` | 1000–200000 | `[参考 34/待实测]`（非冻结；按 10 Hz、2–8 人、命令率重算；R0 NET-01 明示） | 内存峰值/溢出重试 |
+| `net.max_snapshot_bytes` | 按档 `2097152`/`8388608`/`33554432`/`67108864` | 512²/1024²/2048²/压力档（2/8/32/64 MiB） | `【代码事实】[依据: 〔R0:C-03/NET-01〕；与 C-04/MEM-06 对齐；**不再使用 512 MiB 总上限**]` | 接收上限 |
+| `net.reconnect_timeout_s` | 按档 `30`/`30`/`90`/`180` s | 512²/1024²/2048²/压力档 | `【代码事实】[依据: 〔R0:C-03/NET-01〕]` | 快照/重连超时 |
 | `net.max_cmds_per_sec` | `20` | 1–200 | `[本稿推断，待验证]` | 限速 |
 | `net.max_cmd_bytes` | `4096` | 64–65536 | `[本稿推断，待验证]` | payload 上限 |
 | `net.max_net_msg_bytes` | `262144` | — | `[本稿推断，待验证]` | 单帧消息上限 |
@@ -443,7 +447,7 @@ saves/desync/desync-<world_id>-<tick>.zip
 |---|---|---|---|
 | 1.0（起点） | `Command{seq,commit_tick,issuer,kind}`、`CommandBatch`、`HookHost`/`HookId`/H01–H19、`WorldView`、`Observation`/`Intent`、`ModManifest`/`PatchOp`/`ModData`（本章草案） | 新类型按 minor 加法 | 若 R0 后续升版，按 R0 行号对齐 |
 | 1.x（加法） | 新增 `HookId` 项、`RejectReason` 变体、`PatchOp` 变体、`ModManifest` 字段 | minor 兼容（旧 Mod 忽略新字段；严格模式未读字段审计对官方字段放行） | 必须升 `WB_API_VERSION` minor |
-| 2.0（破坏） | 删除/改义公共字段、`CommandKind` 判别码重排、`HookId` 语义变更 | **不允许**：必须升 major 并在本章登记 Mod 兼容表 | `wb_api` 版本规则〔R0:C-03/TYPE-*〕 |
+| 2.0（破坏） | 删除/改义公共字段、`CommandKind` 判别码重排、`HookId` 语义变更 | **不允许**：必须升 major 并在本章登记 Mod 兼容表 | `wb_api` 版本规则（R0 §3.2） |
 
 > 注意：R0 是四表唯一权威；上表只是“若新增类型”的流程示意，本章不预先冻结 `WB_API_VERSION=1.0` 的最终字段集（交 02/R0 统一登记，O-23-09）。
 
@@ -452,10 +456,11 @@ saves/desync/desync-<world_id>-<tick>.zip
 ```ron
 // config.ron（玩家/服务器配置；[net.*] 默认关闭）
 NetConfig( enabled: false, transport: "loopback", bind: "0.0.0.0:40441", max_peers: 8,
-           command_delay_ticks: 2, hash_every_ticks: 50, hash_each_batch: false,
-           max_lag_ticks: 10, elastic: true, snapshot_chunk_bytes: 49152,
-           snapshot_chunks_per_tick: 2, snapshot_buffer_max: 50000, snapshot_timeout_s: 120,
-           snapshot_max_bytes: 536870912, max_cmds_per_sec: 20, max_cmd_bytes: 4096,
+           command_delay_ticks: 2, sync_hash_every_ticks: 50, keyframe_hash_every_ticks: 400,
+           hash_each_batch: false, max_lag_ticks: 10, elastic: true, snapshot_chunk_bytes: 49152,
+           snapshot_chunks_per_tick: 2, snapshot_buffer_max: 50000, /* [参考 34/待实测] */
+           max_snapshot_bytes: 8388608, reconnect_timeout_s: 30, /* 按档 2/8/32/64 MiB、30/30/90/180 s（R0 NET-01） */
+           max_cmds_per_sec: 20, max_cmd_bytes: 4096,
            max_net_msg_bytes: 262144, pause_on_desync: false, allow_host_migration: false,
            mod_policy: "strict", interest_mode: "none", wire_format: "wb_bin_v1" )
 ModConfig( dir: "mods/", enabled: [], strict_validation: true, order_override: [],
@@ -528,9 +533,11 @@ ModConfig( dir: "mods/", enabled: [], strict_validation: true, order_override: [
 
 | # | 锚点 | 支撑结论 | 核验状态 |
 |---:|---|---|---|
-| 1 | `CONTRACTS-R0.md:15-16,190-266,452-601,644-724` | 四表权威：`SystemId`、crate、TYPE、段表、预算/门禁 | 已读 v0.2 原文 |
+| 1 | `CONTRACTS-R0.md` v0.3（按行编号引用：〔R0:C-03/NET-01〕、〔R0:C-03/TYPE-*〕、〔R0:C-02/SYS-*〕、〔R0:C-03/SAVE-*〕、〔R0:C-04/BUD-*〕、〔R0:C-04/GATE-*〕；不写章节行号锚点，R0-OPEN-09） | 四表权威：`SystemId`、crate、TYPE、段表、预算/门禁；`NET-01` 门控与按档快照/超时/`D` 1–4 | 已读 v0.3 原文 |
 | 2 | `CONFLICT_ADJUDICATION.md:51-56,62,70-80` | C-04 五条硬约束、D-04 联机路线、I-01/I-02/I-03 | 已读原文 |
-| 3 | `SHARED_CONTEXT.md:69-89` | D-01…D-10、M-01…M-06（M-05 脚本口径） | 已读原文 |
+| 3 | `SHARED_CONTEXT.md:69-89,101-108` | D-01…D-10、M-01…M-06（M-05 脚本口径）、§11 M-08-1…M-08-8（M-08-2 两级哈希；M-08-3 last-wins；M-08-4 D-23 系列；M-08-6 PatchOp） | 已读原文 |
+| 3b | `synthesis/qa/r2-early-review-wave34.md` | R2 早期审校 V-19/V-20/V-29/V-30、X-28/X-33/X-35、N-17/N-20/N-21/N-23 的修法 | 已读 |
+| 3c | `evidence-ledger.md` v1.2 §7.2 | EV-P17…P35：script-bench EV-P25…EV-P28、content-schema EV-P29…EV-P32 | 已读 |
 | 4 | `research-multiplayer-mod-llm.md:9-25,53-572,574-928,1289-1449` | R-MM 全部结论与表 | 已读 §0/§2/§3/§5 |
 | 5 | `synthesis/themes/14-multiplayer-networking.md:50-193,412-502` | 专题 14 共识/冲突/决策树/避坑/Actions | 已读指定节 |
 | 6 | `synthesis/themes/13-data-driven-modding-reverse.md:44-200,383-515` | 专题 13 共识/冲突/脚本 deferred/避坑/Actions | 已读指定节 |
@@ -547,7 +554,7 @@ ModConfig( dir: "mods/", enabled: [], strict_validation: true, order_override: [
 | 17 | `reports/06-rim-rs/ESSENCE.md` 精华 1 | 引擎无关确定性核 + `Command` 入口 + 快照；反面 `camera.rs` LOD | 已读 |
 | 18 | `synthesis/blueprint/ext-research-oss-game-mods.md:9-24,450-520` | 十个生态横向：目录/补丁/条件补丁/版本四层/save_schema/治理 | 已读 §0/§7 |
 | 19 | `synthesis/blueprint/ext-research-pixelfx.md:374-386,455+` | `FxAct` 仅表现层；hit-stop 不冻结 10 Hz tick；表现层 RNG 整数化 | 已读 §4.5/§5.2 |
-| 20 | `synthesis/blueprint/prototype-results.md` §script-bench、§content-schema | 脚本 VM 实测（§4.5）；内容加载规模参照（§8.6）；`[原型未迁移]` | 已读原文；EV-P 编号待分配（O-23-16） |
+| 20 | `synthesis/blueprint/prototype-results.md` §script-bench、§content-schema | 脚本 VM 实测（§4.5；**EV-P25…EV-P28**）；内容加载规模参照（§8.6；**EV-P29…EV-P32**）；`[原型未迁移]` | 已读原文；EV-P 编号已由 ledger v1.2 分配（O-23-16 已关闭） |
 | 21 | `01-需求与约束.md` §5 X8/R-25、§7、§10 D-01-08 | 联机/Mod/LLM 为 SHOULD/可选，不进 MUST | 已读 |
 | 22 | `02-技术栈与架构.md` §2/§4/§5/§7/§9；`12-确定性存档与重放.md` §5/§6/§8/§10；`13-性能工程与基准.md` §1.3/§13 | crate/类型/`SystemId`/线程/容器/段表/哈希/回放/预算/门禁 | 已读指定节 |
 
@@ -572,7 +579,8 @@ ModConfig( dir: "mods/", enabled: [], strict_validation: true, order_override: [
 | 11 | §7 | 架构图（锁步 + 备选）；线程/IO 归属表（C-06）；伪代码（host/client/desync/resync/overlay）；`NetConfig`/`ModConfig`/`HookConfig` 配置全表 | R-MM §2.9–2.11/§5.2.2；专题 14 C4/C9；C-06；〔R0:C-04/BUD-*〕 |
 | 12 | §8 | 三组原则/种子；`MP-T01…24`、`MOD-T01…32`、`HK-T01…12` 用例；不变量 I-NET/I-MOD/I-HOOK/I-SCRIPT-DEFERRED；静态门禁；基准（引 13/R0；script-bench/content-schema 原型尺度 `[原型未迁移]`）；`[未运行]` 诚实声明 | R-MM §2.12/§3.7；专题 14 行动项；DR-05/DR-06；GAP-P03 |
 | 13 | §9 | 风险登记（10 条）；联机/Mod/脚本禁止清单；不做 + 理由（GAP-24 剩余与 P3） | R-MM §2.13/§3.7/§5.6；专题 13/14 避坑；任务卡禁止项 |
-| 14 | §10–§13 + 读完必须能回答 | 调研依据表（22 行 + fusion-notes 链接）；决策记录 D-23-01…D-23-15；验收条目 MM-23-01…12、MM 条目落点、C/GAP 处置、性能门槛、R-25 对应；开放问题 O-23-01…16；读后 10 问 | 统一骨架 §1.8；任务卡 §2.24；§1.11 自检 |
+| 14 | §10–§13 + 读完必须能回答 | 调研依据表（+fusion-notes 链接）；决策记录 D-23-01…D-23-15；验收条目 MM-23-01…12、MM 条目落点、C/GAP 处置、性能门槛、R-25 对应；开放问题 O-23-01…17；读后 10 问 | 统一骨架 §1.8；任务卡 §2.24；§1.11 自检 |
+| 15 | 全章（R2 早期审校就地修订，2026-12-18，v0.1r2） | ① V-19：新增 §2.0 五条锁步准入门控（引〔R0:C-03/NET-01〕）；按档 `max_snapshot_bytes` 2/8/32/64 MiB、`reconnect_timeout_s` 30/30/90/180 s、`D` 1–4 默认 2；快照必含五项 + `save_load_hash_equiv`；`Authority`/`SyncMode`/`SetAuthority` 可切换回退；缓冲 50,000/120 s 标 `[参考 34/待实测]`；② V-20/X-28：每 50 tick `HashReport{sync_hash: StateHash}`；全图 `world_hash` 只作低频关键帧（400 tick/命令驱动）；`HashMismatch{kind}`；新增 D-23-16；③ V-29：§4.5 标 EV-P25…EV-P28、§8.6 标 EV-P29…EV-P32，关 O-23-16；④ V-30：O-23-08/11/16/17 关闭（M-08-3/M-08-4/ledger v1.2/M-08-6）；⑤ X-33：`content_mismatch_rejected` 改 D11 测试名；⑥ X-35/N-20/N-21：删 R0 章节行号锚点、改按行编号、清 `C-02/SYNC`/`§2.2.2`/`TYPE-* 版本规则` 伪引用；⑦ N-17：`BUD-CMD` 常规 0.02/峰值 0.05 ms，`BUD-SCRIPT` 当前恒为 0、P3 ≤0.4 ms；MM-23-12 改为“本章主张/新增段号”；⑧ N-23：统一 `net.snapshot_chunk_bytes=49152`/`Lane::Snapshot`，去 34 术语 | V-19/V-20/V-29/V-30；X-28/X-33/X-35；N-17/N-20/N-21/N-23；〔R0:C-03/NET-01〕；SHARED_CONTEXT §11 M-08-2/3/4/6；evidence-ledger v1.2 |
 
 ---
 
@@ -581,16 +589,16 @@ ModConfig( dir: "mods/", enabled: [], strict_validation: true, order_override: [
 | # | 项 | 戳 | 验证方式 |
 |---:|---|---|---|
 | 1 | 传输层选型（loopback 之外的 quic/udp/tcp） | `[待验证]` | 原型对比（O-23-01） |
-| 2 | `NetConfig`/`ModConfig` 默认值（限速、缓冲、超时、上限、`hook_fuel`、`view_rows`、`max_data_bytes`） | `[本稿推断，待验证]` | net-loopback 注入 + 负载测试（O-23-05） |
+| 2 | `NetConfig`/`ModConfig` 默认值：`D`/按档快照上限/超时/分块/哈希周期已由〔R0:C-03/NET-01〕/M-08-2 冻结；其余（限速、`hook_fuel`、`view_rows`、`max_data_bytes`、`snapshot_buffer_max`） | `[部分已冻结；其余本稿推断/参考 34 待实测]` | net-loopback 注入 + 负载测试（O-23-05） |
 | 3 | 快照体积/重连耗时（1024² 压缩后 ≤8 MiB 前提；LAN <10 s） | `[待实测]`（GAP-P13） | `wb_headless bench` + MP-T04（O-23-06） |
-| 4 | `D=2` 高倍速体感；命令延迟 | `[待验证]` | 原型实测（O-23-07） |
-| 5 | 多父继承 last-wins vs 首父优先；继承展开与 Patch 的先后（融合 notes §F 场景 A 的“父被 Patch 后子如何读”） | `[待主进程确认]` | R2/主进程确认（O-23-08；INBOX） |
-| 6 | 新类型登记 + 联机会话控制命令的 `Issuer::Player(host)` 加法说明 + `Receipt::Rejected` 不新增 | `[待确认]` | 02/R0 确认（O-23-09） |
+| 4 | `D=2`（可配 1–4）高倍速体感；命令延迟 | `[待验证]` | 原型实测（O-23-07） |
+| 5 | 多父继承 last-wins（继承展开在 Patch 后、Finalize 前） | `[已裁决·M-08-3；已关闭]` | 专题 13 C2 标 superseded；本章 §3.4/D-23-08 已按 last-wins（O-23-08 关闭） |
+| 6 | 新类型登记（`KeyframeHash`/`HashKind`/`SyncMode`/`SetAuthority` 等）；`Issuer::Player(host)` 与不新增 `Receipt::Rejected` 已由 M-08-4 裁决 | `[部分已裁决·M-08-4；其余待 02 登记]` | 02/R0 确认（O-23-09） |
 | 7 | `display_only` 判定与记录位置 | `[待裁决]` | 12/23（O-23-10） |
-| 8 | 诊断 Fact 的 `#[mp_checksum_excluded]` | `[待确认]` | 12（O-23-11） |
+| 8 | 诊断 Fact 的 `#[mp_checksum_excluded]` | `[已裁决·M-08-4；已关闭]` | 12 §8 清单 R2 确认（O-23-11 关闭） |
 | 9 | 脚本重访评分（跨平台确定性、host imports 成本、复杂脚本曲线） | `[待验证]`（deferred） | 重访条件四项（O-23-04） |
 | 10 | P2 测试 CI 启用时机与 GATE-13/15 激活 | `[待裁决]` | 14/16/26（O-23-13） |
 | 11 | `wb_data validate --mods` vs `wb_headless --validate-mods` 命令名 | `[待确认]` | 02/20/13（O-23-14） |
 | 12 | `wb_script` 保留名门禁与 `SCRIPT 0x0004` 不调用 | `[待确认]` | CI 脚本（O-23-15） |
-| 13 | script-bench EV-P 编号与 PERF_BUDGET 更新 | `[待主进程裁决]` | evidence-ledger/13（O-23-16） |
-| 14 | `PatchOp` 命名与本文件 owner 冲突（20 章 `CreatureDef.patch` 的 `[PatchOp]`） | `[待确认]` | 02/20/23（O-23-17；INBOX） |
+| 13 | script-bench EV-P 编号（EV-P25…EV-P28 已分配）与 `BUD-SCRIPT` 口径 | `[已关闭·ledger v1.2]` | 正文已标 EV-P25…EV-P28；PERF_BUDGET 由 13/ledger owner 维护（O-23-16 关闭） |
+| 14 | `PatchOp` 命名冲突 | `[已关闭·M-08-6]` | `PatchOp` 专指 23；20 章 R2 改名 `overlay_ops`/`mod_ops`（O-23-17 关闭） |

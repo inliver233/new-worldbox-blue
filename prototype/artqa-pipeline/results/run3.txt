@@ -1,0 +1,19 @@
+[artqa-pipeline bench] label=run3
+host: cpu=12th Gen Intel(R) Core(TM) i7-12700H | cores=20 | mem=15.8 GiB | os=Windows_NT 10.0.26100 (x64) | node=v24.11.1 (v8 13.6.233.10-node.28)
+note: single-process Node/V8; timings include PNG encode (node:zlib deflate L9); [prototype measured on dev machine]
+[0] sample: frames=232 (tiles 32 / creatures 192 / icons 8)
+    gen 27.16 ms | png encode 26.68 ms (51.1 KiB) | write 114.96 ms | artqa(file) 114.45 ms (errors=0 warnings=0)
+    pack skyline@2048 15.87 ms -> 1 page(s), util max 5.1%, texture 16 MiB (budget high 128 MiB ok=true), atlas png 30.4 KiB, validate 2.75 ms ok=true
+[1] N=300 synthetic: frames=300 content_hash=sha256:252a1703f53a62e1...
+    gen 10.24 ms | png encode 19.53 ms (50.6 KiB) | write 148.3 ms | artqa(file) 99.69 ms (errors=0 warnings=0)
+    pack skyline@2048 7.5 ms -> 1 page(s), util max 4.2% / mean 4.2%, texture 16 MiB, atlas png 23.4 KiB, validate 1.71 ms ok=true
+    pack shelf@2048   10.59 ms -> 1 page(s), util max 4.2% / mean 4.2%, ok=true
+[2] N=4060 synthetic (T0 40x34=1360 @32x32, T1 80x18=1440 @16x12, T2 180x7=1260 @16x16): content_hash=sha256:3c01c471595b470d...
+    gen 68.9 ms (1.99 M px frame area, 2.34 M px incl. 2px gutter cells) | png encode 174.06 ms (0.64 MiB total) | artqa(in-mem) 107.36 ms (errors=0 warnings=0)
+    pack skyline@1024   81.76 ms -> 3 page(s), util max 87.9% / mean 63.3%, texture 12 MiB (budget low 16 MiB ok=true), atlas png 0.11 MiB, validate(roundtrip) 24.61 ms ok=true
+    pack shelf@1024     83.35 ms -> 3 page(s), util max 87.9% / mean 63.3%, texture 12 MiB (budget low 16 MiB ok=true), atlas png 0.11 MiB, validate(roundtrip) 15.4 ms ok=true
+    pack skyline@2048   84.25 ms -> 1 page(s), util max 47.5% / mean 47.5%, texture 16 MiB (budget high 128 MiB ok=true), atlas png 0.11 MiB, validate(roundtrip) 24.91 ms ok=true
+    pack shelf@2048     84.52 ms -> 1 page(s), util max 47.5% / mean 47.5%, texture 16 MiB (budget high 128 MiB ok=true), atlas png 0.10 MiB, validate(roundtrip) 17.39 ms ok=true
+    pack skyline@4096   86.87 ms -> 1 page(s), util max 11.9% / mean 11.9%, texture 64 MiB (budget high 128 MiB ok=true), atlas png 0.15 MiB, validate(roundtrip) 18.88 ms ok=true
+    pack shelf@4096     86.07 ms -> 1 page(s), util max 11.9% / mean 11.9%, texture 64 MiB (budget high 128 MiB ok=true), atlas png 0.14 MiB, validate(roundtrip) 20.81 ms ok=true
+    rss after phases: 277.5 MiB (heapUsed 16.5 MiB)

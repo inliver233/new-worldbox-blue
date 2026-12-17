@@ -429,7 +429,8 @@ impl Peer {
                         return;
                     }
                 };
-                self.finish_snapshot(snap.transfer_id, snap.tick, snap.seq, snap.started_tick, decoded, net, now);
+                let snap_buffer = snap.buffer;
+                self.finish_snapshot(snap.transfer_id, snap.tick, snap.seq, snap.started_tick, snap_buffer, decoded, net, now);
             }
             Msg::CommandBatch { head, cmds } => {
                 if frame_epoch != self.epoch || head.epoch != self.epoch {
@@ -694,6 +695,7 @@ impl Peer {
         if let Some(last) = cmds.last() {
             self.applied_seq = last.seq;
         }
+        self.push_recent(&cmds);
         self.push_sync_ring(now + 1, &cmds);
         if self.world.tick % self.hash_every == 0 {
             self.hash_and_report(net);
@@ -758,6 +760,7 @@ impl Peer {
             if let Some(last) = cmds.last() {
                 self.applied_seq = last.seq;
             }
+            self.push_recent(&cmds);
             self.push_sync_ring(t + 1, &cmds);
             if self.world.tick % self.hash_every == 0 {
                 let t0 = Instant::now();
@@ -789,6 +792,7 @@ impl Peer {
         tick: u64,
         seq: u64,
         started_tick: u64,
+        snap_buffer: Vec<(BatchHeader, Vec<Command>)>,
         snap: crate::world::Snapshot,
         net: &mut Net,
         now: u64,
@@ -812,9 +816,7 @@ impl Peer {
         net.send(self.id, 0, Lane::Control, wire::encode(self.epoch, &ack), true);
         // 重放缓冲批次：只收当前 epoch；丢弃 commit_tick < snap.tick（已在快照中）；按 seq 连续重放。
         let mut batches = std::mem::take(&mut self.buffer_batches);
-        if let Some(s) = &mut self.snapshot {
-            batches.extend(std::mem::take(&mut s.buffer));
-        }
+        batches.extend(snap_buffer);
         self.snapshot = None;
         batches.retain(|(h, _)| h.epoch == self.epoch);
         batches.sort_by_key(|(h, _)| h.seq);

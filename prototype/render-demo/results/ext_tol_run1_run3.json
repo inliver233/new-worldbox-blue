@@ -1,0 +1,26 @@
+{
+  "width": 1280,
+  "height": 720,
+  "total_pixels": 921600,
+  "exact_diff_pixels": 0,
+  "exact_diff_ratio": 0.0,
+  "over_thr_pixels": 0,
+  "over_thr_ratio": 0.0,
+  "max_channel_diff": 0,
+  "mean_channel_diff": 0.0,
+  "mad_rgb": 0.0,
+  "mean_de76": 0.0,
+  "max_de76": 0.0,
+  "over_de_pixels": 0,
+  "over_de_ratio": 0.0,
+  "spec": {
+    "channel_thr": 2,
+    "ratio_thr": 0.005,
+    "mad_thr": 2.0,
+    "de_thr": 2.0,
+    "de_max_thr": 4.0,
+    "ignore_alpha": true
+  },
+  "pass": true,
+  "verdict": "PASS（超阈值像素 0.000% ≤ 0.50%，MAD 0.000 ≤ 2.00，max ΔE76 0.00 ≤ 4.00）"
+}

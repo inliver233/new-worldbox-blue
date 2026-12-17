@@ -271,6 +271,8 @@ impl Host {
         let intents = std::mem::take(&mut self.intents);
         // (commit_tick, issuer_rank, client_seq, kind_tag, issuer, client, env)
         let mut accepted: Vec<(u64, u8, u64, u16, Issuer, u32, IntentEnvelope)> = Vec::new();
+        let mut seen_this_tick: Vec<(u32, u64)> = Vec::new();
+        let mut reacks: Vec<(u32, u64)> = Vec::new();
         for env in intents {
             if env.epoch != self.epoch {
                 self.stale_intents += 1;
@@ -295,6 +297,15 @@ impl Host {
                 }
                 continue;
             }
+            if seen_this_tick.contains(&(env.client, env.client_seq)) {
+                // 同一 tick 内重复（同一批到达）：幂等丢弃，待 seq 分配后补发 IntentAck
+                self.duplicates_seen += 1;
+                if env.client != 0 {
+                    reacks.push((env.client, env.client_seq));
+                }
+                continue;
+            }
+            seen_this_tick.push((env.client, env.client_seq));
             match &env.op {
                 PlayerOp::SetPaused(p) => {
                     if env.client != 0 {
@@ -382,6 +393,18 @@ impl Host {
                     net.send(0, client, Lane::Control, wire::encode(self.epoch, &m), true);
                     self.intent_acks_sent += 1;
                 }
+            }
+        }
+        for (client, cseq) in reacks {
+            if let Some(&(seq, ct, ok)) = self.dedupe.get(&(client, cseq)) {
+                let m = Msg::IntentAck {
+                    client_seq: cseq,
+                    seq,
+                    commit_tick: ct,
+                    accepted: ok,
+                };
+                net.send(0, client, Lane::Control, wire::encode(self.epoch, &m), true);
+                self.intent_acks_sent += 1;
             }
         }
     }

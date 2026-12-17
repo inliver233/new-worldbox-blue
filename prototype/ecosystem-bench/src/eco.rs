@@ -56,7 +56,7 @@ impl EcoConfig {
             evo_period: 4000,
             migration: true,
             regen_enabled: true,
-            extinct_threshold_q8: 512,
+            extinct_threshold_q8: 256,
             start_pop_q8: 24 * 256,
         }
     }
@@ -238,7 +238,17 @@ impl EcoSim {
                 if suit < 128 {
                     continue;
                 }
-                let v = (((self.cfg.start_pop_q8 as u64) * suit) >> 10) * land / 256;
+                // 初始播种 = 该物种在该区域承载量 K 的 guild 比例（Q10）
+                let sp = &self.catalog.species[s];
+                let k = (land * sp.max_density_q8 as u64 * suit) >> 10;
+                let frac: u64 = match sp.guild {
+                    Guild::Herbivore => 360,
+                    Guild::Predator => 120,
+                    Guild::Omnivore => 200,
+                    Guild::Decomposer => 150,
+                    Guild::PlantPft => 0,
+                };
+                let v = (k * frac) >> 10;
                 if v >= self.cfg.extinct_threshold_q8 as u64 {
                     self.pop[base + s] = v as u32;
                     self.ever_alive[s] = true;
@@ -649,7 +659,7 @@ impl EcoSim {
                 let n_regions = self.world.n_regions;
                 for r in 0..n_regions {
                     let ns = self.world.region_npp_sum(r);
-                    let litter = ns * 5 / 2; // Q8 质量/月
+                    let litter = ns / 2; // Q8 质量/月（≈ NPP 的 0.5‰ 进入凋落物）
                     self.world.reg_detritus[r] =
                         self.world.reg_detritus[r].saturating_add(litter);
                 }

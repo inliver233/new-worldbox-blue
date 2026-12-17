@@ -1,0 +1,97 @@
+{
+  "runs": [
+    "run1",
+    "run2",
+    "run3"
+  ],
+  "medians": {
+    "sample.gen": 38.61,
+    "sample.png_encode": 40.38,
+    "sample.write_files": 197.65,
+    "sample.artqa_file": 170.44,
+    "sample.pack_skyline_2048": 23.7,
+    "sample.validate": 3.28,
+    "n300.gen": 12.13,
+    "n300.png_encode": 23.15,
+    "n300.write_files": 211.61,
+    "n300.artqa_file": 137.99,
+    "n300.pack_skyline_2048": 9.88,
+    "n300.pack_shelf_2048": 10.75,
+    "n300.pack_skyline_2048_validate": 1.92,
+    "n300.ci_total(gen+png+write+check+pack+png+val)": 446.63,
+    "n4060.gen": 68.9,
+    "n4060.png_encode": 190.15,
+    "n4060.artqa_inmem": 107.36,
+    "n4060.pack_skyline1024": 81.76,
+    "n4060.validate_skyline1024": 24.61,
+    "n4060.pack_shelf1024": 86.22,
+    "n4060.validate_shelf1024": 15.88,
+    "n4060.pack_skyline2048": 87,
+    "n4060.validate_skyline2048": 28.6,
+    "n4060.pack_shelf2048": 84.7,
+    "n4060.validate_shelf2048": 17.39,
+    "n4060.pack_skyline4096": 86.87,
+    "n4060.validate_skyline4096": 18.88,
+    "n4060.pack_shelf4096": 86.07,
+    "n4060.validate_shelf4096": 20.81,
+    "n4060.pipeline(gen+png+check+sky2048+val)": 471.03000000000003,
+    "n4060.rss": 278.6
+  },
+  "hashes": {
+    "sample_consistent": true,
+    "n300": "sha256:252a1703f53a62e1b46d1124178092ad56880ad5c3dddae0af3b0d6c129d52d7",
+    "n300_consistent": true,
+    "n4060": "sha256:3c01c471595b470d577dd714867b1a657395be0874f9b4705635f03e7366c2c7",
+    "n4060_consistent": true
+  },
+  "constants": {
+    "sample_frames": 232,
+    "n300_frames": 300,
+    "n4060_frames": 4060,
+    "n4060_frame_px": 1991680,
+    "n4060_cell_px": 2343280,
+    "n4060_png_total_bytes": 676047,
+    "n4060_skyline1024": {
+      "pages": 3,
+      "utilMax": 0.8789,
+      "utilMean": 0.6332,
+      "textureMiB": 12,
+      "budgetTier": "low",
+      "budgetMiB": 16,
+      "ok": true
+    },
+    "n4060_shelf1024": {
+      "pages": 3,
+      "utilMax": 0.8789,
+      "utilMean": 0.6331
+    },
+    "n4060_skyline2048": {
+      "pages": 1,
+      "utilMax": 0.4749,
+      "utilMean": 0.4749,
+      "textureMiB": 16,
+      "budgetTier": "high",
+      "budgetMiB": 128,
+      "ok": true
+    },
+    "n4060_shelf2048": {
+      "pages": 1,
+      "utilMax": 0.4749,
+      "utilMean": 0.4749
+    },
+    "n4060_skyline4096": {
+      "pages": 1,
+      "utilMax": 0.1187,
+      "utilMean": 0.1187,
+      "textureMiB": 64,
+      "budgetTier": "high",
+      "budgetMiB": 128,
+      "ok": true
+    },
+    "n4060_shelf4096": {
+      "pages": 1,
+      "utilMax": 0.1187,
+      "utilMean": 0.1187
+    }
+  }
+}

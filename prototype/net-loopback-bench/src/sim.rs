@@ -293,8 +293,18 @@ impl Sim {
                     if let Some(p) = self.peers.get_mut(&peer) {
                         match kind {
                             TamperKind::Cell(i) => {
-                                let idx = i % N_CELLS;
-                                p.world.cells[idx] ^= 1;
+                                // 取从 i 起第一个非食物格（0/3/4）改为原型哨兵值 5：不改变单位行为，
+                                // 使 PartsHash 差异只落在 terrain 栏（真实失步可能多栏同时不同）。
+                                let mut idx = i % N_CELLS;
+                                for k in 0..N_CELLS {
+                                    let j = (i + k) % N_CELLS;
+                                    let v = p.world.cells[j];
+                                    if v == 0 || v == 3 || v == 4 {
+                                        idx = j;
+                                        break;
+                                    }
+                                }
+                                p.world.cells[idx] = 5;
                             }
                             TamperKind::UnitEnergy(i) => {
                                 if !p.world.units.is_empty() {
