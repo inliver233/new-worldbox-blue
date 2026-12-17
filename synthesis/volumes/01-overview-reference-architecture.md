@@ -163,8 +163,8 @@
 | 默认地图 | 1024²（4096 m 边长）；可选 512²（小档）/ 2048²（大档与压力档） | 地图大小与开局人数独立；三档人口与内容档见 §4.5、〔R0:C-04/TIER-01…05〕 |
 | 区块 / 逻辑区 / 元素块 / 粗格气候 | 32×32（热层块 `ChunkHot` = 16 KiB）/ 64×64 `EcoDynamic` / 32×32 `ElemChunk`（4 B/格仅活跃块）/ 256²（`C = clamp(size/4,128,256)`） | 〔R0:C-01/K-01…K-03、W-02、D-05〕；热层 16 B/格 × 1024 格 = 16 KiB/块 |
 | 热层字节 | 16 B/格，零填充（1024² = 16 MiB，2048² = 64 MiB），`size_of::<TerrainBase>() == 16`、`align == 4` | 12 字段：`biome, resource, elev, water, moist, temp, veg, tree, flags, flow_dir, state, owner`；`state[1:0]` 火/冰、`state[3:2]` 冰、`state[7:4]=stage`；`flags` 去火/冰位〔R0:C-01/H-01…H-12、STATE-*、FLAG-*、K-04〕 |
-| 层扩展 | 暖层 `EcoDynamic` 2 B/格（可选 `aux` 第 3 B）+ `ElemChunk` 4 B/格（`kind u8 + aux u8 + temp_cx10 i16`，另 128 B/块瞬态 `moved` 不入档不入预算）+ `TerritoryChunk` 5 B/格仅聚落块；`shadow`/`river_flow` 派生删 | A-01/A-02/D-01；`ElemChunk` 独立子区 18C〔R0:C-01/W-01…W-06、SAVE-18〕 |
-| 时间轮 | 4096 桶（覆盖 4096 tick = 10.24 年）+ 溢出表；到期在阶段 1 `pop_due` | `ScheduledOp` 随段 16C 入档/重建〔R0:C-02/WHEEL-01、SAVE-16、R0-DEC-11〕 |
+| 层扩展 | 暖层 `EcoDynamic` 2 B/格（可选 `aux` 第 3 B）+ `ElemChunk` 4 B/格（`kind u8 + aux u8 + temp_cx10 i16`，另 128 B/块瞬态 `moved` 不入档不入预算）+ `TerritoryChunk` 5 B/格仅聚落块；`shadow`/`river_flow` 派生删 | A-01/A-02/D-01；`ElemChunk` 独立子区 18C〔R0:C-01/W-01…W-06、C-03/SAVE-18〕 |
+| 时间轮 | 4096 桶（覆盖 4096 tick = 10.24 年）+ 溢出表；到期在阶段 1 `pop_due` | `ScheduledOp` 随段 16C 入档/重建〔R0:C-02/WHEEL-01、C-03/SAVE-16、R0-DEC-11〕 |
 | 对照种子 | 135 / 136 / 3271（1024²） | 仅复现命名，不作验收阈值（DR-05） |
 
 **证据戳（DR-04）六档主戳**：`【前作实测·现行】`（有构建/规则/种子/步数/口径）、`【旧构建】`（可叠 `·旧规则`）、`【推算】`（明确公式与假设，未运行）、`【代码事实】`（源码/文档可确认，不是性能结果）、`【复盘记录·待复现】`（只有会话记录）、`【未找到依据】`（禁用，只能标 `[待验证]` 或删除）。本工程原型实测统一戳 `【原型实测·开发机】`（对应 `evidence-ledger.md` v1.2 §7.2 的 EV-P01…P35，表源 `PERF_BUDGET.md` v1.1 §2.1；`prototype-results.md` 为底稿），引用须带 EV-P 编号并注明硬件（i7-12700H/20T·Win11）、负载（约 50% 背景 CPU）、口径（每项多轮取中位，再 3 次运行取中位）；带 `[波动]` 的项只按量级用，不得写进验收阈值（`PERF_BUDGET.md` §0.3）。`PERF_BUDGET.md` §3.3 的旧 9 行阶段预算（含 2b 单列 0.5–0.6、总 4.5–4.6、planning 路径 ≤0.50 等）与 `DECISIONS-BASELINE.md` §4 旧编号已 deprecated，预算以 `〔R0:C-04/STG-*〕` 为准（`R0-DEC-09`）。

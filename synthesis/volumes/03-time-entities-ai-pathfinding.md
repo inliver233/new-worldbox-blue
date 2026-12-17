@@ -509,7 +509,7 @@ pub struct PlanIntent {
 
 | 维度 | 允许（保留端口契约） | 禁止 |
 |---|---|---|
-| 依赖与位置 | 若未来创建 `wb_script`：只依赖 `wb_core + wb_api`（+可选 VM 运行时）；由 `wb_app`/`wb_headless` 以 feature 注入 `HookHost`；当前不建 crate、不在依赖图内（`〔R0:C-03/CRATE-06、GATE-02/13〕`） | 依赖 `wb_sim`/`wb_world`/引擎；当前出现在任何 crate 依赖中 |
+| 依赖与位置 | 若未来创建 `wb_script`：只依赖 `wb_core + wb_api`（+可选 VM 运行时）；由 `wb_app`/`wb_headless` 以 feature 注入 `HookHost`；当前不建 crate、不在依赖图内（`〔R0:C-03/CRATE-06、C-04/GATE-02/13〕`） | 依赖 `wb_sim`/`wb_world`/引擎；当前出现在任何 crate 依赖中 |
 | 扩展面（仅四类） | ① 考虑项/条件纯函数（只读 `AgentFacts`/事件 → bool/整数/Q12 枚举）；② 权重/效用曲线（数据，归 `wb_data` `weights.ron`/`RuleDef` 扩展）；③ `Effect`/任务完成回调（宿主事务内、可按 `source` 回滚）；④ 自定义工作/事件/节点元数据（注册到宿主类型表 + schema 校验） | 每 tick 核心循环回调；新系统级逻辑；把脚本 VM 当第 5 类扩展 |
 | 输入/输出 | `OnThink(interval)/OnEvent/OnSpawn/OnDeath` 时收只读 `Observation`（`self_view`, `cues`, `settlement`, `events`, `tick`，`〔R0:C-03/TYPE-13〕`）；输出白名单 `Intent`（`Move/Attack/Follow/Interact/Build/Produce/Trade/SetGoal/EmitSignal`，`〔R0:C-03/TYPE-14〕`），与原生 AI 走同一 `can_*` 与 `OrderKey` 裁决 | 直接改世界、持有实体引用、直接发内部事件；读未探索区（迷雾）；自造 `IntentKind` |
 | 随机与时间 | 宿主提供 `derive_seed(world_seed, SCRIPT, script_id, entity, tick, purpose)` 或 `stream(seed, SCRIPT, entity, tick, salt)`（`〔R0:C-02/§2.4〕`）；脚本内不 sleep、不起线程 | `thread_rng`/墙钟、跨 tick 持锁；直接裸哈希 `world_seed` |
@@ -916,7 +916,7 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 | 寻路专项 | 分帧结果与整次 A* 一致；`Unknown` 不产生非法步；“改一格 → 缓存/流场/分区失效”属性测试；命中路线缓存后地形变化仍正确；`alloc_per_step` 零分配 | `wb_path` 测试集 |
 | demo 剧本 | V1（狼追鹿+人避险）、V2（采集→搬运→入仓，满仓拒绝有原因）、V3（拆桥绕行与修桥回归：下一 tick 失效并绕行、修桥后 ≤3 tick 回归）、V4（龙掠城 600 tick + 读档续跑逐字段一致）、V6（300 物种/10,000 规则 2,000 tick 过 `validate` 且在预算内） | `wb_headless scenario --run` |
 
-**验收通过判据**：① `cargo tree -p wb_sim -e normal` 无 Bevy/IO/脚本依赖且 `wb_script` 不出现在任何 crate 依赖（保留名门禁，`〔R0:C-03/CRATE-15、GATE-02/13〕`）；② `validate-content` 全过且无未读字段（`〔R0:C-03/CRATE-03〕`）；③ 默认档 **1024²（1,048,576 格）** + 2,000 具名个体 + 20,000 统计群体（单位）10 Hz 单步 P95 ≤4 ms（峰值；常规 2.32 ms；目标，按实测记录差距，`〔R0:C-04/TIER-02、GATE-09〕`）；④ 同种子 2,000 刻哈希一致、`--threads 1/8` 一致（`GATE-03`）；⑤ 路径 P95 ≤1.0 ms（峰值上限/硬守卫）、常规 0.20–0.40 ms 摊销、`unknown_rate ≤5%`（`〔R0:C-04/GATE-08、DEG-03/04〕`）；⑥ 任务账目守恒与预留不变量长跑零违例；⑦ LOD 顺序无关测试通过（`GATE-04`）；⑧ `wb_headless bench` 指标见 `〔R0:C-04/§4.7〕`（含 `path_backlog`、`deferred_evals`、`speed_achieved`、`backlog_ticks`、`elem_backlog`）。
+**验收通过判据**：① `cargo tree -p wb_sim -e normal` 无 Bevy/IO/脚本依赖且 `wb_script` 不出现在任何 crate 依赖（保留名门禁，`〔R0:C-03/CRATE-15、C-04/GATE-02/13〕`）；② `validate-content` 全过且无未读字段（`〔R0:C-03/CRATE-03〕`）；③ 默认档 **1024²（1,048,576 格）** + 2,000 具名个体 + 20,000 统计群体（单位）10 Hz 单步 P95 ≤4 ms（峰值；常规 2.32 ms；目标，按实测记录差距，`〔R0:C-04/TIER-02、GATE-09〕`）；④ 同种子 2,000 刻哈希一致、`--threads 1/8` 一致（`GATE-03`）；⑤ 路径 P95 ≤1.0 ms（峰值上限/硬守卫）、常规 0.20–0.40 ms 摊销、`unknown_rate ≤5%`（`〔R0:C-04/GATE-08、DEG-03/04〕`）；⑥ 任务账目守恒与预留不变量长跑零违例；⑦ LOD 顺序无关测试通过（`GATE-04`）；⑧ `wb_headless bench` 指标见 `〔R0:C-04/§4.7〕`（含 `path_backlog`、`deferred_evals`、`speed_achieved`、`backlog_ticks`、`elem_backlog`）。
 
 ### 9.3 避坑清单（时间/实体/AI/寻路合并）
 

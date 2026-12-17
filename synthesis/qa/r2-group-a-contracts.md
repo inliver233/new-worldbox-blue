@@ -417,3 +417,61 @@
 - 卷册视为"二线引用面"：列出的 7 处错前缀、6 册旧命名、vol06 save 表滞后为显性项；未逐行核对卷册所有数字与 28 章的完全一致（按 R2 计划属各组分册核对）。
 - 与 B/C/D/E 组重叠项（B-01/B-03/B-05/B-06/B-10/B-14/B-19、D-B2/B5/B6/B7）只做引用，不重复计数。
 - `audit` 的 185 条 `term_review` 仅做规则分布统计与抽样（~25 条）复核；逐条语境确认仍按 R2 计划由 R2.3 协调子进程登记豁免。
+
+---
+
+## §9 修复清单（fix-r2-a，2026-12-18；条目 ID → 状态 / 改动摘要 / 文件:行）
+
+> 口径：按 `CONTRACTS-R0.md` v0.3.1（+ 已应用的 v0.3.2 errata）为权威；仅精确字符串替换，未重写整章。R0 本体（`CONTRACTS-R0.md`）由 `apply-master-rulings-r2` 并行维护，本组未改 R0 行。行号为 2026-12-18 21:5x 盘上近似行号。状态：FIXED / CLOSED（经 R0 v0.3.2 或其他组已修）/ PARTIAL / DEFERRED（需主进程或 R0 v0.4 裁决）。
+
+### 9.1 P0（3/3 修复）
+
+| ID | 状态 | 改动摘要 | 文件:行 |
+|---|---|---|---|
+| A2-01 | **FIXED** | 20/22/25 共 9 处 `〔R0:C-03/TYPE-59〕` / 明文 `TYPE-59` 不存在（R0 TYPE 止于 35）→ 改引 `〔02 类型登记簿行 59；25 §2.3〕`；R0 v0.4 是否新增 `C-03/TYPE-36 ArtDef` 见 D-A1（未改 R0） | 20:100,133,207,356,1109,1185（重命名后 `20-内容数据大全-生物图鉴与交互规则.md`）; 22:1322; 25:232,1025 |
+| A2-02 | **FIXED** | 12 §6 段表 16B 补 `ecology_state`（`Ledger`/`corpses`/`meals`/`detritus_pool`，稀疏、入 `world_hash`）、18B 补 `Burns`、18D 补 `resources`/`gen_meta`；12 owner 登记段与哈希覆盖表、开放问题 2 同步；04 M-04-28 与开放问题 9 关闭；03 §6/开放问题 Q-03-16/17 同步（R0 v0.3.1 T-03/T-12） | 12:338,340,348,492,737; 04:1317,1341; 03:896,1239-1240 |
+| A2-03 | **FIXED** | `BlockPresence` 6 层×1024 bit 96 B/chunk → **768 B/chunk**（1024² 768 KiB、2048² 3 MiB；R0 v0.3.1 T-02）；§6.1 同处同步 | 13:89,488（原报告 13:473 行号已随他人编辑移位） |
+
+### 9.2 P1（19 条：FIXED 14 / PARTIAL 2 / CLOSED 1 / DEFERRED 2）
+
+| ID | 状态 | 改动摘要 | 文件:行 |
+|---|---|---|---|
+| A2-04 | **FIXED** | 12 net-loopback 每 50 tick 比 `StateHash`（非 `world_hash`）；§8 新增 `HashCadence` 结构/常量（`STATE_HASH_PERIOD=50`、`HASH_CADENCE_DEFAULT=Every(400)`、禁 `Every(50)`）与 §13.2 `hash_cadence_config_valid`；14:404 明示 `StateHash`；26:467 改「`StateHash` 每 50 tick + `world_hash` 每 400 tick」；O-26-03 关闭（26/27） | 12:503-505,617-618,727; 14:404; 26:467,512; 27:1434 |
+| A2-05 | **FIXED** | 12 全章确定性分级 `L1/L2/L3` → `DetL1/DetL2/DetL3`（保留「旧称」注）；12:191 模拟 LOD `L0–L3` → `LOD0–LOD3`；02 §5.1/380/694/697/819 同步；vol06:61、vol02:877 同步（其余卷册已由他人改 `DetL1`） | 12:5,9,46,50-52,57,191,582,659,697,714,756,769; 02:380,403-409,694,697,819; vol06:61; vol02:877 |
+| A2-06 | **PARTIAL** | 16 §0 增「旧 `M10–M14` 速查表」（M10→M9+C3+C5；M11→M5+M6+C2；M12→M6+M8/C4；M13→M1+M7+V3+C1/C2；M14→A1–A3+V4）；221 处逐章回填按 D-A9 交各章 owner 后续批量改写（报告明确工作量大） | 16:10-20 |
+| A2-07 | **FIXED** | 02 登记簿行 39 与 §4.6 事件条：`Event`/`EventKind` owner → 06 §5.1；`HistoryEvent`/`EventCategory` → 22 | 02:287,397 |
+| A2-08 | **FIXED** | 02:228 旧 `Item{id,kind,amount,loc,reserved}` 副本删除，改为引用 07 §1.1 全字段（`TYPE-24`） | 02:228 |
+| A2-09 | **FIXED** | 16 五处旧 V5/V6 → 「旧 V5（→V2）」「旧 V3/V5 子集 → 现 V3/V2」「旧 V6（→V4）」（26 §1.3 映射） | 16:268,360,421,508,529 |
+| A2-10 | **FIXED** | 25 `M25-*` → `M-25-*`（26 处）；26 5 处同步；00/06/09/13/15/16/18/20 `MUST-<NN>-xx` → `M-<NN>-xx`（118 处，无冲突）；14:71 `T-MILE-01…08`→`01…09`；14:74/25:927/26:121,426/27:358,514,958,1570 同步 | 14:71,74; 25 全文; 26:117,121,238,260,426; 00/06/09/13/15/16/18/20 MUST 行; 27:358,514,958,1570 |
+| A2-11 | **FIXED** | 统一口径为「`HazardKind` 14 判别值 = 可生成 12 类 + `Blight` 预留 + `Wildfire` 仅 Cue；10 个 FSM 步进分支」（报告建议"9 个 FSM 算法族"，按 21 §3.1 `*_step` 分支实为 10，取 10 并注明） | 21:5,1199,1202,1263; 16:43,65,425,434,439,588,593; 27:1223; 26:123; 00:277,295 |
+| A2-12 | **CLOSED** | R0 v0.3.2 已改 `Wake` owner=**07**（09 只约定 `Wake::Path` 触发）；07/09/02 章内早已一致，无需改章 | R0:575,847,901; 07:61; 02:311 |
+| A2-13 | **DEFERRED** | `NarrativeLog` 侧车（`briefs`/`meta`）写入 R0 `SAVE-21` 需 R0 v0.4（D-A5/D-B5）；24 章已自标"待 R2/R0"，未擅改契约 | 24:496,665,952; R0:617 |
+| A2-14 | **DEFERRED** | 预算残留 4 组（O-13-13/14、O-09-07、O-20-04、O-26-08）待 R0 v0.4 / 主进程裁（D-A6）；已澄清 09 D-09-14：`PATH_EXPANSIONS_PER_TICK=2048` 扩展/tick ≠ `FLOW_NODES_PER_TICK=4096` 流场节点/tick | 09:1176; 13:161,939-940; 20:1034,1203; 26:513; 00:653 |
+| A2-15 | **PARTIAL** | 已修：GroupAgent owner=06（02:317、06:795、O-02-06 关闭）；OrderKey 去重（02:172 → 引 12 §4）；FreqSpec 补 `sym/sys/variant/enabled`（02:256）；`night_sight∈[0,2]` + `eye_height` 4.0 + O-20-09 关闭；Doom 命名已一致（22:401/403）；O-21-02 关闭；O-21-13 对齐、O-22-06 部分（`EventKind` 词表归 06 owner 回填）。**待裁**：`FaithState` vs `FaithWorld` favor 权威（D-B2）未改 | 02:172,256,317; 06:653,795; 20:138,338,1208; 21:1296; 22:401-403; 27:1397,1400,1405,1411 |
+| A2-16 | **FIXED** | 10 章 20 处已转 `〔R0:…〕` 括号语法（含他人并行改动）；剩余 10:19 的 `TYPE-01/02/03` 并入括号；节级 `§3.1/§3.2/§4.4` 保留 | 10:19 及全章 |
+| A2-17 | **FIXED（R0 部分待 v0.4）** | 03:271 注 156 B 为 R0 名义口径、实际结构 162→168 B；03:899 增 `size_of::<Chunk>()`/`offset_of!` 断言；00/08/11/16/22 `Chunk.owner` → `Chunk.hot.owner`（11:353 偏移 8–11 → 12–15）；02:209/260 名义 156 B 保留待 R0 v0.4 对齐（D-A7⑨） | 03:271,899; 00:118; 08 全章; 11:289,353; 16:255; 22:1283; 02:209,260 |
+| A2-18 | **FIXED** | 09 `PathReq` → `PathRequest`（与 02/05/07/27 统一） | 09:729,736,742 |
+| A2-19 | **FIXED** | 03 `ChunkMode` → `SimMode`（与 02/12/13 统一；旧名注） | 03:108,889 |
+| A2-20 | **FIXED** | 00:114 已为 `〔R0:C-03/SAVE-04〕`（他人/0026 已修）；01:139、15:43 `C-02/TIME-01` → `C-04/TIME-01` | 00:114; 01:139; 15:43 |
+| A2-21 | **FIXED** | `lapse_c_per_m` 单源 `worldgen.ron` → `climate.ron`（R0 v0.3.1 T-11）；27 T259 已一致 | 03:605,615; 04:148,164; vol02:461,473 |
+| A2-22 | **FIXED** | vol06 save 表同步 v0.3.1/v0.3.2：SAVE-10 增 `elem_backlog_cursor`/`coarse_backlog`；SAVE-16 补 16B `ecology_state`；SAVE-18 补 18B `Burns`/18C 三子块+`HeatSources`/18D `resources`+`gen_meta`；SAVE-21 注侧车；SAVE-08 owner 已 06/22 | vol06:274,280,282,285 |
+
+### 9.3 P2（8 条：FIXED 6 / DEFERRED 2）
+
+| ID | 状态 | 改动摘要 | 文件:行 |
+|---|---|---|---|
+| A2-23 | **FIXED** | 卷册错前缀修正：vol01 `SAVE-18`/`SAVE-16` 补 `C-03/`；vol03 `GATE-02/13` 补 `C-04/`（2 处）；vol05 `HASH-01⑦` 补 `C-02/`；另 vol05:463 `SimMode` 写法对齐 13（四档 + `integrated`/`last_tick`） | vol01:166,167; vol03:512,919; vol05:463 |
+| A2-24 | **FIXED（R0 注待 v0.4）** | 12:134 已标 `stream_ctr` 为局部循环下标 helper（`ctr` 纯函数派生、不入档、等价 `salt ^ (ctr<<48)`、R0 v0.4 候选）；27:834 同义 | 12:134-136,703,720; 27:834 |
+| A2-25 | **FIXED（R0 行待 v0.4）** | 23:599 过时措辞改「20 已定名 `overlay_ops`（`OverlayOp`，6 类）；`mod_ops` 未采用；R0 `C-03/TYPE-*` 待 v0.4 补登记」；02 登记簿行 57 补 `OverlayOp`（20） | 23:599; 02:305 |
+| A2-26 | **DEFERRED** | 同名 `Receipt`（07 保管回执 vs `wb_api::Receipt`）待主进程裁（D-A4）；未改名 | 07:55; 02:233; 27:314 |
+| A2-27 | **FIXED（已注明）** | 20:356/25:232 已注明 `creatures.sample.ron` 的 `art` 为旧最小 seed；未改样例文件 | 20:356; 25:232 |
+| A2-28 | **FIXED** | 06:653 重复 `MemorySlots` 删除→引用 §3.6；04:77-78 `rev: &mut u32`→`&mut u64`；02:393-400 `Command/CommandBatch/BatchHeader` 副本改注释引用 12 §5.3；23:166-171 `CommandKind` 注明权威在 12 §5.3、只追加负载类 | 06:653; 04:77-78; 02:172,393-400; 23:166-171 |
+| A2-29 | **FIXED** | 20:138 校验 `night_sight` 0..=2；20:338 红龙 `eye_height` 5.0→4.0（`0..=4`）；O-20-09 关闭（20/27） | 20:138,338,1208; 27:1397 |
+| A2-30 | **DEFERRED** | R0 编辑项（TYPE-36/37、SAVE-21 侧车、PATH-01 补 `PATH_EXPANSIONS_PER_TICK`、MEM-05 156→168、§3.2.1 标题、HASH-01 注 `stream_ctr`）属 R0 owner / v0.4；v0.3.2 已由 `apply-master-rulings-r2` 应用部分（Wake owner=07、SAVE-18C 三子块+`HeatSources`、`StageSeeds[16]=GEN_HISTORY`、`FD-01…73`、`elem_backlog_cursor`） | R0:575,847,901 |
+
+### 9.4 校验与备注
+
+- `node workspace/scripts/audit_blueprint.mjs --strict --json`（2026-12-18 21:51Z）：**exit=0；errors=0；warnings=255**（`term_review` 194、`not_found_mention` 33、`unstamped_numbers` 28；较基线 246 多出的 9 条为本次新增「旧称 L1/L2/L3」「16B ecology_state」等留痕触发的 term_review 复核提示，非错误）；`invalid_anchors=0`（checked 457/457）、`terms_forbidden=0`、`crossrefs_broken=0`、`links_broken=0`、`not_found_as_fact=0`、`cgap=174/174`。
+- 受影响章节均在 header「最近修订」行追加「2026-12-18 R2 A 组修复（fix-r2-a：契约/接口一致性）」。
+- 19/20 章已由 `apply-master-rulings-r2` 重命名为 `19-元素与网格物理.md` / `20-内容数据大全-生物图鉴与交互规则.md`；本组对 20 的编辑已随内容保留。
+- 未改 `CONTRACTS-R0.md` 本体（由 `apply-master-rulings-r2` 并行维护）；`R0 v0.4` 建议项（D-A1/A2/A4/A5/A6/A7/A11）保持为开放裁决。
