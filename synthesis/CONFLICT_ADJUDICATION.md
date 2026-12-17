@@ -76,3 +76,5 @@
 ## E. IDEAS LAB 裁决（更新）
 
 - **I-02 极小快速决策模型**：B0 `adopted`（离线调参/训练 → 固化为可读参数/线性权重表，纯 Rust 确定性求值，可解释理由输出，无推理引擎依赖）；B1/C `deferred`（重访触发条件见 verdict）；D `rejected`。详见 `synthesis/ideas/I-02-tiny-decision-models/verdict.md`。回填：05/10/13/20 章。
+
+- **I-03 完备内容 API 体系**：方案 B 分阶段 `adopted`（P0：Rust 类型 SSOT + RON + `ContentDiagnostic` + 未读字段审计 + 稳定 ID + schema_version + content_hash 分层 + 闭集 Patch + 阶段 0–5 加载；P1：生成派生物/JSON Schema/文档/Mod overlay 校验 + mod_data + H01–H19；P2：lint/单向 CSV/AST 迁移链/SafeFields 离线原型；P3：编辑器后置）；C `rejected`；D 仅吸收 LDtk/Tiled/Aseprite/JSON Schema 编辑体验，不用 bevy_asset 作内容主加载器；`wb_data` 不改名；不实现脚本层。详见 `synthesis/ideas/I-03-content-api-system/verdict.md`。回填：02/13/20/23/26/27 章。

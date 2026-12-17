@@ -28,10 +28,11 @@
       "id": "I-03",
       "slug": "content-api-system",
       "title": "完备内容 API 体系",
-      "status": "exploring",
+      "status": "adopted_B_staged",
       "note": "与 research-content-creature-rules.md 及 23 章设计衔接",
       "exploration_agent": "a551447191b2d9c23",
-      "files": "synthesis/ideas/I-03-content-api-system/"
+      "files": "synthesis/ideas/I-03-content-api-system/",
+      "verdict": "synthesis/ideas/I-03-content-api-system/verdict.md"
     }
   ]
 }
