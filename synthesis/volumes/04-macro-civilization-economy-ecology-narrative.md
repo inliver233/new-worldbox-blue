@@ -678,4 +678,195 @@ pub struct Treasury { pub coin: i64, pub income_year: i64, pub spent_year: i64, 
   8. **税/稳定度**：税率上调 N 年后收入先升后降（税基流失）；`treasury<0` 触发债务；稳定度税收乘数在 0/50/100 三点为 0.8/1.0/1.2。
   9. **反例回归**：`surplus` 不重复计入库存（测试：库存 100、产出 0、需求 50 → surplus=50）；不因 `NDEBUG` 分支出不同初值；无全局 `rand()`/`Random::Generate`。
 
+---
+
+## 4. 生态与演化：三层生态（物种目录 + 植被/NPP 慢层 + Auto-Evo-lite）
+
+### 4.1 三层总览与“不做什么”
+
+**结论（D-07 / 专题 10）**：采用三层生态——① **物种目录 + 可遗传表型变异**（`SpeciesPrototype` 数据表 + `evolve_from` 加权 DAG + `GenomeLite` 表型带）承载数百种生物；② **植被功能型 + NPP 慢层**（4 类 PFT 派生、每季重算粗格 NPP、承载力缓存、演替状态机与迟滞相变）；③ **仅离屏/后台的年度/代际 Auto-Evo-lite**（5–8 个压力、生态位树硬约束剪枝 + 相对分、叶能量→人口、定向小突变；**默认关闭，仅作可选显式种子层**）。随机统一 `hash(worldSeed, 用途, 代, 区域, 物种)` 派生 + 入档 PRNG 子流。**CPU 为权威**，GPU 只做视觉物理层；不做实时逐个体完整演化，不做 GPU 神经/基因组演化（`24-alien` 仅作远期实验室模式，不入主存档），不做运行期 Lotka–Volterra 连续方程当主生态。
+
+**为什么分账**：实时局内个体模拟（位置/碰撞/玩家行为）与代际推演（覆盖率/可解释/数秒完成）目标函数不同；混在一起会导致每次击杀触发全图重评、账面与眼前实体漂移（专题 10 共识 1）。`23-thrive` 的 `AutoEvoRun` 状态机（`GatheringInfo→Stepping→Ended`，`23-thrive:src/auto-evo/AutoEvoRun.cs:72-89`）、`04-songs-of-foss` 的“生成期求气候 + 运行期线性弛豫”（`04-songs-of-foss:sote/game/entities/world.lua:412-415`）、`02-gaia-maker` 的“每格存量 + 加权演化表”（`02-gaia-maker:src/planet/animal.rs:44-158`）都是同一思路。
+
+**三层边界**：
+
+| 层 | 对象/数据 | 权威落点 | 频率 | 是否进 `world_hash` |
+|---|---|---|---|---|
+| L-A 物种目录 + 表型 | `SpeciesPrototype`（数据表，只读）；`SpeciesVariant{id, species, lineage, genome, traits, generation, extinct}`；`GenomeLite = [i8;12] + u16 特性位` | `wb_data` + `wb_sim::eco` 变体表 | 目录加载期；变异在个体出生/代际/Auto-Evo 时 | 变体表（已生成实例）是；目录由 `content_hash` 覆盖 |
+| L-B 植被/NPP 慢层 | `TerrainBase.veg/tree/biome`（热层）；`EcoDynamic{recover,grazed}`（暖层 64×64）；`ClimateGrid.npp`（粗格冷层）；`RegionEcology.stocks`（区域存量） | `wb_world` + `wb_sim::eco` | 植被再生 10 tick（活跃块）；演替/承载量 100 tick（季）；NPP 每季；生态事件 100/400 tick | 热/暖层是；`ClimateGrid`/缓存派生否 |
+| L-C Auto-Evo-lite | `NicheNode` 扁平数组、`EvolutionJob`、`ExternalEffect` | `wb_sim::eco` 后台 Job（或编辑器/时间跳跃时同步） | 每 1–5 游戏年或显式触发；默认关 | 结果（变体表/存量/灭绝墓碑）是；树缓存可重建 |
+
+### 4.2 物种目录与表型变异（数百物种的最低成本路线）
+
+```rust
+// 专题 10 §10.10；ID 用稳定字符串或单调 u32；随机一律 hash(worldSeed, Purpose, generation, region, species, sub)
+pub struct SpeciesPrototype {
+    pub id: SpeciesId, pub name_key: LocalKey, pub archetype: ArchetypeId,  // 植物/食草/食肉/杂食/分解者/寄生
+    pub diet: DietMask, pub habitat: BiomeMask, pub temp_range: (i8, i8), pub body: BodyParams,
+    pub behavior: BehaviorParams,                     // 速度/警觉/群居/领地/繁殖阈值（与实体 AI 共用同一组上限）
+    pub evolve_from: SmallVec<(SpeciesId, u16)>,      // 加权演化 DAG（空=顶端；概率跳转的父节点权重）
+    pub variant_bands: VariantBands,                  // 允许变异的 8–12 个连续性状上下限
+    pub capacity: (u16 /*per_cell Q10*/, u32 /*global_cap*/), pub min_viable_pop: u16, pub extinct_threshold: u16,
+}
+pub struct SpeciesVariant {
+    pub id: VariantId, pub species: SpeciesId, pub lineage: LineageId,
+    pub genome: GenomeLite,                           // [i8; 12] 连续性状（速度/体型/食性宽度/耐温/攻击/防御/繁殖阈值/警觉/群居/寿命/代谢/伪装）
+    pub traits: SmallVec<TraitId>, pub generation: u32, pub extinct: bool, pub parent_variant: Option<VariantId>,
+}
+pub struct ExternalEffect { pub variant: VariantId, pub region: RegionId, pub coeff: i16, pub constant: i32,
+                            pub reason: EffectReason }   // 局内击杀/繁殖/神力改种群 → 下轮 Auto-Evo 前合并
+```
+
+- **目录内容**：首批 40 种（草案 04 §9），目标 300–500，分三批；每个原型是“一行属性”而非一个模块（`01-ashfolk:docs/plan.md:685-694` 的“数据表而非模块”原则）。`evolve_from` 是加权 DAG：只有命中数据表里的父→子边，才可能演化出目标物种（`02-gaia-maker:src/planet/sim.rs:198-240`；基线概率 `0.01 × 滑块`，`needed_evo_exp=100`，`assets/planet.params.ron:200-217`）。
+- **“物种”与“变体”边界（防物种爆炸）**：默认变异只产生 `VariantId`（沿用父 `SpeciesId`，就地继承）；只有**食性跨档、栖息地跨档、体型跨档**（或累计 `GenomeLite` 距离 ≥ 阈值 0.25，借鉴 `24-alien:source/Engine/Impl/Kernels/MutationProcessor.cuh:2576-2599` 的 `newLineageThreshold`）才新建 `SpeciesId` 并写永久编年史（“某地出现新物种”）。物种总数设上限（默认 512，含变体 2,048）；灭绝物种保留**墓碑**（ID + 摘要 + 最后出现 tick）N 代后归档释放槽位（`24-alien` 的 stats 只删历史、`27-neighborly` 只 `deactivate` 不销毁都是反例，专题 10 避坑 13）。
+- **表型代价闭环**：8–12 个连续性状每一项都必须有玩法回路与代价（速度↔代谢、体型↔食物需求、攻击↔繁殖阈值、耐温↔栖息地宽度、警觉↔群居、寿命↔成熟期）；UI 点开变体显示“差异项 + 原因”（专题 10 避坑 15）。性状是否可遗传与在何处生效由 `variant_bands` 限定，不能“全开放”（ALIEN 难平衡）也不能“只换皮”。
+- **个体层**：在场/被点选/精英个体引用 `VariantId` + `GenomeLite` 的实例化；出生时按父代基因组 + `hash(seed, VariantMut, parent_variant, birth_id)` 做小变异（±1–2 档，概率可配）；死亡/繁殖/被击杀写 `ExternalEffect` 与事件（§4.5）。
+
+### 4.3 植被功能型、演替与 NPP 慢层
+
+**(a) PFT 不额外占每格字节**：用派生函数 `pft_mix(biome, veg, tree) -> [u8;4]`（草/灌木/针叶/阔叶权重，0–255 归一）供生态（食草食物、NPP）与渲染（色板）查询；参数在 `biomes.ron`（每群系 4 个基础权重 + 由 `tree` 调整针叶/阔叶比）。`04-songs-of-foss` 四功能型乘子模型与月度弛豫 `v += (ideal − v)×0.005`（e 折 ≈16.7 年，`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:38-60`、`sote/game/entities/world.lua:412-415`）；本作 `veg` 再生按第 02 册的每 10 tick 增量（更快、适合游戏节奏），PFT 只做派生。**群系表**：`04-songs-of-foss` 的 42 个群系有序表实为“后匹配覆盖前者”（`rocky-wasteland` 必须首位；`04-songs-of-foss:sote/game/raws/biomes-loader.lua:429-472`、`sote/game/ecology/recalculate-biomes.lua:18-109`）；自研按 D-07 改为**显式 `priority`（大者优先）+ 命中即 `break` + 必须有 fallback**，加载期断言 priority 唯一与覆盖可达性（专题 02 §1）。
+
+**(b) 演替状态机（融合 recover 规则 + 迟滞相变 + 顶极哈希思想）**：
+
+```rust
+// state[7:4] = stage（0 稳定；1..=7 退化链深度；8..=15 恢复阶段）；暖层 EcoDynamic.recover: u8 = 剩余季度
+pub fn succession_tick(cell: &mut CellFields, warm: &mut ChunkWarm, biome_def: &BiomeDef, tick: Tick) {
+    if tick.0 % 100 != 0 { return }                       // 每季一次（100 tick）
+    if let Some(r) = warm.recover_mut(cell.idx) {
+        if *r > 0 { *r -= 1; if *r == 0 { /* 恢复完成：stage→0，biome 回原类型或按规则升级 */ } }
+    }
+    // 退化：moist 连续 2 季 < degrade_moist → stage += 1（≤7），biome 走 degrade_to
+    // 恢复：焦土/退化格若 seed_bank 命中或 6 格内有成熟同类林 → stage = 8 +…，recover = years_to_mature×4（≤20）
+    // 迟滞：退化需连续 2 季低湿；恢复需 moist ≥ degrade_moist+20 连续 2 季；recover>0 期间不参与退化判定
+    // 风媒补种：未留种焦土且 6 格内有成熟同类林 → 每季 chance(100, 1000) 补种，recover = years_to_mature×2，stage=12
+}
+```
+
+- 参数：`years_to_mature ≤ 5` → `recover ≤ 20` 季度（u8 安全）；`seed_bank`（针叶 0.60、阔叶 0.45、雨林 0.35、草甸 1.0，草案 04 §4.1）；`LONGEST_RECOVERY_DAYS=72` 作为顶极上限参考（`01-ashfolk:src/simulation/nature/succession.ts:25-34,72,185-193`）；火后留种：熄灭时 `seeded = chance(biome.seed_bank)` 成功 `recover = years_to_mature×4, stage=8`，失败 `stage=1` 走 `degrade_to`；中途再着火 `recover=0` 按失败处理；火/水/冰权威仍归第 02 册 `state`/`Burns`/`water`。
+- **扫描方式**：只扫活跃块 + `recovering` 活跃集；`01-ashfolk` 用 `visitBudget += days×recovering.size×2×pace` 的访问预算，本作等价为“每 tick ≤ 固定行/块数 + 游标续跑”（`PERF_BUDGET.md` §3.6）；远区不活跃块走“远区积分推进”（每 8 tick 错相闭合积分，被激活时 `catch_up`），只看模拟状态不看相机（D-02/C-03）。
+
+**(c) NPP 与承载力（整数化，替换 `f32` 乘积）**：
+
+```rust
+// 0..=1024 定点 Q10；范围拟合查表（64 项 u16 LUT + 整数线性插值）
+pub fn range_fit_q10(x: u16, lo: u16, hi: u16) -> u16;       // 区间内 1024，区间外线性降到 0
+pub fn habitat_score_q10(sp: &SpeciesDef, v: &CellView) -> u16 {
+    if !sp.habitat.contains(&v.biome) { return 0 }
+    let a = range_fit_q10(v.moist as u16, sp.moist_fit.0, sp.moist_fit.1);
+    let b = range_fit_q10((v.temp + 60) as u16, (sp.temp_range.0 + 60) as u16, (sp.temp_range.1 + 60) as u16);
+    let c = range_fit_q10(v.veg as u16, sp.veg_fit.0, sp.veg_fit.1);
+    let d = range_fit_q10(v.depth as u16, sp.depth_fit.0, sp.depth_fit.1);
+    (((a * b) >> 10) * ((c * d) >> 10)) >> 10                // 四因子乘积 Q10
+}
+// 粗格 NPP：ClimateGrid.npp: u16，每季（100 tick）重算：
+//   Te = (18*warmest − 10*coldest)/(warmest − coldest + 8) 的生物温度（查表替代 exp）
+//   w  = LUT_temperature_weighting(Te)                     // 1/(1+exp(−0.2(Te−10))) 查表
+//   pp = w * (0.5*grass + 0.4*shrub + 0.3*broadleaf + 0.2*conifer)   // 0.5/0.4/0.3/0.2 来自 SoF diet-breadth-model.lua:79-113
+//   marine = 0.5*has_marsh + 0.5*has_river + 0.25*每海洋邻居
+//   Region.foragers_limit = Σ net_pp（可采热量口径，不是人口）
+```
+
+- **承载力缓存**：`CapacityCache` 键 `(SpeciesId, RegionId)`，值含 `env_version`（= 季节索引 + `edit_revision` + `fire_revision` 的哈希），任一变化整体失效；区域建议 32×32 或 64×64（与 Chunk 对齐），每季只重算“环境有变的块”（第 02 册、`research-worldgen-climate-gridphysics.md` §3.7）。`per_cell × 格数 ≥ 1` 加载期校验（草案 04 §10.4）。
+- **群系/演替与文明接口**：`habitat_score`/NPP 供 08 章的采集、渔场、农田产出与聚落选址 `colony_score`；`degrade_to` 与迟滞相变只写 `biome`/`stage`，不写 `owner`。
+
+### 4.4 承载力、能量账本与食物网（生态人口不用逐对 LV）
+
+- **能量账本口径**（专题 10 共识 3/8；`23-thrive:src/auto-evo/simulation/MichePopulation.cs:399-447`）：`newPop = energy_share / individual_cost`，`individual_cost = 静止消耗 + 运动消耗 × 活动度/MAX`；`newPop < AUTO_EVO_MINIMUM_VIABLE_POPULATION(5)` → 清零（灭绝）；`04-songs-of-foss` 的 `foraging_efficiency` 在超过承载量时 `CC/foragers`、低于时 `2 − exp(−0.7×(CC−foragers)/CC)` 可作采集效率乘子（查表）。
+- **食物网 = 食性掩码 + 能量层级配额**：植物（PFT）→ 食草 → 食肉/分解者；专性捕食/寄生可挂“配对压力”（类似 Thrive 的 `PredationEffectiveness`，`23-thrive:src/auto-evo/steps/GenerateMiche.cs:43-73`），默认只做层级配额。**不做运行期 Lotka–Volterra 连续方程**（参数难解释、显式欧拉易振荡/负值，无法表达“灭绝后填生态位”；仅远期“深度时间/可视化模式”可作装饰场并用半隐式 + 钳 `c≥0`，`37-procgen-links:external/_extracted/50.md:140-152`）。
+- **动物存量（02-gaia 式）仅在“物种目录层”作粗粒度存量**：每区域每变体一个 `stock_q16`（或 n∈0..1 的存量档）+ `evo_exp`；Logistic `dn = growth·ratio·(1−ratio)` + 5×5 拥挤核 + 梯形适宜度（`02-gaia-maker:src/planet/animal.rs:58-73,212-260`），运行期每 5 周期（50 tick）结算一次；存量低于 `extinct_threshold`（0.04）清槽并写灭绝事件；分区灭绝后相邻连通区每年 1% 再引入（草案 04 §8.2）。
+- **最小可存活/灭绝阈值参数**：`min_viable_pop = 5`（Thrive `Constants.cs:1576`）；`animal_extinction_threshold = 0.04`（gaia `planet.params.ron:200`）；`growth_speed = 0.01`、`growth_speed_max = 0.2`、`animal_sim_interval = 5`（gaia，专题 02 §4）。所有物种随机用 `stream(seed, ECO_*, region, variant, tick)`。
+
+### 4.5 Auto-Evo-lite：生态位树 + 相对分 + 定向小突变（默认关闭，可选种子层）
+
+**定位**：仅对**离屏/区域级**、每 1–5 游戏年（或玩家进入“纪元/编辑器/时间跳跃”）触发一次；后台 `EvolutionJob` 单步 5–20 ms、可取消、带进度条；默认 `auto_evo.enabled = false`（D-07）。启用时也不进每 tick 主循环。
+
+**(a) 生态位树（裁到 5–8 个压力）**：每区域一棵树，骨架 `Root(1) → 代谢稳定 → 抵御捕食 → 能量消耗 → 环境耐受 → 资源叶/温度叶 →（可选）捕食叶`；插入时任一节点 `Score <= 0` 立即裁掉整条分支；否则按相对分沿路径累加，累计 `> 0` 才替换叶占用者（`23-thrive:src/auto-evo/Miche.cs:213-309`、`src/auto-evo/selection_pressure/SelectionPressure.cs:50-73`）。数据化映射：`Weight(1) / MetabolicStability(10) / GeneralAvoidPredation(1) / EnergyConsumption(0.4) / EnvironmentalTolerance(3) / 资源叶(0.03) / 捕食叶(8.0)`（`GenerateMiche.cs:43-73`、`AutoEvoGlobalCache.cs:48-109`），本作压到 `代谢稳定、环境耐受、能量消耗、资源叶×2–3、捕食/天敌×1–2`。
+
+```rust
+pub struct NicheNode { pub pressure: PressureKind, pub weight_q8: u16, pub children: Range<u16>,
+                       pub occupant: Option<VariantId>, pub energy_q16: u32 }
+// 扁平数组 + Range 子节点：紧凑、可序列化、可缓存；每代重算，不入 world_hash（结果入）
+fn auto_evo_region(seed: u64, generation: u32, region: &mut RegionEcology, job: &mut EvolutionJob) {
+    let mut tree = build_miche(region);                    // 5–8 压力；资源叶能量 = npp × 面积 × 系数（数据表）
+    // 1) 插入现有变体：score<=0 剪枝；否则沿路累计相对分，>0 替换叶 occupant
+    // 2) 突变：每物种候选 ≤20、递归 ≤3；沿压力树定向生成（如“吃云压力→加用该化合物的器官/行为 ±150/升级感受器”）
+    //    只允许改 variant_bands 内基因位；ChangeBehavior 类 0 成本项不可重复
+    // 3) 测试：插入可写 Miche；保留仍在叶中且人口 > min_viable 的突变体；命名/着色只在确认保留后做
+    // 4) 人口：每叶 energy_share → newPop = energy / individual_cost（Q16 定点）；< min_viable → 灭绝（墓碑）
+    // 5) 合并 ExternalEffect（按 (variant, region) 合并 coeff/constant；应用后重建表现层）
+    // 6) 结果按 VariantId 升序归约；写 state_hash；写 Fact::AutoEvoSummary{new, extinct, migrated, generation}
+}
+```
+
+- **突变预算**：`BASE_MUTATION_POINTS = 100 × AIMutationMultiplier`；`TotalMutationsToTry = 20`；递归上限 `3`；多细胞阈值（参考 `AUTO_EVO_CUTOFF_CELL_COUNT=25`，本作不启用多细胞）；常量来自 `23-thrive:simulation_parameters/Constants.cs:1331,1637,1661` 与 `src/auto-evo/steps/ModifyExistingSpecies.cs:30,82-117`。
+- **ExternalEffect 双账本**：局内击杀/繁殖/神力改种群只写 `ExternalEffect{coeff=1, constant=±N, reason}` 入队；下次 Auto-Evo 前按 `(variant,region)` 合并；应用后重建表现层（Thrive `ApplyResults` 最后 `DiscardGameplayPopulations`，`AutoEvoRun.cs:336-379`）；玩家物种可设保护系数（对应 Thrive `PlayerAutoEvoStrength`）。`ExternalEffect` 队列**入档**（否则读档丢失玩家造成的生态变化）。
+- **确定性修复 Thrive 的四处非确定点**（专题 10 冲突 5）：① 默认随机 `runSeed`（`AutoEvoRun.cs:53-60`）；② `CalculatePopulation` 未设种子（`src/auto-evo/steps/CalculatePopulation.cs:67-69`）；③ `FullSpeed` 并发完成顺序影响归约（`AutoEvoRun.cs:673`）；④ 动态字典迭代。本作：所有随机 `hash(worldSeed, Purpose::AutoEvo, generation, regionId, speciesId, step)`；并行只读、结果按 `(variantId)` 排序归约；每区域独立缓存与子种子；测试“固定种子跑 100 代 → 状态哈希金值”。
+- **默认关闭的验收**：`auto_evo.enabled=false` 时，`AutoEvo` 不产生任何随机调用、不写任何字段、`world_hash` 与关闭前一致；`ExternalEffect` 仍可记录但仅在启用时才被消费（或直接丢弃并记 `Fact::AutoEvoSkipped`）。
+
+### 4.6 生态事件与文明/灾害的接口
+
+| 上游事件（来源章） | 对生态/文明的作用 | 接口/字段 | 锚点 |
+|---|---|---|---|
+| 干旱 `Drought` | 连续 6 个 40 tick 窗口 `moist<40` → `Fact::DroughtAt`；`veg` 不再增长且每季 −20%；火险 ×2.2；`crop` 减产送经济 `short` | `weather/disaster → ClimateGrid/terrain moist → econ short` | `research-weather-disaster-powers.md` §3.8 |
+| 饥荒 `Famine` | 不新建状态机，复用经济 §3.2 `FamineState`；持续 ≥4 季 → 每周期 `short` +5%、忠诚 −2、迁出意愿 +30%；只能由 `Relief` 送达退出 | `econ.short → FamineState → loyalty/migration` | 同上 §3.8；`草案:08-文明经济与政权.md:113-127` |
+| 蝗灾 `Locust` | 移动“吃植被天气体”：每 4 tick 中心沿风漂移 1 格/4 tick，半径 12–40 格；覆盖格 `veg −= 40`、`grazed += 96`；`ttl` 600–1200 tick；不伤害个体 | `hazard Locust → EcoDynamic.grazed / veg` | 同上 §3.9 |
+| 瘟疫 `Plague` | **聚落级目标人口 + 传播概率**（每 100 tick 一步；`pop -= (pop − target/2)×0.08`；`immunity_until` 2 年）；经邻接聚落 0.08/季、经贸易交付回执 0.04/到达、经难民/商队携带；具名个体在疫区按 `infectivity/1000`/季 标记 `sick`（视觉与 `Cue`），死亡仍走 `kill(DeathCause::Environment(Plague))` | `hazard PlagueRun → settlement.pop/Demography + named sick` | 同上 §3.9 |
+| 野火/雪崩/滑坡 | 第 02/21 章：火改 `state/veg/tree` 与 `recover`；雪崩/滑坡改 `elev/moist/veg/tree`（经 `WorldMap::edit` 批提交） | `WorldMap::edit + rehydro` | `research-worldgen-climate-gridphysics.md` §3.6；`research-weather-disaster-powers.md` §3.10 |
+| 生态事件表（`eco_events.ron`） | 干旱/野火季/种群爆发/迁徙/灭绝/（可选）演化；数据驱动、整数阈值、在 `cycles` 阶段每年/季检查 | `eco_events.ron` → `Fact::EcoEvent` | `research-worldgen-climate-gridphysics.md` §3.7 |
+
+> 关键接口纪律：**上游只提供输入，不写第二本账**；`Famine`/`Plague` 的唯一状态机分别在经济（§3.2）与灾害章（21 章），本册只定义“输入字段 + 事件 + 面板读取”。此跨章契约需主进程冻结（§10 O-04-06）。
+
+### 4.7 生态参数速查表
+
+| 参数 | 值 | 来源锚点 | 说明 |
+|---|---:|---|---|
+| `BASE_MUTATION_POINTS` | 100 | `23-thrive:simulation_parameters/Constants.cs:1331` | 每物种每代突变预算 |
+| `AUTO_EVO_MINIMUM_VIABLE_POPULATION` | 5 | `Constants.cs:1576` | 低于此清零（灭绝） |
+| `AUTO_EVO_MINIMUM_MOVE_POPULATION` | 50 | `Constants.cs:1580` | 低于此不迁移 |
+| `AUTO_EVO_CUTOFF_CELL_COUNT` | 25 | `Constants.cs:1637` | 多细胞不参与（本作不用） |
+| `TotalMutationsToTry` | 20 | `ModifyExistingSpecies.cs:30` | 每物种候选数 |
+| `AUTO_EVO_MAX_MUTATION_RECURSIONS` | 3 | `Constants.cs:1661` | 同层压力递归上限 |
+| Auto-Evo 单步 / 并发上限 | 5–20 ms / ≤1000 步（FullSpeed） | `AutoEvoRun.cs:673`、`Constants.cs:1690` | 本作后台 Job 可取消 |
+| `VEGETATION_GROWTH` 月度弛豫 | 0.005/月（e 折 ≈16.7 年） | `04-songs-of-foss:sote/game/entities/world.lua:412-415` | 本作用 10 tick 增量；仅离线参考 |
+| 演替恢复上限 | 72 天（参考）→ `recover ≤ 20` 季 | `01-ashfolk:src/simulation/nature/succession.ts:31` | u8 季度 |
+| `recover` 初值 | `years_to_mature×4`（最大 20） | 第 02 册 §6 | 留种成功/失败编码 |
+| NPP 权重 | `0.5/0.4/0.3/0.2`（草/灌/阔/针） | `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:79-113` | 查表整数化 |
+| 粗格 NPP | 每 100 tick 重算；`u16` | `research-worldgen-climate-gridphysics.md` §3.7 | 懒重建 + 脏块 |
+| 物种容量 | 首批 40；全局上限 512 种 / 2,048 变体 `[推断]` | 草案 04 §9；专题 02 R10 | 灭绝墓碑回收槽位 |
+| `newLineageThreshold` | 0.25 | `24-alien:source/Data/SimulationParameters.h:133` | 谱系切分参考 |
+| 演化/灭绝阈值 | `base_evolution_prob 0.01`、`needed_evo_exp 100`、`extinct_threshold 0.04` | `02-gaia-maker:assets/planet.params.ron:200-217` | 存量层 |
+| 离屏错峰参考 | 10 tick 错峰；补员 32 tick | `16-veloren:rtsim/src/rule/npc_ai/mod.rs:97-120`、`architect.rs:27` | 本作慢层不跳帧；个体 AI LOD 见第 03 册 |
+| AI 视野内/外更新 | 1–5 / 15 tick（参考） | `06-rim-rs:crates/rimworld_sim/src/camera.rs:72-89` | 不得由相机决定（C-03） |
+
+### 4.8 生态 A/B/C 权衡矩阵
+
+| 维度 | 三层混合（首选） | 纯 Miche Auto-Evo（Thrive） | 无适应度 GPU 开放演化（ALIEN） | 纯 LV 连续扩散 |
+|---|---|---|---|---|
+| 数百物种内容规模 | ✓ | ⚠️ 需原型+压力 | ✗（内容不可控） | ✗ |
+| 可解释“为什么赢/输” | ✓（目录路径 + 叶/压力分项） | ✓ | ✗ 黑箱 | ⚠️ |
+| 确定性/回放 | ✓（hash 派生 + 排序归约） | ✗（多处非确定） | ✗（原子 RNG/调度） | ✓（固定小步） |
+| 性能/工程成本 | ✓/低-中 | ⚠️/中-高 | ⚠️/极高（GPU 专属） | ✓/低 |
+| 结论 | **采用**（L-C 默认关） | 裁剪为 L-C | 仅远期实验室模式 | 仅装饰/可视化 |
+
+| 维度 | CPU 权威（首选） | GPU 权威 |
+|---|---|---|
+| 可查询/可存档/可单测 | ✓ | ✗（纹理/指针状态难序列化） |
+| 适用 | 数千–数万物种/区域 | 百万级粒子/视觉物理（仅视觉层） |
+| 反例 | — | `24-alien` 每 tick ≥3 次同步、不可复现；`05-stella-dei:src/simulation/planet.zig:786-796` 并行写-写竞争 |
+
+### 4.9 生态验收/测试项
+
+| 编号 | 用例 | 断言 |
+|---|---|---|
+| ECO-01 | 群系分类 | 显式 `priority` 唯一；命中即 `break`；fallback 覆盖全部格；标准种子集覆盖率 >0；`rocky-wasteland` 语义由 priority 体现（不再后匹配覆盖） |
+| ECO-02 | 演替与留种 | 火后留种成功 `recover=years×4` / 失败走 `degrade_to`；中途再着火清零；迟滞需连续 2 季；风媒补种概率千分比可复现 |
+| ECO-03 | NPP/承载量 | 同格同季 `habitat_score_q10` 与手算金值一致；无浮点；`env_version` 变化使缓存失效；`per_cell×格数≥1` 校验报错 |
+| ECO-04 | 能量守恒 | 存量层：`Σ stocks` 与 ExternalEffect 合并后符合预算账；灭绝阈值 0.04；再引入 1%/年 |
+| ECO-05 | Auto-Evo 确定性 | 固定种子 100 代 → 状态哈希金值；并行 1 vs 8 线程哈希一致；`enabled=false` 时 0 随机、0 写入 |
+| ECO-06 | 物种上限/墓碑 | 新 `SpeciesId` 只由跨档/阈值触发；超上限拒绝并记 warning；灭绝墓碑保留、N 代后归档 |
+| ECO-07 | 变异带 | `variant_bands` 外基因位不可改；每性状有代价项；UI 差异项与基因组一致 |
+| ECO-08 | 外部效果 | 击杀/繁殖/神力写 `ExternalEffect` 入档；下轮 Auto-Evo 合并后表现层重建；玩家物种保护系数生效 |
+| ECO-09 | 灾害接口 | 干旱→`crop` 减产→`short`→`FamineState`；`Relief` 送达退出；瘟疫 `target_pop` 不为负且 2 年免疫；蝗灾只在有 `veg≥120` 的草原触发 |
+| ECO-10 | 拒绝照抄项 | 无每格每物种 ECS/Actor/行为树；无全局随机；无 `CalcPopulation` 无种子路径；无 `surplus` 重复库存 |
+
 <!-- VOL04_CONTINUE -->

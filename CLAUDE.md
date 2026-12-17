@@ -76,3 +76,9 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 - 当调查/分析/架构设计基本完成（20/20 专题完成、分册/R0 契约推进中），在 `E:\新worldbox项目调查\game`（独立 git 仓库，主进程管理提交/推送至 `new-worldbox-blue` 的 `game` 分支）开始“慢慢一点点”实现：子进程负责实现 → 测试 → 审校子进程 review → 主进程合并/提交/推送，按里程碑 I0–I6 推进（见 `synthesis/blueprint/IMPLEMENTATION_PHASE_PLAN.md`、`workspace/state/impl_tasks.csv`）。
 - 实现纪律：先脚手架（I0）→ 内核基础件（I1 wb_core/wb_world）→ 内容（I2 wb_data）→ 模拟/AI/寻路（I3）→ 存档/回放/无头（I4）→ 渲染/视图（I5）→ 内容与玩法闭环（I6）；每步 `cargo fmt --check`、`clippy -D warnings`、`cargo test`、基准；`#![forbid(unsafe_code)]`；确定性 L1 门禁；数字口径引用 `PERF_BUDGET.md`/`evidence-ledger.md` 并带状态戳；I-01 裁决为 B（数据 DSL，不建 wb_script）。
 - 调研/蓝图融合（专题审校、R0、R1–R5、Ideas Lab I-02/I-03、扩展调研）与实现阶段并行推进，32 槽位常满。
+
+## 八、代码实现与文档的 Git/Worktree 协作（2026-12-17 用户指示）
+- 文档（参考项目 repo → main 分支）与实现代码（`E:/新worldbox项目调查/game` repo → `game` 分支）分开管理；实现子进程在 `E:/新worldbox项目调查/game-worktrees/<task-id>`（`feat/<task-id>` 分支）隔离工作；主进程派发 worktree → 子进程实现+自测 → 独立审校子进程 → 主进程合并/推送/tag → 清理 worktree。
+- Token 保存：`E:/新worldbox项目调查/.secrets/gh_token.txt`（仓库外）+ 用户环境变量 GH_TOKEN（setx）；推送前 `export GH_TOKEN=$(cat ...)`；永不写入仓库/日志/.git/config。
+- 截图与功能测试：`wb_app --screenshot` 输出 PNG 到 `game/tests/screenshots/`、`wb_headless --scenario` 输出 JSON 指标；纳入合并门禁。
+- 详见 `synthesis/blueprint/COLLAB_WORKFLOW.md`。

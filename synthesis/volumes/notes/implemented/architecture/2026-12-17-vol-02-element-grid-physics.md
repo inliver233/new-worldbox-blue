@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-主世界已锁定 1024² 瓦片、1 格 = 4 m、10 tick/s、单步 4 ms、16 B/格热层，且火/水/冰/植被/温度/湿度已在 04 章与热层里有权威字段。如果照搬 Powder Toy/Sandspiel 做全图落沙 CA、瓦片级气压或逐格热扩散，会同时与三件事冲突：① 16 B/格热层已满（A-01），元素/气压/温度场无法再进热层；② 瓦片级 CA 直接“每 tick 移动一格”等于 40 m/s（1 格 = 4 m、10 tick/s），会出现 40 m/s 的洪水/火线；③ 全图每 tick 精算的成本已被原型实测否决——1024² 全图简单 CA 1.79 ms（占 4 ms 的 45%）、2048² 7.74 ms（占 8 ms 的 96%）`【原型实测·sim-core 2026-12-17】`。同时需要回答 CPU 顺序 CA 与 GPU 块 CA/全 GPU 粒子的取舍、写戳回绕、热传导守恒、反应表组织与存档/哈希边界。
+主世界已锁定 1024² 瓦片、1 格 = 4 m、10 tick/s、单步 4 ms、16 B/格热层，且火/水/冰/植被/温度/湿度已在 04 章与热层里有权威字段。如果照搬 Powder Toy/Sandspiel 做全图落沙 CA、瓦片级气压或逐格热扩散，会同时与三件事冲突：① 16 B/格热层已满（A-01），元素/气压/温度场无法再进热层；② 瓦片级 CA 直接“每 tick 移动一格”等于 40 m/s（1 格 = 4 m、10 tick/s），会出现 40 m/s 的洪水/火线；③ 全图每 tick 精算的成本已被原型实测否决——1024² 全图简单 CA 1.79 ms（占 4 ms 的 44.8%，PERF_BUDGET EV-P01）、2048² 7.74 ms（占 8 ms 的 96.8%，EV-P02），戳 `【原型实测·开发机】`。同时需要回答 CPU 顺序 CA 与 GPU 块 CA/全 GPU 粒子的取舍、写戳回绕、热传导守恒、反应表组织与存档/哈希边界。
 
 ## Decision
 
@@ -52,7 +52,7 @@ Status: implemented
 ## Consequences
 
 - **收益**：主世界不做全图落沙与瓦片级气压，热层 16 B/格预算不被触碰；元素层成本只与“活跃元素块数 × 非空率”成正比，可由固定工作量预算与 `elem_backlog` 精确控制；`p=v/40` 让所有瓦片级扩散有统一物理量纲，避免 40 m/s 洪水/火线；反应/相变/元素表全部数据化且加载期可校验，方便 Mod 扩展；CPU 权威 + GPU 视觉让确定性、存档、回放不受 GPU 驱动差异影响。
-- **代价与已知上限**：`temp_idx` LUT 不是线性 0.1℃ 精度，相变阈值附近需在 LUT 表中保证刻度点无损；元素层与 tile 层的桥接（水量合并阈值 32、熔岩成岩、酸溶解走 `WorldMap::edit`）是耦合热区，必须靠黄金测试守护；1024² 的 0.5–0.6 ms 子预算与 `environment` 0.30 ms 的关系待 13 章 owner 裁决（开放项 3），若不可加需缩 MVP 活跃上限；生产级元素层的实测尚未进行（仅有原型简单 CA 的 1.79/7.74 ms/tick 与脏块 0.080–0.982 ms 参照，约 50% 背景负载）；`PERF_BUDGET.md` 未落盘前所有性能数字以 `【原型实测·sim-core 2026-12-17】` 为戳。
+- **代价与已知上限**：`temp_idx` LUT 不是线性 0.1℃ 精度，相变阈值附近需在 LUT 表中保证刻度点无损；元素层与 tile 层的桥接（水量合并阈值 32、熔岩成岩、酸溶解走 `WorldMap::edit`）是耦合热区，必须靠黄金测试守护；1024² 的 0.5–0.6 ms 子预算与 `environment` 0.30 ms 的关系待 13 章 owner 裁决（开放项 3），若不可加需缩 MVP 活跃上限；生产级元素层的实测尚未进行（仅有原型简单 CA 的 1.79/7.74 ms/tick 与脏块 0.080–0.982 ms 参照，EV-P01…P04，`【原型实测·开发机】`，约 50% 背景负载；PERF_BUDGET §5 GAP-P15 记为 `[待实测]`）。
 - **重访触发信号**：① 玩法要求“真正的沙盒物理玩具/可淹没建筑” → 评估独立落沙子模式或升 Phase 2 粗格空气场（先 16×16 瓦片、必要时 `CELL=4`）；② `bench-elem` 实测超 0.6 ms 或 `elem_backlog` 长稳 >0 → 降活跃上限/升子块位图（16×16）/把 10 元素 MVP 收紧；③ 联机锁步需要跨平台逐字节一致 → 元素层改 L3 定点；④ 元素表超 64 或反应表超 200 条 → 改为按 `(a,b)` 稀疏索引 + 数据表热重载评估；⑤ 桥接导致水/火双份或账号不一致 → 重新审查 `merge_threshold` 与 `bridge_flush` 唯一入口。
 
 ## Verification
@@ -60,5 +60,5 @@ Status: implemented
 - `cargo test -p wb_sim` / `wb_save` 覆盖 T-WG-18（活跃集打乱顺序/线程数 `world_hash` 与 `ElemChunk` 逐字节一致）、T-WG-19（水+熔岩、酸+石、火+木反应守恒）、T-WG-20（火不穿角）、T-WG-22（热传导温差单调收敛、`i16` 不溢出）、T-WG-23（相变后本 tick 不再 update/move）、T-WG-24（酸溶解树只经 `WorldMap::edit`，`revision`/`dirty`/`EditLog` 一致）、T-WG-25（含元素/暖层/气候网格的存档往返 `world_hash` 相同）。
 - 黄金场景：`wb_headless` 的 `elem-fire`、`elem-water-lava`、`acid-wood`、`gas-spread` 四个脚本（种子 + 命令序列 + 期望 JSON）；同种子 2000 tick 两次状态哈希一致；单线程 vs 8 线程状态哈希一致。
 - 数据 lint：`elements.ron`/`reactions.ron`/`gridphysics.ron` 的 `validate()`（ID 合法、目标存在、`prob_permille ≤ 1000`、无永动环、`speed_mps ≤ 40`、`dispersion ≤ 4`）；CI 静态检查禁止 `rand()/Math.random()/thread_rng()` 进入 `wb_world`/`wb_sim`。
-- 性能：`wb_headless bench-elem`（1024² 活跃 64k + 粗格场 16k，P95 ≤0.6 ms，`elem_backlog == 0`）、`bench-elem-2048`（≤1.5 ms）、`bench-elem-mem`（10% 块分配增量 ≤0.5 MiB）；结果回填 `PERF_BUDGET.md`（EV-P）。
+- 性能：`wb_headless bench-elem`（1024² 活跃 64k + 粗格场 16k，P95 ≤0.6 ms，`elem_backlog == 0`）、`bench-elem-2048`（≤1.5 ms）、`bench-elem-mem`（10% 块分配增量 ≤0.5 MiB）；结果按 PERF_BUDGET.md §2.4 登记为 EV-P 新号段（当前对应 §5 GAP-P15，预留 EV-P29…P39 整机基线、EV-P40+ 复测）。
 - 关联决策：热层注册表、生成/气候/水文/群系见同目录 [2026-12-17-vol-02-terrain-climate-water.md](2026-12-17-vol-02-terrain-climate-water.md)；完整参数表、元素表、桥接规则与开放项见 `synthesis/volumes/02-world-grid-physics-climate.md` §7、§11。

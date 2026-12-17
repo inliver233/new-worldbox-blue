@@ -2,3 +2,5 @@ warn  explosions/nuke
       slow: 4.5 ms a frame
 warn  ice/frost-breath
       slow: 5.3 ms a frame
+warn  weather/falling-leaves
+      slow: 4.9 ms a frame
