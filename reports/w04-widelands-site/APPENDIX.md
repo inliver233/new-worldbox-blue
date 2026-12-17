@@ -35,8 +35,8 @@
 | `include("scripting/…lua")` / `include("map:scripting/…lua")` | 全局函数 | 引入官方脚本 / 地图内脚本 | `page-30.txt:227-232, 260` |
 | `campaign_message_box{title=,body=}` | 辅助脚本 | 战役消息框；`p()`/`li()` 富文本函数 | `page-30.txt:365` |
 | `hooks.custom_statistic` | 钩子 | 向统计菜单注册自定义统计（name/pic/calculator） | `page-64.txt:108-119` |
-| `push_textdomain()` / `_()` / `ngettext()` / `pgettext()` | 全局函数 | 本地化 | `page-64.txt:45-50`、`page-66.txt:23-52` |
-| `ticks()` / `get_build_id()` / `play_sound()` | 全局函数 | 时间/版本/音效 | `page-66.txt:40-52` |
+| `push_textdomain()` / `_()` / `ngettext()` / `pgettext()` | 全局函数 | 本地化 | `page-64.txt:49`、`page-66.txt:37-45` |
+| `ticks()` / `get_build_id()` / `play_sound()` | 全局函数 | 时间/版本/音效 | `page-66.txt:37-45` |
 | `wl.bases` / `wl.editor` / `wl.game` / `wl.map` / `wl.ui` / `styles` | 模块 | 建筑基类 / 编辑器 / 游戏 / 地图 / UI / 样式 | `page-66.txt:53-79` |
 | 胜负条件表 | 数据 | `{name, description, peaceful_mode_allowed, func}` | `page-64.txt:59-102` |
 | 地图生成器全局变量 | 数据 | `kClimate/kResourceAmount/kWater/kLand/kWasteland/kIslandMode/kRandomNumber/kMapID` | `page-68.txt:145-166` |
@@ -68,11 +68,11 @@
 
 | 部落 | 经济难度/发力 | 特长 | 弱点 | 士兵装备 | 训练建筑 | 矿 | 特色机制 |
 |---|---|---|---|---|---|---|---|
-| Barbarians | Easy / 前期（`page-09.txt:221-225`） | 最快伐木工、新兵征募快 | 多建筑需升级、多工人需经验、耗木 | 斧（`page-19.txt:140`） | Battle Arena、Training Camp | Coal/Gold/Granite/Iron + Deep/Deeper | 3 级矿升级；Gamekeeper/Ranger 补充猎物/树 |
-| Empire | Very easy / 中后期（`page-09.txt:183-205`） | 大理石/木料、后期强 | 耗大理石、耗木 | 木矛+头盔（`page-19.txt:142`） | Arena、Training Camp、Colosseum | Coal/Gold/Iron/Marble + Deep | Arena→Colosseum 升级便宜练 Evade（`page-23.txt:293-299`） |
-| Atlanteans | Medium（`page-09.txt:263-267`） | 矿半径大、工人无需经验、少一级训练 | 鱼与海岸依赖 | 轻三叉戟+战袍（`page-19.txt:144`） | Dungeon、Labyrinth | Coal/Gold/Iron/Crystal（4 座，半径 5 格、3 矿工） | 无酒馆；矿工直接吃面包+熏鱼/肉（`page-12.txt:179-181`） |
+| Barbarians | Easy / 前期（`page-09.txt:221-225`） | 最快伐木工、新兵征募快 | 多建筑需升级、多工人需经验、耗木 | 斧（`page-19.txt:139`） | Battle Arena、Training Camp | Coal/Gold/Granite/Iron + Deep/Deeper | 3 级矿升级；Gamekeeper/Ranger 补充猎物/树 |
+| Empire | Very easy / 中后期（`page-09.txt:183-205`） | 大理石/木料、后期强 | 耗大理石、耗木 | 木矛+头盔（`page-19.txt:141`） | Arena、Training Camp、Colosseum | Coal/Gold/Iron/Marble + Deep | Arena→Colosseum 升级便宜练 Evade（`page-23.txt:293-299`） |
+| Atlanteans | Medium（`page-09.txt:263-267`） | 矿半径大、工人无需经验、少一级训练 | 鱼与海岸依赖 | 轻三叉戟+战袍（`page-19.txt:143`） | Dungeon、Labyrinth | Coal/Gold/Iron/Crystal（4 座，半径 5 格、3 矿工） | 无酒馆；矿工直接吃面包+熏鱼/肉（`page-12.txt:179-181`） |
 | Frisians | Hard / 后期（`page-09.txt:299-303`） | 填海造陆（Diker）、训练场废料回收 | 建筑多、建造慢、易死锁 | 短剑+毛皮衣（`page-24.txt:207`） | Training Camp、Training Arena | Coal/Gold/Iron/Rock + Deep | Recycling Center 回收旧武器→毛/金/铁（`encyclopedia_frisians.md:34`） |
-| Amazons | Medium（`page-09.txt:345-359`） | 不需煤铁、园艺中心改良土壤 | 需海岸、需大量森林空间、耗木、部分建筑慢 | 木/石尖矛+木甲（`page-19.txt:140-144` 未列，见百科） | Warriors' Gathering、Training Glade | Gold Digger Dwelling、Stone Mine | 铁木/轻木/橡胶/绳索；可再生资源观（`page-13.txt:161`） |
+| Amazons | Medium（`page-09.txt:345-359`） | 不需煤铁、园艺中心改良土壤 | 需海岸、需大量森林空间、耗木、部分建筑慢 | 木/石尖矛+木甲（`page-19.txt:137-143` 未列，见百科） | Warriors' Gathering、Training Glade | Gold Digger Dwelling、Stone Mine | 铁木/轻木/橡胶/绳索；可再生资源观（`page-13.txt:161`） |
 
 士兵装备补充：Amazons 征募装备见百科货物表（`spear_stone_tipped`/`spear_hardened` 等）与 Training Glade 存储列表（`encyclopedia_amazons.md:44` 附近）；页面 `page-24.txt:207` 只列四族，属 Wiki 滞后。
 
@@ -227,7 +227,7 @@
 1. “Widelands is a free, open source real-time strategy game with singleplayer campaigns and a multiplayer mode. The game was inspired by Settlers II™ but has significantly more variety and depth to it.”（`page-01.txt:120`）——官网首页定位。
 2. “all the goods that are harvested and processed by the tribe must be transported from one building to the next. This is done by carriers, and those carriers always walk along the roads. It is your job to lay out the roads as efficiently as possible.”（`page-02.txt:137`）——道路-搬运工是经济核心。
 3. “There is no need to tell every single one of your subjects what to do - that would be impossible, because there can be thousands of them!”（`page-02.txt:139`）——委派式指挥。
-4. “The game logic is supposed to be affected only by the following factors: the pseudo RNG (which is completely determined by the initial seed), the starting conditions, the sequence of player commands sent to the Cmd_Queue.”（`page-61.txt:22-30`）——并行模拟三要素。
+4. “The game logic is supposed to be affected only by the following factors: the pseudo RNG (which is completely determined by the initial seed), the starting conditions, the sequence of player commands sent to the Cmd_Queue.”（`page-61.txt:24-30`）——并行模拟三要素。
 5. “std::set<Foo*> uses pointer comparisons to sort the set. Pointers aren't system-independent… Basically, never use pointer arithmetics for decision-making.”（`page-61.txt:50-54`）——确定性铁律。
 6. “A helpful universal principle is that the player's decisions should generally have continuous consequences rather than immediate consequences… Controls with immediate consequences correspond to micromanaging. Controls with continuous consequences correspond to guiding.”（`page-36.txt:145-147`）——半自治经济哲学。
 7. “The desired stock level is not a hard limit. Items can become overstocked or understocked. The desired stock level determines where resources flow.”（`page-36.txt:173`）——期望库存语义。

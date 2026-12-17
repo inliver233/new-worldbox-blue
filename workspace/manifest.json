@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T09:46:37.839Z",
+  "updated_at": "2026-12-17T09:58:56.338Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -4762,16 +4762,16 @@
       "tier": 3,
       "language_hint": "Widelands 设计文档/经济与 AI 说明、开发者 wiki 入口，补充 13-widelands 源码调研。",
       "local_path": "web_refs/w04-widelands-site",
-      "status": "researching",
+      "status": "researched",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a6913eb28204b25b3",
         "report": "reports/w04-widelands-site/REPORT.md",
         "summary": "reports/w04-widelands-site/SUMMARY.md",
         "started_at": "2026-12-17T09:10:02.236Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:58:56.336Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "web",

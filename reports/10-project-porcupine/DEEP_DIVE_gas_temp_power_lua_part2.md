@@ -188,7 +188,7 @@ WorldController.OnEnable / MainMenuController.Start
 | Lua 表达式 | C# 承载 | 定义锚点 | 用途/备注 |
 |---|---|---|---|
 | `furniture.Parameters["x"].ToFloat()/ToInt()/ToBool()/SetValue()/ChangeFloatValue()/Value` | `Parameter` | `Parameter.cs:72-211` | 家具参数系统，XML `<Params><Param name value>` 注入 |
-| `furniture.Tile` / `furniture.Tile.Room` / `.GetNeighbours(false)` | `Furniture.Tile` → `Tile` | `Furniture.cs:1201?`（`Tile` 属性）、`Tile.cs:70,367` | `IsEnterable_AirlockDoor` 用 `furniture.Tile.GetNeighbours(false)` 找两邻房（`Furniture.lua:59,63`） |
+| `furniture.Tile` / `furniture.Tile.Room` / `.GetNeighbours(false)` | `Furniture.Tile` → `Tile` | `Furniture.cs:272`（`Tile` 属性）、`Tile.cs:70,367` | `IsEnterable_AirlockDoor` 用 `furniture.Tile.GetNeighbours(false)` 找两邻房（`Furniture.lua:59,63`） |
 | `tile.Room.GetGasPressure()` / `.GetGasPressure("O2")` | `Room` | `Room.cs:53-61` | 室外返回 0 |
 | `room.Atmosphere.CreateGas(name, amountPerTile, temp)` / `.DestroyGas(name, amount)` / `.MoveGasTo(targetAtmo, flow)` / `.GetTemperature()` / `.SetTemperature(t)` / `.GetGasAmount(name)` | `AtmosphereComponent` | `AtmosphereComponent.cs:49-229` | **注意**：Lua 调 `room.Atmosphere.CreateGas("O2", gasAmount / room.TileCount, 0.0)`（`Furniture.lua:452`）传每瓦片量=总量/瓦片数；`AirPump_OnUpdate` 调 `sourceRoom.Atmosphere.MoveGasTo(targetRoom.Atmosphere, flow)`（`Furniture.lua:527`）直接搬 `gas_throughput*dt` 总量；`OxygenCompressor_OnUpdate` 调 `room.Atmosphere.DestroyGas("O2", gasAmount / room.TileCount)`（`:459`） |
 | `tile.EqualiseGas(factor)` | `Tile.EqualiseGas` → `RoomManager.EqualiseGasByTile` | `Tile.cs:306-309` | 门/通风口泄漏 |

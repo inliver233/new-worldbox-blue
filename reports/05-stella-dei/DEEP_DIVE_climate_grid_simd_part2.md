@@ -60,7 +60,7 @@ inline fn saveSimdVector(slice: []f32, i: usize, vector: SimdVector) void {
 - 一次性释放：`Planet.deinit`（`planet.zig:1638-1653`）先自旋等后台法线任务、再 `self.simulationArena.deinit()` 整块归还——没有逐数组 free，也没有泄露风险；
 - **无法局部释放**：`simulateArena` 内的 `ArrayListUnmanaged(Lifeform)` 追加时若扩容，旧 buffer 留在 arena 里（`addLifeform`，`planet.zig:1631-1636`）；`orderedRemove` 死亡兔子只把 `len` 减一，**峰值兔子数决定 arena 水位**，长时间游玩且兔子数量波动大时内存只增不减 [推断]；
 - **与线程的关系**：Arena 主线程/更新线程单点分配（Java 式"纯块分配器"不是线程安全的）——游戏内唯一运行期分配是 `addLifeform` 的扩容与 `Job.create` 用的 `loop.allocator`（GPA，非 arena），所以并行阶段不会撞 arena；但 `Job(ResultType).create` 每 tick 对每个分块做两次堆分配（`Job` 结构 + `call` 里的 `WrapperArgsType`，`loop.zig:25-29, 64-65`），作者自己在 `planet.zig:1471` 留了 `TODO: allocate jobs using FixedBufferAllocator for performance`。
-- **`Planet` 结构体按值传递**：`Planet.generate` 返回 `Planet`（含 arena 值本身，`197.zig:278-306`），`PlayState` 初始化后再移到状态里；arena 内部状态（`child_allocator`、`state.buffer_list` 链表头、`end_index`）按值随结构体搬走，只要搬家后旧的 `Planet` 副本不再被 `deinit` 就不会双释放；`saveGame` 里 `const planet = self.planet;`（`play.zig:1106`）只读切片，安全，但这是一种容易出事的模式：**任何返回 `Planet` 副本并调用 `deinit` 的路径都会重复释放**。
+- **`Planet` 结构体按值传递**：`Planet.generate` 返回 `Planet`（含 arena 值本身，`planet.zig:278-306`），`PlayState` 初始化后再移到状态里；arena 内部状态（`child_allocator`、`state.buffer_list` 链表头、`end_index`）按值随结构体搬走，只要搬家后旧的 `Planet` 副本不再被 `deinit` 就不会双释放；`saveGame` 里 `const planet = self.planet;`（`play.zig:1106`）只读切片，安全，但这是一种容易出事的模式：**任何返回 `Planet` 副本并调用 `deinit` 的路径都会重复释放**。
 
 ### 3.3 `@Vector` 的实际使用面：只有"液态水一步"是真 SIMD
 
