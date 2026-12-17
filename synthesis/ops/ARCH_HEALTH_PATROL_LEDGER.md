@@ -4,7 +4,8 @@
 > 首轮巡检（2026-12-17 晚）：A/B/C/D/E/F/G 七线报告落盘 `synthesis/qa/`（见下表）。本台账按 **H-01…** 编号逐条登记 **P0 / P1** 的转派任务与关闭状态。
 > 状态图例：`OPEN`（未派/待派）｜`FIXING`（已派子进程/在飞 worktree）｜`FIXED`（修复落地，待复验）｜`VERIFIED`（复验通过关闭）｜`WONTFIX`（主进程裁决不做）｜`DEFERRED`（有理由延后并定复检点/到期）。
 > 分诊（D42/D43）：`阻塞可玩`（当轮修；P0 默认）/ `非阻塞`（入 **hardening backlog**，不阻塞可玩节拍）。存量债冻结、新增零容忍（V0 期间只守不增）。
-> 最新 game main 观测：`1a8754d`（SeedShare v2）← `01bcad4`（patrol-D P0 fix）← `f888a23`（i6-timeline）← `d7f7d78`（i1-wbhash）← `6164961`（i6-poli）← `899a1f5`（i2-wbmod）← `3442e42`（chore）← `d422a0c`（i1-wbedit）；main 仍在高频推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准。
+> 最新 game main 观测：`53b5d43`（2026-12-17T23:23:34+08:00；由 steward 刷新；main 高频推进，以 `git -C E:/新worldbox项目调查/game log --oneline -1` 为准）。
+> **健康度快照（main-health-check-r1 @46f4fda）**：**绿（核心）** fmt/clippy/test 全绿 1478 passed / 0 failed / 10 ignored、冒烟全过、git 干净、0 冲突标记；**黄（台账）** 台账/报告曾滞后（本轮已补）、真实 driver 仍缺（i6-realdriver 未合）、H-11/H-14 未闭。
 
 ## 0. 首轮巡检总览（A–G）
 
@@ -25,32 +26,32 @@
 
 | H-id | 线/原编号 | 摘要 | 分诊 | 转派任务 | 状态 | 备注/复验 |
 |---|---|---|---|---|---|---|
-| H-01 | A-P0-1 | 契约空转 + 无 `Simulation` 组合根（wb_api 7 trait 生产实现=0） | 阻塞可玩 | `arch-sim-composition-root`（worktree 在飞） | FIXING | 与 H-05/H-29 同源；合入后复检 A/B 线 |
+| H-01 | A-P0-1 | 契约空转 + 无 `Simulation` 组合根（wb_api 7 trait 生产实现=0） | 阻塞可玩 | `feat/arch-sim-composition-root` 已合 `53b5d43`（`wb_sim::Simulation` composition root 实现 wb_api traits + shared `SimDriver` in wb_api） | FIXED | 2026-12-18 深夜合并；待下一轮巡检/审校复验（端口接线完整性、wb_v0 装配） |
 | H-02 | A-P0-2 | 哈希/BLAKE3 多源（M-14 ①） | 阻塞可玩 | `i1-wbhash`（已合 `d7f7d78`）+ 余项 `fix-m14-hash-patrol-c` | FIXING | wb_core blake3 已入 main；wb_save/wb_data 收敛待 `fix-m14-hash-patrol-c` 复验 |
 | H-03 | A-P0-3 | 类型多源（Layer/Phase/Q12/Cell/Command/FirstDivergence） | 非阻塞 | `v0-01-wbapi-contracts`（分支 `45353a2` 未合）+ 类型统一任务 | FIXING | 与 B-P0-3、B-P1 同源 |
 | H-04 | A-P0-4 | `wb_sim::ai` 平行 DSL（与 wb_data::dsl 同名异义） | 非阻塞 | 待派（wb_sim::ai 收敛 wb_data DSL） | OPEN | 入 backlog `[D42 非阻塞]` |
 | H-05 | A-P0-5 | `PassGrid` 归属死锁（wb_world↔wb_path 禁止依赖） | 阻塞可玩 | `arch-passgrid-cell-fix`（worktree 在飞） | FIXING | 需 R0/架构裁决 |
 | H-06 | A-P0-6 | UI 抽象缺位（UiBackend/UiFrame/UiAction/UiState/ScreenRegistry） | 阻塞可玩 | 第一屏/UI 任务（`i5-first-screen` + UI 契约） | FIXING | 与 B-P0-2、G-P0-02 同源 |
-| H-07 | B-P0-1 | 生产模拟聚合根/端口接线缺失（ViewSource/PowerHandler/HookHost/SnapshotSource/SaveSectionProvider/SectionWriter 零生产实现） | 阻塞可玩 | `arch-sim-composition-root` | FIXING | 与 H-01 同源 |
+| H-07 | B-P0-1 | 生产模拟聚合根/端口接线缺失（ViewSource/PowerHandler/HookHost/SnapshotSource/SaveSectionProvider/SectionWriter 零生产实现） | 阻塞可玩 | `feat/arch-sim-composition-root` 已合 `53b5d43`（Simulation root + shared SimDriver）+ 各端口实现随分支 | FIXED | 2026-12-18 深夜合并；部分端口（PowerHandler 等）仍需 `i6-powers-handlers` 等收尾，联检复验 |
 | H-08 | B-P0-2 | UI 模块化完全缺失（AppShell/Screen 栈/Panel 注册表/Theme/i18n/InputMap） | 阻塞可玩 | `i5-first-screen` / T-next-08/09/10 | FIXING | 与 H-06 同源 |
 | H-09 | B-P0-3 | 类型/哈希/常量多口径（StateHash 5 口径、时间常量 6 处、Cell 排序相反、Layer 3/6/4 套） | 非阻塞 | `v0-01-wbapi-contracts` / `fix-m14-hash-patrol-c` / 类型统一 | FIXING | Cell 排序须改后重录 golden |
-| H-10 | B-P0-4 | 分支结构冲突（`feat/i5-atlas` atlas/ 目录 vs main atlas.rs E0761、Anim*/Palette 类型重复等） | 非阻塞 | `i5-atlas-fix`（待派/修复中） | OPEN | 合并前必须消除 |
-| H-11 | C-01 | 生产库代码 `unwrap/expect` 违纪（含公共 API `serialize_ron` expect、`try_smoke_scenarios` 文档与实现矛盾） | 阻塞可玩（红线） | 待派 `fix-patrol-c-p0`（建议） | OPEN | 可以 `fix-m14-hash-patrol-c` 批次或新 worktree；9.5 前关闭 |
-| H-12 | D-01 | `wb_headless` scenario_file/json 递归解析无深度上限（4KB 深嵌套→栈溢出 exit 127） | 阻塞可玩 | `fix/patrol-d-p0` → main `01bcad4` | FIXED | 已加 MAX_DEPTH + 回归；待下一轮复验签 VERIFIED |
-| H-13 | D-02 | `wb_data::Index::pair_cache` 跨两次加锁 TOCTOU（可 panic） | 阻塞可玩 | `fix/patrol-d-p0` → main `01bcad4` | FIXED | 单锁 get + 并发压力测试；待复验 |
-| H-14 | E-P0-E1 | GitHub Actions `dependency-gate` 连续 14 次推送全红（ci.yml 传递闭包误判 + 无 cache/offline 缺包） | 阻塞可玩 | `fix-patrol-e-ci`（worktree 在飞） | FIXING | 合并全程在红 CI 上进行；修复后复跑 CI 绿 |
-| H-15 | E-P0-E2 | `gen→sim→save→replay→load` 端到端 0 自动化测试（唯一 SimDriver 是 ToyDriver） | 阻塞可玩 | `i6-realdriver` + `i6-pipeline-roundtrip` + `v0-slice-scenarios` | FIXING | 同步打通 G-P0-01 |
-| H-16 | E-P0-E3 | `verify_all.mjs` 对 game 仓 0 检查且可静默通过（WARN/SKIP 不阻断） | 阻塞可玩 | `gate-tooling-arch` / verify_all 增强（+CI） | OPEN | 待派/并入 `fix-patrol-e-ci` 或 gate-tooling-arch |
+| H-10 | B-P0-4 | 分支结构冲突（`feat/i5-atlas` atlas/ 目录 vs main atlas.rs E0761、Anim*/Palette 类型重复等） | 非阻塞 | `feat/i5-atlas` 已合 `8b3d26e`（`impl-i5-atlas-v1`，`merge-i5-atlas-2026-12-17.md`；总 1629/0/10） | FIXED | 2026-12-18 深夜：i5-atlas review fixes 合并，冲突消除；待下一轮巡检复验签 VERIFIED |
+| H-11 | C-01 | 生产库代码 `unwrap/expect` 违纪（含公共 API `serialize_ron` expect、`try_smoke_scenarios` 文档与实现矛盾） | 阻塞可玩（红线） | 待派 `fix-patrol-c-p0`（建议） | OPEN | 可以 `fix-m14-hash-patrol-c` 批次或新 worktree；9.5 前关闭；**main-health-check-r1 复核仍 OPEN**（layering 报 unwrap=2/expect=18，`serialize_ron` expect 仍在 main） |
+| H-12 | D-01 | `wb_headless` scenario_file/json 递归解析无深度上限（4KB 深嵌套→栈溢出 exit 127） | 阻塞可玩 | `fix/patrol-d-p0` → main `01bcad4`（`fix-patrol-d-p0-v1`） | VERIFIED | 已加 MAX_DEPTH + 回归；main-health-check-r1（46f4fda）1478/0/10 绿，签 VERIFIED |
+| H-13 | D-02 | `wb_data::Index::pair_cache` 跨两次加锁 TOCTOU（可 panic） | 阻塞可玩 | `fix/patrol-d-p0` → main `01bcad4`（`fix-patrol-d-p0-v1`） | VERIFIED | 单锁 get + 并发压力测试；main-health-check-r1 门禁全绿，签 VERIFIED |
+| H-14 | E-P0-E1 | GitHub Actions `dependency-gate` 连续 14 次推送全红（ci.yml 传递闭包误判 + 无 cache/offline 缺包） | 阻塞可玩 | `fix-patrol-e-ci`（worktree 在飞） | FIXING | 合并全程在红 CI 上进行；修复后复跑 CI 绿；**main-health-check-r1 复核仍 OPEN**：`fix/patrol-e-ci` @ `4527786` 仍未合 |
+| H-15 | E-P0-E2 | `gen→sim→save→replay→load` 端到端 0 自动化测试（唯一 SimDriver 是 ToyDriver） | 阻塞可玩 | `i6-realdriver` + `i6-pipeline-roundtrip` + `v0-slice-scenarios` | FIXING | 同步打通 G-P0-01；i6-pipeline-roundtrip 已合 `bef6e66`（full_stack 16 pass）；`i6-realdriver` @ `44a8742` 与 `v0-slice-scenarios` 仍未合（部分关闭） |
+| H-16 | E-P0-E3 | `verify_all.mjs` 对 game 仓 0 检查且可静默通过（WARN/SKIP 不阻断） | 阻塞可玩 | `gate-tooling-arch` / verify_all 增强（+CI） | FIXING | 待派/并入 `fix-patrol-e-ci` 或 gate-tooling-arch；`266ac74` 已接入 `verify_all`+`check_layering.mjs`（main-health-check-r1 实测 arch.layering 已跑，P0=0/WARN=65）；game test/门禁全量接入待 `fix/patrol-e-ci` |
 | H-17 | F-P0-01 | R0 `C-04/GATE-03` 仍写“每 50 tick world_hash/StateHash”与 SYS-0086/TYPE-17/M-08-2 矛盾 | 阻塞可玩（契约） | `fix-r2-c`（V04-R7① 候选）+ `fix-patrol-f-r1`（2026-12-18：GATE-03/GATE-15 字面已按 M-08-2 限定为 StateHash@50 / world_hash@400 或命令驱动，并注 V04-R7①） | FIXED | 待复验；14 章 O-14-11 已关闭，16 章 O-16-14 已登记 V04-R7①；详见 `fix-patrol-f-r1-log.md` P0-01 |
-| H-18 | F-P0-02 | `GAME_DEV_REQUIREMENTS` 基线（`7ccccd7`/18 未合）与状态列失真 | 阻塞可玩（规划） | 需求基线更新（本 steward 已改 §0/§7 基线为 `1a8754d`/12 未合）+ `game-dev-requirements` 重算状态 + `fix-patrol-f-r1`（F-22/F-57/UI-SCR-07/F-143/ART-02/33/音频/F-135/NFR-24 状态与 §0 权威版本 v0.3.2 已修） | FIXING | §7.1 计数与逐行状态待子进程重算回填 |
+| H-18 | F-P0-02 | `GAME_DEV_REQUIREMENTS` 基线（`7ccccd7`/18 未合）与状态列失真 | 阻塞可玩（规划） | 需求基线更新（本 steward 已改 §0/§7 基线为 `1a8754d`/12 未合）+ `game-dev-requirements` 重算状态 + `fix-patrol-f-r1`（F-22/F-57/UI-SCR-07/F-143/ART-02/33/音频/F-135/NFR-24 状态与 §0 权威版本 v0.3.2 已修） | FIXED | §7.1 计数与逐行状态待子进程重算回填；**本轮 steward 再刷新基线至 `6e43b77` / 23 未合** |
 | H-19 | F-P0-03 | `TOOLCHAIN_DECISIONS` 仍称 main“10 crate/stable/零第三方” | 阻塞可玩（文档） | `fix-patrol-f-r1`（2026-12-18：文件头“当前仓库事实”、§1 行、§2.3、§4.1 D-01/D-02、§4.2 已按 main 13 active crate / Rust 1.100.1 / wb_data serde+ron+blake3 / wb_app optional bevy 刷新） | FIXED | 待复验；详见 `fix-patrol-f-r1-log.md` P1-05 |
 | H-20 | F-P0-04 | M-14 哈希/blake3 单源契约 vs main 三份 blake3、wb_save 自建 HashCadence/StateHash | 阻塞可玩 | `fix-m14-hash-patrol-c`（worktree 在飞）+ `fix-patrol-f-r1` 复核（2026-12-18） | FIXING | i1-wbhash 已合 `d7f7d78`：wb_world::hash 落盘、wb_save::blake3 为薄重导出、HashCadence 唯一在 wb_core::hash；**剩余多源**：wb_data 直依赖外部 blake3=1.8.9、wb_world::gen::hash::Hasher256（待切+GEN_VERSION bump）；详见 `fix-patrol-f-r1-log.md` P0-05 |
 | H-21 | F-P0-05 | R0 v0.3.2 新勘误（18C 子块/16B ecology_state/GEN_HISTORY 槽 16）无实现承接；F-22 误标 `[已实现-最小]` | 非阻塞 | `fix-r2-c` / owner 章回改（需求基线更新）+ `fix-patrol-f-r1`（F-22 改 18C 并标 `[缺口]`） | OPEN | 文档侧已改；实现缺口（StageSlot 0–15 无 GEN_HISTORY、18C 占位、无 ecology_state/段10 游标）转派生任务 i6-worldgen/i4-wbsave |
 | H-22 | G-P0-01 | 真可玩闭环 0/8 步打通（main 无装配入口/无真实 SimDriver/wb_app 仅 DemoWorld） | 阻塞可玩 | V0 任务（`V0_PLAYABLE_SLICE.md` + `v0-slice-scenarios`/T-next-15 + `i6-realdriver`） | FIXING | 最高优先；与 H-01/H-15 同源 |
 | H-23 | G-P0-02 | UI 页面 0/31 编码；wb_app 未启用 bevy_ui/bevy_text；无 UiPlugin/页面契约 | 阻塞可玩 | 第一屏 / `i5-first-screen` / T-next-08/09/10 | FIXING | 与 H-06/H-08 同源 |
-| H-24 | G-P0-03 | 玩家干预链路无实现（CommandKind 仅 Power；PowerHandler 无实现；powers.ron 在分支；i6-wx 未合） | 阻塞可玩 | `i6-powers-handlers`（worktree）+ i6-content/i6-wx 合入 | FIXING | T-next-06 |
-| H-25 | G-P0-04 | 世界生成→游戏未接线（wb_world::gen 无调用方；无 `gen`/`map-preview`；火种开局/预热无实现） | 阻塞可玩 | `m1-gen-spinup-preview`（worktree）+ i6-realdriver | FIXING | T-next-03 |
-| H-26 | G-P0-05 | 内容/生物活动链路断（content/ 不在 main；wb_sim 各模块无调用方；i6-eco 未合） | 阻塞可玩 | i6-content / i6-eco / i6-wx / T-next-07 | FIXING | content-batch2 属非阻塞（见 H-30 备注） |
+| H-24 | G-P0-03 | 玩家干预链路无实现（CommandKind 仅 Power；PowerHandler 无实现；powers.ron 在分支；i6-wx 未合） | 阻塞可玩 | `i6-powers-handlers`（worktree）+ i6-content/i6-wx 合入 | FIXING | T-next-06；i6-content（46f4fda）/i6-wx（096e541）已合；PowerHandler 仍待 `i6-powers-handlers` @ `b65b427` |
+| H-25 | G-P0-04 | 世界生成→游戏未接线（wb_world::gen 无调用方；无 `gen`/`map-preview`；火种开局/预热无实现） | 阻塞可玩 | `m1-gen-spinup-preview`（worktree）+ i6-realdriver | FIXING | T-next-03；`feat/m1-gen-spinup-preview` 已合 `6e43b77`（增量 gen job/headless gen-progress）；真实 driver 仍待 i6-realdriver |
+| H-26 | G-P0-05 | 内容/生物活动链路断（content/ 不在 main；wb_sim 各模块无调用方；i6-eco 未合） | 阻塞可玩 | i6-content / i6-eco / i6-wx / T-next-07 | FIXING | content-batch2 属非阻塞（见 H-30 备注）；content-batch2/i6-content 已合 `46f4fda`（content/ 150 文件入 main）、i6-wx 已合 `096e541`；i6-eco @ `7ebd3a1` 仍未合 |
 | H-27 | G-P0-06 | 07 章劳动/建造/物流整章无实现无任务（custody/Job/Reservation/Blueprint/Stockpile/载具） | 阻塞可玩（V1） | `i3-m5-custody-jobs-build`（worktree） | FIXING | T-next-05 |
 | H-28 | G-P0-07 | 画面与音频无真实资产（全分支 assets/ 0 文件；wb_app 程序化图集；kira 未接入） | 阻塞可玩 | `i6-real-assets-a1` + `i6-audio-kira`（worktree） | FIXING | T-next-13/14 |
 | H-29 | G-P0-08 | V0 垂直切片没有任务化/规格化（queue 仅 1 条复选框；无 V0_PLAYABLE_SLICE.md；T-next 未进看板） | 阻塞可玩 | `V0_PLAYABLE_SLICE.md`（已落盘 2026-12-18）+ queue/T-next 登记 | FIXED | 后续由主进程拆分任务入 impl_tasks/queue |
@@ -69,9 +70,20 @@
 
 > 注：P1 明细共 75 条（A14+B11+C10+D7+E4+F19+G10），逐条原文见各线报告；后续由巡检复检子进程按本台账 H-30…H-36 拆分逐条更细编号（必要时升 H-37…）。P2（合计 71 条）不在此台账主表，保留在各线报告 P2 清单，按 D42 非阻塞 backlog 管理。
 
+
+## 2.1 本轮新发现（main-health-check-r1，2026-12-18 深夜；H-37…H-41）
+
+| H-id | 来源/级别 | 摘要 | 分诊 | 转派/处置 | 状态 | 备注/复验 |
+|---|---|---|---|---|---|---|
+| H-37 | main-health P1 | 台账滞后：`game_merge_status.md` 停在 `f888a23`、`ARCH_HEALTH_PATROL_LEDGER.md` 停在 `1a8754d`（漏 4+ 次合并，已合并分支仍列未合） | 非阻塞（管理项） | 本轮 state steward：`game_merge_status.md` 刷新至 `6e43b77`；本台账同步；`merge-train-summary-46f4fda.md` 落盘 | FIXED | 本轮提交落盘；待下轮复检确认 |
+| H-38 | main-health P1 | 可玩链路缺真实驱动：`wb_headless` 仅 ToyDriver，`wb_app` 仅 `--smoke`/无 bevy_view 默认构建（U42 可玩 build 的真实内核 512²×100t 冒烟不可验证） | 阻塞可玩 | `feat/i6-realdriver` @ `44a8742` + `v0-slice-scenarios` @ `6016367` 合入；合并后加真实驱动 512²×100t 冒烟为每轮健康项 | FIXING | 与 H-15/H-22 同源 |
+| H-39 | main-health P1 | `46f4fda`（content-batch2）缺 merge 报告（health check 落盘时） | 非阻塞 | `merge-i6-content-2026-12-17.md` 已于 22:51 落盘 + `merge-train-summary-46f4fda.md` | FIXED | 报告内容对应 46f4fda；tests 1478/0/10 与实测一致 |
+| H-40 | main-health P2 | `01bcad4` 与 `9820324` 重复 patch 提交（patrol-D P0 fix）共存 main 历史 | 非阻塞 | hardening backlog（不改写已推送历史；记录即可） | OPEN | 功能无害，历史整洁度 |
+| H-41 | main-health P2 | 已合并分支 worktree 仍挂在 `game-worktrees/`（列表 40+ 行）；`game/docs/` 报告测试数为分支时刻快照 | 非阻塞 | merge runner 清理已合并 worktree/分支；报告口径以 `game_merge_status.md` 最新口径为准（可加“分支时刻快照”注） | OPEN | hardening backlog |
+
 ## 3. 分诊汇总（D42）
 
-- **阻塞可玩（当轮修）**：H-01/02/05/06/07/08/11/12/13/14/15/17/18/20/22/23/24/25/26/27/28/29（22 条；含已 FIXED 的 H-12/H-13/H-29，待复验转 VERIFIED）。其余 A/B/C/D/E/F/G 线非阻塞 P1/P2 入 backlog，不阻塞可玩节拍。
+- **阻塞可玩（当轮修）**：在途/未闭 H-01/02/05/06/07/08/11/14/15/20/22/23/24/25/26/27/28（17 条）+ 新增 H-38（真实驱动）；已 VERIFIED：H-12/H-13；已 FIXED：H-10/H-17/H-18/H-19/H-29/H-37/H-39。其余非阻塞 P1/P2 入 hardening backlog，不阻塞可玩节拍。
 - **技术债记账**：MVP 简化项在各任务/需求行标注 `[MVP 简化]` + 后续加固任务；存量 non-blocking P1/P2 入 **hardening backlog**（V0 关闭后 1–2 轮批量处理；不影响可玩节拍）；严禁隐性遗留（D42）。
 - **D43 冻结**：V0 前冻结 24 条 CUT/冻结项（见 `MVP_SCOPE_TRIAGE.md` 与 `GAME_DEV_REQUIREMENTS.md` §8.7），非 V0 新派冻结；已进行中的收尾分支照常合入后入 backlog/V1。
 - **复检节奏**：下一轮 Standard 巡检（3–5 轮后）或 M1/V0 前 Deep 巡检逐条复核本台账；P0 未清零（或阻塞可玩 P1 未关闭）不得进入下一里程碑。
@@ -82,3 +94,4 @@
 |---|---|
 | 2026-12-18 | 建册：登记 A–G 首轮巡检 P0×29（H-01…H-29）与 P1×75（H-30…H-36 分组）；D 线 P0×2 已随 `01bcad4` 修复待复验；G-P0-08 随 `V0_PLAYABLE_SLICE.md` 落盘关闭；新增 D42 阻塞/非阻塞分诊列 |
 | 2026-12-18 | `fix-patrol-f-r1`：F 线首轮 P0×5/P1×19/P2×14 逐条复核处置（H-17/H-19 → FIXED；H-18/H-20 补注；H-21 文档侧已改+转派生；H-35 见 `synthesis/qa/fix-patrol-f-r1-log.md`） |
+| 2026-12-18 深夜 | steward 按 `main-health-check-r1` 刷新：main 观测 → `6e43b77`；H-10 → FIXED（i5-atlas 8b3d26e）、H-12/H-13 → VERIFIED、H-16 → FIXING（verify_all 已接 arch.layering）、H-18 → FIXED（基线刷新至 6e43b77 / 23 未合）；新增 H-37（台账滞后，FIXED）/H-38（真实 driver，FIXING）/H-39（46f4fda 报告，FIXED）/H-40、H-41（P2 backlog） |

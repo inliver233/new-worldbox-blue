@@ -1031,6 +1031,16 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `V04-ONB-01` | 登记首小时验收族 `FHE-T01…FHE-T20`（`FHE_ONBOARDING_SPEC.md` §4 定义）与 `ONB-T01…ONB-T22`（`CONTENT_ONBOARDING_TUTORIAL.md` §9 定义）为 14 §1.3 / 26 §2.2 并行登记族，不重号、不互相替代；V0/M9 验收子集以 `V0_PLAYABLE_SLICE.md` §6.2 #8 为第一权威 = `FHE-T01/T02/T03/T04/T05/T07/T08/T09/T10/T11/T12/T15/T16`（`FHE-T04`=`ONB-T01`、`FHE-T05`=`ONB-T22`、`FHE-T16`=`ONB-T18`）；`FHE-T06/T13/T14/T17/T18/T19/T20` 与完整 12 步 `ONB-01…12`、50 条帮助、无障碍全套标 `[V1]`；全部 `[未运行]` | `FHE_ONBOARDING_SPEC.md` §0.0/§4/§6；`apply-fhe-backfill` | 14 §1.3、26 §1.4/§2.1/§2.2/§3.4/§9、16 M9/V0b、01 §8.2/§11.3、27 §1.3.10 | 候选·注记类（验收条目）；不改 `GATE-01…15` 编号；V0 口径另见主进程 4 项裁决（toast 同屏 3 条、首条编年史 600 tick 游戏时间、「3 次点击」单一口径 A、V0 最少提示与键位） |
 
 **V04-ONB 候选计数**：1 条（`V04-ONB-01`，验收条目类候选）；与 §8 `V04-01…V04-10`、§8.1 `V04-CE-01…V04-CE-08`、§8.2 `V04-R1…V04-R9`、§8.3 `V04-11…V04-16` 独立编号、不改变其计数；**不修改 v0.3.2 版本号与四表已冻结行号/数值**。
+### 8.5 D44 主进程裁决：`wb_app` 依赖白名单 / 分层方向（V04-CRATE-01；v0.4 候选）
+
+> 来源：主进程裁决（2026-12-18，D44）+ `i5-first-screen` 真实会话/生成/存档接线需求 + `arch-layering-u38` 分层审计与 V0 文档分层方向。**性质**：v0.4 候选增量，待 v0.4 发布转正；现行权威仍 v0.3.2（§1–§7 冻结口径不变）。
+
+| 候选编号 | 裁决增量（R0 v0.4 候选） | 来源 | 落点（未冻结） | 门控 / 备注 |
+|---|---|---|---|---|
+| `V04-CRATE-01` | **批准 `wb_app`（L4 表现层）依赖下层 crates**：`wb_world`、`wb_sim`、`wb_save`、`wb_data`、`wb_path`、`wb_api`、`wb_core`、`wb_render`、`wb_headless`（L0–L3）——用于 `i5-first-screen` 的真实会话/生成/存档接线。**规则**：L4 可依赖下层；**下层不得反向依赖 L4**；`wb_headless→wb_app` 仍禁止；`wb_render`/`wb_audio`（`wb_render::audio`）等表现层内部依赖规则保持（`wb_render` 仍不依赖 `wb_sim`/`wb_world`/`wb_save`）。**CRATE-13 依赖列更新为**：`wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_render`、`wb_world`、`wb_data`、`wb_path`、`wb_headless`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**）。**允许边**：`wb_app→wb_world`（以及上列 L0–L3 依赖）合法；**旧 R0 CRATE-13/CI 白名单的禁止边**（含 `wb_app→wb_world` 类禁止）应更新；`C-03/CRATE-15`/依赖门禁按此白名单同步。 | `i5-first-screen` + `arch-layering-u38` + 主进程裁决（D44） | §2.3 `C-03/CRATE-13` 依赖列（v0.4 生效）；`C-03/CRATE-15`/CI 白名单（v0.4 生效）；`GAME_DEV_REQUIREMENTS.md` NFR-05/06 注 | 候选·已裁决待 v0.4 发布；发布前以本条为方向、CI 门禁按 D44 调整并在合入后复跑；不改 `wb_sim`/`wb_world`/`wb_save` 等下层依赖列 |
+
+**V04-CRATE 候选计数**：1 条（`V04-CRATE-01`）；与 §8 `V04-01…V04-10`、§8.1 `V04-CE-01…V04-CE-08`、§8.2 `V04-R1…V04-R9`、§8.3 `V04-11…V04-16`、§8.4 `V04-ONB-01` 独立编号、不改变其计数；**不修改 v0.3.2 版本号与四表冻结口径**。
+
 ---
 
 > **完**。本文件 **v0.3.2（2026-12-18）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`、`r0-v03-changes.md`、`r0-v031-changes.md` 与 `r0-v032-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。

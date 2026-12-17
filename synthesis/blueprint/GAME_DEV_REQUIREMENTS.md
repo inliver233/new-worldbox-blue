@@ -22,8 +22,8 @@
 |---|---|
 | 需求来源章 | 01（W/P/H/C/E/PW/U/S/X 全表 + R-01…R-25）、10（渲染/像素/缩放/LOD/光照/动画/美术圣经）、11（UI 布局/面板/图层/图标/主题/输入/无障碍）、25（美术规格 M-01…M-28/ART-T01…T26/许可/管线）、21（13 天气/9 类灾害/41+10 神力/信仰/神话/末日）、22（历史账本/编年史/观察者/重要性/12 故事筛选）、23（联机/Mod/钩子 H01–H19）、24（LLM 可选叙述层）、20/内容稿（189 生物/96 规则/271 物品/105 建筑/87 配方/55 科技/52 职业/26 生境/初火界世界志）、13（性能预算唯一来源/分频/基准）、14/26（测试分层 L0–L9/用例总索引/CI）、16（M0–M9/C1–C6/A1–A3/V0–V4/I0–I6 映射）、18（启动与工作流）、AUDIO_PLAN、CONTENT_ONBOARDING_TUTORIAL、ART_CONTENT_PIPELINE_PLAN、I-01…I-09 裁决、`CONTRACTS-R0.md` v0.3.1、`IMPLEMENTATION_PHASE_PLAN.md`、`COLLAB_WORKFLOW.md`、`game_merge_status.md`、`impl_tasks.csv`。 |
 | 开发阶段映射 | I0 脚手架 → I1 内核基础件 → I2 内容与数据 → I3 模拟/AI/寻路 → I4 存档/回放/无头 → I5 渲染/表现 → I6 内容与玩法闭环；蓝图验收轴 M0–M9（闭环）/C1–C6（内容）/A1–A3（美术）/V0–V4（验证），以 16 §1.6 映射表为权威。 |
-| 当前实现基线 | **2026-12-18 22:2x 观测（game main 仍在推进，最新以 `git -C E:/新worldbox项目调查/game log --oneline -1` 与 `synthesis/ops/game_merge_status.md` 为准）**：game `main` HEAD `f5fba43`（`merge(I6): full-stack pipeline roundtrip` ← `1a8754d` i6-seedshare-v2 ← `01bcad4` fix(stability) patrol-D P0 ← `f888a23` i6-timeline ← `d7f7d78` i1-wbhash ← `6164961` i6-poli ← `899a1f5` i2-wbmod ← `3442e42` chore Cargo.toml ← `d422a0c` i1-wbedit ← `4d45329` i6-story ← `a74f142` i3-wbai ← `5bc164b` i6-audio ← `ec15ce0` i3-wbnarrative ← `4122a55` i5-wbrender ← `7ccccd7` i1-wbblake3 ← `5e37b6e` i2-wbdata ← `e557e4f` i6-life）。已合：`wb_core`（含 BLAKE3）、`wb_api`、`wb_data`、`wb_world`（terrain/chunk/active/elem/gen/edit/hash）、`wb_sim`（sched/wheel/command/budget/econ/life/ai/poli/story）、`wb_path`、`wb_save`（TOC/codec/replay/world_hash/migrate/timeline）、`wb_headless`（CLI scenario/bench + ToyDriver；真实 driver 在分支）、`wb_mod`、`wb_narrative`、`wb_render`（含 `audio`）+ `wb_app`（I5 骨架+截图）、`wb_save::timeline`、`wb_world::hash`、`wb_mod`、`i6-seedshare-v2`、`i6-pipeline-roundtrip`。**未合**：`content/`（`feat/i6-content` 0f4eb17）、`wb_net`、`i6-eco`、`i6-wx`、`i6-realdriver`、`i6-perf-regress`、`i6-baseline`、`i5-atlas`、`content-batch2`、`content-fix-lab`、`v0-01-wbapi-contracts`。 |
-| 在飞/待合分支（2026-12-18 22:2x 观测：**11 未合 main**） | **未合 main（11）**：`feat/i6-eco`（`da48f27` 修复中）、`feat/i6-wx`（`b8528cd` 修复中）、`feat/i3-wbnet`（`93b575b` 修/审中）、`feat/i6-realdriver`（`f963a40` 审校中）、`feat/i5-atlas`（`89da934` 修复中）、`feat/i6-perf-regress`（`fe67875` 审校中）、`feat/content-batch2`（`5ca7839`）/`feat/content-fix-lab`（`9ae3a22`）审校/修复中、`feat/i6-content`（`0f4eb17` batch1 内容包）、`feat/i6-baseline`（`ba33787` 基线文档）、`feat/v0-01-wbapi-contracts`（`45353a2`）。**已合入 main（7ccccd7 之后）**：i5-wbrender、i3-wbnarrative、i6-audio、i3-wbai、i6-story、i1-wbedit、i2-wbmod、i6-poli、i1-wbhash、i6-timeline、i6-seedshare-v2、i6-pipeline-roundtrip + patrol-D P0 fix（`01bcad4`）。 |
+| 当前实现基线 | **2026-12-18 深夜 23:2x 观测（game main 仍在推进，最新以 `git -C E:/新worldbox项目调查/game log --oneline -1` 与 `synthesis/ops/game_merge_status.md` 为准；main 写时 `53b5d43`，2026-12-17T23:23:34+08:00）**：game `main` HEAD `53b5d43`（`merge(arch): wb_sim::Simulation composition root implementing wb_api traits + shared SimDriver in wb_api + tes`）。`7ccccd7` 之后已合（first-parent 合并/提交 21 个）：`53b5d43`、`3d59423`、`6e43b77`、`8b3d26e`、`b574f0c`、`46f4fda`、`096e541`、`bef6e66`、`1a8754d`、`01bcad4`、`f888a23`、`d7f7d78`、`6164961`、`899a1f5`、`3442e42`、`d422a0c`、`4d45329`、`a74f142`、`5bc164b`、`ec15ce0`、`4122a55`。已合能力：`wb_core`（含 BLAKE3）、`wb_api`、`wb_data`、`wb_world`（terrain/chunk/active/elem/gen/edit/hash）、`wb_sim`（sched/wheel/command/budget/econ/life/ai/poli/story/wx + Simulation 组合根 53b5d43）、`wb_path`、`wb_save`（TOC/codec/replay/world_hash/migrate/timeline）、`wb_headless`（CLI scenario/bench + ToyDriver + gen-progress；真实 driver 在分支）、`wb_mod`、`wb_narrative`、`wb_net`、`wb_render`（含 `audio`/`atlas`）、`wb_app`（I5 骨架+截图）、`content/`（101 creatures/163 concrete/12 recipes，46f4fda）、v0_slice/first-minute 场景（3d59423）。**未合**：24 个分支（见下一行）。 |
+| 在飞/待合分支（2026-12-18 深夜观测：**24 未合 main**） | **未合 main（24）**：`feat/content-registry-addendum`（`c5ac439`）、`feat/i0-verify-entry`（`a4889f6`）、`feat/i3-m5-custody-jobs-build`（`256dbb5`）、`feat/i5-first-screen`（`e41b7fb`）、`feat/i6-audio-kira`（`88c5648`）、`feat/i6-baseline`（`ba33787`）、`feat/i6-eco`（`a4f65de`）、`feat/i6-evo-observatory-p0`（`536bb49`）、`feat/i6-perf-regress`（`036b4bd`）、`feat/i6-powers-handlers`（`b65b427`）、`feat/i6-real-assets-a1`（`9061d24`）、`feat/i6-real-assets-a1-extra`（`01f73cb`）、`feat/i6-realdriver`（`06f570d`）、`feat/v0-01-wbapi-contracts`（`45353a2`）、`feat/v0-03-save-roundtrip`（`45353a2`）、`feat/v0-04-content-bundle`（`0ff9303`）、`feat/v0-05-session-bootstrap`（`4efbb70`）、`feat/v0-06-fauna-behavior`（`45d87ab`）、`feat/v0-12-hud-panels`（`e41b7fb`）、`feat/v0-14-input-script`（`6257bd1`）、`feat/v0-17-chronicle-feed`（`78de5c3`）、`feat/v0-18-soak-longrun`（`5c7db0e`）、`fix/arch-passgrid-cell-fix`（`f9c6a06`）、`fix/patrol-e-ci`（`4527786`）。**已合入 main（7ccccd7 之后）**：21 个合并/提交（含 i5-wbrender/i3-wbnarrative/i6-audio/i3-wbai/i6-story/i1-wbedit/i2-wbmod/i6-poli/i1-wbhash/i6-timeline/patrol-D fix/i6-seedshare-v2/i6-pipeline-roundtrip/i6-wx/content-batch2/i3-wbnet/i5-atlas/m1-gen-spinup-preview/v0-slice-scenarios/arch-sim-composition-root 等）。 |
 | 本清单编号 | 页面 `UI-SCR-01…31`；功能 `F-01…F-196`；美术 `ART-01…ART-40`；音频 `AUD-01…AUD-28`；玩法 `PLY-01…PLY-30`；非功能 `NFR-01…NFR-47`；架构 `ARCH`（§6.2）；缺口任务 `T-next-01…16`。 |
 | 真可玩闭环（D40） | `新游戏 → 生成世界 → 看到画面 → 时间流动 → 生物活动 → 玩家干预 → 存读档 → 连续游玩循环`；V0 垂直切片必须走通；所有实现任务按此判优先级（§7）。 |
 | MVP 分级（D42/D43 裁决） | **MVP-V0 174 / V1 142 / V2 32 / CUT（冻结）24**（372 条 v2.2；折算 v2.0：174/140/30/18）。**V0 前冻结 24 条 CUT/冻结项与全部非 V0 新派**；MVP-V0 优先、V1 排在 V0 之后、V2 过门控才启动、CUT 标 `[冻结/延后]` 可砍。详见 `synthesis/blueprint/MVP_SCOPE_TRIAGE.md`、`workspace/state/queue.md`「D42 冻结与优先级」与 §8.7；裁决：FHE-R07（M9 必测 ONB-01…08/11/12 子集；ONB-09/10/全量英文/无障碍归 V0b→V1）、FHE-R14（toast 同屏 3，5 归 V1）、V0_PLAYABLE_SLICE §7.1 出口（龙版 first-accident/first-year/12 神力/dragon 移 M9 收尾→M10 早期）、M9 前 3 人内测 + V0b 前 5 人走查（闭合 G-8）。 |
@@ -858,8 +858,8 @@
 | NFR-02 | 画面质量 | 像素美术/动画/缩放/光照达到 10/25 章与 §3 ART 要求；不以技术占位替代可视成品 | 截图矩阵 + artqa 审校 |
 | NFR-03 | 代码质量 | `cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`、`#![forbid(unsafe_code)]`、默认 feature 零第三方依赖全绿；核心 crate 热路径零堆分配（`alloc_per_step.p95 == 0`，`GATE-07`） | 每 PR/合并门禁；`GATE-07/14` |
 | NFR-04 | 可拓展性 | 新增内容/系统/Mod/页面不改动内核多处的开闭原则；数据驱动优先（新增普通物种 0 行 Rust ≤4 文件 ≤0.5 人日）；Mod/API 边界清晰 | 扩展性审计 + `R-24`/`CN-14`；`D-01-10` |
-| NFR-05 | 结构与边界 | 依赖单向（wb_core ← wb_api ← wb_data/wb_world ← wb_sim ← wb_save/wb_headless/wb_render/wb_app）；禁止反向/环依赖（`cargo tree -p wb_sim` 出现 bevy/wb_net/wb_script/wb_mod/wb_narrative 即 FAIL；`wb_render` 出现 wb_sim/wb_save 即 FAIL；`wb_script` 不出现于任何依赖） | `GATE-02`；`C-03/CRATE-15`；`cargo tree` 门禁；架构审计 |
-| NFR-06 | 分层合理 | 数据/模拟/表现/UI/平台适配分层；内容与表现解耦（内容包 RON ↔ 渲染/UI 绑定分离）；模拟线程不持有 Bevy 组件/句柄/`Handle`；GPU 资源创建/上传/销毁只在主线程 | ARCH 审计清单；10 §1.1；D-03 |
+| NFR-05 | 结构与边界 | 依赖单向（wb_core ← wb_api ← wb_data/wb_world ← wb_sim ← wb_save/wb_headless/wb_render/wb_app）；禁止反向/环依赖（`cargo tree -p wb_sim` 出现 bevy/wb_net/wb_script/wb_mod/wb_narrative 即 FAIL；`wb_render` 出现 wb_sim/wb_save 即 FAIL；`wb_script` 不出现于任何依赖） | `GATE-02`；`C-03/CRATE-15`；`cargo tree` 门禁；架构审计 | **D44 裁决**：`wb_app`（L4）允许依赖下层 L0–L3（`wb_world`/`wb_sim`/`wb_save`/`wb_data`/`wb_path`/`wb_api`/`wb_core`/`wb_render`/`wb_headless`）；`wb_headless→wb_app` 仍禁止；下层不得反向依赖 L4。
+| NFR-06 | 分层合理 | 数据/模拟/表现/UI/平台适配分层；内容与表现解耦（内容包 RON ↔ 渲染/UI 绑定分离）；模拟线程不持有 Bevy 组件/句柄/`Handle`；GPU 资源创建/上传/销毁只在主线程 | ARCH 审计清单；10 §1.1；D-03 | **D44**：分层方向 L4 表现层可依赖下层（`wb_app→wb_world` 合法），旧 R0 CRATE-13/CI 白名单禁止边更新（见 `CONTRACTS-R0.md` §8.5 候选）。
 | NFR-07 | 可替换性 | 接口 trait/适配层隔离易变实现（渲染后端、音频后端、存储 I/O、AI/LLM provider、Mod 加载、网络传输） | 替换演练/适配层存在性检查 |
 | NFR-08 | UI 可维护可替换 | 页面（UI-SCR-01…31）通过独立 UI 模块/状态契约接入，不把 UI 逻辑写进模拟内核；UI 只读快照、只发 `Command` | UI 边界 review；11 §1.3 |
 | NFR-09 | 文档同步 | 契约 R0/蓝图变更走 `[CONTRACT-CHANGE]`；实现报告与审校同步；本总账每合并/里程碑后更新 | 状态同步 + review；§8 |
@@ -919,9 +919,9 @@
 
 ---
 
-## 7. 与实现的差距矩阵（对照 game main `f5fba43` 与在飞分支）
+## 7. 与实现的差距矩阵（对照 game main `53b5d43` 与在飞分支）
 
-> 快照：2026-12-18 22:2x；依据 `synthesis/ops/game_merge_status.md`（22:06，main `f888a23` 及之后 `01bcad4`/`1a8754d`）、各 `merge-*.md`、`git log main`（`f5fba43` ← `1a8754d` ← `01bcad4` ← `f888a23` ← `d7f7d78` ← `6164961` ← `899a1f5` ← `3442e42` ← `d422a0c` ← `4d45329` ← `a74f142` ← `5bc164b` ← `ec15ce0` ← `4122a55` ← `7ccccd7` ← `5e37b6e` ← `e557e4f`）、`workspace/state/impl_tasks.csv`、`synthesis/qa/impl-review-*-SUMMARY.md`。**合并状态以 `git log -1 main` 与 `impl_tasks.csv` 为准**；本表每轮更新。game `main` 在本轮仍高频推进（每 10–20 分钟有新合并），下表计数为 v2.0 快照口径。
+> 快照：2026-12-18 深夜（game main 高频推进，写时 `53b5d43`，2026-12-17T23:23:34+08:00；以 `git log -1 main` 与 `game_merge_status.md` 为准）；依据 `synthesis/ops/game_merge_status.md`、`synthesis/ops/merge-train-summary-46f4fda.md`、各 `merge-*.md`、`synthesis/qa/main-health-check-r1.md`、`workspace/state/impl_tasks.csv`。**下表 §7.1–§7.3 为 v2.0/v2.2 快照口径，待 `game-dev-requirements` 子进程按 `53b5d43` 重算回填。**
 > 状态归类口径：`已实现-最小` = main 已有 crate/模块（可能仅基础件、需集成，**不等于验收通过**）；`待合` = 分支已实现/在审/待修（含「部分待合」）；`缺口` = 无代码或无分支。UI 页面 31 个状态见 §1。
 
 ### 7.1 状态总览（按需求族）
@@ -935,9 +935,9 @@
 | 玩法 PLY-01…30 | 30 | 0 | 2（PLY-21 联机/PLY-22 LLM 分支） | 28 | V0–V4 全部 `[未运行]` |
 | 非功能 NFR-01…47 | 47 | 约 18 条门禁已在 main 生效（GATE-01/02/07/14 骨架、L1 单测） | — | 其余随功能补齐 | 性能/内存/存档/渲染门禁待真实 driver 与集成后激活（GATE-03/05/06/08/09/10/11/12） |
 
-> 注（2026-12-18 22:2x）：上表计数为 v2.0 快照（main `7ccccd7` 口径）；截至 `f5fba43` 已新增合入 12 分支（i5-wbrender/i3-wbnarrative/i6-audio/i3-wbai/i6-story/i1-wbedit/i2-wbmod/i6-poli/i1-wbhash/i6-timeline/i6-seedshare-v2/i6-pipeline-roundtrip）+ patrol-D P0 fix（`01bcad4`），相关逐行状态待 `game-dev-requirements` 子进程回填重算（不改已有编号）。
+> 注（2026-12-18 深夜）：上表计数为 v2.0 快照（main `7ccccd7` 口径）；截至 `53b5d43` 已新增合入 21 个合并/提交（含 i5-wbrender/i3-wbnarrative/i6-audio/i3-wbai/i6-story/i1-wbedit/i2-wbmod/i6-poli/i1-wbhash/i6-timeline/patrol-D fix/i6-seedshare-v2/i6-pipeline-roundtrip/i6-wx/content-batch2/i3-wbnet/i5-atlas/m1-gen-spinup-preview/v0-slice-scenarios/arch-sim-composition-root），相关逐行状态待 `game-dev-requirements` 子进程回填重算（不改已有编号）。
 
-### 7.2 已合入 main 的实现（`f5fba43`，作为差距基线；下表为 v2.0 快照，待 `game-dev-requirements` 按 f5fba43 重排）
+### 7.2 已合入 main 的实现（`53b5d43`，作为差距基线；下表为 v2.0 快照，待 `game-dev-requirements` 按 53b5d43 重排）
 
 | crate | main 已有模块（`crates/`） | 对应 F | 遗留 / 风险 |
 |---|---|---|---|
@@ -951,7 +951,7 @@
 | `wb_headless` | bench/cli/driver/json/report/runner/scenario_file/toy | F-169/171/172/173 | **仅 scenario/bench + ToyDriver**；缺 gen/map-preview/replay/longrun/validate-content/fault/chaos/eco-run/--screenshot-script；真实 driver 未接 |
 | `wb_app` / `wb_render` / `wb_mod` / `wb_net` / `wb_narrative` | I0 占位（`wb_app`/`wb_render` 仅 lib.rs 文档与 `use`） | — | 实现全部在分支 |
 
-### 7.3 在飞 / 待合分支（**11 未合 main**，2026-12-18 22:2x；下表为 v2.0 快照，待重排；最新以 `git branch --no-merged main` 与 `game_merge_status.md` 为准）
+### 7.3 在飞 / 待合分支（**24 未合 main**，2026-12-18 深夜；下表为 v2.0 快照，待重排；最新以 `git branch --no-merged main` 与 `game_merge_status.md` 为准）
 
 | 分支 | 头 commit | 审校结论 | 待办 | 合入后覆盖的 F / UI / ART |
 |---|---|---|---|---|

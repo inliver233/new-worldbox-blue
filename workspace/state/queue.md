@@ -15,7 +15,6 @@
 - **允许联网调研**：可派子进程联网搜索/学习游戏开发方法论（敏捷/MVP/垂直切片/里程碑/风险驱动等），用调研得到的思想指导主进程开发规划（结论回写本队列 / GAME_DEV_REQUIREMENTS / SHARED_CONTEXT）。
 - **执行协议**：`synthesis/ops/AGILE_PLAY_PROTOCOL.md`（PWP v1.1，2026-12-18；依据 `ext-research-agile-mvp-playable.md`）：wave 节拍/时间盒、Walking Skeleton 优先（G1/G2/G3）、P0–P3 分级与预提交砍单顺序（10 刀 + 永不砍 5 条）、P2 默认入 backlog 不阻塞合并、质量红线、每 wave 冷启动试玩 10 问、决策闸、角色一页表、复盘模板；调研回填见 `MVP_SCOPE_TRIAGE.md` §8。
 
-
 ## D42 冻结与优先级（D43 主进程裁决，2026-12-18；采纳 `synthesis/blueprint/MVP_SCOPE_TRIAGE.md`）
 
 > 依据：MVP_SCOPE_TRIAGE.md（372 条逐条分诊）+ 用户指令 U42/D42 + U40/D40。**V0 前冻结非 V0 新派，集中资源打通 V0 垂直切片**。
@@ -53,9 +52,11 @@
 - **试玩**：M9 前 3 人内测、V0b 前 5 人走查（闭合 G-8）。
 - **质量红线不降**（D26/D42）：fmt/clippy/test/独立审校/确定性 L1/分层门禁/防 panic/截图证据/许可合规每轮必做；存量债入 **hardening backlog**，新增零容忍；非阻塞 P1/P2 不阻塞可玩节拍。
 
-### 在飞与待派（2026-12-18 深夜）
-- **已派/在飞**：`v0-01-wbapi-contracts`、`v0-02`（arch-sim-composition-root + v0-05-session-bootstrap 合并口径）、`v0-03`（session save roundtrip）、`v0-05-session-bootstrap`、`v0-06-fauna-behavior`、`v0-14`、`v0-16-verify-v0`、`v0-17`、`i5-first-screen`、`i6-real-assets-a1`、`i6-powers-handlers`、`i6-audio-kira`、`i3-m5-custody-jobs-build`、`i6-evo-observatory-p0`、`i6-perf-regress`、`content-fix-lab`、`fix-patrol-e-ci`、`fix-m14-hash-patrol-c`、`arch-passgrid-cell-fix` 等（以 worktree/impl_tasks 为准）。
-- **待派**：`v0-12-hud-panels`（待 `i5-first-screen` 合入/接口稳定后派）、`v0-15` 音频收口（NullBackend/`--audio-null`；真实 Kira 音频资产归 V1）、以及 Iter-1/2 缺口（`v0-07` 神力管线如未并入 powers-handlers、`v0-08` 真实 driver 合并 `i6-realdriver`+`v0-slice-scenarios`、`v0-09` 会话桥等，按 MVP_SCOPE_TRIAGE Iter 表补位）。
+### 在飞与待派（2026-12-18 深夜；game main 写时 `53b5d43`，2026-12-17T23:23:34+08:00）
+- **未合 main 在飞/待合（20 个，以 `git branch --no-merged main` 为准）**：`feat/i0-verify-entry`（`a4889f6`）、`feat/i3-m5-custody-jobs-build`（`256dbb5`）、`feat/i5-first-screen`（`e41b7fb`）、`feat/i6-audio-kira`（`88c5648`）、`feat/i6-baseline`（`ba33787`）、`feat/i6-eco`（`a4f65de`）、`feat/i6-evo-observatory-p0`（`536bb49`）、`feat/i6-perf-regress`（`036b4bd`）、`feat/i6-powers-handlers`（`b65b427`）、`feat/i6-real-assets-a1`（`9061d24`）、`feat/i6-realdriver`（`06f570d`）、`feat/v0-01-wbapi-contracts`（`45353a2`）、`feat/v0-03-save-roundtrip`（`45353a2`）、`feat/v0-04-content-bundle`（`0ff9303`）、`feat/v0-05-session-bootstrap`（`4efbb70`）、`feat/v0-12-hud-panels`（`e41b7fb`）、`feat/v0-14-input-script`（`6257bd1`）、`feat/v0-17-chronicle-feed`（`45353a2`）、`fix/arch-passgrid-cell-fix`（`f9c6a06`）、`fix/patrol-e-ci`（`4527786`）。其中 v0 线：`v0-01-wbapi-contracts`、`v0-03-save-roundtrip`、`v0-04-content-bundle`、`v0-05-session-bootstrap`、`v0-14-input-script`、`v0-16-verify-scaffold`、`v0-17-chronicle-feed`、`v0-slice-scenarios`（已合 3d59423，待从列表消失）；`i5-first-screen`、`i6-real-assets-a1`、`i6-powers-handlers`、`i6-realdriver`、`i6-audio-kira`、`i6-evo-observatory-p0`、`i6-perf-regress`、`i6-baseline`、`i6-eco`、`arch-sim-composition-root`、`i0-verify-entry`、`fix/arch-passgrid-cell-fix`、`fix/patrol-e-ci` 等。
+- **已合入（V0 关键解阻，7ccccd7 之后）**：i5-wbrender、i6-audio、i3-wbai、i6-story、i1-wbedit、i2-wbmod、i6-poli、i1-wbhash、i6-timeline、patrol-D P0 fix（01bcad4）、i6-seedshare-v2、i6-pipeline-roundtrip、i6-wx、content-batch2/i6-content（content/ 入 main）、i3-wbnet、i5-atlas、m1-gen-spinup-preview（6e43b77）、v0-slice-scenarios（3d59423）等（完整见 `synthesis/ops/game_merge_status.md`）。
+- **待派**：`v0-12-hud-panels`（待 `i5-first-screen` 合入/接口稳定后派）、`v0-15` 音频收口（NullBackend/`--audio-null`；真实 Kira 音频资产归 V1）、以及 Iter-1/2 缺口（`v0-06-fauna-behavior`、`v0-07` 神力管线合并 powers-handlers、`v0-08` 真实 driver 合并 `i6-realdriver`+`v0-slice-scenarios`、`v0-09` 会话桥、`v0-10/11/13/18` 按 `MVP_SCOPE_TRIAGE.md` Iter 表补位）。
+- **合并列车状态**：`synthesis/ops/game_merge_status.md`（最新 main/未合队列）+ `merge-train-summary-46f4fda.md`（f888a23→3d59423 逐条 hash/测试/报告）+ `main-health-check-r1`（绿核心/黄台账）。
 
 ## Wave-1 在飞（32）——完成后从下列队列补位，保持 32 在飞
 
@@ -160,3 +161,8 @@
 
 ## 2026-12-18 V0 垂直切片（U40/D40）补充
 - V0 真可玩垂直切片任务见上节；**细化已落盘**：`synthesis/blueprint/V0_PLAYABLE_SLICE.md`（+`-SUMMARY.md`，2026-12-18）；按其中任务拆分/验收脚本/截图矩阵执行，产出后更新本队列状态。
+
+## 2026-12-18 D44 依赖白名单/分层裁决（主进程）
+- 批准 `wb_app`（L4 表现层）依赖下层 L0–L3 crates：`wb_world`/`wb_sim`/`wb_save`/`wb_data`/`wb_path`/`wb_api`/`wb_core`/`wb_render`/`wb_headless`（用于 `i5-first-screen` 真实会话/生成/存档接线）。
+- 方向规则：**L4 可依赖下层；下层不得反向依赖 L4**；`wb_headless→wb_app` 仍禁止；`wb_render`/`wb_audio` 等表现层内部依赖规则保持。
+- 同步：`CONTRACTS-R0.md` §8.5（`V04-CRATE-01`，v0.4 候选：CRATE-13 依赖列 + 允许边 + CRATE-15/CI 白名单禁止边更新）；`GAME_DEV_REQUIREMENTS.md` NFR-05/06 注；来源 `i5-first-screen` + `arch-layering-u38` + 主进程裁决。

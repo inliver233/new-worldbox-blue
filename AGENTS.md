@@ -61,3 +61,4 @@
 - **D41（U41）**：主进程自设并发上限 37 → **34 子进程**（仅约束主进程派发数量，不改 settings.json/CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=37 设置）；在飞自然完成，后续按 34 槽位调度，优先保留编码/审校/合并/巡检。
 - **D42（U42）**：敏捷可玩优先——以尽快拿到可玩版本为节拍；MVP/最小实现优先、时间盒、避免细节牛角尖卡死；不降低质量与目标（分层/可替换/技术债记账/后续加固）；可派联网调研子进程学习游戏开发方法论；见 `queue.md` 敏捷迭代协议与 `GAME_DEV_REQUIREMENTS.md` §8.6。
 - **D43（MVP_SCOPE_TRIAGE 裁决）**：V0 前冻结 24 条 CUT/冻结项与非 V0 新派，集中 V0 垂直切片（174/142/32/24；Iter-0…Iter-5）；FHE-R07 M9 必测 ONB-01…08/11/12 子集、FHE-R14 toast 同屏 3、V0 出口龙版项移 M9 收尾→M10 早期、M9 前 3 人内测/V0b 前 5 人走查；详见 `GAME_DEV_REQUIREMENTS.md` §8.7 与 `queue.md`。
+- **D44（依赖白名单/分层裁决）**：`wb_app`（L4）可依赖下层 L0–L3（wb_world/wb_sim/wb_save/wb_data/wb_path/wb_api/wb_core/wb_render/wb_headless）；下层不得反向依赖 L4；`wb_headless→wb_app` 仍禁止；更新 R0 CRATE-13/CI 白名单（wb_app→wb_world 合法）。见 `CONTRACTS-R0.md` §8.5。

@@ -169,3 +169,18 @@
 - **`GAME_DEV_REQUIREMENTS.md`**：§0 新增「MVP 分级（D42/D43 裁决）」行；新增 §8.7「D42 MVP 分级（MVP-V0/V1/V2/CUT）与冻结清单（D43 裁决）」含分级表、迭代节拍、裁决（FHE-R07、FHE-R14、V0_PLAYABLE_SLICE §7.1、M9 前 3 人内测 / V0b 前 5 人走查、质量红线/hardening backlog）。
 - **`ARCH_HEALTH_PATROL_LEDGER.md` / `ARCH_HEALTH_PATROL.md`**：分诊措辞更新为「阻塞可玩（当轮修）/ 非阻塞（入 hardening backlog）」，并加 D43 冻结说明（存量债冻结、新增零容忍）。
 - 提交：含 7b245f1 之后其他子进程 commit（fix-r2-a/c/d、apply-ideas-i09、apply-fhe-backfill、check_layering 等）与最新未提交产出；冲突扫描无冲突标记；排除 tmp（`workspace/tmp_r2` 仍为 tracked 旧 a*.json/scan.mjs，无新增未跟踪临时文件）。
+
+---
+
+## 12. 本轮追加（2026-12-18 深夜 22:5x–23:3x）——main-health 台账补齐 + D44 依赖白名单裁决
+
+- **入库提交**：含 `apply-fhe-backfill`（bb2d022）、`content-abilities-fix` 主体（03a483b）、`creature-lab`（a34f11c）、`fix(patrol-f)`（628db85）、`docs(agile)`（c9abccd）等新提交与未提交产出。
+- **按 `main-health-check-r1` 维护台账**：
+  - `synthesis/ops/game_merge_status.md` 刷新至写时 main `53b5d43`（23 个合并/提交；未合队列动态 20–24 个；测试口径 1699 passed / 0 failed / 10 ignored @53b5d43）；补入 fix/patrol-d-p0、i6-seedshare-v2、i6-pipeline-roundtrip、i6-wx、content-batch2(i6-content)、i3-wbnet、i5-atlas、m1-gen-spinup-preview、v0-slice-scenarios、arch-sim-composition-root 行。
+  - 新增 `synthesis/ops/merge-train-summary-46f4fda.md`（f888a23→53b5d43 合并列车 10 条：merge hash/分支/测试数/来源报告）；确认 `46f4fda` 报告已由 `merge-i6-content-2026-12-17.md` 补齐（health check 指出的缺口已闭）。
+  - `impl_tasks.csv`：i5-atlas → merged(89da934→8b3d26e)；新增 m1-gen-spinup-preview 行；i6-wx/i3-wbnet/content-batch2 等已由 merge runner 更新。
+  - `ARCH_HEALTH_PATROL_LEDGER.md`：main 观测推进；H-10 → FIXED（i5-atlas 8b3d26e）；H-12/H-13 → VERIFIED；H-16 → FIXING（verify_all 已接 arch.layering）；H-18 → FIXED（基线刷新）；H-01/H-07 → FIXED（arch-sim-composition-root 53b5d43，待复验）；H-24/25/26 补合并进展；新增 H-37（台账滞后，FIXED）、H-38（真实 driver 缺，FIXING）、H-39（46f4fda 报告，FIXED）、H-40（重复 patch，P2 backlog）、H-41（worktree/docs 快照，P2 backlog）；登记 main-health 结论「绿核心/黄台账」。
+  - `GAME_DEV_REQUIREMENTS.md`：§0/§7/§7.1 注/§7.2/§7.3 基线刷新至 53b5d43（动态未合列表）；NFR-05/06 加 D44 注。
+  - `queue.md`：在飞与待派更新（未合列表动态 + 已合 V0 解阻 + 待派 v0-12-hud-panels/v0-15 audio 收口等）；追加 D44 裁决块。
+- **D44 裁决**（主进程）：`wb_app`（L4）可依赖下层 L0–L3（`wb_world`/`wb_sim`/`wb_save`/`wb_data`/`wb_path`/`wb_api`/`wb_core`/`wb_render`/`wb_headless`）；`wb_headless→wb_app` 仍禁止；下层不得反向依赖 L4；`wb_render`/`wb_audio` 表现层内部依赖规则保持。写入 `directives.csv`（D44）、`CLAUDE.md`、`AGENTS.md`、`queue.md`、`CONTRACTS-R0.md` §8.5（`V04-CRATE-01`，v0.4 候选：CRATE-13 依赖列 + 允许边）、`GAME_DEV_REQUIREMENTS.md` NFR-05/06。
+- 未改动 `settings.json`；未触碰 game 仓工作区（只读 git 查询）。

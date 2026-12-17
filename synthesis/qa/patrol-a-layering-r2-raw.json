@@ -1,0 +1,4878 @@
+{
+  "schema": "arch_layering/v1",
+  "generated_at": "2026-12-17T15:33:09.382Z",
+  "game_path": "E:\\新worldbox项目调查\\game",
+  "game_head": "53b5d43754561c4b5438702b663fefc77b55fdf3",
+  "game_branch": "main",
+  "game_dirty": false,
+  "rules": {
+    "layers": {
+      "wb_core": 0,
+      "wb_api": 1,
+      "wb_data": 1,
+      "wb_world": 2,
+      "wb_path": 2,
+      "wb_mod": 2,
+      "wb_sim": 2,
+      "wb_save": 3,
+      "wb_net": 3,
+      "wb_narrative": 3,
+      "wb_render": 4,
+      "wb_app": 4,
+      "wb_headless": 4
+    },
+    "allowed_internal": {
+      "wb_core": [],
+      "wb_api": [
+        "wb_core"
+      ],
+      "wb_data": [
+        "wb_core",
+        "wb_api"
+      ],
+      "wb_world": [
+        "wb_core",
+        "wb_api",
+        "wb_data"
+      ],
+      "wb_path": [
+        "wb_core",
+        "wb_api",
+        "wb_data"
+      ],
+      "wb_mod": [
+        "wb_core",
+        "wb_api",
+        "wb_data"
+      ],
+      "wb_sim": [
+        "wb_core",
+        "wb_api",
+        "wb_world",
+        "wb_path",
+        "wb_data"
+      ],
+      "wb_save": [
+        "wb_core",
+        "wb_api",
+        "wb_world",
+        "wb_data"
+      ],
+      "wb_net": [
+        "wb_core",
+        "wb_api",
+        "wb_save"
+      ],
+      "wb_narrative": [
+        "wb_core",
+        "wb_api",
+        "wb_save"
+      ],
+      "wb_render": [
+        "wb_core",
+        "wb_api"
+      ],
+      "wb_app": [
+        "wb_core",
+        "wb_api",
+        "wb_sim",
+        "wb_save",
+        "wb_render",
+        "wb_mod",
+        "wb_net",
+        "wb_narrative"
+      ],
+      "wb_headless": [
+        "wb_core",
+        "wb_api",
+        "wb_sim",
+        "wb_save",
+        "wb_world",
+        "wb_path",
+        "wb_data",
+        "wb_mod",
+        "wb_net",
+        "wb_narrative"
+      ]
+    },
+    "allowed_third_party": {
+      "wb_data": [
+        "serde",
+        "ron",
+        "blake3"
+      ],
+      "wb_mod": [
+        "serde",
+        "ron"
+      ],
+      "wb_app": [
+        "bevy"
+      ]
+    },
+    "expected_crates": [
+      "wb_core",
+      "wb_api",
+      "wb_data",
+      "wb_world",
+      "wb_path",
+      "wb_mod",
+      "wb_sim",
+      "wb_save",
+      "wb_net",
+      "wb_narrative",
+      "wb_render",
+      "wb_app",
+      "wb_headless"
+    ],
+    "oversized_warn": 800,
+    "oversized_hard": 1500
+  },
+  "summary": {
+    "status": "WARN",
+    "p0": 0,
+    "warn": 71,
+    "findings_total": 71,
+    "crates": 13,
+    "files": 261,
+    "loc": 201226,
+    "prod_loc": 166649,
+    "pub_lines": 10642,
+    "unsafe": 0,
+    "unwrap": 10,
+    "expect": 80,
+    "panic": 2,
+    "todo_macro": 0,
+    "unimplemented": 0,
+    "unreachable": 5,
+    "allow_attr": 42,
+    "allow_attr_prod": 41,
+    "todo_comments": 73,
+    "fixme": 0,
+    "hack": 0,
+    "todo_v03": 41,
+    "tests": 1365,
+    "ignored": 12,
+    "glob_reexports": 11,
+    "fs_hits": 20,
+    "clock_hits": 13,
+    "hollow_edges": 8,
+    "undeclared": 0,
+    "duplicate_type_names": 36,
+    "duplicate_types_watchlist": 29,
+    "oversized_files": 89,
+    "oversized_hard": 35,
+    "findings_p0": 0,
+    "findings_warn": 71
+  },
+  "findings": [
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_app",
+      "detail": "空壳依赖边：wb_app → wb_core（declared-unused）",
+      "file": "crates/wb_app/Cargo.toml",
+      "line": null,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_headless",
+      "detail": "空壳依赖边：wb_headless → wb_data（use-as-underscore）",
+      "file": "crates/wb_headless/src/lib.rs",
+      "line": 106,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_headless",
+      "detail": "空壳依赖边：wb_headless → wb_path（use-as-underscore）",
+      "file": "crates/wb_headless/src/lib.rs",
+      "line": 107,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_net",
+      "detail": "空壳依赖边：wb_net → wb_save（use-as-underscore）",
+      "file": "crates/wb_net/src/lib.rs",
+      "line": 77,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_render",
+      "detail": "空壳依赖边：wb_render → wb_core（use-as-underscore）",
+      "file": "crates/wb_render/src/lib.rs",
+      "line": 119,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_save",
+      "detail": "空壳依赖边：wb_save → wb_data（use-as-underscore）",
+      "file": "crates/wb_save/src/lib.rs",
+      "line": 70,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_sim",
+      "detail": "空壳依赖边：wb_sim → wb_data（use-as-underscore）",
+      "file": "crates/wb_sim/src/lib.rs",
+      "line": 108,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-HOLLOW-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_sim",
+      "detail": "空壳依赖边：wb_sim → wb_path（use-as-underscore）",
+      "file": "crates/wb_sim/src/lib.rs",
+      "line": 109,
+      "suggestion": "真实调用后移除 `use wb_x as _;` 占位；若为预留边，登记 docs/HOLLOW_EDGES.md 并给出到期里程碑；不再需要则删 Cargo.toml 依赖"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_api",
+      "detail": "pub use 通配重导出：crates/wb_api/src/lib.rs:50 ",
+      "file": "crates/wb_api/src/lib.rs",
+      "line": 50,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_api",
+      "detail": "pub use 通配重导出：crates/wb_api/src/lib.rs:52 pub use content::*;",
+      "file": "crates/wb_api/src/lib.rs",
+      "line": 52,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_api",
+      "detail": "pub use 通配重导出：crates/wb_api/src/lib.rs:53 pub use ids::*;",
+      "file": "crates/wb_api/src/lib.rs",
+      "line": 53,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_api",
+      "detail": "pub use 通配重导出：crates/wb_api/src/lib.rs:54 pub use power::*;",
+      "file": "crates/wb_api/src/lib.rs",
+      "line": 54,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_api",
+      "detail": "pub use 通配重导出：crates/wb_api/src/lib.rs:56 pub use ui::*;",
+      "file": "crates/wb_api/src/lib.rs",
+      "line": 56,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_api",
+      "detail": "pub use 通配重导出：crates/wb_api/src/lib.rs:57 pub use view::*;",
+      "file": "crates/wb_api/src/lib.rs",
+      "line": 57,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_sim",
+      "detail": "pub use 通配重导出：crates/wb_sim/src/wx/mod.rs:30 ",
+      "file": "crates/wb_sim/src/wx/mod.rs",
+      "line": 30,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_sim",
+      "detail": "pub use 通配重导出：crates/wb_sim/src/wx/mod.rs:37 pub use params::*;",
+      "file": "crates/wb_sim/src/wx/mod.rs",
+      "line": 37,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_sim",
+      "detail": "pub use 通配重导出：crates/wb_sim/src/wx/mod.rs:38 pub use schedule::*;",
+      "file": "crates/wb_sim/src/wx/mod.rs",
+      "line": 38,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_sim",
+      "detail": "pub use 通配重导出：crates/wb_sim/src/wx/mod.rs:39 pub use weather::*;",
+      "file": "crates/wb_sim/src/wx/mod.rs",
+      "line": 39,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-PUB-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": "wb_world",
+      "detail": "pub use 通配重导出：crates/wb_world/src/lib.rs:124 pub use crate::r#gen::*;",
+      "file": "crates/wb_world/src/lib.rs",
+      "line": 124,
+      "suggestion": "改为显式 `pub use module::{A, B};` 清单，收窄公共 API 面"
+    },
+    {
+      "id": "LAY-SIZE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "超大文件 >800 行：89 个（>1500 行 35 个）；最大：crates/wb_sim/src/story/tests.rs(5030,test), crates/wb_render/src/audio/table.rs(4116), crates/wb_data/src/validate.rs(4060), crates/wb_world/src/edit/tests.rs(3916,test), crates/wb_sim/src/wx/tests.rs(3704,test), crates/wb_sim/src/ai/rules.rs(3303)",
+      "file": "crates/wb_sim/src/story/tests.rs",
+      "line": null,
+      "suggestion": "按职责拆分子模块（validate/{…}.rs、rules/{…}.rs、story/event/{…}.rs）；测试移 tests/ 或拆文件"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Cell：wb_api(crates/wb_api/src/ids.rs:122), wb_path(crates/wb_path/src/types.rs:44)",
+      "file": "crates/wb_api/src/ids.rs",
+      "line": 122,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Cmp：wb_data(crates/wb_data/src/dsl/atoms.rs:31), wb_sim(crates/wb_sim/src/ai/rules.rs:215)",
+      "file": "crates/wb_data/src/dsl/atoms.rs",
+      "line": 31,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Command：wb_api(crates/wb_api/src/command.rs:52), wb_headless(crates/wb_headless/src/scenario_file.rs:105)",
+      "file": "crates/wb_api/src/command.rs",
+      "line": 52,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Condition：wb_data(crates/wb_data/src/dsl/atoms.rs:176), wb_world(crates/wb_world/src/gen/biomes.rs:271)",
+      "file": "crates/wb_data/src/dsl/atoms.rs",
+      "line": 176,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 CueKind：wb_api(crates/wb_api/src/view.rs:167), wb_render(crates/wb_render/src/audio/cue.rs:17)",
+      "file": "crates/wb_api/src/view.rs",
+      "line": 167,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Effect：wb_data(crates/wb_data/src/dsl/atoms.rs:434), wb_sim(crates/wb_sim/src/ai/rules.rs:904)",
+      "file": "crates/wb_data/src/dsl/atoms.rs",
+      "line": 434,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 FirstDivergence：wb_headless(crates/wb_headless/src/report.rs:387), wb_save(crates/wb_save/src/world_hash.rs:273)",
+      "file": "crates/wb_headless/src/report.rs",
+      "line": 387,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 GenOutput：wb_data(crates/wb_data/src/generator.rs:129), wb_world(crates/wb_world/src/gen/mod.rs:597)",
+      "file": "crates/wb_data/src/generator.rs",
+      "line": 129,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 HashCadence：wb_core(crates/wb_core/src/hash.rs:154), wb_net(crates/wb_net/src/hash.rs:578)",
+      "file": "crates/wb_core/src/hash.rs",
+      "line": 154,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 IgniteCause：wb_sim(crates/wb_sim/src/wx/hazard.rs:357), wb_world(crates/wb_world/src/elem/bridge.rs:48)",
+      "file": "crates/wb_sim/src/wx/hazard.rs",
+      "line": 357,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Intent：wb_api(crates/wb_api/src/command.rs:147), wb_sim(crates/wb_sim/src/ai/rules.rs:784)",
+      "file": "crates/wb_api/src/command.rs",
+      "line": 147,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 JsonValue：wb_headless(crates/wb_headless/src/json.rs:10), wb_render(crates/wb_render/src/atlas/json.rs:15)",
+      "file": "crates/wb_headless/src/json.rs",
+      "line": 10,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Layer：wb_api(crates/wb_api/src/ids.rs:83), wb_path(crates/wb_path/src/types.rs:92), wb_world(crates/wb_world/src/terrain.rs:512)",
+      "file": "crates/wb_api/src/ids.rs",
+      "line": 83,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Loaded：wb_data(crates/wb_data/src/load.rs:1536), wb_save(crates/wb_save/src/container.rs:543)",
+      "file": "crates/wb_data/src/load.rs",
+      "line": 1536,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 NeedKind：wb_data(crates/wb_data/src/schema/creature.rs:266), wb_sim(crates/wb_sim/src/ai/utility.rs:60), wb_sim(crates/wb_sim/src/life/needs.rs:78)",
+      "file": "crates/wb_data/src/schema/creature.rs",
+      "line": 266,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 PatchList：wb_data(crates/wb_data/src/patch.rs:88), wb_mod(crates/wb_mod/src/patch.rs:356)",
+      "file": "crates/wb_data/src/patch.rs",
+      "line": 88,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 PatchOp：wb_data(crates/wb_data/src/schema/creature.rs:726), wb_mod(crates/wb_mod/src/patch.rs:235)",
+      "file": "crates/wb_data/src/schema/creature.rs",
+      "line": 726,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 PatchValue：wb_data(crates/wb_data/src/patch.rs:42), wb_mod(crates/wb_mod/src/patch.rs:33)",
+      "file": "crates/wb_data/src/patch.rs",
+      "line": 42,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 PeriodicBucket：wb_data(crates/wb_data/src/index.rs:383), wb_sim(crates/wb_sim/src/ai/rules.rs:1741)",
+      "file": "crates/wb_data/src/index.rs",
+      "line": 383,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Phase：wb_core(crates/wb_core/src/sys.rs:38), wb_sim(crates/wb_sim/src/phase.rs:49)",
+      "file": "crates/wb_core/src/sys.rs",
+      "line": 38,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Poll：wb_path(crates/wb_path/src/astar.rs:112), wb_sim(crates/wb_sim/src/budget.rs:75)",
+      "file": "crates/wb_path/src/astar.rs",
+      "line": 112,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Q12：wb_core(crates/wb_core/src/fixed.rs:78), wb_data(crates/wb_data/src/q12.rs:18)",
+      "file": "crates/wb_core/src/fixed.rs",
+      "line": 78,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Reaction：wb_data(crates/wb_data/src/schema/content.rs:316), wb_world(crates/wb_world/src/elem/table.rs:1087)",
+      "file": "crates/wb_data/src/schema/content.rs",
+      "line": 316,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Reader：wb_mod(crates/wb_mod/src/moddata.rs:99), wb_net(crates/wb_net/src/codec.rs:119), wb_save(crates/wb_save/src/codec.rs:120)",
+      "file": "crates/wb_mod/src/moddata.rs",
+      "line": 99,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 RuleDef：wb_data(crates/wb_data/src/schema/rule.rs:21), wb_sim(crates/wb_sim/src/ai/rules.rs:932)",
+      "file": "crates/wb_data/src/schema/rule.rs",
+      "line": 21,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Season：wb_data(crates/wb_data/src/schema/creature.rs:240), wb_render(crates/wb_render/src/lighting.rs:50)",
+      "file": "crates/wb_data/src/schema/creature.rs",
+      "line": 240,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Trigger：wb_data(crates/wb_data/src/dsl/atoms.rs:128), wb_sim(crates/wb_sim/src/ai/rules.rs:745)",
+      "file": "crates/wb_data/src/dsl/atoms.rs",
+      "line": 128,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Value：wb_headless(crates/wb_headless/src/scenario_file.rs:24), wb_narrative(crates/wb_narrative/src/value.rs:18)",
+      "file": "crates/wb_headless/src/scenario_file.rs",
+      "line": 24,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P1",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Writer：wb_net(crates/wb_net/src/codec.rs:10), wb_save(crates/wb_save/src/codec.rs:14)",
+      "file": "crates/wb_net/src/codec.rs",
+      "line": 10,
+      "suggestion": "单一 owner：跨 crate 契约类型收归 wb_api/wb_core；内容定义归 wb_data；运行态归 owner crate；其余改名（见 ARCHITECTURE_LAYERING_GUIDELINES §1.1/§7）"
+    },
+    {
+      "id": "LAY-ALLOW-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "#[allow(...)] 计数：全部=42（生产=41）",
+      "file": null,
+      "line": null,
+      "suggestion": "每个 allow 应带理由注释；优先拆函数/加类型而不是压制 lint"
+    },
+    {
+      "id": "LAY-CLK-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_path",
+      "detail": "已知遥测豁免（待 Clock 注入） 出现 Instant/SystemTime（2 处）：crates/wb_path/src/queue.rs:25",
+      "file": "crates/wb_path/src/queue.rs",
+      "line": 25,
+      "suggestion": "内核/库路径不得读墙钟；遥测改 Clock/Telemetry 注入或 feature gate（arch-layering-u38 P1-12）"
+    },
+    {
+      "id": "LAY-CLK-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_world",
+      "detail": "非墙钟 crate 出现 Instant/SystemTime（3 处）：crates/wb_world/src/gen/progress.rs:881",
+      "file": "crates/wb_world/src/gen/progress.rs",
+      "line": 881,
+      "suggestion": "内核/库路径不得读墙钟；遥测改 Clock/Telemetry 注入或 feature gate（arch-layering-u38 P1-12）"
+    },
+    {
+      "id": "LAY-DEP-02",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_data",
+      "detail": "第三方过渡项：wb_data → blake3（M-14：wb_data 直依赖 blake3 待移除（改用 wb_core::blake3））",
+      "file": "crates/wb_data/Cargo.toml",
+      "line": null,
+      "suggestion": "按 M-14 收口：wb_data 改 wb_core::blake3 并移除 blake3 crate 直依赖"
+    },
+    {
+      "id": "LAY-IO-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_data",
+      "detail": "过渡期 std::fs：wb_data 8 处（首处 crates/wb_data/src/lib.rs:75；P1-2 待改 ContentSource）",
+      "file": "crates/wb_data/src/lib.rs",
+      "line": 75,
+      "suggestion": "引入 ContentSource trait（wb_api/wb_data），wb_data::load_sources 纯函数；FsContentSource 放宿主"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_core",
+      "detail": "生产代码 panic 面：unwrap=0 expect=1 panic!=0 unreachable!=0（expect@crates/wb_core/src/blake3.rs:302）",
+      "file": "crates/wb_core/src/blake3.rs",
+      "line": 302,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_data",
+      "detail": "生产代码 panic 面：unwrap=1 expect=2 panic!=0 unreachable!=0（expect@crates/wb_data/src/generator.rs:123, expect@crates/wb_data/src/generator.rs:157, unwrap@crates/wb_data/src/index.rs:1391）",
+      "file": "crates/wb_data/src/generator.rs",
+      "line": 123,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_mod",
+      "detail": "生产代码 panic 面：unwrap=0 expect=5 panic!=0 unreachable!=1（expect@crates/wb_mod/src/deps.rs:521, expect@crates/wb_mod/src/manager.rs:123, expect@crates/wb_mod/src/manifest.rs:306, expect@crates/wb_mod/src/manifest.rs:309 …）",
+      "file": "crates/wb_mod/src/deps.rs",
+      "line": 521,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_narrative",
+      "detail": "生产代码 panic 面：unwrap=0 expect=4 panic!=0 unreachable!=0（expect@crates/wb_narrative/src/value.rs:380, expect@crates/wb_narrative/src/value.rs:457, expect@crates/wb_narrative/src/value.rs:482, expect@crates/wb_narrative/src/value.rs:496）",
+      "file": "crates/wb_narrative/src/value.rs",
+      "line": 380,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_path",
+      "detail": "生产代码 panic 面：unwrap=1 expect=1 panic!=0 unreachable!=0（unwrap@crates/wb_path/src/flow.rs:408, expect@crates/wb_path/src/queue.rs:735）",
+      "file": "crates/wb_path/src/flow.rs",
+      "line": 408,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_render",
+      "detail": "生产代码 panic 面：unwrap=0 expect=1 panic!=0 unreachable!=0（expect@crates/wb_render/src/atlas/palette.rs:745）",
+      "file": "crates/wb_render/src/atlas/palette.rs",
+      "line": 745,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_save",
+      "detail": "生产代码 panic 面：unwrap=0 expect=2 panic!=0 unreachable!=0（expect@crates/wb_save/src/fixture.rs:271, expect@crates/wb_save/src/fixture.rs:483）",
+      "file": "crates/wb_save/src/fixture.rs",
+      "line": 271,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_sim",
+      "detail": "生产代码 panic 面：unwrap=0 expect=2 panic!=1 unreachable!=0（expect@crates/wb_sim/src/ai/rules.rs:2010, panic@crates/wb_sim/src/ai/step.rs:331, expect@crates/wb_sim/src/econ/state.rs:77）",
+      "file": "crates/wb_sim/src/ai/rules.rs",
+      "line": 2010,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-PANIC-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": "wb_world",
+      "detail": "生产代码 panic 面：unwrap=8 expect=62 panic!=1 unreachable!=4（unreachable@crates/wb_world/src/eco.rs:398, unreachable@crates/wb_world/src/elem/layer.rs:238, unwrap@crates/wb_world/src/gen/progress_tests.rs:297, unwrap@crates/wb_world/src/gen/progress_tests.rs:297 …）",
+      "file": "crates/wb_world/src/eco.rs",
+      "line": 398,
+      "suggestion": "可恢复路径改 Result/错误枚举；不变量 expect 必须写 `// invariant: 理由` 并附 `# Panics`；新增计数不得高于基线"
+    },
+    {
+      "id": "LAY-TODO-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "注释 TODO/FIXME/HACK：TODO=73（其中 TODO(v0.3)=41） FIXME=0 HACK=0",
+      "file": null,
+      "line": null,
+      "suggestion": "只减不增；TODO(v0.3) 随契约定稿清理；FIXME/HACK 须关联 owner/到期"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 BatchVerdict：wb_net(crates/wb_net/src/peer_buffer.rs:73), wb_sim(crates/wb_sim/src/command.rs:100)",
+      "file": "crates/wb_net/src/peer_buffer.rs",
+      "line": 73,
+      "suggestion": "确认是否同名异义；若为跨层共享类型应上移 wb_api/wb_core 或改名区分"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 CheckResult：wb_headless(crates/wb_headless/src/scenario_runner.rs:83), wb_world(crates/wb_world/src/gen/validate.rs:42)",
+      "file": "crates/wb_headless/src/scenario_runner.rs",
+      "line": 83,
+      "suggestion": "确认是否同名异义；若为跨层共享类型应上移 wb_api/wb_core 或改名区分"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 CommandEnvelope：wb_net(crates/wb_net/src/command.rs:40), wb_sim(crates/wb_sim/src/command.rs:40)",
+      "file": "crates/wb_net/src/command.rs",
+      "line": 40,
+      "suggestion": "确认是否同名异义；若为跨层共享类型应上移 wb_api/wb_core 或改名区分"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 HashKind：wb_net(crates/wb_net/src/hash.rs:709), wb_world(crates/wb_world/src/hash/cadence.rs:252)",
+      "file": "crates/wb_net/src/hash.rs",
+      "line": 709,
+      "suggestion": "确认是否同名异义；若为跨层共享类型应上移 wb_api/wb_core 或改名区分"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Rect：wb_path(crates/wb_path/src/types.rs:147), wb_render(crates/wb_render/src/atlas.rs:266)",
+      "file": "crates/wb_path/src/types.rs",
+      "line": 147,
+      "suggestion": "确认是否同名异义；若为跨层共享类型应上移 wb_api/wb_core 或改名区分"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 Role：wb_data(crates/wb_data/src/dsl/atoms.rs:77), wb_net(crates/wb_net/src/peer.rs:73)",
+      "file": "crates/wb_data/src/dsl/atoms.rs",
+      "line": 77,
+      "suggestion": "确认是否同名异义；若为跨层共享类型应上移 wb_api/wb_core 或改名区分"
+    },
+    {
+      "id": "LAY-TYPE-01",
+      "severity": "P2",
+      "level": "WARN",
+      "crate": null,
+      "detail": "跨 crate 同名类型 StepReport：wb_api(crates/wb_api/src/sim.rs:73), wb_world(crates/wb_world/src/gen/progress.rs:543)",
+      "file": "crates/wb_api/src/sim.rs",
+      "line": 73,
+      "suggestion": "确认是否同名异义；若为跨层共享类型应上移 wb_api/wb_core 或改名区分"
+    }
+  ],
+  "dependencies": {
+    "matrix": {
+      "wb_api": {
+        "layer": 1,
+        "internal": [
+          "wb_core"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_app": {
+        "layer": 4,
+        "internal": [
+          "wb_api",
+          "wb_core",
+          "wb_render"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [
+          "bevy"
+        ],
+        "dev_internal": []
+      },
+      "wb_core": {
+        "layer": 0,
+        "internal": [],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_data": {
+        "layer": 1,
+        "internal": [
+          "wb_api",
+          "wb_core"
+        ],
+        "internal_optional": [],
+        "third_party": [
+          "blake3",
+          "ron",
+          "serde"
+        ],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_headless": {
+        "layer": 4,
+        "internal": [
+          "wb_api",
+          "wb_core",
+          "wb_data",
+          "wb_path",
+          "wb_save",
+          "wb_sim",
+          "wb_world"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_mod": {
+        "layer": 2,
+        "internal": [
+          "wb_data"
+        ],
+        "internal_optional": [],
+        "third_party": [
+          "ron",
+          "serde"
+        ],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_narrative": {
+        "layer": 3,
+        "internal": [
+          "wb_api",
+          "wb_core",
+          "wb_save"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_net": {
+        "layer": 3,
+        "internal": [
+          "wb_api",
+          "wb_core",
+          "wb_save"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_path": {
+        "layer": 2,
+        "internal": [
+          "wb_core"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_render": {
+        "layer": 4,
+        "internal": [
+          "wb_api",
+          "wb_core"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_save": {
+        "layer": 3,
+        "internal": [
+          "wb_api",
+          "wb_core",
+          "wb_data",
+          "wb_world"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_sim": {
+        "layer": 2,
+        "internal": [
+          "wb_api",
+          "wb_core",
+          "wb_data",
+          "wb_path",
+          "wb_world"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      },
+      "wb_world": {
+        "layer": 2,
+        "internal": [
+          "wb_core"
+        ],
+        "internal_optional": [],
+        "third_party": [],
+        "third_party_optional": [],
+        "dev_internal": []
+      }
+    },
+    "edges": [
+      {
+        "from": "wb_api",
+        "to": "wb_core",
+        "layer_from": 1,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_app",
+        "to": "wb_api",
+        "layer_from": 4,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_app",
+        "to": "wb_core",
+        "layer_from": 4,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_app",
+        "to": "wb_render",
+        "layer_from": 4,
+        "layer_to": 4,
+        "optional": false
+      },
+      {
+        "from": "wb_data",
+        "to": "wb_api",
+        "layer_from": 1,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_data",
+        "to": "wb_core",
+        "layer_from": 1,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_headless",
+        "to": "wb_api",
+        "layer_from": 4,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_headless",
+        "to": "wb_core",
+        "layer_from": 4,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_headless",
+        "to": "wb_data",
+        "layer_from": 4,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_headless",
+        "to": "wb_path",
+        "layer_from": 4,
+        "layer_to": 2,
+        "optional": false
+      },
+      {
+        "from": "wb_headless",
+        "to": "wb_save",
+        "layer_from": 4,
+        "layer_to": 3,
+        "optional": false
+      },
+      {
+        "from": "wb_headless",
+        "to": "wb_sim",
+        "layer_from": 4,
+        "layer_to": 2,
+        "optional": false
+      },
+      {
+        "from": "wb_headless",
+        "to": "wb_world",
+        "layer_from": 4,
+        "layer_to": 2,
+        "optional": false
+      },
+      {
+        "from": "wb_mod",
+        "to": "wb_data",
+        "layer_from": 2,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_narrative",
+        "to": "wb_api",
+        "layer_from": 3,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_narrative",
+        "to": "wb_core",
+        "layer_from": 3,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_narrative",
+        "to": "wb_save",
+        "layer_from": 3,
+        "layer_to": 3,
+        "optional": false
+      },
+      {
+        "from": "wb_net",
+        "to": "wb_api",
+        "layer_from": 3,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_net",
+        "to": "wb_core",
+        "layer_from": 3,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_net",
+        "to": "wb_save",
+        "layer_from": 3,
+        "layer_to": 3,
+        "optional": false
+      },
+      {
+        "from": "wb_path",
+        "to": "wb_core",
+        "layer_from": 2,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_render",
+        "to": "wb_api",
+        "layer_from": 4,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_render",
+        "to": "wb_core",
+        "layer_from": 4,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_save",
+        "to": "wb_api",
+        "layer_from": 3,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_save",
+        "to": "wb_core",
+        "layer_from": 3,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_save",
+        "to": "wb_data",
+        "layer_from": 3,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_save",
+        "to": "wb_world",
+        "layer_from": 3,
+        "layer_to": 2,
+        "optional": false
+      },
+      {
+        "from": "wb_sim",
+        "to": "wb_api",
+        "layer_from": 2,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_sim",
+        "to": "wb_core",
+        "layer_from": 2,
+        "layer_to": 0,
+        "optional": false
+      },
+      {
+        "from": "wb_sim",
+        "to": "wb_data",
+        "layer_from": 2,
+        "layer_to": 1,
+        "optional": false
+      },
+      {
+        "from": "wb_sim",
+        "to": "wb_path",
+        "layer_from": 2,
+        "layer_to": 2,
+        "optional": false
+      },
+      {
+        "from": "wb_sim",
+        "to": "wb_world",
+        "layer_from": 2,
+        "layer_to": 2,
+        "optional": false
+      },
+      {
+        "from": "wb_world",
+        "to": "wb_core",
+        "layer_from": 2,
+        "layer_to": 0,
+        "optional": false
+      }
+    ],
+    "closure": {
+      "wb_api": [
+        "wb_core"
+      ],
+      "wb_app": [
+        "wb_api",
+        "wb_core",
+        "wb_render"
+      ],
+      "wb_core": [],
+      "wb_data": [
+        "wb_api",
+        "wb_core"
+      ],
+      "wb_headless": [
+        "wb_api",
+        "wb_core",
+        "wb_data",
+        "wb_path",
+        "wb_save",
+        "wb_sim",
+        "wb_world"
+      ],
+      "wb_mod": [
+        "wb_api",
+        "wb_core",
+        "wb_data"
+      ],
+      "wb_narrative": [
+        "wb_api",
+        "wb_core",
+        "wb_data",
+        "wb_save",
+        "wb_world"
+      ],
+      "wb_net": [
+        "wb_api",
+        "wb_core",
+        "wb_data",
+        "wb_save",
+        "wb_world"
+      ],
+      "wb_path": [
+        "wb_core"
+      ],
+      "wb_render": [
+        "wb_api",
+        "wb_core"
+      ],
+      "wb_save": [
+        "wb_api",
+        "wb_core",
+        "wb_data",
+        "wb_world"
+      ],
+      "wb_sim": [
+        "wb_api",
+        "wb_core",
+        "wb_data",
+        "wb_path",
+        "wb_world"
+      ],
+      "wb_world": [
+        "wb_core"
+      ]
+    },
+    "hollow_edges": [
+      {
+        "crate": "wb_app",
+        "target": "wb_core",
+        "kind": "declared-unused",
+        "markers": [],
+        "used_in_tests_only": false
+      },
+      {
+        "crate": "wb_headless",
+        "target": "wb_data",
+        "kind": "use-as-underscore",
+        "markers": [
+          {
+            "file": "crates/wb_headless/src/lib.rs",
+            "line": 106
+          }
+        ],
+        "used_in_tests_only": false
+      },
+      {
+        "crate": "wb_headless",
+        "target": "wb_path",
+        "kind": "use-as-underscore",
+        "markers": [
+          {
+            "file": "crates/wb_headless/src/lib.rs",
+            "line": 107
+          }
+        ],
+        "used_in_tests_only": false
+      },
+      {
+        "crate": "wb_net",
+        "target": "wb_save",
+        "kind": "use-as-underscore",
+        "markers": [
+          {
+            "file": "crates/wb_net/src/lib.rs",
+            "line": 77
+          }
+        ],
+        "used_in_tests_only": false
+      },
+      {
+        "crate": "wb_render",
+        "target": "wb_core",
+        "kind": "use-as-underscore",
+        "markers": [
+          {
+            "file": "crates/wb_render/src/lib.rs",
+            "line": 119
+          }
+        ],
+        "used_in_tests_only": false
+      },
+      {
+        "crate": "wb_save",
+        "target": "wb_data",
+        "kind": "use-as-underscore",
+        "markers": [
+          {
+            "file": "crates/wb_save/src/lib.rs",
+            "line": 70
+          }
+        ],
+        "used_in_tests_only": false
+      },
+      {
+        "crate": "wb_sim",
+        "target": "wb_data",
+        "kind": "use-as-underscore",
+        "markers": [
+          {
+            "file": "crates/wb_sim/src/lib.rs",
+            "line": 108
+          }
+        ],
+        "used_in_tests_only": false
+      },
+      {
+        "crate": "wb_sim",
+        "target": "wb_path",
+        "kind": "use-as-underscore",
+        "markers": [
+          {
+            "file": "crates/wb_sim/src/lib.rs",
+            "line": 109
+          }
+        ],
+        "used_in_tests_only": false
+      }
+    ],
+    "undeclared": [],
+    "cycles": []
+  },
+  "metrics": {
+    "totals": {
+      "crates": 13,
+      "files": 261,
+      "loc": 201226,
+      "prod_loc": 166649,
+      "pub_lines": 10642,
+      "unsafe": 0,
+      "unwrap": 10,
+      "expect": 80,
+      "panic": 2,
+      "todo_macro": 0,
+      "unimplemented": 0,
+      "unreachable": 5,
+      "allow_attr": 42,
+      "allow_attr_prod": 41,
+      "todo_comments": 73,
+      "fixme": 0,
+      "hack": 0,
+      "todo_v03": 41,
+      "tests": 1365,
+      "ignored": 12,
+      "glob_reexports": 11,
+      "fs_hits": 20,
+      "clock_hits": 13,
+      "hollow_edges": 8,
+      "undeclared": 0,
+      "duplicate_type_names": 36,
+      "duplicate_types_watchlist": 29,
+      "oversized_files": 89,
+      "oversized_hard": 35,
+      "findings_p0": 0,
+      "findings_warn": 71
+    },
+    "crates": {
+      "wb_api": {
+        "layer": 1,
+        "files": 8,
+        "test_files": 0,
+        "loc": 2394,
+        "prod_loc": 2394,
+        "pub_lines": 265,
+        "pub_items": {
+          "mod": 7,
+          "use": 8,
+          "fn": 9,
+          "struct": 41,
+          "enum": 16,
+          "trait": 8,
+          "type": 0,
+          "const": 38,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 0,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 1,
+        "allow_attr_prod": 1,
+        "todo_comments": 42,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 41,
+        "tests": 15,
+        "ignored": 0,
+        "glob_reexports": 6,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 0,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_api/src/lib.rs",
+          "lines": 769
+        },
+        "panic_hit_details": [],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_app": {
+        "layer": 4,
+        "files": 2,
+        "test_files": 1,
+        "loc": 1113,
+        "prod_loc": 864,
+        "pub_lines": 46,
+        "pub_items": {
+          "mod": 0,
+          "use": 0,
+          "fn": 12,
+          "struct": 4,
+          "enum": 0,
+          "trait": 0,
+          "type": 0,
+          "const": 10,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 0,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 0,
+        "allow_attr_prod": 0,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 6,
+        "ignored": 0,
+        "glob_reexports": 0,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 1,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_app/src/lib.rs",
+          "lines": 864
+        },
+        "panic_hit_details": [],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_core": {
+        "layer": 0,
+        "files": 11,
+        "test_files": 0,
+        "loc": 7811,
+        "prod_loc": 7811,
+        "pub_lines": 268,
+        "pub_items": {
+          "mod": 10,
+          "use": 10,
+          "fn": 74,
+          "struct": 22,
+          "enum": 4,
+          "trait": 1,
+          "type": 2,
+          "const": 131,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 1,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 2,
+        "allow_attr_prod": 2,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 135,
+        "ignored": 1,
+        "glob_reexports": 0,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 0,
+        "hollow_in": 2,
+        "max_file": {
+          "file": "crates/wb_core/src/blake3.rs",
+          "lines": 1365
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_core/src/blake3.rs",
+            "line": 302,
+            "snippet": ".expect(                                    );",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_data": {
+        "layer": 1,
+        "files": 16,
+        "test_files": 0,
+        "loc": 12474,
+        "prod_loc": 12474,
+        "pub_lines": 830,
+        "pub_items": {
+          "mod": 16,
+          "use": 12,
+          "fn": 172,
+          "struct": 67,
+          "enum": 34,
+          "trait": 0,
+          "type": 1,
+          "const": 93,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 1,
+        "expect": 2,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 3,
+        "allow_attr_prod": 3,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 19,
+        "ignored": 0,
+        "glob_reexports": 0,
+        "fs_hits": 8,
+        "clock_hits": 0,
+        "hollow_out": 0,
+        "hollow_in": 3,
+        "max_file": {
+          "file": "crates/wb_data/src/validate.rs",
+          "lines": 4060
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_data/src/generator.rs",
+            "line": 123,
+            "snippet": "Q12::from_f64(v).expect(           )",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_data/src/generator.rs",
+            "line": 157,
+            "snippet": "ron::ser::to_string_pretty(v, pretty()).expect(           )",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_data/src/index.rs",
+            "line": 1391,
+            "snippet": "s.hunger = Q12::from_f64(0.6).unwrap();",
+            "kind": "unwrap"
+          }
+        ],
+        "fs_hit_details": [
+          {
+            "file": "crates/wb_data/src/lib.rs",
+            "line": 75,
+            "snippet": "pub use load::{Loaded, SourceSet, Stage, load_dir, load_sources, read_dir};"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 36,
+            "snippet": "use std::fs;"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 424,
+            "snippet": "match fs::read_to_string(path) {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 466,
+            "snippet": "for entry in fs::read_dir(&d)? {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 520,
+            "snippet": "let text = fs::read_to_string(&p).map_err(|e| {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 549,
+            "snippet": "pub fn read_dir(root: &Path) -> std::io::Result<SourceSet> {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 551,
+            "snippet": "let root_entries = fs::read_dir(root)?;"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 1704,
+            "snippet": "let src = read_dir(root)?;"
+          }
+        ],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_headless": {
+        "layer": 4,
+        "files": 15,
+        "test_files": 3,
+        "loc": 11359,
+        "prod_loc": 10656,
+        "pub_lines": 508,
+        "pub_items": {
+          "mod": 12,
+          "use": 13,
+          "fn": 95,
+          "struct": 32,
+          "enum": 7,
+          "trait": 1,
+          "type": 0,
+          "const": 19,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 0,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 1,
+        "allow_attr_prod": 1,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 66,
+        "ignored": 0,
+        "glob_reexports": 0,
+        "fs_hits": 11,
+        "clock_hits": 8,
+        "hollow_out": 2,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_headless/src/scenario_file.rs",
+          "lines": 2690
+        },
+        "panic_hit_details": [],
+        "fs_hit_details": [
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 754,
+            "snippet": "let meta = std::fs::metadata(path)"
+          },
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 763,
+            "snippet": "std::fs::read_to_string(path)"
+          },
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 972,
+            "snippet": "std::fs::create_dir_all(parent)"
+          },
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 975,
+            "snippet": "std::fs::write(out, &json_text)"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 566,
+            "snippet": "std::fs::write(path, &json_text)"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 570,
+            "snippet": "std::fs::write(path, &frame.rgba)"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 690,
+            "snippet": "std::fs::create_dir_all(out_dir)"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 933,
+            "snippet": "std::fs::write(&path, content)"
+          },
+          {
+            "file": "crates/wb_headless/src/sim_save.rs",
+            "line": 147,
+            "snippet": "std::fs::create_dir_all(parent)"
+          },
+          {
+            "file": "crates/wb_headless/src/sim_save.rs",
+            "line": 150,
+            "snippet": "std::fs::write(path, &bytes)"
+          },
+          {
+            "file": "crates/wb_headless/src/sim_save.rs",
+            "line": 161,
+            "snippet": "let bytes = std::fs::read(path)"
+          }
+        ],
+        "clock_hit_details": [
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 453,
+            "snippet": "let t_total = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 461,
+            "snippet": "let t_chunk = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 490,
+            "snippet": "let t_finish = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 498,
+            "snippet": "let t_one = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/report.rs",
+            "line": 1520,
+            "snippet": "SystemTime::now()"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 9,
+            "snippet": "use std::time::Instant;"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 488,
+            "snippet": "let run_start = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 495,
+            "snippet": "let step_start = Instant::now();"
+          }
+        ],
+        "unsafe_hit_details": []
+      },
+      "wb_mod": {
+        "layer": 2,
+        "files": 12,
+        "test_files": 0,
+        "loc": 7874,
+        "prod_loc": 7874,
+        "pub_lines": 409,
+        "pub_items": {
+          "mod": 11,
+          "use": 11,
+          "fn": 148,
+          "struct": 33,
+          "enum": 12,
+          "trait": 0,
+          "type": 1,
+          "const": 50,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 5,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 1,
+        "allow_attr": 5,
+        "allow_attr_prod": 5,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 21,
+        "ignored": 0,
+        "glob_reexports": 0,
+        "fs_hits": 1,
+        "clock_hits": 0,
+        "hollow_out": 0,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_mod/src/patch.rs",
+          "lines": 2292
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_mod/src/deps.rs",
+            "line": 521,
+            "snippet": "(0..n).find(|&i| !done[i]).expect(                     )",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_mod/src/manager.rs",
+            "line": 123,
+            "snippet": "Ok(self.pack.as_ref().expect(                ))",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_mod/src/manifest.rs",
+            "line": 306,
+            "snippet": "RangeExpr::parse(      ).expect(              )",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_mod/src/manifest.rs",
+            "line": 309,
+            "snippet": "RangeExpr::parse(      ).expect(              )",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_mod/src/overlay.rs",
+            "line": 1767,
+            "snippet": "PatchOp::When { .. } => unreachable!(                       ),",
+            "kind": "unreachable"
+          },
+          {
+            "file": "crates/wb_mod/src/patch.rs",
+            "line": 766,
+            "snippet": "let (k, val) = m.iter().next().expect(        );",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [
+          {
+            "file": "crates/wb_mod/src/manifest.rs",
+            "line": 543,
+            "snippet": "let text = std::fs::read_to_string(&path).map_err(|e| {"
+          }
+        ],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_narrative": {
+        "layer": 3,
+        "files": 10,
+        "test_files": 0,
+        "loc": 5774,
+        "prod_loc": 5774,
+        "pub_lines": 421,
+        "pub_items": {
+          "mod": 9,
+          "use": 9,
+          "fn": 131,
+          "struct": 32,
+          "enum": 17,
+          "trait": 1,
+          "type": 2,
+          "const": 118,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 4,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 1,
+        "allow_attr_prod": 1,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 28,
+        "ignored": 0,
+        "glob_reexports": 0,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 0,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_narrative/src/gateway.rs",
+          "lines": 1152
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_narrative/src/value.rs",
+            "line": 380,
+            "snippet": "self.expect(b   )?;",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_narrative/src/value.rs",
+            "line": 457,
+            "snippet": "self.expect(b   )?;",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_narrative/src/value.rs",
+            "line": 482,
+            "snippet": "self.expect(b   )?;",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_narrative/src/value.rs",
+            "line": 496,
+            "snippet": "self.expect(b   )?;",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_net": {
+        "layer": 3,
+        "files": 13,
+        "test_files": 0,
+        "loc": 9385,
+        "prod_loc": 9385,
+        "pub_lines": 571,
+        "pub_items": {
+          "mod": 15,
+          "use": 13,
+          "fn": 202,
+          "struct": 48,
+          "enum": 18,
+          "trait": 2,
+          "type": 1,
+          "const": 98,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 0,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 1,
+        "allow_attr_prod": 1,
+        "todo_comments": 1,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 76,
+        "ignored": 0,
+        "glob_reexports": 0,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 1,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_net/src/peer.rs",
+          "lines": 2038
+        },
+        "panic_hit_details": [],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_path": {
+        "layer": 2,
+        "files": 8,
+        "test_files": 0,
+        "loc": 7176,
+        "prod_loc": 7176,
+        "pub_lines": 382,
+        "pub_items": {
+          "mod": 7,
+          "use": 8,
+          "fn": 163,
+          "struct": 26,
+          "enum": 15,
+          "trait": 1,
+          "type": 1,
+          "const": 68,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 1,
+        "expect": 1,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 8,
+        "allow_attr_prod": 8,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 67,
+        "ignored": 0,
+        "glob_reexports": 0,
+        "fs_hits": 0,
+        "clock_hits": 2,
+        "hollow_out": 0,
+        "hollow_in": 2,
+        "max_file": {
+          "file": "crates/wb_path/src/queue.rs",
+          "lines": 1550
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_path/src/flow.rs",
+            "line": 408,
+            "snippet": "let i = region.local_index(g).unwrap();",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_path/src/queue.rs",
+            "line": 735,
+            "snippet": "let slot = self.slots.get_mut(&entity).expect(                      );",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [],
+        "clock_hit_details": [
+          {
+            "file": "crates/wb_path/src/queue.rs",
+            "line": 25,
+            "snippet": "use std::time::Instant;"
+          },
+          {
+            "file": "crates/wb_path/src/queue.rs",
+            "line": 707,
+            "snippet": "Some(Instant::now())"
+          }
+        ],
+        "unsafe_hit_details": []
+      },
+      "wb_render": {
+        "layer": 4,
+        "files": 31,
+        "test_files": 2,
+        "loc": 26247,
+        "prod_loc": 23986,
+        "pub_lines": 1601,
+        "pub_items": {
+          "mod": 26,
+          "use": 32,
+          "fn": 373,
+          "struct": 97,
+          "enum": 52,
+          "trait": 1,
+          "type": 0,
+          "const": 610,
+          "static": 1
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 1,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 2,
+        "allow_attr_prod": 2,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 186,
+        "ignored": 1,
+        "glob_reexports": 0,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 1,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_render/src/audio/table.rs",
+          "lines": 4116
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_render/src/atlas/palette.rs",
+            "line": 745,
+            "snippet": "Ramp::from_codes(id, codes).expect(                                           )",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_save": {
+        "layer": 3,
+        "files": 25,
+        "test_files": 7,
+        "loc": 13580,
+        "prod_loc": 10615,
+        "pub_lines": 679,
+        "pub_items": {
+          "mod": 17,
+          "use": 19,
+          "fn": 214,
+          "struct": 47,
+          "enum": 10,
+          "trait": 2,
+          "type": 0,
+          "const": 150,
+          "static": 0
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 2,
+        "panic": 0,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 0,
+        "allow_attr_prod": 0,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 116,
+        "ignored": 3,
+        "glob_reexports": 0,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 1,
+        "hollow_in": 1,
+        "max_file": {
+          "file": "crates/wb_save/src/replay.rs",
+          "lines": 1681
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_save/src/fixture.rs",
+            "line": 271,
+            "snippet": ".expect(                                                                );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_save/src/fixture.rs",
+            "line": 483,
+            "snippet": ".expect(                                              )",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_sim": {
+        "layer": 2,
+        "files": 60,
+        "test_files": 9,
+        "loc": 58605,
+        "prod_loc": 42855,
+        "pub_lines": 3088,
+        "pub_items": {
+          "mod": 58,
+          "use": 56,
+          "fn": 800,
+          "struct": 199,
+          "enum": 87,
+          "trait": 7,
+          "type": 9,
+          "const": 772,
+          "static": 6
+        },
+        "unsafe": 0,
+        "unwrap": 0,
+        "expect": 2,
+        "panic": 1,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 0,
+        "allow_attr": 8,
+        "allow_attr_prod": 8,
+        "todo_comments": 30,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 375,
+        "ignored": 6,
+        "glob_reexports": 4,
+        "fs_hits": 0,
+        "clock_hits": 0,
+        "hollow_out": 2,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_sim/src/story/tests.rs",
+          "lines": 5030
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_sim/src/ai/rules.rs",
+            "line": 2010,
+            "snippet": "Self::build(RULES).expect(                                    )",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_sim/src/ai/step.rs",
+            "line": 331,
+            "snippet": "Err(err) => panic!(                                                             ),",
+            "kind": "panic"
+          },
+          {
+            "file": "crates/wb_sim/src/econ/state.rs",
+            "line": 77,
+            "snippet": ".expect(                                                  )",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [],
+        "clock_hit_details": [],
+        "unsafe_hit_details": []
+      },
+      "wb_world": {
+        "layer": 2,
+        "files": 50,
+        "test_files": 8,
+        "loc": 37434,
+        "prod_loc": 24785,
+        "pub_lines": 1574,
+        "pub_items": {
+          "mod": 27,
+          "use": 37,
+          "fn": 477,
+          "struct": 80,
+          "enum": 37,
+          "trait": 5,
+          "type": 5,
+          "const": 423,
+          "static": 1
+        },
+        "unsafe": 0,
+        "unwrap": 8,
+        "expect": 62,
+        "panic": 1,
+        "todo_macro": 0,
+        "unimplemented": 0,
+        "unreachable": 4,
+        "allow_attr": 10,
+        "allow_attr_prod": 9,
+        "todo_comments": 0,
+        "fixme": 0,
+        "hack": 0,
+        "todo_v03": 0,
+        "tests": 255,
+        "ignored": 1,
+        "glob_reexports": 1,
+        "fs_hits": 0,
+        "clock_hits": 3,
+        "hollow_out": 0,
+        "hollow_in": 0,
+        "max_file": {
+          "file": "crates/wb_world/src/edit/tests.rs",
+          "lines": 3916
+        },
+        "panic_hit_details": [
+          {
+            "file": "crates/wb_world/src/eco.rs",
+            "line": 398,
+            "snippet": "None => unreachable!(                        ),",
+            "kind": "unreachable"
+          },
+          {
+            "file": "crates/wb_world/src/elem/layer.rs",
+            "line": 238,
+            "snippet": "None => unreachable!(                        ),",
+            "kind": "unreachable"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 297,
+            "snippet": "let last_a = ra.last().unwrap().snapshot.as_ref().unwrap();",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 297,
+            "snippet": "let last_a = ra.last().unwrap().snapshot.as_ref().unwrap();",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 298,
+            "snippet": "let last_c = rc.last().unwrap().snapshot.as_ref().unwrap();",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 298,
+            "snippet": "let last_c = rc.last().unwrap().snapshot.as_ref().unwrap();",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 304,
+            "snippet": "a.snapshot.as_ref().unwrap().frame,",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 305,
+            "snippet": "d.snapshot.as_ref().unwrap().frame",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 589,
+            "snippet": "assert_eq!(init.snapshot.as_ref().unwrap().kind, SnapshotKind::Void);",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 595,
+            "snippet": "assert_eq!(r1.snapshot.as_ref().unwrap().kind, SnapshotKind::Mask);",
+            "kind": "unwrap"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 24,
+            "snippet": "let outcome = job.step_chunk(budget).expect(       );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 32,
+            "snippet": "let out = job.finish().expect(        );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 76,
+            "snippet": "let oneshot = generate(&params).expect(         );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 86,
+            "snippet": "let job = GenerationJob::with_options(&params, options).expect(     );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 103,
+            "snippet": "let convenience = generate_chunked(&params, BUDGET_4MS).expect(         );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 114,
+            "snippet": "let job = GenerationJob::new(&params).expect(     );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 159,
+            "snippet": "let mut job = GenerationJob::new(&params).expect(     );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 165,
+            "snippet": "let outcome = job.step_chunk(budget).expect(       );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 178,
+            "snippet": "let extra = job.step_chunk(budget).expect(                 );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 182,
+            "snippet": "assert!(job.step_one().expect(                    ).is_none());",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 183,
+            "snippet": "let out = job.finish().expect(        );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 192,
+            "snippet": "let mut job = GenerationJob::new(&params).expect(     );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 193,
+            "snippet": "let o1 = job.step_chunk(Duration::from_millis(1)).expect(        );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 199,
+            "snippet": "let o2 = job.step_chunk(BUDGET_4MS).expect(                    );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 208,
+            "snippet": "let err = job.finish().err().expect(                  );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 213,
+            "snippet": "let mut j = GenerationJob::new(&params).expect(      );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 214,
+            "snippet": "let _ = j.step_chunk(BUDGET_4MS).expect(       );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 215,
+            "snippet": "let _ = j.step_chunk(BUDGET_4MS).expect(       );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 217,
+            "snippet": "let fresh = GenerationJob::new(&params).expect(      );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 220,
+            "snippet": "let oneshot = generate(&params).expect(         );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 224,
+            "snippet": "let mut j = GenerationJob::new(&params).expect(      );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 237,
+            "snippet": "let mut job = GenerationJob::new(&params).expect(      );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 239,
+            "snippet": "if job.step_chunk(BUDGET_8MS).expect(       ).done {",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 279,
+            "snippet": "let (ra, _) = drive(GenerationJob::new(&params).expect(   ), BUDGET_4MS);",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 280,
+            "snippet": "let (rb, _) = drive(GenerationJob::new(&params).expect(   ), BUDGET_4MS);",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 284,
+            "snippet": "let sa = a.snapshot.as_ref().expect(            );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 285,
+            "snippet": "let sb = b.snapshot.as_ref().expect(            );",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 296,
+            "snippet": "let (rc, _) = drive(GenerationJob::new(&other).expect(   ), BUDGET_4MS);",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 301,
+            "snippet": "let (rd, _) = drive(GenerationJob::new(&params).expect(   ), BUDGET_ZERO);",
+            "kind": "expect"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress_tests.rs",
+            "line": 314,
+            "snippet": "let mut job = GenerationJob::new(&params).expect(     );",
+            "kind": "expect"
+          }
+        ],
+        "fs_hit_details": [],
+        "clock_hit_details": [
+          {
+            "file": "crates/wb_world/src/gen/progress.rs",
+            "line": 881,
+            "snippet": "let started = Instant::now();"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress.rs",
+            "line": 1015,
+            "snippet": "let t = Instant::now();"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress.rs",
+            "line": 1049,
+            "snippet": "let chunk_start = Instant::now();"
+          }
+        ],
+        "unsafe_hit_details": []
+      }
+    },
+    "oversized_files": [
+      {
+        "file": "crates/wb_sim/src/story/tests.rs",
+        "crate": "wb_sim",
+        "lines": 5030,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_render/src/audio/table.rs",
+        "crate": "wb_render",
+        "lines": 4116,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_data/src/validate.rs",
+        "crate": "wb_data",
+        "lines": 4060,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_world/src/edit/tests.rs",
+        "crate": "wb_world",
+        "lines": 3916,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/wx/tests.rs",
+        "crate": "wb_sim",
+        "lines": 3704,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/ai/rules.rs",
+        "crate": "wb_sim",
+        "lines": 3303,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_headless/src/scenario_file.rs",
+        "crate": "wb_headless",
+        "lines": 2690,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/poli/tests.rs",
+        "crate": "wb_sim",
+        "lines": 2433,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_mod/src/patch.rs",
+        "crate": "wb_mod",
+        "lines": 2292,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/story/event.rs",
+        "crate": "wb_sim",
+        "lines": 2244,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/poli/mod.rs",
+        "crate": "wb_sim",
+        "lines": 2232,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_render/src/atlas/atlas_meta.rs",
+        "crate": "wb_render",
+        "lines": 2194,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_net/src/peer.rs",
+        "crate": "wb_net",
+        "lines": 2038,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/life/tests.rs",
+        "crate": "wb_sim",
+        "lines": 2022,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/wx/hazard.rs",
+        "crate": "wb_sim",
+        "lines": 2003,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_world/src/gen/seed_share/tests.rs",
+        "crate": "wb_world",
+        "lines": 1985,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_world/src/gen/tests.rs",
+        "crate": "wb_world",
+        "lines": 1958,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_mod/src/overlay.rs",
+        "crate": "wb_mod",
+        "lines": 1949,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/wx/weather.rs",
+        "crate": "wb_sim",
+        "lines": 1927,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_render/src/audio/tests.rs",
+        "crate": "wb_render",
+        "lines": 1854,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_data/src/load.rs",
+        "crate": "wb_data",
+        "lines": 1840,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_world/src/elem/tests.rs",
+        "crate": "wb_world",
+        "lines": 1830,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/story/sift.rs",
+        "crate": "wb_sim",
+        "lines": 1771,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/freq.rs",
+        "crate": "wb_sim",
+        "lines": 1724,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_save/src/replay.rs",
+        "crate": "wb_save",
+        "lines": 1681,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_render/src/atlas/registry.rs",
+        "crate": "wb_render",
+        "lines": 1678,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_headless/src/report.rs",
+        "crate": "wb_headless",
+        "lines": 1649,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_world/src/hash/tests.rs",
+        "crate": "wb_world",
+        "lines": 1643,
+        "test": true,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_save/src/container.rs",
+        "crate": "wb_save",
+        "lines": 1611,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_data/src/index.rs",
+        "crate": "wb_data",
+        "lines": 1572,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/life/events.rs",
+        "crate": "wb_sim",
+        "lines": 1569,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/life/mod.rs",
+        "crate": "wb_sim",
+        "lines": 1562,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_sim/src/ai/claim.rs",
+        "crate": "wb_sim",
+        "lines": 1553,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_path/src/queue.rs",
+        "crate": "wb_path",
+        "lines": 1550,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_world/src/elem/table.rs",
+        "crate": "wb_world",
+        "lines": 1544,
+        "test": false,
+        "hard": true
+      },
+      {
+        "file": "crates/wb_render/src/audio/director.rs",
+        "crate": "wb_render",
+        "lines": 1493,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_path/src/astar.rs",
+        "crate": "wb_path",
+        "lines": 1458,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/ai/life.rs",
+        "crate": "wb_sim",
+        "lines": 1454,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_headless/src/cli.rs",
+        "crate": "wb_headless",
+        "lines": 1446,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_net/src/order.rs",
+        "crate": "wb_net",
+        "lines": 1445,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/atlas/anim.rs",
+        "crate": "wb_render",
+        "lines": 1391,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_core/src/blake3.rs",
+        "crate": "wb_core",
+        "lines": 1365,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_path/src/spatial.rs",
+        "crate": "wb_path",
+        "lines": 1335,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_core/src/slotmap.rs",
+        "crate": "wb_core",
+        "lines": 1324,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/ai/utility.rs",
+        "crate": "wb_sim",
+        "lines": 1321,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/wx/params.rs",
+        "crate": "wb_sim",
+        "lines": 1313,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/anim.rs",
+        "crate": "wb_render",
+        "lines": 1312,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/grid.rs",
+        "crate": "wb_world",
+        "lines": 1237,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/tiles.rs",
+        "crate": "wb_render",
+        "lines": 1231,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_headless/src/scenario_runner.rs",
+        "crate": "wb_headless",
+        "lines": 1204,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/session/host.rs",
+        "crate": "wb_sim",
+        "lines": 1199,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_path/src/flow.rs",
+        "crate": "wb_path",
+        "lines": 1186,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_core/src/sys.rs",
+        "crate": "wb_core",
+        "lines": 1185,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_narrative/src/gateway.rs",
+        "crate": "wb_narrative",
+        "lines": 1152,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_net/src/wire.rs",
+        "crate": "wb_net",
+        "lines": 1148,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_data/src/generator.rs",
+        "crate": "wb_data",
+        "lines": 1145,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/chunk.rs",
+        "crate": "wb_world",
+        "lines": 1135,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/gen/progress.rs",
+        "crate": "wb_world",
+        "lines": 1115,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_headless/src/runner.rs",
+        "crate": "wb_headless",
+        "lines": 1111,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/gen/steps_final.rs",
+        "crate": "wb_world",
+        "lines": 1108,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/gen/mod.rs",
+        "crate": "wb_world",
+        "lines": 1098,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/atlas/palette.rs",
+        "crate": "wb_render",
+        "lines": 1096,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/audio/events_gen.rs",
+        "crate": "wb_render",
+        "lines": 1096,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_net/src/peer_buffer.rs",
+        "crate": "wb_net",
+        "lines": 1077,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/edit/op.rs",
+        "crate": "wb_world",
+        "lines": 1068,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/edit/apply.rs",
+        "crate": "wb_world",
+        "lines": 1034,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/instance.rs",
+        "crate": "wb_render",
+        "lines": 1021,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_save/src/terrain.rs",
+        "crate": "wb_save",
+        "lines": 1018,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_net/src/hash.rs",
+        "crate": "wb_net",
+        "lines": 1007,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_save/src/world_hash.rs",
+        "crate": "wb_save",
+        "lines": 996,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/gen/seed_share/parse.rs",
+        "crate": "wb_world",
+        "lines": 993,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_data/src/schema/creature.rs",
+        "crate": "wb_data",
+        "lines": 967,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/terrain.rs",
+        "crate": "wb_world",
+        "lines": 936,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/camera.rs",
+        "crate": "wb_render",
+        "lines": 930,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/econ/settlement.rs",
+        "crate": "wb_sim",
+        "lines": 921,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_narrative/src/types.rs",
+        "crate": "wb_narrative",
+        "lines": 910,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_render/src/lighting.rs",
+        "crate": "wb_render",
+        "lines": 905,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_save/src/timeline/tests/scrub.rs",
+        "crate": "wb_save",
+        "lines": 895,
+        "test": true,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/budget.rs",
+        "crate": "wb_sim",
+        "lines": 895,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/ai/step.rs",
+        "crate": "wb_sim",
+        "lines": 872,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_app/src/lib.rs",
+        "crate": "wb_app",
+        "lines": 864,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/gen/steps_terrain.rs",
+        "crate": "wb_world",
+        "lines": 863,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/story/chronicle.rs",
+        "crate": "wb_sim",
+        "lines": 855,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/elem/step.rs",
+        "crate": "wb_world",
+        "lines": 855,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/econ/state.rs",
+        "crate": "wb_sim",
+        "lines": 853,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_core/src/fixed.rs",
+        "crate": "wb_core",
+        "lines": 832,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_core/src/rng.rs",
+        "crate": "wb_core",
+        "lines": 823,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_sim/src/command.rs",
+        "crate": "wb_sim",
+        "lines": 820,
+        "test": false,
+        "hard": false
+      },
+      {
+        "file": "crates/wb_world/src/gen/bench.rs",
+        "crate": "wb_world",
+        "lines": 806,
+        "test": true,
+        "hard": false
+      }
+    ],
+    "duplicate_types": [
+      {
+        "name": "BatchVerdict",
+        "crates": [
+          "wb_net",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_net",
+            "file": "crates/wb_net/src/peer_buffer.rs",
+            "line": 73,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/command.rs",
+            "line": 100,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": false
+      },
+      {
+        "name": "Cell",
+        "crates": [
+          "wb_api",
+          "wb_path"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_api",
+            "file": "crates/wb_api/src/ids.rs",
+            "line": 122,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_path",
+            "file": "crates/wb_path/src/types.rs",
+            "line": 44,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "CheckResult",
+        "crates": [
+          "wb_headless",
+          "wb_world"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_headless",
+            "file": "crates/wb_headless/src/scenario_runner.rs",
+            "line": 83,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/gen/validate.rs",
+            "line": 42,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": false
+      },
+      {
+        "name": "Cmp",
+        "crates": [
+          "wb_data",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/dsl/atoms.rs",
+            "line": 31,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/ai/rules.rs",
+            "line": 215,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Command",
+        "crates": [
+          "wb_api",
+          "wb_headless"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_api",
+            "file": "crates/wb_api/src/command.rs",
+            "line": 52,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_headless",
+            "file": "crates/wb_headless/src/scenario_file.rs",
+            "line": 105,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "CommandEnvelope",
+        "crates": [
+          "wb_net",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_net",
+            "file": "crates/wb_net/src/command.rs",
+            "line": 40,
+            "kind": "type"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/command.rs",
+            "line": 40,
+            "kind": "type"
+          }
+        ],
+        "watchlist": false
+      },
+      {
+        "name": "Condition",
+        "crates": [
+          "wb_data",
+          "wb_world"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/dsl/atoms.rs",
+            "line": 176,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/gen/biomes.rs",
+            "line": 271,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "CueKind",
+        "crates": [
+          "wb_api",
+          "wb_render"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_api",
+            "file": "crates/wb_api/src/view.rs",
+            "line": 167,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_render",
+            "file": "crates/wb_render/src/audio/cue.rs",
+            "line": 17,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Effect",
+        "crates": [
+          "wb_data",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/dsl/atoms.rs",
+            "line": 434,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/ai/rules.rs",
+            "line": 904,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "FirstDivergence",
+        "crates": [
+          "wb_headless",
+          "wb_save"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_headless",
+            "file": "crates/wb_headless/src/report.rs",
+            "line": 387,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_save",
+            "file": "crates/wb_save/src/world_hash.rs",
+            "line": 273,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "GenOutput",
+        "crates": [
+          "wb_data",
+          "wb_world"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/generator.rs",
+            "line": 129,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/gen/mod.rs",
+            "line": 597,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "HashCadence",
+        "crates": [
+          "wb_core",
+          "wb_net"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_core",
+            "file": "crates/wb_core/src/hash.rs",
+            "line": 154,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_net",
+            "file": "crates/wb_net/src/hash.rs",
+            "line": 578,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "HashKind",
+        "crates": [
+          "wb_net",
+          "wb_world"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_net",
+            "file": "crates/wb_net/src/hash.rs",
+            "line": 709,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/hash/cadence.rs",
+            "line": 252,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": false
+      },
+      {
+        "name": "IgniteCause",
+        "crates": [
+          "wb_sim",
+          "wb_world"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/wx/hazard.rs",
+            "line": 357,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/elem/bridge.rs",
+            "line": 48,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Intent",
+        "crates": [
+          "wb_api",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_api",
+            "file": "crates/wb_api/src/command.rs",
+            "line": 147,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/ai/rules.rs",
+            "line": 784,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "JsonValue",
+        "crates": [
+          "wb_headless",
+          "wb_render"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_headless",
+            "file": "crates/wb_headless/src/json.rs",
+            "line": 10,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_render",
+            "file": "crates/wb_render/src/atlas/json.rs",
+            "line": 15,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Layer",
+        "crates": [
+          "wb_api",
+          "wb_path",
+          "wb_world"
+        ],
+        "count": 3,
+        "occurrences": [
+          {
+            "crate": "wb_api",
+            "file": "crates/wb_api/src/ids.rs",
+            "line": 83,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_path",
+            "file": "crates/wb_path/src/types.rs",
+            "line": 92,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/terrain.rs",
+            "line": 512,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Loaded",
+        "crates": [
+          "wb_data",
+          "wb_save"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/load.rs",
+            "line": 1536,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_save",
+            "file": "crates/wb_save/src/container.rs",
+            "line": 543,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "NeedKind",
+        "crates": [
+          "wb_data",
+          "wb_sim"
+        ],
+        "count": 3,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/schema/creature.rs",
+            "line": 266,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/ai/utility.rs",
+            "line": 60,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/life/needs.rs",
+            "line": 78,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "PatchList",
+        "crates": [
+          "wb_data",
+          "wb_mod"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/patch.rs",
+            "line": 88,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_mod",
+            "file": "crates/wb_mod/src/patch.rs",
+            "line": 356,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "PatchOp",
+        "crates": [
+          "wb_data",
+          "wb_mod"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/schema/creature.rs",
+            "line": 726,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_mod",
+            "file": "crates/wb_mod/src/patch.rs",
+            "line": 235,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "PatchValue",
+        "crates": [
+          "wb_data",
+          "wb_mod"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/patch.rs",
+            "line": 42,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_mod",
+            "file": "crates/wb_mod/src/patch.rs",
+            "line": 33,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "PeriodicBucket",
+        "crates": [
+          "wb_data",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/index.rs",
+            "line": 383,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/ai/rules.rs",
+            "line": 1741,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Phase",
+        "crates": [
+          "wb_core",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_core",
+            "file": "crates/wb_core/src/sys.rs",
+            "line": 38,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/phase.rs",
+            "line": 49,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Poll",
+        "crates": [
+          "wb_path",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_path",
+            "file": "crates/wb_path/src/astar.rs",
+            "line": 112,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/budget.rs",
+            "line": 75,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Q12",
+        "crates": [
+          "wb_core",
+          "wb_data"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_core",
+            "file": "crates/wb_core/src/fixed.rs",
+            "line": 78,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/q12.rs",
+            "line": 18,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Reaction",
+        "crates": [
+          "wb_data",
+          "wb_world"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/schema/content.rs",
+            "line": 316,
+            "kind": "type"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/elem/table.rs",
+            "line": 1087,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Reader",
+        "crates": [
+          "wb_mod",
+          "wb_net",
+          "wb_save"
+        ],
+        "count": 3,
+        "occurrences": [
+          {
+            "crate": "wb_mod",
+            "file": "crates/wb_mod/src/moddata.rs",
+            "line": 99,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_net",
+            "file": "crates/wb_net/src/codec.rs",
+            "line": 119,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_save",
+            "file": "crates/wb_save/src/codec.rs",
+            "line": 120,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Rect",
+        "crates": [
+          "wb_path",
+          "wb_render"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_path",
+            "file": "crates/wb_path/src/types.rs",
+            "line": 147,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_render",
+            "file": "crates/wb_render/src/atlas.rs",
+            "line": 266,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": false
+      },
+      {
+        "name": "Role",
+        "crates": [
+          "wb_data",
+          "wb_net"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/dsl/atoms.rs",
+            "line": 77,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_net",
+            "file": "crates/wb_net/src/peer.rs",
+            "line": 73,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": false
+      },
+      {
+        "name": "RuleDef",
+        "crates": [
+          "wb_data",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/schema/rule.rs",
+            "line": 21,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/ai/rules.rs",
+            "line": 932,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Season",
+        "crates": [
+          "wb_data",
+          "wb_render"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/schema/creature.rs",
+            "line": 240,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_render",
+            "file": "crates/wb_render/src/lighting.rs",
+            "line": 50,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "StepReport",
+        "crates": [
+          "wb_api",
+          "wb_world"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_api",
+            "file": "crates/wb_api/src/sim.rs",
+            "line": 73,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_world",
+            "file": "crates/wb_world/src/gen/progress.rs",
+            "line": 543,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": false
+      },
+      {
+        "name": "Trigger",
+        "crates": [
+          "wb_data",
+          "wb_sim"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_data",
+            "file": "crates/wb_data/src/dsl/atoms.rs",
+            "line": 128,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_sim",
+            "file": "crates/wb_sim/src/ai/rules.rs",
+            "line": 745,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Value",
+        "crates": [
+          "wb_headless",
+          "wb_narrative"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_headless",
+            "file": "crates/wb_headless/src/scenario_file.rs",
+            "line": 24,
+            "kind": "enum"
+          },
+          {
+            "crate": "wb_narrative",
+            "file": "crates/wb_narrative/src/value.rs",
+            "line": 18,
+            "kind": "enum"
+          }
+        ],
+        "watchlist": true
+      },
+      {
+        "name": "Writer",
+        "crates": [
+          "wb_net",
+          "wb_save"
+        ],
+        "count": 2,
+        "occurrences": [
+          {
+            "crate": "wb_net",
+            "file": "crates/wb_net/src/codec.rs",
+            "line": 10,
+            "kind": "struct"
+          },
+          {
+            "crate": "wb_save",
+            "file": "crates/wb_save/src/codec.rs",
+            "line": 14,
+            "kind": "struct"
+          }
+        ],
+        "watchlist": true
+      }
+    ],
+    "io_clock": {
+      "fs_allowed": [
+        "wb_data",
+        "wb_mod",
+        "wb_save",
+        "wb_headless",
+        "wb_app"
+      ],
+      "fs_transitional": [
+        "wb_data"
+      ],
+      "clock_allowed": [
+        "wb_headless",
+        "wb_app"
+      ],
+      "clock_known": [
+        "wb_path"
+      ],
+      "fs_by_crate": {
+        "wb_data": [
+          {
+            "file": "crates/wb_data/src/lib.rs",
+            "line": 75,
+            "snippet": "pub use load::{Loaded, SourceSet, Stage, load_dir, load_sources, read_dir};"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 36,
+            "snippet": "use std::fs;"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 424,
+            "snippet": "match fs::read_to_string(path) {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 466,
+            "snippet": "for entry in fs::read_dir(&d)? {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 520,
+            "snippet": "let text = fs::read_to_string(&p).map_err(|e| {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 549,
+            "snippet": "pub fn read_dir(root: &Path) -> std::io::Result<SourceSet> {"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 551,
+            "snippet": "let root_entries = fs::read_dir(root)?;"
+          },
+          {
+            "file": "crates/wb_data/src/load.rs",
+            "line": 1704,
+            "snippet": "let src = read_dir(root)?;"
+          }
+        ],
+        "wb_headless": [
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 754,
+            "snippet": "let meta = std::fs::metadata(path)"
+          },
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 763,
+            "snippet": "std::fs::read_to_string(path)"
+          },
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 972,
+            "snippet": "std::fs::create_dir_all(parent)"
+          },
+          {
+            "file": "crates/wb_headless/src/cli.rs",
+            "line": 975,
+            "snippet": "std::fs::write(out, &json_text)"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 566,
+            "snippet": "std::fs::write(path, &json_text)"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 570,
+            "snippet": "std::fs::write(path, &frame.rgba)"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 690,
+            "snippet": "std::fs::create_dir_all(out_dir)"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 933,
+            "snippet": "std::fs::write(&path, content)"
+          },
+          {
+            "file": "crates/wb_headless/src/sim_save.rs",
+            "line": 147,
+            "snippet": "std::fs::create_dir_all(parent)"
+          },
+          {
+            "file": "crates/wb_headless/src/sim_save.rs",
+            "line": 150,
+            "snippet": "std::fs::write(path, &bytes)"
+          },
+          {
+            "file": "crates/wb_headless/src/sim_save.rs",
+            "line": 161,
+            "snippet": "let bytes = std::fs::read(path)"
+          }
+        ],
+        "wb_mod": [
+          {
+            "file": "crates/wb_mod/src/manifest.rs",
+            "line": 543,
+            "snippet": "let text = std::fs::read_to_string(&path).map_err(|e| {"
+          }
+        ]
+      },
+      "clock_by_crate": {
+        "wb_headless": [
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 453,
+            "snippet": "let t_total = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 461,
+            "snippet": "let t_chunk = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 490,
+            "snippet": "let t_finish = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/gen_progress.rs",
+            "line": 498,
+            "snippet": "let t_one = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/report.rs",
+            "line": 1520,
+            "snippet": "SystemTime::now()"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 9,
+            "snippet": "use std::time::Instant;"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 488,
+            "snippet": "let run_start = Instant::now();"
+          },
+          {
+            "file": "crates/wb_headless/src/runner.rs",
+            "line": 495,
+            "snippet": "let step_start = Instant::now();"
+          }
+        ],
+        "wb_path": [
+          {
+            "file": "crates/wb_path/src/queue.rs",
+            "line": 25,
+            "snippet": "use std::time::Instant;"
+          },
+          {
+            "file": "crates/wb_path/src/queue.rs",
+            "line": 707,
+            "snippet": "Some(Instant::now())"
+          }
+        ],
+        "wb_world": [
+          {
+            "file": "crates/wb_world/src/gen/progress.rs",
+            "line": 881,
+            "snippet": "let started = Instant::now();"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress.rs",
+            "line": 1015,
+            "snippet": "let t = Instant::now();"
+          },
+          {
+            "file": "crates/wb_world/src/gen/progress.rs",
+            "line": 1049,
+            "snippet": "let chunk_start = Instant::now();"
+          }
+        ]
+      }
+    }
+  },
+  "since": null,
+  "comparison": {
+    "baseline": "E:\\新worldbox项目调查\\参考项目\\workspace\\state\\arch_metrics_baseline.json",
+    "baseline_generated_at": "2026-12-17T14:23:07.107Z",
+    "baseline_game_head": "1a8754d1843cf3c1caba938b23518832d05dbbce",
+    "current_game_head": "53b5d43754561c4b5438702b663fefc77b55fdf3",
+    "rows": [
+      {
+        "crate": "wb_api",
+        "loc": {
+          "base": 2106,
+          "cur": 2394,
+          "delta": 288,
+          "pct": 13.7
+        },
+        "pub_lines": {
+          "base": 227,
+          "cur": 265,
+          "delta": 38,
+          "pct": 16.7
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 0,
+          "cur": 0,
+          "delta": 0
+        },
+        "tests": {
+          "base": 12,
+          "cur": 15,
+          "delta": 3
+        },
+        "hollow_out": {
+          "base": 0,
+          "cur": 0
+        }
+      },
+      {
+        "crate": "wb_app",
+        "loc": {
+          "base": 1113,
+          "cur": 1113,
+          "delta": 0,
+          "pct": 0
+        },
+        "pub_lines": {
+          "base": 46,
+          "cur": 46,
+          "delta": 0,
+          "pct": 0
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 0,
+          "cur": 0,
+          "delta": 0
+        },
+        "tests": {
+          "base": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        "hollow_out": {
+          "base": 1,
+          "cur": 1
+        }
+      },
+      {
+        "crate": "wb_core",
+        "loc": {
+          "base": 7811,
+          "cur": 7811,
+          "delta": 0,
+          "pct": 0
+        },
+        "pub_lines": {
+          "base": 268,
+          "cur": 268,
+          "delta": 0,
+          "pct": 0
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        "tests": {
+          "base": 135,
+          "cur": 135,
+          "delta": 0
+        },
+        "hollow_out": {
+          "base": 0,
+          "cur": 0
+        }
+      },
+      {
+        "crate": "wb_data",
+        "loc": {
+          "base": 12468,
+          "cur": 12474,
+          "delta": 6,
+          "pct": 0
+        },
+        "pub_lines": {
+          "base": 829,
+          "cur": 830,
+          "delta": 1,
+          "pct": 0.1
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        "tests": {
+          "base": 19,
+          "cur": 19,
+          "delta": 0
+        },
+        "hollow_out": {
+          "base": 0,
+          "cur": 0
+        }
+      },
+      {
+        "crate": "wb_headless",
+        "loc": {
+          "base": 7860,
+          "cur": 11359,
+          "delta": 3499,
+          "pct": 44.5
+        },
+        "pub_lines": {
+          "base": 414,
+          "cur": 508,
+          "delta": 94,
+          "pct": 22.7
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 0,
+          "cur": 0,
+          "delta": 0
+        },
+        "tests": {
+          "base": 54,
+          "cur": 66,
+          "delta": 12
+        },
+        "hollow_out": {
+          "base": 6,
+          "cur": 2
+        }
+      },
+      {
+        "crate": "wb_mod",
+        "loc": {
+          "base": 7874,
+          "cur": 7874,
+          "delta": 0,
+          "pct": 0
+        },
+        "pub_lines": {
+          "base": 409,
+          "cur": 409,
+          "delta": 0,
+          "pct": 0
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        "tests": {
+          "base": 21,
+          "cur": 21,
+          "delta": 0
+        },
+        "hollow_out": {
+          "base": 0,
+          "cur": 0
+        }
+      },
+      {
+        "crate": "wb_narrative",
+        "loc": {
+          "base": 5774,
+          "cur": 5774,
+          "delta": 0,
+          "pct": 0
+        },
+        "pub_lines": {
+          "base": 421,
+          "cur": 421,
+          "delta": 0,
+          "pct": 0
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        "tests": {
+          "base": 28,
+          "cur": 28,
+          "delta": 0
+        },
+        "hollow_out": {
+          "base": 0,
+          "cur": 0
+        }
+      },
+      {
+        "crate": "wb_net",
+        "loc": {
+          "base": 17,
+          "cur": 9385,
+          "delta": 9368,
+          "pct": 55105.9
+        },
+        "pub_lines": {
+          "base": 0,
+          "cur": 571,
+          "delta": 571,
+          "pct": 100
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 0,
+          "cur": 0,
+          "delta": 0
+        },
+        "tests": {
+          "base": 0,
+          "cur": 76,
+          "delta": 76
+        },
+        "hollow_out": {
+          "base": 3,
+          "cur": 1
+        }
+      },
+      {
+        "crate": "wb_path",
+        "loc": {
+          "base": 7176,
+          "cur": 7176,
+          "delta": 0,
+          "pct": 0
+        },
+        "pub_lines": {
+          "base": 382,
+          "cur": 382,
+          "delta": 0,
+          "pct": 0
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        "tests": {
+          "base": 67,
+          "cur": 67,
+          "delta": 0
+        },
+        "hollow_out": {
+          "base": 0,
+          "cur": 0
+        }
+      },
+      {
+        "crate": "wb_render",
+        "loc": {
+          "base": 18277,
+          "cur": 26247,
+          "delta": 7970,
+          "pct": 43.6
+        },
+        "pub_lines": {
+          "base": 1206,
+          "cur": 1601,
+          "delta": 395,
+          "pct": 32.8
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 0,
+          "cur": 1,
+          "delta": 1
+        },
+        "tests": {
+          "base": 134,
+          "cur": 186,
+          "delta": 52
+        },
+        "hollow_out": {
+          "base": 1,
+          "cur": 1
+        }
+      },
+      {
+        "crate": "wb_save",
+        "loc": {
+          "base": 13480,
+          "cur": 13580,
+          "delta": 100,
+          "pct": 0.7
+        },
+        "pub_lines": {
+          "base": 678,
+          "cur": 679,
+          "delta": 1,
+          "pct": 0.1
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        "tests": {
+          "base": 114,
+          "cur": 116,
+          "delta": 2
+        },
+        "hollow_out": {
+          "base": 1,
+          "cur": 1
+        }
+      },
+      {
+        "crate": "wb_sim",
+        "loc": {
+          "base": 46163,
+          "cur": 58605,
+          "delta": 12442,
+          "pct": 27
+        },
+        "pub_lines": {
+          "base": 2531,
+          "cur": 3088,
+          "delta": 557,
+          "pct": 22
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        "tests": {
+          "base": 335,
+          "cur": 375,
+          "delta": 40
+        },
+        "hollow_out": {
+          "base": 3,
+          "cur": 2
+        }
+      },
+      {
+        "crate": "wb_world",
+        "loc": {
+          "base": 35064,
+          "cur": 37434,
+          "delta": 2370,
+          "pct": 6.8
+        },
+        "pub_lines": {
+          "base": 1476,
+          "cur": 1574,
+          "delta": 98,
+          "pct": 6.6
+        },
+        "unsafe": {
+          "base": 0,
+          "cur": 0
+        },
+        "panics": {
+          "base": 6,
+          "cur": 75,
+          "delta": 69
+        },
+        "tests": {
+          "base": 240,
+          "cur": 255,
+          "delta": 15
+        },
+        "hollow_out": {
+          "base": 0,
+          "cur": 0
+        }
+      }
+    ],
+    "totals": {
+      "crates": {
+        "base": 13,
+        "cur": 13,
+        "delta": 0,
+        "pct": null
+      },
+      "files": {
+        "base": 222,
+        "cur": 261,
+        "delta": 39,
+        "pct": null
+      },
+      "loc": {
+        "base": 165183,
+        "cur": 201226,
+        "delta": 36043,
+        "pct": 21.8
+      },
+      "pub_lines": {
+        "base": 8887,
+        "cur": 10642,
+        "delta": 1755,
+        "pct": 19.7
+      },
+      "unsafe": {
+        "base": 0,
+        "cur": 0,
+        "delta": 0,
+        "pct": null
+      },
+      "unwrap": {
+        "base": 2,
+        "cur": 10,
+        "delta": 8,
+        "pct": null
+      },
+      "expect": {
+        "base": 18,
+        "cur": 80,
+        "delta": 62,
+        "pct": null
+      },
+      "panic": {
+        "base": 2,
+        "cur": 2,
+        "delta": 0,
+        "pct": null
+      },
+      "todo_macro": {
+        "base": 0,
+        "cur": 0,
+        "delta": 0,
+        "pct": null
+      },
+      "allow_attr": {
+        "base": 33,
+        "cur": 42,
+        "delta": 9,
+        "pct": null
+      },
+      "todo_comments": {
+        "base": 72,
+        "cur": 73,
+        "delta": 1,
+        "pct": null
+      },
+      "fixme": {
+        "base": 0,
+        "cur": 0,
+        "delta": 0,
+        "pct": null
+      },
+      "hack": {
+        "base": 0,
+        "cur": 0,
+        "delta": 0,
+        "pct": null
+      },
+      "tests": {
+        "base": 1165,
+        "cur": 1365,
+        "delta": 200,
+        "pct": 17.2
+      },
+      "hollow_edges": {
+        "base": 15,
+        "cur": 8,
+        "delta": -7,
+        "pct": null
+      },
+      "duplicate_type_names": {
+        "base": 25,
+        "cur": 36,
+        "delta": 11,
+        "pct": null
+      },
+      "oversized_files": {
+        "base": 71,
+        "cur": 89,
+        "delta": 18,
+        "pct": null
+      }
+    },
+    "new_duplicate_types": [
+      "BatchVerdict",
+      "CheckResult",
+      "CommandEnvelope",
+      "HashCadence",
+      "HashKind",
+      "IgniteCause",
+      "JsonValue",
+      "Rect",
+      "Role",
+      "StepReport",
+      "Writer"
+    ],
+    "new_dependency_edges": [],
+    "drift": [
+      "wb_api: pub 行 227→265 (+16.7%) 超过 ±15%",
+      "wb_headless: LOC 7860→11359 (+44.5%) 超过 ±15%",
+      "wb_headless: pub 行 414→508 (+22.7%) 超过 ±15%",
+      "wb_render: LOC 18277→26247 (+43.6%) 超过 ±15%",
+      "wb_render: pub 行 1206→1601 (+32.8%) 超过 ±15%",
+      "wb_render: 生产 panic 面 0→1（+1）",
+      "wb_sim: LOC 46163→58605 (+27%) 超过 ±15%",
+      "wb_sim: pub 行 2531→3088 (+22%) 超过 ±15%",
+      "wb_world: 生产 panic 面 6→75（+69）",
+      "新增跨 crate 同名类型：BatchVerdict, CheckResult, CommandEnvelope, HashCadence, HashKind, IgniteCause, JsonValue, Rect, Role, StepReport, Writer"
+    ]
+  }
+}
