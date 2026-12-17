@@ -83,6 +83,12 @@
 
 - **I-03 完备内容 API 体系**：方案 B 分阶段 `adopted`（P0：Rust 类型 SSOT + RON + `ContentDiagnostic` + 未读字段审计 + 稳定 ID + schema_version + content_hash 分层 + 闭集 Patch + 阶段 0–5 加载；P1：生成派生物/JSON Schema/文档/Mod overlay 校验 + mod_data + H01–H19；P2：lint/单向 CSV/AST 迁移链/SafeFields 离线原型；P3：编辑器后置）；C `rejected`；D 仅吸收 LDtk/Tiled/Aseprite/JSON Schema 编辑体验，不用 bevy_asset 作内容主加载器；`wb_data` 不改名；不实现脚本层。详见 `synthesis/ideas/I-03-content-api-system/verdict.md`。回填：02/13/20/23/26/27 章。
 
+- **I-04 多尺度世界 / 连续缩放 / 不可见点计算（M-11）**：路线 D′ 部分 `adopted`（P0/P1：连续缩放 + 全景概览；派生摘要金字塔（summary mip chain）派生、不入存档、不入 `world_hash`；观察一致性与宏观积分测试族（`StateHash`@50 / `world_hash`@400 不变）；不可见点计算沿用持久 LOD 分区 + 宏观积分（`INTEGRATE` 默认关）+ 事件预约 + 确定性记账）；4096² 可选大档 `deferred`（附内存/生成/CA/渲染实测门控，未过不承诺）；8192²+ 单体世界与「宇宙级可玩主线」`rejected`。详见 `synthesis/ideas/I-04-multiscale-world-zoom/verdict.md`。回填：10/11/13/14/25/26/27 章（26 `DA-21…DA-24`/`AR-21…AR-22` 扩展族）。
+
+- **I-05 活世界导演 / 涌现叙事 / 神话与信仰自然生成**：部分 `adopted` = A(P0) + B-lite(P1) + D-lite(P1–P2) + C(P2 默认关)；B-full（Director 影响事件生成 / LLM 当导演 / Narrative 入 `world_hash`）`rejected`，D-deep 主线 `deferred`（先原型）。只读 Director 只消费 `HistoryEvent`/编年史/重要性分数，不改事件生成、不写世界状态、不进 `world_hash`；本轮无需 R0 v0.4（如需新 `SystemId` 走 `0x0095+` 变更流程）。详见 `synthesis/ideas/I-05-living-world-director/verdict.md`。回填：06/08/11/21/22/24/26/27 章。
+
+- **I-06 世界时间机器（回放观看 / If-世界分支 / 编舞与 Remix）**：路线 B 分阶段 `adopted`（P0 只读回放观看 + 时间轴 UI，不修改原存档；P1 If-世界分支需 R0 v0.4 登记分支命名空间/增量快照并经 `prototype/time-machine-branch` 实测门控（单分支增量 ≥ 全量快照 50% 或恢复 > 200 ms 回退 P0）；P2 编年史影片/相册导出等 `deferred`）；实时倒带与内嵌编码器 `rejected`；TM-06/分享码/Remix 延后。详见 `synthesis/ideas/I-06-world-time-machine/verdict.md`。回填：11/12/22/23/24/26/27 章（26 `DA-25…DA-28`/`AR-23` 扩展族）。
+
 ## F. R0 契约 v0.2 裁决记录（主进程裁决；2026-12-17）
 
 > 本节记录 `CONTRACTS-R0.md` v0.1 → v0.2 的主进程裁决，落实 R1 各章上报的 R0 与 `DECISIONS-BASELINE.md` 不一致及待裁项。生效后 `CONTRACTS-R0.md` v0.2 为字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算的唯一权威；`DECISIONS-BASELINE.md` §4 改为指向 R0 v0.2 的索引。修订清单见 `synthesis/blueprint/r0-v02-changes.md`。
