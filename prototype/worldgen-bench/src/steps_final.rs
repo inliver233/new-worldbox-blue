@@ -257,6 +257,7 @@ impl Gen {
         st.prewarm_mean_delta_milli = self.wm.stats.prewarm_mean_delta_milli;
         st.violations_before_repair = self.wm.stats.violations_before_repair;
         st.repairs = self.wm.stats.repairs;
+        st.viol_breakdown = self.wm.stats.viol_breakdown;
         st.reject_attempt = self.wm.header.reject_attempt;
         for i in 0..n {
             let b = self.wm.biome[i] as usize;

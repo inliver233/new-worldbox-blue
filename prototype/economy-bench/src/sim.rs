@@ -102,6 +102,8 @@ pub struct Settlement {
     pub stability: i16,
     pub tax_rate_permille: u16,
     pub tax_mult_permille: u16,
+    /// 在岗工人千分比（默认 1000；冲击/疫病可临时下调，冻结下标 ≥ active 的工人）。
+    pub work_permille: u16,
     // 周期累计（每 40 tick 复位）
     pub start_stock: GoodMap<i32>,
     pub produced_cycle: GoodMap<i32>,
@@ -446,6 +448,7 @@ impl Sim {
                 stability: 50,
                 tax_rate_permille: TAX_RATE_PERMILLE,
                 tax_mult_permille: 1000,
+                work_permille: 1000,
                 start_stock,
                 produced_cycle: GoodMap::default(),
                 consumed_need_cycle: GoodMap::default(),
@@ -501,8 +504,9 @@ impl Sim {
     pub fn step_workers(&mut self) {
         for s in self.settlements.iter_mut() {
             let mut stock_changed = false;
+            let active = (s.workers.len() * s.work_permille as usize) / 1000;
             // 1) 推进在制工单；到 0 完成：扣 wip 输入、产出入库、记台账
-            for wi in 0..s.workers.len() {
+            for wi in 0..active {
                 let w = &mut s.workers[wi];
                 if w.remaining == 0 {
                     continue;
@@ -543,7 +547,7 @@ impl Sim {
             if s.scan_failed && !stock_changed {
                 continue;
             }
-            for wi in 0..s.workers.len() {
+            for wi in 0..active {
                 if s.workers[wi].remaining > 0 {
                     continue;
                 }
@@ -869,6 +873,13 @@ impl Sim {
         total
     }
 
+    /// 外部冲击：疫病/罢工（在岗工人千分比；1000 = 全员在岗）。
+    pub fn shock_workers(&mut self, settlement: usize, work_permille: u16) {
+        if let Some(s) = self.settlements.get_mut(settlement) {
+            s.work_permille = work_permille.min(1000);
+        }
+    }
+
     // ------------------------------------------------------------------
     // 对账 / 确定性快照
     // ------------------------------------------------------------------
@@ -985,6 +996,7 @@ impl Sim {
             put_u16(&mut out, s.stability as u16);
             put_u16(&mut out, s.tax_rate_permille);
             put_u16(&mut out, s.tax_mult_permille);
+            put_u16(&mut out, s.work_permille);
             out.push(s.scan_failed as u8);
             out.push(s.prev_sample_valid as u8);
             put_u32(&mut out, s.workers.len() as u32);

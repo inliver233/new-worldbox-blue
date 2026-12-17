@@ -147,8 +147,12 @@ fn one_cmd(args: &[String]) {
     let rep = validate::check(&wm);
     for c in &rep.checks {
         if c.violations > 0 {
-            println!("  CHECK FAIL {}: {}", c.name, c.violations);
+            println!("  CHECK FAIL (after) {}: {}", c.name, c.violations);
         }
+    }
+    const CHECK_NAMES: [&str; 10] = ["biome_range","flow_dir_encoding","flags_fresh_brackish_exclusive","flags_water_required","state_reserved_codes","water_biome_consistency","deep_sea_depth","fresh_biome_flag","owner_zero_at_gen","no_orphan_water"];
+    for (k, &v) in wm.stats.viol_breakdown.iter().enumerate() {
+        if v > 0 { println!("  BEFORE-REPAIR {}: {}", CHECK_NAMES[k], v); }
     }
     if !wm.sites.is_empty() {
         let s = &wm.sites[0];

@@ -274,7 +274,8 @@ impl Gen {
         for (r, &c) in d.order.iter().enumerate() {
             rank[c as usize] = r as u32;
         }
-        self.mem.alloc(n * 4);
+        self.mem.alloc(n * 4); // rank kept until step 7
+        let rank = rank;
         let mut down = vec![0u32; n];
         let spill = &d.spill;
         let wu = w as usize;
@@ -308,11 +309,10 @@ impl Gen {
                 down[i] = best;
             }
         }
-        self.mem.free(n * 4);
-        drop(rank);
         drop(d.out);
         self.out = down;
         self.spill = d.spill;
+        self.rank = rank;
         self.order = d.order;
     }
 
@@ -349,6 +349,7 @@ impl Gen {
             let spill = &self.spill;
             let out = &self.out;
             let order = &self.order;
+            let rank = &self.rank;
             let flux = &self.flux;
             let elev = &mut self.wm.elev;
             let water = &mut self.wm.water;
@@ -407,6 +408,7 @@ impl Gen {
                 let y = c / w;
                 let spc = spill[ci];
                 let flvl = flow_level(flow_dir[ci]);
+                let key_c = (spill[ci], rank[ci]);
                 let mut nbs = [u32::MAX; 4];
                 let mut k = 0usize;
                 if x > 0 {
@@ -427,7 +429,13 @@ impl Gen {
                 }
                 for &nb in &nbs[..k] {
                     let ni = nb as usize;
-                    if water[ni] == 0 && rock[ni] < spc && spill[ni] - rock[ni] < POND_MIN_DROP_DM {
+                    // key(nb) > key(c) keeps the flow chain strictly descending in
+                    // (spill, rank) -> acyclic (draft 03 omits this check).
+                    if water[ni] == 0
+                        && rock[ni] < spc
+                        && spill[ni] - rock[ni] < POND_MIN_DROP_DM
+                        && key_c < (spill[ni], rank[ni])
+                    {
                         elev[ni] = spc - 3;
                         water[ni] = 3;
                         flow_dir[ni] = encode_flow(dir8_between(nb, c, w), flvl);
@@ -497,11 +505,12 @@ impl Gen {
         }
         self.mem.alloc(n);
         self.tag = tag;
-        // release flood temporaries (out/order/flux)
-        self.mem.free(n * (4 + 4 + 4));
+        // release flood temporaries (out/order/flux/rank)
+        self.mem.free(n * (4 + 4 + 4 + 4));
         self.out = Vec::new();
         self.order = Vec::new();
         self.flux = Vec::new();
+        self.rank = Vec::new();
     }
 
     pub(crate) fn step8_coast(&mut self) {

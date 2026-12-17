@@ -182,6 +182,7 @@ pub struct GenStats {
     pub temp_peak_bytes: usize,
     pub climate_bytes: usize,
     pub river_cells_class_none: u32,
+    pub viol_breakdown: [u32; 10],
     pub mask_t: f64,
     pub mask_k: f64,
     pub mask_peak_dm: i16,
@@ -215,6 +216,7 @@ impl Default for GenStats {
             temp_peak_bytes: 0,
             climate_bytes: 0,
             river_cells_class_none: 0,
+            viol_breakdown: [0; 10],
             mask_t: 0.0,
             mask_k: 1.0,
             mask_peak_dm: 0,
@@ -661,6 +663,7 @@ pub(crate) struct Gen {
     pub(crate) order: Vec<u32>,
     pub(crate) flux: Vec<u32>,
     pub(crate) spill: Vec<i16>,
+    pub(crate) rank: Vec<u32>,
     pub(crate) tag: Vec<u8>,
     pub(crate) dist_coast: Vec<u8>,
     pub(crate) dist_river: Vec<u8>,
@@ -711,6 +714,7 @@ impl Gen {
             order: Vec::new(),
             flux: Vec::new(),
             spill: Vec::new(),
+            rank: Vec::new(),
             tag: Vec::new(),
             dist_coast: Vec::new(),
             dist_river: Vec::new(),
@@ -736,6 +740,7 @@ impl Gen {
             order: Vec::new(),
             flux: Vec::new(),
             spill: Vec::new(),
+            rank: Vec::new(),
             tag: Vec::new(),
             dist_coast: Vec::new(),
             dist_river: Vec::new(),
@@ -802,6 +807,9 @@ impl Gen {
             let rep = crate::validate::check_and_repair(&mut self.wm);
             self.wm.stats.violations_before_repair = rep.total_violations;
             self.wm.stats.repairs = rep.repairs;
+            for (k, c) in rep.checks.iter().enumerate().take(10) {
+                self.wm.stats.viol_breakdown[k] = c.violations;
+            }
             self.timing.validate_ms = ms_since(t);
         }
         // (14/15) stats + content_hash / world_hash
@@ -817,6 +825,7 @@ impl Gen {
         self.timing.total_ms = ms_since(t_all);
         // release generation temporaries
         self.spill = Vec::new();
+        self.rank = Vec::new();
         self.tag = Vec::new();
         self.dist_coast = Vec::new();
         self.dist_river = Vec::new();
@@ -834,6 +843,7 @@ impl Gen {
         self.step12_transition();
         self.step15_write_stats_hash();
         self.spill = Vec::new();
+        self.rank = Vec::new();
         self.tag = Vec::new();
         self.dist_coast = Vec::new();
         self.dist_river = Vec::new();

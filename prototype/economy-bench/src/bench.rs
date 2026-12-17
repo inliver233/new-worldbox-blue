@@ -123,6 +123,8 @@ pub fn run_shock(seed: u64) -> ShockResult {
     let pre_ratio = food_price_ratio_permille(&sim, 0);
     let food_stock_pre = food_stock(&sim, 0);
     let lost = sim.shock_harvest(0, 800);
+    // 疫病：前 100 个周期仅 20% 工人在岗，随后恢复全员
+    sim.shock_workers(0, 200);
     let mut ratios: Vec<i64> = Vec::with_capacity(post_cycles as usize);
     let mut grain_ratios: Vec<i64> = Vec::with_capacity(post_cycles as usize);
     let mut bread_ratios: Vec<i64> = Vec::with_capacity(post_cycles as usize);
@@ -131,7 +133,10 @@ pub fn run_shock(seed: u64) -> ShockResult {
     let mut stockout_units = 0i64;
     let mut prev_unmet = sim.metrics.food_unmet_units;
     let mut prev_stockout = sim.metrics.stockout_cycles;
-    for _ in 0..post_cycles {
+    for pc in 0..post_cycles {
+        if pc == 100 {
+            sim.shock_workers(0, 1000);
+        }
         for _ in 0..CYCLE_TICKS {
             sim.tick();
         }
@@ -184,7 +189,7 @@ pub fn run_shock(seed: u64) -> ShockResult {
 
 pub fn print_shock(r: &ShockResult) {
     println!();
-    println!("== SHOCK 歉收—恢复（4 聚落/600 人口；结算 0 损失 80% 食物库存；前 500 周期稳态，后 500 周期观察） ==");
+    println!("== SHOCK 歉收+疫病—恢复（4 聚落/600 人口；结算 0 损失 80% 食物库存 + 前 100 周期仅 20% 工人在岗；前 500 周期稳态，后 500 周期观察） ==");
     println!(
         "lost_units={} food_stock: pre={} min={}  food_price_ratio(‰ of base): pre={} peak={} (+{} 周期) grain_peak={} bread_peak={} 恢复(±5%×5周期)={} 周期  post_last50={}",
         r.lost_units, r.food_stock_pre, r.food_stock_min, r.pre_ratio_permille, r.peak_ratio_permille,

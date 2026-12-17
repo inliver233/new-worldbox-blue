@@ -149,6 +149,23 @@ pub fn check(wm: &WorldMap) -> ValidateReport {
     }
     let ost = orphan_states(wm);
     let orphan = ost.iter().filter(|&&s| s == 3).count() as u32;
+    if std::env::var("WB_DEBUG").is_ok() {
+        let mut shown = 0;
+        for i in 0..n {
+            let b = wm.biome[i];
+            if ((is_water_biome(b) && wm.water[i] == 0) || (is_land_biome(b) && wm.water[i] > 0)) && shown < 6 {
+                eprintln!("DBG biome-water i={i} ({},{}) biome={} water={} flags={} flow={} rock={} elev={}", i % wm.w as usize, i / wm.w as usize, b, wm.water[i], wm.flags[i], wm.flow_dir[i], wm.rock[i], wm.elev[i]);
+                shown += 1;
+            }
+        }
+        let mut shown = 0;
+        for i in 0..n {
+            if ost[i] == 3 && shown < 6 {
+                eprintln!("DBG orphan i={i} ({},{}) biome={} water={} flags={} flow={} elev={}", i % wm.w as usize, i / wm.w as usize, wm.biome[i], wm.water[i], wm.flags[i], wm.flow_dir[i], wm.elev[i]);
+                shown += 1;
+            }
+        }
+    }
     let checks = vec![
         CheckResult { name: "biome_range", violations: biome_range },
         CheckResult { name: "flow_dir_encoding", violations: flow_enc },
@@ -172,10 +189,13 @@ pub fn check_and_repair(wm: &mut WorldMap) -> ValidateReport {
         return first;
     }
     let repairs = repair(wm);
-    let mut second = check(wm);
-    second.total_violations = first.total_violations;
-    second.repairs = repairs;
-    second
+    let second = check(wm);
+    ValidateReport {
+        checks: first.checks,
+        total_violations: first.total_violations,
+        remaining_violations: second.total_violations,
+        repairs,
+    }
 }
 
 pub fn repair(wm: &mut WorldMap) -> u32 {

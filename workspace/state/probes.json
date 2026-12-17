@@ -532,7 +532,8 @@
       "id": "prototype",
       "probe": "prototype_weather_elem_bench",
       "agent": "ae1cf53b13f6a2e55",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:35:06.902Z"
     },
     {
       "id": "prototype",
@@ -727,6 +728,12 @@
     {
       "id": "qa",
       "probe": "impl_review_fix_i0",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_net_loopback_bench",
+      "agent": "af3eac89a5bad1955",
       "status": "dispatched"
     }
   ]
