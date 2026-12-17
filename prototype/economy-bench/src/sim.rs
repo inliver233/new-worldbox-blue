@@ -106,6 +106,8 @@ pub struct Settlement {
     pub consumed_actual_cycle: GoodMap<i32>,
     /// 本周期被生产工单领料消耗的投入品（需求口径的“生产消费/预留”项）。
     pub inputs_used_cycle: GoodMap<i32>,
+    /// 消费需求的千分比余数进位（0..999），保证长期平均消费率 = pop×per/1000（无整数截断偏差）。
+    pub consume_carry: GoodMap<i32>,
     pub exported_cycle: GoodMap<i32>,
     pub imported_cycle: GoodMap<i32>,
     // T0 在制 / 排队
@@ -121,18 +123,18 @@ pub struct Settlement {
 }
 
 impl Settlement {
-    /// 本周期计划消费需求（整数件）：食物按 `FOOD_GOODS` 份额 + 非食物磨损。
-    pub fn consumption_need(&self) -> GoodMap<i32> {
+    /// 本周期计划消费需求（整数件）：食物按 `FOOD_GOODS` 份额 + 非食物磨损；
+    /// 用千分比余数进位（carry）保证长期平均消费率精确等于 `pop × per / 1000`。
+    pub fn consumption_need(&mut self) -> GoodMap<i32> {
         let mut need = GoodMap::<i32>::default();
         let pop = self.pop as i32;
         for &(g, share) in &FOOD_GOODS {
-            need[g] += pop * share / 1000;
+            need[g] += acc_need(pop, share, &mut self.consume_carry[g]);
         }
         for g in 0..GOOD_COUNT as GoodId {
             let per = CONSUME_PER_1000_POP[g as usize];
             if per > 0 {
-                // 向上取整，保证小聚落（pop 25）也有非食物磨损/消费
-                need[g] += (pop * per + 999) / 1000;
+                need[g] += acc_need(pop, per, &mut self.consume_carry[g]);
             }
         }
         need
@@ -185,7 +187,7 @@ impl Settlement {
             let base = BASE_PRICE_Q12[g as usize] as i64;
             let ratio_q12 = ((price << 12) / base).clamp(PRICE_ELASTIC_MIN_Q12, PRICE_ELASTIC_MAX_Q12);
             let plan_target = ((base_target as i64 * ratio_q12) >> 12).max(1) as i32;
-            let plan_floor = plan_target / 2;
+            let plan_floor = plan_target; // order-up-to-target：projected < plan_target 即补货到 plan_target
             let ceiling = self.market.ceiling[g];
             let projected = self.market.stock[g] + self.inflight_outputs[g];
             if projected >= plan_floor {
@@ -446,6 +448,7 @@ impl Sim {
                 consumed_need_cycle: GoodMap::default(),
                 consumed_actual_cycle: GoodMap::default(),
                 inputs_used_cycle: GoodMap::default(),
+                consume_carry: GoodMap::default(),
                 exported_cycle: GoodMap::default(),
                 imported_cycle: GoodMap::default(),
                 wip_inputs: GoodMap::default(),
@@ -696,15 +699,23 @@ impl Sim {
                     + s.produced_cycle[g] as i64
                     + s.imported_cycle[g] as i64;
                 // 需求 = 最终消费 + 生产领料 + 外销 + 合意库存。
-                // 合意库存取期初库存 start_stock（“以现有库存为合意持有量，只补本期消耗”的
-                // 库存调整口径）：于是 supply - demand = 本期产出 + 进口 - 消费 - 领料 - 出口
-                // ≈ 库存变化 ΔS（缺货时另加未满足需求），累计偏差有界 → 价格不会单边漂移；
-                // 配合 T0 补货的价格弹性（price > base → plan_target 上调 → 累库 → 降价），
-                // 价格被拉回基准价附近。副产物/块状供给/无消费商品同样适用。
+                // order-up-to-target 下，稳态期末库存 ≈ target - c（c 为本期吞吐），故取
+                // desired = max(0, target - c)：在 price = base（plan_target = target）时
+                // supply = (target - c) + c = target = c + desired = demand（逐周期平衡，
+                // 无锯齿凸性偏置）；price > base 时 plan_target > target → 累库 → supply > demand
+                // → 降价，price < base 时反向 → 价格被拉回基准价。
                 let c = s.consumed_need_cycle[g] as i64
                     + s.inputs_used_cycle[g] as i64
                     + s.exported_cycle[g] as i64;
-                demand[g] = c + s.start_stock[g] as i64;
+                let target = s.market.target[g] as i64;
+                let desired = if PRODUCER_RECIPE[g as usize].is_none() {
+                    // 副产物（无独立派单，如 Hide）：库存由主产品生产节拍驱动、净流量≈0，
+                    // 合意库存取 target（而非 target - c）。
+                    target
+                } else {
+                    (target - c).max(0)
+                };
+                demand[g] = c + desired;
             }
             settle_market(&mut s.market, &supply, &demand);
         }
@@ -974,6 +985,7 @@ impl Sim {
                 &s.consumed_need_cycle,
                 &s.consumed_actual_cycle,
                 &s.inputs_used_cycle,
+                &s.consume_carry,
                 &s.exported_cycle,
                 &s.imported_cycle,
                 &s.wip_inputs,
@@ -1035,6 +1047,14 @@ impl Sim {
         }
         h
     }
+}
+
+/// 千分比消费累加：`num = pop*per + carry`，返回整数件并把余数写回 carry。
+#[inline]
+fn acc_need(pop: i32, per: i32, carry: &mut i32) -> i32 {
+    let num = pop * per + *carry;
+    *carry = num % 1000;
+    num / 1000
 }
 
 #[inline]

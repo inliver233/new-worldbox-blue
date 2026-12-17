@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 
 use crate::hot::*;
-use crate::hydro;
+use crate::hydro::{self, Drain};
 use crate::pipeline::*;
 use crate::rng::{fbm, noise, StageSlot};
 

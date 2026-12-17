@@ -1,7 +1,9 @@
 //! Steps 13–16 + prewarm: resources/soil, fresh flags, stats/hash, sites/regions.
 #![forbid(unsafe_code)]
 
-use crate::biomes::{HABITABILITY, SOIL_BONUS, TREE_DENSITY_PERMILLE, VEG_BONUS};
+use crate::biomes::{
+    DEEP_SEA, HABITABILITY, ICE, REEF, SHALLOW_SEA, SOIL_BONUS, TREE_DENSITY_PERMILLE, VEG_BONUS,
+};
 use crate::hash::Hasher128;
 use crate::hot::*;
 use crate::pipeline::*;

@@ -4,7 +4,6 @@
 
 use crate::biomes::{self, CellFeatures};
 use crate::climate::{self, ClimateGrid, DEFAULT_TEMP, DEFAULT_WIND};
-use crate::hot::*;
 use crate::hydro;
 use crate::pipeline::*;
 use crate::rng::{fbm, noise, roll_permille, StageSlot};
@@ -65,8 +64,6 @@ impl Gen {
         self.dist_river = dr;
 
         let seed = self.seeds.get(StageSlot::Moist);
-        let s71 = seed ^ 0x71;
-        let s72 = seed ^ 0x72;
         let s_moist = seed ^ 0x6D;
 
         // rain-shadow sweep per row (each row independent)

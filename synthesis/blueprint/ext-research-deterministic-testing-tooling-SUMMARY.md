@@ -1,6 +1,6 @@
 # ext-research-deterministic-testing-tooling 摘要（2026-12-17）
 
-正文 18,456 汉字，DT-01…50、Q-DT-01…12；来源 `web_refs/ext-dettest/SOURCES.md`。
+正文 18,440 汉字，DT-01…50、Q-DT-01…12；来源 `web_refs/ext-dettest/SOURCES.md`。
 
 - 测试：nextest 0.9.154 首选（harness=false 需适配）；insta 1.49.0（INSTA_UPDATE=no、未引用拒绝）；proptest 1.12.0；cargo-mutants 27.1.0（PR 增量）；cargo-fuzz 0.13.2 仅 Linux nightly。
 - turmoil/madsim 绑 tokio，仅移植种子故障注入模式；loom 只测自研并发原语。

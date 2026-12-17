@@ -143,7 +143,7 @@ impl Market {
                 ((pop as i32) * per / 1000).max(4)
             }
         });
-        let floor = GoodMap::from_fn(|g| target.as_array()[g] / 2);
+        let floor = GoodMap::from_fn(|g| target.as_array()[g]); // 订货点=目标（order-up-to；原型关闭迟滞死区，见 README §设计取舍）
         let ceiling = GoodMap::from_fn(|g| target.as_array()[g] * 2);
         let price = GoodMap::from_fn(|g| BASE_PRICE_Q12[g]);
         Self {

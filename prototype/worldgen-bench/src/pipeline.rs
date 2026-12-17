@@ -6,7 +6,7 @@
 use crate::climate::ClimateGrid;
 use crate::hash::Hasher128;
 use crate::hot::*;
-use crate::rng::{StageSeeds, StageSlot, SplitMix64, GEN_VERSION};
+use crate::rng::{StageSeeds, SplitMix64, GEN_VERSION};
 use std::time::Instant;
 
 // ---- parameters (worldgen.ron defaults, R-WG §5.1) ----

@@ -132,7 +132,7 @@ pub fn check(wm: &WorldMap) -> ValidateReport {
         if (st & STATE_FIRE_MASK) == 3 || ((st & STATE_ICE_MASK) >> STATE_ICE_SHIFT) == 3 {
             state_res += 1;
         }
-        if b as usize < BIOME_COUNT {
+        if (b as usize) < BIOME_COUNT {
             if (is_water_biome(b) && wm.water[i] == 0) || (is_land_biome(b) && wm.water[i] > 0) {
                 biome_water += 1;
             }

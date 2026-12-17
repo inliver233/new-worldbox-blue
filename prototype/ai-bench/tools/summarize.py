@@ -1,4 +1,5 @@
-"""汇总 results/run{1,2,3}.txt：按行模板（数字→#）对齐，取 3 次中位数，生成 results/summary.txt（仅标准库）。"""
+"""汇总 results/run{1,2,3}.txt：按 (行模板, 同模板出现序号) 对齐，取 3 次中位数，生成 results/summary.txt（仅标准库）。
+- 数字令牌 → 占位符 \\x00；三次原始文本完全相同则原样保留（保留 05/06/0.30ms/10,000 等写法），否则取数值中位数。"""
 import re
 import statistics
 import sys
@@ -13,14 +14,14 @@ NUM = re.compile(
 
 
 def parse_line(line):
-    vals = []
+    raws = []
 
     def repl(m):
-        vals.append(float(m.group(0).replace(",", "")))
-        return "#"
+        raws.append(m.group(0))
+        return "\x00"
 
     tmpl = NUM.sub(repl, line)
-    return tmpl, vals
+    return tmpl, raws
 
 
 def fmt(v):
@@ -42,33 +43,36 @@ def main():
     order = []
     groups = {}
     for lines in runs:
-        seen_here = set()
+        counts = {}
         for line in lines:
-            tmpl, vals = parse_line(line)
-            if tmpl in seen_here:
-                continue
-            seen_here.add(tmpl)
-            if tmpl not in groups:
-                groups[tmpl] = []
-                order.append(tmpl)
-            groups[tmpl].append(vals)
+            tmpl, raws = parse_line(line)
+            k = counts.get(tmpl, 0)
+            counts[tmpl] = k + 1
+            key = (tmpl, k)
+            if key not in groups:
+                groups[key] = []
+                order.append(key)
+            groups[key].append(raws)
 
-    out = ["=== ai-bench results/summary.txt（3 次运行逐项中位数；行模板对齐）==="]
-    for tmpl in order:
-        rows = groups[tmpl]
+    out = ["=== ai-bench results/summary.txt（3 次运行逐项中位数；按行模板+序号对齐）==="]
+    for key in order:
+        rows = groups[key]
         if len(rows) != len(runs):
             continue
+        tmpl = key[0]
         nvals = len(rows[0])
         if nvals == 0:
             out.append(tmpl)
             continue
-        meds = []
-        for k in range(nvals):
-            col = [r[k] for r in rows]
-            meds.append(statistics.median(col))
-        it = iter(meds)
-        line = re.sub(r"#", lambda m: fmt(next(it)), tmpl)
-        out.append(line)
+        toks = []
+        for i in range(nvals):
+            col = [r[i] for r in rows]
+            if col[0] == col[1] == col[2]:
+                toks.append(col[0])
+            else:
+                toks.append(fmt(statistics.median(float(c.replace(",", "")) for c in col)))
+        it = iter(toks)
+        out.append(re.sub("\x00", lambda m: next(it), tmpl))
     (RES / "summary.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"wrote {RES / 'summary.txt'} ({len(out)} lines)")
 

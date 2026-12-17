@@ -68,7 +68,7 @@ pub const TRADEABLE: [bool; GOOD_COUNT] = ACTIVE_GOOD;
 /// Meat 份额下调至 100‰ 与 Hide 副产物平衡（HuntMeat 1 Meat + 1 Hide；Hide 由人口皮革磨损 + 织布消耗）。
 pub const FOOD_GOODS: [(GoodId, i32); 4] = [(BREAD, 300), (GRAIN, 350), (FISH, 250), (MEAT, 100)];
 
-/// 每 1000 人口的目标库存（单位：件；floor = target/2，ceiling = target×2）。
+/// 每 1000 人口的目标库存（单位：件；floor = target（订货点），ceiling = target×2）。
 /// 食物按约 2–4 个经济周期的消费量备货；中间品/工具按生产链节拍备货。
 pub const TARGET_PER_1000_POP: [i32; GOOD_COUNT] = [
     2000, // Grain

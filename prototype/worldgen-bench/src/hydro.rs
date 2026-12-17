@@ -24,7 +24,7 @@ pub fn priority_flood(rock: &[i16], w: u32, h: u32, sea: i16) -> Drain {
     let mut order: Vec<u32> = Vec::with_capacity(n);
     let mut heap: BinaryHeap<Reverse<u64>> = BinaryHeap::with_capacity(n / 4 + 1024);
 
-    let mut seed = |c: u32, out: &mut [u32], spill: &mut [i16], heap: &mut BinaryHeap<Reverse<u64>>| {
+    let seed = |c: u32, out: &mut [u32], spill: &mut [i16], heap: &mut BinaryHeap<Reverse<u64>>| {
         let ci = c as usize;
         if out[ci] != u32::MAX {
             return;
@@ -49,7 +49,7 @@ pub fn priority_flood(rock: &[i16], w: u32, h: u32, sea: i16) -> Drain {
         let x = c % w;
         let y = c / w;
         // 4-neighbours (up/down/left/right)
-        let mut visit = |nb: u32, out: &mut [u32], spill: &mut [i16], heap: &mut BinaryHeap<Reverse<u64>>| {
+        let visit = |nb: u32, out: &mut [u32], spill: &mut [i16], heap: &mut BinaryHeap<Reverse<u64>>| {
             let ni = nb as usize;
             if out[ni] != u32::MAX {
                 return;
@@ -99,7 +99,7 @@ pub fn dist_bfs(is_src: &[u8], w: u32, h: u32) -> Vec<u8> {
         let nd = d.saturating_add(1);
         let x = c % w;
         let y = c / w;
-        let mut visit = |nb: u32, dist: &mut [u8], queue: &mut Vec<u32>| {
+        let visit = |nb: u32, dist: &mut [u8], queue: &mut Vec<u32>| {
             let ni = nb as usize;
             if dist[ni] == u8::MAX {
                 dist[ni] = nd;

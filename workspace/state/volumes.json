@@ -16,11 +16,12 @@
       "id": "02",
       "slug": "02-world-grid-physics-climate",
       "file": "synthesis/volumes/02-world-grid-physics-climate.md",
-      "status": "revising-r0v02",
+      "status": "revised-r0v02",
       "agent": "af894ed33c3be88fe",
       "started_at": "2026-12-17T10:28:45.940Z",
       "finished_at": "2026-12-17T10:45:04.370Z",
-      "review_round1": "synthesis/qa/volumes-review-round1.md"
+      "review_round1": "synthesis/qa/volumes-review-round1.md",
+      "words": 21136
     },
     {
       "id": "03",

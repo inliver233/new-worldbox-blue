@@ -402,15 +402,22 @@ pub fn run() {
         b.world.rolling_hash,
         roll_ok
     );
-    // 状态哈希单次成本（用于从集成 tick 耗时中剥离哈希成本）
-    let mut hash_samples = Vec::with_capacity(200);
-    for _ in 0..200 {
-        let t = Instant::now();
-        let h = black_box(a.world.compute_state_hash());
-        hash_samples.push(t.elapsed().as_nanos() as f64);
-        black_box(h);
+    // 状态哈希单次成本（3 批 × 200 次取各批中位数的最小值，降低背景负载干扰）
+    let mut hash_med = f64::INFINITY;
+    for _ in 0..3 {
+        let mut hash_samples = Vec::with_capacity(200);
+        for _ in 0..200 {
+            let t = Instant::now();
+            let h = black_box(a.world.compute_state_hash());
+            hash_samples.push(t.elapsed().as_nanos() as f64);
+            black_box(h);
+        }
+        let m = stats_full(&hash_samples).median;
+        if m < hash_med {
+            hash_med = m;
+        }
     }
-    let hst = stats_full(&hash_samples);
+    let step_est = (st.median - hash_med).max(0.0);
     println!(
         "[det] 集成世界耗时: 实例A {:.1} ms（{:.1} µs/tick；tick median={:.1} µs p95={:.1} µs p99={:.1} µs max={:.1} µs）| 实例B {:.1} ms（{:.1} µs/tick）| 其中每 tick 全量 state_hash 成本 median={:.1} µs（覆盖 2000 个体 + 512 槽 + 4096 桶 + 20000 群体）→ 不含哈希的 8 阶段步进约 {:.1} µs/tick",
         dur_a.as_secs_f64() * 1e3,
@@ -421,8 +428,8 @@ pub fn run() {
         st.max / 1e3,
         dur_b.as_secs_f64() * 1e3,
         dur_b.as_nanos() as f64 / ticks as f64 / 1e3,
-        hst.median / 1e3,
-        (st.median - hst.median) / 1e3
+        hash_med / 1e3,
+        step_est / 1e3
     );
     println!(
         "[det] 阶段顺序: 首 tick trace={:?} | 全部 {ticks} tick 固定为 [1..=8] = {} (A) / {} (B)",

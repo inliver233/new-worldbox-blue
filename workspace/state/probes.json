@@ -557,7 +557,8 @@
       "id": "impl",
       "probe": "impl_i1_wbapi",
       "agent": "a95ad6a16c4418a8d",
-      "status": "dispatched"
+      "status": "review",
+      "commit": "cefa38b"
     },
     {
       "id": "impl",
@@ -689,6 +690,30 @@
     {
       "id": "qa",
       "probe": "volumes_revision_spotcheck",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i1_wbapi",
+      "agent": "a3c2f8798e430a274",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "volumes_review_round2",
+      "agent": "aa16a0291638802bd",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_early_review_wave34",
+      "agent": "a9d1a8833f936abfd",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "prototype_artqa_pipeline",
+      "agent": "x",
       "status": "dispatched"
     }
   ]

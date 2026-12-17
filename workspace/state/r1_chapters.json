@@ -159,7 +159,9 @@
       "doc": "22",
       "slug": "macro-history-narrative",
       "agent": "a72354f074aeb02fc",
-      "status": "dispatched"
+      "status": "done",
+      "words": 19136,
+      "finished_at": "2026-12-17T11:32:01.581Z"
     },
     {
       "doc": "24",
