@@ -158,6 +158,7 @@ pub struct WorldHeader {
 #[derive(Clone, Debug)]
 pub struct GenStats {
     pub land_cells: u32,
+    pub land_surface_cells: u32,
     pub sea_cells: u32,
     pub fresh_cells: u32,
     pub brackish_cells: u32,
@@ -190,6 +191,7 @@ impl Default for GenStats {
     fn default() -> Self {
         Self {
             land_cells: 0,
+            land_surface_cells: 0,
             sea_cells: 0,
             fresh_cells: 0,
             brackish_cells: 0,

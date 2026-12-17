@@ -265,6 +265,9 @@ impl Gen {
             }
             let wt = self.wm.water[i];
             let fl = self.wm.flags[i];
+            if self.wm.rock[i] > 0 {
+                st.land_surface_cells += 1;
+            }
             if wt == 0 {
                 st.land_cells += 1;
             } else if fl & FLAG_BRACKISH != 0 {
@@ -314,7 +317,7 @@ impl Gen {
                 st.min_elev = e;
             }
         }
-        st.land_permille = (st.land_cells as u64 * 1000 / n as u64) as u32;
+        st.land_permille = (st.land_surface_cells as u64 * 1000 / n as u64) as u32;
         st.hot_bytes = n * 16;
         st.temp_peak_bytes = self.mem.peak;
         st.climate_bytes = self.wm.climate.bytes();

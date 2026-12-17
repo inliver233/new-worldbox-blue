@@ -54,8 +54,9 @@ fn print_wm_summary(wm: &worldgen_bench::pipeline::WorldMap) {
         hex16(&wm.world_hash)
     );
     println!(
-        "  stats: land={} ({}‰) sea={} fresh={} brackish={} lakes={} ponds={} rivers={} falls={} outlets={} trees={} ore={} fish={} max_elev={} min_elev={} gen_t={} violations={} repairs={} river_class_none={} prewarm_delta_milli={}",
+        "  stats: land_dry={} land_surface={} ({}‰) sea={} fresh={} brackish={} lakes={} ponds={} rivers={} falls={} outlets={} trees={} ore={} fish={} max_elev={} min_elev={} gen_t={} violations={} repairs={} river_class_none={} prewarm_delta_milli={}",
         s.land_cells,
+        s.land_surface_cells,
         s.land_permille,
         s.sea_cells,
         s.fresh_cells,
@@ -143,6 +144,12 @@ fn one_cmd(args: &[String]) {
     print_step_table(&wm.timing);
     print_wm_summary(&wm);
     print_biomes(&wm);
+    let rep = validate::check(&wm);
+    for c in &rep.checks {
+        if c.violations > 0 {
+            println!("  CHECK FAIL {}: {}", c.name, c.violations);
+        }
+    }
     if !wm.sites.is_empty() {
         let s = &wm.sites[0];
         println!(

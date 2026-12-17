@@ -73,7 +73,7 @@ impl Gen {
                     e += b.h * t * t * ridge;
                 }
                 let edge = nx.min(1.0 - nx).min(ny).min(1.0 - ny);
-                e = e.min(edge * 1100.0 - 22.0);
+                e = e.min(edge * 3200.0 - 22.0);
                 row[lx] = e;
             }
         });
@@ -137,6 +137,57 @@ impl Gen {
         });
         let _ = h;
         self.elev_lo = Vec::new();
+        // full-res land-fraction correction: histogram threshold + rescale to target peak
+        let n = self.n;
+        let rock = &mut self.wm.rock;
+        const LO: i32 = -2550;
+        const HI: i32 = 3000;
+        let nb = (HI - LO + 1) as usize;
+        let mut hist = vec![0u32; nb];
+        for y in 1..(h as usize - 1) {
+            for x in 1..(w as usize - 1) {
+                let v = rock[y * w as usize + x].clamp(LO as i16, HI as i16) as i32 - LO;
+                hist[v as usize] += 1;
+            }
+        }
+        let target_land =
+            ((self.p.style.land_permille() as f64 / 1000.0) * n as f64).round() as u32;
+        let mut cum = 0u32;
+        let mut t2 = LO;
+        for b in (0..nb).rev() {
+            if cum >= target_land {
+                break;
+            }
+            cum += hist[b];
+            t2 = LO + b as i32;
+        }
+        let mut max_v = i16::MIN;
+        for y in 1..(h as usize - 1) {
+            for x in 1..(w as usize - 1) {
+                let v = rock[y * w as usize + x];
+                if v > max_v {
+                    max_v = v;
+                }
+            }
+        }
+        let k2 = if (max_v as i32) > t2 {
+            self.p.style.target_peak_dm() / ((max_v as i32 - t2) as f64)
+        } else {
+            1.0
+        };
+        let wu = w as usize;
+        for y in 0..h as usize {
+            for x in 0..wu {
+                let i = y * wu + x;
+                let mut v = (((rock[i] as i32 - t2) as f64) * k2).round().clamp(-2550.0, 3000.0) as i16;
+                if x == 0 || y == 0 || x == wu - 1 || y == h as usize - 1 {
+                    v = v.min(-16);
+                }
+                rock[i] = v;
+            }
+        }
+        self.wm.stats.mask_t = t2 as f64;
+        self.wm.stats.mask_k = k2;
     }
 
     pub(crate) fn step3_erosion(&mut self) {
@@ -212,9 +263,55 @@ impl Gen {
     }
 
     pub(crate) fn step5_flood(&mut self) {
-        let d: Drain = hydro::priority_flood(&self.wm.rock, self.w, self.h, self.p.sea_level_dm);
-        self.mem.alloc(self.n * (4 + 2 + 4));
-        self.out = d.out;
+        let (w, h, n) = (self.w, self.h, self.n);
+        let d: Drain = hydro::priority_flood(&self.wm.rock, w, h, self.p.sea_level_dm);
+        self.mem.alloc(n * (4 + 2 + 4));
+        // Drain target = D8 steepest descent on the filled surface `spill`,
+        // ties broken by flood pop order (strictly decreasing key -> acyclic).
+        // (Draft 03 uses the flood parent `out` directly; on flats that
+        // degenerates into BFS corridors and inflates river cells ~4-5x.)
+        let mut rank = vec![u32::MAX; n];
+        for (r, &c) in d.order.iter().enumerate() {
+            rank[c as usize] = r as u32;
+        }
+        self.mem.alloc(n * 4);
+        let mut down = vec![0u32; n];
+        let spill = &d.spill;
+        let wu = w as usize;
+        let hu = h as usize;
+        for y in 0..hu {
+            for x in 0..wu {
+                let i = y * wu + x;
+                if spill[i] <= 0 {
+                    down[i] = i as u32;
+                    continue;
+                }
+                let mut best = i as u32;
+                let mut bk = (spill[i], rank[i]);
+                let y0 = y.saturating_sub(1);
+                let y1 = (y + 1).min(hu - 1);
+                let x0 = x.saturating_sub(1);
+                let x1 = (x + 1).min(wu - 1);
+                for ny in y0..=y1 {
+                    for nx in x0..=x1 {
+                        if nx == x && ny == y {
+                            continue;
+                        }
+                        let ni = ny * wu + nx;
+                        let k = (spill[ni], rank[ni]);
+                        if k < bk {
+                            bk = k;
+                            best = ni as u32;
+                        }
+                    }
+                }
+                down[i] = best;
+            }
+        }
+        self.mem.free(n * 4);
+        drop(rank);
+        drop(d.out);
+        self.out = down;
         self.spill = d.spill;
         self.order = d.order;
     }

@@ -199,18 +199,18 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 | `C-02/SYS-0010` | 0x0010 | `FIRE` | 2 Environment（2a） | 1 / —（仅含 `Burns` 的活跃块） | `BUD-ENV-A` | 整数 `SPREAD_LUT`＋千分比概率；`state.fire` 唯一写入；`Burns` 同步 | 04 |
 | `C-02/SYS-0011` | 0x0011 | `WATER` | 2（2a） | 1 / —（活跃块） | `BUD-ENV-A` | 水深/枯水/冰态切换；`p=v/40` 概率门；不得用浮点 | 04 |
 | `C-02/SYS-0012` | 0x0012 | `ELEM` | 2（2b） | 1 / 活跃元素块；超限块轮转 | `BUD-ENV-B` | `hash(seed, ELEM, cell, tick, salt)` 独立流；活跃格上限 64k@1024²；欠账 `elem_backlog` | 19 |
-| `C-02/SYS-0013` | 0x0013 | `AIR` | 2（2b） | 1（活跃块）/4（全图低频） | `BUD-ENV-B` | 粗格 `CELL=4` 双缓冲；`A-03` 尺度换算；块内固定扫描序 | 19 |
+| `C-02/SYS-0013` | 0x0013 | `AIR` | 2（2b） | 1（活跃块）/4（全图低频） | `BUD-ENV-B` | 粗格 **`CELL=4` 双缓冲（v0.3 冻结：首版/默认采用 `CELL=4`，1024²→256²；16×16 瓦片粗格列为 Phase 2 重访候选，若启用须走变更流程同步 C-01/W-02、C-04/MEM 与 ENV-02 上限）**；`A-03` 尺度换算；块内固定扫描序 | 19 |
 | `C-02/SYS-0014` | 0x0014 | `HEAT` | 2（2b） | 1（活跃块）/4（全图低频） | `BUD-ENV-B` | 热传导/相变；四阈值 LUT；热容加权整数；与 `AirField` 合并存储 | 19 |
 | `C-02/SYS-0015` | 0x0015 | `WEATHER` | 2（2a） | 8（平流）/ 40（全球态重抽与格效果） | `BUD-ENV-A`（子帽 ≤0.13 ms【设计】） | 全局 `WeatherState`＋≤24 `WeatherCell`；只改 `moist`/`SNOW`；不改 `shadow` 与 `temp` 基准；`stream(seed, WEATHER, 0, tick, salt)` | 21 |
 | `C-02/SYS-0016` | 0x0016 | `HAZARD` | 2（2a） | 1（事件驱动，活跃灾害） | `BUD-ENV-A` | 统一稀疏 `Hazard` FSM；所有地形改动走 `WorldMap::edit`；独立 `HazardId` | 21 |
 | `C-02/SYS-0017` | 0x0017 | `CLIMATE` | 2（2a，名义） | 100（季节切换）/ 懒重建 | `BUD-ENV-A`（四季切换峰值另计） | 粗格 `ClimateGrid` 256²/128²；写 `state.ice`/`flags.SNOW`/`moist`；季节边界只在 100 tick | 04 |
-| `C-02/SYS-0018` | 0x0018 | `INTEGRATE` | 2（2a） | 8 / 按块坐标错相 | `BUD-ENV-A` | 非活跃块闭合积分；切换回精算前 `catch_up`；等价测试（D12-08） | 04/13 |
+| `C-02/SYS-0018` | 0x0018 | `INTEGRATE` | 2（2a） | 8 / 按块坐标错相；**默认关闭（`enabled=false`）** | `BUD-ENV-A` | 非活跃块闭合积分；切换回精算前 `catch_up`；**v0.3（D-02r）：默认关闭；仅 DA-11 严格等价（补结与逐步精算同 tick `world_hash` 相等）通过后启用；未通过/未实测时 fallback=`DeferredSettlement`（每 tick 同函数、固定工作量分帧，只推迟完成不改语义）；误差界只作观测，不得替代 D9 哈希相等** | 04/13 |
 | `C-02/SYS-0019` | 0x0019 | `REHYDRO` | 2（2a，事件） | 事件驱动（编辑批次合并） | `BUD-ENV-B` | 局部重算水文/雨影；只在编辑批处理；不得运行期逐 tick 触发 | 03 |
 | `C-02/SYS-0020` | 0x0020 | `PERCEPTION` | 3 Perception | 2–4 / Hash（按物种 `think_rate`） | `BUD-PER` | 只读世界→分区 `Cue/Observation`；每 tick 查询上限；`stream(seed, PERCEPTION, entity, tick, salt)` | 05 |
 | `C-02/SYS-0021` | 0x0021 | `COMMUNICATION` | 3 Perception | 4 / Hash | `BUD-PER` | 消息/听觉/流言投递；有界；按稳定 ID 排序；不得改世界 | 05/08 |
 | `C-02/SYS-0030` | 0x0030 | `PLANNING` | 4 Planning | 1–4（按 LOD）/ Hash | `BUD-PLAN` | 效用/Job 选择/小 FSM；Q12/千分比；不读浮点；按稳定 ID 序 | 05/06 |
 | `C-02/SYS-0031` | 0x0031 | `STEER` | 4 Planning | 1–2 / Hash | `BUD-PLAN` | 局部转向；`DIR8` 表＋Q12；影响图只作打分，不进路径代价 | 05/09 |
-| `C-02/SYS-0032` | 0x0032 | `PATH` | 4 Planning | 1 / 分帧；每请求单片 64 扩展 | `BUD-PATH`（≤1.0 ms P95 守卫） | A*/流场请求；队列优先级；不依赖 `SystemId` 随机（tie-break 全序） | 09 |
+| `C-02/SYS-0032` | 0x0032 | `PATH` | 4 Planning | 1 / 分帧；每请求单片 64 扩展 | `BUD-PATH`（≤1.0 ms P95 峰值上限/守卫；固定工作量配额见 `C-04/PATH-01`） | A*/流场请求；队列优先级；不依赖 `SystemId` 随机（tie-break 全序）；长距走流场或 32×32 Portal 粗图，`Unknown≠No` | 09 |
 | `C-02/SYS-0033` | 0x0033 | `HTN` | 4 Planning | 1 / 4 ms 后台队列；≤128/tick | `BUD-PLAN` | 仅关键个体；超配额延后，不静默丢 | 05 |
 | `C-02/SYS-0034` | 0x0034 | `JOB_CLAIM` | 4 Planning | 4 / IdMod | `BUD-PLAN` | 有界匹配（≤20 匈牙利/代价堆）；先匹配后移除；`(owner, job_id)` 释放 | 07 |
 | `C-02/SYS-0040` | 0x0040 | `ADJUDICATE` | 5 Adjudicate | 1 / — | `BUD-ADJ` | `OrderKey` 全序；无随机；可行性/占用/抢占检查 | 12/05/07 |
@@ -227,7 +227,7 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 | `C-02/SYS-0065` | 0x0065 | `SETTLEMENT` | 7 Cycle | 16 / IdMod(settlement_id) | `BUD-CYC` | 库存/工单/派工/贸易编单；`Job`/`Reservation` 周期维护 | 07/08 |
 | `C-02/SYS-0066` | 0x0066 | `JOB_CYCLE` | 7 Cycle | 16 / IdMod(settlement_id) | `BUD-CYC` | 工单超时/重试/预留回收（16 tick 巡检）；`ops` 窗口整理 | 07 |
 | `C-02/SYS-0067` | 0x0067 | `TRADE` | 7 Cycle | 16 / IdMod(settlement_id) | `BUD-CYC` | 商队/贸易路线/价差（T2）；跨聚落转移走 `custody` | 08 |
-| `C-02/SYS-0068` | 0x0068 | `ECONOMY` | 7 Cycle | 40 / IdMod(settlement_id) | `BUD-CYC` | T0 库存池→T1 `Market`（16 商品 `GoodMap`，Q12 定点价格）；不做一般均衡 | 08 |
+| `C-02/SYS-0068` | 0x0068 | `ECONOMY` | 7 Cycle | 40 / IdMod(settlement_id) | `BUD-CYC` | T0 库存池→T1 `Market`（**16 商品 `GoodMap` 为 v1 冻结，扩展槽上限 24**；Q12 定点价格，v0.3：`Price(i64)`，范围 [1, 2^24] 不溢出）；不做一般均衡；09/15 共享 `RecipeDef`/`Stock`/账本（不另起同名类型） | 08 |
 | `C-02/SYS-0069` | 0x0069 | `REALM` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 外交/战争评估/科技/忠诚；40 tick 周期 | 08 |
 | `C-02/SYS-006A` | 0x006A | `DIPLOMACY` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 条约/使节/关系评估；只产出议案/事实，写入经 `REALM` | 08 |
 | `C-02/SYS-006B` | 0x006B | `WAR` | 7 Cycle | 40 / IdMod(realm_id)；战斗每 tick 在 6 | `BUD-CYC` | 战争评估/动员；实际战斗与死亡由阶段 6 `COMBAT` 提交；**旧 `BATTLE` 的阶段 7 部分（见 §2.2.1）** | 08 |
@@ -236,12 +236,12 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 | `C-02/SYS-006E` | 0x006E | `FAITH` | 7 Cycle | 40 / IdMod(faith_id) | `BUD-CYC` | 信仰/`Favor`/仪式/教派；**信仰结算 owner＝21 章 `FAITH` 系统（v0.2 裁决；08 章 §4 只引用/读结算事实）**；进段 16D 子区；与 21 神话共享接口 | 21 |
 | `C-02/SYS-006F` | 0x006F | `TREATY` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 条约提案/批准/到期；不单独查询世界外状态 | 08 |
 | `C-02/SYS-0070` | 0x0070 | `REALM_JOIN` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 加入/合并/继承议案；人口与领土变更有事实记录 | 08 |
-| `C-02/SYS-0071` | 0x0071 | `TAX` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | T3 税—国库—稳定度；只读已入账库存 | 08 |
+| `C-02/SYS-0071` | 0x0071 | `TAX` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | T3 税—国库—稳定度；只读已入账库存；**v0.3：T3 稳定度/税公式由 08 章唯一实现，09 章只消费接口（单写者）** | 08 |
 | `C-02/SYS-0072` | 0x0072 | `RTSIM` | 7 Cycle | 10 / Hash((seed+tick)%10) | `BUD-CYC` | 离屏聚落/商队/流言；L3 表；稳定 ID 可展开 | 05/08 |
 | `C-02/SYS-0073` | 0x0073 | `LIFE_EVENT` | 7 Cycle | 100 / 事件/季节 | `BUD-CYC` | 宏观/离屏人生事件；否决算术平均≥0.5 阈值、冷却/互斥；`parent_event_id` | 06 |
 | `C-02/SYS-0074` | 0x0074 | `SEASON` | 7 Cycle | 100 / 全局 phase=0 | `BUD-CYC` | 季节切换、年度排程分发；对应 `CLIMATE` 的季节边界 | 04/13 |
 | `C-02/SYS-0075` | 0x0075 | `YEAR_LEDGER` | 7 Cycle | 400 / 全局 phase=0 | `BUD-CYC` | 年度账本结算；`world_hash` 纳入结算事实 | 04/08 |
-| `C-02/SYS-0076` | 0x0076 | `EVO` | 7 Cycle | 400（可选，默认关）/ Hash(区域, 代) | `BUD-CYC` | Auto-Evo-lite 仅离屏生态区；默认关闭；开启必须入档 PRNG 子流与 `data_hash` | 04 |
+| `C-02/SYS-0076` | 0x0076 | `EVO` | 7 Cycle | 400（可选，**默认关 `enabled=false`**）/ Hash(区域, 代, step) | `BUD-CYC` | **v0.3（D-07r）**：Auto-Evo-lite **默认关闭**；可选开启时仅在 `Background/Periphery` **持久分区**（非“离屏”相机语义）每 400 tick 固定工作量批处理；随机 `hash(worldSeed, Purpose::AutoEvo, generation, regionId, speciesId, step, salt)`＋按 `(speciesId, variantId)` 稳定排序归约＋每区域独立子种子；有状态子流仅用于顺序抽样且入档；开启须 `data_hash`/规则版本入档、固定种子 100 代金样 | 04/10 |
 | `C-02/SYS-0077` | 0x0077 | `MIGRATION` | 7 Cycle | 100 / Hash(聚落) | `BUD-CYC` | 迁徙/难民 `InTransit/Homeless` 结算；与 06/08 对接 | 06/08/21 |
 | `C-02/SYS-0078` | 0x0078 | `AUTO_SAVE` | 8 Event（时间轮） | 固定游戏时间（默认每 400 tick）/ 无随机 | `BUD-EVT` | 自动存档只排进固定游戏时间时间轮；按墙钟触发禁止 | 12 |
 | `C-02/SYS-0080` | 0x0080 | `EVENT` | 8 Event | 1 / — | `BUD-EVT` | 事件归档、事实生成、`OrderKey` 排序；append-only | 12/22 |
@@ -262,7 +262,7 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 | `C-02/SYS-008F` | 0x008F | `RUMOR` | 7 Cycle | 10 / Hash | `BUD-CYC` | **v0.2 补登**：R-SA SA-04 流言内容/扩散抽样；与 `COMMUNICATION`（投递）和 `RTSIM`（离屏表）分工；有界、按稳定 ID 排序；不写权威世界状态 | 05/08 |
 | `C-02/SYS-0090` | 0x0090 | `CONTENT_GEN` | 非 tick（内容/变体生成期） | 一次/事件驱动；不占模拟 tick | `BUD-GEN` | **v0.2 补登**：R-SA SA-04 内容生成/变体（物种变体、名字库、图标/素材派生等）；生成期/加载期执行，结果固化入 `wb_data` 数据表并进 `content_hash`；运行期不得调用 | 20/03 |
 | `C-02/SYS-0091` | 0x0091 | `DOOM` | 7 Cycle | 40 / IdMod(faith_id 或 realm_id) | `BUD-CYC` | **v0.2 补登**：R-WX 末日脚本评估（原 DECISIONS-BASELINE §4.2 #16 `DOOM`）；只产出议案/事实，世界写入走 `Command`/`WorldMap::edit`；随机用 `stream(seed, DOOM, faith_id, tick, salt)` | 21 |
-| `C-02/SYS-0092` | 0x0092 | `RELATION` | 7 Cycle | 40 / IdMod(person_id 或 household_id) | `BUD-CYC` | **v0.2 补登（来源 r1-ch06）**：关系边漂移/衰减/印象更新（父母/配偶/子女/关系边表，段 8 `kin_edges`）；有界、按稳定 ID 排序；随机用 `stream(seed, RELATION, person_id, tick, salt)`；不改名/不另立 | 06/16 |
+| `C-02/SYS-0092` | 0x0092 | `RELATION` | 7 Cycle | 40 / IdMod(person_id 或 household_id) | `BUD-CYC` | **v0.2 补登（来源 r1-ch06）**：关系边漂移/衰减/印象更新（父母/配偶/子女/关系边表，段 8 `kin_edges`）；有界、按稳定 ID 排序；随机用 `stream(seed, RELATION, person_id, tick, salt)`；不改名/不另立；owner 06/22（v0.3 校正：原 06/16 的 16 系主题编号，改为章号 22 宏观历史与叙事） | 06/22 |
 | `C-02/SYS-0093` | 0x0093 | `MOOD` | 7 Cycle | 8 / IdMod(person_id) | `BUD-CYC` | **v0.2 补登（来源 r1-ch06）**：情绪/心情脉冲与衰减（`MoodState`/`MemorySlots` 维护）；与 `NEEDS`（4 tick）分工，不写 `NEEDS` 需求列；千分比整数；随机用 `stream(seed, MOOD, person_id, tick, salt)` | 06 |
 | `C-02/SYS-0094` | 0x0094 | `REPRO` | 7 Cycle | 40 / IdMod(household_id) | `BUD-CYC` | **v0.2 补登（来源 r1-ch06）**：生育/受孕抽样与出生事件（40 tick 基准，与 BL-C-11 生育周期一致）；产出 `SPAWN` 命令/`DeferredOps`；随机用 `stream(seed, REPRO, household_id, tick, salt)`；`NAMING` 仍为 `SYS-0083` | 06 |
 | `C-02/SYS-8000` | 0x8000–0xFFFF | `MOD(id)` | 由 Mod 声明（静态登记） | 由 `freq.ron` overlay 登记 | 归属其阶段预算 | 仅加载器分配；Mod 不得使用 0x0001–0x7FFF；未登记不得调用模拟随机 | 23 |
@@ -588,7 +588,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/SAVE-05` | 5 | `clock_rng_root` | `tick:u64, epoch:u64, seq:u64, world_seed:u64`（原段 17 随机根并入；**无 salt 计数器**） | 32 B | 否（`tick` 进入 `StateHash` 头） | 是 |
 | `C-03/SAVE-06` | 6 | `id_highwater` | 13 域高水位见 C-03/ID-02；13×u64＝104 B | 定长 | 否 | 是 |
 | `C-03/SAVE-07` | 7 | `roster` | 名册热列 SoA＋冷页指针（`PersonId/AgentId`、位置、需求、动作、意图、Job 引用、flags、冷档案页表）；owner 05/06/20 | 变长，分页 | ✓ | 是 |
-| `C-03/SAVE-08` | 8 | `kin_edges` | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/16 | 变长 | ✓ | 是 |
+| `C-03/SAVE-08` | 8 | `kin_edges` | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/22（v0.3 校正：原 06/16 的 16 系主题编号） | 变长 | ✓ | 是 |
 | `C-03/SAVE-09` | 9 | `custody_reservations` | 容器（`custody` 全量 `Item` 与 `Location`）＋预留额度表（原段 10 并入；`Reservation`、`ops` 按段 11）；owner 07 | 变长 | ✓ | 是 |
 | `C-03/SAVE-10` | 10 | `chunks_state` | 每 `Chunk` 的模拟模式（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`active` 标志；**不存**可重算的 `dirty` 位图；owner 02/03/13 | 变长（稀疏块表） | ✓（模式/`last_tick` 影响积分结果） | 是 |
 | `C-03/SAVE-11` | 11 | `jobs_ops` | 工单状态机全字段（`Job`/`JobStep`/`phase`/`pre_reqs`）＋`ops` 窗口（`custody.ops`：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序，窗口化入档，C-23）；owner 07；**v0.2：BL-C-23 段 26 `ops_receipts` 作废，`ops` 归本段** | 变长 | ✓ | 是 |
