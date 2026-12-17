@@ -1,7 +1,7 @@
 {
   "meta": {
     "prototype": "mini-sim-demo", "version": "0.1.0",
-    "seed": 135, "width": 256, "height": 160, "target_entities": 424, "ticks": 1000,
+    "seed": 135, "width": 256, "height": 160, "target_entities": 410, "ticks": 1000,
     "profile": "release(opt-level=3, lto=thin, codegen-units=1)", "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "host": "CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=14 | logical=20 | RAM_GiB=15.8 | OS=Microsoft Windows 11 Home China 10.0.26100",
     "note": "timing excluded from state hash; StateHash uses FNV-1a (demo-only, non-cryptographic)"
@@ -11,70 +11,70 @@
     "deer_clusters": [[234, 33], [212, 68], [177, 86]]
   },
   "generation": {
-    "init_worldgen_setup_initial_hash_ms": 10.998, "chunks": 12, "chunk_size": 64,
+    "init_worldgen_setup_initial_hash_ms": 7.170, "chunks": 12, "chunk_size": 64,
     "land_cells": 31391, "water_cells": 9569, "fresh_cells": 121, "water_chunks": 3,
     "biome_cells": {"deep_sea": 173, "shallow_sea": 9275, "lake": 121, "beach": 435, "grassland": 2009, "savanna": 1992, "desert": 2391, "forest": 11408, "pine_forest": 5213, "swamp": 444, "tundra": 6704, "mountain": 795, "alpine": 0}
   },
   "timing": {
-    "stage_avg_ms": {"input_cmd": 0.0000, "perception": 0.1161, "ai": 0.0167, "job_move": 0.0125, "path": 0.0448, "world_ca": 0.0372, "climate_eco": 0.0036, "stats_hash": 0.0170},
-    "stage_p95_ms": {"input_cmd": 0.0001, "perception": 0.1829, "ai": 0.0269, "job_move": 0.0215, "path": 0.1003, "world_ca": 0.0668, "climate_eco": 0.0061, "stats_hash": 0.0008},
+    "stage_avg_ms": {"input_cmd": 0.0001, "perception": 0.1941, "ai": 0.0218, "job_move": 0.0197, "path": 0.0666, "world_ca": 0.2633, "climate_eco": 0.0056, "stats_hash": 0.0169},
+    "stage_p95_ms": {"input_cmd": 0.0003, "perception": 0.2394, "ai": 0.0326, "job_move": 0.0377, "path": 0.1263, "world_ca": 0.4183, "climate_eco": 0.0074, "stats_hash": 0.0014},
     "stage_contract_budget_ms": {"input_cmd": 0.05, "perception": 0.75, "ai": 0.30, "job_move": 0.65, "path": 0.70, "world_ca": 0.30, "climate_eco": 0.35, "stats_hash": 0.15},
-    "tick_ms": {"median": 0.2152, "p95": 0.3832, "p99": 0.9835, "min": 0.0856, "max": 1.6962, "mean": 0.2481, "hash_ticks": 20, "hash_tick_avg_ms": 1.0687, "hash_tick_max_ms": 1.6962, "non_hash_p95_ms": 0.3605}
+    "tick_ms": {"median": 0.4774, "p95": 0.9586, "p99": 3.0837, "min": 0.0933, "max": 21.0656, "mean": 0.5882, "hash_ticks": 20, "hash_tick_avg_ms": 1.9099, "hash_tick_max_ms": 13.1661, "non_hash_p95_ms": 0.8409}
   },
   "population": {
-    "final_total": 424, "by_species": {"deer": 230, "wolf": 72, "human": 122},
+    "final_total": 410, "by_species": {"deer": 216, "wolf": 72, "human": 122},
     "births_total": 270, "births_by_species": {"deer": 196, "wolf": 32, "human": 42},
-    "deaths_total": 166, "deaths_starvation": {"deer": 0, "wolf": 0, "human": 0}, "deaths_predation": {"deer": 166, "wolf": 0, "human": 0},
+    "deaths_total": 180, "deaths_starvation": {"deer": 0, "wolf": 0, "human": 0}, "deaths_predation": {"deer": 180, "wolf": 0, "human": 0},
     "births_queued_sum": 271, "births_applied_sum": 270, "births_failed_sum": 1
   },
   "activity": {
-    "active_chunks_avg": 8.94, "active_chunks_max": 11, "active_chunks_final": 10,
-    "burns_max": 11, "burns_final": 0, "path_pending_max": 0, "path_pending_final": 0,
-    "path_enqueued": 20774, "path_found": 20584, "path_failed": 0, "path_budget_failed": 0, "path_stale": 190, "path_expansions": 473618, "path_processed": 20774, "path_dropped_full": 0,
-    "moves": 57607, "graze_events": 1085, "attacks": 515, "kills_predation": 166, "kills_starvation": 0, "eat_events": 124, "food_eaten": 124,
+    "active_chunks_avg": 9.92, "active_chunks_max": 11, "active_chunks_final": 11,
+    "burns_max": 745, "burns_final": 222, "path_pending_max": 0, "path_pending_final": 0,
+    "path_enqueued": 21764, "path_found": 21585, "path_failed": 0, "path_budget_failed": 0, "path_stale": 179, "path_expansions": 492176, "path_processed": 21764, "path_dropped_full": 0,
+    "moves": 59740, "graze_events": 1117, "attacks": 558, "kills_predation": 180, "kills_starvation": 0, "eat_events": 124, "food_eaten": 124,
     "jobs_posted": 53, "jobs_claimed": 56, "jobs_completed": 50, "jobs_work_ticks": 716, "jobs_cancelled": 0, "jobs_reopened": 3, "jobs_timed_out": 3, "jobs_wait_timeout_cancelled": 0,
-    "fire_processed_cells": 547, "fire_new": 27, "fire_extinguished": 29, "veg_chunks_processed": 898, "veg_cells_grown": 1184117, "trees_grown": 7068, "grazed_decayed": 24373, "water_chunks_processed": 3000, "water_cells_moved": 2926, "world_ca_cell_visits": 15743523,
-    "season_changes": 10, "commands_applied": 2, "perception_queries": 173505, "ai_decisions": 173526, "eco_due": 108734
+    "fire_processed_cells": 403432, "fire_new": 10880, "fire_extinguished": 10660, "veg_chunks_processed": 996, "veg_cells_grown": 1271157, "trees_grown": 5458, "grazed_decayed": 22756, "water_chunks_processed": 3000, "water_cells_moved": 2926, "world_ca_cell_visits": 16340968,
+    "season_changes": 10, "commands_applied": 2, "perception_queries": 171912, "ai_decisions": 171930, "eco_due": 107532
   },
   "settlements": [
     {"id": 1, "x": 93, "y": 35, "pop": 122, "stock_food": 20, "stock_wood": 34, "wealth": 720, "economy_periods": 25, "food_gathered": 276, "wood_gathered": 20, "food_eaten": 124}
   ],
-  "world": {"eco_chunks_allocated": 6, "burning_cells_final": 0, "scorched_cells_final": 3, "unburned_land_cells_final": 31388, "season_final": 2, "water_cursor": 0},
+  "world": {"eco_chunks_allocated": 5, "burning_cells_final": 222, "scorched_cells_final": 3406, "unburned_land_cells_final": 27763, "season_final": 2, "water_cursor": 0},
   "budgets": {
     "input_cmd": {"limit": 32, "avg_used": 0.0, "max_used": 1, "exhausted_ticks": 0},
-    "perception": {"limit": 2048, "avg_used": 173.5, "max_used": 203, "exhausted_ticks": 0},
-    "ai": {"limit": 8192, "avg_used": 608.6, "max_used": 683, "exhausted_ticks": 0},
-    "job_move": {"limit": 4096, "avg_used": 435.3, "max_used": 485, "exhausted_ticks": 0},
-    "path": {"limit": 4096, "avg_used": 473.6, "max_used": 1660, "exhausted_ticks": 0},
-    "world_ca": {"limit": 262144, "avg_used": 15743.0, "max_used": 18432, "exhausted_ticks": 0},
-    "climate_eco": {"limit": 8192, "avg_used": 111.2, "max_used": 173, "exhausted_ticks": 0},
-    "stats_hash": {"limit": 8192, "avg_used": 435.5, "max_used": 486, "exhausted_ticks": 0}
+    "perception": {"limit": 2048, "avg_used": 171.9, "max_used": 203, "exhausted_ticks": 0},
+    "ai": {"limit": 8192, "avg_used": 602.2, "max_used": 685, "exhausted_ticks": 0},
+    "job_move": {"limit": 4096, "avg_used": 430.6, "max_used": 484, "exhausted_ticks": 0},
+    "path": {"limit": 4096, "avg_used": 492.2, "max_used": 1562, "exhausted_ticks": 0},
+    "world_ca": {"limit": 262144, "avg_used": 15937.5, "max_used": 18432, "exhausted_ticks": 0},
+    "climate_eco": {"limit": 8192, "avg_used": 110.0, "max_used": 170, "exhausted_ticks": 0},
+    "stats_hash": {"limit": 8192, "avg_used": 430.7, "max_used": 485, "exhausted_ticks": 0}
   },
   "memory_estimate": {
-    "hot_layer_bytes": 655360, "chunk_meta_bytes": 1872, "warm_eco_bytes": 49152, "burns_bytes": 0, "entities_bytes": 83748, "spatial_csr_bytes": 7684, "astar_scratch_bytes": 491520, "occ_bytes": 163840, "path_queue_bytes": 4096, "jobs_bytes": 3584, "settlements_bytes": 192, "active_meta_bytes": 280, "hash_log_bytes": 512,
-    "total_bytes": 1461840, "total_mib": 1.394
+    "hot_layer_bytes": 655360, "chunk_meta_bytes": 1872, "warm_eco_bytes": 40960, "burns_bytes": 14208, "entities_bytes": 82796, "spatial_csr_bytes": 7684, "astar_scratch_bytes": 491520, "occ_bytes": 163840, "path_queue_bytes": 4096, "jobs_bytes": 3584, "settlements_bytes": 192, "active_meta_bytes": 280, "hash_log_bytes": 512,
+    "total_bytes": 1466904, "total_mib": 1.399
   },
   "hash_sequence": [
     {"tick": 0, "hash": "0x96b47f4fa781af3c"},
-    {"tick": 50, "hash": "0xd415d62307640627"},
-    {"tick": 100, "hash": "0xb87c5142511c9ca8"},
-    {"tick": 150, "hash": "0x857f4029632d0bbc"},
-    {"tick": 200, "hash": "0x8dec36d312fa535a"},
-    {"tick": 250, "hash": "0xa0632864cc08039a"},
-    {"tick": 300, "hash": "0xa3455e3791fa62fe"},
-    {"tick": 350, "hash": "0x54ac6b24ebca9b44"},
-    {"tick": 400, "hash": "0x09641f83cfe4f4f6"},
-    {"tick": 450, "hash": "0x2eb0368a10ba8cc3"},
-    {"tick": 500, "hash": "0x3157388680ea4c33"},
-    {"tick": 550, "hash": "0x7b2ef7a4db2748ba"},
-    {"tick": 600, "hash": "0x553d48ecf848ee09"},
-    {"tick": 650, "hash": "0x1484e4126c4baa06"},
-    {"tick": 700, "hash": "0x8de66890ae3fa6f0"},
-    {"tick": 750, "hash": "0x3d5c64e1272cbbbd"},
-    {"tick": 800, "hash": "0x5ff24a75b015789d"},
-    {"tick": 850, "hash": "0x8a30b316c6f5796c"},
-    {"tick": 900, "hash": "0xaad64f491b2db7cb"},
-    {"tick": 950, "hash": "0x9db03722584baccb"},
-    {"tick": 1000, "hash": "0xb4e9fa13221c2404"}
+    {"tick": 50, "hash": "0xcce27e7bc4c61a77"},
+    {"tick": 100, "hash": "0x368afc7803da3bd7"},
+    {"tick": 150, "hash": "0x5e83e4915883bc0c"},
+    {"tick": 200, "hash": "0x949181f282ca1034"},
+    {"tick": 250, "hash": "0x9c3126b0b2185f7d"},
+    {"tick": 300, "hash": "0xf2c5bd75530294f6"},
+    {"tick": 350, "hash": "0x789645a7582005c3"},
+    {"tick": 400, "hash": "0x1573e9063b7eb268"},
+    {"tick": 450, "hash": "0x40cd4f97a23732f1"},
+    {"tick": 500, "hash": "0xe02233619f6350f4"},
+    {"tick": 550, "hash": "0xf52e6e672b68b719"},
+    {"tick": 600, "hash": "0x60eef4fe666cd9ae"},
+    {"tick": 650, "hash": "0x4ccf6aa445f58f0e"},
+    {"tick": 700, "hash": "0xa5634f67b1754f72"},
+    {"tick": 750, "hash": "0xe86c09c99ed7749d"},
+    {"tick": 800, "hash": "0x30c491534566de69"},
+    {"tick": 850, "hash": "0x4601e9c35ca96765"},
+    {"tick": 900, "hash": "0xe75a4a9f35519972"},
+    {"tick": 950, "hash": "0xf208100f802525c0"},
+    {"tick": 1000, "hash": "0x2b3459e4fae3b214"}
   ]
 }

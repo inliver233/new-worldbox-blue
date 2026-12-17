@@ -662,6 +662,10 @@ Q1 世界是否规则瓦片、2D 为主？
   - `synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（§4 寻路与空间索引 §4.1–§4.11；§5.8 `prototype-results` 回填协议；SA-21…SA-30）。
   - `从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md`（常量、8×8 CSR、A*、流场、32×32 分区、缓存、`KnownGrid`、预算/测试）。
   - `synthesis/blueprint/SHARED_CONTEXT.md`（Rust 内核/Bevy 视图、世界规模与预算开放问题 Q6）。
+  - `synthesis/blueprint/CONTRACTS-R0.md` v0.2（§4.2 阶段表、§4.2.1 GAP-P17 关闭口径、§4.2.3 降级触发、§4.6 硬门禁：`C-04/STG-4`、`STG-4U`、`STG-4P`、`DEG-03`、`DEG-04`、`BUD-PATH`、`GATE-08`、`R0-DEC-09`）。
+  - `synthesis/blueprint/PERF_BUDGET.md`（§2.1/§2.4 实测总表、§3.3 阶段预算 vs 实测、§3.4 各子系统、§3.6 降级、§5 GAP 清单）。
+  - `synthesis/blueprint/prototype-results.md`（§sim-core L16–L76：3 次运行、结果表、结论 4/5、`[待验证]`）。
+  - `synthesis/blueprint/evidence-ledger.md` v1.1（§7.2 EV-P01…P16；本专题引用 EV-P07…P12）。
   - `synthesis/CONFLICT_PRESCAN.md`（G08、G02/G12/G14/G16/G22；C21/C22；Top30 #3/#4/#12）。
   - `synthesis/TERMINOLOGY_GLOSSARY.md`（T53–T71、T68 空间索引、T69 影响图、T70 寻路族、T71 流场；D 节禁止混用词对 #26/#27）。
 - 证据深读（均已回读片段并引用）：

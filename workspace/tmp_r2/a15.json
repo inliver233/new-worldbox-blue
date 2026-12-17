@@ -1,0 +1,2638 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:12:09.186Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=15",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 69,
+    "unstamped_lines": 50,
+    "anchors_total": 460,
+    "anchors_project_id": 166,
+    "anchors_path": 294,
+    "anchors_checked": 166,
+    "anchors_valid": 161,
+    "anchors_invalid": 5,
+    "not_found_total": 14,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 19,
+    "crossrefs_total": 0,
+    "crossrefs_broken": 0,
+    "links_broken": 0,
+    "cgap_assigned": 7,
+    "cgap_mentioned": 7,
+    "errors": 5,
+    "warnings": 34
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-01",
+        "C-03",
+        "C-05",
+        "C-08",
+        "C-12",
+        "C-13",
+        "C-14",
+        "C-16",
+        "C-17",
+        "C-20",
+        "C-21",
+        "C-23",
+        "C-24",
+        "C-25",
+        "C-26",
+        "A-02",
+        "GAP-02",
+        "GAP-06",
+        "GAP-07",
+        "GAP-08",
+        "GAP-09",
+        "GAP-10",
+        "GAP-11",
+        "GAP-12",
+        "GAP-13",
+        "GAP-14",
+        "GAP-15",
+        "GAP-16",
+        "GAP-17",
+        "GAP-18",
+        "GAP-19",
+        "GAP-20",
+        "GAP-21",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": false,
+        "C-02": true,
+        "C-03": false,
+        "C-04": true,
+        "C-05": false,
+        "C-06": true,
+        "C-07": true,
+        "C-08": false,
+        "C-09": true,
+        "C-10": true,
+        "C-11": true,
+        "C-12": false,
+        "C-13": false,
+        "C-14": false,
+        "C-15": true,
+        "C-16": false,
+        "C-17": false,
+        "C-18": true,
+        "C-19": true,
+        "C-20": false,
+        "C-21": false,
+        "C-22": true,
+        "C-23": false,
+        "C-24": false,
+        "C-25": false,
+        "C-26": false,
+        "C-27": true,
+        "A-01": true,
+        "A-02": false,
+        "A-03": true,
+        "GAP-01": true,
+        "GAP-02": false,
+        "GAP-03": true,
+        "GAP-04": true,
+        "GAP-05": true,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": false,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": false,
+        "GAP-12": false,
+        "GAP-13": false,
+        "GAP-14": false,
+        "GAP-15": false,
+        "GAP-16": false,
+        "GAP-17": false,
+        "GAP-18": false,
+        "GAP-19": false,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": true,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "sourceLine": 298,
+        "anchor": "20-powder-toy:GameView.cpp:2821",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/20-powder-toy/GameView.cpp",
+        "tried": [
+          "repos/20-powder-toy/GameView.cpp",
+          "reports/20-powder-toy/GameView.cpp"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "sourceLine": 300,
+        "anchor": "12-mindustry:Team.java:49-59",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/12-mindustry/Team.java",
+        "tried": [
+          "repos/12-mindustry/Team.java",
+          "reports/12-mindustry/Team.java"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "sourceLine": 309,
+        "anchor": "21-sandspiel:species.rs:136",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/21-sandspiel/species.rs",
+        "tried": [
+          "repos/21-sandspiel/species.rs",
+          "reports/21-sandspiel/species.rs"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "sourceLine": 312,
+        "anchor": "10-project-porcupine:Assets/Scripts/Models/Functions/JobQueue.cs:114-153",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/10-project-porcupine/Assets/Scripts/Models/Functions/JobQueue.cs",
+        "tried": [
+          "repos/10-project-porcupine/Assets/Scripts/Models/Functions/JobQueue.cs",
+          "reports/10-project-porcupine/Assets/Scripts/Models/Functions/JobQueue.cs"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "sourceLine": 324,
+        "anchor": "08-dwarfcorp:EntityFactory.cs:31-32",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/08-dwarfcorp/EntityFactory.cs",
+        "tried": [
+          "repos/08-dwarfcorp/EntityFactory.cs",
+          "reports/08-dwarfcorp/EntityFactory.cs"
+        ]
+      }
+    ],
+    "broken_cross_refs": [],
+    "term_hits": [
+      {
+        "rule": "9600w",
+        "category": "review",
+        "severity": "warn",
+        "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+        "count": 7,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 13,
+            "match": "9600 万",
+            "context": "- **本版修订（2026-12-17 R1）**：① 新增 §1.5 根因层（DR-01）；② 新增 L37–L40（DR-03）与 L41–L104（调研）；③ 按 EV-25/EV-26 回填 L01–L36 的复盘记录状态，按 EV-23 把“9600 万”改判为【代码事实】，按 EV-24 删除/降级“SwiftShader 掉帧/31 draw "
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 611,
+            "match": "9600 万",
+            "context": "### L14 存档多版本并存（世界 V1/Agents V5/Population V3），旧档缺字段，输入长度上限 9600 万"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 612,
+            "match": "9600 万",
+            "context": "- **现象/证据**：前作单位版本 V1–V5 且独立于世界外层和乡民版本（`audit-life-behavior-2026-12-15.md:344`）；旧档缺字段靠默认值补（`HANDOFF.md:32`）；原“输入长度上限 9600 万”经 2026-12-17 源码回查定位：`limit=96000000`（`src/archive.js:4`、"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 986,
+            "match": "9600 万",
+            "context": "| MUST-15-04 | “复盘记录”状态符合 EV-25/EV-26/EV-23/EV-24：正文【复盘记录·待复现】仅出现在 §1.2 与 L20/L24/L22/L25/L01 对应处；无【未找到依据】作事实断言；9600 万不作“未找到依据” | LS-04 `no_unverified_assertion`：grep `复盘记录` 仅命中 §1"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 1028,
+            "match": "9600 万",
+            "context": "| ④ | 每个新数字有六档戳 + 锚点，无【未找到依据】当事实 | 通过 | 9600 万改 EV-23【代码事实】；掉帧按 EV-24 删除/待验证；其余引 EV 号 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 1062,
+            "match": "9600 万",
+            "context": "- 还剩哪些“复盘记录”没落实？9600 万现在是什么状态？（§1.2 共 5 项 LR-01…LR-05；9600 万 = EV-23【代码事实】`limit=96000000`，单档导入/解析文本长度上限 ≈96 MB）"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 1062,
+            "match": "9600 万",
+            "context": "- 还剩哪些“复盘记录”没落实？9600 万现在是什么状态？（§1.2 共 5 项 LR-01…LR-05；9600 万 = EV-23【代码事实】`limit=96000000`，单档导入/解析文本长度上限 ≈96 MB）"
+          }
+        ]
+      },
+      {
+        "rule": "serde-default-migrate",
+        "category": "review",
+        "severity": "warn",
+        "note": "按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移",
+        "count": 5,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 50,
+            "match": "serde(default)` 当迁移",
+            "context": "- **现象/证据**：正面——`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-60` 构建期读取 revision JSON 做字段级迁移；`33-zhulu-rebuild:Scripts/Persistence/ZhuluSave"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 162,
+            "match": "serde(default)` 当迁移",
+            "context": "- **新项目重演路径**：`serde(default)` 当迁移；把 UI 比例/分辨率写进存档；新增字段只改 encode 不改 decode。"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 340,
+            "match": "serde(default)`/缺字段静默忽略当迁移",
+            "context": "| L75（#28） | 数据 | `serde(default)`/缺字段静默忽略当迁移；未读字段不审计 | 默认值补缺=迁移的错觉 → 版本号 + 显式迁移 + 未读字段报告（L38/L40） | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`（指纹只含 defName）；`02-gaia-m"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 793,
+            "match": "serde(default)` 当迁移",
+            "context": "| M0 骨架 | L01、L13、L20、L24、L36、L37、L38、L40、L41、L65、L75、L91 | `wb_sim` 依赖出现 `bevy_*`；测试绕过 `World::new`；任务卡无只读清单；`verify` 未从干净 checkout 通过；`serde(default)` 当迁移 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 880,
+            "match": "serde(default)` 当迁移",
+            "context": "| L37–L40 | 没有确定性三件套？`serde(default)` 当迁移/无指纹？事件史不入档或叙事进 `world_hash`？加载期校验不严格/未读字段不报？ |"
+          }
+        ]
+      },
+      {
+        "rule": "old-MAX_TOWNS",
+        "category": "review",
+        "severity": "warn",
+        "note": "不沿用 MAX_TOWNS=48（R1 §1.7）",
+        "count": 2,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 184,
+            "match": "MAX_TOWNS",
+            "context": "- **现象/证据**：首版生成器 `w>640` 抛 `RangeError`、存档强制 5:8、`MAX_TOWNS=48`、`MAX_ANIMALS=480`、`MAX_EVENTS=160`、撤销深度 640×400 时仅 4 步（`[依据: 前作 E:/worldbox-审查/reports/00-architecture.md:86-105]`，"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 278,
+            "match": "MAX_TOWNS",
+            "context": "| 城镇代表名额 | `MAX_TOWNS=48`；每城代表 `min(48, ceil(pop/10))`（`HANDOFF.md:30`、`population-audit.md:37-43`） | EV-28【代码事实】 | 不沿用；名册计数==渲染计数（展开后） |"
+          }
+        ]
+      },
+      {
+        "rule": "old-6-texel",
+        "category": "review",
+        "severity": "warn",
+        "note": "不沿用 6 texel/格纹理（R1 §1.7）",
+        "count": 2,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 184,
+            "match": "6 texel/格",
+            "context": "- **现象/证据**：首版生成器 `w>640` 抛 `RangeError`、存档强制 5:8、`MAX_TOWNS=48`、`MAX_ANIMALS=480`、`MAX_EVENTS=160`、撤销深度 640×400 时仅 4 步（`[依据: 前作 E:/worldbox-审查/reports/00-architecture.md:86-105]`，"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 279,
+            "match": "6 texel/格",
+            "context": "| 6 texel/格地形纹理 | `w*6 × h*6 × 4 B`：1024² 理论 151 MB、2048² 604 MB（`E:/worldbox-审查/reports/00-architecture.md:122-146`） | EV-16【推算】、EV-28 | 不沿用；不改写为“实测”；新项目 16 px/格基线（10/25） |"
+          }
+        ]
+      },
+      {
+        "rule": "biome-23",
+        "category": "review",
+        "severity": "warn",
+        "note": "按 §4.1 #12 人工确认：生境计数应为 26（16 陆地 + 10 水体/冰），删“23 种”（C-21）",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 794,
+            "match": "23 种生境",
+            "context": "| M1 世界生成（看得见的世界） | L12、L17、L18、L50、L76、L102 | 河流在某一档地图不入海；树冠尺寸离谱；draw call 数百；生成参数写死；`flow_dir` 方向码 8 或 23 种生境残留 |"
+          }
+        ]
+      },
+      {
+        "rule": "old-16b-manual",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 795,
+            "match": "16 B",
+            "context": "| M2 网格/元素/气候 | L12、L33、L45、L46、L50 | 河床/海平面常数写死；抽样与季节周期混叠；全图扫描/热路径分配；每格预算被元素层挤占（16 B 热层 A-01） |"
+          }
+        ]
+      },
+      {
+        "rule": "3d-geometry",
+        "category": "review",
+        "severity": "warn",
+        "note": "不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+            "line": 873,
+            "match": "3D 几何",
+            "context": "| L30 | 引入了 3D 几何、透视投影、2.5D 深度图或 3D 渲染管线？把 2D 法线光照/视差/体积光（high 档）误当 3D 砍掉？软件渲染结果与硬件结果混报？ |"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 6,
+        "asFact": false,
+        "section": null,
+        "context": "> 出处写法（DR-04）：数字与事实一律引 `synthesis/blueprint/evidence-ledger.md` 的 `EV-xx` 并带六档主戳 `【前作实测·现行】`、`【旧构建】`、`【旧构建·旧规则】`、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；`【旧规则】` 只与 `【旧构建】` 叠加。“复盘记录”只保留在 §1.2 的最小复现清单（EV"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 19,
+        "asFact": false,
+        "section": "1. 铁律与条目的对应",
+        "context": "- **状态戳（六档主戳，DR-04）**：`【前作实测·现行】`、`【旧构建】`（可叠 `·旧规则`）、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；新增未验证数字写 `[本稿推断，待验证]`。"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 54,
+        "asFact": false,
+        "section": "1. 铁律与条目的对应",
+        "context": "- **出处**：专题 20 C9、§避坑 #13/#27/#28/#29；`research-prior-lessons.md` K-04/K-12/L-06；`evidence-ledger.md` EV-20（默认开局版本冲突；【旧构建】）、EV-27（原始 bench 文件缺失；【未找到依据】）。"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 281,
+        "asFact": false,
+        "section": "1. 铁律与条目的对应",
+        "context": "| 两套 bench 混引 | EV-01（`docs/bench.md:12-20`，HTML `97e7760b9452a200`）vs EV-02（`开发文档详细版.md:404-412`，`R:\\experiments\\baseline\\scale.jsonl` 仓内未找到，EV-27） | EV-01/EV-02【旧构建·旧规则】；EV-27【未找到依据】 | bench 以 EV-01"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 283,
+        "asFact": false,
+        "section": "1. 铁律与条目的对应",
+        "context": "| “SwiftShader 掉帧”“31 draw call 仍掉帧”（[已修正]） | 软件渲染检测正则 `strata/web/render/quality.ts:74` 与冒烟参数 `scripts/verify-strata.cjs:53` 存在；31 draw call（旧版 3 次）为实现笔记事实（`render-art-direction.md:29`），**无帧率/掉帧实测** "
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 612,
+        "asFact": false,
+        "section": "E. 世界数据与存档",
+        "context": "- **现象/证据**：前作单位版本 V1–V5 且独立于世界外层和乡民版本（`audit-life-behavior-2026-12-15.md:344`）；旧档缺字段靠默认值补（`HANDOFF.md:32`）；原“输入长度上限 9600 万”经 2026-12-17 源码回查定位：`limit=96000000`（`src/archive.js:4`、`src/session.js:79`、"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 764,
+        "asFact": false,
+        "section": "H. 画面与动画",
+        "context": "- **现象/证据**：Go + Three.js 分层版（35 物种、24 biome、63 个 SVG 图标、`strata.exe`≈8.3 MiB）推高复杂度与美术成本；实现笔记记“35 种物种约 5000+ 实例逐帧组装矩阵，31 次 draw call 高于旧版 3 次”，**无帧率实测**（`[依据: 前作 .agents/notes/implemented/architecture"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 768,
+        "asFact": false,
+        "section": "H. 画面与动画",
+        "context": "- **出处/证据戳**：`[依据: EV-19、EV-24；前作 render-art-direction.md:29；strata/web/render/quality.ts:74；scripts/verify-strata.cjs:53]`；31 draw call/检测参数【代码事实】；“掉帧”【未找到依据】。"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 836,
+        "asFact": false,
+        "section": "I. 统计与验证",
+        "context": "**统计**：原“复盘记录”条目由 20 余条降为 5 条（其中 2 条真正无独立文件：LR-01、LR-02；其余 3 条为已回填主锚后的残留细节）；L01–L36 每条均有出处与六档戳，无【未找到依据】当事实。"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 938,
+        "asFact": false,
+        "section": "3.1 前作证据索引（把“复盘记录”落实到出处文件）",
+        "context": "| L30 | `.agents/notes/implemented/architecture/2026-12-15-render-art-direction.md:29`；`strata/web/render/quality.ts:74`；`scripts/verify-strata.cjs:53`（EV-24/EV-19，【代码事实】；“掉帧”【未找到依据】） |"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 957,
+        "asFact": false,
+        "section": "4. 调研依据",
+        "context": "| 前作文件（EV-01…EV-30 来源；`E:/worldbox/`、`E:/worldbox-审查/`） | 前作实测/代码事实/推算/旧构建/复盘记录 | L01–L36 出处 | 【前作实测·现行】/【旧构建·旧规则】/【代码事实】/【推算】/【复盘记录·待复现】/【未找到依据】 |"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 986,
+        "asFact": false,
+        "section": "6. 验收与测试",
+        "context": "| MUST-15-04 | “复盘记录”状态符合 EV-25/EV-26/EV-23/EV-24：正文【复盘记录·待复现】仅出现在 §1.2 与 L20/L24/L22/L25/L01 对应处；无【未找到依据】作事实断言；9600 万不作“未找到依据” | LS-04 `no_unverified_assertion`：grep `复盘记录` 仅命中 §1.2 与 LR 行；grep `【未找到"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1028,
+        "asFact": false,
+        "section": "6. 验收与测试",
+        "context": "| ④ | 每个新数字有六档戳 + 锚点，无【未找到依据】当事实 | 通过 | 9600 万改 EV-23【代码事实】；掉帧按 EV-24 删除/待验证；其余引 EV 号 |"
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1045,
+        "asFact": false,
+        "section": "7. 开放问题",
+        "context": "| OQ-15-06 | “SwiftShader 掉帧”“31 draw call 仍掉帧”维持【未找到依据】（EV-24）；若后续找到前作实测/第三方数据需重判 | `[待验证]` | R2 / 17 章 | 检索 `E:/worldbox/strata`、笔记或第三方资料；找到则新增 EV 行并改 L30/13 §11 |"
+      }
+    ],
+    "unstamped_top50": [
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 43,
+        "token": "10 tick",
+        "tokens": [
+          "10 tick",
+          "8 线程"
+        ],
+        "nTokens": 2,
+        "context": "- **新项目规则**：① 1× = 10 tick/s、固定 dt、倍速 = 每帧多跑整数 tick（DR-05；`CONTRACTS-R0` C-02）；② 随机只走 `stream(seed, SystemId, entity, tick, salt_tag)`（`salt_tag` 是调用点常量，局部计数不入档；C-09）或入档 PRNG 子流；③ "
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 52,
+        "token": "8 种",
+        "tokens": [
+          "8 种"
+        ],
+        "nTokens": 1,
+        "context": "- **新项目规则**：`SaveHeader { save_version, data_hash, gen_version, schema_version, world_seed, … }`（12 §6）；`migrate_vN_to_vN+1` 为纯函数、可单测、失败不覆盖原档；内容/生成指纹不符→提示/拒绝并保留原档，不做静默修补；原子写 + 多代备份"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 61,
+        "token": "8 步",
+        "tokens": [
+          "8 步"
+        ],
+        "nTokens": 1,
+        "context": "- **新项目规则**：`Event` append-only 进事实归档（C-02 `EVENT/FACT_ARCHIVE/CHRONICLE`；02 §4 第 8 步）；`Fact` 进 `world_hash`、`Narrative`（LLM/叙事文本）不进（12 §8/§10）；`Event { parent_event_id, importance"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 106,
+        "token": "20,000 步",
+        "tokens": [
+          "20,000 步",
+          "20,000"
+        ],
+        "nTokens": 2,
+        "context": "- **现象/证据**：前作 12-14 暂停等待玩家体验（`HANDOFF.md:18`）才形成《最初要求》与 P01–P14（`最初要求.txt:1`、`开发文档详细版.md:107-120`）；V2 600 测试 + 20,000 步三图通过后仍有自认缺口（`下一步和当前.md:29-33`）；`research-prior-lessons.md` L"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 117,
+        "token": "100%",
+        "tokens": [
+          "100%"
+        ],
+        "nTokens": 1,
+        "context": "> 验收（PL-01）：任一 `L-xx` 至少映射 1 条规则层、1 个反例测试名、1 个里程碑门禁；R2 抽检 100% 有映射。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 137,
+        "token": "7 字节",
+        "tokens": [
+          "7 字节"
+        ],
+        "nTokens": 1,
+        "context": "- **根因**：人口被当作聚落属性而非世界实体；为省内存把可变状态压到 7 字节而把身份/亲属/经历留空；两套统计口径并存。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 224,
+        "token": "6 个",
+        "tokens": [
+          "6 个"
+        ],
+        "nTokens": 1,
+        "context": "- **现象/证据**：`current-architecture.md:7`：“添加一个运行时模块时，浏览器脚本顺序、Node 加载路径、Worker 安装函数依赖和注册表扩展四处都可能出错”；`开发文档详细版.md:87` 再加“构建名单、类型声明”；`audit-life-behavior.md:355`：“加一个字段要同时改 allocate、enc"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 245,
+        "token": "4,258",
+        "tokens": [
+          "4,258",
+          "1,000"
+        ],
+        "nTokens": 2,
+        "context": "- **调研交叉**：`06-rim-rs/SUMMARY.md:27`（`Sim` 60+ 字段/4,258 行）、`07-keeperrl/SUMMARY.md:24`（god file）、`09-goblin-camp/SUMMARY.md:27`（`NPC::Think` 约 1,000 行）、`35-dfhack/SUMMARY.md:25`（文档"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 289,
+        "token": "92 条",
+        "tokens": [
+          "92 条"
+        ],
+        "nTokens": 1,
+        "context": "> 来源：`synthesis/themes/20-engineering-pitfalls-community.md`（status=done）§避坑清单 1–48 与附录 §C 49–60；主文 92 条锚点已回读 `repos/`，标 `[报告]` 的条目来自 `REPORT.md` 行号、本轮未逐行回读。每条格式压缩为表列：`编号（原红宝书#）| 分"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 302,
+        "token": "3 秒",
+        "tokens": [
+          "3 秒"
+        ],
+        "nTokens": 1,
+        "context": "| L52（#55） | 性能 | 全量对账/快照周期过密 → CPU/GC 双高、通道打满 | 无预算/无脏项过滤 → 全量对账低频 + 分档 + 预算 + 只对脏项 | `34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:2310-2320`（每秒全量 Actor JSON 打满通道→预"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 312,
+        "token": "120 秒",
+        "tokens": [
+          "120 秒"
+        ],
+        "nTokens": 1,
+        "context": "| L57（#12） | 正确性 | 预留/共享资源无协议：先删后判、双重占用、丢任务、无超时 | 抢占无状态机与 TTL → 先匹配后移除 + 显式预留状态机 + TTL | `10-project-porcupine:Assets/Scripts/Models/Functions/JobQueue.cs:114-153` `[报告]`；`19-cityb"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 317,
+        "token": "68 只",
+        "tokens": [
+          "68 只",
+          "60 秒"
+        ],
+        "nTokens": 2,
+        "context": "| L62（#50） | 正确性 | “上限”只覆盖部分执行路径，同步读文件卡死占槽 | 超时/兜底只加在一个分支 → 统一入口、每个阻塞路径有界、超时与取消成对 | `32-worldbox-mcp:TODOS.md:22-33`（#68 只给主线程分支加 60 秒兜底，`load_world` 同步读完文件；T20 附录 #50） | `every_bl"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 323,
+        "token": "248 个",
+        "tokens": [
+          "248 个",
+          "1,000",
+          "3,634",
+          "3,004",
+          "2,951",
+          "3,988"
+        ],
+        "nTokens": 6,
+        "context": "| L63（#18） | 架构 | 上帝类/巨型文件/扁平根目录，改动半径失控 | god class 同时管规则/持久化/叙事/视图 → 按领域分 crate/模块；文件行数预警；按层拆分 | `09-goblin-camp:Source/Entity/NPC.cpp:655-662`（约 1,000 行 `Think`；文件 3,634 行），`Game"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 328,
+        "token": "2,233 个",
+        "tokens": [
+          "2,233 个",
+          "2,233 个",
+          "2,233"
+        ],
+        "nTokens": 3,
+        "context": "| L68（#23） | 架构 | 把系统—系统依赖当解耦（2,233 个 `[Dependency] ...System`） | 以注入互调代替事件/门面 → 跨系统调用收敛到少量门面（世界、指令、事件）；其余依赖组件存储与事件总线 | `14-space-station-14` Content.Server 2,233 个 `[Dependency] ."
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 342,
+        "token": "8 个",
+        "tokens": [
+          "8 个"
+        ],
+        "nTokens": 1,
+        "context": "| L77（#30） | 数据 | 零引用配置/设计表与“看起来存在”的死代码 | 无调用点核对 → CI 做配置键↔调用点/测试引用双向核对；死代码要么接入要么删除 | `33-zhulu-rebuild:Scripts/Core/ZhuluCompatibilityReport.cs:41-44`（分区 25 vs 自检 23）；`28-cultivat"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 376,
+        "token": "6 个",
+        "tokens": [
+          "6 个"
+        ],
+        "nTokens": 1,
+        "context": "| L96（#54） | 工程 | 文档/示例与统计手写漂移（README 147 国实际 160；工具数漂移 3 次） | 统计/示例手写 → 由脚本生成，CI `gen-docs --check` | `29-phos` README 147 国 vs 160；`32-worldbox-mcp` 工具数手写在 6 个文件漂移 3 次后引入 `script"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 396,
+        "token": "440 步",
+        "tokens": [
+          "440 步"
+        ],
+        "nTokens": 1,
+        "context": "- **现象/证据**：JS 版把模拟与渲染放在同一进程，帧率下降时步速跟着下降，步速高时绘制被挤占；拆出 Worker 后主线程仍持完整世界镜像用于绘制与 UI，整批克隆传输（`[依据: 前作 docs/research/current-architecture.md:7,19,43-54；HANDOFF.md:26-32；EV-26]`）；Worker "
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 409,
+        "token": "2000 tick",
+        "tokens": [
+          "2000 tick",
+          "8 位"
+        ],
+        "nTokens": 2,
+        "context": "- **反例测试/检查**：`cargo tree -d` 无重复 `wb_sim`；`headless_app_hash_equal_2000`（`wb_headless` 与 `wb_app` 同种子 2000 tick 哈希相同）；HUD 显示 `data_hash` 前 8 位。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 423,
+        "token": "1,000",
+        "tokens": [
+          "1,000"
+        ],
+        "nTokens": 1,
+        "context": "- **调研交叉**：`09-goblin-camp/SUMMARY.md:27`（`NPC::Think` 约 1,000 行）、`07-keeperrl/SUMMARY.md:24`（并行协作与 god file 风险，【摘要级·方向性】）。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 452,
+        "token": "50,000",
+        "tokens": [
+          "50,000",
+          "200,000"
+        ],
+        "nTokens": 2,
+        "context": "- **新项目规则**：铁律 2；压力模式必须显式标注“抽象”（《01》P2；C-19；DR-05：不沿用 50,000–200,000 抽象乡民档）；远景聚合体必须能展开为真实成员 ID；名册计数 == 渲染计数（展开后）作为测试（《01》P4）；默认玩法与人数面板只认具名个体。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 486,
+        "token": "8 步",
+        "tokens": [
+          "8 步"
+        ],
+        "nTokens": 1,
+        "context": "- **新项目规则**：铁律 3、10；《02》§4 第 8 步事实归档独立于快照，每个转移是一条带 tick、op、from、to、accepted 的事实；死者保留档案并可查（《01》P3）；事件热环形 + 冷分页；观察者投影（L39）。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 551,
+        "token": "65 个",
+        "tokens": [
+          "65 个"
+        ],
+        "nTokens": 1,
+        "context": "- **反例测试/检查**：`bucket_overflow_65`（同桶 65 个对象全部参与感知）；`dragon_initial_layer`（龙出生在 Air 层并有起飞阶段）；`flock_zero_still_separates`。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 591,
+        "token": "800 步",
+        "tokens": [
+          "800 步"
+        ],
+        "nTokens": 1,
+        "context": "- **反例测试/检查**：长跑输出“承接超过 800 步未完成的工单 = 0”（`no_job_stuck_over_800_claimed_ticks`）；`stuck_worker_is_reported`。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 634,
+        "token": "40 步",
+        "tokens": [
+          "40 步",
+          "100 tick"
+        ],
+        "nTokens": 2,
+        "context": "- **新项目规则**：《04》：适生条件按全年各季分别评估或每 40 步滚动复查；任何周期性抽样不得与季节周期（100 tick）成整数比（R1 分频见 13 §5）。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 648,
+        "token": "20 季度",
+        "tokens": [
+          "20 季度"
+        ],
+        "nTokens": 1,
+        "context": "- **新项目规则**：《01》E6；《04》：种子库 + 邻域传播；演替状态用 `state.stage` + 暖层 `EcoDynamic.recover`（最大 20 季度，见 03/04 R1 字段注册表）；《07》：灾后恢复工单（种树、远程采购）；贸易补货（《08》）。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 717,
+        "token": "2 秒",
+        "tokens": [
+          "2 秒"
+        ],
+        "nTokens": 1,
+        "context": "- **反例测试/检查**：`stationary_actor_has_no_walk_phase`（静止者无步行相位）；相邻两只同类同帧相位不同（`animation_phase_from_distance_not_slot`）；`dragon_cross_own_width_under_2s`（“走过自身画宽”时间 ≤ 2 秒）；`action_pose"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 746,
+        "token": "7 draw call",
+        "tokens": [
+          "7 draw call"
+        ],
+        "nTokens": 1,
+        "context": "- **新项目规则**：《10》：分块合并网格；地形色用连续噪声与生境混合（《01》W3）；水面高光按波相位连续计算；《13》§7 draw call 预算（见 13 唯一预算表）。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 751,
+        "token": "3×",
+        "tokens": [
+          "3×"
+        ],
+        "nTokens": 1,
+        "context": "- **调研交叉**：`02-gaia-maker` 3×3 角块拼贴 + 脏标记正面（T138）；`20-powder-toy` 每帧整份拷贝反例（T20 #5）。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 780,
+        "token": "8 步",
+        "tokens": [
+          "8 步"
+        ],
+        "nTokens": 1,
+        "context": "- **新项目规则**：铁律 10；《02》§4 第 8 步：事实归档与累计计数器分离；长跑在档案驱逐前累计（《14》§6）；`Fact` 进 `world_hash`、叙事不进（L39）。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 781,
+        "token": "400 步",
+        "tokens": [
+          "400 步"
+        ],
+        "nTokens": 1,
+        "context": "- **反例测试/检查**：长跑每 400 步核对累计计数器 == 归档事实条数（`cumulative_equals_archived_facts`）；`narrative_not_in_world_hash`。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 794,
+        "token": "23 种",
+        "tokens": [
+          "23 种"
+        ],
+        "nTokens": 1,
+        "context": "| M1 世界生成（看得见的世界） | L12、L17、L18、L50、L76、L102 | 河流在某一档地图不入海；树冠尺寸离谱；draw call 数百；生成参数写死；`flow_dir` 方向码 8 或 23 种生境残留 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 795,
+        "token": "16 B",
+        "tokens": [
+          "16 B"
+        ],
+        "nTokens": 1,
+        "context": "| M2 网格/元素/气候 | L12、L33、L45、L46、L50 | 河床/海平面常数写死；抽样与季节周期混叠；全图扫描/热路径分配；每格预算被元素层挤占（16 B 热层 A-01） |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 814,
+        "token": "400 步",
+        "tokens": [
+          "400 步"
+        ],
+        "nTokens": 1,
+        "context": "| V2 数值平衡长跑 | L23、L31、L32、L33、L34 | 长跑无每 400 步审计；累计≠归档；适生只看一季；建造条件不可见 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 889,
+        "token": "4 字节",
+        "tokens": [
+          "4 字节"
+        ],
+        "nTokens": 1,
+        "context": "- 实现者：“性能不够，我把乡民压成 4 字节一条。” 评审者：“L02、L23。分频可以，身份与账本不能省；抽象人口只能压力档显式标注（C-19）。”"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 890,
+        "token": "100×",
+        "tokens": [
+          "100×",
+          "40×"
+        ],
+        "nTokens": 2,
+        "context": "- 实现者：“HUD 显示 100×，实际只跑到 40×，先这样。” 评审者：“L21、L29。HUD 读实测值，报告四口径齐全。”"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 950,
+        "token": "18 条",
+        "tokens": [
+          "18 条"
+        ],
+        "nTokens": 1,
+        "context": "| `synthesis/blueprint/research-prior-lessons.md` §2 L-01…L-18 | 18 条根因（双真源、多内核镜像、身份/显示/账本脱节、广度先于深度、验证与数字口径失守、协作与表现等） | §1.5、A–I 的根因映射 | 研究稿（前作代码事实/审查/实测/归纳，逐条标） |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 954,
+        "token": "12 条",
+        "tokens": [
+          "12 条",
+          "92 条"
+        ],
+        "nTokens": 2,
+        "context": "| 专题 `synthesis/themes/20-engineering-pitfalls-community.md` + `.appendix.md`（status=done） | 工程化/测试/社区/避坑红宝书 48+12 条、共识 C1–C14、冲突 1–9、`verify` 模板 P1–P9、风险 R-01…R-14、92 条回读锚点 | §1.3"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 960,
+        "token": "60 条",
+        "tokens": [
+          "60 条"
+        ],
+        "nTokens": 1,
+        "context": "**配套长表**：`15-经验教训清单.fusion-notes.md`（同目录）——§1 L01–L36 证据/EV/戳/限制/测试明细表；§2 旧 M0–M14 → R1 里程碑对照与触犯信号；§3 调研教训 60 条与专题 20 红宝书原编号对照及分类统计；§4 R2 自检脚本（数字戳/ID 完备/混引检查正则）；§5 锚点抽检记录。"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 967,
+        "token": "5%",
+        "tokens": [
+          "5%"
+        ],
+        "nTokens": 1,
+        "context": "| D-15-01 | 采用双层编号：`Lxx` 规则层（L01–L104）+ `L-xx` 根因层（L-01…L-18）互链共存；规则与根因各用一套前缀 | 被否：全部合并为单一连续编号（L01–L54）。最强论据：读者只需记一套编号、脚本更简单。但会破坏 00/14/16 对 L01–L36 的既有引用并把“为什么”与“怎么办”混为一谈 | R2 发现两"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 972,
+        "token": "12 条",
+        "tokens": [
+          "12 条"
+        ],
+        "nTokens": 1,
+        "context": "| D-15-06 | 调研教训新增区按 8 类（性能/正确性/架构/数据/多人/LLM/工程/表现）表格式收编专题 20 红宝书 48+12 条为 L45–L104，并单列 L37–L44 通用硬规则/根因约束 | 被否：15 章只收前作教训，调研避坑留给 17 章或专题。最强论据：15 章是“前作经验”，专题 20 已自足。但 GAP-01/GAP-22"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 983,
+        "token": "36 个",
+        "tokens": [
+          "36 个",
+          "7 个"
+        ],
+        "nTokens": 2,
+        "context": "| MUST-15-01 | L01–L36 共 36 个编号一个不少，指代语义不变；每条含固定字段（现象/证据、根因、新项目规则、反例测试/检查、出处/证据戳、分类、映射）与“调研交叉” | 脚本 `check_lessons_ids_fields`（LS-01）：抽取 `^### (L\\d{2}) ` 计数=36、集合=原集合；每条块内 7 个字段键齐全"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 989,
+        "token": "10 条",
+        "tokens": [
+          "10 条"
+        ],
+        "nTokens": 1,
+        "context": "| MUST-15-07 | 铁律映射表含“对应根因”列且覆盖全部 10 条铁律；里程碑高风险表使用 R1 里程碑编号、无地精、无 05 未定义神话 | LS-07 `milestone_ids_valid`：里程碑列取值 ⊆ {M0–M9,C1–C6,A1–A3,V0–V4}；grep `地精` 只出现在“不列地精”说明句 | R1-CH15 / 16 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 992,
+        "token": "10 条",
+        "tokens": [
+          "10 条"
+        ],
+        "nTokens": 1,
+        "context": "| MUST-15-10 | R2/R3 锚点抽检 ≥10 条 15 章锚点可定位（前作 文件:行、项目 `path:line`、EV 行） | LS-10 `anchor_resolvable`：按 `evidence-ledger.md` §6.4 正则解析；抽检结果记录于 fusion-notes §5 | R3 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 999,
+        "token": "36 条",
+        "tokens": [
+          "36 条"
+        ],
+        "nTokens": 1,
+        "context": "| LS-02 `lesson_test_names_present` | MUST-15-02 | 同上 `--tests` | 36 条均有反例测试/检查名 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1000,
+        "token": "18 条",
+        "tokens": [
+          "18 条",
+          "100%"
+        ],
+        "nTokens": 2,
+        "context": "| LS-03 `rootcause_link_coverage` | MUST-15-03 | 同上 `--rootcauses` | 18 条根因 100% 有映射 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1003,
+        "token": "68 条",
+        "tokens": [
+          "68 条"
+        ],
+        "nTokens": 1,
+        "context": "| LS-06 `research_lesson_rows_complete` | MUST-15-06 | `check_lessons.py --research` | 68 条新增、列齐全 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1016,
+        "token": "8 种",
+        "tokens": [
+          "8 种"
+        ],
+        "nTokens": 1,
+        "context": "| 存档门 | 中点存读等价、旧档金样迁移、8 种损坏变体拒绝且原档不变、指纹不符拒绝静默加载 | `migrate-samples` 报告 | L14、L22、L35、L38、L71、L75 |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1029,
+        "token": "10 条",
+        "tokens": [
+          "10 条",
+          "30 条"
+        ],
+        "nTokens": 2,
+        "context": "| ⑤ | 锚点抽检 ≥10 条均能定位 | 通过 | 前作 30 条与专题 20 锚点抽检见 fusion-notes §5（含 2026-12-17 本机回读） |"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1054,
+        "token": "4 字节",
+        "tokens": [
+          "4 字节"
+        ],
+        "nTokens": 1,
+        "context": "- 为什么活跃块分频可行而“每 4 字节一个乡民”不可行？两者差在哪里？（L23/L02；分频可以，身份与逐笔账本不能省；抽象人口仅压力档显式标注）"
+      },
+      {
+        "doc": "15",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+        "line": 1060,
+        "token": "31 draw call",
+        "tokens": [
+          "31 draw call"
+        ],
+        "nTokens": 1,
+        "context": "- L30 关于 3D 的正确口径是什么？（不做 3D 几何/深度图/透视投影/3D 管线；允许 2D 法线光照、视差、体积光（high 档）；“SwiftShader 掉帧/31 draw call 仍掉帧”无实测依据，不得断言）"
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "15",
+      "file": "15-经验教训清单.md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+      "kind": "base",
+      "slug": "lessons",
+      "present": true,
+      "lines": 1062,
+      "cjk": 31477,
+      "minWords": 8000,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH15 | 上游: 00、01、02、04、05、06、07、08、09、10、11、12、13、14、16 | 下游: 00、14、16、20、26、27"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH15 | 上游: 00、01、02、04、05、06、07、08、09、10、11、12、13、14、16 | 下游: 00、14、16、20、26、27"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH15 | 上游: 00、01、02、04、05、06、07、08、09、10、11、12、13、14、16 | 下游: 00、14、16、20、26、27"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH15 | 上游: 00、01、02、04、05、06、07、08、09、10、11、12、13、14、16 | 下游: 00、14、16、20、26、27"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH15 | 上游: 00、01、02、04、05、06、07、08、09、10、11、12、13、14、16 | 下游: 00、14、16、20、26、27"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 946,
+            "title": "4. 调研依据"
+          },
+          "决策记录": {
+            "line": 963,
+            "title": "5. 决策记录"
+          },
+          "验收与测试": {
+            "line": 977,
+            "title": "6. 验收与测试"
+          },
+          "开放问题": {
+            "line": 1036,
+            "title": "7. 开放问题"
+          },
+          "读完必须能回答": {
+            "line": 1051,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 9,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 19
+      },
+      "stamps": {
+        "前作实测·现行": 53,
+        "旧构建（含·旧规则）": 60,
+        "旧规则": 2,
+        "推算": 17,
+        "代码事实": 75,
+        "复盘记录·待复现": 16,
+        "未找到依据": 15,
+        "原型实测": 0
+      },
+      "unstamped": {
+        "count": 69,
+        "lines": 50,
+        "sample": [
+          {
+            "line": 43,
+            "token": "10 tick",
+            "tokens": [
+              "10 tick",
+              "8 线程"
+            ],
+            "nTokens": 2,
+            "context": "- **新项目规则**：① 1× = 10 tick/s、固定 dt、倍速 = 每帧多跑整数 tick（DR-05；`CONTRACTS-R0` C-02）；② 随机只走 `stream(seed, SystemId, entity, tick, salt_tag)`（`salt_tag` 是调用点常量，局部计数不入档；C-09）或入档 PRNG 子流；③ "
+          },
+          {
+            "line": 52,
+            "token": "8 种",
+            "tokens": [
+              "8 种"
+            ],
+            "nTokens": 1,
+            "context": "- **新项目规则**：`SaveHeader { save_version, data_hash, gen_version, schema_version, world_seed, … }`（12 §6）；`migrate_vN_to_vN+1` 为纯函数、可单测、失败不覆盖原档；内容/生成指纹不符→提示/拒绝并保留原档，不做静默修补；原子写 + 多代备份"
+          },
+          {
+            "line": 61,
+            "token": "8 步",
+            "tokens": [
+              "8 步"
+            ],
+            "nTokens": 1,
+            "context": "- **新项目规则**：`Event` append-only 进事实归档（C-02 `EVENT/FACT_ARCHIVE/CHRONICLE`；02 §4 第 8 步）；`Fact` 进 `world_hash`、`Narrative`（LLM/叙事文本）不进（12 §8/§10）；`Event { parent_event_id, importance"
+          },
+          {
+            "line": 106,
+            "token": "20,000 步",
+            "tokens": [
+              "20,000 步",
+              "20,000"
+            ],
+            "nTokens": 2,
+            "context": "- **现象/证据**：前作 12-14 暂停等待玩家体验（`HANDOFF.md:18`）才形成《最初要求》与 P01–P14（`最初要求.txt:1`、`开发文档详细版.md:107-120`）；V2 600 测试 + 20,000 步三图通过后仍有自认缺口（`下一步和当前.md:29-33`）；`research-prior-lessons.md` L"
+          },
+          {
+            "line": 117,
+            "token": "100%",
+            "tokens": [
+              "100%"
+            ],
+            "nTokens": 1,
+            "context": "> 验收（PL-01）：任一 `L-xx` 至少映射 1 条规则层、1 个反例测试名、1 个里程碑门禁；R2 抽检 100% 有映射。"
+          },
+          {
+            "line": 137,
+            "token": "7 字节",
+            "tokens": [
+              "7 字节"
+            ],
+            "nTokens": 1,
+            "context": "- **根因**：人口被当作聚落属性而非世界实体；为省内存把可变状态压到 7 字节而把身份/亲属/经历留空；两套统计口径并存。"
+          },
+          {
+            "line": 224,
+            "token": "6 个",
+            "tokens": [
+              "6 个"
+            ],
+            "nTokens": 1,
+            "context": "- **现象/证据**：`current-architecture.md:7`：“添加一个运行时模块时，浏览器脚本顺序、Node 加载路径、Worker 安装函数依赖和注册表扩展四处都可能出错”；`开发文档详细版.md:87` 再加“构建名单、类型声明”；`audit-life-behavior.md:355`：“加一个字段要同时改 allocate、enc"
+          },
+          {
+            "line": 245,
+            "token": "4,258",
+            "tokens": [
+              "4,258",
+              "1,000"
+            ],
+            "nTokens": 2,
+            "context": "- **调研交叉**：`06-rim-rs/SUMMARY.md:27`（`Sim` 60+ 字段/4,258 行）、`07-keeperrl/SUMMARY.md:24`（god file）、`09-goblin-camp/SUMMARY.md:27`（`NPC::Think` 约 1,000 行）、`35-dfhack/SUMMARY.md:25`（文档"
+          },
+          {
+            "line": 289,
+            "token": "92 条",
+            "tokens": [
+              "92 条"
+            ],
+            "nTokens": 1,
+            "context": "> 来源：`synthesis/themes/20-engineering-pitfalls-community.md`（status=done）§避坑清单 1–48 与附录 §C 49–60；主文 92 条锚点已回读 `repos/`，标 `[报告]` 的条目来自 `REPORT.md` 行号、本轮未逐行回读。每条格式压缩为表列：`编号（原红宝书#）| 分"
+          },
+          {
+            "line": 302,
+            "token": "3 秒",
+            "tokens": [
+              "3 秒"
+            ],
+            "nTokens": 1,
+            "context": "| L52（#55） | 性能 | 全量对账/快照周期过密 → CPU/GC 双高、通道打满 | 无预算/无脏项过滤 → 全量对账低频 + 分档 + 预算 + 只对脏项 | `34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:2310-2320`（每秒全量 Actor JSON 打满通道→预"
+          },
+          {
+            "line": 312,
+            "token": "120 秒",
+            "tokens": [
+              "120 秒"
+            ],
+            "nTokens": 1,
+            "context": "| L57（#12） | 正确性 | 预留/共享资源无协议：先删后判、双重占用、丢任务、无超时 | 抢占无状态机与 TTL → 先匹配后移除 + 显式预留状态机 + TTL | `10-project-porcupine:Assets/Scripts/Models/Functions/JobQueue.cs:114-153` `[报告]`；`19-cityb"
+          },
+          {
+            "line": 317,
+            "token": "68 只",
+            "tokens": [
+              "68 只",
+              "60 秒"
+            ],
+            "nTokens": 2,
+            "context": "| L62（#50） | 正确性 | “上限”只覆盖部分执行路径，同步读文件卡死占槽 | 超时/兜底只加在一个分支 → 统一入口、每个阻塞路径有界、超时与取消成对 | `32-worldbox-mcp:TODOS.md:22-33`（#68 只给主线程分支加 60 秒兜底，`load_world` 同步读完文件；T20 附录 #50） | `every_bl"
+          },
+          {
+            "line": 323,
+            "token": "248 个",
+            "tokens": [
+              "248 个",
+              "1,000",
+              "3,634",
+              "3,004",
+              "2,951",
+              "3,988"
+            ],
+            "nTokens": 6,
+            "context": "| L63（#18） | 架构 | 上帝类/巨型文件/扁平根目录，改动半径失控 | god class 同时管规则/持久化/叙事/视图 → 按领域分 crate/模块；文件行数预警；按层拆分 | `09-goblin-camp:Source/Entity/NPC.cpp:655-662`（约 1,000 行 `Think`；文件 3,634 行），`Game"
+          },
+          {
+            "line": 328,
+            "token": "2,233 个",
+            "tokens": [
+              "2,233 个",
+              "2,233 个",
+              "2,233"
+            ],
+            "nTokens": 3,
+            "context": "| L68（#23） | 架构 | 把系统—系统依赖当解耦（2,233 个 `[Dependency] ...System`） | 以注入互调代替事件/门面 → 跨系统调用收敛到少量门面（世界、指令、事件）；其余依赖组件存储与事件总线 | `14-space-station-14` Content.Server 2,233 个 `[Dependency] ."
+          },
+          {
+            "line": 342,
+            "token": "8 个",
+            "tokens": [
+              "8 个"
+            ],
+            "nTokens": 1,
+            "context": "| L77（#30） | 数据 | 零引用配置/设计表与“看起来存在”的死代码 | 无调用点核对 → CI 做配置键↔调用点/测试引用双向核对；死代码要么接入要么删除 | `33-zhulu-rebuild:Scripts/Core/ZhuluCompatibilityReport.cs:41-44`（分区 25 vs 自检 23）；`28-cultivat"
+          },
+          {
+            "line": 376,
+            "token": "6 个",
+            "tokens": [
+              "6 个"
+            ],
+            "nTokens": 1,
+            "context": "| L96（#54） | 工程 | 文档/示例与统计手写漂移（README 147 国实际 160；工具数漂移 3 次） | 统计/示例手写 → 由脚本生成，CI `gen-docs --check` | `29-phos` README 147 国 vs 160；`32-worldbox-mcp` 工具数手写在 6 个文件漂移 3 次后引入 `script"
+          },
+          {
+            "line": 396,
+            "token": "440 步",
+            "tokens": [
+              "440 步"
+            ],
+            "nTokens": 1,
+            "context": "- **现象/证据**：JS 版把模拟与渲染放在同一进程，帧率下降时步速跟着下降，步速高时绘制被挤占；拆出 Worker 后主线程仍持完整世界镜像用于绘制与 UI，整批克隆传输（`[依据: 前作 docs/research/current-architecture.md:7,19,43-54；HANDOFF.md:26-32；EV-26]`）；Worker "
+          },
+          {
+            "line": 409,
+            "token": "2000 tick",
+            "tokens": [
+              "2000 tick",
+              "8 位"
+            ],
+            "nTokens": 2,
+            "context": "- **反例测试/检查**：`cargo tree -d` 无重复 `wb_sim`；`headless_app_hash_equal_2000`（`wb_headless` 与 `wb_app` 同种子 2000 tick 哈希相同）；HUD 显示 `data_hash` 前 8 位。"
+          },
+          {
+            "line": 423,
+            "token": "1,000",
+            "tokens": [
+              "1,000"
+            ],
+            "nTokens": 1,
+            "context": "- **调研交叉**：`09-goblin-camp/SUMMARY.md:27`（`NPC::Think` 约 1,000 行）、`07-keeperrl/SUMMARY.md:24`（并行协作与 god file 风险，【摘要级·方向性】）。"
+          },
+          {
+            "line": 452,
+            "token": "50,000",
+            "tokens": [
+              "50,000",
+              "200,000"
+            ],
+            "nTokens": 2,
+            "context": "- **新项目规则**：铁律 2；压力模式必须显式标注“抽象”（《01》P2；C-19；DR-05：不沿用 50,000–200,000 抽象乡民档）；远景聚合体必须能展开为真实成员 ID；名册计数 == 渲染计数（展开后）作为测试（《01》P4）；默认玩法与人数面板只认具名个体。"
+          },
+          {
+            "line": 486,
+            "token": "8 步",
+            "tokens": [
+              "8 步"
+            ],
+            "nTokens": 1,
+            "context": "- **新项目规则**：铁律 3、10；《02》§4 第 8 步事实归档独立于快照，每个转移是一条带 tick、op、from、to、accepted 的事实；死者保留档案并可查（《01》P3）；事件热环形 + 冷分页；观察者投影（L39）。"
+          },
+          {
+            "line": 551,
+            "token": "65 个",
+            "tokens": [
+              "65 个"
+            ],
+            "nTokens": 1,
+            "context": "- **反例测试/检查**：`bucket_overflow_65`（同桶 65 个对象全部参与感知）；`dragon_initial_layer`（龙出生在 Air 层并有起飞阶段）；`flock_zero_still_separates`。"
+          },
+          {
+            "line": 591,
+            "token": "800 步",
+            "tokens": [
+              "800 步"
+            ],
+            "nTokens": 1,
+            "context": "- **反例测试/检查**：长跑输出“承接超过 800 步未完成的工单 = 0”（`no_job_stuck_over_800_claimed_ticks`）；`stuck_worker_is_reported`。"
+          },
+          {
+            "line": 634,
+            "token": "40 步",
+            "tokens": [
+              "40 步",
+              "100 tick"
+            ],
+            "nTokens": 2,
+            "context": "- **新项目规则**：《04》：适生条件按全年各季分别评估或每 40 步滚动复查；任何周期性抽样不得与季节周期（100 tick）成整数比（R1 分频见 13 §5）。"
+          },
+          {
+            "line": 648,
+            "token": "20 季度",
+            "tokens": [
+              "20 季度"
+            ],
+            "nTokens": 1,
+            "context": "- **新项目规则**：《01》E6；《04》：种子库 + 邻域传播；演替状态用 `state.stage` + 暖层 `EcoDynamic.recover`（最大 20 季度，见 03/04 R1 字段注册表）；《07》：灾后恢复工单（种树、远程采购）；贸易补货（《08》）。"
+          },
+          {
+            "line": 717,
+            "token": "2 秒",
+            "tokens": [
+              "2 秒"
+            ],
+            "nTokens": 1,
+            "context": "- **反例测试/检查**：`stationary_actor_has_no_walk_phase`（静止者无步行相位）；相邻两只同类同帧相位不同（`animation_phase_from_distance_not_slot`）；`dragon_cross_own_width_under_2s`（“走过自身画宽”时间 ≤ 2 秒）；`action_pose"
+          },
+          {
+            "line": 746,
+            "token": "7 draw call",
+            "tokens": [
+              "7 draw call"
+            ],
+            "nTokens": 1,
+            "context": "- **新项目规则**：《10》：分块合并网格；地形色用连续噪声与生境混合（《01》W3）；水面高光按波相位连续计算；《13》§7 draw call 预算（见 13 唯一预算表）。"
+          },
+          {
+            "line": 751,
+            "token": "3×",
+            "tokens": [
+              "3×"
+            ],
+            "nTokens": 1,
+            "context": "- **调研交叉**：`02-gaia-maker` 3×3 角块拼贴 + 脏标记正面（T138）；`20-powder-toy` 每帧整份拷贝反例（T20 #5）。"
+          },
+          {
+            "line": 780,
+            "token": "8 步",
+            "tokens": [
+              "8 步"
+            ],
+            "nTokens": 1,
+            "context": "- **新项目规则**：铁律 10；《02》§4 第 8 步：事实归档与累计计数器分离；长跑在档案驱逐前累计（《14》§6）；`Fact` 进 `world_hash`、叙事不进（L39）。"
+          },
+          {
+            "line": 781,
+            "token": "400 步",
+            "tokens": [
+              "400 步"
+            ],
+            "nTokens": 1,
+            "context": "- **反例测试/检查**：长跑每 400 步核对累计计数器 == 归档事实条数（`cumulative_equals_archived_facts`）；`narrative_not_in_world_hash`。"
+          },
+          {
+            "line": 794,
+            "token": "23 种",
+            "tokens": [
+              "23 种"
+            ],
+            "nTokens": 1,
+            "context": "| M1 世界生成（看得见的世界） | L12、L17、L18、L50、L76、L102 | 河流在某一档地图不入海；树冠尺寸离谱；draw call 数百；生成参数写死；`flow_dir` 方向码 8 或 23 种生境残留 |"
+          },
+          {
+            "line": 795,
+            "token": "16 B",
+            "tokens": [
+              "16 B"
+            ],
+            "nTokens": 1,
+            "context": "| M2 网格/元素/气候 | L12、L33、L45、L46、L50 | 河床/海平面常数写死；抽样与季节周期混叠；全图扫描/热路径分配；每格预算被元素层挤占（16 B 热层 A-01） |"
+          },
+          {
+            "line": 814,
+            "token": "400 步",
+            "tokens": [
+              "400 步"
+            ],
+            "nTokens": 1,
+            "context": "| V2 数值平衡长跑 | L23、L31、L32、L33、L34 | 长跑无每 400 步审计；累计≠归档；适生只看一季；建造条件不可见 |"
+          },
+          {
+            "line": 889,
+            "token": "4 字节",
+            "tokens": [
+              "4 字节"
+            ],
+            "nTokens": 1,
+            "context": "- 实现者：“性能不够，我把乡民压成 4 字节一条。” 评审者：“L02、L23。分频可以，身份与账本不能省；抽象人口只能压力档显式标注（C-19）。”"
+          },
+          {
+            "line": 890,
+            "token": "100×",
+            "tokens": [
+              "100×",
+              "40×"
+            ],
+            "nTokens": 2,
+            "context": "- 实现者：“HUD 显示 100×，实际只跑到 40×，先这样。” 评审者：“L21、L29。HUD 读实测值，报告四口径齐全。”"
+          },
+          {
+            "line": 950,
+            "token": "18 条",
+            "tokens": [
+              "18 条"
+            ],
+            "nTokens": 1,
+            "context": "| `synthesis/blueprint/research-prior-lessons.md` §2 L-01…L-18 | 18 条根因（双真源、多内核镜像、身份/显示/账本脱节、广度先于深度、验证与数字口径失守、协作与表现等） | §1.5、A–I 的根因映射 | 研究稿（前作代码事实/审查/实测/归纳，逐条标） |"
+          },
+          {
+            "line": 954,
+            "token": "12 条",
+            "tokens": [
+              "12 条",
+              "92 条"
+            ],
+            "nTokens": 2,
+            "context": "| 专题 `synthesis/themes/20-engineering-pitfalls-community.md` + `.appendix.md`（status=done） | 工程化/测试/社区/避坑红宝书 48+12 条、共识 C1–C14、冲突 1–9、`verify` 模板 P1–P9、风险 R-01…R-14、92 条回读锚点 | §1.3"
+          },
+          {
+            "line": 960,
+            "token": "60 条",
+            "tokens": [
+              "60 条"
+            ],
+            "nTokens": 1,
+            "context": "**配套长表**：`15-经验教训清单.fusion-notes.md`（同目录）——§1 L01–L36 证据/EV/戳/限制/测试明细表；§2 旧 M0–M14 → R1 里程碑对照与触犯信号；§3 调研教训 60 条与专题 20 红宝书原编号对照及分类统计；§4 R2 自检脚本（数字戳/ID 完备/混引检查正则）；§5 锚点抽检记录。"
+          },
+          {
+            "line": 967,
+            "token": "5%",
+            "tokens": [
+              "5%"
+            ],
+            "nTokens": 1,
+            "context": "| D-15-01 | 采用双层编号：`Lxx` 规则层（L01–L104）+ `L-xx` 根因层（L-01…L-18）互链共存；规则与根因各用一套前缀 | 被否：全部合并为单一连续编号（L01–L54）。最强论据：读者只需记一套编号、脚本更简单。但会破坏 00/14/16 对 L01–L36 的既有引用并把“为什么”与“怎么办”混为一谈 | R2 发现两"
+          },
+          {
+            "line": 972,
+            "token": "12 条",
+            "tokens": [
+              "12 条"
+            ],
+            "nTokens": 1,
+            "context": "| D-15-06 | 调研教训新增区按 8 类（性能/正确性/架构/数据/多人/LLM/工程/表现）表格式收编专题 20 红宝书 48+12 条为 L45–L104，并单列 L37–L44 通用硬规则/根因约束 | 被否：15 章只收前作教训，调研避坑留给 17 章或专题。最强论据：15 章是“前作经验”，专题 20 已自足。但 GAP-01/GAP-22"
+          },
+          {
+            "line": 983,
+            "token": "36 个",
+            "tokens": [
+              "36 个",
+              "7 个"
+            ],
+            "nTokens": 2,
+            "context": "| MUST-15-01 | L01–L36 共 36 个编号一个不少，指代语义不变；每条含固定字段（现象/证据、根因、新项目规则、反例测试/检查、出处/证据戳、分类、映射）与“调研交叉” | 脚本 `check_lessons_ids_fields`（LS-01）：抽取 `^### (L\\d{2}) ` 计数=36、集合=原集合；每条块内 7 个字段键齐全"
+          },
+          {
+            "line": 989,
+            "token": "10 条",
+            "tokens": [
+              "10 条"
+            ],
+            "nTokens": 1,
+            "context": "| MUST-15-07 | 铁律映射表含“对应根因”列且覆盖全部 10 条铁律；里程碑高风险表使用 R1 里程碑编号、无地精、无 05 未定义神话 | LS-07 `milestone_ids_valid`：里程碑列取值 ⊆ {M0–M9,C1–C6,A1–A3,V0–V4}；grep `地精` 只出现在“不列地精”说明句 | R1-CH15 / 16 |"
+          },
+          {
+            "line": 992,
+            "token": "10 条",
+            "tokens": [
+              "10 条"
+            ],
+            "nTokens": 1,
+            "context": "| MUST-15-10 | R2/R3 锚点抽检 ≥10 条 15 章锚点可定位（前作 文件:行、项目 `path:line`、EV 行） | LS-10 `anchor_resolvable`：按 `evidence-ledger.md` §6.4 正则解析；抽检结果记录于 fusion-notes §5 | R3 |"
+          },
+          {
+            "line": 999,
+            "token": "36 条",
+            "tokens": [
+              "36 条"
+            ],
+            "nTokens": 1,
+            "context": "| LS-02 `lesson_test_names_present` | MUST-15-02 | 同上 `--tests` | 36 条均有反例测试/检查名 |"
+          },
+          {
+            "line": 1000,
+            "token": "18 条",
+            "tokens": [
+              "18 条",
+              "100%"
+            ],
+            "nTokens": 2,
+            "context": "| LS-03 `rootcause_link_coverage` | MUST-15-03 | 同上 `--rootcauses` | 18 条根因 100% 有映射 |"
+          },
+          {
+            "line": 1003,
+            "token": "68 条",
+            "tokens": [
+              "68 条"
+            ],
+            "nTokens": 1,
+            "context": "| LS-06 `research_lesson_rows_complete` | MUST-15-06 | `check_lessons.py --research` | 68 条新增、列齐全 |"
+          },
+          {
+            "line": 1016,
+            "token": "8 种",
+            "tokens": [
+              "8 种"
+            ],
+            "nTokens": 1,
+            "context": "| 存档门 | 中点存读等价、旧档金样迁移、8 种损坏变体拒绝且原档不变、指纹不符拒绝静默加载 | `migrate-samples` 报告 | L14、L22、L35、L38、L71、L75 |"
+          },
+          {
+            "line": 1029,
+            "token": "10 条",
+            "tokens": [
+              "10 条",
+              "30 条"
+            ],
+            "nTokens": 2,
+            "context": "| ⑤ | 锚点抽检 ≥10 条均能定位 | 通过 | 前作 30 条与专题 20 锚点抽检见 fusion-notes §5（含 2026-12-17 本机回读） |"
+          },
+          {
+            "line": 1054,
+            "token": "4 字节",
+            "tokens": [
+              "4 字节"
+            ],
+            "nTokens": 1,
+            "context": "- 为什么活跃块分频可行而“每 4 字节一个乡民”不可行？两者差在哪里？（L23/L02；分频可以，身份与逐笔账本不能省；抽象人口仅压力档显式标注）"
+          },
+          {
+            "line": 1060,
+            "token": "31 draw call",
+            "tokens": [
+              "31 draw call"
+            ],
+            "nTokens": 1,
+            "context": "- L30 关于 3D 的正确口径是什么？（不做 3D 几何/深度图/透视投影/3D 管线；允许 2D 法线光照、视差、体积光（high 档）；“SwiftShader 掉帧/31 draw call 仍掉帧”无实测依据，不得断言）"
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 14,
+        "asFact": 0,
+        "items": [
+          {
+            "line": 6,
+            "asFact": false,
+            "section": null,
+            "context": "> 出处写法（DR-04）：数字与事实一律引 `synthesis/blueprint/evidence-ledger.md` 的 `EV-xx` 并带六档主戳 `【前作实测·现行】`、`【旧构建】`、`【旧构建·旧规则】`、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；`【旧规则】` 只与 `【旧构建】` 叠加。“复盘记录”只保留在 §1.2 的最小复现清单（EV"
+          },
+          {
+            "line": 19,
+            "asFact": false,
+            "section": "1. 铁律与条目的对应",
+            "context": "- **状态戳（六档主戳，DR-04）**：`【前作实测·现行】`、`【旧构建】`（可叠 `·旧规则`）、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；新增未验证数字写 `[本稿推断，待验证]`。"
+          },
+          {
+            "line": 54,
+            "asFact": false,
+            "section": "1. 铁律与条目的对应",
+            "context": "- **出处**：专题 20 C9、§避坑 #13/#27/#28/#29；`research-prior-lessons.md` K-04/K-12/L-06；`evidence-ledger.md` EV-20（默认开局版本冲突；【旧构建】）、EV-27（原始 bench 文件缺失；【未找到依据】）。"
+          },
+          {
+            "line": 281,
+            "asFact": false,
+            "section": "1. 铁律与条目的对应",
+            "context": "| 两套 bench 混引 | EV-01（`docs/bench.md:12-20`，HTML `97e7760b9452a200`）vs EV-02（`开发文档详细版.md:404-412`，`R:\\experiments\\baseline\\scale.jsonl` 仓内未找到，EV-27） | EV-01/EV-02【旧构建·旧规则】；EV-27【未找到依据】 | bench 以 EV-01"
+          },
+          {
+            "line": 283,
+            "asFact": false,
+            "section": "1. 铁律与条目的对应",
+            "context": "| “SwiftShader 掉帧”“31 draw call 仍掉帧”（[已修正]） | 软件渲染检测正则 `strata/web/render/quality.ts:74` 与冒烟参数 `scripts/verify-strata.cjs:53` 存在；31 draw call（旧版 3 次）为实现笔记事实（`render-art-direction.md:29`），**无帧率/掉帧实测** "
+          },
+          {
+            "line": 612,
+            "asFact": false,
+            "section": "E. 世界数据与存档",
+            "context": "- **现象/证据**：前作单位版本 V1–V5 且独立于世界外层和乡民版本（`audit-life-behavior-2026-12-15.md:344`）；旧档缺字段靠默认值补（`HANDOFF.md:32`）；原“输入长度上限 9600 万”经 2026-12-17 源码回查定位：`limit=96000000`（`src/archive.js:4`、`src/session.js:79`、"
+          },
+          {
+            "line": 764,
+            "asFact": false,
+            "section": "H. 画面与动画",
+            "context": "- **现象/证据**：Go + Three.js 分层版（35 物种、24 biome、63 个 SVG 图标、`strata.exe`≈8.3 MiB）推高复杂度与美术成本；实现笔记记“35 种物种约 5000+ 实例逐帧组装矩阵，31 次 draw call 高于旧版 3 次”，**无帧率实测**（`[依据: 前作 .agents/notes/implemented/architecture"
+          },
+          {
+            "line": 768,
+            "asFact": false,
+            "section": "H. 画面与动画",
+            "context": "- **出处/证据戳**：`[依据: EV-19、EV-24；前作 render-art-direction.md:29；strata/web/render/quality.ts:74；scripts/verify-strata.cjs:53]`；31 draw call/检测参数【代码事实】；“掉帧”【未找到依据】。"
+          },
+          {
+            "line": 836,
+            "asFact": false,
+            "section": "I. 统计与验证",
+            "context": "**统计**：原“复盘记录”条目由 20 余条降为 5 条（其中 2 条真正无独立文件：LR-01、LR-02；其余 3 条为已回填主锚后的残留细节）；L01–L36 每条均有出处与六档戳，无【未找到依据】当事实。"
+          },
+          {
+            "line": 938,
+            "asFact": false,
+            "section": "3.1 前作证据索引（把“复盘记录”落实到出处文件）",
+            "context": "| L30 | `.agents/notes/implemented/architecture/2026-12-15-render-art-direction.md:29`；`strata/web/render/quality.ts:74`；`scripts/verify-strata.cjs:53`（EV-24/EV-19，【代码事实】；“掉帧”【未找到依据】） |"
+          },
+          {
+            "line": 957,
+            "asFact": false,
+            "section": "4. 调研依据",
+            "context": "| 前作文件（EV-01…EV-30 来源；`E:/worldbox/`、`E:/worldbox-审查/`） | 前作实测/代码事实/推算/旧构建/复盘记录 | L01–L36 出处 | 【前作实测·现行】/【旧构建·旧规则】/【代码事实】/【推算】/【复盘记录·待复现】/【未找到依据】 |"
+          },
+          {
+            "line": 986,
+            "asFact": false,
+            "section": "6. 验收与测试",
+            "context": "| MUST-15-04 | “复盘记录”状态符合 EV-25/EV-26/EV-23/EV-24：正文【复盘记录·待复现】仅出现在 §1.2 与 L20/L24/L22/L25/L01 对应处；无【未找到依据】作事实断言；9600 万不作“未找到依据” | LS-04 `no_unverified_assertion`：grep `复盘记录` 仅命中 §1.2 与 LR 行；grep `【未找到"
+          },
+          {
+            "line": 1028,
+            "asFact": false,
+            "section": "6. 验收与测试",
+            "context": "| ④ | 每个新数字有六档戳 + 锚点，无【未找到依据】当事实 | 通过 | 9600 万改 EV-23【代码事实】；掉帧按 EV-24 删除/待验证；其余引 EV 号 |"
+          },
+          {
+            "line": 1045,
+            "asFact": false,
+            "section": "7. 开放问题",
+            "context": "| OQ-15-06 | “SwiftShader 掉帧”“31 draw call 仍掉帧”维持【未找到依据】（EV-24）；若后续找到前作实测/第三方数据需重判 | `[待验证]` | R2 / 17 章 | 检索 `E:/worldbox/strata`、笔记或第三方资料；找到则新增 EV 行并改 L30/13 §11 |"
+          }
+        ]
+      },
+      "anchors": {
+        "total": 460,
+        "projectIdAnchors": 166,
+        "pathAnchors": 294,
+        "counts": {
+          "projectIdColon": 112,
+          "projectIdSpace": 0,
+          "projectIdSlash": 54,
+          "reports": 0,
+          "repos": 0,
+          "synthesis": 0,
+          "localGeneric": 0,
+          "externalGeneric": 294
+        },
+        "checked": 166,
+        "valid": 161,
+        "invalidCount": 5,
+        "unchecked": 294,
+        "invalid": [
+          {
+            "sourceLine": 298,
+            "anchor": "20-powder-toy:GameView.cpp:2821",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/20-powder-toy/GameView.cpp",
+            "tried": [
+              "repos/20-powder-toy/GameView.cpp",
+              "reports/20-powder-toy/GameView.cpp"
+            ]
+          },
+          {
+            "sourceLine": 300,
+            "anchor": "12-mindustry:Team.java:49-59",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/12-mindustry/Team.java",
+            "tried": [
+              "repos/12-mindustry/Team.java",
+              "reports/12-mindustry/Team.java"
+            ]
+          },
+          {
+            "sourceLine": 309,
+            "anchor": "21-sandspiel:species.rs:136",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/21-sandspiel/species.rs",
+            "tried": [
+              "repos/21-sandspiel/species.rs",
+              "reports/21-sandspiel/species.rs"
+            ]
+          },
+          {
+            "sourceLine": 312,
+            "anchor": "10-project-porcupine:Assets/Scripts/Models/Functions/JobQueue.cs:114-153",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/10-project-porcupine/Assets/Scripts/Models/Functions/JobQueue.cs",
+            "tried": [
+              "repos/10-project-porcupine/Assets/Scripts/Models/Functions/JobQueue.cs",
+              "reports/10-project-porcupine/Assets/Scripts/Models/Functions/JobQueue.cs"
+            ]
+          },
+          {
+            "sourceLine": 324,
+            "anchor": "08-dwarfcorp:EntityFactory.cs:31-32",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/08-dwarfcorp/EntityFactory.cs",
+            "tried": [
+              "repos/08-dwarfcorp/EntityFactory.cs",
+              "reports/08-dwarfcorp/EntityFactory.cs"
+            ]
+          }
+        ]
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 13,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "- **本版修订（2026-12-17 R1）**：① 新增 §1.5 根因层（DR-01）；② 新增 L37–L40（DR-03）与 L41–L104（调研）；③ 按 EV-25/EV-26 回填 L01–L36 的复盘记录状态，按 EV-23 把“9600 万”改判为【代码事实】，按 EV-24 删除/降级“SwiftShader 掉帧/31 draw "
+          },
+          {
+            "line": 50,
+            "rule": "serde-default-migrate",
+            "category": "review",
+            "severity": "warn",
+            "match": "serde(default)` 当迁移",
+            "note": "按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移",
+            "context": "- **现象/证据**：正面——`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-60` 构建期读取 revision JSON 做字段级迁移；`33-zhulu-rebuild:Scripts/Persistence/ZhuluSave"
+          },
+          {
+            "line": 162,
+            "rule": "serde-default-migrate",
+            "category": "review",
+            "severity": "warn",
+            "match": "serde(default)` 当迁移",
+            "note": "按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移",
+            "context": "- **新项目重演路径**：`serde(default)` 当迁移；把 UI 比例/分辨率写进存档；新增字段只改 encode 不改 decode。"
+          },
+          {
+            "line": 184,
+            "rule": "old-MAX_TOWNS",
+            "category": "review",
+            "severity": "warn",
+            "match": "MAX_TOWNS",
+            "note": "不沿用 MAX_TOWNS=48（R1 §1.7）",
+            "context": "- **现象/证据**：首版生成器 `w>640` 抛 `RangeError`、存档强制 5:8、`MAX_TOWNS=48`、`MAX_ANIMALS=480`、`MAX_EVENTS=160`、撤销深度 640×400 时仅 4 步（`[依据: 前作 E:/worldbox-审查/reports/00-architecture.md:86-105]`，"
+          },
+          {
+            "line": 184,
+            "rule": "old-6-texel",
+            "category": "review",
+            "severity": "warn",
+            "match": "6 texel/格",
+            "note": "不沿用 6 texel/格纹理（R1 §1.7）",
+            "context": "- **现象/证据**：首版生成器 `w>640` 抛 `RangeError`、存档强制 5:8、`MAX_TOWNS=48`、`MAX_ANIMALS=480`、`MAX_EVENTS=160`、撤销深度 640×400 时仅 4 步（`[依据: 前作 E:/worldbox-审查/reports/00-architecture.md:86-105]`，"
+          },
+          {
+            "line": 278,
+            "rule": "old-MAX_TOWNS",
+            "category": "review",
+            "severity": "warn",
+            "match": "MAX_TOWNS",
+            "note": "不沿用 MAX_TOWNS=48（R1 §1.7）",
+            "context": "| 城镇代表名额 | `MAX_TOWNS=48`；每城代表 `min(48, ceil(pop/10))`（`HANDOFF.md:30`、`population-audit.md:37-43`） | EV-28【代码事实】 | 不沿用；名册计数==渲染计数（展开后） |"
+          },
+          {
+            "line": 279,
+            "rule": "old-6-texel",
+            "category": "review",
+            "severity": "warn",
+            "match": "6 texel/格",
+            "note": "不沿用 6 texel/格纹理（R1 §1.7）",
+            "context": "| 6 texel/格地形纹理 | `w*6 × h*6 × 4 B`：1024² 理论 151 MB、2048² 604 MB（`E:/worldbox-审查/reports/00-architecture.md:122-146`） | EV-16【推算】、EV-28 | 不沿用；不改写为“实测”；新项目 16 px/格基线（10/25） |"
+          },
+          {
+            "line": 340,
+            "rule": "serde-default-migrate",
+            "category": "review",
+            "severity": "warn",
+            "match": "serde(default)`/缺字段静默忽略当迁移",
+            "note": "按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移",
+            "context": "| L75（#28） | 数据 | `serde(default)`/缺字段静默忽略当迁移；未读字段不审计 | 默认值补缺=迁移的错觉 → 版本号 + 显式迁移 + 未读字段报告（L38/L40） | `06-rim-rs:crates/rimworld_sim/src/sim/save.rs:92-100`（指纹只含 defName）；`02-gaia-m"
+          },
+          {
+            "line": 611,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "### L14 存档多版本并存（世界 V1/Agents V5/Population V3），旧档缺字段，输入长度上限 9600 万"
+          },
+          {
+            "line": 612,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "- **现象/证据**：前作单位版本 V1–V5 且独立于世界外层和乡民版本（`audit-life-behavior-2026-12-15.md:344`）；旧档缺字段靠默认值补（`HANDOFF.md:32`）；原“输入长度上限 9600 万”经 2026-12-17 源码回查定位：`limit=96000000`（`src/archive.js:4`、"
+          },
+          {
+            "line": 793,
+            "rule": "serde-default-migrate",
+            "category": "review",
+            "severity": "warn",
+            "match": "serde(default)` 当迁移",
+            "note": "按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移",
+            "context": "| M0 骨架 | L01、L13、L20、L24、L36、L37、L38、L40、L41、L65、L75、L91 | `wb_sim` 依赖出现 `bevy_*`；测试绕过 `World::new`；任务卡无只读清单；`verify` 未从干净 checkout 通过；`serde(default)` 当迁移 |"
+          },
+          {
+            "line": 794,
+            "rule": "biome-23",
+            "category": "review",
+            "severity": "warn",
+            "match": "23 种生境",
+            "note": "按 §4.1 #12 人工确认：生境计数应为 26（16 陆地 + 10 水体/冰），删“23 种”（C-21）",
+            "context": "| M1 世界生成（看得见的世界） | L12、L17、L18、L50、L76、L102 | 河流在某一档地图不入海；树冠尺寸离谱；draw call 数百；生成参数写死；`flow_dir` 方向码 8 或 23 种生境残留 |"
+          },
+          {
+            "line": 795,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| M2 网格/元素/气候 | L12、L33、L45、L46、L50 | 河床/海平面常数写死；抽样与季节周期混叠；全图扫描/热路径分配；每格预算被元素层挤占（16 B 热层 A-01） |"
+          },
+          {
+            "line": 873,
+            "rule": "3d-geometry",
+            "category": "review",
+            "severity": "warn",
+            "match": "3D 几何",
+            "note": "不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认",
+            "context": "| L30 | 引入了 3D 几何、透视投影、2.5D 深度图或 3D 渲染管线？把 2D 法线光照/视差/体积光（high 档）误当 3D 砍掉？软件渲染结果与硬件结果混报？ |"
+          },
+          {
+            "line": 880,
+            "rule": "serde-default-migrate",
+            "category": "review",
+            "severity": "warn",
+            "match": "serde(default)` 当迁移",
+            "note": "按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移",
+            "context": "| L37–L40 | 没有确定性三件套？`serde(default)` 当迁移/无指纹？事件史不入档或叙事进 `world_hash`？加载期校验不严格/未读字段不报？ |"
+          },
+          {
+            "line": 986,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "| MUST-15-04 | “复盘记录”状态符合 EV-25/EV-26/EV-23/EV-24：正文【复盘记录·待复现】仅出现在 §1.2 与 L20/L24/L22/L25/L01 对应处；无【未找到依据】作事实断言；9600 万不作“未找到依据” | LS-04 `no_unverified_assertion`：grep `复盘记录` 仅命中 §1"
+          },
+          {
+            "line": 1028,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "| ④ | 每个新数字有六档戳 + 锚点，无【未找到依据】当事实 | 通过 | 9600 万改 EV-23【代码事实】；掉帧按 EV-24 删除/待验证；其余引 EV 号 |"
+          },
+          {
+            "line": 1062,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "- 还剩哪些“复盘记录”没落实？9600 万现在是什么状态？（§1.2 共 5 项 LR-01…LR-05；9600 万 = EV-23【代码事实】`limit=96000000`，单档导入/解析文本长度上限 ≈96 MB）"
+          },
+          {
+            "line": 1062,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "- 还剩哪些“复盘记录”没落实？9600 万现在是什么状态？（§1.2 共 5 项 LR-01…LR-05；9600 万 = EV-23【代码事实】`limit=96000000`，单档导入/解析文本长度上限 ≈96 MB）"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 19
+      },
+      "crossRefs": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": [],
+        "refs": []
+      },
+      "links": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": []
+      },
+      "cgap": {
+        "assigned": [
+          "C-18",
+          "C-19",
+          "DR-01",
+          "DR-03",
+          "DR-04",
+          "GAP-01",
+          "GAP-22"
+        ],
+        "assignedC": [
+          "C-18",
+          "C-19",
+          "DR-01",
+          "DR-03",
+          "DR-04"
+        ],
+        "assignedGap": [
+          "GAP-01",
+          "GAP-22"
+        ],
+        "mentioned": [
+          "C-18",
+          "C-19",
+          "DR-01",
+          "DR-03",
+          "DR-04",
+          "GAP-01",
+          "GAP-22"
+        ],
+        "missing": [],
+        "cAssigned": 5,
+        "cMentioned": 5,
+        "gapAssigned": 2,
+        "gapMentioned": 2,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 43,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 69 处（50 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 6,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：> 出处写法（DR-04）：数字与事实一律引 `synthesis/blueprint/evidence-ledger.md` 的 `EV-xx` 并带六档主戳 `【前作实测·现行】`、`【旧构建】`、`【旧构建·旧规则】`、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；`【旧规则】` 只与 `【旧构建】` 叠加。“复盘记录”只保留在 §1.2 的最小复现清单（EV"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 19,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：- **状态戳（六档主戳，DR-04）**：`【前作实测·现行】`、`【旧构建】`（可叠 `·旧规则`）、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；新增未验证数字写 `[本稿推断，待验证]`。"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 54,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：- **出处**：专题 20 C9、§避坑 #13/#27/#28/#29；`research-prior-lessons.md` K-04/K-12/L-06；`evidence-ledger.md` EV-20（默认开局版本冲突；【旧构建】）、EV-27（原始 bench 文件缺失；【未找到依据】）。"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 281,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：| 两套 bench 混引 | EV-01（`docs/bench.md:12-20`，HTML `97e7760b9452a200`）vs EV-02（`开发文档详细版.md:404-412`，`R:\\experiments\\baseline\\scale.jsonl` 仓内未找到，EV-27） | EV-01/EV-02【旧构建·旧规则】；EV-27【未找到依据】 | bench 以 EV-01"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 283,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：| “SwiftShader 掉帧”“31 draw call 仍掉帧”（[已修正]） | 软件渲染检测正则 `strata/web/render/quality.ts:74` 与冒烟参数 `scripts/verify-strata.cjs:53` 存在；31 draw call（旧版 3 次）为实现笔记事实（`render-art-direction.md:29`），**无帧率/掉帧实测** "
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 612,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：- **现象/证据**：前作单位版本 V1–V5 且独立于世界外层和乡民版本（`audit-life-behavior-2026-12-15.md:344`）；旧档缺字段靠默认值补（`HANDOFF.md:32`）；原“输入长度上限 9600 万”经 2026-12-17 源码回查定位：`limit=96000000`（`src/archive.js:4`、`src/session.js:79`、"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 764,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：- **现象/证据**：Go + Three.js 分层版（35 物种、24 biome、63 个 SVG 图标、`strata.exe`≈8.3 MiB）推高复杂度与美术成本；实现笔记记“35 种物种约 5000+ 实例逐帧组装矩阵，31 次 draw call 高于旧版 3 次”，**无帧率实测**（`[依据: 前作 .agents/notes/implemented/architecture"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 768,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：- **出处/证据戳**：`[依据: EV-19、EV-24；前作 render-art-direction.md:29；strata/web/render/quality.ts:74；scripts/verify-strata.cjs:53]`；31 draw call/检测参数【代码事实】；“掉帧”【未找到依据】。"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 836,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：**统计**：原“复盘记录”条目由 20 余条降为 5 条（其中 2 条真正无独立文件：LR-01、LR-02；其余 3 条为已回填主锚后的残留细节）；L01–L36 每条均有出处与六档戳，无【未找到依据】当事实。"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 938,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：| L30 | `.agents/notes/implemented/architecture/2026-12-15-render-art-direction.md:29`；`strata/web/render/quality.ts:74`；`scripts/verify-strata.cjs:53`（EV-24/EV-19，【代码事实】；“掉帧”【未找到依据】） |"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 957,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：| 前作文件（EV-01…EV-30 来源；`E:/worldbox/`、`E:/worldbox-审查/`） | 前作实测/代码事实/推算/旧构建/复盘记录 | L01–L36 出处 | 【前作实测·现行】/【旧构建·旧规则】/【代码事实】/【推算】/【复盘记录·待复现】/【未找到依据】 |"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 986,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：| MUST-15-04 | “复盘记录”状态符合 EV-25/EV-26/EV-23/EV-24：正文【复盘记录·待复现】仅出现在 §1.2 与 L20/L24/L22/L25/L01 对应处；无【未找到依据】作事实断言；9600 万不作“未找到依据” | LS-04 `no_unverified_assertion`：grep `复盘记录` 仅命中 §1.2 与 LR 行；grep `【未找到"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 1028,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：| ④ | 每个新数字有六档戳 + 锚点，无【未找到依据】当事实 | 通过 | 9600 万改 EV-23【代码事实】；掉帧按 EV-24 删除/待验证；其余引 EV 号 |"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 1045,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：| OQ-15-06 | “SwiftShader 掉帧”“31 draw call 仍掉帧”维持【未找到依据】（EV-24）；若后续找到前作实测/第三方数据需重判 | `[待验证]` | R2 / 17 章 | 检索 `E:/worldbox/strata`、笔记或第三方资料；找到则新增 EV 行并改 L30/13 §11 |"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 298,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 20-powder-toy:GameView.cpp:2821（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 300,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 12-mindustry:Team.java:49-59（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 309,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 21-sandspiel:species.rs:136（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 312,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 10-project-porcupine:Assets/Scripts/Models/Functions/JobQueue.cs:114-153（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 324,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 08-dwarfcorp:EntityFactory.cs:31-32（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 13,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 50,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[serde-default-migrate] serde(default)` 当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 162,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[serde-default-migrate] serde(default)` 当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 184,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-MAX_TOWNS] MAX_TOWNS — 不沿用 MAX_TOWNS=48（R1 §1.7）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 184,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-6-texel] 6 texel/格 — 不沿用 6 texel/格纹理（R1 §1.7）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 278,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-MAX_TOWNS] MAX_TOWNS — 不沿用 MAX_TOWNS=48（R1 §1.7）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 279,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-6-texel] 6 texel/格 — 不沿用 6 texel/格纹理（R1 §1.7）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 340,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[serde-default-migrate] serde(default)`/缺字段静默忽略当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 611,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 612,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 793,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[serde-default-migrate] serde(default)` 当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 794,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[biome-23] 23 种生境 — 按 §4.1 #12 人工确认：生境计数应为 26（16 陆地 + 10 水体/冰），删“23 种”（C-21）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 795,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 873,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[3d-geometry] 3D 几何 — 不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 880,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[serde-default-migrate] serde(default)` 当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 986,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 1028,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 1062,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md",
+          "line": 1062,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        }
+      ],
+      "errorCount": 5,
+      "warningCount": 34
+    }
+  ]
+}

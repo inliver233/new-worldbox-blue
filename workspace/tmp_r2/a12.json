@@ -1,0 +1,2123 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:12:08.790Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=12",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 142,
+    "unstamped_lines": 72,
+    "anchors_total": 53,
+    "anchors_project_id": 0,
+    "anchors_path": 53,
+    "anchors_checked": 3,
+    "anchors_valid": 3,
+    "anchors_invalid": 0,
+    "not_found_total": 0,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 6,
+    "crossrefs_total": 1,
+    "crossrefs_broken": 1,
+    "links_broken": 13,
+    "cgap_assigned": 7,
+    "cgap_mentioned": 7,
+    "errors": 1,
+    "warnings": 20
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-05",
+        "C-10",
+        "C-12",
+        "C-13",
+        "C-14",
+        "C-15",
+        "C-16",
+        "C-17",
+        "C-18",
+        "C-19",
+        "C-21",
+        "C-22",
+        "C-24",
+        "C-25",
+        "C-27",
+        "A-03",
+        "GAP-01",
+        "GAP-02",
+        "GAP-03",
+        "GAP-04",
+        "GAP-05",
+        "GAP-06",
+        "GAP-07",
+        "GAP-08",
+        "GAP-09",
+        "GAP-10",
+        "GAP-11",
+        "GAP-12",
+        "GAP-13",
+        "GAP-14",
+        "GAP-15",
+        "GAP-16",
+        "GAP-17",
+        "GAP-18",
+        "GAP-20",
+        "GAP-21",
+        "GAP-22",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": true,
+        "C-02": true,
+        "C-03": true,
+        "C-04": true,
+        "C-05": false,
+        "C-06": true,
+        "C-07": true,
+        "C-08": true,
+        "C-09": true,
+        "C-10": false,
+        "C-11": true,
+        "C-12": false,
+        "C-13": false,
+        "C-14": false,
+        "C-15": false,
+        "C-16": false,
+        "C-17": false,
+        "C-18": false,
+        "C-19": false,
+        "C-20": true,
+        "C-21": false,
+        "C-22": false,
+        "C-23": true,
+        "C-24": false,
+        "C-25": false,
+        "C-26": true,
+        "C-27": false,
+        "A-01": true,
+        "A-02": true,
+        "A-03": false,
+        "GAP-01": false,
+        "GAP-02": false,
+        "GAP-03": false,
+        "GAP-04": false,
+        "GAP-05": false,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": false,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": false,
+        "GAP-12": false,
+        "GAP-13": false,
+        "GAP-14": false,
+        "GAP-15": false,
+        "GAP-16": false,
+        "GAP-17": false,
+        "GAP-18": false,
+        "GAP-19": true,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": false,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [],
+    "broken_cross_refs": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 609,
+        "style": "见 NN 章",
+        "start": 557,
+        "end": 563,
+        "raw": "见 23 章",
+        "doc": "23",
+        "section": null,
+        "reason": "target_planned_chapter_missing",
+        "targetFile": "23-多人联机与Mod架构.md"
+      }
+    ],
+    "term_hits": [
+      {
+        "rule": "old-16b-manual",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+        "count": 6,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+            "line": 324,
+            "match": "16 B",
+            "context": "| 2 | `world_id`（SAVE-02） | `WorldId(u128)`；防串档，读档比对 | 16 B | 否 | 16 B |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+            "line": 324,
+            "match": "16 B",
+            "context": "| 2 | `world_id`（SAVE-02） | `WorldId(u128)`；防串档，读档比对 | 16 B | 否 | 16 B |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+            "line": 338,
+            "match": "16B",
+            "context": "| 16 | `world_state`（SAVE-16） | 16A 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；16B 聚落与经济（`Settlement/Market/GoodMap/库存`）；16C 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/Schedule"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+            "line": 451,
+            "match": "16B",
+            "context": "旧 19 段按 `format_major = 0` 识别（段 1 仅 `major/minor/flags`，无 TOC），由 `migrate_v0_draft12_to_v1` 重编号：旧 0→新 0；1→1（补 TOC/generator_fp）；2→2；3→3；4→4；5→5（补 `world_seed`）；6→6（补 5 个新域高水位）；7→7；"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+            "line": 491,
+            "match": "16B",
+            "context": "| 政权/聚落/经济/市场/库存（16A/16B）、天气/灾害/信仰（16C/16D） | 是 | 子区独立可恢复（〔R0:C-03/SAVE-16〕约束⑤） |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+            "line": 625,
+            "match": "16 B",
+            "context": "| 裁决 D-02 / A-01 / A-02 / C-09 / C-20 / C-23 / C-26 | L1/L2/L3 分级、16 B 热层、元素独立分区、salt 标签、内容寻址撤销、`ops` 窗口化、段表（§1/§6/§7/§9） | 裁决 | `synthesis/CONFLICT_ADJUDICATION.md:5-25,60`；`DECIS"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [],
+    "unstamped_top50": [
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 18,
+        "token": "10 tick",
+        "tokens": [
+          "10 tick",
+          "100 ms",
+          "400 tick",
+          "1 年"
+        ],
+        "nTokens": 4,
+        "context": "| 逻辑刻（tick） | `Tick(pub u64)`，从 0 起单调递增；10 tick/s = 1×（100 ms/刻）；400 tick = 1 年；`DAY_TICKS = 240`。倍速＝每帧多跑整数 tick，不改 dt（DR-05；T02/T05/T06）。 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 19,
+        "token": "8 个",
+        "tokens": [
+          "8 个"
+        ],
+        "nTokens": 1,
+        "context": "| 阶段（Phase） | 一步内的 8 个固定阶段，顺序即 `Phase` 枚举判别值（〔R0:C-02/STAGE-01..08〕）；`Publish` 是阶段 8 的 I/O 子步，不是第 9 阶段。 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 33,
+        "token": "5 步",
+        "tokens": [
+          "5 步"
+        ],
+        "nTokens": 1,
+        "context": "| D2 | 改变分批长度（1/2/5 步成批）不改变结果 | `replay_batch_1_2_5` |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 41,
+        "token": "10×",
+        "tokens": [
+          "10×",
+          "25×",
+          "100×"
+        ],
+        "nTokens": 3,
+        "context": "| D10 | **速度/暂停不变性**：1×/10×/25×/100×（尽力）与暂停-恢复，同 tick `world_hash` 相等；`Speed`/`Pause` 只改墙钟节奏、不进 `world_hash` | `speed_invariance` |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 56,
+        "token": "256 格",
+        "tokens": [
+          "256 格"
+        ],
+        "nTokens": 1,
+        "context": "**量化入哈希**：`world_hash` 只吃热层字段、暖层稀疏数组、实体表稳定 ID 与**定点化**字段；`f32` 坐标/需求若存在于视图派生列，必须先量化为 Q16.16 或 1/256 格再入哈希；静态/单测门禁 `hash_quantized_f32_forbidden` 扫描 `wb_sim`/`wb_path`/`wb_world` 的裁"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 61,
+        "token": "4 ms",
+        "tokens": [
+          "4 ms"
+        ],
+        "nTokens": 1,
+        "context": "模拟线程独占 `World`，一步固定八段（与〔R0:C-02/STAGE-01..08〕一致；旧草案阶段 2 拆 2a/2b 已入 R0）。并行阶段只读共享状态、只写私有缓冲；串行阶段是唯一写入者。**逻辑调度一律用固定工作量预算（节点数/条数/块数），墙钟预算（4 ms/步等）只作验收目标与遥测/UI 守卫**（C-06；PB §0.3）。"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 66,
+        "token": "32×",
+        "tokens": [
+          "32×"
+        ],
+        "nTokens": 1,
+        "context": "| 2 | 环境 `Environment` | 地图、气候场、`Burns`、`HeatSources` | 地图脏格、暖层、元素层（2b） | 按 32×32 块（`rayon`，只读旧写己新） | `FIRE`、`WATER`、`ELEM`、`AIR`、`HEAT`、`WEATHER`、`HAZARD`、`CLIMATE`、`INTEGRATE` | "
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 88,
+        "token": "40 tick",
+        "tokens": [
+          "40 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 经济周期（每 40 tick，`ECONOMY`） | 阶段 6 结束前已入仓库的货 | 阶段 6 之后入账的货归下一周期 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 89,
+        "token": "40 tick",
+        "tokens": [
+          "40 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 议案复核（每 40 tick，`REALM`） | 阶段 7 开始时的支持者名单 | 阶段 7 内迁出的代表本轮仍计票，下轮剔除 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 91,
+        "token": "16 tick",
+        "tokens": [
+          "16 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 疆域重算（每 16 tick，`TERRITORY`） | 阶段 7 开始时的聚落集合 | 阶段 7 内新建的聚落下轮才参与 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 92,
+        "token": "400 tick",
+        "tokens": [
+          "400 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 年度账本（每 400 tick，`YEAR_LEDGER`） | 阶段 7 开始时已归档的 `Fact` | 阶段 8 才归档的死亡事件归下一年 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 94,
+        "token": "40 步",
+        "tokens": [
+          "40 步",
+          "7 只"
+        ],
+        "nTokens": 2,
+        "context": "> 前作证据：[current-architecture.md](../research/current-architecture.md) 记录\"设工队在第 40 步交付，城镇在这一步的经济结算里仍按交付前库存决定饥荒\"与\"刚出现的危险也不会自动中断此前已结算的工序\"。本项目把保管放阶段 6、结算放阶段 7，并把每类截止点写成可断言规则（阶段 7 只读「本步"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 98,
+        "token": "400 tick",
+        "tokens": [
+          "400 tick"
+        ],
+        "nTokens": 1,
+        "context": "`AUTO_SAVE`（〔R0:C-02/SYS-0078〕）只排进固定**游戏时间**的时间轮（默认每 400 tick，即 1 世界年），`due = tick % period == 0`；禁止按墙钟/帧数触发（前作 Widelands `game.cc:878-881` TODO 为反例）。时间轮桶数用 4096（卷 03 口径，待 02/13 统一"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 140,
+        "token": "5 只",
+        "tokens": [
+          "5 只"
+        ],
+        "nTokens": 1,
+        "context": "**`salt` 是固定标签，不是计数器**（C-09；〔R0:C-02/HASH-01〕）：每个调用点一个固定 `salt = SaltTag as u64`（常量枚举，登记在各章常量表，如 `TAG_HIT=1, TAG_BITE=2, TAG_CRIT=3`）；同一次调用内多次抽样直接在同一 `Rng` 值上顺序推进（`Rng.s` 即局部流，与遍历顺"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 186,
+        "token": "5 步",
+        "tokens": [
+          "5 步"
+        ],
+        "nTokens": 1,
+        "context": "| `replay_batch_1_2_5`（D2） | 同种子分别按 1/2/5 步成批执行 | 三者哈希相同 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 191,
+        "token": "8 tick",
+        "tokens": [
+          "8 tick",
+          "4 次"
+        ],
+        "nTokens": 2,
+        "context": "模拟 LOD 档位（L0 完整个体 / L1 简化代理 / L2 统计群体 / L3 rtsim 表，R-SA §2.5）只由**持久模拟状态**决定：块模式 `SimMode::{Active, Integrated{last_tick}}`（或 `Loaded/Settled/Periphery/Background`）、玩家命令/事件唤醒、活跃块判定（"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 199,
+        "token": "3 ms",
+        "tokens": [
+          "3 ms"
+        ],
+        "nTokens": 1,
+        "context": "4. **门禁**：`camera_hotchunk_invariance`（D9）与 `integral_equals_stepwise`（property test：随机切换热/冷状态，检查点哈希相等或在规则误差界内）未通过前，默认档 P1 只启用「脏块跳过 + 分频」，**不得启用积分层**；若语义等价做不到，降级为「按预算分帧但每 tick 仍走同一"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 228,
+        "token": "1.5 ms",
+        "tokens": [
+          "1.5 ms"
+        ],
+        "nTokens": 1,
+        "context": "- **完整快照**只在首帧、读档、换世界、快照 cut-over 时发（`full = true`），其余只发差量；`Publish` 同步预算 ≤1.5 ms（13 §7，主线程只做快照同步/输入/UI）。"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 288,
+        "token": "0 tick",
+        "tokens": [
+          "0 tick",
+          "60 秒"
+        ],
+        "nTokens": 2,
+        "context": "`epoch` 写进 `BatchHeader`；视图收到 `epoch` 与本地不一致的批次直接丢弃。`Speed`/`Pause` 只改墙钟节奏（每帧多跑整数 tick / 0 tick），不改变 `(tick, 命令)` 流与任何规则，也不进 `world_hash`（D10）。自动存档挂 `tick % 400 == 0` 的定时事件，不由 `fra"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 322,
+        "token": "4 B",
+        "tokens": [
+          "4 B",
+          "4 B"
+        ],
+        "nTokens": 2,
+        "context": "| 0 | `magic`（SAVE-00） | `\"WBSV\"` 4 B | 定长 | 否 | 4 B |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 323,
+        "token": "50 B",
+        "tokens": [
+          "50 B",
+          "55 B",
+          "1.3 KiB",
+          "4 KiB"
+        ],
+        "nTokens": 4,
+        "context": "| 1 | `header_toc`（SAVE-01） | `format_major/minor/flags`、`generator_fp`、可选 meta JSON、TOC（id/version/flags/offset/raw_len/section_hash）；owner 12 | 定长头 + 变长 TOC | 否 | 头 ~50 B + 55 B×"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 324,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "16 B"
+        ],
+        "nTokens": 2,
+        "context": "| 2 | `world_id`（SAVE-02） | `WorldId(u128)`；防串档，读档比对 | 16 B | 否 | 16 B |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 325,
+        "token": "32 B",
+        "tokens": [
+          "32 B",
+          "32 B"
+        ],
+        "nTokens": 2,
+        "context": "| 3 | `rule_hash`（SAVE-03） | 规则/构建哈希；加载前比对 | 32 B | 否 | 32 B |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 326,
+        "token": "32 B",
+        "tokens": [
+          "32 B",
+          "32 B"
+        ],
+        "nTokens": 2,
+        "context": "| 4 | `data_hash` / `content_hash`（SAVE-04） | 内容最终态哈希（含影响模拟的字段值、Mod 最终 overlay、`frequencies.ron`、`gen_version` 参数）；owner 12/20/23 | 32 B | 否 | 32 B |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 327,
+        "token": "32 B",
+        "tokens": [
+          "32 B",
+          "32 B"
+        ],
+        "nTokens": 2,
+        "context": "| 5 | `clock_rng_root`（SAVE-05） | `tick:u64, epoch:u64, seq:u64, world_seed:u64`（原段 17 并入；**无 salt 计数器**） | 32 B | 否（`tick` 进 `StateHash` 头） | 32 B |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 328,
+        "token": "13×",
+        "tokens": [
+          "13×",
+          "104 B",
+          "104 B"
+        ],
+        "nTokens": 3,
+        "context": "| 6 | `id_highwater`（SAVE-06） | 13 域高水位：`person, agent, item, job, build, event, settlement, realm, motion, hazard, weather, narrative, mod_cmd_seq`（〔R0:C-03/ID-02〕） | 13×u64 = 104"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 329,
+        "token": "2,000 人",
+        "tokens": [
+          "2,000 人",
+          "240 B",
+          "0.5 MiB",
+          "2,000"
+        ],
+        "nTokens": 4,
+        "context": "| 7 | `roster`（SAVE-07） | 名册热列 SoA（`PersonId/AgentId`、位置、需求、动作、意图、Job 引用、flags）+ 冷档案页表；owner 05/06/20 | 变长，分页 | 是 | 具名 2,000 人 × 160–240 B ≈ 0.3–0.5 MiB（PB §3.1）；冷页另计 |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 330,
+        "token": "0.2 MiB",
+        "tokens": [
+          "0.2 MiB"
+        ],
+        "nTokens": 1,
+        "context": "| 8 | `kin_edges`（SAVE-08） | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/16 | 变长 | 是 | 约 2k 人 × 少量边 ≈ 0.05–0.2 MiB `[推算]` |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 332,
+        "token": "40 B",
+        "tokens": [
+          "40 B",
+          "40 KiB",
+          "1,024"
+        ],
+        "nTokens": 3,
+        "context": "| 10 | `chunks_state`（SAVE-10） | 每 `Chunk` 的 `SimMode`（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`acti"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 333,
+        "token": "4096 ×",
+        "tokens": [
+          "4096 ×",
+          "64 B",
+          "0.25 MiB",
+          "4 MiB"
+        ],
+        "nTokens": 4,
+        "context": "| 11 | `jobs_ops`（SAVE-11） | 工单状态机全字段（`Job`/`JobStep`/`phase`/`pre_reqs`）+ **`ops` 窗口**（当前在途区间 + 最近 W 条 `Receipt`，窗口化入档，C-23）；owner 07 | 变长 | 是 | 工单 `[待实测]`；`ops` 窗口 W=4096 × 48–64"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 334,
+        "token": "4 KiB",
+        "tokens": [
+          "4 KiB"
+        ],
+        "nTokens": 1,
+        "context": "| 12 | `beliefs`（SAVE-12） | `BeliefStore` 分页（个人所知）；owner 05/09 | 变长，冷段 | 是 | 冷页按 4 KiB 分页；`[待实测]` |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 336,
+        "token": "100 B",
+        "tokens": [
+          "100 B"
+        ],
+        "nTokens": 1,
+        "context": "| 14 | `facts`（SAVE-14） | `Fact` 分页（按 `EventId` 升序）、事件账本、编年史索引（只存事实/索引；`Narrative` 文本在段 21）；owner 12/22 | 变长，冷段 | 是（`Fact`/事件事实） | 每条 20–100 B × 累计数；`[待实测]` |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 338,
+        "token": "16B",
+        "tokens": [
+          "16B"
+        ],
+        "nTokens": 1,
+        "context": "| 16 | `world_state`（SAVE-16） | 16A 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；16B 聚落与经济（`Settlement/Market/GoodMap/库存`）；16C 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/Schedule"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 339,
+        "token": "1 KiB",
+        "tokens": [
+          "1 KiB"
+        ],
+        "nTokens": 1,
+        "context": "| 17 | `mods`（SAVE-17） | 已启用 Mod pin（`ModId/version/content_hash/enabled`）、加载拓扑序、依赖图、`SystemId` 分配表（`0x8000–0xFFFF`）；未知/禁用 Mod 的 pin 保留；owner 23 | 变长 | 否（由段 4 `content_hash` 门禁；模拟相"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 340,
+        "token": "16 KiB",
+        "tokens": [
+          "16 KiB",
+          "18B",
+          "18B",
+          "16 MiB",
+          "16 KiB",
+          "8 MiB"
+        ],
+        "nTokens": 11,
+        "context": "| 18 | `terrain`（SAVE-18） | **18A** 热层 `ChunkHot`（12 数组 × 16 KiB/块，按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）；**18C** 元素层 `ElemChunk` 稀疏（独立分区）；**18D** `gen_version`"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 341,
+        "token": "128 B",
+        "tokens": [
+          "128 B"
+        ],
+        "nTokens": 1,
+        "context": "| 19 | `patches`（SAVE-19） | 已应用内容 patch 的来源/顺序/操作摘要/校验（`source_mod, patch_id, target_id, op_kind, content_hash`）；未知 patch 保留；不替代段 4；owner 23 | 变长 | 否（最终数据由段 4 覆盖） | 每 patch ~64–128"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 344,
+        "token": "64 B",
+        "tokens": [
+          "64 B"
+        ],
+        "nTokens": 1,
+        "context": "| 22 | `external_inputs`（SAVE-22） | 回放所需外部输入索引与内容：`{seq, tick, kind: Llm/Manual/Patch, prompt_hash, body}`；大体积可外置，段内保留 key 索引与路径校验；owner 24/14 | 变长，冷段 | 否 | 录制外置时仅索引（每条 ~64 B）`[推算]"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 345,
+        "token": "32 B",
+        "tokens": [
+          "32 B",
+          "8 B",
+          "40 B"
+        ],
+        "nTokens": 3,
+        "context": "| 尾 | `file_hash`（SAVE-FOOTER） | `blake3` 覆盖段 0–22 全部字节 + 文件长度（原段 19 迁此） | 32 B + 8 B | 否 | 40 B |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 351,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "1024 格",
+          "16 个",
+          "1024 字节"
+        ],
+        "nTokens": 4,
+        "context": "每块 32×32 = 1024 格（〔R0:C-01/K-01〕），按 `TerrainBase` 12 字段拆 **16 个字节平面**（`biome/resource/water/moist/temp/veg/tree/flags/flow_dir/state` 各 1 平面，`elev i16` 2 平面，`owner u32` 4 平面），每个平面 "
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 357,
+        "token": "16 MiB",
+        "tokens": [
+          "16 MiB",
+          "8 MiB"
+        ],
+        "nTokens": 2,
+        "context": "- **18A**：未压缩 1024² 热层 16 MiB，默认档存档上限 8 MiB（13 §1.3），因此地形压缩是**必选前提**（〔R0:C-01〕存档口径；GAP-P13 `[待实测]`）；压缩算法与体积/耗时未实测，标 `[待实测]`，禁用「种子+差分」替代基础层（专题 12 D12-01：地形基础层用全量压缩 RLE，不依赖生成器永不变；种子/"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 358,
+        "token": "18B",
+        "tokens": [
+          "18B",
+          "2 B",
+          "64×"
+        ],
+        "nTokens": 3,
+        "context": "- **18B**：暖层 `EcoDynamic`（`grazed`/`recover` 2 B/格，按 64×64 块懒分配，只写已分配块）与 `TerritoryChunk`（`settlement_owner u32` 入档；`dist` 派生不入档、读档/`rehydro` 后重算）（〔R0:C-01/W-01/W-03〕）。"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 359,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "4 B",
+          "4 KiB"
+        ],
+        "nTokens": 3,
+        "context": "- **18C**：`ElemChunk` 稀疏（32×32 块，持久 4 B/格 `kind/aux/temp_cx10` = 4 KiB/块；瞬态 `moved` 位图不入档），**必须能从 18C 独立恢复**（〔R0:C-03/SAVE-18〕约束⑤；A-02）；元素层不占热层预算、不入 18A。"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 361,
+        "token": "4 KiB",
+        "tokens": [
+          "4 KiB"
+        ],
+        "nTokens": 1,
+        "context": "- **冷热分离**：热段（0–6、9–11、13、15–18）常驻内存；冷段（7 的传记冷页、12、14、20、21、22）按 4 KiB 页存，页表在段头，按需 `seek`；`wb_headless` 校验时全读，`wb_app` 观察器按页懒加载；段 1 的可选 meta JSON 可单独读取供存档菜单显示（不加载全图）。"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 430,
+        "token": "205 个",
+        "tokens": [
+          "205 个"
+        ],
+        "nTokens": 1,
+        "context": "1. **构建期字段级 revision 表（Mindustry 式）**：每类持久实体/结构在构建期由注解/宏/生成器导出「字段集合哈希」；字段集合变化时自动追加 `schema/revisions/<Type>/<n>.json`（历史字段名/类型/顺序），写档写当前 `rev: u16`，读档按 `rev` 取字段表逐字段读，缺失字段走迁移函数、未知 "
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 431,
+        "token": "6 种",
+        "tokens": [
+          "6 种"
+        ],
+        "nTokens": 1,
+        "context": "2. **单一 schema 生成存储/序列化/校验（Project Alice 式）**：字段在 02 类型登记簿登记一次，由它生成：SoA 列、段编解码、`canonical_bytes()`、`world_hash` 输入清单与 checksum 标签；标签集：`#[save]`（入档）、`#[hashed]`（入 `world_hash`）、`#[m"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 451,
+        "token": "5 个",
+        "tokens": [
+          "5 个",
+          "16B",
+          "18B"
+        ],
+        "nTokens": 3,
+        "context": "旧 19 段按 `format_major = 0` 识别（段 1 仅 `major/minor/flags`，无 TOC），由 `migrate_v0_draft12_to_v1` 重编号：旧 0→新 0；1→1（补 TOC/generator_fp）；2→2；3→3；4→4；5→5（补 `world_seed`）；6→6（补 5 个新域高水位）；7→7；"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 491,
+        "token": "16B",
+        "tokens": [
+          "16B"
+        ],
+        "nTokens": 1,
+        "context": "| 政权/聚落/经济/市场/库存（16A/16B）、天气/灾害/信仰（16C/16D） | 是 | 子区独立可恢复（〔R0:C-03/SAVE-16〕约束⑤） |"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 501,
+        "token": "16 字节",
+        "tokens": [
+          "16 字节",
+          "50 tick",
+          "40 tick",
+          "400 tick",
+          "3 ms"
+        ],
+        "nTokens": 5,
+        "context": "**`PartsHash` 与 `StateHash`**（〔R0:C-03/TYPE-17〕）：`StateHash { tick: Tick, world_hash: [u8; 32], parts: PartsHash }`；`PartsHash` 为分部件 16 字节截断哈希：`roster / fauna / custody / jobs / re"
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 502,
+        "token": "256 格",
+        "tokens": [
+          "256 格"
+        ],
+        "nTokens": 1,
+        "context": "**checksum 标签**：哈希覆盖范围由字段登记簿的 `#[hashed]` 注解决定（`#[mp_checksum_excluded]` 字段入档但不进校验和；`#[derived]` 不入档；见 §7.3）。静态门禁 `hash_quantized_f32_forbidden` 保证无裸 `f32` 位模式入哈希；`f32` 先量化（Q16.16 "
+      },
+      {
+        "doc": "12",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+        "line": 508,
+        "token": "7.5 只",
+        "tokens": [
+          "7.5 只"
+        ],
+        "nTokens": 1,
+        "context": "编辑历史按**不可变页共享、内容寻址**（〔裁决 C-20〕；BL-C-20：统一到 12 §9，11 §7.5 只写 UI 交互并引用本章；`PowerOp` 撤销复用本机制，不另立设计）："
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "12",
+      "file": "12-确定性存档与重放.md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+      "kind": "base",
+      "slug": "determinism-save-replay",
+      "present": true,
+      "lines": 739,
+      "cjk": 13847,
+      "minWords": 5500,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH12） | 主责: R1-CH12 | 上游: 00 §2 铁律 5、02 §4–§5、CONTRACTS-R0 C-01/C-02/C-03、03/04/05/06/07/08/19/21/22/23/24 | 下游: 11（撤销 UI 引用 §9）、13（预算与存档上限）、14（测试门禁）、23/24（联机/叙事录制）、26（用例）"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH12） | 主责: R1-CH12 | 上游: 00 §2 铁律 5、02 §4–§5、CONTRACTS-R0 C-01/C-02/C-03、03/04/05/06/07/08/19/21/22/23/24 | 下游: 11（撤销 UI 引用 §9）、13（预算与存档上限）、14（测试门禁）、23/24（联机/叙事录制）、26（用例）"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH12） | 主责: R1-CH12 | 上游: 00 §2 铁律 5、02 §4–§5、CONTRACTS-R0 C-01/C-02/C-03、03/04/05/06/07/08/19/21/22/23/24 | 下游: 11（撤销 UI 引用 §9）、13（预算与存档上限）、14（测试门禁）、23/24（联机/叙事录制）、26（用例）"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH12） | 主责: R1-CH12 | 上游: 00 §2 铁律 5、02 §4–§5、CONTRACTS-R0 C-01/C-02/C-03、03/04/05/06/07/08/19/21/22/23/24 | 下游: 11（撤销 UI 引用 §9）、13（预算与存档上限）、14（测试门禁）、23/24（联机/叙事录制）、26（用例）"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH12） | 主责: R1-CH12 | 上游: 00 §2 铁律 5、02 §4–§5、CONTRACTS-R0 C-01/C-02/C-03、03/04/05/06/07/08/19/21/22/23/24 | 下游: 11（撤销 UI 引用 §9）、13（预算与存档上限）、14（测试门禁）、23/24（联机/叙事录制）、26（用例）"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 618,
+            "title": "11. 调研依据"
+          },
+          "决策记录": {
+            "line": 659,
+            "title": "12. 决策记录"
+          },
+          "验收与测试": {
+            "line": 674,
+            "title": "13. 验收与测试"
+          },
+          "开放问题": {
+            "line": 712,
+            "title": "14. 开放问题"
+          },
+          "读完必须能回答": {
+            "line": 728,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 7,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 16
+      },
+      "stamps": {
+        "前作实测·现行": 0,
+        "旧构建（含·旧规则）": 0,
+        "旧规则": 0,
+        "推算": 0,
+        "代码事实": 0,
+        "复盘记录·待复现": 0,
+        "未找到依据": 0,
+        "原型实测": 4
+      },
+      "unstamped": {
+        "count": 142,
+        "lines": 72,
+        "sample": [
+          {
+            "line": 18,
+            "token": "10 tick",
+            "tokens": [
+              "10 tick",
+              "100 ms",
+              "400 tick",
+              "1 年"
+            ],
+            "nTokens": 4,
+            "context": "| 逻辑刻（tick） | `Tick(pub u64)`，从 0 起单调递增；10 tick/s = 1×（100 ms/刻）；400 tick = 1 年；`DAY_TICKS = 240`。倍速＝每帧多跑整数 tick，不改 dt（DR-05；T02/T05/T06）。 |"
+          },
+          {
+            "line": 19,
+            "token": "8 个",
+            "tokens": [
+              "8 个"
+            ],
+            "nTokens": 1,
+            "context": "| 阶段（Phase） | 一步内的 8 个固定阶段，顺序即 `Phase` 枚举判别值（〔R0:C-02/STAGE-01..08〕）；`Publish` 是阶段 8 的 I/O 子步，不是第 9 阶段。 |"
+          },
+          {
+            "line": 33,
+            "token": "5 步",
+            "tokens": [
+              "5 步"
+            ],
+            "nTokens": 1,
+            "context": "| D2 | 改变分批长度（1/2/5 步成批）不改变结果 | `replay_batch_1_2_5` |"
+          },
+          {
+            "line": 41,
+            "token": "10×",
+            "tokens": [
+              "10×",
+              "25×",
+              "100×"
+            ],
+            "nTokens": 3,
+            "context": "| D10 | **速度/暂停不变性**：1×/10×/25×/100×（尽力）与暂停-恢复，同 tick `world_hash` 相等；`Speed`/`Pause` 只改墙钟节奏、不进 `world_hash` | `speed_invariance` |"
+          },
+          {
+            "line": 56,
+            "token": "256 格",
+            "tokens": [
+              "256 格"
+            ],
+            "nTokens": 1,
+            "context": "**量化入哈希**：`world_hash` 只吃热层字段、暖层稀疏数组、实体表稳定 ID 与**定点化**字段；`f32` 坐标/需求若存在于视图派生列，必须先量化为 Q16.16 或 1/256 格再入哈希；静态/单测门禁 `hash_quantized_f32_forbidden` 扫描 `wb_sim`/`wb_path`/`wb_world` 的裁"
+          },
+          {
+            "line": 61,
+            "token": "4 ms",
+            "tokens": [
+              "4 ms"
+            ],
+            "nTokens": 1,
+            "context": "模拟线程独占 `World`，一步固定八段（与〔R0:C-02/STAGE-01..08〕一致；旧草案阶段 2 拆 2a/2b 已入 R0）。并行阶段只读共享状态、只写私有缓冲；串行阶段是唯一写入者。**逻辑调度一律用固定工作量预算（节点数/条数/块数），墙钟预算（4 ms/步等）只作验收目标与遥测/UI 守卫**（C-06；PB §0.3）。"
+          },
+          {
+            "line": 66,
+            "token": "32×",
+            "tokens": [
+              "32×"
+            ],
+            "nTokens": 1,
+            "context": "| 2 | 环境 `Environment` | 地图、气候场、`Burns`、`HeatSources` | 地图脏格、暖层、元素层（2b） | 按 32×32 块（`rayon`，只读旧写己新） | `FIRE`、`WATER`、`ELEM`、`AIR`、`HEAT`、`WEATHER`、`HAZARD`、`CLIMATE`、`INTEGRATE` | "
+          },
+          {
+            "line": 88,
+            "token": "40 tick",
+            "tokens": [
+              "40 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 经济周期（每 40 tick，`ECONOMY`） | 阶段 6 结束前已入仓库的货 | 阶段 6 之后入账的货归下一周期 |"
+          },
+          {
+            "line": 89,
+            "token": "40 tick",
+            "tokens": [
+              "40 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 议案复核（每 40 tick，`REALM`） | 阶段 7 开始时的支持者名单 | 阶段 7 内迁出的代表本轮仍计票，下轮剔除 |"
+          },
+          {
+            "line": 91,
+            "token": "16 tick",
+            "tokens": [
+              "16 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 疆域重算（每 16 tick，`TERRITORY`） | 阶段 7 开始时的聚落集合 | 阶段 7 内新建的聚落下轮才参与 |"
+          },
+          {
+            "line": 92,
+            "token": "400 tick",
+            "tokens": [
+              "400 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 年度账本（每 400 tick，`YEAR_LEDGER`） | 阶段 7 开始时已归档的 `Fact` | 阶段 8 才归档的死亡事件归下一年 |"
+          },
+          {
+            "line": 94,
+            "token": "40 步",
+            "tokens": [
+              "40 步",
+              "7 只"
+            ],
+            "nTokens": 2,
+            "context": "> 前作证据：[current-architecture.md](../research/current-architecture.md) 记录\"设工队在第 40 步交付，城镇在这一步的经济结算里仍按交付前库存决定饥荒\"与\"刚出现的危险也不会自动中断此前已结算的工序\"。本项目把保管放阶段 6、结算放阶段 7，并把每类截止点写成可断言规则（阶段 7 只读「本步"
+          },
+          {
+            "line": 98,
+            "token": "400 tick",
+            "tokens": [
+              "400 tick"
+            ],
+            "nTokens": 1,
+            "context": "`AUTO_SAVE`（〔R0:C-02/SYS-0078〕）只排进固定**游戏时间**的时间轮（默认每 400 tick，即 1 世界年），`due = tick % period == 0`；禁止按墙钟/帧数触发（前作 Widelands `game.cc:878-881` TODO 为反例）。时间轮桶数用 4096（卷 03 口径，待 02/13 统一"
+          },
+          {
+            "line": 140,
+            "token": "5 只",
+            "tokens": [
+              "5 只"
+            ],
+            "nTokens": 1,
+            "context": "**`salt` 是固定标签，不是计数器**（C-09；〔R0:C-02/HASH-01〕）：每个调用点一个固定 `salt = SaltTag as u64`（常量枚举，登记在各章常量表，如 `TAG_HIT=1, TAG_BITE=2, TAG_CRIT=3`）；同一次调用内多次抽样直接在同一 `Rng` 值上顺序推进（`Rng.s` 即局部流，与遍历顺"
+          },
+          {
+            "line": 186,
+            "token": "5 步",
+            "tokens": [
+              "5 步"
+            ],
+            "nTokens": 1,
+            "context": "| `replay_batch_1_2_5`（D2） | 同种子分别按 1/2/5 步成批执行 | 三者哈希相同 |"
+          },
+          {
+            "line": 191,
+            "token": "8 tick",
+            "tokens": [
+              "8 tick",
+              "4 次"
+            ],
+            "nTokens": 2,
+            "context": "模拟 LOD 档位（L0 完整个体 / L1 简化代理 / L2 统计群体 / L3 rtsim 表，R-SA §2.5）只由**持久模拟状态**决定：块模式 `SimMode::{Active, Integrated{last_tick}}`（或 `Loaded/Settled/Periphery/Background`）、玩家命令/事件唤醒、活跃块判定（"
+          },
+          {
+            "line": 199,
+            "token": "3 ms",
+            "tokens": [
+              "3 ms"
+            ],
+            "nTokens": 1,
+            "context": "4. **门禁**：`camera_hotchunk_invariance`（D9）与 `integral_equals_stepwise`（property test：随机切换热/冷状态，检查点哈希相等或在规则误差界内）未通过前，默认档 P1 只启用「脏块跳过 + 分频」，**不得启用积分层**；若语义等价做不到，降级为「按预算分帧但每 tick 仍走同一"
+          },
+          {
+            "line": 228,
+            "token": "1.5 ms",
+            "tokens": [
+              "1.5 ms"
+            ],
+            "nTokens": 1,
+            "context": "- **完整快照**只在首帧、读档、换世界、快照 cut-over 时发（`full = true`），其余只发差量；`Publish` 同步预算 ≤1.5 ms（13 §7，主线程只做快照同步/输入/UI）。"
+          },
+          {
+            "line": 288,
+            "token": "0 tick",
+            "tokens": [
+              "0 tick",
+              "60 秒"
+            ],
+            "nTokens": 2,
+            "context": "`epoch` 写进 `BatchHeader`；视图收到 `epoch` 与本地不一致的批次直接丢弃。`Speed`/`Pause` 只改墙钟节奏（每帧多跑整数 tick / 0 tick），不改变 `(tick, 命令)` 流与任何规则，也不进 `world_hash`（D10）。自动存档挂 `tick % 400 == 0` 的定时事件，不由 `fra"
+          },
+          {
+            "line": 322,
+            "token": "4 B",
+            "tokens": [
+              "4 B",
+              "4 B"
+            ],
+            "nTokens": 2,
+            "context": "| 0 | `magic`（SAVE-00） | `\"WBSV\"` 4 B | 定长 | 否 | 4 B |"
+          },
+          {
+            "line": 323,
+            "token": "50 B",
+            "tokens": [
+              "50 B",
+              "55 B",
+              "1.3 KiB",
+              "4 KiB"
+            ],
+            "nTokens": 4,
+            "context": "| 1 | `header_toc`（SAVE-01） | `format_major/minor/flags`、`generator_fp`、可选 meta JSON、TOC（id/version/flags/offset/raw_len/section_hash）；owner 12 | 定长头 + 变长 TOC | 否 | 头 ~50 B + 55 B×"
+          },
+          {
+            "line": 324,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "16 B"
+            ],
+            "nTokens": 2,
+            "context": "| 2 | `world_id`（SAVE-02） | `WorldId(u128)`；防串档，读档比对 | 16 B | 否 | 16 B |"
+          },
+          {
+            "line": 325,
+            "token": "32 B",
+            "tokens": [
+              "32 B",
+              "32 B"
+            ],
+            "nTokens": 2,
+            "context": "| 3 | `rule_hash`（SAVE-03） | 规则/构建哈希；加载前比对 | 32 B | 否 | 32 B |"
+          },
+          {
+            "line": 326,
+            "token": "32 B",
+            "tokens": [
+              "32 B",
+              "32 B"
+            ],
+            "nTokens": 2,
+            "context": "| 4 | `data_hash` / `content_hash`（SAVE-04） | 内容最终态哈希（含影响模拟的字段值、Mod 最终 overlay、`frequencies.ron`、`gen_version` 参数）；owner 12/20/23 | 32 B | 否 | 32 B |"
+          },
+          {
+            "line": 327,
+            "token": "32 B",
+            "tokens": [
+              "32 B",
+              "32 B"
+            ],
+            "nTokens": 2,
+            "context": "| 5 | `clock_rng_root`（SAVE-05） | `tick:u64, epoch:u64, seq:u64, world_seed:u64`（原段 17 并入；**无 salt 计数器**） | 32 B | 否（`tick` 进 `StateHash` 头） | 32 B |"
+          },
+          {
+            "line": 328,
+            "token": "13×",
+            "tokens": [
+              "13×",
+              "104 B",
+              "104 B"
+            ],
+            "nTokens": 3,
+            "context": "| 6 | `id_highwater`（SAVE-06） | 13 域高水位：`person, agent, item, job, build, event, settlement, realm, motion, hazard, weather, narrative, mod_cmd_seq`（〔R0:C-03/ID-02〕） | 13×u64 = 104"
+          },
+          {
+            "line": 329,
+            "token": "2,000 人",
+            "tokens": [
+              "2,000 人",
+              "240 B",
+              "0.5 MiB",
+              "2,000"
+            ],
+            "nTokens": 4,
+            "context": "| 7 | `roster`（SAVE-07） | 名册热列 SoA（`PersonId/AgentId`、位置、需求、动作、意图、Job 引用、flags）+ 冷档案页表；owner 05/06/20 | 变长，分页 | 是 | 具名 2,000 人 × 160–240 B ≈ 0.3–0.5 MiB（PB §3.1）；冷页另计 |"
+          },
+          {
+            "line": 330,
+            "token": "0.2 MiB",
+            "tokens": [
+              "0.2 MiB"
+            ],
+            "nTokens": 1,
+            "context": "| 8 | `kin_edges`（SAVE-08） | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/16 | 变长 | 是 | 约 2k 人 × 少量边 ≈ 0.05–0.2 MiB `[推算]` |"
+          },
+          {
+            "line": 332,
+            "token": "40 B",
+            "tokens": [
+              "40 B",
+              "40 KiB",
+              "1,024"
+            ],
+            "nTokens": 3,
+            "context": "| 10 | `chunks_state`（SAVE-10） | 每 `Chunk` 的 `SimMode`（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`acti"
+          },
+          {
+            "line": 333,
+            "token": "4096 ×",
+            "tokens": [
+              "4096 ×",
+              "64 B",
+              "0.25 MiB",
+              "4 MiB"
+            ],
+            "nTokens": 4,
+            "context": "| 11 | `jobs_ops`（SAVE-11） | 工单状态机全字段（`Job`/`JobStep`/`phase`/`pre_reqs`）+ **`ops` 窗口**（当前在途区间 + 最近 W 条 `Receipt`，窗口化入档，C-23）；owner 07 | 变长 | 是 | 工单 `[待实测]`；`ops` 窗口 W=4096 × 48–64"
+          },
+          {
+            "line": 334,
+            "token": "4 KiB",
+            "tokens": [
+              "4 KiB"
+            ],
+            "nTokens": 1,
+            "context": "| 12 | `beliefs`（SAVE-12） | `BeliefStore` 分页（个人所知）；owner 05/09 | 变长，冷段 | 是 | 冷页按 4 KiB 分页；`[待实测]` |"
+          },
+          {
+            "line": 336,
+            "token": "100 B",
+            "tokens": [
+              "100 B"
+            ],
+            "nTokens": 1,
+            "context": "| 14 | `facts`（SAVE-14） | `Fact` 分页（按 `EventId` 升序）、事件账本、编年史索引（只存事实/索引；`Narrative` 文本在段 21）；owner 12/22 | 变长，冷段 | 是（`Fact`/事件事实） | 每条 20–100 B × 累计数；`[待实测]` |"
+          },
+          {
+            "line": 338,
+            "token": "16B",
+            "tokens": [
+              "16B"
+            ],
+            "nTokens": 1,
+            "context": "| 16 | `world_state`（SAVE-16） | 16A 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；16B 聚落与经济（`Settlement/Market/GoodMap/库存`）；16C 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/Schedule"
+          },
+          {
+            "line": 339,
+            "token": "1 KiB",
+            "tokens": [
+              "1 KiB"
+            ],
+            "nTokens": 1,
+            "context": "| 17 | `mods`（SAVE-17） | 已启用 Mod pin（`ModId/version/content_hash/enabled`）、加载拓扑序、依赖图、`SystemId` 分配表（`0x8000–0xFFFF`）；未知/禁用 Mod 的 pin 保留；owner 23 | 变长 | 否（由段 4 `content_hash` 门禁；模拟相"
+          },
+          {
+            "line": 340,
+            "token": "16 KiB",
+            "tokens": [
+              "16 KiB",
+              "18B",
+              "18B",
+              "16 MiB",
+              "16 KiB",
+              "8 MiB"
+            ],
+            "nTokens": 11,
+            "context": "| 18 | `terrain`（SAVE-18） | **18A** 热层 `ChunkHot`（12 数组 × 16 KiB/块，按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）；**18C** 元素层 `ElemChunk` 稀疏（独立分区）；**18D** `gen_version`"
+          },
+          {
+            "line": 341,
+            "token": "128 B",
+            "tokens": [
+              "128 B"
+            ],
+            "nTokens": 1,
+            "context": "| 19 | `patches`（SAVE-19） | 已应用内容 patch 的来源/顺序/操作摘要/校验（`source_mod, patch_id, target_id, op_kind, content_hash`）；未知 patch 保留；不替代段 4；owner 23 | 变长 | 否（最终数据由段 4 覆盖） | 每 patch ~64–128"
+          },
+          {
+            "line": 344,
+            "token": "64 B",
+            "tokens": [
+              "64 B"
+            ],
+            "nTokens": 1,
+            "context": "| 22 | `external_inputs`（SAVE-22） | 回放所需外部输入索引与内容：`{seq, tick, kind: Llm/Manual/Patch, prompt_hash, body}`；大体积可外置，段内保留 key 索引与路径校验；owner 24/14 | 变长，冷段 | 否 | 录制外置时仅索引（每条 ~64 B）`[推算]"
+          },
+          {
+            "line": 345,
+            "token": "32 B",
+            "tokens": [
+              "32 B",
+              "8 B",
+              "40 B"
+            ],
+            "nTokens": 3,
+            "context": "| 尾 | `file_hash`（SAVE-FOOTER） | `blake3` 覆盖段 0–22 全部字节 + 文件长度（原段 19 迁此） | 32 B + 8 B | 否 | 40 B |"
+          },
+          {
+            "line": 351,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "1024 格",
+              "16 个",
+              "1024 字节"
+            ],
+            "nTokens": 4,
+            "context": "每块 32×32 = 1024 格（〔R0:C-01/K-01〕），按 `TerrainBase` 12 字段拆 **16 个字节平面**（`biome/resource/water/moist/temp/veg/tree/flags/flow_dir/state` 各 1 平面，`elev i16` 2 平面，`owner u32` 4 平面），每个平面 "
+          },
+          {
+            "line": 357,
+            "token": "16 MiB",
+            "tokens": [
+              "16 MiB",
+              "8 MiB"
+            ],
+            "nTokens": 2,
+            "context": "- **18A**：未压缩 1024² 热层 16 MiB，默认档存档上限 8 MiB（13 §1.3），因此地形压缩是**必选前提**（〔R0:C-01〕存档口径；GAP-P13 `[待实测]`）；压缩算法与体积/耗时未实测，标 `[待实测]`，禁用「种子+差分」替代基础层（专题 12 D12-01：地形基础层用全量压缩 RLE，不依赖生成器永不变；种子/"
+          },
+          {
+            "line": 358,
+            "token": "18B",
+            "tokens": [
+              "18B",
+              "2 B",
+              "64×"
+            ],
+            "nTokens": 3,
+            "context": "- **18B**：暖层 `EcoDynamic`（`grazed`/`recover` 2 B/格，按 64×64 块懒分配，只写已分配块）与 `TerritoryChunk`（`settlement_owner u32` 入档；`dist` 派生不入档、读档/`rehydro` 后重算）（〔R0:C-01/W-01/W-03〕）。"
+          },
+          {
+            "line": 359,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "4 B",
+              "4 KiB"
+            ],
+            "nTokens": 3,
+            "context": "- **18C**：`ElemChunk` 稀疏（32×32 块，持久 4 B/格 `kind/aux/temp_cx10` = 4 KiB/块；瞬态 `moved` 位图不入档），**必须能从 18C 独立恢复**（〔R0:C-03/SAVE-18〕约束⑤；A-02）；元素层不占热层预算、不入 18A。"
+          },
+          {
+            "line": 361,
+            "token": "4 KiB",
+            "tokens": [
+              "4 KiB"
+            ],
+            "nTokens": 1,
+            "context": "- **冷热分离**：热段（0–6、9–11、13、15–18）常驻内存；冷段（7 的传记冷页、12、14、20、21、22）按 4 KiB 页存，页表在段头，按需 `seek`；`wb_headless` 校验时全读，`wb_app` 观察器按页懒加载；段 1 的可选 meta JSON 可单独读取供存档菜单显示（不加载全图）。"
+          },
+          {
+            "line": 430,
+            "token": "205 个",
+            "tokens": [
+              "205 个"
+            ],
+            "nTokens": 1,
+            "context": "1. **构建期字段级 revision 表（Mindustry 式）**：每类持久实体/结构在构建期由注解/宏/生成器导出「字段集合哈希」；字段集合变化时自动追加 `schema/revisions/<Type>/<n>.json`（历史字段名/类型/顺序），写档写当前 `rev: u16`，读档按 `rev` 取字段表逐字段读，缺失字段走迁移函数、未知 "
+          },
+          {
+            "line": 431,
+            "token": "6 种",
+            "tokens": [
+              "6 种"
+            ],
+            "nTokens": 1,
+            "context": "2. **单一 schema 生成存储/序列化/校验（Project Alice 式）**：字段在 02 类型登记簿登记一次，由它生成：SoA 列、段编解码、`canonical_bytes()`、`world_hash` 输入清单与 checksum 标签；标签集：`#[save]`（入档）、`#[hashed]`（入 `world_hash`）、`#[m"
+          },
+          {
+            "line": 451,
+            "token": "5 个",
+            "tokens": [
+              "5 个",
+              "16B",
+              "18B"
+            ],
+            "nTokens": 3,
+            "context": "旧 19 段按 `format_major = 0` 识别（段 1 仅 `major/minor/flags`，无 TOC），由 `migrate_v0_draft12_to_v1` 重编号：旧 0→新 0；1→1（补 TOC/generator_fp）；2→2；3→3；4→4；5→5（补 `world_seed`）；6→6（补 5 个新域高水位）；7→7；"
+          },
+          {
+            "line": 491,
+            "token": "16B",
+            "tokens": [
+              "16B"
+            ],
+            "nTokens": 1,
+            "context": "| 政权/聚落/经济/市场/库存（16A/16B）、天气/灾害/信仰（16C/16D） | 是 | 子区独立可恢复（〔R0:C-03/SAVE-16〕约束⑤） |"
+          },
+          {
+            "line": 501,
+            "token": "16 字节",
+            "tokens": [
+              "16 字节",
+              "50 tick",
+              "40 tick",
+              "400 tick",
+              "3 ms"
+            ],
+            "nTokens": 5,
+            "context": "**`PartsHash` 与 `StateHash`**（〔R0:C-03/TYPE-17〕）：`StateHash { tick: Tick, world_hash: [u8; 32], parts: PartsHash }`；`PartsHash` 为分部件 16 字节截断哈希：`roster / fauna / custody / jobs / re"
+          },
+          {
+            "line": 502,
+            "token": "256 格",
+            "tokens": [
+              "256 格"
+            ],
+            "nTokens": 1,
+            "context": "**checksum 标签**：哈希覆盖范围由字段登记簿的 `#[hashed]` 注解决定（`#[mp_checksum_excluded]` 字段入档但不进校验和；`#[derived]` 不入档；见 §7.3）。静态门禁 `hash_quantized_f32_forbidden` 保证无裸 `f32` 位模式入哈希；`f32` 先量化（Q16.16 "
+          },
+          {
+            "line": 508,
+            "token": "7.5 只",
+            "tokens": [
+              "7.5 只"
+            ],
+            "nTokens": 1,
+            "context": "编辑历史按**不可变页共享、内容寻址**（〔裁决 C-20〕；BL-C-20：统一到 12 §9，11 §7.5 只写 UI 交互并引用本章；`PowerOp` 撤销复用本机制，不另立设计）："
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 0,
+        "asFact": 0,
+        "items": []
+      },
+      "anchors": {
+        "total": 53,
+        "projectIdAnchors": 0,
+        "pathAnchors": 53,
+        "counts": {
+          "projectIdColon": 0,
+          "projectIdSpace": 0,
+          "projectIdSlash": 0,
+          "reports": 0,
+          "repos": 0,
+          "synthesis": 2,
+          "localGeneric": 1,
+          "externalGeneric": 50
+        },
+        "checked": 3,
+        "valid": 3,
+        "invalidCount": 0,
+        "unchecked": 50,
+        "invalid": []
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 324,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 2 | `world_id`（SAVE-02） | `WorldId(u128)`；防串档，读档比对 | 16 B | 否 | 16 B |"
+          },
+          {
+            "line": 324,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 2 | `world_id`（SAVE-02） | `WorldId(u128)`；防串档，读档比对 | 16 B | 否 | 16 B |"
+          },
+          {
+            "line": 338,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 16 | `world_state`（SAVE-16） | 16A 政权（`Realm/Treaty/Motion/Army/Battle/归档`）；16B 聚落与经济（`Settlement/Market/GoodMap/库存`）；16C 天气与灾害（`WeatherState/WeatherCell[]/Hazards/Embers/Schedule"
+          },
+          {
+            "line": 451,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "旧 19 段按 `format_major = 0` 识别（段 1 仅 `major/minor/flags`，无 TOC），由 `migrate_v0_draft12_to_v1` 重编号：旧 0→新 0；1→1（补 TOC/generator_fp）；2→2；3→3；4→4；5→5（补 `world_seed`）；6→6（补 5 个新域高水位）；7→7；"
+          },
+          {
+            "line": 491,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 政权/聚落/经济/市场/库存（16A/16B）、天气/灾害/信仰（16C/16D） | 是 | 子区独立可恢复（〔R0:C-03/SAVE-16〕约束⑤） |"
+          },
+          {
+            "line": 625,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 裁决 D-02 / A-01 / A-02 / C-09 / C-20 / C-23 / C-26 | L1/L2/L3 分级、16 B 热层、元素独立分区、salt 标签、内容寻址撤销、`ops` 窗口化、段表（§1/§6/§7/§9） | 裁决 | `synthesis/CONFLICT_ADJUDICATION.md:5-25,60`；`DECIS"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 6
+      },
+      "crossRefs": {
+        "total": 1,
+        "ok": 0,
+        "brokenCount": 1,
+        "broken": [
+          {
+            "line": 609,
+            "style": "见 NN 章",
+            "start": 557,
+            "end": 563,
+            "raw": "见 23 章",
+            "doc": "23",
+            "section": null,
+            "reason": "target_planned_chapter_missing",
+            "targetFile": "23-多人联机与Mod架构.md"
+          }
+        ],
+        "refs": [
+          {
+            "line": 609,
+            "style": "见 NN 章",
+            "start": 557,
+            "end": 563,
+            "raw": "见 23 章",
+            "doc": "23",
+            "section": null
+          }
+        ]
+      },
+      "links": {
+        "total": 17,
+        "ok": 4,
+        "brokenCount": 13,
+        "broken": [
+          {
+            "line": 94,
+            "target": "../research/current-architecture.md",
+            "raw": "[current-architecture.md](../research/current-architecture.md)"
+          },
+          {
+            "line": 153,
+            "target": "../research/current-architecture.md",
+            "raw": "[current-architecture.md](../research/current-architecture.md)"
+          },
+          {
+            "line": 249,
+            "target": "../research/current-architecture.md",
+            "raw": "[current-architecture.md](../research/current-architecture.md)"
+          },
+          {
+            "line": 289,
+            "target": "../research/current-architecture.md",
+            "raw": "[current-architecture.md](../research/current-architecture.md)"
+          },
+          {
+            "line": 371,
+            "target": "../simulation.md",
+            "raw": "[simulation.md](../simulation.md)"
+          },
+          {
+            "line": 411,
+            "target": "../simulation.md",
+            "raw": "[simulation.md](../simulation.md)"
+          },
+          {
+            "line": 541,
+            "target": "../research/current-architecture.md",
+            "raw": "[current-architecture.md](../research/current-architecture.md)"
+          },
+          {
+            "line": 650,
+            "target": "../simulation.md",
+            "raw": "[simulation.md](../simulation.md)"
+          },
+          {
+            "line": 651,
+            "target": "../research/current-architecture.md",
+            "raw": "[current-architecture.md](../research/current-architecture.md)"
+          },
+          {
+            "line": 653,
+            "target": "../simulation.md",
+            "raw": "[simulation.md](../simulation.md)"
+          },
+          {
+            "line": 654,
+            "target": "../research/current-architecture.md",
+            "raw": "[current-architecture.md](../research/current-architecture.md)"
+          },
+          {
+            "line": 657,
+            "target": "../simulation.md",
+            "raw": "[simulation.md](../simulation.md)"
+          },
+          {
+            "line": 657,
+            "target": "../realms.md",
+            "raw": "[realms.md](../realms.md)"
+          }
+        ]
+      },
+      "cgap": {
+        "assigned": [
+          "C-02",
+          "C-08",
+          "C-09",
+          "C-20",
+          "C-23",
+          "C-26",
+          "GAP-19"
+        ],
+        "assignedC": [
+          "C-02",
+          "C-08",
+          "C-09",
+          "C-20",
+          "C-23",
+          "C-26"
+        ],
+        "assignedGap": [
+          "GAP-19"
+        ],
+        "mentioned": [
+          "C-02",
+          "C-08",
+          "C-09",
+          "C-20",
+          "C-23",
+          "C-26",
+          "GAP-19"
+        ],
+        "missing": [],
+        "cAssigned": 6,
+        "cMentioned": 6,
+        "gapAssigned": 1,
+        "gapMentioned": 1,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 18,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 142 处（72 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 324,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 324,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 338,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 451,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 491,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 625,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 609,
+          "severity": "error",
+          "type": "broken_cross_ref",
+          "message": "见 23 章 → target_planned_chapter_missing（23-多人联机与Mod架构.md）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 94,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../research/current-architecture.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 153,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../research/current-architecture.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 249,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../research/current-architecture.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 289,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../research/current-architecture.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 371,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../simulation.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 411,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../simulation.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 541,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../research/current-architecture.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 650,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../simulation.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 651,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../research/current-architecture.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 653,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../simulation.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 654,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../research/current-architecture.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 657,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../simulation.md"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md",
+          "line": 657,
+          "severity": "warn",
+          "type": "broken_link",
+          "message": "Markdown 链接目标不存在：../realms.md"
+        }
+      ],
+      "errorCount": 1,
+      "warningCount": 20
+    }
+  ]
+}

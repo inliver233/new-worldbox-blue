@@ -59,7 +59,7 @@ impl Sim {
         if cell.water > 0 || cell.fire() != 0 {
             return false;
         }
-        let fuel = (cell.veg as u32) / 16 + (cell.tree as u32) * 2;
+        let fuel = crate::ca::fire_fuel(cell.veg, cell.tree);
         if fuel == 0 {
             return false;
         }
@@ -67,7 +67,7 @@ impl Sim {
             let cm = self.world.cell_mut(x, y);
             cm.set_fire(1);
         }
-        self.world.push_burn(x, y, FIRE_TTL, fuel.clamp(2, 60) as u16);
+        self.world.push_burn(x, y, FIRE_TTL, fuel.clamp(4, 60) as u16);
         self.world.wake_3x3(x, y, tick, FIRE_WAKE_TICKS);
         true
     }

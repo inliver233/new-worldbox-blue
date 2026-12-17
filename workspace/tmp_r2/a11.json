@@ -1,0 +1,2003 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:12:08.594Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=11",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 217,
+    "unstamped_lines": 98,
+    "anchors_total": 46,
+    "anchors_project_id": 6,
+    "anchors_path": 40,
+    "anchors_checked": 19,
+    "anchors_valid": 15,
+    "anchors_invalid": 4,
+    "not_found_total": 0,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 1,
+    "crossrefs_total": 0,
+    "crossrefs_broken": 0,
+    "links_broken": 0,
+    "cgap_assigned": 7,
+    "cgap_mentioned": 7,
+    "errors": 4,
+    "warnings": 2
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-01",
+        "C-05",
+        "C-06",
+        "C-07",
+        "C-08",
+        "C-09",
+        "C-10",
+        "C-14",
+        "C-15",
+        "C-17",
+        "C-18",
+        "C-21",
+        "C-22",
+        "C-23",
+        "C-25",
+        "C-26",
+        "C-27",
+        "A-02",
+        "A-03",
+        "GAP-01",
+        "GAP-02",
+        "GAP-03",
+        "GAP-04",
+        "GAP-05",
+        "GAP-06",
+        "GAP-07",
+        "GAP-08",
+        "GAP-09",
+        "GAP-10",
+        "GAP-11",
+        "GAP-13",
+        "GAP-15",
+        "GAP-16",
+        "GAP-18",
+        "GAP-19",
+        "GAP-20",
+        "GAP-21",
+        "GAP-22",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": false,
+        "C-02": true,
+        "C-03": true,
+        "C-04": true,
+        "C-05": false,
+        "C-06": false,
+        "C-07": false,
+        "C-08": false,
+        "C-09": false,
+        "C-10": false,
+        "C-11": true,
+        "C-12": true,
+        "C-13": true,
+        "C-14": false,
+        "C-15": false,
+        "C-16": true,
+        "C-17": false,
+        "C-18": false,
+        "C-19": true,
+        "C-20": true,
+        "C-21": false,
+        "C-22": false,
+        "C-23": false,
+        "C-24": true,
+        "C-25": false,
+        "C-26": false,
+        "C-27": false,
+        "A-01": true,
+        "A-02": false,
+        "A-03": false,
+        "GAP-01": false,
+        "GAP-02": false,
+        "GAP-03": false,
+        "GAP-04": false,
+        "GAP-05": false,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": false,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": false,
+        "GAP-12": true,
+        "GAP-13": false,
+        "GAP-14": true,
+        "GAP-15": false,
+        "GAP-16": false,
+        "GAP-17": true,
+        "GAP-18": false,
+        "GAP-19": false,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": false,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "sourceLine": 1113,
+        "anchor": "33-zhulu-rebuild:Scripts/.../KingdomStateVm.cs:16-17",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/33-zhulu-rebuild/Scripts/.../KingdomStateVm.cs",
+        "tried": [
+          "repos/33-zhulu-rebuild/Scripts/.../KingdomStateVm.cs",
+          "reports/33-zhulu-rebuild/Scripts/.../KingdomStateVm.cs"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "sourceLine": 1115,
+        "anchor": "31-neomodloader:TabManager.cs:23-48",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/31-neomodloader/TabManager.cs",
+        "tried": [
+          "repos/31-neomodloader/TabManager.cs",
+          "reports/31-neomodloader/TabManager.cs"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "sourceLine": 1119,
+        "anchor": "11-porcupine-fork:OverlayMap.cs:243-300",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/11-porcupine-fork/OverlayMap.cs",
+        "tried": [
+          "repos/11-porcupine-fork/OverlayMap.cs",
+          "reports/11-porcupine-fork/OverlayMap.cs"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "sourceLine": 1119,
+        "anchor": "04-songs-of-foss:sote/.../map-modes.lua:18",
+        "kind": "projectIdColon",
+        "reason": "file_missing",
+        "resolved": "repos/04-songs-of-foss/sote/.../map-modes.lua",
+        "tried": [
+          "repos/04-songs-of-foss/sote/.../map-modes.lua",
+          "reports/04-songs-of-foss/sote/.../map-modes.lua"
+        ]
+      }
+    ],
+    "broken_cross_refs": [],
+    "term_hits": [
+      {
+        "rule": "camera-lod-mention",
+        "category": "review",
+        "severity": "warn",
+        "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+            "line": 910,
+            "match": "LOD 档位、相机",
+            "context": "- **F3 叠加（自绘，`bevy_ui` 或 `egui` 叠层，仅 debug 构建）至少显示**：FPS、帧时 P50/P95/P99、渲染 draw call、`tick` 与请求倍率/实测倍率、8 阶段耗时（`PerfCounter` 分阶段）、具名/统计群体/抽象人口（显式标注）、可见实体数与 LOD 档位、相机坐标/缩放、内存与图集/实例数、"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [],
+    "unstamped_top50": [
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 9,
+        "token": "173 个",
+        "tokens": [
+          "173 个",
+          "24 px"
+        ],
+        "nTokens": 2,
+        "context": "本章是**面板字段（`PanelField`）、图层总表（`LayerId`，唯一 owner）、图标/主题/字体规范、输入与撤销 UI、`bevy_ui` 实现（0.20.1）与调试面板（F3）**的 owner 章。一句话：**玩家 UI 用 `bevy_ui`（0.20.1，或已有 0.18 代码时精确锁 `=0.18.1`），调试用 `egui`（仅"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 10,
+        "token": "8 B",
+        "tokens": [
+          "8 B"
+        ],
+        "nTokens": 1,
+        "context": "范围：§1 只读窗口与命令通道；§2 布局；§3 面板（对齐 08 字段）；§4 图层总表与数据可视化（含调试数据视图：海拔/温度/湿度/资源/文化/冲突/疆域）；§5 图标规范与注册表派生流水线（含 41 项必装神力图标清单）；§6 主题、字体与无障碍（含色盲）；§7 输入、暂停与撤销；§8 Bevy 实现（0.20.1 重写，含 F3 调试面板与 egu"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 11,
+        "token": "1440×",
+        "tokens": [
+          "1440×",
+          "40 px",
+          "160 px",
+          "360 px",
+          "56 px",
+          "200 px"
+        ],
+        "nTokens": 6,
+        "context": "非目标：不定义模拟字段与 `PowerOp`/`PowerDef` 参数（分别见各 owner 章与 21 §4）；不定义图层数据源算法（03/04/08/10）；不定义撤销机制（12 §9）；不定义图标美术素材规格的像素级细则（25 章）；不把外部控制面（MCP 式）写成 MUST（GAP-12，仅开放问题）。布局尺寸（1440×900 基准、顶栏 40 "
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 20,
+        "token": "100 次",
+        "tokens": [
+          "100 次"
+        ],
+        "nTokens": 1,
+        "context": "| 只读优先 | 图层、选择、悬停、面板全部只读快照（`WorldView`）；只有明确操作才发 `Command` | 切换图层 100 次，`world_hash` 不变（§4.2） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 21,
+        "token": "60 秒",
+        "tokens": [
+          "60 秒",
+          "60 s"
+        ],
+        "nTokens": 2,
+        "context": "| 实测倍率 | 速度条显示请求值与 60 秒窗口实测值 | 长跑 60 s 比值（§2.4） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 52,
+        "token": "1 tick",
+        "tokens": [
+          "1 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 逐步 | `.` 或步进按钮；每按一次推进 1 tick，并保持暂停 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 53,
+        "token": "100×",
+        "tokens": [
+          "100×"
+        ],
+        "nTokens": 1,
+        "context": "| 倍率按钮 | 1/2/5/10/25/50/100×，互斥（快捷键 `1`–`7`） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 54,
+        "token": "60 秒",
+        "tokens": [
+          "60 秒",
+          "10 tick"
+        ],
+        "nTokens": 2,
+        "context": "| 实测值 | `实测 37.2×`，取 60 秒滑动窗口（`ticks_done / secs / 10.0`，10 tick/s = 1×） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 90,
+        "token": "5 s",
+        "tokens": [
+          "5 s"
+        ],
+        "nTokens": 1,
+        "context": "| 覆盖层烘焙 | 切层/`revision` 变化/动态层每 5 s 节流；静态层仅脏时重烘；**绝不每帧逐格** | [主题 19 P6/C12]；`11-porcupine-fork` `OverlayMap.cs:243-300` |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 91,
+        "token": "1 s",
+        "tokens": [
+          "1 s",
+          "100 ms",
+          "176 px",
+          "200×"
+        ],
+        "nTokens": 4,
+        "context": "| 小地图 | 地形 1 s、覆盖层 100 ms 节流（176 px 原型口径）；本作 200×200 沿用同节流 | [主题 19 P6]；`01-ashfolk` |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 96,
+        "token": "16.6 ms",
+        "tokens": [
+          "16.6 ms",
+          "60 FPS",
+          "30 FPS"
+        ],
+        "nTokens": 3,
+        "context": "UI 不计入模拟单步预算（13 §1.3 `PB-01…PB-04` 单步 P95 不含渲染）；渲染独立帧预算 16.6 ms/帧 @60 FPS（集显 ≥30 FPS）见 13 §1.3 与 PERF_BUDGET §3.4，本章只引用、不复制第二套预算（C-16）。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 136,
+        "token": "160 px",
+        "tokens": [
+          "160 px",
+          "12 层",
+          "760×",
+          "48 px"
+        ],
+        "nTokens": 4,
+        "context": "左栏「关闭」是 UI 状态（`LayerState::None` = 自然地貌），**不是图层**（§4.1；C-13）。左栏分「环境」「文明」两组（或两个标签页），在 160 px 宽内竖排 12 层 + 关闭；760×1024 以下收为 48 px 图标列/抽屉（§2.7）。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 149,
+        "token": "400 tick",
+        "tokens": [
+          "400 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 时间 | 年、季、日、时段 | `年3 春 · 第4日 · 白昼` | `tick` 换算（400 tick/年、`DAY_TICKS=240`） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 192,
+        "token": "360 px",
+        "tokens": [
+          "360 px",
+          "44 px"
+        ],
+        "nTokens": 2,
+        "context": "- **右侧面板**：宽 360 px（1440 基准），可折叠为 44 px 图标条。观察器与聚落/政权面板共用容器，标题栏「观察器 · 姓名」或「聚落 · 名称」，右上角「定位」「跟随」两个按钮。首屏必须直接回答七个问题（§3.1）。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 197,
+        "token": "200×",
+        "tokens": [
+          "200×",
+          "200 px",
+          "160 px",
+          "128 px"
+        ],
+        "nTokens": 4,
+        "context": "| 尺寸 | 200×200 px（1440），160 px（1024），128 px（760），隐藏（≤390） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 198,
+        "token": "2×",
+        "tokens": [
+          "2×",
+          "2 格"
+        ],
+        "nTokens": 2,
+        "context": "| 采样 | 每 2×2 格取主导生境色；疆域层开启时叠政权色（按 `RealmMode` 三档） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 199,
+        "token": "2 px",
+        "tokens": [
+          "2 px"
+        ],
+        "nTokens": 1,
+        "context": "| 视口框 | 2 px 鎏金描边，随相机实时更新 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 203,
+        "token": "1 格",
+        "tokens": [
+          "1 格",
+          "25 格"
+        ],
+        "nTokens": 2,
+        "context": "- **比例尺**：左下角，显示 `100 米` 与对应像素长度，随缩放实时换算：`px = 100 / 4 × px_per_cell`（1 格 = 4 米 → 25 格）。缩放跨过整数档时吸附到 25/50/100/250/500 米。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 204,
+        "token": "80 ms",
+        "tokens": [
+          "80 ms"
+        ],
+        "nTokens": 1,
+        "context": "- **提示条**：悬停 80 ms 后出现：`姓名 · 动作 · 原因`（前作证据：`E:/worldbox/docs/roster-rendering.md`《点选、悬停与观察标签》）。原因取该个体最近一条 `reason`，不显示它不知道的信息（§3.2 铁律 4）。按下指针、离开画布、切换工具、双指缩放时立即隐藏。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 210,
+        "token": "1440×",
+        "tokens": [
+          "1440×",
+          "40 px",
+          "160 px",
+          "360 px",
+          "200 px"
+        ],
+        "nTokens": 5,
+        "context": "| 1440×900 | 单行 40 px | 160 px 常驻 | 360 px 常驻 | 全部 | 200 px | 默认 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 211,
+        "token": "1024×",
+        "tokens": [
+          "1024×",
+          "40 px",
+          "140 px",
+          "320 px",
+          "160 px",
+          "8 px"
+        ],
+        "nTokens": 6,
+        "context": "| 1024×768 | 单行 40 px | 140 px 常驻 | 320 px 常驻 | 全部 | 160 px | 间距收紧到 8 px |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 212,
+        "token": "760×",
+        "tokens": [
+          "760×",
+          "40 px",
+          "48 px",
+          "86%",
+          "40 px",
+          "128 px"
+        ],
+        "nTokens": 6,
+        "context": "| 760×1024 | 单行 40 px | 48 px 图标列 | 覆盖层 86% 宽 | 全部，按钮 40 px | 128 px | 竖屏优先 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 213,
+        "token": "390×",
+        "tokens": [
+          "390×",
+          "72 px",
+          "44 px",
+          "44 px"
+        ],
+        "nTokens": 4,
+        "context": "| 390×844 | 两行 72 px | 抽屉（左滑） | 全屏面板 | 横向滚动，按钮 44 px | 隐藏 | 触控目标 ≥ 44 px |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 214,
+        "token": "320×",
+        "tokens": [
+          "320×",
+          "64 px",
+          "44 px"
+        ],
+        "nTokens": 3,
+        "context": "| 320×640 | 两行 64 px | 抽屉 | 全屏面板 | 横向滚动，按钮 44 px | 隐藏 | 最小视口 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 215,
+        "token": "740×",
+        "tokens": [
+          "740×",
+          "32 px",
+          "70%",
+          "44 px"
+        ],
+        "nTokens": 4,
+        "context": "| 740×360 | 单行 32 px | 抽屉 | 覆盖 70% 宽 | 单行 44 px | 隐藏 | 竖向空间优先 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 217,
+        "token": "8 px",
+        "tokens": [
+          "8 px",
+          "32×",
+          "44×",
+          "8 px",
+          "12 px",
+          "12 px"
+        ],
+        "nTokens": 8,
+        "context": "通用规则：8 px 栅格；桌面最小命中 32×32，触控最小 44×44（含工具条按钮间距 ≥ 8 px）；正文文字最小 12 px（像素字体 12 px 档）或 13 px（Noto 正文档），徽章/角标可 11 px 但须同时有图标或文字替代；面板间距 `clamp(8px, 1.2vw, 20px)`；任何两个交互节点的矩形不得相交（测试强制，§9.2"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 235,
+        "token": "120 px",
+        "tokens": [
+          "120 px"
+        ],
+        "nTokens": 1,
+        "context": "七项在面板顶部 120 px 内全部可见，不需要滚动。任何一项缺失必须有明确空值文案，禁止留白。字段名以 06/05/07 登记簿为准（02 §3.6 类型登记簿）；若某字段在快照中不可见（超出当前视图档位），显示 `—` 并注明「不在视野」。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 263,
+        "token": "160 ms",
+        "tokens": [
+          "160 ms",
+          "3 格"
+        ],
+        "nTokens": 2,
+        "context": "跟随平滑参数：响应速度与 `sqrt(实测倍率)` 成正比；切换对象、暂停、帧间隔 ≥ 160 ms、距离 > 3 格时立即对齐模拟位置（前作证据：`E:/worldbox/docs/visuals.md`《从模拟字段到图像》）。跟随只读快照与插值，不回写模拟。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 331,
+        "token": "12 个",
+        "tokens": [
+          "12 个"
+        ],
+        "nTokens": 1,
+        "context": "以 01 U4 的 7 项为基干（地形/温度/湿度/资源/疆域/威胁/物种分布），并入 08 §11 的 5 套增量（忠诚热度/战争/贸易/科技/饥荒），疆域层内设 3 档子模式；**「关闭」不是图层**（删出总表，只保留为 UI 状态 `LayerState::None` = 自然地貌）。共 **12 个 `LayerId` + 3 个疆域子模式**。其它"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 338,
+        "token": "4 位",
+        "tokens": [
+          "4 位",
+          "4 位"
+        ],
+        "nTokens": 2,
+        "context": "| `resource` | 资源 | 环境 | 03 `resource`（高 4 位矿种/低 4 位丰度）+ 04/07 渔点/林点 | 关 | 聚落·仓库 | 矿/木/渔点叠加；静态，脏时重烘 | M9 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 418,
+        "token": "5 s",
+        "tokens": [
+          "5 s",
+          "100×"
+        ],
+        "nTokens": 2,
+        "context": "- `Granularity ∈ {Tile, Province, Mixed}`、`UpdateKind ∈ {Static, Dynamic, DynamicProvinceStaticTile}`（`04-songs-of-foss` 44 地图模式先例；`02-gaia-maker` 6 标量场 + 64 级半透明材质；`11-porcupine-f"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 429,
+        "token": "1 s",
+        "tokens": [
+          "1 s",
+          "100 ms"
+        ],
+        "nTokens": 2,
+        "context": "见 §2.5（尺寸/采样/视口框/交互/聚合）。小地图与主视口共用同一 `LayerState` 与 LUT；疆域层开启时按 `RealmMode` 叠加对应政权色；小地图重建按 1 s（地形）/100 ms（覆盖层）节流或收到 `FrameDelta` 的脏块位图时触发。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 438,
+        "token": "100 tick",
+        "tokens": [
+          "100 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 温度 | 04 `temp`（`ClimateGrid`） | 每 4 K 或 64 级 LUT（发散） | Static/季节 100 tick | 与玩家「温度」层共用 LUT |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 440,
+        "token": "4 位",
+        "tokens": [
+          "4 位",
+          "4 位"
+        ],
+        "nTokens": 2,
+        "context": "| 资源 | 03 `resource`（高 4 位矿种/低 4 位丰度）+ 04/07 资源点 | 分类色 + 丰度亮度 | Static；脏块重烘 | 与玩家「资源」层同源 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 441,
+        "token": "5 s",
+        "tokens": [
+          "5 s"
+        ],
+        "nTokens": 1,
+        "context": "| 文化 | 08 `Culture`（`prefs[8]`/`activities[6]`/`knowledge[8]`）主文化 ID / 主成分 | 分类色 + 主成分亮度 | Dynamic；5 s 节流 | 只读派生；不写文化状态 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 458,
+        "token": "48 格",
+        "tokens": [
+          "48 格",
+          "82 张",
+          "2 px"
+        ],
+        "nTokens": 3,
+        "context": "- 修正：按内建工具名逐个绘制 48 格原画，修复后 **82 张图**的 RGBA 与二值轮廓分别唯一、四边至少留一格透明像素（现统一为 ≥ 2 px，ART-33）。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 459,
+        "token": "28×",
+        "tokens": [
+          "28×"
+        ],
+        "nTokens": 1,
+        "context": "- 前作 WorldBox 的图标在 28×28 内还能有 48 色（第三方观察，[ART-B §1]），说明「一物一图 + 5 级色阶」并不排斥局部高光细节；本项目每图标 ≤16 色、盘外釉色 ≤8（§5.8）。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 469,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "28×",
+          "2 px",
+          "2 px",
+          "2 px"
+        ],
+        "nTokens": 5,
+        "context": "| 3 | 32×32 网格，内容区 28×28，**四边各 ≥ 2 px 全透明**（统一 ART-33；与图集 gutter 2 px 不是同一件事） | 边缘透明检测：四边 ≥ 2 px 全透明 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 471,
+        "token": "1 px",
+        "tokens": [
+          "1 px"
+        ],
+        "nTokens": 1,
+        "context": "| 5 | 深色描边 `#2a1a12`（P02），1 px | 调色板检查（§5.8） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 473,
+        "token": "24 px",
+        "tokens": [
+          "24 px",
+          "24 px",
+          "1 px",
+          "32 px",
+          "1.5 px",
+          "16 px"
+        ],
+        "nTokens": 6,
+        "context": "| 7 | 24 px 可辨：**最近邻**缩到 24 px + `alpha>128` 二值化后轮廓仍唯一、最小特征 ≥ 1 px（32 px 源下 ≥ 1.5 px）；补 16 px「类别可分」测试（ART-32） | 缩放后哈希 + 连通域 ≤ 3 + 特征尺寸 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 486,
+        "token": "60%",
+        "tokens": [
+          "60%",
+          "2 px",
+          "10%",
+          "1 px",
+          "1 px"
+        ],
+        "nTokens": 5,
+        "context": "三类必须一眼可分：工具是「圆 + 手」，物种是「纯剪影」，生境是「方块 + 剖面」。**状态用着色/描边实现，不新增图**（ART-35）：禁用/不可用 = 去饱和 60% + alpha 0.45（WorldBox 「不存在的物种图标变淡/灰显」先例，第三方观察）；选中 = 鎏金 2 px 外框 `#ffe9b4`；悬停 = 亮度 +10% 或 1 px "
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 499,
+        "token": "7 张",
+        "tokens": [
+          "7 张"
+        ],
+        "nTokens": 1,
+        "context": "| 速度 | `icon_speed_<id>` | §2.4 | 4（pause/play/step/ff；倍率数字用等宽文本徽章，不画 7 张数字图标） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 546,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "1 px",
+          "2×",
+          "32 px"
+        ],
+        "nTokens": 4,
+        "context": "- **正式来源 = Aseprite/像素工具直出 32×32**（X-RA RD-12；AT-15）；`usvg::render_to_png` **不存在**（usvg 0.51 只是解析器，光栅化在 resvg 0.51 + tiny-skia 0.12），且 SVG 抗锯齿与「1 px 无 AA 描边」冲突。SVG 仅作概念稿；若保留 SVG 草稿"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 548,
+        "token": "2×",
+        "tokens": [
+          "2×",
+          "4×",
+          "24 px"
+        ],
+        "nTokens": 3,
+        "context": "- **contact sheet 人工评审**：1×/2×/4× + 24 px 条 + 黑/白/草地底色；同主题成组评审（同组神力共享底盘/色相不影响辨识；物种轮廓不可共用）；每周签字；改图 = 显式 `make art-accept`（ART 计划 §5.3）。"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 555,
+        "token": "32×",
+        "tokens": [
+          "32×"
+        ],
+        "nTokens": 1,
+        "context": "| 1 | RGBA 唯一 | 任意两图标 32×32 RGBA 像素缓冲哈希不同 |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 557,
+        "token": "2 px",
+        "tokens": [
+          "2 px"
+        ],
+        "nTokens": 1,
+        "context": "| 3 | 四边透明 + 连通域 | 四边各 ≥ 2 px 全透明；连通域 ≤ 3；透明像素 RGB 填描边色或 0（防白边） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 558,
+        "token": "24 px",
+        "tokens": [
+          "24 px",
+          "16 px",
+          "24 px",
+          "1 px",
+          "32 px",
+          "1.5 px"
+        ],
+        "nTokens": 7,
+        "context": "| 4 | 24 px / 16 px 唯一与可分 | 最近邻缩到 24 px + `alpha>128` 二值化后轮廓哈希唯一、最小特征 ≥ 1 px（32 px 源 ≥ 1.5 px）；16 px 下三类语法类别可分（ART-32） |"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 588,
+        "token": "24 px",
+        "tokens": [
+          "24 px"
+        ],
+        "nTokens": 1,
+        "context": "提交物：`assets/art/src/icons/*.aseprite`（Git LFS）、`assets/atlas/atlas_ui.png`、`assets/atlas/atlas_ui.ron`、`assets/ui/icons.ron`（id → atlas index/UV，生成物）、`assets/ui/icons.lock.json`（每个"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 592,
+        "token": "8 个",
+        "tokens": [
+          "8 个",
+          "9 个"
+        ],
+        "nTokens": 2,
+        "context": "- **图标调色板** = 世界 64 色盘 P01–P64 的子集（描边固定 P02 `#2a1a12`）+ **至多 8 个釉色**（即 §6.1 的 9 个主题令牌中用于图标的子集：gold `#efd196`、gold-bright `#ffe9b4`、jade `#2c7f6d`、jade-bright `#6fc7aa`、brass `#b28c"
+      },
+      {
+        "doc": "11",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+        "line": 593,
+        "token": "64 个",
+        "tokens": [
+          "64 个"
+        ],
+        "nTokens": 1,
+        "context": "- 世界层 64 色盘 P60 由 `#318a99`（与 P22 重复）改为灾异/警示色 `#ff3b30`，保证 64 个唯一值（ART-01/ART-18；D-ART-02；10 §7）。主题 9 令牌是**着色参数**，写在 `palette.ron` 的 `ui` 段 / `theme.ron`，不占世界 64 色。"
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "11",
+      "file": "11-UI与图标设计规范.md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+      "kind": "base",
+      "slug": "ui-icon",
+      "present": true,
+      "lines": 1218,
+      "cjk": 15571,
+      "minWords": 4000,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH11） | 主责: R1-CH11 | 上游: 00（铁律 1/2/4、常量）、01（U1–U7、§2.6 神力四项必填）、02（§2.1 crate 表、§4.5 数据流、类型登记簿）、CONTRACTS-R0（C-03/TYPE-01..12）、08（§2C/§4/§11 面板字段与图层数据源）、10（像素美术/调色板/LOD）、12（§5 命令、§9 撤销）、13（§1.3 PB、§5 分频）、21（`PowerOp`/`PowerDef`） | 下游: 10/25（图标素材与主题令牌）、14（测试门禁）、21（神力图标）、23/24（Mod UI 与调试面）、26（UI 用例）"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH11） | 主责: R1-CH11 | 上游: 00（铁律 1/2/4、常量）、01（U1–U7、§2.6 神力四项必填）、02（§2.1 crate 表、§4.5 数据流、类型登记簿）、CONTRACTS-R0（C-03/TYPE-01..12）、08（§2C/§4/§11 面板字段与图层数据源）、10（像素美术/调色板/LOD）、12（§5 命令、§9 撤销）、13（§1.3 PB、§5 分频）、21（`PowerOp`/`PowerDef`） | 下游: 10/25（图标素材与主题令牌）、14（测试门禁）、21（神力图标）、23/24（Mod UI 与调试面）、26（UI 用例）"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH11） | 主责: R1-CH11 | 上游: 00（铁律 1/2/4、常量）、01（U1–U7、§2.6 神力四项必填）、02（§2.1 crate 表、§4.5 数据流、类型登记簿）、CONTRACTS-R0（C-03/TYPE-01..12）、08（§2C/§4/§11 面板字段与图层数据源）、10（像素美术/调色板/LOD）、12（§5 命令、§9 撤销）、13（§1.3 PB、§5 分频）、21（`PowerOp`/`PowerDef`） | 下游: 10/25（图标素材与主题令牌）、14（测试门禁）、21（神力图标）、23/24（Mod UI 与调试面）、26（UI 用例）"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH11） | 主责: R1-CH11 | 上游: 00（铁律 1/2/4、常量）、01（U1–U7、§2.6 神力四项必填）、02（§2.1 crate 表、§4.5 数据流、类型登记簿）、CONTRACTS-R0（C-03/TYPE-01..12）、08（§2C/§4/§11 面板字段与图层数据源）、10（像素美术/调色板/LOD）、12（§5 命令、§9 撤销）、13（§1.3 PB、§5 分频）、21（`PowerOp`/`PowerDef`） | 下游: 10/25（图标素材与主题令牌）、14（测试门禁）、21（神力图标）、23/24（Mod UI 与调试面）、26（UI 用例）"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH11） | 主责: R1-CH11 | 上游: 00（铁律 1/2/4、常量）、01（U1–U7、§2.6 神力四项必填）、02（§2.1 crate 表、§4.5 数据流、类型登记簿）、CONTRACTS-R0（C-03/TYPE-01..12）、08（§2C/§4/§11 面板字段与图层数据源）、10（像素美术/调色板/LOD）、12（§5 命令、§9 撤销）、13（§1.3 PB、§5 分频）、21（`PowerOp`/`PowerDef`） | 下游: 10/25（图标素材与主题令牌）、14（测试门禁）、21（神力图标）、23/24（Mod UI 与调试面）、26（UI 用例）"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 1089,
+            "title": "10. 调研依据"
+          },
+          "决策记录": {
+            "line": 1125,
+            "title": "11. 决策记录"
+          },
+          "验收与测试": {
+            "line": 1141,
+            "title": "12. 验收与测试"
+          },
+          "开放问题": {
+            "line": 1184,
+            "title": "13. 开放问题"
+          },
+          "读完必须能回答": {
+            "line": 1204,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 7,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 15
+      },
+      "stamps": {
+        "前作实测·现行": 2,
+        "旧构建（含·旧规则）": 0,
+        "旧规则": 0,
+        "推算": 7,
+        "代码事实": 17,
+        "复盘记录·待复现": 0,
+        "未找到依据": 0,
+        "原型实测": 0
+      },
+      "unstamped": {
+        "count": 217,
+        "lines": 98,
+        "sample": [
+          {
+            "line": 9,
+            "token": "173 个",
+            "tokens": [
+              "173 个",
+              "24 px"
+            ],
+            "nTokens": 2,
+            "context": "本章是**面板字段（`PanelField`）、图层总表（`LayerId`，唯一 owner）、图标/主题/字体规范、输入与撤销 UI、`bevy_ui` 实现（0.20.1）与调试面板（F3）**的 owner 章。一句话：**玩家 UI 用 `bevy_ui`（0.20.1，或已有 0.18 代码时精确锁 `=0.18.1`），调试用 `egui`（仅"
+          },
+          {
+            "line": 10,
+            "token": "8 B",
+            "tokens": [
+              "8 B"
+            ],
+            "nTokens": 1,
+            "context": "范围：§1 只读窗口与命令通道；§2 布局；§3 面板（对齐 08 字段）；§4 图层总表与数据可视化（含调试数据视图：海拔/温度/湿度/资源/文化/冲突/疆域）；§5 图标规范与注册表派生流水线（含 41 项必装神力图标清单）；§6 主题、字体与无障碍（含色盲）；§7 输入、暂停与撤销；§8 Bevy 实现（0.20.1 重写，含 F3 调试面板与 egu"
+          },
+          {
+            "line": 11,
+            "token": "1440×",
+            "tokens": [
+              "1440×",
+              "40 px",
+              "160 px",
+              "360 px",
+              "56 px",
+              "200 px"
+            ],
+            "nTokens": 6,
+            "context": "非目标：不定义模拟字段与 `PowerOp`/`PowerDef` 参数（分别见各 owner 章与 21 §4）；不定义图层数据源算法（03/04/08/10）；不定义撤销机制（12 §9）；不定义图标美术素材规格的像素级细则（25 章）；不把外部控制面（MCP 式）写成 MUST（GAP-12，仅开放问题）。布局尺寸（1440×900 基准、顶栏 40 "
+          },
+          {
+            "line": 20,
+            "token": "100 次",
+            "tokens": [
+              "100 次"
+            ],
+            "nTokens": 1,
+            "context": "| 只读优先 | 图层、选择、悬停、面板全部只读快照（`WorldView`）；只有明确操作才发 `Command` | 切换图层 100 次，`world_hash` 不变（§4.2） |"
+          },
+          {
+            "line": 21,
+            "token": "60 秒",
+            "tokens": [
+              "60 秒",
+              "60 s"
+            ],
+            "nTokens": 2,
+            "context": "| 实测倍率 | 速度条显示请求值与 60 秒窗口实测值 | 长跑 60 s 比值（§2.4） |"
+          },
+          {
+            "line": 52,
+            "token": "1 tick",
+            "tokens": [
+              "1 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 逐步 | `.` 或步进按钮；每按一次推进 1 tick，并保持暂停 |"
+          },
+          {
+            "line": 53,
+            "token": "100×",
+            "tokens": [
+              "100×"
+            ],
+            "nTokens": 1,
+            "context": "| 倍率按钮 | 1/2/5/10/25/50/100×，互斥（快捷键 `1`–`7`） |"
+          },
+          {
+            "line": 54,
+            "token": "60 秒",
+            "tokens": [
+              "60 秒",
+              "10 tick"
+            ],
+            "nTokens": 2,
+            "context": "| 实测值 | `实测 37.2×`，取 60 秒滑动窗口（`ticks_done / secs / 10.0`，10 tick/s = 1×） |"
+          },
+          {
+            "line": 90,
+            "token": "5 s",
+            "tokens": [
+              "5 s"
+            ],
+            "nTokens": 1,
+            "context": "| 覆盖层烘焙 | 切层/`revision` 变化/动态层每 5 s 节流；静态层仅脏时重烘；**绝不每帧逐格** | [主题 19 P6/C12]；`11-porcupine-fork` `OverlayMap.cs:243-300` |"
+          },
+          {
+            "line": 91,
+            "token": "1 s",
+            "tokens": [
+              "1 s",
+              "100 ms",
+              "176 px",
+              "200×"
+            ],
+            "nTokens": 4,
+            "context": "| 小地图 | 地形 1 s、覆盖层 100 ms 节流（176 px 原型口径）；本作 200×200 沿用同节流 | [主题 19 P6]；`01-ashfolk` |"
+          },
+          {
+            "line": 96,
+            "token": "16.6 ms",
+            "tokens": [
+              "16.6 ms",
+              "60 FPS",
+              "30 FPS"
+            ],
+            "nTokens": 3,
+            "context": "UI 不计入模拟单步预算（13 §1.3 `PB-01…PB-04` 单步 P95 不含渲染）；渲染独立帧预算 16.6 ms/帧 @60 FPS（集显 ≥30 FPS）见 13 §1.3 与 PERF_BUDGET §3.4，本章只引用、不复制第二套预算（C-16）。"
+          },
+          {
+            "line": 136,
+            "token": "160 px",
+            "tokens": [
+              "160 px",
+              "12 层",
+              "760×",
+              "48 px"
+            ],
+            "nTokens": 4,
+            "context": "左栏「关闭」是 UI 状态（`LayerState::None` = 自然地貌），**不是图层**（§4.1；C-13）。左栏分「环境」「文明」两组（或两个标签页），在 160 px 宽内竖排 12 层 + 关闭；760×1024 以下收为 48 px 图标列/抽屉（§2.7）。"
+          },
+          {
+            "line": 149,
+            "token": "400 tick",
+            "tokens": [
+              "400 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 时间 | 年、季、日、时段 | `年3 春 · 第4日 · 白昼` | `tick` 换算（400 tick/年、`DAY_TICKS=240`） |"
+          },
+          {
+            "line": 192,
+            "token": "360 px",
+            "tokens": [
+              "360 px",
+              "44 px"
+            ],
+            "nTokens": 2,
+            "context": "- **右侧面板**：宽 360 px（1440 基准），可折叠为 44 px 图标条。观察器与聚落/政权面板共用容器，标题栏「观察器 · 姓名」或「聚落 · 名称」，右上角「定位」「跟随」两个按钮。首屏必须直接回答七个问题（§3.1）。"
+          },
+          {
+            "line": 197,
+            "token": "200×",
+            "tokens": [
+              "200×",
+              "200 px",
+              "160 px",
+              "128 px"
+            ],
+            "nTokens": 4,
+            "context": "| 尺寸 | 200×200 px（1440），160 px（1024），128 px（760），隐藏（≤390） |"
+          },
+          {
+            "line": 198,
+            "token": "2×",
+            "tokens": [
+              "2×",
+              "2 格"
+            ],
+            "nTokens": 2,
+            "context": "| 采样 | 每 2×2 格取主导生境色；疆域层开启时叠政权色（按 `RealmMode` 三档） |"
+          },
+          {
+            "line": 199,
+            "token": "2 px",
+            "tokens": [
+              "2 px"
+            ],
+            "nTokens": 1,
+            "context": "| 视口框 | 2 px 鎏金描边，随相机实时更新 |"
+          },
+          {
+            "line": 203,
+            "token": "1 格",
+            "tokens": [
+              "1 格",
+              "25 格"
+            ],
+            "nTokens": 2,
+            "context": "- **比例尺**：左下角，显示 `100 米` 与对应像素长度，随缩放实时换算：`px = 100 / 4 × px_per_cell`（1 格 = 4 米 → 25 格）。缩放跨过整数档时吸附到 25/50/100/250/500 米。"
+          },
+          {
+            "line": 204,
+            "token": "80 ms",
+            "tokens": [
+              "80 ms"
+            ],
+            "nTokens": 1,
+            "context": "- **提示条**：悬停 80 ms 后出现：`姓名 · 动作 · 原因`（前作证据：`E:/worldbox/docs/roster-rendering.md`《点选、悬停与观察标签》）。原因取该个体最近一条 `reason`，不显示它不知道的信息（§3.2 铁律 4）。按下指针、离开画布、切换工具、双指缩放时立即隐藏。"
+          },
+          {
+            "line": 210,
+            "token": "1440×",
+            "tokens": [
+              "1440×",
+              "40 px",
+              "160 px",
+              "360 px",
+              "200 px"
+            ],
+            "nTokens": 5,
+            "context": "| 1440×900 | 单行 40 px | 160 px 常驻 | 360 px 常驻 | 全部 | 200 px | 默认 |"
+          },
+          {
+            "line": 211,
+            "token": "1024×",
+            "tokens": [
+              "1024×",
+              "40 px",
+              "140 px",
+              "320 px",
+              "160 px",
+              "8 px"
+            ],
+            "nTokens": 6,
+            "context": "| 1024×768 | 单行 40 px | 140 px 常驻 | 320 px 常驻 | 全部 | 160 px | 间距收紧到 8 px |"
+          },
+          {
+            "line": 212,
+            "token": "760×",
+            "tokens": [
+              "760×",
+              "40 px",
+              "48 px",
+              "86%",
+              "40 px",
+              "128 px"
+            ],
+            "nTokens": 6,
+            "context": "| 760×1024 | 单行 40 px | 48 px 图标列 | 覆盖层 86% 宽 | 全部，按钮 40 px | 128 px | 竖屏优先 |"
+          },
+          {
+            "line": 213,
+            "token": "390×",
+            "tokens": [
+              "390×",
+              "72 px",
+              "44 px",
+              "44 px"
+            ],
+            "nTokens": 4,
+            "context": "| 390×844 | 两行 72 px | 抽屉（左滑） | 全屏面板 | 横向滚动，按钮 44 px | 隐藏 | 触控目标 ≥ 44 px |"
+          },
+          {
+            "line": 214,
+            "token": "320×",
+            "tokens": [
+              "320×",
+              "64 px",
+              "44 px"
+            ],
+            "nTokens": 3,
+            "context": "| 320×640 | 两行 64 px | 抽屉 | 全屏面板 | 横向滚动，按钮 44 px | 隐藏 | 最小视口 |"
+          },
+          {
+            "line": 215,
+            "token": "740×",
+            "tokens": [
+              "740×",
+              "32 px",
+              "70%",
+              "44 px"
+            ],
+            "nTokens": 4,
+            "context": "| 740×360 | 单行 32 px | 抽屉 | 覆盖 70% 宽 | 单行 44 px | 隐藏 | 竖向空间优先 |"
+          },
+          {
+            "line": 217,
+            "token": "8 px",
+            "tokens": [
+              "8 px",
+              "32×",
+              "44×",
+              "8 px",
+              "12 px",
+              "12 px"
+            ],
+            "nTokens": 8,
+            "context": "通用规则：8 px 栅格；桌面最小命中 32×32，触控最小 44×44（含工具条按钮间距 ≥ 8 px）；正文文字最小 12 px（像素字体 12 px 档）或 13 px（Noto 正文档），徽章/角标可 11 px 但须同时有图标或文字替代；面板间距 `clamp(8px, 1.2vw, 20px)`；任何两个交互节点的矩形不得相交（测试强制，§9.2"
+          },
+          {
+            "line": 235,
+            "token": "120 px",
+            "tokens": [
+              "120 px"
+            ],
+            "nTokens": 1,
+            "context": "七项在面板顶部 120 px 内全部可见，不需要滚动。任何一项缺失必须有明确空值文案，禁止留白。字段名以 06/05/07 登记簿为准（02 §3.6 类型登记簿）；若某字段在快照中不可见（超出当前视图档位），显示 `—` 并注明「不在视野」。"
+          },
+          {
+            "line": 263,
+            "token": "160 ms",
+            "tokens": [
+              "160 ms",
+              "3 格"
+            ],
+            "nTokens": 2,
+            "context": "跟随平滑参数：响应速度与 `sqrt(实测倍率)` 成正比；切换对象、暂停、帧间隔 ≥ 160 ms、距离 > 3 格时立即对齐模拟位置（前作证据：`E:/worldbox/docs/visuals.md`《从模拟字段到图像》）。跟随只读快照与插值，不回写模拟。"
+          },
+          {
+            "line": 331,
+            "token": "12 个",
+            "tokens": [
+              "12 个"
+            ],
+            "nTokens": 1,
+            "context": "以 01 U4 的 7 项为基干（地形/温度/湿度/资源/疆域/威胁/物种分布），并入 08 §11 的 5 套增量（忠诚热度/战争/贸易/科技/饥荒），疆域层内设 3 档子模式；**「关闭」不是图层**（删出总表，只保留为 UI 状态 `LayerState::None` = 自然地貌）。共 **12 个 `LayerId` + 3 个疆域子模式**。其它"
+          },
+          {
+            "line": 338,
+            "token": "4 位",
+            "tokens": [
+              "4 位",
+              "4 位"
+            ],
+            "nTokens": 2,
+            "context": "| `resource` | 资源 | 环境 | 03 `resource`（高 4 位矿种/低 4 位丰度）+ 04/07 渔点/林点 | 关 | 聚落·仓库 | 矿/木/渔点叠加；静态，脏时重烘 | M9 |"
+          },
+          {
+            "line": 418,
+            "token": "5 s",
+            "tokens": [
+              "5 s",
+              "100×"
+            ],
+            "nTokens": 2,
+            "context": "- `Granularity ∈ {Tile, Province, Mixed}`、`UpdateKind ∈ {Static, Dynamic, DynamicProvinceStaticTile}`（`04-songs-of-foss` 44 地图模式先例；`02-gaia-maker` 6 标量场 + 64 级半透明材质；`11-porcupine-f"
+          },
+          {
+            "line": 429,
+            "token": "1 s",
+            "tokens": [
+              "1 s",
+              "100 ms"
+            ],
+            "nTokens": 2,
+            "context": "见 §2.5（尺寸/采样/视口框/交互/聚合）。小地图与主视口共用同一 `LayerState` 与 LUT；疆域层开启时按 `RealmMode` 叠加对应政权色；小地图重建按 1 s（地形）/100 ms（覆盖层）节流或收到 `FrameDelta` 的脏块位图时触发。"
+          },
+          {
+            "line": 438,
+            "token": "100 tick",
+            "tokens": [
+              "100 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 温度 | 04 `temp`（`ClimateGrid`） | 每 4 K 或 64 级 LUT（发散） | Static/季节 100 tick | 与玩家「温度」层共用 LUT |"
+          },
+          {
+            "line": 440,
+            "token": "4 位",
+            "tokens": [
+              "4 位",
+              "4 位"
+            ],
+            "nTokens": 2,
+            "context": "| 资源 | 03 `resource`（高 4 位矿种/低 4 位丰度）+ 04/07 资源点 | 分类色 + 丰度亮度 | Static；脏块重烘 | 与玩家「资源」层同源 |"
+          },
+          {
+            "line": 441,
+            "token": "5 s",
+            "tokens": [
+              "5 s"
+            ],
+            "nTokens": 1,
+            "context": "| 文化 | 08 `Culture`（`prefs[8]`/`activities[6]`/`knowledge[8]`）主文化 ID / 主成分 | 分类色 + 主成分亮度 | Dynamic；5 s 节流 | 只读派生；不写文化状态 |"
+          },
+          {
+            "line": 458,
+            "token": "48 格",
+            "tokens": [
+              "48 格",
+              "82 张",
+              "2 px"
+            ],
+            "nTokens": 3,
+            "context": "- 修正：按内建工具名逐个绘制 48 格原画，修复后 **82 张图**的 RGBA 与二值轮廓分别唯一、四边至少留一格透明像素（现统一为 ≥ 2 px，ART-33）。"
+          },
+          {
+            "line": 459,
+            "token": "28×",
+            "tokens": [
+              "28×"
+            ],
+            "nTokens": 1,
+            "context": "- 前作 WorldBox 的图标在 28×28 内还能有 48 色（第三方观察，[ART-B §1]），说明「一物一图 + 5 级色阶」并不排斥局部高光细节；本项目每图标 ≤16 色、盘外釉色 ≤8（§5.8）。"
+          },
+          {
+            "line": 469,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "28×",
+              "2 px",
+              "2 px",
+              "2 px"
+            ],
+            "nTokens": 5,
+            "context": "| 3 | 32×32 网格，内容区 28×28，**四边各 ≥ 2 px 全透明**（统一 ART-33；与图集 gutter 2 px 不是同一件事） | 边缘透明检测：四边 ≥ 2 px 全透明 |"
+          },
+          {
+            "line": 471,
+            "token": "1 px",
+            "tokens": [
+              "1 px"
+            ],
+            "nTokens": 1,
+            "context": "| 5 | 深色描边 `#2a1a12`（P02），1 px | 调色板检查（§5.8） |"
+          },
+          {
+            "line": 473,
+            "token": "24 px",
+            "tokens": [
+              "24 px",
+              "24 px",
+              "1 px",
+              "32 px",
+              "1.5 px",
+              "16 px"
+            ],
+            "nTokens": 6,
+            "context": "| 7 | 24 px 可辨：**最近邻**缩到 24 px + `alpha>128` 二值化后轮廓仍唯一、最小特征 ≥ 1 px（32 px 源下 ≥ 1.5 px）；补 16 px「类别可分」测试（ART-32） | 缩放后哈希 + 连通域 ≤ 3 + 特征尺寸 |"
+          },
+          {
+            "line": 486,
+            "token": "60%",
+            "tokens": [
+              "60%",
+              "2 px",
+              "10%",
+              "1 px",
+              "1 px"
+            ],
+            "nTokens": 5,
+            "context": "三类必须一眼可分：工具是「圆 + 手」，物种是「纯剪影」，生境是「方块 + 剖面」。**状态用着色/描边实现，不新增图**（ART-35）：禁用/不可用 = 去饱和 60% + alpha 0.45（WorldBox 「不存在的物种图标变淡/灰显」先例，第三方观察）；选中 = 鎏金 2 px 外框 `#ffe9b4`；悬停 = 亮度 +10% 或 1 px "
+          },
+          {
+            "line": 499,
+            "token": "7 张",
+            "tokens": [
+              "7 张"
+            ],
+            "nTokens": 1,
+            "context": "| 速度 | `icon_speed_<id>` | §2.4 | 4（pause/play/step/ff；倍率数字用等宽文本徽章，不画 7 张数字图标） |"
+          },
+          {
+            "line": 546,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "1 px",
+              "2×",
+              "32 px"
+            ],
+            "nTokens": 4,
+            "context": "- **正式来源 = Aseprite/像素工具直出 32×32**（X-RA RD-12；AT-15）；`usvg::render_to_png` **不存在**（usvg 0.51 只是解析器，光栅化在 resvg 0.51 + tiny-skia 0.12），且 SVG 抗锯齿与「1 px 无 AA 描边」冲突。SVG 仅作概念稿；若保留 SVG 草稿"
+          },
+          {
+            "line": 548,
+            "token": "2×",
+            "tokens": [
+              "2×",
+              "4×",
+              "24 px"
+            ],
+            "nTokens": 3,
+            "context": "- **contact sheet 人工评审**：1×/2×/4× + 24 px 条 + 黑/白/草地底色；同主题成组评审（同组神力共享底盘/色相不影响辨识；物种轮廓不可共用）；每周签字；改图 = 显式 `make art-accept`（ART 计划 §5.3）。"
+          },
+          {
+            "line": 555,
+            "token": "32×",
+            "tokens": [
+              "32×"
+            ],
+            "nTokens": 1,
+            "context": "| 1 | RGBA 唯一 | 任意两图标 32×32 RGBA 像素缓冲哈希不同 |"
+          },
+          {
+            "line": 557,
+            "token": "2 px",
+            "tokens": [
+              "2 px"
+            ],
+            "nTokens": 1,
+            "context": "| 3 | 四边透明 + 连通域 | 四边各 ≥ 2 px 全透明；连通域 ≤ 3；透明像素 RGB 填描边色或 0（防白边） |"
+          },
+          {
+            "line": 558,
+            "token": "24 px",
+            "tokens": [
+              "24 px",
+              "16 px",
+              "24 px",
+              "1 px",
+              "32 px",
+              "1.5 px"
+            ],
+            "nTokens": 7,
+            "context": "| 4 | 24 px / 16 px 唯一与可分 | 最近邻缩到 24 px + `alpha>128` 二值化后轮廓哈希唯一、最小特征 ≥ 1 px（32 px 源 ≥ 1.5 px）；16 px 下三类语法类别可分（ART-32） |"
+          },
+          {
+            "line": 588,
+            "token": "24 px",
+            "tokens": [
+              "24 px"
+            ],
+            "nTokens": 1,
+            "context": "提交物：`assets/art/src/icons/*.aseprite`（Git LFS）、`assets/atlas/atlas_ui.png`、`assets/atlas/atlas_ui.ron`、`assets/ui/icons.ron`（id → atlas index/UV，生成物）、`assets/ui/icons.lock.json`（每个"
+          },
+          {
+            "line": 592,
+            "token": "8 个",
+            "tokens": [
+              "8 个",
+              "9 个"
+            ],
+            "nTokens": 2,
+            "context": "- **图标调色板** = 世界 64 色盘 P01–P64 的子集（描边固定 P02 `#2a1a12`）+ **至多 8 个釉色**（即 §6.1 的 9 个主题令牌中用于图标的子集：gold `#efd196`、gold-bright `#ffe9b4`、jade `#2c7f6d`、jade-bright `#6fc7aa`、brass `#b28c"
+          },
+          {
+            "line": 593,
+            "token": "64 个",
+            "tokens": [
+              "64 个"
+            ],
+            "nTokens": 1,
+            "context": "- 世界层 64 色盘 P60 由 `#318a99`（与 P22 重复）改为灾异/警示色 `#ff3b30`，保证 64 个唯一值（ART-01/ART-18；D-ART-02；10 §7）。主题 9 令牌是**着色参数**，写在 `palette.ron` 的 `ui` 段 / `theme.ron`，不占世界 64 色。"
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 0,
+        "asFact": 0,
+        "items": []
+      },
+      "anchors": {
+        "total": 46,
+        "projectIdAnchors": 6,
+        "pathAnchors": 40,
+        "counts": {
+          "projectIdColon": 6,
+          "projectIdSpace": 0,
+          "projectIdSlash": 0,
+          "reports": 5,
+          "repos": 1,
+          "synthesis": 2,
+          "localGeneric": 0,
+          "externalGeneric": 32
+        },
+        "checked": 19,
+        "valid": 15,
+        "invalidCount": 4,
+        "unchecked": 27,
+        "invalid": [
+          {
+            "sourceLine": 1113,
+            "anchor": "33-zhulu-rebuild:Scripts/.../KingdomStateVm.cs:16-17",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/33-zhulu-rebuild/Scripts/.../KingdomStateVm.cs",
+            "tried": [
+              "repos/33-zhulu-rebuild/Scripts/.../KingdomStateVm.cs",
+              "reports/33-zhulu-rebuild/Scripts/.../KingdomStateVm.cs"
+            ]
+          },
+          {
+            "sourceLine": 1115,
+            "anchor": "31-neomodloader:TabManager.cs:23-48",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/31-neomodloader/TabManager.cs",
+            "tried": [
+              "repos/31-neomodloader/TabManager.cs",
+              "reports/31-neomodloader/TabManager.cs"
+            ]
+          },
+          {
+            "sourceLine": 1119,
+            "anchor": "11-porcupine-fork:OverlayMap.cs:243-300",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/11-porcupine-fork/OverlayMap.cs",
+            "tried": [
+              "repos/11-porcupine-fork/OverlayMap.cs",
+              "reports/11-porcupine-fork/OverlayMap.cs"
+            ]
+          },
+          {
+            "sourceLine": 1119,
+            "anchor": "04-songs-of-foss:sote/.../map-modes.lua:18",
+            "kind": "projectIdColon",
+            "reason": "file_missing",
+            "resolved": "repos/04-songs-of-foss/sote/.../map-modes.lua",
+            "tried": [
+              "repos/04-songs-of-foss/sote/.../map-modes.lua",
+              "reports/04-songs-of-foss/sote/.../map-modes.lua"
+            ]
+          }
+        ]
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 910,
+            "rule": "camera-lod-mention",
+            "category": "review",
+            "severity": "warn",
+            "match": "LOD 档位、相机",
+            "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+            "context": "- **F3 叠加（自绘，`bevy_ui` 或 `egui` 叠层，仅 debug 构建）至少显示**：FPS、帧时 P50/P95/P99、渲染 draw call、`tick` 与请求倍率/实测倍率、8 阶段耗时（`PerfCounter` 分阶段）、具名/统计群体/抽象人口（显式标注）、可见实体数与 LOD 档位、相机坐标/缩放、内存与图集/实例数、"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 1
+      },
+      "crossRefs": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": [],
+        "refs": []
+      },
+      "links": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": []
+      },
+      "cgap": {
+        "assigned": [
+          "C-12",
+          "C-13",
+          "C-20",
+          "C-24",
+          "GAP-12",
+          "GAP-14",
+          "GAP-17"
+        ],
+        "assignedC": [
+          "C-12",
+          "C-13",
+          "C-20",
+          "C-24"
+        ],
+        "assignedGap": [
+          "GAP-12",
+          "GAP-14",
+          "GAP-17"
+        ],
+        "mentioned": [
+          "C-12",
+          "C-13",
+          "C-20",
+          "C-24",
+          "GAP-12",
+          "GAP-14",
+          "GAP-17"
+        ],
+        "missing": [],
+        "cAssigned": 4,
+        "cMentioned": 4,
+        "gapAssigned": 3,
+        "gapMentioned": 3,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+          "line": 9,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 217 处（98 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+          "line": 1113,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 33-zhulu-rebuild:Scripts/.../KingdomStateVm.cs:16-17（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+          "line": 1115,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 31-neomodloader:TabManager.cs:23-48（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+          "line": 1119,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 11-porcupine-fork:OverlayMap.cs:243-300（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+          "line": 1119,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 04-songs-of-foss:sote/.../map-modes.lua:18（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md",
+          "line": 910,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[camera-lod-mention] LOD 档位、相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）"
+        }
+      ],
+      "errorCount": 4,
+      "warningCount": 2
+    }
+  ]
+}

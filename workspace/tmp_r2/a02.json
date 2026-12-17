@@ -1,0 +1,2066 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:12:07.023Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=02",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 107,
+    "unstamped_lines": 58,
+    "anchors_total": 0,
+    "anchors_project_id": 0,
+    "anchors_path": 0,
+    "anchors_checked": 0,
+    "anchors_valid": 0,
+    "anchors_invalid": 0,
+    "not_found_total": 0,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 13,
+    "crossrefs_total": 0,
+    "crossrefs_broken": 0,
+    "links_broken": 0,
+    "cgap_assigned": 6,
+    "cgap_mentioned": 6,
+    "errors": 0,
+    "warnings": 14
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-12",
+        "C-13",
+        "C-16",
+        "C-18",
+        "C-19",
+        "C-20",
+        "C-21",
+        "C-22",
+        "C-25",
+        "C-26",
+        "C-27",
+        "GAP-01",
+        "GAP-02",
+        "GAP-03",
+        "GAP-05",
+        "GAP-06",
+        "GAP-07",
+        "GAP-08",
+        "GAP-09",
+        "GAP-10",
+        "GAP-11",
+        "GAP-12",
+        "GAP-13",
+        "GAP-14",
+        "GAP-15",
+        "GAP-17",
+        "GAP-18",
+        "GAP-19",
+        "GAP-20",
+        "GAP-21",
+        "GAP-22",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": true,
+        "C-02": true,
+        "C-03": true,
+        "C-04": true,
+        "C-05": true,
+        "C-06": true,
+        "C-07": true,
+        "C-08": true,
+        "C-09": true,
+        "C-10": true,
+        "C-11": true,
+        "C-12": false,
+        "C-13": false,
+        "C-14": true,
+        "C-15": true,
+        "C-16": false,
+        "C-17": true,
+        "C-18": false,
+        "C-19": false,
+        "C-20": false,
+        "C-21": false,
+        "C-22": false,
+        "C-23": true,
+        "C-24": true,
+        "C-25": false,
+        "C-26": false,
+        "C-27": false,
+        "A-01": true,
+        "A-02": true,
+        "A-03": true,
+        "GAP-01": false,
+        "GAP-02": false,
+        "GAP-03": false,
+        "GAP-04": true,
+        "GAP-05": false,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": false,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": false,
+        "GAP-12": false,
+        "GAP-13": false,
+        "GAP-14": false,
+        "GAP-15": false,
+        "GAP-16": true,
+        "GAP-17": false,
+        "GAP-18": false,
+        "GAP-19": false,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": false,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [],
+    "broken_cross_refs": [],
+    "term_hits": [
+      {
+        "rule": "old-16b-manual",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+        "count": 11,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 208,
+            "match": "16 B",
+            "context": "- **热层 `TerrainBase` 固定 16 B/格**（`biome u8, resource u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, flags u8, flow_dir u8, state u8, owner u32`，`#[repr(C)]`，零填充、自然对齐，偏"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 214,
+            "match": "16 B",
+            "context": "- **内存口径**：16 B/格只是热层——512²=4 MiB、1024²=16 MiB、2048²=64 MiB【推算】；典型稳态 512²≈5–6 MiB、1024²≈18–22 MiB、2048²≈72–90 MiB、全暖层最坏≈101 MiB（PB §3.1，【推算】/【设计冻结】）；**不得把 16 B/格写成\"地形总内存\"**。"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 258,
+            "match": "16 B",
+            "context": "| 11 | `TerrainBase`/`CellFields` | 03 | R0 C-01/H-01..H-12 | 16 B/格、12 字段、零填充；`state` 火/冰权威 | 18A | ✓ | R0 v0.1 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 280,
+            "match": "16B",
+            "context": "| 33 | `BlueprintDef` / `RecipeDef` / `Stockpile` | 07 | 07 章 | 数据驱动建筑/配方/仓储 | 11 / 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 282,
+            "match": "16B",
+            "context": "| 35 | `Settlement`/`Market`/`GoodMap`/`Price` | 08 | 08 章；SAVE-16B | T0–T3 经济；Q12 定点价格 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 282,
+            "match": "16B",
+            "context": "| 35 | `Settlement`/`Market`/`GoodMap`/`Price` | 08 | 08 章；SAVE-16B | T0–T3 经济；Q12 定点价格 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 285,
+            "match": "16B",
+            "context": "| 38 | `TradeRoute`/`Coin`/`TaxLedger`/`Treasury`/`Stability` | 08 | 08 章 | T2 贸易路线与货币；T3 财政 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 773,
+            "match": "16 B",
+            "context": "| R-WG §1.1（A-01/D-01） | 16 B 热层注册表、暖层/派生层、内存口径、降级顺序 | §3.4（引用 R0 C-01） | 研究稿 + 主进程裁决 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 774,
+            "match": "16 B",
+            "context": "| [裁决] A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-02/D-03/D-04/D-06/D-09/D-10 | 16 B 热层；稀疏元素层 `wb_world::elem`；尺度换算；AI/脚本/联机/确定性/性能口径 | §2.1、§3.4、§4、§5、§8 | 主进程裁决（冻结） |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 817,
+            "match": "16 B",
+            "context": "| A-02-02 | 每格 16 B 热层与偏移 | `T-02-02`：`cargo test -p wb_world`（03 定义的 `size_of::<TerrainBase>() == 16`、`align_of == 4`、`offset_of!` 表；R0 C-01/INV-01） | 编译期断言通过 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 864,
+            "match": "16 B",
+            "context": "- 新增一个地图字段需要满足什么预算？超了怎么办？（答：热层固定 16 B/格、12 字段，先改 R0 C-01 注册表与 `size_of` 断言；降级顺序：删派生 → 入暖层稀疏 → 拆冷热 → 才评审扩到 20 B。）"
+          }
+        ]
+      },
+      {
+        "rule": "old-river_flow",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）",
+        "count": 2,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 213,
+            "match": "river_flow",
+            "context": "- **`WorldMap` 总纲**（字段归 03，02 登记）：`{ w: u32, h: u32, chunks: Vec<Chunk>, seed: WorldSeed, revision: u64, gen_t: u32 }`；`gen_t` 记录河流分级阈值 `T`（C-07/BL-C-03）；**不含 `river_flow`**；`edit_"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+            "line": 261,
+            "match": "river_flow",
+            "context": "| 14 | `WorldMap` / `WorldHeader` | 03 | 本章 §3.4；BL-C-07 | `w/h/chunks/seed/revision/gen_t`；`gen_version` 在 header；无 `river_flow` | 18D | `gen_t` 等 | R0 v0.1 |"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [],
+    "unstamped_top50": [
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 24,
+        "token": "100×",
+        "tokens": [
+          "100×"
+        ],
+        "nTokens": 1,
+        "context": "| C# / .NET | 开发效率高、Godot/FNA 可用 | GC 停顿与分配压力对 100× 倍速不友好；NativeAOT 仍在成熟 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 32,
+        "token": "4 个",
+        "tokens": [
+          "4 个"
+        ],
+        "nTokens": 1,
+        "context": "Bevy 在 1.0 前**每 ~3–4 个月一个破坏性 minor**，因此 `wb_app`/`wb_render` 依赖 Bevy，`wb_sim` 及其下层**绝不**依赖任何 `bevy_*`。视图层通过**只读快照 + 差量 + 命令通道**与内核交互；替换 Bevy 只需重写 `wb_app`/`wb_render`；内核测试、基准、重放全部 "
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 87,
+        "token": "14 个",
+        "tokens": [
+          "14 个"
+        ],
+        "nTokens": 1,
+        "context": "**crate 数量口径**：内核六 crate = `wb_core`/`wb_world`/`wb_data`/`wb_path`/`wb_sim`/`wb_save`（不依赖 Bevy）；契约层 `wb_api`；视图 `wb_app`/`wb_render`；外围可选 `wb_script`/`wb_mod`/`wb_net`/`wb_narrati"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 116,
+        "token": "8 MiB",
+        "tokens": [
+          "8 MiB"
+        ],
+        "nTokens": 1,
+        "context": "| 压缩 | `zstd 0.14.5`（归档）/`lz4_flex 0.14.2`（低延迟） | `wb_save` | 地形热层压缩是默认档 8 MiB 上限的前提（GAP-P13 `[待实测]`） |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 141,
+        "token": "2 周",
+        "tokens": [
+          "2 周",
+          "200 个",
+          "4 ms",
+          "30%",
+          "50 种"
+        ],
+        "nTokens": 5,
+        "context": "- **重访触发条件**（任一命中才评估，先做 2 周 `hecs 0.11.4`\"在场实体子域\"对照原型；不命中则永久保持 SoA）：① 独立模拟系统超过约 200 个且查询组合爆炸；② 需要运行时热插拔系统 / Mod 脚本直接注册系统；③ 进入多人预测回滚（需按 tick 回滚组件集合）；④ 原型实测单步 > 4 ms 且 profiler 显示 ≥3"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 200,
+        "token": "1024 位",
+        "tokens": [
+          "1024 位"
+        ],
+        "nTokens": 1,
+        "context": "- **活跃集与脏传播**：`BitSet` + 紧凑 `Vec<u32>`（`retain` 原地压缩）；网格活跃集 `CellSet`；`Chunk.dirty: [u64; 16]`（1024 位）与 `Chunk.revision: u64` 为缓存失效键；任何 `WorldMap::edit` 必须 bump `revision` 并入 `Edit"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 206,
+        "token": "19 只",
+        "tokens": [
+          "19 只"
+        ],
+        "nTokens": 1,
+        "context": "**02 不定义每格字段**。每格热层只在 `wb_world::chunk` 定义一次（owner 03），唯一权威为 R0 C-01（`C-01/K-01..K-07`、`H-01..H-12`、`INV-01..INV-08`）；02/04/08/12/13/19 只引用行号。要点复述："
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 208,
+        "token": "16 B",
+        "tokens": [
+          "16 B"
+        ],
+        "nTokens": 1,
+        "context": "- **热层 `TerrainBase` 固定 16 B/格**（`biome u8, resource u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, flags u8, flow_dir u8, state u8, owner u32`，`#[repr(C)]`，零填充、自然对齐，偏"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 210,
+        "token": "12 个",
+        "tokens": [
+          "12 个",
+          "32×",
+          "1024 格",
+          "16 KiB",
+          "156 B"
+        ],
+        "nTokens": 5,
+        "context": "- **块级结构**：`ChunkHot` 为 12 个 SoA 列，每块 32×32 = 1024 格、恰好 16 KiB〔R0:C-01/INV-02〕；块元数据 156 B/块（`revision: u64`、`dirty: [u64;16]`、`active: bool`、`last_tick: u64` 等；模拟模式 `Loaded/Settled"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 211,
+        "token": "64×",
+        "tokens": [
+          "64×",
+          "2 B",
+          "32×",
+          "4 B",
+          "5 B"
+        ],
+        "nTokens": 5,
+        "context": "- **暖层/稀疏层**（不占热层）：`EcoDynamic`（64×64 块懒分配，`grazed`/`recover` 2 B/格最坏，入档稀疏/RLE，R0 C-01/W-01）；`ElemChunk`（32×32 块懒分配，4 B/格，`wb_world::elem`，R0 C-01/W-02）；`TerritoryChunk`（5 B/格仅聚落块，"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 212,
+        "token": "1 B",
+        "tokens": [
+          "1 B",
+          "5 位"
+        ],
+        "nTokens": 2,
+        "context": "- **派生层**（不入热层、不入档、不入 `world_hash`）：`shadow: Vec<i8>`（1 B/格，读档/编辑后 `sweep_line` 重建）、`ClimateGrid`（粗格）、有效温度、`corner_elev/corner_mix`、`NPP`、`territory.dist`〔R0:C-01/D-01..D-06〕。`rive"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 248,
+        "token": "10 tick",
+        "tokens": [
+          "10 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 1 | `Tick` / `WorldSeed` | `wb_core` | R0 C-02/STAGE；SAVE-05 | `Tick(u64)` 单调；1×=10 tick/s；种子 u64 入段 5 | 5 | 头（tick） | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 249,
+        "token": "8 B",
+        "tokens": [
+          "8 B"
+        ],
+        "nTokens": 1,
+        "context": "| 2 | `Handle` | `wb_core` | R0 C-03/ID-03 | `{idx:u32, gen:u32}` 8 B；仅内部；绝不入档/API | 不入档 | 否 | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 251,
+        "token": "13×",
+        "tokens": [
+          "13×"
+        ],
+        "nTokens": 1,
+        "context": "| 4 | 域 ID 包装（13 域） | `wb_core` | R0 C-03/ID-02 | `PersonId(AgentId)`、`ItemId`、`JobId`、`BuildId`、`EventId`、`SettlementId`、`RealmId`、`MotionId`、`HazardId`、`WeatherId`、`NarrativeId`、"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 258,
+        "token": "16 B",
+        "tokens": [
+          "16 B"
+        ],
+        "nTokens": 1,
+        "context": "| 11 | `TerrainBase`/`CellFields` | 03 | R0 C-01/H-01..H-12 | 16 B/格、12 字段、零填充；`state` 火/冰权威 | 18A | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 259,
+        "token": "12 个",
+        "tokens": [
+          "12 个",
+          "16 KiB"
+        ],
+        "nTokens": 2,
+        "context": "| 12 | `ChunkHot` | 03 | R0 C-01/INV-02 | 12 个 SoA 列；16 KiB/块 | 18A | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 260,
+        "token": "156 B",
+        "tokens": [
+          "156 B"
+        ],
+        "nTokens": 1,
+        "context": "| 13 | `Chunk`（块元数据） | 03 | 本章 §3.4；R0 SAVE-10 | `revision:u64`、`dirty:[u64;16]`、`active`、`last_tick`；156 B/块；`SimMode` | 10（模式）/18D | 模式/last_tick | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 263,
+        "token": "64×",
+        "tokens": [
+          "64×",
+          "2 B",
+          "18B"
+        ],
+        "nTokens": 3,
+        "context": "| 16 | `EcoDynamic` | 04 | R0 C-01/W-01 | 64×64 懒分配；`grazed/recover` 2 B/格最坏 | 18B（稀疏/RLE） | ✓ 已分配 | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 264,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "4 B"
+        ],
+        "nTokens": 2,
+        "context": "| 17 | `ElemChunk` | 19 | R0 C-01/W-02 | 32×32 懒分配；4 B/格；`wb_world::elem` | 18C | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 265,
+        "token": "18B",
+        "tokens": [
+          "18B"
+        ],
+        "nTokens": 1,
+        "context": "| 18 | `TerritoryChunk`/`TerritoryField` | 08（存储 03） | R0 C-01/W-03 | `settlement_owner:u32` 入档；`dist` 派生不落盘 | 18B | 仅 `settlement_owner` | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 266,
+        "token": "18B",
+        "tokens": [
+          "18B"
+        ],
+        "nTokens": 1,
+        "context": "| 19 | `Burns` / `HeatSources` | 04 / 19 | R0 C-01/W-04、W-05 | 稀疏 `BTreeMap<Cell, _>` | 18B / 16C | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 267,
+        "token": "9 B",
+        "tokens": [
+          "9 B",
+          "1 B"
+        ],
+        "nTokens": 2,
+        "context": "| 20 | `ClimateGrid` / `shadow` | 04 | R0 C-01/D-01、D-03 | 粗格 9 B/粗格；`shadow` 1 B/格派生 | 不存档 | 否 | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 280,
+        "token": "16B",
+        "tokens": [
+          "16B"
+        ],
+        "nTokens": 1,
+        "context": "| 33 | `BlueprintDef` / `RecipeDef` / `Stockpile` | 07 | 07 章 | 数据驱动建筑/配方/仓储 | 11 / 16B | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 282,
+        "token": "16B",
+        "tokens": [
+          "16B"
+        ],
+        "nTokens": 1,
+        "context": "| 35 | `Settlement`/`Market`/`GoodMap`/`Price` | 08 | 08 章；SAVE-16B | T0–T3 经济；Q12 定点价格 | 16B | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 285,
+        "token": "16B",
+        "tokens": [
+          "16B"
+        ],
+        "nTokens": 1,
+        "context": "| 38 | `TradeRoute`/`Coin`/`TaxLedger`/`Treasury`/`Stability` | 08 | 08 章 | T2 贸易路线与货币；T3 财政 | 16B | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 295,
+        "token": "50 tick",
+        "tokens": [
+          "50 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 48 | `StateHash`/`PartsHash` | `wb_api` / 12 | R0 C-03/TYPE-17 | `tick/world_hash[32]/parts`；每 50 tick 或批次后 | 否（校验） | 输出 | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 300,
+        "token": "13 种",
+        "tokens": [
+          "13 种"
+        ],
+        "nTokens": 1,
+        "context": "| 53 | `WeatherState`/`WeatherCell`/`WeatherKind`/`Hazard` | 21 | 21 章；SAVE-16C | 13 种天气；灾害 FSM；地形改动走 `WorldMap::edit` | 16C | ✓ | R0 v0.1 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 316,
+        "token": "10 tick",
+        "tokens": [
+          "10 tick",
+          "100 ms",
+          "9 步",
+          "9 个"
+        ],
+        "nTokens": 4,
+        "context": "时间基准（R0 C-02/STAGE；DR-05）：`Tick(pub u64)` 从 0 起单调递增；**1× = 10 tick/s = 100 ms/tick**；倍速 = 每帧多跑整数 tick，不改 dt；`1 年 = 400 tick`、`1 季 = 100 tick`、`DAY_TICKS = 240`。单步（step）固定 8 阶段，`Pha"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 330,
+        "token": "7 只",
+        "tokens": [
+          "7 只",
+          "9 个"
+        ],
+        "nTokens": 2,
+        "context": "**阶段边界规则**（R0 C-02/STAGE 注）：① 阶段 3/4/6 禁止增删实体，派生/销毁写 `DeferredOps`，阶段 6 末或阶段 8 统一应用；② 阶段 6 的提交在阶段 7 可见，阶段 7 只读\"本步已提交事实\"，跨阶段传递只能在阶段边界（12 章截止点表）；③ 阶段 2 并行为块级\"只读上一 tick 完整状态→写本块新值\"，块间"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 336,
+        "token": "1.5 ms",
+        "tokens": [
+          "1.5 ms"
+        ],
+        "nTokens": 1,
+        "context": "| 主线程（Bevy app） | `wb_app` / `wb_render` | 窗口、输入、UI、渲染装配、音频、线程桥；经 `crossbeam-channel` 发 `Command`；读三缓冲快照/差量并做表现插值；快照同步预算 ≤1.5 ms | 不写世界；不把镜头/帧率/UI 状态送入模拟；不把不可见实体映射为 Bevy 实体 | 02 §4"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 337,
+        "token": "100 ms",
+        "tokens": [
+          "100 ms",
+          "10×",
+          "10 ms",
+          "100×"
+        ],
+        "nTokens": 4,
+        "context": "| 模拟线程（`std::thread`，独占 `World`） | `wb_sim`（+ `wb_world`/`wb_path`/`wb_data`） | 固定步时钟；1×=100 ms/tick、10×=10 ms、100× 尽力并在 HUD 报实测倍率；顺序执行阶段 1–8 + 发布子步；持有 `wb_sim` 世界与地图；`wb_save` 帧边界"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 350,
+        "token": "8 ms",
+        "tokens": [
+          "8 ms"
+        ],
+        "nTokens": 1,
+        "context": "**固定工作量决定完成度**：完成 tick 只由 tick 计数与固定工作量（节点数/扩展数/请求数/格数）决定，与机器、线程数、负载无关；**墙钟预算只作两类用途**：① UI/主线程响应守卫（每帧 8 ms 内跑整数步、欠账显示\"落后 N 步\"）；② 基准/遥测阈值（P95 目标）。禁止用墙钟决定某 tick 完成多少工作量（INBOX theme-1"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 360,
+        "token": "60 tick",
+        "tokens": [
+          "60 tick",
+          "180 tick"
+        ],
+        "nTokens": 2,
+        "context": "典型固定工作量（参数细节归 09/13）：A* 预算 384/2048 扩展、每请求单片 `SLICE_EXPANSIONS=64`、`MAX_PENDING_REQUESTS=4096`、每实体在途 ≤1、退避 5–60 tick、黑名单 180 tick、`FLOW_CACHE_MAX=8`、流场每 tick 固定节点数、HTN ≤128/tick；所有"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 371,
+        "token": "4 次",
+        "tokens": [
+          "4 次"
+        ],
+        "nTokens": 1,
+        "context": "- **LOD 档位**：`Loaded/Settled/Periphery/Background`（或 L0–L3 四档）由持久模拟状态分区决定、可随存档保存，**不由渲染视口/镜头决定**；`update_rate` 由逻辑规则固定（C-03/D-02）；切换带迟滞（进 2 次热、退 4 次冷，细节见 05/13）。"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 387,
+        "token": "50 tick",
+        "tokens": [
+          "50 tick"
+        ],
+        "nTokens": 1,
+        "context": "- **事件**：`Event`/`EventKind` 由 22 章定义（字段引用 12/06），阶段 8 append-only 归档；`Fact`（进 `world_hash`）与 `Narrative`（进段 21，不进哈希）分离；`StateHash` 每 50 tick 或批次后校验（R0 SYS-0086）。"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 398,
+        "token": "2000 tick",
+        "tokens": [
+          "2000 tick",
+          "1 线程",
+          "8 线程"
+        ],
+        "nTokens": 3,
+        "context": "| **L1（基线硬门禁）** | 同一构建 × 同一平台 × 同一线程数 × 同一 `data_hash` × 同一命令序列 → `world_hash` 逐字节一致 | M0–M12 首版 | 与 12 章 D1、草案\"同种子 2000 tick、1 线程 vs 8 线程哈希相同\"一致，但补\"同构建/同平台/同 `data_hash`\"条件 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 467,
+        "token": "4 ms",
+        "tokens": [
+          "4 ms"
+        ],
+        "nTokens": 1,
+        "context": "| `HTN` | 0x0033 | C-02/SYS-0033 | 4 Planning | 1 / 4 ms 队列，≤128/tick | 05 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 499,
+        "token": "400 tick",
+        "tokens": [
+          "400 tick"
+        ],
+        "nTokens": 1,
+        "context": "| `AUTO_SAVE` | 0x0078 | C-02/SYS-0078 | 8 Event（时间轮） | 固定游戏时间（默认每 400 tick） | 12 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 505,
+        "token": "25 帧",
+        "tokens": [
+          "25 帧"
+        ],
+        "nTokens": 1,
+        "context": "| `STATS` | 0x0085 | C-02/SYS-0085 | 仅视图 | 25 帧 | 11/13 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 506,
+        "token": "50 tick",
+        "tokens": [
+          "50 tick"
+        ],
+        "nTokens": 1,
+        "context": "| `HASH` | 0x0086 | C-02/SYS-0086 | 8 Event | 50 tick / 批次后立即 | 12 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 535,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "33×",
+          "64×",
+          "32×",
+          "48 B",
+          "48 B"
+        ],
+        "nTokens": 6,
+        "context": "- **渲染技术栈（D-03）**：首选 Bevy 内置 `Sprite`（0.20 可加 `SpriteMaterial` 做受击闪白/调色板替换/昼夜 tint）；地形 L0 保留自研 32×32 分块网格（33×33 顶点/块、顶点色 = 四邻格基色平均、`ground`/`water` 共享顶点缓冲、水面只重建子索引，10 §2）；光照为自研单 pa"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 561,
+        "token": "16 px",
+        "tokens": [
+          "16 px",
+          "7 只"
+        ],
+        "nTokens": 2,
+        "context": "| 10（渲染与像素美术） | 渲染管线、分层合成/合批/y 排序、**LOD 阈值唯一来源**（远<4、中 4–16、近 ≥16 px/格；滞回 4.0/3.2、16.0/12.8）、`FrameContract`、`RenderLayer`、缓存失效矩阵、像素美术圣经、纹理预算、截图回归 | 13 §7 只引用 10 §4（C-17） |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 564,
+        "token": "25 只",
+        "tokens": [
+          "25 只"
+        ],
+        "nTokens": 1,
+        "context": "02 不复写 LOD 阈值、帧尺寸、调色板或动画表；10/25 只消费 `WorldView`/`FrameDelta`/`FxEvent`/`ArtDef`，不得从渲染侧反向改模拟（`[待实测]` 的渲染数字一律按 PB §2.2 处理）。"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 648,
+        "token": "4 ms",
+        "tokens": [
+          "4 ms",
+          "30%",
+          "2 周",
+          "1,100",
+          "11,537"
+        ],
+        "nTokens": 5,
+        "context": "| 通用 ECS（bevy_ecs/hecs/shipyard）当模拟数据库 | SS14 1,100+ 系统/11,537 原型、Thrive Arch 生成时间表、Veloren 在场 ECS | 迭代/执行器顺序与全序裁决冲突；组件列无统一序列化/迁移；绑定 Bevy 版本节奏；实体种类封闭 | 系统 >200 且查询爆炸；运行时热插系统；预测回滚；单"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 649,
+        "token": "48 B",
+        "tokens": [
+          "48 B",
+          "40%"
+        ],
+        "nTokens": 2,
+        "context": "| 纯 wgpu + winit 自研渲染 | Veloren `voxygen` 可行；48 B/实例省 40% 带宽；脱离 Bevy wgpu 节奏 | UI/文本/拾取/输入/热重载全自写；无原型证明内置路径不达标 | render-demo B4/B5 证明内置 `Sprite` 达不到 20k 帧预算或需自定义排序键/打包 → `wb_render"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 669,
+        "token": "1 格",
+        "tokens": [
+          "1 格",
+          "10 tick",
+          "400 tick"
+        ],
+        "nTokens": 3,
+        "context": "| 6 | 1 格 = 4 米；10 tick/s；400 tick/年；`DAY_TICKS=240` | 已采纳（DR-05） | — | 原草案；DR-05 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 680,
+        "token": "1 ms",
+        "tokens": [
+          "1 ms"
+        ],
+        "nTokens": 1,
+        "context": "| 17 | 路径请求调度与发布式只读副本（1 ms/tick 目标、固定工作量完成条件） | 已采纳（细节归 09/13） | GAP-P17 预算冲突裁决 | D-06；R-SA §4.9；SA-09 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 773,
+        "token": "16 B",
+        "tokens": [
+          "16 B"
+        ],
+        "nTokens": 1,
+        "context": "| R-WG §1.1（A-01/D-01） | 16 B 热层注册表、暖层/派生层、内存口径、降级顺序 | §3.4（引用 R0 C-01） | 研究稿 + 主进程裁决 |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 774,
+        "token": "16 B",
+        "tokens": [
+          "16 B"
+        ],
+        "nTokens": 1,
+        "context": "| [裁决] A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-02/D-03/D-04/D-06/D-09/D-10 | 16 B 热层；稀疏元素层 `wb_world::elem`；尺度换算；AI/脚本/联机/确定性/性能口径 | §2.1、§3.4、§4、§5、§8 | 主进程裁决（冻结） |"
+      },
+      {
+        "doc": "02",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+        "line": 784,
+        "token": "1,100",
+        "tokens": [
+          "1,100"
+        ],
+        "nTokens": 1,
+        "context": "| `14-space-station-14`、`16-veloren`、`23-thrive`、`12-mindustry`（SUMMARY/ESSENCE） | ECS 派最强论据（1,100+ 系统/双模式/CommandBuffer）；流场完成副本发布与跨线程反例 | §3.1、§4.3、§8.1 | 公开源码（报告） |"
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "02",
+      "file": "02-技术栈与架构.md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+      "kind": "base",
+      "slug": "tech-architecture",
+      "present": true,
+      "lines": 871,
+      "cjk": 16237,
+      "minWords": 5000,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH02 | 上游: 00、01 | 下游: 03–27（全部引用 crate/类型/`SystemId`/确定性口径的章节）"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH02 | 上游: 00、01 | 下游: 03–27（全部引用 crate/类型/`SystemId`/确定性口径的章节）"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH02 | 上游: 00、01 | 下游: 03–27（全部引用 crate/类型/`SystemId`/确定性口径的章节）"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH02 | 上游: 00、01 | 下游: 03–27（全部引用 crate/类型/`SystemId`/确定性口径的章节）"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH02 | 上游: 00、01 | 下游: 03–27（全部引用 crate/类型/`SystemId`/确定性口径的章节）"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 765,
+            "title": "10. 调研依据"
+          },
+          "决策记录": {
+            "line": 791,
+            "title": "11. 决策记录"
+          },
+          "验收与测试": {
+            "line": 810,
+            "title": "12. 验收与测试"
+          },
+          "开放问题": {
+            "line": 837,
+            "title": "13. 开放问题"
+          },
+          "读完必须能回答": {
+            "line": 860,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 5,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 15
+      },
+      "stamps": {
+        "前作实测·现行": 0,
+        "旧构建（含·旧规则）": 0,
+        "旧规则": 0,
+        "推算": 2,
+        "代码事实": 28,
+        "复盘记录·待复现": 0,
+        "未找到依据": 0,
+        "原型实测": 6
+      },
+      "unstamped": {
+        "count": 107,
+        "lines": 58,
+        "sample": [
+          {
+            "line": 24,
+            "token": "100×",
+            "tokens": [
+              "100×"
+            ],
+            "nTokens": 1,
+            "context": "| C# / .NET | 开发效率高、Godot/FNA 可用 | GC 停顿与分配压力对 100× 倍速不友好；NativeAOT 仍在成熟 |"
+          },
+          {
+            "line": 32,
+            "token": "4 个",
+            "tokens": [
+              "4 个"
+            ],
+            "nTokens": 1,
+            "context": "Bevy 在 1.0 前**每 ~3–4 个月一个破坏性 minor**，因此 `wb_app`/`wb_render` 依赖 Bevy，`wb_sim` 及其下层**绝不**依赖任何 `bevy_*`。视图层通过**只读快照 + 差量 + 命令通道**与内核交互；替换 Bevy 只需重写 `wb_app`/`wb_render`；内核测试、基准、重放全部 "
+          },
+          {
+            "line": 87,
+            "token": "14 个",
+            "tokens": [
+              "14 个"
+            ],
+            "nTokens": 1,
+            "context": "**crate 数量口径**：内核六 crate = `wb_core`/`wb_world`/`wb_data`/`wb_path`/`wb_sim`/`wb_save`（不依赖 Bevy）；契约层 `wb_api`；视图 `wb_app`/`wb_render`；外围可选 `wb_script`/`wb_mod`/`wb_net`/`wb_narrati"
+          },
+          {
+            "line": 116,
+            "token": "8 MiB",
+            "tokens": [
+              "8 MiB"
+            ],
+            "nTokens": 1,
+            "context": "| 压缩 | `zstd 0.14.5`（归档）/`lz4_flex 0.14.2`（低延迟） | `wb_save` | 地形热层压缩是默认档 8 MiB 上限的前提（GAP-P13 `[待实测]`） |"
+          },
+          {
+            "line": 141,
+            "token": "2 周",
+            "tokens": [
+              "2 周",
+              "200 个",
+              "4 ms",
+              "30%",
+              "50 种"
+            ],
+            "nTokens": 5,
+            "context": "- **重访触发条件**（任一命中才评估，先做 2 周 `hecs 0.11.4`\"在场实体子域\"对照原型；不命中则永久保持 SoA）：① 独立模拟系统超过约 200 个且查询组合爆炸；② 需要运行时热插拔系统 / Mod 脚本直接注册系统；③ 进入多人预测回滚（需按 tick 回滚组件集合）；④ 原型实测单步 > 4 ms 且 profiler 显示 ≥3"
+          },
+          {
+            "line": 200,
+            "token": "1024 位",
+            "tokens": [
+              "1024 位"
+            ],
+            "nTokens": 1,
+            "context": "- **活跃集与脏传播**：`BitSet` + 紧凑 `Vec<u32>`（`retain` 原地压缩）；网格活跃集 `CellSet`；`Chunk.dirty: [u64; 16]`（1024 位）与 `Chunk.revision: u64` 为缓存失效键；任何 `WorldMap::edit` 必须 bump `revision` 并入 `Edit"
+          },
+          {
+            "line": 206,
+            "token": "19 只",
+            "tokens": [
+              "19 只"
+            ],
+            "nTokens": 1,
+            "context": "**02 不定义每格字段**。每格热层只在 `wb_world::chunk` 定义一次（owner 03），唯一权威为 R0 C-01（`C-01/K-01..K-07`、`H-01..H-12`、`INV-01..INV-08`）；02/04/08/12/13/19 只引用行号。要点复述："
+          },
+          {
+            "line": 208,
+            "token": "16 B",
+            "tokens": [
+              "16 B"
+            ],
+            "nTokens": 1,
+            "context": "- **热层 `TerrainBase` 固定 16 B/格**（`biome u8, resource u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, flags u8, flow_dir u8, state u8, owner u32`，`#[repr(C)]`，零填充、自然对齐，偏"
+          },
+          {
+            "line": 210,
+            "token": "12 个",
+            "tokens": [
+              "12 个",
+              "32×",
+              "1024 格",
+              "16 KiB",
+              "156 B"
+            ],
+            "nTokens": 5,
+            "context": "- **块级结构**：`ChunkHot` 为 12 个 SoA 列，每块 32×32 = 1024 格、恰好 16 KiB〔R0:C-01/INV-02〕；块元数据 156 B/块（`revision: u64`、`dirty: [u64;16]`、`active: bool`、`last_tick: u64` 等；模拟模式 `Loaded/Settled"
+          },
+          {
+            "line": 211,
+            "token": "64×",
+            "tokens": [
+              "64×",
+              "2 B",
+              "32×",
+              "4 B",
+              "5 B"
+            ],
+            "nTokens": 5,
+            "context": "- **暖层/稀疏层**（不占热层）：`EcoDynamic`（64×64 块懒分配，`grazed`/`recover` 2 B/格最坏，入档稀疏/RLE，R0 C-01/W-01）；`ElemChunk`（32×32 块懒分配，4 B/格，`wb_world::elem`，R0 C-01/W-02）；`TerritoryChunk`（5 B/格仅聚落块，"
+          },
+          {
+            "line": 212,
+            "token": "1 B",
+            "tokens": [
+              "1 B",
+              "5 位"
+            ],
+            "nTokens": 2,
+            "context": "- **派生层**（不入热层、不入档、不入 `world_hash`）：`shadow: Vec<i8>`（1 B/格，读档/编辑后 `sweep_line` 重建）、`ClimateGrid`（粗格）、有效温度、`corner_elev/corner_mix`、`NPP`、`territory.dist`〔R0:C-01/D-01..D-06〕。`rive"
+          },
+          {
+            "line": 248,
+            "token": "10 tick",
+            "tokens": [
+              "10 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 1 | `Tick` / `WorldSeed` | `wb_core` | R0 C-02/STAGE；SAVE-05 | `Tick(u64)` 单调；1×=10 tick/s；种子 u64 入段 5 | 5 | 头（tick） | R0 v0.1 |"
+          },
+          {
+            "line": 249,
+            "token": "8 B",
+            "tokens": [
+              "8 B"
+            ],
+            "nTokens": 1,
+            "context": "| 2 | `Handle` | `wb_core` | R0 C-03/ID-03 | `{idx:u32, gen:u32}` 8 B；仅内部；绝不入档/API | 不入档 | 否 | R0 v0.1 |"
+          },
+          {
+            "line": 251,
+            "token": "13×",
+            "tokens": [
+              "13×"
+            ],
+            "nTokens": 1,
+            "context": "| 4 | 域 ID 包装（13 域） | `wb_core` | R0 C-03/ID-02 | `PersonId(AgentId)`、`ItemId`、`JobId`、`BuildId`、`EventId`、`SettlementId`、`RealmId`、`MotionId`、`HazardId`、`WeatherId`、`NarrativeId`、"
+          },
+          {
+            "line": 258,
+            "token": "16 B",
+            "tokens": [
+              "16 B"
+            ],
+            "nTokens": 1,
+            "context": "| 11 | `TerrainBase`/`CellFields` | 03 | R0 C-01/H-01..H-12 | 16 B/格、12 字段、零填充；`state` 火/冰权威 | 18A | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 259,
+            "token": "12 个",
+            "tokens": [
+              "12 个",
+              "16 KiB"
+            ],
+            "nTokens": 2,
+            "context": "| 12 | `ChunkHot` | 03 | R0 C-01/INV-02 | 12 个 SoA 列；16 KiB/块 | 18A | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 260,
+            "token": "156 B",
+            "tokens": [
+              "156 B"
+            ],
+            "nTokens": 1,
+            "context": "| 13 | `Chunk`（块元数据） | 03 | 本章 §3.4；R0 SAVE-10 | `revision:u64`、`dirty:[u64;16]`、`active`、`last_tick`；156 B/块；`SimMode` | 10（模式）/18D | 模式/last_tick | R0 v0.1 |"
+          },
+          {
+            "line": 263,
+            "token": "64×",
+            "tokens": [
+              "64×",
+              "2 B",
+              "18B"
+            ],
+            "nTokens": 3,
+            "context": "| 16 | `EcoDynamic` | 04 | R0 C-01/W-01 | 64×64 懒分配；`grazed/recover` 2 B/格最坏 | 18B（稀疏/RLE） | ✓ 已分配 | R0 v0.1 |"
+          },
+          {
+            "line": 264,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "4 B"
+            ],
+            "nTokens": 2,
+            "context": "| 17 | `ElemChunk` | 19 | R0 C-01/W-02 | 32×32 懒分配；4 B/格；`wb_world::elem` | 18C | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 265,
+            "token": "18B",
+            "tokens": [
+              "18B"
+            ],
+            "nTokens": 1,
+            "context": "| 18 | `TerritoryChunk`/`TerritoryField` | 08（存储 03） | R0 C-01/W-03 | `settlement_owner:u32` 入档；`dist` 派生不落盘 | 18B | 仅 `settlement_owner` | R0 v0.1 |"
+          },
+          {
+            "line": 266,
+            "token": "18B",
+            "tokens": [
+              "18B"
+            ],
+            "nTokens": 1,
+            "context": "| 19 | `Burns` / `HeatSources` | 04 / 19 | R0 C-01/W-04、W-05 | 稀疏 `BTreeMap<Cell, _>` | 18B / 16C | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 267,
+            "token": "9 B",
+            "tokens": [
+              "9 B",
+              "1 B"
+            ],
+            "nTokens": 2,
+            "context": "| 20 | `ClimateGrid` / `shadow` | 04 | R0 C-01/D-01、D-03 | 粗格 9 B/粗格；`shadow` 1 B/格派生 | 不存档 | 否 | R0 v0.1 |"
+          },
+          {
+            "line": 280,
+            "token": "16B",
+            "tokens": [
+              "16B"
+            ],
+            "nTokens": 1,
+            "context": "| 33 | `BlueprintDef` / `RecipeDef` / `Stockpile` | 07 | 07 章 | 数据驱动建筑/配方/仓储 | 11 / 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 282,
+            "token": "16B",
+            "tokens": [
+              "16B"
+            ],
+            "nTokens": 1,
+            "context": "| 35 | `Settlement`/`Market`/`GoodMap`/`Price` | 08 | 08 章；SAVE-16B | T0–T3 经济；Q12 定点价格 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 285,
+            "token": "16B",
+            "tokens": [
+              "16B"
+            ],
+            "nTokens": 1,
+            "context": "| 38 | `TradeRoute`/`Coin`/`TaxLedger`/`Treasury`/`Stability` | 08 | 08 章 | T2 贸易路线与货币；T3 财政 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 295,
+            "token": "50 tick",
+            "tokens": [
+              "50 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 48 | `StateHash`/`PartsHash` | `wb_api` / 12 | R0 C-03/TYPE-17 | `tick/world_hash[32]/parts`；每 50 tick 或批次后 | 否（校验） | 输出 | R0 v0.1 |"
+          },
+          {
+            "line": 300,
+            "token": "13 种",
+            "tokens": [
+              "13 种"
+            ],
+            "nTokens": 1,
+            "context": "| 53 | `WeatherState`/`WeatherCell`/`WeatherKind`/`Hazard` | 21 | 21 章；SAVE-16C | 13 种天气；灾害 FSM；地形改动走 `WorldMap::edit` | 16C | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 316,
+            "token": "10 tick",
+            "tokens": [
+              "10 tick",
+              "100 ms",
+              "9 步",
+              "9 个"
+            ],
+            "nTokens": 4,
+            "context": "时间基准（R0 C-02/STAGE；DR-05）：`Tick(pub u64)` 从 0 起单调递增；**1× = 10 tick/s = 100 ms/tick**；倍速 = 每帧多跑整数 tick，不改 dt；`1 年 = 400 tick`、`1 季 = 100 tick`、`DAY_TICKS = 240`。单步（step）固定 8 阶段，`Pha"
+          },
+          {
+            "line": 330,
+            "token": "7 只",
+            "tokens": [
+              "7 只",
+              "9 个"
+            ],
+            "nTokens": 2,
+            "context": "**阶段边界规则**（R0 C-02/STAGE 注）：① 阶段 3/4/6 禁止增删实体，派生/销毁写 `DeferredOps`，阶段 6 末或阶段 8 统一应用；② 阶段 6 的提交在阶段 7 可见，阶段 7 只读\"本步已提交事实\"，跨阶段传递只能在阶段边界（12 章截止点表）；③ 阶段 2 并行为块级\"只读上一 tick 完整状态→写本块新值\"，块间"
+          },
+          {
+            "line": 336,
+            "token": "1.5 ms",
+            "tokens": [
+              "1.5 ms"
+            ],
+            "nTokens": 1,
+            "context": "| 主线程（Bevy app） | `wb_app` / `wb_render` | 窗口、输入、UI、渲染装配、音频、线程桥；经 `crossbeam-channel` 发 `Command`；读三缓冲快照/差量并做表现插值；快照同步预算 ≤1.5 ms | 不写世界；不把镜头/帧率/UI 状态送入模拟；不把不可见实体映射为 Bevy 实体 | 02 §4"
+          },
+          {
+            "line": 337,
+            "token": "100 ms",
+            "tokens": [
+              "100 ms",
+              "10×",
+              "10 ms",
+              "100×"
+            ],
+            "nTokens": 4,
+            "context": "| 模拟线程（`std::thread`，独占 `World`） | `wb_sim`（+ `wb_world`/`wb_path`/`wb_data`） | 固定步时钟；1×=100 ms/tick、10×=10 ms、100× 尽力并在 HUD 报实测倍率；顺序执行阶段 1–8 + 发布子步；持有 `wb_sim` 世界与地图；`wb_save` 帧边界"
+          },
+          {
+            "line": 350,
+            "token": "8 ms",
+            "tokens": [
+              "8 ms"
+            ],
+            "nTokens": 1,
+            "context": "**固定工作量决定完成度**：完成 tick 只由 tick 计数与固定工作量（节点数/扩展数/请求数/格数）决定，与机器、线程数、负载无关；**墙钟预算只作两类用途**：① UI/主线程响应守卫（每帧 8 ms 内跑整数步、欠账显示\"落后 N 步\"）；② 基准/遥测阈值（P95 目标）。禁止用墙钟决定某 tick 完成多少工作量（INBOX theme-1"
+          },
+          {
+            "line": 360,
+            "token": "60 tick",
+            "tokens": [
+              "60 tick",
+              "180 tick"
+            ],
+            "nTokens": 2,
+            "context": "典型固定工作量（参数细节归 09/13）：A* 预算 384/2048 扩展、每请求单片 `SLICE_EXPANSIONS=64`、`MAX_PENDING_REQUESTS=4096`、每实体在途 ≤1、退避 5–60 tick、黑名单 180 tick、`FLOW_CACHE_MAX=8`、流场每 tick 固定节点数、HTN ≤128/tick；所有"
+          },
+          {
+            "line": 371,
+            "token": "4 次",
+            "tokens": [
+              "4 次"
+            ],
+            "nTokens": 1,
+            "context": "- **LOD 档位**：`Loaded/Settled/Periphery/Background`（或 L0–L3 四档）由持久模拟状态分区决定、可随存档保存，**不由渲染视口/镜头决定**；`update_rate` 由逻辑规则固定（C-03/D-02）；切换带迟滞（进 2 次热、退 4 次冷，细节见 05/13）。"
+          },
+          {
+            "line": 387,
+            "token": "50 tick",
+            "tokens": [
+              "50 tick"
+            ],
+            "nTokens": 1,
+            "context": "- **事件**：`Event`/`EventKind` 由 22 章定义（字段引用 12/06），阶段 8 append-only 归档；`Fact`（进 `world_hash`）与 `Narrative`（进段 21，不进哈希）分离；`StateHash` 每 50 tick 或批次后校验（R0 SYS-0086）。"
+          },
+          {
+            "line": 398,
+            "token": "2000 tick",
+            "tokens": [
+              "2000 tick",
+              "1 线程",
+              "8 线程"
+            ],
+            "nTokens": 3,
+            "context": "| **L1（基线硬门禁）** | 同一构建 × 同一平台 × 同一线程数 × 同一 `data_hash` × 同一命令序列 → `world_hash` 逐字节一致 | M0–M12 首版 | 与 12 章 D1、草案\"同种子 2000 tick、1 线程 vs 8 线程哈希相同\"一致，但补\"同构建/同平台/同 `data_hash`\"条件 |"
+          },
+          {
+            "line": 467,
+            "token": "4 ms",
+            "tokens": [
+              "4 ms"
+            ],
+            "nTokens": 1,
+            "context": "| `HTN` | 0x0033 | C-02/SYS-0033 | 4 Planning | 1 / 4 ms 队列，≤128/tick | 05 |"
+          },
+          {
+            "line": 499,
+            "token": "400 tick",
+            "tokens": [
+              "400 tick"
+            ],
+            "nTokens": 1,
+            "context": "| `AUTO_SAVE` | 0x0078 | C-02/SYS-0078 | 8 Event（时间轮） | 固定游戏时间（默认每 400 tick） | 12 |"
+          },
+          {
+            "line": 505,
+            "token": "25 帧",
+            "tokens": [
+              "25 帧"
+            ],
+            "nTokens": 1,
+            "context": "| `STATS` | 0x0085 | C-02/SYS-0085 | 仅视图 | 25 帧 | 11/13 |"
+          },
+          {
+            "line": 506,
+            "token": "50 tick",
+            "tokens": [
+              "50 tick"
+            ],
+            "nTokens": 1,
+            "context": "| `HASH` | 0x0086 | C-02/SYS-0086 | 8 Event | 50 tick / 批次后立即 | 12 |"
+          },
+          {
+            "line": 535,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "33×",
+              "64×",
+              "32×",
+              "48 B",
+              "48 B"
+            ],
+            "nTokens": 6,
+            "context": "- **渲染技术栈（D-03）**：首选 Bevy 内置 `Sprite`（0.20 可加 `SpriteMaterial` 做受击闪白/调色板替换/昼夜 tint）；地形 L0 保留自研 32×32 分块网格（33×33 顶点/块、顶点色 = 四邻格基色平均、`ground`/`water` 共享顶点缓冲、水面只重建子索引，10 §2）；光照为自研单 pa"
+          },
+          {
+            "line": 561,
+            "token": "16 px",
+            "tokens": [
+              "16 px",
+              "7 只"
+            ],
+            "nTokens": 2,
+            "context": "| 10（渲染与像素美术） | 渲染管线、分层合成/合批/y 排序、**LOD 阈值唯一来源**（远<4、中 4–16、近 ≥16 px/格；滞回 4.0/3.2、16.0/12.8）、`FrameContract`、`RenderLayer`、缓存失效矩阵、像素美术圣经、纹理预算、截图回归 | 13 §7 只引用 10 §4（C-17） |"
+          },
+          {
+            "line": 564,
+            "token": "25 只",
+            "tokens": [
+              "25 只"
+            ],
+            "nTokens": 1,
+            "context": "02 不复写 LOD 阈值、帧尺寸、调色板或动画表；10/25 只消费 `WorldView`/`FrameDelta`/`FxEvent`/`ArtDef`，不得从渲染侧反向改模拟（`[待实测]` 的渲染数字一律按 PB §2.2 处理）。"
+          },
+          {
+            "line": 648,
+            "token": "4 ms",
+            "tokens": [
+              "4 ms",
+              "30%",
+              "2 周",
+              "1,100",
+              "11,537"
+            ],
+            "nTokens": 5,
+            "context": "| 通用 ECS（bevy_ecs/hecs/shipyard）当模拟数据库 | SS14 1,100+ 系统/11,537 原型、Thrive Arch 生成时间表、Veloren 在场 ECS | 迭代/执行器顺序与全序裁决冲突；组件列无统一序列化/迁移；绑定 Bevy 版本节奏；实体种类封闭 | 系统 >200 且查询爆炸；运行时热插系统；预测回滚；单"
+          },
+          {
+            "line": 649,
+            "token": "48 B",
+            "tokens": [
+              "48 B",
+              "40%"
+            ],
+            "nTokens": 2,
+            "context": "| 纯 wgpu + winit 自研渲染 | Veloren `voxygen` 可行；48 B/实例省 40% 带宽；脱离 Bevy wgpu 节奏 | UI/文本/拾取/输入/热重载全自写；无原型证明内置路径不达标 | render-demo B4/B5 证明内置 `Sprite` 达不到 20k 帧预算或需自定义排序键/打包 → `wb_render"
+          },
+          {
+            "line": 669,
+            "token": "1 格",
+            "tokens": [
+              "1 格",
+              "10 tick",
+              "400 tick"
+            ],
+            "nTokens": 3,
+            "context": "| 6 | 1 格 = 4 米；10 tick/s；400 tick/年；`DAY_TICKS=240` | 已采纳（DR-05） | — | 原草案；DR-05 |"
+          },
+          {
+            "line": 680,
+            "token": "1 ms",
+            "tokens": [
+              "1 ms"
+            ],
+            "nTokens": 1,
+            "context": "| 17 | 路径请求调度与发布式只读副本（1 ms/tick 目标、固定工作量完成条件） | 已采纳（细节归 09/13） | GAP-P17 预算冲突裁决 | D-06；R-SA §4.9；SA-09 |"
+          },
+          {
+            "line": 773,
+            "token": "16 B",
+            "tokens": [
+              "16 B"
+            ],
+            "nTokens": 1,
+            "context": "| R-WG §1.1（A-01/D-01） | 16 B 热层注册表、暖层/派生层、内存口径、降级顺序 | §3.4（引用 R0 C-01） | 研究稿 + 主进程裁决 |"
+          },
+          {
+            "line": 774,
+            "token": "16 B",
+            "tokens": [
+              "16 B"
+            ],
+            "nTokens": 1,
+            "context": "| [裁决] A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-02/D-03/D-04/D-06/D-09/D-10 | 16 B 热层；稀疏元素层 `wb_world::elem`；尺度换算；AI/脚本/联机/确定性/性能口径 | §2.1、§3.4、§4、§5、§8 | 主进程裁决（冻结） |"
+          },
+          {
+            "line": 784,
+            "token": "1,100",
+            "tokens": [
+              "1,100"
+            ],
+            "nTokens": 1,
+            "context": "| `14-space-station-14`、`16-veloren`、`23-thrive`、`12-mindustry`（SUMMARY/ESSENCE） | ECS 派最强论据（1,100+ 系统/双模式/CommandBuffer）；流场完成副本发布与跨线程反例 | §3.1、§4.3、§8.1 | 公开源码（报告） |"
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 0,
+        "asFact": 0,
+        "items": []
+      },
+      "anchors": {
+        "total": 0,
+        "projectIdAnchors": 0,
+        "pathAnchors": 0,
+        "counts": {
+          "projectIdColon": 0,
+          "projectIdSpace": 0,
+          "projectIdSlash": 0,
+          "reports": 0,
+          "repos": 0,
+          "synthesis": 0,
+          "localGeneric": 0,
+          "externalGeneric": 0
+        },
+        "checked": 0,
+        "valid": 0,
+        "invalidCount": 0,
+        "unchecked": 0,
+        "invalid": []
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 208,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- **热层 `TerrainBase` 固定 16 B/格**（`biome u8, resource u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, flags u8, flow_dir u8, state u8, owner u32`，`#[repr(C)]`，零填充、自然对齐，偏"
+          },
+          {
+            "line": 213,
+            "rule": "old-river_flow",
+            "category": "review",
+            "severity": "warn",
+            "match": "river_flow",
+            "note": "A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）",
+            "context": "- **`WorldMap` 总纲**（字段归 03，02 登记）：`{ w: u32, h: u32, chunks: Vec<Chunk>, seed: WorldSeed, revision: u64, gen_t: u32 }`；`gen_t` 记录河流分级阈值 `T`（C-07/BL-C-03）；**不含 `river_flow`**；`edit_"
+          },
+          {
+            "line": 214,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- **内存口径**：16 B/格只是热层——512²=4 MiB、1024²=16 MiB、2048²=64 MiB【推算】；典型稳态 512²≈5–6 MiB、1024²≈18–22 MiB、2048²≈72–90 MiB、全暖层最坏≈101 MiB（PB §3.1，【推算】/【设计冻结】）；**不得把 16 B/格写成\"地形总内存\"**。"
+          },
+          {
+            "line": 258,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 11 | `TerrainBase`/`CellFields` | 03 | R0 C-01/H-01..H-12 | 16 B/格、12 字段、零填充；`state` 火/冰权威 | 18A | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 261,
+            "rule": "old-river_flow",
+            "category": "review",
+            "severity": "warn",
+            "match": "river_flow",
+            "note": "A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）",
+            "context": "| 14 | `WorldMap` / `WorldHeader` | 03 | 本章 §3.4；BL-C-07 | `w/h/chunks/seed/revision/gen_t`；`gen_version` 在 header；无 `river_flow` | 18D | `gen_t` 等 | R0 v0.1 |"
+          },
+          {
+            "line": 280,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 33 | `BlueprintDef` / `RecipeDef` / `Stockpile` | 07 | 07 章 | 数据驱动建筑/配方/仓储 | 11 / 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 282,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 35 | `Settlement`/`Market`/`GoodMap`/`Price` | 08 | 08 章；SAVE-16B | T0–T3 经济；Q12 定点价格 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 282,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 35 | `Settlement`/`Market`/`GoodMap`/`Price` | 08 | 08 章；SAVE-16B | T0–T3 经济；Q12 定点价格 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 285,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 38 | `TradeRoute`/`Coin`/`TaxLedger`/`Treasury`/`Stability` | 08 | 08 章 | T2 贸易路线与货币；T3 财政 | 16B | ✓ | R0 v0.1 |"
+          },
+          {
+            "line": 773,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| R-WG §1.1（A-01/D-01） | 16 B 热层注册表、暖层/派生层、内存口径、降级顺序 | §3.4（引用 R0 C-01） | 研究稿 + 主进程裁决 |"
+          },
+          {
+            "line": 774,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| [裁决] A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-02/D-03/D-04/D-06/D-09/D-10 | 16 B 热层；稀疏元素层 `wb_world::elem`；尺度换算；AI/脚本/联机/确定性/性能口径 | §2.1、§3.4、§4、§5、§8 | 主进程裁决（冻结） |"
+          },
+          {
+            "line": 817,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| A-02-02 | 每格 16 B 热层与偏移 | `T-02-02`：`cargo test -p wb_world`（03 定义的 `size_of::<TerrainBase>() == 16`、`align_of == 4`、`offset_of!` 表；R0 C-01/INV-01） | 编译期断言通过 |"
+          },
+          {
+            "line": 864,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- 新增一个地图字段需要满足什么预算？超了怎么办？（答：热层固定 16 B/格、12 字段，先改 R0 C-01 注册表与 `size_of` 断言；降级顺序：删派生 → 入暖层稀疏 → 拆冷热 → 才评审扩到 20 B。）"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 13
+      },
+      "crossRefs": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": [],
+        "refs": []
+      },
+      "links": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": []
+      },
+      "cgap": {
+        "assigned": [
+          "C-01",
+          "C-02",
+          "C-06",
+          "C-07",
+          "C-24",
+          "GAP-04"
+        ],
+        "assignedC": [
+          "C-01",
+          "C-02",
+          "C-06",
+          "C-07",
+          "C-24"
+        ],
+        "assignedGap": [
+          "GAP-04"
+        ],
+        "mentioned": [
+          "C-01",
+          "C-02",
+          "C-06",
+          "C-07",
+          "C-24",
+          "GAP-04"
+        ],
+        "missing": [],
+        "cAssigned": 5,
+        "cMentioned": 5,
+        "gapAssigned": 1,
+        "gapMentioned": 1,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 24,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 107 处（58 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 208,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 213,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 214,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 258,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 261,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 280,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 282,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 282,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 285,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 773,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 774,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 817,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md",
+          "line": 864,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 14
+    }
+  ]
+}

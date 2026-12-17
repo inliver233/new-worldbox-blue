@@ -509,7 +509,8 @@
       "id": "impl-I0",
       "probe": "impl_review_i0",
       "agent": "a6a3d6b024b3cec50",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:12:43.453Z"
     },
     {
       "id": "prototype",
@@ -563,6 +564,12 @@
       "id": "qa",
       "probe": "r0_v02_verification",
       "agent": "a82a10dcc08301ded",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "fix_i0_contract",
+      "agent": "acccbc01352799e64",
       "status": "dispatched"
     }
   ]

@@ -572,7 +572,13 @@ fn find_fire_site(world: &World, cx: i16, cy: i16, site: Option<(i16, i16)>) -> 
                     }
                 }
                 let c = *world.cell(x, y);
-                if c.water == 0 && c.fire() == 0 && c.veg >= 45 && c.temp >= 5 {
+                // 在草地/稀树草原点火（避免一开始就点着整片森林，便于观察中尺度火线）
+                if c.water == 0
+                    && c.fire() == 0
+                    && matches!(c.biome, B_GRASSLAND | B_SAVANNA)
+                    && crate::ca::fire_fuel(c.veg, c.tree) >= 8
+                    && c.temp >= 8
+                {
                     return Some((x, y));
                 }
             }

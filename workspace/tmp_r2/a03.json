@@ -1,0 +1,2246 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:12:07.251Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=03",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 179,
+    "unstamped_lines": 80,
+    "anchors_total": 46,
+    "anchors_project_id": 4,
+    "anchors_path": 42,
+    "anchors_checked": 4,
+    "anchors_valid": 1,
+    "anchors_invalid": 3,
+    "not_found_total": 0,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 14,
+    "crossrefs_total": 0,
+    "crossrefs_broken": 0,
+    "links_broken": 0,
+    "cgap_assigned": 7,
+    "cgap_mentioned": 7,
+    "errors": 3,
+    "warnings": 15
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-05",
+        "C-08",
+        "C-09",
+        "C-10",
+        "C-11",
+        "C-12",
+        "C-13",
+        "C-14",
+        "C-15",
+        "C-16",
+        "C-17",
+        "C-18",
+        "C-19",
+        "C-22",
+        "C-23",
+        "C-24",
+        "C-26",
+        "C-27",
+        "GAP-02",
+        "GAP-03",
+        "GAP-04",
+        "GAP-05",
+        "GAP-06",
+        "GAP-07",
+        "GAP-08",
+        "GAP-09",
+        "GAP-10",
+        "GAP-12",
+        "GAP-13",
+        "GAP-14",
+        "GAP-15",
+        "GAP-16",
+        "GAP-17",
+        "GAP-18",
+        "GAP-19",
+        "GAP-20",
+        "GAP-21",
+        "GAP-22",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": true,
+        "C-02": true,
+        "C-03": true,
+        "C-04": true,
+        "C-05": false,
+        "C-06": true,
+        "C-07": true,
+        "C-08": false,
+        "C-09": false,
+        "C-10": false,
+        "C-11": false,
+        "C-12": false,
+        "C-13": false,
+        "C-14": false,
+        "C-15": false,
+        "C-16": false,
+        "C-17": false,
+        "C-18": false,
+        "C-19": false,
+        "C-20": true,
+        "C-21": true,
+        "C-22": false,
+        "C-23": false,
+        "C-24": false,
+        "C-25": true,
+        "C-26": false,
+        "C-27": false,
+        "A-01": true,
+        "A-02": true,
+        "A-03": true,
+        "GAP-01": true,
+        "GAP-02": false,
+        "GAP-03": false,
+        "GAP-04": false,
+        "GAP-05": false,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": false,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": true,
+        "GAP-12": false,
+        "GAP-13": false,
+        "GAP-14": false,
+        "GAP-15": false,
+        "GAP-16": false,
+        "GAP-17": false,
+        "GAP-18": false,
+        "GAP-19": false,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": false,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "sourceLine": 824,
+        "anchor": "25-fantasy-map-generator population-generator.ts:29-71",
+        "kind": "projectIdSpace",
+        "reason": "file_missing",
+        "resolved": "repos/25-fantasy-map-generator/population-generator.ts",
+        "tried": [
+          "repos/25-fantasy-map-generator/population-generator.ts",
+          "reports/25-fantasy-map-generator/population-generator.ts"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "sourceLine": 861,
+        "anchor": "04-songs-of-foss calculate-grid-elevation.lua:35",
+        "kind": "projectIdSpace",
+        "reason": "file_missing",
+        "resolved": "repos/04-songs-of-foss/calculate-grid-elevation.lua",
+        "tried": [
+          "repos/04-songs-of-foss/calculate-grid-elevation.lua",
+          "reports/04-songs-of-foss/calculate-grid-elevation.lua"
+        ]
+      },
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "sourceLine": 973,
+        "anchor": "01-ashfolk water-recomputation.ts:11",
+        "kind": "projectIdSpace",
+        "reason": "file_missing",
+        "resolved": "repos/01-ashfolk/water-recomputation.ts",
+        "tried": [
+          "repos/01-ashfolk/water-recomputation.ts",
+          "reports/01-ashfolk/water-recomputation.ts"
+        ]
+      }
+    ],
+    "broken_cross_refs": [],
+    "term_hits": [
+      {
+        "rule": "old-16b-manual",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+        "count": 11,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 5,
+            "match": "16 B",
+            "context": "> 保留原引言（修订日期 2026-12-17 R1）：只凭 `(size, seed, style)` 确定性地生成一张 512²/1024²/2048² 的分块 `WorldMap`，含大陆、山脉、河流、湖泊、海岸、群岛，覆盖 01 文档 W2 的全部生境，并提供**唯一**的地形编辑入口 `WorldMap::edit`。生成、存储、编辑全部在 `wb"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 9,
+            "match": "16 B",
+            "context": "- **结论**：世界生成是**生成期一次性求解的 17 步固定管线**（每步独立冻结子种子、可单测、可单独重跑、带 `GenStats.ms_by_step` 计时）；稳态只保留一张 **16 B/格的热层 `TerrainBase`**（12 字段，owner 本章）与按需分配的暖层/冷层/派生层；运行期只读 + 慢弛豫，编辑只走 `WorldMap::"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 25,
+            "match": "16 B",
+            "context": "| 内存 | **热层** 16 B/格（1024²=16 MiB、2048²=64 MiB）；生成期临时峰值 20 B/格；暖/冷层另计（§2.5） | 【代码事实】〔R0:C-01/K-04〕、〔R0:C-04/MEM-01..03〕；PB §3.1 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 129,
+            "match": "16 B",
+            "context": "| `TerrainBase`、`ChunkHot`、`Chunk` | §2.1/§6；12 字段 16 B；`revision/dirty/active/last_tick/mode` | 18A/18D + 10 | 热层 12 字段 ✓；`dirty`/`revision` 否 | 【代码事实】〔R0:C-03/SAVE-18〕〔R0:C-03/SA"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 145,
+            "match": "16 B",
+            "context": "### 2.1 热层 `TerrainBase`（16 B/格，常驻、入裁决、入档段 18A、入 `world_hash`）"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 186,
+            "match": "16 B",
+            "context": "| — | 合计 | 16 B | 1024² = 16 MiB、2048² = 64 MiB、512² = 4 MiB | — | 【代码事实】〔R0:C-01/K-04〕〔R0:C-01/INV-08〕 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 245,
+            "match": "16 B",
+            "context": "### 2.4 暖层、冷层与派生层（不占 16 B 热层；只引用，不重定义）"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 264,
+            "match": "16 B",
+            "context": "| 尺寸 | 格数 n（【代码事实】） | 热层 16 B/格 | 暖层最坏 `grazed+recover` 2 B/格 | 元素层最坏 4 B/格（仅分配块） | 粗格场 Air+Heat 双缓冲 | `ClimateGrid` 9 B/粗格 | 典型稳态合计 | 档位内存上限 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 768,
+            "match": "16 B",
+            "context": "- 存储仍是单 `biome`（16 B 不增）；渲染层像素级渐变由 10 章用**共享角点平均**实现；本章提供派生查询（不占存储）：`corner_elev(x,y) -> i32`（角点 4 格 `elev` 平均，供光照法线与岸线）与 `corner_mix(x,y) -> [(BiomeId,u8);4]`（角点 4 格生境权重，供混色；禁止按格整"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 1110,
+            "match": "16 B",
+            "context": "| `research-worldgen-climate-gridphysics.md`（R-WG，03 章预备） | 16 B 热层 12 字段注册表；两层/三层扩展；17 步管线与子种子槽；`flow_dir`+`RiverClass`；自适应 `rehydro`；`sweep_line` 唯一雨影；`lapse_c_per_m=0.35`；`Clima"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 1113,
+            "match": "16 B",
+            "context": "| `DECISIONS-BASELINE.md`（BL-C-01/03/07/21/25/26、§3.1/§3.2、§4.1/§4.6/§4.7） | D-01 终稿 12 字段 = 16 B；`flow_dir` 无下游=0x00；群系后者覆盖；26 条口径与 01 W2 映射；`WorldHeader`/`gen_t` 入档；段 18 对齐 | §2、"
+          }
+        ]
+      },
+      {
+        "rule": "3d-geometry",
+        "category": "review",
+        "severity": "warn",
+        "note": "不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 11,
+            "match": "3D 几何",
+            "context": "- **非目标（不做）**：完整板块构造/PyPlatec/地幔求解（不做，见 D-03-07）；运行期逐 tick 重算气候/水文（不做）；全图每 tick CA（不做，19 章稀疏元素层）；3D 几何；在生成期写 `ROAD` 位（道路由 08/09 生成，见 §4.16）；在本章重定义 `EcoDynamic`/`ElemChunk`/`Territo"
+          }
+        ]
+      },
+      {
+        "rule": "old-rsv",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01：rsv → state",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 782,
+            "match": "rsv",
+            "context": "- `OreVein`/`OreKind` 为本章定义的结构（owner 03；“精确矿种侧表”属本章权责），随段 18D `resources` 子区入档（建议子区名 `18D.rsv`；若 12 章已有命名以 12 为准，§12 Q-03-16）。"
+          }
+        ]
+      },
+      {
+        "rule": "old-river_flow",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+            "line": 1216,
+            "match": "river_flow",
+            "context": "6. **数据门禁**：`biomes.ron`/`worldgen.ron` `validate()` 通过（§4.10；T-WG-29）；无旧生境计数（二十三种）字样（R2 脚本检索为 0）；无 `flow_dir` 方向码 8/`8<<5`；无 `river_flow` 新表；无 `biome.base_moist` 参与 `moist` 计算。"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [],
+    "unstamped_top50": [
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 5,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "17 步",
+          "5 位"
+        ],
+        "nTokens": 3,
+        "context": "> 保留原引言（修订日期 2026-12-17 R1）：只凭 `(size, seed, style)` 确定性地生成一张 512²/1024²/2048² 的分块 `WorldMap`，含大陆、山脉、河流、湖泊、海岸、群岛，覆盖 01 文档 W2 的全部生境，并提供**唯一**的地形编辑入口 `WorldMap::edit`。生成、存储、编辑全部在 `wb"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 9,
+        "token": "17 步",
+        "tokens": [
+          "17 步",
+          "16 B"
+        ],
+        "nTokens": 2,
+        "context": "- **结论**：世界生成是**生成期一次性求解的 17 步固定管线**（每步独立冻结子种子、可单测、可单独重跑、带 `GenStats.ms_by_step` 计时）；稳态只保留一张 **16 B/格的热层 `TerrainBase`**（12 字段，owner 本章）与按需分配的暖层/冷层/派生层；运行期只读 + 慢弛豫，编辑只走 `WorldMap::"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 10,
+        "token": "26 条",
+        "tokens": [
+          "26 条"
+        ],
+        "nTokens": 1,
+        "context": "- **本章 owner 对象**：`TerrainBase`/`ChunkHot`/`Chunk`/`WorldMap`/`WorldHeader`/`StageSeeds`/`GenStats`/`HydroJob`/`TerrainEdit`/`EditKind`/`EditReceipt`/`EditLog`/`SeedShare`/`BiomeRu"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 27,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "20 B",
+          "16 B"
+        ],
+        "nTokens": 3,
+        "context": "> 旧稿“稳态 ≤16 B/格；生成期临时 ≤20 B/格”改写：**16 B 只是热层**，不得写成地形总内存（PB §6.3 禁止清单 5）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 85,
+        "token": "32 B",
+        "tokens": [
+          "32 B"
+        ],
+        "nTokens": 1,
+        "context": "- `data_hash`/`content_hash` 用 **32 B blake3**，对齐 〔R0:C-03/SAVE-04〕（旧稿 `u64` WyHash 改为 `[u8;32]`，见 D-03-12）；`wb_core::hash` 提供包装（〔R0:C-03/CRATE-01〕）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 87,
+        "token": "64×",
+        "tokens": [
+          "64×"
+        ],
+        "nTokens": 1,
+        "context": "- 风向：唯一来源 `climate.ron: wind.dir`（默认 West）；`wind_belt_mode` v1=0，3 风带为 P1 可选（§12 Q-03-08）。每 64×64 块 ±30° 摆动只用于火蔓延/气味偏置，走 `stream(seed, WIND, bx, by, tick>>7, salt)`（`WIND` 在 〔R0:C-"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 122,
+        "token": "26 个",
+        "tokens": [
+          "26 个"
+        ],
+        "nTokens": 1,
+        "context": "- `biome_cells` 由 `Vec<(BiomeId,u32)>` 改为定长 `[u32; 26]`：26 个 `BiomeId` 全部有槽，统计口径与 〔R0:C-01/INV-03〕`biome < 26` 一致。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 123,
+        "token": "0.1 ms",
+        "tokens": [
+          "0.1 ms",
+          "8 ms"
+        ],
+        "nTokens": 2,
+        "context": "- `ms_by_step` 长度 15 → **17**（WG-05）；步骤 0 与 15 也记（分别 <0.1 ms 与 ~8 ms）；仅作遥测，固定工作量完成条件见 §3.1 与 〔R0:C-02/FREQ〕。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 137,
+        "token": "1 格",
+        "tokens": [
+          "1 格",
+          "10 tick",
+          "4 px",
+          "10 px"
+        ],
+        "nTokens": 4,
+        "context": "- **单位（C-25/DR-05）**：1 格 = 4 m；`elev`/`water` 单位分米（dm，海平面 0）；`temp` 单位 °C；`moist`/`veg` 为 0–255；`tree` 单位米；`Tick` 10 tick/s、`YEAR_TICKS=400`、`DAY_TICKS=240`（〔R0:C-01/K-07〕）。**双密度**"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 139,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "8 格"
+        ],
+        "nTokens": 2,
+        "context": "- **命名口径（C-02 术语纠偏）**：统一写“区块（Chunk，32×32）”“瓦片/格（Tile/Cell，4 m）”“粗格（ClimateGrid 单元，4 或 8 格）”“群系（Biome，分类）”“生态演替（Succession，慢过程，归 04）”；不使用旧译“块/区域”混指。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 143,
+        "token": "19 只",
+        "tokens": [
+          "19 只"
+        ],
+        "nTokens": 1,
+        "context": "> 本节是每格热层字段的**唯一定义处**（〔R0:C-01/K-05〕）。02/04/08/12/13/19 只许引用 〔R0:C-01/H-01..H-12〕，不得另加每格字段；任何新增字段必须先改注册表与 `size_of::<TerrainBase>() == 16` 断言（〔R0:C-01/INV-01〕）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 249,
+        "token": "64×",
+        "tokens": [
+          "64×",
+          "2 B",
+          "3 字节"
+        ],
+        "nTokens": 3,
+        "context": "| `EcoDynamic`（64×64 懒分配） | `grazed u8` + `recover u8` 基础 2 B/格；可选第 3 字节 `aux`（默认不分配） | 04；〔R0:C-01/W-01〕〔R0:C-01/K-02〕 | 生成期不分配；由 04 生态在发生块分配；全零块在阶段 8 回收 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 250,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "4 B",
+          "128 B"
+        ],
+        "nTokens": 3,
+        "context": "| `ElemChunk`（32×32 懒分配） | 4 B/格持久（`kind/aux/temp_cx10`）+ 瞬态 `moved` 位图 128 B/块 | 19；〔R0:C-01/W-02〕〔R0:C-01/K-03〕 | 元素→tile 桥接只经 `WorldMap::edit`（§7.1） |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 251,
+        "token": "5 B",
+        "tokens": [
+          "5 B"
+        ],
+        "nTokens": 1,
+        "context": "| `TerritoryChunk`（暖层，仅聚落块） | 5 B/格（`settlement_owner u32` 入档 + `dist u8` 不落盘） | 08（存储挂 §6）；〔R0:C-01/W-03〕 | 生成期为空；`Chunk.territory` 指针 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 253,
+        "token": "9 B",
+        "tokens": [
+          "9 B",
+          "144 KiB",
+          "576 KiB",
+          "576 KiB"
+        ],
+        "nTokens": 4,
+        "context": "| `ClimateGrid` | `C×C`，`C = clamp(size/4, 128, 256)`，9 B/粗格（≈144 KiB/576 KiB/576 KiB） | 04（生成期构建在 §5；〔R0:C-01/D-03/D-05〕） | 步骤 9/10 填，季节 NPP 归 04 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 256,
+        "token": "2 B",
+        "tokens": [
+          "2 B",
+          "128 KiB"
+        ],
+        "nTokens": 2,
+        "context": "| `NPP`/承载力 | 粗格 `u16`（256²×2 B≈128 KiB【引用 R-WG】） | 04；〔R0:C-01/D-05〕 | 冷层，可重算 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 266,
+        "token": "4 MiB",
+        "tokens": [
+          "4 MiB",
+          "0.5 MiB",
+          "1 MiB",
+          "0.75 MiB",
+          "144 KiB",
+          "6 MiB"
+        ],
+        "nTokens": 8,
+        "context": "| 512² | 262,144 | 4 MiB | 0.5 MiB | 1 MiB | 0.75 MiB | 128²≈144 KiB | ≈5–6 MiB | ≤192 MiB |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 267,
+        "token": "16 MiB",
+        "tokens": [
+          "16 MiB",
+          "2 MiB",
+          "4 MiB",
+          "3 MiB",
+          "576 KiB",
+          "22 MiB"
+        ],
+        "nTokens": 8,
+        "context": "| 1024² | 1,048,576 | 16 MiB | 2 MiB | 4 MiB | 3 MiB | 256²≈576 KiB | ≈18–22 MiB | ≤512 MiB |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 268,
+        "token": "64 MiB",
+        "tokens": [
+          "64 MiB",
+          "8 MiB",
+          "16 MiB",
+          "12 MiB",
+          "576 KiB",
+          "90 MiB"
+        ],
+        "nTokens": 8,
+        "context": "| 2048² | 4,194,304 | 64 MiB | 8 MiB | 16 MiB | 12 MiB | 256²≈576 KiB | ≈72–90 MiB | ≤1 GiB |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 272,
+        "token": "1 B",
+        "tokens": [
+          "1 B",
+          "1 MiB"
+        ],
+        "nTokens": 2,
+        "context": "- `shadow` 1 B/格（派生，1024²=1 MiB）不计入热层预算（〔R0:C-01/INV-08〕）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 284,
+        "token": "20 MiB",
+        "tokens": [
+          "20 MiB",
+          "80 MiB",
+          "5 MiB"
+        ],
+        "nTokens": 3,
+        "context": "| **峰值** | | **20** | | 1024² ≈20 MiB、2048² ≈80 MiB、512² ≈5 MiB |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 439,
+        "token": "5 个",
+        "tokens": [
+          "5 个"
+        ],
+        "nTokens": 1,
+        "context": "| Watershed | 1 个 hw 0.28–0.32（域扭曲强） | 3–5 个 hw 0.06–0.15 | 1 条 | 1400–2000 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 440,
+        "token": "10 个",
+        "tokens": [
+          "10 个"
+        ],
+        "nTokens": 1,
+        "context": "| Archipelago | 0 | 6–10 个 hw 0.05–0.14 | 0–1 | 900–1500 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 664,
+        "token": "64×",
+        "tokens": [
+          "64×"
+        ],
+        "nTokens": 1,
+        "context": "- **风场**：`Wind.dir` v1 全图单一（默认 West）；3 风带（按 y 分 3 带）为 P1 可选，写入 `wind_belt_mode=1`（§12 Q-03-08）；每 64×64 块 ±30° 摆动只影响火/气味，不改扫描方向。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 724,
+        "token": "26 条",
+        "tokens": [
+          "26 条",
+          "26 条"
+        ],
+        "nTokens": 2,
+        "context": "- **RON 样例（节选；完整 26 条规则 + 26 条 `BiomeDef` 见 fusion-notes §B）**："
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 751,
+        "token": "26 个",
+        "tokens": [
+          "26 个"
+        ],
+        "nTokens": 1,
+        "context": "- **`BiomeId` 与 `BiomeDef` 的 owner**：`BiomeId` 枚举（26 个）与 `BiomeRule`/`BiomeDef` schema 的枚举定义在本章 §4.10（类型登记簿 02 附录登记），内容数值（燃料、种子库、成熟年数、`pft_base`、`degrade_to`、`priority`）由 04 章 `bio"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 752,
+        "token": "12 个",
+        "tokens": [
+          "12 个"
+        ],
+        "nTokens": 1,
+        "context": "- **`validate()` 规则（对齐 04 §2.6 四项防坑）**：① `priority` 唯一（重复 → 加载期 `panic!`），`priority=0` 规则必须无条件且恰好一条（`biome == fallback`）、其余 `priority` 为 10 的倍数且升序即求值序；② 可达性：固定 12 个标准种子集生成后统计每个 `Bi"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 768,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "4 格",
+          "4 格"
+        ],
+        "nTokens": 3,
+        "context": "- 存储仍是单 `biome`（16 B 不增）；渲染层像素级渐变由 10 章用**共享角点平均**实现；本章提供派生查询（不占存储）：`corner_elev(x,y) -> i32`（角点 4 格 `elev` 平均，供光照法线与岸线）与 `corner_mix(x,y) -> [(BiomeId,u8);4]`（角点 4 格生境权重，供混色；禁止按格整"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 769,
+        "token": "56,627 格",
+        "tokens": [
+          "56,627 格",
+          "56,627"
+        ],
+        "nTokens": 2,
+        "context": "- 前作证据：`docs/biomes.md` 第 9 行记载前作地表覆盖由 `Atlas.groundCover(world,i)` **按格**判定并直接决定该格材质；`docs/research/biome-research.md` 第 45–56 行以“格”为单位统计 56,627 格湿热林。按格标签即色块，本章用抖动 + 边缘借用 + 角点混色消除"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 777,
+        "token": "16×",
+        "tokens": [
+          "16×",
+          "4 位"
+        ],
+        "nTokens": 2,
+        "context": "| 矿脉（侧表） | `ore_side: BTreeMap<u32, OreVein>`（键 = 16×16 粗块号 `(y>>4)<<(w>>4) | (x>>4)`） | 每个含矿粗块记 `OreVein { kind: OreKind /*Copper,Iron,Silver,Gold,Gem,Coal,Oil,Clay,Stone,Gravel,P"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 786,
+        "token": "2 格",
+        "tokens": [
+          "2 格"
+        ],
+        "nTokens": 1,
+        "context": "- 河、溪、湖、塘、瀑布置 `FRESH`；海、深海、珊瑚礁不置；河格若沿 `flow_dir` 下游 ≤2 格即到海（`spill <= 0`）改置 `BRACKISH`（取代 `FRESH`）；湖溢流点（tag bit2）置 `LAKE_OUTLET`；冰面保持原水格的咸淡标记（`state.ice` 另位，不覆盖 `flags`）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 817,
+        "token": "12 个",
+        "tokens": [
+          "12 个"
+        ],
+        "nTokens": 1,
+        "context": "- 哈希覆盖 12 个热层字段 + `gen_version` + `gen_t` + header 输出相关字段（WG-10：旧稿不含 `state`/`gen_version`）。**不入 `content_hash`**：`dirty`、`revision`、`shadow`、`eco`/`elem`/`territory` 暖层、`sites`、`m"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 834,
+        "token": "32×",
+        "tokens": [
+          "32×",
+          "8 线程"
+        ],
+        "nTokens": 2,
+        "context": "| size | L | 格数 n | chunk 数（32×32） | 串行目标 | 8 线程目标 | 生成期峰值临时内存 | 粗格气候 `C` | 戳 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 837,
+        "token": "300 ms",
+        "tokens": [
+          "300 ms",
+          "100 ms",
+          "20 MiB",
+          "1,048,576",
+          "1,024"
+        ],
+        "nTokens": 5,
+        "context": "| 1024 | 128 | 1,048,576 | 1,024 | ≤300 ms | ≤100 ms | ≈20 MiB | 256²（1/16） | 同上 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 838,
+        "token": "1200 ms",
+        "tokens": [
+          "1200 ms",
+          "450 ms",
+          "80 MiB",
+          "4,194,304",
+          "4,096"
+        ],
+        "nTokens": 5,
+        "context": "| 2048 | 256 | 4,194,304 | 4,096 | ≤1200 ms | ≤450 ms | ≈80 MiB | 256²（1/64） | 同上 |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 860,
+        "token": "16 倍",
+        "tokens": [
+          "16 倍",
+          "64 倍",
+          "144 KiB",
+          "576 KiB",
+          "576 KiB"
+        ],
+        "nTokens": 5,
+        "context": "- **分辨率**：`C = clamp(size/4, 128, 256)` → 512²→128²（1/16）、1024²→256²（1/16）、2048²→256²（1/64）；16 倍/64 倍的粗格大小见 〔R0:C-04/MEM-01..03〕 的 `ClimateGrid` 列（144 KiB / 576 KiB / 576 KiB）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 894,
+        "token": "1024 位",
+        "tokens": [
+          "1024 位",
+          "4×"
+        ],
+        "nTokens": 2,
+        "context": "- **`dirty: [u64; 16]` 语义**：1024 位逐格位图，`bit = ly*32 + lx`；单格编辑置 1 位；视图按脏格所在 chunk 重建网格（可按 4×4 子块合并重建，位图保持逐格精度）；视图消费后 `take_dirty(cx, cy)` 清零；**`dirty` 不存档**（读档由 `chunks_state` 与快照差"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 896,
+        "token": "16 KiB",
+        "tokens": [
+          "16 KiB",
+          "18B"
+        ],
+        "nTokens": 2,
+        "context": "- **存档段 18 对齐**（〔R0:C-03/SAVE-18〕）：**18A** 热层 `ChunkHot` 16 KiB/块（按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）；**18C** 元素层 `ElemChunk` 稀疏（独立分区，A-02）；**18D** `gen_vers"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 897,
+        "token": "16 MiB",
+        "tokens": [
+          "16 MiB",
+          "8 MiB"
+        ],
+        "nTokens": 2,
+        "context": "- **存档体积**：1024² 热层未压缩 16 MiB 已超默认档 8 MiB 存档上限（〔R0:C-04/MEM-06〕）→ 地形字节平面 RLE/压缩是**必选前提**；压缩后体积与耗时 [待实测 GAP-P13]（§12 Q-03-11）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 898,
+        "token": "12 个",
+        "tokens": [
+          "12 个"
+        ],
+        "nTokens": 1,
+        "context": "- **`world_hash` 覆盖（供 12 章）**：12 个热层字段 + 已分配暖层 `EcoDynamic`/`TerritoryChunk.settlement_owner` + `ElemChunk` 持久部分；**不含** `shadow`、`territory.dist`、`corner_*`、NPP、`ClimateGrid`、`site"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 983,
+        "token": "6 格",
+        "tokens": [
+          "6 格"
+        ],
+        "nTokens": 1,
+        "context": "| `water` | 本格 + 距离 ≤6 格 | `dist_river` 局部修正、湿度河岸补水（`river_bonus`） |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 986,
+        "token": "64×",
+        "tokens": [
+          "64×"
+        ],
+        "nTokens": 1,
+        "context": "| 暖层 `EcoDynamic` | 所属 64×64 块 | 由 04 写入；全零块阶段 8 回收（〔R0:C-01/W-06〕） |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 996,
+        "token": "256 格",
+        "tokens": [
+          "256 格"
+        ],
+        "nTokens": 1,
+        "context": "| `REHYDRO`（0x0019） | 阶段 2a 事件驱动 | 推进 `HydroJob`（§7.5；固定工作量 256 格/tick，〔R0:C-02/SYS-0019〕） |"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 1048,
+        "token": "4 个",
+        "tokens": [
+          "4 个"
+        ],
+        "nTokens": 1,
+        "context": "> 定位：把 03 从“只有 4 个 `Style` 的程序化生成”扩为可导入/导出/分享的世界数据入口；编辑器 UI 归 11 章，文件对话框与 Mod 地图归 23 章，本章只定义数据格式、校验与生成入口（**不写 UI**）。"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 1096,
+        "token": "512 格",
+        "tokens": [
+          "512 格"
+        ],
+        "nTokens": 1,
+        "context": "| 从基础地图放大细节 | `docs/climate.md` 第 42 行“先在最长边 512 格的网格生成……大图相邻地块可能共享高度”；`strata/sim/terrain.go` 第 8–10 行“取整过早会让支流沿队列偏好的网格轴穿过平坦阶地” | 放大带位置抖动 + 高频细节（§4.2）；保留分米小数直到填洼（§4.4）；平台微坡打散（§4.6"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 1101,
+        "token": "32 位",
+        "tokens": [
+          "32 位"
+        ],
+        "nTokens": 1,
+        "context": "| 生成器变更导致旧档错位 | `01-ashfolk` 用 32 位指纹 + 弹窗补救（`generation-fingerprint.ts:45-111`）；26-worldengine 只存 seed/step 不存参数（`generation.py:208-270`） | 全量热层入档 + `WorldHeader` 全参数 + `gen_versi"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 1106,
+        "token": "26 条",
+        "tokens": [
+          "26 条"
+        ],
+        "nTokens": 1,
+        "context": "> 本节落实 GAP-01（调研证据融合与可追溯链：证据 → 主张 → 决策 → 文档；每章“调研依据”+“决策记录”）。长表、完整 RON 样例（`worldgen.ron` 全参数、26 条 `BiomeDef`、`BiomeRule` 全表）、01 W2 映射表、PNG/JSON schema 与逐项证据锚点见同目录 **`03-世界生成与地形.fus"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 1110,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "17 步",
+          "26 条"
+        ],
+        "nTokens": 3,
+        "context": "| `research-worldgen-climate-gridphysics.md`（R-WG，03 章预备） | 16 B 热层 12 字段注册表；两层/三层扩展；17 步管线与子种子槽；`flow_dir`+`RiverClass`；自适应 `rehydro`；`sweep_line` 唯一雨影；`lapse_c_per_m=0.35`；`Clima"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 1113,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "26 条"
+        ],
+        "nTokens": 2,
+        "context": "| `DECISIONS-BASELINE.md`（BL-C-01/03/07/21/25/26、§3.1/§3.2、§4.1/§4.6/§4.7） | D-01 终稿 12 字段 = 16 B；`flow_dir` 无下游=0x00；群系后者覆盖；26 条口径与 01 W2 映射；`WorldHeader`/`gen_t` 入档；段 18 对齐 | §2、"
+      },
+      {
+        "doc": "03",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+        "line": 1117,
+        "token": "4 B",
+        "tokens": [
+          "4 B"
+        ],
+        "nTokens": 1,
+        "context": "| 专题 03（`synthesis/themes/03-cellular-automata-grid-physics.md` P1/P3/P7/P8/P9） | 元素层稀疏覆盖 4 B/格；活跃块上限；`p = v/40` 尺度换算；桥接仅经 `edit`；确定性 hash 位置流 | §2.4、§7.2、§7.5（说明不占热层） | 专题 |"
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "03",
+      "file": "03-世界生成与地形.md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+      "kind": "base",
+      "slug": "worldgen",
+      "present": true,
+      "lines": 1253,
+      "cjk": 16820,
+      "minWords": 6500,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH03 | 上游: 00/01/02/12/13/27 | 下游: 04/07/08/09/10/11/12/19/21/26"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH03 | 上游: 00/01/02/12/13/27 | 下游: 04/07/08/09/10/11/12/19/21/26"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH03 | 上游: 00/01/02/12/13/27 | 下游: 04/07/08/09/10/11/12/19/21/26"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH03 | 上游: 00/01/02/12/13/27 | 下游: 04/07/08/09/10/11/12/19/21/26"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.3（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH03 | 上游: 00/01/02/12/13/27 | 下游: 04/07/08/09/10/11/12/19/21/26"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 1104,
+            "title": "9. 调研依据"
+          },
+          "决策记录": {
+            "line": 1131,
+            "title": "10. 决策记录"
+          },
+          "验收与测试": {
+            "line": 1150,
+            "title": "11. 验收与测试"
+          },
+          "开放问题": {
+            "line": 1219,
+            "title": "12. 开放问题"
+          },
+          "读完必须能回答": {
+            "line": 1242,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 7,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 14
+      },
+      "stamps": {
+        "前作实测·现行": 2,
+        "旧构建（含·旧规则）": 0,
+        "旧规则": 0,
+        "推算": 70,
+        "代码事实": 35,
+        "复盘记录·待复现": 0,
+        "未找到依据": 0,
+        "原型实测": 3
+      },
+      "unstamped": {
+        "count": 179,
+        "lines": 80,
+        "sample": [
+          {
+            "line": 5,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "17 步",
+              "5 位"
+            ],
+            "nTokens": 3,
+            "context": "> 保留原引言（修订日期 2026-12-17 R1）：只凭 `(size, seed, style)` 确定性地生成一张 512²/1024²/2048² 的分块 `WorldMap`，含大陆、山脉、河流、湖泊、海岸、群岛，覆盖 01 文档 W2 的全部生境，并提供**唯一**的地形编辑入口 `WorldMap::edit`。生成、存储、编辑全部在 `wb"
+          },
+          {
+            "line": 9,
+            "token": "17 步",
+            "tokens": [
+              "17 步",
+              "16 B"
+            ],
+            "nTokens": 2,
+            "context": "- **结论**：世界生成是**生成期一次性求解的 17 步固定管线**（每步独立冻结子种子、可单测、可单独重跑、带 `GenStats.ms_by_step` 计时）；稳态只保留一张 **16 B/格的热层 `TerrainBase`**（12 字段，owner 本章）与按需分配的暖层/冷层/派生层；运行期只读 + 慢弛豫，编辑只走 `WorldMap::"
+          },
+          {
+            "line": 10,
+            "token": "26 条",
+            "tokens": [
+              "26 条"
+            ],
+            "nTokens": 1,
+            "context": "- **本章 owner 对象**：`TerrainBase`/`ChunkHot`/`Chunk`/`WorldMap`/`WorldHeader`/`StageSeeds`/`GenStats`/`HydroJob`/`TerrainEdit`/`EditKind`/`EditReceipt`/`EditLog`/`SeedShare`/`BiomeRu"
+          },
+          {
+            "line": 27,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "20 B",
+              "16 B"
+            ],
+            "nTokens": 3,
+            "context": "> 旧稿“稳态 ≤16 B/格；生成期临时 ≤20 B/格”改写：**16 B 只是热层**，不得写成地形总内存（PB §6.3 禁止清单 5）。"
+          },
+          {
+            "line": 85,
+            "token": "32 B",
+            "tokens": [
+              "32 B"
+            ],
+            "nTokens": 1,
+            "context": "- `data_hash`/`content_hash` 用 **32 B blake3**，对齐 〔R0:C-03/SAVE-04〕（旧稿 `u64` WyHash 改为 `[u8;32]`，见 D-03-12）；`wb_core::hash` 提供包装（〔R0:C-03/CRATE-01〕）。"
+          },
+          {
+            "line": 87,
+            "token": "64×",
+            "tokens": [
+              "64×"
+            ],
+            "nTokens": 1,
+            "context": "- 风向：唯一来源 `climate.ron: wind.dir`（默认 West）；`wind_belt_mode` v1=0，3 风带为 P1 可选（§12 Q-03-08）。每 64×64 块 ±30° 摆动只用于火蔓延/气味偏置，走 `stream(seed, WIND, bx, by, tick>>7, salt)`（`WIND` 在 〔R0:C-"
+          },
+          {
+            "line": 122,
+            "token": "26 个",
+            "tokens": [
+              "26 个"
+            ],
+            "nTokens": 1,
+            "context": "- `biome_cells` 由 `Vec<(BiomeId,u32)>` 改为定长 `[u32; 26]`：26 个 `BiomeId` 全部有槽，统计口径与 〔R0:C-01/INV-03〕`biome < 26` 一致。"
+          },
+          {
+            "line": 123,
+            "token": "0.1 ms",
+            "tokens": [
+              "0.1 ms",
+              "8 ms"
+            ],
+            "nTokens": 2,
+            "context": "- `ms_by_step` 长度 15 → **17**（WG-05）；步骤 0 与 15 也记（分别 <0.1 ms 与 ~8 ms）；仅作遥测，固定工作量完成条件见 §3.1 与 〔R0:C-02/FREQ〕。"
+          },
+          {
+            "line": 137,
+            "token": "1 格",
+            "tokens": [
+              "1 格",
+              "10 tick",
+              "4 px",
+              "10 px"
+            ],
+            "nTokens": 4,
+            "context": "- **单位（C-25/DR-05）**：1 格 = 4 m；`elev`/`water` 单位分米（dm，海平面 0）；`temp` 单位 °C；`moist`/`veg` 为 0–255；`tree` 单位米；`Tick` 10 tick/s、`YEAR_TICKS=400`、`DAY_TICKS=240`（〔R0:C-01/K-07〕）。**双密度**"
+          },
+          {
+            "line": 139,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "8 格"
+            ],
+            "nTokens": 2,
+            "context": "- **命名口径（C-02 术语纠偏）**：统一写“区块（Chunk，32×32）”“瓦片/格（Tile/Cell，4 m）”“粗格（ClimateGrid 单元，4 或 8 格）”“群系（Biome，分类）”“生态演替（Succession，慢过程，归 04）”；不使用旧译“块/区域”混指。"
+          },
+          {
+            "line": 143,
+            "token": "19 只",
+            "tokens": [
+              "19 只"
+            ],
+            "nTokens": 1,
+            "context": "> 本节是每格热层字段的**唯一定义处**（〔R0:C-01/K-05〕）。02/04/08/12/13/19 只许引用 〔R0:C-01/H-01..H-12〕，不得另加每格字段；任何新增字段必须先改注册表与 `size_of::<TerrainBase>() == 16` 断言（〔R0:C-01/INV-01〕）。"
+          },
+          {
+            "line": 249,
+            "token": "64×",
+            "tokens": [
+              "64×",
+              "2 B",
+              "3 字节"
+            ],
+            "nTokens": 3,
+            "context": "| `EcoDynamic`（64×64 懒分配） | `grazed u8` + `recover u8` 基础 2 B/格；可选第 3 字节 `aux`（默认不分配） | 04；〔R0:C-01/W-01〕〔R0:C-01/K-02〕 | 生成期不分配；由 04 生态在发生块分配；全零块在阶段 8 回收 |"
+          },
+          {
+            "line": 250,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "4 B",
+              "128 B"
+            ],
+            "nTokens": 3,
+            "context": "| `ElemChunk`（32×32 懒分配） | 4 B/格持久（`kind/aux/temp_cx10`）+ 瞬态 `moved` 位图 128 B/块 | 19；〔R0:C-01/W-02〕〔R0:C-01/K-03〕 | 元素→tile 桥接只经 `WorldMap::edit`（§7.1） |"
+          },
+          {
+            "line": 251,
+            "token": "5 B",
+            "tokens": [
+              "5 B"
+            ],
+            "nTokens": 1,
+            "context": "| `TerritoryChunk`（暖层，仅聚落块） | 5 B/格（`settlement_owner u32` 入档 + `dist u8` 不落盘） | 08（存储挂 §6）；〔R0:C-01/W-03〕 | 生成期为空；`Chunk.territory` 指针 |"
+          },
+          {
+            "line": 253,
+            "token": "9 B",
+            "tokens": [
+              "9 B",
+              "144 KiB",
+              "576 KiB",
+              "576 KiB"
+            ],
+            "nTokens": 4,
+            "context": "| `ClimateGrid` | `C×C`，`C = clamp(size/4, 128, 256)`，9 B/粗格（≈144 KiB/576 KiB/576 KiB） | 04（生成期构建在 §5；〔R0:C-01/D-03/D-05〕） | 步骤 9/10 填，季节 NPP 归 04 |"
+          },
+          {
+            "line": 256,
+            "token": "2 B",
+            "tokens": [
+              "2 B",
+              "128 KiB"
+            ],
+            "nTokens": 2,
+            "context": "| `NPP`/承载力 | 粗格 `u16`（256²×2 B≈128 KiB【引用 R-WG】） | 04；〔R0:C-01/D-05〕 | 冷层，可重算 |"
+          },
+          {
+            "line": 266,
+            "token": "4 MiB",
+            "tokens": [
+              "4 MiB",
+              "0.5 MiB",
+              "1 MiB",
+              "0.75 MiB",
+              "144 KiB",
+              "6 MiB"
+            ],
+            "nTokens": 8,
+            "context": "| 512² | 262,144 | 4 MiB | 0.5 MiB | 1 MiB | 0.75 MiB | 128²≈144 KiB | ≈5–6 MiB | ≤192 MiB |"
+          },
+          {
+            "line": 267,
+            "token": "16 MiB",
+            "tokens": [
+              "16 MiB",
+              "2 MiB",
+              "4 MiB",
+              "3 MiB",
+              "576 KiB",
+              "22 MiB"
+            ],
+            "nTokens": 8,
+            "context": "| 1024² | 1,048,576 | 16 MiB | 2 MiB | 4 MiB | 3 MiB | 256²≈576 KiB | ≈18–22 MiB | ≤512 MiB |"
+          },
+          {
+            "line": 268,
+            "token": "64 MiB",
+            "tokens": [
+              "64 MiB",
+              "8 MiB",
+              "16 MiB",
+              "12 MiB",
+              "576 KiB",
+              "90 MiB"
+            ],
+            "nTokens": 8,
+            "context": "| 2048² | 4,194,304 | 64 MiB | 8 MiB | 16 MiB | 12 MiB | 256²≈576 KiB | ≈72–90 MiB | ≤1 GiB |"
+          },
+          {
+            "line": 272,
+            "token": "1 B",
+            "tokens": [
+              "1 B",
+              "1 MiB"
+            ],
+            "nTokens": 2,
+            "context": "- `shadow` 1 B/格（派生，1024²=1 MiB）不计入热层预算（〔R0:C-01/INV-08〕）。"
+          },
+          {
+            "line": 284,
+            "token": "20 MiB",
+            "tokens": [
+              "20 MiB",
+              "80 MiB",
+              "5 MiB"
+            ],
+            "nTokens": 3,
+            "context": "| **峰值** | | **20** | | 1024² ≈20 MiB、2048² ≈80 MiB、512² ≈5 MiB |"
+          },
+          {
+            "line": 439,
+            "token": "5 个",
+            "tokens": [
+              "5 个"
+            ],
+            "nTokens": 1,
+            "context": "| Watershed | 1 个 hw 0.28–0.32（域扭曲强） | 3–5 个 hw 0.06–0.15 | 1 条 | 1400–2000 |"
+          },
+          {
+            "line": 440,
+            "token": "10 个",
+            "tokens": [
+              "10 个"
+            ],
+            "nTokens": 1,
+            "context": "| Archipelago | 0 | 6–10 个 hw 0.05–0.14 | 0–1 | 900–1500 |"
+          },
+          {
+            "line": 664,
+            "token": "64×",
+            "tokens": [
+              "64×"
+            ],
+            "nTokens": 1,
+            "context": "- **风场**：`Wind.dir` v1 全图单一（默认 West）；3 风带（按 y 分 3 带）为 P1 可选，写入 `wind_belt_mode=1`（§12 Q-03-08）；每 64×64 块 ±30° 摆动只影响火/气味，不改扫描方向。"
+          },
+          {
+            "line": 724,
+            "token": "26 条",
+            "tokens": [
+              "26 条",
+              "26 条"
+            ],
+            "nTokens": 2,
+            "context": "- **RON 样例（节选；完整 26 条规则 + 26 条 `BiomeDef` 见 fusion-notes §B）**："
+          },
+          {
+            "line": 751,
+            "token": "26 个",
+            "tokens": [
+              "26 个"
+            ],
+            "nTokens": 1,
+            "context": "- **`BiomeId` 与 `BiomeDef` 的 owner**：`BiomeId` 枚举（26 个）与 `BiomeRule`/`BiomeDef` schema 的枚举定义在本章 §4.10（类型登记簿 02 附录登记），内容数值（燃料、种子库、成熟年数、`pft_base`、`degrade_to`、`priority`）由 04 章 `bio"
+          },
+          {
+            "line": 752,
+            "token": "12 个",
+            "tokens": [
+              "12 个"
+            ],
+            "nTokens": 1,
+            "context": "- **`validate()` 规则（对齐 04 §2.6 四项防坑）**：① `priority` 唯一（重复 → 加载期 `panic!`），`priority=0` 规则必须无条件且恰好一条（`biome == fallback`）、其余 `priority` 为 10 的倍数且升序即求值序；② 可达性：固定 12 个标准种子集生成后统计每个 `Bi"
+          },
+          {
+            "line": 768,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "4 格",
+              "4 格"
+            ],
+            "nTokens": 3,
+            "context": "- 存储仍是单 `biome`（16 B 不增）；渲染层像素级渐变由 10 章用**共享角点平均**实现；本章提供派生查询（不占存储）：`corner_elev(x,y) -> i32`（角点 4 格 `elev` 平均，供光照法线与岸线）与 `corner_mix(x,y) -> [(BiomeId,u8);4]`（角点 4 格生境权重，供混色；禁止按格整"
+          },
+          {
+            "line": 769,
+            "token": "56,627 格",
+            "tokens": [
+              "56,627 格",
+              "56,627"
+            ],
+            "nTokens": 2,
+            "context": "- 前作证据：`docs/biomes.md` 第 9 行记载前作地表覆盖由 `Atlas.groundCover(world,i)` **按格**判定并直接决定该格材质；`docs/research/biome-research.md` 第 45–56 行以“格”为单位统计 56,627 格湿热林。按格标签即色块，本章用抖动 + 边缘借用 + 角点混色消除"
+          },
+          {
+            "line": 777,
+            "token": "16×",
+            "tokens": [
+              "16×",
+              "4 位"
+            ],
+            "nTokens": 2,
+            "context": "| 矿脉（侧表） | `ore_side: BTreeMap<u32, OreVein>`（键 = 16×16 粗块号 `(y>>4)<<(w>>4) | (x>>4)`） | 每个含矿粗块记 `OreVein { kind: OreKind /*Copper,Iron,Silver,Gold,Gem,Coal,Oil,Clay,Stone,Gravel,P"
+          },
+          {
+            "line": 786,
+            "token": "2 格",
+            "tokens": [
+              "2 格"
+            ],
+            "nTokens": 1,
+            "context": "- 河、溪、湖、塘、瀑布置 `FRESH`；海、深海、珊瑚礁不置；河格若沿 `flow_dir` 下游 ≤2 格即到海（`spill <= 0`）改置 `BRACKISH`（取代 `FRESH`）；湖溢流点（tag bit2）置 `LAKE_OUTLET`；冰面保持原水格的咸淡标记（`state.ice` 另位，不覆盖 `flags`）。"
+          },
+          {
+            "line": 817,
+            "token": "12 个",
+            "tokens": [
+              "12 个"
+            ],
+            "nTokens": 1,
+            "context": "- 哈希覆盖 12 个热层字段 + `gen_version` + `gen_t` + header 输出相关字段（WG-10：旧稿不含 `state`/`gen_version`）。**不入 `content_hash`**：`dirty`、`revision`、`shadow`、`eco`/`elem`/`territory` 暖层、`sites`、`m"
+          },
+          {
+            "line": 834,
+            "token": "32×",
+            "tokens": [
+              "32×",
+              "8 线程"
+            ],
+            "nTokens": 2,
+            "context": "| size | L | 格数 n | chunk 数（32×32） | 串行目标 | 8 线程目标 | 生成期峰值临时内存 | 粗格气候 `C` | 戳 |"
+          },
+          {
+            "line": 837,
+            "token": "300 ms",
+            "tokens": [
+              "300 ms",
+              "100 ms",
+              "20 MiB",
+              "1,048,576",
+              "1,024"
+            ],
+            "nTokens": 5,
+            "context": "| 1024 | 128 | 1,048,576 | 1,024 | ≤300 ms | ≤100 ms | ≈20 MiB | 256²（1/16） | 同上 |"
+          },
+          {
+            "line": 838,
+            "token": "1200 ms",
+            "tokens": [
+              "1200 ms",
+              "450 ms",
+              "80 MiB",
+              "4,194,304",
+              "4,096"
+            ],
+            "nTokens": 5,
+            "context": "| 2048 | 256 | 4,194,304 | 4,096 | ≤1200 ms | ≤450 ms | ≈80 MiB | 256²（1/64） | 同上 |"
+          },
+          {
+            "line": 860,
+            "token": "16 倍",
+            "tokens": [
+              "16 倍",
+              "64 倍",
+              "144 KiB",
+              "576 KiB",
+              "576 KiB"
+            ],
+            "nTokens": 5,
+            "context": "- **分辨率**：`C = clamp(size/4, 128, 256)` → 512²→128²（1/16）、1024²→256²（1/16）、2048²→256²（1/64）；16 倍/64 倍的粗格大小见 〔R0:C-04/MEM-01..03〕 的 `ClimateGrid` 列（144 KiB / 576 KiB / 576 KiB）。"
+          },
+          {
+            "line": 894,
+            "token": "1024 位",
+            "tokens": [
+              "1024 位",
+              "4×"
+            ],
+            "nTokens": 2,
+            "context": "- **`dirty: [u64; 16]` 语义**：1024 位逐格位图，`bit = ly*32 + lx`；单格编辑置 1 位；视图按脏格所在 chunk 重建网格（可按 4×4 子块合并重建，位图保持逐格精度）；视图消费后 `take_dirty(cx, cy)` 清零；**`dirty` 不存档**（读档由 `chunks_state` 与快照差"
+          },
+          {
+            "line": 896,
+            "token": "16 KiB",
+            "tokens": [
+              "16 KiB",
+              "18B"
+            ],
+            "nTokens": 2,
+            "context": "- **存档段 18 对齐**（〔R0:C-03/SAVE-18〕）：**18A** 热层 `ChunkHot` 16 KiB/块（按字节平面 RLE/压缩）；**18B** 暖层 `EcoDynamic`/`TerritoryChunk`（稀疏）；**18C** 元素层 `ElemChunk` 稀疏（独立分区，A-02）；**18D** `gen_vers"
+          },
+          {
+            "line": 897,
+            "token": "16 MiB",
+            "tokens": [
+              "16 MiB",
+              "8 MiB"
+            ],
+            "nTokens": 2,
+            "context": "- **存档体积**：1024² 热层未压缩 16 MiB 已超默认档 8 MiB 存档上限（〔R0:C-04/MEM-06〕）→ 地形字节平面 RLE/压缩是**必选前提**；压缩后体积与耗时 [待实测 GAP-P13]（§12 Q-03-11）。"
+          },
+          {
+            "line": 898,
+            "token": "12 个",
+            "tokens": [
+              "12 个"
+            ],
+            "nTokens": 1,
+            "context": "- **`world_hash` 覆盖（供 12 章）**：12 个热层字段 + 已分配暖层 `EcoDynamic`/`TerritoryChunk.settlement_owner` + `ElemChunk` 持久部分；**不含** `shadow`、`territory.dist`、`corner_*`、NPP、`ClimateGrid`、`site"
+          },
+          {
+            "line": 983,
+            "token": "6 格",
+            "tokens": [
+              "6 格"
+            ],
+            "nTokens": 1,
+            "context": "| `water` | 本格 + 距离 ≤6 格 | `dist_river` 局部修正、湿度河岸补水（`river_bonus`） |"
+          },
+          {
+            "line": 986,
+            "token": "64×",
+            "tokens": [
+              "64×"
+            ],
+            "nTokens": 1,
+            "context": "| 暖层 `EcoDynamic` | 所属 64×64 块 | 由 04 写入；全零块阶段 8 回收（〔R0:C-01/W-06〕） |"
+          },
+          {
+            "line": 996,
+            "token": "256 格",
+            "tokens": [
+              "256 格"
+            ],
+            "nTokens": 1,
+            "context": "| `REHYDRO`（0x0019） | 阶段 2a 事件驱动 | 推进 `HydroJob`（§7.5；固定工作量 256 格/tick，〔R0:C-02/SYS-0019〕） |"
+          },
+          {
+            "line": 1048,
+            "token": "4 个",
+            "tokens": [
+              "4 个"
+            ],
+            "nTokens": 1,
+            "context": "> 定位：把 03 从“只有 4 个 `Style` 的程序化生成”扩为可导入/导出/分享的世界数据入口；编辑器 UI 归 11 章，文件对话框与 Mod 地图归 23 章，本章只定义数据格式、校验与生成入口（**不写 UI**）。"
+          },
+          {
+            "line": 1096,
+            "token": "512 格",
+            "tokens": [
+              "512 格"
+            ],
+            "nTokens": 1,
+            "context": "| 从基础地图放大细节 | `docs/climate.md` 第 42 行“先在最长边 512 格的网格生成……大图相邻地块可能共享高度”；`strata/sim/terrain.go` 第 8–10 行“取整过早会让支流沿队列偏好的网格轴穿过平坦阶地” | 放大带位置抖动 + 高频细节（§4.2）；保留分米小数直到填洼（§4.4）；平台微坡打散（§4.6"
+          },
+          {
+            "line": 1101,
+            "token": "32 位",
+            "tokens": [
+              "32 位"
+            ],
+            "nTokens": 1,
+            "context": "| 生成器变更导致旧档错位 | `01-ashfolk` 用 32 位指纹 + 弹窗补救（`generation-fingerprint.ts:45-111`）；26-worldengine 只存 seed/step 不存参数（`generation.py:208-270`） | 全量热层入档 + `WorldHeader` 全参数 + `gen_versi"
+          },
+          {
+            "line": 1106,
+            "token": "26 条",
+            "tokens": [
+              "26 条"
+            ],
+            "nTokens": 1,
+            "context": "> 本节落实 GAP-01（调研证据融合与可追溯链：证据 → 主张 → 决策 → 文档；每章“调研依据”+“决策记录”）。长表、完整 RON 样例（`worldgen.ron` 全参数、26 条 `BiomeDef`、`BiomeRule` 全表）、01 W2 映射表、PNG/JSON schema 与逐项证据锚点见同目录 **`03-世界生成与地形.fus"
+          },
+          {
+            "line": 1110,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "17 步",
+              "26 条"
+            ],
+            "nTokens": 3,
+            "context": "| `research-worldgen-climate-gridphysics.md`（R-WG，03 章预备） | 16 B 热层 12 字段注册表；两层/三层扩展；17 步管线与子种子槽；`flow_dir`+`RiverClass`；自适应 `rehydro`；`sweep_line` 唯一雨影；`lapse_c_per_m=0.35`；`Clima"
+          },
+          {
+            "line": 1113,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "26 条"
+            ],
+            "nTokens": 2,
+            "context": "| `DECISIONS-BASELINE.md`（BL-C-01/03/07/21/25/26、§3.1/§3.2、§4.1/§4.6/§4.7） | D-01 终稿 12 字段 = 16 B；`flow_dir` 无下游=0x00；群系后者覆盖；26 条口径与 01 W2 映射；`WorldHeader`/`gen_t` 入档；段 18 对齐 | §2、"
+          },
+          {
+            "line": 1117,
+            "token": "4 B",
+            "tokens": [
+              "4 B"
+            ],
+            "nTokens": 1,
+            "context": "| 专题 03（`synthesis/themes/03-cellular-automata-grid-physics.md` P1/P3/P7/P8/P9） | 元素层稀疏覆盖 4 B/格；活跃块上限；`p = v/40` 尺度换算；桥接仅经 `edit`；确定性 hash 位置流 | §2.4、§7.2、§7.5（说明不占热层） | 专题 |"
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 0,
+        "asFact": 0,
+        "items": []
+      },
+      "anchors": {
+        "total": 46,
+        "projectIdAnchors": 4,
+        "pathAnchors": 42,
+        "counts": {
+          "projectIdColon": 1,
+          "projectIdSpace": 3,
+          "projectIdSlash": 0,
+          "reports": 0,
+          "repos": 0,
+          "synthesis": 0,
+          "localGeneric": 0,
+          "externalGeneric": 42
+        },
+        "checked": 4,
+        "valid": 1,
+        "invalidCount": 3,
+        "unchecked": 42,
+        "invalid": [
+          {
+            "sourceLine": 824,
+            "anchor": "25-fantasy-map-generator population-generator.ts:29-71",
+            "kind": "projectIdSpace",
+            "reason": "file_missing",
+            "resolved": "repos/25-fantasy-map-generator/population-generator.ts",
+            "tried": [
+              "repos/25-fantasy-map-generator/population-generator.ts",
+              "reports/25-fantasy-map-generator/population-generator.ts"
+            ]
+          },
+          {
+            "sourceLine": 861,
+            "anchor": "04-songs-of-foss calculate-grid-elevation.lua:35",
+            "kind": "projectIdSpace",
+            "reason": "file_missing",
+            "resolved": "repos/04-songs-of-foss/calculate-grid-elevation.lua",
+            "tried": [
+              "repos/04-songs-of-foss/calculate-grid-elevation.lua",
+              "reports/04-songs-of-foss/calculate-grid-elevation.lua"
+            ]
+          },
+          {
+            "sourceLine": 973,
+            "anchor": "01-ashfolk water-recomputation.ts:11",
+            "kind": "projectIdSpace",
+            "reason": "file_missing",
+            "resolved": "repos/01-ashfolk/water-recomputation.ts",
+            "tried": [
+              "repos/01-ashfolk/water-recomputation.ts",
+              "reports/01-ashfolk/water-recomputation.ts"
+            ]
+          }
+        ]
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 5,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "> 保留原引言（修订日期 2026-12-17 R1）：只凭 `(size, seed, style)` 确定性地生成一张 512²/1024²/2048² 的分块 `WorldMap`，含大陆、山脉、河流、湖泊、海岸、群岛，覆盖 01 文档 W2 的全部生境，并提供**唯一**的地形编辑入口 `WorldMap::edit`。生成、存储、编辑全部在 `wb"
+          },
+          {
+            "line": 9,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- **结论**：世界生成是**生成期一次性求解的 17 步固定管线**（每步独立冻结子种子、可单测、可单独重跑、带 `GenStats.ms_by_step` 计时）；稳态只保留一张 **16 B/格的热层 `TerrainBase`**（12 字段，owner 本章）与按需分配的暖层/冷层/派生层；运行期只读 + 慢弛豫，编辑只走 `WorldMap::"
+          },
+          {
+            "line": 11,
+            "rule": "3d-geometry",
+            "category": "review",
+            "severity": "warn",
+            "match": "3D 几何",
+            "note": "不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认",
+            "context": "- **非目标（不做）**：完整板块构造/PyPlatec/地幔求解（不做，见 D-03-07）；运行期逐 tick 重算气候/水文（不做）；全图每 tick CA（不做，19 章稀疏元素层）；3D 几何；在生成期写 `ROAD` 位（道路由 08/09 生成，见 §4.16）；在本章重定义 `EcoDynamic`/`ElemChunk`/`Territo"
+          },
+          {
+            "line": 25,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 内存 | **热层** 16 B/格（1024²=16 MiB、2048²=64 MiB）；生成期临时峰值 20 B/格；暖/冷层另计（§2.5） | 【代码事实】〔R0:C-01/K-04〕、〔R0:C-04/MEM-01..03〕；PB §3.1 |"
+          },
+          {
+            "line": 129,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| `TerrainBase`、`ChunkHot`、`Chunk` | §2.1/§6；12 字段 16 B；`revision/dirty/active/last_tick/mode` | 18A/18D + 10 | 热层 12 字段 ✓；`dirty`/`revision` 否 | 【代码事实】〔R0:C-03/SAVE-18〕〔R0:C-03/SA"
+          },
+          {
+            "line": 145,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "### 2.1 热层 `TerrainBase`（16 B/格，常驻、入裁决、入档段 18A、入 `world_hash`）"
+          },
+          {
+            "line": 186,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| — | 合计 | 16 B | 1024² = 16 MiB、2048² = 64 MiB、512² = 4 MiB | — | 【代码事实】〔R0:C-01/K-04〕〔R0:C-01/INV-08〕 |"
+          },
+          {
+            "line": 245,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "### 2.4 暖层、冷层与派生层（不占 16 B 热层；只引用，不重定义）"
+          },
+          {
+            "line": 264,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| 尺寸 | 格数 n（【代码事实】） | 热层 16 B/格 | 暖层最坏 `grazed+recover` 2 B/格 | 元素层最坏 4 B/格（仅分配块） | 粗格场 Air+Heat 双缓冲 | `ClimateGrid` 9 B/粗格 | 典型稳态合计 | 档位内存上限 |"
+          },
+          {
+            "line": 768,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- 存储仍是单 `biome`（16 B 不增）；渲染层像素级渐变由 10 章用**共享角点平均**实现；本章提供派生查询（不占存储）：`corner_elev(x,y) -> i32`（角点 4 格 `elev` 平均，供光照法线与岸线）与 `corner_mix(x,y) -> [(BiomeId,u8);4]`（角点 4 格生境权重，供混色；禁止按格整"
+          },
+          {
+            "line": 782,
+            "rule": "old-rsv",
+            "category": "review",
+            "severity": "warn",
+            "match": "rsv",
+            "note": "A-01：rsv → state",
+            "context": "- `OreVein`/`OreKind` 为本章定义的结构（owner 03；“精确矿种侧表”属本章权责），随段 18D `resources` 子区入档（建议子区名 `18D.rsv`；若 12 章已有命名以 12 为准，§12 Q-03-16）。"
+          },
+          {
+            "line": 1110,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| `research-worldgen-climate-gridphysics.md`（R-WG，03 章预备） | 16 B 热层 12 字段注册表；两层/三层扩展；17 步管线与子种子槽；`flow_dir`+`RiverClass`；自适应 `rehydro`；`sweep_line` 唯一雨影；`lapse_c_per_m=0.35`；`Clima"
+          },
+          {
+            "line": 1113,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| `DECISIONS-BASELINE.md`（BL-C-01/03/07/21/25/26、§3.1/§3.2、§4.1/§4.6/§4.7） | D-01 终稿 12 字段 = 16 B；`flow_dir` 无下游=0x00；群系后者覆盖；26 条口径与 01 W2 映射；`WorldHeader`/`gen_t` 入档；段 18 对齐 | §2、"
+          },
+          {
+            "line": 1216,
+            "rule": "old-river_flow",
+            "category": "review",
+            "severity": "warn",
+            "match": "river_flow",
+            "note": "A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）",
+            "context": "6. **数据门禁**：`biomes.ron`/`worldgen.ron` `validate()` 通过（§4.10；T-WG-29）；无旧生境计数（二十三种）字样（R2 脚本检索为 0）；无 `flow_dir` 方向码 8/`8<<5`；无 `river_flow` 新表；无 `biome.base_moist` 参与 `moist` 计算。"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 14
+      },
+      "crossRefs": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": [],
+        "refs": []
+      },
+      "links": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": []
+      },
+      "cgap": {
+        "assigned": [
+          "C-01",
+          "C-03",
+          "C-07",
+          "C-21",
+          "C-25",
+          "GAP-01",
+          "GAP-11"
+        ],
+        "assignedC": [
+          "C-01",
+          "C-03",
+          "C-07",
+          "C-21",
+          "C-25"
+        ],
+        "assignedGap": [
+          "GAP-01",
+          "GAP-11"
+        ],
+        "mentioned": [
+          "C-01",
+          "C-03",
+          "C-07",
+          "C-21",
+          "C-25",
+          "GAP-01",
+          "GAP-11"
+        ],
+        "missing": [],
+        "cAssigned": 5,
+        "cMentioned": 5,
+        "gapAssigned": 2,
+        "gapMentioned": 2,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 5,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 179 处（80 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 824,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 25-fantasy-map-generator population-generator.ts:29-71（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 861,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 04-songs-of-foss calculate-grid-elevation.lua:35（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 973,
+          "severity": "error",
+          "type": "invalid_anchor",
+          "message": "失效锚点 01-ashfolk water-recomputation.ts:11（file_missing）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 5,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 9,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 11,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[3d-geometry] 3D 几何 — 不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 25,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 129,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 145,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 186,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 245,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 264,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 768,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 782,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-rsv] rsv — A-01：rsv → state"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 1110,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 1113,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
+          "line": 1216,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）"
+        }
+      ],
+      "errorCount": 3,
+      "warningCount": 15
+    }
+  ]
+}

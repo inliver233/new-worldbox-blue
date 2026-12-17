@@ -14,6 +14,12 @@ use crate::world::{BurnState, Chunk, World};
 const DIRS8: [(i32, i32); 8] = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 const DIRS4: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
+/// 单格可燃物量（演示整数口径）：草 1/8 份 + 树高×2，上限 44。0 表示不可燃。
+#[inline]
+pub fn fire_fuel(veg: u8, tree: u8) -> u32 {
+    ((veg as u32) / 8 + (tree as u32) * 2).min(44)
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CaCounters {
     pub fire_active_start: u32,
@@ -116,11 +122,11 @@ pub fn run_fire(
             if nb.water > 0 || nb.fire() != 0 {
                 continue;
             }
-            let fuel = (nb.veg as u32) / 16 + (nb.tree as u32) * 2;
+            let fuel = fire_fuel(nb.veg, nb.tree);
             if fuel == 0 {
                 continue;
             }
-            let mut p = FIRE_SPREAD_BASE_PM + (nb.tree as i32) * 2 - (nb.moist as i32) / 40;
+            let mut p = FIRE_SPREAD_BASE_PM + (nb.tree as i32) * 2 - (nb.moist as i32) / 32;
             if nb.temp < 5 {
                 p /= 2;
             }
@@ -157,13 +163,13 @@ pub fn run_fire(
         if nb.water > 0 || nb.fire() != 0 {
             continue;
         }
-        let fuel = (nb.veg as u32) / 16 + (nb.tree as u32) * 2;
+        let fuel = fire_fuel(nb.veg, nb.tree);
         if fuel == 0 {
             continue;
         }
         let cell = world.cell_mut(x, y);
         cell.set_fire(1);
-        let f = fuel.clamp(2, 60) as u16;
+        let f = fuel.clamp(4, 60) as u16;
         world.burns.insert(key, BurnState { ttl: FIRE_TTL, fuel: f });
         world.wake_3x3(x, y, tick, FIRE_WAKE_TICKS);
         c.fire_new += 1;

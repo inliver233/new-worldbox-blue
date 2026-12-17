@@ -1,0 +1,1929 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:12:07.628Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=05",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 236,
+    "unstamped_lines": 124,
+    "anchors_total": 45,
+    "anchors_project_id": 1,
+    "anchors_path": 44,
+    "anchors_checked": 1,
+    "anchors_valid": 1,
+    "anchors_invalid": 0,
+    "not_found_total": 0,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 6,
+    "crossrefs_total": 1,
+    "crossrefs_broken": 1,
+    "links_broken": 0,
+    "cgap_assigned": 8,
+    "cgap_mentioned": 8,
+    "errors": 1,
+    "warnings": 7
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-08",
+        "C-11",
+        "C-12",
+        "C-13",
+        "C-14",
+        "C-16",
+        "C-17",
+        "C-18",
+        "C-20",
+        "C-21",
+        "C-23",
+        "C-24",
+        "C-25",
+        "C-26",
+        "C-27",
+        "A-01",
+        "A-02",
+        "GAP-01",
+        "GAP-03",
+        "GAP-06",
+        "GAP-07",
+        "GAP-09",
+        "GAP-10",
+        "GAP-11",
+        "GAP-12",
+        "GAP-13",
+        "GAP-14",
+        "GAP-15",
+        "GAP-16",
+        "GAP-17",
+        "GAP-18",
+        "GAP-19",
+        "GAP-20",
+        "GAP-21",
+        "GAP-22",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": true,
+        "C-02": true,
+        "C-03": true,
+        "C-04": true,
+        "C-05": true,
+        "C-06": true,
+        "C-07": true,
+        "C-08": false,
+        "C-09": true,
+        "C-10": true,
+        "C-11": false,
+        "C-12": false,
+        "C-13": false,
+        "C-14": false,
+        "C-15": true,
+        "C-16": false,
+        "C-17": false,
+        "C-18": false,
+        "C-19": true,
+        "C-20": false,
+        "C-21": false,
+        "C-22": true,
+        "C-23": false,
+        "C-24": false,
+        "C-25": false,
+        "C-26": false,
+        "C-27": false,
+        "A-01": false,
+        "A-02": false,
+        "A-03": true,
+        "GAP-01": false,
+        "GAP-02": true,
+        "GAP-03": false,
+        "GAP-04": true,
+        "GAP-05": true,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": true,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": false,
+        "GAP-12": false,
+        "GAP-13": false,
+        "GAP-14": false,
+        "GAP-15": false,
+        "GAP-16": false,
+        "GAP-17": false,
+        "GAP-18": false,
+        "GAP-19": false,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": false,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [],
+    "broken_cross_refs": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 651,
+        "style": "见 NN 章",
+        "start": 41,
+        "end": 47,
+        "raw": "见 20 章",
+        "doc": "20",
+        "section": null,
+        "reason": "target_planned_chapter_missing",
+        "targetFile": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md"
+      }
+    ],
+    "term_hits": [
+      {
+        "rule": "camera-lod-mention",
+        "category": "review",
+        "severity": "warn",
+        "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+        "count": 2,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+            "line": 22,
+            "match": "相机缩放只改渲染 LOD",
+            "context": "| 1 镜头不是模拟 | LOD 档位由模拟状态（`Chunk` 模式、`lod` 持久列、玩家显式「关注」命令）决定；相机缩放只改渲染 LOD（10 章） | 删「关注度/相机档位」措辞（C-03；SA-10）；新增 `Focus` 命令语义（入命令日志与存档） |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+            "line": 924,
+            "match": "LOD 与相机",
+            "context": "| 2 | LOD 与相机解耦 | 缩放/窗口/相机变化不改 `world_hash` 与 `entities_by_tier`；`lod` 入档；Hero 永不降级 | T05-05、T05-06 | M3 |"
+          }
+        ]
+      },
+      {
+        "rule": "old-term-behavior-tree",
+        "category": "review",
+        "severity": "warn",
+        "note": "旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境",
+        "count": 3,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+            "line": 245,
+            "match": "行为树",
+            "context": "| 行为树（BT） | `08-dwarfcorp` 协程 `Act`（`Act.cs:20-70`）；`18-cataclysm-dda` 行为树+utility 混合 | 可视化、复用子树 | 每 tick 重评成本；确定性顺序需额外约束；无编辑器收益减半 | **仅作局部动作序列壳**（可组合 running/并行/重试的局部片段），不上升为全局范式；"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+            "line": 245,
+            "match": "行为树",
+            "context": "| 行为树（BT） | `08-dwarfcorp` 协程 `Act`（`Act.cs:20-70`）；`18-cataclysm-dda` 行为树+utility 混合 | 可视化、复用子树 | 每 tick 重评成本；确定性顺序需额外约束；无编辑器收益减半 | **仅作局部动作序列壳**（可组合 running/并行/重试的局部片段），不上升为全局范式；"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+            "line": 649,
+            "match": "行为树",
+            "context": "- **术语**：状态表是「固定优先级瀑布」式状态转换表；不要称其为行为树、思考树或 GOAL/HTN。"
+          }
+        ]
+      },
+      {
+        "rule": "old-16b-manual",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+            "line": 307,
+            "match": "16 B",
+            "context": "- 行结构 `RelRow { kind: RelKind, range: u16, weight_q: Q12, when: CondId, priority: i16, cooldown: u16, source: RuleSource, rule: Option<RuleId> }`，约 16 B 起（R-CR §4.2）；`when` 为 RON 内"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [],
+    "unstamped_top50": [
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 12,
+        "token": "18 种",
+        "tokens": [
+          "18 种"
+        ],
+        "nTokens": 1,
+        "context": "- **范围**：`Fauna`（LOD0/L1 完整个体与简化代理）、L2 统计群体成员物化、L3 宏观表接口、关系表 `ReactionTable` 的物种级稀疏行、`MythState` 与 18 种神话生物状态表、动作→动画快照接口、三组测试与内容门禁。**非范围**：人类个体/家庭/人生事件（06）、承载量与物种账本（04）、寻路算法（09）、通用"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 13,
+        "token": "18 种",
+        "tokens": [
+          "18 种",
+          "0.7 ms",
+          "0.30 ms"
+        ],
+        "nTokens": 3,
+        "context": "- **R1 必改落点**：C-02（`f32/cos/sin/normalized` → Q12 + `DIR8` 查表）；C-07（`Fauna`/`MythState`/`altitude`/`heading`/`wound`/`nest` 进类型登记）；C-10（需求统一 Q12 `u16` 0–4096）；C-15（统一 `death::kill`"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 14,
+        "token": "2,000",
+        "tokens": [
+          "2,000",
+          "5,000"
+        ],
+        "nTokens": 2,
+        "context": "- **默认档口径**（〔R0:C-04/TIER-02〕）：1024² 可见/具名个体 ≤2,000（L0 上限 2,000–5,000，按活跃块与 13 §4.1 活跃条件）；野生动物默认背景是 L2 统计群体（成员永久 ID 可确定性展开），可见/具名个体单独建档；**默认档不启用抽象人口**。"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 27,
+        "token": "6 个",
+        "tokens": [
+          "6 个",
+          "18 种"
+        ],
+        "nTokens": 2,
+        "context": "| 7 数据驱动 | 关系、阈值、权重、状态转换全在 RON；禁止 `if kind == \"dragon\"`；物种差异靠 `CreatureDef` 继承/标签/变体 + 规则模板 | 6 个手写神话状态表抽为 `StateTableDef` RON（§6.2）；扩到 18 种（§6.4） |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 34,
+        "token": "26 条",
+        "tokens": [
+          "26 条"
+        ],
+        "nTokens": 1,
+        "context": "| 03/04 | 地形列 `TerrainBase`（`C-01/H-*`）、生境 26 条、`state.fire`/`ice`、`Burns`、`EcoDynamic.grazed`、物种 `Ledger`、尸体/进食 `feed`、`K` 承载力 | `IntentProposal`→04 的捕食/被捕食事实；尸体唯一进食者裁决；`DeathCaus"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 40,
+        "token": "05 只",
+        "tokens": [
+          "05 只"
+        ],
+        "nTokens": 1,
+        "context": "| 20 | `CreatureDef`（12 组字段，R-CR §2.2）、`ReactionTable`/`RuleDef`/`Condition`/`Effect`、`TraitDef`、`StatusEffectDef`、`TagIndex`/`ev_index`/`pair_cache` | 05 只定义物种级稀疏行与 `Condition` 子集"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 41,
+        "token": "13 种",
+        "tokens": [
+          "13 种"
+        ],
+        "nTokens": 1,
+        "context": "| 21 | `WeatherKind` 13 种、`HazardKind`、`Cue::Hazard`、`PowerOp::SummonMyth`、`Favor`/信仰 | 神话生物 `source: Summoned/Doom/Natural`；与 `Cue::Hazard` 的状态边 |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 50,
+        "token": "42 秒",
+        "tokens": [
+          "42 秒",
+          "4 步"
+        ],
+        "nTokens": 2,
+        "context": "| 饥饿从 0 起约 42 秒才觅食 | `[复盘记录·待复现]`：每 4 步 +1、到 105 才筛猎物 | 投放 `hunger_start`：神话 0.45（Q12 = 1843）/ 普通 0.25（1024），写入投放事件（§6.6） |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 64,
+        "token": "96 B",
+        "tokens": [
+          "96 B"
+        ],
+        "nTokens": 1,
+        "context": "| `Fauna` | 05；`wb_sim::fauna` 热列 SoA | 见 §2.2；约 64–96 B/只【推算，与 C-04/MEM-05 一致】 | 7 `roster` | ✓ |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 66,
+        "token": "32 条",
+        "tokens": [
+          "32 条"
+        ],
+        "nTokens": 1,
+        "context": "| `Belief` / `BeliefStore` | 05；段 12 `beliefs` | 有界 ≤32 条；`seen_events` ≤8；`known` ≤16 | 12 | ✓ |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 70,
+        "token": "05 只",
+        "tokens": [
+          "05 只"
+        ],
+        "nTokens": 1,
+        "context": "| `Cue`/`CueKind`/`Observation`/`Intent` | `wb_api`（〔R0:C-03/TYPE-13/14/21〕） | 05 只登记 `CueKind` 变体与发射方 | — | ✗ |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 72,
+        "token": "05 只",
+        "tokens": [
+          "05 只"
+        ],
+        "nTokens": 1,
+        "context": "| `Job`/`Reservation` | 07 | 05 只引用与映射 `JobKind` | 11 | ✓ |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 156,
+        "token": "60 tick",
+        "tokens": [
+          "60 tick",
+          "180 tick"
+        ],
+        "nTokens": 2,
+        "context": "- `IntentCooldown`：每个 `AiGoal` 一个 `u16` 剩余冷却 tick（放弃后写入：觅食 40、追猎 60、逃离 0）；失败退避 5–60 tick、同一目标 3 次失败进 180 tick 黑名单（与 07/09 同口径，R-SA §3.4）。"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 173,
+        "token": "05 只",
+        "tokens": [
+          "05 只"
+        ],
+        "nTokens": 1,
+        "context": "05 只读 20 章 `CreatureDef`（R-CR §2.2 的 12 组）中的：`tags`/`lod_class`/六轴分类学 `taxonomy(niche, body_class, sapience, faction_kind, habitat, myth_tier)`（R-CR §1.1）、`hp`/`armor`/`attack`、`hu"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 190,
+        "token": "32 条",
+        "tokens": [
+          "32 条"
+        ],
+        "nTokens": 1,
+        "context": "| Belief | `BeliefStore`（§2.3） | `subject, last_cell, seen, confidence, root, ttl, kind` | 阶段 3 写 `FaunaRare.belief` | 效用、可行性、动画朝向、09 `KnownGrid` | `tick − seen > ttl` 衰减；`> 2×ttl`"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 199,
+        "token": "32 条",
+        "tokens": [
+          "32 条",
+          "60 tick"
+        ],
+        "nTokens": 2,
+        "context": "每类记录的寿命由「它回答什么问题」决定：Cue 回答「这 tick 世界给了什么线索」，tick 末清空；Observation 回答「我感知到了什么」，只在当 tick 规划用；Message 回答「别人告诉我什么」，有明确 `expires`；Belief 回答「我目前相信什么」，有 TTL 与置信度衰减；Intent 回答「我现在想做什么」，被替换就把"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 221,
+        "token": "2 tick",
+        "tokens": [
+          "2 tick",
+          "2,000",
+          "5,000"
+        ],
+        "nTokens": 3,
+        "context": "| L0 | 完整个体 | 活跃块（`Chunk` 模式 `Loaded`）内的具名个体；被玩家命令/事件唤醒者；默认档可见/具名上限 ≤2,000（L0 上限 2,000–5,000，〔R0:C-04/TIER-02〕） | 感知/规划 1–2 tick（`due()` 错峰），移动每 tick | 完整九阶段循环 + Q12 效用 + 小 FSM + 路"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 222,
+        "token": "10 tick",
+        "tokens": [
+          "10 tick"
+        ],
+        "nTokens": 1,
+        "context": "| L1 | 简化代理 | 非活跃块但有具名 ID 的个体 | 每 4–10 tick（Hash 错峰）；期间用缓存意图/直线移动 | 简化效用（少量需求项、无逐候选 A*；直线/局部避障）；无完整 `BeliefStore` 时用 `last_cell` 影子 | `PermId` |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 223,
+        "token": "16 tick",
+        "tokens": [
+          "16 tick"
+        ],
+        "nTokens": 1,
+        "context": "| L2 | 统计群体（`GroupAgent`） | 野生动物群/鱼群/兽群（默认背景生态）；`lod_class=Herd/Stat` | 每 8–16 tick 或事件触发（阶段 7 `RTSIM`/`ECOLOGY`） | 群级效用（迁移/觅食/躲避）+ 组合子片段；群体层面被捕食/扩散；接触/受损/被点选时物化成员 | 成员 `PermId` 列表"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 224,
+        "token": "05 只",
+        "tokens": [
+          "05 只",
+          "10 tick"
+        ],
+        "nTokens": 2,
+        "context": "| L3 | rtsim 表 | 远处聚落级人口、商队、流言、资源丰度（05 只提供接口；主体在 08/13/21） | 每 10 tick 错峰 / 季节事件 | 事件规则 + 闭合积分；`LIFE_EVENT` 0x0073 或 JSON 事件 | 聚落 ID/成员可展开；压力档抽象人口仅本档且 HUD 标注 |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 227,
+        "token": "8 tick",
+        "tokens": [
+          "8 tick"
+        ],
+        "nTokens": 1,
+        "context": "- **上档**：`hot(chunk)` 由模拟状态计算（活跃 ≈ 有具名个体/船/战斗、火/洪水/熔岩、未完成工单、最近 8 tick 被编辑、巨兽，见 13 §4.1），进入 L0 需**连续 2 次**检查为热；L2→L1 当群体进入活跃块或被攻击/被猎；上档从 04 账本/群代理成员表取数，**不得凭空增员**（`closing == live`）"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 228,
+        "token": "4 次",
+        "tokens": [
+          "4 次"
+        ],
+        "nTokens": 1,
+        "context": "- **下档**：退出 L0 需**连续 4 次**检查为冷；合并必须经唯一闸门 `LodGate::coalesce`，把个体状态（存活数、平均饥饿、伤口/疾病计数、位置）写回代理/统计并守恒校验。"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 248,
+        "token": "4 ms",
+        "tokens": [
+          "4 ms"
+        ],
+        "nTokens": 1,
+        "context": "| HTN | `14-space-station-14` 异步规划器（4 ms 队列 / 128 NPC 配额、显式栈+回滚+黑板，`HTNPlanJob.cs:39`、`HTNSystem.cs:26,178,342`） | 多步任务、可中断、层次分解 | 需任务库、配额与挂起；多数生物目标单步 | **仅少量关键个体可选**（英雄/将领/工程队，P2）"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 250,
+        "token": "05 只",
+        "tokens": [
+          "05 只"
+        ],
+        "nTokens": 1,
+        "context": "| 人生事件 LifeEvent | `27-neighborly`（`life_event.py:288-318`、`systems.py:782-835`）：每月枚举事件、带否决算术平均、≥0.5 加权抽 1 | 「事件即行为」+ 历史优先；可扩展考虑项 | 无冷却/互斥会高频重复（其离婚/分手实锤）；无候选索引 O(角色×事件) | **宏观/离屏层（"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 259,
+        "token": "20 个",
+        "tokens": [
+          "20 个",
+          "44,850"
+        ],
+        "nTokens": 2,
+        "context": "- **规模现实**：300 物种两两写关系是 44,850 对（R-CR §4.2），逐条手写与校验不可行。方案 = **定义继承/变体/标签**（20 章 `CreatureDef`: `extends`/`patch`/`tags`/`variants`/`stages`）+ **规则模板×标签对展开**（20 章 `RuleDef` `source:"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 274,
+        "token": "13 种",
+        "tokens": [
+          "13 种"
+        ],
+        "nTokens": 1,
+        "context": "| `Weather(WeatherKind)` | 天气变化（13 种 `WeatherKind` 归 21 章，见 21 §2.2） | 阶段 2 `WEATHER`：仅当 `kind` 变化或个体首次进入/离开 `WeatherCell` 覆盖时广播到块内个体 | 事件驱动；不每 tick 每人对全图发 | WX-23；BL-C 冻结口径 |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 307,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "9 个"
+        ],
+        "nTokens": 2,
+        "context": "- 行结构 `RelRow { kind: RelKind, range: u16, weight_q: Q12, when: CondId, priority: i16, cooldown: u16, source: RuleSource, rule: Option<RuleId> }`，约 16 B 起（R-CR §4.2）；`when` 为 RON 内"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 308,
+        "token": "24 条",
+        "tokens": [
+          "24 条",
+          "05 只"
+        ],
+        "nTokens": 2,
+        "context": "- 通用 `RuleDef`（`on: Trigger / when: Condition / then: [Effect] / priority / weight_q / cooldown / tags / source`）与 24 条样板规则、`Effect`/`Condition` 闭合变体、`TraitDef`/`StatusEffectDef`/`"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 309,
+        "token": "16 位",
+        "tokens": [
+          "16 位"
+        ],
+        "nTokens": 1,
+        "context": "- 求值随机：`stream(seed, SystemId::PLANNING, subject, tick, SALT_RULE(rule_id))`（`salt_tag` 由 `rule_id` 哈希到 16 位常量表）；`priority` 全局同事件降序、同优先级 `(rule_id, subject_id, target_id)` 升序。"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 331,
+        "token": "64 个",
+        "tokens": [
+          "64 个"
+        ],
+        "nTokens": 1,
+        "context": "- **热标签位集**：最热 ≤64 个标签映射 `u64` 位；每 `CreatureDef` 预计算 `tag_bits: u64`，规则预计算 `need_subject/need_target`；过滤 `(e.tag_bits & r.need_subject) == r.need_subject`，超 64 标签退化 `u128` 或二级索引（20"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 343,
+        "token": "1 格",
+        "tokens": [
+          "1 格"
+        ],
+        "nTokens": 1,
+        "context": "| Cave | 只见同层；洞口格与 Ground 相邻时可见 1 格 |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 346,
+        "token": "2 格",
+        "tokens": [
+          "2 格"
+        ],
+        "nTokens": 1,
+        "context": "| 掩蔽 | 前作白兔/跳鼠/海龟可短暂掩蔽；本文用 `Trail.strength` 低置信线索 + `stealth` 修正替代「直接不可见」，近距（≤2 格）仍可见 |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 380,
+        "token": "8 格",
+        "tokens": [
+          "8 格"
+        ],
+        "nTokens": 1,
+        "context": "| 谁能转告 | 人类有语言（06）；群居动物只有「警报」（`MsgKind::Alarm`），同种 8 格内可听；人类可向动物区发无意义消息（忽略） |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 385,
+        "token": "100 tick",
+        "tokens": [
+          "100 tick",
+          "60 tick"
+        ],
+        "nTokens": 2,
+        "context": "| 过期 | 到期 `Message` 丢弃；对应 `Belief` 置信度每 100 tick 减半（查表/Q12 `>>1`），归零删除；目标丢失后 `last_cell` 仍用于 `Hunt` 最多 60 tick，之后降为 `Trail` |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 386,
+        "token": "16 条",
+        "tokens": [
+          "16 条"
+        ],
+        "nTokens": 1,
+        "context": "| 知识同步（09 §9） | `Message.kind = Known{cell, flag, version}` 携带 `(cell, flag, version)`；收到后写 `BeliefStore.known`（≤16 条环形）并向 09 的 `RouteKnowledge` 置位、`version += 1` → `RouteKey` 变化 →"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 397,
+        "token": "60 tick",
+        "tokens": [
+          "60 tick",
+          "180 tick"
+        ],
+        "nTokens": 2,
+        "context": "| `canReach(a, cell)` | 09 `PassGrid` 上有界 A*（预算 384/2048，`poll` 分帧）返回 `Reach{Found, No, Unknown}`；**`Unknown`（预算耗尽）不得当 `No`**：意图保留、路径请求入 `PathQueue`（每实体在途 ≤1、退避 5–60 tick、黑名单 180 t"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 400,
+        "token": "1 格",
+        "tokens": [
+          "1 格"
+        ],
+        "nTokens": 1,
+        "context": "层兼容矩阵：Ground↔Ground、Water↔Water、Bed↔Bed、Cave↔Cave 直接；Ground→Water 接触需 `fishing` 能力且目标 `depth ≤ 3`；Water→Ground 接触需目标在岸边 1 格且捕食者 `ambush`；Air→Ground 接触需 `altitude ≤ 5 m`（`altitude` "
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 404,
+        "token": "60 步",
+        "tokens": [
+          "60 步"
+        ],
+        "nTokens": 1,
+        "context": "`Trail` 来自 04 的 `EcoDynamic.grazed` 与 `state` 焦土位：`strength_q = grazed << 7`（`grazed/32` 的 Q12 归一化）；每 tick 随降雨衰减，雨时衰减 ×2（WX-29）；捕食者在前 60 步找猎物、之后找 `Trail`（前作规则，`[复盘记录·待复现]`）；不做持久气味场"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 441,
+        "token": "60 tick",
+        "tokens": [
+          "60 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 追猎 `Hunt` | `hunger ≥ 1229`（0.30）且猎物 `canSense` | 猎物死亡 / 丢失 60 tick / `hunger ≤ 410`（0.10） |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 443,
+        "token": "150 tick",
+        "tokens": [
+          "150 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 逃离 `Flee` | 威胁 `canSense` 且 `dist < fear_range` | 150 tick 无威胁 Cue |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 444,
+        "token": "60 tick",
+        "tokens": [
+          "60 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 避雨 `Shelter` | `Cue::Weather(Rain)` 且 `weatherwise` 特质 | 雨停 60 tick |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 445,
+        "token": "100 tick",
+        "tokens": [
+          "100 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 避寒潮/热浪（WX-26） | `Cue::Weather(ColdWave/HeatWave)` 且 `weatherwise` | 天气结束 100 tick 或到达营地/阴凉（`shelter`） |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 448,
+        "token": "100 tick",
+        "tokens": [
+          "100 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 护幼 `GuardYoung` | 幼体 `canSense` 且 `dist < 6` 且有亲缘（`Parent`/同群） | 幼体安全 100 tick |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 450,
+        "token": "06 个",
+        "tokens": [
+          "06 个",
+          "4 步",
+          "42 秒"
+        ],
+        "nTokens": 3,
+        "context": "迟滞保证不会在阈值附近每 tick 折返。`weatherwise` 来源：`CreatureDef.traits` 含 `weatherwise`（动物）或 06 个体特质/08 技艺（人类），默认 `false`（WX-26）。**前作证据**：前作龙从投放起饥饿 0、每 4 步 +1、到 105 才筛猎物，约 42 秒（`[复盘记录·待复现]`）；本文"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 460,
+        "token": "10%",
+        "tokens": [
+          "10%"
+        ],
+        "nTokens": 1,
+        "context": "| 4 | `hunger ≥ 3891`（0.95） | 觅食，无视 10% 以下的 `exposure` | 0–3 |"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 467,
+        "token": "60 tick",
+        "tokens": [
+          "60 tick",
+          "180 tick"
+        ],
+        "nTokens": 2,
+        "context": "候选按 `(score DESC, kind_rank ASC, target_id ASC, actor_id ASC)` 排序；`kind_rank` 是 RON 里的固定枚举顺序，`target_id` 是 `PermId`/格键。禁止依赖 `HashMap` 迭代顺序。`commit_bias` 加冷却：同一 `AiGoal` 被放弃后 `coold"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 487,
+        "token": "0.103 ms",
+        "tokens": [
+          "0.103 ms",
+          "3.09 ms"
+        ],
+        "nTokens": 2,
+        "context": "- **分桶 driver**：任意时刻只有「本 tick 到期」的桶被遍历（`DriverBucket.due` 按 `(next_due_tick, PermId)` 有序）；周期/相位来自 `FREQ_TABLE` 与 `due()`；`EV-P15` 证明相位分组存储对百万级调度 0.103 ms 对比桶索引 3.09 ms（`【原型实测·开发机】`"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 488,
+        "token": "16 tick",
+        "tokens": [
+          "16 tick"
+        ],
+        "nTokens": 1,
+        "context": "- **声明式预留（引用 07，05 不另定义 `Reservation`）**：多步行为在进入 `Claim` 时向 07 的预留表声明 `Reservation::{Item, Cell, Tool}`，键 `(owner=PermId, job_id)`；释放只走 `release_all(owner)`（Job 结束/失败/持有者死亡/超时 TTL）"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 502,
+        "token": "0.5 格",
+        "tokens": [
+          "0.5 格"
+        ],
+        "nTokens": 1,
+        "context": "**同坐标用 ID 派生方向**：两体坐标完全相同时分离向量为零会永远叠在一起；用 `stream(seed, SystemId::STEER, me.0, tick.0, SALT_SEP).below(8)` 取 `DIR8` 槽作为伪分离方向，幅度 0.5 格（Q16.16 `0x8000`），确定性可重放。**前作证据**：前作 `steer` 对同"
+      },
+      {
+        "doc": "05",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+        "line": 542,
+        "token": "2 tick",
+        "tokens": [
+          "2 tick"
+        ],
+        "nTokens": 1,
+        "context": "| Sky | 巨兽专属；`altitude ≥ 150` | `fly × 2` | 1 槽/2 tick | — |"
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "05",
+      "file": "05-生物与神话生物AI.md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+      "kind": "base",
+      "slug": "creatures-ai",
+      "present": true,
+      "lines": 968,
+      "cjk": 16421,
+      "minWords": 6000,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH05 | 上游: 00/01/02/03/04/06/07/09/12/13/20/21 | 下游: 06/07/09/10/12/13/14/20/21/25/26"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH05 | 上游: 00/01/02/03/04/06/07/09/12/13/20/21 | 下游: 06/07/09/10/12/13/14/20/21/25/26"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH05 | 上游: 00/01/02/03/04/06/07/09/12/13/20/21 | 下游: 06/07/09/10/12/13/14/20/21/25/26"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH05 | 上游: 00/01/02/03/04/06/07/09/12/13/20/21 | 下游: 06/07/09/10/12/13/14/20/21/25/26"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH05 | 上游: 00/01/02/03/04/06/07/09/12/13/20/21 | 下游: 06/07/09/10/12/13/14/20/21/25/26"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 880,
+            "title": "10. 调研依据"
+          },
+          "决策记录": {
+            "line": 903,
+            "title": "11. 决策记录"
+          },
+          "验收与测试": {
+            "line": 919,
+            "title": "12. 验收与测试"
+          },
+          "开放问题": {
+            "line": 940,
+            "title": "13. 开放问题"
+          },
+          "读完必须能回答": {
+            "line": 957,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 9,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 15
+      },
+      "stamps": {
+        "前作实测·现行": 0,
+        "旧构建（含·旧规则）": 8,
+        "旧规则": 0,
+        "推算": 6,
+        "代码事实": 2,
+        "复盘记录·待复现": 0,
+        "未找到依据": 0,
+        "原型实测": 5
+      },
+      "unstamped": {
+        "count": 236,
+        "lines": 124,
+        "sample": [
+          {
+            "line": 12,
+            "token": "18 种",
+            "tokens": [
+              "18 种"
+            ],
+            "nTokens": 1,
+            "context": "- **范围**：`Fauna`（LOD0/L1 完整个体与简化代理）、L2 统计群体成员物化、L3 宏观表接口、关系表 `ReactionTable` 的物种级稀疏行、`MythState` 与 18 种神话生物状态表、动作→动画快照接口、三组测试与内容门禁。**非范围**：人类个体/家庭/人生事件（06）、承载量与物种账本（04）、寻路算法（09）、通用"
+          },
+          {
+            "line": 13,
+            "token": "18 种",
+            "tokens": [
+              "18 种",
+              "0.7 ms",
+              "0.30 ms"
+            ],
+            "nTokens": 3,
+            "context": "- **R1 必改落点**：C-02（`f32/cos/sin/normalized` → Q12 + `DIR8` 查表）；C-07（`Fauna`/`MythState`/`altitude`/`heading`/`wound`/`nest` 进类型登记）；C-10（需求统一 Q12 `u16` 0–4096）；C-15（统一 `death::kill`"
+          },
+          {
+            "line": 14,
+            "token": "2,000",
+            "tokens": [
+              "2,000",
+              "5,000"
+            ],
+            "nTokens": 2,
+            "context": "- **默认档口径**（〔R0:C-04/TIER-02〕）：1024² 可见/具名个体 ≤2,000（L0 上限 2,000–5,000，按活跃块与 13 §4.1 活跃条件）；野生动物默认背景是 L2 统计群体（成员永久 ID 可确定性展开），可见/具名个体单独建档；**默认档不启用抽象人口**。"
+          },
+          {
+            "line": 27,
+            "token": "6 个",
+            "tokens": [
+              "6 个",
+              "18 种"
+            ],
+            "nTokens": 2,
+            "context": "| 7 数据驱动 | 关系、阈值、权重、状态转换全在 RON；禁止 `if kind == \"dragon\"`；物种差异靠 `CreatureDef` 继承/标签/变体 + 规则模板 | 6 个手写神话状态表抽为 `StateTableDef` RON（§6.2）；扩到 18 种（§6.4） |"
+          },
+          {
+            "line": 34,
+            "token": "26 条",
+            "tokens": [
+              "26 条"
+            ],
+            "nTokens": 1,
+            "context": "| 03/04 | 地形列 `TerrainBase`（`C-01/H-*`）、生境 26 条、`state.fire`/`ice`、`Burns`、`EcoDynamic.grazed`、物种 `Ledger`、尸体/进食 `feed`、`K` 承载力 | `IntentProposal`→04 的捕食/被捕食事实；尸体唯一进食者裁决；`DeathCaus"
+          },
+          {
+            "line": 40,
+            "token": "05 只",
+            "tokens": [
+              "05 只"
+            ],
+            "nTokens": 1,
+            "context": "| 20 | `CreatureDef`（12 组字段，R-CR §2.2）、`ReactionTable`/`RuleDef`/`Condition`/`Effect`、`TraitDef`、`StatusEffectDef`、`TagIndex`/`ev_index`/`pair_cache` | 05 只定义物种级稀疏行与 `Condition` 子集"
+          },
+          {
+            "line": 41,
+            "token": "13 种",
+            "tokens": [
+              "13 种"
+            ],
+            "nTokens": 1,
+            "context": "| 21 | `WeatherKind` 13 种、`HazardKind`、`Cue::Hazard`、`PowerOp::SummonMyth`、`Favor`/信仰 | 神话生物 `source: Summoned/Doom/Natural`；与 `Cue::Hazard` 的状态边 |"
+          },
+          {
+            "line": 50,
+            "token": "42 秒",
+            "tokens": [
+              "42 秒",
+              "4 步"
+            ],
+            "nTokens": 2,
+            "context": "| 饥饿从 0 起约 42 秒才觅食 | `[复盘记录·待复现]`：每 4 步 +1、到 105 才筛猎物 | 投放 `hunger_start`：神话 0.45（Q12 = 1843）/ 普通 0.25（1024），写入投放事件（§6.6） |"
+          },
+          {
+            "line": 64,
+            "token": "96 B",
+            "tokens": [
+              "96 B"
+            ],
+            "nTokens": 1,
+            "context": "| `Fauna` | 05；`wb_sim::fauna` 热列 SoA | 见 §2.2；约 64–96 B/只【推算，与 C-04/MEM-05 一致】 | 7 `roster` | ✓ |"
+          },
+          {
+            "line": 66,
+            "token": "32 条",
+            "tokens": [
+              "32 条"
+            ],
+            "nTokens": 1,
+            "context": "| `Belief` / `BeliefStore` | 05；段 12 `beliefs` | 有界 ≤32 条；`seen_events` ≤8；`known` ≤16 | 12 | ✓ |"
+          },
+          {
+            "line": 70,
+            "token": "05 只",
+            "tokens": [
+              "05 只"
+            ],
+            "nTokens": 1,
+            "context": "| `Cue`/`CueKind`/`Observation`/`Intent` | `wb_api`（〔R0:C-03/TYPE-13/14/21〕） | 05 只登记 `CueKind` 变体与发射方 | — | ✗ |"
+          },
+          {
+            "line": 72,
+            "token": "05 只",
+            "tokens": [
+              "05 只"
+            ],
+            "nTokens": 1,
+            "context": "| `Job`/`Reservation` | 07 | 05 只引用与映射 `JobKind` | 11 | ✓ |"
+          },
+          {
+            "line": 156,
+            "token": "60 tick",
+            "tokens": [
+              "60 tick",
+              "180 tick"
+            ],
+            "nTokens": 2,
+            "context": "- `IntentCooldown`：每个 `AiGoal` 一个 `u16` 剩余冷却 tick（放弃后写入：觅食 40、追猎 60、逃离 0）；失败退避 5–60 tick、同一目标 3 次失败进 180 tick 黑名单（与 07/09 同口径，R-SA §3.4）。"
+          },
+          {
+            "line": 173,
+            "token": "05 只",
+            "tokens": [
+              "05 只"
+            ],
+            "nTokens": 1,
+            "context": "05 只读 20 章 `CreatureDef`（R-CR §2.2 的 12 组）中的：`tags`/`lod_class`/六轴分类学 `taxonomy(niche, body_class, sapience, faction_kind, habitat, myth_tier)`（R-CR §1.1）、`hp`/`armor`/`attack`、`hu"
+          },
+          {
+            "line": 190,
+            "token": "32 条",
+            "tokens": [
+              "32 条"
+            ],
+            "nTokens": 1,
+            "context": "| Belief | `BeliefStore`（§2.3） | `subject, last_cell, seen, confidence, root, ttl, kind` | 阶段 3 写 `FaunaRare.belief` | 效用、可行性、动画朝向、09 `KnownGrid` | `tick − seen > ttl` 衰减；`> 2×ttl`"
+          },
+          {
+            "line": 199,
+            "token": "32 条",
+            "tokens": [
+              "32 条",
+              "60 tick"
+            ],
+            "nTokens": 2,
+            "context": "每类记录的寿命由「它回答什么问题」决定：Cue 回答「这 tick 世界给了什么线索」，tick 末清空；Observation 回答「我感知到了什么」，只在当 tick 规划用；Message 回答「别人告诉我什么」，有明确 `expires`；Belief 回答「我目前相信什么」，有 TTL 与置信度衰减；Intent 回答「我现在想做什么」，被替换就把"
+          },
+          {
+            "line": 221,
+            "token": "2 tick",
+            "tokens": [
+              "2 tick",
+              "2,000",
+              "5,000"
+            ],
+            "nTokens": 3,
+            "context": "| L0 | 完整个体 | 活跃块（`Chunk` 模式 `Loaded`）内的具名个体；被玩家命令/事件唤醒者；默认档可见/具名上限 ≤2,000（L0 上限 2,000–5,000，〔R0:C-04/TIER-02〕） | 感知/规划 1–2 tick（`due()` 错峰），移动每 tick | 完整九阶段循环 + Q12 效用 + 小 FSM + 路"
+          },
+          {
+            "line": 222,
+            "token": "10 tick",
+            "tokens": [
+              "10 tick"
+            ],
+            "nTokens": 1,
+            "context": "| L1 | 简化代理 | 非活跃块但有具名 ID 的个体 | 每 4–10 tick（Hash 错峰）；期间用缓存意图/直线移动 | 简化效用（少量需求项、无逐候选 A*；直线/局部避障）；无完整 `BeliefStore` 时用 `last_cell` 影子 | `PermId` |"
+          },
+          {
+            "line": 223,
+            "token": "16 tick",
+            "tokens": [
+              "16 tick"
+            ],
+            "nTokens": 1,
+            "context": "| L2 | 统计群体（`GroupAgent`） | 野生动物群/鱼群/兽群（默认背景生态）；`lod_class=Herd/Stat` | 每 8–16 tick 或事件触发（阶段 7 `RTSIM`/`ECOLOGY`） | 群级效用（迁移/觅食/躲避）+ 组合子片段；群体层面被捕食/扩散；接触/受损/被点选时物化成员 | 成员 `PermId` 列表"
+          },
+          {
+            "line": 224,
+            "token": "05 只",
+            "tokens": [
+              "05 只",
+              "10 tick"
+            ],
+            "nTokens": 2,
+            "context": "| L3 | rtsim 表 | 远处聚落级人口、商队、流言、资源丰度（05 只提供接口；主体在 08/13/21） | 每 10 tick 错峰 / 季节事件 | 事件规则 + 闭合积分；`LIFE_EVENT` 0x0073 或 JSON 事件 | 聚落 ID/成员可展开；压力档抽象人口仅本档且 HUD 标注 |"
+          },
+          {
+            "line": 227,
+            "token": "8 tick",
+            "tokens": [
+              "8 tick"
+            ],
+            "nTokens": 1,
+            "context": "- **上档**：`hot(chunk)` 由模拟状态计算（活跃 ≈ 有具名个体/船/战斗、火/洪水/熔岩、未完成工单、最近 8 tick 被编辑、巨兽，见 13 §4.1），进入 L0 需**连续 2 次**检查为热；L2→L1 当群体进入活跃块或被攻击/被猎；上档从 04 账本/群代理成员表取数，**不得凭空增员**（`closing == live`）"
+          },
+          {
+            "line": 228,
+            "token": "4 次",
+            "tokens": [
+              "4 次"
+            ],
+            "nTokens": 1,
+            "context": "- **下档**：退出 L0 需**连续 4 次**检查为冷；合并必须经唯一闸门 `LodGate::coalesce`，把个体状态（存活数、平均饥饿、伤口/疾病计数、位置）写回代理/统计并守恒校验。"
+          },
+          {
+            "line": 248,
+            "token": "4 ms",
+            "tokens": [
+              "4 ms"
+            ],
+            "nTokens": 1,
+            "context": "| HTN | `14-space-station-14` 异步规划器（4 ms 队列 / 128 NPC 配额、显式栈+回滚+黑板，`HTNPlanJob.cs:39`、`HTNSystem.cs:26,178,342`） | 多步任务、可中断、层次分解 | 需任务库、配额与挂起；多数生物目标单步 | **仅少量关键个体可选**（英雄/将领/工程队，P2）"
+          },
+          {
+            "line": 250,
+            "token": "05 只",
+            "tokens": [
+              "05 只"
+            ],
+            "nTokens": 1,
+            "context": "| 人生事件 LifeEvent | `27-neighborly`（`life_event.py:288-318`、`systems.py:782-835`）：每月枚举事件、带否决算术平均、≥0.5 加权抽 1 | 「事件即行为」+ 历史优先；可扩展考虑项 | 无冷却/互斥会高频重复（其离婚/分手实锤）；无候选索引 O(角色×事件) | **宏观/离屏层（"
+          },
+          {
+            "line": 259,
+            "token": "20 个",
+            "tokens": [
+              "20 个",
+              "44,850"
+            ],
+            "nTokens": 2,
+            "context": "- **规模现实**：300 物种两两写关系是 44,850 对（R-CR §4.2），逐条手写与校验不可行。方案 = **定义继承/变体/标签**（20 章 `CreatureDef`: `extends`/`patch`/`tags`/`variants`/`stages`）+ **规则模板×标签对展开**（20 章 `RuleDef` `source:"
+          },
+          {
+            "line": 274,
+            "token": "13 种",
+            "tokens": [
+              "13 种"
+            ],
+            "nTokens": 1,
+            "context": "| `Weather(WeatherKind)` | 天气变化（13 种 `WeatherKind` 归 21 章，见 21 §2.2） | 阶段 2 `WEATHER`：仅当 `kind` 变化或个体首次进入/离开 `WeatherCell` 覆盖时广播到块内个体 | 事件驱动；不每 tick 每人对全图发 | WX-23；BL-C 冻结口径 |"
+          },
+          {
+            "line": 307,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "9 个"
+            ],
+            "nTokens": 2,
+            "context": "- 行结构 `RelRow { kind: RelKind, range: u16, weight_q: Q12, when: CondId, priority: i16, cooldown: u16, source: RuleSource, rule: Option<RuleId> }`，约 16 B 起（R-CR §4.2）；`when` 为 RON 内"
+          },
+          {
+            "line": 308,
+            "token": "24 条",
+            "tokens": [
+              "24 条",
+              "05 只"
+            ],
+            "nTokens": 2,
+            "context": "- 通用 `RuleDef`（`on: Trigger / when: Condition / then: [Effect] / priority / weight_q / cooldown / tags / source`）与 24 条样板规则、`Effect`/`Condition` 闭合变体、`TraitDef`/`StatusEffectDef`/`"
+          },
+          {
+            "line": 309,
+            "token": "16 位",
+            "tokens": [
+              "16 位"
+            ],
+            "nTokens": 1,
+            "context": "- 求值随机：`stream(seed, SystemId::PLANNING, subject, tick, SALT_RULE(rule_id))`（`salt_tag` 由 `rule_id` 哈希到 16 位常量表）；`priority` 全局同事件降序、同优先级 `(rule_id, subject_id, target_id)` 升序。"
+          },
+          {
+            "line": 331,
+            "token": "64 个",
+            "tokens": [
+              "64 个"
+            ],
+            "nTokens": 1,
+            "context": "- **热标签位集**：最热 ≤64 个标签映射 `u64` 位；每 `CreatureDef` 预计算 `tag_bits: u64`，规则预计算 `need_subject/need_target`；过滤 `(e.tag_bits & r.need_subject) == r.need_subject`，超 64 标签退化 `u128` 或二级索引（20"
+          },
+          {
+            "line": 343,
+            "token": "1 格",
+            "tokens": [
+              "1 格"
+            ],
+            "nTokens": 1,
+            "context": "| Cave | 只见同层；洞口格与 Ground 相邻时可见 1 格 |"
+          },
+          {
+            "line": 346,
+            "token": "2 格",
+            "tokens": [
+              "2 格"
+            ],
+            "nTokens": 1,
+            "context": "| 掩蔽 | 前作白兔/跳鼠/海龟可短暂掩蔽；本文用 `Trail.strength` 低置信线索 + `stealth` 修正替代「直接不可见」，近距（≤2 格）仍可见 |"
+          },
+          {
+            "line": 380,
+            "token": "8 格",
+            "tokens": [
+              "8 格"
+            ],
+            "nTokens": 1,
+            "context": "| 谁能转告 | 人类有语言（06）；群居动物只有「警报」（`MsgKind::Alarm`），同种 8 格内可听；人类可向动物区发无意义消息（忽略） |"
+          },
+          {
+            "line": 385,
+            "token": "100 tick",
+            "tokens": [
+              "100 tick",
+              "60 tick"
+            ],
+            "nTokens": 2,
+            "context": "| 过期 | 到期 `Message` 丢弃；对应 `Belief` 置信度每 100 tick 减半（查表/Q12 `>>1`），归零删除；目标丢失后 `last_cell` 仍用于 `Hunt` 最多 60 tick，之后降为 `Trail` |"
+          },
+          {
+            "line": 386,
+            "token": "16 条",
+            "tokens": [
+              "16 条"
+            ],
+            "nTokens": 1,
+            "context": "| 知识同步（09 §9） | `Message.kind = Known{cell, flag, version}` 携带 `(cell, flag, version)`；收到后写 `BeliefStore.known`（≤16 条环形）并向 09 的 `RouteKnowledge` 置位、`version += 1` → `RouteKey` 变化 →"
+          },
+          {
+            "line": 397,
+            "token": "60 tick",
+            "tokens": [
+              "60 tick",
+              "180 tick"
+            ],
+            "nTokens": 2,
+            "context": "| `canReach(a, cell)` | 09 `PassGrid` 上有界 A*（预算 384/2048，`poll` 分帧）返回 `Reach{Found, No, Unknown}`；**`Unknown`（预算耗尽）不得当 `No`**：意图保留、路径请求入 `PathQueue`（每实体在途 ≤1、退避 5–60 tick、黑名单 180 t"
+          },
+          {
+            "line": 400,
+            "token": "1 格",
+            "tokens": [
+              "1 格"
+            ],
+            "nTokens": 1,
+            "context": "层兼容矩阵：Ground↔Ground、Water↔Water、Bed↔Bed、Cave↔Cave 直接；Ground→Water 接触需 `fishing` 能力且目标 `depth ≤ 3`；Water→Ground 接触需目标在岸边 1 格且捕食者 `ambush`；Air→Ground 接触需 `altitude ≤ 5 m`（`altitude` "
+          },
+          {
+            "line": 404,
+            "token": "60 步",
+            "tokens": [
+              "60 步"
+            ],
+            "nTokens": 1,
+            "context": "`Trail` 来自 04 的 `EcoDynamic.grazed` 与 `state` 焦土位：`strength_q = grazed << 7`（`grazed/32` 的 Q12 归一化）；每 tick 随降雨衰减，雨时衰减 ×2（WX-29）；捕食者在前 60 步找猎物、之后找 `Trail`（前作规则，`[复盘记录·待复现]`）；不做持久气味场"
+          },
+          {
+            "line": 441,
+            "token": "60 tick",
+            "tokens": [
+              "60 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 追猎 `Hunt` | `hunger ≥ 1229`（0.30）且猎物 `canSense` | 猎物死亡 / 丢失 60 tick / `hunger ≤ 410`（0.10） |"
+          },
+          {
+            "line": 443,
+            "token": "150 tick",
+            "tokens": [
+              "150 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 逃离 `Flee` | 威胁 `canSense` 且 `dist < fear_range` | 150 tick 无威胁 Cue |"
+          },
+          {
+            "line": 444,
+            "token": "60 tick",
+            "tokens": [
+              "60 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 避雨 `Shelter` | `Cue::Weather(Rain)` 且 `weatherwise` 特质 | 雨停 60 tick |"
+          },
+          {
+            "line": 445,
+            "token": "100 tick",
+            "tokens": [
+              "100 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 避寒潮/热浪（WX-26） | `Cue::Weather(ColdWave/HeatWave)` 且 `weatherwise` | 天气结束 100 tick 或到达营地/阴凉（`shelter`） |"
+          },
+          {
+            "line": 448,
+            "token": "100 tick",
+            "tokens": [
+              "100 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 护幼 `GuardYoung` | 幼体 `canSense` 且 `dist < 6` 且有亲缘（`Parent`/同群） | 幼体安全 100 tick |"
+          },
+          {
+            "line": 450,
+            "token": "06 个",
+            "tokens": [
+              "06 个",
+              "4 步",
+              "42 秒"
+            ],
+            "nTokens": 3,
+            "context": "迟滞保证不会在阈值附近每 tick 折返。`weatherwise` 来源：`CreatureDef.traits` 含 `weatherwise`（动物）或 06 个体特质/08 技艺（人类），默认 `false`（WX-26）。**前作证据**：前作龙从投放起饥饿 0、每 4 步 +1、到 105 才筛猎物，约 42 秒（`[复盘记录·待复现]`）；本文"
+          },
+          {
+            "line": 460,
+            "token": "10%",
+            "tokens": [
+              "10%"
+            ],
+            "nTokens": 1,
+            "context": "| 4 | `hunger ≥ 3891`（0.95） | 觅食，无视 10% 以下的 `exposure` | 0–3 |"
+          },
+          {
+            "line": 467,
+            "token": "60 tick",
+            "tokens": [
+              "60 tick",
+              "180 tick"
+            ],
+            "nTokens": 2,
+            "context": "候选按 `(score DESC, kind_rank ASC, target_id ASC, actor_id ASC)` 排序；`kind_rank` 是 RON 里的固定枚举顺序，`target_id` 是 `PermId`/格键。禁止依赖 `HashMap` 迭代顺序。`commit_bias` 加冷却：同一 `AiGoal` 被放弃后 `coold"
+          },
+          {
+            "line": 487,
+            "token": "0.103 ms",
+            "tokens": [
+              "0.103 ms",
+              "3.09 ms"
+            ],
+            "nTokens": 2,
+            "context": "- **分桶 driver**：任意时刻只有「本 tick 到期」的桶被遍历（`DriverBucket.due` 按 `(next_due_tick, PermId)` 有序）；周期/相位来自 `FREQ_TABLE` 与 `due()`；`EV-P15` 证明相位分组存储对百万级调度 0.103 ms 对比桶索引 3.09 ms（`【原型实测·开发机】`"
+          },
+          {
+            "line": 488,
+            "token": "16 tick",
+            "tokens": [
+              "16 tick"
+            ],
+            "nTokens": 1,
+            "context": "- **声明式预留（引用 07，05 不另定义 `Reservation`）**：多步行为在进入 `Claim` 时向 07 的预留表声明 `Reservation::{Item, Cell, Tool}`，键 `(owner=PermId, job_id)`；释放只走 `release_all(owner)`（Job 结束/失败/持有者死亡/超时 TTL）"
+          },
+          {
+            "line": 502,
+            "token": "0.5 格",
+            "tokens": [
+              "0.5 格"
+            ],
+            "nTokens": 1,
+            "context": "**同坐标用 ID 派生方向**：两体坐标完全相同时分离向量为零会永远叠在一起；用 `stream(seed, SystemId::STEER, me.0, tick.0, SALT_SEP).below(8)` 取 `DIR8` 槽作为伪分离方向，幅度 0.5 格（Q16.16 `0x8000`），确定性可重放。**前作证据**：前作 `steer` 对同"
+          },
+          {
+            "line": 542,
+            "token": "2 tick",
+            "tokens": [
+              "2 tick"
+            ],
+            "nTokens": 1,
+            "context": "| Sky | 巨兽专属；`altitude ≥ 150` | `fly × 2` | 1 槽/2 tick | — |"
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 0,
+        "asFact": 0,
+        "items": []
+      },
+      "anchors": {
+        "total": 45,
+        "projectIdAnchors": 1,
+        "pathAnchors": 44,
+        "counts": {
+          "projectIdColon": 1,
+          "projectIdSpace": 0,
+          "projectIdSlash": 0,
+          "reports": 0,
+          "repos": 0,
+          "synthesis": 0,
+          "localGeneric": 0,
+          "externalGeneric": 44
+        },
+        "checked": 1,
+        "valid": 1,
+        "invalidCount": 0,
+        "unchecked": 44,
+        "invalid": []
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 22,
+            "rule": "camera-lod-mention",
+            "category": "review",
+            "severity": "warn",
+            "match": "相机缩放只改渲染 LOD",
+            "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+            "context": "| 1 镜头不是模拟 | LOD 档位由模拟状态（`Chunk` 模式、`lod` 持久列、玩家显式「关注」命令）决定；相机缩放只改渲染 LOD（10 章） | 删「关注度/相机档位」措辞（C-03；SA-10）；新增 `Focus` 命令语义（入命令日志与存档） |"
+          },
+          {
+            "line": 245,
+            "rule": "old-term-behavior-tree",
+            "category": "review",
+            "severity": "warn",
+            "match": "行为树",
+            "note": "旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境",
+            "context": "| 行为树（BT） | `08-dwarfcorp` 协程 `Act`（`Act.cs:20-70`）；`18-cataclysm-dda` 行为树+utility 混合 | 可视化、复用子树 | 每 tick 重评成本；确定性顺序需额外约束；无编辑器收益减半 | **仅作局部动作序列壳**（可组合 running/并行/重试的局部片段），不上升为全局范式；"
+          },
+          {
+            "line": 245,
+            "rule": "old-term-behavior-tree",
+            "category": "review",
+            "severity": "warn",
+            "match": "行为树",
+            "note": "旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境",
+            "context": "| 行为树（BT） | `08-dwarfcorp` 协程 `Act`（`Act.cs:20-70`）；`18-cataclysm-dda` 行为树+utility 混合 | 可视化、复用子树 | 每 tick 重评成本；确定性顺序需额外约束；无编辑器收益减半 | **仅作局部动作序列壳**（可组合 running/并行/重试的局部片段），不上升为全局范式；"
+          },
+          {
+            "line": 307,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- 行结构 `RelRow { kind: RelKind, range: u16, weight_q: Q12, when: CondId, priority: i16, cooldown: u16, source: RuleSource, rule: Option<RuleId> }`，约 16 B 起（R-CR §4.2）；`when` 为 RON 内"
+          },
+          {
+            "line": 649,
+            "rule": "old-term-behavior-tree",
+            "category": "review",
+            "severity": "warn",
+            "match": "行为树",
+            "note": "旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境",
+            "context": "- **术语**：状态表是「固定优先级瀑布」式状态转换表；不要称其为行为树、思考树或 GOAL/HTN。"
+          },
+          {
+            "line": 924,
+            "rule": "camera-lod-mention",
+            "category": "review",
+            "severity": "warn",
+            "match": "LOD 与相机",
+            "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+            "context": "| 2 | LOD 与相机解耦 | 缩放/窗口/相机变化不改 `world_hash` 与 `entities_by_tier`；`lod` 入档；Hero 永不降级 | T05-05、T05-06 | M3 |"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 6
+      },
+      "crossRefs": {
+        "total": 1,
+        "ok": 0,
+        "brokenCount": 1,
+        "broken": [
+          {
+            "line": 651,
+            "style": "见 NN 章",
+            "start": 41,
+            "end": 47,
+            "raw": "见 20 章",
+            "doc": "20",
+            "section": null,
+            "reason": "target_planned_chapter_missing",
+            "targetFile": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md"
+          }
+        ],
+        "refs": [
+          {
+            "line": 651,
+            "style": "见 NN 章",
+            "start": 41,
+            "end": 47,
+            "raw": "见 20 章",
+            "doc": "20",
+            "section": null
+          }
+        ]
+      },
+      "links": {
+        "total": 5,
+        "ok": 5,
+        "brokenCount": 0,
+        "broken": []
+      },
+      "cgap": {
+        "assigned": [
+          "C-02",
+          "C-07",
+          "C-10",
+          "C-15",
+          "GAP-02",
+          "GAP-04",
+          "GAP-05",
+          "GAP-08"
+        ],
+        "assignedC": [
+          "C-02",
+          "C-07",
+          "C-10",
+          "C-15"
+        ],
+        "assignedGap": [
+          "GAP-02",
+          "GAP-04",
+          "GAP-05",
+          "GAP-08"
+        ],
+        "mentioned": [
+          "C-02",
+          "C-07",
+          "C-10",
+          "C-15",
+          "GAP-02",
+          "GAP-04",
+          "GAP-05",
+          "GAP-08"
+        ],
+        "missing": [],
+        "cAssigned": 4,
+        "cMentioned": 4,
+        "gapAssigned": 4,
+        "gapMentioned": 4,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 12,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 236 处（124 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 22,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[camera-lod-mention] 相机缩放只改渲染 LOD — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 245,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 245,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 307,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 649,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 924,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[camera-lod-mention] LOD 与相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md",
+          "line": 651,
+          "severity": "error",
+          "type": "broken_cross_ref",
+          "message": "见 20 章 → target_planned_chapter_missing（20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md）"
+        }
+      ],
+      "errorCount": 1,
+      "warningCount": 7
+    }
+  ]
+}

@@ -357,12 +357,12 @@ pub const JOB_OPEN_TIMEOUT: u64 = 240;
 pub const JOB_CLAIM_TIMEOUT: u64 = 160;
 pub const JOB_MAX_ATTEMPTS: u8 = 2;
 
-pub const FIRE_TTL: u16 = 40; // 单格火寿命上限（tick）
+pub const FIRE_TTL: u16 = 32; // 单格火寿命上限（tick）
 pub const FIRE_VEG_BURN_PER_TICK: u8 = 2;
 pub const FIRE_TREE_BURN_INTERVAL: u16 = 4;
-pub const FIRE_SPREAD_BASE_PM: i32 = 10;
-pub const FIRE_SPREAD_MAX_PM: i32 = 40;
-pub const FIRE_SPREAD_MIN_PM: i32 = 2;
+pub const FIRE_SPREAD_BASE_PM: i32 = 13;
+pub const FIRE_SPREAD_MAX_PM: i32 = 38;
+pub const FIRE_SPREAD_MIN_PM: i32 = 3;
 pub const FIRE_WAKE_TICKS: u64 = 2;
 
 pub const TREE_GROW_MIN_VEG: u8 = 70;

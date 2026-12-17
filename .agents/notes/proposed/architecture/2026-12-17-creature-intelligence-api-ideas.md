@@ -16,6 +16,8 @@ Status: proposed
 
 每个 Idea 的产出结构：`exploration.md`（≥6000 字，真实来源锚点）、`experiment.md`（可选：小实验/基准/估算）、`debate.md`（正反论据、适用边界、成本与收益、对架构的影响、结论建议）、`verdict.md`（主进程裁决）。采纳项需写 implemented 决策笔记并回填蓝图相应章节（05/20/23 等）。
 
+> 进展（2026-12-17）：IDEAS LAB 已建立，I-01/I-02/I-03 均完成探索、辩论与裁决并回填蓝图，裁决见 [IDEAS LAB 三项裁决](../../implemented/architecture/2026-12-17-ideas-lab-verdicts-i01-i02-i03.md)。
+
 ## Alternatives considered
 
 - **不设专门流程，直接并入现有内容/联机研究任务** — 最强论据是省一层管理、少几个文件。但这些设想可能改变内容/脚本/AI 的架构边界，需要独立探索与辩论、并留下可追溯的裁决；并入常规任务容易被“当作普通细节”草率处理，故设立独立 IDEAS LAB。
