@@ -226,3 +226,43 @@
 2. **合并后立即（V0-02/V0-03 合并前）**：主进程登记 R0 v0.4 `V04-V001…V007`（按 P2-14 补全描述、改 R0 TYPE-05 与 `ARCHITECTURE_LAYERING_GUIDELINES.md:71` 的 `apply` 措辞），并以小补丁/注记闭合 **P1-1**（`SaveMetaView.rule_hash` + 段职责 + `SaveBuilder`/原始容器 API 方案 + `SaveSectionProvider` 关系）、**P1-2**（`TerrainPlane` 布局/warm/18C/`sections` 归属）、**P1-4**（`world_hash` 单源）。
 3. **随 V0-04/V0-06/V0-12/V0-17 处理**：**P1-3**（姓名/动作/原因解析表与 `needs` 映射）、P2-8/P2-9；**随 V0-07**：P2-10（`PowerPreview/Resolution/PowerEffects` 一次性定稿）；其余 P2 排期/文档修订。
 4. 低成本修正：报告 §6.1/§5.2/§4 V0-08 文字（P2-1、P2-14）；`contract_ports.rs:539` 冗余语句（P2-15）；`EventView` 同名消歧（P2-3）与版本号口径（P2-4）由主进程裁决。
+
+---
+
+## 11. 修复复验（`v0-01-wbapi-fix`，2026-12-18）
+
+> 修复分支：`feat/v0-01-wbapi-contracts`（worktree `E:/新worldbox项目调查/game-worktrees/v0-01-wbapi-contracts`）；修复提交 `b205c9e`（P1×4 + P2 快改）+ 合并 `main @ 53b5d43` 的 merge commit（见回执/git log）。修复报告见 `docs/V0_01_WBAPI_CONTRACTS_REPORT.md` §8。未 push/未 merge 到 main。
+> 环境：`CARGO_TARGET_DIR=E:\rust\target-v001`、`CARGO_HOME=E:\rust\cargo`、`RUSTUP_HOME=E:\rust\rustup`、`PATH=/e/rust/cargo/bin:$PATH`。
+
+### 11.1 P1 逐条复核
+
+| ID | 状态 | 复核要点 |
+|---|---|---|
+| **P1-1** | **FIXED** | `SaveMetaView` 新增 `rule_hash: [u8; 32]`；`SAVE_CODEC_SECTION_IDS=[0..4]` / `SAVE_TERRAIN_SECTION=18` / `SAVE_SOURCE_SECTION_IDS=[5..=22]` 冻结段职责（codec 独占 0–4；source 写 5–22，18 可选优先、否则 `SessionSaveSource::terrain()`）；文档明确 `SaveBuilder` 自动段冲突不可直接用于 `SaveCodec::encode`；`SectionWriter::write_section_versioned` 默认方法补 version/flags；`SaveSectionProvider` 标注遗留；`SessionSaveSource::terrain()` 默认 `None`。测试：`save_port_rule_hash_sections_and_terrain_contract`。 |
+| **P1-2** | **FIXED** | `TerrainPlane.hot` 冻结为行主序 16 B/格（逐字节布局 + `TERRAIN_CELL_BYTES`）；`warm` 定义为 18B 子区原始载荷；新增 `elem: Vec<u8>`（18C 原始子区）；`LoadedSession.sections` 明确为 TOC 全部段原文（含段 18 与未知段 id>22，G3），`terrain` 为解码便捷视图。测试同上 + `size_report` 更新（`TerrainPlane≤80`、`SaveMetaView≤128`）。 |
+| **P1-3** | **FIXED** | `wb_api::view` 冻结 `ACTION_*`(12)/`REASON_*`(15)/`ANIM_*`(8) + `*_KEYS`/`*_LABELS_ZH`/查表函数（越界安全回退）；`needs[4]` 槽位 `NEEDS_SLOT_*` + `q12_to_need_u8`（人类 `[hunger,energy,social,safety]`、动物 `[hunger,energy,threat,0]`）；`WorldView::resolve_name(name_key)` 默认方法 + `NAME_KEY_NONE=0` 约定。经查 `wb_data` 无 names/action schema，V0 走内置表 + 会话程序化姓名表（`ContentBundle.names` 待 wb_data schema，不阻塞）。测试：`entity_ext_resolution_tables_and_name_lookup`。 |
+| **P1-4** | **FIXED** | WBH2 公式与常量冻结于 `wb_api::session`（`WORLD_HASH_TAG/WORLD_HASH_DOMAIN_SIM/WORLD_HASH_BYTES`）；组合实现单源移入 `wb_world::hash::{WorldHashClockIds, compose_world_hash}`；`wb_save::world_hash` 委托之且字节流逐字节不变（`t0_golden_world_hash_and_container_bytes` 通过；新增字节流锁定测试）；`GameSession::world_hash` 文档给出完整规范流与 `state_hash().world_hash` 检查点等值约定。测试：`wb_save/world_hash.rs::v0_01_world_hash_delegates_to_wb_world_compose_and_locks_byte_stream`、`wb_world/hash/tests.rs::v0_01_compose_world_hash_is_deterministic_and_pure`、`contract_ports::mock_session_runs_the_v0_protocol`（state_hash/world_hash 一致 + 常量断言）。 |
+
+### 11.2 P2 复核
+
+- 已处理：P2-1/P2-2（报告计数与 doc 口径更正）、P2-5（暂停逐步 `last_due=1` + 单测；`TickClock` 例外记录）、P2-6/P2-7（`submit` 时序、节奏 owner、`SessionPhase` 迁移文档）、P2-8（`PowerParamView`/`params`、`line/col`、`rule_count`）、P2-9（编年史映射/排序文档 + Mock 排序对齐）、P2-11（`format_major/minor` 与 `peek` 约定）、P2-12（`SessionError::source()`、`SaveError` 实现 `Display+Error`）、P2-13（`ContentSource` 缓存/`build_bundle` 二分文档、`new_session_with_bundle` 默认方法）、P2-14（候选/报告文字补全）、P2-15（删除冗余语句 + 数值断言）。
+- 记录/延后：P2-3（`EventView` 同名白名单待 R0）、P2-4（`[CONTRACT-CHANGE]` 已写入 `power.rs`，`WB_API_VERSION` 保持 1 待主进程批准 `V04-V006`）、P2-10（`PowerPreview/Resolution/PowerEffects` 字段随 V0-07 一次性定稿；本轮仅在文档标注）。
+
+### 11.3 合并 main 与冲突处理
+
+- `git merge main`（`53b5d43`，含 arch-sim/v0-slice-scenarios/i5-atlas/i3-wbnet/content-batch2/i6-wx/gen-spinup 等）：仅 `crates/wb_api/src/lib.rs` 冲突，已取并集（`save`/`session`/`sim` 模块与重导出全保留）。
+- arch-sim `PowerHandler`：`wb_sim::session::SimSession` 改为只读 `preview`/`resolve`（实现 `wb_api::PowerHandler`）；原 `apply` 逻辑迁入新增 `wb_sim::session::PowerHost::apply_power`（`PowerHost` + `impl for SimSession`，注释注明后续由 i6-powers-handlers `PowerRuntime` 接管）；`wb_sim/tests/session_root.rs` 同步改调。
+- `CommandKind`/`wb_net` 现有语义未改；`wb_headless/tests/full_stack.rs` 金值沿用 main 的 WBH2（全部通过）。
+
+### 11.4 门禁实跑
+
+| 检查 | 结果 |
+|---|---|
+| `cargo fmt --all -- --check` | 通过 |
+| `cargo test -p wb_api --locked` | 通过：29 单测 + 7 `contract_ports` + 2 `size_report`；0 失败 |
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | 通过（0 警告） |
+| `RUSTDOCFLAGS="-D warnings" cargo doc -p wb_api --no-deps --locked` | 通过 |
+| `cargo test --workspace --locked` | 通过：**1723 passed / 0 failed / 10 ignored**（ignored 均既有：wb_core 1、wb_headless/full_stack 2、wb_render 1、wb_save 1、wb_sim 4、wb_world 1） |
+| `cargo tree -p wb_api -e normal --locked` | 仅 `wb_core` |
+
+**复验结论**：P1×4 全部闭合；P2 已处理 12 项、3 项已记录/延后（P2-3/P2-4/P2-10 需主进程或 V0-07 裁决）；合并 main 后工作区 fmt/clippy/doc/test 全绿；**可合并**（合并前请下游 V0-03/V0-04/V0-06 按报告 §8.3 适配结构体新字段）。

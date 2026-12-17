@@ -21,7 +21,7 @@ i6-worldgen,I6,wb_world::gen 17步确定世界生成管线+不变量+金值哈�
 i6-life,I6,wb_sim::life Person/Roster/needs/health/death/mood/memory/relations/lifecycle,a9ae4e5b9d5296183,merged,647c418,e557e4f,synthesis/qa/impl-review-i6-life.md,review 8.3/10 P1x2+P2 13 fixed in 647c418; merged e557e4f; report synthesis/ops/merge-i6-life-2026-12-17.md; worktree/branch 已清理
 i6-poli,I6,wb_sim::poli settlement/territory/realm/diplomacy/war/migration,a99f18603142fc099,merged,46a0b23,6164961,synthesis/qa/impl-review-i6-poli-fix.md,recheck PASS P1 2/2 P2 14/14(13/14 partial); merged 6164961 (auto lib.rs union); tag impl-i6-poli-v1; report synthesis/ops/merge-i6-poli-2026-12-17.md
 i6-econ,I6,wb_sim::econ T0 stock/recipes + T1 Q12 market + T2-lite trade + T3-lite tax/treasury,a2caf4e52bd8e4a60,merged,814c5bf,68ad7c2,synthesis/qa/impl-review-i6-econ.md,review 8.5/10 P1x2 fixed in 814c5bf; merged 68ad7c2
-i6-eco,I6,wb_world ecology module — species protos/PFT-NPP slow layer/grazing/Auto-Evo-lite,a75e20738f8ab1a8c,review_conditional,da48f27,,synthesis/qa/impl-review-i6-eco.md,review 8.1/10 conditional P1x3; branch tip da48f27 (i6-eco-fix 中); not merged
+i6-eco,I6,wb_world ecology module — species protos/PFT-NPP slow layer/grazing/Auto-Evo-lite,a75e20738f8ab1a8c,fixing,a4f65de,,synthesis/qa/impl-review-i6-eco.md,i6-eco-fix; branch tip a4f65de; 未合
 i6-audio,I6,wb_render::audio AudioDirector buses/voices/cue tables/mood FSM/event mapping,-,merged,1e0d138,5bc164b,synthesis/qa/impl-review-i6-audio.md,P1x2+P2x11 fixed in 1e0d138; merged 5bc164b (lib.rs conflict: i5 version + pub mod audio); tag impl-i6-audio-v1; report synthesis/ops/merge-i6-audio-2026-12-17.md
 i6-content,I6,"content/ pack: creatures batch1 41, rules 96+8 templates, lore, goods/recipes/buildings/tech/jobs",-,merged,0f4eb17,46f4fda,synthesis/ops/merge-i6-content-2026-12-17.md,merged via feat/content-batch2 @3652d11 (includes batch1+batch2+fix-lab); tag impl-i6-content-v1 & impl-content-batch2-v1
 i6-wx,I6,天气/灾害/神力内容与系统,a3a2b9f6fbb300e82,merged,b8528cd,096e541,synthesis/qa/impl-review-i6-wx.md,P1x2 + P2x18 fixed in b8528cd; merged 096e541 (auto lib.rs union); tag impl-i6-wx-v1; report synthesis/ops/merge-i6-wx-2026-12-17.md
@@ -33,9 +33,29 @@ i6-story,I6,"wb_sim::story HistoryEvent log, chronicle tiers/trim, observer proj
 i6-timeline,I6,"wb_save::timeline KeyframeIndex, TimelineScrubber, event bookmarks/causal chain, BranchNamespace",-,merged,87557f6,f888a23,synthesis/qa/impl-review-i6-timeline.md,P1x2 + P2 14/14 fixed in 87557f6; merged f888a23 (wb_save lib auto union); tag impl-i6-timeline-v1; report synthesis/ops/merge-i6-timeline-2026-12-17.md
 i6-baseline,I6,baseline metrics (tests + env) for regression tracking,-,done_pending_review,ba33787,,-,docs/基准类; review not yet observed; not merged
 i6-pipeline-roundtrip,I6,full-stack pipeline roundtrip (gen->world->sim->save/load->replay->hash),-,merged,c5e5230,bef6e66,synthesis/ops/merge-i6-pipeline-roundtrip-2026-12-17.md,P1x3 + P2x12 fixed in c5e5230; merged bef6e66 (blake3.rs union; T07/T09 goldens re-recorded for WBH2); tag impl-i6-pipeline-roundtrip-v1
-i6-realdriver,I6,wb_headless RealDriver wiring wb_world::gen+wb_sim+wb_save+hash + CLI,-,done_pending_review,f963a40,,-,branch tip f963a40; 审校中; not merged
+i6-realdriver,I6,wb_headless RealDriver wiring wb_world::gen+wb_sim+wb_save+hash + CLI,-,in_review,06f570d,,,branch tip 06f570d; 审校中; 未合
 i6-seedshare-v2,I6,SeedShare v2 complete param card (I-07 P0) with closed-set validation,-,merged,4d22782,1a8754d,synthesis/ops/merge-i6-seedshare-v2-2026-12-17.md,P0 from_wb2 UTF-8 panic + P1/P2 fixed in 4d22782; merged 1a8754d
 content-batch2,I6,content batch2 (60 creatures) + full content tree fix (3652d11),-,merged,3652d11,46f4fda,synthesis/ops/merge-i6-content-2026-12-17.md,recheck PASS P0 2/2 P1 2/2 P2 8/9; merged 46f4fda; content_pack 3 + registry_auras 4 pass; tag impl-content-batch2-v1
 i6-perf-regress,I6,常驻性能回归/基线任务（perf-regress）,-,in_progress,fe67875,,-,branch tip fe67875; 审校中; not merged; 常驻任务
 patrol-d-p0,patrol,patrol-D P0 修复：headless 解析深度上限 + wb_data pair_cache TOCTOU + P1 quick fixes,-,merged,01bcad4,01bcad4,synthesis/qa/patrol-d-stability-r1.md,直接提交 main 01bcad4; 待巡检复验
 m1-gen-spinup-preview,I6,"incremental worldgen job (progress, stage snapshots, cancellable preview image) + headless gen-progress",-,merged,-,6e43b77,synthesis/ops/merge-train-summary-46f4fda.md,merged 6e43b77; merge report pending (merge runner)
+v0-01-wbapi-contracts,V0,wb_api session/chronicle/save contract (v0-01),-,fixing,b205c9e,,synthesis/qa/impl-review-v0-01-wbapi-contracts.md,review 8.5/10 P0=0 可合; v0-01 修复中; 未合
+v0-03-save-roundtrip,V0,V0-03 session save roundtrip (e5d3b1e),-,queued,e5d3b1e,,,已入合并队列; 未合
+v0-04-content-bundle,V0,V0-04 content bundle,-,in_flight,0ff9303,,,在飞/待合; 未合
+v0-05-session-bootstrap,V0,V0-05 session bootstrap (seed sites/households/adults/fauna),-,fixing,4a61c4c,,,v0-05 修复中（未入 main）; 曾见 4a61c4c 未合
+v0-06-fauna-behavior,V0,V0-06 fauna behavior,-,queued,45d87ab,,,已入队; 未合
+v0-08-slice-run,V0,V0-08 slice run (real driver),-,in_flight,,,,v0-08-slice-run worktree 在飞
+v0-12-hud-panels,V0,V0-12 HUD/panels,-,in_flight,e41b7fb,,,v0-12-hud-panels 在飞
+v0-14-input-script,V0,V0-14 input script,-,in_flight,6257bd1,,,已提交; 未合
+v0-16-verify-scaffold,V0,V0-16 verify_v0 scaffold,-,in_flight,e1e2367,,,已提交; 未合
+v0-17-chronicle-feed,V0,V0-17 chronicle feed,-,queued,78de5c3,,,已入合并队列; 未合
+v0-18-soak-longrun,V0,V0-18 soak longrun,-,queued,5c7db0e,,,已入队; 未合
+i5-first-screen,V0,wb_app first screen (i5-first-screen),-,in_review,e41b7fb,,synthesis/qa/impl-review-i5-first-screen.md,i5-first-screen 审校中; 未合
+i6-powers-handlers,V0,PowerHandler pipeline (i6-powers-handlers),-,fixing,3f8fc36,,,i6-powers-fix; 未合
+i6-real-assets-a1,V0,A1 real assets (i6-real-assets-a1),-,in_flight,9061d24,,,在飞; 未合
+i6-real-assets-a1-extra,V0,extra real assets (real-assets-extra),-,in_flight,01f73cb,,,在飞; 未合
+i6-audio-kira,V0,Kira audio integration (i6-audio-kira),-,in_flight,88c5648,,,在飞; 未合
+arch-sim-composition-root,ARCH,wb_sim::Simulation composition root + shared SimDriver,-,merged,-,53b5d43,synthesis/ops/merge-arch-sim-composition-root-2026-12-17.md,merged 53b5d43; 1699 passed/0/10; 待打 tag?（tags 含 impl-arch-sim-composition-root-v1）
+arch-passgrid-cell-fix,ARCH,PassGrid ownership fix,-,in_flight,f9c6a06,,,在飞; 未合
+fix-patrol-e-ci,patrol,CI dependency-gate fix + patrol-E quick fixes,-,merged,1f5be7e,1f5be7e,synthesis/qa/patrol-e-tests-gates-r1.md,direct commit main 1f5be7e; H-14 修复落地
+content-registry-addendum,content,content registry addendum (content-registry),-,in_flight,c5ac439,,synthesis/qa/content-abilities-effects-registry-addendum.md,已入队; 未合

@@ -591,3 +591,37 @@ DEV_STANDARDS §3.1 明文：“`#[allow(...)]` 仅允许局部使用且必须�
 - 与 B 线/D 线的交叉：`wb_save::fixture`/`wb_data::generator`/`try_smoke_scenarios`（C-09 与 D-18 同源）、`wb_api` glob 与 thin contract（B 线）、生产 unwrap/expect 与 D 线 panic 清单（C-01 取规范视角，更强调未标注不变量与公共 API `serialize_ron`）。建议下一轮各线报告互相引用编号，避免重复派发。
 
 <!-- END -->
+
+---
+
+## 8. 修复复核（任务 `fix-m14-hash-patrol-c`，2026-12-18）
+
+> 修复 worktree：`E:/新worldbox项目调查/game-worktrees/fix-m14-hash-patrol-c`（分支 `fix/m14-hash-patrol-c`，基线 `main @ 01bcad4`），commit **`c2c985b`**；详细逐项见 `game/docs/FIX_M14_HASH_PATROL_C_REPORT.md`。下列“已修/部分修/未改”以该 commit 为准（行号已按 `01bcad4` 重新定位，与上文 `f888a23` 快照行号可能不同）。
+
+| 编号 | 状态 | 复核证据（commit `c2c985b`） |
+|---|---|---|
+| C-01 [P0] 生产 unwrap/expect/panic | **已修** | 实质 16 处：13 处违规全部去 panic（`serialize_ron→Result`、`generate/generate_with→Result`、`q()` `unwrap_or`、`index.rs` `Q12(2458)`、`blake3.rs` `split_first_chunk`、`deps.rs` match/break、`manager.rs` `Option::insert`、`manifest.rs` `unwrap_or_else(any)`×2、`patch.rs` `let-else`、`flow.rs`/`queue.rs` `let-else`、`TestSim::new→Result`、`encode_snapshot` `match+debug_assert`）；4 处 `Parser::expect` 误报改名 `expect_byte`；3 处合规项保留（`ai/rules.rs:2010`、`ai/step.rs:331`、`econ/state.rs:77`）。复扫 `crates/*/src`（`#[cfg(test)]` 前）现仅余这 3 处合规项 |
+| C-02 [P1] `#[allow]` 治理 | **已修** | 全仓 36 处 allow 100% 带 `reason = "..."`（含原 8 处 `// reason:` 统一为属性）；删除 6 处冗余（`blake3.rs g`、`generator.rs make_rule`、`overlay.rs register_id/register_base_content`、`spatial.rs for_each_in_radius`、`edit/apply.rs finalize_effect`）；删 `wb_render/audio/mod.rs` 冗余 `module_inception`；`wb_sim/poli/mod.rs` 模块级 allow 局部化到 5 个 `Poli*` 类型；4 处测试 crate 级 allow 补 reason |
+| C-03 [P1] 多真源 | **部分修** | `CHUNK/CHUNK_SHIFT/CHUNK_CELLS/CHUNK_SIZE` 上收 `wb_core::grid`（`wb_world::chunk`、`wb_render::tiles` 重导出/派生）；`Q12_ONE`/`Q12_MAX` 上收 `wb_core::fixed`（`wb_sim::ai`/`life` 重导出，`econ::goods::Q12` 派生）；`mix64` 带 GAMMA 版收口 `wb_core::hash::mix64_gamma`（`wb_data::index` 重导出更名）；生成器 `Rng` 标注生成期专用。**未做**：3 套 JSON 解析器统一、`wb_data::Q12` serde 包装 |
+| C-04 [P1] API 暴露面 | **部分修** | `wb_api` 6 条 `pub use module::*;` 改为显式命名列表；**未做**：各 crate `pub fn→pub(crate)` 审计、public-api 快照 |
+| C-05 [P1] 错误类型 | **部分修** | `wb_api::SaveError`、`wb_world::edit::op::StampError` 补 `Display + Error`；`wb_sim::life::LifeAuditError` 补 `Error`；**未做**：`CondError` 枚举化、库公共 `Result<_,String>` 清零 |
+| C-06 [P1] 依赖/配置 | **部分修** | `[profile.release.package.wb_mod] overflow-checks = true`；`serde`/`ron` 集中根 `[workspace.dependencies]`（`wb_data`/`wb_mod` 用 `workspace = true`）；**未做**：13 条占位依赖边清理 |
+| C-07 [P1] wb_data 第三方 blake3 | **已修** | 删除 `wb_data` 的 `blake3 = "=1.8.9"`；`wb_data::hash::blake3_32` 委托 `wb_core::hash::hash_bytes`（输出不变）；`wb_narrative` 改 `wb_core::blake3` 并移除当前未用 `wb_save` 依赖；CI `normal_third_party` 收紧为 11 包（无 `blake3`）；`wb_save::blake3`/`wb_world::hash::blake3` 保留薄重导出；`wb_world::gen::hash::Hasher256` 改为 `wb_core::blake3` 编码兼容层 + `GEN_VERSION` 2→3 + 重录金值/`results/gen_*.txt`/`docs/I6_WORLDGEN_REPORT.md`（M-14 同步闭合） |
+| C-08 [P1] 超大文件/函数 | **未改（open）** | 留后续拆分任务（`validate.rs`/`overlay.rs`/`flow.rs` 等）；本批 allow 已补 reason 并标注待重构 |
+| C-09 [P1] 夹具泄漏 | **部分修** | `TestSim::new→Result`、`encode_snapshot` 去 expect、`try_smoke_scenarios` 去 unwrap；**未做**：迁 `wb_testkit`/feature 门控 |
+| C-10 [P1] 日志规范 | **未改（open）** | 待主进程裁决零依赖 log trait vs tracing |
+| C-11 [P1] 门禁缺口 | **部分修** | CI 依赖白名单收紧；**未做**：`clippy.toml`/`disallowed_methods`、CI `bevy_view`/rustdoc job、自动质量脚本 |
+| C-12 [P2] 文档/元数据过期 | **已修** | `README.md` 状态表/依赖说明、`wb_headless`/`wb_narrative` Cargo 描述、`wb_data`/`wb_world::hash` 过期注释更新 |
+| C-14 [P2] `default_atlas` 全局缓存 | **已修（文档）** | 补充 `OnceLock` 说明与注入版路径 |
+| C-17 [P2] 魔数散落 | **已修** | `queue.rs` `COORD_STRIDE`；`index.rs` 默认需求 `DEFAULT_*_Q12` 常量 |
+| C-18 [P2] ADR/决策耦合 | **已修** | 新增 `game/docs/DECISIONS.md`（D-001…D-012 索引） |
+| C-13/C-15/C-16/C-19/C-20/C-21 | **未改（open）** | 按原报告后续排期；C-19/C-21 在 README/`DECISIONS.md` 已登记 |
+
+**门禁复核（commit `c2c985b`，`CARGO_TARGET_DIR=E:\rust\target-m14c`）**：
+- `cargo fmt --all -- --check`：PASS。
+- `cargo clippy --workspace --all-targets --locked --offline -- -D warnings`：PASS（0 warning）。
+- `cargo test --workspace --locked --offline`：**1407 passed / 0 failed / 7 ignored**（47 个测试二进制/文档测试；较基线新增 21 个 `#[test]`）。
+- `node workspace/scripts/check_layering.mjs --path <worktree>`：**P0=0**（WARN=48；M-14 `wb_data:blake3` 过渡项已消除；无漂移告警）。
+- `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`：**FAIL（既有断链，非本批引入）**——`wb_core/sys.rs:211`、`wb_narrative/types.rs:584`、`wb_render/{lib.rs:16,audio/mod.rs:15,audio/event.rs:3,audio/cue.rs:6}`、`wb_world/{lib.rs:13/27/28,edit/mod.rs:18/20/21,edit/op.rs:112/232/760/1065/1066,elem.rs:23,elem/step.rs:823}` 等；建议单列 rustdoc 修复任务。
+- **金值**：`wb_world::gen` 生成期金值因 `GEN_VERSION 2→3` + BLAKE3 全部重录（`5fc84003…` 等作废，新值见 `docs/I6_WORLDGEN_REPORT.md` §5）；`wb_data`/`wb_mod`/`wb_save`/`wb_narrative` 金值不变（`wb_save` 金样/容器字节未改即通过）。
+- **待主进程同步**：`参考项目/workspace/scripts/check_layering.mjs` 中 `wb_data: ["serde","ron","blake3"]` 与 M-14 过渡白名单（`wb_data:blake3`）需从文档仓移除（本 worktree 只含 game 仓）。

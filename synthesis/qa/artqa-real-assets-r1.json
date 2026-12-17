@@ -1,0 +1,752 @@
+{
+  "tool": "prototype/artqa-pipeline/tools/artqa/check_real_assets.mjs (independent, zero-dep)",
+  "generated_at_utc": "2026-12-17T15:50:40.888Z",
+  "inputs": {
+    "assets": "E:\\新worldbox项目调查\\game-worktrees\\i6-real-assets-a1-extra\\assets\\art",
+    "game_worktree": "E:\\新worldbox项目调查\\game-worktrees\\i6-real-assets-a1-extra",
+    "asset_version": "art-v0.1.0-a1",
+    "atlas_frames": 1290,
+    "atlas_pages": 6,
+    "source_hash": "sha256:0e36b3236b5929872bbce23511641390f3e508511d95778d2284672a7b0c3b1c"
+  },
+  "summary": {
+    "PASS": 49,
+    "FAIL": 17,
+    "WARN": 12,
+    "NOT_RUN": 3,
+    "INFO": 3,
+    "total": 84
+  },
+  "checks": [
+    {
+      "id": "A1-palette-count",
+      "title": "64 色板唯一性 (ART-03)",
+      "status": "PASS",
+      "detail": "palette.json colors=64, unique RGB=64; P60=#ff3b30, P02(outline)=#2a1a12"
+    },
+    {
+      "id": "A2-palette-anchors",
+      "title": "P60=#ff3b30 / P02=#2a1a12 (ART-03/04)",
+      "status": "PASS",
+      "detail": "P60=#ff3b30 (expect #ff3b30), P02=#2a1a12 (expect #2a1a12)"
+    },
+    {
+      "id": "A3-palette-closure",
+      "title": "所有图集不透明像素 ∈ P01–P64 (ART-03/ART-T01)",
+      "status": "PASS",
+      "detail": "frames=1290, 违规帧=0, 违规像素=0; 全图集使用色数=59/64"
+    },
+    {
+      "id": "A4-p60-usage",
+      "title": "P60 灾难红在资产中实际使用 (ART-03)",
+      "status": "PASS",
+      "detail": "使用 P60 的帧=76（如 tile_volcanic_v00, tile_volcanic_v01, tile_volcanic_v02, tile_volcanic_v03, tile_volcanic_corner_01, tile_volcanic_corner_02）"
+    },
+    {
+      "id": "A5-color-limits",
+      "title": "单帧色数上限（瓦片/角块≤8、生物/装饰/图标/特效≤16、字体1）",
+      "status": "PASS",
+      "detail": "超限帧=0; 各类最大色数={\"tile\":8,\"corner\":7,\"decor\":10,\"creature\":16,\"icon\":8,\"fx\":5,\"font\":1}"
+    },
+    {
+      "id": "A6-alpha-binary",
+      "title": "alpha 严格二值 {0,255}（禁止半透明/抗锯齿）",
+      "status": "PASS",
+      "detail": "非二值 alpha 像素=0"
+    },
+    {
+      "id": "A7-transparent-rgb",
+      "title": "透明像素 RGB=0（或描边色）",
+      "status": "PASS",
+      "detail": "透明但 RGB≠0 的像素=0"
+    },
+    {
+      "id": "A8-non-empty",
+      "title": "无全透明空帧",
+      "status": "PASS",
+      "detail": "空帧=0 "
+    },
+    {
+      "id": "B1-frame-names-unique",
+      "title": "帧名唯一 (ART-T02/T17)",
+      "status": "PASS",
+      "detail": "frames=1290, 重名=0"
+    },
+    {
+      "id": "B2-rect-bounds-pot",
+      "title": "帧 rect 在页内 / POT / rotated=false / trimmed=false / spriteSourceSize 0",
+      "status": "PASS",
+      "detail": "越界或字段违规=0, 非 POT 页=[]"
+    },
+    {
+      "id": "B3-page-limits",
+      "title": "单页 ≤2048² / ≤4 MiB",
+      "status": "PASS",
+      "detail": "页: terrain 1024x1024 26805B; decor 128x256 3152B; creatures 512x1024 38451B; icons 128x128 2495B; fx 256x128 3598B; font 128x128 1016B"
+    },
+    {
+      "id": "B4-page-count",
+      "title": "页数 ≤ MAX_ATLAS_PAGES=4 (ART-09 / wb_render::atlas::MAX_ATLAS_PAGES)",
+      "status": "FAIL",
+      "detail": "实际 6 页 (terrain/decor/creatures/icons/fx/font) vs 逻辑页上限 4（terrain/entities/fx/ui）；需合并或登记逻辑页映射"
+    },
+    {
+      "id": "B5-no-overlap",
+      "title": "图集帧无重叠/越界 (ART-T02)",
+      "status": "PASS",
+      "detail": "重叠对=0; 每页={\"terrain\":0,\"decor\":0,\"creatures\":0,\"icons\":0,\"fx\":0,\"font\":0}"
+    },
+    {
+      "id": "B6-gutter-packed",
+      "title": "非 grid 页实际帧间距 ≥2px gutter (ART-T02)",
+      "status": "PASS",
+      "detail": "每页最小间距={\"terrain\":0,\"decor\":2,\"creatures\":2,\"icons\":2,\"fx\":2,\"font\":2}; packed 违规页=无"
+    },
+    {
+      "id": "B7-terrain-grid-gutter-exception",
+      "title": "terrain 16px 紧排网格 gutter=0 例外 vs 顶层 atlas.gutter=2 (审校 P1-2)",
+      "status": "FAIL",
+      "detail": "atlas.gutter=2, border=2; grid 页=terrain gap=0。主仓 wb_render::atlas::AtlasMeta::validate() 默认 min_gutter=self.gutter=2 会报 1,763 个 GutterTooSmall（审校实测）；修复：顶层 gutter:0 + pages[].gutter (terrain 0, packed 2)；当前 atlas.json 无 pages[].gutter → 默认 validate() 仍失败（未检测到 pages[].gutter ✗）"
+    },
+    {
+      "id": "B8-texture-budget",
+      "title": "纹理预算 RGBA8 合计 ≤ low 16 MiB",
+      "status": "PASS",
+      "detail": "RGBA8=6684672 B = 6.375 MiB (low 16 / med 64 / high 128 MiB); 未计法线(无)/字体图集(font.png 已含 64 KiB)；PNG 字节合计=75517 B"
+    },
+    {
+      "id": "B9-utilization",
+      "title": "图集利用率 ≥75% (ART-09/ART-T19)",
+      "status": "FAIL",
+      "detail": "各页利用率=terrain 12.06%, decor 59.38%, creatures 67.92%, icons 70.31%, fx 68.75%, font 36.72%; 总 32.44%; <75% 页=terrain,decor,creatures,icons,fx,font"
+    },
+    {
+      "id": "B10-manifest-sha",
+      "title": "manifest.files 6 图集页 sha256/bytes 与实际一致",
+      "status": "PASS",
+      "detail": "不一致=0/6（manifest.files 仅列 6 图集页，不含 8 张预览 PNG）"
+    },
+    {
+      "id": "B11-hash-lock",
+      "title": "逐帧 frameHash/silhouetteHash/paletteHash 独立重算 == atlas.json == art.lock.json",
+      "status": "PASS",
+      "detail": "atlas frameHash 不等=0, silhouette 不等=0, palette 不等=0, lock 不等/缺失=0; lock 条目=1290/1290; lock.source_hash=sha256:0e36b3236b5929872bbce23511641390f3e508511d95778d2284672a7b0c3b1c == atlas.source_hash=sha256:0e36b3236b5929872bbce23511641390f3e508511d95778d2284672a7b0c3b1c -> true"
+    },
+    {
+      "id": "B12-edge-transparent-margin",
+      "title": "非瓦片/字体帧四边各 ≥1px 透明留白",
+      "status": "PASS",
+      "detail": "{\"creature\":{\"n\":585,\"ge1\":585,\"ge2\":199},\"decor\":{\"n\":26,\"ge1\":26,\"ge2\":15},\"icon\":{\"n\":45,\"ge1\":45,\"ge2\":32},\"fx\":{\"n\":46,\"ge1\":46,\"ge2\":29},\"font\":{\"n\":94,\"ge1\":21,\"ge2\":0}}"
+    },
+    {
+      "id": "B13-icon-2px-margin",
+      "title": "图标四边 ≥2px 全透明 (ART-19/ART-T07)",
+      "status": "FAIL",
+      "detail": "图标 ≥2px 留白 32/45；A1 实际 16×16=12×12 内容+1px 描边+1px 留白"
+    },
+    {
+      "id": "B14-cross-frame-leak",
+      "title": "帧边界无跨帧泄漏（非瓦片/字体帧外圈 1px 全透明）",
+      "status": "PASS",
+      "detail": "依赖 B12: 违规帧=0"
+    },
+    {
+      "id": "C1-naming",
+      "title": "帧命名正则 (ART-T17 / ART-19 icon)",
+      "status": "PASS",
+      "detail": "违规=0"
+    },
+    {
+      "id": "C2-creature-anim-set",
+      "title": "45 物种 ×{idle4, walk4, hurt2, dead3}=13 帧 (A1 范围)",
+      "status": "PASS",
+      "detail": "物种=45, 帧=585, 违规=0 "
+    },
+    {
+      "id": "C3-t0-frame-count",
+      "title": "T0 物种帧数 ≈34–44 帧/种、T0 必备 tag idle/walk/fight/hurt/dead/gather/build/eat/rest (ART-06/ART-34/ART-T11)",
+      "status": "FAIL",
+      "detail": "实际 13.0 帧/种（13）；缺 tag: fight/gather/build/eat/rest/swim/fly；为 A1 子集，未达 T0 全动画表"
+    },
+    {
+      "id": "C4-duration-bounds",
+      "title": "帧时长 ∈[40,300] ms；默认 10 fps=100 ms；idle 4–6 fps、walk 8–12 fps (ART-05/ART-T12)",
+      "status": "PASS",
+      "detail": "越界帧=0; 生物各动画时长(ms)={\"dead\":[80,100,120],\"hurt\":[50],\"idle\":[250],\"walk\":[100]}; idle=250ms(4fps), walk=100ms(10fps), hurt=50ms, dead=80/100/120ms"
+    },
+    {
+      "id": "C5-events-existing",
+      "title": "现有动画事件帧：walk 2×footstep@0,2 / hurt@0 / dead 末帧 corpse / idle 无事件 (ART-17/ART-T13)",
+      "status": "PASS",
+      "detail": "walk 2 footstep=45/45, hurt@0=45/45, dead death+末帧corpse=45/45; 违规=0 "
+    },
+    {
+      "id": "C6-events-missing-t0",
+      "title": "T0 事件帧缺项：fight 唯一 hit（5 帧帧2/4 帧帧1）/ gather·build impact / 挥空收招 (ART-17/ART-T13)",
+      "status": "FAIL",
+      "detail": "A1 无 fight/gather/build/work 动画 → 无 hit / impact 事件帧；事件 kind 白名单当前仅用到 footstep/hurt/death/corpse（均在 AnimEventKind::from_tag 词表内）"
+    },
+    {
+      "id": "C7-footline-drift",
+      "title": "脚线漂移 ≤1px：每物种每动画最低不透明 y 极差 (ART-18/ART-T14)",
+      "status": "PASS",
+      "detail": "笔画组=180, 最大极差=1px; >1px 组=0; 分布={\"n\":180,\"min\":0,\"p10\":0,\"median\":0,\"mean\":0.3889,\"p90\":1,\"max\":1}"
+    },
+    {
+      "id": "C8-anchor",
+      "title": "anchor 全帧同像素、∈画布、anchor.y ≥ 内容最高点 (ART-16/ART-T02/T14)",
+      "status": "PASS",
+      "detail": "违规=0 "
+    },
+    {
+      "id": "C9-loop-seam",
+      "title": "循环动画首↔末帧差 ≤ 相邻帧均差 ×1.5 (ART-T15)",
+      "status": "PASS",
+      "detail": "循环动画=90, ratio max=1.484, >1.5 组=0"
+    },
+    {
+      "id": "C10-directions",
+      "title": "落盘方向 ⊆{e,n,s} 且无 w 帧（运行时翻转）；T0/V0-13 需 e/n/s 三向 (ART-16/ART-34)",
+      "status": "FAIL",
+      "detail": "实际方向=e；无 w 帧 ✓；缺 n/s 向（V0-13 人形 e/n/s 三向 + w 翻转未达）"
+    },
+    {
+      "id": "C11-palette-drift",
+      "title": "帧间调色板漂移：paletteShared ≥0.75 且 foreignPixelRatio ≤0.15 (ART-T23/Q11)",
+      "status": "PASS",
+      "detail": "检查帧=585, 违规=0"
+    },
+    {
+      "id": "C12-tiers",
+      "title": "T0–T3 分级标注 (ART-06)",
+      "status": "PASS",
+      "detail": "帧 tier 分布={\"T0\":689,\"T1\":601}; T2/T3 无帧（仅 T0/T1，MVP 可接受）"
+    },
+    {
+      "id": "D1-icon-count-naming",
+      "title": "图标数 ≥24 且命名 ^icon_<类别>_<id>$",
+      "status": "PASS",
+      "detail": "icons=45, 类别={\"layer\":3,\"nav\":5,\"panel\":6,\"power\":14,\"resource\":3,\"spawn\":5,\"speed\":4,\"tool\":5}"
+    },
+    {
+      "id": "D2-icon-size-32",
+      "title": "图标 32×32 网格 / 28×28 内容 (ART-19 / V0-13)",
+      "status": "FAIL",
+      "detail": "实际尺寸: 16x16；45/45 为 16×16（12×12 内容 + 1px 描边 + 1px 留白）→ 未达 ART-19/V0-13"
+    },
+    {
+      "id": "D3-icon-margins",
+      "title": "图标四边 ≥2px 全透明",
+      "status": "FAIL",
+      "detail": "≥1px=45/45, ≥2px=32/45"
+    },
+    {
+      "id": "D4-icon-uniqueness",
+      "title": "图标 RGBA / 二值轮廓 / 24px 最近邻哈希两两不同 (ART-19/ART-T07)",
+      "status": "PASS",
+      "detail": "RGBA 重复=0, 轮廓重复=0, 24px 重复=0（45 图标两两不同）"
+    },
+    {
+      "id": "D5-icon-components",
+      "title": "图标连通域 ≤3（24px 可辨前提之一）(ART-19/ART-T07)",
+      "status": "PASS",
+      "detail": "连通域分布={\"n\":45,\"min\":1,\"p10\":1,\"median\":1,\"mean\":1,\"p90\":1,\"max\":1}; >3 图标=0/45"
+    },
+    {
+      "id": "D6-icon-colors",
+      "title": "图标每图标 ≤16 色 (ART-19/ART-04)",
+      "status": "PASS",
+      "detail": "超限=0; 色数分布={\"n\":45,\"min\":2,\"p10\":3,\"median\":5,\"mean\":4.6444,\"p90\":7,\"max\":8}"
+    },
+    {
+      "id": "D7-icon-outline",
+      "title": "图标外轮廓 P02 描边率 ≥0.9 (ART-04/ART-19)",
+      "status": "PASS",
+      "detail": "描边率 min=1.000, mean=1.000, <0.9 图标=0"
+    },
+    {
+      "id": "D8-icon-contrast",
+      "title": "图标对比度 vs 深色 UI (#0d2422) / 浅色羊皮纸 (#efe0bd) ≥3:1（ART-T22 非文字 ≥3:1）",
+      "status": "WARN",
+      "detail": "对 #0d2422 min=1.71, <3 的=6; 对面板 #1b1512 min=1.9; 对 #efe0bd min=1.46 (<3 的=27)"
+    },
+    {
+      "id": "D9-icon-luma",
+      "title": "图标明度 ≥5 级且极差 ≥25 L* (ART-04 M-01/M-04)",
+      "status": "WARN",
+      "detail": "不满足=21/45; L* 级数分布={\"n\":45,\"min\":2,\"p10\":3,\"median\":5,\"mean\":4.5333,\"p90\":7,\"max\":7}; 极差分布={\"n\":45,\"min\":37.44,\"p10\":46.35,\"median\":76.74,\"mean\":73.1158,\"p90\":88.9,\"max\":88.9}; 样例 icon_layer_resource(lv4,rng79.66), icon_layer_temperature(lv4,rng64.89), icon_nav_north(lv4,rng64.89), icon_panel_help(lv4,rng81.67), icon_panel_settings(lv3,rng64.89), icon_power_bless(lv2,rng81.67), icon_power_curse(lv4,rng88.9), icon_power_heal(lv4,rng65.73)"
+    },
+    {
+      "id": "D10-icon-24px-readability",
+      "title": "24px 可辨代理指标（内容包围盒 ≥8px、有效色数 ≥2、对比 ≥3:1）",
+      "status": "WARN",
+      "detail": "包围盒 min(w,h) min=7; 不满 8px=2; 有效色数 min=2"
+    },
+    {
+      "id": "D11-icon-registry-coverage",
+      "title": "图标与 wb_render IconSources::placeholder 并集对账（孤儿 0 / 缺失 0）(ART-T06/ART-T18)",
+      "status": "FAIL",
+      "detail": "placeholder 需求=130, present=42, missing=88, orphans=3 (icon_power_smite, icon_spawn_brush_size, icon_tool_erase)；缺失示例: icon_tool_pin, icon_brush_size, icon_layer_moisture, icon_layer_realm, icon_layer_threat, icon_layer_species, icon_layer_loyalty, icon_layer_war, icon_layer_trade, icon_layer_tech, icon_layer_famine, icon_layer_realm_control…；icon_brush_size 在 atlas 中 缺失（art 用 icon_spawn_brush_size）"
+    },
+    {
+      "id": "D12-icon-grammar-colorblind",
+      "title": "图标三类语法（工具/物种/生境）18 类区分 + 色盲模拟 (ART-19/ART-31/ART-T22)",
+      "status": "NOT_RUN",
+      "detail": "未实现色盲模拟/类别可分自动门；且 species/biome/build/badge 类图标当前 0 个"
+    },
+    {
+      "id": "E1-tile-grid",
+      "title": "26 生境 ×4 变体 =104 基瓦，网格位置 = biome*4+variant（64 列 16px），100% 不透明",
+      "status": "PASS",
+      "detail": "基瓦=104, 网格不符=0, 非全不透明=0"
+    },
+    {
+      "id": "E2-dual-grid-corners",
+      "title": "双网格角块 26×15=390：mask 01..15 齐全、mask 00 不落盘、位序 bit0=NW/bit1=NE/bit2=SE/bit3=SW、象限占位正确",
+      "status": "PASS",
+      "detail": "角块=390/390, 缺失=0, 掩码/位序违规=0, mask00 落盘=false"
+    },
+    {
+      "id": "E3-dual-grid-total-581",
+      "title": "双网格总数 581 = 26×16(416 含 mask00) + 3×47 blob(141) + 高频(24) (ART-08/ART-T08)",
+      "status": "FAIL",
+      "detail": "现有 104 基瓦 + 390 角块（+26 隐式 mask00 透明=416）；缺 3×47 blob 141 帧与高频过渡 24 帧 → 390/581 (67.1%)；水面动画/植被季相/建筑阶段亦缺"
+    },
+    {
+      "id": "E4-tile-seam",
+      "title": "16×16 基瓦接缝比 ≤1.5（周期无缝）(ART-T23/Q7)",
+      "status": "PASS",
+      "detail": "基瓦=104, ratio max=1.462, mean=0.480, >1.5 的=0"
+    },
+    {
+      "id": "E5-tile-detail-density",
+      "title": "瓦片细节密度：非透明率 55–85%、边密度 0.20–0.45、色簇 3–7 (ART-38/ART-T23)",
+      "status": "WARN",
+      "detail": "基瓦不透明率=100.0%（A1 规格要求基瓦 100% 不透明；与 ART-38 的 55–85% 口径可能针对过渡/覆层瓦片，冲突需裁决）; 边密度分布={\"n\":104,\"min\":0.1417,\"p10\":0.2,\"median\":0.2562,\"mean\":0.2594,\"p90\":0.3167,\"max\":0.3479}, 在 [0.20,0.45] 内=94/104; 色数分布={\"n\":104,\"min\":3,\"p10\":4,\"median\":5,\"mean\":5.3173,\"p90\":6,\"max\":8}, 在 [3,7] 内=102/104"
+    },
+    {
+      "id": "E6-water-distinguishability",
+      "title": "水体 6 类（deep_sea/ocean/shallow_sea/reef/lake/river）基瓦平均色 CIE76 ΔE 区分度",
+      "status": "WARN",
+      "detail": "最小 ΔE 对: deep_sea↔lake=2.6, ocean↔shallow_sea=2.9, ocean↔lake=2.9, ocean↔river=2.9; 平均色=deep_sea(26,72,103) ocean(32,82,114) shallow_sea(35,88,123) reef(59,134,152) lake(26,76,106) river(33,79,115)"
+    },
+    {
+      "id": "E7-engine-base-color",
+      "title": "manifest base_color 与 wb_render::tiles::BIOME_BASE_COLORS 逐项一致（P2-1）",
+      "status": "WARN",
+      "detail": "不一致 21/26: ocean: manifest #2a6a8e vs engine #163f63; shallow_sea: manifest #318a99 vs engine #2a6a8e; reef: manifest #4fa58b vs engine #318a99; lake: manifest #1b4f6e vs engine #134a5a; river: manifest #318a99 vs engine #2a6a8e; icecap: manifest #b5bcc6 vs engine #cfe9f2; sea_ice: manifest #d6dde6 vs engine #8fd2f4; tundra: manifest #7a6a55 vs engine #9aa3b0 …"
+    },
+    {
+      "id": "F1-creature-canvas",
+      "title": "生物画布 ≤64×48（Mythic 主体 ≤64×48；最大 red_dragon/bone_dragon 64×48）(ART-07/ART-29)",
+      "status": "PASS",
+      "detail": "超限帧=0; 尺寸分布={\"64x48\":26,\"48x40\":13,\"32x40\":13,\"24x36\":26,\"32x32\":26,\"24x32\":13,\"48x24\":13,\"32x24\":13,\"16x24\":143,\"24x16\":156,\"16x16\":91,\"24x12\":26,\"16x12\":26}"
+    },
+    {
+      "id": "F2-mythic-sizes",
+      "title": "Mythic 尺寸表：龙 64×48 / 海怪 64×48(A1 48×40) / 鹏 64×48(A1 32×32) / 巨鲸 48×24 / 树人 32×40 / 石像鬼(A1 石魔像 24×32) (ART-07)",
+      "status": "WARN",
+      "detail": "最大画布 64×48; kraken 48×40 (<64×48), roc 32×32 (<64×48), red_dragon/bone_dragon 64×48 ✓；神祇 8 个 64×64 未建"
+    },
+    {
+      "id": "F3-creature-outline",
+      "title": "生物外轮廓 P02 描边率 ≥0.9",
+      "status": "PASS",
+      "detail": "min=1.000, mean=1.000, <0.9=0"
+    },
+    {
+      "id": "F4-creature-lighting",
+      "title": "左上暖主光：左上/右下亮度比 >1.15 (ART-04/ART-T24)",
+      "status": "WARN",
+      "detail": ">1.15 帧占比=71.1% (416/585); 分布={\"n\":585,\"min\":0.13,\"p10\":0.521,\"median\":1.632,\"mean\":1.7192,\"p90\":2.921,\"max\":5.577}"
+    },
+    {
+      "id": "F5-creature-luma",
+      "title": "生物明度 ≥5 级且极差 ≥25 L* (ART-04)",
+      "status": "PASS",
+      "detail": "不满足帧=4/585 (0.68%); L* 级数分布={\"n\":585,\"min\":4,\"p10\":6,\"median\":9,\"mean\":9.0462,\"p90\":12,\"max\":15}; 极差分布={\"n\":585,\"min\":37.44,\"p10\":71.24,\"median\":85.81,\"mean\":83.9794,\"p90\":97.97,\"max\":97.97}"
+    },
+    {
+      "id": "F6-creature-components",
+      "title": "生物连通域 ≤3（剪影整体可辨）",
+      "status": "PASS",
+      "detail": "连通域分布={\"n\":585,\"min\":1,\"p10\":1,\"median\":1,\"mean\":1,\"p90\":1,\"max\":1}; >3 帧=0/585"
+    },
+    {
+      "id": "F7-corpse-readability",
+      "title": "dead 末帧 corpse 辨识度：末帧不透明像素 / idle0 面积 ≥0.5 且 bbox ≥8px (ART-17/审校 P2-7)",
+      "status": "WARN",
+      "detail": "面积比 min=0.33 (demon_lord), median=0.43; <0.5 物种=35/45: demon_lord=0.33(18x11), sun_god=0.38(16x12), zombie_walker=0.38(10x8), skeleton_warrior=0.38(11x8), feral_vampire=0.39(10x8), treeman=0.40(27x14), stone_golem=0.40(20x10), kraken=0.40(41x14), orc_grunt=0.40(12x8), mammoth=0.40(25x7)"
+    },
+    {
+      "id": "F8-motion-readability",
+      "title": "动画可读性：帧间像素差（idle/walk/hurt/dead 平均变化）",
+      "status": "INFO",
+      "detail": "idle median=11.33 (min treeman=5.47,red_dragon=6.94,zombie_walker=7.06,mammoth=7.35,stone_golem=7.75); walk median=12.74 (min zombie_walker=6.55,treeman=6.84,mammoth=8.21); hurt median=15.41 (weak: slime_green=1.51,treeman=7.6,zombie_walker=9.01,red_dragon=9.61,roc=10.61); dead median=21.8"
+    },
+    {
+      "id": "F9-creature-contrast",
+      "title": "生物 idle 帧与草地/水体背景的可辨性代理（亮度对比 + 平均色 ΔE）",
+      "status": "PASS",
+      "detail": "luma 对比 vs 草地(#4f9a52) median=1.32 (≥1.8 的=43/180); 平均色 CIE76 ΔE vs 草地 min=22.1, median=54.0 (≥12 的=180/180); vs 水体 median=44.9"
+    },
+    {
+      "id": "F10-species-map-legacy",
+      "title": "旧目录 crates/wb_data/data/creatures 非模板物种 ↔ 精灵 双向覆盖 (45/45)",
+      "status": "PASS",
+      "detail": "legacy=45, 有精灵=45, 缺=无, 多=无"
+    },
+    {
+      "id": "F11-species-map-content",
+      "title": "main 内容包 content/creatures (batch1 41 + batch2 60) 物种精灵覆盖 (审校 P1-1)",
+      "status": "FAIL",
+      "detail": "content 物种=101, 有精灵=15 (deer, hare, sheep, bison, reindeer, kraken, roc, unicorn, griffin, lich, fire_elemental, water_elemental, mammoth, imp, demon_lord), 缺=86 (85.15%)；person(V0 人形 base) 缺失；batch1 缺=34/41"
+    },
+    {
+      "id": "F12-sprite-orphans",
+      "title": "atlas 中 45 个物种精灵 vs content/creatures 101",
+      "status": "INFO",
+      "detail": "仅旧目录有、content 无的精灵=30: bone_dragon, red_dragon, treeman, sun_god, stone_golem, giant_whale, dwarf_iron, elf_wood, feral_vampire, goblin_scout, orc_grunt, skeleton_warrior, zombie_walker, bear_brown, fox_red, lion, steam_cloud, wild_boar, wolf_grey, bee_swarm, fairy_wisp, hawk_storm, slime_green, snake_viper, steam_wisp, storm_wisp, crocodile, shark_great, cleaner_wrasse, fish_school"
+    },
+    {
+      "id": "G1-decor",
+      "title": "装饰 ≥12 类（A1 实际 21 类 26 帧）、锚点合法、≤16 色、≥1px 透明边、树 32×48 / 小装饰 16×16",
+      "status": "PASS",
+      "detail": "类=21, 帧=26, 锚点违规=0, 超色=0, 留白违规=0; 尺寸=32x48,16x16"
+    },
+    {
+      "id": "G2-decor-anchor-values",
+      "title": "装饰锚点取值（树 [16,46] / 小装饰 [8,14]）",
+      "status": "PASS",
+      "detail": "树锚点=16,46; 小装饰锚点=8,14"
+    },
+    {
+      "id": "G3-fx-basic",
+      "title": "特效 ≥6 组、每组 4–8 帧、16×16/32×32、≤16 色、≥1px 透明边 (A1 实际 9 组 46 帧)",
+      "status": "PASS",
+      "detail": "组=9 (explosion:8, shockwave:6, fire:4, heal:4, lightning:4, raindrop:4, smoke:8, sparkle:4, splash:4), 帧=46, 组帧数违规=0"
+    },
+    {
+      "id": "G4-fx-rules",
+      "title": "特效 ≤16 色 / ≥1px 透明边 / one-shot 末帧空 or 循环语义",
+      "status": "PASS",
+      "detail": "超色=0, 留白违规=0; one-shot 末帧非空（splash/sparkle/shockwave/explosion/lightning 末帧仍有像素，需要 fx_check 裁决）；无 fx.ron / FxDef / FxAct"
+    },
+    {
+      "id": "G5-fx-pipeline",
+      "title": "PF-01…24 / fx_check 9 条 / fx.ron / 32 帧上限 / ≤2 MiB（ART-14/ART-T26/F-153）",
+      "status": "FAIL",
+      "detail": "仓库无 fx.ron、无 tools/ 下 fx_check（crates/wb_render 未消费 fx 资产）；仅 9 组 46 帧独立 PNG 帧；A1 范围外，需另派任务"
+    },
+    {
+      "id": "G6-font-ascii",
+      "title": "ASCII 33..126 共 94 字形连续、8×8、单色 P08",
+      "status": "PASS",
+      "detail": "字形=94, 连续=true, 单色=true, 字格=8x8; 无中文（A1 范围外，见 ART-30）"
+    },
+    {
+      "id": "H1-license",
+      "title": "许可白名单 / 无第三方商业素材 / 原创声明 (ART-20)",
+      "status": "PASS",
+      "detail": "SOURCES.csv=true, CREDITS.csv=true; license=\"Original project-owned\"; 外部来源行=0; 商业素材命中=无"
+    },
+    {
+      "id": "H2-ai-ratio",
+      "title": "AI 直接像素 0% ≤30%，T0 关键轮廓 0%，登记 100% (ART-21/ART-T21)",
+      "status": "PASS",
+      "detail": "manifest.ai_assisted=false, ai_direct_pixel_ratio=0; 1290 帧 tier ai_assisted 全 false=true; 无 AI 工具/日期字段（纯程序化无需）"
+    },
+    {
+      "id": "H3-sources-sha",
+      "title": "SOURCES.csv sha256 列语义（P2-8）",
+      "status": "WARN",
+      "detail": "列值=5905f4c86c09a361…; sha256(source_hash 字符串)=5905f4c86c09a361… → 是 source_hash 的哈希而非 6 页 PNG 字节合并哈希；建议改为逐文件资产字节哈希清单"
+    },
+    {
+      "id": "H4-notices",
+      "title": "THIRD_PARTY_NOTICES.txt / LICENSES/ 目录（纯原创可免）(ART-20)",
+      "status": "WARN",
+      "detail": "无第三方资产 → 可免；建议 CREDITS.csv 注明 \"no third-party\" 或生成空 NOTICES 以对齐 ART-20 检查清单"
+    },
+    {
+      "id": "I1-previews",
+      "title": "预览产物齐全：preview_sheet / 6 contact/mock / scene_mock 640×360",
+      "status": "PASS",
+      "detail": "缺失=无; preview_sheet=1280x764; scene_mock=640x360"
+    },
+    {
+      "id": "I2-png-inventory",
+      "title": "资产包 PNG 清单/字节",
+      "status": "INFO",
+      "detail": "PNG 文件=14, 合计=331573 B; 图集 6 页=75517 B"
+    },
+    {
+      "id": "I3-wb_app-wiring",
+      "title": "wb_app 接入真实图集（V0-13 截图含真实美术）",
+      "status": "FAIL",
+      "detail": "wb_app 仍调用 default_atlas()=true，引用 assets/art|atlas.json=true；V0-13 \"截图含真实美术\" 未满足（需接线任务）"
+    },
+    {
+      "id": "I4-lighting-normals",
+      "title": "单 pass 光照 + 自动法线资产（ART-10）",
+      "status": "FAIL",
+      "detail": "资产包无 *_n 法线图、无材质高度表/光照测试；A1 范围外（wb_render::lighting 在分支）"
+    },
+    {
+      "id": "I5-weather-visuals",
+      "title": "13 种天气视觉资产/PF 特效（ART-12/ART-13/ART-T26）",
+      "status": "FAIL",
+      "detail": "无 weather_visual.ron、无天气粒子/雨雪闪白/灾害 visual 资产；仅 9 组通用 fx（fire/lightning/smoke/rain 等可作素材）"
+    },
+    {
+      "id": "I6-screenshot-matrix",
+      "title": "72 张截图矩阵（4 时段×3 缩放×6 视口）+ 跨机 MAD ≤2/255 (ART-15/ART-T10)",
+      "status": "NOT_RUN",
+      "detail": "tests/screenshots/ 仅 i5_wbrender.png（占位图集）；无 art-accept 基线/矩阵/容差脚本；无法运行"
+    },
+    {
+      "id": "I7-fx-check",
+      "title": "fx_check 9 条 / FxDef / AnimEventKind 白名单校验（ART-14/ART-T03）",
+      "status": "NOT_RUN",
+      "detail": "无 fx.ron/fx_check；事件 kind 已核对均在 AnimEventKind::from_tag 词表内（静态核对 PASS），但无 hit/impact 用例"
+    },
+    {
+      "id": "I8-content-tier",
+      "title": "T0–T3 资产品级（ART-06）",
+      "status": "WARN",
+      "detail": "帧 tier={\"T0\":689,\"T1\":601}；T0 物种应 34–44 帧/种，实际 13 帧/种；无 T2 换色模板/T3 数据条目"
+    },
+    {
+      "id": "I9-atlas-meta-compat",
+      "title": "atlas.json 与 wb_render::atlas::AtlasMeta 兼容性",
+      "status": "FAIL",
+      "detail": "atlas.json 顶层 gutter=2、pages 无 per-page gutter；帧含扩展字段 hashes/group/anim/index/flip_of/tier；atlas.ron 与 main to_ron() 字节一致（审校实测）"
+    }
+  ],
+  "metrics": {
+    "pages": [
+      {
+        "name": "terrain",
+        "file": "terrain.png",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 26805,
+        "sha256": "301e1e3c873489c911cd994b5c19703c1534312de2f2a8b929d12e88f20a0759",
+        "layout": "grid",
+        "frame_count": 494,
+        "colors": 44,
+        "opaque_px": 77896,
+        "util": 0
+      },
+      {
+        "name": "decor",
+        "file": "decor.png",
+        "width": 128,
+        "height": 256,
+        "bytes": 3152,
+        "sha256": "f1f03678038a7bfcd9053725eddfa52e93c2cc4e600e56676afeb4ff631593df",
+        "layout": "packed",
+        "frame_count": 26,
+        "colors": 26,
+        "opaque_px": 6283,
+        "util": 0
+      },
+      {
+        "name": "creatures",
+        "file": "creatures.png",
+        "width": 512,
+        "height": 1024,
+        "bytes": 38451,
+        "sha256": "949a20ea81c03478b464e09e68778090bc7a2634c932215cf9adaa6bb9322a15",
+        "layout": "packed",
+        "frame_count": 585,
+        "colors": 56,
+        "opaque_px": 135537,
+        "util": 0
+      },
+      {
+        "name": "icons",
+        "file": "icons.png",
+        "width": 128,
+        "height": 128,
+        "bytes": 2495,
+        "sha256": "e2a5926d26b53ab9bd10a8255c3e1afa2437c7db8b48c8995dcb187ec87d8dfa",
+        "layout": "packed",
+        "frame_count": 45,
+        "colors": 28,
+        "opaque_px": 4033,
+        "util": 0
+      },
+      {
+        "name": "fx",
+        "file": "fx.png",
+        "width": 256,
+        "height": 128,
+        "bytes": 3598,
+        "sha256": "370f65b00d2ddddbcc76453ba83fdb42d6ed26f7557897a832fe2f3cc3d69890",
+        "layout": "packed",
+        "frame_count": 46,
+        "colors": 19,
+        "opaque_px": 3945,
+        "util": 0
+      },
+      {
+        "name": "font",
+        "file": "font.png",
+        "width": 128,
+        "height": 128,
+        "bytes": 1016,
+        "sha256": "2b9a8c79b796708ca80dccd6b63a12607db7d7b1cc3de558b82602dc7714e323",
+        "layout": "packed",
+        "frame_count": 94,
+        "colors": 1,
+        "opaque_px": 1116,
+        "util": 0
+      }
+    ],
+    "utilization": [
+      {
+        "name": "terrain",
+        "layout": "grid",
+        "frame_count": 494,
+        "width": 1024,
+        "height": 1024,
+        "bytes": 26805,
+        "waste_px": 922112
+      },
+      {
+        "name": "decor",
+        "layout": "packed",
+        "frame_count": 26,
+        "width": 128,
+        "height": 256,
+        "bytes": 3152,
+        "waste_px": 13312
+      },
+      {
+        "name": "creatures",
+        "layout": "packed",
+        "frame_count": 585,
+        "width": 512,
+        "height": 1024,
+        "bytes": 38451,
+        "waste_px": 168192
+      },
+      {
+        "name": "icons",
+        "layout": "packed",
+        "frame_count": 45,
+        "width": 128,
+        "height": 128,
+        "bytes": 2495,
+        "waste_px": 4864
+      },
+      {
+        "name": "fx",
+        "layout": "packed",
+        "frame_count": 46,
+        "width": 256,
+        "height": 128,
+        "bytes": 3598,
+        "waste_px": 10240
+      },
+      {
+        "name": "font",
+        "layout": "packed",
+        "frame_count": 94,
+        "width": 128,
+        "height": 128,
+        "bytes": 1016,
+        "waste_px": 10368
+      }
+    ],
+    "texture_rgba_bytes": 6684672,
+    "texture_mib": 6.375,
+    "frames_by_kind": {
+      "tile": 104,
+      "corner": 390,
+      "decor": 26,
+      "creature": 585,
+      "icon": 45,
+      "fx": 46,
+      "font": 94
+    },
+    "species_count": 45,
+    "frames_by_tier": {
+      "T0": 689,
+      "T1": 601
+    },
+    "creature_luma_levels": {
+      "n": 585,
+      "min": 4,
+      "p10": 6,
+      "median": 9,
+      "mean": 9.0462,
+      "p90": 12,
+      "max": 15
+    },
+    "creature_luma_range": {
+      "n": 585,
+      "min": 37.44,
+      "p10": 71.24,
+      "median": 85.81,
+      "mean": 83.9794,
+      "p90": 97.97,
+      "max": 97.97
+    },
+    "creature_light_ratio": {
+      "n": 585,
+      "min": 0.13,
+      "p10": 0.521,
+      "median": 1.632,
+      "mean": 1.7192,
+      "p90": 2.921,
+      "max": 5.577
+    },
+    "icon_components": {
+      "n": 45,
+      "min": 1,
+      "p10": 1,
+      "median": 1,
+      "mean": 1,
+      "p90": 1,
+      "max": 1
+    },
+    "icon_luma_levels": {
+      "n": 45,
+      "min": 2,
+      "p10": 3,
+      "median": 5,
+      "mean": 4.5333,
+      "p90": 7,
+      "max": 7
+    },
+    "icon_luma_range": {
+      "n": 45,
+      "min": 37.44,
+      "p10": 46.35,
+      "median": 76.74,
+      "mean": 73.1158,
+      "p90": 88.9,
+      "max": 88.9
+    },
+    "icon_contrast_dark": {
+      "n": 45,
+      "min": 1.7088,
+      "p10": 2.2865,
+      "median": 4.7758,
+      "mean": 4.7634,
+      "p90": 7.1721,
+      "max": 8.5062
+    },
+    "tile_edge_density": {
+      "n": 104,
+      "min": 0.1417,
+      "p10": 0.2,
+      "median": 0.2562,
+      "mean": 0.2594,
+      "p90": 0.3167,
+      "max": 0.3479
+    }
+  }
+}

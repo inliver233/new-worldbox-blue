@@ -184,3 +184,15 @@
   - `queue.md`：在飞与待派更新（未合列表动态 + 已合 V0 解阻 + 待派 v0-12-hud-panels/v0-15 audio 收口等）；追加 D44 裁决块。
 - **D44 裁决**（主进程）：`wb_app`（L4）可依赖下层 L0–L3（`wb_world`/`wb_sim`/`wb_save`/`wb_data`/`wb_path`/`wb_api`/`wb_core`/`wb_render`/`wb_headless`）；`wb_headless→wb_app` 仍禁止；下层不得反向依赖 L4；`wb_render`/`wb_audio` 表现层内部依赖规则保持。写入 `directives.csv`（D44）、`CLAUDE.md`、`AGENTS.md`、`queue.md`、`CONTRACTS-R0.md` §8.5（`V04-CRATE-01`，v0.4 候选：CRATE-13 依赖列 + 允许边）、`GAME_DEV_REQUIREMENTS.md` NFR-05/06。
 - 未改动 `settings.json`；未触碰 game 仓工作区（只读 git 查询）。
+
+---
+
+## 13. 本轮追加（2026-12-18 深夜 23:4x–23:5x）——patrol-g-r2 53 条状态采纳、r2 巡检登记、HB↔H 映射、D45
+
+- **采纳 `patrol-g-requirements-r2` 53 条建议**：`GAME_DEV_REQUIREMENTS.md` 精确替换 53 行状态字段为 `[已实现-最小]`（附 merged commit/模块证据；不改编号）：F 45 条（F-09/12/28/33/43/44/53/54/59/60/75/83/85…89/96/97/105/113…119/125/127/128/130/141/144…147/149/150/154/155/159…162/187）+ ART 5（ART-05/10/11/15/26）+ AUD 2（AUD-03/07）+ PLY 1（PLY-22）。更新 §7.1 计数（F 96/5/90+延后5、ART 7/0/33、AUD 2/25/1、PLY 1/1/28、UI 0/5/26）；§0/§7/§7.2/§7.3 基线到写时 main。
+- **impl_tasks.csv**：新增 V0 行 19 条（v0-01/03/04/05/06/08/12/14/16/17/18、i5-first-screen、i6-powers-handlers、i6-real-assets-a1(+extra)、i6-audio-kira、arch-sim-composition-root、arch-passgrid-cell-fix、fix-patrol-e-ci、content-registry-addendum）；更新 i6-realdriver（06f570d 审校中）、i6-eco（a4f65de 修复中）。合计 60 行。
+- **queue.md**：在飞与待派重写（未合分支动态 + v0-01 修复中 / v0-05 fix / v0-06/v0-18/v0-17/content-registry 入队 / i6-powers-fix / i5-first-screen 审校中 / v0-12 在飞 / v0-03/v0-04/v0-08-slice-run/v0-16 / patrol r2×5 / real-assets-extra）；新增 D45 块与派生任务（V0 后/V1 待派）。
+- **ARCH_HEALTH_PATROL_LEDGER.md**：H-14 → FIXED（main 1f5be7e CI dependency-gate fix + patrol-E quick fixes）；新增 §2.2 r2 轮登记（B r2 完成 P0=6/P1=14/P2=12；G r2 完成 P0=2/P1=7/P2=5；A/D/E/F/C r2 在跑；A raw 已落盘）+ r2 新条目 H-42…H-52（组合根哈希口径断裂、哈希多源、类型多口径、UI 冲突、组合根/PowerHandler 分叉、存档可替换性、总账/看板、D43 例外、审校追认）。
+- **新建 `synthesis/qa/hardening-ledger-map.md`**：HARDENING_BACKLOG（HB-001…111）与 ledger（H-01…H-52）双向映射（76/111 HB 已映射；19 H 被引用；未映射 35 HB 与未覆盖 33 H 列出待补链）。
+- **D45 记录**：`synthesis/qa/master-rulings-r0-v04.md` 裁决写入 `directives.csv`（D45）、`CLAUDE.md`、`AGENTS.md`、`queue.md`（含总则 3 条与派生任务 arch-p0-types-unify/gen-history-slot16/water-flag-unify/doc-r0-v04-publish/docs 同步项）。
+- **核对**：directives.csv 含 D41/D42/D43/D44/D45 且 6 列一致（45 行）；CLAUDE.md/AGENTS.md 均已同步 D41–D45。

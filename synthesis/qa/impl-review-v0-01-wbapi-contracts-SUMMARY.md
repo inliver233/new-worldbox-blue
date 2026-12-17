@@ -15,3 +15,7 @@
 **对下游接口风险**：V0-03 最高（P1-1/P1-2，需先裁段职责/`rule_hash`/`TerrainPlane`）；V0-02（P1-4 `world_hash`、P2-6/7）；V0-04（P1-3 `names`、P2-8/13）；V0-06/12（P1-3 动作/原因/姓名表、`needs` 映射）；V0-07（P2-10 占位类型定稿）；V0-08（`world_hash` 同源、`StateHash` 296 B）；V0-09（`TickClock` 复用与双份控制）。
 
 **可合并性**：**可合并**（P0=0，纯新增/纯契约，1391 测试全绿，无文件冲突）。建议合并后立即由主进程登记 R0 v0.4 `V04-V001…V007`（补全描述），并在 V0-02/V0-03 合并前以小补丁/注记闭合 P1-1/P1-2/P1-4；P1-3 随 V0-04/V0-06 落地；其余 P2 排期/文档修订。
+
+---
+
+**修复复验（2026-12-18，`v0-01-wbapi-fix`）**：P1×4 全部 FIXED（save 端口 `rule_hash` + 段职责常量 + `write_section_versioned` + `terrain()`；`TerrainPlane` 布局冻结 + `elem` + `sections` 语义；观察器 ACTION/REASON/ANIM/needs 表 + `WorldView::resolve_name`；WBH2 组合单源 `wb_world::hash::compose_world_hash` + `wb_save::world_hash` 委托）。P2 处理 12 项、P2-3/P2-4/P2-10 记录/延后。已 `git merge main @ 53b5d43`（仅 `wb_api/src/lib.rs` 冲突取并集；arch-sim `SimSession` 的 `PowerHandler` 改只读 `preview`/`resolve`，apply 逻辑迁 `wb_sim::session::PowerHost::apply_power`；`full_stack` 金值沿用 main WBH2）。门禁：fmt/clippy/`cargo doc -p wb_api -D warnings` 通过；`cargo test --workspace --locked` **1723 passed / 0 failed / 10 ignored**；wb_api 29+7+2。API 变更/下游适配清单见修复报告 §8.3。详版 §11。
