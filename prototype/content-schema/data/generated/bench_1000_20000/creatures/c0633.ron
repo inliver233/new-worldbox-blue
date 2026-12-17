@@ -1,0 +1,75 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0621",
+    extends: ["gen_tpl_09_myth"],
+    tags: ["hunted", "territorial"],
+    variants: [(
+        name: "alpha",
+        weight: 0.0898,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 26,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    ), (
+        name: "giant",
+        weight: 0.0269,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 19,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    )],
+    loc: "creature.gen_myth_0621",
+    hp: 2529,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.845,
+        effects: [ApplyEffect("bleeding", 0.4639, 3)],
+    )],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Summer,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    diet: [Prey("gen_herd_0421")],
+    habitat: ["bog", "grove", "volcanic"],
+    locomotion: (
+        layers: [Ground],
+        walk: 1.1118,
+        run: 2.7908,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    temperament: (
+        aggression: 19,
+        morale: 14,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 48,
+        hide: 1,
+        bones: 1,
+        rare: [("shark_tooth", 0.179)],
+    ),
+    source: "generated",
+)

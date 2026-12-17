@@ -1,0 +1,103 @@
+#![enable(implicit_some)]
+(
+    id: "gen_giant_0428",
+    extends: ["gen_tpl_08_giant"],
+    tags: ["hunted"],
+    variants: [(
+        name: "dire",
+        weight: 0.0398,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 27,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    ), (
+        name: "pale",
+        weight: 0.0999,
+        biome: "sky",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 7,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    )],
+    loc: "creature.gen_giant_0428",
+    hp: 1012,
+    armor: (
+        bash: 0,
+        pierce: 0,
+        cut: 0,
+        fire: 0,
+        ice: 0,
+        poison: 0,
+        magic: 0,
+        holy: 0,
+    ),
+    attack: [(
+        id: "bite",
+        dmg: (3, 10, 8),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.6799,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 63,
+        litter: (1, 4),
+        season: Summer,
+        density_cap: 11,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("grass"), Plant("algae")],
+    habitat: ["cavern", "badlands", "sky"],
+    brain: (
+        model: Utility,
+        think_period: 10,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.2539,
+        run: 2.542,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 9,
+        hearing_cells: 5,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 24,
+        morale: 59,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 29,
+        hide: 1,
+        bones: 2,
+        rare: [("phylactery", 0.1909)],
+    ),
+    source: "generated",
+)

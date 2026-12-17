@@ -11,7 +11,9 @@
       "doc": "02",
       "slug": "tech-architecture",
       "agent": "a3a4c416b7e0503f0",
-      "status": "dispatched"
+      "status": "done",
+      "words": 16237,
+      "finished_at": "2026-12-17T10:59:49.801Z"
     },
     {
       "doc": "12",
@@ -75,13 +77,17 @@
       "doc": "07",
       "slug": "labor-building-logistics",
       "agent": "a6fda245659dce8b0",
-      "status": "dispatched"
+      "status": "done",
+      "words": 10823,
+      "finished_at": "2026-12-17T10:59:26.651Z"
     },
     {
       "doc": "08",
       "slug": "civilization-economy",
       "agent": "a90653e654e211fbc",
-      "status": "dispatched"
+      "status": "done",
+      "words": 17539,
+      "finished_at": "2026-12-17T10:59:03.366Z"
     },
     {
       "doc": "09",

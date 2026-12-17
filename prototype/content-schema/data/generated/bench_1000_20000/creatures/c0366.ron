@@ -1,0 +1,88 @@
+#![enable(implicit_some)]
+(
+    id: "gen_undead_0354",
+    extends: ["gen_tpl_06_undead"],
+    tags: [],
+    variants: [(
+        name: "pale",
+        weight: 0.0649,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 43,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    ), (
+        name: "giant",
+        weight: 0.012,
+        biome: "rainforest",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 48,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    )],
+    loc: "creature.gen_undead_0354",
+    hp: 91,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 5),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.7478,
+        effects: [],
+)],
+    xp: 4,
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Summer,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    habitat: ["bog", "badlands", "desert"],
+    locomotion: (
+        layers: [Ground],
+        walk: 1.2598,
+        run: 3.0178,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 12,
+        hearing_cells: 5,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 33,
+        morale: 30,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 5,
+        rare: [("roc_feather", 0.1338)],
+    ),
+    source: "generated",
+)

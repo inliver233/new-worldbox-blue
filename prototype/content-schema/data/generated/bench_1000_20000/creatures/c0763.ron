@@ -1,0 +1,61 @@
+#![enable(implicit_some)]
+(
+    id: "gen_elemental_0751",
+    extends: ["gen_tpl_07_elemental"],
+    tags: ["hunted"],
+    variants: [(
+        name: "elder",
+        weight: 0.1558,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 44,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        )],
+    )],
+    loc: "creature.gen_elemental_0751",
+    hp: 183,
+    attack: [(
+        id: "bite",
+        dmg: (2, 10, 6),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.7419,
+        effects: [],
+)],
+    habitat: ["bog", "sea", "reef"],
+    locomotion: (
+        layers: [Ground, Air],
+        walk: 1.2678,
+        run: 2.2659,
+        swim: 0.3,
+        fly: 2.1389,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 60,
+    ),
+    perception: (
+        sight_cells: 9,
+        hearing_cells: 5,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground, Air],
+    ),
+    temperament: (
+        aggression: 50,
+        morale: 25,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 2,
+        rare: [("hide", 0.3508)],
+    ),
+    source: "generated",
+)

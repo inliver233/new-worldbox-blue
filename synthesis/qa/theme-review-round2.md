@@ -51,7 +51,7 @@
 | 18 map-generators | 14,849 | 632 | 238 / 188 | 101 | 9 | 6 | 407 | **117 ⚠** | 齐 | **A-** |
 | 19 rendering-ui-godtools | 15,989 | 693 | 122 / 76 | 69 | 8 | 10 | 246 | 37 | 齐 | **A** |
 | 20 engineering-pitfalls | 18,373 | 752 | 217 / 100 | 87 | 9 | 9 | 357 | 75 | 齐 | **A-** |
-| **合计/均值** | **228,718** | 10,979 | 3,178 / 1,901 | 1,306 | 139 | 126 | — | — | 15/15 齐 | A×5、A-×10、B×0 |
+| **合计/均值** | **228,718** | 10,979 | 3,178 / 1,901 | 1,306 | 139 | 126 | — | — | 15/15 齐 | A×4、A-×11、B×0 |
 
 **附录与 Note**：
 
@@ -219,3 +219,134 @@
 | 18 | **14 vs 12（D-04）** | 重连/回放路线 | 14：P2 主机排序锁步 + 快照 cut-over + Epoch；回放 = 初始存档 + RNG + 命令日志 + 外部输入录制；12 D12-05/D12-08 同 | 一致 |
 | 19 | **09 vs 08** | 经济周期与名册 | 09：40 tick 经济周期、市场=聚落、聚落内阶层/职业小数组 ≤8；08：40/120/400 tick 周期、2000 具名 + 2 万抽象 | 一致 |
 | 20 | **16 vs 17** | LLM 与叙事文本 | 16：模板是权威事实文本、LLM 只润色且落档、不写事件账本；17：LLM 只产出 `ProposalEnvelope`、`NarrativeRecord` 不进 `world_hash` | 一致 |
+
+---
+
+## 6. 质量评估与逐条问题清单
+
+### 6.1 评级与理由
+
+| 专题 | 评级 | 深度/综合 | 独到裁决 | 可施工性 | 缺口诚实度 |
+|---|---|---|---|---|---|
+| 02 | **A-**（含 P0） | 高：19 项目，群系/演替/承载量/火/疾病/蝗灾/气候耦合全覆盖 | 强：群系“后匹配覆盖”纠偏、哈希顶极零存储、NPP→承载力两层口径、多速率活跃块；但字段表未随 A-01/D-01 更新 | 高：9 段伪代码/结构体/规则表 + M1–M?/S1–S3 | 高：明列 23 Auto-Evo 非确定、05 量纲事故、蝗灾零实现 |
+| 05 | **A-** | 高：20+ 项目时间模型对比，三层时间轴 + 分频注册表 | 强：倍速只多跑 tick、LOD 由持久状态分区、时间轮/时间戳/哈希分工、系统顺序治理 | 高：9 段伪代码 + 决策树 + 参数表 + M/S 行动项 | 高：声明未运行，Q1“1000 年/秒”未实测 |
+| 07 | **A-** | 高：寻路/空间索引/影响图/多 Z 层全链 | 强：分层+预算+发布式只读、三类失效源分离、影响图不进代价、Mindustry 8 ms 纠偏、JPS 零实现 | 高：11 段伪代码 + 参数表 + 决策矩阵 | 高：影响图覆盖薄弱、HPA* 参数待实测 |
+| 08 | **A** | 极高：18.5k 字、8 组冲突、Q01/Q03/Q05/Q22 回查 | 强：2000 具名 + 2 万抽象名册、整数距离桶疆域 + 双归属、40/120/400 tick、三层历史、连续 i16 外交 + 日志 | 高：11 段伪代码/结构 + 决策矩阵 + 行动项 | 高：1000 年/秒未实测、静态推断标注 |
+| 09 | **A** | 高：T0–T3 经济分层、40 tick 周期、市场=聚落 | 强：简化版供需反馈价（speed 0.02/smooth 0.0075/Q12）、Coin 降格为 Good、NDEBUG 纠错 | 高：10 段伪代码 + `GoodMap`/`Market` 结构 + 参数表 | 高：无央行/套利模型、覆盖缺口明列 |
+| 10 | **A-** | 高：三层生态 + 演化 DAG + Auto-Evo-lite | 强：确定性 Auto-Evo（hash 派生 + 排序归约）、预设目录为主 + GenomeLite、24-alien 细胞类型澄清；但 M7 相机 LOD 与 C-03 冲突 | 高：10 段伪代码 + 压力全表 + 迁移清单 | 高：Thrive 非确定、未运行 |
+| 11 | **A-** | 高：G16 性能面 + GPU 边界 + 预算分层 | 强：单线程 8 阶段 + 阶段 2/3/4 固定分区并行、双层预算（工作量 vs 墙钟）、GPU 仅视觉、8 ms 纠偏 | 高：7 段伪代码 + 表 A 四档预算 + 指标表 | 高：表 B 分实测/自述/估算；但 prototype-results 陈述过时 |
+| 13 | **A-** | 高：G09/G21 全链 + 逆向方法论 | 强：RON 强类型原型库 + 阶段 0–5 加载管线 + 未读字段审计 + 内建钩子/命令扩展面；脚本 ③ 需按 §E 改 deferred | 高：8 段伪代码/表 + M1–M? 行动项 | 高：声明未回读项；但段 20 与 12 冲突 |
+| 14 | **A-** | 高：G03 全链 + 10 组冲突 | 强：主机排序锁步 D=2、快照 cut-over + Epoch、只重同步失步端、命令回放 + 外部输入录制 | 高：10 段伪代码 + 参数表（48 KiB/50,000/120 s） | 高：34 未实测标注、Q23 仍推断 |
+| 15 | **A** | 极高：17.6k 字、10 组冲突、LOD 健康/伤害管线/物品/建造/疾病 | 强：LOD 分层健康、四段数据化伤害管线、双轨战斗（需去镜头化）、资源账本/实体物品双轨、数据化配方 | 高：9 段伪代码 + 附录 RON Schema 草案 | 高：预算为设计建议、未实测 |
+| 16 | **A-** | 高：G19 全链 + 8 组冲突 | 强：统一事件账本 + 考虑式人生事件 + 分层编年史 + 自建 Story Sifting（置信度中）；模板权威、LLM 润色落档 | 高：8 段伪代码 + 表 + 行动项 | 高：Story Sifting 零实现、Tarn 一手资料缺失均标明 |
+| 17 | **A-** | 高：G11 全链 + 7 组冲突 | 强：LLM 只提案/规则独享写权、`ProposalEnvelope` + `Adjudicator`、双调用外交、回放录制外部输入、预算熔断 | 高：11 段伪代码 + 参数 + 行动项 | 高：Q15–Q17 运行时部分未验证；但 I-01 陈述过时 |
+| 18 | **A-** | 高：G06 联动 + 6 组冲突 + 编辑器/命名/撤销 | 强：步骤表 + 子种子、256² 粗格气候、四级重算、命令式逆补丁、两步命名 | 高：9 段伪代码 + 决策矩阵 + M/S 行动项 | 高：25 性能数字来自文档自述、未运行 |
+| 19 | **A** | 高：G13 全链 + 8 组新分歧 + Bevy 0.20.1 事实 | 强：模拟零依赖 + 只读投影、Bevy 0.20.1 + 自研像素相机/分块瓦片/单 pass 光照、PowerOp 命令化、覆盖层 LUT | 高：8 段伪代码 + 决策矩阵 + M/S/N | 高：Bevy 0.20.1 实测空白、LOD 表冲突主动上报 |
+| 20 | **A-** | 极高：18.4k 字、43 项目避坑、G22 全链 | 强：分层机器门禁、三档校验、自有引擎稳定扩展契约、测试契约映射、AI 政策分级 | 高：9 段伪代码/表 + CI 检查表 + 附录 60 条红宝书 | 高：证据等级列齐备；但 Tier 命名需统一 |
+
+**评级分布**：A=4（08、09、15、19）；A-=11（02、05、07、10、11、13、14、16、17、18、20）；B=0。其中 02 为“A- 且含 P0 必修 R2-01”（与 R1 对 01 的“A 含 P0”同性质，因 02 问题范围更广而记 A-）；19 的 A 评级附带“LOD 阈值表跨文档冲突待主进程裁决（R2-07）”。
+
+### 6.2 逐条问题清单（编号 R2-01…R2-21）
+
+| 编号 | 专题/文件 | 优先级 | 问题（含证据） | 建议修法 | 建议责任 |
+|---|---|---|---|---|---|
+| **R2-01** | 02 主文 §算法 §0（L197-212）、L117、L297、L370 | **P0** | 与已裁决 **A-01/D-01** 冲突：`TerrainBaseCell` 用 `flags: u8 // bit2 ICE, bit4 FIRE` 作火/冰权威、无 `state` 字段、`rsv: u8 // 唯一预留槽`、`resource: u8` 留在热层、`flow_dir // 0..=7 下游索引，8=无`；L117 写“火/冰的「有无」优先复用 `flags` 位”；L297 写 `flags.FIRE/ICE`；L370 写 `state=焦土` 与 flags 混用 | ① 重写 `TerrainBaseCell` 为 D-01 字段表：`biome u8, elev i16, water u8, moist u8, temp i8, veg u8, tree u8, owner u32, state u8, flags u8, flow_dir u8`（+1 B 对齐），`state` 位 0–1 火/2–3 冰、`flags` 移除火/冰位、`rsv` 删除/并入 `state`、`resource` 移出热层（稀疏资源表/派生）；`flow_dir` 低 5 位流量等级、level=0 即无下游、方向位清零；② 同步 L117/L297/L370 全部改为 `state` 口径；③ 在冲突 1/§0 标注“按 `CONFLICT_ADJUDICATION.md` A-01/D-01 与专题 01 已修正口径冻结”；④ 同步内存核算（16 B + EcoDynamic 2–3 B 不变） | 打回专题 02（若已退出则由 R1 融合按 A-01/D-01 直接改） |
+| **R2-02** | 07 参数表 L428、L452；11 L177、L321；`PERF_BUDGET.md` GAP-P17 | P1 | 路径/规划预算冲突：07 `PATH_TICK_BUDGET_US=1000`（P95 ≤1.0 ms）；11 阶段 4 规划 0.80 ms（路径 ≤0.50 ms + 效用 ≤0.30 ms），引用 `research-sim-ai-pathfinding-perf.md:677`；PERF_BUDGET GAP-P17 已登记“0.50 < 1.00 < 0.80” | 主进程在 R1 前裁决：方案 A“规划 1.0–1.2 ms（路径 ≤0.6–0.8 ms + 效用 ≤0.3 ms）”；方案 B“路径典型 ≤0.50 ms、硬上限 1.0 ms 的 P95 守卫，超限降级”。裁决后 07 参数表与 11 L177/L321 同步，并回链 PERF_BUDGET/EV-P | 主进程 + 07/11 |
+| **R2-03** | 13 F3（L168）、决策矩阵 L446；12 段表 L390-406 | P1 | 存档 Mod 状态段号不一致：13 固定“段 20 `mod_data`（`BTreeMap<ModId, ModData{schema_version, state}>`，未知命名空间保留、影响模拟进 `world_hash`）”；12 段表为段 12 `mods`（每 Mod 一个子段 `{mod_id, data_version, payload}`）与段 254 `checksums` | 主进程/12+13 二选一：① 保留 12 的段 12 `mods`，13 改引段 12 并补 `schema_version`/未知保留/`world_hash` 规则；② 把 `mods` 迁为段 20 并更新 12 段表与 12 的“未知段原样保留”测试；同步 INBOX theme-13 请求 | 主进程 + 12/13 |
+| **R2-04** | 13 F1③（L154）；20 NICE-4（L560） | P1 | 与 §E I-01 裁决未对齐：I-01 为 B adopted（数据 DSL + Mod overlay + 类型/文档级端口预留）、C-lite（可选沙箱脚本 `wb_script`）deferred（不建 crate、不公开 ABI，列重访触发条件）、D deferred；13 写“脚本 = P3 可选 WASM（WIT host imports、fuel、内存上限、禁 WASI fs/net/env）”，20 写“NICE-4 脚本沙箱 可选 WASM” | 13 F1③ 与 20 NICE-4 改写为“deferred：蓝图阶段不建 `wb_script` crate、不公开 ABI；仅保留类型/文档级端口预留与重访触发条件（如 Mod 需要任意逻辑且数据 DSL 覆盖率不足、WASM 工具链稳定）”；并引 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md` 与 C-04 五条约束 | 13/20（或 R1 融合统一） |
+| **R2-05** | 07 覆盖缺口 L611/L620；11 L421、L612、L617；全部 15 篇 | P1 | 过时陈述与 D-10 缺口：`prototype-results.md` 已于 18:25 落盘、`PERF_BUDGET.md` 18:30 落盘、`evidence-ledger.md` 18:29 落盘；07 写“不存在（截至 2026-12-17）”，11 写“尚未产出/缺失会影响 13 章预算验收”；15 篇均未引 PERF_BUDGET/EV-P（20 仅引 evidence-ledger） | 更新 07/11 覆盖缺口与表 B：改引 `prototype-results.md`（实测 CA 1024² 1.79 ms、2048² 7.74 ms 等）与 `PERF_BUDGET.md` EV-P01…P16/GAP-P01…P20，保留“未在自研运行”的诚实声明；R1 融合时对 07/11/19 等性能数字补状态戳与 `[依据: EV-Pxx]` | 07/11 + R1 融合 |
+| **R2-06** | 17 L738、L760 | P1 | 过时陈述：称 `synthesis/ideas/I-01-scriptable-creature-api/` 目录为空、无 README/草案，无法与 I-01 对齐；实际 18:19–18:36 已落盘 `exploration.md`（104 KB）、`debate.md`（88 KB）、`verdict.md`（18:36），§E 已裁 B adopted/C-lite deferred | 更新 17 覆盖缺口与“其他空白”：引用 I-01 verdict（B adopted、C-lite/D deferred）与 C-04；说明 LLM 提案层与 I-01 数据 DSL/类型端口预留的边界关系；删除“目录为空”表述 | 17（或 R1 融合小修） |
+| **R2-07** | 19 新分歧 3（L190-192）、新分歧 7（L209-211）；蓝图 10 §3.2/§4/§9.3；art-baseline ART-24 | P1 | 跨文档冲突：蓝图 10 §4 用 4/16 px/格、滞回 4.0/3.2、16.0/12.8，§9.3 又写 low 4/20/32、medium 4/16/16、high 3.2/12/12；art-baseline 基准图 4/16/48 落在滞回门；§3.2“超过约 2000 个可见实例切自研”无实测依据；19 建议唯一表 + 截图基线 3.5/14/48 + 实测阈值 | 主进程裁决：① 采纳 19 的“唯一 LOD 阈值+滞回表”并同步蓝图 10/11 与 art-baseline；② 截图基线改 3.5/14/48 并固定档位；③ 切自研阈值改为原型 B4/B5 实测值（RD-05）；④ 19 的 Bevy 0.20.1 结论与蓝图 02/10/11 的 0.18 表述同步 | 主进程 + 19/10 章 owner |
+| **R2-08** | 10 L40、L165、L430、M7 L550；15 L188、L539；16 L194（备注） | P1 | 与 **C-03/D-02** 冲突：10 把 06 相机分频 LOD 称为“逻辑 LOD 与关注度分频的简洁实现”，M7 写“实体 AI 按关注度分频（视野内 1–5 tick、视野外 15 tick）”并引 `camera.rs:84-90`；15 L188“近景（镜头内、玩家点选、≤200 战斗单位）：LOD2 个体实时”、L539“仅镜头内/英雄 LOD2/3”。C-03/D-02 要求 LOD 档位由持久模拟状态/逻辑规则决定、入档、回放锁定同档位，不得由渲染相机临时决定 | 10：删去“视野内 1–5/视野外 15 tick”作为自研规则，改为“持久状态分区（Loaded/Settled/Periphery/Background）+ 被点选/编队/英雄标记 + 累计 dt/离散概率”，并把 06 标为“反例（相机 LOD 破坏确定性）”；15：把“镜头内”改为“被玩家选中/编队/聚落近场分区（持久标记，入档）”并保留“镜头只影响渲染 LOD”；16 澄清 L0“在场”= 逻辑在场/被点选而非镜头 | 10、15（16 可选澄清） |
+| **R2-09** | 05 冲突 05-2/05-8 与 G 回应表 | P2 | 预扫描将 G02/G10/G14 分派给 T05，05 正文只出现 G02/G10/G16，未回填 G14（内容已覆盖：05-2 的 LOD/分频、05-6 的时间原语、05-8 的并行预算） | 在冲突 05-2（或 05-8）标题与“G 回应表”补“（G14）”，并注明“已核验” | 05 |
+| **R2-10** | 05 L92、L451 vs D-02 | P2 | LOD 档位命名与 D-02 不一致：05 用 `Loaded/Settled/Core/Periphery/Aggregated`（L92 五态、L451 四态 `Loaded/Settled/Periphery/Aggregated`），D-02 用 `Loaded/Settled/Periphery/Background` | 统一为 D-02 四态命名（如需 Core 子态，写作 `Settled(Core)` 之类派生标签），全文与 12 的段 11 对齐 | 05/12（融合时统一） |
+| **R2-11** | 11 L127、表 A L384-385 | P2 | 复制蓝图 13 四档预算的“压力档 2048²/20,000 具名/200,000 抽象乡民/≤12 ms（尽力）”；DR-05 明确“不沿用 50,000–200,000 抽象乡民” | 主进程澄清：若压力档仅作非目标压力基准，请显式标注“压力基准，不作为产品目标/验收阈值”；否则把抽象乡民压回 ≤ 默认档量级（如 20k→80k） | 主进程 + 11 |
+| **R2-12** | 14 L7、18 L7 一句话结论 | P2 | 一句话结论 CJK 字数超 80：14=101、18=117（其余 13 篇 37–78） | 各压一条 ≤80 字版本（详细版保留在正文首段/执行摘要） | 14/18 |
+| **R2-13** | 07、11、14、20（`.../` 省略路径）；13、18、08、20、02（纯数字项目前缀）；08、13、16（web_refs 短前缀） | P2 | 非规范锚点：省略号路径 29 唯一（07=9、11=13、14=6、20=1）；数字前缀 119 唯一（13=47、18=64、08=4、20=3、02=1）；web_refs 短前缀 11 唯一（08=3、13=7、16=1）。本次已验证全部可按 basename/前缀唯一回退到真实文件 | R1 融合时脚本化回填完整 `project_id:path:line`（不改语义），并把 `w06:` 补成 `w06-modloader-wiki:web_refs/...` | R1 融合脚本 |
+| **R2-14** | 02（2）、05（1）、16（5）、18（1）、19（1）；18 `imex` 路径 | P2 | 10 处锚点行号区间超出文件末尾 1–7 行（内容均在文件内，见 §3.1）；18 的 `26-worldengine:imex/__init__.py:52-167` 缺 `worldengine/` 子目录（锚点表第 32 条已写对） | 把区间截到文件实际末行（或末行-1）；18 正文改 `worldengine/imex/__init__.py` | 02/05/16/18/19 |
+| **R2-15** | 16 冲突 1–8、覆盖缺口 | P2 | 预扫描 Q21（27-neighborly 缺陷）、Q24（35-dfhack `severed part`）、Q25（36-df-structures）在 16 正文均有内容回应（L71/L200/L462/L479/L555/L599），但未回填 `Q21/Q24/Q25` 编号，也无“预扫描疑点回填”表 | 在冲突 1/7/8 或覆盖缺口补 Q 编号与核验状态（如“Q21 已核验为静态事实”“Q24 已核验”） | 16 |
+| **R2-16** | 20 L286-291（测试层 L0–L5）、L604（“冻结 Tier 0/1 确定性承诺”） | P2 | 命名冲突：测试分层用 L0–L5（其中 L3 名为“确定性”），风险表又写“Tier 0/1 确定性承诺”；D-02 的确定性分级为 L1/L2/L3 | 测试层改名（如 T0–T5 或 G0–G5）避免与 L1/L2/L3 冲突；确定性承诺统一写“L1 硬门禁 / L2 跨平台 / L3 全定点” | 20（主进程在术语表统一） |
+| **R2-17** | 05 L357；14 L178；20 L504；13 L34；16 L29；18 L96；15 L223 | P2 | 术语/引用小疵：① 05“逻辑帧 50ms”应为“逻辑刻”；② 14“Q7（Mindustry 是否帧同步）”、20“确定性帧同步”应写“锁步（Lockstep）/状态同步”；③ 13 L34、16 L29 ThinkTree 首现未写“思考树（ThinkTree）”；④ 18 L96 把“锁定 1024² 方形瓦片”引作“共享上下文 A-01”（A-01 是每格 16 B 预算，图幅见 DR-05/蓝图）；⑤ 15 L223“`exposure: u8` 在元素层或状态效果里”需明确归属（建议放状态效果/旁表，不扩 03 的 4 B `ElemCell`） | 按术语表 K1/K2 与 A-01/D-01 逐条改词；18 改引“共享上下文 §1/DR-05”；15 明确 `exposure` 归属 | 05/14/20/13/16/18/15 |
+| **R2-18** | 08 L66、L261、L541 | P2 | `Field` 层 9 B/格（`dist 1B + settlement_owner 4B` + `Chunk.owner 4B`，1024²≈9.4 MiB）写“与 16 B/格预算共用，需在架构笔记登记”；D-01 规定 `Field.dist/settlement_owner` 由 owner 与聚落表派生或按块缓存、不落 TerrainBase | 明确该 5 B/格额外层为“派生/缓存层”，在 00 字段注册表登记为按 32×32/64×64 块懒分配或按需重算，并在内存核算中区分“热层 16 MiB + 派生层 ≤9.4 MiB” | 08 + 主进程注册表 |
+| **R2-19** | 全部 15 篇 | P2 | 系统性：未使用 DR-04 六档状态戳（`【代码事实】/【推算】/【原型实测】…`）与 `[依据: …]`（仅 20 引 evidence-ledger 6 次）；未引用 `CONFLICT_ADJUDICATION.md` 编号（裁决文件 18:48 更新晚于成稿）；锚点与数字靠行内锚点代替戳 | 专题阶段可接受（同 R1 结论）；R1 融合/分册/蓝图转引任何数字时必须补状态戳 + `[依据: EV-xx/锚点]`，并让 R2/R3 脚本化检查 | R1 融合 + 主进程 |
+| **R2-20** | 15 附录、20 附录 | P2 | 附录锚点格式：15 附录 D 与 20 附录 B 采用仓库根相对 `id/path:line`（如 `13-widelands/src/commands/cmd_queue.h:28`），非主报告 `project_id:path:line` 规范（内容抽检 10/10 通过） | 可选：附录头注明格式，或脚本回填为 `project_id:path:line`；不影响真实性 | 15/20（可选） |
+| **R2-21** | 05、06、15、16 vs D-02 | P2 | 跨专题 LOD 标签不统一：05 用状态名（Loaded/Settled/…）；15 用 LOD0/1/2/3（健康/战斗）；16 用 L0/L1/L2（人口层）；06 用“双层 LOD” | 在蓝图 00/02 统一“模拟 LOD”术语：建议用“模拟档位（Loaded/Settled/Periphery/Background）+ 域内子档（如 HealthLOD0–3、NarrativeL0–2）”并加限定词（术语表 T28 已要求“LOD 加限定词”） | 主进程 + R1 融合 |
+
+---
+
+## 7. 需主进程裁决的事项
+
+1. **R2-02 / GAP-P17 路径与规划预算**：07 的 `PathQueue 1.0 ms/tick P95` 与 11 的“阶段 4 规划 0.80 ms（路径 ≤0.50 ms + 效用 ≤0.30 ms）”二选一或合并；裁决后同步 07/11/PERF_BUDGET 13 章。
+2. **R2-03 存档 Mod 段号**：13 的“段 20 `mod_data`” vs 12 的“段 12 `mods`”；需定唯一段号与 schema（`schema_version`、未知命名空间保留、是否进 `world_hash`）。
+3. **R2-04 脚本 VM 定位**：确认 13 F1③/20 NICE-4 的“P3 可选 WASM”按 §E I-01 改为 deferred（不建 crate、不公开 ABI、列重访触发条件），并写入总纲/术语表。
+4. **R2-07 渲染 LOD 唯一表与截图基线**：19 指出的蓝图 10 §4/§9.3 与 art-baseline ART-24 三套阈值、截图基线 4/16/48、切自研“约 2000 实例”阈值；建议采纳 19 的“唯一表 + 3.5/14/48 + 实测阈值”，同步蓝图 02/10/11 的 Bevy 0.18→0.20.1 表述（D-03 已裁 0.20.1，蓝图正文需回写）。
+5. **R2-11 DR-05 与压力档**：11 表 A（来自蓝图 13）含 200,000 抽象乡民的“压力档”；请明确该档是“非目标压力基准”还是违反 DR-05 需下调。
+6. **R2-18 派生层内存登记**：08 的 `Field` 9 B/格（其中 5 B/格额外）与 A-01/D-01“16 B 热层 + 按块派生/缓存”的关系，请在 00 字段注册表给出正式登记口径（是否计入 512 MiB 稳态预算）。
+7. **R2-10 / R2-21 LOD 档位命名**：以 D-02 的 `Loaded/Settled/Periphery/Background` 为唯一模拟档位名，05 的 `Aggregated` 与 `Core`、15 的 `LOD0–3`、16 的 `L0–L2` 如何加限定词统一。
+8. **R2-16 确定性分级与测试层命名**：20 的测试层 L0–L5 与 D-02 的 L1/L2/L3 冲突；建议测试层改名并在术语表登记，确定性承诺统一用 L1/L2/L3。
+9. **R2-19 状态戳与台账引用**：R1 融合时对 15 篇中所有转引数字补 DR-04 状态戳 + `[依据: EV-Pxx/锚点]`；是否由融合子进程统一批处理请主进程定。
+10. **R2-01 专题 02 的 P0 修正归属**：打回 02 子进程，或由 R1 融合按 A-01/D-01 直接改（与 R1-01 同一处理方式）。
+
+---
+
+## 8. 需打回给原专题修订的清单
+
+| 专题 | 必改（P0/P1） | 建议改（P2） |
+|---|---|---|
+| **02** | **R2-01**（字段表/正文/伪代码按 A-01/D-01 重写） | R2-13（`05:` 前缀 1 处）、R2-14（2 处行号越界） |
+| **05** | — | R2-09（补 G14 编号）、R2-10（LOD 命名与四/五态统一）、R2-14（time_queue 行号）、R2-17（“逻辑帧”） |
+| **07** | R2-02（待裁决后同步）、R2-05（prototype-results/PERF_BUDGET 过时陈述） | R2-13（9 个省略路径）、R2-14（citybound 行号） |
+| **08** | — | R2-13（4 个数字前缀）、R2-18（Field 层登记口径） |
+| **09** | — | 无（仅系统性 R2-19） |
+| **10** | **R2-08**（M7/L40/L430/L550 去相机 LOD） | 无（仅系统性 R2-19） |
+| **11** | R2-02（待裁决后同步）、R2-05（prototype-results/PERF_BUDGET 过时陈述与回链） | R2-11（压力档 vs DR-05）、R2-13（13 个省略路径） |
+| **13** | R2-03（段 20 vs 12 段 12）、R2-04（P3 WASM 改 deferred 并引 I-01/C-04） | R2-13（47 个数字前缀 + 7 个 web 短前缀）、R2-17（ThinkTree 首现） |
+| **14** | — | R2-12（一句话结论 101→≤80）、R2-13（6 个省略路径）、R2-17（“帧同步”引语改“锁步”） |
+| **15** | **R2-08**（L188/L539 去“镜头内”分档） | R2-17（`exposure` 归属）、R2-20（附录锚点格式，可选） |
+| **16** | — | R2-14（5 处行号越界）、R2-15（补 Q21/Q24/Q25 编号）、R2-17（ThinkTree 首现） |
+| **17** | R2-06（I-01 目录过时陈述，改引 verdict/§E） | 无 |
+| **18** | — | R2-12（一句话结论 117→≤80）、R2-13（64 个数字前缀）、R2-14（imex 子目录 + 行号）、R2-17（A-01 误引） |
+| **19** | R2-07（待主进程裁决后同步 LOD 表/截图基线） | R2-14（performance.ts 行号） |
+| **20** | R2-04（NICE-4 WASM 改 deferred） | R2-13（3 个数字前缀 + 1 个省略路径）、R2-16（Tier/L 层命名）、R2-17（“帧同步”）、R2-20（附录锚点格式，可选） |
+
+> 注：R2-02/R2-03/R2-07/R2-11 依赖主进程裁决；其余 P1 可直接打回或由 R1 融合小修。**专题 09 无任何单篇修订项**（仅系统性 R2-19）。
+
+---
+
+## 9. 审校局限
+
+1. 审校在专题并发落盘后进行，以 18:53 快照为准；期间 01（18:41）与 EXTRA_INDEX（18:43）已更新，本报告已按最新状态校正。
+2. 语义抽检为每篇 8 条（主报告）+ 附录 4–6 条，共 134 条；未对 1,901 个唯一锚点做 100% 人工回读，其余依赖全量文件存在性/行号范围校验与各篇自报的回读记录。
+3. 未运行任何被调研项目，性能/确定性结论只核对“报告所述与源码文本/裁决/术语是否一致”，不判断实测真伪。
+4. 裁决文件 18:48 更新晚于成稿，本轮按语义一致性核对；若主进程对 A/C/D 条款有新增解释（如 `resource` 是否回热层、`state` 高 4 位用途），需以最新裁决为准。
+5. 跨文档项（R2-07/R2-11）涉及蓝图 10/13 章与 art-baseline，本轮只读取专题侧陈述与 `PERF_BUDGET.md` 相关行，未逐页审蓝图正文。
+
+---
+
+## 附录 A：锚点抽检明细（主报告 120 条 + 附录 14 条，全部通过）
+
+> 格式：专题 → 抽样锚点（所核符号/语义）。全部回读 `repos/<id>/`（或 `reports/`、`web_refs/`）对应行，文件存在、行号在范围内（个别仅末尾轻微越界，见 §3.1）、内容吻合。
+
+- **02（8 条）**：`04-songs-of-foss:reports/04-songs-of-foss/REPORT.md:370-399`（§3.7 植被/群系/承载力）；`25-fantasy-map-generator:src/model/physical/biomes-generator.ts:150-156`（`biomesMatrix`）；`04-songs-of-foss:sote/game/ecology/plant-simulation.lua:190-232`（`shrub_base_growth=30000`）；`01-ashfolk:src/simulation/society/jobs/chop-job.ts:13-21,46-87`（`AXE_REACH` 等，末尾越界 6 行）；`04-songs-of-foss:sote/game/world-gen/spawn-tribes.lua:52,134-148`（`pop_to_spawn`）；`23-thrive:src/auto-evo/AutoEvoRun.cs:78-88,639-668`（`GatheringInfo`）；`09-goblin-camp:Source/Mechanism/StockManager.cpp:130-160`（`StockManager::Update`）；`14-space-station-14:.../AtmosphereSystem.Processing.cs:620-640`（`UpdateProcessing`）。
+- **05（8 条）**：`01-ashfolk:src/simulation/simulation.ts:622-638`（`step()`）；`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`（`interval_part`）；`14-space-station-14:.../EntityManager.cs:272-297`（`TickUpdate`）；`13-widelands:src/commands/cmd_queue.h:28-73`（`kCommandQueueBucketSize`）；`08-dwarfcorp:.../Scheduler.cs:10-63,122-147`（`class Scheduler`）；`20-powder-toy:.../Simulation.cpp:2292-...`（`UpdateParticles`）；`11-porcupine-fork:.../TimeManager.cs:17,...`（`TimeManager`）；`35-dfhack:library/Core.cpp:1519,...`（`Core::doUpdate`）。
+- **07（8 条）**：`06-rim-rs:crates/rimworld_sim/src/region.rs:22`（`REGION_SIZE=12`）；`08-dwarfcorp:.../AStarPlanner.cs:343`（`fScore.Enqueue`）；`14-space-station-14:.../PathfindingSystem.cs:71`（`PathTime=3ms`）；`17-project-alice:src/provinces/province_templates.hpp:174`（`make_path_to_prov`）；`24-alien:.../ObjectGrid.cuh:62-63`（`atomicCAS`）；`06-rim-rs:.../sim.rs:469-485`（`pawn()` 线性查找）；`20-powder-toy:src/SimulationConfig.h:10-11`（`CELL=4`）；`09-goblin-camp:Include/Goblin/Eden/Map.hpp:53,59`（`cachedTile`/`tile`）。
+- **08（8 条）**：`03-worlds:.../CellGroup.cs:2265-2391`（`CalculateNextUpdateDate`）；`25-fantasy-map-generator:.../states-generator.ts:456-522`（`expandStates`）；`25-fantasy-map-generator:.../provinces-generator.ts:159-160`（`form[formName]+=10`）；`33-zhulu-rebuild:.../DeterministicRandom.cs:16-40`（`Roll01`）；`16-veloren:rtsim/src/data/sentiment.rs:99-201`（`Sentiment`）；`04-songs-of-foss:.../world.lua:137-148`（`set_settled_province`）；`32-worldbox-mcp:docs/game-api-notes.md:15-183`（World 对象模型）；`w04-widelands-site:.../page-24.txt:239,283-292`（驻军 ≥1 占地）。
+- **09（8 条）**：`17-project-alice:src/economy/price.hpp:59-88`（`namespace commodity`）；`17-project-alice:src/economy/economy_production.cpp:2040-2055`（`gradient_to_employment_change`）；`13-widelands:src/economy/request.cc:282-323`（`Request::get_priority`）；`16-veloren:world/src/sim2.rs:4`（`simulate` 调 `simulate_economy`）；`07-keeperrl:workshops.cpp:53-60`（`updateState` 扣资源）；`10-project-porcupine:.../Workshop.cs:188-190`（`HaulConditions` 分支）；`04-songs-of-foss:sote/main.lua:97-99`（`PRICE_SIGNAL_*`）；`11-porcupine-fork:.../Workshop.cs:222`（`IsRunning.SetValue(false)`）。
+- **10（8 条）**：`23-thrive:.../AutoEvoRun.cs:336-379`（`CalculateAndApplyFinalExternalEffectSizes`）；`23-thrive:.../CalculatePopulation.cs:67-69`（TODO 种子 + `XoShiRo256starstar`）；`24-alien:.../SimulationParameters.h:133`（`newLineageThreshold`）；`05-stella-dei:src/simulation/planet.zig:820-822`（温室近似）；`04-songs-of-foss:.../carrying-capacity.lua:14-24`（`car.calculate`）；`22-sands-of-rust:src/rules.rs:14-62`（`with_symmetry`）；`20-powder-toy:src/common/tpt-rand.cpp:10-24`（`RNG::next`）；`23-thrive:simulation_parameters/Constants.cs:1690`（`AUTO_EVO_SINGLE_STEP_WARNING_TIME=0.4f`）。
+- **11（8 条）**：`20-powder-toy:.../Simulation.cpp:1995`（`Parts::Alloc`）；`24-alien:.../Entities.cuh:874`（`sizeof(LightObject)==40`）；`12-mindustry:.../Pathfinder.java:288`（`thread.start()`）；`18-cataclysm-dda:src/level_cache.h:135`（`sight_revision`）；`19-citybound:cb_time/src/actors/mod.rs:21`（`sleepers`）；`21-sandspiel:crate/src/lib.rs:31`（`struct Cell`）；`08-dwarfcorp:.../VoxelData.cs:12`（`VoxelData`）；`26-worldengine:worldengine/simulations/hydrology.py:13`（`_watermap`）。
+- **13（8 条）**：`18-cataclysm-dda:src/mod_manager.cpp:185-210`（`mod_dependency_map`/`tree->init`）；`10-project-porcupine:.../BuildableComponent.cs:304-325`（`FindComponentsInAssembly`）；`31-neomodloader:.../DataExtension.cs:18-40`（`TryGet`）；`12-mindustry:.../DataPatcher.java:31-41`（“awful…proof of concept”）；`35-dfhack:library/Core.cpp:1662-1664`（`CoreWakeup.wait`）；`13-widelands:DEEP_DIVE_economy_lua_network.md:250-311`（注册与懒加载）；`16-veloren:REPORT.md:390-403`（§9.3 Mod/插件）；`04-songs-of-foss:REPORT.md:546-564`（§7.2 RAWS 注册表）。
+- **14（8 条）**：`12-mindustry:.../NetServer.java:1130-1151`（`writeStateSnapshot`）；`13-widelands:src/logic/game.h:67-107`（`enum SyncEntry`）；`16-veloren:.../interpolation.rs:11-71`（`InterpBuffer` 4 槽）；`34-worldbox-multiplayer:.../MirrorManager.cs:2310-2322,2429-2448`（`extra_long_poll`）；`01-ashfolk:docs/plan.md:126-148`（Determinism）；`20-powder-toy:src/common/tpt-rand.cpp:10-24`（`RNG` 状态）；`34-worldbox-multiplayer:REPORT.md:435-500`（§10.2 网络传输）；`35-dfhack:REPORT.md:559-598`（§8.1 线程/锁）。
+- **15（8 条）**：`14-space-station-14:.../DamageSpecifier.cs:126`（`ApplyModifierSet`）；`18-cataclysm-dda:src/character_body.cpp:418`（`update_bodytemp`）；`18-cataclysm-dda:src/item_pocket.h:37`（`class item_pocket`）；`08-dwarfcorp:.../Weapon.cs:14`（`class Weapon`）；`06-rim-rs:.../combat.rs:167`（`dodge_chance`）；`09-goblin-camp:.../Construction.cpp:983-1014`（`Construction::Damage`）；`36-df-structures:df.personality.xml:1411`（`focus_level` 0..400）；`02-gaia-maker:src/planet/tile_event.rs:162`（核爆 biomass）。
+- **16（8 条）**：`27-neighborly:.../life_event.py:440-475`（`considerations` 尾 + 历史类）；`27-neighborly:.../simulation.py:511-548`（`def step`）；`03-worlds:REPORT.md:363-368`（§4.5 加权决策）；`35-dfhack:.../EventManager.cpp:550-575`（工作完成启发式）；`28-cultivation-world-sim:.../close_relation_event_service.py:15-58`（亲密权重 90/70）；`08-dwarfcorp:.../DwarfAI.cs:605-625`（“I have not been paid!”）；`14-space-station-14:.../HTNSystem.cs:20-40`（HTN 4 ms 队列）；`06-rim-rs:.../hash.rs:8-39`（`hash_combine_int`）。
+- **17（8 条）**：`28-cultivation-world-sim:.../param_options.py:11,15-40`（`MAX_PARAM_OPTIONS=20`）；`28-cultivation-world-sim:.../test_mode_fallbacks.py:41-77`（`resolve_test_mode_task`）；`29-phos:backend/app/services/ai_service.py:48-64`（`_build_nation_context`）；`30-worldbox-llm:server.js:12-26`（`SHARED_CONSTRAINTS`）；`33-zhulu-rebuild:.../LlmEmperorService.cs:16-34`（超时/配额）；`32-worldbox-mcp:.../MessageBus.cs:18-60`（`MessageBus`）；`19-citybound:cb_browser_ui/src/lib.rs:66-160`（kay ActorSystem）；`37-procgen-links:external/20-generative-agents.md:1-27`（证据卡 20）。
+- **18（8 条）**：`25-fantasy-map-generator:src/model/pipeline.ts:13-49`（`class Pipeline`）；`25-fantasy-map-generator:.../burgs-generator.ts:106-182,545-630`（`generateCapitals`）；`26-worldengine:.../basic.py:47-85`（`find_threshold_f`）；`05-stella-dei:src/simulation/planet.zig:182-188`（`DisplayMode`）；`03-worlds:.../Manager.cs:27-77`（`PlanetView`）；`13-widelands:src/editor/map_generator.cc:255-425`（`generate_random_value_map`）；`37-procgen-links:reports/.../_extracted/38.md:23-53`（球面 Delaunay）；`08-dwarfcorp:.../OverworldMap.cs:10-18,63-91`（4 层 Perlin）。
+- **19（8 条）**：`06-rim-rs:.../main.rs:116,235-241`（`Time::<Fixed>`）；`19-citybound:cb_browser_ui/src/lib.rs:66-90`（kay 节点）；`12-mindustry:.../FloorRenderer.java:35-58`（`chunksize=30`）；`05-stella-dei:src/states/play.zig:986-1000`（Reload shaders 按钮）；`10-project-porcupine:.../OverlayMap.cs:464-490`（`GenerateTexture`）；`32-worldbox-mcp:.../MainThreadDispatcher.cs:42-70`（主线程调度）；`30-worldbox-llm:server.js:228-250`（`sanitizeState`）；`26-worldengine:.../drawing_functions.py:60-76`（`_find_mountains_mask`）。
+- **20（8 条）**：`13-widelands:src/ui/basic/panel.cc:427-432`（overbroad locking TODO）；`23-thrive:doc/testing.md:12-21`（双测试栈）；`08-dwarfcorp:.../WorldTime.cs:63-71`（`Update`）；`33-zhulu-rebuild:.../DegenerateCityGuardPatch.cs:9-16`（v3 事故注释）；`36-df-structures:tools/generate-type-size-comment.py:18-26`（尺寸过滤）；`04-songs-of-foss:sote/libsote/libsote.lua:125-140`（`0x8000000000`）；`20-powder-toy:.../SnapshotDelta.cpp:5-25`（双向差分）；`03-worlds:.../World.cs:2272-2280`（`AddEventMessage`）。
+- **附录 10（4 条）**：`23-thrive:.../AutoEvoRun.cs:449-503`；`23-thrive:.../ModifyExistingSpecies.cs:735-801`；`24-alien:.../SimulationCudaFacade.cu:545-602`；`04-songs-of-foss:.../utils.lua:124-196`。
+- **附录 15（4 条）**：`14-space-station-14:.../DamageSpecifier.cs:26`；`18-cataclysm-dda:src/weather.h:32`；`08-dwarfcorp:.../Weapon.cs:14`；`09-goblin-camp:Source/Entity/NPC.cpp:2363`。
+- **附录 20（6 条）**：`13-widelands/src/commands/cmd_queue.h:28`；`14-space-station-14/Content.YAMLLinter/Program.cs:81`；`23-thrive/doc/testing.md:12`；`07-keeperrl/check_serial.sh:1`；`18-cataclysm-dda/src/flexbuffer_json.cpp:249`；`36-df-structures/tools/generate-type-size-comment.py:18`。
+
+## 附录 B：文件时间线（快照证据）
+
+- 18:11 03 定稿；18:13 06 定稿；18:19 05、14 落盘；18:21 09；18:22 10 附录；18:24 02、07；18:25 04、10、prototype-results.md；18:26 16、18、19；18:27 12、20 附录；18:28 11、SHARED_CONTEXT；18:29 08、17、20、evidence-ledger；18:30 15、15 附录、PERF_BUDGET.md；18:36 13、I-01 verdict.md；18:41 01 主文与附录（R1-01 修正）；18:43 EXTRA_INDEX（28 条）；18:48 CONFLICT_ADJUDICATION；18:49 INBOX。
+- 18:53 完成本轮快照、全量解析、抽检与报告撰写。

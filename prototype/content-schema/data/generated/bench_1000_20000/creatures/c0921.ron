@@ -1,0 +1,68 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0909",
+    extends: ["gen_tpl_09_myth"],
+    tags: [],
+    variants: [(
+        name: "elder",
+        weight: 0.188,
+        biome: "bog",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 19,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        )],
+    )],
+    loc: "creature.gen_myth_0909",
+    hp: 2310,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.8018,
+        effects: [ApplyEffect("bleeding", 0.4419, 3)],
+    )],
+    diet: [Prey("gen_giant_0188"), Prey("gen_giant_0188")],
+    habitat: ["cave", "taiga", "deep_sea"],
+    brain: (
+        model: StateTable,
+        think_period: 11,
+        base_state: "roam",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.064,
+        run: 2.0459,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 11,
+        hearing_cells: 6,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 30,
+        morale: 47,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 89,
+        hide: 1,
+        bones: 6,
+        rare: [("pelt_white", 0.5298)],
+    ),
+    source: "generated",
+)

@@ -19,7 +19,7 @@ Status: implemented
 
 **决策要点**（供主进程晋升/引用）：① 红宝书是评审负向清单，新增坑必须带“锚点 + 规避 + 门禁”，否则不收；② 43 矩阵是“选型证据库”不是“读完清单”，按桶/矩阵/路径读，不要求通读 43 份 REPORT；③ 前作根因必须一一映射到 RB 条目与门禁（`PL-01`）；④ “能编译/冒烟/勾选”不是完成，门禁二值；⑤ 停止规则优先缩范围，换栈必须有证据笔记（`PL-14`）；⑥ LLM 只做叙事/提案，Story Sifting 自建、不得把扩写当筛选；⑦ GPU 只做视觉层；⑧ 所有未解问题以 `Q-01…Q-20` 跟踪并注明重访触发。
 
-**对应草稿文件**：`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-07-layered-verify-gate.md`（分层 verify 门禁与证据纪律，见同目录相对链接）。
+**对应草稿文件**：[分层 verify 门禁与证据纪律](./2026-12-17-vol-07-layered-verify-gate.md)（同目录相对链接）。
 
 ## Alternatives considered
 

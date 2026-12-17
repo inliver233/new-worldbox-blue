@@ -1,0 +1,90 @@
+#![enable(implicit_some)]
+(
+    id: "gen_predator_0447",
+    extends: ["gen_tpl_03_predator"],
+    tags: ["flammable"],
+    variants: [(
+        name: "pale",
+        weight: 0.0918,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 10,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        )],
+    ), (
+        name: "elder",
+        weight: 0.1748,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 49,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    )],
+    loc: "creature.gen_predator_0447",
+    hp: 64,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 2),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.7268,
+        effects: [],
+)],
+    xp: 17,
+    reproduce: (
+        gestation: 129,
+        litter: (1, 1),
+        season: Winter,
+        density_cap: 10,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Prey("gen_herd_0097"), Carrion],
+    habitat: ["meadow", "tundra", "bog"],
+    brain: (
+        model: Utility,
+        think_period: 5,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.9729,
+        run: 2.3408,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 11,
+        hearing_cells: 5,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 35,
+        morale: 15,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 27,
+        hide: 1,
+        bones: 8,
+        rare: [("phylactery", 0.376)],
+    ),
+    source: "generated",
+)

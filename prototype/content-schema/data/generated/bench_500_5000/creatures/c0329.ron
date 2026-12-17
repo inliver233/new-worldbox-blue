@@ -1,0 +1,90 @@
+#![enable(implicit_some)]
+(
+    id: "gen_fantasy_0317",
+    extends: ["gen_tpl_05_fantasy"],
+    tags: ["flying"],
+    variants: [(
+        name: "pale",
+        weight: 0.0789,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 21,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        )],
+    ), (
+        name: "alpha",
+        weight: 0.0408,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 8,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    )],
+    loc: "creature.gen_fantasy_0317",
+    hp: 146,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 4),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.679,
+        effects: [ApplyEffect("bleeding", 0.2178, 3)],
+    )],
+    xp: 5,
+    reproduce: (
+        gestation: 42,
+        litter: (1, 4),
+        season: Spring,
+        density_cap: 33,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("wood"), Prey("gen_herd_0433")],
+    habitat: ["highland", "bog", "desert"],
+    brain: (
+        model: Utility,
+        think_period: 6,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground, Air],
+        walk: 0.9719,
+        run: 2.8889,
+        swim: 0.3,
+        fly: 2.5369,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 60,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 5,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground, Air],
+    ),
+    temperament: (
+        aggression: 27,
+        morale: 32,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 101,
+        hide: 1,
+        bones: 7,
+        rare: [("bone", 0.2009)],
+    ),
+    source: "generated",
+)

@@ -1,0 +1,87 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0801",
+    extends: ["gen_tpl_09_myth"],
+    tags: [],
+    variants: [(
+        name: "pale",
+        weight: 0.0818,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 45,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    ), (
+        name: "dire",
+        weight: 0.1189,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 31,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    )],
+    loc: "creature.gen_myth_0801",
+    hp: 2452,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.6519,
+        effects: [],
+)],
+    diet: [Prey("gen_herd_0217"), Prey("gen_herd_0217")],
+    habitat: ["river", "tundra", "reef"],
+    locomotion: (
+        layers: [Ground],
+        walk: 1.2979,
+        run: 2.0149,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 6,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 3,
+        morale: 54,
+        courage: 0.6001,
+    ),
+    myth: (
+        altitude: (0, 120),
+        immune: [Fire, Poison],
+        phases: 2,
+        state_table: "roc_st",
+        wound_rest: 3,
+        wound_death: 6,
+    ),
+    drops: (
+        meat: 69,
+        hide: 1,
+        bones: 1,
+        rare: [("antler", 0.4028)],
+    ),
+    source: "generated",
+)

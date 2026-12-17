@@ -1,0 +1,102 @@
+#![enable(implicit_some)]
+(
+    id: "gen_grazer_0972",
+    extends: ["gen_tpl_00_grazer"],
+    tags: ["domesticable", "flammable"],
+    variants: [(
+        name: "giant",
+        weight: 0.1079,
+        biome: "savanna",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 29,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    ), (
+        name: "dire",
+        weight: 0.0239,
+        biome: "deep_sea",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 43,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    )],
+    loc: "creature.gen_grazer_0972",
+    hp: 19,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 5),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.8318,
+        effects: [ApplyEffect("bleeding", 0.2668, 3)],
+    )],
+    xp: 20,
+    reproduce: (
+        gestation: 61,
+        litter: (1, 1),
+        season: Summer,
+        density_cap: 23,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("fruit"), Plant("grain")],
+    habitat: ["coast", "sea", "rainforest"],
+    brain: (
+        model: Utility,
+        think_period: 13,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.9639,
+        run: 2.9849,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 8,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 28,
+        morale: 41,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 59,
+        hide: 1,
+        bones: 7,
+        rare: [("dragon_scale", 0.5408)],
+    ),
+    tame: (
+        item: "meat_raw",
+        chance: 0.1609,
+        min_age: 1,
+        becomes_tag: "pet",
+        rideable: false,
+    ),
+    source: "generated",
+)

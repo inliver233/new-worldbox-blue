@@ -1,0 +1,69 @@
+#![enable(implicit_some)]
+(
+    id: "gen_demon_0082",
+    extends: ["gen_tpl_10_demon"],
+    tags: [],
+    variants: [(
+        name: "dire",
+        weight: 0.1179,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 46,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    )],
+    loc: "creature.gen_demon_0082",
+    hp: 161,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 3),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.8059,
+        effects: [ApplyEffect("bleeding", 0.3069, 3)],
+    )],
+    reproduce: (
+        gestation: 23,
+        litter: (1, 2),
+        season: Winter,
+        density_cap: 39,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Prey("gen_grazer_0708"), Blood],
+    habitat: ["volcanic", "pine", "sea"],
+    brain: (
+        model: Utility,
+        think_period: 6,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.1638,
+        run: 3.1399,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    temperament: (
+        aggression: 28,
+        morale: 45,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 19,
+        hide: 1,
+        bones: 0,
+        rare: [("phylactery", 0.5029)],
+    ),
+    source: "generated",
+)

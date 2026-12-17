@@ -1,0 +1,501 @@
+// ============================================================================
+// rules.sample.ron —— 第 20 章交互规则样例（96 条，R-01…R-96）
+// 语法：research-content-creature-rules.md §3.1/§3.2 的 RuleDef(on / when / then / priority /
+//       weight / cooldown / tags / source)。覆盖六类交互 + 扩展类：
+//       捕食/被捕食、群体警报、驯化/骑乘、疾病传播、恐惧逃跑、拟态、共生、寄生、领地、
+//       啃食植被/作物、传播种子、污染/净化、元素反应、神话灾厄、迁徙/节律、成长/繁殖、
+//       天气/地形、文化/传播、亡灵、战斗克制、采集/掉落。
+// 与完整 Schema 的差异：
+//   1) weight 源码用十进制 0.00–1.00（编译期 ×4096 转 Q12）；
+//   2) 使用若干 DSL 扩展原子（不在 §3.2 草案闭集内，需在 wb_data 枚举登记）：
+//      TagOf(role, tag) / HasFlag / HasTag(role, tag) / PackSize / SameSpecies / SameTarget /
+//      DamageType / Weather / Season / Biome / Depth / Altitude / Day / Night / InShade /
+//      InWater / ResistOf / HungerOf / Exists / ForEach / ScaleDamage / MultiplySpeed /
+//      SteerAway / SetState / SetGoal / SetFlag / ClearFlag / Emit / GiveBelief / ApplyEffectTo /
+//      RemoveEffectFrom / SpawnCorpseVariant / PickNeighbor / GrazeCell / SetCellFlag /
+//      Spread / Ignite / Extinguish / FreezeCell / PlaceStructure / DamageCrop / Produce 等；
+//   3) 每条单行书写，便于 diff 与 lint；正式数据按 rules/<class>.ron 分文件；
+//   4) Derived(...) 表示由模板 × 标签对编译期展开（§4.3），Handwritten 为手写例外。
+// ============================================================================
+
+
+RuleDef(id: "R-01", on: Tick(every: 8), priority: 100, weight: 0.80, cooldown: 8,
+  when: All([Tag("carnivore"), Hunger(> 0.30), Not(HasEffect("sated")), Exists(Nearest(Tag("prey"), 9), CanSense(Other)), Dist(Other, <= 9), LineOfSight(Other)]),
+  then: [PushIntent("hunt", Other, 120), Log("rule", "creature.reason.hunt")],
+  tags: ["predation", "carnivore", "prey"], source: Derived("tpl_predation")), // R-01 · 捕食·追猎
+
+RuleDef(id: "R-02", on: Event("sense"), priority: 200, weight: 1.00, cooldown: 30,
+  when: All([Tag("prey"), CanSense(Other), TagOf(Other, "predator"), Dist(Other, <= 8), Not(HasEffect("berserk"))]),
+  then: [PushIntent("flee", Other, 150), ApplyEffect("panicked", 0.5, 60)],
+  tags: ["predation", "fear", "prey"], source: Derived("tpl_fear")), // R-02 · 被捕食·恐惧逃跑
+
+RuleDef(id: "R-03", on: Tick(every: 8), priority: 110, weight: 0.60, cooldown: 12,
+  when: All([Tag("pack"), Tag("predator"), Hunger(> 0.45), PackSize(>= 2), CanSense(Other), TagOf(Other, "large_prey")]),
+  then: [PushIntent("hunt", Other, 120), ApplyEffect("pack_fervor", 0.3, 80)],
+  tags: ["predation", "pack"], source: Handwritten), // R-03 · 群猎·大型猎物
+
+RuleDef(id: "R-04", on: Tick(every: 2), priority: 50, weight: 1.00, cooldown: 0,
+  when: All([Dist(Other, < 1.5), SameSpecies(Other)]),
+  then: [SteerAway(Other, 0.5), Emit("sep_jitter")],
+  tags: ["movement", "flock"], source: Handwritten), // R-04 · 群聚分离
+
+RuleDef(id: "R-05", on: Event("damaged"), priority: 300, weight: 1.00, cooldown: 20,
+  when: All([Exists(Child, Wounded), Dist(Child, < 6), Tag("parent")]),
+  then: [If(Hunger(< 0.9), PushIntent("fight", Other, 60), PushIntent("lead_away", Child, 80))],
+  tags: ["social", "defense", "parent"], source: Handwritten), // R-05 · 护幼
+
+RuleDef(id: "R-06", on: Event("sense"), priority: 180, weight: 1.00, cooldown: 20,
+  when: All([Any([Tag("herbivore"), Tag("pack"), Not(Tag("fire_immune"))]), CanSenseZone("fire", 6), Not(Tag("aquatic_only"))]),
+  then: [PushIntent("flee", Zone("fire"), 90), ApplyEffect("feared", 1.0, 90)],
+  tags: ["fear", "fire"], source: Handwritten), // R-06 · 火恐惧
+
+RuleDef(id: "R-07", on: StateEnter("low_fly"), priority: 220, weight: 1.00, cooldown: 0,
+  when: All([Tag("mythic"), Altitude(0, 20)]),
+  then: [ForEach(AllIn(12, Tag("herbivore")), PushIntent("flee", Self, 150)), Log("myth", "event.dragon_lowfly")],
+  tags: ["mythic", "fear", "dragon"], source: Handwritten), // R-07 · 龙低飞恐惧
+
+RuleDef(id: "R-08", on: Event("damage_calc"), priority: 90, weight: 1.00, cooldown: 0,
+  when: All([Tag("undead"), DamageType("holy")]),
+  then: [ScaleDamage(1.5), ApplyEffect("smoldering_light", 0.5, 40), ClearFlag("reanimation_pending")],
+  tags: ["combat", "counter", "undead", "holy"], source: Handwritten), // R-08 · 圣光克亡灵
+
+RuleDef(id: "R-09", on: Event("damaged"), priority: 400, weight: 1.00, cooldown: 0,
+  when: All([Tag("elemental"), Tag("fire"), DamageType("water")]),
+  then: [ApplyEffect("quenched", 1.0, 120), Transform("steam_wisp"), Spawn("steam_cloud", 3, 1)],
+  tags: ["elemental", "reaction", "fire", "water"], source: Handwritten), // R-09 · 火元素遇水
+
+RuleDef(id: "R-10", on: Event("damage_calc"), priority: 95, weight: 1.00, cooldown: 0,
+  when: All([DamageType("lightning"), Any([HasEffect("wet"), Biome("swamp"), Weather("rainstorm")])]),
+  then: [ScaleDamage(1.5), ApplyEffect("stunned", 0.4, 20)],
+  tags: ["combat", "element", "lightning", "wet"], source: Handwritten), // R-10 · 雷电湿传导
+
+RuleDef(id: "R-11", on: Contact, priority: 120, weight: 0.25, cooldown: 20,
+  when: All([HasEffect("plagued"), TagOf(Other, "mammal"), Not(TagOf(Other, "undead")), Not(ResistOf(Other, "poison", >= 50)), Not(HasTag(Other, "immune_plague"))]),
+  then: [ApplyEffectTo(Other, "plagued", 1.0, 600), Log("rule", "disease.contagion")],
+  tags: ["disease", "spread", "contagion"], source: Derived("tpl_contagion")), // R-11 · 瘟疫接触传播
+
+RuleDef(id: "R-12", on: Tick(every: 4), priority: 60, weight: 0.08, cooldown: 4,
+  when: All([HasEffect("burning"), Any([Biome("pine"), Biome("grove"), Biome("rainforest"), Tag("flammable")]), Weather("dry"), Not(Weather("rain"))]),
+  then: [PickNeighbor(1, 4, ApplyEffect("burning", 1.0, 30), require: Any([Tag("plant_like"), HasEffect("wet") == false]))],
+  tags: ["fire", "spread"], source: Handwritten), // R-12 · 火焰蔓延
+
+RuleDef(id: "R-13", on: Event("fed_by"), priority: 80, weight: 1.00, cooldown: 40,
+  when: All([Tag("domesticable"), Any([Tag("young"), Dist(Other, < 2)]), Not(HasEffect("feared"))]),
+  then: [If(Chance(0.15), Chain([SetFlag("tamed_by_player"), AddTrait("pet"), ClearIntent])), PushIntent("approach", Other, 40)],
+  tags: ["tame", "social"], source: Handwritten), // R-13 · 喂食驯化
+
+RuleDef(id: "R-14", on: Contact, priority: 150, weight: 1.00, cooldown: 60,
+  when: All([Tag("cleaner_fish"), TagOf(Other, "predator"), Not(HungerOf(Other, > 0.9))]),
+  then: [RemoveEffectFrom(Other, "parasites"), Heal(Other, "hp", 5), SetFlag("protected_by", Other)],
+  tags: ["symbiosis", "cleaner"], source: Handwritten), // R-14 · 清洁共生
+
+RuleDef(id: "R-15", on: Contact, priority: 100, weight: 0.40, cooldown: 30,
+  when: All([Tag("parasite"), TagOf(Other, "host"), Not(HasEffectOf(Other, "parasitized"))]),
+  then: [ApplyEffectTo(Other, "parasitized", 1.0, 3600), SetFlag("attached_to", Other), ChangeSize(0.6), DisableIntent],
+  tags: ["parasite", "attach"], source: Handwritten), // R-15 · 寄生附着
+
+RuleDef(id: "R-16", on: Event("killed_by_tag:undead"), priority: 70, weight: 0.25, cooldown: 0,
+  when: All([Tag("mammal"), Not(Tag("holy")), Not(Weather("sunny"))]),
+  then: [SpawnCorpseVariant("zombie_of", Self), ApplyEffect("rot", 1.0, 300)],
+  tags: ["undead", "transform", "rise"], source: Handwritten), // R-16 · 亡灵转化
+
+RuleDef(id: "R-17", on: Tick(every: 20), priority: 85, weight: 1.00, cooldown: 20,
+  when: All([Tag("vampire"), Day, Not(InShade), Weather("clear")]),
+  then: [Damage("holy", 4), ApplyEffect("weakened", 0.5, 40), PushIntent("seek_shade", None, 30)],
+  tags: ["undead", "weather", "sunburn"], source: Handwritten), // R-17 · 吸血鬼日灼
+
+RuleDef(id: "R-18", on: Event("ability:fire_breath"), priority: 100, weight: 0.80, cooldown: 60,
+  when: All([Tag("dragon"), Any([Biome("pine"), Biome("grove"), TagOf(Other, "flammable")])]),
+  then: [Ignite(Other, 0.8), Spread("fire", 3, 0.4), Log("rule", "myth.fire_breath")],
+  tags: ["mythic", "fire", "dragon"], source: Handwritten), // R-18 · 龙息点燃
+
+RuleDef(id: "R-19", on: Tick(every: 10), priority: 130, weight: 1.00, cooldown: 100,
+  when: All([Tag("kraken"), Depth(>= 8), CanSenseTarget("vessel"), Dist(Target, <= 24)]),
+  then: [SetState("surface"), Emit("kraken_surfaced"), PushIntent("strike_vessel", Target, 600)],
+  tags: ["mythic", "naval", "kraken"], source: Handwritten), // R-19 · 海怪浮现
+
+RuleDef(id: "R-20", on: Tick(every: 20), priority: 40, weight: 1.00, cooldown: 20,
+  when: All([Tag("flying"), Weather("storm")]),
+  then: [MultiplySpeed(0.6), ApplyEffect("buffeted", 0.3, 40)],
+  tags: ["weather", "movement", "flying"], source: Handwritten), // R-20 · 暴风飞行惩罚
+
+RuleDef(id: "R-21", on: Event("season_changed"), priority: 55, weight: 0.90, cooldown: 0,
+  when: All([Tag("migratory"), Season(Any: [Autumn, Spring]), PackSize(>= 4), InBiome("tundra")]),
+  then: [SetGoal("migrate", Biome("pine")), PushIntent("migrate", None, 2400), ApplyEffect("travel_worn", 0.2, 300)],
+  tags: ["migration", "season"], source: Handwritten), // R-21 · 季节迁徙
+
+RuleDef(id: "R-22", on: Enter("territory"), priority: 75, weight: 0.70, cooldown: 40,
+  when: All([Tag("territorial"), Not(SameSpecies(Other)), Not(TagOf(Other, "pack_mate")), Not(TagOf(Other, "predator"))]),
+  then: [Emit("threat_display"), ApplyEffectTo(Other, "intimidated", 0.6, 60), PushIntent("patrol", None, 80)],
+  tags: ["social", "territory"], source: Handwritten), // R-22 · 领地威吓
+
+RuleDef(id: "R-23", on: Contact, priority: 500, weight: 1.00, cooldown: 0,
+  when: All([Tag("fire"), HasTag(Other, "water")]),
+  then: [Extinguish(Self), ApplyEffect("scalded", 0.8, 30), Spawn("steam_cloud", 4, 1)],
+  tags: ["element", "reaction", "fire", "water"], source: Handwritten), // R-23 · 火水成汽
+
+RuleDef(id: "R-24", on: Event("witnessed:mythic"), priority: 65, weight: 0.50, cooldown: 120,
+  when: All([Tag("sapient"), Dist(Other, <= 8), Not(HasEffect("terrified_myth"))]),
+  then: [ApplyEffect("terrified_myth", 1.0, 600), GiveBelief(Other, Self, 600), ForEach(Allies(6), GiveBelief(Other, Self, 300))],
+  tags: ["culture", "fear", "rumor"], source: Handwritten), // R-24 · 目睹神话·恐惧转告
+
+RuleDef(id: "R-25", on: Tick(every: 4), priority: 160, weight: 0.85, cooldown: 60,
+  when: All([Tag("ambush"), Tag("predator"), HasFlag("stealthed"), Dist(Other, <= 2), Not(HasFlag(Other, "aware"))]),
+  then: [ClearFlag("stealthed"), Damage("pierce", Dice(2, 8, 4)), ApplyEffectTo(Other, "stunned", 0.5, 15), PushIntent("fight", Other, 60)],
+  tags: ["predation", "ambush", "stealth"], source: Derived("tpl_predation")), // R-25 · 伏击扑击
+
+RuleDef(id: "R-26", on: Tick(every: 16), priority: 70, weight: 0.90, cooldown: 24,
+  when: All([Tag("scavenger"), Hunger(> 0.35), Exists(Nearest(Tag("carrion"), 12), CanSense(Other))]),
+  then: [PushIntent("scavenge", Other, 180), Log("rule", "creature.reason.scavenge")],
+  tags: ["scavenge", "carrion"], source: Derived("tpl_scavenge")), // R-26 · 食腐清道
+
+RuleDef(id: "R-27", on: Event("damaged"), priority: 170, weight: 0.60, cooldown: 120,
+  when: All([Tag("prey"), HealthPct(< 0.30), Not(Tag("timid")), Dist(Other, <= 2)]),
+  then: [PushIntent("fight", Other, 80), ApplyEffect("last_stand", 1.0, 60)],
+  tags: ["predation", "desperate"], source: Handwritten), // R-27 · 困兽反杀
+
+RuleDef(id: "R-28", on: Event("damaged"), priority: 280, weight: 1.00, cooldown: 15,
+  when: All([Tag("nest_guard"), Exists(Nearest(Tag("egg"), 6), True)]),
+  then: [PushIntent("fight", Other, 120), Emit("alarm_call")],
+  tags: ["nest", "defense", "alarm"], source: Handwritten), // R-28 · 护巢反击
+
+RuleDef(id: "R-29", on: Event("sense"), priority: 240, weight: 1.00, cooldown: 30,
+  when: All([Tag("sentinel"), CanSense(Other), TagOf(Other, "predator"), Dist(Other, <= 12)]),
+  then: [Emit("alarm_call"), ForEach(Allies(14), PushIntent("flee", Other, 90))],
+  tags: ["alarm", "herd", "fear"], source: Handwritten), // R-29 · 哨兵警报
+
+RuleDef(id: "R-30", on: Event("damaged"), priority: 260, weight: 1.00, cooldown: 20,
+  when: All([Tag("swarm"), Tag("venomous"), Exists(Nearest(Tag("nest"), 8), True)]),
+  then: [ForEach(Allies(8), PushIntent("fight", Other, 90)), ApplyEffectTo(Other, "swarmed", 0.7, 30)],
+  tags: ["swarm", "alarm", "venom"], source: Handwritten), // R-30 · 蜂蚁群攻
+
+RuleDef(id: "R-31", on: Tick(every: 30), priority: 90, weight: 0.70, cooldown: 60,
+  when: All([Tag("pack"), Tag("leader"), Any([Night, Wounded])]),
+  then: [Emit("rally_call"), ForEach(Allies(20), PushIntent("regroup", Self, 120)), ApplyEffect("rally", 0.5, 90)],
+  tags: ["alarm", "pack", "leader"], source: Handwritten), // R-31 · 长啸集结
+
+RuleDef(id: "R-32", on: Event("sense"), priority: 210, weight: 0.90, cooldown: 40,
+  when: All([Tag("herd_defender"), CanSense(Other), TagOf(Other, "predator"), Dist(Other, <= 8), PackSize(>= 3)]),
+  then: [SetState("ring_defense"), ForEach(Allies(6), PushIntent("guard", Self, 120))],
+  tags: ["herd", "defense", "alarm"], source: Handwritten), // R-32 · 兽群防御圈
+
+RuleDef(id: "R-33", on: Event("fed_by"), priority: 85, weight: 1.00, cooldown: 0,
+  when: All([Tag("domesticable"), Age(< 0.15), Not(HasFlag("imprinted"))]),
+  then: [SetFlag("imprinted"), SetFlag("follows", Other), AddTrait("tame_young")],
+  tags: ["tame", "imprint", "young"], source: Handwritten), // R-33 · 幼体印随
+
+RuleDef(id: "R-34", on: Event("mount"), priority: 140, weight: 1.00, cooldown: 20,
+  when: All([Tag("rideable"), HasTrait("tamed"), TagOf(Other, "sapient"), Not(HasEffect("exhausted"))]),
+  then: [SetFlag("ridden_by", Other), MultiplySpeed(1.6), SetMounted(Other)],
+  tags: ["mount", "ride", "domestic"], source: Handwritten), // R-34 · 骑乘
+
+RuleDef(id: "R-35", on: Event("assigned_labor"), priority: 60, weight: 1.00, cooldown: 0,
+  when: All([Tag("pack_animal"), HasTrait("tamed"), TagOf(Other, "sapient")]),
+  then: [AddTrait("labor_pack"), ModifyCarry(2.0), Log("rule", "creature.reason.pack")],
+  tags: ["domestic", "labor", "caravan"], source: Handwritten), // R-35 · 役用驮运
+
+RuleDef(id: "R-36", on: Tick(every: 6), priority: 150, weight: 0.80, cooldown: 30,
+  when: All([Tag("war_beast"), HasFlag("ridden_by"), Exists(Nearest(Tag("enemy"), 8), CanSense(Other)), Dist(Other, <= 8)]),
+  then: [PushIntent("charge", Other, 60), ApplyEffect("trample", 0.6, 20)],
+  tags: ["mount", "war", "charge"], source: Handwritten), // R-36 · 战兽冲锋
+
+RuleDef(id: "R-37", on: Tick(every: 200), priority: 40, weight: 1.00, cooldown: 200,
+  when: All([Tag("livestock"), HasTrait("tamed"), Age(>= 1.0)]),
+  then: [Produce("wool_or_milk_or_egg", 1), AddMorale(1)],
+  tags: ["domestic", "produce", "livestock"], source: Handwritten), // R-37 · 家畜产出
+
+RuleDef(id: "R-38", on: Event("mishandled"), priority: 100, weight: 0.35, cooldown: 60,
+  when: All([Tag("domesticable"), HasTrait("tamed"), Any([Hunger(> 0.8), HasEffect("feared"), HealthPct(< 0.2)])]),
+  then: [If(Chance(0.35), Chain([RemoveTrait("tamed"), ClearFlag("tamed_by_player"), PushIntent("flee", Other, 200)])), AddMorale(-2)],
+  tags: ["domestic", "abandon", "morale"], source: Handwritten), // R-38 · 驯兽叛逃
+
+RuleDef(id: "R-39", on: Contact, priority: 110, weight: 0.20, cooldown: 20,
+  when: All([Tag("vector"), HasEffect("carrier_plague"), TagOf(Other, "mammal"), Not(HasEffect("plagued"))]),
+  then: [ApplyEffectTo(Other, "plagued", 0.8, 600), Log("rule", "disease.vector")],
+  tags: ["disease", "vector", "insect"], source: Derived("tpl_contagion")), // R-39 · 蚊虫媒介
+
+RuleDef(id: "R-40", on: Event("drink"), priority: 105, weight: 0.30, cooldown: 40,
+  when: All([InWater, HasFlag("water_tainted"), Not(Tag("undead"))]),
+  then: [ApplyEffect("plagued", 0.7, 400), Log("rule", "disease.waterborne")],
+  tags: ["disease", "water", "spread"], source: Derived("tpl_contagion")), // R-40 · 水源污染
+
+RuleDef(id: "R-41", on: Event("ate"), priority: 50, weight: 0.25, cooldown: 0,
+  when: All([Tag("scavenger"), EventArg("food") == "carrion", Not(HasTag("immune_rot"))]),
+  then: [If(Chance(0.25), ApplyEffect("sickened", 1.0, 200))],
+  tags: ["disease", "scavenge", "food"], source: Handwritten), // R-41 · 腐肉致病
+
+RuleDef(id: "R-42", on: Event("effect_expired"), priority: 95, weight: 1.00, cooldown: 0,
+  when: All([EventArg("effect") == "plagued", HealthPct(> 0.3)]),
+  then: [AddTrait("immune_plague"), Log("rule", "disease.recovered")],
+  tags: ["disease", "immunity"], source: Handwritten), // R-42 · 疫后免疫
+
+RuleDef(id: "R-43", on: Event("caravan_arrived"), priority: 80, weight: 0.15, cooldown: 100,
+  when: All([TagOf(Other, "pack_animal"), HasEffect("plagued"), InBiome("grassland")]),
+  then: [ApplyEffect("plagued", 0.15, 600), Log("rule", "disease.caravan")],
+  tags: ["disease", "trade", "caravan"], source: Handwritten), // R-43 · 商队远距传疫
+
+RuleDef(id: "R-44", on: Event("ability:cleanse"), priority: 160, weight: 1.00, cooldown: 120,
+  when: All([Any([HasEffect("plagued"), HasEffect("cursed"), HasEffect("blighted")])]),
+  then: [RemoveEffect("plagued"), RemoveEffect("cursed"), RemoveEffect("blighted"), Heal("hp", 10)],
+  tags: ["cleanse", "holy", "heal"], source: Handwritten), // R-44 · 净化祝福
+
+RuleDef(id: "R-45", on: Event("hazard"), priority: 230, weight: 1.00, cooldown: 60,
+  when: All([Tag("herd"), Dist(Zone("hazard"), <= 16), Not(Tag("fearless"))]),
+  then: [ForEach(Allies(10), PushIntent("flee", Zone("hazard"), 180)), ApplyEffect("stampede", 0.6, 120)],
+  tags: ["fear", "hazard", "stampede"], source: Handwritten), // R-45 · 灾害惊群
+
+RuleDef(id: "R-46", on: Event("sense"), priority: 150, weight: 0.80, cooldown: 80,
+  when: All([Tag("giant"), TagOf(Other, "swarm"), TagOf(Other, "venomous"), Dist(Other, <= 4)]),
+  then: [PushIntent("flee", Other, 100), ApplyEffect("agitated", 1.0, 60)],
+  tags: ["fear", "giant", "swarm"], source: Handwritten), // R-46 · 巨兽惧蜂
+
+RuleDef(id: "R-47", on: Tick(every: 6), priority: 190, weight: 1.00, cooldown: 40,
+  when: All([Tag("mimic"), Not(HasFlag("revealed")), Exists(Nearest(Tag("prey"), 2), CanSense(Other))]),
+  then: [ClearFlag("disguised"), SetFlag("revealed"), Damage("pierce", Dice(2, 6, 3)), PushIntent("fight", Other, 80)],
+  tags: ["mimic", "ambush"], source: Handwritten), // R-47 · 拟态伏击
+
+RuleDef(id: "R-48", on: Tick(every: 10), priority: 60, weight: 0.90, cooldown: 40,
+  when: All([Tag("shapeshifter"), Not(HasEffect("revealed")), InBiome("reef")]),
+  then: [AddTrait("camouflage"), ApplyEffect("stealthed", 1.0, 40)],
+  tags: ["mimic", "stealth", "shapeshifter"], source: Handwritten), // R-48 · 变色伪装
+
+RuleDef(id: "R-49", on: Enter("near"), priority: 180, weight: 0.85, cooldown: 60,
+  when: All([Tag("mimic"), Tag("plant_like"), Not(Tag("mythic")), Dist(Other, <= 5), TagOf(Other, "hostile")]),
+  then: [SetFlag("disguised"), ApplyEffect("surprise", 1.0, 60), PushIntent("fight", Other, 100)],
+  tags: ["mimic", "ambush", "plant"], source: Handwritten), // R-49 · 树精伪装
+
+RuleDef(id: "R-50", on: Tick(every: 20), priority: 50, weight: 0.70, cooldown: 20,
+  when: All([Tag("pollinator"), InBiome("meadow"), Any([Biome("meadow"), Biome("grove"), Biome("forest")])]),
+  then: [Spread("bloom", 2, 0.5), Log("rule", "eco.pollination")],
+  tags: ["symbiosis", "pollination", "plant"], source: Handwritten), // R-50 · 授粉共生
+
+RuleDef(id: "R-51", on: Tick(every: 40), priority: 45, weight: 0.60, cooldown: 40,
+  when: All([Tag("fungus"), Tag("symbiont"), InBiome("forest")]),
+  then: [Spread("fertility", 3, 0.3), Heal("hp", 2)],
+  tags: ["symbiosis", "fungus", "soil"], source: Handwritten), // R-51 · 菌根网络
+
+RuleDef(id: "R-52", on: Contact, priority: 120, weight: 0.90, cooldown: 60,
+  when: All([Tag("cleaner_bird"), TagOf(Other, "herbivore"), TagOf(Other, "large")]),
+  then: [RemoveEffectFrom(Other, "parasites"), ApplyEffectTo(Other, "calm", 0.5, 60), SetFlag("protected_by", Other)],
+  tags: ["symbiosis", "cleaner"], source: Handwritten), // R-52 · 驱虫共生
+
+RuleDef(id: "R-53", on: Tick(every: 40), priority: 70, weight: 0.80, cooldown: 80,
+  when: All([Tag("territorial"), Tag("pack"), Not(HasFlag("territory_marked"))]),
+  then: [SetFlag("territory_marked"), Emit("territory_howl"), ForEach(AllIn(10, Not(Tag("pack_mate"))), ApplyEffect("wary", 0.4, 80))],
+  tags: ["territory", "pack", "alarm"], source: Handwritten), // R-53 · 领地嚎叫
+
+RuleDef(id: "R-54", on: Enter("territory"), priority: 130, weight: 0.60, cooldown: 60,
+  when: All([Tag("territorial"), Tag("amphibious"), TagOf(Other, "territorial"), Dist(Other, <= 4)]),
+  then: [Emit("territory_clash"), PushIntent("fight", Other, 90)],
+  tags: ["territory", "aquatic"], source: Handwritten), // R-54 · 水岸领地冲突
+
+RuleDef(id: "R-55", on: Event("challenge"), priority: 110, weight: 0.50, cooldown: 200,
+  when: All([Tag("herd"), Tag("leader"), TagOf(Other, "same_species"), HealthPct(> 0.5)]),
+  then: [PushIntent("duel", Other, 80), ApplyEffect("contested", 0.5, 60)],
+  tags: ["territory", "social", "leader"], source: Handwritten), // R-55 · 头领争位
+
+RuleDef(id: "R-56", on: Tick(every: 10), priority: 40, weight: 1.00, cooldown: 10,
+  when: All([Tag("herbivore"), InBiome("meadow"), Not(HasFlag("grazed_recently"))]),
+  then: [GrazeCell(1), SetCellFlag("grazed", 60), SetFlag("grazed_recently")],
+  tags: ["graze", "veg", "eco"], source: Derived("tpl_graze")), // R-56 · 放牧啃草
+
+RuleDef(id: "R-57", on: Tick(every: 8), priority: 90, weight: 0.75, cooldown: 8,
+  when: All([Tag("crop_pest"), Exists(Nearest(Tag("crop"), 3), True)]),
+  then: [ForEach(AllIn(2, Tag("crop")), DamageCrop(1)), PushIntent("raid_crop", Other, 80), Log("rule", "eco.crop_raided")],
+  tags: ["crop", "pest", "raid"], source: Handwritten), // R-57 · 啃食作物
+
+RuleDef(id: "R-58", on: Tick(every: 20), priority: 60, weight: 0.40, cooldown: 20,
+  when: All([Tag("browser"), Any([Tag("ecosystem_engineer"), Tag("giant")]), Exists(Nearest(Tag("tree"), 2), True)]),
+  then: [ForEach(AllIn(1, Tag("tree")), FelledChance(0.15)), GrazeCell(1)],
+  tags: ["browser", "tree", "eco"], source: Derived("tpl_graze")), // R-58 · 啃树毁林
+
+RuleDef(id: "R-59", on: Tick(every: 100), priority: 35, weight: 0.20, cooldown: 100,
+  when: All([Tag("herbivore"), PackSize(>= 8), Biome("grassland")]),
+  then: [If(Chance(0.2), SetCellFlag("degrade", 400)), Log("rule", "eco.overgraze")],
+  tags: ["graze", "degrade", "eco"], source: Handwritten), // R-59 · 过度放牧退化
+
+RuleDef(id: "R-60", on: Tick(every: 60), priority: 50, weight: 0.60, cooldown: 60,
+  when: All([Tag("seed_disperser"), InBiome("forest"), Season(Autumn)]),
+  then: [CacheSeed(1), If(Chance(0.3), PlantSeed("tree", 2))],
+  tags: ["seed", "dispersal", "forest"], source: Handwritten), // R-60 · 松鼠贮种
+
+RuleDef(id: "R-61", on: Event("ate"), priority: 45, weight: 0.70, cooldown: 0,
+  when: All([Tag("frugivore"), EventArg("food") == "fruit", Not(HasFlag("seed_pending"))]),
+  then: [SetFlag("seed_pending"), PushIntent("wander", None, 60)],
+  tags: ["seed", "dispersal", "frugivore"], source: Handwritten), // R-61 · 食果排种
+
+RuleDef(id: "R-62", on: Tick(every: 20), priority: 55, weight: 0.30, cooldown: 20,
+  when: All([Any([Tag("demon"), HasEffect("corrupted")]), Not(InBiome("volcano"))]),
+  then: [Spread("corruption", 2, 0.15), Log("rule", "eco.corruption")],
+  tags: ["corruption", "spread", "demon"], source: Handwritten), // R-62 · 腐化扩散
+
+RuleDef(id: "R-63", on: Tick(every: 20), priority: 75, weight: 0.80, cooldown: 20,
+  when: All([Any([Tag("holy"), Tag("qilin"), Tag("unicorn")]), Exists(Nearest(Tag("corrupted"), 6), True)]),
+  then: [ForEach(AllIn(6, Tag("corrupted")), ClearCellFlag("corruption")), Spread("purify", 3, 0.5)],
+  tags: ["purify", "holy", "aura"], source: Handwritten), // R-63 · 净化光环
+
+RuleDef(id: "R-64", on: Event("damage_calc"), priority: 88, weight: 1.00, cooldown: 0,
+  when: All([DamageType("acid"), Any([Tag("armored"), HasTag(Other, "construct"), HasTag(Other, "metal")])]),
+  then: [ScaleDamage(1.8), ReduceArmor(Other, 2), ApplyEffectTo(Other, "corroded", 0.6, 60)],
+  tags: ["acid", "corrode", "armor"], source: Handwritten), // R-64 · 酸液腐蚀
+
+RuleDef(id: "R-65", on: Contact, priority: 300, weight: 1.00, cooldown: 10,
+  when: All([Tag("ice"), HasTag(Other, "water")]),
+  then: [FreezeCell(Other, 1), ApplyEffectTo(Other, "chilled", 0.8, 40)],
+  tags: ["element", "reaction", "ice", "water"], source: Handwritten), // R-65 · 冰水冻结
+
+RuleDef(id: "R-66", on: Event("damage_calc"), priority: 92, weight: 1.00, cooldown: 0,
+  when: All([DamageType("lightning"), Any([Tag("armored"), TagOf(Other, "metal")])]),
+  then: [ScaleDamage(1.3), ApplyEffectTo(Other, "stunned", 0.35, 20)],
+  tags: ["element", "lightning", "armor"], source: Handwritten), // R-66 · 雷电铁甲传导
+
+RuleDef(id: "R-67", on: Contact, priority: 260, weight: 1.00, cooldown: 20,
+  when: All([Tag("earth"), HasTag(Other, "water")]),
+  then: [Transform("mud_patch"), ApplyEffectTo(Other, "slowed", 0.8, 40)],
+  tags: ["element", "reaction", "earth", "water"], source: Handwritten), // R-67 · 土水成沼
+
+RuleDef(id: "R-68", on: Contact, priority: 350, weight: 1.00, cooldown: 20,
+  when: All([Tag("light"), HasTag(Other, "shadow")]),
+  then: [Damage("holy", Dice(3, 6, 4)), Extinguish(Self), ApplyEffectTo(Other, "blinded", 0.5, 20)],
+  tags: ["element", "reaction", "light", "shadow"], source: Handwritten), // R-68 · 光暗湮灭
+
+RuleDef(id: "R-69", on: Tick(every: 4), priority: 200, weight: 0.80, cooldown: 10,
+  when: All([Tag("air"), HasEffect("burning"), Weather("windy")]),
+  then: [Spread("fire", 3, 0.6), Extinguish(Self)],
+  tags: ["element", "reaction", "air", "fire"], source: Handwritten), // R-69 · 风助火势
+
+RuleDef(id: "R-70", on: StateEnter("attack_settlement"), priority: 200, weight: 0.70, cooldown: 200,
+  when: All([Tag("dragon"), Exists(Nearest(Tag("settlement"), 16), True), Hunger(> 0.4)]),
+  then: [SetGoal("raid", Nearest(Tag("granary"), 16)), PushIntent("burn", Target, 300), Emit("dragon_raid")],
+  tags: ["mythic", "dragon", "raid", "settlement"], source: Handwritten), // R-70 · 龙袭聚落
+
+RuleDef(id: "R-71", on: Tick(every: 10), priority: 210, weight: 0.80, cooldown: 120,
+  when: All([Tag("leviathan"), Depth(>= 16), CanSenseTarget("vessel"), Dist(Target, <= 6)]),
+  then: [SwallowVessel(Target, 0.5), Emit("leviathan_song"), PushIntent("ram_vessel", Target, 300)],
+  tags: ["mythic", "naval", "leviathan"], source: Handwritten), // R-71 · 利维坦吞船
+
+RuleDef(id: "R-72", on: Tick(every: 12), priority: 170, weight: 0.60, cooldown: 80,
+  when: All([Tag("roc"), Altitude(20, 120), Exists(Nearest(Tag("livestock"), 12), CanSense(Other))]),
+  then: [PushIntent("dive", Other, 80), If(Chance(0.5), CarryOff(Other)), Emit("roc_shadow")],
+  tags: ["mythic", "roc", "livestock"], source: Handwritten), // R-72 · 鹏抓牲畜
+
+RuleDef(id: "R-73", on: Tick(every: 16), priority: 180, weight: 0.70, cooldown: 120,
+  when: All([Tag("cyclops"), Hunger(> 0.5), Exists(Nearest(Tag("granary"), 10), True)]),
+  then: [PushIntent("raid_granary", Target, 200), DamageStructure("granary", Dice(2, 10, 8))],
+  tags: ["mythic", "giant", "raid"], source: Handwritten), // R-73 · 独眼巨人砸村
+
+RuleDef(id: "R-74", on: Event("damaged"), priority: 150, weight: 0.50, cooldown: 60,
+  when: All([Tag("regenerator"), Tag("hydra"), HealthPct(< 0.6)]),
+  then: [Heal("hp", Dice(1, 10, 5)), ApplyEffect("regrowing", 0.5, 40)],
+  tags: ["mythic", "regenerate", "hydra"], source: Handwritten), // R-74 · 九头蛇再生
+
+RuleDef(id: "R-75", on: Event("would_die"), priority: 400, weight: 1.00, cooldown: 0,
+  when: All([Tag("rebirth"), Tag("fire_immune"), Not(HasFlag("reborn_once"))]),
+  then: [SetFlag("reborn_once"), Heal("hp", 9999), ApplyEffect("rebirth_flame", 1.0, 120), Spawn("fire_burst", 5, 2), Log("myth", "myth.phoenix_rebirth")],
+  tags: ["mythic", "rebirth", "phoenix"], source: Handwritten), // R-75 · 凤凰涅槃
+
+RuleDef(id: "R-76", on: Tick(every: 50), priority: 60, weight: 0.80, cooldown: 100,
+  when: All([Tag("qilin"), InBiome("meadow")]),
+  then: [Spread("fertility", 4, 0.6), ApplyEffect("blessed_land", 0.6, 400), Emit("qilin_blessing")],
+  tags: ["mythic", "bless", "fertility"], source: Handwritten), // R-76 · 麒麟祥瑞
+
+RuleDef(id: "R-77", on: StateEnter("wrath"), priority: 190, weight: 0.70, cooldown: 400,
+  when: All([Tag("jiao"), Weather("rainstorm"), Depth(>= 4)]),
+  then: [Spread("flood", 5, 0.4), Emit("jiao_flood"), Log("myth", "myth.jiao_wrath")],
+  tags: ["mythic", "water", "flood", "jiao"], source: Handwritten), // R-77 · 蛟龙发水
+
+RuleDef(id: "R-78", on: Tick(every: 30), priority: 160, weight: 0.60, cooldown: 60,
+  when: All([Tag("summoner"), Tag("undead"), Exists(Nearest(Tag("corpse"), 8), True), Count(AllIn(8, Tag("undead")), True) < 8]),
+  then: [Spawn("skeleton", 2, 3), Emit("lich_summon"), ApplyEffect("necrosis", 0.3, 60)],
+  tags: ["mythic", "undead", "summon"], source: Handwritten), // R-78 · 巫妖唤亡
+
+RuleDef(id: "R-79", on: StateEnter("rift_open"), priority: 200, weight: 0.80, cooldown: 300,
+  when: All([Tag("demon_lord"), Exists(Nearest(Tag("cultist"), 10), True)]),
+  then: [Spawn("imp", 4, 4), Spawn("hellhound", 2, 4), Spread("corruption", 4, 0.5), Emit("demon_rift")],
+  tags: ["mythic", "demon", "rift", "summon"], source: Handwritten), // R-79 · 恶魔裂隙
+
+RuleDef(id: "R-80", on: Tick(every: 100), priority: 100, weight: 0.50, cooldown: 100,
+  when: All([Tag("divine"), Exists(Nearest(Tag("shrine"), 20), True)]),
+  then: [If(Hunger(> 0.6), Emit("divine_wrath"), Emit("divine_oracle"))],
+  tags: ["mythic", "divine", "wrath", "oracle"], source: Handwritten), // R-80 · 神罚神谕
+
+RuleDef(id: "R-81", on: Event("sense"), priority: 240, weight: 0.90, cooldown: 60,
+  when: All([Tag("angel"), Exists(Nearest(Tag("demon"), 10), CanSense(Other))]),
+  then: [PushIntent("smite", Other, 120), Damage("holy", Dice(4, 10, 10)), ApplyEffectTo(Other, "smitten", 0.6, 60)],
+  tags: ["mythic", "angel", "holy", "judgment"], source: Handwritten), // R-81 · 天使裁决
+
+RuleDef(id: "R-82", on: Event("season_changed"), priority: 45, weight: 1.00, cooldown: 0,
+  when: All([Tag("hibernator"), Season(Winter), InBiome("tundra")]),
+  then: [SetState("hibernate"), DisableIntent, ApplyEffect("torpor", 1.0, 2400)],
+  tags: ["hibernation", "season", "weather"], source: Handwritten), // R-82 · 冬眠
+
+RuleDef(id: "R-83", on: Tick(every: 100), priority: 30, weight: 1.00, cooldown: 0,
+  when: All([Tag("metamorphic"), Age(>= 0.5), Not(HasFlag("matured"))]),
+  then: [SetFlag("matured"), Transform("adult_form"), Relative(Size, 1.5)],
+  tags: ["growth", "stage", "metamorphosis"], source: Handwritten), // R-83 · 蜕变成长
+
+RuleDef(id: "R-84", on: Event("damaged"), priority: 80, weight: 0.40, cooldown: 120,
+  when: All([Tag("split"), HealthPct(< 0.5), Not(HasFlag("split_recently"))]),
+  then: [SetFlag("split_recently"), Spawn("slime", 2, 1), ChangeSize(0.7)],
+  tags: ["split", "ooze", "reproduce"], source: Handwritten), // R-84 · 史莱姆分裂
+
+RuleDef(id: "R-85", on: Tick(every: 40), priority: 65, weight: 0.70, cooldown: 400,
+  when: All([Tag("ecosystem_engineer"), Tag("amphibious"), InBiome("river"), Not(HasFlag("dam_built"))]),
+  then: [SetFlag("dam_built"), PlaceStructure("beaver_dam", 1), Emit("river_dammed")],
+  tags: ["engineer", "dam", "water"], source: Handwritten), // R-85 · 河狸筑坝
+
+RuleDef(id: "R-86", on: Event("killed"), priority: 20, weight: 1.00, cooldown: 0,
+  when: All([Any([Tag("huntable"), Tag("beast")]), Exists(Nearest(Tag("butcher"), 1), True)]),
+  then: [Produce("meat", 1), Produce("hide", 1), Produce("bone", 1)],
+  tags: ["harvest", "butcher", "drop"], source: Handwritten), // R-86 · 采集屠宰
+
+RuleDef(id: "R-87", on: Event("witnessed:miracle"), priority: 70, weight: 1.00, cooldown: 0,
+  when: All([Tag("sapient"), Dist(Other, <= 16)]),
+  then: [AddFaithFavor(Other, 3), GiveBelief(Other, Self, 900), Log("faith", "faith.miracle_witnessed")],
+  tags: ["faith", "favor", "miracle"], source: Handwritten), // R-87 · 神迹见证·神恩
+
+RuleDef(id: "R-88", on: Event("damage_calc"), priority: 85, weight: 0.50, cooldown: 0,
+  when: All([Tag("venomous"), Any([TagOf(Other, "mammal"), TagOf(Other, "humanoid")]), Not(HasTag(Other, "venom_resist"))]),
+  then: [ApplyEffectTo(Other, "poisoned", 0.5, 120), Log("rule", "combat.envenom")],
+  tags: ["venom", "poison", "combat"], source: Handwritten), // R-88 · 毒液施加
+
+RuleDef(id: "R-89", on: Tick(every: 50), priority: 55, weight: 0.80, cooldown: 200,
+  when: All([Tag("nest_guard"), InBiome("beach"), Season(Spring), Not(HasFlag("nesting"))]),
+  then: [SetFlag("nesting"), PlaceStructure("nest", 1), Spawn("egg", 2, 1)],
+  tags: ["nest", "egg", "reproduce"], source: Handwritten), // R-89 · 筑巢护卵
+
+RuleDef(id: "R-90", on: Tick(every: 6), priority: 70, weight: 0.60, cooldown: 12,
+  when: All([Tag("giant"), Exists(Nearest(Tag("crop"), 2), True)]),
+  then: [ForEach(AllIn(2, Tag("crop")), DamageCrop(2)), ShakeCamera(2)],
+  tags: ["giant", "trample", "crop"], source: Handwritten), // R-90 · 巨兽践踏
+
+RuleDef(id: "R-91", on: Tick(every: 20), priority: 60, weight: 1.00, cooldown: 20,
+  when: All([Not(Tag("cold_immune")), Weather("coldwave"), Not(InShade)]),
+  then: [Damage("ice", 3), ApplyEffect("chilled", 0.4, 40)],
+  tags: ["weather", "cold", "damage"], source: Handwritten), // R-91 · 寒潮冻伤
+
+RuleDef(id: "R-92", on: Tick(every: 20), priority: 60, weight: 1.00, cooldown: 20,
+  when: All([Not(Tag("fire_immune")), Weather("heatwave"), Not(InWater)]),
+  then: [ApplyEffect("heatstroke", 0.4, 40), Thirst(+0.02)],
+  tags: ["weather", "heat", "damage"], source: Handwritten), // R-92 · 热浪中暑
+
+RuleDef(id: "R-93", on: Tick(every: 10), priority: 300, weight: 1.00, cooldown: 10,
+  when: All([HasEffect("burning"), Weather("rain")]),
+  then: [Extinguish(Self), RemoveEffect("burning")],
+  tags: ["weather", "rain", "fire"], source: Handwritten), // R-93 · 暴雨灭火
+
+RuleDef(id: "R-94", on: Tick(every: 40), priority: 35, weight: 0.80, cooldown: 40,
+  when: All([InBiome("desert"), Tag("nocturnal")]),
+  then: [MultiplySpeed(1.2), AddTrait("night_advantage")],
+  tags: ["weather", "desert", "night"], source: Handwritten), // R-94 · 沙漠昼夜温差
+
+RuleDef(id: "R-95", on: Event("sense"), priority: 190, weight: 0.80, cooldown: 40,
+  when: All([Tag("sentinel"), Tag("volant"), CanSense(Other), TagOf(Other, "predator"), Dist(Other, <= 14)]),
+  then: [Emit("alarm_call"), ForEach(AllIn(10, Tag("herbivore")), PushIntent("flee", Other, 80))],
+  tags: ["alarm", "bird", "fear"], source: Handwritten), // R-95 · 渡鸦引路
+
+RuleDef(id: "R-96", on: Tick(every: 40), priority: 50, weight: 0.70, cooldown: 80,
+  when: All([Tag("whale_song"), InBiome("deep_sea")]),
+  then: [Emit("whale_song"), ForEach(Allies(30), PushIntent("gather", Self, 200))],
+  tags: ["alarm", "whale", "social"], source: Handwritten), // R-96 · 鲸歌远传
+

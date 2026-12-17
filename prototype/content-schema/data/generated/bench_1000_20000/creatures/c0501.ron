@@ -1,0 +1,89 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0489",
+    extends: ["gen_tpl_09_myth"],
+    tags: [],
+    variants: [(
+        name: "pale",
+        weight: 0.1279,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 20,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        )],
+    ), (
+        name: "elder",
+        weight: 0.075,
+        biome: "cavern",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 45,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    )],
+    loc: "creature.gen_myth_0489",
+    hp: 2866,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.7798,
+        effects: [ApplyEffect("bleeding", 0.261, 3)],
+    )],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Winter,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    diet: [Prey("gen_herd_0421"), Prey("gen_herd_0421")],
+    habitat: ["badlands", "grove", "lake"],
+    brain: (
+        model: StateTable,
+        think_period: 9,
+        base_state: "roam",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.96,
+        run: 2.3928,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    temperament: (
+        aggression: 15,
+        morale: 34,
+        courage: 0.6001,
+    ),
+    myth: (
+        altitude: (0, 120),
+        immune: [Fire, Poison],
+        phases: 2,
+        state_table: "roc_st",
+        wound_rest: 3,
+        wound_death: 6,
+    ),
+    drops: (
+        meat: 120,
+        hide: 1,
+        bones: 2,
+        rare: [("stone", 0.4548)],
+    ),
+    source: "generated",
+)

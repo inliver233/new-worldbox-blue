@@ -1,0 +1,89 @@
+#![enable(implicit_some)]
+(
+    id: "gen_giant_0824",
+    extends: ["gen_tpl_08_giant"],
+    tags: ["venomous", "nocturnal"],
+    variants: [(
+        name: "dire",
+        weight: 0.1289,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 46,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    ), (
+        name: "pale",
+        weight: 0.1118,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 48,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        )],
+    )],
+    loc: "creature.gen_giant_0824",
+    hp: 903,
+    attack: [(
+        id: "bite",
+        dmg: (3, 10, 8),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.7749,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 125,
+        litter: (1, 1),
+        season: Winter,
+        density_cap: 44,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("fungus"), Plant("grass")],
+    habitat: ["desert", "volcanic", "tundra"],
+    brain: (
+        model: Utility,
+        think_period: 12,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.97,
+        run: 2.8188,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 11,
+        hearing_cells: 6,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 33,
+        morale: 12,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 100,
+        hide: 1,
+        bones: 7,
+        rare: [("mammoth_tusk", 0.5068)],
+    ),
+    source: "generated",
+)

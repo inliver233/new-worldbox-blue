@@ -1,0 +1,86 @@
+#![enable(implicit_some)]
+(
+    id: "gen_elemental_0559",
+    extends: ["gen_tpl_07_elemental"],
+    tags: ["hunted"],
+    variants: [(
+        name: "elder",
+        weight: 0.0308,
+        biome: "highland",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 19,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        )],
+    ), (
+        name: "giant",
+        weight: 0.0928,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 11,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    )],
+    loc: "creature.gen_elemental_0559",
+    hp: 174,
+    attack: [(
+        id: "bite",
+        dmg: (2, 10, 6),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.7158,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Winter,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    habitat: ["reef", "grove", "badlands"],
+    brain: (
+        model: Utility,
+        think_period: 9,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground, Air],
+        walk: 1.0718,
+        run: 2.7898,
+        swim: 0.3,
+        fly: 2.7788,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 60,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 6,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground, Air],
+    ),
+    temperament: (
+        aggression: 22,
+        morale: 36,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 1,
+        rare: [("fire_core", 0.179)],
+    ),
+    source: "generated",
+)

@@ -1,0 +1,77 @@
+#![enable(implicit_some)]
+(
+    id: "gen_elemental_0547",
+    extends: ["gen_tpl_07_elemental"],
+    tags: [],
+    variants: [(
+        name: "dire",
+        weight: 0.1729,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 5,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    )],
+    loc: "creature.gen_elemental_0547",
+    hp: 173,
+    attack: [(
+        id: "bite",
+        dmg: (2, 10, 6),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.8428,
+        effects: [ApplyEffect("bleeding", 0.2458, 3)],
+    )],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Summer,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    habitat: ["rainforest", "badlands", "savanna"],
+    brain: (
+        model: Utility,
+        think_period: 13,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground, Air],
+        walk: 0.9519,
+        run: 2.5049,
+        swim: 0.3,
+        fly: 3.0469,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 60,
+    ),
+    perception: (
+        sight_cells: 8,
+        hearing_cells: 10,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground, Air],
+    ),
+    temperament: (
+        aggression: 42,
+        morale: 18,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 6,
+        rare: [("water_core", 0.575)],
+    ),
+    source: "generated",
+)

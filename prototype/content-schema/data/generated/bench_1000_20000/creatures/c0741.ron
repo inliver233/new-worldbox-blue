@@ -1,0 +1,98 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0729",
+    extends: ["gen_tpl_09_myth"],
+    tags: [],
+    variants: [(
+        name: "alpha",
+        weight: 0.0168,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 38,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        )],
+    ), (
+        name: "giant",
+        weight: 0.198,
+        biome: "lake",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 34,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    )],
+    loc: "creature.gen_myth_0729",
+    hp: 2269,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.698,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Winter,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    diet: [Prey("gen_grazer_0732"), Prey("gen_grazer_0732")],
+    habitat: ["cave", "sky", "marsh"],
+    brain: (
+        model: StateTable,
+        think_period: 7,
+        base_state: "roam",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.9729,
+        run: 2.907,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 7,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 29,
+        morale: 57,
+        courage: 0.6001,
+    ),
+    myth: (
+        altitude: (0, 120),
+        immune: [Fire, Poison],
+        phases: 2,
+        state_table: "dragon_st",
+        wound_rest: 3,
+        wound_death: 6,
+    ),
+    drops: (
+        meat: 83,
+        hide: 1,
+        bones: 4,
+        rare: [("slime_gel", 0.4839)],
+    ),
+    source: "generated",
+)

@@ -53,7 +53,14 @@ pub fn collect_invalid_diags(data_dir: &Path) -> Vec<Diag> {
         kinds.insert(e.rule.id.clone(), source_kind(&e.rule.source));
     }
     for e in &rules {
-        kinds.entry(e.rule.id.clone()).or_insert(source_kind(&e.rule.source));
+        if kinds.contains_key(&e.rule.id) {
+            diags.push(
+                Diag::error("E-DUP-ID", &e.file, Some(&e.rule.id), "id", format!("规则 id `{}` 重复定义", e.rule.id))
+                    .with_suggestion("规则 id 必须全局唯一（事件/账本会写 rule_id 以便可解释）"),
+            );
+        } else {
+            kinds.insert(e.rule.id.clone(), source_kind(&e.rule.source));
+        }
     }
     for e in &rules {
         validate_rule(e, &ctx, &kinds, &mut diags);

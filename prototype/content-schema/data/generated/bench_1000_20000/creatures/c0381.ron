@@ -1,0 +1,87 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0369",
+    extends: ["gen_tpl_09_myth"],
+    tags: [],
+    variants: [(
+        name: "dire",
+        weight: 0.0449,
+        biome: "meadow",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 10,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        )],
+    ), (
+        name: "alpha",
+        weight: 0.1599,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 15,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        )],
+    )],
+    loc: "creature.gen_myth_0369",
+    hp: 2406,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.804,
+        effects: [ApplyEffect("bleeding", 0.3828, 3)],
+    )],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Winter,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    diet: [Prey("gen_browser_0242")],
+    habitat: ["reef", "coast", "meadow"],
+    brain: (
+        model: StateTable,
+        think_period: 8,
+        base_state: "roam",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.0828,
+        run: 2.8499,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 12,
+        hearing_cells: 10,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 47,
+        morale: 10,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 118,
+        hide: 1,
+        bones: 6,
+        rare: [("whale_oil", 0.2979)],
+    ),
+    source: "generated",
+)

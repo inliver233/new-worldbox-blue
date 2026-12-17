@@ -1,0 +1,103 @@
+#![enable(implicit_some)]
+(
+    id: "gen_packpred_0616",
+    extends: ["gen_tpl_04_packpred"],
+    tags: [],
+    variants: [(
+        name: "giant",
+        weight: 0.0249,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 15,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    ), (
+        name: "elder",
+        weight: 0.0618,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 40,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    )],
+    loc: "creature.gen_packpred_0616",
+    hp: 59,
+    armor: (
+        bash: 2,
+        pierce: 0,
+        cut: 0,
+        fire: 0,
+        ice: 0,
+        poison: 0,
+        magic: 0,
+        holy: 0,
+    ),
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 5),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.8459,
+        effects: [ApplyEffect("bleeding", 0.2349, 3)],
+    )],
+    xp: 8,
+    reproduce: (
+        gestation: 88,
+        litter: (1, 4),
+        season: Spring,
+        density_cap: 33,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Prey("gen_giant_0224"), Carrion],
+    habitat: ["sea", "grove", "mountain"],
+    brain: (
+        model: Utility,
+        think_period: 5,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.1909,
+        run: 2.314,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 9,
+        hearing_cells: 9,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 6,
+        morale: 14,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 107,
+        hide: 1,
+        bones: 6,
+        rare: [("feather", 0.4348)],
+    ),
+    source: "generated",
+)

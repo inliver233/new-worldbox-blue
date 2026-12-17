@@ -1,0 +1,98 @@
+#![enable(implicit_some)]
+(
+    id: "gen_herd_0253",
+    extends: ["gen_tpl_01_herd"],
+    tags: ["domesticable"],
+    variants: [(
+        name: "giant",
+        weight: 0.0989,
+        biome: "highland",
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 22,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    ), (
+        name: "alpha",
+        weight: 0.1499,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 25,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    )],
+    loc: "creature.gen_herd_0253",
+    hp: 58,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 4),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.6609,
+        effects: [],
+)],
+    xp: 17,
+    reproduce: (
+        gestation: 48,
+        litter: (1, 1),
+        season: Spring,
+        density_cap: 39,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("seeds"), Plant("seeds")],
+    habitat: ["bog", "marsh", "coast"],
+    brain: (
+        model: Utility,
+        think_period: 11,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.2729,
+        run: 2.5969,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 8,
+        hearing_cells: 6,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 17,
+        morale: 22,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 100,
+        hide: 1,
+        bones: 5,
+        rare: [("egg", 0.2388)],
+    ),
+    tame: (
+        item: "meat_raw",
+        chance: 0.2979,
+        min_age: 1,
+        becomes_tag: "pet",
+        rideable: false,
+    ),
+    source: "generated",
+)

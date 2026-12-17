@@ -1,0 +1,94 @@
+#![enable(implicit_some)]
+(
+    id: "gen_browser_0542",
+    extends: ["gen_tpl_02_browser"],
+    tags: ["domesticable"],
+    variants: [(
+        name: "giant",
+        weight: 0.1479,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 10,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    ), (
+        name: "dire",
+        weight: 0.1589,
+        biome: "highland",
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 39,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    )],
+    loc: "creature.gen_browser_0542",
+    hp: 16,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 2),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.709,
+        effects: [],
+)],
+    xp: 26,
+    reproduce: (
+        gestation: 82,
+        litter: (1, 1),
+        season: Autumn,
+        density_cap: 48,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("leaves"), Plant("fruit")],
+    habitat: ["swamp", "tundra", "deep_sea"],
+    brain: (
+        model: Utility,
+        think_period: 15,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.3569,
+        run: 3.1218,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 10,
+        hearing_cells: 10,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 33,
+        morale: 54,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 58,
+        hide: 1,
+        bones: 7,
+        rare: [("goblin_ear", 0.25)],
+    ),
+    source: "generated",
+)

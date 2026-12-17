@@ -1,0 +1,100 @@
+#![enable(implicit_some)]
+(
+    id: "gen_browser_0602",
+    extends: ["gen_tpl_02_browser"],
+    tags: ["venomous"],
+    variants: [(
+        name: "alpha",
+        weight: 0.1589,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 32,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    ), (
+        name: "pale",
+        weight: 0.189,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 20,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    )],
+    loc: "creature.gen_browser_0602",
+    hp: 332,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 5),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.7249,
+        effects: [ApplyEffect("bleeding", 0.4258, 3)],
+    )],
+    xp: 22,
+    reproduce: (
+        gestation: 186,
+        litter: (1, 3),
+        season: Autumn,
+        density_cap: 13,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("leaves"), Plant("fungus")],
+    habitat: ["taiga", "lake", "cavern"],
+    brain: (
+        model: Utility,
+        think_period: 5,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.9309,
+        run: 2.6599,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 10,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 13,
+        morale: 17,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 14,
+        hide: 1,
+        bones: 7,
+        rare: [("earth_core", 0.2068)],
+    ),
+    tame: (
+        item: "meat_raw",
+        chance: 0.262,
+        min_age: 1,
+        becomes_tag: "pet",
+        rideable: false,
+    ),
+    source: "generated",
+)

@@ -1,0 +1,85 @@
+#![enable(implicit_some)]
+(
+    id: "gen_undead_0906",
+    extends: ["gen_tpl_06_undead"],
+    tags: ["territorial"],
+    variants: [(
+        name: "giant",
+        weight: 0.1509,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 34,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    ), (
+        name: "dire",
+        weight: 0.0178,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 25,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        )],
+    )],
+    loc: "creature.gen_undead_0906",
+    hp: 92,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 2),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.7959,
+        effects: [ApplyEffect("bleeding", 0.314, 3)],
+    )],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Autumn,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    habitat: ["volcanic", "deep_sea", "meadow"],
+    brain: (
+        model: Utility,
+        think_period: 12,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.2839,
+        run: 2.3459,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 11,
+        hearing_cells: 9,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 17,
+        morale: 60,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 1,
+        rare: [("fire_core", 0.3708)],
+    ),
+    source: "generated",
+)

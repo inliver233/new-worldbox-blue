@@ -28,7 +28,7 @@ Status: implemented
 
 **文档与治理**：`gen-docs --check`、`check-anchors --ledger evidence-ledger.md`、`check-digit-stamps`、`verify-agent-note-tree/format` 进 `verify`；文档头写 `last_verified_commit`；社区治理最小集为 LICENSE（代码/素材分开）+ README（数字生成）+ CONTRIBUTING + PR 模板 + 分级 AI 政策（拒收未声明的整包低投入生成与版权风险素材；允许有测试/锚点/人工审查的辅助；生成物注明来源与许可；维护者保留关闭低质量 PR 的权利）+ SemVer/CHANGELOG + 兼容矩阵。
 
-**对应草稿文件**：`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-07-redbook-and-project-matrix.md`（红宝书/矩阵与停止规则，见同目录相对链接）。
+**对应草稿文件**：[红宝书、43 项目矩阵与停止规则](./2026-12-17-vol-07-redbook-and-project-matrix.md)（同目录相对链接）。
 
 ## Alternatives considered
 

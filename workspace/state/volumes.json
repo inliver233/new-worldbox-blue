@@ -59,9 +59,10 @@
       "id": "07",
       "slug": "07-engineering-pitfalls-project-matrix",
       "file": "synthesis/volumes/07-engineering-pitfalls-project-matrix.md",
-      "status": "dispatched",
+      "status": "done",
       "agent": "a21bcb6f0910fd05b",
-      "started_at": "2026-12-17T10:37:18.115Z"
+      "started_at": "2026-12-17T10:37:18.115Z",
+      "finished_at": "2026-12-17T10:59:26.642Z"
     }
   ]
 }

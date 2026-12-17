@@ -1,0 +1,91 @@
+#![enable(implicit_some)]
+(
+    id: "gen_fantasy_0821",
+    extends: ["gen_tpl_05_fantasy"],
+    tags: ["flammable"],
+    variants: [(
+        name: "alpha",
+        weight: 0.1128,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 34,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    ), (
+        name: "giant",
+        weight: 0.1929,
+        biome: "coast",
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 23,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    )],
+    loc: "creature.gen_fantasy_0821",
+    hp: 154,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 4),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.7878,
+        effects: [ApplyEffect("bleeding", 0.3369, 3)],
+    )],
+    xp: 3,
+    reproduce: (
+        gestation: 25,
+        litter: (1, 2),
+        season: Winter,
+        density_cap: 30,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("grain"), Prey("gen_herd_0121")],
+    habitat: ["deep_sea", "tundra", "sky"],
+    brain: (
+        model: Utility,
+        think_period: 5,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.147,
+        run: 2.2119,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 7,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 16,
+        morale: 33,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 115,
+        hide: 1,
+        bones: 7,
+        rare: [("slime_gel", 0.4858)],
+    ),
+    source: "generated",
+)

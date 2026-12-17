@@ -1,0 +1,92 @@
+#![enable(implicit_some)]
+(
+    id: "gen_giant_0128",
+    extends: ["gen_tpl_08_giant"],
+    tags: [],
+    variants: [(
+        name: "alpha",
+        weight: 0.063,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 25,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    ), (
+        name: "pale",
+        weight: 0.1699,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 39,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    )],
+    loc: "creature.gen_giant_0128",
+    hp: 1042,
+    attack: [(
+        id: "bite",
+        dmg: (3, 10, 8),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.6528,
+        effects: [ApplyEffect("bleeding", 0.3628, 3)],
+    )],
+    reproduce: (
+        gestation: 171,
+        litter: (1, 4),
+        season: Autumn,
+        density_cap: 11,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("grain"), Plant("grain")],
+    habitat: ["lake", "grassland", "coast"],
+    brain: (
+        model: Utility,
+        think_period: 10,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.0679,
+        run: 2.1389,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 8,
+        hearing_cells: 7,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 47,
+        morale: 44,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 103,
+        hide: 1,
+        bones: 5,
+        rare: [("hide", 0.533)],
+    ),
+    source: "generated",
+)

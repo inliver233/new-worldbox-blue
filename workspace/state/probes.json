@@ -353,7 +353,7 @@
       "id": "impl-I0",
       "probe": "impl_i0_scaffold",
       "agent": "af1db84cc9b4b97c5",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "impl-I0",
@@ -389,7 +389,7 @@
       "id": "blueprint",
       "probe": "r1_ch02",
       "agent": "a3a4c416b7e0503f0",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",

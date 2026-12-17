@@ -1,0 +1,91 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0213",
+    extends: ["gen_tpl_09_myth"],
+    tags: [],
+    variants: [(
+        name: "alpha",
+        weight: 0.1658,
+        biome: "tundra",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 35,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        )],
+    ), (
+        name: "elder",
+        weight: 0.0959,
+        biome: "mountain",
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 26,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    )],
+    loc: "creature.gen_myth_0213",
+    hp: 2444,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.814,
+        effects: [],
+)],
+    diet: [Prey("gen_giant_0032"), Prey("gen_giant_0032")],
+    habitat: ["sky", "taiga", "coast"],
+    brain: (
+        model: StateTable,
+        think_period: 7,
+        base_state: "roam",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.99,
+        run: 3.0159,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 11,
+        hearing_cells: 5,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 7,
+        morale: 28,
+        courage: 0.6001,
+    ),
+    myth: (
+        altitude: (0, 120),
+        immune: [Fire, Poison],
+        phases: 2,
+        state_table: "lich_st",
+        wound_rest: 3,
+        wound_death: 6,
+    ),
+    drops: (
+        meat: 79,
+        hide: 1,
+        bones: 6,
+        rare: [("kraken_ink", 0.4448)],
+    ),
+    source: "generated",
+)

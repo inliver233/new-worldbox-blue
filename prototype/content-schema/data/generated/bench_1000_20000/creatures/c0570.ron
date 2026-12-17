@@ -1,0 +1,90 @@
+#![enable(implicit_some)]
+(
+    id: "gen_undead_0558",
+    extends: ["gen_tpl_06_undead"],
+    tags: ["territorial"],
+    variants: [(
+        name: "elder",
+        weight: 0.198,
+        biome: "sky",
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 12,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        )],
+    ), (
+        name: "giant",
+        weight: 0.1299,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 42,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    )],
+    loc: "creature.gen_undead_0558",
+    hp: 93,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 3),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.6619,
+        effects: [ApplyEffect("bleeding", 0.4209, 3)],
+    )],
+    xp: 29,
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Winter,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    habitat: ["taiga", "reef", "cavern"],
+    brain: (
+        model: Utility,
+        think_period: 15,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.1489,
+        run: 2.939,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 9,
+        hearing_cells: 7,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 2,
+        morale: 12,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 0,
+        rare: [("herb", 0.2419)],
+    ),
+    source: "generated",
+)

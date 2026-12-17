@@ -1,0 +1,103 @@
+#![enable(implicit_some)]
+(
+    id: "gen_packpred_0304",
+    extends: ["gen_tpl_04_packpred"],
+    tags: [],
+    variants: [(
+        name: "pale",
+        weight: 0.084,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 9,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    ), (
+        name: "giant",
+        weight: 0.0598,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 11,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    )],
+    loc: "creature.gen_packpred_0304",
+    hp: 52,
+    armor: (
+        bash: 2,
+        pierce: 0,
+        cut: 0,
+        fire: 0,
+        ice: 0,
+        poison: 0,
+        magic: 0,
+        holy: 0,
+    ),
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 2),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.6609,
+        effects: [],
+)],
+    xp: 5,
+    reproduce: (
+        gestation: 22,
+        litter: (1, 3),
+        season: Winter,
+        density_cap: 45,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Prey("gen_herd_0181"), Carrion],
+    habitat: ["savanna", "rainforest", "bog"],
+    brain: (
+        model: Utility,
+        think_period: 11,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.991,
+        run: 2.991,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 11,
+        hearing_cells: 10,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 14,
+        morale: 24,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 40,
+        hide: 1,
+        bones: 4,
+        rare: [("kraken_ink", 0.262)],
+    ),
+    source: "generated",
+)

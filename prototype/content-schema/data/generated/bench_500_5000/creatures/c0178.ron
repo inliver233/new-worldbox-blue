@@ -1,0 +1,87 @@
+#![enable(implicit_some)]
+(
+    id: "gen_demon_0166",
+    extends: ["gen_tpl_10_demon"],
+    tags: [],
+    variants: [(
+        name: "giant",
+        weight: 0.0518,
+        biome: "highland",
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 36,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    ), (
+        name: "pale",
+        weight: 0.1689,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 5,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        )],
+    )],
+    loc: "creature.gen_demon_0166",
+    hp: 165,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 3),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.8259,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 211,
+        litter: (1, 2),
+        season: Spring,
+        density_cap: 12,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Prey("gen_grazer_0108"), Prey("gen_grazer_0108"), Blood],
+    habitat: ["sky", "taiga", "badlands"],
+    brain: (
+        model: Utility,
+        think_period: 14,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 0.9209,
+        run: 3.0449,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 12,
+        hearing_cells: 7,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 17,
+        morale: 47,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 98,
+        hide: 1,
+        bones: 3,
+        rare: [("milk", 0.3528)],
+    ),
+    source: "generated",
+)

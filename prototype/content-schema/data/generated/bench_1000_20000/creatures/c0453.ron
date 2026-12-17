@@ -1,0 +1,89 @@
+#![enable(implicit_some)]
+(
+    id: "gen_myth_0441",
+    extends: ["gen_tpl_09_myth"],
+    tags: [],
+    variants: [(
+        name: "pale",
+        weight: 0.0928,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 33,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_pale",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 2,
+        )],
+    ), (
+        name: "giant",
+        weight: 0.053,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 26,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    )],
+    loc: "creature.gen_myth_0441",
+    hp: 2609,
+    attack: [(
+        id: "bite",
+        dmg: (4, 10, 14),
+        reach: 2,
+        cooldown: 30,
+        accuracy: 0.7068,
+        effects: [],
+)],
+    diet: [Prey("gen_herd_0469")],
+    habitat: ["bog", "highland", "river"],
+    brain: (
+        model: StateTable,
+        think_period: 14,
+        base_state: "roam",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.3999,
+        run: 2.303,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 10,
+        hearing_cells: 8,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 23,
+        morale: 31,
+        courage: 0.6001,
+    ),
+    myth: (
+        altitude: (0, 120),
+        immune: [Fire, Poison],
+        phases: 2,
+        state_table: "lich_st",
+        wound_rest: 3,
+        wound_death: 6,
+    ),
+    drops: (
+        meat: 54,
+        hide: 1,
+        bones: 6,
+        rare: [("elven_bow", 0.595)],
+    ),
+    source: "generated",
+)

@@ -1,0 +1,78 @@
+#![enable(implicit_some)]
+(
+    id: "gen_sapient_0071",
+    extends: ["gen_tpl_11_sapient"],
+    tags: ["venomous"],
+    variants: [(
+        name: "giant",
+        weight: 0.054,
+        tags: [],
+        patch: [Relative(
+            path: "hp",
+            delta: 37,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 3,
+        )],
+    )],
+    loc: "creature.gen_sapient_0071",
+    hp: 102,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 4),
+        reach: 1,
+        cooldown: 12,
+        accuracy: 0.7019,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 161,
+        litter: (1, 1),
+        season: Summer,
+        density_cap: 42,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Plant("algae"), Prey("gen_giant_0344")],
+    habitat: ["badlands", "deep_sea", "rainforest"],
+    brain: (
+        model: Utility,
+        think_period: 11,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground],
+        walk: 1.0869,
+        run: 2.8628,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 12,
+        hearing_cells: 8,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 10,
+        morale: 50,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 27,
+        hide: 1,
+        bones: 3,
+        rare: [("imp_horn", 0.2109)],
+    ),
+    source: "generated",
+)

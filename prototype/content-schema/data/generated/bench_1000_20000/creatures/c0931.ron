@@ -1,0 +1,85 @@
+#![enable(implicit_some)]
+(
+    id: "gen_elemental_0919",
+    extends: ["gen_tpl_07_elemental"],
+    tags: [],
+    variants: [(
+        name: "giant",
+        weight: 0.0869,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 9,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_giant",
+        )],
+    ), (
+        name: "elder",
+        weight: 0.0508,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 46,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_elder",
+        )],
+    )],
+    loc: "creature.gen_elemental_0919",
+    hp: 178,
+    attack: [(
+        id: "bite",
+        dmg: (2, 10, 6),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.752,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 0,
+        litter: (0, 0),
+        season: Spring,
+        density_cap: 1,
+        herd_min: 0,
+        mode: none,
+    ),
+    habitat: ["taiga", "volcanic", "desert"],
+    brain: (
+        model: Utility,
+        think_period: 11,
+        base_state: "wander",
+    ),
+    locomotion: (
+        layers: [Ground, Air],
+        walk: 1.3318,
+        run: 2.0378,
+        swim: 0.3,
+        fly: 2.116,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 60,
+    ),
+    perception: (
+        sight_cells: 7,
+        hearing_cells: 7,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground, Air],
+    ),
+    temperament: (
+        aggression: 4,
+        morale: 57,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 0,
+        hide: 0,
+        bones: 4,
+        rare: [("griffin_feather", 0.5569)],
+    ),
+    source: "generated",
+)

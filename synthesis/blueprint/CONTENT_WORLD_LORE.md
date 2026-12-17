@@ -508,5 +508,370 @@
 
 ---
 
-<!-- LORE-PART-3 -->
+## 4. 宗教与神话（`faiths.ron` / `deities.ron` / `blessings.ron` / `dooms.ron`）
+
+### 4.1 十一个信仰体系（`faiths.ron`；≥8 达标）
+
+设计口径：`Faith.kind ∈ {Folk, Organized, Cult, Heresy}` 是**状态**而非固定身份（FSM 见 §4.3）；下表「类型」列写典型路径。`shrine` 必须是 07 章建筑表 id；`deity` 必须存在于 §4.2 的 14 位神祇；`conversion/decline/ritual` 字段默认值取自研究稿样例（`research-weather-disaster-powers.md:1060-1078`），每教可覆盖。`holy_sites` 为 `Cell` 列表，由 `PowerOp::Consecrate` 或建筑落成写入。
+
+| # | FaithId | 名称 | 典型路径 | 主神 | 主要种族/文化 | 教义要点（`doctrine_tags` + 3 条 `tenets`） | 圣地/仪式 | 传播特征 | 敌对/张力 |
+|---:|---|---|---|---|---|---|---|---|---|
+| 1 | `hearth_ancestors` | 炉火先祖教 | `Folk → Organized` | `hearth_mother` 灶母 | 炉民、逐水民、沙商民 | `ancestor, hearth, hospitality`；敬祖、守灶火不灭、待客以食 | `hearth_shrine` 灶祠；每季 1 次「续火祭」（`favor+3`） | 随家族/迁居传播；`contact 14‰`、`trade 5‰` | 虚渊教（斥为无祖之辈）；与龙脉教争「谁的血脉更古」 |
+| 2 | `solar_order` | 曦阳正教 | `Folk → Organized → Cult` | `solar_father` 曜父 | 炉民城邦、蜥蜴人（日台派）、沙商（部分） | `law, light, purity`；日升而作、法条刻碑、净火驱秽 | `sun_altar` 日坛/日台；夏至「日轮祭」（`favor+4`） | 沿商路与征服传播；`miracle 40‰`、`trade 6‰`；跨文化成本 ×2 | 沉眠者秘教、虚渊教（「长夜之敌」）；与雷祀争「天罚之权」 |
+| 3 | `moon_tide` | 潮月教 | `Folk → Organized` | `moon_mother` 汐母 | 海民、渔村、半人马观星者 | `tide, dream, patience`；观潮知时、月圆行祭、梦为神谕 | `tide_shrine` 潮祠/观星台；每月相（40 tick 账期月）一次「观潮」 | 沿海岸与渔市传播；`contact 12‰`、神迹 35‰ | 与「潮月—渊海」共祀（民间兼信），海上争端激化时分裂 |
+| 4 | `storm_cult` | 雷祀 | `Folk → Organized` | `tempest` 霆父 | 逐水民、兽人、山地牧民 | `storm, courage, omen`；雷为天父之鞭，勇者不避雷 | `totem` 图腾柱/雷坛；夏季「雷鼓节」（`favor+4`） | 随部盟与劫掠传播；`miracle 45‰`（雷击目睹）；跨界传播无惩罚（战团带教） | 曜父（争夺天象解释）；虚渊教 |
+| 5 | `forge_flame` | 炉心火教 | `Folk → Organized` | `forge_lord` 炉心 | 矮人、部分龙裔、哥布林（拾炉派） | `forge, oath, craft`；一诺千钧、炉火不绝、器成祭炉 | `forge` 锻炉/祖堂；秋季「铸炉节」（`favor+4`） | 随工匠迁徙与矿贸传播；`contact 10‰`、`trade 6‰` | 与龙裔（火山矿脉）摩擦；对虚渊教「熔其炉」的教义式敌视 |
+| 6 | `forest_breath` | 林息自然教 | `Folk → Organized` | `mother_forest` 林母 | 精灵、林缘炉民、部分半人马 | `nature, balance, cycle`；取一木种三木、圣树不可伐 | `grove_shrine` 林祠；春季「林醒日」（`favor+4`） | 随林缘聚落与朝圣传播；`contact 10‰`；对高能耗工业时代 `favor` 漂移 − | 炉心火教（伐木 vs 护林）；虚渊教；对龙裔「焚林之焰」为敌对教义 |
+| 7 | `abyss_sea` | 渊海教 | `Folk → Organized → Cult` | `abyss_lord` 渊君 | 海民、岛民、港口水手（跨族） | `sea, offering, fear`；入海先祭、不渔幼、风暴献牲 | `tide_shrine` 潮祠（临海）；春、冬「潮生祭/潮归祭」 | 随航线传播（水路成本低）；`contact 12‰`、`trade 4‰` | 与潮月教「同海不同神」；对虚渊教「引海怪」敌视 |
+| 8 | `dragon_covenant` | 龙脉圣教 | `Folk → Organized`（神权） | `dragon_ancestor` 祖龙 | 龙裔、巨民（从属）、少量兽人（敬强） | `bloodline, sovereignty, trial`；血脉即天命、强者受命、龙蜕为圣物 | `dragon_shrine` 龙祠；秋季「龙焰祭」；每代一次「承蜕礼」 | 不主动传教（`conversion ×0.5`），靠征服与联姻扩散 | 与精灵、矮人、炉民长期边境摩擦；极度仇视「弑龙者」（`CasusBelli::Godslay` 可选） |
+| 9 | `grain_mother` | 丰穰母教 | `Folk → Organized` | `grain_mother` 稷母 | 炉民农耕核心区、半身人 | `harvest, fertility, sharing`；谷不落地、饥年开仓、祭以初穗 | `granary` 谷仓旁的「稷坛」；开犁节/收获祭 | 随农耕扩散最快（`contact 16‰`，同文化加成）；异文化成本 ×2 | 疫使（歉收/瘟疫）；虚渊教（蝗与荒） |
+| 10 | `mountain_oath` | 山契教 | `Folk → Organized` | `mountain_father` 磐翁 | 矮人（部分氏族）、巨民、山民 | `oath, stone, endurance`；立石为誓、违誓山崩、庇护登者 | `stone_ring` 石环/山顶石堆；立誓与「登顶祭」 | 随 clan 与商道传播；`contact 10‰` | 与河伯教（山洪 vs 筑坝）；虚渊教 |
+| 11 | `sleepers_whisper` | 沉眠者秘教 | `Cult`（常为 `Heresy`） | `the_sleeper` 沉眠者 | 哥布林（拾荒萨满）、部分蜥蜴人、矿工与失眠者 | `sleep, silence, deep`；梦即真、勿唤其醒、震为翻身 | 无公开圣地（`shrine: deep_pit` 深坑/废矿）；冬季「沉眠安息」 | 地下/废墟小圈层传播；`contact 6‰`；一旦公开即被正教推为 `Heresy` | 曜父正教（「逐夜者」）；山契教（斥其窃山） |
+| 12 | `void_chaos` | 虚渊教 | `Heresy / Cult` | `void_devourer` 虚噬 | 亡国遗民、失意学者、邪教徒 | `void, question, end`；万物无义、星落为问、终末即归 | 无圣地（`shrine: rift_stone` 裂隙石）；冬至「虚渊之夜」（多被禁） | 只在**危机后**传播：瘟疫/大灾/亡国聚落 `contact ×3`；`miracle 20‰` | 与**所有**正教敌对；触发 `CasusBelli::HolyWar` 与「净化」议案 |
+
+> **合法性与惩罚**：`parent == None && kind == Folk` 合法；`kind == Heresy` 必须有 `parent`；`Cult` 允许 `parent`；`void_chaos` 与 `sleepers_whisper` 在多数政权下被标 `banned=true`（可由政策 `Policy::Tolerance` 解除），被禁信仰聚落改信/传教被禁，被发现写 `Fact::HeresyEmbraced` [依据: `research-weather-disaster-powers.md:1075-1094`；`volumes/04-…md:409-417`]。
+
+### 4.2 十四位神祇（`deities.ron`；≥12 达标）
+
+字段：`id, name, domains, temperament(−100..+100), symbol, favored_powers[], hated_powers[], blessing_pool[], curse_pool[], avatar_species?, origin, tenets_summary`。`favored_powers/hated_powers` 只可填 §7 的 41 项（含可选 E 组中 `bless/curse/consecrate` 三项），`validate()` 校验存在性；`blessing_pool/curse_pool` 引用 `blessings.ron` 且 kind 必须匹配。`temperament` 决定「灾难降临时 `favor` 增或减」（暴戾 −：敬畏 +；仁慈 +：受灾 −）[依据: `research-weather-disaster-powers.md:1095-1112`]。
+
+| # | DeityId | 名号 | 领域 `domains` | 气质 | 象征 | 亲善神力（`favored_powers`） | 厌恶神力（`hated_powers`） | 祝福池 / 诅咒池 | 信徒行为（可观察） | 敌对 | 神使/化身 `avatar_species` |
+|---:|---|---|---|---:|---|---|---|---|---|---|---|
+| 1 | `hearth_mother` | 灶母·薪媪 | Hearth, Ancestors, Home | +60 | 陶灯与余烬 | `abundance, heal, inspire, spawn_person` | `quake, fire, plague` | `hearth_blessing` / `hearth_gone` | 每季续火祭、守灶不灭、祖灵夜团聚 | `void_devourer`、`the_sleeper` | — |
+| 2 | `solar_father` | 曜父·曦昀 | Sun, Light, Law | +40 | 金轮十二芒 | `heatwave, heal, inspire, lightning`（正午） | `fog, coldwave, plague` | `sun_clear, sun_burn` / `sun_scorch, long_night` | 日轮祭、正午祈法、刻法典碑 | `the_sleeper`、`void_devourer`、`plague_bringer` | `solar_avatar` 太阳神使 |
+| 3 | `moon_mother` | 汐母·望舒 | Moon, Tide, Dreams | +20 | 银贝与月潮 | `rain, fog, heal, abundance` | `drought, fire` | `tide_luck, dream_sleep` / `moon_madness` | 观潮、月圆夜祭、梦兆记录 | `void_devourer` | — |
+| 4 | `tempest` | 霆父 | Storm, Sea | −20 | 叉状雷与乌云 | `lightning, lightning_storm, rain, tsunami, tornado` | `drought, fire` | `storm_mark, sailors_luck` / `drowned_harvest, black_sky` | 雷鼓节、出海祈风、避雷木 | `void_devourer`、`the_sleeper` | `storm_avatar` 雷神使 |
+| 5 | `forge_lord` | 炉心·焠岳 | Forge, Fire, Stone | 0 | 铁砧与炉心 | `volcano, fire, raise, inspire` | `flood, quake, coldwave` | `forge_temper` / `slag_curse` | 开炉前祭、铸炉节、器成祭炉 | `void_devourer` | — |
+| 6 | `mother_forest` | 林母·栖萝 | Forest, Growth, Beasts | +50 | 叶环与鹿角 | `forest, abundance, heal, spawn_herd` | `fire, drought, locust` | `leaf_grace` / `thornwrack` | 林醒日、种树还愿、不伐圣木 | `void_devourer` | `forest_mother` 森林之母 |
+| 7 | `abyss_lord` | 渊君·沧溟 | Sea, Depths, Fishermen | −30 | 三叉与鲸骨 | `rain, tsunami, abundance, lightning` | `drought, volcano, plague` | `deep_lungs, sailors_luck` / `drowned_harvest` | 入海先祭、不渔幼、潮生/潮归祭 | `void_devourer` | `sea_god` 海神 |
+| 8 | `dragon_ancestor` | 祖龙·九曜 | Dragons, Sky, Sovereignty | 0 | 九曜龙鳞与龙蜕 | `lightning, heatwave, inspire, summon_myth` | `coldwave, flood, harm`（伤龙裔） | `dragon_blood` / `scale_rot` | 龙焰祭、承蜕礼、供奉龙蜕 | `void_devourer` | —（圣兽：`red_dragon` 等） |
+| 9 | `grain_mother` | 稷母·穰姬 | Agrarian, Harvest | +50 | 麦穗与陶瓮 | `rain, abundance, heal, spawn_herd` | `locust, drought, plague` | `fruitful_year` / `blight_curse` | 开犁节、收获祭、饥年开仓 | `plague_bringer`、`void_devourer` | `harvest_guardian` 丰收守护 |
+| 10 | `mountain_father` | 山神·磐翁 | Mountain, Oath, Endurance | +10 | 石堆与山印 | `raise, quake, inspire` | `lower, flood` | `stone_oath` / `landslide_curse` | 立石为誓、登顶祭、护路 | `void_devourer` | `mountain_spirit` 山神 |
+| 11 | `river_lord` | 河伯·澜伯 | River, Floods, Crossings | +10 | 水纹与渡船 | `rain, flood, heal` | `drought, volcano, fire` | `clear_water` / `burst_bank` | 开河祭、渡口施茶、不污上游 | `void_devourer` | `river_god` 河神 |
+| 12 | `plague_bringer` | 疫使·瘴君 | Plague, Decay | −60 | 灰幡与枯骨 | `plague, locust, fog` | `heal, abundance, consecrate` | （无常规祝福）`miasma_mark` / `pestilence, blight_curse` | 避疫祭、病者隔离、献牲 | `solar_father`、`grain_mother`、`moon_mother` | `plague_avatar` 瘟疫使者 |
+| 13 | `the_sleeper` | 沉眠者·无梦之眠 | Sleep, Deep Earth, Forgotten | −40 | 闭目石像与倒置山 | `quake, volcano, coldwave, fog` | `inspire, heal, abundance, raise` | `dreamless` / `nightmare_quake, stone_sleep` | 沉眠安息、守秘、勿扰深矿 | 全体生者（尤 `solar_father`） | —（巨像 `colossus`） |
+| 14 | `void_devourer` | 虚噬·无相 | Void, Chaos, End | −100 | 无面之环与缺口 | `meteor, meteor_shower, doom_start, plague` | `heal, abundance, consecrate, bless` | （无）`void_sight` / `void_touch, long_night` | 虚渊之夜（秘仪）、毁圣地、收留亡国者 | **所有神祇** | —（恶魔领主 `demon_lord`） |
+
+> **神使/化身说明**：`avatar_species` 指向 20 章 148 候选 I 类的 8 个 `myth_tier 4` 生物 id（`mountain_spirit, river_god, sea_god, solar_avatar, storm_avatar, forest_mother, plague_avatar, harvest_guardian`）[依据: `research-content-creature-rules.md:1001-1008`]；化身**不是**独立神祇，而是神祇的 LOD3 显形（同一 `deity_id` 绑定，`myth_tier 4`，全图 ≤6，用 `PowerOp::SummonMyth` 同族逻辑召唤，冷却 400 tick，无信仰加成时需圣地）[设计初值]。**首版范围**（对齐 Q-ART-03 建议）：首版启用 6 个神话生物（赤龙 `red_dragon`、海怪 `kraken`、鹏 `roc`、独眼巨人 `cyclops`、凤凰 `phoenix`、树精 `treant`）+ 4 个神使（`solar_avatar, storm_avatar, forest_mother, plague_avatar`），其余 M4 解锁。
+
+### 4.3 宗教传播、分裂与生命周期规则（可运行）
+
+#### (a) 生命周期 FSM（默认阈值取自 `research-weather-disaster-powers.md:1101-1125`）
+
+```text
+Folk（草根，parent=None）
+  ├─(有圣地 + 信徒 ≥ 12 + 神迹 ≥ 1)──▶ Organized（建制，parent=None 或保留 origin）
+  │      ├─(favor ≥ 60 且与文化同化)──▶ Cult（秘教；扩张受限但 favor 增长快）
+  │      ├─(母教分裂：教义冲突 + 边界聚落 + heretic_permille 判定)──▶ Heresy（异端，parent=母教）
+  │      └─(信徒=0 或 圣地全毁 且 连续 2 年无圣地)──▶ Extinct
+  └─(无信徒 2 年 / 圣地全毁)──▶ Extinct
+任何信仰：连续 no_shrine_seasons（默认 6 季）无圣地/无仪式 → 每季 favor −6 → 进入 neglect_curse 阈值
+```
+
+#### (b) 五条传播通道（**只在既有事件上判定**，不每 tick 逐人跑；随机键取双方较小 ID，一次接触只耗一个随机数）[依据: `volumes/04-…md:388-417`；`research-weather-disaster-powers.md:1120-1130`]
+
+| 通道 | 触发事件 | 默认概率（千分比） | 修饰 | 写入 |
+|---|---|---|---|---|
+| 接触 `contact` | 同工单/同住房/同设施在场（每季每组抽 ≤64 对） | `contact_permille: 12`（炉火先祖 14、丰穰母教 16） | `favor` 高时 ×`(1 + favor/200)`；有圣地 ×1.5；跨文化改信成本 ×2、异端改信成本 ×4 | `Person.faith`、`Fact::Converted`、`faith_share` 缓存 |
+| 神迹目睹 `miracle` | `Fact::MiracleWitnessed`（神力半径内且 `witness_radius` ≤24 格） | `miracle_permille: 35`（雷祀 45） | 亲善神力 ×1.0、厌恶神力 ×0（甚至 −favor）；`favor +2..+10` | `Fact::MiracleWitnessed`、`favor` |
+| 贸易 `trade` | 商队交付回执落地 | `trade_permille: 4` | 同文化 ×1.5；跨文化 ×0.5 | `Fact::SkillLearned` 同挂点 |
+| 成员携带（无随机） | 迁居 / 婚配 / 拓荒 / 联姻 | 100% 携带自身 `faith` | 无 | 随 Migration/婚配事件 |
+| 使节/朝圣 | 外交 `Envoy` 议案、`Pilgrimage` 人生事件 | 按议案预算 | 圣地所在地信仰 + | `Fact::Pilgrimage` |
+
+#### (c) 分裂（Schism / Heresy）四种可触发事件（均写 `Fact::SchismOccurred` 或 `Fact::FaithFounded`，`tier = Permanent`）
+
+1. **先知事件**：具名角色（`piety ≥ 阈值` + `charisma` 特质）在母教 `favor ≤ 20` 或刚经历大灾后触发 `LifeEvent::Prophesy` → 生成新信仰 `Heresy`：`parent = 母教`、`deity` 沿用或指向同域另一神（由 `schism_table` 数据指定）、`origin = Settlement`、`center = Cell`；若母教 `Organized`，分裂概率 `heretic_permille: 2` 每季在边界聚落判定一次 [依据: `research-weather-disaster-powers.md:1069-1071`；`DEEP_DIVE_politics_culture_names` 摘要 5]。
+2. **国教冲突**：政权 `state_faith` 与聚落多数信仰不同时，少数派聚落 `contact ×0.5`（受压制）且 `heresy_seed +1`；连续 4 季 → 可生成 `Heresy` 或改信（由政策 `Tolerance/Persecution` 影响）。
+3. **跨文化改信成本**：异文化传教成本 ×2（对应 FMG 异文化 +100 成本的思想，本作落到概率乘子而非 Dijkstra）；异端跨教成本 ×4。
+4. **圣地失落与迁移**：`center` 格被征服/毁灭（`CityFallen`）后：若 `favor ≥ 40` 且另一聚落信徒 ≥ 12 → 圣地迁移（新 `center`，写 `Fact::HolySiteMoved`）；否则 `favor −20` 并进入 `neglect` 计数。
+
+#### (d) 宗教对既有系统的接口（不新增系统）
+
+- **外交/战争**：`CasusBelli::HolyWar`（宣战硬过滤第 ⑤ 条证据链之一，须附 `evidence: FaithId`）；同信仰 `opinion +10` 初值、异端 `−20`；`state_faith` 相同 → 联姻/结盟更易。
+- **稳定度**：`stability.target = 50 + 财政 + 战争 + 饥荒 + 继承 + (国教信徒占比 − 50%)×0.2 − 异端占比×0.3 + 圣地加成`（整数权重，`0.8/0.2` 惯性，`volumes/04-…md:261-320`）。
+- **经济**：节日写 `Market` 需求权重（`Luxury`/`Bread`/`Coin` 临时 ×1.2–1.5，仅 40 tick 周期读一次）；祭祀消耗走 `custody::transfer` 真实物资（`Grain`/`Luxury` → 祭坛），**禁止直接改数字**。
+- **个体**：`Person.faith` 进婚配偏好、迁居意愿、忠诚、`LifeEvent` 考虑项；`piety` 特质/仪式 `Thought` 进心情。
+- **面板与覆盖层**：`Overlay` 增「信仰分布（多数信仰色）」与「圣地/朝圣路线」只读层，16–40 tick 或按需刷新，不入 `world_hash` 的派生区。
+
+### 4.4 神话生物与传说（`myth_tier 3–4`；不繁殖、不计承载量、数量只由投放/事件改变）
+
+来源与规格：20 章 148 候选中 H 类（14 个龙/海怪等）、I 类（8 个神祇/神使）、G 类巨兽、D 类幻想生物 [依据: `research-content-creature-rules.md:982-1008`]；美术规格见 25 章 §3.4（主体 ≤64×48、神祇可 64×64、分段 `hit_body`、`atlas_fx` 独立）。「首版」列对齐 Q-ART-03 的 6 神话 + 4 神使建议 [设计初值]。
+
+| id | 名称 | 层级 | 传说（1–2 句，图鉴/编年史引子） | 栖地/召唤准入 | 关联神祇/信仰 | 特殊机制（数据） | 首版 |
+|---|---:|---|---|---|---|---|---|
+| `red_dragon` | 赤龙 | 3 | 火山口沉睡的赤鳞古龙，醒时赤云压城；龙蜕是龙裔立国之本。 | 悬崖/火山/废墟；`summon_myth` 需 `volcano/mountain` | 祖龙 / 龙脉圣教 | 火息、低飞恐惧；每图 ≤1；不繁殖 | ✅ |
+| `blue_dragon` | 蓝龙 | 3 | 逐雷而居的蓝龙，巢在水边；雷雨夜最易见其影。 | 河湖/雷暴区 | 祖龙/霆父（民间） | 雷息；雨/湿强化 | M4 |
+| `ice_dragon` | 冰龙 | 3 | 雪线之上的白龙，吐息成霜；山民称其「长冬之眼」。 | `alpine/tundra` | 祖龙 / 山契教 | 冰息冻结；怕火 | M4 |
+| `black_dragon` | 黑龙 | 3 | 腐沼深处的黑龙，酸息蚀铁；传说其血养出了第一批毒蜥。 | `swamp` | 祖龙 / 沉眠者（杂糅） | 酸息、腐化 | M4 |
+| `phoenix` | 凤凰 | 3 | 浴火而不灭，焚身成灰、灰中再见雏羽；其巢只在圣地旁。 | 火山/圣地；信仰加成 | 曜父、林母（共尊） | 浴火重生（一次）、火焰治疗 | ✅ |
+| `qilin` | 麒麟 | 3 | 祥瑞之兽，踏地则土苏、百谷丰；乱世不出，治世方见。 | 草甸/草原；丰穰母教圣地 | 稷母 | 祥瑞光环、土地复苏粒子 | M4 |
+| `kraken` | 海怪 | 3 | 深海巨腕，能把整船拖入水下；渔村以「不渔幼」换其不兴风浪。 | `deep_sea`（`depth ≥ 20`） | 渊君/霆父 | 缠船/拍击/漩涡；海啸时提前下潜 | ✅ |
+| `leviathan` | 利维坦 | 3 | 吞船队的鲸形巨兽，其歌能引潮；渊海教视之为渊君座骑。 | 深海 | 渊君 | 鲸歌（声波环）、吞噬 | M4 |
+| `sea_serpent` | 海蛇 | 3 | 列岛间游弋的长蛇，缠船而不食人，只等人弃船。 | 浅海/群岛 | 渊君 | 缠绕船体、S 形游动 | M4 |
+| `jiao` | 蛟龙 | 3 | 深潭之蛟，行云布雨，过龙门则化龙；河伯教尊为水吏。 | 深潭/大河（`depth ≥ 4` 连通水） | 河伯 | 行云布雨（局部降雨） | M4 |
+| `roc` | 鹏 | 3 | 翼若垂云，掠羊而走；高山的牧人用大鼓与巨石驱之。 | 高原/高山巢 | 霆父（猛禽） | 俯冲抓取、高空阴影 | ✅ |
+| `vulture` | 峰巅鹫 | 3 | 雪山腐食巨鸟，只在将死之人上空盘旋；被视为「收骨者」。 | `alpine` 巢 | 山神/疫使（民间） | 搜巢；腐食不染病 | M4 |
+| `cyclops` | 独眼巨人 | 3 | 山野独目的巨怪，砸村取粮；牧民用火把与陷阱驱赶。 | 荒野/山地 | 沉眠者（民间） | 砸村取粮；怕火/烟 | ✅ |
+| `hydra` | 九头蛇 | 3 | 沼泽里的多头蛇，断一头生二头；唯火可绝其再生。 | `swamp` | 林母（反面）/沉眠者 | 断头再生（火克制） | M4 |
+| `treant` | 树精 | 2/3 | 古树林的守卫，平时就是一棵树；伐其林者会被整片森林记住。 | `forest/rainforest` | 林母 | 伪装成树、唤醒森林 | ✅ |
+| `colossus` | 巨像 | 3（扩展） | 远古文明的石像守卫，废墟里唯一还站着的东西；地震能把它唤醒。 | 废墟/遗迹；`ruin_relic` | 沉眠者 / 古文明（无主） | 高甲慢速、地震唤醒；`hit_body` 分段；新增 id（148 候选外扩展）[设计初值] | M4 |
+| `mountain_spirit` | 山神 | 4 | 山神的显形：磐石成身、云雾为息，庇佑登者、惩罚毁约者。 | 圣地/高山；`summon_myth` | 山神（avatar） | Dormant/Manifest/Wrath/Bless；全图 ≤6 | M4 |
+| `river_god` | 河神 | 4 | 河伯显形，掌一段河的丰枯；投祭则平，污河则怒。 | 大河边圣地 | 河伯（avatar） | 局部涨落/净水 | M4 |
+| `sea_god` | 海神 | 4 | 渊君显形于风暴之夜，渔人不敢直视其面。 | 海上/海岸圣地 | 渊君（avatar） | 风暴/禁渔 | M4 |
+| `solar_avatar` | 太阳神使 | 4 | 曜父的使者，白昼巡行，灼烧亡灵、照见谎言。 | 圣地；圣地加成 | 曜父（avatar） | 日光灼亡灵 | ✅ |
+| `storm_avatar` | 雷神使 | 4 | 霆父的使者，踏云执矛，一怒则雷电裁决。 | 圣地/雷暴 | 霆父（avatar） | 闪电裁决 | ✅ |
+| `forest_mother` | 森林之母 | 4 | 林母的显形，行过之处枯木回春、幼兽随行。 | 森林圣地 | 林母（avatar） | 复苏林木 | ✅ |
+| `plague_avatar` | 瘟疫使者 | 4 | 疫使的化身，所过之处病气弥漫；唯洁净、 Isolation 与圣火可拒。 | 疫区/圣地 | 疫使（avatar） | 传播疾病 | ✅ |
+| `harvest_guardian` | 丰收守护 | 4 | 稷母的守护者，麦熟时立于田头；其所立之处一岁两熟。 | 农田圣地 | 稷母（avatar） | 丰产/歉收 | M4 |
+
+> **通用约束**（写入 20 章与 21 章，本文不另设）：① 召唤走 `PowerOp::SummonMyth`（按 `species.ron.myth.max_active` 限数：龙 1、海怪 1、独眼巨人 2、鹏 1、蛟龙 2、鹫 2；召唤后 200 tick 冷却；`Leave` 后 400 tick 才可再召）[依据: `research-weather-disaster-powers.md:1131-1148`]；② 神话生物不繁殖、不计承载量，数量只由投放与剧情事件改变；③ 遭遇 `Hazard` 用 `Cue::Hazard`（不用 `Cue::Weather`）[依据: `research-weather-disaster-powers.md:1416`]；④ 全部有专属 `icon_species_<id>` 32×32 图标与 5 个必备动画 tag（神祇可省 walk/dead，但须 `manifest/wrath/bless`）[依据: `ART_CONTENT_PIPELINE_PLAN.md:273`]；⑤ 传说文本为只读数据，**不反推机制**。
+
+### 4.5 末世 / 灾变预言事件模板（`dooms.ron`，≥5 条）
+
+结构对齐研究稿：`Doom{ id, name, requires: [谓词], auto: false（默认由世界规则开启自然触发）, stages: [Stage{after_ticks, ops:[PowerOpSpec]}], end_after_last: true, chronicle, counterplay }`；同一世界同时至多 1 个 `DoomRun`；`DoomRun{ doom, stage, next_tick, cancelled }` 入存档与 `world_hash`；**末日进行中 `Undo` 到启动前被 `Refused(NotAllowedInState)`**；所有阶段效果仍走 `PowerOp` 同一通道（可预览、可回放、可被神力对抗）[依据: `research-weather-disaster-powers.md:1176-1200`]。`ops` 中的 `at` 由 `stream(seed, DOOM, doom_id, stage_index, 0)` 解析为具体坐标（`Global | RandomLand | LargestSettlement | Capital | RandomSea | NearestShrine`）。**海平面**首版不实现，改用 `tsunami + flood` 多次组合近似（研究稿 Q2/Q7 建议）。
+
+| id | 名称（预言） | 触发条件 `requires` `[设计初值]` | 阶段（`after_ticks`, `ops`） | 结束与编年史 | 预警（提前 1 阶段写 `Fact::DoomOmen`） | 可对抗手段（反制钩子） |
+|---|---|---|---|---|---|---|
+| `ragnarok` | 诸神黄昏 | `YearAtLeast(40)`、`FaithCountAtMost(2)`、`DisasterCountAtLeast(6, 12000)`；`auto` 默认关 | 0: `coldwave` 900（Global）；600: `volcano` 900（RandomLand）；600: `meteor_shower` 800（LargestSettlement）；1200: `tsunami`×2 + `flood`（沿海） | `end_after_last`；`chron.doom_ragnarok`（Permanent） | 阶段 0 前 400 tick：「黑云压境」`chronicle tier=Important` | 提高信仰多样性/`favor` 至 ≥60 稳定；`Relic` 龙蜕；击杀神使；`doom` 不可撤销 |
+| `drowning_tide` | 沉海之潮 | 海民聚落 ≥3 且 `abyss_sea.favor ≤ −40`，或玩家 `doom_start` | 0: `rain` 900（RandomSea，ttl 长）；600: `tsunami` 800（RandomSea）；600: `tsunami` 700 + `flood`；600: `summon_myth(kraken/leviathan)` | `chron.doom_tide` | 「潮线三日不退」 | 潮月教/渊海教 `ritual` 抬 `favor`；`consecrate` 海岸圣地；`heal` 瘟疫 |
+| `the_long_night` | 长夜 | `solar_order` 衰亡（信徒 < 10%）且 `the_sleeper.favor ≥ 60`，或 `doom_start` | 0: `fog` 900（Global，ttl 长）；1200: `coldwave` 800；1200: `fog` + `plague`（温和）；1200: 亡灵潮（`undead` 事件预算） | `chron.doom_longnight` | 「日轮失辉」：所有农田产出 −，`solar_father.favor −40` | `consecrate` 圣地 + 日轮祭重建 `favor`；`abundance`；`heal`；`meteor` 不可（玩家需**不打**火） |
+| `sleeper_awakens` | 沉眠者苏醒 | `YearAtLeast(50)` 且 深层矿开采 ≥ N 且 `sleepers_whisper` 信徒 ≥ 30，`auto` 默认关 | 0: `quake` 800（Capital）；600: `volcano` 800（RandomLand）；600: `quake` 700 + 唤醒 `colossus`（遗迹）；1200: `coldwave` 700 | `chron.doom_sleeper` | 「山在翻身」连续震感 | `mountain_oath` 立石誓；`consecrate` 山岳圣地；`bless` 石肤；将 `sleepers_whisper` 标 `banned` |
+| `void_breach` | 虚渊裂隙 | `void_chaos` 信徒 ≥ 50 且 亡国数 ≥ 2，或 `doom_start` | 0: `meteor_shower` 700（LargestSettlement）；600: `plague`（强毒株）；600: `void_curse`（`bless` 反用：`cursed` Modifier 区域）+ `fog`；1200: `summon_myth(demon_lord/black_dragon)` | `chron.doom_void` | 「星落为问」：夜空异象 | `heal` + `consecrate` 净化裂隙石；所有正教联合 `HolyWar`；`abundance` 稳民生 |
+
+> **自然触发默认关闭**：`world_rule.natural_dooms = false`（研究稿建议 `auto = false`），由玩家或世界规则开启；`doom_start` 由玩家神力主动开启。预言文本（`doom.omen_text_zh`）在 `Doom` 启动前 1 阶段写入编年史与面板「预兆」栏，给玩家反应窗口；预言不是必然（满足 `counterplay` 时可由世界规则判定「预言落空」：`DoomRun.cancelled = true`，写 `Fact::DoomAverted`，`tier = Permanent`）[设计初值]。
+
+---
+
+## 5. 历法与编年史（`calendar.ron` / `chronicles.ron` / `story_patterns.ron`）
+
+### 5.1 历法口径：三套时间单位的冲突与统一
+
+**冲突**：题设同时给了「400 tick = 1 年」「240 tick = 1 日（`DAY_TICKS`）」「月 = 40 tick」「10 刻/季」；卷 04 §1.1 写「400 tick = 1 年；季 = 100 tick；日 = 240 tick」[依据: `volumes/04-…md:45`]，但 400 不能被 240 整除、100 也不能被 40 整除，四者不构成嵌套历法。**裁决依据**：以 DR-05 的常量（`400 tick = 1 年`、`DAY_TICKS = 240`、`1 格 = 4 m`、`10 tick/s`）与卷 04 §1.1 的「年/季以 400/100 为准」为**权威** [依据: `CONFLICT_ADJUDICATION.md:45`；`volumes/04-…md:45`]；其余单位降为**显示层/账期层派生**，不新增调度周期、不参与模拟裁决。统一口径如下（`[设计初值·口径]`，写入 22 章与 UI 规范）：
+
+| 单位 | tick 换算 | 权威性 | 派生公式 | 用途（谁读它） | 不做什么 |
+|---|---|---|---|---|---|
+| 逻辑刻 `tick` | 1 tick = 0.1 s（1×） | 权威（唯一时钟） | — | 所有系统 | — |
+| **年** | **400 tick** | **权威（DR-05）** | `year = tick / 400 + 1`（初火纪 1 年起） | 税收/国库年报、继承/成年、科技结算、编年史年份、时代检查 | 不做「日」级事件 |
+| **季** | **100 tick** | **权威（卷 04 §1.1）** | `season = (tick % 400) / 100`（0 春 / 1 夏 / 2 秋 / 3 冬） | 气候温度/降水修正、NPP、婚配/生育、文化扩散、信仰季祭与自动奇迹/天谴、节庆主锚 | **不得**用「月」驱动季节效果 |
+| **刻**（季内细分，显示用） | **10 tick** | 显示层派生 | `ke = (tick % 100) / 10`（0–9，第 1–10 刻） | 节日时点、编年史时间戳的细分文本（「秋·第 7 刻」）、面板时间轴 | 不新增周期注册；不挂独立系统 |
+| **月**（账期月，`period_month`） | **40 tick** | 派生（复用既有 40 tick 经济周期） | `month = (tick % 400) / 40 + 1`（1–10 月，每年 10 个账期月） | 市场/账本/税单/月报的显示分组（与 `tick % 40 == 0` 经济周期同相）；潮月教「观潮」节律 | **不得**当作历法月画进月历；不与季嵌套 |
+| **日** `DAY_TICKS = 240` | 240 tick = 24 s（1×） | **仅昼夜相位**（DR-05 常量） | `day_phase = (tick % 240) / 240 ∈ [0,1)`，0.25 日出 / 0.75 日落 | 光照、夜行/昼行生物、昼夜心情、日相覆盖层 | **不是历法日**；不用于编年史日期、不用于「一年多少天」、不参与年度/季节换算 |
+
+**派生显示口径**（`calendar.ron` 的 `display` 字段）：
+- 标准时间戳文本：`{epoch_name} {year} 年 · {season_name} · 第 {ke+1} 刻`（例：`初火纪 12 年 · 秋 · 第 7 刻`）；账本/税单可另显示 `（{month} 月）`；**永不显示「日」**。
+- 对齐事实（必须写进 22 章注释，避免实现者误以为错）：`季(100)` 与 `月(40)` 的最小公倍数是 200 tick，故每 2 季（半年）= 5 个账期月严格对齐；季的切换点在 tick 0/100/200/300，账期月切换点在 tick 0/40/80/120/…；二者不嵌套是**有意设计**（季服务气候/生态，月服务经济账期），`validate()` 在 `calendar.ron` 加载期断言 `year == 400 && season_len == 100 && month_len == 40 && day_cycle == 240`，任何人改常量必须走 DR-05 重裁。
+- 若未来需要真正的「历法日」，必须整体改 `DAY_TICKS` 或新增 `CALENDAR_DAY_TICKS` 并重裁 DR-05；**本文不支持**在内容层私改。
+
+### 5.2 纪元、多历法并存与节日（`calendar.ron`）
+
+#### (a) 纪元与历法
+
+每个文化有一份 `CalendarDef`（仅显示层，`tick` 永远是权威）：
+
+| CalendarId | 属 | 纪元名 `epoch_name` | 四季名（按 `season 0..3`） | 年名/纪年法 | 备注 |
+|---|---|---|---|---|---|
+| `cal_hearth` | 炉民（通用历，默认） | 初火纪 | 春耕 / 夏长 / 秋收 / 冬藏 | 初火纪 N 年 | 世界默认 UI 历；多族混居自动采用 |
+| `cal_tide` | 海民 | 潮生纪 | 涨潮 / 满潮 / 退潮 / 静潮 | 潮生纪 N 年 | 与 `cal_hearth` 同年长，仅名称不同 |
+| `cal_forge` | 矮人 | 开炉纪 | 解冻 / 熔炼 / 淬火 / 封炉 | 开炉纪 N 年 | 山堡纪年 |
+| `cal_leaf` | 精灵 | 叶萌纪 | 萌 / 荣 / 落 / 眠 | 叶萌纪 N 年 | 记岁者口传 |
+| `cal_dragon` | 龙裔 | 龙蜕纪 | 蜕 / 翔 / 焰 / 眠 | 龙蜕纪 N 年 + 龙王在位年 | 新王登基不改纪元 |
+| `cal_wild` | 兽人/哥布林/逐水民 | 初血纪 / 逐水纪 | 逐 / 斗 / 猎 / 藏 | 初血纪 N 年 | 以大战/大迁徙起算 |
+| `cal_void` | 虚渊教（秘） | 无纪 | 问 / 疑 / 缺 / 终 | 不纪年 | 仅文本彩蛋 |
+
+> 纪年法三种并存：**纪元历**（世界/通用）、**王历**（`Reign year`：某王在位第 N 年，由 `Dynasty.rulers` 派生）、**祭历**（某圣地建成年数）。编年史头部固定用 `cal_hearth` 的 `year`（`tick / 400 + 1`）；正文可引用本文化历名。政权改名/被征服不改 `tick`、不改已写编年史。
+
+#### (b) 节日（`festivals.ron`，16 个；每年 400 tick 重复；`at = season*100 + ke*10`）
+
+节日由 `wb_sim::faith` 在 `cycles` 阶段（每 100 tick 的季相位）检查；效果全部走既有接口：信仰 `favor +2..+5`、`Thought`（心情）、市场短期需求权重（仅 40 tick 周期读一次）、`LifeEvent` 朝圣/集市候选、可写 `ChronicleEntry`（Minor）；**不直接改库存/价格数字**。`[设计初值]`
+
+| 季 | 节日 id | 名称 | 时点(`season*100+ke*10`) | 主信仰/文化 | 效果（`favor` / 市场权重 / 心情 / 事件） |
+|---|---|---|---|---|---|
+| 春 | `fest_emberkindle` | 火种迎新 | 0（春·第 1 刻） | 炉火先祖教 / 炉民 | `favor +3`；`hearth_blessing` 概率；新成员 `Thought: Kindled`；聚落首年 `first_fire` 纪念 |
+| 春 | `fest_plow_opening` | 开犁节 | 10 | 丰穰母教 / 炉民 | `favor +4`；`Market` 需求 `Bread/Coin` ×1.2；`Grain` 播种工单生成 +；`LifeEvent: 开犁宴` |
+| 春 | `fest_greening` | 林醒日 | 20 | 林息自然教 / 精灵 | `favor +4`；`forest` 格 `veg` 再生 ×1.2（仅该季）；`LifeEvent: 植树还愿` |
+| 春 | `fest_tide_birth` | 潮生祭 | 30 | 渊海教、潮月教 / 海民 | `favor +4`（渊海 +5）；`Fish` 供给 +；海上 `Harbor` 事件概率 + |
+| 夏 | `fest_sunwheel` | 日轮祭 | 120（夏·第 3 刻） | 曦阳正教 | `favor +5`；`sun_burn` 祝福概率；亡灵事件 −；`Luxury` 需求 ×1.2 |
+| 夏 | `fest_thunderdrum` | 雷鼓节 | 110 | 雷祀 / 逐水民、兽人 | `favor +4`；战士 `Thought: 战意`；`first_raid` 类事件概率 +；`Weapon` 需求 ×1.2 |
+| 夏 | `fest_first_ear` | 初穗祭 | 180 | 丰穰母教 | `favor +3`；`fruitful_year` 概率；饥荒 `Watch → None` 概率 + |
+| 夏 | `fest_tide_full` | 满潮祭 | 150 | 渊海教、潮月教 | `favor +3`；`sailors_luck` 概率；远航/商队 `TradeRoute` 发车意愿 + |
+| 秋 | `fest_harvest_home` | 收获祭 | 260（秋·第 7 刻） | 丰穰母教 / 炉民 | `favor +5`；`Grain/Bread` 入仓 +；`LifeEvent: 收获宴`；市场 `Luxury` ×1.3 |
+| 秋 | `fest_forge_feast` | 铸炉节 | 240 | 炉心火教 / 矮人 | `favor +4`；`forge_temper` 概率；`Tool/Weapon` 产出效率 +（本季）；`Ingot` 需求 ×1.2 |
+| 秋 | `fest_ancestor_night` | 祖灵夜 | 290 | 炉火先祖教 | `favor +3`；家族 `Thought: 敬祖`；墓/灶祠 `LifeEvent: 祭祖` |
+| 秋 | `fest_dragonflame` | 龙焰祭 | 220 | 龙脉圣教 / 龙裔 | `favor +4`；`dragon_blood` 概率；龙裔 `legitimacy +2`；`Luxury` 需求 ×1.5 |
+| 冬 | `fest_longnight` | 长夜宴 | 390（冬·第 10 刻） | 通用（所有文化） | 全员 `Thought: 守夜/团聚`（心情 +）；`Bread/Luxury/Coin` 需求 ×1.2；若冬 `coldwave` 则 `favor −2`（苦难） |
+| 冬 | `fest_sleepers_rest` | 沉眠安息 | 300 | 沉眠者秘教 | `favor +3`；矿工/失眠者 `Thought: 安眠`；地震 `quake` 概率 −（本年冬季） |
+| 冬 | `fest_tide_return` | 潮归祭 | 350 | 渊海教、潮月教 | `favor +4`；渔获 `Fish` 储备 +；`tide_luck` 概率 |
+| 冬 | `fest_frost_oath` | 霜誓 | 320 | 山契教 / 巨民、逐水民 | `favor +3`；`stone_oath` 概率；立誓/婚盟 `LifeEvent` 候选；`Hide/Meat` 需求 ×1.2 |
+| 冬 | `fest_voidnight` | 虚渊之夜（秘，常被禁） | 360 | 虚渊教 | 若被禁：`TabooBroken` 风险；未被禁：`favor +6`、`void_touch` 概率、区域 `fear` `Thought`；写 `Fact::VoidRite`（Important） |
+
+> 每年 16 个节日中，通用节日 `长夜宴` 全体生效；其余节日只在「聚落多数信仰匹配」或「国教匹配」时生效（避免一图 16 个节日全触发）。节日表 `validate()` 检查 `at` 落在对应季的 0–99 内、id 唯一、`faith` 存在。
+
+### 5.3 编年史条目模板（`ChronicleEntry` + `chronicles.ron`）
+
+#### (a) 数据结构（字段名以卷 04 §5.5 为准，本文不另造）[依据: `volumes/04-…md:956-973`；`research-humans-labor-civ-economy.md:793-819`]
+
+```rust
+pub struct ChronicleEntry {
+    pub id: ChronicleId, pub tick: u32, pub year: i32,
+    pub kind: ChronKind, pub tier: Tier,            // Permanent | Important | Minor
+    pub realm: Option<RealmId>, pub place: Option<Cell>,
+    pub settlement: Option<SettlementId>,
+    pub actors: SmallVec<(PersonId, ActorRole), 4>,
+    pub event_seq: u32, pub parent_id: Option<ChronicleId>,   // 因果链
+    pub text_key: StrId, pub args: SmallVec<u32, 4>,          // 模板化文本：只存 key+args，不存句子
+    pub auto: bool,                                           // 自动生成 vs 玩家/事件书写（auto=false 永不裁剪）
+    // 本文新增（内容侧，须在 22 章登记）：
+    pub calendar: CalendarId,                                 // 显示用历法（默认 cal_hearth）
+    pub faith: Option<FaithId>, pub deity: Option<DeityId>,   // 宗教类条目的外键（只读引用）
+    pub era: u8,                                              // 事件发生时的世界时代（显示用）
+}
+```
+
+#### (b) 分级与写入规则（与卷 04 一致）
+
+- **写入时机**：只由事件提交阶段（阶段 8）追加，append-only；`importance ≥ 40` 或 `kind ∈ PERMANENT_KINDS` 才写编年史；`auto=false` 永不裁剪。
+- **PERMANENT_KINDS（起步 14 类）**：`RealmFounded` 开国、`LeaderChanged` 换君、`DynastyChanged` 改朝、`MandateGranted` 受命、`RealmFell` 王国覆灭、`WorldEvent` 世界级、`NewSpecies` 新物种出现、`PlagueStart/PlagueEnd` 大瘟疫起止、`GreatDisaster` 大灾、`FaithFounded` 宗教创立、`Schism` 异端/分裂、`DoomStart/DoomEnd/DoomAverted` 末日起止、`EraAdvanced` 时代跃迁、`DragonSlain` 弑龙。
+- **Important（起步 14 类）**：`WarDeclared`、`PeaceSigned`、`Battle`、`CityFallen`、`Vassalized`、`Independence`、`PolicyEnacted`、`TitleGranted`、`CapitalMoved`、`FamineStart/End`、`TechDiscovered`、`Miracle`、`Curse`、`RelicFound`、`HeroFell`、`FestivalGreat`、`TabooBroken`（重罪）。
+- **Minor**：`Appointment` 任官、`CourtDebate` 朝议、`FestivalHeld` 节庆、普通 `Rite`、普通 `SkillLearned` 等（默认不写，只有 `importance ≥ 40` 的抽样写）。
+- **十年裁剪 `compact_chronicle`（每 4000 tick，低峰/分帧，目标 <2 ms）**：Permanent/Important 全留；Minor 按年龄分桶：`age ≤ 100 年` 全留；`100 < age ≤ 250` 每 5 年桶留最晚一条；`age > 250` 每 20 年桶留最晚一条；软上限 **600 条/政权、2000 条全局**，超限只删最旧 Minor；亡国把该政权史册移入 `RealmArchive.chronicle`（保留最后史册）；全量 `events` 仍在账本、不参与裁剪 [依据: `volumes/04-…md:956-973`；`research-humans-labor-civ-economy.md:804-812`]。
+- **因果链（`parent_id`）**：`GreatFamine ← HarvestFailed ← Drought`；`CityFallen ← Battle ← WarDeclared`；`Heresy ← SchismOccurred ← ProphetEvent`；`PlagueEnd ← PlagueStart ← TradeCaravanArrived`；`DoomStage ← DoomStart`。面板可展开因果树；故事筛选（§5.4）可直接读 `parent_id` 做因果约束。
+
+#### (c) 编年史文本模板（`chronicles.ron`：`key, tier, args_schema, text_zh`；≥16 条示例；`{arg}` 为 `args` 槽）
+
+| text_key | 级 | `args` 槽（类型） | 中文模板（`[设计初值]`） |
+|---|---|---|---|
+| `chron.realm_founded` | Permanent | founder:Person, realm:NameRef, place:Place, rank:Rank, year, season | `{year} 年 {season}，{founder} 于 {place} 立 {realm}，是为 {rank}。` |
+| `chron.leader_changed` | Permanent | old:Person, new:Person, realm | `{realm} 主 {old} 薨，{new} 继位。` |
+| `chron.dynasty_changed` | Permanent | old_house:NameRef, new_house:NameRef, realm | `{new_house} 代 {old_house} 而有 {realm}。` |
+| `chron.realm_fell` | Permanent | realm, conqueror:NameRef, year | `{year} 年，{realm} 亡于 {conqueror}，宗庙为墟。` |
+| `chron.faith_founded` | Permanent | prophet:Person, faith:NameRef, deity:NameRef, place | `{prophet} 于 {place} 立 {faith}，奉 {deity}。` |
+| `chron.schism` | Permanent | faith:NameRef, parent:NameRef, place, year | `{year} 年，{faith} 自 {parent} 裂出，两教遂成仇雠。` |
+| `chron.era_advanced` | Permanent | realm, era:NameRef, year | `{year} 年，{realm} 入 {era} 之世。` |
+| `chron.dragon_slain` | Permanent | hero:Person, dragon:NameRef, place, year | `{year} 年，{hero} 弑 {dragon} 于 {place}，血流三日。` |
+| `chron.doom_started` | Permanent | doom:NameRef, year | `{year} 年，天倾之兆：{doom} 始。` |
+| `chron.doom_ended` | Permanent | doom:NameRef, survivors:u32, dead:u32 | `{doom} 终，存者 {survivors}，亡者 {dead}。` |
+| `chron.doom_averted` | Permanent | doom:NameRef, year | `{year} 年，{doom} 之兆现而复隐，世人谓之「天佑」。` |
+| `chron.war_declared` | Important | a:NameRef, b:NameRef, casus:CasusBelli | `{a} 以 {casus} 伐 {b}。` |
+| `chron.battle` | Important | place, winner:NameRef, loser:NameRef, dead:u32 | `{place} 之战，{winner} 破 {loser}，折兵 {dead}。` |
+| `chron.city_fallen` | Important | city:NameRef, attacker:NameRef, realm:NameRef | `{city} 陷于 {attacker}，{realm} 失其城。` |
+| `chron.peacesigned` | Important | a:NameRef, b:NameRef, terms:NameRef | `{a} 与 {b} 盟于 {terms}，兵戈暂息。` |
+| `chron.plague_started` | Permanent | place, year | `{year} 年，{place} 大疫起。` |
+| `chron.plague_ended` | Permanent | place, dead:u32, years:u32 | `{place} 之疫历 {years} 年而止，亡者 {dead}。` |
+| `chron.disaster` | Important | hazard:NameRef, place, affected:u32 | `{hazard} 降于 {place}，受灾 {affected}。` |
+| `chron.famine` | Important | place, years:u32 | `{place} 连岁饥馑，历 {years} 年。` |
+| `chron.tech` | Important | realm, tech:NameRef | `{realm} 得 {tech}。` |
+| `chron.miracle` | Important | deity:NameRef, power:NameRef, place, faithful:u32 | `{deity} 显 {power} 于 {place}，信者 {faithful} 人。` |
+| `chron.curse` | Important | deity:NameRef, power:NameRef, place | `{deity} 降 {power} 于 {place}，人皆股栗。` |
+| `chron.relic_found` | Important | relic:NameRef, finder:Person, place | `{finder} 于 {place} 得 {relic}。` |
+| `chron.hero_fell` | Important | hero:Person, place, age:u32 | `{hero} 陨于 {place}，年 {age}。` |
+| `chron.festival` | Minor | name:NameRef, place, year | `{year} 年，{place} 行 {name}。` |
+| `chron.era.first_fire` | Important | place | `{place} 燃起第一堆长明之火。` |
+| `chron.taboo` | Important | who:Person, taboo:NameRef | `{who} 犯 {taboo}，族人共弃之。` |
+
+> **模板纪律**：`text_zh` 只含 `{arg}` 占位与标点，不含可变的数值计算或逻辑；`args_schema` 声明每个槽的类型以支持本地化与 LLM 摘要（24 章只读 `text_key + args + event_seq`）；新模板必须在 `chronicles.ron` 注册并通过 `validate()`（key 唯一、arg 名与模板占位一致、tier 合法、kind 在 `ChronKind` 枚举内）。**禁止**把可读句子写进规则表或代码。
+
+### 5.4 故事筛选（Story Sifting，自建模块；`story_patterns.ron`）——12 条模式
+
+**定位**（与 22 章一致）：自有材料中 **Story Sifting 零实现**（`27-neighborly` 无模式/过滤/评分；`28` 的 `StoryEventService` 是概率扩写，不是事后筛选）[依据: `TERMINOLOGY_GLOSSARY.md` T103；`volumes/04-…md:1017-1025`]。本作自建：**模式 DSL（角色绑定/时间窗/事件序列/因果 `parent_seq`/聚合 `count≥n`）+ 重要性评分 `salience`（Q12 整数）+ 模板/LLM 只读事件 id**。sifting 只读 `EventLedger`，产出 `StoryThread`（派生表，可重建，不入 `world_hash`，但入档以稳定面板；`cursor` 入档续跑）；**无随机**（仅模板变体选择用 `stream(seed, SIFT, thread_id)`）。在线每季（100 tick）对 `seq > cursor` 增量匹配，预算 ≤0.01–0.05 ms/tick 均摊；新规则回填/全量重算只在面板或 `wb_headless` 离线跑 [依据: `volumes/04-…md:1017-1095`]。
+
+**评分与阈值（Q12 定点；沿用卷 04 §6.3）**：
+
+```text
+salience = 0.35*mean(type_weight) + 0.20*centrality(subject) + 0.15*(波及人数归一)
+         + 0.10*rarity(rule) + 0.10*(time_span_years/100) + 0.10*permanent_bonus
+准入：salience >= 0.60（2458）或进入 top 20/年；同一 (subject, rule) 5 年（2000 tick）内去重；
+      跨规则事件集合重叠 >= 80% 视为同一故事；salience 存 u16 Q12。
+```
+
+**十二条模式**（前 4 条为重点验收；`E(kind, bind/where, repeat?, optional?)` 为匹配原语；`window_ticks = 年 × 400`）：
+
+| # | `id` | 中文名 | 时间窗 / 冷却 | 匹配序列（绑定变量） | salience 基准（Q12） | `text_key` | 故事卡示例（模板输出） |
+|---:|---|---|---|---|---:|---|---|
+| 1 | `rise_from_nothing` | 无名者崛起 | 48000（120 年）/ 8000 | `E(StartJob {subject:A, workplace:F})` → `E(JobPromotion {subject:A, workplace:F}, repeat ≥1)` → `E(PromoteOwner {subject:A, workplace:F})` → `E(Retire {subject:A}, optional)` | 2867（0.70）+ 类型 819 + 稀有 410 | `story.rise_from_nothing` | 「{A} 自 {F} 一介学徒起，历 {n} 次升迁，终领 {F}，{year} 年致仕。」 |
+| 2 | `the_kinslayer` | 弑亲者 | 16000（40 年）/ 20000 | `E(KinSlain {killer:A, victim:B})` → `E(Usurped {subject:A, realm:R} \| InheritThrone {subject:A, realm:R})` → `E(Exiled {who:A} \| Death {deceased:A}, optional)` | 3686（0.90）+ 类型 1229 + 稀有 614 | `story.the_kinslayer` | 「{A} 手刃其 {kin:B}，遂据 {R}；{year} 年，{fate}。」 |
+| 3 | `dynasty_turnover` | 王朝更迭 | 40000（100 年）/ 8000 | `E(DynastyFounded {house:H, realm:R})` → `E(DynastyChanged {house:H, realm:R})` → `E(RealmFell {realm:R, house:H}, optional)`；`aggregate: CountDistinct(≥2, of: ruler)` | 3277（0.80）+ 类型 1229 + 永久 409 | `story.dynasty_turnover` | 「{H} 氏立 {R}，传 {n} 主，至 {year} 年而祚终。」 |
+| 4 | `hero_slays_dragon` | 英雄弑龙 | 8000（20 年）/ 20000 | `E(DragonSlain {hero:A, dragon:D, place:P})` → `E(HeroFeast {subject:A} \| HeroFell {hero:A}, optional)` | 3686（0.90）+ 类型 2048 + 稀有 819 | `story.hero_slays_dragon` | 「{year} 年，{A} 于 {P} 弑 {D}，{aftermath}。」 |
+| 5 | `plague_year` | 瘟疫之年 | 8000（20 年）/ 12000 | `E(PlagueStarted {place:P, year:Y})` → `E(PlagueEnded {place:P, dead:≥5})`；`window` 内可含多次 `E(Death {place:P}, repeat≥1)` | 3072（0.75）+ 类型 1024 + 波及 410 | `story.plague_year` | 「{Y} 年，{P} 大疫，历 {years} 年，亡者 {dead}，十室九空。」 |
+| 6 | `house_fall` | 世家兴衰 | 24000（60 年）/ 8000 | `E(DynastyFounded {house:H, founder:B})` → `E(RealmFell {house:H})` → `E(DynastyChanged {house:H})`；`aggregate: CountDistinct(≥3, of: role:B)` | 3277（0.80）+ 类型 1229 + 稀有 819 + 永久 409 | `story.house_fall` | 「{H} 氏起于 {B}，{n} 世而衰，{year} 年失其国。」 |
+| 7 | `exodus` | 亡国遗民 | 20000（50 年）/ 8000 | `E(RealmFell {realm:R})` → `E(Migrate {subject:A, reason:Exodus})`（`repeat ≥1`）→ `E(SettlementFounded {realm:R2}, optional)` | 2867（0.70）+ 类型 1024 + 波及 410 | `story.exodus` | 「{R} 亡，遗民 {n} 户随 {A} 西迁，{year} 年立 {R2}。」 |
+| 8 | `prophet_rises` | 先知立教 | 20000（50 年）/ 12000 | `E(Prophesy {subject:A, place:P})` → `E(FaithFounded {prophet:A, faith:F, deity:D})` → `E(MiracleWitnessed {faith:F}, repeat≥1, optional)` → `E(HolyWarDeclared {faith:F}, optional)` | 3072（0.75）+ 类型 1229 + 稀有 614 | `story.prophet_rises` | 「{A} 于 {P} 言见 {D}，遂立 {F}，{year} 年信徒 {n} 人。」 |
+| 9 | `doom_foretold` | 末日预言 | 12000（30 年）/ 40000 | `E(DoomOmen {doom:M})` → `E(DoomStarted {doom:M})` → `E(DoomEnded {doom:M, survivors:S} \| DoomAverted {doom:M})` | 3686（0.90）+ 类型 2048 + 永久 409 | `story.doom_foretold` | 「{M} 之兆先现于 {year} 年，{n} 年后果至；存者 {S}。」 |
+| 10 | `impossible_survivor` | 大难不死 | 4000（10 年）/ 4000 | `E(DisasterStruck {place:P, victim:A})` → `E(Death {place:P}, repeat≥1)` → `E(DisasterSurvived {subject:A})` → `E(HeroDeed {subject:A}, optional)` | 2458（0.60）+ 类型 1024 + 稀有 614 | `story.impossible_survivor` | 「{hazard} 降于 {P}，同地死者 {dead}，唯 {A} 生还。」 |
+| 11 | `blood_feud` | 血仇 | 16000（40 年）/ 8000 | `E(Wound {victim:A, attacker:B})` → `E(Death {deceased:A, caused_by_actor:B}, repeat≥1)` → `E(WarDeclared {casus_belli_target:B})` | 2458（0.60）+ 类型 1229 + 稀有 614 | `story.blood_feud` | 「{B} 伤 {A} 而杀之；{year} 年，{A} 之族以此为名伐 {B}。」 |
+| 12 | `forbidden_love` | 禁忌之恋 | 16000（40 年）/ 8000 | `E(Marriage {a:A, b:B, where: faith(A) != faith(B) \| culture(A) != culture(B)})` → `E(Converted {who:A \| B})` → `E(Exiled {who:A \| B}, optional)` | 2458（0.60）+ 类型 819 + 稀有 819 | `story.forbidden_love` | 「{A} 与 {B} 越教通婚，{one} 为之改宗，{year} 年或见逐于乡。」 |
+
+> **验收夹具**：每条模式给「正例 / 反例 / 边界」三组事件序列（正例：上表序列；反例：缺关键事件或超过 `window_ticks`；边界：恰好 `cooldown_ticks` 去重、`repeat` 计数、因果 `parent_seq` 跨链）。输出 `cited_event_ids ⊆ thread.events`，模板零成本可跑（无 LLM 时完整可读）。额外候选（P2 再扩 30–50 条）：`betrayal`、`hero_fall`、`city_falls`、`miracle_witnessed`、`the_long_winter`、`relic_quest`。
+
+---
+
+## 6. 命名生成器（`name_bases.ron` + `SystemId::NAMING`）
+
+### 6.1 两步法：`Meaning → NameBase`（FMG 壳，纯函数、可解释、可级联改名）
+
+[依据: `volumes/04-…md:418-441`；`research-humans-labor-civ-economy.md:711-716`；`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_SUMMARY.md` 发现 7–8]
+
+```text
+Meaning { pattern: PatternId, tokens: [ConceptId; 2], salt: u8(0..=2), gloss: String, owner: Option<PersonId>, after: Option<StringId> }
+NameBase { id, extends: Option<NameBaseId>, length_min: u8, length_max: u8,
+           syllables: SyllableSet, lexicon: Map<ConceptId, Vec<(String, u16 /*weight*/)>>,
+           patterns: Vec<(PatternId, u16 /*weight*/)>, join_rules: Vec<JoinRule>, sound_rules: Vec<SoundRule>,
+           kinds: [KindTemplate; 5] /* person / place / realm / deity / creature */,
+           fallback: FallbackId, numbered_suffix: Vec<String> }
+name_object(kind, object_id, base_id, ctx):
+  for salt in 0..=2:                                  # ① 换盐重抽
+      m = Meaning(pattern = pick_pattern(base, rng(0+salt)),
+                  tokens  = pick_concepts(kind, ctx, rng(100+salt)), salt = salt)
+      s = compose(m, base)                            # ② 渲染：base|pattern|tokens|salt → 纯函数
+      if len(s) in [base.length_min, base.length_max] and not taken(kind, s): return (s, m)
+  for tries in 0..12 (地名 48):                        # ③ 换义重抽
+      m = pick_other_meaning(kind, object_id, 1000+tries, base); s = compose(m, base)
+      if acceptable(s) and not taken(kind, s): return (s, m)
+  return (numbered(base.fallback(kind), object_id) + base.numbered_suffix[...], last_meaning)  # ④ 约 12% 允许“X II/二号”
+```
+
+- **随机流**：`stream(seed, SystemId::NAMING, kind_id * 2^20 + object_id, salt)`（**不消耗全局 PRNG、不扰动模拟流**；反例：FMG 全局替换 `Math.random = Alea(seed)`、zhulu 用全局随机）[依据: `volumes/04-…md:436-441`]。
+- **参数（起步只取前 5 项）**：pattern 权重 `modifier_generic 40 / owner_generic 35 / generic_of 10 / compound 8 / feature 3 / relative 5 / proper 0`；`CAPITAL_ROOT 0.2`（国名 20% 取首都词根）；`NEIGHBOR_SHARE 40`（40% 借用邻国/邻文化词根制造边界感）；`MIN_NAME 3`；`TRIES 12`、`LAND_TRIES 48`；`NUMBERED 0.12`；`UNSAID 16`。
+- **七种 pattern 语义**：`modifier_generic`（修饰词+通名，如「青溪渡」）、`owner_generic`（人名+所有格+通名，如「陈氏仓」）、`generic_of`（通名+之+专名，如「林中之眼」）、`compound`（双词根复合，如「铁脊」）、`feature`（地貌特征直述，如「三岔口」）、`relative`（方位，如「北岭」）、`proper`（外来专名音译）。
+- **概念表 `ConceptId`（起步 40 个）**：`water, river, spring, lake, sea, tide, wave, rain, snow, ice, stone, iron, gold, salt, earth, sand, mountain, peak, pass, forest, wood, tree, flower, grass, wheat, wine, fire, ember, sun, moon, star, sky, wind, cloud, thunder, dragon, eagle, wolf, deer, fish, kith, home, keep, ford, bridge, gate, road, old, new, high, low, fair, dark, king, god`（≤64，可扩充；每 `NameBase` 必须覆盖至少 24 个概念，`validate()` 检查 `kinds` 模板引用的概念都存在于 lexicon）。
+- **`gloss`（可读释义）**：由 `pattern + tokens` 按 `gloss_zh` 模板生成（如「青溪渡」gloss = 「青色的溪流渡口」），存 `Meaning.gloss`，用于 UI tooltip、图鉴与「级联改名」时保留旧义。
+- **级联改名**：被征服聚落可按征服者 `NameBase` 重拼（保留 `Meaning.owner/after` 原义，历史事件记旧名）；改名只换渲染、不扰动其他随机流；爵位/头衔后缀不进存档名（权威名 + 显示层铭牌）。
+
+### 6.2 避重与去重（三级 + 稳定）
+
+| 级别 | 手段 | 上限 | 结果 |
+|---|---|---|---|
+| 1 | 换盐重抽（`salt 0→1→2`） | 3 次 | 大多数重名在此解决 |
+| 2 | 换义重抽（换 pattern/tokens，`tries = 1000..`） | 12 次（地名 48） | 仍重名则进入 3 |
+| 3 | 编号后缀（`NUMBERED 0.12`） | 后缀表：`II / III / 二号 / 新 / 下`（按语种） | 允许重名模式出现但必须稳定（同 `object_id` 同结果） |
+| 作用域 | `taken` 集合按 `(kind, culture_id)` 维护（地名允许跨文化同名；同一文化内人名/地名/国名/神名/生物名各查各表） | — | 重名不崩、可复现 |
+
+> `taken` 集合是**本局派生状态**（由已生成名字回填，入档以便读档后续名一致），不是内容数据；离线预生成/基准测试可用 `HashSet` 重建。
+
+### 6.3 十一套语言风格（`NameBase`；≥6 达标）
+
+每套给：**音节表（采样用）**、**五种对象模板（人名/地名/国名/神名/生物名）**、**示例输出**。所有套件共享 `patterns` 权重与 `taken` 规则；下表 `示例` 列均为 `[设计初值]` 的可读样本。
+
+| # | NameBaseId | 名称/语言 | 音节表（onset / nucleus / coda，或整音节） | 人名模板 | 地名模板 | 国名模板 | 神名模板 | 生物名模板 | 示例输出 |
+|---:|---|---|---|---|---|---|---|---|---|
+| 1 | `nb_hearth_zh` | 炉民·中原雅言（中文） | 声母 23（b p m f d t n l g k h j q x zh ch sh r z c s y w）+ 韵母 18（a o e i u ai ei ao ou an en ang eng ing ong ia ian）；单姓表 30、字辈 10（文德永承宗世守家国安） | `[姓]+[字辈]+[名]` | `[概念词]+[通名：原/坡/湾/集/仓/堡/庄/渡/口/岭]` | `大+[族根]` 或 `[都名]+国/朝` | `[域/属性]+[亲称：母/父/君/伯/翁/姬]` | `[形/色]+[兽/鸟/鱼]+(王/精/灵)` | 林承安、陈守拙；青溪渡、鹿鸣原、石堡；大晏、青溪朝；灶母、稷母；赤鬃狼、青羽鹭 |
+| 2 | `nb_nomad_zh` | 逐水民·草原语（中文音译） | 整音节 16：孛 儿 帖 木 赤 台 忽 脱 阿 不 花 也 速 别 巴 日；尾缀：台/儿/帖/真 | `[音节 2–3]`（可加尾缀） | `[形]+[草/原/戈/滩/泉]` | `[族根]+汗庭/部盟/帐国` | `[天象]+[父/母/神]`（腾格里式） | `[毛色/兽]+[名]` | 孛儿帖、阿速台、忽台；长草滩、风戈、星泉；苍狼部盟；腾格尔（天父）；银鬃马、苍狼 |
+| 3 | `nb_dune_zh` | 沙商民·绿洲商贸语（中文音译） | 前缀 6：吉 哈 萨 阿 穆 伊；后缀 5：木 德 里 卜 辛；商号字：隆 昌 源 兴 泰 和 | `[前缀]+[后缀]` | `[沙/泉/月/晶/盐/驼/星/风]+[城/绿洲/栈/关/井]` | `[城名]+商邦/联盟/汗国` | `[天象/属性]+[尊称]` | `[珍兽]+[名]` | 萨里木、哈德卜、伊卜辛；月泉城、盐栈关、晶沙绿洲；月泉商邦；日冕之主；沙驼、晶蜥 |
+| 4 | `nb_dwarf_norse` | 矮人·岩语（北欧/日耳曼风） | onset 14：B D G K T M H Th Br Gr Dr Thr Kh R；nucleus a o u i ai au；coda r k d m n ur un | `[on + nu + coda]`（2 音节）；家名 `[父名]+son/dottir` 或 `[地根]+-forge/-deep` | `[词根]+delve/gate/hall/forge/heim` | `[词根]+Hold/Underkingdom/Khazad` | `[属性/炉火]+[神]+·+[汉名]` | `[硬音节]+-boar/-ram/-worm` | Durin、Grimbor、Khazad；Ironforge、Deepgate、Khazad-hold；Durin-hold；炉心·焠岳；铁鬃野猪 |
+| 5 | `nb_elf_syl` | 精灵·叶语（流音长元音） | 整音节 16：Ael Thae Lor Sil Ven Eri Nen Gal Ith Lú Mae Rí Faen Cala Elen Ithil；尾缀 -iel/-ion/-wen/-las | `[音节]+[尾缀]`（常 2 音节 + 尾） | `[词根]+wood/glen/mere/hollow/weald` | `[词根]+Weald/Reach/Glade-Court` | `[自然]+[母/父/主]`（汉译） | `[叶/光]+[兽]+-kin` | Aelthae、Silwen、Lorien；Silvenmere、Aelglen、Elenhollow；Silven-Weald；林母·栖萝；月鹿 |
+| 6 | `nb_sea_poly` | 海民·潮语（波利尼西亚风） | 开音节 14：Ka Loa Moa Nalu Huna Kea Mako Tala Wai Roa Nui Ahi Lani Koa | `[音节 2–3]`（元音结尾） | `[词根]+-reef/-tide/-haven/-atoll/-moana` | `[词根]+Tides/Conclave` | `[海/潮]+[君/母]`（汉译） | `[鱼/兽]+-nui/-iki` | Kaloa、Moana、Nalua、Keahi；Moatide、Kaloa-reef、Lani-haven；Loa-Tides；渊君·沧溟；巨潮鲸（Kohola-nui） |
+| 7 | `nb_dragon_high` | 龙裔·高龙语（喉音长尾） | 词根 14：Vor Kael Zar Ix Thar Nyx Vex Ash Mor Dra Syl Ur Or Ith；尾 -ax/-ion/-eth/-or/-ys | `[词根]+[尾]` | `[词根]+spire/caldera/crag/vault/roost` | `[族根]+Dominion/Flame/Pyre` | `九曜/祖龙 + 汉名` | `[色/焰]+dragon/-wyrm` | Vorax、Kaelion、Thareth、Ixor；Ashenspire、Vorcaldera、Ithcrag；Vorax-Dominion；祖龙·九曜；赤焰龙 |
+| 8 | `nb_wild_tongue` | 兽人/哥布林·裂舌语（爆破短词） | 词根 14：Gor Bak Nik Snik Krag Mog Urk Zug Thrak Snag Grib Yaz Dur Hak；氏族后缀 -maw/-fang/-tusk/-claw/-warren/-snag | 1–2 音节（短促） | `[词根]+-pit/-crag/-mire/-warren` | `[族根]+Horde/Warren/战庭` | `[天象]+祖灵/父`（汉译） | `[兽]+[词根]` | Gor、Krag、Urzug、Snik；Kragmaw、Urktusk；Yaz-warren；Krag Horde；霆父；裂牙狼 |
+| 9 | `nb_void_whisper` | 虚渊/沉眠者·低语（喉擦音+倒置） | 词根 10：Xul Vor Nyth Ith Qor Zhal Umbra Vael Syr Kha；后缀 -ul/-oth/- nexus | `[词根]+[倒置词根]`（如 Xul-Nyth，义「无梦之问」） | `[词根]+-rift/-hollow/-abyss/-silence` | `[词根]+Whisper/Cult/无纪` | `[无面/沉眠]+[尊名]` | `[虚空]+[兽]+-null` | Xul'Nyth、Vorthul、Zhal-Ith；Nyth-rift、Qor-hollow；Void-Whisper；虚噬·无相；沉眠者·无梦之眠；空蚀兽 |
+| 10 | `nb_lizard_swamp` | 蜥蜴人·鳞语（叠辅音+长元音） | 辅音簇 10：Ss Tzk Xil Kaa Mox Zaa Ruk Ith Qesh Vru；元音 a e i o u 长音 aa ee ii | `[辅音簇]+[元音]+(尾辅)` | `[词根]+-mire/-fen/-dune/-reed` | `[族根]+Brood/Sun-Court` | `[日/泥]+[族母/日神]` | `[鳞/沼]+[兽]` | Ssesh、Tzak、Xil'ka、Moxaa；Ssesh-mire、Kaafen；Tzak-Brood；日母·灼鳞；泥甲巨蜥 |
+| 11 | `nb_giant_frost` | 巨民·霜语（矮人语变体，可 `extends: nb_dwarf_norse`） | onset 12：B H S K Gr Hr Sk Th Br Fr Vr Tr；nucleus a o u e；coda lf rn ir ur | `[on+nu+coda]`（3 音节） | `[词根]+-fell/-tarn/-cairn/-reach` | `[族根]+Clanhold/Frost-Reach` | `[霜/山]+[父/母]` | `[霜兽]+[名]` | Borgrim、Hrafn、Skaldi；Frostfell、Hrafntarn、Skaldcairn；Skaldi-Clanhold；霜父；雪鬃犸 |
+| 12 | `nb_common_lat` | 通用语·学院拉丁（跨文化/学者/翻译） | 音节 16：Ae Bo Ca Di El Fa Gor Hu In Ju Ka Lu Mor Na Or Pa | `[名]+[家姓 -us/-ia/-or]` | `[词根]+-um/-ia/-portus/-vallis` | `[词根]+-ia/Republic/Imperium` | `Deus + [域]`（仅学术） | `[类]+-us/-ix` | Aurelius、Casia、Fortuna；Valoria、Portus、Lumina；Solaria；Deus Solis；Draco Ruber |
+
+> **种族 → NameBase 分配**：炉民→`nb_hearth_zh`；逐水民、半人马→`nb_nomad_zh`；沙商民→`nb_dune_zh`；矮人→`nb_dwarf_norse`；精灵→`nb_elf_syl`；海民→`nb_sea_poly`；龙裔→`nb_dragon_high`；兽人、哥布林→`nb_wild_tongue`；虚渊教/沉眠者（教派名/禁名）→`nb_void_whisper`；蜥蜴人→`nb_lizard_swamp`；巨民→`nb_giant_frost`；多文化帝国/学者通用语→`nb_common_lat`。每 `RaceDef.name_base` 与 `CultureDef.name_base` 各持一个 `NameBaseId`（文化可覆盖种族的默认）。
+> **数据落地**：`name_bases.ron` 每套含 `syllables{onsets[], nuclei[], codas[], whole[]}`、`kinds`（person/place/realm/deity/creature 五模板的 token 槽与连接规则）、`lexicon`（40 概念子集，带权重）、`sound_rules`（例：r→l、a→ae、词尾辅音弱化；**只在 `compose` 时应用被选中的规则**）。`validate()` 检查：`extends` 无环、模板引用的概念在 lexicon 中、`kinds` 五类齐全、`length_min ≥ 3`。
+
+---
+
+<!-- LORE-PART-5 -->
+
+
 

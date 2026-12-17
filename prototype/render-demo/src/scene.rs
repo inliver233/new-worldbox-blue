@@ -375,21 +375,13 @@ mod tests {
         sc.sort_radix();
         let radix = sc.order.clone();
         sc.sort_std();
-        if radix != sc.order {
-            for (k, (&a, &b)) in radix.iter().zip(sc.order.iter()).enumerate() {
-                if a != b {
-                    eprintln!("first diff at {k}: radix={a} (key {:#x}, y={}) std={b} (key {:#x}, y={})", sc.keys[a as usize], sc.entities[a as usize].y, sc.keys[b as usize], sc.entities[b as usize].y);
-                    break;
-                }
-            }
-        }
         assert_eq!(radix, sc.order, "基数排序与标准排序结果必须一致");
-        // Y 序：脚点 y 单调不减
-        let mut prev = f32::MIN;
+        // Y 序：脚点 y 量化到 1/16 px 后单调不减（量化导致同键按 id 稳定排序，原始 y 误差 ≤ 1/16 px）
+        let mut prev = i32::MIN;
         for &i in &radix {
-            let y = sc.entities[i as usize].y;
-            assert!(y >= prev - 1e-4, "Y 排序必须单调");
-            prev = y;
+            let yq = (sc.entities[i as usize].y * 16.0) as i32;
+            assert!(yq >= prev, "Y 排序（量化后）必须单调");
+            prev = yq;
         }
     }
 

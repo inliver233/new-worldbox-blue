@@ -1,0 +1,87 @@
+#![enable(implicit_some)]
+(
+    id: "gen_demon_0958",
+    extends: ["gen_tpl_10_demon"],
+    tags: ["flammable"],
+    variants: [(
+        name: "dire",
+        weight: 0.1069,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 30,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_dire",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 1,
+        )],
+    ), (
+        name: "alpha",
+        weight: 0.1079,
+        tags: ["elite"],
+        patch: [Relative(
+            path: "hp",
+            delta: 31,
+        ), ReplaceStr(
+            path: "palette",
+            value: "pal_alpha",
+        ), Relative(
+            path: "attack[0].damage_bonus",
+            delta: 4,
+        )],
+    )],
+    loc: "creature.gen_demon_0958",
+    hp: 165,
+    attack: [(
+        id: "bite",
+        dmg: (2, 6, 3),
+        reach: 1,
+        cooldown: 30,
+        accuracy: 0.7158,
+        effects: [],
+)],
+    reproduce: (
+        gestation: 96,
+        litter: (1, 4),
+        season: Autumn,
+        density_cap: 40,
+        herd_min: 1,
+        mode: Sexual,
+    ),
+    diet: [Prey("gen_browser_0578"), Prey("gen_browser_0578"), Blood],
+    habitat: ["coast", "bog", "mountain"],
+    locomotion: (
+        layers: [Ground],
+        walk: 0.9719,
+        run: 3.1428,
+        swim: 0.3,
+        fly: 0.0,
+        climb: 0.1001,
+        max_turn_deg: 90,
+        stride_m: 0.5,
+        altitude_max: 0,
+    ),
+    perception: (
+        sight_cells: 9,
+        hearing_cells: 6,
+        night_sight: 0.5,
+        smell: 0.3,
+        stealth: 0.1001,
+        eye_height: 0.5,
+        senses_layers: [Ground],
+    ),
+    temperament: (
+        aggression: 34,
+        morale: 43,
+        courage: 0.6001,
+    ),
+    drops: (
+        meat: 65,
+        hide: 1,
+        bones: 1,
+        rare: [("orc_tusk", 0.2769)],
+    ),
+    source: "generated",
+)

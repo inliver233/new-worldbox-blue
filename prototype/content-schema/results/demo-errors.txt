@@ -1,5 +1,5 @@
 == content-schema demo-errors: data/invalid ==
-diagnostics: errors=52 warnings=1（以下为全部诊断；用于验证 file:line:col / entry+path / hint）
+diagnostics: errors=78 warnings=2（以下为全部诊断；用于验证 file:line:col / entry+path / hint）
 error[E-PARSE-CREATURE] invalid/creatures/bad_enum.ron:6:28 @ <parse>: RON 解析/serde 失败: Unexpected variant named `Predatr`in enum `Niche`, expected one of `Grazer`, `Browser`, `Predator`, `Apex`, `Scavenger`, `Parasite`, `Symbiont`, `Omnivore`, `FilterFeeder`, `Sapient` instead | hint: 未识别的枚举变体 `Predatr`，是否想写 `Predator`？
 error[E-PARSE-CREATURE] invalid/creatures/bad_unknown_field.ron:6:6 @ <parse>: RON 解析/serde 失败: Unexpected field named `hp_`in `CreatureDef`, expected one of `id`, `abstract`, `extends`, `tags`, `patch`, `variants`, `lod_class`, `loc`, `taxonomy`, `sprite`, `palette`, `hp`, `armor`, `attack`, `xp`, `hunger_rate`, `thirst_rate`, `energy_rate`, `hunger_start`, `lifespan_days`, `mature_days`, `thermo`, `reproduce`, `diet`, `habitat`, `capacity`, `prey_of`, `brain`, `needs`, `locomotion`, `social`, `migration`, `perception`, `faction`, `temperament`, `myth`, `drops`, `tame`, `stages`, `source` instead | hint: 未知字段 `hp_`（deny_unknown_fields 已启用）：检查拼写/多余下划线；字段表见 model.rs CreatureDef/RuleDef
 error[E-EXTENDS-CYCLE] invalid/creatures/cycle_b.ron [cycle_b] @ extends: 继承环: cycle_a → cycle_b → cycle_a | hint: 删除环上的某条 extends（至少一个定义必须是 abstract 模板且不再依赖子定义）
@@ -52,4 +52,31 @@ error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ habita
 error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ locomotion: 具体生物缺少必填字段 `locomotion` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
 error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ perception: 具体生物缺少必填字段 `perception` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
 error[E-REQUIRED] invalid/creatures/missing_parent.ron [missing_parent] @ brain: 具体生物缺少必填字段 `brain` | hint: 在自身或父模板里提供该字段（abstract 模板只需供 extends 使用）
-error[E-PARSE-RULE] invalid/rules/bad_rules.ron:22:49 @ <parse>: RON 解析/serde 失败: Integer is out of bounds
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ priority: priority=5000 超出 [-1000, 1000] | hint: §3.6 静态校验范围
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ weight: weight=1.5000 超出 [0, 1]（Q12 0..=4096） | hint: 0 = 禁用，1.0 = 必然触发
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ cooldown: cooldown=61000 > 60000 tick
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ on.Tick.every: Tick(every: 0) 必须落在 1..=10000 | hint: 每 tick 触发的规则不合法（性能）；周期规则不进 ev_index，按哈希错峰
+error[E-REF-TAG] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[0].Tag: 未知标签 tag `carnivor` | hint: 是否想写 `carnivore`？
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[1].Hunger: 比较阈值 1.5000 超出 [0, 1]（Q12 小数，如 0.30） | hint: 统计量统一用 0..=1 的小数
+error[E-RULE-DOUBLE-NEG] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[2].Not: 禁止 Not(Not(...)) 双重否定 | hint: §3.6 静态校验：展开为肯定条件
+error[E-REF-STATUS] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[3].HasEffect: 未知状态效果 status_effect `bleedingg` | hint: 是否想写 `bleeding`？
+error[E-REF-BIOME] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[4].InBiome: 未知群系 biome `mooon` | hint: 群系 ID 必须存在于 data/registry.ron 的 biomes（生产对应 biome.ron）
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[5].Exists.Nearest.radius: 搜索半径 0 超出 1..=64
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ when.All[6].ResistOf: 抗性阈值 2.0000 超出 [0, 1]
+error[E-REF-SPECIES] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[0].Transform: 引用了不存在的生物 species `deer_x` | hint: 是否想写 `deer`？
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[1].ApplyEffect: prob 概率/倍率 1.5000 超出 [0, 1]
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[1].ApplyEffect: duration=70000 过大（≤ 60000）
+error[E-REF-SPECIES] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[2].Spawn: 引用了不存在的生物 species `wolff_grey` | hint: 是否想写 `wolf_grey`？
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[2].Spawn: Spawn 数量 0 超出 1..=64
+error[E-RULE-LOC-KEY] invalid/rules/bad_rules.ron [r_bad_trigger] @ then[3].Log: 本地化键 `badkey` 应带命名空间前缀（如 creature.reason.hunt） | hint: §2.6：creature.<id>.name / event.* / disease.*
+error[E-REF-RULE-TEMPLATE] invalid/rules/bad_rules.ron [r_bad_trigger] @ source.Derived.from: Derived.from 引用了不存在的规则模板 `tpl_missing` | hint: 先定义 `id: "tpl_..."` 且 source: Template 的模板规则
+error[E-REF-EVENT] invalid/rules/bad_rules.ron [r_const_true] @ on.Event: 未知事件 event `damged` | hint: 是否想写 `damaged`？
+error[E-RULE-CONST] invalid/rules/bad_rules.ron [r_const_true] @ when: 手写/派生规则禁止恒真/恒假条件（True/False 只允许出现在测试模板） | hint: 写出真实的 when 条件，或用 Source::Template 标注为测试模板
+error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_const_true] @ then: then 效果列表为空 | hint: 规则命中后至少要有一个 Effect
+warn [W-LINT-DISABLED] invalid/rules/bad_rules.ron [r_bad_derived] @ weight: weight=0：规则被禁用，不会进入匹配
+error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_derived] @ when.All: 空 All([])/Any([]) 没有意义（All([]) 恒真、Any([]) 恒假） | hint: 删除该节点或补上子条件
+error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_derived] @ then[0].Chain: Chain/Choose 列表为空
+error[E-REF-RULE-TEMPLATE] invalid/rules/bad_rules.ron [r_bad_derived] @ source.Derived.from: Derived.from `r_const_true` 不是模板规则 | hint: `r_const_true` 是普通规则，不是 Source::Template 模板；Derived.from 必须指向模板规则
+error[E-RANGE] invalid/rules/bad_rules.ron [r_bad_variant] @ then[0].If.Chance: Chance(2.0000) 超出 [0, 1]
+error[E-RULE-EMPTY] invalid/rules/bad_rules.ron [r_bad_variant] @ then[0].If.then.SetFlag: flag 名不能为空
+error[E-REF-SPECIES] invalid/rules/bad_rules.ron [r_bad_variant] @ source.Variant.def: 引用了不存在的生物 species `wolff_grey` | hint: 是否想写 `wolf_grey`？
