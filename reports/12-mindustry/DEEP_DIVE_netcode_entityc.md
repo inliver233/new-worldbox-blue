@@ -179,25 +179,25 @@ ConnectPacket 通过校验: hasBegunConnecting = true
 1. `Connect` 监听（`NetServer.java:140-150`）：IP 黑名单/子网黑名单/Steam 封禁 → `kick(KickReason.banned)` 或 Steam 自定义文本。
 2. `ArcNetProvider` 的 `connected` 回调（`ArcNetProvider.java:128-143`）：连接数超 `playerLimitCache` 或 IP 在 DoS 黑名单 → 直接关闭。
 3. `ConnectPacket` 监听（`NetServer.java:158-328`）：
-   - 若 `con.address` 以 `"steam:"` 开头，用地址后半段覆盖 `packet.uuid`（`NetServer.java:161-163`）；`Events.fire(new ConnectPacketEvent(con, packet))` 给插件改包机会（`:168`）；`con.connectTime = Time.millis()`（`:170`）。
-   - IP/子网封禁、`con.kicked`、`!con.isConnected()` → return（`:176`）。
-   - `admins.checkUuidChanges(con.address, packet.uuid)` → 3 小时内 UUID 变更超 10 次（默认，`Administration.java:550-551`）→ 记日志 + `kick(banned)`（`NetServer.java:178-182`）。
-   - `con.hasBegunConnecting` 已为 true → `kick(idInUse)`（防重复握手，`:184-187`）。
-   - `packet.uuid == null || packet.usid == null` → `kick(idInUse)`（`:196-199`）。
-   - UUID 被 ban 或名字被 ban（`isIDBanned`/`isNameBanned`）→ `kick(banned)`（`:202-205`）。
-   - `admins.getKickTime(uuid, address) > now` → `kick(recentKick)`（`:207-210`）。
-   - `playerLimit > 0 && Groups.player.size() >= playerLimit && !isAdmin` → `kick(playerLimit)`（`:212-216`）。
-   - mod 兼容：`extraMods = packet.mods.copy(); missingMods = mods.getIncompatibility(extraMods)`；任一非空 → 拼接 Missing/Unnecessary 文本 `kick(text, 0)`（`:218-235`）。
-   - 白名单（`admins.isWhitelisted(uuid, usid)`）：先写入 `info.adminUsid/lastName/id` 并 `admins.save()`，再 `Call.infoMessage(con, "You are not whitelisted here.")` + 控制台提示 + `kick(whitelist)`（`:237-247`）。
-   - 版本类型/自定义客户端：`versionType == null || ((version == -1 || !versionType.equals(Version.type)) && Version.build != -1 && !admins.allowsCustomClients())` → `kick(typeMismatch / customClient)`（`:249-252`）。
-   - `preventDuplicates = headless && admins.isStrict()`（`:254`）：在线同名（去颜色、trim、忽略大小写）→ `kick(nameInUse)`；在线已有同 uuid 或同 usid 的玩家 → `con.uuid = packet.uuid; con.kick(idInUse)`；遍历 `net.getConnections()` 里其它同 uuid 的 `otherCon` → 同样踢（`:256-280`）。
-   - `packet.name = fixName(packet.name)`：去首尾空白、去 `\n`/`\t`、处理颜色标签（`[` 开头且下一字符非 `[` 的片段交给 `checkColor` 剥离非法/透明色）、按 UTF-8 字节数截断到 `maxNameLength = 40`（`NetServer.java:1261-1283`；`Vars.java:113`）；空名 → `kick(nameEmpty)`（`:282-287`）。
-   - `locale == null` → 默认 `"en"`（`:289-292`）。
-   - `admins.updatePlayerJoined(uuid, ip, name)`（`:296`）。
-   - 版本比较：`packet.version != Version.build && Version.build != -1 && packet.version != -1` → 比较大小 `kick(serverOutdated / clientOutdated)`；`packet.version == -1` → `con.modclient = true`（`:298-306`）。
-   - `Player.create()`，填 `admin`（UUID/USID or Steam 管理员）、`con/usid/uuid/mobile/name/locale/color`（`:308-319`）；给非管理员但 `info.admin` 为 false 的写 `info.adminUsid`（`:322-324`）；试写 `player.write(outputBuffer)` 失败 → `kick(nameEmpty)`（`:326-334`）；`con.player = player`（`:337`）；`player.team(assignTeam(player))`（`:340`）；`sendWorldAndAssets(player)`（`:342`）；`platform.updateRPC()`；`Events.fire(new PlayerConnect(player))`（`:344-346`）。
+   - `if(con.kicked) return;`；若 `con.address` 以 `"steam:"` 开头，用地址后半段覆盖 `packet.uuid`（`NetServer.java:159, 161-163`）；`Events.fire(new ConnectPacketEvent(con, packet))` 给插件改包机会（`:165`）；`con.connectTime = Time.millis()`（`:167`）。
+   - IP/子网封禁、`con.kicked`、`!con.isConnected()` → return（`:171`）。
+   - `admins.checkUuidChanges(con.address, packet.uuid)` → 3 小时内 UUID 变更超 10 次（默认，`Administration.java:550-551`）→ 记日志 + `kick(banned)`（`NetServer.java:173-176`）。
+   - `con.hasBegunConnecting` 已为 true → `kick(idInUse)`（防重复握手，`:179-181`）；`PlayerInfo info = admins.getInfo(uuid)`（`:184`）；`con.hasBegunConnecting = true; con.mobile = packet.mobile;`（`:186-187`）。
+   - `packet.uuid == null || packet.usid == null` → `kick(idInUse)`（`:189-191`）。
+   - UUID 被 ban 或名字被 ban（`isIDBanned`/`isNameBanned`）→ `kick(banned)`（`:195-197`）。
+   - `Time.millis() < admins.getKickTime(uuid, address)` → `kick(recentKick)`（`:200-202`）。
+   - `playerLimit > 0 && Groups.player.size() >= playerLimit && !isAdmin` → `kick(playerLimit)`（`:205-207`）。
+   - mod 兼容：`extraMods = packet.mods.copy(); missingMods = mods.getIncompatibility(extraMods)`（`:210-211`）；任一非空 → 拼接 Missing/Unnecessary 文本 `kick(text, 0)`（`:213-225`）。
+   - 白名单（`admins.isWhitelisted(uuid, usid)`，`:228`）：不通过则写 `info.adminUsid = usid; info.lastName = name; info.id = uuid; admins.save();`（`:229-232`），`Call.infoMessage(con, "You are not whitelisted here.")` + 控制台提示 + `kick(whitelist)`（`:233-236`）。
+   - 版本类型/自定义客户端：`versionType == null || ((version == -1 || !versionType.equals(Version.type)) && Version.build != -1 && !admins.allowsCustomClients())` → `kick(typeMismatch / customClient)`（`:239-241`）。
+   - `preventDuplicates = headless && admins.isStrict()`（`:244`）：在线同名（去颜色、trim、忽略大小写）→ `kick(nameInUse)`（`:247-249`）；在线已有同 uuid 或同 usid 的玩家 → `con.uuid = packet.uuid; con.kick(idInUse)`（`:252-255`）；遍历 `net.getConnections()` 里其它同 uuid 的 `otherCon` → 同样踢（`:257-262`）。
+   - `packet.name = fixName(packet.name)`（`:267`）：去首尾空白、去 `\n`/`\t`、处理颜色标签（`[` 开头且下一字符非 `[` 的片段交给 `checkColor` 剥离非法/透明色）、按 UTF-8 字节数截断到 `maxNameLength = 40`（`NetServer.java:1261-1283`；`Vars.java:113`）；空名 → `kick(nameEmpty)`（`:269-271`）。
+   - `locale == null` → 默认 `"en"`（`:274-277`）。
+   - `admins.updatePlayerJoined(uuid, ip, name)`（`:280`）。
+   - 版本比较：`packet.version != Version.build && Version.build != -1 && packet.version != -1` → 比较大小 `kick(serverOutdated / clientOutdated)`（`:282-284`）；`packet.version == -1` → `con.modclient = true`（`:287-289`）。
+   - `Player player = Player.create()`（`:291`），填 `admin`（UUID/USID or Steam 管理员）、`con/usid/uuid/mobile/name/locale/color`（`:292-300`）；给非管理员但 `info.admin` 为 false 的写 `info.adminUsid`（`:302-304`）；试写 `player.write(outputBuffer)` 失败 → `kick(nameEmpty)`（`:307-312`）；`con.player = player`（`:315`）；`player.team(assignTeam(player))`（`:318`）；`sendWorldAndAssets(player)`（`:320`）；`platform.updateRPC()`（`:322`）；`Events.fire(new PlayerConnect(player))`（`:324`）。
 
-这段校验链覆盖：封禁/IP/子网/UUID 变更/重复连接/版本/Mod/白名单/管理员/严格模式重名查重/名称清洗。值得注意的是 **mod 兼容采用“完全相等集合”**：额外 mod 与缺失 mod 都拒绝（`NetServer.java:218-235`），且比较发生在白名单/版本检查之前。
+这段校验链覆盖：封禁/IP/子网/UUID 变更/重复连接/版本/Mod/白名单/管理员/严格模式重名查重/名称清洗。值得注意的是 **mod 兼容采用“完全相等集合”**：额外 mod 与缺失 mod 都拒绝（`NetServer.java:210-225`），且比较发生在白名单/版本检查之前。
 
 ### 2.3 ConnectPacket 字段与 CRC 读写不对称（快照差异点）
 
@@ -260,13 +260,13 @@ ConnectPacket 通过校验: hasBegunConnecting = true
 - `finishConnecting()`（`NetClient.java:702-711`）：`state.set(State.playing); connecting=false; ui.join.hide(); net.setClientLoaded(true); Core.app.post(Call::connectConfirm); Time.runTask(40f, platform::updateRPC); Core.app.post(ui.loadfrag::hide); lastSnapshotTimestamp = Time.millis();`
   - `setClientLoaded(true)` 在此打开普通包队列（§1.4）。
   - `lastSnapshotTimestamp` 从此刻起算 20 秒的“未收到 UDP 快照就断线”超时（`NetClient.java:40, 666-674`）。
-- 服务端 `connectConfirm`（`NetServer.java:992-1028`）：
-  1. `if(player.con.kicked) return;`
-  2. `player.add();`（`add` 由生成代码注入幂等守卫 `if(added == true) return;`，`EntityProcess.java:501-503`）
-  3. `Events.fire(new PlayerConnectionConfirmed(player));`
-  4. `if(player.con == null || player.con.hasConnected) return;`
-  5. `player.con.hasConnected = true;` → 连接消息（`Config.showConnectMessages`）→ MOTD（`Config.motd != "off"`）→ `Events.fire(new PlayerJoin(player))`
-  6. 若 PlayerJoin 没把玩家踢掉：`player.deathTimer = Player.deathDelay; player.update();` 立即重生（`:1018-1025`）。
+- 服务端 `connectConfirm`（`NetServer.java:998-1029`）：
+  1. `if(player.con.kicked) return;`（`:1000`）
+  2. `player.add();`（`:1002`；`add` 由生成代码注入幂等守卫 `if(added == true) return;`，`EntityProcess.java:501-503`）
+  3. `Events.fire(new PlayerConnectionConfirmed(player));`（`:1004`）
+  4. `if(player.con == null || player.con.hasConnected) return;`（`:1006`）
+  5. `player.con.hasConnected = true;`（`:1008`）→ 连接消息（`Config.showConnectMessages`，`:1010-1017`）→ MOTD（`Config.motd != "off"`，`:1019-1021`）→ `Events.fire(new PlayerJoin(player))`（`:1023`）
+  6. 若 PlayerJoin 没把玩家踢掉：`player.deathTimer = Player.deathDelay; player.update();` 立即重生（`:1026-1030`）。
 
 **时序注意**：服务端在 `ConnectPacket` 处理函数里 `player.team(assignTeam(player))` 后 `sendWorldAndAssets`，而 `player.add()` 延迟到 `connectConfirm`；这意味着世界流在线发送期间该玩家不在 `Groups.player` 中，不会被计入快照/玩家列表（`[推断]`：因此 `Groups.player` 遍历类检查不会遇到“半连接玩家”，但反过来 `sendWorldData` 期间若世界变化不影响已经序列化到字节流的这份快照）。
 
@@ -508,7 +508,7 @@ ConnectPacket 通过校验: hasBegunConnecting = true
   - 常量：`kickDuration = 3600s`、`voteDuration = 30s`、`voteCooldown = 300s`（`NetServer.java:112-116`）；`votesRequired() = 2 + (Groups.player.size() > 4 ? 1 : 0)`（`:526-528`）。
   - `vote(Player, int sign)`：`int lastVote = voted.get(player.uuid(), 0) | voted.get(admins.getInfo(player.uuid()).lastIP, 0); votes -= lastVote; votes += sign; voted.put(uuid, sign); voted.put(lastIP, sign);`（`:1453-1458`）——**同一玩家 UUID 与 lastIP 双键**同写，防止换 UUID 或换 IP 重复投票（逻辑：以 `|` 合并两个键，把上次的票先从总票数扣掉）；`votes >= votesRequired()` → 广播 + 踢目标（`kick(KickReason.vote, kickDuration * 1000)`）。
   - `/votekick` 的发起限制（`:398-460`）：至少 3 名玩家、非本地玩家、无进行中投票、不能踢自己/管理员/本地玩家/不同队、`cooldowns` 里每 UUID `Timekeeper.ofSeconds(voteCooldown)` 冷却。
-- `assigner`（PvP 分边）：`assignTeam`（`NetServer.java:530-536`）调用 `assigner.assign(current, players)`，默认实现取人数少的队，平局用 `Mathf.random(-0.1, 0.1)` 打破（`NetServer.java:55-70` 附近）。
+- `assigner`（PvP 分边）：`assignTeam`（`NetServer.java:530-536`）调用 `assigner.assign(current, players)`，默认实现取人数少的队，平局用 `Mathf.random(-0.1, 0.1)` 打破（`NetServer.java:57-77`）。
 
 ### 4.5 `ServerControl` 的其他状态与边界
 

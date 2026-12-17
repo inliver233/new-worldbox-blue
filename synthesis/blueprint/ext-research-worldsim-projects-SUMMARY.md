@@ -8,7 +8,7 @@
 
 ## 新增对象（16 个 + 本地资料）
 
-- 源码精读：Sandboxels（`index.html` 21,523 行；509 元素；48 行为预设；1,320 reaction 条；544 Mod 原始计数；R74n 非 OSI 许可）；OpenFront.io engine 三包（166 个 `.ts` / 55,486 行；AGPL-3.0）。
+- 源码精读：Sandboxels（`index.html` 21,523 行；509 元素；48 行为预设；1,320 reaction 条；540 个 `.js` Mod（`mods/` 544 文件）；R74n 非 OSI 许可）；OpenFront.io engine 三包（166 个 `.ts` / 55,486 行；AGPL-3.0）。
 - 公开文档：The Bibites（Wiki 46 页；34 基因；33 输入/15 输出神经元；`.bb8` 存档）；Songs of Syx（Wiki 15 页；8 种族；每城 10,000 居民；道路连通外交）；Dwarf Fortress（世界生成/Legends）；Noita（Wikipedia + GDC 2019）。
 - 本地只读源码：Sovereign（TS/MIT，2000²、26 群系、22 资源、golden hash）、PoliticalWorld（WorldBox 政治 Mod，公共 API 门面 + 错峰管线）、HerzMapper（`.wbox`=zlib JSON、1 格=64px）、ClassicalEconomics（节奏/难度/性能三组预设）、sandengine（GPU compute + Box2D）、wb-distillation（WorldBox 0.51.2 build 719）。
 - 发现扫描（README 级）：Emergent Garden（实为单粒子玩具，反例）、sim-rs、WorldSim、WhatIfSimulator、EmergenWorld、IsekaiWorld/rush-world（无有效文档）。

@@ -10,7 +10,7 @@
 
 ## 0. 执行摘要
 
-**一句话结论**：43 个目标之外仍有三类高价值补充来源——（A）**内容规模样板**：Sandboxels 用一份 21,523 行单文件承载 509 个元素、48 个行为预设与 1,320 条声明式反应，并用 544 个脚本 Mod 扩展，证明"元素数量"不是主要瓶颈，**规则的组织方式与上限纪律**才是；（B）**宏观历史与确定性样板**：Dwarf Fortress 的"历史=零玩家策略模拟的日志"、OpenFront.io 的"确定性内核 + Intent→Turn→Execution + 每 10 tick 哈希 + 回放校验"、Sovereign 的"契约包 + golden hash + 无头 CLI"、Aevum 的"全局事件时间线 + 因果锥 + 观察即提交"，共同给出蓝图 §12 确定性存档与 §08 宏观历史可直接借用的工程形式；（C）**WorldBox 本体机制拆解**：本地 `wb-distillation`（0.51.2 build 719）显示其内容规模是 **Asset × Library × Trait × Behaviour 四类相乘**（2,906 类型、21,566 方法、132 枚举、272 个 `ai.behaviours.*` 类型），而非"元素表"式平铺。
+**一句话结论**：43 个目标之外仍有三类高价值补充来源——（A）**内容规模样板**：Sandboxels 用一份 21,523 行单文件承载 509 个元素、48 个行为预设与 1,320 条声明式反应，并用 540 个 `.js` Mod（`mods/` 共 544 个文件）扩展，证明"元素数量"不是主要瓶颈，**规则的组织方式与上限纪律**才是；（B）**宏观历史与确定性样板**：Dwarf Fortress 的"历史=零玩家策略模拟的日志"、OpenFront.io 的"确定性内核 + Intent→Turn→Execution + 每 10 tick 哈希 + 回放校验"、Sovereign 的"契约包 + golden hash + 无头 CLI"、Aevum 的"全局事件时间线 + 因果锥 + 观察即提交"，共同给出蓝图 §12 确定性存档与 §08 宏观历史可直接借用的工程形式；（C）**WorldBox 本体机制拆解**：本地 `wb-distillation`（0.51.2 build 719）显示其内容规模是 **Asset × Library × Trait × Behaviour 四类相乘**（2,906 类型、21,566 方法、132 枚举、272 个 `ai.behaviours.*` 类型），而非"元素表"式平铺。
 
 **关键数字**
 
@@ -46,7 +46,7 @@
 
 | 项目/资料 | 类别 | 技术栈 / 许可 | 规模（证据） | 证据深度 | 对蓝图的主要价值 |
 |---|---|---|---|---|---|
-| **Sandboxels** | 网页落沙沙盒 | 单文件 JS / R74n Content License v1.1（非 OSI） | `index.html` 21,523 行；509 元素；48 行为预设；245 reactions 块 / 1,320 `elem1` 条；544 Mod（原仓）【源码】 | 源码精读 | 内容组织、3×3 行为 DSL、Mod、像素沙盒上限 |
+| **Sandboxels** | 网页落沙沙盒 | 单文件 JS / R74n Content License v1.1（非 OSI） | `index.html` 21,523 行；509 元素；48 行为预设；245 reactions 块 / 1,320 `elem1` 条；544 文件 / 540 `.js` Mod（原仓）【源码】 | 源码精读 | 内容组织、3×3 行为 DSL、Mod、像素沙盒上限 |
 | **The Bibites** | 人工生命/神经进化 | C#/Unity，闭源 | Wiki 239 页；34 基因；33 输入 + 15 输出神经元；`.bb8` 文本存档【文档】 | 公开文档 | 生态/演化/神经决策/能量公式 |
 | **OpenFront.io** | 浏览器实时国家 RTS | TypeScript / AGPL-3.0 | engine 三包 166 文件 / 55,486 行；全仓约 1GB【源码】 | 源码精读 | 确定性内核、Intent→Execution、哈希回放、国家 AI、位打包地图 |
 | **Songs of Syx** | 城市建造/大人口 | 闭源（Java 系，未核） | Wiki 178 页；每城最多 10,000 居民；8 种族【文档】 | 公开 wiki+官网 | 万人级个体 + 自动化、种族偏好表、道路连通外交 |
@@ -77,7 +77,7 @@
 
 **一句话定位**：浏览器里的落沙沙盒，用"元素属性对象 + 3×3 行为网格 + 声明式反应 + 脚本 Mod"承载 500+ 材料、温度/燃烧/电/密度/化学反应与生命类元素（`ext 仓库/sandboxels/index.html:1-13`、`README.md`）【源码】。
 
-**技术栈、许可证、规模**：纯 JavaScript，无构建步骤，全部逻辑内联在 `index.html`（21,523 行 / 729,288 B，含 UI 与 509 个元素）；`mods/` 544 个 `.js` 脚本（最大 `elem3.js` 352,316 行）；`lang/` 49 个语言文件；版本 `1.13.2`、`saveVersion = 7`（`index.html:53-54`）；许可证为 **R74n Content License v1.1**（`license.txt:1-25`，非 OSI，保留"随时要求移除内容"的权利）【源码】。仓库 README 声明"Mod 不再接收进本仓库"，迁往 `R74nCom/Sandboxels-Mods`【文档】。
+**技术栈、许可证、规模**：纯 JavaScript，无构建步骤，全部逻辑内联在 `index.html`（21,523 行 / 729,288 B，含 UI 与 509 个元素）；`mods/` 544 个文件（其中 540 个 `.js` 脚本；最大 `elem3.js` 352,316 行）；`lang/` 49 个语言文件；版本 `1.13.2`、`saveVersion = 7`（`index.html:53-54`）；许可证为 **R74n Content License v1.1**（`license.txt:1-25`，非 OSI，保留"随时要求移除内容"的权利）【源码】。仓库 README 声明"Mod 不再接收进本仓库"，迁往 `R74nCom/Sandboxels-Mods`【文档】。
 
 **核心机制**
 

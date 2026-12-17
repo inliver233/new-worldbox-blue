@@ -655,7 +655,7 @@ fn run_size(w: usize) {
     // 4) 稳态 + 局部扰动：两种模式——顶部降雨(32 水+2 沙/tick) 与 近水面 32×32 局部笔刷(16 格/tick)
     let mut g_rain_ref: Option<Grid> = None;
     let brush_cx = w / 2;
-    let brush_cy = (h as f32 * 0.52) as usize + 8;
+    let brush_cy = (h as f32 * 0.50) as usize; // 水面之上约 20 格：注入的水/沙落入近处水池
     for mode in 0..2u8 {
         let label = if mode == 0 {
             "顶部降雨 32 水+2 沙/tick"
@@ -666,7 +666,7 @@ fn run_size(w: usize) {
         let settle_ticks = settle(&mut g_skip, 8000);
         let mut g_full = init_dynamic(w, h, 0x3271);
         settle(&mut g_full, 8000);
-        let mut step_pair = |g_skip: &mut Grid, g_full: &mut Grid, rng_a: &mut Pcg32, rng_b: &mut Pcg32| {
+        let step_pair = |g_skip: &mut Grid, g_full: &mut Grid, rng_a: &mut Pcg32, rng_b: &mut Pcg32| {
             if mode == 0 {
                 inject(g_skip, rng_a, 32, 2);
                 inject(g_full, rng_b, 32, 2);
@@ -683,12 +683,14 @@ fn run_size(w: usize) {
             g_full.step_serial_full();
         }
         assert!(bytes_equal(&g_skip, &g_full), "扰动预热阶段 跳过 vs 全量 不一致");
+        let mut inj_total = 0usize;
         let (samples, act) = measure(300, || {
-            if mode == 0 {
-                inject(&mut g_skip, &mut rng_a, 32, 2);
+            let n = if mode == 0 {
+                inject(&mut g_skip, &mut rng_a, 32, 2)
             } else {
-                inject_local(&mut g_skip, &mut rng_a, brush_cx, brush_cy, 16, 16);
-            }
+                inject_local(&mut g_skip, &mut rng_a, brush_cx, brush_cy, 16, 16)
+            };
+            inj_total += n;
             g_skip.step_serial_skip()
         });
         let (med_skip, p95_skip, _, mean_skip) = stats(&samples);
@@ -704,7 +706,8 @@ fn run_size(w: usize) {
         let (med_full, p95_full, _, mean_full) = stats(&samples);
         assert!(bytes_equal(&g_skip, &g_full), "扰动场景 跳过 vs 全量 不一致 (mode={mode})");
         println!(
-            "[ca] {w}^2 串行·稳态+扰动[{label}](300 tick; settle {settle_ticks} tick): 脏块跳过 median={} p95={} mean={} 活跃块均值={:.1}/{chunks} | 全量 median={} p95={} mean={} | 跳过提速 {:.1}x",
+            "[ca] {w}^2 串行·稳态+扰动[{label}](300 tick; settle {settle_ticks} tick; 注入 {:.1} 格/tick): 脏块跳过 median={} p95={} mean={} 活跃块均值={:.1}/{chunks} | 全量 median={} p95={} mean={} | 跳过提速 {:.1}x",
+            inj_total as f64 / 300.0,
             fmt_ms(med_skip),
             fmt_ms(p95_skip),
             fmt_ms(mean_skip),

@@ -107,7 +107,7 @@
       "slug": "agent-ai-jobs",
       "title": "智能体 AI：需求、思考树、效用、行为树与工作调度",
       "file": "synthesis/themes/06-agent-ai-jobs.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "06-rim-rs",
         "07-keeperrl",
@@ -118,7 +118,9 @@
         "27-neighborly",
         "18-cataclysm-dda"
       ],
-      "guide": "Think Trees/行为树/GOAP/效用 AI 的数据结构与求值；需求/情绪/技能模型；任务队列、工作优先级、抢占与技能匹配；小队/群体 AI；性能（分帧/距离 LOD）；自研 WorldBox Actor AI 的设计。"
+      "guide": "Think Trees/行为树/GOAP/效用 AI 的数据结构与求值；需求/情绪/技能模型；任务队列、工作优先级、抢占与技能匹配；小队/群体 AI；性能（分帧/距离 LOD）；自研 WorldBox Actor AI 的设计。",
+      "agent": "adeb8394b89520df0",
+      "started_at": "2026-12-17T10:14:06.168Z"
     },
     {
       "id": "07",
@@ -343,7 +345,7 @@
       "slug": "map-generators-editors",
       "title": "世界生成器与地图工具：Voronoi、地图编辑、命名与可视化",
       "file": "synthesis/themes/18-map-generators-editors.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "25-fantasy-map-generator",
         "26-worldengine",
@@ -353,14 +355,16 @@
         "w02-stella-dei-itch",
         "01-ashfolk"
       ],
-      "guide": "Voronoi/点单元网格、高度图与河流、命名生成器、地图分层渲染与 SVG/Canvas/WebGL、交互式编辑器与撤销、导入导出；自研地图编辑器与调试可视化建议。"
+      "guide": "Voronoi/点单元网格、高度图与河流、命名生成器、地图分层渲染与 SVG/Canvas/WebGL、交互式编辑器与撤销、导入导出；自研地图编辑器与调试可视化建议。",
+      "agent": "ab9942b03c09cdba8",
+      "started_at": "2026-12-17T10:14:17.138Z"
     },
     {
       "id": "19",
       "slug": "rendering-ui-god-tools",
       "title": "渲染表现层、模拟解耦、UI/调试/上帝工具",
       "file": "synthesis/themes/19-rendering-ui-god-tools.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "02-gaia-maker",
         "06-rim-rs",
@@ -372,14 +376,16 @@
         "32-worldbox-mcp",
         "20-powder-toy"
       ],
-      "guide": "模拟-表现分离、批量/实例化渲染、体素/粒子/瓦片渲染、UI 数据绑定、上帝画笔/灾害工具设计、调试面板/时间加速/热重载、工具链；自研表现层与工具设计。"
+      "guide": "模拟-表现分离、批量/实例化渲染、体素/粒子/瓦片渲染、UI 数据绑定、上帝画笔/灾害工具设计、调试面板/时间加速/热重载、工具链；自研表现层与工具设计。",
+      "agent": "a7ed050efbdbec44c",
+      "started_at": "2026-12-17T10:14:28.959Z"
     },
     {
       "id": "20",
       "slug": "engineering-pitfalls-community",
       "title": "工程化、测试、社区治理与避坑总览",
       "file": "synthesis/themes/20-engineering-pitfalls-community.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "13-widelands",
         "18-cataclysm-dda",
@@ -393,7 +399,9 @@
         "29-phos",
         "30-worldbox-llm"
       ],
-      "guide": "构建/测试/CI/基准、代码规范与审查、数据校验、文档、社区与 Mod 治理、性能回归、项目成败复盘（未完成项目如 citybound/porcupine/worlds 的教训）、单体巨兽的坏味道、对自研项目的工程规范建议。"
+      "guide": "构建/测试/CI/基准、代码规范与审查、数据校验、文档、社区与 Mod 治理、性能回归、项目成败复盘（未完成项目如 citybound/porcupine/worlds 的教训）、单体巨兽的坏味道、对自研项目的工程规范建议。",
+      "agent": "a535b544fdbe73af9",
+      "started_at": "2026-12-17T10:15:36.693Z"
     }
   ]
 }

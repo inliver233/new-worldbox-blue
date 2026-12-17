@@ -44,7 +44,7 @@
 6. **缓存是“每 tick 末尾批量刷新 + 显式脏集”**：`Map::UpdateCache()` 持有 `unique_lock<shared_mutex> cacheMutex` 把 `changedTiles` 逐格重算（`Source/Eden/Map.cpp:778-784`），在 `Map::Update()` 末尾执行（`Source/Eden/Map.cpp:748-754`）；`Map::MoveTo/MoveFrom` 不改缓存（`Source/Eden/Map.cpp:149-157`），`WaterNode::Depth` 仅在旧/新深度都 ≤20 时才标脏（`Source/Mechanism/Water.cpp:324-329`）。
 7. **`CacheTile::npcCount` 是死字段**：`operator=` 写入 `npcCount = tile.npcList.size()`，但 `GetMoveCost()` 与 `GetMoveCost(void*)` 都不读它（`Source/Entity/Tile.cpp:469-480`、`488-528`）。
 8. **寻路线程上限硬编码 12，且非线程池**：`pathingThreadCount < 12` 时起新 `boost::thread`，否则在主循环线程同步执行；每次寻路都 `delete path; new TCODPath(Width,Height,...)`（`Source/Entity/NPC.cpp:1724-1745`）。
-9. **`Random::Generate(end)` 是闭区间 `[0,end]`**（`Source/Math/Random.cpp:170-183`，`Include/Goblin/Math/Random.hpp:58-59`）。仓库里很多调用用 `N-1` 凑 1/N，也有漏减 1 的：`Naturify` 的 `Random::Generate(UPDATES_PER_SECOND) == 0` 是 1/26（`Source/Eden/Map.cpp:749`），`NPC::Update` 的 bulk 重算也是 1/26（`Source/Entity/NPC.cpp:421`）。
+9. **`Random::Generate(end)` 是闭区间 `[0,end]`**（`Source/Math/Random.cpp:170-183`，`Include/Goblin/Math/Random.hpp:58-59`）。仓库里很多调用用 `N-1` 凑 1/N，也有漏减 1 的：`Naturify` 的 `Random::Generate(UPDATES_PER_SECOND) == 0` 是 1/26（`Source/Eden/Map.cpp:749`），`NPC::Update` 的 bulk 重算也是 1/26（`Source/Entity/NPC.cpp:423`）。
 10. **存档头字节序与注释相反**：`WriteUInt/ReadUInt` 递归地“高半字先写”，落盘是大端；注释写“little endian”。并且注释列的保留字段（1+4+8+8+8 字节）比实际代码（1+2+4+8+8+8 字节）少一个 uint16（`Source/Config/Serialization.cpp:65-93`、`115-145`、`183-188`）。
 11. **同名覆盖策略不统一**：Item、Construction 用 `boost::to_upper` 后的键做大小写不敏感重置；NPC 用原样 `name` 作 `NPCTypeNames` 键（大小写敏感）；NatureObject 用 `boost::iequals` 顺序扫表（`Source/Entity/Item.cpp:315-337`、`Source/Mechanism/Construction.cpp:483-504`、`Source/Entity/NPC.cpp:2507-2518`、`Source/Eden/NatureObject.cpp:91-100`）。
 12. **工坊生产队列的“自动续杯”来自 `~Job()`**：生产作业 `ConnectToEntity(工坊)`，作业最后一个 shared_ptr 析构时调用 `connectedEntity->CancelJob()`（默认出参 index=0），工坊 `CancelJob(0)` 删 `jobList[0]` 并 `SpawnProductionJob()` 弹下一条（`Source/Task/Job.cpp:64-79`、`Source/Mechanism/Construction.cpp:296-315`、`Use()` 末尾注释 `Source/Mechanism/Construction.cpp:467-469`）。
@@ -134,7 +134,7 @@ Job 创建（调用方 shared_ptr）
 
 - **失败重试计数只增不减**：`Attempt()` 是 `if (++attempts > attemptMax) return false;`（`Source/Task/Job.cpp:166-169`）。缺省的 `attemptMax=5` 意味着“首次入队 + 5 次重试 = 最多 6 次入队”；`Attempts(1)`（如入库作业）表示“只有首次机会”；`Attempts(50)`（如砍树，`Source/Mechanism/StockManager.cpp:160`）表示可重试很久；`Attempts(3)`（拆建筑，`Source/Mechanism/Construction.cpp:963`）表示 4 次。`Attempts(int)` 实际写 `attemptMax`，`Attempts()` 读 `attempts`（`Job.cpp:161-165`），命名极具误导性。
 - **`RemoveJob(Action,Coordinate)` 的 `Attempts(0)` 技巧**：先找任意 task 匹配 `action&&target==location` 的作业，对在岗的调用 `npc->AbortJob(job)`，不在岗的从两个队列直接 erase；匹配到的作业被 `Attempts(0)`，之后一旦失败被 CancelJob 送回重试队列时 `++attempts > 0` 必然失败（`JobManager.cpp:520-553`，尤其 538-541）。这是“外部标记删除”而非直接析构在岗作业的折中方案。
-- **`Fail()` 会递归父作业**：`completion=FAILURE; if(parent) parent->Fail(); Remove();`（`Job.cpp:221-226`）。`Removable()` 要求 `waitingForRemoval && PreReqsCompleted()`（`Job.cpp:156-159`）。由于“已完成或已失败”都算 `Completed()`（`Job.cpp:105-108`），因此父子作业的清理必须等整条前置链都落定；失败会沿 `parent` 链自底向上传染。
+- **`Fail()` 会递归父作业**：`completion=FAILURE; if(parent) parent->Fail(); Remove();`（`Job.cpp:221-226`）。`Removable()` 要求 `waitingForRemoval && PreReqsCompleted()`（`Job.cpp:156-159`）。由于“已完成或已失败”都算 `Completed()`（`Job.cpp:91-93`），因此父子作业的清理必须等整条前置链都落定；失败会沿 `parent` 链自底向上传染。
 - **`OutsideTerritory()` 是“任一任务出界即整单失败”**：只要有一个 task（`target` 不在图内时退回 `entity` 坐标）在领地外就返回 true，`AddJob` 直接送 failList（`Job.cpp:295-313`、`JobManager.cpp:47-51`）。需要越域的作业必须显式 `DisregardTerritory()`（伐木、运水、逃生、Migrate 都这么做）。
 - **`InvalidFireAllowance()`**：未 `AllowFire()` 且任一任务目标格上有火 → 拒绝入队（`Job.cpp:321-342`）。这解释了为什么 `CreatePourWaterJob` 会调用 `AllowFire()`（`Job.cpp:389`）。
 - **`Job::Remove()` 不是删除**，只是置 `waitingForRemoval`（`Job.cpp:151-154`）；实际 erase 由 1Hz `Update()` 或 `RemoveJob` 完成。因此 UI 上“已取消”和“物理销毁”之间最多有 1 秒延迟。
@@ -147,11 +147,11 @@ Goblin Camp **没有统一资源锁/预约管理器**，预留散落在 7 处字
 |---|---|---|---|---|---|
 | 任意 Entity（物品/树/建筑/货架） | `Entity::reserved` 单 bool | `Job::ReserveEntity()` | `UnreserveEntities()` / `~Job` | `Source/Entity/Entity.cpp:47,53-54`；`Job.cpp:186-204` | **单布尔，不可重入计数**：两个作业对同一实体各 `Reserve(true)`/`Reserve(false)` 会互相踩，靠“先到先得 + 流程约定”规避 |
 | 货架格 | `Stockpile::reserved[Coordinate]` + `Job::reservedSpot` | `ReserveSpot(sp,pos,type)` | `UnreserveSpot()` / `~Job` | `Job.cpp:206-219`；`Stockpile.cpp:531-554` | 只在单 Stockpile 内有效 |
-| 容器空间 | `Container::reservedSpace` + `Job::reservedContainer/reservedSpace` | `ReserveSpace(cont,bulk)` | `~Job` 里 `ReserveSpace(false,reservedSpace)` | `Job.cpp:269-280,71-73`；`Container.cpp:133-137` | 与 `reserved` 并用；`Full()` 把 reservedSpace 算进容量 |
+| 容器空间 | `Container::reservedSpace` + `Job::reservedContainer/reservedSpace` | `ReserveSpace(cont,bulk)` | `~Job` 里 `ReserveSpace(false,reservedSpace)` | `Job.cpp:266-279,69-71`；`Container.cpp:133-137` | 与 `reserved` 并用；`Full()` 把 reservedSpace 算进容量 |
 | 工具配额（全局） | `JobManager::toolJobs[ItemCategory]` 列表 | `AssignJobs` 匹配成功后 push | `CancelJob`/`Update` 失效清理 | `JobManager.cpp:371-372,480-483,235-243` | 配合 `maxToolJobs[i] = CategoryQuantity - toolJobs[i].size()` 限流（`378-381`） |
-| 地图地面标记 | `Map::marks` + `Job::markedGround` | `MarkGround(coord)` | `~Job` 里 `Unmark` | `Job.cpp:286-290,74-76`；`Map.cpp:304-305` | 用于“一块地只能派一个挖/耕作业” |
-| 地图标记（UI） | `Map::mapMarkers` + `Job::mapMarkers` | `AddMapMarker` | `~Job` 里 `RemoveMarker` | `Job.cpp:315-318,77-80` | id 列表未存档 |
-| 连通实体（工坊/生殖池等） | `Job::connectedEntity` | `ConnectToEntity()` | `~Job` 里 `connectedEntity->CancelJob()` | `Job.cpp:68,263-267` | 析构回调，见 3.8 |
+| 地图地面标记 | `Map::marks` + `Job::markedGround` | `MarkGround(coord)` | `~Job` 里 `Unmark` | `Job.cpp:286-290,72-74`；`Map.cpp:304-305` | 用于“一块地只能派一个挖/耕作业” |
+| 地图标记（UI） | `Map::mapMarkers` + `Job::mapMarkers` | `AddMapMarker` | `~Job` 里 `RemoveMarker` | `Job.cpp:316-318,75-77` | id 列表未存档 |
+| 连通实体（工坊/生殖池等） | `Job::connectedEntity` | `ConnectToEntity()` | `~Job` 里 `connectedEntity->CancelJob()` | `Job.cpp:68,261-264` | 析构回调，见 3.8 |
 
 设计要点与坑：
 
@@ -164,7 +164,7 @@ Goblin Camp **没有统一资源锁/预约管理器**，预留散落在 7 处字
 NPC 自己还会构造不经过 JobManager 的**内部作业**（`job->internal = true`）：`Idle`（`Source/Entity/NPC.cpp:1628-1652`）、`Flee`（`1601-1626`）、`Huh?`（醉酒，`1589-1600`）、`Leave`（阵营超时，`Source/Mechanism/Faction.cpp:206-213`）、`Follow orders`（小队，`NPC.cpp:1900`）、`Patrol`/`Destroy building`/`Attack settlement`/`Steal`（阵营，`Faction.cpp:215-300`）、`Migrate`（事件，`Source/Mechanism/Events.cpp:370-395`）、饥饿/口渴/疲劳内部作业（`NPC.cpp:268-406`）、`Jump into water` 等。
 
 - `internal` 只影响一件事：失败时**不**调用 `JobManager::CancelJob`（`NPC.cpp:235`），因此不会重试，也不会进 waitingList。
-- 内部作业的“WAIT 计时”语义：`case WAIT: if (++timer > currentTarget().X()) { timer=0; TaskFinished(SUCCESS); }`（`NPC.cpp:783-786`）。每执行一次 Think 迭代（约 5Hz）计时 +1，所以 `WAIT(x)` 的实际时长约为 `x/5` 秒。代码里全是 `5*5`（5 秒）、`5*15`（15 秒）这类写法（`NPC.cpp:1960,1966`；`NPC.cpp:1647` 的 `Random::Generate(9)` 是 0..9 → 0..1.8 秒）。
+- 内部作业的“WAIT 计时”语义：`case WAIT: if (++timer > currentTarget().X()) { timer=0; TaskFinished(SUCCESS); }`（`NPC.cpp:783-786`）。每执行一次 Think 迭代（约 5Hz）计时 +1，所以 `WAIT(x)` 的实际时长约为 `x/5` 秒。代码里全是 `5*5`（5 秒）、`5*15`（15 秒）这类写法（`NPC.cpp:1970,1982,1990`；`NPC.cpp:1647` 的 `Random::Generate(9)` 是 0..9 → 0..1.8 秒）。
 - `NPC::Think()` 的节拍：构造时 `thinkSpeed = UPDATES_PER_SECOND/5 = 5`（`NPC.cpp:109`），每 tick `timeCount += 5`，循环条件为 `timeCount > 25`（严格大于）（`NPC.cpp:664-670`），稳态下每 5 tick 触发一次，即 5Hz；每次触发 `timeCount -= 25`。由于初始为 0，第一次触发在第 6 tick，之后每 5 tick 一次。`while` 内先后做：`React`（50% 概率，`Random::GenerateBool()`，`NPC.cpp:672`）、邻格非友军自动 `Hit`（`674-684`）、KILL 目标丢失判定（1/5 且无 LOS，`686-694`）、若 `!jobBegun` 则 `ValidateCurrentJob()`（`701-705`）、然后 `switch(action)`（`708` 起）。
 - `NPC::Move` 的推进与节拍解耦：每 tick 都调用（`NPC.cpp:661`），`nextMove += MOVESPEED`（奔跑）或 `MOVESPEED/3`，每累计 >100 走一步（`NPC.cpp:1675-1722`）。`run` 由“是否在领地内”“是否处于攻击/逃跑/地形修饰”决定；移动速度还会被 `Map::GetMoveModifier(pos)` 与背包 `bulk` 扣减（`NPC.cpp:418-427`）。
 
@@ -406,8 +406,8 @@ if (type ∈ dumpables && difference < (minimums[type] <= 0 ? 100 : minimums[typ
 `ItemAdded/ItemRemoved`（`Stockpile.cpp:596-645`、`647-677`）——**需求模型的全部实现**：
 
 - 加入物品：对该物品所有 `categories` 的 `amount[cat]++`。
-- 若 `Presets[type].fitsin >= 0`（该物品可放入某类容器）：`++demand[fitsin]`——即“多了一个需要容器收纳的物品，对容器容量的需求 +1”。随后若 `|demand - lastDemandBalance| > 10`，调用 `Game::RebalanceStockpiles(fitsin, this)` 并更新基线（600-610）。这就是“某个库积压太多散货 → 让其他库把空容器调过来”的触发阈值（10）。
-- 若加入的是 `Container` 类物品：递归 `ItemAdded` 容器内每个物品、`container->AddListener(this)`、`demand[specificCategory] -= Presets[type].container`（容器容量冲抵需求）；若容器为空：`container->Reserve(false)` 后 `Reorganize()`（611-634）。
+- 若 `Presets[type].fitsin >= 0`（该物品可放入某类容器）：`++demand[fitsin]`——即“多了一个需要容器收纳的物品，对容器容量的需求 +1”。随后若 `|demand - lastDemandBalance| > 10`，调用 `Game::RebalanceStockpiles(fitsin, this)` 并更新基线（606-615）。这就是“某个库积压太多散货 → 让其他库把空容器调过来”的触发阈值（10）。
+- 若加入的是 `Container` 类物品：递归 `ItemAdded` 容器内每个物品、`container->AddListener(this)`、`demand[specificCategory] -= Presets[type].container`（容器容量冲抵需求）；若容器为空：`container->Reserve(false)` 后 `Reorganize()`（619-643）。
 - 移除物品：对称地递归移除容器内物品、`demand[specificCategory] += container`（注意源码是 `demand[category] = demand[category] - Presets.container`，即减去负数等于加回）、`--demand[fitsin]`、`amount--`（`647-677`）。
 - `GetDemand(cat)` 返回 `max(0, demand[cat])`，未登记返回 -1（`809-814`）。`GetAmount(cat)` 直接 `amount[cat]`（`816-818`）。
 - 空容器入库会立刻 `Reorganize()`（`821-847`）：扫描每个库格的 `*begin()`，若其可装（`fitsin>=0`）则找该库中 `NOTFULL` 的对应容器，建 `"Reorganize stockpile"`(LOW, `Attempts(1)`) 作业并 `ReserveSpace(container)`，把散货搬进去。
@@ -516,9 +516,9 @@ if (type ∈ dumpables && difference < (minimums[type] <= 0 ? 100 : minimums[typ
 | 13 | `Map::Update()`：`Naturify`(1/26)、`UpdateMarkers`、`weather->Update`、`UpdateCache` | 每 tick | `1263`（`Map.cpp:748-754`） |
 | 14 | 1Hz：进度等级检查、`Camp::Update()` | 1Hz | `1265-1281` |
 | 15 | `delays` 队列（倒计时到 0 执行回调） | 每 tick | `1283-1302` |
-| 16 | 游戏结束检测（人口 0） | 每 tick | `1304-1311` |
-| 17 | 火：每节点 50% 概率 `fire->Update()`；热量耗尽移除 | 每 tick | `1313-1331` |
-| 18 | 法术速度推进/移除 | 每 tick | `1333-1340` |
+| 16 | 游戏结束检测（人口 0） | 每 tick | `1301-1309` |
+| 17 | 火：每节点 50% 概率 `fire->Update()`；热量耗尽移除 | 每 tick | `1310-1328` |
+| 18 | 法术速度推进/移除 | 每 tick | `1330-1339` |
 | 19 | 非玩家阵营 `Faction[i]->Update()`：`++activeTime` | 每 tick | `1342-1345` |
 
 关键点：
@@ -533,18 +533,18 @@ if (type ∈ dumpables && difference < (minimums[type] <= 0 ? 100 : minimums[typ
 | `Random::Generate(49)==0`（水） | 1/50 | 1/50 | `Game.cpp:1165` |
 | `Random::Generate(25*5-1)==0`（入库扫描） | 1/125 | 1/125 | `Game.cpp:1220` |
 | `Random::Generate(UPDATES_PER_SECOND)==0`（`Naturify`） | 1/25 | **1/26** | `Map.cpp:749` |
-| `Random::Generate(UPDATES_PER_SECOND)==0`（bulk 重算） | 1/25 | **1/26** | `NPC.cpp:421` |
+| `Random::Generate(UPDATES_PER_SECOND)==0`（bulk 重算） | 1/25 | **1/26** | `NPC.cpp:423` |
 | `Random::Generate(59)==0`（dumpables） | 1/60 | 1/60 | `StockManager.cpp:254` |
 | `Random::Generate(25*4)==0`（生殖池污物/corpse） | 1/100 | **1/101** | `SpawningPool.cpp:93,113` |
 | `Random::Generate(25*5)==0`（生殖池 spawn/expand） | 1/125 | **1/126** | `SpawningPool.cpp:170` |
 | `Random::Generate(9)==0`（枯死） | 1/10 | 1/10 | `Farmplot.cpp:103` |
 | `Random::Generate(4)==0`（成熟判定） | 1/5 | 1/5 | `Farmplot.cpp:98` |
-| `Random::Generate(9)<8`（材料 80% 不可回收） | 80% | 80% | `Construction.cpp:222` |
+| `Random::Generate(9)<8`（材料 80% 不可回收） | 80% | 80% | `Construction.cpp:219` |
 | `Random::Generate(UPDATES_PER_SECOND*5-1)==0`（口渴/饥饿处理） | 1/125 | 1/125 | `NPC.cpp:445,447` |
 | `Random::Generate(UPDATES_PER_SECOND*60*15-1)==0`（入侵随机） | 1/22500 | 1/22500 | `Events.cpp:60` |
 | `Random::Generate(UPDATES_PER_SECOND*60*2-1)==0`（良性动物） | 1/3000 | 1/3000 | `Events.cpp:66` |
 | `Random::Generate(UPDATES_PER_SECOND*60*30)==0`（移民/迁徙） | 1/45000 | **1/45001** | `Events.cpp:82,89` |
-| `Random::Generate(8)<7`（玩家 Idle 回营中心） | 7/8 | 7/8 | `NPC.cpp:1633` |
+| `Random::Generate(8)<7`（玩家 Idle 回营中心） | 7/8 | 7/8 | `NPC.cpp:1632` |
 | `Random::GenerateBool()`（React） | 50% | 50% | `NPC.cpp:672`；`Random.cpp:209-211` |
 
 ### 4.3 NPC 寻路限额：12 线程、非池化、同步回退
@@ -566,7 +566,7 @@ else { unlock; unlock; tFindPath(path, ..., false); }      // 主线程同步
 - **同步回退会阻塞主循环**：超过 12 个并发寻路（如迁徙事件一次性 `CreateNPCs` 后大量 `findPath`，`Events.cpp:252-390`）时，第 13 个起的 `tFindPath` 在主线程执行，可能把一帧拖到远超 40ms。
 - **`Move` 用 `scoped_try_lock(pathMutex)`**（`NPC.cpp:1682-1683`）：拿不到锁就本 tick 不移动、返回旧结果，避免主循环被寻路线程阻塞；但路径未算完且 `nopath` 为 false 时 `Move` 会一直“稍后重试”，对应 `if (pathIndex >= size) if (!findPathWorking) return PATHEMPTY`（`NPC.cpp:1712-1714`）。
 - **`IsPathWalkable()` 无锁读 `path`**（`NPC.cpp:1748-1755`）：被迁徙事件用于“首只动物能否走到对侧”，此时 `findPath` 可能刚启动异步线程（`tFindPath` 持 `pathMutex` 计算），读 `path->size()/get` 存在数据竞争 `[推断]`。另外迁徙循环 `while(tries<20)` 每次 `findPath` 不等待完成就 `IsPathWalkable`，第一次调用几乎必然读到未算完（size 可能为 0 或旧路径）的结果——`IsPathWalkable` 对空路径返回 true，等于“第一次尝试总是成功” `[推断]`，值得在迁移设计中避免。
-- **寻路回调与地形代价**：`Map` 实现 `ITCODPathCallback`，`getWalkCost`（`Source/Eden/Map.cpp:84-90`）对 `to` 取 `cachedTile(to).GetMoveCost(ptr)`；飞行返回 1（`Map.cpp:65-71` 附近的 `getWalkCost` 初段）。`IsWalkable(p, ptr)`（`Map.cpp:97-113`）结合 `cachedTile.walkable`、门/陷阱/隧道者等规则。
+- **寻路回调与地形代价**：`Map` 实现 `ITCODPathCallback`，`getWalkCost`（`Source/Eden/Map.cpp:84-90`）对 `to` 取 `cachedTile(to).GetMoveCost(ptr)`；飞行返回 1（`Map.cpp:84-90`，第 85 行）。`IsWalkable(p, ptr)`（`Map.cpp:97-113`）结合 `cachedTile.walkable`、门/陷阱/隧道者等规则。
 
 ### 4.4 CacheTile：字段、刷新与失效审计
 

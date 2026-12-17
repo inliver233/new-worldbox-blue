@@ -44,7 +44,7 @@
 | `src/engine/ThriveWorld.cs` | 约 80 | 全文 | Arch World 配置 |
 | `simulation_parameters/SimulationParameters.cs` + JSON | 约 300 + 多份 | 分段 | 数据驱动加载 |
 | `src/general/utils/WorldSeed.cs` | 约 70 | 全文 | 确定性种子派生 |
-| `src/general/base_stage/EditorBase.cs`、`EditorAutoEvoRun.cs`、`EditorAutoEvoPrediction.cs` | 约 900 / 170 / 300 | 分段/全文 | 编辑器与 Auto-Evo 衔接、预测 |
+| `src/general/base_stage/EditorBase.cs`、`src/auto-evo/EditorAutoEvoRun.cs`、`src/microbe_stage/editor/EditorAutoEvoPrediction.cs` | 约 1200 / 68 / 约 300 | 分段/全文 | 编辑器与 Auto-Evo 衔接、预测 |
 | `test/auto_evo.tests/` | 16 个 `.cs`，5330 行 | 列表 + 样本 | 测试覆盖边界 |
 
 ### 0.2 规模 [归纳]
@@ -175,10 +175,10 @@ Thrive 的 Patch 有两套人口：`gameplayPopulations`（局内实体/生成�
 
 ### 1.8 编辑器预测与探索工具
 
-- `EditorAutoEvoRun`（`src/general/base_stage/EditorAutoEvoRun.cs`）：继承 `AutoEvoRun`，在 `EditorBase.OnEditorReady` 创建；覆盖 `GatherInfo` 使其只针对"当前物种 ASpecies/其 Patch"执行：把候选物种（`configuration` 中测试的物种）放入 `world.Species`，用 `EnsurePatchesHaveSpecies`/`CollectEnergyInfo` 等准备数据；用于编辑器右侧"Auto-Evo 预测"面板。
-- `EditorAutoEvoPrediction`（`src/general/base_stage/EditorAutoEvoPrediction.cs`）：监听编辑器物种变化，防抖 0.95s（`updateTimer = 0.95`）；若正在跑则 `Stop`（取消并等任务结束），然后新建预测运行；`Stop` 在主线程用 `Thread.Sleep(1)` 忙等直到任务反映取消 [详见 §11 性能坑]；结果回调到 `EditorAutoEvoPredictionPanel` 展示"新物种/灭绝/人口变化"。
-- `AutoEvoExploringTool`（`src/auto-evo/AutoEvoExploringTool.cs`，约 130 行）：研究用工具；对 `selectedWorlds` 循环 `run.FullSpeed = true`、`run.TrackMemoryInfo = true`，并导出 CSV；主线程 `foreach` 阻塞跑完后更新 UI。
-- UI 侧查看 Miche：`PopupMicheViewer.cs`（`src/auto-evo/PopupMicheViewer.cs`）显示每 Patch 树与各节点分数；`FoodChainDisplay.cs` 从 Miche 摘食物链。
+- `EditorAutoEvoRun`（`src/auto-evo/EditorAutoEvoRun.cs:7-68`）：继承 `AutoEvoRun`，在编辑器内由 `EditorAutoEvoPrediction` 创建（构造参数 `world, globalCache, originalEditedSpecies, modifiedProperties, editorTargetPatch`）。覆盖 `GatherInfo`：用 `replacements = { OriginalEditedSpecies → ModifiedProperties }` 建立 `generateMicheCache`（`SetSpeciesReplacements`），对所有 Patch 建 Miche；只跑一个 `CalculatePopulation(..., replacements, CollectEnergyInfo)` 步骤（`EditorTargetPatch != null` 时用 `EnsurePatchesHaveSpecies` 把修改后的物种"确保"在目标 Patch，初始人口至少 `AUTO_EVO_PREDICTION_MOVE_EMPTY_EXTRA_POPULATION=50`）；可选 `ApplyPlayerPopulationChangeClamp`（默认 true）走玩家钳制步；不跑 `ModifyExistingSpecies`/`MigrateSpecies`，所以预测只是"若玩家把当前改动带进下一轮，物种人口会怎样"。
+- `EditorAutoEvoPrediction`（`src/microbe_stage/editor/EditorAutoEvoPrediction.cs:9-130`）：监听编辑器改动，`autoEvoPredictionDirty=true`；`_Process` 中当 `autoEvoPredictionStartTimer >= AUTO_EVO_PREDICTION_UPDATE_INTERVAL(0.95)`（初始计时 5s，`15`）时才启动；启动前若旧预测还在跑则 `CancelPreviousAutoEvoPrediction()`；`Stop()` 在主线程用 `while (!CancelPreviousAutoEvoPrediction()) Thread.Sleep(1);` 忙等（`43-48`）[详见 §11 性能坑]；结果通过回调 `UpdateAutoEvoPrediction`/`DisplayCompletedPrediction` 送到 `EditorAutoEvoPredictionPanel`。预测 `run.Start()` 后由后台线程跑，编辑器主线程不阻塞。
+- `AutoEvoExploringTool`（研究用工具）：对 `selectedWorlds` 循环 `run.FullSpeed = true`、`run.TrackMemoryInfo = true`，并导出 CSV；主线程阻塞跑完后更新 UI。
+- UI 侧查看 Miche：`PopupMicheViewer.cs` 显示每 Patch 树与各节点分数；`FoodChainDisplay.cs` 从 Miche 摘食物链。
 
 ### 1.9 端到端调用链（两条主线）
 
@@ -768,6 +768,102 @@ function GenerateMutations(baseSpecies, micheNode, depth, lastChild, speciesInPa
 - `SolveDayAndNightDrain`（`384-393`）：白天用 `CompoundAmountType.Biome` 解，夜间用 `Minimum` + 无限储存解，用于"夜间消耗储存"的分析/UI。
 
 [归纳] 这是 Thrive 把"细胞器过程网络"变成可判定问题的关键组件：它把"自产自销的闭环"显式判为不可持续（初始 Limit=0 再迭代抬升），而真实由环境提供输入的"开环"过程直接全速；`SelfSupplyLimits` 的 `Demand`、`Production` 又反过来被 `MaintainCompoundPressure` 用作自给分数。对自研模拟的启发是：**多资源转化系统必须防止"无中生有"的循环，并把自给率作为可评分中间量**。
+
+---
+
+
+## 5. 微生物模拟（microbe_stage）与环境
+
+### 5.1 化合物与过程的数据驱动
+
+- `Compound` 是 `ushort` 枚举（`simulation_parameters/microbe_stage/Compound.cs:16-60`）：`Invalid=0, ATP=1, Ammonia=2, Phosphates=3, Hydrogensulfide=4, Glucose=5, Oxytoxy=6, Mucilage=7, Iron=8, Oxygen=9, Carbondioxide=10, Nitrogen=11, Sunlight=12, Temperature=13, Radiation=14, Luciferase=15, LastInbuiltCompound=15, MaxInbuiltCompound=8096, FirstCustomCompound=8097, MaxCompoundType=65535`；注释说明"新增值只能追加、不可删除；16 位以节省大量化合物数据的空间"。
+- `CompoundDefinition`（`simulation_parameters/microbe_stage/compounds.json` 加载，15 个条目：atp、ammonia、phosphates、hydrogensulfide、glucose、oxytoxy、mucilage、iron、oxygen、carbondioxide、nitrogen、sunlight、temperature、radiation、luciferase）：字段含 `Volume`、`IsCloud`、`IsAlwaysUseful`、`IsEnvironmental`、`CanBeDistributed`（决定 SelfSupply 池分组）、`CanBeInitialCompound`、`Digestible`、`Colour`/`BarColour`、`IconPath`（`compounds.json` 头部；`CompoundDefinition.cs`）。
+- `BioProcess`（`src/microbe_stage/BioProcess.cs`）：`Name`、`Inputs`/`Outputs`（`CompoundDefinition → float`，JSON 临时用 `Compound` 枚举键反序列化）、`IsMetabolismProcess`、运行时分配 `ProcessId`（非持久化，`ProcessId` 注释 `28-33`）。`bio_processes.json` 共 **29** 个过程，例如 `respiration`（氧 1 + 葡萄糖 0.10 → ATP 70 + CO2 1）、`glycolysis`（葡萄糖 0.006 → ATP 2）、`photosynthesis`、各类毒素合成（cytotoxin/oxytoxy/macrolide/channelInhibitor/oxygenInhibitor + bacterial 变体）、`nitrogenFixing`/`nitrogenaseReaction`、`chemoSynthesis`、`chromatophore_photosynthesis`、`iron_chemolithoautotrophy`、`thermosynthesis`、`ferrosynthesis`、`radiosynthesis`、`luciferaseSynthesis` 等。
+- `organelles.json` 共 **32** 个器官（含 pilus、flagellum、nucleus、mitochondrion、vacuole、chemosynthesizing proteins、chromatophore、thermosynthase、radiolysis 等）。字段示例（`organelles.json` 头部 pilus）：`MPCost=30`、`InitialComposition{ammonia:1, phosphates:1}`、`Hexes`（六边形坐标列表）、`Processes`、`FeatureTags`（如 `Pilus`、`Binding` 等，决定行为/耐受/基因策略过滤）、`Density`、`RelativeDensityVolume`、`UnlockConditions`、`Upgrades`、`AvailableUpgrades`（含 `MPCost`、`ToxinType` 等）。
+- `biomes.json` 共 **14** 个生物群系（default/Epipelagic、aavolcanic_vent、tidepool、bathypelagic、abyssopelagic、mesopelagic 等），含 `Background`、`Sunlight`、`EnvironmentColour`、`WaterCurrents`，以及 `Conditions`（`Compounds`、`Chunks`、`Pressure` 等，对应 `Biome`/`BiomeConditions`）。
+- `membranes.json` 6 种膜（single、double、cellulose、chitin、calciumCarbonate、silica），字段含 `OsmoregulationFactor`、`MovementFactor`、`Hitpoints`、`CellWall`（是否禁吞噬）等；`enzymes.json` 4 种酶（lipase、cellulase、chitinase、rusticyanin）；`meteors.json` 6 种陨石。
+
+### 5.2 ProcessSystem 的实时与离线计算
+
+`ProcessSystem`（`src/microbe_stage/systems/ProcessSystem.cs`，1616 行）同时承担"局内实时过程结算"与"编辑器/Auto-Evo 的静态平衡计算"：
+
+- 系统特性（`ProcessSystem.cs:33-38`）：`[RunsAfter(typeof(CompoundAbsorptionSystem))]`、`[RunsBefore(typeof(OsmoregulationAndHealingSystem))]`、`[RunsBefore(typeof(MicrobeMovementSystem))]`、`[ReadsComponent(typeof(MicrobeEnvironmentalEffects))]`、`[RunsOnMainThread]`、`[RuntimeCost(26)]`。即每帧主线程运行、读环境效果、在吸收之后/渗透与运动之前结算。
+- 静态 API：`CalculateProcessMaximumSpeed(process, speedModifier, biome, pointInTimeType, requireInputCompoundsInBiome)`（`710-827`）：
+  - `speedFactor = 1`；若 `requireInputCompoundsInBiome`，任一非 ATP 输入在环境中不可用 → `speedFactor = 0`（`719-733`）；
+  - 环境输入（`Compound.IsEnvironmental`，如阳光/温度）：`CalculateEnvironmentalInputRate`（`1282-1288`）：温度用 `CalculateTemperatureEffect` = `clamp(t / 100, 0, 2 - t/100)`（`1021-1026`，最适 100°C），其余用 `availableInEnvironment / inputAmount`；`efficiency *= availableInEnvironment`（记录为 Efficiency）；`speedFactor *= availableRate`；
+  - `speedFactor *= process.Rate * speedModifier`；写 `WritableInputs`/`WritableOutputs`（非环境输入×speedFactor、输出×speedFactor、ATP 产耗）；返回 `ProcessSpeedInformation`（`CurrentSpeed`、`Efficiency`、`WritableLimitingCompounds`、`AvailableAmounts`、`AvailableRates`、`WritableFullSpeedRequiredEnvironmentalInputs`）。
+  - 重载 `CalculateProcessMaximumSpeed(process, speedModifier, biome, pointInTimeType, SelfSupplyLimits?)`（`840-857`）：有 `SelfSupplyLimits` 时用 `speedModifier * limit.Limit * version`，把自供给限制乘进速度上限。
+- 实时 `RunProcess`（`1412-1616`）：
+  - 计算 `spaceConstraintModifier`：输入可用量不足时，按 `neededModifier = spaceConstraintModifier * (available / removed)` 缩小本步速度，仅当 `neededModifier > Constants.MINIMUM_RUNNABLE_PROCESS_FRACTION(1e-5)` 才接受，否则不跑；输出侧容量不足同理（`1468-1545`）；
+  - `totalModifier = effectiveRate * environmentModifier * spaceConstraintModifier * process.SpeedMultiplier`（`1565`）；若 `isATPProducer` 且 `ATPProductionSpeedModifier != 0`，乘该修正（<0 时停止，`1568-1579`）——这是"缺氧/抑制"或调试开关用的系数；
+  - 然后按 `Inputs` 扣化合物、`Outputs` 加化合物；失败时记录统计并返回（`1583-1616`）。
+- `Update(...)` 查询（`1298` 起）：每实体的 `overallSpeedModifier` 来自 `MicrobeEnvironmentalEffects.ProcessSpeedModifier`（耐受度解析结果）；先校验 NaN/Infinity/负值兜底为 1（`1310-1317`，注释 #5928）；再对每个 `TweakedProcess` 调 `RunProcess`（带 `delta`）。
+- 重要区分：**Auto-Evo 不运行 `ProcessSystem.RunProcess`**，只复用其静态 `ComputeEnergyBalanceSimple`/`ComputeCompoundBalance`/`CalculateProcessMaximumSpeed`；因此 Auto-Evo 的模型是"稳态连续流"，局内是"每帧有限库存流"。
+
+### 5.3 环境条件与昼夜
+
+`BiomeConditions`（`src/microbe_stage/BiomeConditions.cs`）：
+
+- 五套/多套化合物字典：`CurrentCompounds`（当前时刻）、`AverageCompounds`（日均）、`MaximumCompounds`、`MinimumCompounds` 各由 `DictionaryWithFallback<Compound, BiomeCompoundProperties>` 包装（`49-61`），回退到 `compounds`（基础模板值）；`Compounds`/`ChangeableCompounds` 指向可修改的 `compounds`（`115-124`）；`CombinedCompounds` 把环境化合物与块含化合物合并（`130` 起）；`Chunks`（`Dictionary<string, ChunkConfiguration>`）、`Pressure`（默认 101325，`75`）、`StartingTemperatureValue`/`StartingSunlightValue`（`ApplyPatchEnvironmentVariation` 记录，`1034-1035`）。
+- `CompoundAmountType`（`src/general/CompoundAmountType.cs:9-43`）：`Current`、`Maximum`（跨百万年尺度，不用于局内）、`Minimum`、`Average`（日均）、`Biome`（模板/长期条件，Auto-Evo 主用）、`Template`。昼夜变化时 `Current` 随游戏内时刻插值，`Average`/`Biome` 不变——Auto-Evo 评能量用 `Average`，世界长期演化改 `Biome`。
+- `BiomeCompoundProperties` 字段：`Density`、`Amount`、`Ambient`（如光照/温度是环境量，云化合物主要用 Density×Amount）；`ChunkConfiguration`：`Size`、`Density`、`Compounds`、`ChunkScale`、`Dissolves`、`VentAmount`、`Damage` 等（`ChunkConfiguration.cs`）。
+- `DayNightCycle`（`src/general/DayNightCycle.cs`）：
+  - `DayLightFraction = max(1 - daytimeMultiplier * (FractionOfDayElapsed - 0.5)^2, 0)`，`daytimeMultiplier = 2^(2 / daytimeFraction)`（`78-82`、`167-170`）；默认 `DaytimeFraction` 0.5、`DayLength` 180s（`Constants.DEFAULT_DAY_LENGTH=180`，`Constants.cs:34`；`WorldGenerationSettings.cs:305-316`）；
+  - 平均光照为上述抛物线的定积分（解析式 `IntegratePointwiseSunlight`，`199-202`），`ApplyWorldSettings` 时缓存；`Process(delta)` 推进 `FractionOfDayElapsed = (x + delta / realTimePerDay) % 1`（`149-155`）；开局从正午（0.5）开始（`36-43`）。
+  - 对 Auto-Evo 的影响：`isDayNightCycleEnabled` 时，`CompoundCloudPressure`/`ChunkCompoundPressure`/`ReproductionCompoundPressure` 使用 `GetUsesVaryingCompoundsForSpecies` 判断物种是否依赖随时间变化的化合物，并按 `Activity / AI_ACTIVITY_TO_BE_FULLY_ACTIVE_DURING_NIGHT(340)` 与 `AUTO_EVO_MAX_NIGHT_SESSILITY_COLLECTING_PENALTY(0.7)` 下调活动度；能量平衡用 `CompoundAmountType.Average`，自供给用 `SolveDayAndNightDrain`/`SolveCurrentWithStorage` 模拟"白天储存、夜间消耗"。
+
+### 5.4 PatchMap 程序化生成
+
+`PatchMapGenerator.Generate(settings, defaultSpecies, random)`（`src/microbe_stage/PatchMapGenerator.cs:12-229`）：
+
+1. 随机源默认 `new XoShiRo256starstar(settings.Seed)`（`14`）；世界尺寸决定区域数：Small `random.Next(4,6)`、Medium `Next(7,9)`、Large `Next(10,12)`（`25-43`）；区域间最小距离 `minDistance = 180`（`45`）。
+2. 区域坐标（`GenerateCoordinates`，`466-498`）：Small 在 `[3,16)*100`、Medium `[3,20)*100`、Large `[3,24)*100` 的 2D 网格中随机取点，用 `CheckRegionDistance`/`CheckIfRegionsIntersect` 保证间距（`444-464`），最多重试 `Constants.PATCH_GENERATION_MAX_RETRIES`。
+3. 区域类型（`GetRandomRegionType`，`231-268`）按 `WorldOceanicCoverage`（Small/Medium/Large）用 `random.Next(0,100)` 抽 Continent/Sea/Ocean 比例；先保证有 vents 与 tidepool 区域（`74-78`）。
+4. 每个区域按 `RegionType` 生成海面到深海/海沟的 Patch 链：`Epipelagic` 等海面群系、`Tidepool`、`Estuary`、中深层（`BiomeType` 枚举到 `Abyssopelagic`）、`Seafloor`、`Vents`、`Cave`（`BuildPatchesInRegion`，`505` 起）；海床光照按深度 `0.977^depth` 计算（`572`：`MathF.Pow(0.977237220956f, seafloor.Depth[1]) * 100 / 100`）；压力由 `CalculatePressure(depth, gravity, waterDensity)` 计算（`312`）。
+5. 区域图（`194-212`）：`edgeCount = random.Next(vertexCount, Math.Max(vertexCount+1, 2*vertexCount-4))`；用 Godot `Geometry2D.TriangulateDelaunay` 做 Delaunay 三角化（`342-351`），再 `SubtractEdges` 随机删边直到剩 `edgeCount` 且**保持连通**（`353-423` 用 DFS 检查连通性）；按邻接矩阵 `LinkRegions`；`ConnectPatchesBetweenRegions`（`755` 起）连接跨区域水 Patch（排除 Tidepool）；`map.CreateAdjacenciesFromPatchData()` 生成 Patch 邻接。
+6. 更新各 Patch 平均光照（`219-224`：`DayNightCycle.CalculateAverageSunlight`），`ApplyPatchEnvironmentVariation`（`1003-1037`）按世界设置的 `HydrogenSulfideLevel/GlucoseLevel/IronLevel/AmmoniaLevel/PhosphatesLevel/RadiationLevel` 调各化合物（`ApplyCompoundVariation`），对表层 Patch 调温度（`ApplyTemperatureVariation`），并记录 `StartingTemperatureValue/StartingSunlightValue`。
+7. 起始 Patch（`ConfigureStartingPatch`，`971-995`）：`Origin = Vent → vents`、`Pond → tidepool`、`Panspermia → randomPatch`（`randomPatch` 在此前用同一随机流选出，保证同种子与起点无关），随后 `CurrentPatch.AddSpecies(defaultSpecies, INITIAL_SPECIES_POPULATION(100))`（`Constants.cs:490`）。
+
+`PatchMap` 维护 `Patches` 字典、`CurrentPatch`、区域 `Regions`、以及 `AddPatch/RemovePatch/LinkPatches`、`GetSpeciesGlobalSimulationPopulation`、`DiscardGameplayPopulations`、`RemoveExtinctSpecies`、`RecordSnapshot` 等（`PatchMap.cs` 与 `Patch.cs`）。`Patch` 的 `currentSnapshot` 持有 `SpeciesInPatch`（模拟账本）与 `Biome`（可变 `BiomeConditions`）；`gameplayPopulations` 是另一本表现账本（`Patch.cs:25-33`、`120-124`）；`RecordSnapshot(true)` 把当前状态压入 `history`（`Deque<PatchSnapshot>`）供历史/图表使用（`Patch.cs:33`、`107-109`；历史长度上限见 §8）。
+
+### 5.5 TimedWorldOperations 与 16 个世界效果
+
+`GameWorld` 构造时用 `random = new XoShiRo256starstar(WorldSeed.Derive(settings.Seed, Domain.WorldEvents))` 注册 `TimedWorldOperations`（`GameWorld.cs:70-108`）。注册顺序即执行顺序（`TimedWorldOperations.OnTimePassed` 顺序 `foreach`，`46-75`；`RegisterEffect(name, effect, last=true)`，`last=false` 时插到倒数第二，`80-92`）：
+
+1. `photosynthesis_production`（`PhotosynthesisProductionEffect`）：对每个非空 Patch 的物种，用 `AmmoniaProductionEffect.GetSpeciesModifiersForEffect` 取过程列表与耐受/特化，对涉及 O2/CO2 的过程调 `CalculateEffectiveProcessSpeedForEffect`；`oxygenBalance += 产出 * 1.2 * speed * 人口`，输入 `input * 0.8 * speed * 人口` 反向扣减（`outputModifier=1.2, inputModifier=0.8, modifier=0.000012`，`PhotosynthesisProductionEffect.cs:55-143`），最后 `ApplyLongTermCompoundChanges` 写入 `Biome`；
+2. `volcanism`：向 Patch 添加火山 CO2 等（受上限）；
+3. `ammonia_production`：固氮器官产氨、按物种繁殖氨成本消耗；
+4. `nitrogen_control`：`maxLevel=MAX_NITROGEN_LEVEL`、`minLevel=SOFT_MIN_NITROGEN_LEVEL`；超过上限则 `-excess - rand*0.07`，低于下限则补 `half + half*rand`（`NitrogenControlEffect.cs:62-103`）；它**不**用 `WorldSeed.Domain.NitrogenControl`，而是在注册时从 `WorldEvents` 流取一个 `random.Next64()` 并持有自己的 `XoShiRo256starstar`（`GameWorld.cs:82`、`NitrogenControlEffect.cs:19-27`）；
+5. `global_glaciation_event`（`GlobalGlaciationEvent`）：全局降温/冰川期事件，持续若干代（`-1` 未开始、`0` 已结束不再发生）；
+6. `meteor_impact_event`（`MeteorImpactEvent`）：陨石撞击（改变化合物/块，6 种陨石模板见 `meteors.json`）；
+7. `underwater_vent_eruption`（`UnderwaterVentEruptionEvent`）：深海喷口喷发，产 H2S 与 CO2；
+8. `runoff_event`（`RunoffEvent`）：陆地径流（从模板 Patch 把化合物/块按密度加到附近水域）；
+9. `upwelling_event`（`UpwellingEvent`）：上升流（深层营养到表层）；
+10. `current_dilution_event`（`CurrentDilutionEvent`）：洋流稀释；
+11. `patch_events_manager`（`PatchEventsManager`）：必须在各 patch event 之后；按活跃事件调整 Patch 的温度/阳光（注释 `PatchEventsManager.cs:5-7`、`GlobalGlaciationEvent.cs:29`）；注释 `GameWorld.cs:84` 强烈要求它是 patch event 中的最后一个；
+12. `sulfide_consumption`（`HydrogenSulfideConsumptionEffect`）：按吃硫的细胞量消耗 H2S（设下限，防止喷口无限加硫）；
+13. `compound_diffusion`（`CompoundDiffusionEffect`）：在 Patch 间扩散特定标记化合物，并考虑海洋深度（注释 `7-8`）；
+14. `iron_oxidation`（`IronOxidationEffect`）：氧气升高时把铁氧化减少（有下限）；
+15. `marine_snow`（`MarineSnowDensityEffect`）：按物种人口调整"海雪"密度（只有出现微生物尸体后才合理）；
+16. `reduce_glucose`（`GlucoseReductionEffect`）：逐代降低葡萄糖（早期更易、后期更难）。
+
+此外 `GameWorld` 对 `HydrogenSulfide/Glucose/Iron/Ammonia/Phosphates/Radiation` 调用 `ApplyCompoundLevelToEvents`（`GameWorld.cs:110-116`）把新游戏设置里的"化合物丰度档位"写进相应效果；`PatchEventsManager` 等每个效果各持自己的 `random.Next64()` 流，注册顺序固定 → 同种子同事件序列（`GameWorld.cs:81` 注释）。
+
+[归纳] 世界效果本质是"**长期演化层**"：它们只在 `OnTimePassed`（编辑器时间跳 50Myr）时批量跑，并**直接写 `patch.Biome`**；Auto-Evo 每轮读的是更新后的 `Biome`，所以生态与地质/大气是一个单向耦合：世界效果改环境 → Auto-Evo 重新分配生态位与人口 → 下一代世界效果再按新物种群落计算（如光合作用产氧、固氮产氨、海雪、硫消耗）。这形成负反馈闭环：光合放氧↑→铁氧化↓→铁依赖物种↓；喷口产硫↑→硫消耗↑。
+
+### 5.6 局内模拟与 Auto-Evo 的衔接
+
+- 人口变更入口：`GameWorld.AlterSpeciesPopulationInCurrentPatch(species, amount, reason)` 与 `AlterSpeciesPopulation(...)`（`GameWorld.cs` 相关段）：非玩家死亡每只 `CREATURE_DEATH_POPULATION_LOSS = -30`（`MicrobeDeathSystem.cs:385-395`，`Constants.cs:1302`）；非玩家繁殖每次 `CREATURE_REPRODUCE_POPULATION_GAIN = +50`（`MicrobeReproductionSystem.cs:587-601`，`Constants.cs:1303`）；有性繁殖 `×3`（`CREATURE_REPRODUCE_SEXUAL_POPULATION_GAIN = 150`，`Constants.cs:1304`）。玩家物种的死亡/繁殖按 `difficulty.PlayerSpeciesAIPopulationStrength` 缩放（`MicrobeDeathSystem.cs:390-395`、`MicrobeReproductionSystem.cs:596-600`）。
+- 这些调用默认不是 immediate，只把 `ExternalEffect` 加入 `GameWorld.ExternalEffects`；玩家在局内死亡（`immediate`）才会立刻改 `gameplayPopulations` 并留下相同的外部效果记录，待下一轮 Auto-Evo 合并（`§1.5`）。`PlayerAutoEvoStrength` 再把玩家物种的 Auto-Evo 预测变化按难度系数缩放（§1.5）。
+- 进入编辑器：`EditorBase._Process`/加载流程若 `IsAutoEvoFinished()` 为假，显示加载界面并调 `FinishAutoEvoRunAtFullSpeed()`（`EditorBase.cs:734-743`）；`GameWorld.FinishAutoEvoRunAtFullSpeed` 会把 `run.FullSpeed = true` 并推进到完成。若已完成则直接 `OnEditorReady()`。
+- 编辑器内 Auto-Evo 结果应用于世界：`ApplyAutoEvoResults`（`EditorBase.cs:1175-1186`）：`run.ApplyAllResults(FreeBuilding)`（自由建造模式下玩家不可灭绝）→ `AddCurrentGenerationToHistory()` → `ResetAutoEvoRun()`（清空 `GameWorld.autoEvo`，使微生物阶段返回时重新开始）。
+- 编辑器预测：见 §1.8 的 `EditorAutoEvoRun`/`EditorAutoEvoPrediction`；预测运行不修改世界（只构造一个 `EditorAutoEvoRun` 在副本上计算，`Replacements` 把玩家当前编辑中的物种替换进 Miche）。
+
+### 5.7 阶段与细胞模拟的其它点（补）
+
+- 微生物实体在 Arch ECS 中由 `MicrobeWorldSimulation` 驱动（`src/microbe_stage/MicrobeWorldSimulation.cs`）；`MicrobeStage` 在每帧推进 `ProcessSystem` 等系统，同时在 `OnProcessFixedLogic` 中视 `RunAutoEvoDuringGamePlay` 调整可用线程数（见 §7.3）。
+- `MicrobeDeathSystem` 除了记人口，还处理尸体分解/吞噬；`MicrobeReproductionSystem` 除人口外还触发分裂与初始化合物填充。
+- 局内化合物云/块来自 `CompoundCloudSystem`/`FloatingChunks`（表现层），与 `BiomeConditions` 的 `Average`/`Biome` 值是两套数据：Auto-Evo 不读云实体，**只读 `BiomeConditions` 的统计量**（`AverageCompounds`、`Chunks` 的 `Density`）——见 §11 的"模型-表现偏差"坑。
 
 ---
 

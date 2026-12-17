@@ -48,3 +48,13 @@
 - **A-01 每格 16 B 热层注册表**：`state` 为火/冰唯一权威，`flags` 移除火/冰位；`grazed/recover` 入暖层；`shadow` 派生；删 `river_flow`（`flow_dir`+`RiverClass`）；`rsv→state`。总预算 16 B/格（1024²=16 MiB、2048²=64 MiB）。热层新增字段须改注册表与 `size_of` 断言。
 - **A-02 元素层为稀疏覆盖层**：主世界不做全图落沙/气压；第 19 章稀疏元素覆盖层（4 B/格，仅活跃 32×32 块，4 KiB/块），crate `wb_world::elem`，火/水以 04 章 `Burns`/`water` 为权威，经 `HeatSources`/`water`/`Burns` 三接口交互；GPU 仅视觉。
 - **A-03 尺度换算**：1 格=4 m、10 tick/s → `p = v(m/s)/40` 概率门/冷却；任何“每 tick 扩散一格”必须附换算依据。
+
+## 6. 主进程已裁决事项 · 基线/前作（DR-01…DR-08 摘要；详见 CONFLICT_ADJUDICATION.md §B）
+
+- 双层编号：L-xx 根因层（15 号 §1.5）+ L01–L36 规则层。
+- 唯一数字来源：`synthesis/blueprint/evidence-ledger.md`（待 R1 建档，骨架用 research-prior-lessons §4.2）；数字必须带六档状态戳 + 行内依据；旧 V1 数字标 `【旧构建】`；蓝图 13/14 前作基线只用 V2 20,000 步（EV-05）；bench 以 `E:/worldbox/docs/bench.md` 那套为唯一历史参照。
+- 15 号由 R1 授权修订（L37–L40、重写复盘记录状态，保留原编号与证据戳）。
+- 沿用常量：1 格=4 米、10 tick/s、400 tick=1 年、DAY_TICKS=240、对照种子 135/136/3271；不沿用抽象乡民 5 万–20 万、MAX_TOWNS=48、6 texel/格纹理、16×16 营地锁区。
+- 原型迁移门：引用原型结论须附 fixture+test+差异说明或标 `[原型未迁移]`。
+- 证据等级：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断；闭源机制只写“公开声称/第三方观察”。
+- 旧脚本仅 `tools/legacy/` 或 `docs/evidence/legacy/` 作历史对照；新 `wb_headless` 用 Rust 重写。

@@ -1,6 +1,6 @@
 # The Powder Toy 专项深挖摘要（模拟核心 / 空气场 / 元素表 / 热与反应 / 线程与渲染）
 
-> 配套全文：`DEEP_DIVE_physics_air_threads.md`（约 1.68 万中文字）。基线 `repos/20-powder-toy`，commit `b3e723a`（v100.1.402）。主报告未改动。
+> 配套全文：`DEEP_DIVE_physics_air_threads.md`（约 1.7 万中文字）。基线 `repos/20-powder-toy`，commit `b3e723a`（v100.1.402）。主报告未改动。
 
 ## 摘要（约 380 字）
 

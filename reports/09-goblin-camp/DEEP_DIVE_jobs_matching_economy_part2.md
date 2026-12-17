@@ -223,7 +223,7 @@ if (goals 非空):
 1. `Game::Reset()`（`Game.cpp:2305-2341`）：`npcList/natureList/itemList` 清空（先清 nature 再清 item 的注释：`Ice` 衰变时依赖），随后清空 `staticConstructionList/dynamicConstructionList`（先 item 后做是为了避免 `~Construction` 尝试入库），`Map::Reset()`、`JobManager::Reset()`、`StockManager::Reset()`、`Announce::Reset()`、`Camp::Reset()`、每个 `Faction::Reset()`、`Stats::Reset()`，删除 `StockManagerDialog`/`Menu`、`UI::Reset()`，最后 `delete instance`。
 2. `Game::TranslateContainerListeners()`（`Game.cpp:2375-2400`）：遍历 `itemList` 对 `Container` 调 `TranslateContainerListeners()`（把 `listenersAsUids` 还原为裸指针监听者）；遍历 static+dynamic 建筑中的 `Stockpile` 调 `TranslateInternalContainerListeners()`（`Stockpile.cpp:747-753`）。
 3. `Game::ProvideMap()`（`Game.cpp:2859-2880`）：给 `npcList`、`staticConstructionList`、`dynamicConstructionList`、`natureList`、`itemList`、`Map` 等重新注入 `Map*`（反序列化后成员 `map` 指针悬空）。
-4. `Faction::InitAfterLoad()`（`Faction.cpp:314-324`）在 `Game::load` 中、读 `npcList` 之前调用（`Game.cpp:2974-2975`）；`Faction::TranslateMembers()`（`Faction.cpp:332-341`）在读完 `npcList` 之后（`Game.cpp:2982`）。
+4. `Faction::InitAfterLoad()`（`Faction.cpp:314-324`）在 `Game::load` 中、读 `npcList` 之前调用（`Game.cpp:2974`）；`Faction::TranslateMembers()`（`Faction.cpp:332-341`）在读完 `npcList` 之后（`Game.cpp:2984`）。
 5. `NPC::load` 末尾根据 `typeName` 字符串还原类型（`NPC.cpp:3559-3633` 中 `StringToNPCType(typeName)`）并 `SetFaction(faction); InitializeAIFunctions();`（`3632-3633`）。
 6. `Map::load` 在版本 ≥2 时把所有坐标塞入 `changedTiles`（`Map.cpp:847-851`），下一次 `Map::Update → UpdateCache` 时重算全部 `CacheTile`——这是读档后缓存的一致性保障（代价是一次全图 O(W×H)）。
 
@@ -338,14 +338,14 @@ if (goals 非空):
 | P17 | `UpdateWorkshops(false)` 只删首个失效项 | `StockManager.cpp:358-378` | 全量清理或 `erase_if` |
 | P18 | 树指定 erase 后 for 又 ++，漏掉相邻树 | `StockManager.cpp:142-174` | erase 返回迭代器后不再自增 |
 | P19 | `difference -= treeFellingJobs.size()` 不区分树种/物品 | `StockManager.cpp:140` | 按 type 统计 |
-| P20 | 概率 `Generate(N)==0` 是 1/(N+1)；`Naturify`、bulk 重算、水桶/生殖池、移民/迁徙多处未减 1 | 上篇 4.2 表；`Map.cpp:749`；`NPC.cpp:421`；`Events.cpp:82,89` | 封装 `chance(1,N)` 并写单测 |
+| P20 | 概率 `Generate(N)==0` 是 1/(N+1)；`Naturify`、bulk 重算、水桶/生殖池、移民/迁徙多处未减 1 | 上篇 4.2 表；`Map.cpp:749`；`NPC.cpp:423`；`Events.cpp:82,89` | 封装 `chance(1,N)` 并写单测 |
 | P21 | `CacheTile.npcCount` 死字段；`operator=` 不写 `x/y` 却被 `GetMoveCost(void*)` 读取 | `Tile.cpp:457-509` | 移除或补全 |
 | P22 | `MoveTo/MoveFrom` 不标脏；`WaterNode::Depth` 只在 ≤20 标脏 | `Map.cpp:149-157`；`Water.cpp:324-329` | 与缓存字段同源更新 |
 | P23 | `UpdateCache` 在 tick 末才刷新；同 tick 后续 NPC 读旧缓存 | `Map.cpp:778-784`；`Game.cpp:1180-1263` | 统一写入路径/立即标脏+读时校验 |
 | P24 | `findPath` 每次 new TCODPath；线程达 12 回退主线程同步 | `NPC.cpp:1726-1745` | 线程池/队列、路径对象复用 |
 | P25 | `IsPathWalkable()` 无锁读 `path`；对空路径返回 true（迁徙首试可能误判成功） | `NPC.cpp:1748-1755`；`Events.cpp:252-390` | 状态机等待结果 |
 | P26 | `Squad::GetOrder` 先 ++ 导致 orders[0] 首轮跳过 | `Squad.cpp:70-77` | 先取后增 |
-| P27 | UI 把 PATROL 静默改写成 GUARD；`GetSquadJob` 未实现 PATROL | `UI.cpp:810-815`；`NPC.cpp:1960-2012` | 明确支持或移除 |
+| P27 | UI 把 PATROL 静默改写成 GUARD；`GetSquadJob` 未实现 PATROL | `UI.cpp:810-815`；`NPC.cpp:1970-2012` | 明确支持或移除 |
 | P28 | 小队成员 `aggressive=true` 的持久副作用 | `NPC.cpp:1900` | 记录/恢复原值 |
 | P29 | `Faction::StringToFactionType` 懒注册（名字写错会新建阵营）；`Faction::jobs` 死字段；`CancelJob` 空实现；`Normal`/`PATROL` 常量 | `Faction.cpp:107-119, 302-304`；`Faction.hpp:64` | 启动期校验名字、对齐 ID |
 | P30 | `FACTIONSTEAL` `++currentGoal` 越界后靠入口归零；`goalSpecifiers` 短于 `goals` 时卡死 | `Faction.cpp:246-263` | 环状游标 + 长度校验 |
@@ -389,8 +389,8 @@ if (goals 非空):
 | 肥/尸倾倒（SpawningPool） | 1/101 每 tick，`jobCount<4` | `SpawningPool.cpp:90-130` |
 | `SpawningPool` 扩展/生成 | 1/126 每 tick | `SpawningPool.cpp:170-180` |
 | 材料回收率 | 80%（`Generate(9)<8`） | `Construction.cpp:220-224` |
-| 生产进度阈值 | 100 次 USE（≈20 秒） | `Construction.cpp:392`；`NPC.cpp:993-1011` |
-| 需求再平衡阈值 | 10 | `Stockpile.cpp:604-610` |
+| 生产进度阈值 | 100 次 USE（≈20 秒） | `Construction.cpp:379,467-469`；`NPC.cpp:993-1011` |
+| 需求再平衡阈值 | 10 | `Stockpile.cpp:610-615` |
 | 饥渴/疲劳处理抽检 | 1/125 每 tick（30 秒） | `NPC.cpp:445-447` |
 | `Naturify` | 1/26 每 tick | `Map.cpp:749` |
 | 默认小队兵源 | 仅玩家阵营 orc，最高 health | `Game.cpp:2185-2203` |

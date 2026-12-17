@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:13:32.351Z",
+  "updated_at": "2026-12-17T10:15:36.698Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -17,7 +17,7 @@
       "id": "17-project-alice",
       "probe": "pop_economy_threads",
       "agent": "af43b9cf5d087fcad",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "18-cataclysm-dda",
@@ -47,7 +47,7 @@
       "id": "20-powder-toy",
       "probe": "physics_air_threads",
       "agent": "a9c4240b08e0a3aef",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "23-thrive",
@@ -197,7 +197,7 @@
       "id": "ext-worldsim",
       "probe": "ext_worldsim_projects",
       "agent": "a4f0d7cfaab13059b",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "ext-art",
@@ -215,7 +215,7 @@
       "id": "blueprint",
       "probe": "prior_lessons_research",
       "agent": "abe12475921e4db4d",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
@@ -239,7 +239,7 @@
       "id": "blueprint",
       "probe": "sim_ai_pathfinding_perf_research",
       "agent": "a5b141c12fea709e8",
-      "status": "dispatched"
+      "status": "done"
     }
   ]
 }

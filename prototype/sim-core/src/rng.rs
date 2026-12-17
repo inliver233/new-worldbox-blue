@@ -204,12 +204,13 @@ pub fn run() {
     }
     let (med, p95, _, mean) = stats(&pcg_ns);
     println!(
-        "[rng] PCG32 next_u32 x1e8: median={} p95={} mean={} | {} ({:.2} GB/s)",
+        "[rng] PCG32 next_u32 x1e8: median={} p95={} mean={} | {} ({:.2} G u32/s, 输出 {:.2} GB/s)",
         fmt_ms(med),
         fmt_ms(p95),
         fmt_ms(mean),
         fmt_ns_per(med / N as f64),
-        N as f64 / med
+        N as f64 / med,
+        4.0 * N as f64 / med
     );
 
     // --- xoshiro256** ---
@@ -227,12 +228,13 @@ pub fn run() {
     }
     let (med, p95, _, mean) = stats(&xo_ns);
     println!(
-        "[rng] xoshiro256** next_u32 x1e8: median={} p95={} mean={} | {} ({:.2} GB/s)",
+        "[rng] xoshiro256** next_u32 x1e8: median={} p95={} mean={} | {} ({:.2} G u32/s, 输出 {:.2} GB/s)",
         fmt_ms(med),
         fmt_ms(p95),
         fmt_ms(mean),
         fmt_ns_per(med / N as f64),
-        N as f64 / med
+        N as f64 / med,
+        4.0 * N as f64 / med
     );
 
     // --- 噪声：白噪声 ---

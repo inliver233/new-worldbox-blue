@@ -28,7 +28,7 @@ fn host_info() -> String {
         &[
             "-NoProfile",
             "-Command",
-            "$c = Get-CimInstance Win32_Processor | Select-Object -First 1; $cs = Get-CimInstance Win32_ComputerSystem; $os = Get-CimInstance Win32_OperatingSystem; \"CPU=\" + $c.Name.Trim() + \" | cores=\" + $c.NumberOfCores + \" | logical=\" + $c.NumberOfLogicalProcessors + \" | RAM_GiB=\" + [math]::Round($cs.TotalPhysicalMemory/1GB,1) + \" | OS=\" + $os.Caption + \" \" + $os.Version",
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $c = Get-CimInstance Win32_Processor | Select-Object -First 1; $cs = Get-CimInstance Win32_ComputerSystem; $os = Get-CimInstance Win32_OperatingSystem; \"CPU=\" + $c.Name.Trim() + \" | cores=\" + $c.NumberOfCores + \" | logical=\" + $c.NumberOfLogicalProcessors + \" | RAM_GiB=\" + [math]::Round($cs.TotalPhysicalMemory/1GB,1) + \" | OS=\" + $os.Caption + \" \" + $os.Version",
         ],
     );
     match ps {

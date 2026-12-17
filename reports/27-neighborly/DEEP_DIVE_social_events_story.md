@@ -513,18 +513,18 @@ class SocialRule:
 
 | 定义类 | 追加字段（锚点） |
 |---|---|
-| `CharacterDef`（455-516） | `first_name_factory="default"`, `last_name_factory="default"`, `sex=""`（**代码不读取，见 §4.4**）, `species=""`, `traits: list[CharacterDefTraitEntry]`, `skills: list[CharacterDefSkillEntry]`, `stats: list[CharacterDefStatEntry]`；重声明 `variants/extends/is_template/tags`（481-488）延续 `default_factory=dict` bug |
-| `CharacterDefTraitEntry`（397-421） | `with_id: str=""`, `with_tags: list[str]=[]`；`model_validator(mode="after")` 要求二选一，否则 `ValueError("Must specify 'with_tags' or 'with_id'")` |
-| `CharacterDefSkillEntry`（424-452） | `with_id`/`with_tags` + `value: Optional[int]` / `value_range: str`（同款 validator；`value_range` 被 `initialize_character_skills` 以 `"min-max"` 解析[推断：由 defaults.py:706-735 实现，本文未逐行核对 range 解析]） |
-| `CharacterDefStatEntry`（424-437? 实际 424-437 为 skill entry；stat entry 在 424 前，见 407-421） | `stat`, `max_value=255`, `min_value=0`, `is_discrete=True`, `value`, `value_range` |
-| `CharacterGenOptions`（472-485） | `first_name=""`, `last_name=""`, `age: int=-1`（**从未被读取**）, `life_stage: str=""`, `traits: list[str]=[]` |
+| `CharacterDef`（467-516） | `first_name_factory="default"`, `last_name_factory="default"`, `sex=""`（**代码不读取，见 §4.4**）, `species=""`, `traits: list[CharacterDefTraitEntry]`, `skills: list[CharacterDefSkillEntry]`, `stats: list[CharacterDefStatEntry]`；重声明 `variants/extends/is_template/tags`（481-488）延续 `default_factory=dict` bug |
+| `CharacterDefTraitEntry`（397-411） | `with_id: str=""`, `with_tags: list[str]=[]`；`model_validator(mode="after")` 要求二选一，否则 `ValueError("Must specify 'with_tags' or 'with_id'")` |
+| `CharacterDefSkillEntry`（431-449） | `with_id`/`with_tags` + `value: Optional[int]` / `value_range: str`（同款 validator；`value_range` 被 `initialize_character_skills` 以 `"min-max"` 解析[推断：由 defaults.py:706-735 实现，本文未逐行核对 range 解析]） |
+| `CharacterDefStatEntry`（414-428） | `stat`, `max_value=255`, `min_value=0`, `is_discrete=True`, `value`, `value_range` |
+| `CharacterGenOptions`（452-464） | `first_name=""`, `last_name=""`, `age: int=-1`（**从未被读取**）, `life_stage: str=""`, `traits: list[str]=[]` |
 | `JobRoleDef`（519-566） | `display_name`, `description`, `job_level`, `requirements`（legacy?）, `effects`（legacy）, `monthly_effects`, `stat_modifiers`, `periodic_stat_boosts`, `periodic_skill_boosts`（`DefaultJobRoleDef.instantiate` 只消费 `job_level`/`monthly_effects`，其余见 §4.4） |
-| `BusinessDef`（569-629） | `name`, `name_factory="default"`, `owner_role`, `employee_roles: dict[str,int]`, `traits`, `open_to_public=True`, `spawn_frequency`, `min_population`, `max_instances` |
-| `DistrictDef`（115-182） | `name`, `name_factory`, `description`, `business_types: list[DistrictDefBusinessEntry]`, `residence_types`, `character_types`, `business_slots`, `residential_slots`；三个 entry 类都只有 `with_id`/`with_tags/with_tags` + 可选覆盖项（`spawn_frequency`/`max_instances`/`min_population`/`required_population`），validator 要求二选一（`base_types.py:50-112`） |
-| `SettlementDef`（279-339） | `display_name`, `name_factory`, `districts: list[DistrictDefDistrictEntry]`（with_id/with_tags） |
-| `ResidenceDef`（342-394） | `display_name`, `spawn_frequency`, `residential_units`, `required_population`, `max_instances`, `property is_multifamily`（`residential_units > 1`，370-373） |
+| `BusinessDef`（576-629） | `name`, `name_factory="default"`, `owner_role`, `employee_roles: dict[str,int]`, `traits`, `open_to_public=True`, `spawn_frequency`, `min_population`, `max_instances` |
+| `DistrictDef`（122-182） | `name`, `name_factory`, `description`（标注 Deprecated）, `business_types: list[DistrictDefBusinessEntry]`, `residence_types`, `character_types`, `business_slots`, `residential_slots`；三个 entry 类（`base_types.py:50-112`）都只有 `with_id`/`with_tags` + 各自可选覆盖项：`DistrictDefCharacterEntry` 仅 `spawn_frequency=1`；`DistrictDefBusinessEntry` `spawn_frequency=1`/`max_instances=999`/`min_population=0`；`DistrictDefResidenceEntry` `spawn_frequency=1`/`max_instances=999`/`min_population=0`；均有 `check_id_or_tags` validator 要求二选一 |
+| `SettlementDef`（303-339） | `display_name`, `name_factory`, `districts: list[DistrictDefDistrictEntry]`（with_id/with_tags） |
+| `ResidenceDef`（346-394） | `display_name`, `spawn_frequency`, `residential_units`, `required_population`, `max_instances`, `property is_multifamily`（`residential_units > 1`，370-373） |
 | `TraitDef`（229-277） | `display_name`, `description`, `effects`（`Field(default_factory=dict)` **bug**，238 行）, `stat_modifiers`, `skill_modifiers`, `conflicts_with`, `spawn_frequency`, `inheritance_chance_single`, `inheritance_chance_both`（后两个**无消费者**） |
-| `SkillDef`（185-218） | `display_name`, `description`, `effects`（与 TraitDef 同构；`DefaultSkillDef` 69-82 简单包装） |
+| `SkillDef`（185-218） | `display_name=""`, `description=""`（**没有 `effects` 字段**，与 TraitDef 不同；`DefaultSkillDef` 69-82 简单包装） |
 
 **Pydantic 校验的宽严**：全仓 `src/neighborly/` **没有** `model_config` / `extra=` 设置（grep 验证）→ 默认 `extra="ignore"`：**JSON 里拼错/多余的字段被静默丢弃**（例如把 `spawn_frequency` 写成 `spawn_freqency` 不会报错，只是用默认值）；`definition_type` 缺省用 library 的 `default_definition_type`。`TraitLibrary` 的默认 type 是 `DefaultSpeciesDef`？实际上 `simulation.py:137-139` 把 `DefaultSpeciesDef` 以 alias 注册进 TraitLibrary，而物种 JSON（traits.json 的 `human`）显式写 `"definition_type": "DefaultSpeciesDef"`；官方文档 `docs/source/characters.rst:37` 写 `"definition_type": "species"` → **文档漂移**。
 

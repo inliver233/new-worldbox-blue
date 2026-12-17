@@ -47,7 +47,7 @@
 | 候选 | 强项 | 与本项目的冲突/代价 | 结论 |
 |---|---|---|---|
 | `bevy_ecs` 独立使用 | 成熟、查询/事件/变更检测齐全、与视图层同源 | 与 Bevy 发布节奏绑定（0.18→0.19 数月内破坏性变更）；archetype 迭代顺序非 ID 序，跨版本不稳定；序列化仍需手写；模拟只需 9 阶段固定顺序，调度器价值低 | 不作为内核本体；仅 `wb_app` 使用 |
-| `hecs` | 轻量、无调度器 | 同样 archetype 迭代序；无内置变更检测；生态小 | 否 |
+| `hecs` 0.11.4 | 轻量库（非框架）、`no_std`、依赖少、2026-12 仍活跃（ext-research-sim-foundations §1.2/§2.6） | 同样 archetype 迭代序；无内置变更检测；仅作「若必须 ECS」的备选 | 否（备选：只用于「具名个体/在场实体」子域，裁决仍按稳定 ID 排序） |
 | `shipyard` | 并行调度、借用检查严格 | 学习曲线高；迭代序仍 archetype 化；与 Bevy 版本解耦但社区小 | 否 |
 | `Arch` | 高性能、生成时间表 | C# 生态（Thrive fork），Rust 无对应成熟度 | 否（只抄「生成调度」思想） |
 | `specs` | Veloren 在用 | 维护活跃度低；Veloren 也只用于在场实体 | 否 |
@@ -70,7 +70,7 @@
 | `wb_core` | `Id` 族、`Tick`、`Cell`、`Layer`、`OrderKey`、`SystemId`、无状态 RNG 与哈希、Q12 定点与查表数学、错误类型 | 仅 `std`（可加 `smallvec` 视需要） | 任何引擎/IO/并行库 |
 | `wb_data` | RON schema、继承/标签/变体编译、`validate()`、未读字段审计、`data_hash`、内容注册表 | `wb_core`、`serde`、`ron`、`thiserror` | `wb_sim`、`bevy_*` |
 | `wb_path` | 空间索引、`PassGrid` 契约、A*、流场、分区/走廊、路线缓存、路径请求队列 | `wb_core` | `wb_world`（不认 `Chunk`）、`wb_sim`、`bevy_*` |
-| `wb_world` | `WorldMap`/`Chunk`、生成管线、编辑与 `revision`、`PassGrid` 实现、环境场（火/水/气候） | `wb_core`、`wb_data`、`wb_path` | `wb_sim`、`bevy_*` |
+| `wb_world` | `WorldMap`/`Chunk`、生成管线、编辑与 `revision`、`PassGrid` 实现、环境场（火/水/气候）；`wb_world::elem` 稀疏元素覆盖层（主进程裁决 A-02：4 B/格、仅活跃 32×32 块，火/水仍以 04 章 `Burns`/`water` 为权威，经 `HeatSources`/`water`/`Burns` 三接口交互） | `wb_core`、`wb_data`、`wb_path` | `wb_sim`、`bevy_*` |
 | `wb_sim` | 名册/动物/物品/工单、感知-决策-裁决-提交、周期结算、事件归档、rtsim 层、LOD 与调度 | `wb_core`、`wb_data`、`wb_path`、`wb_world`、`rayon`、`serde`、`thiserror` | `bevy_*`、`winit`、`wgpu`、`wb_save`（避免环） |
 | `wb_save` | 快照/差量编码、分块压缩、校验、迁移、重放日志；对 `wb_sim` 的只读快照 trait 实现序列化 | `wb_core`、`wb_data`、`wb_sim`、`wb_world` | `bevy_*`、`wb_app` |
 | `wb_headless` | CLI：生成/长跑/重放/基准/场景/故障注入 | `wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`、`wb_core` | `bevy_*` |
@@ -204,7 +204,7 @@ tick t:
 | **A（基线，立即写入 02 §5/12 D1）** | 正式限定：**「逐字节一致」= 同一构建 × 同一平台 × 同一线程数 × 同一 `data_hash` × 同一命令序列**；跨平台/跨编译器只承诺「逻辑一致」（同 tick 同裁决序列，数值允许末位差）；`world_hash` 用规范化整数序列化后哈希，不含裸 `f32` 位模式（`f32` 先量化到千分位/定点再入哈希） | 跨平台存档/回放不保证逐字节；CI 只在一台参考机上做哈希基线 | M0–M12；与 12 现有 `replay --compare-threads 1,8` 一致（同机） |
 | **B（M13 选项，渐进）** | 裁决链路全整数/定点：坐标 = 格 + 子格定点（如 `sub_x: u8` 1/256 格）；需求/分数 = 千分比或 Q12（`i32`，4096=1.0）；`powf/exp` → 预计算表（1024 项）＋线性插值；`sin/cos` → Q12 查表；`sqrt` → `isqrt`；`f32` 白名单仅限视图插值/相机/动画相位 | 首版开发慢、换算 bug 多；表需版本化进 `data_hash` | 若出现跨平台联机/跨平台回放需求，或 M13 压测发现 f32→定点无性能损失时 |
 
-**浮点白名单（写进 00 总纲「唯一浮点白名单」）**：`wb_sim`/`wb_path`/`wb_world` 的**裁决与哈希路径**禁止 `f32/f64` 的 `powf/exp/ln/sin/cos/sqrt/normalized` 与比较；允许：① `wb_app`/`wb_render` 的插值、相机、动画；② `wb_sim` 输出快照中给视图的 `pos_f32` 派生量（由整数状态计算，不入 `world_hash`）。CI 用 `clippy::disallowed_methods` 或 `rg` 白名单扫描（12 已用 `#![deny(clippy::disallowed_methods)]` 禁 `HashMap::iter`）。
+**浮点白名单（写进 00 总纲「唯一浮点白名单」）**：`wb_sim`/`wb_path`/`wb_world` 的**裁决与哈希路径**禁止 `f32/f64` 的 `powf/exp/ln/sin/cos/atan2/normalized` 与比较；允许：① `wb_app`/`wb_render` 的插值、相机、动画；② `wb_sim` 输出快照中给视图的 `pos_f32` 派生量（由整数状态计算，不入 `world_hash`）。**外部证据（ext-research-sim-foundations §6.4）**：Rust `std` 文档对 `sin/cos/tan/exp/ln/powf/atan2/hypot` 等逐项标注「Unspecified precision — varies by platform, Rust version, and can even differ within the same execution」，NaN 位模式也不保证可移植；因此生成期的噪声/气候/生态公式同样不得依赖 std 超越函数——用查表（Q12/Q16.16 按量纲选，1024 项 `i16` + 线性插值）或钉版本 `libm 0.2.16`，发布构建不用 `-C target-cpu=native`，`world_hash` 只对整数/定点列与事实列哈希（不对裸 `f32` 位模式哈希）。CI 用 `clippy::disallowed_methods` 或 `rg` 白名单扫描（12 已用 `#![deny(clippy::disallowed_methods)]` 禁 `HashMap::iter`），并加一条「查表 vs `libm` 容差对拍」测试。
 
 **RNG**：沿用 12 的无状态流 `stream(seed, SystemId, entity, tick, salt)`（SplitMix64 派生）；**补三件事**：
 
@@ -231,7 +231,7 @@ tick t:
 
 ### 1.6 对 02 章的 SA 修改建议
 
-- **SA-01（02 §1.2）**：Bevy 版本按锁定时的最新稳定版写（rim-rs 已用 0.19，`crates/rimworld_app/src/main.rs:106-153`；00-baseline-review C-24）；增补「被否方案最强论据（Bevy ECS 做模拟/自研 wgpu）＋重访触发条件」。
+- **SA-01（02 §1.2）**：Bevy 版本按锁定时的最新稳定版写（ext-research-sim-foundations §1.3 核到 2026-12-17 最新稳定为 **0.20.1（2026-10-28）**；rim-rs 已用 0.19，`crates/rimworld_app/src/main.rs:106-153`；00-baseline-review C-24 的 0.18 已过时）；并在 `rust-toolchain.toml` 钉工具链；增补「被否方案最强论据（Bevy ECS 做模拟/自研 wgpu）＋重访触发条件」。
 - **SA-02（02 §2）**：用 §1.2 的「职责/允许依赖/禁止依赖」表替换箭头图；删去 `wb_render → wb_save`；明确 `wb_sim` 不依赖 `wb_save`；`wb_render` 子 crate 拆分标 `[待验证]`。
 - **SA-03（02 §3.1）**：增补 §1.1 的 ECS 候选对照与三层混合裁决；写清「实体层=分域列式表 + 稀有组件旁表 + 世代句柄」；写入重访触发条件。
 - **SA-04（02 §3.2 + 新增附录「类型登记簿」）**：类型登记簿（结构名/owner 文档/字段/类型/位宽/引入版本/是否入档）作为唯一真源（C-07）；`SystemId` 总表（C-08）；`Handle{idx,gen}` 内部句柄与 `u64` 永久 ID 双轨（§2.1）。
@@ -307,6 +307,7 @@ pub struct Rare { pub myth: SideTable<MythState>, pub belief: SideTable<BeliefSt
 - 主索引：**8×8 格空间桶 CSR（按层）** + 覆盖层 `delta/gone`（09 §2）；重建阈值：覆盖层 > 活跃实体 1/4 时下次提交重建；10k 实体重建 ≤0.3 ms（09 §10，待实测）。
 - 辅助：**每块存在位图**（chunk 32×32 内哪些格有实体；6 层 × 1024 位 = 96 B/chunk → 1024² 共 1024 chunk × 96 B = 96 KiB）用于「整块跳过」；**每格占用**（同层同格唯一占用表，移动裁决用，`[设计]` 可直接存 `u32` 槽位或 `u16` 计数）。ALIEN 的分层空间索引（整数格链表 ≤10 + 8×8 位瓦片/32×32 粗块位图 + 8×8 密度槽，`ObjectGrid.cuh`、`OccupancyGrid.cuh`、`DensityGrid.cuh`）是「点查/范围扫/粗筛」三分的范本。
 - 不选四叉树（指针多、重建贵；网格均匀地图用固定桶即可）；空间哈希（`FxHashMap`）仅适合稀疏/无限地图或原型对照（`prototype/sim-core/src/spatial.rs` 正在测 10 万点 16 格均匀网格哈希）；CSR 更省且迭代序确定（桶内按 ID 升序）。
+- **二级索引（可选，ext-research-sim-foundations §5.1/§5.2 结论 SF-14）**：`rstar 0.14` 只作「非均匀尺寸对象」（建筑占地、船、巨兽、疆域矩形、兴趣区）的二级索引，暂不引入；触发条件：>5,000 个非均匀对象或范围查询 P95 超标；`rstar::locate_within_distance` 迭代序不保证 ID 序，进入裁决前必须排序；`kiddo` 仅离线分析；`spatial/bvh/quadtree` 不采用。
 
 ### 2.5 LOD 四档：切换条件与预算（裁决 C-19 与「镜头 LOD」）
 
@@ -567,6 +568,7 @@ impl AStar {
 ### 4.3 JPS 评估
 
 CONFLICT_PRESCAN G08 与术语表 T70 均指出：**JPS 在 42 份摘要中零实现案例**，仅 `06-rim-rs` ESSENCE 一句建议。JPS 依赖「均匀代价 + 固定转向规则」，而本项目地形代价 10–24、涉水 ×2.5、火场/冰面特殊，且 09 已用穿角规则；JPS 直接套用会破坏代价语义。**结论：不采用、不引用为证据**；若未来出现「纯均匀代价 profile（如飞行/道路）」且实测 A* 成为热点，再评估 JPS+。
+- **对拍工具（ext-research-sim-foundations §4.4）**：`pathfinding 4.17` 只作 dev-dependency——用 `astar`/`dijkstra_all`/`connected_components` 在无等代价分支的小图上对拍代价与可达性（不比路径序列）；热路径仍用自研（需要 `Unknown` 三态、扩展数预算、`(score,cost,cell)` 全序、`epoch/stamp` 与 `PassGrid`）；`kuhn_munkres` 只用于低频有界指派；`hierarchical_pathfinding`（停更）与 JPS crate 不采用。
 
 ### 4.4 HPA* / 分层长途（09 §7 保留 + 增补）
 
@@ -578,7 +580,7 @@ CONFLICT_PRESCAN G08 与术语表 T70 均指出：**JPS 在 42 份摘要中零�
 ### 4.5 流场（09 §6 保留 + 发布式只读副本）
 
 - 反向 Dijkstra 从目标集向外扩展；`dist: Vec<u32>` + `next: Vec<u8>`；缓存键 `FlowKey = hash(goal_set_hash, profile_id, layer, blockers_hash, region, min_chunk_rev)`。
-- **发布式并发**：构建在预算状态机里分帧推进（256² ≤8 ms，单片 ≤1 ms），完成后 `Arc<FlowField>` 原子发布；读者只读 `Arc`，**禁止**主线程读、后台写同一 Map（Mindustry `ControlPathfinder.java:126-130,1205-1210` 反例；`Pathfinder.java:610-640` `completeWeights` 正例；术语表 T71）。
+- **发布式并发**：构建在预算状态机里分帧推进（256² ≤8 ms，单片 ≤1 ms；**按固定节点数/tick 分帧**（如 4096 节点），不按墙钟，避免机器速度改变行为——ext-research-sim-foundations §4.4），完成后 `Arc<FlowField>`（或 `OnceCell` 替换）原子发布；读者只读 `Arc`，**禁止**主线程读、后台写同一 Map（Mindustry `ControlPathfinder.java:126-130,1205-1210` 反例；`Pathfinder.java:610-640` `completeWeights` 正例；术语表 T71）。
 - **共享目标**：回城/取水/觅食点/逃难点/商队目标；`step()` 返回前复核一步 `grid.step`（不信任缓存）。
 - 与 09 不同：09 写「超过 1 ms 的切片放后台」——按 C-06 裁决改为「同一模拟线程跨 tick 分帧」，不另开线程。
 
@@ -706,7 +708,7 @@ pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Ce
 
 ### 5.6 基准与回归
 
-- **微基准（criterion）**：`wb_path/benches/{spatial,astar,flow,regions}.rs`、`wb_sim/benches/{rng,rule_eval,utility,reservation,snapshot}.rs`、`wb_world/benches/{chunk_edit,ca_parallel}.rs`；原型 `prototype/sim-core` 的微基准（RNG/CA/空间/A*/流场/存档）作为首版基线。
+- **微基准（criterion 0.8.2 正式基准；迭代期可加 divan 0.1.21；Linux CI 可选 iai-callgrind 0.16.2 指令计数；ext-research-sim-foundations §1.2）**：`wb_path/benches/{spatial,astar,flow,regions}.rs`、`wb_sim/benches/{rng,rule_eval,utility,reservation,snapshot}.rs`、`wb_world/benches/{chunk_edit,ca_parallel}.rs`；原型 `prototype/sim-core` 的微基准（RNG/CA/空间/A*/流场/存档）作为首版基线。
 - **整机基准**：保留 13 §8.1 命令与 JSON 报告格式；新增 `--content C0|C1|C2`、`--tier-bench`（打印各 LOD 档实体数与耗时）、`--path-bench`（路径请求/完成/降级统计）、`--species 300 --rules 10000`。
 - **回归门槛**（13 §12 保留 + 增）：相对上一已接受基线，P95 退化 >10% 或 `alloc_per_step.p95` 0→非 0 或 `unknown_rate` 超 5% 或 `rules_evaluated_per_tick` 异常放大 → CI 失败；确属必要的退化须同提交附笔记。
 - **环境记录**：构建哈希、命令、CPU/GPU/RAM/OS/电源模式/软件渲染、线程数、计时开关；每档三次取 P95 中位数并报波动（>10% 标「环境不稳定」）（13 §12）。
@@ -717,7 +719,7 @@ pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Ce
 
 ### 5.8 prototype-results 读取与引用协议（实测数字回填位）
 
-`prototype/sim-core` 的模块与本文章节的对应：`rng.rs`（无状态哈希/PCG32/xoshiro 吞吐）→ §1.4；`ca.rs`（32×32 分块 SoA CA 串行/并行/脏块逐字节一致与吞吐）→ §5.3；`spatial.rs`（10 万点 16 格均匀网格哈希 vs 朴素 O(N²)）→ §4.1/§2.4；`path.rs`（256²、20% 障碍：A* 二叉堆+懒删除+时间戳+octile+不穿角；单目标流场 BFS 反向 next）→ §4.2/§4.5；`save.rs`（10 万实体 SoA：手写二进制 vs serde+bincode 往返字节/耗时）→ §5.2/§5.6。**R1 融合时**：读取 `synthesis/blueprint/prototype-results.md`，把每个数字连同「主机、线程数、种子、是否 release、warmup/采样」写入 13 §1.5「Rust 基线」新表，并在本文对应小节把「待回填」替换为 `[实测: prototype-results §x]`。**注意**：原型数字是开发机单次/小样本微基准，不得直接当作 13 §1.3 预算的验收证据；它回答「量级是否可信」，整机验收仍靠 `wb_headless bench`。
+`prototype/sim-core` 的模块与本文章节的对应：`rng.rs`（无状态哈希/PCG32/xoshiro 吞吐）→ §1.4；`ca.rs`（32×32 分块 SoA CA 串行/并行/脏块逐字节一致与吞吐）→ §5.3；`spatial.rs`（10 万点 16 格均匀网格哈希 vs 朴素 O(N²)）→ §4.1/§2.4；`path.rs`（256²、20% 障碍：A* 二叉堆+懒删除+时间戳+octile+不穿角；单目标流场 BFS 反向 next）→ §4.2/§4.5；`save.rs`（10 万实体 SoA：手写二进制 vs serde+bincode 往返字节/耗时）→ §5.2/§5.6。**R1 融合时**：读取 `synthesis/blueprint/prototype-results.md`，把每个数字连同「主机、线程数、种子、是否 release、warmup/采样」写入 13 §1.5「Rust 基线」新表，并在本文对应小节把「待回填」替换为 `[实测: prototype-results §x]`。**注意**：原型数字是开发机单次/小样本微基准，不得直接当作 13 §1.3 预算的验收证据；它回答「量级是否可信」，整机验收仍靠 `wb_headless bench`。另：原型 `Cargo.toml` 里的 `bincode 1.3` 仅作对照——ext-research-sim-foundations §1.3 核实 bincode 3.0.0 已是「墓碑版」、2.x 起无人维护，**`wb_save` 不得引入 bincode**；正式容器用 12 §6 自研二进制 + `zstd`/`lz4_flex` + `blake3`，通用编码备选 `postcard 1.2`。
 
 ### 5.9 对 13 章的 SA 修改建议
 
@@ -738,8 +740,8 @@ pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Ce
 
 | 层 | 新增/强化 | 入口 | 时机 | 失败意味着 |
 |---|---|---|---|---|
-| L0 属性测试 | `proptest`：`Table` 句柄/世代、空间索引 vs 穷举、A* vs Dijkstra（随机网格/随机 profile）、流场 vs Dijkstra、`OrderKey` 全序、`stream()` 同键同值且异键低相关、分频 `due()` 与串行逐 tick 等价、规则 `when` 求值器无 panic | `cargo test -p wb_core -p wb_path -p wb_sim --features proptest` | 每次提交（小样本） | 数据结构/算法边界错 |
-| L0' 快照测试 | `insta`：RON 校验错误文本、事件日志片段、A* 路径、tick trace、存档头部/段布局、`world_hash` 稳定值 | 同上 | 每次提交 | 输出意外变化（需显式 `cargo insta review`） |
+| L0 属性测试 | `proptest 1.12.0`：`Table` 句柄/世代、空间索引 vs 穷举、A* vs Dijkstra（随机网格/随机 profile）、流场 vs Dijkstra、`OrderKey` 全序、`stream()` 同键同值且异键低相关、分频 `due()` 与串行逐 tick 等价、规则 `when` 求值器无 panic | `cargo test -p wb_core -p wb_path -p wb_sim --features proptest` | 每次提交（小样本） | 数据结构/算法边界错 |
+| L0' 快照测试 | `insta 1.49.0`（`.snap` 入仓，CI 用 `INSTA_UPDATE=no`）：RON 校验错误文本、事件日志片段、A* 路径、tick trace、存档头部/段布局、`world_hash` 稳定值 | 同上 | 每次提交 | 输出意外变化（需显式 `cargo insta review`） |
 | L1 单元 | 保留 | `cargo test -p wb_core -p wb_data -p wb_sim` | 每次提交 | 局部逻辑错 |
 | L2 因果成对 | 保留三组（触发/阻止/迟到失败）＋**由关系规则/物种自动生成骨架**（§6.2） | `cargo test -p wb_sim --test causal_` | 每次提交 | 新关系未接通或误触 |
 | L3 守恒不变量 | 四本账保留；增「预留不变量」（无孤儿预留/无重复占用/无泄漏）与「空间索引不变量」（桶内 ID 升序、覆盖层一致） | `debug_assert!` + `--audit N` | 每次提交（小世界）、长跑每 400 步 | 凭空产生/消失或索引腐化 |
@@ -877,7 +879,7 @@ pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Ce
 | Q-01 | 确定性是否在 M13 前升到方案 B（全定点/查表）？ | C-02：02 §5 声称整数，实际 04/05/06 有 f32 | 先 A；把 B 拆成 M13 可选任务，并在 00 写浮点白名单 | 02/04/05/06/12 |
 | Q-02 | 「抽象乡民」是否保留？ | 铁律 2 vs 01 P2 压力模式 vs 13 默认档 | 默认档改「具名个体+统计群体」；抽象人口仅压力模式且 HUD 标注、可确定性展开 | 01/13/14 |
 | Q-03 | 模拟 LOD 的「热点」是否只由 13 §4.1 六条决定？ | 单机上帝视角需要「玩家正在看的聚落」高保真，但镜头不得改模拟 | 由**模拟状态**决定；若玩家想聚焦某聚落，用显式「神力：关注」命令（进命令日志）而非镜头 | 02/13 |
-| Q-04 | Bevy 版本与 `wb_render` 拆分 | 0.18（草案）vs 0.19（rim-rs）；子 crate 依赖待验证 | 锁最新稳定；`wb_render` 允许依赖 `bevy`；拆分失败即并入 `wb_app` | 02 |
+| Q-04 | Bevy 版本与 `wb_render` 拆分 | 0.18（草案）vs 0.19（rim-rs）vs **0.20.1（ext-research-sim-foundations §1.3 实核）**；`bevy_render/bevy_sprite` 仍传递依赖 `bevy_ecs/bevy_app` | 锁 0.20.1；「禁止依赖 Bevy」的边界写成 `wb_core/wb_data/wb_path/wb_world/wb_sim/wb_save/wb_headless` 六个 crate，`wb_render` 可依赖 `bevy` 子 crate（内部不直接用总门面）；拆分失败即并入 `wb_app` | 02 |
 | Q-05 | `Table` 删除用「不搬移+压实」还是「末槽填洞」？ | 02 §3.3 写末槽填洞；本文建议不搬移+阶段 8 压实 | 由原型/基准定；两者都要求外部引用永久 ID | 02/05/09 |
 | Q-06 | 路径请求预算与每实体在途上限初始值？ | 09 §10 只给总预算 1.0 ms | 初值 §4.9，M13 按实测修订 | 09/13 |
 | Q-07 | 分区连通分量用「懒重算」还是并查集增量？ | KeeperRL 增量强但复杂；09 现为缓存 | 先懒重算（32×32 小分区）；若实测热点再换增量 | 09 |
@@ -940,6 +942,23 @@ pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Ce
 - 本文 §6 对应 14 §1–§11 与 GAP-15/18；对应 G22/C14/C15/C24。
 - 本文未展开、留给其他研究稿的：世界生成/气候（03/04，T01/T02/T03）、渲染/美术（10/25/26，T19）、存档格式与迁移（12，T12）、文明/经济（08，T08/T09）、联机/LLM（T14/T17）。
 
-### 9.4 变更记录
+### 9.4 与 ext-research-sim-foundations / 主进程裁决的交叉核对（R1 合并用）
 
+| 事项 | 本文原稿 | 外部核对结果 | 处理 |
+|---|---|---|---|
+| Bevy 版本 | 写「以锁定为准（0.18→0.19）」 | ext-research-sim-foundations §1.3 实核 2026-12-17 最新稳定为 **0.20.1（2026-10-28）**；`bevy_render/bevy_sprite` 仍传递依赖 `bevy_ecs/bevy_app` | 已改 SA-01/Q-04；禁止依赖 Bevy 的边界写成 `wb_core/wb_data/wb_path/wb_world/wb_sim/wb_save/wb_headless` 六个 crate |
+| ECS 备选 | 仅列 hecs 为否 | §2.6：若必须 ECS，首选 `hecs 0.11.4` 且只用于在场实体子域；重访触发条件三条 | 已改 §1.1 候选表与 SA-03 |
+| 浮点确定性 | A/B 口径 + 浮点白名单 | §6.4：std 超越函数「Unspecified precision」逐项有据；建议 Q16.16/Q8.8 按量纲选、`libm 0.2.16` 钉版本、禁 `-C target-cpu=native`、`world_hash` 只哈希整数/定点列 | 已补 §1.4；B 方案升级为「全定点/查表 + 可选 libm」 |
+| 寻路库 | 仅自研 | §4.4：`pathfinding 4.17` 仅 dev-dependency 对拍；`kuhn_munkres` 低频指派；JPS/hierarchical_pathfinding 不采用 | 已补 §4.3/§4.5 |
+| 空间索引 | CSR + 覆盖层 | §5.1/§5.2：`rstar 0.14` 只作非均匀对象二级索引（可选）；`kiddo` 离线；`spatial/bvh/quadtree` 不采用 | 已补 §4.1 |
+| 序列化 | 原型 `save.rs` 用 bincode 对照 | §1.3：bincode 3.0.0 墓碑版、2.x 起无人维护 | 已补 §5.8：`wb_save` 不得引入 bincode，用自研容器 + `zstd`/`lz4_flex` + `blake3`（备选 `postcard`） |
+| 基准/测试库 | criterion/proptest/insta | §1.2/§9.3：criterion 0.8.2、divan 0.1.21、iai-callgrind、proptest 1.12.0、insta 1.49.0、dhat、memory-stats、tracing + tracing-chrome | 已补 §5.6/§6.1 |
+| 主进程裁决 A-02 | 未提元素层 | 稀疏元素覆盖层 `wb_world::elem`（4 B/格、仅活跃 32×32 块），火/水以 04 章为权威，经三接口交互 | 已补 §1.2 crate 表 |
+| 主进程裁决 A-03 | 未提速度换算 | 1 格=4 m、10 tick/s：每 tick 移动 1 格 = 40 m/s；扩散/移动须按 `p = v(m/s)/40` 换算（04 火蔓延为范本） | R1 在 09/05 的移动速度与「每 tick 一步」表述中补换算依据；本文 `Profile` 的 `walk/swim/fly` 用「格/tick」时必须注明对应 m/s（§4.8） |
+
+> 说明：ext-research-sim-foundations 与本文结论方向一致（自研 SoA + Table、rayon 仅阶段 2/3/4、自研 A*/流场/CSR、同线程跨帧状态机、整数/定点裁决）；R1 合并时以该文 §1.2 选型总表为准更新版本号，本文只保留「与 05/09/13/14 接口相关」的裁决。
+
+### 9.5 变更记录
+
+- v1.1（2026-12-17）：交叉核对 `ext-research-sim-foundations.md`（Bevy 0.20.1、hecs 备选、libm/查表、rstar 二级索引、pathfinding 对拍、bincode 墓碑、工具库版本）与主进程裁决 A-02/A-03；补 §9.4。
 - v1（2026-12-17）：首版；基于 43 项目 SUMMARY/ESSENCE/DEEP_DIVE、CONFLICT_PRESCAN、00-baseline-review、草案 00/02/05/09/13/14 与 prototype/sim-core 已落地模块（实测未出）；产出 SA-01…SA-46 与开放问题 Q-01…Q-13。

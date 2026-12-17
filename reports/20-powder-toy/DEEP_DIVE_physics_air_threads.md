@@ -796,11 +796,11 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | `ctype` | `int` | “内容物类型”：SPRK 记录被激活元素、PIPE 记录内容、PHOT 存波长掩码、CLNE 记录复制类型、LAVA 记录材质 |
 | `tmp` | `int` | 元素私有：LIFE 存第二颜色（RGB 打包）；GEL 存缩放参数；INVIS 存耐压；VOID/BHOL 存过滤位；其余各异 |
 | `tmp2` | `int` | 元素私有：LIFE 状态倒计时、其他 |
-| `tmp3` | `int` | 元素私有；旧存档压力曾放这里（`GameSave::PressureInTmp3`） |
+| `tmp3` | `int` | 元素私有；旧存档压力曾放这里（`GameSave::PressureInTmp3`）；别名 `pavg0`（`Particle.cpp:29-30`），`tmp4` 别名 `pavg1` |
 | `tmp4` | `int` | 元素私有（部分元素） |
 | `x, y` | `float` | 像素坐标（亚像素，`int(x+0.5f)` 取格） |
 | `vx, vy` | `float` | 像素/帧速度 |
-| `tmp3, tmp4` | `int` | 元素私有（多数元素用于计数/计时）；旧别名 `pavg0/pavg1`（`Particle.cpp:29-30`）；INVIS 的“平均”等用途通过别名兼容 |
+| `temp` | `float` | 粒子温度（开尔文，默认 `R_TEMP+273.15=295.15`；封顶 `MAX_TEMP=9999`、下限 `MIN_TEMP=0`） |
 | `flags` | `uint32_t` | `FLAG_*`（STAGNANT/SKIPMOVE/MOVABLE/PHOTDECO/OLDSTKM） |
 | `dcolour` | `uint32_t` | 装饰色（低 24 位 RGB + 高 8 位 alpha 0-149）；`FLAG_PHOTDECO` 等旧兼容 |
 
@@ -809,7 +809,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 **`wall_type`（`WallType.h:8-17`）**：见 4.4。
 **`gcache_item`（`gcache_item.h:3-16`）**：`int isready, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb;`——`SimulationData::graphicscache[512]` 每元素一份，缓存最近一次 `Graphics` 回调的输出（颜色、alpha、火焰色、`pixel_mode`），`Renderer.cpp:347-357` 只写不读位图；绘制时 `render_parts` 用缓存的颜色直接刷像素。
 **`Simulation` 字段**：见 1.1 与 1.4；`Snapshot` 字段（`Snapshot.h`）：`Air` 动态部分、BlockMap、ElecMap、BlockAir、BlockAirH、Fan、Particles、Portal、Wireless、players、fighters、Grav、FrameCount、RngState；`SnapshotDelta`：Hunk/Diff（`ParticleUint32Count=14`）；`GameSave` 字段（`GameSave.h:61-150`）：版本、`pauseCount`、`frameCount`、`hasPressure/hasAmbientHeat`、`particles`、`signs`、`blockMap/fanVel/pressure/velocity/ambientHeat/blockAir/blockAirh`、`gravity`、`gravMass`（旧字段）、`hasRngState`、`EnsureDeterminism` 等；`playerst`/`fighterst`：`legs[4]/legsp[4]/accs[4]`、`elem`、`pcomm`、`dcolour` 等。
-**`GravityInput/Output`（`Fft.cpp`/`Gravity.h`）**：`GravityInput { float mass[YCELLS][XCELLS]; }`；`GravityOutput { float x[YCELLS][XCELLS], y[YCELLS][XCELLS], mass[YCELLS][XCELLS]; }`（FFT 卷积核来自 `M_GRAV` 与粗格尺度）；`mask` 为 `uint32_t[YCELLS][XCELLS]` 或 0xFFFFFFFF 集。
+**`GravityInput/Output`（`GravityData.h:9-31`）**：`GravityPlane<T> = PlaneAdapter<std::vector<T>, CELLS.X, CELLS.Y>`；`GravityInput { GravityPlane<float> mass; GravityPlane<uint32_t> mask; }`（`mass` 初值 0，`mask` 初值 `0xFFFFFFFF`）；`GravityOutput { GravityPlane<float> forceX, forceY; }`（初值 0）。`Fft.cpp` 另有输入填充缓冲 `massBig`（2× 尺寸）与输出缓冲。
 
 ### 6.2 可迁移到 WorldBox-like 元素/网格物理的算法与参数（清单）
 
@@ -895,4 +895,4 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | 渲染/并发 | `Renderer.cpp:24-48, 50-58, 242-970, 1051-1133, 1135-1388, 1623-1713`；`GameView.cpp:2168-2200, 2735-2837`；`Fft.cpp:107-129, 186-241`；`X86KillDenormals.cpp:5-9`；`PowderToySDL.cpp:107-115, 277` |
 | 编译 | `meson.build:15-16, 147-171, 260-340`；`src/meson.build:16, 147` |
 
-> 本文完。正文约 1.5 万中文字，与 `DEEP_DIVE_physics_air_threads_SUMMARY.md` 配套阅读。
+> 本文完。正文约 1.7 万中文字，与 `DEEP_DIVE_physics_air_threads_SUMMARY.md` 配套阅读。

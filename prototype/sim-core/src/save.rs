@@ -98,34 +98,72 @@ fn put_col_u8(out: &mut Vec<u8>, tag: u8, v: &[u8]) {
     out.extend_from_slice(v);
 }
 
+/// 小端平台零拷贝写出原始字节（u8/u32/u64/f32 的 LE 内存表示与 LE 字节序一致）。
+#[cfg(target_endian = "little")]
 #[inline]
 fn put_col_u32(out: &mut Vec<u8>, tag: u8, v: &[u32]) {
     out.push(tag);
     put_u32(out, v.len() as u32);
-    out.reserve(v.len() * 4);
+    let bytes = unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, std::mem::size_of_val(v)) };
+    out.extend_from_slice(bytes);
+}
+#[cfg(not(target_endian = "little"))]
+#[inline]
+fn put_col_u32(out: &mut Vec<u8>, tag: u8, v: &[u32]) {
+    out.push(tag);
+    put_u32(out, v.len() as u32);
     for &x in v {
         out.extend_from_slice(&x.to_le_bytes());
     }
 }
 
+#[cfg(target_endian = "little")]
 #[inline]
 fn put_col_u64(out: &mut Vec<u8>, tag: u8, v: &[u64]) {
     out.push(tag);
     put_u32(out, v.len() as u32);
-    out.reserve(v.len() * 8);
+    let bytes = unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, std::mem::size_of_val(v)) };
+    out.extend_from_slice(bytes);
+}
+#[cfg(not(target_endian = "little"))]
+#[inline]
+fn put_col_u64(out: &mut Vec<u8>, tag: u8, v: &[u64]) {
+    out.push(tag);
+    put_u32(out, v.len() as u32);
     for &x in v {
         out.extend_from_slice(&x.to_le_bytes());
     }
 }
 
+#[cfg(target_endian = "little")]
 #[inline]
 fn put_col_f32(out: &mut Vec<u8>, tag: u8, v: &[f32]) {
     out.push(tag);
     put_u32(out, v.len() as u32);
-    out.reserve(v.len() * 4);
+    let bytes = unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, std::mem::size_of_val(v)) };
+    out.extend_from_slice(bytes);
+}
+#[cfg(not(target_endian = "little"))]
+#[inline]
+fn put_col_f32(out: &mut Vec<u8>, tag: u8, v: &[f32]) {
+    out.push(tag);
+    put_u32(out, v.len() as u32);
     for &x in v {
         out.extend_from_slice(&x.to_le_bytes());
     }
+}
+
+/// 小端平台：把字节块直接拷成 Vec<T>（一次 memcpy，无逐元素解码）。
+#[cfg(target_endian = "little")]
+#[inline]
+fn raw_to_vec<T: Copy>(s: &[u8]) -> Vec<T> {
+    let n = s.len() / std::mem::size_of::<T>();
+    let mut v = Vec::<T>::with_capacity(n);
+    unsafe {
+        std::ptr::copy_nonoverlapping(s.as_ptr(), v.as_mut_ptr() as *mut u8, s.len());
+        v.set_len(n);
+    }
+    v
 }
 
 pub fn encode_manual(s: &EntitiesSoa) -> Vec<u8> {
@@ -184,6 +222,13 @@ impl<'a> Reader<'a> {
         let n = self.col_len(1)?;
         Ok(self.bytes(n)?.to_vec())
     }
+    #[cfg(target_endian = "little")]
+    fn col_u32(&mut self) -> Result<Vec<u32>, String> {
+        let n = self.col_len(2)?;
+        let s = self.bytes(n * 4)?;
+        Ok(raw_to_vec(s))
+    }
+    #[cfg(not(target_endian = "little"))]
     fn col_u32(&mut self) -> Result<Vec<u32>, String> {
         let n = self.col_len(2)?;
         let s = self.bytes(n * 4)?;
@@ -193,6 +238,13 @@ impl<'a> Reader<'a> {
         }
         Ok(v)
     }
+    #[cfg(target_endian = "little")]
+    fn col_u64(&mut self) -> Result<Vec<u64>, String> {
+        let n = self.col_len(3)?;
+        let s = self.bytes(n * 8)?;
+        Ok(raw_to_vec(s))
+    }
+    #[cfg(not(target_endian = "little"))]
     fn col_u64(&mut self) -> Result<Vec<u64>, String> {
         let n = self.col_len(3)?;
         let s = self.bytes(n * 8)?;
@@ -202,6 +254,13 @@ impl<'a> Reader<'a> {
         }
         Ok(v)
     }
+    #[cfg(target_endian = "little")]
+    fn col_f32(&mut self) -> Result<Vec<f32>, String> {
+        let n = self.col_len(4)?;
+        let s = self.bytes(n * 4)?;
+        Ok(raw_to_vec(s))
+    }
+    #[cfg(not(target_endian = "little"))]
     fn col_f32(&mut self) -> Result<Vec<f32>, String> {
         let n = self.col_len(4)?;
         let s = self.bytes(n * 4)?;

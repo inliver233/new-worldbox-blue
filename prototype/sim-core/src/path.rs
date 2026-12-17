@@ -362,6 +362,67 @@ impl FlowField {
     }
 }
 
+fn gen_pairs(grid: &PathGrid, seed: u64, n: usize, min_steps: u32, max_steps: u32) -> Vec<(usize, usize)> {
+    let mut rng = Pcg32::new(seed, 0x0042);
+    let mut pairs = Vec::with_capacity(n);
+    let mut att = 0u32;
+    while pairs.len() < n {
+        att += 1;
+        let a = grid.main_cells[rng.below(grid.main_cells.len() as u32) as usize];
+        let b = grid.main_cells[rng.below(grid.main_cells.len() as u32) as usize];
+        let d = octile(a, b) / 10;
+        if d >= min_steps && d <= max_steps {
+            pairs.push((a, b));
+        }
+    }
+    pairs
+}
+
+fn run_astar_set(grid: &PathGrid, pairs: &[(usize, usize)], label: &str) -> f64 {
+    let n = pairs.len();
+    let mut astar = AStar::new();
+    for &(s, g) in &pairs[..100.min(n)] {
+        let r = astar.search(grid, s, g);
+        assert!(r.found);
+        validate_path(grid, &r.path, r.cost);
+    }
+    let mut ns = Vec::with_capacity(n);
+    let mut steps = Vec::with_capacity(n);
+    let mut exp = Vec::with_capacity(n);
+    let mut cost = Vec::with_capacity(n);
+    for &(s, g) in pairs {
+        let t0 = Instant::now();
+        let r = astar.search(grid, s, g);
+        ns.push(t0.elapsed().as_secs_f64() * 1e9);
+        assert!(r.found, "A* 未找到路径");
+        validate_path(grid, &r.path, r.cost);
+        steps.push((r.path.len() - 1) as f64);
+        exp.push(r.expanded as f64);
+        cost.push(r.cost as f64);
+    }
+    let total: f64 = ns.iter().sum();
+    let (med, p95, max, mean) = stats(&ns);
+    let (emed, ep95, emax, emean) = stats(&exp);
+    let over384 = exp.iter().filter(|&&e| e > 384.0).count();
+    let over2048 = exp.iter().filter(|&&e| e > 2048.0).count();
+    let mean_steps = steps.iter().sum::<f64>() / n as f64;
+    println!(
+        "[path] A* {label}: 合计={} | 每次 median={} p95={} max={} mean={} | 路径均值 {:.1} 步 (代价 {:.1}) | 扩展 median={:.0} p95={:.0} max={:.0} mean={:.0} | 超 384: {over384}/{n}, 超 2048: {over2048}/{n}",
+        fmt_ms(total),
+        fmt_ms(med),
+        fmt_ms(p95),
+        fmt_ms(max),
+        fmt_ms(mean),
+        mean_steps,
+        cost.iter().sum::<f64>() / n as f64,
+        emed,
+        ep95,
+        emax,
+        emean
+    );
+    mean_steps
+}
+
 pub fn run() {
     let grid = PathGrid::generate(3271, 200);
     let blocked = grid.blocked.iter().filter(|&&b| b).count();
@@ -374,74 +435,27 @@ pub fn run() {
         NCELL
     );
 
-    // 1000 对查询：同一最大分量内、octile 步数 >= 48
-    let mut rng = Pcg32::new(0x3271 ^ 0x9A7, 0x0042);
-    let mut pairs: Vec<(usize, usize)> = Vec::with_capacity(1000);
-    let mut att = 0u32;
-    while pairs.len() < 1000 {
-        att += 1;
-        let a = grid.main_cells[rng.below(grid.main_cells.len() as u32) as usize];
-        let b = grid.main_cells[rng.below(grid.main_cells.len() as u32) as usize];
-        if octile(a, b) >= 48 * 10 {
-            pairs.push((a, b));
-        }
-    }
-    let dists: Vec<f64> = pairs
-        .iter()
-        .map(|&(a, b)| (octile(a, b) as f64) / 10.0)
-        .collect();
+    // 查询集 1：长距离 1000 对（同一最大分量内、octile 距离 >= 48 步）
+    let pairs = gen_pairs(&grid, 0x3271 ^ 0x9A7, 1000, 48, u32::MAX);
+    let dists: Vec<f64> = pairs.iter().map(|&(a, b)| octile(a, b) as f64 / 10.0).collect();
     println!(
-        "[path] 查询集: 1000 对 (最大分量内随机, octile 距离≥48): 平均 {:.1} 格, 中位 {:.1}, 最大 {:.1} (采样 {})",
+        "[path] 查询集(长): 1000 对 (最大分量内随机, octile 距离≥48): 平均 {:.1} 格, 中位 {:.1}, 最大 {:.1}",
         dists.iter().sum::<f64>() / 1000.0,
         stats(&dists).0,
-        dists.iter().cloned().fold(0.0, f64::max),
-        att
+        dists.iter().cloned().fold(0.0, f64::max)
     );
+    let astar_mean_steps = run_astar_set(&grid, &pairs, "(长距离, 1000 次)");
 
-    // ---- A* 1000 次 ----
-    let mut astar = AStar::new();
-    for &(s, g) in &pairs[..100] {
-        let r = astar.search(&grid, s, g);
-        assert!(r.found);
-        validate_path(&grid, &r.path, r.cost);
-    }
-    let mut astar_ns = Vec::with_capacity(1000);
-    let mut astar_steps = Vec::with_capacity(1000);
-    let mut astar_exp = Vec::with_capacity(1000);
-    let mut astar_cost = Vec::with_capacity(1000);
-    for &(s, g) in &pairs {
-        let t0 = Instant::now();
-        let r = astar.search(&grid, s, g);
-        astar_ns.push(t0.elapsed().as_secs_f64() * 1e9);
-        assert!(r.found, "A* 未找到路径");
-        validate_path(&grid, &r.path, r.cost);
-        astar_steps.push((r.path.len() - 1) as f64);
-        astar_exp.push(r.expanded as f64);
-        astar_cost.push(r.cost as f64);
-    }
-    let astar_total: f64 = astar_ns.iter().sum();
-    let (med, p95, max, mean) = stats(&astar_ns);
-    let exp_over_384 = astar_exp.iter().filter(|&&e| e > 384.0).count();
-    let exp_over_2048 = astar_exp.iter().filter(|&&e| e > 2048.0).count();
+    // 查询集 2：短距离 1000 对（octile 距离 8..32 步，对应“局部 A* 走短线”）
+    let short_pairs = gen_pairs(&grid, 0x3271 ^ 0x51A, 1000, 8, 32);
+    let sd: Vec<f64> = short_pairs.iter().map(|&(a, b)| octile(a, b) as f64 / 10.0).collect();
     println!(
-        "[path] A* (二叉堆) x1000: 合计={} | 每次 median={} p95={} max={} mean={}",
-        fmt_ms(astar_total),
-        fmt_ms(med),
-        fmt_ms(p95),
-        fmt_ms(max),
-        fmt_ms(mean)
+        "[path] 查询集(短): 1000 对 (octile 距离 8..32): 平均 {:.1} 格, 中位 {:.1}, 最大 {:.1}",
+        sd.iter().sum::<f64>() / 1000.0,
+        stats(&sd).0,
+        sd.iter().cloned().fold(0.0, f64::max)
     );
-    println!(
-        "[path] A* 路径/扩展: 平均路径 {:.1} 步 (代价 {:.1}), 扩展节点 median={:.0} p95={:.0} max={:.0} mean={:.0} | 超 384 预算 {}/1000, 超 2048 {}/1000",
-        astar_steps.iter().sum::<f64>() / 1000.0,
-        astar_cost.iter().sum::<f64>() / 1000.0,
-        stats(&astar_exp).0,
-        stats(&astar_exp).1,
-        astar_exp.iter().cloned().fold(0.0, f64::max),
-        astar_exp.iter().sum::<f64>() / 1000.0,
-        exp_over_384,
-        exp_over_2048
-    );
+    run_astar_set(&grid, &short_pairs, "(短距离, 1000 次)");
 
     // ---- 流场：1000 次独立目标（每次建场 + 回溯） ----
     let mut ff = FlowField::new();
@@ -481,7 +495,7 @@ pub fn run() {
         "[path] 流场路径: 平均 {:.1} 步, 中位 {:.1} 步 (与 A* 平均步数差 {:.1})",
         flow_steps.iter().sum::<f64>() / 1000.0,
         stats(&flow_steps).0,
-        flow_steps.iter().sum::<f64>() / 1000.0 - astar_steps.iter().sum::<f64>() / 1000.0
+        flow_steps.iter().sum::<f64>() / 1000.0 - astar_mean_steps
     );
 
     // ---- 共享目标：1 次建场 + 1000 次回溯（同一目标，随机起点） ----

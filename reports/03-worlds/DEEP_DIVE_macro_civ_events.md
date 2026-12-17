@@ -4,7 +4,7 @@
 - 文档性质：对 `reports/03-worlds/REPORT.md` 的二次深挖，不重复总览结论，聚焦实现级公式、数值推演、边界行为、静态审计发现的缺陷与可迁移设计。
 - 本文覆盖专项主题 1–3 与第 5 部分的字段表/迁移设计入口；主题 4（DSL）、主题 5（世界生成与脏格渲染）、主题 6（字段表、迁移蓝图、避坑清单）见同目录 `DEEP_DIVE_macro_civ_events_part2.md`。
 - 证据口径：全部结论来自对源码的静态阅读（未启动 Unity、未运行测试），行号均指 commit `ef2bba6` 对应文件、从 1 开始计数。标注约定：`[推断]` 表示由代码静态推导但未运行验证；`[归纳]` 表示跨多处代码归纳；`[证据]` 表示代码注释或 changelog 直接写明。
-- 路径约定：文中锚点均相对 `repos/03-worlds/`，例如 `Assets/Scripts/WorldEngine/World.cs:1347-1496`。
+- 路径约定：文中锚点均相对 `repos/03-worlds/`，例如 `Assets/Scripts/WorldEngine/World.cs:1347-1496`。为行文简洁，在所属目录已明确的段落中也使用 `World.cs:1347`、`CellGroup.cs:1887` 这类“文件名:行号”简写，其完整路径分别为 `Assets/Scripts/WorldEngine/World.cs`、`Assets/Scripts/WorldEngine/Groups/CellGroup.cs`（其余同理，均可在仓库中以文件名唯一检索到）。
 
 本文新增（相对主报告）的重点增量：
 
@@ -398,7 +398,7 @@ if (others > 0) {
 
 **核心距离**是 prominence 的系统级“场”：`World.CalculateProminenceDistancesToCores`（`World.cs:1001-1054`）使用队列做多源 BFS：从 `_promsWithCoreDistToCalculate` 出发，弹出 prominence 调 `CalculateNewCoreDistances()`；若其距离发生变化，则把邻格中需要重算的 prominence 入队，并对默认最近派系的 prominence 调 `SetDefaultClosestFaction`。`PolityProminence.CalculateNewCoreDistances`（`PolityProminence.cs:188-233`）在 `NeighborProminencesInPolity` 上取 `FactionCoreDistance + edgeCost` / `PolityCoreDistance + edgeCost` 的最小值，另提供 `CalculateShortestFactionCoreDistance`/`CalculateShortestPolityCoreDistance`/`CalculateShortestCoreDistance`（`:259-335`）作为辅助。边的代价与 `TerrainCell` 的邻居距离（`NeighborDistances`，含海拔差的 3D 欧氏距离，`TerrainCell.cs:1265-1294` 的 `CalculateDistance`）相关；`MaxCoreDistance = 1e12`（`PolityProminence.cs:10`）用作不可达上限。`PostUpdate`/`RequireRecalculations`（`:453-473`）在 prominence 变化时把自身加入待重算集合，`ResetCoreDistances`/`ResetNeighborCoreDistances`（`:362-448`）负责清空与初始化。由于 `NeighborProminencesInPolity` 顺序不保证，并列最短距离的决胜依赖集合迭代顺序——与 2.4 的并列问题同源，属于确定性隐患。`[推断]`
 
-**行政成本与行政负载**：单个 prominence 的 `AdministrativeCost = Population × Value × (1 + FactionCoreDistance / 500)`，上限 `Polity.MaxAdminCost / MaxSize = 1e12 / 50 = 2e10`（`PolityProminence.cs:12-13, 340-357`）。`Polity.RunCensus`（`Polity.cs:921-969`）累加各簇的成本，`CalculateAdministrativeLoad`（`Polity.cs:1759-1779`）计算 `TotalAdministrativeCost / socialOrganizationValue`；`Clan` 的负载还乘 `Influence`（`Clans/Clan.cs:194-231`）。事件触发条件里直接比较这个负载（例如氏族分裂事件对 `administrative_load` 与领袖 `wisdom` 的阈值），因此行政成本是“距离×人口×份额”三者的乘积——边远的大人口格会成为行政负担来源。
+**行政成本与行政负载**：单个 prominence 的 `AdministrativeCost = Population × Value × (1 + FactionCoreDistance / 500)`，上限 `Polity.MaxAdminCost / MaxSize = 1e12 / 50 = 2e10`（`PolityProminence.cs:12-13, 340-357`）。`Polity.RunCensus`（`Polity.cs:921-969`）累加各簇的成本，`CalculateAdministrativeLoad`（`Polity.cs:1759-1779`）计算 `TotalAdministrativeCost / socialOrganizationValue`；`Clan` 的负载还乘 `Influence`（`Factions/Clan.cs:194-231`）。事件触发条件里直接比较这个负载（例如氏族分裂事件对 `administrative_load` 与领袖 `wisdom` 的阈值），因此行政成本是“距离×人口×份额”三者的乘积——边远的大人口格会成为行政负担来源。
 
 **簇（`PolityProminenceCluster`）** 用于把同一政体内地理相邻的 prominence 分组统计：`MaxSize = 50`、`MinSplitSize = 25`（`Polities/PolityProminenceCluster.cs:9-10`）；`Polity.AddToCluster`（`Polity.cs:1047-1160`）在相邻 prominence 间扩散；当簇大小超过 50 时，`Split`（`PolityProminenceCluster.cs:219-292`）从一个起点做 BFS，把至少 `MinSplitSize` 个节点移入新簇，从而让原簇回到 ≤50 的大小（“50 触发、至少 25 切开”，两簇都可继续增长）。`RequireNewCensus` 把簇标记为需要重算，`RunCensus`（`:72-91`）本应累加成本：
 
