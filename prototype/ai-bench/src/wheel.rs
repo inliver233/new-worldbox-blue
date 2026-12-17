@@ -325,25 +325,37 @@ pub fn run() {
             wheel.schedule(due.min(WHEEL_BUCKETS as u64), (i & 3) as u8, i as u32);
         }
         let mut out = Vec::new();
+        // 第一遍：单次计时包住 4096 tick（不含逐 tick 计时器开销）
+        let t0 = Instant::now();
+        for _ in 0..WHEEL_BUCKETS {
+            out.clear();
+            wheel.advance(&mut out);
+            black_box(out.len());
+        }
+        let total_ns = t0.elapsed().as_nanos();
+        // 第二遍：逐 tick 分布（同一场景重建）
+        let mut wheel2 = TimeWheel::new();
+        for i in 0..e {
+            let due = 1 + (i as u64 * WHEEL_BUCKETS as u64 / e as u64);
+            wheel2.schedule(due.min(WHEEL_BUCKETS as u64), (i & 3) as u8, i as u32);
+        }
         let mut samples = Vec::with_capacity(WHEEL_BUCKETS);
-        let mut total_ns = 0u128;
         for _ in 0..WHEEL_BUCKETS {
             let start = Instant::now();
             out.clear();
-            wheel.advance(&mut out);
+            wheel2.advance(&mut out);
             let dt = start.elapsed().as_nanos();
-            total_ns += dt;
             samples.push(dt as f64);
             black_box(out.len());
         }
         let st = stats_full(&samples);
         println!(
-            "[wheel] 已排 {e} 事件·逐 tick 推进 4096 tick（仅弹出）: 合计 {:.2} ms | median={:.2} µs p95={:.2} µs max={:.2} µs | 每事件弹出 {:.1} ns/op | popped={}",
+            "[wheel] 已排 {e} 事件·逐 tick 推进 4096 tick（仅弹出）: 合计 {:.2} ms（单次计时）| 每事件弹出 {:.1} ns/op | 逐 tick 样本 median={:.2} µs p95={:.2} µs max={:.2} µs | popped={}",
             total_ns as f64 / 1e6,
+            total_ns as f64 / e as f64,
             st.median / 1e3,
             st.p95 / 1e3,
             st.max / 1e3,
-            total_ns as f64 / e as f64,
             wheel.popped
         );
     }

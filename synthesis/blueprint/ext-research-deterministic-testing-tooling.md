@@ -95,7 +95,7 @@
 
 ### 1.4 属性测试：proptest 1.12.0 + state-machine / derive；arbitrary 与 fuzz 共用
 
-**事实（`[实证]`）**：`proptest 1.12.0`（2026-10-10，MIT OR Apache-2.0，MSRV 1.88，下载 291.7M/近期 102.0M，最近提交 2026-10-10）；同仓库的 `proptest-state-machine 0.9.0`（2026-10-10，含 `proptest` 默认依赖之外的 `prop_filter`? 不——见 crates 元数据）与 `proptest-derive 0.9.0`（2026-10-10，`#[derive(Arbitrary)]` 风格的策略派生）；`quickcheck 1.1.0`（2026-02-10，Unlicense OR MIT，★2819，最近提交 2026-04-03）仍在维护但功能弱；`arbitrary 1.5.0`（2026-10-06，MIT OR Apache-2.0，MSRV 1.71，下载 226.8M/近期 65.1M）是“从无结构字节生成结构化数据”的 trait，供 cargo-fuzz 使用。
+**事实（`[实证]`）**：`proptest 1.12.0`（2026-10-10，MIT OR Apache-2.0，MSRV 1.88，下载 291.7M/近期 102.0M，最近提交 2026-10-10）；同仓库的 `proptest-state-machine 0.9.0`（2026-10-10，MIT OR Apache-2.0，MSRV 1.88，`State machine based testing support for proptest`）与 `proptest-derive 0.9.0`（2026-10-10，MIT OR Apache-2.0，proptest `Arbitrary` trait 的自定义 derive）；`quickcheck 1.1.0`（2026-02-10，Unlicense OR MIT，★2819，最近提交 2026-04-03）仍在维护但功能弱；`arbitrary 1.5.0`（2026-10-06，MIT OR Apache-2.0，MSRV 1.71，下载 226.8M/近期 65.1M）是“从无结构字节生成结构化数据”的 trait，供 cargo-fuzz 使用。
 
 **落地建议（DT-03/DT-04/DT-08）**：
 1. `proptest` 放 `[workspace.dependencies]` 的 `dev-dependencies`；提交级跑小样本（如 `PROPTEST_CASES=64`），夜间跑大样本；失败产生的 `proptest-regressions/` 目录**必须入仓**（这是 proptest 的回归夹具约定，[待验证] 以 proptest book 为准）。

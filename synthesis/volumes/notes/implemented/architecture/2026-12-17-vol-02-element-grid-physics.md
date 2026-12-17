@@ -47,18 +47,18 @@ Status: implemented
 - **GPU 块 CA 或全 GPU 粒子做权威** — 最强论据：`22-sands-of-rust` 的 2×2 块四相位步进天然无写冲突、WebGL1 即可并行；`24-alien` 用 CUDA Graph + 指针数组把规模推到百万粒子/软体。被否：`22` 的 WebGL1 规则上限约 255、浮点相等匹配不可靠、无回读/无存档，CPU 参考实现已与 GPU 漂移（`field.rs:40-61` 两相位 vs GPU 四相位）；`24` 的随机来自主机 `rand()` 不可复现、每 tick 主机同步、状态难存档/难查询。故 GPU 仅视觉层。
 - **瓦片级大气（SS14 式 `GasMixture`/LINDA）或房间级大气（Porcupine 式）** — 最强论据：SS14 有真实分压、气密、火焰热点与 YAML 反应原型；Porcupine 成本与房间数相关、适合基地/室内玩法。被否进主循环：SS14 是 9,000 行系统 + 15 TPS + 3 ms 墙钟预算的独立子玩法；Porcupine 有房间拆分分气错误、`DestroyGas` 用变化中 `TotalGas` 造气、对角下标错位与能量不守恒等实锤缺陷。主世界用“全局主风向 + 局部热源/压力源”，蒸汽/爆炸/毒气才考虑 Phase 2 粗格场。
 - **把热传导做成等温化或每 tick 全图热扩散** — 最强论据：TPT 的 8 邻域按热容加权一次写回零额外内存、与元素表天然绑定。被否：不同热容一起设成同温会凭空增减内能（TPT 自认非严格守恒）；全图扩散成本高；改用成对通量守恒式 + 活跃块 4 邻双缓冲（Phase 2，每 4 tick）。
-- **`ElemChunk` 用 `i16 temp_cx10`（4.125 B/格）** — 最强论据：0.1℃ 精度直接覆盖相变阈值与熔岩温度，蓝图研究 §4.10 的字段表。被否为默认：A-02 固定 4 B/格；用 `temp_idx: u8` 查 256 项 LUT 可覆盖 −50…1500℃ 并保持 4 B 负载（元数据另计 0.25 B/格），详见分册 §11 开放项 5。
+- **`ElemChunk` 用 4 B 负载（`{kind,life,aux,temp_idx}` 温度 LUT）+ `present` 位图（专题 03 早期方案）** — 最强论据：单字节 `temp_idx` 查 256 项 LUT 可覆盖 −50…1500℃，`present` 位图在非空率 <20% 时把扫描成本压到约 200 格/块，1024² 全活跃 4 MiB。被否：〔R0:C-01/W-02〕v0.2 冻结为 `kind u8 + aux u8 + temp_cx10 i16`（4 B/格持久，0.1℃ 线性精度、无 LUT 刻度损失）+ 128 B 瞬态 `moved`（0.125 B/格，不入档/不入每格预算），合计 4.125 B/格且无 `present`；`kind==0` 扫描 1024 格/块的固定成本可接受。按 R0 唯一权威执行，不再双轨。
 
 ## Consequences
 
 - **收益**：主世界不做全图落沙与瓦片级气压，热层 16 B/格预算不被触碰；元素层成本只与“活跃元素块数 × 非空率”成正比，可由固定工作量预算与 `elem_backlog` 精确控制；`p=v/40` 让所有瓦片级扩散有统一物理量纲，避免 40 m/s 洪水/火线；反应/相变/元素表全部数据化且加载期可校验，方便 Mod 扩展；CPU 权威 + GPU 视觉让确定性、存档、回放不受 GPU 驱动差异影响。
-- **代价与已知上限**：`temp_idx` LUT 不是线性 0.1℃ 精度，相变阈值附近需在 LUT 表中保证刻度点无损；元素层与 tile 层的桥接（水量合并阈值 32、熔岩成岩、酸溶解走 `WorldMap::edit`）是耦合热区，必须靠黄金测试守护；1024² 的 0.5–0.6 ms 子预算与 `environment` 0.30 ms 的关系待 13 章 owner 裁决（开放项 3），若不可加需缩 MVP 活跃上限；生产级元素层的实测尚未进行（仅有原型简单 CA 的 1.79/7.74 ms/tick 与脏块 0.080–0.982 ms 参照，EV-P01…P04，`【原型实测·开发机】`，约 50% 背景负载；PERF_BUDGET §5 GAP-P15 记为 `[待实测]`）。
-- **重访触发信号**：① 玩法要求“真正的沙盒物理玩具/可淹没建筑” → 评估独立落沙子模式或升 Phase 2 粗格空气场（先 16×16 瓦片、必要时 `CELL=4`）；② `bench-elem` 实测超 0.6 ms 或 `elem_backlog` 长稳 >0 → 降活跃上限/升子块位图（16×16）/把 10 元素 MVP 收紧；③ 联机锁步需要跨平台逐字节一致 → 元素层改 L3 定点；④ 元素表超 64 或反应表超 200 条 → 改为按 `(a,b)` 稀疏索引 + 数据表热重载评估；⑤ 桥接导致水/火双份或账号不一致 → 重新审查 `merge_threshold` 与 `bridge_flush` 唯一入口。
+- **代价与已知上限**：`temp_cx10` 为 `i16` 0.1℃（覆盖 −3276.8…3276.7℃，足够熔岩 1200℃ 与全部阈值），但不做潜热；无 `present` 位图，块内需扫描 `kind==0`（每块 1024 格，典型非空率 <20%）；元素层与 tile 层的桥接（水量合并阈值 32、熔岩成岩、酸溶解走 `WorldMap::edit`）是耦合热区，必须靠黄金测试守护；2b 预算 1024² 常规 0.25 / 峰值 0.50 ms 为 `[推算]`（`C-04/STG-2B`、GAP-P15），超 0.50 ms 或 >64k 活跃元素格触发 `C-04/DEG-02` 按块轮转欠账；生产级元素层的实测尚未进行（仅有原型简单 CA 的 1.79/7.74 ms/tick 与脏块 0.080–0.982 ms 参照，EV-P01…P04，`【原型实测·开发机】`，约 50% 背景负载）。
+- **重访触发信号**：① 玩法要求“真正的沙盒物理玩具/可淹没建筑” → 评估独立落沙子模式（元素层仍不接管 `Flood`）；② `bench-elem` 实测 2b 峰值超 0.50 ms 或 `elem_backlog` 长稳 >0 → 降活跃上限/加 16×16 子块掩码/收紧 10 元素 MVP，并按 R0 §5.3 CONTRACT-CHANGE 调整预算；③ 联机锁步需要跨平台逐字节一致 → 元素层改 L3 定点；④ 元素表超 64 或反应表超 200 条 → 改为按 `(a,b)` 稀疏索引 + 数据表热重载评估；⑤ 桥接导致水/火双份或账本不一致 → 重新审查 `merge_threshold` 与 `bridge_flush` 唯一入口。
 
 ## Verification
 
-- `cargo test -p wb_sim` / `wb_save` 覆盖 T-WG-18（活跃集打乱顺序/线程数 `world_hash` 与 `ElemChunk` 逐字节一致）、T-WG-19（水+熔岩、酸+石、火+木反应守恒）、T-WG-20（火不穿角）、T-WG-22（热传导温差单调收敛、`i16` 不溢出）、T-WG-23（相变后本 tick 不再 update/move）、T-WG-24（酸溶解树只经 `WorldMap::edit`，`revision`/`dirty`/`EditLog` 一致）、T-WG-25（含元素/暖层/气候网格的存档往返 `world_hash` 相同）。
+- `cargo test -p wb_sim` / `wb_save` 覆盖 T-WG-18（活跃集打乱顺序/线程数 `world_hash` 与 `ElemChunk` 持久部分逐字节一致、`moved` 不入哈希）、T-WG-19（水+熔岩、酸+石、火+木反应守恒）、T-WG-20（火不穿角）、T-WG-22（热传导温差单调收敛、`i16` 不溢出）、T-WG-23（相变后本 tick 不再 update/move）、T-WG-24（酸溶解树只经 `WorldMap::edit`，`revision`/`dirty`/`EditLog` 一致）、T-WG-25（含元素/暖层/气候网格的存档往返 `world_hash` 相同，段 18C/10 恢复一致）。
 - 黄金场景：`wb_headless` 的 `elem-fire`、`elem-water-lava`、`acid-wood`、`gas-spread` 四个脚本（种子 + 命令序列 + 期望 JSON）；同种子 2000 tick 两次状态哈希一致；单线程 vs 8 线程状态哈希一致。
 - 数据 lint：`elements.ron`/`reactions.ron`/`gridphysics.ron` 的 `validate()`（ID 合法、目标存在、`prob_permille ≤ 1000`、无永动环、`speed_mps ≤ 40`、`dispersion ≤ 4`）；CI 静态检查禁止 `rand()/Math.random()/thread_rng()` 进入 `wb_world`/`wb_sim`。
-- 性能：`wb_headless bench-elem`（1024² 活跃 64k + 粗格场 16k，P95 ≤0.6 ms，`elem_backlog == 0`）、`bench-elem-2048`（≤1.5 ms）、`bench-elem-mem`（10% 块分配增量 ≤0.5 MiB）；结果按 PERF_BUDGET.md §2.4 登记为 EV-P 新号段（当前对应 §5 GAP-P15，预留 EV-P29…P39 整机基线、EV-P40+ 复测）。
-- 关联决策：热层注册表、生成/气候/水文/群系见同目录 [2026-12-17-vol-02-terrain-climate-water.md](2026-12-17-vol-02-terrain-climate-water.md)；完整参数表、元素表、桥接规则与开放项见 `synthesis/volumes/02-world-grid-physics-climate.md` §7、§11。
+- 性能：`wb_headless bench-elem`（1024² 活跃 64k + 粗格场 16k，P95 ≤0.50 ms（2b 峰值）、`elem_backlog == 0`）、`bench-elem-2048`（≤1.5 ms）、`bench-elem-mem`（10% 块分配增量 ≤0.5 MiB）；结果按 PERF_BUDGET.md §2.4 登记为 EV-P 新号段（当前对应 §5 GAP-P15，预留 EV-P29…P39 整机基线、EV-P40+ 复测）。
+- 关联决策：热层注册表、生成/气候/水文/群系见同目录 [2026-12-17-vol-02-terrain-climate-water.md](2026-12-17-vol-02-terrain-climate-water.md)；完整参数表、元素表、桥接规则与遗留项见 `synthesis/volumes/02-world-grid-physics-climate.md` §7、§11。

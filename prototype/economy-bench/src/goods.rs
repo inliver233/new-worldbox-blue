@@ -96,7 +96,7 @@ pub const CONSUME_PER_1000_POP: [i32; GOOD_COUNT] = [
     0,   // Bread
     0,   // Meat
     0,   // Fish
-    60,  // Hide：皮革磨损 6 件/100 人/周期（与 HuntMeat 副产物平衡：0.1P = 0.06P + 2×0.02P）
+    10,  // Hide：皮革磨损 1 件/100 人/周期（与 HuntMeat 副产物平衡：0.05P = 0.01P + 2×0.02P）
     0,   // Wood
     0,   // Plank
     20,  // Stone：建筑/维护磨损 2 件/100 人/周期（使石料有稳定需求与基准价均衡）

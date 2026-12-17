@@ -19,7 +19,7 @@
 
 | 层 | 内容 | 谁写 | 入档 | 入 `world_hash` | 入 `file_hash` | 说明 |
 |---|---|---|---|---|---|---|
-| **Fact（事实）** | 规则产生的事件（出生/死亡/战争/条约/饥荒/建筑完成/灾害…）与规则结算结果 | 仅 `wb_sim`（阶段 8 归档/事件提交；字段与 `EventKind` 以 22 章（R1 进行中）与 12 章为准） | 段 14 `facts`（〔R0:C-03/SAVE-14〕） | **是** | 是 | 权威、可测试、可回放；带 `source`；`Fact.source = Narrative` 仅用于展示性标注，不进规则记忆索引 |
+| **Fact（事实）** | 规则产生的事件（出生/死亡/战争/条约/饥荒/建筑完成/灾害…）与规则结算结果 | 仅 `wb_sim`（阶段 8 归档/事件提交；字段与 `EventKind` 以 22 章 §1/§6.3 与 12 章为准） | 段 14 `facts`（〔R0:C-03/SAVE-14〕） | **是** | 是 | 权威、可测试、可回放；带 `source`；`Fact.source = Narrative` 仅用于展示性标注，不进规则记忆索引 |
 | **Narrative（叙事）** | 模板/LLM 生成的文本：事件扩写、编年史摘要 bullet、碑文、外交辞令、命名理由、史官评语 | `wb_narrative` 经 `Adjudicator` 接受分支追加（唯一写入点） | 段 21 `narrative_log`（〔R0:C-03/SAVE-21〕） | **否** | 是（整档校验，防读档后评语翻变） | 展示层；不参与规则；带 `cited_fact_ids` 可追溯；UI 标注「AI 生成文本」 |
 | **Proposal / ExternalInput（提案/外部输入）** | LLM 原始返回、解析后提案、裁决结果、拒绝原因、录制键与录制索引 | `wb_narrative` 录制；`Adjudicator` 结果写审计 | 段 22 `external_inputs`（〔R0:C-03/SAVE-22〕）；录制本体可外置，段内留 key 索引 | **否** | 是 | 离线可复现的关键；`seq` 与 `Command` 共用同一命名空间（见 12 §10.4） |
 
@@ -119,7 +119,7 @@
 
 ### 2.3 Rust 结构体 / 枚举草案（本章 owner）
 
-> 类型登记：`NarrativeRecord` / `NarrativeProposal` / `ExternalInput` / `TaskSpec` 已在 02 类型登记簿 #56 登记（[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:303]）；本章新增的 `LlmTaskKind` / `NarrativeLog` / `AdjudicationResult` / `NarrativeCmd` / `Budget` / `ReplayPolicy` / `SanitizeWarning` / `NarrativeNotice` / `ChronicleBrief` 需在 02 登记簿追加行（已列 O-24-03 与 INBOX）。`Fact`/`HistoryEvent`/`EventKind` 不在此定义（见 22 章 §x（R1 进行中））。所有跨线程/入档结构只用整数、定点、稳定 ID 与 `String`/`Box<str>`；**不得**含 `f32/f64`（温度等模型参数只以十进制规范字符串存放在录制参数侧，不入世界状态）。
+> 类型登记：`NarrativeRecord` / `NarrativeProposal` / `ExternalInput` / `TaskSpec` 已在 02 类型登记簿 #56 登记（[依据: 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:303]）；本章新增的 `LlmTaskKind` / `NarrativeLog` / `AdjudicationResult` / `NarrativeCmd` / `Budget` / `ReplayPolicy` / `SanitizeWarning` / `NarrativeNotice` / `ChronicleBrief` 需在 02 登记簿追加行（已列 O-24-03 与 INBOX）。`Fact`/`HistoryEvent`/`EventKind` 不在此定义（见 22 章 §1/§6.3/§8.5）。所有跨线程/入档结构只用整数、定点、稳定 ID 与 `String`/`Box<str>`；**不得**含 `f32/f64`（温度等模型参数只以十进制规范字符串存放在录制参数侧，不入世界状态）。
 
 ```rust
 // wb_api / wb_narrative 公共纯类型（草案；字段语义为契约，加字段须升 schema_version）
@@ -593,7 +593,7 @@ TaskRegistry(
 
 - `Stage 1 DiplomacyReply`（Normal、可流式、≤400 字符）：输入＝风格 + 格式契约 + brief + 关系/条约/战争状态 + 最近 ≤6 轮（每轮 ≤120 字符）+ 玩家消息。
 - `Stage 2 DiplomacyJudge`（Fast、15 s、≤200 tokens）：输入＝玩家消息 + 回复文本 + **世界状态摘要**（当前关系值、条约、是否交战、稳定度、GDP 代理量——修复 29 裁判不看世界状态的缺陷）；输出 `{agreement_reached, agreement_type, summary, relation_delta, economy_delta, domestic_events}`；枚举从 08 章的 `AgreementKind` 常量渲染。
-- `Stage 3 engine`：`Adjudicator` 世界校验（双方存在/未亡国/条约不冲突/枚举 ∈ 常量）→ 引擎层 clamp → 仅 `effects_enabled=true` 时产出 `NarrativeCmd::DiplomacyAgreement`（由 08 章 `DIPLOMACY`/`TREATY` 系统在阶段 7 应用，写入 `Fact` 并带 `caused_by`）；`effects_enabled=false` 时只记 `DiplomacyReplyDelivered`（展示）。
+- `Stage 3 engine`：`Adjudicator` 世界校验（双方存在/未亡国/条约不冲突/枚举 ∈ 常量）→ 引擎层 clamp → 仅 `effects_enabled=true` 时产出 `NarrativeCmd{action: NarrativeAction::DiplomacyAgreement}`（由 08 章 `DIPLOMACY`/`TREATY` 系统在阶段 7 应用，写入 `Fact` 并带 `caused_by`）；`effects_enabled=false` 时只记 `DiplomacyReplyDelivered`（展示）。
 - 玩家在生成中途取消 → 同一调度任务整体取消、不落库（[依据: synthesis/themes/17-llm-agent-world-sim.md:162-168（K17-3）]）。
 
 ### 4.6 诊断：raw↔sanitized 差分与四态

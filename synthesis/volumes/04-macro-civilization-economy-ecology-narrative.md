@@ -25,7 +25,7 @@
 
 ## 执行摘要（≤800 字）
 
-本册一句话结论：**文明层以“具名名册 + 派生聚合”为唯一事实，用 181 桶整数距离场划疆域、40/120/400 tick 周期推进、`OpinionDelta` 日志解释外交、append-only 事实流派生编年史；经济按 T0 库存池 → T1 聚落市场（16 商品 `GoodMap`、Q12 定点供需反馈价）→ T2 价差商队与 Coin → T3 税—国库—稳定度 分层落地，不做一般均衡；生态分三层（预设物种目录 + 可遗传表型变异 / 植被功能型 + NPP 慢层 / 仅离屏年度批处理的 Auto-Evo-lite）；社会叙事用“有向关系边 + 考虑式 LifeEvent 加权抽签 + 只追加事件账本 + 分层编年史 + 自建 Story Sifting（模式 DSL + salience + 模板/LLM 只读事件 ID）”；LLM 只是默认关闭、模板兜底、录制回放、不进 `world_hash` 的可选叙事外挂。**
+本册一句话结论：**文明层以“具名名册 + 派生聚合”为唯一事实，用 181 桶整数距离场划疆域、40/100/400 tick 周期（120 为 `REALM` 内部 3×40 议案节流、4000 为十年维护，非独立 `FreqSpec`）推进、`OpinionDelta` 日志解释外交、append-only 事实流派生编年史；经济按 T0 库存池 → T1 聚落市场（16 商品 `GoodMap`、Q12 定点供需反馈价）→ T2 价差商队与 Coin → T3 税—国库—稳定度 分层落地，不做一般均衡；生态分三层（预设物种目录 + 可遗传表型变异 / 植被功能型 + NPP 慢层 / 仅离屏年度批处理的 Auto-Evo-lite）；社会叙事用“有向关系边 + 考虑式 LifeEvent 加权抽签 + 只追加事件账本 + 分层编年史 + 自建 Story Sifting（模式 DSL + salience + 模板/LLM 只读事件 ID）”；LLM 只是默认关闭、模板兜底、录制回放、不进 `world_hash` 的可选叙事外挂。**
 
 沿用主进程裁决与 R0 v0.2：D-05 经济 T0→T3（价格 `speed 0.02`/`smooth 0.0075`、置信度按 R0-DEC-05 折算为 `+410 Q12/经济周期`、运行期必须 tick、Veloren 冻结经济只作开局预热；Alice `NDEBUG` 预模拟实为 release 730 步）；D-07 三层生态与 `derive_seed(world_seed, SystemId, entity, tick, salt: u64)` 固定 `SaltTag` 派生随机（`〔R0:C-02/HASH-01〕`）、群系“后者覆盖”（`priority` 升序、兜底置首、后匹配覆盖前者；M-02）；C-01/C-04 离屏人生事件补冷却/互斥/索引/`parent_event_id`、脚本/LLM 只提案不写状态（`wb_script` 保留不创建；I-01 B）；D-02 L1 同构建×同平台×同种子×同命令×同线程数逐字节一致（1T vs 8T 亦一致，`〔R0:C-04/GATE-03〕`）；R0 C-04 为唯一预算口径（1024² 默认档 2,000 具名 + 20,000 统计群体、单步 P95 4 ms、常规 2.32/峰值 4.00 ms、8 阶段 + `Publish` I/O 子步、阶段 7 `Cycle` 常规 0.20/峰值 0.30 ms；`〔R0:C-04/TIER-02、STG-SUM、STG-7〕`）。
 
@@ -605,7 +605,7 @@ fn price_change_q12(cur: i32, supply: i32, demand: i32) -> (i32 /*next*/, u16 /*
 
 ### 3.4 T2：贸易路线、商队、Coin
 
-**路线触发**：`diff = price_b[g] − price_a[g]`；`unit_cost = dist_km × terrain_mult × (1 + loss_per_km) + tariff_bp/10000 × price_b + risk_premium`；`diff > unit_cost` 才增发，`target_vol = min(capacity_left, min(unconsumed_a, want_b))`；`vol += 0.01 × (0.1 + 0.001·vol) × (diff − unit_cost)/max(price_a, eps)`；价差消失 `vol *= 0.95`（alice `economy_trade_routes.cpp:165-312` 的温和调量）。每路线每周期最多 1 支商队；商队是 07 章真实载具/搬运者（`transfer` 守恒，抵达才入账）；**传播挂在“交付回执”**：技术/文化/信仰/疫病各判定一次（`草案:08-文明经济与政权.md:176,198`；`research-weather-disaster-powers.md` §3.9 的瘟疫经回执传播 `0.04/到达`）。
+**路线触发**：`diff = price_b[g] − price_a[g]`；`unit_cost = dist_km × terrain_mult × (1 + loss_per_km) + tariff_bp/10000 × price_b + risk_premium`；`diff > unit_cost` 才增发，`target_vol = min(capacity_left, min(unconsumed_a, want_b))`；`vol += 0.01 × (0.1 + 0.001·vol) × (diff − unit_cost)/max(price_a, eps)`；价差消失 `vol *= 0.95`（alice `economy_trade_routes.cpp:165-312` 的温和调量）。每 40 tick 经济周期内每路线最多 1 支商队（`ECONOMY` 0x0068 周期 40 定价/发车判定；`TRADE` 0x0067 周期 16 维护路线与编单；〔R0:C-02/SYS-0067/0068〕）；商队是 07 章真实载具/搬运者（`transfer` 守恒，抵达才入账）；**传播挂在“交付回执”**：技术/文化/信仰/疫病各判定一次（`草案:08-文明经济与政权.md:176,198`；`research-weather-disaster-powers.md` §3.9 的瘟疫经回执传播 `0.04/到达`）。
 
 ```rust
 pub struct TradeRoute { pub id: RouteId, pub a: SettlementId, pub b: SettlementId, pub dist_km: u16,
@@ -627,7 +627,7 @@ pub struct Treasury { pub coin: i64, pub income_year: i64, pub spent_year: i64, 
                       pub debt: i64, pub stability: i16 }
 ```
 
-- **征收**：每 400 tick（年）：人头税（成年成员数 × 额）、土地/产出税（聚落年产出），贸易税（路线流量），关税（过境货值）；走 `TaxLedger` 记录 `(tick, realm, settlement, kind, basis, rate_bp, amount, evidence_route_or_build)`，**每笔可对账**（`research-humans-labor-civ-economy.md` §4.7(e)）；国库支出：军费 `Army.supply`、工程 `commission`、救济 `Relief`、祭祀/节庆、官员俸禄。
+- **征收**：`TAX`（0x0071）每 40 tick（账期月）计税入账（只读已入账库存），`YEAR_LEDGER`（0x0075）每 400 tick（年）年度结算/年报/预算（〔R0:C-02/SYS-0071/0075〕）：人头税（成年成员数 × 额）、土地/产出税（聚落年产出），贸易税（路线流量），关税（过境货值）；走 `TaxLedger` 记录 `(tick, realm, settlement, kind, basis, rate_bp, amount, evidence_route_or_build)`，**每笔可对账**（`research-humans-labor-civ-economy.md` §4.7(e)）；国库支出：军费 `Army.supply`、工程 `commission`、救济 `Relief`、祭祀/节庆、官员俸禄。
 - **反馈**：税率过高 → `loyalty`/`stability` 下降、迁徙/逃亡意愿上升、税基萎缩；`treasury < 0` → `Debt`/`Bankruptcy`（减稳定、裁军、加税议案）；稳定度管道（§2.4）输出税收乘数 `1 + (stability − 50) × 0.004` 与忠诚加算 `(stability − 50) × 0.4`。
 - **救济与饥荒耦合**：Famine 状态只能由 `Relief` 送达退；救济预算从 `Treasury` 走 `transfer`（真实运粮）或直接账务 + `transfer` 双记。
 
