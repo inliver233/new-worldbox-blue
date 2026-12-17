@@ -20,7 +20,7 @@
 
 ## 原文摘录
 > “This wiki uses the term procedural content generation as opposed to procedural generation: the wikipedia definition of procedural generation includes using dynamic as opposed to precomputed light maps, and procedurally generated textures, which while procedural in scope, do not affect game play in a meaningful way.”（`external/_extracted/7.md:34`）
-> “The main features I was looking for were speed and simplicity...”（`external/_extracted/48.md` 为停更文，无此句；此条仅作条目定位）
+> “First, I am discontinuing development of two of my products, Make It Tile for Unity, and the standalone Worldbuilder for Windows.”（`external/_extracted/48.md:7`）
 
 ## 局限
 本卡不含 PCG Wiki / RogueBasin 的二级文章正文；Nick's Blog 因 JS 渲染未能读取；Experilous 的真实星球文章未被该 Wayback 时间戳捕获。

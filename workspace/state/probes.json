@@ -1,0 +1,149 @@
+{
+  "updated_at": "2026-12-17T09:26:38.708Z",
+  "probes": [
+    {
+      "id": "14-space-station-14",
+      "probe": "content_subsystems",
+      "agent": "a603b543853bba05e",
+      "status": "done"
+    },
+    {
+      "id": "13-widelands",
+      "probe": "economy_lua_network",
+      "agent": "a490262eea5f8f22f",
+      "status": "dispatched"
+    },
+    {
+      "id": "17-project-alice",
+      "probe": "pop_economy_threads",
+      "agent": "af43b9cf5d087fcad",
+      "status": "dispatched"
+    },
+    {
+      "id": "18-cataclysm-dda",
+      "probe": "map_perf_data",
+      "agent": "acf06dcb3f44b95e7",
+      "status": "dispatched"
+    },
+    {
+      "id": "16-veloren",
+      "probe": "rtsim_worldsim_economy",
+      "agent": "a29b4aa37aa060625",
+      "status": "dispatched"
+    },
+    {
+      "id": "12-mindustry",
+      "probe": "netcode_entityc",
+      "agent": "a670921c1eb80a7d8",
+      "status": "dispatched"
+    },
+    {
+      "id": "07-keeperrl",
+      "probe": "ai_ecology_squads",
+      "agent": "a44613f56ab032e7e",
+      "status": "dispatched"
+    },
+    {
+      "id": "20-powder-toy",
+      "probe": "physics_air_threads",
+      "agent": "a9c4240b08e0a3aef",
+      "status": "dispatched"
+    },
+    {
+      "id": "23-thrive",
+      "probe": "autoevo_ecology",
+      "agent": "abc58d8b0816f889a",
+      "status": "dispatched"
+    },
+    {
+      "id": "04-songs-of-foss",
+      "probe": "geology_climate_pipeline",
+      "agent": "a92c9b1cfa09e0ab9",
+      "status": "dispatched"
+    },
+    {
+      "id": "27-neighborly",
+      "probe": "social_events_story",
+      "agent": "af137bbb1d89ab6fc",
+      "status": "dispatched"
+    },
+    {
+      "id": "25-fantasy-map-generator",
+      "probe": "politics_culture_names",
+      "agent": "ab214b6dc8dbbaa54",
+      "status": "dispatched"
+    },
+    {
+      "id": "02-gaia-maker",
+      "probe": "climate_civ_engine",
+      "agent": "aa838a932a4a17627",
+      "status": "dispatched"
+    },
+    {
+      "id": "06-rim-rs",
+      "probe": "thinktrees_jobs_bevy",
+      "agent": "aea4b5a26529d4692",
+      "status": "dispatched"
+    },
+    {
+      "id": "24-alien",
+      "probe": "gpu_kernels_evolution",
+      "agent": "aeb13221c86c1c1b4",
+      "status": "dispatched"
+    },
+    {
+      "id": "08-dwarfcorp",
+      "probe": "voxel_plan_ai",
+      "agent": "a8ac53b0b55a734ee",
+      "status": "dispatched"
+    },
+    {
+      "id": "36-df-structures",
+      "probe": "df_object_model_handbook",
+      "agent": "aafb87e280aa2f607",
+      "status": "dispatched"
+    },
+    {
+      "id": "03-worlds",
+      "probe": "macro_civ_events",
+      "agent": "a86062698713a7f0c",
+      "status": "dispatched"
+    },
+    {
+      "id": "19-citybound",
+      "probe": "traffic_planning_actor",
+      "agent": "ac314f86d55e69d8b",
+      "status": "dispatched"
+    },
+    {
+      "id": "26-worldengine",
+      "probe": "climate_hydrology_biomes",
+      "agent": "a19f1ef72ee89f04e",
+      "status": "dispatched"
+    },
+    {
+      "id": "10-project-porcupine",
+      "probe": "gas_temp_power_lua",
+      "agent": "aeff007e36ee92f02",
+      "status": "dispatched"
+    },
+    {
+      "id": "09-goblin-camp",
+      "probe": "jobs_matching_economy",
+      "agent": "a9787319bbfc9aa99",
+      "status": "dispatched"
+    },
+    {
+      "id": "05-stella-dei",
+      "probe": "climate_grid_simd",
+      "agent": "ad14798df901e429c",
+      "status": "dispatched"
+    },
+    {
+      "id": "32-worldbox-mcp",
+      "probe": "worldbox_internals_handbook",
+      "agent": "aacba6876e79b4ff6",
+      "status": "dispatched"
+    }
+  ]
+}

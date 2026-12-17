@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T09:14:02.592Z",
+  "updated_at": "2026-12-17T09:25:18.161Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -34,7 +34,7 @@
       "language_hint": "TypeScript/Three.js/React",
       "focus": "现代开源上帝模拟器：浮岛地形塑造、灾害（雨/闪电/龙卷风/陨石）、部落从石器到铁器时代（采集/建造/科技）、环境生成、生态演替、状态快照。重点提取：整体闭环架构、模拟循环、地形与生态演替、部落 AI 与时代演进、快照/序列化。",
       "local_path": "repos/01-ashfolk",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -126,12 +126,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a656ca773d920ce83",
         "report": "reports/01-ashfolk/REPORT.md",
         "summary": "reports/01-ashfolk/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:15:06.023Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -142,9 +142,9 @@
           "reportCjk": 20871,
           "minReport": 13000,
           "summaryCjk": 1376,
-          "extraFiles": 15,
-          "extraCjk": 41819,
-          "appendixCjk": 3905,
+          "extraFiles": 16,
+          "extraCjk": 42590,
+          "appendixCjk": 4098,
           "readingRows": 134,
           "essenceCount": 16,
           "notes": 8,
@@ -152,7 +152,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.124Z"
+          "updated_at": "2026-12-17T09:22:02.414Z"
         }
       }
     },
@@ -261,7 +261,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.142Z"
+          "updated_at": "2026-12-17T09:22:02.435Z"
         }
       }
     },
@@ -394,7 +394,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.161Z"
+          "updated_at": "2026-12-17T09:22:02.457Z"
         }
       }
     },
@@ -409,7 +409,7 @@
       "language_hint": "Lua/LÖVE2D",
       "focus": "硬核地质气候模拟：板块构造、火山热点、水文侵蚀、气候推导生态基底。重点提取：板块/地形生成管线、气候模拟（风带/降水/温度）、水文与侵蚀算法、Lua 架构与数据组织、性能取舍。",
       "local_path": "repos/04-songs-of-foss",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -493,12 +493,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a9cc78ca83028eb44",
         "report": "reports/04-songs-of-foss/REPORT.md",
         "summary": "reports/04-songs-of-foss/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:18:02.467Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -508,18 +508,18 @@
           "cat": "A",
           "reportCjk": 21915,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 12,
-          "extraCjk": 35473,
+          "summaryCjk": 1702,
+          "extraFiles": 19,
+          "extraCjk": 41370,
           "appendixCjk": 5852,
           "readingRows": 95,
           "essenceCount": 20,
-          "notes": 0,
-          "notesImpl": 0,
-          "notesRej": 0,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
           "hasSelfTest": true,
-          "ok": false,
-          "updated_at": "2026-12-17T09:13:46.175Z"
+          "ok": true,
+          "updated_at": "2026-12-17T09:22:02.480Z"
         }
       }
     },
@@ -652,7 +652,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.191Z"
+          "updated_at": "2026-12-17T09:22:02.497Z"
         }
       }
     },
@@ -667,7 +667,7 @@
       "language_hint": "Rust/Bevy",
       "focus": "Rust+Bevy 复刻 RimWorld 模拟逻辑。重点提取：地图生成、Think Trees 思考树、Jobs 与工作优先级调度、温度/光照/电网、健康与战斗、寻路、存档系统、Bevy 大规模模拟组织方式。",
       "local_path": "repos/06-rim-rs",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -715,12 +715,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a318fabdf252cc665",
         "report": "reports/06-rim-rs/REPORT.md",
         "summary": "reports/06-rim-rs/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:18:26.606Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -730,18 +730,18 @@
           "cat": "B",
           "reportCjk": 21599,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 6,
-          "extraCjk": 17324,
+          "summaryCjk": 1346,
+          "extraFiles": 11,
+          "extraCjk": 22453,
           "appendixCjk": 5303,
           "readingRows": 95,
           "essenceCount": 19,
-          "notes": 3,
-          "notesImpl": 3,
-          "notesRej": 0,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.212Z"
+          "updated_at": "2026-12-17T09:22:02.517Z"
         }
       }
     },
@@ -874,7 +874,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.234Z"
+          "updated_at": "2026-12-17T09:22:02.540Z"
         }
       }
     },
@@ -1007,7 +1007,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.263Z"
+          "updated_at": "2026-12-17T09:22:02.562Z"
         }
       }
     },
@@ -1140,7 +1140,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.277Z"
+          "updated_at": "2026-12-17T09:22:02.582Z"
         }
       }
     },
@@ -1273,7 +1273,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.292Z"
+          "updated_at": "2026-12-17T09:22:02.601Z"
         }
       }
     },
@@ -1388,7 +1388,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "11-porcupine-fork",
+          "tier": 3,
+          "cat": "B",
+          "reportCjk": 0,
+          "minReport": 4000,
+          "summaryCjk": 0,
+          "extraFiles": 4,
+          "extraCjk": 19133,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:22:02.607Z"
+        }
       }
     },
     {
@@ -1520,7 +1539,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.315Z"
+          "updated_at": "2026-12-17T09:22:02.637Z"
         }
       }
     },
@@ -1642,18 +1661,18 @@
           "cat": "B",
           "reportCjk": 22482,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 9,
-          "extraCjk": 35772,
+          "summaryCjk": 1573,
+          "extraFiles": 16,
+          "extraCjk": 45802,
           "appendixCjk": 4376,
           "readingRows": 67,
           "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
-          "notesRej": 0,
+          "notes": 7,
+          "notesImpl": 6,
+          "notesRej": 1,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.329Z"
+          "updated_at": "2026-12-17T09:22:02.658Z"
         }
       }
     },
@@ -1776,8 +1795,8 @@
           "reportCjk": 21602,
           "minReport": 13000,
           "summaryCjk": 1588,
-          "extraFiles": 13,
-          "extraCjk": 39137,
+          "extraFiles": 15,
+          "extraCjk": 57163,
           "appendixCjk": 4729,
           "readingRows": 122,
           "essenceCount": 16,
@@ -1786,7 +1805,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.350Z"
+          "updated_at": "2026-12-17T09:22:02.678Z"
         }
       }
     },
@@ -1919,7 +1938,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.379Z"
+          "updated_at": "2026-12-17T09:22:02.696Z"
         }
       }
     },
@@ -1934,7 +1953,7 @@
       "language_hint": "Rust/ECS",
       "focus": "受 DF/Cube World 启发的开源体素开放世界 RPG。重点提取：worldsim（地形侵蚀、河流道路）、rtsim（Real-Time Simulation 后台商队贸易/经济供需/NPC/历史）、economy 模块、chunk 加载、ECS 与事件、网络同步。",
       "local_path": "repos/16-veloren",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2026,12 +2045,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a8e32064c5a7c26b5",
         "report": "reports/16-veloren/REPORT.md",
         "summary": "reports/16-veloren/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:20:06.528Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -2039,12 +2058,12 @@
           "id": "16-veloren",
           "tier": 1,
           "cat": "C",
-          "reportCjk": 14442,
+          "reportCjk": 15048,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 10,
-          "extraCjk": 18014,
-          "appendixCjk": 4422,
+          "summaryCjk": 1235,
+          "extraFiles": 11,
+          "extraCjk": 18330,
+          "appendixCjk": 4429,
           "readingRows": 89,
           "essenceCount": 20,
           "notes": 7,
@@ -2052,7 +2071,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.399Z"
+          "updated_at": "2026-12-17T09:22:02.711Z"
         }
       }
     },
@@ -2185,7 +2204,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.425Z"
+          "updated_at": "2026-12-17T09:22:02.726Z"
         }
       }
     },
@@ -2200,7 +2219,7 @@
       "language_hint": "C++/JSON",
       "focus": "开源界模拟细节最恐怖的末日生存沙盒。重点提取：非 ECS 下靠庞大 JSON 数据驱动撑起规则引擎、载具拼装、多 Z 轴建筑、身体部位温度、生态模拟、物品/制造/战斗/UI 架构、性能优化（submap、活性区、刷新）。",
       "local_path": "repos/18-cataclysm-dda",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2292,12 +2311,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a003a80d27c9988e7",
         "report": "reports/18-cataclysm-dda/REPORT.md",
         "summary": "reports/18-cataclysm-dda/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:17:45.887Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -2307,9 +2326,9 @@
           "cat": "C",
           "reportCjk": 17061,
           "minReport": 13000,
-          "summaryCjk": 942,
-          "extraFiles": 14,
-          "extraCjk": 34412,
+          "summaryCjk": 1304,
+          "extraFiles": 12,
+          "extraCjk": 21167,
           "appendixCjk": 4609,
           "readingRows": 81,
           "essenceCount": 18,
@@ -2318,7 +2337,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.454Z"
+          "updated_at": "2026-12-17T09:22:02.749Z"
         }
       }
     },
@@ -2447,7 +2466,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.469Z"
+          "updated_at": "2026-12-17T09:22:02.766Z"
         }
       }
     },
@@ -2462,7 +2481,7 @@
       "language_hint": "C++/SDL",
       "focus": "物理元素沙盒鼻祖。重点提取：气压/气流速度、热传导、化学反应、核裂变、粒子网格数据结构与更新顺序、GPU/多线程/优化的演进、元素属性表与数据驱动、UI 与模拟分离。",
       "local_path": "repos/20-powder-toy",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2554,12 +2573,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a63bb04f8ab3bd018",
         "report": "reports/20-powder-toy/REPORT.md",
         "summary": "reports/20-powder-toy/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:15:32.870Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -2570,9 +2589,9 @@
           "reportCjk": 23367,
           "minReport": 13000,
           "summaryCjk": 1393,
-          "extraFiles": 14,
-          "extraCjk": 40301,
-          "appendixCjk": 2417,
+          "extraFiles": 15,
+          "extraCjk": 42358,
+          "appendixCjk": 4192,
           "readingRows": 82,
           "essenceCount": 0,
           "notes": 6,
@@ -2580,7 +2599,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.489Z"
+          "updated_at": "2026-12-17T09:22:02.786Z"
         }
       }
     },
@@ -2713,7 +2732,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.514Z"
+          "updated_at": "2026-12-17T09:22:02.808Z"
         }
       }
     },
@@ -2826,7 +2845,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.525Z"
+          "updated_at": "2026-12-17T09:22:02.824Z"
         }
       }
     },
@@ -2946,12 +2965,12 @@
           "id": "23-thrive",
           "tier": 1,
           "cat": "D",
-          "reportCjk": 22900,
+          "reportCjk": 23163,
           "minReport": 13000,
           "summaryCjk": 1223,
           "extraFiles": 13,
-          "extraCjk": 41879,
-          "appendixCjk": 4354,
+          "extraCjk": 42303,
+          "appendixCjk": 4383,
           "readingRows": 119,
           "essenceCount": 0,
           "notes": 5,
@@ -2959,7 +2978,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.542Z"
+          "updated_at": "2026-12-17T09:22:02.844Z"
         }
       }
     },
@@ -3092,7 +3111,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.568Z"
+          "updated_at": "2026-12-17T09:22:02.866Z"
         }
       }
     },
@@ -3225,7 +3244,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.582Z"
+          "updated_at": "2026-12-17T09:22:02.883Z"
         }
       }
     },
@@ -3354,7 +3373,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.605Z"
+          "updated_at": "2026-12-17T09:22:02.901Z"
         }
       }
     },
@@ -3475,7 +3494,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.627Z"
+          "updated_at": "2026-12-17T09:22:02.921Z"
         }
       }
     },
@@ -3608,7 +3627,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.644Z"
+          "updated_at": "2026-12-17T09:22:02.937Z"
         }
       }
     },
@@ -3729,7 +3748,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.661Z"
+          "updated_at": "2026-12-17T09:22:02.958Z"
         }
       }
     },
@@ -3744,7 +3763,7 @@
       "language_hint": "Python/LLM",
       "focus": "基于 LLM 的极简文字上帝模拟。重点提取：极简事件生成循环、提示词与状态组织、可借鉴的轻量原型设计（简短即可）。",
       "local_path": "repos/30-worldbox-llm",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3792,12 +3811,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a3cb7b015de324c65",
         "report": "reports/30-worldbox-llm/REPORT.md",
         "summary": "reports/30-worldbox-llm/SUMMARY.md",
         "started_at": "2026-12-17T09:08:12.712Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:20:06.400Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -3808,17 +3827,17 @@
           "reportCjk": 10602,
           "minReport": 4000,
           "summaryCjk": 1365,
-          "extraFiles": 0,
-          "extraCjk": 0,
-          "appendixCjk": 0,
-          "readingRows": 0,
-          "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
-          "notesRej": 0,
+          "extraFiles": 9,
+          "extraCjk": 15080,
+          "appendixCjk": 3357,
+          "readingRows": 14,
+          "essenceCount": 10,
+          "notes": 4,
+          "notesImpl": 3,
+          "notesRej": 1,
           "hasSelfTest": true,
-          "ok": false,
-          "updated_at": "2026-12-17T09:13:46.668Z"
+          "ok": true,
+          "updated_at": "2026-12-17T09:22:02.973Z"
         }
       }
     },
@@ -3923,7 +3942,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.687Z"
+          "updated_at": "2026-12-17T09:22:02.992Z"
         }
       }
     },
@@ -4052,7 +4071,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.702Z"
+          "updated_at": "2026-12-17T09:22:03.008Z"
         }
       }
     },
@@ -4132,20 +4151,20 @@
           "id": "33-zhulu-rebuild",
           "tier": 2,
           "cat": "F",
-          "reportCjk": 0,
+          "reportCjk": 22853,
           "minReport": 7000,
-          "summaryCjk": 0,
-          "extraFiles": 4,
-          "extraCjk": 22878,
-          "appendixCjk": 0,
-          "readingRows": 0,
-          "essenceCount": 0,
+          "summaryCjk": 1661,
+          "extraFiles": 7,
+          "extraCjk": 36262,
+          "appendixCjk": 4364,
+          "readingRows": 105,
+          "essenceCount": 14,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
-          "hasSelfTest": false,
+          "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.711Z"
+          "updated_at": "2026-12-17T09:22:03.026Z"
         }
       }
     },
@@ -4160,7 +4179,7 @@
       "language_hint": "C#/Unity/Network",
       "focus": "WorldBox 实时联机 Mod。重点提取：联机架构（谁做主机、状态同步/命令同步）、WorldBox 模拟状态的序列化与增量同步、冲突处理、延迟与一致性、可复用的联机经验。",
       "local_path": "repos/34-worldbox-multiplayer",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -4252,12 +4271,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a2275f76817681215",
         "report": "reports/34-worldbox-multiplayer/REPORT.md",
         "summary": "reports/34-worldbox-multiplayer/SUMMARY.md",
         "started_at": "2026-12-17T09:03:32.681Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:22:02.147Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -4268,17 +4287,17 @@
           "reportCjk": 16044,
           "minReport": 7000,
           "summaryCjk": 1643,
-          "extraFiles": 5,
-          "extraCjk": 17646,
-          "appendixCjk": 0,
+          "extraFiles": 14,
+          "extraCjk": 34264,
+          "appendixCjk": 4481,
           "readingRows": 52,
-          "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
-          "notesRej": 0,
+          "essenceCount": 12,
+          "notes": 6,
+          "notesImpl": 4,
+          "notesRej": 2,
           "hasSelfTest": true,
-          "ok": false,
-          "updated_at": "2026-12-17T09:13:46.722Z"
+          "ok": true,
+          "updated_at": "2026-12-17T09:22:03.046Z"
         }
       }
     },
@@ -4293,7 +4312,7 @@
       "language_hint": "C++/Lua",
       "focus": "矮人要塞开源内存钩子与插件工具集。重点提取：插件体系（C++ 核心 + Lua 脚本）、对 DF 内部数据的访问模式、事件/回调注入、DF 模拟的观察窗口（单位/地图/工作/建筑/历史）、对理解 DF 架构的价值。",
       "local_path": "repos/35-dfhack",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -4385,12 +4404,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a97bb51b86dcc5d61",
         "report": "reports/35-dfhack/REPORT.md",
         "summary": "reports/35-dfhack/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:22:58.763Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -4400,10 +4419,10 @@
           "cat": "F",
           "reportCjk": 22658,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 15,
-          "extraCjk": 37522,
-          "appendixCjk": 2745,
+          "summaryCjk": 1565,
+          "extraFiles": 16,
+          "extraCjk": 40140,
+          "appendixCjk": 4507,
           "readingRows": 81,
           "essenceCount": 20,
           "notes": 7,
@@ -4411,7 +4430,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.738Z"
+          "updated_at": "2026-12-17T09:22:03.068Z"
         }
       }
     },
@@ -4532,7 +4551,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.755Z"
+          "updated_at": "2026-12-17T09:22:03.085Z"
         }
       }
     },
@@ -4584,20 +4603,20 @@
           "id": "37-procgen-links",
           "tier": 2,
           "cat": "E",
-          "reportCjk": 0,
+          "reportCjk": 9271,
           "minReport": 7000,
           "summaryCjk": 0,
-          "extraFiles": 72,
-          "extraCjk": 13913,
-          "appendixCjk": 0,
+          "extraFiles": 87,
+          "extraCjk": 29370,
+          "appendixCjk": 2919,
           "readingRows": 0,
-          "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
-          "notesRej": 0,
-          "hasSelfTest": false,
+          "essenceCount": 12,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.788Z"
+          "updated_at": "2026-12-17T09:22:03.142Z"
         }
       }
     },
@@ -4628,20 +4647,20 @@
           "id": "w01-gleba-itch",
           "tier": 3,
           "cat": "W",
-          "reportCjk": 0,
+          "reportCjk": 6856,
           "minReport": 3000,
           "summaryCjk": 0,
-          "extraFiles": 0,
-          "extraCjk": 0,
+          "extraFiles": 6,
+          "extraCjk": 7536,
           "appendixCjk": 0,
           "readingRows": 0,
           "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
+          "notes": 3,
+          "notesImpl": 3,
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.790Z"
+          "updated_at": "2026-12-17T09:22:03.152Z"
         }
       }
     },
@@ -4655,16 +4674,16 @@
       "tier": 3,
       "language_hint": "Stella Dei 的设计目标、玩法与生态/文明机制说明，对照源码补充设计意图。",
       "local_path": "web_refs/w02-stella-dei-itch",
-      "status": "researching",
+      "status": "researched",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a89b804b662fc0262",
         "report": "reports/w02-stella-dei-itch/REPORT.md",
         "summary": "reports/w02-stella-dei-itch/SUMMARY.md",
         "started_at": "2026-12-17T09:09:22.150Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:25:18.158Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "web",
@@ -4672,20 +4691,20 @@
           "id": "w02-stella-dei-itch",
           "tier": 3,
           "cat": "W",
-          "reportCjk": 0,
+          "reportCjk": 6591,
           "minReport": 3000,
-          "summaryCjk": 0,
-          "extraFiles": 0,
-          "extraCjk": 0,
-          "appendixCjk": 0,
-          "readingRows": 0,
+          "summaryCjk": 769,
+          "extraFiles": 3,
+          "extraCjk": 5899,
+          "appendixCjk": 3065,
+          "readingRows": 43,
           "essenceCount": 0,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.791Z"
+          "updated_at": "2026-12-17T09:22:03.158Z"
         }
       }
     },
@@ -4719,17 +4738,17 @@
           "reportCjk": 0,
           "minReport": 3000,
           "summaryCjk": 0,
-          "extraFiles": 0,
-          "extraCjk": 0,
+          "extraFiles": 4,
+          "extraCjk": 3253,
           "appendixCjk": 0,
           "readingRows": 0,
           "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
+          "notes": 3,
+          "notesImpl": 3,
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.793Z"
+          "updated_at": "2026-12-17T09:22:03.166Z"
         }
       }
     },
@@ -4773,7 +4792,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.795Z"
+          "updated_at": "2026-12-17T09:22:03.169Z"
         }
       }
     },
@@ -4787,16 +4806,16 @@
       "tier": 3,
       "language_hint": "重点抓取 /en/robust-toolbox/ecs.html 及 ECS/事件总线/网络/原型相关章节快照，作为 14/15 的补充。",
       "local_path": "web_refs/w05-ss14-docs-site",
-      "status": "researching",
+      "status": "researched",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a7c2e0046ad631259",
         "report": "reports/w05-ss14-docs-site/REPORT.md",
         "summary": "reports/w05-ss14-docs-site/SUMMARY.md",
         "started_at": "2026-12-17T09:10:27.900Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:22:58.628Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "web",
@@ -4804,20 +4823,20 @@
           "id": "w05-ss14-docs-site",
           "tier": 3,
           "cat": "W",
-          "reportCjk": 0,
+          "reportCjk": 5297,
           "minReport": 3000,
-          "summaryCjk": 0,
-          "extraFiles": 0,
-          "extraCjk": 0,
-          "appendixCjk": 0,
-          "readingRows": 0,
+          "summaryCjk": 710,
+          "extraFiles": 7,
+          "extraCjk": 8562,
+          "appendixCjk": 3152,
+          "readingRows": 83,
           "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
+          "notes": 3,
+          "notesImpl": 3,
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:13:46.798Z"
+          "updated_at": "2026-12-17T09:22:03.179Z"
         }
       }
     },
@@ -4886,7 +4905,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:13:46.809Z"
+          "updated_at": "2026-12-17T09:22:03.192Z"
         }
       }
     }

@@ -23,7 +23,7 @@ Thrive 的存档要长期跨版本兼容，且同时保存三层数据：领域�
 
 - `EntityWorldSerializers.WriteEntityWorldToArchive` 写 `world.Id`、`world.Size`，再遍历 `world → archetype → chunk → entity`，跳过 `SkipSavingEntity`（死亡队列与 `UnsavedEntities`）的实体，逐个写组件类型与数据（`src/saving/serializers/EntityWorldSerializers.cs:86-120`）。
 - 实体引用按 `(Id, WorldId, Version)` 三元组写出；读取时先用 `Entity.MakeHackedEntity(id, worldId, version)` 造旧引用，再通过 `OldToNewEntityMapping` 映射到新世界新建的实体（`EntityWorldSerializers.cs:27-84`）。读上下文由 `WorldSimulation.ActivateWorldOnReadContext`/`DeactivateWorldOnReadContext` 挂到 `ISaveContext.ProcessedEntityWorld`（`src/general/base_stage/WorldSimulation.cs:601-622`）。
-- 世界的非实体基础属性（不保存实体、最小逻辑间隔、`RunAI`、玩家位置、`WorldTimeScale`）由 `WriteBasePropertiesToArchive`/`ReadBasePropertiesFromArchive` 记录（`WorldSimulation.cs:640-666`）。
+- 世界的非实体基础属性（不保存实体、最小逻辑步长、`RunAI`、玩家位置、`WorldTimeScale`）由 `WriteBasePropertiesToArchive`/`ReadBasePropertiesFromArchive` 记录（`WorldSimulation.cs:640-666`）。
 
 ### 3) 瞬态字段不保存，读取后由系统重建
 

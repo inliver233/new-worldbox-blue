@@ -76,7 +76,7 @@
 
 ### 精华 10：VTableInterpose 的优先级链与子类传播
 
-- **机制**：`DEFINE_VMETHOD_INTERPOSE/IMPLEMENT_VMETHOD_INTERPOSE/INTERPOSE_NEXT/INTERPOSE_HOOK` 宏封装虚表项替换；链接对象按优先级排序，支持多插件叠加与自动摘链，并把钩子传播到继承该虚表项的子类（`library/include/VTableInterpose.h:40-216`、`library/VTableInterpose.cpp:343-600`）。`MemoryPatcher` 负责页权限与回滚（`library/include/MemoryPatcher.h:12-38`）。
+- **机制**：`DEFINE_VMETHOD_INTERPOSE/IMPLEMENT_VMETHOD_INTERPOSE/INTERPOSE_NEXT/INTERPOSE_HOOK` 宏封装虚表项替换；链接对象按优先级排序，支持多插件叠加与自动摘链，并把钩子传播到继承该虚表项的子类（`library/include/VTableInterpose.h:40-216`、`library/VTableInterpose.cpp:343-600`）。`MemoryPatcher` 负责页权限与回滚（`library/include/MemoryPatcher.h:11-33`）。
 - **洞察**：对“只能改虚表、不能改函数体”的场景，链式替换让每个钩子都能选择调用原实现（前后增强）；卸载清理与子类传播解决组合爆炸。
 - **可迁移模式**：`HookChain { priority; next; orig; fn_ptr; apply(); remove(); }`；AOP 风格 `before/after/around` 拦截。
 - **边界与代价**：无法拦截非虚调用（`VTableInterpose.h:70-84`）；部分方法在工作/渲染线程调用，钩子内不能取锁；虚表索引随版本变化。

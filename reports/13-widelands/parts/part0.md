@@ -9,7 +9,7 @@
 - 规模：`src/` 下 725 个 `.h` 与 695 个 `.cc`，合计约 302,434 行（去空行不计，含注释与 test/third_party）；按子目录 `cc+h` 行数：`src/ui` 83,170、`src/logic` 65,889、`src/scripting` 33,217、`src/graphic` 20,009、`src/economy` 15,881、`src/ai` 15,145、`src/network` 12,726、`src/third_party` 10,221、`src/map_io` 9,328、`src/commands` 8,449、`src/base` 5,885、`src/io` 5,169、`src/editor` 5,108、`src/game_io` 2,366、`src/website` 1,698、`src/sound` 1,681、`src/notifications` 498、`src/chat` 126。`data/` 下有 2,314 个 `.lua` 共 113,493 行（campaigns 27,241、tribes/buildings 22,566、tribes/initialization 16,877、tribes/workers 11,295、world 9,897、scripting 6,223、tribes/immovables 5,864、maps 3,570、tribes/wares 2,911、tribes/scripting 2,290、tribes/ships 1,144、templates 1,141）；另有 17,593 个 `.png`、1,664 个 `.po`、148 个 `.ogg`（按要求忽略图片与翻译正文，按子系统抽样 Lua/C++）。
 - 语言/栈：C++17（`CMakeLists.txt:389` `-std=c++17`）、SDL2（SDL_image/SDL_mixer/SDL_ttf）、OpenGL（GLEW 或 glbinding）、Asio 网络、Lua（内嵌 `third_party/eris` 持久化与自研 `luna` 绑定）、gettext、zlib/libpng、minizip。CMake 构建 + `compile.sh`；Python 回归脚本 `regression_test.py`。
 - 一句话定位：受《The Settlers II》启发的开源即时战略游戏（RTS），单机战役 + 多人对战；玩法核心是在“旗—路—搬运工”运输网络之上运转的部落经济、生产链、建造与军事扩张。
-- 成熟度：活跃。1.3/1.3.1 已发布、1.4 在开发；仓库有 GitHub Actions（`.github/workflows/` 下 build、build_codecheck、build_clang_tidy、build_testsuite、build_macos/windows 等 12 个 workflow）、AppVeyor；README 称 master 在 Codeberg 与 GitHub 间由 bunnybot 双向镜像并自动格式化（C++/Lua/Python）。README 另含“AI 生成内容政策”禁止纯 AI 生成提交，属社区流程而非技术机制。
+- 成熟度：活跃。1.3/1.3.1 已发布、1.4 在开发；仓库有 GitHub Actions（`.github/workflows/` 下 build、build_codecheck、build_clang_tidy、build_testsuite、build_macos/windows 等 13 个 workflow）、AppVeyor；README 称 master 在 Codeberg 与 GitHub 间由 bunnybot 双向镜像并自动格式化（C++/Lua/Python）。README 另含“AI 生成内容政策”禁止纯 AI 生成提交，属社区流程而非技术机制。
 - 调研口径：本报告全部路径相对 `repos/13-widelands/`。第 4、9、10 章与附录 D 给出端到端调用链；附录 A/B/C/E/F/G 提供字段表、常量表、伪代码、锚点索引、术语与未验证项。
 
 ## 1. 项目定位与架构总览
@@ -71,6 +71,6 @@
 | `doc/` | 文档 | `doc/sphinx/source/{geometry,implementation,...}.rst` | 读 `geometry.rst`、`implementation.rst` | 几何/脚本实现说明、自动生成 Lua API | 文档与代码内 RST 同步 |
 | `test/` | 脚本测试地图/夹具 | `maps/*.wmf`、`scripting/*.lua`、`templates/test_*` | 全文 `stable_save.lua`；部分 `lua_testsuite.wmf/scripting` 清单与 `test_headquarters-defeat_all.lua` | 场景地图 + `lunit` + `stable_save` + 模板测试 | 以“游戏内脚本”为测试的语言一致测试法 |
 | `utils/` | 工具脚本 | `syncstream/*`、格式/翻译/打包脚本 | 仅清单 | 同步流解码、格式化、打包 | 同步流可观测性工具 |
-| `xdg/`、`debian/`、`.github/`、`.tx/` | 桌面集成/打包/CI/翻译平台 | 工作流 yaml、deb 规则 | 检索 | GitHub Actions 12 个 workflow（build/codecheck/clang-tidy/testsuite/平台构建）；Transifex 配置 | CI 分 job 与 `paths-filter` 触发 |
+| `xdg/`、`debian/`、`.github/`、`.tx/` | 桌面集成/打包/CI/翻译平台 | 工作流 yaml、deb 规则 | 检索 | GitHub Actions 13 个 workflow（build/codecheck/clang-tidy/testsuite/平台构建）；Transifex 配置 | CI 分 job 与 `paths-filter` 触发 |
 | 根文件 | `CMakeLists.txt`、`compile.sh`、`regression_test.py`、`README.md`、`COPYING`、`ChangeLog` 等 | 见各文件 | 分段 `regression_test.py`；检索构建/许可 | CMake + Python 回归（`--fail-on-errors`、ASAN/LSAN、多 worker、超时） | 可复用的无头回归测试框架 |
 

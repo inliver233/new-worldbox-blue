@@ -51,7 +51,7 @@
 | 42 | `data/tribes/buildings/productionsites/barbarians/lumberjacks_hut/register.lua` | 3 | Read 全文 | 数据驱动 | 3 行注册：仅类型/目录/名称 → 懒加载 | `data/tribes/buildings/productionsites/barbarians/lumberjacks_hut/register.lua:1-3` |
 | 43 | `data/tribes/initialization/barbarians/init.lua` | 29 | Read 全文 | 部落数据 | 部落初始化包含项与 `add_custom_units` | `data/tribes/initialization/barbarians/init.lua:1-29` |
 | 44 | `data/world/terrains/desert/beach/init.lua` | 192 | Read 全文 | 地形数据 | 地形定义含 `is` 位、`valid_resources` 限制（Issue #2038）与废弃字段说明 | `data/world/terrains/desert/beach/init.lua:46-190` |
-| 45 | `test/scripting/stable_save.lua` | 51 | Read 全文 | 回归测试 | 对同一场景在多个版本/多次运行比对稳定性的公共脚本 | `test/scripting/stable_save.lua:1-51` |
+| 45 | `test/scripting/stable_save.lua` | 51 | Read 全文 | 回归测试 | 场景脚本通用“稳定存档”辅助：`game:save` + `wake_me` 等保存完成；`check_reload_version` 比对 build id 后打印 `All Tests passed` 并关闭窗口 | `test/scripting/stable_save.lua:5-51` |
 
 （说明：上表共 45 个文件，全部用 Read 工具读完全文；`wc -l` 为行数。）
 
@@ -79,7 +79,7 @@
 | 63 | `src/game_io/game_saver.cc` + `game_loader.cc` + `game_data_packet.h` + `game_player_ai_persistent_packet.cc` | 117 + 198 + 48 + 190 | 分段 Read | 存档 | 存档六步；读档 packet 顺序；AI 持久化 packet | `game_saver.cc:44-108`；`game_loader.cc:64-180` |
 | 64 | `src/map_io/map_saver.cc` + `widelands_map_loader.cc` + `map_scripting_packet.cc` + `map_object_saver.h` | 329 + 469 + 147 + 109 | 分段 Read | 地图存档 | 20+ packet 顺序；旧格式兼容；Lua 全局 dump/undump；序号重映射 | `map_saver.cc:74-300`；`map_scripting_packet.cc:90-147`；`map_object_saver.h:30-90` |
 | 65 | `src/network/gamehost.cc` + `gameclient.cc` + `network.h` + `network_protocol.h` | 2750 + 1416 + 209 + 501 | 分段 Read | 网络同步 | 主机权威广播；`NetworkTime` 弹性时间；`request_sync_reports`/`check_sync_reports`；desync 处置 | `gamehost.cc:2105-2180`；`gameclient.cc:1123-1228`；`network.h:85-113` |
-| 66 | `src/ui/basic/panel.cc` + `interactive_base.cc` + `mapview.(h/cc)` + `wlapplication.cc` + `graphic/game_renderer.cc` + `minimap_renderer.h` + `generic_save_handler.cc` + `addons.(h/cc)` + `message.h` + `regression_test.py` + `CMakeLists.txt` | 1916+1992+250+848+2282+106+116+279+218+546+173+647+637 | 分段 Read + Grep | UI/渲染/工具链 | 双线程与 30 FPS；`kObjects` 过宽锁 TODO；`GameLogicThread`；`RenderQueue` 入队；`GenericSaveHandler` 锁与备份；回归脚本；CMake C++17 | `panel.cc:200-490`；`interactive_base.cc:902,1295-1450`；`wlapplication.cc:239-256,946`；`generic_save_handler.cc:117-205`；`regression_test.py:120-575`；`CMakeLists.txt:389` |
+| 66 | `src/ui/basic/panel.cc` + `interactive_base.cc` + `mapview.(h/cc)` + `wlapplication.cc` + `src/graphic/game_renderer.cc` + `minimap_renderer.h` + `generic_save_handler.cc` + `addons.(h/cc)` + `message.h` + `regression_test.py` + `CMakeLists.txt` | 1916+1992+250+848+2282+106+116+279+218+546+173+647+637 | 分段 Read + Grep | UI/渲染/工具链 | 双线程与 30 FPS；`kObjects` 过宽锁 TODO；`GameLogicThread`；`RenderQueue` 入队；`GenericSaveHandler` 锁与备份；回归脚本；CMake C++17 | `panel.cc:200-490`；`interactive_base.cc:902,1295-1450`；`wlapplication.cc:239-256,946`；`generic_save_handler.cc:117-205`；`regression_test.py:120-575`；`CMakeLists.txt:389` |
 
 ## 三、未读文件与原因
 
@@ -91,7 +91,7 @@
 6. **`src/scripting/lua_game.cc`、`lua_map.cc`、`lua_ui.cc`、`lua_editor.cc` 等绑定文件**：未枚举 API 全表，只确认 `lua_root.cc` 的注册与 `modify_unit`。
 7. **`src/graphic/gl/*` 着色器、`src/audio`、`src/notifications`、`src/website`、`src/chat`**：非核心机制，仅按目录统计。
 8. **其他部落（amazons/atlanteans/empire/frisians）的 `data/tribes` Lua**：只抽读 barbarians 的 `lumberjacks_hut/init.lua` 与 `brewery/init.lua` 及 `desert/beach/init.lua`，未逐个对比 5 部落差异。
-9. **`regression_test.py` 的 `discover_*` 依赖的具体 `test/maps` 场景脚本**：只读了框架与 `stable_save.lua`，未逐一读 12 个 `.wmf` 内的 Lua。
+9. **`regression_test.py` 的 `discover_*` 依赖的具体 `test/maps` 场景脚本**：只读了框架与 `stable_save.lua`，未逐一读 11 个 `.wmf` 内的 Lua。
 10. **`doc/sphinx` 其余 rst、`.github/workflows/*.yaml` 的其余细节、`utils/` 脚本、`.clang-tidy`**：只抽样或按文件名核对；`implementation.rst` 与 `geometry.rst` 已读并记录了与代码的不一致处。
 11. **`src/logic/map_io/*` 的逐字段格式**：`EconomyDataPacket`/`GameCmdQueuePacket` 等 packet 按文件名与调用点确认存在，未逐字段比对字节布局。
 12. **未编译、未运行、未做性能实测**：所有性能/瓶颈判断均为源码结构或注释推断，报告中已加 [推断] 标注。

@@ -627,7 +627,7 @@ discrete_chance(dt, p_per_sec):
 8. **`airship_ai.rs` 状态机**：仅读头部常量与 `AirshipRouteContext` 结构；航线腿切换、停靠吸引/制动参数未逐行确认。
 9. **`rtsim/src/rule/npc_ai/quest.rs` / `dialogue.rs` 全部分支**：仅核对押金/对话校验等关键函数；具体任务种类列表（`QuestKind`）与奖励/超时细节未完整列出。
 10. **`max_res` 与资源刷新一致性**：`DepleteResources` 仅在 chunk 处于 `ChunkStates` 为 `Some` 时更新（`server/src/rtsim/rule/deplete_resources.rs:14`）；未核实"离屏区域被修改"的所有路径（如爆炸/法术是否都在已加载 chunk 内）。
-11. **`rust-toolchain` / 构建可复现性**：未读 `rust-toolchain` 内容与 `flake.nix`；`Cargo.toml` 使用 `edition = "2024"` 与 nightly feature（如 `#![feature(never_type, binary_heap_drain_sorted)]`，`rtsim/src/lib.rs:139`），实际工具链版本需另行确认。
+11. **构建可复现性**：`rust-toolchain:1` 固定为 `nightly-2026-06-13`，`rtsim/src/lib.rs:139` 使用 nightly feature `#![feature(never_type, binary_heap_drain_sorted)]`；`flake.nix` 与 `Cargo.lock` 的依赖锁定未逐项核对，构建是否可完全复现未验证。
 12. **许可证/第三方资产**：`LICENSE` 为 GPL-3.0-or-later，但 `assets/` 中美术/音乐/字体的单独许可未逐项核查。
 13. **`common/src/path.rs` 的 `rrt_pathfinding` feature**：代码中 `#[cfg(feature = "rrt_pathfinding")]` 包裹 RRT 航路代码；未确认默认是否启用及由哪个 crate 定义该 feature。
 14. **行号漂移**：仓库活跃提交（最新 2026-12-16），`rtsim/src/rule/npc_ai/mod.rs` 等大文件行号可能随版本变化；建议以"符号名 + 文件路径"为主索引。

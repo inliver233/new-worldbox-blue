@@ -31,7 +31,7 @@
 | `library/modules/Gui.cpp` | 3058 | 分段 | focus 与视屏遍历 | 每屏 `getFocusStringsHandler` 映射；`cached_focus_strings` 按指针缓存；`matchFocusString` 前缀匹配；v50 TODO 块 | `Gui.cpp:130,153-170,919-1000` |
 | `library/include/VTableInterpose.h` | 216 | 全文 | vtable 拦截 API | 用法宏、优先级链、子类传播、非虚调用无法拦截的 caveat | `VTableInterpose.h:40-216` |
 | `library/VTableInterpose.cpp` | 603 | 分段 | 拦截实现 | `apply()` 链入/链出；`find_child_hosts`；`remove()` 恢复；`set_vmethod_ptr` 经 `MemoryPatcher` | `VTableInterpose.cpp:219-225,343-600` |
-| `library/include/MemoryPatcher.h` | 39 | 全文 | 内存页权限与写入 | `verifyAccess/write/close`，失败回滚保存区 | `MemoryPatcher.h:12-38` |
+| `library/include/MemoryPatcher.h` | 35 | 全文 | 内存页权限与写入 | `verifyAccess/write/close`，失败回滚保存区 | `MemoryPatcher.h:12-38` |
 | `library/include/VersionInfo.h` | 193 | 分段 | 版本与符号表 | `md5_list/PE_list/Addresses/VTables/base`；`rebaseTo`；`getAddress/hasMD5` | `VersionInfo.h:31-140` |
 | `library/DataStatics.cpp` | 32 | 全文 | 全局量初始化 | 通过 `df/static.inc` 把 `VersionInfo` 地址写入 `df::global::*` | `DataStatics.cpp:22-32` |
 | `library/include/DataDefs.h` | 1020 | 分段 | 类型身份与反射 | `identity_type` 16 种；`type_identity` 虚接口；`struct_identity`/`virtual_identity`；`virtual_cast/strict_virtual_cast` | `DataDefs.h:53-70,82-135,300,386-493` |
@@ -82,7 +82,7 @@
 | `library/xml/SYNTAX.rst` | ~500 | 分段（前 80） | XML 语法 | 为何用字段顺序描述布局；布局变化需重编的权衡 | `SYNTAX.rst:1-80` |
 | `library/include/TileTypes.h` | 354 | 分段 | 瓦片属性解码 | `TileDirection`；`tileShape/Special/Variant/Material`；`isWallTerrain` 等谓词 | `TileTypes.h:150-301` |
 | `library/lua/gui.lua` | 1400 | 检索 | Lua GUI 框架 | `Painter/View/Screen/ZScreen` 类与方法清单 | `gui.lua:1-1085` |
-| `scripts/autolabor-artisans.lua` | ~80 | 全文 | 脚本范例 | 脚本头部帮助块；`dfhack.run_command_silent`；`{...}` 参数传递；返回布尔 | `scripts/autolabor-artisans.lua:1-80` |
+| `scripts/autolabor-artisans.lua` | 75 | 全文 | 脚本范例 | 脚本头部帮助块；`dfhack.run_command_silent`；`{...}` 参数传递；返回布尔 | `scripts/autolabor-artisans.lua:1-75` |
 | `data/dfhack-config/init/*.init`、`data/init/*.init` | 数个 | 全文 | 默认配置 | 默认脚本间接加载 `hack/init/*.default.init`；`quickfix.set_entity_race_references()` | `data/init/dfhack.default.init` |
 | `README.md`、`AGENTS.md`、`LICENSE.rst`、`.gitmodules` | 数十 | 全文 | 项目元信息 | Zlib 许可；未维护插件警告；保留热键；子模块清单 | `README.md:8-9`、`AGENTS.md:1-8`、`LICENSE.rst:10-18` |
 

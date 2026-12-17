@@ -11,7 +11,7 @@ rtsim 的 `Data` 是包含 `Actor`、`Site`、`Nature`、`Sentiment`、`Report` 
 rtsim 采用"版本化整体快照 + 版本不符就丢弃重生成 + 启动时一次性对账"的策略。
 
 - **版本与格式**：`Data` 首字段是 `version: u32`（`#[serde(default)]`），常量 `CURRENT_VERSION = 11`（`rtsim/src/data/mod.rs:37-40`）。序列化用 `rmp_serde` 的 `from_reader`/`write_named` 写 `data.dat`（`rtsim/src/data/mod.rs:99-113`），`Data::prepare()` 在读后修正非持久缓存（`rtsim/src/data/mod.rs:119`）。
-- **不匹配处理**：`RtSim::new` 读档时比较版本，失败或版本不符就走 `should_purge` 或直接丢弃并 `Data::generate` 重新生成（`server/src/rtsim/mod.rs:41-138`，`should_purge` 在 `:67-74`）；运维可用 `RTSIM_NOLOAD=1` 跳过读档（`server/src/rtsim/mod.rs:51`），用 `RTSIM_IGNORE_VERSION` 强制尝试读入（`server/src/rtsim/mod.rs:56`）。
+- **不匹配处理**：`RtSim::new` 读档时比较版本，失败或版本不符就走 `should_purge` 或直接丢弃并 `Data::generate` 重新生成（`server/src/rtsim/mod.rs:41-138`，`should_purge` 在 `server/src/rtsim/mod.rs:67-74`）；运维可用 `RTSIM_NOLOAD=1` 跳过读档（`server/src/rtsim/mod.rs:51`），用 `RTSIM_IGNORE_VERSION` 强制尝试读入（`server/src/rtsim/mod.rs:56`）。
 - **启动对账**：`Migrate` 规则订阅 `OnSetup`（`rtsim/src/rule/migrate.rs:21-205`），在每次世界加载后核对 rtsim 站点与 `world` 站点、清理失效引用并补建缺失站点。
 - **保存路径**：`RtSim::save` 把 `Data` 克隆后交给后台 `save_thread` 写盘（`server/src/rtsim/mod.rs:310-372`）；`rtsim::tick::Sys` 每 60 秒触发一次保存（`server/src/rtsim/tick.rs:540-547`）。
 - **同源的其它持久层**：世界地图用带版本枚举的 bincode `WorldFile`（`world/src/sim/mod.rs:548-586`）；角色数据用 SQLite + refinery 迁移（`server/src/persistence/mod.rs:166-181`）；地形持久化是实验特性（`server/src/lib.rs:403-420`）。三者都各自带版本/迁移，不与 rtsim 快照混用。
@@ -30,6 +30,6 @@ rtsim 采用"版本化整体快照 + 版本不符就丢弃重生成 + 启动时�
 ## Verification
 
 - 版本与序列化：`rtsim/src/data/mod.rs:37-40,99-113,119`。
-- 读档与回退：`server/src/rtsim/mod.rs:41-138`（含 `:51,56,67-74`）。
+- 读档与回退：`server/src/rtsim/mod.rs:41-138`（含 `server/src/rtsim/mod.rs:51,56,67-74`）。
 - 对账与保存：`rtsim/src/rule/migrate.rs:21-205`；`server/src/rtsim/mod.rs:310-372`；`server/src/rtsim/tick.rs:540-547`。
 - 其它持久层：`world/src/sim/mod.rs:548-586`；`server/src/persistence/mod.rs:166-181`；`server/src/lib.rs:403-420`。

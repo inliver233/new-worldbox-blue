@@ -33,23 +33,23 @@
 ### E04 更新期间禁止结构修改：CommandBuffer + 删除队列
 - **机制锚点**：`src/general/base_stage/WorldSimulation.cs:711-740`（`Create` 在非生成/初始化时抛 `InvalidOperationException`）、`447-486`（`CommandBuffer` 池：`StartRecordingEntityCommands`/`FinishRecordingEntityCommands`/`ApplyRecordedCommands`）、`21-50`（`QueuedForDelete`、`UnsavedEntities`、`availableRecorders`/`nonEmptyRecorders`）。
 - **设计洞察**：把“是否允许改结构”变成由世界状态强制的不变量，并用录制-回放（命令缓冲）统一处理系统产生的创建/删除请求，避免并行遍历时的迭代器失效与竞态。
-- **可迁移模式/伪代码**：`world.BeginCommandBuffer(buf)` → 系统 `buf.Create(...)`、`buf.Remove(...)` → tick 末尾 `world.ApplyRecordedCommands()`；删除走 `QueueForDeletion` 在逻辑步末统一执行。
+- **可迁移模式/伪代码**：`world.BeginCommandBuffer(buf)` → 系统 `buf.Create(...)`、`buf.Remove(...)` → tick 末尾 `world.ApplyRecordedCommands()`；删除走 `DestroyEntity`/`QueuedForDelete` 在逻辑步末统一执行。
 - **边界与代价**：多一层缓冲与延迟：同一 tick 内新建的实体不能立即被其他系统查询；`CommandBuffer` 必须及时 `Dispose`/归还池。
 - **对自研落点**：即便不用 ECS，也应在“遍历集合”期间禁止增删，或统一在 tick 边界应用“变更列表”。
 
 ### E05 后台物理与可降级状态机（慢子系统不拖死主循环）
-- **机制锚点**：`src/general/base_stage/WorldSimulationWithPhysics.cs:27-52`（状态字段与时间戳）、`55-62`/`129-158`（物理体创建队列）、`181-263`（`ProcessPhysics` 与后台线程；5 档 `PhysicsSteppingState`）；`doc/architecture.md:225-233`。
+- **机制锚点**：`src/general/base_stage/WorldSimulationWithPhysics.cs:24-37`（`PhysicsEvaluationPeriod=1` 与 `PhysicsRecoveryInterval=90`）、`55-62`（5 档 `PhysicsSteppingState` 枚举）、`127-158`（`OnStartPhysicsRunIfTime` 与后台物理入口）、`211-284`（`RecordPhysicsPerformance`/`ApplyPhysicsSteppingState`）；`doc/architecture.md:225-233`。
 - **设计洞察**：用“后台推进、主线程同步”的异步步进，加上 5 档自适应（评估 1s，恢复需 90s），在物理负载高时逐步少算物理，而不是让帧率崩溃。
 - **可迁移模式/伪代码**：`state = Eval(elapsed)`：短评→正常→限流→跳过→恢复冷却；每逻辑步只把结果快照搬到主世界；关键逻辑不与物理强耦合。
 - **边界与代价**：物理慢下来会让“碰撞/吞噬”短暂缺席，逻辑必须容忍异步结果；主线程仍要搬运结果；调试难度大。
 - **对自研落点**：小规模项目最好让物理/碰撞成为逻辑的一部分（确定性、可回放）；若要引入昂贵服务（寻路、流体），照搬“评估-降级-恢复冷却”的模式。
 
-### E06 延迟创建物理体与限额队列
-- **机制锚点**：`WorldSimulationWithPhysics.cs:55-62`、`129-158`；`WorldSimulation.CreatePhysicsBody`；`PhysicsBodyCreationSystem`；`WorldSimulation.Create` 仅在 `!IsInitialized` 或 `IsGenerating` 允许。
-- **设计洞察**：创建 Godot 物理体/节点是昂贵且有帧预算的操作，所以“请求”与“实现”分离，由专门系统限流逐帧补齐。
-- **可迁移模式/伪代码**：`if (canCreatePhysicsBody) queue.Add(entity)`；`PhysicsBodyCreationSystem.Update` 每次最多 N 个。
-- **边界与代价**：逻辑系统拿到 `PhysicsBody` 引用前要确保已建；队列堆积时实体短时间无碰撞。
-- **对自研落点**：生成/销毁大量实体或寻路网格时使用“预算队列”，避免一帧尖刺。
+### E06 表现节点与物理体的惰性创建 + 标记-清扫回收
+- **机制锚点**：`src/engine/common_systems/PhysicsBodyCreationSystem.cs:21-42`（`[RunsOnMainThread]`、`[RuntimeCost(2)]`、“不并行”注释）、`64-150`（`BeforeUpdate` 清标记、`Update` 按需创建/改形状、`AfterUpdate` 删除未标记 body）；`src/engine/common_systems/SpatialAttachSystem.cs:25-100`（`GraphicalInstance` 挂树与 `AfterUpdate` 回收）；`WorldSimulationWithPhysics.cs:55-62`（`CreatedBodies` 管理与 `DestroyBody`）。
+- **设计洞察**：逻辑层只写“想要什么”（`PhysicsShapeHolder.Shape`、`SpatialInstance.GraphicalInstance`），真正的 Jolt body 与场景节点由专门的主线程系统在有数据时懒创建、在不再出现时按标记清扫回收；逻辑系统不需要手动释放资源，也不会在实体销毁后留下悬挂句柄。
+- **可迁移模式/伪代码**：`BeforeUpdate: all.Marked=false; Update: if (shape != null && body == null) body = Create(...); body.Marked=true; AfterUpdate: free all !Marked`。
+- **边界与代价**：创建都在主线程且没有内建限流（`PhysicsBodyCreationSystem` 不并行），大批量生成的成本只能靠上游（`SpawnSystem` 每帧 1 个）约束；新逻辑系统若在本 tick 依赖刚写入的 body，须排在创建系统之后。
+- **对自研落点**：任何“昂贵外部对象”（渲染节点、碰撞体、寻路代理、音频源）都用这种“数据标记 + 主线程懒创建 + 清扫”模式，并在生成端限速。
 
 ### E07 Miche 生态位树：把“生态位”写成可插入的竞争树
 - **机制锚点**：`src/auto-evo/Miche.cs:28-53`（`Pressure/Children/Parent/Occupant`、`locked/Readonly`）、`213-309`（`InsertSpecies`：`Score<=0` 剪枝、叶空占据、累加相对分 `>0` 替换）、`311-329`（`DeepCopy` 并发只读副本）、`388-406`（`InsertWorkingMemory` 复用字典）；`src/auto-evo/selection_pressure/SelectionPressure.cs:50-73`（`WeightedComparedScores`）。

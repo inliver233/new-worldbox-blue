@@ -10,7 +10,7 @@
 两篇短笔记，一篇给出板块边界类型及其应形成地貌的类型学清单，另一篇给出“地形抬升带来的降水增加”最小公式与按月气候模拟的做法，适合直接转成规则表。
 
 ## 核心要点（按原文）
-1. **板块边界类型学**（`external/_extracted/92.md:3-12`）：
+1. **板块边界类型学**（`external/_extracted/92.md:3-11`）：
    - 基本类型：Convergent（c）、Divergent（d）、Subduction、Transform；
    - convergent oceanic/oceanic（cOO）：俯冲壳撞上地幔柱形成火山岛链；
    - convergent oceanic/continental（cOC）：大陆边缘火山链 + 弧后盆地；

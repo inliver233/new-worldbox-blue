@@ -445,7 +445,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 ### 11.3 Nice（有余力再做）
 
 1. **物品容器/口袋模型与路径句柄**：`item_location` + `item_contents`/`item_pocket` + `safe_reference`（`src/item_location.h:48-237`、`src/item_pocket.h`）。适合需要“物品可被装进任何东西”的沙盒，但复杂度高；WorldBox 可简化为资源堆栈 + 稳定引用。
-2. **多维载具物理**：空气阻力、滚阻、打滑、冰面制动、载重、自动炮塔（`src/vehicle_move.cpp:120-160`、`:462-610`、`src/vehicle.cpp:6726-6768`）。世界观需要时再引入；先做移动速度/地形修正。
+2. **多维载具物理**：空气阻力、滚阻、打滑、冰面制动、载重、自动炮塔（`src/vehicle_move.cpp:120-160`、`:462`、`src/vehicle.cpp:6726-6768`）。世界观需要时再引入；先做移动速度/地形修正。
 3. **结构化疾病/伤口部位与治疗**：`bp_wounds`、`bp_onhit_effect`、`effect`/`disease`（`src/bodypart.h:149-186`、`src/disease.h`）。WorldBox 可先抽象为健康状态条 + 状态效果。
 4. **完整声音/SDL 音频**：这是表现层而非模拟核心；WorldBox 可先做无声或简单音效。
 
@@ -526,7 +526,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 19. `src/pathfinding.h:22-213` 与 `src/pathfinding.cpp:252-740,933` — 寻路标志、快速直线、A*、拖车专用搜索。
 20. `src/character_body.cpp:126-808`、`src/character_health.cpp:1262-1907`、`src/weather.h:32-47` — 体温/湿润/需求/疾病/健康。
 21. `src/recipe.cpp:166-255` 与 `src/requirements.h:223-231` — 批量时间公式与 OR 需求。
-22. `src/vehicle_move.cpp:120-160,462-610` 与 `src/vehicle.cpp:1682,6726-6768` — 载具物理与安装/增益。
+22. `src/vehicle_move.cpp:120-160,462` 与 `src/vehicle.cpp:1682,6726-6768` — 载具物理与安装/增益。
 23. `src/savegame.cpp:84-160,220,443-560,1271`、`src/game_io.cpp:507-545,571-601,734`、`src/savegame_json.cpp` 版本分支 — 存档与迁移。
 24. `src/ui_manager.cpp:370-470`、`src/cata_tiles.cpp:591-700`、`src/handle_action.cpp:3183` — UI 失效重绘、瓦片绘制、输入分派。
 25. `src/sounds.cpp:323-525`、`src/scent_map.cpp:169-260` — 声音聚类/信号与气味扩散。

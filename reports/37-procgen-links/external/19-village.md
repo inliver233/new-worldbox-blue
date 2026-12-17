@@ -7,10 +7,10 @@
 
 ## 要点（按原文）
 1. **定位**：A civilization simulator with a focus on person to person interactions and personality archetypes；**“Heavily inspired from the history generation system Dwarf Fortress.”**（`external/_extracted/34.md:6-8`）。
-2. **运行方式**：`python3 main.py`，按任意键推进一天；事件随机发生（村民相遇交谈、酒吧斗殴等）（`external/_extracted/34.md:14-16`）。
-3. **可调参数**：改 `configGlobals.py` 变量可产生截然不同的村庄结果（`external/_extracted/34.md:18-20`）。
-4. **关系**：村民会因行为增减对彼此的好感（favor）；被讨厌者可能攻击对手，老朋友可能一起在酒馆喝酒（`external/_extracted/34.md:22-24`）。
-5. **人格**：基于 **OCEAN 大五模型** 的五维人格（作者类比 Myers-Briggs）；影响协作、幸福度以及适合的工作（`external/_extracted/34.md:28-31`）。
+2. **运行方式**：`python3 main.py`，按任意键推进一天；事件随机发生（村民相遇交谈、酒吧斗殴等）（`external/_extracted/34.md:13-18`）。
+3. **可调参数**：改 `configGlobals.py` 变量可产生截然不同的村庄结果（`external/_extracted/34.md:22-23`）。
+4. **关系**：村民会因行为增减对彼此的好感（favor）；被讨厌者可能攻击对手，老朋友可能一起在酒馆喝酒（`external/_extracted/34.md:27-30`）。
+5. **人格**：基于 **OCEAN 大五模型** 的五维人格（作者类比 Myers-Briggs）；影响协作、幸福度以及适合的工作（`external/_extracted/34.md:34-37`）。
 
 ## 可迁移结论
 - 对自研 WorldBox-like：这是“微型社会模拟”的最小可行结构——人格五维 + 关系好感 + 每日随机事件；可作为第一批村民 AI 原型的参考。

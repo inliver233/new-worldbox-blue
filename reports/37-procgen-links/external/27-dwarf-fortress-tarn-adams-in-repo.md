@@ -18,7 +18,7 @@
   1. `README.md:33` neighborly：README 明列 Dwarf Fortress / RimWorld / WorldBox 为灵感来源，并以“低精度社会模拟模拟数百年历史”为核心能力（`external/_extracted/33.md:12,22`）；
   2. `README.md:34` Village：README 明言“Heavily inspired from the history generation system Dwarf Fortress”（`external/_extracted/34.md:4-8`）；
   3. `README.md:6` → resources.json 条目 187/188/193 的 Dwarf Fortress 演讲（仅有标题与 URL，无摘要文本）。
-- 因此，本报告**不编造** Tarn Adams 原则的“仓库原文；[推断] 若主进程需要在同一主题下补齐 Tarn Adams 原则/Story Sifting，应把它作为本清单的“缺口项”，在研究地图中标注为“需另找一手来源（Bay12 官方博客、GDC 演讲录像、DF 的 raw 文件结构文档）”，而不是归因于此仓库。
+- 因此，本报告**不编造** Tarn Adams 原则的“仓库原文”。[推断] 若主进程需要在同一主题下补齐 Tarn Adams 原则 / Story Sifting，应把它作为本清单的缺口项，在研究地图中标注为“需另找一手来源（Bay12 官方博客、GDC 演讲录像、DF 的 raw 文件结构文档）”，而不是归因于此仓库。
 
 ## 可迁移结论（对学习地图）
 - 对自研 WorldBox-like 的“历史生成/叙事”学习路径：本清单给出的入口是 `neighborly` → `Village` → `generative_agents` → `Songs of the Eons` → `Worlds/WorldHistorySim`；DF 风格的历史生成要点需通过 neighborly/Village 的二手实现反推，或另行补充一手资料。

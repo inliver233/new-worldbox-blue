@@ -58,7 +58,7 @@
 | `act_pending_` | `bool` | `CmdAct` 已排标记 |
 | 基类 | `PlayerImmovable`, `RoutingNode` | 经济归属 + 寻路状态字段 |
 
-### A-4 `Request` 与 `Transfer`（`src/economy/request.h:54-164`、`transfer.h:36-120`）
+### A-4 `Request` 与 `Transfer`（`src/economy/request.h:54-164`、`transfer.h:43-95`）
 
 | 字段 | 类型 | 语义 |
 |---|---|---|
@@ -514,7 +514,7 @@ generate_random_value_map(w,h,rng):
 | 72 | `kConstructionsiteStepTime=30000` | `src/logic/map_objects/tribes/constructionsite.h:139` |
 | 73 | `Warehouse::can_create_worker/create_worker` | `src/logic/map_objects/tribes/warehouse.cc:1338-1408` |
 | 74 | `Battle::calculate_round` 公式 | `src/logic/map_objects/tribes/battle.cc:295-320` |
-| 75 | `CmdAttack` 序列化/执行 | `src/commands/cmd_attack.cc:30-135` |
+| 75 | `CmdAttack` 序列化/执行 | `src/commands/cmd_attack.cc:32-123` |
 | 76 | `DefaultAI::think`（节流/任务池） | `src/ai/defaultai.cc:232-580` |
 | 77 | `kMaxJobs=4` 与 AI 周期常量 | `src/ai/defaultai.h:158-196` |
 | 78 | `BuildingHints` 字段 | `src/ai/ai_hints.h:30-104` |
@@ -572,7 +572,7 @@ generate_random_value_map(w,h,rng):
 | `StockPolicy` | 仓库对某物资策略：Normal/Prefer/DontStock/Remove | `warehouse.h:100-128` |
 | `TargetQuantity` | 经济对某物资的目标库存 `{permanent, last_modified}` | `economy.h:107-110` |
 | `SupplyProviders` | 供给提供者：kWarehouse/kFlagOrRoad/kShip | `supply.h:35` |
-| `WareWorker` | `wwWARE=0`/`wwWORKER=1`（位或=1 可作数组下标） | `wareworker.h`；`flag.h:222` |
+| `WareWorker` | `wwWARE=0`/`wwWORKER=1`（位或=1 可作数组下标） | `src/logic/map_objects/tribes/wareworker.h:29`；`src/economy/flag.h:222` |
 | `NodeCaps` | 节点能力位：BUILDCAPS_SMALL/MEDIUM/BIG/FLAG/MINE/PORT + MOVECAPS_WALK/SWIM | `nodecaps.h:24-60` |
 | `TerrainDescription::Is` | 地形属性位：kArable=0,kWalkable=1,kWater=2,kUnreachable=4,kMineable=8,kUnwalkable=16 | `terrain_description.h:41-48` |
 | `VisibleState` / `Vision` | 未探索=0/曾见=1/可见=2；`Vision` 值 `2+n` 表观察者数，`override_` 可 kHidden/kRevealed | `vision.h:28-51,169-174` |
@@ -581,7 +581,7 @@ generate_random_value_map(w,h,rng):
 | `GameController` | 单机/主机/客户端/回放策略接口（`think`, `send_player_command`, `get_frametime`, `real_speed`, ...） | `game_controller.h:41-108` |
 | `BuildingSettings` | 建筑可配置设置（生产输入上限/优先级/停开、驻军容量/偏好、仓库策略等） | `building_settings.h:42-131` |
 | `ConstructionSite` / `DismantleSite` | 工地/拆除地（`PartiallyFinishedBuilding` 子类，步骤 30 s） | `constructionsite.h:54-164` |
-| `ProductionProgram` / `WorkerProgram` | 生产建筑/工人的动作程序（Lua 字符串解析为 `Action` 对象） | `production_program.h:40-100`；`worker_program.h:34-140` |
+| `ProductionProgram` / `WorkerProgram` | 生产建筑/工人的动作程序（Lua 字符串解析为 `Action` 对象） | `production_program.h:40-100`；`worker_program.h:31-135` |
 | `BuildingObserver` / `ProductionSiteObserver` / `MilitarySiteObserver` | AI 对各类建筑的统计观察者 | `ai_help_structs.h:471,559,569` |
 | `SchedulerTaskId` / `SchedulerTask` | AI 任务枚举（90 行起）与任务结构（`due_time`, `priority`, `call_count`, 计时） | `ai_help_structs.h:90,812` |
 | `ManagementData` | AI 管理评分/魔法数容器（`review`, `get_military_number_at`） | `ai_help_structs.h:744` |
@@ -635,8 +635,8 @@ generate_random_value_map(w,h,rng):
 - `src/` 子目录行数（`.cc+.h` 合计 302,434 行）：ui 83,170；logic 65,889；scripting 33,217；graphic 20,009；economy 15,881；ai 15,145；network 12,726；third_party 10,221；map_io 9,328；commands 8,449；base 5,885；io 5,169；editor 5,108；game_io 2,366；website 1,698；sound 1,681；notifications 498；chat 126。考虑 `third_party` 与 `website` 后，可维护游戏代码约 29 万行；其中 UI 占 28%，logic+economy+ai+commands 合计约 38%，是工程重心。
 - 文件扩展名（仓库级，含 `.git` 外）：`.png` 17,593、`.lua` 2,314、`.po` 1,664、`.ogg` 148，另有 `.wmf` 地图目录、`.wgt` 模板、`.wad` Add-on、`.json` 54 等。
 - `data/` 结构：`tribes/{buildings/{productionsites,militarysites,trainingsites,warehouses,markets,partially_finished},economy_profiles,immovables,initialization/{amazons,atlanteans,barbarians,empire,frisians},scripting/{help},ships,wares,workers}`；`world/{critters,immovables,init.lua,map_generation.lua,pics,resources,terrains}`；`scripting/{coroutine.lua,editor,field_animations.lua,help.lua,infrastructure.lua,messages.lua,objective_utils.lua,richtext.lua,set.lua,starting_conditions.lua,table.lua,training_wheels,ui.lua,win_conditions}`；`templates/{campaigns.lua,default,new_game_template}`；`txts/{ABOUT.lua,AUTHORS.lua,LICENSE.lua,README.lua,TRANSLATORS.lua,help,tips}`；`campaigns/`、`maps/`、`i18n/`、`images/`、`music/`、`sound/`、`shaders/`、`ai/`。
-- 测试：`test/maps` 12 个 `.wmf`（`all_tribes, Aquila, expedition, lua_persistence, lua_testsuite, market_trading, place_buildings, plain, port_space, ship_transportation, two_ponds` 等）；`test/scripting` 5 个公共脚本；`test/templates` 12 个 `.wgt`+`.lua` 夹具；C++ 单元测试位于 `src/{ai,base,economy,graphic/text,io/filesystem,notifications,scripting,third_party/tinygettext}/test/`（`src/economy/test/test_road.cc`、`test_routing.cc`；`src/ai/test/test_ai.cc`、`test_ga.cc` 等）。
-- CI：`.github/workflows/` 12 个 yaml（`build.yaml`、`build_codecheck.yaml`、`build_clang_tidy.yaml`、`build_testsuite.yaml`、`build_macos/windows/windows_msvc/windows_arm.yaml`、`build_appimage.yaml`、`i18n.yaml`、`pre-build_checks.yaml`、`clean_prerelease.yaml`、`check_vcpkg.yaml`），`build.yaml` 用 `dorny/paths-filter` 按变更路径触发不同 job（`CMakeLists.txt` 选项 `OPTION_BUILD_TESTS/OPTION_BUILD_CODECHECK/OPTION_ASAN/OPTION_TSAN`）。
+- 测试：`test/maps` 11 个 `.wmf`（`all_tribes, Aquila, expedition, lua_persistence, lua_testsuite, market_trading, place_buildings, plain, port_space, ship_transportation, two_ponds`）；`test/scripting` 5 个公共脚本（`check_game_end.lua, load_and_quit.lua, lunit.lua, stable_save.lua, wait_save_and_quit.lua`）；`test/templates` 9 个 `.wgt`+`.lua` 夹具（`test_alldefaults`、`test_discovery-territorial_lord`、`test_fortified_village-artifacts`、`test_headquarters-defeat_all`、`test_new_world-territorial_time`、`test_poor_hamlet-endless_game`、`test_struggling_outpost-wood_gnome`、`test_trading_outpost-collectors`、`test_village-hq_hunter`）；C++ 单元测试位于 `src/{ai,base,economy,graphic/text,io/filesystem,notifications,scripting,third_party/tinygettext}/test/`（`src/economy/test/test_road.cc`、`test_routing.cc`；`src/ai/test/test_ai.cc`、`test_ga.cc` 等）。
+- CI：`.github/workflows/` 13 个 yaml（`build.yaml`、`build_codecheck.yaml`、`build_clang_tidy.yaml`、`build_testsuite.yaml`、`build_macos/windows/windows_msvc/windows_arm.yaml`、`build_appimage.yaml`、`i18n.yaml`、`pre-build_checks.yaml`、`clean_prerelease.yaml`、`check_vcpkg.yaml`），`build.yaml` 用 `dorny/paths-filter` 按变更路径触发不同 job（`CMakeLists.txt` 选项 `OPTION_BUILD_TESTS/OPTION_BUILD_CODECHECK/OPTION_ASAN/OPTION_TSAN`）。
 
 ## I. 源码原文摘录（关键短片段）
 
@@ -689,7 +689,7 @@ generate_random_value_map(w,h,rng):
 2. **检查单一时间轮与三类命令**：打开 `src/commands/cmd_queue.h` 第 28 行确认桶数为 65536；打开 `cmd_queue.cc` 第 73–129 行确认 `enqueue` 按 `duetime % kCommandQueueBucketSize` 落桶、`run_queue` 逐毫秒推进并在每个命令前写 `SyncEntry::kRunQueue`；打开 `command.h` 第 47–122 行确认三层命令的存档/网络契约。
 3. **检查线程模型**：在 `src/ui/basic/panel.cc` 查 `kGameLogicDelay`(200 行)、`logic_thread`(203–240 行)、`do_run`(363–490 行)；在 `src/base/multithreading.cc` 查 204–207 行的四个重试间隔常量；在 `src/wlapplication.cc` 查 239–256 行与 946 行 `GameLogicThread` 的启动点。
 4. **检查经济无独立线程**：搜索 `CmdCallEconomyBalance`（`src/commands/cmd_call_economy_balance.cc`）以及 `Economy::start_request_timer`（`src/economy/economy.cc:723-736`），可确认所有经济平衡都由逻辑线程的命令队列驱动，而不是独立线程；`Economy::balance` 五阶段在 `economy.cc:1370-1390`。
-5. **检查 CLI 开关**：搜索 `"--fail-on-errors"` 与 `"--nosplash"`（`src/wlapplication.cc` 与 `regression_test.py`），可验证无头回归测试的启动方式；搜索 `"--write_syncstreams"` 验证 `.wss` 的开关来源。
+5. **检查 CLI 开关**：在 `src/wlapplication.cc:1786-1856,1891,1912-1913` 查 `--nosound`、`--fail-on-lua-error`、`--fail-on-errors`、`--verbose`、游戏类型选项表（`editor`/`replay`/`new_game_from_template`/`loadgame`/`scenario`，`wlapplication.cc:1844-1858`）、`--script` 与 `--write_syncstreams`；回归脚本在 `regression_test.py:169-183` 拼装这些参数，可验证无头回归测试的启动方式（仓库中不存在 `--nosplash` 开关）。
 6. **检查数据驱动注册顺序**：从 `data/tribes/` 的 `register.lua` 与 `init.lua` 出发，对照 `src/logic/map_objects/description_manager.cc:74-210` 的 `register_directory` / `register_description`，可验证“先登记名字、后懒加载定义”的两阶段流程；`Descriptions::ensure_tribes_are_registered` 在 `descriptions.cc:551-572`。
 7. **检查存档包顺序**：读 `src/map_io/map_saver.cc` 第 74–300 行的 `MapSaver::save` 与 `src/game_io/game_saver.cc` 第 44–108 行，可逐一核对本报告第 9 章列出的 packet 种类与先后关系。
 8. **检查 Lua 脚本钩子与 Mod 覆盖**：读 `data/tribes/initialization/barbarians/init.lua`、`data/tribes/buildings/productionsites/barbarians/lumberjacks_hut/init.lua` 与 `data/scripting/coroutine.lua`，对照 `src/scripting/lua_root.cc` 的 `new_productionsite_type` / `modify_unit` 即可验证数据与 C++ 的接口边界。

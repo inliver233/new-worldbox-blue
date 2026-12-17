@@ -1,6 +1,6 @@
 # 20-powder-toy 逐文件精读台账（READING_LOG）
 
-> 路径相对 `repos/20-powder-toy/`；commit `b3e723a`（版本 100.1.402）。阅读方式：**全文** = 用 `Read`/`cat` 逐段覆盖整个文件；**分段** = 用 `Read` 精读关键大段（>60%）而未逐行覆盖全部；**检索** = 仅 `rg`/`grep -n` 与局部 `Read` 抽查。行数为 `wc -l` 结果。精读核心文件（全文或近全文）合计 36 个，见下表“全文/近全文”行。
+> 路径相对 `repos/20-powder-toy/`；commit `b3e723a`（版本 100.1.402）。阅读方式：**全文** = 用 `Read`/`cat` 逐段覆盖整个文件；**分段** = 用 `Read` 精读关键大段（>60%）而未逐行覆盖全部；**检索** = 仅 `rg`/`grep -n` 与局部 `Read` 抽查。行数为 `wc -l` 结果。全表共 83 条文件记录：阅读方式为“全文”58 条（其中多个是 10–100 行的声明头/小文件，另有 `Simulation.cpp`/`Renderer.cpp`/`Air.cpp`/`Editing.cpp`/`Fft.cpp`/`GameSave.cpp` 等大文件全文或近全文）、分段 16 条、检索 6 条，另有 3 条目录级扫描。
 
 ## 一、模拟核心（`src/simulation/` 与 `src/` 常量）
 

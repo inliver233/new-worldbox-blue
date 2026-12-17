@@ -14,7 +14,7 @@
 2. **第一代：多边形（Delaunay + Voronoi）**：用球面多边形表示地理特征，勉强做出了有点样子的星球和水面 shader；但根本问题是**板块碰撞需要极大量多边形**才能建模正确；Unity & C# 下增加多边形数量成本过高，转 C++/SDL2+Vulkan 又发现自研引擎工程浩大，回到 Unity（`external/_extracted/49.md:29-49`）。
 3. **第二代：cubemap overlap + compute shader**：将星球分成 cubemap 像素，用 GPU 计算着色器做板块碰撞、俯冲、洋中脊扩张，但**板块从不形变**，无法在汇聚边界真实变形地壳（`external/_extracted/49.md:53-81`）。
 4. **第三代：SPH（Smoothed-Particle Hydrodynamics）**：受“沙堆物理模拟板块边界”启发，想用可互相碰撞的“地壳粒子”形成山脉与山谷，并同样用于空气和水；决定在球面上用 compute shader 实现 SPH（`external/_extracted/49.md:84-100`）。
-5. **GPU 编程教训**：写/调试/分析 compute shader 很难，只能做“计算机科学”（提假设→实验验证）；最大心得：“**computation is cheap and memory is expensive!**”（`external/_extracted/49.md:102-109`）。
+5. **GPU 编程教训**：写/调试/分析 compute shader 很难，只能做“计算机科学”（提假设→实验验证）；最大心得：“**computation is cheap and memory is expensive!**”（`external/_extracted/49.md:102-108`）。
 6. **下一步**：洋流方向地图模式、空气环流可视化（移动云层）、风从暖洋面携带水汽并在山地形成雨影、洋流加温空气（如北大西洋暖流）、热点/火山/岩石类型、优化到 Surface Book 2 以外硬件（`external/_extracted/49.md:111-130`）。
 
 ## 关键公式 / 算法 / 参数
@@ -26,7 +26,7 @@
 - 模拟“深层因素”的野心要配预算：作者一年做一步仍未到可玩；自研应把板块、气候、洋流拆成可独立上线的层。
 
 ## 原文摘录（关键句）
-> “I learned a great deal in the process, most notably that computation is cheap and memory is expensive!”（`external/_extracted/49.md:107`）
+> “I learned a great deal in the process, most notably that computation is cheap and memory is expensive!”（`external/_extracted/49.md:106-107`）
 > “I miss Sim Earth... but it's not 1990. We have 32 years of computing advances at our backs and yet no SimEarth 2.”（`external/_extracted/49.md:7-10`）
 
 ## 抓取备注与局限

@@ -152,7 +152,7 @@
 | 寻路附加成本 | 陷阱/危险场 500 | 同上 | 代价函数 |
 | 拖车状态空间 | `(pos, grab_dir)` 9 方向 | `src/pathfinding.cpp:933` | route_with_grab |
 | 车辆打滑因子 | `1 + 24*|sin(face - move)|` | `src/vehicle_move.cpp:133-134` | 滚阻放大 |
-| 车辆制动 | 20 mph/s；厚冰 ×0.25 | `src/vehicle_move.cpp:462-610` | 物理 |
+| 车辆制动 | 20 mph/s；厚冰 ×0.25 | `src/vehicle_move.cpp:462` | 物理 |
 | 载具安装、拆解时间 | `install_moves=1h`、`repair_moves=1h`、`removal_moves=-1s(默认半安装)` | `src/veh_type.h:474-479` | 活动耗时 |
 | 配方批量 logistic | 缩放 `rsize/6`；线性 `reps*offset+batch*(time-offset)` | `src/recipe.cpp:166-190` | 批量折扣 |
 | 助手速度系数 | 0.75（少）/ 0.60（多） | `src/recipe.cpp:190-255` | 制作加速 |

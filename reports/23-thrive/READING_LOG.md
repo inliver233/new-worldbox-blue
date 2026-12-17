@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|
 | `src/engine/ThriveWorld.cs` | 59 | 全文 | ECS 世界封装 | ① `Create(16384,100,2,64)` 默认 Chunk 参数；② 75 个核心组件注册 + Mod 扩展 TODO；③ 世界级资源/调试属性注入 | `ThriveWorld.cs:20-26`, `37-43`, `49-58` |
 | `src/general/base_stage/WorldSimulation.cs` | 895 | 全文 | 模拟生命周期 | ① 固定步长累积器与帧级路径分离；② 更新中禁止 Create + CommandBuffer/删除队列；③ 保存读取/实体访问/一致性检查全套钩子；④ 逻辑步与 `elapsed`/`totalPassed` 时间模型 | `WorldSimulation.cs:21-50`, `71`, `183-233`, `340-356`, `447-486`, `601-666`, `711-740` |
-| `src/general/base_stage/WorldSimulationWithPhysics.cs` | 281 | 全文 | 后台物理 | ① 5 档 `PhysicsSteppingState` 降级（评估 1s、恢复 90s）；② 物理体创建请求队列；③ 主线程/后台线程切换与时间戳单调性注释 | `WorldSimulationWithPhysics.cs:27-52`, `55-62`, `129-158`, `181-263` |
+| `src/general/base_stage/WorldSimulationWithPhysics.cs` | 281 | 全文 | 后台物理 | ① 5 档 `PhysicsSteppingState` 降级（`PhysicsEvaluationPeriod=1`/`PhysicsRecoveryInterval=90`）；② `CreatedBodies` 管理与销毁；③ 主线程/后台线程切换与时间戳单调性注释 | `WorldSimulationWithPhysics.cs:24-37`, `55-62`, `127-158`, `211-284` |
 | `src/general/TimedWorldOperations.cs` | 93 | 全文 | 世界规则调度 | ① 按 `WorldEffectInterval` 依次 `OnTimePassed`；② `ITimedWorldOperation` 列表注册与随机种子；③ 只跑已注册效果、不做脏检测 | `TimedWorldOperations.cs:46-92` |
 | `src/general/world_effects/IWorldEffect.cs` | 24 | 全文 | 世界效果接口 | ① `OnTimePassed` + `ToJSON/FromJSON`；② 可选 `FocusPatch`/`OnPatchEvent`；③ 接口极窄，便于 Mod/扩展 | `IWorldEffect.cs:7-23` |
 | `src/general/world_effects/PhotosynthesisProductionEffect.cs` | 164 | 全文 | 光合产糖 | ① 输入 ×0.8、输出 ×1.2、系数 0.000012f；② 只对含叶绿素过程的 Patch 生效；③ 每个 Patch 分别累计并写 `BiomeConditions` | `PhotosynthesisProductionEffect.cs:48-144` |

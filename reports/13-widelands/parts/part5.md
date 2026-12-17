@@ -13,7 +13,7 @@
 2. **需求/供给/传输三段式物流（`Economy`/`Request`/`Supply`/`Transfer`）**
    - 为什么：把“谁缺什么、谁有、怎么送”从个体行为中剥离，个体只执行一条 `Transfer` 路线；新建筑只需声明 `Request` 或 `Supply` 即可接入全图物流，经济算法可独立优化/测试。
    - 落地要点：`Request{target, type, index, count, priority, transfers[]}`；`Supply` 接口 `get_position/is_active/has_storage/nr_supplies/launch_*`；每 200 ms 定时命令：`process_requests`（对每个 open request 找最佳 supply，算 priority 入堆）→ 弹出 `start_transfer` → `handle_active_supplies`（散货归仓）→ `check_imports`（本地替代）。`Transfer{request, destination, ware|worker, Route}` 随携带者推进 `get_next_step()`。
-   - 来源：`src/economy/economy.cc:739-989,1162-1367`、`request.h:54-164`、`supply.h:35-112`、`transfer.h:36-120`。
+   - 来源：`src/economy/economy.cc:739-989,1162-1367`、`request.h:54-164`、`supply.h:35-112`、`transfer.h:43-95`。
    - 适配代价：中（主要工作是设计“节点图”和“运输者执行 Transfer”）。
 
 3. **旗-路图路由 + 节点内嵌寻路状态（`RoutingNode`/`Router`/`RouteAStar`）**
@@ -167,7 +167,7 @@
 
 **(3) 新增元素/物种/建筑/物品/事件要改哪些文件、走什么注册或数据流程？**
 - **新地形/资源/生物/不可动物**：在 `data/world/{terrains,resources,critters,immovables}/<name>/` 放 `init.lua`（调 `wl.Descriptions():new_terrain_type/new_resource_type/new_critter_type/new_immovable_type`）与 `register.lua`（`return { name = {} }`）及图片；无需改 C++（除非新机制/动画类型），由 `Descriptions` 扫描 `world` 目录按需加载（`description_manager.cc:74-130`；`lua_root.cc:823-860`）。
-- **新建筑**：`data/tribes/buildings/<kind>/<tribe>/<building>/init.lua` 调对应的 `new_productionsite_type/new_militarysite_type/new_trainingsite_type/new_warehouse_type/new_market_type`（`lua_root.cc:848-890`），`register.lua` 登记；在 `units.lua` 的 `wares_order`/建筑列表声明（若是新货物/工人）；生产动作若需要新原语，在 `ProductionProgram`/`WorkerProgram` 添加解析与 `Action` 子类（`production_program.h:48-100`；`worker_program.h:105-140`）。
+- **新建筑**：`data/tribes/buildings/<kind>/<tribe>/<building>/init.lua` 调对应的 `new_productionsite_type/new_militarysite_type/new_trainingsite_type/new_warehouse_type/new_market_type`（`lua_root.cc:848-890`），`register.lua` 登记；在 `units.lua` 的 `wares_order`/建筑列表声明（若是新货物/工人）；生产动作若需要新原语，在 `ProductionProgram`/`WorkerProgram` 添加解析与 `Action` 子类（`production_program.h:48-100`；`worker_program.h:108-134`）。
 - **新货物/工人**：`data/tribes/wares/<name>/init.lua`（`new_ware_type`）或 `data/tribes/workers/<tribe>/<name>/init.lua`（`new_worker_type/new_carrier_type/new_ferry_type/new_soldier_type`），并在部落 `units.lua` 的 `wares_order`/worker 列表登记 `default_target_quantity/preciousness`（`data/tribes/initialization/barbarians/units.lua`）；`TribeDescr` 加载后自动进经济索引。
 - **新脚本事件/新玩法**：优先用 Lua：场景 `scripting/init.lua`、协程 `run/sleep/wake_me`（`data/scripting/coroutine.lua`）、`wl.Game()` API（`src/scripting/lua_game.cc` 等）；新胜利条件放 `data/scripting/win_conditions/` 并注册到 `init.lua`（`game_settings.h:128`）；Mod 用 `addons/<name>/{addon,preload.lua,postload.lua,init.lua}` + `modify_unit`（`lua_root.cc:942+`）。
 - **新命令/新 Player 操作**：在 `src/commands/` 增加 `cmd_xxx.{h,cc}`，继承 `PlayerCommand`（实现 `execute/serialize/read/write/id`），在 `queue_cmd_ids.h` 与 `PlayerCommand::deserialize` 注册；`Game::send_player_xxx` 构造并入队；UI 调 `send_player_xxx`；若影响状态且不在命令队列里则还需在 `SyncEntry` 加条目并写同步流。

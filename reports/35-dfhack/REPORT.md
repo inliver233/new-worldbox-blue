@@ -79,7 +79,7 @@
 
 ### 1.3 模块依赖方向与入口
 
-- **入口点**是 `Hooks.cpp` 导出的 8 个 C 符号：`dfhooks_preinit`、`dfhooks_init`、`dfhooks_shutdown`、`dfhooks_update`、`dfhooks_prerender`、`dfhooks_sdl_event`、`dfhooks_sdl_loop`、`dfhooks_ncurses_key`（`library/include/Hooks.h:29-36`，实现见 `library/Hooks.cpp:43-130`），并声明优先级 `dfhooks_priority = 100`（`library/Hooks.cpp:19`）。它们只做转发：`dfhooks_init` 构造全局唯一 `DFHack::Core` 并调用 `InitMainThread`（`Hooks.cpp:50-77`），`dfhooks_update` 调用 `core_instance->Update()`（`Hooks.cpp:88-93`）。
+- **入口点**是 `Hooks.cpp` 导出的 8 个 C 符号：`dfhooks_preinit`、`dfhooks_init`、`dfhooks_shutdown`、`dfhooks_update`、`dfhooks_prerender`、`dfhooks_sdl_event`、`dfhooks_sdl_loop`、`dfhooks_ncurses_key`（`library/include/Hooks.h:29-36`，实现见 `library/Hooks.cpp:43-129`），并声明优先级 `dfhooks_priority = 100`（`library/Hooks.cpp:19`）。它们只做转发：`dfhooks_init` 构造全局唯一 `DFHack::Core` 并调用 `InitMainThread`（`Hooks.cpp:50-77`），`dfhooks_update` 调用 `core_instance->Update()`（`Hooks.cpp:88-93`）。
 - **Core 生命周期分两段**：`InitMainThread(path)` 运行在主/渲染线程，记录 `df_render_thread`、绑定 SDL、加载 `symbols.xml` 识别 DF 版本、校验关键全局结构体大小（`Core.cpp:1089-1263`）；`InitSimulationThread()` 首次在模拟线程的 `Update()` 里执行，初始化控制台、配置目录、Lua 核心状态、纹理、插件管理器、TCP 监听与 IO 线程（`Core.cpp:1265-1507`）。
 - **依赖方向**：`plugins` → `library` 头文件与 `df/*` 生成头；`library` 不依赖任何具体插件（通过 `PluginManager` 的符号查找与函数指针表解耦，`library/include/PluginManager.h:244-262`）；`scripts` 只依赖 `dfhack.*` Lua API；`library/xml` 只作为构建期输入。模块（`library/modules/*`）一律是无单例的命名空间函数，直接读写 `df::global::world` 等全局对象，状态以文件级 static 缓存存在（如 `Buildings.cpp:415-417` 的 `corner1/corner2/locationToBuilding`）。
 - **一次典型运行的数据流**：DF 模拟线程完成一帧 `mainloop()` → `enablerst::async_loop` 调 `hooks_update()` → `Core::Update()` → `doUpdate()` 做状态迁移（读 `world->world_data`、`world->map.block_index`、顶层 `viewscreen`、`pause_state`）并触发 `onStateChange` → `onUpdate()` 依次跑 `EventManager::manageEvents`（轮询生成单位死亡/工作完成等事件）、插件 `plugin_onupdate`、Lua 定时器回调 → 之后模拟线程在 `CoreWakeup.wait` 让出，等待控制台线程/RPC 线程通过 `CoreSuspender` 执行命令 → 玩家在控制台敲入 `autolabor` 等命令时 `Core::runCommand` 经别名/插件/Lua 脚本分派执行，写入 DF 内存 → 下一帧 DF 自身模拟与渲染读取这些改动（`Core.cpp:1519-1703`、`Core.cpp:715-867`、`docs/dev/g_src-notes.rst:196-320`）。
@@ -491,7 +491,7 @@ DF 的宏观层是“世界数据（world_data）+ 世界历史（world_history�
 
 **`job_handler` 与招工/申请机制**：`list` 为侵入式链表（O(1) 插入删除、迭代不快）；`postings` 为值向量且注释“条目永不删除”（`1797-1799`），`job_postingst.idx` 等于自身在向量中的位置（`1780-1781`）——这意味着 **posting 索引是稳定的槽位号**，可被外部与任务互相引用；`job_application_binary_heapst` 是一个静态容量 2000 的二叉堆（`1792-1796`），注释承认其用途“看起来像某种优先队列”。从 `job_applicationst` 的 `{applicant: unit*, posting_index, value}`（`1789-1789`）可推断：工人申请按 `value` 入堆，由 DF 取最优者分配；堆满 2000 即上限 [推断，依据字段名与注释]。
 
-**分布式反向引用**：DF 用 `general_ref`/`specific_ref` 让任务、单位、建筑、物品互相指向而不持有所有权；`References::createGeneralRef(type)`（`library/include/modules/References.h:9-11`）可动态构造引用对象。`Job::disconnectJobGeneralRef` 的注释警告“若返回 false，说明遇到了该方法不认识的引用类型，恭喜你，请报告并修复”（`Job.h:67-68`）——这揭示引用类型是开放集合，工具必须显式处理未知类型。
+**分布式反向引用**：DF 用 `general_ref`/`specific_ref` 让任务、单位、建筑、物品互相指向而不持有所有权；`References::createGeneralRef(type)`（`library/include/modules/References.h:8`）可动态构造引用对象。`Job::disconnectJobGeneralRef` 的注释警告“若返回 false，说明遇到了该方法不认识的引用类型，恭喜你，请报告并修复”（`Job.h:67-68`）——这揭示引用类型是开放集合，工具必须显式处理未知类型。
 
 ### 6.4 布局与反射：从 XML 到 C++ 与 Lua
 
@@ -747,7 +747,7 @@ DFHack 的表现层策略因此非常清晰：**不改 DF 渲染器，只往 `gp
 ### Nice（有则更好）
 
 13. **Lua 脚本 `--@` 元数据与模块环境**（`dfhack.lua:988-1135`）：用注释即配置的方式声明脚本是否可启用/是否模块/别名，配合 mtime 热重载。落地要点：脚本头部元数据解析 + 每脚本独立环境表。
-14. **多态对象 + `general_ref/specific_ref` 反向引用**（`df.job.xml:1752-1755`、`References.h:9-11`）：用类型标签引用而非强耦合指针，支持工具遍历关系图。自研中可用 ECS 组件或 `{type, id}` 引用对替代。
+14. **多态对象 + `general_ref/specific_ref` 反向引用**（`df.job.xml:1752-1755`、`References.h:8`）：用类型标签引用而非强耦合指针，支持工具遍历关系图。自研中可用 ECS 组件或 `{type, id}` 引用对替代。
 15. **插件 RPC 批量锁**：`CoreSuspend/CoreResume` 允许远程客户端跨多次调用冻结模拟（`docs/dev/CoreSuspender.rst`“RPC batching”、`CoreProtocol.proto:80-82`）。自研中可等价为“事务/批处理会话”。
 16. **命令使用计数与帮助数据库**（`data/base_command_counts.json`、`helpdb.lua`）：用数据文件驱动帮助索引、标签与排序。
 
@@ -765,7 +765,7 @@ DFHack 的表现层策略因此非常清晰：**不改 DF 渲染器，只往 `gp
 
 以下均为源码/注释/文档中的真实证据，并给出触发条件。
 
-1. **“仓库里有未维护插件，不能当范例”**（`AGENTS.md:1-4`）：仓库根明确警告许多插件可能过时/错误，必须确认其仍在编译。`scripts/AGENTS.md:1-5` 同样警告脚本仓库有 stale 代码，应以对应 `.rst` 是否标记 `unavailable` 为准；`docs/Tools.rst:45-50` 说明 v50 之后不少旧工具被标为 `unavailable`。**触发条件**：照抄旧插件 API 或旧 `df.*` 字段时。
+1. **“仓库里有未维护插件，不能当范例”**（`AGENTS.md:1-4`）：仓库根明确警告许多插件可能过时/错误，必须确认其仍在编译。`scripts/AGENTS.md:1-4` 同样警告脚本仓库有 stale 代码，应以对应 `.rst` 是否标记 `unavailable` 为准；`docs/Tools.rst:45-50` 说明 v50 之后不少旧工具被标为 `unavailable`。**触发条件**：照抄旧插件 API 或旧 `df.*` 字段时。
 2. **版本升级留大量待确认 TODO**：`Gui.cpp:130`、`1164`、`1455`、`1649`、`2922` 与 `Screen.cpp:882` 均有 `/* TODO: understand how this changes for v50` 注释块，说明 v50 UI 大改后这些代码路径未经完整确认。**触发条件**：依赖 v50 之后的视图/坐标行为。
 3. **`std::string::find` 当布尔用（真实 bug）**：`EventManager.cpp:1306` `if ( reportStr.find("severed part") ) continue;` —— `find` 找不到时返回 `npos`（非零），条件恒真，导致“无伤口”分支的日志/逻辑永远跳过。正确写法应与 `std::string::npos` 比较。**触发条件**：战斗报告既无 wound 又含/不含 "severed part" 时行为都不对。这是典型黑盒文本解析陷阱。
 4. **轮询事件启发式的已知误报/漏报**：
@@ -800,7 +800,7 @@ DFHack 的表现层策略因此非常清晰：**不改 DF 渲染器，只往 `gp
 3. `library/Core.cpp:1675` — `Core::onUpdate`：EventManager→Buildings→Plugins→Lua timers 固定顺序与分阶段计时。
 4. `library/Core.cpp:715` — `Core::runCommand`：内建命令→别名→插件→Lua 脚本的四级分派与错误提示。
 5. `library/include/Core.h:361-520` — `CoreSuspendMutex/CoreWakeup/toolCount/ownerThread` 与 `CoreSuspender/ConditionalCoreSuspender` 实现。
-6. `library/Hooks.cpp:19-130` — 8 个 `dfhooks_*` 导出函数与 `Core` 的桥接（优先 `dfhooks_priority=100`）。
+6. `library/Hooks.cpp:19-129` — 8 个 `dfhooks_*` 导出函数与 `Core` 的桥接（优先 `dfhooks_priority=100`）。
 7. `library/modules/EventManager.cpp:427-490` — 轮询事件调度与 TICK 队列；`557-780` 工作完成推导（快照/动作计时器/重复任务）。
 8. `library/modules/EventManager.cpp:795-1033` — 单位活跃/死亡、物品创建、建筑、病症、入侵的事件推导。
 9. `library/modules/MapCache.cpp:1248-1457` — `MapCache` 构造（生物群系邻域/地层缓存）、`WriteAll`（清理失效设计任务）、`propagateVerticalFlags`。
@@ -864,7 +864,7 @@ DFHack 的表现层策略因此非常清晰：**不改 DF 渲染器，只往 `gp
 ### 问题 3：新增元素/物种/建筑/物品/事件要改哪些文件、走什么注册或数据流程？
 
 - **DF 原生内容（物种/物品/建筑定义等 raw）**：由 DF 的 raw 文件（`objects/`、`graphics/`）与 `info.txt` 定义，DF 加载进 `world->raws`（`creature`、`itemdef`、`building_def`、`inorganic`、`material_templates`、`plant`、`reaction` 等处理器，`df.world.xml:642-682`）；DFHack 通过生成的 `df::creature_raw`、`df::building_def`、`df::itemdef` 等结构与 `Materials`/`Translation`/`Items` 模块访问（`library/modules/Materials.cpp`、`library/modules/Items.cpp`）。Mod 还可加 `custom-raw-tokens`（`library/lua/custom-raw-tokens.lua`）与 `modtools/` 的 Lua 触发器。
-- **在既有建筑体系上扩展新行为**：`plugins/building-hacks.cpp` 演示了用 vmethod 拦截（`getImpassableOccupancy/getPowerInfo/getMachineInfo/isPowerSource/categorize/uncategorize/canConnectToMachine/isUnpowered/canBeRoomSubset/updateAction/drawBuilding`，`building-hacks.cpp:131-261`、`303-310`）+ Lua API 实现“自定义动力工作坊”；但文档 `docs/plugins/building-hacks.rst:6-9` 把它标为 `unavailable`，提示这是一条强耦合、已不受维护的路线。新建筑类型若在 DF 枚举层面不存在，则需要 DFHack 维护者更新 `df.building_type` 等 XML 并重编，插件无法凭空新增枚举值 [推断，依据结构生成机制]。
+- **在既有建筑体系上扩展新行为**：`plugins/building-hacks.cpp` 演示了用 vmethod 拦截（`getImpassableOccupancy/getPowerInfo/getMachineInfo/isPowerSource/categorize/uncategorize/canConnectToMachine/isUnpowered/canBeRoomSubset/updateAction/drawBuilding`，`plugins/building-hacks.cpp:131-261`、`303-314`）+ Lua API 实现“自定义动力工作坊”；但文档 `docs/plugins/building-hacks.rst:6-9` 把它标为 `unavailable`，提示这是一条强耦合、已不受维护的路线。新建筑类型若在 DF 枚举层面不存在，则需要 DFHack 维护者更新 `df.building_type` 等 XML 并重编，插件无法凭空新增枚举值 [推断，依据结构生成机制]。
 - **事件类型**：需同时修改 C++ 枚举与 Lua 桥：`library/include/modules/EventManager.h:27-47` 的 `EventType`；`library/modules/EventManager.cpp:146-217` 的管理函数声明、`getManager/compileManagerArray` 分派数组；在 `manageEvents` 的循环范围内自动生效；桥接插件 `plugins/eventful.cpp:80-120` 的 `DEFINE_LUA_EVENT_NH_*` 与 `DFHACK_PLUGIN_LUA_EVENTS` 表；以及 `plugins/lua/eventful.lua:135-151` 的 `eventType` 数组。`EventManager.h:27-30` 明确警告此枚举必须与 `eventful.cpp` 的数组保持同步。
 - **新 Lua 命令**：在 `scripts/`（或 mod 的 `scripts_modinstalled/scripts_modactive`）新增 `<name>.lua` 即可成为控制台命令（`Core::runCommand` 的 `findScript(first + ".lua")`，`Core.cpp:821-830`）；需要 `--@` 元数据声明可启用/模块/别名（`dfhack.lua:1012-1030`）。输出/文档写在 `docs/`（工具文档）与脚本头部 `[====[ ]====]`。
 - **新原生插件**：在 `plugins/` 写 `.cpp`，`DFHACK_PLUGIN("name")`、`plugin_init` 注册 `PluginCommand`，并在 `plugins/CMakeLists.txt` 加入构建；重新编译后放入 `hack/plugins`，可 `load/reload` 热加载（`docs/dev/Dev-intro.rst:80-90`、`PluginManager.cpp:244-400`）。若需暴露给 Lua，则导出 `DFHACK_PLUGIN_LUA_FUNCTIONS/EVENTS/COMMANDS` 表（`PluginManager.h:74-84`、`PluginManager.cpp:743-760`）。

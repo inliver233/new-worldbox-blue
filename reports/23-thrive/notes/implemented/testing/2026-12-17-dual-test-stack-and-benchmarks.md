@@ -27,7 +27,7 @@ Thrive 的代码天然分成两种依赖形态：
 
 ### 3) 调试期守卫代替运行时断言
 
-- Debug 构建下由 `WorldDebuggingProperties` 开启 `CheckWorldConsistency` 与系统运行/组件写入守卫（`src/general/base_stage/WorldSimulation.cs:686-690`；`src/engine/ThriveWorld.cs:49-58`），把“更新期创建实体”“写入未声明组件”“并行读写冲突”等错误在开发与测试中直接暴露，而不是靠断言散落。
+- 默认开启的 `EntityWorldConsistencyChecks.PerUpdateChecksEnabled`（`src/engine/EntityWorldConsistencyChecks.cs:28`）在每个逻辑步检查点调用 `CheckWorldConsistency`（`src/general/base_stage/WorldSimulation.cs:711-740`），把“更新期创建实体”等破坏 ECS 一致性的操作在开发与测试中直接暴露；另有 `GenerateThreadedSystems.UseCheckedComponentAccess`/`DebugGuardComponentWrites` 编译期开关（`src/tools/GenerateThreadedSystems.cs:33`, `55`，当前 `false`）可插入组件读写守卫。
 - `SimulationParameters` 的各 `RegistryType.Check`（如 `src/microbe_stage/OrganelleDefinition.cs:563-700`）在启动时校验数据表完整性，使 JSON 改动错误能在测试加载阶段暴露。
 
 ## Alternatives considered
@@ -51,4 +51,4 @@ Thrive 的代码天然分成两种依赖形态：
 - 文档依据：`doc/testing.md:12-21`（划分理由）、`23-25`（微基准不随测试运行）、`doc/profiling.md`。
 - 目录与文件：`test/code_tests/`（`ThriveTest.csproj`、22 个测试文件）、`test/*.tests/`（44 个 `.cs`）、`test/utils/TestWorldSimulation.cs`、`test/auto_evo.tests/MichePopulationTests.cs`、`test/microbe_stage.tests/ProcessSystemTests.cs`、`test/code_benchmarks/`。
 - 基准：`src/benchmark/microbe/MicrobeBenchmark.cs:19-44`、`src/benchmark/BenchmarkBase.cs`。
-- 数据校验与守卫：`simulation_parameters/SimulationParameters.cs:136-180`、`src/microbe_stage/OrganelleDefinition.cs:563-700`、`src/general/base_stage/WorldSimulation.cs:686-690`、`src/engine/ThriveWorld.cs:49-58`。
+- 数据校验与守卫：`simulation_parameters/SimulationParameters.cs:136-180`、`src/microbe_stage/OrganelleDefinition.cs:563-700`、`src/general/base_stage/WorldSimulation.cs:711-740`、`src/engine/EntityWorldConsistencyChecks.cs:28`。

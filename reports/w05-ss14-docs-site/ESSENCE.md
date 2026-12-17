@@ -1,0 +1,20 @@
+# w05-ss14-docs-site 精华清单（ESSENCE）
+
+> 每条含：一句话精华 — 机制名/锚点 — 迁移提示。锚点均为 `web_refs/w05-ss14-docs-site/page-NN.txt:行`。
+
+1. **ECS 的硬边界是「组件零逻辑、System 单例持逻辑、事件总线解耦」**：文档以 Borg/CoffeeMaker 继承树反例说明组合优于继承，并要求 `[RegisterComponent]` 组件只有 `[DataField]` 数据，修改入口只能是 `EntitySystem` 公开方法（`page-01.txt:21-113, 105-127`）。迁移：自研引擎可直接复用「数据组件 + 行为系统」两分法，不必照搬 C# 反射。
+2. **事件总线有明确模式谱系**：lifestage（ComponentAdd/Init/Startup/Shutdown/Remove）、informative、cancellable（`Cancelled`）、handled（`Handled`）、ensuring（directed+broadcast 组合）、method event（被禁止直用）；定向事件优先于广播（`page-01.txt:293-385`、`page-71.txt:499-519`）。迁移：给交互/伤害/建造流程设可取消+已处理两类事件即可覆盖大多数扩展点。
+3. **组件状态复制 = Dirty 驱动 + 源生成自动联网 + 字段增量**：`Dirty(uid, comp)` → 下 tick `ComponentGetState/HandleState`；`[AutoGenerateComponentState]`/`[AutoNetworkedField]`；3+ 独立变化字段用 `fieldDeltas`+`DirtyField` 可省 80–90% 流量（`page-43.txt:19-73`、`page-71.txt:653-695`）。迁移：单机可把 Dirty 用于存档/渲染缓存失效，多人则用于增量同步。
+4. **预测是一套跨系统契约而非开关**：Shared 化、预测 API（`PlayPredicted/PopupPredicted/PredictedSpawnAtPosition/PredictedDeleteEntity`）、`ApplyingState` 守卫、`IsFirstTimePredicted` 仅用于音视频去重、共享随机 `PredictedRandom(timing, GetNetEntity(uid))`、PVS 与 `SendOnlyToOwner`/`SessionSpecific` 信息隔离（`page-49.txt:23-821`）。迁移：WorldBox-like 若做联机可只取「权威服务端 + 增量状态 + 表现解耦」，不必上回滚预测。
+5. **周期逻辑用时间戳而非累加 frameTime**：`NextUpdate`(TimeSpan)+`CurTime` 比较、`+= Interval` 不丢余量、`[AutoGenerateComponentPause]`/`[AutoPausedField]` 处理暂停、`TimeOffsetSerializer` 存相对时间（`page-49.txt:434-553`、`page-71.txt:697-763`）。迁移：直接适配倍速/暂停/读档一致性的模拟调度。
+6. **NPC 采用 HTN + context steering + chunk 多边形图寻路**：compound/primitive 任务可复用、黑板字典、分支遍历索引比较优劣、规划时间切片；12 方向 Interest-Danger 避障；4×4 breadcrumbs 合并多边形、portal 连图、A*+BFS、按 pathflags 改代价、图更新节流 0.45s（`page-66.txt:4-143`）。迁移：HTN 与 steering 对殖民地/单位 AI 是高性价比组合。
+7. **表现与模拟解耦：Appearance 键值 + VisualizerSystem/GenericVisualizer**：服务端只发 enum/bool 外观数据，客户端 `OnAppearanceChange` 改精灵层；简单映射可完全用 YAML `GenericVisualizer` 配置（`page-47.txt:16-158`）。迁移：WorldBox-like 的格子/建筑表现可用同类「状态键→贴图/动画」映射表。
+8. **YAML 原型继承 + Partial Prototypes 是 fork/Mod 友好的数据层**：多父首父优先、子重设整体替换（列表不合并）、`[AlwaysPushInheritance]` 才合并、`abstract`/`HideSpawnMenu` 控制可见性；Partial 用 `!Remove/!Clear/!Index/!CombineIndex/!PartialOnly` 标签按目录顺序叠加修改上游（`page-53.txt:117-263`、`page-10.txt:52-348`）。迁移：自研配置系统可借鉴「继承合并规则 + 覆盖补丁标签」。
+9. **数据定义即通用序列化模型**：`[DataDefinition]`/`[DataField]` 一套注解同时服务 YAML 读写、校验、复制与 Composition；`IncludeDataField`、自定义类型序列化器（`ConstantSerializer<T>`/`FlagSerializer<T>`）、`ImplicitDataDefinitionForInheritors`/`MeansDataDefinition`（`page-03.txt:64-223`）。迁移：一套 schema 驱动序列化/校验/编辑器是长期收益最高的基建。
+10. **内容系统高度数据化**：构造图（Graph/Node/Edge/Step，`IGraphAction`/`IEdgeCondition`）、实体表选择器（All/Group/Nested/Weight/Prob/Rolls + 可传 `System.Random` 确定性）、试剂/代谢/反应 prototype（`page-61.txt:25-118`、`page-64.txt:5-215`、`page-57.txt`–`page-60.txt`）。迁移：建造、掉落、刷怪、配方都可先做成数据图/表。
+11. **调试与测试基建是文档的一等公民**：Toolshed 强类型管线 DSL（`help/explain`、变量、blocks、类型参数）、VV、YAML Linter、集成测试池（TestPair 复用、Dirty 标记）、csi/scsi 脚本（`page-12.txt`、`page-25.txt`、`page-74.txt`、`page-54.txt`）。迁移：自研引擎至少要有「控制台查询 DSL + 数据校验 + 场景化集成测试」三件。
+12. **文档自认的失败实验与反模式极具参考价值**：3D 深度投影做 2D 光影/FoV 的「a tale of mistakes and surrender」（`page-27.txt:5-131`）；StyleNano 单文件样式之痛与 Sheetlet 拆分（`page-50.txt:87-94`）；Method Event 禁令与 2021「anti-method event revolt」（`page-01.txt:367-369`）；预测陷阱清单与 `WeakEntityReference` 未落地（`page-49.txt:626-658, 699-821`）。
+13. **IoC 字段注入与 `IPostInjectInit`**：`Register<TInterface,TImpl>`、`Resolve<T>`、`[Dependency]`（忽略 readonly/private）、`InjectDependencies(object)` 自动用于组件/系统/`IDynamicTypeFactory` 创建的对象（`page-02.txt:38-157`）。迁移：轻量依赖注入 + 系统间依赖声明可替代全局单例。
+14. **本地化采用 Fluent 而非 gettext**：代码/原型无英文原文，`.ftl` + 变量 + selector（`[zero]/[one]/[two]/[few]/[many]` CLDR 复数）+ 语法函数（`GENDER/SUBJECT/THE/INDEFINITE/CONJUGATE-*`）；实体用 `ent-<Id>` 与 `.desc`（`page-45.txt:12-264`）。迁移：多语言文本需允许语序/性别/复数变化，别拼字符串。
+15. **连接与资源下发有明确阶段**：登录/认证→NetChannel→字符串表/序列化器握手→会话与时间基准→上传资源/原型→Connected→游戏状态；ACZ 让服务器直接托管客户端资产（`page-05.txt:8-69`、`page-32.txt:4-44`）。迁移：多人游戏可参考其阶段划分与资产自托管思路。
+16. **沙盒安全靠加载前 IL 白名单校验**：禁用 `Activator.CreateInstance`（泛型 `new T()` 会编译成它）、`stackalloc` 永远不可验证；用 `IDynamicTypeFactory`/`ISandboxHelper`（`page-35.txt:8-56`）。迁移：若允许玩家脚本/Mod，加载前静态白名单比运行时隔离更省心。

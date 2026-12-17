@@ -26,7 +26,7 @@
 - **机制**：`SIMULATED_TICK_SKIP = 10`（`rtsim/src/rule/npc_ai/mod.rs:93-97`）。`NpcAi::start` 每次 `OnTick` 把 `dt` 推进 `VecDeque` 并保留最近 10 个，求和为 `simulated_dt`（`:109-118,147-149`）；筛选 `mode == Loaded || (actor.seed as u64 + tick).is_multiple_of(10)` 的 NPC（`:126-129`）；用 `mem::take` 把 `controller/inbox/sentiments/known_reports/brain` 取出，`par_iter_mut()` 在 Rayon 并行 `tick` 行为树，再写回（`:122-190`）；`Loaded` 用 `dt`，`Simulated` 用 `simulated_dt`（`:177-181`）。概率判定用 `discrete_chance(dt,p)`（`rtsim/src/ai/mod.rs:89-96`）保证 dt 无关。
 - **设计洞察**：`seed + tick` 错峰把"每 10 帧一次"摊成"每帧 1/10 的 NPC"；`simulated_dt` 保持时间一致性；`par_iter_mut` 把剩下的计算铺满核。类似模式遍布：`Architect` 32 tick（`rtsim/src/rule/architect.rs:27`）、`CleanUp` 30/100 tick（`rtsim/src/rule/cleanup.rs:5-9`）、`ReplenishResources` 每帧 8192 chunk 轮转（`rtsim/src/rule/replenish_resources.rs:9-15,25-40`）、区块卸载 16 tick 扫 1/16（`server/src/sys/terrain.rs:329-352`）、实体同步距离分频（`server/src/sys/entity_sync.rs:276-296`）。
 - **可迁移模式**：`if (seed + tick) % N != 0 { return; }`；`dt_eff = sum(recent N dt)`；`chance = 1 - (1-p_sec).powf(dt_eff)`。
-- **边界与代价**：所有逻辑必须对"每 N 帧 + 大 dt"正确（代码注释强调"AI 代码应大致与 dt 无关"，`npc_ai/mod.rs:93-96`）；同一 `tick` 上的 `seed` 分布不均会造成单帧尖峰；`dt` 在 `Simulated` 下是近似值，精度受限。
+- **边界与代价**：所有逻辑必须对"每 N 帧 + 大 dt"正确（代码注释强调"AI 代码应大致与 dt 无关"，`rtsim/src/rule/npc_ai/mod.rs:93-96`）；同一 `tick` 上的 `seed` 分布不均会造成单帧尖峰；`dt` 在 `Simulated` 下是近似值，精度受限。
 - **自研落点**：直接把"错峰哈希 + 环形 dt 缓冲 + 概率离散化"作为 NPC 层的三个标准工具；不要为每个 NPC 建定时器。
 
 ### 精华 4：事件驱动规则注册 + 窄钩子接口
@@ -57,10 +57,10 @@
 
 ### 精华 6：两级导航——站内 tile A* + 站间 `Track` 图 A* + 直线兜底
 
-- **机制**：站内 `path_in_site` 在站点 `TileGrid` 上 4 邻接 `Astar`，`ASTAR_ITERS=1000`，代价=`tile_distance * terrain_cost + building_cost`：`Plaza/Road/Path/Bridge=1.0`、`Empty=3.0`、`Field=8.0`、`Hazard=50.0`、建筑=5.0、非门禁穿建筑=10000（`rtsim/src/rule/npc_ai/movement.rs:3-73`）。站间 `path_between_sites` 在文明站点图上 A*，250 次迭代，边权即 `Track.cost`（`movement.rs:75-130`；`world/src/civ/mod.rs:736-760`）。`traverse_points` 两级混合：在站点里先走 tile 路径到出口，再沿 `Track` 节点走，取 `get_nearest_path` 微调；无路则直线（`movement.rs:334-480`）。路径对象 `PathData{ end, path: VecDeque, repoll }` 支持"上次只是 Exhausted"时重算（`rtsim/src/data/actor.rs:51-62`）。
+- **机制**：站内 `path_in_site` 在站点 `TileGrid` 上 4 邻接 `Astar`，`ASTAR_ITERS=1000`，代价=`tile_distance * terrain_cost + building_cost`：`Plaza/Road/Path/Bridge=1.0`、`Empty=3.0`、`Field=8.0`、`Hazard=50.0`、建筑=5.0、非门禁穿建筑=10000（`rtsim/src/rule/npc_ai/movement.rs:3-73`）。站间 `path_between_sites` 在文明站点图上 A*，250 次迭代，边权即 `Track.cost`（`rtsim/src/rule/npc_ai/movement.rs:75-130`；`world/src/civ/mod.rs:736-760`）。`traverse_points` 两级混合：在站点里先走 tile 路径到出口，再沿 `Track` 节点走，取 `get_nearest_path` 微调；无路则直线（`rtsim/src/rule/npc_ai/movement.rs:334-480`）。路径对象 `PathData{ end, path: VecDeque, repoll }` 支持"上次只是 Exhausted"时重算（`rtsim/src/data/actor.rs:51-62`）。
 - **设计洞察**：离屏 NPC 不需要体素级避障；"站内网格 + 站间图 + 直线兜底"让全图寻路成本与局部网格大小解耦。道路/广场的低代价自然让 NPC 走大路。
 - **可迁移模式**：地图节点图（城市/港口/山口）+ 每个聚落内部小网格；寻路预算按层级分配（站内 1000、站间 250）；失败时直线/航点。
-- **边界与代价**：无碰撞与动态障碍；`traverse_points` 在站点边界有"走进站再走出站"的绕行；无路时直线可能穿墙/穿过水面（移动层另有水体检查 `simulate_npcs.rs:160-173`）；对超大地图/城池需要更细的 tile 或分层寻路。
+- **边界与代价**：无碰撞与动态障碍；`traverse_points` 在站点边界有"走进站再走出站"的绕行；无路时直线可能穿墙/穿过水面（移动层另有水体检查 `rtsim/src/rule/simulate_npcs.rs:160-173`）；对超大地图/城池需要更细的 tile 或分层寻路。
 - **自研落点**：可直接复用这套两级寻路：王国/城市间用道路图 A*，城市内用网格 A*，野外直线+路径修正；配合精华 2 的加载切换，在场时再升级到体素 A*（veloren 正是如此，`common/src/path.rs:825-1072`）。
 
 ### 精华 7：死亡 → 配额 → 延迟补员的 `Architect` 闭环
@@ -73,10 +73,10 @@
 
 ### 精华 8：每 chunk 资源丰度因子（`Nature.res`）——只存变化量的宏观资源
 
-- **机制**：`Nature { chunks: Grid<Chunk> }`，`Chunk { res: EnumMap<TerrainResource, f32> }` 初始全 1.0（`rtsim/src/data/nature.rs:14-16,42-66`）。文档明确：该值不是资源总量，而是"生成时资源是否出现的比例/消耗因子"（`:46-59`）。生成区块时，`world.generate_chunk` 接收 `rtsim_resources: EnumMap<TerrainResource, f32>`，对每个候选资源方块 `dynamic_rng.random_bool(res.clamp(0,1))` 决定是否保留，同时累加 `rtsim_max_resources[res]`（`world/src/lib.rs:578-611`）；服务器 `ChunkGenerator` 在生成前取 `rtsim.get_chunk_resources(key)` 传入（`server/src/chunk_generator.rs:58-66`）。玩家挖矿/破坏产生 `BlockDiff`，`RtSim::hook_block_update` 只在 `old.get_rtsim_resource() != new.get_rtsim_resource()` 时触发 `OnBlockChange`（`server/src/lib.rs:858-870`）；`DepleteResources` 按 `(res*max_res ± damage_ratio)/max_res` clamp 更新（`server/src/rtsim/rule/deplete_resources.rs:7-53`）。`ReplenishResources` 每 tick 轮转 8192 chunk，线性补回，目标 1 小时回满（`replenish_resources.rs:9-40`）。
+- **机制**：`Nature { chunks: Grid<Chunk> }`，`Chunk { res: EnumMap<TerrainResource, f32> }` 初始全 1.0（`rtsim/src/data/nature.rs:14-16,42-66`）。文档明确：该值不是资源总量，而是"生成时资源是否出现的比例/消耗因子"（`:46-59`）。生成区块时，`world.generate_chunk` 接收 `rtsim_resources: EnumMap<TerrainResource, f32>`，对每个候选资源方块 `dynamic_rng.random_bool(res.clamp(0,1))` 决定是否保留，同时累加 `rtsim_max_resources[res]`（`world/src/lib.rs:578-611`）；服务器 `ChunkGenerator` 在生成前取 `rtsim.get_chunk_resources(key)` 传入（`server/src/chunk_generator.rs:58-66`）。玩家挖矿/破坏产生 `BlockDiff`，`RtSim::hook_block_update` 只在 `old.get_rtsim_resource() != new.get_rtsim_resource()` 时触发 `OnBlockChange`（`server/src/lib.rs:858-870`）；`DepleteResources` 按 `(res*max_res ± damage_ratio)/max_res` clamp 更新（`server/src/rtsim/rule/deplete_resources.rs:7-53`）。`ReplenishResources` 每 tick 轮转 8192 chunk，线性补回，目标 1 小时回满（`rtsim/src/rule/replenish_resources.rs:9-40`）。
 - **设计洞察**：宏观层不需要逐方块记账。用一个 0..1 的 chunk 级系数同时承担"已采空程度""下次生成是否出现""自然恢复"，与区块生成解耦；`TerrainResource` 仅 11 种抽象（`common/src/rtsim.rs:387-411`）避免把 `BlockKind/SpriteKind` 塞进持久枚举。
 - **可迁移模式**：`chunk.resource_factor: EnumMap<Res,f32>`；采掘事件 `factor -= amount / chunk_capacity`；区块生成 `if rng < factor { spawn }`；定时 `factor = min(1, factor + dt/3600)`。
-- **边界与代价**：掷骰导致"资源数量有随机误差"（源码 TODO：改为精确数量，`world/src/lib.rs:599-601`）；`max_res` 依赖首次加载时统计，卸载重载后可能变化；恢复时间是全局统一 1 小时，未区分可再生/不可再生（TODO，`replenish_resources.rs:7-8`）。
+- **边界与代价**：掷骰导致"资源数量有随机误差"（源码 TODO：改为精确数量，`world/src/lib.rs:599-601`）；`max_res` 依赖首次加载时统计，卸载重载后可能变化；恢复时间是全局统一 1 小时，未区分可再生/不可再生（TODO，`rtsim/src/rule/replenish_resources.rs:7-8`）。
 - **自研落点**：WorldBox 的矿/林/鱼群若不需要逐格追踪，用 chunk 级因子最省；若需要精确采集可把 `max_res` 的掷骰换成配额分配。
 
 ### 精华 9：流言 `Report` + i8 情绪 `Sentiment` 的轻量社会记忆
@@ -84,12 +84,12 @@
 - **机制**：`Report { kind: Death{actor,killer}|Theft{thief,site,sprite}, at_tod }`，`remember_for`：谋杀 15 天、普通死亡 5 天、偷窃 1.5 天（`rtsim/src/data/report.rs:25-63`）。`ReportEvents` 规则把死亡推给 32 格内、偷窃推给 24 格内 NPC 的 `inbox`（`rtsim/src/rule/report.rs:19-74`）。`SyncNpcs` 每 tick 让在家乡的 NPC 把 `known_reports` 并入站点 `site.known_reports`，并把站点知道而自己不知道的报告回灌 inbox（`rtsim/src/rule/sync_npcs.rs:108-124`）→ 实现消息沿"回家/回站"扩散。`Sentiment { positivity: i8 }` 语义 -1..1，`change_by` 带 saturating 与封顶、预置常量 `ENEMY=-0.6/FRIEND=0.6/VILLAIN=-0.8`（`rtsim/src/data/sentiment.rs:109-156`）；`decay` 用概率式随机衰减，越强越慢（`DECAY_TIME_FACTOR=2500`，平均 ~26 分钟到 ~47 小时，`:12-14,69-75,173-187`）；`cleanup` 上限 NPC 128/阵营 1024，超限时 BinaryHeap 保留绝对值最大的（`:9-10,77-96`）。`SimulateNpcs` 在受伤/被帮助事件上直接改情绪（`rtsim/src/rule/simulate_npcs.rs:51-85`）；`check_inbox` 在收到死亡/偷窃报告时按关系改情绪并喊话（`rtsim/src/rule/npc_ai/mod.rs:1247-1477`）。
 - **设计洞察**：记忆分两层：事实型（Report，带过期）与态度型（Sentiment，带衰减与容量）；两者都只存小对象/小整数；传播靠 NPC 移动与站点合流，而非全局广播。
 - **可迁移模式**：`ReportId` slotmap + `known_reports: HashSet<ReportId>`；`Sentiments: HashMap<Target, i8>` + `cleanup(max)`；站点作为"公告板"聚合。
-- **边界与代价**：代码自承"不要硬编码情绪变化量"（`npc_ai/mod.rs:1350,1406` TODO）；报告推送为遍历附近 NPC 的 TODO（`report.rs:35-37` 建议按 chunk 查询）；`Report` 只支持两种类型；`nearby` 半径上限 32 的注意事项（`rtsim/src/data/actor.rs:811-813`）。
+- **边界与代价**：代码自承"不要硬编码情绪变化量"（`rtsim/src/rule/npc_ai/mod.rs:1350,1406` TODO）；报告推送为遍历附近 NPC 的 TODO（`rtsim/src/rule/report.rs:35-37` 建议按 chunk 查询）；`Report` 只支持两种类型；`nearby` 半径上限 32 的注意事项（`rtsim/src/data/actor.rs:811-813`）。
 - **自研落点**：国家/宗教/民怨可以直接借"事件报告 + 带衰减的整数态度 + 站点聚合"；WorldBox 的"愤怒/恐惧"数值可映射为这种有上限、会遗忘的 Sentiment。
 
 ### 精华 10：站点经济的 Lange-Lerner 历史模拟与跨站贸易
 
-- **机制**：`Economy` 字段见 `world/src/site/economy/mod.rs:69-112`；`DAYS_PER_MONTH=30, DAYS_PER_YEAR=360, TICK_PERIOD=3*30, HISTORY_DAYS=500*360`（`:27-30`、`context.rs:37-38`），`simulate_return` 循环 2000 步：每步先派发上一轮 `deliveries` → `index.sites.par_iter_mut()` 并行 `economy.tick(site_id, dt)` → 把各站 `orders` 汇到 `index.trade.orders` → 逐站点 `trade_at_site` 撮合并产出 `TradeDelivery`（`context.rs:197-236`）。核心公式：`surplus = supply + stocks - demand`；`val = 2^(1 - old_surplus/demand)`，`values = 0.8*old + 0.2*val`（`mod.rs:899-909`）；`labor_ratios = value * productivity`，`labors = 0.8*old + 0.2*(ratio/sum)`，每行业下限 `sum/1000`（`:922-954`）；`labor_productivity = min_g(stocks/demand)`（`:980-999`）；每年出生 `0.05`、死亡 `0.005`，仅食物有余时增长（`:1125-1141`）；`direct_use_goods` 不能储存（`:960-964`）；`unconsumed_stock = stocks - next_demand`（`:1159-1168`）。跨站贸易：`plan_trade_for_site` 用运输能力 `stocks[Transportation]` 拆成 `collect_capacity/dispatch_capacity`，对每个邻站按 `last_values/last_supplies` 规划买卖订单（`:352-573`）；`trade_at_site` 按本地价先卖低价、买高价，以物易物+Coin 结算（`:576-720`）；`collect_deliveries` 更新邻居价格/供给快照并入账（`:723-765`）。商品 24 种定长 `GoodMap`（`map_types.rs:25-120`），职业表从 RON 加载（`:285-316`）。
+- **机制**：`Economy` 字段见 `world/src/site/economy/mod.rs:69-112`；`DAYS_PER_MONTH=30, DAYS_PER_YEAR=360, TICK_PERIOD=3*30, HISTORY_DAYS=500*360`（`:27-30`、`world/src/site/economy/context.rs:37-38`），`simulate_return` 循环 2000 步：每步先派发上一轮 `deliveries` → `index.sites.par_iter_mut()` 并行 `economy.tick(site_id, dt)` → 把各站 `orders` 汇到 `index.trade.orders` → 逐站点 `trade_at_site` 撮合并产出 `TradeDelivery`（`world/src/site/economy/context.rs:197-236`）。核心公式：`surplus = supply + stocks - demand`；`val = 2^(1 - old_surplus/demand)`，`values = 0.8*old + 0.2*val`（`world/src/site/economy/mod.rs:899-909`）；`labor_ratios = value * productivity`，`labors = 0.8*old + 0.2*(ratio/sum)`，每行业下限 `sum/1000`（`:922-954`）；`labor_productivity = min_g(stocks/demand)`（`:980-999`）；每年出生 `0.05`、死亡 `0.005`，仅食物有余时增长（`:1125-1141`）；`direct_use_goods` 不能储存（`:960-964`）；`unconsumed_stock = stocks - next_demand`（`:1159-1168`）。跨站贸易：`plan_trade_for_site` 用运输能力 `stocks[Transportation]` 拆成 `collect_capacity/dispatch_capacity`，对每个邻站按 `last_values/last_supplies` 规划买卖订单（`:352-573`）；`trade_at_site` 按本地价先卖低价、买高价，以物易物+Coin 结算（`:576-720`）；`collect_deliveries` 更新邻居价格/供给快照并入账（`:723-765`）。商品 24 种定长 `GoodMap`（`world/src/site/economy/map_types.rs:25-120`），职业表从 RON 加载（`:285-316`）。
 - **设计洞察**：不需要拍卖行或个体商人微观模型，只用"价格=稀缺度指数 + 指数平滑 + 劳动再配置 + 投入限制"就能跑出稳定的多城多商品经济；阻尼 0.8 与行业下限是防振荡/防死锁的关键设计（注释 `:767-792` 把这点说得很透）。历史模拟让世界一开局就带着"已经演化了 500 年"的痕迹。
 - **可迁移模式（伪代码）**：
   ```
@@ -101,12 +101,12 @@
     job_share[l] = ema(job_share[l], norm(value[out(l)] * productivity[l]), 0.8)
     productivity[l] = min_g(stocks[g]/demand[g])
   ```
-- **边界与代价**：运行期不 tick（`World::tick` 为空、`sim2` 只在生成期调用），服务器里站点价格是快照；所有城市同价（FIXME，`mod.rs:147-160`）；`trade_at_site` 里有 `assert!` 与 `BUG` 日志（`:674-685,985-986`）；没有真实商人网络——商品是"瞬移交割"到下一 tick；`trader_loadout` 仍靠硬编码补丁保证商人有货（`server/src/rtsim/tick.rs:57-96`）。
+- **边界与代价**：运行期不 tick（`World::tick` 为空、`sim2` 只在生成期调用），服务器里站点价格是快照；所有城市同价（FIXME，`world/src/site/economy/mod.rs:147-160`）；`trade_at_site` 里有 `assert!` 与 `BUG` 日志（`:674-685,985-986`）；没有真实商人网络——商品是"瞬移交割"到下一 tick；`trader_loadout` 仍靠硬编码补丁保证商人有货（`server/src/rtsim/tick.rs:57-96`）。
 - **自研落点**：适合做"开局 500 年历史生成器"和静态世界背景；若要在线经济，把 `tick(dt)` 改成事件驱动（贸易/收获/灾荒时更新）或每若干游戏月跑一次，并把同价 FIXME 与运输延迟补上。
 
 ### 精华 11：数据驱动的内容表——`GoodMap` 定长数组与 RON 职业表
 
-- **机制**：`Good` 是 `common/src/trade.rs:328-345` 的枚举（Flour/Meat/Food/Wood/Stone/Tools/Armor/Ingredients/Potions/Transportation/Recipe/Coin/RoadSecurity/Territory/Terrain 等）；`world/src/site/economy/map_types.rs:25-56` 用 `GenericIndex<Good, 24>` 把 24 个槽位映射到 `GoodIndex(usize)`；`GoodMap<V>{ data: [V; 24] }` 是 `Copy` 定长数组（`:69-120`），所有 `Economy` 的 stocks/values/labors 等都用它，无哈希、无堆分配；`LaborMap<V>{ data: Vec<V> }` 按 `common.professions` RON 的职业数动态定长（`:180-270,285-316`）。`lazy_static` 缓存职业 orders/products 表（`mod.rs:234-270`）。实体方面 `EntityConfig`/`ItemDef`/`RecipeBookManifest` 等都从 assets RON 加载（`server/src/lib.rs:444-457`；`world/src/config.rs:96-102` 的 `Features` 也是 RON）。
+- **机制**：`Good` 是 `common/src/trade.rs:328-345` 的枚举（Flour/Meat/Food/Wood/Stone/Tools/Armor/Ingredients/Potions/Transportation/Recipe/Coin/RoadSecurity/Territory/Terrain 等）；`world/src/site/economy/map_types.rs:25-56` 用 `GenericIndex<Good, 24>` 把 24 个槽位映射到 `GoodIndex(usize)`；`GoodMap<V>{ data: [V; 24] }` 是 `Copy` 定长数组（`:69-120`），所有 `Economy` 的 stocks/values/labors 等都用它，无哈希、无堆分配；`LaborMap<V>{ data: Vec<V> }` 按 `common.professions` RON 的职业数动态定长（`:180-270,285-316`）。`lazy_static` 缓存职业 orders/products 表（`world/src/site/economy/mod.rs:234-270`）。实体方面 `EntityConfig`/`ItemDef`/`RecipeBookManifest` 等都从 assets RON 加载（`server/src/lib.rs:444-457`；`world/src/config.rs:96-102` 的 `Features` 也是 RON）。
 - **设计洞察**：把"编译期固定的商品维度"压成数组，把"内容可变的部分"放 RON；数据表是唯一事实源，代码只消费名册。
 - **可迁移模式**：`enum Res` + `struct ResArray<T>([T; N])`；`professions.ron` 声明 `orders/products`；加载时 `Ron::<Vec<RawProfession>>::load_expect("common.professions")`。
 - **边界与代价**：`GoodMap` 只能放 24 个槽位，加商品要改 `VALUES` 与 `Good` 枚举并重跑经济平衡；`Labor` 是 u8 索引加 `PhantomData`；部分 `lazy_static` 导致无法在运行期热改职业表；`Good` 枚举里仍混有 `Territory/Terrain` 这种非实体"抽象商品"。
@@ -138,10 +138,10 @@
 
 ### 精华 15：`RegionMap` bitset + 距离七档降频的实体同步
 
-- **机制**：`RegionMap`（`common/src/region.rs:51-115`）把世界按 512×512 方块（`REGION_LOG2=9`，16×16 个 32 方块 chunk）分 region；每个 `Region { bitset: specs::BitSet, events: Vec<RegionEvent> }`；实体跨 region 需移动超过 `TETHER_LENGTH=16` 方块（滞回），`tracked_entities: BitSet` 跟踪未归档实体，`entity_to_region: Vec<Vec2<i32>>` 按实体 id 索引。客户端用 `RegionSubscription.regions: HashSet` 订阅（`server/src/sys/subscription.rs:29-79`）。`entity_sync::Sys` 按 region 并行，对每个 client 对每个实体计算 `send_now`：距离平方 >500²→每 32 tick，>300²→16，>200²→8，>120²→6，>64²→3，>24²→2，否则每 tick，并用 `tick + entity.id() as u64` 错峰；voxel collider（飞艇等）始终发送（`server/src/sys/entity_sync.rs:246-297`）。包分 `EntitySyncPackage{created,deleted}` 与 `CompSyncPackage`，按 `UpdateTracker<C>` 的变更集发送（`common/net/src/sync/sync_ext.rs:12-70`、`packet.rs:104-135`）；客户端用 `InterpBuffer<Pos/Vel/Ori>` 插值（`common/net/src/sync/interpolation.rs:11-71`）。
+- **机制**：`RegionMap`（`common/src/region.rs:51-115`）把世界按 512×512 方块（`REGION_LOG2=9`，16×16 个 32 方块 chunk）分 region；每个 `Region { bitset: specs::BitSet, events: Vec<RegionEvent> }`；实体跨 region 需移动超过 `TETHER_LENGTH=16` 方块（滞回），`tracked_entities: BitSet` 跟踪未归档实体，`entity_to_region: Vec<Vec2<i32>>` 按实体 id 索引。客户端用 `RegionSubscription.regions: HashSet` 订阅（`server/src/sys/subscription.rs:29-79`）。`entity_sync::Sys` 按 region 并行，对每个 client 对每个实体计算 `send_now`：距离平方 >500²→每 32 tick，>300²→16，>200²→8，>120²→6，>64²→3，>24²→2，否则每 tick，并用 `tick + entity.id() as u64` 错峰；voxel collider（飞艇等）始终发送（`server/src/sys/entity_sync.rs:246-297`）。包分 `EntitySyncPackage{created,deleted}` 与 `CompSyncPackage`，按 `UpdateTracker<C>` 的变更集发送（`common/net/src/sync/sync_ext.rs:12-70`、`common/net/src/sync/packet.rs:104-135`）；客户端用 `InterpBuffer<Pos/Vel/Ori>` 插值（`common/net/src/sync/interpolation.rs:11-71`）。
 - **设计洞察**："粗粒度订阅（region）+ 细粒度降频（距离+错峰）"两层把带宽与 CPU 压下来；region 用 `specs::BitSet` 可 join、可并行；滞回防边界抖动。
 - **可迁移模式**：`RegionKey = pos >> 9`；`EntityBitset`；`should_send(distance2, tick, eid)` 查表；仅发送 tracked 变更组件。
-- **边界与代价**：region 粒度对小块视距客户端偏粗（注释自承，`common/src/region.rs:53-60`）；region 按 region 划分客户端列表，region 内实体多时单 region 工作量大；`EntitySyncPackage` 与 `CompSync` 每 client 每 region 各发一份，注释说 force_update 计数可能重复发（`entity_sync.rs:310-314`）。
+- **边界与代价**：region 粒度对小块视距客户端偏粗（注释自承，`common/src/region.rs:53-60`）；region 按 region 划分客户端列表，region 内实体多时单 region 工作量大；`EntitySyncPackage` 与 `CompSync` 每 client 每 region 各发一份，注释说 force_update 计数可能重复发（`server/src/sys/entity_sync.rs:310-314`）。
 - **自研落点**：主机/多人 WorldBox 类通常没有 veloren 这种量级，但"订阅集合 + 距离分频 + 变更追踪"仍可直接简化搬用。
 
 ### 精华 16：区块生成流水线——边框 z-cache、9 层装饰、defragment 与可取消慢作业
@@ -149,7 +149,7 @@
 - **机制**：`ChunkGenerator::generate_chunk` 把任务投到 `SlowJobPool` 的 `"CHUNK_GENERATOR"`，保存 `Arc<AtomicBool>` 取消标志，生成结果经 crossbeam channel 回主线程（`server/src/chunk_generator.rs:40-90`）；`world.generate_chunk` 先取 `(32+2*4)²` 的 `zcache_grid`（`grid_border=4`，`world/src/lib.rs:354-358`），逐列填石头+BlockGen 采样方块（`:421-449`），按顺序应用 `train_tracks→caverns→caves→rocks→shrubs→trees→scatter→paths→spots`（`:478-506`），`site.render`（`:509-512`），收集 waypoint/实体/资源，`wildlife` 补充（`:537-569`），`chunk.defragment()`（`:572`），rtsim 资源按概率保留（`:578-611`）。`sys::terrain` 接收后插入 `TerrainGrid`、调 `hook_load_chunk`、把 `ChunkSupplement` 里的 `EntitySpawn` 用 `CreateNpcEvent/CreateSpecialEntityEvent` 刷出并打 `Anchor::Chunk(key)`（`server/src/sys/terrain.rs:136-226`）。
 - **设计洞察**：生成是纯函数式分层的（每层独立可开关，`Features` RON），主线程只做回收和实体化；"先采样 40×40 再生成 32×32"避免方块之间依赖越界；`defragment` 压缩稀疏体素存储。
 - **可迁移模式**：`chunk pipeline = [base terrain] → [layer1..layerN] → [structures] → [entities/resources] → [compact]`；带 `AtomicBool` 取消；每层接受 `&mut chunk, &mut rng, info`。
-- **边界与代价**：取消只通知首个请求者，其他客户端等最多 3 秒（FIXME，`chunk_generator.rs:66-74`）；`dynamic_rng` 非确定性使重载同一区块实体/容器不同；`should_continue` 每方块检查一次（`world/src/lib.rs:423-425`）；生成结果依赖 world 的 `IndexOwned` 与线程间共享的 `Arc<World>`。
+- **边界与代价**：取消只通知首个请求者，其他客户端等最多 3 秒（FIXME，`server/src/chunk_generator.rs:66-74`）；`dynamic_rng` 非确定性使重载同一区块实体/容器不同；`should_continue` 每方块检查一次（`world/src/lib.rs:423-425`）；生成结果依赖 world 的 `IndexOwned` 与线程间共享的 `Arc<World>`。
 - **自研落点**：若做分块 WorldBox，同样"按需生成 + 缓存 + 取消"；把每层做成数据开关便于调试/Mod。
 
 ### 精华 17：慢作业池——独立 Rayon 池、降优先级与按名限流
@@ -170,7 +170,7 @@
 
 ### 精华 19：基于 WIT 的 WASM 插件边界与受控 ECS 借用
 
-- **机制**：插件是 tar 包，`plugin.toml` + `plugin/wit/veloren.wit` 描述的 WASM component（WASI 0.2），`common/state/src/plugin/module.rs:31-66` 用 `wasmtime::component::bindgen!` 生成绑定；`Plugin { data, modules: Vec<PluginModule>, hash, path, data_buf }`（`plugin/mod.rs:56-62`），`compute_hash` 用 sha256 作为缓存名（`plugin/mod.rs:20-37`）；服务器可把插件发给客户端缓存（`plugin/README.md:1-31`）；插件访问 ECS 通过 `EcsWorld{ entities, health, uid, player, id_maps }`（`plugin/memory_manager.rs:13-20`），借用由 `AtomicRefCell<Option<NonNull<EcsWorld<'static,'static>>>>` 的 `EcsAccessManager` 守卫（`:54-56`）。
+- **机制**：插件是 tar 包，`plugin.toml` + `plugin/wit/veloren.wit` 描述的 WASM component（WASI 0.2），`common/state/src/plugin/module.rs:31-66` 用 `wasmtime::component::bindgen!` 生成绑定；`Plugin { data, modules: Vec<PluginModule>, hash, path, data_buf }`（`common/state/src/plugin/mod.rs:73-80`），`compute_hash` 用 sha256 作为缓存名（`common/state/src/plugin/mod.rs:26-39`）；服务器可把插件发给客户端缓存（`plugin/README.md:1-28`）；插件访问 ECS 通过 `EcsWorld{ entities, health, uid, player, id_maps }`（`common/state/src/plugin/memory_manager.rs:12-19`），借用由 `AtomicRefCell<Option<NonNull<EcsWorld<'static,'static>>>>` 的 `EcsAccessManager` 守卫（`:54-56`）。
 - **设计洞察**：用 WASM + WIT 接口把 Mod 能力限制在显式 schema 内，避免动态库的 ABI/安全性问题；把 ECS 视图收窄到几个组件，防止插件污染。
 - **可迁移模式**：`plugin.toml` 声明依赖/模块；宿主只暴露 `health/uid/player` 等只读组件 + 少数 action；`hash` 缓存与版本化。
 - **边界与代价**：README 明确依赖排序/资产 RON 扩展/登录事件 WIP；当前就绪能力很窄；WASM 调用开销与异步状态机增加复杂度；插件访问组件是"借出"的（只能短期持有）。

@@ -17,7 +17,7 @@
 | `MicrobeAI` | `src/microbe_stage/components/MicrobeAI.cs:15-96` | `TimeUntilNextThink`, `PreviousAngle`, `TargetPosition`, `PursuitThreshold`, `ATPThreshold`, `FocusedPrey (Entity)`, `RespondingToMateCallFrom (Entity)`, `LastSmelledCompoundPosition (Vector3?)`, `PreviouslyAbsorbedCompounds (Dictionary<Compound,float>?)`, `CompoundsSearchWeights (Dictionary<Compound,float>?)`, `TimeSinceGameteShoot`, `GameteShootAttemptTimer`, `TimeUntilMateCallCheck`, `HasBeenNearPlayer` | 行为由 `MicrobeAIHelpers` 负责（同文件第 99-193 行） |
 | `MicrobeSpeciesMember` | `src/microbe_stage/components/MicrobeSpeciesMember.cs:9-23` | `Species (MicrobeSpecies)` | 标注 `[ComponentIsReadByDefault]`，允许并行系统读 |
 | `Engulfable` / `Engulfing` / `DigestiveSystem` / `OrganelleDamage` / `Health` / `Membrane` / `CellBurstEffect` 等 | `src/microbe_stage/components/` | 见对应文件 | 吞噬、消化、细胞器损伤、生命值、膜（速度/血量）、破裂特效（部分为表现） |
-| `PlayerInput` | `src/microbe_stage/components/PlayerInput.cs` | `MovementDirection`, `Sprint`, `Engulf`, `ShootSlime`, `ShootGametes`, `SecreteCompounds`, `ExtendMembrane`, `RotateTo`, `CameraRotate` 等 | 每帧由 `PlayerInputsSystem` 写入；AI 实体无此组件 |
+| `MicrobeControl` | `src/microbe_stage/components/MicrobeControl.cs:12-143` | `LookAtPoint (Vector3)`, `MovementDirection (Vector3)`, `QueuedToxinToEmit (Compound)`, `QueuedSiderophoreToEmit (bool)`, `SlimeSecretionCooldown (float)`, `QueuedSlimeSecretionTime (float)`, `AgentEmissionCooldown (float)`, `ForcedStateRemaining (float)`, `State (MicrobeState)` | 玩家与 AI 共同的“意图”组件：玩家由 `PlayerMicrobeInput` 写（`PlayerMicrobeInput.cs:62-132`），AI 由 `MicrobeAISystem` 通过 `MicrobeControlHelpers` 写（`MicrobeControl.cs:329-358`），只有 `MicrobeMovementSystem` 消费并驱动物理 |
 | `Physics` / `PhysicsBody` | `src/engine/common_components/Physics.cs`、`PhysicsBody.cs` | `Body (PhysicalWorld?)`, `BodyReference (NativePhysicsBody)` | 物理实体句柄；物理体创建是队列化的 |
 | `Godot` 相关 | `src/engine/common_components/Godot.cs` 等 | `Node (Node?)`, `PhysicsBody`, `PhysicsShape`, `AudioPlayer` | 表现/物理节点引用，不存档 |
 | `Entity`（Arch 通用） | Arch `Entity` | `Id (int)`, `WorldId (int)`, `Version (int)` | 实体句柄带版本防悬挂引用；存档写 `(Id, WorldId, Version)` |
@@ -57,7 +57,7 @@
 
 | 常量 | 值 | 文件:行 | 用途 |
 |---|---|---|---|
-| `minimumTimeBetweenLogicUpdates`（字段默认） | 1/60 | `src/general/base_stage/WorldSimulation.cs:71` | 固定逻辑步长（可被 `Settings.SIMULATION_MINIMUM_TIME_STEP` 覆盖） |
+| `minimumTimeBetweenLogicUpdates`（字段默认） | 1/60 | `src/general/base_stage/WorldSimulation.cs:71` | 固定逻辑步长（可被 可通过 `SetLogicMaxUpdateRate(logicFPS)` 调整，`WorldSimulation.cs:572-575`） |
 | `SIMULATION_MAX_DELTA_TIME` | 0.2f | `Constants.cs:20` | 单步最大累积时间 |
 | `DEFAULT_DAY_LENGTH` | 180f | `Constants.cs:34` | 默认日长（秒） |
 | `INITIAL_COMPOUND_TIME` | 40.0f | `Constants.cs:50` | 细胞初始化合物按可维持秒数设定 |
@@ -71,7 +71,7 @@
 | `CLOUD_ABSORPTION_HALF_LIFE` | 0.02291666666f | `Constants.cs:741` | 吸收半衰期 |
 | `CLOUD_MAX_INTENSITY_SHOWN` | 1000 | `Constants.cs:192` | 纹理映射上限 |
 | `CLOUD_SPAWN_DENSITY_SCALE_FACTOR` / `CLOUD_SPAWN_AMOUNT_SCALE_FACTOR` | 10000 / 0.75 | `Constants.cs:140`, `145` | 云生成密度/量 |
-| `CURRENTS_TIMESCALE` | 0.25 | `Constants.cs`（`FluidCurrentsSystem.cs:20-28` 使用） | 洋流噪声时间尺度 |
+| `CURRENTS_TIMESCALE` / `POSITION_SCALING` | 0.25 / 0.9 | `FluidCurrentsSystem.cs:27-28`（private const） | 洋流噪声时间尺度与位置缩放（CPU 与 shader 公式一致） |
 | `CURRENT_COMPOUND_CLOUD_ADVECT_THRESHOLD` | 0.15 | `Constants.cs:450` | 平流阈值 |
 | `CLOUD_UPDATE_INTERVAL`（`CloudUpdateInterval`） | 0.040f | `CompoundCloudSystem.cs`（字段） | 云更新间隔 |
 | `CLOUD_RESOLUTION`（`CloudResolution`） | 2 | `CompoundCloudSystem.cs` | 网格分辨率 |
@@ -98,7 +98,7 @@
 | `ENGULF_SIZE_RATIO_REQ` | 1.5 | `Constants.cs:1091` | 吞噬尺寸比 |
 | `CREATURE_DEATH_POPULATION_LOSS` | -30 | `Constants.cs:1302` | 个体死亡人口变化 |
 | `CREATURE_DEATH_POPULATION_LOSS_FROM_DEATH`? | — | — | 见 `MicrobeDeathSystem` 调用（`-30`） |
-| `REPRODUCE_POPULATION_GAIN` | +50 | `Constants.cs:1303` | 个体繁殖人口变化（`"REPRODUCED"`） |
+| `CREATURE_REPRODUCE_POPULATION_GAIN` | +50 | `Constants.cs:1303` | 个体繁殖人口变化（`"REPRODUCED"`） |
 | `NORMAL_MAX_SPAWNED_ENTITIES` / `TINY_MAX_SPAWNED_ENTITIES` | 300 / 80 | `Constants.cs:1806-1809` | 实体预算（权重） |
 | `MAX_SPAWNS_PER_FRAME` | 1 | `Constants.cs:1818` | 每帧最多生成 |
 | `DESPAWN_INTERVAL` | 0.08f | `Constants.cs:1839` | 反生成检查间隔 |
@@ -248,7 +248,7 @@ Godot SceneTree._Process(delta)                (帧级，可变步长)
    ├─ ProcessPhysics(...)                       WorldSimulationWithPhysics.cs:181-263  (后台物理同步/推进)
    ├─ if deltaRemainder >= minLogic:  while ... ProcessLogic(fixedDelta)     WorldSimulation.cs:183-233
    │   └─ ProcessLogic(fixedDelta)              WorldSimulation.cs:271-326
-   │      ├─ 若 IsGenerating/未初始化：直接 UpdateSystems
+   │      ├─ 若 Processing 期间不允许 CreateEmptyEntity；系统时间槽在 Processing=true 下运行
    │      ├─ OnProcessFixedLogic(fixedDelta)    MicrobeWorldSimulation.cs:419-446
    │      │   ├─ UpdateSystems（生成的并行时间槽；含 ProcessSystem、MicrobeAISystem、MicrobeMovementSystem、CompoundAbsorptionSystem…）
    │      │   ├─ if elapsedSinceCloudUpdate >= CloudUpdateInterval (0.04s)  QueueCloudUpdates()
@@ -351,7 +351,7 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | 8 | CommandBuffer 池 | `src/general/base_stage/WorldSimulation.cs:447-486` | 延迟命令回放机制 |
 | 9 | `QueuedForDelete`/`UnsavedEntities` 字段 | `src/general/base_stage/WorldSimulation.cs:21-50` | 删除队列与不保存实体列表 |
 | 10 | 后台物理状态机 | `src/general/base_stage/WorldSimulationWithPhysics.cs:181-263` | 5 档 `PhysicsSteppingState`、主线程/后台 |
-| 11 | 物理体创建队列 | `src/general/base_stage/WorldSimulationWithPhysics.cs:55-62`, `129-158` | 延迟创建与上限 |
+| 11 | 物理体惰性创建/回收 | `src/engine/common_systems/PhysicsBodyCreationSystem.cs:21-42`, `64-150` | 主线程按需创建 Jolt body、标记-清扫销毁 |
 | 12 | `ProcessPhysicsOnBackgroundThread` | `src/general/base_stage/WorldSimulationWithPhysics.cs:151-157` | 后台线程开关 |
 | 13 | `TargetThreadCount` 与可用线程判断 | `src/microbe_stage/MicrobeWorldSimulation.cs:333-346` | 2 线程门槛、多线程条件 |
 | 14 | 固定步长入口 | `src/microbe_stage/MicrobeWorldSimulation.cs:419-446` | 云更新间隔与 Auto-Evo 线程预留 |

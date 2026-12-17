@@ -16,9 +16,9 @@ Status: implemented
 
 ### 1) 双时钟：固定步长逻辑 + 可变步长纯表现
 
-- 逻辑以固定步长推进：`minimumTimeBetweenLogicUpdates = 1/60`（默认值，可被玩家设置项覆盖），`WorldSimulation._Process` 把帧时间累积分发到 `ProcessLogic(fixedDelta)`；单次累积被 `SIMULATION_MAX_DELTA_TIME = 0.2f` 截断，慢于阈值时进入慢动作而不是丢步。实现见 `src/general/base_stage/WorldSimulation.cs:71`、`183-233`、`271-326` 与 `simulation_parameters/Constants.cs:20`。
+- 逻辑以固定步长推进：`minimumTimeBetweenLogicUpdates = 1/60`（默认值，可通过 `SetLogicMaxUpdateRate` 调整（`WorldSimulation.cs:572-575`，注释推荐 60）），`WorldSimulation._Process` 把帧时间累积分发到 `ProcessLogic(fixedDelta)`；单次累积被 `SIMULATION_MAX_DELTA_TIME = 0.2f` 截断，慢于阈值时进入慢动作而不是丢步。实现见 `src/general/base_stage/WorldSimulation.cs:71`、`183-233`、`271-326` 与 `simulation_parameters/Constants.cs:20`。
 - 每帧路径 `ProcessFrameLogic` 只执行注册为 `[RunsOnFrame]` 的系统，被限制为颜色/着色器/染色等无状态表现（`src/general/base_stage/WorldSimulation.cs:340-356`；`src/microbe_stage/MicrobeWorldSimulation.cs:468-478`；`doc/architecture.md:108-120`）。
-- 物理在后台按 5 档 `PhysicsSteppingState` 异步推进并在主线程同步结果（`src/general/base_stage/WorldSimulationWithPhysics.cs:181-263`）；物理体的创建请求先入队，由专门系统限流创建（`WorldSimulationWithPhysics.cs:55-62`、`129-158`）。
+- 物理在后台按 5 档 `PhysicsSteppingState` 异步推进并在主线程同步结果（`src/general/base_stage/WorldSimulationWithPhysics.cs:181-263`）；评估期 `PhysicsEvaluationPeriod=1` 秒、恢复期 `PhysicsRecoveryInterval=90` 秒（同文件 `27-33`）。物理体由 `PhysicsBodyCreationSystem`（`src/engine/common_systems/PhysicsBodyCreationSystem.cs:21`）在主线程按需为带 `PhysicsShapeHolder` 的实体创建 Jolt body，并在 `AfterUpdate` 删除未标记的 body；Godot 节点由 `SpatialAttachSystem` 以同样的“标记-清扫”方式挂到场景树/回收（`src/engine/common_systems/SpatialAttachSystem.cs:25-100`）。
 
 ### 2) 系统顺序与并发由属性声明 + 代码生成求解
 
@@ -28,8 +28,8 @@ Status: implemented
 
 ### 3) 结构修改必须延迟：CommandBuffer 与删除队列
 
-- `WorldSimulation.Create` 只在生成/未初始化阶段允许，正常更新中调用直接抛 `InvalidOperationException`（`src/general/base_stage/WorldSimulation.cs:711-740`）。
-- 系统通过 `StartRecordingEntityCommands`/`FinishRecordingEntityCommands`/`ApplyRecordedCommands` 的 `CommandBuffer` 池提交增删，删除走 `QueueForDeletion` 队列；`UnsavedEntities` 在读档时跳过这些实体（`WorldSimulation.cs:21-50`、`447-486`）。
+- `WorldSimulation.CreateEmptyEntity` 在 `Processing == true`（逻辑/帧更新期间）时直接抛 `InvalidOperationException("Can't use entity create at this time, use deferred create")`（`src/general/base_stage/WorldSimulation.cs:711-740`）。
+- 系统通过 `StartRecordingEntityCommands`/`FinishRecordingEntityCommands`/`ApplyRecordedCommands` 的 `CommandBuffer` 池提交增删，删除走 `DestroyEntity` 入队的 `QueuedForDelete` 队列（`WorldSimulation.cs:374-388`）；`UnsavedEntities` 在读档时跳过这些实体（`WorldSimulation.cs:21-50`、`447-486`）。
 - 实体的实际生成由专职系统限额驱动（`SpawnSystem` 每帧最多 `MAX_SPAWNS_PER_FRAME=1` 个，反生成按 `DESPAWN_INTERVAL=0.08f` 检查；`src/microbe_stage/systems/SpawnSystem.cs:140-182`；`Constants.cs:1818`、`1839`）。
 
 ### 4) 模拟源、节点是投影
@@ -40,7 +40,7 @@ Status: implemented
 
 ### 5) 可测试、可重现的守卫
 
-- Debug 构建下 `CheckWorldConsistency`、`DebugGuardSystemRuns`/`DebugGuardComponentWrites` 由 `WorldDebuggingProperties` 开启，捕获更新期创建、未声明读写、并行冲突（`src/general/base_stage/WorldSimulation.cs:686-690`；`src/engine/ThriveWorld.cs:49-58`）。
+- 一致性守卫默认开启：`EntityWorldConsistencyChecks.PerUpdateChecksEnabled`（默认 `true`，`src/engine/EntityWorldConsistencyChecks.cs:28`）使 `WorldSimulation.ProcessLogic` 在每个检查点（逻辑开始、命令回放后、销毁队列处理后、系统更新后、queued invokes 后）调用 `CheckWorldConsistency`（`src/general/base_stage/WorldSimulation.cs:711-740`），捕获更新期直接创建实体等破坏 ECS 一致性的操作。组件访问/写入守卫是 `GenerateThreadedSystems` 的编译期开关 `UseCheckedComponentAccess`/`DebugGuardComponentWrites`（`src/tools/GenerateThreadedSystems.cs:33`, `55`，当前为 `false`；开启后会禁用多线程时间槽）。
 - 生成器与调度属性的断言清单由 `doc/architecture.md:108-144` 与 `src/tools/SystemToSchedule.cs` 共同维护；修改系统清单必须重新运行生成器。
 
 ## Alternatives considered

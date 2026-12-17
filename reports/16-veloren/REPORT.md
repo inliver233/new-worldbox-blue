@@ -55,7 +55,7 @@ Veloren 的服务器把世界拆成两个时间尺度完全不同的层：
 | `server` | 权威服务器：主 tick、实体同步、区块生成/卸载、rtsim 宿主、持久化、命令与事件 | `server/src/lib.rs:792-1042` |
 | `server-cli` | 服务器可执行入口、30 TPS 时钟、TUI/Web 管理 | `server-cli/src/main.rs:49,287-441` |
 | `voxygen` | 客户端渲染与前端 | `voxygen/` |
-| `plugin` | WebAssembly 插件示例与 WIT 接口 | `plugin/README.md:1-31`，`plugin/wit/veloren.wit` |
+| `plugin` | WebAssembly 插件示例与 WIT 接口 | `plugin/README.md:1-28`，`plugin/wit/veloren.wit` |
 
 ### 1.3 模块依赖方向与分层边界
 
@@ -332,14 +332,14 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 - **ECS（specs）**：仅用于"在场游戏实体"（`common/state`、`common/systems`、`server/sys`、`client`）。特征是组件 `Component` + 系统 `impl System` + `Dispatcher` 依赖声明（`common/ecs/src/system.rs:239-254`），并行由 Rayon `par_join`/`par_iter` 驱动。
 - **关系表 + 规则 + 事件（rtsim）**：`rtsim` 明确拒绝 ECS（`rtsim/src/lib.rs:56-65`），以 `DenseSlotMap` 表 + `Rule` trait（`fn start(rtstate)`，`rtsim/src/rule/mod.rs:28-30`）+ 事件绑定（`RtState::bind`，`rtsim/src/lib.rs:236-254`）组织。规则可被第三方 crate 扩展（"Consumers of the rtsim crate can also define their own rules and events"，`rtsim/src/lib.rs:122-126`；服务器自己就加了 `DepleteResources`）。
 - **组合子 AI**：`rtsim` NPC 的 `Action` trait 近似协程/决策树混合（`rtsim/src/ai/mod.rs:1-8` 文档），`server/agent` 的在场 AI 则是函数指针数组构成的行为树（`BehaviorTree{ tree: Vec<BehaviorFn> }`，`server/src/sys/agent/behavior_tree/mod.rs:47-55,66-84`）。
-- **数据驱动**：资产以 `.ron` 为主（物品、职业 `common.professions`、实体配置 `common.entity.*`、世界配色 `Colors`、特性开关 `Features`，`world/src/config.rs:96-122`），生物/装备/能力表由 `common/assets` 的 `AssetExt`/`Ron` 加载；`default_professions()` 运行时从 `common.professions` 读职业配方（`world/src/site/economy/map_types.rs:285-316`）。
+- **数据驱动**：资产以 `.ron` 为主（物品、职业 `common.professions`、实体配置 `common.entity.*`、世界配色 `Colors`、特性开关 `Features`，`world/src/config.rs:82-102`），生物/装备/能力表由 `common/assets` 的 `AssetExt`/`Ron` 加载；`default_professions()` 运行时从 `common.professions` 读职业配方（`world/src/site/economy/map_types.rs:285-316`）。
 - **事件总线**：ECS 内 `EventBus<E>`（`Mutex<VecDeque>`）；rtsim 内 `event_handlers: SendSyncAnyMap` 按事件类型存闭包（`rtsim/src/lib.rs:165,169-176`）。
 
 ### 7.2 如何避免"系统爆炸"与边界耦合
 
 1. 系统既有"分阶段依赖图"（`dispatch` 的 `dep` 数组，`common/systems/src/lib.rs:29-45`），也有 `Phase::{Create, Review, Apply}` 与 `Origin` 标记用于日志/调度（`common/ecs/src/system.rs:17-31`；注释说明 Phase 尚未真正用于高级调度）。
 2. 服务器把"同步给客户端"的系统单独收拢到 `sys::run_sync_systems`（`server/src/lib.rs:911`），与本地模拟系统分开调用；`server/src/sys/mod.rs` 负责组装。
-3. 双层模拟以"窄消息"解耦：rtsim→ECS 只有 `NpcActivity/NpcAction`，ECS→rtsim 只有 `NpcInput/Report/OnHealthChange/OnDeath/OnBlockChange` 等（`common/src/rtsim.rs:235-348`，`rtsim/src/event.rs:24-91`）。`ActorSystemData` 只给 rtsim 最小 ECS 读权限：`Pos`、`IdMaps`、`ServerConstants`、`WeatherGrid`、`RtsimGizmos`、`AbilityMap`、`MaterialStatManifest`、`Inventory`（写锁包在 `Mutex` 里），`rtsim/src/ai/mod.rs:119-129`。
+3. 双层模拟以"窄消息"解耦：rtsim→ECS 只有 `NpcActivity/NpcAction`，ECS→rtsim 只有 `NpcInput/Report/OnHealthChange/OnDeath/OnBlockChange` 等（`common/src/rtsim.rs:235-348`，`rtsim/src/event.rs:24-88`）。`ActorSystemData` 只给 rtsim 最小 ECS 读权限：`Pos`、`IdMaps`、`ServerConstants`、`WeatherGrid`、`RtsimGizmos`、`AbilityMap`、`MaterialStatManifest`、`Inventory`（写锁包在 `Mutex` 里），`rtsim/src/ai/mod.rs:119-129`。
 4. `world` 与 `rtsim` 之间通过 `IndexRef`/`World` 只读访问，不反向依赖；经济/分阵营/站点等"底盘事实"来自 world，rtsim 只保存"变化量"（`Nature` 注释明确说"Where possible, this data does not define the state of natural aspects of the world, but instead defines 'modifications'"，`rtsim/src/data/nature.rs:7-12`）。
 5. 调试钩子：rtsim 可将可视化 gizmo 推入 `RtsimGizmos`（`rtsim/src/ai/mod.rs:76,112-116`），调试命令可输出 NPC 的动作回溯 `backtrace`（`rtsim/src/rule/npc_ai/mod.rs:1-8` 与 `rtsim/src/ai/mod.rs:153`、`debug` 组合子）。
 
@@ -389,7 +389,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 
 ### 9.3 Mod / 插件
 
-- 插件是 tar 包，内含 `plugin.toml` 与 Rust 编译到 `wasm32-wasip2` 的 WASM component，通过 `wasmtime` 加载，接口由 `plugin/wit/veloren.wit` 定义（`plugin/README.md:1-31`；`common/state/src/plugin/module.rs:31-66` 的 `wasmtime::component::bindgen!`）。`Plugin` 结构保存 `data/modules/hash/path/data_buf`（`common/state/src/plugin/mod.rs:56-62`），用 sha256 做缓存名（`:29-37,57-60`）；`EcsWorld` 通过 `AtomicRefCell<Option<NonNull<EcsWorld<'static,'static>>>>` 把 ECS 的少量组件（Health/Uid/Player/IdMaps）安全地借给插件（`common/state/src/plugin/memory_manager.rs:13-20,54-56`）。README 明示依赖排序、RON 资产扩展、登录事件等仍是 WIP。
+- 插件是 tar 包，内含 `plugin.toml` 与 Rust 编译到 `wasm32-wasip2` 的 WASM component，通过 `wasmtime` 加载，接口由 `plugin/wit/veloren.wit` 定义（`plugin/README.md:1-28`；`common/state/src/plugin/module.rs:31-66` 的 `wasmtime::component::bindgen!`）。`Plugin` 结构保存 `data/modules/hash/path/data_buf`（`common/state/src/plugin/mod.rs:56-62`），用 sha256 做缓存名（`:29-37,57-60`）；`EcsWorld` 通过 `AtomicRefCell<Option<NonNull<EcsWorld<'static,'static>>>>` 把 ECS 的少量组件（Health/Uid/Player/IdMaps）安全地借给插件（`common/state/src/plugin/memory_manager.rs:13-20,54-56`）。README 明示依赖排序、RON 资产扩展、登录事件等仍是 WIP。
 - 数据驱动内容（非 WASM）：实体/物品/配方/能力全部是 `assets/` 下 RON + `.ftl` 本地化；rtsim 对话与台词用 `Content::localized("npc-speech-…")` 引用（如 `rtsim/src/rule/simulate_npcs.rs:44-47`）。
 
 ## 10. 表现层与交互/网络
@@ -398,7 +398,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 
 - 客户端 `voxygen` 独立进程结构，通过 `network` 与服务器通信；服务器侧 `sys::run_sync_systems` 把状态变化打包发送（`server/src/lib.rs:910-911`）。
 - 客户端本地有 `InterpBuffer<Pos/Vel/Ori>` 组件（`common/state/src/state.rs:357-359`；`common/net/src/sync/interpolation.rs:11-71`）对同步状态做时间插值，`interpolation::Sys` 负责推进（`common/systems/src/lib.rs:26`）。
-- 远景 LOD 由 `Lod` zone 供给（`server/src/lod.rs:24-52`），与体素 chunk 渲染分离。
+- 远景 LOD 由 `Lod` zone 供给（`server/src/lod.rs:24-47`），与体素 chunk 渲染分离。
 
 ### 10.2 多人同步模型（服务器权威）
 
@@ -415,7 +415,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 1. **双时间尺度"静态底盘 + 离屏规则层"** — 为什么：WorldBox 类需要全图持续演化，但又不能把体素/实体代理都常驻。落地要点：底盘只存生成参数与结果（高程、气候、河流、站点、路网）；离屏层独立持久化，只存"变化量"（如 `Nature::res` 0..1 因子）与关键实体表；启动时与底盘做一次 `Migrate` 对账（参考 `rtsim/src/rule/migrate.rs:21-205`、`rtsim/src/data/nature.rs:7-12`）。来源锚点：`rtsim/src/lib.rs:1-137`、`server/src/rtsim/mod.rs:41-138`。适配代价：中，需要为项目自定义"底盘事实 vs 变化量"边界。
 2. **Loaded/Simulated 双模 + 区块加载钩子** — 为什么：这是"玩家不在场也演化"的关键：离屏用数据表推进，进入视野时无损切换为实体，离开时溶解。落地要点：`ChunkStates: Grid<Option<LoadedChunkState>>`；`SimulationMode` 两态；进块生成实体事件、出块回写并删除实体；保证玩家/持久对象永不溶解。来源锚点：`rtsim/src/data/actor.rs:42-49`、`server/src/rtsim/tick.rs:653-724`、`server/src/lib.rs:928-1042`、`server/src/rtsim/mod.rs:190-255`。适配代价：中，需处理"实体↔数据表"字段映射。
 3. **错峰分频 + dt 独立化** — 为什么：全图数万 NPC 每帧算不起；同时代码必须对"每 N 帧一次"正确。落地要点：用 `(seed + tick) % N == 0` 做对象级错峰（避免同帧尖峰）；给每次调用传累计 dt（`last_ticks` 环形缓冲求和）；概率类逻辑按 `1-(1-p)^dt` 离散化。来源锚点：`rtsim/src/rule/npc_ai/mod.rs:93-181`、`rtsim/src/ai/mod.rs:89-96`、`server/src/sys/terrain.rs:329-352`。适配代价：低。
-4. **事件驱动的规则注册（而非巨型 update）** — 为什么：便于按玩法增删规则、避免单 tick 膨胀、方便玩家行为直接注入世界记忆。落地要点：`Rule::start` 里 `bind::<Self, Event>(handler)`；规则按事件类型集中存放；先实现 `OnTick/OnDeath/OnTheft/OnBlockChange/OnSetup` 这几类最小事件集。来源锚点：`rtsim/src/lib.rs:199-254,298-336`、`rtsim/src/event.rs:24-91`。适配代价：低-中。
+4. **事件驱动的规则注册（而非巨型 update）** — 为什么：便于按玩法增删规则、避免单 tick 膨胀、方便玩家行为直接注入世界记忆。落地要点：`Rule::start` 里 `bind::<Self, Event>(handler)`；规则按事件类型集中存放；先实现 `OnTick/OnDeath/OnTheft/OnBlockChange/OnSetup` 这几类最小事件集。来源锚点：`rtsim/src/lib.rs:199-254,298-336`、`rtsim/src/event.rs:24-88`。适配代价：低-中。
 5. **信息/情绪/记忆的轻量传播层** — 为什么：让"远方的死亡"能被世界记住并影响后续行为，且低成本。落地要点：`Report { kind, at_tod, remember_for }` 推送给半径内 NPC 与站点；`Sentiment` 用 i8、带衰减与容量上限；按站点合并 gossip。来源锚点：`rtsim/src/data/report.rs:32-80`、`rtsim/src/data/sentiment.rs:9-96,173-187`、`rtsim/src/rule/sync_npcs.rs:108-124`、`rtsim/src/rule/report.rs:19-74`。适配代价：低。
 6. **持久化分三份且各自独立** — 角色/微观实体用数据库；离屏世界用"整块快照 + 版本号 + 可回退重生成"；玩家改动过的地形单独增量存（可先不启用）。落地要点：`CURRENT_VERSION` 不匹配就明确告警并重建而不是做复杂迁移；归档采用原子写（AtomicFile）与后台线程。来源锚点：`rtsim/src/data/mod.rs:32-113`、`server/src/persistence/mod.rs:166-181`、`server/src/rtsim/mod.rs:310-372`。适配代价：低。
 
@@ -453,9 +453,26 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 13. **世界寻路在 world crate 未实现**：`world/src/pathfinding.rs:12-34` 的 `Searcher::search` 直接 `None` 且是 `#[expect(dead_code)]`；rtsim 实际用自己的站点 tile/track A*。触发条件：想复用 `world` 的路径 API 会发现是空的。
 14. **经济模块里存在运行时断言与浮点误差日志**：`world/src/site/economy/mod.rs:674-685` 当 `stocks[g]-paid_amount<0` 时打 `info!("BUG …")` 并强制截断；`:985-986` 对 stocks/demand≥0 直接 `assert!`。触发条件：修改商品/职业配置导致负库存，会在运行期触发大量 BUG 日志甚至断言失败。
 15. **`OutputFormula` 的未实现分支**：`server/src/wiring.rs:68-79` 的 `SineWave`/`OnInteract` 只 `warn!("Not implemented …")` 返回 0。触发条件：在布线/电路玩法里使用这些公式——静默失效。
-16. **插件是半成品**：`plugin/README.md:17-31` 称依赖排序/资产 RON 扩展/登录事件均 WIP；`common/state/src/plugin/mod.rs` 与 `module.rs` 的 API 仍在变。触发条件：把核心玩法压在插件 API 上。
+16. **插件是半成品**：`plugin/README.md:17-28` 称依赖排序/资产 RON 扩展/登录事件均 WIP；`common/state/src/plugin/mod.rs` 与 `module.rs` 的 API 仍在变。触发条件：把核心玩法压在插件 API 上。
 17. **物理时间截断**：`common/state/src/state.rs:52-57,873-877` 的 `MAX_DELTA_TIME=1.0` 会在服务器卡顿超过 1 秒时让物理"慢放"而非追帧。触发条件：高负载下实体的移动/战斗节奏会变慢；对需要实时性的战斗是不小的隐患。
 18. **"不要照抄"清单**：a) 不要照搬"worldgen 一次性经济"以为它是实时经济（见 1）；b) 不要把 `rtsim` 的 `NpcInput` inbox 当持久消息队列（见 4）；c) 不要依赖 `Actor::clone` 保留 controller/brain（`rtsim/src/data/actor.rs:362-394` 故意清空）；d) 不要用 `world` crate 的只读 `World::tick`（空）；e) 不要抄 `SendSyncAnyMap` 资源访问的"缺了就 panic"风格（`rtsim/src/lib.rs:262-296` 直接 `panic!`）到需要热插拔的模块。
+
+### 12.1 反模式速查（由上述证据归纳）
+
+| # | 反模式（不要这样做） | 为什么 | 证据锚点 |
+|---:|---|---|---|
+| 1 | 把未加载 NPC 常驻为休眠 ECS 实体 | 全图 NPC 常驻 `specs::World` 的内存与每 tick 过滤成本不可控，组件也缺统一序列化 | `rtsim/src/data/actor.rs:43`、`server/src/rtsim/mod.rs:374-379` |
+| 2 | 把 `NpcInput` 的 `inbox` 当持久消息队列 | 每轮思考后未处理的输入被直接 clear，且字段 `#[serde(skip)]` | `rtsim/src/rule/npc_ai/mod.rs:188-189`、`rtsim/src/data/actor.rs:292` |
+| 3 | 以为站点经济在服务器运行期会自己 tick | `World::tick` 为空，`sim2::simulate` 只在世界生成时调用 | `world/src/lib.rs:169-171`、`world/src/sim2.rs:4` |
+| 4 | 频繁改动 rtsim 持久字段语义并指望旧档平滑迁移 | `version` 只在强制清空时自增，不匹配即重建 | `rtsim/src/data/mod.rs:32-37`、`server/src/rtsim/mod.rs:56-75` |
+| 5 | 复用 `world` crate 的寻路 API | `Searcher::search` 是 `#[expect(dead_code)]` 的 `None` 桩 | `world/src/pathfinding.rs:12-34` |
+| 6 | 依赖 `Actor::clone` 保留 controller/brain | 克隆实现故意清空运行期字段，避免把本轮意图带进副本 | `rtsim/src/data/actor.rs:362-394` |
+| 7 | 用 `nearby()` 做大半径全局广播 | 注释明确不保证 radius>32 正确，最坏 O(n²) | `rtsim/src/data/actor.rs:811-813` |
+| 8 | 在 `OnTick` handler 里同步 `emit` 会修改同一张表的事件 | 当前 `emit` 立即调用所有 handler、没有排队 | `rtsim/src/lib.rs:305-306` |
+| 9 | 以为飞艇航线分配跨重启保留 | `AirshipSim` 标 `NOT persisted`，启动靠 `Migrate` 重建 | `rtsim/src/data/airship.rs:14-24`、`rtsim/src/rule/migrate.rs:146-187` |
+| 10 | 把玩家 `Presence` 当精确在线状态 | 用"上一 tick 未见到即视为下线"的粗糙启发式，且有长期清理 TODO | `rtsim/src/rule/sync_npcs.rs:148-157` |
+| 11 | 在主线程做整对象快照写盘 | 60 秒一次同步 `save`，代码自留 `TODO: Use slow jobs` | `server/src/rtsim/tick.rs:540-547` |
+| 12 | 把插件 API 当稳定契约 | 插件 README 自述依赖排序/资产扩展/登录事件均 WIP | `plugin/README.md:17-28` |
 
 ## 13. 关键源码导读路径
 
@@ -488,6 +505,10 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 - 文中标注的行号基于当前 commit；`rtsim/src/rule/npc_ai/mod.rs` 等文件行数随重构变化快，符号名（如 `SIMULATED_TICK_SKIP`、`humanoid`、`Economy::tick`）比行号更稳定。
 - 没有核实 `common/src/path.rs` 中 `rrt_pathfinding` feature 是否默认启用（代码有 `#[cfg(feature = "rrt_pathfinding")]`，默认路径是体素 A*）；渲染/GPU 部分仅据文件类型统计推断，不代表 voxygen 的具体渲染管线架构。
 
+### 14.1 针对未验证项的核验建议（给后续接手者）
+
+若要把本报告用于立项或移植评审，建议按以下顺序补齐运行期证据：其一，在单机服务器跑 30 TPS 并打开日志，实测 `rtsim::tick::Sys` 每 tick 耗时与 `wanted_population` 的真实 NPC 数，验证错峰调度（`rtsim/src/rule/npc_ai/mod.rs:97,111-149`）的收益；其二，用 `/npc_info` 一类命令与 `RTSIM_NOLOAD`、`RTSIM_IGNORE_VERSION` 环境变量（`server/src/rtsim/mod.rs:51,56`）观察读档失败后的重建路径；其三，修改一个区块资源方块并等待约 1 小时，观察 `Nature.chunks[key].res` 的消耗与 `ReplenishResources` 的恢复（`rtsim/src/rule/replenish_resources.rs:9-15`）；其四，查阅 `server/src/cmd.rs` 与管理命令，确认经济是否会被手动触发；其五，在 `voxygen` 中记录区块生成与网格构建耗时，验证 `SlowJobPool` 限流（`server/src/lib.rs:422-429`）与 16 分频卸载扫描（`server/src/sys/terrain.rs:329`）是否足以覆盖高视距玩家。此外，建议把 `READING_LOG.md` 中标记为分段阅读的文件补成全文精读，尤其是 `world/src/sim/erosion.rs` 的 `erode` 主体与 `server/src/cmd.rs`，这样侵蚀公式与经济在线路径的结论才能从推断升级为实证。以上任一项若与报告推断不符，应以实测为准，并同步更新 `ESSENCE.md` 与 `notes/` 中的对应结论。
+
 ## 15. 架构自测：十个必须能回答的问题
 
 > 以下十题按"如果明天要在这个仓库里动手，我是否知道该去哪、按什么顺序改"来设计；每答给出可直接点击的源码锚点，结论均来自本次实际阅读。
@@ -512,7 +533,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 - **新增实体/物种**：① 在 `assets/` 增加 `common.entity.*` RON 配置（用 `EntityConfig::from_asset_expect_owned(config_asset)` 加载，见 `server/src/rtsim/tick.rs:361-443`）；② 若是可被 rtsim 生成的体型，需在 `common/src/comp/` 的 `Body` 枚举及对应物种枚举加分支；③ 在 `common/src/rtsim.rs:444-484` 的 `Role`/`Profession` 决定它归哪类；④ 在 `rtsim/src/generate/mod.rs:26-82` 的 `wanted_population` 给配额，在 `rtsim/src/data/architect.rs:22-47` 的 `TrackedPopulation` 加追踪项，在 `rtsim/src/rule/architect.rs:75-206` 的 `architect_tick` 映射 body/role，在 `rtsim/src/rule/architect.rs:421-615` 的 `spawn_npc` 指定重生地（站点 plot 或 chunk 过滤器）；⑤ `server/src/rtsim/tick.rs:173-203` 的 `humanoid_config` 把职业/等级映射到实体配置。
 - **新增物品**：数据侧在 `assets/` 的 item RON 定义 `ItemDef`，通过 `AssetExt` 加载；若需参与站点经济，在 `common/src/trade.rs:328-345` 的 `Good` 与 `world/src/site/economy/map_types.rs:25-56` 的 `GoodIndex::VALUES` 中加槽位，并在 `common.professions` RON（经 `default_professions()` 加载，`world/src/site/economy/map_types.rs:285-316`）里写职业的 orders/products；商人初始货物由 `TradePricing::random_items` 按 `SiteInformation.unconsumed_stock` 抽样（`server/src/rtsim/tick.rs:40-141`）。
 - **新增建筑/Plot**：在 `world/src/site/plot/` 新增生成器并在 `world/src/site/plot/mod.rs:147` 的 `PlotKind` 加枚举；在 `Site::generate`（`world/src/site/mod.rs:3173` 附近的 `render` 负责方块绘制）与 `Site::spawn_rules/apply_supplement`（`world/src/site/mod.rs:268,3328`）中接入；若需要远景 LOD，在 `world/src/lib.rs:689-772` 的 `PlotKind → lod::ObjectKind` 映射里加分支（`common/src/lod.rs:22-48` 的枚举）。
-- **新增事件**：ECS/服务器事件在 `common/src/event.rs` 定义并加入 `server/src/events/event_types.rs` 的 `server_events!` 列表（`event_types.rs:44-`），再用 `EventBus<T>` 注册与 `EventHandler<T>` 分发（`server/src/events/mod.rs:55-80`）；rtsim 事件在 `rtsim/src/event.rs` 加结构并实现 `Event for X { type SystemData = …; }`（`rtsim/src/event.rs:11-13`），然后在某条规则的 `Rule::start` 里 `rtstate.bind::<Self, X>(handler)`（`rtsim/src/lib.rs:236-254`）；外部触发走 `RtSim` 上新增 `hook_*` 方法并调用 `state.emit`（`server/src/rtsim/mod.rs:151-308`）。
+- **新增事件**：ECS/服务器事件在 `common/src/event.rs` 定义并加入 `server/src/events/event_types.rs` 的 `server_events!` 列表（`server/src/events/event_types.rs:44-112`），再用 `EventBus<T>` 注册与 `EventHandler<T>` 分发（`server/src/events/mod.rs:55-80`）；rtsim 事件在 `rtsim/src/event.rs` 加结构并实现 `Event for X { type SystemData = …; }`（`rtsim/src/event.rs:11-13`），然后在某条规则的 `Rule::start` 里 `rtstate.bind::<Self, X>(handler)`（`rtsim/src/lib.rs:236-254`）；外部触发走 `RtSim` 上新增 `hook_*` 方法并调用 `state.emit`（`server/src/rtsim/mod.rs:151-308`）。
 - **新增 rtsim 规则**：实现 `Rule` 的 `fn start(rtstate: &mut RtState)`（`rtsim/src/rule/mod.rs:28-30`），在 `start_default_rules` 注册（`rtsim/src/lib.rs:199-209`），或服务端在 `server/src/rtsim/rule/mod.rs:6-9` 的 `start_rules` 注册（现成范例 `DepleteResources`，`server/src/rtsim/rule/deplete_resources.rs:7-53`）。
 
 ### 15.4 典型智能体从感知到行动/完成任务的完整决策链？
@@ -563,7 +584,7 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 - **区块生成/卸载**：`ChunkGenerator` 将生成放慢作业池并带 `AtomicBool` 取消（`server/src/chunk_generator.rs:40-84`）；慢作业池独立 Rayon 线程、降优先级、按名称限流（`common/src/slowjob.rs:129-159`；`server/src/lib.rs:422-429`）；卸载扫描每 16 tick 只扫 1/16 chunk，并按 X 排序 + `partition_point` 缩小玩家匹配范围（`server/src/sys/terrain.rs:329-381,732-811`）；释放 chunk 交后台 `CHUNK_DROP` 线程（`server/src/sys/terrain.rs:404-409`）。
 - **实体同步带宽**：只在有订阅者的 region 内、按距离 24/64/120/200/300/500 分 1/2/3/6/8/16/32 tick 频率发送（`server/src/sys/entity_sync.rs:276-297`）；无客户端时用 `Either` 惰性跳过同步包构造（`:224-244`）；区块远程客户端只发视距内（`server/src/sys/terrain.rs:286-327`）。
 - **主 tick 过载策略**：`DeltaTime` 上限 1.0 秒，超出时让游戏时间"滞后"而非跳过物理事件（`common/state/src/state.rs:52-57,873-877`）；客户端 `Clock` 把 `last_game_dt` 限制在 0.2 秒并缓动对齐（`common/src/clock.rs:48-53,165-176`）；`Job<T>::run` 对任何 >500ms 的系统打 warn 并记录到 `SysMetrics`（`common/ecs/src/system.rs:279-293`）；`State::pools` 为主任务线程设置更高线程优先级（`common/state/src/state.rs:145-201`）。
-- **经济模拟**：站点并行 `par_iter_mut`（`world/src/site/economy/context.rs:209-215`），`GoodMap` 定长数组 + `lazy_static` 缓存职业表（`world/src/site/economy/mod.rs:234-270`），2000 步 × 全站点只发生在世界生成阶段（`context.rs:37-38,151-171`），不会计入在线 tick。
+- **经济模拟**：站点并行 `par_iter_mut`（`world/src/site/economy/context.rs:209-215`），`GoodMap` 定长数组 + `lazy_static` 缓存职业表（`world/src/site/economy/mod.rs:234-270`），2000 步 × 全站点只发生在世界生成阶段（`world/src/site/economy/context.rs:37-38,151-171`），不会计入在线 tick。
 
 ### 15.10 若要在该项目加"上帝权力/新玩法"，最小侵入扩展点在哪？
 
@@ -571,5 +592,5 @@ Veloren 的体素世界没有类似 Minecraft 的流体/热/气压元胞自动�
 2. **改世界宏观状态**：`RtSim` 暴露 `state()`/`set_should_purge()`（`server/src/rtsim/mod.rs:352-356`），但更干净的做法是写一个新 `Rule` 并 `bind` 到 `OnTick` 或自定义事件（例如 `DepleteResources` 只用了 53 行，`server/src/rtsim/rule/deplete_resources.rs:7-53`），通过 `ctx.state.data_mut()` 改 `actors/sites/nature/factions/reports`。若需要从玩家命令触发，在 `RtSim` 上新增 `hook_*` 或在 `rtsim/src/event.rs` 加事件（参考 `OnTheft/OnDeath`）。
 3. **改地形**：`State::set_block(pos, block)` 把改动放进 `BlockChange`（`common/state/src/state.rs:580-582`），随后 `apply_terrain_changes` 统一落盘/触发 `BlockDiff` 回调与 rtsim `OnBlockChange`（`:660-844`；`server/src/lib.rs:858-870`）；批量地形改动可 `state.insert_chunk/remove_chunk`（`:620-657`）或发 `ChunkRequest`（`server/src/sys/terrain.rs:115-130`）。
 4. **加实体/物品/建筑**：按 15.3 走数据驱动的 RON/枚举/生成器；生成实体用 `EventBus<CreateNpcEvent>`/`CreateSpecialEntityEvent`（`NpcBuilder`，`common/src/event.rs:55-134`）。
-5. **Mod/插件**：`plugin/wit/veloren.wit` + `wasmtime`（`common/state/src/plugin/module.rs:31-66`）；服务器会把插件发给客户端（`plugin/README.md:27-29`），当前只暴露 `load/events/information/actions/animation` 等少量接口，适合做轻量扩展但不适合承载核心玩法。
+5. **Mod/插件**：`plugin/wit/veloren.wit` + `wasmtime`（`common/state/src/plugin/module.rs:31-66`）；服务器会把插件发给客户端（`plugin/README.md:21-23`），当前只暴露 `load/events/information/actions/animation` 等少量接口，适合做轻量扩展但不适合承载核心玩法。
 6. **最小侵入原则**：rtsim 文档要求"规则应可被单独禁用而不使系统崩溃、应带阻尼防止失控"（`rtsim/src/lib.rs:105-118`），新增上帝权力应只通过 `RtSim::hook_*`/新 Rule/`Data` 公开字段切入，而不是修改 `world` 生成结果或绕过 `State::apply_terrain_changes` 直接改 `TerrainGrid`——后者会跳过邻接精灵更新与 rtsim 同步钩子。

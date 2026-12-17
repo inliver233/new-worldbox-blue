@@ -32,9 +32,21 @@ def build_opener(cookie_file):
 
 
 def get(opener, url, timeout=60):
+    import urllib.error
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,*/*"})
-    with opener.open(req, timeout=timeout) as r:
-        return r.geturl(), r.read(), dict(r.headers)
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.geturl(), r.read(), dict(r.headers)
+    except urllib.error.HTTPError as e:
+        if e.code in (301, 302, 303, 307, 308):
+            loc = e.headers.get("Location", "")
+            if not loc:
+                # site quirk: 301 without Location header but with full body
+                return url, e.read(), dict(e.headers)
+            print("manual redirect:", e.code, loc[:160], file=sys.stderr)
+            nxt = urllib.parse.urljoin(url, loc)
+            return get(opener, nxt, timeout)
+        raise
 
 
 def parse_challenge(html):

@@ -8,8 +8,8 @@
 
 ## 五大精华
 
-1. **纯模拟 ECS + 表现投影**：`WorldSimulation` 用固定 1/60 步长跑逻辑，帧级 `ProcessFrameLogic` 只允许颜色/着色器类系统（`WorldSimulation.cs:71`, `183-233`, `340-356`；`doc/architecture.md:108-120`）；Godot 节点、物理体、膜网格只是投影，同一物种定义还能用 `MicrobeVisualOnlySimulation` 做编辑器预览（`MicrobeVisualOnlySimulation.cs:12-14`）。
-2. **属性声明 + 代码生成的系统时间表**：`[RunsAfter]/[ReadsComponent]/[WritesToComponent]/[RunsOnMainThread]/[RuntimeCost]` 由 `GenerateThreadedSystems`（`src/tools/GenerateThreadedSystems.cs`）拓扑排序成 `SimpleBarrier(2)` 时间槽与 Before/Update/After 三元组（`MicrobeWorldSimulation.generated.cs:11-37`, `675-702`），更新期禁止 `Create`，改用 CommandBuffer/删除队列（`WorldSimulation.cs:447-486`, `711-740`）。
+1. **纯模拟 ECS + 表现投影**：`WorldSimulation` 用固定 1/60 步长跑逻辑，帧级 `ProcessFrameLogic` 只允许颜色/着色器类系统（`WorldSimulation.cs:36`, `183-233`, `340-356`；`doc/architecture.md:108-120`）；Godot 节点、物理体、膜网格只是投影，同一物种定义还能用 `MicrobeVisualOnlySimulation` 做编辑器预览（`MicrobeVisualOnlySimulation.cs:12-14`）。
+2. **属性声明 + 代码生成的系统时间表**：`[RunsAfter]/[ReadsComponent]/[WritesToComponent]/[RunsOnMainThread]/[RuntimeCost]` 由 `GenerateThreadedSystems`（`src/tools/GenerateThreadedSystems.cs`）拓扑排序成 `SimpleBarrier(2)` 时间槽与 Before/Update/After 三元组（`MicrobeWorldSimulation.generated.cs:11-37`, `675-702`），更新期禁止 `Create`，改用 CommandBuffer/删除队列（`WorldSimulation.cs:374-388`, `447-486`, `822-893`, `711-740`）。
 3. **Miche 生态位树 + 选择压力 + 定向突变**：每 Patch 的树由生存硬约束到资源、捕食逐级展开（权重 10/3/2/0.4/0.03 等，`GenerateMiche.cs:43-73`、`AutoEvoGlobalCache.cs:48-109`）；插入用 `Score<=0` 剪枝与 `WeightedComparedScores` 相对分（`Miche.cs:213-309`、`SelectionPressure.cs:50-73`）；评分是速度/容量/行为/ATP 的多因子乘积（`CompoundCloudPressure.cs:103-179`）；突变策略挂在压力上、每代仅 ~20 个候选并剪枝（`ModifyExistingSpecies.cs:30`, `361-400`）。
 4. **能量守恒式人口**：每 Patch 叶节点 `GetEnergy` 按适应度份额分给物种，`newPop = energy / (静止消耗 + 运动消耗×活动度)`，无叶占位或 `<5` 即灭绝（`MichePopulation.cs:289-447`；`Constants.cs:1576`）；生态位能量：云 `Density*Amount*2400`、块 `Amount^0.01*Density*9e7`（`Constants.cs:1603-1605`）。
 5. **后台每代 Auto-Evo + 双账本**：`AutoEvoRun` 是 `GatheringInfo→Stepping→Ended` 状态机，跑在后台 Task，单步目标 5–20ms、`FullSpeed` 并发最多 1000 步（`AutoEvoRun.cs:72-89`, `587-702`）；局内死亡/繁殖写 `gameplayPopulations` 与 `ExternalEffects`，应用结果时合并（`Patch.cs:431-460`、`AutoEvoRun.cs:336-379`）；编辑器预测用同一套代码 0.95s 防抖（`EditorAutoEvoPrediction.cs:9-140`）。
@@ -17,14 +17,14 @@
 ## 可复用设计 Top 5（Must/Should）
 
 - [Must] 双时钟（固定逻辑步 + 可变表现帧）：`WorldSimulation.cs:183-233`，`Constants.cs:20`（0.2s 截断）。
-- [Must] 更新期禁结构修改 + CommandBuffer/删除队列：`WorldSimulation.cs:447-486`, `711-740`。
+- [Must] 更新期禁结构修改 + CommandBuffer/删除队列：`WorldSimulation.cs:374-388`, `447-486`, `822-893`, `711-740`。
 - [Must] 生态位树 + 相对分 + 硬约束剪枝：`Miche.cs:213-309`、`SelectionPressure.cs:50-73`。
 - [Should] 定向突变策略（挂在压力上）+ 预算/剪枝/人口门槛：`SelectionPressure.cs:14-22`、`ModifyExistingSpecies.cs:254-400`。
 - [Should] 显式版本化存档 + 实体引用重映射：`IArchivable`（`doc/saving_system.md:16-160`）、`EntityWorldSerializers.cs:27-120`。
 
 ## 避坑与不要照抄 Top 3
 
-- 不要在系统更新中 `Create`/删除实体，也不要让 Godot 场景节点承载玩法状态（`WorldSimulation.cs:711-740`；`doc/architecture.md:26-29`）。
+- 不要在系统更新中 `Create`/删除实体，也不要让 Godot 场景节点承载玩法状态（`WorldSimulation.cs:358-367`, `447-486`, `711-740`；`doc/architecture.md:26-29`）。
 - 不要把 Auto-Evo 当确定性系统：显式种子不保证整体结果一致，`CalculatePopulation` 仍 `new XoShiRo256starstar()`（`AutoEvoRun.cs:57-60`；`CalculatePopulation.cs:67-69`）。
 - 不要照搬 `SimulationCache` 的 `ulong` 哈希键与硬编码在 C# 的 `AutoEvoGlobalCache`/`GenerateMiche` 压力表（加维度/加压力要改代码且易错）。
 

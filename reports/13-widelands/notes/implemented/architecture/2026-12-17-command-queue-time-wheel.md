@@ -1,4 +1,4 @@
-# Agent Note: 以定长桶时间轮命令队列作为唯一模拟推进器
+# Agent Note: 最值得抄的架构决策——以定长桶时间轮命令队列作为唯一模拟推进器
 
 Status: implemented
 

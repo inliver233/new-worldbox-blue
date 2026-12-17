@@ -66,7 +66,7 @@
 | `src/construction.cpp` | 2830 | 分段 | 建造实现 | `adjusted_time` 按帮手/工具缩放（×0.4/0.75 等）；建造回调 | `src/construction.cpp:2553-2572` |
 | `src/vehicle.h` | 2730 | 分段 | 载具实体 | `vehicle_part` 字段（mount/precalc/hp/flags/base/tools/colony 物品/crew）；vehicle 的 parts/engines/wheelcache/mass_cache/velocity/face/move | `src/vehicle.h:262`、`:2377-2607` |
 | `src/vehicle.cpp` | 9271 | 分段 | 载具逻辑 | `install_part` 校验与装配；`gain_moves` 应用减速/油门/连接车辆/环境/自动炮塔；`refresh` 与活动物品缓存 | `src/vehicle.cpp:1682`、`:6726-6768`、`:6836`、`:6853` |
-| `src/vehicle_move.cpp` | 2622 | 分段 | 载具物理 | 空气阻力 `c* mph^2`、滚阻×打滑系数 `1+24|sin(face-move)|`、加速度换算 vmiph/s；`thrust` 推力/刹车/冰面/倒车；碰撞与打滑 | `src/vehicle_move.cpp:90-160`、`:462-610` |
+| `src/vehicle_move.cpp` | 2622 | 分段 | 载具物理 | 空气阻力 `c* mph^2`、滚阻×打滑系数 `1+24|sin(face-move)|`、加速度换算 vmiph/s；`thrust` 推力/刹车/冰面/倒车；碰撞与打滑 | `src/vehicle_move.cpp:90-160`、`:462` |
 | `src/activity_actor.cpp` | 16074 | 分段 | 动作实现 | `craft_activity_actor::do_turn` 缓存与步骤切换；`vehicle_activity_actor::complete_vehicle` 结算；`deserialize_functions` 注册表 | `src/activity_actor.cpp:7043`、`:12270`、`:15905`、`:16061` |
 | `src/activity_actor_definitions.h` | 4548 | 分段 | 动作子类 | 约 124 个 actor；`multi_zone_activity_actor`、`craft_activity_actor`、`vehicle_activity_actor` 接口 | `src/activity_actor_definitions.h:174`、`:2199`、`:3087` |
 | `src/player_activity.cpp` | 545 | 分段 | 动作调度 | `do_turn` 公共处理与 actor 调用；打断/恢复判定 | `src/player_activity.cpp:206`、`:422` |

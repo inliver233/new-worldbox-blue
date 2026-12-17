@@ -144,7 +144,7 @@ WorldBox 的地形/生态/文明生成算法属于闭源游戏本体，本仓库
 ### 3.4 本章关键发现（锚点）
 
 1. **没有种子同步、没有各端独立世界生成**：世界以 `SavedMap.toZip()` 的二进制快照整体迁移（`src/Client/Mirror/WorldSync.cs:13-40`）。
-2. **世界切换用 epoch（1–255）标识代际，Follower 只有加载完带 epoch 的快照后才接受该代际消息**（`MirrorManager.cs:163-174,930-937`；`Enums.cs:271-278`）。
+2. **世界切换用 epoch（1–255）标识代际，Follower 只有加载完带 epoch 的快照后才接受该代际消息**（`MirrorManager.cs:163-174,930-937`；`Packets.cs:267-279`）。
 3. **被动模拟与“权威侧变更入口拦截”配套**：Follower 仍跑水/火动画层、掉落物物理、弹道飞行、云/特效与时代视觉效果，但自主 `terraform`/`addFire`/`Drop.land` 爆炸/建筑建造全部被 Prefix 切断（`GameHooks.cs:618-668,844-857,897-909`）。
 ## 4. 实体、AI 与任务系统
 
@@ -467,7 +467,7 @@ private void OnMirror(MirrorMessage msg, NetPeer peer)
 | **三层同步：离散事件 + 周期差分 + 周期性对账** | 仅事件会漏掉原地修改的值；仅全量太贵 | 离散变化走事件；无钩子的连续值用 100ms/500ms/1s 分档差分；30s 清基线 + roster 对账/补发 | `MirrorManager.cs:2240-2245,2453-2469,2540-2585,2335-2450` | 中：需要统一快照/差异读写与版本字段 |
 | **实体 id 权威分配 + 位置/速度状态变更走 owner 补丁** | 避免本地 id 冲突与跨端引用失效 | 权威分配全局 id；客户端只读；升权威时校正本地 id 分配器；引用只存 id 不存跨端指针 | `MirrorManager.cs:1994-2017,2121-2154`；`docs/ARCHITECTURE.md:104-107` | 低：自研从一开始用全局 id/句柄即可 |
 | **快照切换标记 + 快照期间实时消息缓冲重放** | 入房/重同步/换世界时，快照加载期间的实时事件不能丢也不能被旧状态覆盖 | 权威端序列化后先在可靠流发 `SnapshotMark{transferId,epoch}`；客户端缓存其后事件；加载完按序重放；新 transferId 覆盖旧传输；超时重试 | `MirrorManager.cs:812-830,878-910,2668-2693,2762-2801` | 中：需要两套传输通道或分块流控与异步加载状态机 |
-| **世界代际 Epoch 门控** | 防止旧世界/旧传输的延迟消息污染新世界 | 每个同步包带 epoch（建议 int/ulong 而非 byte）；客户端仅接受当前 epoch；换世界即递增并清基线；权威继承时保持 epoch 单调（见避坑） | `Enums.cs:271-278`；`MirrorManager.cs:163-174,930-937,2806-2827` | 低：协议预留字段即可 |
+| **世界代际 Epoch 门控** | 防止旧世界/旧传输的延迟消息污染新世界 | 每个同步包带 epoch（建议 int/ulong 而非 byte）；客户端仅接受当前 epoch；换世界即递增并清基线；权威继承时保持 epoch 单调（见避坑） | `Packets.cs:267-279`；`MirrorManager.cs:163-174,930-937,2806-2827` | 低：协议预留字段即可 |
 | **分块快照走独立通道/独立流控** | 大世界快照不能阻塞实时同步 | 48KB 块、进度/总大小、每帧限块数、`TotalBytes <= chunkCount` 校验、避免单包过大 | `NetProtocol.cs:25-35`；`Packets.cs:336-355`；`MirrorManager.cs:2725-2751` | 低：若自研用 TCP/WebRTC DataChannel，仍应快照与实时分优先级/分流 |
 
 ### Should

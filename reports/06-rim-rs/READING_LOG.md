@@ -100,7 +100,7 @@
 | `crates/rimworld_assets/src/version.rs` | 98 | 头部 | 版本解析 | `Version.txt` 解析与支持列表 | `version.rs` |
 | `crates/rimworld_defs/src/lib.rs` | 35 | 全文 | defs crate 门面 | 分层模块与重导出 | `rimworld_defs/src/lib.rs:1-35` |
 
-**统计**：本台账共 88 行（表内 88 个文件条目）；其中**全文**覆盖约 55 个文件（含核心源码 40+ 个），**分段**约 20 个，**头部/检索**约 13 个。核心源码（`rimworld_sim` 核心 + `rimworld_defs` 加载/继承 + `rimworld_app` 入口/渲染/UI 管线）中，全文精读的包括：`lib.rs, think.rs, work.rs, reservation.rs, job.rs, path.rs, region.rs, map.rs, pawn.rs, grid.rs, hash.rs, rand.rs, netsort.rs, camera.rs, climate.rs, light.rs, native_mapgen.rs, mapgen.rs, plant.rs, combat.rs, scenario.rs, sim.rs(主体分段), health.rs(分段), mood.rs(主体分段), save.rs, temperature.rs, lighting.rs, steady.rs, rot.rs, sim/combat.rs, sim/farming.rs(主体分段), defs/xml.rs, defs/inherit.rs, defs/loader.rs, defs/database.rs, defs/think.rs, main.rs, view.rs, ui/mod.rs(关键段), ui/designator.rs(关键段), ui/float_menu.rs(关键段)` 等 40 余个。
+**统计**：本台账共 95 行（表内 95 个文件条目）；其中**全文**覆盖约 55 个文件（含核心源码 40+ 个），**分段**约 20 个，**头部/检索**约 13 个。核心源码（`rimworld_sim` 核心 + `rimworld_defs` 加载/继承 + `rimworld_app` 入口/渲染/UI 管线）中，全文精读的包括：`lib.rs, think.rs, work.rs, reservation.rs, job.rs, path.rs, region.rs, map.rs, pawn.rs, grid.rs, hash.rs, rand.rs, netsort.rs, camera.rs, climate.rs, light.rs, native_mapgen.rs, mapgen.rs, plant.rs, combat.rs, scenario.rs, sim.rs(主体分段), health.rs(分段), mood.rs(主体分段), save.rs, temperature.rs, lighting.rs, steady.rs, rot.rs, sim/combat.rs, sim/farming.rs(主体分段), defs/xml.rs, defs/inherit.rs, defs/loader.rs, defs/database.rs, defs/think.rs, main.rs, view.rs, ui/mod.rs(关键段), ui/designator.rs(关键段), ui/float_menu.rs(关键段)` 等 40 余个。
 
 ## 未读文件与原因
 

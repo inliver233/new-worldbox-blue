@@ -1,0 +1,9345 @@
+{
+ "summary": {
+  "barbarians": {
+   "buildings": 32,
+   "wares": 40,
+   "workers": 26
+  },
+  "empire": {
+   "buildings": 34,
+   "wares": 44,
+   "workers": 32
+  },
+  "atlanteans": {
+   "buildings": 40,
+   "wares": 44,
+   "workers": 31
+  },
+  "frisians": {
+   "buildings": 37,
+   "wares": 50,
+   "workers": 27
+  },
+  "amazons": {
+   "buildings": 34,
+   "wares": 41,
+   "workers": 22
+  }
+ },
+ "buildings": [
+  {
+   "tribe": "barbarians",
+   "name": "Headquarters",
+   "internal": "barbarians_headquarters",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_headquarters/",
+   "cost": [],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Headquarters",
+   "internal": "barbarians_headquarters_interim",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_headquarters_interim/",
+   "cost": [],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Fisher’s Hut",
+   "internal": "barbarians_fishers_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_fishers_hut/",
+   "cost": [
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [
+    "fish"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Gamekeeper’s Hut",
+   "internal": "barbarians_gamekeepers_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_gamekeepers_hut/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Hunter’s Hut",
+   "internal": "barbarians_hunters_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_hunters_hut/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [
+    "meat"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Lumberjack’s Hut",
+   "internal": "barbarians_lumberjacks_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_lumberjacks_hut/",
+   "cost": [
+    [
+     3,
+     "log"
+    ]
+   ],
+   "produces": [
+    "log"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Quarry",
+   "internal": "barbarians_quarry",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_quarry/",
+   "cost": [
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Ranger’s Hut",
+   "internal": "barbarians_rangers_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_rangers_hut/",
+   "cost": [
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Scout’s Hut",
+   "internal": "barbarians_scouts_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_scouts_hut/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "ration"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Sentry",
+   "internal": "barbarians_sentry",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_sentry/",
+   "cost": [
+    [
+     2,
+     "blackwood"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Well",
+   "internal": "barbarians_well",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_well/",
+   "cost": [
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [
+    "water"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Bakery",
+   "internal": "barbarians_bakery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_bakery/",
+   "cost": [
+    [
+     2,
+     "blackwood"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     6,
+     "water"
+    ],
+    [
+     6,
+     "wheat"
+    ]
+   ],
+   "produces": [
+    "barbarians_bread"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Barracks",
+   "internal": "barbarians_barracks",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_barracks/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "grout"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     8,
+     "ax"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Barrier",
+   "internal": "barbarians_barrier",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_barrier/",
+   "cost": [
+    [
+     5,
+     "blackwood"
+    ],
+    [
+     2,
+     "grout"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Charcoal Kiln",
+   "internal": "barbarians_charcoal_kiln",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_charcoal_kiln/",
+   "cost": [
+    [
+     2,
+     "grout"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "coal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Ferry Yard",
+   "internal": "barbarians_ferry_yard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_ferry_yard/",
+   "cost": [
+    [
+     2,
+     "blackwood"
+    ],
+    [
+     2,
+     "cloth"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     3,
+     "cloth"
+    ],
+    [
+     6,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Lime Kiln",
+   "internal": "barbarians_lime_kiln",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_lime_kiln/",
+   "cost": [
+    [
+     1,
+     "blackwood"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     3,
+     "coal"
+    ],
+    [
+     6,
+     "granite"
+    ],
+    [
+     6,
+     "water"
+    ],
+    [
+     1,
+     "blackwood"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "grout"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     8,
+     "iron"
+    ],
+    [
+     8,
+     "log"
+    ],
+    [
+     2,
+     "blackwood"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "water"
+    ],
+    [
+     8,
+     "wheat"
+    ]
+   ],
+   "produces": [
+    "grout",
+    "bread_paddle",
+    "beer"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Reed Yard",
+   "internal": "barbarians_reed_yard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_reed_yard/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     5,
+     "log"
+    ]
+   ],
+   "produces": [
+    "reed"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Shipyard",
+   "internal": "barbarians_shipyard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_shipyard/",
+   "cost": [
+    [
+     2,
+     "blackwood"
+    ],
+    [
+     2,
+     "cloth"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     10,
+     "blackwood"
+    ],
+    [
+     4,
+     "cloth"
+    ],
+    [
+     2,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Smelting Works",
+   "internal": "barbarians_smelting_works",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_smelting_works/",
+   "cost": [
+    [
+     1,
+     "blackwood"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "grout"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold_ore"
+    ],
+    [
+     8,
+     "iron_ore"
+    ],
+    [
+     2,
+     "blackwood"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     4,
+     "barbarians_bread"
+    ],
+    [
+     4,
+     "fish"
+    ],
+    [
+     4,
+     "meat"
+    ]
+   ],
+   "produces": [
+    "gold",
+    "ration"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Tower",
+   "internal": "barbarians_tower",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_tower/",
+   "cost": [
+    [
+     7,
+     "blackwood"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Warehouse",
+   "internal": "barbarians_warehouse",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_warehouse/",
+   "cost": [
+    [
+     2,
+     "blackwood"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     3,
+     "grout"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Wood Hardener",
+   "internal": "barbarians_wood_hardener",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_wood_hardener/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     8,
+     "log"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "iron"
+    ],
+    [
+     4,
+     "barbarians_bread"
+    ],
+    [
+     4,
+     "beer"
+    ],
+    [
+     4,
+     "beer_strong"
+    ],
+    [
+     4,
+     "fish"
+    ],
+    [
+     4,
+     "meat"
+    ],
+    [
+     8,
+     "water"
+    ],
+    [
+     8,
+     "wheat"
+    ],
+    [
+     4,
+     "barbarians_bread"
+    ],
+    [
+     4,
+     "beer"
+    ],
+    [
+     4,
+     "fish"
+    ],
+    [
+     4,
+     "meat"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ]
+   ],
+   "produces": [
+    "blackwood",
+    "ax",
+    "meal",
+    "beer_strong",
+    "ration",
+    "ax"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Battle Arena",
+   "internal": "barbarians_battlearena",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_battlearena/",
+   "cost": [
+    [
+     4,
+     "gold"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     6,
+     "grout"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ],
+    [
+     8,
+     "barbarians_bread"
+    ],
+    [
+     8,
+     "beer_strong"
+    ],
+    [
+     6,
+     "fish"
+    ],
+    [
+     6,
+     "meat"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Cattle Farm",
+   "internal": "barbarians_cattlefarm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_cattlefarm/",
+   "cost": [
+    [
+     1,
+     "blackwood"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     8,
+     "water"
+    ],
+    [
+     8,
+     "wheat"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Farm",
+   "internal": "barbarians_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_farm/",
+   "cost": [
+    [
+     1,
+     "blackwood"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     9,
+     "blackwood"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     2,
+     "grout"
+    ],
+    [
+     5,
+     "log"
+    ]
+   ],
+   "produces": [
+    "wheat"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Helm Smithy",
+   "internal": "barbarians_helmsmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_helmsmithy/",
+   "cost": [
+    [
+     1,
+     "blackwood"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "grout"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ]
+   ],
+   "produces": [
+    "helmet"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Market",
+   "internal": "barbarians_market",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_market/",
+   "cost": [
+    [
+     3,
+     "blackwood"
+    ],
+    [
+     5,
+     "granite"
+    ],
+    [
+     3,
+     "grout"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     4,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Training Camp",
+   "internal": "barbarians_trainingcamp",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_trainingcamp/",
+   "cost": [
+    [
+     4,
+     "gold"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     6,
+     "grout"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ],
+    [
+     2,
+     "ax_battle"
+    ],
+    [
+     2,
+     "ax_broad"
+    ],
+    [
+     2,
+     "ax_bronze"
+    ],
+    [
+     2,
+     "ax_sharp"
+    ],
+    [
+     2,
+     "ax_warriors"
+    ],
+    [
+     10,
+     "barbarians_bread"
+    ],
+    [
+     6,
+     "fish"
+    ],
+    [
+     2,
+     "helmet"
+    ],
+    [
+     2,
+     "helmet_mask"
+    ],
+    [
+     2,
+     "helmet_warhelm"
+    ],
+    [
+     6,
+     "meat"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Weaving Mill",
+   "internal": "barbarians_weaving_mill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_weaving_mill/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "reed"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     6,
+     "ration"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     6,
+     "ration"
+    ]
+   ],
+   "produces": [
+    "cloth",
+    "coal",
+    "gold_ore"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Granite Mine",
+   "internal": "barbarians_granitemine",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_granitemine/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     8,
+     "ration"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     6,
+     "ration"
+    ],
+    [
+     6,
+     "snack"
+    ],
+    [
+     6,
+     "snack"
+    ],
+    [
+     6,
+     "snack"
+    ],
+    [
+     6,
+     "meal"
+    ],
+    [
+     6,
+     "meal"
+    ],
+    [
+     6,
+     "meal"
+    ]
+   ],
+   "produces": [
+    "granite",
+    "iron_ore",
+    "coal",
+    "gold_ore",
+    "iron_ore",
+    "coal",
+    "gold_ore",
+    "iron_ore"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "barbarians",
+   "name": "Port",
+   "internal": "barbarians_port",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/barbarians/buildings/barbarians_port/",
+   "cost": [
+    [
+     3,
+     "blackwood"
+    ],
+    [
+     2,
+     "gold"
+    ],
+    [
+     5,
+     "granite"
+    ],
+    [
+     2,
+     "grout"
+    ],
+    [
+     2,
+     "iron"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     4,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Headquarters",
+   "internal": "empire_headquarters",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_headquarters/",
+   "cost": [],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Headquarters Shipwreck",
+   "internal": "empire_headquarters_shipwreck",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_headquarters_shipwreck/",
+   "cost": [
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Fisher’s House",
+   "internal": "empire_fishers_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_fishers_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "fish"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Forester’s House",
+   "internal": "empire_foresters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_foresters_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Hunter’s House",
+   "internal": "empire_hunters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_hunters_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "meat"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Lumberjack’s House",
+   "internal": "empire_lumberjacks_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_lumberjacks_house/",
+   "cost": [
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "log"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Quarry",
+   "internal": "empire_quarry",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_quarry/",
+   "cost": [
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Scout’s House",
+   "internal": "empire_scouts_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_scouts_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "ration"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Well",
+   "internal": "empire_well",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_well/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "marble"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "water"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Armor Smithy",
+   "internal": "empire_armorsmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_armorsmithy/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     3,
+     "marble_column"
+    ],
+    [
+     8,
+     "cloth"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ]
+   ],
+   "produces": [
+    "armor"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Bakery",
+   "internal": "empire_bakery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_bakery/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     6,
+     "flour"
+    ],
+    [
+     6,
+     "water"
+    ]
+   ],
+   "produces": [
+    "empire_bread"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Barracks",
+   "internal": "empire_barracks",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_barracks/",
+   "cost": [
+    [
+     1,
+     "cloth"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     8,
+     "armor_helmet"
+    ],
+    [
+     8,
+     "spear_wooden"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Brewery",
+   "internal": "empire_brewery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_brewery/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     7,
+     "water"
+    ],
+    [
+     7,
+     "wheat"
+    ]
+   ],
+   "produces": [
+    "beer"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Charcoal Kiln",
+   "internal": "empire_charcoal_kiln",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_charcoal_kiln/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "coal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Ferry Yard",
+   "internal": "empire_ferry_yard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_ferry_yard/",
+   "cost": [
+    [
+     2,
+     "cloth"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     3,
+     "cloth"
+    ],
+    [
+     6,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Mill",
+   "internal": "empire_mill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_mill/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "marble"
+    ],
+    [
+     6,
+     "wheat"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "marble"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "flour"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Sawmill",
+   "internal": "empire_sawmill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_sawmill/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "planks"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Shipyard",
+   "internal": "empire_shipyard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_shipyard/",
+   "cost": [
+    [
+     2,
+     "cloth"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     4,
+     "cloth"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     10,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Smelting Works",
+   "internal": "empire_smelting_works",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_smelting_works/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold_ore"
+    ],
+    [
+     8,
+     "iron_ore"
+    ]
+   ],
+   "produces": [
+    "gold"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Stonemason’s House",
+   "internal": "empire_stonemasons_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_stonemasons_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     3,
+     "marble"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     6,
+     "marble"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "marble"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     5,
+     "empire_bread"
+    ],
+    [
+     5,
+     "fish"
+    ],
+    [
+     5,
+     "meat"
+    ]
+   ],
+   "produces": [
+    "marble_column",
+    "ration"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Toolsmithy",
+   "internal": "empire_toolsmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_toolsmithy/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     1,
+     "marble_column"
+    ],
+    [
+     8,
+     "iron"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "basket"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Tower",
+   "internal": "empire_tower",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_tower/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     3,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Vineyard",
+   "internal": "empire_vineyard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_vineyard/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     2,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "grape"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Warehouse",
+   "internal": "empire_warehouse",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_warehouse/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     3,
+     "marble"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     2,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Weapon Smithy",
+   "internal": "empire_weaponsmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_weaponsmithy/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     3,
+     "marble_column"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ],
+    [
+     8,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "spear"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Weaving Mill",
+   "internal": "empire_weaving_mill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_weaving_mill/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "marble"
+    ],
+    [
+     6,
+     "wool"
+    ]
+   ],
+   "produces": [
+    "cloth"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Winery",
+   "internal": "empire_winery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_winery/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     1,
+     "marble_column"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     8,
+     "grape"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "marble"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     6,
+     "empire_bread"
+    ],
+    [
+     6,
+     "fish"
+    ],
+    [
+     6,
+     "meat"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     5,
+     "marble"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     5,
+     "planks"
+    ],
+    [
+     10,
+     "empire_bread"
+    ],
+    [
+     6,
+     "fish"
+    ],
+    [
+     6,
+     "meat"
+    ]
+   ],
+   "produces": [
+    "wine",
+    "meal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Donkey Farm",
+   "internal": "empire_donkeyfarm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_donkeyfarm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     8,
+     "water"
+    ],
+    [
+     8,
+     "wheat"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Farm",
+   "internal": "empire_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_farm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     8,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     5,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "wheat"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Market",
+   "internal": "empire_market",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_market/",
+   "cost": [
+    [
+     2,
+     "cloth"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     3,
+     "marble"
+    ],
+    [
+     1,
+     "marble_column"
+    ],
+    [
+     2,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Piggery",
+   "internal": "empire_piggery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_piggery/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "marble_column"
+    ],
+    [
+     7,
+     "water"
+    ],
+    [
+     7,
+     "wheat"
+    ]
+   ],
+   "produces": [
+    "meat"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Sheep Farm",
+   "internal": "empire_sheepfarm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_sheepfarm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     7,
+     "water"
+    ],
+    [
+     7,
+     "wheat"
+    ]
+   ],
+   "produces": [
+    "wool"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Training Camp",
+   "internal": "empire_trainingcamp",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_trainingcamp/",
+   "cost": [
+    [
+     2,
+     "cloth"
+    ],
+    [
+     4,
+     "gold"
+    ],
+    [
+     5,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     5,
+     "marble"
+    ],
+    [
+     3,
+     "marble_column"
+    ],
+    [
+     4,
+     "planks"
+    ],
+    [
+     2,
+     "armor"
+    ],
+    [
+     2,
+     "armor_chain"
+    ],
+    [
+     2,
+     "armor_gilded"
+    ],
+    [
+     2,
+     "armor_helmet"
+    ],
+    [
+     10,
+     "empire_bread"
+    ],
+    [
+     6,
+     "fish"
+    ],
+    [
+     6,
+     "meat"
+    ],
+    [
+     2,
+     "spear"
+    ],
+    [
+     2,
+     "spear_advanced"
+    ],
+    [
+     2,
+     "spear_heavy"
+    ],
+    [
+     2,
+     "spear_war"
+    ],
+    [
+     8,
+     "empire_bread"
+    ],
+    [
+     8,
+     "fish"
+    ],
+    [
+     8,
+     "meat"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     6,
+     "beer"
+    ],
+    [
+     6,
+     "ration"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     6,
+     "ration"
+    ],
+    [
+     6,
+     "wine"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     6,
+     "beer"
+    ],
+    [
+     6,
+     "ration"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     6,
+     "ration"
+    ],
+    [
+     6,
+     "wine"
+    ],
+    [
+     6,
+     "beer"
+    ],
+    [
+     6,
+     "meal"
+    ],
+    [
+     6,
+     "meal"
+    ],
+    [
+     6,
+     "wine"
+    ],
+    [
+     6,
+     "beer"
+    ],
+    [
+     6,
+     "meal"
+    ],
+    [
+     6,
+     "meal"
+    ],
+    [
+     6,
+     "wine"
+    ]
+   ],
+   "produces": [
+    "coal",
+    "gold_ore",
+    "iron_ore",
+    "granite",
+    "coal",
+    "gold_ore",
+    "iron_ore",
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "empire",
+   "name": "Port",
+   "internal": "empire_port",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/empire/buildings/empire_port/",
+   "cost": [
+    [
+     3,
+     "cloth"
+    ],
+    [
+     2,
+     "gold"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "marble"
+    ],
+    [
+     1,
+     "marble_column"
+    ],
+    [
+     4,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Headquarters",
+   "internal": "atlanteans_headquarters",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_headquarters/",
+   "cost": [],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Fish Breeder’s House",
+   "internal": "atlanteans_fishbreeders_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_fishbreeders_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Fisher’s House",
+   "internal": "atlanteans_fishers_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_fishers_house/",
+   "cost": [
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "fish"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Forester’s House",
+   "internal": "atlanteans_foresters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_foresters_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Gold Spinning Mill",
+   "internal": "atlanteans_gold_spinning_mill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_gold_spinning_mill/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     5,
+     "gold"
+    ]
+   ],
+   "produces": [
+    "gold_thread"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Guardhouse",
+   "internal": "atlanteans_guardhouse",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_guardhouse/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Hunter’s House",
+   "internal": "atlanteans_hunters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_hunters_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "meat"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Quarry",
+   "internal": "atlanteans_quarry",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_quarry/",
+   "cost": [
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Scout’s House",
+   "internal": "atlanteans_scouts_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_scouts_house/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "atlanteans_bread"
+    ],
+    [
+     2,
+     "smoked_fish"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Small Tower",
+   "internal": "atlanteans_tower_small",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_tower_small/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Well",
+   "internal": "atlanteans_well",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_well/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "water"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Woodcutter’s House",
+   "internal": "atlanteans_woodcutters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_woodcutters_house/",
+   "cost": [
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "log"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Armor Smithy",
+   "internal": "atlanteans_armorsmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_armorsmithy/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ]
+   ],
+   "produces": [
+    "shield_advanced"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Bakery",
+   "internal": "atlanteans_bakery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_bakery/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     4,
+     "blackroot_flour"
+    ],
+    [
+     4,
+     "cornmeal"
+    ],
+    [
+     8,
+     "water"
+    ]
+   ],
+   "produces": [
+    "atlanteans_bread"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Barracks",
+   "internal": "atlanteans_barracks",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_barracks/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     3,
+     "spidercloth"
+    ],
+    [
+     8,
+     "tabard"
+    ],
+    [
+     8,
+     "trident_light"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Charcoal Kiln",
+   "internal": "atlanteans_charcoal_kiln",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_charcoal_kiln/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "coal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Dungeon",
+   "internal": "atlanteans_dungeon",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_dungeon/",
+   "cost": [
+    [
+     2,
+     "diamond"
+    ],
+    [
+     2,
+     "gold"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     2,
+     "quartz"
+    ],
+    [
+     2,
+     "spidercloth"
+    ],
+    [
+     10,
+     "atlanteans_bread"
+    ],
+    [
+     6,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ],
+    [
+     4,
+     "trident_double"
+    ],
+    [
+     4,
+     "trident_heavy_double"
+    ],
+    [
+     4,
+     "trident_long"
+    ],
+    [
+     4,
+     "trident_steel"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Ferry Yard",
+   "internal": "atlanteans_ferry_yard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_ferry_yard/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     2,
+     "spidercloth"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     3,
+     "spidercloth"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Guardhall",
+   "internal": "atlanteans_guardhall",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_guardhall/",
+   "cost": [
+    [
+     1,
+     "diamond"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     3,
+     "planks"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Mill",
+   "internal": "atlanteans_mill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_mill/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     6,
+     "blackroot"
+    ],
+    [
+     6,
+     "corn"
+    ]
+   ],
+   "produces": [
+    "blackroot_flour"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Sawmill",
+   "internal": "atlanteans_sawmill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_sawmill/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "planks"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Shipyard",
+   "internal": "atlanteans_shipyard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_shipyard/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     2,
+     "spidercloth"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     10,
+     "planks"
+    ],
+    [
+     4,
+     "spidercloth"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Smelting Works",
+   "internal": "atlanteans_smelting_works",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_smelting_works/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold_ore"
+    ],
+    [
+     8,
+     "iron_ore"
+    ]
+   ],
+   "produces": [
+    "gold"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Smokery",
+   "internal": "atlanteans_smokery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_smokery/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     4,
+     "fish"
+    ],
+    [
+     8,
+     "log"
+    ],
+    [
+     4,
+     "meat"
+    ]
+   ],
+   "produces": [
+    "smoked_fish"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Toolsmithy",
+   "internal": "atlanteans_toolsmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_toolsmithy/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     6,
+     "iron"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     4,
+     "spider_silk"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     3,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ]
+   ],
+   "produces": [
+    "bread_paddle"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Warehouse",
+   "internal": "atlanteans_warehouse",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_warehouse/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     1,
+     "spidercloth"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Weapon Smithy",
+   "internal": "atlanteans_weaponsmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_weaponsmithy/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ],
+    [
+     8,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "trident_double"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Blackroot Farm",
+   "internal": "atlanteans_blackroot_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_blackroot_farm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     3,
+     "planks"
+    ]
+   ],
+   "produces": [
+    "blackroot"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Castle",
+   "internal": "atlanteans_castle",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_castle/",
+   "cost": [
+    [
+     1,
+     "diamond"
+    ],
+    [
+     7,
+     "granite"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     4,
+     "planks"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     2,
+     "spidercloth"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Farm",
+   "internal": "atlanteans_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_farm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ]
+   ],
+   "produces": [
+    "corn"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Horse Farm",
+   "internal": "atlanteans_horsefarm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_horsefarm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "planks"
+    ],
+    [
+     8,
+     "corn"
+    ],
+    [
+     8,
+     "water"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Labyrinth",
+   "internal": "atlanteans_labyrinth",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_labyrinth/",
+   "cost": [
+    [
+     2,
+     "diamond"
+    ],
+    [
+     2,
+     "gold"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     5,
+     "planks"
+    ],
+    [
+     5,
+     "spidercloth"
+    ],
+    [
+     10,
+     "atlanteans_bread"
+    ],
+    [
+     4,
+     "shield_advanced"
+    ],
+    [
+     4,
+     "shield_steel"
+    ],
+    [
+     6,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ],
+    [
+     5,
+     "tabard_golden"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Market",
+   "internal": "atlanteans_market",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_market/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     3,
+     "planks"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     3,
+     "spidercloth"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Spider Farm",
+   "internal": "atlanteans_spiderfarm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_spiderfarm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     7,
+     "corn"
+    ],
+    [
+     7,
+     "water"
+    ]
+   ],
+   "produces": [
+    "spider_silk"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Weaving Mill",
+   "internal": "atlanteans_weaving_mill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_weaving_mill/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "planks"
+    ],
+    [
+     4,
+     "gold_thread"
+    ],
+    [
+     8,
+     "spider_silk"
+    ]
+   ],
+   "produces": [
+    "spidercloth"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Coal Mine",
+   "internal": "atlanteans_coalmine",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_coalmine/",
+   "cost": [
+    [
+     7,
+     "log"
+    ],
+    [
+     4,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     10,
+     "atlanteans_bread"
+    ],
+    [
+     10,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ]
+   ],
+   "produces": [
+    "coal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Crystal Mine",
+   "internal": "atlanteans_crystalmine",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_crystalmine/",
+   "cost": [
+    [
+     7,
+     "log"
+    ],
+    [
+     4,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     10,
+     "atlanteans_bread"
+    ],
+    [
+     10,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ]
+   ],
+   "produces": [
+    "diamond"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Gold Mine",
+   "internal": "atlanteans_goldmine",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_goldmine/",
+   "cost": [
+    [
+     7,
+     "log"
+    ],
+    [
+     4,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     10,
+     "atlanteans_bread"
+    ],
+    [
+     10,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ]
+   ],
+   "produces": [
+    "gold_ore"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Iron Mine",
+   "internal": "atlanteans_ironmine",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_ironmine/",
+   "cost": [
+    [
+     7,
+     "log"
+    ],
+    [
+     4,
+     "planks"
+    ],
+    [
+     1,
+     "spidercloth"
+    ],
+    [
+     10,
+     "atlanteans_bread"
+    ],
+    [
+     10,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ]
+   ],
+   "produces": [
+    "iron_ore"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "atlanteans",
+   "name": "Port",
+   "internal": "atlanteans_port",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/atlanteans/buildings/atlanteans_port/",
+   "cost": [
+    [
+     1,
+     "diamond"
+    ],
+    [
+     2,
+     "gold"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     3,
+     "planks"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     3,
+     "spidercloth"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Headquarters",
+   "internal": "frisians_headquarters",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_headquarters/",
+   "cost": [],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Aqua Farm",
+   "internal": "frisians_aqua_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_aqua_farm/",
+   "cost": [
+    [
+     2,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     2,
+     "fruit"
+    ],
+    [
+     5,
+     "water"
+    ]
+   ],
+   "produces": [
+    "fish"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Beekeeper’s House",
+   "internal": "frisians_beekeepers_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_beekeepers_house/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ]
+   ],
+   "produces": [
+    "honey"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Berry Farm",
+   "internal": "frisians_berry_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_berry_farm/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Charcoal Burner’s House",
+   "internal": "frisians_charcoal_burners_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_charcoal_burners_house/",
+   "cost": [
+    [
+     2,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     6,
+     "log"
+    ]
+   ],
+   "produces": [
+    "coal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Clay Pit",
+   "internal": "frisians_clay_pit",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_clay_pit/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     4,
+     "water"
+    ]
+   ],
+   "produces": [
+    "clay"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Fisher’s House",
+   "internal": "frisians_fishers_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_fishers_house/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [
+    "fish"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Forester’s House",
+   "internal": "frisians_foresters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_foresters_house/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Fruit Collector’s House",
+   "internal": "frisians_collectors_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_collectors_house/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [
+    "fruit"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Hunter’s House",
+   "internal": "frisians_hunters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_hunters_house/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [
+    "fur"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Quarry",
+   "internal": "frisians_quarry",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_quarry/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Reed Farm",
+   "internal": "frisians_reed_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_reed_farm/",
+   "cost": [
+    [
+     2,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [
+    "reed"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Scout’s House",
+   "internal": "frisians_scouts_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_scouts_house/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     2,
+     "ration"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Sentinel",
+   "internal": "frisians_sentinel",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_sentinel/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Well",
+   "internal": "frisians_well",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_well/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ]
+   ],
+   "produces": [
+    "water"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Woodcutter’s House",
+   "internal": "frisians_woodcutters_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_woodcutters_house/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     7,
+     "barley"
+    ],
+    [
+     7,
+     "water"
+    ]
+   ],
+   "produces": [
+    "log",
+    "bread_frisians"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Barracks",
+   "internal": "frisians_barracks",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_barracks/",
+   "cost": [
+    [
+     4,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "fur_garment"
+    ],
+    [
+     8,
+     "sword_short"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Blacksmithy",
+   "internal": "frisians_blacksmithy",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_blacksmithy/",
+   "cost": [
+    [
+     2,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     7,
+     "iron"
+    ],
+    [
+     7,
+     "log"
+    ],
+    [
+     4,
+     "reed"
+    ],
+    [
+     3,
+     "brick"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     7,
+     "barley"
+    ],
+    [
+     7,
+     "water"
+    ]
+   ],
+   "produces": [
+    "basket",
+    "beer"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Brick Kiln",
+   "internal": "frisians_brick_kiln",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_brick_kiln/",
+   "cost": [
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     6,
+     "clay"
+    ],
+    [
+     3,
+     "coal"
+    ],
+    [
+     3,
+     "granite"
+    ]
+   ],
+   "produces": [
+    "brick"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Charcoal Kiln",
+   "internal": "frisians_charcoal_kiln",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_charcoal_kiln/",
+   "cost": [
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     4,
+     "clay"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "coal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Ferry Yard",
+   "internal": "frisians_ferry_yard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_ferry_yard/",
+   "cost": [
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "cloth"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     3,
+     "cloth"
+    ],
+    [
+     6,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Furnace",
+   "internal": "frisians_furnace",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_furnace/",
+   "cost": [
+    [
+     3,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold_ore"
+    ],
+    [
+     8,
+     "iron_ore"
+    ]
+   ],
+   "produces": [
+    "gold"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Outpost",
+   "internal": "frisians_outpost",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_outpost/",
+   "cost": [
+    [
+     5,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Recycling Center",
+   "internal": "frisians_recycling_center",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_recycling_center/",
+   "cost": [
+    [
+     3,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "fur_garment_old"
+    ],
+    [
+     8,
+     "scrap_iron"
+    ],
+    [
+     8,
+     "scrap_metal_mixed"
+    ],
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     8,
+     "fur"
+    ]
+   ],
+   "produces": [
+    "fur",
+    "fur_garment"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Shipyard",
+   "internal": "frisians_shipyard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_shipyard/",
+   "cost": [
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "cloth"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     3,
+     "clay"
+    ],
+    [
+     6,
+     "cloth"
+    ],
+    [
+     10,
+     "log"
+    ],
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "iron"
+    ]
+   ],
+   "produces": [
+    "helmet"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Smokery",
+   "internal": "frisians_smokery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_smokery/",
+   "cost": [
+    [
+     2,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     6,
+     "fish"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     6,
+     "meat"
+    ],
+    [
+     3,
+     "brick"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     4,
+     "bread_frisians"
+    ],
+    [
+     4,
+     "fruit"
+    ],
+    [
+     4,
+     "smoked_fish"
+    ],
+    [
+     4,
+     "smoked_meat"
+    ]
+   ],
+   "produces": [
+    "smoked_fish",
+    "ration"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Training Camp",
+   "internal": "frisians_training_camp",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_training_camp/",
+   "cost": [
+    [
+     5,
+     "brick"
+    ],
+    [
+     1,
+     "gold"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ],
+    [
+     6,
+     "beer"
+    ],
+    [
+     6,
+     "bread_frisians"
+    ],
+    [
+     2,
+     "fur_garment_studded"
+    ],
+    [
+     2,
+     "helmet"
+    ],
+    [
+     6,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ],
+    [
+     2,
+     "sword_broad"
+    ],
+    [
+     2,
+     "sword_double"
+    ],
+    [
+     2,
+     "sword_long"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Warehouse",
+   "internal": "frisians_warehouse",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_warehouse/",
+   "cost": [
+    [
+     5,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Weaving Mill",
+   "internal": "frisians_weaving_mill",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_weaving_mill/",
+   "cost": [
+    [
+     4,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     6,
+     "fur"
+    ],
+    [
+     6,
+     "reed"
+    ],
+    [
+     4,
+     "beer"
+    ],
+    [
+     4,
+     "fruit"
+    ],
+    [
+     4,
+     "honey_bread"
+    ],
+    [
+     4,
+     "smoked_fish"
+    ],
+    [
+     4,
+     "smoked_meat"
+    ],
+    [
+     8,
+     "barley"
+    ],
+    [
+     6,
+     "honey"
+    ],
+    [
+     8,
+     "water"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ],
+    [
+     8,
+     "barley"
+    ],
+    [
+     6,
+     "honey"
+    ],
+    [
+     8,
+     "water"
+    ],
+    [
+     8,
+     "fur_garment"
+    ],
+    [
+     4,
+     "gold"
+    ],
+    [
+     8,
+     "iron"
+    ]
+   ],
+   "produces": [
+    "cloth",
+    "meal",
+    "bread_frisians",
+    "helmet_golden",
+    "beer",
+    "fur_garment_golden"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Diker’s House",
+   "internal": "frisians_dikers_house",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_dikers_house/",
+   "cost": [
+    [
+     2,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Farm",
+   "internal": "frisians_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_farm/",
+   "cost": [
+    [
+     3,
+     "brick"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ]
+   ],
+   "produces": [
+    "barley"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Fortress",
+   "internal": "frisians_fortress",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_fortress/",
+   "cost": [
+    [
+     10,
+     "brick"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     5,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Market",
+   "internal": "frisians_market",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_market/",
+   "cost": [
+    [
+     5,
+     "brick"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     4,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Reindeer Farm",
+   "internal": "frisians_reindeer_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_reindeer_farm/",
+   "cost": [
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "reed"
+    ],
+    [
+     8,
+     "barley"
+    ],
+    [
+     8,
+     "water"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Tower",
+   "internal": "frisians_tower",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_tower/",
+   "cost": [
+    [
+     6,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     3,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Training Arena",
+   "internal": "frisians_training_arena",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_training_arena/",
+   "cost": [
+    [
+     6,
+     "brick"
+    ],
+    [
+     3,
+     "gold"
+    ],
+    [
+     3,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     4,
+     "reed"
+    ],
+    [
+     2,
+     "fur_garment_golden"
+    ],
+    [
+     2,
+     "helmet_golden"
+    ],
+    [
+     6,
+     "honey_bread"
+    ],
+    [
+     6,
+     "mead"
+    ],
+    [
+     6,
+     "smoked_fish"
+    ],
+    [
+     6,
+     "smoked_meat"
+    ],
+    [
+     3,
+     "sword_broad"
+    ],
+    [
+     3,
+     "sword_double"
+    ],
+    [
+     3,
+     "sword_long"
+    ],
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     8,
+     "ration"
+    ],
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     8,
+     "ration"
+    ],
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     8,
+     "ration"
+    ],
+    [
+     1,
+     "brick"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "reed"
+    ],
+    [
+     8,
+     "ration"
+    ],
+    [
+     8,
+     "meal"
+    ],
+    [
+     8,
+     "meal"
+    ],
+    [
+     8,
+     "meal"
+    ],
+    [
+     8,
+     "meal"
+    ]
+   ],
+   "produces": [
+    "coal",
+    "gold_ore",
+    "iron_ore",
+    "granite",
+    "coal",
+    "gold_ore",
+    "iron_ore",
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "frisians",
+   "name": "Port",
+   "internal": "frisians_port",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/frisians/buildings/frisians_port/",
+   "cost": [
+    [
+     6,
+     "brick"
+    ],
+    [
+     2,
+     "cloth"
+    ],
+    [
+     2,
+     "gold"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     4,
+     "reed"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Headquarters",
+   "internal": "amazons_headquarters",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_headquarters/",
+   "cost": [],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Hunter-Gatherer’s Hut",
+   "internal": "amazons_hunter_gatherers_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_hunter_gatherers_hut/",
+   "cost": [
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ]
+   ],
+   "produces": [
+    "fish"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Jungle Preserver’s Hut",
+   "internal": "amazons_jungle_preservers_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_jungle_preservers_hut/",
+   "cost": [
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Liana Cutter’s Hut",
+   "internal": "amazons_liana_cutters_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_liana_cutters_hut/",
+   "cost": [
+    [
+     5,
+     "log"
+    ]
+   ],
+   "produces": [
+    "liana"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Patrol Post",
+   "internal": "amazons_patrol_post",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_patrol_post/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Scout’s Hut",
+   "internal": "amazons_scouts_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_scouts_hut/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ],
+    [
+     2,
+     "ration"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Stonecutter’s Hut",
+   "internal": "amazons_stonecutters_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_stonecutters_hut/",
+   "cost": [
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Treetop Sentry",
+   "internal": "amazons_treetop_sentry",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_treetop_sentry/",
+   "cost": [
+    [
+     1,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Water Gatherer’s Hut",
+   "internal": "amazons_water_gatherers_hut",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_water_gatherers_hut/",
+   "cost": [
+    [
+     1,
+     "granite"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "rubber"
+    ]
+   ],
+   "produces": [
+    "water"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Wilderness Keeper’s Tent",
+   "internal": "amazons_wilderness_keepers_tent",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_wilderness_keepers_tent/",
+   "cost": [
+    [
+     1,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     4,
+     "log"
+    ]
+   ],
+   "produces": [
+    "log",
+    "balsa"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Cassava Root Cooker",
+   "internal": "amazons_cassava_root_cooker",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_cassava_root_cooker/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     4,
+     "cassavaroot"
+    ],
+    [
+     8,
+     "water"
+    ]
+   ],
+   "produces": [
+    "amazons_bread"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Charcoal Kiln",
+   "internal": "amazons_charcoal_kiln",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_charcoal_kiln/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     1,
+     "ironwood"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [
+    "coal"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Chocolate Brewery",
+   "internal": "amazons_chocolate_brewery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_chocolate_brewery/",
+   "cost": [
+    [
+     1,
+     "balsa"
+    ],
+    [
+     1,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "rubber"
+    ],
+    [
+     4,
+     "cocoa_beans"
+    ],
+    [
+     8,
+     "water"
+    ]
+   ],
+   "produces": [
+    "chocolate"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Dressmakery",
+   "internal": "amazons_dressmakery",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_dressmakery/",
+   "cost": [
+    [
+     3,
+     "balsa"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ],
+    [
+     3,
+     "rubber"
+    ],
+    [
+     6,
+     "balsa"
+    ],
+    [
+     3,
+     "gold"
+    ],
+    [
+     2,
+     "ironwood"
+    ],
+    [
+     6,
+     "rope"
+    ],
+    [
+     9,
+     "rubber"
+    ]
+   ],
+   "produces": [
+    "armor_wooden"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Ferry Yard",
+   "internal": "amazons_ferry_yard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_ferry_yard/",
+   "cost": [
+    [
+     2,
+     "balsa"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     3,
+     "rubber"
+    ],
+    [
+     8,
+     "log"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Food Preserver",
+   "internal": "amazons_food_preserver",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_food_preserver/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     1,
+     "rubber"
+    ],
+    [
+     6,
+     "amazons_bread"
+    ],
+    [
+     3,
+     "coal"
+    ],
+    [
+     6,
+     "fish"
+    ],
+    [
+     6,
+     "meat"
+    ]
+   ],
+   "produces": [
+    "ration"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Furnace",
+   "internal": "amazons_furnace",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_furnace/",
+   "cost": [
+    [
+     5,
+     "granite"
+    ],
+    [
+     2,
+     "ironwood"
+    ],
+    [
+     8,
+     "coal"
+    ],
+    [
+     8,
+     "gold_dust"
+    ]
+   ],
+   "produces": [
+    "gold"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Gardening Center",
+   "internal": "amazons_gardening_center",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_gardening_center/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     3,
+     "coal"
+    ],
+    [
+     3,
+     "fish"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Initiation Site",
+   "internal": "amazons_initiation_site",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_initiation_site/",
+   "cost": [
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     5,
+     "rubber"
+    ],
+    [
+     5,
+     "amazons_bread"
+    ],
+    [
+     3,
+     "fish"
+    ],
+    [
+     3,
+     "meat"
+    ],
+    [
+     5,
+     "spear_wooden"
+    ],
+    [
+     5,
+     "tunic"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Rare Tree Plantation",
+   "internal": "amazons_rare_tree_plantation",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_rare_tree_plantation/",
+   "cost": [
+    [
+     3,
+     "granite"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     3,
+     "rope"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Rope Weaver Booth",
+   "internal": "amazons_rope_weaver_booth",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_rope_weaver_booth/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     1,
+     "rubber"
+    ],
+    [
+     8,
+     "liana"
+    ]
+   ],
+   "produces": [
+    "rope"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Shipyard",
+   "internal": "amazons_shipyard",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_shipyard/",
+   "cost": [
+    [
+     2,
+     "balsa"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     3,
+     "rubber"
+    ],
+    [
+     5,
+     "balsa"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     3,
+     "rope"
+    ],
+    [
+     3,
+     "rubber"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Stone Workshop",
+   "internal": "amazons_stone_workshop",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_stone_workshop/",
+   "cost": [
+    [
+     2,
+     "balsa"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "ironwood"
+    ],
+    [
+     2,
+     "rubber"
+    ],
+    [
+     4,
+     "granite"
+    ],
+    [
+     6,
+     "ironwood"
+    ],
+    [
+     6,
+     "log"
+    ],
+    [
+     7,
+     "quartz"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "ironwood"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ]
+   ],
+   "produces": [
+    "chisel"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Warehouse",
+   "internal": "amazons_warehouse",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_warehouse/",
+   "cost": [
+    [
+     3,
+     "balsa"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     3,
+     "rope"
+    ],
+    [
+     1,
+     "rubber"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Warriors’ Dwelling",
+   "internal": "amazons_warriors_dwelling",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_warriors_dwelling/",
+   "cost": [
+    [
+     4,
+     "granite"
+    ],
+    [
+     3,
+     "ironwood"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Warriors’ Gathering",
+   "internal": "amazons_warriors_gathering",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_warriors_gathering/",
+   "cost": [
+    [
+     2,
+     "balsa"
+    ],
+    [
+     1,
+     "gold"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     2,
+     "ironwood"
+    ],
+    [
+     3,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     5,
+     "rubber"
+    ],
+    [
+     2,
+     "amazons_bread"
+    ],
+    [
+     5,
+     "chocolate"
+    ],
+    [
+     4,
+     "fish"
+    ],
+    [
+     4,
+     "meat"
+    ],
+    [
+     3,
+     "spear_hardened"
+    ],
+    [
+     3,
+     "spear_stone_tipped"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Cassava Plantation",
+   "internal": "amazons_cassava_plantation",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_cassava_plantation/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ]
+   ],
+   "produces": [
+    "cassavaroot"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Cocoa Farm",
+   "internal": "amazons_cocoa_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_cocoa_farm/",
+   "cost": [
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     2,
+     "rubber"
+    ],
+    [
+     5,
+     "granite"
+    ],
+    [
+     6,
+     "ironwood"
+    ],
+    [
+     2,
+     "log"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     2,
+     "rubber"
+    ]
+   ],
+   "produces": [
+    "cocoa_beans"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Market",
+   "internal": "amazons_market",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_market/",
+   "cost": [
+    [
+     3,
+     "balsa"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     3,
+     "rope"
+    ],
+    [
+     3,
+     "rubber"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Tapir Farm",
+   "internal": "amazons_tapir_farm",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_tapir_farm/",
+   "cost": [
+    [
+     5,
+     "log"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     8,
+     "cassavaroot"
+    ],
+    [
+     8,
+     "water"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Training Glade",
+   "internal": "amazons_training_glade",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_training_glade/",
+   "cost": [
+    [
+     3,
+     "gold"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "ironwood"
+    ],
+    [
+     5,
+     "log"
+    ],
+    [
+     2,
+     "quartz"
+    ],
+    [
+     2,
+     "rope"
+    ],
+    [
+     4,
+     "rubber"
+    ],
+    [
+     6,
+     "amazons_bread"
+    ],
+    [
+     2,
+     "armor_wooden"
+    ],
+    [
+     2,
+     "boots_hero"
+    ],
+    [
+     2,
+     "boots_sturdy"
+    ],
+    [
+     2,
+     "boots_swift"
+    ],
+    [
+     6,
+     "chocolate"
+    ],
+    [
+     5,
+     "fish"
+    ],
+    [
+     2,
+     "helmet_wooden"
+    ],
+    [
+     5,
+     "meat"
+    ],
+    [
+     2,
+     "protector_padded"
+    ],
+    [
+     2,
+     "vest_padded"
+    ],
+    [
+     2,
+     "warriors_coat"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Gold Digger Dwelling",
+   "internal": "amazons_gold_digger_dwelling",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_gold_digger_dwelling/",
+   "cost": [
+    [
+     4,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ],
+    [
+     3,
+     "ration"
+    ],
+    [
+     10,
+     "water"
+    ]
+   ],
+   "produces": [
+    "gold_dust"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Stone Mine",
+   "internal": "amazons_stonemine",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_stonemine/",
+   "cost": [
+    [
+     4,
+     "log"
+    ],
+    [
+     1,
+     "rope"
+    ],
+    [
+     8,
+     "ration"
+    ]
+   ],
+   "produces": [
+    "granite"
+   ],
+   "stores": []
+  },
+  {
+   "tribe": "amazons",
+   "name": "Port",
+   "internal": "amazons_port",
+   "size": "Headquarters",
+   "desc": "/encyclopedia/amazons/buildings/amazons_port/",
+   "cost": [
+    [
+     3,
+     "balsa"
+    ],
+    [
+     2,
+     "gold"
+    ],
+    [
+     2,
+     "granite"
+    ],
+    [
+     4,
+     "log"
+    ],
+    [
+     1,
+     "quartz"
+    ],
+    [
+     3,
+     "rope"
+    ],
+    [
+     3,
+     "rubber"
+    ]
+   ],
+   "produces": [],
+   "stores": []
+  }
+ ],
+ "wares": [
+  {
+   "name": "Ax",
+   "internal": "ax",
+   "desc": "/encyclopedia/barbarians/wares/ax/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Battle Ax",
+   "internal": "ax_battle",
+   "desc": "/encyclopedia/barbarians/wares/ax_battle/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Beer",
+   "internal": "beer",
+   "desc": "/encyclopedia/barbarians/wares/beer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Blackwood",
+   "internal": "blackwood",
+   "desc": "/encyclopedia/barbarians/wares/blackwood/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Bread Paddle",
+   "internal": "bread_paddle",
+   "desc": "/encyclopedia/barbarians/wares/bread_paddle/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Broad Ax",
+   "internal": "ax_broad",
+   "desc": "/encyclopedia/barbarians/wares/ax_broad/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Bronze Ax",
+   "internal": "ax_bronze",
+   "desc": "/encyclopedia/barbarians/wares/ax_bronze/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Cloth",
+   "internal": "cloth",
+   "desc": "/encyclopedia/barbarians/wares/cloth/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Coal",
+   "internal": "coal",
+   "desc": "/encyclopedia/barbarians/wares/coal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Felling Ax",
+   "internal": "felling_ax",
+   "desc": "/encyclopedia/barbarians/wares/felling_ax/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Fire Tongs",
+   "internal": "fire_tongs",
+   "desc": "/encyclopedia/barbarians/wares/fire_tongs/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Fish",
+   "internal": "fish",
+   "desc": "/encyclopedia/barbarians/wares/fish/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Fishing Rod",
+   "internal": "fishing_rod",
+   "desc": "/encyclopedia/barbarians/wares/fishing_rod/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Gold",
+   "internal": "gold",
+   "desc": "/encyclopedia/barbarians/wares/gold/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Gold Ore",
+   "internal": "gold_ore",
+   "desc": "/encyclopedia/barbarians/wares/gold_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Granite",
+   "internal": "granite",
+   "desc": "/encyclopedia/barbarians/wares/granite/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Grout",
+   "internal": "grout",
+   "desc": "/encyclopedia/barbarians/wares/grout/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Hammer",
+   "internal": "hammer",
+   "desc": "/encyclopedia/barbarians/wares/hammer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Helmet",
+   "internal": "helmet",
+   "desc": "/encyclopedia/barbarians/wares/helmet/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Hunting Spear",
+   "internal": "hunting_spear",
+   "desc": "/encyclopedia/barbarians/wares/hunting_spear/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Iron",
+   "internal": "iron",
+   "desc": "/encyclopedia/barbarians/wares/iron/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Iron Ore",
+   "internal": "iron_ore",
+   "desc": "/encyclopedia/barbarians/wares/iron_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Kitchen Tools",
+   "internal": "kitchen_tools",
+   "desc": "/encyclopedia/barbarians/wares/kitchen_tools/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Log",
+   "internal": "log",
+   "desc": "/encyclopedia/barbarians/wares/log/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Mask",
+   "internal": "helmet_mask",
+   "desc": "/encyclopedia/barbarians/wares/helmet_mask/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Meal",
+   "internal": "meal",
+   "desc": "/encyclopedia/barbarians/wares/meal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Meat",
+   "internal": "meat",
+   "desc": "/encyclopedia/barbarians/wares/meat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Pick",
+   "internal": "pick",
+   "desc": "/encyclopedia/barbarians/wares/pick/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Pitta Bread",
+   "internal": "barbarians_bread",
+   "desc": "/encyclopedia/barbarians/wares/barbarians_bread/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Ration",
+   "internal": "ration",
+   "desc": "/encyclopedia/barbarians/wares/ration/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Reed",
+   "internal": "reed",
+   "desc": "/encyclopedia/barbarians/wares/reed/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Scythe",
+   "internal": "scythe",
+   "desc": "/encyclopedia/barbarians/wares/scythe/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Sharp Ax",
+   "internal": "ax_sharp",
+   "desc": "/encyclopedia/barbarians/wares/ax_sharp/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Shovel",
+   "internal": "shovel",
+   "desc": "/encyclopedia/barbarians/wares/shovel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Snack",
+   "internal": "snack",
+   "desc": "/encyclopedia/barbarians/wares/snack/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Strong Beer",
+   "internal": "beer_strong",
+   "desc": "/encyclopedia/barbarians/wares/beer_strong/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Warhelm",
+   "internal": "helmet_warhelm",
+   "desc": "/encyclopedia/barbarians/wares/helmet_warhelm/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Warrior’s Ax",
+   "internal": "ax_warriors",
+   "desc": "/encyclopedia/barbarians/wares/ax_warriors/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Water",
+   "internal": "water",
+   "desc": "/encyclopedia/barbarians/wares/water/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Wheat",
+   "internal": "wheat",
+   "desc": "/encyclopedia/barbarians/wares/wheat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Advanced Spear",
+   "internal": "spear_advanced",
+   "desc": "/encyclopedia/empire/wares/spear_advanced/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Armor",
+   "internal": "armor",
+   "desc": "/encyclopedia/empire/wares/armor/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Basket",
+   "internal": "basket",
+   "desc": "/encyclopedia/empire/wares/basket/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Beer",
+   "internal": "beer",
+   "desc": "/encyclopedia/empire/wares/beer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Bread",
+   "internal": "empire_bread",
+   "desc": "/encyclopedia/empire/wares/empire_bread/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Bread Paddle",
+   "internal": "bread_paddle",
+   "desc": "/encyclopedia/empire/wares/bread_paddle/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Chain Armor",
+   "internal": "armor_chain",
+   "desc": "/encyclopedia/empire/wares/armor_chain/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Cloth",
+   "internal": "cloth",
+   "desc": "/encyclopedia/empire/wares/cloth/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Coal",
+   "internal": "coal",
+   "desc": "/encyclopedia/empire/wares/coal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Felling Ax",
+   "internal": "felling_ax",
+   "desc": "/encyclopedia/empire/wares/felling_ax/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Fire Tongs",
+   "internal": "fire_tongs",
+   "desc": "/encyclopedia/empire/wares/fire_tongs/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Fish",
+   "internal": "fish",
+   "desc": "/encyclopedia/empire/wares/fish/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Fishing Rod",
+   "internal": "fishing_rod",
+   "desc": "/encyclopedia/empire/wares/fishing_rod/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Flour",
+   "internal": "flour",
+   "desc": "/encyclopedia/empire/wares/flour/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Gilded Armor",
+   "internal": "armor_gilded",
+   "desc": "/encyclopedia/empire/wares/armor_gilded/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Gold",
+   "internal": "gold",
+   "desc": "/encyclopedia/empire/wares/gold/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Gold Ore",
+   "internal": "gold_ore",
+   "desc": "/encyclopedia/empire/wares/gold_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Granite",
+   "internal": "granite",
+   "desc": "/encyclopedia/empire/wares/granite/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Grape",
+   "internal": "grape",
+   "desc": "/encyclopedia/empire/wares/grape/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Hammer",
+   "internal": "hammer",
+   "desc": "/encyclopedia/empire/wares/hammer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Heavy Spear",
+   "internal": "spear_heavy",
+   "desc": "/encyclopedia/empire/wares/spear_heavy/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Helmet",
+   "internal": "armor_helmet",
+   "desc": "/encyclopedia/empire/wares/armor_helmet/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Hunting Spear",
+   "internal": "hunting_spear",
+   "desc": "/encyclopedia/empire/wares/hunting_spear/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Iron",
+   "internal": "iron",
+   "desc": "/encyclopedia/empire/wares/iron/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Iron Ore",
+   "internal": "iron_ore",
+   "desc": "/encyclopedia/empire/wares/iron_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Kitchen Tools",
+   "internal": "kitchen_tools",
+   "desc": "/encyclopedia/empire/wares/kitchen_tools/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Log",
+   "internal": "log",
+   "desc": "/encyclopedia/empire/wares/log/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Marble",
+   "internal": "marble",
+   "desc": "/encyclopedia/empire/wares/marble/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Marble Column",
+   "internal": "marble_column",
+   "desc": "/encyclopedia/empire/wares/marble_column/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Meal",
+   "internal": "meal",
+   "desc": "/encyclopedia/empire/wares/meal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Meat",
+   "internal": "meat",
+   "desc": "/encyclopedia/empire/wares/meat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Pick",
+   "internal": "pick",
+   "desc": "/encyclopedia/empire/wares/pick/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Planks",
+   "internal": "planks",
+   "desc": "/encyclopedia/empire/wares/planks/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Ration",
+   "internal": "ration",
+   "desc": "/encyclopedia/empire/wares/ration/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Saw",
+   "internal": "saw",
+   "desc": "/encyclopedia/empire/wares/saw/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Scythe",
+   "internal": "scythe",
+   "desc": "/encyclopedia/empire/wares/scythe/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Shovel",
+   "internal": "shovel",
+   "desc": "/encyclopedia/empire/wares/shovel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Spear",
+   "internal": "spear",
+   "desc": "/encyclopedia/empire/wares/spear/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "War Spear",
+   "internal": "spear_war",
+   "desc": "/encyclopedia/empire/wares/spear_war/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Water",
+   "internal": "water",
+   "desc": "/encyclopedia/empire/wares/water/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Wheat",
+   "internal": "wheat",
+   "desc": "/encyclopedia/empire/wares/wheat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Wine",
+   "internal": "wine",
+   "desc": "/encyclopedia/empire/wares/wine/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Wooden Spear",
+   "internal": "spear_wooden",
+   "desc": "/encyclopedia/empire/wares/spear_wooden/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Wool",
+   "internal": "wool",
+   "desc": "/encyclopedia/empire/wares/wool/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Advanced Shield",
+   "internal": "shield_advanced",
+   "desc": "/encyclopedia/atlanteans/wares/shield_advanced/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Blackroot",
+   "internal": "blackroot",
+   "desc": "/encyclopedia/atlanteans/wares/blackroot/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Blackroot Flour",
+   "internal": "blackroot_flour",
+   "desc": "/encyclopedia/atlanteans/wares/blackroot_flour/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Bread",
+   "internal": "atlanteans_bread",
+   "desc": "/encyclopedia/atlanteans/wares/atlanteans_bread/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Bread Paddle",
+   "internal": "bread_paddle",
+   "desc": "/encyclopedia/atlanteans/wares/bread_paddle/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Buckets",
+   "internal": "buckets",
+   "desc": "/encyclopedia/atlanteans/wares/buckets/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Coal",
+   "internal": "coal",
+   "desc": "/encyclopedia/atlanteans/wares/coal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Corn",
+   "internal": "corn",
+   "desc": "/encyclopedia/atlanteans/wares/corn/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Cornmeal",
+   "internal": "cornmeal",
+   "desc": "/encyclopedia/atlanteans/wares/cornmeal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Diamond",
+   "internal": "diamond",
+   "desc": "/encyclopedia/atlanteans/wares/diamond/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Double Trident",
+   "internal": "trident_double",
+   "desc": "/encyclopedia/atlanteans/wares/trident_double/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Fire Tongs",
+   "internal": "fire_tongs",
+   "desc": "/encyclopedia/atlanteans/wares/fire_tongs/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Fish",
+   "internal": "fish",
+   "desc": "/encyclopedia/atlanteans/wares/fish/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Fishing Net",
+   "internal": "fishing_net",
+   "desc": "/encyclopedia/atlanteans/wares/fishing_net/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Gold",
+   "internal": "gold",
+   "desc": "/encyclopedia/atlanteans/wares/gold/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Gold Ore",
+   "internal": "gold_ore",
+   "desc": "/encyclopedia/atlanteans/wares/gold_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Gold Thread",
+   "internal": "gold_thread",
+   "desc": "/encyclopedia/atlanteans/wares/gold_thread/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Golden Tabard",
+   "internal": "tabard_golden",
+   "desc": "/encyclopedia/atlanteans/wares/tabard_golden/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Granite",
+   "internal": "granite",
+   "desc": "/encyclopedia/atlanteans/wares/granite/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Hammer",
+   "internal": "hammer",
+   "desc": "/encyclopedia/atlanteans/wares/hammer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Heavy Double Trident",
+   "internal": "trident_heavy_double",
+   "desc": "/encyclopedia/atlanteans/wares/trident_heavy_double/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Hook Pole",
+   "internal": "hook_pole",
+   "desc": "/encyclopedia/atlanteans/wares/hook_pole/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Hunting Bow",
+   "internal": "hunting_bow",
+   "desc": "/encyclopedia/atlanteans/wares/hunting_bow/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Iron",
+   "internal": "iron",
+   "desc": "/encyclopedia/atlanteans/wares/iron/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Iron Ore",
+   "internal": "iron_ore",
+   "desc": "/encyclopedia/atlanteans/wares/iron_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Light Trident",
+   "internal": "trident_light",
+   "desc": "/encyclopedia/atlanteans/wares/trident_light/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Log",
+   "internal": "log",
+   "desc": "/encyclopedia/atlanteans/wares/log/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Long Trident",
+   "internal": "trident_long",
+   "desc": "/encyclopedia/atlanteans/wares/trident_long/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Meat",
+   "internal": "meat",
+   "desc": "/encyclopedia/atlanteans/wares/meat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Milking Tongs",
+   "internal": "milking_tongs",
+   "desc": "/encyclopedia/atlanteans/wares/milking_tongs/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Pick",
+   "internal": "pick",
+   "desc": "/encyclopedia/atlanteans/wares/pick/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Planks",
+   "internal": "planks",
+   "desc": "/encyclopedia/atlanteans/wares/planks/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Quartz",
+   "internal": "quartz",
+   "desc": "/encyclopedia/atlanteans/wares/quartz/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Saw",
+   "internal": "saw",
+   "desc": "/encyclopedia/atlanteans/wares/saw/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Scythe",
+   "internal": "scythe",
+   "desc": "/encyclopedia/atlanteans/wares/scythe/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Shovel",
+   "internal": "shovel",
+   "desc": "/encyclopedia/atlanteans/wares/shovel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Smoked Fish",
+   "internal": "smoked_fish",
+   "desc": "/encyclopedia/atlanteans/wares/smoked_fish/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Smoked Meat",
+   "internal": "smoked_meat",
+   "desc": "/encyclopedia/atlanteans/wares/smoked_meat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Spider Silk",
+   "internal": "spider_silk",
+   "desc": "/encyclopedia/atlanteans/wares/spider_silk/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Spidercloth",
+   "internal": "spidercloth",
+   "desc": "/encyclopedia/atlanteans/wares/spidercloth/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Steel Shield",
+   "internal": "shield_steel",
+   "desc": "/encyclopedia/atlanteans/wares/shield_steel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Steel Trident",
+   "internal": "trident_steel",
+   "desc": "/encyclopedia/atlanteans/wares/trident_steel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Tabard",
+   "internal": "tabard",
+   "desc": "/encyclopedia/atlanteans/wares/tabard/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Water",
+   "internal": "water",
+   "desc": "/encyclopedia/atlanteans/wares/water/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Barley",
+   "internal": "barley",
+   "desc": "/encyclopedia/frisians/wares/barley/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Basket",
+   "internal": "basket",
+   "desc": "/encyclopedia/frisians/wares/basket/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Beer",
+   "internal": "beer",
+   "desc": "/encyclopedia/frisians/wares/beer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Bread",
+   "internal": "bread_frisians",
+   "desc": "/encyclopedia/frisians/wares/bread_frisians/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Bread Paddle",
+   "internal": "bread_paddle",
+   "desc": "/encyclopedia/frisians/wares/bread_paddle/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Brick",
+   "internal": "brick",
+   "desc": "/encyclopedia/frisians/wares/brick/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Broadsword",
+   "internal": "sword_broad",
+   "desc": "/encyclopedia/frisians/wares/sword_broad/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Clay",
+   "internal": "clay",
+   "desc": "/encyclopedia/frisians/wares/clay/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Cloth",
+   "internal": "cloth",
+   "desc": "/encyclopedia/frisians/wares/cloth/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Coal",
+   "internal": "coal",
+   "desc": "/encyclopedia/frisians/wares/coal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Double-edged Sword",
+   "internal": "sword_double",
+   "desc": "/encyclopedia/frisians/wares/sword_double/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Felling Ax",
+   "internal": "felling_ax",
+   "desc": "/encyclopedia/frisians/wares/felling_ax/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fire Tongs",
+   "internal": "fire_tongs",
+   "desc": "/encyclopedia/frisians/wares/fire_tongs/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fish",
+   "internal": "fish",
+   "desc": "/encyclopedia/frisians/wares/fish/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fishing Net",
+   "internal": "fishing_net",
+   "desc": "/encyclopedia/frisians/wares/fishing_net/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fruit",
+   "internal": "fruit",
+   "desc": "/encyclopedia/frisians/wares/fruit/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fur",
+   "internal": "fur",
+   "desc": "/encyclopedia/frisians/wares/fur/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fur Garment",
+   "internal": "fur_garment",
+   "desc": "/encyclopedia/frisians/wares/fur_garment/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Gold",
+   "internal": "gold",
+   "desc": "/encyclopedia/frisians/wares/gold/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Gold Ore",
+   "internal": "gold_ore",
+   "desc": "/encyclopedia/frisians/wares/gold_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Golden Fur Garment",
+   "internal": "fur_garment_golden",
+   "desc": "/encyclopedia/frisians/wares/fur_garment_golden/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Golden Helmet",
+   "internal": "helmet_golden",
+   "desc": "/encyclopedia/frisians/wares/helmet_golden/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Granite",
+   "internal": "granite",
+   "desc": "/encyclopedia/frisians/wares/granite/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Hammer",
+   "internal": "hammer",
+   "desc": "/encyclopedia/frisians/wares/hammer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Helmet",
+   "internal": "helmet",
+   "desc": "/encyclopedia/frisians/wares/helmet/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Honey",
+   "internal": "honey",
+   "desc": "/encyclopedia/frisians/wares/honey/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Honey Bread",
+   "internal": "honey_bread",
+   "desc": "/encyclopedia/frisians/wares/honey_bread/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Hunting Spear",
+   "internal": "hunting_spear",
+   "desc": "/encyclopedia/frisians/wares/hunting_spear/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Iron",
+   "internal": "iron",
+   "desc": "/encyclopedia/frisians/wares/iron/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Iron Ore",
+   "internal": "iron_ore",
+   "desc": "/encyclopedia/frisians/wares/iron_ore/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Kitchen Tools",
+   "internal": "kitchen_tools",
+   "desc": "/encyclopedia/frisians/wares/kitchen_tools/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Log",
+   "internal": "log",
+   "desc": "/encyclopedia/frisians/wares/log/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Long Sword",
+   "internal": "sword_long",
+   "desc": "/encyclopedia/frisians/wares/sword_long/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Mead",
+   "internal": "mead",
+   "desc": "/encyclopedia/frisians/wares/mead/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Meal",
+   "internal": "meal",
+   "desc": "/encyclopedia/frisians/wares/meal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Meat",
+   "internal": "meat",
+   "desc": "/encyclopedia/frisians/wares/meat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Mixed Scrap Metal",
+   "internal": "scrap_metal_mixed",
+   "desc": "/encyclopedia/frisians/wares/scrap_metal_mixed/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Needles",
+   "internal": "needles",
+   "desc": "/encyclopedia/frisians/wares/needles/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Old Fur Garment",
+   "internal": "fur_garment_old",
+   "desc": "/encyclopedia/frisians/wares/fur_garment_old/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Pick",
+   "internal": "pick",
+   "desc": "/encyclopedia/frisians/wares/pick/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Ration",
+   "internal": "ration",
+   "desc": "/encyclopedia/frisians/wares/ration/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Reed",
+   "internal": "reed",
+   "desc": "/encyclopedia/frisians/wares/reed/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Scrap Iron",
+   "internal": "scrap_iron",
+   "desc": "/encyclopedia/frisians/wares/scrap_iron/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Scythe",
+   "internal": "scythe",
+   "desc": "/encyclopedia/frisians/wares/scythe/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Short Sword",
+   "internal": "sword_short",
+   "desc": "/encyclopedia/frisians/wares/sword_short/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Shovel",
+   "internal": "shovel",
+   "desc": "/encyclopedia/frisians/wares/shovel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Smoked Fish",
+   "internal": "smoked_fish",
+   "desc": "/encyclopedia/frisians/wares/smoked_fish/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Smoked Meat",
+   "internal": "smoked_meat",
+   "desc": "/encyclopedia/frisians/wares/smoked_meat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Studded Fur Garment",
+   "internal": "fur_garment_studded",
+   "desc": "/encyclopedia/frisians/wares/fur_garment_studded/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Water",
+   "internal": "water",
+   "desc": "/encyclopedia/frisians/wares/water/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Balsa",
+   "internal": "balsa",
+   "desc": "/encyclopedia/amazons/wares/balsa/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Bread",
+   "internal": "amazons_bread",
+   "desc": "/encyclopedia/amazons/wares/amazons_bread/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Cassava Root",
+   "internal": "cassavaroot",
+   "desc": "/encyclopedia/amazons/wares/cassavaroot/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Chisel",
+   "internal": "chisel",
+   "desc": "/encyclopedia/amazons/wares/chisel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Chocolate",
+   "internal": "chocolate",
+   "desc": "/encyclopedia/amazons/wares/chocolate/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Coal",
+   "internal": "coal",
+   "desc": "/encyclopedia/amazons/wares/coal/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Cocoa Beans",
+   "internal": "cocoa_beans",
+   "desc": "/encyclopedia/amazons/wares/cocoa_beans/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Felling Ax",
+   "internal": "felling_ax",
+   "desc": "/encyclopedia/amazons/wares/felling_ax/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Firestones",
+   "internal": "firestones",
+   "desc": "/encyclopedia/amazons/wares/firestones/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Fish",
+   "internal": "fish",
+   "desc": "/encyclopedia/amazons/wares/fish/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Gold",
+   "internal": "gold",
+   "desc": "/encyclopedia/amazons/wares/gold/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Gold Dust",
+   "internal": "gold_dust",
+   "desc": "/encyclopedia/amazons/wares/gold_dust/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Granite",
+   "internal": "granite",
+   "desc": "/encyclopedia/amazons/wares/granite/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Hammer",
+   "internal": "hammer",
+   "desc": "/encyclopedia/amazons/wares/hammer/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Hardened Spear",
+   "internal": "spear_hardened",
+   "desc": "/encyclopedia/amazons/wares/spear_hardened/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Hero Boots",
+   "internal": "boots_hero",
+   "desc": "/encyclopedia/amazons/wares/boots_hero/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Ironwood",
+   "internal": "ironwood",
+   "desc": "/encyclopedia/amazons/wares/ironwood/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Kitchen Tools",
+   "internal": "kitchen_tools",
+   "desc": "/encyclopedia/amazons/wares/kitchen_tools/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Liana",
+   "internal": "liana",
+   "desc": "/encyclopedia/amazons/wares/liana/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Light Wooden Armor",
+   "internal": "armor_wooden",
+   "desc": "/encyclopedia/amazons/wares/armor_wooden/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Log",
+   "internal": "log",
+   "desc": "/encyclopedia/amazons/wares/log/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Machete",
+   "internal": "machete",
+   "desc": "/encyclopedia/amazons/wares/machete/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Meat",
+   "internal": "meat",
+   "desc": "/encyclopedia/amazons/wares/meat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Needles",
+   "internal": "needles",
+   "desc": "/encyclopedia/amazons/wares/needles/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Padded Protector",
+   "internal": "protector_padded",
+   "desc": "/encyclopedia/amazons/wares/protector_padded/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Padded Vest",
+   "internal": "vest_padded",
+   "desc": "/encyclopedia/amazons/wares/vest_padded/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Pick",
+   "internal": "pick",
+   "desc": "/encyclopedia/amazons/wares/pick/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Quartz",
+   "internal": "quartz",
+   "desc": "/encyclopedia/amazons/wares/quartz/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Ration",
+   "internal": "ration",
+   "desc": "/encyclopedia/amazons/wares/ration/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Rope",
+   "internal": "rope",
+   "desc": "/encyclopedia/amazons/wares/rope/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Rubber",
+   "internal": "rubber",
+   "desc": "/encyclopedia/amazons/wares/rubber/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Shovel",
+   "internal": "shovel",
+   "desc": "/encyclopedia/amazons/wares/shovel/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Stone Bowl",
+   "internal": "stone_bowl",
+   "desc": "/encyclopedia/amazons/wares/stone_bowl/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Stone-tipped Spear",
+   "internal": "spear_stone_tipped",
+   "desc": "/encyclopedia/amazons/wares/spear_stone_tipped/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Sturdy Boots",
+   "internal": "boots_sturdy",
+   "desc": "/encyclopedia/amazons/wares/boots_sturdy/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Swift Boots",
+   "internal": "boots_swift",
+   "desc": "/encyclopedia/amazons/wares/boots_swift/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Tunic",
+   "internal": "tunic",
+   "desc": "/encyclopedia/amazons/wares/tunic/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Warrior’s Coat",
+   "internal": "warriors_coat",
+   "desc": "/encyclopedia/amazons/wares/warriors_coat/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Water",
+   "internal": "water",
+   "desc": "/encyclopedia/amazons/wares/water/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Wooden Helmet",
+   "internal": "helmet_wooden",
+   "desc": "/encyclopedia/amazons/wares/helmet_wooden/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Wooden Spear",
+   "internal": "spear_wooden",
+   "desc": "/encyclopedia/amazons/wares/spear_wooden/",
+   "produced_at": [],
+   "produced_by": [],
+   "tribe": "amazons"
+  }
+ ],
+ "workers": [
+  {
+   "name": "Baker",
+   "internal": "barbarians_baker",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_baker/",
+   "works_at": [],
+   "becomes": [
+    "Master Blacksmith (exp 12)",
+    "Master Brewer (exp 10)"
+   ],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Builder",
+   "internal": "barbarians_builder",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_builder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Carrier",
+   "internal": "barbarians_carrier",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_carrier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Cattle Breeder",
+   "internal": "barbarians_cattlebreeder",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_cattlebreeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Charcoal Burner",
+   "internal": "barbarians_charcoal_burner",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_charcoal_burner/",
+   "works_at": [],
+   "becomes": [
+    "Master Miner (exp 28)",
+    "enhanced-from - Enhanced from: [ Miner](#barbarians_miner) (at experience level 19)"
+   ],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Farmer",
+   "internal": "barbarians_farmer",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Ferry",
+   "internal": "barbarians_ferry",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_ferry/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Fisher",
+   "internal": "barbarians_fisher",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_fisher/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Gamekeeper",
+   "internal": "barbarians_gamekeeper",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_gamekeeper/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Gardener",
+   "internal": "barbarians_gardener",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_gardener/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Geologist",
+   "internal": "barbarians_geologist",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_geologist/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Helmsmith",
+   "internal": "barbarians_helmsmith",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_helmsmith/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Hunter",
+   "internal": "barbarians_hunter",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_hunter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Innkeeper",
+   "internal": "barbarians_innkeeper",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_innkeeper/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Lime-Burner",
+   "internal": "barbarians_lime_burner",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_lime_burner/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Lumberjack",
+   "internal": "barbarians_lumberjack",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_lumberjack/",
+   "works_at": [],
+   "becomes": [
+    "enhanced-from - Enhanced from: [ Blacksmith](#barbarians_blacksmith) (at experience level 12)",
+    "enhanced-from - Enhanced from: [ Brewer](#barbarians_brewer) (at experience level 10)",
+    "enhanced-from - Enhanced from: [ Chief Miner](#barbarians_miner_chief) (at experience level 28)",
+    "Chief Miner (exp 19)"
+   ],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Ox",
+   "internal": "barbarians_ox",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_ox/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Ranger",
+   "internal": "barbarians_ranger",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_ranger/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Recruit",
+   "internal": "barbarians_recruit",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_recruit/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Scout",
+   "internal": "barbarians_scout",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_scout/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Shipwright",
+   "internal": "barbarians_shipwright",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_shipwright/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Smelter",
+   "internal": "barbarians_smelter",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_smelter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Soldier",
+   "internal": "barbarians_soldier",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_soldier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Stonemason",
+   "internal": "barbarians_stonemason",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_stonemason/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Trainer",
+   "internal": "barbarians_trainer",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_trainer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Weaver",
+   "internal": "barbarians_weaver",
+   "desc": "/encyclopedia/barbarians/workers/barbarians_weaver/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "barbarians"
+  },
+  {
+   "name": "Armorsmith",
+   "internal": "empire_armorsmith",
+   "desc": "/encyclopedia/empire/workers/empire_armorsmith/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Baker",
+   "internal": "empire_baker",
+   "desc": "/encyclopedia/empire/workers/empire_baker/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Brewer",
+   "internal": "empire_brewer",
+   "desc": "/encyclopedia/empire/workers/empire_brewer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Builder",
+   "internal": "empire_builder",
+   "desc": "/encyclopedia/empire/workers/empire_builder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Carpenter",
+   "internal": "empire_carpenter",
+   "desc": "/encyclopedia/empire/workers/empire_carpenter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Carrier",
+   "internal": "empire_carrier",
+   "desc": "/encyclopedia/empire/workers/empire_carrier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Charcoal Burner",
+   "internal": "empire_charcoal_burner",
+   "desc": "/encyclopedia/empire/workers/empire_charcoal_burner/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Donkey",
+   "internal": "empire_donkey",
+   "desc": "/encyclopedia/empire/workers/empire_donkey/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Donkey Breeder",
+   "internal": "empire_donkeybreeder",
+   "desc": "/encyclopedia/empire/workers/empire_donkeybreeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Farmer",
+   "internal": "empire_farmer",
+   "desc": "/encyclopedia/empire/workers/empire_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Ferry",
+   "internal": "empire_ferry",
+   "desc": "/encyclopedia/empire/workers/empire_ferry/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Fisher",
+   "internal": "empire_fisher",
+   "desc": "/encyclopedia/empire/workers/empire_fisher/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Forester",
+   "internal": "empire_forester",
+   "desc": "/encyclopedia/empire/workers/empire_forester/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Geologist",
+   "internal": "empire_geologist",
+   "desc": "/encyclopedia/empire/workers/empire_geologist/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Hunter",
+   "internal": "empire_hunter",
+   "desc": "/encyclopedia/empire/workers/empire_hunter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Innkeeper",
+   "internal": "empire_innkeeper",
+   "desc": "/encyclopedia/empire/workers/empire_innkeeper/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Lumberjack",
+   "internal": "empire_lumberjack",
+   "desc": "/encyclopedia/empire/workers/empire_lumberjack/",
+   "works_at": [],
+   "becomes": [
+    "enhanced-from - Enhanced from: [ Miner](#empire_miner) (at experience level 19)"
+   ],
+   "tribe": "empire"
+  },
+  {
+   "name": "Miller",
+   "internal": "empire_miller",
+   "desc": "/encyclopedia/empire/workers/empire_miller/",
+   "works_at": [],
+   "becomes": [
+    "Master Miner (exp 19)"
+   ],
+   "tribe": "empire"
+  },
+  {
+   "name": "Pig Breeder",
+   "internal": "empire_pigbreeder",
+   "desc": "/encyclopedia/empire/workers/empire_pigbreeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Recruit",
+   "internal": "empire_recruit",
+   "desc": "/encyclopedia/empire/workers/empire_recruit/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Scout",
+   "internal": "empire_scout",
+   "desc": "/encyclopedia/empire/workers/empire_scout/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Shepherd",
+   "internal": "empire_shepherd",
+   "desc": "/encyclopedia/empire/workers/empire_shepherd/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Shipwright",
+   "internal": "empire_shipwright",
+   "desc": "/encyclopedia/empire/workers/empire_shipwright/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Smelter",
+   "internal": "empire_smelter",
+   "desc": "/encyclopedia/empire/workers/empire_smelter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Soldier",
+   "internal": "empire_soldier",
+   "desc": "/encyclopedia/empire/workers/empire_soldier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Stonemason",
+   "internal": "empire_stonemason",
+   "desc": "/encyclopedia/empire/workers/empire_stonemason/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Toolsmith",
+   "internal": "empire_toolsmith",
+   "desc": "/encyclopedia/empire/workers/empire_toolsmith/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Trainer",
+   "internal": "empire_trainer",
+   "desc": "/encyclopedia/empire/workers/empire_trainer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Vine Farmer",
+   "internal": "empire_vinefarmer",
+   "desc": "/encyclopedia/empire/workers/empire_vinefarmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Vintner",
+   "internal": "empire_vintner",
+   "desc": "/encyclopedia/empire/workers/empire_vintner/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Weaponsmith",
+   "internal": "empire_weaponsmith",
+   "desc": "/encyclopedia/empire/workers/empire_weaponsmith/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Weaver",
+   "internal": "empire_weaver",
+   "desc": "/encyclopedia/empire/workers/empire_weaver/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "empire"
+  },
+  {
+   "name": "Armorsmith",
+   "internal": "atlanteans_armorsmith",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_armorsmith/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Baker",
+   "internal": "atlanteans_baker",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_baker/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Blackroot Farmer",
+   "internal": "atlanteans_blackroot_farmer",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_blackroot_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Builder",
+   "internal": "atlanteans_builder",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_builder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Carrier",
+   "internal": "atlanteans_carrier",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_carrier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Charcoal Burner",
+   "internal": "atlanteans_charcoal_burner",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_charcoal_burner/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Farmer",
+   "internal": "atlanteans_farmer",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Ferry",
+   "internal": "atlanteans_ferry",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_ferry/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Fish Breeder",
+   "internal": "atlanteans_fishbreeder",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_fishbreeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Fisher",
+   "internal": "atlanteans_fisher",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_fisher/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Forester",
+   "internal": "atlanteans_forester",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_forester/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Geologist",
+   "internal": "atlanteans_geologist",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_geologist/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Horse",
+   "internal": "atlanteans_horse",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_horse/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Horse Breeder",
+   "internal": "atlanteans_horsebreeder",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_horsebreeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Hunter",
+   "internal": "atlanteans_hunter",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_hunter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Miller",
+   "internal": "atlanteans_miller",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_miller/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Miner",
+   "internal": "atlanteans_miner",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_miner/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Recruit",
+   "internal": "atlanteans_recruit",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_recruit/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Sawyer",
+   "internal": "atlanteans_sawyer",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_sawyer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Scout",
+   "internal": "atlanteans_scout",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_scout/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Shipwright",
+   "internal": "atlanteans_shipwright",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_shipwright/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Smelter",
+   "internal": "atlanteans_smelter",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_smelter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Smoker",
+   "internal": "atlanteans_smoker",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_smoker/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Soldier",
+   "internal": "atlanteans_soldier",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_soldier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Spider Breeder",
+   "internal": "atlanteans_spiderbreeder",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_spiderbreeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Stonecutter",
+   "internal": "atlanteans_stonecutter",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_stonecutter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Toolsmith",
+   "internal": "atlanteans_toolsmith",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_toolsmith/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Trainer",
+   "internal": "atlanteans_trainer",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_trainer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Weaponsmith",
+   "internal": "atlanteans_weaponsmith",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_weaponsmith/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Weaver",
+   "internal": "atlanteans_weaver",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_weaver/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Woodcutter",
+   "internal": "atlanteans_woodcutter",
+   "desc": "/encyclopedia/atlanteans/workers/atlanteans_woodcutter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "atlanteans"
+  },
+  {
+   "name": "Beekeeper",
+   "internal": "frisians_beekeeper",
+   "desc": "/encyclopedia/frisians/workers/frisians_beekeeper/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Berry Farmer",
+   "internal": "frisians_berry_farmer",
+   "desc": "/encyclopedia/frisians/workers/frisians_berry_farmer/",
+   "works_at": [],
+   "becomes": [
+    "Master Blacksmith (exp 18)",
+    "Master Brewer (exp 15)"
+   ],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Brickmaker",
+   "internal": "frisians_brickmaker",
+   "desc": "/encyclopedia/frisians/workers/frisians_brickmaker/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Builder",
+   "internal": "frisians_builder",
+   "desc": "/encyclopedia/frisians/workers/frisians_builder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Carrier",
+   "internal": "frisians_carrier",
+   "desc": "/encyclopedia/frisians/workers/frisians_carrier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Charcoal Burner",
+   "internal": "frisians_charcoal_burner",
+   "desc": "/encyclopedia/frisians/workers/frisians_charcoal_burner/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Clay Digger",
+   "internal": "frisians_claydigger",
+   "desc": "/encyclopedia/frisians/workers/frisians_claydigger/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Diker",
+   "internal": "frisians_diker",
+   "desc": "/encyclopedia/frisians/workers/frisians_diker/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Farmer",
+   "internal": "frisians_farmer",
+   "desc": "/encyclopedia/frisians/workers/frisians_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Ferry",
+   "internal": "frisians_ferry",
+   "desc": "/encyclopedia/frisians/workers/frisians_ferry/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fisher",
+   "internal": "frisians_fisher",
+   "desc": "/encyclopedia/frisians/workers/frisians_fisher/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Forester",
+   "internal": "frisians_forester",
+   "desc": "/encyclopedia/frisians/workers/frisians_forester/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Fruit Collector",
+   "internal": "frisians_fruit_collector",
+   "desc": "/encyclopedia/frisians/workers/frisians_fruit_collector/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Geologist",
+   "internal": "frisians_geologist",
+   "desc": "/encyclopedia/frisians/workers/frisians_geologist/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Hunter",
+   "internal": "frisians_hunter",
+   "desc": "/encyclopedia/frisians/workers/frisians_hunter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Landlady",
+   "internal": "frisians_landlady",
+   "desc": "/encyclopedia/frisians/workers/frisians_landlady/",
+   "works_at": [],
+   "becomes": [
+    "enhanced-from - Enhanced from: [ Baker](#frisians_baker) (at experience level 13)",
+    "enhanced-from - Enhanced from: [ Blacksmith](#frisians_blacksmith) (at experience level 18)",
+    "enhanced-from - Enhanced from: [ Brewer](#frisians_brewer) (at experience level 15)",
+    "enhanced-from - Enhanced from: [ Miner](#frisians_miner) (at experience level 26)",
+    "enhanced-from - Enhanced from: [ Seamstress](#frisians_seamstress) (at experience level 14)",
+    "Master Miner (exp 26)"
+   ],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Reed Farmer",
+   "internal": "frisians_reed_farmer",
+   "desc": "/encyclopedia/frisians/workers/frisians_reed_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Reindeer",
+   "internal": "frisians_reindeer",
+   "desc": "/encyclopedia/frisians/workers/frisians_reindeer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Reindeer Breeder",
+   "internal": "frisians_reindeer_breeder",
+   "desc": "/encyclopedia/frisians/workers/frisians_reindeer_breeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Scout",
+   "internal": "frisians_scout",
+   "desc": "/encyclopedia/frisians/workers/frisians_scout/",
+   "works_at": [],
+   "becomes": [
+    "Master Seamstress (exp 14)"
+   ],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Shipwright",
+   "internal": "frisians_shipwright",
+   "desc": "/encyclopedia/frisians/workers/frisians_shipwright/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Smelter",
+   "internal": "frisians_smelter",
+   "desc": "/encyclopedia/frisians/workers/frisians_smelter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Smoker",
+   "internal": "frisians_smoker",
+   "desc": "/encyclopedia/frisians/workers/frisians_smoker/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Soldier",
+   "internal": "frisians_soldier",
+   "desc": "/encyclopedia/frisians/workers/frisians_soldier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Stonemason",
+   "internal": "frisians_stonemason",
+   "desc": "/encyclopedia/frisians/workers/frisians_stonemason/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Trainer",
+   "internal": "frisians_trainer",
+   "desc": "/encyclopedia/frisians/workers/frisians_trainer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Woodcutter",
+   "internal": "frisians_woodcutter",
+   "desc": "/encyclopedia/frisians/workers/frisians_woodcutter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "frisians"
+  },
+  {
+   "name": "Builder",
+   "internal": "amazons_builder",
+   "desc": "/encyclopedia/amazons/workers/amazons_builder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Carrier",
+   "internal": "amazons_carrier",
+   "desc": "/encyclopedia/amazons/workers/amazons_carrier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Cassava Farmer",
+   "internal": "amazons_cassava_farmer",
+   "desc": "/encyclopedia/amazons/workers/amazons_cassava_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Charcoal Burner",
+   "internal": "amazons_charcoal_burner",
+   "desc": "/encyclopedia/amazons/workers/amazons_charcoal_burner/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Cocoa Farmer",
+   "internal": "amazons_cocoa_farmer",
+   "desc": "/encyclopedia/amazons/workers/amazons_cocoa_farmer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Cook",
+   "internal": "amazons_cook",
+   "desc": "/encyclopedia/amazons/workers/amazons_cook/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Dressmaker",
+   "internal": "amazons_dressmaker",
+   "desc": "/encyclopedia/amazons/workers/amazons_dressmaker/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Ferry",
+   "internal": "amazons_ferry",
+   "desc": "/encyclopedia/amazons/workers/amazons_ferry/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Geologist",
+   "internal": "amazons_geologist",
+   "desc": "/encyclopedia/amazons/workers/amazons_geologist/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Gold Digger",
+   "internal": "amazons_gold_digger",
+   "desc": "/encyclopedia/amazons/workers/amazons_gold_digger/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Gold Smelter",
+   "internal": "amazons_gold_smelter",
+   "desc": "/encyclopedia/amazons/workers/amazons_gold_smelter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Hunter-Gatherer",
+   "internal": "amazons_hunter_gatherer",
+   "desc": "/encyclopedia/amazons/workers/amazons_hunter_gatherer/",
+   "works_at": [],
+   "becomes": [
+    "enhanced-from - Enhanced from: [ Jungle Preserver](#amazons_jungle_preserver) (at experience level 13)",
+    "Jungle Master (exp 13)"
+   ],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Liana Cutter",
+   "internal": "amazons_liana_cutter",
+   "desc": "/encyclopedia/amazons/workers/amazons_liana_cutter/",
+   "works_at": [],
+   "becomes": [
+    "enhanced-from - Enhanced from: [ Woodcutter](#amazons_woodcutter) (at experience level 15)"
+   ],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Scout",
+   "internal": "amazons_scout",
+   "desc": "/encyclopedia/amazons/workers/amazons_scout/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Shipwright",
+   "internal": "amazons_shipwright",
+   "desc": "/encyclopedia/amazons/workers/amazons_shipwright/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Soldier",
+   "internal": "amazons_soldier",
+   "desc": "/encyclopedia/amazons/workers/amazons_soldier/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Stone Carver",
+   "internal": "amazons_stone_carver",
+   "desc": "/encyclopedia/amazons/workers/amazons_stone_carver/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Stonecutter",
+   "internal": "amazons_stonecutter",
+   "desc": "/encyclopedia/amazons/workers/amazons_stonecutter/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Tapir",
+   "internal": "amazons_tapir",
+   "desc": "/encyclopedia/amazons/workers/amazons_tapir/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Tapir Breeder",
+   "internal": "amazons_tapir_breeder",
+   "desc": "/encyclopedia/amazons/workers/amazons_tapir_breeder/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Trainer",
+   "internal": "amazons_trainer",
+   "desc": "/encyclopedia/amazons/workers/amazons_trainer/",
+   "works_at": [],
+   "becomes": [],
+   "tribe": "amazons"
+  },
+  {
+   "name": "Wilderness Keeper",
+   "internal": "amazons_wilderness_keeper",
+   "desc": "/encyclopedia/amazons/workers/amazons_wilderness_keeper/",
+   "works_at": [],
+   "becomes": [
+    "Master Woodcutter (exp 15)"
+   ],
+   "tribe": "amazons"
+  }
+ ]
+}

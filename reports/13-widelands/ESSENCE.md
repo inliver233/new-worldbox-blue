@@ -235,12 +235,13 @@
 
 ## Essence 16｜回归测试与可复现性工程：脚本场景 + 无头 + 随机目录 + 同步流
 
-- **机制**：`regression_test.py` 发现 `test/maps/*` 中带 `scripting/test*.lua` 的 `.wmf`，为每个用例创建随机 `XAUTHORITY`/配置/存档目录，调用 `widelands --fail-on-errors --nosplash --ingame ...`（默认超时 10 分钟，`-j` 并行），扫描日志中的错误并检测 LeakSanitizer 退出码 58（`regression_test.py:117-575`）；`test/scripting/stable_save.lua` 用于多次运行/多版本比对稳定性；`lua_testsuite` 地图内嵌 Lua 单元测试；C++ 单测在 `src/*/test/`。另有 CI workflow 构建/代码检查/翻译/AppImage 等（`.github/workflows/*.yaml`）。
+- **机制**：`regression_test.py` 发现 `test/maps/*` 中带 `scripting/test*.lua` 的 `.wmf`（以及 `test/templates/*.wgt` 模板夹具、`test/save` 存档夹具），为每个用例创建随机临时 homedir，调用 `widelands --verbose --datadir=… --nosound --fail-on-lua-error --fail-on-errors --language=en`（默认超时 10 分钟，`-j` 并行），判定返回码 0、stdout 含 `All Tests passed` 且无 `lua_errors.cc`，并扫描 LeakSanitizer 退出码 58 与 ASan 日志（`regression_test.py:117-575`）；`test/scripting/stable_save.lua` 提供 `game:save`+`wake_me` 的稳定存档辅助；`lua_testsuite` 地图内嵌 Lua 单元测试；C++ 单测在 `src/*/test/`。另有 13 个 CI workflow 覆盖构建/代码检查/翻译/AppImage 等（`.github/workflows/*.yaml`）。
 - **设计洞察**：游戏测试被做成“在真实引擎里跑 Lua 场景”的端到端测试，而不是只测纯函数；随机隔离目录避免测试互相污染；`--fail-on-errors` 把引擎内部断言失败升级为进程失败；同步流（`.wss`）与 `stable_save` 把确定性当作可测属性。代价是无头测试依赖完整数据与地图资产、单个用例耗时长，且需要 X 显示（Xvfb/虚拟显示）；场景脚本维护成本高。
 - **可迁移模式**：
   ```
   discover: find test/maps/*.wmf where scripting/test*.lua exists
-  for each: tmpdir = mkdtemp(); cmd = [wl, --fail-on-errors, --nosplash, map, lua=...]
+  for each: tmpdir = mkdtemp(); cmd = [wl, --verbose, --datadir=..., --homedir=tmpdir, --nosound,
+            --fail-on-lua-error, --fail-on-errors, --language=en, --scenario=<map.dir>, --script=<test.lua>]
             timeout=600s; check returncode in {0,58}; scan stderr/stdout for ERROR/WARNING patterns
   CI: build (Linux/macOS/Windows/MSVC/ARM) × asan/tsan × codecheck/clang-tidy × i18n × appimage
   ```
