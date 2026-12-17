@@ -15,7 +15,7 @@
 3. **LOD 口径与裁决一致**：`LOD 0` 纯统计（区域×物种计数 + 能量标量）、`LOD 1` 群代理、`LOD 2` 完整个体、`LOD 3` 英雄级；档位由持久模拟状态决定、入档，**不由渲染相机决定**（[裁决] C-03 / D-02）；渲染 LOD 与模拟 LOD 是两套东西（[ART-P] §3.2）。龙/海怪/神祇/恶魔领主/巫妖永不降级。
 4. **规则**：给出 **96 条**交互规则（R-01…R-96），全部写成 `on → when → then` 的闭合变体伪 DSL，并按 22 个交互类分组；其中 24 条沿用 [R-CR] §3.4 的 R-01…R-24（保持编号可追溯），新增 72 条覆盖群体警报、驯化/骑乘、拟态、领地、啃食作物、传播种子、污染/净化、元素反应、神话灾厄、天气/地形、文化传播等。`rules.sample.ron` 含全部 96 条的 RON 形态。
 5. **六类交互 + 扩展类**：捕食/被捕食、共生/寄生、恐惧/驯化、传播（疾病/火/文化）、战斗克制、元素反应为原六类；新增领地争夺、拟态、啃食植被/作物、传播种子、污染/净化、群体警报、驯化/骑乘、神话灾厄八类玩法接口，均给出载体与存储键（§4.1）。
-6. **数万条规则的来源不变**：顶层手写 96 条（其中 36 条为模板/派生），经 `Derived` 模板 × 标签对展开、状态效果 × 抗性实例化、群系/天气修正、元素反应、变体/阶段补丁，编译期展开到 2 万–5 万条可求值条目；每条保留 `source` 以便 `rule_id` 溯源（[R-CR] §3.5）。
+6. **数万条规则的来源不变**：顶层手写 96 条（其中 36 条为模板/派生），经 `Derived` 模板 × 标签对展开、状态效果 × 抗性实例化、群系/天气修正、元素反应、变体/阶段补丁，编译期展开到约 2 万–3 万条可求值条目（含子句展开 3.5 万–6 万）；每条保留 `source` 以便 `rule_id` 溯源（[R-CR] §3.5）。
 7. **群系与成长**：26 群系全部有物种分布（§5.1 自动生成矩阵，最少 8 种、最多 24 种）；`evolve_from` 加权 DAG 给出 9 条谱系、66 条有向边（权重千分比，出边权重和 ≤ 1000，环由校验器拒绝）；DAG 只在默认关闭的离屏 Auto-Evo-lite 中生效（[裁决] D-07）。
 8. **食物网骨架**：给出温带阔叶林、稀树草原、苔原、深海、火山、沼泽 6 个典型群系的营养级骨架（生产者 → 食草/滤食 → 捕食/食腐 → 顶级/神话），与 04 册“食性掩码 + 能量层级配额”口径一致，不做运行期 Lotka–Volterra。
 9. **结构化样例**：`data/creatures.sample.ron` 62 条（覆盖 A–L 全部类目与 4 档 LOD，含 13 条 LOD3：6 条 H 类神话 + 4 条 I 类神祇/天使 + 九头蛇/巫妖/恶魔领主）；`data/rules.sample.ron` 96 条；两者均按 [R-CR] §2/§3 的字段与语法书写，并在文件头逐条列出与完整 Schema 的 7 项/4 项差异（精简字段、十进制度量、DSL 扩展原子等），差异均为有意且自洽。
@@ -96,7 +96,7 @@
 ### 1.5 读表约定：行为原型、tags、稀有度、数值列
 
 - **行为原型（`beh`，28 个受控词）**：食草游荡、群居迁徙、群居防御、群猎、独行伏击、追猎、食腐清道、筑巢护巢、护崽、穴居冬眠、夜行游猎、树栖、水生游弋、空中盘旋、俯冲掠食、拟态伪装、元素吸收、筑坝改河、群体警报、领地巡守、领域光环、神话状态机、聚落建造、游牧骑射、寄生附着、共生清洁、授粉、传播种子、啃食作物、掘土打洞、召唤亡灵、感染转化、群体意识、筑丘、结网伏击、储食、徘徊引路。原型只映射到 4 种执行器：`GroupFsm`（LOD1）、`Utility+fsm`（LOD2）、`StateTable`（LOD3，`beh=神话状态机` 者）、`Stat`（LOD0）。新增原型必须同时给出“进入/退出条件 + 对应规则模板”，否则 lint 报 warning。
-- **关键特质 tags**：每条 4–8 个，取自闭合词表（约 70 个）；最热 ≤ 64 个映射为 `u64` 位集（[R-CR] §4.2）。高频词：`mammal/bird/reptile/fish/insect/plant_like/undead/elemental/dragon/fey/demon/angel/divine/mythic`（类群/层级）；`herbivore/carnivore/omnivore/scavenger/filter/parasite/symbiont`（食性）；`herd/flock/swarm/pack/solitary/migratory`（群居）；`nocturnal/aquatic/amphibious/volant/arboreal/burrower`（习性）；`venomous/poison/fire_immune/fire_weak/cold_immune/holy_weak/armored/regenerator/shapeshifter/stealth/ambush/fast/heavy/giant`（战斗）；`domesticable/rideable/livestock/pack_animal/mount/war_beast`（文明）；`huntable/prey/crop_pest/pollinator/seed_disperser/ecosystem_engineer`（生态）；`no_breed/boss/elite/rare/phases/summoner`（神话）。
+- **关键特质 tags**：每条 4–8 个，取自闭合词表（约 70 个）；最热 ≤ 64 个映射为 `u64` 位集（[R-CR] §4.2）。编译期还会按 `niche` 自动注入派生标签：`predator`（P/A）、`grazer`（G/B）、`browser`（B）、`omnivore`（O）、`scavenger`（S）、`filter`（F）、`sapient`（Sp），因此规则里的 `Tag("predator")`/`Tag("herbivore")` 可直接命中；`hibernator` 为显式标签（旱獭/熊/刺猬/洞蝠）。高频词：`mammal/bird/reptile/fish/insect/plant_like/undead/elemental/dragon/fey/demon/angel/divine/mythic`（类群/层级）；`herbivore/carnivore/omnivore/scavenger/filter/parasite/symbiont`（食性）；`herd/flock/swarm/pack/solitary/migratory`（群居）；`nocturnal/aquatic/amphibious/volant/arboreal/burrower`（习性）；`venomous/poison/fire_immune/fire_weak/cold_immune/holy_weak/armored/regenerator/shapeshifter/stealth/ambush/fast/heavy/giant`（战斗）；`domesticable/rideable/livestock/pack_animal/mount/war_beast`（文明）；`huntable/prey/crop_pest/pollinator/seed_disperser/ecosystem_engineer`（生态）；`no_breed/boss/elite/rare/phases/summoner`（神话）。
 - **稀有度**：`common`（权重 100）→ `uncommon`（30）→ `rare`（8）→ `epic`（2）→ `legendary`（0.3，全图 ≤1–3）→ `mythic`（0，仅事件/投放）；与 [R-CR] §6.4 一致。
 - **数值列**：`HP` 为 `u32` 生命；`移速` 为 `走/跑` 格每 tick（1 格 = 4 m，10 tick/s；例如 `1.2/3.0` = 走 4.8 m/s、跑 12 m/s）；`攻/防` 为单次平均伤害 `atk` 与 8 通道护甲的综合档位 `def`（0–30；`armor` 的 bash/pierce/cut 各取 `def/2`，magic 取 `def/3`，元素通道由 tags 覆盖为 `100` 或 `-20`，完整 8 通道见 `creatures.sample.ron`）；`占格` 为碰撞/精灵占格（`0.25–1.3` 格或 `2.0–4.0` 格）；`驯/骑/掉落` 中 `tame:Y/N`、`ride:Y/N`、`drop:` 为产出物。
 - **规则数**：该条目的估算可求值规则数，公式见 §7.1：`4 + 2×|tags| + 2×LOD + 3×tier + (6 若 legendary/mythic) + (3 若 habitat>3) + (4 若 H/I/J 类)`，取值 17–60。
@@ -138,7 +138,7 @@
 | 8 | `reindeer` | 驯鹿 / Reindeer | G·M·I·wild·T0 | 1 | 75 | 1.3/3.2 | 8/1 | 1.0 | 草/叶/苔/果 | tundra,pine,alpine,ice | 群居迁徙 | mammal, herbivore, herd, migratory, domesticable, prey | common | 苔原季节性迁徙群 | tame:Y ride:Y drop:肉/皮/角 | 幼→成;变体:苔原亚种(耐寒+10) | 21 |
 | 9 | `moose` | 驼鹿 / Moose | B·L·I·wild·T0 | 2 | 120 | 1.2/3.0 | 20/2 | 1.3 | 叶/果/水生植物 | pine,forest,swamp,lake,river | 食草游荡 | mammal, herbivore, browser, solitary, heavy, prey | uncommon | 湿地巨蹄，单挑可逼退狼 | tame:N ride:N drop:肉/皮/大角 | 幼→成;变体:巨型(精英) | 23 |
 | 10 | `muskox` | 麝牛 / Muskox | G·L·I·wild·T0 | 1 | 130 | 0.9/2.2 | 14/4 | 1.1 | 草/叶/苔 | tundra,alpine,ice | 群居防御 | mammal, herbivore, herd, armored, prey | uncommon | 冻原环形防御群 | tame:Y ride:N drop:肉/皮/毛 | 幼→成;变体:长毛冬态 | 16 |
-| 11 | `marmot` | 旱獭 / Marmot | G·T·I·wild·T0 | 0 | 12 | 1.0/2.0 | 2/0 | 0.4 | 草/种子/果 | alpine,mountain,meadow | 穴居冬眠 | mammal, herbivore, burrower, huntable, prey | common | 高山打洞者，冬眠 | tame:N ride:N drop:肉/皮 | 幼→成 | 14 |
+| 11 | `marmot` | 旱獭 / Marmot | G·T·I·wild·T0 | 0 | 12 | 1.0/2.0 | 2/0 | 0.4 | 草/种子/果 | alpine,mountain,meadow | 穴居冬眠 | mammal, herbivore, burrower, huntable, prey, hibernator | common | 高山打洞者，冬眠 | tame:N ride:N drop:肉/皮 | 幼→成 | 16 |
 | 12 | `vole` | 田鼠 / Vole | G·T·I·wild·T0 | 0 | 6 | 1.2/2.4 | 1/0 | 0.3 | 草/种子 | meadow,grassland,forest,swamp | 食草游荡 | mammal, herbivore, crop_pest, fast, prey | common | 草甸底层小兽，繁殖极快 | tame:N ride:N drop:肉 | 幼→成;变体:灰背/褐背 | 17 |
 | 13 | `jerboa` | 跳鼠 / Jerboa | O·T·I·wild·T0 | 0 | 8 | 1.6/3.4 | 2/0 | 0.3 | 种子/昆虫/草 | desert,badlands | 夜行游猎 | mammal, omnivore, nocturnal, burrower, fast, prey | uncommon | 沙漠夜行，跳跃闪避 | tame:N ride:N drop:肉 | 幼→成 | 16 |
 | 14 | `warthog` | 疣猪 / Warthog | O·M·I·wild·T0 | 2 | 75 | 1.3/3.3 | 13/2 | 0.8 | 草/果/腐肉/根茎 | savanna,grassland,desert | 食草游荡 | mammal, omnivore, herd, tusked, prey | uncommon | 稀树草原杂食，能反击 | tame:N ride:N drop:肉/皮/獠牙 | 幼→成;变体:巨疣猪(精英) | 18 |
@@ -166,7 +166,7 @@
 | 36 | `okapi` | 霍加狓 / Okapi | B·M·I·wild·T0 | 1 | 68 | 1.1/2.6 | 7/1 | 0.9 | 叶/果/菌 | rainforest | 食草游荡 | mammal, herbivore, browser, solitary, prey | rare | 雨林隐士，斑马纹腿部 | tame:N ride:N drop:肉/皮 | 幼→成 | 16 |
 | 37 | `peccary` | 西貒 / Peccary | O·S·I·wild·T0 | 1 | 46 | 1.3/3.2 | 8/1 | 0.7 | 果/根茎/昆虫/腐肉 | savanna,rainforest,desert | 群居防御 | mammal, omnivore, herd, prey | uncommon | 成群巡游，遇敌喷臭 | tame:N ride:N drop:肉/皮 | 幼→成 | 14 |
 | 38 | `porcupine` | 豪猪 / Porcupine | G·S·I·wild·T0 | 1 | 42 | 0.9/1.6 | 8/2 | 0.6 | 树皮/果/根茎 | forest,pine,savanna,badlands | 食草游荡 | mammal, herbivore, solitary, spiny, prey | uncommon | 棘刺反伤，捕食者忌口 | tame:N ride:N drop:肉/棘刺 | 幼→成 | 19 |
-| 39 | `hedgehog` | 刺猬 / Hedgehog | O·T·I·wild·T0 | 0 | 10 | 0.8/1.6 | 2/1 | 0.3 | 昆虫/果/种子 | meadow,forest,grove,grassland | 夜行游猎 | mammal, omnivore, nocturnal, spiny, prey | common | 缩球防御，吃虫护园 | tame:Y ride:N drop:肉 | 幼→成 | 17 |
+| 39 | `hedgehog` | 刺猬 / Hedgehog | O·T·I·wild·T0 | 0 | 10 | 0.8/1.6 | 2/1 | 0.3 | 昆虫/果/种子 | meadow,forest,grove,grassland | 夜行游猎 | mammal, omnivore, nocturnal, spiny, prey, hibernator | common | 缩球防御，吃虫护园 | tame:Y ride:N drop:肉 | 幼→成 | 19 |
 | 40 | `squirrel` | 松鼠 / Squirrel | O·T·I·wild·T0 | 0 | 8 | 1.4/3.0 | 1/0 | 0.3 | 种子/果/昆虫 | forest,pine,grove | 储食 | mammal, omnivore, arboreal, seed_disperser, fast, prey | common | 埋种过冬，森林再生功臣 | tame:N ride:N drop:肉/皮 | 幼→成;变体:红松鼠/灰松鼠 | 16 |
 | 41 | `house_mouse` | 小家鼠 / House Mouse | O·T·I·wild·T0 | 0 | 5 | 1.2/2.6 | 1/0 | 0.25 | 种子/谷物/昆虫 | grassland,meadow,forest,desert | 啃食作物 | mammal, omnivore, crop_pest, burrower, fast, prey | common | 粮仓害虫，携带疫病 | tame:N ride:N drop:肉 | 幼→成 | 19 |
 | 42 | `prairie_dog` | 草原犬鼠 / Prairie Dog | G·T·I·wild·T0 | 1 | 10 | 1.1/2.4 | 2/0 | 0.35 | 草/种子 | grassland,meadow,plateau | 群体警报 | mammal, herbivore, herd, burrower, alarm, prey | common | 地洞聚落，哨兵鸣叫警报 | tame:N ride:N drop:肉/皮 | 幼→成 | 18 |
@@ -187,7 +187,7 @@
 | 2 | `locust` | 蝗虫 / Locust | G·T·I·wild·T0 | 1 | 3 | 1.8/3.6 | 1/0 | 0.2 | 作物/草/叶 | grassland,savanna,desert,badlands | 啃食作物 | insect, herbivore, swarm, crop_pest, migratory, fast | common | 蝗灾群，吞噬作物（灾害事件） | tame:N ride:N drop:无 | 幼→成;变体:群居相/散居相 | 21 |
 | 3 | `ant` | 蚂蚁 / Ant | O·T·I·wild·T0 | 1 | 3 | 1.2/2.4 | 2/0 | 0.2 | 种子/昆虫/蜜露/腐肉 | forest,grove,grassland,rainforest,savanna | 群体意识 | insect, omnivore, swarm, burrower, symbiont, ecosystem_engineer | common | 蚁群筑丘搬运，牧放蚜虫 | tame:N ride:N drop:无 | 幼→成;变体:兵蚁/工蚁/蚁后 | 21 |
 | 4 | `termite` | 白蚁 / Termite | G·T·I·wild·T0 | 1 | 3 | 0.8/1.6 | 2/0 | 0.2 | 枯木/草 | savanna,rainforest,forest,grove | 筑丘 | insect, herbivore, swarm, ecosystem_engineer, crop_pest | uncommon | 筑丘分解枯木，可毁木构建筑 | tame:N ride:N drop:无 | 幼→成;变体:兵蚁/有翅繁殖蚁 | 19 |
-| 5 | `bat` | 洞蝠 / Cave Bat | P·T·I·wild·T0 | 2 | 12 | 1.8/4.2 | 4/0 | 0.35 | 昆虫/果/血 | forest,rainforest,desert,mountain,alpine | 夜行游猎 | mammal, carnivore, flock, volant, nocturnal, fast | common | 洞穴群居，回声定位 | tame:N ride:N drop:肉/皮 | 幼→成;变体:果蝠/吸血蝠 | 23 |
+| 5 | `bat` | 洞蝠 / Cave Bat | P·T·I·wild·T0 | 2 | 12 | 1.8/4.2 | 4/0 | 0.35 | 昆虫/果/血 | forest,rainforest,desert,mountain,alpine | 夜行游猎 | mammal, carnivore, flock, volant, nocturnal, fast, hibernator | common | 洞穴群居，回声定位 | tame:N ride:N drop:肉/皮 | 幼→成;变体:果蝠/吸血蝠 | 25 |
 | 6 | `piranha` | 食人鱼 / Piranha | P·T·I·wild·T0 | 1 | 10 | 1.6/3.8 | 4/0 | 0.3 | 鱼/肉 | river,stream,lake,pond | 群猎 | fish, carnivore, swarm, aquatic, fast | uncommon | 河流群体撕咬（水中群攻） | tame:N ride:N drop:肉 | 幼→成;变体:红腹/黑食人鱼 | 19 |
 | 7 | `anchovy` | 鳀鱼群 / Anchovy School | F·T·I·wild·T0 | 0 | 4 | 1.6/3.6 | 1/0 | 0.2 | 浮游生物 | shallow_sea,deep_sea,estuary,reef | 漂浮滤食 | fish, filter, swarm, aquatic, school | common | 海中鱼球，鲸与海鸟的食粮 | tame:N ride:N drop:鱼 | 幼→成 | 17 |
 | 8 | `blindfish` | 盲鱼 / Blind Cavefish | F·T·I·wild·T0 | 0 | 6 | 1.0/2.0 | 1/0 | 0.25 | 浮游/菌膜 | pond,lake | 漂浮滤食 | fish, filter, swarm, aquatic, cave | common | 洞穴水域基础生产者入口 | tame:N ride:N drop:鱼 | 幼→成 | 14 |
@@ -198,7 +198,7 @@
 | # | id | 中文名 / English | 六轴（生态位·体型·智慧·阵营·层级） | LOD | HP | 移速 走/跑 | 攻/防 | 占格 | 食性 | 群系 | 行为原型 | 关键特质 tags | 稀有度 | 特殊能力 / 交互要点 | 驯/骑/掉落 | 成长阶段 / 变体 | 规则数 |
 |---:|---|---|---|---:|---:|---|---|---:|---|---|---|---|---|---|---|---|---:|
 | 1 | `wolf` | 灰狼 / Grey Wolf | P·M·I·wild·T0 | 2 | 45 | 1.5/3.8 | 11/1 | 0.8 | 肉(鹿/兔/羊/野猪/驯鹿)/腐肉 | pine,grove,savanna,tundra,forest,alpine | 群猎 | mammal, carnivore, pack, territorial, huntable, prey | common | 群猎犬科模板，狼群≥2才猎大型猎物 | tame:Y ride:N drop:肉/皮/骨 | 幼→成;变体:白化(0.02)/恐狼(精英)/雪原狼 | 23 |
-| 2 | `bear` | 棕熊 / Brown Bear | O·L·I·wild·T0 | 2 | 150 | 1.3/3.4 | 26/4 | 1.3 | 果/鱼/肉/蜜/根茎 | forest,pine,alpine,rainforest | 食草游荡 | mammal, omnivore, solitary, heavy, apex | uncommon | 独居全能，冬眠与浆果 | tame:N ride:N drop:肉/皮/掌 | 幼→成;变体:灰熊/柯迪亚克棕熊(精英) | 21 |
+| 2 | `bear` | 棕熊 / Brown Bear | O·L·I·wild·T0 | 2 | 150 | 1.3/3.4 | 26/4 | 1.3 | 果/鱼/肉/蜜/根茎 | forest,pine,alpine,rainforest | 食草游荡 | mammal, omnivore, solitary, heavy, apex, hibernator | uncommon | 独居全能，冬眠与浆果 | tame:N ride:N drop:肉/皮/掌 | 幼→成;变体:灰熊/柯迪亚克棕熊(精英) | 23 |
 | 3 | `polar_bear` | 北极熊 / Polar Bear | P·L·I·wild·T0 | 2 | 170 | 1.2/3.2 | 30/4 | 1.3 | 肉(海豹/鱼/驯鹿) | ice,tundra,beach | 追猎 | mammal, carnivore, solitary, cold_immune, apex | rare | 冰原顶级，耐寒 | tame:N ride:N drop:肉/皮/脂 | 幼→成 | 18 |
 | 4 | `lynx` | 猞猁 / Lynx | P·M·I·wild·T0 | 2 | 50 | 1.5/3.8 | 12/1 | 0.8 | 肉(兔/鼠/鸟/鹿崽) | pine,forest,tundra,alpine | 独行伏击 | mammal, carnivore, solitary, nocturnal, ambush, stealth | uncommon | 针叶林独行伏击 | tame:N ride:N drop:肉/皮 | 幼→成;变体:雪原亚种 | 23 |
 | 5 | `fox` | 赤狐 / Red Fox | O·S·I·wild·T0 | 2 | 38 | 1.5/3.9 | 8/0 | 0.6 | 鼠/兔/鸟/蛋/果/腐肉 | forest,grove,meadow,tundra,desert,savanna | 独行伏击 | mammal, omnivore, solitary, nocturnal, fast, smart | common | 机会主义杂食，偷蛋 | tame:Y ride:N drop:肉/皮 | 幼→成;变体:银狐(0.01)/沙狐 | 23 |
@@ -796,23 +796,25 @@
 - **R-86 采集屠宰**｜`on: Event("killed")`｜`when: All([Any([Tag("huntable"), Tag("beast")]), Exists(Nearest(Tag("butcher"), 1), True)])`｜`then: [Produce("meat", 1), Produce("hide", 1), Produce("bone", 1)]`｜priority 20 · weight 1.00 · cd 0｜tags: `harvest,butcher,drop`｜source: `Handwritten`
 
 
-### 4.3 从 96 条到 2 万–5 万条：模板 × 标签对展开
+### 4.3 从 96 条到 2 万–3 万条：模板 × 标签对展开
 
 沿用 [R-CR] §3.5 的展开口径，本文 96 条中 **36 条为模板/派生**（`source: Derived(...)`，覆盖 `tpl_predation/tpl_fear/tpl_scavenge/tpl_contagion/tpl_graze` 五类），其余 60 条为手写例外。编译期展开公式（`[估算]`，与 [R-CR] §3.5 同口径）：
 
 ```text
-顶层规则（本文 96 条 + 后续 05/21 章补充）      ≈ 300 – 500 条
-  · tpl_predation  × (carnivore 标签 78 × prey 标签 81 × 2 变体)   → ≈ 12,600 条（去重后 ~8,000–10,000）
-  · tpl_fear       × (prey 标签 81 × threat 标签 30)               → ≈ 2,400 条
-  · tpl_contagion  × (30 病 × 易感物种标签 20)                      → ≈ 600 – 1,500 条
-  · tpl_graze      × (herbivore 标签 60 × 可食群系 26 × 季节 4)     → ≈ 2,000 – 4,000 条
-  · 元素反应 9 条 × (元素/状态 12 × 12 稀疏对)                      → ≈ 1,000 – 2,000 条
-  · 状态效果 × 抗性通道实例化（60 buff × 60 物种×通道）             → ≈ 3,000 – 6,000 条
-  · 群系/天气修正（26 生境 × 40 tag × 2 天气/季节覆盖）             → ≈ 2,000 – 5,000 条
-  · 变体/成长阶段补丁实例化                                         → ≈ 1,500 – 3,000 条
-  · 神话/技能/能力（80 ability × ~3 条件/效果）                      → ≈ 500 – 1,200 条
+顶层规则（本文 96 条 + 后续 05/21 章补充）                       ≈ 300 – 500 条
+  · tpl_predation  × (carnivore 标签 45 × prey 标签 51 × 2 变体)     → 4,590 条（去重后 ~3,000–4,000）
+  · tpl_fear       × (prey 标签 51 × threat 标签 30)                → ≈ 1,500 条
+  · tpl_contagion  × (30 病 × 易感物种标签 20)                       → ≈ 600 – 1,500 条
+  · tpl_graze      × (herbivore 标签 43 × 可食群系 26 × 季节 4)      → 4,472 条（按可食群系交集去重 ~1,500–2,500）
+  · tpl_scavenge   × (scavenger 标签 8 × 尸骸/腐物类型 30)           → ≈ 240 条
+  · 元素反应 9 条 × (元素/状态 12 × 12 稀疏对)                       → ≈ 1,000 – 2,000 条
+  · 状态效果 × 抗性通道实例化（60 buff × 60 物种×通道）              → ≈ 3,000 – 6,000 条
+  · 群系/天气修正（26 生境 × 40 tag × 2 天气/季节覆盖）              → ≈ 2,000 – 5,000 条
+  · 变体/成长阶段补丁实例化                                          → ≈ 1,500 – 3,000 条
+  · 神话/技能/能力（80 ability × ~3 条件/效果）                       → ≈ 500 – 1,200 条
+  · 手写规则 × 目标标签实例化（60 条 × 平均 35 目标标签）            → ≈ 2,000 – 3,000 条
 ─────────────────────────────────────────────────────────────
-合计（编译后可求值条目）：≈ 20,000 – 35,000 条（含子句展开 40,000–60,000）
+合计（编译后可求值条目）：≈ 1.7 万 – 3 万条（含子句展开 3.5 万–6 万）
 ```
 
 **规则 ID 规范**：手写规则用 `R-NN`（文档编号）+ 语义 id `r_<class>_<verb>`（如 `r_predation_pursue`）双键；`Derived` 实例化后 `rule_id = <template>#<subject_tag>#<target_tag>#<variant>`，`source` 字段保留模板名与参数，账本事件写 `rule_id` 以支持“每个生物都有自己的理由”的回溯（[裁决] C-01、[R-CR] CR-16）。
@@ -959,7 +961,7 @@ deer/hare/boar → wolf(群猎 R-03)、bear(杂食 R-26)、tiger(独行 R-25)、
 
 **② 稀树草原 `savanna`（NPP 高、季节性强、火蔓延快）**
 ```text
-草/灌木(PFT) → zebra(0.25)、wildebeest 位由 antelope/gazelle(0.25)、bison(0.15)、giraffe(0.15 食叶)、ostrich(0.10)、locust(0.10 蝗灾 R-57)
+草/灌木(PFT) → zebra(0.25)、antelope/gazelle(0.25)、bison(0.15)、giraffe(0.15 食叶)、ostrich(0.10)、locust(0.10 蝗灾 R-57)
 斑马/羚羊/瞪羚 → lion(群猎 R-03)、cheetah(追猎 R-01)、hyena(围抢 R-26)、leopard(伏击 R-25)、vulture(食腐)
 野牛/犀牛/大象位(mammoth) → 成年个体仅幼崽可被 lion/ hyena 捕食；R-32 防御圈
 顶级/神话：roc（抓牲畜 R-72）、sphinx（守谜）、qilin（祥瑞 R-76）
@@ -1075,7 +1077,7 @@ deer/hare/boar → wolf(群猎 R-03)、bear(杂食 R-26)、tiger(独行 R-25)、
 | 神祇/半神/天使/恶魔 | ≥10 | **19** | ✓ | 主类目 I + J |
 | 特殊/环境生物 | ≥10 | **12** | ✓ | 主类目 L |
 
-**规则数估算公式**（总表最后一列）：`rules(id) = 4 + 2×|tags| + 2×LOD + 3×myth_tier + (6 若 rarity ∈ {legendary, mythic}) + (3 若 |habitat| > 3) + (4 若 主类目 ∈ {H, I, J})`，取值 17–60；189 条合计约 5,200 条“物种级”规则实例，再乘以 §4.3 的标签对展开系数（约 4–8×）得到 2 万–4 万条可求值条目。
+**规则数估算公式**（总表最后一列）：`rules(id) = 4 + 2×|tags| + 2×LOD + 3×myth_tier + (6 若 rarity ∈ {legendary, mythic}) + (3 若 |habitat| > 3) + (4 若 主类目 ∈ {H, I, J})`，取值 17–60；189 条合计约 5,200 条“物种级”规则实例，再乘以 §4.3 的标签对展开系数（约 4–8×）得到 2 万–3 万条可求值条目（子句展开 3.5 万–6 万）。
 
 **稀有度/层级交叉**（`[设计]` 预算检查）：`legendary` 15 条（H 14 + 巫妖 1）与 `mythic` 9 条（I 类 9 条 tier4）——全图同屏 `legendary ≤ 8`、`mythic ≤ 6`（[R-CR] §1.3 第 8/9 类预算），超出即被 `validate()`/运行时预算拒绝。
 
@@ -1151,7 +1153,7 @@ deer/hare/boar → wolf(群猎 R-03)、bear(杂食 R-26)、tiger(独行 R-25)、
 | 编号 | 问题 | 本文处理 | 待谁裁决/依赖 |
 |---|---|---|---|
 | OQ-01 | 智慧种族归属（06 `Person` vs 独立 `CreatureDef`+简化 AI） | K 类 12 条只定义种族共享属性 + 默认 LOD2；不写独立 FSM | 主进程；06 章 |
-| OQ-02 | “规则条数”口径（手写 vs 编译展开） | 双口径并列：手写 96 条 / 展开 2 万–5 万条 | 主进程；16 章里程碑 |
+| OQ-02 | “规则条数”口径（手写 vs 编译展开） | 双口径并列：手写 96 条 / 展开 2 万–3 万条（子句展开 3.5 万–6 万） | 主进程；16 章里程碑 |
 | OQ-03 | 是否需要脚本逃生舱 | 主线只用闭合变体 DSL；扩展原子登记制（§4.4 第 7 条） | 23 章；I-01 |
 | OQ-04 | 热重载 | 仅新世界生效；旧世界记 `data_hash` | 02/12 章 |
 | OQ-05 | 规则优先级来源 | 显式 `priority` 为主；更具体标签可 +1 档（§4.4） | 20 章正式稿 |
@@ -1174,7 +1176,7 @@ deer/hare/boar → wolf(群猎 R-03)、bear(杂食 R-26)、tiger(独行 R-25)、
 2. **LOD 0–3 的表示与预算？** 见 §1.2；15/37/108/29 条；`1→2` 由关注窗口或显式关注命令触发、不从相机；合并经 `LodGate::coalesce` 且 `closing == live`；LOD3 永不降级。
 3. **总表 189 条如何覆盖九条口径？** 见 §7.1：81/64/78/25/17/23/12/19/12，全部达标；45 条新增、4 条合并/移除、1 条改类（bone_dragon）、4 条改主类目。
 4. **六类交互 + 扩展类各存在哪？** 见 §4.1：`ReactionTable` 稀疏行、`CreatureDef.tame/armor`、`SpreadDef`、`StatusEffect.contagion`、`element_reactions.ron`、`Emit/SetFlag` 规则、`StateTableDef`。
-5. **96 条规则如何变成数万条？** §4.3：36 条模板 × 标签对（捕食 78×81、恐惧 81×30、放牧 60×26×4 等）+ 状态效果/天气/变体实例化 → 2 万–3.5 万（子句展开 4–6 万）。
+5. **96 条规则如何变成数万条？** §4.3：36 条模板 × 标签对（捕食 45×51×2、恐惧 51×30、放牧 43×26×4 等）+ 状态效果/天气/变体实例化 → 2 万–3 万（子句展开 3.5 万–6 万）。
 6. **新增一条规则的完整步骤？** 选类 → 复用 `Derived` 模板或写 `Handwritten`（`on/when/then/priority/weight/cooldown/tags/source`）→ 在 §4.2 登记编号 → 若用新原子先在 `wb_data` 登记 + 执行器 + 单测 → 三组测试（触发/阻止/迟到失败）→ `rule_hits` 覆盖。
 7. **`creatures.sample.ron` 与完整 Schema 的差异？** 见 §6.2 十项：父模板不展开、精简字段、`attack` 单条、`diet` 标签化简写、`armor` 由 `def` 推导、变体名占位、附 `art/recolor`、`weight` 十进制、`R-NN` 编号、扩展原子。
 8. **群系分布与食物网如何保证一致？** 矩阵由总表 `habitat` 自动生成（26 群系、最少 8 种）；食物网 6 个骨架的每个物种都在总表中且 `diet` 权重和 = 1.0；每群系至少 1 个 `ecosystem_engineer` 与 1 个神话位（lint 检查）。

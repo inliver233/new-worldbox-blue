@@ -82,6 +82,7 @@
 | 随机 | ALIEN `atomicAdd` 表、sandspiel `Math.random`、gaia `thread_rng` | `hash(seed, purpose, gen, region, species, sub)`；禁全局随机 |
 | 物种增长 | 每变体新种/每代全量崩塌；`newSpecies` 未限总量 | `VariantId` 为主；`SpeciesId` 跨档才新建；全局/区域物种上限 + 灭绝回收 |
 | 存档 | RNG/派生表/生态位树缓存/世代号缺失 | 存 `worldSeed`、`generation`、变体表、区域生态与效果队列；树可重建则只存摘要 |
+| LOD 与相机 | 06-rim-rs 用相机缩放决定 `update_rate`（视野内 1–5 / 视野外 15 tick）；若照搬，LOD 随镜头变化、回放/联机不可锁定（违反 §C-03/D-02） | 档位由持久模拟状态分区 `Loaded/Settled/Periphery/Background` 决定（逻辑规则/存档），入档、回放锁定；相机只影响渲染 LOD 与插值；错峰用派生种子相位，概率门配累计 dt |
 
 ## D. 面向《新世界盒》的 Auto-Evo-lite 规格 `[综合推断]`
 
@@ -120,10 +121,13 @@ u64 derive(worldSeed, purpose, a, b, c) =
 9. state_hash = hash(sorted(stocks), generation, regionId)   // 写入存档与 CI 金样
 ```
 
-### D.3 成本估算 `[综合推断]`
+### D.3 成本估算 `[综合推断]`（以 `prototype-results.md` / `PERF_BUDGET.md` 原型实测校准）
 
 - 假设 128 个生态区、每区 8 个变体、树 12 节点、每变体 20 候选、每候选评估 12×(资源+捕食) 次：单代约 128×8×20×12×6 ≈ 1.5M 次标量评估；Rust 下约 5–20ms/区级批；按 5ms 步切分即 4–8 步/代，可由后台 `Job` 在 1–2 帧内摊完，对 10Hz 主循环无感。
 - 若 1024² 地图按 64×64 区域 ≈ 256 区，仍 < 5M 次/代；每 1 游戏年一次即几乎没有实时压力。真正昂贵的是“每刻/每日全量重算”（应禁止）。
+- **原型实测校准（2026-12-17，`synthesis/blueprint/prototype-results.md`、`PERF_BUDGET.md` EV-P01…P16 / GAP-P01…P20）**：sim-core 串行 CA 1024² 1.79 ms/tick、2048² 7.74 ms/tick（【原型实测·开发机】；2048² 全量已占 8 ms 预算 97%，故 2048² 必须“活跃块 + 远区积分”）；1024² 脏块跳过动态 0.408 ms、静止 2.1 µs；空间哈希查询 1.03–1.11 µs/次；流场 256² 建场 1.96 ms、回溯 0.5–0.8 µs（EV-P12）；100 万条实体调度全量 0.705 ms/tick、相位分组 0.103 ms/tick（EV-P15，约 6.3×）；10 万实体存档 5.34 MiB 编/解 1.22/1.38 ms（EV-P14）。据此：Auto-Evo-lite 的“每区域每代一次、后台 5–20ms/步”在 10Hz（100 ms/tick）主循环下预算成立，但必须像 CA 一样用“脏区域（dirty）+ 活跃集”跳过未变区域，并让代际 Job 与慢层 A/B 共享相位分组（否则 100 万级调度退化为 0.705 ms 全量扫描）。
+- **脚本扩展参考（script-bench，`prototype-results.md` §script-bench，原型 `prototype/script-bench/`）**：同一整数 think 单次调用 Rhai ≈16–18 µs、wasmi ≈0.42 µs、wasmtime ≈0.13–0.15 µs；批量/tick N=100/1000/4000 时 Rhai 1.66/16.78/73.50 ms（占 4 ms 42%/419%/1837%）、wasmi 0.049/0.445/1.474 ms、wasmtime 0.0118/0.123/0.573 ms；200 实体 rate=10 时 Rhai 0.33 ms/tick。若未来以 `wb_script` 扩展物种行为，Rhai 只宜做 ≤~20 次/tick 的点缀，规模化须 wasm（wasmi 默认 / wasmtime 加速）且每实体 64 B 状态区共享实例。注：`PERF_BUDGET.md` 成稿早于 script-bench 出数，其状态声明仍写“script-bench 不存在”并把 EV-P25…P28 预留；本节以 `prototype-results.md` 的实测为准，待 PERF_BUDGET 下次更新回填。
+- **未验证边界**：上述为开发机（i7-12700H，约 50% 背景负载，3 次中位）实测；生态位树 / Auto-Evo-lite 本身的耗时仍是 `[综合推断]`，需在 `wb_headless bench` 中按 `PERF_BUDGET.md` EV-P29…P39 号段补测；render-demo 尚未出数（EV-P17…P24 预留）。
 
 ## E. 迁移检查清单（给实现者）
 

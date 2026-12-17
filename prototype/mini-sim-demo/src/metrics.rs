@@ -258,7 +258,7 @@ pub fn push_memory_json(out: &mut String, m: &MemoryEstimate) {
 // 运行统计辅助
 // ---------------------------------------------------------------------------
 
-pub fn tick_stats(col: &Collected) -> (f64, u64, u64, u64, u64, f64, u32, f64, f64, u64) {
+pub fn tick_stats(col: &Collected) -> (f64, f64, f64, u64, u64, f64, u32, f64, f64, u64) {
     // 返回 (median_ms, p95_ms, p99_ms, min_ms, max_ms, mean_ms, hash_ticks, hash_avg_ms, hash_max_ms, non_hash_p95_ms)
     let ticks = &col.tick_samples;
     let (mn, mx, mean) = min_max_mean(ticks);
@@ -268,13 +268,13 @@ pub fn tick_stats(col: &Collected) -> (f64, u64, u64, u64, u64, f64, u32, f64, f
     let hash_ticks: Vec<u64> = ticks
         .iter()
         .zip(col.hash_flags.iter())
-        .filter(|(_, &h)| h)
+        .filter(|(_, h)| **h)
         .map(|(&t, _)| t)
         .collect();
     let non_hash: Vec<u64> = ticks
         .iter()
         .zip(col.hash_flags.iter())
-        .filter(|(_, &h)| !h)
+        .filter(|(_, h)| !**h)
         .map(|(&t, _)| t)
         .collect();
     let hash_avg = if hash_ticks.is_empty() { 0.0 } else { min_max_mean(&hash_ticks).2 / 1e6 };
@@ -440,7 +440,7 @@ pub fn run_json(res: &RunResult) -> String {
     let _ = writeln!(out, "    \"burns_max\": {}, \"burns_final\": {}, \"path_pending_max\": {}, \"path_pending_final\": {},", vec_max_u32(&col.burns), sim.world.burns.len(), vec_max_u32(&col.pending), sim.queue.pending.len());
     let _ = writeln!(out, "    \"path_enqueued\": {}, \"path_found\": {}, \"path_failed\": {}, \"path_budget_failed\": {}, \"path_stale\": {}, \"path_expansions\": {}, \"path_processed\": {}, \"path_dropped_full\": {},", sum_counter(col, |c| c.path_enqueued), sum_counter(col, |c| c.path_found), sum_counter(col, |c| c.path_failed), sum_counter(col, |c| c.path_budget_failed), sum_counter(col, |c| c.path_stale), sum_counter(col, |c| c.path_expansions), sum_counter(col, |c| c.path_processed), sum_counter(col, |c| c.path_dropped_full));
     let _ = writeln!(out, "    \"moves\": {}, \"graze_events\": {}, \"attacks\": {}, \"kills_predation\": {}, \"kills_starvation\": {}, \"eat_events\": {}, \"food_eaten\": {},", sum_counter(col, |c| c.moves), sum_counter(col, |c| c.graze_events), sum_counter(col, |c| c.attacks), sum_counter(col, |c| c.kills_predation), sum_counter(col, |c| c.kills_starvation), sum_counter(col, |c| c.eat_events), st.food_eaten);
-    let _ = writeln!(out, "    \"jobs_posted\": {}, \"jobs_claimed\": {}, \"jobs_completed\": {}, \"jobs_work_ticks\": {}, \"jobs_cancelled\": {}, \"jobs_reopened\": {}, \"jobs_timed_out\": {}, \"jobs_wait_timeout_cancelled\": {}", sum_counter(col, |c| c.jobs_posted), sum_counter(col, |c| c.job_claims), st.jobs_completed, sum_counter(col, |c| c.job_work_ticks), sum_counter(col, |c| c.jobs_cancelled), sum_counter(col, |c| c.jobs_reopened), sum_counter(col, |c| c.jobs_timed_out), 0);
+    let _ = writeln!(out, "    \"jobs_posted\": {}, \"jobs_claimed\": {}, \"jobs_completed\": {}, \"jobs_work_ticks\": {}, \"jobs_cancelled\": {}, \"jobs_reopened\": {}, \"jobs_timed_out\": {}, \"jobs_wait_timeout_cancelled\": {},", sum_counter(col, |c| c.jobs_posted), sum_counter(col, |c| c.job_claims), st.jobs_completed, sum_counter(col, |c| c.job_work_ticks), sum_counter(col, |c| c.jobs_cancelled), sum_counter(col, |c| c.jobs_reopened), sum_counter(col, |c| c.jobs_timed_out), 0);
     let _ = writeln!(out, "    \"fire_processed_cells\": {}, \"fire_new\": {}, \"fire_extinguished\": {}, \"veg_chunks_processed\": {}, \"veg_cells_grown\": {}, \"trees_grown\": {}, \"grazed_decayed\": {}, \"water_chunks_processed\": {}, \"water_cells_moved\": {}, \"world_ca_cell_visits\": {},", sum_counter(col, |c| c.ca.fire_processed), sum_counter(col, |c| c.ca.fire_new), sum_counter(col, |c| c.ca.fire_extinguished), sum_counter(col, |c| c.ca.veg_chunks), sum_counter(col, |c| c.ca.veg_cells_grown), sum_counter(col, |c| c.ca.trees_grown), sum_counter(col, |c| c.ca.grazed_decayed), sum_counter(col, |c| c.ca.water_chunks), sum_counter(col, |c| c.ca.water_cells_moved), sum_counter(col, |c| c.ca.cell_visits));
     let _ = writeln!(out, "    \"season_changes\": {}, \"commands_applied\": {}, \"perception_queries\": {}, \"ai_decisions\": {}, \"eco_due\": {}", sum_counter(col, |c| c.season_changes), st.commands_applied, sum_counter(col, |c| c.perception_queries), sum_counter(col, |c| c.ai_decisions), sum_counter(col, |c| c.eco_due));
     let _ = writeln!(out, "  }},");

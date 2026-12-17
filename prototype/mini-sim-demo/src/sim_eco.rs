@@ -102,9 +102,7 @@ impl Sim {
                 home,
             });
             queued[sp_idx] += 1;
-            counts[sp_idx] += 1;
             c.births_queued += 1;
-            let _ = &mut counts;
         }
 
         // SETTLEMENT（16 tick，IdMod settlement_id）：库存盘点 + 派单
@@ -516,19 +514,21 @@ fn find_free_land_near(world: &World, occ: &[i32], px: i16, py: i16) -> Option<(
             return Some((nx as i16, ny as i16));
         }
     }
-    for dy in -2..=2i32 {
-        for dx in -2..=2i32 {
-            if dx.abs().max(dy.abs()) != 2 {
-                continue;
-            }
-            let nx = px as i32 + dx;
-            let ny = py as i32 + dy;
-            if !world.in_bounds(nx, ny) {
-                continue;
-            }
-            let idx = ny as usize * world.width + nx as usize;
-            if occ[idx] == 0 && world.is_land(nx as i16, ny as i16) {
-                return Some((nx as i16, ny as i16));
+    for r in 2..=4i32 {
+        for dy in -r..=r {
+            for dx in -r..=r {
+                if dx.abs().max(dy.abs()) != r {
+                    continue;
+                }
+                let nx = px as i32 + dx;
+                let ny = py as i32 + dy;
+                if !world.in_bounds(nx, ny) {
+                    continue;
+                }
+                let idx = ny as usize * world.width + nx as usize;
+                if occ[idx] == 0 && world.is_land(nx as i16, ny as i16) {
+                    return Some((nx as i16, ny as i16));
+                }
             }
         }
     }

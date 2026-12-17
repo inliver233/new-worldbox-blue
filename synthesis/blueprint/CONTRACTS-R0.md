@@ -1,22 +1,25 @@
 # R0 冻结契约：跨章四表（CONTRACTS-R0）
 
-> **版本**：v0.1（冻结候选，2026-12-17）｜**主责**：R0 契约专家（主进程裁决后生效）｜**适用**：R1 全部 28 章与 19 个专题的写作、R2 审校、CI 门禁。
-> **上游依据**：`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-01…D-10）、`synthesis/blueprint/SHARED_CONTEXT.md` §5–§8、`synthesis/blueprint/research-worldgen-climate-gridphysics.md`（下称 R-WG）、`synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（下称 R-SA）、`synthesis/blueprint/research-humans-labor-civ-economy.md`（下称 R-HL）、`synthesis/blueprint/research-content-creature-rules.md`（下称 R-CR）、`synthesis/blueprint/research-multiplayer-mod-llm.md`（下称 R-MM）、`synthesis/blueprint/research-weather-disaster-powers.md`（下称 R-WX）、`synthesis/blueprint/PERF_BUDGET.md`（下称 PB，v1.0）与 `synthesis/blueprint/prototype-results.md`（下称 PR）。
-> **性质**：本文件**不是**新调研，也不替代各章正文；它把已裁决事项固化为四张可编号引用的契约表。凡本文件与该四表旧稿不一致处，**以本文件 v0.1 为准**，并在第 6 节变更记录留痕。
+> **版本**：v0.2（2026-12-17；v0.1 冻结候选 → v0.2 R1 对齐修订）｜**主责**：R0 契约专家（主进程裁决后生效）｜**适用**：R1 全部 28 章与 19 个专题的写作、R2 审校、CI 门禁。
+> **权威优先级（v0.2 主进程裁决）**：本文件是**字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算的唯一权威**。`DECISIONS-BASELINE.md` §4 仅为索引并已改为“见 CONTRACTS-R0 v0.2 §C-0x”；两者冲突时以本文件为准，不得再并列另一套编号/偏移/段号/预算。BL-C 的语义裁决仍有效，但涉及编号/数值一律回引本表行号。
+> **上游依据**：`synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-01…C-04、D-01…D-10、§E I-01…I-03、§F v0.2 裁决）、`synthesis/blueprint/SHARED_CONTEXT.md` §5–§8、`synthesis/blueprint/research-worldgen-climate-gridphysics.md`（下称 R-WG）、`synthesis/blueprint/research-sim-ai-pathfinding-perf.md`（下称 R-SA）、`synthesis/blueprint/research-humans-labor-civ-economy.md`（下称 R-HL）、`synthesis/blueprint/research-content-creature-rules.md`（下称 R-CR）、`synthesis/blueprint/research-multiplayer-mod-llm.md`（下称 R-MM）、`synthesis/blueprint/research-weather-disaster-powers.md`（下称 R-WX）、`synthesis/blueprint/PERF_BUDGET.md`（下称 PB，v1.0）与 `synthesis/blueprint/prototype-results.md`（下称 PR）；v0.2 另吸收 R1 变更记录 `r1-changes/CH-01/02/07/08/12.md`、`synthesis/ideas/I-01..I-03/verdict.md`、`synthesis/qa/decisions-redteam-review.md` 与分册 01/05/06 的 open items。
+> **性质**：本文件**不是**新调研，也不替代各章正文；它把已裁决事项固化为四张可编号引用的契约表。凡本文件与该四表旧稿、`DECISIONS-BASELINE.md` §4 旧索引不一致处，**以本文件 v0.2 为准**，并在第 6 节变更记录与 `r0-v02-changes.md` 留痕。
 
 ## 0. 使用总则（R1 开工必读）
 
-1. **四表是唯一接口真源**：R1 各章只能通过行编号引用本表，例如 `〔R0:C-01/H-03〕`、`〔R0:C-02/SYS-0010〕`、`〔R0:C-03/SAVE-18〕`、`〔R0:C-04/STG-2〕`。**不得**在自己章内重新定义字段偏移、位域、`SystemId` 数值、crate 依赖方向、存档段号、阶段预算数字；需要引用时写“见本表编号”，正文只在必要处复述语义。
-2. **编号稳定性**：编号一经发布不改语义，只做“废弃（deprecated）+ 新编号”或新版本递增。删除行必须保留空号并注明 `deprecated in vX.Y`，防止旧引用悬空。
+1. **四表是唯一接口真源与唯一权威（v0.2）**：R1 各章只能通过行编号引用本表，例如 `〔R0:C-01/H-03〕`、`〔R0:C-02/SYS-0010〕`、`〔R0:C-03/SAVE-18〕`、`〔R0:C-04/STG-2〕`。**不得**在自己章内重新定义字段偏移、位域、`SystemId` 数值、crate 依赖方向、存档段号、阶段预算数字；需要引用时写“见本表编号”，正文只在必要处复述语义。字段/`SystemId`/阶段/分频/crate/存档段号/预算以本文件为**唯一权威**；`DECISIONS-BASELINE.md` §4 已改为指向本文件 `§C-0x` 的索引。
+2. **编号稳定性**：编号一经发布不改语义，只做“废弃（deprecated）+ 新编号”或新版本递增。删除行必须保留空号并注明 `deprecated in vX.Y`，防止旧引用悬空。v0.2 保留 v0.1 全部已发布编号（`C-01/H-*`、`C-02/SYS-0001..008A`、`C-03/CRATE-01..14`、`C-03/TYPE-01..22`、`C-03/SAVE-00..22`、`C-04/STG-*` 等），只做追加（`SYS-008B..0091`、`TYPE-23..34`、`BEVY-01/ENV-01`）与数值口径修订（C-04 预算见 §4.2.1）。
 3. **数字状态戳**：本表所有数量、内存、耗时数字均带口径与状态：`【实测 EV-Pxx】`、`【推算】`、`【引用 R-WG/PB】`、`【设计冻结】`、`[待实测 GAP-Pxx]`。**设计冻结**表示“R1 必须照此写、不得改数”，不等于已达标；CI 是否已激活见 C-04 硬门禁表。
-4. **冲突优先级**：主进程裁决（`CONFLICT_ADJUDICATION.md`）＞ 本 R0 表 ＞ R-WG / R-SA / PB 等研究稿 ＞ 旧草案。发现本表与裁决冲突，停止写作并写 INBOX，不自行调和。
-5. **本表覆盖的已裁决要点**：A-01/D-01（16 B 热层、三层扩展）、A-02（稀疏元素层）、A-03（尺度→概率门）、D-02（L1/L2/L3 确定性）、D-03（分层 crate + `wb_api`）、D-04（P2 主机排序锁步）、D-05（T0–T3 经济）、D-06（寻路与空间索引）、D-07（生态三层）、D-09（脚本边界）、D-10（PB 为性能数字唯一来源）。
+4. **冲突优先级**：主进程裁决（`CONFLICT_ADJUDICATION.md`，含 §F v0.2 裁决）＞ 本 R0 表（唯一权威）＞ PB / R-WG / R-SA 等研究稿 ＞ `DECISIONS-BASELINE.md` §4 旧索引（仅历史）＞ 旧草案。发现本表与裁决冲突，停止写作并写 INBOX，不自行调和。
+5. **本表覆盖的已裁决要点**：A-01/D-01（16 B 热层、三层扩展）、A-02（稀疏元素层）、A-03（尺度→概率门）、D-02（L1/L2/L3 确定性）、D-03（分层 crate + `wb_api`；Bevy 0.20.1）、D-04（P2 主机排序锁步）、D-05（T0–T3 经济）、D-06（寻路与空间索引）、D-07（生态三层）、D-09（脚本边界；`wb_script` 保留不创建）、D-10（PB 为性能数字唯一来源）；I-01（B adopted，C-lite/D deferred）、I-02（B0 adopted：数据权重表机制，无新 crate）、I-03（B 分阶段；`wb_data` 不改名）。
+6. **v0.2 关键口径速查**：`wb_script` = 保留名、不创建（active crate 13 + reserved 1）；`wb_data` 名称不变；`SystemId` 补登 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`（`SYS-008B..0091`），`BATTLE` 拆为 `COMBAT`（阶段 6）+ `WAR`（阶段 7）；阶段统一为 **8 阶段 + `Publish` I/O 子步**（不写 9 阶段）；存档段统一 **0–22**（`jobs_ops` 段 11；BL-C-26 的 23–28 作废）；时间轮 **4096 桶**；C-04 预算给出“常规负载/峰值负载”两列（1024² 常规 2.32 ms / 峰值 4.00 ms；PathQueue 1.0 ms 为峰值上限，常规 0.2–0.4 ms 摊销；规划峰值 0.80 ms）。
 
 ---
 
-## 1. C-01 每格字段注册表（Cell Registry v0.1）
+## 1. C-01 每格字段注册表（Cell Registry v0.2）
 
 > 编号前缀 `C-01`。权威范围：`wb_world::chunk` 的每格字段、位域、暖层/元素层/派生层、不变量与 `size_of` 断言。与 **D-01 完全一致**；任何新增每格字段必须先改本节并递增版本。
+> **v0.2 冻结说明**：本节字段布局、偏移、位域与 v0.1 **逐字节一致、编号全部稳定**（v0.2 未改字段）；`TerrainBase` 12 字段（含 `resource`）、零填充 16 B、`state[7:4]=stage`、`flags.SNOW` 为**唯一口径**。A-01 早期 10 字段清单、D-01 11 字段清单、theme-01/02 的 `flags.FIRE/ICE/rsv` 写法均作废，按本节执行（主进程裁决；见 §6 v0.2）。
 
 ### 1.1 常量与唯一 owner
 
@@ -158,14 +161,15 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 
 ---
 
-## 2. C-02 系统 ID / 阶段 / 分频注册表（Schedule Registry v0.1）
+## 2. C-02 系统 ID / 阶段 / 分频注册表（Schedule Registry v0.2）
 
-> 编号前缀 `C-02`。权威范围：10 Hz 逻辑刻、8 阶段顺序、`SystemId` 全表、`FreqSpec` 与 `freq.ron`、确定性派生规则。R1 不得另设编号；新增系统只能取未用号并在本表登记。
+> 编号前缀 `C-02`。权威范围：10 Hz 逻辑刻、8 阶段顺序、`SystemId` 全表、`FreqSpec` 与 `freq.ron`、时间轮、确定性派生规则。R1 不得另设编号；新增系统只能取未用号并在本表登记。
 
 ### 2.1 时间基准与 8 阶段（C-02/STAGE）
 
 - `Tick(pub u64)`，tick 从 0 起单调递增；**1×＝10 tick/s＝100 ms/tick**；倍速＝每帧多跑整数 tick，不改 dt（DR-05、R-SA §1.3）。`1 年＝400 tick`、`1 季＝100 tick`、`DAY_TICKS＝240`。
 - 单步（step）的 8 阶段固定顺序，`Phase` 判别值即顺序；阶段 1/5/6/7/8 串行唯一写者，阶段 2/3/4 可在分区内并行但必须“只读输入→分区私有缓冲→固定顺序合并”。
+- **8 阶段 vs 9 步统一（v0.2）**：本表固定 **8 个模拟阶段**（`Phase` 判别值 1..=8）+ **1 个 `Publish` I/O 子步**（`C-02/STAGE-IO`，不是第 9 个模拟阶段）。PB §3.3、旧 02 §4 与 13 §1.4 的 9 行（含 `publish` 行）是**子步映射/预算行**，不得写成“9 阶段/9 步”；`FreqSpec.phase_in_step` 只取 `1..=8`。任何章引用阶段数一律写“8 阶段（+ `Publish` I/O 子步）”。
 
 | 编号 | # | 阶段枚举 | 名称 | 并行性 | 允许工作与写入者 | 主要输出 |
 |---|---:|---|---|---|---|---|
@@ -187,10 +191,10 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 
 | 编号 | 十六进制 | 常量名 | 归属阶段 | 默认周期(tick)/错峰 | 预算键 | 确定性/随机域说明 | owner 章 |
 |---|---:|---|---|---|---|---|---|
-| `C-02/SYS-0001` | 0x0001 | `WORLDGEN` | 非 tick（生成期） | 一次；按 `StageSeeds[0..31]` | `BUD-GEN` | 生成期 17 步，每步独立子种子（槽 0–15）；`content_hash` 金值 | 03 |
+| `C-02/SYS-0001` | 0x0001 | `WORLDGEN` | 非 tick（生成期） | 一次；按 `StageSeeds[0..31]` | `BUD-GEN` | 生成期 17 步，每步独立子种子（槽 0–15）；`content_hash` 金值；旧名 `WORLD_GEN`/`WorldGen` 为别名（见 §2.2.1） | 03 |
 | `C-02/SYS-0002` | 0x0002 | `COMMAND_INPUT` | 1 Command | 1 / — | `BUD-CMD` | 仅命令去重/排序；不取随机；`seq/epoch` 规则 | 12 |
 | `C-02/SYS-0003` | 0x0003 | `POWER` | 1 Command | 1 / — | `BUD-CMD` | 神力解析/落点抽样用 `stream(seed, POWER, seq, tick, salt)`；纯 `resolve` | 21 |
-| `C-02/SYS-0004` | 0x0004 | `SCRIPT` | 1/4/6 决策边界 | 事件驱动 | `BUD-SCRIPT`（0.1–0.2 ms 起点） | 脚本不持世界；派生 `derive_seed(world_seed, script_id, entity, tick, purpose)`；失败回退 | 23/20 |
+| `C-02/SYS-0004` | 0x0004 | `SCRIPT` | 1/4/6 决策边界（**保留未启用**） | 事件驱动 | `BUD-SCRIPT`（保留键） | **v0.2：`wb_script` 保留名、不创建（I-01 裁决 B adopted，C-lite/D deferred）**；仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/H01–H19）；重访通过前不得调用；若启用：脚本不持世界、`derive_seed(world_seed, script_id, entity, tick, purpose)`、失败回退 | 23/20 |
 | `C-02/SYS-0010` | 0x0010 | `FIRE` | 2 Environment（2a） | 1 / —（仅含 `Burns` 的活跃块） | `BUD-ENV-A` | 整数 `SPREAD_LUT`＋千分比概率；`state.fire` 唯一写入；`Burns` 同步 | 04 |
 | `C-02/SYS-0011` | 0x0011 | `WATER` | 2（2a） | 1 / —（活跃块） | `BUD-ENV-A` | 水深/枯水/冰态切换；`p=v/40` 概率门；不得用浮点 | 04 |
 | `C-02/SYS-0012` | 0x0012 | `ELEM` | 2（2b） | 1 / 活跃元素块；超限块轮转 | `BUD-ENV-B` | `hash(seed, ELEM, cell, tick, salt)` 独立流；活跃格上限 64k@1024²；欠账 `elem_backlog` | 19 |
@@ -211,7 +215,7 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 | `C-02/SYS-0040` | 0x0040 | `ADJUDICATE` | 5 Adjudicate | 1 / — | `BUD-ADJ` | `OrderKey` 全序；无随机；可行性/占用/抢占检查 | 12/05/07 |
 | `C-02/SYS-0050` | 0x0050 | `MOVE` | 6 Move | 1 / — | `BUD-MOVE` | 位置提交；同层同格唯一占用；只对具名/可见个体逐格 | 05/09 |
 | `C-02/SYS-0051` | 0x0051 | `CUSTODY` | 6 Move | 1 / — | `BUD-MOVE` | 物品/容器转移与回执；`custody::transfer`；事务内释放预留 | 07 |
-| `C-02/SYS-0052` | 0x0052 | `COMBAT` | 6 Move | 1 / — | `BUD-MOVE` | 战斗结算、伤害、死亡事务；整数 `DamageType`；统一 `DeathCause` | 05/06 |
+| `C-02/SYS-0052` | 0x0052 | `COMBAT` | 6 Move | 1 / — | `BUD-MOVE` | 战斗结算、伤害、死亡事务；整数 `DamageType`；统一 `DeathCause`；**旧 `BATTLE` 的阶段 6 部分（见 §2.2.1）** | 05/06 |
 | `C-02/SYS-0053` | 0x0053 | `JOB_EXEC` | 6 Move | 1 / — | `BUD-MOVE` | 工单步骤进度/完成/失败回执；`execute→record→notify`；不单独取随机（用 `JOB_CLAIM`/内容 salt） | 07 |
 | `C-02/SYS-0054` | 0x0054 | `DEFERRED` | 6 末/8 | 1 / — | `BUD-MOVE` | 延迟增删/压实；阶段 8 前落定；不得影响本步已读状态 | 02/12 |
 | `C-02/SYS-0060` | 0x0060 | `ECOLOGY` | 7 Cycle | 4 / IdMod(chunk/entity) | `BUD-CYC` | 进食/繁殖/生长/演替；`stage`/`recover` 写入；三层生态规则 | 04 |
@@ -225,10 +229,10 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 | `C-02/SYS-0068` | 0x0068 | `ECONOMY` | 7 Cycle | 40 / IdMod(settlement_id) | `BUD-CYC` | T0 库存池→T1 `Market`（16 商品 `GoodMap`，Q12 定点价格）；不做一般均衡 | 08 |
 | `C-02/SYS-0069` | 0x0069 | `REALM` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 外交/战争评估/科技/忠诚；40 tick 周期 | 08 |
 | `C-02/SYS-006A` | 0x006A | `DIPLOMACY` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 条约/使节/关系评估；只产出议案/事实，写入经 `REALM` | 08 |
-| `C-02/SYS-006B` | 0x006B | `WAR` | 7 Cycle | 40 / IdMod(realm_id)；战斗每 tick 在 6 | `BUD-CYC` | 战争评估/动员；实际战斗与死亡由阶段 6 提交 | 08 |
+| `C-02/SYS-006B` | 0x006B | `WAR` | 7 Cycle | 40 / IdMod(realm_id)；战斗每 tick 在 6 | `BUD-CYC` | 战争评估/动员；实际战斗与死亡由阶段 6 `COMBAT` 提交；**旧 `BATTLE` 的阶段 7 部分（见 §2.2.1）** | 08 |
 | `C-02/SYS-006C` | 0x006C | `TERRITORY` | 7 Cycle | 16 / IdMod(settlement_id) | `BUD-CYC` | `owner`/`TerritoryChunk.settlement_owner` 更新；整数距离场；两层语义 | 08 |
 | `C-02/SYS-006D` | 0x006D | `CULTURE` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 文化/习俗/语言扩散；影响稳定度；随机走本域流 | 08/20 |
-| `C-02/SYS-006E` | 0x006E | `FAITH` | 7 Cycle | 40 / IdMod(faith_id) | `BUD-CYC` | 信仰/`Favor`/仪式/教派；进段 16 子区；与 21 神话共享接口 | 21 |
+| `C-02/SYS-006E` | 0x006E | `FAITH` | 7 Cycle | 40 / IdMod(faith_id) | `BUD-CYC` | 信仰/`Favor`/仪式/教派；**信仰结算 owner＝21 章 `FAITH` 系统（v0.2 裁决；08 章 §4 只引用/读结算事实）**；进段 16D 子区；与 21 神话共享接口 | 21 |
 | `C-02/SYS-006F` | 0x006F | `TREATY` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 条约提案/批准/到期；不单独查询世界外状态 | 08 |
 | `C-02/SYS-0070` | 0x0070 | `REALM_JOIN` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | 加入/合并/继承议案；人口与领土变更有事实记录 | 08 |
 | `C-02/SYS-0071` | 0x0071 | `TAX` | 7 Cycle | 40 / IdMod(realm_id) | `BUD-CYC` | T3 税—国库—稳定度；只读已入账库存 | 08 |
@@ -250,9 +254,52 @@ const _: () = assert!(core::mem::align_of::<TerrainBase>() == 4);
 | `C-02/SYS-0088` | 0x0088 | `PUBLISH` | 8 Event（I/O 子步） | 1 / — | `BUD-PUB` | 只发脏 ID/三缓冲差量；不写世界、不消费模拟随机 | 02/10/12 |
 | `C-02/SYS-0089` | 0x0089 | `STORY_SIFT` | 8 Event（只读） | 事件驱动/400 | `BUD-EVT` | 故事筛选/投影；只读事件账本；不写权威状态 | 22 |
 | `C-02/SYS-008A` | 0x008A | `DIAGNOSTIC` | 仅视图/调试 | 事件驱动 | `BUD-VIEW` | 调试面板、desync 取证；不进入裁决与 `world_hash` | 11/14 |
+| `C-02/SYS-008B` | 0x008B | `WIND` | 2 Environment（2a） | 8 / Hash（与 `WEATHER` 平流同频） | `BUD-ENV-A` | **v0.2 补登**：风场方向/强度抽样；取代 `hash(world_seed,"wind")`/`Wind`（BL-C-08）；`stream(seed, WIND, 0, tick, wind_dir_tag)` 与按块 `stream(seed, WIND, bx, by, tick>>7, salt)`；驱动 `sweep_line` 与湿度/火蔓延；只写天气/风场，不写 `temp` 基准 | 04/21 |
+| `C-02/SYS-008C` | 0x008C | `IGNITE` | 7 Cycle（事件/季节） | 40 / IdMod(household_id)，事件驱动 | `BUD-CYC` | **v0.2 补登**：06 §4.4 火种户抽样（保留现名 `Ignite`→`IGNITE`）；`stream(seed, IGNITE, household_id, tick, salt)`；只产出点火命令，火状态写入仍归 `FIRE` | 06 |
+| `C-02/SYS-008D` | 0x008D | `SPAWN` | 6 Move（经 `DeferredOps`） | 事件驱动 / — | `BUD-MOVE` | **v0.2 补登**：R-SA SA-04 生成/投放；新增实体写 `DeferredOps`，阶段 6 末/阶段 8 统一应用；不得在阶段 3/4 增删实体；随机用 `stream(seed, SPAWN, batch_or_entity, tick, salt)` | 05/07/21 |
+| `C-02/SYS-008E` | 0x008E | `PATH_TIE` | 4 Planning | 1 / — | `BUD-PATH` | **v0.2 补登**：R-SA SA-04 A* 平局 tie-break 专用流；优先稳定全序 `(f_cost, h_cost, cell_rowmajor, perm_id)`，仅在仍需哈希平局时用 `stream(seed, PATH_TIE, entity, tick, salt)`；不改变路径合法性 | 09 |
+| `C-02/SYS-008F` | 0x008F | `RUMOR` | 7 Cycle | 10 / Hash | `BUD-CYC` | **v0.2 补登**：R-SA SA-04 流言内容/扩散抽样；与 `COMMUNICATION`（投递）和 `RTSIM`（离屏表）分工；有界、按稳定 ID 排序；不写权威世界状态 | 05/08 |
+| `C-02/SYS-0090` | 0x0090 | `CONTENT_GEN` | 非 tick（内容/变体生成期） | 一次/事件驱动；不占模拟 tick | `BUD-GEN` | **v0.2 补登**：R-SA SA-04 内容生成/变体（物种变体、名字库、图标/素材派生等）；生成期/加载期执行，结果固化入 `wb_data` 数据表并进 `content_hash`；运行期不得调用 | 20/03 |
+| `C-02/SYS-0091` | 0x0091 | `DOOM` | 7 Cycle | 40 / IdMod(faith_id 或 realm_id) | `BUD-CYC` | **v0.2 补登**：R-WX 末日脚本评估（原 DECISIONS-BASELINE §4.2 #16 `DOOM`）；只产出议案/事实，世界写入走 `Command`/`WorldMap::edit`；随机用 `stream(seed, DOOM, faith_id, tick, salt)` | 21 |
 | `C-02/SYS-8000` | 0x8000–0xFFFF | `MOD(id)` | 由 Mod 声明（静态登记） | 由 `freq.ron` overlay 登记 | 归属其阶段预算 | 仅加载器分配；Mod 不得使用 0x0001–0x7FFF；未登记不得调用模拟随机 | 23 |
 
-**保留区**：`0x0005–0x000F`、`0x001A–0x001F`、`0x0022–0x002F`、`0x0035–0x003F`、`0x0041–0x004F`、`0x0055–0x005F`、`0x0079–0x007F`、`0x008B–0x008F` 在 v0.1 未分配；只能由主进程按变更流程分配，不得被章节私自占用。
+**保留区**：`0x0005–0x000F`、`0x001A–0x001F`、`0x0022–0x002F`、`0x0035–0x003F`、`0x0041–0x004F`、`0x0055–0x005F`、`0x0079–0x007F`、`0x0092–0x009F` 在 v0.2 未分配（v0.2 已将 `0x008B–0x0091` 分配给 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`）；只能由主进程按变更流程分配，不得被章节私自占用。**总计 71 行**（核心 70 + Mod 区间 1），其中 v0.2 新增 7 行。
+
+#### 2.2.1 别名映射与已废弃旧编号（C-02/ALIAS，v0.2）
+
+| 旧名/旧编号（来源） | 规范 `SystemId` | 说明 |
+|---|---|---|
+| `BATTLE`（12 §2 旧 #7；08 L394） | `COMBAT` `0x0052`（阶段 6）＋ `WAR` `0x006B`（阶段 7） | v0.1 已拆分；**不再存在 `BATTLE` 单号**；战斗结算/死亡在 `COMBAT`，战争评估/动员在 `WAR` |
+| `WORLD_GEN` / `WorldGen`（DECISIONS-BASELINE §4.2 #17；03 L134） | `WORLDGEN` `0x0001` | 别名，不另立编号 |
+| `Fire`（04 L222） | `FIRE` `0x0010` | 大小写统一全大写 |
+| `Wind`（04 L120 `hash(world_seed,"wind")`） | `WIND` `0x008B` | 改走 `stream(seed, WIND, …)`（BL-C-08） |
+| `Steer`（05 L292） | `STEER` `0x0031` | 大小写统一 |
+| `Ignite`（06 L540） | `IGNITE` `0x008C` | 保留现名转大写 |
+| `Spawn`（R-SA SA-04） | `SPAWN` `0x008D` | 新增 |
+| `PathTie`（R-SA SA-04） | `PATH_TIE` `0x008E` | 新增 |
+| `Rumor`（R-SA SA-04） | `RUMOR` `0x008F` | 新增 |
+| `ContentGen`（R-SA SA-04） | `CONTENT_GEN` `0x0090` | 新增 |
+| `Doom`（R-WX） | `DOOM` `0x0091` | 新增 |
+| `DECISIONS-BASELINE §4.2` 的十进制 1–30 编号 | 全部作废（历史索引） | 一律以本表十六进制 `C-02/SYS-*` 为唯一编号；§4.2 已改为指向本表 |
+
+#### 2.2.2 `SystemId` 总表 ↔ 分频注册表 `freq.ron` 一致性检查（C-02/SYNC，v0.2）
+
+**校验规则（加载期与 CI 双重）**：① `freq.ron` 每条 `FreqSpec.sys` 必须存在于 §2.2 总表，且 `phase` 等于该行“归属阶段”编号（1..=8）；② 每个**周期系统**至少 1 条 `FreqSpec`（同 `SystemId` 多档用 `variant` 区分）；③ `period` 取冻结允许表（1/2/3/4/8/10/16/40/50/100/400；事件驱动用 `period=0` 且不生成周期条目）；④ `budget` 必须指向 §4.3 的 `BUD-*` 键；⑤ `sys` 唯一 `(sys, variant)`；⑥ CI 脚本 `check_contracts.py` 断言：SystemId 数值无重复、核心区间单调、别名目标存在、阶段只取 1..=8、上述映射双向完整；⑦ 非周期/事件驱动/仅视图/非 tick 系统列入下表“例外”，**不得**被误判为缺失。
+
+| 阶段 | 周期系统（默认 `period`/错峰，以 §2.2 与 `freq.ron` 为准） | 必须生成 `FreqSpec` | 例外（不生成周期条目，原因） |
+|---:|---|---|---|
+| 1 Command | `COMMAND_INPUT`(1)、`POWER`(1) | 2 | `SCRIPT`（保留未建，I-01） |
+| 2 Environment | `FIRE`(1)、`WATER`(1)、`ELEM`(1)、`AIR`(1 + variant 4)、`HEAT`(1 + variant 4)、`WEATHER`(8 + variant 40)、`CLIMATE`(100)、`INTEGRATE`(8/Hash)、`WIND`(8/Hash) | 9 个系统（含多档） | `HAZARD`、`REHYDRO`（事件驱动，`period=0`） |
+| 3 Perception | `PERCEPTION`(2/3/4 三档/Hash)、`COMMUNICATION`(4/Hash) | 2 个系统（PERCEPTION 3 条） | — |
+| 4 Planning | `PLANNING`(1–4/Hash)、`STEER`(1–2/Hash)、`PATH`(1/分帧)、`HTN`(1/≤128 配额)、`JOB_CLAIM`(4/IdMod)、`PATH_TIE`(1) | 6 | — |
+| 5 Adjudicate | `ADJUDICATE`(1) | 1 | — |
+| 6 Move | `MOVE`(1)、`CUSTODY`(1)、`COMBAT`(1)、`JOB_EXEC`(1)、`DEFERRED`(1) | 5 | `SPAWN`（事件驱动/`DeferredOps`，`period=0`） |
+| 7 Cycle | `ECOLOGY`(4)、`VEGETATION`(10)、`GRAZE`(10)、`NEEDS`(4)、`FAMILY`(8)、`SETTLEMENT`(16)、`JOB_CYCLE`(16)、`TRADE`(16)、`ECONOMY`(40)、`REALM`(40)、`DIPLOMACY`(40)、`WAR`(40)、`TERRITORY`(16)、`CULTURE`(40)、`FAITH`(40)、`TREATY`(40)、`REALM_JOIN`(40)、`TAX`(40)、`RTSIM`(10/Hash)、`LIFE_EVENT`(100)、`SEASON`(100)、`YEAR_LEDGER`(400)、`EVO`(400，默认关)、`MIGRATION`(100)、`IGNITE`(40/事件)、`RUMOR`(10/Hash)、`DOOM`(40) | 27 | —（`EVO` 关闭时仍保留条目并置 `enabled=false`） |
+| 8 Event | `AUTO_SAVE`(400 固定游戏时间/时间轮)、`EVENT`(1)、`FACT_ARCHIVE`(1)、`CHRONICLE`(1)、`HASH`(50)、`PUBLISH`(1，I/O 子步)、`STORY_SIFT`(事件 + variant 400) | 7 | `SAVE`、`NAMING`、`NARRATIVE`、`DIAGNOSTIC`（事件驱动/仅视图，`period=0`） |
+| 非 tick | `WORLDGEN`(生成期一次)、`CONTENT_GEN`(内容/变体生成期)、`STATS`(仅视图 25 帧) | 0 | 全部不生成 `FreqSpec`（非模拟阶段） |
+| Mod | `MOD(id)` `0x8000–0xFFFF` | 由 Mod overlay 声明 | 未声明不得调用模拟随机 |
+
+**合计核对**：总表 71 行 = 周期系统 2+9+2+6+1+5+27+7 = **59 个系统**（含多档 variant 条目）+ 事件/保留/仅视图/非 tick 例外 11（`SCRIPT/HAZARD/REHYDRO/SPAWN/SAVE/NAMING/NARRATIVE/DIAGNOSTIC/WORLDGEN/CONTENT_GEN/STATS`）+ Mod 区间 1。`freq.ron` 草案（§2.3）必须覆盖上表“必须生成”列；缺失或阶段不一致即加载失败（`FreqTableError`）。
 
 ### 2.3 分频注册表（C-02/FREQ）与 `freq.ron` 草案
 
@@ -283,12 +330,13 @@ pub fn due(spec: &FreqSpec, tick: Tick, entity: u64, seed: u64) -> bool {
 }
 ```
 
-**`freq.ron` 草案（逻辑路径 `wb_data/freq.ron`；数值与 C-02/SYS 表一致；完整表由 SYS 表生成，下列为必填核心与示例）**：
+**`freq.ron` 草案（逻辑路径 `wb_data/freq.ron`；数值与 C-02/SYS 表一致；完整表由 SYS 表生成，下列为必填核心与示例；v0.2 新增 `0x008B–0x0091` 条目与 `enabled` 字段说明）**：
 
 ```ron
-// 版本：R0 v0.1；加载后编译为 FREQ_TABLE；加载期校验 sys 唯一 (sys,variant)、period 属于允许表。
+// 版本：R0 v0.2；加载后编译为 FREQ_TABLE；加载期校验 sys 唯一 (sys,variant)、period 属于允许表、
+// phase ∈ 1..=8 且与 C-02/SYS 归属阶段一致、budget 指向 C-04/BUD-*（见 §2.2.2）。
 FreqTable(
-  version: 1,
+  version: 2,
   specs: [
     // 阶段 1：命令
     FreqSpec(sym: "COMMAND_INPUT", sys: 0x0002, variant: 0, period: 1, stagger: None, phase: 1, budget: "BUD-CMD"),
@@ -300,39 +348,76 @@ FreqTable(
     FreqSpec(sym: "AIR",           sys: 0x0013, variant: 0, period: 1, stagger: None, phase: 2, budget: "BUD-ENV-B"),
     FreqSpec(sym: "AIR",           sys: 0x0013, variant: 1, period: 4, stagger: IdMod, phase: 2, budget: "BUD-ENV-B"),
     FreqSpec(sym: "HEAT",          sys: 0x0014, variant: 0, period: 1, stagger: None, phase: 2, budget: "BUD-ENV-B"),
+    FreqSpec(sym: "HEAT",          sys: 0x0014, variant: 1, period: 4, stagger: IdMod, phase: 2, budget: "BUD-ENV-B"),
     FreqSpec(sym: "WEATHER",       sys: 0x0015, variant: 0, period: 8, stagger: None, phase: 2, budget: "BUD-ENV-A"),
+    FreqSpec(sym: "WEATHER",       sys: 0x0015, variant: 1, period: 40, stagger: None, phase: 2, budget: "BUD-ENV-A"),
     FreqSpec(sym: "CLIMATE",       sys: 0x0017, variant: 0, period: 100, stagger: None, phase: 2, budget: "BUD-ENV-A"),
     FreqSpec(sym: "INTEGRATE",     sys: 0x0018, variant: 0, period: 8, stagger: Hash(0x494E5445), phase: 2, budget: "BUD-ENV-A"),
+    FreqSpec(sym: "WIND",          sys: 0x008B, variant: 0, period: 8, stagger: Hash(0x57494E44), phase: 2, budget: "BUD-ENV-A"),
     // 阶段 3：感知（2–4 tick 三档，默认 3）
     FreqSpec(sym: "PERCEPTION",    sys: 0x0020, variant: 0, period: 2, stagger: Hash(0x50455243), phase: 3, budget: "BUD-PER"),
     FreqSpec(sym: "PERCEPTION",    sys: 0x0020, variant: 1, period: 3, stagger: Hash(0x50455243), phase: 3, budget: "BUD-PER"),
     FreqSpec(sym: "PERCEPTION",    sys: 0x0020, variant: 2, period: 4, stagger: Hash(0x50455243), phase: 3, budget: "BUD-PER"),
+    FreqSpec(sym: "COMMUNICATION", sys: 0x0021, variant: 0, period: 4, stagger: Hash(0x434F4D4D), phase: 3, budget: "BUD-PER"),
     // 阶段 4：规划与寻路
     FreqSpec(sym: "PLANNING",      sys: 0x0030, variant: 0, period: 1, stagger: None, phase: 4, budget: "BUD-PLAN"),
+    FreqSpec(sym: "STEER",         sys: 0x0031, variant: 0, period: 1, stagger: Hash(0x53544545), phase: 4, budget: "BUD-PLAN"),
+    FreqSpec(sym: "STEER",         sys: 0x0031, variant: 1, period: 2, stagger: Hash(0x53544545), phase: 4, budget: "BUD-PLAN"),
     FreqSpec(sym: "PATH",          sys: 0x0032, variant: 0, period: 1, stagger: None, phase: 4, budget: "BUD-PATH"),
+    FreqSpec(sym: "HTN",           sys: 0x0033, variant: 0, period: 1, stagger: Hash(0x48544E00), phase: 4, budget: "BUD-PLAN"),
+    FreqSpec(sym: "JOB_CLAIM",     sys: 0x0034, variant: 0, period: 4, stagger: IdMod, phase: 4, budget: "BUD-PLAN"),
+    FreqSpec(sym: "PATH_TIE",      sys: 0x008E, variant: 0, period: 1, stagger: None, phase: 4, budget: "BUD-PATH"),
     // 阶段 5/6：裁决、移动、战斗
     FreqSpec(sym: "ADJUDICATE",    sys: 0x0040, variant: 0, period: 1, stagger: None, phase: 5, budget: "BUD-ADJ"),
     FreqSpec(sym: "MOVE",          sys: 0x0050, variant: 0, period: 1, stagger: None, phase: 6, budget: "BUD-MOVE"),
+    FreqSpec(sym: "CUSTODY",       sys: 0x0051, variant: 0, period: 1, stagger: None, phase: 6, budget: "BUD-MOVE"),
     FreqSpec(sym: "COMBAT",        sys: 0x0052, variant: 0, period: 1, stagger: None, phase: 6, budget: "BUD-MOVE"),
+    FreqSpec(sym: "JOB_EXEC",      sys: 0x0053, variant: 0, period: 1, stagger: None, phase: 6, budget: "BUD-MOVE"),
+    FreqSpec(sym: "DEFERRED",      sys: 0x0054, variant: 0, period: 1, stagger: None, phase: 6, budget: "BUD-MOVE"),
     // 阶段 7：周期系统
     FreqSpec(sym: "ECOLOGY",       sys: 0x0060, variant: 0, period: 4, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "VEGETATION",    sys: 0x0061, variant: 0, period: 10, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "GRAZE",         sys: 0x0062, variant: 0, period: 10, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "NEEDS",         sys: 0x0063, variant: 0, period: 4, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "FAMILY",        sys: 0x0064, variant: 0, period: 8, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "SETTLEMENT",    sys: 0x0065, variant: 0, period: 16, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "JOB_CYCLE",     sys: 0x0066, variant: 0, period: 16, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "TRADE",         sys: 0x0067, variant: 0, period: 16, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "ECONOMY",       sys: 0x0068, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "REALM",         sys: 0x0069, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "DIPLOMACY",     sys: 0x006A, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "WAR",           sys: 0x006B, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "TERRITORY",     sys: 0x006C, variant: 0, period: 16, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "CULTURE",       sys: 0x006D, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "FAITH",         sys: 0x006E, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "TREATY",        sys: 0x006F, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "REALM_JOIN",    sys: 0x0070, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "TAX",           sys: 0x0071, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "RTSIM",         sys: 0x0072, variant: 0, period: 10, stagger: Hash(0x52545349), phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "LIFE_EVENT",    sys: 0x0073, variant: 0, period: 100, stagger: None, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "SEASON",        sys: 0x0074, variant: 0, period: 100, stagger: None, phase: 7, budget: "BUD-CYC"),
     FreqSpec(sym: "YEAR_LEDGER",   sys: 0x0075, variant: 0, period: 400, stagger: None, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "EVO",           sys: 0x0076, variant: 0, period: 400, stagger: Hash(0x45564F00), phase: 7, budget: "BUD-CYC"), // enabled=false 默认
+    FreqSpec(sym: "MIGRATION",     sys: 0x0077, variant: 0, period: 100, stagger: Hash(0x4D494752), phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "IGNITE",        sys: 0x008C, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "RUMOR",         sys: 0x008F, variant: 0, period: 10, stagger: Hash(0x52554D52), phase: 7, budget: "BUD-CYC"),
+    FreqSpec(sym: "DOOM",          sys: 0x0091, variant: 0, period: 40, stagger: IdMod, phase: 7, budget: "BUD-CYC"),
     // 阶段 8：事件/哈希/发布
+    FreqSpec(sym: "AUTO_SAVE",     sys: 0x0078, variant: 0, period: 400, stagger: None, phase: 8, budget: "BUD-EVT"),
     FreqSpec(sym: "EVENT",         sys: 0x0080, variant: 0, period: 1, stagger: None, phase: 8, budget: "BUD-EVT"),
+    FreqSpec(sym: "FACT_ARCHIVE",  sys: 0x0081, variant: 0, period: 1, stagger: None, phase: 8, budget: "BUD-EVT"),
+    FreqSpec(sym: "CHRONICLE",     sys: 0x0082, variant: 0, period: 1, stagger: None, phase: 8, budget: "BUD-EVT"),
     FreqSpec(sym: "HASH",          sys: 0x0086, variant: 0, period: 50, stagger: None, phase: 8, budget: "BUD-EVT"),
     FreqSpec(sym: "PUBLISH",       sys: 0x0088, variant: 0, period: 1, stagger: None, phase: 8, budget: "BUD-PUB"),
+    FreqSpec(sym: "STORY_SIFT",    sys: 0x0089, variant: 0, period: 0, stagger: None, phase: 8, budget: "BUD-EVT"), // 事件驱动
+    FreqSpec(sym: "STORY_SIFT",    sys: 0x0089, variant: 1, period: 400, stagger: None, phase: 8, budget: "BUD-EVT"),
   ],
 )
 ```
 
-**必守周期**（任何 R1 章不得写更短或更长而不改本表）：移动/火/水/战斗＝1；感知＝2–4（`PERCEPTION` 三档，默认 3）；生态＝4；家庭＝8；聚落＝16；政权/经济＝40；季节＝100；年＝400。附加已冻结周期：植被/采食＝10，气候＝100，元素/火/水＝1，空气/热＝1（活跃）/4（全图低频），非活跃块积分＝8，rtsim＝10，`WORLDGEN` 非周期，统计面板 25 帧（仅视图）。**禁止**在代码散落 `if tick % 8 == 0`；周期必须来自 `FREQ_TABLE` 或 `due()`。
+**时间轮（C-02/WHEEL-01，v0.2 冻结）**：固定 **`WHEEL_BUCKETS = 4096`**（2 的幂；1 桶＝1 tick，覆盖 4096 tick＝10.24 游戏年）。延迟/到期工作（工单超时、冷却、消息过期、重试、生长事件、自动存档 `AUTO_SAVE`）统一入“按到期 tick 分桶的时间轮”，在阶段 1 `Command` 的 `pop_due` 取出（`C-02/STAGE-01`）。桶内按 `(due_tick, category, serial)` 全序；超出窗口的进溢出表 `BTreeMap<u64, Vec<ScheduledOp>>`（或最小堆），随 `now` 推进迁回；`serial` 单调并入档。时间轮桶数组不单独存档：读档后由段 16C 的 `ScheduledOp` 列表按 `due_tick % 4096` 重建（`C-03/SAVE-16`）；`WHEEL_BUCKETS` 变更须走契约变更并升 `data_hash`。**v0.2 以 4096 为准；13 章原 1024 桶 + 溢出表口径作废，R2 统一改引本条。**
+
+**必守周期**（任何 R1 章不得写更短或更长而不改本表）：移动/火/水/战斗＝1；感知＝2–4（`PERCEPTION` 三档，默认 3）；生态＝4；家庭＝8；聚落＝16；政权/经济＝40；季节＝100；年＝400。附加已冻结周期：植被/采食＝10，气候＝100，元素/火/水＝1，空气/热＝1（活跃）/4（全图低频），非活跃块积分＝8，rtsim＝10，风场 `WIND`＝8，流言 `RUMOR`＝10，火种 `IGNITE`＝40（事件/季节），末日 `DOOM`＝40，`WORLDGEN`/`CONTENT_GEN` 非周期，统计面板 25 帧（仅视图），自动存档＝400 固定游戏时间（时间轮）。**禁止**在代码散落 `if tick % 8 == 0`；周期必须来自 `FREQ_TABLE` 或 `due()`。
 
 **错峰规则**：`IdMod` 用于连续发放的稳定 ID（household/settlement/realm/chunk_index）；`Hash` 用于按物种 `think_rate`、感知/规划、非活跃块积分等需要与 ID 奇偶解耦的场景；`Stagger::None` 仅用于每 tick 系统与全局季节/年切换（phase=0）。相位分组存储按 `(period, phase)` 紧凑布局（EV-P15：100 万条 0.103 ms vs 桶索引 3.09 ms，约 30×【实测 EV-P15】）；禁止“原槽位 SoA + 到期桶下标列表”。错峰必须保证累计事件率不因帧率/相位改变；概率门用整数千分比＋累计 dt/discrete_chance（C-03）。
 
@@ -360,28 +445,37 @@ pub fn stream(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64
 
 ---
 
-## 3. C-03 crate / 类型 / 依赖契约（Crate & Type Registry v0.1）
+## 3. C-03 crate / 类型 / 依赖契约（Crate & Type Registry v0.2）
 
-> 编号前缀 `C-03`。权威范围：workspace crate 列表与允许依赖、`wb_api` 纯类型清单、ID/句柄类型、存档段 0–22 编号。依据 D-03（显式 SoA＋世代槽位＋`wb_api` 契约层）、D-09（脚本只依赖 `wb_core+wb_api`）、C-04/D-04（钩子在宿主注入）。
+> 编号前缀 `C-03`。权威范围：workspace crate 列表与允许依赖、`wb_api` 纯类型清单、ID/句柄类型、新增类型登记、存档段 0–22 编号、Bevy/工具链版本。依据 D-03（显式 SoA＋世代槽位＋`wb_api` 契约层）、D-09（脚本边界；I-01 裁决 C-lite deferred）、I-01/I-02/I-03 裁决、C-04/D-04（钩子在宿主注入）。
 
 ### 3.1 crate 分层与允许依赖（C-03/CRATE-*）
+
+**crate 计数口径（v0.2）**：**13 个 active crate**（`CRATE-01..05`、`CRATE-07..14`）＋**1 个保留名**（`CRATE-06` `wb_script`，不创建）＝14 个编号。`wb_ui` **不是**独立 crate（UI 在 `wb_render::ui`/`wb_app` 插件，owner 11）；`wb_data` 名称冻结（**不采用 `wb_content`**，I-03 裁决）；无 `wb_engine` 独立 crate（装配在 `wb_app`）。
 
 | 编号 | crate | 层 | 职责 | 允许依赖（直接） | 禁止依赖/边界 | owner |
 |---|---|---:|---|---|---|---|
 | `C-03/CRATE-01` | `wb_core` | L0 | `Tick`、`Handle`、`PermId`、`SystemId`、`splitmix64`/PCG32/xoshiro、`derive_seed`、整数定点、`blake3` 包装、`OrderKey`、固定大小容器 | 仅 `std`/`core`（+哈希/序列化基础库，不含引擎） | 任何领域 crate、引擎、网络、存储、IO | 内核 |
 | `C-03/CRATE-02` | `wb_api` | L1 | 稳定纯类型契约：`FrameDelta`、`ViewSource`、`WorldView`、`PowerOp`、`PowerHandler`、`Receipt`、`RefuseReason`、`FxEvent`、`OverlayLayer`、`Tool`、`Pickable`、`DebugPanel`、`Observation`、`Intent`、`CommandBatch`、`StateHash`、`SnapshotSource`、`SaveSectionProvider`、`HookHost` | `wb_core` | 一切引擎/网络/存储/模拟实现 crate；不得出现 `bevy_*`、`wb_sim` 类型或可变世界引用 | 02/内核 |
-| `C-03/CRATE-03` | `wb_data` | L1 | 内容定义 schema 与注册表（`CreatureDef`、`SpeciesPrototype`、`RuleDef`、`Reaction`、`PowerDef`、`BiomeDef`、`good/recipe` 等）、`validate()`、`data_hash`、`freq.ron` 解析、原型库 | `wb_core`、`wb_api` | 不依赖 `wb_world`、`wb_sim`、`wb_render`；不得在加载期持世界 | 内容 |
+| `C-03/CRATE-03` | `wb_data` | L1 | 内容定义 schema 与注册表（`CreatureDef`、`SpeciesPrototype`、`RuleDef`、`Reaction`、`PowerDef`、`BiomeDef`、`good/recipe` 等）、`validate()`、`data_hash`、`freq.ron` 解析、原型库；**I-02 B0 权重/效用/参数数据表**（`weights.ron` 等，可解释理由映射）；**I-03 P0/P1**：Rust 类型 SSOT＋RON＋`ContentDiagnostic`＋未读字段审计＋稳定内容 ID＋`schema_version`＋`content_hash` 分层（source/data/rule）＋闭集 Patch（append/override/remove）＋加载阶段 0–5；P2（lint/单向 CSV/AST 迁移链/`SafeFields` 离线原型）后置；**不用 `bevy_asset` 作内容主加载器；不实现脚本层** | `wb_core`、`wb_api` | 不依赖 `wb_world`、`wb_sim`、`wb_render`；不得在加载期持世界；**名称冻结 `wb_data`（不改名 `wb_content`）** | 内容 |
 | `C-03/CRATE-04` | `wb_path` | L2 | A* poll、流场、CSR 空间桶、`PassGrid` 契约、`PathQueue`、路线/连通缓存 | `wb_core`、`wb_api`、`wb_data` | **不依赖 `wb_world`**（以 `PassGrid` 只读适配解耦）；不直接写世界；不依赖渲染/模拟 | 09 |
 | `C-03/CRATE-05` | `wb_world` | L2 | 世界地图与字段（`TerrainBase`/`ChunkHot`/`ChunkWarm`/`EcoDynamic`/`ElemChunk`）、生成管线、`WorldMap::edit`、`rehydro`、`ClimateGrid`、`shadow`、`wb_world::elem`（19 元素层） | `wb_core`、`wb_api`、`wb_data` | 不依赖 `wb_sim`、`wb_path`、`wb_save`、`wb_render`、`bevy_*`；不读镜头；不得反向依赖实体表 | 03/04/19 |
-| `C-03/CRATE-06` | `wb_script` | L2 | 脚本宿主接口实现：只读 `Observation`→白名单 `Intent`、fuel/内存/时间沙箱、`HookHost`、fallback；VM 仅 P3 可选（wasmtime/WIT 等） | `wb_core`、`wb_api`（可选特性引入 VM 运行时） | **不依赖 `wb_sim`、`wb_world`、`wb_data`、`bevy_*`**；不直接改世界、不持实体引用、不进每 tick 核心循环（D-09/C-04） | 23/20 |
+| `C-03/CRATE-06` | `wb_script`（**保留名，不创建**） | —（保留） | **保留名，不创建**；仅 `wb_api` 端口预留（`Observation`/`Intent`/`HookHost`/事件订阅点 H01–H19）；I-01 裁决 **B adopted，C-lite/D deferred**；不公开 ABI、不承诺兼容；重访条件见 I-01 verdict | 若未来重访通过：仅 `wb_core`、`wb_api`（+可选 VM 运行时） | **当前不存在该 crate**；不得出现在 `wb_sim`/`wb_app`/`wb_headless` 依赖；不直接改世界、不持实体引用、不进每 tick 核心循环（D-09/C-04） | 23/20（保留） |
 | `C-03/CRATE-07` | `wb_mod` | L2 | Mod 清单/依赖图、内容 overlay 五阶段、补丁、`data_hash`/`content_hash`、`mod_data` 编解码、SystemId 分配表、事务式启用 | `wb_core`、`wb_api`、`wb_data` | 不依赖 `wb_sim` 内部、`bevy_*`；不改世界 | 23 |
-| `C-03/CRATE-08` | `wb_render` | L2 | Bevy 视图层实现：像素相机、分块瓦片、单 pass 光照、精灵/动画、粒子、覆盖层、UI 渲染、调试面板 | `wb_core`、`wb_api`、`bevy_*`/`wgpu`（允许的引擎库） | **不依赖 `wb_sim`、`wb_world`、`wb_save`**；只消费 `WorldView`/`FrameDelta`/`FxEvent`；工作线程不建 GPU 资源 | 10/11/25 |
+| `C-03/CRATE-08` | `wb_render` | L2 | Bevy 视图层实现：像素相机、分块瓦片、单 pass 光照、精灵/动画、粒子、覆盖层、UI 渲染（`wb_render::ui`）、调试面板 | `wb_core`、`wb_api`、`bevy_*`/`wgpu`（允许的引擎库；Bevy 版本见 `C-03/BEVY-01`） | **不依赖 `wb_sim`、`wb_world`、`wb_save`**；只消费 `WorldView`/`FrameDelta`/`FxEvent`；工作线程不建 GPU 资源 | 10/11/25 |
 | `C-03/CRATE-09` | `wb_sim` | L3 | 八阶段模拟内核：命令处理、环境/CA/元素、感知、规划、裁决、移动/保管/战斗、周期系统、事件；显式 SoA 列＋世代槽位＋稳定 ID；实现 `ViewSource`/`PowerHandler`/`SaveSectionProvider`/`HookDispatch` | `wb_core`、`wb_api`、`wb_world`、`wb_path`、`wb_data` | **不依赖 `bevy_*`、`wb_render`、`wb_save`、`wb_net`、`wb_script`、`wb_mod`、`wb_narrative`**；不直接做磁盘 IO/网络/LLM | 02/内核 |
 | `C-03/CRATE-10` | `wb_save` | L3 | 段 0–22 编解码、TOC/校验、压缩、迁移、`world_hash`/`PartsHash`/`StateHash` 的实现（由 `wb_api::SaveSectionProvider` 取段） | `wb_core`、`wb_api`、`wb_world`、`wb_data` | **不依赖 `wb_sim` 实现**；不依赖 `bevy_*`；不调用模拟可变接口 | 12 |
 | `C-03/CRATE-11` | `wb_net` | L3 | 传输抽象、会话、`CommandSequencer`、`SnapshotService`、消息编解码、Epoch 门控、重连 | `wb_core`、`wb_api`、`wb_save` | 不依赖 `wb_sim` 内部（快照经 `wb_api` trait）；**不得被 `wb_sim` 依赖**；不依赖 `bevy_*` | 23 |
 | `C-03/CRATE-12` | `wb_narrative` | L3 | 叙述层：`TaskSpec` 注册表、`LLMGateway`、录制/回放、解析校验、`NarrativeScheduler`、模板 fallback；默认 feature 关闭 | `wb_core`、`wb_api`、`wb_save` | 不依赖 `wb_sim` 内部、`bevy_*`；只经 `wb_api` 通道与模拟交互；不持世界锁 | 24 |
-| `C-03/CRATE-13` | `wb_app` | L4 | Bevy 应用：窗口、输入、UI、渲染装配、音频、线程桥、把可见档位实体映射为 Bevy 实体（`wb_app` 内 ECS 仅视图） | `wb_core`、`wb_api`、`wb_sim`（启动/驱动单模拟线程）、`wb_save`、`wb_render`；按 feature：`wb_mod`、`wb_script`、`wb_net`、`wb_narrative` | 不直接改模拟状态（必须走 `Command`）；不把不可见实体强映射为 Bevy 实体；不把镜头状态送入模拟 | 02/10/11 |
-| `C-03/CRATE-14` | `wb_headless` | L4 | 无头 CLI：`bench`/`replay`/`net-loopback`/`serve`/生成与存档校验、`wb_headless bench` 唯一验收入口 | `wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`；可选 `wb_net`、`wb_narrative`、`wb_script`、`wb_mod` | 不依赖 `bevy_*`/`wb_render`/`wb_app`；不绕过命令直接改世界（测试夹具除外） | 13/14 |
+| `C-03/CRATE-13` | `wb_app` | L4 | Bevy 应用：窗口、输入、UI、渲染装配、音频、线程桥、把可见档位实体映射为 Bevy 实体（`wb_app` 内 ECS 仅视图） | `wb_core`、`wb_api`、`wb_sim`（启动/驱动单模拟线程）、`wb_save`、`wb_render`；按 feature：`wb_mod`、`wb_net`、`wb_narrative`（**不含 `wb_script`**） | 不直接改模拟状态（必须走 `Command`）；不把不可见实体强映射为 Bevy 实体；不把镜头状态送入模拟 | 02/10/11 |
+| `C-03/CRATE-14` | `wb_headless` | L4 | 无头 CLI：`bench`/`replay`/`net-loopback`/`serve`/生成与存档校验、`wb_headless bench` 唯一验收入口 | `wb_core`、`wb_api`、`wb_sim`、`wb_save`、`wb_world`、`wb_path`、`wb_data`；可选 `wb_net`、`wb_narrative`、`wb_mod`（**不含 `wb_script`**） | 不依赖 `bevy_*`/`wb_render`/`wb_app`；不绕过命令直接改世界（测试夹具除外） | 13/14 |
+
+**版本与环境契约（v0.2 新增，C-03/BEVY-01、C-03/ENV-01）**
+
+| 编号 | 项 | 冻结口径 | 依据/状态 |
+|---|---|---|---|
+| `C-03/BEVY-01` | Bevy 版本 | **Bevy 0.20.1**（精确锁 `=0.20.1`，提交 `Cargo.lock`；升级走独立 PR 并重跑截图回归 ART-24）。**新仓库尚未动工；视觉层 crate `wb_render`/`wb_app` 目前为占位**。**触发条件（必须锁旧版时）**：仅当已有按 0.18 动工的代码、或 0.20.1 API/生态出现阻塞（如 `bevy_ui`/子 crate 拆分实测失败）时，精确锁 **`=0.18.1`**，并在 02/10/11/17/25 章标注锁定版本；`bevy_ui` 以锁定版本实读 API 为准，`egui` 仅 debug（D-03/BL-C-24） | 主进程裁决；D-03；BL-C-24；CH-02 §1.2 |
+| `C-03/ENV-01` | 工具链与构建环境 | Rust **1.100.1**、edition **2024**、`rust-version = "1.100"`、`resolver = "3"`；release：`lto=thin`、`codegen-units=1`、`panic=unwind`、核心 crate `overflow-checks=true`；`#![forbid(unsafe_code)]`（计数分配器仅 dev harness）；`-C target-cpu=native` 禁用；`bincode`、`rand` 不进内核；第三方 crate 未核对项保持 17 章标记 | CH-02 §1.3/§9；SF-20/21；BL-C-24 |
 
 **允许依赖图（箭头＝依赖，向下不可回指；CI `cargo tree` 双向门禁）**：
 
@@ -389,16 +483,22 @@ pub fn stream(seed: WorldSeed, sys: SystemId, entity: u64, tick: Tick, salt: u64
 wb_app ──▶ wb_sim ──▶ wb_world ──▶ wb_data ──▶ wb_api ──▶ wb_core
   │          ├──────▶ wb_path ────┘        │
   │          └──────▶ wb_data              └─▶ wb_core
-  ├─▶ wb_render ─▶ wb_api/wb_core（+bevy_*）
+  ├─▶ wb_render ─▶ wb_api/wb_core（+bevy_* =0.20.1）
   ├─▶ wb_save ─▶ wb_world/wb_data/wb_api/wb_core（实现方 wb_sim 实现 wb_api trait）
   ├─▶ wb_mod ─▶ wb_data/wb_api/wb_core
-  ├─▶ wb_script ─▶ wb_api/wb_core（+可选 VM）
   ├─▶ wb_net ─▶ wb_save/wb_api/wb_core
   └─▶ wb_narrative ─▶ wb_save/wb_api/wb_core
-wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可选 net/narrative/script/mod）
+wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可选 net/narrative/mod）
+（保留名 wb_script：不创建、不在依赖图内；若未来重访通过，仅 wb_core+wb_api，由 wb_app/wb_headless 以 feature 注入）
 ```
 
-**关键边说明**：① `wb_sim` 不依赖 `wb_script/wb_mod/wb_net/wb_narrative`；这些扩展由 `wb_app`/`wb_headless` 在启动时以 `wb_api` 的 `HookHost`/`HookDispatch` trait 对象注入（如热路径开销不可接受，可改为编译期 feature + 静态分发）；② `wb_render` 与 `wb_save` 只依赖 `wb_api` 及必要的 `wb_world` 数据定义，**不依赖 `wb_sim` 实现**；③ `wb_script` 仅依赖 `wb_core + wb_api`（D-09）；④ `wb_core` 零领域依赖。CI 规则 `C-03/CRATE-15`：`cargo tree -p wb_sim` 出现 `bevy`、`wb_net`、`wb_script`、`wb_mod`、`wb_narrative` 之一即 FAIL；`cargo tree -p wb_script` 出现 `wb_sim`/`wb_world`/`wb_data` 即 FAIL；`cargo tree -p wb_render` 出现 `wb_sim`/`wb_save` 即 FAIL。
+**关键边说明**：① `wb_sim` 不依赖 `wb_script/wb_mod/wb_net/wb_narrative`；这些扩展由 `wb_app`/`wb_headless` 在启动时以 `wb_api` 的 `HookHost`/`HookDispatch` trait 对象注入（如热路径开销不可接受，可改为编译期 feature + 静态分发）；② `wb_render` 与 `wb_save` 只依赖 `wb_api` 及必要的 `wb_world` 数据定义，**不依赖 `wb_sim` 实现**；③ `wb_script` **保留名、不创建**（I-01 B adopted，C-lite/D deferred）；仅保留 `wb_api` 端口与依赖约束——若未来重访通过，仍只依赖 `wb_core + wb_api`（D-09）；④ `wb_core` 零领域依赖。CI 规则 `C-03/CRATE-15`：`cargo tree -p wb_sim` 出现 `bevy`、`wb_net`、`wb_script`、`wb_mod`、`wb_narrative` 之一即 FAIL；`cargo tree -p wb_render` 出现 `wb_sim`/`wb_save` 即 FAIL；`wb_script` 当前不得出现在任何 crate 的依赖（保留名门禁）；若未来创建，`cargo tree -p wb_script` 出现 `wb_sim`/`wb_world`/`wb_data` 即 FAIL。
+
+### 3.1.1 数据与调参约定（I-01 / I-02 / I-03 裁决落实，v0.2）
+
+- **I-01（B adopted；C-lite/D deferred）**：生物/规则行为以**数据 DSL**（RON `RuleDef`：`trigger → when → then`，条件/权重/效果/元数据 schema 化）＋ **Mod 数据 overlay**（追加/覆盖/继承，校验＋版本化）承载；`wb_api` 预留 `AgentFacts/Observation/Intent/Effect` 与事件订阅点 H01–H19；**不建 `wb_script`、不公开 ABI、不实现脚本 VM**；脚本重访触发条件见 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（核心闭环稳定、DSL v1 冻结、≥5 真实用例、`script-bench` 证明 0.2–0.4 ms/4 ms 内且可验证、6–9 人周独立排期）。
+- **I-02（B0 adopted，无新 crate）**：行为权重/效用曲线/参数系数可由**离线工具**（数据表/脚本/可选回归或进化调参）优化后固化为**可读 RON 数据表**（5–32 维线性权重/参数向量，归 `wb_data` 的 `weights.ron`/`RuleDef` 扩展）；运行时由**纯 Rust 确定性函数**求值（整数/Q12 或受控浮点＋派生种子），不引入任何推理框架/神经网络运行时；每条权重对应命名考虑项并可输出“理由”（可解释）；失败/缺省回退规则 AI；与 I-01 数据 DSL 共用加载/校验/`content_hash`。**AI 主路径仍为规则/效用**（C-01 裁决）；B1（小 MLP）/C（tract/ONNX）deferred，D（GPU 推理）rejected；不建 `wb_intuition` crate，仅保留可选“直觉层”端口与重访触发条件。
+- **I-03（B 分阶段 adopted）**：`wb_data` 不改名、不新建 `wb_content`；P0＝Rust 类型 SSOT＋RON＋`ContentDiagnostic`＋未读字段审计＋稳定内容 ID＋`schema_version`＋`content_hash` 分层＋闭集 Patch＋加载阶段 0–5；P1＝生成派生物/JSON Schema/文档/Mod overlay 校验＋`mod_data`（段 20）＋H01–H19；P2＝lint/单向 CSV/AST 迁移链/`SafeFields` 离线原型；P3＝可视化编辑器后置；C rejected；D 仅吸收 LDtk/Tiled/Aseprite/JSON Schema 编辑体验；不实现脚本层。
 
 ### 3.2 `wb_api` 核心纯类型清单（C-03/TYPE-*）
 
@@ -427,7 +527,28 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/TYPE-21` | `EntityView` / `Cue` | `EntityView { id: PermId, kind: EntityKind, pos: Cell, hp_q: u16, flags: u32, ... }`；`Cue { kind: CueKind, source: PermId, cell: Cell, strength_q: u16 }` | 视图/感知统一只读形态；字段随版本可加，不暴露 SoA 槽位 |
 | `C-03/TYPE-22` | `Aabb` / `Cell` / `TargetRef` | `Cell { x: u16, y: u16, layer: u8 }`；`TargetRef::{Cell, Person, Agent, Item, Job, Build, Settlement, Realm, Hazard, Faith}` | 跨 `wb_api` 的寻址基础类型；禁止在 API 中泄露 `u32` 槽位 |
 
-**版本规则**：`wb_api` 采用 `WB_API_VERSION: u32` 与语义化兼容；公共字段只做加法（新字段须有默认/迁移），删除/改义必须升 major 并在 23 章 Mod 兼容表登记。所有跨 crate 的类型（事件、命令、观测、回执）以 `wb_api` 或 `wb_core` 为准，**禁止**各章另起同名类型。
+**版本规则**：`wb_api` 采用 `WB_API_VERSION: u32` 与语义化兼容；公共字段只做加法（新字段须有默认/迁移），删除/改义必须升 major 并在 23 章 Mod 兼容表登记。所有跨 crate 的类型（事件、命令、观测、回执）以 `wb_api` 或 `wb_core` 为准，**禁止**各章另起同名类型。**v0.2 注**：`wb_script` 保留不创建；`Observation`/`Intent`/`HookHost`/H01–H19 仍为端口预留（I-01 B adopted；C-lite/D deferred）。`Command` 的来源由 `Issuer` 承载（`TYPE-15`），`CommandKind` 仅表示动作类型，不得用 `CommandKind{Player,Mod,Narrative,Net}` 复制来源（CH-02 上报；12 章扩展的动作类 `CommandKind` 归 12 章，R2 复核）。
+
+### 3.2.1 R1 补登记类型（C-03/TYPE-23…TYPE-34，v0.2）
+
+> 依据 CH-02/CH-07/CH-08/CH-12 上报（BL-C-07：类型只在 owner 章定义一次；02 附录 A 类型登记簿为唯一真源）。本表只登记跨章引用所需的 C-03 行；新增类型须先改本表与 02 登记簿。
+
+| 编号 | 类型 | owner | 契约位置/形态 | 说明 | 入档段 |
+|---|---|---|---|---|---|
+| `C-03/TYPE-23` | `Location::Container(ItemId)` | 07 | `Location` 枚举新变体（与 `Location::Consumed` 并列） | 物品在容器内；容器 ≤2 层（`MAX_CONTAINER_DEPTH=2`），禁止循环引用；`custody::transfer` 唯一写入口 | 9 |
+| `C-03/TYPE-24` | `ItemTrack` | 07 | `{Bulk, Entity}` | 物品双轨：资源批（Bulk）与实体物品（Entity）；互转走 `custody::transfer` | 9 |
+| `C-03/TYPE-25` | `ToolItem`（别名） | 07 | `Item` 的类型别名/标签 | 带工具属性（`EquipSlot`、`WEAR_PER_USE`）的物品；不另立存储、不新增列 | 9 |
+| `C-03/TYPE-26` | `EquipSlot` | 07 | 枚举（手/身/工具等，07 §6 定义） | 装备槽；与 `ToolItem` 配套；内容定义入 `wb_data` | 7/9 |
+| `C-03/TYPE-27` | `BlueprintDef` | 07 | 内容定义（`wb_data`）；实例 `BuildSite` 在模拟 | 建造蓝图（footprint/rotatable/stages/deps/salvage/repair_cost/upgrade_to/priority_class） | 定义不入档；实例 7/11 |
+| `C-03/TYPE-28` | `Stockpile` / `AcceptFilter` | 07 | 模拟状态结构（`wb_sim`） | 仓储区、接受过滤、`earmarked`/`disposable`；`spoil_at` 40 tick 结算 | 9/16B |
+| `C-03/TYPE-29` | `RecipeDef` | 07 | 内容定义（`wb_data`） | 配方（`Consume` 组合、两级效率取最小、整数进度、副产物、`spoil_ticks`） | 定义不入档 |
+| `C-03/TYPE-30` | `WorkOrderDef` | 07 | 内容定义（`wb_data`） | 数据化工单（触发条件→Job 模板） | 定义不入档 |
+| `C-03/TYPE-31` | `JobStep` / `Reservation` | 07 | `Job` 内嵌＋预留表 | `JobStep` 8 变体；`Reservation`（Item/Cell/Slot/Tool/Pile/Destination），`RESERVE_TTL=400`，16 tick 巡检，`(owner, job_id)` 对称释放 | 11 / 9 |
+| `C-03/TYPE-32` | `Change` | 10/12 | 视图差量语义标签 | `{Upsert, Remove, Terrain, Owner, …}`；属 `FrameDelta` 负载（TYPE-01），只含脏 ID；不进 `world_hash` | — |
+| `C-03/TYPE-33` | `ChunkDelta` / `EntityDelta` | 10/12 | `FrameDelta` 负载类型（TYPE-01 引用） | 差量编码单元；只含脏 ID；不进 `world_hash` | — |
+| `C-03/TYPE-34` | `TerritoryField` / `ProminenceCell` | 08 | 派生/可选结构 | `TerritoryField` 疆域查询派生（对应 C-01/W-03）；`ProminenceCell` 稀疏可选（M12+）；不写热层 | 派生不落盘；可选段待 R2 |
+
+**归属说明**：`Location`（含 `Consumed`/`Container`）、`Item`、`Transfer`、`Receipt`、`Reservation`、`Job/JobStep`、`BlueprintDef`、`RecipeDef`、`Stockpile`、`Vessel`、`ToolItem` 均 owner=07（02 §3.5 登记）；`Wake` 由 09 权威定义；`Location::Consumed` 保持 BL-C-14 统一口径。`wb_ui` 不单列 crate（UI 归 `wb_render::ui`/`wb_app` 插件，owner 11）。
 
 ### 3.3 ID / 句柄类型（C-03/ID-*）
 
@@ -445,6 +566,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 ### 3.4 存档段 0–22 编号分配（C-03/SAVE-*）
 
 **相对草案 12 旧表的四处 R0 调整（解决 R1 任务书第 10 条“防止撞号”）**：① 旧段 17“随机状态”只余 `world_seed`（`salt` 计数器已删，C-09），并入段 5，腾出段 17 给 `mods`；② 旧段 10“预留额度表”与段 9“容器/保管”同为物品与预留，合并为段 9，腾出段 10 给 `chunks_state`；③ 旧段 19“全文 blake3”移为**文件尾 footer（不计段号）**，腾出段 19 给 `patches`；④ 新增段 20 `mod_data`、21 `narrative_log`、22 `external_inputs`；元素层作为段 18 的独立子区 `18C`（A-02），天气/灾害/信仰作为段 16 的独立子区（21 章），不另占段号。旧档迁移由段 1 的 `format_major/minor` + TOC 驱动。
+**v0.2 段号统一口径（主进程裁决）**：**段 0–22 为唯一权威**，其余章一律按本表引用。`jobs_ops` 归 **段 11**（含 `ops` 窗口：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序）；`edit_history` 归 **18D `edit_log`**；`weather_hazard`→**16C**、`faith_myth`→**16D**、`elem_layer`→**18C**；**BL-C-26 的段 23–28（`weather_hazard/faith_myth/elem_layer/ops_receipts/ecology/edit_history`）与 BL-C-23 的“独立段 26 `ops_receipts`”作废，按本表执行**。`ScheduledOp`（时间轮到期项）随 **16C** 入档。
 
 | 编号 | 段 | 名称 | 内容/owner | 编码 | 入 `world_hash` | 入整档 `file_hash` |
 |---|---:|---|---|---|---|---|
@@ -459,7 +581,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `C-03/SAVE-08` | 8 | `kin_edges` | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/16 | 变长 | ✓ | 是 |
 | `C-03/SAVE-09` | 9 | `custody_reservations` | 容器（`custody` 全量 `Item` 与 `Location`）＋预留额度表（原段 10 并入；`Reservation`、`ops` 按段 11）；owner 07 | 变长 | ✓ | 是 |
 | `C-03/SAVE-10` | 10 | `chunks_state` | 每 `Chunk` 的模拟模式（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`active` 标志；**不存**可重算的 `dirty` 位图；owner 02/03/13 | 变长（稀疏块表） | ✓（模式/`last_tick` 影响积分结果） | 是 |
-| `C-03/SAVE-11` | 11 | `jobs_ops` | 工单状态机全字段（`Job`/`JobStep`/`phase`/`pre_reqs`）＋`ops` 窗口（当前在途区间，窗口化入档，C-23）；owner 07 | 变长 | ✓ | 是 |
+| `C-03/SAVE-11` | 11 | `jobs_ops` | 工单状态机全字段（`Job`/`JobStep`/`phase`/`pre_reqs`）＋`ops` 窗口（`custody.ops`：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序，窗口化入档，C-23）；owner 07；**v0.2：BL-C-23 段 26 `ops_receipts` 作废，`ops` 归本段** | 变长 | ✓ | 是 |
 | `C-03/SAVE-12` | 12 | `beliefs` | `BeliefStore` 分页（个人所知）；owner 05/09 | 变长，冷段 | ✓ | 是 |
 | `C-03/SAVE-13` | 13 | `outbox` | 待送消息（`deliver_at` 等）；owner 05/08 | 变长 | ✓ | 是 |
 | `C-03/SAVE-14` | 14 | `facts` | `Fact` 分页（按 `EventId` 升序）、事件账本、编年史索引（只存事实/索引；`Narrative` 文本不在此）；owner 12/22 | 变长，冷段 | ✓（`Fact`/事件事实） | 是 |
@@ -477,9 +599,9 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ---
 
-## 4. C-04 预算总表（Budget Registry v0.1）
+## 4. C-04 预算总表（Budget Registry v0.2）
 
-> 编号前缀 `C-04`。权威范围：时间口径、各档单步/阶段/子系统预算、内存预算、渲染独立帧预算、硬门禁清单。**数字唯一来源**为 `PERF_BUDGET.md`（EV-P01…P16 / GAP-P01…P20）与 `prototype-results.md`；本表只做“8 阶段口径合并 + 未定项冻结”。状态戳不可省略；**设计冻结不等于已达标**，CI 是否生效见 4.5。
+> 编号前缀 `C-04`。权威范围：时间口径、各档单步/阶段/子系统预算、内存预算、渲染独立帧预算、硬门禁清单、降级触发条件。**数字唯一来源**为 `PERF_BUDGET.md`（EV-P01…P16 / GAP-P01…P20）与 `prototype-results.md`；本表只做“8 阶段口径合并 + 未定项冻结”。状态戳不可省略；**设计冻结不等于已达标**，CI 是否生效见 §4.6 硬门禁。**预算口径（v0.2 重申）**：墙钟毫秒是**验收目标/降级触发阈值**，不是逻辑调度单位；逻辑调度一律用**固定工作量**（活跃块数、元素格数、A* 扩展节点、评估次数、请求条数），墙钟只作遥测/守卫（PB §0.3 规则 5；QA 红队 P0）。
 
 ### 4.1 时间口径与规模档（C-04/TIME、C-04/TIER）
 
@@ -496,45 +618,64 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ### 4.2 8 阶段单步预算（1024² 默认档主表；512²/2048² 为同口径分配）C-04/STG-*
 
-> 口径：**1024² 默认档目标 P95＝4.00 ms**（P99≤8 ms 为上限），每阶段为“典型峰值分配”，不同 tick 达峰允许阶段之和短时超过 4.0 ms，但整步 P95/P99 门禁不得破。1024² 列是把 PB §3.3 的 9 个子步映射到 8 阶段，并按 PB/R-WG 加入 2b `grid_physics` 后的 R0 冻结分配（相对 PB §3.3 的调整见备注）。512²/2048² 列为按 PB 三档目标与 R-WG 活跃上限的分配值，均标 `【推算/设计冻结】`，最终以 `wb_headless bench` 复核。
+> 口径（v0.2）：**1024² 默认档单步上限 4.00 ms（P95 目标，P99≤8 ms）**。**“常规负载”**＝稳态典型分配（各阶段典型之和 **2.32 ms**，留约 1.68 ms 给同 tick 峰值/抖动）；**“峰值负载”**＝单 tick 设计上限（之和 **4.00 ms**，与单步上限对齐）。512²/2048² 列保持 v0.1 峰值分配（2.00/8.00 ms，均 `【推算/设计冻结】`，最终以 `wb_headless bench` 复核）。预算数字是墙钟验收目标与降级触发阈值，逻辑调度用固定工作量（见 §4 引言）。
+> **关键实测锚点（PB §3.3/§3.4，【原型实测·开发机】）**：CA 全图扫描最坏 1024² 1.79 ms（EV-P01）/2048² 7.74 ms（EV-P02），**禁止作为常态**；脏块动态 1024² 0.408 ms（EV-P03）、局部笔刷 0.080 ms、8T 全图 0.404 ms（EV-P05）；空间查询 1.03–1.11 µs/次（EV-P08）；A* 短距 median 8.6 µs/p95 27.8 µs（EV-P10）、长距 381 µs（EV-P11）、流场 256² 建场 1.96 ms（EV-P12）；动态操作 46.6 ns/op（EV-P09）；调度 0.103 ms/百万到期（EV-P15）。
 
-| 编号 | 阶段/子项 | 512²（总 2.00 ms） | 1024²（总 4.00 ms） | 2048²（总 8.00 ms） | 状态/依据 |
-|---|---|---:|---:|---:|---|
-| `C-04/STG-1` | 1 Command（含时间轮/命令） | 0.02 ms | 0.05 ms | 0.10 ms | 引用 PB §3.3（0.05）＋比例外推 512/2048【推算】 |
-| `C-04/STG-2A` | 其中 2a Environment：火/水/天气/灾害/气候/积分 | 0.15 ms | 0.30 ms | 0.60 ms | 引用 PB §3.3；实测 CA 全图 1.79 ms@1024²（EV-P01），故 0.30 仅在活跃块 ≤约 100/1024（≤10%）或并行+活跃可达（PB §3.3） |
-| `C-04/STG-2B` | 其中 2b Environment：元素层＋粗格空气/热场（`grid_physics`） | 0.25 ms | 0.50 ms | 1.50 ms | 引用 R-WG §4.10 初始值（512 0.25 / 1024 0.5–0.6 / 2048 1.5）；`[推算，待实测 GAP-P15]` |
-| `C-04/STG-2` | 2 Environment 合计（2a+2b） | 0.40 ms | 0.80 ms | 2.10 ms | 本表加总；1024² 比 PB §3.3 原 0.30 新增 0.50，已通过重分配保持 4.00 |
-| `C-04/STG-3` | 3 Perception | 0.35 ms | 0.75 ms | 1.50 ms | PB §3.3 原 1.00@1024² 下调至 0.75（须感知分频 2–4、每 tick 查询 ≤1,500 次、CSR 桶）；`[推算]`（EV-P08 1.03–1.11 µs/次） |
-| `C-04/STG-4` | 4 Planning（路径＋效用） | 0.50 ms | 1.00 ms | 1.80 ms | PB §3.3 原 0.80@1024² 上调至 1.00；见 §4.2.1（GAP-P17 裁决） |
-| `C-04/STG-4U` | 其中 4u 效用/规则/Job 选择 | 0.15 ms | 0.30 ms | 0.40 ms | 引用 PB §3.3（效用 0.30）；512/2048 为【推算】；`[待实测 GAP-P09]` |
-| `C-04/STG-4P` | 其中 4p 路径（`PATH`；子预算） | 0.35 ms | 0.70 ms（硬守卫 ≤1.00 ms P95） | 1.40 ms | `C-04/STG-4 = 4u + 4p`；PathQueue 1.0 ms 为 P95 硬守卫（R-SA §4.9/09 §10），典型预算 0.70；见 §4.2.1 |
-| `C-04/STG-5` | 5 Adjudicate | 0.10 ms | 0.25 ms | 0.40 ms | 引用 PB §3.3（0.25）；512/2048【推算】；`[待实测 GAP-P18]` |
-| `C-04/STG-6` | 6 Move（移动/保管/战斗/Deferred） | 0.20 ms | 0.40 ms | 0.70 ms | PB §3.3 原 commit 0.60 下调至 0.40；EV-P09 46.6 ns/op → 2,000 具名移动≈0.093 ms【实测 EV-P09，外推标注】 |
-| `C-04/STG-7` | 7 Cycle（家庭/聚落/生态/政权/经济/文化/宗教/战争） | 0.18 ms | 0.35 ms | 0.70 ms | PB §3.3 原 cycles 0.40 下调至 0.35；EV-P15 调度 0.103 ms/百万到期；实体工作量未测 `[待实测 GAP-P09]` |
-| `C-04/STG-8` | 8 Event（归档/哈希/存档编解码，不含磁盘） | 0.10 ms | 0.15 ms | 0.30 ms | PB §3.3 原 events 0.20 下调至 0.15；`[待实测 GAP-P18]` |
-| `C-04/STG-PUB` | 发布 I/O 子步（差量编码/快照同步准备） | 0.15 ms | 0.25 ms | 0.40 ms | PB §3.3 原 publish 0.40 下调至 0.25；主线程快照同步 ≤1.5 ms 另计；`[待实测]` |
-| `C-04/STG-SUM` | **单步合计** | **2.00 ms** | **4.00 ms** | **8.00 ms** | 本表加总＝各档 P95 目标；`[设计冻结]`，验收见 `C-04/GATE-09` |
+| 编号 | 阶段/子项 | 512² 峰值（总 2.00 ms） | 1024² 常规负载 | 1024² 峰值（总 4.00 ms） | 2048² 峰值（总 8.00 ms） | 状态/依据 |
+|---|---|---:|---:|---:|---:|---|
+| `C-04/STG-1` | 1 Command（含时间轮 `pop_due`/命令） | 0.02 ms | 0.02 ms | 0.05 ms | 0.10 ms | 引用 PB §3.3（0.05）＋比例外推 512/2048【推算】 |
+| `C-04/STG-2A` | 其中 2a Environment：火/水/天气/灾害/气候/积分/风场 | 0.15 ms | 0.30 ms | 0.60 ms | 0.60 ms | 常规活跃块 ~0.3–0.6 ms（EV-P03 动态 0.408、EV-P05 8T 全图 0.404、笔刷 0.080）；**全图扫描最坏 1.79 ms（EV-P01）禁止常态**；>0.60 ms 触发降级（§4.2.3） |
+| `C-04/STG-2B` | 其中 2b Environment：元素层＋粗格空气/热场（`grid_physics`） | 0.25 ms | 0.25 ms | 0.50 ms | 1.50 ms | 引用 R-WG §4.10 初始值（512 0.25 / 1024 0.5–0.6 / 2048 1.5）；`[推算，待实测 GAP-P15]` |
+| `C-04/STG-2` | 2 Environment 合计（2a+2b） | 0.40 ms | 0.55 ms | 1.10 ms | 2.10 ms | 本表加总；1024² 峰值比 PB §3.3 原 0.30 新增 2b 0.50，并通过重分配保持 4.00 |
+| `C-04/STG-3` | 3 Perception | 0.35 ms | 0.40 ms | 0.70 ms | 1.50 ms | PB §3.3 原 1.00@1024² → 峰值 0.70（须感知分频 2–4、每 tick 查询 ≤1,500 次、CSR 桶）；`[推算]`（EV-P08 1.03–1.11 µs/次） |
+| `C-04/STG-4` | 4 Planning（AI/规则/路径共享预算） | 0.50 ms | 0.50 ms | 0.80 ms | 1.80 ms | `STG-4 = 4u + 4p`；峰值 0.80＝规则/效用 ≤0.30＋路径峰值 0.50；常规 0.50＝0.20＋0.30；见 §4.2.1（GAP-P17 关闭口径） |
+| `C-04/STG-4U` | 其中 4u 效用/规则/Job 选择 | 0.15 ms | 0.20 ms | 0.30 ms | 0.40 ms | 引用 PB §3.3（效用/规则 ≤0.30 目标）；512/2048 为【推算】；`[待实测 GAP-P09]` |
+| `C-04/STG-4P` | 其中 4p 路径（`PATH`/`PATH_TIE`；子预算） | 0.35 ms | 0.30 ms（摊销 0.20–0.40） | 0.50 ms（峰值上限/硬守卫 ≤1.00 ms P95） | 1.40 ms | 常规按 0.20–0.40 ms 摊销取 0.30；规划内峰值子预算 0.50；**PathQueue 1.0 ms/tick P95 为峰值上限/硬守卫**（R-SA §4.9/09 §10）；超出即节流/分帧（§4.2.1/§4.2.3） |
+| `C-04/STG-5` | 5 Adjudicate | 0.10 ms | 0.15 ms | 0.25 ms | 0.40 ms | 引用 PB §3.3（0.25）；512/2048【推算】；`[待实测 GAP-P18]` |
+| `C-04/STG-6` | 6 Move（移动/保管/战斗/Deferred） | 0.20 ms | 0.25 ms | 0.40 ms | 0.70 ms | PB §3.3 原 commit 0.60 下调至 0.40；EV-P09 46.6 ns/op → 2,000 具名移动≈0.093 ms、10,000≈0.47 ms【实测 EV-P09，外推标注】 |
+| `C-04/STG-7` | 7 Cycle（家庭/聚落/生态/政权/经济/文化/宗教/战争） | 0.18 ms | 0.20 ms | 0.30 ms | 0.70 ms | PB §3.3 原 cycles 0.40 下调至 0.30；EV-P15 调度 0.103 ms/百万到期；实体工作量未测 `[待实测 GAP-P09]` |
+| `C-04/STG-8` | 8 Event（归档/哈希/存档编解码，不含磁盘） | 0.10 ms | 0.10 ms | 0.15 ms | 0.30 ms | PB §3.3 原 events 0.20 下调至 0.15；`[待实测 GAP-P18]` |
+| `C-04/STG-PUB` | 发布 I/O 子步（差量编码/快照同步准备；非第 9 阶段） | 0.15 ms | 0.15 ms | 0.25 ms | 0.40 ms | PB §3.3 原 publish 0.40 下调至 0.25；主线程快照同步 ≤1.5 ms 另计；`[待实测]` |
+| `C-04/STG-SUM` | **单步合计** | **2.00 ms** | **2.32 ms** | **4.00 ms** | **8.00 ms** | 本表加总＝各档峰值 P95 目标；常规 2.32 ms 留余量；`[设计冻结]`，验收见 `C-04/GATE-09` |
 
-**§4.2.1 GAP-P17（PathQueue 1.0 ms vs planning 0.80 ms）R0 裁定**：v0.1 将规划阶段名义预算定为 **1.00 ms@1024²**＝效用 0.30＋路径 0.70；**PathQueue 1.0 ms/tick P95 仍为硬守卫**（09 §10 保留）。当路径需求达到 1.0 ms 时，允许规划阶段临时借用至多 0.30 ms（优先从阶段内余量/下一 tick 欠账抵扣），同时按优先级丢弃/降级闲逛请求，并记 `path_backlog`；**整步 P95≤4.0 ms、P99≤8 ms 仍是更高层门禁**。R1 的 09/13 章不得再写“路径子预算 0.50 ms”；PERF_BUDGET §3.3 的 0.50/0.80 旧冲突以本条为准并登记到 GAP-P17 关闭条件。
+**§4.2.1 GAP-P17 关闭口径（v0.2，替代 v0.1；主进程裁决）**：
+- **CA/2a**：1024² 单步 4.00 ms 上限中，**CA 全图扫描最坏 1.79 ms（EV-P01；2048² 7.74 ms EV-P02）禁止作为常态**；常规活跃块 ~0.3–0.6 ms（EV-P03 动态 0.408 ms、笔刷 0.080 ms、EV-P05 8T 全图 0.404 ms），2a 常规预算 0.30 ms、峰值 0.60 ms；超过 0.60 ms 触发降级（脏块跳过→并行→分帧，§4.2.3）。
+- **AI/规则/规划共享预算**：阶段 3 感知＋阶段 4 规划共享 AI 预算池（常规 0.40+0.50=0.90 ms，峰值 0.70+0.80=1.50 ms）；其中**规则/效用 ≤0.30 ms 目标**（`4U`）、**规划 0.80 ms**（含规则与路径；`4U 0.30 + 4P 0.50`）含在 AI 阶段内。若同 tick 规则求值与路径（或感知/规划）同时达到峰值，超出 0.80 ms 的部分必须**降级分帧**（低优先级延后/分频、`deferred_evals` 可见），不得静默丢步。
+- **PathQueue**：**1.0 ms/tick P95 为峰值上限/硬守卫**（不是常态分配）；路径典型按 **0.20–0.40 ms 摊销**（§4.2 常规取 0.30 ms，规划内峰值子预算 0.50 ms）；超出即**节流/分帧**：每请求单片 64 扩展、`MAX_PENDING_REQUESTS=4096` 拒绝低优先级、闲逛降级直线/丢弃、记 `path_backlog`；>1.0 ms 熔断本 tick 新请求并记事件，不产生非法步。
+- **与 PB 对齐**：引用 `PERF_BUDGET.md` §3.3（阶段表，planning 0.80＝路径 ≤0.50＋效用 ≤0.30）、§3.4（PathQueue 1.0 ms/tick P95 与参数）、§3.6（降级顺序）及 EV-P01/P03/P05/P08/P10/P11/P12；GAP-P17 关闭条件＝本口径在 09/13 章一致并由 M13 `wb_headless bench` 实测复核（`path_ms_p95`、阶段 4 P95）。**R1 的 13 章 v0.2 曾按 v0.1 写 planning 1.00＝0.30+0.70，R2 须回改为本口径（0.80/0.50；PathQueue 1.0 峰值上限）。**
+- 整步 **P95≤4.00 ms、P99≤8 ms** 仍是更高层门禁（`C-04/GATE-09`）；不同 tick 达峰允许阶段之和短时超过 4.0 ms，但同 tick 同时达峰须按 §4.2.3/§4.7 降级分帧。
 
 **§4.2.2 环境子步的内部上限（1024²，C-04/ENV-*）**：`C-04/ENV-01` 天气子帽 ≤0.13 ms【设计，21 章】计入 2a；`C-04/ENV-02` 2b 活跃元素格 ≤64,000/tick、活跃粗格单元 ≤16,000/tick（512²：32k/8k；2048²：128k/32k；压力档 256k/64k）【引用 R-WG §4.10，待实测 GAP-P15】；`C-04/ENV-03` 元素超限走按块轮转欠账 `elem_backlog`，不静默丢；`C-04/ENV-04` 2b 内部分配建议 `ELEM` 0.40–0.50 ms、`AIR+HEAT` ≤0.10 ms@1024²【推算，待实测】；`C-04/ENV-05` 气候粗格每 100 tick 重建 <2 ms【推断 R-WG §3.4，待实测】。**`C-04/ENV-06`** 若 1024² 全图 CA 串行（1.79 ms，EV-P01）或 2048² 全图（7.74 ms，EV-P02）超出，禁止作为常态；必须启用脏块跳过（动态 0.408/0.982 ms、笔刷 0.080/0.124 ms、静止 2.1/8.1 µs；EV-P03/P04）或 8 线程并行（0.404/1.38 ms；EV-P05，逐字节一致 EV-P16）。
 
+**§4.2.3 降级触发条件（C-04/DEG-*，1024² 默认档；与 PB §3.6 顺序一致）**：
+
+| 编号 | 触发条件（判据） | 动作 | 指标/遥测 |
+|---|---|---|---|
+| `C-04/DEG-01` | 2a：`active_chunks` >10%（≈100/1024）或 2a >0.60 ms | 脏块跳过（默认）→ 8T 并行（仅阶段 ≥0.3 ms，EV-P05/P06）→ 分帧/限制活跃块；全图 1.79 ms 禁止常态 | `active_chunks`、阶段 2 P95 |
+| `C-04/DEG-02` | 2b：活跃元素格 >64k 或 2b >0.50 ms | 按块轮转欠账 `elem_backlog`；粗格活跃单元 ≤16k/tick；不得静默丢 | `elem_active_cells`、`elem_backlog` |
+| `C-04/DEG-03` | 路径：`path_ms` >0.40 ms（常规）或 >0.50 ms（规划峰值子预算） | 闲逛降级直线/丢弃、64 扩展分片、`MAX_PENDING_REQUESTS=4096` 拒低优先级、记 `path_backlog` | `path_ms_p95`、`path_requests_*` |
+| `C-04/DEG-04` | 路径：`path_ms_p95` >1.00 ms（峰值上限/硬守卫） | 熔断本 tick 新请求、只续在途、按优先级抢占；不产生非法步 | `path_ms_p95`、`path_backlog` |
+| `C-04/DEG-05` | 规则/规划：4U >0.30 ms 或 4U+4P >0.80 ms，或 `ai_evals`/`rules_evaluated` >20k/tick | 低优先级评估 deferred（可见）、感知分频 2–4 错峰、HTN ≤128/tick；保紧急/可见个体 | `rules_evaluated_per_tick`、`ai_evals_per_tick`、`deferred_evals` |
+| `C-04/DEG-06` | 感知：查询 >1,500 次/tick 或阶段 3 >0.70 ms | 超限 deferred、Hash 错峰、CSR 桶 | `ai_evals_per_tick` |
+| `C-04/DEG-07` | 整步：滚动 120 帧 P95 >4.00×1.25 持续 3 s | 按 §4.7 质量档位降一档/分帧；恢复需 <预算×0.6 持续 30 s 且距上次降档 >60 s | P95/P99、`backlog_ticks` |
+| 铁律 | 任何降级 | 不得静默丢步；未完成写 `deferred/backlog` 计数；墙钟不决定单步结果 | PB §3.6；D-02 |
+
 ### 4.3 各子系统预算与实测对照（C-04/BUD-*）
 
-| 编号 | 子系统/预算键 | 512² | 1024² | 2048² | 实测/推算依据（状态戳） |
-|---|---|---:|---:|---:|---|
-| `C-04/BUD-CMD` | 命令/神力/时间轮 | 0.02 | 0.05 | 0.10 | `[推算 <0.01 ms/纯命令]`；PB §3.3；`[待实测 GAP-P18]` |
-| `C-04/BUD-ENV-A` | 2a 环境（CA/火水/天气/气候/积分） | 0.15 | 0.30 | 0.60 | 引用 PB §3.3/§3.4；EV-P01–P06；EV-P03 动态 0.408 ms 超 0.30，需活跃块 ≤10% |
-| `C-04/BUD-ENV-B` | 2b 元素+空气+热 | 0.25 | 0.50 | 1.50 | R-WG §4.10；`[推算，待实测 GAP-P15]` |
-| `C-04/BUD-PER` | 感知 | 0.35 | 0.75 | 1.50 | EV-P08 1.03–1.11 µs/次；2,000 人每 tick 全查 2.1–2.2 ms，分频 2–4 + 相位错开后 ≈0.5–1.1 ms【推算】 |
-| `C-04/BUD-PLAN` | 规划合计 | 0.50 | 1.00 | 1.80 | PB §3.3；`[待实测 GAP-P09]` |
-| `C-04/BUD-PATH` | 路径子预算/守卫 | 0.35 | 0.70（守卫 1.00） | 1.40 | EV-P10 短 A* median 8.6 µs、p95 27.8 µs；EV-P11 长 A* median 381 µs；EV-P12 流场 256² 建场 1.96 ms（p95 2.40），1 ms/tick 分片需 2–3 帧；`MAX_PENDING=4096`、`SLICE=64`、`A* 384/2048`、`FLOW_CACHE=8`（R-SA §4.9） |
-| `C-04/BUD-ADJ` | 裁决 | 0.10 | 0.25 | 0.40 | PB §3.3；2,000 意图稳定排序 <0.05 ms【推算】 |
-| `C-04/BUD-MOVE` | 移动/保管/战斗 | 0.20 | 0.40 | 0.70 | EV-P09 动态 46.6 ns/op；2,000 移动≈0.093 ms、10,000 移动≈0.47 ms【实测外推】 |
-| `C-04/BUD-CYC` | 周期（家庭/聚落/经济/政权/文化/宗教/战争） | 0.18 | 0.35 | 0.70 | EV-P15 调度 D 0.103 ms/百万到期；真实每实体工作量 `[待实测 GAP-P09]` |
-| `C-04/BUD-EVT` | 事件/归档/哈希/存档编码 | 0.10 | 0.15 | 0.30 | PB §3.3；EV-P14 5.34 MiB 纯编 1.22 ms/解 1.38 ms（不含磁盘/压缩）【实测】；`[待实测 GAP-P13/P18]` |
-| `C-04/BUD-PUB` | 发布 I/O（模拟侧） | 0.15 | 0.25 | 0.40 | PB §3.3；主线程快照同步 ≤1.5 ms、UI ≤1 ms 另计；`[待实测]` |
-| `C-04/BUD-SCRIPT` | 脚本决策扩展总预算（起点） | — | 0.10–0.20 ms（全脚本合计） | — | C-04 裁决/C-01；不进每 tick 核心循环；`[待实测 GAP-P03]`；未启用时为 0 |
+| 编号 | 子系统/预算键 | 512²（峰值） | 1024²（常规 / 峰值） | 2048²（峰值） | 实测/推算依据（状态戳） |
+|---|---|---:|---|---:|---|
+| `C-04/BUD-CMD` | 命令/神力/时间轮 | 0.02 | 0.02 / 0.05 | 0.10 | `[推算 <0.01 ms/纯命令]`；PB §3.3；`[待实测 GAP-P18]` |
+| `C-04/BUD-ENV-A` | 2a 环境（CA/火水/天气/气候/积分/风场） | 0.15 | 0.30 / 0.60 | 0.60 | 引用 PB §3.3/§3.4；EV-P01–P06；全图 1.79 ms（EV-P01）禁止常态；EV-P03 动态 0.408 ms 在常规 0.30–0.60 范围；>0.60 触发 DEG-01 |
+| `C-04/BUD-ENV-B` | 2b 元素+空气+热 | 0.25 | 0.25 / 0.50 | 1.50 | R-WG §4.10；`[推算，待实测 GAP-P15]` |
+| `C-04/BUD-PER` | 感知 | 0.35 | 0.40 / 0.70 | 1.50 | EV-P08 1.03–1.11 µs/次；2,000 人每 tick 全查 2.1–2.2 ms，分频 2–4 + 相位错开后 ≈0.5–1.1 ms【推算】；>0.70 触发 DEG-06 |
+| `C-04/BUD-PLAN` | 规划合计（AI/规则/路径共享） | 0.50 | 0.50 / 0.80 | 1.80 | PB §3.3（0.80＝路径 ≤0.50＋效用 ≤0.30）；`[待实测 GAP-P09]`；见 §4.2.1 |
+| `C-04/BUD-PATH` | 路径子预算/峰值上限 | 0.35 | 0.30（摊销 0.20–0.40） / 0.50（峰值上限 1.00） | 1.40 | EV-P10 短 A* median 8.6 µs、p95 27.8 µs；EV-P11 长 A* median 381 µs；EV-P12 流场 256² 建场 1.96 ms（p95 2.40），1 ms/tick 分片需 2–3 帧；`MAX_PENDING=4096`、`SLICE=64`、`A* 384/2048`、`FLOW_CACHE=8`（R-SA §4.9）；>0.40/0.50 节流，>1.00 熔断（DEG-03/04） |
+| `C-04/BUD-ADJ` | 裁决 | 0.10 | 0.15 / 0.25 | 0.40 | PB §3.3；2,000 意图稳定排序 <0.05 ms【推算】 |
+| `C-04/BUD-MOVE` | 移动/保管/战斗 | 0.20 | 0.25 / 0.40 | 0.70 | EV-P09 动态 46.6 ns/op；2,000 移动≈0.093 ms、10,000 移动≈0.47 ms【实测外推】 |
+| `C-04/BUD-CYC` | 周期（家庭/聚落/经济/政权/文化/宗教/战争） | 0.18 | 0.20 / 0.30 | 0.70 | EV-P15 调度 D 0.103 ms/百万到期；真实每实体工作量 `[待实测 GAP-P09]` |
+| `C-04/BUD-EVT` | 事件/归档/哈希/存档编码 | 0.10 | 0.10 / 0.15 | 0.30 | PB §3.3；EV-P14 5.34 MiB 纯编 1.22 ms/解 1.38 ms（不含磁盘/压缩）【实测】；`[待实测 GAP-P13/P18]` |
+| `C-04/BUD-PUB` | 发布 I/O（模拟侧） | 0.15 | 0.15 / 0.25 | 0.40 | PB §3.3；主线程快照同步 ≤1.5 ms、UI ≤1 ms 另计；`[待实测]` |
+| `C-04/BUD-SCRIPT` | 脚本决策扩展总预算（**保留键**） | — | 0（当前未启用；若 I-01 重访通过：0.10–0.20 ms 起点，全脚本合计） | — | **v0.2：`wb_script` 保留名、不创建（I-01 B adopted，C-lite deferred）**；重访通过前恒为 0；不进每 tick 核心循环；`[待实测 GAP-P03]` |
 | `C-04/BUD-VIEW` | 视图统计/调试（非模拟） | — | 25 帧更新；UI ≤1 ms | — | PB §3.3/§3.4；不进模拟步与 `world_hash` |
 | `C-04/BUD-GEN` | 世界生成（一次性，不占 tick） | ≤60 ms（8T ≤25） | ≤300 ms（8T ≤100） | ≤1200 ms（8T ≤450） | 引用 R-WG §2.1/§2.2【推断，待实测 GAP-P16】；4 倍频 fBm 1024² 40.5 ms（EV-P13，仅生成期） |
 
@@ -573,18 +714,18 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | 编号 | 门禁 | 阈值/判据 | 现状 | 依赖/证据 |
 |---|---|---|---|---|
 | `C-04/GATE-01` | 热层尺寸与偏移 | `size_of::<TerrainBase>() == 16`、`align==4`、偏移断言与 C-01/INV-01 全过 | **已激活**（编译期） | 本表 C-01；裁决 A-01 |
-| `C-04/GATE-02` | crate 依赖方向 | `cargo tree` 禁止边（3.1 说明）零出现；`wb_api` 无引擎依赖 | **已激活**（M0 起） | 本表 C-03；D-03/D-09 |
+| `C-04/GATE-02` | crate 依赖方向 | `cargo tree` 禁止边（3.1 说明）零出现；`wb_api` 无引擎依赖；**13 active + 1 reserved（`wb_script` 不出现于任何依赖）** | **已激活**（M0 起） | 本表 C-03；D-03/D-09；I-01 |
 | `C-04/GATE-03` | L1 确定性 | 同构建×同平台×同种子×同命令×同线程数：每 50 tick `world_hash`/`StateHash` 逐字节一致；1T vs 8T 亦一致（GAP-P04） | **待激活**（原型仅证明局部 CA/跳过/并行一致：EV-P16） | D-02；R-SA §1.4；GAP-P04 |
 | `C-04/GATE-04` | 局部/并行等价 | 脏块跳过结果==全量；按块并行结果==串行；积分补结==逐步精算（D12-08） | **部分已激活**（sim-core 11 单测全过；生产规则待迁移） | EV-P16；PR 结论 3 |
 | `C-04/GATE-05` | 存档往返 | 写→读→续跑 100 tick 的 `world_hash` 与原实例一致；TOC/`file_hash` 校验通过；无数据丢失 | **待激活** | 12 章；EV-P14 原型往返 |
 | `C-04/GATE-06` | `world_hash` 范围 | 覆盖 C-01 热层/已分配暖层/元素层/实体/事件事实；**不含** `narrative_log`、`shadow`、UI、槽位/容器顺序 | **待激活**（随实现） | C-03/TYPE-17；12 §10 |
 | `C-04/GATE-07` | 热路径零分配 | `alloc_per_step.p95 == 0`（debug `Counting` 分配器断言） | **待激活**（GAP-P11，未测） | PB §4 修订 9；ER-SF B-08 |
-| `C-04/GATE-08` | PathQueue 守卫 | `path_ms_p95 ≤ 1.0 ms`（硬守卫；典型 0.70 ms@1024²）；超限走欠账且不产生非法步 | **待激活**（GAP-P18） | 本表 §4.2.1；R-SA §4.9；09 §10 |
+| `C-04/GATE-08` | PathQueue 守卫 | `path_ms_p95 ≤ 1.0 ms`（**峰值上限/硬守卫**；常规摊销 0.20–0.40 ms、规划内峰值子预算 0.50 ms@1024²）；超限走节流/分帧/欠账且不产生非法步 | **待激活**（GAP-P18） | 本表 §4.2.1/§4.2.3；R-SA §4.9；09 §10 |
 | `C-04/GATE-09` | 单步性能档 | 512² P95≤2/P99≤4 ms；1024² P95≤4/P99≤8 ms；2048² P95≤8/P99≤16 ms；压力档 P95≤12/P99≤24 ms；3 次取 P95 中位数并报波动 | **待激活**（`wb_headless bench` 不存在；GAP-P18） | PB §3.7；PM 结论 4 口径 |
 | `C-04/GATE-10` | 内存上限 | 稳态 RSS：512²≤192 MiB、1024²≤512 MiB、2048²≤1 GiB、压力档≤2 GiB；分项 `mem_mib`（热/暖/冷/实体/索引）与 GPU 纹理分开 | **待激活**（GAP-P18，空闲机复测 GAP-P01） | PB §3.1/§3.7 |
 | `C-04/GATE-11` | 存档体积 | 512²≤2 MiB、1024²≤8 MiB、2048²≤32 MiB、压力档≤64 MiB（地形压缩后）；含 mod/narrative 样例往返 | **待激活**（GAP-P13，压缩未实测） | PB §3.7；GAP-P13 |
 | `C-04/GATE-12` | 渲染退出基准 | B1–B12：60 FPS 帧预算、B4 20k 精灵帧 P95≤8.8 ms 且 1% low≥55 FPS、B10 截图逐像素一致、B11 像素吸附、B12 纹理≤128 MiB | **待激活**（render-demo 有源码 2,607 行、results 为空；GAP-P02） | PB §5；ER-RA §9.4 |
-| `C-04/GATE-13` | 脚本隔离 | 核心每 tick 循环脚本调用计数==0；脚本只在 `OnThink/OnEvent/OnSpawn/OnDeath` 决策边界；每 tick 脚本总预算熔断；失败回退原生 AI | **待激活**（script-bench 不存在；GAP-P03） | C-04 裁决；D-09；GAP-P03 |
+| `C-04/GATE-13` | 脚本隔离（**保留门禁**） | 当前：`wb_script` 保留未创建（I-01 B adopted，C-lite deferred）→ 校验 `wb_sim`/`wb_app`/`wb_headless` 无脚本依赖、核心每 tick 循环脚本调用计数==0、`wb_api` 仅保留端口；**若 C-lite 重访通过再激活完整门禁**：脚本只在 `OnThink/OnEvent/OnSpawn/OnDeath` 决策边界、每 tick 脚本总预算熔断、失败回退原生 AI | **已激活（保留门禁部分）**；完整门禁待 C-lite 重访（GAP-P03） | C-04 裁决；D-09；I-01；GAP-P03 |
 | `C-04/GATE-14` | 裁决无浮点/无哈希序 | 模拟裁决路径 `f32/f64` 静态扫描零命中（显示/生成白名单除外）；`HashMap::iter` 不进结果；`#![deny(clippy::disallowed_methods)]` | **已激活**（代码规则可起） | D-02；12 §2；R-WG §1.2 |
 | `C-04/GATE-15` | 确定性回放 | `wb_headless replay` 同 seed+rule_hash+data_hash+命令日志+外部输入 → `world_hash` 与 `NarrativeLog` 哈希一致（D9）；content/rule 不一致拒载（D10）；双实例 loopback 每 50 tick 哈希一致（D11） | **待激活**（CLI/网络未实现） | R-MM §5.1.4；12 章 D9–D11 |
 
@@ -593,7 +734,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 1. **脏块跳过**：活跃块（含 8 邻）按块重算；静态/笔刷 24–57×；静止 2–8 µs；注意含 tick 奇偶规则时须 2-tick 保留＋3×3 邻块唤醒（≈18× 放大），建议静态方向偏好（GAP-P08 `[待验证]`）。
 2. **非活跃块积分**：每 8 tick 按块坐标错相闭合积分；激活前 `catch_up` 补结；只看模拟状态，不看镜头。
 3. **LOD 四档**：L0 完整个体（活跃块/具名，上限 ≤2,000–5,000）/L1 简化代理（4–10 tick 错峰）/L2 统计群体（8–16 tick，成员 ID 可展开）/L3 rtsim 表（10 tick 错峰/季节事件）；档位由逻辑规则固定或存档保存，切换带迟滞（进 2 次热、退 4 次冷），**不得由渲染相机决定**。
-4. **同线程跨 tick 分帧**：流场建场 1 ms/tick 分片（1.96 ms → 2–3 帧）；PathQueue 每 tick 1 ms、每请求单片 64 扩展；元素超 64k 活跃格按块轮转欠账 `elem_backlog`；HTN ≤128/tick；未完成项必须写 `deferred/backlog` 计数，不静默丢。
+4. **同线程跨 tick 分帧**：流场建场 1 ms/tick 分片（1.96 ms → 2–3 帧）；PathQueue 常规 0.20–0.40 ms 摊销、每请求单片 64 扩展，超出 0.40/0.50 ms 即节流、>1.0 ms 峰值上限熔断（§4.2.1/§4.2.3）；元素超 64k 活跃格按块轮转欠账 `elem_backlog`；HTN ≤128/tick；未完成项必须写 `deferred/backlog` 计数，不静默丢。
 5. **并行**：仅阶段 2/3/4（及阶段 7 分区隔离内部）；rayon 按 32×32 块/分区只读→私有缓冲；8 线程是拐点（4.65–5.25×，EV-P05）；<0.3 ms 阶段不并行（EV-P06）；阶段 5–8 串行唯一写入；不得后台线程写世界。
 6. **感知/规划分频与上限**：感知 2–4、生态 4、家庭 8、聚落 16、政权/经济 40；每 tick 评估次数上限（如 20k 次/tick，超限 visible deferred）；路径挂起上限 4096；低优先级闲逛可降级直线。
 7. **渲染侧独立降级**：只改 `wb_render` 视觉项；绝不改模拟精度/活跃块/分频/LOD 成员语义。
@@ -613,7 +754,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
    - “火蔓延归阶段 2、周期 1、预算键 `BUD-ENV-A`（`C-02/SYS-0010`、`C-04/STG-2A`）。”
    - “存档地形写入段 18，元素层为子区 18C（`C-03/SAVE-18`）。”
    - “默认档 1024² 单步 P95≤4 ms / P99≤8 ms（`C-04/TIER-02`、`C-04/GATE-09`）。”
-2. **禁止事项**：不得另起字段偏移/位定义；不得另起 `SystemId` 名称或数值；不得自定 crate 依赖；不得重编存档段号；不得复制并改写预算数字（尤其不要把 PB §3.3 旧 0.30/0.80/0.50 与 2b 0.5 相加成 4.5 ms，或把 100 ms/tick 写成 4 ms）；不得把“设计冻结”写成“已实测达标”；不得把 `[待实测 GAP-Pxx]` 去掉戳。
+2. **禁止事项**：不得另起字段偏移/位定义；不得另起 `SystemId` 名称或数值；不得自定 crate 依赖；不得重编存档段号；不得复制并改写预算数字（尤其不要把 PB §3.3 旧 0.30/0.80/0.50 与 2b 0.5 相加成 4.5 ms，或把 100 ms/tick 写成 4 ms）；不得把“设计冻结”写成“已实测达标”；不得把 `[待实测 GAP-Pxx]` 去掉戳。**v0.2 额外禁止带回的旧口径**：planning 1.00 ms＝0.30+0.70（应 0.80＝0.30+0.50，PathQueue 1.0 为峰值上限）；时间轮 1024 桶（应 4096）；存档段 23–28/段 26 `ops_receipts`（应 0–22、`ops` 入段 11）；“9 阶段/9 步”（应 8 阶段＋`Publish` I/O 子步）；`wb_script` 作为 active crate（应保留不建）；`BATTLE` 单号（应 `COMBAT`+`WAR`）；`DECISIONS-BASELINE §4` 旧编号/偏移（应引本表）。
 3. **R1 章节允许做的事**：展开本表语义、给伪代码/数据结构/示例、给 RON schema（若需要新增字段须走变更流程）、声明 owner 章内的领域类型（如 `Job`/`Reservation`/`CreatureDef`/`WeatherCell`）——但其跨章字段与约束必须回引本表行。若发现本表缺项，先写 INBOX 变更请求，不在章内“临时定义”。
 4. **R1 自检三问**：① 我的数字/字段/ID/段号/预算是否都有 `〔R0:...〕` 或本表未覆盖时的 owner 章引用？② 是否与 D-01/A-01/A-02/D-02/D-03/D-04/D-05/D-06/D-09/D-10 一致？③ 是否存在旧稿冲突（尤其 `CellFields` repr(C) padding、`flow_dir` 8<<5、旧 9 步阶段、旧 0.50 路径预算、旧段 17/19、20–22 撞号）被我无意带回？三项任一否，回改。
 
@@ -625,23 +766,23 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | 01 需求与约束 | C-04/TIER、GATE；C-02 确定性；C-03/CRATE | 非功能指标引用本表，不另造口径 |
 | 02 技术栈与架构 | C-03 全表；C-02/STAGE；C-01/K；C-04/STG | 8 阶段、线程模型、crate 分层 |
 | 03 世界生成与地形 | C-01/H、C-01/D、C-01/INV；C-03/SAVE-18；C-02/SYS-0001/0019；C-04/BUD-GEN | 17 步管线、字段 owner、rehydro |
-| 04 气候与生态 | C-01/STATE、FLAG、W-01、W-04、D-01；C-02/SYS-0010/11/17/18/60-62；C-04/ENV | 气候/生态/火水/植被分频与状态位 |
+| 04 气候与生态 | C-01/STATE、FLAG、W-01、W-04、D-01；C-02/SYS-0010/11/15/17/18/60-62/8B（WIND）；C-04/ENV | 气候/生态/火水/植被分频与状态位；风场走 `WIND` |
 | 05 生物与神话 AI | C-02/SYS-0020/21/30/31/33/50/52；C-03/TYPE-13/14/21；C-04/BUD-PER/PLAN | LOD、感知、Intent、HTB 配额 |
-| 06 人类个体与家庭 | C-02/SYS-0063/64/73/77；C-03/ID、SAVE-07/08；C-04 | 家庭 8 tick、人生事件、稳定 ID |
+| 06 人类个体与家庭 | C-02/SYS-0063/64/73/77/8C（IGNITE）；C-03/ID、SAVE-07/08；C-04 | 家庭 8 tick、人生事件、火种抽样 `IGNITE`、稳定 ID |
 | 07 劳动建造与物流 | C-02/SYS-0034/51/53/65/66；C-03/SAVE-09/11；C-04/MOVE | Job/Reservation/ops；不自造调度频率 |
-| 08 文明经济与政权 | C-02/SYS-0065-71；C-03/SAVE-16；C-04/CYC；C-03/ID | 聚落 16、经济/政权 40、T0–T3 |
-| 09 寻路与空间索引 | C-02/SYS-0032；C-03/CRATE-04；C-04/STG-4P、BUD-PATH、GATE-08 | 1 ms 守卫/路径子预算；`wb_path` 解耦 |
+| 08 文明经济与政权 | C-02/SYS-0065-71/8F（RUMOR）；C-03/SAVE-16、TYPE-34；C-04/CYC；C-03/ID | 聚落 16、经济/政权 40、T0–T3；信仰结算 owner=21（08 引用 `FAITH`）；置信度 +410 Q12/周期（R0-DEC-05） |
+| 09 寻路与空间索引 | C-02/SYS-0032/8E（PATH_TIE）；C-03/CRATE-04；C-04/STG-4P、BUD-PATH、GATE-08 | 路径常规 0.20–0.40 ms 摊销、峰值子预算 0.50、PathQueue 1.0 ms 峰值上限/守卫；`wb_path` 解耦 |
 | 10 渲染与像素美术 | C-03/CRATE-08、TYPE-01/02/08/09；C-04/RENDER；C-01/D | 只消费视图；渲预算独立；LOD 只由模拟给 |
 | 11 UI 与图标设计 | C-03/TYPE-09/10/11/12；C-04/BUD-VIEW/RENDER-02 | 工具/覆盖层/调试面板；UI≤1 ms |
-| 12 确定性存档与重放 | C-02/HASH-01；C-03/SAVE-00..22、TYPE-15/16/17/18；C-04/GATE-03..06/15 | 段表、`world_hash`、L1/L2/L3 |
-| 13 性能工程与基准 | C-04 全部；C-02/FREQ；C-04/GATE | 预算唯一来源；`wb_headless bench` |
+| 12 确定性存档与重放 | C-02/HASH-01；C-03/SAVE-00..22（`ops` 入 11）、TYPE-15/16/17/18/32/33；C-04/GATE-03..06/15 | 段表 0–22、`world_hash`、L1/L2/L3；D9 镜头/热块、D10 速度/暂停、D11 外部输入回放（见 `r0-v02-changes.md` 编号映射） |
+| 13 性能工程与基准 | C-04 全部（§4.2 常规/峰值两列、§4.2.1/§4.2.3）；C-02/FREQ、WHEEL-01（4096 桶）；C-04/GATE | 预算唯一来源；`wb_headless bench`；13 章须按 v0.2 回改 planning 0.80/时间轮 4096 |
 | 14 测试与验证 | C-04/GATE；C-02 确定性；C-01/INV | 测试门禁与回归种子 |
 | 16 里程碑路线图 | C-04/TIER、GATE；C-03/SAVE | 里程碑验收引用 |
 | 19 元素与网格物理 | C-01/W-02、C-01/INV-07；C-02/SYS-0012-14；C-03/CRATE-05；C-04/BUD-ENV-B | 4B/格稀疏层、活跃上限、桥接 |
-| 20 内容数据大全 | C-02/SYS-0004/53；C-03/CRATE-03；C-04/BUD-SCRIPT | `CreatureDef`/规则 DSL 归本章，跨章 ID 引用本表 |
-| 21 天气灾害与神力 | C-02/SYS-0003/15/16/69；C-03/TYPE-04..07、SAVE-16C/16D；C-04/ENV-01 | `PowerOp`/`WeatherCell`/`Hazard` |
+| 20 内容数据大全 | C-02/SYS-0004/53/90（CONTENT_GEN）；C-03/CRATE-03；C-04/BUD-SCRIPT | `CreatureDef`/规则 DSL/权重表归本章；`wb_script` 保留不建；跨章 ID 引用本表 |
+| 21 天气灾害与神力 | C-02/SYS-0003/15/16/69/6E（FAITH）/8B（WIND）/91（DOOM）；C-03/TYPE-04..07、SAVE-16C/16D；C-04/ENV-01 | `PowerOp`/`WeatherCell`/`Hazard`；信仰结算 owner=21 |
 | 22 宏观历史与叙事 | C-02/SYS-0080-84/89；C-03/SAVE-14/21、TYPE-17 | Fact vs Narrative；编年史 |
-| 23 多人联机与 Mod | C-03/CRATE-06/07/11、SAVE-17/19/20、TYPE-15/16/18/19；C-02/SYS-8000；C-04/GATE-15 | 命令模型、mod/patches/mod_data、SystemId 分配 |
+| 23 多人联机与 Mod | C-03/CRATE-06（保留）/07/11、SAVE-17/19/20、TYPE-15/16/18/19；C-02/SYS-8000；C-04/GATE-15 | 命令模型、mod/patches/mod_data、SystemId 分配；`wb_script` 保留不建（I-01） |
 | 24 LLM 叙述层 | C-03/CRATE-12、SAVE-21/22；C-02/SYS-0084；C-04/GATE-13 | 外部输入录制、离线回放、默认关闭 |
 | 25 美术素材规格 | C-04/RENDER/MEM-08；C-03/TYPE-08/09；C-01/D-04 | 纹理/动画/粒子只做视觉 |
 | 26 Demo 与验证用例 | C-04/GATE；C-02 确定性；C-01/INV | 用例编号映射门禁 |

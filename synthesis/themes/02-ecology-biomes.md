@@ -315,7 +315,7 @@ fn climax(cell, day) -> (shrubs: [PlantId], trees: [PlantId]):
 //   EcoDynamic.recover = 剩余恢复季度 0..=20（≤5 年，100 tick/季）；EcoDynamic.grazed = 采食压力 0..=255
 fn on_disturb(cell, cause):
     if cause ∈ {Fire, Lumber, Build, Magic}:
-        state.fire = 2                                   // 焦土；燃烧中由 FIRE 系统写 state.fire=1 并同步 Burns
+        if cause == Fire: state.fire = 2                 // 仅 FIRE 写 state.fire（焦土）；燃烧中=1 且同步 Burns；其他扰动只改 stage/recover
         let seeded = hash01(worldSeed, Purpose::SeedBank, gen, region, species, cell, season) < biome.seed_bank
         eco.recover = seeded ? min(biome.years_to_mature * 4, 20) : 0   // 剩余季度（上限 20，契约冻结）
         state.stage = seeded ? 8 : 1                     // 8-15 恢复阶段 / 1-7 退化深度
@@ -326,14 +326,14 @@ fn yearly_or_quarterly(cell):                            // 每季（100 tick，
         eco.recover -= 1
         state.stage = 8 + ((20 - eco.recover) * 7 / 20)  // 8..15 恢复阶段推进
         grow_veg(cell, progress = 1 - eco.recover / max(1, min(biome.years_to_mature * 4, 20)))
-        if eco.recover == 0: state.stage = 0; state.fire = 0     // 回稳（体积/高度由 VEGETATION 补齐）
+        if eco.recover == 0: state.stage = 0             // 回稳（体积/高度由 VEGETATION 补齐；焦土 state.fire 由 FIRE 达标后清 0）
     else if 6 格内有成熟同类林 && hash01(worldSeed, Purpose::WindSeed, gen, region, species, cell, season) < 0.10:
         eco.recover = min(biome.years_to_mature * 2, 20); state.stage = 8
     if state.stage in 1..=7 && 连续 2 季 moist < degrade_moist: biome = degrade_to       // 迟滞
     if 已退化 && 连续 2 季 moist >= degrade_moist + 20: biome = upgrade_to
 ```
 - 参数：`seed_bank`（针叶 0.60、阔叶 0.45、雨林 0.35、草甸 1.0…草案 04 §4.1）、`LONGEST_RECOVERY_DAYS=72`（01 上限）、`SHRUB_SCORCH=0.55`、`TREE_SCORCH=0.25`、补种概率 0.10/季（草案）；`state` 2 bit 保留码 3 永不写入（C-01/STATE）。
-- 稳定性：`recover` 是 u8 剩余季度，契约冻结上限 20 季（5 年），`years_to_mature` 先 clamp 再×4；`state.fire==1` ⇔ `Burns` 同格条目（读写事务内断言）；哈希用 `worldSeed` + `(代, 区域, 物种)` + `cell`，不要用 `tick` 以外的可变状态（否则读档后不同）；恢复扫描用 `recovering: CellSet`/活跃块 + 每帧 visit budget（01）。
+- 稳定性：`recover` 是 u8 剩余季度，契约冻结上限 20 季（5 年），`years_to_mature` 先 clamp 再×4；`state` 按位分属写入者（火：FIRE、冰：CLIMATE、stage：ECOLOGY，C-01 §1.6）；`state.fire==1` ⇔ `Burns` 同格条目（读写事务内断言）；哈希用 `worldSeed` + `(代, 区域, 物种)` + `cell`，不要用 `tick` 以外的可变状态（否则读档后不同）；恢复扫描用 `recovering: CellSet`/活跃块 + 每帧 visit budget（01）。
 - 复杂度：扰动时 O(1)；恢复期 O(#recovering × budget)。
 
 ### 4. 承载力：NPP → 觅食/能量 → 种群（04 + 23 + 02 混合口径）
@@ -504,7 +504,7 @@ assert veg ≤ max_veg; assert bucket_overflow == 0; assert 群系可达覆盖 >
 
 | # | 草案位置/条款 | 证据与问题 | 建议修订（增/改） |
 |---|---|---|---|
-| R1 | §1.2 每格预算「再 +4 B 共 16 B 触顶」及 state/flags 写法 | 04 的 25 B/格叠加已被专题 01 否决；**CONTRACTS-R0 v0.1 §C-01（A-01/D-01）冻结热层 16 B 零填充 12 字段**：`biome, resource, elev, water, moist, temp, veg, tree, flags, flow_dir, state, owner`（`state` 位 0–1 火 / 位 2–3 冰 / 位 4–7 stage；`flags` 不再含火/冰位；无 `rsv`；`flow_dir` 高 3 位方向、低 5 位河流等级，level=0 无下游）；`EcoDynamic` 64×64 块懒分配（`grazed + recover` 2 B/格，可选 `aux` 3 B）；`shadow`/`river_flow`/`NPP` 为派生 | **改**：04 章按 `〔R0:C-01/H-01..H-12〕` 逐字段重写——火/冰唯一权威为 `state`（燃烧 `state.fire=1` ⇔ `Burns` 同格条目、焦土 `state.fire=2`、`state.stage` 记退化/恢复阶段），`flags` 只留 FRESH/BRACKISH/SNOW/BRIDGE/SPARE4/ROAD/LAKE_OUTLET/SPARE7，删除 `rsv` 与「state 与 flags 合并/另立」写法；`recover/grazed` 进 `EcoDynamic`；`shadow` 为 `Vec<i8>` 派生（1 B/格，不存档/不入 `world_hash`），`river_flow` 删除改由 `flow_dir` + `RiverClass` 查表；`resource` 保留在热层（R0 口径）；`biome` 匹配按 D-07「后者覆盖」 |
+| R1 | §1.2 每格预算「再 +4 B 共 16 B 触顶」及 state/flags 写法 | 04 的 25 B/格叠加已被专题 01 否决；**CONTRACTS-R0 v0.1 §C-01（A-01/D-01）冻结热层 16 B 零填充 12 字段**：`biome, resource, elev, water, moist, temp, veg, tree, flags, flow_dir, state, owner`（`state` 位 0–1 火 / 位 2–3 冰 / 位 4–7 stage；`flags` 不再含火/冰位；无预留槽字段；`flow_dir` 高 3 位方向、低 5 位河流等级，level=0 无下游）；`EcoDynamic` 64×64 块懒分配（`grazed + recover` 2 B/格，可选 `aux` 3 B）；`shadow`/`river_flow`/`NPP` 为派生 | **改**：04 章按 `〔R0:C-01/H-01..H-12〕` 逐字段重写——火/冰唯一权威为 `state`（燃烧 `state.fire=1` ⇔ `Burns` 同格条目、焦土 `state.fire=2`、`state.stage` 记退化/恢复阶段），`flags` 只留 FRESH/BRACKISH/SNOW/BRIDGE/SPARE4/ROAD/LAKE_OUTLET/SPARE7，删除原预留槽与「state 与 flags 合并/另立」写法；`recover/grazed` 进 `EcoDynamic`；`shadow` 为 `Vec<i8>` 派生（1 B/格，不存档/不入 `world_hash`），`river_flow` 删除改由 `flow_dir` + `RiverClass` 查表；`resource` 保留在热层（R0 口径）；`biome` 匹配按 D-07「后者覆盖」 |
 | R2 | §2.3 雨影算法「连续 8 格不变即收敛」 | 04/03/37 的轻物理雨影都证明可行（专题 01 已核）；但 26 的「宣称雨影未实现」与 05 的 10⁹ 量纲错是警示 | **保留**；补「风向与季节（若做 12 采样）变化时不得跳变」的说明；与专题 01 的 `wind.dir` 统一；`shadow` 作为可重放差分，编辑回调幂等 |
 | R3 | §3.4 水体连通与 §5.2 鱼群被困 | 草案有连通分量与困鱼，但未规定「何时重建」与「容量上限」 | **增**：季节切换/编辑/结冰/解冻标脏，下一次 `cycles` 重建；按分量容量分配存量，困鱼密度高侧繁殖乘 `CC/foragers` 式衰减；与 S4 对齐 |
 | R4 | §4.1 燃料表 & §4.5 留种恢复 | 01 的顶极哈希 + 恢复预算、02 的迟滞相变说明「只存 recover 仍不够」；01 还给出 `scorch`、种子来源半径 4 格/8 天、上坡加速与下风 2 格 | **增**：`EcoDynamic.recover` 为剩余恢复季度 0–20（≤5 年，100 tick/季，与 `〔R0:C-01/W-01〕` 一致）；留种失败置 0 并写 `state.stage` 1–7（退化深度），留种成功写 `state.stage` 8–15（恢复阶段）；补充「周围 6 格有成熟林则每季 10% 补种」；火烧后遇水/冰立即熄；`heat` 与 `burnRate` 按 `seconds` 缩放；火可对群系产生「强制降级」事件（比 02 的 Fire→priority 1.0 更温和） |

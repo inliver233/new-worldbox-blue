@@ -78,3 +78,12 @@
 - D-08 轻物理+数据表群系；26 无雨影、05 温室量纲错、02 无风带、24 细胞 14 项。
 - D-09 wb_script 只依赖 wb_core+wb_api；只读 Observation→白名单 Intent；失败回退原生 AI；纯类型入 wb_api。
 - D-10 性能数字唯一来源 PERF_BUDGET.md / EV-P；实测 CA 1024² 1.79ms、2048² 7.74ms 等。
+
+## 9. 主进程裁决（R1 期间 · 2026-12-17 晚；来源：INBOX 裁决请求、R1 章节上报、redteam 摘要）
+
+- **M-01 内容规模口径（裁 r1-ch01 vs 13 §1.4）**：`C0/C1/C2` 是基准**档位容量**（C0=40 物种/≈1,000 规则；C1=150/5,000；C2=300+/10,000，`PB-07a…c` 保留）；**里程碑门槛**按 01 X1/X2：首批 40 → 二批 ≥120 → 三批 300–500（120 为最低门槛，档位容量 150 给余量）；**规则规模门槛**以 01 X2 / R-CR / 20 章为准：编译后可求值规则 20,000–50,000（模板×标签展开，非手写），基准档 C2 至少 10k、最终以 20k 为达标线（13 `O-13-10` 注明）。13 §1.4、01、16 C1、20、26 按此对齐；13 §1.4 可加注「X 系列门槛见 01 §7.1 / 20 章」。
+- **M-02 群系语义最终口径（裁 r1-ch04 上报）**：D-07 不变——**后者覆盖**（`priority` 升序；无条件兜底 `meadow`/`rocky-wasteland` 置首 `priority=0`；命中继续、后匹配覆盖前者；校验可达性/唯一 priority/遮蔽报告）。04 §2.6 为 owner 写法，03 §4.10 `biomes.ron` 语义必须同步（不得写成“命中即 break”）。
+- **M-03 美术三裁决（ext-aiart 决策请求）**：① 采纳 **自动法线为默认**、手绘仅崖/山/建筑/巨兽等关键资产（AP-01/ART-14）；② 10 §7.4 与 25 统一 **P60 = `#ff3b30`**，并声明「源调色板 vs 着色参数」边界（ART-17/AP-19）；③ 纹理预算统一为一张表：**low ≤16 / medium ≤64 / high ≤128 MiB**（含法线与字体；high 仅 `atlas_entities` 4096²），10/13/25 一致。
+- **M-04 第 20 章内容数据裁决（bestiary 上报）**：Q-20-1 规则原子以 `wb_data::dsl::atoms` 为单一真源；Q-20-2 新增 45 条物种的 T0/T1 美术归属按 ART-P T0 40 种预算裁剪；Q-20-3 `evolve_from` 权威文件定为 `assets/species/_lineage.ron`，与 `SpeciesPrototype.evolve_from` 双向校验。
+- **M-05 脚本/WASM 口径（I-01 细节补充，不改 verdict B）**：蓝图主线仍是数据 DSL（不建 `wb_script`；脚本化 mod 运行时 deferred）；若 P3 可选 WASM mod 运行时启用：**wasmi 为确定性默认后端，wasmtime 仅离线/竞技场加速**；Rhai 仅点缀（≤~20 次/tick）；脚本子预算 0.4 ms 仅作 P3 条件性预留，不进 13/23 主线预算。
+- **M-06 AI 素材与工具（ext-aiart 采纳）**：25 章采纳 `tools/artgen`（幂等 job+内容哈希+check_cost 预算门+catalog lint+raw/approved 分离）与 `tools/artqa`（色数/网格/alpha 二值/四边透明/接缝比/帧间调色板漂移/脚线循环/唯一性，硬/警分级），AP-13…AP-18；AI 仅草稿/变体/图标/非 T0 基础帧，总 AI 像素 ≤30%、T0 关键轮廓 0% AI；合规登记（人类修改/Steam 申报/中国《标识办法》2025-09-01）。pixelfx 采纳 PF-01…PF-24：显示时钟+派生 RNG、`FxAct` 仅表现层（hit-stop 不冻结 10 Hz tick）、`fx_check` 9 门禁、全屏天气/核爆大表不入库（走 WGSL/小 one-shot 烘焙）。

@@ -1,14 +1,14 @@
 # 蓝图审校基线报告（R1 / blueprint-audit-r1）
 
-> 工具：`workspace/scripts/audit_blueprint.mjs` v1.0.0（零 npm 依赖）｜生成时间：2026-12-17T11:04:25.868Z｜范围：all
+> 工具：`workspace/scripts/audit_blueprint.mjs` v1.0.0（零 npm 依赖）｜生成时间：2026-12-17T11:06:41.222Z｜范围：all
 > 草案目录：`从零开始的全新worldbox文档大全（也是最初的草案）/`｜工作根：`E:\新worldbox项目调查\参考项目`
-> 阶段状态：blueprint.status=`phase2_research_in_progress`；R1_per_chapter_fusion=`in_progress`；blueprint.json 中 baseline_v0 章节数：19；本次快照实际带 R1 头信息的章节：14（v0 形态 5）；波 1：01(done)、02(done)、12(done)、13(done)、15(dispatched)、17(done)
+> 阶段状态：blueprint.status=`phase2_research_in_progress`；R1_per_chapter_fusion=`in_progress`；blueprint.json 中 baseline_v0 章节数：19；本次快照实际带 R1 头信息的章节：15（v0 形态 4）；波 1：01(done)、02(done)、12(done)、13(done)、15(dispatched)、17(done)
 > 检查项（11 组）：file_inventory、header_block、skeleton_sections、word_count、evidence_stamps、not_found_as_fact、anchors、terms_forbidden、cross_refs、cgap_coverage、markdown_links
 
 ## 0. R1 尚未全部完成时的预期状态
 
 - 当前 blueprint.json 的阶段为 `R1_per_chapter_fusion=in_progress`，R1 各波次正在并发改写草案（波 1：01/02/12/13/15/17；其余波次的章节也可能已开始落盘）；部分子进程按“先落盘骨架再回填”工作，审校快照时可能读到尚未写完的中间稿；19–27 新增章节尚未创建（文件缺失属预期）。
-- 本次快照：14 章已带 R1 头信息块、5 章仍为 v0 形态；缺失新增章 9 份。v0 草案没有 R1 头信息块、四节统一骨架（调研依据/决策记录/验收与测试/开放问题）、`[依据: …]` 锚点、六档数字戳与 C/GAP 编号引用，因此结构/字数/无戳数字/锚点/C-GAP 等项大面积 FAIL 是**预期基线快照**，不是最终门禁结论。
+- 本次快照：15 章已带 R1 头信息块、4 章仍为 v0 形态；缺失新增章 9 份。v0 草案没有 R1 头信息块、四节统一骨架（调研依据/决策记录/验收与测试/开放问题）、`[依据: …]` 锚点、六档数字戳与 C/GAP 编号引用，因此结构/字数/无戳数字/锚点/C-GAP 等项大面积 FAIL 是**预期基线快照**，不是最终门禁结论。
 - 本报告用于冻结 R1 前基线并验证脚本本身；R1 全部完成（波 5 收口）后重跑同一命令，PASS/FAIL 才具门禁意义；建议届时以 `--strict` 全量运行并要求 0 error。
 - 波 1 章（01/02/12/13/15/17）若在审校时已改为 R1 稿，其部分指标可能已转好；缺 19–27 导致的跨章引用失败（`target_planned_chapter_missing`）在新增章落盘前属预期。
 
@@ -18,22 +18,22 @@
 |---|---:|---|---|---:|---:|---:|---|
 | 00 | 3274/5000 ! | 0/5 noR1 | 1/5 | 15 | 0/0 | 0/12 | 19E/3W |
 | 01 | 11293/4000 | OK | OK | 18 | 1/0 | 7/7 | 0E/3W |
-| 02 | 16237/5000 | OK | OK | 107 | 0/0 | 6/6 | 0E/16W |
-| 03 | 15936/6500 | OK | OK | 171 | 46/3 | 4/7 | 6E/20W |
-| 04 | 18840/6500 | OK | OK | 96 | 15/0 | 9/9 | 0E/19W |
-| 05 | 16421/6000 | OK | OK | 236 | 45/0 | 8/8 | 1E/14W |
-| 06 | 13844/5500 | OK | 0/5 | 129 | 33/0 | 8/8 | 5E/2W |
-| 07 | 10823/5000 | OK | OK | 42 | 36/1 | 5/5 | 2E/2W |
+| 02 | 16237/5000 | OK | OK | 107 | 0/0 | 6/6 | 0E/14W |
+| 03 | 16302/6500 | OK | OK | 177 | 46/3 | 7/7 | 3E/15W |
+| 04 | 18866/6500 | OK | OK | 96 | 15/0 | 9/9 | 0E/16W |
+| 05 | 16421/6000 | OK | OK | 236 | 45/0 | 8/8 | 1E/7W |
+| 06 | 17412/5500 | OK | OK | 180 | 61/0 | 8/8 | 0E/5W |
+| 07 | 10823/5000 | OK | OK | 42 | 36/1 | 5/5 | 1E/1W |
 | 08 | 17539/7000 | OK | OK | 110 | 39/9 | 10/10 | 9E/20W |
-| 09 | 11618/4000 | OK | 0/5 | 92 | 39/0 | 4/4 | 5E/3W |
-| 10 | 22553/6000 | OK | OK | 502 | 3/0 | 6/7 | 2E/7W |
-| 11 | 4339/4000 | 1/5 noR1 | 1/5 | 84 | 0/0 | 0/7 | 13E/2W |
+| 09 | 15923/4000 | OK | OK | 155 | 72/0 | 4/4 | 0E/3W |
+| 10 | 22553/6000 | OK | OK | 502 | 3/0 | 6/7 | 1E/6W |
+| 11 | 15571/4000 | OK | OK | 217 | 46/4 | 7/7 | 4E/2W |
 | 12 | 13847/5500 | OK | OK | 142 | 53/0 | 7/7 | 1E/20W |
-| 13 | 19095/5000 | OK | OK | 425 | 21/0 | 8/8 | 2E/17W |
+| 13 | 19095/5000 | OK | OK | 425 | 21/0 | 8/8 | 0E/16W |
 | 14 | 3587/5000 ! | 1/5 noR1 | 1/5 | 66 | 0/0 | 0/5 | 12E/1W |
-| 15 | 31454/8000 | OK | OK | 69 | 460/5 | 7/7 | 8E/35W |
+| 15 | 31477/8000 | OK | OK | 69 | 460/5 | 7/7 | 5E/34W |
 | 16 | 3344/5000 ! | 0/5 noR1 | 1/5 | 24 | 0/0 | 0/8 | 15E/1W |
-| 17 | 13366/3500 | OK | OK | 115 | 7/0 | 3/3 | 0E/11W |
+| 17 | 13366/3500 | OK | OK | 115 | 7/0 | 3/3 | 0E/9W |
 | 18 | 1139/2000 ! | 0/5 noR1 | 0/5 | 2 | 0/0 | 0/2 | 11E/2W |
 | 19 | -/ 6000（缺失） | MISSING | MISSING | - | -/- | 0/4 | 1E/0W |
 | 20 | -/ 8000（缺失） | MISSING | MISSING | - | -/- | 0/8 | 1E/0W |
@@ -45,7 +45,7 @@
 | 26 | -/ 5500（缺失） | MISSING | MISSING | - | -/- | 0/4 | 1E/0W |
 | 27 | -/ 4500（缺失） | MISSING | MISSING | - | -/- | 0/5 | 1E/0W |
 
-**合计**：章节 28（存在 19，缺失 9）；字数未达标 4；头信息 OK 14；骨架齐全 12；无戳数字 2445（1195 行）；锚点 798（project_id:path:line 208，path:line 590；已校验 232，有效 214，失效 18）；C/GAP 提及 92/174；禁用表述 5；旧词/裁决关键词（人工复核）134；【未找到依据】21（疑似当事实 3）；跨章引用 7（失效 2）；内部链接失效 27；**错误 120 / 警告 198**。
+**合计**：章节 28（存在 19，缺失 9）；字数未达标 4；头信息 OK 15；骨架齐全 15；无戳数字 2698（1313 行）；锚点 905（project_id:path:line 214，path:line 691；已校验 251，有效 229，失效 22）；C/GAP 提及 102/174；禁用表述 1；旧词/裁决关键词（人工复核）111；【未找到依据】21（疑似当事实 0）；跨章引用 7（失效 2）；内部链接失效 27；**错误 91 / 警告 178**。
 
 ## 2. 全局发现
 
@@ -72,22 +72,19 @@
 
 | 规则 | 类别 | 命中数 | 说明 | 示例（文件:行） |
 |---|---|---:|---|---|
-| old-16b-manual | review | 65 | A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致 | 01-需求与约束.md:135「16 B」；02-技术栈与架构.md:208「16 B」；02-技术栈与架构.md:214「16 B」 |
-| old-term-behavior-tree | review | 13 | 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境 | 05-生物与神话生物AI.md:245「行为树」；05-生物与神话生物AI.md:245「行为树」；05-生物与神话生物AI.md:649「行为树」 |
-| 9600w | review | 11 | 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正] | 10-渲染与像素美术.md:56「9600 万」；15-经验教训清单.md:13「9600 万」；15-经验教训清单.md:282「9600 万」 |
-| camera-lod-mention | review | 10 | 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD） | 05-生物与神话生物AI.md:22「相机缩放只改渲染 LOD」；05-生物与神话生物AI.md:908「相机只改渲染 LOD」；05-生物与神话生物AI.md:924「LOD 与相机」 |
-| old-river_flow | review | 9 | A-01 已删除 river_flow（由 flow_dir + RiverClass 表达） | 00-总纲要.md:57「river_flow」；02-技术栈与架构.md:213「river_flow」；02-技术栈与架构.md:261「river_flow」 |
+| old-16b-manual | review | 58 | A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致 | 01-需求与约束.md:135「16 B」；02-技术栈与架构.md:208「16 B」；02-技术栈与架构.md:214「16 B」 |
+| old-term-behavior-tree | review | 11 | 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境 | 05-生物与神话生物AI.md:245「行为树」；05-生物与神话生物AI.md:245「行为树」；05-生物与神话生物AI.md:649「行为树」 |
+| old-river_flow | review | 8 | A-01 已删除 river_flow（由 flow_dir + RiverClass 表达） | 00-总纲要.md:57「river_flow」；02-技术栈与架构.md:213「river_flow」；02-技术栈与架构.md:261「river_flow」 |
+| camera-lod-mention | review | 8 | 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD） | 05-生物与神话生物AI.md:22「相机缩放只改渲染 LOD」；05-生物与神话生物AI.md:924「LOD 与相机」；10-渲染与像素美术.md:235「相机、缩放与 LOD」 |
+| 9600w | review | 7 | 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正] | 15-经验教训清单.md:13「9600 万」；15-经验教训清单.md:611「9600 万」；15-经验教训清单.md:612「9600 万」 |
 | serde-default-migrate | review | 6 | 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移 | 15-经验教训清单.md:50「serde(default)` 当迁移」；15-经验教训清单.md:162「serde(default)` 当迁移」；15-经验教训清单.md:340「serde(default)`/缺字段静默忽略当迁移」 |
-| old-bevy-018 | review | 4 | Bevy 0.18 需注明 C-24 裁决/锁定 =0.18.1 或 0.20.1 | 00-总纲要.md:79「Bevy 0.18」；11-UI与图标设计规范.md:599「Bevy 0.18」；17-参考资料与学习清单.md:372「Bevy 0.18」 |
-| 3d-geometry | review | 4 | 不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认 | 01-需求与约束.md:143「3D 几何」；03-世界生成与地形.md:11「3D 几何」；15-经验教训清单.md:873「3D 几何」 |
-| old-17b | review | 4 | 旧每格预算 17 B，已由 A-01 16 B 取代 | 02-技术栈与架构.md:799「17 B」；04-气候与生态.md:43「17 B」；04-气候与生态.md:1189「17 B」 |
-| camera-decides-lod | forbidden | 3 | LOD 不得由渲染相机决定（R1 §1.7 / 专题 06 C-04） | 07-劳动建造与物流.md:1031「LOD 状态决定，不由相机决定」；13-性能工程与基准.md:744「相机决定 LOD」；13-性能工程与基准.md:785「LOD 由持久模拟状态决定、不由相机决定」 |
+| 3d-geometry | review | 3 | 不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认 | 01-需求与约束.md:143「3D 几何」；03-世界生成与地形.md:11「3D 几何」；15-经验教训清单.md:873「3D 几何」 |
+| old-bevy-018 | review | 2 | Bevy 0.18 需注明 C-24 裁决/锁定 =0.18.1 或 0.20.1 | 00-总纲要.md:79「Bevy 0.18」；18-启动提示词.md:7「Bevy 0.18」 |
 | old-MAX_TOWNS | review | 2 | 不沿用 MAX_TOWNS=48（R1 §1.7） | 15-经验教训清单.md:184「MAX_TOWNS」；15-经验教训清单.md:278「MAX_TOWNS」 |
 | old-6-texel | review | 2 | 不沿用 6 texel/格纹理（R1 §1.7） | 15-经验教训清单.md:184「6 texel/格」；15-经验教训清单.md:279「6 texel/格」 |
-| old-rsv | review | 1 | A-01：rsv → state | 03-世界生成与地形.md:757「rsv」 |
-| keeperrl-bt | review | 1 | 按 §4.1 #12 人工确认：KeeperRL 为固定优先级瀑布/非行为树，不得写成行为树实现 | 05-生物与神话生物AI.md:907「KeeperRL 作者结论是效用+可序列化「比行为树」 |
+| old-rsv | review | 1 | A-01：rsv → state | 03-世界生成与地形.md:773「rsv」 |
+| old-17b | review | 1 | 旧每格预算 17 B，已由 A-01 16 B 取代 | 04-气候与生态.md:1189「17 B」 |
 | old-12ms-flowfield | review | 1 | 旧数字：12 ms 流场预算（12-mindustry）不得当现行口径 | 09-寻路与空间索引.md:681「流场 12 ms」 |
-| p60-color | forbidden | 1 | 调色板 P60/#318a99 冲突（C-21） | 10-渲染与像素美术.md:651「P60 同为 `#318a99」 |
 | biome-23 | review | 1 | 按 §4.1 #12 人工确认：生境计数应为 26（16 陆地 + 10 水体/冰），删“23 种”（C-21） | 15-经验教训清单.md:794「23 种生境」 |
 | max-3-subprocess | forbidden | 1 | 并发上限以 00 为准，不得写“最多 3 个子进程”（C-27） | 18-启动提示词.md:20「最多 3 个子进程」 |
 
@@ -95,7 +92,7 @@
 
 ### 2.5 【未找到依据】出现位置
 
-- 共 21 处，其中按启发式疑似“当事实” 3 处：
+- 共 21 处，其中按启发式疑似“当事实” 0 处：
 - 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:56（有限定语） — 本章所有新增/改动的数字、阈值、预算、常量带 DR-04 六档戳 + 行内锚点：`【代码事实】`（源码/配置/工件/权威文档事实）、`【推算】`（公式推导、未实测）、`【前作实测·现行】`、`【旧构建】`、`【复盘记录·待复现】`、`【未找到依据】`（不得当事实）。**原型数字**（`prototype/render-demo/results/`）一律标 `【代码事实】[原型未迁移]` 并写主机/
 - 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:28（有限定语） — - **数字戳规则（DR-04 / PERF_BUDGET §0.2）**：前作数字按六档主戳 `【前作实测·现行】/【旧构建·旧规则】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】` 并附 `EV-xx`；本项目原型实测统一戳 `【原型实测·开发机】`（对应 `evidence-ledger.md` §7.1 的 EV-P 号段，原型阶段不属于前作六档；正文出现时一律带 `EV-
 - 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:166（有限定语） — - **不得与 EV-02 混引**：另一套旧构建 bench 表（EV-02，`【旧构建·旧规则】`，`E:/worldbox/开发文档详细版.md:404-412`）为 512²/10,000：198.08 FPS、P50/P95 0.9/1.6 ms、峰值 83.14 MiB；1024²/50,000：111.09 FPS、2.5/4.0 ms、89.31 MiB；2048²/200,000
@@ -105,14 +102,14 @@
 - 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:862（有限定语） — \| `O-13-07` \| EV-30 中 WorldBox 外部数字（A* 25–80 µs、社交/跟随近四成、单帧约 10% 单位执行 AI）无出处，已从本章删除 \| `【未找到依据】`（EV-30） \| 17 章调研索引 / R2 \| 回读 WorldBox 调研 `REPORT.md` 补 `[依据: …]` 或永久删除；严禁写「前作实测」 \|
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:6（有限定语） — > 出处写法（DR-04）：数字与事实一律引 `synthesis/blueprint/evidence-ledger.md` 的 `EV-xx` 并带六档主戳 `【前作实测·现行】`、`【旧构建】`、`【旧构建·旧规则】`、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；`【旧规则】` 只与 `【旧构建】` 叠加。“复盘记录”只保留在 §1.2 的最小复现清单（EV
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:19（有限定语） — - **状态戳（六档主戳，DR-04）**：`【前作实测·现行】`、`【旧构建】`（可叠 `·旧规则`）、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；新增未验证数字写 `[本稿推断，待验证]`。
-- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:54（疑似当事实） — - **出处**：专题 20 C9、§避坑 #13/#27/#28/#29；`research-prior-lessons.md` K-04/K-12/L-06；`evidence-ledger.md` EV-20（默认开局版本冲突；【旧构建】）、EV-27（原始 bench 文件缺失；【未找到依据】）。
+- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:54（有限定语） — - **出处**：专题 20 C9、§避坑 #13/#27/#28/#29；`research-prior-lessons.md` K-04/K-12/L-06；`evidence-ledger.md` EV-20（默认开局版本冲突；【旧构建】）、EV-27（原始 bench 文件缺失；【未找到依据】）。
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:281（有限定语） — \| 两套 bench 混引 \| EV-01（`docs/bench.md:12-20`，HTML `97e7760b9452a200`）vs EV-02（`开发文档详细版.md:404-412`，`R:\experiments\baseline\scale.jsonl` 仓内未找到，EV-27） \| EV-01/EV-02【旧构建·旧规则】；EV-27【未找到依据】 \| bench 以 EV-01
-- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:283（有限定语） — \| “SwiftShader 掉帧”“31 draw call 仍掉帧” \| 软件渲染检测正则 `strata/web/render/quality.ts:74` 与冒烟参数 `scripts/verify-strata.cjs:53` 存在；31 draw call（旧版 3 次）为实现笔记事实（`render-art-direction.md:29`），**无帧率/掉帧实测** \| 检测/参数
+- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:283（有限定语） — \| “SwiftShader 掉帧”“31 draw call 仍掉帧”（[已修正]） \| 软件渲染检测正则 `strata/web/render/quality.ts:74` 与冒烟参数 `scripts/verify-strata.cjs:53` 存在；31 draw call（旧版 3 次）为实现笔记事实（`render-art-direction.md:29`），**无帧率/掉帧实测** 
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:612（有限定语） — - **现象/证据**：前作单位版本 V1–V5 且独立于世界外层和乡民版本（`audit-life-behavior-2026-12-15.md:344`）；旧档缺字段靠默认值补（`HANDOFF.md:32`）；原“输入长度上限 9600 万”经 2026-12-17 源码回查定位：`limit=96000000`（`src/archive.js:4`、`src/session.js:79`、
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:764（有限定语） — - **现象/证据**：Go + Three.js 分层版（35 物种、24 biome、63 个 SVG 图标、`strata.exe`≈8.3 MiB）推高复杂度与美术成本；实现笔记记“35 种物种约 5000+ 实例逐帧组装矩阵，31 次 draw call 高于旧版 3 次”，**无帧率实测**（`[依据: 前作 .agents/notes/implemented/architecture
-- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:768（疑似当事实） — - **出处/证据戳**：`[依据: EV-19、EV-24；前作 render-art-direction.md:29；strata/web/render/quality.ts:74；scripts/verify-strata.cjs:53]`；31 draw call/检测参数【代码事实】；“掉帧”【未找到依据】。
+- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:768（有限定语） — - **出处/证据戳**：`[依据: EV-19、EV-24；前作 render-art-direction.md:29；strata/web/render/quality.ts:74；scripts/verify-strata.cjs:53]`；31 draw call/检测参数【代码事实】；“掉帧”【未找到依据】。
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:836（有限定语） — **统计**：原“复盘记录”条目由 20 余条降为 5 条（其中 2 条真正无独立文件：LR-01、LR-02；其余 3 条为已回填主锚后的残留细节）；L01–L36 每条均有出处与六档戳，无【未找到依据】当事实。
-- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:938（疑似当事实） — \| L30 \| `.agents/notes/implemented/architecture/2026-12-15-render-art-direction.md:29`；`strata/web/render/quality.ts:74`；`scripts/verify-strata.cjs:53`（EV-24/EV-19，【代码事实】；“掉帧”【未找到依据】） \|
+- 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:938（有限定语） — \| L30 \| `.agents/notes/implemented/architecture/2026-12-15-render-art-direction.md:29`；`strata/web/render/quality.ts:74`；`scripts/verify-strata.cjs:53`（EV-24/EV-19，【代码事实】；“掉帧”【未找到依据】） \|
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:957（有限定语） — \| 前作文件（EV-01…EV-30 来源；`E:/worldbox/`、`E:/worldbox-审查/`） \| 前作实测/代码事实/推算/旧构建/复盘记录 \| L01–L36 出处 \| 【前作实测·现行】/【旧构建·旧规则】/【代码事实】/【推算】/【复盘记录·待复现】/【未找到依据】 \|
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:986（有限定语） — \| MUST-15-04 \| “复盘记录”状态符合 EV-25/EV-26/EV-23/EV-24：正文【复盘记录·待复现】仅出现在 §1.2 与 L20/L24/L22/L25/L01 对应处；无【未找到依据】作事实断言；9600 万不作“未找到依据” \| LS-04 `no_unverified_assertion`：grep `复盘记录` 仅命中 §1.2 与 LR 行；grep `【未找到
 - 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:1028（有限定语） — \| ④ \| 每个新数字有六档戳 + 锚点，无【未找到依据】当事实 \| 通过 \| 9600 万改 EV-23【代码事实】；掉帧按 EV-24 删除/待验证；其余引 EV 号 \|
@@ -133,7 +130,7 @@
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:4 | `18B` | > 落点：`wb_sim::settlement`、`economy`、`tech`、`culture`、`faith`、`language`、`realm`、`diplomacy`、`motion`、`war`、`territory`、`chronicle`；数据表在 `wb_data`（`tech.ron`、`stock_policy.ron`、`job |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:3 | `06 人` | > 文档版本: v0.2（R1 初融） \| 最近修订: 2026-12-17 R1 \| 主责: R1-CH09 \| 上游: 03 世界生成与地形、05 生物与神话生物 AI、06 人类个体与家庭、07 劳动建造与物流、12 确定性存档与重放、13 性能工程与基准 \| 下游: 02 类型登记簿、05、07、10、11、12、13、26 |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:3 | `13 天` | > 文档版本: v0.2（R1 初融） \| 最近修订: 2026-12-17 R1 \| 主责: R1-CH10 \| 上游: 00（铁律 1/2/5、常量）、01（W1–W6、H4、U5）、02（§4 快照差量、§6 视图层、`CHUNK = 32`、§6.3 边界）、03（26 生境）、04（`state`/`water`）、19（24 元素）、21（13  |
-| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:11 | `100 次` | \| 只读优先 \| 图层、选择、悬停、面板全部只读快照；只有明确操作才发 `Command` \| 切换图层 100 次，存档哈希不变 \| |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:9 | `173 个` | 本章是**面板字段（`PanelField`）、图层总表（`LayerId`，唯一 owner）、图标/主题/字体规范、输入与撤销 UI、`bevy_ui` 实现（0.20.1）与调试面板（F3）**的 owner 章。一句话：**玩家 UI 用 `bevy_ui`（0.20.1，或已有 0.18 代码时精确锁 `=0.18.1`），调试用 `egui`（仅 |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:18 | `10 tick` | \| 逻辑刻（tick） \| `Tick(pub u64)`，从 0 起单调递增；10 tick/s = 1×（100 ms/刻）；400 tick = 1 年；`DAY_TICKS = 240`。倍速＝每帧多跑整数 tick，不改 dt（DR-05；T02/T05/T06）。 \| |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:12 | `16 B` | 本章覆盖：① 四口径测量口径与四档（512²/1024²/2048²/压力）×内容档（C0/C1/C2）预算总表（`PB-01…PB-04`）；② 8 阶段预算分解（`PB-05`）与内存分层口径（`PB-06`，16 B/格**热层** + 暖层 + 冷层）；③ 活跃块 / 分频 / 远区积分形式化与 LOD；④ 全项目分频注册表（`FD-xx`）；⑤ 热 |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md:22 | `400 步` | \| L3 守恒不变量 \| 人口、物料、物种、营养四本账每步成立 \| `debug_assert!` + `--audit N` \| 每次提交（小世界）、长跑每 400 步 \| 低 \| 有东西凭空产生或消失 \| |
@@ -152,7 +149,7 @@
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:10 | `4000 tick` | **一句话**：文明层以「具名名册 + 派生聚合」为唯一事实；经济按 **T0 库存补货 → T1 聚落市场（16 商品定长 `GoodMap`、Q12 定点供需反馈价）→ T2 `Coin` 普通商品与价差商队 → T3 税—国库—稳定度** 分层推进（**不做一般均衡**、**运行期必须 tick**）；领土用 **`Chunk.owner`（Realm |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:5 | `8×` | > 保留基线（2026-12-17 R1 修订）: 保留「`wb_path` 不依赖 `wb_world`、`Reach::Unknown≠No`、`KnownGrid` 个人知识、8×8 CSR + 覆盖层、局部 A*、反向流场、32×32 分区、`RouteCache` 三重校验、12 项测试」；旧条款只改名/补写，不删除（见「决策记录」）。 |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:9 | `16 px` | **一句话结论：画面是已提交快照的纯函数；渲染只读 `WorldView` / `FrameDelta` / `FxEvent`，以「状态增量为主、语义下行为辅」投影世界，用 16 px/格 + 640×360 虚拟画布 + 自研像素相机/分块瓦片/单 pass 2D 光照实现「低像素密度、高内容量、强轮廓」的像素观感，用一套唯一 LOD 阈值（远<4、中  |
-| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:12 | `60 秒` | \| 实测倍率 \| 速度条显示请求值与 60 秒窗口实测值 \| 长跑 60 s 比值 \| |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:10 | `8 B` | 范围：§1 只读窗口与命令通道；§2 布局；§3 面板（对齐 08 字段）；§4 图层总表与数据可视化（含调试数据视图：海拔/温度/湿度/资源/文化/冲突/疆域）；§5 图标规范与注册表派生流水线（含 41 项必装神力图标清单）；§6 主题、字体与无障碍（含色盲）；§7 输入、暂停与撤销；§8 Bevy 实现（0.20.1 重写，含 F3 调试面板与 egu |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:19 | `8 个` | \| 阶段（Phase） \| 一步内的 8 个固定阶段，顺序即 `Phase` 枚举判别值（〔R0:C-02/STAGE-01..08〕）；`Publish` 是阶段 8 的 I/O 子步，不是第 9 阶段。 \| |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:33 | `10 tick` | 模拟独占一个模拟线程（`〔R0:C-03/CRATE-09〕`，线程模型见 02 §4），倍速只是「每帧多跑整数 tick」，不改 `dt`（`〔R0:C-02/STAGE〕`）。1× = 10 tick/s → 每 tick 墙钟 100 ms（DR-05；`〔R0:C-04/TIME-01〕`）。 |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md:24 | `20,000 tick` | \| L5 长跑 \| 三种子 20,000 tick、80 年家谱、半程读档 \| `wb_headless longrun` \| 每晚 + 发布前 \| 小时 \| 低概率异常、长期漂移 \| |
@@ -170,7 +167,7 @@
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:13 | `16 B` | **非目标（不做什么）**：不做一般均衡、央行、汇率、完整货币工资（P0-4：粮本位起步，`Coin` 为普通商品）；不做逐格文化/宗教场；不做每格 prominence 向量；不向 16 B 热层新增任何字段；不做链式附庸；不把「抽象接触战」当终版；省份/城邦联盟/党派为 M12+ 可选，首版不做；神话生物物种表归 05/20/21，08 只留信仰与战争接 |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:6 | `8 ms` | > R1 变更摘要（D-06、C-06、C-07、GAP-09、GAP-13、GAP-P17）: 补齐「每块存在位图 + 每格占用表」；A* 增 `poll` 分帧/取消与固定工作量预算；流场补「只服务同目标群体、发布式只读 `Arc`、固定节点数分帧」；新增 `PathQueue` 请求调度、预算耗尽状态机与降级梯；三类失效源分离（地图修订 / 临时阻断  |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:11 | `16 px` | - **本章 owner**：渲染管线与 `RenderLayer`；`FrameContract`（渲染侧单一字段表）与缓存失效矩阵；渲染 LOD 阈值（唯一来源，C-17）；像素完美相机/虚拟画布/缩放档；2D 光照/昼夜/季节/天气视觉；动画消费与事件帧；像素美术圣经（16 px/格、P01–P64、描边、命名、Aseprite 图层、20 项检查表） |
-| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:62 | `1 tick` | \| 逐步 \| `.` 或 `⏭`；每按一次推进 1 tick，并保持暂停 \| |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:11 | `1440×` | 非目标：不定义模拟字段与 `PowerOp`/`PowerDef` 参数（分别见各 owner 章与 21 §4）；不定义图层数据源算法（03/04/08/10）；不定义撤销机制（12 §9）；不定义图标美术素材规格的像素级细则（25 章）；不把外部控制面（MCP 式）写成 MUST（GAP-12，仅开放问题）。布局尺寸（1440×900 基准、顶栏 40  |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md:33 | `5 步` | \| D2 \| 改变分批长度（1/2/5 步成批）不改变结果 \| `replay_batch_1_2_5` \| |
 
 > 判定规则：去除围栏代码块、行内代码、标题行后，匹配带单位/预算/阈值数字或千分位数字；同行含六档状态戳、`【原型实测…】`、`[本稿推断，待验证]`、`[依据: …]`、`EV-xx` 或 `[待验证]/[推断]/[待实测]/[设计估算]/[原型未迁移]/[未运行]/[待裁决]` 等限定符则豁免。
@@ -179,9 +176,9 @@
 
 | 文件:行 | 锚点 | 类型 | 原因 | 解析路径/行数 |
 |---|---|---|---|---|
-| 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:799 | `25-fantasy-map-generator population-generator.ts:29-71` | projectIdSpace | file_missing | repos/25-fantasy-map-generator/population-generator.ts |
-| 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:836 | `04-songs-of-foss calculate-grid-elevation.lua:35` | projectIdSpace | file_missing | repos/04-songs-of-foss/calculate-grid-elevation.lua |
-| 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:948 | `01-ashfolk water-recomputation.ts:11` | projectIdSpace | file_missing | repos/01-ashfolk/water-recomputation.ts |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:815 | `25-fantasy-map-generator population-generator.ts:29-71` | projectIdSpace | file_missing | repos/25-fantasy-map-generator/population-generator.ts |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:852 | `04-songs-of-foss calculate-grid-elevation.lua:35` | projectIdSpace | file_missing | repos/04-songs-of-foss/calculate-grid-elevation.lua |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:964 | `01-ashfolk water-recomputation.ts:11` | projectIdSpace | file_missing | repos/01-ashfolk/water-recomputation.ts |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/07-劳动建造与物流.md:1044 | `10-project-porcupine JobQueue.cs:114-153` | projectIdSpace | file_missing | repos/10-project-porcupine/JobQueue.cs |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:150 | `03-worlds TerrainCell.cs:390-451` | projectIdSpace | file_missing | repos/03-worlds/TerrainCell.cs |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:353 | `25-fantasy-map-generator states-generator.ts:733-736` | projectIdSpace | file_missing | repos/25-fantasy-map-generator/states-generator.ts |
@@ -192,6 +189,10 @@
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:540 | `03-worlds Languages/Language.cs:265-340` | projectIdSpace | file_missing | repos/03-worlds/Languages/Language.cs |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:556 | `33-zhulu-rebuild Scripts/.../ZhuluChineseNamePatches.cs:13-123` | projectIdSpace | file_missing | repos/33-zhulu-rebuild/Scripts/.../ZhuluChineseNamePatches.cs |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/08-文明经济与政权.md:647 | `33-zhulu-rebuild StabilityManager.cs:173-176` | projectIdSpace | file_missing | repos/33-zhulu-rebuild/StabilityManager.cs |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1113 | `33-zhulu-rebuild:Scripts/.../KingdomStateVm.cs:16-17` | projectIdColon | file_missing | repos/33-zhulu-rebuild/Scripts/.../KingdomStateVm.cs |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1115 | `31-neomodloader:TabManager.cs:23-48` | projectIdColon | file_missing | repos/31-neomodloader/TabManager.cs |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1119 | `11-porcupine-fork:OverlayMap.cs:243-300` | projectIdColon | file_missing | repos/11-porcupine-fork/OverlayMap.cs |
+| 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1119 | `04-songs-of-foss:sote/.../map-modes.lua:18` | projectIdColon | file_missing | repos/04-songs-of-foss/sote/.../map-modes.lua |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:298 | `20-powder-toy:GameView.cpp:2821` | projectIdColon | file_missing | repos/20-powder-toy/GameView.cpp |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:300 | `12-mindustry:Team.java:49-59` | projectIdColon | file_missing | repos/12-mindustry/Team.java |
 | 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:309 | `21-sandspiel:species.rs:136` | projectIdColon | file_missing | repos/21-sandspiel/species.rs |
@@ -279,7 +280,7 @@
 - 锚点：0（project_id:path:line 0，path:line 0；已校验 0，有效 0，失效 0，外部未校验 0）
 - C/GAP：提及 6/6（C/A：5/5；GAP：1/1）
 - 跨章引用：0 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：107 处（58 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 15
+- 无戳数字：107 处（58 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 13
 
 无戳数字示例（前 15 条，共 107 处 / 58 行；JSON 保留前 50 条）：
 
@@ -312,21 +313,19 @@
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:285 — [old-16b-manual] 16B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:773 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:774 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:799 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:799 — [old-17b] 17 B — 旧每格预算 17 B，已由 A-01 16 B 取代
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:817 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/02-技术栈与架构.md:864 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 
 ### 03 — 03-世界生成与地形.md
 
-- 字数：15936 / 下限 6500（OK）；行数 1227；状态戳统计：前作实测·现行×2、推算×70、代码事实×29、原型实测×3
+- 字数：16302 / 下限 6500（OK）；行数 1243；状态戳统计：前作实测·现行×2、推算×70、代码事实×34、原型实测×3
 - 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：5/5（OK）；§0 一句话结论：行 7「0. 一句话结论与范围」
 - 锚点：46（project_id:path:line 4，path:line 42；已校验 4，有效 1，失效 3，外部未校验 42）
-- C/GAP：提及 4/7（C/A：3/5；GAP：1/2）；未提及：C-07、C-25、GAP-01
+- C/GAP：提及 7/7（C/A：5/5；GAP：2/2）
 - 跨章引用：0 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：171 处（76 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 19
+- 无戳数字：177 处（78 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 14
 
-无戳数字示例（前 15 条，共 171 处 / 76 行；JSON 保留前 50 条）：
+无戳数字示例（前 15 条，共 177 处 / 78 行；JSON 保留前 50 条）：
 
 - 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:5 — `16 B`（> 保留原引言（修订日期 2026-12-17 R1）：只凭 `(size, seed, style)` 确定性地生成一张 512²/1024²/2048² 的分块 `WorldMap`，含大陆、山脉、河流、湖泊、海岸、群岛，覆盖 01 文档 W2 的全部生境，并提供**唯一**的地形编辑入口 `WorldMap::edit`。生成、存储、编辑全部在 `wb）
 - 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:9 — `17 步`（- **结论**：世界生成是**生成期一次性求解的 17 步固定管线**（每步独立冻结子种子、可单测、可单独重跑、带 `GenStats.ms_by_step` 计时）；稳态只保留一张 **16 B/格的热层 `TerrainBase`**（12 字段，owner 本章）与按需分配的暖层/冷层/派生层；运行期只读 + 慢弛豫，编辑只走 `WorldMap::）
@@ -336,50 +335,42 @@
 - 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:87 — `64×`（- 风向：唯一来源 `climate.ron: wind.dir`（默认 West）；`wind_belt_mode` v1=0，3 风带为 P1 可选（§12 Q-03-08）。每 64×64 块 ±30° 摆动只用于火蔓延/气味偏置，走 `stream(seed, WIND, bx, by, tick>>7, salt)`（`WIND` 在 〔R0:C-）
 - 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:122 — `26 个`（- `biome_cells` 由 `Vec<(BiomeId,u32)>` 改为定长 `[u32; 26]`：26 个 `BiomeId` 全部有槽，统计口径与 〔R0:C-01/INV-03〕`biome < 26` 一致。）
 - 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:123 — `0.1 ms`（- `ms_by_step` 长度 15 → **17**（WG-05）；步骤 0 与 15 也记（分别 <0.1 ms 与 ~8 ms）；仅作遥测，固定工作量完成条件见 §3.1 与 〔R0:C-02/FREQ〕。）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:127 — `19 只`（> 本节是每格热层字段的**唯一定义处**（〔R0:C-01/K-05〕）。02/04/08/12/13/19 只许引用 〔R0:C-01/H-01..H-12〕，不得另加每格字段；任何新增字段必须先改注册表与 `size_of::<TerrainBase>() == 16` 断言（〔R0:C-01/INV-01〕）。）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:233 — `64×`（\| `EcoDynamic`（64×64 懒分配） \| `grazed u8` + `recover u8` 基础 2 B/格；可选第 3 字节 `aux`（默认不分配） \| 04；〔R0:C-01/W-01〕〔R0:C-01/K-02〕 \| 生成期不分配；由 04 生态在发生块分配；全零块在阶段 8 回收 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:234 — `32×`（\| `ElemChunk`（32×32 懒分配） \| 4 B/格持久（`kind/aux/temp_cx10`）+ 瞬态 `moved` 位图 128 B/块 \| 19；〔R0:C-01/W-02〕〔R0:C-01/K-03〕 \| 元素→tile 桥接只经 `WorldMap::edit`（§7.1） \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:235 — `5 B`（\| `TerritoryChunk`（暖层，仅聚落块） \| 5 B/格（`settlement_owner u32` 入档 + `dist u8` 不落盘） \| 08（存储挂 §6）；〔R0:C-01/W-03〕 \| 生成期为空；`Chunk.territory` 指针 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:237 — `9 B`（\| `ClimateGrid` \| `C×C`，`C = clamp(size/4, 128, 256)`，9 B/粗格（≈144 KiB/576 KiB/576 KiB） \| 04（生成期构建在 §5；〔R0:C-01/D-03/D-05〕） \| 步骤 9/10 填，季节 NPP 归 04 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:240 — `2 B`（\| `NPP`/承载力 \| 粗格 `u16`（256²×2 B≈128 KiB【引用 R-WG】） \| 04；〔R0:C-01/D-05〕 \| 冷层，可重算 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:250 — `4 MiB`（\| 512² \| 262,144 \| 4 MiB \| 0.5 MiB \| 1 MiB \| 0.75 MiB \| 128²≈144 KiB \| ≈5–6 MiB \| ≤192 MiB \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:137 — `1 格`（- **单位（C-25/DR-05）**：1 格 = 4 m；`elev`/`water` 单位分米（dm，海平面 0）；`temp` 单位 °C；`moist`/`veg` 为 0–255；`tree` 单位米；`Tick` 10 tick/s、`YEAR_TICKS=400`、`DAY_TICKS=240`（〔R0:C-01/K-07〕）。**双密度**）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:139 — `32×`（- **命名口径（C-02 术语纠偏）**：统一写“区块（Chunk，32×32）”“瓦片/格（Tile/Cell，4 m）”“粗格（ClimateGrid 单元，4 或 8 格）”“群系（Biome，分类）”“生态演替（Succession，慢过程，归 04）”；不使用旧译“块/区域”混指。）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:143 — `19 只`（> 本节是每格热层字段的**唯一定义处**（〔R0:C-01/K-05〕）。02/04/08/12/13/19 只许引用 〔R0:C-01/H-01..H-12〕，不得另加每格字段；任何新增字段必须先改注册表与 `size_of::<TerrainBase>() == 16` 断言（〔R0:C-01/INV-01〕）。）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:249 — `64×`（\| `EcoDynamic`（64×64 懒分配） \| `grazed u8` + `recover u8` 基础 2 B/格；可选第 3 字节 `aux`（默认不分配） \| 04；〔R0:C-01/W-01〕〔R0:C-01/K-02〕 \| 生成期不分配；由 04 生态在发生块分配；全零块在阶段 8 回收 \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:250 — `32×`（\| `ElemChunk`（32×32 懒分配） \| 4 B/格持久（`kind/aux/temp_cx10`）+ 瞬态 `moved` 位图 128 B/块 \| 19；〔R0:C-01/W-02〕〔R0:C-01/K-03〕 \| 元素→tile 桥接只经 `WorldMap::edit`（§7.1） \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:251 — `5 B`（\| `TerritoryChunk`（暖层，仅聚落块） \| 5 B/格（`settlement_owner u32` 入档 + `dist u8` 不落盘） \| 08（存储挂 §6）；〔R0:C-01/W-03〕 \| 生成期为空；`Chunk.territory` 指针 \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:253 — `9 B`（\| `ClimateGrid` \| `C×C`，`C = clamp(size/4, 128, 256)`，9 B/粗格（≈144 KiB/576 KiB/576 KiB） \| 04（生成期构建在 §5；〔R0:C-01/D-03/D-05〕） \| 步骤 9/10 填，季节 NPP 归 04 \|）
 
 问题清单：
 
-- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:799 — 失效锚点 25-fantasy-map-generator population-generator.ts:29-71（file_missing）
-- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:836 — 失效锚点 04-songs-of-foss calculate-grid-elevation.lua:35（file_missing）
-- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:948 — 失效锚点 01-ashfolk water-recomputation.ts:11（file_missing）
+- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:815 — 失效锚点 25-fantasy-map-generator population-generator.ts:29-71（file_missing）
+- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:852 — 失效锚点 04-songs-of-foss calculate-grid-elevation.lua:35（file_missing）
+- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:964 — 失效锚点 01-ashfolk water-recomputation.ts:11（file_missing）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:5 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:9 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:11 — [3d-geometry] 3D 几何 — 不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:25 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:27 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:129 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:170 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:229 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:248 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:743 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:757 — [old-rsv] rsv — A-01：rsv → state
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1085 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1088 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1109 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1109 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1110 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1110 — [old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1122 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1190 — [old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1 — 未提及认领矩阵分配的 C-07
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1 — 未提及认领矩阵分配的 C-25
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1 — 未提及认领矩阵分配的 GAP-01
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:145 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:186 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:245 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:264 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:759 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:773 — [old-rsv] rsv — A-01：rsv → state
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1101 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1104 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md:1206 — [old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）
 
 ### 04 — 04-气候与生态.md
 
-- 字数：18840 / 下限 6500（OK）；行数 1346；状态戳统计：旧构建（含·旧规则）×13、推算×14、代码事实×84、原型实测×3
+- 字数：18866 / 下限 6500（OK）；行数 1346；状态戳统计：旧构建（含·旧规则）×13、推算×14、代码事实×85、原型实测×3
 - 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：5/5（OK）；§0 一句话结论：行 9「0. 一句话结论与范围」
 - 锚点：15（project_id:path:line 8，path:line 7；已校验 8，有效 8，失效 0，外部未校验 7）
 - C/GAP：提及 9/9（C/A：5/5；GAP：4/4）
 - 跨章引用：0 处，失效 0；内部链接：5 处，失效 0
-- 无戳数字：96 处（66 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 18
+- 无戳数字：96 处（66 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 15
 
 无戳数字示例（前 15 条，共 96 处 / 66 行；JSON 保留前 50 条）：
 
@@ -403,8 +394,6 @@
 
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:11 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:41 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:43 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:43 — [old-17b] 17 B — 旧每格预算 17 B，已由 A-01 16 B 取代
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:320 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:320 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:320 — [old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）
@@ -416,7 +405,6 @@
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:1205 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:1225 — [old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:1242 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:1271 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:1285 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/04-气候与生态.md:1294 — [old-river_flow] river_flow — A-01 已删除 river_flow（由 flow_dir + RiverClass 表达）
 
@@ -427,7 +415,7 @@
 - 锚点：45（project_id:path:line 1，path:line 44；已校验 1，有效 1，失效 0，外部未校验 44）
 - C/GAP：提及 8/8（C/A：4/4；GAP：4/4）
 - 跨章引用：1 处，失效 1；内部链接：5 处，失效 0
-- 无戳数字：236 处（124 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 13
+- 无戳数字：236 处（124 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 6
 
 无戳数字示例（前 15 条，共 236 处 / 124 行；JSON 保留前 50 条）：
 
@@ -454,26 +442,19 @@
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:245 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:307 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:649 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:893 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:907 — [keeperrl-bt] KeeperRL 作者结论是效用+可序列化「比行为树 — 按 §4.1 #12 人工确认：KeeperRL 为固定优先级瀑布/非行为树，不得写成行为树实现
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:907 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:907 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:907 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:907 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:908 — [camera-lod-mention] 相机只改渲染 LOD — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:924 — [camera-lod-mention] LOD 与相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 - [error/broken_cross_ref] 从零开始的全新worldbox文档大全（也是最初的草案）/05-生物与神话生物AI.md:651 — 见 20 章 → target_planned_chapter_missing（20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md）
 
 ### 06 — 06-人类个体与家庭.md
 
-- 字数：13844 / 下限 5500（OK）；行数 1134；状态戳统计：推算×26、代码事实×4、原型实测×2
-- 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：0/5；§0 一句话结论：行 8「0. 一句话结论与范围」
-- 锚点：33（project_id:path:line 5，path:line 28；已校验 8，有效 8，失效 0，外部未校验 25）
+- 字数：17412 / 下限 5500（OK）；行数 1251；状态戳统计：推算×27、代码事实×4、原型实测×2
+- 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：5/5（OK）；§0 一句话结论：行 8「0. 一句话结论与范围」
+- 锚点：61（project_id:path:line 5，path:line 56；已校验 8，有效 8，失效 0，外部未校验 53）
 - C/GAP：提及 8/8（C/A：5/5；GAP：3/3）
 - 跨章引用：1 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：129 处（74 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 1
+- 无戳数字：180 处（100 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 4
 
-无戳数字示例（前 15 条，共 129 处 / 74 行；JSON 保留前 50 条）：
+无戳数字示例（前 15 条，共 180 处 / 100 行；JSON 保留前 50 条）：
 
 - 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:154 — `15 个`（- **计数口径**：枚举块逐项为 **15 个变体**（生态 7 + 人/文明 8）；`DECISIONS-BASELINE §3.2.9` 速查表写"14 变体"为笔误，以枚举块为准并已在回执 `open` 提请 27 台账勘误。）
 - 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:172 — `2,000 人`（`Roster` 热列不放社会深度；以下组件以 `SparseMap<PersonId, T>` 挂接，默认只在具名个体（默认档 2,000 人、大档 8,000 人）分配，L2/L3 不分配（R-HL §2.2；GAP-06）：）
@@ -493,12 +474,10 @@
 
 问题清单：
 
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1 — 缺少统一骨架节：## 调研依据
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1 — 缺少统一骨架节：## 决策记录
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1 — 缺少统一骨架节：## 验收与测试
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1 — 缺少统一骨架节：## 开放问题
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1 — 缺少统一骨架节：## 读完必须能回答
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:765 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1154 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1181 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/06-人类个体与家庭.md:1181 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
 
 ### 07 — 07-劳动建造与物流.md
 
@@ -507,7 +486,7 @@
 - 锚点：36（project_id:path:line 1，path:line 35；已校验 1，有效 0，失效 1，外部未校验 35）
 - C/GAP：提及 5/5（C/A：3/3；GAP：2/2）
 - 跨章引用：0 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：42 处（34 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 1 / review 1
+- 无戳数字：42 处（34 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 0
 
 无戳数字示例（前 15 条，共 42 处 / 34 行；JSON 保留前 50 条）：
 
@@ -530,8 +509,6 @@
 问题清单：
 
 - [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/07-劳动建造与物流.md:1044 — 失效锚点 10-project-porcupine JobQueue.cs:114-153（file_missing）
-- [error/forbidden_term] 从零开始的全新worldbox文档大全（也是最初的草案）/07-劳动建造与物流.md:1031 — [camera-decides-lod] LOD 状态决定，不由相机决定 — LOD 不得由渲染相机决定（R1 §1.7 / 专题 06 C-04）
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/07-劳动建造与物流.md:1031 — [camera-lod-mention] LOD 状态决定，不由相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 
 ### 08 — 08-文明经济与政权.md
 
@@ -593,14 +570,14 @@
 
 ### 09 — 09-寻路与空间索引.md
 
-- 字数：11618 / 下限 4000（OK）；行数 1032；状态戳统计：推算×16、代码事实×20、原型实测×10
-- 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：0/5；§0 一句话结论：行 9「0. 一句话结论与范围」
-- 锚点：39（project_id:path:line 0，path:line 39；已校验 18，有效 18，失效 0，外部未校验 21）
+- 字数：15923 / 下限 4000（OK）；行数 1193；状态戳统计：推算×32、代码事实×21、原型实测×13
+- 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：5/5（OK）；§0 一句话结论：行 9「0. 一句话结论与范围」
+- 锚点：72（project_id:path:line 0，path:line 72；已校验 18，有效 18，失效 0，外部未校验 54）
 - C/GAP：提及 4/4（C/A：2/2；GAP：2/2）
 - 跨章引用：0 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：92 处（47 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 2
+- 无戳数字：155 处（79 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 2
 
-无戳数字示例（前 15 条，共 92 处 / 47 行；JSON 保留前 50 条）：
+无戳数字示例（前 15 条，共 155 处 / 79 行；JSON 保留前 50 条）：
 
 - 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:3 — `06 人`（> 文档版本: v0.2（R1 初融） \| 最近修订: 2026-12-17 R1 \| 主责: R1-CH09 \| 上游: 03 世界生成与地形、05 生物与神话生物 AI、06 人类个体与家庭、07 劳动建造与物流、12 确定性存档与重放、13 性能工程与基准 \| 下游: 02 类型登记簿、05、07、10、11、12、13、26）
 - 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:5 — `8×`（> 保留基线（2026-12-17 R1 修订）: 保留「`wb_path` 不依赖 `wb_world`、`Reach::Unknown≠No`、`KnownGrid` 个人知识、8×8 CSR + 覆盖层、局部 A*、反向流场、32×32 分区、`RouteCache` 三重校验、12 项测试」；旧条款只改名/补写，不删除（见「决策记录」）。）
@@ -620,13 +597,8 @@
 
 问题清单：
 
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:1 — 缺少统一骨架节：## 调研依据
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:1 — 缺少统一骨架节：## 决策记录
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:1 — 缺少统一骨架节：## 验收与测试
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:1 — 缺少统一骨架节：## 开放问题
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:1 — 缺少统一骨架节：## 读完必须能回答
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:681 — [old-12ms-flowfield] 流场 12 ms — 旧数字：12 ms 流场预算（12-mindustry）不得当现行口径
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:845 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/09-寻路与空间索引.md:846 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 
 ### 10 — 10-渲染与像素美术.md
 
@@ -635,7 +607,7 @@
 - 锚点：3（project_id:path:line 0，path:line 3；已校验 0，有效 0，失效 0，外部未校验 3）
 - C/GAP：提及 6/7（C/A：4/4；GAP：2/3）；未提及：GAP-12
 - 跨章引用：2 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：502 处（195 行）；【未找到依据】：1（疑似当事实 0）；术语/禁用命中：error 1 / review 5
+- 无戳数字：502 处（195 行）；【未找到依据】：1（疑似当事实 0）；术语/禁用命中：error 0 / review 4
 
 无戳数字示例（前 15 条，共 502 处 / 195 行；JSON 保留前 50 条）：
 
@@ -658,57 +630,46 @@
 问题清单：
 
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:56 — 【未找到依据】出现（已有限定语境，人工确认）：本章所有新增/改动的数字、阈值、预算、常量带 DR-04 六档戳 + 行内锚点：`【代码事实】`（源码/配置/工件/权威文档事实）、`【推算】`（公式推导、未实测）、`【前作实测·现行】`、`【旧构建】`、`【复盘记录·待复现】`、`【未找到依据】`（不得当事实）。**原型数字**（`prototype/render-demo/results/`）一律标 `【代码事实】[原型未迁移]` 并写主机/
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:56 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:235 — [camera-lod-mention] 相机、缩放与 LOD — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:243 — [camera-lod-mention] 相机/实体吸附）用于 LOD — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
-- [error/forbidden_term] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:651 — [p60-color] P60 同为 `#318a99 — 调色板 P60/#318a99 冲突（C-21）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:1033 — [camera-lod-mention] 相机只影响渲染 LOD — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:1130 — [camera-lod-mention] LOD 的区别是什么？相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 - [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/10-渲染与像素美术.md:1 — 未提及认领矩阵分配的 GAP-12
 
 ### 11 — 11-UI与图标设计规范.md
 
-- 字数：4339 / 下限 4000（OK）；行数 747；状态戳统计：无
-- 头信息块：1/5 字段，最近修订未含 R1；统一骨架：1/5；§0 一句话结论：未检出
-- 锚点：0（project_id:path:line 0，path:line 0；已校验 0，有效 0，失效 0，外部未校验 0）
-- C/GAP：提及 0/7（C/A：0/4；GAP：0/3）；未提及：C-12、C-13、C-20、C-24、GAP-12、GAP-14、GAP-17
+- 字数：15571 / 下限 4000（OK）；行数 1218；状态戳统计：前作实测·现行×2、推算×7、代码事实×17
+- 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：5/5（OK）；§0 一句话结论：行 7「0. 一句话结论与范围」
+- 锚点：46（project_id:path:line 6，path:line 40；已校验 19，有效 15，失效 4，外部未校验 27）
+- C/GAP：提及 7/7（C/A：4/4；GAP：3/3）
 - 跨章引用：0 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：84 处（40 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 1
+- 无戳数字：217 处（98 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 1
 
-无戳数字示例（前 15 条，共 84 处 / 40 行；JSON 保留前 50 条）：
+无戳数字示例（前 15 条，共 217 处 / 98 行；JSON 保留前 50 条）：
 
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:11 — `100 次`（\| 只读优先 \| 图层、选择、悬停、面板全部只读快照；只有明确操作才发 `Command` \| 切换图层 100 次，存档哈希不变 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:12 — `60 秒`（\| 实测倍率 \| 速度条显示请求值与 60 秒窗口实测值 \| 长跑 60 s 比值 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:62 — `1 tick`（\| 逐步 \| `.` 或 `⏭`；每按一次推进 1 tick，并保持暂停 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:63 — `100×`（\| 倍率按钮 \| 1/2/5/10/25/50/100×，互斥 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:64 — `60 秒`（\| 实测值 \| `实测 37.2×`，取 60 秒滑动窗口 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:87 — `100×`（显示规则：实测 ≥ 请求 × 0.8 用玉色；0.5–0.8 用金色；< 0.5 用珊瑚红并显示原因（"活跃块过多""分频中"）。**前作证据**：100× 是"尽力"而非保证，HUD 必须如实显示实测值（00 M13、01 U5）；前作"实测倍率"教训即源于此。）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:106 — `32 px`（三组：**观察**、**投放**、**神力**。每组一个主按钮 + 下拉网格（4 列，图标 32 px，标签 11 px）。当前工具高亮为鎏金描边；不可用工具降透明度并给出原因（如"需要选中目标"）。）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:132 — `360 px`（宽 360 px（1440 基准），可折叠为 44 px 图标条。首屏必须直接回答七个问题，见 §2。）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:142 — `200×`（\| 尺寸 \| 200×200 px（1440），160 px（1024），128 px（760），隐藏（≤390） \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:143 — `2×`（\| 采样 \| 每 2×2 格取主导生境色；疆域层开启时叠政权色 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:144 — `2 px`（\| 视口框 \| 2 px 鎏金描边，随相机实时更新 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:154 — `80 ms`（悬停 80 ms 后出现：`姓名 · 动作 · 原因`（前作证据：`docs/roster-rendering.md`《点选、悬停与观察标签》）。原因取该个体最近一条 `reason`，不显示它不知道的信息。按下指针、离开画布、切换工具、双指缩放时立即隐藏。）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:160 — `1440×`（\| 1440×900 \| 单行 40 px \| 160 px 常驻 \| 360 px 常驻 \| 全部 \| 200 px \| 默认 \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:161 — `1024×`（\| 1024×768 \| 单行 40 px \| 140 px 常驻 \| 320 px 常驻 \| 全部 \| 160 px \| 间距收紧到 8 px \|）
-- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:162 — `760×`（\| 760×1024 \| 单行 40 px \| 48 px 图标列 \| 覆盖层 86% 宽 \| 全部，按钮 40 px \| 128 px \| 竖屏优先 \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:9 — `173 个`（本章是**面板字段（`PanelField`）、图层总表（`LayerId`，唯一 owner）、图标/主题/字体规范、输入与撤销 UI、`bevy_ui` 实现（0.20.1）与调试面板（F3）**的 owner 章。一句话：**玩家 UI 用 `bevy_ui`（0.20.1，或已有 0.18 代码时精确锁 `=0.18.1`），调试用 `egui`（仅）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:10 — `8 B`（范围：§1 只读窗口与命令通道；§2 布局；§3 面板（对齐 08 字段）；§4 图层总表与数据可视化（含调试数据视图：海拔/温度/湿度/资源/文化/冲突/疆域）；§5 图标规范与注册表派生流水线（含 41 项必装神力图标清单）；§6 主题、字体与无障碍（含色盲）；§7 输入、暂停与撤销；§8 Bevy 实现（0.20.1 重写，含 F3 调试面板与 egu）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:11 — `1440×`（非目标：不定义模拟字段与 `PowerOp`/`PowerDef` 参数（分别见各 owner 章与 21 §4）；不定义图层数据源算法（03/04/08/10）；不定义撤销机制（12 §9）；不定义图标美术素材规格的像素级细则（25 章）；不把外部控制面（MCP 式）写成 MUST（GAP-12，仅开放问题）。布局尺寸（1440×900 基准、顶栏 40 ）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:20 — `100 次`（\| 只读优先 \| 图层、选择、悬停、面板全部只读快照（`WorldView`）；只有明确操作才发 `Command` \| 切换图层 100 次，`world_hash` 不变（§4.2） \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:21 — `60 秒`（\| 实测倍率 \| 速度条显示请求值与 60 秒窗口实测值 \| 长跑 60 s 比值（§2.4） \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:52 — `1 tick`（\| 逐步 \| `.` 或步进按钮；每按一次推进 1 tick，并保持暂停 \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:53 — `100×`（\| 倍率按钮 \| 1/2/5/10/25/50/100×，互斥（快捷键 `1`–`7`） \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:54 — `60 秒`（\| 实测值 \| `实测 37.2×`，取 60 秒滑动窗口（`ticks_done / secs / 10.0`，10 tick/s = 1×） \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:90 — `5 s`（\| 覆盖层烘焙 \| 切层/`revision` 变化/动态层每 5 s 节流；静态层仅脏时重烘；**绝不每帧逐格** \| [主题 19 P6/C12]；`11-porcupine-fork` `OverlayMap.cs:243-300` \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:91 — `1 s`（\| 小地图 \| 地形 1 s、覆盖层 100 ms 节流（176 px 原型口径）；本作 200×200 沿用同节流 \| [主题 19 P6]；`01-ashfolk` \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:96 — `16.6 ms`（UI 不计入模拟单步预算（13 §1.3 `PB-01…PB-04` 单步 P95 不含渲染）；渲染独立帧预算 16.6 ms/帧 @60 FPS（集显 ≥30 FPS）见 13 §1.3 与 PERF_BUDGET §3.4，本章只引用、不复制第二套预算（C-16）。）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:136 — `160 px`（左栏「关闭」是 UI 状态（`LayerState::None` = 自然地貌），**不是图层**（§4.1；C-13）。左栏分「环境」「文明」两组（或两个标签页），在 160 px 宽内竖排 12 层 + 关闭；760×1024 以下收为 48 px 图标列/抽屉（§2.7）。）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:149 — `400 tick`（\| 时间 \| 年、季、日、时段 \| `年3 春 · 第4日 · 白昼` \| `tick` 换算（400 tick/年、`DAY_TICKS=240`） \|）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:192 — `360 px`（- **右侧面板**：宽 360 px（1440 基准），可折叠为 44 px 图标条。观察器与聚落/政权面板共用容器，标题栏「观察器 · 姓名」或「聚落 · 名称」，右上角「定位」「跟随」两个按钮。首屏必须直接回答七个问题（§3.1）。）
+- 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:197 — `200×`（\| 尺寸 \| 200×200 px（1440），160 px（1024），128 px（760），隐藏（≤390） \|）
 
 问题清单：
 
-- [error/header_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 头信息块缺少字段：文档版本/最近修订/主责/下游（首 10 行需含 文档版本/最近修订/主责/上游/下游）
-- [error/header_no_r1] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — “最近修订”未包含 R1（R1 修订章应写 2026-12-17 R1）
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 缺少统一骨架节：## 调研依据
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 缺少统一骨架节：## 决策记录
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 缺少统一骨架节：## 验收与测试
-- [error/section_missing] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 缺少统一骨架节：## 开放问题
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:599 — [old-bevy-018] Bevy 0.18 — Bevy 0.18 需注明 C-24 裁决/锁定 =0.18.1 或 0.20.1
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 未提及认领矩阵分配的 C-12
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 未提及认领矩阵分配的 C-13
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 未提及认领矩阵分配的 C-20
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 未提及认领矩阵分配的 C-24
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 未提及认领矩阵分配的 GAP-12
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 未提及认领矩阵分配的 GAP-14
-- [error/cgap_unmentioned] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1 — 未提及认领矩阵分配的 GAP-17
+- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1113 — 失效锚点 33-zhulu-rebuild:Scripts/.../KingdomStateVm.cs:16-17（file_missing）
+- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1115 — 失效锚点 31-neomodloader:TabManager.cs:23-48（file_missing）
+- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1119 — 失效锚点 11-porcupine-fork:OverlayMap.cs:243-300（file_missing）
+- [error/invalid_anchor] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:1119 — 失效锚点 04-songs-of-foss:sote/.../map-modes.lua:18（file_missing）
+- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/11-UI与图标设计规范.md:910 — [camera-lod-mention] LOD 档位、相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 
 ### 12 — 12-确定性存档与重放.md
 
@@ -767,7 +728,7 @@
 - 锚点：21（project_id:path:line 0，path:line 21；已校验 0，有效 0，失效 0，外部未校验 21）
 - C/GAP：提及 8/8（C/A：4/4；GAP：4/4）
 - 跨章引用：1 处，失效 0；内部链接：5 处，失效 0
-- 无戳数字：425 处（129 行）；【未找到依据】：6（疑似当事实 0）；术语/禁用命中：error 2 / review 10
+- 无戳数字：425 处（129 行）；【未找到依据】：6（疑似当事实 0）；术语/禁用命中：error 0 / review 9
 
 无戳数字示例（前 15 条，共 425 处 / 129 行；JSON 保留前 50 条）：
 
@@ -799,10 +760,7 @@
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:76 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:78 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:84 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [error/forbidden_term] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:744 — [camera-decides-lod] 相机决定 LOD — LOD 不得由渲染相机决定（R1 §1.7 / 专题 06 C-04）
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:744 — [camera-lod-mention] 相机决定 LOD — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:760 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [error/forbidden_term] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:785 — [camera-decides-lod] LOD 由持久模拟状态决定、不由相机决定 — LOD 不得由渲染相机决定（R1 §1.7 / 专题 06 C-04）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:803 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:806 — [camera-lod-mention] LOD 非相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/13-性能工程与基准.md:878 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
@@ -852,12 +810,12 @@
 
 ### 15 — 15-经验教训清单.md
 
-- 字数：31454 / 下限 8000（OK）；行数 1062；状态戳统计：前作实测·现行×53、旧构建（含·旧规则）×60、旧规则×2、推算×17、代码事实×75、复盘记录·待复现×16、未找到依据×15
+- 字数：31477 / 下限 8000（OK）；行数 1062；状态戳统计：前作实测·现行×53、旧构建（含·旧规则）×60、旧规则×2、推算×17、代码事实×75、复盘记录·待复现×16、未找到依据×15
 - 头信息块：5/5 字段，最近修订含 R1（OK）；统一骨架：5/5（OK）；§0 一句话结论：行 9「0. 一句话结论与范围」
 - 锚点：460（project_id:path:line 166，path:line 294；已校验 166，有效 161，失效 5，外部未校验 294）
 - C/GAP：提及 7/7（C/A：5/5；GAP：2/2）
 - 跨章引用：0 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：69 处（50 行）；【未找到依据】：14（疑似当事实 3）；术语/禁用命中：error 0 / review 23
+- 无戳数字：69 处（50 行）；【未找到依据】：14（疑似当事实 0）；术语/禁用命中：error 0 / review 19
 
 无戳数字示例（前 15 条，共 69 处 / 50 行；JSON 保留前 50 条）：
 
@@ -881,14 +839,14 @@
 
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:6 — 【未找到依据】出现（已有限定语境，人工确认）：> 出处写法（DR-04）：数字与事实一律引 `synthesis/blueprint/evidence-ledger.md` 的 `EV-xx` 并带六档主戳 `【前作实测·现行】`、`【旧构建】`、`【旧构建·旧规则】`、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；`【旧规则】` 只与 `【旧构建】` 叠加。“复盘记录”只保留在 §1.2 的最小复现清单（EV
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:19 — 【未找到依据】出现（已有限定语境，人工确认）：- **状态戳（六档主戳，DR-04）**：`【前作实测·现行】`、`【旧构建】`（可叠 `·旧规则`）、`【推算】`、`【代码事实】`、`【复盘记录·待复现】`、`【未找到依据】`；新增未验证数字写 `[本稿推断，待验证]`。
-- [error/not_found_as_fact] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:54 — 【未找到依据】出现在事实断言行：- **出处**：专题 20 C9、§避坑 #13/#27/#28/#29；`research-prior-lessons.md` K-04/K-12/L-06；`evidence-ledger.md` EV-20（默认开局版本冲突；【旧构建】）、EV-27（原始 bench 文件缺失；【未找到依据】）。
+- [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:54 — 【未找到依据】出现（已有限定语境，人工确认）：- **出处**：专题 20 C9、§避坑 #13/#27/#28/#29；`research-prior-lessons.md` K-04/K-12/L-06；`evidence-ledger.md` EV-20（默认开局版本冲突；【旧构建】）、EV-27（原始 bench 文件缺失；【未找到依据】）。
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:281 — 【未找到依据】出现（已有限定语境，人工确认）：\| 两套 bench 混引 \| EV-01（`docs/bench.md:12-20`，HTML `97e7760b9452a200`）vs EV-02（`开发文档详细版.md:404-412`，`R:\experiments\baseline\scale.jsonl` 仓内未找到，EV-27） \| EV-01/EV-02【旧构建·旧规则】；EV-27【未找到依据】 \| bench 以 EV-01
-- [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:283 — 【未找到依据】出现（已有限定语境，人工确认）：\| “SwiftShader 掉帧”“31 draw call 仍掉帧” \| 软件渲染检测正则 `strata/web/render/quality.ts:74` 与冒烟参数 `scripts/verify-strata.cjs:53` 存在；31 draw call（旧版 3 次）为实现笔记事实（`render-art-direction.md:29`），**无帧率/掉帧实测** \| 检测/参数
+- [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:283 — 【未找到依据】出现（已有限定语境，人工确认）：\| “SwiftShader 掉帧”“31 draw call 仍掉帧”（[已修正]） \| 软件渲染检测正则 `strata/web/render/quality.ts:74` 与冒烟参数 `scripts/verify-strata.cjs:53` 存在；31 draw call（旧版 3 次）为实现笔记事实（`render-art-direction.md:29`），**无帧率/掉帧实测** 
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:612 — 【未找到依据】出现（已有限定语境，人工确认）：- **现象/证据**：前作单位版本 V1–V5 且独立于世界外层和乡民版本（`audit-life-behavior-2026-12-15.md:344`）；旧档缺字段靠默认值补（`HANDOFF.md:32`）；原“输入长度上限 9600 万”经 2026-12-17 源码回查定位：`limit=96000000`（`src/archive.js:4`、`src/session.js:79`、
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:764 — 【未找到依据】出现（已有限定语境，人工确认）：- **现象/证据**：Go + Three.js 分层版（35 物种、24 biome、63 个 SVG 图标、`strata.exe`≈8.3 MiB）推高复杂度与美术成本；实现笔记记“35 种物种约 5000+ 实例逐帧组装矩阵，31 次 draw call 高于旧版 3 次”，**无帧率实测**（`[依据: 前作 .agents/notes/implemented/architecture
-- [error/not_found_as_fact] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:768 — 【未找到依据】出现在事实断言行：- **出处/证据戳**：`[依据: EV-19、EV-24；前作 render-art-direction.md:29；strata/web/render/quality.ts:74；scripts/verify-strata.cjs:53]`；31 draw call/检测参数【代码事实】；“掉帧”【未找到依据】。
+- [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:768 — 【未找到依据】出现（已有限定语境，人工确认）：- **出处/证据戳**：`[依据: EV-19、EV-24；前作 render-art-direction.md:29；strata/web/render/quality.ts:74；scripts/verify-strata.cjs:53]`；31 draw call/检测参数【代码事实】；“掉帧”【未找到依据】。
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:836 — 【未找到依据】出现（已有限定语境，人工确认）：**统计**：原“复盘记录”条目由 20 余条降为 5 条（其中 2 条真正无独立文件：LR-01、LR-02；其余 3 条为已回填主锚后的残留细节）；L01–L36 每条均有出处与六档戳，无【未找到依据】当事实。
-- [error/not_found_as_fact] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:938 — 【未找到依据】出现在事实断言行：\| L30 \| `.agents/notes/implemented/architecture/2026-12-15-render-art-direction.md:29`；`strata/web/render/quality.ts:74`；`scripts/verify-strata.cjs:53`（EV-24/EV-19，【代码事实】；“掉帧”【未找到依据】） \|
+- [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:938 — 【未找到依据】出现（已有限定语境，人工确认）：\| L30 \| `.agents/notes/implemented/architecture/2026-12-15-render-art-direction.md:29`；`strata/web/render/quality.ts:74`；`scripts/verify-strata.cjs:53`（EV-24/EV-19，【代码事实】；“掉帧”【未找到依据】） \|
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:957 — 【未找到依据】出现（已有限定语境，人工确认）：\| 前作文件（EV-01…EV-30 来源；`E:/worldbox/`、`E:/worldbox-审查/`） \| 前作实测/代码事实/推算/旧构建/复盘记录 \| L01–L36 出处 \| 【前作实测·现行】/【旧构建·旧规则】/【代码事实】/【推算】/【复盘记录·待复现】/【未找到依据】 \|
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:986 — 【未找到依据】出现（已有限定语境，人工确认）：\| MUST-15-04 \| “复盘记录”状态符合 EV-25/EV-26/EV-23/EV-24：正文【复盘记录·待复现】仅出现在 §1.2 与 L20/L24/L22/L25/L01 对应处；无【未找到依据】作事实断言；9600 万不作“未找到依据” \| LS-04 `no_unverified_assertion`：grep `复盘记录` 仅命中 §1.2 与 LR 行；grep `【未找到
 - [warn/not_found_mention] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:1028 — 【未找到依据】出现（已有限定语境，人工确认）：\| ④ \| 每个新数字有六档戳 + 锚点，无【未找到依据】当事实 \| 通过 \| 9600 万改 EV-23【代码事实】；掉帧按 EV-24 删除/待验证；其余引 EV 号 \|
@@ -905,7 +863,6 @@
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:184 — [old-6-texel] 6 texel/格 — 不沿用 6 texel/格纹理（R1 §1.7）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:278 — [old-MAX_TOWNS] MAX_TOWNS — 不沿用 MAX_TOWNS=48（R1 §1.7）
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:279 — [old-6-texel] 6 texel/格 — 不沿用 6 texel/格纹理（R1 §1.7）
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:282 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:340 — [serde-default-migrate] serde(default)`/缺字段静默忽略当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:611 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:612 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
@@ -914,9 +871,6 @@
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:795 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:873 — [3d-geometry] 3D 几何 — 不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:880 — [serde-default-migrate] serde(default)` 当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:892 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:969 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:970 — [3d-geometry] 3D 几何 — 不做 3D 几何/深度图（C-18）；此处命中可能是否定语境的 WON'T 列表，请人工确认
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:986 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:1028 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/15-经验教训清单.md:1062 — [9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]
@@ -974,7 +928,7 @@
 - 锚点：7（project_id:path:line 0，path:line 7；已校验 0，有效 0，失效 0，外部未校验 7）
 - C/GAP：提及 3/3（C/A：1/1；GAP：2/2）
 - 跨章引用：0 处，失效 0；内部链接：0 处，失效 0
-- 无戳数字：115 处（85 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 10
+- 无戳数字：115 处（85 行）；【未找到依据】：0（疑似当事实 0）；术语/禁用命中：error 0 / review 8
 
 无戳数字示例（前 15 条，共 115 处 / 85 行；JSON 保留前 50 条）：
 
@@ -1000,12 +954,10 @@
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:216 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:239 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:250 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:372 — [old-bevy-018] Bevy 0.18 — Bevy 0.18 需注明 C-24 裁决/锁定 =0.18.1 或 0.20.1
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:384 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:507 — [old-term-behavior-tree] 行为树 — 旧词：行为树仅作局部动作序列壳（R1 §1.7），请人工确认语境
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:628 — [old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致
 - [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:650 — [serde-default-migrate] serde(default)` 当迁移 — 按 §4.1 #12 人工确认：禁止 serde(default) 冒充迁移
-- [warn/term_review] 从零开始的全新worldbox文档大全（也是最初的草案）/17-参考资料与学习清单.md:705 — [old-17b] 17B — 旧每格预算 17 B，已由 A-01 16 B 取代
 
 ### 18 — 18-启动提示词.md
 

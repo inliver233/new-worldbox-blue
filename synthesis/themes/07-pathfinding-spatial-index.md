@@ -1,6 +1,6 @@
 # 专题 07：寻路、空间索引与影响图
 
-> 专题定位：为《新世界盒》的“移动与查询层”定选型、定参数、定接口——在 1024² 瓦片（32×32 分块 SoA）、万级个体、10 tick/s、单步 4 ms 预算下，给出空间索引、分层寻路（区域/分区 → A* → 流场）、路径请求调度、缓存失效与影响图的统一方案。 | 核心相关项目：06-rim-rs、07-keeperrl、08-dwarfcorp、12-mindustry、13-widelands、14-space-station-14、18-cataclysm-dda、19-citybound、09-goblin-camp、01-ashfolk；旁证：24-alien、25-fantasy-map-generator、03-worlds、16-veloren、10-project-porcupine、11-porcupine-fork、17-project-alice、35-dfhack、36-df-structures、15-ss14-docs、05-stella-dei、26-worldengine | 置信度：高（回查 22 份 REPORT/DEEP_DIVE 与 2 份蓝图研究；核验 60+ 条源码锚点，并修正 1 处二手报告常量错误；影响图部分覆盖薄弱，标记为中低置信）
+> 专题定位：为《新世界盒》的“移动与查询层”定选型、定参数、定接口——在 1024² 瓦片（32×32 分块 SoA）、万级个体、10 tick/s、单步 4 ms 预算下，给出空间索引、分层寻路（区域/分区 → A* → 流场）、路径请求调度、缓存失效与影响图的统一方案。 | 核心相关项目：06-rim-rs、07-keeperrl、08-dwarfcorp、12-mindustry、13-widelands、14-space-station-14、18-cataclysm-dda、19-citybound、09-goblin-camp、01-ashfolk；旁证：24-alien、25-fantasy-map-generator、03-worlds、16-veloren、10-project-porcupine、11-porcupine-fork、17-project-alice、35-dfhack、36-df-structures、15-ss14-docs、05-stella-dei、26-worldengine | 置信度：高（回查 22 份 REPORT/DEEP_DIVE 与 2 份蓝图研究；核验 60+ 条源码锚点，并修正 1 处二手报告常量错误；影响图部分覆盖薄弱，标记为中低置信）。预算口径按 `synthesis/blueprint/CONTRACTS-R0.md` v0.2（〔R0:C-04/STG-4〕、〔R0:C-04/STG-4U〕、〔R0:C-04/STG-4P〕、〔R0:C-04/GATE-08〕、〔R0:C-04/DEG-03〕、〔R0:C-04/DEG-04〕）与 `PERF_BUDGET.md` §3.3/§3.4；原型实测见 `prototype-results.md` §sim-core 与 `evidence-ledger.md` v1.1（EV-P07…P12）。
 
 ## 一句话结论
 
@@ -12,7 +12,7 @@
 
 共识七条：① 空间索引用“网格桶 + 位图 + 占用表”分层，四叉树/BVH 只留给物理宽相位与非均匀几何（`14` 的 `DynamicTree`、`12` 的 `QuadTree`）；② 寻路必须分层并设**快路径**（相邻、直线 LOS、缓存命中）；③ 请求必须**有预算、可分帧、可取消、每实体在途 ≤1**；④ 流场只服务“同一目标集合的群体”，遵循**发布式并发**，后台写、前台只读完成副本；⑤ 动态障碍按 **revision 分区懒重算**，把地图修订、临时阻断、个人知识三类失效源分开；⑥ 寻路代价与排序**全整数、固定邻居序、全序 tie-break**，派生缓存不入档、读档重建；⑦ 影响图/势场用粗格 i16 双缓冲，仅做威胁打分与 12 方向 Context Steering 的 Danger 输入，不替代 `PassGrid`。
 
-最大分歧在 G08 的“精确 vs 近似/预算化”及延伸出的“后台线程 vs 同模拟线程分帧”。裁决：**同模拟线程跨 tick 分帧 + 发布式只读**为默认；`rayon` 只允许在只读输入、分区私有缓冲内并行。对《新世界盒》的首要行动：新增 `wb_path` crate，把 `PassGrid` 契约、空间桶、分区连通、`AStar::poll`、流场发布器、`PathQueue` 与 `BlockedReason` 一次立起来；`prototype/sim-core` 已有 `path.rs`、`spatial.rs` 可作性能基线，但 `prototype-results.md` 尚未产出，参数须在原型实测后回填。
+最大分歧在 G08 的“精确 vs 近似/预算化”及延伸出的“后台线程 vs 同模拟线程分帧”。裁决：**同模拟线程跨 tick 分帧 + 发布式只读**为默认；`rayon` 只允许在只读输入、分区私有缓冲内并行。对《新世界盒》的首要行动：新增 `wb_path` crate，把 `PassGrid` 契约、空间桶、分区连通、`AStar::poll`、流场发布器、`PathQueue` 与 `BlockedReason` 一次立起来；`prototype/sim-core` 已完成 3 次实测并落盘（`synthesis/blueprint/prototype-results.md` §sim-core；`evidence-ledger.md` v1.1 EV-P07…P12）：空间哈希 10 万点构建 3.29 ms、半径查询 1.03–1.11 µs/次（EV-P07/P08），A* 短距 median 8.6 µs、长距 381 µs（EV-P10/P11），流场 256² BFS 建场 1.96 ms（EV-P12）；生产 8×8 CSR、分层长途与 Dijkstra 流场仍 `[待验证]`。预算以 `CONTRACTS-R0.md` v0.2 为唯一权威：规划阶段 4 见 〔R0:C-04/STG-4〕（4u 0.30 + 4p 0.50 峰值口径，常规 0.50 = 0.20 + 0.30），PathQueue 的 1.0 ms/tick P95 为峰值上限/硬守卫（〔R0:C-04/STG-4P〕、〔R0:C-04/GATE-08〕、§4.2.1 GAP-P17 关闭口径）。
 
 ## 证据地图
 
@@ -39,7 +39,7 @@
 | 05-stella-dei | 无空间索引，`getNearestPointTo` O(N) 线性扫 | 弱 | `05-stella-dei:src/simulation/planet.zig:667-679` | 源码自注 `TODO: add a BSP`；实体层缺空间索引是反例 |
 | 26-worldengine | 朴素 A*（`_get_best_open_node` 线性扫）+ 10,000 节点上限 | 弱 | `26-worldengine:worldengine/astar.py:65,128` | 生成期河流 A* 的性能陷阱，不可作运行时参照 |
 | 15-ss14-docs | 4×4 面包屑合并多边形图（约 0.45 s 刷新）、Context Steering 12 方向 Interest−Danger、Portal | 中（文档） | `15-ss14-docs:src/en/space-station-14/core-tech/npcs.md:113-114,128,132-133,138` | 局部避障用方向数组而非寻路；图更新昂贵所以低频 |
-| 原型 `prototype/sim-core` | 256² A*（二叉堆+懒删除+epoch/stamp）、单目标 8 邻 BFS 流场、均匀网格空间哈希（10 万点） | 中（未出实测报告） | `prototype/sim-core/src/path.rs:31,132,151,273,292`；`spatial.rs:24,51,90` | 已有可运行微基准骨架；`synthesis/blueprint/prototype-results.md` 尚不存在，数值待回填 |
+| 原型 `prototype/sim-core` | 256² A*（二叉堆+懒删除+epoch/stamp）、单目标 8 邻 BFS 流场、均匀网格空间哈希（10 万点）；已跑 3 次实测 | 强（实测 EV-P07…P12） | `prototype/sim-core/src/path.rs:16,132,151,273,292`；`spatial.rs:24,51,90`；`synthesis/blueprint/prototype-results.md:35-42`；`synthesis/blueprint/evidence-ledger.md:411-416` | 空间哈希 10 万点 3.29 ms、查询 1.03–1.11 µs（EV-P07/P08）；A* 短 median 8.6 µs/p95 27.8 µs、长 median 381 µs（EV-P10/P11）；流场 256² 建场 1.96 ms（EV-P12）；仅 256²/开发机口径，CSR 与分层长途 `[待验证]` |
 
 ## 共识与最佳实践
 
@@ -182,7 +182,7 @@
 
 ## 算法与数据结构速查
 
-> 以下伪代码与类型定义可直接迁移到 `wb_path`（Rust）；锚点写在各段末尾。整数代价与全序比较器是硬约束（C2/C10）；`[设计]` 标自研补充。参数默认值取草案 09 与研究稿 §4.9，待 `prototype-results.md` 实测回填。
+> 以下伪代码与类型定义可直接迁移到 `wb_path`（Rust）；锚点写在各段末尾。整数代价与全序比较器是硬约束（C2/C10）；`[设计]` 标自研补充。参数默认值取草案 09 与研究稿 §4.9；预算口径以 `CONTRACTS-R0.md` v0.2 为唯一权威（〔R0:C-04/STG-4〕、〔R0:C-04/STG-4U〕、〔R0:C-04/STG-4P〕、〔R0:C-04/GATE-08〕），实测数字见 `synthesis/blueprint/prototype-results.md` §sim-core 与 `evidence-ledger.md` v1.1 §7.2（EV-P07…P12）。
 
 ### 1. 局部 A*：分帧 `poll` + 懒删除 + 固定邻居序 + 重开余量（源码级伪代码）
 
@@ -219,7 +219,8 @@ impl AStar {                                        // 每线程/每 wb_sim 单�
 }
 ```
 - 堆：原型 `BinaryHeap`（`prototype/sim-core/src/path.rs:132,151`）；`06-rim-rs` 的 4 叉堆是为复刻 .NET 堆序（`path.rs:218`）；整数代价有界时可试 Dial 桶队列 `[设计]`，先实测再换（研究稿 §4.2）。
-- 调用方：`block = SLICE_EXPANSIONS = 64`；`budget = 384`（P95），硬上限 `2048`；每 tick 阶段 4 由 `PathQueue` 按优先级轮转调用，未完成保留在 `in_flight`。
+- 调用方：`block = SLICE_EXPANSIONS = 64`；`budget = 384`（P95），硬上限 `2048`；每 tick 阶段 4（〔R0:C-02/SYS-0032〕）由 `PathQueue` 按优先级轮转调用，未完成保留在 `in_flight`。
+- 实测（原型 `【原型实测·开发机】`，EV-P10/P11；`prototype-results.md:39-40`、`PERF_BUDGET.md` §3.3/§3.4）：短距（octile 8–32 格）median 8.6 µs、p95 27.8 µs，扩展 P50/P95 = 72/220，超 384 仅 5/1000（0.5%）、超 2048 为 0；长距（均值 150.5 格）median 381 µs、p95 1.38 ms，扩展中位 2525、超 384 为 944/1000、超 2048 为 598/1000。**384 预算只适用短距**，长距必须走共享流场（EV-P12）或 32×32 分区粗搜；256²/20.2% 障碍/1000 对样本、BinaryHeap + 懒删除 + epoch、octile 10/14、不穿角；生产 8×8 CSR 与分层长途 `[待验证]`。
 - 复杂度：单请求 O(E log V)，E 为被展开的边；典型短路径几十到几百次扩展；最坏 O(area log area)（`06-rim-rs` 每次按 area 分配 `Vec<Node>` 即此最坏，原型用 stamp 复用数组避免）。
 
 ### 2. 代价模型与启发式公式（多项目对照）
@@ -301,13 +302,15 @@ fn build_flow(grid, goals, layer, p, region) -> FlowField {
 }
 
 // 发布式并发（若未来允许后台线程）：后台只写私有 Vec，完成后 Arc::swap 原子发布；读者只读 Arc。
-// 自研默认同模拟线程分帧构建（每 tick 阶段 2 切片，单片 ≤1 ms，256² ≤8 ms），完成后发布。
+// 自研默认同模拟线程分帧构建：在阶段 4 的 4p 子预算内切片（〔R0:C-04/STG-4P〕），单片 ≤1 ms；
+//   实测 256² BFS 建场 median 1.96 ms、p95 2.40 ms（EV-P12）→ 按 1 ms/tick 分片需 2–3 帧（〔R0:C-04/DEG-03〕 的 64 扩展/片与 path_backlog 同源）。
 // 查询：step = next[cur]; 提交前复核 grid.step(cur, step)（不信任缓存）→ 失败则记 BlockedReason::Stale 并排重算。
 
 内存 = region_w × region_h × (4 B dist + 1 B next)            // 256² = 320 KB；1024² = 5 MB
 FLOW_CACHE_MAX = 8（研究稿建议；256²→≤2.6 MB）              // 超出按 LRU 淘汰；goal_set 变动即新 key
 ```
 - 依据：`12-mindustry` `Pathfinder.java:26,28,111,217,341,545`（8 ms/60 Hz、100 ms 节流、`completeWeights` 拷贝发布、`getTargetTile` 只读完成副本）；原型 `prototype/sim-core/src/path.rs:273,292`（8 邻 BFS + `next` 方向字节）；`09-goblin-camp` 的 `flow` 方向场只用于水/污物，不是寻路，但证明“一张方向场可统一多种顺流现象”。
+- 实测与盈亏平衡（EV-P12；`prototype-results.md:41-42`、`PERF_BUDGET.md` §3.4）：256² 单目标全图 BFS 建场 median 1.96 ms、p95 2.40 ms（访问 52,145 格 ≈ 最大连通分量 79.6%），回溯 median 0.8 µs / p95 1.9 µs；共享目标（1 建场 + 1000 回溯）每次 0.5 µs / p95 1.1 µs；路径均值 141.3 步（比 A* 少 0.9 步）。**盈亏平衡 ≈5 次长距 A* 或 ≈230 次短 A* → 同一目标在缓存窗内 ≥5 个查询就走流场**；生产版为 10/14 代价 Dijkstra，比 BFS 慢 `[待验证]`；分层长途（32×32 分区）未在原型实现 `[待验证]`。
 - 注意：`dist` 用 `u32::MAX` 作不可达，反向扩展时 `d + step` 需防溢出（先判 `dist[nb] != u32::MAX` 或 `saturating_add`）；`next` 的 `255` 不能与 8 方向码冲突。
 
 ### 5. 路径请求队列与失败降级梯（伪代码）
@@ -319,8 +322,17 @@ pub struct PathQueue { buckets: [Vec<PathReq>; 4],      // 0 紧急(逃/战) 1 �
 pub struct PathReq { id: u64, entity: PermId, from: Cell, to: Cell, layer: Layer, profile: u8,
                      kind: ReqKind, issued: Tick, deadline: Tick, retries: u8 }
 
-fn tick_path_budget(now: Tick, budget_us: u32 = 1000) {       // PATH_TICK_BUDGET_US=1000（P95 ≤1.0 ms）
+const PATH_TYPICAL_US: u32 = 300;   // 〔R0:C-04/STG-4P〕 常规摊销 0.20–0.40 ms（常规取 0.30）；512² 0.35 / 2048² 1.40 ms
+const PATH_PEAK_US: u32    = 500;   // 〔R0:C-04/STG-4P〕 规划内峰值子预算 0.50 ms（STG-4 = 4u 0.30 + 4p 0.50 = 0.80）
+const PATH_GUARD_US: u32   = 1000;  // 〔R0:C-04/GATE-08〕 path_ms_p95 ≤ 1.0 ms 硬守卫（峰值上限，不是常态分配）
+
+fn tick_path_budget(now: Tick) {
+  // 本 tick 上限：常规 PATH_TYPICAL_US；仅当积压且阶段 4 有余量时可用到 PATH_PEAK_US；
+  // 超 0.40/0.50 ms → 闲逛降级直线/丢弃、64 扩展分片、MAX_PENDING=4096 拒低优先级、记 path_backlog（〔R0:C-04/DEG-03〕）；
+  // path_ms_p95 > 1.00 ms → 熔断本 tick 新请求、只续在途、按优先级抢占、不产生非法步（〔R0:C-04/DEG-04〕）；
+  // 整步 P95≤4.0 ms、P99≤8 ms 仍是更高层门禁（〔R0:C-04/STG-SUM〕、〔R0:C-04/GATE-09〕）。
   let start = Instant::now();
+  let budget_us = if backlog() && stage4_slack_us() > 0 { PATH_PEAK_US } else { PATH_TYPICAL_US };
   while start.elapsed_us() < budget_us {
     let Some(req) = pick_next_by_priority_and_age() else { break };
     let slot = in_flight.entry(req.entity).or_default();
@@ -346,7 +358,8 @@ fn tick_path_budget(now: Tick, budget_us: u32 = 1000) {       // PATH_TICK_BUDGE
 6. No → BlockedReason::Unreachable；换目标（效用重评）；同目标 3 次失败进黑名单 180 tick（≈18 s）
 7. 紧急（逃离/战斗）且无路 → 局部避障（Context Steering 12 方向远离威胁）+ 直线尝试；绝不返回非法步
 ```
-- 参数来源：`PATH_TICK_BUDGET_US=1000`、`SLICE_EXPANSIONS=64`、`MAX_PENDING_REQUESTS=4096`、`PER_ENTITY_IN_FLIGHT=1`、`RETRY_MIN/MAX=5/60`、`BLACKLIST_TICKS=180`、`FLOW_CACHE_MAX=8`（研究稿 §4.9）；`14-space-station-14` 的 256 请求 / 3 ms 软截止是“另开并行批处理”的对照值（`PathfindingSystem.cs:71,78`）；`16-veloren` 的 `max_iters` 四档 500/5000/25000/75000 与每帧 250/400/500/750 是“按路径长度分级预算”的对照值（`path.rs:1035`）。
+- 预算口径（`CONTRACTS-R0.md` v0.2，唯一权威；`PERF_BUDGET.md` §3.3/§3.4 为实测对照）：1024² 规划阶段 4 峰值 0.80 ms = 4u 0.30 + 4p 0.50（常规 0.50 = 0.20 + 0.30）（〔R0:C-04/STG-4〕、〔R0:C-04/STG-4U〕、〔R0:C-04/STG-4P〕）；PathQueue 的 `path_ms_p95 ≤ 1.0 ms` 是峰值上限/硬守卫（〔R0:C-04/GATE-08〕、§4.2.1 GAP-P17 关闭口径）；512² 4p 0.35 ms、2048² 4p 1.40 ms。超限降级见 〔R0:C-04/DEG-03〕/〔R0:C-04/DEG-04〕，整步门禁 〔R0:C-04/GATE-09〕。**本节不再写旧的“路径子预算 0.50 与 1.0 冲突/待裁决”**（GAP-P17 已关闭）；若 R0 行号数值再修订，以 R0 行号为准。
+- 参数来源：`SLICE_EXPANSIONS=64`、`MAX_PENDING_REQUESTS=4096`、`PER_ENTITY_IN_FLIGHT=1`、`RETRY_MIN/MAX=5/60`、`BLACKLIST_TICKS=180`、`FLOW_CACHE_MAX=8`（研究稿 §4.9；`PERF_BUDGET.md` §3.4）；`14-space-station-14` 的 256 请求 / 3 ms 软截止是“另开并行批处理”的对照值（`PathfindingSystem.cs:71,78`）；`16-veloren` 的 `max_iters` 四档 500/5000/25000/75000 与每帧 250/400/500/750 是“按路径长度分级预算”的对照值（`path.rs:1035`）；原型实测短 A* median 8.6 µs / 长 A* 381 µs / 流场 1.96 ms（EV-P10–P12；`prototype-results.md:39-42`、`PERF_BUDGET.md` §3.3）。
 - 语义约束：`Unknown` 绝不当作 `No`；`No` 必须基于“同层同 profile 的开表耗尽或连通分量不同”；退避与黑名单写入工作/思考状态，可进存档（纯数据）；同一实体同一时刻最多一个在途请求，避免“边走边搜”的请求风暴（`01-ashfolk` 的 `futileReplans` 计数是同类思想）。
 
 ### 6. 空间索引：8×8 CSR 桶 + 覆盖层 + 存在位图 + 占用表（结构、查询、内存）
@@ -382,6 +395,7 @@ Occupancy: 1024² × 4 B = 4 MB（若按层展开则 ×6，可改为每格 u16 �
 # 查询成本：矩形 O(覆盖桶数 + 命中)；点查 O(1) 读 Occupancy；块空判定 O(1) 读 BlockPresence
 ```
 - 依据：草案 09 §2 的 CSR+覆盖层；`24-alien` 的整数格链（≤10 跳）与 8×8/32×32 位图（`ObjectGrid.cuh:62-63`；`OccupancyGrid.cuh:11,24-29`）；原型 `spatial.rs:24,51,90`（10 万点、格边长 16、64×64 桶）用于对照稀疏哈希的代价。
+- 实测（原型 `【原型实测·开发机】`，EV-P07/P08/P09；`prototype-results.md:35-38`、`PERF_BUDGET.md` §2.1/§3.4）：`FxHashMap<u64,Vec<u32>>` 均匀网格 10 万点构建 3.29 ms（32.9 ns/点；10k 外推 ≈0.33 ms，贴近 0.3 ms 目标）；半径查询（r∈[4,24]）1.03–1.11 µs/次（平均命中 67.8、候选 193），朴素 O(N²) 81.4 µs/次（约 74×）；动态 move/remove/insert 46.6 ns/op（每 tick 1 万次移动 ≈0.47 ms）。**这是 HashMap 原型口径、非 8×8 CSR**；CSR 计数排序应更快 `[待验证]`，且 2,000 可见个体若每 tick 全查 ≈2.1–2.2 ms（须分频 2–4 + 相位错开，〔R0:C-04/STG-3〕）。
 - 约束：`delta` 用 `BTreeMap`、`gone` 用 `BTreeSet`（迭代序确定）；查询结果不得直接按哈希/桶顺序进入裁决；覆盖层按 `len(delta)+len(gone) > live/4` 触发重建，避免无限膨胀。
 
 ### 7. 影响图 / 势场：粗格双缓冲更新与 Context Steering 公式
@@ -417,25 +431,27 @@ RouteCache.get_valid(from, to, ...): 命中后校验路径经过的 chunk.rev �
 - 依据：`14-space-station-14:...PathfindingSystem.cs:227` 的 `DirtyChunk`；`12-mindustry:...Pathfinder.java:111,191` 的 100 ms 节流与 `ControlPathfinder.java:85` 的 1 s 失效检查；`35-dfhack` 的 `MapCache` 5 脏位 + `WriteAll`（`MapCache.h:332-336`）；`36-df-structures:df.world.xml:717` 的 `reindex_pathfinding`；`06-rim-rs` 的 `structure_revision/roof_revision` 缓存模式（REPORT §4.5）。
 - 铁律：缓存条目带“构建时版本”，取用时验证；派生缓存（`PathGrid`/`Regions`/`RouteCache`/`FlowField`/`KnownGrid` 派生量）**不入档**，读档后按最新 `rev` 重建（`06-rim-rs` 的 `SaveGame` 明确排除 `path_grid`/`regions`/`lamps` 等派生，REPORT §(8)）。
 
-### 9. 参数总表（默认建议，待实测回填）
+### 9. 参数总表（预算口径以 `CONTRACTS-R0.md` v0.2 为唯一权威；性能数字为原型实测 EV-P07…P12）
 
 | 参数 | 建议值 | 来源/备注 |
 |---|---:|---|
+| 阶段 4 规划（4u 效用 + 4p 路径） | 1024² 峰值 0.80 ms = 4u 0.30 + 4p 0.50；常规 0.50 = 0.20 + 0.30（512² 0.50 / 2048² 1.80） | 〔R0:C-04/STG-4〕、〔R0:C-04/STG-4U〕、〔R0:C-04/STG-4P〕；GAP-P17 已按 §4.2.1 关闭，旧“规划 0.80 vs 路径 0.50 待裁”不再成立 |
 | `BUCKET` / `PART` / `LAYERS` | 8 格 / 32 格 / 6 | 草案 09；Mindustry 簇 12（小图对照）；Veloren Region 512 |
 | `C_STRAIGHT` / `C_DIAG` | 10 / 14 | 草案 09；`06-rim-rs` 用速度换算 `clamp(60/speed,1,450)`；`18-cataclysm-dda` 256/362（同 10/14 的 ×25.6 缩放） |
-| `ASTAR_BUDGET_DEFAULT` / `MAX` | 384 / 2048 扩展 | 草案 09；`08-dwarfcorp` `MaxExpansions=10000` 为上限对照 |
-| `SLICE_EXPANSIONS` | 64/次 poll | 研究稿 §4.9；Veloren 每帧 250–750 次展开、`max_iters` 四档 |
-| `PATH_TICK_BUDGET_US` | 1000 µs（P95 ≤1.0 ms） | 草案 09 §10；SS14 为 3 ms/256 请求（帧内并行批） |
-| `MAX_PENDING_REQUESTS` / `PER_ENTITY_IN_FLIGHT` | 4096 / 1 | 研究稿 §4.9 |
+| `ASTAR_BUDGET_DEFAULT` / `MAX` | 384 / 2048 扩展 | 草案 09；`08-dwarfcorp` `MaxExpansions=10000` 为上限对照；实测短距超 384 仅 0.5%、长距超 384 为 944/1000（EV-P10/P11）→ 仅适用短距 |
+| `SLICE_EXPANSIONS` | 64/次 poll | 研究稿 §4.9；`PERF_BUDGET.md` §3.4；Veloren 每帧 250–750 次展开、`max_iters` 四档 |
+| PathQueue 预算 | 常规 0.20–0.40 ms 摊销（常规取 0.30 ms）；规划内峰值子预算 0.50 ms；`path_ms_p95 ≤ 1.0 ms` 为峰值上限/硬守卫 | 〔R0:C-04/STG-4P〕、〔R0:C-04/GATE-08〕、§4.2.1 GAP-P17 关闭口径；超限见 〔R0:C-04/DEG-03〕/〔R0:C-04/DEG-04〕；SS14 为 3 ms/256 请求（帧内并行批） |
+| `MAX_PENDING_REQUESTS` / `PER_ENTITY_IN_FLIGHT` | 4096 / 1 | 研究稿 §4.9；〔R0:C-04/STG-4P〕 |
 | `RETRY_MIN/MAX` / `BLACKLIST_TICKS` | 5 / 60 tick；180 tick | 研究稿 §4.9；前作“5–8 步重试” |
-| `FLOW_REGION` / `FLOW_CACHE_MAX` | 256×256 / 8 场 | 草案 09；8 场 ≈2.6 MB（256²） |
-| 流场构建预算 | 8 ms/场（整场）或单片 ≤1 ms；60 Hz 循环；刷新节流 100 ms | **源码核验**：`12-mindustry:...Pathfinder.java:26,28,111`（不是 12 ms/30 FPS） |
+| `FLOW_REGION` / `FLOW_CACHE_MAX` | 256×256 / 8 场 | 草案 09；8 场 ≈2.6 MB（256²，〔R0:C-04/MEM-05〕 口径 320 KB/场） |
+| 流场构建预算 | 目标 8 ms/场（整场）或单片 ≤1 ms；60 Hz 循环；刷新节流 100 ms；**实测** 256² BFS 建场 median 1.96 ms、p95 2.40 ms → 1 ms/tick 分片 2–3 帧 | **源码核验**：`12-mindustry:...Pathfinder.java:26,28,111`（不是 12 ms/30 FPS）；实测 EV-P12（`prototype-results.md:41-42`）；生产 Dijkstra 更慢 `[待验证]` |
 | HPA* 后台预算（如采用） | 12 ms/帧、30 FPS、失效检查 1 s | `12-mindustry:...ControlPathfinder.java:82,84,85,88` |
 | `CACHE_ROUTES` / `CACHE_WAYPOINTS` / `CACHE_COMPS` | 2048 / 524,288 / 1024 | 草案 09 §1.2（前作经验上限） |
 | 重开余量 | `ceil(C_STRAIGHT*0.8) = 8` | `06-rim-rs:path.rs:351` |
 | `A*` 预算（体素/3D 可选） | 500 / 5,000 / 25,000 / 75,000；每帧 250/400/500/750 | `16-veloren:common/src/path.rs:1035`（PathLength 四档） |
 | 影响图粗格 / 衰减 | CELL=4–8，i16，DECAY 0.995–0.999/tick 或每 8 tick 一次 | `20-powder-toy:SimulationConfig.h:10-11`；衰减为 `[设计]` |
 | 站点/区域图（聚落间） | 站点图 A*：250 次迭代；车内 tile A*：1000 次 | `16-veloren:rtsim/.../movement.rs:5,102` |
+| 空间哈希实测（对照，非 CSR） | 10 万点构建 3.29 ms（32.9 ns/点）；半径查询 1.03–1.11 µs/次；动态 46.6 ns/op | EV-P07/P08/P09（`prototype-results.md:35-38`、`PERF_BUDGET.md` §2.1）；`FxHashMap` 口径，CSR 待验证 |
 
 
 ## 选型决策树 / 决策矩阵

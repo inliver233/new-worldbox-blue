@@ -119,11 +119,11 @@ mod tests {
         assert_eq!(align_of::<TerrainBase>(), 4);
         let t = TerrainBase::default();
         let base = (&t as *const TerrainBase) as usize;
-        assert_eq((&t.biome as *const u8) as usize - base, 0);
-        assert_eq((&t.elev as *const i16) as usize - base, 2);
-        assert_eq((&t.water as *const u8) as usize - base, 4);
-        assert_eq((&t.state as *const u8) as usize - base, 11);
-        assert_eq((&t.owner as *const u32) as usize - base, 12);
+        assert_eq!((&t.biome as *const u8) as usize - base, 0);
+        assert_eq!((&t.elev as *const i16) as usize - base, 2);
+        assert_eq!((&t.water as *const u8) as usize - base, 4);
+        assert_eq!((&t.state as *const u8) as usize - base, 11);
+        assert_eq!((&t.owner as *const u32) as usize - base, 12);
     }
 
     #[test]

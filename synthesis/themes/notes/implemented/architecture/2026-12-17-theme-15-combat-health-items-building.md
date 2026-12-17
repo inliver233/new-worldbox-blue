@@ -27,14 +27,14 @@ Status: implemented
 3. **需求与生理快慢分层**：`hunger/thirst/sleep/warmth/health` 用 Q12 0–1 标量 + 进入/退出迟滞阈值；快变量（体温/湿润/能量）一阶收敛，慢变量（健康均值/生活方式/疾病概率）按日累计；更新用 `hash_offset(id, period)` 错峰：出血/温度伤 60 tick、需求/心情 150 tick、comp 200 tick、腐坏 250 tick、愈合 600 tick、房间温度 120 tick。依据：`18-cataclysm-dda:src/character_body.cpp:418`、`src/character_health.cpp:1849`、`:1422`；`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356-1460`。
 4. **状态效果数据化**：`StatusEffectDef { id, category, stacking, conflicts_with, suppressed_by, resist_channel, contagion, on_apply, tick_effect, on_expire, special_flag, visual }`；原语闭集（`StatMod`、`DamageOverTime`、`Heal`、`MoveSpeed`、`ForbidAction`、`Taunt/Feared`、`ConvertOnExpire`）；加载期校验 `on_apply/on_expire` 可逆配对；特殊逻辑（如 `RAGE` 改敌我判定）用 `special_flag` 枚举。依据：`07-keeperrl:data_free/game_config/buffs.txt:1`、`09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28`、`06-rim-rs:crates/rimworld_sim/src/health.rs:571`。
 5. **战斗双轨 + 守恒闸门**：
-   - LOD2 近景（镜头内、玩家点选、≤200 战斗单位）：个体实时，每 1–2 tick 结算，每 tick 战斗总预算 ≤1 ms（超出存游标）；公式采用 Widelands 回合简化（`hit = rand100() >= evade`；`damage = attack - attack*defense/100`）+ rim-rs 阈值式护甲（`r = max(rating - penetration, 0)`；`roll < r*0.5` 零伤、`roll < r` 半伤且 Sharp→Blunt）+ 过杀保护；远程用“预热姿态 + 纯函数 `hit_report` + 投射物”，预算 ≤0.5 ms/tick；小队用 `FighterPosition{Melee,Ranged,Healer}` + 简单阵型 + 追击冷却 20 tick + `Squad.orders` 轮转。依据：`13-widelands:src/logic/map_objects/tribes/battle.cc:295`、`06-rim-rs:crates/rimworld_sim/src/health.rs:1161`、`crates/rimworld_sim/src/combat.rs:167`、`crates/rimworld_sim/src/ranged.rs:105`、`07-keeperrl:monster_ai.cpp:384`、`09-goblin-camp:Source/Entity/NPC.cpp:1895-2014`。
-   - LOD1 远景/大规模会战：军团（营/团）结算，每 `round_ticks`（建议 60–600 tick，可配）一次：将领选 6–8 种战术 → 营级伤亡/士气/推进公式（`casualty_ratio = clamp(base × (atk/def)^k × tactic × terrain × morale × (0.5+rand), 0, 1)`）→ 写回聚落/军团账本 → 写事件史（带 `rule_id/cause`）；每回合预算 ≤2 ms。依据：`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`docs/domain/battles.md:10,38-40,179,266`；`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`。
-   - LOD0 国家间战争：只跑开战合法性（`WarGateway` 白名单/门槛）+ 年度战争分数（`CityWeight=15/CapitalSwing=20/AnnualTimePenalty=-1`）+ 和谈结算，不跑战场。
+   - LOD2 个体实时（`Loaded`/`Settled` 分区且活跃战斗单位 ≤200：被选中/编队/重点标记或聚落近场，均为持久标记、入档；**非镜头**）：每 1–2 tick 结算，每 tick 战斗总预算 ≤1 ms（超出存游标）；公式采用 Widelands 回合简化（`hit = rand100() >= evade`；`damage = attack - attack*defense/100`）+ rim-rs 阈值式护甲（`r = max(rating - penetration, 0)`；`roll < r*0.5` 零伤、`roll < r` 半伤且 Sharp→Blunt）+ 过杀保护；远程用“预热姿态 + 纯函数 `hit_report` + 投射物”，预算 ≤0.5 ms/tick；小队用 `FighterPosition{Melee,Ranged,Healer}` + 简单阵型 + 追击冷却 20 tick + `Squad.orders` 轮转。依据：`13-widelands:src/logic/map_objects/tribes/battle.cc:295`、`06-rim-rs:crates/rimworld_sim/src/health.rs:1161`、`crates/rimworld_sim/src/combat.rs:167`、`crates/rimworld_sim/src/ranged.rs:105`、`07-keeperrl:monster_ai.cpp:384`、`09-goblin-camp:Source/Entity/NPC.cpp:1895-2014`。
+   - LOD1（`Periphery` 分区或大规模会战）：军团（营/团）结算，每 `round_ticks`（建议 60–600 tick，可配）一次：将领选 6–8 种战术 → 营级伤亡/士气/推进公式（`casualty_ratio = clamp(base × (atk/def)^k × tactic × terrain × morale × (0.5+rand), 0, 1)`）→ 写回聚落/军团账本 → 写事件史（带 `rule_id/cause`）；每回合预算 ≤2 ms。依据：`25-fantasy-map-generator:src/model/political/battle/battle-scale.ts:3`、`docs/domain/battles.md:10,38-40,179,266`；`33-zhulu-rebuild:Scripts/Domain/WarScoreRules.cs:11`。
+   - LOD0（`Background` 分区/国家间战争）：只跑开战合法性（`WarGateway` 白名单/门槛）+ 年度战争分数（`CityWeight=15/CapitalSwing=20/AnnualTimePenalty=-1`）+ 和谈结算，不跑战场。
    - 升降级：`Army→Skirmish` 按兵种构成物化，`Σ units == regiment.count`；`Skirmish→Army` 按 `alive`/平均血量/士气合并；任何不守恒 `debug_assert!` 并写事件日志。**禁止**两套结果同时写同一场战斗。
 6. **物品双轨**：聚落/城市/王国用 `Stock { counts: [i32; N], capacity, spoilage }` + 目标库存（阈值）；实体物品仅用于装备、掉落物、任务物、神器、可交互容器，`ItemDef` 稳定字符串 ID + `ItemId` 单调 ID + 位置枚举（`Ground/Carried/Equipped/Container/InTransit`），容器最多 2 层；按 `ItemDefId` 倒排 + 按格空间桶 + 按携带者链表；`Reservation { item, actor, ttl_ticks }` 先匹配后移除、TTL 到期释放。装备 = 槽位 + 属性修正 + 特殊效果 + 价值分，每 40 tick 自动重排。依据：`01-ashfolk:src/simulation/society/stock.ts:11-15`、`06-rim-rs:crates/rimworld_sim/src/reservation.rs:84-320`、`10-project-porcupine:Assets/Scripts/Models/Inventory/Inventory.cs:102-164`、`07-keeperrl:minion_equipment.cpp:309`。不做 CDDA 式任意递归口袋（`18-cataclysm-dda:src/item_pocket.h:37` 仅作对照）。
 7. **制造数据化（非脚本）**：`RecipeDef { inputs(any_of 列表，AND-of-OR), tools, station, time_ticks, outputs, byproducts, batch(Linear/Logistic), skill, target_stock }`；多步生产用“中间物品 + 多个 RecipeDef”表达；效率 = `min(输入满足率, 电力/燃料满足率, 工位可用率) × 技能 × 环境 × 士气`；批量折扣用 CDDA 线性/逻辑斯蒂公式；不引入图灵完备脚本到热路径。依据：`18-cataclysm-dda:src/recipe.cpp:166`、`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:1950`、`07-keeperrl:workshops.cpp:53-137`、`13-widelands:src/logic/map_objects/tribes/production_program.cc:1231-1410`（只取“数据描述步骤 + C++ 解释”思想）。
 8. **建造三档**：LOD0 城市：成本 + 时间 + 完成事件；LOD1 聚落 AI：有序规划器 + 储蓄目标 + 选址评分（36 次采样/坡度/干路/间距）+ 预扣成本 + 简化工地 + 停滞让位（2.5 天/停 1.5 天）；LOD2/玩家：3–4 阶段工地（地基→框架→封顶→启用）+ 材料预留/交付 + `BuildJob` 进度 + 取消退款；特殊建筑（奇观、船只、机器、飞船）才用数据化 `ConstructionGraph`（节点=状态、边=条件+材料+工具步骤）或部件蓝图。依据：`01-ashfolk:src/simulation/society/construction.ts:36`、`07-keeperrl:collective.cpp:1196-1343`、`06-rim-rs:crates/rimworld_sim/src/construct.rs:35-104`、`15-ss14-docs:src/en/space-station-14/core-tech/construction.md:23`、`19-citybound:cb_planning/src/construction/mod.rs:136`。
-9. **环境伤害**：主世界沿用 04 章温度/湿度/风场 + 阈值状态（`comfy±10`，60 tick 累积冻伤/中暑）；烟/毒气/瘴气不建分压，用格级 `exposure: u8` 累积到阈值施加 `poisoned/suffocating`；只有“基地/地下城/飞船”子玩法才引入房间级气体（Porcupine 房间模型，且需先修其拆分分气重复、温度矩阵对角错位、传热不守恒等缺陷）。依据：`06-rim-rs:crates/rimworld_sim/src/health.rs:1008-1085`、`18-cataclysm-dda:src/character_body.cpp:418`、`10-project-porcupine:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228`。
+9. **环境伤害**：主世界沿用 04 章温度/湿度/风场 + 阈值状态（`comfy±10`，60 tick 累积冻伤/中暑）；烟/毒气/瘴气不建分压，用格级 `exposure: u8` 累积到阈值施加 `poisoned/suffocating`（`exposure` 放状态效果/旁表——按 64×64 块懒分配或个体状态槽计数，不扩 03 的 4 B `ElemCell`，A-01/D-01）；只有“基地/地下城/飞船”子玩法才引入房间级气体（Porcupine 房间模型，且需先修其拆分分气重复、温度矩阵对角错位、传热不守恒等缺陷）。依据：`06-rim-rs:crates/rimworld_sim/src/health.rs:1008-1085`、`18-cataclysm-dda:src/character_body.cpp:418`、`10-project-porcupine:Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228`。
 10. **电力/设备网络**：M1–M2 不做；若后期做，仅做“局部网络”（≤256 节点）连通分量 + 周期集总求解（Porcupine `Grid.Tick` 顺序：稳定/可变产需 → 按需启停可变输出 → 储能充放 → 可变效率 → `IsOperating`）+ 世代索引；聚落层用“基础设施覆盖/等级”抽象。依据：`10-project-porcupine:Assets/Scripts/UtilityNetwork/Grid.cs:162`、`11-porcupine-fork:Assets/Scripts/UtilityNetwork/UtilityGrid.cs:162`、`14-space-station-14` §3.4、`12-mindustry:core/src/mindustry/world/blocks/power/PowerGraph.java:216-330`。
 11. **确定性与校验**：所有随机走 `stream(seed, sys, entity, tick, salt)`；所有原型 RON 主格式 + `deny_unknown_fields` + 引用/枚举/范围校验 + 未读字段报告；稳定字符串 ID；存档带版本 + 迁移表 + 内容指纹；战斗/掉落/死亡事件带 `rule_id/cause` 写事件史。依据：`14-space-station-14:Content.YAMLLinter/Program.cs:81`、`18-cataclysm-dda:src/generic_factory.h:139-584`、`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-123`、`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-242`。
 
@@ -61,7 +61,7 @@ Status: implemented
 
 **收益**
 - 与 02/04/05 章已锁定约束对齐：伤害/状态用 Q12 定点与枚举数组，不引入浮点裁决；健康/需求/腐坏/温度伤按 60/150/200/250/600 刻错峰，战斗/弹道/战役分预算（1 ms / 0.5 ms / 2 ms 可配），可在 4 ms 单步预算内通过“LOD + 活跃集 + 游标”达成。
-- 叙事与性能兼得：LOD2 可见个体有武器、4 区段伤情、状态效果与死亡原因；LOD3 英雄有完整部位/能力/医疗；LOD1 军团与 LOD0 战争只算聚合量，10⁴ 级军队不爆 tick；事件史带 `rule_id/cause`，支撑“可点开查一生”与故事筛选。
+- 叙事与性能兼得：LOD2 普通个体（`Settled`/`Loaded` 分区）有武器、4 区段伤情、状态效果与死亡原因；LOD3 英雄（`Loaded` 分区 + 持久标记）有完整部位/能力/医疗；LOD1 军团与 LOD0 战争只算聚合量，10⁴ 级军队不爆 tick；事件史带 `rule_id/cause`，支撑“可点开查一生”与故事筛选。
 - 数据驱动与 Mod 友好：`DamageTypeDef/StatusEffectDef/ItemDef/RecipeDef/BuildingDef/EquipmentDef/BodyPlanDef` 七张 RON 表 + 加载期校验；新增装备/怪物/建筑主要改数据；稳定 ID + 内容指纹 + 迁移链保证存档与 Mod 兼容。
 - 战斗、物品、建造共享同一套 `EffectQueue`/`Reservation`/`Stock` 基础设施，避免“经济一套物品、制造一套物品、战斗一套物品”的三套账；预扣/退款、先匹配后移除、TTL 预留从第一天防止抢物/丢任务/双花。
 - 电力/载具/房间大气列为可选，避免 M1 范围膨胀；局部网络/状态图/载具蓝图都有现成锚点可随时升级。
@@ -69,15 +69,15 @@ Status: implemented
 **代价与已知上限**
 - LOD2 四区段 + 标量健康仍无法表达“断手导致无法持弓”“器官损伤导致代谢异常”等细节；这些只在 LOD3 出现，普通个体的“理由”深度受限。
 - 双轨（军团/个体、账本/实体物品）需要严格的守恒闸门与兑换接口，否则会出现“账本有 100 兵、场上只物化 80”或“木材扣了两次”的错账；开发与测试成本高于单轨。
-- 战斗预算（1 ms/0.5 ms/2 ms）与分频表为 `[设计建议]`，未实测；若 1024² 世界同屏战斗单位超过 200 或弹道数超过 200，需要进一步分帧/降级（如把部分近战改为每 2 tick 结算、把远处战斗降为 LOD1）。
+- 战斗预算（1 ms/0.5 ms/2 ms）与分频表为 `[设计建议]`，未实测；若 1024² 世界同一 `Loaded`/`Settled` 分区内战斗单位超过 200 或弹道数超过 200，需要进一步分帧/降级（如把部分近战改为每 2 tick 结算、把 `Periphery` 战斗降为 LOD1）。
 - 不采用程序化生产 DSL 会限制“极端复杂配方”的 Mod 表达力；用多个 `RecipeDef` 组合可覆盖大多数场景，但“条件分支/循环生产”需等 Nice 项的脚本钩子。
 - 不采用瓦片级大气意味着主世界无法做“气密房间/真空/分压爆炸”；若产品需要“太空站/飞船”子玩法，需要另立房间级模型并修正 Porcupine 缺陷，存在两套环境账的风险。
-- LOD3 部位树/医疗的 UI 与调试成本高；若英雄数量超过 24 或玩家频繁点开普通个体，可能触发 LOD3 预算上限，需要“按需升级 + 冷却降级”。
+- LOD3 部位树/医疗的 UI 与调试成本高；若 `Loaded` 分区英雄数量超过 24 或玩家频繁 `Pinned` 普通个体（持久标记、入档），可能触发 LOD3 预算上限，需要“按需升级 + 冷却降级”。
 
 **触发重访的信号**
 - `wb_headless --bench` 显示 LOD2 战斗结算 >1.5 ms/tick、弹道 >1 ms/tick 或 LOD1 战役 >3 ms/回合 → 调整预算/分频/上限，或把 LOD2 近战改为每 2 tick 结算、把远处战斗降为 LOD1。
 - 玩家反馈“普通个体受伤不够有故事”（需要断肢/失明/中毒细节）→ 把 LOD2 四区段扩展为 6 区段或对“老兵/队长”自动升 LOD3；同时评估 UI 与性能。
-- 同屏战斗单位常态 >200 或出现 10³ 级会战 → 提前启用 LOD1 军团并增加“会战观战”模式（参考 FMG 排练/回合），而非继续加 LOD2 预算。
+- 同一 `Loaded`/`Settled` 分区内战斗单位常态 >200 或出现 10³ 级会战 → 提前启用 LOD1 军团并增加“会战观战”模式（参考 FMG 排练/回合），而非继续加 LOD2 预算。
 - Mod/内容需求出现“条件分支生产/复杂机械” → 启动 Nice 项脚本钩子或局部 `ConstructionGraph`；同时加加载期校验与版本化。
 - 产品决定做“基地/地下城/飞船”子玩法 → 启动备选 3（房间级大气），先修 Porcupine 缺陷并定义与 04 章温度场的边界，避免两套账。
 - 多人联机进入主线 → 重新审视战斗/掉落随机：绑定命令序号/实体 ID 而非 tick，按 T14 的权威主机镜像/预测方案调整 `stream` 参数；同时校验事件史与快照的一致性。

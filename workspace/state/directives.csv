@@ -18,3 +18,7 @@ D16,2026-12-17,用户消息,把全部任务与指示牢牢写入当前文件夹 
 D17,2026-12-17,用户消息,IDEAS LAB：①完备内容/生物 API 系统(脚本化行为逻辑，编程对抗范式) ②极小快速决策模型(联网搜索 jev 等) ③生物脚本 API；分配子进程调查/clone/讨论/辩论/架构测试，采纳与否看探索结果,synthesis/ideas/ + README/REGISTRY + proposed note；I-01 探索已派发；I-02 排队,active
 D18,2026-12-17,用户消息,"调查基本完成后新建 E:/新worldbox项目调查/game 文件夹开始逐步实现(任务/实现/测试/审核/合并)，不只是调研写文档；子进程未满32","game git 仓库 + IMPLEMENTATION_PHASE_PLAN.md(I0-I6) + impl_tasks.csv + CLAUDE.md §7；已派发 I0 脚手架与 docs 两个实现子进程",active
 D19,2026-12-17,用户消息,"代码实现与文档的 git/GitHub 分支/worktree 分开管理；保存好 git token；子进程×worktree×GitHub 分支团队级开发，含实际截图测试/功能测试/多子进程合并，主进程管理分配","COLLAB_WORKFLOW.md；game 独立 repo 推 game 分支；game-worktrees/；token 存 .secrets/gh_token.txt + setx GH_TOKEN；实现流水线与合并门禁",active
+
+D20,2026-12-17,用户消息,"以后这些删除也直接进行 不要询问我；子进程整理误放文件/空目录/临时产物等可再生成路径的清理删除直接执行，不向用户确认（受限：不删 repos/ 原始草案 .git .secrets 用户目录，精确路径）",active
+
+D21,2026-12-17,用户消息,"不要让大量子进程闲置：调查完成后大量编码实现/测试/审查/修改已有实现；不能并发时做资料搜集等；主进程是规划管理分配统筹领导者，各种活都要子进程干",active

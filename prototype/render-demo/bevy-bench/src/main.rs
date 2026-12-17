@@ -45,10 +45,14 @@ struct Sim {
 #[derive(Resource, Default)]
 struct Timing {
     last: Option<Instant>,
+    first: Option<Instant>,
+    last_main: f64,
     frame_idx: usize,
     deltas: Vec<f64>,
     sys_ms: Vec<f64>,
     sort_ms: Vec<f64>,
+    main_ms: Vec<f64>,
+    rest_ms: Vec<f64>,
 }
 
 fn main() {
@@ -65,7 +69,7 @@ fn main() {
                 .set(WindowPlugin {
                     primary_window: Some(Window {
                         title: format!("bevy-bench — {n} sprites (Bevy 0.20.1 built-in Sprite)"),
-                        resolution: WindowResolution::new(1280, 720),
+                        resolution: WindowResolution::new(1280, 720).with_scale_factor_override(1.0),
                         present_mode: PresentMode::AutoNoVsync,
                         ..default()
                     }),
@@ -77,6 +81,7 @@ fn main() {
         .insert_resource(BenchCfg { n, frames, warmup, out })
         .insert_resource(Timing::default())
         .add_systems(Startup, setup)
+        .add_systems(First, mark_first)
         .add_systems(Update, update_sim)
         .add_systems(Last, measure)
         .run();
@@ -400,8 +405,16 @@ fn stat(v: &[f64]) -> (f64, f64, f64, f64, f64) {
     (s.iter().sum::<f64>() / n as f64, pct(50.0), pct(95.0), pct(99.0), *s.last().unwrap())
 }
 
-fn measure(mut timing: ResMut<Timing>, cfg: Res<BenchCfg>) {
+fn mark_first(mut timing: ResMut<Timing>) {
+    timing.first = Some(Instant::now());
+}
+
+fn measure(mut timing: ResMut<Timing>, cfg: Res<BenchCfg>, window: Single<&Window>) {
     let now = Instant::now();
+    let main = timing.first.map(|f| (now - f).as_secs_f64() * 1000.0).unwrap_or(0.0);
+    if timing.frame_idx == cfg.warmup / 2 {
+        println!("window: physical={}x{} scale_factor={} present_mode={:?}", window.physical_width(), window.physical_height(), window.scale_factor(), window.present_mode);
+    }
     if let Some(last) = timing.last {
         let d = (now - last).as_secs_f64() * 1000.0;
         if timing.frame_idx > cfg.warmup {
@@ -409,19 +422,25 @@ fn measure(mut timing: ResMut<Timing>, cfg: Res<BenchCfg>) {
             let (a, b, c) = SYS_MS.with(|c| *c.borrow());
             timing.sys_ms.push(a + b + c);
             timing.sort_ms.push(b);
+            timing.main_ms.push(main);
+            let rest = d - timing.last_main;
+            timing.rest_ms.push(rest);
         }
     }
     timing.last = Some(now);
+    timing.last_main = main;
     timing.frame_idx += 1;
     let total = cfg.warmup + cfg.frames + 1;
     if timing.frame_idx >= total {
         let (mean, p50, p95, p99, max) = stat(&timing.deltas);
         let (smean, s50, s95, s99, _smax) = stat(&timing.sys_ms);
         let (_, q50, q95, q99, _) = stat(&timing.sort_ms);
+        let (mm, mp50, mp95, _, _) = stat(&timing.main_ms);
+        let (rm, rp50, rp95, _, _) = stat(&timing.rest_ms);
         let fps_p50 = 1000.0 / p50.max(1e-6);
         let fps_1low = 1000.0 / p99.max(1e-6);
         let json = format!(
-            "{{\n  \"engine\": \"bevy 0.20.1 (built-in Sprite)\",\n  \"sprites\": {},\n  \"frames\": {},\n  \"warmup\": {},\n  \"present_mode\": \"AutoNoVsync\",\n  \"window\": \"1280x720\",\n  \"camera_scale\": 0.5,\n  \"msaa\": \"Off\",\n  \"frame_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}, \"max\": {:.4}}},\n  \"fps_p50\": {:.2},\n  \"fps_1pct_low\": {:.2},\n  \"sim_system_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"sort_ms\": {{\"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"ok_60fps_p95\": {}\n}}\n",
+            "{{\n  \"engine\": \"bevy 0.20.1 (built-in Sprite)\",\n  \"sprites\": {},\n  \"frames\": {},\n  \"warmup\": {},\n  \"present_mode\": \"AutoNoVsync\",\n  \"window\": \"1280x720\",\n  \"camera_scale\": 0.5,\n  \"msaa\": \"Off\",\n  \"frame_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}, \"max\": {:.4}}},\n  \"fps_p50\": {:.2},\n  \"fps_1pct_low\": {:.2},\n  \"sim_system_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"sort_ms\": {{\"p50\": {:.4}, \"p95\": {:.4}, \"p99\": {:.4}}},\n  \"main_schedule_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}}},\n  \"render_present_ms\": {{\"mean\": {:.4}, \"p50\": {:.4}, \"p95\": {:.4}}},\n  \"ok_60fps_p95\": {}\n}}\n",
             cfg.n,
             timing.deltas.len(),
             cfg.warmup,
@@ -439,6 +458,12 @@ fn measure(mut timing: ResMut<Timing>, cfg: Res<BenchCfg>) {
             q50,
             q95,
             q99,
+            mm,
+            mp50,
+            mp95,
+            rm,
+            rp50,
+            rp95,
             p95 <= 16.667
         );
         println!("{json}");

@@ -15,6 +15,7 @@
 - 只写：任务书指定的路径（`reports/<id>/…`、`synthesis/themes/NN-…`、`synthesis/blueprint/research-*.md`、`synthesis/ideas/I-XX-…`、`prototype/…`）。
 - **不修改**：`repos/`、`web_refs/`、`E:/worldbox/`、`E:/worldbox-审查/`、他人正在写的文件、`.agents/notes/`（主进程独占）、`SHARED_CONTEXT.md`（只读）。跨领域发现追加到 `synthesis/blueprint/INBOX.md`。
 - **不操作 git**（提交/推送由主进程统一执行）；**不运行**被调研项目的构建/脚本/测试（原型任务除外，在 `prototype/` 内）。
+- **清理删除（U20/D20）**：对自己创建的错位目录、空目录、临时构建产物、原型中间文件、可再生成缓存**直接清理，不再询问用户**；只删本工程可再生成路径，用相对路径或精确全路径，禁止把工程根/`repos/`/原始草案/`.git`/`.secrets/`/用户个人目录作为删除参数；拿不准就跳过并记录日志。
 
 ## 2. 质量与产出标准（摘要）
 

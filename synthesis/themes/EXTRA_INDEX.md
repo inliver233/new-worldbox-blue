@@ -21,8 +21,8 @@
 - synthesis/themes/15-combat-health-items-building.appendix.md — 专题 15 附录：RON Schema 草案（DamageType/StatusEffect/Item/Recipe/Building/BodyPlan）、LOD 预算表、逐项目补充参数与锚点回读核验记录 — 约 14,000 字符（中文约 4,600 字）— 专题 15
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-15-combat-health-items-building.md — 专题 15 决策 Agent Note（首选路线、5 组备选对手、后果与重访信号；verify=ok）— 约 13,500 字符（中文约 4,700 字）— 专题 15
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-08-civilization-politics.md — 专题 08 决策 Agent Note（具名名册+整数距离场疆域+40/400 刻周期+可解释历史账本；备选对手含最强论据；后果与重访信号，verify=ok）— 约 11,660 字符（中文约 3,250 字）— 专题 08
-- synthesis/themes/13-data-driven-modding-reverse.md — 专题 13 正文（数据驱动/Mod 架构/逆向 API：16 条共识、6 组冲突裁决、P1–P8 算法、76 条源码锚点与 32 条 REPORT 锚点）— 约 17,000 中文字 — 专题 13
-- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-13-data-driven-modding-reverse.md — 专题 13 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号；verify=ok）— 约 2,700 中文字 — 专题 13
+- synthesis/themes/13-data-driven-modding-reverse.md — 专题 13 正文（数据驱动/Mod 架构/逆向 API：16 条共识、6 组冲突裁决、P1–P8 算法、76 条源码锚点与 32 条 REPORT 锚点；R2-04 修订：WASM/脚本化 mod 运行时 deferred；段号引 R0 v0.2 SAVE 行号）— 约 18,000 中文字 — 专题 13
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-13-data-driven-modding-reverse.md — 专题 13 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号；R2-04 修订：WASM/脚本化 mod 运行时 deferred；R0 v0.2/M-04/M-05 对齐；verify=ok）— 约 3,000 中文字 — 专题 13
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-04-architecture-paradigms.md — 专题 04 决策 Agent Note（显式 SoA + 固定阶段 + 定向事件的内核，ECS 仅视图、脚本仅意图；备选对手含最强论据；后果与重访信号）— 约 2,362 中文字（总 8,752 字符）— 专题 04
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-05-simulation-loop-scheduling.md — 专题 05 决策 Agent Note（固定步长分层时间轴、分频注册表与时间轮命令队列；备选对手含最强论据；后果与重访信号）— 约 2,996 中文字（总 9,410 字符）— 专题 05
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-06-agent-ai-jobs.md — 专题 06 决策 Agent Note（可见个体效用 + 声明式工作 + 预留，宏观考虑式人生事件；备选对手含最强论据；后果与重访信号）— 约 2,942 中文字（总 9,328 字符）— 专题 06

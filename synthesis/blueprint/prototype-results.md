@@ -169,3 +169,60 @@
 - Rhai 的多脚本/多 `Dynamic` 类型（字符串/Map）路径、`on_progress` 全局预算中止（而非 `max_operations`）、`no_float`/`only_i64` 裁剪后的性能差异。
 - 更复杂脚本（200–1000 ops 的状态机/记忆逻辑）下三者的成本曲线与每脚本状态序列化（存档/`world_hash`）耗时；空闲机器上按《13》§12 复测（本轮有后台负载，部分指标波动 20–40%）。
 - Luau/Lua 5.4（`mlua`）、LuaJIT、QuickJS 等未测（见 `prototype/script-bench/README.md` 局限）。
+
+## content-schema 内容校验原型（2026-12-17）
+
+- **原型路径**：`prototype/content-schema/`（独立 Cargo 项目；`README.md` 含数据说明、DSL 修改清单、局限；原始 stdout 见 `prototype/content-schema/results/{validate.txt,demo-errors.txt,gen_500_5000.txt,run1.txt,run2.txt,run3.txt}`；生成数据集 `data/generated/` 可删可重建）
+- **验证对象**：`research-content-creature-rules.md` §2（CreatureDef：Def/extends/patch/variants/tags/LOD/12 组字段）与 §3（Trigger→Condition→Effect 闭合变体规则 DSL）、§4.4 索引（ev_index / tag_index / 周期错峰 / 位集）、§6.6 L1/L2 门禁、§7 性能预算（规则求值 ≤ 0.5 ms/tick 目标）
+- **依赖**：`serde 1.0.230`（derive）+ `ron 0.8.1`（传递 base64/bitflags）。**最小依赖，未引入 TOML/JSON/并发框架**。RON 0.8 默认要求 `Option` 字段写 `Some(...)`，原型在反序列化时启用 `implicit_some` 扩展（`ron::Options::with_default_extension(Extensions::IMPLICIT_SOME)`），使草案 §2.4 的省略写法可解析（必须写进格式约定）。
+- **构建**：`rustc 1.100.1 (20ddd0171 2026-11-25)`，`x86_64-pc-windows-msvc`，`[profile.release] opt-level=3, lto="thin", codegen-units=1`（首次冷构建约 36 s）。
+- **命令**：`cargo test --release`（10 项集成测试全过，约 0.15 s）→ `cargo run --release`（校验 `data/` + 5 场景匹配烟测）→ `cargo run --release -- --demo-errors` → `cargo run --release -- --gen 500 --rules 5000 --out ...` → `cargo run --release -- --bench --times 3`（全量约 2–4 s）。共 3 次完整 `--bench` 运行。
+- **硬件**：i7-12700H（14C/20T，24 MiB L3）/ 15.8 GiB RAM / Windows 11 Home China 10.0.26100（同 sim-core；程序打印 `PROCESSOR_IDENTIFIER`/逻辑 CPU 数）。下文硬件列简写为 `i7-12700H/20T · Win11`。
+- **口径**：内存用自写计数全局分配器（包装 `System`）实测**存活/峰值字节**（非 `size_of` 估算）；计时 `std::time::Instant`；每规模 3 次完整管线（每次重读磁盘），每次 100 个查询（10 热身 + 100 计时）取中位数/均值/P95/max，下表为 **3 次运行的中位数**。测试机有后台负载未隔离。
+
+### 数据与规模
+
+- **手写样例**：`data/creatures/` 53 个文件 = 8 个 abstract 模板 + 45 个具体生物（12 原型：食草/群居/食叶/独居捕食/群猎/幻想/亡灵/元素/巨兽/神话/恶魔/智慧种族；LOD 0–3 全覆盖；`myth_tier` 0–4 全覆盖），`data/rules/` 6 个文件 29 条规则（`data/rules/`：3 个 `Template` + 24 条草案 R-01…R-24 的合法 RON 改写 + `r_fire_elemental_absorb`、`r_zombie_grapple`；`Handwritten`/`Template`/`Derived`/`Variant` 四种 source）；变体展开后 64 个 concrete / 19 个变体实例；标注 `data/registry.ron`（tags 67 / biomes 26 / status_effects 24 / traits 15 / events 20 / items 46 等 14 张表）；全量 80,177 B（78.3 KiB），**0 error / 0 warning**。机制覆盖：单/多层继承、多继承（`bone_dragon = tpl_mythic_base + tpl_undead_base`）、6 类补丁（ReplaceNum/ReplaceStr/Relative/Proportional/Append/Delete）、variants、stages、tags 并集。
+- **生成器**：`--gen N --rules M`（确定性 SplitMix64；生物约 80% `extends` 模板并省略与父相同字段，约 25% 带变体、10% 带成长阶段；规则约 20% 为 `Tick(every: 2..20)`，`source` 混合）。`500/5000`：500 生物文件（12 模板 + 488 具体 → 671 concrete）+ 26 规则文件，**2.79 MiB**，生成+写盘 0.23–0.25 s；`1000/20000`：1000 生物文件 + 101 规则文件（1355 concrete），**9.30 MiB**，生成+写盘 0.53 s。两规模校验均 0 错 0 警。
+- **错误样本**：`data/invalid/`（6 个生物文件 + 1 个规则文件）经同一管线得到 79 error + 2 warning，覆盖 22 类诊断码（解析/serde 错带 `file:line:col` + 最近合法值建议；语义/引用错带 `文件 + 条目 id + 字段路径 + hint`）。
+
+### 结果表
+
+| 基准项 | 规模 | 实测耗时（中位数） | 吞吐 / 备注 | 硬件 |
+|---|---|---|---|---|
+| 手写数据：解析 RON（53+6 文件，78.3 KiB） | 53 生物（64 concrete）/ 29 规则 | 1.21 ms（冷 IO 13.8 ms，热 1.2 ms 级） | 0 错 0 警；合并 0.83 ms、校验 0.34 ms、索引 0.02 ms | i7-12700H/20T · Win11 |
+| **IO 读文件**（含目录 BFS） | 500 生物文件 + 26 规则文件 | **109.3 ms**（三次 118.0/109.3/101.2） | ~0.2 ms/文件；占总管线 70% | 同上 |
+| RON 解析（serde） | 500 / 5,000 | **27.0 ms**（27.3/27.0/26.2） | 5.4 µs/规则 | 同上 |
+| 合并 extends + patch + 变体展开 | 500 / 5,000 | **7.0 ms**（7.12/6.96/6.83） | concrete 671（183 变体） | 同上 |
+| 校验（Schema + 引用 + 规则健康 + lint） | 500 / 5,000 | **9.5 ms**（9.29/9.80/9.52） | 0 error / 0 warning | 同上 |
+| 索引构建（ev/tag/periodic/位集） | 500 / 5,000 | **1.07 ms**（1.07/1.16/0.97） | ev_keys 36、ev postings 3952（单 key 最大 676）、periodic 8 桶 1048、tag postings 2709；结构化估算 225 KiB | 同上 |
+| **管线合计（不含生成）** | 500 / 5,000（2.79 MiB） | **156.5 ms**（161.8/156.5/143.7） | 规则 event 1329 / tick 1048 / other 2623；常驻堆 8.02 MiB、峰值 10.62 MiB | 同上 |
+| **IO 读文件** | 1,000 生物文件 + 101 规则文件 | **220.1 ms**（251.1/214.1/220.1） | 占总管线 59% | 同上 |
+| RON 解析（serde） | 1,000 / 20,000 | **94.2 ms**（91.2/94.2/95.5） | 4.7 µs/规则（9.3 MiB 数据） | 同上 |
+| 合并 extends + patch + 变体展开 | 1,000 / 20,000 | **14.0 ms**（13.9/14.7/14.0） | concrete 1355（367 变体） | 同上 |
+| 校验（Schema + 引用 + 规则健康 + lint） | 1,000 / 20,000 | **36.2 ms**（36.2/35.2/37.0） | 0 error / 0 warning | 同上 |
+| 索引构建 | 1,000 / 20,000 | **5.02 ms**（5.02/5.18/4.75） | ev postings 15,906（单 key 最大 2645）、periodic 4,094、tag postings 10,712；结构化估算 901 KiB | 同上 |
+| **管线合计（不含生成）** | 1,000 / 20,000（9.30 MiB） | **372.6 ms**（395.9/362.3/372.6） | 规则 event 5229 / tick 4094 / other 10677；常驻堆 27.31 MiB、峰值 33.24 MiB；释放后残留 ~2.6 KiB/次（不随规模增长） | 同上 |
+| **规则匹配·100 查询中位数** | 500 / 5,000，top_k=5 | **7.30 µs**（7.70/7.30/7.30） | 均值 10.9 µs、P95 30.4 µs、max 44.9 µs；100 次合计 ~1.1 ms | 同上 |
+| 匹配·100 查询中位数 | 1,000 / 20,000，top_k=5 | **44.6 µs**（45.0/40.1/44.6） | 均值 64.0 µs、P95 195.7 µs、max 247.9 µs；100 次合计 ~6.4 ms | 同上 |
+| 候选漏斗（每查询平均） | 500 / 5,000 | ev 183 + periodic 命中 173 → 位集后 209 → `when` 后 26 → 权重掷骰通过 14 | 位集滤掉 ~47% | 同上 |
+| 候选漏斗（每查询平均） | 1,000 / 20,000 | ev 733 + periodic 命中 666 → 位集后 824 → `when` 后 108 → 权重掷骰通过 59 | 位集只滤掉 ~41%；`eval_cond` 以 `&str` 比较为主 | 同上 |
+
+> 表注：查询为 100 个**随机上下文**（12 类事件 key 之一、随机生物/变体作 subject/target、随机状态/群系/天气/距离/伤害类型，与规则无相关性偏置）。每规模 3 次完整运行取中位；同一规模三次的解析/校验/索引波动 < 10%，查询中位波动 ~10–15%（首次冷 IO 可达热缓存 1.6–2×）。所有手写/生成数据校验 0 错， Smoke 5 场景（狼群捕猎、火元素遇水、丧尸遇圣伤、染疫丧尸接触精灵、红龙吐息命中树精）命中预期规则且确定可复现（单测断言）。
+
+### 对蓝图性能预算的结论
+
+1. **Schema/RON/校验管线可行且便宜**：1000 生物/20000 规则的完整“解析→继承→校验→索引”管线 373 ms（其中 59% 是 Windows 上 1000+ 个文件的打开/读取 IO，RON 解析 94 ms、校验 36 ms、合并 14 ms、索引 5 ms），常驻堆 27.3 MiB、峰值 33.2 MiB；手写 53 生物/29 规则 < 1 ms（不含 IO）。瓶颈顺序：**IO（每定义一文件）> RON 解析 > 校验 > 合并 > 索引**。生产若把生物合并成更少的文件，解析将成为首项（~4.7 µs/规则），仍在启动期一次性可接受范围。
+2. **规则 DSL 现状不能直接落盘为 RON**：草案的比较运算符（`Hunger(> 0.30)`、`Dist(Other, <= 9)`）、未加引号标识（`Replace(palette, "white")`）、位置/命名参数混用（R-12/R-24）、`Exists(Selector, Cond)` 与 §3.2 语法矛盾（R-01/R-05）、`None` 目标、事件名内嵌参数（`killed_by_tag:undead`、`ability:fire_breath`）、`HasEffect("wet") == false` 都不是合法 RON 或自相矛盾；必须改为闭合枚举/命名参数/显式无目标角色（本原型改写清单见 `prototype/content-schema/README.md` §7.3，共 10 条）。另外 RON 0.8 的 `Option` 字段必须启用 `implicit_some` 或全量写 `Some(...)`，应写入 20 章格式规范。
+3. **错误报告**：serde/解析错误天然带 `file:line:col`，可自动从 serde 错误文本提取枚举/字段候选并给最近值建议；语义/引用错误只有 `文件 + 条目 id + 字段路径 + hint`（RON 0.8 serde 不暴露逐字段 Span；全量行号需 `ron::Value`+位置映射或自制解析）。审查型门禁（L1/L2）够用，编辑器级定位需补。
+4. **规则匹配：当前最小索引不满足 §7 的 0.5 ms/tick 目标**。20k 规则、随机查询下每次查询 44.6 µs（P95 196 µs），候选漏斗：~1400 候选（ev 733 + 周期 666）→ 位集后 824（只滤 41%）→ `when` 后 108 → 命中 59。折算 500 事件/tick ≈ **22–32 ms/tick** `[推断]`，是 0.5 ms 目标的 40–60 倍、100 ms tick 的 22–32%。原因与必须补的优化：(a) `ev_index` 只有 36 个 key，单 key 平均 440–2600 条规则，事件索引本身不具选择性 → 需 `(event × subject_tag)` 复合倒排或 SS14 式 `pair_cache`（按 `def_id × target_tag_bits` 缓存候选）；(b) 位集只收集 `All` 顶层 `Tag`/`TagOf(Other)` 正合取，`Any`、`Not`、无标签原子使 `need_subject` 为空而短路 → 规则必须规范化为顶层正合取或编译器提升约束，并在 `validate()` 对无 subject 标签约束的规则告警；(c) `Tick(every)` 周期规则 4094 条分布在 8 个桶，哈希错峰后单实体每 tick 仍平均 ~660 条候选 → 需 `(period, phase, subject_tag)` 二次分桶，或模板展开时限制 `Tick` 规则占比；(d) `eval_cond` 以字符串比较 tag/status，未编译为 u16 ID/位集，预计编译后可降一个量级 `[推断]`。
+5. **内存**：~1.4–1.6 KiB/规则（含未编译字符串与索引，启动期一次性）；索引结构化部分仅 225 KiB（5k 规则）/ 901 KiB（20k 规则）。释放后残留 ~2.6 KiB/次且与规模无关（进程级一次性分配）；索引构建 5 ms/20k 规则，不是瓶颈。
+6. **DSL 额外硬要求**：`Tick(every)` 为周期规则时应按 `(N, subject)` 错峰且禁止 `every=1`（`Tick(every: 0)` 已在原型报错）；`weight`/`priority`/`cooldown` 范围、恒真/恒假仅允许 `Template`、`Not(Not)`、空 `All/Any/Chain`、`Derived.from` 必须指向 `Template` 等均可静态校验并在原型中落地为诊断码；`validate()` 必须“一次报全”而非遇首个错误即停（原型 79 条错误一次输出）。
+
+### [待验证]
+
+- `(event × subject_tag)` 复合倒排 + 条件编译为 u16 ID/位集 + `pair_cache` 后，20k 规则的每事件候选能否降到 ≤ 20 条、单次查询 ≤ 5 µs，500 事件/tick 能否进入 0.5 ms 预算；`(period, phase, subject_tag)` 二次分桶后周期规则候选的下降幅度。
+- 用“规则模板 × 标签对 → Derived”编译期展开替换随机规则生成器后的真实规则体积、候选漏斗与 `pair_cache` 命中率（本轮随机规则集是最坏情况，不可与研究 §7 的“每事件 12 条候选”直接对比）。
+- 生物改“每类一文件/单文件多定义”后的 IO 成本（当前 1000 文件 220 ms）；`ron::Value`/span 或自制解析器提供语义错误全量行号的成本。
+- 空闲机器按《13》§12 复测（本轮未隔离后台负载；查询中位三次波动 ~10–15%）；冷构建/增量构建时间（首次 release 构建约 36 s，lto=thin）。
+- 热重载、代码生成（Rust 常量/枚举表）、本地化键表（zh-CN/en）、Mod 覆盖与 `migration.ron`、模板×标签展开器、规则实际执行（EffectQueue/冷却环/空间查询/`pair_cache`）——均未在本原型实现。

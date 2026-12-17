@@ -2,7 +2,7 @@
 
 use crate::cell::*;
 use crate::content::*;
-use crate::entities::NONE_U32;
+use crate::entities::{Cue, NONE_U32};
 use crate::rng::{salt, stream, Tick, WorldSeed};
 use crate::schedule::*;
 use crate::sim::*;

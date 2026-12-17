@@ -1,14 +1,14 @@
 # 专题 13：数据驱动、Mod 架构与逆向 API
 
-> 专题定位：为《新世界盒》确定“内容如何用数据声明、模组如何无侵入扩展、脚本与钩子放在哪一层、闭源宿主逆向经验如何取舍”的路线与契约边界。 | 核心相关项目：31-neomodloader、w06-modloader-wiki、32-worldbox-mcp、33-zhulu-rebuild、34-worldbox-multiplayer、35-dfhack、36-df-structures、18-cataclysm-dda、14-space-station-14、13-widelands、12-mindustry、10-project-porcupine、11-porcupine-fork、07-keeperrl、27-neighborly、03-worlds、04-songs-of-foss、06-rim-rs、09-goblin-camp、08-dwarfcorp、16-veloren、23-thrive、17-project-alice、28-cultivation-world-sim | 置信度：高（回查 24 份 REPORT/DEEP_DIVE；在 `repos/` 逐行核验 76 条源码锚点、32 条 REPORT 锚点；行为性结论未实测）
+> 专题定位：为《新世界盒》确定“内容如何用数据声明、模组如何无侵入扩展、脚本与钩子放在哪一层、闭源宿主逆向经验如何取舍”的路线与契约边界。 | 核心相关项目：31-neomodloader、w06-modloader-wiki、32-worldbox-mcp、33-zhulu-rebuild、34-worldbox-multiplayer、35-dfhack、36-df-structures、18-cataclysm-dda、14-space-station-14、13-widelands、12-mindustry、10-project-porcupine、11-porcupine-fork、07-keeperrl、27-neighborly、03-worlds、04-songs-of-foss、06-rim-rs、09-goblin-camp、08-dwarfcorp、16-veloren、23-thrive、17-project-alice、28-cultivation-world-sim | 置信度：高（回查 24 份 REPORT/DEEP_DIVE；在 `repos/` 逐行核验 76 条源码锚点、32 条 REPORT 锚点；行为性结论未实测） | 修订（R2-04，2026-12-17；v0.2 对齐）：WASM/脚本化 mod 运行时按 I-01 裁决标 **deferred**（不建 `wb_script`、不在蓝图书范围，见 §F1、§P8）；存档段号一律引 `CONTRACTS-R0` v0.2 SAVE 表行号〔R0:C-03/SAVE-17/19/20〕、不写死数字；并采纳 `SHARED_CONTEXT.md` §9 M-04（规则原子以 `wb_data::dsl::atoms` 为单一真源）与 M-05（WASM 若启用 wasmi 为确定性默认后端）
 
 ## 一句话结论
 
-首版以 RON 强类型原型库为核心，配加载期强校验、显式补丁语义与内建钩子/命令扩展点；脚本与热重载分级开放，不依赖运行时反射或字节码补丁。
+首版以 RON 强类型原型库为核心，配加载期强校验、显式补丁与内建钩子/命令扩展点；脚本运行时 deferred，热重载分级开放，不依赖运行时反射或字节码补丁。
 
 ## 执行摘要（≤600 字）
 
-共识大于分歧：18/14/13/12/10/07/27/06/03/04 等均收敛到“外部数据声明内容、代码只做解释”，差别在格式与校验强度。最强实践是 18 的 `generic_factory`（统一工厂 + 延迟继承 + 未读字段审计）、14 的多父继承 + partial 覆盖 + YAML Linter、36/35 的“结构 IDL 单一事实源生成 C++/Lua 反射”、31 的“依赖图 + 事务式启用 + 资源覆盖 + 插件数据命名空间”。脚本共识是“数据定义与行为解释分离、热点不进 VM”（13 生产程序、12 计费 VM、16 WASM）；31/32/33/34 的补丁/反射是闭源宿主无扩展点时的被迫路线，无 ABI、不可卸载。三大分歧：校验严格 vs 宽松（G21）、Mod 状态自有快照 vs 宿主容器（G20）、脚本载体数据 DSL vs WASM/Lua/C#/反射（G09）。裁决：自研默认严格校验、存档段 20 `mod_data`（带 schema 版本）、RON + 闭集规则 DSL 优先、WASM 列 P3、不把 Lua/反射/字节码热补丁作首选。首要行动：M0–M1 落地 `wb_data` 原型库、`wb_api` 命令/只读视图/事实流/钩子四件套、`wb_mod` 清单与事务式启用计划，避免 WorldBox 被迫反射的五个教训。
+共识大于分歧：18/14/13/12/10/07/27/06/03/04 等均收敛到“外部数据声明内容、代码只做解释”，差别在格式与校验强度。最强实践是 18 的 `generic_factory`（统一工厂 + 延迟继承 + 未读字段审计）、14 的多父继承 + partial 覆盖 + YAML Linter、36/35 的“结构 IDL 单一事实源”、31 的“依赖图 + 事务式启用 + 资源覆盖 + 插件数据命名空间”。脚本共识是“数据定义与行为解释分离、热点不进 VM”（13/12/16）；31/32/33/34 的补丁/反射是闭源宿主无扩展点时的被迫路线。三大分歧：校验严格 vs 宽松（G21）、Mod 状态快照 vs 宿主容器（G20）、脚本载体（G09）。裁决：自研默认严格校验、存档 `mod_data` 段（带 schema 版本，〔R0:C-03/SAVE-20〕）；P0–P2 仅数据驱动（RON 覆盖 + H01–H19 钩子）+ 闭集规则 DSL（I-01 B），WASM/脚本化 mod 运行时标 deferred（不建 `wb_script`、不在蓝图书范围），不把 Lua/反射/热补丁作首选。首要行动：M0–M1 落地 `wb_data` 原型库、`wb_api` 四件套（命令/只读视图/事实流/钩子）、`wb_mod` 清单与事务式启用计划。
 
 ## 证据地图
 
@@ -69,11 +69,11 @@
 - 代价：生成器本身是长期维护资产（Perl/XSLT 或宏/过程宏）；调试生成代码更难；错一个字段顺序会改变全部偏移（`36` 明确“字段顺序即布局”，并要求 version 迁移）。
 - 适用条件：自研用 Rust 时不必抄 Perl/XSLT，可从 `serde` + 过程宏/`build.rs` + schema 导出开始：一个 `#[derive(Def)]` 同时产出加载校验、字段元数据、编辑器 schema 与 LLM/工具描述。
 
-**C5（数据定义与行为执行分离，热点不进脚本 VM）** 结论：内容用声明式数据写；规则用闭集动作/条件的数据 DSL 表达并在加载期编译为强类型动作；只有低频、需任意逻辑的扩展才进沙箱脚本，且必须计费。
+**C5（数据定义与行为执行分离；蓝图阶段不设脚本层）** 结论：内容用声明式数据写；规则用闭集动作/条件的数据 DSL 表达并在加载期编译为强类型动作，规则原子以 `wb_data::dsl::atoms` 为单一真源（`SHARED_CONTEXT.md` §9 M-04）；蓝图阶段（P0–P2）不引入脚本运行时——WASM/Rhai/Luau 等沙箱脚本为 **deferred**（I-01 裁决 C-lite/D，不建 `wb_script` crate、不公开 ABI、不在蓝图书范围；重访触发条件：P2 完成后有明确性能/安全需求实测且满足 I-01 verdict 四项条件）。
 - 机制：`13-widelands` 的部落/建筑由 `register.lua` 只登记名字、`init.lua` 按需执行（`13-widelands:src/logic/map_objects/description_manager.cc:74-100`），生产程序用 `consume=/produce=/callworker=/return=` 声明并由 C++ `ProductionProgram::ActConsume::execute` 等解释（`13-widelands:src/logic/map_objects/tribes/production_program.cc:1231-1255`）；`12-mindustry` 的 `LogicBlock` 默认 `instructionsPerTick=1`、特权上限 40、`maxInstructionScale=5`，单步 VM 按方块计费（`12-mindustry:core/src/mindustry/world/blocks/logic/LogicBlock.java:45-48`）；`16-veloren` 用 `wasmtime::component::bindgen!` 绑定 WIT 插件（`16-veloren:common/state/src/plugin/module.rs:33-41`）。
 - 为什么：解释器在热路径上会把“每实体每 tick 回调”放大为毫秒级开销（`10-project-porcupine` 作者自警大量家具下 Lua 回调成本）；把规则解析成强类型 `Action` 向量后，可与 LLM 的“合法动作清单”同源，且天然确定。
-- 代价：闭集 DSL 表达力有限，新增动作类型要改引擎；WASM 工具链与确定性（libm 浮点、fuel 计量、状态序列化）成本高；Lua 沙箱与确定性最弱。
-- 适用条件：P0–P1 只做数据 + 引擎内建钩子；P2 上闭集行为 DSL；P3 在核心 API 稳定后再上 WASM（见 F1）。
+- 代价：闭集 DSL 表达力有限，新增动作类型要改引擎；若未来重访脚本层，则有 WASM 工具链与确定性（libm 浮点、fuel 计量、状态序列化）成本、Lua 沙箱与确定性最弱的问题（`prototype/script-bench` 实测：wasmi ≈0.42 µs/调用、wasmtime ≈0.13 µs/调用、Rhai ≈16–18 µs/调用，0.4 ms 子预算下容量分别 ≈800/≈3,000/≈22–25 次/tick，见 `synthesis/blueprint/prototype-results.md` §script-bench）。
+- 适用条件：P0–P2 仅数据驱动（RON 覆盖 + H01–H19 钩子）+ 闭集行为 DSL；WASM/脚本化 mod 运行时 deferred（远期可选，不在蓝图书范围；重访触发条件：P2 完成后有明确性能/安全需求实测，见 F1）。
 
 **C6（单注入点 + 有序处理器的钩子/事件枢纽）** 结论：每个扩展点只允许引擎注入一次，Mod 通过注册处理器参与；处理器按确定顺序与预算调用，互不“抢补丁”。
 - 机制：`w06-modloader-wiki` 记录 NML 用 `AbstractListener`/`AbstractHandler` 一对多，Listener 以 HarmonyTranspiler 注入“依次调用各处理器”，动机是解决多 Mod 对同一方法各自 Prefix/Postfix 的冲突与性能问题（`w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-16`）；`35-dfhack` 的 `Core::onStateChange` 把世界加载/卸载等状态事件按固定顺序扇出到插件/EventManager/建筑缓存/Lua；`14-space-station-14` 用定向事件总线按“组件类型 × 事件类型”缓存处理器数组（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533-570`）。
@@ -121,7 +121,7 @@
 - 机制：`31` 的 `SerializedCustomData{ModId,DataVersion,Data}` 存进 `BaseSystemData.custom_data_string`，`TryGet` 解析回对象（`31-neomodloader:general/game/extensions/DataExtension.cs:18-40`），但其版本字段不参与模组版本升级；`33-zhulu-rebuild` 的旧版用宿主 `custom_data` 致天命消失/串档，最终改为快照 v5 + 25 分区 + `world_id` 双写 `MapStats.custom_data` 仅作校验，原子写 `.tmp`+`File.Replace`、3 代备份（`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:89-110`）；`35` 旁路 `dfhack-*.dat` 无版本字段；`08` 用 `TypeNameHandling.Auto` 把模组类型写进存档，禁用该模组后读档类型解析退化。
 - 为什么：宿主容器（custom_data、旁路文件、运行时类型名）读档时序不可靠、无迁移、跨存档易污染；分段快照可独立校验、可回退、可存档迁移。
 - 代价：段内数据的向前兼容要模组自己写；未知命名空间保留会增加少量体积；`mod_data` 写坏只应丢该模组而非整档（分区隔离）。
-- 适用条件：任何模组持有模拟状态的引擎；自研在存档段表中固定预留 `mod_data` 段并进 `world_hash`（仅影响模拟的部分）。
+- 适用条件：任何模组持有模拟状态的引擎；自研在存档段表中固定预留 `mod_data` 段（〔R0:C-03/SAVE-20〕；不直接混入 `world_hash`、全部进入 `file_hash`，仅登记为“影响模拟”的键经注册槽进哈希）。
 
 **C14（逆向工程：结构 IDL 单一事实源 + 版本标注 + 符号表 + CI 尺寸 diff；显式事件优先于轮询差分）** 结论：需要对接闭源/遗留二进制时，用带语义标注的 XML/IDL 生成结构、反射字段表、按 ID 查找与 Lua 元数据；版本差异用 `since`/`original-name` 与按版本/渠道/OS 的符号表；事件优先从模拟侧显式派发，轮询差分仅兜底。
 - 机制：`36-df-structures` 的 129 个 `df.*.xml`（65,398 行）承载 1,139 struct/960 class/672 enum/551 bitfield，`original-name` 17,784 处、`since` 787 处；`find(id)` 由 `instance-vector`/`key-field` 生成二分（`36-df-structures:StructType.pm:43-60`），`symbols.xml` 按版本/渠道/OS 匹配 EXE 时间戳或 MD5；`35-dfhack` 游标事件 `EventManager` 用高水位 ID + 快照差分 + `freq` 节流推导 15 类事件（`35-dfhack:library/modules/EventManager.cpp:557-562` 的工作完成判定检查 `completion_timer` 与动作计时器），并有 `reportStr.find("severed part")` 未与 `npos` 比较的疑似恒真缺陷。
@@ -150,8 +150,8 @@
 - **正方 A（声明式数据 + 加载期编译/校验）**：`14-space-station-14` 用 YAML 多父继承 + partial 覆盖支撑 11,537 个实体原型并由 `Content.YAMLLinter` 起真实实例全量校验（`14-space-station-14:Content.YAMLLinter/Program.cs:81-108`）；`18` 用 `generic_factory` 统一加载 + `copy-from` 延迟 + 未读字段审计；`12-mindustry` 的 revision JSON 让字段表即版本，构建期自动写迁移；`36` 的 XML IDL 一份定义生成 C++/Lua 反射；`13-widelands` 让内容用 Lua 描述、生产程序解析为 C++ `Action` 执行，热点不进 VM（`13-widelands:src/logic/map_objects/tribes/production_program.cc:1231-1255`）。
 - **反方 B（运行时脚本/反射）**：`13` 的 Add-on 用 `preload.lua`/`postload.lua` 与 `modify_unit` 在加载期改任意描述（`13-widelands:src/scripting/lua_root.cc:942-960`），无需改引擎；`10-project-porcupine`/`11-porcupine-fork` 用 MoonSharp Lua + Mono.CSharp 运行时编译做到家具事件与热脚本；`12-mindustry` 用 Rhino JS 沙箱 + `LExecutor` 单步 VM 给玩家可编程逻辑；`31-neomodloader` 用 Roslyn 运行时编译 + Harmony + 公共化程序集 + `Resources.Load` 重定向，在闭源 WorldBox 上几乎做出完整扩展面；`32`/`34` 纯反射/补丁驱动闭源宿主。
 - **中间派**：`07-keeperrl` 用同一 `serialize()` 服务文本配置与二进制存档（`07-keeperrl:pretty_archive.cpp:130-160`），配置即结构体、零漂移；`17-project-alice` 用 DataContainer schema + FIF 中间语言 + 可选 LLVM JIT，并保留解释器对拍；`31` 自身结论是“初始化用依赖图、运行期用一等事件，不要靠补丁猜”。
-- **适用边界**：数据 Mod（纯内容、可哈希）与行为脚本（任意逻辑）必须分层；闭源宿主只能走反射/补丁，但那是移植期手段，不应成为自研架构；Lua 适合低频/启动期描述，不适合逐实体逐刻回调；WASM 适合需任意逻辑且要求沙箱/确定性的场景，但要以核心 API 稳定为前提。
-- **裁决建议**：① 数据 Mod = 强类型 RON 原型 + 显式 Patch，不含代码、可完整校验与哈希；② 行为 = 闭集 `ActionSpec` 规则 DSL（加载期编译为强类型 `Action` 向量），覆盖建筑配方、神力回应、事件链、外交条件等 80% 需求；③ 脚本 = P3 可选 WASM（WIT host imports、fuel、内存上限、禁 WASI fs/net/env）；不把 Lua 作为首选，若做只开受限子集且联机默认禁用；④ 自研禁止运行时代码补丁/私有成员反射。**核验**：五家锚点均已在 `repos/` 或 REPORT 回查；S14 “API 不承诺稳定”仅在 REPORT §9.4 引述，未独立核对 `[Obsolete]` 清单。
+- **适用边界**：数据 Mod（纯内容、可哈希）与行为脚本（任意逻辑）必须分层；闭源宿主只能走反射/补丁，但那是移植期手段，不应成为自研架构；Lua 适合低频/启动期描述，不适合逐实体逐刻回调；WASM 适合需任意逻辑且要求沙箱/确定性的场景，但要以核心 API 稳定为前提。**蓝图阶段（P0–P2）不设脚本层**：按 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`，C-lite（可选沙箱脚本 `wb_script`）与 D（编程竞技场）均为 deferred（不建 crate、不公开 ABI、不承诺兼容）。
+- **裁决建议**：① 数据 Mod = 强类型 RON 原型 + 显式 Patch，不含代码、可完整校验与哈希；② 行为 = 闭集 `ActionSpec` 规则 DSL（加载期编译为强类型 `Action` 向量；与 I-01 采纳的 B 方案一致：数据 DSL + Mod 数据 overlay + 类型/文档级端口预留；规则原子以 `wb_data::dsl::atoms` 为单一真源，M-04），覆盖建筑配方、神力回应、事件链、外交条件等 80% 需求；③ 脚本 = **deferred（远期可选，不在蓝图书范围）**：蓝图阶段不建 `wb_script` crate、不公开 ABI、不引入 WASM 脚本运行时，仅在 `wb_api` 预留 `AgentFacts/Observation/Intent/Effect` 纯类型与 H01–H19 订阅端口；重访触发条件 = P2 完成后有明确性能/安全需求实测，且全部满足 I-01 verdict 四项条件（核心玩法闭环 P1 稳定、数据 DSL schema v1 冻结；内容/Mod 作者出现 DSL 无法表达的 ≥5 个具体用例；`prototype/script-bench` 显示脚本调用可控制在 0.2–0.4 ms/4 ms 预算内且确定性/回放可验证；具备 6–9 人周独立排期）。若重访，须遵守 C-04 五条硬约束（脚本只扩展四类——考虑项/条件纯函数、权重/效用曲线、Effect/任务完成回调、自定义工作/事件/节点元数据；不进每 tick 核心循环；不改世界/不持实体引用；只读快照 + 派生 RNG + 限时沙箱 + 错误降级；VM 选型蓝图阶段只做离线评估）。WASM 方案（WIT host imports、fuel、内存上限、禁 WASI fs/net/env）仅作为 deferred 设计草案保留在 §P8；`synthesis/blueprint/prototype-results.md` §script-bench 已给 wasmi/wasmtime/Rhai 的单机实测（约 0.42/0.13/16–18 µs 每调用），但跨平台逐位一致与 host import 成本仍 `[待验证]`。不把 Lua 作为首选；④ 自研禁止运行时代码补丁/私有成员反射。**核验**：五家锚点均已在 `repos/` 或 REPORT 回查；S14 “API 不承诺稳定”仅在 REPORT §9.4 引述，未独立核对 `[Obsolete]` 清单；I-01 verdict 与 `prototype-results.md` §script-bench 已读。**修订（R2-04）**：本条原“脚本 = P3 可选 WASM”按主进程审校裁决改为 deferred（远期可选，不在蓝图书范围）。
 
 ### F2（对应 G21）数据校验哲学：严格门禁 + 未读字段审计 vs 宽松默认 + 容错
 
@@ -165,7 +165,7 @@
 - **正方 A（自有快照为权威）**：`33-zhulu-rebuild` 明确“快照文件为唯一权威源，零 custom_data 依赖”，全量快照 v5 + 25 分区 + `world_id` 双写 `MapStats.custom_data` 校验防串档 + 原子写/3 代备份（`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:89-110`）；`12-mindustry` 用 `SaveVersion.addCustomChunk(name, chunk, writeNet)` 让 Mod 向 `.msav` 加自定义块、长度校验、未知块 `skipChunk`；`03-worlds` 用 `Synchronize/FinalizeLoad` 契约让瞬态事件读档重建；`31` 的 `SerializedCustomData` 至少带 `ModId` 与 `DataVersion`（`31-neomodloader:general/game/extensions/DataExtension.cs:18-40`）。
 - **反方 B（宿主容器/旁路/只读）**：`31` 把 Mod 数据直接塞进宿主 `BaseSystemData.custom_data_string`，简单省事；`35-dfhack` 不改原生存档，旁路写 `save/current/dfhack-*.dat` JSON 并用负数伪 ID 扩展（`35-dfhack:library/modules/Persistence.cpp:202` 起）；`08-dwarfcorp` 用 `TypeNameHandling.Auto` 让 mod 自定义类型随存档序列化；`27-neighborly` 只导出不读档。
 - **适用边界**：不能改存档格式时旁路文件是唯一选择，但必须自带 schema 版本与迁移；宿主 `custom_data` 只适合“少量指针/元数据”（如 `world_id`），读档时序与覆盖语义不可靠（`33` 曾因此天命消失/串档）；存档中含模组类型名时，禁用该模组即读档退化（`08`）。
-- **裁决建议**：自研在存档段表中固定 **段 20 `mod_data`**：`BTreeMap<ModId, ModData{schema_version, state}>`，未知命名空间原样保留、写只经 `save.before/load.after` 钩子；影响模拟的 Mod 状态进 `world_hash`，纯展示不进；借用 `33` 的原子写/多代备份、`12` 的自定义块与长度校验；`ModData` 自带 `migrate` 钩子，缺失字段记假定。**核验**：`33`/`31` 源码锚点已回读；`35` 旁路文件无版本字段、`12` `addCustomChunk` 细节来自 REPORT（`12-mindustry:REPORT.md:465`），未在 `repos/` 找到 `LExecutor.java`（路径不存在，见覆盖缺口）。
+- **裁决建议**：自研在存档段表中固定 **`mod_data` 段**，对齐 `CONTRACTS-R0` v0.2 SAVE 表〔R0:C-03/SAVE-20〕（段号以 R0 `C-03/SAVE-*` 表行为准，不写死数字）：`BTreeMap<ModId, ModData{schema_version: u32, state: BTreeMap<String, Vec<u8>>}>`，未知命名空间原样保留、写只经 `save.before/load.after` 钩子；按 R0 表约束④ `mod_data` 不直接混入 `world_hash`、全部进入 `file_hash`（整档校验），仅登记为“影响模拟”的键经注册槽进哈希、展示类不进；Mod pin/拓扑序/SystemId 分配表归 `mods` 行〔R0:C-03/SAVE-17〕、补丁来源与摘要归 `patches` 行〔R0:C-03/SAVE-19〕；借用 `33` 的原子写/多代备份、`12` 的自定义块与长度校验；`ModData` 自带 `migrate` 钩子，缺失字段记假定。**核验**：`33`/`31` 源码锚点已回读；`35` 旁路文件无版本字段、`12` `addCustomChunk` 细节来自 REPORT（`12-mindustry:REPORT.md:465`），未在 `repos/` 找到 `LExecutor.java`（路径不存在，见覆盖缺口）。
 
 ### F4（新增）热重载与卸载：IL/代码热更 vs 数据热重载 vs 不承诺卸载
 
@@ -288,7 +288,7 @@ fn emit(hook: HookId, world: &World, tick: Tick) {
     let Some(list) = hooks.get(hook) else { return };
     let view = WorldView::new(world);                 // 只读、分页、按稳定 ID 排序；从不给 &mut
     for h in list {                                   // 已按 (phase_rank, priority, mod_load_rank, handler_id) 排序
-        let mut fuel = Fuel::new(h.budget);           // 默认 2 ms 等效或 WASM fuel
+        let mut fuel = Fuel::new(h.budget);           // 默认 2 ms 等效（脚本层 deferred；重访时用 WASM fuel）
         let mut outbox = CommandOutbox::new();
         match catch_unwind(AssertUnwindSafe(|| (h.fn)(&view, tick, &mut outbox, &mut fuel))) {
             Ok(Continue) => world.defer_commands(outbox.take()),        // 写意图经裁决，不直接改 World
@@ -342,7 +342,7 @@ CI：schema 校验 + codegen 零错 + 类型尺寸快照 diff（新增类型也�
 file_hash(p)      = blake3(bytes(p) normalized_line_endings)          # 31: 编译 deterministic:true 亦可作规则哈希一部分
 data_hash         = blake3( concat( for (mod_id, rel_path) in sorted(mods × files):
                                      mod_id || 0x00 || rel_path || 0x00 || file_hash(p) ) )
-rule_hash         = blake3( data_hash || sim_version || script_module_hashes_sorted || core_constants_hash )
+rule_hash         = blake3( data_hash || sim_version || core_constants_hash )   # 脚本层 deferred：仅重访时追加 script_module_hashes_sorted
 world_hash(state) = blake3( serialize(canonical(state_fields_with_tag_world)) )   # 17: mp_checksum_excluded 标签的反向
 ```
 
@@ -365,10 +365,12 @@ fn poll_events(now_tick):
 
 - 代价：每类事件最少间隔 `freq`、启发式误报、依赖字段可观测性（`35` 的 `reportStr.find("severed part")` 未与 `npos` 比较，条件大概率恒真）。自研核心事件一律显式派发。
 
-### P8 脚本契约：确定性随机与预算
+### P8【deferred，不在蓝图书范围】脚本契约草案（若重访时适用）：确定性随机与预算
+
+> 蓝图阶段（P0–P2）不实现脚本 VM、不建 `wb_script` crate。以下仅为 deferred 设计草案保留；重访触发条件见 F1（P2 完成后有明确性能/安全需求实测且满足 I-01 verdict 四项条件）。`prototype/script-bench` 已实测（`synthesis/blueprint/prototype-results.md` §script-bench）：wasmi 整数模块 + `consume_fuel(true)` + `floats(false)` 每调用 ≈0.42 µs、wasmtime ≈0.13 µs、Rhai ≈16–18 µs；fuel 计量开销 +6–10%，wasmi 首调惰性翻译会额外消耗 2905 fuel（须 Eager 或预热一次）；单机同进程/跨进程输出逐位一致，跨平台逐位一致 `[待验证]`。若重访启用 WASM 运行时，按 `SHARED_CONTEXT.md` §9 M-05：**wasmi 为确定性默认后端，wasmtime 仅离线/竞技场加速，Rhai 仅点缀（≤~20 次/tick）**，0.4 ms 子预算仅作 P3 条件性预留、不进 13/23 主线预算。
 
 ```text
-host imports（WIT 草案）:
+host imports（WIT 草案；deferred，仅重访时适用）:
   rng_stream(sys: u16, entity: u64, tick: u64, salt: u64) -> u64   # 唯一随机来源；禁墙钟/系统随机
   emit_intent(op: u16, payload: bytes)                            # 唯一写入口；Adjudicate 再校验
   view_*（只读、分页、按稳定 ID 排序）; log(level, msg)
@@ -378,15 +380,17 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
       禁 os.clock/ticks 等真实时间进入规则；pairs 顺序不保证 → 禁止依赖遍历顺序。
 ```
 
-### 数据格式与脚本方案对比表
+### 数据格式与脚本方案对比表（脚本方案为 deferred/调研参考，不进入蓝图实施范围；数字来自 `synthesis/blueprint/prototype-results.md` §script-bench）
 
 | 方案 | 确定性 | 沙箱/安全 | 性能 | 热重载 | 联机/回放 | Rust 集成 | 代表先例 | 结论 |
 |---|---|---|---|---|---|---|---|---|
 | RON 原型 + 闭集规则 DSL | 高（无代码执行、整数参数） | 最高 | 最高（编译为强类型 `Action` 向量） | 易（重解析） | 完美 | 原生 serde | 13 生产程序、18 JSON、14 YAML、28 ActionSpec | **首版主路线** |
-| WASM（WIT component） | 可保证（定点/禁 libm、fuel） | 高（白名单 host imports） | 中 | 中（重实例化，状态需导出/导入） | 好 | 好（wasmtime） | 16 Veloren | **P3 可选** |
-| Lua（受限子集） | 低–中（浮点、GC、`pairs` 顺序） | 低–中（逃逸面大） | 低–中（解释执行） | 易 | 差 | 好（mlua） | 13（仅描述）、10/11 MoonSharp、31 不用 Lua | 不推荐首选；联机默认禁用 |
+| WASM（WIT component） | 可保证（定点/禁 libm、fuel） | 高（白名单 host imports） | 中（wasmi ≈0.42 µs、wasmtime ≈0.13 µs/调用） | 中（重实例化，状态需导出/导入） | 好 | 好（wasmtime） | 16 Veloren | **deferred**（不在蓝图书范围；重访触发条件见 F1） |
+| Lua（受限子集） | 低–中（浮点、GC、`pairs` 顺序） | 低–中（逃逸面大） | 低–中（解释执行） | 易 | 差 | 好（mlua） | 13（仅描述）、10/11 MoonSharp、31 不用 Lua | 不推荐；deferred 范畴（仅重访时评估受限子集） |
 | 运行时 C# 编译 + Harmony | 不可靠（静态状态/版本） | 无（进程内全权限） | 中（JIT 后） | 仅方法体级且降级 | 差 | 不适用 | 31 NML、10/11 Mono.CSharp、08 CodeDom | **禁止用于自研** |
 | 纯反射/补丁桥 | 不适用 | 无 | 反射调用慢（需缓存） | 受限 | 不适用 | 不适用 | 32 MCP、34 MP、35 DFHack（IDL 辅助） | 仅用于闭源宿主移植/观测 |
+
+> 说明：上表“结论”列的 WASM/Lua 两行为调研证据与 deferred 设计草案，不表示蓝图实施范围；P0–P2 仅数据驱动（RON 覆盖 + H01–H19 钩子）+ 闭集规则 DSL。
 
 ### 热重载三档与版本兼容四层表
 
@@ -417,21 +421,24 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 │    └─► 闭集规则 DSL：rules/*.ron 的 when/do（ActionSpec 枚举，加载期编译为强类型 Action 向量）
 │         └─ 缺某个动作类型？→ 提需求到引擎内建动作表（与 LLM 合法动作清单同源）
 ├─ 需要任意逻辑（自定义寻路启发式、复杂 GUI 面板、迭代算法）
-│    ├─ 是否只影响本地展示/低频设置？→ 受限 Lua 子集（仅单机、默认禁用）
-│    └─ 需要沙箱/联机一致/可回放？→ WASM（P3，fuel + 白名单 host imports + 确定性随机）
+│    └─► 蓝图阶段不支持脚本：先提需求到引擎内建动作/条件表（闭集 ActionSpec），
+│         或登记为 deferred 重访记录（不建 wb_script、不公开 ABI、不引入 WASM 运行时；
+│         重访触发条件：P2 完成后有明确性能/安全需求实测）
 └─ 想改的是引擎内部实现（私有字段、模拟主循环）
      └─► 自研：拒绝——改引擎或把扩展点加入 wb_api；闭源宿主：只能补丁/反射（移植期，不可长期契约）
 ```
 
 **决策矩阵（按场景 × 方案；✓ 推荐 / ⚠️ 可用但有限制 / ✗ 不推荐）**
 
-| 场景 | RON + Patch | 闭集规则 DSL | 受限 Lua | WASM | 运行时 C#/Harmony | 纯反射桥 |
+| 场景 | RON + Patch | 闭集规则 DSL | 受限 Lua（deferred） | WASM（deferred） | 运行时 C#/Harmony | 纯反射桥 |
 |---|---|---|---|---|---|---|
 | 小规模原型（单人、内容 <300 定义） | ✓ 必做 | ⚠️ 可后置 | ✗ | ✗ | ✗ | ✗ |
-| 中等规模单机（万级定义、模组生态起步） | ✓ 主路线 | ✓ 推荐（P2） | ⚠️ 仅展示/低频 | ⚠️ 可试点 | ✗ | ⚠️ 仅本地调试桥 |
-| 大规模 / 多人（严格一致、回放） | ✓（`data_hash` 进握手） | ✓（确定性天然） | ✗ | ✓（带模块哈希+fuel） | ✗ | ✗ |
-| Web / GPU 内容工具（图鉴/编辑器/分享） | ✓（JSON 导出） | ⚠️（导出到 WASM 侧） | ⚠️ | ✓（浏览器沙箱） | ✗ | ✗ |
-| 闭源宿主移植/兼容（WorldBox、DF 等） | ⚠️（仅数据） | ✗ | ⚠️ | ⚠️ | ⚠️（唯一可行但脆弱） | ✓（首选观测/控制面） |
+| 中等规模单机（万级定义、模组生态起步） | ✓ 主路线 | ✓ 推荐（P2） | ⏸ deferred | ⏸ deferred | ✗ | ⚠️ 仅本地调试桥 |
+| 大规模 / 多人（严格一致、回放） | ✓（`data_hash` 进握手） | ✓（确定性天然） | ⏸ deferred | ⏸ deferred（若重访：模块哈希+fuel） | ✗ | ✗ |
+| Web / GPU 内容工具（图鉴/编辑器/分享） | ✓（JSON 导出） | ⚠️（导出到工具侧） | ⏸ deferred | ⏸ deferred | ✗ | ✗ |
+| 闭源宿主移植/兼容（WorldBox、DF 等） | ⚠️（仅数据） | ✗ | ⚠️ | ⏸ deferred | ⚠️（唯一可行但脆弱） | ✓（首选观测/控制面） |
+
+> 注：`⏸ deferred` = 远期可选、不在蓝图书范围（重访触发条件：P2 完成后有明确性能/安全需求实测，且满足 I-01 verdict 四项条件；本表 WASM/Lua 两列为调研证据保留）。
 
 **按维度的推荐（自研默认）**
 
@@ -440,10 +447,10 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 | 内容格式 | RON（`serde` 一对一、枚举变体、注释、`deny_unknown_fields`） | TOML/JSON 作导出（图鉴/Web/LLM 工具） | YAML（解析歧义、无 schema 直连）；但保留“多父继承+partial”思想 |
 | 继承 | 单父默认 + 多父显式顺序（首父优先、列表整体替换）+ 闭集 Patch | copy-from 式延迟重试 | 列表自动合并；删父组件 |
 | 校验 | 加载期强校验 + 未读字段审计 + CI lint | `--mods.lax` 降级告警 | 失败仍注册、静默忽略未知字段 |
-| 脚本 | P2 闭集 `ActionSpec` DSL；P3 WASM | 受限 Lua 仅本地展示 | 运行时 C# 编译、Harmony、无界反射 |
+| 脚本 | 蓝图阶段无脚本：P0–P2 数据驱动（RON 覆盖 + H01–H19 钩子）+ 闭集 `ActionSpec` 规则 DSL（I-01 B） | WASM/Rhai/Luau 沙箱脚本（deferred；重访触发条件见 F1） | 运行时 C# 编译、Harmony、无界反射；蓝图阶段不建 `wb_script` crate、不公开 ABI |
 | 钩子 | 单注入点 `HookDispatch` + 排序 + 预算 + 异常隔离 | 引擎内建回调（无第三方扩展需求时） | 多 Mod 抢补丁（Prefix/Postfix） |
 | 热重载 | `NewWorldOnly` 默认 + `SafeFields` 白名单 | 重启生效 | 运行期卸载/替换代码模组 |
-| 存档内 Mod 状态 | 段 20 `mod_data`（ModId→schema_version+state） | 旁路文件（必须带版本） | 宿主 `custom_data` 当权威；无版本旁路 |
+| 存档内 Mod 状态 | `mod_data` 段（ModId→schema_version+state；〔R0:C-03/SAVE-20〕，R0 v0.2 SAVE 表行号） | 旁路文件（必须带版本） | 宿主 `custom_data` 当权威；无版本旁路 |
 | 版本 | 四层：`proto/api_version/data_schema/save_schema/game_version` | 环境签名触发重编 | 只有单个 `version` 展示字段 |
 | 分发 | 本地目录默认禁用 + 显式启用；Workshop 串行下载 + 信任分级 | 内容哈希资产按需下发 | 下载即执行；自动提权解压 |
 
@@ -462,7 +469,7 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 11. **坑：运行时 C# 编译 + 公共化私有成员无沙箱。** 现象/后果：任意代码执行；宿主一更新私有成员改名即碎；不能卸载。代表证据：`31` 的 publicized 程序集 + Roslyn 运行时编译（`ModCompileLoadService.cs:1051-1057`）；`10/11` 的 Mono.CSharp 无沙箱；`08` 的 CodeDom 内存编译。规避：自研不做；闭源移植期也仅限开发者模式、显式信任与签名。
 12. **坑：下载即执行 / 自动提权。** 现象/后果：Workshop 任意包在玩家点开前已编译/加载；`31` 自动从 GitHub 下载并 `mklink` 需 `runas` 提权解压 BepInEx。代表证据：`31` 的 `WorkshopDownloadQueue`、`ModDownloadService` 仅对新下载做禁用（`ModDownloadService.cs:222-224`），安装器会解压并链接。规避：新下载保存禁用 + 首次安全确认 + 白名单签名/信任分级 + 联机房间 `mod_policy`。
 13. **坑：热重载后派生缓存未失效。** 现象/后果：AI 观察、图标/文本、寻路、UI 仍读旧数据；`modify_unit` 后依赖缓存不重算。代表证据：`14` 要求每个系统订阅 `PrototypesReloadedEventArgs`（`PrototypeManager.cs:341-350`）；`13` `modify_unit` 不重算依赖；`11` 的 `PrototypeManager.isInitialized` 守卫致场景往返不刷新。规避：`DataRevision` 集中失效 + `Fact::DataHotReloaded` + 加载期强制登记缓存所有者。
-14. **坑：脚本用墙钟/真实时间/未重定向的随机进入规则。** 现象/后果：暂停/加速/联机不一致；气闸冷却不随游戏时间缩放；随机不可复现。代表证据：`10/11` 的 `RoomBehavior.lua` 用 `os.clock()` 存冷却（`DEEP_DIVE_gas_temp_power_lua_part2.md:216-218`）；`13` 的 `ticks()` 返回真实毫秒并被注释提醒“会破坏同步”；`04` 运行期用未种子化 `love.math.random`、存档不含 RNG 状态。规避：脚本只允许逻辑时间 `tick` 与 `rng_stream`；Lua 重定向 `math.random` 到逻辑 RNG；CI 静态扫描禁用 API。
+14. **坑：脚本用墙钟/真实时间/未重定向的随机进入规则。** 现象/后果：暂停/加速/联机不一致；气闸冷却不随游戏时间缩放；随机不可复现。代表证据：`10/11` 的 `RoomBehavior.lua` 用 `os.clock()` 存冷却（`DEEP_DIVE_gas_temp_power_lua_part2.md:216-218`）；`13` 的 `ticks()` 返回真实毫秒并被注释提醒“会破坏同步”；`04` 运行期用未种子化 `love.math.random`、存档不含 RNG 状态。规避（脚本层已 deferred，若重访适用）：脚本只允许逻辑时间 `tick` 与 `rng_stream`；Lua 重定向 `math.random` 到逻辑 RNG；CI 静态扫描禁用 API。
 15. **坑：把“运行时数据补丁（反射字段路径）”当主扩展机制。** 现象/后果：路径写错静默无效、补丁顺序依赖、无法验证。代表证据：`12-mindustry` 的 `DataPatcher` 自述“The current implementation is awful. Consider it a proof of concept.”（`DataPatcher.java:31-41`）；`33` 的竖线串逐字段拼装被 v5 分区取代。规避：CLI/加载期校验的显式 Patch 操作（P4），字段不存在即报错。
 16. **坑：手写 offset / 假 compound / 位段跨语义复用 / 字段顺序直接 `memcpy` 进存档。** 现象/后果：结构调整即全部偏移错位；存档不兼容。代表证据：`36` 多处“not a compound, beware of alignment”，`unit_health_flags` 高位含垃圾、某事件 `season` 枚举尺寸不符（Q25）。规避：字段顺序由 schema 生成、位域集中定义、存档走显式版本化读写而非裸 `memcpy`。
 17. **坑：文档/注释与实现漂移，引用前不回码。** 现象/后果：按文档写 Mod 或调参必错。代表证据：`35` 文档 `LUA_MASKCOUNT,256` 实为 16384（`LuaTools.cpp:507-509`）；`32` 的 `GetTileCommand` 描述含 `kingdom_id/city_id` 但未返回、`docs/architecture.md` 写 `HttpListener` 实为 `TcpListener`；`17` `save_file_formats.md` 写 zlib 实为 Zstd；`10/11` `Data/Mods/README.md` 仍教 XML 而代码只读 JSON。规避：文档标版本/审计状态；关键契约由测试锁定或从代码生成文档。
@@ -479,10 +486,10 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 |---|---|---|---|---|
 | M1 | **`wb_data` 原型库与阶段 0–5 加载管线** | `wb_data` crate：`DefId = (mod_id, local_id)`；RON 主格式 + `deny_unknown_fields`；阶段 Register→Load（deferred 环检测）→Patch（拓扑序）→Interactions→Finalize（校验+未读字段报告）→Hash；错误带 `file:line:col` 与 `mod_id/path` | `18:src/generic_factory.h:245-286`、`14:RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:140-157`、`27:src/neighborly/defs/definition_compiler.py:26-49` | 5–8 人日；风险：继承语义/补丁顺序定义不清会反复改 |
 | M2 | **继承与补丁语义规范 + 测试矩阵** | 单父默认、多父显式顺序（首父优先）、列表整体替换、`abstract` 不可实例化；闭集 Patch：Replace/Merge/Append/Prepend/Remove/Relative/When；每个字段记最终来源 | `15:src/en/ss14-by-example/yaml-inheritance-guide.md:116-293`、`06:crates/rimworld_defs/src/inherit.rs:39-70` | 3–5 人日；风险：规范与实现漂移，需规范即测试 |
-| M3 | **稳定 ID 与内容哈希契约** | 实例/存档/UI/缓存只存 `AssetId`；`content_hash = blake3(sorted(mod_id,path,bytes))`、`rule_hash` 含模拟版本/脚本字节码/核心常量；数据修订 `DataRevision` 失效派生缓存 | `12:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-80`、`12:core/src/mindustry/net/NetworkIO.java:120-133`、`w06:Mod进阶教程8-模组重载.md:21` | 2–3 人日；风险：哈希粒度漏字段（06 指纹反例） |
+| M3 | **稳定 ID 与内容哈希契约** | 实例/存档/UI/缓存只存 `AssetId`；`content_hash = blake3(sorted(mod_id,path,bytes))`、`rule_hash` 含模拟版本/核心常量（脚本层 deferred，重访时再加模块字节码哈希）；数据修订 `DataRevision` 失效派生缓存 | `12:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-80`、`12:core/src/mindustry/net/NetworkIO.java:120-133`、`w06:Mod进阶教程8-模组重载.md:21` | 2–3 人日；风险：哈希粒度漏字段（06 指纹反例） |
 | M4 | **`wb_api` 四件套：命令/只读视图/事实流/能力自省** | `Command{seq, tick, issuer, kind}` + `WorldView`（只读、分页、按稳定 ID 排序）+ `Fact{id,tick,kind,subjects,place,source,caused_by}` + `capabilities`；Mod/LLM/网络均为不同 `Issuer` | `32:mod/src/WorldBoxBridge/Reflection/AssetCatalog.cs:46-72`、`34:src/Client/Api/WbmpApi.cs:23-41`、`13:src/logic/map_objects/tribes/production_program.cc:1231-1255` | 4–6 人日；风险：`WorldView` 暴露过多→性能/耦合 |
 | M5 | **`wb_mod` 清单、依赖求解与事务式启用计划** | `mod.ron` 含 `id/version/api_version/data_schema/save_schema/game_version/depends[{id,range}]/optional_depends/load_after`；三色 DFS + Kahn 分层 + Commit/Rollback；全部 Init 先于全部 PostInit；`NewWorldOnly` 热重载默认 | `31:services/ModEnablePlan.cs:5-20`、`31:services/ModDepenSolveService.cs:84-109,144-172`、`31:api/IMod.cs:10-13`、`w06:Mod进阶教程6-模组依赖.md:5-11` | 4–6 人日；风险：版本范围求解别过度设计（先按区间校验） |
-| M6 | **存档段 20 `mod_data` + 未知保留** | `BTreeMap<ModId, ModData{schema_version, state}>`；未知命名空间原样保留；写只经 `save.before/load.after`；`mod_data` 独立版本、不进 `wb_save` 主迁移链；原子写 + 多代备份 | `33:Scripts/Persistence/ZhuluSaveCore.cs:89-110`、`31:general/game/extensions/DataExtension.cs:18-40` | 3–4 人日；风险：与专题 12 的段表/校验和协作 |
+| M6 | **`mod_data` 存档段 + 未知保留**（对齐 `CONTRACTS-R0` v0.2 SAVE 表〔R0:C-03/SAVE-20〕，段号不写死） | `BTreeMap<ModId, ModData{schema_version: u32, state: BTreeMap<String, Vec<u8>>}>`；未知命名空间原样保留；写只经 `save.before/load.after`；`mod_data` 独立版本、不进 `wb_save` 主迁移链；不直接混入 `world_hash`、全部进 `file_hash`，仅登记为“影响模拟”的键经注册槽进哈希；原子写 + 多代备份 | `33:Scripts/Persistence/ZhuluSaveCore.cs:89-110`、`31:general/game/extensions/DataExtension.cs:18-40` | 3–4 人日；风险：与专题 12 的段表/校验和协作 |
 | M7 | **校验门禁与 CI** | `wb_headless --validate-mods`；lint 表（ID 唯一/继承环/引用可达/范围单位/DAG 无环/关系对称/未读字段/schema 版本/Locale 缺键）；关键测试：MOD-T01/T02/T03/T05/T07/T08/T09/T10/T11/T12/T16（见蓝图 23 章） | `14:Content.YAMLLinter/Program.cs:81-108`、`18:src/flexbuffer_json.cpp:249-288`、`36:StructFields.pm:667-690` | 3–5 人日；风险：CI 时间膨胀，按 PR/夜跑分级 |
 
 ### Should（P1–P2，显著提升可维护性与生态）
@@ -496,12 +503,12 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 | S5 | **调试/工具面（有界、debug 构建）** | 固定三原语（`apply_power/spawn/paint_tile`）+ `list_*` + `capabilities`；主线程帧边界调度（队列、每帧上限、deadline 只做排队检查）；阻塞 I/O 离帧；路径规范化 + stat-before-open + 大小上限 + 撕裂读检测 | `32:Threading/MainThreadDispatcher.cs:94-116`、`32:Commands/Action/InvokePowerCommand.cs:157-185`、`32:REPORT.md:622-636` | 5–8 人日；风险：安全边界（仅 loopback、token、并发槽） |
 | S6 | **schema→代码生成（轻量起步）** | 过程宏 `#[derive(Def)]` 生成 `serde`、校验、字段元数据（`DefSchema`）、编辑器/LLM 工具 JSON Schema；可选 `build.rs` 导出 `content.schema.json`；借鉴 36 的 `since/original-name` 做迁移注释 | `36:StructFields.pm:667-690`、`36:StructType.pm:43-60`、`17:REPORT.md:179-215`、`12:EntityIO.java:47-80` | 4–8 人日；风险：宏维护成本；先覆盖 2–3 类核心 Def 再推广 |
 
-### Nice（P3+，有余力再做）
+### Nice（P3+，有余力再做；其中脚本项为 deferred，不进入蓝图实施范围）
 
 | 编号 | 动作 | 技术方案 | 参考项目与锚点 | 工作量/风险 |
 |---|---|---|---|---|
-| N1 | **WASM 脚本沙箱** | `wasmtime` + WIT component；host imports 仅整定点/只读分页/rng_stream/emit_intent/log；fuel 默认 100k/tick、内存 16 MiB、禁 WASI fs/net/env；模块哈希进 `rule_hash`；状态导出/导入进 `mod_data` | `16:common/state/src/plugin/module.rs:33-41`、`35:library/PluginManager.cpp:283-300`、`35:library/LuaTools.cpp:1934-1945` | 10–15 人日；风险：确定性/浮点/状态序列化，先小范围试点 |
-| N2 | **受限 Lua 子集（不推荐首选）** | 只用于本地展示/低频；禁 `io/os/package/debug/loadstring`；`math.random` 重定向逻辑 RNG；禁 `os.clock/ticks`；指令预算；联机默认禁用 | `13:src/scripting/lua_root.cc:942-960`、`10/11` MoonSharp 反例（`DEEP_DIVE_gas_temp_power_lua_part2.md:166-171`） | 8–12 人日；风险：沙箱逃逸与确定性破口 |
+| N1 | **【deferred】WASM 脚本沙箱（远期可选，不在蓝图书范围；不建 `wb_script` crate、不公开 ABI）** | 重访设计草案：WIT component，host imports 仅整定点/只读分页/rng_stream/emit_intent/log；fuel 默认 100k/tick、内存 16 MiB、禁 WASI fs/net/env；模块哈希进 `rule_hash`；状态导出/导入进 `mod_data`。`prototype/script-bench` 已实测 wasmi ≈0.42 µs、wasmtime ≈0.13 µs、Rhai ≈16–18 µs/调用（`synthesis/blueprint/prototype-results.md` §script-bench）；wasmi 首调惰性翻译额外 2905 fuel 须预热 | `16:common/state/src/plugin/module.rs:33-41`、`35:library/PluginManager.cpp:283-300`、`35:library/LuaTools.cpp:1934-1945`、`synthesis/blueprint/prototype-results.md` §script-bench | **deferred**：不在蓝图实施范围；重访触发条件 = P2 完成后有明确性能/安全需求实测且满足 I-01 verdict 四项条件；若重访 10–15 人日，风险：确定性/浮点/状态序列化 |
+| N2 | **【deferred 参考】受限 Lua 子集（不推荐；仅重访时评估）** | 只用于本地展示/低频；禁 `io/os/package/debug/loadstring`；`math.random` 重定向逻辑 RNG；禁 `os.clock/ticks`；指令预算；联机默认禁用 | `13:src/scripting/lua_root.cc:942-960`、`10/11` MoonSharp 反例（`DEEP_DIVE_gas_temp_power_lua_part2.md:166-171`） | deferred：不在蓝图实施范围；若重访 8–12 人日；风险：沙箱逃逸与确定性破口 |
 | N3 | **Mod 浏览器 / 工坊治理** | 目录分页拉取（上限页）、本地过滤排序、主线程串行下载队列（超时/失败退订/取消）、新下载默认禁用 + 首次安全确认、信任分级（Verified/Unverified）、AI 内容披露 | `31:services/ModDownloadService.cs:204-226`、`31:services/WorkshopCatalog.cs:27-48`、`w06:Mod上传教程引` | 8–12 人日；风险：平台依赖/审核治理，非核心玩法 |
 | N4 | **内容/资产按哈希分发** | 资产哈希列表 → 客户端 `has(hash)` → 请求缺失 → 增量流；本地缓存按哈希命名、去重、容量上限与淘汰 | `12:core/src/mindustry/net/NetworkIO.java:120-133`、`12:REPORT.md:494-505` | 5–8 人日；风险：淘汰策略与版权/审核 |
 | N5 | **逆向/迁移工具链（仅观测或导入社区内容时）** | 若需兼容某闭源/遗留格式：IDL（JSON Schema + `since`/`original-name`/`ref-target`）→ 生成读取/校验/反射元数据；版本化符号表；CI 尺寸/摘要 diff；轮询差分只作兜底 | `36:StructFields.pm:667-690`、`36:codegen.pl:43-54`、`35:library/modules/EventManager.cpp:557-562` | 视范围；风险：长期维护成本高，不进主路径 |
@@ -661,15 +668,17 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 - **C29（数据+脚本钩子优于纯硬编码）**：`10`/`11` 的 `oxygen_generator` 零 C# 组合（`repos/11` 回读 Furniture.json:267-300）与 `13` 生产 DSL、`14` YAML 均可证；但“零 C# 覆盖全内容”仅在 Porcupine 家具维度成立，不能外推为全引擎无需代码。
 - **C18（内容数据驱动 + 继承/校验门禁）**：共识成立但校验强度差异大（F2）；“加载期门禁”以 14/18/36/07/27/33 为证，`02`/`10` 反例。
 
+**deferred 事项**：WASM/脚本化 mod 运行时（I-01 C-lite/D）不在蓝图书范围；本报告 §P8、N1、N2 与对比表/决策矩阵中的 WASM/Lua 行仅作调研证据与重访草案保留（`prototype/script-bench` 结果作为重访证据归档，不改变裁决）。`SHARED_CONTEXT.md` §9 M-05：若 P3 可选 WASM mod 运行时启用，wasmi 为确定性默认后端、wasmtime 仅离线/竞技场加速、Rhai 仅点缀（≤~20 次/tick），0.4 ms 子预算仅作 P3 条件性预留、不进 13/23 主线预算。重访触发条件统一为：P2 完成后有明确性能/安全需求实测，且全部满足 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md` 的四项条件（P1 稳定且数据 DSL schema v1 冻结；DSL 无法表达的 ≥5 个真实用例；script-bench 显示 0.2–0.4 ms/4 ms 内且确定/回放可验证；6–9 人周独立排期）。
+
 **未覆盖/待后续核验**
 
 1. `w06` 仅 19 篇有正文，生物/建筑/AI/战争/存档等 24 篇占位；NML 真实行为以 `31` 源码为准。
 2. `14` 官方明言引擎/内容 API 不承诺稳定（`REPORT.md:513`），frok 生态的版本兼容实践无材料；未核对 `Content.*` 的 `[Obsolete]` 清单。
 3. `12-mindustry` 的 `DataPatcher` 完整字段映射、`ContentParser.locate` 的覆盖冲突细节、逻辑块 `LExecutor` 指令计费实现未逐行读；`repos/12-mindustry` 中未找到 `LExecutor.java`（路径可能为 `world/blocks/logic/LExecutor.java` 外的生成目录），仅引 REPORT。
-4. `16-veloren` 插件 README 自述依赖排序/RON 扩展仍 WIP；WASM 跨平台浮点确定性与 fuel 计量未实测。
+4. `16-veloren` 插件 README 自述依赖排序/RON 扩展仍 WIP。自研 `prototype/script-bench`（`synthesis/blueprint/prototype-results.md` §script-bench，2026-12-17）已实测 wasmi/wasmtime/Rhai 的调用延迟、fuel/ops 限额与单机同进程/跨进程逐位一致（wasmi ≈0.42 µs、wasmtime ≈0.13 µs、Rhai ≈16–18 µs/调用；wasmi 首调惰性翻译额外 2905 fuel）；但 wasmtime JIT 跨 CPU/跨平台逐位一致、WASI 沙箱边界与真实 `WorldView` 编码成本仍 `[待验证]`。`prototype/sim-core` 微基准亦已产出（CA 1024² 1.79 ms/tick、空间哈希 ≈1 µs/查询、存档编解码 6.7/6.9 ms per 10 万实体），性能预算以 `synthesis/blueprint/PERF_BUDGET.md` 与 `prototype-results.md` 为准。
 5. `17-project-alice` 的 DataContainer/FIF/JIT 仅读 REPORT（本次未回 `repos/17-project-alice`）；`docs/save_file_formats.md` 与实现漂移（zlib vs Zstd）已由 REPORT 指出。
 6. `35`/`36` 的 DF 闭源规则、`symbols.xml` 渠道覆盖（v0.53.17 各渠道/v0.50.01 osx64 已见锚点，未穷举）、`EventManager` 误报率与 `VTableInterpose` 成功率未实测。
-7. 所有项目均未编译/运行；性能与“运行后果”结论来自源码常量、注释与 REPORT，不构成实测。
+7. 被调研项目均未编译/运行；其性能与“运行后果”结论来自源码常量、注释与 REPORT，不构成实测；自研仅 `prototype/sim-core` 与 `prototype/script-bench` 有实测（`synthesis/blueprint/prototype-results.md`，2026-12-17）。
 8. 未回查 `02-gaia-maker`/`01-ashfolk`/`05-stella-dei`/`19-citybound`/`20-powder-toy` 等与本专题弱相关项目的 `repos/`；仅用其 SUMMARY/REPORT 片段作反例（`02` 静默忽略、`19` YAML 热重载、`01` 不写迁移）。
 9. `32` 的 `docs/game-api-notes.md` 自述“非权威”，基于 0.51.2 对 v0.1.1 验证；引用其对象模型应标注版本。
 
@@ -678,7 +687,7 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 > 指向本专题引用的一手材料与内部小节；所有路径相对 `E:/新worldbox项目调查/参考项目/`。
 
 **本专题内部小节**
-- 伪代码与公式：`§算法与数据结构速查` 的 P1（原型加载管线）、P2（事务式启用计划）、P3（钩子分发）、P4（补丁语义与相对修正公式）、P5（结构 IDL codegen）、P6（内容/规则哈希）、P7（轮询差分事件）、P8（脚本契约/确定性随机）。
+- 伪代码与公式：`§算法与数据结构速查` 的 P1（原型加载管线）、P2（事务式启用计划）、P3（钩子分发）、P4（补丁语义与相对修正公式）、P5（结构 IDL codegen）、P6（内容/规则哈希）、P7（轮询差分事件）、P8【deferred】（脚本契约草案/确定性随机）。
 - 证据锚点：`§证据锚点汇总` 的 A1–A26、B1–B18、C1–C19、D1–D13（`repos/` 回读）与 E1–E32（REPORT/DEEP_DIVE 回查）。
 - 冲突裁决：`§分歧、冲突与裁决建议` 的 F1（G09）、F2（G21）、F3（G20）、F4（热重载/卸载）、F5（补丁 vs 内建）、F6（IDL vs 反编译笔记）。
 
@@ -713,5 +722,6 @@ Lua 若启用受限子集：禁 io/os/package/debug/loadstring；math.random 重
 - `synthesis/blueprint/research-content-creature-rules.md` §2.3–2.6（RON 主格式、继承与变体、加载管线 8 步与本地化）与 §3.6（规则装载/校验/确定性）。
 - `synthesis/TERMINOLOGY_GLOSSARY.md` H 节 T121–T134（模组/加载器、钩子/补丁、脚本绑定、规则 DSL、特征 DAG、反射 API/资产链接、资源覆盖、本地化、配置 schema、插件数据、模组商店、结构 IDL、协作式暂停锁、观察者传播）。
 - `synthesis/CONFLICT_PRESCAN.md` G09/G20/G21、C15/C16/C18/C28/C29、Top30 第 1/2/8/15/16/17/18/26/27/28 条与 Q22/Q25/Q26/Q27。
+- `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（B adopted；C-lite/D deferred 及四项重访触发条件）、`synthesis/CONFLICT_ADJUDICATION.md` §C-04/D-09、`synthesis/blueprint/CONTRACTS-R0.md` v0.2〔R0:C-03/SAVE-17/19/20〕（§3.4 SAVE 表）、`synthesis/blueprint/SHARED_CONTEXT.md` §9 M-04/M-05、`synthesis/blueprint/prototype-results.md` §sim-core / §script-bench、`synthesis/qa/theme-review-round2.md` R2-04、`synthesis/qa/theme-13-fix-log.md`。
 - `synthesis/themes/13-data-driven-modding-reverse.md` 对应 Agent Note：`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-13-data-driven-modding-reverse.md`（决策、备选与后果）。
 

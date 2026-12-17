@@ -40,7 +40,8 @@ prototype/render-demo/
 │  ├─ summary_table.md          # 3 次运行中位数汇总表
 │  ├─ selftest.txt / selftest.json
 │  ├─ screenshot_*.png          # 像素级自测截图（虚拟帧/输出帧/模式 B/光照）
-│  └─ bevy_*.json               # Bevy 对照基准结果（若成功运行）
+│  ├─ bevy_scaling_{0,1000,5000,20000}.json   # Bevy 缩放（400 帧，Msaa::Off，scale_factor=1.0）
+  └─ bevy_20k_run{1..5}.json    # Bevy 20k × 600 帧 × 5 次
 └─ README.md
 ```
 
@@ -73,7 +74,7 @@ cargo test --release                                    # 单测：图集确定�
 ./render-demo.exe soft --out results/soft.json          # 仅 CPU 软渲染填充率基准
 # Bevy 0.20.1 对照（独立 target 目录，首次编译约 3–6 分钟）
 CARGO_TARGET_DIR='E:\rust\target-bevy-bench' cargo build --release --manifest-path bevy-bench/Cargo.toml
-./bevy-bench/target-exe/bevy-bench.exe --sprites 20000 --frames 600 --warmup 120 --out results/bevy_20000.json
+"E:/rust/target-bevy-bench/release/bevy-bench.exe" --sprites 20000 --frames 600 --warmup 120 --out results/bevy_20k_run1.json
 ```
 
 > 二进制：`render-demo.exe` 7,590,400 B（7.24 MiB，release，opt-level=3、lto=false、codegen-units=16）。`bench.json` 内 `build.exe_bytes` 同值。
@@ -180,11 +181,42 @@ CARGO_TARGET_DIR='E:\rust\target-bevy-bench' cargo build --release --manifest-pa
 
 ## 8. Bevy 0.20.1 内置 Sprite 对照（B4）
 
-见 §8.1（由 `bevy-bench/` 实测写入；若编译/运行失败会在本节如实说明）。
+- **构建**：`bevy = "=0.20.1"`（`default-features=false`，features：`bevy_asset/bevy_winit/bevy_window/bevy_camera/bevy_render/bevy_core_pipeline/bevy_sprite/bevy_sprite_render/bevy_image/bevy_color/bevy_log/bevy_state/png/multi_threaded/std`；wgpu 30.0.2）。独立 target 目录、`CARGO_BUILD_JOBS=6`：首次编译 **374 s（约 6.2 分钟，约 280 个 crate）**，增量 7.5–9 s；`bevy-bench.exe` **45,291,520 B（43.2 MiB）**。首次编译后仅 1 处 API 错误（`WindowResolution` 需显式 `use bevy::window::WindowResolution`），修正后通过；**未触发 LLVM OOM**。
+- **运行**：真实 1280×720 窗口（`WindowResolution::new(1280,720).with_scale_factor_override(1.0)`，实测 `physical=1280x720 scale_factor=1`），`PresentMode::AutoNoVsync`，`ImagePlugin::default_nearest()`，相机 `Projection::Orthographic(scale=0.5)`（1 世界单位 = 2 屏幕像素），`Msaa::Off`。
+- **场景**：瓦片层 1,177 个 `Sprite`（地面 943 + 装饰 234，z=-10）+ N 个 16×24 精灵（4 帧行走，单页 64×192 图集，逐帧改 `texture_atlas.index`），每帧按脚点 y 排序后写回 `Transform.z = -1.0 + rank×1e-4`（RD-04 的受限 z 带），同时更新 `Transform.x`。系统耗时 `update_sim`（移动+排序+写回+改帧）单独计时。
+- **重要配置坑**：Bevy 0.20 的 `Msaa` 组件默认是 `Sample4`，`Camera2d` 不会自动关闭；不显式加 `Msaa::Off` 时 20k 精灵透明 pass 为 4× MSAA 采样（帧 P50 18.9→同量级但 P95 25.4 ms，fragment 采样数 ×4）。像素画必须 `Msaa::Off`。另：未加 `scale_factor_override(1.0)` 时本机 Windows 150% DPI 使窗口物理尺寸变成 1920×1080（fragment 调用 71.7M/帧）。
+
+### 8.1 实测（`results/bevy_20k_run{1..5}.json`、`results/bevy_scaling_*.json`）
+
+**N 缩放（1280×720，Msaa::Off，400 帧，较空闲时段一次运行）**
+
+| 精灵数 N（+1177 瓦片） | 帧 P50 ms | 帧 P95 ms | FPS(P50) | 其中：主调度 P50 ms | 其中：渲染+呈现 P50 ms | update_sim 系统 P50 ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 1.28 | 2.30 | 780 | 0.45 | 0.83 | 0.000 |
+| 1,000 | 2.70 | 4.00 | 370 | 0.80 | 1.91 | 0.031 |
+| 5,000 | 5.93 | 7.78 | 169 | 1.76 | 4.12 | 0.151 |
+| **20,000** | **19.14** | **22.22** | **52** | **5.09** | **14.11** | **0.637** |
+
+**20,000 精灵 × 600 帧 × 5 次**（`results/bevy_20k_run1..5.json`；机器处于 32 并发子任务环境，负载波动导致双峰）：
+
+| 运行 | 帧 P50 ms | 帧 P95 ms | 帧 P99 ms | FPS(P50) | 1% low FPS | 主调度 P50 | 渲染+呈现 P50 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| run3（最空闲） | 18.69 | 21.19 | 23.85 | 53.5 | 41.9 | 5.06 | 13.65 |
+| run5 | 31.35 | 38.53 | 44.75 | 31.9 | 22.3 | 7.76 | 23.36 |
+| run1 | 32.37 | 42.47 | 49.34 | 30.9 | 20.3 | 7.90 | 24.33 |
+| run4 | 32.18 | 46.81 | 54.19 | 31.1 | 18.5 | 7.86 | 23.84 |
+| run2 | 32.57 | 39.36 | 44.99 | 30.7 | 22.2 | 8.00 | 24.25 |
+| 中位数 | 32.18 | 39.36 | 44.99 | 31.1 | 22.2 | 7.90 | 23.84 |
+
+- 负载波动同时影响 GPU（`RenderDiagnosticsPlugin`：透明 pass GPU 时间空闲时 2.8–3.0 ms，繁忙时 6.2–7.9 ms）与 CPU（主调度 5.1 → 7.9 ms）；同一时段 wgpu 基准的 GPU 场景时间也从 0.138 升到 0.190 ms（约 1.4×），说明是机器背景负载而非 Bevy 双峰逻辑。
+- 分解（空闲 run3）：帧 18.7 ms = 主调度 5.06 ms（其中我们的移动+Y 排序+写回+改帧 0.64 ms，其余约 4.4 ms 为 21k 实体的 Transform 传播/可见性等 ECS 系统）+ 渲染子应用与呈现 13.65 ms（其中 `main_transparent_pass_2d` GPU 2.8–3.0 ms、`upscaling` 0.15 ms，其余约 10 ms 为 extract/queue/透明排序/prepare 80 B 实例/GPU 预处理合批等渲染 CPU 开销 + 呈现；`main_transparent_pass_2d` 每帧 31.9M fragment 调用 = 21,177 精灵 × 32×48 px）。
+- **判定（B4 口径：整帧 P95 ≤ 8.8 ms 且 1% low ≥ 55 FPS）**：Bevy 0.20.1 内置 `Sprite` 在 20k 精灵（+1.2k 瓦片）、1280×720 下**不达标**——空闲时 P50 18.7 ms / P95 21.2 ms / 1% low 41.9 FPS；繁忙时 P50 31–33 ms。即使最乐观数据也超过 16.7 ms 预算，更超过 8.8 ms 目标。
+- **对照自研 wgpu 实例化路径**：同一场景规模（20k + 瓦片），native 1280×720 串行 P50 1.20 ms / P95 1.55 ms（GPU 场景 0.46–0.51 ms），RT 640×360 + 2× 放大串行 P50 0.74 ms / P95 0.93 ms（GPU 合计 0.15 ms）——**自研 48 B 实例化 + 单页图集路径比 Bevy 内置 Sprite 快约 12–20×（串行口径）**。差距主要不在 GPU 光栅（Bevy 透明 pass GPU 仅 ~3 ms），而在 Bevy 每精灵的 ECS 提取/排队/排序/实例准备与主调度开销（约 0.6–0.9 µs/精灵）。
+- **对蓝图的含义**：调研 RD-05 的「超过约 2000 个可见实例切换到自研实例化批次」阈值**被实测支持**（20k 内置不达标；5k 内置 5.9 ms P95 7.8 ms 虽在 16.7 ms 内，但已吃掉近一半预算，且含 1.2k 瓦片）；若走 Bevy 路线，20k 可见精灵必须使用自研实例批次/自定义 `RenderCommand`（即本原型的 wgpu 管线，可移植为 Bevy 内自定义渲染命令）或把内置 Sprite 可见数压到 ~2k–5k 并靠 LOD 聚合。另外 Bevy 0.20.1 全量编译 6+ 分钟、二进制 43 MiB 也应计入工程成本。
 
 ## 9. 局限与 [待验证]
 
-- 主基准是**离屏渲染 + `poll(wait)` 同步**，不含交换链呈现（present）与窗口合成；真实窗口帧时间会多出约 0.2–1 ms 的呈现开销，且受 vsync/显示器影响。Bevy 对照（若运行）给出带窗口 + AutoNoVsync 的端到端帧时间。
+- 主基准是**离屏渲染 + `poll(wait)` 同步**，不含交换链呈现（present）与窗口合成；真实窗口帧时间会多出约 0.2–1 ms 的呈现开销，且受 vsync/显示器影响。Bevy 对照给出带窗口 + AutoNoVsync 的端到端帧时间（含呈现与 DWM 合成）。
 - 光照是简化版（环境色 + 点光，无阴影、无法线图、无昼夜插值、无半分辨率 shadow buffer）；只用于估算全屏 pass 的量级。
 - 调色板 swap 为预烘焙 4 套图集页，不是片元 LUT；受击闪白为逐实例参数混合（已验证像素变纯白）。
 - CPU 软渲染为单线程、无 SIMD 特化；多线程/分块版本未实现 `[待验证]`。

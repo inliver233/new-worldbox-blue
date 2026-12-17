@@ -324,19 +324,22 @@
       "id": "ext-mods",
       "probe": "ext_oss_game_mods",
       "agent": "a738f5d6f404bddf7",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:10:36.301Z"
     },
     {
       "id": "ext-pixelfx",
       "probe": "ext_pixelfx",
       "agent": "a00e391f0fe12ccb3",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:06:51.088Z"
     },
     {
       "id": "ext-aiart",
       "probe": "ext_ai_pixel_art_2d_presentation",
       "agent": "a1031a7e502e64e02",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:07:00.863Z"
     },
     {
       "id": "qa",
@@ -428,19 +431,22 @@
       "id": "qa",
       "probe": "audit_blueprint_script",
       "agent": "a1717577237bf1b7e",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:08:58.841Z"
     },
     {
       "id": "blueprint",
       "probe": "content_bestiary_expanded",
       "agent": "a9f8718833977b7bd",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:06:51.091Z"
     },
     {
       "id": "blueprint",
       "probe": "content_world_lore",
       "agent": "a4e88ab7ff02981aa",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:08:58.844Z"
     },
     {
       "id": "blueprint",
@@ -488,18 +494,26 @@
       "id": "blueprint",
       "probe": "evidence_ledger_v11",
       "agent": "a20a842ef1e45425e",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:08:58.844Z"
     },
     {
       "id": "blueprint",
       "probe": "r0_v02_contract_revision",
       "agent": "a1a658e9bd44fbe3a",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:08:58.844Z"
     },
     {
       "id": "impl-I0",
       "probe": "impl_review_i0",
       "agent": "a6a3d6b024b3cec50",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_path_bench",
+      "agent": "a526fc05707f91799",
       "status": "dispatched"
     }
   ]

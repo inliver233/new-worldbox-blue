@@ -151,16 +151,16 @@ wb_app::snapshot ──► wb_render（精灵/粒子/光照）
 - **声部预算**：一次性声部 ≤24（其中 interface 预留 ≤4，effects ≤20）；环境循环 ≤6 路同时激活（典型 3–5 路）；音乐流 ≤6 路（当前曲目 stems ≤4 + 淡出旧曲 1 + stinger 1）。kira 总活动流 ≤36。
 - **池化与预加载**：
   - 启动：加载 UI 全集 + 主菜单曲 + 当前世界基础环境层（≤2 MB 解码）。
-  - 按需：进入某群系/天气时加载对应环境循环；首次出现某 `SoundId` 时解码并缓存；环境层静默 30 s 后释放（Ashfolk `RELEASE_SECONDS=30`、`STOP_FADE_SECONDS=1.5`、`LEVEL_SMOOTHING_SECONDS=2.5`，`ambience.ts:10-19,160-200`）。
+  - 按需：进入某群系/天气时加载对应环境循环；首次出现某 `SoundId` 时解码并缓存；环境层静默 30 s 后释放（Ashfolk `RELEASE_SECONDS=30`、`STOP_FADE_SECONDS=1.5`、`LEVEL_SMOOTHING_SECONDS=2.5`，`ambience.ts:13-21,141-190`）。
   - 热集：effects 解码缓存 LRU ≤260 个文件（约 ≤32 MiB，medium 档）；超出按最近最少使用逐出；战斗中/灾害中的高优先级音不逐出。
   - 变体不重复：≥3 变体时避免与上一次相同；2 变体时 25% 概率重复（Ashfolk `sound-variations.ts:3-35`）。
 
 ### 1.6 采样率、延迟与格式策略
 
-- **资产标准 48 kHz**：所有入库音频统一离线重采样到 48 kHz（Ashfolk 的编码管线即 `aresample=48000`，`scripts/encode-sounds.ts:44-45`）；桌面输出由 kira/cpal 打开默认设备，若设备采样率非 48 kHz 由 kira 重采样；**不在运行时对资产逐个重采样**。
+- **资产标准 48 kHz**：所有入库音频统一离线重采样到 48 kHz（Ashfolk 的编码管线即 `aresample=48000`，`scripts/encode-sounds.ts:33`）；桌面输出由 kira/cpal 打开默认设备，若设备采样率非 48 kHz 由 kira 重采样；**不在运行时对资产逐个重采样**。
 - **延迟**：目标交互级（10–30 ms 感知可接受，[待实测]）；不追求专业音频级超低延迟；kira 默认 cpal 后端，`cpal-realtime` 在 kira 默认 feature 中启用。
 - **格式矩阵**：音乐/环境循环/长音效 = OGG Vorbis（高保真档 q6，低档 q4）；短音效（<1.5 s）= WAV PCM 16-bit 单声道（签名音可用 24-bit）；FLAC 仅作 `assets/audio/src/` 母带与测试；MP3 不启用。编码参数见 §2。
-- **声道**：世界定位音效一律**单声道**（由引擎做声像/衰减，Ashfolk 编码时即 `pan=mono|c0=0.5*c0+0.5*c1`，`encode-sounds.ts:47-50`）；UI、音乐、环境床为立体声；点源环境（瀑布、篝火）用单声道。
+- **声道**：世界定位音效一律**单声道**（由引擎做声像/衰减，Ashfolk 编码时即 `pan=mono|c0=0.5*c0+0.5*c1`，`encode-sounds.ts:39-40`）；UI、音乐、环境床为立体声；点源环境（瀑布、篝火）用单声道。
 
 ### 1.7 风险与缓解
 
@@ -234,7 +234,7 @@ SoundDef(
 | 时长 | 单曲 1:50–3:00；stinger 6–15 s；分层曲目各 stem 等长 | 循环曲以 2:00–3:00 避免听感疲劳 |
 | 循环方式 | ① 整曲无缝循环（首尾零交叉、样本级对齐）；② intro + loop（`loop_from(t)`，intro 4–12 s）；③ 状态歌单轮换 + 20–40 s 休止（和平状态） | ②用 bevy_kira_audio `.loop_from(t)`；③参考 Ashfolk 休止 45–120 s（`music-player.ts:5-12`） |
 | 分层（stems） | 仅分层曲目提供：base（必播）+ 2–3 个附加 stem；所有 stem **同 BPM、同调、同长度、样本对齐**（总采样数一致，差 0 样本） | 通过 kira Clock 对齐；运行期只调各 stem 增益（`set_volume` 补间） |
-| 响度 | 完整混音：**-18 LUFS-I**（±1 LU），真峰值 ≤ **-1 dBTP**；各 stem 单独预母带使“全开叠加 = 完整混音目标”，单 stem 峰值 ≤ -6 dBFS | 参考 Ashfolk 音乐 -20 LUFS-I、峰值上限 -1 dBFS（`scripts/sound-leveling.ts:11-29`）；本作整体电平略高 2 LU，[设计] 可调 |
+| 响度 | 完整混音：**-18 LUFS-I**（±1 LU），真峰值 ≤ **-1 dBTP**；各 stem 单独预母带使“全开叠加 = 完整混音目标”，单 stem 峰值 ≤ -6 dBFS | 参考 Ashfolk 音乐 -20 LUFS-I、峰值上限 -1 dBFS（`scripts/sound-leveling.ts:10-29`）；本作整体电平略高 2 LU，[设计] 可调 |
 | 动态范围 | LRA ≤ 12 LU（避免游戏内音量跳变）；无静音段 >2 s（循环点除外） | [设计] |
 | 过渡 | 状态切换交叉淡化 3–5 s；stinger 压低音乐 -6 dB（ducking）并在 stinger 结束后恢复 | 参考 Ashfolk 淡入 4 s/淡出 3 s（`music-player.ts:9-10`） |
 
@@ -248,8 +248,8 @@ SoundDef(
 | 循环音效（火/熔岩/龙卷风/洪水/虫群/雷暴底噪） | 4–20 s 无缝循环 | OGG Vorbis q5–q6 | 单声道（点源）或立体声（区域） | 1–2 | 0 | 综合 ≤ **-26 LUFS-I**；峰值 ≤ -1 dBTP |
 | 环境循环（风/雨/林鸟/虫鸣/海浪/溪流） | 15–40 s 无缝循环 | OGG Vorbis q5 | 立体声（床）或单声道（瀑布/篝火点源） | 1–2 | 0 | 综合 ≤ **-28 LUFS-I**；峰值 ≤ -1 dBTP |
 
-- **响度口径**：一次性音效取“最响 400 ms 瞬态（Momentary max）”而非整段综合（沿用 Ashfolk `sound-leveling.ts`：`effects=-24, interface=-27, effectLoops=-27, ambience=-26, music=-20`，峰值上限 -1 dBFS，4 轮压缩收敛到 0.1 dB；`encode-sounds.ts:20-37` 用 `apad=pad_dur=0.4` + `ebur128=peak=true` 测量）。本方案整体比 Ashfolk 提高约 2 LU（[设计]），最终以试听校准为准。
-- **母带处理**：一次性音效首尾做 30 ms 淡入、尾部去静音（`silenceremove` + `afade=t=in:d=0.03`，`encode-sounds.ts:52-63`）；循环音**不做**首尾淡化，改用首尾交叉拼接并做循环缝检查（AUD-T05）。
+- **响度口径**：一次性音效取“最响 400 ms 瞬态（Momentary max）”而非整段综合（沿用 Ashfolk `sound-leveling.ts`：`effects=-24, interface=-27, effectLoops=-27, ambience=-26, music=-20`，峰值上限 -1 dBFS，4 轮压缩收敛到 0.1 dB；`encode-sounds.ts:25,47-52`）。本方案整体比 Ashfolk 提高约 2 LU（[设计]），最终以试听校准为准。
+- **母带处理**：一次性音效首尾做 30 ms 淡入、尾部去静音（`silenceremove` + `afade=t=in:d=0.03`，`encode-sounds.ts:47-52`）；循环音**不做**首尾淡化，改用首尾交叉拼接并做循环缝检查（AUD-T05）。
 - **变体与去重**：同 ID 各变体 sha256 必须不同；变体间响度差 ≤1.5 LU；变体数按清单“变体”列执行（M1 可先 1–2 个占位，M3 补齐）。
 
 ### 2.4 环境声与 UI 音补充规格
@@ -397,7 +397,7 @@ MusicTrack(
 
 ## 4. SFX 清单（共 238 条：A–H 八类）
 
-> **列说明**：**优先级** 0–5（0 装饰/环境、1 常驻小音、2 常规反馈、3 重要事件、4 重大事件、5 关键/全局）；**并发** = 该 ID 同时最多声部数（全局一次性声部硬上限 24，见 §1.5）；**时长** 为量级；**变体** = 录音文件数；**制作** = 合成 / 采样 / 程序化（§5 定义；可混合时写“合成+采样”）。触发事件列括号内为来源（`PowerOp::*` 见 [R-WX] §4.2；`HazardKind` 见 [R-WX] §3.1；`WeatherKind` 见 [R-WX] §2.2；`ChronKind` 见 [R-HC] §4.8；`Fact::*` 见 [R-WX] §3/§5；生物见 [R-CR] §6.3）。
+> **列说明**：**优先级** 0–5（0 装饰/环境、1 常驻小音、2 常规反馈、3 重要事件、4 重大事件、5 关键/全局）；**并发** = 该 ID 同时最多声部数（全局一次性声部硬上限 24，见 §1.5）；**时长** 为量级；**变体** = 录音文件数；**制作** = 合成 / 采样 / 程序化（§5 定义；可混合时写“合成+采样”）。触发事件列括号内为来源（`PowerOp::*` 见 [R-WX] §4.2；`HazardKind` 见 [R-WX] §3.1；`WeatherKind` 见 [R-WX] §2.2；`ChronKind` 见 [R-HC] §4.8；`Fact::*` 见 [R-WX] §3/§5；生物见 [R-CR] §6.3）。**占位名说明**：`Fact::PersonBorn/PersonHurt/PersonDied`、`Fact::BuildingCompleted/BuildingDamaged/BuildingDestroyed` 等为事件语义占位名，R1 定稿时以 12 章 `Fact` 枚举为准，`sfx_map.ron` 与枚举同步改名；已见于研究稿的 `Fact::PowerUsed/PowerRefused/WeatherChanged/DoomStarted/DoomEnded/MythSummoned/RelicFound/RelicLost` 直接采用；`JobKind::Chop/Mine/Dig/Farm/Build/Saw/Smith/Cook/Haul/Eat` 为作业语义占位名，以 07 章 Job 枚举为准。
 
 ### 4.A UI 与交互（24 条，`interface` 总线）
 
@@ -405,7 +405,7 @@ MusicTrack(
 |---|---|---:|---:|---|---:|---|
 | `ui_hover` | 指针悬停按钮/图标（节流 60 ms） | 1 | 2 | 20–50 ms | 2 | 合成 |
 | `ui_click` | 主按钮/工具点击 | 2 | 3 | 40–90 ms | 3 | 合成 |
-| `ui_confirm` | 确认/应用（`PowerReceipt::Ok`） | 3 | 2 | 80–160 ms | 2 | 合成 |
+| `ui_confirm` | 确认/应用（神力执行回执 `Receipt::Applied`，[R-WX] §4.1） | 3 | 2 | 80–160 ms | 2 | 合成 |
 | `ui_cancel` | 取消/关闭面板 | 2 | 2 | 60–120 ms | 2 | 合成 |
 | `ui_tab` | 切换工具栏分类/标签 | 2 | 2 | 40–90 ms | 3 | 合成 |
 | `ui_toggle_on` | 开关开启（图层/音效开关等） | 2 | 1 | 50–100 ms | 1 | 合成 |
@@ -421,7 +421,7 @@ MusicTrack(
 | `ui_bookmark` | 书签/镜头跳转 | 2 | 1 | 100–180 ms | 2 | 合成 |
 | `ui_power_select` | 选中神力工具 | 2 | 2 | 60–120 ms | 3 | 合成 |
 | `ui_power_aim` | 神力瞄准开始（按下/拖动起点） | 2 | 1 | 60–120 ms | 2 | 合成 |
-| `ui_undo` | 撤销（`CommandKind::Undo`） | 2 | 1 | 100–180 ms | 1 | 合成 |
+| `ui_undo` | 撤销（`CommandKind::Undo`/`PowerOp::Undo`，以 12/21 章为准） | 2 | 1 | 100–180 ms | 1 | 合成 |
 | `ui_redo` | 重做 | 2 | 1 | 100–180 ms | 1 | 合成 |
 | `ui_chronicle_open` | 打开编年史/事件日志 | 2 | 1 | 120–220 ms | 1 | 合成 |
 | `ui_era_banner` | 纪元横幅弹出 | 3 | 1 | 600–1200 ms | 1 | 合成 |
@@ -462,7 +462,7 @@ MusicTrack(
 | `pwr_tornado_start` | 龙卷风生成（`PowerOp::Tornado`/`HazardKind::Tornado`） | 4 | 1 | 1–2 s | 2 | 程序化 |
 | `pwr_tornado_swarm` | 龙卷风群（`PowerOp::TornadoSwarm`） | 4 | 1 | 1–2 s | 1 | 程序化 |
 | `pwr_hurricane_start` | 飓风生成（`PowerOp::Hurricane`） | 4 | 1 | 2–3 s | 1 | 程序化 |
-| `pwr_plague_start` | 瘟疫降临（`PowerOp::Plague`/`Fact::PlagueEndedAt` 反向不播） | 3 | 1 | 1–2 s | 1 | 采样 |
+| `pwr_plague_start` | 瘟疫降临（`PowerOp::Plague`） | 3 | 1 | 1–2 s | 1 | 采样 |
 | `pwr_locust_start` | 蝗灾降临（`PowerOp::Locust`） | 3 | 1 | 800–1500 ms | 1 | 合成 |
 | `pwr_avalanche_start` | 雪崩触发（`PowerOp::Avalanche`） | 4 | 1 | 1–2 s | 1 | 采样 |
 | `pwr_nuclear` | 核爆彩蛋（`PowerOp::Nuclear`，默认 `enabled=false`） | 5 | 1 | 1–2 s + 尾 3 s | 1 | 合成 |
@@ -487,7 +487,7 @@ MusicTrack(
 | `pwr_doom_stage` | 末日阶段推进（`DoomRun.stage += 1`） | 4 | 1 | 1–2 s | 2 | 合成 |
 | `pwr_doom_end` | 末日终末（`Fact::DoomEnded`） | 5 | 1 | 3–6 s | 1 | 合成 |
 | `pwr_refuse` | 神力被拒（`Fact::PowerRefused`，附原因字幕） | 3 | 1 | 150–300 ms | 2 | 合成 |
-| `pwr_undo` | 撤销神力（`CommandKind::Undo` 生效） | 2 | 1 | 200–400 ms | 1 | 合成 |
+| `pwr_undo` | 撤销神力（`CommandKind::Undo`/`PowerOp::Undo` 生效） | 2 | 1 | 200–400 ms | 1 | 合成 |
 
 ### 4.C 生物通用音（按体型/类目，16 条；`species.ron` 未指定专属音时的回退）
 
@@ -722,7 +722,7 @@ SfxMap(
 
 | 模拟倍率 | 世界一次性声部令牌桶 | 冷却/节流基准 | 说明 |
 |---|---|---|---|
-| 暂停 | 0（世界一次性声停止；音乐/环境继续） | — | 与 Ashfolk `speed=0` 停定时声部一致（`disaster-sounds.ts:66-72`） |
+| 暂停 | 0（世界一次性声停止；音乐/环境继续） | — | 与 Ashfolk `speed=0` 停定时声部一致（`disaster-sounds.ts:60-64`） |
 | 1× | 12 个/s | 真实毫秒 | 正常 |
 | 2×–5× | 13–15 个/s | 真实毫秒 | 优先保留高优先级 |
 | 10×–25× | 16–20 个/s | 真实毫秒 | 同类合并加强 |
@@ -732,8 +732,8 @@ SfxMap(
 
 **v1 策略**：**离线预渲染无缝循环 + 运行时参数化混合（增益/滤波/偏移）**，不做运行时逐样本合成；这样既保留“程序化”的可控与低内存，又避免音频线程跑复杂 DSP。
 
-- **采样**：每 0.5 s（非每帧）以相机焦点为中心取 7×7 网格（49 点）统计 `land` 占比（`cold`/`dry`/`forest`/`open`/`swamp`）、`water`、`brook` 占比；采样半径 `reach = clamp(viewDistance × 0.4, 40, 1200)`（Ashfolk 米制常量，按 1 格 = 4 m 换算为 10–300 格；`ambience.ts:12-16,65-100`）。只读视图侧地形快照，不写世界。
-- **权重公式**（沿用 Ashfolk `ambience-levels.ts:42-89` 的结构与常量，单位换算为本作格/秒；全部阈值写 `ambience_map.ron`）：
+- **采样**：每 0.5 s（非每帧）以相机焦点为中心取 7×7 网格（49 点）统计 `land` 占比（`cold`/`dry`/`forest`/`open`/`swamp`）、`water`、`brook` 占比；采样半径 `reach = clamp(viewDistance × 0.4, 40, 1200)`（Ashfolk 米制常量，按 1 格 = 4 m 换算为 10–300 格；`ambience.ts:13-21,63-117`）。只读视图侧地形快照，不写世界。
+- **权重公式**（沿用 Ashfolk `ambience-levels.ts:44-76` 的结构与常量，单位换算为本作格/秒；全部阈值写 `ambience_map.ron`）：
 
 ```rust
 // wb_app::audio::ambience（示意；常量与阈值来自 ambience_map.ron）
@@ -776,7 +776,7 @@ fn levels(s: &AmbienceSample) -> AmbienceLevels {
 ```
 
 - **火灾/熔岩/洪水/龙卷风**：由 `hazard_snapshot`/`fx_events` 提供点源位置；按 20×20 格桶聚合并取每桶最强者；`fire_i = clamp(burning_cells_in_bucket / 200, 0, 1)`；`fire_i ≥ 0.5` 用 `wx_fire_large` 否则 `wx_fire_small`；每个点源是一个循环声部（单声道，按距离衰减），最多 2 个火点源 + 1 个熔岩 + 1 个洪水 + 2 个龙卷风同时。
-- **混合与释放**：层增益用 2.5 s 平滑（`setTargetAtTime` 等价）；`level ≥ 0.02` 才启动；低于阈值持续 30 s 后释放（1.5 s 淡出）；同时最多 6 路环境层，超出按权重丢弃最低者（Ashfolk `ambience.ts:10-19,160-200`）。循环随机偏移起始点避免同相位叠加（`sound-engine.ts:329-333`）。
+- **混合与释放**：层增益用 2.5 s 平滑（`setTargetAtTime` 等价）；`level ≥ 0.02` 才启动；低于阈值持续 30 s 后释放（1.5 s 淡出）；同时最多 6 路环境层，超出按权重丢弃最低者（Ashfolk `ambience.ts:13-21,141-190`）。循环随机偏移起始点避免同相位叠加（`sound-engine.ts:329-333`）。
 - **可选滤波**：相机拉远/洞穴/浓雾时对 `ambience` 总线挂 kira 低通（截止 20 kHz → 1.5 kHz 随 `nearness`/`fog` 补间），模拟“隔层/雾化”听感；默认开启，可在设置关闭。
 - **程序化循环配方**（离线 `synth_sfx` 生成，写进 manifest）：
 
@@ -968,6 +968,159 @@ mus_peace_dawn,music/mus_peace_dawn/full.ogg,Example Composer,OGA-BY 3.0,https:/
 7. **许可/AI**：抽 10 个外部音频回溯 `SOURCES.csv` 与许可原文；Credits 屏与 `THIRD_PARTY_NOTICES.txt` 一致。
 
 ---
-<!-- PART4 -->
+## 8. 分阶段音频制作计划（M0–M6）与工作量估算
+
+> 里程碑编号与 [ART-P] §8、草案 16 章对齐；工时 `[估算，±50%]`，按 1 名全职 ≈40 h/周 × 80% 有效；并行按人数线性折算（管线/评审/混音不可压缩）。出口条件以 `audio_report.json/html` + AUD-T 闸门为准。
+
+| 阶段 | 目标（出口条件） | 新增内容量 | 工时（h） | 优先级 | 并行/依赖 |
+|---|---|---|---:|---|---|
+| **M0 管线奠基**（1–2 周） | `assets/audio/` 目录树 + `sound_defs/sfx_map/music_states/ambience_map` schema + `check_audio`/`encode_audio`/`synth_sfx` 骨架 + 4 总线 + 24 声部管理器 + `NullBackend` + 占位音（UI 6、神力 6、脚步 3、环境 2）；AUD-T01/02/06/09/10/22 可跑；`audio.lock.json` 就绪；02 章 feature 约束落地 | 约 20 个占位 WAV（合成） | 60–100 | P0 | 依赖 02 章 crate/feature；R4 工程 |
+| **M1 垂直切片** | `AudioDirector` + `KiraBackend` + `SfxMap` 接通 M1–M3 里程碑事件（投放/工作/建造/基础天气）；字幕（priority ≥3）；3 首音乐（`mus_menu_overture`、`mus_peace_dawn`、`mus_genesis_awakening`）+ `stg_world_born`；4 层环境（风轻、草甸鸟、森林鸟、溪流） | 40–60 条 SFX（UI 20、人类 15、通用生物 8、神力核心 10） | 140–220 | P0 | 依赖 M1 渲染/事件帧；`fx_events` |
+| **M2 世界可读** | 13 天气/16 环境层混合（§5.2）+ 天气与灾害循环（雨/风/火/熔岩/洪水/地震/龙卷风/蝗群等）+ 音乐状态机（Peace/War/Cataclysm 基础，子曲与淡入淡出）+ 文明音 12；AUD-T04/05/07/16 可跑 | 累计 100–120 条 SFX；6 首音乐；10 层环境；5 条 stinger | 200–320 | P0 | 依赖 21 章天气/灾害 `Cue` 与 `weather_snapshot` |
+| **M3 内容扩展** | 50 个特定生物音（先做 25 个高频种）；剩余神力（doom/祝福/诅咒/神器）；人类 31 条补齐；分层 stems（War/Peace/Cataclysm 3 首）；强度参数与 ducking；14 层环境；AUD-T19 字幕全覆盖 | 累计 150–170 条 SFX；10 首音乐（3 首分层）；14 层环境；8 条 stinger | 260–420 | P1 | 依赖 20 章 `species.ron audio` 字段；21 章末日事件 |
+| **M4 规模化** | 50 个特定生物音补齐；全量 238 条（或 high 档 190 条）SFX；16 首音乐 + 10 条 stinger；6 首分层；19 层环境；可选曲（`mus_arcade_whimsy`/`mus_sorrow_famine`/`mus_peace_night`）；Web 原型后端对齐（可选） | 累计 190–238 条 SFX；16 首音乐 + 10 stinger；19 层环境 | 300–480 | P1 | 可与美术 M3/M4 并行；外包启动 |
+| **M5 打磨与高档** | 全量响度重母带、循环缝复检、混音平衡（四总线）、stinger ducking/主总线 compressor、单声道/柔和动态开关、设备冒烟（48k/44.1k/蓝牙/无声卡）、性能调优 AUD-T11/12/20/21；外包返修 | 以返修为主（新增 ≤10 条） | 150–260 | P2 | 依赖 13 章基准与真机 |
+| **M6 发布收口** | `CREDITS.csv`/`THIRD_PARTY_NOTICES.txt`/Credits 屏测试；Steam/itch AI 披露表；许可终审；`audio-v1.0` 标签与 `audio.lock.json` 冻结；Mod 音频规范页；AUD-T13/14/17/24 通过；长稳测试 | 返修/补漏 | 60–120 | P0 | 全章出口 |
+| **合计** | 238 条 SFX + 50 特定生物 + 16 首音乐 + 10 stinger + 19 环境层 + 工具/CI | — | **1,170–1,920 h** | | 1 人全职约 7–12 个月；作曲 + 音频工程 2 人并行约 4–6 个月 |
+
+- **角色拆分（[估算]）**：音频工程（Rust：`AudioDirector`/`KiraBackend`/`NullBackend`/`synth_sfx`/CI 工具/基准）≈30–35%；作曲与声音设计（音乐 16 首 + stinger + 环境/音效设计/混音）≈50%；QA/许可/AI 登记/发布 ≈15%。
+- **降级/裁剪顺序**（预算不足从后往前砍）：① 可选曲（`mus_arcade_whimsy`、`mus_sorrow_famine`、`mus_peace_night`）并入相近曲目；② 分层曲目 6→3→0；③ 特定生物音 50→25（其余走 16 条通用音）；④ SFX 变体 3→2→1；⑤ 环境层 19→14→9；⑥ 码率 q6→q5→q4；⑦ 长音效改 OGG 降码率。
+- **不可砍（P0 底线）**：四总线 + 24 声部 + 事件驱动管线 + `sfx_map.ron` 覆盖 + 字幕/静音可玩 + 许可/AI 登记 + AUD-T01/02/04/09/10/13 + M1 的 3 首音乐与核心 UI/人类/神力音。
+
+---
+
+## 9. 建议决策、对蓝图 10/25 章的修改建议与开放问题
+
+### 9.1 建议决策（D-AUD-01…12，主进程确认后写入 25 章/02 章）
+
+| 编号 | 建议决策 | 备选与不采用理由 | 重访信号 |
+|---|---|---|---|
+| D-AUD-01 | 首选 `bevy_kira_audio 0.27.1` + kira 0.12，关闭 Bevy `audio` feature；备选内置 `bevy_audio` | oddio 停更、裸 kira 胶水重复、cpal 自研违背不重复造轮子 | kira/bevy_kira_audio 停更或 Bevy 官方音频重写成熟 |
+| D-AUD-02 | 四总线（ambience/effects/interface/music）+ master；默认 80/70/80/60/50；`gain=level²` | 三总线无法独立压低环境/UI；线性增益听感不平 | 试听发现 UI 过响/环境过闷 |
+| D-AUD-03 | 一次性声部硬上限 24；权重 `(priority+1)×heard`；40 ms 抢占淡出；80 m 桶合并；令牌桶 12→24/s | 不限并发会叠音削波；限得太死则大战无声 | 大规模战争实测丢音过多/过吵 |
+| D-AUD-04 | 资产统一 48 kHz；短 SFX WAV 16-bit 单声道、长音/循环/音乐 OGG Vorbis、母带 FLAC 存 `src/` | 44.1 kHz 亦可，但设备/录屏多为 48 kHz；MP3 不必要 | 设备兼容性问题或包体超预算 |
+| D-AUD-05 | 响度目标：音乐 -18 LUFS-I、一次性 -22（UI -27、长音 -18）、循环 -26、环境 -28；真峰值 ≤ -1 dBTP | 全按广播 -23 LUFS 会整体偏小；过高则削波 | 试听/真机混音校准 |
+| D-AUD-06 | 事件驱动：`sfx_map.ron` 单一映射 + `--audio-null` JSONL + 100% 事件分类 | 在代码里散落 `match` 映射难校验、易漏 | 映射表过大影响可读性时按类别拆分 |
+| D-AUD-07 | 音频 RNG 独立；音频资产与 lock 不进 `world_hash`/回放；单列 `audio_hash` | 若把音频放进 `data_hash`，换音效会使旧回放失效 | 12 章确定回放等式时确认 |
+| D-AUD-08 | 环境声 = 离线预渲染无缝循环 + 运行时参数化增益混合（v1 不做运行时 DSP 合成） | 运行时合成省磁盘但增 CPU/跨平台不一致风险 | 需要连续强度变化且烘焙档位不足时 |
+| D-AUD-09 | 音乐 9 状态机 + 16 曲 + 10 stinger + 6 首分层；Peace 歌单休止 20–40 s；状态切换 3–5 s 交叉淡化 | 只做昼夜歌单（Ashfolk）缺战争/灾厄/神话表达 | 分层收益不明显时降到 3 首 |
+| D-AUD-10 | 许可白名单 CC0/OGA-BY/CC-BY 4.0；AI 仅草稿、签名音 0% AI、AI 直接条目 ≤30% 并披露 | 完全禁 AI 成本高；放开 AI 有合规/版权风险 | 发行平台政策变化 |
+| D-AUD-11 | 可访问性：priority ≥3 字幕（方向+距离）、离屏灾害视觉提示、柔和动态、单声道输出、静音可玩 | 只做音量滑条不满足无障碍 | 无障碍评审反馈 |
+| D-AUD-12 | 三档包体 ≤24/56/112 MB；运行时音频内存 ≤32/56/88 MiB；启动首音 ≤1.5 s | 全量解码简单但内存翻倍 | 实测超预算或包体受限 |
+
+### 9.2 对蓝图 10/25 章及相邻章的修改建议（AU-01…AU-20）
+
+| 编号 | 目标章 | 建议修改 | 依据 |
+|---|---|---|---|
+| AU-01 | 10 章（§6/新增 §7 音频小节） | 写入“音频在 `wb_app::audio`、只读快照/事件、真实时间、四总线、24 声部、不随倍率变调、不写世界”；10 章不展开资产清单，只放接口与约束 | 草案 00:26、02:84；[T19] S6；本方案 §0–§1 |
+| AU-02 | 02 章（§1.2/§2.3/§6） | `bevy` 用 `default-features=false` 去掉 `audio`；`bevy_kira_audio = "=0.27.1"` features `["ogg","flac","wav","spatial","settings_loader"]`；CI 断言 `cargo tree` 无 `bevy_audio`/`rodio`；17 章把 `bevy_kira_audio` 由“未核对”改为“已核对（2026-12-17，Bevy 0.20 ↔ 0.27）” | 草案 02:46-47,50,119；[X-RA]:418-419,562；crates.io 核查 |
+| AU-03 | 25 章（范围与结构） | 25 章扩为“美术与音频素材规格与管线”或新增音频附录：§2 资产规格（音乐/SFX/环境/UI、48 kHz、LUFS、变体/音高）、§2.5 三档预算、§6 目录与工具、§7 AUD-T 验收、§8 M0–M6 音频行 | 本方案 §2/§7/§8；[ART-P] §6.1 |
+| AU-04 | 25 章/02 章（目录与台账） | 采用 `assets/audio/{src,music,sfx,ambience,data,licenses}` + `tools/audio/`；`SOURCES.csv`/`CREDITS.csv` 与美术同 schema、发版合并 `THIRD_PARTY_NOTICES.txt`；`audio.lock.json` 类比 `art.lock.json`；二进制入 LFS | [ART-P] §6.1,§6.5,§6.7；本方案 §2.1,§6.3 |
+| AU-05 | 20 章（`species.ron`） | 增加 `audio: { call: SoundId, fallback_tag: small/medium/large/giant/bird/aquatic/swarm/undead/elemental/dragon/divine, pitch: [f32;2], aggression: u8, caption_key }`；`wb_data::validate()` 校验 `call` 存在且无孤儿；148 候选默认映射到 16 条通用音，50 个指定专属音 | [R-CR] §6.3；本方案 §4.C/§4.D |
+| AU-06 | 21 章（天气/灾害/神力/末日） | 写入 `WeatherKind`/`HazardKind`/`HazardPhase`/`PowerOp`/`Doom` → `sfx_map.ron`/`ambience_map.ron` 的对应表（本方案 §4.B/§4.G/§5.1–5.2）；`Warning`→stinger+字幕，`Active`→循环，`Ended`→停循环；雷声距离延迟 `dist×4/343 s` | [R-WX] §2.2,§3.1,§4.2,§5.7；本方案 §5.1 |
+| AU-07 | 05 章/12 章（两套响度） | 明确区分模拟听觉（`Sounds`/`SoundKind`/`loudness` 整数传播步数，入档、影响 AI）与播放音频（视图浮点、不入档）；`SoundKind` 放 `wb_api`；播放系统不写 `Sounds`；05 §2.2 的表为模拟唯一来源 | 草案 05:91-120；本方案 §0.3,§5.5 |
+| AU-08 | 12 章/13 章（确定性与回放） | 回放等式与 `world_hash` 排除音频资产/`audio.lock.json`；单列 `audio_hash` 仅用于资源锁定；`--audio-null` 测试模式；视图 RNG 盐 `SaltTag::Audio`；无头基准默认无声；开/关音频 `world_hash` 一致用例 | 草案 12:55；本方案 §5.5；AUD-T09/T10 |
+| AU-09 | 13 章（性能/内存表） | 新增“音频”行：主线程 `AudioDirector` ≤0.2 ms/帧 P95、混音线程 ≤3% 单核 @24 声部、音频 RSS ≤32/56/88 MiB、入包 ≤24/56/112 MB；不计入模拟 tick 4 ms 预算 | [EV-P] §3.1,§3.7；本方案 §7.2 |
+| AU-10 | 19 章/10 章（S6 细化） | 把 S6 从一句话细化为：四总线默认值、`gain=level²`、权重 `(priority+1)×heard`、距离衰减公式、pitch ±0.05、40 ms 抢占、80 m 桶、24 声部、真实时间、环境 7×7 采样与 2.5 s/30 s/1.5 s 常量 | [T19]:523；[ASH-A] `sound-engine.ts`、`voices.ts`、`ambience.ts`；本方案 §1.5,§5.2 |
+| AU-11 | 11 章（UI 设置与字幕） | 设置面板新增音频页（5 音量、静音、字幕开关/字号/背景、柔和动态、单声道、关闭音乐）；字幕区最多 3 行 × 3 s；`M` 静音；Credits 屏增加“音频”分节 | 本方案 §5.6,§6.5；[T19] S7 |
+| AU-12 | 10 章/20 章/25 章（事件帧） | `AnimEvent`/`fx_events` 的 `sfx` 以 `sfx_map.ron` 的 `anim_events` 为权威（命中帧、放箭帧、挥砍前 1 帧等）；`events` 元数据只保留 `frame`/`kind`，避免两处维护 | [X-RA] §5.6（`:306-333`）；本方案 §5.1,§5.3 |
+| AU-13 | 06/07/08 章（人类/文明事件） | 把本方案 §4.E/§4.F 的 `hum_*`/`civ_*` 映射写入各章事件/编年史节或引用 `sfx_map.ron`；`ChronKind` 的 WarDeclared/PeaceSigned/CityFallen/Founding/TechDiscovered/FaithFounded/Migration 等与 `civ_*`/`stg_*` 一一对应 | [R-HC] §4.8；本方案 §4.E/§4.F/§3.3 |
+| AU-14 | 25 章/发布清单（AI 披露） | 25 章 §6.6 扩为“AI 生成素材登记（图/音）”：音频字段 `ai_tools/ai_prompt_digest/ai_date/human_edit_note/ai_reviewer`、签名音 0% AI、总 AI 直接条目 ≤30%、Steam/itch 披露表 | [ART-P] §6.6；本方案 §6.4；Freesound FAQ（GenAI 标签） |
+| AU-15 | 26 章（验证用例集） | 把 AUD-T01…AUD-T24 纳入 V4 用例；`make audio-check/test/bench` 作为 CI 入口；`audio_report.json/html` 作为出口物 | 本方案 §7；[ART-P] §7 同类做法 |
+| AU-16 | 16 章（路线图） | 草案 16:317-321 的“程序化音效”细化为音频 M0–M6 里程碑与出口条件；M1 垂直切片含 3 首音乐 + 40–60 SFX；M14 打磨对应音频 M5–M6 | 草案 16:317-321；本方案 §8 |
+| AU-17 | 14 章（联机） | 音频纯本地/视图层：不参与锁步校验、不广播音频事件；各端从同步后的 `Fact` 各自派生声音；音量/字幕/语言为本地设置；回放/观战同理 | D-04；本方案 §0.2 第 1 条、§5.5 |
+| AU-18 | 23 章（Mod） | 音频 Mod 命名空间 `mods/<mod_id>/audio/...`、`SoundId` 前缀 `mod.<mod_id>.*`；缺失回退 Null + 警告不崩溃；Mod 音频同样过许可/AI 登记；默认不覆盖核心签名音 | [ART-P] §0.2 第 1/9 条；本方案 §6 |
+| AU-19 | 24 章（LLM 叙述层） | v1 不做 TTS/语音叙述；若后续加入，按 AI 生成音频登记 + 字幕优先 + 可关闭；叙事文本与音频解耦（文本先于音频） | 本方案 §2.4,§6.4；Q-AU-06 |
+| AU-20 | 10 章/25 章（可访问性） | 把声音字幕、离屏灾害方向提示、柔和动态、单声道输出、静音可玩性纳入可访问性规格与发布门（与 [T19] S7 六视口/对比度并列） | 本方案 §5.6；[T19] S7 |
+
+### 9.3 开放问题（Q-AU-01…Q-AU-10，建议主进程裁决/写入 INBOX）
+
+| 编号 | 问题 | 建议默认 | 影响 |
+|---|---|---|---|
+| Q-AU-01 | 音频规格放在 25 章附录还是独立成章？ | 25 章扩为“美术与音频素材管线”，本文件作为音频附录/施工种子 | 25 章字数与 R1 排期 |
+| Q-AU-02 | 音乐 -18 LUFS-I、一次性 -22 是否合适（Ashfolk 为 -20/-24）？ | 先用 -18/-22，M1 试听校准后可回调 | 响度闸门阈值 |
+| Q-AU-03 | 分层曲目 6 首（high）是否值得？ | M3 先做 3 首（War/Peace/Cataclysm）验证收益，再决定是否扩到 6 | 包体（约 ±15 MB）与工作量 |
+| Q-AU-04 | 50 个特定生物音是否与 20 章首版物种（T0 40 种）对齐？ | 优先覆盖 T0 物种（本方案 50 个中约 18 个为 T0；可按 20 章定稿调整名单） | 外包/工作量 |
+| Q-AU-05 | AI 生成音频用于非签名音效（≤30%）还是完全禁止？ | 允许草稿+人工重制并登记，签名音 0% AI | 成本 vs 合规 |
+| Q-AU-06 | 是否/何时引入 TTS 旁白（24 章 LLM 叙述层）？ | v1 不做；v2 评估，须字幕优先与登记 | 24 章、本地化、包体 |
+| Q-AU-07 | 是否保留可选曲（`mus_arcade_whimsy`、`mus_sorrow_famine`、`mus_peace_night`）？ | 保留在曲目表，按预算裁剪 | 音乐工作量 |
+| Q-AU-08 | 截图回归是否固定音频相位？ | 不固定；截图回归默认 `--audio-null`，只断言音频事件流 | 10 章截图回归、AUD-T09 |
+| Q-AU-09 | 音乐/环境外包比例与预算？ | 签名音乐 2–3 首原创外包 + 其余内部/采样；M4 前启动外包 | 成本、M0–M6 排期 |
+| Q-AU-10 | 浏览器原型是否纳入主线验收（长期支持 Web 构建）？ | 仅原型验收（AUD-T18）；桌面为主 | 02 章目标平台、WebBackend 维护 |
+
+---
+
+## 10. 证据锚点、来源与交接
+
+### 10.1 内部锚点（路径:行号）
+
+| 锚点 | 要点 |
+|---|---|
+| `synthesis/blueprint/ext-research-rendering-animation.md:20,49,416-421,446,561-562` | `bevy_kira_audio` 0.25.0/0.27.1、kira 0.12.1、MIT/Apache、477★、59.4 万下载；必须关闭 Bevy `audio` feature；格式/通道/补间/滤波/RON；内置 `bevy_audio`（rodio 0.20/0.22）；音频时钟用真实时间、高倍率限频合并；RD-09 要求写明版本与 feature 约束 |
+| `synthesis/themes/19-rendering-ui-god-tools.md:523` | S6 音频总线与语音上限：4 总线、24 voices、pitch ±0.05、80 m 桶、真实时间不随倍率变调；工作量 2–3 人日 |
+| `synthesis/blueprint/ART_CONTENT_PIPELINE_PLAN.md:418-450,492-507,558-576` | `assets/` 目录约定（`audio/` 标“非本章范围”）；许可白名单/五步核查/`SOURCES.csv` 字段/外包要点/AI 登记规则；M0–M6 美术分期与降级顺序 |
+| `synthesis/blueprint/PERF_BUDGET.md:121-134,201-208` | 三档内存上限（≤192 MiB/≤512 MiB/≤1 GiB）与“内存不是瓶颈，压力在单步算力/存档/渲染”；三档/压力档表；过程指标 |
+| `synthesis/blueprint/research-weather-disaster-powers.md:149-207,271,423-470,826-903,1176-1202` | 13 种 `WeatherKind` 与默认参数；`Cue::Weather(kind)`；`HazardKind`/`HazardPhase`/`Hazard` 字段；`PowerOp` 能力清单（地形/天气/灾变/投放/信仰/末日）；`DoomRun` 状态机与 `Fact::DoomStarted/DoomEnded` |
+| `synthesis/blueprint/research-content-creature-rules.md:832-1041` | 148 个候选生物清单（A–K 11 类，含 14 龙/海怪、8 神祇、6 模板），本方案 50 个特定生物音取自其中 |
+| `synthesis/blueprint/research-humans-labor-civ-economy.md:203-212,793-818` | 人生事件/里程碑；`ChronicleEntry.kind`（`ChronKind`：Founding/RealmFounded/WarDeclared/PeaceSigned/Battle/CityFallen/TechDiscovered/FaithFounded/GreatFamine/Plague/Disaster/Migration/Extinction 等） |
+| `从零开始的全新worldbox文档大全（也是最初的草案）/00-总纲要.md:26,104` | “渲染、UI、音效、镜头、帧率永远不得改变模拟结果，也不得消耗模拟的随机数”；Bevy 0.18 仅作视图层（含音频） |
+| `草案/01-需求与约束.md:111` | SHOULD：音效（程序化合成优先） |
+| `草案/02-技术栈与架构.md:46-47,50,58,84,119` | 方案 A：`bevy = "=0.20.1"` + `bevy_kira_audio 0.27.1`；版本规则（精确锁、升级重跑基准）；无 unsafe；`wb_app` 含音频；视图依赖表 |
+| `草案/05-生物与神话生物AI.md:91-120` | 声音是事件不是场：`Sounds` 队列、`SoundKind` loudness、有界 Dijkstra 传播、到达步/位置误差；与本方案“播放音频”区分 |
+| `草案/12-确定性存档与重放.md:55,72,159` | 浮点白名单只限生成期；“显示/渲染/音频/相机/插值不…”；`Event` 阶段发布事实；阶段枚举 |
+| `草案/16-里程碑路线图.md:317-321` | M14 打磨：美术圣经、音效、发布包；“程序化音效；性能回归；安装包/单二进制 + assets” |
+| `草案/17-参考资料与学习清单.md:22` | `bevy_kira_audio` 条目“未核对”（本方案已核对，见 AU-02） |
+| `repos/01-ashfolk/src/audio/sound-engine.ts:6-16,27-34,88-90,92-118,120-131,216-234,282-300,329-333,366-418,482-514` | 24 voices、0.01 阈值、40 ms 抢占淡出、±0.05 pitch、4 总线、默认电平、`gain=level²`、`PannerNode` inverse/equalpower、总线平滑、手势解锁、`visibilitychange` 挂起、变体+循环随机偏移、权重抢占实现 |
+| `repos/01-ashfolk/src/audio/voices.ts:1-33` | `ROLLOFF=1`；`heardLoudness` 公式；`weightOf=(priority+1)×loudness`；`voiceToReplace` |
+| `repos/01-ashfolk/src/audio/sound-variations.ts:3-35` | 变体选择：≥3 不立即重复；2 变体 25% 重复 |
+| `repos/01-ashfolk/src/audio/sound-catalog.ts:1-525` | 四总线 `SoundDefinition`（bus/files/priority/referenceDistance/volume）、约 70 个音效/环境层/5 组音乐 |
+| `repos/01-ashfolk/src/audio/ambience.ts:13-21,63-117,119-139,141-190` | 7×7 采样、reach 0.4×视距 clamp 40–1200 m、2.5 s 平滑、0.02 启动阈值、30 s 释放、1.5 s 停淡、`AmbienceMixer` |
+| `repos/01-ashfolk/src/audio/ambience-levels.ts:32-76` | daylight/dawn/seasonLife 与 15 层权重公式（wind/rain/snow/nearness/height/shelter/life 等） |
+| `repos/01-ashfolk/src/audio/music-player.ts:5-12,14-31,60-118` | 首曲延迟 8 s、休止 45–120 s、淡入 4 s/淡出 3 s；day/dusk/night 三情绪；播完→休止→下一首 |
+| `repos/01-ashfolk/src/audio/disaster-sounds.ts:60-64` | 暂停或不可听时 speed=0 停定时声部 |
+| `repos/01-ashfolk/scripts/sound-leveling.ts:10-29,77,95-115` | 峰值上限 -1 dBFS；4 轮收敛 0.1 dB；`LOUDNESS = {ambience:-26, effectLoops:-27, effects:-24, interface:-27, music:-20}`；床用 integrated、一次性用 momentary max |
+| `repos/01-ashfolk/scripts/encode-sounds.ts:10-12,25,33,39-40,47-52,55-80` | 0.4 s 静音补垫测 momentary；`aresample=48000`；`pan=mono`；`silenceremove`+30 ms `afade`；libopus 64k（音乐）/48k（音效）；-45 dB 静音丢弃、最短 0.15 s |
+| `repos/01-ashfolk/src/audio/sounds/README.md:1-5` | 音频由 ElevenLabs 为 Ashfolk 制作，“not covered by the MIT license… all rights reserved. Please don't reuse them outside Ashfolk.” |
+
+### 10.2 外部来源（均于 2026-12-17 访问/核查）
+
+| 来源 | URL | 核查要点 |
+|---|---|---|
+| crates.io API：`bevy_kira_audio` | https://crates.io/api/v1/crates/bevy_kira_audio | 0.27.1（2026-10-13）；MIT OR Apache-2.0；593,547 下载；依赖 `kira ^0.12.1`、`bevy_* ^0.20`；features `default=["ogg","spatial"]`、`flac/wav/mp3/settings_loader` |
+| bevy_kira_audio README | https://github.com/NiklasEi/bevy_kira_audio | 477★；2026-10-13 推送；支持 ogg/mp3/flac/wav 与 Web；必须关闭 Bevy `audio` feature；通道/补间/效果/空间“有限（仅音量与声像）”；Bevy 0.20 ↔ 0.27 |
+| crates.io / docs.rs：`kira` | https://crates.io/crates/kira ；https://docs.rs/kira/0.12.6/kira/ | 0.12.6（2026-10-28）；1085★；MIT OR Apache-2.0；`AudioManager`、`StaticSoundData`/`StreamingSoundData`、track 混音/效果/send/空间轨、clock 时钟、Tween；默认 features 含 cpal/cpal-realtime 与 ogg/vorbis/flac/wav/mp3/pcm |
+| crates.io：`bevy_audio` / `bevy` 0.20.1 | https://crates.io/crates/bevy_audio ；https://crates.io/api/v1/crates/bevy/0.20.1 | `bevy_audio 0.20.1`（2026-10-28）依赖 `rodio ^0.22`；`bevy 0.20.1` 默认 features `["2d","3d","ui","audio"]`，`audio=["bevy_audio","vorbis"]` |
+| docs.rs：`bevy_audio 0.20.1` | https://docs.rs/bevy_audio/0.20.1/bevy_audio/ | `AudioPlayer`/`PlaybackSettings`/`AudioSink`/`SpatialListener`/`SpatialScale`/`GlobalVolume`/`Pitch`；无总线/补间/时钟 |
+| rodio README | https://github.com/RustAudio/rodio | 2026-10-11 推送；README 警告“正在重写核心音频引擎…文档不足”；0.23.0（2026-10-11） |
+| crates.io：`cpal` / `oddio` | https://crates.io/crates/cpal ；https://crates.io/crates/oddio | cpal 0.18.2（2026-08-16，Apache-2.0，4059★）；oddio 0.7.4（2023-10-15，MIT OR Apache-2.0，167★，停更） |
+| oddio README | https://github.com/Ralith/oddio | 轻量、sans-I/O、实时、3D（多普勒/传播延迟）、`Signal` 可扩展合成 |
+| FFmpeg Filters（`loudnorm` / `ebur128`） | https://ffmpeg.org/ffmpeg-filters.html | `loudnorm`：EBU R128 响度归一（动态/线性，单/双遍，可设 IL/LRA/最大真峰值）；`ebur128` 测量 |
+| Creative Commons CC0 1.0 | https://creativecommons.org/publicdomain/zero/1.0/ | 可复制/修改/分发/表演，含商业目的，无需许可 |
+| Creative Commons CC-BY 4.0 | https://creativecommons.org/licenses/by/4.0/ | 可共享/改编（含商业）；须署名、提供许可链接、注明是否修改；不得附加限制 |
+| Freesound FAQ | https://freesound.org/help/faq/ | 许可为 CC0 / Attribution / Attribution Noncommercial；AI 生成上传须 GenAI 标签并注明模型；训练生成式 AI 受许可限制（CC-BY-NC 不得商业训练等） |
+| Kenney 支持页 | https://kenney.nl/support | “all game assets on the asset pages are public domain licensed (CC0)… even in commercial projects”；署名非必需；勿单独使用 Kenney logo |
+| jsfxr（GitHub） | https://github.com/chr15m/jsfxr | 505★；2026-05-05 推送；Unlicense |
+
+### 10.3 未验证/待实测清单
+
+- kira/bevy_kira_audio 在目标 Windows 11 机器上的实际延迟、CPU 与解码内存（AUD-T11/T12/T21 均标 [待实测]）；流式缓冲默认大小与可配置项未实测。
+- 48 kHz vs 44.1 kHz 输出设备、蓝牙耳机延迟、切换默认设备的行为未实测（AUD-T17 手工项）。
+- 音乐 -18 LUFS-I / 一次性 -22 / 环境 -28 等响度目标为 [设计]，需 M1 试听校准（Q-AU-02）。
+- `AudioDirector` 0.2 ms/帧、混音线程 3% 单核、启动首音 1.5 s 为 [估算]，需 `wb_audio_bench` 实测。
+- 环境混合 16 层在目标机上的实际声部/CPU 占用未实测；`ambience-levels.ts` 的视距阈值（400–3200 m、1500–6000 m）换算为本作格数（100–800、375–1500 格）为 [推断]，需按相机缩放实测校准。
+- 50 个特定生物音与 20 章首版物种名单的最终对齐（Q-AU-04）；AI 生成音频比例与外包比例（Q-AU-05/Q-AU-09）待主进程裁决。
+- 浏览器原型（WebAudio）仅验证了 Ashfolk 的参考实现；本作若做 Web 原型需另测（AUD-T18）。
+
+### 10.4 交接清单
+
+- **给 R1-10 章 owner**：吸收 AU-01、AU-10、AU-12、AU-20；§1.4 架构图与 §1.5 常量写入 10 章音频小节（或引用本方案）。
+- **给 R1-25 章 owner**：吸收 AU-03、AU-04、AU-14、AU-15、AU-20；建议 25 章音频部分章节结构：§A 技术栈与架构（本方案 §1）→ §B 资产规格与预算（§2）→ §C 音乐设计（§3）→ §D SFX 清单（§4，可拆附录）→ §E 程序化/事件驱动（§5）→ §F 许可/AI/credits（§6）→ §G 验收（§7）→ §H M0–M6（§8）→ §I 修改建议与开放问题（§9）→ §J 来源（§10）。
+- **给 R4 音频工程（按依赖排序）**：① 02 章 feature 落地 + `AudioBackend` trait + `NullBackend`（M0）；② `AudioDirector`/`VoiceManager`/`SfxMap`/`KiraBackend`（M0–M1）；③ `AmbienceMixer`/`MusicDirector`（M2）；④ `synth_sfx`/`check_audio`/`encode_audio.sh`/`make_audio`（M0 起持续）；⑤ `wb_audio_bench` 与 CI 闸门（M2–M5）。
+- **给主进程**：请裁决 Q-AU-01…10，并把 D-AUD-01/04/05/07/10/12 写入 `CONFLICT_ADJUDICATION.md`/25 章；INBOX 已追加本条汇总。
+
+---
+
+*（完）*
+
 
 

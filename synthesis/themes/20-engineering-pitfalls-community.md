@@ -105,8 +105,8 @@
 **C8（数据驱动内容 + 声明式 Mod overlay）** 结论：内容用数据声明、支持继承/变体/标签与加载期校验；Mod 以 overlay 叠加并显式声明冲突，热点逻辑留在原生代码。
 - 机制：`14-space-station-14` 的 YAML 多父继承 + partial `!Remove/!Clear/!Index`；`06-rim-rs` 的 XML Def 继承 + `DefId<T>`；`27-neighborly` 的 `definition_compiler.py` 处理 `extends/variants/tags`；`33-zhulu` 采用“代码内基线 + JSON 按 id 覆盖合并”，防止旧 JSON 静默阉割内置定义；`09-goblin-camp` 同名定义重置覆盖；`10/11-porcupine` JSON 组件 + Lua；`31-neomodloader` 的 `IModFeature` 特征 DAG 与 `ModFeatureManager.cs:80-90`；`01-ashfolk` 用 zod 判别联合在 Worker 边界校验命令；`13-widelands` 坚持“内容 Lua / 行为 C++ / 任务栈分离，热点不进脚本 VM”。
 - 为什么：数据驱动是“300+ 物种、万级规则”可量产的前提（GAP-02/04/15）；但“数据驱动”不等于“所有逻辑塞 YAML”，`14` 作者自嘲事件表是“massive amount of YAML slop”，复杂选择逻辑仍应留代码。
-- 代价：schema 设计与迁移成本；继承/覆盖语义（列表整体替换而非合并、不能删父组件）需要文档与校验；脚本 VM 有安全与性能代价。
-- 适用条件：自有引擎首版 = 强类型 RON + 继承/标签 + 加载期校验 + 少量事件/行为钩子；脚本 VM 仅放低频扩展；不采用反射 API 作为长期契约。
+- 代价：schema 设计与迁移成本；继承/覆盖语义（列表整体替换而非合并、不能删父组件）需要文档与校验；脚本 VM（若未来重访）有安全与性能代价。
+- 适用条件：自有引擎首版 = 强类型 RON + 继承/标签 + 加载期校验 + 少量事件/行为钩子；脚本 VM 按 I-01 §E 为 deferred（不建 `wb_script`、不公开 ABI，仅保留类型/文档级端口预留与重访触发条件）；不采用反射 API 作为长期契约。
 
 **C9（版本化存档与迁移链）** 结论：存档是权威数据，必须带版本号、显式 `migrate_vN_to_vN+1` 链、内容/生成指纹、原子写与多代备份，并用旧档金样测试。
 - 机制：`33-zhulu-rebuild` 的 `ZhuluSaveCore.cs:55-70` 起以 v5 分区快照为唯一权威，`.tmp` + `File.Replace`、3 代备份、gzip 魔数识别、`world_id` 防串档，`ZhuluCompatibilityReport.cs:41-44` 启动自检分区数（期望 23）；`12-mindustry` 的 `EntityIO.java:47-60` 在构建期读取 revision JSON 做字段级迁移；`18-cataclysm-dda` 有版本号、有限旧版分支、编号迁移表与旧档金样；`09-goblin-camp` 有魔术字 `0x47434d50` + 版本 `0x01`；`16-veloren` 的 `rtsim/src/data/mod.rs:35-40` 版本不符即硬清空；`06-rim-rs` 的 `sim/save.rs:8-10` 明言存档不能跨 Def 数据迁移；`01-ashfolk` 的 `docs/plan.md:685-694` 明列“No per-version save migrations”，靠生成指纹拒绝而非修补。
@@ -133,9 +133,9 @@
 - 适用条件：开源/接受外部贡献的项目必须；单人项目至少要有 LICENSE、CHANGELOG 与“AI 辅助需自证测试/锚点”的规则；自研《新世界盒》建议采用“分级政策”：允许有测试与人工审查的 AI 辅助，拒收整包低投入生成。
 
 **C13（性能基准进 CI 与完整口径）** 结论：性能是功能；基准报告必须带构建/数据/种子/硬件/口径，区分步耗时、帧率、实测倍速与吞吐，禁止把“请求 100×”写成“达到 100×”。
-- 机制：`14-space-station-14` 的 `Content.Benchmarks` 用 BenchmarkDotNet 在真实地图 `saltern.yml`/`box.yml` 上跑 `PvsBenchmark`（玩家数 1/8/80）、`ComponentQueryBenchmark`、`GasReactionBenchmark` 等；`23-thrive` 有 `MicrobeBenchmark` 与 `test/code_benchmarks`（默认不进测试）；`13-widelands` 的回归脚本可加超时/ASAN；前作 `research-prior-lessons` 指出两套互不一致的三档 bench 表、旧构建成绩被继续引用，并给出 `git_sha/data_hash/seed/map/ticks/step_ms{p50,p95,p99,max}/throughput_sps/speed_requested/speed_achieved/peak_mib/save_bytes/host.renderer/software_renderer` 必填字段（PL-17）；`17-project-alice` 的 `profiling_tests.cpp` 已被注释，说明基准容易腐化。
-- 为什么：前作 L-10 证明“FPS 高不代表倍率达标、旧成绩不是当前结果”；`14` 的预算 cvar 与 benchmark 是把“性能是功能”落地的范本。
-- 代价：基准机器/环境差异导致噪声；需要固定 runner 或按同机同构建比较；报告存储成本。
+- 机制：`14-space-station-14` 的 `Content.Benchmarks` 用 BenchmarkDotNet 在真实地图 `saltern.yml`/`box.yml` 上跑 `PvsBenchmark`（玩家数 1/8/80）、`ComponentQueryBenchmark`、`GasReactionBenchmark` 等；`23-thrive` 有 `MicrobeBenchmark` 与 `test/code_benchmarks`（默认不进测试）；`13-widelands` 的回归脚本可加超时/ASAN；前作 `research-prior-lessons` 指出两套互不一致的三档 bench 表、旧构建成绩被继续引用，并给出 `git_sha/data_hash/seed/map/ticks/step_ms{p50,p95,p99,max}/throughput_sps/speed_requested/speed_achieved/peak_mib/save_bytes/host.renderer/software_renderer` 必填字段（PL-17）；`17-project-alice` 的 `profiling_tests.cpp` 已被注释，说明基准容易腐化。**自研数字口径（D-10）**：性能数字唯一来源是 `synthesis/blueprint/PERF_BUDGET.md`（v1.0，2026-12-17；EV-P01…P16、GAP-P01…P20）与 `synthesis/blueprint/evidence-ledger.md`（v1.1 §7.2 正式登记 EV-P01…P16）；底稿为 `synthesis/blueprint/prototype-results.md`（2026-12-17 已产出 `sim-core`、`script-bench` 两节；`render-demo` 未出数、`wb_headless bench` 未建，不得引用渲染数字）。引用原型数字必须带 `【原型实测·开发机】`（i7-12700H/20T、Win11、rustc 1.100.1 release、3 次中位、约 50% 后台负载，`[波动]` 仅按量级）与 `[原型未迁移]`（DR-06；不得当验收阈值）。
+- 为什么：前作 L-10 证明“FPS 高不代表倍率达标、旧成绩不是当前结果”；`14` 的预算 cvar 与 benchmark 是把“性能是功能”落地的范本。原型实测进一步给出自研量级：EV-P01 CA 1024² 串行全量 1.79 ms/tick（占 1024² 默认档 4 ms 单步预算 44.8%）、EV-P02 2048² 7.74 ms/tick（占 8 ms 整步预算 96.8%，`[波动]`）；EV-P03 1024² 脏块跳过动态 0.408 ms、静止 2.1 µs、顶部降雨 0.773 ms、笔刷 0.080 ms（与全量逐字节一致）；EV-P14 存档 10 万实体 5.34 MiB 纯编码/解码 1.22/1.38 ms（FNV-1a 另 5.52 ms，应改 CRC32/blake3）；EV-P15 百万条调度全量 0.705 ms vs 相位分组 0.103 ms；EV-P10/P11 A* 短距 8.6 µs、长距 381 µs（384 预算只适短距）；EV-P12 流场 256² 建场 1.96 ms；EV-P05 并行 8T 4.65–5.25× 且与串行逐字节一致（EV-P16）。这说明 4 ms 单步预算下 1024² 全图 CA 已占 44.8%，必须活跃块 + 脏块 + 分频；2048² 全图串行不可行。
+- 代价：基准机器/环境差异导致噪声；需要固定 runner 或按同机同构建比较；报告存储成本；原型数字带 `[波动]` 与开发机限定，不能当作目标机保证或验收阈值。
 - 适用条件：M1 起建基线，M3/M5 起进门禁；每 M 报告至少含步耗时 P95、吞吐、峰值内存、存档字节。
 
 **C14（决策笔记、独立审查与证据台账）** 结论：把“为什么、否了什么、代价是什么、何时重访”与代码一起版本化；审查报告固定 commit 并逐条裁决；数字只有一个带戳的来源。
@@ -166,7 +166,7 @@
 
 - **正方最强论据**：`14-space-station-14` 的 YAML 继承 + 效果/条件 DSL、`06-rim-rs` 的 XML Def + 类型化视图、`18-cataclysm-dda` 的 `generic_factory` + 未读字段审计、`27-neighborly` 的 `extends/variants/tags` 编译器，证明“声明式 + 加载期校验”能支撑 1,100+ 系统与上万原型；`13-widelands` 明确把内容 Lua、行为 C++、任务栈分离，热点不进脚本 VM。
 - **反方最强论据**：`31-neomodloader` 用 Roslyn 运行时编译 + Harmony + MonoMod Detour 实现了 WorldBox 的 Mod 生态（特征 DAG、事务式启用、Workshop 治理），`33-zhulu-rebuild` 在闭源宿主上用 Harmony 做出了 6 万行文明系统，`10/11-porcupine` 用 MoonSharp Lua + Mono.CSharp 让 Mod 能写行为；`35-dfhack` 用 XML IDL + Lua + C++ 插件支撑了 DF 社区几十年。这些项目证明脚本/反射的扩展力是真实需求。
-- **适用边界**：反射/补丁是“宿主不可改”时的唯一解，但代价是版本升级即碎、无 ABI、不可卸载（`31:InstalledMod.cs:80-84`）、字符串类型名静默空枪（`33:DegenerateCityGuardPatch.cs:9-16`）；声明式数据适合内容与规则，不适合所有复杂行为（`14` 作者自嘲 YAML slop）。
+- **适用边界**：反射/补丁是“宿主不可改”时的唯一解，但代价是版本升级即碎、无 ABI、不可卸载（`31-neomodloader:services/InstalledMod.cs:80-84`）、字符串类型名静默空枪（`33-zhulu-rebuild:Scripts/Adapters/DegenerateCityGuardPatch.cs:9-16`）；声明式数据适合内容与规则，不适合所有复杂行为（`14` 作者自嘲 YAML slop）。
 - **裁决建议**：《新世界盒》是自有引擎，**不采用反射/补丁路线**；Mod 方案按 `research-multiplayer-mod-llm` 的五阶段 overlay（Register→Load→Patch→Finalize→Hash），首版 RON + 继承/变体/标签 + 受控钩子（H01–H19 订阅点）；脚本 VM 只放低频扩展（Phase 2 数据行为 DSL，Phase 3 可选 WASM+WIT+fuel），热点与权威模拟留 Rust；对外 API 稳定、带版本号，并提供“注册表 + 稳定字符串 ID + 事件枢纽”而非私有成员。`31`/`33`/`34`/`32` 的教训写入 23 章：扩展点必须可测试、可卸载或有明确隔离边界、有启动自检。
 
 ### 冲突 4（G12/G20）：存档权威——全量快照 + 迁移 vs 种子 + 差分 + 指纹 vs 宿主容器/旁路文件
@@ -175,12 +175,12 @@
 - **正方 B（种子 + 差分 + 指纹）**：`01-ashfolk` 用种子 + 稀疏差分 + 32 位 `generationFingerprint`（`src/generation/generation-fingerprint.ts:45-60`）与 `LandChangedDialog`，体积小；`14-space-station-14` 地图只存与原型差异字段；`02-gaia-maker` 只存 `Planet`、`Sim` 读档重建；`34-worldbox-multiplayer` 用字段级 patch。反面是 `01` 的 0.6.4 河流改造让旧档把编辑恢复到新河道上，只能提示不能迁移（`docs/plan.md:85-91`）。
 - **正方 C（宿主容器/旁路）**：`35-dfhack` 在不能改存档格式时写 `save/current/dfhack-*.dat` + 负数伪 ID；`31-neomodloader` 把 Mod 数据嵌进 `BaseSystemData.custom_data_string`；`33-zhulu` 早期把 `custom_data` 当权威导致天命消失/串档，最终改为快照唯一权威、`world_id` 仅作校验。
 - **适用边界**：种子+差分适合超大且可由生成器重建的地形层；全量快照适合实体、关系、事件史、Mod 状态等不可重建数据；宿主容器/旁路只适合“不能改宿主”的插件，且必须带版本与迁移。
-- **裁决建议**：自研默认 **全量分区快照 + 单一版本头 + 显式迁移链 + 内容/生成指纹 + 原子写多代备份 + 旧档金样**；地形基础层可单独“种子 + 差分 + `gen_version` 指纹”压缩，指纹不符时提供“旧生成器副本”或“拒绝并保留原档”两条路，不做静默修补。宿主/外部容器只放指针与元数据，不放权威状态（`33:ZhuluSnapshot.cs:13-16` 的教训）。回应 Q29：`01-ashfolk` 的“不做按版本迁移”是特定治理选择（`docs/plan.md:685-694` 原文已核验），不能当作通用做法；回应 Q17：`30-worldbox-llm` 前后端 sanitize 漂移未回读源码复现，仍按报告证据标“中”。
+- **裁决建议**：自研默认 **全量分区快照 + 单一版本头 + 显式迁移链 + 内容/生成指纹 + 原子写多代备份 + 旧档金样**；地形基础层可单独“种子 + 差分 + `gen_version` 指纹”压缩，指纹不符时提供“旧生成器副本”或“拒绝并保留原档”两条路，不做静默修补。宿主/外部容器只放指针与元数据，不放权威状态（`33-zhulu-rebuild:Scripts/Persistence/ZhuluSnapshot.cs:13-16` 的教训）。回应 Q29：`01-ashfolk` 的“不做按版本迁移”是特定治理选择（`docs/plan.md:685-694` 原文已核验），不能当作通用做法；回应 Q17：`30-worldbox-llm` 前后端 sanitize 漂移未回读源码复现，仍按报告证据标“中”。
 
 ### 冲突 5（G14/G16）：单线程确定性优先 vs 多线程/预算/GPU 卸载
 
 - **正方（单线程确定性）**：`20-powder-toy` 单线程固定顺序 + RNG 入快照，换来可撤销/可回放；`17-project-alice` 单线程固定 tick + 块内并行 + 排序后串行提交；`06-rim-rs` 模拟核心单线程；`13-widelands` 逻辑线程 + 同步流 + 全局锁（但 `panel.cc:427-432` 自认锁过宽）。
-- **反方（并行/预算/GPU）**：`14-space-station-14` 的每系统时间片预算 + 跨帧状态机 + 活跃集合；`12-mindustry` 后台 12ms 寻路流场预算 + 发布式完成副本；`16-veloren` 错峰 + `par_iter_mut` + `SlowJobPool`；`24-alien` 全 GPU 内核 + CUDA Graph；`02-gaia-maker` rayon 双缓冲；`23-thrive` 后台 Auto-Evo 5–20ms/步。反方同时暴露代价：`05-stella-dei` 并行写竞争、`12` 主线程读/寻路线程写、`24` 每 tick 同步读回阻塞 Graph 与不可复现随机、`23` Auto-Evo 非确定。
+- **反方（并行/预算/GPU）**：`14-space-station-14` 的每系统时间片预算 + 跨帧状态机 + 活跃集合；`12-mindustry` 后台寻路流场预算 `maxUpdate = 8 ms`、`updateFPS = 60`（`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26-28` 源码核验；旧报告写 12 ms/30 FPS 已按 D-06 纠偏）+ 发布式完成副本；`16-veloren` 错峰 + `par_iter_mut` + `SlowJobPool`；`24-alien` 全 GPU 内核 + CUDA Graph；`02-gaia-maker` rayon 双缓冲；`23-thrive` 后台 Auto-Evo 5–20ms/步。反方同时暴露代价：`05-stella-dei` 并行写竞争、`12` 主线程读/寻路线程写、`24` 每 tick 同步读回阻塞 Graph 与不可复现随机、`23` Auto-Evo 非确定。
 - **适用边界**：需要逐字节回放/锁步/Mod 确定性的核心模拟层保持单线程或“只读并行→私有缓冲→串行提交”；渲染、寻路、流场、音频、资源加载、Auto-Evo 等可后台/预算化；GPU 只做视觉层，权威状态留 CPU。
 - **裁决建议**：先串行确定性基线 + 双实例/黄金回放测试（`17`），再做块内并行与后台预算线程（`12` 的发布式只读副本）；重系统用同线程跨 tick 预算状态机（`14`）；临时暂停用引用计数/作用域令牌而非全局 bool（`14` `NodeGroupSystem.PauseUpdating` 反例）；每 tick 每瓦片 `new` 对象禁止进生产（`14` LINDA Archive 占 1/5 耗时、`20` `flood_water` 235KB 每次分配）。
 
@@ -203,7 +203,7 @@
 - **正方（文档为准）**：`23-thrive` 的 `doc/architecture.md`、`doc/testing.md`、`doc/saving_system.md` 与代码高度同步，作者抽检引用行号都能对上；`33-zhulu` 的源码注释保存事故档案；`32-worldbox-mcp` 的 `docs/game-api-notes.md` 是外部可用的游戏 API 手册。
 - **反方（代码为准）**：`17-project-alice` 的 `docs/save_file_formats.md` 写 zlib 实际 Zstd、`docs/economy_design.md` 与现行经济脱节、`docs/rules.md` 含 28 处“I think/maybe”；`35-dfhack` 性能计划写 `LUA_MASKCOUNT, 256` 实际 16384；`26-worldengine` README 宣称雨影未实现、`draw_precipitation` 彩色模式画湿度；`04-songs-of-foss` README 称无世界生成器实际有 DLL 与完整 Lua 管线；`34-worldbox-multiplayer` 文档写 net8/Mongo 实际 net10/SQLite；`w03/w04/w05` 文档站大量 Outdated/Placeholder。
 - **适用边界**：规格/契约类文档必须与代码同步（最好由代码生成或测试锁定）；设计说明/复盘文档允许带日期与“过时”标记；外部资料与百科只能作线索。
-- **裁决建议**：以“代码 + 测试 + 生成文档”为唯一真源；文档头部标 `last_verified_commit` 或“基于某版本”；关键数字进 `evidence-ledger` 带构建戳；对 API/工具/字段清单用 `gen-docs --check` 防漂移（`32` 的教训）；任何人引用文档前回代码核对，报告与蓝图中凡未回读的锚点标 `[待验证]`。
+- **裁决建议**：以“代码 + 测试 + 生成文档”为唯一真源；文档头部标 `last_verified_commit` 或“基于某版本”；关键性能数字进 `PERF_BUDGET.md`/EV-P（D-10）与 `evidence-ledger` 并带状态戳；对 API/工具/字段清单用 `gen-docs --check` 防漂移（`32` 的教训）；任何人引用文档前回代码核对，报告与蓝图中凡未回读的锚点标 `[待验证]`。
 
 ### 冲突 9（新）：单体巨兽 vs 模块化拆分
 
@@ -280,20 +280,20 @@ state_hash = blake3(
 
 来源：`17-project-alice:tests/determinism_tests.cpp:95-119`（双实例逐 tick `checksum_key`）、`13-widelands` 的 `game.h` 32 段 MD5 与 `replay.cc`、`20-powder-toy` 的 `SnapshotDelta.cpp:5-25`、`06-rim-rs` 的 `save.rs:92-100`（反面：指纹只含 defName）。稳定性注意：哈希输入要排序（按稳定 ID）且浮点量化；排除“表现/缓存/临时”字段时必须在清单中显式声明。
 
-### P3 测试金字塔 L0–L9 矩阵
+### P3 测试金字塔 T0–T9 矩阵（T=测试层；确定性分级另用 D-02 的 L1/L2/L3，避免命名冲突）
 
 | 层 | 职责 | 工具/入口 | 是否进 `verify` | 预算 | 参考 |
 |---|---|---|---|---|---|
-| L0 单元/属性 | 纯函数、公式、边界值、不变量 | `cargo test`、proptest | 是 | 秒级 | `17` PRNG/数学函数、`23` xUnit |
-| L1 契约 | 序列化往返、队列不丢任务、规则撤销、schema 等价 | `cargo test` + 契约清单 | 是 | 秒级 | `33` ModifierPipelineEquivalence、`27` 可逆规则 |
-| L2 内容校验 | 字段/引用/枚举处理器/图标/未读字段/死配置 | `wb_headless validate-content` | 是 | 秒级 | `14` YAML Linter、`18` report_unvisited、`36` 早失败 |
-| L3 确定性 | 双实例逐 tick、线程数/批大小无关、镜头无关 | `wb_headless scenario --compare-threads` | 是 | 分钟级 | `17` determinism_tests、前作 K-01 |
-| L4 存档往返/迁移 | 中点存读续跑、旧档金样、8 种损坏变体 | `wb_headless scenario --save/--load`、`migrate-samples` | 是（样例）/夜跑 | 分钟级 | 前作 K-04、`33` SchemaV5、`18` 旧档金样 |
-| L5 长跑守恒 | 人口/物料/物种/营养四账、工单龄、幽灵人口 | `wb_headless longrun --audit-vars 400` | 夜跑 | 分钟–小时 | 前作 K-03、`research-prior-lessons` PL-22 |
-| L6 官方入口剧本 | first-minute / first-accident / first-year | `wb_headless scenario --script` | 是（V0 后） | 分钟级 | 前作 K-15、PL-18 |
-| L7 基准回归 | 步耗时 P50/P95/P99、吞吐、峰值内存、存档字节 | `wb_headless bench` + 阈值 | 夜跑/门禁 | 分钟级 | `14` Benchmarks、`23` MicrobeBenchmark、PL-17 |
-| L8 混沌/故障注入 | 磁盘满/损坏档/断点/超时/并发命令 | 测试夹具 + fault injection | 夜跑 | 分钟级 | 前作 `14` L7、`32` 依赖事故 |
-| L9 发布/真机冒烟 | 干净机器、无网启动、真实 GPU、版本矩阵 | `cargo build --release` + 冒烟脚本 | 发布门 | 分钟级 | `13` 无头回归、`32` `/capabilities`、`14` MapRenderer |
+| T0 单元/属性 | 纯函数、公式、边界值、不变量 | `cargo test`、proptest | 是 | 秒级 | `17` PRNG/数学函数、`23` xUnit |
+| T1 契约 | 序列化往返、队列不丢任务、规则撤销、schema 等价 | `cargo test` + 契约清单 | 是 | 秒级 | `33` ModifierPipelineEquivalence、`27` 可逆规则 |
+| T2 内容校验 | 字段/引用/枚举处理器/图标/未读字段/死配置 | `wb_headless validate-content` | 是 | 秒级 | `14` YAML Linter、`18` report_unvisited、`36` 早失败 |
+| T3 确定性 | 双实例逐 tick、线程数/批大小无关；相机/镜头/UI 不改变模型状态（LOD 档位由持久模拟状态分区决定，C-03 硬规则⑥；禁止渲染相机决定 LOD） | `wb_headless scenario --compare-threads` | 是 | 分钟级 | `17` determinism_tests、前作 K-01 |
+| T4 存档往返/迁移 | 中点存读续跑、旧档金样、8 种损坏变体 | `wb_headless scenario --save/--load`、`migrate-samples` | 是（样例）/夜跑 | 分钟级 | 前作 K-04、`33` SchemaV5、`18` 旧档金样 |
+| T5 长跑守恒 | 人口/物料/物种/营养四账、工单龄、幽灵人口 | `wb_headless longrun --audit-vars 400` | 夜跑 | 分钟–小时 | 前作 K-03、`research-prior-lessons` PL-22 |
+| T6 官方入口剧本 | first-minute / first-accident / first-year | `wb_headless scenario --script` | 是（V0 后） | 分钟级 | 前作 K-15、PL-18 |
+| T7 基准回归 | 步耗时 P50/P95/P99、吞吐、峰值内存、存档字节 | `wb_headless bench` + 阈值 | 夜跑/门禁 | 分钟级 | `14` Benchmarks、`23` MicrobeBenchmark、PL-17 |
+| T8 混沌/故障注入 | 磁盘满/损坏档/断点/超时/并发命令 | 测试夹具 + fault injection | 夜跑 | 分钟级 | 前作 L-07、`32` 依赖事故 |
+| T9 发布/真机冒烟 | 干净机器、无网启动、真实 GPU、版本矩阵 | `cargo build --release` + 冒烟脚本 | 发布门 | 分钟级 | `13` 无头回归、`32` `/capabilities`、`14` MapRenderer |
 
 ### P4 内容加载期校验（严格内建 + 宽松 Mod + 告警）
 
@@ -389,7 +389,7 @@ fn save_atomic(path, doc) {
 }
 ```
 
-来源：`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-70`（v5 分区、tmp+Replace、3 代备份、`world_id` 防串档）、`12-mindustry:annotations/.../EntityIO.java:47-60`（revision JSON 迁移）、`18-cataclysm-dda` 旧档金样、`09-goblin-camp` 魔术字+版本。注意：`serde(default)` 不是迁移；`DefId` 存表下标会让旧档在新数据下错位（`06-rim-rs:sim/save.rs:8-10`）。
+来源：`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-70`（v5 分区、tmp+Replace、3 代备份、`world_id` 防串档）、`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-60`（revision JSON 迁移）、`18-cataclysm-dda` 旧档金样、`09-goblin-camp` 魔术字+版本。注意：`serde(default)` 不是迁移；`DefId` 存表下标会让旧档在新数据下错位（`06-rim-rs:sim/save.rs:8-10`）。
 
 ### P8 性能报告 schema 与倍率公式
 
@@ -435,7 +435,7 @@ Q1 是否自有引擎/自有模拟层？
         ├─ 否 → RON/TOML 内建内容 + 严格校验 + 单元/确定性测试
         └─ 是 → Q3 是否需要玩家脚本行为？
               ├─ 否 → RON overlay + 继承/变体/标签 + 受控钩子（推荐首版）
-              └─ 是 → 数据 DSL + 可选 WASM 沙箱（fuel 限时）+ 低频钩子；热点不进脚本
+              └─ 是 → 数据 DSL + Mod overlay + 类型/文档级端口预留（I-01 §E：B adopted；脚本 VM 为 C-lite deferred，不建 `wb_script`、不公开 ABI）；热点不进脚本
 Q4 是否多人/回放？
   ├─ 否 → 单机确定性仍建议保留（P0 固定步长 + 命令日志 + 状态哈希）
   └─ 是 → 先锁步/权威主机二选一；锁步要求确定性三件套，权威主机要求逐写入口拦截 + epoch + 载荷校验
@@ -444,7 +444,7 @@ Q4 是否多人/回放？
 | 场景 | CI/门禁 | 测试重点 | 内容校验 | Mod/扩展 | 存档 | 日志/诊断 | 社区治理 |
 |---|---|---|---|---|---|---|---|
 | 小规模原型（<1 月） | fmt/clippy + 单测 + 固定种子复跑 | 纯函数/关键公式金值 | 轻量 schema | 无 | 版本头 + 原子写 | 分级日志 | LICENSE + README |
-| 中等单机（《新世界盒》首版） | `verify` 全量 + 夜跑长跑/基准 | L0–L6 + 确定性 + 存档往返 | 严格 + 未读字段 + 死配置 | RON overlay + 钩子 + 登记表 | 全量分区快照 + 迁移链 + 指纹 | 限频告警 + trace + 崩溃上报 | CONTRIBUTING + AI 政策 + 兼容矩阵 |
+| 中等单机（《新世界盒》首版） | `verify` 全量 + 夜跑长跑/基准 | T0–T6 + 确定性（L1 硬门禁）+ 存档往返 | 严格 + 未读字段 + 死配置 | RON overlay + 钩子 + 登记表 | 全量分区快照 + 迁移链 + 指纹 | 限频告警 + trace + 崩溃上报 | CONTRIBUTING + AI 政策 + 兼容矩阵 |
 | 大型/多人 | 以上 + 集成/压测/网络契约 + 混沌 | 锁步校验和/权威端校验/重连 | 同上 + 协议版本 | 同上 + 服务端权威校验 | 同上 + 快照 cut-over | 指标 + 审计日志 | 发布流程 + 安全披露 |
 | Mod 生态 | 以上 + Mod 合约测试 + 兼容矩阵 | 依赖求解/失败回滚/热重载 | 严格 + 迁移窗口 | overlay 五阶段 + 版本约束 + 新下载默认禁用 | Mod 数据分区 + DataVersion | Mod 状态机可解释 | 贡献分级 + 审核 + 签名 |
 | 闭源宿主移植 | 真机冒烟 + 依赖锁定 + 补丁登记 | 补丁回查 + 关键路径守护 | 数据表校验 | 反射/补丁（仅移植期） | 宿主容器仅元数据 | 启动自检 + 兼容报告 | 版本矩阵 + 许可证合规 |
@@ -501,7 +501,7 @@ Q4 是否多人/回放？
 32. **周期性全量快照当兜底** — `34-worldbox-multiplayer` 快照是整世界重载，`PeriodicSnapshotSeconds=0`（`34-worldbox-multiplayer:src/Client/Mirror/MirrorManager.cs:155-159`）；每秒全量 Actor JSON 打满通道（`MirrorManager.cs:2310-2320`）。**规避**：增量事件 + 分档差分 + 快照仅入房/手动/换世界 + epoch 门控。
 33. **服务端不校验载荷/无限流/无持久化** — `34-worldbox-multiplayer` `OnMirror` 不解析 Payload、只查是否 King（`34-worldbox-multiplayer:src/Server/Net/GameServer.cs:327-340`）；世界不持久化、房间空即删、无登录限流。**规避**：命令权限/频率/范围校验 + 世界落盘 + 限流。
 34. **用字符串哈希/进程内哈希当跨端稳定指纹** — `34-worldbox-multiplayer` `string.GetHashCode()` 只适合同进程基线 `[报告]`。**规避**：稳定哈希（FNV-1a/SHA-256/blake3）+ 版本化协议字段。
-35. **同步随机种子当确定性帧同步** — `12-mindustry` 作者注释“far from a guarantee”；`34` 明确不是确定性帧同步。**规避**：要么锁步 + 确定性三件套，要么服务端权威状态同步；不混用。
+35. **同步随机种子当锁步（Lockstep）** — `12-mindustry` 作者注释“far from a guarantee”（状态同步，非锁步）；`34` 明确不是确定性锁步（主机权威状态同步）。**规避**：要么锁步（Lockstep）+ 确定性三件套，要么服务端权威状态同步；不混用。
 
 ### F. LLM（36–40）
 
@@ -521,7 +521,7 @@ Q4 是否多人/回放？
 
 ### H. 美术/表现（46–48）
 
-46. **呈现“看起来像”而非“就是”（密度图/槽位相位/表里不一）** — 前作 L-17：比例 <2 用 4×4 密度图、相位由槽位奇偶决定、龙走过自身画宽约 21.4 秒（`research-prior-lessons.md` L-17）；`w02-stella-dei-itch` 把愿景写进商店页源码零实现。**规避**：近景 1:1、LOD 可展开成员 ID、动画相位来自语义/距离、演出诚实性测试。
+46. **呈现“看起来像”而非“就是”（密度图/槽位相位/表里不一，以及把 LOD 交给渲染镜头）** — 前作 L-17：比例 <2 用 4×4 密度图、相位由槽位奇偶决定、龙走过自身画宽约 21.4 秒（`research-prior-lessons.md` L-17）；`w02-stella-dei-itch` 把愿景写进商店页；`10/15` 曾以“视野内/镜头内”定 LOD，违背 C-03（R2-08 修订后口径见下）。**规避**：近景 1:1、LOD 可展开成员 ID、动画相位来自语义/距离、演出诚实性测试；**LOD 档位由持久模拟状态分区（`Loaded/Settled/Periphery/Background`，C-03/SAVE-10 与场景档）固定或随存档保存，不得由渲染相机临时决定（C-03 硬规则⑥、D-02）**。
 47. **实例强引用可热替换原型 / 静态原型被原地改写** — `w06-modloader-wiki` `AssetLibrary<T>::Add` 覆写不更新既有引用；`28-cultivation-world-sim` `world_lore_rewrite/apply.py` 原地改全局原型 `[报告]`。**规避**：句柄/稳定 ID 间接引用；原型只读；热重载后重建引用。
 48. **图标/素材清单手写与资产许可不清** — 前作 71 支画笔只有 55 种像素结果；`01-ashfolk` README 称音频不随 MIT（`research-prior-lessons` §5）；`36-df-structures` 无 LICENSE。**规避**：图标/资产清单由注册表自动生成并做 RGBA/轮廓唯一性检查；素材来源与许可证逐项登记。
 
@@ -534,9 +534,9 @@ Q4 是否多人/回放？
 - **MUST-1 workspace 与依赖方向** — 建 `wb_core / wb_data / wb_world / wb_sim / wb_save / wb_headless / wb_render / wb_app / wb_mod / wb_api` 空壳；`wb_sim` 零 `bevy_*` 依赖，CI `cargo tree` 断言；`unsafe_code = "forbid"` 或白名单。参考 `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`、`23-thrive` 的模拟/表现分离、`02-gaia-maker` 单 Resource 边界。工作量 1–2 人日；风险：早期过度拆 crate 增加样板，按依赖方向最小集起步。
 - **MUST-2 一条 `verify` 命令** — 集成 fmt/clippy/单测/内容校验/确定性/存档往返/notes 校验/docs 生成检查；从干净 checkout 可跑通；输出证据包。参考 `23-thrive` 的 `Scripts`、`13-widelands:regression_test.py:178-181`、`33-zhulu-rebuild:Tests/TestRunner.cs:38-50`、前作 PL-11/PL-17。工作量 2–3 人日；风险：CI 环境差异导致 flaky，固定 runner 与软件渲染单列。
 - **MUST-3 `wb_headless` 三个入口** — `scenario / longrun / bench` 与正式 `World::new` 同源，支持 `--seed/--ticks/--save/--load/--compare-threads/--json/--dump`。参考 `17-project-alice` 的 `headless_run` 与 `determinism_tests.cpp:95-119`、前作 K-05。工作量 2–4 人日；风险：headless 分支与正式入口分叉，用“同种子 2000 tick 哈希一致”测试锁死。
-- **MUST-4 确定性三件套** — 固定 10 Hz 逻辑刻；显式 RNG 流 `hash(seed, system_id, entity_id/tick, purpose/salt)` 或入档 PRNG；`state_hash` 清单（字段排序、浮点量化）；双实例逐 tick 对照 + 中点存读续跑。参考 `17-project-alice:tests/determinism_tests.cpp:95-119`、`13-widelands` 的 200ms MD5/回放、`20-powder-toy:src/simulation/SnapshotDelta.cpp:5-25`、`03-worlds` 位置哈希。工作量 3–5 人日；风险：跨平台浮点差异，采用“同构建同平台同线程数逐字节一致 + 跨平台逻辑一致”口径（C-02 基线 A）。
+- **MUST-4 确定性三件套** — 固定 10 Hz 逻辑刻；显式 RNG 流 `hash(seed, system_id, entity_id/tick, purpose/salt)` 或入档 PRNG；`state_hash` 清单（字段排序、浮点量化）；双实例逐 tick 对照 + 中点存读续跑。参考 `17-project-alice:tests/determinism_tests.cpp:95-119`、`13-widelands` 的 200ms MD5/回放、`20-powder-toy:src/simulation/SnapshotDelta.cpp:5-25`、`03-worlds` 位置哈希；`prototype-results.md` / `EV-P16` 已证跳过==全量、并行 1/2/4/8/20 线程==串行、调度 B==C==D 逐字节一致（`【原型实测·开发机】` `[原型未迁移]`）。工作量 3–5 人日；风险：跨平台浮点差异，采用 D-02 口径“L1 同构建×同平台×同种子×同线程数逐字节一致（硬门禁）+ L2 跨平台一致（目标，需查表/自研 sqrt 夹具）+ L3 全定点（仅联机锁步/哈希失败时对热点启用）”（见 `CONTRACTS-R0.md` C-03 硬规则⑧与 C-04/GATE-03）。
 - **MUST-5 内容 schema 与加载期校验** — RON + 继承/标签/变体；`deny_unknown_fields`、引用完整性、枚举处理器覆盖、图标存在性、未读字段报告、死配置双向核对；`validate-content --strict` 进 `verify`。参考 `14-space-station-14:Content.YAMLLinter/Program.cs:81-92`、`18-cataclysm-dda:src/flexbuffer_json.cpp:249-262`、`36-df-structures` 的早失败、`27-neighborly` 定义编译器。工作量 3–5 人日；风险：严格校验阻断旧数据，准备迁移器与明确报错。
-- **MUST-6 存档版本 + 迁移链 + 原子写 + 多代备份** — `SaveHeader{magic, format_version, world_gen_version, content_hash, data_schema_version, tick, world_seed}`；`migrate_vN_to_vN+1` 纯函数；tmp+replace+3 代备份；旧档金样目录 + 8 种损坏变体测试。参考 `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-70`、`12-mindustry:annotations/.../EntityIO.java:47-60`、`18-cataclysm-dda` 旧档金样。工作量 3–5 人日；风险：每加字段都要迁移，尽早冻结核心 schema。
+- **MUST-6 存档版本 + 迁移链 + 原子写 + 多代备份** — `SaveHeader{magic, format_version, world_gen_version, content_hash, data_schema_version, tick, world_seed}`；`migrate_vN_to_vN+1` 纯函数；tmp+replace+3 代备份；旧档金样目录 + 8 种损坏变体测试。参考 `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-70`、`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-60`、`18-cataclysm-dda` 旧档金样。工作量 3–5 人日；风险：每加字段都要迁移，尽早冻结核心 schema。
 - **MUST-7 错误处理与可观测性基线** — 禁止空 catch；`tracing` 结构化日志 + 限频告警 + panic hook/崩溃报告（本地落盘、用户可选上传）；读档/内容加载失败不覆盖当前世界与原档；Mod/脚本边界隔离。参考 `08-dwarfcorp` 空 catch 反例、`33-zhulu` `ZhuluGuard`、`14-space-station-14` Prometheus、`32-worldbox-mcp:MainThreadDispatcher.cs:30-40`。工作量 1–2 人日；风险：日志噪声与隐私，默认脱敏、分级。
 - **MUST-8 Mod/扩展契约与登记表** — 首版只做 RON overlay（Register→Load 继承/deferred→Patch 拓扑序→Finalize 校验→Hash）+ 受控钩子表（每个钩子有 ID/触发点/覆盖测试）；登记表 + 启动自检；明确不支持运行期卸载的边界。参考 `31-neomodloader:api/ModFeatureManager.cs:80-90`、`33-zhulu-rebuild:Scripts/Core/ZhuluPatchRegistry.cs:56-70`、`research-multiplayer-mod-llm` 五阶段。工作量 5–8 人日；风险：范围膨胀，首版不做脚本 VM。
 - **MUST-9 仓库治理最小集** — LICENSE（原创素材与代码分开声明）、README（版本/构建/验证/已知限制）、CONTRIBUTING（PR 模板、AI 分级政策、测试要求）、CHANGELOG、决策笔记制度（`write-notes-like-deepseek`）。参考 `14-space-station-14:README.md:35-39`、`13-widelands:README.md:169-175`、前作 K-13。工作量 0.5–1 人日；风险：政策过严影响贡献，采用分级政策。
@@ -545,7 +545,7 @@ Q4 是否多人/回放？
 
 - **SHOULD-1 契约测试清单** — 每个模块列不变量并映射测试名（序列化往返、队列不丢任务、规则可逆、存档字段全覆盖、补丁登记完整、配置键有调用点）；CI 检查“契约→测试”缺测。参考 `33-zhulu-rebuild` 的 `ModifierPipelineEquivalenceTests`/`PatchRegistryTests`/`SchemaV5Tests`、`27-neighborly` 的可逆规则漏洞。工作量 3–5 人日。
 - **SHOULD-2 内容量产质量门** — 新增物种/建筑/神力必须提交内容卡片 + RON + 三组测试骨架 + 数值期望 + 性能预算 + 美术/图标；自动检查图标 RGBA/轮廓唯一、每个工具/神力有处理器与图标、关系对称/有向。参考前作 PL-19、`14` YAML 原型、`01-ashfolk` zod/图标教训。工作量 3–5 人日。
-- **SHOULD-3 基准回归与性能报告** — `wb_headless bench` 输出 PL-17 全字段；同机同构建比较；`speed_achieved` 与差距说明；软件渲染单列。参考 `14-space-station-14` Content.Benchmarks、`23-thrive` MicrobeBenchmark、前作 PL-17。工作量 2–3 人日。
+- **SHOULD-3 基准回归与性能报告** — `wb_headless bench` 输出 PL-17 全字段；同机同构建比较；`speed_achieved` 与差距说明；软件渲染单列；数字回链 `PERF_BUDGET.md`（v1.0）/`evidence-ledger.md`（v1.1 §7.2 EV-P01…P16、GAP-P01…P20）并带 `【原型实测·开发机】`/`[原型未迁移]` 状态戳（D-10、DR-06）；`prototype-results.md` 已产出 sim-core（EV-P01…P16 来源）与 script-bench（尚未分配 EV-P 号），render-demo 未出数不得引用渲染数字。参考 `14-space-station-14` Content.Benchmarks、`23-thrive` MicrobeBenchmark、前作 PL-17。工作量 2–3 人日。
 - **SHOULD-4 长跑守恒与幽灵人口守卫** — 每 400 步审计四账、工单龄、死亡原因、存读一致；人为注入一次“旧代码写 town.pop”应被抓住。参考前作 K-03/K-04、PL-22、`33-zhulu` 快照分区自检。工作量 3–5 人日。
 - **SHOULD-5 官方入口三剧本进 `verify`** — first-minute / first-accident / first-year；固定种子、期望观察、指标 JSON、截图路径。参考前作 PL-18、K-15、`13-widelands` 场景回归。工作量 3–5 人日。
 - **SHOULD-6 Mod 启用事务与下载治理** — 依赖图 + 三色 DFS + 版本约束 + Commit/Rollback + 新下载默认禁用 + 失败原因 UI；Workshop/目录分页与下载队列超时。参考 `31-neomodloader` 的 `ModEnablePlan`/`ModDepenSolveService`/`ModDownloadService`/`WorkshopDownloadQueue`。工作量 5–8 人日。
@@ -557,7 +557,7 @@ Q4 是否多人/回放？
 - **NICE-1 独立审查轮次** — 每里程碑一次固定 commit 的审查报告，逐条裁决、留“未核实项”。参考前作 K-14、`00-baseline-review` 的 R2/R3。
 - **NICE-2 故障注入与混沌测试** — 磁盘满、损坏档、超时、并发命令、Mod 半加载；参考前作 `14` 的 8 种故障注入。
 - **NICE-3 外部调试/MCP 桥** — 只读快照 + 有界命令 + 权限/回合门 + 主线程调度器（阻塞 I/O 离帧）；参考 `32-worldbox-mcp`、`35-dfhack` 的协作式暂停点、`14` Toolshed/ViewVariables。注意其风险：deadline 不是看门狗、权限/回合门要在取槽前。
-- **NICE-4 脚本沙箱** — 可选 WASM（wasmtime + WIT + fuel 限时）放低频 Mod 行为；参考 `research-multiplayer-mod-llm` 的 Phase 3 建议，避免 `11-porcupine-fork` 的运行时 C# 编译安全风险。
+- **NICE-4 脚本沙箱（deferred，不在蓝图阶段动工）** — 按 `synthesis/ideas/I-01-scriptable-creature-api/verdict.md` 与 §E I-01 裁决：B（数据 DSL + Mod overlay + 类型/文档级端口预留）**adopted**；C-lite（可选沙箱脚本层，Rhai/Luau/WASM 等）**deferred**——蓝图阶段**不创建 `wb_script` crate、不公开 ABI、不承诺兼容**，只保留 `wb_api` 的 `Observation/Intent/Effect` 纯类型与订阅点 H01–H19 及重访触发条件（P1 核心闭环稳定 + 数据 DSL schema v1 冻结 + 出现 ≥5 个 DSL 无法表达的真实用例 + `script-bench` 表明可控制在 0.2–0.4 ms/4 ms 预算内且确定/回放可验证 + 6–9 人周独立排期）；若重访须遵守 C-04 五条硬约束；参考 `prototype-results.md` 的 `script-bench` 量级（Rhai ≈16–18 µs/调用、wasmi 0.42 µs、wasmtime 0.13–0.15 µs；1000 单位/刻 Rhai 16.8 ms 不可行而 wasmi 0.445 ms——`【原型实测·开发机】` `[原型未迁移]`），并避免 `11-porcupine-fork` 的运行时 C# 编译安全风险。
 - **NICE-5 性能看板与历史趋势** — 基准结果入库、按 commit 画趋势；参考 `14` BenchmarkDotNet 与 `23` 内建 benchmark。
 
 ### 工程规范（建议写入 02/15 章与 `CONTRIBUTING.md`）
@@ -566,15 +566,15 @@ Q4 是否多人/回放？
 2. **依赖与构建**：锁定 `Cargo.lock`；依赖升级单独 PR + 冒烟；`dev` profile 给重依赖开 `opt-level`（参考 `06-rim-rs` 的 `Cargo.toml:34-39` 经验，避免 debug 运行 Bevy 极慢）；`release` 开 LTO 需基准验证；工具链版本写进 `rust-toolchain.toml`。
 3. **模块边界与命名**：crate 依赖方向单向（`wb_core ← wb_data ← wb_world ← wb_sim ← wb_save/wb_headless`；`wb_render/wb_app` 只依赖只读视图/帧契约）；禁止 `wb_sim` 依赖 `wb_render/wb_app`；每个 crate 有 `README` 说明职责与不变量；`SystemId`/`EventKind`/`Chunk` 字段只在 00 登记簿定义一次。
 4. **错误与日志**：`thiserror` 定义错误类型；跨边界错误附 ID/路径；日志分级 + 限频；关键路径（读档、内容加载、Mod 启用、补丁回查）失败必须可观测并拒绝半状态。
-5. **文档与决策**：每个非平凡决定写 Agent Note（Problem/Decision/Alternatives considered/Consequences）并通过 `verify-agent-note-*`；文档头写版本/适用构建；`evidence-ledger` 是数字唯一来源；引用外部项目锚点必须回读源码并标“已核验/仅报告”。
+5. **文档与决策**：每个非平凡决定写 Agent Note（Problem/Decision/Alternatives considered/Consequences）并通过 `verify-agent-note-*`；文档头写版本/适用构建；性能数字唯一来源 `PERF_BUDGET.md`/EV-P（D-10），全部数字以 `evidence-ledger.md` 为准并带状态戳；引用外部项目锚点必须回读源码并标“已核验/仅报告”。
 6. **代码审查清单**：是否新增全局可变状态；是否引入未登记随机；是否改了遍历顺序/阶段顺序；是否新增字段但未进 schema/存档/迁移；是否新增配置键但无调用点；是否有空 catch/静默降级；是否有性能预算评估；是否有测试覆盖新契约。
 7. **提交与发布**：小步提交、每阶段打 tag/记录构建哈希；CHANGELOG 按“破坏性变更/迁移/修复”分类；发布产物带哈希与 `--version`；禁止把“能编译”当“能加载”（参考 `32` 的 0.3.0–0.3.3 事故）。
 
 ### 测试策略（建议写入 14 章）
 
-1. **测试分层**：按 P3 的 L0–L9 矩阵执行；`verify` 跑 L0–L4 + L6（V0 后）；夜跑跑 L5/L7/L8；发布门跑 L9。
+1. **测试分层**：按 P3 的 T0–T9 矩阵执行；`verify` 跑 T0–T4 + T6（V0 后）；夜跑跑 T5/T7/T8；发布门跑 T9。确定性分级统一用 D-02 的 L1（硬门禁）/L2（跨平台）/L3（全定点），不把测试层与确定性分级混名（R2-16）。
 2. **入口纪律**：除最小夹具外，测试不得绕过 `World::new`；`wb_headless` 与 `wb_app` 同种子 2000 tick 哈希一致；测试夹具集中 `wb_testkit`，禁止私有世界构造器（前作 PL-18）。
-3. **确定性测试**：双实例逐 tick（1 线程 vs 8 线程、批大小 1/2/5）、镜头移动/渲染开关/UI 查询不改变哈希、LOD 切换不改变状态；存档中点往返 + 1826 天等价（参考 `17-project-alice`）。
+3. **确定性测试**：双实例逐 tick（1 线程 vs 8 线程、批大小 1/2/5）、镜头移动/渲染开关/UI 查询不改变哈希、LOD 切换不改变模型状态；存档中点往返 + 1826 天等价（参考 `17-project-alice`）。LOD 档位由持久模拟状态分区（`Loaded/Settled/Periphery/Background`）固定或随存档保存并带迟滞，不得由渲染相机临时决定（C-03 硬规则⑥、D-02/SAVE-10）。
 4. **内容测试**：加载期校验 + 未读字段 + 死配置 + 图标唯一 + 关系对称/有向 + 每个枚举有处理器；新增内容自动生成三组测试骨架（前作 PL-19）。
 5. **契约测试**：序列化往返、队列不丢任务、规则可逆、存档字段全覆盖、补丁/钩子登记完整、配置键有调用点；契约清单与测试名映射检查。
 6. **长跑与守恒**：每 400 步审计四账、工单龄、死亡原因、幽灵人口；长跑输出 `audit_violations=0`（前作 K-03/PL-22）。
@@ -601,7 +601,7 @@ Q4 是否多人/回放？
 | R-01 | 把 SUMMARY/报告二手结论当一手证据写进蓝图 | 高/高 | 锚点只到 SUMMARY 标题；与 REPORT 原意偏离 | 具体机制/参数必须回读源码或 REPORT；R2 抽检；标“已核验/仅报告” |
 | R-02 | 上下文耗尽/并行协作漂移 | 中/高 | 子进程读 20+ 大报告、多人改同一契约 | 任务卡写只读清单/写作用域/产物上限；R0 冻结登记簿；每轮 commit |
 | R-03 | 范围膨胀（300+ 物种、万级规则）成为纸面目标 | 中/高 | 13 预算/04 物种表未按规模缩放 | 内容档 C0/C1/C2 + 缩放表 + 3 个量产样例；V0 前禁扩内容 |
-| R-04 | 确定性口径被“允许浮点”悄悄放松 | 中/中 | 裁决与测试表述冲突 | 冻结 Tier 0/1 确定性承诺与浮点白名单；`--compare-threads` 门 |
+| R-04 | 确定性口径被“允许浮点”悄悄放松 | 中/中 | 裁决与测试表述冲突 | 冻结 D-02 确定性分级承诺（L1 硬门禁 / L2 跨平台 / L3 全定点）与浮点白名单；`--compare-threads` 门；LOD 档位由持久状态分区决定（C-03 硬规则⑥），不得由渲染相机决定 |
 | R-05 | 多入口手工同步复发（帧/存档/枚举/工具清单） | 高/高 | 加字段改 >3 处；生成物与源不一致 | schema/代码生成 + CI 脏 diff 检查；`gen-docs --check` |
 | R-06 | 测试数量繁荣但契约未覆盖 | 高/高 | 有测试文件却核心缺陷仍在 | 契约清单→测试映射；bug 必附反例测试；评审看契约 |
 | R-07 | 文档/数字漂移（旧构建、旧规则、旧口径） | 高/中 | 蓝图引用无构建戳数字；文档与代码不符 | `evidence-ledger` 唯一来源；文档带 `last_verified_commit`；引用前回代码 |
@@ -716,17 +716,19 @@ Q4 是否多人/回放？
 
 ## 覆盖缺口与置信度
 
-- **已覆盖**：43 份 SUMMARY 的“避坑/局限/成熟度”小节全部通读；22 份 REPORT.md 的 §12 避坑章节与测试/治理章节（13、14、18、23、07、19、08、10、11、29、30、31、32、33、34、36、27、28、01、02、06、12、17、20）精读；`research-prior-lessons.md` 的 L-01…L-18、K-01…K-16、§4 数字审计、§5 交叉印证、§6 PL-01…PL-25 全文；`00-baseline-review.md` 的冲突/缺口/风险清单；`research-worldgen-climate-gridphysics`、`research-multiplayer-mod-llm`、`research-sim-ai-pathfinding-perf` 摘要；`repos/` 回读核验 70+ 源码锚点（含 `13-widelands`、`14-space-station-14`、`23-thrive`、`18-cataclysm-dda`、`07-keeperrl`、`19-citybound`、`08-dwarfcorp`、`10/11-porcupine`、`29-phos`、`30-worldbox-llm`、`31-neomodloader`、`33-zhulu-rebuild`、`34-worldbox-multiplayer`、`32-worldbox-mcp`、`36-df-structures`、`27-neighborly`、`28-cultivation-world-sim`、`01-ashfolk`、`02-gaia-maker`、`04-songs-of-foss`、`05-stella-dei`、`06-rim-rs`、`09-goblin-camp`、`12-mindustry`、`16-veloren`、`17-project-alice`、`20-powder-toy`、`24-alien`、`25-fantasy-map-generator`、`26-worldengine`、`35-dfhack`、`03-worlds`）。
+- **已覆盖**：43 份 SUMMARY 的“避坑/局限/成熟度”小节全部通读；22 份 REPORT.md 的 §12 避坑章节与测试/治理章节（13、14、18、23、07、19、08、10、11、29、30、31、32、33、34、36、27、28、01、02、06、12、17、20）精读；`research-prior-lessons.md` 的 L-01…L-18、K-01…K-16、§4 数字审计、§5 交叉印证、§6 PL-01…PL-25 全文；`00-baseline-review.md` 的冲突/缺口/风险清单；`research-worldgen-climate-gridphysics`、`research-multiplayer-mod-llm`、`research-sim-ai-pathfinding-perf` 摘要；`repos/` 回读核验 70+ 源码锚点（含 `13-widelands`、`14-space-station-14`、`23-thrive`、`18-cataclysm-dda`、`07-keeperrl`、`19-citybound`、`08-dwarfcorp`、`10/11-porcupine`、`29-phos`、`30-worldbox-llm`、`31-neomodloader`、`33-zhulu-rebuild`、`34-worldbox-multiplayer`、`32-worldbox-mcp`、`36-df-structures`、`27-neighborly`、`28-cultivation-world-sim`、`01-ashfolk`、`02-gaia-maker`、`04-songs-of-foss`、`05-stella-dei`、`06-rim-rs`、`09-goblin-camp`、`12-mindustry`、`16-veloren`、`17-project-alice`、`20-powder-toy`、`24-alien`、`25-fantasy-map-generator`、`26-worldengine`、`35-dfhack`、`03-worlds`）。R2 修订另读：`synthesis/blueprint/prototype-results.md`（已产出 `sim-core`、`script-bench` 两节；`render-demo` 未出数）、`synthesis/blueprint/PERF_BUDGET.md`（v1.0，EV-P01…P16、GAP-P01…P20）、`synthesis/blueprint/evidence-ledger.md`（v1.1，§7.2 EV-P01…P16）、`synthesis/blueprint/CONTRACTS-R0.md`（C-03 硬规则⑥ LOD、C-04/GATE-03 L1 门禁）、`synthesis/blueprint/SHARED_CONTEXT.md`（D-02/D-06/D-10）、`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（B adopted、C-lite/D deferred）。
+- **原型实测与数字口径（R2-05 修订）**：此前本专题仅引 `evidence-ledger` 的历史 EV 行、未回链原型实测，属过时缺口；现统一按 D-10 口径：性能数字唯一来源 `PERF_BUDGET.md`/EV-P，原型底稿 `prototype-results.md` 已产出（sim-core 的 EV-P01…P16 与 script-bench 结果；render-demo 未出数、`wb_headless bench` 未建，均标 `[待实测]`）。本专题引用处全部带 `【原型实测·开发机】`（i7-12700H/20T、Win11、rustc 1.100.1 release、3 次中位、约 50% 后台负载、`[波动]` 仅按量级）与 `[原型未迁移]`（DR-06）；原型数字只回答“量级是否可信”，不是目标机保证、不是验收阈值。关键数字：EV-P01 CA 1024² 1.79 ms/tick、EV-P02 2048² 7.74 ms/tick、EV-P03 脏块跳过 0.408/0.080/0.773 ms（动态/笔刷/降雨）、EV-P14 存档 10 万实体 5.34 MiB 编/解 1.22/1.38 ms、EV-P15 相位分组调度 0.103 ms vs 全量 0.705 ms、EV-P10/P11 A* 8.6 µs/381 µs、EV-P12 流场 256² 1.96 ms、EV-P05 8T 4.65–5.25×、EV-P16 正确性汇总；script-bench 尚未分配 EV-P 号（预留 EV-P25…EV-P28）。
 - **仅从 SUMMARY/REPORT 引用、未回读源码的锚点**：`10-project-porcupine` 的 `JobQueue.cs:114-153` 与 `Character.cs:371-408`、`11-porcupine-fork` 的 `Job.cs:156` 与 `WorldGenerator.cs:107`、`08-dwarfcorp` 的 `ChunkManager.cs:178`/`VoxelChunk.cs:105-127`、`19-citybound` 的 `EvaluationRequester` 空实现、`12-mindustry` 的 `Team.java:49-59`/`JobQueue.cs:49-51`、`14-space-station-14` 的 `NodeGroupSystem.cs:56`、`34-worldbox-multiplayer` 的 epoch 推断、`31-neomodloader` 的 `DebugService.cs:69` 等；文中已标 `[报告]` 或不作为裁决依据。
-- **未运行任何项目**：全部结论为静态阅读 + 源码锚点核验；性能数字（如 LINDA 1/5 耗时、TestRunner 41 套件）来自源码注释/报告，不是本专题实测。
+- **未运行任何被调研的参考项目**：全部结论为静态阅读 + 源码锚点核验；参考项目的性能数字（如 LINDA 1/5 耗时、TestRunner 41 套件）来自源码注释/报告，不是本专题实测。本项目原型数字（EV-Pxx/script-bench）来自 `prototype-results.md` 的已有实测，非本专题新跑；本专题未运行 `wb_headless`/`cargo test`。
+- **R2 修订后仍存的核验边界**：`PERF_BUDGET.md` 的 GAP-P01…P20 多为“生产实现待实测”；`render-demo` 未出数（EV-P17…P24 预留，不得引用渲染数字）；`script-bench` 未分配 EV-P 号（EV-P25…P28 预留）；EV-P01/P02 为简化 CA（3 B/格 + 双缓冲）原型，非生产 16 B 热层，引用须带 `[原型未迁移]`。
 - **社区治理结论的边界**：`README`/`CONTRIBUTING`/LICENSE 为仓库原文核验；但“社区活跃度/维护者响应/PR 通过率”未做外部统计，`13-widelands`/`14-space-station-14` 的 AI 政策仅代表其项目立场，不能推断所有开源社区。
 - **`w04-widelands-site`**：仅有百科抓取物，本专题只作旁证；`11-porcupine-fork` 的“分叉新增 vs 原版”无法仅凭本地单提交划分，文中按“同源缺陷延续”表述，不归因具体作者。
-- **需后续核验**：① 《新世界盒》实际 `verify` 耗时与 CI 成本；② 长跑 20,000 tick 的内存增长与事件表归档策略；③ Mod overlay 五阶段在 Rust 中的实现复杂度与热重载边界；④ 贡献分级 AI 政策在真实外部贡献中的效果；⑤ 跨平台确定性（Windows/Linux/macOS）在引入浮点/并行后的实测差异。
+- **需后续核验**：① 《新世界盒》实际 `verify` 耗时与 CI 成本；② 长跑 20,000 tick 的内存增长与事件表归档策略；③ Mod overlay 五阶段在 Rust 中的实现复杂度与热重载边界；④ 贡献分级 AI 政策在真实外部贡献中的效果；⑤ 跨平台确定性（L2）在引入浮点/并行后的实测差异（L1 同平台同论坛已由 EV-P16 的简化 CA 局部验证，但“生产 16 B 热层”未测）；⑥ `render-demo` 渲染数字与 `wb_headless bench` 整机基线（EV-P17…P29+ 待实测）。
 - **置信度**：高（工程实践与避坑结论均有 2 个以上项目源码级锚点或前作实测支撑；社区/治理与测试策略部分为归纳，已标边界）。
 
 ## 详实附录索引
 
-- 本专题 Agent Note：[`notes/implemented/architecture/2026-12-17-theme-20-engineering-pitfalls-community.md`](notes/implemented/architecture/2026-12-17-theme-20-engineering-pitfalls-community.md)（Status: implemented；首选路线、4 组备选对手、后果与重访信号）。
+- 本专题 Agent Note：[`notes/implemented/architecture/2026-12-17-theme-20-engineering-pitfalls-community.md`](notes/implemented/architecture/2026-12-17-theme-20-engineering-pitfalls-community.md)（Status: implemented；首选路线、5 组备选对手、后果与重访信号）。
 - 本专题附录：[`20-engineering-pitfalls-community.appendix.md`](20-engineering-pitfalls-community.appendix.md)（43 项目避坑/局限逐项摘录、锚点回读记录、红宝书补充条目、CI/测试模板与门禁检查表）。
 - 证据深读（均已回读片段并引用）：
   - `reports/13-widelands/REPORT.md`（§8 性能/并发、§9 存档/Mod、§12 避坑、§13 导读）
@@ -749,4 +751,9 @@ Q4 是否多人/回放？
   - `synthesis/blueprint/research-prior-lessons-SUMMARY.md`
   - `synthesis/blueprint/00-baseline-review.md`（§3.2 冲突、§4 GAP、§7 风险清单与开放问题）
   - `synthesis/blueprint/research-worldgen-climate-gridphysics-SUMMARY.md`、`research-multiplayer-mod-llm-SUMMARY.md`、`research-sim-ai-pathfinding-perf-SUMMARY.md`
-  - `synthesis/blueprint/SHARED_CONTEXT.md`、`synthesis/CONFLICT_PRESCAN.md`、`synthesis/TERMINOLOGY_GLOSSARY.md`
+  - `synthesis/blueprint/prototype-results.md`（2026-12-17；sim-core、script-bench 已产出；render-demo 未出数）与 `prototype-results-SUMMARY.md`
+  - `synthesis/blueprint/PERF_BUDGET.md`（v1.0，EV-P01…P16/GAP-P01…P20）与 `PERF_BUDGET-SUMMARY.md`
+  - `synthesis/blueprint/evidence-ledger.md`（v1.1，§7.2 EV-P01…P16 与第七类戳 `【原型实测·开发机】`）
+  - `synthesis/blueprint/CONTRACTS-R0.md`（C-03 硬规则⑥ LOD 由持久状态分区、⑧ L1/L2/L3；C-04/GATE-03；C-03/SAVE-10 `chunks_state`）、`CONTRACTS-R0-SUMMARY.md`
+  - `synthesis/blueprint/SHARED_CONTEXT.md`（A-01、C-03/D-02、D-06、D-10）、`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（B adopted、C-lite/D deferred）
+  - `synthesis/CONFLICT_PRESCAN.md`、`synthesis/TERMINOLOGY_GLOSSARY.md`、`synthesis/CONFLICT_ADJUDICATION.md`

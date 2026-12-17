@@ -977,7 +977,7 @@ name_object(kind, object_id, base_id, ctx):
 
 ### 8.1 `lore.sample.ron` 组织（单文件、总览式样例；正式内容按节拆分 RON）
 
-`LorePack` 顶层包含以下列表（条目数 ≥ 90，远超「≥30 条」要求）：`calendar(1)`、`eras(7)`、`races(12)`、`faiths(12)`、`deities(14)`、`blessings(10)`、`origin_myths(6)`、`festivals(8)`、`myth_creatures(8)`、`dooms(5)`、`story_patterns(10)`、`chronicle_templates(8)`、`name_bases(8)`、`power_narratives(12)`、`lore_constants(1)`。**每条都带 `id`，所有引用用 `id` 字符串**（加载期映射为索引；存档中持久化为 `Id`，迁移链见 12 章）。样例文件路径：`synthesis/blueprint/data/lore.sample.ron`。
+`LorePack` 顶层包含以下列表（条目数 ≥ 120，远超「≥30 条」要求）：`calendar(1)`、`eras(7)`、`races(12)`、`faiths(12)`、`deities(14)`、`blessings(12)`、`origin_myths(6)`、`festivals(8)`、`myth_creatures(8)`、`dooms(5)`、`story_patterns(10)`、`chronicle_templates(8)`、`name_bases(8)`、`power_narratives(12)`、`lore_constants(1)`。**每条都带 `id`，所有引用用 `id` 字符串**（加载期映射为索引；存档中持久化为 `Id`，迁移链见 12 章）。样例文件路径：`synthesis/blueprint/data/lore.sample.ron`。
 
 **RON 顶层骨架**：
 
@@ -1162,7 +1162,7 @@ LorePack(
 
 ### 9.2 内容验收清单（本文新增，MUST）
 
-1. `lore.sample.ron` 可被 RON 解析，`validate()` 零错误；条目数 ≥ 30（实际 ≥ 90）。
+1. `lore.sample.ron` 可被 RON 解析，`validate()` 零错误；条目数 ≥ 30（实际 122）。
 2. §3 的 12 个种族均有 `template/palette_series/parts/scale/anims` 五轴字段且模板 ∈ 9 类；无新全身模板。
 3. §4.1 信仰 ≥ 8（12）、§4.2 神祇 ≥ 12（14）、§4.4 神话生物 ≥ 6（列出 24，首版 6+4）、§4.5 末日 ≥ 3（5）、§5.4 故事模式 ≥ 10（12）、§6 命名套件 ≥ 6（12）、§7 神力 = 41（+E 组 10）。
 4. 所有文本为「模板 key + args」，无硬编码句子进入模拟表；所有概率为千分比整数，所有 `salience` 为 Q12 整数。

@@ -1,0 +1,18 @@
+{
+  "engine": "bevy 0.20.1 (built-in Sprite)",
+  "sprites": 20000,
+  "frames": 600,
+  "warmup": 120,
+  "present_mode": "AutoNoVsync",
+  "window": "1280x720",
+  "camera_scale": 0.5,
+  "msaa": "Off",
+  "frame_ms": {"mean": 31.0643, "p50": 32.3681, "p95": 42.4701, "p99": 49.3382, "max": 54.1592},
+  "fps_p50": 30.89,
+  "fps_1pct_low": 20.27,
+  "sim_system_ms": {"mean": 0.7528, "p50": 0.7069, "p95": 0.9137, "p99": 1.1425},
+  "sort_ms": {"p50": 0.0462, "p95": 0.0574, "p99": 0.0744},
+  "main_schedule_ms": {"mean": 7.9017, "p50": 7.9000, "p95": 11.0595},
+  "render_present_ms": {"mean": 23.1678, "p50": 24.3264, "p95": 33.6097},
+  "ok_60fps_p95": false
+}

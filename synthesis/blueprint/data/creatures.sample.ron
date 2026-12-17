@@ -405,11 +405,11 @@ CreatureDef(
   recolor: (palette_slots: [("body", "#c9a227"), ("accent", "#3a2a18")]),
   art: (template: "swarm", tier: "T2", size_cells: 0.2),
 ),
-// [16] 洞蝠（Cave Bat）· 主类目 B · 稀有度 common · 估算规则数 23
+// [16] 洞蝠（Cave Bat）· 主类目 B · 稀有度 common · 估算规则数 25
 CreatureDef(
   id: "bat",
   extends: ["template:swarm_base"],
-  tags: ["mammal", "carnivore", "flock", "volant", "nocturnal", "fast", "prey"],
+  tags: ["mammal", "carnivore", "flock", "volant", "nocturnal", "fast", "hibernator", "prey"],
   lod_class: Individual,
   taxonomy: (niche: Predator, body_class: Tiny, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
   sprite: "bat", palette: "default", loc: "creature.bat",
@@ -457,11 +457,11 @@ CreatureDef(
   recolor: (palette_slots: [("fur", "#8a6a48"), ("belly", "#e6dcc6")]),
   art: (template: "quadruped_m", tier: "T0", size_cells: 0.8),
 ),
-// [18] 棕熊（Brown Bear）· 主类目 C · 稀有度 uncommon · 估算规则数 21
+// [18] 棕熊（Brown Bear）· 主类目 C · 稀有度 uncommon · 估算规则数 23
 CreatureDef(
   id: "bear",
   extends: ["template:quadruped_m_base"],
-  tags: ["mammal", "omnivore", "solitary", "heavy", "apex", "prey"],
+  tags: ["mammal", "omnivore", "solitary", "heavy", "apex", "hibernator", "prey"],
   lod_class: Individual,
   taxonomy: (niche: Omnivore, body_class: Large, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
   sprite: "bear", palette: "default", loc: "creature.bear",

@@ -62,6 +62,7 @@
 - **为什么**：守恒、可达性、冷却、坐标、实体存在性、随机数属于规则层；把其中任何一项交给 LLM，就得到一个“能跑但不守恒、不可单测、不可回放”的世界。`30` 以约 1.7k 行换来“任何输出可渲染 + 主题零代码可换”，但代价是没有时间、历史、规则、存档与成本上限（`30-worldbox-llm:server.js:326-348` 连 tick/日期都不传）。
 - **代价**：需要维护动作注册表、参数候选、候选 schema 与校验文案；`28` 的代价是每加一个动作都要写类 + 注册 + 文案 + 测试；表达不了开放式目标；`30` 的代价是失去语义、守恒与可追溯性。
 - **适用条件**：所有需要长期运行、可存档、可回放、可测试的模拟；纯文字聊天玩具可走 `30` 路线，但必须自觉标注“无规则、无持久化”。
+- **与 CONTRACTS-R0 对齐核验（2026-12-17 回读）**：本专题裁决与 `synthesis/blueprint/CONTRACTS-R0.md` 的 LLM 条款一致——`C-02/SYS-0084`（`NARRATIVE`：LLM 提案只经 `Command`/裁决、输出进段 21、不进 `world_hash`、无 LLM 时模板 fallback）、`C-03/CRATE-12`（`wb_narrative` 依赖 `wb_core/wb_api/wb_save`，不依赖 `wb_sim` 内部、不持世界锁、默认 feature 关闭）、`C-03/TYPE-15`（`Issuer::Narrative(NarrativeId)` 与 `Command` 为唯一世界写入口）、`C-03/SAVE-14`（`Fact` 进哈希、`Narrative` 文本不在此）、`C-03/SAVE-21`（`narrative_log` 字段与本专题 `NarrativeRecord` 完全一致；不进 `world_hash` 但进整档校验）、`C-03/SAVE-22`（`external_inputs {seq,tick,kind:Llm/Manual/Patch,prompt_hash,body}`，本专题 `ExternalInput` 的 `task` 可并入 `body` 或作为元数据）、`C-04/GATE-15`（D9：同 seed+rule_hash+data_hash+命令日志+外部输入 → `world_hash` 与 `NarrativeLog` 哈希一致）。**不一致/待更新点（非 LLM 条款）**：R0 仍列 `C-03/CRATE-06 wb_script`（“VM 仅 P3 可选”）与 `C-04/GATE-13`“待激活（script-bench 不存在）”、`R0-OPEN-05` 仍称脚本实测依赖 `script-bench`；而 I-01 已裁决方案 B（数据 DSL，不建 `wb_script`，C-lite deferred，`synthesis/ideas/I-01-scriptable-creature-api/verdict.md`），且 `prototype/script-bench` 已出数（`synthesis/blueprint/prototype-results.md:80-171`）。建议 R0 owner 同步更新 CRATE-06/GATE-13/R0-OPEN-05；本专题不依赖脚本层，结论不受影响。
 
 ### 2. 闭集候选：动态裁剪合法动作与参数，用稳定 ID，避免截断偏置
 
@@ -125,6 +126,7 @@
 - **为什么**：LLM 成本随调用次数与 prompt 长度近似线性，且长尾噪声（路人、日常社交）性价比极低；模板事件层让氛围零成本，LLM 只留给高价值节点。
 - **代价**：三者都缺“每世界/每用户硬预算与熔断”——`28` 只有信号量与概率，`29` 无上限，`30` 共享服务端 Key。`28` 每角色每月一次独立请求，成本随人口线性增长，默认 9 NPC/3 宗门才成立；`37` 引 Generative Agents 警示“25 个智能体即运行数分钟、成本不低、API 限流会挂起需重启并频繁保存”（`37-procgen-links:external/_extracted/35.md:85,105`）。
 - **适用条件**：所有非无限预算部署。自研默认 `narrative.enabled=false`；启用后单世界每日 `max_calls=400` / `max_tokens=300k`，超限熔断：禁用 Normal 档、Fast 降至模板、记 `Fact::LlmBudgetExhausted` 并通知玩家；全局信号量默认 4（1–16）；按“外交回复 > 重大事件故事 > 编年史摘要 > 命名 > 政策提案 > 小事故事”优先级排队。
+- **补充实测（I-01 `script-bench`，2026-12-17）**：同一“生物决策”逻辑的实测——单次 `think`：Rhai 1.27 16.17 µs、wasmi 2.0.6 0.418 µs、wasmtime 51 0.149 µs；N=4,000 次/tick：73.50 / 1.474 / 0.573 ms（4 ms 预算的 1837% / 36.9% / 14.3%）；wasm 每实体实例常驻 69.6–79.2 KiB，按每实体实例不可行（`synthesis/blueprint/prototype-results.md:80-171` §script-bench；`synthesis/ideas/I-01-scriptable-creature-api/verdict.md` 已裁决方案 B：数据 DSL，不建 `wb_script`）。这从实测侧印证：连“决策边界脚本”都必须错峰、预算与共享实例，LLM 更不应进入每 tick 热路径；截至本次核对，`evidence-ledger.md:392` 仍记 script-bench“尚未分配 EV-P 号”（`PERF_BUDGET.md:115` 预留 EV-P25…P28，`PERF_BUDGET.md:78` 仍写“不存在”），引用时以 `prototype-results.md` 为准并保留原型口径。
 
 ### 11. 离线可复现：录制/回放 LLM 响应，把 LLM 输出作为外部输入而非规则随机源
 
@@ -735,7 +737,7 @@ Q0 目标是“世界观/叙事体验”还是“可长期运行、可存档、�
   4. **多人/多租户的 LLM 权威未验证**：`34` 是单权威主机镜像但不含 LLM；`32` 是外部 MCP 桥，不是游戏内 NPC LLM；“排序者统一调用并广播 `NarrativeRecord`”“每用户配额”为 `[推断]`（蓝图 O-07 仍开放）。
   5. **Q15/Q16/Q17 的运行时部分未验证**：`28` 死路径、`29` `at_war_with`/枚举错配、`30` 双端 sanitize/共享 Key 已静态核验，但 `29` 旧 `/action` 是否在 Pydantic v2 真报错、`30` 在线部署是否允许借用默认 Key、`28` 测试套件是否全绿均未运行（与预扫描 Q15–Q17 建议一致）。
   6. **`29` 的数据质量数字**（1544 条关系 714 不对称、38 悬空、13 国缺 brief）转引自 REPORT §3.6，本次未重新统计；`30` 的 4 张截图未看；`33` 未编译/未跑测试。
-  7. **其他空白**：`synthesis/ideas/I-01-scriptable-creature-api/` 目录当前为空（无 README/草案），本专题无法与 I-01 对齐脚本 API 细节，只能复用专题 06 的 S6 边界建议；Prompt 缓存/批处理 API/token 计费口径、本地小模型质量、中文以外 locale 的叙事质量均无材料；`27-neighborly` 的“Story Sifting 缺失、事件史只导出不读档”采用 REPORT 结论，未在本轮重跑 `DEEP_DIVE_code_review.md`。
+  7. **其他空白/已消解项**：I-01 已产出并裁决（`synthesis/ideas/I-01-scriptable-creature-api/{exploration.md,debate.md,verdict.md}`；方案 B：数据 DSL + Mod 数据 overlay + 类型/文档级端口预留，**不建 `wb_script`、不公开 ABI**；C-lite deferred、D deferred；见 `synthesis/CONFLICT_ADJUDICATION.md` §E/C-04 与 `verdict.md`）。本专题早期认为 I-01 尚无材料的判断已过时，脚本 API 边界以该 verdict 与专题 06 S6 为准；`prototype/script-bench` 已产出（`synthesis/blueprint/prototype-results.md:80-171`），但截至本次核对 `PERF_BUDGET.md:78` 仍写其“不存在”、`evidence-ledger.md:392` 仍记“尚未分配 EV-P 号”（EV-P25…P28 预留）；`CONTRACTS-R0.md` 仍列 `wb_script` CRATE-06、GATE-13“待激活（script-bench 不存在）”与 `R0-OPEN-05`，需 R0/PERF/ledger owner 同步。Prompt 缓存/批处理 API/token 计费口径、本地小模型质量、中文以外 locale 的叙事质量均无材料；`27-neighborly` 的“Story Sifting 缺失、事件史只导出不读档”采用 REPORT 结论，未在本轮重跑 `DEEP_DIVE_code_review.md`。
   8. **锚点行号口径**：28/29/30/33/27/32/16/03/13(部分)/17 的锚点已本次回读；标未 ★ 的 29 `ai_service.py:459-462,704-758`、`game_engine.py:212-318`、`13` 的 `replay.cc`/`game.h`、`12`/`14`/`19`/`34`/`06`/`01` 等来自 REPORT 精读，行号以报告为准，若上游提交变动需以仓库当前版本复核。
 - **需后续核验的点**：① 用 `wb_headless` 做 LLM 录制/回放与故障注入的基准（调用数、P50/P95 延迟、失败率、成本）；② 观察者投影在大规模事件表上的查询性能与索引设计；③ `28` 的 `world_lore_rewrite` 校验在真实输入下的 fallback 比例；④ `33` 的候选集/笔法在中文古风下的实际效果；⑤ 本地小模型（Ollama/vLLM）在 JSON 契约与长上下文下的稳定率；⑥ 多人下“房主统一调用 + 广播”与“各端本地生成”的取舍与合规。
 
@@ -757,7 +759,8 @@ Q0 目标是“世界观/叙事体验”还是“可长期运行、可存档、�
   - `synthesis/blueprint/SHARED_CONTEXT.md`（Q5、禁止事项、A-01–A-03）、`synthesis/blueprint/INBOX.md`（本专题追加条目）
   - `synthesis/CONFLICT_PRESCAN.md`（G11、Top-30 #22/#27/#23、Q15–Q17）、`synthesis/TERMINOLOGY_GLOSSARY.md`（T147–T158、J 节 LLM 专有词）
   - `synthesis/themes/06-agent-ai-jobs.md`（K7、S6、N4、LLM 边界）、`synthesis/themes/03-cellular-automata-grid-physics.md`（可选消费的确定性范式示例）
-  - `synthesis/ideas/IDEAS_REGISTRY.md` 与 `synthesis/ideas/I-01-scriptable-creature-api/`（当前为空目录，未采到内容）
+  - `synthesis/blueprint/prototype-results.md`（§sim-core、§script-bench 实测）、`synthesis/blueprint/PERF_BUDGET.md`（EV-P01…P16；EV-P25…P28 预留）、`synthesis/blueprint/evidence-ledger.md`（v1.1；§8 EV-P 登记规则）、`synthesis/blueprint/CONTRACTS-R0.md`（C-02/SYS-0084、C-03/CRATE-12、TYPE-15、SAVE-14/21/22、C-04/GATE-15）
+  - `synthesis/ideas/IDEAS_REGISTRY.md`、`synthesis/ideas/I-01-scriptable-creature-api/{exploration.md,debate.md,verdict.md}`（方案 B：数据 DSL、不建 `wb_script`；见 `synthesis/CONFLICT_ADJUDICATION.md` §E/C-04）、`synthesis/ideas/I-02-tiny-decision-models/verdict.md`（另一项，不在本专题范围）
 - **配套台账/精华/附录文件（本专题证据链的原始台账；本次通过 REPORT/SUMMARY/DEEP_DIVE 交叉引用，未逐篇全文重读）**：
   - `reports/28-cultivation-world-sim/{ESSENCE.md, APPENDIX.md, READING_LOG.md, EXTRA_INDEX.md}`
   - `reports/29-phos/{ESSENCE.md, APPENDIX.md, READING_LOG.md, EXTRA_INDEX.md}`

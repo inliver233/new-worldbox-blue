@@ -1,6 +1,6 @@
 # 专题 11：性能优化、并行与 GPU
 
-> 专题定位：为《新世界盒》的模拟内核与表现层做性能选型、预算裁决与落地清单——在已锁定的“1024² 瓦片、10 逻辑刻/秒、单步 P95 ≤ 4 ms、稳态内存 ≤ 512 MiB、单线程确定性内核”约束下，回答“数据怎么摆、哪些该增量、并行放哪、GPU 放哪、瓶颈与量级是多少”。 | 核心相关项目：20-powder-toy、24-alien、22-sands-of-rust、21-sandspiel、14-space-station-14、12-mindustry、17-project-alice、18-cataclysm-dda、13-widelands、19-citybound、01-ashfolk、25-fantasy-map-generator、26-worldengine、05-stella-dei、02-gaia-maker；旁证：16-veloren、23-thrive、06-rim-rs、08-dwarfcorp、03-worlds、04-songs-of-foss、09-goblin-camp、10-project-porcupine、11-porcupine-fork、27-neighborly | 置信度：高（回查 26 份 `REPORT.md` §8 与 12 份 `DEEP_DIVE`，对 60 余条源码锚点做了 `repos/` 回读核验；所有实测类数字均注明为“自述/估算/推断”）
+> 专题定位：为《新世界盒》的模拟内核与表现层做性能选型、预算裁决与落地清单——在已锁定的“1024² 瓦片、10 逻辑刻/秒、单步 P95 ≤ 4 ms、稳态内存 ≤ 512 MiB、单线程确定性内核”约束下，回答“数据怎么摆、哪些该增量、并行放哪、GPU 放哪、瓶颈与量级是多少”。 | 核心相关项目：20-powder-toy、24-alien、22-sands-of-rust、21-sandspiel、14-space-station-14、12-mindustry、17-project-alice、18-cataclysm-dda、13-widelands、19-citybound、01-ashfolk、25-fantasy-map-generator、26-worldengine、05-stella-dei、02-gaia-maker；旁证：16-veloren、23-thrive、06-rim-rs、08-dwarfcorp、03-worlds、04-songs-of-foss、09-goblin-camp、10-project-porcupine、11-porcupine-fork、27-neighborly | 置信度：高（回查 26 份 `REPORT.md` §8 与 12 份 `DEEP_DIVE`，对 60 余条源码锚点做了 `repos/` 回读核验；自研实测数字引自 `synthesis/blueprint/prototype-results.md` §sim-core 与 `synthesis/blueprint/evidence-ledger.md` v1.1（EV-P01…P16），预算口径引自 `synthesis/blueprint/CONTRACTS-R0.md` v0.2〔R0:C-04/STG-1…STG-SUM、STG-4、STG-4P、STG-2A、STG-2B、GATE-08〕）｜修订：R2-02/R2-05（2026-12-17，见 `synthesis/qa/theme-11-fix-log.md`）
 
 ## 一句话结论
 
@@ -14,7 +14,7 @@
 
 最大分歧有三：① **单线程确定 vs 多线程/GPU**（G16）——裁决为单线程模拟线程 + 只读阶段分块并行 + GPU 仅视觉；② **预算按墙钟还是按工作量**——凡影响裁决/回放的预算必须是“固定节点数/固定条数”，墙钟只做遥测与展示层守卫；③ **活跃集与增量做到多细**——用“分频 + 错峰 + chunk 活跃/积分两态 + 脏位图/revision”四件套，不做逐格脏表。
 
-对《新世界盒》的首要行动：先落地 `13-性能工程与基准` 的四档预算表（512²/1024²/2048²/压力档）与 `alloc_per_step.p95 == 0` 回归门；再按 `research-sim-ai-pathfinding-perf.md` 的 8 阶段线程模型写死“2–4 阶段只读并行、5–8 串行”；把 `prototype/sim-core` 的微基准结果回填 `prototype-results.md`（当前缺失，估算不得冒充实测）。
+对《新世界盒》的首要行动：先落地 `13-性能工程与基准` 的四档预算表（512²/1024²/2048²/压力档）与 `alloc_per_step.p95 == 0` 回归门；再按 `research-sim-ai-pathfinding-perf.md` 的 8 阶段线程模型写死“2–4 阶段只读并行、5–8 串行”；并以 `synthesis/blueprint/prototype-results.md` 实测（CA 1024² 1.79 ms/2048² 7.74 ms、脏块跳过 0.408/0.982 ms、8T 并行 0.404/1.38 ms、调度 100 万条 0.103 ms 等，EV-P01…P16）校准 `PERF_BUDGET.md` 与 `evidence-ledger.md` v1.1 的预算口径；未迁移到生产内核的实测一律标 `[原型未迁移]`。
 
 ## 证据地图
 
@@ -25,7 +25,7 @@
 | 22-sands-of-rust | GPU 块元胞自动机、四相位步进网格、规则纹理、带宽估算 | 强 | `22-sands-of-rust:shaders/compute.frag:21`、`:72` | 2×2 块整体变换天然无写冲突；WebGL1 规则上限约 255 条、浮点相等匹配；800×450 估算约 178 MB/帧（≈10.7 GB/s@60fps） |
 | 21-sandspiel | 4 B `Cell`、写戳 + 奇偶扫描、CPU CA 与 GPU 流体 4 B `Wind` 接口、PBO+fence 回读 | 强 | `21-sandspiel:crate/src/lib.rs:31`、`21-sandspiel:js/fluid.js:802`、`21-sandspiel:js/glsl/velocityOut.glsl:10` | 300×300、CPU 两遍全网格；GPU 流体 13 个 pass（含 25 次 Jacobi）；回读用 PBO+fenceSync 异步，WebGL1 退同步 |
 | 14-space-station-14 | 按系统毫秒预算的跨帧状态机、LINDA 顺序无关扩散、并行白名单、PVS、对象池、Prometheus 指标 | 强 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:82`、`14-space-station-14:Content.Shared/CCVar/CCVars.Atmos.cs:122`、`:128`；`...LINDA.cs:121` | 大气 15 TPS / 3 ms / 每 30 瓦片查表；`Archive` 的 `new GasMixture` 占 LINDA 1/5 耗时；寻路 256 请求/3 ms、HTN 4 ms 队列/128 NPC；并行仅用于 8 个纯计算点 |
-| 12-mindustry | 后台预算寻路线程 + 发布式流场、HPA*/raycast、30×30 分块渲染缓存、实体组、编译期组件与 revision IO | 强 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:26`、`:288`、`:341`；`...ControlPathfinder.java:126`；`...EntityGroup.java:102`；`...FloorRenderer.java:37` | 源码实读 `maxUpdate = 8 ms`、`updateFPS = 60`（报告写 12 ms/30，属版本漂移，以源码为准）；`fields` 主线程读/寻路线程写是反例 |
+| 12-mindustry | 后台预算寻路线程 + 发布式流场、HPA*/raycast、30×30 分块渲染缓存、实体组、编译期组件与 revision IO | 强 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:26`、`:288`、`:341`；`...ControlPathfinder.java:126`；`...EntityGroup.java:102`；`...FloorRenderer.java:37` | 源码实读 `maxUpdate = 8 ms`、`updateFPS = 60`（8 ms/60 Hz；旧报告 12 ms/30 FPS 已按 D-06 纠偏）；`fields` 主线程读/寻路线程写是反例 |
 | 17-project-alice | DataContainer schema SoA、两阶段并行 + 8 路 buffer、按日交错、SIMD 连续块、三套 checksum、无头基准 | 强 | `17-project-alice:src/gamestate/system_state.cpp:4937`、`:4957`、`:5592`；`17-project-alice:src/economy/demographics.cpp:2116` | 61 对象/79 关系；`contiguous 39 / erasable 19 / compactable 3`；POP 月更摊到 31 天；并行安全靠“只读→buffer→串行 apply”纪律而非类型系统 |
 | 18-cataclysm-dda | 11×11×21 活跃气泡、uniform 子地图、`level_cache` 多代 revision、12×12 光缓冲、活动物品分桶轮转、性能手法清单 | 强 | `18-cataclysm-dda:src/level_cache.h:110`、`:135`；`18-cataclysm-dda:src/lightmap.cpp:864`、`:1573`；`18-cataclysm-dda:src/active_item_cache.h:53`；`18-cataclysm-dda:src/mapbuffer.cpp:252` | 火场射线 92,160→7,680；`fastexp` + LUT；每层 `level_cache` 约 1.5 MiB ×21≈32 MiB；保存成本 70% 花在“检查文件是否存在” |
 | 13-widelands | 65536 桶时间轮、逻辑线程 + 50 ms、紧凑 `Field`、Pathfield 池、同步流 MD5 | 强 | `13-widelands:src/commands/cmd_queue.h:28`、`13-widelands:src/logic/field.h:56`、`13-widelands:src/network/gamehost.cc:2123` | 旧全局 `priority_queue` 曾是大对局瓶颈；`Field` `#pragma pack(1)` 约 41 B；无空间分区、无多线程寻路 |
@@ -76,7 +76,7 @@
 - 适用条件：感知（2–4 tick）、生态（4）、家庭（8）、聚落（16）、政权（40）、统计面板（25 帧）、物品腐烂（按 bucket）、离屏 NPC（10 刻批次）等所有非每刻系统；每刻系统只保留移动/火/水/战斗结算/命令应用。
 
 **C5（帧预算 + 同线程跨帧可续状态机）** 结论：重系统（大气/流场/爆炸/规划）用“每刻预算 + 保存游标 + 下刻续跑”的状态机；预算的“确定性版本”必须是固定工作量（节点数/瓦片数/条数），墙钟预算只能用于可容忍结果随机器变化的展示/遥测层。
-- 机制：`14-space-station-14` 大气是 11 阶段状态机（`Revalidate→TileEqualize→ActiveTiles→…→AtmosDevices`），15 TPS、`AtmosMaxProcessTime=3 ms`、每 30 瓦片查 `Stopwatch`，超时 `return false` 保留下次续跑（`14-space-station-14:Content.Shared/CCVar/CCVars.Atmos.cs:122`、`:128`；`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:82`）；寻路每刻 256 请求/3 ms；爆炸 100 瓦片/刻、7 ms；HTN 4 ms 队列/20 ms 单作业/128 NPC。`16-veloren` 的 `Astar::poll(iters)` 用固定迭代次数分帧并返回 `Pending/Path/Exhausted`；`12-mindustry` 流场每场 `maxUpdate = 8 ms` 推进前沿并发布完成副本（`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26`、`:341`）。`23-thrive` AutoEvo 后台每步 5–20 ms。蓝图 `research-sim-ai-pathfinding-perf.md:149-155` 明确指出：若预算按墙钟切，不同机器完成于不同 tick 会导致行为分叉，应改为“每 tick 固定扩展节点数”。
+- 机制：`14-space-station-14` 大气是 11 阶段状态机（`Revalidate→TileEqualize→ActiveTiles→…→AtmosDevices`），15 TPS、`AtmosMaxProcessTime=3 ms`、每 30 瓦片查 `Stopwatch`，超时 `return false` 保留下次续跑（`14-space-station-14:Content.Shared/CCVar/CCVars.Atmos.cs:122`、`:128`；`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:82`）；寻路每刻 256 请求/3 ms；爆炸 100 瓦片/刻、7 ms；HTN 4 ms 队列/20 ms 单作业/128 NPC。`16-veloren` 的 `Astar::poll(iters)` 用固定迭代次数分帧并返回 `Pending/Path/Exhausted`；`12-mindustry` 流场每场 `maxUpdate = 8 ms`、`updateFPS = 60`（8 ms/60 Hz）推进前沿并发布完成副本（`12-mindustry:core/src/mindustry/ai/Pathfinder.java:26`、`:341`）。`23-thrive` AutoEvo 后台每步 5–20 ms。蓝图 `research-sim-ai-pathfinding-perf.md:149-155` 明确指出：若预算按墙钟切，不同机器完成于不同 tick 会导致行为分叉，应改为“每 tick 固定扩展节点数”。
 - 为什么：不丢步、不卡帧、可观测；固定工作量预算使结果与机器速度无关，满足锁步/回放/确定性测试。
 - 代价：状态机要保存游标/前沿/中间数组；固定节点数在快机器上浪费余量、在慢机器上拖慢系统节奏，需要按档位调参并写进数据。
 - 适用条件：所有单步不能在上限内完成且需跨刻的系统；视觉/粒子/数据视图节流可用墙钟守卫（如 `04-songs-of-foss` 每帧 1/30 秒、单帧 ≤1/120，`01-ashfolk` 墙钟 0.25 s 上限），但不得进入裁决。
@@ -124,7 +124,7 @@
 - 适用条件：从 M0 就要有 `wb_headless bench` 与阶段 span；M13 必须交付四档完整报告并修订预算表。
 
 **C13（内存预算：分档硬上限 + 冷热分页 + 位压缩 + 稀疏/两态 chunk + 行列对齐）** 结论：内存是比 CPU 更硬的约束；按档位设定稳态与存档上限，用“每格字段注册表 + 位宽最小化 + 冷数据分页 + uniform/稀疏两态”守住。
-- 机制：蓝图 `13-性能工程与基准.md:32-42` 四档预算（小 512²/500 具名/5,000 抽象/≤2 ms/≤192 MiB；默认 1024²/2,000/20,000/≤4 ms/≤512 MiB；大 2048²/8,000/80,000/≤8 ms/≤1 GiB；压力 2048²/20,000/200,000/≤12 ms/≤2 GiB），`research-sim-ai-pathfinding-perf.md:670-677` 增加内容档 C0/C1/C2。`17-project-alice` 的字段位宽（`u8/u16/i16`、137 处 bitfield、22/24 对 modifier 定长结构、8 字节战斗状态位域）；`18-cataclysm-dda` 的 uniform submap 不落盘/懒分配、按层 `level_cache` 池化 + `memset`；`08-dwarfcorp` 16³ 体素 5 B 位打包（`08-dwarfcorp:DwarfCorp/World/Voxels/VoxelData.cs:16`）；`20-powder-toy` 56 B 定长粒子与 `pmap` 9 位 type + id 打包；`24-alien` 的显存粗算显示“固定随机表 132 MiB + processMemory 70–120 MB”这类固定底座会剥夺多开与低内存档。
+- 机制：蓝图 `13-性能工程与基准.md:32-42` 四档预算（小 512²/500 具名/5,000 抽象/≤2 ms/≤192 MiB；默认 1024²/2,000/20,000/≤4 ms/≤512 MiB；大 2048²/8,000/80,000/≤8 ms/≤1 GiB；压力 2048²/20,000/200,000/≤12 ms/≤2 GiB；〔R0:C-04/TIER-01…04、TIME-01/02〕；压力档为压力基准，仅本档显式标注，非产品验收阈值），`research-sim-ai-pathfinding-perf.md:670-677` 增加内容档 C0/C1/C2。`17-project-alice` 的字段位宽（`u8/u16/i16`、137 处 bitfield、22/24 对 modifier 定长结构、8 字节战斗状态位域）；`18-cataclysm-dda` 的 uniform submap 不落盘/懒分配、按层 `level_cache` 池化 + `memset`；`08-dwarfcorp` 16³ 体素 5 B 位打包（`08-dwarfcorp:DwarfCorp/World/Voxels/VoxelData.cs:16`）；`20-powder-toy` 56 B 定长粒子与 `pmap` 9 位 type + id 打包；`24-alien` 的显存粗算显示“固定随机表 132 MiB + processMemory 70–120 MB”这类固定底座会剥夺多开与低内存档。
 - 为什么：地图面积决定内存、活跃量决定时间；`2048²` 16 B/格=64 MiB、`1024²`=16 MiB，若再加 4 B/格元素/气候层就会击穿底线（`00-baseline-review.md:28` C-01）。
 - 代价：位域降低可读性且读写要掩码移位；`compactable`/旁表使序列化复杂；冷热分页增加读档路径。
 - 适用条件：全项目；每格 16 B 基础预算冻结后任何新字段必须进稀疏层或替换旧字段；存档用 `zstd/lz4` + RLE 或游程。
@@ -174,7 +174,7 @@
 - **正方（墙钟）最强论据**：`14-space-station-14` 用 `Stopwatch` 3 ms 保证单帧不超时（`CCVars.Atmos.cs:122`）；`12-mindustry` `maxUpdate = 8 ms`；`33-zhulu-rebuild` 每帧 4 ms + 8 国双停止；`03-worlds` 每帧 0.02 s。工程上直观：玩家感知的是帧时间。
 - **反方（工作量单位）最强论据**：`ext-research-sim-foundations.md:149-155` 指出按墙钟切会导致不同机器在同一 tick 完成不同进度 → 行为分叉；`16-veloren` `Astar::poll(max_iters)` 用固定迭代预算，`PathLength` 四档 500/5,000/25,000/75,000；`14-space-station-14` 寻路本身同时有“每 tick 256 请求”固定条数上限；`17-project-alice` 交错块按固定 `divisions` 切分。
 - **适用边界**：凡结果进入裁决/状态哈希/回放/联机的系统必须工作量确定；纯视觉（粒子、数据视图、UI 动画）可用墙钟；对外部请求（寻路/规划）可用“工作量预算 + 墙钟兜底”，但“是否可用”由工作量决定（未完成就返回旧副本/`Unknown`，并在固定步数后重试）。
-- **裁决建议**：**《新世界盒》用双层预算：逻辑预算 = 固定工作量（如每 tick 最多 4,096 次 A* 扩展、256 个路径请求、活跃块 ≤64）；墙钟仅作 `trace` 报告的软上限与 UI 响应守卫。`bench` 同时记录“请求/完成/Unknown/挂起”与阶段 P95，参考 `research-sim-ai-pathfinding-perf.md:677` 的子预算（路径 ≤0.50 ms、效用/规则 ≤0.30 ms）。**
+- **裁决建议**：**《新世界盒》用双层预算：逻辑预算 = 固定工作量（如每 tick 最多 4,096 次 A* 扩展、256 个路径请求、活跃块 ≤64）；墙钟仅作 `trace` 报告的软上限与 UI 响应守卫。`bench` 同时记录“请求/完成/Unknown/挂起”与阶段 P95；预算切分以 `synthesis/blueprint/CONTRACTS-R0.md` v0.2 为唯一权威——〔R0:C-04/STG-4〕规划 1.00 ms@1024² = 4u 效用 0.30 + 4p 路径 0.70〔R0:C-04/STG-4U、STG-4P〕，`PathQueue` 1.0 ms/tick 为 P95 硬守卫（典型 0.70 ms；〔R0:C-04/GATE-08〕`path_ms_p95 ≤ 1.0 ms`），超限走 `path_backlog` 欠账并丢弃/降级闲逛请求；〔R0:C-04/STG-2〕环境 0.80 ms = 2a 0.30 + 2b `grid_physics` 0.50〔R0:C-04/STG-2A、STG-2B〕，1024² 阶段合计仍为 4.00 ms〔R0:C-04/STG-SUM〕。**
 
 ### 冲突 6（新）：顺序 RNG 概率门 vs 无状态位置哈希
 - **正方（全局顺序 PRNG）最强论据**：`20-powder-toy` 单一 RNG 序列 + 入快照（`Simulation.cpp:346-347`）使单线程结果可复现；`17-project-alice` 用 Philox4x32 键控 `(date, key)`，`03-worlds` 用 `hash(Seed, 格坐标, 日期, RngOffsets)`（与遍历顺序无关）。
@@ -318,7 +318,7 @@ const ASTAR_EXPANSIONS_PER_REQ: u32 = 512;     // 超限 -> Unknown（可重试�
 ```
 
 - 来源：`14-space-station-14:Content.Server/NPC/Pathfinding/PathfindingSystem.cs:71`（`PathTime=3ms`）× `PathfindingSystem.cs:78`（256 请求）；`16-veloren:common/src/astar.rs:53` / `101,158`（`poll(iters)` 与 `PathLength` 四档）；`12-mindustry:core/src/mindustry/ai/Pathfinder.java:341`（`updateFrontier(data, maxUpdate)`）；`research-sim-ai-pathfinding-perf.md:149-155`（固定节点数 vs 墙钟的裁决）。
-- 参数建议（《新世界盒》默认档）：`PATH_REQ_PER_TICK=256`、单请求 `ASTAR_EXPANSIONS_PER_REQ=512`（硬上限 2,048）；流场每 tick 4,096 节点；活跃块 ≤64；阶段 2 环境 0.30 ms、阶段 3 感知 1.00 ms、阶段 4 规划 0.80 ms（其中路径 ≤0.50 ms、效用 ≤0.30 ms），见 `13-性能工程与基准.md:44-58` 与 `research-sim-ai-pathfinding-perf.md:677`。**这些是初始预算，M13 以 `wb_headless bench` 实测修订。**
+- 参数建议（《新世界盒》默认档；预算以 `synthesis/blueprint/CONTRACTS-R0.md` v0.2 为唯一权威）：`PATH_REQ_PER_TICK=256`（PathQueue `MAX_PENDING=4096` 限流）、单请求 `ASTAR_EXPANSIONS_PER_REQ=384`（硬上限 2,048，R-SA §4.9）；流场每 tick 4,096 节点/按 1 ms 切片；活跃块 ≤64（2a 环境须活跃块 ≤约 100/1024 才进 0.30 ms，EV-P03/P05）。八阶段预算〔R0:C-04/STG-1…STG-SUM〕：命令 0.05、2a 环境 0.30 + 2b `grid_physics` 0.50 = 环境 0.80〔STG-2A/STG-2B〕、感知 0.75、规划 1.00（4u 效用 0.30 + 4p 路径 0.70〔STG-4U/STG-4P〕；`PathQueue` 1.0 ms/tick 为 P95 硬守卫，典型 0.70 ms，`GATE-08` `path_ms_p95 ≤ 1.0 ms`）、裁决 0.25、移动 0.40、周期 0.35、事件/归档 0.15、发布子步 0.25，合计 4.00 ms。**这些是设计冻结预算（非已达标）；`wb_headless bench` 与 `GATE-09` 实测验收（GAP-P18）前不得当作事实。**
 
 ### P5 GPU 视觉层边界与带宽估算（可选路径）
 
@@ -376,16 +376,17 @@ fn run_until(&mut self, now_ms: u64) {
 
 ### P8 预算表与量级速查
 
-**表 A：《新世界盒》四档预算（来源：`13-性能工程与基准.md:32-37`，`research-sim-ai-pathfinding-perf.md:670-677` 增内容档）**
+**表 A：《新世界盒》四档预算（唯一权威：`synthesis/blueprint/CONTRACTS-R0.md` v0.2〔R0:C-04/TIER-01…04、TIME-01/02、STG-SUM〕；`13-性能工程与基准.md:32-37`、`research-sim-ai-pathfinding-perf.md:670-677` 内容档 C0/C1/C2）**
 
 | 档 | 地图 | 具名个体 | 抽象乡民 | 单步 P95 | 单步 P99 | 1× 帧 | 稳态内存 | 冷启动 | 存档峰值 | 内容档 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 小 | 512² | 500 | 5,000 | ≤2 ms | ≤4 ms | ≥60 FPS | ≤192 MiB | ≤1 s | ≤256 MiB | C0 |
 | 默认 | 1024² | 2,000 | 20,000 | ≤4 ms | ≤8 ms | ≥60 FPS | ≤512 MiB | ≤3 s | ≤1 GiB | C1 |
 | 大 | 2048² | 8,000 | 80,000 | ≤8 ms | ≤16 ms | ≥60 FPS | ≤1 GiB | ≤8 s | ≤2 GiB | C2 |
-| 压力 | 2048² | 20,000 | 200,000 | ≤12 ms（尽力） | ≤24 ms | ≥60 FPS | ≤2 GiB | ≤15 s | ≤4 GiB | C2 |
+| 压力（基准） | 2048² | 20,000 | 200,000 | ≤12 ms（尽力） | ≤24 ms | ≥60 FPS | ≤2 GiB | ≤15 s | ≤4 GiB | C2 |
 
-- 倍率换算（`13-性能工程与基准.md:20-28`）：1×=100 ms/步、10×=10 ms、25×=4 ms（设计上限）、50×=2 ms、100×=1 ms（尽力，只能对活跃块精算 + 远区积分）。**4 ms 只换来 25×；100× 靠“远区成本 ≈ 0”。**
+- 1024² 默认档八阶段预算（R0 v0.2 权威，〔R0:C-04/STG-1…STG-SUM〕）：命令 0.05；2a Environment 0.30 + 2b `grid_physics` 0.50 = 环境 0.80〔STG-2A/STG-2B〕；感知 0.75〔STG-3〕；规划 1.00 = 4u 效用 0.30 + 4p 路径 0.70〔STG-4/STG-4U/STG-4P〕；裁决 0.25；移动 0.40；周期 0.35；事件 0.15；发布子步 0.25；**合计 4.00 ms**。`PathQueue` 1.0 ms/tick 为 P95 硬守卫（典型 0.70 ms；〔R0:C-04/GATE-08〕`path_ms_p95 ≤ 1.0 ms`），超限走 `path_backlog` 欠账、优先丢弃/降级闲逛请求；512² / 2048² 合计 2.00 / 8.00 ms〔STG-SUM〕。状态：`【设计冻结】`（**非已达标**，验收见 `C-04/GATE-09` 与 `[待实测 GAP-P18]`）；可行性依据为 `prototype-results.md` 与 `evidence-ledger.md` v1.1 EV-P01…P16，未迁移生产内核 `[原型未迁移]`。
+- 倍率换算（`13-性能工程与基准.md:20-28`；〔R0:C-04/TIME-02/03〕）：1×=100 ms/步、10×=10 ms、25×=4 ms（设计上限）、50×=2 ms、100×=1 ms（尽力，只能对活跃块精算 + 远区积分）。**4 ms 只换来 25×；100× 靠“远区成本 ≈ 0”。**
 - 过程指标（写进 bench JSON）：`ai_evals_per_tick`、`rules_evaluated_per_tick`、`path_requests_issued/completed/unknown/pending`、`path_ms_p95`、`flow_fields_built`、`entities_by_tier`、`active_chunks`、`spatial_rebuilds`、`deferred_evals`、`alloc_per_step`。
 
 **表 B：量级数据与来源（实测/自述/估算分开）**
@@ -401,7 +402,7 @@ fn run_until(&mut self, now_ms: u64) {
 | 22-sands-of-rust | 800×450 格 ≈178 MB/帧 ≈10.7 GB/s@60fps；WebGL1 规则上限约 255；4K 场双状态纹理约 265 MB（推断） | 报告估算 | `reports/22-sands-of-rust/REPORT.md:557-570,505-513` |
 | 21-sandspiel | 300×300=90,000 格；CPU 两遍全网格；GPU 流体 13 pass、25 次 Jacobi；PBO+fence 异步回读 | 源码 | `21-sandspiel:crate/src/lib.rs:31`；DEEP_DIVE_FLUID §2/§3 |
 | 14-space-station-14 | 大气 15 TPS/3 ms/每 30 瓦片；LINDA `Archive` 占约 1/5；寻路 256 请求/3 ms；HTN 4 ms/128 NPC；PVS 50/200/250 预算 | 源码常量 | `reports/14-space-station-14/REPORT.md:440-500`、`CCVars.Atmos.cs:122` |
-| 12-mindustry | 流场 `maxUpdate=8ms`、`updateFPS=60`（源码实读；REPORT 写 12ms/30）；30×30 分块；快照 ≤800 B；逻辑块 `ipt=1`；`ControlPathfinder` 簇 12×12 | 源码 | `12-mindustry:...Pathfinder.java:26-28`、`FloorRenderer.java:37` |
+| 12-mindustry | 流场 `maxUpdate=8ms`、`updateFPS=60`（8 ms/60 Hz；源码实读 `Pathfinder.java:26-28`）；30×30 分块；快照 ≤800 B；逻辑块 `ipt=1`；`ControlPathfinder` 簇 12×12 | 源码 | `12-mindustry:...Pathfinder.java:26-28`、`FloorRenderer.java:37` |
 | 17-project-alice | 300k pop 上限；61 对象/79 关系；`executions_per_block = 16/vector_size`；`parallel_for(0,15)`；730 天预模拟在 release 只跑 2 步；`ideology_buffer` 规模估算约 19 MB | 源码/深挖 | `17-project-alice:src/economy/demographics.cpp:2116`；DEEP_DIVE §4.6、SUMMARY |
 | 18-cataclysm-dda | 132×132×21 气泡；`level_cache` 约 1.5 MiB/层 ×21≈32 MiB；光射线 92,160→7,680；保存 70% 成本花在文件存在检查 | 源码注释/深挖算术 | `18-cataclysm-dda:src/lightmap.cpp:864`、`src/mapbuffer.cpp:252-255`；DEEP_DIVE §3.1 |
 | 13-widelands | 65536 桶时间轮；逻辑线程 50 ms、UI 30 FPS；`Field` 约 41 B（LP64 计算）；Pathfield 池最多 8 | 源码/深挖 | `13-widelands:src/commands/cmd_queue.h:28`、`src/logic/field.h:56` |
@@ -418,7 +419,7 @@ fn run_until(&mut self, now_ms: u64) {
 | 25-fantasy-map-generator | 46 步管线；默认 10k 点、100k 实验档；战斗 ≤331 ms、6 tick ≤64 ms（自述）；无 Web Worker | 文档自述 | `reports/25-fantasy-map-generator/SUMMARY.md:49`；REPORT §8.5 |
 | 26-worldengine | 512² float64=2 MiB/层，约 15 层≈30 MiB；9 阶段 100 子种子；20,000 雨滴；侵蚀/水文/群系/绘图 Python 逐格 | 源码/估算 | `26-worldengine:worldengine/simulations/hydrology.py:13`；REPORT §8.3 |
 | 蓝图研究 | `SpriteInstance` 80 B vs 紧凑 48 B；20k 精灵上传 1.6 MB/帧 vs 0.96 MB/帧；wgpu 默认 2D 纹理 8192、UBO 64 KiB、SSBO 128 MiB | 实测/文档 | `ext-research-rendering-animation.md:171-190` |
-| 原型 `sim-core` | 已落地 7 模块 3,146 行（RNG/CA/空间/A*/流场/存档/调度）；**`prototype-results.md` 尚未产出，实测数字待回填** | 状态 | `research-sim-ai-pathfinding-perf.md:7`、`prototype/sim-core/src/main.rs:1` |
+| 原型 `sim-core`（自研实测，`synthesis/blueprint/prototype-results.md` §sim-core；`evidence-ledger.md` v1.1 EV-P01…P16；`PERF_BUDGET.md`） | CA 1024² 串行全量 1.79 ms/tick、2048² 7.74 ms/tick；脏块跳过 0.408/0.982 ms（静止 2.1/8.1 µs；局部笔刷 0.080/0.124 ms）；并行 2/4/8/20T：1024² 1.19/0.696/0.404/0.295 ms、2048² 4.42/2.40/1.38/1.03 ms（逐字节一致）；空间哈希查询 1.03–1.11 µs/次、动态 46.6 ns/op；A* 短 median 8.6 µs（p95 27.8 µs）/长 median 381 µs（p95 1.38 ms）；流场 256² 建场 median 1.96 ms（p95 2.40 ms）；调度 100 万条相位分组 0.103 ms；存档纯编/解 1.22/1.38 ms（10 万实体 5.34 MiB）；11 单测全过（EV-P16） | 【原型实测·开发机】（i7-12700H/20T·Win11）`[原型未迁移]` | `synthesis/blueprint/prototype-results.md:20-55`；`synthesis/blueprint/evidence-ledger.md:399-420`（§7.2 EV-P01…P16）；`synthesis/blueprint/PERF_BUDGET.md` §2.1 |
 
 ## 选型决策树 / 决策矩阵
 
@@ -469,7 +470,7 @@ fn run_until(&mut self, now_ms: u64) {
 17. **把后端/GPU/图缓存当权威或随意重捕获** — 现象：扩容后崩溃/图失效/存档缺状态。证据：`24-alien` 设备驻留数组描述符让扩容只改设备指针而不重捕获（DEEP_DIVE §1.2）；GC 动态分支被排除在图外；`21-sandspiel` 纹理格式错配（RG16F 按 RGBA 上传）导致 `INVALID_OPERATION` 隐患（`Q13`）。规避：权威状态 CPU 可序列化；GPU 资源可重建；缓存键显式列举全部条件（`CudaGraphConfig` 思想）；格式/尺寸在创建时校验并写测试。
 18. **自动存档/内容加载的 I/O 成本失控** — 现象：存档卡顿、启动慢。证据：`18` 保存 70% 成本在“检查文件是否存在”（`mapbuffer.cpp:252-255`）；`17-project-alice` 文档称保存曾因 quad 检查接近 70%；`04-songs-of-foss` 每次刷新整张 1230² 纹理重建（`game.lua:2623`）。规避：uniform 跳过 + 单归档容器 + 按名查表；存档写临时文件原子替换；启动用二进制缓存（`flexbuffer`/编译产物）按内容哈希失效。
 19. **以为“高 FPS = 倍率达标” / 拿 512² 替 2048² 说话** — 现象：HUD 显示 5× 实际只有 1×；验收失真。证据：`13-性能工程与基准.md:82-84`（前作绘制 FPS 198 但 2048² 整世界 33 步/秒）；前作忙时静默丢步仍显示配置倍率。规避：四口径分开报；HUD 读“已提交步数”；基准报告含 `throughput_sps/speed_achieved/active_chunks`；每档三次取 P95 中位。
-20. **把未实测的自述数字当预算依据** — 现象：按 24-alien 的“百万粒子实时”或 25-FMG 的“≤331 ms”做设计，结果差一个量级。证据：`24-alien` SUMMARY 局限（无公开 benchmark）；`25-fantasy-map-generator` SUMMARY 局限（未运行、数字来自文档自述）；`research-sim-ai-pathfinding-perf.md:7`（`prototype-results.md` 尚未产出）。规避：区分自述/估算/实测；先 `wb_headless bench` 拿本机基线；`prototype/sim-core` 结果回填后再下预算结论。
+20. **把未实测的自述数字当预算依据** — 现象：按 24-alien 的“百万粒子实时”或 25-FMG 的“≤331 ms”做设计，结果差一个量级。证据：`24-alien` SUMMARY 局限（无公开 benchmark）；`25-fantasy-map-generator` SUMMARY 局限（未运行、数字来自文档自述）。自研原型 `prototype-results.md` §sim-core（EV-P01…P16）已产出实测，但未迁移生产内核、不得写成验收阈值 `[原型未迁移]`。规避：区分自述/估算/实测（状态戳按 DR-04）；先 `wb_headless bench` 拿本机基线；预算一律引 `CONTRACTS-R0.md` v0.2 与 `PERF_BUDGET.md`/`evidence-ledger.md` v1.1。
 21. **内存/索引漂移与隐式契约** — 现象：改并行就爆、加字段就丢。证据：`17-project-alice` 并行 scratch buffer 只靠注释约定（`economy.cpp:1839/1922`、DEEP_DIVE §4.5 #3）；多处函数内 `static` 缓冲默认串行；`18` `level_cache` 可平凡拷贝依赖 `static_assert`。规避：`Scratch` 显式传参；禁止函数内 `static` 可变缓冲；`static_assert`/`rustc` 类型约束；并行 buffer 用类型系统独占（`&mut ScratchPart`）。
 22. **反射/查找类热路径每次重做** — 现象：单次便宜、十万次变瓶颈。证据：`33-zhulu-rebuild` 热路径反射需缓存 `FieldInfo`（`OfficialRatingManager.cs:41-75`）；`32-worldbox-mcp` `GetMethod(name,flags)` 遇重载抛 `AmbiguousMatchException`。规避：启动期构建一次表（事件分发表/原型表/`FrozenDictionary`），热路径只查整数索引。
 
@@ -540,7 +541,7 @@ fn run_until(&mut self, now_ms: u64) {
 | 20 | `14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:121` | `Archive` 热点 TODO（`new GasMixture` 1/5 耗时） | repos |
 | 21 | `14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:436` | `Dirty(EntityUid, IComponent, ...)` | repos |
 | 22 | `14-space-station-14:Content.Server/NPC/Pathfinding/PathfindingSystem.cs:71` | `PathTime = TimeSpan.FromMilliseconds(3)` | repos |
-| 23 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:26` | `maxUpdate = Time.millisToNanos(8)`（报告写 12ms，纠偏以源码为准） | repos |
+| 23 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:26` | `maxUpdate = Time.millisToNanos(8)`、`updateFPS = 60`（8 ms/60 Hz；源码实读） | repos |
 | 24 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:288` | `thread = new Thread(this, "Pathfinder")`（`MIN_PRIORITY`） | repos |
 | 25 | `12-mindustry:core/src/mindustry/ai/Pathfinder.java:341` | `updateFrontier(data, maxUpdate)` | repos |
 | 26 | `12-mindustry:core/src/mindustry/ai/ControlPathfinder.java:126` | TODO “main thread accessed / pathfinding thread written” `fields` | repos |
@@ -609,12 +610,12 @@ fn run_until(&mut self, now_ms: u64) {
 
 ## 覆盖缺口与置信度
 
-- **实测缺口（最重要）**：`synthesis/blueprint/prototype-results.md` 截至撰稿**尚未产出**（`research-sim-ai-pathfinding-perf.md:7` 明示）；`prototype/sim-core` 已有 `rng/ca/spatial/path/save/sched/util` 七模块共 3,146 行与微基准入口，但本专题所有“量级”均为源码常量、报告算术或作者自述，**不得当作《新世界盒》验收证据**。所有 4 ms/8 ms/内存/倍率结论需由 `wb_headless bench` 与原型结果回填后修订。
+- **实测来源与缺口**：`synthesis/blueprint/prototype-results.md`（§sim-core，2026-12-17）已产出；`synthesis/blueprint/evidence-ledger.md` v1.1 登记 EV-P01…P16（CA 1024² 1.79 ms/tick、2048² 7.74 ms/tick、脏块跳过 0.408/0.982 ms、静止 2.1/8.1 µs、并行 2/4/8T 加速 1.60×/2.77×/4.65×（1024²）、1.60×/3.02×/5.25×（2048²）、空间哈希 1.03–1.11 µs/查询与 46.6 ns/op、A* 短 8.6 µs/长 381 µs、流场 1.96 ms、调度 100 万条 0.103 ms、存档编/解 1.22/1.38 ms）；`synthesis/blueprint/PERF_BUDGET.md` 为性能数字唯一来源，`CONTRACTS-R0.md` v0.2 C-04 为阶段/档位预算唯一权威。**差距在迁移**：EV-P01…P16 来自简化 CA（3 B/格双缓冲）与 256² A*，未绑定 fixture/test（DR-06），正文引用一律标 `[原型未迁移]`，不得写入验收阈值；`wb_headless bench` 与 `C-04/GATE-09` 尚未存在（GAP-P18），生产 16 B 热层/真实 AI 成本 `[待实测 GAP-P09/P15]`。本专题对“被调研项目”的所有量级仍为源码常量、报告算术或作者自述。
 - **无实测性能数据的项目**：`20-powder-toy`（无公开 benchmark）、`24-alien`（仅文档自述 500 步/秒与 39K–259K 对象）、`22-sands-of-rust`（仅作者自述 2K/4K）、`21-sandspiel`（`benchmark.js` 只测不存）、`12-mindustry`（常量来自源码字面值）、`13-widelands`（未运行）、`17-project-alice`（`profiling_tests.cpp` 基准被注释）、`18-cataclysm-dda`（未跑 profiler）、`19-citybound`（无 benchmark）、`01-ashfolk`（无 benchmark）、`25-fantasy-map-generator`（数字来自文档自述）、`26-worldengine`（无实测）、`05-stella-dei`/`02-gaia-maker`（未运行，内存/耗时为推导）、`06-rim-rs`/`23-thrive`/`08-dwarfcorp`/`03-worlds`/`04-songs-of-foss`/`09-goblin-camp`/`10-project-porcupine`（均无实测）。因此本专题“量级对比”的置信度为**中**，机制/做法层面的置信度为**高**。
-- **版本漂移与纠偏**：① `12-mindustry` 的 `Pathfinder` 在仓库快照中为 `maxUpdate = 8 ms`、`updateFPS = 60`（`Pathfinder.java:26-28`），而 `reports/12-mindustry/REPORT.md:397-430` 写 12 ms/30 FPS；本专题按源码为准并在冲突中提示，建议主进程同步到专题 07/05。② `14-space-station-14` 的 `AtmosphereSystem.Processing.cs` 行号与版本有关，以符号 `AtmosMaxProcessTime` 检索为准。③ `20-powder-toy` 的 12 ms 不在源码；其真值是 `maxUpdate` 不存在（粒子单线程）。④ `24-alien` README“15 cell types”与枚举 14 不一致（与本专题无关但引用时注意）。
+- **版本漂移与纠偏**：① `12-mindustry` 的 `Pathfinder` 源码实读为 `maxUpdate = 8 ms`、`updateFPS = 60`（`Pathfinder.java:26-28`，即 **8 ms/60 Hz**）；本专题统一按 8 ms/60 Hz 书写（旧报告 12 ms/30 FPS 口径已按 D-06 纠偏，不再引用）。② `14-space-station-14` 的 `AtmosphereSystem.Processing.cs` 行号与版本有关，以符号 `AtmosMaxProcessTime` 检索为准。③ `20-powder-toy` 的 12 ms 不在源码；其真值是 `maxUpdate` 不存在（粒子单线程）。④ `24-alien` README“15 cell types”与枚举 14 不一致（与本专题无关但引用时注意）。
 - **仅来自 SUMMARY/推断的条目**：`27-neighborly` 的月步进与内存增长、`w02-stella-dei-itch`/`w01-gleba-itch` 的旁证、`09-goblin-camp` 的“25 Hz”细节、`10-project-porcupine` 的每帧 `CopyTo`（来自 REPORT §8.1 归读，未逐行读 `TimeManager.cs`）、`03-worlds` 的“1000 年/秒”未实测（回应 Q1 仍为未验证）。`12-mindustry` `EntityGroup.fixedUpdate` 定义但全仓未调用已由 DEEP_DIVE 复核（Q7 部分核验）。
 - **未覆盖**：`24-alien` 的 81 个 shader 与 CUDA 图形管线细节未读；`14-space-station-14` 客户端渲染/UI 未深读；`08-dwarfcorp` 后台 GPU 线程竞争是否真触发未运行（Q20 已代码级确认调用链，未复现）；`21-sandspiel` 的 RG16F 错配与压力阈值冲突（Q13）为静态推断；`22-sands-of-rust` 的 `f32 timeStep mod 4` 失真（Q12）为推断；`17-project-alice` 并行 scratch 契约是否已被触发为推断；`25-fantasy-map-generator` 的 Vitest/Playwright 是否全绿与战斗性能数字（Q30）未运行验证。
-- **跨专题裁决建议（写入 INBOX）**：① “后台切片”措辞冲突（C-06）按本专题冲突 5 裁决为“同线程跨帧状态机 + 工作量预算”，请同步 02/09/13；② `prototype-results.md` 缺失会影响 13 章预算验收——建议主进程在 R1 前合入；③ 12-mindustry 预算数字以源码 8 ms 为准。
+- **已同步/后续跟踪**：① “后台切片”措辞冲突（C-06）按本专题冲突 5 裁决为“同线程跨帧状态机 + 工作量预算”；② `prototype-results.md`（18:25）、`PERF_BUDGET.md`（18:30）与 `evidence-ledger.md` v1.1（18:29）已落盘，专题 07/11 的“尚未产出”已更新为回链 EV-P01…P16 与 GAP-P09/P15/P18，并保留 `[原型未迁移]` 声明；③ `CONTRACTS-R0.md` v0.2〔R0:C-04/STG-4、STG-4P、STG-2A、STG-2B、GATE-08〕已裁决 planning 1.00 ms（4u 0.30 + 4p 0.70）与 PathQueue 1.0 ms 硬守卫；本专题与专题 07 一致；PERF_BUDGET §3.3 旧值（0.80/0.50/2b 0.5–0.6）待其 owner 同步；④ 12-mindustry 流场统一写 8 ms/60 Hz（源码实读）。
 
 ## 详实附录索引
 

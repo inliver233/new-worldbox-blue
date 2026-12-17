@@ -53,7 +53,7 @@
 
 ## B. 锚点回读记录（本轮 `repos/` 核验）
 
-> 方法：对每个候选锚点执行 `sed -n '<start>,<end>p' repos/<id>/<path>` 或 `grep -n` 定位；行号以当前快照为准，若与 REPORT 差 1–5 行（版本漂移）以本表为准。以下为部分关键回读的“命令 → 实际看到”：
+> 方法：对每个候选锚点执行 `sed -n '<start>,<end>p' repos/<id>/<path>` 或 `grep -n` 定位；行号以当前快照为准，若与 REPORT 差 1–5 行（版本漂移）以本表为准。**格式说明（R2-20）**：本表沿用 `id/path:line` 写法，与主文 `project_id:path:line` 等价（`id` 即 `project_id`、路径相对 `repos/<id>/`；为省宽度，同项目后续条目省略 `id/` 前缀）。以下为部分关键回读的“命令 → 实际看到”：
 
 1. `13-widelands/src/commands/cmd_queue.h:28` → `constexpr uint32_t kCommandQueueBucketSize = 65536;` 且注释“It used to be implemented as a priority_queue ... proved to be a performance bottleneck on big games”。
 2. `13-widelands/src/logic/game.cc:883` → `// TODO(sirver): This is not good. Here, it depends on the speed of the computer and the fps if and when the game is saved...`（REPORT 写 878-881，当前快照偏移到 883-886）。
@@ -95,7 +95,7 @@
 38. `04-songs-of-foss/sote/libsote/libsote.lua:125-140` → `VirtualAlloc(0x8000000000, 0x5000002000, ...)`；`05-stella-dei/src/simulation/planet.zig:466-472` → 注释“there could potentially be a data race ... barely noticeable”。
 39. `06-rim-rs/crates/rimworld_sim/Cargo.toml:9-14` → 依赖列表无 Bevy；`sim/save.rs:8-10` → `saves cannot be moved between different Def data`；`92-100` → `fingerprint` 遍历 Def 名。
 40. `09-goblin-camp` 行数：`wc -l Source/Util/Game.cpp` = 3,004；`Source/Entity/NPC.cpp` = 3,634；`NPC::Think` 起于 655 行。
-41. `12-mindustry/annotations/.../EntityIO.java:47-60` → 读取并排序 revision；`BuildingComp.java:184-188` → `//TODO: this code is a legacy mess`；`ControlPathfinder.java:124-131` → `//TODO: very dangerous usage; accessed from the main thread; written to on the pathfinding thread`。
+41. `12-mindustry/annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-60` → 读取并排序 revision；`BuildingComp.java:184-188` → `//TODO: this code is a legacy mess`；`ControlPathfinder.java:124-131` → `//TODO: very dangerous usage; accessed from the main thread; written to on the pathfinding thread`。
 42. `16-veloren/rtsim/src/data/mod.rs:35-40` → `pub const CURRENT_VERSION: u32 = 11;`；`common/src/slowjob.rs:44-52` → `SlowJobPool`。
 43. `17-project-alice/tests/determinism_tests.cpp:95-119` → `compare_game_states` 双实例比较 `checksum_key`。
 44. `20-powder-toy/src/simulation/SnapshotDelta.cpp:5-25` → 双向差分定义；`src/common/tpt-rand.cpp:10-24` → `RNG::next`。
@@ -141,6 +141,7 @@
 
 - [ ] `wb_headless longrun --seed 135,136,3271 --ticks 20000 --audit-vars 400` 四账平衡、工单龄 0、幽灵人口 0
 - [ ] `wb_headless bench --seed 3271 --map 1024x1024 --speed 100 --wallclock 60` 输出 PL-17 全字段；同机同构建 P95 不回退
+- [ ] 性能数字回链 `PERF_BUDGET.md`（v1.0）/`evidence-ledger.md`（v1.1 §7.2 EV-P01…P16）并带 `【原型实测·开发机】`/`[原型未迁移]` 状态戳（D-10、DR-06）；原型底稿 `prototype-results.md` 已产出 sim-core/script-bench，render-demo 未出数不得引用渲染数字
 - [ ] `wb_headless migrate-samples --dir samples/saves` 旧档金样迁移通过；8 种损坏变体拒绝且原档字节不变
 - [ ] 官方入口三剧本（first-minute / first-accident / first-year）通过并出截图/指标
 - [ ] 干净机器/无网启动、真实 GPU 冒烟、兼容矩阵更新

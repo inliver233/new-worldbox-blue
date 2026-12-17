@@ -127,7 +127,7 @@ const TERM_RULES = [
 ];
 
 // 否定 / 反驳语境（命中所在子句内出现则不作为问题）
-const NEGATION_RE = /不做|不得|不能|禁止|禁用|不用|不再|不采|不写|不涉及|不走|不是|并非|不把|不沿用|反例|反面|误写|已修正|删旧|删除|移除|去掉|废除|取消|改写|替换|零实现|无实现|未实现|并非已有|不作为|仅作|仅限|只做|非迁移|禁/;
+const NEGATION_RE = /不做|不得|不能|禁止|禁用|不用|不再|不由|不采|不写|不涉及|不走|不是|并非|不把|不沿用|反例|反面|被否|误写|已修正|删旧|删除|移除|去掉|废除|取消|改写|替换|改为|改成|零实现|无实现|未实现|并非已有|不作为|仅作|仅限|只做|非迁移|旧稿|禁/;
 
 // 锚点模式（先按 start 升序、priority 升序、长度降序去重重叠）
 const PID_SRC = "(?:\\d{2}|w\\d{2})-[a-z0-9][a-z0-9-]*";
@@ -470,7 +470,7 @@ function scanEvidence(text) {
   const rawLineArr = text.split(/\r?\n/);
   let inFence = false;
   let currentH2 = "";
-  const factNegRe = /待验证|待核实|不得|不能|禁止|禁用|删除|已删|不作|仅作|仅列|不作为|不写成|不可|开放问题|反例|无实测|无依据|无数据|查无|改写|标注|仅可|待补|改判|旧判|原标|原判|回填|残留|降为|无【|当事实|无任何|不再|去掉|已从|无出处/;
+  const factNegRe = /待验证|待核实|不得|不能|禁止|禁用|删除|已删|不作|仅作|仅列|不作为|不写成|不可|开放问题|反例|无实测|无依据|无数据|查无|改写|标注|仅可|待补|改判|旧判|原标|原判|回填|残留|降为|无【|当事实|无任何|不再|去掉|已从|无出处|出处|证据戳|EV-\d{2}|【代码事实】|【旧构建】|【推算】|【前作实测/;
   for (let i = 0; i < rawLineArr.length; i++) {
     const raw = rawLineArr[i];
     if (/^\s*(```|~~~)/.test(raw)) {
@@ -672,7 +672,7 @@ function scanTerms(text) {
           if (idx + 1 > cStart) cStart = idx + 1;
         }
         const ctx = line.slice(cStart, Math.min(line.length, end + 14));
-        const negated = NEGATION_RE.test(ctx);
+        const negated = NEGATION_RE.test(ctx) || /反例|被否|不采用|禁止写|不得写|错误写法|必须换成|应换成|须换成|必须改|须改/.test(line);
         if (!negated) {
           hits.push({
             line: i + 1,

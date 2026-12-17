@@ -500,8 +500,8 @@ if __name__ == "__main__":
 | **C2** | 1024² 8 阶段预算（ms）：Command 0.05；2a 0.30 + 2b 0.50（合计 0.80）；Perception 0.75；Planning 1.00（效用 0.30 + 路径 0.70，PathQueue 1.00 硬守卫）；Adjudicate 0.25；Move 0.40；Cycle 0.35；Event 0.15；Publish 0.25；合计 4.00 | `CONTRACTS-R0.md:499-517`（STG-1…SUM）、`:518`（§4.2.1 GAP-P17 裁定）、`:531`（BUD-PATH）、`:582`（GATE-08） | `【契约给定】`（2b 0.50、512²/2048² 子项为`【设计推断·待实测】`） | GAP-P17 按 R0 §4.2.1 关闭；2b `[推算，待实测 GAP-P15]`；`[待实测 GAP-P09/P18]` | 02 §4；05；09 §10；12 §1；13 §2/§4；16 | **冲突待同步**：PERF_BUDGET §3.3 仍写 0.30/0.5–0.6/1.00/0.80/0.25/0.60/0.40/0.20/0.40 与 4.5–4.6 ms；qa redteam 指 Move 0.40 < EV-P09 10k 移动≈0.47 ms |
 | **C3** | 热层 16 B/格（512² 4 MiB / 1024² 16 MiB / 2048² 64 MiB）；暖层 grazed+recover 2 B/格最坏；ElemChunk 4 B/格仅分配块；冷层/粗格场 Air+Heat 12 MiB@2048²；2048² 典型 72–90 MiB、全暖层最坏≈101 MiB；生成期临时峰值 20 B/格 | `CONTRACTS-R0.md:28-30`（C-01/K-04…06）、`:155`（INV-08）、`:541-551`（MEM-01…04）、`:555`（MEM-07）；`PERF_BUDGET.md:121-134`（§3.1） | `【契约给定】`（派生合计为`【推算】`） | 16 B/格仅热层，非地形总内存；暖/冷层另计；`[待实测 GAP-P18]` | 02 §3；03 §2；04；12 §6；13 §1.5/§2；19 | 与 A-01/A-02/D-01 一致；`resource` 第 12 字段/`state[7:4]` 仍待主进程确认（vol-01/02 开放项） |
 | **C4** | 渲染/交互独立预算：16.6 ms/帧 @60 FPS（集显 ≥30 FPS=33.3 ms）；主线程快照同步 ≤1.5 ms、UI ≤1 ms；20k 精灵整帧 P95 ≤8.8 ms 且 1% low ≥55 FPS；可见实体起步 ≤5,000、过绘 ≤2.5×；纹理目标 ≤128 MiB；B10 截图 3 次逐像素一致 | `CONTRACTS-R0.md:558-568`（RENDER-01…06）、`:586`（GATE-12） | `【契约给定】`/`【待实测】` | 全部 `[待实测 GAP-P02]`；`render-demo` 结果未合入，不得引用任何渲染数字 | 10 §7；11；13 §7/§8；14 §7；16；25 | 与 EV-P 无关；GATE-12 现文仍写“results 为空”已过时（§9.2 #3） |
-| **C5** | 脚本决策扩展总预算起点：0.10–0.20 ms（全脚本合计；不进每 tick 核心循环；未启用时为 0）；`inherited` C-04 四类扩展约束 | `CONTRACTS-R0.md:537`（BUD-SCRIPT）、`:587`（GATE-13）；`CONFLICT_ADJUDICATION.md` C-04/D-09/§E I-01 | `【契约给定】`+`[待实测 GAP-P03]` | I-01：C-lite deferred（不建 wb_script、不公开 ABI），重访条件见 verdict；GATE-13 仍写“script-bench 不存在”已过时 | 13 §5；20；23；24；16 | **冲突**：`prototype-results.md` L80–L171 已有 script-bench 实测（0.4 ms 子预算口径），尚未登记 EV-P；预算起始值 0.1–0.2 vs 0.4 待主进程裁决 |
-| **C6** | 实体内存估算：具名个体 160–240 B/人（2,000≈0.3–0.5 MiB、8,000≈1.3–1.9 MiB、20,000≈3.2–4.8 MiB）；动物 64–96 B/只；规则≈64 B/条（C2 档 10,000 条≈0.6 MiB）；8×8 CSR 桶 offsets 64 KiB@1024²+jmembers 4 B/实体；存在位图 96 B/chunk；流场缓存 ≤8 场 ≤2.6 MB | `CONTRACTS-R0.md:553`（C-04/MEM-05）；`PERF_BUDGET.md:132`（§3.1） | `【设计推断·待实测】` | 均为【推算】；VRAM/堆实测待 `wb_headless bench` 分项 `mem_mib`；`[待实测 GAP-P18]` | 02 §3；05；09；12 §6；13 §1.5 | 原型 56 B/行仅作存档对照（EV-P14），不是实体内存实测 |
+| **C5** | 脚本决策扩展总预算起点：0.10–0.20 ms（全脚本合计；不进每 tick 核心循环；未启用时为 0）；受 C-04 四类扩展约束 | `CONTRACTS-R0.md:537`（BUD-SCRIPT）、`:587`（GATE-13）；`CONFLICT_ADJUDICATION.md` C-04/D-09/§E I-01 | `【契约给定】`+`[待实测 GAP-P03]` | I-01：C-lite deferred（不建 wb_script、不公开 ABI），重访条件见 verdict；GATE-13 仍写“script-bench 不存在”已过时 | 13 §5；20；23；24；16 | **冲突**：`prototype-results.md` L80–L171 已有 script-bench 实测（0.4 ms 子预算口径），尚未登记 EV-P；预算起始值 0.1–0.2 vs 0.4 待主进程裁决 |
+| **C6** | 实体内存估算：具名个体 160–240 B/人（2,000≈0.3–0.5 MiB、8,000≈1.3–1.9 MiB、20,000≈3.2–4.8 MiB）；动物 64–96 B/只；规则≈64 B/条（C2 档 10,000 条≈0.6 MiB）；8×8 CSR 桶 offsets 64 KiB@1024²+members 4 B/实体；存在位图 96 B/chunk；流场缓存 ≤8 场 ≤2.6 MB | `CONTRACTS-R0.md:553`（C-04/MEM-05）；`PERF_BUDGET.md:132`（§3.1） | `【设计推断·待实测】` | 均为【推算】；VRAM/堆实测待 `wb_headless bench` 分项 `mem_mib`；`[待实测 GAP-P18]` | 02 §3；05；09；12 §6；13 §1.5 | 原型 56 B/行仅作存档对照（EV-P14），不是实体内存实测 |
 | **C7** | 内存上限与存档上限：稳态 RSS 512²≤192 MiB、1024²≤512 MiB、2048²≤1 GiB、压力档≤2 GiB；存档 512²≤2 MiB、1024²≤8 MiB、2048²≤32 MiB、压力档≤64 MiB（地形压缩为前提） | `CONTRACTS-R0.md:541-551`（MEM）、`:554`（MEM-06）、`:584-585`（GATE-10/11） | `【契约给定】` | 设计冻结≠已达标；1024² 热层 16 MiB 未压缩即超 8 MiB → 压缩是必选前提；`[待实测 GAP-P13/P18]`；`[待实测 GAP-P01]` 空闲机复测 | 02；12 §6；13 §1.5；16；26 | GATE-10/11 尚未激活 |
 | **C8** | 确定性/资源硬门禁：L1 同构建×同平台×同种子×同命令×同线程每 50 tick `world_hash` 一致（1T vs 8T 亦一致）；`alloc_per_step.p95 == 0`；`path_ms_p95 ≤ 1.0 ms` 硬守卫；热层布局 `size_of::<TerrainBase>()==16` 且无浮点/哈希序进裁决 | `CONTRACTS-R0.md:573-590`（GATE-01…15，具体行 :575、:577、:578、:581、:582） | `【契约给定】` | GATE-01/02/14 已激活；GATE-03/04/05/07/08/09 待激活（EV-P16 仅原型局部覆盖；GAP-P04 未测） | 02 §5；12 §1/§2；13 §8；14；16；26 | 门禁阈值属契约，不因原型数字放宽 |
 
@@ -520,9 +520,27 @@ if __name__ == "__main__":
 | 版本 | 日期 | 修订内容 | 依据 | 修订者 |
 |---|---|---|---|---|
 | v1.0 | 2026-12-17 | 建档：§1 编号与状态戳；§2 转写 EV-01…EV-22（对齐 §4.2 #1–#22）；§3 补录 EV-23…EV-30（含 9600 万改判为代码事实、SwiftShader/31 draw call 拆分）；§4 草案 13/14/15 错误引用清单与 R1 替换建议；§5 新增证据流程；§6 数字检查脚本建议；§7 EV-P 原型登记衔接 | DR-02/DR-04/DR-05/DR-06/DR-07；research-prior-lessons §4.2–4.4；00-baseline-review C-19/R-10/§6.2；2026-12-17 源码回查 | 证据台账建档子进程 |
-| v1.1（待） | R1 收口 | 分配 R1 章节申请的 EV 号；按 R3 核验结果合并 EV-Pxx；同步 00 §2 链接 | 待主进程验收 | 台账维护者 |
+| **v1.1** | **2026-12-17** | ① §1.1 增列 `EV-R-xx` 号段与三级取号优先级；§1.2.1 定稿第七类戳 `【原型实测·开发机】` 与 EV-R 四类辅助戳及六档映射；② §4 增补 R1 状态总览（12/13/14/15 标注“R1 处理中”）；③ §5/§6 扩充 EV-R 申请、角色回填责任、正则/检查规则 15–16；④ **§7 合入真实 EV-P01…EV-P16**（与 PERF_BUDGET §2.1/§2.4 一一对应，硬件 i7-12700H、来源 PR §sim-core、戳 `【原型实测·开发机】`），增 §7.5 引用规则（13/05/02/11 等）；⑤ **新增 §8 R1 新增数字登记规则（EV-R-xx）**：适用范围、7 列格式、戳选择、RACI、候选草表 C1–C8、追加文件决定（v1.1 不创建）；⑥ §9 增一致性核对（与卷 01/05/06 open items 差异 10 条）、更新待核验清单 | 任务派发（R1 进行中）；`PERF_BUDGET.md` v1.0（§2.1/§2.4/§6）；`prototype-results.md`（sim-core L7–L78、script-bench L80–L171）；`CONTRACTS-R0.md`（C-01/C-04/GATE）；`CONFLICT_ADJUDICATION.md` DR-02/04/06/D-10；卷 01 §11、卷 05 §11.2、卷 06 §11；`synthesis/qa/decisions-redteam-review.md` | 证据台账维护子进程 |
+| v1.2（待） | R1 收口 | 分配 EV-R-01…（§8.5）；登记 script-bench（EV-P25…？）与 render-demo（EV-P17…P24，出 PR 节后）；同步 PERF_BUDGET §3.3 与 R0 预算冲突、更新 `EV-P` “§8/§7”引用口径；按 R2/R3 结果销账 §9.3 | 待主进程验收 | 台账维护者 |
 
-### 8.2 待核验清单（台账内已标 `[待验证]` 的汇总；R2/R3 逐项给出 owner 与关闭方式）
+### 9.2 一致性核对与待解决差异（v1.1；与卷 01/05/06 open items、PERF_BUDGET、prototype-results、CONTRACTS-R0 对照，≤10 条）
+
+> 核对对象：`evidence-ledger.md` v1.1；`PERF_BUDGET.md` v1.0（18:30 落盘）；`prototype-results.md`（含 sim-core 与 script-bench 两节）；`CONTRACTS-R0.md` v0.1；卷 01 §11、卷 05 §11.2、卷 06 §11；`synthesis/qa/decisions-redteam-review.md`（RT 报告）。`synthesis/qa/volumes-review-round1.md` 截至本版不存在。
+
+| # | 差异/待解决项 | 证据锚点 | 现状与影响 | 建议 owner / 处理 |
+|---:|---|---|---|---|
+| 1 | **EV-P 合入落点的章节号不一致** | 卷 01 §11 #1（L979）、卷 06 §12.2（L1090）、PERF_BUDGET §2.4/§6.5 均称“合入 `evidence-ledger.md` §8”；v1.1 中 EV-P 在 **§7.2**，§8 为新增 EV-R | **EV-P 已合入（v1.1）**；仅章节号引用失真 | 主进程在卷 01/05/06/PERF_BUDGET 勘误为“§7.2 EV-P 表”；下版台账可考虑在 §8 首加交叉提示（v1.1 已在头部声明） |
+| 2 | **script-bench 已实测但各文件仍称“不存在/未实测/预留”** | `prototype-results.md:80-171`（script-bench 节，2026-12-17）；INBOX `proto-script-bench` 22:05；PERF_BUDGET §2.2/§2.4（L78、L115，预留 EV-P25…P28、GAP-P03）；卷 01 L37/§11 #1、卷 05 §11.2 #1、卷 06 N-06-01、CONTRACTS-R0 GATE-13（L587）仍写 script-bench 不存在；I-01 裁决 C-lite deferred | script-bench 数字未分配 EV-P 号、未入台账；R1 不得引用其数字（含 13/20/23 章）；GAP-P03 实为“已测待登记”而非“未测” | 台账 owner + PERF_BUDGET owner：同步 §2.2，分配 EV-P25…P28（或重排），关闭/改写 GAP-P03；主进程确认脚本预算 0.1–0.2 vs 0.4 ms 子预算口径 |
+| 3 | **render-demo 结果已落盘但未入 PR/台账** | `prototype/render-demo/results/{bench,bench_run1,bench_run2,bench_run3,selftest}.json` 存在（RTX 3060 Laptop / Vulkan / wgpu 31）；`prototype-results.md` 无 render-demo 节；PERF_BUDGET §2.2 L77 称 results 为空；卷 01 GAP-P02；CONTRACTS-R0 GATE-12（L586）称 results 为空 | 不得引用任何渲染 FPS/帧时间/纹理数字；GATE-12/GAP-P02 状态过时 | render-demo owner 把结果节追加进 `prototype-results.md` → 台账分配 EV-P17…P24 → 主进程更新 GAP-P02/GATE-12 |
+| 4 | **GAP-P17/阶段预算：R0 已裁、PERF_BUDGET 未同步** | CONTRACTS-R0 `:499-518`（planning 1.00=0.30+0.70、路径守卫 1.00、perception 0.75、commit 0.40、cycles 0.35、events 0.15、publish 0.25、2b 0.50、整步仍 4.00）；草案 13 v0.4 §2.2 已按 R0 关闭 GAP-P17；PERF_BUDGET §3.3 仍写 0.80/0.50/2b 0.5–0.6/总 4.5–4.6；卷 01 §11 #1 仍称 GAP-P17 待裁决；redteam RT 指 **Move 0.40 ms < EV-P09 外推 10,000 移动≈0.47 ms** | 蓝图 09/13 若照抄 PERF_BUDGET §3.3 会与 R0 冲突；09 章尚未 R1 重写，须按 1.00 守卫/0.70 子预算；EV-P09 备注“10k 移动≈0.47 ms”与 Move 0.40 冲突 | 主进程/PERF_BUDGET owner 修订 §3.3 为引用 R0 C-04（EV-R 候选 C2）；裁决 Move 预算或接受“1 万移动仅压力/边缘情形”；09 章 R1 按 R0 §4.2.1 |
+| 5 | **EV-23（9600 万改判）/EV-24（SwiftShader）/EV-25…EV-30 在卷 01/05/06 的覆盖** | 卷 01/06 仅引 EV-01/EV-02/EV-05/EV-30（EV-30 外部 WorldBox 数字按【未找到依据】处理）；三册**均未引用** EV-23/EV-24/EV-25…EV-29；卷 01 L166 采用六档+原型戳（v1.1 §1.2.1 已补） | 无实质性数字冲突；EV-23/EV-24/EV-25…EV-29 的“改判/拆分”未被三册误引；卷 01/06 对 EV-30 的“【未找到依据】只可标 `[待验证]`/删除”与台账一致 | 无需改卷 01/05/06 的 EV 口径；仅保留台账内 EV-23/24（R1 15 已按 v0.2 重写）与 EV-25/26 的 R2/R3 销账 |
+| 6 | **两套 bench（EV-01/EV-02）与 EV-05（V2 基线）一致性** | 卷 01 L714/L802（EV-01/EV-02 不混引；13/14 前作基线只引 EV-05；EV-27 原始文件缺失）；卷 01 L37 引 EV-05 现行、EV-01 历史；卷 06 未引 EV-01/EV-02；草案 13 v0.4 §0/§1.5 已分列 EV-01/EV-02 并保留 EV-05 | 一致，无混引；EV-27 仍【未找到依据】；EV-05 的“三图不能说明长期生态平衡”限定语在卷 01 未复述但未把 EV-05 当验收阈值 | 无动作；13/14 R2 复核时继续检查 `mixed_bench`（§6.3 #4） |
+| 7 | **卷 05 状态过时：仍称 PERF_BUDGET 未产出** | 卷 05 L5、§11.2 #1（L854）、M13（L887）称“PERF_BUDGET 缺失（阻塞）”，预算按【设计】处理；实际 PERF_BUDGET v1.0（18:30）已落盘、EV-P 已合入 v1.1 | 卷 05 所有预算数字均称初始值；R1 05 章已改写并引用 PB/EV-P，不依赖卷 05 旧文 | 主进程在卷 05 勘误或 INBOX 注记；无需改台账 |
+| 8 | **EV-P 的 fixture/test/差异说明未逐项绑定（DR-06）** | 台账 §5.4 要求 fixture+test+差异说明+报告字段底线（`git_sha`/`data_hash`/`fixture_path`/`test_name` 等）；PR sim-core 只给硬件/命令/口径/结果与结论（L7–L78），未给逐项 fixture/test 与 `git_sha`（且本目录非 git 记录） | 13/02/05/12/17 当前引用 EV-P 均须保留 `[原型未迁移]`；R3 不能判“已绑定”；不得进入验收阈值 | 原型 owner 补 `prototype/sim-core/README.md` fixture 表 + 每项 test 名/命令；台账在 v1.2 备注补绑定，缺项维持 `[原型未迁移]` |
+| 9 | **`【原型实测·开发机】` 与 DR-04 六档的关系** | DR-04 原文只列六档；PERF_BUDGET §0.2、卷 01 L166/§2.3 已采用“六档 + 原型戳”；台账 v1.1 §1.2.1 正式定稿（第七类，不替代六档）；v1.0 §9.3 #8 关闭 | 规则已落地；但 00 铁律/裁决原文未写“第七类”与 EV-R 辅助戳 | 主进程在 00 证据等级与 DR-04 补一句“原型实测为第七类、EV-R 辅助戳见台账 §1.2.1” |
+| 10 | **卷 06 对台账的引用与 EV-P14 口径** | 卷 06 L1089–L1090 引 `PERF_BUDGET`（EV-P01…P16）与 `evidence-ledger.md`（“§8 EV-P”即 #1）；卷 06 L269/L369/L376/N-06-07 引 EV-P14（纯编 1.22/解 1.38 ms、FNV-1a 5.52 ms 占 80%、禁 FNV-1a） | 数字与 §7.2 EV-P14 完全一致；仅“§8 EV-P”章节号同 #1；未发现 EV-P14 被写成磁盘/压缩实测（卷 06 已标“内存内往返，不含磁盘/压缩”） | 仅章节号勘误（同 #1）；无数字修改 |
+
+### 9.3 待核验清单（台账内已标 `[待验证]` 的汇总；R2/R3 逐项给出 owner 与关闭方式）
 
 | # | 待核验项 | 涉及 EV | 建议 owner | 关闭方式 |
 |---:|---|---|---|---|
@@ -533,11 +551,17 @@ if __name__ == "__main__":
 | 5 | WorldBox A* 25–80 µs、社交/跟随近四成、单帧约 10% 单位执行 AI 的外部来源 | EV-30 | R2/调研索引（17 章） | 回读对应 WorldBox 调研 REPORT/外部资料；补 `[依据: …]` 或从 13 §6.6 删除；严禁作为“前作实测” |
 | 6 | L20 `dims` 遮蔽与 L24 子进程上下文耗尽的最小复现/任务卡 | EV-25 | R1（15 号） | 按五项补“任务卡模板 + 失败记录”；无法补齐则保留 `【复盘记录·待复现】` 并写“未核实” |
 | 7 | 15 号中标“复盘记录”的其余细节逐条落锚（L01–L36 逐项） | EV-26 | R1（15 号子进程） | 按 §4.3 总表逐项替换；无法落锚的归入 EV-25 |
-| 8 | `EV-P` 状态戳措辞（“【原型实测】”与六档关系） | §7.1 | 主进程 | 在 00 证据等级约定中确认，如需归并六档则统一改写 |
+| 8 | ~~`EV-P` 状态戳措辞（“【原型实测】”与六档关系）~~ **已关闭（v1.1）** | §1.2.1/§7.1 | 主进程 | 已按 PERF_BUDGET/卷 01 定稿为第七类 `【原型实测·开发机】`；建议主进程在 DR-04/00 证据等级补一句“第七类 + EV-R 辅助戳”（§9.2 #9） |
 | 9 | 13 §1.3 压力档是否保留“抽象乡民”口径 | EV-22、DR-05、C-19 | 主进程/R1（13 章） | 结合铁律 2 与 C-19 标注“显式压力档、不参与默认统计”，或改为具名/离屏聚合口径重定 |
-| 10 | 13 §1.5 的 P50/P99 等是否能补列到表（当前表有 P50/P99 但需核对 EV-01 原表只有 P50/P95/P99） | EV-01 | R1（13） | 以 `bench.md:16-20` 原表列名为准（P50/P95/P99 齐全），无需新增 |
+| 10 | 13 §1.5 的 P50/P99 等是否能补列到表 | EV-01 | R1（13） | 以 `bench.md:16-20` 原表列名为准（P50/P95/P99 齐全），无需新增 |
+| 11 | **EV-R-xx 机制与追加文件是否批准**（§8） | §8、§9.2 #1 | 主进程/台账 owner | 在 INBOX 回应：批准 EV-R 号段；是否创建 `evidence-ledger-additions.md`；指定 EV-R 首批分配时点（R1 波次收口） |
+| 12 | **script-bench 实测登记**（EV-P25…P28 或重排）与 GAP-P03 状态 | §9.2 #2；`prototype-results.md:80-171` | 台账 owner + PERF_BUDGET owner + 主进程 | 由 PERF_BUDGET 同步 §2.2，台账按 §7.3 登记 EV-P；确认脚本预算 0.1–0.2 vs 0.4 ms |
+| 13 | **render-demo 结果合入**（PR 追加节 → EV-P17…P24） | §9.2 #3；`prototype/render-demo/results/*.json` | render-demo owner + 台账 owner | PR 追加 render-demo 节并给差异说明后分配 EV-P17…P24；更新 GAP-P02/GATE-12 |
+| 14 | **GAP-P17/阶段预算与 PERF_BUDGET §3.3、Move 0.40 vs EV-P09 0.47 ms 的同步与裁决** | §9.2 #4；`CONTRACTS-R0.md:499-518`；`PERF_BUDGET.md` §3.3 | 主进程 + PERF_BUDGET owner + 13/09 owner | 修订 PERF_BUDGET §3.3 为引用 R0 C-04（EV-R 候选 C2）；裁决 Move 预算或标注“仅边缘情形”；09 章按 R0 §4.2.1 重写 |
+| 15 | **EV-P01…P16 的 fixture/test 逐项绑定** | §9.2 #8；§5.4 | 原型 owner（M13） | 补 fixture 表与每项 test 名/命令；未补前正文一律 `[原型未迁移]`、不入验收阈值 |
+| 16 | **旧口径勘误转交**：卷 01/06 的“§8 EV-P”、卷 05 的“PERF_BUDGET 缺失”、卷 01 §11 #1 的 GAP-P17“待裁决” | §9.2 #1/#4/#7 | 主进程（卷 01/05/06 只读，台账不改） | 主进程在卷 01/05/06 勘误条或 INBOX 注记 |
 
-### 8.3 与其它文件的关系
+### 9.4 与其它文件的关系
 
 - **上游输入**：`synthesis/CONFLICT_ADJUDICATION.md` §B（DR-02/04/05/06）；`synthesis/blueprint/research-prior-lessons.md` §4.2–4.4（本台账 EV-01…EV-22 的原始审计表）；`synthesis/blueprint/00-baseline-review.md`（C-19/R-10/§6.2 数字唯一来源与证据等级）；`synthesis/blueprint/SHARED_CONTEXT.md` §5–§6（已锁定方向与裁决摘要）。
 - **下游使用**：R1 各章（00/01/03/04/12/13/14/15/16/17 等）在正文写 `EV-xx`，不再复制无号数字；`synthesis/blueprint/prototype-results.md` 每条实测对应 `EV-Pxx`；R2/R3 按 §6 脚本与清单审校；R4 最终检查“EV 引用可解析、无悬空 EV、黑名单清零”。
@@ -545,5 +569,5 @@ if __name__ == "__main__":
 
 ---
 
-*本台账 v1.0 完。凡本台账与 `research-prior-lessons.md` §4.2 不一致处，以本台账的“状态戳/口径/备注”为准（例如 EV-21→EV-23/EV-24 的改判、EV-22 的 4 B/7 B 备注），并把差异回写 INBOX 供主进程合入。*
+*本台账 v1.1 完（2026-12-17，R1 进行中）。v1.1 仅改本文件与 `evidence-ledger-SUMMARY.md`，并向 `INBOX.md` 追加交付/请求条目；未改 PERF_BUDGET、prototype-results、CONTRACTS-R0、CONFLICT_ADJUDICATION、volumes 或任何蓝图正文。凡本台账与 `research-prior-lessons.md` §4.2 不一致处，以本台账的“状态戳/口径/备注”为准（例如 EV-21→EV-23/EV-24 的改判、EV-22 的 4 B/7 B 备注），并把差异回写 INBOX 供主进程合入。*
 
