@@ -94,7 +94,7 @@ mat3 TBN = transpose(mat3(T, B, N));
 tangentViewPos = TBN * -lightDir;        // 注意：用的是 -lightDir，不是相机位置！
 tangentFragPos = TBN * worldPosition;
 ```
-（`terrain.vs:32-40`）这是把固定 T/B 与顶点法线拼成的"伪切空间"，而且片元里 `nViewDir = normalize(tangentViewPos - tangentFragPos)`（`terrain.fs:79`）——**视差方向实际用的是光照方向而非视线方向**（真正的视线 `viewDir = normalize(viewPos - worldPosition)` 在 `terrain.fs:119` 才算，只用于高光）。这是简化带来的语义错误 [推断：视差偏移随光源移动而非相机移动]。
+（`terrain.vs:32-40`）这是把固定 T/B 与顶点法线拼成的"伪切空间"；片元里 `nViewDir = normalize(tangentViewPos - tangentFragPos)`（`terrain.fs:79`）按公式展开是 `TBN·(−lightDir − worldPosition)`——既不是"相机位置 − 世界位置"（真正的视线 `viewDir = normalize(viewPos - worldPosition)` 在 `terrain.fs:119` 才算，且只用于高光），也不是纯光照方向；`viewPos` uniform 在片元着色器里有声明（`terrain.fs:6`）却没参与视差计算。因此视差偏移与相机位置脱钩，属简化/实现瑕疵 [推断]。
 
 片元 `getNormal()`（`terrain.fs:43-66`）：
 
@@ -124,7 +124,7 @@ tangentFragPos = TBN * worldPosition;
 4. **光学深度**（`62-74`）：沿射线 10 点积分 `Σ density·step`。
 5. **单次散射积分**（`76-105`）：`wavelengths = (700,530,440) nm`，`scatteringCoefficients = pow(400/λ, 4)`（Rayleigh λ⁻⁴，相对强度），`scatteringStrength=1`；对 10 个采样点：`sunRayLength = raySphere(atmoR, p, dirToSun).y`；`sunOD = opticalDepth(p, dirToSun, len)`；`viewOD = opticalDepth(p, −rayDir, stepSize·i)`；`transmittance = exp(−(sunOD + viewOD)·coeff)`；`inScattered += density·transmittance·coeff·stepSize`；倒数第二行 `originalColorTransmittance = 1.0` **硬编码为 1**（注释里原本应 `exp(−viewRayOpticalDepth)`，`102-103`）→ 地表颜色不被大气衰减，只叠亮光。
 6. 合成：`result = color + inScattered·lightIntensity`，`+bloom`，色调映射（`239-241`）。
-- **性能与边界**：每像素最多 `10×(10+10) = 200` 次 `exp` 评估（`opticalDepth` 内循环 10 次 × 两次调用 × 10 个散射点），1280×720 约 1.8×10⁸ 次/帧，作者自己也留了 `TODO: optimise by storing in a LUT`（`61`）；`densityAtPoint` 中 `(1 − hs)` 在 `hs > 1`（|p| > 5400）时变负 → 密度为负 [推断：可能在视线越过 5400 处产生负光学深度]，而 `heightScaled` 分母用的是 `atmosphereRadius − radius = 500` 而分子原点比 `radius` 低 100 → 地表处 `hs = 100/500 = 0.2`。
+- **性能与边界**：每像素最多 `10×(10+10) = 200` 次 `exp` 评估（`opticalDepth` 内循环 10 次 × 两次调用 × 10 个散射点），1280×720 约 1.8×10⁸ 次/帧，作者自己也留了 `TODO: optimise by storing in a LUT`（`61`）。`densityAtPoint` 的归一化分母是 `atmosphereRadius − radius = 5500 − 4900 = 600`（`52-58`，`radius = planetRadius − 100`）：地表 `|p| = 5000` 处 `hs = 100/600 ≈ 0.167`，大气顶 `|p| = 5500` 处 `hs = 1`，正好在边界上 `(1 − hs)` 归零；再往外（`|p| > 5500`）会变负，不过视线截断在 `raySphere` 命中大气球之内，正常不会取到 [推断]。
 
 ### 6.5 五种数据视图（`Planet.DisplayMode`，`planet.zig:182-188`；`terrain.fs:131-156`）
 

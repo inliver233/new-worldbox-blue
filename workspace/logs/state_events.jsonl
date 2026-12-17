@@ -63,3 +63,4 @@
 {"ts":"2026-12-17T09:46:36.752Z","id":"33-zhulu-rebuild","status":"researched","agent":"ab520ba86e6cf3710","note":null}
 {"ts":"2026-12-17T09:58:56.337Z","id":"w04-widelands-site","status":"researched","agent":"a6913eb28204b25b3","note":null}
 {"ts":"2026-12-17T10:40:00Z","event":"user_directive","note":"Ideas Lab created: explore (1) complete content/creature API system for scripted creature behavior logic / programming-battle-game paradigms, (2) tiny fast decision models (web search e.g. jev/tiny models) accessible via API, (3) script APIs for creature behavior. Subagents investigate/clone/explore & integrate; debate before adopting; blue-sky module for exploration/debate/architecture tests. All 43 main targets now researched."}
+{"ts":"2026-12-17T10:45:00Z","event":"user_directive","note":"Never ask the user any questions; master process decides autonomously, dispatches subagents, uses web research and debates to resolve."}

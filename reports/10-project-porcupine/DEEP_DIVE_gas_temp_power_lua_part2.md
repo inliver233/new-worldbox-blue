@@ -335,7 +335,7 @@ WorldController.OnEnable / MainMenuController.Start
 - **大小写一致性 [待核验]**：C# 侧属性名为 PascalCase（`World.InventoryManager`、`World.ShipManager`、`RoomBehavior.Room`），而 Lua 脚本里写 `World.Current.inventoryManager`（`Furniture.lua:246,292,316,370,664`、`Quest.lua:9,20,22`）、`World.Current.shipManager`（`Furniture.lua:605,618,620,713-716`）、`roomBehavior.room`（`RoomBehavior.lua:22,64`）小写；`World.Current.ShipManager`（Pascal，`Furniture.lua:704,708`）与 `roomBehavior.ControlledFurniture`（Pascal）也出现。MoonSharp 对 userdata 成员查找默认是否大小写不敏感取决于版本/配置（一般 2.x 的 `Descriptor` 默认区分大小写，除非设置 `MoonSharpUserData` 的 `CaseInsensitive`）；若区分大小写，这些调用会取到 nil → 运行时报错被 `ScriptRuntimeException` 吞掉 → 搬运/造船/气闸逻辑静默失效[未运行验证→标推断]。自研时 API 命名必须**一个规范**，并给脚本层做静态校验（启动时扫描脚本引用的成员名）；
 - **同名脚本实例隔离**：每个 Lua 文件一个 `Script`，全局常量（`ENTERABILITY_YES` 等）不跨文件——`RoomBehavior.lua`/`Need.lua` 没用到 `ENTERABILITY_*` 所以没事，但 Mod 作者若假设另一文件的全局可用就会错；
 - **`ModsManager` 构造依赖场景**：`SceneController.Instance.IsAtIntroScene()` 拿 `SceneManager.GetActiveScene()`，若在场景切换瞬间调用（例如 `MainMenuController.Start` 前 `OnEnable` 里 new）可能取错场景；`MainMenuController.OnEnable` 先 `new PrototypeManager(); new FunctionsManager();`，`Start` 才 `new ModsManager()`——顺序正确；
-- **`GameEvent` 邀约**：`GameEvent.lua:10-16` 用 `World.Current.GetTileAt(World.Current.Width / 2, ...)`——Lua 数字除法结果为浮点（`100/2=50.0`），MoonSharp 调 C# `GetTileAt(int,int,int)` 自动转换 double→int 需精确整值，50.0 可转；但若是偶数宽度 101/2=50.5 会怎样？（`Width=100` 默认，可自定义 101）MoonSharp 转换浮点 50.5 到 int 可能报错或截断[推断]。
+- **`GameEvent` 邀约**：`GameEvent.lua:9-17` 用 `World.Current.GetTileAt(World.Current.Width / 2, ...)`——Lua 数字除法结果为浮点（`100/2=50.0`），MoonSharp 调 C# `GetTileAt(int,int,int)` 自动转换 double→int 需精确整值，50.0 可转；但若是偶数宽度 101/2=50.5 会怎样？（`Width=100` 默认，可自定义 101）MoonSharp 转换浮点 50.5 到 int 可能报错或截断[推断]。
 
 ---
 
@@ -425,7 +425,7 @@ WorldController.OnEnable / MainMenuController.Start
 | 气闸 RoomBehavior 需求 | 2× `Pressure Door`（typeTag）、1× `air_pump`、Size≥3 | `RoomBehavior.xml:4-8` | `DefaultIsValidRoom` |
 | 气体初始浓度 | 标准空气 O2 0.2 / N2 0.8（每格量） | `CommandFunctions.cs:353-364`、`DefaultStartArea.sav` | `FillRoomWithAir`；起始区 7 个有气房间 |
 | 命令作弊 `SetRoomGas` | `SetGas(gas, pressure * room.TileCount)` | `CommandFunctions.cs:334-351` | pressure 是"每格量"，乘格数得总量 |
-| 默认层数/存档 | 起始区 `Depth=1`；`RoomID:-1` 表示 null | `DefaultStartArea.sav:5,48-53` | 读档后 `Room==null`（§1.1） |
+| 默认层数/存档 | 起始区 `Depth=1`；`RoomID:-1` 表示 null | `DefaultStartArea.sav:5-31,38` | 读档后 `Room==null`（§1.1） |
 | Overlay 刷新间隔 | `updateInterval = 5f` 秒 | `OverlayMap.cs:33,373` | 每 5 秒把整图每个瓦片的 Lua 函数重算一遍并重烘纹理（`Bake`） |
 | `powerValueAt` 魔法数 | `zero=128`, `multiplier=12,8`（Lua 逗号式→8） | `Overlay.lua:27-28` | 1 电 = 8 像素级（注释说 40）；BUG #27 |
 | 温度转华氏/摄氏 | `K-273.15` / `K*1.8-459.67` | `TemperatureDiffusion.cs:82-90` | UI 显示用 |
@@ -437,4 +437,477 @@ WorldController.OnEnable / MainMenuController.Start
 | 门/气闸/通风口 `EnclosesRooms` | true | `Furniture.xml:10,53,117,895,943,1174` | 全部阻断房间泛洪 |
 
 ---
-<!-- PART2_CONTINUE -->
+
+## 7. 可迁移到自研 WorldBox-like 的房间 / 气体 / 温度 / 公用设施 / 脚本设计
+
+> 下面的建议均从本项目源码的正反两面提炼：每条给出「本项目做法 + 问题 → 自研怎么改 → 数据结构/接口/伪代码 → 代价」。
+
+### 7.1 房间与气密性
+
+**本项目可借鉴**：`Tile.Room` 引用 + `EnclosesRooms` 布尔 + BFS 泛洪 + `HasClearLineToBottom` 的"漏到太空"判定，这是极轻量的区域划分法（`RoomManager.cs:456-556`、`Tile.cs:473-488`、Furniture.cs:718-721），适合作为"建筑内部空间"的底座。
+
+**必须改的**：
+1. **稳定 RoomId**：用 `int`/UUID 取代 `List<Room>` 下标；`Tile.roomId`（或紧凑数组 `int[] roomIdByTile`）；`Room` 存 `tiles` 集合、`tileCount` 缓存（避免 `TileCount` 每次 `List.Count` 被频繁读取——本项目 `TileCount` 是字段属性还好，但 `Room.ID` 是 O(n) `IndexOf`，`Room.ID` 在存档与调试中被反复调用，非常浪费）；
+2. **室外 = 显式枚举/哨兵，不用 null 混用**：读档后 `RoomID=-1` → `Room==null` 与新建世界 `Room == OutsideRoom` 两种语义在本项目造成大量 `IsOutsideRoom()`/`Room==null` 分叉（§1.1）；自研用 `RoomId.Outside = 0` 并在读档时把 `-1` 规范化为 `Outside` 对象/ID；
+3. **单一真源事件**：`RoomManager` 的 `Added/Removed/Split/Joined` 事件在本项目定义了却几乎无人订阅（只 `roomGraph=null`）。自研让 `TemperatureMatrix`、`RoomGraph`、GasView、AI 区域索引、存档版本号全部订阅 `RoomChanged(roomId, changeType)`；任何"房间拓扑变化→派生数据失效"走事件而不是"封闭家具增删"这种间接代理（本项目 `TemperatureDiffusion` 只监听 `FurnitureManager.Created/Removed`，导致地板类型变化引起的房间合并/拆分不会触发温度矩阵重算）；
+4. **性能：局部泛洪**：本项目 `RecomputeDiffusion` 全图 O(W·H·D)、放/拆一个 `RoomEnclosure` 就全图重算（`TemperatureDiffusion.cs:145-179`），`ActualFloodFill` 遇到室外连通时仍遍历完整个连通域（§1.4）。自研做法：
+   - 房间 BFS 只在 `dirtyTiles`/变更点触发，且**第一次触底立即停止扩展**并把已访问集合整体并入 outside（可配合"outside 预标定"：世界初始化时一次 BFS 把与地图边界相通的非封闭 Empty 格标成 outside；之后拆墙/拆地板只从变更点局部传播，若触到 outside 标记则整片退为 outside）；
+   - 房间拓扑/温度矩阵用**按房间粒度的脏集合**：`dirtyRooms: HashSet<RoomId>`，每次只重建脏房间与相邻房间的边（O(受影响房间)），而不是全图；
+   - 2D 时横截面 `Tile` 数量级小（如 100×100=1 万），`int` 稠密 `roomId[][]` 比对象引用数组缓存更友好；若 3D，用 `int index = x + W*(y + H*z)` 一维数组平坦化；
+5. **气密性规则参数化**：本项目 `HasClearLineToBottom` 硬编码"Empty 且向下直通世界底 = 真空"；自研若做"室内/室外"与"水密/气密"多套封闭脏位，用每格 `flags` 位域（`Solid`/`OpaqueGas`/`OpaqueLiquid`/`Walkable`）+ 每类封闭件声明阻断哪些 flag，而不是布尔 `RoomEnclosure` 一刀切；
+6. **拆/合房间的气体守恒**：见 7.2——拆分必须先快照再按面积/格数比例分配。
+
+### 7.2 气体与内能守恒
+
+**本项目可借鉴**：
+- **"总量 + 内能"而非直接存温度**（`AtmosphereComponent`）——混合、抽气、注气都按质量×当前温度搬运内能，数学简单且自动加权（ESSENCE 已赞）；保留这一点；
+- 房间级气体而非每瓦片气体——极大降低存储与模拟成本；若需要局部热点，用瓦片级稀疏覆盖（如"本房间内某格有泄漏源/热点"）作为插件；
+- 用 `Dictionary<string,float>` 稀疏存气体种类——天然支持 mod 新增气体（如 CO2、氦气），不写死数组。
+
+**必须改的（本项目实证 bug 直接带来的设计要求）**：
+1. **原子搬运必须先快照组分比例**：
+   ```
+   MoveGas(dst, amount):
+       amount = clamp(amount, 0, src.total)
+       if amount == 0: return
+       let fractions = src.gas.map(g -> g.amount / src.total)     // 快照
+       let thermal  = src.energy * (amount / src.total)            // 或 amount * src.temperature
+       src.energy -= thermal; dst.energy += thermal
+       for each (name, frac) in fractions:
+           move = amount * frac
+           src.gas[name] -= move (清零则删键)
+           dst.gas[name] += move
+       src.total -= amount; dst.total += amount
+   ```
+   本项目在循环内动态 `GetGasFraction` 导致多组分比例漂移，甚至 `amount==total` 时**凭空造气**（§2.1 例：O2=1,N2=1 搬 2 → 目的得 O2=1,N2=2=3）——自研必须用快照；
+2. **删气也要快照**：`DestroyGas(amount)` 同样要先快照比例，内能按实际移除的质量比例扣减；
+3. **能量、气体同源**：温度 `T = energy / total`，`total==0` 时温度定义为 `0` 或"无效"，`SetGas/SetTemperature` 明确语义；注入气体必须带温度（不能像本项目所有产气都传 0K，把房间"制冷"到趋近 0K）；建议 `CreateGas(name, amount, temperature = room.Temperature)` 默认取房间当前温度，或设备指定"注入温度"（例如氧气机注 293K）；
+4. **压力/单位明确**：本项目 `GetGasPressure = total / tileCount`（每格气体量，近似 atm）；自研若做 2D 1 格=1 单元，可直接用"每格量"作为压力；若格尺寸不同/多层，需固定"每格体积"系数，并把"总气体量"与"压力"的换算集中在一个函数中，**禁止在 Lua/多处脚本里直接乘除 TileCount**（本项目 `OxygenCompressor` 在 Lua 里做 `/ room.TileCount`，而 `GasConnection` C# 里不除，各设备单位不一致，§2.4）；
+5. **连通/扩散模型**：本项目只有"房间级均压（门/通风口/气泵）"和"拆房整块搬"两种气体运动，没有逐格扩散；对 WorldBox-like 这已够用（用事件驱动、房间内均匀混合），但需补上"向室外/真空泄漏"：本项目 `EqualizeRooms` 对 `OutsideRoom` 因 `TileCount==0` 永搬 0（§2.3），等于没有"漏到太空"；自研应把室外当作**无限容量、0 压汇**：`gasMoved = min(maxFlow, (p_in - 0) * tiles_in * leakRatio)` 或 `MoveGas` 到 `outsideSink` 并直接销毁（外太空吸收），并让"拆墙/破窗通向真空"走同一 sink 通道（本项目直接扔 `newRoom.Atmosphere` 对象，物理上相当于销毁，可接受但应有明确日志/事件）；
+6. **存档**：房间气体 + **内能（或温度）** 都要存；本项目 `Room.ToJson` 只存气体量，读档 `ThermalEnergy=0` → 全图 0K（§2.1/§2.2）；自研存档结构 `{ gases: {O2:2.6,N2:10.4}, energy: 3900.0 }`，并带版本号；
+7. **浮点容差**：本项目 `IsZero/AreEqual` 用 `double.Epsilon`（`MathUtilities.cs:20-62`），在 float 精度下几乎等于精确 `==`；自研比较压力/气体量用 `1e-5` 量级 epsilon，避免浮点残渣导致"看起来是 0 却不是 0"（如 `EqualizeRooms` 的 `gasMoved` 极小正值反复搬运）。
+
+### 7.3 温度系统
+
+**可借鉴**：
+- 房间级温度而非逐格温度（同样挂在 Room 上，共享气体总量/内能）；
+- 热传导 `k · ΔT · sqrt(P1)·sqrt(P2) · dt` 与真空不导热的语义，适合太空/高空气压主题；
+- `thermal_diffusivity` 作为家具的原型参数（墙低、门中、通风口高），把"材料导热"放进数据而不是代码。
+
+**必须改的**：
+1. **对称且几何正确的邻接矩阵**：本项目 `left/right` 斜角下标错位、正对系数重复累加、斜角单向（§3.1）；自研实现：
+   - 对每个 `RoomEnclosure` 家具所在格 `(x,y)`（2D），明确其四邻 N/E/S/W 所在房间与四角 NE/SE/SW/NW 所在房间；
+   - **直连** `(N,S)` 与 `(E,W)` 传热系数 = `k_direct = diffusivity`（一次，不重复）；**斜角** `(N,NE),(N,NW),(E,NE),(E,SE),(S,SE),(S,SW),(W,NW),(W,SW)` 系数 = `k_diag = 0.25*diffusivity`（或按物理模型调），**每一对写双向**：`diffusion[a][b] += w; diffusion[b][a] += w`（或遍历无序对取 `(a<b)`）；
+   - 外侧（通向室外/未封闭）边权乘以 `0.01/0.02` 之类衰减——但若室外无气体（P=0），`sqrt(P1P2)=0` 已天然阻断，需明确"太空中热量只靠辐射"是否单独建模；
+   - 用单元测试验证 2×2 房间对的系数矩阵（本项目 `AtmosphereComponentTest` 只测气体、`TemperatureDiffusion` 完全无测试，这是缺陷长期潜伏的原因）；
+2. **能量守恒**：`energyTransfer = min(k*ΔT*sqrt(P1P2)*dt, highRoom.energy)`，高温房实际扣 `actual`，低温房只加 `actual`（本项目 `ChangeEnergy` clamp 到 0 但另一边仍加全额 → 总内能增加，§3.2）；`ChangeEnergy` 返回实际变更量；
+3. **热源与设备状态耦合**：`GenerateHeatFromFurniture` 要检查 `furniture.IsOperating`（供电/燃料/是否被拆），并把 `sinksAndSources` 的注册改为**由组件生命周期管理**（`PowerConnection`/`HeatSourceComponent` 的 `Initialize`/`OnRemoved` 内增删），不要把注册放在 Lua `OnInstall`/`OnUninstall` 里（本项目 `ResizeWorld` 清空 `sinksAndSources` 导致 6 个 rtg 失热，§3.3；Lua 缺失时热源全失效）；同时 `Resize` 不要重建已有热源列表；
+4. **温度持久化**：`Room.ToJson` 加 `energy`（或 `temperature` + `energy` 二选一，以 energy 为准）；`FromJson` 直接恢复 `ThermalEnergy`（不要用 `SetGas` 在 `TotalGas=0` 时乘 0）；
+5. **脏集合增量重算**：不用全图 O(WHD) 扫墙；维护每房间的邻接边表，只在 `RoomEnclosure` 增删、房间增删、瓦片类型变更（影响房间）时重算受影响房间的边；
+6. **热源参数**：`pressure_threshold` 防止除零（本项目若为 0 则 NaN）；去掉内层日志（本项目每 tick 每热源 `Log`，`TemperatureDiffusion.cs:268`）；`base_heating` 单位写成"内能每秒"；
+7. **真空=0 温问题**：本项目初始/读档房间 `ThermalEnergy=0` → `T=0K`；自研新建世界/新房间应初始化室温（如 293K × 总气体量），新造房间拆出的房间按比例继承内能（与气体分拆一致）。
+
+### 7.4 公用设施网络（电力/流体）
+
+**可借鉴**：
+- `IPluggable` 把"生产/消费/储能/可变效率/按需启停"抽象为统一接口，`Grid` 每秒一次做供需平衡（`Grid.cs:162-264`）；这是很干净的"产能—需求—储能"三要素模型，适合复制到 2D 世界（电线/管道、区域电网、市场供需都可用）；
+- 管线是放在 `Tile.Utilities` 的独立实体（不是家具），与地板/家具解耦；放置时递归合并相邻同类型 `Grid`（`Utility.UpdateGrid`）；
+- 设备通过组件（`PowerConnection`/`FluidConnection`/`GasConnection`）声明需求和产出，XML 配置参数与 `RunConditions` 条件（`cur_processed_inv > 0`、`pow_out_needed == true`），数据驱动。
+
+**必须改的**：
+1. **显式分网**：本项目 `Utility.UpdateGrid`/`PlaceInstance` 写死 `World.Current.PowerNetwork`，导致 fluid 管线没进 `FluidNetwork`（§4.3）→ 自研用 `Dictionary<UtilityKind, UtilityNetwork>`，`Utility` 按 `typeTag` 找到自己的 `UtilityNetwork`；`Grid` 类型/子类型匹配做严格校验；
+2. **网格生命周期**：`RemoveGrid` 只在网格为空时调用、拆线用"邻接传播 + 并查集/迭代 BFS"（不要把递归 DFS 用于长管线，本项目 `Utility.UpdateGrid` 递归有栈溢出/帧标记失效风险）；`Unplug` 后若网格空则从集合移除；`FindId` 维护稳定编号或字典缓存（不要 `ToList().IndexOf`）；
+3. **修复 `CanFunction` 的"联线即运行"**：`canFunction |= isConnected` 让消费者只要有发电机就连通即运行（§4.3）；自研分离 `HasPower`（电网 `IsOperating`）与 `IsConnected`（连线状态），后者只用于图标/提示；
+4. **效率/缺电策略清晰**：
+   - 可变效率消费者（`InputCanVary`）在缺口时按 `Efficiency = (供给 - 稳定需求) / 可变需求` 降效运行；
+   - 稳定消费者要么全供要么停（本项目 `IsOperating` 仅在 `Efficiency==1 && currentLevel>=0` 为真，导致任何缺口时稳定消费者全停，即便有部分电；这可以是设计选择，但要写进文档并用 UI 提示）；
+   - 储能充放电按"稳定生产 − 稳定消费 − 可变消费"顺序；本项目 `Grid.Tick` 有 `producersVarying` 未累加、`curLevelWithVaryingOutput` 未使用、`producersStable` 名字误导、`IsOperating` 早退不重置 `Efficiency` 等小 bug（§4.3），重写时保持 `tick` 函数纯函数化、加单元测试覆盖按需生产/可变消费/储能组合（本项目测试只覆盖基础供需与储能）；
+5. **流体子类型**：`SubType`（水/油/气）应作为独立维度（`Dictionary<FluidKind, Network>`），不要把 `UtilityType` 与 `SubType` 混在一个 `Grid` 里；`FluidConnection` 的 TODO（`OutputCanVary`、`InputCanVary`、`AllRequirementsFulfilled`）补全；
+6. **时间步**：`secondsToTick` 累加用 `secondsPassed -= secondsToTick` 而不是归零（本项目丢余数）；电网 tick 与温度/气体 tick 的相位解耦；大规模世界用事件驱动的"脏网络集合"只 Tick 有变化的电网（本项目每 1s 遍历全部 grid，Grid 内每连接遍历多次——`Tick` 内 `connections` 被遍历 4 次，`Fill/EmptyStorage` 又各遍历一次；对几百设备尚可，上万就紧）；
+7. **组件初始化顺序**：`Furniture.PlaceInstance` 的 `components.Initialize(furnObj)` 是 `HashSet` 遍历，顺序不定（`Furniture.cs:450-453`）；组件间有依赖（`fission_reactor` 的 Workshop 与 PowerConnection 通过 `pow_out_needed`/`workshop_is_running` 参数互相依赖）时，顺序不影响最终稳态但会影响同帧首 tick 的 CanFunction 结果——自研用显式顺序（固定组件列表）或延迟一帧生效。
+
+### 7.5 Lua / 双脚本 / Mod
+
+**可借鉴**：
+- **XML 原型 + Lua/C# 钩子**四件套（主报告已提炼）：`<Action event="..." functionName="..."/>` 让数据文件声明事件绑定，`EventActions` 按目标类型名分发到 `FunctionsManager` 对应容器；脚本函数首参固定为宿主对象（`furniture, deltaTime`），C# 侧只传宿主对象（`MoonSharpUserData` 自动代理）；
+- **同一函数名可由 Lua 或 C# 实现**：`Functions.FunctionsSets` 先 Lua 后 C#（按加载顺序），便于渐进把热点函数从 Lua 迁到 C#；
+- **Mod 目录**：`StreamingAssets/Data/Mods/<任意目录>`，文件平铺追加，原型可覆盖、脚本可新增函数、图片/音频按子目录合并——简单直接，无需清单；
+- **DevConsole 命令表** XML 驱动（`ConsoleCommands.xml` 的 `Title/FunctionName/Parameters/Tags`），`InvokeCommand` 用反射解析类型——开发期调试很高效。
+
+**必须改的**：
+1. **统一的优先级/覆盖语义**：本项目 Lua 同名函数"先加载先命中"（基准屏蔽 mod）而 XML 原型"后加载覆盖"，C# 重复加载 `methods.Add` 抛异常；自研应定义 **Mod 覆盖规则**（建议：后加载的 mod 覆盖同名函数/原型，并在加载日志中打出"由 X 替换 Y"），或者显式 `priority`/`load_order` 清单；
+2. **可重载（真热重载）**：本项目无文件监听/热重载（§5.6），自研若坚持脚本，应提供 `reload_script(module)` 命令：重建 Lua `Script`、清旧 `FunctionsSets` 对应项、重建事件绑定与房间脚本参数；C# 热编译应仅限开发模式（`#if UNITY_EDITOR`/`DEV_CONSOLE`），用 `AssemblyLoadContext` 卸载旧程序集或独立进程；
+3. **沙箱与权限**：本项目 Lua 注册了 `World`、`WorldController`、`DevConsole`、`Settings` 等全局类型，`[MoonSharpUserData]` 全量注册；`CommandFunctions.Run_LUA` 可执行任意字符串；C# 热编译直接 `using System.IO/Reflection` 无限制。自研分级：信任的内置脚本 vs 不可信 mod；至少禁用 `io/os.execute/loadstring` 等 MoonSharp 标准库危险函数、给 userdata 白名单、限制脚本写全局；发行版关闭热编译与控制台；
+4. **脚本错误隔离与诊断**：本项目 Lua `LoadScript` 只捕 `SyntaxErrorException`（顶层运行时异常会中断加载流程，§5.2），运行期只捕 `ScriptRuntimeException` 返回 null，C# `Invoke` 异常不捕（§5.3）；自研统一在脚本边界 try/catch 并按 mod/文件汇总错误日志，错误不能阻断基准游戏；
+5. **数据模型**：`Parameter` 的字符串存储 + `ToJson`/`FromJson` bug 是反面教材；自研用强类型/带类型标签的 JSON（`{"type":"float","value":0.5}` 或直接 JSON number），禁止索引器自动建键（读缺失返回默认并打警告；写要显式 `Set`）；
+6. **命名规范与静态检查**：本项目 C# `PascalCase` 与 Lua 混用小写（`inventoryManager`/`shipManager`/`room`），大小写兼容性依赖 MoonSharp 行为（§5.9）；自研文档化 API 命名，并在加载后做"脚本引用的成员存在性"校验；
+7. **性能**：每个 Lua 脚本文件一个 `Script` 实例并 `UserData.RegisterAssembly()` 重复扫描（§5.2）；自研共享一个 Lua state + 模块表（按文件名 `require` 隔离），避免加载 N 个虚拟机；高频路径（每帧/每格 Overlay）尽量走 C#，Lua 仅事件钩子；
+8. **覆盖测试**：为本项目这套系统的单元测试缺口（`TemperatureDiffusion` 无测试、流体网络无测试、`Utility.UpdateGrid` 无测试、`LuaFunctions.HasFunction` 无测试）在自研中补：房间拆分分气守恒、多组分气体搬运守恒、温度矩阵对称/守恒、电网可变效率、Mod 覆盖顺序、脚本重载——每条都能直接命中本文列出的 bug。
+
+### 7.6 与本项目的"取舍对照"（该做什么 / 不该照抄什么）
+
+| 主题 | 该做什么（借鉴） | 不该照抄（本项目实证） | 代价/边界 |
+|---|---|---|---|
+| 房间 | `Tile.roomId` + 封闭件 flag + 局部 BFS + 单一变更事件 | List 下标 Room.ID；Room==null 与 Outside 混用；Split/Joined 事件无人订阅；全图重算 | 局部泛洪 + 事件维护需要 scope 管理（房间级缓存失效）；复杂度中 |
+| 拆分合并气体的守恒 | 先快照总量，再按格数比例分配 + 明确"通向真空时销毁"事件 | `ActualFloodFill` 首遇旧房 `MovePercentageOfAtmosphere(1.0)` 搬空 + 之后 `ratio` 为 0（多块拆分除首块全 0） | 快照对象每次拆分多一次分配；可复用缓冲 |
+| 气体组分搬运 | 快照比例数组后逐项搬运；`MoveGasTo` 允许 `amount==total` 不造气 | 循环内动态 `GetGasFraction`（多组分漂移/造气）；`DestroyGas` 实时分母 | 一次小数组分配/循环；可 inline 优化 |
+| 温度扩散 | 对称、几何正确的边 + 能量钳制双侧 + 脏房间增量 | 对角下标错位、正对累加 2 次、斜角单向阀、`ChangeEnergy` 单侧 clamp、全图重算、resize 清空热源 | 增量维护要处理房间拆分/合并的边重建，复杂度中 |
+| 热源 | 组件生命周期注册 + 运行状态门控 | Lua OnInstall 注册、Resize 清空 sinksAndSources、断电仍加热、内层日志 | 组件化更清晰但需组件基类支持 |
+| 电网 | `IPluggable` 三要素 + 显式分网 + 去 `canFunction|=isConnected` | `producersVarying` 死变量、早退不重置 Efficiency、混合电网部分效率时稳定负载全停、流体管线不入 FluidNetwork、`FluidNetwork.IsPluggedIn` First() 抛异常 | 重写 Grid.Tick 需保留储能测试语义；复杂度中 |
+| 脚本 | 事件名→函数名 XML 绑定；宿主对象首参；Lua+C# 双后端 | 同名 Lua 不可覆盖、`Functions.LoadScript` 恒 false、每脚本一个 Script 实例、无沙箱、C# `methods.Add` 冲突抛异常 | 统一覆盖语义会改变 mod 行为，需文档化 |
+| 存档 | 气体量+内能+房间 ID 稳定、参数强类型 schema | `Parameter.ToJson` 首键即 return、`FromJson` 子键数启发、无温度字段 | 迁移旧存档要写转换器 |
+
+---
+
+## 8. 避坑清单（实证化：本项目代码/数据中的真实坑，按严重度）
+
+> 标注「新」= 主报告/`BUG_CATALOG.md` 未收录（本文复核新增）；「复核」= 主报告已列、本文补充推导或修正。所有行号均为仓库真实锚点；未运行验证的结论标注 [推断]。
+
+### 8.1 高严重度（数据/守恒/崩溃/功能失效）
+
+| # | 位置 | 类型 | 现象与触发条件 | 证据 | 建议 |
+|---:|---|---|---|---|---|
+| G1 | `Assets/Scripts/Models/Area/RoomManager.cs:496-502` + `:541-550` | 气体守恒/分配 | **新**·拆分房间时 `ActualFloodFill` 第 5 步把旧房气氛 100% 搬给第一个新房间（`MovePercentageOfAtmosphere(...,1.0f)`），随后第 7 步的 `ratio = newRoom.TileCount/(sizeOfOldRoom-1)` 从已空旧房再搬为 0；拆成 ≥2 个房间时除首块外全部 0 气体；单块拆分则=全搬（碰巧对） | `MovePercentageOfAtmosphere(currentTile.Room.Atmosphere, newRoom.Atmosphere, 1.0f);` 与 `ratio` 两处叠加 | 拆分前快照 `oldAtmosphere` 总量与组分，按每块 `TileCount/(oldCount-1)` 分配；删掉第 5 步的 1.0 搬运（合并路径才需要） |
+| G2 | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:150-194` | 守恒/造气 | **新**·`MoveGasTo` 在 `foreach (GetGasNames())` 内实时调 `GetGasFraction`（分母 `TotalGas` 随每次 `ChangeGas` 减少）：多组分（O2/N2）时第二、三种气体搬运量偏大；**当 `amount == TotalGas`（如 `MovePercentageOfAtmosphere(...,1.0f)`）时第二组分 `partialAmount` 超过源现有量，源只扣真实余量、目的加全额 → 总气量凭空增加**（O2=1,N2=1 搬 2 → 目的得 3）；`DestroyGas(amount)` 同理且多扣内能 | `foreach (var gasName in GetGasNames()) { float partialAmount = amount * GetGasFraction(gasName); ... }` | 先快照 `Dictionary<string,float> fractions` 再循环；补多组分单测 |
+| G3 | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:109-124` | 守恒/温度 | **新**·`DestroyGas(amount)` 循环中实时分母 + `ThermalEnergy -= amount * GetTemperature()`（循环后按已缩小总量算的温度）→ 多组分销毁量不足、内能多扣（O2=1,N2=1 销毁 1：实销毁 1.167、内能按 1.0 扣、剩余 0.833 质量 + TEMP 升高 20%） | 同上 | 先快照 fractions 与 `temperature`；按实际移除质量扣内能 |
+| G4 | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:161-166` + `:190-226` | 温度扩散错误 | **复核**·`GetNeighbours(true,false,true)` 槽位 `[4..7]=NE,SE,SW,NW`；4 条 `AddDiffusionFromSource(wall, tile.North(), neighbours[5], tile.South(), neighbours[6])` 等把 `left/right` 配成"对侧斜角"而非同侧斜角；且 N-S 与 E-W 的 0.5 权重在 4 条中各出现两次（`source=N,middle=S` 与 `source=S,middle=N` 各加一次）= 实际 `1.0×diffusivity`（参数注释预期 0.5×）；斜角对（如 S↔NE）只添加单方向 → 温度反转后不回流（热单向阀） | `AddDiffusionFromSource(tile.Furniture, tile.North(), neighbours[5], tile.South(), neighbours[6])` 等 4 行与 `Tile.cs:375-381` 槽位定义 | 按 `(N,E,S,W,NE,SE,SW,NW)` 明确配对、双向写系数、直连只加一次；加矩阵对称/单测 |
+| G5 | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:244-250` + `AtmosphereComponent.cs:226-229` | 能量守恒 | **新**·传热 `r1.Atmosphere.ChangeEnergy(-energyTransfer); r2.Atmosphere.ChangeEnergy(energyTransfer);`：`ChangeEnergy` 内部 `Mathf.Max(-ThermalEnergy, amount)` 把 r1 的扣减钳到 0，但 r2 仍加全额 → 总内能增加（能量凭空产生），尤其在高温房气体少（`ThermalEnergy` 小）或 `k·ΔT` 大时 | 两侧 `ChangeEnergy` 不对称处理 | `actual = min(energyTransfer, r1.ThermalEnergy)`，双侧同用 `actual`；或 `ChangeEnergy` 返回实际变化量 |
+| G6 | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:125-129` + `World.cs:421` + `WorldGenerator.cs:54-55,286-289` | 功能失效/时序 | **新**·`WorldGenerator.Generate` 先 `ReadXML`→`ReadStartArea`（`world.ReadJson` 内 `FurnitureManager.FromJson` 触发各家具 `OnInstall` → `Heater_InstallAction`/`Rtg_InstallAction` 注册进 `temperature.sinksAndSources`），随后 `ResizeWorld` → `temperature.Resize()` → `sinksAndSources = new List<Furniture>()` 清空；`DefaultStartArea.sav` 有 6 个 `rtg` → 新开局 6 个 rtg 的热源注册被抹掉，不再产热（直到重装/重载？） | `Resize()` 两行；`Generate` 调用顺序；`grep '"Type": "rtg"'`=6 | `Resize()` 不要清空 `sinksAndSources`；热源注册放组件 `Initialize`（与 `Removed` 配对），不要依赖 Lua OnInstall |
+| G7 | `Assets/Scripts/Models/Area/Room.cs:176-195` + `World.cs:308-329` | 存档温度丢失 | **新**·`Room.ToJson` 只写 `{气体名: 总量}`，不写 `ThermalEnergy`；`World.ToJson` 无温度字段；读档 `Room.FromJson` 用 `SetGas(k,v)`，在 `TotalGas==0` 时 `GetTemperature()==0`，`ThermalEnergy += delta*0 = 0` → 所有房间读档后 0 K（除被重新加热的）；`DefaultStartArea.sav` 也无温度字段 | `Room.ToJson` 只遍历 `Atmosphere.GetGasNames()` | 存档加 `ThermalEnergy`（或精确温度+质量）；`FromJson` 先设 gas 再设 energy/温度 |
+| G8 | `Assets/Scripts/Models/Buildable/Components/GasConnection.cs:95-101` | 设备逻辑/热力学 | **复核**·① 消耗路径 `Rate<0` 仍调 `CreateGas(gas, Rate*dt, 0.0f)` → `CreateGas` 对 `amount<0` 直接日志返回 → **消耗永不到账**（应 `DestroyGas`）；② 所有产气温度写死 `0.0f` → 注入 0K 气体，拉低房间平均温度（`T = (E+0)/(G+ΔG)`）；同坑 `OxygenCompressor_OnUpdate`（`Furniture.lua:452` `CreateGas(...,0.0)`）；③ `Efficiency` 只在 `CanFunction` 里读、`FixedFrequencyUpdate` 算出 `efficiency` 却**没有乘进 `CreateGas` 的量**（死变量，`GasConnection.cs:82-86,100`） | `room.Atmosphere.CreateGas(provGas.Gas, provGas.Rate * deltaTime, 0.0f);` | 负 Rate 调 `DestroyGas`；默认注入温度取房间当前温度/设备温度；产量乘 `efficiency` |
+| G9 | `Assets/Scripts/Models/Buildable/Components/PowerConnection.cs:250-274` | 供电判定失效 | **新**·`CanFunction` 末行 `canFunction |= isConnected;`（`IsConnected = 电网有任意生产者`，非 `IsOperating`）→ 消费者只要有发电机连通就 `CanFunction=true`，绕过 `HasPower`/`GetEfficiency`；缺电/电池耗尽时 `heater`、`air_pump`、`metal_smelter` 等仍被判定可运行（`Furniture.IsOperating=true`、Lua `OnUpdate` 照常执行）；另 `FixedFrequencyUpdate` 的 `IsRunning = areAllParamReqsFulfilled` 会覆盖 `CanFunction` 刚写的 `IsRunning`（`pow_is_running` 与真实供电脱钩） | `canFunction |= isConnected;`、两处 `IsRunning = ...` | 生产者/储能才用 `isConnected`；消费者以 `HasPower`/`Efficiency` 为准；`IsRunning` 语义拆分"连接/运行/按需" |
+| G10 | `Assets/Scripts/UtilityNetwork/FluidNetwork.cs:88,149-154` + `FluidConnection.cs:296-300` | 崩溃/功能失效 | **新**·`FluidNetwork.IsPluggedIn` 用 `fluidGrids.First(...)`（非 `FirstOrDefault`）→ 只要 fluidGrids 非空且该连接不在其中就抛 `InvalidOperationException`；`FluidConnection.FluidConnectionRemoved` 无条件调 `FluidNetwork.Unplug(this)` → 移除一个已脱离/未接入的流体设备可能崩；另 `Utility.UpdateGrid/PlaceInstance` 硬编码 `PowerNetwork` 注册/移除网格（`Utility.cs:264,413,609,638,646`），`FluidNetwork.RegisterGrid` 全库无调用 → 流体管线 Grid 从不进入 `fluidGrids`，`FluidConnection.OnReconnecting` 只调 `FluidNetwork.PlugIn(this)` 找不到管线网格就新建空 Grid（每个设备自己的网格，或同 SubType 全部并进第一个全局网格）→ **流体管线不连通、流网退化为全局同 SubType 共网** | `Grid fluidGrid = fluidGrids.First(...)`；`World.Current.PowerNetwork.RegisterGrid(...)` | `FirstOrDefault`；按 utility typeTag 路由到对应网络；`FluidNetwork.RegisterGrid` 接到 `Utility.UpdateGrid`；移除空 Grid |
+| G11 | `Assets/Scripts/UtilityNetwork/Grid.cs:162-264` | 经济模型缺陷 | **新/复核**·① `producersVarying` 声明后从未累加（`Tick` 里恒 0，最终 `producers = producersStable + producersVarying` 死赋值）；② `currentLevel<0` 分支的 `curLevelWithVaryingOutput` 未用，只置 `OutputIsNeeded=true`，本 tick 供电未改善；③ 早退 `producersStable>0 && currentLevel.IsZero() → IsOperating=true; return;` 不重置 `Efficiency`（残留上次值）、不结算储能；④ `Efficiency` 计算中 `currentLevel<0 && consumersVarying>0` 时把 `currentLevel=0` 且 `IsOperating` 要求 `Efficiency==1f` → 任何缺口下无变效率消费者全停（即便可变消费者拿到部分效率）；⑤ `FillStorage`/`EmptyStorage` 顺序依赖 `HashSet` 遍历序（储能充放电先后不确定）；⑥ `secondsPassed = 0` 归零不扣 `secondsToTick`（丢余量） | `float producersVarying = 0f;` 后无赋值；`curLevelWithVaryingOutput` 未用；`IsOperating = currentLevel >= 0.0f && Efficiency == 1f;` | 重写 `Tick`：先分类稳定/可变产出与消费、按需开关迭代至收敛（或明确一帧延迟）；效率与 `IsOperating` 语义分开；储能排序稳定；累减 tick 时间 |
+| G12 | `Assets/Scripts/Models/Area/RoomManager.cs:171-194` + `Utilities/AtmosphereUtils.cs:16-35` + `Room.cs:53-56` + `World.cs:484` | 气体泄漏失效 | **复核/新**·① `EqualiseGasByTile` 跳过 `t.Room == null`（注释称即 outside），但 `FillTilesArray` 把初始房间设为 `OutsideRoom` 对象（非 null）→ 语义不一致（读档 `RoomID:-1` 变 null 后才被跳过）；② 对 `OutsideRoom` 做 `EqualizeRooms`：`OutsideRoom.TileCount==0`（`ReturnTilesToOutsideRoom`/`FillTilesArray` 只改 `tile.Room` 不 `AssignTile`），`targetPressure = (g1+0)/(t1+0)=P1` → `gasNeeded=0` → **泄漏到太空恒搬 0**；若两邻房均为 `OutsideRoom` → 分母 `0+0` → `targetPressure=NaN` → `gasNeeded=NaN` → `Mathf.Min(max,NaN)` → `MoveGasTo(NaN)` 被 `IsNaN` 守卫拒绝（日志刷屏，不崩）；③ 门/通风口 `GetNeighbours()` 默认无垂直邻（无 diag）→ 多层建筑上下层不交换气体；④ `leakFactor` 名字掩盖了"maxGasToMove"语义 | `targetPressure = (room1.Atmosphere.GetGasAmount() + room2.Atmosphere.GetGasAmount()) / (room1.TileCount + room2.TileCount);` | 室外用显式"真空汇"（无限容量、0 压，压力按 `max(0.02,P)` 等小系数泄到 sink）；`OutsideRoom.TileCount` 用真实瓦片数或特殊分支；多层考虑垂直邻 |
+| G13 | `Assets/Scripts/Models/Area/RoomManager.cs:506-538` | 性能/逻辑 | **复核**·`connectedToSpace=true` 后**没有 break**，继续把整个连通域 BFS 完（注释说"immediately end the flood fill ... otherwise would take ages"，实际没有）；大室外连通域拆一格墙会遍历整片 | `:509-517` 注释与代码 | 首次触底即 `break`/清空队列；或在 BFS 前先做"室外域标记"预判 |
+| G14 | `Assets/Scripts/Models/Area/RoomManager.cs:292` + `Tile.cs:586` + `World.cs:350-353` | 空引用/语义不一致 | **新**·① 读档后 `RoomID:-1` 瓦片 `Room==null`（`RoomManager[-1]` 返回 null），而新建世界这些瓦片是 `OutsideRoom` 引用；`RoomManager.FromJson` 后不重新泛洪 → 读档后 `Tile.Room==null` 的格子上：`Tile.GetGasPressure(gas)` 取四邻最低压（边缘 `North()` 为 null 时 `North().Room` 空引用[推断]）、`Furniture.IsValidPosition` 的 `OutdoorOnly` 检查 `tile.Room == null` 通过不了（室外设备无法放在这些格？）、`Tiles.lua` 的 `tile.Room.IsOutsideRoom()` 在 Lua 抛 nil 错误、`TileType.CanBuildHere` 返回 null/false；② `RoomManager.cs:292` `sourceTile.Down() != null && sourceTile.Down().Room.IsOutsideRoom()`——`Down()` 非 null 但 `Room==null`（读档 -1 格/家具格）时空引用；③ `TemperatureDiffusion.GenerateHeatFromFurniture` `furniture.Tile.Room.IsOutsideRoom()` 对 `Room==null` 的格子空引用（如读档后玩家在 `-1` 的 `floor` 上放 heater） | `Room = World.Current.RoomManager[(int)tileToken["RoomID"]];`；`:292`；`TemperatureDiffusion.cs:257` | 读档把 -1 映射为 `OutsideRoom`；所有 `tile.Room` 访问先判空或用 `GetRoomOrOutside()` |
+| G15 | `Assets/Scripts/Models/InputOutput/ModsManager.cs:56`、`Functions.cs:36-58`、`CSharpFunctions.cs:63-114,182-191` + `OverlayFunctions.cs:1,14,25` | 脚本系统 | **新/复核**·① `Functions.LoadScript` 的 `bool result` 恒 `false` 返回（未赋值）；② C# 加载跳过 `System.Core` 程序集但 `OverlayFunctions.cs` 使用 `using System.Linq; ...FirstOrDefault`（`OverlayFunctions.cs:1,14,25`）→ 可能编译失败，`power_network`/`fluid_network` Overlay 报缺函数[推断，需运行验证]；③ `CreateDelegates` 的 `methods.Add(method.Name, method)` 对重载/同名同文件方法抛 `ArgumentException` → 整个 C# 文件加载失败；④ 同名 Lua 函数基准先加载先命中 → mod 无法覆盖；同名原型后加载覆盖 → 三类资源覆盖语义不一致；⑤ 顶层 Lua 运行时异常（非语法错误）穿出 `LoadScript`、`ModsManager` 不捕获 → 中断后续加载[推断]；⑥ 无任何热重载/文件监听（`grep reload|watch|FileSystemWatcher` 皆无），只有 `Run_LUA` 一次性执行 | 见左 | 统一加载/覆盖策略；C# 编译只引用受控白名单并收集完整诊断；Lua 顶层异常 try/catch；提供 reload 命令 |
+| G16 | `Assets/StreamingAssets/Data/SheduledEvents.xml` vs `ModsManager.cs:92`；`ModsManager.cs:127` | 资源加载缺失 | **新**·`LoadPrototypes("ScheduledEvents.xml", ...)` 但磁盘文件名为 `SheduledEvents.xml`（拼写少 c）→ `LoadTextFile` 的 `File.Exists` 静默跳过，无日志，ScheduledEvent 原型不加载；`PerfanceHUDCommands.lua` 拼错（磁盘 `PerformanceHUDCommands.lua`）→ 仅 LogError（BUG #16） | 文件名与调用对照 | 文件名用常量清单/资源清单校验；加载失败必须报错 |
+| G17 | `Assets/StreamingAssets/Data/Furniture.xml:1131-1133` + `Furniture.cs:537-545` + `Furniture.lua:467-475` + `Furniture.xml:798-848` | 半成品/死路径 | **新**·`oxygen_compressor` 在 XML 中**没有 `PowerConnection` 组件**（`:798-848` 只有 Params 与 Actions），因此 `Furniture.IsOperating` 恒 true、`OnPowerOff` 永不触发（`OxygenCompressor_OnPowerOff` 死函数）；`heater` 因 G9 与温度系统不查 `IsOperating` → 断电也产热；`rtg` 的 `OnUpdateTemperature`（`Furniture.xml:1154`）无 Trigger 且 `Rtg_UpdateTemperature` Lua 函数不存在 | 见左 | 设备加电/功耗检查；温度源与设备运行状态绑定；清理死声明或接线 |
+| G18 | `Assets/Scripts/Models/Functions/Parameter.cs:242-255,257-277` + `Furniture.cs:817-842` | 存档数据丢失 | **复核**·`ToJson` 在 `foreach` 第一次迭代即 `return contentsJson;`（多键参数组只存 1 个键）；`FromJson` 以 `Children().Count()>1` 判嵌套组（单子键组当标量）；读档后多键家具参数除首键外全部回退到原型默认值（如 door 的 `is_opening`/`thermal_diffusivity`、heater 的 `pressure_threshold`、rtg 的 `pressure_threshold`、`accumulator` 的 `pow_accumulator_index` 等）；`Parameter` 全部字符串化存储 + 索引器自动建键 | `return contentsJson;` 在循环体内；`if (valueToken.Children().Count() > 1)` | 循环结束后 return；用显式类型 schema；`ToJson/FromJson` 往返单测 |
+| G19 | `Assets/Scripts/Models/Functions/CSharpFunctions.cs:63-114` + `CommandFunctions.cs:25-34` + `LuaFunctions.cs:19-47` | 安全（开发工具） | **复核**·C# 热脚本在进程内编译并反射调用任意 `public static`，可访问 `World/WorldController/Settings/CharacterManager` 及 `System.IO/Reflection`；Lua 注册 `WorldController`、`DevConsole`、`Settings` 等全局；`Run_LUA` 可执行任意 Lua 字符串；仅适用于可信 mod/开发环境 | 见左；`ConsoleCommands.xml:14`（`Run_LUA` 标签 `LUA, Modding, Compile`） | 发行版禁用热编译/控制台；mod 权限分级；独立进程沙箱 |
+| G20 | `Assets/Scripts/Models/Area/RoomManager.cs:545-549` | 除零 | **新**·`sizeOfOldRoom - 1` 当旧房只有 1 格（墙放在 1 格房间里）→ 除零，`ratio=Infinity`；`MovePercentageOfAtmosphere` 的越界检查只 `Log` 不 clamp，随后 `MoveGasTo(ratio*GetGasAmount())` 被 `Mathf.Min(TotalGas, amount)` 截为 TotalGas（即概率性清空旧房，但 `ratio` 为 `Infinity` 时日志刷屏；若旧房 0 格则 `0/ -1`=0）；虽不崩但逻辑错 | `float ratio = ... newRoom.TileCount / (sizeOfOldRoom - 1)` | 用 `max(1, sizeOfOldRoom - 1)` 或按实际可用瓦片数分配 |
+
+### 8.2 中严重度（功能偏差/性能/维护）
+
+| # | 位置 | 类型 | 现象/触发条件 | 证据 | 建议 |
+|---:|---|---|---|---|---|
+| M1 | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:33-41,131-143,145-179` | 生命周期/性能 | 温度矩阵只在 `FurnitureManager.Created`（`RoomEnclosure` 家具）与 `Removed` 时置脏；`Tile.SetTileType`/房间拆分合并/房间行为（不产生家具事件）不会置脏 → 矩阵残留旧 `Room` 对象引用，之后 `UpdateTemperature` 对已移除房间仍遍历（旧房 `TotalGas` 已被搬空→T=0、`sqrt(0)=0` 多数无影响，但硬引用泄漏到下次重算）；`RecomputeDiffusion` 每次全图 O(W·H·D) 三重循环 + 每个 enclosure 一次 `GetNeighbours(true,false,true)`（分配 10 元数组）+ 末尾空双重 foreach 调试循环 | `World.Current.FurnitureManager.Created += OnFurnitureCreated;` `:172-178` 调试循环 | 订阅 `RoomManager` 事件 + 局部重算；删调试循环；缓存邻接表 |
+| M2 | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:28-41` | 性能 | 构造器先 `RecomputeDiffusion()`（`World.SetupWorld` 中 `FurnitureManager` 刚建为空、但全图 `W*H*D` 次 `GetTileAt` 仍照扫）→ 开局一次无意义全图扫描；`World.ResizeWorld`→`Resize()` 再扫一次 | `RecomputeDiffusion();` 在构造器首行 | 构造时只初始化空字典，不扫图 |
+| M3 | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:255-271` | 日志/除零 | 每 tick 对每个热源 `UnityDebugger...Log("Atmosphere", "Generating heat: ...")`（热源多时日志刷屏/性能）；`pressure_threshold` 为 0 时除零 → NaN → `Mathf.Clamp01(NaN)` 得到 NaN → `ChangeEnergy(NaN)` 污染 `ThermalEnergy` | `:264,268` | 去掉或降级为 Verbose；参数校验 >0 |
+| M4 | `Assets/Scripts/Models/Area/RoomManager.cs:213-262,312-354` | 重复逻辑/维护 | `floodFillingOnTileChange` 与普通拆分/合并分支大段复制粘贴（约 180 行），且放家具分支只泛洪四邻、改瓦片类型分支泛洪源格+`Down()`（不对称）；`oldRoom.TileCount > 0` 只日志；`Remove(oldRoom)` 与后续 `oldRoom` 访问靠"stale data"（作者 FIXME ×3） | `:222-224`、`:378-379` FIXME | 抽出统一 `SplitRoom/JoinRoom`；移除前快照 |
+| M5 | `Assets/Scripts/Models/Area/Tile.cs:306-345` | 语义/空引用 | `Tile.GetGasPressure(gas)` 在 `Room==null` 时取四邻最低压——`North().Room` 在 `North()` 为 null（地图边缘）时 NRE；且"取最低压"用于 `Need.lua` 的 O2 判定（`CurrTile.GetGasPressure("O2")`）——墙格/读档 -1 格上的角色会读邻房最低 O2，可能被邻居拖累；此外 `GetNeighbours` 返回大小 10 固定数组并 LINQ `Where(...).ToArray()`（每次分配） | `Tile.cs:311-345,367-399` | `GetNeighbour` 判 null；气体压力查询统一走 `GetRoom()`；用池化/缓存数组 |
+| M6 | `Assets/Scripts/Models/Area/RoomManager.cs:171-194` | 语义 | `EqualiseGasByTile` 对四邻去重收集房间，两两 `EqualizeRooms`；门格自身 `Room==null` 被跳过；`GetNeighbours()` 不含对角/垂直；`leakFactor` 名为系数实为最大量；无上下层泄漏 | `:174-193` | 见 G12；参数改名 `maxGasPerUpdate` |
+| M7 | `Assets/Scripts/Models/Buildable/Furniture.cs:509-564` | 逻辑 | `FixedFrequencyUpdate` 对 `components`（HashSet，无序）逐个 `CanFunction`；`canFunction==false` 时 `OnPowerOff` 仅在 `prevUpdatePowerOn` 真时触发一次随后 `return`（组件 `FixedFrequencyUpdate` 不跑 → `GasConnection` 的 `IsRunning`/`PowerConnection` 的 `Efficiency` 不更新）；`IsOperating` 在组件 `CanFunction` 之后写、但 `OnUpdate` 在组件更新之前；`RequiresSlowUpdate` 在拷贝构造时一次性算好（`Furniture.cs:154-156`），若运行时动态 `EventActions.Register("OnUpdate", ...)` 不会自动注册到 TimeManager（本项目无此调用但 mod 可能） | `:154-156,514-558` | 组件列表改有序 `List`；显式生命周期；`RequiresSlowUpdate` 动态重算或提供 `SetXxxUpdate` |
+| M8 | `Assets/Scripts/Models/Area/RoomBehavior.cs:178-185` + `Furniture.lua:46-111` | 未接线 | `RoomBehavior.Update` 全库无调用者（BUG #6）；气闸泵只在角色尝试进门时靠 `IsEnterable_AirlockDoor` 驱动 `PumpIn/PumpOut/PumpOff` → 不进门不泵气；若气闸房间因拆分/合并丢 `RoomBehaviors`（`Room` 新建默认空字典，`DoRoomFloodFill` 不迁移 `RoomBehaviors`）→ `HasRoomBehavior` false → `IsEnterable_AirlockDoor` 走到 `airlock_controlled=true` 但两行 `HasRoomBehavior` 分支都不进 → 函数无 `return` → Lua 返回 nil → C# `ret.Number` 为 0 → `(Enterability)0 == Yes` → **气闸门被当作可通行**（按压力锁无效）[推断]；另 `IsEnterable_AirlockDoor` 假定 `adjacentRooms[1]`/`[2]` 存在，门只邻 1 个房间时 Lua 索引 nil 运行时报错被吞 → `ret=null` → `Furniture.IsEnterable` 的 `ret.Number` NRE[推断] | `RoomBehavior.lua` 等；`Room.cs:29`（构造新字典）；`Furniture.cs:626-627` | `Update` 接入慢更；`RoomBehavior` 随房间拆分/合并迁移/失效通知；Lua 函数保证返回值且 C# 侧判 null |
+| M9 | `Furniture.lua:34-37,50,79`；`RoomBehavior.lua:35,50,64` | 时间源 | Lua 用 `os.clock()` 存 `pump_off_time`（墙钟秒）并比较 >2s 冷却：游戏暂停/倍速/后台时冷却不随游戏时间缩放（8 倍速下实际冷却拉长 8 倍）；`pump_off_time` 初值 0、首次调用 `os.clock()` 可能很大 → 首次立即通过 | 见左 | 用游戏时间（`TimeManager.GameTime` 或 `WorldTime`）并在脚本注入 `Time` 全局 |
+| M10 | `Furniture.lua:601-624` vs `:692-720` | 重复定义 | `Berth_TestSummoning`/`Berth_SummonShip`/`Berth_DismissShip` 在同文件定义两次，后者覆盖前者；两次里 `shipManager`（小写）与 `ShipManager`（Pascal）不一致 → 至少一份必为 nil（MoonSharp 大小写敏感时）[推断] | 见左 | 去重；统一命名 |
+| M11 | `Assets/StreamingAssets/LUA/Overlay.lua:14-24,49-58,61-73` | 脚本错误/死实现 | `oxygenValueAt` 里 `tile.room.GetGasAmount("O2")`——`Room` 类无 `GetGasAmount`（只有 `Atmosphere.GetGasAmount`）→ 运行期 Lua 错被 `LuaFunctions.Call` 吞掉返回 null → `OverlayMap.valueAt` 对 null `CastToNumber` 记一次日志返回 0 → 氧气 Overlay 恒 0[推断]；`tile.room` 小写 vs C# `Tile.Room` 大小写问题[推断]；`multiplier = 12,8` 逗号式=8（BUG #27）；`thermalDiffusivityValueAt` 恒 255、`heatGenerationValueAt` 恒 0（dummy，`Overlay.xml:13-14` 原型仍在） | `Overlay.lua:21,27-28,56,61-73` | 修 `room.Atmosphere.GetGasAmount` 或 `GetGasPressure`；删 dummy 原型或实现 |
+| M12 | `Assets/Scripts/Models/Functions/EventAction.cs:30-37` | 浅拷贝 | `Clone()` 的 `actionsList = new Dictionary<string, List<string>>(actionsList)` 共享 value `List<string>` → 克隆实例 `Register/Deregister` 会污染原型及其它实例 | 见左 | 深拷贝每个 List |
+| M13 | `Assets/Scripts/Models/Functions/LuaFunctions.cs:51,59-73,85-88,137-150` | 健壮性 | `HasFunction` 用 `script.Globals[name] != null`——MoonSharp 取不存在全局返回 `DynValue`（Nil，非 C# null）→ 可能永远 true，`Functions.GetFunctions` 首命中后调用 nil 函数抛运行时错误被吞[推断，需验证 MoonSharp 版本行为]；`LoadScript` 只捕 `SyntaxErrorException`；`Call<T>` 对 `Call` 返回 null 时 `ToObject<T>` NRE；`throwError` 参数在 `Call` 的 catch 里未使用（运行时错误不会抛） | 见左 | 用 `.IsNil()` 判断；统一 catch `InterpreterException` |
+| M14 | `Assets/Scripts/Models/Functions/CSharpFunctions.cs:63-89,203-214` | 复现/缓存 | 先 `GetCompiledAssembly(scriptName)` 若同 `scriptName` 已有编译产物则复用而不重编译（`scriptName` 实际传 `functionsName` 如 `"Furniture"`，不是文件名）→ 同函数容器下的第二个 C# 文件或改动后的源码可能复用旧程序集（或与 `methods.Add` 冲突）；`GetCompiledAssemblyForScript` 死方法；`CompilingResult.Reset` 未被调用 | `var resAssembly = GetCompiledAssembly(scriptName); if (resAssembly == null) { evaluator.Compile(...); ... }` | 用文件哈希/版本命名连接点，不复用；记录编译结果 |
+| M15 | `Assets/Scripts/Models/InputOutput/ModsManager.cs:36-40,204-244` | Mod 加载健壮性 | `GetDirectories()` 返回顺序未排序（依赖文件系统）→ 多 mod 覆盖/同名函数先后不确定；`LoadTextFile` 对 mod 根目录平铺查找、base 用子目录（`LUA/CSharp/Data`）不一致；`LoadDirectoryAssets` 对 mod 用 `<mod>/Images`；无 mod 开关/版本/依赖/白名单；`ModsManager` 每次场景加载重新全量读盘（无缓存）；`GameEvent.lua` 的 `World.Current.Width / 2` 浮点除传给 `int` 参数在奇数宽度下 MoonSharp 转换可能异常[推断] | 见左 | 显式排序/清单；统一 mod 目录约定；加载结果汇总 |
+| M16 | `Assets/Scripts/Controllers/Sprites/...`、`OverlayMap.cs:372-384` | 性能 | Overlay 每 5 秒 `Bake()` 对**整张地图每格**调用一条 Lua（`FunctionsManager.Overlay.Call`）+ `Power/Fluid` overlay 每格调 C# `PowerNetwork.FindId`（`ToList().IndexOf` O(G)）→ 1 万格×每 5s×（Lua 调用 + 分配）成本高；温度/氧气 overlay 同 | `OverlayMap.cs:284,370-384`；`PowerNetwork.cs:126-129` | 批量 C# 侧填数组、只重算脏格、缓存 grid 索引 |
+| M17 | `Assets/Scripts/Models/Time/TimeManager.cs:224-250,306-312` | 调度细节 | `ProcessUpdatables` 每帧 `new IUpdatable[count]` 两次拷贝（GC）；`RegisterSlowUpdate` 用 `OrderBy(list => list.Count).First()` 每次 LINQ 排序（注册时一次性，OK），但慢更桶按"当前最短"分配，不是轮转分桶——先注册的慢更对象落桶 0 后，后续填充桶 1..9 再回到桶 0，分布近似均匀（可接受）；`accumulatedTime.Sum()` 每帧 LINQ 求和（10 元素，开销小）；`FixedFrequency` 以 `TotalDeltaTime`（≥0.2 的累计）为 dt、随后 `TotalDeltaTime = 0` 再 `+= deltaTime`（顺序上把本帧 dt 计入下个周期）——dt 语义正确但事件触发相位偏一帧 | 见左 | 用环形缓冲存累计和；预分配数组 |
+| M18 | `Assets/Scripts/Models/Buildable/Utility.cs:598-661` | 递归/重入 | `UpdateGrid` 用递归 DFS 传播网格（长线管线栈深度=线长）；`gridUpdatedThisFrame` 每帧只允许一次，`RunNextFrame` 复位；一帧内连续放两段相邻管线时第二段可能因第一段已传播而跳过/或反之（取决于顺序）[推断]；`Utility.Deconstruct` `RemoveGrid(Grid)` 直接整网移除（其它成员掉线到下一帧 `UpdateGrid` 修复） | 见左 | 迭代 BFS + 并查集/版本号；`RemoveGrid` 仅空网 |
+| M19 | `Assets/Scripts/Models/Buildable/Furniture.cs:386-392` | 逻辑 | `HasComponents => components != null || components.Count != 0` 恒真（BUG #9） | 见 BUG #9 | `components.Count > 0` |
+| M20 | `Assets/Scripts/UtilityNetwork/Connection.cs` 全文件；`Room.cs:20,28` `deltaGas`；`Grid.cs:164-168,201,216`；`TemperatureDiffusion.cs:172-178`；`CSharpFunctions.cs:216-226` | 死代码 | 旧 `Connection`（仅注册给 Lua 全局）、`Room.deltaGas`、`producersVarying` 等未使用变量、`GetCompiledAssemblyForScript`、`RecomputeDiffusion` 调试循环、`PowerGenerator_FuelInfo`/`SolarPanel_OnUpdate`（已注释）/`Rtg_UpdateTemperature`（未定义）等；增加阅读负担与误判风险 | 见左 | 清理或标注 |
+| M21 | `Assets/Scripts/Models/Area/Room.cs:235-260` | 计算重复 | `GetBorderingTiles()` 每次调用对每个 tile 四邻扫 Furniture；`DefaultIsValidRoom` 与 `Control` 各调一次（`innerTiles.Union(borderTiles).ToList()` 再 LINQ）——放/查 RoomBehavior 时开销可接受，但无缓存 | 见左 | 缓存边界/需求满足结果，房间变化失效 |
+| M22 | `Assets/Scripts/Models/Buildable/Components/Workshop.cs:182-191` | 空引用/错字段 | **复核**·`if (HaulConditions != null) areAllHaulParamReqsFulfilled = AreParameterConditionsFulfilled(RunConditions.ParamConditions);`——若只配 Haul 未配 Run → NRE；字段用错（应 `HaulConditions`）（BUG #7） | 见左 | 修字段与判空 |
+| M23 | `Furniture.xml:1-39` 注释与 `TemperatureDiffusion.cs:192` | 注释误导 | `Furniture.xml:25-29` 注释"0 means NO temperature exchanged；Leave default (nothing) if furniture has no isolation effect"——实际未填时 `ToFloat(0)` 取默认 0 = 绝热（`astro_wall`/`air_pump` 中招），注释暗示的"缺省=无隔离=应有导热"相反；`thermal_diffusivity` 语义/取值无调参依据 | `Furniture.xml:25-29`、`TemperatureDiffusion.cs:192` | 文档写清默认值语义；对 `astro_wall` 明确设值 |
+| M24 | `Assets/Scripts/Models/Area/World.cs:340-366` | 加载顺序 | 读档：`SetupWorld` 新建全部管理器（`temperature` 构造时全图空扫）→ `RoomManager.FromJson` → `TilesFromJson` → `FurnitureManager.FromJson`（`doRoomFloodFill=false` 不泛洪，靠存档 RoomID）→ ... → 只重建 `tileGraph` 不重建 `roomGraph`（惰性）；`temperature` 脏标记由 FromJson 放置 enclosure 家具触发；`RoomBehaviors.FromJson` 按 `RoomId` 下标 `this[roomId]` 若房间数/顺序不符会 NRE 或挂错房间；`Tile.FromJson` 的 `RoomID:-1` 变 null（G14） | `:350-365`；`RoomManager.cs:445-454` | 读档后统一重建派生数据 + 校验 RoomID 映射 |
+| M25 | `Assets/Scripts/Models/Area/RoomManager.cs:408-432` | 存档缺字段 | `RoomManager.ToJson` 只写气体映射（`Room.ToJson`）；无 `RoomBehaviors` 的 `ControlledFurniture`（运行时重建）、无 `deltaGas`（本来死）、无房间瓦片数（从 `Tiles.RoomID` 重建）；`Rooms` 数组顺序即 ID；`RoomManager.FromJson` 直接 `new Room(); Add(r); r.FromJson(room)`——若 mod 删房间/合并房间导致下标变化，存档 `RoomBehaviors` 的 `Room` 下标与 `Tiles` 的 `RoomID` 全漂移 | 见左 | 稳定 `RoomId`；存档存 `rooms[{id, gases, energy}]` |
+
+---
+
+## 9. 端到端调用链与证据锚点索引
+
+### 9.1 链 A：玩家在房间内建一堵 `steel_wall` → 房间拆分/气体分配/温度矩阵/渲染/存档
+
+```
+玩家左键/拖拽（BuildModeController.DoBuild → MouseController）
+  → BuildModeController.TryPlaceFurnitureAt(tile) → 创建 Build 作业（Job）
+  → 角色执行建造 Job 完成 → FurnitureManager.ConstructJobCompleted(job)            FurnitureManager.cs:106-114
+      → FurnitureManager.PlaceFurniture(furn, tile)
+          1) Furniture.PlaceInstance(proto, tile)                                    Furniture.cs:427-483
+              • Tile.PlaceFurniture(furnObj) → 写入 tile.Furniture（1×1）           Tile.cs:206-229
+              • foreach component.Initialize(furnObj)（PowerConnection 注册 Removed） BuildableComponent.cs:169-174
+              • EventActions.Trigger("OnInstall", furnObj)  → Lua                     Furniture.cs:480
+          2) furniture.Removed += OnRemoved；furnitures.Add；TimeManager.Register[Slow/Fast]Update   FurnitureManager.cs:74-85
+          3) doRoomFloodFill && furniture.RoomEnclosure →                          FurnitureManager.cs:88-92
+                RoomManager.DoRoomFloodFill(tile, splitting:true, tileChange:false) RoomManager.cs:312-354
+                  ∀ neighbour t: ActualFloodFill(t, oldRoom, sizeOfOldRoom)         RoomManager.cs:456-556
+                     BFS 四邻+垂直；遇 HasClearLineToBottom → connectedToSpace        :506-528
+                     第 5 步 MovePercentageOfAtmosphere(oldRoom.Atmo, newRoom.Atmo, 1.0)  :501（G1 隐患）
+                     第 7 步 ratio = newRoom.TileCount/(sizeOfOldRoom-1)             :547-549
+                     Add(newRoom) → World.Adding → roomGraph = null                   World.cs:449
+                sourceTile.Room = null; oldRoom.UnassignTile(sourceTile); Remove(oldRoom)  :335-353
+                jobQueue.ReevaluateReachability()
+          4) World.OnFurnitureCreated（MovementCost != 1 → tileGraph.RegenerateGraphAtTile(furniture.Tile)） World.cs:560-575
+          5) FurnitureManager.Created → TemperatureDiffusion.OnFurnitureCreated → recomputeOnNextUpdate = true  TemperatureDiffusion.cs:131-138
+          6) FurnitureSpriteController.OnCreated → 建 GameObject/Sprite                 FurnitureSpriteController.cs（Created 订阅）
+    下一定频 tick（0.2s 游戏秒）World.TickFixedFrequency → temperature.Update → UpdateTemperature：
+          recomputeOnNextUpdate → RecomputeDiffusion（全图 O(W·H·D) + 逐墙 AddDiffusionFromSource，含 G4 下标缺陷） TemperatureDiffusion.cs:145-179
+          遍历 diffusion 传热能量（G5 单侧 clamp）                                          :240-252
+    存档（AutosaveManager/Save）：World.ToJson → Rooms(gas only)/Tiles(RoomID)/Furnitures(Parameters bug G18)/Utilities ...  World.cs:308-329
+```
+
+### 9.2 链 B：角色通过压力锁气闸门（气闸泵循环）
+
+```
+角色状态机寻路到门格 → Tile.IsEnterable() → Furniture.IsEnterable()（Lua）   Tile.cs:543-558；Furniture.cs:619-628
+  → Lua IsEnterable_AirlockDoor(furniture)                             Furniture.lua:46-111
+      • pressure_locked==false → 普通门：is_opening=1 → ENTERABILITY_YES/SOON
+      • pressure_locked==true：
+          neighbors = furniture.Tile.GetNeighbours(false)（4 邻，过滤 nil）      :59-68
+          airlock_controlled==false：比较 adjacentRooms[1]/[2].GetGasPressure()（Round 3 位） → YES/SOON/NO
+          airlock_controlled==true 且 adjacentRooms[1]或[2].HasRoomBehavior("roombehavior_airlock")：
+              inside/outside 判定 → |Ptr_in - Ptr_out| > tolerance(0.005)：    :92
+                  inside < outside → inside.RoomBehaviors["roombehavior_airlock"].CallEventAction("PumpIn", outside.P)
+                  else             → CallEventAction("PumpOut", outside.P)
+                  return ENTERABILITY_SOON（门不开）
+              否则若 openness>=1 → CallEventAction("PumpOff") → ENTERABILITY_YES    :100-103
+  → RoomBehavior.CallEventAction → EventActions.Trigger("PumpIn"/"PumpOut"/"PumpOff", this, params)
+      → FunctionsManager.Get("RoomBehavior").CallWithInstance([fn], roomBehavior, params)   EventAction.cs:102-111；Functions.cs:90-113
+      → RoomBehavior.lua：PumpIn_Airlock/PumpOut_Airlock/PumpOff_Airlock        RoomBehavior.lua:33-71
+          设置 ControlledFurniture["pump_air"] 各泵的 source_pressure_limit/target_pressure_limit/active/flow_direction_up
+          （冷却：os.clock() - pump_off_time > 2s；pump_off_time 为墙钟 —— M9）
+  → 下一慢更周期（~10 帧）：Furniture.FixedFrequencyUpdate（TimeManager 慢更桶）  Furniture.cs:509-564
+      → components.CanFunction（PowerConnection：CanFunction=HasPower/GetEfficiency 被 |=isConnected 绕过 —— G9）
+      → EventActions.Trigger("OnUpdate", pump, deltaTime) → Lua AirPump_OnUpdate  Furniture.lua:484-530
+          • 取 N/S/W/E 四格；按 flow_direction_up 定 sourceRoom/targetRoom（优先 N/S 双非 null，否则 W/E）
+          • if Psrc > source_pressure_limit && Ptgt < target_pressure_limit:
+                 sourceRoom.Atmosphere.MoveGasTo(targetRoom.Atmosphere, gas_throughput*dt)   （含 G2 组分 bug）
+      → Room 压力改变（GetGasPressure = TotalGas / TileCount）
+  → 下一帧角色再次尝试进门 → IsEnterable_AirlockDoor 比较两房压力相等 → is_opening=1 → openness≥1 → YES
+  → 温度：门/气闸 `thermal_diffusivity` 0.15/0.2 通过 TemperatureDiffusion 的（有缺陷的）矩阵在房间间传热
+```
+
+### 9.3 链 C：一个游戏 tick 的环境系统调用序
+
+```
+Unity 每帧 GameController.Update() → TimeManager.Instance.Update(Time.deltaTime)          GameController.cs:81-84；TimeManager.cs:175-221
+  ├─ EveryFrame(time 未缩放): 输入/相机/... 
+  ├─ nextFrameActions（如 Utility.gridUpdatedThisFrame 复位）
+  ├─ EveryFrameNotModal(time): ...
+  ├─ 若未暂停且非 Modal：GameTime += time*TimeScale；EveryFrameUnpaused(deltaTime):
+  │     ├─ Scheduler.Update → AutosaveManager/HeadlineGenerator...
+  │     └─ ProcessUpdatables(deltaTime)：TimeManager.cs:223-250
+  │          • fastUpdatables 每个 EveryFrameUpdate（Character/门 OnFastUpdate：CharacterAnimation.Update）
+  │          • slowUpdatablesLists[timePos] 每个 FixedFrequencyUpdate(accumulatedTime.Sum())
+  │                家具：组件 CanFunction → IsOperating → Lua OnUpdate → 组件 FixedFrequencyUpdate → Animation
+  │                角色：Character.FixedFrequencyUpdate 抛 NotImplementedException（未注册）
+  ├─ TotalDeltaTime >= GameTickDelay(0.2) → FixedFrequency(TotalDeltaTime):
+  │     World.TickFixedFrequency(deltaTime)（订阅 FixedFrequencyUnpaused 才在暂停时跳过）     World.cs:548-554
+  │       ├─ temperature.Update(deltaTime) → TemperatureDiffusion.UpdateTemperature           TemperatureDiffusion.cs:228-253
+  │       │      RecomputeDiffusion 若脏 → 热源 GenerateHeatFromFurniture → 房间对能量传递
+  │       ├─ PowerNetwork.Update(deltaTime) → 累加 secondsPassed≥1.0 → Tick → 每个 Grid.Tick()  Grid.cs:162-264
+  │       └─ FluidNetwork.Update(deltaTime) → 同上（FluidNetwork.cs）
+  └─ TotalDeltaTime = 0; TotalDeltaTime += deltaTime（本帧 dt 计入下一周期）
+```
+
+### 9.4 链 D：Mod 加载与脚本调用
+
+```
+WorldController.OnEnable（场景 _World）                                                 WorldController.cs:47-81
+  ├─ new FunctionsManager()（静态 actions 重建 13 个容器）                                  FunctionsManager.cs:15-32
+  ├─ new PrototypeManager()（18 个 PrototypeMap）
+  ├─ new CharacterNameManager/SpriteManager/AudioManager
+  ├─ PrototypeManager.ScheduledEvent.Add(ping_log C# 事件)
+  ├─ modsManager = new ModsManager()                                                      ModsManager.cs:17-31
+  │     ├─ mods = GetModsFiles()（StreamingAssets/Data/Mods 的一级子目录）
+  │     ├─ LoadSharedFiles()：CommandFunctions.cs/ConsoleCommands.lua→DevConsole、ConsoleCommands.xml、
+  │     │     SettingsTemplate.xml、PerformanceHUDTemplate.xml、SettingsMenu*.cs/.lua、PerformanceHUD*.cs/PerfanceHUDCommands.lua(拼错 G16)
+  │     └─ LoadMainSceneFiles()（_World 场景）：9 个 Lua + 2 个 C# + 15 个 XML + 名字表 + Images/Audio
+  │           ├─ LoadFunctions("Furniture.lua","Furniture") → LoadTextFile("LUA","Furniture.lua", cb)
+  │           │     ├─ base: StreamingAssets/LUA/Furniture.lua → FunctionsManager.Get("Furniture").LoadScript(text,"Furniture",Lua)
+  │           │     │     → new LuaFunctions()（UserData.RegisterAssembly(); new Script(); RegisterGlobal×11）
+  │           │     │     → script.DoString(text) → 全局函数入该 script → FunctionsSets.Add(luaFunctions)  LuaFunctions.cs:19-73
+  │           │     │     （若 mod 提供 Data/Mods/<mod>/Furniture.lua：再次 LoadScript → 另一个 LuaFunctions 追加在后；
+  │           │     │       Functions.GetFunctions 从索引 0 找 → base 先命中，mod 同名函数不覆盖 —— §5.1）
+  │           │     └─ 每个 mod 目录：Path.Combine(mod.FullName, "Furniture.lua")（平铺）
+  │           ├─ LoadFunctions("FurnitureFunctions.cs","Furniture") → CSharpFunctions.LoadScript
+  │           │     → new Evaluator(CompilerContext(CompilerSettings, CompilingResult))
+  │           │     → ReferenceAssembly(除 System.Core 外所有 AppDomain 程序集)                    CSharpFunctions.cs:69-80
+  │           │     → evaluator.Compile(text + " public struct MonoSharp_DynamicAssembly_Furniture {}")
+  │           │     → Evaluate("typeof(MonoSharp_DynamicAssembly_Furniture);").Assembly
+  │           │     → CreateDelegates：所有 public static 方法 → methods.Add(name, MethodInfo)
+  │           └─ LoadPrototypes("Furniture.xml", PrototypeManager.Furniture.LoadPrototypes)
+  │                 → PrototypeMap.LoadPrototypes(xml)：每个 <Furniture> new Furniture().ReadXmlPrototype(reader)
+  │                      → Set(prototype)：同名 type 覆盖（mod 覆盖 base）
+  │                      → ReadXmlPrototype 内 "<Action event=.. functionName=..>" → EventActions.ReadXml → Register(event, fn)
+  └─ CreateEmptyWorld / CreateWorldFromSaveFile → new World(100,100,5) → WorldGenerator.Generate → ReadXML → ReadStartArea → ResizeWorld
+
+运行期事件：Furniture.FixedFrequencyUpdate → EventActions.Trigger("OnUpdate", this, dt)
+  → FunctionsManager.Get(target.GetType().Name = "Furniture").CallWithInstance(actionsList["OnUpdate"], this, dt)
+  → Functions.GetFunctions first-match → LuaFunctions.Call → script.Call(script.Globals["OnUpdate_Door"], [this, dt])
+       catch ScriptRuntimeException → LogError 吞掉，返回 null
+  → 或 CSharpFunctions.Call → methods["..."].Invoke(null, [this, dt]) → DynValue.FromObject(script, ret)
+
+DevConsole 调试：ConsoleCommands.xml Command → InvokeCommand.ExecuteCommand → FunctionsManager.DevConsole.CallWithError(FunctionName, args)
+  → Run_LUA(code) → new LuaFunctions().LoadScript(code, "User Script")（一次性 Script，代码副作用执行）  CommandFunctions.cs:25-34
+```
+
+### 9.5 证据锚点索引（符号 + `路径:行号`，本文新增/复核引用）
+
+> 路径相对 `repos/10-project-porcupine/`。行号均对应本文写作时读到的文件。
+
+| 符号/机制 | 路径:行号 |
+|---|---|
+| `RoomManager.rooms` / 构造（OutsideRoom=rooms[0]） | `Assets/Scripts/Models/Area/RoomManager.cs:25-34` |
+| `RoomManager.GetRoomID`（`List.IndexOf`） | `Assets/Scripts/Models/Area/RoomManager.cs:117-120` |
+| `RoomManager` 事件 `Adding/Added/Split/Joined/Removing/Removed` | `Assets/Scripts/Models/Area/RoomManager.cs:40-75` |
+| `RoomManager.EqualiseGasByTile`（跳过 null room 的 TODO） | `Assets/Scripts/Models/Area/RoomManager.cs:171-194` |
+| `RoomManager.DoRoomFloodFill` 四分支 | `Assets/Scripts/Models/Area/RoomManager.cs:203-389` |
+| `RoomManager.ActualFloodFill`（BFS / connectedToSpace / ratio / Add） | `Assets/Scripts/Models/Area/RoomManager.cs:456-556` |
+| `ActualFloodFill` `MovePercentageOfAtmosphere(...,1.0f)`（G1） | `Assets/Scripts/Models/Area/RoomManager.cs:496-502` |
+| `ActualFloodFill` `connectedToSpace` 设置（无 break） | `Assets/Scripts/Models/Area/RoomManager.cs:506-517` |
+| `ActualFloodFill` 穿墙条件（`Furniture.RoomEnclosure == false`） | `Assets/Scripts/Models/Area/RoomManager.cs:522-526` |
+| `ActualFloodFill` 拆分比例 `TileCount/(sizeOfOldRoom-1)`（G20） | `Assets/Scripts/Models/Area/RoomManager.cs:541-550` |
+| `DoRoomFloodFill` `sourceTile.Down().Room.IsOutsideRoom()`（G14） | `Assets/Scripts/Models/Area/RoomManager.cs:292` |
+| `RoomManager.ToJson/FromJson`（跳过室外房；按顺序 Add） | `Assets/Scripts/Models/Area/RoomManager.cs:408-432` |
+| `RoomManager.BehaviorsFromJson`（下标 `this[roomId]`） | `Assets/Scripts/Models/Area/RoomManager.cs:445-454` |
+| `Room` 字段 `tiles/Atmosphere/RoomBehaviors/deltaGas` | `Assets/Scripts/Models/Area/Room.cs:17-51` |
+| `Room.ID` / `TileCount` | `Assets/Scripts/Models/Area/Room.cs:32-46` |
+| `Room.GetGasPressure()`（室外 0） | `Assets/Scripts/Models/Area/Room.cs:53-61` |
+| `Room.AssignTile/UnassignTile/ReturnTilesToOutsideRoom` | `Assets/Scripts/Models/Area/Room.cs:80-119` |
+| `Room.IsOutsideRoom`（引用比较） | `Assets/Scripts/Models/Area/Room.cs:121-124` |
+| `Room.FindExits/GetNeighbours`（出口→房间图） | `Assets/Scripts/Models/Area/Room.cs:126-174` |
+| `Room.ToJson/FromJson`（只存气体量，G7） | `Assets/Scripts/Models/Area/Room.cs:176-195` |
+| `Room.DesignateRoomBehavior` / `GetBorderingTiles` | `Assets/Scripts/Models/Area/Room.cs:197-220,240-260` |
+| `AtmosphereComponent.gasses/TotalGas/ThermalEnergy` | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:21-32` |
+| `AtmosphereComponent.GetGasAmount/GetGasFraction/GetGasNames` | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:39-71` |
+| `AtmosphereComponent.SetGas` | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:78-84` |
+| `AtmosphereComponent.CreateGas`（负值拒绝；`ThermalEnergy += amount*temperature`） | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:92-103` |
+| `AtmosphereComponent.DestroyGas(amount)`（循环实时分数，G3） | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:109-124` |
+| `AtmosphereComponent.DestroyGas(name,amount)` | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:131-143` |
+| `AtmosphereComponent.MoveGasTo(dest,amount)`（循环实时分数，G2） | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:150-176` |
+| `AtmosphereComponent.MoveGasTo(dest,name,amount)` | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:178-194` |
+| `AtmosphereComponent.GetTemperature/SetTemperature` | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:202-220` |
+| `AtmosphereComponent.ChangeEnergy`（单侧 clamp，G5） | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:226-229` |
+| `AtmosphereComponent.ChangeGas`（归零删键） | `Assets/Scripts/Models/Area/AtmosphereComponent.cs:232-249` |
+| `AtmosphereUtils.EqualizeRooms`（targetPressure / gasNeeded / MoveGasTo） | `Assets/Scripts/Utilities/AtmosphereUtils.cs:16-35` |
+| `AtmosphereUtils.MovePercentageOfAtmosphere`（越界仅日志） | `Assets/Scripts/Utilities/AtmosphereUtils.cs:37-45` |
+| `TemperatureDiffusion` 字段（diffusion/sinksAndSources/recompute） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:21-23` |
+| `TemperatureDiffusion` 构造器（Recompute + Created/Removed 订阅） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:28-41` |
+| `RegisterSinkOrSource/DeregisterSinkOrSource` | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:51-67` |
+| `TemperatureDiffusion.Resize`（清空 sinksAndSources，G6） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:125-129` |
+| `OnFurnitureCreated/OnFurnitureRemoved`（脏标记） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:131-143` |
+| `RecomputeDiffusion`（全图扫描 + 4 次 AddDiffusionFromSource + 调试循环） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:145-179` |
+| `AddDiffusionFromSource` / `AddDiffusionFromTo`（权重 G4） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:190-226` |
+| `UpdateTemperature`（能量传递 G5） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:228-253` |
+| `GenerateHeatFromFurniture`（efficiency / 日志 / 除零） | `Assets/Scripts/Models/Area/TemperatureDiffusion.cs:255-271` |
+| `Tile.Room` / `Tile.Utilities` / `Tile.PendingBuildJobs` | `Assets/Scripts/Models/Buildable/Tile.cs:70,81,112` |
+| `Tile.SetTileType`（splitting = newType != Empty；DoRoomFloodFill） | `Assets/Scripts/Models/Buildable/Tile.cs:156-183` |
+| `Tile.MovementCost` / `PathfindingCost` | `Assets/Scripts/Models/Buildable/Tile.cs:88-130` |
+| `Tile.UnplaceFurniture/PlaceFurniture` | `Assets/Scripts/Models/Buildable/Tile.cs:185-229` |
+| `Tile.PlaceUtility/UnplaceUtility` | `Assets/Scripts/Models/Buildable/Tile.cs:231-261` |
+| `Tile.EqualiseGas/GetGasPressure`（Room==null 兜底） | `Assets/Scripts/Models/Buildable/Tile.cs:306-345` |
+| `Tile.GetNeighbours`（槽位 N/E/S/W/NE/SE/SW/NW/up/down） | `Assets/Scripts/Models/Buildable/Tile.cs:367-399` |
+| `Tile.GetVerticalNeighbors` | `Assets/Scripts/Models/Buildable/Tile.cs:401-423` |
+| `Tile.HasClearLineToBottom`（气密判定核心） | `Assets/Scripts/Models/Buildable/Tile.cs:473-488` |
+| `Tile.IsEnterable/OnEnter/OnTileClean` | `Assets/Scripts/Models/Buildable/Tile.cs:543-570` |
+| `Tile.ToJson/FromJson`（RoomID=-1 → null） | `Assets/Scripts/Models/Buildable/Tile.cs:573-596` |
+| `World.tiles/temperature/tileGraph/roomGraph` | `Assets/Scripts/Models/Area/World.cs:28-41` |
+| `World` 构造（Seed + Generate + graph + character） | `Assets/Scripts/Models/Area/World.cs:49-68` |
+| `World.SetupWorld`（管理器创建顺序、RoomManager 事件） | `Assets/Scripts/Models/Area/World.cs:436-471` |
+| `World.FillTilesArray`（Room = OutsideRoom） | `Assets/Scripts/Models/Area/World.cs:473-488` |
+| `World.TickEveryFrame/TickFixedFrequency` | `Assets/Scripts/Models/Area/World.cs:538-554` |
+| `World.ToJson/ReadJson`（读档顺序、不重建 roomGraph） | `Assets/Scripts/Models/Area/World.cs:308-366` |
+| `World.ResizeWorld`（`temperature.Resize()`，G6） | `Assets/Scripts/Models/Area/World.cs:373-434` |
+| `WorldGenerator.Generate`（ReadXML → ResizeWorld 顺序） | `Assets/Scripts/Models/Area/WorldGenerator.cs:46-74` |
+| `WorldGenerator.ReadXML/ReadStartArea`（`world.ReadJson`） | `Assets/Scripts/Models/Area/WorldGenerator.cs:210-289` |
+| `WorldGenerator.GrowAsteroid/PlaceAsteroidChunk` | `Assets/Scripts/Models/Area/WorldGenerator.cs:140-208` |
+| `Furniture.RoomEnclosure` / XML `EnclosesRooms` | `Assets/Scripts/Models/Buildable/Furniture.cs:303,718-721` |
+| `Furniture.IsExit`（RoomEnclosure && MovementCost>0） | `Assets/Scripts/Models/Buildable/Furniture.cs:604-612` |
+| `Furniture.IsEnterable`（Lua IsEnterable + `ret.Number`） | `Assets/Scripts/Models/Buildable/Furniture.cs:619-628` |
+| `Furniture.EveryFrameUpdate`（OnFastUpdate + components） | `Assets/Scripts/Models/Buildable/Furniture.cs:491-502` |
+| `Furniture.FixedFrequencyUpdate`（CanFunction→IsOperating→OnUpdate→组件→动画） | `Assets/Scripts/Models/Buildable/Furniture.cs:509-564` |
+| `Furniture.PlaceInstance`（OnInstall 于 `:480`） | `Assets/Scripts/Models/Buildable/Furniture.cs:427-483` |
+| `Furniture.Uninstall/Deconstruct`（OnUninstall + Removed + DoRoomFloodFill） | `Assets/Scripts/Models/Buildable/Furniture.cs:888-956,990-1060` |
+| `Furniture.UpdateOnChanged`（MoonSharpVisible private） | `Assets/Scripts/Models/Buildable/Furniture.cs:1389-1396` |
+| `Furniture.GetPluggable/GetComponent` | `Assets/Scripts/Models/Buildable/Furniture.cs:1147-1184` |
+| `FurnitureManager.PlaceFurniture`（RegisterFast/SlowUpdate；floodfill；Created） | `Assets/Scripts/Models/Buildable/FurnitureManager.cs:64-100` |
+| `FurnitureManager.FromJson/OnRemoved` | `Assets/Scripts/Models/Buildable/FurnitureManager.cs:207-235` |
+| `Utility.PlaceInstance`（Grid 创建/Register PowerNetwork/OnInstall） | `Assets/Scripts/Models/Buildable/Utility.cs:219-272` |
+| `Utility.Deconstruct`（RemoveGrid、邻居 Split） | `Assets/Scripts/Models/Buildable/Utility.cs:405-457` |
+| `Utility.UpdateGrid`（递归/标志/Register/SeekConnection，G10/M18） | `Assets/Scripts/Models/Buildable/Utility.cs:598-661` |
+| `Utility.SeekConnection` | `Assets/Scripts/Models/Buildable/Utility.cs:689-701` |
+| `UtilityManager.FromJson`（逐个 UpdateGrid） | `Assets/Scripts/Models/Buildable/UtilityManager.cs:135-153` |
+| `IPluggable` 接口全成员 | `Assets/Scripts/UtilityNetwork/IPluggable.cs:14-63` |
+| `Grid.CanPlugIn/PlugIn`（UtilityType/SubType） | `Assets/Scripts/UtilityNetwork/Grid.cs:63-119` |
+| `Grid.Tick`（供需/效率/储能；producersVarying 死变量） | `Assets/Scripts/UtilityNetwork/Grid.cs:162-264` |
+| `Grid.Merge/Split/FillStorage/EmptyStorage/GetOutputRate` | `Assets/Scripts/UtilityNetwork/Grid.cs:270-343` |
+| `PowerNetwork.PlugIn/Update/Tick`（secondsToTick=1） | `Assets/Scripts/UtilityNetwork/PowerNetwork.cs:41-70,173-201` |
+| `PowerNetwork.IsConnected/HasPower/GetEfficiency/FindId` | `Assets/Scripts/UtilityNetwork/PowerNetwork.cs:126-171` |
+| `FluidNetwork.PlugIn`（通用流体网 TODO） | `Assets/Scripts/UtilityNetwork/FluidNetwork.cs:41-58` |
+| `FluidNetwork.IsPluggedIn`（`First` 抛异常，G10） | `Assets/Scripts/UtilityNetwork/FluidNetwork.cs:75-90` |
+| `FluidNetwork.HasPower/Update/Tick` | `Assets/Scripts/UtilityNetwork/FluidNetwork.cs:149-184` |
+| `Connection`（遗留，仅 Lua 注册） | `Assets/Scripts/UtilityNetwork/Connection.cs:21-194` |
+| `PowerConnection` 参数代理/阈值/CanFunction/FixedFrequencyUpdate | `Assets/Scripts/Models/Buildable/Components/PowerConnection.cs:47-150,250-296` |
+| `PowerConnection.OnReconnecting/Initialize` | `Assets/Scripts/Models/Buildable/Components/PowerConnection.cs:341-392` |
+| `FluidConnection.CanFunction/FixedFrequencyUpdate/OnReconnecting`（半成品） | `Assets/Scripts/Models/Buildable/Components/FluidConnection.cs:201-300` |
+| `GasConnection.CanFunction/FixedFrequencyUpdate`（G8） | `Assets/Scripts/Models/Buildable/Components/GasConnection.cs:58-104` |
+| `GasConnection.GasInfo`（Gas/Rate/MinLimit/MaxLimit） | `Assets/Scripts/Models/Buildable/Components/GasConnection.cs:111-138` |
+| `BuildableComponent.Conditions/ParameterCondition`（5 种 ConditionType） | `Assets/Scripts/Models/Buildable/Components/BuildableComponent.cs:54-61,403-409` |
+| `BuildableComponent.Info`（rate/capacity/capacityThresholds/CanUseVariableEfficiency） | `Assets/Scripts/Models/Buildable/Components/BuildableComponent.cs:386-401` |
+| `BuildableComponent.Deserialize/FindComponentsInAssembly` | `Assets/Scripts/Models/Buildable/Components/BuildableComponent.cs:108-155,304-325` |
+| `Workshop.CanFunction/FixedFrequencyUpdate`（M22） | `Assets/Scripts/Models/Buildable/Components/Workshop.cs:167-268` |
+| `Functions.FunctionsSets/LoadScript/Call/GetFunctions` | `Assets/Scripts/Models/Functions/Functions.cs:29-58,63-88,143-154` |
+| `Functions.CallWithInstance`（instance 首参、返回字符串=错误） | `Assets/Scripts/Models/Functions/Functions.cs:90-113` |
+| `FunctionsManager` 13 个容器/Get | `Assets/Scripts/Models/Functions/FunctionsManager.cs:13-32,146-159` |
+| `LuaFunctions` 构造（RegisterAssembly/Script/RegisterGlobal×11） | `Assets/Scripts/Models/Functions/LuaFunctions.cs:19-47` |
+| `LuaFunctions.LoadScript`（仅捕 SyntaxErrorException） | `Assets/Scripts/Models/Functions/LuaFunctions.cs:59-73` |
+| `LuaFunctions.Call/CallWithInstance`（捕 ScriptRuntimeException） | `Assets/Scripts/Models/Functions/LuaFunctions.cs:96-150` |
+| `CSharpFunctions.LoadScript`（Evaluator/引用程序集/Compile/连接点） | `Assets/Scripts/Models/Functions/CSharpFunctions.cs:63-114` |
+| `CSharpFunctions.CreateDelegates/Call`（methods.Add/Invoke） | `Assets/Scripts/Models/Functions/CSharpFunctions.cs:121-135,182-201` |
+| `CSharpFunctions.CompilingResult` | `Assets/Scripts/Models/Functions/CSharpFunctions.cs:228-296` |
+| `EventAction.ReadXml/Trigger/Clone` | `Assets/Scripts/Models/Events/EventAction.cs:30-111` |
+| `Parameter` 值/索引器/ReadXml/ToJson/FromJson | `Assets/Scripts/Models/Functions/Parameter.cs:19-25,78-143,242-277` |
+| `ModsManager` 构造/LoadShared/LoadMainScene/LoadFunctions/LoadPrototypes/LoadTextFile | `Assets/Scripts/Models/InputOutput/ModsManager.cs:17-31,68-128,135-179,204-244` |
+| `ModsManager.LoadFunctionsInFile` | `Assets/Scripts/Models/InputOutput/ModsManager.cs:47-58` |
+| `PrototypeMap.LoadPrototypes/LoadPrototype/Set/Add` | `Assets/Scripts/Models/Prototypes/PrototypeMap.cs:120-141,147-190` |
+| `PrototypeManager` 18 原型 Map 创建 | `Assets/Scripts/Models/Prototypes/PrototypeManager.cs:24-45` |
+| `ModUtils`（ULog/Clamp/Round/GetPlugablePowerConnectionForTile） | `Assets/Scripts/Utilities/ModUtils.cs:17-150` |
+| `MathUtilities.IsZero/AreEqual`（double.Epsilon） | `Assets/Scripts/Utilities/MathUtilities.cs:20-62` |
+| `TimeManager` 常量/Update/ProcessUpdatables/RegisterSlowUpdate | `Assets/Scripts/Models/Time/TimeManager.cs:19-37,175-250,290-330` |
+| `GameController.Update`（唯一 TimeManager 驱动） | `Assets/Scripts/Controllers/GameController.cs:81-84` |
+| `WorldController.OnEnable`（管理器+ModsManager+世界创建顺序） | `Assets/Scripts/Controllers/WorldController.cs:47-81` |
+| `MainMenuController.Start`（`new ModsManager()`） | `Assets/Scripts/Controllers/MainMenuController.cs:17-31` |
+| `SceneController.IsAtIntroScene/IsAtMainScene` | `Assets/Scripts/Controllers/SceneController.cs:80-92` |
+| `DialogBoxManager.LoadModdedDialogBoxes`（`LoadFunctionsInFile`） | `Assets/Scripts/UI/DialogBox/DialogBoxManager.cs:162-186` |
+| `Furniture.lua` 门/气闸/泄漏/气泵/通风口/压缩机/热源 | `Assets/StreamingAssets/LUA/Furniture.lua:21-130,443-530,560-563,680-690` |
+| `RoomBehavior.lua` 气闸 OnControl/PumpIn/PumpOut/PumpOff | `Assets/StreamingAssets/LUA/RoomBehavior.lua:14-71` |
+| `Need.lua` OnUpdate_Oxygen | `Assets/StreamingAssets/LUA/Need.lua:7-13` |
+| `Overlay.lua` oxygen/temperature/power/diffusivity/heat | `Assets/StreamingAssets/LUA/Overlay.lua:5-73` |
+| `Tiles.lua` CanBuildHere_Ladder | `Assets/StreamingAssets/LUA/Tiles.lua:7-10` |
+| `Furniture.xml` steel_wall/door/airlock_door | `Assets/StreamingAssets/Data/Furniture.xml:3-175` |
+| `Furniture.xml` oxygen_generator/fission_reactor/metal_smelter/heater | `Assets/StreamingAssets/Data/Furniture.xml:199-276,320-407,582-711` |
+| `Furniture.xml` oxygen_compressor/solar_panel/air_pump/vent/accumulator/rtg/astro_wall | `Assets/StreamingAssets/Data/Furniture.xml:798-987,1019-1066,1123-1190` |
+| `RoomBehavior.xml` airlock 需求（2 Pressure Door + 1 air_pump + Size 3） | `Assets/StreamingAssets/Data/RoomBehavior.xml:3-21` |
+| `Overlay.xml` 8 个 overlay 原型 | `Assets/StreamingAssets/Data/Overlay.xml:3-16` |
+| `Need.xml` oxygen/sleep | `Assets/StreamingAssets/Data/Need.xml:3-23` |
+| `Utility.xml` power_cable/fluid_pipe | `Assets/StreamingAssets/Data/Utility.xml:3-39` |
+| `ConsoleCommands.xml` Run_LUA/GetTemperature/SetRoomGas/FillRoomWithAir 等 | `Assets/StreamingAssets/Data/ConsoleCommands.xml:14,30-43` |
+| `CommandFunctions.cs` Run_LUA/GetTemperature/FloodFillRoomAt/SetRoomGas/FillRoomWithAir | `Assets/StreamingAssets/CSharp/CommandFunctions.cs:25-34,215-234,334-410` |
+| `OverlayFunctions.cs`（using System.Linq + FirstOrDefault） | `Assets/StreamingAssets/CSharp/OverlayFunctions.cs:1-35` |
+| `FurnitureFunctions.cs` GetWorkshopPercentageProgress 等 | `Assets/StreamingAssets/CSharp/FurnitureFunctions.cs:1-35` |
+| `WorldGen/default.xml`（Asteroid/StartArea/Wallet） | `Assets/StreamingAssets/WorldGen/default.xml:1-19` |
+| `DefaultStartArea.sav`（Rooms 气体数组、RoomID:-1 瓦片） | `Assets/StreamingAssets/WorldGen/DefaultStartArea.sav:5-31,38` |
+| `AtmosphereComponentTest`（只测单气体，未覆盖多组分） | `Assets/Editor/UnitTests/Models/Area/AtmosphereComponentTest.cs:13-217` |
+| `PowerGridTest`/`PowerNetworkTest`（MockConnection；未测可变效率/液网） | `Assets/Editor/UnitTests/Models/Power/PowerGridTest.cs:15-369`、`PowerNetworkTest.cs:15-196` |
+| `FunctionsTest.CompareLUAvsCSharp`（只打日志不断言） | `Assets/Editor/UnitTests/Models/Functions/FunctionsTest.cs:55-95` |
+
+---
+
+## 10. 未验证项与局限
+
+1. **全部结论为静态源码/数据阅读推导，未在 Unity 中运行项目**（禁区要求不 build/不运行仓库代码）：标注「[推断]」的条目（如 `ResizeWorld` 后 rtg 热源丢失的最终表现、MoonSharp 大小写匹配、`System.Core` 跳过导致 `OverlayFunctions.cs` 编译失败、`Tile.Room` 空引用触发路径、Lua nil 返回值在 `ret.Number` 的运行时行为、`HasFunction` 在 MoonSharp 下的 nil 语义）需要用最小运行/单测复核；
+2. **`Furniture.lua` 未逐函数追踪所有调用者**（如 `Stockpile_*`/`MiningDroneStation_*`/`MetalSmelter_*`/`CloningPod_*`/`Berth_*` 的作业链），本文只对与气体/温度/电力/搬运相关的函数展开；
+3. **`SettingsMenuFunctions.cs`、`PerformanceHUDFunctions.cs`、`SettingsMenuCommands.lua`、`PerformanceHUDCommands.lua`、`ConsoleCommands.lua` 其余部分** 未逐行精读（与主题弱相关）；
+4. **`Workshop` 的 Haul/槽位/生产链细节** 只读关键段（`Workshop.cs:1-330`），`ConsumeInventories`/`PlaceInventories`/`HaulingJobForInputs` 等后半段未全文精读；
+5. **`TimeManager` 的 `accumulatedTime` 从 0 起步、慢更桶初始化顺序** 与 `WorldTime` 的换算（`SecondsPerYear` 缺陷见 BUG #15）未展开验证；
+6. **行号漂移**：本文 `路径:行号` 基于当前仓库快照（`.git` 仅 1 个提交 `6625ffe`）；若后续更新仓库，请以符号名搜索为准；
+7. **数据表参数**：`Furniture.xml` 中部分数值（`thermal_diffusivity`、`base_heating`、各 `rate`）无设计文档/调参依据，仅能作为示例值；本文引用的数值均为 XML 原文；
+8. **本文未修改主报告/`BUG_CATALOG.md`/`EXTRA_INDEX.md` 等主智能体正在写的文件**；新发现（G1–G20、M1–M25 中标「新」者）如需合并入主目录，请由主进程统一登记到 `EXTRA_INDEX.md`。
+

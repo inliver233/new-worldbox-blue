@@ -313,8 +313,10 @@ mod tests {
 
     #[test]
     fn noise_range() {
-        let mut buf = vec![0f32; 64 * 64];
+        let mut buf = vec![0f32; 1024 * 1024];
         fbm_1024(7, &mut buf);
         assert!(buf.iter().all(|&v| (0.0..=1.0).contains(&v)));
+        let mean = buf.iter().sum::<f32>() / buf.len() as f32;
+        assert!((0.35..0.65).contains(&mean), "fBm 均值异常: {mean}");
     }
 }
