@@ -185,3 +185,11 @@
   - `bash scripts/check_deps_gate.sh` exit 0；`node scripts/verify.mjs --only deps` PASS、`--only docs` PASS、`--only perf-regress` SKIP（exit 0）、`--only bench` PASS；
   - `node scripts/verify.mjs --fast --json` **PASS_WITH_SKIP exit 0**（fmt/clippy/test（含 heavy 两步）/deps PASS；validate-content/replay/scenario SKIP）。
 - **复验结论**：B 分支 **P0=0 / P1=0（3 项全部关闭）/ P2=6 全处理**，分支+合并树全绿，**可合并 main**（基线 `4cf6d20`；main 若再前进须按 runbook §5.1 G1–G10 复跑）。
+
+### 5.1 复验补充（第二次 merge main `3474e3c` → `cbcc580`；最终 commit `7b1268b`）
+
+- 复验期间 main 连续推进：`4cf6d20`（首次 merge `87cb3f3`）→ **`3474e3c`**（合并 v0-16/16b `scripts/verify_v0*`+`verify_v0.README`、content lang pack、V0-18 `soak.mjs`+`wb_headless longrun`、V0-06 fauna）→ 第二次 `git merge main` = **`cbcc580`**，再补 2 条 V0-06 rustdoc 修复 + I0 报告 = **`7b1268b`**（最终 HEAD）。
+- `scripts/` 并集：`verify_v0*` / `soak.mjs` 取 main 最新；`scripts/verify.mjs` 保留本分支全部修复（heavy 两步/超时杀进程/`--strict-skip`/perf harness 探测/`--no-default-features`/D44+第三方白名单一致性/`--bin wb_headless`/PASS_WITH_SKIP）并合入 main 更新的 `stageLongrun`（对齐 V0-18 真实 CLI：`--seed --size --ticks --driver auto --out`，512² 135/136/3271×20,000 + 32,000）；`verify.config.json` 取本分支（D44 `wb_app` 允许表 + 12 项第三方与 `check_deps_gate.sh` 一致）；`ci.yml` 无冲突（保持 10 阶段 + 4 辅助 job 并集，main 的新合入未改 ci.yml）。
+- **新增 V0-06 rustdoc 修复**：`crates/wb_sim/src/fauna/species.rs`（`super::EntityExtView::species` → `wb_api::EntityExtView::species`）、`fauna/view.rs`（`FaunaReason::as_u8` → `super::FaunaReason::as_u8`）；`cargo doc -D warnings` 再次 exit 0。
+- **最终门禁（`7b1268b`，`E:\rust\target-e2`）**：fmt 0；clippy `--no-default-features` 0、默认 feature（bevy）0；test `--no-default-features --locked` **2006 passed / 0 failed / 15 ignored**（67 suites），默认 feature **2006 / 0 / 16**；heavy `full_stack --ignored` **2 passed**；`cargo doc -D warnings`（no-default-features 与默认）均 **exit 0**；`check_deps_gate.sh` 0；`verify.mjs --only deps` PASS、`--only bench` PASS（47.8s）、`--only docs`/`--only perf-regress` 同前；`verify.mjs --fast` **PASS_WITH_SKIP exit 0**。
+- 备注：最终验证完成后 main 又推进到 `7241d83`（i6-real-assets + powers handlers 等）——超出本轮 merge 基线 `3474e3c`；主进程合并时应以当时 main 复跑 runbook §5.1 G1–G10（尤其 rustdoc 与 `--no-default-features` deps）。

@@ -141,3 +141,9 @@ Counts: PASS=4 FAIL=0 WARN=0 SKIP=3
 - **额外合并回归修复**：main 新增 `wb_scenario_check` 二进制后 `verify.mjs` bench 阶段 `cargo run -p wb_headless` 缺 `--bin wb_headless` 失败（exit 101）→ 已补；`--only bench` PASS（47.8s）。
 - **门禁（`CARGO_TARGET_DIR=E:\rust\target-e2`）**：fmt 0；clippy（no-default-features / 默认 bevy）均 0；test `--no-default-features --locked` **1920 passed / 0 failed / 14 ignored**（64 suites）；默认 feature **1920/0/15**；heavy `full_stack --ignored` **2 passed**；rustdoc（两种 feature）0；`check_deps_gate.sh` 0；`verify.mjs --fast` **PASS_WITH_SKIP exit 0**（fmt/clippy/test+deps PASS；validate-content/replay/scenario SKIP）；`--only deps/docs/bench` PASS、`--only perf-regress` SKIP（exit 0）。
 - 复验结论：**P0/P1/P2 = 0/0/6 处理完成，可合并 main**（基线 `4cf6d20`；main 再前进则按 runbook G1–G10 复跑）。
+
+### 9.1 复验补充：第二次 merge main（`3474e3c` @ `cbcc580`，最终 `7b1268b`）
+
+- main 在复验期间推进至 v0-16/16b `verify_v0*` + content lang pack + V0-18 `soak.mjs`/`longrun` + V0-06 fauna；再次 `git merge main`：`scripts/verify.config.json`/`scripts/verify.mjs` add/add 冲突（取本分支），随后把 main 更新的 `stageLongrun`（对齐 V0-18 真实 CLI）合入 verify.mjs，并补修 main V0-06 的 2 条 rustdoc（`fauna/species.rs`、`fauna/view.rs`）。`scripts/verify_v0*`/`verify_v0`/`soak.mjs` 取 main 最新。
+- 最终门禁（`7b1268b`）：fmt 0；clippy no-default-features 0 / 默认 bevy 0；test no-default-features **2006 passed / 0 failed / 15 ignored**（67 suites）；默认 **2006/0/16**；heavy `full_stack --ignored` 2 passed；`cargo doc -D warnings`（两种 feature）0；`check_deps_gate.sh` 0；`verify.mjs --fast` PASS_WITH_SKIP exit 0；`--only deps` PASS；`--only bench` PASS。先前 `9bb4dd6` 的 1920 计数已被本轮 2006 取代。
+- commit 链：`87cb3f3`（merge 4cf6d20）→ `9bb4dd6`（P1×3+P2）→ `cbcc580`（merge 3474e3c）→ **`7b1268b`**（V0-06 rustdoc + I0 报告）。未 push / 未 merge 到 main。最终 main 已再前进到 `7241d83`，合并时按 runbook G1–G10 复跑。
