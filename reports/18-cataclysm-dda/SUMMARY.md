@@ -1,58 +1,47 @@
 # 18-cataclysm-dda 精炼摘要
 
-- 项目：Cataclysm: Dark Days Ahead（CDDA） | 来源：GitHub 开源项目 | commit：`45f787bc50ace164ddb579be5caafea398881d56`（2026-12-16） | 许可证：CC BY-SA 3.0（`LICENSE.txt:1`）
-- 技术栈：C++（C++17/20 模板特性）+ CMake/Makefile + SDL3/ncurses + Catch2 + 自研 flexbuffer JSON/zzip | 规模：非 `.git` 文件约 10,548 个、约 175MB；核心 C++（不含 third-party）约 639,683 行；`data/json` 3,380 个、`data/mods` 3,355 个 JSON（共 6,783 个）
-- 架构范式：非 ECS 的混合 OOP + 全局单例服务 + 多态动作/行为树 + 模板工厂数据驱动（JSON 定义几乎所有玩法数据）
-- 一句话定位：现实气泡内逐格逐秒高保真模拟、overmap 宏观聚合与海量 JSON 内容驱动的末日生存沙盒 RPG。
-- 成熟度：活跃（最近提交为调研前一日；`src/` 约 1,629 处 TODO/FIXME/HACK/deprecated；最大文件 `activity_actor.cpp` 16,074 行）
+- 项目：Cataclysm: Dark Days Ahead | commit 45f787bc（2026-12-16）| 许可证 CC BY-SA 3.0（LICENSE.txt:1）
+- 技术栈：C++17/20、CMake、SDL3、Catch2、自研 JSON 与压缩；约 10,548 文件、175MB；核心 C++ 639,683 行；数据 6,783 文件
+- 架构范式：非 ECS；面向对象、全局单例、多态长动作与行为树、工厂数据驱动
+- 定位：现实气泡内逐格逐秒高保真模拟，叠加宏观聚合与海量 JSON 驱动的末日生存沙盒。
+- 成熟度：活跃；源码约 1,629 处待办、兼容与临时标记，最大单文件 16,074 行。
 
 ## 五大精华
-1. **三层空间切片**：12×12 submap（`src/submap.h:62-72`）→ 11×11×21 层现实气泡 `map`（`src/map_scale_constants.h:11-51`、`src/map.cpp:915-1247`）→ 180×180 overmap（`src/overmap.h:215-226`）；MAPBUFFER 按 OMT quad 文件懒加载 submap（`src/mapbuffer.cpp:114-365`），uniform 块不落盘（`src/submap.h:293-295`）。这是全项目最值得抄的架构决策。
-2. **双尺度实体代理**：离屏怪物用轻量 `horde_entity`（目的地/追踪强度/moves/类型/可选 monster_data，`src/horde_entity.h:18-45`）与四桶 `horde_map`（`src/horde_map.h:39-51`）；进入气泡才物化，离开即反物化（`src/overmap.cpp:1559-1658`、`src/overmapbuffer.cpp:2133-2235`）。
-3. **数据工厂与严格校验**：`generic_factory<T>` 统一 `list + id→index + abstracts` 与 string_id 版本缓存（`src/generic_factory.h:139-584`）；`copy-from` 缺失时进 `deferred` 延迟重试（`:245-286`）；目录深度 BFS 定义加载顺序（`src/filesystem.cpp:321-365`）；未读字段报告（`src/flexbuffer_json.cpp:249-285`）与 `check_consistency`（`src/init.cpp:955`）。
-4. **多态长动作**：`activity_actor` 接口 + `player_activity` 壳 + JSON `activity_type`（TIME/SPEED 计费）+ `deserialize_functions` 存档恢复（`src/activity_actor.h:18-162`、`src/activity_actor.cpp:15905`）；制作进度用 1e7 精度 `item_counter`，批量折扣有线性/logistic 公式（`src/recipe.cpp:166-255`）。
-5. **缓存与时间片**：`level_cache` 集中光照/视野/可见性并带 generation（`src/level_cache.h:135-165`、`src/map_cache.cpp:82-209`）；光照 12×12 分块缓冲（92,160→7,680 条射线，`src/lightmap.cpp:864-865`）；活动物品按 `processing_speed` 分桶轮转（`src/active_item_cache.h:53-100`、`src/item.cpp:4225-4241`）。
+1. 三层空间切片：12×12 子地图（submap.h:62-72）构成 11×11×21 层现实气泡（map_scale_constants.h:11-51），外层是 180×180 的 overmap（overmap.h:215-226）；地图缓冲按四联文件懒加载并跳过纯地形块（mapbuffer.cpp:114-365、submap.h:293-295）。这是最值得借鉴的架构决策。
+2. 双尺度实体代理：离屏怪物只保留目的地、追踪强度、速度、类型与可选完整对象（horde_entity.h:18-45），由四个活跃度分桶的哈希表索引（horde_map.h:39-51）；进入气泡才物化，离开立即反物化（overmap.cpp:1559-1658）。
+3. 统一数据工厂：模板工厂统一对象数组、字符串到整数映射、抽象原型与版本缓存（generic_factory.h:139-584）；继承来源缺失时进入延迟队列重试（generic_factory.h:245-286）；目录广度优先决定加载顺序（filesystem.cpp:321-365），启动期报告未读字段并做一致性检查（flexbuffer_json.cpp:249-285、init.cpp:955）。
+4. 多态长动作：动作逻辑是独立对象，通用壳只存进度与类型，元数据由 JSON 定义按时间或速度计费，读档由类型注册表恢复（activity_actor.h:18-162、activity_actor.cpp:15905）；批量制作时间使用线性与逻辑斯蒂折扣公式（recipe.cpp:166-255）。
+5. 缓存与时间片：逐层缓存集中管理光照、视野与可见性，并用多代版本号判断是否重建（level_cache.h:135-165、map_cache.cpp:82-209）；光源按十二格方块缓冲，射线自九万余降至七千余（lightmap.cpp:864-865）；活动物品按处理速度分桶轮转（active_item_cache.h:53-100、item.cpp:4225-4241）。
 
 ## 可复用设计 Top 5（Must/Should）
-- [Must] **空间切片 + 活跃窗口 + 宏观摘要**：固定粒度 chunk/OMT + 窗口外摘要（如 24×24 可通行位图 `src/overmap_map_data_cache.h:32-49`），窗口滑动只加载新边缘（`src/map.cpp:915-1247`）。
-- [Must] **统一数据工厂 + 继承延迟 + 启动校验**：`generic_factory` + `copy-from`/`abstract` + deferred + `check` + 未读字段审计（`src/generic_factory.h:139-584`、`src/flexbuffer_json.cpp:249-285`）。
-- [Must] **时间片/分频调度与有界行动循环**：移动力货币（1 回合=100 moves，`src/calendar.h:165-290`）+ 按频率更新 + 防死循环 guard（`src/do_turn.cpp:278-428`）。
-- [Must] **可序列化的长动作框架**：动作逻辑多态、进度持久化、类型注册表恢复（`src/activity_actor.h:18-162`、`src/player_activity.cpp:206`）。
-- [Should] **版本化存档 + ID 迁移表**：`savegame_version=40` + 读取分支 + `MIGRATION`/`vpart_migration`（`src/savegame.cpp:84-160`、`src/item_factory.cpp:4674-4835`、`src/veh_type.h:575-597`）。
+- [Must] 固定粒度切片加活跃窗口与宏观摘要：窗口滑动只加载新边缘（map.cpp:915-1247），宏观地形格保存二十四乘二十四可通行位图并写时复制（overmap_map_data_cache.h:32-49）。
+- [Must] 数据工厂加继承、延迟解析、启动校验与未读字段审计，内容与模组才能真正数据驱动（generic_factory.h:139-584）。
+- [Must] 以移动力为统一时间货币（一回合一百点，calendar.h:165-290），系统按频率分层，行动循环设上限防死循环（do_turn.cpp:278-428）。
+- [Must] 长动作逻辑多态、进度可序列化、按类型恢复，避免公共结构膨胀（activity_actor.h:18-162、player_activity.cpp:206）。
+- [Should] 存档写版本号并保留有限旧版读取分支，配合数据编号迁移表与旧档金样测试（savegame.cpp:84-160）。
 
 ## 避坑与不要照抄 Top 3
-- **不要往公共动作壳里塞字段**：`player_activity.h:54-73` 的 deprecated 通用字段与双轨处理器是明确历史债；第一天就用多态 actor。
-- **不要常驻完整离屏对象**：`horde_entity` 有内存压力与键体积 TODO（`src/horde_entity.h:16-45`、`src/horde_map.h:29-33`），`overmap::move_hordes` 缺节流/卡住处理（`src/overmap.cpp:1560-1601`）；用代理 + 物化。
-- **不要用全局可变状态做临时参数 / 照搬近似默认值**：`weather_gen.cpp:241-268` 临时覆盖 `weather_precise` 的 hack；`scent_map` 无风、2D 且 1000 回合停更（`src/scent_map.h:21`、`src/scent_map.cpp:169-260`）；寻路包围盒 `pad=16` 自嘲太小（`src/pathfinding.cpp:503-740`）。
+- 不要把新动作字段继续塞进公共动作结构；现有废弃字段与旧处理器双轨已证明会长期拖累维护（player_activity.h:54-73）。
+- 不要在宏观地图常驻完整离屏对象；代理注释明确承认内存压力与键体积问题，尸潮移动还缺节流（horde_entity.h:16-45、horde_map.h:29-33、overmap.cpp:1560-1601）。
+- 不要照搬全局临时状态与过粗近似：天气生成临时覆盖全局变量（weather_gen.cpp:241-268），气味无风且千回合停更（scent_map.cpp:169-260），寻路包围盒太小被作者自嘲（pathfinding.cpp:503-740）。
 
 ## 独特亮点（其他项目没有的）
-- **离屏世界真的在演化**：overmap 每日 `process_mongroups`（`src/overmapbuffer.cpp:703`）、每回合 `move_hordes`、声音信号公式 `ceil(vol/SEEX)` 钳制 8..180（`src/sounds.cpp:448-471`）驱动 horde 向玩家靠近，微观事件能反馈到宏观代理。
-- **Mapgen 数据生态**：918 个 mapgen JSON、7,193 个 mapgen 条目与 10,476 个 ITEM 全部通过同一加载/继承/校验体系注入。
-- **极高密度的生理/物品/载具模拟**：12 部位独立 hp/温度/湿润/伤口/冻伤，`update_bodytemp` 用 `1-exp(-0.002)` 指数收敛与 28/31/34/37/40/43/46℃ 档位（`src/character_body.cpp:418-808`、`src/weather.h:32-47`）；载具有空气阻力、滚阻、打滑因子与冰面制动（`src/vehicle_move.cpp:120-160,462-610`）。
+- 离屏世界确实在演化：每日群体刷新、每回合尸潮移动、声音信号吸引追踪，使微观事件反作用于宏观代理（sounds.cpp:448-471、overmapbuffer.cpp:703-726）。
+- 生理、物品与载具密度极高：十二部位独立血量、温度、湿润、伤口与冻伤，体温按指数收敛并映射七档阈值（character_body.cpp:418-808、weather.h:32-47）；载具考虑空气阻力、滚动阻力、打滑与冰面制动（vehicle_move.cpp:120-160、462-610）。
+- 九百余个地图生成文件、七千余地图生成条目与万余物品共用同一继承与校验体系。
 
 ## 对自研 WorldBox-like 的关键启示（≤5 条）
-- 先定 **tile→chunk→region→world 四层与活跃窗口**，离屏用聚合代理/摘要，所有跨层经 `stream_in/out` 与 `catch_up` 两个闸门；不要一开始做全球逐格高保真。
-- 数据层先建 **单工厂 + 继承 + 延迟 + 校验 + 未读字段报告**，否则内容增长后补不动；加载顺序用目录分层或显式依赖。
-- 模拟核心以 **频率分层 + 时间轮/移动力 + 明确阶段管线** 组织；不要用 `do_turn` 式巨函数把 20 个系统硬编码在同一函数。
-- 长动作/存档/迁移第一天就纳入设计：动作多态、进度序列化、文件头版本号、ID 迁移表、旧档金样测试。
-- 性能上优先 **粗粒度缓存 generation + 分块传播场 + 活动实体时间轮**；若需实时/多线程，先把 RNG、时钟、世界状态从全局单例抽离，否则 CDDA 的单线程假设会成为移植障碍。
+- 先定义格、块、区域、世界四层与活跃窗口；离屏用代理和摘要，所有跨层行为集中到流入、流出、补算三个闸门。
+- 数据层第一天就建立单工厂、继承、延迟、校验与未读字段报告，否则内容增长后难以补救。
+- 模拟主循环拆成显式阶段管线，配合频率分层、时间轮与移动力；避免把二十个系统硬编码进一个巨函数。
+- 长动作、存档版本、编号迁移与旧档回归测试同步设计，不要等发布后再补。
+- 性能优化先做脏标记、分块传播场与活动实体时间轮；若要并行，先把随机源、时钟与世界状态从全局单例抽离。
 
 ## 局限与未验证项
-- 未运行/构建/profiler，性能热点排序为源码与注释推断；`npcmove.cpp`(8,369 行)、`game.cpp`(11,690 行)、`iuse.cpp`(9,099 行)、mapgen JSON 与全部模组数据未精读；行号基于单一快照；业务顺序“原因”与无网络/无 RNG 存档等标注为 `[推断]`。详见 `REPORT.md` §14 与 `APPENDIX.md` §G。
+- 未构建运行和采样，性能判断来自源码与注释；NPC 移动、游戏主对象、物品使用、地图生成数据与多数模组未精读；结论中的顺序原因、无网络层与随机数未存档均属推断。详见 REPORT.md 第十四章与 APPENDIX.md G 节。
 
 ## 关键源码路径
-- `src/main.cpp:872-900` — 入口与主循环
-- `src/do_turn.cpp:537-885` — 一回合一秒的完整系统顺序
-- `src/map_scale_constants.h:11-51` — 空间尺度常量
-- `src/submap.h:62-92,293-308` — SoA、uniform、活动物品缓存
-- `src/map.cpp:915-1247` — shift/loadn 气泡滑动
-- `src/level_cache.h:135-165` 与 `src/map_cache.cpp:82-209` — 缓存 generation
-- `src/lightmap.cpp:581-865,1843-1932` — 光照分块与衰减
-- `src/overmap.cpp:925-1052,1559-1658,1748-1805,3444-3560` — 世界生成、horde、信号、刷怪
-- `src/generic_factory.h:139-584` — 数据工厂
-- `src/activity_actor.h:18-162` 与 `src/activity_actor.cpp:7043,12270,15905` — 长动作
-- `src/monmove.cpp:558-1260` 与 `src/pathfinding.cpp:503-740` — AI/寻路
-- `src/savegame.cpp:84-160,220,1271` — 存档与迁移
+- do_turn.cpp:537-885 回合顺序；map.cpp:915-1247 气泡滑动；generic_factory.h:139-584 数据工厂；savegame.cpp:84-160 存档。
 
 ## 置信度与推荐精读指数
-- 置信度：高（27 个核心文件全文 + 54 行分段/检索精读，282 个去重锚点全部通过存在性与行号范围校验；未运行实测） | 精读指数：★★★★★ | 原文报告：`reports/18-cataclysm-dda/REPORT.md`（约 17,061 中文字符；配套 `ESSENCE.md` 18 条、`APPENDIX.md`、`READING_LOG.md`、`notes/` 8 篇）
+- 置信度：高（二十七个核心文件全文、五十四行分段检索，二百八十二个去重锚点通过校验；未实测）| 精读指数：五星 | 原文报告：reports/18-cataclysm-dda/REPORT.md（约一万七千中文字符；另有精华十八条、附录、台账与八篇笔记）

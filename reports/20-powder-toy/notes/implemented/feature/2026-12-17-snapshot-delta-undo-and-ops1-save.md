@@ -58,7 +58,7 @@ The Powder Toy 同时面对两种“保存/恢复”需求，且它们的约束�
   - 快照不含“影响模拟的全局设置”：`Editing.cpp:76-78` TODO 承认牛顿引力启用状态不在历史中；撤销后可能出现“状态回到旧帧但引力仍开/关”的不一致。新项目应把模拟开关纳入快照或在恢复时回滚。
   - `SnapshotDelta` 不覆盖 `signs` 以外的动态结构（`Portalp` 用 Hunk 处理，但 `Sign`/`Authors` 只做整体 SingleDiff），且 `Particle` 逐 14×u32 比较依赖“所有字段 4 字节”的 `static_assert`（`SnapshotDelta.cpp:71-75`）；若 `Particle` 加 `float/double` 混排或非 4 字节字段，需要重写差分器。
   - 读 `OPS1` 时 `partsPos` 与 `parts` 的编解码较复杂（`GameSave.cpp:938-1074` 未逐行细读 `[自述]`）；`readPSv` 旧格式代码长期滞留。
-  - 两条路径内存/格式语义并不完全一致（例如 `GameSave` 不直接存 `fighters` 数组而是由 FIGH 粒子重建、`RungState` 仅 OPS1 有），需要维护者明确“哪些状态属于模拟、哪些属于编辑器”。
+  - 两条路径内存/格式语义并不完全一致（例如 `GameSave` 不直接存 `fighters` 数组而是由 FIGH 粒子重建、`RngState` 仅 OPS1 有），需要维护者明确“哪些状态属于模拟、哪些属于编辑器”。
   - 重访信号：若需要“多人同步/回放录像”，应把 `SnapshotDelta` + RNG 状态扩展为可落盘的帧历史，而不是依赖 OPS1；若 `Particle` 字段布局变化，需要同步更新 `SnapshotDelta` 的比较方式和存档编解码。
 
 ## Verification

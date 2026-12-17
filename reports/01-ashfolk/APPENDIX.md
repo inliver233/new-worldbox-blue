@@ -639,6 +639,22 @@ windVector: towards = (windDirection + 180)°, x = sin(towards), z = -cos(toward
 | 88 | `noRestrictedImports` | `biome.jsonc:44-104` | 分层边界强制 |
 | 89 | `TimeControls` | `src/features/time/time-controls.tsx:59-107` | 暂停/倍速 UI |
 | 90 | `DOCS-DELTA` 未竟提案 | `DOCS-DELTA.md:84-86` | 路线图未落地清单 |
+| 91 | `InitialWorld` / `PackedRows` / `RegionPatch` | `src/simulation/frame.ts:23-44, 172-184` | 首帧全量与增量帧类型 |
+| 92 | `TerrainData` 12 通道与通道常量 | `src/world/terrain-data.ts:1-32` | 地表/地面打包通道 |
+| 93 | `commandSchema` / `selectionSchema` | `src/simulation/commands.ts:39-46, 49-95` | 21 命令与 5 类选择 |
+| 94 | `worldRulesSchema` | `src/content/world-rules.ts:4-60` | 5 组 21 个可调参数 |
+| 95 | `Simulation.populate` / `STARTING_SPOTS` | `src/simulation/simulation.ts:50-66, 314-338` | 开局部落与动物撒布 |
+| 96 | `Simulation.generate` / `initialWorld` | `src/simulation/simulation.ts:249-256, 640-642` | 生成与首帧导出 |
+| 97 | `generateIsland` / `generateSimulation` | `src/workers/simulation-worker-api.ts:38-51` | 生成工厂与填充 |
+| 98 | `Calendar.diurnalTemperatureOffset` | `src/simulation/nature/calendar.ts:76, 133-137` | 昼夜/季节温度与夜判定 |
+| 99 | `droughtLevel` / `describeEnvironment` | `src/simulation/nature/environment.ts:28-60` | 干旱、阳光与风聚合 |
+| 100 | `pickSeasonalWeather` / `WeatherSystem.update` | `src/simulation/nature/weather.ts:45-88, 141-193` | 季节天气抽取与缓动 |
+| 101 | `WorldMirror` 构造与 `apply` | `src/game/world-mirror.ts:23, 114-193` | 主线程镜像与外推上限 |
+| 102 | `WorldRenderer.#applyChanges` | `src/rendering/world-renderer.ts:428-462` | 按区域刷新增量渲染 |
+| 103 | `ISLAND_SHAPES` / `LAYOUT_ARCHETYPES` | `src/world/island-shape.ts:6`；`src/generation/island-layout.ts:13` | 岛屿外形与布局原型 |
+| 104 | `CultivatedSpecies` | `src/content/cultivated-plants.ts:4-11` | 6 种栽培植物 |
+| 105 | `GameSession.create/load` | `src/game/game-session.ts:74-88` | 主线程会话入口 |
+| 106 | `AUTOSAVE_MILLISECONDS` | `src/features/saves/saves-store.ts:7` | 60s 自动保存 |
 
 ## F. 术语 / 枚举速查
 
@@ -683,3 +699,7 @@ windVector: towards = (windDirection + 180)°, x = sin(towards), z = -cos(toward
 6. 测试与金种子值未核验；`tests/scenes.ts` 的具体场景 URL 未读。
 7. 文档与代码版本差异：`docs/plan.md` 基于更早版本，其文件数/行数/“33 处 mirror 导入”等数字不能保证对应当前 0.15.0。
 8. 音频版权：仅依据 `README.md:114-115` 的声明，未核对具体文件清单与许可证文件。
+9. `WorldRules` 的 21 个参数字段在哪些系统里被逐项读取，只核验了 `fire`、`life`、`nature`、`storms`、`water` 的主要调用点（火、部落、动物增长、天气/闪电、地表干湿），未穷举全部引用（早期草稿曾误写为 16 个字段，已按 `content/world-rules.ts:4-60` 实测改为 21 个）。
+10. `Building`/`Job`/`Animal` 的部分字段含义来自类型定义与调用点，未逐任务运行验证；`Job` 状态机各 `kind` 的边界条件（如 `hunt` 的围猎、`build` 的远征）未核验。
+11. 存档的跨浏览器兼容性（structured clone 对 Map/Set/typed array 的实际行为）与 IndexedDB 配额只按代码与测试配置推断，未在真实浏览器复现；旧版 `legacyFingerprint` 的生成细节未读。
+12. 音频文件与渲染着色器性能未实测；`cloud-deck.ts`（1637 行）等仅看了接口与常量，不构成性能判断依据。

@@ -325,7 +325,7 @@ Thrive 的“宏观”分成两层：一是**生态宏观**（Patch 图上的种
 ### 5.6 世界生成设置、难度与宏观文明阶段的真实完成度
 
 - `WorldGenerationSettings` 控制地图大小、温度、各化合物丰度、生命起源、昼夜开关/日长、`AIMutationMultiplier`、`PlayerAutoEvoStrength`、`CompoundDensity`、`DayNightCycleEnabled`、`LAWK`（仅现实已知器官开关）等（字段被 `PatchMapGenerator`、`AutoEvoGlobalCache`、`AutoEvoRun`、`PatchManager` 直接读取）。
-- 宏观文明阶段确实存在类与场景，但**没有生态模拟**：`MacroscopicStage` 继承 `CreatureStageBase<MacroscopicCreature, DummyWorldSimulation>`（`MacroscopicStage.cs:11`），即用空壳模拟器跑 3D 元球生物表现；`GameProperties.StartNewAwareStageGame`/`StartNewAwakeningStageGame`/`StartSocietyStageGame`/`StartIndustrialStageGame`/`StartSpaceStageGame` 只是各自构造预设物种/状态（`GameProperties.cs:183-304`）。觉醒阶段有制作配方/装备/科技/结构/世界资源的 JSON 定义与 `InteractableSystem`；社会/工业/太空各有少量系统（如 `CitizenMovingSystem` 171 行、`SocietyStructureSystem` 156 行、`CitySystem`、`SpaceStructureSystem`），规模远小于微生物与 Auto-Evo。作者在 `MoveToMulticellular` 里也直接写 “This prototype has nothing extra yet, please move to the Awakening Stage.”（`MicrobeStage.cs:1020-1035` 附近；`MacroscopicStage.cs:369-380` 附近）。
+- 宏观文明阶段确实存在类与场景，但**没有生态模拟**：`MacroscopicStage` 继承 `CreatureStageBase<MacroscopicCreature, DummyWorldSimulation>`（`MacroscopicStage.cs:11`），即用空壳模拟器跑 3D 元球生物表现；`GameProperties.StartNewAwareStageGame`/`StartNewAwakeningStageGame`/`StartSocietyStageGame`/`StartIndustrialStageGame`/`StartSpaceStageGame` 只是各自构造预设物种/状态（`GameProperties.cs:183-304`）。觉醒阶段有制作配方/装备/科技/结构/世界资源的 JSON 定义与 `InteractableSystem`；社会/工业/太空各有少量系统（如 `CitizenMovingSystem` 171 行、`SocietyStructureSystem` 156 行、`CitySystem`、`SpaceStructureSystem`），规模远小于微生物与 Auto-Evo。`MacroscopicStage.cs:375-378` 在玩家进入 Aware 阶段时直接弹出占位提示 “You are now aware. This prototype has nothing extra yet, please move to the Awakening Stage.”；`MicrobeStage.cs:1260` 也留有 “TODO: remove this entirely once macroscopic stage is no longer a prototype”。
 - [归纳] 对自研项目而言，Thrive 的教训是：**宏观阶段不是“先把 UI 和文明做全”，而是只要底层物种/人口/地图数据模型统一，后面的阶段可以逐段用占位模拟器接上**；但占位期会留下双轨代码（`MicrobeWorldSimulation` 与 `DummyWorldSimulation`），这是可预见的维护代价。
 
 ## 6. 关键数据模型与数据结构
@@ -464,7 +464,7 @@ Thrive 的“宏观”分成两层：一是**生态宏观**（Patch 图上的种
 | 局内实体模拟（微生物/多细胞） | **ECS + 源码生成的系统时间表** | `doc/architecture.md:32-176`；`MicrobeWorldSimulation.generated.cs`；`ThriveWorld.cs` |
 | 物种/生态/历史/世界规则 | **OOP 领域对象 + 注册表**（`Species` 继承树、`Patch`、`GameWorld`、`SelectionPressure` 继承树） | `Species.cs:18`、`Patch.cs:11`、`Miche.cs:28`、`SelectionPressure.cs:10` |
 | 游戏流程/场景/UI | **Godot 节点 + 继承模板方法**（`StageBase`、`CreatureStageBase<TSim>`、`EditorBase`；`[GodotAbstract]` 强制子类实现） | `StageBase.cs:9-10`、`CreatureStageBase.cs:15`、`EditorBase.cs`、`engine/attributes/GodotAbstractAttribute.cs` |
-| 编辑器操作 | **Command 模式**（可逆动作、可合并、从历史重算 MP 成本） | `EditorAction.cs:7-35`、`EditorActionHistory.cs:21-118`、`EditorBase.cs:1192-1206` |
+| 编辑器操作 | **Command 模式**（可逆动作、可合并、从历史重算 MP 成本） | `src/microbe_stage/editor/EditorAction.cs:7`、`EditorActionHistory.cs:21`、`EditorBase.cs:1192-1206` |
 | 跨模块通知 | **C# 委托回调组件 / 静态事件 / Mod 事件接口** | `MicrobeEventCallbacks`（如 `OnReproductionStatus`、`OnOrganelleDuplicated`）、`ModInterface.TriggerOnMicrobeSpawned`、`StageBase` 对 Tutorial/Achievements 的事件调用 |
 | 数据/平衡 | **JSON 注册表 + C# 常量** | `SimulationParameters.cs:109-180`、`Constants.cs` |
 | 原生性能关键 | **C++ + P/Invoke**（Jolt 物理、xatlas 等） | `doc/architecture.md:247-266`、`src/native` |
@@ -558,11 +558,11 @@ Thrive 的表现层不是“每个实体一个 Godot 节点”的 1:1 映射，�
 
 ### 10.4 输入与交互
 
-- 引擎：`InputManager` 继承 `Node`，用 `InputMap` 动作（`project.godot` 中定义）与 `InputActionItem`，支持**多套按键方案**（按键、手柄、鼠标）和运行时重绑定；每个动作有 `HoldTimeToTrigger` 处理“按住”与“轻触”的区分（`src/engine/input/InputManager.cs`、`InputActionItem.cs`）。`InputManager` 负责把物理键映射为动作并缓存按键状态，`InputAxis`/`InputActionItem` 直接读缓存。
-- 模式切换：`InputManager` 有“当前输入上下文”（模式枚举，如普通游戏、编辑器、弹出窗口、菜单、控件焦点等），不同模式屏蔽不同动作并重映射鼠标（`InputManager.cs` 的 `InputMode`/`InputGroup` 机制）。`Settings` 中保存 `InputGroups`（`Settings.cs:386-445` 附近）。
+- 输入是**属性驱动的分发器**，不是节点脚本里散落的 `_Input`：`doc/input_system.md:1-120` 说明 `InputManager`（`public partial class InputManager : Node`，`src/engine/input/InputManager.cs:17`）用反射扫描方法上的 `[RunOnKey]`/`[RunOnKeyDown]`/`[RunOnKeyUp]`/`[RunOnKeyChange]`/`[RunOnKeyToggle]`/`[RunOnAxis]`/`[RunOnAxisGroup]` 等属性，把 Godot `InputMap` 动作（`InputManager.cs:240-250` 对 `InputMap.HasAction` 的校验）分发给对应方法；`InputManager.RegisterReceiver`（`InputManager.cs:106`）管理接收者，非静态接收者继承 `NodeWithInput`/`ControlWithInput`（`src/engine/input/NodeWithInput.cs:6`、`ControlWithInput.cs:6`）。属性还有丰富开关：`OnlyUnhandled`、`RunWhilePaused`（`InputManager.cs:346`, `724`）、`Priority`（第 993 行按优先级排序）、`InvokeAlsoWithNoInput` 与 `LookMode`（`doc/input_system.md` 的 Look mode 节）。
+- 按键方案与重绑定：`src/engine/input/key_mapping/` 下 `NamedInputGroup`（`IRegistryType`，`NamedInputGroup.cs:8`）、`InputBindingGroup`、`InputBindingEditor`、`InputBindingControl`、`SpecifiedInputKey` 构成按键分组与绑定编辑；`IConditionalInputReceiver` 用于隐藏标签页等暂不活跃的接收者，`ControllerTypeDetection`/`ControllerDeadzoneConfiguration` 处理手柄类型与死区。`InputManager` 还按阶段程序化启用/禁用输入集（输入属性与 `IConditionalInputReceiver` 配合）。
 - `PlayerInput`/`PlayerInputsSystem` 是 ECS 系统：每帧把玩家动作（移动、冲刺、吞噬、喷射黏液、排出化合物、视角）写进 `PlayerInput` 组件，`MicrobeMovementSystem`、`EngulfingSystem` 等只读该组件判断控制。[归纳] 这是“输入 → 意图组件 → 玩法系统”的单向流，AI 与玩家走同一条运动/吞噬代码路径（AI 只是写不同的意图源），因此**玩家和 AI 细胞行为天然一致**，也便于单元测试。
-- 编辑器交互：`EditorBase`/`HexEditorComponent` 基于 Hex 网格的 `Hex`/`HexLayout`/`HexEditorComponent`（`src/general/hex/Hex.cs:10-37` 的立方坐标与 Hex 修正）；放置器官时 `EditorAction` 记录操作，`EditorActionHistory` 支持撤销/重做与“从历史重算 MP 成本”；`EditorBase` 在动作执行后调用 `OnEditorAction` 更新 UI（`EditorBase.cs:1192-1206`）。`ActionName` 枚举分类动作，`EditorAction` 是密封层级（`EditorAction.cs:7-35`）。
-- 教程系统：`TutorialState`（`src/tutorial/TutorialState.cs`，1140 行）用事件回调（`OnEnteredPatch`、`OnPlayerReproduced`、`OnMicrobeCollected` 等）驱动步骤；`TutorialManager` 是场景节点，把事件转发给当前 `TutorialPhase`。教程不侵入玩法逻辑，只订阅；`MicrobeEventCallbacks` 组件让单个实体携带 `OnReproductionStatus`、`OnOrganelleDuplicated` 等委托（`components/MicrobeEventCallbacks.cs`）。
+- 编辑器交互：`EditorBase`/`HexEditorComponent` 基于 Hex 网格的 `Hex`/`HexLayout<T>`/`HexEditorComponent`（`Hex` 是轴向坐标 `(q, r)` 结构体，带六邻居偏移表与邻居向量，`src/general/Hex.cs:7-45`；`HexLayout<T>` 在 `src/general/HexLayout.cs:18`）；放置器官时 `EditorAction` 记录操作，`EditorActionHistory` 支持撤销/重做与“从历史重算 MP 成本”；`EditorBase` 在动作执行后调用 `OnEditorAction` 更新 UI（`EditorBase.cs:1192-1206`）。`ActionName` 枚举分类动作，`EditorAction` 是密封层级（`EditorAction.cs:7-35`）。
+- 教程系统：`TutorialState`（`src/tutorial/TutorialState.cs`，701 行）用事件回调（`OnEnteredPatch`、`OnPlayerReproduced`、`OnMicrobeCollected` 等）驱动步骤；`TutorialManager` 是场景节点，把事件转发给当前 `TutorialPhase`。教程不侵入玩法逻辑，只订阅；`MicrobeEventCallbacks` 组件让单个实体携带 `OnReproductionStatus`、`OnOrganelleDuplicated` 等委托（`components/MicrobeEventCallbacks.cs`）。
 
 ### 10.5 HUD 与调试/可视化
 
@@ -679,7 +679,7 @@ Thrive 的表现层不是“每个实体一个 Godot 节点”的 1:1 映射，�
 19. **`src/saving/serializers/EntityWorldSerializers.cs`**（约 500 行，分段）与 **`src/general/base_stage/WorldSimulation.cs:601-666`**——ECS 存档与实体引用重映射。
 20. **`doc/architecture.md`**（约 320 行，分段）——上述所有设计动机的官方说明；先读懂代码再读文档，能看出哪些是承诺、哪些是实况。
 
-**按需查阅**：`src/microbe_stage/PatchManager.cs`（生成密度与反生成）、`src/microbe_stage/PatchMapGenerator.cs`（世界生成与海洋学）、`src/microbe_stage/Spawners.cs`（实体刷怪）、`src/general/EditorActionHistory.cs`（编辑操作与 MP 重算）、`src/engine/TaskExecutor.cs`（线程配置）、`simulation_parameters/Constants.cs`（全部平衡参数）、`simulation_parameters/microbe_stage/*.json`（内容表）、`test/code_benchmarks/` 与 `src/benchmark/MicrobeBenchmark.cs`（性能口径）。
+**按需查阅**：`src/microbe_stage/PatchManager.cs`（生成密度与反生成）、`src/microbe_stage/PatchMapGenerator.cs`（世界生成与海洋学）、`src/microbe_stage/Spawners.cs`（实体刷怪）、`src/microbe_stage/editor/EditorActionHistory.cs`（编辑操作与 MP 重算）、`src/engine/TaskExecutor.cs`（线程配置）、`simulation_parameters/Constants.cs`（全部平衡参数）、`simulation_parameters/microbe_stage/*.json`（内容表）、`test/code_benchmarks/` 与 `src/benchmark/MicrobeBenchmark.cs`（性能口径）。
 
 ## 14. 局限、未验证项与成熟度判断
 

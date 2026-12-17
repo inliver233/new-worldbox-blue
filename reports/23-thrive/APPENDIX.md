@@ -46,7 +46,7 @@
 | `SimulationCache` | `src/auto-evo/SimulationCache.cs:41-95` | `cachedPressureScores`, `cachedSimpleEnergyBalances`, `cachedProcessSpeeds`, `cachedProcessLists`, `cachedBaseSpeeds`, `cachedBaseHexSizes`, `predationScores`, `cachedPredationToolsRawScores`, `cachedSupplyLimits`, `cachedUsefulEnergy` 等 | 键为 `ulong` 哈希 |
 | `Biome` | `src/microbe_stage/Biome.cs` | `Name`, `Conditions`, `Chunks`, `IsValid` | 注册表 `biomes.json` 的条目 |
 | `OrganelleLayout<T>` | `src/microbe_stage/OrganelleLayout.cs` | `Dictionary<Hex, T>`, `HexLayout<T>` 相关 | Hex 网格布局与重叠校验；`CanPlace`/`Add`/`Remove` |
-| `HexLayout<T>` | `src/general/hex/HexLayout.cs` | `elements`, 坐标包围盒, `WorldToHex`, `CalculateWorldSize` | 纯数据网格 |
+| `HexLayout<T>` | `src/general/HexLayout.cs:18` | `elements`, 坐标包围盒, `WorldToHex`, `CalculateWorldSize` | 纯数据网格 |
 | `TweakedProcess` | `src/microbe_stage/processes/TweakedProcess.cs` | `Process`, `Rate` | 单个细胞在某个过程上的倍率 |
 | `EnergyBalanceInfo` / `EnergyBalanceInfoSimple` | `src/microbe_stage/EnergyBalanceInfo.cs` | 产出/消耗分解、`TotalConsumption`, `TotalProduction` | 编辑器与 Auto-Evo 共用（简单版用于缓存） |
 | `Save` | `src/saving/Save.cs:24-292` | `Info (SaveInformation)`, `GameState (MainGameState)`, `SavedProperties`, `MicrobeStage`/`MacroscopicStage` 等可空字段，`JukeboxPlaybackState` | `SAVE_SCREENSHOT = "screenshot.png"` |
@@ -467,7 +467,7 @@ SaveHelper.Save → 收集 Save 对象（GameWorld、Stages、Editors、Jukebox�
 | **Stress / 压力（误读注意）** | 代码中 `Pressure` 一词双关：(a) 大气压（`BiomeConditions.Pressure`，Pa）；(b) 选择压力（`SelectionPressure`）。阅读时看上下文 |
 | **StrictNicheCompetition** | 人口模拟中是否把每级相对分平方的设置（`auto-evo_parameters.json`，默认 true；`MichePopulation.cs:362-364`） |
 | **MP（Mutation Points）** | 玩家在编辑器修改物种的点数预算；`BASE_MUTATION_POINTS=100`（`Constants.cs:1331`）；AI 突变也有 `BASE_MUTATION_POINTS * AIMutationMultiplier` |
-| **Hex** | 六边形坐标（立方坐标 `q,r,s`），器官布局与编辑器网格单位（`src/general/hex/Hex.cs`） |
+| **Hex** | 六边形坐标（轴向坐标 `(q, r)` + 六邻居偏移表），器官布局与编辑器网格单位（`src/general/Hex.cs`） |
 | **Organelle / OrganelleLayout** | 器官（`PlacedOrganelle` 实例）与 Hex 布局容器（`OrganelleLayout.cs`） |
 | **Compound** | 化合物枚举（`ushort`）；`ATP`、`Glucose`、`Oxygen`、`Carbondioxide`、`Ammonia`、`Phosphate`、`HydrogenSulfide`、`Iron` 等（`Compound.cs:16-60`） |
 | **CompoundBag** | 细胞化合物存储（容量、有用物集合、容量特化） |

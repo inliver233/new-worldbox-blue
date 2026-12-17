@@ -30,3 +30,8 @@
 {"ts":"2026-12-17T09:13:12.682Z","id":"14-space-station-14","status":"researched","agent":"afd82c456833a0f4f","note":null}
 {"ts":"2026-12-17T09:22:00Z","event":"probe_dispatch","items":[{"id":"23-thrive","probe":"autoevo_ecology","agent":"abc58d8b0816f889a"}]}
 {"ts":"2026-12-17T09:23:00Z","event":"probe_dispatch","items":[{"id":"04-songs-of-foss","probe":"geology_climate_pipeline","agent":"a92c9b1cfa09e0ab9"}]}
+{"ts":"2026-12-17T09:13:34.792Z","id":"03-worlds","status":"researched","agent":"abec89968b9486525","note":null}
+{"ts":"2026-12-17T09:25:00Z","event":"probe_dispatch","items":[{"id":"27-neighborly","probe":"social_events_story","agent":"af137bbb1d89ab6fc"}]}
+{"ts":"2026-12-17T09:14:02.591Z","id":"12-mindustry","status":"researched","agent":"a549d67053ffb24be","note":null}
+{"ts":"2026-12-17T09:27:00Z","event":"probe_dispatch","items":[{"id":"25-fantasy-map-generator","probe":"politics_culture_names","agent":"ab214b6dc8dbbaa54"}]}
+{"ts":"2026-12-17T09:28:00Z","event":"probe_dispatch","items":[{"id":"02-gaia-maker","probe":"climate_civ_engine","agent":"aa838a932a4a17627"}]}

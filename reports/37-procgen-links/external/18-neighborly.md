@@ -20,7 +20,7 @@
 
 ## 原文摘录
 > “Utilize a low-fidelity social simulation to simulate hundreds of years of world history within minutes.”（`external/_extracted/33.md:22`）
-> “On a more serious note... this project is no longer maintained”（README 实际原文：`This project is no longer maintained or supported.`，`external/_extracted/33.md:8`）
+> “This project is no longer maintained or supported. It serves as an archive of my PhD research.”（`external/_extracted/33.md:8`）
 > “Does not model the exact position of entities.”（`external/_extracted/33.md:38`）
 
 ## 局限

@@ -544,7 +544,7 @@ TPT 没有 ECS/Actor 框架，也不存在独立于网格的实体 ID 池：**�
 ### 6.5 其他关键容器与表
 
 - **`builtinGol[NGOL=24]`**（`SimulationData.h:135`、`SimulationData.cpp:13-48`）：`BuiltinGOL{String name; int oldtype; int ruleset; RGB colour, colour2; int goltype; String description;}`（`BuiltinGOL.h:6-15`）。
-- **`wtypes`（`std::vector<wall_type>`）** 19 项、`msections`（`std::vector<menu_section>`）16 项（`SimulationData.cpp:50-97`、`MenuSection.h:17-32`：`SC_WALL=0 … SC_DECO=15`）。
+- **`wtypes`（`std::vector<wall_type>`）** 19 项、`msections`（`std::vector<menu_section>`）16 项（`SimulationData.cpp:50-97`、`MenuSection.h:12-27`：`SC_WALL=0 … SC_DECO=15`）。
 - **`CoordStack`**（`CoordStack.h:25-70`）：`unsigned short (*stack)[2]`，固定容量 `XRES*YRES`（235,008 项，约 940 KB），构造时 `new`，`push` 越界抛 `CoordStackOverflowException`；`Simulation::getCoordStackSingleton()`（`Simulation.cpp:512-517`）用 `thread_local` 单例，注释 "Future-proofing in case Simulation is later multithreaded"。它被 flood-fill（`flood_prop`、`FloodINST`、`flood_water`、`FloodParts`、`ApplyDecorationFill`）复用，避免每次分配栈。
 - **`PlaneAdapter`**（`common/Plane.h`，被 `GravityData.h`、`GameSave.h`、`Brush.h` 使用）：给一维 `std::vector` 套上二维下标视图；存档的 `blockMap/pressure/...` 都是 `PlaneAdapter<std::vector<T>>`，以便按 `blockSize` 动态调整尺寸并用 `[x,y]` 读写。
 - **`RNG`**（`common/tpt-rand.h:7-26`、`tpt-rand.cpp:10-24`）：xoroshiro128+，`State = std::array<uint64_t,2>`，提供 `gen()/operator()()/between(l,u)/chance(n,d)/uniform01()/uniform01Double()`；`chance(n,d)` 实现为 `next() % d < (unsigned)n`（`tpt-rand.cpp:44-49`），因此 `n>=d` 时恒真、`n<0` 恒假。
@@ -1013,7 +1013,7 @@ return gameModel->GetThreadedRendering() && !GetPaused() && !commandInterface->H
 
 **答案**：`main()` → `Platform::InvokeMain` → `Main()` 构造单例与 `GameController`/`GameView` → `EngineProcess()` 主循环 → `engine.SimTick()` → `Engine::Tick` 调 `GameController::Update()` → `GameModel::UpdateUpTo(NPART)` → `BeforeSim()` → `Simulation::BeforeSim` → `SimulationImpl::UpdateParticles(0, NPART)` → `Simulation::AfterSim` → `GameModel::AfterSim`。
 
-- 入口：`src/PowderToy.cpp:246-253`（`main` 转 `Platform::InvokeMain`）、`PowderToy.cpp:252` 起 `Main`；`PowderToy.cpp:530-533` 调 `X86KillDenormals()`；`PowderToy.cpp:537-541` 构造 `SimulationData`/`GameController`、`engine.ShowWindow(gameController->GetView())`、`gameController->InitCommandInterface()`。
+- 入口：`src/PowderToy.cpp:246-253`（`main` 转 `Platform::InvokeMain`）、`PowderToy.cpp:252` 起 `Main`；`PowderToy.cpp:530-533` 调 `X86KillDenormals()`；`PowderToy.cpp:535-539` 构造 `SimulationData`/`GameController`、`engine.ShowWindow(gameController->GetView())`、`gameController->InitCommandInterface()`。
 - 主循环：`src/PowderToySDL.cpp:423-504` 的 `EngineProcess()`；`PowderToySDL.cpp:482` `engine.SimTick()`；`PowderToySDL.cpp:471` `engine.Tick()`；`PowderToySDL.cpp:487` `engine.Draw()`。
 - 第一帧模拟：`GameModel::UpdateUpTo(0→NPART)` 在 `debug_nextToUpdate==0` 时进入 `BeforeSim()`（`GameModel.cpp:1703-1705`），`sim->BeforeSim(willUpdate)` 在 `GameModel.cpp:1731`；`GameView::RenderSimulation` 首次绘制由 `GameView::OnDraw`（`GameView.cpp:2168-2197`）触发。
 - `[未验证]`：`ui::Engine::SimTick()` 到 `GameController::Update()` 的这一跳在 `src/gui/interface/` 的 Engine 实现里（未逐行读），但 `GameController::Update` 的调用点与内容已在 `GameController.cpp:917-950` 确认。

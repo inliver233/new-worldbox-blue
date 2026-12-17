@@ -79,7 +79,7 @@ WorldBox 原生只模拟到「王国—城市—国王—战争—文化/宗教/
    │ Gameplay/           │  │ Interop/         │  │ Presentation/    │
    │ ModifierPipeline    │  │ LlmClient/Protocol│ │ ViewModels +     │
    │ ModifierChannels    │  │ LlmEmperorService │ │ UiRouter         │
-   │ （+Wisdoms? 无）     │  │ ZhuluInterop 门面 │ │                  │
+   │ （无其他子目录）      │  │ ZhuluInterop 门面 │ │                  │
    └──────────┬──────────┘  └────────┬─────────┘  └─────────┬────────┘
               │ 消费者：Adapters/NativeModifierPatches、   │
               │ CombatChannelPatches、StabilityChannelPatch│
@@ -156,7 +156,7 @@ WorldBox 原生只模拟到「王国—城市—国王—战争—文化/宗教/
 
 - `Main.Update` 每帧：`LlmEmperorService.Instance.Pump()`（把后台线程结果写回主线程，行 132-134）；`ProcessPendingKingdoms(4f)`。
 - 每 3 秒：年份回退检测（`currentYear < _lastSeenYear` → `ModifierPipeline.Resume()`、清空换君缓存、`OrthodoxMandateManager.ResetCache/RehydrateEraNames`、`ZhuluBenchmark.Reset`、`YearDriver.ResetYear`、`KingdomDataExt.InvalidateKingdomCache`）；年份变化时 `OfficeManager.RehydratePipelineAll` + `PolicyManager.RehydratePipelineAll`（幂等重建数值管道，行 161-166）；`ObserveKingChanges`（对每个活国比较 `k.king.getID()`，变更即调 `DynastyObserver.ObserveKingChange`、`OrthodoxMandateManager.OnKingChange`、`SuccessionManager.OnKingChange`、`FactionManager.EnsureKingInFaction`、`PersonHistoryManager.MarkDetailed/RecordEvent`、`IdentityClassifier.RefreshActor`，行 186-237）；`ZhuluChineseNameService.TickAuthority()`（名字权威重申与外部改名检测）；`Adapters.ZhuluYearDriverPatch.CheckRebelKingdomRename()`（叛军命名兜底）；`SyncKingdomStoredNames()`。
-- 事件驱动而非轮询的钩子：`YuLuYearEvents` 供 UI 订阅（`ZhuluKejuWindow.OnEnable/OnDisable` 订阅/退订，见 `Scripts/UI/Windows/ZhuluKejuWindow.cs:55-60`；`ZhuluMandateWindow.cs:111-116`）；`Kingdom.setKing` 补丁即时清理特质（`Scripts/Adapters/KingTraitPatch.cs:17-73`）；`Facebook?` 无。所有随机概率事件很多使用 `DeterministicRandom.Roll01(seedA, year, salt)`（`Scripts/Core/DeterministicRandom.cs:16-28`），使读档不可重掷、回放一致、零共享状态；一部分 AI 决策仍用 `UnityEngine.Random`（如 `CityLeaderTick` 撤职 2%、`FactionPoliticsManager` 事件、`ZhuluDiplomacyService.TickNonAggressionAI`），作者显然按「关键结算确定性、风味随机走全局」分治 [归纳]。
+- 事件驱动而非轮询的钩子：`ZhuluYearEvents` 供 UI 订阅（`ZhuluKejuWindow.OnEnable/OnDisable` 订阅/退订，见 `Scripts/UI/Windows/ZhuluKejuWindow.cs:55-60`；`ZhuluMandateWindow.cs:111-116`）；`Kingdom.setKing` 补丁即时清理特质（`Scripts/Adapters/KingTraitPatch.cs:17-73`）。所有随机概率事件很多使用 `DeterministicRandom.Roll01(seedA, year, salt)`（`Scripts/Core/DeterministicRandom.cs:16-28`），使读档不可重掷、回放一致、零共享状态；一部分 AI 决策仍用 `UnityEngine.Random`（如 `CityLeaderTick` 撤职 2%、`FactionPoliticsManager` 事件、`ZhuluDiplomacyService.TickNonAggressionAI`），作者显然按「关键结算确定性、风味随机走全局」分治 [归纳]。
 
 ### 2.4 关键调度常量
 

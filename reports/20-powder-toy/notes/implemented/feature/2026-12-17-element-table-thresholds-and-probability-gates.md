@@ -40,7 +40,7 @@ The Powder Toy 有 195 个元素（`src/simulation/elements/meson.build:1-198`�
 
 ## Alternatives considered
 
-- **把所有元素行为写在中心化的 switch / 脚本 DSL 里**：DSL 对玩家更友好、无需编译；但 195 个元素有大量需要访问 `pmap`、邻居、速度与状态字段的复杂逻辑（如 LAVA 高压变质出矿 `FIRE.cpp:101-160`、SPRK 按 ctype 分派元件 `SPRK.cpp:88+`），DSL 表达力与性能都不如原生 C++ 回调；项目选择“C++ 回调 + 数据表”， تنها Lua 作为运行时覆盖层（`LuaElements.cpp:403-470`）`[自述：Half-方案由 Lua 覆盖补足]`。
+- **把所有元素行为写在中心化的 switch / 脚本 DSL 里**：DSL 对玩家更友好、无需编译；但 195 个元素有大量需要访问 `pmap`、邻居、速度与状态字段的复杂逻辑（如 LAVA 高压变质出矿 `FIRE.cpp:101-160`、SPRK 按 ctype 分派元件 `SPRK.cpp:88+`），DSL 表达力与性能都不如原生 C++ 回调；项目选择“C++ 回调 + 数据表”，仅把 Lua 作为运行时覆盖层（`src/lua/LuaElements.cpp:403-470`）`[自述]`。
 - **对热传导/点燃做精确速率（每个粒子每帧按导热系数做确定性的能量通量）**：更“物理”、每步可解析；但需要对每个粒子做浮点通量计算与邻居能量守恒维护，成本高且在 60Hz 的粒子数量级下难以稳定。概率门把 `HeatConduct` 变成“每帧传导概率”，一次随机数抽签即可跳过绝大多数粒子，代价是统计性而非精确。
 - **把每种元素的“特殊转换”全部写成阈值表而不保留 `ST`**：表最干净；但 ICEI 解冻回 `ctype`、LAVA 冷却回 `ctype`、BRMT(TUNG)/CRMC 压力相关熔点、RIME 变 ACID 等需要读写额外字段，无法用四元组表达。保留 `ST` 分支是现实妥协（`Simulation.cpp:2520-2665`）。
 - **完全取消 `legacy_enable` 旧规则**：会减少约一半的相变/反应维护面；但大量旧存档依赖旧规则（`GameSave.cpp` 的 `legacyEnable`），作者选择保留双轨而不是提供规则版本迁移（见“不要照抄”的教训）。
