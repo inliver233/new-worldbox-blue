@@ -1,0 +1,1876 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:32:18.624Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=20",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 501,
+    "unstamped_lines": 203,
+    "anchors_total": 72,
+    "anchors_project_id": 25,
+    "anchors_path": 47,
+    "anchors_checked": 25,
+    "anchors_valid": 25,
+    "anchors_invalid": 0,
+    "not_found_total": 0,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 3,
+    "crossrefs_total": 0,
+    "crossrefs_broken": 0,
+    "links_broken": 0,
+    "cgap_assigned": 8,
+    "cgap_mentioned": 8,
+    "errors": 0,
+    "warnings": 4
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [
+      "19-元素与网格物理(CA",
+      "20-内容数据大全-生物图鉴与交互规则(数百种生物"
+    ],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-05",
+        "C-06",
+        "C-11",
+        "C-12",
+        "C-13",
+        "C-14",
+        "C-17",
+        "C-18",
+        "C-19",
+        "C-20",
+        "C-21",
+        "C-23",
+        "C-24",
+        "C-25",
+        "C-26",
+        "C-27",
+        "A-02",
+        "GAP-01",
+        "GAP-03",
+        "GAP-06",
+        "GAP-07",
+        "GAP-08",
+        "GAP-09",
+        "GAP-10",
+        "GAP-11",
+        "GAP-12",
+        "GAP-13",
+        "GAP-14",
+        "GAP-16",
+        "GAP-17",
+        "GAP-18",
+        "GAP-19",
+        "GAP-20",
+        "GAP-21",
+        "GAP-22",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": true,
+        "C-02": true,
+        "C-03": true,
+        "C-04": true,
+        "C-05": false,
+        "C-06": false,
+        "C-07": true,
+        "C-08": true,
+        "C-09": true,
+        "C-10": true,
+        "C-11": false,
+        "C-12": false,
+        "C-13": false,
+        "C-14": false,
+        "C-15": true,
+        "C-16": true,
+        "C-17": false,
+        "C-18": false,
+        "C-19": false,
+        "C-20": false,
+        "C-21": false,
+        "C-22": true,
+        "C-23": false,
+        "C-24": false,
+        "C-25": false,
+        "C-26": false,
+        "C-27": false,
+        "A-01": true,
+        "A-02": false,
+        "A-03": true,
+        "GAP-01": false,
+        "GAP-02": true,
+        "GAP-03": false,
+        "GAP-04": true,
+        "GAP-05": true,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": false,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": false,
+        "GAP-12": false,
+        "GAP-13": false,
+        "GAP-14": false,
+        "GAP-15": true,
+        "GAP-16": false,
+        "GAP-17": false,
+        "GAP-18": false,
+        "GAP-19": false,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": false,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [],
+    "broken_cross_refs": [],
+    "term_hits": [
+      {
+        "rule": "old-16b-manual",
+        "category": "review",
+        "severity": "warn",
+        "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+        "count": 3,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+            "line": 75,
+            "match": "16 B",
+            "context": "| **1** | 群代理 | 一个定长代理代表群：`pos/heading/goal/hunger_q/count:u16/kind:u16`（≤16 B） | ~0.5–2 µs（每 4–10 tick，哈希错峰） | 群级 FSM：吃草→移动→（威胁）逃→繁殖→扩散 | 42（37 + 5） |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+            "line": 583,
+            "match": "16 B",
+            "context": "- **三层稀疏**：① 物种级稀疏行 `RelRow{kind, range, weight_q, when: CondId, priority, cooldown, source, rule: Option<RuleId>}`（约 16 B；运行期冻结为排序 `Vec` 供二分）；② 标签级倒排：`(on_kind, a_tag, b_tag) → Ve"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+            "line": 1037,
+            "match": "16 B",
+            "context": "- **内存**：13 §1.5 `PB-06d` “规则约 64 B/条”（`【推算】`）；原型加载期 ~1.4–1.6 KiB/规则（未编译字符串，`【原型实测·开发机】` `[原型未迁移]`），编译为 ID 后预期下降（`[待验证]`）；规则运行期附加内存（倒排/`pair_cache`/冷却环/状态实例）<0.5 MB `[设计估算]`（[R-CR]"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [],
+    "unstamped_top50": [
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 4,
+        "token": "201 条",
+        "tokens": [
+          "201 条",
+          "24 条",
+          "96 条",
+          "10 张",
+          "62 条",
+          "96 条"
+        ],
+        "nTokens": 6,
+        "context": "> 本章配套：`20-内容数据大全-生物图鉴与交互规则.fusion-notes.md`（148 候选 148 行表、201 条正式清单索引、24 条合法 RON 规则全文、96 条规则索引、Schema 全字段表、10 张完整物种卡、26 群系矩阵、原型实测摘录、锚点清单）；结构化样例：`synthesis/blueprint/data/creatures"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 8,
+        "token": "201 条",
+        "tokens": [
+          "201 条",
+          "189 条",
+          "12 条",
+          "96 条",
+          "50,000 条",
+          "201 条"
+        ],
+        "nTokens": 9,
+        "context": "**本章是「内容数据」的唯一 owner：物种图鉴（`CreatureDef`）、交互规则（`RuleDef` 及其闭合变体 `Trigger/Condition/Effect`）、关系/特质/状态/传播/谱系/群系刷新表（`ReactionTable`/`TraitDef`/`StatusEffectDef`/`SpreadDef`/`_lineage.r"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 19,
+        "token": "5,000",
+        "tokens": [
+          "5,000"
+        ],
+        "nTokens": 1,
+        "context": "| `C1` | 150 / 5,000 | 二批 ≥120（最低门槛；档位容量 150 给余量），图鉴可见 120–300 | 13 §1.4 `PB-07b`；M-01；01 X1 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 20,
+        "token": "10,000",
+        "tokens": [
+          "10,000",
+          "20,000",
+          "50,000"
+        ],
+        "nTokens": 3,
+        "context": "| `C2` | 300+ / ≥10,000（最终以 **20,000** 为达标线；目标 20,000–50,000） | 三批 300–500 顶层物种（图鉴含变体 300–600） | 13 §1.4 `PB-07c`；M-01；01 X2 / R-CR §3.5/§6.1 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 22,
+        "token": "201 只",
+        "tokens": [
+          "201 只"
+        ],
+        "nTokens": 1,
+        "context": "- **口径**：`C0/C1/C2` 是**基准档容量**（perf/bench 口径，13 §1.4），**不是物种上限**；40 与 148 都不是上限，201 只是当前正式清单（可继续扩表）；`batch2`/`batch3` 在 `content/creatures/batch2|batch3/` 追加。`[依据: 13 §1.4；M-01；R-C"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 23,
+        "token": "96 条",
+        "tokens": [
+          "96 条",
+          "500 条",
+          "1,200 条",
+          "1,200",
+          "20,000",
+          "50,000"
+        ],
+        "nTokens": 6,
+        "context": "- **规则双口径（禁止混写）**：**手写规则** = 顶层 `RuleDef`（含模板，当前 96 条；加上 05/21 的规则模板后约 300–500 条；R-CR 上限估算 800–1,200 条 `[设计估算]`）；**可求值规则** = 编译期模板 × 标签对展开、状态效果 × 抗性实例化、群系/天气修正、元素反应、变体/阶段补丁实例化后的扁平 "
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 24,
+        "token": "20,000",
+        "tokens": [
+          "20,000"
+        ],
+        "nTokens": 1,
+        "context": "- **规则数验收**：`wb_data --stats` 与 `BenchReport` 输出 `rule_count_handwritten`、`rule_count_compiled`、`rules_evaluated_per_tick` 三个分项（`PB-08`）；C2 基准 `rule_count_compiled ≥ 10,000`，里程碑达标线"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 30,
+        "token": "26 个",
+        "tokens": [
+          "26 个"
+        ],
+        "nTokens": 1,
+        "context": "- **群系**：只用 03 §4.10 的 26 个生境 id（16 陆地 + 10 水体/冰），**无 `taiga`、无 `cave`**（`cave` 是感知层 `Layer::Cave`，洞穴物种以宿主群系 + `senses_layers: Cave` 表达）；`taiga → pine`。"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 31,
+        "token": "1 格",
+        "tokens": [
+          "1 格",
+          "10 tick",
+          "1 格",
+          "10 tick",
+          "400 tick"
+        ],
+        "nTokens": 5,
+        "context": "- **数值口径**：`hp` 为 `u32`；移速 `走/跑` 为格/tick（1 格 = 4 m，10 tick/s；`1.2/3.0` = 4.8/12 m/s）；概率/速率/权重在 RON 源写十进制，反序列化即 `round(x×4096)` 进 Q12 整数（1.0 = 4096），运行期全程整数，`data_hash` 覆盖转换后的整数表；1 "
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 46,
+        "token": "06 人",
+        "tokens": [
+          "06 人"
+        ],
+        "nTokens": 1,
+        "context": "| 智慧 | `sapience` | `I` instinct、`Sm` smart（工具/记忆/幻术）、`Sa` sapient（可成族/可外交）、`D` divine | 能否进入 06 人类系统、LOD 下限、语言与阵营 | 06 `Person`；21 信仰 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 55,
+        "token": "2,000",
+        "tokens": [
+          "2,000",
+          "6,000"
+        ],
+        "nTokens": 2,
+        "context": "| A | 普通动物·食草与小型 | 50 | 0（近景 2） | 2,000–6,000（多数在 LOD0） | `mammal/bird/fish`、`herbivore/omnivore`、`prey`、`huntable` |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 56,
+        "token": "4,000",
+        "tokens": [
+          "4,000"
+        ],
+        "nTokens": 1,
+        "context": "| B | 群居/迁徙/群集 | 9 | 1（近景 2） | 60–180 群（每群 3–40，总量 800–4,000） | `swarm/flock`、`migratory`、`pollinator/crop_pest` |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 57,
+        "token": "250 个",
+        "tokens": [
+          "250 个"
+        ],
+        "nTokens": 1,
+        "context": "| C | 捕食者 | 22 | 2 | 80–250 个体 | `carnivore`、`ambush/pack`、`predator/apex` |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 65,
+        "token": "06 人",
+        "tokens": [
+          "06 人",
+          "5,000"
+        ],
+        "nTokens": 2,
+        "context": "| K | 智慧种族/类人 | 12 | 2（领袖 3） | 走 06 人口预算（500–5,000） | `sapient`、`humanoid`、`tribe` |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 72,
+        "token": "201 条",
+        "tokens": [
+          "201 条"
+        ],
+        "nTokens": 1,
+        "context": "| LOD | 名称 | 表示 | 每实体成本 `[估算]` | 感知/决策/移动 | 201 条中的条数 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 74,
+        "token": "10 ns",
+        "tokens": [
+          "10 ns",
+          "400 tick"
+        ],
+        "nTokens": 2,
+        "context": "| **0** | 纯统计 | 每 `(region, species)` 计数 + 能量/饱腹标量（或每格存量 `n∈0..1`） | ~2–10 ns（每 100–400 tick 一次） | 无实体；承载量 `K`、Logistic 增长、栖息评分、食物网能量流；进关注窗口才物化 | 19（189 的 15 + 首批存量 4） |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 75,
+        "token": "16 B",
+        "tokens": [
+          "16 B",
+          "2 µs",
+          "10 tick"
+        ],
+        "nTokens": 3,
+        "context": "| **1** | 群代理 | 一个定长代理代表群：`pos/heading/goal/hunger_q/count:u16/kind:u16`（≤16 B） | ~0.5–2 µs（每 4–10 tick，哈希错峰） | 群级 FSM：吃草→移动→（威胁）逃→繁殖→扩散 | 42（37 + 5） |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 76,
+        "token": "20 µs",
+        "tokens": [
+          "20 µs",
+          "2 tick"
+        ],
+        "nTokens": 2,
+        "context": "| **2** | 完整个体 | `Fauna` SoA（05 §2.2）：位置/层/血量/饥饿/Intent/Belief | ~5–20 µs（每 tick 或每 2 tick） | 05 九阶段循环；效用选目标 + 小 FSM；boids；完整感知 | 111（108 + 3） |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 77,
+        "token": "200 µs",
+        "tokens": [
+          "200 µs"
+        ],
+        "nTokens": 1,
+        "context": "| **3** | 英雄级 | 完整个体 + 持久 `MythState` / 长 TTL `Belief` / 个人史 / `StateTableDef` / 事件订阅 | ~50–200 µs（每 tick，单独配额） | 显式状态表（每物种一张）；跨 tick 记忆与计划；写 `Event::Myth` | 29（不变） |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 84,
+        "token": "600 tick",
+        "tokens": [
+          "600 tick"
+        ],
+        "nTokens": 1,
+        "context": "4. **2→1 / 1→0**：离开关注窗口连续 `demote_ttl`（`[设计]` 200–600 tick）后合并；合并/展开只经唯一闸门 `LodGate::coalesce`（定义在 04 §8.3）：写回存活数、平均饥饿、伤口/疾病计数、位置；前后 `Σ count_q10` 逐位相等（`closing == live`），`debug_as"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 92,
+        "token": "26 个",
+        "tokens": [
+          "26 个"
+        ],
+        "nTokens": 1,
+        "context": "| 26 生境 id 与 `biomes.ron`、`habitat` 判定 | 03 §4.10（D-07 后者覆盖，M-02） | `CreatureDef.habitat` 只允许引用 26 个 `BiomeId`；未知 → 加载期 error |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 95,
+        "token": "06 个",
+        "tokens": [
+          "06 个"
+        ],
+        "nTokens": 1,
+        "context": "| `Person`/`LifeEventDef`/`Where`/`DeathCause`（`wb_core::death`） | 06 / `wb_core` | K 类智慧种族复用 06 个体系统（本章只定义种族共享属性）；LifeEvent 不归本章 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 97,
+        "token": "10 条",
+        "tokens": [
+          "10 条"
+        ],
+        "nTokens": 1,
+        "context": "| 天气/灾害/神祇/信仰/祝福/末日 schema | 21 §5 | 21 复用本章 `Condition`/`Effect` 闭合变体与规则引擎；神祇 `domain_aura`/`max_active` 与 I 类 10 条对齐 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 114,
+        "token": "67 个",
+        "tokens": [
+          "67 个"
+        ],
+        "nTokens": 1,
+        "context": "| `tags` | `[Tag]` | 是 | 行为与交互主索引键；**子与父标签并集（父在前）**；词表在 `registry.ron`（原型 67 个，`[依据: prototype/content-schema/data/registry.ron]`），生产冻结 ≤64 热标签（§4.5） | Neighborly 标签并集（`definition_"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 141,
+        "token": "1,250",
+        "tokens": [
+          "1,250"
+        ],
+        "nTokens": 1,
+        "context": "| **K 本地化** | `name_key`/`plural_key`/`desc_key`、`verb_*`、`buff_*` | `LocKey` | 由 `loc` 派生 | zh-CN 与 en 各 3 条，缺一 → error（`--allow-missing-loc` 降 warning）；`Log` 键必须含 `.` 与命名空间 | SS1"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 154,
+        "token": "20 次",
+        "tokens": [
+          "20 次"
+        ],
+        "nTokens": 1,
+        "context": "- **脚本边界**：主线规则 = 闭合变体 DSL（`Trigger → Condition → Effect`）；I-01 裁决 B（数据 DSL）；`wb_script` 为**保留名、不创建**（〔R0:C-03/CRATE-06〕：active 13 crate + reserved 1），仅 `wb_api` 端口预留（`Observation`"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 374,
+        "token": "0.8 s",
+        "tokens": [
+          "0.8 s"
+        ],
+        "nTokens": 1,
+        "context": "- **错误定位边界**：serde 解析错带 `file:line:col`；语义/引用错只有 `file + entry id + 字段路径 + hint`（RON 0.8 serde 不暴露逐字段 Span）；生产要全量行号需 `ron::Value`+位置映射或自制解析器（`[待验证]`；`[依据: prototype/content-schema/"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 448,
+        "token": "55 个",
+        "tokens": [
+          "55 个",
+          "70 个"
+        ],
+        "nTokens": 2,
+        "context": "- **变体家族**（`wb_data::dsl::atoms` 为单一真源，M-04 Q-20-1）：`Trigger` 9 类、`Condition` 约 55 个原子、`Effect` 约 70 个原子；每个原子在 `wb_data::dsl::atoms` 登记（名称/参数类型/执行器/单测名），文档与注册表由该表自动生成，**不得在正文另维护清单*"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 457,
+        "token": "16 位",
+        "tokens": [
+          "16 位"
+        ],
+        "nTokens": 1,
+        "context": "4. **确定性随机**：规则求值/权重掷骰用 `stream(seed, SystemId::PLANNING, subject, tick, SALT_RULE(rule_id))`（与 05 §4.2 一致；`SALT_RULE` 是 `rule_id` 哈希到 16 位常量表，`SaltTag as u64` 固定标签，不是计数器，C-09）；`Ch"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 460,
+        "token": "10%",
+        "tokens": [
+          "10%"
+        ],
+        "nTokens": 1,
+        "context": "7. **周期规则约束**（原型结论）：`Tick(every)` 规则不进 `ev_index`；`Tick(every: 0)` 或 `every=1` 对高频规则浪费预算（原型对 `every=0` 报错）；**编译期展开后 `Tick` 类规则占比建议 ≤10%**、其余改事件/状态进入触发（`[设计]` 指导值，O-20-03）。"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 464,
+        "token": "24 条",
+        "tokens": [
+          "24 条",
+          "96 条"
+        ],
+        "nTokens": 2,
+        "context": "> 每条在 fusion-notes §6 有**合法 RON 全文**（取自 `prototype/content-schema/data/rules/`，24 条经原型解析/校验/匹配烟测通过）与 `rules.sample.ron` 的 96 条版本；下表给索引与关键数。"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 493,
+        "token": "24 条",
+        "tokens": [
+          "24 条"
+        ],
+        "nTokens": 1,
+        "context": "> 24 条全部为闭合变体组合，无任意脚本；原型改写把 R-21 的 `taiga` 改为 `pine`（26 生境无 `taiga`，M-02 清洗）。`[依据: R-CR §3.4；BEST §4.2；prototype/content-schema/data/rules/*.ron]`"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 499,
+        "token": "96 条",
+        "tokens": [
+          "96 条"
+        ],
+        "nTokens": 1,
+        "context": "| ① 事件/周期规则 | `RuleDef`（`on/when/then`） | `rules/<class>.ron`（predation/combat/elements/social/myth/spread…） | 96 条（R-01…R-96），22 类 | R-01/02/11/19/R-56/R-86 | [BEST] §4.2；KeeperRL"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 501,
+        "token": "3,000",
+        "tokens": [
+          "3,000"
+        ],
+        "nTokens": 1,
+        "context": "| ③ 反应表 `ReactionTable` | 稀疏行 `RelRow{kind, range, weight_q, when, priority, cooldown, source, rule}` | `relations/*.ron` | 物种级 ≈3,000 行 `[设计]` | `Hunt/Fear/Pack/Symbiosis/Parasite"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 504,
+        "token": "5,000 条",
+        "tokens": [
+          "5,000 条",
+          "2,000",
+          "5,000"
+        ],
+        "nTokens": 3,
+        "context": "| ⑥ 地形/天气修正 | `TerrainMod`/`WeatherMod`：`(biome|tile|weather|season) × tag → Modifier[]` | `data/terrain_mods.ron`、`weather_mods.ron` | ≈2,000–5,000 条展开 | 雨灭火、沼泽减速、雪地视距 ×0.7、暴风飞行 ×"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 506,
+        "token": "96 条",
+        "tokens": [
+          "96 条",
+          "9 条",
+          "87 条",
+          "22 个",
+          "36 条"
+        ],
+        "nTokens": 5,
+        "context": "- **96 条清单实测口径**：`rules.sample.ron` 与 [BEST] §4.2 清单统计 = `Derived` **9 条**（`tpl_predation` 2 / `tpl_fear` 1 / `tpl_scavenge` 1 / `tpl_contagion` 3 / `tpl_graze` 2）+ `Handwritten` *"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 513,
+        "token": "96 条",
+        "tokens": [
+          "96 条",
+          "500 条"
+        ],
+        "nTokens": 2,
+        "context": "**口径**：手写 = 顶层 `RuleDef`（96 条；后续 05/21 补充模板后约 300–500 条 `[设计估算]`）；可求值 = 编译期展开成扁平 `CompiledRule` 数组（运行时**不解析模板**）。`Derived` 实例 id 规范：`<template>#<subject_tag>#<target_tag>#<variant>"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 517,
+        "token": "96 条",
+        "tokens": [
+          "96 条",
+          "1,200"
+        ],
+        "nTokens": 2,
+        "context": "| 顶层规则（含模板） | 当前 96 条 + 后续 05/21 补充 | ≈300–500（R-CR 口径上限 800–1,200） |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 518,
+        "token": "45 ×",
+        "tokens": [
+          "45 ×",
+          "51 ×",
+          "3,000",
+          "4,600"
+        ],
+        "nTokens": 4,
+        "context": "| `tpl_predation` | `carnivore` 标签 ≈45 × `prey` 标签 ≈51 × 2 变体（去重后） | ≈3,000–4,600 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 519,
+        "token": "51 ×",
+        "tokens": [
+          "51 ×",
+          "1,500"
+        ],
+        "nTokens": 2,
+        "context": "| `tpl_fear` | `prey` 标签 51 × `threat` 标签 30 | ≈1,500 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 520,
+        "token": "1,500",
+        "tokens": [
+          "1,500"
+        ],
+        "nTokens": 1,
+        "context": "| `tpl_contagion` | 30 病 × 易感物种标签 20 | ≈600–1,500 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 521,
+        "token": "43 ×",
+        "tokens": [
+          "43 ×",
+          "26 ×",
+          "1,500",
+          "2,500"
+        ],
+        "nTokens": 4,
+        "context": "| `tpl_graze` | `herbivore` 43 × 可食群系 26 × 季节 4（按交集去重） | ≈1,500–2,500 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 522,
+        "token": "8 ×",
+        "tokens": [
+          "8 ×"
+        ],
+        "nTokens": 1,
+        "context": "| `tpl_scavenge` | `scavenger` 8 × 尸骸/腐物类型 30 | ≈240 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 523,
+        "token": "9 条",
+        "tokens": [
+          "9 条",
+          "12×",
+          "1,000",
+          "2,000"
+        ],
+        "nTokens": 4,
+        "context": "| 元素反应 | 9 条 × (元素/状态 12×12 稀疏对) | ≈1,000–2,000 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 524,
+        "token": "3,000",
+        "tokens": [
+          "3,000",
+          "6,000"
+        ],
+        "nTokens": 2,
+        "context": "| 状态效果 × 抗性通道 | 60 buff × 60 物种×通道 | ≈3,000–6,000 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 525,
+        "token": "2 天",
+        "tokens": [
+          "2 天",
+          "2,000",
+          "5,000"
+        ],
+        "nTokens": 3,
+        "context": "| 群系/天气修正 | 26 生境 × 40 tag × 2 天气/季节覆盖 | ≈2,000–5,000 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 526,
+        "token": "1,500",
+        "tokens": [
+          "1,500",
+          "3,000"
+        ],
+        "nTokens": 2,
+        "context": "| 变体/成长阶段补丁实例化 | 201 物种变体/阶段 × 平均补丁 | ≈1,500–3,000 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 527,
+        "token": "1,200",
+        "tokens": [
+          "1,200"
+        ],
+        "nTokens": 1,
+        "context": "| 神话/技能/能力 | 80 ability × ≈3 条件/效果 | ≈500–1,200 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 528,
+        "token": "87 条",
+        "tokens": [
+          "87 条",
+          "2,000",
+          "3,000"
+        ],
+        "nTokens": 3,
+        "context": "| 手写规则 × 目标标签实例化 | 60–87 条 × 平均 35 目标标签 | ≈2,000–3,000 |"
+      },
+      {
+        "doc": "20",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "line": 529,
+        "token": "20,000",
+        "tokens": [
+          "20,000",
+          "50,000"
+        ],
+        "nTokens": 2,
+        "context": "| **合计（可求值 `CompiledRule`）** | 单层展开 ≈1.7 万–3 万；含子句展开 3.5 万–6 万 | **20,000–50,000 达标区间**（C2 ≥10k，20k 达标线，M-01） |"
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "20",
+      "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+      "kind": "new",
+      "slug": null,
+      "present": true,
+      "lines": 1230,
+      "cjk": 20356,
+      "minWords": 8000,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH20 | 上游: 00 §2/§7、01 §7（X1/X2）、02 §3/§7、03 §4.10、04 §6/§7/§9、05 §2.5/§4/§6、06 §5、12 §6/§8、13 §1.3–§1.4/§5、21 §5、25 art | 下游: 04/05/06/08/11/12/13/14/16/21/22/23/25/26/27"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH20 | 上游: 00 §2/§7、01 §7（X1/X2）、02 §3/§7、03 §4.10、04 §6/§7/§9、05 §2.5/§4/§6、06 §5、12 §6/§8、13 §1.3–§1.4/§5、21 §5、25 art | 下游: 04/05/06/08/11/12/13/14/16/21/22/23/25/26/27"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH20 | 上游: 00 §2/§7、01 §7（X1/X2）、02 §3/§7、03 §4.10、04 §6/§7/§9、05 §2.5/§4/§6、06 §5、12 §6/§8、13 §1.3–§1.4/§5、21 §5、25 art | 下游: 04/05/06/08/11/12/13/14/16/21/22/23/25/26/27"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH20 | 上游: 00 §2/§7、01 §7（X1/X2）、02 §3/§7、03 §4.10、04 §6/§7/§9、05 §2.5/§4/§6、06 §5、12 §6/§8、13 §1.3–§1.4/§5、21 §5、25 art | 下游: 04/05/06/08/11/12/13/14/16/21/22/23/25/26/27"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1 | 主责: R1-CH20 | 上游: 00 §2/§7、01 §7（X1/X2）、02 §3/§7、03 §4.10、04 §6/§7/§9、05 §2.5/§4/§6、06 §5、12 §6/§8、13 §1.3–§1.4/§5、21 §5、25 art | 下游: 04/05/06/08/11/12/13/14/16/21/22/23/25/26/27"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 1103,
+            "title": "12. 调研依据"
+          },
+          "决策记录": {
+            "line": 1133,
+            "title": "13. 决策记录（D-20-01…D-20-12）"
+          },
+          "验收与测试": {
+            "line": 1152,
+            "title": "14. 验收与测试"
+          },
+          "开放问题": {
+            "line": 1197,
+            "title": "15. 开放问题（O-20-01…O-20-13）"
+          },
+          "读完必须能回答": {
+            "line": 1217,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 6,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 17
+      },
+      "stamps": {
+        "前作实测·现行": 0,
+        "旧构建（含·旧规则）": 0,
+        "旧规则": 0,
+        "推算": 2,
+        "代码事实": 3,
+        "复盘记录·待复现": 0,
+        "未找到依据": 0,
+        "原型实测": 10
+      },
+      "unstamped": {
+        "count": 501,
+        "lines": 203,
+        "sample": [
+          {
+            "line": 4,
+            "token": "201 条",
+            "tokens": [
+              "201 条",
+              "24 条",
+              "96 条",
+              "10 张",
+              "62 条",
+              "96 条"
+            ],
+            "nTokens": 6,
+            "context": "> 本章配套：`20-内容数据大全-生物图鉴与交互规则.fusion-notes.md`（148 候选 148 行表、201 条正式清单索引、24 条合法 RON 规则全文、96 条规则索引、Schema 全字段表、10 张完整物种卡、26 群系矩阵、原型实测摘录、锚点清单）；结构化样例：`synthesis/blueprint/data/creatures"
+          },
+          {
+            "line": 8,
+            "token": "201 条",
+            "tokens": [
+              "201 条",
+              "189 条",
+              "12 条",
+              "96 条",
+              "50,000 条",
+              "201 条"
+            ],
+            "nTokens": 9,
+            "context": "**本章是「内容数据」的唯一 owner：物种图鉴（`CreatureDef`）、交互规则（`RuleDef` 及其闭合变体 `Trigger/Condition/Effect`）、关系/特质/状态/传播/谱系/群系刷新表（`ReactionTable`/`TraitDef`/`StatusEffectDef`/`SpreadDef`/`_lineage.r"
+          },
+          {
+            "line": 19,
+            "token": "5,000",
+            "tokens": [
+              "5,000"
+            ],
+            "nTokens": 1,
+            "context": "| `C1` | 150 / 5,000 | 二批 ≥120（最低门槛；档位容量 150 给余量），图鉴可见 120–300 | 13 §1.4 `PB-07b`；M-01；01 X1 |"
+          },
+          {
+            "line": 20,
+            "token": "10,000",
+            "tokens": [
+              "10,000",
+              "20,000",
+              "50,000"
+            ],
+            "nTokens": 3,
+            "context": "| `C2` | 300+ / ≥10,000（最终以 **20,000** 为达标线；目标 20,000–50,000） | 三批 300–500 顶层物种（图鉴含变体 300–600） | 13 §1.4 `PB-07c`；M-01；01 X2 / R-CR §3.5/§6.1 |"
+          },
+          {
+            "line": 22,
+            "token": "201 只",
+            "tokens": [
+              "201 只"
+            ],
+            "nTokens": 1,
+            "context": "- **口径**：`C0/C1/C2` 是**基准档容量**（perf/bench 口径，13 §1.4），**不是物种上限**；40 与 148 都不是上限，201 只是当前正式清单（可继续扩表）；`batch2`/`batch3` 在 `content/creatures/batch2|batch3/` 追加。`[依据: 13 §1.4；M-01；R-C"
+          },
+          {
+            "line": 23,
+            "token": "96 条",
+            "tokens": [
+              "96 条",
+              "500 条",
+              "1,200 条",
+              "1,200",
+              "20,000",
+              "50,000"
+            ],
+            "nTokens": 6,
+            "context": "- **规则双口径（禁止混写）**：**手写规则** = 顶层 `RuleDef`（含模板，当前 96 条；加上 05/21 的规则模板后约 300–500 条；R-CR 上限估算 800–1,200 条 `[设计估算]`）；**可求值规则** = 编译期模板 × 标签对展开、状态效果 × 抗性实例化、群系/天气修正、元素反应、变体/阶段补丁实例化后的扁平 "
+          },
+          {
+            "line": 24,
+            "token": "20,000",
+            "tokens": [
+              "20,000"
+            ],
+            "nTokens": 1,
+            "context": "- **规则数验收**：`wb_data --stats` 与 `BenchReport` 输出 `rule_count_handwritten`、`rule_count_compiled`、`rules_evaluated_per_tick` 三个分项（`PB-08`）；C2 基准 `rule_count_compiled ≥ 10,000`，里程碑达标线"
+          },
+          {
+            "line": 30,
+            "token": "26 个",
+            "tokens": [
+              "26 个"
+            ],
+            "nTokens": 1,
+            "context": "- **群系**：只用 03 §4.10 的 26 个生境 id（16 陆地 + 10 水体/冰），**无 `taiga`、无 `cave`**（`cave` 是感知层 `Layer::Cave`，洞穴物种以宿主群系 + `senses_layers: Cave` 表达）；`taiga → pine`。"
+          },
+          {
+            "line": 31,
+            "token": "1 格",
+            "tokens": [
+              "1 格",
+              "10 tick",
+              "1 格",
+              "10 tick",
+              "400 tick"
+            ],
+            "nTokens": 5,
+            "context": "- **数值口径**：`hp` 为 `u32`；移速 `走/跑` 为格/tick（1 格 = 4 m，10 tick/s；`1.2/3.0` = 4.8/12 m/s）；概率/速率/权重在 RON 源写十进制，反序列化即 `round(x×4096)` 进 Q12 整数（1.0 = 4096），运行期全程整数，`data_hash` 覆盖转换后的整数表；1 "
+          },
+          {
+            "line": 46,
+            "token": "06 人",
+            "tokens": [
+              "06 人"
+            ],
+            "nTokens": 1,
+            "context": "| 智慧 | `sapience` | `I` instinct、`Sm` smart（工具/记忆/幻术）、`Sa` sapient（可成族/可外交）、`D` divine | 能否进入 06 人类系统、LOD 下限、语言与阵营 | 06 `Person`；21 信仰 |"
+          },
+          {
+            "line": 55,
+            "token": "2,000",
+            "tokens": [
+              "2,000",
+              "6,000"
+            ],
+            "nTokens": 2,
+            "context": "| A | 普通动物·食草与小型 | 50 | 0（近景 2） | 2,000–6,000（多数在 LOD0） | `mammal/bird/fish`、`herbivore/omnivore`、`prey`、`huntable` |"
+          },
+          {
+            "line": 56,
+            "token": "4,000",
+            "tokens": [
+              "4,000"
+            ],
+            "nTokens": 1,
+            "context": "| B | 群居/迁徙/群集 | 9 | 1（近景 2） | 60–180 群（每群 3–40，总量 800–4,000） | `swarm/flock`、`migratory`、`pollinator/crop_pest` |"
+          },
+          {
+            "line": 57,
+            "token": "250 个",
+            "tokens": [
+              "250 个"
+            ],
+            "nTokens": 1,
+            "context": "| C | 捕食者 | 22 | 2 | 80–250 个体 | `carnivore`、`ambush/pack`、`predator/apex` |"
+          },
+          {
+            "line": 65,
+            "token": "06 人",
+            "tokens": [
+              "06 人",
+              "5,000"
+            ],
+            "nTokens": 2,
+            "context": "| K | 智慧种族/类人 | 12 | 2（领袖 3） | 走 06 人口预算（500–5,000） | `sapient`、`humanoid`、`tribe` |"
+          },
+          {
+            "line": 72,
+            "token": "201 条",
+            "tokens": [
+              "201 条"
+            ],
+            "nTokens": 1,
+            "context": "| LOD | 名称 | 表示 | 每实体成本 `[估算]` | 感知/决策/移动 | 201 条中的条数 |"
+          },
+          {
+            "line": 74,
+            "token": "10 ns",
+            "tokens": [
+              "10 ns",
+              "400 tick"
+            ],
+            "nTokens": 2,
+            "context": "| **0** | 纯统计 | 每 `(region, species)` 计数 + 能量/饱腹标量（或每格存量 `n∈0..1`） | ~2–10 ns（每 100–400 tick 一次） | 无实体；承载量 `K`、Logistic 增长、栖息评分、食物网能量流；进关注窗口才物化 | 19（189 的 15 + 首批存量 4） |"
+          },
+          {
+            "line": 75,
+            "token": "16 B",
+            "tokens": [
+              "16 B",
+              "2 µs",
+              "10 tick"
+            ],
+            "nTokens": 3,
+            "context": "| **1** | 群代理 | 一个定长代理代表群：`pos/heading/goal/hunger_q/count:u16/kind:u16`（≤16 B） | ~0.5–2 µs（每 4–10 tick，哈希错峰） | 群级 FSM：吃草→移动→（威胁）逃→繁殖→扩散 | 42（37 + 5） |"
+          },
+          {
+            "line": 76,
+            "token": "20 µs",
+            "tokens": [
+              "20 µs",
+              "2 tick"
+            ],
+            "nTokens": 2,
+            "context": "| **2** | 完整个体 | `Fauna` SoA（05 §2.2）：位置/层/血量/饥饿/Intent/Belief | ~5–20 µs（每 tick 或每 2 tick） | 05 九阶段循环；效用选目标 + 小 FSM；boids；完整感知 | 111（108 + 3） |"
+          },
+          {
+            "line": 77,
+            "token": "200 µs",
+            "tokens": [
+              "200 µs"
+            ],
+            "nTokens": 1,
+            "context": "| **3** | 英雄级 | 完整个体 + 持久 `MythState` / 长 TTL `Belief` / 个人史 / `StateTableDef` / 事件订阅 | ~50–200 µs（每 tick，单独配额） | 显式状态表（每物种一张）；跨 tick 记忆与计划；写 `Event::Myth` | 29（不变） |"
+          },
+          {
+            "line": 84,
+            "token": "600 tick",
+            "tokens": [
+              "600 tick"
+            ],
+            "nTokens": 1,
+            "context": "4. **2→1 / 1→0**：离开关注窗口连续 `demote_ttl`（`[设计]` 200–600 tick）后合并；合并/展开只经唯一闸门 `LodGate::coalesce`（定义在 04 §8.3）：写回存活数、平均饥饿、伤口/疾病计数、位置；前后 `Σ count_q10` 逐位相等（`closing == live`），`debug_as"
+          },
+          {
+            "line": 92,
+            "token": "26 个",
+            "tokens": [
+              "26 个"
+            ],
+            "nTokens": 1,
+            "context": "| 26 生境 id 与 `biomes.ron`、`habitat` 判定 | 03 §4.10（D-07 后者覆盖，M-02） | `CreatureDef.habitat` 只允许引用 26 个 `BiomeId`；未知 → 加载期 error |"
+          },
+          {
+            "line": 95,
+            "token": "06 个",
+            "tokens": [
+              "06 个"
+            ],
+            "nTokens": 1,
+            "context": "| `Person`/`LifeEventDef`/`Where`/`DeathCause`（`wb_core::death`） | 06 / `wb_core` | K 类智慧种族复用 06 个体系统（本章只定义种族共享属性）；LifeEvent 不归本章 |"
+          },
+          {
+            "line": 97,
+            "token": "10 条",
+            "tokens": [
+              "10 条"
+            ],
+            "nTokens": 1,
+            "context": "| 天气/灾害/神祇/信仰/祝福/末日 schema | 21 §5 | 21 复用本章 `Condition`/`Effect` 闭合变体与规则引擎；神祇 `domain_aura`/`max_active` 与 I 类 10 条对齐 |"
+          },
+          {
+            "line": 114,
+            "token": "67 个",
+            "tokens": [
+              "67 个"
+            ],
+            "nTokens": 1,
+            "context": "| `tags` | `[Tag]` | 是 | 行为与交互主索引键；**子与父标签并集（父在前）**；词表在 `registry.ron`（原型 67 个，`[依据: prototype/content-schema/data/registry.ron]`），生产冻结 ≤64 热标签（§4.5） | Neighborly 标签并集（`definition_"
+          },
+          {
+            "line": 141,
+            "token": "1,250",
+            "tokens": [
+              "1,250"
+            ],
+            "nTokens": 1,
+            "context": "| **K 本地化** | `name_key`/`plural_key`/`desc_key`、`verb_*`、`buff_*` | `LocKey` | 由 `loc` 派生 | zh-CN 与 en 各 3 条，缺一 → error（`--allow-missing-loc` 降 warning）；`Log` 键必须含 `.` 与命名空间 | SS1"
+          },
+          {
+            "line": 154,
+            "token": "20 次",
+            "tokens": [
+              "20 次"
+            ],
+            "nTokens": 1,
+            "context": "- **脚本边界**：主线规则 = 闭合变体 DSL（`Trigger → Condition → Effect`）；I-01 裁决 B（数据 DSL）；`wb_script` 为**保留名、不创建**（〔R0:C-03/CRATE-06〕：active 13 crate + reserved 1），仅 `wb_api` 端口预留（`Observation`"
+          },
+          {
+            "line": 374,
+            "token": "0.8 s",
+            "tokens": [
+              "0.8 s"
+            ],
+            "nTokens": 1,
+            "context": "- **错误定位边界**：serde 解析错带 `file:line:col`；语义/引用错只有 `file + entry id + 字段路径 + hint`（RON 0.8 serde 不暴露逐字段 Span）；生产要全量行号需 `ron::Value`+位置映射或自制解析器（`[待验证]`；`[依据: prototype/content-schema/"
+          },
+          {
+            "line": 448,
+            "token": "55 个",
+            "tokens": [
+              "55 个",
+              "70 个"
+            ],
+            "nTokens": 2,
+            "context": "- **变体家族**（`wb_data::dsl::atoms` 为单一真源，M-04 Q-20-1）：`Trigger` 9 类、`Condition` 约 55 个原子、`Effect` 约 70 个原子；每个原子在 `wb_data::dsl::atoms` 登记（名称/参数类型/执行器/单测名），文档与注册表由该表自动生成，**不得在正文另维护清单*"
+          },
+          {
+            "line": 457,
+            "token": "16 位",
+            "tokens": [
+              "16 位"
+            ],
+            "nTokens": 1,
+            "context": "4. **确定性随机**：规则求值/权重掷骰用 `stream(seed, SystemId::PLANNING, subject, tick, SALT_RULE(rule_id))`（与 05 §4.2 一致；`SALT_RULE` 是 `rule_id` 哈希到 16 位常量表，`SaltTag as u64` 固定标签，不是计数器，C-09）；`Ch"
+          },
+          {
+            "line": 460,
+            "token": "10%",
+            "tokens": [
+              "10%"
+            ],
+            "nTokens": 1,
+            "context": "7. **周期规则约束**（原型结论）：`Tick(every)` 规则不进 `ev_index`；`Tick(every: 0)` 或 `every=1` 对高频规则浪费预算（原型对 `every=0` 报错）；**编译期展开后 `Tick` 类规则占比建议 ≤10%**、其余改事件/状态进入触发（`[设计]` 指导值，O-20-03）。"
+          },
+          {
+            "line": 464,
+            "token": "24 条",
+            "tokens": [
+              "24 条",
+              "96 条"
+            ],
+            "nTokens": 2,
+            "context": "> 每条在 fusion-notes §6 有**合法 RON 全文**（取自 `prototype/content-schema/data/rules/`，24 条经原型解析/校验/匹配烟测通过）与 `rules.sample.ron` 的 96 条版本；下表给索引与关键数。"
+          },
+          {
+            "line": 493,
+            "token": "24 条",
+            "tokens": [
+              "24 条"
+            ],
+            "nTokens": 1,
+            "context": "> 24 条全部为闭合变体组合，无任意脚本；原型改写把 R-21 的 `taiga` 改为 `pine`（26 生境无 `taiga`，M-02 清洗）。`[依据: R-CR §3.4；BEST §4.2；prototype/content-schema/data/rules/*.ron]`"
+          },
+          {
+            "line": 499,
+            "token": "96 条",
+            "tokens": [
+              "96 条"
+            ],
+            "nTokens": 1,
+            "context": "| ① 事件/周期规则 | `RuleDef`（`on/when/then`） | `rules/<class>.ron`（predation/combat/elements/social/myth/spread…） | 96 条（R-01…R-96），22 类 | R-01/02/11/19/R-56/R-86 | [BEST] §4.2；KeeperRL"
+          },
+          {
+            "line": 501,
+            "token": "3,000",
+            "tokens": [
+              "3,000"
+            ],
+            "nTokens": 1,
+            "context": "| ③ 反应表 `ReactionTable` | 稀疏行 `RelRow{kind, range, weight_q, when, priority, cooldown, source, rule}` | `relations/*.ron` | 物种级 ≈3,000 行 `[设计]` | `Hunt/Fear/Pack/Symbiosis/Parasite"
+          },
+          {
+            "line": 504,
+            "token": "5,000 条",
+            "tokens": [
+              "5,000 条",
+              "2,000",
+              "5,000"
+            ],
+            "nTokens": 3,
+            "context": "| ⑥ 地形/天气修正 | `TerrainMod`/`WeatherMod`：`(biome|tile|weather|season) × tag → Modifier[]` | `data/terrain_mods.ron`、`weather_mods.ron` | ≈2,000–5,000 条展开 | 雨灭火、沼泽减速、雪地视距 ×0.7、暴风飞行 ×"
+          },
+          {
+            "line": 506,
+            "token": "96 条",
+            "tokens": [
+              "96 条",
+              "9 条",
+              "87 条",
+              "22 个",
+              "36 条"
+            ],
+            "nTokens": 5,
+            "context": "- **96 条清单实测口径**：`rules.sample.ron` 与 [BEST] §4.2 清单统计 = `Derived` **9 条**（`tpl_predation` 2 / `tpl_fear` 1 / `tpl_scavenge` 1 / `tpl_contagion` 3 / `tpl_graze` 2）+ `Handwritten` *"
+          },
+          {
+            "line": 513,
+            "token": "96 条",
+            "tokens": [
+              "96 条",
+              "500 条"
+            ],
+            "nTokens": 2,
+            "context": "**口径**：手写 = 顶层 `RuleDef`（96 条；后续 05/21 补充模板后约 300–500 条 `[设计估算]`）；可求值 = 编译期展开成扁平 `CompiledRule` 数组（运行时**不解析模板**）。`Derived` 实例 id 规范：`<template>#<subject_tag>#<target_tag>#<variant>"
+          },
+          {
+            "line": 517,
+            "token": "96 条",
+            "tokens": [
+              "96 条",
+              "1,200"
+            ],
+            "nTokens": 2,
+            "context": "| 顶层规则（含模板） | 当前 96 条 + 后续 05/21 补充 | ≈300–500（R-CR 口径上限 800–1,200） |"
+          },
+          {
+            "line": 518,
+            "token": "45 ×",
+            "tokens": [
+              "45 ×",
+              "51 ×",
+              "3,000",
+              "4,600"
+            ],
+            "nTokens": 4,
+            "context": "| `tpl_predation` | `carnivore` 标签 ≈45 × `prey` 标签 ≈51 × 2 变体（去重后） | ≈3,000–4,600 |"
+          },
+          {
+            "line": 519,
+            "token": "51 ×",
+            "tokens": [
+              "51 ×",
+              "1,500"
+            ],
+            "nTokens": 2,
+            "context": "| `tpl_fear` | `prey` 标签 51 × `threat` 标签 30 | ≈1,500 |"
+          },
+          {
+            "line": 520,
+            "token": "1,500",
+            "tokens": [
+              "1,500"
+            ],
+            "nTokens": 1,
+            "context": "| `tpl_contagion` | 30 病 × 易感物种标签 20 | ≈600–1,500 |"
+          },
+          {
+            "line": 521,
+            "token": "43 ×",
+            "tokens": [
+              "43 ×",
+              "26 ×",
+              "1,500",
+              "2,500"
+            ],
+            "nTokens": 4,
+            "context": "| `tpl_graze` | `herbivore` 43 × 可食群系 26 × 季节 4（按交集去重） | ≈1,500–2,500 |"
+          },
+          {
+            "line": 522,
+            "token": "8 ×",
+            "tokens": [
+              "8 ×"
+            ],
+            "nTokens": 1,
+            "context": "| `tpl_scavenge` | `scavenger` 8 × 尸骸/腐物类型 30 | ≈240 |"
+          },
+          {
+            "line": 523,
+            "token": "9 条",
+            "tokens": [
+              "9 条",
+              "12×",
+              "1,000",
+              "2,000"
+            ],
+            "nTokens": 4,
+            "context": "| 元素反应 | 9 条 × (元素/状态 12×12 稀疏对) | ≈1,000–2,000 |"
+          },
+          {
+            "line": 524,
+            "token": "3,000",
+            "tokens": [
+              "3,000",
+              "6,000"
+            ],
+            "nTokens": 2,
+            "context": "| 状态效果 × 抗性通道 | 60 buff × 60 物种×通道 | ≈3,000–6,000 |"
+          },
+          {
+            "line": 525,
+            "token": "2 天",
+            "tokens": [
+              "2 天",
+              "2,000",
+              "5,000"
+            ],
+            "nTokens": 3,
+            "context": "| 群系/天气修正 | 26 生境 × 40 tag × 2 天气/季节覆盖 | ≈2,000–5,000 |"
+          },
+          {
+            "line": 526,
+            "token": "1,500",
+            "tokens": [
+              "1,500",
+              "3,000"
+            ],
+            "nTokens": 2,
+            "context": "| 变体/成长阶段补丁实例化 | 201 物种变体/阶段 × 平均补丁 | ≈1,500–3,000 |"
+          },
+          {
+            "line": 527,
+            "token": "1,200",
+            "tokens": [
+              "1,200"
+            ],
+            "nTokens": 1,
+            "context": "| 神话/技能/能力 | 80 ability × ≈3 条件/效果 | ≈500–1,200 |"
+          },
+          {
+            "line": 528,
+            "token": "87 条",
+            "tokens": [
+              "87 条",
+              "2,000",
+              "3,000"
+            ],
+            "nTokens": 3,
+            "context": "| 手写规则 × 目标标签实例化 | 60–87 条 × 平均 35 目标标签 | ≈2,000–3,000 |"
+          },
+          {
+            "line": 529,
+            "token": "20,000",
+            "tokens": [
+              "20,000",
+              "50,000"
+            ],
+            "nTokens": 2,
+            "context": "| **合计（可求值 `CompiledRule`）** | 单层展开 ≈1.7 万–3 万；含子句展开 3.5 万–6 万 | **20,000–50,000 达标区间**（C2 ≥10k，20k 达标线，M-01） |"
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 0,
+        "asFact": 0,
+        "items": []
+      },
+      "anchors": {
+        "total": 72,
+        "projectIdAnchors": 25,
+        "pathAnchors": 47,
+        "counts": {
+          "projectIdColon": 25,
+          "projectIdSpace": 0,
+          "projectIdSlash": 0,
+          "reports": 0,
+          "repos": 0,
+          "synthesis": 0,
+          "localGeneric": 0,
+          "externalGeneric": 47
+        },
+        "checked": 25,
+        "valid": 25,
+        "invalidCount": 0,
+        "unchecked": 47,
+        "invalid": []
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 75,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "| **1** | 群代理 | 一个定长代理代表群：`pos/heading/goal/hunger_q/count:u16/kind:u16`（≤16 B） | ~0.5–2 µs（每 4–10 tick，哈希错峰） | 群级 FSM：吃草→移动→（威胁）逃→繁殖→扩散 | 42（37 + 5） |"
+          },
+          {
+            "line": 583,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- **三层稀疏**：① 物种级稀疏行 `RelRow{kind, range, weight_q, when: CondId, priority, cooldown, source, rule: Option<RuleId>}`（约 16 B；运行期冻结为排序 `Vec` 供二分）；② 标签级倒排：`(on_kind, a_tag, b_tag) → Ve"
+          },
+          {
+            "line": 1037,
+            "rule": "old-16b-manual",
+            "category": "review",
+            "severity": "warn",
+            "match": "16 B",
+            "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
+            "context": "- **内存**：13 §1.5 `PB-06d` “规则约 64 B/条”（`【推算】`）；原型加载期 ~1.4–1.6 KiB/规则（未编译字符串，`【原型实测·开发机】` `[原型未迁移]`），编译为 ID 后预期下降（`[待验证]`）；规则运行期附加内存（倒排/`pair_cache`/冷却环/状态实例）<0.5 MB `[设计估算]`（[R-CR]"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 3
+      },
+      "crossRefs": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": [],
+        "refs": []
+      },
+      "links": {
+        "total": 0,
+        "ok": 0,
+        "brokenCount": 0,
+        "broken": []
+      },
+      "cgap": {
+        "assigned": [
+          "A-03",
+          "C-07",
+          "C-10",
+          "C-15",
+          "GAP-02",
+          "GAP-04",
+          "GAP-05",
+          "GAP-15"
+        ],
+        "assignedC": [
+          "A-03",
+          "C-07",
+          "C-10",
+          "C-15"
+        ],
+        "assignedGap": [
+          "GAP-02",
+          "GAP-04",
+          "GAP-05",
+          "GAP-15"
+        ],
+        "mentioned": [
+          "A-03",
+          "C-07",
+          "C-10",
+          "C-15",
+          "GAP-02",
+          "GAP-04",
+          "GAP-05",
+          "GAP-15"
+        ],
+        "missing": [],
+        "cAssigned": 4,
+        "cMentioned": 4,
+        "gapAssigned": 4,
+        "gapMentioned": 4,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+          "line": 4,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 501 处（203 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+          "line": 75,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+          "line": 583,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+          "line": 1037,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
+        }
+      ],
+      "errorCount": 0,
+      "warningCount": 4
+    }
+  ]
+}

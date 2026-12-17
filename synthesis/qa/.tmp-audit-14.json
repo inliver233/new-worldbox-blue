@@ -1,0 +1,1923 @@
+{
+  "meta": {
+    "tool": "workspace/scripts/audit_blueprint.mjs",
+    "version": "1.0.0",
+    "generated_at": "2026-12-17T11:32:18.290Z",
+    "root": "E:\\新worldbox项目调查\\参考项目",
+    "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+    "blueprint_status": "phase2_research_in_progress",
+    "r1_phase_status": "in_progress",
+    "baseline_v0_chapters": 19,
+    "chapters_with_r1_header": 1,
+    "chapters_v0_like": 0,
+    "r1_in_progress": true,
+    "wave1": [
+      {
+        "doc": "01",
+        "slug": "requirements",
+        "status": "done"
+      },
+      {
+        "doc": "02",
+        "slug": "tech-architecture",
+        "status": "done"
+      },
+      {
+        "doc": "12",
+        "slug": "determinism-save-replay",
+        "status": "done"
+      },
+      {
+        "doc": "13",
+        "slug": "performance-bench",
+        "status": "done"
+      },
+      {
+        "doc": "15",
+        "slug": "lessons",
+        "status": "done"
+      },
+      {
+        "doc": "17",
+        "slug": "references",
+        "status": "done"
+      }
+    ],
+    "scope": "doc=14",
+    "inputs": {
+      "blueprint_json": true,
+      "r1_briefs": true,
+      "decisions_baseline": true,
+      "terminology_glossary": true,
+      "manifest": true,
+      "r1_chapters": true
+    },
+    "load_warnings": [],
+    "check_items": [
+      "file_inventory：19 基础 + 9 新增文件存在性与未授权文件",
+      "header_block：头信息块 5 字段（文档版本/最近修订/主责/上游/下游）且最近修订含 R1",
+      "skeleton_sections：统一骨架 5 节（调研依据/决策记录/验收与测试/开放问题/读完必须能回答）",
+      "word_count：中文字符数 ≥ 每章下限（R1_CHAPTER_BRIEFS §2.0）",
+      "evidence_stamps：带单位/预算/阈值数字须带六档戳或 [本稿推断，待验证]/【原型实测…】/[依据:]",
+      "not_found_as_fact：【未找到依据】当事实检测",
+      "anchors：project_id:path:line 与 path:line 锚点计数；reports/synthesis/repos 等路径存在性与行号范围校验",
+      "terms_forbidden：禁用表述、旧词与已裁决冲突关键词",
+      "cross_refs：“见 NN 章 §x”跨章引用目标章节/小节存在性",
+      "cgap_coverage：各章是否提及认领矩阵分配的 C-xx / A-xx / GAP-xx",
+      "markdown_links：Markdown 内部 .md 链接目标存在性"
+    ]
+  },
+  "summary": {
+    "chapters_total": 1,
+    "present": 1,
+    "missing": 0,
+    "words_below_min": 0,
+    "header_ok": 1,
+    "sections_ok": 1,
+    "unstamped_total": 203,
+    "unstamped_lines": 112,
+    "anchors_total": 14,
+    "anchors_project_id": 0,
+    "anchors_path": 14,
+    "anchors_checked": 0,
+    "anchors_valid": 0,
+    "anchors_invalid": 0,
+    "not_found_total": 1,
+    "not_found_as_fact": 0,
+    "terms_forbidden": 0,
+    "terms_review": 4,
+    "crossrefs_total": 1,
+    "crossrefs_broken": 1,
+    "links_broken": 0,
+    "cgap_assigned": 5,
+    "cgap_mentioned": 5,
+    "errors": 1,
+    "warnings": 6
+  },
+  "global": {
+    "chapters_manifest": [
+      {
+        "doc": "00",
+        "file": "00-总纲要.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "01",
+        "file": "01-需求与约束.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "02",
+        "file": "02-技术栈与架构.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "03",
+        "file": "03-世界生成与地形.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "04",
+        "file": "04-气候与生态.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "05",
+        "file": "05-生物与神话生物AI.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "06",
+        "file": "06-人类个体与家庭.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "07",
+        "file": "07-劳动建造与物流.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "08",
+        "file": "08-文明经济与政权.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "09",
+        "file": "09-寻路与空间索引.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "10",
+        "file": "10-渲染与像素美术.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "11",
+        "file": "11-UI与图标设计规范.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "12",
+        "file": "12-确定性存档与重放.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "13",
+        "file": "13-性能工程与基准.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "14",
+        "file": "14-测试与验证策略.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "15",
+        "file": "15-经验教训清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "16",
+        "file": "16-里程碑路线图.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "17",
+        "file": "17-参考资料与学习清单.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "18",
+        "file": "18-启动提示词.md",
+        "kind": "base",
+        "status": "baseline_v0",
+        "present": true
+      },
+      {
+        "doc": "19",
+        "file": "19-元素与网格物理(CA/气压/热/化学).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "20",
+        "file": "20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "21",
+        "file": "21-天气灾害与神话神力.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "22",
+        "file": "22-宏观历史与涌现叙事.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "23",
+        "file": "23-多人联机与Mod架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "24",
+        "file": "24-LLM叙述层可选架构.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "25",
+        "file": "25-美术素材规格与像素动画管线.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": true
+      },
+      {
+        "doc": "26",
+        "file": "26-Demo与逻辑验证用例集.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      },
+      {
+        "doc": "27",
+        "file": "27-术语表与决策记录索引.md",
+        "kind": "new",
+        "status": "planned_new",
+        "present": false
+      }
+    ],
+    "unauthorized_files": [
+      "19-元素与网格物理(CA",
+      "20-内容数据大全-生物图鉴与交互规则(数百种生物"
+    ],
+    "cgap_book": {
+      "missing_anywhere": [
+        "C-05",
+        "C-06",
+        "C-07",
+        "C-08",
+        "C-09",
+        "C-10",
+        "C-11",
+        "C-12",
+        "C-14",
+        "C-16",
+        "C-17",
+        "C-18",
+        "C-20",
+        "C-21",
+        "C-22",
+        "C-23",
+        "C-24",
+        "C-25",
+        "C-26",
+        "C-27",
+        "A-01",
+        "A-02",
+        "A-03",
+        "GAP-01",
+        "GAP-03",
+        "GAP-04",
+        "GAP-05",
+        "GAP-06",
+        "GAP-07",
+        "GAP-08",
+        "GAP-09",
+        "GAP-10",
+        "GAP-11",
+        "GAP-12",
+        "GAP-14",
+        "GAP-16",
+        "GAP-17",
+        "GAP-20",
+        "GAP-21",
+        "GAP-22",
+        "GAP-23",
+        "GAP-24"
+      ],
+      "mentioned": {
+        "C-01": true,
+        "C-02": true,
+        "C-03": true,
+        "C-04": true,
+        "C-05": false,
+        "C-06": false,
+        "C-07": false,
+        "C-08": false,
+        "C-09": false,
+        "C-10": false,
+        "C-11": false,
+        "C-12": false,
+        "C-13": true,
+        "C-14": false,
+        "C-15": true,
+        "C-16": false,
+        "C-17": false,
+        "C-18": false,
+        "C-19": true,
+        "C-20": false,
+        "C-21": false,
+        "C-22": false,
+        "C-23": false,
+        "C-24": false,
+        "C-25": false,
+        "C-26": false,
+        "C-27": false,
+        "A-01": false,
+        "A-02": false,
+        "A-03": false,
+        "GAP-01": false,
+        "GAP-02": true,
+        "GAP-03": false,
+        "GAP-04": false,
+        "GAP-05": false,
+        "GAP-06": false,
+        "GAP-07": false,
+        "GAP-08": false,
+        "GAP-09": false,
+        "GAP-10": false,
+        "GAP-11": false,
+        "GAP-12": false,
+        "GAP-13": true,
+        "GAP-14": false,
+        "GAP-15": true,
+        "GAP-16": false,
+        "GAP-17": false,
+        "GAP-18": true,
+        "GAP-19": true,
+        "GAP-20": false,
+        "GAP-21": false,
+        "GAP-22": false,
+        "GAP-23": false,
+        "GAP-24": false
+      }
+    },
+    "invalid_anchors": [],
+    "broken_cross_refs": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 662,
+        "style": "见 NN 章",
+        "start": 35,
+        "end": 41,
+        "raw": "见 26 章",
+        "doc": "26",
+        "section": null,
+        "reason": "target_planned_chapter_missing",
+        "targetFile": "26-Demo与逻辑验证用例集.md"
+      }
+    ],
+    "term_hits": [
+      {
+        "rule": "camera-lod-mention",
+        "category": "review",
+        "severity": "warn",
+        "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+        "count": 3,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+            "line": 398,
+            "match": "LOD 切换 | 相机",
+            "context": "| D9 | 镜头/活跃块/渲染 LOD 切换 | 相机移动/缩放/切层/清 `fx`/换渲染 LOD | `world_hash` 不变；积分补结等价 | DA-07/DA-08/DA-11；T-PF-04/05；T-PERF-16/17/21 | D12-08；GAP-13 |"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+            "line": 521,
+            "match": "LOD 切换/特效开关/相机",
+            "context": "- 任何画质档降级/渲染 LOD 切换/特效开关/相机移动只允许改视觉项，**绝不改模拟精度、活跃块、分频与 LOD 成员语义**（`〔R0:C-04/RENDER-06〕`；13 §9；`T-PERF-21`）。"
+          },
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+            "line": 894,
+            "match": "LOD 非相机",
+            "context": "| **GAP-13** 远区积分/观察者一致性/LOD 语义（测试侧） | **已处置（测试侧）**：确定性矩阵补 DA-07/DA-08/DA-11、LOD 顺序/往返、观察者一致性与积分等价门禁；未过测试不得启用积分；LOD 非相机决定 | §5.2、§5.5、§6.4；§14.1 M-14-05/06 | 引用 13 §4.3–§4.4 `T-PER"
+          }
+        ]
+      },
+      {
+        "rule": "9600w",
+        "category": "review",
+        "severity": "warn",
+        "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+        "count": 1,
+        "items": [
+          {
+            "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+            "line": 891,
+            "match": "9600 万",
+            "context": "| **C-19** 前作基线陈旧 + 抽象乡民 | **已处置**：种子表只引 EV-05（V2 20,000 步，`【前作实测·现行】`）；V1 十年数（EV-04）移历史对照并标 `【旧构建·旧规则】`；31337 压力档显式标注、不沿用 5 万–20 万抽象乡民作默认档；旧门槛（初始乡民 >5 万）不沿用；EV-23/24 订正「9600 万」「Sw"
+          }
+        ]
+      }
+    ],
+    "not_found_items": [
+      {
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 271,
+        "asFact": false,
+        "section": "4. 固定种子集与场景库",
+        "context": "- 旧稿「9600 万」教训已核实为前作源码常量 `limit = 96000000`（96,000,000；`archive.js:4`、`session.js:79`、`interface.js:141`，EV-23，`【代码事实】`），不再写【未找到依据】；「SwiftShader 掉帧」无实测数据（EV-24，仅检测正则与测试启动参数事实，`quality.ts:74`、`verify-s"
+      }
+    ],
+    "unstamped_top50": [
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 5,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "> 上游依据：[00 总纲要](00-总纲要.md) 铁律 5/6/9/10；[01 需求与约束](01-需求与约束.md) 各表\"验收方式\"列与 §8；[02 技术栈与架构](02-技术栈与架构.md) §4–§5；[12 确定性存档与重放](12-确定性存档与重放.md) §1/§10/§13；[13 性能工程与基准](13-性能工程与基准.md) §8"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 19,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "命名消歧：测试层写作 `L0/L0'/L1…L7/L8/L9`（R-SA §6.1 命名，本章沿用）；15 章教训写作 `L01…L36` 与根因 `L-xx`，两者不互作 ID。与 26 种子 §1.1 的 T0–T9 为同一组测试的分层别名，映射见 §1.3 表。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 21,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "| 层 | 别名（26 种子） | 目的 | 入口（主） | 运行时机 | 成本（`[设计估算]`） | 失败意味着 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 23,
+        "token": "30 s",
+        "tokens": [
+          "30 s"
+        ],
+        "nTokens": 1,
+        "context": "| **L0 属性测试** | T1 | 句柄/世代、空间索引 vs 穷举、A* vs Dijkstra、流场 vs Dijkstra、`OrderKey` 全序、`stream()` 同键同值异键低相关、分频 `due()` 与串行逐 tick 等价、规则 `when` 求值无 panic | `cargo test -p wb_core -p wb_pa"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 24,
+        "token": "30 s",
+        "tokens": [
+          "30 s"
+        ],
+        "nTokens": 1,
+        "context": "| **L0' 快照测试** | T2 | RON 校验错误文本、事件日志片段、A* 路径、tick trace、存档头部/段布局、`world_hash` 稳定值 | `insta 1.49.0`（`.snap` 入仓，CI `INSTA_UPDATE=no`） | 每次提交 | ≤30 s | 输出意外变化（须显式 `cargo insta review"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 25,
+        "token": "60 s",
+        "tokens": [
+          "60 s"
+        ],
+        "nTokens": 1,
+        "context": "| **L1 单元** | T0（部分） | 纯函数与数据结构：随机流、`Table`、`custody::transfer`、RON 校验、`CellFields` 尺寸/偏移、A*、流场 | `cargo test -p wb_core -p wb_data -p wb_sim` | 每次提交 | ≤60 s | 局部逻辑错 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 27,
+        "token": "400 步",
+        "tokens": [
+          "400 步"
+        ],
+        "nTokens": 1,
+        "context": "| **L3 守恒不变量** | 并入 T0/T4/T5 | 人口、物料、物种、营养四本账每步成立；新增预留/空间索引/LOD/身份不变量（§3） | `debug_assert!` + `--audit N`（`--audit-every 400`） | 每次提交（小世界）、长跑每 400 步、基准末尾 | 低 | 有东西凭空产生或消失 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 42,
+        "token": "310 个",
+        "tokens": [
+          "310 个"
+        ],
+        "nTokens": 1,
+        "context": "- 参考先例（均标来源；机制引用不照抄代码）：`13-widelands` `regression_test.py`（无头场景 Lua + 随机隔离 homedir + `--fail-on-errors` + 存档重启循环 + 周期哈希）；`17-project-alice` `tests/determinism_tests.cpp`（双实例逐 tick "
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 56,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "| `T01…T30` + `H-01…H-39` | 06/07/08（H 在 26 索引） | 06 落地测试 T01–T30；H-01…H-39 为跨 06/07/08 的验收用例号（26 种子 §3.4） |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 68,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "| `EV-DEMO-01…06` | 26 索引 | demo 剧本聚合编号（对应 26 种子 V1–V6；映射见 §10.3） |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 118,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "- 五项语义固定为 `observer / tick / action / event / resource_delta`（26 种子 §8.2 与旧稿一致）；期望轨迹由 `fx::expect(name)` 冻结，不得\"提高容差\"了事。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 159,
+        "token": "1 线程",
+        "tokens": [
+          "1 线程",
+          "8 线程"
+        ],
+        "nTokens": 2,
+        "context": "- 校验门：三夹具至少各 1 条断言；`Handwritten` 规则至少被 1 个夹具引用；缺失/空夹具 → `cargo test` 失败（L9）；未触发规则（`runtime_only`）列白名单并每版本复核；断言只读稳定 ID/事件/账本，不读槽位；同夹具 1 线程 vs 8 线程决策序列哈希一致。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 197,
+        "token": "06 人",
+        "tokens": [
+          "06 人"
+        ],
+        "nTokens": 1,
+        "context": "- 唯一枚举：`wb_core::death::DeathCause`（纯类型，04 动物与 06 人共用，02 类型登记簿登记一行；变体清单与判别码以 `wb_core::death` 与 04 §6.2 为准，本章不复制定义）。06 八类映射：`Starvation→Starved`、`OldAge→Aged`、`Disease→Disease`、`Vi"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 200,
+        "token": "400 tick",
+        "tokens": [
+          "400 tick"
+        ],
+        "nTokens": 1,
+        "context": "- 检验时机：每年切换 `YEAR_LEDGER`（`〔R0:C-02/SYS-0075〕`，400 tick）、读档后、`wb_headless eco-check`；`balance_ok` 任一年为 `false` 即测试失败并 `panic!`；`bucket_overflow == 0`；旧档无账本走\"基线重建\"分支并写 `LedgerRebuil"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 227,
+        "token": "1,000 tick",
+        "tokens": [
+          "1,000 tick",
+          "1,000"
+        ],
+        "nTokens": 2,
+        "context": "- 三处检查：① debug 构建每步 `debug_assert!`；② release 长跑每 `400 tick`、读档后、每世界年切换、`eco-check`；③ 基准末尾（`wb_headless bench` 结束前调用 `check`，把布尔与 `details` 写进报告 JSON 的 `invariants` 字段；每 `1,000 tic"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 228,
+        "token": "400 步",
+        "tokens": [
+          "400 步"
+        ],
+        "nTokens": 1,
+        "context": "- 只期末检查不够：前作单步内创建又销毁的实体逃过步末采样（L25/L31），所以长跑每 400 步检查一次。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 233,
+        "token": "400 步",
+        "tokens": [
+          "400 步"
+        ],
+        "nTokens": 1,
+        "context": "长跑与 `scenario` 每 400 步执行以下检查，任一失败当场输出 `FirstDivergence` 并以非零码退出，报告 `audit_violations` 必须为 0："
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 239,
+        "token": "800 步",
+        "tokens": [
+          "800 步"
+        ],
+        "nTokens": 1,
+        "context": "5. 工单\"承接超 800 步未完成 = 0\"（`[依据: R-PL §6.4 PL-22；EV-13 前作 24 名工人工单龄 >800 步]`）；预留超时回收无泄漏。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 243,
+        "token": "4.1 种",
+        "tokens": [
+          "4.1 种"
+        ],
+        "nTokens": 1,
+        "context": "9. 压力档抽象人口：仅压力模式存在、HUD 显式标注\"抽象\"、不进 `LifeArchive`、可确定性展开为 `PersonId`（C-19）；默认档不启用（§4.1 种子 31337 同口径）。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 250,
+        "token": "10 个",
+        "tokens": [
+          "10 个",
+          "5 个"
+        ],
+        "nTokens": 2,
+        "context": "沿用旧稿 10 个固定种子（不改号），并入 R-WG §6.3 新增的 5 个种子（0、111、4096、8191、12345；3271 复用于生成矩阵；`DEMO_VALIDATION_PLAN §4.1`）。种子只作复现命名，不作验收阈值（DR-05）；新增种子须入 `wb_data/seeds.ron` 并说明覆盖的退化路径；`scenario_sal"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 264,
+        "token": "4 s",
+        "tokens": [
+          "4 s"
+        ],
+        "nTokens": 1,
+        "context": "| 0 / 111 / 3271 | 4 style 生成矩阵（跨线程哈希 `T-WG-02`） | 无 | R-WG §6.3（`DEMO_VALIDATION_PLAN §4.1` 新增） |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 275,
+        "token": "13 条",
+        "tokens": [
+          "13 条"
+        ],
+        "nTokens": 1,
+        "context": "场景以 RON 描述，`wb_headless scenario --run <name>`（或 `--scenario <name>`）可独立复现并输出 §4.3/§4.4 产物。旧稿 13 条保留不改名："
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 293,
+        "token": "13 条",
+        "tokens": [
+          "13 条",
+          "40,000 tick",
+          "100 年",
+          "2,000 tick",
+          "40,000",
+          "2,000"
+        ],
+        "nTokens": 6,
+        "context": "扩展脚本（不占旧 13 条编号；明细归 26 章）：官方入口三剧本 `first-minute` / `first-accident` / `first-year`（OE-01…03）；故事回归 `ignite_to_realm`（S0–S4，0→40,000 tick = 100 年；R-HL §5.2）；内容抽检 `content_smoke`（C0/C"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 344,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "**四类产物缺一不可**：`trace.jsonl`（逐 tick 阶段与关键状态事件：`tick, phase, seq, kind, actor, target, reason, candidates[], denied_reason, parent_event_id, cause_event_id`；`Fact` 与 `Narrative` 标志分离）"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 346,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "`MetricsReport` 必填字段（PL-17 + 26 种子 §8.2；缺任一视为无效报告，不得登记 EV-P；与 13 §8.3 的 `BenchReport` 共享同名子集，不另造第二套）："
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 381,
+        "token": "50 tick",
+        "tokens": [
+          "50 tick"
+        ],
+        "nTokens": 1,
+        "context": "- **L1（首版硬门禁）**：同构建 × 同平台 × 同线程数 × 同 `data_hash` × 同种子 × 同命令序列 × 同外部输入录制 → `world_hash` 逐字节一致；与分批大小、帧率、槽位复用顺序、镜头位置、速度档无关；`HASH` 系统每 50 tick 的 `StateHash` 一致（`〔R0:C-02/FREQ〕`；`C-04/"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 382,
+        "token": "2,000 tick",
+        "tokens": [
+          "2,000 tick",
+          "2,000"
+        ],
+        "nTokens": 2,
+        "context": "- **L2（跨平台）**：Windows/Linux 同种子 2,000 tick 逻辑一致（同 tick 同裁决序列与定点字段相同），记录差异；nightly 报告不阻塞主线，发布前必须给出结论（通过或差距说明）。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 390,
+        "token": "50 tick",
+        "tokens": [
+          "50 tick"
+        ],
+        "nTokens": 1,
+        "context": "| D1 | 线程数 | 1 vs 8 | 存档哈希相同；`StateHash` 每 50 tick 相同 | DA-04；`replay_threads_1_vs_8_same_build` | 02 §5；12 §13；13 T-PERF-08 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 391,
+        "token": "5 tick",
+        "tokens": [
+          "5 tick"
+        ],
+        "nTokens": 1,
+        "context": "| D2 | 分批 | 1/2/5 tick 发布 | 三者哈希相同 | DA-05 | 12 D2；T-PF-03 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 400,
+        "token": "50 tick",
+        "tokens": [
+          "50 tick"
+        ],
+        "nTokens": 1,
+        "context": "| D11 | 外部输入回放 | 同 seed + 命令 + 录制 + 内容包 | `world_hash` 与 `NarrativeLog` 哈希一致；内容/规则不符拒载；loopback 双实例每 50 tick 一致 | `replay_llm_recorded`、`content_mismatch_rejected`、`net_two_instanc"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 405,
+        "token": "100 tick",
+        "tokens": [
+          "100 tick",
+          "20,000 tick",
+          "20,000"
+        ],
+        "nTokens": 3,
+        "context": "| 扩展 E | 观察者一致性 | 一直观察 vs 从未观察（100 tick / 20,000 tick） | 摘要一致（误差界内）；观察不消耗模拟随机；相机移动不改 hash | DA-08；T-PERF-15/16；`observer_camera_move_invariance` | 13 §4.4；GAP-13 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 408,
+        "token": "2,000 tick",
+        "tokens": [
+          "2,000 tick",
+          "2,000"
+        ],
+        "nTokens": 2,
+        "context": "| 扩展 H | 跨平台 L2 | Windows/Linux 同种子 2,000 tick | 逻辑一致并记录差异；达标后 `state_hash` 相同 | DA-10 | D-02；12 §1 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 434,
+        "token": "2,000 tick",
+        "tokens": [
+          "2,000 tick",
+          "2,000 tick",
+          "200 tick",
+          "2,000"
+        ],
+        "nTokens": 4,
+        "context": "| 提交级快集 | `--compare-threads 1,8`（seed 3271，2,000 tick）+ `--compare-batch 1,2,5`（seed 135，2,000 tick）+ 双实例逐 tick 200 tick + 阶段 checksum 子集 | 每次提交 | 阻断（`C-04/GATE-03`） |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 435,
+        "token": "500 tick",
+        "tokens": [
+          "500 tick"
+        ],
+        "nTokens": 1,
+        "context": "| 提交级逐步 | `--step-callback`（seed 135，500 tick） | 每次提交 | 阻断 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 442,
+        "token": "26 种",
+        "tokens": [
+          "26 种",
+          "20 s",
+          "50 tick"
+        ],
+        "nTokens": 3,
+        "context": "- 检查点间隔：12 §10.2 NWRP 建议每 K tick 一条 `StateHash`（\"建议 400 = 1 世界年\"）；26 种子 §4.3 建议每 N tick（200 = 20 s 模拟）。两处口径不一致，列为 O-14-11，由 12/14/26 收口统一；当前 `scenario` 的 `checkpoints[]` 与 `HASH` 系"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 494,
+        "token": "20,000 tick",
+        "tokens": [
+          "20,000 tick",
+          "20,000 tick",
+          "20,000"
+        ],
+        "nTokens": 3,
+        "context": "- 在 20,000 tick 版长跑中追加：一直观察 vs 从未观察摘要一致（`observer_consistency_100t` 及 20,000 tick 版）；LOD 提升/降级一致性（`lod_activate_catchup_equivalence`、`lod_switch_order_invariance`、`lod_roundtrip_co"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 509,
+        "token": "1920×",
+        "tokens": [
+          "1920×",
+          "1440×",
+          "1024×",
+          "768×",
+          "390×",
+          "320×"
+        ],
+        "nTokens": 6,
+        "context": "| 视口 | 1920×1080、1440×900、1024×600（矮屏）、768×1024、390×844、320×568 | 01 U7 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 511,
+        "token": "72 张",
+        "tokens": [
+          "72 张",
+          "72 张",
+          "4,000"
+        ],
+        "nTokens": 3,
+        "context": "共四时段 × 三缩放 × 六视口 = **72 张**（结构计数）；固定种子 65537、固定 tick（如 4,000）、固定相机位置与缩放、固定画质档\"高\"、关闭动画随机相位。扩展截图（新增到矩阵，不替换 72 张）：渲染 LOD 档位截图（远/中/近三档各一张，断言不改模拟哈希）；七种数据图层切换各一张并断言 `world_hash` 不变（01 U4"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 515,
+        "token": "0.5%",
+        "tokens": [
+          "0.5%"
+        ],
+        "nTokens": 1,
+        "context": "- `wb_app --screenshot-script shots.toml --out shots/` 渲染后与基线比较：**同机同驱动要求逐像素一致；跨机允许每通道 ≤2 的差异、差异像素占比 ≤0.5%、MAD ≤2/255**（`[依据: 研究稿 ART-B §6.1 G7；01 §8.1 R-22]`；`[EV-R 待分配: 截图跨机容差]`）"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 522,
+        "token": "24 px",
+        "tokens": [
+          "24 px"
+        ],
+        "nTokens": 1,
+        "context": "- 截图回归与 10 §13 `ART-T01…T26`、11 §12、25 章素材门（调色板 64 色唯一、图集无重叠、图标 24 px 可分、帧字段单一来源）互引不重复；本章只定矩阵、容差、驱动族与门禁节奏。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 536,
+        "token": "10,000 步",
+        "tokens": [
+          "10,000 步",
+          "10,000"
+        ],
+        "nTokens": 2,
+        "context": "| FT-07 | 中途读档 | 第 10,000 步保存并从副本续跑 | 期末与原世界逐字段一致 | 存档哈希相同 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 548,
+        "token": "1 字节",
+        "tokens": [
+          "1 字节"
+        ],
+        "nTokens": 1,
+        "context": "- 损坏存档 8 类（翻转 1 字节/截断/伪造段长/改 RLE run/重复 ID/悬空引用/高版本/缺段，见 12 §13.2）与 FT-08/FT-15 互引；损坏档进 `quarantine`，原档字节不变、进程不 panic。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 595,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "| **L3 三组测试** | 每条 `Hunt/Fear/Myth` 关键关系附触发/阻止/迟到失败三组夹具 | 夹具 schema：给定种子、初始布局、tick、断言事件（§2.5） | R-CR §6.6；26 种子 CN-07 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 598,
+        "token": "8 线程",
+        "tokens": [
+          "8 线程"
+        ],
+        "nTokens": 1,
+        "context": "| **L3 回归/确定** | 同种子 1 vs 8 线程存档哈希相同；golden replay 哈希；`data_hash` 变化时旧档提示/迁移 | 12 §10/§13；`wb_headless replay` | 旧稿 §9；R-CR §6.6 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 607,
+        "token": "26 种",
+        "tokens": [
+          "26 种"
+        ],
+        "nTokens": 1,
+        "context": "每新增一个物种 / 关系规则 / 建筑 / 神力 / 状态效果，必须同时具备以下六项；缺一项即内容门禁失败（R-SA §6.2；PL-19；26 种子 §5.1）："
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 616,
+        "token": "1826 天",
+        "tokens": [
+          "1826 天",
+          "1 小时"
+        ],
+        "nTokens": 2,
+        "context": "参考先例：Widelands `regression_test.py:169-378`（无头场景 Lua + 随机 homedir + `--fail-on-errors` + 存档重启循环）；Thrive 双测试栈（xUnit 22 文件 + gdUnit4 44 文件）与游戏内 benchmark（`MicrobeBenchmark.cs:19-44`）"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 625,
+        "token": "24 px",
+        "tokens": [
+          "24 px"
+        ],
+        "nTokens": 1,
+        "context": "- [ ] 本地化键（zh-CN/en）齐全；图标/精灵/`art` 字段通过注册表校验且唯一（24 px 可辨）。"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 637,
+        "token": "400 tick",
+        "tokens": [
+          "400 tick",
+          "10%",
+          "30%",
+          "26 种"
+        ],
+        "nTokens": 4,
+        "context": "| 人口曲线 | 每 400 tick 采样，末 10% 窗口均值 | 按种子冻结 | 偏离 ±30% | 超阈值需内容/平衡评审 | 26 种子 §5.6；R-HL §5.2 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 638,
+        "token": "20%",
+        "tokens": [
+          "20%"
+        ],
+        "nTokens": 1,
+        "context": "| 物种存活率 | 生态长跑（`--eco-run`、无城镇）各物种期末存活/初始 | 按物种冻结 | 偏离 ±20% | 物种灭绝/爆炸 | R-CR §6.6；04 §11 |"
+      },
+      {
+        "doc": "14",
+        "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+        "line": 639,
+        "token": "25%",
+        "tokens": [
+          "25%",
+          "26 种"
+        ],
+        "nTokens": 2,
+        "context": "| 经济指标 | 价格波动幅度、贸易量、饥荒次数 | 按种子冻结 | 价格波动 ±25% | 市场/税收改动 | 26 种子 §5.6；08 §2 |"
+      }
+    ],
+    "gap_matrix": {
+      "GAP-01": [
+        "00",
+        "17",
+        "27"
+      ],
+      "GAP-02": [
+        "01",
+        "04",
+        "05",
+        "20"
+      ],
+      "GAP-03": [
+        "16"
+      ],
+      "GAP-04": [
+        "02",
+        "20",
+        "23"
+      ],
+      "GAP-05": [
+        "05",
+        "20",
+        "21"
+      ],
+      "GAP-06": [
+        "06",
+        "08",
+        "21",
+        "22"
+      ],
+      "GAP-07": [
+        "08"
+      ],
+      "GAP-08": [
+        "05"
+      ],
+      "GAP-09": [
+        "09"
+      ],
+      "GAP-10": [
+        "06",
+        "08",
+        "26"
+      ],
+      "GAP-11": [
+        "03",
+        "26"
+      ],
+      "GAP-12": [
+        "04",
+        "21"
+      ],
+      "GAP-13": [
+        "04",
+        "13"
+      ],
+      "GAP-14": [
+        "10",
+        "11",
+        "25"
+      ],
+      "GAP-15": [
+        "14",
+        "20",
+        "26"
+      ],
+      "GAP-16": [
+        "24"
+      ],
+      "GAP-17": [
+        "10",
+        "25"
+      ],
+      "GAP-18": [
+        "14",
+        "16",
+        "26"
+      ],
+      "GAP-19": [
+        "12"
+      ],
+      "GAP-20": [
+        "22"
+      ],
+      "GAP-21": [
+        "17",
+        "18"
+      ],
+      "GAP-22": [
+        "15",
+        "27"
+      ],
+      "GAP-23": [
+        "00",
+        "27"
+      ],
+      "GAP-24": [
+        "23"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "doc": "14",
+      "file": "14-测试与验证策略.md",
+      "relFile": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+      "kind": "base",
+      "slug": "testing-validation",
+      "present": true,
+      "lines": 938,
+      "cjk": 19922,
+      "minWords": 5000,
+      "wordOk": true,
+      "header": {
+        "fields": {
+          "文档版本": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH14） | 主责: R1-CH14 | 上游: 00 §2 铁律 5/6/9/10、01 §3/§8/§11、02 §4–§5、12 §1/§10/§13、13 §8/§13、CONTRACTS-R0 v0.2（C-01/C-02/C-03/C-04）、DECISIONS-BASELINE（BL-C-15/BL-C-19）、裁决 DR-02/DR-04/DR-06 | 下游: 16（里程碑验收门）、20（内容门禁）、25（美术与截图验收）、26（用例总索引与剧本明细）、27（编号与决策索引）"
+          },
+          "最近修订": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH14） | 主责: R1-CH14 | 上游: 00 §2 铁律 5/6/9/10、01 §3/§8/§11、02 §4–§5、12 §1/§10/§13、13 §8/§13、CONTRACTS-R0 v0.2（C-01/C-02/C-03/C-04）、DECISIONS-BASELINE（BL-C-15/BL-C-19）、裁决 DR-02/DR-04/DR-06 | 下游: 16（里程碑验收门）、20（内容门禁）、25（美术与截图验收）、26（用例总索引与剧本明细）、27（编号与决策索引）"
+          },
+          "主责": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH14） | 主责: R1-CH14 | 上游: 00 §2 铁律 5/6/9/10、01 §3/§8/§11、02 §4–§5、12 §1/§10/§13、13 §8/§13、CONTRACTS-R0 v0.2（C-01/C-02/C-03/C-04）、DECISIONS-BASELINE（BL-C-15/BL-C-19）、裁决 DR-02/DR-04/DR-06 | 下游: 16（里程碑验收门）、20（内容门禁）、25（美术与截图验收）、26（用例总索引与剧本明细）、27（编号与决策索引）"
+          },
+          "上游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH14） | 主责: R1-CH14 | 上游: 00 §2 铁律 5/6/9/10、01 §3/§8/§11、02 §4–§5、12 §1/§10/§13、13 §8/§13、CONTRACTS-R0 v0.2（C-01/C-02/C-03/C-04）、DECISIONS-BASELINE（BL-C-15/BL-C-19）、裁决 DR-02/DR-04/DR-06 | 下游: 16（里程碑验收门）、20（内容门禁）、25（美术与截图验收）、26（用例总索引与剧本明细）、27（编号与决策索引）"
+          },
+          "下游": {
+            "line": 3,
+            "text": "> 文档版本: v0.2（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH14） | 主责: R1-CH14 | 上游: 00 §2 铁律 5/6/9/10、01 §3/§8/§11、02 §4–§5、12 §1/§10/§13、13 §8/§13、CONTRACTS-R0 v0.2（C-01/C-02/C-03/C-04）、DECISIONS-BASELINE（BL-C-15/BL-C-19）、裁决 DR-02/DR-04/DR-06 | 下游: 16（里程碑验收门）、20（内容门禁）、25（美术与截图验收）、26（用例总索引与剧本明细）、27（编号与决策索引）"
+          }
+        },
+        "found": 5,
+        "total": 5,
+        "hasR1": true,
+        "ok": true
+      },
+      "sections": {
+        "found": {
+          "调研依据": {
+            "line": 790,
+            "title": "12. 调研依据"
+          },
+          "决策记录": {
+            "line": 809,
+            "title": "13. 决策记录"
+          },
+          "验收与测试": {
+            "line": 828,
+            "title": "14. 验收与测试（本章 MUST ↔ 测试 ID）"
+          },
+          "开放问题": {
+            "line": 902,
+            "title": "15. 开放问题"
+          },
+          "读完必须能回答": {
+            "line": 923,
+            "title": "读完必须能回答"
+          }
+        },
+        "okCount": 5,
+        "total": 5,
+        "ok": true,
+        "conclusion": {
+          "line": 8,
+          "title": "0. 一句话结论与范围"
+        },
+        "h2Count": 17
+      },
+      "stamps": {
+        "前作实测·现行": 13,
+        "旧构建（含·旧规则）": 16,
+        "旧规则": 0,
+        "推算": 7,
+        "代码事实": 3,
+        "复盘记录·待复现": 0,
+        "未找到依据": 1,
+        "原型实测": 2
+      },
+      "unstamped": {
+        "count": 203,
+        "lines": 112,
+        "sample": [
+          {
+            "line": 5,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "> 上游依据：[00 总纲要](00-总纲要.md) 铁律 5/6/9/10；[01 需求与约束](01-需求与约束.md) 各表\"验收方式\"列与 §8；[02 技术栈与架构](02-技术栈与架构.md) §4–§5；[12 确定性存档与重放](12-确定性存档与重放.md) §1/§10/§13；[13 性能工程与基准](13-性能工程与基准.md) §8"
+          },
+          {
+            "line": 19,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "命名消歧：测试层写作 `L0/L0'/L1…L7/L8/L9`（R-SA §6.1 命名，本章沿用）；15 章教训写作 `L01…L36` 与根因 `L-xx`，两者不互作 ID。与 26 种子 §1.1 的 T0–T9 为同一组测试的分层别名，映射见 §1.3 表。"
+          },
+          {
+            "line": 21,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "| 层 | 别名（26 种子） | 目的 | 入口（主） | 运行时机 | 成本（`[设计估算]`） | 失败意味着 |"
+          },
+          {
+            "line": 23,
+            "token": "30 s",
+            "tokens": [
+              "30 s"
+            ],
+            "nTokens": 1,
+            "context": "| **L0 属性测试** | T1 | 句柄/世代、空间索引 vs 穷举、A* vs Dijkstra、流场 vs Dijkstra、`OrderKey` 全序、`stream()` 同键同值异键低相关、分频 `due()` 与串行逐 tick 等价、规则 `when` 求值无 panic | `cargo test -p wb_core -p wb_pa"
+          },
+          {
+            "line": 24,
+            "token": "30 s",
+            "tokens": [
+              "30 s"
+            ],
+            "nTokens": 1,
+            "context": "| **L0' 快照测试** | T2 | RON 校验错误文本、事件日志片段、A* 路径、tick trace、存档头部/段布局、`world_hash` 稳定值 | `insta 1.49.0`（`.snap` 入仓，CI `INSTA_UPDATE=no`） | 每次提交 | ≤30 s | 输出意外变化（须显式 `cargo insta review"
+          },
+          {
+            "line": 25,
+            "token": "60 s",
+            "tokens": [
+              "60 s"
+            ],
+            "nTokens": 1,
+            "context": "| **L1 单元** | T0（部分） | 纯函数与数据结构：随机流、`Table`、`custody::transfer`、RON 校验、`CellFields` 尺寸/偏移、A*、流场 | `cargo test -p wb_core -p wb_data -p wb_sim` | 每次提交 | ≤60 s | 局部逻辑错 |"
+          },
+          {
+            "line": 27,
+            "token": "400 步",
+            "tokens": [
+              "400 步"
+            ],
+            "nTokens": 1,
+            "context": "| **L3 守恒不变量** | 并入 T0/T4/T5 | 人口、物料、物种、营养四本账每步成立；新增预留/空间索引/LOD/身份不变量（§3） | `debug_assert!` + `--audit N`（`--audit-every 400`） | 每次提交（小世界）、长跑每 400 步、基准末尾 | 低 | 有东西凭空产生或消失 |"
+          },
+          {
+            "line": 42,
+            "token": "310 个",
+            "tokens": [
+              "310 个"
+            ],
+            "nTokens": 1,
+            "context": "- 参考先例（均标来源；机制引用不照抄代码）：`13-widelands` `regression_test.py`（无头场景 Lua + 随机隔离 homedir + `--fail-on-errors` + 存档重启循环 + 周期哈希）；`17-project-alice` `tests/determinism_tests.cpp`（双实例逐 tick "
+          },
+          {
+            "line": 56,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "| `T01…T30` + `H-01…H-39` | 06/07/08（H 在 26 索引） | 06 落地测试 T01–T30；H-01…H-39 为跨 06/07/08 的验收用例号（26 种子 §3.4） |"
+          },
+          {
+            "line": 68,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "| `EV-DEMO-01…06` | 26 索引 | demo 剧本聚合编号（对应 26 种子 V1–V6；映射见 §10.3） |"
+          },
+          {
+            "line": 118,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "- 五项语义固定为 `observer / tick / action / event / resource_delta`（26 种子 §8.2 与旧稿一致）；期望轨迹由 `fx::expect(name)` 冻结，不得\"提高容差\"了事。"
+          },
+          {
+            "line": 159,
+            "token": "1 线程",
+            "tokens": [
+              "1 线程",
+              "8 线程"
+            ],
+            "nTokens": 2,
+            "context": "- 校验门：三夹具至少各 1 条断言；`Handwritten` 规则至少被 1 个夹具引用；缺失/空夹具 → `cargo test` 失败（L9）；未触发规则（`runtime_only`）列白名单并每版本复核；断言只读稳定 ID/事件/账本，不读槽位；同夹具 1 线程 vs 8 线程决策序列哈希一致。"
+          },
+          {
+            "line": 197,
+            "token": "06 人",
+            "tokens": [
+              "06 人"
+            ],
+            "nTokens": 1,
+            "context": "- 唯一枚举：`wb_core::death::DeathCause`（纯类型，04 动物与 06 人共用，02 类型登记簿登记一行；变体清单与判别码以 `wb_core::death` 与 04 §6.2 为准，本章不复制定义）。06 八类映射：`Starvation→Starved`、`OldAge→Aged`、`Disease→Disease`、`Vi"
+          },
+          {
+            "line": 200,
+            "token": "400 tick",
+            "tokens": [
+              "400 tick"
+            ],
+            "nTokens": 1,
+            "context": "- 检验时机：每年切换 `YEAR_LEDGER`（`〔R0:C-02/SYS-0075〕`，400 tick）、读档后、`wb_headless eco-check`；`balance_ok` 任一年为 `false` 即测试失败并 `panic!`；`bucket_overflow == 0`；旧档无账本走\"基线重建\"分支并写 `LedgerRebuil"
+          },
+          {
+            "line": 227,
+            "token": "1,000 tick",
+            "tokens": [
+              "1,000 tick",
+              "1,000"
+            ],
+            "nTokens": 2,
+            "context": "- 三处检查：① debug 构建每步 `debug_assert!`；② release 长跑每 `400 tick`、读档后、每世界年切换、`eco-check`；③ 基准末尾（`wb_headless bench` 结束前调用 `check`，把布尔与 `details` 写进报告 JSON 的 `invariants` 字段；每 `1,000 tic"
+          },
+          {
+            "line": 228,
+            "token": "400 步",
+            "tokens": [
+              "400 步"
+            ],
+            "nTokens": 1,
+            "context": "- 只期末检查不够：前作单步内创建又销毁的实体逃过步末采样（L25/L31），所以长跑每 400 步检查一次。"
+          },
+          {
+            "line": 233,
+            "token": "400 步",
+            "tokens": [
+              "400 步"
+            ],
+            "nTokens": 1,
+            "context": "长跑与 `scenario` 每 400 步执行以下检查，任一失败当场输出 `FirstDivergence` 并以非零码退出，报告 `audit_violations` 必须为 0："
+          },
+          {
+            "line": 239,
+            "token": "800 步",
+            "tokens": [
+              "800 步"
+            ],
+            "nTokens": 1,
+            "context": "5. 工单\"承接超 800 步未完成 = 0\"（`[依据: R-PL §6.4 PL-22；EV-13 前作 24 名工人工单龄 >800 步]`）；预留超时回收无泄漏。"
+          },
+          {
+            "line": 243,
+            "token": "4.1 种",
+            "tokens": [
+              "4.1 种"
+            ],
+            "nTokens": 1,
+            "context": "9. 压力档抽象人口：仅压力模式存在、HUD 显式标注\"抽象\"、不进 `LifeArchive`、可确定性展开为 `PersonId`（C-19）；默认档不启用（§4.1 种子 31337 同口径）。"
+          },
+          {
+            "line": 250,
+            "token": "10 个",
+            "tokens": [
+              "10 个",
+              "5 个"
+            ],
+            "nTokens": 2,
+            "context": "沿用旧稿 10 个固定种子（不改号），并入 R-WG §6.3 新增的 5 个种子（0、111、4096、8191、12345；3271 复用于生成矩阵；`DEMO_VALIDATION_PLAN §4.1`）。种子只作复现命名，不作验收阈值（DR-05）；新增种子须入 `wb_data/seeds.ron` 并说明覆盖的退化路径；`scenario_sal"
+          },
+          {
+            "line": 264,
+            "token": "4 s",
+            "tokens": [
+              "4 s"
+            ],
+            "nTokens": 1,
+            "context": "| 0 / 111 / 3271 | 4 style 生成矩阵（跨线程哈希 `T-WG-02`） | 无 | R-WG §6.3（`DEMO_VALIDATION_PLAN §4.1` 新增） |"
+          },
+          {
+            "line": 275,
+            "token": "13 条",
+            "tokens": [
+              "13 条"
+            ],
+            "nTokens": 1,
+            "context": "场景以 RON 描述，`wb_headless scenario --run <name>`（或 `--scenario <name>`）可独立复现并输出 §4.3/§4.4 产物。旧稿 13 条保留不改名："
+          },
+          {
+            "line": 293,
+            "token": "13 条",
+            "tokens": [
+              "13 条",
+              "40,000 tick",
+              "100 年",
+              "2,000 tick",
+              "40,000",
+              "2,000"
+            ],
+            "nTokens": 6,
+            "context": "扩展脚本（不占旧 13 条编号；明细归 26 章）：官方入口三剧本 `first-minute` / `first-accident` / `first-year`（OE-01…03）；故事回归 `ignite_to_realm`（S0–S4，0→40,000 tick = 100 年；R-HL §5.2）；内容抽检 `content_smoke`（C0/C"
+          },
+          {
+            "line": 344,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "**四类产物缺一不可**：`trace.jsonl`（逐 tick 阶段与关键状态事件：`tick, phase, seq, kind, actor, target, reason, candidates[], denied_reason, parent_event_id, cause_event_id`；`Fact` 与 `Narrative` 标志分离）"
+          },
+          {
+            "line": 346,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "`MetricsReport` 必填字段（PL-17 + 26 种子 §8.2；缺任一视为无效报告，不得登记 EV-P；与 13 §8.3 的 `BenchReport` 共享同名子集，不另造第二套）："
+          },
+          {
+            "line": 381,
+            "token": "50 tick",
+            "tokens": [
+              "50 tick"
+            ],
+            "nTokens": 1,
+            "context": "- **L1（首版硬门禁）**：同构建 × 同平台 × 同线程数 × 同 `data_hash` × 同种子 × 同命令序列 × 同外部输入录制 → `world_hash` 逐字节一致；与分批大小、帧率、槽位复用顺序、镜头位置、速度档无关；`HASH` 系统每 50 tick 的 `StateHash` 一致（`〔R0:C-02/FREQ〕`；`C-04/"
+          },
+          {
+            "line": 382,
+            "token": "2,000 tick",
+            "tokens": [
+              "2,000 tick",
+              "2,000"
+            ],
+            "nTokens": 2,
+            "context": "- **L2（跨平台）**：Windows/Linux 同种子 2,000 tick 逻辑一致（同 tick 同裁决序列与定点字段相同），记录差异；nightly 报告不阻塞主线，发布前必须给出结论（通过或差距说明）。"
+          },
+          {
+            "line": 390,
+            "token": "50 tick",
+            "tokens": [
+              "50 tick"
+            ],
+            "nTokens": 1,
+            "context": "| D1 | 线程数 | 1 vs 8 | 存档哈希相同；`StateHash` 每 50 tick 相同 | DA-04；`replay_threads_1_vs_8_same_build` | 02 §5；12 §13；13 T-PERF-08 |"
+          },
+          {
+            "line": 391,
+            "token": "5 tick",
+            "tokens": [
+              "5 tick"
+            ],
+            "nTokens": 1,
+            "context": "| D2 | 分批 | 1/2/5 tick 发布 | 三者哈希相同 | DA-05 | 12 D2；T-PF-03 |"
+          },
+          {
+            "line": 400,
+            "token": "50 tick",
+            "tokens": [
+              "50 tick"
+            ],
+            "nTokens": 1,
+            "context": "| D11 | 外部输入回放 | 同 seed + 命令 + 录制 + 内容包 | `world_hash` 与 `NarrativeLog` 哈希一致；内容/规则不符拒载；loopback 双实例每 50 tick 一致 | `replay_llm_recorded`、`content_mismatch_rejected`、`net_two_instanc"
+          },
+          {
+            "line": 405,
+            "token": "100 tick",
+            "tokens": [
+              "100 tick",
+              "20,000 tick",
+              "20,000"
+            ],
+            "nTokens": 3,
+            "context": "| 扩展 E | 观察者一致性 | 一直观察 vs 从未观察（100 tick / 20,000 tick） | 摘要一致（误差界内）；观察不消耗模拟随机；相机移动不改 hash | DA-08；T-PERF-15/16；`observer_camera_move_invariance` | 13 §4.4；GAP-13 |"
+          },
+          {
+            "line": 408,
+            "token": "2,000 tick",
+            "tokens": [
+              "2,000 tick",
+              "2,000"
+            ],
+            "nTokens": 2,
+            "context": "| 扩展 H | 跨平台 L2 | Windows/Linux 同种子 2,000 tick | 逻辑一致并记录差异；达标后 `state_hash` 相同 | DA-10 | D-02；12 §1 |"
+          },
+          {
+            "line": 434,
+            "token": "2,000 tick",
+            "tokens": [
+              "2,000 tick",
+              "2,000 tick",
+              "200 tick",
+              "2,000"
+            ],
+            "nTokens": 4,
+            "context": "| 提交级快集 | `--compare-threads 1,8`（seed 3271，2,000 tick）+ `--compare-batch 1,2,5`（seed 135，2,000 tick）+ 双实例逐 tick 200 tick + 阶段 checksum 子集 | 每次提交 | 阻断（`C-04/GATE-03`） |"
+          },
+          {
+            "line": 435,
+            "token": "500 tick",
+            "tokens": [
+              "500 tick"
+            ],
+            "nTokens": 1,
+            "context": "| 提交级逐步 | `--step-callback`（seed 135，500 tick） | 每次提交 | 阻断 |"
+          },
+          {
+            "line": 442,
+            "token": "26 种",
+            "tokens": [
+              "26 种",
+              "20 s",
+              "50 tick"
+            ],
+            "nTokens": 3,
+            "context": "- 检查点间隔：12 §10.2 NWRP 建议每 K tick 一条 `StateHash`（\"建议 400 = 1 世界年\"）；26 种子 §4.3 建议每 N tick（200 = 20 s 模拟）。两处口径不一致，列为 O-14-11，由 12/14/26 收口统一；当前 `scenario` 的 `checkpoints[]` 与 `HASH` 系"
+          },
+          {
+            "line": 494,
+            "token": "20,000 tick",
+            "tokens": [
+              "20,000 tick",
+              "20,000 tick",
+              "20,000"
+            ],
+            "nTokens": 3,
+            "context": "- 在 20,000 tick 版长跑中追加：一直观察 vs 从未观察摘要一致（`observer_consistency_100t` 及 20,000 tick 版）；LOD 提升/降级一致性（`lod_activate_catchup_equivalence`、`lod_switch_order_invariance`、`lod_roundtrip_co"
+          },
+          {
+            "line": 509,
+            "token": "1920×",
+            "tokens": [
+              "1920×",
+              "1440×",
+              "1024×",
+              "768×",
+              "390×",
+              "320×"
+            ],
+            "nTokens": 6,
+            "context": "| 视口 | 1920×1080、1440×900、1024×600（矮屏）、768×1024、390×844、320×568 | 01 U7 |"
+          },
+          {
+            "line": 511,
+            "token": "72 张",
+            "tokens": [
+              "72 张",
+              "72 张",
+              "4,000"
+            ],
+            "nTokens": 3,
+            "context": "共四时段 × 三缩放 × 六视口 = **72 张**（结构计数）；固定种子 65537、固定 tick（如 4,000）、固定相机位置与缩放、固定画质档\"高\"、关闭动画随机相位。扩展截图（新增到矩阵，不替换 72 张）：渲染 LOD 档位截图（远/中/近三档各一张，断言不改模拟哈希）；七种数据图层切换各一张并断言 `world_hash` 不变（01 U4"
+          },
+          {
+            "line": 515,
+            "token": "0.5%",
+            "tokens": [
+              "0.5%"
+            ],
+            "nTokens": 1,
+            "context": "- `wb_app --screenshot-script shots.toml --out shots/` 渲染后与基线比较：**同机同驱动要求逐像素一致；跨机允许每通道 ≤2 的差异、差异像素占比 ≤0.5%、MAD ≤2/255**（`[依据: 研究稿 ART-B §6.1 G7；01 §8.1 R-22]`；`[EV-R 待分配: 截图跨机容差]`）"
+          },
+          {
+            "line": 522,
+            "token": "24 px",
+            "tokens": [
+              "24 px"
+            ],
+            "nTokens": 1,
+            "context": "- 截图回归与 10 §13 `ART-T01…T26`、11 §12、25 章素材门（调色板 64 色唯一、图集无重叠、图标 24 px 可分、帧字段单一来源）互引不重复；本章只定矩阵、容差、驱动族与门禁节奏。"
+          },
+          {
+            "line": 536,
+            "token": "10,000 步",
+            "tokens": [
+              "10,000 步",
+              "10,000"
+            ],
+            "nTokens": 2,
+            "context": "| FT-07 | 中途读档 | 第 10,000 步保存并从副本续跑 | 期末与原世界逐字段一致 | 存档哈希相同 |"
+          },
+          {
+            "line": 548,
+            "token": "1 字节",
+            "tokens": [
+              "1 字节"
+            ],
+            "nTokens": 1,
+            "context": "- 损坏存档 8 类（翻转 1 字节/截断/伪造段长/改 RLE run/重复 ID/悬空引用/高版本/缺段，见 12 §13.2）与 FT-08/FT-15 互引；损坏档进 `quarantine`，原档字节不变、进程不 panic。"
+          },
+          {
+            "line": 595,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "| **L3 三组测试** | 每条 `Hunt/Fear/Myth` 关键关系附触发/阻止/迟到失败三组夹具 | 夹具 schema：给定种子、初始布局、tick、断言事件（§2.5） | R-CR §6.6；26 种子 CN-07 |"
+          },
+          {
+            "line": 598,
+            "token": "8 线程",
+            "tokens": [
+              "8 线程"
+            ],
+            "nTokens": 1,
+            "context": "| **L3 回归/确定** | 同种子 1 vs 8 线程存档哈希相同；golden replay 哈希；`data_hash` 变化时旧档提示/迁移 | 12 §10/§13；`wb_headless replay` | 旧稿 §9；R-CR §6.6 |"
+          },
+          {
+            "line": 607,
+            "token": "26 种",
+            "tokens": [
+              "26 种"
+            ],
+            "nTokens": 1,
+            "context": "每新增一个物种 / 关系规则 / 建筑 / 神力 / 状态效果，必须同时具备以下六项；缺一项即内容门禁失败（R-SA §6.2；PL-19；26 种子 §5.1）："
+          },
+          {
+            "line": 616,
+            "token": "1826 天",
+            "tokens": [
+              "1826 天",
+              "1 小时"
+            ],
+            "nTokens": 2,
+            "context": "参考先例：Widelands `regression_test.py:169-378`（无头场景 Lua + 随机 homedir + `--fail-on-errors` + 存档重启循环）；Thrive 双测试栈（xUnit 22 文件 + gdUnit4 44 文件）与游戏内 benchmark（`MicrobeBenchmark.cs:19-44`）"
+          },
+          {
+            "line": 625,
+            "token": "24 px",
+            "tokens": [
+              "24 px"
+            ],
+            "nTokens": 1,
+            "context": "- [ ] 本地化键（zh-CN/en）齐全；图标/精灵/`art` 字段通过注册表校验且唯一（24 px 可辨）。"
+          },
+          {
+            "line": 637,
+            "token": "400 tick",
+            "tokens": [
+              "400 tick",
+              "10%",
+              "30%",
+              "26 种"
+            ],
+            "nTokens": 4,
+            "context": "| 人口曲线 | 每 400 tick 采样，末 10% 窗口均值 | 按种子冻结 | 偏离 ±30% | 超阈值需内容/平衡评审 | 26 种子 §5.6；R-HL §5.2 |"
+          },
+          {
+            "line": 638,
+            "token": "20%",
+            "tokens": [
+              "20%"
+            ],
+            "nTokens": 1,
+            "context": "| 物种存活率 | 生态长跑（`--eco-run`、无城镇）各物种期末存活/初始 | 按物种冻结 | 偏离 ±20% | 物种灭绝/爆炸 | R-CR §6.6；04 §11 |"
+          },
+          {
+            "line": 639,
+            "token": "25%",
+            "tokens": [
+              "25%",
+              "26 种"
+            ],
+            "nTokens": 2,
+            "context": "| 经济指标 | 价格波动幅度、贸易量、饥荒次数 | 按种子冻结 | 价格波动 ±25% | 市场/税收改动 | 26 种子 §5.6；08 §2 |"
+          }
+        ],
+        "tokens": []
+      },
+      "notFound": {
+        "total": 1,
+        "asFact": 0,
+        "items": [
+          {
+            "line": 271,
+            "asFact": false,
+            "section": "4. 固定种子集与场景库",
+            "context": "- 旧稿「9600 万」教训已核实为前作源码常量 `limit = 96000000`（96,000,000；`archive.js:4`、`session.js:79`、`interface.js:141`，EV-23，`【代码事实】`），不再写【未找到依据】；「SwiftShader 掉帧」无实测数据（EV-24，仅检测正则与测试启动参数事实，`quality.ts:74`、`verify-s"
+          }
+        ]
+      },
+      "anchors": {
+        "total": 14,
+        "projectIdAnchors": 0,
+        "pathAnchors": 14,
+        "counts": {
+          "projectIdColon": 0,
+          "projectIdSpace": 0,
+          "projectIdSlash": 0,
+          "reports": 0,
+          "repos": 0,
+          "synthesis": 0,
+          "localGeneric": 0,
+          "externalGeneric": 14
+        },
+        "checked": 0,
+        "valid": 0,
+        "invalidCount": 0,
+        "unchecked": 14,
+        "invalid": []
+      },
+      "terms": {
+        "hits": [
+          {
+            "line": 398,
+            "rule": "camera-lod-mention",
+            "category": "review",
+            "severity": "warn",
+            "match": "LOD 切换 | 相机",
+            "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+            "context": "| D9 | 镜头/活跃块/渲染 LOD 切换 | 相机移动/缩放/切层/清 `fx`/换渲染 LOD | `world_hash` 不变；积分补结等价 | DA-07/DA-08/DA-11；T-PF-04/05；T-PERF-16/17/21 | D12-08；GAP-13 |"
+          },
+          {
+            "line": 521,
+            "rule": "camera-lod-mention",
+            "category": "review",
+            "severity": "warn",
+            "match": "LOD 切换/特效开关/相机",
+            "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+            "context": "- 任何画质档降级/渲染 LOD 切换/特效开关/相机移动只允许改视觉项，**绝不改模拟精度、活跃块、分频与 LOD 成员语义**（`〔R0:C-04/RENDER-06〕`；13 §9；`T-PERF-21`）。"
+          },
+          {
+            "line": 891,
+            "rule": "9600w",
+            "category": "review",
+            "severity": "warn",
+            "match": "9600 万",
+            "note": "按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]",
+            "context": "| **C-19** 前作基线陈旧 + 抽象乡民 | **已处置**：种子表只引 EV-05（V2 20,000 步，`【前作实测·现行】`）；V1 十年数（EV-04）移历史对照并标 `【旧构建·旧规则】`；31337 压力档显式标注、不沿用 5 万–20 万抽象乡民作默认档；旧门槛（初始乡民 >5 万）不沿用；EV-23/24 订正「9600 万」「Sw"
+          },
+          {
+            "line": 894,
+            "rule": "camera-lod-mention",
+            "category": "review",
+            "severity": "warn",
+            "match": "LOD 非相机",
+            "note": "按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）",
+            "context": "| **GAP-13** 远区积分/观察者一致性/LOD 语义（测试侧） | **已处置（测试侧）**：确定性矩阵补 DA-07/DA-08/DA-11、LOD 顺序/往返、观察者一致性与积分等价门禁；未过测试不得启用积分；LOD 非相机决定 | §5.2、§5.5、§6.4；§14.1 M-14-05/06 | 引用 13 §4.3–§4.4 `T-PER"
+          }
+        ],
+        "errorCount": 0,
+        "reviewCount": 4
+      },
+      "crossRefs": {
+        "total": 1,
+        "ok": 0,
+        "brokenCount": 1,
+        "broken": [
+          {
+            "line": 662,
+            "style": "见 NN 章",
+            "start": 35,
+            "end": 41,
+            "raw": "见 26 章",
+            "doc": "26",
+            "section": null,
+            "reason": "target_planned_chapter_missing",
+            "targetFile": "26-Demo与逻辑验证用例集.md"
+          }
+        ],
+        "refs": [
+          {
+            "line": 662,
+            "style": "见 NN 章",
+            "start": 35,
+            "end": 41,
+            "raw": "见 26 章",
+            "doc": "26",
+            "section": null
+          }
+        ]
+      },
+      "links": {
+        "total": 5,
+        "ok": 5,
+        "brokenCount": 0,
+        "broken": []
+      },
+      "cgap": {
+        "assigned": [
+          "C-15",
+          "C-19",
+          "GAP-13",
+          "GAP-15",
+          "GAP-18"
+        ],
+        "assignedC": [
+          "C-15",
+          "C-19"
+        ],
+        "assignedGap": [
+          "GAP-13",
+          "GAP-15",
+          "GAP-18"
+        ],
+        "mentioned": [
+          "C-15",
+          "C-19",
+          "GAP-13",
+          "GAP-15",
+          "GAP-18"
+        ],
+        "missing": [],
+        "cAssigned": 2,
+        "cMentioned": 2,
+        "gapAssigned": 3,
+        "gapMentioned": 3,
+        "cMissing": [],
+        "gapMissing": []
+      },
+      "issues": [
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+          "line": 5,
+          "severity": "warn",
+          "type": "unstamped_numbers",
+          "message": "无戳数字 203 处（112 行）；示例前 50 条见 unstamped.sample"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+          "line": 271,
+          "severity": "warn",
+          "type": "not_found_mention",
+          "message": "【未找到依据】出现（已有限定语境，人工确认）：- 旧稿「9600 万」教训已核实为前作源码常量 `limit = 96000000`（96,000,000；`archive.js:4`、`session.js:79`、`interface.js:141`，EV-23，`【代码事实】`），不再写【未找到依据】；「SwiftShader 掉帧」无实测数据（EV-24，仅检测正则与测试启动参数事实，`quality.ts:74`、`verify-s"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+          "line": 398,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[camera-lod-mention] LOD 切换 | 相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+          "line": 521,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[camera-lod-mention] LOD 切换/特效开关/相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+          "line": 891,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[9600w] 9600 万 — 按 §4.1 #12 人工确认：9600 万应按 EV-23 改写为代码事实（limit=96000000）或标 [已修正]"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+          "line": 894,
+          "severity": "warn",
+          "type": "term_review",
+          "message": "[camera-lod-mention] LOD 非相机 — 按 §4.1 #12 人工确认相机与 LOD 语境（合法写法：相机只改渲染 LOD）"
+        },
+        {
+          "file": "从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md",
+          "line": 662,
+          "severity": "error",
+          "type": "broken_cross_ref",
+          "message": "见 26 章 → target_planned_chapter_missing（26-Demo与逻辑验证用例集.md）"
+        }
+      ],
+      "errorCount": 1,
+      "warningCount": 6
+    }
+  ]
+}

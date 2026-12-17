@@ -631,7 +631,8 @@
       "id": "qa",
       "probe": "impl_review_i1_wbworld",
       "agent": "ad80e91578e14709d",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:32:21.674Z"
     },
     {
       "id": "impl",
