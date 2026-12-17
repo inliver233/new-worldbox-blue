@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:18:26.751Z",
+  "updated_at": "2026-12-17T10:20:23.495Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -191,7 +191,7 @@
       "id": "ext-sim",
       "probe": "ext_sim_foundations",
       "agent": "a424c6357de50d2ae",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "ext-worldsim",
@@ -263,6 +263,12 @@
       "id": "blueprint",
       "probe": "r1_chapter_briefs",
       "agent": "a1b9be38422aa6873",
+      "status": "dispatched"
+    },
+    {
+      "id": "idea-03",
+      "probe": "idea_i03_content_api",
+      "agent": "a551447191b2d9c23",
       "status": "dispatched"
     }
   ]

@@ -50,14 +50,14 @@
 
 ### A.4 flow_dir 解码/编码规则
 
-``text
+```text
 方向码（高 3 位）: 0=E, 1=SE, 2=S, 3=SW, 4=W, 5=NW, 6=N, 7=NE
 level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, ilog2(flux))（flux≥1）
 无下游            : level==0（方向位必须清 0）；海/湖心/平原/冰盖均如此
 编码              : flow_dir = (level == 0) ? 0 : ((dir & 7) << 5) | level
 显示/玩法等级     : 阈值表（写进 00 常量表，按地图尺度标定），例如
                     level 0 → 无河；1..3 → 溪；4..6 → 支流；7..10 → 主干；>10 → 大河
-``
+```
 
 
 ### A.5 EcoDynamic（独立块级数组，懒分配；2 B/格）
@@ -93,7 +93,7 @@ level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, il
 
 ### A.8 读写入口与脏传播
 
-``text
+```text
 WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
   ├─ 校验 edits（范围/最大高程/单次面积上限）
   ├─ 写入 TerrainBase（elev/water/biome/flags/flow_dir/resource…）
@@ -106,12 +106,12 @@ WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
   wb_world climate（雨影脏行/列）
   wb_world water（去抖后 rehydro，有界 bbox）
   wb_render（脏块重建子块网格）
-``
+```
 
 
 ## 附录 B：WorldGenSpec 与阶段子种子表（专题建议 schema）
 
-``rust
+```rust
 #[derive(Clone, Serialize, Deserialize)]
 pub struct WorldGenSpec {
     pub format_version: u16,          // 序列化格式版本，如 1
@@ -130,7 +130,7 @@ pub struct WorldGenSpec {
     pub features: u32,                // 位标志：动态湖泊/季节/雪线/…
     pub fingerprint: u32,             // 对以上字段 + 最终输出层的混合哈希（01 式）
 }
-``
+```
 
 
 ### B.1 阶段子种子表（建议固定槽位，新增只追加到末尾）
@@ -153,13 +153,13 @@ pub struct WorldGenSpec {
 
 ### B.2 存档头建议
 
-``text
+```text
 [magic u32 "XWBW"] [save_version u16] [world_id u64]
 [world_gen_spec: rmp/json]
 [chunk table: chunk_id, revision, dirty/compressed, length, data...]
 [dynamic layers: presence bitmap, block data...]
 [fingerprint u32] [optional world_hash u64]
-``
+```
 
 
 读档流程：校验 magic/version → 迁移链 → 读 WorldGenSpec → 若 gen_version 或 params_hash 与当前运行不同，弹知情提示（“此存档由旧版生成算法创建，地形可能与你看到的不同”），不静默重算地形；缺失的动态块按空处理。

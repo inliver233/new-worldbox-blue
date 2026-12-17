@@ -79,7 +79,7 @@ bevy_ecs README 明确写“created specifically for Bevy's needs, but it can ea
 
 - **Component**：`#[derive(Component)] struct Position { x: f32, y: f32 }`；**Resource**：`#[derive(Resource)]` 单例，用 `world.insert_resource`/`Res<T>`/`ResMut<T>` 访问；
 - **Schedule / SystemSet**：`schedule.add_systems((a, b.before(c).after(d)))`，`configure_sets(Schedule, SetA.after(SetB))`，支持 `.chain()` 与 `Chain::set_chained_weak`（只在冲突时排序，`schedule.rs` 0.20 的 `Chain` 枚举含 `Independent`/`Chained`/`ChainedWeak`）；`ScheduleBuildSettings::ambiguity_detection` 默认 `LogLevel::Ignore`、`hierarchy_detection` 默认 `Warn`（`pages/bevy_ecs_schedule.rs:1940-1975` 附近）；
-- **事件已分裂为两套**：`Message`（缓冲、拉取式，`MessageWriter`/`MessageReader`，`World::write_message` 一类；README 示例 `Message("Hello")`）与 `Event`（即时触发，`world.add_observer(|e: On<Speak>| ...)`，`world.trigger(Speak)`）。草案 02 §6 若沿用旧版 `EventWriter/EventReader` 写法，在 0.20 需改为 `MessageWriter/MessageReader`；
+- **事件已分裂为两套**：`Message`（缓冲、拉取式，`MessageWriter`/`MessageReader`，系统里用 `MessageWriter::write` 写出；README 示例 `Message("Hello")`）与 `Event`（即时触发，`world.add_observer(|e: On<Speak>| ...)`，`world.trigger(Speak)`）。草案 02 §6 若沿用旧版 `EventWriter/EventReader` 写法，在 0.20 需改为 `MessageWriter/MessageReader`；
 - **实体表示**：`Entity { index: EntityIndex(NonMaxU32), generation: EntityGeneration(u32) }`，`#[repr(C, align(8))]` 共 64 位，小端下 index 在前；`EntityGeneration::after_versions_and_could_alias` 文档明示 u32 generation 会回绕（`pages/bevy_ecs_entity_mod.rs:238-300, 440-480`）。`Entity::to_bits`/`from_bits` 的文档写的是“不保证结构、仅在**同一应用实例内**有意义”，**不能当存档稳定 ID**；
 - **调度执行器**：`Schedule::default()` 的默认执行器由 `default_executor()` 决定，`multi_threaded` feature 开启时可用 `MultiThreadedExecutor`；文档明示 “The MultiThreadedExecutor allows systems to run out-of-order if the 'next' system has a conflict with a currently-running system. However, the multi-threaded executor can also produce orderings that are **not possible** in single-threaded execution, given a provided topographic system graph sort”（`pages/bevy_ecs_schedule.rs:1948-1952`）。这是“ECS 调度天生带不确定性”的第一手依据；
 - **独立使用代价**：依赖闭包仍包含 `bevy_tasks`（async-executor、futures-lite、async-task、async-channel、concurrent-queue、crossbeam-queue）与 `bevy_platform`/`bevy_utils`，`default` features 还带 `bevy_reflect` 与 `backtrace`；`Cargo.toml` 的 `version = 0.20.0-dev` 与 Bevy 全仓同步。若 `wb_sim` 使用它，Bevy 大版本升级时 `wb_sim` 无法独善其身。
@@ -573,8 +573,8 @@ rustc --version   # 应显示 1.100.1 或更新
 
 > 目的：在写任何玩法代码之前，用 ≤1 周的独立 crate 验证“技术选型 + 预算数字”是否成立。所有基准固定 `WorldSeed(3271)`、固定输入生成器、输出 JSON（字段见 13 §8.5）；默认在 `E:\rust` 的 Rust 1.100.1、release 档、`lto="thin"` 下跑；每项至少测 1 线程与 8 线程（若适用）。通过线来自 09 §10 / 13 §1.3 的草案预算，不通过就回写到 13 §12 的差距记录，不改预算。
 
-| 编号 | 基准 | 负载（固定种子 3271） | 测量指标 | 通过线（草案） | 工具与位置 | 产出/备注 |
-|---|---|---|---|---|---|---|
+| 编号/基准 | 负载（固定种子 3271） | 测量指标 | 通过线（草案） | 工具与位置 | 产出/备注 |
+|---|---|---|---|---|---|
 | **B-01 网格/CA 吞吐** | 1024² 格、`Chunk 32×32` 全图；水/火/植被三场各 1 次双缓冲子步（每格 1 次邻域读 4 邻或 8 邻） | ns/格、ms/步（1 线程 / 8 线程）、加速比 | 单步 environment P95 ≤ 0.30 ms（02 §4 表，只算活跃块；全图绝对上限 ≤ 4 ms/步） | divan（微）+ `wb_headless bench`（端到端） | 验证 13 §4 “活跃块 + 积分”的必要性：全图每步 vs 活跃块每步两组数 |
 | **B-02 空间桶查询/重建** | 10,000 实体（随机均匀 1024²）、`rebuild` 1000 次；矩形 3×3 桶查询 10 万次；`nearest` 1 万次；覆盖层 insert/remove/moved 各 2 万次 | rebuild 耗时（ms/次，P50/P95）；矩形查询（µs/次）；`nearest`（µs/次）；覆盖层超 1/4 触发重建的 tick 数 | rebuild ≤ 0.3 ms（09 §10）；矩形查询 ≤ 2 µs（09 §10）；与穷举对拍结果一致（proptest） | divan + criterion | 同时测 `BTreeMap` 覆盖层 vs `HashMap`（仅查找）差异；给出 1k/10k/100k 三档曲线 |
 | **B-03 局部 A*** | 1024² 迷宫/开放地（`PassGrid` 实现 `RectGrid`），500 条查询（长度分 3 档：≤16、16–64、64+ 格）；每查询预算 384 | 扩展节点数分布（P50/P95/P99）；单次耗时 µs；`Found/No/Unknown` 比例；与 `pathfinding 4.17` 的 `dijkstra` 对拍代价误差 | 扩展节点 P50/P95/P99 ≤ 60/384/1024（09 §10）；每 tick 寻路总耗时 P95 ≤ 1.0 ms（2000 人 + 20k 抽象时） | criterion（正式）+ divan（快速） | 同时实测“每次分配 `BinaryHeap`/`Vec`” vs “复用 `AStar` scratch”的差距（对应 rim-rs 的坑） |
@@ -659,8 +659,8 @@ rustc --version   # 应显示 1.100.1 或更新
 
 ### 14.2 内部锚点（调研报告）
 
-- 结构：`reports/02-gaia-maker/ESSENCE.md:7`（Planet Resource + Sim 双缓冲；ECS 只做壳）、`:178-182`（双缓冲并行与 per-cell RNG 坑）；`reports/02-gaia-maker/DEEP_DIVE_bevy_ecs_patterns.md:5-15`；`reports/02-gaia-maker/SUMMARY.md:4`（Bevy 0.15 + rand 0.9 + rayon + rmp-serde/zstd）、`:33`（RON 静默忽略冗余）。
-- 确定性核心：`reports/06-rim-rs/SUMMARY.md:4, 82-89`；`reports/06-rim-rs/ESSENCE.md:5`（引擎无关核心）、`:69-74`（自写 4 叉堆 A*、每次分配 area Node）、`:77-82`（12×12 region + portal + flood）、`:117-123`（最小存档、派生重建、指纹）、`:125-131`（计数器式 RNG）；`reports/06-rim-rs/DEEP_DIVE_thinktrees_jobs_bevy.md:621-630, 674, 754`（Bevy 只做壳、无 Event 体系、无模拟并行）。
+- 结构：`reports/02-gaia-maker/ESSENCE.md:7`（Planet Resource + Sim 双缓冲；ECS 只做壳）、`:178-182`（双缓冲并行与 per-cell RNG 坑）；`reports/02-gaia-maker/DEEP_DIVE_bevy_ecs_patterns.md:5-15`；`reports/02-gaia-maker/SUMMARY.md:4`（Bevy 0.15 + rand 0.9 + rayon + rmp-serde/zstd）、`:32`（RON 静默忽略冗余）。
+- 确定性核心：`reports/06-rim-rs/SUMMARY.md:4, 25-29`；`reports/06-rim-rs/ESSENCE.md:5`（引擎无关核心）、`:69-74`（自写 4 叉堆 A*、每次分配 area Node）、`:77-82`（12×12 region + portal + flood）、`:117-123`（最小存档、派生重建、指纹）、`:125-131`（计数器式 RNG）；`reports/06-rim-rs/DEEP_DIVE_thinktrees_jobs_bevy.md:621-630, 674, 754`（Bevy 只做壳、无 Event 体系、无模拟并行）。
 - 寻路/流场：`reports/12-mindustry/ESSENCE.md:73-78`（流场 12 ms/完成副本）、`:81-86`（HPA* cluster=12、raycast、主线程读/寻路线程写 TODO）；`reports/12-mindustry/SUMMARY.md:59`（EntityGroup Seq+QuadTree+IntMap）；`reports/13-widelands/ESSENCE.md:71-74`（节点内嵌 cycle/cookie/多源 A*）、`:127`（40 B/节点约 10 MB）、`:138-141`（六边形坡度代价、Pathfield 池、kPathfinding 锁）；`reports/16-veloren/ESSENCE.md:58-64`（两级导航）、`:131-137`（`Astar::poll` 预算分档）、`:149-153`（SlowJobPool）；`reports/14-space-station-14/ESSENCE.md:55-56`（256 请求/3 ms、15 TPS/3 ms、只并行独立段）；`reports/09-goblin-camp/ESSENCE.md:52-58`（CacheTile、TCODPath 线程上限 12、超限阻塞）、`:108-113`（共享 flow 场）；`reports/19-citybound/ESSENCE.md:44-49`（landmark 路由）、`:22`（thread_rng 生成 ID）。
 - 存档/随机/数据：`reports/20-powder-toy/ESSENCE.md:78-79, 105-106`（Snapshot 含 RngState、Hash 覆盖不全、异步 FFT）；`reports/22-sands-of-rust/ESSENCE.md:19, 77`（GPU 仅视觉物理层、世界格与像素分离）；`reports/23-thrive/ESSENCE.md:33-37`（CommandBuffer + 删除队列）、`:7-9`（双时钟）；`reports/16-veloren/SUMMARY.md:27`（未加载 NPC 不常驻 ECS）；`reports/14-space-station-14/SUMMARY.md:11-27, 393`（定向事件 + 分发表；查询字典枚举 TODO）。
 

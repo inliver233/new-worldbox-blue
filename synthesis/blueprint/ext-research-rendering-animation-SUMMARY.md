@@ -17,4 +17,4 @@
 
 **原型 `prototype/render-demo`**：1280×720、16 px/格；模式 A（整数缩放+吸附）与 B（480×270 RT+整数放大）；2×64×64 chunk、5k–20k 精灵、64/128 点光、中文 UI；基准 B1–B12，退出标准：20k 内置 Sprite 整帧 P95≤8.8 ms、1% low≥55 FPS，截图 3 次逐像素一致，纹理≤128 MiB。
 
-**开放问题**：Bevy 精灵性能无公开基准须实测；0.20 文本栈中文表现未测；Spine 许可未抓取；`art-baseline-research.md` 当日不存在。
+**开放问题**：Bevy 精灵性能无公开基准须实测；0.20 文本栈中文表现未测；Spine 许可未抓取。已与 `art-baseline-research.md` 交叉引用（ART-04/11/30/36）。

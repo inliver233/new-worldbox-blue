@@ -65,7 +65,7 @@
 
 ### 1.1 入口与对象关系
 
-调用入口是静态工厂 `AutoEvo.CreateRun(GameWorld, RunParameters)`（`src/auto-evo/AutoEvo.cs:8-18`）：若 `worldSettings.AutoEvoConfiguration == null` 直接返回 null；否则 `new AutoEvoRun(world, worldSettings, parameters)`。`AutoEvoRun` 构造器（`src/auto-evo/AutoEvoRun.cs:54-70`）保存 `world`、`worldSettings`、`configuration`，创建 `results = new RunResults()`，并设 `runSeed = parameters.Seed ?? new XoShiRo256starstar().Next64()`（`AutoEvoRun.cs:57-60`，旁边 TODO 注明"整个运行无法保证确定性"）。
+调用入口是静态工厂 `AutoEvo.CreateRun(GameWorld, AutoEvoGlobalCache)`（`src/auto-evo/AutoEvo.cs:8-18`）：`new AutoEvoRun(world, globalCache)`；若设置 `Settings.Instance.RunAutoEvoDuringGamePlay` 为真则在返回前 `result.Start()`（即在后台立即开跑）。`AutoEvoRun` 有两个构造器（`src/auto-evo/AutoEvoRun.cs:49-70`）：`(world, globalCache)` 委托给 `(world, globalCache, new XoShiRo256starstar().Next64())`——**默认随机种子**；带显式 `long seed` 的构造器只固定变异与迁移的随机流（注释 57-60 明确"这不能让整个 Auto-Evo 结果确定"）。构造器 `Parameters = new RunParameters(world)`（`RunParameters.cs` 仅含 `World` 字段），`Configuration = world.WorldSettings.AutoEvoConfiguration`，`GlobalCache = globalCache`，`runSeed = seed`。
 
 参与对象：
 
@@ -146,7 +146,7 @@
 
 Thrive 的 Patch 有两套人口：`gameplayPopulations`（局内实体/生成预算用）与 `SpeciesInPatch`（Auto-Evo 模拟账本）[`Patch.cs` 相关成员；主报告已述]。外部效果用来把"局内真实事件"反馈进 Auto-Evo 模拟：
 
-- 记录入口：`GameWorld.AlterSpeciesPopulation(species, patch, amount, reason, immediate, ...)`（`GameWorld.cs` 相关方法）。非 immediate 时把 `ExternalEffect(species, patch, reason, 1, amount)` 加入 `ExternalEffects`；immediate 时（仅玩家物种死亡）调用 `ApplyImmediatePopulationChange` 并同时加入 `ExternalEffects`（保证 Auto-Evo 下一轮知道）。
+- 记录入口：`GameWorld.AlterSpeciesPopulation(Species species, int constant, string description, Patch patch, bool immediate = false, float coefficient = 1)`（`GameWorld.cs:642-674`；便利重载 `AlterSpeciesPopulationInCurrentPatch`，`712-719`）。先校验 `constant==0 && coefficient==1` 直接返回、`coefficient<0` 抛错；若 `immediate`（注释/校验："只允许玩家物种死亡用"），调用 `species.ApplyImmediatePopulationChange(constant, coefficient, patch)` 立刻改表现账本；然后 `CreateRunIfMissing()` 并 `autoEvo.AddExternalPopulationEffect(species, constant, coefficient, description, patch, immediate)`（`AutoEvoRun.cs:393-403`）把 `new ExternalEffect(species, constant, coefficient, eventType, patch){ Immediate = markImmediate }` 加入当前 run 的 `ExternalEffects`（`GameWorld.CurrentExternalEffects` 就是 `autoEvo.ExternalEffects`，`GameWorld.cs:208-215`）。`ExternalEffect` 字段：`Species/Constant(int)/Coefficient(float)/EventType(string)/Patch/Immediate(bool)`（`src/auto-evo/ExternalEffect.cs`）。
 - `ExternalEffect`（`src/auto-evo/ExternalEffect.cs`）：`Species`、`Patch`、`Reason`、`Coefficient`（float）与 `Constant`（int），表示 `newPop = pop * Coefficient + Constant`。
 - 合并与折算：`AutoEvoRun.CalculateAndApplyFinalExternalEffectSizes()`（`AutoEvoRun.cs:336-379`）遍历 `ExternalEffects`，用 `adjustedPopulations` 记录链式调整后的当前人口：若该物种在本次运行无结果（`!results.SpeciesHasResults(effect.Species)`），设 `Coefficient = 1` 后跳过；否则 `newPopulation = (long)(population * effect.Coefficient) + effect.Constant`，`change = newPopulation - population`，按 int 上限截断（`int.MaxValue`），再把效果归一化为 `Coefficient = 1, Constant = change`，更新 `adjustedPopulations[(species, patch)]`。
 - 应用：`AutoEvoRun.ApplyExternalEffects`（`AutoEvoRun.cs:772-809`）：若 `effect.Coefficient != 1` 抛异常（说明未归一化）；跳过"非玩家且无结果"的物种；用 `patch.GetSpeciesSimulationPopulation` 读当前模拟账本人口，写回 `AddPopulationResultForSpecies(current + Constant)`。
@@ -166,7 +166,7 @@ Thrive 的 Patch 有两套人口：`gameplayPopulations`（局内实体/生成�
 - `WorldSeed`（`src/general/utils/WorldSeed.cs`）：`Derive(long seed, Domain domain, long ownerId = 0)`，用 xxHash64 哈希 12 字节（种子 8 字节 LE + 枚举 4 字节 LE）或 20 字节（再加 ownerId 8 字节）；`Domain`：`WorldEvents = 1`、`NitrogenControl = 2`、`AutoEvoModifySpecies = 3`、`AutoEvoMigrateSpecies = 4`。
 - `WorldEvents` 流由 `GameWorld` 派生并喂给 `TimedWorldOperations`/补丁事件；`NitrogenControl` 目前未被引用（全仓 grep 仅见枚举声明与 `WorldSeed.cs`）[归纳：历史遗留，氮控制效果改用自身随机调用]。
 - 非确定性点清单（详见 §11）：
-  1. `AutoEvoRun` 默认 `runSeed` 为 `new XoShiRo256starstar().Next64()`（`AutoEvoRun.cs:57-60`），即每轮随机；世界种子只锁定地图与 `WorldEvents`，不锁定 Auto-Evo——源码 TODO 自认"整体不可保证确定性"。
+  1. `AutoEvoRun` 默认 `runSeed` 为 `new XoShiRo256starstar().Next64()`（`AutoEvoRun.cs:52-55`），即每轮随机；世界种子只锁定地图与 `WorldEvents`，不锁定 Auto-Evo——构造器注释（`AutoEvoRun.cs:57-60`）自认"显式种子也不能让整个 Auto-Evo 结果确定"。
   2. `CalculatePopulation` 内部 `new XoShiRo256starstar()` 未显式设种子（`CalculatePopulation.cs:67-69` 附近 TODO），虽然当前 `MichePopulation` 模拟路径几乎不消费随机（见下）。
   3. `MichePopulation.Simulate` 里创建了 `randomSource` 并派生 `random`，但 `SimulatePatchStep` 中写 `_ = random;`（`MichePopulation.cs:207-234`，211 行），即**实际未使用随机数**（作者用占位避免参数未使用警告；可能为将来随机扰动预留）。
   4. 各 `ModifyExistingSpecies`、`MigrateSpecies` 用上述派生种子；`GenerateMiche` 无随机。
@@ -184,14 +184,14 @@ Thrive 的 Patch 有两套人口：`gameplayPopulations`（局内实体/生成�
 
 **A. 局内游玩 → 进入编辑器（Auto-Evo 提交）**
 
-1. 局内死亡/繁殖：`MicrobeDeathSystem.cs:387-394` 对非玩家普通死亡调用 `AlterSpeciesPopulation(species, patch, -30, "death", false, ...)`（按体型缩放：`-30 * ...`）；玩家死亡走 `immediate` 路径。繁殖：`MicrobeReproductionSystem.cs:589-600` 每次分裂 `+50`。多细胞/宏观阶段在 `CreatureStageBase` 的子类里用 `ExtraDeathPopulationDifference`、`PlayerSpeciesAIPopulationStrength` 等类似实现。
+1. 局内死亡/繁殖：`MicrobeDeathSystem.cs:385-395` 对非玩家死亡调用 `AlterSpeciesPopulationInCurrentPatch(species, CREATURE_DEATH_POPULATION_LOSS=-30, "DEATH")`；玩家物种死亡按 `difficulty.PlayerSpeciesAIPopulationStrength` 缩放后同样调用（mortality 反馈到 Auto-Evo）。繁殖：`MicrobeReproductionSystem.cs:587-601` 非玩家每次分裂 `+CREATURE_REPRODUCE_POPULATION_GAIN(50)`；玩家物种的非玩家个体繁殖在 `PlayerSpeciesAIPopulationStrength > 0` 时按比例计入。多细胞/宏观阶段在 `CreatureStageBase` 子类中有类似的人口反馈。
 2. 玩家进入编辑器：`EditorBase._Process` 等待 `IsAutoEvoFinished()`（`EditorBase.cs:1029-1032` 附近），进入前 `FinishAutoEvoRunAtFullSpeed()`；`GameWorld` 在 `OnAutoEvoRunStarted` 时通知 `TimedWorldOperations`/`PatchEventsManager` 推进时间（`GameWorld.cs` 相关段）。
 3. 编辑器就绪：`EditorBase.OnEditorReady`（§1.5 流程）→ `ApplyAutoEvoResults` → `ResetAutoEvoRun`。
 4. 下一次运行准备：`GenerateMiche`→`ModifyExistingSpecies`→`MigrateSpecies`→`CalculatePopulation`→`RegisterNewSpecies`→玩家钳制→`RemoveInvalidMigrations`→`ApplyAllResults`。
 
 **B. 局内 Population 实时变更 → 外部效果**
 
-1. 任意系统调用 `world.AlterSpeciesPopulation(...)`，非 immediate 只入 `world.ExternalEffects` 列表。
+1. 任意系统调用 `world.AlterSpeciesPopulation(...)`，非 immediate 时 `CreateRunIfMissing()` 后把效果追加到当前 `autoEvo.ExternalEffects`（`world.CurrentExternalEffects`）。
 2. 下次 `AutoEvoRun` 创建时，`AutoEvoRun` 构造器接收 `externalEffects`（从 `GameWorld.ExternalEffects` 传入并清空）[`AutoEvoRun.cs:52-70` 构造参数；`GameWorld.cs` 相关段]。
 3. `CalculateAndApplyFinalExternalEffectSizes` → `ApplyExternalEffects` 合并入 `RunResults`，随后统一 `ApplyResults` 写入模拟账本与时间线。
 
@@ -853,7 +853,7 @@ function GenerateMutations(baseSpecies, micheNode, depth, lastChild, speciesInPa
 
 ### 5.6 局内模拟与 Auto-Evo 的衔接
 
-- 人口变更入口：`GameWorld.AlterSpeciesPopulationInCurrentPatch(species, amount, reason)` 与 `AlterSpeciesPopulation(...)`（`GameWorld.cs` 相关段）：非玩家死亡每只 `CREATURE_DEATH_POPULATION_LOSS = -30`（`MicrobeDeathSystem.cs:385-395`，`Constants.cs:1302`）；非玩家繁殖每次 `CREATURE_REPRODUCE_POPULATION_GAIN = +50`（`MicrobeReproductionSystem.cs:587-601`，`Constants.cs:1303`）；有性繁殖 `×3`（`CREATURE_REPRODUCE_SEXUAL_POPULATION_GAIN = 150`，`Constants.cs:1304`）。玩家物种的死亡/繁殖按 `difficulty.PlayerSpeciesAIPopulationStrength` 缩放（`MicrobeDeathSystem.cs:390-395`、`MicrobeReproductionSystem.cs:596-600`）。
+- 人口变更入口：`GameWorld.AlterSpeciesPopulationInCurrentPatch(species, constant, description)`（转发到 `AlterSpeciesPopulation`，`GameWorld.cs:642-674`、`712-719`）：非玩家死亡每只 `CREATURE_DEATH_POPULATION_LOSS = -30`（`MicrobeDeathSystem.cs:385-395`，`Constants.cs:1302`）；非玩家繁殖每次 `CREATURE_REPRODUCE_POPULATION_GAIN = +50`（`MicrobeReproductionSystem.cs:587-601`，`Constants.cs:1303`）；有性繁殖 `×3`（`CREATURE_REPRODUCE_SEXUAL_POPULATION_GAIN = 150`，`Constants.cs:1304`）。玩家物种的死亡/繁殖按 `difficulty.PlayerSpeciesAIPopulationStrength` 缩放（`MicrobeDeathSystem.cs:390-395`、`MicrobeReproductionSystem.cs:596-600`）。
 - 这些调用默认不是 immediate，只把 `ExternalEffect` 加入 `GameWorld.ExternalEffects`；玩家在局内死亡（`immediate`）才会立刻改 `gameplayPopulations` 并留下相同的外部效果记录，待下一轮 Auto-Evo 合并（`§1.5`）。`PlayerAutoEvoStrength` 再把玩家物种的 Auto-Evo 预测变化按难度系数缩放（§1.5）。
 - 进入编辑器：`EditorBase._Process`/加载流程若 `IsAutoEvoFinished()` 为假，显示加载界面并调 `FinishAutoEvoRunAtFullSpeed()`（`EditorBase.cs:734-743`）；`GameWorld.FinishAutoEvoRunAtFullSpeed` 会把 `run.FullSpeed = true` 并推进到完成。若已完成则直接 `OnEditorReady()`。
 - 编辑器内 Auto-Evo 结果应用于世界：`ApplyAutoEvoResults`（`EditorBase.cs:1175-1186`）：`run.ApplyAllResults(FreeBuilding)`（自由建造模式下玩家不可灭绝）→ `AddCurrentGenerationToHistory()` → `ResetAutoEvoRun()`（清空 `GameWorld.autoEvo`，使微生物阶段返回时重新开始）。
@@ -904,3 +904,4 @@ function GenerateMutations(baseSpecies, micheNode, depth, lastChild, speciesInPa
 
 ---
 
+> 续：§7 ECS(Arch)/模拟-表现分离/数据驱动、§8 关键数据结构字段表、§9 参数常量表、§10 可迁移到 WorldBox-like 的算法蓝图、§11 证据化避坑清单、§12 未验证项与测试索引，见 `DEEP_DIVE_autoevo_ecology_part2.md`。

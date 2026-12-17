@@ -237,6 +237,7 @@
 
 - **三种主流做法**：① **角块拼贴（3×3 corner / 5 角型）**：Gaia Maker 的实测方案——每格按自身与 8 邻的群系层级（z）决定叠哪些层，每层按四角与邻居同层连通性从 5 种角块变体里选索引，资产只需 6×8 图集即可得到平滑过渡（`reports/02-gaia-maker/REPORT.md:730`）【D】；② **Terrain Set 位掩码**：Godot 4 的三种模式「Match Corners and Sides / Match Corners / Match Sides」对应旧的 bitmask autotile，每块瓦片配置 peering bits 决定与邻格的匹配关系（`pages/godot_tilesets.txt:377-383,408-425`）【A】；③ **blob / 47 格与 Wang tiles**：8 邻域位掩码 256 种在旋转/翻转对称归并后是 47 种（业界称 blob tiles，[归纳]），边缘 Wang tiles 按每边「同/异」组合（16 种，对称后更少）。本次调研尝试抓取 cr31.co.uk 的 Wang/Blob 参考页时 TLS 握手失败（见 §11 缺口），故未取得该页直接引用。
 - **与蓝图对照**：蓝图规定「每材质 3 变体 + 与相邻生境 4 个过渡帧，过渡用角点平均而非硬边」（10 §7.6）——这是**顶点色双线性 + 4 帧过渡贴图**的轻量混合方案，比 47 格 blob 省资产得多；建议保留，并只在「同一生境边界需要清晰轮廓」时引入 4-bit 角掩码（16 变体）。原型中建一个 3 生境交界的小块验证接缝与棋盘格（配合 10 §2.1 的共享角点）。
+- **与美术基线调研的汇合点**（调研后期 `synthesis/blueprint/art-baseline-research.md` 已产出，见 ART-11）：该文指出 26 生境两两×4 = 1,300 帧过渡不可行，建议改为 **dual-grid 2×2 角块（每生境 16 帧，26 生境 = 416 帧）+ 水/岸/崖 blob 141 帧 + 4–6 对高频 4 帧过渡 24 帧 ≈ 580 帧**。其「dual-grid 16 帧/生境」与本文的「4-bit 角掩码 16 变体」是同一机制：渲染侧只需每格一个 4-bit 角掩码 → 图集索引，**对渲染管线零额外成本**；是否改由美术侧决定，渲染层两种方案都支持。
 - **工具**：`bevy_ecs_tilemap` 不内置 autotile；`bevy_entitiles` 0.12.0（2024-11，停更）与 `bevy_map_autotile` 0.6.0（2026-02-25，1,329 下载，Tiled 兼容）可参考【B】；我们的 autotile 索引在 CPU 侧生成（每格一个 u16 图集索引），与渲染库无关。
 
 ### 4.7 地图分层与 LOD 的渲染实现
@@ -380,6 +381,7 @@ AnimMap(
 | Noto Sans SC / Noto Serif SC | OFL | 矢量任意字号 | 实测单字重 OTF：8,331,336 B（Sans Regular，约 7.95 MiB）/ 11,771,476 B（Serif SemiBold，约 11.23 MiB） | **首选（正文/长文本）** |
 | JetBrains Mono / Sarasa Mono SC | OFL（11 §6.2 已列） | 矢量 | 数字等宽 | 保留 |
 
+- **与美术基线的汇合点**：`art-baseline-research.md` ART-36 建议按 UI 文案对 Noto SC 做**字体子集化**并在 CI 测字形覆盖；本文实测整包单字重 OTF 为 8.33/11.77 MB，印证了子集化的必要性（OFL 允许子集化，但保留名称时不得修改字形，[归纳] 以 OFL 原文为准）。若 UI 改用像素字体，则整包只有数百 KB 级（[推断]，待原型 B9 实测）。
 - **建议**：若 UI 走「像素完美」路线，主字体用 **Fusion Pixel 12 px**，字号只开 `12 / 24` 两档（`FontSmoothing::None`，整数坐标，避免多档字号撑爆字体图集）；若走「高分辨率矢量 UI」，正文用 **Noto Sans SC 13/16 两档**，数字用等宽字体。两者不要在同一界面混用超过 2 个字体句柄。
 - **SDF 字体**：生态空缺——`kayak_font` 0.5.0（2024-02，为 Kayak UI 的 SDF 字体）停更，`bevy_instanced_text` 0.1.2（2026-12-06）极早期，Bevy 0.20 文本栈（parley+swash）不是 SDF。**结论：不采用 SDF 字体**（中文 SDF 图集生成与内存成本高，像素风与常规 UI 都不需要任意缩放）。
 
@@ -466,7 +468,7 @@ AnimMap(
 | 模式 A（逐精灵整数缩放） | `ScalingMode::WindowSize` + `projection.scale = 1.0 / zoom`，`zoom ∈ {1,2,3,4}`；相机 `Transform.translation` 量化到 `1/zoom` 世界单位；实体渲染位置同样量化（可选开关 `--snap on|off`） |
 | 模式 B（虚拟分辨率 RT） | 世界相机 `order: -1`、`RenderTarget::Image` 渲染到 **480×270**（`Bgra8UnormSrgb`、`Msaa::Off`）；外相机 `scale = 1 / floor(min(w/480, h/270))` 整数放大（用 `floor` 而非 0.18.1 示例的 `round`，避免裁切）；UI 在外相机层按原生分辨率绘制（照 `bevy-0.18.1:examples/2d/pixel_grid_snap.rs`） |
 | 缩放档位 | 1×/2×/3×/4× 对应 px/格 = 16/32/48/64（仅原型用；正式 LOD 阈值见 10 §4） |
-| 启动参数 | `--mode a|b --zoom 1..4 --sprites 5000|10000|20000 --tiles 8192 --lighting on|off --lights 64|128 --sort z|y --ui on|off --text pixel|noto --vsync on|off --fixed-dt 16.666 --frames 3600 --out bench.json` |
+| 启动参数 | `--mode a/b --zoom 1..4 --sprites 5000/10000/20000 --tiles 8192 --lighting on/off --lights 64/128 --sort z/y --ui on/off --text pixel/noto --vsync on/off --fixed-dt 16.666 --frames 3600 --out bench.json` |
 | DPI | 额外在 Windows 125%/150% 缩放、不设 `scale_factor_override` 的情况下各跑一次 B11，记录是否出现非整数像素 |
 
 ### 9.3 场景与资产（固定种子，假数据）
@@ -560,12 +562,12 @@ prototype/render-demo/
 | RD-09 | 02 §6 `AudioPlugin`；§2 依赖 | `bevy_kira_audio` 未写版本与 feature 约束 | 写明 0.25.0（0.18）/0.27.1（0.20），并必须关闭 `bevy` 默认 `audio` feature（否则与 rodio 版冲突）；或 MVP 直接用内置 `bevy_audio` | `pages/bevy_kira_audio_README.md` |
 | RD-10 | 11 §8.3–§8.5；02 §1.2 | 代码用 `BorderRadius` 组件、`BoxShadow::new(CssBoxShadow{..})`、`UiImage`、`ButtonNode`、`TextUiWriter`、`On::<Pointer<Click>>::run`；称「bevy_ui v2」 | 按 0.18.1 实际 API 改写：`Node { border_radius, .. }`；`BoxShadow::new(color, x, y, spread, blur)`；`ImageNode`；`Button`；`TextReader`；`.observe(|ev: On<Pointer<Click>>, ..| ..)`；「bevy_ui v2」改为「bevy_ui（0.18 起含 bevy_ui_render / bevy_ui_widgets）」 | `bevy-0.18.1:crates/bevy_ui/src/ui_node.rs:741,2266,2780-2828`、`widget/image.rs:15-38`、`widget/button.rs:9`、`bevy_text/src/text_access.rs:51` |
 | RD-11 | 11 §8.5 | `IconAtlas::image` 返回 `UiImage { texture, rect }` | 改为 `ImageNode { image, texture_atlas: Some(TextureAtlas{ layout, index }), .. }`（配 `TextureAtlasLayout`）；`rect` 仍可用但需自管 UV | `widget/image.rs:15-38`、`bevy_image/src/texture_atlas.rs:103-138` |
-| RD-12 | 11 §5.2 | `usvg::render_to_png(&path, 32, 32)` | usvg 0.51.0 只是解析器；改为 `usvg::Tree::from_str` + `resvg::render`（resvg 0.51.0 + tiny-skia 0.12.0）。并建议正式图标用像素工具/Aseprite 直出，SVG 仅草稿（避免抗锯齿与 1 px 描边失真） | `pages/usvg_docs.txt:73-80`、crates 元数据 |
+| RD-12 | 11 §5.2 | `usvg::render_to_png(&path, 32, 32)` | usvg 0.51.0 只是解析器；改为 `usvg::Tree::from_str` + `resvg::render`（resvg 0.51.0 + tiny-skia 0.12.0）。并建议正式图标用像素工具/Aseprite 直出，SVG 仅草稿（避免抗锯齿与 1 px 描边失真）；与 `art-baseline-research.md` ART-30 的「调色板量化 + alpha 二值化（阈值 128）+ 检查 alpha∈{0,255}」一致，可合并实施 | `pages/usvg_docs.txt:73-80`、crates 元数据；`art-baseline-research.md` ART-30 |
 | RD-13 | 11 §6.2 字体栈 | 只列 Noto/JetBrains/Sarasa 与系统回退 | 增加中文像素字体：Fusion Pixel（OFL，首选）、Ark Pixel（OFL，备选）、Cubic 11（OFL，繁体备选）；**Zpix 商用收费不采用**；注明 Noto 单字重 OTF 实测约 7.95 MiB / 11.23 MiB，需计入安装包与纹理/内存预算 | `pages/fusion_pixel_README.md`、`pages/ark_pixel_README.md`、`pages/cubic11_README.md`、`pages/zpix_README.md`、字体 HEAD 实测 |
 | RD-14 | 11 §6.2、§6.3 | 未提字体图集与字号约束 | 补：Bevy 只支持 ttf/otf；每个（字体, 缩放后字号）组合各建一张字体图集（可能严重影响性能）；像素字体用 `FontSmoothing::None`（自动 nearest 采样）；限制字号档位（像素 12/24 或 Noto 13/16），整数坐标；`UiAntiAlias` 在 0.18.1 中没有（0.19 起才有） | `bevy-0.18.1:crates/bevy_text/src/text.rs:252-275,724-738`、`font_atlas.rs:25,48-49`、`font_loader.rs:39-41` |
 | RD-15 | 10 §5.1 | `lighting.wgsl` 读 1D `lights` 纹理、线性衰减 | 补：输出 `Rgba16Float` 再 tonemap；点光桌面用 storage buffer、WebGL2 回退 UBO（128 盏×32 B=4 KiB 恰在 4 KB 上限）；可借用 `bevy_light_2d` 的衰减公式 `intensity·(1−s²)²/(1+falloff·s²)` 与 SDF raymarch 结构（48 步、82 点光上限是 WebGL2 约束）；「WebGL2 支持」与「128 点光」不能同时默认成立 | `bevy_light_2d/src/render/light_map/light_map.wesl:15-16,112-119,147-180` |
 | RD-16 | 10 §5.4 | 斜切四边形 + 半分辨率 shadow buffer 8 步 ray-march；不做逐墙遮挡 | 明确这是与 SDF 遮挡互斥的取舍；原型 A/B 斜切 vs SDF（high 档）；把「点光穿墙是已知取舍」写成验收口径（夜间点光不得被墙遮挡） | §4.1、§4.3 |
-| RD-17 | 10 §9.2、§9.3 | 纹理内存总预算 128 MiB；high 档图集 4096² | 对账：4096² RGBA8 单张 = 64 MiB，4 张全上 4096² = 256 MiB，超预算；建议 high 仅 `atlas_entities` 用 4096²（64 MiB），其余按 10 §3.1 保持 2048²/1024²/1024²（16+4+4 = 24 MiB），合计 88 MiB，余 40 MiB 给法线与字体图集；或把预算上调并写明 | §3.4、wgpu Limits |
+| RD-17 | 10 §9.2、§9.3 | 纹理内存总预算 128 MiB；high 档图集 4096² | 对账：4096² RGBA8 单张 = 64 MiB，4 张全上 4096² = 256 MiB，超预算；建议 high 仅 `atlas_entities` 用 4096²（64 MiB），其余按 10 §3.1 保持 2048²/1024²/1024²（16+4+4 = 24 MiB），合计 88 MiB，余 40 MiB 给法线与字体图集；或把预算上调并写明。与 `art-baseline-research.md` ART-04 的页数预算（low 16 / medium 44 / high 60 MiB，或裁决高档 128 MiB 含法线）合并为一条裁决 | §3.4、wgpu Limits；`art-baseline-research.md` ART-04 |
 | RD-18 | 10 §1 L7、§9.3 | 「GPU 粒子，绝对时间直算」「暂停时即时特效仍可播完」 | 区分两类：与快照/回归相关的粒子（雨雪烟火）用无状态着色器粒子（f(显示时间, 视图哈希)）；`bevy_hanabi` 0.18/0.20 仅用于非基准装饰特效（状态累积在 GPU，wasm 仅 WebGPU，README 自述重度开发中） | `pages/bevy_hanabi_README.md:18-20,135-190` |
 | RD-19 | 10 §1 L1 | 装饰（草簇、花）静态 | 可参考 `bevy_feronia` 0.8.4（0.18）/0.10.0（0.20）做草叶散布与风摆；若锁 0.18 注意其 0.18 分支 2026-06 后不再更新 | crates 元数据、`gh_meta`/`search1.json` |
 | RD-20 | 10 §10.1 | 截图回归固定项 | 补：用 0.18 的 `EasyScreenshotPlugin`/`Screenshot`；固定 `Msaa::Off`、`Tonemapping`、`DebandDither`、粒子关闭、`display_time`、`UiScale`；Windows 不支持 Bevy 录屏，只截图 | `pages/bevy-0-18.txt:344-350` |
@@ -584,7 +586,7 @@ prototype/render-demo/
 4. **`bevy_light_2d` 0.11 的 SDF 代码基于 0.20 的 `Core2d` 调度/WESL**；若要移植到 0.18，需要把 RenderGraph 节点写法改回去，工作量未评估。
 5. **Spine 运行时许可条款**未直接抓取（仅从 crate 许可 `NOASSERTION` 与社区常识标注为商业许可风险）；若未来考虑骨骼动画需先核对 Esoteric Software 的授权文本。
 6. **Wang/Blob（47 格）autotile 的原始参考页未抓到**：`cr31.co.uk` 在本机代理下 TLS 握手失败（`schannel: failed to receive handshake`），`boristhebrave.com` 的 3×3 与 autotiling 两篇 URL 返回 404；本报告中 47 格数字为 [归纳]，Godot 文档（`pages/godot_tilesets.txt:354-425`）与 Gaia Maker 实测可替代引用。
-7. **`synthesis/blueprint/art-baseline-research.md` 在调研当日不存在**（`synthesis/blueprint/` 为空），因此美术基线（调色板/尺寸/风格）与本文的对照只能以 10 号草案文档为准，待该文产出后需复核 §4.2/§4.6/§6.4。
+7. **与 `art-baseline-research.md` 的对照**：本文写作前半段该文件尚未产出（`synthesis/blueprint/` 为空）；收尾时该文件已出现（2026-12-17 18:09，约 1.7 万中文字）。已复核其与渲染/UI 相关的 4 条结论并在正文交叉引用：ART-04 图集/纹理预算（→ RD-17）、ART-11 过渡帧改 dual-grid 16 帧/生境（→ §4.6，与本文 4-bit 角掩码同构）、ART-30 SVG 烘焙量化与二值化（→ RD-12）、ART-36 字体子集化（→ §6.4）。两者在调色板去重（P22=P60）、LOD 阈值单一来源、`usvg` 抗锯齿需验证等点上相互印证；最终页数预算与过渡方案仍待主进程裁决。
 8. **中文像素字体在 12/24 px 下的字体图集大小与首次加载耗时**未实测（Fusion Pixel 的字符总数、每字号图集张数取决于实际用到的字形；`FontAtlas` 以 `CacheKey` 为键，含亚像素偏移）；需在原型 B9 中测量。
 9. **0.18 无内置文本输入控件**：11 §6.3 的「输入法组合中的按键不触发快捷键」若涉及搜索框/改名框，需要自写输入控件或引入 `bevy_ui_text_input` 0.7.0 / `bevy_simple_text_input` 0.15.0（二者对 0.18 的兼容性需核对）；`bevy_bc_ime_text_field` 0.1.2 仅 Windows。
 10. **WebGL2 / 集显 / 移动端**：wgpu downlevel 限制（2D 纹理 2048、UBO 16 KiB）与 `bevy_light_2d` 的 4 KB UBO 上限意味着「128 点光 + 4096² 图集 + 法线贴图」在 WebGL2 不可行；若目标包含 Web，需要单独一档 low 配置并实测。
@@ -626,6 +628,7 @@ prototype/render-demo/
 | 24 | https://github.com/bevyengine/bevy/pull/25432 | 2026 | `pages/bevy_pr_25432.txt` | Sprite 后端统一 PR 讨论（未含基准数字） |
 | 25 | https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf 等（HEAD） | main | 未下载正文（仅 HEAD） | 文件大小 8,331,336 B / 11,771,476 B |
 | 26 | GitHub REST API `/repos/{owner}/{repo}` | 2026-12-17 | `web_refs/ext-rendering/gh_meta.json` | star 数、pushed_at、archived（bevy_mod_picking 已归档等） |
+| 27 | 本地只读：`synthesis/blueprint/art-baseline-research.md`（并行产出） | 2026-12-17 18:09 | 原文（不复制） | ART-04 图集预算、ART-11 dual-grid、ART-30 SVG 烘焙、ART-36 字体子集化，与本文交叉引用 |
 
 ### 12.2 关键源码锚点索引（便于复核）
 

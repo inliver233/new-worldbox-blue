@@ -277,3 +277,329 @@
 - 代价：边界一致性（进出气泡/区域时的状态换算）；两条账本的合并规则（Thrive 的 `gameplayPopulations` + `ExternalEffects` 双账本）；代理丢失个体差异。
 - 适用条件：地图 > 256² 或个体 > 数千时必用；代理粒度随玩法选（月步进表 / 格级存量 / 区域统计）。
 
+## 分歧、冲突与裁决建议
+
+> 逐条回应 `CONFLICT_PRESCAN.md` 中分给本专题的 G01、G04（并联动 G02、G09、G10、G13、G14、G16），另补 5 组新冲突；每条给出“正方最强论据 / 反方最强论据 / 适用边界 / 裁决建议 / 核验状态”。
+
+### 冲突 1（G01）：ECS 当数据库 vs 显式 SoA + 阶段函数
+- **正方（ECS 派）最强论据**：`14-space-station-14` 在同一世界里跑大气、电力、化学、器官、伤害、建造、机械与 NPC，靠“句柄实体 + 纯数据组件 + 单例系统 + 定向事件按构件型缓存分发表”撑到 316+776+79 个系统、11,537 个原型，且处理器可在分发中安全增删组件（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533`、`:562`）；`23-thrive` 用属性声明 + 代码生成的时间表让纯模拟 ECS 在 150 细胞/10 物种 60 FPS 基准上跑通，并支持同一定义驱动完整/仅视觉/空壳三种模拟（`23-thrive:src/general/base_stage/WorldSimulation.cs:36`、`:183`；`MicrobeVisualOnlySimulation.cs:12`）；`16-veloren` 的在场地牢/城市实体也用 specs ECS。最强的一点是**组合表达力**：新能力 = 新组件 + 新系统，不改既有类层级。
+- **反方（SoA/阶段派）最强论据**：`02-gaia-maker` 明确否决“逐格 ECS 实体 + 个体智能体”（被否记录逐条列出序列化映射、借用协调、动物存量与个体双写、8,192 格 wasm 单线程帧率、与“只存 `Planet`、`Sim` 重建”存档不兼容五条风险），改用单 `Planet` 资源 + 28 个模块阶段函数 + SoA 双缓冲（`02-gaia-maker:src/planet/mod.rs:135`、`src/planet/heat_transfer.rs:54`）；`01-ashfolk` 明确写 “All of them model entities; Ashfolk's heavy data is a grid of up to millions of cells, already in typed arrays... we keep our stores”（`reports/01-ashfolk/notes/rejected/architecture/2026-12-17-ecs-library-rewrite-for-the-grid.md`）；`06-rim-rs` 被否“模拟搬进 Bevy ECS”，因为查询迭代顺序与并行执行器会破坏逐 tick 顺序与抽签语义（`reports/06-rim-rs/notes/rejected/architecture/2026-12-17-ecs-simulation-core-and-central-job-queue.md`）；`16-veloren` 自己把全图 NPC 移出 ECS，理由包含“ECS 组件没有统一序列化路径”。此外 SS14 的查询仍是字典枚举（`EntityManager.Components.cs:2698`），说明 ECS 不自动带来性能。
+- **适用边界**：ECS 收益兑现需要三条件同时成立——组件组合数爆炸（> 30 种组件、任意组合）、需要大量第三方/Mod 动态挂接组件与系统、在场实体增删极频繁且需组件级回滚/预测；当实体种类是封闭枚举、以列更新与全量持久化为主、确定性要求全序裁决时，SoA + 阶段函数成本更低、序列化更直接。
+- **裁决建议**：**《新世界盒》内核采用显式 SoA + 世代槽位 + 稳定 u64 ID + 固定阶段管线，不用 ECS 当数据库；ECS 只存在于 `wb_app` 的可见精灵/UI 插值层**。与 `ext-research-sim-foundations.md` 结论 SF-03 一致；重访触发条件照抄其 §2.6：① 单步 > 4 ms 且 profiler 显示 ≥30% 耗在“多列满载 SoA 的无效读写”；② 出现必须由内容包动态增删组件种类的需求（Mod 新实体类型 > 50 种且字段各异）；③ 需要第三方 AI 模块以内核系统方式挂接。任一命中先做 2 周 hecs 0.11.4 “在场实体子域”对照原型，不命中不摇摆。
+- **核验状态**：已核验（双方被否记录与源码锚点均回读）。
+
+### 冲突 2（G04）：Actor vs ECS vs 数据驱动 OOP，谁做骨架
+- **正方（Actor）最强论据**：`19-citybound` 证明纯 Actor + 纯函数规划 + 服务端权威 + `KnownState` 增量可以支撑“城市规划 + 交通 + 家庭市场”的完整玩法，`kay` 的 “Actor 可位于任意节点、ID 全局可寻址”让浏览器 WASM 节点与服务器共享同一套类型注册；`Temporal`/`Sleeper` 时间系统短到可逐行讲清（`19-citybound:cb_time/src/actors/mod.rs:9`），且“一个 `Lane`/`Building`/`Household` 的字段只被自己的 handler 改”提供了天然事务边界。
+- **反方（Actor 不可扩）最强论据**：同项目自身证据——单线程（`cb_server/main.rs:79` 的 `process_all_messages` 回合循环）、`static mut MEMOIZED_BANDS_OUTLINES`/`OCC_VEG_CELLS`/`SYSTEM`（`cb_browser_ui/src/lib.rs:37` 注释 “not thread safe for now”）、`global_broadcast` 无空间过滤、`add_car` 线性插入、`SwitchLane` O(n²)、`TripCreator::wake` 用 `thread_rng`；连它自己都把车塞回 `Lane.microtraffic.cars` 值数组，并否掉“每车道一线程分片”（`reports/19-citybound/notes/rejected/architecture/2026-12-17-per-lane-thread-sharding.md`）。`06-rim-rs` 被否“中央工作队列”则说明：把 Agent 间竞争集中到中央派工会改变“谁先看到目标/谁被预留挡住”的语义，破坏差分对拍。
+- **中间派证据**：`16-veloren` 的 rtsim 用全图表 + 规则/事件而非每实体 Actor；`23-thrive` 的 Auto-Evo 是普通 OOP 类跑在后台 Task；`06-rim-rs` 用“每个 Pawn 在 interval tick 独立思考 + 预留表互斥”而非中央队列。
+- **适用边界**：Actor 适合“低速、强一致、可持久化的外部交互面”（规划、家庭、市场、区域代理、联机会话/跨进程）；不适合“每实体一邮箱”的海量个体；ECS 适合组件组合爆炸的在场实体；数据驱动 OOP/阶段函数适合同构网格与宏观聚合。
+- **裁决建议**：**单机内核既不用 Actor 也不强制 ECS 当数据库**：内核用固定阶段 + SoA 列 + 定向事件；把 Actor 思想降级为“事务边界/领域服务接口”（未来联机或 Lua 侧进程时再启用）；把 ECS 限制在视图层。引用 `19-citybound` 时只借“车道聚合 + 相位错峰 + 纯函数计划 diff”，不借 kay 运行时。
+- **核验状态**：已核验。
+
+### 冲突 3（G13）：模拟内嵌渲染/引擎节点 vs 引擎无关核心 + 只读投影 vs 语义下行
+- **正方（引擎无关核心）最强论据**：`06-rim-rs` 的 `rimworld_sim` 无 Bevy 依赖（`crates/rimworld_sim/Cargo.toml:9-14`）、可纯 Rust 构造 `Sim` 与 `GameDefs` 做无窗口测试与差分回放；`23-thrive` 纯模拟 ECS + `MicrobeVisualOnlySimulation` 让编辑器预览/图鉴/照片复用同一物种定义，作者明确“GUI 用 Godot，玩法自己模拟”（`reports/23-thrive/notes/rejected/architecture/2026-12-17-godot-scene-tree-as-gameplay-simulation.md`）；`02-gaia-maker` 的 Bevy 只是壳；`01-ashfolk` Worker 内模拟 + `WorldMirror` 镜像；`20-powder-toy` 渲染线程只读 `RenderableSimulation` 副本。反例是 `05-stella-dei` 模拟代码内嵌 GL 无法无头、`10-project-porcupine` 模型层泄漏 Unity 类型。
+- **反方（内嵌/引擎节点）最强论据**：原型速度与生态——物理、碰撞、动画、场景切换、UI 信号开箱即用，小规模（几十个实体）确实够用；`08-dwarfcorp` 靠 Unity/MonoGame 组件 + 协程行为树快速交付完整殖民地玩法；`19-citybound` 的“语义下行 + 浏览器本地生成几何”也证明表现侧可以很重。
+- **适用边界**：≤几十个实体、以表现/交互为主、不要求无头/回放/联机的小原型可内嵌；一旦需要“同一种定义复用预览/图鉴/服务器/回放”或实体上百，就必须拆。
+- **裁决建议**：**硬规则：模拟核心可无头、可单测、可回放；表现层只消费快照/增量/语义。**《新世界盒》选 `wb_sim` 零 Bevy 依赖 + `wb_app` 读 `PublishedFrame`；表现层可学 Citybound/SS14 的“语义下行”（服务端/内核只出 `SpriteKey/外观键`，客户端本地拼几何），至少做到“帧增量 + 镜像”。
+- **核验状态**：已核验。
+
+### 冲突 4（G02 + G10）：固定 tick 全量推进 vs 事件驱动/月步进；个体代理 vs 格级聚合
+- **正方（固定 tick + 个体/在场）最强论据**：`06-rim-rs` 60 Hz 固定步 + 逐 Pawn 思考、`14-space-station-14` `GameLoop.cs:140` 固定步、`23-thrive` 1/60、`01-ashfolk` 0.1 s、`20-powder-toy`/`13-widelands`/`09-goblin-camp` 定频；WorldBox 式“点开个体查一生”需要具名个体持续存在。
+- **反方（事件驱动/月步进 + 聚合）最强论据**：`03-worlds` 只存 `CurrentDate`，所有未来工作排入 `BinaryTree<long, WorldEvent>`（`World.cs:290`、`:1347`），无事件跳日期，`CalculateNextUpdateDate` 跨度 5 年～约 16 万年（`CellGroup.cs:2265`）；`27-neighborly` 月度步进、无坐标、无日程；`04-songs-of-foss` 省份月度弛豫；`02-gaia-maker` 动物存量 `n∈[0,1]`；`16-veloren` rtsim 表；`18-cataclysm-dda` 离屏 `horde_entity` 代理。反方也不是“不做个体”，而是“个体只在被观察时才物化”。
+- **适用边界**：可见/在场地带用固定 tick 个体模拟；不可见的人口、文化、经济、历史用月/年粒度事件驱动或聚合；二者用稳定 ID 连接，在“进入/离开视野”与“跨层转移”处设提升/降级闸门。
+- **裁决建议**：**双轨而非二选一**：内核主循环是固定 10 tick/s 的逻辑刻（与 01 章既定一致），其中每刻只跑“在场 + 活跃”子集；宏观层按游戏日/月/年用调度事件（带到期时间的数据入队，不建 timer 线程），在逻辑刻边界到期触发；具名个体（WorldBox 的“可查一生”层）常驻轻量表，其余用聚合代理。`03-worlds` 的“事件生成器按状态变化挂接”与 `16-veloren` 的 `Simulated/Loaded` 双态可直接借用。
+- **核验状态**：已核验（`Q1` 的“1000 年/秒”未实测仍为推断，见覆盖缺口）。
+
+### 冲突 5（G14 + G16）：每 tick 全量 vs 分频/预算；单线程确定性 vs 多线程/GPU
+- **正方（全量 + 单线程）最强论据**：`20-powder-toy`、`21-sandspiel`、`06-rim-rs`、`03-worlds`、`13-widelands` 全部单线程/逻辑线程固定顺序；`17-project-alice` 也是单线程固定 tick；确定性、可回放、可撤销、无锁竞态。`14-space-station-14` 的答案是“不是多线程模拟，而是每系统预算分帧”。
+- **反方（多线程/GPU）最强论据**：`02-gaia-maker` 用 SoA 双缓冲 + rayon 让热/水扩散并行；`17-project-alice` 在“只读→块内并行→串行提交”两阶段用 `parallel_invoke`（`system_state.cpp:5135`）；`16-veloren` `par_iter_mut` 错峰；`12-mindustry` `AsyncCore` 固定线程池 + 四层碰撞并行 + 流场 12 ms 后台预算；`24-alien` 全 GPU + CUDA Graph。吞吐量差距是数量级的。
+- **风险实锤**：`12-mindustry` `ControlPathfinder` 寻路线程写、主线程读同一 Map（三字节点报告），`05-stella-dei` 双缓冲但 `newTemperature[邻居]` 读改写无同步；`13-widelands` 双线程粗锁 `kObjects` 过宽自认；`08-dwarfcorp` 后台线程建 GPU 资源；`24-alien` 随机来自主机 `rand()` 不可复现。
+- **裁决建议**：**模拟主线程单线程 + 固定阶段顺序是《新世界盒》硬约束**；允许的并行只有三种：① 阶段内“只读列 → 私有/双缓冲写 → 串行提交”（结果与线程数无关，写目标按固定分区）；② 后台预算线程产出**只读发布副本**（流场类，主线程只读已发布版本）；③ 与模拟无关的视图/资源加载。GPU 只做渲染与独立视觉层。预算切片必须以“固定工作量/节点数”而不是墙钟定义完成 tick（否则不同机器行为分叉），CI 加“单线程 vs 8 线程 StateHash 一致”门禁。回应 G16 与 `Q2`：`05-stella-dei` 竞争为代码级静态确证，未运行复现。
+- **核验状态**：已核验（静态）。
+
+### 冲突 6（G09）：声明式数据 + 编译/校验 vs 运行时脚本/反射 API
+- **正方（声明式数据）最强论据**：`14-space-station-14` YAML + `Content.YAMLLinter` 门禁；`06-rim-rs` XML Def 继承 + `DefId<T>` 句柄；`18-cataclysm-dda` `generic_factory` + 未读字段审计；`11-porcupine-fork` JSON 组件 + `[BuildableComponentName]` 反射注册；`12-mindustry` revision JSON 自动迁移；`27-neighborly` Pydantic 定义编译器。数据可 diff、可校验、可被工具消费。
+- **反方（运行时脚本/反射）最强论据**：`13-widelands` Lua 两阶段懒加载 + 生产 DSL + Add-on `preload/postload` 让内容作者不碰 C++；`10/11-porcupine` MoonSharp + Mono.CSharp 运行时编译让 Mod 可写逻辑；`12-mindustry` Rhino 沙箱 JS + `LExecutor` 单块 VM 让玩家造“程序化工厂”；`31-neomodloader` Roslyn 运行时编译 + Harmony 让闭源 WorldBox 生态繁荣；`35-dfhack` Lua 5.3 + C++ 插件 + XML IDL；`32/34` 纯反射驱动闭源对象。
+- **适用边界**：自研（Rust）：首版 = 强类型 schema 原型 + 加载期校验 + 少量数据化条件/效果；脚本 VM 放低频逻辑与内容扩展，热点留原生（`13` 的“DSL 编译成本地动作”是最佳折中）；反射 API 只适合闭源宿主移植，不做长期契约。
+- **裁决建议**：**分层**：`wb_data` 原型/RON（含继承、校验、内容哈希）→ `wb_api` 稳定契约（Observation/Intent/Event）→ `wb_script` 可选沙箱（只挂决策点、带燃料/内存/指令预算、确定性随机、只发 Intent）。禁止“字符串函数名找不到就运行时 null”的形态（Porcupine 坑）；所有脚本入口要有加载期/启动期存在性校验。
+- **核验状态**：已核验。
+
+### 冲突 7（新）：编译期组件拼装（Mindustry）vs 运行时 ECS（SS14/Thrive）
+- **正方（编译期拼装）最强论据**：`12-mindustry` 48 个 `@Component` 经 `@EntityDef` 拼装，`EntityProcess`（`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityProcess.java:60`）生成实体类、池化 `create/reset`、`Groups`、`EntityMapping`，并把 `@SyncField` 的 `_TARGET_/_LAST_` 插值（`EntityIO.java:131`）与 revision 迁移（`:47`）一并生成；运行时是 AoS 实体，内存/序列化/网络最简单，没有构件型迁移的债。
+- **反方（运行时 ECS）最强论据**：SS14/Thrive 需要运行时按数据组合组件（YAML 原型声明组件集合、Mod 新增组件），且“查询组合”本身就是玩法（Thrive 的系统时间表按组件读写声明生成并行槽）；编译期拼装无法表达“YAML 里声明新组合”或“Mod 带自己的组件类”。
+- **适用边界**：实体种类封闭、由核心团队定义、Mod 只改数值/内容时，编译期拼装（或 Rust 的宏/`build.rs` 生成）更省；需要数据侧自由组合组件、第三方系统挂接时用运行时 ECS。
+- **裁决建议**：**《新世界盒》处于前者与 SoA 之间**：内核列式 SoA 已享受“编译期确定布局”的好处；若未来需要“内容原型声明可选能力”，优先用“标签位 + 可选列/稀疏层 + 一个小注册表”而非引入运行时 ECS；只有重访触发命中才上 hecs。
+- **核验状态**：已核验。
+
+### 冲突 8（新）：Actor 粒度——每车/每出行一个 Actor vs 车道内值数组
+- **正方（细粒度 Actor）最强论据**：每个 `Trip` 有独立生命周期与目的回调，`Fate::Die` 回收天然；`SwitchLane` 作为独立 Actor 连接左右车道，横向变道可独立积分；泛型 trait 让 `Lane` 同时扮演 `Actor/LaneLike/Temporal/Link/RoughLocation/Constructable`（`19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:248`；`lane/mod.rs:11`）。
+- **反方（聚合值数组）最强论据**：同项目自己的实锤：车是 `Lane.microtraffic.cars: CVec<LaneCar>` 值数组，一维弧长排序，`TripID` 只是随消息搬运的身份；插入是线性扫描（作者 TODO “optimize using BinaryHeap?”），`SwitchLane` 每车找下一辆是 O(n)；若每车一个 Actor，一次规划生成的海量 `Lane`/`SwitchLane` 再叠加每家庭、每 Trip 一个 Actor 会放大消息与调度成本（被否记录第 3 条）。
+- **适用边界**：低频、有独立事务语义的对象（家庭、企业、区域、建筑、行程）做 Actor；高频、同构、只在一维/局部相互作用的个体（车、人群、粒子）做容器内值数组 + 相位错峰。
+- **裁决建议**：内核不引入 Actor；但在数据结构上沿用这条粒度原则：**大规模同构个体放紧凑值数组（列式 SoA），异步事务用命令/事件表达**。
+- **核验状态**：已核验。
+
+### 冲突 9（新）：代码生成 vs 手写可读/可调试
+- **正方（代码生成）最强论据**：`12-mindustry` 的实体/IO/revision 生成消除“加字段忘同步、改字段忘兼容、新实体忘分组”四类漂移；`14-space-station-14` 三个 Roslyn 生成器 + 30 余个分析器让 3,000 余个系统/组件不失控；`19-citybound` 靠 `kay_codegen` 用 29% 生成代码换掉手写消息样板；`17-project-alice` 生成解析器/FIF 接口/Lua 绑定/OOS 报告器，并用 JIT vs 解释器对拍。
+- **反方（手写）最强论据**：`06-rim-rs` 手写约 50 个 `sim/*.rs` driver + `Sim` 列，换来可单测、可逐 tick 对照 trace、零运行时/构建期魔法；Citybound 的 44 个 `kay_auto.rs` 让 rust-analyzer 跳转与错误信息受损 `[推断]`；`10-project-porcupine` 的反射注册 + 字符串回调让失败点后移。生成器本身也是代码，会漂移（`26-worldengine` 的 `is_applicable()` 从未被调用即“接口在、机制不在”）。
+- **适用边界**：重复度不足 8–10 个变体、或逻辑本身是需要精细调试的规则（AI 决策、经济公式、寻路）时手写；跨切面样板多到必然漂移时生成。
+- **裁决建议**：Rust 侧首版不写独立生成器：用 serde 派生 + 少量 `#[derive(Validate)]` / `#[derive(ContentHash)]` 宏 + 类型登记簿宏；只有当“内容/状态/网络/存档四份表示”出现第 3 个以上同步点或实体类型 > 50 时，再为 IO/迁移/调度引入 `build.rs` 或 proc-macro 生成，并强制“生成物可被 `cargo expand` 审阅 + 金样测试”。
+- **核验状态**：已核验（IDE 影响为 `[推断]`）。
+
+### 冲突 10（新）：全局单例/服务定位 vs 显式上下文注入
+- **正方（全局单例）最强论据**：`09-goblin-camp`（7 个 `Inst()`）、`07-keeperrl`（`Game::getContentFactory()`）、`17-project-alice`（`gamerule`/全局状态容器）、`12-mindustry`（`Vars` 静态字段 + `import static mindustry.Vars.*`）都证明它让原型期开发快、样板少、存档集中；`08-dwarfcorp` 的 `WorldManager` partial 服务定位让每个子系统一个文件。
+- **反方（显式注入）最强论据**：`01-ashfolk` 构造函数注入 `WorldState/IdentifierSource/Chronicle/EffectLog` 后有 Worker 隔离与 370 个测试文件；`14-space-station-14` 用 IoC 容器 + `[Dependency]` 至少保证依赖可见、可替换；`28-cultivation-world-sim` 用 `HostDependencies/GameCommandDependencies` dataclass 传参（尽管领域层仍有模块级注册表）；`09-goblin-camp` 自己“唯一单测只测 `Coordinate`”就是全局单例的账单。
+- **适用边界**：单人原型可短期用单例，但一旦要并行、多局并存、无头测试或热重载，单例立刻变成阻塞；DI 容器只是把依赖显式化，不解决系统间耦合（SS14 的 2,233 个 `[Dependency]` 是上限警告）。
+- **裁决建议**：**《新世界盒》从第一天禁止进程级可变全局**：`World`/`Sim` 作为显式参数或 `&mut` 上下文；`wb_core` 只允许不可变常量与线程局部临时缓冲；测试并发跑 4 个不同种子世界证明无串扰。跨领域依赖用“注册到 `wb_api` 的服务 trait + 构造注入”，不引入运行时 IoC 容器。
+- **核验状态**：已核验。
+
+### 冲突 11（新）：数据驱动“参数化” vs 代码枚举分支
+- **正方（参数化）最强论据**：`02-gaia-maker` 气候、群系、肥力、能源效率都用同一 `linear_interpolation(&[(f32,f32)], x)`（`02-gaia-maker:src/planet/misc.rs:4`），改平衡不必改代码；`27-neighborly` 把属性、关系倾向、地点偏好做成数据规则；`07-keeperrl` 80+ `Effect` 变体组合。
+- **反方（枚举需改码）最强论据**：`02-gaia-maker` 自己——`Structure`/`BuildingEffect` 在新行为加入时要在 `advance` 与四个文件的 `match` 里各改一处（`reports/02-gaia-maker/REPORT.md:670-720`）；`33-zhulu-rebuild` 的职官表同时存在 `Offices.json` 与代码里的 `GetExpectedSeats/GetOfficeTitle` 双重来源；`26-worldengine` 的元类注册仍需同步颜色表/测试索引表。**数据化不彻底等于双轨**。
+- **适用边界**：数值、阈值、权重、配方、效果列表用数据；控制流/新机制类型（新系统、新求解器、新拓扑）用代码 + 统一的“效果/处理器注册表”；不要让数据文件宣称能表达代码才能做的新行为。
+- **裁决建议**：数据文件只描述“**已注册的效果/条件/反应原语**”（SS14 的 EntityEffects/ChemicalReaction 模式、07 的 `Effect` 变体），并配套加载期引用校验；新增机制必须加原语 + 文档 + 测试，禁止在数据里出现“隐式按名字分支”的开关。`02-gaia-maker` 的查表和 `EnumDiscriminants` 去重可照抄其形式、不要照抄多处 `match` 的散落。
+- **核验状态**：已核验。
+
+## 算法与数据结构速查
+
+> 以下 12 段可直接转成 Rust 代码。标注来源项目；每段给出复杂度、参数/单位与数值/确定性注意点。
+
+### P1 固定阶段逻辑刻骨架（综合 06/02/17/19 的骨架，伪代码）
+
+```rust
+// wb_sim::step —— 单线程、固定 dt = 1/TICK_RATE（建议 10 Hz，1 刻 = 0.1 s）
+pub fn step(w: &mut World, scratch: &mut Scratch, rules: &Rules, cmds: &mut CommandQueue) {
+    let tick = w.tick;
+    // 0) 外部命令：先校验（can_*）再入 Intent 队列；非法只记账不崩世界（13/17/01）
+    for c in cmds.drain_for_tick(tick) {
+        if let Ok(intent) = w.api.validate_command(&c, rules) { w.intents.push(intent); }
+        else { w.diag.reject(c, "invalid"); }
+    }
+    // 1) 感知/只读准备：从已发布列读取，不写共享列（02 的“读旧写新”）
+    perception::run(w, scratch);
+    // 2) 决策/规划：只产出私有 Intent 缓冲；可并行（只读输入→分区私有缓冲）
+    //    rayon::scope(|s| partitions.iter().for_each(|p| s.spawn(|| plan::run_part(w, scratch, p))));
+    plan::run(w, scratch, rules);
+    // 3) 串行裁决：按 OrderKey 全序合并 Intent，写回列；此处禁浮点归约并行（17/06）
+    adjudicate::commit(w, scratch, rules);   // 内部按 (phase, OrderKey) 稳定排序
+    // 4) 固定顺序领域阶段：每阶段只读已提交列、写自己的列或发 Intent
+    for phase in PHASES {                    // SystemId 总表一处登记（baseline C-08）
+        if phase.due(tick, rules) { phase.run(w, scratch, rules); }  // 阶段内自判分频
+    }
+    // 5) 延迟结构修改与队列派发（23 CommandBuffer / SS14 QueueLocalEvent）
+    w.apply_destroy_queue();
+    w.apply_spawn_queue();
+    w.events.dispatch_due(tick);             // 定向事件按实体构件型分发表；广播最后
+    // 6) 帧末：更新脏列、写 EventLog、发布快照增量（第 7 步由 wb_save / wb_app 读锁外完成）
+    w.commit_dirty(tick);
+    w.tick += 1;
+}
+```
+
+- 来源：`06-rim-rs:crates/rimworld_sim/src/sim.rs:729`（固定顺序 `tick`）、`02-gaia-maker:src/planet/mod.rs:135`（唯一编排点）、`17-project-alice:src/gamestate/system_state.cpp:4937`（`single_game_tick`）、`23-thrive:src/general/base_stage/WorldSimulation.cs:447`、`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystem.cs:156`。
+- 复杂度：`O(Σ_p (N_p·c_p) + I·log I)`，`N_p` 为阶段 p 遍历规模，`I` 为本刻 Intent 数（排序 `I log I`）；预算约束见 P9。
+- 注意：步骤 2 的并行只写“分区私有缓冲”，步骤 3 串行提交；阶段顺序写死或由拓扑生成，但**发布到 `wb_app` 的快照必须在 tick 边界**（与 `SimState` 一样一个 Resource）。
+
+### P2 四类队列的类型边界（06/13/17/01 共有做法）
+
+```rust
+pub struct Command { pub client: ClientId, pub seq: u32, pub at_tick: u64, pub body: CommandBody } // 外部输入：可校验/可回放
+pub struct Intent  { pub entity: EntityId, pub phase: PhaseId, pub order_key: OrderKey, pub body: IntentBody } // 模拟内部提案
+pub struct Job     { pub id: JobId, pub actor: EntityId, pub kind: JobKind, pub stage: Stage, pub reserves: SmallVec<[ResId; 4]> }
+pub struct ScheduledEvent { pub due_tick: u64, pub seq: u64, pub payload: ScheduledPayload } // 延迟后果（TimerWheel 装）
+// 约束：Command 只能由 wb_sim 入口消费；Intent 只在 adjudicate 阶段提交；Job 由调度员发布给 NPC；
+//        ScheduledEvent 只表达“到期触发”，不是事件总线；四者各自有独立 ID 命名空间。
+```
+
+- 来源：`13-widelands:src/logic/game.cc:850`（UI→PlayerCommand）、`17-project-alice:src/gamestate/commands_containers.hpp:11`（命令头+载荷）、`01-ashfolk:src/workers/simulation-worker-api.ts:131`（带时间戳命令批）、`06-rim-rs:crates/rimworld_sim/src/sim.rs:654`（`Sim::apply(Command)`）、`13-widelands:src/commands/cmd_queue.h:28`（时间轮）。
+- 注意：`at_tick` 在双时钟下归属世界钟；墙钟到世界钟的换算由 `wb_app` 做一次（`01-ashfolk` 用墙钟时间戳切批，`13-widelands` 跨线程过期命令顺延到 `gametime+1`）。
+
+### P3 定向事件分发表（SS14 式，伪代码 + 复杂度）
+
+```
+// 注册期（启动）：subs[(comp_idx, event_idx)] = vec<Handler>，按 Order 稳定排序并拓扑校验（冲突抛错）
+// 构型缓存：archetype_dispatch[archetype_id][event_idx] = Option<Vec<Entry>>
+fn dispatch(entity, event):
+    arch = entity.archetype()                 # 组件组合位掩码/构件型 id
+    entries = arch_cache[arch].get(event.id)
+    if entries is None:
+        entries = []
+        for comp_idx in arch.components:      # 只在首次对该 (arch, event) 触发时构建
+            for h in subs.get((comp_idx, event.id), []):
+                entries.push(Entry{h, comp_idx, order: h.order})
+        entries = stable_sort_by_order(entries)
+        arch_cache[arch][event.id] = entries   # 冻结后不可变，可在分发中安全执行
+    for e in entries:
+        if let Some(comp) = entity.try_get(e.comp_idx):   # 现取，已删除则跳过
+            if event.is_cancelled() and !e.handles_cancelled: continue
+            e.handler(comp, by_ref(event))
+```
+
+- 来源：`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533`（`BuildArchetypeEntries`）、`:562`（`EntDispatch`）、`EntityEventBus.Ordering.cs:14`、`EntitySystemManager.cs:244`。
+- 复杂度：首次 `O(|comp|·k·log k)`，之后每次 `O(k')`（`k'`=该构件型上该事件的处理器数），对比“遍历全部系统”的 `O(S)` 或“全表广播”的 `O(S·E)`；内存 `O(A·Et)` 随构件型数 `A` 与事件种类 `Et` 稀疏增长。
+- 注意：SS14 的教训是“分发表解决按组合分发，不解决遍历性能”；自研若系统数 < 30、组合少，直接按阶段调函数或 `match` 更简单，待“处理器 × 组合”变大再引入位掩码缓存。
+
+### P4 声明式顺序的拓扑排序与冲突校验（SS14/Thrive 式，伪代码）
+
+```
+fn resolve_order(systems):
+    edges = []                                  # a -> b 表示 b after a
+    for s in systems:
+        for x in s.after:  edges.push((x, s))
+        for x in s.before: edges.push((s, x))
+    # 双向约束一致性检查：同一系统对同一目标不能既 before 又 after（SS14 Ordering 校验）
+    if conflict(edges): return Err(OrderConflict{...})     # 启动期抛错，不静默
+    order = kahn_toposort(systems, edges)                  # 无依赖的并列节点按 SystemId 升序，确定性
+    if has_cycle(order): return Err(OrderCycle{...})
+    return Ok(order)
+```
+
+- 来源：`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs:244`（`CalculateUpdateOrder`）、`EntityEventBus.Ordering.cs:14`；`23-thrive:src/tools/SystemToSchedule.cs:75`（属性→时间槽）。
+- 复杂度：`O(V + E + V log V)`（并列按 ID 排序），V=系统数，E=约束数；启动一次即可。
+- 注意：拓扑只给偏序；为了确定性，并列节点必须用稳定次序（SystemId 升序或注册表顺序），否则重排/平台差异会改变语义。Thrive 的并行槽位还要求声明 `Reads/Writes` 才能判冲突。
+
+### P5 哈希分频与相位错峰（06/16/19/04 共有公式）
+
+```
+// 目标：每条记录同一周期 period 只触发一次，且全图均匀摊开
+offset(seed, entity_id, purpose) = hash64(seed ^ salt(purpose) ^ entity_id) % period
+due(entity, tick, purpose, period) = (tick % period) == offset(seed, entity, purpose)
+// 变体（Veloren/Citybound）：按实例 id 取相位而非随机
+due_v2(entity, tick, period) = (tick % period) == (entity_id % period)
+```
+
+- 来源：`06-rim-rs:crates/rimworld_sim/src/sim.rs:1356`（`interval_part` 哈希偏移）、`16-veloren:rtsim/src/rule/npc_ai/mod.rs:97`（`SIMULATED_TICK_SKIP=10`，`(seed+tick)%10`）、`19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:254`（`ticks % 10 == instance_id % 10`）、`04-songs-of-foss` 经度错峰槽（见术语 T08）。
+- 复杂度：`O(1)` 判定；均匀性由 hash 保证（不要用 `rand()%N`，会破坏存档一致性与确定性；不要用 `entity_id % period` 且实体 id 连续时，小 id 段会挤在同相）。
+- 注意：跳帧触发时必须配“累计 dt”：`dt_acc = (tick - last_tick) * BASE_DT`（Veloren 累计 10 tick 的 dt），否则行为速率随分频改变；若周期不是 2 的幂，用乘法取模或 `hash % period` 的整数余数即可。
+
+### P6 帧预算 + 跨帧可续状态机（SS14 式，伪代码）
+
+```
+states = [Revalidate, TileEqualize, ActiveTiles, ... , AtmosDevices]     # 枚举化，可存档游标
+fn update_processing(dt, budget_ms = 3.0):
+    t0 = now()
+    while (now() - t0) < budget_ms and state != Done:
+        for _ in 0..CHECK_EVERY:                      # 每 30 个对象查一次时钟（SS14）
+            if cursor >= len(work[state]): state = next(state); cursor = 0; break
+            work[state][cursor].step(); cursor += 1
+        if state == Done: break
+    save_cursor({state, cursor})                      # 下一 tick 从游标续跑
+```
+
+- 来源：`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620`、`:682`、`:700`（`Revalidate→...` 状态机）、`:620` 每 30 瓦片查时钟。
+- 参数：`budget_ms` 取单 tick 预算的 10–30%（若 tick=10 Hz、单步 4 ms 预算，则预算 1–2 ms 更合理；SS14 是 15 TPS 下 3 ms）；`CHECK_EVERY=30` 是检查粒度（过小则计时开销高，过大则超支）。
+- 复杂度：均摊 `O(work_total)`，单帧上界由 `budget_ms` 钉住；**确定性注意**：若“完成于哪一 tick”影响行为，则不得按墙钟切片——改为“每 tick 固定处理 W 个工作项”（`ext-research-sim-foundations.md` §3.3），或像 SS14 一样只影响“刷新延迟”而不影响规则结果。
+
+### P7 时间轮命令桶（Widelands 式，公式与顺延）
+
+```
+BUCKET_SIZE = 65536                       # 2 的幂，duetime % BUCKET_SIZE 做位与
+fn enqueue(cmd): buckets[cmd.duetime & (BUCKET_SIZE-1)].push(cmd)      # 每桶内 priority_queue 按 duetime 升序
+fn run_until(now):
+    while true:
+        q = buckets[now & (BUCKET_SIZE-1)]
+        if q.empty() or q.top().duetime > now: break
+        cmd = q.pop()
+        if cmd.duetime < now:              # 跨线程迟到/过期：顺延到 now+1（Widelands game.cc:850-868）
+            cmd.duetime = now + 1; enqueue(cmd); continue
+        execute(cmd); write_sync_stream(cmd)       # 与回放日志同点写入
+```
+
+- 来源：`13-widelands:src/commands/cmd_queue.h:28`（`kCommandQueueBucketSize = 65536`）、`13-widelands:src/logic/game.cc:850`、`:1039`、`:1056`。
+- 复杂度：入队 `O(log n_b)`（桶内堆），出队均摊 `O(1)` 桶定位；回绕周期 65,536 个 duetime 单位必须进存档（否则读档后桶归属错）。
+- 注意：注释记录早期全局 `priority_queue` 在大对局成瓶颈才改定长桶；桶数要覆盖“最大延迟 > 一帧”的世界；过期命令要顺延而不是丢弃。
+
+### P8 睡眠者有序表（Citybound 式，注意 k+1 语义）
+
+```rust
+// sleepers 按 —t 升序（即 t 降序），末尾是最早到期；pop() 取 O(1)
+fn wake_up_in(&mut self, k: Ticks, id: SleeperId) {
+    let at = self.current_instant + k;
+    let idx = self.sleepers.binary_search_by_key(&at.iticks(), |&(t, _)| -(t.iticks()))
+                 .unwrap_or_else(|i| i);
+    self.sleepers.insert(idx, (at, id));             // O(n) 插入，适合休眠者数百量级
+}
+fn progress(&mut self) {
+    for _ in 0..self.speed {                          // speed 是每帧 tick 数，不是倍率
+        TemporalID::global_broadcast(world).tick(1.0/TICKS_PER_SIM_SECOND as f32, self.current_instant, world);
+        while self.sleepers.last().map(|&(end, _)| end < self.current_instant).unwrap_or(false) {
+            let (_, s) = self.sleepers.pop().unwrap(); s.wake(self.current_instant, world);
+        }
+        self.current_instant += Ticks(1);
+    }
+}
+```
+
+- 来源：`19-citybound:cb_time/src/actors/mod.rs:9-68`（`Temporal`/`Sleeper`/`wake_up_in`）；`TICKS_PER_SIM_SECOND=3`（`units.rs:1-2`，见 DEEP_DIVE §3.3）。
+- 注意：严格 `<` + “先广播后检查 + 末尾自增”使 `wake_up_in(Ticks(k))` 实际在 k+1 个 tick 后唤醒（Ticks(0) = 下一个 tick）；无取消接口（需反查时另建有 `deschedule` 的调度器，如 `TaskEndScheduler`）；插入 `O(n)`，休眠者上万应改时间轮或 BTreeMap。
+
+### P9 tick 成本模型与预算不等式（用于定分频/预算参数）
+
+```
+单步耗时:  T_step = Σ_{p∈phases} ( f_p · Σ_{q∈queries(p)} N_q · c_q ) + C_fixed
+预算约束:  T_step ≤ B_step(ms)     （例：10 Hz → B_step = 100 ms 墙钟，但设计目标应 ≤ 4 ms 以留 25× 余量）
+分频设计:  对超过 10% B_step 的阶段 p，取 f_p = 1/period_p，并让 phase_p = hash(p, id) % period_p 错峰
+          → 均摊贡献 ≈ (1/period_p)·T_p；最坏单 tick 上界 = Σ_p f_p·T_p（同相全撞时）
+并行上限:  在“只读→私有写→串行提交”模型下加速比 ≤ min(N_threads, 可分区数)；串行裁决部分(阶段3/4)不可并行
+```
+
+- 来源：综合 `14-space-station-14` 预算体系（大气 3 ms、HTN 4 ms、寻路 256 请求/3 ms）、`06-rim-rs` 分频、`ext-research-sim-foundations.md` §3.3。
+- 单位：`T_p` 为该阶段每 tick 全量耗时（ms），`f_p∈(0,1]` 为频率（每 tick 触发概率/占比），`B_step` 为单逻辑刻墙钟预算（ms）。
+- 数值稳定性：并行部分的耗时与线程数相关，不能作为存档/回放依据；预算参数应走数据表（`cvar` 式可调）并进“配置版本”，不进裁决哈希。
+
+### P10 SoA 列 + 世代槽位 `Table<T>` 与 ECS 构件型的结构对比
+
+```
+// 自研（wb_core::Table<T> + 并列 SoA 列）：
+PersonId(u64 stable)  --slot-->  SlotIdx{index: u32, gen: u32} --index--> col.hunger[index], col.mood[index] ...
+// 每列 Vec<T> 连续；迭代按 sorted_ids（按稳定 ID 升序）或按分区索引；删除=swap_remove+gen+=1（需同步所有列）
+// ECS 构件型（hecs/bevy_ecs）：按组件组合分组，每组每组件一列；查询遍历 archetype 顺序 + 组内稠密数组顺序
+内存公式:  SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8(stable id 映射) + 槽位表 N_slots · 8
+          ECS 总字节 ≈ Σ_archetype Σ_col (N_arch · size_of::<T_col>()) + 构件型元数据 + 每实体 sparse/表映射
+```
+
+- 来源：`ext-research-sim-foundations.md` §2.3（hecs 列式/迭代顺序/`serialize` 半手工）、§2.2（bevy_ecs `Entity` 64 位与 generation 回绕、不能当存档 ID）；`17-project-alice` 的 DataContainer 四层容器（见 `reports/17-project-alice/DEEP_DIVE_pop_economy_threads.md:13-178`）；`02-gaia-maker` 的 `Planet` AoS + `Sim` SoA 双缓冲（`src/planet/sim.rs:11`）。
+- 注意：SoA 的删除必须“同步所有列”（用 swap_remove 时逐列搬同一 index，并记录被搬实体的槽位）；稳定 u64 ID 不能直接当数组下标；`generation: u32` 理论会回绕（ext-research §2.3 已注明），需在文档写明或在 slab 层做 64 位。
+
+### P11 原型继承解析 + 延迟重试（CDDA/SS14 式，伪代码）
+
+```
+fn resolve_prototypes(defs):
+    pending = queue(sort_by(defs, key=load_order))      # 目录广度优先 + 已注册顺序（CDDA）
+    while pending not empty:
+        progress = false
+        for d in pending.copy():
+            if any(parent(p) not in db for p in d.parents):
+                continue                                  # 留在 pending 等父定义（延迟队列）
+            if has_cycle(d): error_and_drop(d)
+            merged = merge_parents(d.parents, d.overrides)  # 多父：首父优先；列表字段整体替换（SS14 语义）
+            validate(merged): fail => record_error(d)        # 类型/枚举/引用检查；不静默
+            db.insert(d.id, precompile(merged))              # 预编译 spawn plan / 哈希
+            pending.remove(d); progress = true
+        if not progress: error("unresolved parents: ..."); break
+    audit_unread_fields()                                # 启动期报告未被任何代码读取的字段（CDDA）
+```
+
+- 来源：`14-space-station-14:RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:145`（`Parents`）、`:255`（`GetLoadPlan`）、`Content.YAMLLinter/Program.cs:81`；`18-cataclysm-dda:src/generic_factory.h:139`、`:245`；`27-neighborly` 定义编译器（`reports/27-neighborly/REPORT.md:526-575`）。
+- 复杂度：`O(D·P)` 最坏（D 定义数、P 父链深度），可用 Kahn 拓扑 + 邻接表降到 `O(D+P)`；重试只对“有待解析父定义”的集合做。
+- 注意：多父继承必须写明“首父优先、列表整体替换、不能删父组件”语义（术语 T26）；`partial` 覆盖（`!Remove/!Clear/!Index`）是 SS14 增量机制，不是 Mod 加载顺序；未知字段应报错或告警（`02-gaia-maker` 静默忽略是反例）。
+
+### P12 `KnownState` 增量差分 + 内容哈希（Citybound 式，伪代码）
+
+```
+// 计划/状态增量：已知状态与当前状态都是有序数组，先对公共前缀求首个分歧点，再发尾部
+fn update_for(known: &KnownState, current: &State) -> Delta {
+    let common = known.items.iter().zip(current.items.iter()).take_while(|(a,b)| a == b).count(); // O(k)
+    if common == known.items.len() && common == current.items.len() { return Delta::Empty }
+    Delta { prefix_len: common, tail: current.items[common..].to_vec() }   // 只发尾部
+}
+// 空间网格内容哈希：按固定网格（如 100 m）对每格内容求哈希，比较哈希再归并，只重建变更格
+fn diff_grid(a: &Grid, b: &Grid) -> Vec<GridCell> {
+    a.cells.iter().zip(b.cells.iter()).filter_map(|(x,y)| (hash(x)!=hash(y)).then(|| y.clone())).collect()
+}
+// 原型身份：PrototypeID = content_hash(influences) —— 内容相同则身份相同（内容寻址），改内容即改身份
+```
+
+- 来源：`19-citybound:cb_planning/src/lib.rs:152`（`update_for` 用 `zip().take_while().count()` 求首个分歧点）、`:489`（`actions_to`）、DEEP_DIVE §2.5（增量重建只在“推导结果 vs 客户端已知”与“动作生成”两层）；`19-citybound` 的 `PrototypeID::from_influences` 内容哈希。
+- 复杂度：前缀 diff `O(k)`；网格 diff `O(格数)` 但哈希可比、传输只发变更格。
+- 注意：内容寻址 ID 的代价是“改内容 = 改身份”，必须存 `schema_version`/`rules_hash`；与单调分配 ID（`24-alien`）不可混用（术语 T51 禁止混用）。
+

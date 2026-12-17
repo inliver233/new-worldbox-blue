@@ -1,0 +1,79 @@
+=== sim-core 微基准（《新世界盒》模拟内核原型）===
+host: CPU=12th Gen Intel(R) Core(TM) i7-12700H | cores=14 | logical=20 | RAM_GiB=15.8 | OS=Microsoft Windows 11 Home China 10.0.26100
+toolchain: rustc 1.100.1 (20ddd0171 2026-11-25) | profile=release(opt-level=3, lto=thin, codegen-units=1) | available_parallelism=20
+
+## 5. 确定性 RNG 与噪声
+[rng] PCG32 next_u32 x1e8: median=109.00 ms p95=112.51 ms mean=107.80 ms | 1.09 ns/个 (0.92 G u32/s, 输出 3.67 GB/s)
+[rng] xoshiro256** next_u32 x1e8: median=100.77 ms p95=102.63 ms mean=101.00 ms | 1.01 ns/个 (0.99 G u32/s, 输出 3.97 GB/s)
+[rng] 白噪声 1024x1024 u32 (xoshiro256**): median=910.50 µs p95=1.66 ms | 1151.6 Mcell/s
+[rng] fBm 4 倍频 value noise 1024x1024 f32: median=40.48 ms p95=44.75 ms | 25.9 Mcell/s, ns/cell=38.60
+
+## 1+2. 网格 CA 吞吐与并行扩展
+
+--- CA 1024x1024 (1024 块, 3.0 MiB/缓冲) ---
+[ca] 1024^2 串行·全量扫描·动态期(200 tick): median=1.79 ms p95=2.68 ms max=3.50 ms mean=1.93 ms | 1.70 ns/格
+[ca] 1024^2 串行·脏块跳过·动态期(200 tick): median=426.35 µs p95=736.30 µs max=2.00 ms mean=466.11 µs | 活跃块均值=161/1024
+[ca] 1024^2 串行·脏块跳过·完全静止后(第 666..866 tick): median=3.80 µs p95=4.00 µs mean=3.89 µs | 活跃块均值=0.0/1024
+[ca] 1024^2 串行·全量扫描·完全静止后: median=1.79 ms p95=2.71 ms mean=1.93 ms
+[ca] 1024^2 校验: 脏块跳过==全量扫描 逐字节一致 (hash=5e78a38d63f5e3cb, 666 tick); 守恒 SAND=10132 WATER=105817 OK
+[ca] 1024^2 串行·稳态+扰动[顶部降雨 32 水+2 沙/tick](300 tick; settle 666 tick; 注入 33.4 格/tick): 脏块跳过 median=773.30 µs p95=1.21 ms mean=777.96 µs 活跃块均值=300.4/1024 | 全量 median=1.91 ms p95=3.00 ms mean=2.08 ms | 跳过提速 2.5x
+[ca] 1024^2 串行·稳态+扰动[局部笔刷 33×33 区 16 格/tick](300 tick; settle 666 tick; 注入 2.0 格/tick): 脏块跳过 median=77.80 µs p95=88.30 µs mean=77.45 µs 活跃块均值=39.2/1024 | 全量 median=3.15 ms p95=3.52 ms mean=2.65 ms | 跳过提速 40.5x
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=1: median=3.37 ms p95=3.62 ms mean=3.36 ms | 加速比 1.00x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=2: median=2.07 ms p95=2.25 ms mean=1.96 ms | 加速比 1.62x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=4: median=1.00 ms p95=1.29 ms mean=1.03 ms | 加速比 3.36x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=8: median=829.95 µs p95=1.19 ms mean=869.09 µs | 加速比 4.06x | 与串行逐字节一致=true
+[ca] 1024^2 并行·全量扫描·动态期(60 tick) threads=20: median=830.85 µs p95=1.09 ms mean=853.20 µs | 加速比 4.05x | 与串行逐字节一致=true
+[ca] 1024^2 并行(8 线程)·脏块跳过·稳态+降雨: median=456.70 µs p95=2.06 ms mean=733.15 µs | 活跃块均值=300.4/1024
+[ca] 1024^2 校验: 并行(8) 跳过 == 串行 跳过 逐字节一致
+
+--- CA 2048x2048 (4096 块, 12.0 MiB/缓冲) ---
+[ca] 2048^2 串行·全量扫描·动态期(200 tick): median=13.22 ms p95=13.91 ms max=20.13 ms mean=13.28 ms | 3.15 ns/格
+[ca] 2048^2 串行·脏块跳过·动态期(200 tick): median=1.57 ms p95=2.08 ms max=16.06 ms mean=1.71 ms | 活跃块均值=342/4096
+[ca] 2048^2 串行·脏块跳过·完全静止后(第 1301..1501 tick): median=14.60 µs p95=15.40 µs mean=14.87 µs | 活跃块均值=0.0/4096
+[ca] 2048^2 串行·全量扫描·完全静止后: median=13.00 ms p95=13.63 ms mean=12.99 ms
+[ca] 2048^2 校验: 脏块跳过==全量扫描 逐字节一致 (hash=904b896de7e928d6, 1301 tick); 守恒 SAND=20973 WATER=422529 OK
+[ca] 2048^2 串行·稳态+扰动[顶部降雨 32 水+2 沙/tick](300 tick; settle 1301 tick; 注入 33.7 格/tick): 脏块跳过 median=2.77 ms p95=3.87 ms mean=2.71 ms 活跃块均值=599.8/4096 | 全量 median=13.23 ms p95=14.02 ms mean=11.43 ms | 跳过提速 4.8x
+[ca] 2048^2 串行·稳态+扰动[局部笔刷 33×33 区 16 格/tick](300 tick; settle 1301 tick; 注入 3.4 格/tick): 脏块跳过 median=123.95 µs p95=202.80 µs mean=137.67 µs 活跃块均值=53.9/4096 | 全量 median=7.12 ms p95=8.48 ms mean=7.34 ms | 跳过提速 57.5x
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=1: median=7.25 ms p95=9.62 ms mean=7.70 ms | 加速比 1.00x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=2: median=4.42 ms p95=5.98 ms mean=4.59 ms | 加速比 1.64x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=4: median=2.40 ms p95=2.91 ms mean=2.43 ms | 加速比 3.03x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=8: median=1.38 ms p95=1.70 ms mean=1.42 ms | 加速比 5.24x | 与串行逐字节一致=true
+[ca] 2048^2 并行·全量扫描·动态期(60 tick) threads=20: median=1.35 ms p95=1.83 ms mean=1.38 ms | 加速比 5.38x | 与串行逐字节一致=true
+[ca] 2048^2 并行(8 线程)·脏块跳过·稳态+降雨: median=751.90 µs p95=1.12 ms mean=800.82 µs | 活跃块均值=599.8/4096
+[ca] 2048^2 校验: 并行(8) 跳过 == 串行 跳过 逐字节一致
+
+## 3. 空间哈希 vs 朴素 O(N²)
+[spatial] 构建 10 万点插入 (FxHashMap, cell=16): median=2.97 ms p95=3.41 ms | 29.67 ns/个
+[spatial] 空间哈希半径查询 2 万次 (r∈[4,24]): 总 median=22.13 ms p95=25.27 ms | 每次 1.11 µs/个 | 平均命中 67.8、平均候选检查 193.0
+[spatial] 朴素 O(N²) 半径查询 (500 次样本): 每次 81.44 µs/个 | 对比空间哈希加速比 74x
+[spatial] 动态操作 20 万次 (50% move / 25% remove / 25% insert): median=9.31 ms p95=13.37 ms | 46.57 ns/个
+[spatial] 校验: 动态操作后 200 次随机查询 与 朴素 O(N²) 结果完全一致 (PASS)
+
+## 4. 寻路：A* vs 流场 BFS
+[path] 256x256 网格: 障碍 13251/65536 = 20.2%, 最大连通分量 52145/65536 格
+[path] 查询集(长): 1000 对 (最大分量内随机, octile 距离≥48): 平均 150.5 格, 中位 146.5, 最大 310.4
+[path] A* (长距离, 1000 次): 合计=521.88 ms | 每次 median=388.70 µs p95=1.38 ms max=4.23 ms mean=521.88 µs | 路径均值 142.1 步 (代价 1606.8) | 扩展 median=2525 p95=8741 max=19813 mean=3283 | 超 384: 944/1000, 超 2048: 598/1000
+[path] 查询集(短): 1000 对 (octile 距离 8..32): 平均 22.8 格, 中位 23.8, 最大 32.8
+[path] A* (短距离, 1000 次): 合计=12.56 ms | 每次 median=9.40 µs p95=33.30 µs max=107.80 µs mean=12.56 µs | 路径均值 22.9 步 (代价 254.5) | 扩展 median=72 p95=220 max=702 mean=88 | 超 384: 5/1000, 超 2048: 0/1000
+[path] 流场 1000 个独立目标 (256² 全图 BFS 建场 + 路径回溯): 合计=2.36 s | 建场 median=2.41 ms p95=2.95 ms max=5.18 ms mean=2.36 ms | 回溯 median=1.20 µs p95=4.30 µs mean=1.71 µs | 平均展开/访问 52145 格
+[path] 流场路径: 平均 141.3 步, 中位 138.0 步 (与 A* 平均步数差 -0.9)
+[path] 流场共享目标 (1 次建场 + 1000 次回溯): 回溯 median=500.0 ns p95=1.00 µs mean=551.9 ns | 平均 118.5 步 | 摊薄后每查询 ≈ 2.41 ms + 500.00 ns/个
+[path] 校验: 1000 条 A* 路径全部合法且代价自洽; 流场 BFS 可达集 == 最大连通分量 (52145 格). PASS
+
+## 6. 存档往返
+[save] 实体数 100000 (SoA 14 列, 理论负载 56 B/实体)
+[save] 手写二进制 (std): 字节=5600090 (5.34 MiB, 56.0 B/实体) | 编码(含 8B FNV-1a 校验) median=9.96 ms p95=12.19 ms | 解码(含校验) median=8.84 ms p95=11.85 ms | 往返一致=yes hash=011ae782abdd90d6
+[save] 手写二进制拆分: FNV-1a 字节逐位校验 median=6.74 ms p95=10.30 ms (792 MiB/s) | 纯编码 ≈3.22 ms (1658 MiB/s) | 纯解码 ≈2.10 ms (2548 MiB/s)
+[save] serde+bincode 1.3: 字节=5600112 (5.34 MiB, 56.0 B/实体) | 编码 median=1.54 ms p95=1.69 ms (3476 MiB/s) | 解码 median=2.32 ms p95=2.46 ms (2305 MiB/s) | 往返一致=yes hash=401d54e6ebe24eac
+[save] 对比: bincode 比手写多 22 字节 (+0.00%); bincode 无校验: 编码 0.15x 于手写(含校验)/0.48x 于手写(纯编码), 解码 0.26x / 1.11x
+
+## 7. 实体调度：分频哈希错峰
+[sched] 实体 1000000 条 (SoA: x,y,energy,state,period,phase = 18 B/实体, 17.2 MiB), 分桶 71 个, 平均每 tick 到期 182888 条 (18.3%)
+[sched] A  全量扫描(全部工作) x160 tick: median=1.56 ms p95=1.93 ms mean=1.54 ms | 1.562 ms/tick, 1.56 ns/实体
+[sched] B  全量扫描+错峰过滤(取模): median=4.64 ms p95=5.10 ms mean=4.51 ms | 每 tick 到期 182888 条, 相对 A 0.34x
+[sched] B2 全量扫描+错峰过滤(位掩码无除法): median=2.64 ms p95=3.49 ms mean=2.76 ms | 相对 A 0.59x, 相对 B 1.76x
+[sched] C  预分桶索引(只遍历到期桶): median=3.09 ms p95=4.99 ms mean=3.24 ms | 相对 A 0.51x, 相对 B 1.50x | 每到期实体 16.9 ns
+[sched] D  分频分组存储(到期组紧凑顺序): median=102.80 µs p95=113.60 µs mean=102.18 µs | 相对 A 15.20x, 相对 C 30.05x | 每到期实体 0.6 ns
+[sched] 校验: B/B2/C/D 到期访问次数一致 (29262160 次/160 tick) 且最终状态逐字节一致; checksum=b72cb7484b3f1d7f
+
+=== 全部完成，总耗时 55.22 s ===

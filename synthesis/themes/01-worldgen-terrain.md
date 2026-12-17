@@ -162,7 +162,7 @@
 
 ### 2. 确定性哈希值噪声（Tier 0，跨平台逐位一致；改写自草稿 03 §3.1，`03-世界生成与地形.md:110-124`）
 
-``rust
+```rust
 // 只用 + − × ÷ floor，整数哈希 → f64 [−1, 1)
 pub fn lattice(i: i32, j: i32, salt: u64) -> f64 {
     let mut z = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
@@ -183,14 +183,14 @@ pub fn noise(x: f64, y: f64, salt: u64) -> f64 {          // smoothstep 值噪�
 }
 // LUT：sin/cos/exp/pow 用固定 1024 项 Q16 表 + 线性插值；写回 Chunk 前量化
 // 阶段子流：stream(seed, STAGE_ID) = SplitMix64(seed ^ (STAGE_ID as u64).wrapping_mul(...))
-``
+```
 
 
 要点：不用 libm 的 pow/exp/sin；对每个阶段用不同 salt（如 salt = hash(seed, stage_id)），保证阶段独立；索引范围与量化规则写进 WorldGenSpec。
 
 ### 3. 优先队列填洼 + 高程降序单趟 MFD + flow_dir 打包（综合 04/25/16/草稿 03；水位/流量以 f64 计算后量化）
 
-``rust
+```rust
 // 输入：height: Vec<i16>（分米），rain: Vec<u16>，sea: i16
 fn hydrology(height: &mut [i16], rain: &[u16], sea: i16, salt: u64) -> (Vec<u8>, Vec<u8>) {
     // 0) 打破平台：相邻等高时按 hash(tile, salt) 加 [+0, +1] 分米确定性微扰，直至严格不等
@@ -224,14 +224,14 @@ fn hydrology(height: &mut [i16], rain: &[u16], sea: i16, salt: u64) -> (Vec<u8>,
 // level 与显示/玩法等级映射（写进 00 常量表）：
 //   level 0 → 无河；1..3 → 溪/支流；4..6 → 主干；>6 → 大河（按地图标定）
 // 大河保水：仅在 flux < 6000（04 阈值）时做蒸发；否则 evaporation = 0
-``
+```
 
 
 注意：priority_flood 必须把“边界/海”作为已知汇；tie_key 只依赖格坐标与种子，保证并行/串行结果一致；04 的动态湖泊是更完整的“体积填满→合并/排水/吞并”版本（`04-songs-of-foss:sote/libsote/hydrology/gen-dynamic-lakes.lua:171-180`），在需要“堵河成湖”的编辑器里建议实现其简化版。
 
 ### 4. 轻物理气候合成（以 04 climate-simulation.lua 为蓝本的参数化伪代码）
 
-``text
+```text
 输入：粗格 (x,y)，lat = -((y+0.5)/N - 0.5)π，elev_avg, water_fraction,
       dist_to_sea, itcz_jan/jul, hadley, med, cont_lr, rs_lr, cont_rl, rs_rl
 # 1) 双向扫描（`calculate-continentality.lua:105-116`）
@@ -259,14 +259,14 @@ true_cont = (cont_LR*w_LR + cont_RL*(1-w_LR)) * (2/3)
 # 13) 上采样到 tile：双线性 4 格权重（get_tile_lerp_factors），
 #     T_tile = T_surface - 4.3℃/km * (elev_tile/1000)
 # 14) 月内插值：T(month) = lerp(jan, jul, 1 - |month-6|/6)；降水/湿度同式并 clamp≥0
-``
+```
 
 
 来源与出处：04 `climate-simulation.lua:4-12,82-115,117-128,244-275`、`calculate-continentality.lua:105-116`、`utils.lua:124-196`、`world.lua:408-422`；25 的风带扫描更简单（`precipitation-generator.ts:44-52,80-90`）：水面 +5*modifier*stepLength、陆面 max(h/(10*modifier),1)*stepLength 损耗、地形雨 max(h[next]-h[i],0)*(h[next]/70)^2、h[next] > 85 全倾倒、temp < -5 跳过；26 温度是 T=(lat*12+n)/13/d² 且山线以上 *(1-(e-mtn)/30)（`temperature.py:90-95`）。选哪套取决于“地理正确” vs “可调参”。
 
 ### 5. 温度/辐射-能量平衡（02 与 05 参考公式，量纲必须自检）
 
-``text
+```text
 # 02-gaia-maker EBM（每周期 1 天，6 次双缓冲子迭代；`heat_transfer.rs:57-99`）
 G_eff = clamp(co2_table(pCO2) + cloud_table(cloud), 0, 1) * max(0, 1 - 8e-5*max(h_above_sea,0)*atm)
 inflow  = insolation(lat) * (1 - albedo) * tile_area + geothermal_per_tile
@@ -281,10 +281,28 @@ albedo  = sqrt(alpha_biome^2 + alpha_cloud^2)
 #   heatCapacity = cp(waterLevel 混合 700/4184) * area * 0.1m * 5513
 #   E = σT⁴*0.93；greenhouse = min(0.9E, (h2o*4 + co2*40)*ln(E)*64000)   ← 量纲错 10^9，必须换算 kg/m² 与 W/m²
 #   Tetens 查表：0.61078*exp(17.27*T'/(T'+237.3))*1000（0–1000K 每 1K 一项）
-``
+```
 
 
 **参数对照（可抄的数值）**：04 climate_grid_size=256、TEMP_DELTA_PER_KM=4.3、BASE_RAINFALL=70、rain clamp [0,350]、蒸发阈值 <6000 不蒸发、河网阈值 2000/6000；26 temps=[0.874,0.765,0.594,0.439,0.366,0.124]（分位）、降水 gamma=1.25/offset=0.2、RIVER_TH=0.02、雨滴 20000、dq=int(Δe)<<2、ql>0.05 续流、分级 5%/2%/0.7%；25 MIN_FLUX_TO_FORM_RIVER=30、MIN_NAVIGABLE_FLUX=100、MAX_PASSABLE_ELEVATION=85、矩阵 5×26、雨影系数 (h/70)^2；02 cycles_before_start=150、air_diffusion_factor=0.30、温度表赤道 0.315→极地 0.131、温室表 CO₂ 0.0001→0.20 / 0.01→0.40 / 1→0.50 / 80→0.75；05 groundCp=700/waterCp=4184/ice=2093、导热放大 ×10、太阳常数 1361 W/m²；16 侵蚀 n_steps=(100*erosion_quality)、q=0.2、q_=1.5、k_da=2.5、kf=1e-6(陆)/1e-4(海)、kd=1e-2/4；01 CAPACITY=4, DEPOSITION_SPEED=0.3, EROSION_SPEED=0.32, HEIGHT_SCALE=1600, MAXIMUM_STEPS=60；06 base_freq 0.015–0.0225、rock_freq≈0.005；13 直方图 1024 桶。**使用前必须把单位/值域写进配置 schema，并用单调性/守恒断言校验。**
+
+### 5.1 补充：可直接抄的三条轻公式（25/26/37）
+
+```text
+# 1) 25-fantasy-map-generator 风带水汽扫描（precipitation-generator.ts:44-52,80-90）
+#    水面: humidity += 5 * modifier * stepLength
+#    陆地: normalLoss = max(humidity / (10 * modifier), 1) * stepLength
+#    地形雨: orographic = max(h[i+step] - h[i], 0) * (h[i+step] / 70)^2
+#    翻山: 若 h[i+step] > 85（MAX_PASSABLE_ELEVATION）则本步把剩余水汽全部倾倒（雨影）
+#    永冻: temp < -5 跳过（不产生液态降水）
+# 2) 26-worldengine 温度（temperature.py:90-95）
+#    T = (lat_factor * 12 + n * 1) / 13 / d^2
+#    山线以上: T *= (e > mtn+29) ? 0.033 : (1 - (e - mtn)/30)
+# 3) 37-procgen-links / davidar 快公式（REPORT.md:103-110）
+#    流功率侵蚀: elevation -= 0.05 * water^0.8 * slope^2
+#    地形降水:   ΔP = max(0, 0.005 * z - 7.6)（z=海拔）
+#    温度:       40*tanh(2.2*exp(-0.5*((lat+5*season)/30)^2)) - 15 - (mslp-1012)/1.8 + 1.5*land - 4*elevation
+```
 
 ### 6. 每格字段注册表（专题建议 v0；完整位表见附录 A）
 
