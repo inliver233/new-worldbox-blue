@@ -1,0 +1,16 @@
+CreatureDef(
+  id: "fox_red",
+  extends: ["tpl_predator_base"],
+  tags: ["solitary", "nocturnal", "hunted"],
+  taxonomy: (niche: Predator, body_class: Small, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 35,
+  diet: [Prey("hare"), Carrion, Plant("fruit")],
+  habitat: ["grove", "pine", "meadow", "tundra"],
+  capacity: (per_cell: 0.002, global_cap: 80),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 2000, alignment: 0, territorial: true, fear_range: 6, leader: false),
+  perception: (sight_cells: 9, hearing_cells: 8, night_sight: 0.9, smell: 0.5, stealth: 0.4, eye_height: 0.45, senses_layers: [Ground]),
+  variants: [
+    Variant(name: "silver", weight: 0.01, biome: None, tags: ["rare"], patch: [ReplaceStr(path: "palette", value: "silver"), Relative(path: "hp", delta: 5)]),
+  ],
+  drops: (meat: 6, hide: 1, bones: 1, rare: [("pelt_white", 0.1)]),
+)

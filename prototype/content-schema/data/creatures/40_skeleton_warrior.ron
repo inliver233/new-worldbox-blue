@@ -1,0 +1,17 @@
+CreatureDef(
+  id: "skeleton_warrior",
+  extends: ["tpl_undead_base"],
+  tags: ["undead", "flammable"],
+  lod_class: Individual,
+  hp: 70,
+  armor: (bash: 2, pierce: 3, cut: 5, fire: -10, ice: 10, poison: 100, magic: 10, holy: -20),
+  attack: [
+    AttackDef(id: "rusted_blade", dmg: Dice(2, 6, 3), reach: 1, cooldown: 14, accuracy: 0.7, effects: [ApplyEffect("bleeding", 0.25, 3)]),
+  ],
+  habitat: ["cave", "cavern", "bog", "badlands"],
+  brain: (model: Utility, think_period: 6, base_state: "wander"),
+  variants: [
+    Variant(name: "elite_guard", weight: 0.1, biome: None, tags: ["elite"], patch: [ReplaceNum(path: "hp", value: 95), Relative(path: "attack[0].damage_bonus", delta: 2)]),
+  ],
+  drops: (meat: 0, hide: 0, bones: 3, rare: [("iron_sword", 0.2)]),
+)

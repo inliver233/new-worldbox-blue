@@ -1,0 +1,19 @@
+CreatureDef(
+  id: "bear_brown",
+  extends: ["tpl_predator_base"],
+  tags: ["omnivore", "solitary"],
+  taxonomy: (niche: Omnivore, body_class: Large, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 220,
+  armor: (bash: 4, pierce: 3, cut: 2, fire: 0, ice: 5, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(3, 8, 6), reach: 1, cooldown: 20, accuracy: 0.75, effects: [ApplyEffect("bleeding", 0.4, 4)]),
+    AttackDef(id: "claw", dmg: Dice(3, 6, 8), reach: 1, cooldown: 18, accuracy: 0.7, effects: [Knockdown(1)]),
+  ],
+  diet: [Prey("deer"), Prey("fish_school"), Plant("fruit"), Plant("grass"), Plant("seeds")],
+  habitat: ["pine", "taiga", "mountain", "grove"],
+  capacity: (per_cell: 0.0008, global_cap: 24),
+  locomotion: (layers: [Ground], walk: 1.2, run: 2.4, swim: 0.9, fly: 0.0, climb: 0.5, max_turn_deg: 70, stride_m: 0.9, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 2400, alignment: 0, territorial: true, fear_range: 8, leader: false),
+  temperament: (aggression: 30, morale: 40, courage: 0.8),
+  drops: (meat: 60, hide: 3, bones: 4, rare: []),
+)

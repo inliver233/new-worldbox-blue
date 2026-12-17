@@ -1,0 +1,22 @@
+CreatureDef(
+  id: "hawk_storm",
+  extends: ["tpl_predator_base"],
+  tags: ["bird", "flying", "solitary"],
+  patch: [
+    Delete(path: "tags", value: "mammal"),
+    Delete(path: "tags", value: "ground"),
+  ],
+  taxonomy: (niche: Predator, body_class: Small, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 30,
+  attack: [
+    AttackDef(id: "talons", dmg: Dice(1, 8, 2), reach: 1, cooldown: 10, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.3, 2)]),
+    AttackDef(id: "dive", dmg: Dice(2, 6, 2), reach: 1, cooldown: 30, accuracy: 0.7, effects: [Knockdown(1)]),
+  ],
+  diet: [Prey("hare"), Prey("fish_school"), Carrion],
+  habitat: ["mountain", "meadow", "tundra", "coast", "highland"],
+  capacity: (per_cell: 0.001, global_cap: 60),
+  locomotion: (layers: [Ground, Air], walk: 0.4, run: 0.6, swim: 0.0, fly: 3.0, climb: 0.0, max_turn_deg: 120, stride_m: 0.3, altitude_max: 60),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 1800, alignment: 0, territorial: true, fear_range: 5, leader: false),
+  perception: (sight_cells: 13, hearing_cells: 7, night_sight: 0.3, smell: 0.1, stealth: 0.2, eye_height: 0.2, senses_layers: [Ground, Air]),
+  drops: (meat: 3, hide: 0, bones: 1, rare: [("feather", 0.6)]),
+)

@@ -1,0 +1,19 @@
+CreatureDef(
+  id: "demon_lord",
+  extends: ["tpl_mythic_base"],
+  tags: ["mythic", "boss", "apex", "demon", "fire", "fire_immune", "territorial"],
+  lod_class: Hero,
+  taxonomy: (niche: Apex, body_class: Large, sapience: Smart, faction_kind: Demon, myth_tier: 3),
+  hp: 2800,
+  armor: (bash: 12, pierce: 12, cut: 14, fire: 100, ice: -20, poison: 50, magic: 60, holy: -50),
+  attack: [
+    AttackDef(id: "hellblade", dmg: Dice(4, 12, 22), reach: 2, cooldown: 26, accuracy: 0.85, effects: [ApplyEffect("cursed", 0.5, 120)]),
+    AttackDef(id: "flame_wave", dmg: Dice(4, 10, 14), reach: 5, cooldown: 60, accuracy: 0.8, effects: [ApplyEffect("burning", 0.7, 15)]),
+  ],
+  diet: [Prey("deer"), Prey("sheep"), Blood],
+  habitat: ["volcanic", "badlands", "cavern"],
+  capacity: (per_cell: 0.0, global_cap: 1),
+  brain: (model: StateTable, think_period: 8, base_state: "roam"),
+  myth: Some((altitude: (0, 40), immune: [Fire, Poison], phases: 3, state_table: Some("demon_lord_st"), wound_rest: 3, wound_death: 6)),
+  drops: (meat: 60, hide: 2, bones: 6, rare: [("demon_crown", 0.6), ("hell_iron", 0.9)]),
+)

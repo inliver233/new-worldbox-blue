@@ -1,0 +1,22 @@
+CreatureDef(
+  id: "roc",
+  extends: ["tpl_mythic_base"],
+  tags: ["mythic", "boss", "apex", "flying", "bird", "migratory"],
+  taxonomy: (niche: Apex, body_class: Colossal, sapience: Smart, faction_kind: Hostile, myth_tier: 3),
+  hp: 2200,
+  armor: (bash: 10, pierce: 12, cut: 10, fire: 10, ice: 30, poison: 20, magic: 20, holy: 0),
+  attack: [
+    AttackDef(id: "talons", dmg: Dice(4, 10, 18), reach: 2, cooldown: 24, accuracy: 0.85, effects: [ApplyEffect("bleeding", 0.6, 5)]),
+    AttackDef(id: "gust", dmg: Dice(3, 8, 10), reach: 4, cooldown: 36, accuracy: 0.75, effects: [Knockdown(3)]),
+  ],
+  diet: [Prey("mammoth"), Prey("deer"), Prey("sheep"), Prey("reindeer")],
+  habitat: ["mountain", "highland", "tundra", "sky"],
+  capacity: (per_cell: 0.0, global_cap: 2),
+  locomotion: (layers: [Ground, Air], walk: 0.8, run: 1.4, swim: 0.2, fly: 3.8, climb: 0.0, max_turn_deg: 60, stride_m: 1.8, altitude_max: 260),
+  perception: (sight_cells: 20, hearing_cells: 12, night_sight: 0.8, smell: 0.4, stealth: 0.05, eye_height: 1.6, senses_layers: [Ground, Air]),
+  myth: Some((altitude: (0, 260), immune: [Ice, Lightning], phases: 2, state_table: Some("roc_st"), wound_rest: 3, wound_death: 6)),
+  variants: [
+    Variant(name: "storm", weight: 0.25, biome: Some("highland"), tags: ["elite"], patch: [Relative(path: "hp", delta: 300), ReplaceStr(path: "palette", value: "storm"), Relative(path: "locomotion.fly", delta: 0.5)]),
+  ],
+  drops: (meat: 180, hide: 4, bones: 25, rare: [("roc_feather", 0.9)]),
+)

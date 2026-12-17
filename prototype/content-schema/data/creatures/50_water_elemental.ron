@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "water_elemental",
+  extends: ["tpl_elemental_base"],
+  tags: ["water"],
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Instinct, faction_kind: Hostile, myth_tier: 2),
+  hp: 200,
+  armor: (bash: 0, pierce: 0, cut: 0, fire: -30, ice: 100, poison: 20, magic: 20, holy: 0),
+  attack: [
+    AttackDef(id: "wave", dmg: Dice(2, 10, 5), reach: 2, cooldown: 20, accuracy: 0.7, effects: [Knockdown(1)]),
+  ],
+  diet: [Mana],
+  habitat: ["lake", "river", "coast", "reef"],
+  capacity: (per_cell: 0.0005, global_cap: 24),
+  locomotion: (layers: [Ground, Water], walk: 0.5, run: 1.0, swim: 2.4, fly: 0.0, climb: 0.0, max_turn_deg: 120, stride_m: 0.7, altitude_max: 0),
+  perception: (sight_cells: 9, hearing_cells: 7, night_sight: 0.8, smell: 0.2, stealth: 0.2, eye_height: 0.8, senses_layers: [Ground, Water]),
+  variants: [
+    Variant(name: "ice", weight: 0.15, biome: Some("glacier"), tags: ["ice"], patch: [ReplaceNum(path: "hp", value: 230), ReplaceStr(path: "palette", value: "ice"), Relative(path: "armor.fire", delta: -20)]),
+  ],
+  drops: (meat: 0, hide: 0, bones: 0, rare: [("water_core", 0.5), ("mana_crystal", 0.2)]),
+)

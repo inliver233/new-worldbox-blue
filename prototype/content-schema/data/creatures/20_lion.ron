@@ -1,0 +1,21 @@
+CreatureDef(
+  id: "lion",
+  extends: ["tpl_predator_base"],
+  tags: ["pack", "parent", "territorial"],
+  taxonomy: (niche: Predator, body_class: Large, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 140,
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(3, 8, 4), reach: 1, cooldown: 16, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.4, 4)]),
+    AttackDef(id: "claw", dmg: Dice(2, 8, 4), reach: 1, cooldown: 12, accuracy: 0.8, effects: []),
+  ],
+  diet: [Prey("deer"), Prey("bison"), Prey("reindeer"), Prey("wild_boar")],
+  habitat: ["savanna", "grassland"],
+  capacity: (per_cell: 0.0008, global_cap: 30),
+  social: (group: Pack, group_size: (3, 8), cohesion: 1100, separation: 1800, alignment: 700, territorial: true, fear_range: 7, leader: true),
+  temperament: (aggression: 35, morale: 30, courage: 0.8),
+  loc: "creature.lion",
+  variants: [
+    Variant(name: "black_mane", weight: 0.05, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 25), ReplaceStr(path: "palette", value: "black")]),
+  ],
+  drops: (meat: 45, hide: 2, bones: 3, rare: []),
+)

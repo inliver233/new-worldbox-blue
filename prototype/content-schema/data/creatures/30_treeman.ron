@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "treeman",
+  extends: ["tpl_fantasy_base"],
+  tags: ["plant_like", "flammable", "territorial"],
+  taxonomy: (niche: Grazer, body_class: Large, sapience: Smart, faction_kind: Neutral, myth_tier: 1),
+  hp: 260,
+  armor: (bash: 2, pierce: 0, cut: -10, fire: -30, ice: 0, poison: 50, magic: 10, holy: 0),
+  attack: [
+    AttackDef(id: "branch", dmg: Dice(3, 6, 5), reach: 2, cooldown: 24, accuracy: 0.65, effects: [Knockdown(1)]),
+  ],
+  reproduce: (gestation: 400, litter: (1, 2), season: Spring, density_cap: 4, herd_min: 1, mode: Spores),
+  diet: [Plant("leaves"), Plant("fruit")],
+  habitat: ["grove", "pine", "rainforest"],
+  capacity: (per_cell: 0.0004, global_cap: 30),
+  locomotion: (layers: [Ground], walk: 0.4, run: 0.5, swim: 0.0, fly: 0.0, climb: 0.0, max_turn_deg: 30, stride_m: 0.8, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 2200, alignment: 0, territorial: true, fear_range: 6, leader: false),
+  perception: (sight_cells: 8, hearing_cells: 8, night_sight: 0.5, smell: 0.2, stealth: 0.4, eye_height: 1.2, senses_layers: [Ground]),
+  temperament: (aggression: 10, morale: 50, courage: 0.7),
+  drops: (meat: 0, hide: 0, bones: 4, rare: [("heartwood", 0.3)]),
+)

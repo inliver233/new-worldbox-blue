@@ -5,25 +5,28 @@
       "id": "01",
       "slug": "01-overview-reference-architecture",
       "file": "synthesis/volumes/01-overview-reference-architecture.md",
-      "status": "dispatched",
+      "status": "done",
       "agent": "aac061b6d93ff90b4",
-      "started_at": "2026-12-17T10:30:17.889Z"
+      "started_at": "2026-12-17T10:30:17.889Z",
+      "finished_at": "2026-12-17T10:45:56.993Z"
     },
     {
       "id": "02",
       "slug": "02-world-grid-physics-climate",
       "file": "synthesis/volumes/02-world-grid-physics-climate.md",
-      "status": "dispatched",
+      "status": "done",
       "agent": "af894ed33c3be88fe",
-      "started_at": "2026-12-17T10:28:45.940Z"
+      "started_at": "2026-12-17T10:28:45.940Z",
+      "finished_at": "2026-12-17T10:45:04.370Z"
     },
     {
       "id": "03",
       "slug": "03-time-entities-ai-pathfinding",
       "file": "synthesis/volumes/03-time-entities-ai-pathfinding.md",
-      "status": "dispatched",
+      "status": "done",
       "agent": "aa9914465e16bca58",
-      "started_at": "2026-12-17T10:28:45.940Z"
+      "started_at": "2026-12-17T10:28:45.940Z",
+      "finished_at": "2026-12-17T10:45:56.997Z"
     },
     {
       "id": "04",

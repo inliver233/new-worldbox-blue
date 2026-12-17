@@ -1,0 +1,18 @@
+CreatureDef(
+  id: "feral_vampire",
+  extends: ["tpl_undead_base"],
+  tags: ["undead", "vampire", "nocturnal"],
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Smart, faction_kind: Undead, myth_tier: 2),
+  hp: 160,
+  armor: (bash: 2, pierce: 2, cut: 5, fire: -20, ice: 0, poison: 100, magic: 20, holy: -40),
+  attack: [
+    AttackDef(id: "drain", dmg: Dice(2, 8, 5), reach: 1, cooldown: 16, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.5, 5)]),
+  ],
+  diet: [Blood],
+  habitat: ["cavern", "bog", "badlands"],
+  capacity: (per_cell: 0.0002, global_cap: 6),
+  brain: (model: Utility, think_period: 6, base_state: "wander", fsm: Some("fsm_vampire")),
+  locomotion: (layers: [Ground], walk: 1.1, run: 2.2, swim: 0.1, fly: 0.0, climb: 0.6, max_turn_deg: 120, stride_m: 0.5, altitude_max: 0),
+  temperament: (aggression: 50, morale: 70, courage: 0.9),
+  drops: (meat: 0, hide: 0, bones: 2, rare: [("vampire_fang", 0.5)]),
+)

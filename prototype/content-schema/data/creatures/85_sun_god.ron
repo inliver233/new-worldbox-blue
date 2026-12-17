@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "sun_god",
+  extends: ["tpl_mythic_base"],
+  tags: ["mythic", "boss", "apex", "divine", "holy", "fire"],
+  lod_class: Hero,
+  taxonomy: (niche: Sapient, body_class: Colossal, sapience: Divine, faction_kind: Divine, myth_tier: 4),
+  hp: 12000,
+  armor: (bash: 50, pierce: 50, cut: 50, fire: 100, ice: 50, poison: 100, magic: 100, holy: 100),
+  attack: [
+    AttackDef(id: "sun_spear", dmg: Dice(6, 12, 120), reach: 8, cooldown: 40, accuracy: 0.95, effects: [ApplyEffect("smoldering_light", 1.0, 80)]),
+  ],
+  diet: [Mana],
+  habitat: ["sky", "mountain", "highland"],
+  capacity: (per_cell: 0.0, global_cap: 1),
+  brain: (model: StateTable, think_period: 4, base_state: "idle"),
+  locomotion: (layers: [Ground, Air, Sky], walk: 1.0, run: 1.6, swim: 0.0, fly: 4.0, climb: 0.0, max_turn_deg: 90, stride_m: 2.0, altitude_max: 320),
+  perception: (sight_cells: 24, hearing_cells: 16, night_sight: 1.0, smell: 0.2, stealth: 0.0, eye_height: 2.4, senses_layers: [Ground, Air, Sky]),
+  myth: Some((altitude: (60, 320), immune: [Fire, Holy, Magic, Lightning], phases: 3, state_table: Some("sun_god_st"), wound_rest: 5, wound_death: 9)),
+  drops: (meat: 0, hide: 0, bones: 0, rare: [("sun_shard", 0.5)]),
+)

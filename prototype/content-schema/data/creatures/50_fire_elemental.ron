@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "fire_elemental",
+  extends: ["tpl_elemental_base"],
+  tags: ["fire", "fire_immune", "flammable"],
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Instinct, faction_kind: Hostile, myth_tier: 2),
+  hp: 180,
+  armor: (bash: 0, pierce: 2, cut: 2, fire: 100, ice: -30, poison: 50, magic: 10, holy: 0),
+  attack: [
+    AttackDef(id: "flame_touch", dmg: Dice(2, 10, 6), reach: 1, cooldown: 18, accuracy: 0.75, effects: [ApplyEffect("burning", 0.7, 20)]),
+  ],
+  diet: [Mana],
+  habitat: ["volcanic", "mountain", "badlands"],
+  capacity: (per_cell: 0.0005, global_cap: 24),
+  locomotion: (layers: [Ground, Air], walk: 1.0, run: 1.6, swim: 0.0, fly: 0.8, climb: 0.0, max_turn_deg: 120, stride_m: 0.7, altitude_max: 20),
+  perception: (sight_cells: 9, hearing_cells: 6, night_sight: 1.0, smell: 0.2, stealth: 0.1, eye_height: 0.8, senses_layers: [Ground, Air]),
+  variants: [
+    Variant(name: "greater", weight: 0.05, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 80), Relative(path: "attack[0].damage_bonus", delta: 4), ReplaceStr(path: "palette", value: "white_hot")]),
+  ],
+  drops: (meat: 0, hide: 0, bones: 0, rare: [("fire_core", 0.5), ("mana_crystal", 0.2)]),
+)

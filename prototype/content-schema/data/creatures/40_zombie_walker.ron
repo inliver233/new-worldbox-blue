@@ -1,0 +1,18 @@
+CreatureDef(
+  id: "zombie_walker",
+  extends: ["tpl_undead_base"],
+  tags: ["undead"],
+  hp: 90,
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(2, 6, 2), reach: 1, cooldown: 16, accuracy: 0.65, effects: [ApplyEffect("plagued", 0.3, 600)]),
+  ],
+  diet: [Carrion, Blood],
+  habitat: ["bog", "cavern", "badlands", "marsh"],
+  capacity: (per_cell: 0.001, global_cap: 80),
+  locomotion: (layers: [Ground], walk: 0.5, run: 0.8, swim: 0.2, fly: 0.0, climb: 0.1, max_turn_deg: 45, stride_m: 0.4, altitude_max: 0),
+  temperament: (aggression: 50, morale: 90, courage: 1.0),
+  variants: [
+    Variant(name: "dire", weight: 0.05, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 60), Relative(path: "attack[0].damage_bonus", delta: 2), ReplaceStr(path: "palette", value: "dire")]),
+  ],
+  drops: (meat: 0, hide: 0, bones: 2, rare: []),
+)

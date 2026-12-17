@@ -843,7 +843,7 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 | 重开余量 | `ceil(C_STRAIGHT*0.8)=8` | `06-rim-rs:path.rs:351` |
 | 影响图粗格 / 衰减 | CELL=4–8，i16，DECAY 0.995–0.999/tick 或每 8 tick 一次 | `[设计]` |
 
-**实测基线（`prototype-results.md`，i7-12700H/20T·Win11，仅量级）**：空间哈希半径查询 1.0–1.1 µs；A* 短距 median 8.6 µs / p95 27.8 µs（扩展 P95 220），长距 median 381 µs / p95 1.38 ms（扩展中位 2525）；流场 256² 建场 1.96 ms / p95 2.40 ms、回溯 0.5–0.8 µs；CA 1024² 全量 1.79 ms（撞 4 ms 预算 45%）、2048² 7.74 ms；调度 D（分频分组）0.103 ms/tick。**注意**：原型是 256²、20% 随机障碍、二叉堆+懒删除+epoch，无 32×32 分区、无 10/14 代价 Dijkstra、无 CSR；`prototype-results.md` 的数字只说明量级，不作验收阈值。
+**实测基线（`prototype-results.md` / `PERF_BUDGET.md` EV-P07…EV-P12、EV-P15，i7-12700H/20T·Win11，仅量级）**：空间哈希半径查询 1.0–1.1 µs（EV-P08）；10 万点构建 3.29 ms、10k 外推 0.33 ms（EV-P07）；动态操作 46.6 ns/op（EV-P09）；A* 短距 median 8.6 µs / p95 27.8 µs（扩展 P95 220），长距 median 381 µs / p95 1.38 ms（扩展中位 2525）；流场 256² 建场 1.96 ms / p95 2.40 ms、回溯 0.5–0.8 µs；CA 1024² 全量 1.79 ms（撞 4 ms 预算 45%）、2048² 7.74 ms；调度 D（分频分组）0.103 ms/tick。**注意**：原型是 256²、20% 随机障碍、二叉堆+懒删除+epoch，无 32×32 分区、无 10/14 代价 Dijkstra、无 CSR；`prototype-results.md` 的数字只说明量级，不作验收阈值。
 
 **不采用**：JPS/JPS+（零实现、均匀代价假设不成立；`06-rim-rs` ESSENCE 仅一句建议）；D* Lite（零实现）；Widelands 式“寻路状态内嵌图节点”（`13-widelands:src/economy/routeastar.h:67` 明言同经济不可并发两场寻路）；把影响图塞进 `PassGrid`；把 `Unknown` 退化成 `No`；`HashMap` 迭代序参与平局；`hashbrown` 随机种子影响结果。
 
@@ -853,6 +853,8 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 ## 9. AI 与寻路性能预算、可观测性与测试验收
 
 ### 9.1 预算与指标
+
+**性能数字唯一来源**为 `synthesis/blueprint/PERF_BUDGET.md`（EV-P01…EV-P16，【原型实测·开发机】口径，含“50% 背景负载/3 次中位”限制）；该文件规定“逻辑预算 = 固定工作量（活跃块数、元素格数、A* 扩展节点数、请求条数），墙钟预算（1 ms/tick、4 ms/步、8 ms/帧）只做遥测与展示层守卫”，与本册 §1.6 一致。未出实测的项（整机 AI 效用/规则求值、10/14 代价 Dijkstra 流场、32×32 分区长途、CSR 重建、脚本决策耗时）一律写 `[待实测]`，不得用估算冒充实测。
 
 以草案 13 §1.3 的四档（小/默认/大/压力）为外框，新增内容档 C0（约 40 物种/1,000 规则）、C1（150/5,000）、C2（300+/10,000+）；规则求值成本应随“每 tick 实际求值的规则条数”线性增长而不是随规则表总条数。过程指标写进 bench JSON：`ai_evals_per_tick`、`rules_evaluated_per_tick`、`path_requests_issued/completed/unknown/pending`、`path_ms_p95`、`flow_fields_built`、`entities_by_tier{L0,L1,L2,L3}`、`active_chunks`、`spatial_rebuilds`、`deferred_evals`、`job_accounting`。
 
@@ -1008,6 +1010,7 @@ DECAY = 0.995–0.999/tick 或每 8 tick 一次（DECAY_8 = DECAY^8）；用定�
 - `synthesis/blueprint/research-content-creature-rules.md`（§3 规则 DSL、§4 交互矩阵、§6 内容校验、§7 性能估算）
 - `synthesis/blueprint/ext-research-sim-foundations.md`（§4.2 `pathfinding 4.17` 仅对拍、§5 空间索引、§6.4 浮点确定性）
 - `synthesis/blueprint/prototype-results.md`（CA、空间哈希、A* 长/短距、流场、调度 D、存档、RNG 实测数字与 `[待验证]` 清单）
+- `synthesis/blueprint/PERF_BUDGET.md`（性能数字唯一来源：逻辑预算=固定工作量、墙钟仅遥测；EV-P01…EV-P16 实测汇总与 `[待实测]` 清单）
 - `synthesis/TERMINOLOGY_GLOSSARY.md`（T01–T16、T53–T71、T87–T100、K2 禁止混用词对）
 - 草案（只读参考）：`05-生物与神话生物AI.md`（统一循环、感知、效用、抢占）、`09-寻路与空间索引.md`（常量、CSR、A*、流场、分区、缓存、KnownGrid）、`13-性能工程与基准.md`（预算表、阶段分解、活跃块、分频）
 

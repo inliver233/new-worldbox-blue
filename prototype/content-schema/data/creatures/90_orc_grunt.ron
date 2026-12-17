@@ -1,0 +1,18 @@
+CreatureDef(
+  id: "orc_grunt",
+  extends: ["tpl_sapient_base"],
+  tags: ["territorial"],
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Sapient, faction_kind: Tribe, myth_tier: 0),
+  hp: 120,
+  attack: [
+    AttackDef(id: "cleaver", dmg: Dice(2, 8, 5), reach: 1, cooldown: 16, accuracy: 0.7, effects: [ApplyEffect("bleeding", 0.3, 3)]),
+  ],
+  diet: [Prey("wild_boar"), Prey("deer"), Plant("fungus")],
+  habitat: ["badlands", "savanna", "mountain", "marsh"],
+  capacity: (per_cell: 0.002, global_cap: 300),
+  temperament: (aggression: 45, morale: 30, courage: 0.8),
+  variants: [
+    Variant(name: "war_chief", weight: 0.05, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 60), Relative(path: "attack[0].damage_bonus", delta: 3), ReplaceStr(path: "palette", value: "chief")]),
+  ],
+  drops: (meat: 14, hide: 1, bones: 2, rare: [("orc_tusk", 0.4)]),
+)

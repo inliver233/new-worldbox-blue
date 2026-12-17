@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "kraken",
+  extends: ["tpl_mythic_base"],
+  tags: ["mythic", "boss", "apex", "kraken", "aquatic", "aquatic_only"],
+  lod_class: Hero,
+  taxonomy: (niche: Apex, body_class: Colossal, sapience: Smart, faction_kind: Hostile, myth_tier: 3),
+  hp: 3200,
+  armor: (bash: 10, pierce: 12, cut: 12, fire: 0, ice: 20, poison: 50, magic: 30, holy: 0),
+  attack: [
+    AttackDef(id: "tentacle", dmg: Dice(4, 12, 20), reach: 3, cooldown: 28, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.6, 5)]),
+    AttackDef(id: "crush", dmg: Dice(5, 10, 15), reach: 1, cooldown: 40, accuracy: 0.7, effects: [Knockdown(3)]),
+  ],
+  diet: [Prey("giant_whale"), Prey("fish_school"), Prey("shark_great"), Prey("cleaner_wrasse")],
+  habitat: ["deep_sea", "sea", "reef"],
+  capacity: (per_cell: 0.0, global_cap: 1),
+  locomotion: (layers: [Water], walk: 0.0, run: 0.0, swim: 3.0, fly: 0.0, climb: 0.0, max_turn_deg: 45, stride_m: 2.0, altitude_max: 0),
+  perception: (sight_cells: 18, hearing_cells: 14, night_sight: 0.8, smell: 0.5, stealth: 0.15, eye_height: 1.0, senses_layers: [Water]),
+  myth: Some((altitude: (0, 0), immune: [Water, Ice, Poison], phases: 2, state_table: Some("kraken_st"), wound_rest: 3, wound_death: 6)),
+  drops: (meat: 600, hide: 6, bones: 30, rare: [("kraken_ink", 0.9)]),
+)

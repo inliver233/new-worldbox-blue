@@ -1,0 +1,41 @@
+{
+  "created_at": "2026-12-17",
+  "wave1": [
+    {
+      "doc": "01",
+      "slug": "requirements",
+      "agent": "ade5009c081d2289c",
+      "status": "dispatched"
+    },
+    {
+      "doc": "02",
+      "slug": "tech-architecture",
+      "agent": "a3a4c416b7e0503f0",
+      "status": "dispatched"
+    },
+    {
+      "doc": "12",
+      "slug": "determinism-save-replay",
+      "agent": "a17128da88f1a17ea",
+      "status": "dispatched"
+    },
+    {
+      "doc": "13",
+      "slug": "performance-bench",
+      "agent": "a256fed6e1216ae5f",
+      "status": "dispatched"
+    },
+    {
+      "doc": "15",
+      "slug": "lessons",
+      "agent": "a7e22cedcc39309b2",
+      "status": "dispatched"
+    },
+    {
+      "doc": "17",
+      "slug": "references",
+      "agent": "a89a56535c90ee857",
+      "status": "dispatched"
+    }
+  ]
+}

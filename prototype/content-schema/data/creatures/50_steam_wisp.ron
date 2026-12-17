@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "steam_wisp",
+  extends: ["tpl_elemental_base"],
+  tags: ["air", "water", "steam", "flying"],
+  taxonomy: (niche: FilterFeeder, body_class: Small, sapience: Instinct, faction_kind: Neutral, myth_tier: 1),
+  hp: 40,
+  armor: (bash: 0, pierce: 20, cut: 0, fire: 40, ice: 40, poison: 100, magic: 20, holy: 0),
+  attack: [
+    AttackDef(id: "scald", dmg: Dice(1, 4, 0), reach: 1, cooldown: 30, accuracy: 0.5, effects: [ApplyEffect("scalded", 0.5, 10)]),
+  ],
+  lifespan_days: (0, 0),
+  reproduce: (gestation: 10, litter: (1, 1), season: Summer, density_cap: 20, herd_min: 1, mode: Asexual),
+  diet: [Mana],
+  habitat: ["volcanic", "swamp", "sky"],
+  capacity: (per_cell: 0.001, global_cap: 40),
+  locomotion: (layers: [Air], walk: 0.0, run: 0.0, swim: 0.0, fly: 1.8, climb: 0.0, max_turn_deg: 180, stride_m: 0.3, altitude_max: 100),
+  perception: (sight_cells: 6, hearing_cells: 4, night_sight: 0.5, smell: 0.0, stealth: 0.4, eye_height: 0.2, senses_layers: [Air]),
+  temperament: (aggression: 0, morale: 10, courage: 0.3),
+  drops: (meat: 0, hide: 0, bones: 0, rare: []),
+)

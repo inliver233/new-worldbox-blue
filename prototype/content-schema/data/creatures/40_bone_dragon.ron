@@ -1,0 +1,25 @@
+// 多继承示例：extends 从左到右合并（tpl_undead_base 覆盖 tpl_mythic_base 的 hp/taxonomy 等），子定义再覆盖。
+CreatureDef(
+  id: "bone_dragon",
+  extends: ["tpl_mythic_base", "tpl_undead_base"],
+  tags: ["undead", "dragon", "flying", "fire_immune"],
+  lod_class: Hero,
+  taxonomy: (niche: Apex, body_class: Huge, sapience: Smart, faction_kind: Undead, myth_tier: 3),
+  hp: 1900,
+  armor: (bash: 10, pierce: 8, cut: 8, fire: -10, ice: 20, poison: 100, magic: 30, holy: -30),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(4, 10, 14), reach: 2, cooldown: 30, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.5, 5)]),
+    AttackDef(id: "tail_sweep", dmg: Dice(3, 10, 10), reach: 2, cooldown: 24, accuracy: 0.75, effects: [Knockdown(2)]),
+  ],
+  diet: [Carrion, Prey("deer"), Prey("bison")],
+  habitat: ["cavern", "badlands", "bog", "mountain"],
+  capacity: (per_cell: 0.0, global_cap: 2),
+  brain: (model: StateTable, think_period: 10, base_state: "roam"),
+  locomotion: (layers: [Ground, Air], walk: 0.7, run: 1.2, swim: 0.2, fly: 2.0, climb: 0.0, max_turn_deg: 45, stride_m: 1.4, altitude_max: 80),
+  perception: (sight_cells: 15, hearing_cells: 10, night_sight: 1.0, smell: 0.4, stealth: 0.15, eye_height: 1.8, senses_layers: [Ground, Air]),
+  myth: Some((altitude: (0, 80), immune: [Poison, Ice], phases: 2, state_table: Some("bone_dragon_st"), wound_rest: 3, wound_death: 6)),
+  variants: [
+    Variant(name: "frost", weight: 0.3, biome: Some("glacier"), tags: ["elite"], patch: [ReplaceNum(path: "hp", value: 2200), ReplaceStr(path: "palette", value: "frost"), ReplaceNum(path: "armor.ice", value: 60)]),
+  ],
+  drops: (meat: 120, hide: 2, bones: 30, rare: [("bone_dragon_skull", 0.8), ("dragon_scale", 0.4)]),
+)

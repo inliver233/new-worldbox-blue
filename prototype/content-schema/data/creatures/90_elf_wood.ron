@@ -1,0 +1,18 @@
+CreatureDef(
+  id: "elf_wood",
+  extends: ["tpl_sapient_base"],
+  tags: ["herbivore", "nocturnal"],
+  hp: 85,
+  attack: [
+    AttackDef(id: "longbow", dmg: Dice(2, 6, 4), reach: 8, cooldown: 20, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.3, 3)]),
+    AttackDef(id: "dagger", dmg: Dice(1, 6, 2), reach: 1, cooldown: 10, accuracy: 0.8, effects: []),
+  ],
+  diet: [Plant("fruit"), Plant("seeds"), Prey("deer")],
+  habitat: ["grove", "pine", "rainforest", "meadow"],
+  locomotion: (layers: [Ground], walk: 1.3, run: 2.9, swim: 0.4, fly: 0.0, climb: 0.5, max_turn_deg: 120, stride_m: 0.5, altitude_max: 0),
+  perception: (sight_cells: 12, hearing_cells: 9, night_sight: 0.7, smell: 0.2, stealth: 0.2, eye_height: 0.7, senses_layers: [Ground]),
+  variants: [
+    Variant(name: "high_elf", weight: 0.1, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 15), ReplaceStr(path: "palette", value: "high"), Relative(path: "perception.smell", delta: 0.2)]),
+  ],
+  drops: (meat: 12, hide: 1, bones: 2, rare: [("elven_bow", 0.2)]),
+)

@@ -1,0 +1,26 @@
+// 草案 §2.4 LOD3 神话生物（状态表外置到 state_table: dragon_st）。
+CreatureDef(
+  id: "red_dragon",
+  extends: ["tpl_mythic_base"],
+  tags: ["mythic", "boss", "apex", "dragon", "fire", "fire_immune", "flying", "territorial"],
+  lod_class: Hero,
+  taxonomy: (niche: Apex, body_class: Colossal, sapience: Smart, faction_kind: Hostile, myth_tier: 3),
+  hp: 2600,
+  armor: (bash: 12, pierce: 14, cut: 12, fire: 100, ice: -20, poison: 0, magic: 8, holy: -10),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(4, 10, 20), reach: 2, cooldown: 30, accuracy: 0.8, effects: [ApplyEffect("burning", 0.5, 5)]),
+    AttackDef(id: "claw", dmg: Dice(2, 12, 10), reach: 2, cooldown: 20, accuracy: 0.85, effects: [ApplyEffect("bleeding", 0.6, 4)]),
+    AttackDef(id: "fire_breath", dmg: Dice(5, 12, 15), reach: 6, cooldown: 80, accuracy: 0.85, effects: [ApplyEffect("burning", 0.8, 10)]),
+  ],
+  diet: [Prey("deer"), Prey("sheep"), Prey("bison"), Prey("mammoth"), Prey("reindeer")],
+  habitat: ["mountain", "volcanic", "badlands"],
+  capacity: (per_cell: 0.0, global_cap: 1),
+  brain: (model: StateTable, think_period: 8, base_state: "roam"),
+  locomotion: (layers: [Ground, Air], walk: 0.9, run: 1.8, swim: 0.4, fly: 3.0, climb: 0.0, max_turn_deg: 45, stride_m: 1.6, altitude_max: 140),
+  perception: (sight_cells: 18, hearing_cells: 12, night_sight: 0.9, smell: 0.6, stealth: 0.1, eye_height: 2.0, senses_layers: [Ground, Air]),
+  myth: Some((altitude: (0, 140), immune: [Fire, Poison, Magic], phases: 3, state_table: Some("dragon_st"), aura: Some("dragon_terror"), wound_rest: 3, wound_death: 6)),
+  variants: [
+    Variant(name: "elder", weight: 0.2, biome: None, tags: ["elite", "elder"], patch: [Relative(path: "hp", delta: 600), Relative(path: "attack[0].damage_bonus", delta: 4), ReplaceStr(path: "palette", value: "elder")]),
+  ],
+  drops: (meat: 400, hide: 8, bones: 40, rare: [("dragon_scale", 0.95), ("dragon_heart", 0.4)]),
+)

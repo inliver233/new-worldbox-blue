@@ -374,3 +374,279 @@ Atlas(
 **19 章 24 元素 → 视觉资源映射**（v1：`Stone, Soil, Sand, Wood, Leaf, Ice, Snow, Ash, Wall(8 结构)` + `Water, Lava, Oil, Acid, Mud` + `Steam, Smoke, Gas` + `Ember, Spark, Magic`）：结构类用瓦片/overlay 静态图；5 液体与 3 气体用 4–6 帧循环 + 半透明染色；`Ember/Spark/Magic` 用 fx 4 帧 + 点光/自发光；每种给 `color_ramp` 与 `fx_id` 两条注册表字段，新增元素只需补 ramp+可选 fx 帧，不写新代码 `[依据: R-WG §4.2；WG-35g]`。
 
 **粒子/着色器清单（统一在 `wb_render/src/lighting/` 与 `shaders/`）**：`lighting`（法线+太阳+点光+阴影+HDR→tonemap，输出 `Rgba16Float`；0.20 用 `.wesl`，0.18 用 `.wgsl`；WebGL2 时 128 点光与 SSBO 不能同时默认成立 `[RD-15]`）、`outline`（离线烘描边为主，运行时仅 L8 高亮 alpha 膨胀）、`palette_swap`（1D LUT 或通道遮罩+实例 tint 解释为“色系索引+强度”）、`hit_flash`、`day_night`（四时段表+季节色偏，只作用 L0–L5，先光照后染色）、`shadow`（斜切 alpha 四边形 low/medium；high 可选 SDF）、`water`（双层滚动噪声+深度 α+泡沫帧+冰面换材质）、`wind_sway`（L1/L5 顶点）、`weather`（雨/雪/雾/沙尘全屏）、`bloom`（仅 high，半径 ≤2 px）。**不采用**：全屏 DoF/移轴、CRT/色差默认、GPU 权威 CA（GPU 仅可选视觉叠加）`[X-RA §4；R-WG §4.8；RD-16/RD-18]`。
+
+---
+
+## 5. UI 与图标
+
+### 5.1 HUD、面板与九宫格
+
+- **HUD 结构**（沿用 11 章 §1，R1 只补素材规格）：顶栏 40 px（世界名/种子、年季日时段、人口、建筑、生物）；左侧图层 160 px（8 个图层开关 + 图标 32 px）；右侧观察器/聚落面板 360 px；底栏 56 px（观察/投放/神力三组 + 速度条 1/2/5/10/25/50/100× 与实测值 + 小地图 200×200 + 比例尺）；提示条高 28 px、宽 ≤420 px。
+- **九宫格资源**：窗口面板、标题栏、页签、按钮（normal/hover/pressed/focus/disabled 5 态）、图标按钮、下拉、滑块、滚动条（轨/滑块）、复选框、单选、数字徽章、tooltip 箭头、吐司、分隔线、遮罩——全部用 Aseprite slice 的 9-patch `center` 导出（`ui_<widget>_<state>_<slice>`），颜色来自 9 个主题令牌（见 §1.3），玻璃面用九宫格贴图 + 噪点纹理 + 两层边框，不依赖 CSS `[依据: 11 章 §6.1；ART-B §4.7；X-AT §4.7]`。
+- **像素对齐**：UI 层按逻辑像素 + `UiScale`（RD-21）；图标以 32/48/64 整数倍显示；字体用 Fusion Pixel 12/24 px。若 UI 也需像素完美，用 `scale_factor_override(1.0)` + 整数 `UiScale` 并实测高分屏 `[RD-21]`。
+- **动效**：选中环 2 帧脉动（4–6 fps）、提示 150–250 ms；尊重“减少动态效果”：过渡时长降为 0、关闭脉动、关闭镜头抖动；不改世界信息。
+
+### 5.2 神力工具栏（40+ 能力图标）与图标清单
+
+**清单由注册表并集派生**（不是写死数字）：`toolbar.ron`（工具/投放/图层/面板/速度/导航）+ `species.ron`（物种）+ `biomes.ron`（生境）+ `powers.ron`（神力）+ 资源 5 + 建筑 10 + 状态徽章（文本数字，不画图）。现状约 128 个（47+40+26+5+10）；加上 148 物种 → 每新增物种/生境/神力自动 +1，目标 v1 ≈ 250–320 个 `[ART-28；AT-16；X-AT §7.6]`。
+
+**神力图标分组（对应 [R-WX] §4.2 的 A–E 清单，约 51 项；其中必装 41 项）**：
+
+| 组 | 能力 | 数量 | 图标 id 例 |
+|---|---|---:|---|
+| A 地形画笔 | raise, lower, flatten, smooth, paint_ground, forest | 6 | `icon_power_raise` … `icon_power_forest` |
+| B 天气与水气 | rain, snow, fog, lightning, lightning_storm, heatwave, coldwave, drought, sandstorm, set_weather | 10 | `icon_power_rain`（已有 14 项之一）、`icon_power_sandstorm` … |
+| C 灾变 | fire, quake, volcano, tsunami, flood, meteor, meteor_shower, tornado, tornado_swarm, hurricane, plague, locust, avalanche, nuclear(默认禁用), combo | 15 | `icon_power_meteor` … |
+| D 生物/文明 | spawn_person, spawn_tribe, spawn_herd, spawn_tree, spawn_building, summon_myth, inspire, abundance, heal, harm, fund, mediate | 12 | `icon_spawn_person`、`icon_power_heal` … |
+| E 信仰/神话/时间 | bless, curse, consecrate, relic_grant, ruin_relic, doom_start, pause/step/speed(复用速度图标), undo | 8+ | `icon_power_bless`、`icon_power_undo` … |
+
+**工具条素材规格**：下拉网格 4 列、图标 32 px、标签 11 px；禁用/不可用 = 去饱和 60% + alpha 0.45（WorldBox “不存在物种图标变淡/灰显”先例），不另画；选中 = 鎏金 2 px 外框 `#ffe9b4`；悬停 = 亮度 +10% 或 1 px 内描边；冷却 = 8 段离散环形遮罩（不走平滑渐变，保像素格）；有强度/半径参数的神力在图标下加 1 px 小角标（`icon_power_strength`、`icon_brush_size`）`[ART-29/ART-35；11 章 §4.4]`。
+
+### 5.3 图标制作与检查流程
+
+1. **来源**：正式图标用 Aseprite/像素工具直出 32×32（`.aseprite`）；SVG 仅作概念稿（若保留 SVG：usvg 解析 + resvg 光栅化 + alpha 阈值 128 二值化 + 量子化到图标调色板 + 禁渐变/滤镜 + 断言 alpha∈{0,255}）`[RD-12；ART-30；AT-15]`。
+2. **版式**：32×32 网格、内容区 28×28、四边各 2 px 全透明；1 px `#2a1a12` 描边；左上光源；五级色阶（阴影/主体/受光/高光/描边）；每图标 ≤16 色、不新增盘外色（釉色 ≤8 个令牌）；连通域 ≤3；最小特征 32 px 源下 ≥1.5 px。
+3. **三类视觉语法**：工具 = 圆/珐琅底盘 + 手/器械 + 动作线；物种 = 纯侧身剪影 + 1–2 特征器官（角/鳍/翼/獠牙/冠）；生境 = 方/六边形底盘 + 斜视土层剖面 + 地表纹理。三类须一眼可分。
+4. **五道门 + 三道量化门**：五道门（RGBA 唯一、二值轮廓唯一、四边 ≥2 px 透明、24 px 缩放后唯一、注册表覆盖完整且无孤儿）；三道量化门：非文字对比度 ≥3:1、正文 ≥4.5:1（算法 `(L1+0.05)/(L2+0.05)`，渲染到主题底色上计算）、色盲（deuteranopia/protanopia）模拟后三类语法与选中/禁用仍可分；补 16 px 缩略“类别可分”测试 `[X-AT §5.7；AT-14]`。
+5. **流程**：需求（注册表新增条目）→ 草图 → 32×32 像素稿（Aseprite）→ `export.sh` 导出 → `pack_atlas` 进 `atlas_ui` → `icon_check`（五道门+对比度+24/16 px+色盲）→ contact sheet（1×/2×/4× + 24 px 条 + 黑/白/草地底色）→ 每周人工评审签字 → 写入 `icons.lock.json`（扩为 `art.lock.json`）。漏图 = 构建失败；改图 = 显式 `make art-accept` `[11 章 §5.4；X-AT §6.6、§6.7]`。
+6. **唯一性/可读性/一致性检查**：不只查像素哈希，还要“同主题成组”评审：同一组神力图标共享底盘/色相不影响辨识；物种图标之间轮廓不可共用；`icon_<category>_<id>` 与注册表 id 1:1；同色系哈希记录在 lock 中防止“换色复用”`[依据: 11 章 §4.1 前作 71 支画笔只有 55 种像素的教训]`。
+
+---
+
+## 6. 生产管线与目录结构
+
+### 6.1 `assets/` 目录约定（R4 按此建树）
+
+```text
+assets/
+├─ art/
+│  ├─ src/                      # 可编辑源（Git LFS）
+│  │  ├─ palette/               master.png/.gpl/.ron, ramps/{skin,hair,cloth,fur,wood,stone,water,season,element}.ron
+│  │  ├─ creatures/{base,parts/{head,horn,ear,crest,wing,tail,shell,saddle,crown,back,weapon,carry,feet},species}/
+│  │  ├─ humans/                person.aseprite, clothing/
+│  │  ├─ tiles/                 <biome>.aseprite, corner_<biome>.aseprite, water*.aseprite
+│  │  ├─ deco/  bld/  fx/  ui/  icons/
+│  ├─ data/                     # 手写注册表（非生成物）
+│  │  ├─ palette.ron, anim_map.ron, anim_sets.ron, parts.ron
+│  │  ├─ species_art.ron, biome_art.ron, icon_registry.ron
+│  │  └─ events/*.events.ron
+│  ├─ build/                    # 中间导出（可丢弃，git 忽略/CI 缓存）
+│  │  ├─ sheets/<group>.png/.json
+│  │  └─ parts/<id>_<ramp>.png
+│  ├─ atlas/                    # 入包产物
+│  │  ├─ atlas_{entities,terrain,fx,ui}.png/.ron, atlas_*_n.png（法线）
+│  │  ├─ art_manifest.json, art.lock.json
+│  ├─ licenses/                 SOURCES.csv, LICENSES/<source_id>/*, THIRD_PARTY_NOTICES.txt（生成）
+│  ├─ preview/                  contact_*.png, anim_*.gif, shots/（12 基准）
+│  └─ CREDITS.csv               # 生成：author, license, url, modified, attribution_text
+├─ fonts/                       fusion-pixel-12px/（ttf+OFL.txt）, noto-sans-sc-subset/, jetbrains-mono/
+├─ audio/                       （音频，非本章范围）
+└─ data/                        （游戏内容 RON 根，与 art/data 分开：wb_data 加载）
+
+tools/art/                      export.sh, pack_atlas, check_art, make_preview, gen_tiles, gen_variants, gen_icon_placeholder, accept
+```
+
+**层级原则**：`src` 与 `atlas` 分层；`data` 手写、`atlas`/manifest/lock 生成；**禁止手改生成物**；每个产物带 `source_hash`；`art-vX.Y` tag 标记每个 content drop `[AT-05、AT-23、AT-25]`。与 10 章草案的差异：拆出 `data/`、`build/`、`atlas/` 三层，避免源/生成物混放导致手填 UV。
+
+### 6.2 工具链与 Aseprite 导出流程
+
+| 档位 | 编辑器 | 打包/检查 | 成本 | 结论 |
+|---|---|---|---|---|
+| A 推荐 | Aseprite v1.3.18.x（$19.99/人；每人一份许可；EULA 禁再分发二进制；作品归作者） | 自研 Rust `pack_atlas`（读 `aseprite-loader` 0.4.2 或 Aseprite 导出 JSON）+ `check_art` | $19.99×人数 | 主线 |
+| B 零预算 | Pixelorama（MIT）或 LibreSprite（GPL-2.0，工具本身 GPL 不传染作品） | 同上 | $0 | 备选 |
+| C 加购 | A + TexturePacker（$49.99/人，试用产出禁发布） | 仅需多边形/pivot 可视化时 | +$49.99×人数 | 可选 |
+| AI 辅助 | PixelLab（API/插件，需 Aseprite ≥1.3.7）或 Retro Diffusion | 人工修订 + `ai_assisted` 登记 | 约 $0.01–0.05/图 | 可选，不进构建依赖、API key 不入库 |
+| 地图编辑器 | LDtk（MIT）/Tiled（GPL）只作规格参考与演示关，不发布其运行时 | — | $0 | `[Q-AT-07 倾向 LDtk]` |
+
+**导出流程**：`.aseprite`（tag=AnimState、slice pivot、逐帧时长、`L1…L5` 图层）→ `aseprite -b` 导出 packed sheet + json-hash（§2.3 命令）→ `pack_atlas`（汇总、按组排序、重打包到 `atlas_*`，2 px gutter（fx 1 px）、POT 页、禁旋转、断言 anchor/帧名/调色板/描边/透明边/事件）→ 写 `atlas_*.ron` + `art.lock.json` + `CREDITS.csv` + `THIRD_PARTY_NOTICES.txt` → 运行时只读 RON。**开发期可选**：`bevy_aseprite_ultra` 直接加载 `.aseprite` 热重载（feature 开关，不进基准与发布）。双轨见 `[RD-07；X-RA §5.2]`。
+
+### 6.3 图集打包与大小预算
+
+**内存算术（RGBA8）**：1024²=4 MiB、2048²=16 MiB、4096²=64 MiB。收敛 10 章 §9.2/§9.3 与 13 章 §7 为一表（D-ART-08）：
+
+| 档 | 实体 | 地形 | 特效 | UI | 图集合计 | 法线/字体 | 总纹理预算 |
+|---|---|---|---|---|---|---|---|
+| low | 1024²(4) | 1024²(4) | 512²(1) | 512²(1) | 10 MiB | 0（关法线）+ 字体 ~2 | **≤16 MiB** |
+| medium | 2×2048²(32) | 2048²(16) | 1024²(4) | 1024²(4) | 56 MiB | 法线 1024²×2(8) + 字体 4 → 68，超 64：实体收为 2048²+1024²(20) 或允许 medium 总 80 MiB `[待裁决 Q-ART-04]` | **≤64 MiB（目标）** |
+| high | 3×2048²(48) | 2048²(16) | 2048²(16) | 1024²(4) | 84 MiB | 法线 2048²(16) + 字体 4 = 104 MiB | **≤128 MiB**（与 10 章 §9.2、RD-17 一致） |
+
+- **预算口径**：`atlas_budget` 以“PNG 页尺寸×4 字节”计；法线另计并单列；字体图集（每字体×字号一张）计入总纹理预算；`pack_atlas --report` 输出每页占用率（目标 ≥75%，T0 实装后 ≥80%）与实测 MiB `[ART-04；AT-18；M-20/M-21]`。
+- **打包规则**：border 2 px、shape 2 px（fx 1 px）、inner 0；**禁旋转**；`--extrude` 可选（UV 仍按原 rect，多写 1 px 边供采样）；POT 页；同组资产同页；透明像素 RGB 清零或填描边色防白边；`extrude`/gutter 与“四边 1 px 透明”互补 `[X-AT §6.5]`。
+- **压缩**：PNG 8-bit 索引色或 RGBA8；不用 16-bit；不保留 ICC/垃圾元数据；`oxipng -o 4 --strip safe` 或 zopfli 无损再压；**禁止 pngquant 类有损量化**（改调色板产生噪点）；硬件压缩（ASTC/ETC2/BC）默认不用，仅大图集实测无可见损伤时启用 `[X-AT §6.5]`。
+- **变体/换色落在哪**：ramp 只占 LUT 文本不占图集；预烘成品进图集；5 阶 ramp × 12 色系 ≈ 60 色仅进 `palette.ron`；旗帜/阵营色 16–24 色走实例 tint 或独立小图集。
+
+### 6.4 变体批量生成脚本规格（R4 实现清单）
+
+| 脚本 | 输入 | 输出 | 规则/确定性 |
+|---|---|---|---|
+| `tools/art/export.sh` | `src/**/*.aseprite`、`ASEPRITE_BIN` | `build/art/sheets/*.png/.json` | 逐文件 CLI 调用（§2.3 参数）；缺失 Aseprite 即失败；版本 ≥1.3.7 |
+| `gen_variants` | 模板 `.aseprite` + `palette/ramps/*.png`/`.ron` | `build/art/parts/<id>_<ramp>.png` | 每色系 5 阶精确替换（Aseprite `--palette` 多次 `--save-as`）；描边/高光不换；只替换同 ramp；输出清单写 `variants.json` |
+| `gen_tiles` | `palette.ron` + `biomes.ron` + 噪声种子 | `build/art/tiles/tile_<biome>_corner_<mask>.png`、基瓦 4 变体、blob 47 | 离线生成 dual-grid 16 帧/生境（4-bit 掩码 0–15）；噪声固定种子；**只产离线 PNG，运行时不随机生成**；人工修 10%–20%（崖/岸线）`[ART-B §5.2]`；`biomes.ron` 增删生境自动重建 |
+| `pack_atlas`（Rust） | `build/art/sheets/*`、`data/*.ron`、events | `atlas/*.png` + `atlas_*.ron` + manifest + lock | MaxRects/Skyline 打包、POT、2 px gutter、禁旋转；从 slice pivot 生成 anchor；合并 events；输出 source_hash；重复运行字节一致 |
+| `check_art` | `atlas/*`、`data/*`、`licenses/*` | 退出码 + `art_report.html` | 跑 §7 的 `ART-T01…T26`；阻断项失败退出非 0 |
+| `make_preview` | `atlas_*.ron` + `data/anim_map.ron` | contact sheet（1×/2×/4× + 24 px 条 + 三底色）、按真实时长的 GIF、色盲模拟图 | 供每周评审 `[AT-31]` |
+| `accept` | 当前产物 vs 基线 | 新基线 + diff 图 + lock 更新 | **禁止一键覆盖基线**；必须显式提交 diff `[AT-24/AT-25]` |
+
+**`make art` 流水线顺序**：`export → gen_variants → gen_tiles → pack_atlas → check_art → preview → report`；`make art-check` 只跑静态检查（无需 Aseprite，CI 每次提交）；`make art` 跑全链（content drop/发版）。注册表驱动与 CI 校验（缺图=失败、孤儿=失败、未知模板/色系/部件=启动失败）`[X-AT §6.1、§7.5；AT-23]`。
+
+### 6.5 许可与 credits 清单
+
+**白名单**：CC0 1.0（第一梯队）；OGA-BY 3.0/4.0（须署名，无 ShareAlike，允许 DRM 平台）；CC-BY 4.0（须署名+注明修改+许可链接）；OFL 1.1（字体，随包附 OFL 文本）。**默认禁**：CC-BY-SA 3.0/4.0、GPL 2.0/3.0（衍生素材同许可、与 App Store/DRM 冲突；仅独立 mod 包且主进程批准例外）；CC-BY-NC；无许可/自定义不清的包。**itch 免费包逐包读正文**：Tiny Swords 免费包可商用不可再分发；Sprout Lands、Mystic Woods 免费版仅非商用；LimeZu 付费可商用须署名；Pixel Adventure、DungeonTileset II、Kenney 为 CC0。**商业游戏素材只作风格参考**（禁止清单见 §0.2 第 1 条）`[X-AT §3.1–§3.4；AT-03/AT-04]`。
+
+**五步核查法**：① 留证（抓页面/包内 `LICENSE*`/`README*` 原件到 `assets/art/licenses/LICENSES/<source_id>/`，记 `source_url/fetched_at/author`）；② 读许可字段（标准化字段 + 正文 License/Attribution 段；多许可能选其一者优先 OGA-BY，记明采用哪一个）；③ 过白名单；④ 登记 `SOURCES.csv` + `CREDITS.csv`；⑤ 验证（CI：每个外部资产有 `source_id` 且许可 ∈ 白名单；`CREDITS.csv` 含全部 `attribution_text`；生成 `THIRD_PARTY_NOTICES.txt`；游戏内 Credits 屏文本包含测试）`[X-AT §3.5；AT-02/AT-29]`。
+
+**`SOURCES.csv` 字段**：`source_id, asset_paths, title, author, source_url, download_url, fetched_at, license_listed, license_chosen, drm_clause_waived, attribution_text, modified, modification_note, ai_assisted, sha256, snapshot_dir, approved_by, notes`。**署名格式**（OGA 通用）：`<asset name> by <author> licensed <license>: <url>`；多作者全列；CC-BY 4.0 必注“是否修改”。**外包合同要点**：著作权转让/独占许可、交付 `.aseprite` + slices/tags/palette ramp + 分层 PNG、不得复用/转售、AI 使用声明、验收以 M 指标为准、付款节点 `[AT-32]`。
+
+### 6.6 AI 生成素材登记规则
+
+- **允许**：概念草图、背景/天空/纹理底、图标初稿、变体/配件初稿、非 T0 物种的 idle/walk 基础帧。**禁止 AI 定稿**：T0 物种关键轮廓与图标（T0 关键轮廓 AI 直接像素 = 0%）、所有命中帧/事件帧（人工摆）、描边与调色板（脚本化处理）`[AT-28]`。
+- **入仓前流程**：原创描述 prompt（不含他人 IP/角色）→ 生成 3–5 候选 → 人工筛选（剪影/比例/光源三看）→ 限色到 ramp → 重绘轮廓与 1 px `#2a1a12` 描边 → 对齐 16×24/16×12 网格与锚点 → 打 tag/帧时长/事件 → 跑 M 指标 → 登记。
+- **登记字段**（`art_manifest.json` 与 `species_art.ron` 的 `credits[]`）：`ai_assisted: bool`、`ai_tools: ["pixellab:xxx@2026-12"]`、`ai_prompt_digest`（存哈希摘要，不存全文）、`ai_date`、`human_edit_note`（如“重绘 60% 像素、重描边、限色、重摆关键帧”）、`ai_reviewer`；关键轮廓帧额外标 `human_redrawn: true`。
+- **红线**：总 AI 直接输出像素占比 ≤30%（M-26）；不得作为商标/核心卖点；发行时按 Steam 内容调查表申报、itch 页面按实际勾选；禁止把他人的商业游戏素材作为 prompt/init image/参考图 `[X-AT §2.8.4；Q-AT-02]`。
+- **版权留痕**：保留“AI 草稿 → 人工修改稿”两版源文件与修改说明，形成“人类创造性修改”证据链 `[美国版权局 2025-01-29 报告要点，转引 X-AT §2.8.4]`。
+
+### 6.7 版本、锁与变更规则
+
+- `art.lock.json`：每个帧名 → `(w,h,rect,anchor,duration_ms,events,palette_hash,silhouette_hash,frame_hash,ai_assisted)`；CI 对变更输出“新增/修改/删除”清单 `[ART-B §5.1]`。
+- `atlas_*.ron.version` 与 `source_hash` 每次 `make art` 更新；改图 → 重导出 → 重打包 → lock 变 → 截图回归基线**必须** `make art-accept` 显式更新并附 diff 图；每个 T0 物种记录 `owner`（画师/日期）；外部资产 `source_id`；变体记父模板 id。二进制入 Git LFS（`.gitattributes`），单文件源 ≤2 MB，PNG ≤4 MB/页（M-28）`[AT-25]`。
+
+---
+
+## 7. 验收测试（可脚本化）
+
+### 7.1 编号与闸门
+
+- **统一编号**：`ART-T01…T10` = [ART-B] §6.4 原有 10 项；`ART-T11…T26` = 合并 [X-AT] §4.9/§5.9/§7.5、[ART-B] §6.1 与草案 10 章 §10 后的扩展项；指标门槛沿用 `M-01…M-28`（[X-AT] §5.9 表，本文不重复抄录，只建立映射）。
+- **三道闸**：① 自动闸（每次提交，`make art-check`，无需 Aseprite）：M-01/M-02/M-03、M-06～M-15、M-18～M-23、M-27 与 ART-T01～T07、T11～T19、T21～T24、T26；失败阻断合并。② 构建闸（每次 content drop，`make art`）：生成图集/清单/contact sheet/GIF，跑 ART-T10 截图回归（M-25），输出 `art_report.html`。③ 人工闸（每周评审，12 项清单，见 [X-AT] §6.7）：M-04/M-05/M-16/M-17/M-24/M-26 + 观感项；签字后方可打“可发布”标签 `[X-AT §5.10]`。
+- **已有测试沿用**：草案 10 章 §10.2 的 `stationary_person_keeps_phase`、`gait_phase_is_distance_over_stride`、`foot_anchor_does_not_move_while_working`，§10.3 的 `dragon_wing_tip_does_not_hit`，§4 的 `aggregate_count_equals_roster` 保留原名，分别并入 ART-T04、T14、T18 组。
+
+### 7.2 测试清单（ART-T01…T26）
+
+| ID | 名称 | 断言/计算 | 通过标准 | 对象 | 脚本 / 闸 | 来源 |
+|---|---|---|---|---|---|---|
+| ART-T01 | `palette_lint` | 世界素材不透明像素 ∈ P01–P64；UI 作用域 ∈ UI 调色板；唯一色计数 | 世界 100% 闭合；唯一色 = 64；无重复色 | 全部 PNG | `check_art` / 自动闸 | [ART-B §6.4 #1；ART-01/17] |
+| ART-T02 | `atlas_pack_and_bounds` | 帧无重叠、无越界、gutter ≥2、帧名唯一、`anchor ∈ rect`、`anchor.y ≥ 内容最高点`、`anim ⊆ AnimState`、`rotated=false`、`trimmed=false` | 0 错误 | 图集 | `pack_atlas --check` / 自动闸 | #2 |
+| ART-T03 | `art_events_align_hit` | 近战裁决 tick 与播放的 `hit` 事件帧同一 tick（窗口 ≤1 tick）；挥空也播收招 | 100% 对齐 | 战斗 | 模拟+视图集成 / 构建闸 | #3；ART-08；M-14 |
+| ART-T04 | `gait_phase_from_distance` | 静止 100 tick 相位不变；走一步 phase+1；100 个随机速度下帧率 ∈ [6,15] 或触发降帧；同帧相邻两只相位不同 | 全过 | 动画 | 单测 / 自动闸 | #4；10 章 §10.2 |
+| ART-T05 | `anim_frame_counts_match_table` | `anim_map.ron`/`anim_sets.ron` ↔ `atlas_*.ron` ↔ 本章 §2.2 表帧数一致 | 逐 tag 相等 | 全部 | `check_art` / 自动闸 | #5；M-11 |
+| ART-T06 | `icon_count_equals_registry` | 物种/生境/资源/建筑/神力/工具图标数 == 注册表并集；无孤儿、无重复 | 100% 覆盖；孤儿 0 | 图标 | `check_art` / 自动闸 | #6；ART-28；M-23 |
+| ART-T07 | `icon_unique_rgba_silhouette_24px` | 每图标 RGBA 哈希、二值轮廓哈希、24 px（最近邻+alpha>128）哈希两两不同；四边 ≥2 px 透明；连通域 ≤3；alpha∈{0,255} | 100% 通过 | 图标 | `icon_check` / 自动闸 | #7；ART-32；M-07 |
+| ART-T08 | `transitions_cover_biome_pairs` | 每个 `biomes.ron` 生境有 16 个角块（mask 0–15）；水/岸/崖 3×47 blob 完整；高频 24 帧存在；总帧数 = 预算式 26×16+141+24 | 100%；总数 = 581（26 生境） | 地形 | `check_art` / 自动闸 | #8；ART-11；M-18 |
+| ART-T09 | `species_art_validate` | 未知模板/色系/部件/动画/图集/图标 → 启动失败并报 `species.id` + 字段名；`species.ron` 与 `species_art.ron` 双向覆盖 | 失败用例必报错 | 数据 | `wb_data::validate` / 自动闸 | #9；L19；ART-12 |
+| ART-T10 | `screenshot_matrix` | 4 时段 × 3 缩放（3.5 / 14 / 48 px/格，避开滞回边界）× 固定 LOD 档 + 夜灯 + 春季 + 雨天；固定种子/tick/相机/display_time/画质档/粒子关闭 | MAD ≤2/255；变化像素 ≤0.5%；参考渲染器固定 | 场景 | `wb_app --features screenshot` / 构建闸 | #10；ART-24；M-25 |
+| ART-T11 | `tag_whitelist_and_coverage` | 每个 T0/T1 物种具备必备 tag 集（§3.2；T0 加 gather/build/eat/rest）；无未知 tag、无空 tag | 100% | 源/图集 | `check_art` / 自动闸 | M-10；[X-AT §4.9] |
+| ART-T12 | `duration_bounds` | 所有帧 `duration_ms ∈ [40,300]`；idle/walk 80–250；无 1 fps 级 | 100% | 帧 | `check_art` / 自动闸 | M-12；AT-08 |
+| ART-T13 | `event_frames_exist` | 每个 `fight` 有且仅有一个 `hit` 且帧号 < 帧数；`gather/build` 有 `impact`；`dead` 有末帧 `corpse`；`walk` 有 2 个 `footstep` | 100% | 帧事件 | `check_art` / 自动闸 | M-14；ART-08 |
+| ART-T14 | `foot_anchor_drift` | 站立/作业动画各帧脚底最低不透明 y 极差 ≤1 px；`anchor` 全帧同一像素且在 rect 内；`rest` 等多画布动画显式声明 | ≤1 px | 动画 | 单测 / 自动闸 | M-08；ART-07 |
+| ART-T15 | `loop_seam` | 循环动画首↔末像素差 ≤ 相邻中间帧最大差 ×1.5；非循环不检 | 100% | 循环动画 | `check_art` / 自动闸 | M-13；§2.1 #6 |
+| ART-T16 | `no_vertical_flip_no_rotation` | 图集 `rotated=false`；落盘方向 ⊆ {e,n,s}；`Instance.flip` 仅 bit0；不存在 w 向帧；非对称叠层标记 `flip_with_body=false` | 100% | 图集/代码 | `check_art`+grep / 自动闸 | M-15；ART-10；AT-13 |
+| ART-T17 | `frame_naming_regex` | 帧名/源文件名/图标名匹配 §2.3 正则；无空格、无大写、无重复 | 100% | 全部 | `check_art` / 自动闸 | AT-26 |
+| ART-T18 | `registry_bidirectional_coverage`（缺图检查） | `wb_data` 物种/生境/工具/神力 ↔ `species_art/biome_art/icon_registry` ↔ 图集帧名三向覆盖；孤儿检测（旧版白名单 `_deprecated/`） | 缺失 0；孤儿 0 | 全部 | `check_art` / 自动闸 | [X-AT §7.5]；AT-16 |
+| ART-T19 | `atlas_budget_and_utilization` | 各页尺寸×4 字节之和 ≤ 档位预算；POT；利用率 ≥75%；`source_hash` 与 lock 一致；单页 PNG ≤4 MB | 100% | 图集 | `pack_atlas --report` / 自动闸 | M-20/M-21/M-28；D-ART-08 |
+| ART-T20 | `license_compliance_and_credits` | 每个外部资产有 `source_id` 且许可 ∈ 白名单；`CREDITS.csv` 含全部 `attribution_text`；`THIRD_PARTY_NOTICES.txt` 与 Credits 屏文本测试 | 100%；白名单外 0 | 外部资产/UI | `check_art` + UI 测试 / 自动闸 | M-27；AT-02/AT-29 |
+| ART-T21 | `ai_registration_and_ratio` | 每个 `ai_assisted=true` 帧有工具/日期/人工修改说明；T0 关键轮廓 AI 直接像素 = 0%；总 AI 直接像素 ≤30% | 100% 登记；比例达标 | 全部 | `check_art` / 自动闸 + 人工复核 | M-26；AT-28 |
+| ART-T22 | `icon_contrast_and_colorblind` | 非文字 ≥3:1；正文 ≥4.5:1；deuteranopia/protanopia 模拟后三类语法与选中/禁用可分；16 px 缩略类别可分 | 100% 文本节点；图标主体 ≥3:1 | UI/图标 | `icon_check` / 自动闸 + 人工 | M-22；AT-14 |
+| ART-T23 | `density_and_detail_metrics` | 16×16 基瓦非透明率 55%–85%、边密度 0.20–0.45、色簇 3–7；抖动区 5%–35%、图案 ≤4、循环内相位固定；每生境变体/装饰配额 | 抽检 100% 通过 | 地形/特效 | `check_art` / 构建闸 + 人工 | M-16/M-17/M-19 |
+| ART-T24 | `light_direction_and_night_emissive` | 逐帧左上/右下 3×3 均亮比 >1.15；主光方向人工抽检一致率 100%；夜景发光像素亮度 ≥ 环境同位置 1.8×；emissive 不被夜色乘暗 | 达标 | 角色/建筑/灯光 | `check_art` / 构建闸 + 人工 | M-24；ART-20 |
+| ART-T25 | `variant_whitelist_and_determinism` | 所有变体在 `variants[]` 声明；`hash(world_seed,id,"appearance")` 同种子同外观；T0 ≤6、T2 ≤2；同变体单帧 RGBA 哈希唯一 | 100% | 变体 | `wb_data::validate`+单测 / 自动闸 | [X-AT §6.3、§7.4] |
+| ART-T26 | `display_clock_determinism` | 静止对象帧不变；暂停冻结；水面/火苗相位随 `display_time` 而非 `Time`；固定 dt 跑 120 帧截图 3 次逐像素一致；图集相邻帧不渗色（高饱和边测试图集） | 3 次一致；渗色 0 | 渲染 | 集成测试 / 构建闸 | B10/B11；M-25 |
+
+**CI 命令约定**：`make art-check`（静态全量，<30 s）、`make art`（全链，产出 `art_report.html` 与 `atlas/`）、`make art-accept BASELINE=<name>`（显式更新截图基线并写 diff）、`cargo test -p wb_render --features art-check`（运行 ART-T02/T04/T09/T14/T18/T25/T26 中需 Rust 运行时的部分）。失败输出统一为 `ART-Txx <asset> <expected> <actual>`，便于脚本聚合。
+
+---
+
+## 8. 分阶段美术生产计划（M0–M6）
+
+> 里程碑编号与 16 章一致；每个阶段以 `art_report.html` 的 M 指标 + 截图回归为出口条件。工时为 `[估算，±50%]`，按 1 名全职美术 ≈ 40 h/周 × 80% 有效；并行时按人数线性折算（管线/评审不可压缩）。
+
+| 阶段 | 目标（出口条件） | 新增素材量（帧/个） | 工时（h） | 优先级 | 并行/依赖 |
+|---|---|---|---:|---|---|
+| **M0 管线奠基**（1–2 周） | 目录树 + `palette.ron`（P60 修复、UI 段）+ 字体包（Fusion Pixel 12/24 + Noto 子集 + OFL）+ `export.sh`/`pack_atlas`/`check_art` 骨架 + ART-T01…T26 至少 12 项可跑；虚拟分辨率 640×360 决策并补 B8 测；`art.lock.json`/LFS 就绪 | 0 帧（占位 1 张调色板测试图 + 10 个图标占位） | 60–100（含脚本） | P0 | 依赖 02 的 crate 结构；R4 |
+| **M1 垂直切片** | 1 套人形 base（6 动画×3 向，≈105 帧）+ 10 类部件（头/发/帽/背/武器/负重等）+ 8 体型模板骨架；12–20 个 T0 物种（狼/鹿/兔/羊/熊/鹰/鱼/史莱姆等）；2 个生境满配（草甸、森林：基瓦 8+角块 32+装饰 16）；1 族 10 类建筑（施工 4+完成+损坏 2）；30 个图标（工具 5、投放 5、图层 8、面板/速度/导航、生境 2、神力 14 至少 10）；核心 fx 6 组（雨、火、水花、受击、烟、敲击）；2 套 ramp ×5 阶 | ≈1,400–1,700 帧 / 30 图标 | 260–420 | P0 | R4 渲染 + 10 章；验证图集页数 |
+| **M2 世界可读** | 26 生境基瓦 ≈104 + dual-grid 416 + blob 141 + 高频 24；植被 ≈328；建筑扩到 2 族 ≈110；天气 6 种素材（雨/雪/雾/闪电/沙尘/水花）；图标到 ≈160（+物种 20、生境 26、资源 5、建筑 10）；水面动画 44；道路/雪盖/资源点 50 | ≈1,300 帧 | 520–800 | P0 | 依赖 §4.1 模板；`gen_tiles` |
+| **M3 内容扩展** | 物种扩到 120（补齐 T0 40 + T1 80）；148 候选物种图标全量；神力图标 ≈51 与 148 物种图标齐；灾害 fx（火山、地震、陨石、海啸、龙卷风、蝗灾、瘟疫、雪崩、干旱、洪水）；季节 4 套树冠/草簇；色盲/24 px/16 px 全检；无障碍评审 | ≈2,300 帧 / 图标 +150 | 480–800 | P1 | 依赖 R-CR §6.3 清单；R-WX §3 |
+| **M4 规模化** | T2 180 种（共享模板+换色+图标变体）；14 神话生物（4 龙共用骨架换 ramp + 海怪/利维坦/鹏/鹫/蛟/海蛇/娜迦/凤凰/麒麟/骨龙/九头蛇/巫妖/树精/神祇按 §3.4）；8 神祇/神使；精英/boss 变体与群系适应；神话专属 fx（吐息、触腕、漩涡、涅槃、光环） | ≈2,600 帧（含约 800–1,200 神话帧） | 700–1,300 | P1 | 依赖共用骨架；4 龙合并可省 30% |
+| **M5 打磨与高档** | 法线图（崖/山/建筑/巨兽手绘 + 其余 Sobel 自动生成）；high 档体积光/雾/极光/Bloom；高精度档 `*_hd` 可行性评估（不换轴，仅评估）；全量 contact sheet 评审；纹理预算达成（≤档位）；旧图重描边/调色板闭合复检；性能档验收 | 以返修为主（新增 ≈100–200） | 200–380 | P2 | 依赖 R4 渲染 + B1–B12 实测 |
+| **M6 发布收口** | `CREDITS.csv`/`THIRD_PARTY_NOTICES.txt`/Credits 屏测试；Steam/itch AI 披露表；`art-v1.0` 标签与 lock 冻结；许可终审；截图基线终版；外包补洞与验收签字；Mod 素材规范页 | 返修/补漏 | 80–160 | P0 | 全章出口 |
+| **合计** | 26 生境 + 300 物种 + 14 神话 + 8 神祇 + 250–320 图标 + 全套地形/建筑/特效 | ≈7,600–9,600 帧（基线表）+ 神话扩 ≈800–1,200 → **≈8,400–10,800 帧** | **≈2,300–3,860 h** | | 2 名美术全职约 8–14 个月 |
+
+**降级/裁剪顺序（预算不足时从后往前砍）**：① 神祇减为 4 个核心领域（山/河/海/日）；② 4 色龙合并为 2 色换 ramp；③ T2 从 180 减到 120（图鉴用共享帧 + 图标）；④ 阔叶树季节从 4 套减为 2 套（春/秋）+ 着色器色偏；⑤ high 档体积光/极光后置到 M6 之后。**不可砍**：T0 40 种、26 生境角块 416、148 候选图标、P0 验收门。
+
+---
+
+## 9. 决策记录（建议采纳）与开放问题
+
+### 9.1 本文建议决策 D-ART（主进程确认后写入 25 章）
+
+| 编号 | 决策 | 被否方案与最强论据 | 重访触发 |
+|---|---|---|---|
+| D-ART-01 | 虚拟世界画布主用 **640×360**、低档回退 480×270；模式 B 为主、模式 A 可切 | 480×270 单一方案：对 1280×720 需 2.67× 非整数或黑边；640×360 对 1280×720 精确 2× `[推断，B8 补测]` | B8 实测 480×270 明显更快或 640×360 显存/性能超预算 |
+| D-ART-02 | P60 改为 `#ff3b30`；世界盘 64 色唯一 | 保留“63 色 + 1 预留”：与“64 色去重”验收矛盾，且缺灾异高饱和色 | 新主盘整体替换时 |
+| D-ART-03 | 地形过渡用 dual-grid 416 + blob 141 + 高频 24 = 581 帧 | 两两配对 1,300 帧：作者工时与三生境交界不可维护；3×3 角块 1,040 帧：收益不抵成本 | 需要“每生境可盖任意底”叠加层时（改用 47-blob） |
+| D-ART-04 | 默认 10 fps（100 ms）；逐帧时长 40–300 ms | 12 fps：Aseprite 毫秒存储漂移；2 fps idle：观感僵 | 角色尺寸增大到 32 px 以上时 |
+| D-ART-05 | 动画帧数用 T0/T1/T2 三档（34/18/7 帧）而非统一 34 帧 | 300 种统一 34 帧 ≈30,600 帧、20+ 页 2048²，不可行 | 图集预算上调到 256 MiB 且团队扩编时 |
+| D-ART-06 | 图标正式来源为 Aseprite 像素直出，SVG 仅草稿；图标 ≤16 色 | 继续 SVG 烘焙：抗锯齿/盘外色/两套美术语言 | 需要矢量缩放到 64/128 px 时改用 2× 手绘 |
+| D-ART-07 | AI 直接像素 ≤30%、T0 关键轮廓 0%、逐帧登记 | 全禁 AI：成本与周期不可承受；不限 AI：版权与平台披露风险 | 平台政策或法域变化 |
+| D-ART-08 | 纹理总预算收敛：low ≤16 MiB、medium ≤64 MiB（目标）、high ≤128 MiB（含法线/字体/UI） | 10 章“图集总内存 64 MiB + high 4096²”：数学冲突 | B12 实测或目标机显存变化 |
+| D-ART-09 | 不做 2× 高精度档为默认；只留 `*_hd` 源替换评估 | 直接 32 px/格：与 16 px/格基线、图集预算、R-CR 资产估算同时冲突 | M5 评估证明高清屏收益显著且预算允许 |
+| D-ART-10 | 世界盘与 UI 调色板分段（`palette.ron` 的 `world`/`ui` 段）；描边色 P02 共用 | 强并为一盘：主题令牌与点光/季节色偏是着色参数，不是源素材色 | — |
+| D-ART-11 | 许可白名单 CC0/OGA-BY/CC-BY 4.0；CC-BY-SA/GPL 主线禁 | 允许 CC-BY-SA：LPC 等库可用但衍生同许可+DRM 冲突 | 主进程裁决 Q-AT-01 改变 |
+| D-ART-12 | LOD 阈值唯一表：近 ≥16（16/12.8）、中 6–16（6/4.8）、远 <6；low 档可 8/24 | 10 章 §9.3 的 4/20/32、4/16/16、3.2/12/12：与 §4 冲突 | B1–B12 与场景实测校准后 |
+
+### 9.2 开放问题 Q-ART（送主进程裁决，建议同步写入 INBOX）
+
+| 编号 | 问题 | 倾向 |
+|---|---|---|
+| Q-ART-01 | 虚拟画布 640×360 vs 480×270（需 B8 补测） | 640×360 主、480×270 回退 |
+| Q-ART-02 | medium 档纹理预算 64 还是 80 MiB（实体 2 页 vs 1.5 页） | 允许 medium ≤80 MiB 或实体 2048²+1024² |
+| Q-ART-03 | 14 神话 + 8 神祇是否全部进 v1 美术范围，还是首版 6 神话 + 4 神祇 | 首版 6 神话（龙/海怪/鹏/蛟/鹫/独眼）+ 4 神祇，其余 M4 |
+| Q-ART-04 | 148 候选图标是否全部 v1 必画，还是 T2/T3 用“模板剪影+色系”派生 | 148 全画（图标成本低、图鉴需要），T3 可派生 |
+| Q-ART-05 | 神力 41 必装 vs 51 清单是否全部配图标 | 41 必装；可选 10 项在 `powers.ron` 标 `enabled=false` 且用灰显子集 |
+| Q-ART-06 | 是否允许 CC-BY-SA/GPL 素材进独立 mod 包 | 允许（隔离、不合入主线） |
+| Q-ART-07 | 高精度档 `*_hd` 是否投入 | 仅评估，不排期 |
+| Q-ART-08 | 外包比例与合同模板 | M2 后启动外包（建筑/特效/图标优先） |
+| Q-ART-09 | 群系适应变体（雪地/沙漠毛色）是否 v1 | 仅 4 个广布种（狼/鹿/人/野猪） |
+| Q-ART-10 | 季节 4 套 vs 2 套树冠 | 4 套（阔叶 4 种）优先，预算不足降到 2 套 |
+
+---
+
+## 10. 交接清单（给 R1 第 25 章与 R4）
+
+### 10.1 R1 第 25 章建议章节结构（≥6000 字下限；本文 §1–§8 直接映射）
+
+§0 定位/观感 8 维/学原则不抄素材 → §1 尺寸与占格五元组表 → §2 调色板/明度/抖动/描边/光照/字体 → §3 地形与过渡（dual-grid 581 帧计算式）→ §4 动画状态表/帧率/关键帧/事件帧/锚点/翻转/程序化表现 → §5 生物五轴与 T0–T3 分级/ Mythic 规格/148 分类骨架 → §6 天气/灾害/元素特效与粒子/着色器清单 → §7 图标与 UI 素材规格/无障碍 → §8 工具链/Aseprite CLI/目录/图集预算/许可/AI/credits → §9 验收 M-01…M-28 + ART-T01…T26 + 三道闸 → §10 分阶段计划 M0–M6 → 决策记录与开放问题。
+
+**必须原样落章的编号与表**：`ART-01…36` 与 `AT-01…32` 的采纳/部分/否决清单（可放 fusion-notes，主文件给摘要表）；`M-01…M-28` 全表；`ART-T01…T26` 全表；581 帧计算式；300 种 ≈4,060 帧 / 1,470–2,610 h 估算表；许可白名单/禁例表；`make art` 步骤；`assets/` 目录树；`species_art.ron` 与 `atlas_*.ron` 样例；640×360 虚拟画布规格。**禁止**：不写“默认 2× 高精度档”；不照搬商业素材；不默认 CC-BY-SA/GPL/NC；不把 AI 原图直接入库；不把 64×48 当统一上限；不复制 10 章完整像素圣经（引用 10 章）。
+
+### 10.2 R4 美术工程首批任务（按依赖排序）
+
+1. 建 `assets/art/{src,data,build,atlas,licenses,preview}` 与 `tools/art/`；`palette.ron` 修复 P60 并为 `world`/`ui` 两段；`palette_lint`（ART-T01）。
+2. 实现 `export.sh` + `pack_atlas`（Rust；读 `aseprite-loader` 或 JSON；禁旋转、slice pivot→anchor、events 合并、`source_hash`、`art.lock.json`）；实现 ART-T02/T05/T11–T19。
+3. 接 `wb_data::validate`：`species_art/biome_art/icon_registry/anim_sets/parts/anim_map` 六张 RON 的 schema 与启动校验（ART-T09/T25）；`wb_app` 只映射当前 LOD 档实体（不把 20 万乡民 spawn 成 Bevy 实体）。
+4. 视图层：`DisplayClock`、`AnimPlayer`（累计毫秒取帧、事件帧、`AnimLod`）、距离驱动 Gait、受击闪白/描边/阴影/风摆/天气无状态粒子；`Rgba16Float` 光照 pass。
+5. 图标：`icon_registry.ron` 由 `toolbar/species/biomes/powers` 派生；`icon_check`（五道门+对比度+24/16 px+色盲）；`atlas_ui` 进 `ImageNode+TextureAtlas`。
+6. 资产生成：`gen_tiles`（dual-grid 16 帧/生境）、`gen_variants`（`--palette` 批量换色）、`make_preview`（contact sheet/GIF/色盲图）、`accept`。
+7. 许可/AI：`SOURCES.csv`/`CREDITS.csv`/`THIRD_PARTY_NOTICES.txt` 生成与 CI 校验（ART-T20/T21）；Credits 屏文本测试。
+
+### 10.3 需其他章节配合的改动（跨章，写 INBOX）
+
+- **02 章**：`species.ron` 的 `art` 扩为 `{template, palette_series, parts, scale, anims, hit_body}`（ART-12）；`wb_render` 子 crate 与版本锁定见 RD-01/RD-22。
+- **10 章**：按 ART-01…27 与 RD-01…24 修订（P60、图集预算、LOD 唯一表、dual-grid、Aseprite CLI、动画表补 hurt/swim/fly/神话、截图画幅改 3.5/14/48、flip bit1 删除、idle 4–6 fps、阴影仰角公式自洽）。
+- **11 章**：按 ART-28…36 与 AT-14/15/16 修订（图标注册表派生、像素源替代 SVG、对比度/色盲、`toolbar.ron` 对齐、字体子集化与 Fusion Pixel、禁用态着色）。
+- **13 章**：纹理预算与图集页数表统一（D-ART-08）；过绘/可见实体/LOD 联动（RD-23）。
+- **20 章**：`species_art.ron` 与六张 RON 的 id 双向覆盖；`myth_tier 3/4` 的素材分级映射（§3.2）；`variants[]` 稀疏声明。
+- **21 章**：13 `WeatherKind` → 视觉映射（§4.2）；灾害 `HazardKind` → fx 清单（§4.3）；`weather_snapshot` 供视图只读（WX-37）。
+- **19 章**：24 元素 → `color_ramp`/`fx_id` 注册字段（§4.3）。
+- **26 章**：把 ART-T01…T26 与截图矩阵、素材校验用例纳入 V4 用例；`make art-check`/`make art` 作为 CI 入口。
+
+---
+
+## 11. 来源与局限
+
+- 主要依据：[ART-B] §1–§6（WorldBox 实测、10 参考作品、动画/着色器/过渡/生物五轴/图标/验收/ART-01…36）；[X-AT] §2–§8（Aseprite CLI/JSON/Lua、PixelLab/Retro Diffusion ToS、许可五步法、itch 六包对照、LPC 数据模型、动画默认表、M-01…M-28、目录/RON schema/T0–T3、AT-01…32）；[X-RA] §4–§9（Bevy 0.20.1、像素相机、光照、aseprite-loader、Fusion Pixel、RD-01…24、B1–B12）；[R-CR] §1/§6（六轴、LOD 0–3、148 候选、稀有度、群系）；[R-WX] §2–§5（13 天气、灾害、神力清单）；[R-WG] §4（26 生境、24 元素）；草案 10/11。
+- **未核实/待验证**：640×360 虚拟画布性能（B8 仅覆盖 480×270）；`--filename-format` 展开依 Aseprite 版本；Fusion Pixel 整包体积与缺损字；Aseprite 1.3.18.x 的 `--extrude`+packed 行为；M-04/M-16/M-17/M-24 阈值需实物校准；[ART-B] 标注的 Sea of Stars 分辨率 640×360 仅社区说法；WorldBox 帧时长未公开（GIF 无 duration）；工时均为 ±50% 估算。
+- **明确不做**：3D/HD-2D 几何与深度图、骨骼运行时（Spine 等）、逐墙遮挡、GPU 权威 CA、全屏 DoF/移轴/CRT 默认、有损 PNG 量化、商业素材与未授权字体、AI 原图入库。
+
+---
+
+*（完）*

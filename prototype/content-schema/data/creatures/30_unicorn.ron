@@ -1,0 +1,22 @@
+CreatureDef(
+  id: "unicorn",
+  extends: ["tpl_fantasy_base"],
+  tags: ["herbivore", "rare", "holy"],
+  taxonomy: (niche: Grazer, body_class: Large, sapience: Smart, faction_kind: Neutral, myth_tier: 1),
+  hp: 160,
+  armor: (bash: 2, pierce: 3, cut: 2, fire: 20, ice: 20, poison: 50, magic: 60, holy: 80),
+  attack: [
+    AttackDef(id: "horn", dmg: Dice(2, 10, 6), reach: 1, cooldown: 20, accuracy: 0.8, effects: [ApplyEffect("blessed", 0.3, 60)]),
+    AttackDef(id: "hoof", dmg: Dice(2, 6, 4), reach: 1, cooldown: 14, accuracy: 0.75, effects: [Knockdown(1)]),
+  ],
+  diet: [Plant("grass"), Plant("fruit"), Plant("leaves")],
+  habitat: ["grove", "meadow", "pine"],
+  capacity: (per_cell: 0.0003, global_cap: 12),
+  locomotion: (layers: [Ground], walk: 1.4, run: 3.8, swim: 0.4, fly: 0.0, climb: 0.3, max_turn_deg: 120, stride_m: 0.9, altitude_max: 0),
+  temperament: (aggression: 5, morale: 60, courage: 0.8),
+  variants: [
+    Variant(name: "nightmare", weight: 0.02, biome: None, tags: ["elite", "demon"], patch: [ReplaceStr(path: "palette", value: "obsidian"), ReplaceNum(path: "hp", value: 200), ReplaceStr(path: "faction", value: "hostile")]),
+  ],
+  drops: (meat: 20, hide: 2, bones: 4, rare: [("unicorn_hair", 0.5)]),
+  source: "handwritten",
+)

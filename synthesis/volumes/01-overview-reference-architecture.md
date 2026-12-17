@@ -4,7 +4,7 @@
 >
 > 来源边界：本册基于 20 个专题主报告（重点通读专题 04/05/11/20，其余读取一句话结论、执行摘要与行动项）、蓝图研究（`research-sim-ai-pathfinding-perf.md`、`ext-research-sim-foundations.md`、`ext-research-rendering-animation.md`、`research-prior-lessons.md`、`research-multiplayer-mod-llm.md`、`prototype-results.md`、`evidence-ledger.md`、`00-baseline-review.md`、`R1_CHAPTER_BRIEFS.md`）、只读草案 `00-总纲要.md` / `02-技术栈与架构.md` / `16-里程碑路线图.md`、IDEAS LAB 登记表与 I-01 探索摘要，以及同批分册 `02-world-grid-physics-climate.md` 的已落盘章节。所有结论与最新裁决一致；新冲突只写入 §11 供主进程裁决。
 >
-> 状态戳约定（DR-04 / DR-02）：前作数字使用六档主戳 `【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`（旧规则叠加 `·旧规则`）；本工程原型实测写 `【原型实测·sim-core 2026-12-17】` 并带硬件/负载注记；未实测的预算写 `[推断]`/`[待验证]`；蓝图/设计建议写 `[设计]`。锚点格式统一为 `project_id:path:line` 或“专题 NN §节”。
+> 状态戳约定（DR-04 / DR-02）：前作数字使用六档主戳 `【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`（旧规则叠加 `·旧规则`）；本工程原型实测写 `【原型实测·开发机】` 并带硬件/负载注记；未实测的预算写 `[推断]`/`[待验证]`；蓝图/设计建议写 `[设计]`。锚点格式统一为 `project_id:path:line` 或“专题 NN §节”。
 
 ## 本册导读
 
@@ -34,7 +34,7 @@
 1. **内核不用 ECS 当数据库**（D-03、专题 04）：采用三层混合——场层 32×32 分块 SoA（16 B/格热层，D-01）+ 实体层分域列式表/世代槽位/稳定 u64 ID/稀有组件旁表 + 视图层 Bevy ECS；固定阶段管线（8 阶段）与定向事件/命令队列；Actor 仅作未来联机/跨进程外围服务。
 2. **时间即契约**（专题 05、D-02）：10 tick/s 固定步、400 tick = 1 年、`DAY_TICKS=240`；倍速只多跑 tick 不放大 dt；分频 + 哈希错峰 + 时间轮 + 同线程跨帧“固定工作量”预算；模拟 LOD 由持久状态分区决定，绝不看镜头。
 3. **确定性分级**（D-02）：首版硬门禁是 L1“同构建×同平台×同种子×同命令→逐字节一致”；L2 跨平台靠查表/自研数学逼近；L3 全定点只对锁步热点启用。
-4. **性能的唯一真源是实测**（D-10）：`prototype-results.md` 已测 1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占 8 ms 整步预算 96%）、脏块跳过 0.08–0.98 ms、8 线程 4.6–5.3×、空间查询 1.0–1.1 µs、短 A* 8.6 µs/长 A* 381 µs、流场建场 1.96 ms、分频分组调度 0.103 ms（`【原型实测·sim-core 2026-12-17】`，i7-12700H/20T·Win11，约 50% 背景负载，`PERF_BUDGET.md` 尚待落盘）。结论：全图精算不可行，必须活跃块精算 + 远区积分。
+4. **性能的唯一真源是实测**（D-10）：`prototype-results.md` 已测 1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占 8 ms 整步预算 96%）、脏块跳过 0.08–0.98 ms、8 线程 4.6–5.3×、空间查询 1.0–1.1 µs、短 A* 8.6 µs/长 A* 381 µs、流场建场 1.96 ms、分频分组调度 0.103 ms（`【原型实测·开发机】`，EV-P01…P16，见 `PERF_BUDGET.md` §2.1；i7-12700H/20T·Win11，约 50% 背景负载；`render-demo`/`script-bench`/`wb_headless bench` 尚未实测，GAP-P02/P03/P18）。`PERF_BUDGET.md` v1.0 已落盘并给出三档预算表；结论：全图精算不可行，必须活跃块精算 + 远区积分。
 5. **参考架构六层**：数据定义层（`wb_data`）→ 模拟内核（`wb_world`/`wb_path`/`wb_sim`/`wb_core`）← 契约层（`wb_api`）→ 调度层（阶段表/分频/时间轮/预算/LOD，内嵌于 `wb_sim` 与 `wb_data` 配置）→ 表现与交互层（`wb_render`/`wb_app`）→ 持久化层（`wb_save`）与工具与 Mod 层（`wb_headless`/`wb_script`/`wb_mod`/`wb_net`/`wb_narrative`）。`wb_sim` 不依赖 Bevy/IO/脚本/网络；`wb_save`、`wb_render` 只依赖 `wb_api`。
 6. **MVP 路线 P0–P3**：P0 原型闭环（骨架 + 1024² 生成 + 元素/火水 + 一个可解释个体 + 确定性三件套）→ P1 最小可玩（关系/家庭/劳动链/聚落/存档迁移 + 垂直切片门 V0）→ P2 规模与生态（1024² 默认档 4 ms P95、2048² 压力档、LOD/并行/Auto-Evo-lite）→ P3 历史叙事、Mod 生态、主机锁步联机（D-04）、可选 LLM 叙事层与脚本沙箱。
 7. **IDEAS LAB 三项均为 open/exploring，不进入内核主路径**：I-01 脚本 API 冻结五条硬约束（C-04），建议“L0 数据 DSL 优先 → C-lite 沙箱原型 → D 独立竞技场后置”；I-02 小模型只作离线训练、固定权重、可复现的可选“直觉层”；I-03 内容 API 以 RON + 版本化 schema + 校验 + 文档生成为先。
@@ -163,7 +163,7 @@
 | 热层字节 | 16 B/格（1024² = 16 MiB，2048² = 64 MiB） | `state` 为火/冰唯一权威；`flags` 去火/冰位；`size_of` 断言（A-01/D-01） |
 | 对照种子 | 135 / 136 / 3271（1024²） | 仅复现命名，不作验收阈值（DR-05） |
 
-**证据戳（DR-04）六档主戳**：`【前作实测·现行】`（有构建/规则/种子/步数/口径）、`【旧构建】`（可叠 `·旧规则`）、`【推算】`（明确公式与假设，未运行）、`【代码事实】`（源码/文档可确认，不是性能结果）、`【复盘记录·待复现】`（只有会话记录）、`【未找到依据】`（禁用，只能标 `[待验证]` 或删除）。本工程新增 `【原型实测·sim-core 2026-12-17】`（来自 `prototype-results.md`），须同时注明硬件（i7-12700H/20T·Win11）、负载（约 50% 背景 CPU）、口径（取中位数，3 次运行取中位）。**任何无戳数字视为未验证**（DR-04，R2/R3 审校脚本化检查）。
+**证据戳（DR-04）六档主戳**：`【前作实测·现行】`（有构建/规则/种子/步数/口径）、`【旧构建】`（可叠 `·旧规则`）、`【推算】`（明确公式与假设，未运行）、`【代码事实】`（源码/文档可确认，不是性能结果）、`【复盘记录·待复现】`（只有会话记录）、`【未找到依据】`（禁用，只能标 `[待验证]` 或删除）。本工程原型实测统一戳 `【原型实测·开发机】`（对应 `evidence-ledger.md` 的 EV-Pxx 号段，当前 EV-P01…P16 见 `PERF_BUDGET.md` §2.1/§2.4），引用须带 EV-P 编号并注明硬件（i7-12700H/20T·Win11）、负载（约 50% 背景 CPU）、口径（每项多轮取中位，再 3 次运行取中位）；带 `[波动]` 的项只按量级用，不得写进验收阈值（`PERF_BUDGET.md` §0.3）。**任何无戳数字视为未验证**（DR-04，R2/R3 审校脚本化检查）。
 
 **证据等级（DR-07）**：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断。闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”，不得写“内部实现是……”。研究原型迁移门（DR-06）：蓝图正文引用原型结论须附 fixture + test + 差异说明，或标 `[原型未迁移]`。
 
@@ -310,18 +310,23 @@ grep -rn "unsafe" crates/wb_{core,sim,world,path}/src | grep -v "allow(unsafe_co
 | 7 | 周期 `Periodic` | 否（慢系统按分频注册表 `due()`） | 经济（40 tick）、聚落/政体（120/400 tick）、生态弛豫（月度）、健康/需求、年结、Auto-Evo 批处理提交 | 预算状态机继续跑；`due()` 错峰 | 不做全表扫描；不在同刻集中触发（哈希错峰） |
 | 8 | 事件/发布 `Events & Publish` | 否 | 定向事件派发（`QueueLocal`）、只追加事件账本、编年史游标、`StateHash`（可按 40/400 tick）、`PublishedFrame` 三缓冲发布、`CommandBuffer` 应用 | 诊断计数、预算超限限频告警、脏列汇总 | 不阻塞等待渲染；不做墙钟 I/O |
 
-**每阶段的时间预算示意（默认档 1024²、2000 具名 + 2 万抽象，单步 P95 ≤ 4 ms，`[推断]` 起始分配，待 `PERF_BUDGET.md` 与原型回填）**：
+**每阶段时间预算（默认档 1024²、2,000 具名 + 20,000 统计群体，整步 P95 ≤ 4 ms；来自 `PERF_BUDGET.md` §3.3——阶段 2 拆 2a/2b、阶段 8 拆 events/publish，共 10 行，与 8 阶段不矛盾）**：
 
-| 阶段 | 预算（ms/tick） | 原型实测依据（【原型实测·sim-core 2026-12-17】） |
-|---|---:|---|
-| 1 命令 | 0.05 | 1M 相位分组调度 0.103 ms（含全部到期桶）；命令通常 <1k 条 |
-| 2 环境 | 0.30–0.60 | 1024² 全图 CA 1.79 ms（超 0.30 ms 约 6 倍，必须活跃块 ≤10%：局部笔刷 0.080 ms、动态期 0.408 ms）；8 线程全量 0.404 ms |
-| 3+4 感知/规划（含 AI） | 1.5–2.0 | 无直接原型；由灵感值/思考频率与 `PARTS=16` 控制；`proto` 未覆盖 AI 工作量 `[待验证]` |
-| 5 裁决 | 0.3 | 纯整数比较与有序合并；`OrderKey` 全序 `[推断]` |
-| 6 提交 | 0.5–0.8 | 路径回溯 0.5–0.8 µs/次、流场 1.96 ms/场（分帧 2–3 帧） |
-| 7 周期 | 0.3–0.5 | 经济 40 tick 一次、周期组存储顺序遍历 0.056 ns/到期实体 |
-| 8 事件/发布/哈希 | 0.2–0.3 | 10 万实体存档列编码 1.22 ms 不在热路径；哈希按 40/400 tick 分帧 |
-| **合计 P95** | **≤ 4.0** | 要求 `alloc_per_step.p95 == 0` 回归门（专题 11 M6） |
+| # | 阶段 | 可并行 | 预算 P95（ms/tick） | 实测/推算依据（`【原型实测·开发机】` = EV-P01…P16） |
+|---|---|---|---:|---|
+| 1 | 命令 `apply_commands` | 否 | 0.05 | 量级 <0.01 ms `[推断]`（调度 D 0.103 ms/百万到期条，EV-P15） |
+| 2a | 环境 `environment`（气候/火/水/植被） | 是（按块） | 0.30 | 1024² 全图 CA 1.79 ms（6.0×，EV-P01）；8T 全图 0.404 ms（1.35×，EV-P05）；脏块动态 0.408 ms（1.36×，EV-P03）；局部笔刷 0.080 ms（0.27×）；达标须活跃块 ≤约 100/1024（≤10%）串行，或 8T+活跃块 |
+| 2b | 元素网格物理 `grid_physics`（新增，待 R1 裁决） | 是（按块） | 0.50–0.60（新增） | 估算 64k 活跃元素格 × 10–20 ns/格 = 0.6–1.3 ms `[推断，待实测]`；与 2a 合计 0.8–0.9 ms，使整步预算 4.0 → 4.5–4.6 ms，待裁决（GAP-P15） |
+| 3 | 感知 `perception` | 是（按分区） | 1.00 | 空间查询 1.03–1.11 µs/次（EV-P08）；2,000 可见个体每 tick 全查 ≈2.1–2.2 ms（超 2×），须感知分频 2–4 + 相位错开 + 每 tick 查询上限（如 ≤1,500 次） |
+| 4 | 规划 `planning`（路径 + 效用） | 是（按分区） | 0.80（路径 ≤0.50 + 效用/规则 ≤0.30） | 短 A* median 8.6 µs / p95 27.8 µs（EV-P10）→ 0.50 ms ≈ 58 次 median / 18 次 p95；长 A* median 381 µs、扩展中位 2525（EV-P11）；流场建场 1.96 ms 按 1 ms/tick 分片需 2–3 帧（EV-P12）；**PathQueue 1.0 ms 与规划 0.80 ms 冲突（GAP-P17）待裁决** |
+| 5 | 裁决 `adjudicate` | 否 | 0.25 | 2,000 意图稳定排序 <0.05 ms `[推算]` |
+| 6 | 提交 `commit`（移动/保管/战斗） | 否 | 0.60 | 空间动态操作 46.6 ns/op（EV-P09）→ 2,000 具名移动 ≈0.093 ms；10,000 移动 ≈0.47 ms（占 78%） |
+| 7 | 周期 `cycles`（家庭/聚落/生态/政权） | 否（内部可并行） | 0.40 | 调度 D 0.103 ms/百万到期 18.3%（EV-P15）；真实成本在每个到期实体的 AI 工作量 `[推断]`（GAP-P09） |
+| 8a | 事件 `events` | 否 | 0.20 | 无实测；环形缓冲 + 冷分页 |
+| 8b | 发布 `publish` | 否 | 0.40 | 主线程快照同步 ≤1.5 ms；只发脏 ID，三缓冲 |
+| — | **合计** | | **4.00**（叠加 2b 后 4.5–4.6） | 阶段 P95 之和 > 整步 P95 属正常（不同 tick 达峰）；验收只认 `wb_headless bench`（GAP-P18） |
+
+> 来源：`PERF_BUDGET.md` §3.3（v1.0，2026-12-17，派生自 `prototype-results.md` §sim-core）。AI 真实成本（GAP-P09）、元素层（GAP-P15）、渲染（GAP-P02）尚无实测；`render-demo`、`script-bench`、`wb_headless bench` 均未出数，相关数字不得当验收阈值（`PERF_BUDGET.md` §0.3；DR-06）。
 
 ### 3.4 接口契约草图（`wb_core` / `wb_api` / `wb_sim` 门面）
 
@@ -445,7 +450,7 @@ newworldbox/
 - **表现**：Bevy 内置 `Sprite`/`TilemapChunk` 起步；自研像素相机（约 150 行）；单 pass 光照可后置；无 LOD（或仅渲染 LOD）。
 - **参考项目**：`01-ashfolk`（640²、10 Hz、Worker 隔离、typed-array SoA、`CellSet` 活跃集、每刻 32 行地表，`src/world/cell-set.ts:3`、`src/simulation/tick.ts:1-3`）；`02-gaia-maker`（128×64、单 `Planet` 资源 + 阶段函数 + 双缓冲，`src/planet/mod.rs:135`、`src/planet/heat_transfer.rs:53-102`）；`21-sandspiel`/`22-sands-of-rust` 作为“像素格 CA 的极简边界”参照（4 B/单元、写戳/BCA 四相位），但**不作为主要架构**（A-02）；`05-stella-dei` 作反面：模拟内嵌 GL 调用导致无法无头（专题 19 T135）。
 - **明确不做**：城市经济、政体、Auto-Evo、离屏 rtsim、Mod 脚本 VM、联机；不做落沙像素主玩法。
-- **验收（建议）**：生成 512² 结果同种子逐字节一致；固定种子 2000 tick 两次运行 `world_hash` 一致；500 具名 + 1 万格单步 P95 ≤ 2 ms `[推断]`；常驻内存 ≤ 64 MiB `[推断]`；单文件可离线运行（若走 Web 则 Worker 单在途背压，`01-ashfolk:src/workers/simulation-worker-api.ts:20-25`）。
+- **验收（建议）**：生成 512² 结果同种子逐字节一致；固定种子 2000 tick 两次运行 `world_hash` 一致；按 `PERF_BUDGET.md` §3.7 小档：512² / 500 具名 / 5,000 群体单位，单步 P95 ≤2 ms（P99 ≤4 ms）、稳态内存上限 ≤192 MiB（实际地形 5–6 MiB）、存档 ≤2 MiB、内容档 C0；单文件可离线运行（若走 Web 则 Worker 单在途背压，`01-ashfolk:src/workers/simulation-worker-api.ts:20-25`）。
 - **常见坑**：把 512² 的全量扫描习惯带进 1024²；在 `FixedUpdate` 用 `Time<Real>` 自门控（`02-gaia-maker:src/manage_planet.rs:79`）；每瓦片一个 GameObject（`10-project-porcupine`）；把“每 tick 扩散一格”直接写进 CA 而不做尺度换算（A-03）。
 
 ### 4.3 中型殖民地原型（Medium Colony，本作默认档）
@@ -455,7 +460,7 @@ newworldbox/
 - **数据与内存**：三层混合（`research-sim-ai-pathfinding-perf.md` §1.1）：场层 32×32 分块 SoA（`TerrainBase` 16 B + 按 64×64 懒分配的 `EcoDynamic` 2–3 B/格 + 按活跃 32×32 块分配的 `ElemChunk` 4 B/格）；实体层分域列式表（`Roster`、`Fauna`、`Items`、`Jobs`、`BuildSites`、`Settlements`、`Realms`…）+ 稀有组件旁表（`MythState`、`Inventory`、`BeliefStore`、`Wound`、`Pregnancy`）；视图层 Bevy ECS 仅映射可见/近景实体。
 - **时间与调度**：10 Hz 固定步、8 阶段；阶段 2/3/4 用 rayon 固定分区 `PARTS=16`；分频注册表 `tick_schedule.ron`（系统/周期/相位盐/依赖阶段/预算）；时间轮 4096 桶（覆盖 10.24 年，专题 05 行动项）；重系统（流场、寻路、年度结算）走同线程固定工作量预算状态机；LOD 四档 `Loaded / Settled / Periphery / Background`（D-02），由逻辑状态决定、随存档保存，跨档保持稳定 ID 与守恒闸门（流入/流出/补算，专题 05 避坑 9）。
 - **AI 与寻路**：可见个体 ≤2,000：效用/权重选择 + 纯数据 `Job`（阶段枚举）+ 按 `JobKind` 分桶 driver + 声明式预留三件套（`item/spot/in-transit`，TTL，先匹配后移除）；宏观/离屏角色：考虑式人生事件（带冷却/互斥/候选索引/`parent_seq`，否决算术平均 + ≥0.5 阈值 + 加权抽 1）；寻路：8×8 空间桶 CSR + 32×32 分区连通 + Portal 粗图 + 分帧 A*（384/2048 扩展预算）+ 共享目标流场（`PathQueue` 1 ms/tick 预算，D-06）；影响图只做打分与 12 向 steering，不进寻路代价。
-- **性能预算（默认档）**：单步 P95 ≤ 4 ms；环境阶段 0.30–0.60 ms（活跃块比例目标 ≤10%，见 §3.3 注）；`alloc_per_step.p95 == 0`；稳态内存目标 ≤512 MiB `[推断]`（草案 13 口径）；存档 10 万实体列编码 1.22 ms / 解码 1.38 ms（`【原型实测·sim-core 2026-12-17】`，手写列式 vs serde+bincode 1.54/2.32 ms）；并行 8 线程对全量 CA 4.65–5.25× 且与串行逐字节一致（同前）。
+- **性能预算（默认档）**：单步 P95 ≤ 4 ms；环境阶段 0.30–0.60 ms（活跃块比例目标 ≤10%，见 §3.3 注）；`alloc_per_step.p95 == 0`；稳态内存目标 ≤512 MiB `[推断]`（草案 13 口径）；存档 10 万实体列编码 1.22 ms / 解码 1.38 ms（`【原型实测·开发机】`，手写列式 vs serde+bincode 1.54/2.32 ms）；并行 8 线程对全量 CA 4.65–5.25× 且与串行逐字节一致（同前）。
 - **参考项目**：`06-rim-rs`（引擎无关 `Sim` + 固定阶段 + XML Def/ThinkTree + Bevy 前端只读，`crates/rimworld_sim/Cargo.toml:9-14`、`sim.rs:729`）；`14-space-station-14`（定向事件 + 分发表 + 原型库 + 同线程 3 ms 预算状态机，`EntityEventBus.Directed.cs:533`、`AtmosphereSystem.Processing.cs:620`）；`16-veloren`（在场 ECS + 离屏 rtsim 双轨、稳定 `ActorId`、`(seed+tick)%10` 错峰，`rtsim/src/lib.rs:56-65`、`rule/npc_ai/mod.rs:97`）；`23-thrive`（纯模拟 ECS + 仅视觉投影“同一定义复用三态模拟”，`WorldSimulation.cs:36`、`MicrobeVisualOnlySimulation.cs:12`）；`13-widelands`（时间轮命令队列 65536 桶、`src/commands/cmd_queue.h:28`）；`17-project-alice`（schema SoA + 月度交错摊日，`src/gamestate/system_state.cpp:4957`）；原型 `prototype/sim-core`（CA/空间哈希/A*/流场/存档/调度微基准）。
 - **常见坑**：全图每 tick 扫描（1024² 全量 CA 1.79 ms 已占 4 ms 预算 45%，实测见 `prototype-results.md` 结论 1）；用相机决定 `update_rate`（`06-rim-rs:crates/rimworld_app/src/camera.rs:30-42` 是反例，违反 C-03）；“原槽位 SoA + 到期桶下标列表”（实测 3.09 ms/100 万，比按 `(period, phase)` 分组顺序遍历 0.103 ms 慢约 30×）；并行闭包内 `get_rng()` 或共享写（`02-gaia-maker` 反例）；把 manifest/内容原型做成数组下标引用（`06-rim-rs:sim/save.rs:8-10`）。
 - **验收**：`--threads 1/8` 与分批 1/2/5 终态 `world_hash` 一致；镜头移动/渲染开关/UI 查询不改变哈希（D9 不变量）；中点存读续跑逐字段一致；10 Hz 默认档单步 P95 ≤4 ms 且 `alloc_per_step.p95 == 0`；P0–P1 阶段核心循环无占位（V0 门）。
@@ -476,8 +481,8 @@ newworldbox/
 
 | 维度 | 轻量 2D 瓦片 | 中型殖民地（默认档） | 行星宏观 |
 |---|---|---|---|
-| 地图 / 热层 | ≤512² / ≤4 MiB | 1024² / 16 MiB（+稀疏暖层） | 2048² / 64 MiB（+冷分页/压缩） |
-| 具名 + 抽象人口 | ≤500 + 0 | 2,000 + 20,000 | 20,000 + 200,000 |
+| 地图 / 热层（16 B/格） | ≤512² / ≤4 MiB（实际地形 5–6 MiB） | 1024² / 16 MiB（实际地形 18–22 MiB，全暖层最坏 ≈25.8 MiB） | 2048² / 64 MiB（实际 72–90 MiB，全暖层最坏 ≈101 MiB；+冷分页/压缩） |
+| 具名 + 统计群体 | 500 + 5,000 群体单位 | 2,000 + 20,000 | 大档 8,000 + 80,000；压力档 20,000 + 200,000 抽象人口（显式标注） |
 | 内容档 | C0（40 种/1k 规则） | C1（150/5k） | C2（300/10k） |
 | 核心循环 | 10 Hz 单线程；简单分频 | 10 Hz 8 阶段 + 固定分区 rayon（PARTS=16） | 同左 + 离屏表/积分/年度批处理/可选跳期 |
 | 并行 | 不上（或仅渲染） | 阶段 2/3/4 只读并行 + 串行裁决 | 同左 + 慢作业池（可取消） |
@@ -485,7 +490,7 @@ newworldbox/
 | AI | 效用 + Job + 小 FSM | + 离屏人生事件、LOD 思考频率 | + 宏观事件史 + Auto-Evo-lite + 可选 HTN 关键个体 |
 | 经济/生态 | 可无经济；简单捕食/火水 | T0→T1（库存池/配方/市场），三层生态 | T2–T3（商队/税/国库），Auto-Evo-lite 可选 |
 | 存档 | 简单快照 | 段目录 + 迁移链 + 备份 + 回放 | + 冷热分离/分页/压缩 + 快照 cut-over |
-| 单步预算 | P95 ≤ 2 ms `[推断]` | P95 ≤ 4 ms（硬门） | 压力档 8 ms 级 + 不崩 `[推断]` |
+| 单步预算（P95） | ≤2 ms（P99 ≤4） | ≤4 ms（P99 ≤8，硬门） | 大档 ≤8 ms（P99 ≤16）；压力档 ≤12 ms 尽力（P99 ≤24） |
 | 代表项目 | 01-ashfolk、02-gaia-maker | 06-rim-rs、14-space-station-14、13-widelands、23-thrive | 16-veloren、03-worlds、04-songs-of-foss、17-project-alice、26-worldengine |
 
 **选档决策树**（按问题顺序回答）：
@@ -568,11 +573,11 @@ Q4 某一档实测超预算时怎么办？
   2. 政体与文明（专题 08）：具名名册 + 整数距离桶疆域 + 40/120/400 tick 周期 + `ScheduledEvent` 排程到期复验；稳定度惯性滑动（0.80/0.20）+ 管道化修正；外交/战争分数/白和/求和意愿；附庸防链式；编年史分级与 25 年桶压缩（软上限 600/国）；语义命名 `Meaning→NameBase` + 盐值重抽。
   3. 生态与演化（D-07）：三层生态落地；区域 NPP/承载力慢层；离屏 Auto-Evo-lite（年度批处理，固定工作量 5–20 ms/步，显式种子，`ExternalEffect` 双账本）；群系“后者覆盖”修正为显式 `priority` + `break` + 兜底；冲突/捕食/疾病/蝗灾事件（蝗灾全库零实现，自建为可选）。
   4. LOD 与离屏模拟：`Loaded/Settled/Periphery/Background` 分区、提升/降级三闸门（流入/流出/补算）、离屏表 + 规则事件；宏观“无事件跳期”仅实验开关（默认关，需“跳过 vs 逐刻”等价测试）。
-  5. 性能工程：活跃块 + 分频注册表全覆盖（环境/火/水/元素/感知/家庭/聚落/政权）；同线程预算状态机（流场/寻路/年度结算）；阶段 2/3/4 固定分区 rayon + 串行提交；`wb_headless bench --profile all` JSON 报告、四档预算（512²/1024²/2048²/压力档）、`alloc_per_step.p95==0`、相对基线 P95 退化 >10% 即失败（专题 11 M1）；`PERF_BUDGET.md` 落盘。
+  5. 性能工程：活跃块 + 分频注册表全覆盖（环境/火/水/元素/感知/家庭/聚落/政权）；同线程预算状态机（流场/寻路/年度结算）；阶段 2/3/4 固定分区 rayon + 串行提交；`wb_headless bench --profile all` JSON 报告、四档预算（512²/1024²/2048²/压力档）、`alloc_per_step.p95==0`、相对基线 P95 退化 >10% 即失败（专题 11 M1）；补齐 `render-demo`/`script-bench`/`wb_headless bench` 实测（GAP-P02/P03/P18）并回填 EV-P17…。
   6. 叙事底座：只追加结构化事件账本 `EventRecord{seq, tick, kind, roles, payload, parent_seq, template}` + 分层编年史（`ChronicleEntry`）+ 轻量 salience 标注；故事筛选模式 DSL 的自建最小版（离线/按需查询）；个人史 `LifeArchive.milestones`（只留里程碑与因果链，读取时按观察者投影）。
   7. 渲染增强：光照 1/4 分辨率 + 昼夜/季节色表（单 pass）、渲染 LOD 三档、实例化与动态画质（自动降档只改视觉项）、调试面板（阶段 P95/活跃块/draw call/内存/RSS）。
 - **参考项目**：`17-project-alice`（供需反馈价格环、POP 月度交错、SIMD/双缓冲、`presimulate` 注意 `NDEBUG` 语义——release 730 天 / debug 2 天，专题 09 纠错）；`16-veloren`（rtsim 离屏表、错峰累计 dt、慢作业池）；`23-thrive`（Miche 生态位树与能量守恒式人口、`AutoEvoRun` 状态机、`gameplayPopulations` 与 `ExternalEffects` 双账本；须自修 `new XoShiRo256starstar()` 非确定随机）；`01-ashfolk`（哈希顶极 + 恢复预算 + 种子库）；`04-songs-of-foss`（月度弛豫 0.005/月、粗格气候）；`25-fantasy-map-generator`（统一堆 + 成本表扩张内核、语义命名两步法）；`33-zhulu-rebuild`（编年史分级裁剪、稳定度滑动）；`27-neighborly`（LifeEvent 带否决均值公式）；`36-df-structures`（多态历史事件 134 类、个人史）；`03-worlds` 只作“每格 `CellGroup`/跳日期”反例。
-- **验收指标**：M3 规模基线门（1024² 默认档生成/步耗时 P95/内存/存档字节基线入账；2048² 压力档不崩）；性能门（P95 不回退超过阈值；无每 tick 全量扫描告警）；长跑 400 步四账审计 0 违例；1 年/10 年长跑无幽灵人口/工单龄超限；离线 Auto-Evo 不阻塞主循环且结果可复现；10 万实体存档往返 < 2 ms 量级（`【原型实测·sim-core 2026-12-17】` 手写列式 1.22/1.38 ms）。
+- **验收指标**：M3 规模基线门（1024² 默认档生成/步耗时 P95/内存/存档字节基线入账；2048² 压力档不崩）；性能门（P95 不回退超过阈值；无每 tick 全量扫描告警）；长跑 400 步四账审计 0 违例；1 年/10 年长跑无幽灵人口/工单龄超限；离线 Auto-Evo 不阻塞主循环且结果可复现；10 万实体存档往返 < 2 ms 量级（`【原型实测·开发机】` 手写列式 1.22/1.38 ms）。
 - **常见坑**：把经济与生态做成“生成期冻结一次”（`16-veloren` 运行期 `World::tick` 为空、`25-fantasy-map-generator` 一日冻结经济是反例；D-05 明确运行期必须 tick）；价格做成均衡解（alice 是平滑反馈环不是一般均衡）；用 `Vec`/`HashMap` 迭代顺序做经济结算；Auto-Evo 随机不入档；跳过期的 `deficit` 补偿不做；预算按墙钟（必须固定工作量，专题 11 冲突 5）；让相机驱动模拟 LOD（`06-rim-rs:crates/rimworld_app/src/camera.rs:30-42` 反例）。
 
 ### 5.5 P3 历史叙事 / Mod / 联机 / LLM（生态与发布，3–6 个月量级 `[推断]`）
@@ -706,7 +711,7 @@ Q4 某一档实测超预算时怎么办？
 
 ### 7.1 证据分级、状态戳与数字纪律
 
-**四档证据等级（DR-07 + 基线 §6.2）**：A 源码/官方文档/配置（带路径或符号）；B 多处合理归纳，标 `[归纳]`；C 推断/二手（README 自述、第三方观察），标 `[推断]`/`[自述]`/`[第三方观察]`，进入未验证项。**闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”**，不得写“内部实现是……”。**六档状态戳（DR-04）**见 §2.3；本工程原型结果以 `【原型实测·sim-core 2026-12-17】` 标注并必须带硬件、负载、样本数与口径。**数字纪律**：① 无戳数字视为未验证（R2/R3 脚本化检查）；② 唯一数字来源为 `evidence-ledger.md`（EV-01…EV-30、EV-Pxx）与 `prototype-results.md`（D-10）；③ 旧构建/旧规则数字只作历史下限或案例，不进验收阈值（DR-02：蓝图 13/14 的“前作基线”只引 V2 20,000 步 EV-05）；④ 未找到依据的条目（如 EV-21/EV-27/EV-30 外部 WorldBox 数字）只能标 `[待验证]` 或删除；⑤ 原型结论引用须附 fixture + test + 差异说明或标 `[原型未迁移]`（DR-06）；⑥ 两套 `bench` 表不得混引（EV-01 与 EV-02）。
+**四档证据等级（DR-07 + 基线 §6.2）**：A 源码/官方文档/配置（带路径或符号）；B 多处合理归纳，标 `[归纳]`；C 推断/二手（README 自述、第三方观察），标 `[推断]`/`[自述]`/`[第三方观察]`，进入未验证项。**闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”**，不得写“内部实现是……”。**六档状态戳（DR-04）**见 §2.3；本工程原型结果以 `【原型实测·开发机】` 标注并必须带硬件、负载、样本数与口径。**数字纪律**：① 无戳数字视为未验证（R2/R3 脚本化检查）；② 唯一数字来源为 `evidence-ledger.md`（EV-01…EV-30、EV-Pxx）与 `PERF_BUDGET.md`（v1.0，2026-12-17；由 `prototype-results.md` 派生，统一性能数字与预算口径；引用须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 后台负载”限制）；原型数字回答“量级是否可信”，不是验收阈值（DR-06）；③ 旧构建/旧规则数字只作历史下限或案例，不进验收阈值（DR-02：蓝图 13/14 的“前作基线”只引 V2 20,000 步 EV-05）；④ 未找到依据的条目（如 EV-21/EV-27/EV-30 外部 WorldBox 数字）只能标 `[待验证]` 或删除；⑤ 原型结论引用须附 fixture + test + 差异说明或标 `[原型未迁移]`（DR-06）；⑥ 两套 `bench` 表不得混引（EV-01 与 EV-02）。
 
 **反例警示（前作数字失守，研究 `research-prior-lessons.md` §0）**：两轮前作停在半路的主因不是技术栈，而是四类根因——多真源/“注册了没接线”（L-01/L-02/L-14）；身份、显示与账本脱节（L-03/L-17）；广度先于深度、核心承诺没有做成垂直切片（L-07/L-18）；验证与数字口径失守（L-10/L-11/L-12）。本册的 §5 垂直切片门、§7.2 `verify` 与 §7.3 测试金字塔就是针对这四类根因的机器化回应。
 
@@ -944,7 +949,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大
 
 ### 10.2 文档/引用自查
 
-- [ ] 本册所有数字带状态戳或 `[推断]`/`[待验证]`；原型数字带 `【原型实测·sim-core 2026-12-17】` 与硬件/负载/口径（§2.3、§7.1）。
+- [ ] 本册所有数字带状态戳或 `[推断]`/`[待验证]`；原型数字带 `【原型实测·开发机】`、EV-P 编号（`PERF_BUDGET.md` §2.1）与硬件/负载/口径；预算数字引用 `PERF_BUDGET.md §x`（§2.3、§7.1）。
 - [ ] 所有外部锚点格式为 `project_id:path:line` 或“专题 NN §节”；转引专题的锚点注明“转引专题 NN”；闭源 WorldBox 只写“公开观察/第三方观察”。
 - [ ] 与 `CONFLICT_ADJUDICATION.md`（A-01…A-03、DR-01…DR-08、C-01…C-04、D-01…D-10）无矛盾；新冲突写入 §11 与 INBOX，不改他人文档。
 - [ ] 与 `TERMINOLOGY_GLOSSARY.md` 统一用词一致；首次出现的别名已标一次（如“逻辑刻（tick）”）。
@@ -971,14 +976,14 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大
 
 以下事项截至本册定稿未在 `CONFLICT_ADJUDICATION.md` 中闭环，按“只报告、不改他人文档”的纪律列出，供主进程裁决；其中部分已同时写入 `synthesis/blueprint/INBOX.md`：
 
-1. **`PERF_BUDGET.md` 缺位 vs D-10 指定其为唯一性能数字来源**。D-10 要求“以 `synthesis/blueprint/PERF_BUDGET.md`（由 prototype-results 派生，待产出）为唯一性能数字来源”，但截至本册定稿该文件尚未落盘；`prototype-results.md` 已有 sim-core 微基准完整结果（1024² 1.79 ms/tick、2048² 7.74 ms/tick、脏块 0.08–0.98 ms、并行 4/8 线程 2.9×/5.0×、空间哈希 1.0–1.1 µs、A* 短 8.6 µs/长 381 µs、流场 1.96 ms、存档 1.22/1.38 ms、调度 0.103 ms；i7-12700H/20T·Win11，约 50% 背景负载）。**建议**：主进程尽快由 `prototype-results.md` §sim-core 派生 `PERF_BUDGET.md` 并分配 `EV-Pxx` 编号，或把 D-10 的“唯一来源”改写为“`PERF_BUDGET.md`（待产出前暂以 `prototype-results.md` §sim-core 为准）”，避免各册/章节数字口径漂移。
+1. **性能预算的交接缺口：EV-P 合入、未实测原型与预算冲突**。`PERF_BUDGET.md` v1.0（2026-12-17）已由 `prototype-results.md` 派生落盘，给出 EV-P01…P16、三档预算表（§3.7）与 20 条 GAP-P；但其 §2.4 的 EV-P 登记行尚未合入 `evidence-ledger.md`（§8 待台账 owner 处理）。未实测项：`render-demo`（GAP-P02，B1–B12，预留 EV-P17…P24）、`script-bench`（GAP-P03，EV-P25…P28）、`wb_headless bench` 整机基线（GAP-P18，EV-P29+）。已暴露的预算冲突：`PathQueue 1.0 ms/tick`（专题 07/09）vs `planning 0.80 ms`（路径 ≤0.50 + 效用 ≤0.30）（GAP-P17）；元素层 2b `grid_physics 0.5–0.6 ms` 使总预算 4.0 → 4.5–4.6 ms（GAP-P15，待 R1 裁决拆分 2a/2b 或调总预算）。**建议**：主进程/台账 owner 合入 EV-P 登记行；R1 13 章 owner 裁决 GAP-P17 与 2b 预算；在此之前各册引用预算时保留 `PERF_BUDGET.md` 的“非验收阈值/按量级使用”限定。
 2. **crate 命名与数量未统一**。任务书主 crate 十个（`wb_core/wb_api/wb_world/wb_sim/wb_path/wb_data/wb_save/wb_render/wb_app/wb_script`）；专题 04/13/14/17 另出现 `wb_headless`、`wb_mod`、`wb_net`、`wb_narrative` 与“是否需要 `wb_engine`”；专题 13 建议 `wb_mod`（清单/启用/钩子/配置/VFS）与 `wb_data`（原型库/校验/hash）分列；`wb_api` 是否包含 `runner`（或单列 `wb_engine`）未定；`wb_render` 是否可单独依赖 Bevy 渲染子 crate 标 `[待验证]`（失败则合并进 `wb_app`）。**建议**：主进程发布一张“官方 crate 表”（10 主 + 4 可选 + 装配层归 `wb_api::runner`），写入 02 章与各册。
 3. **脚本每 tick 总预算起始值不一致**。专题 04 §7.5 写“每 tick 脚本总预算（如 ≤ 0.1–0.2 ms 或固定 op 总量）”；I-01 探索摘要写“预算 0.2–0.4 ms / 4 ms”（均为 `[推断]` 起始值，无原型实测）。**建议**：v0 取保守硬上限 0.2 ms（默认关，启用后按实测校准），并在 C-lite 原型中测 µs/调用与内存；以“固定 op 总量（工作量预算）”为主、墙钟仅熔断并记 Fact（与专题 11 冲突 5 一致）。
 4. **16 B 热层字段计数与 `resource` 归属**。A-01/D-01 的文字枚举为 11 个字段（`biome u8 + elev i16 + water u8 + moist u8 + temp i8 + veg u8 + tree u8 + owner u32 + state u8 + flags u8 + flow_dir u8`）= 15 B；第 02 册为凑满 16 B 把草案 03 的第十二字段 `resource`（高 4 位矿种、低 4 位丰度）纳入热层并列为开放项 6。**建议**：主进程在 D-01 增补 `resource: u8`（并确认 `state` 高 4 位用途），保持 `size_of::<CellFields>() == 16` 断言；若不放 `resource`，须明确第 16 字节保留位语义。
 5. **`state` 高 4 位与 `flags` 其余位的分配**（第 02 册 §11 开放项 1/2 的同一问题）。**建议**：`state` 位 0–1 火、2–3 冰、4–7 明确为预留并写入注册表（禁止内容包自行编码）；`flags` 的 `FRESH/BRACKISH/SNOW/BRIDGE/ROAD/LAKE_OUTLET` 与两个预留位在注册表冻结。
 6. **IDEAS LAB 状态与裁决**：`IDEAS_REGISTRY.md` 中 I-01 仍为 `open`（探索报告已产出但无 `debate.md`/裁决），I-02 与 I-03 为 `open`（I-03 注“部分由 content-creature-rules 研究覆盖”）；C-04 已冻结脚本五条硬约束并写入 D-09，但“是否正式采纳 B→C-lite→D 路线、何时辩论 I-02/I-03”未由主进程落笔。**建议**：主进程把 I-01 登记改为 `exploring`（或 `debating`）并排期辩论，明确 I-02/I-03 为 `deferred`（不阻塞 P0–P2）；在 00/02/13 章写入“外围层默认关闭 + 晋升门槛（§8.5）”。
 7. **P0–P3 与草案 M0–M14 的映射未写入 16 章**。本册 §5.1 给出对照（P0≈M0–M3+最小 M6；P1≈M4–M10；P2≈M11–M13+全面 M6；P3≈M14+新增 22/23/24/25/26/27），但草案 16 与 `R1_CHAPTER_BRIEFS.md` 仍按 M0–M14 组织。**建议**：主进程确认对照表并在 16 章加“P 阶段 ↔ M 里程碑”列，避免分册与蓝图各排一套路线。
-8. **`CONFLICT_ADJUDICATION.md` 的“待裁决队列”未标关闭**。该节列出架构范式、模拟循环、AI 架构、确定性、联机、LLM、Mod/脚本、寻路、世界生成、性能预算十项“等待专题完成”，其中前九项已由 D-01…D-10（及 theme-17 的 INBOX 结论）实质裁决，仅性能预算（见第 1 项）尚依赖 `PERF_BUDGET.md`。**建议**：主进程在该节标注“已由 D-xx/themes 关闭”的对应关系，避免读者误以为仍开放。
+8. **`CONFLICT_ADJUDICATION.md` 的“待裁决队列”未标关闭**。该节列出架构范式、模拟循环、AI 架构、确定性、联机、LLM、Mod/脚本、寻路、世界生成、性能预算十项“等待专题完成”，其中前九项已由 D-01…D-10（及 theme-17 的 INBOX 结论）实质裁决；性能预算已由 `PERF_BUDGET.md` v1.0 落盘（余留 EV-P 合入与 GAP-P17 冲突，见第 1 项）。**建议**：主进程在该节标注“已由 D-xx/themes 关闭”的对应关系，避免读者误以为仍开放。
 9. **`wb_net`/`wb_narrative` 与 `wb_api` 的边界细则**：D-04 的 `CommandBatch`/`IntentEnvelope`/`Epoch` 类型放 `wb_api` 还是 `wb_net`；theme-17 的 `NarrativeRecord` 存档段编号（段 21/22）与 `wb_save` 段表未在 12 章正式定稿 `[待验证]`。**建议**：第 06 册与蓝图 12/23/24 章统一段表与类型归属。
 
 > 以上 9 项中，1–3 与 6–8 属主进程可直接裁决的编排/口径问题；4–5 已有第 02 册详细论证；9 由第 06 册与 12/23/24 章协同。本册未自行改动任何他人文档或裁决。
@@ -996,7 +1001,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大
 | **Must** | M7 | 存档版本头 + 迁移链 + 原子写 + 3 代备份 | `SaveHeader`；`migrate_vN_to_vN+1` 纯函数；tmp+replace；旧档金样 + 8 种损坏变体；读档失败不覆盖 | 3–5 人日 / 中 | P0–P1、专题 12 |
 | **Must** | M8 | 一条 `verify` 命令 + 证据包 | §7.2 流水线（fmt/clippy/deps/unit/content/determinism/save/golden/notes/docs + nightly longrun/bench/migrate） | 2–3 人日 / 低 | P0、专题 20 |
 | **Must** | M9 | 只读帧契约 + 表现层分离 | `PublishedFrame` 三缓冲/`ArcSwap`；`SnapshotSync` 只映射可见/近景稳定 ID；工作线程只产 CPU 顶点、主线程上传；镜头/渲染不改哈希 | 3–5 人日 / 中 | P0、§3.2、专题 19 |
-| **Must** | M10 | 证据戳与数字纪律落地 | `evidence-ledger` / `prototype-results` 为数字唯一来源；六档戳 + `【原型实测·sim-core 2026-12-17】`；无戳数字视为未验证；`PERF_BUDGET.md` 落盘 | 2 人日 + 持续 / 低 | 本册 §7、DR-04/D-10 |
+| **Must** | M10 | 证据戳与数字纪律落地 | `evidence-ledger`（EV/EV-P）+ `PERF_BUDGET.md`（实测汇总与预算，派生自 `prototype-results.md`）为数字唯一来源；六档戳 + `【原型实测·开发机】` + EV-P 编号；无戳数字视为未验证；合入 EV-P 登记行 | 2 人日 + 持续 / 低 | 本册 §7、DR-04/D-10 |
 | **Should** | S1 | 三档规模原型与内容档基准 | 轻量/中型/宏观参数表（§4.5）；C0/C1/C2 基准档（40/150/300 物种、1k/5k/10k 规则）；四档预算（512²/1024²/2048²/压力档） | 3–5 人日 / 中 | P1–P2、专题 11 |
 | **Should** | S2 | 分频注册表 + 哈希错峰 + 时间轮 | `tick_schedule.ron`（系统/周期/相位盐/依赖/预算）；时间轮 4096 桶（覆盖 10.24 年）；相位 `hash(seed, system, id) % period`；写 `data_hash` | 3–5 人日 / 中 | P1–P2、专题 05 |
 | **Should** | S3 | 同线程固定工作量预算状态机 + 只读并行 | 流场/寻路/年度结算 `poll(budget)`；阶段 2/3/4 `PARTS=16` 固定分区；串行 `OrderKey` 提交；墙钟只遥测 | 3–5 人日 / 中 | P2、专题 11 |
@@ -1016,7 +1021,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大
 
 1. **[已写草稿] `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-01-reference-architecture.md`** — 《新世界盒》总纲参考架构：六层边界、十主 crate + 可选外围 crate、三层混合内核、8 阶段与单一命令写入口、只读帧契约、三档规模原型、P0–P3 路线与技术栈锁定（Rust + Bevy 0.20.1 + RON + 自研确定性内核）。建议晋升为 `.agents/notes/implemented/architecture/2026-12-17-reference-architecture-six-layers.md`（或保留现名）。
 2. **[已写草稿] `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-01-ideas-lab-adoption-boundary.md`** — IDEAS LAB I-01/I-02/I-03 的外围层定位、已冻结边界与晋升门槛：默认关闭、只产 `Intent`/参数、只读快照、固定工作量预算、失败回退原生、确定性可复现、探索/辩论/裁决留痕。建议晋升为 `.agents/notes/implemented/architecture/2026-12-17-ideas-lab-peripheral-boundary.md`。
-3. **[建议主进程另立] 证据戳与 `verify` 门禁决策**：六档状态戳 + `【原型实测·sim-core 2026-12-17】` + `evidence-ledger`/`prototype-results` 双台账 + 一条 `verify` 流水线（§7）——可与现有 `2026-12-17-knowledge-deliverables-schema.md` 合并或互链。
+3. **[建议主进程另立] 证据戳与 `verify` 门禁决策**：六档状态戳 + `【原型实测·开发机】`（EV-P）+ `evidence-ledger` / `PERF_BUDGET.md`（派生自 `prototype-results.md`）数字来源 + 一条 `verify` 流水线（§7）——可与现有 `2026-12-17-knowledge-deliverables-schema.md` 合并或互链。
 4. **[建议主进程另立] P0–P3 ↔ M0–M14 阶段映射与停止/回退规则**：V0 垂直切片门、M3 规模基线门、内容/存档/性能/发布门与“不换技术栈先缩范围”规则（§5.1、§5.7、§7.4）——写入 16 章时同步立 Note。
 5. **[建议主进程另立] 技术栈版本锁定与依赖禁令**：Bevy `=0.20.1`（或 `=0.18.1`）、`bincode` 禁用、内核 `rand` 禁用、`bevy_ecs` 不进内核、`libm` 钉版/查表、Bevy 子 crate 拆分 `[待验证]`（§6.4–§6.6）——写入 02 章时同步立 Note。
 
@@ -1063,7 +1068,8 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大
 | `synthesis/blueprint/ext-research-rendering-animation.md` | Bevy 版本基线、Sprite/Tilemap/光照参考、字体、音频、原型规格 `render-demo` |
 | `synthesis/blueprint/research-prior-lessons.md` | 前作两轮复盘、根因 L-01…L-18、做法 K-01…K-16、数字审计、PL-01…PL-22 |
 | `synthesis/blueprint/research-multiplayer-mod-llm.md` | 联机/Mod/LLM 结论先行、接口衔接、Phase 建议 |
-| `synthesis/blueprint/prototype-results.md` | `【原型实测·sim-core 2026-12-17】` 全部微基准与结论（i7-12700H/20T·Win11，约 50% 背景负载） |
+| `synthesis/blueprint/PERF_BUDGET.md`（v1.0，2026-12-17；含 `PERF_BUDGET-SUMMARY.md`） | 性能数字与预算的统一入口：EV-P01…P16 实测汇总（§2）、五条硬规则（§0.3）、三档预算表（§3.7）、与草案 13 的 16 条修订（§4）、20 条 GAP-P（§5）、R1 引用规范（§6）；未出实测项标 `[待实测]` |
+| `synthesis/blueprint/prototype-results.md` | sim-core 微基准原始结果与结论（i7-12700H/20T·Win11，约 50% 背景负载；`PERF_BUDGET.md` §2 的底稿） |
 | `synthesis/blueprint/evidence-ledger.md` | EV-01…EV-30 数字唯一来源、六档状态戳定义、引用检查脚本建议 |
 | `synthesis/blueprint/R1_CHAPTER_BRIEFS.md` | 蓝图 27 章逐章任务书与 R1/R2/R3 流程 |
 | `synthesis/blueprint/INBOX.md` | 子进程跨领域发现/纠错/裁决请求的追加式收件箱 |
@@ -1115,7 +1121,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）是“可能大
 | `21-sandspiel` / `22-sands-of-rust` | 4 B 单元 + 写戳；BCA 四相位 + CPU/GPU 对拍漂移；仅作像素格 CA 边界参照（A-02 不做主玩法） | 专题 03/11/20 |
 | `w01-gleba-itch` / `w02-stella-dei-itch` | 闭源/自述：地转风/雨影/洋流 vs 两钟脱节教训 | 专题 01/05 |
 
-### D. 原型与实测数字（【原型实测·sim-core 2026-12-17】）
+### D. 原型与实测数字（`【原型实测·开发机】` = EV-P01…P16，来自 `PERF_BUDGET.md` §2.1 / `prototype-results.md` §sim-core）
 
 硬件 `i7-12700H`（6 P + 8 E，14 核/20 线程，24 MiB L3）、15.8 GiB RAM、Win11；`rustc 1.100.1`、release（thin LTO、codegen-units=1）；测试期间约 50% 背景 CPU 负载，run2 有尖峰；3 次完整运行取中位。关键数字：1024² 全图 CA 1.79 ms/tick（p95 2.47–2.71）；2048² 7.74 ms/tick（1.85 ns/格）；脏块跳过 1024² 动态 0.408 ms（活跃 15.7%）、静止 2.1 µs、局部笔刷 0.080 ms；2048² 动态 0.982 ms（活跃 8.3%）、静止 8.1 µs、局部笔刷 0.124 ms；并行 2/4/8/20 线程 = 1.60×/2.77–3.02×/4.65–5.25×/6.38–6.89×（与串行逐字节一致）；空间哈希 10 万点构建 3.29 ms、半径查询 1.03–1.11 µs、动态操作 46.6 ns/op；A* 短距 median 8.6 µs / p95 27.8 µs（超 384 仅 0.5%），长距 median 381 µs（超 384 为 944/1000）；流场建场 median 1.96 ms、回溯 0.5–0.8 µs；存档 10 万实体 56 B/行：手写列编码 1.22 ms/解码 1.38 ms（逐字节 FNV-1a 占 5.52 ms 应改用 CRC/blake3），serde+bincode 1.54/2.32 ms；调度 100 万条：全量 0.705 ms、错峰过滤 2.63–3.49 ms、预分桶 3.09 ms、分频分组顺序遍历 0.103 ms（6.3×）；RNG PCG32 1.12 ns/u32、xoshiro256** 0.96 ns/u32；fBm 4 倍频 1024² 40.5 ms（仅生成期）。来自 `synthesis/blueprint/prototype-results.md` §sim-core 基准。
 

@@ -1,0 +1,21 @@
+CreatureDef(
+  id: "mammoth",
+  extends: ["tpl_herd_base"],
+  tags: ["herd", "prey", "large_prey", "giant"],
+  lod_class: Herd,
+  taxonomy: (niche: Grazer, body_class: Huge, sapience: Instinct, faction_kind: Wild, myth_tier: 2),
+  hp: 1200,
+  armor: (bash: 6, pierce: 6, cut: 6, fire: 0, ice: 20, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "tusk", dmg: Dice(3, 10, 8), reach: 1, cooldown: 30, accuracy: 0.65, effects: [Knockdown(2)]),
+  ],
+  lifespan_days: (4000, 8000), mature_days: 900,
+  reproduce: (gestation: 600, litter: (1, 1), season: Spring, density_cap: 8, herd_min: 2, mode: Sexual),
+  diet: [Plant("grass"), Plant("leaves"), Plant("fruit")],
+  habitat: ["tundra", "taiga", "grassland"],
+  capacity: (per_cell: 0.0001, global_cap: 12),
+  locomotion: (layers: [Ground], walk: 0.9, run: 1.6, swim: 0.3, fly: 0.0, climb: 0.0, max_turn_deg: 45, stride_m: 1.4, altitude_max: 0),
+  social: (group: Herd, group_size: (3, 10), cohesion: 1500, separation: 2400, alignment: 1000, territorial: true, fear_range: 9, leader: true),
+  perception: (sight_cells: 10, hearing_cells: 8, night_sight: 0.5, smell: 0.5, stealth: 0.05, eye_height: 1.3, senses_layers: [Ground]),
+  drops: (meat: 220, hide: 6, bones: 20, rare: [("mammoth_tusk", 0.9)]),
+)

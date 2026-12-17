@@ -1,0 +1,18 @@
+CreatureDef(
+  id: "dwarf_iron",
+  extends: ["tpl_sapient_base"],
+  tags: ["subterranean"],
+  taxonomy: (niche: Omnivore, body_class: Small, sapience: Sapient, faction_kind: Tribe, myth_tier: 0),
+  hp: 110,
+  armor: (bash: 4, pierce: 4, cut: 6, fire: 2, ice: 2, poison: 2, magic: 2, holy: 0),
+  attack: [
+    AttackDef(id: "warhammer", dmg: Dice(2, 8, 6), reach: 1, cooldown: 22, accuracy: 0.75, effects: [Knockdown(1)]),
+  ],
+  diet: [Plant("fungus"), Plant("grain"), Prey("wild_boar")],
+  habitat: ["mountain", "highland", "cave", "cavern"],
+  capacity: (per_cell: 0.002, global_cap: 400),
+  locomotion: (layers: [Ground, Cave], walk: 1.0, run: 2.2, swim: 0.2, fly: 0.0, climb: 0.3, max_turn_deg: 90, stride_m: 0.45, altitude_max: 0),
+  social: (group: Tribe, group_size: (8, 30), cohesion: 1700, separation: 1500, alignment: 1400, territorial: true, fear_range: 7, leader: true),
+  perception: (sight_cells: 9, hearing_cells: 8, night_sight: 0.8, smell: 0.2, stealth: 0.1, eye_height: 0.55, senses_layers: [Ground, Cave]),
+  drops: (meat: 12, hide: 1, bones: 2, rare: [("iron_ore", 0.8)]),
+)

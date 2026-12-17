@@ -1,0 +1,23 @@
+CreatureDef(
+  id: "imp",
+  extends: ["tpl_fantasy_base"],
+  tags: ["demon", "flying", "fire"],
+  taxonomy: (niche: Predator, body_class: Tiny, sapience: Smart, faction_kind: Demon, myth_tier: 2),
+  hp: 45,
+  armor: (bash: 0, pierce: 0, cut: 0, fire: 80, ice: -10, poison: 20, magic: 30, holy: -30),
+  attack: [
+    AttackDef(id: "claw", dmg: Dice(1, 6, 2), reach: 1, cooldown: 10, accuracy: 0.75, effects: [ApplyEffect("burning", 0.3, 5)]),
+  ],
+  reproduce: (gestation: 20, litter: (2, 4), season: Summer, density_cap: 20, herd_min: 1, mode: Spores),
+  diet: [Prey("hare"), Carrion],
+  habitat: ["volcanic", "badlands", "cavern"],
+  capacity: (per_cell: 0.001, global_cap: 30),
+  locomotion: (layers: [Ground, Air], walk: 1.0, run: 1.8, swim: 0.2, fly: 2.4, climb: 0.4, max_turn_deg: 150, stride_m: 0.3, altitude_max: 40),
+  social: (group: Pack, group_size: (2, 6), cohesion: 800, separation: 1500, alignment: 300, territorial: true, fear_range: 5, leader: false),
+  perception: (sight_cells: 9, hearing_cells: 7, night_sight: 0.9, smell: 0.3, stealth: 0.3, eye_height: 0.3, senses_layers: [Ground, Air]),
+  temperament: (aggression: 45, morale: 30, courage: 0.7),
+  variants: [
+    Variant(name: "fire", weight: 0.2, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 25), ReplaceStr(path: "palette", value: "fire")]),
+  ],
+  drops: (meat: 2, hide: 0, bones: 1, rare: [("imp_horn", 0.5)]),
+)

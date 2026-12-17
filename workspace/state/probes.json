@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:44:38.981Z",
+  "updated_at": "2026-12-17T10:46:28.132Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -377,6 +377,42 @@
       "id": "idea-03",
       "probe": "idea_i03_debate",
       "agent": "a52123c4c4450a543",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch01",
+      "agent": "ade5009c081d2289c",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch02",
+      "agent": "a3a4c416b7e0503f0",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch12",
+      "agent": "a17128da88f1a17ea",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch13",
+      "agent": "a256fed6e1216ae5f",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch15",
+      "agent": "a7e22cedcc39309b2",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_ch17",
+      "agent": "a89a56535c90ee857",
       "status": "dispatched"
     }
   ]

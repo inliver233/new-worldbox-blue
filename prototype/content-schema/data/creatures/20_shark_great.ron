@@ -1,0 +1,26 @@
+CreatureDef(
+  id: "shark_great",
+  extends: ["tpl_predator_base"],
+  tags: ["fish", "aquatic", "aquatic_only", "apex"],
+  patch: [
+    Delete(path: "tags", value: "mammal"),
+    Delete(path: "tags", value: "ground"),
+    Delete(path: "tags", value: "predator"),
+    Append(path: "tags", value: "predator"),
+  ],
+  taxonomy: (niche: Apex, body_class: Large, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 180,
+  armor: (bash: 2, pierce: 5, cut: 5, fire: 0, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(3, 8, 5), reach: 1, cooldown: 16, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.6, 5)]),
+  ],
+  thermo: (min_c: -2, max_c: 32, comfort: (4, 26), endotherm: false),
+  diet: [Prey("fish_school"), Prey("cleaner_wrasse"), Prey("giant_whale")],
+  habitat: ["sea", "deep_sea", "reef", "coast"],
+  capacity: (per_cell: 0.0003, global_cap: 12),
+  brain: (model: Utility, think_period: 6, base_state: "wander"),
+  locomotion: (layers: [Water], walk: 0.0, run: 0.0, swim: 2.6, fly: 0.0, climb: 0.0, max_turn_deg: 60, stride_m: 1.2, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 2200, alignment: 0, territorial: true, fear_range: 7, leader: false),
+  perception: (sight_cells: 10, hearing_cells: 8, night_sight: 0.7, smell: 0.9, stealth: 0.2, eye_height: 0.5, senses_layers: [Water]),
+  drops: (meat: 80, hide: 2, bones: 8, rare: [("shark_tooth", 0.7)]),
+)

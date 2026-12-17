@@ -252,3 +252,14 @@ pub fn make_scene_two_sprites() -> Scene {
 }
 
 pub fn _unused(_: BatchMode) {}
+
+pub fn test_soft_render(fb: &mut [u8], w: u32, h: u32, scale: u32, ta: &Image, ea: &Image, l: &TileLayers, sc: &Scene, order: &[u32], touched: &mut u64) {
+    soft_render(fb, w, h, scale, ta, ea, l, sc, order, touched)
+}
+pub fn test_upscale(src: &[u8], sw: u32, sh: u32) -> Vec<u8> {
+    upscale_2x(src, sw, sh)
+}
+
+pub fn test_blit(fb: &mut [u8], w: u32, h: u32, ta: &Image, sx: u32, sy: u32, dx: i32, dy: i32, scale: u32, flash: u8, flip: bool, touched: &mut u64) {
+    blit(fb, w, h, ta, sx, sy, 16, 16, dx, dy, scale, flash, flip, touched)
+}

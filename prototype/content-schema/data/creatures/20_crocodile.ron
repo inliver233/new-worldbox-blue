@@ -1,0 +1,21 @@
+CreatureDef(
+  id: "crocodile",
+  extends: ["tpl_predator_base"],
+  tags: ["reptile", "amphibious", "solitary"],
+  patch: [Delete(path: "tags", value: "mammal")],
+  taxonomy: (niche: Predator, body_class: Large, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 150,
+  armor: (bash: 4, pierce: 4, cut: 4, fire: 0, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(3, 6, 4), reach: 1, cooldown: 18, accuracy: 0.75, effects: [ApplyEffect("bleeding", 0.5, 4)]),
+    AttackDef(id: "tail", dmg: Dice(2, 6, 2), reach: 2, cooldown: 24, accuracy: 0.65, effects: [Knockdown(1)]),
+  ],
+  thermo: (min_c: 2, max_c: 40, comfort: (14, 30), endotherm: false),
+  diet: [Prey("deer"), Prey("wild_boar"), Prey("fish_school"), Prey("sheep"), Carrion],
+  habitat: ["swamp", "marsh", "river", "lake"],
+  capacity: (per_cell: 0.0008, global_cap: 20),
+  locomotion: (layers: [Ground, Water], walk: 0.8, run: 1.6, swim: 2.0, fly: 0.0, climb: 0.0, max_turn_deg: 60, stride_m: 1.0, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 2200, alignment: 0, territorial: true, fear_range: 6, leader: false),
+  perception: (sight_cells: 8, hearing_cells: 6, night_sight: 0.8, smell: 0.5, stealth: 0.5, eye_height: 0.2, senses_layers: [Ground, Water]),
+  drops: (meat: 40, hide: 3, bones: 4, rare: []),
+)

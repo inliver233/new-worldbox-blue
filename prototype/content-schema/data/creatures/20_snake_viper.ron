@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "snake_viper",
+  extends: ["tpl_predator_base"],
+  tags: ["reptile", "solitary", "venomous"],
+  patch: [Delete(path: "tags", value: "mammal")],
+  taxonomy: (niche: Predator, body_class: Small, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 25,
+  armor: (bash: 0, pierce: 0, cut: 0, fire: 0, ice: 10, poison: 100, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(1, 6, 1), reach: 1, cooldown: 12, accuracy: 0.75, effects: [ApplyEffect("poisoned", 0.6, 40)]),
+  ],
+  thermo: (min_c: -5, max_c: 42, comfort: (12, 32), endotherm: false),
+  diet: [Prey("hare"), Prey("bee_swarm")],
+  habitat: ["savanna", "desert", "rainforest", "marsh"],
+  capacity: (per_cell: 0.002, global_cap: 80),
+  locomotion: (layers: [Ground], walk: 0.8, run: 1.8, swim: 0.6, fly: 0.0, climb: 0.2, max_turn_deg: 90, stride_m: 0.3, altitude_max: 0),
+  social: (group: Solitary, group_size: (1, 1), cohesion: 0, separation: 1600, alignment: 0, territorial: true, fear_range: 4, leader: false),
+  perception: (sight_cells: 6, hearing_cells: 5, night_sight: 0.6, smell: 0.9, stealth: 0.5, eye_height: 0.15, senses_layers: [Ground]),
+  drops: (meat: 2, hide: 1, bones: 1, rare: [("venom_sac", 0.8)]),
+)

@@ -1,0 +1,17 @@
+CreatureDef(
+  id: "griffin",
+  extends: ["tpl_fantasy_base"],
+  tags: ["flying", "predator", "territorial"],
+  taxonomy: (niche: Predator, body_class: Large, sapience: Smart, faction_kind: Neutral, myth_tier: 1),
+  hp: 220,
+  attack: [
+    AttackDef(id: "talons", dmg: Dice(3, 8, 6), reach: 1, cooldown: 16, accuracy: 0.8, effects: [ApplyEffect("bleeding", 0.4, 4)]),
+    AttackDef(id: "beak", dmg: Dice(2, 8, 5), reach: 1, cooldown: 14, accuracy: 0.8, effects: []),
+  ],
+  diet: [Prey("deer"), Prey("hare"), Prey("sheep"), Prey("reindeer")],
+  habitat: ["mountain", "highland", "pine"],
+  capacity: (per_cell: 0.0003, global_cap: 16),
+  locomotion: (layers: [Ground, Air], walk: 1.0, run: 2.5, swim: 0.2, fly: 3.5, climb: 0.3, max_turn_deg: 90, stride_m: 1.0, altitude_max: 90),
+  perception: (sight_cells: 14, hearing_cells: 9, night_sight: 0.7, smell: 0.3, stealth: 0.2, eye_height: 0.8, senses_layers: [Ground, Air]),
+  drops: (meat: 30, hide: 1, bones: 3, rare: [("griffin_feather", 0.6)]),
+)

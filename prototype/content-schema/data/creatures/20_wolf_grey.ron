@@ -1,0 +1,28 @@
+// 草案 §2.4 的完整 LOD2 定义（含继承、两个变体、成长阶段）。
+CreatureDef(
+  id: "wolf_grey",
+  extends: ["tpl_predator_base"],
+  tags: ["pack", "hunted", "domesticable", "territorial"],
+  lod_class: Individual,
+  taxonomy: (niche: Predator, body_class: Medium, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  sprite: "wolf", palette: "grey", loc: "creature.wolf_grey",
+  hp: 45,
+  armor: (bash: 1, pierce: 2, cut: 0, fire: 0, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(2, 6, 3), reach: 1, cooldown: 12, accuracy: 0.75, effects: [ApplyEffect("bleeding", 0.35, 3)]),
+    AttackDef(id: "pounce", dmg: Dice(1, 8, 2), reach: 2, cooldown: 40, accuracy: 0.6, effects: [Knockdown(1)]),
+  ],
+  diet: [Prey("deer"), Prey("hare"), Prey("sheep"), Prey("bison"), Prey("reindeer"), Carrion],
+  habitat: ["pine", "grove", "savanna", "tundra"],
+  capacity: (per_cell: 0.002, global_cap: 120),
+  brain: (model: Utility, think_period: 8, base_state: "wander", fsm: Some("fsm_canid")),
+  social: (group: Pack, group_size: (3, 7), cohesion: 1200, separation: 2000, alignment: 800, territorial: true, fear_range: 6, leader: true),
+  variants: [
+    Variant(name: "white", weight: 0.02, biome: Some("tundra"), tags: ["rare"], patch: [ReplaceStr(path: "palette", value: "white"), ReplaceNum(path: "hp", value: 40)]),
+    Variant(name: "dire", weight: 0.004, biome: None, tags: ["elite", "giant"], patch: [Relative(path: "hp", delta: 40), Relative(path: "attack[0].damage_bonus", delta: 3), ReplaceStr(path: "taxonomy.body_class", value: "large")]),
+  ],
+  stages: [
+    Stage(id: "pup", age: (0.0, 0.25), scale: 0.45, patch: [ReplaceNum(path: "hp", value: 12)]),
+    Stage(id: "adult", age: (0.25, 1.0), scale: 1.0, patch: []),
+  ],
+)

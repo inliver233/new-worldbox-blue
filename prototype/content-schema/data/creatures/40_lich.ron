@@ -1,0 +1,20 @@
+CreatureDef(
+  id: "lich",
+  extends: ["tpl_undead_base"],
+  tags: ["undead", "boss", "mythic"],
+  lod_class: Hero,
+  taxonomy: (niche: Apex, body_class: Medium, sapience: Smart, faction_kind: Undead, myth_tier: 2),
+  hp: 420,
+  armor: (bash: 2, pierce: 4, cut: 4, fire: 0, ice: 20, poison: 100, magic: 60, holy: -40),
+  attack: [
+    AttackDef(id: "staff", dmg: Dice(2, 10, 8), reach: 1, cooldown: 20, accuracy: 0.8, effects: [ApplyEffect("cursed", 0.5, 120)]),
+    AttackDef(id: "death_bolt", dmg: Dice(3, 8, 6), reach: 7, cooldown: 50, accuracy: 0.85, effects: [ApplyEffect("weakened", 0.4, 60)]),
+  ],
+  diet: [Mana, Carrion],
+  habitat: ["cavern", "cave", "badlands"],
+  capacity: (per_cell: 0.0, global_cap: 2),
+  brain: (model: StateTable, think_period: 8, base_state: "rest"),
+  needs: [],
+  myth: Some((altitude: (0, 40), immune: [Poison, Ice], phases: 3, state_table: Some("lich_st"), wound_rest: 3, wound_death: 6)),
+  drops: (meat: 0, hide: 0, bones: 4, rare: [("phylactery", 0.2), ("bone_staff", 0.5)]),
+)

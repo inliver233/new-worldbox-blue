@@ -1,0 +1,21 @@
+CreatureDef(
+  id: "fairy_wisp",
+  extends: ["tpl_fantasy_base"],
+  tags: ["flying", "flock"],
+  lod_class: Herd,
+  taxonomy: (niche: Omnivore, body_class: Tiny, sapience: Smart, faction_kind: Neutral, myth_tier: 1),
+  hp: 18,
+  armor: (bash: 0, pierce: 0, cut: 0, fire: 10, ice: 10, poison: 20, magic: 80, holy: 20),
+  attack: [
+    AttackDef(id: "spark", dmg: Dice(1, 4, 0), reach: 1, cooldown: 10, accuracy: 0.7, effects: [ApplyEffect("stunned", 0.2, 5)]),
+  ],
+  reproduce: (gestation: 30, litter: (2, 5), season: Summer, density_cap: 20, herd_min: 3, mode: Spores),
+  diet: [Plant("nectar"), Plant("fruit")],
+  habitat: ["grove", "meadow", "swamp"],
+  capacity: (per_cell: 0.004, global_cap: 60),
+  locomotion: (layers: [Ground, Air], walk: 0.5, run: 0.8, swim: 0.2, fly: 3.0, climb: 0.0, max_turn_deg: 180, stride_m: 0.15, altitude_max: 30),
+  social: (group: Flock, group_size: (5, 20), cohesion: 1600, separation: 700, alignment: 1300, territorial: false, fear_range: 6, leader: false),
+  perception: (sight_cells: 12, hearing_cells: 8, night_sight: 0.9, smell: 0.1, stealth: 0.5, eye_height: 0.1, senses_layers: [Ground, Air]),
+  temperament: (aggression: 0, morale: 20, courage: 0.5),
+  drops: (meat: 0, hide: 0, bones: 0, rare: [("fairy_dust", 0.4)]),
+)
