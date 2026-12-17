@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T08:48:06.847Z",
+  "updated_at": "2026-12-17T08:52:25.696Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -2233,7 +2233,7 @@
       "language_hint": "Rust/WASM/WebGL",
       "focus": "现代 Rust 落沙元胞自动机（WASM + WebGL）。重点提取：精简的 CA 规则表示、Rust→WASM 边界、WebGL 渲染、模拟循环与分块、可借鉴的极简设计。",
       "local_path": "repos/21-sandspiel",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2325,12 +2325,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a028b8bb5c10ccfb7",
         "report": "reports/21-sandspiel/REPORT.md",
         "summary": "reports/21-sandspiel/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T08:52:13.781Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project"
@@ -4043,7 +4043,7 @@
       "language_hint": "NeoModLoader Mod 开发教程 wiki（git clone modloader.wiki.git）。重点提取：Mod 入口、Harmony 补丁、生命周期、常用游戏 API 暴露方式。",
       "local_path": "web_refs/w06-modloader-wiki",
       "clone_url": "https://github.com/worldboxopenmods/modloader.wiki.git",
-      "status": "cloned",
+      "status": "researching",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -4071,14 +4071,15 @@
         ]
       },
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a623ea62cd8b060e7",
         "report": "reports/w06-modloader-wiki/REPORT.md",
         "summary": "reports/w06-modloader-wiki/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T08:52:25.696Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "web"
       }
     }
   ]
