@@ -108,3 +108,9 @@
 - `node workspace/scripts/audit_blueprint.mjs --strict`：章节 28/28；锚点 1446（失效 0）；跨章引用 27（失效 0）；错误 **0** / 警告 255；已刷新 `synthesis/qa/blueprint-audit-r1.{md,json}`。
 - 自写相对链接扫描（25 个改动 md 文件）：真实断链 **0**。
 - `git diff --check`：无新增空白错误（两处 CRLF 文件提示为既有换行约定）。
+
+---
+
+## 七、后续修复注（2026-12-18，任务 `wbnet-hashcadence-fix`）
+
+- **wb_net HashCadence 已修**：game 分支 `fix/wbnet-hashcadence-fix`（基于 main `a84e261`，其上已有 patrol-C r2 的 `HashCadence → NetHashCadence` 改名）进一步把 `NetHashCadence.keyframe` 改为规范 `wb_api::HashCadence`（`wb_core::hash::HashCadence` 重导出），默认 `sync_every = STATE_HASH_INTERVAL(50)`、`keyframe = HashCadence::default() = Every(400)`；`due_on_tick` 委托规范 `due()`，`OnCommand` 经 `due_on_batch` 映射；新增映射/逐 tick 等价测试。`wb_net` 不再有同名 `HashCadence` 副本（D45 C-03 / F2-P0-03 的 wb_net 项关闭；待主进程合并该分支）。报告：`game/docs/WBNET_HASHCADENCE_FIX_REPORT.md`。

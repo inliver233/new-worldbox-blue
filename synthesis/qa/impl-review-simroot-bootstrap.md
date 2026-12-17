@@ -298,3 +298,35 @@
 - 指纹变化仅因 Genesis 第 4 参写入 `household_count`（`arg_len 3→4` 进入 `story.state_fingerprint`）；3 次 `identical`。
 
 **修复结论**：P1×3 全部闭合，P2×10/12 已修（余 2 项 + 文件拆分登记），注入接口与测试齐备，全门禁通过，**可合并**（仍待 V0-02 收口 A 分支 7 项 P1）。
+
+---
+
+## 12. 修复复核：A 分支 P1×7 / P2×14（fix task `simroot-p1-fix`，分支 `fix/simroot-p1-fix`）
+
+> 基线 `main @ b0eeaf6`（V0-01 契约增量已合入）；worktree `game-worktrees/simroot-p1-fix`。实现报告 §12（`docs/ARCH_SIM_COMPOSITION_ROOT_REPORT.md`）。`feat/v0-05-session-bootstrap` 仍未合 main，本分支不依赖 `bootstrap`/`from_bootstrapped`，衔接步骤已写入实现报告 §12.5。门禁：`cargo fmt --all -- --check` 通过；`cargo clippy --workspace --all-targets --locked -- -D warnings` 通过（exit 0）；`cargo test --workspace --locked` 全绿（58 个 `test result: ok`，exit 0）；`session_root` 21→34、`sim_driver` 6→8、`wb_sim` 单测 +2、`real_driver` 单测 +1。
+
+### 12.1 P1（A 分支 7/7）
+
+| ID | 状态 | 修复摘要 | 复验证据 |
+|---|---|---|---|
+| A-P1-1 | **已修** | `CommandQueue::drain_due_into(now_tick)` 只消费 `commit_tick <= tick`（未来刻保留 pending）；`restore_pending` 恢复未来刻 pending；过去刻仍拒绝；旧错误语义测试改写为 `future_commit_tick_command_waits_until_its_tick` | `command.rs` 新测 2；`session_root`：`future_commit_tick_command_waits_until_its_tick`（tick 1..4 哈希=对照、tick 5 生效）、`commit_tick_equals_current_tick_applies_next_step_and_past_is_rejected`、`future_pending_command_survives_save_restore`、`commit_tick_past_and_duplicate_through_trait_submit` |
+| A-P1-2 | **部分闭合（过渡）** | `PowerHost::apply_power` 与阶段 1 回执 `affected` 口径一致；`save.rs` 未知 `CommandKind` 显式报错（不写 255）；`GameSession::submit` 立即回执 + 阶段 1 `PowerUsed/PowerRefused` 权威事件。完整 `PowerRuntime` 仍待 `feat/i6-powers-handlers` 合并 | `power_handler_trait_roundtrip`、`game_session_trait_object_reports_events_and_chronicle` |
+| A-P1-3 | **已修** | `ports.rs`：`impl GameSession`/`SessionSaveSource` for `SimSession`、`SimSessionDriver: SessionDriver`；`chronicle.rs`：`impl ChronicleView for StoryState`（`SimChronicle`）；`session_config`/`phase`/`session_events` 字段与 `WorldCreated`/`PowerUsed`/`PowerRefused`/`Chronicle`/`Notice` 事件；`TickReport.due_systems = systems_run` | `game_session_trait_object_reports_events_and_chronicle`、`session_save_source_and_restore_via_loaded_session` |
+| A-P1-4 | **部分闭合（待 v0-05 合并）** | `SimSystem::{as_any, as_any_mut, as_chronicle}` + `SimSession::{system_as, econ_state, life_state, ai_state, story_state, poli_world, weather, hazards}`；`LifeSystem::new` 标注夹具。`from_bootstrapped` 注入待 v0-05 合并（§12.5 列出需补字段/注册 `WeatherSystem`） | `builtin_system_states_are_downcastable` |
+| A-P1-5 | **已修** | `WeatherSystem`（`Phase::Environment`, order 10）包装 `wx::Weather`+`HazardTable`，调 `step_weather`/`step_hazards`，`state_hash` 映射 `PartsHash.weather`，内置系统 5→6 | `weather_system_runs_in_environment_phase_and_is_deterministic`、`save_restore_preserves_weather_and_all_system_hashes`、`sim_driver::save_load_preserves_weather_and_all_system_hashes` |
+| A-P1-6 | **已修** | `StepOutcome.wheel_due: Vec<ScheduledOp>` + `auto_save_due` + `SessionEvent::Notice{NOTICE_AUTO_SAVE}` | `wheel_due_events_are_exposed_and_auto_save_is_flagged` |
+| A-P1-7 | **已修** | `SimView` 持不可变地形快照 `Arc<Vec<TerrainBase>>`；每 tick 末按脏块 `Arc::make_mut` 写时复制；跨 tick 旧视图不变 | `view_is_immutable_snapshot_across_ticks`、`world_view_covers_all_terrain_columns` |
+
+### 12.2 P2（14 项中修 10 项 + 4 项登记/他分支覆盖）
+
+- **已修**：A-P2-1（命令编码错误路径 + 载荷 v2）、A-P2-2（`ai_budget_units` 生效）、A-P2-4（`RealDriver` 哈希缓存）、A-P2-7（`CommandQueued` power id + `build_notes` 真实驱动说明）、A-P2-8（`over_budget`/同阶段欠计）、A-P2-9（死代码清理）、A-P2-10（载荷 v2 恢复 `view_seq/speed/paused/step_pending/epoch/content_hash/mode`、`epoch` 先于重放、`sim_save` 校验 tick）、A-P2-11（`systems_run` 与 `due_systems` 分离）、A-P2-13（报告/注释措辞）、A-P2-14（+18 测试覆盖全部列出缺口）。
+- **登记**：A-P2-3 由 `feat/v0-05-session-bootstrap` 修复分支覆盖（避免重复改动）；A-P2-5（ToyDriver fixtures 降级，CLI 兼容待裁）；A-P2-6（`wb_api::sim` R0 v0.4 候选登记，文档项）；A-P2-12（`host.rs` 仍 >800 行，端口已拆 `ports.rs`/`chronicle.rs`）。
+
+### 12.3 行为变化与衔接
+
+- 内置系统 5→6（`weather` 首位）：`system_names()` 变化、`parts.weather` 非零、`world_hash` 与 `--driver sim` 64 位哈希投影变化；测试均自洽/双实例对照，无硬编码金值需重录。
+- 存档载荷 `WSIM` v1→v2（旧 v1 不接受）。
+- 与 `v0-05` 合并要点：`from_bootstrapped` 补初始化 4 个新字段 + 注册 `WeatherSystem`；`systems.rs`/`session/mod.rs` 并集；详见实现报告 §12.5。
+- 仍 open：`PowerRuntime`/52 神力（待 i6-powers-handlers）、`GameSession::submit` 与固有 `SimSession::submit` 同名（返回类型不同，V0-02 可改名）、`SessionConfig.mode` 未驱动 bootstrap、`content_hash` 取生成头（V0-04 统一）、`hook_intents` 不入档、`highwater` 全零（V0-03）。
+
+**复核结论**：A 分支 P1×7 全部处理（6 项完全闭合，A-P1-2/A-P1-4 的跨分支部分明确登记待 i6-powers/v0-05 合并）；P2×10/14 已修 + 4 项登记；新增 18 测试；fmt/clippy/workspace tests 全绿；**可合并 main**（合并后 v0-05 分支需按 §12.5 做 4 处衔接）。

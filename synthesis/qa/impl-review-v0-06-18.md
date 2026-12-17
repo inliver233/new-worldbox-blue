@@ -182,3 +182,99 @@
 - 基准与长跑在共享开发机（非空闲）上复跑；耗时绝对值受并发构建影响，仅确定性结果（哈希/计数/内存估算/生成哈希）可逐位对账。
 - 审校期间 main 由 `96a9a4a` 推进到 `b0eeaf6`（合入 V0-01）；V0-06/V0-18 后续合并时若 main 再前进，需以最新头复核冲突与 `SimDriver`/`EntityExtView` 契约。
 - 未运行 `wb_app --soak 600`（FPS/draw_calls/整机 RSS）——属 V0-10/12/16 范围，本审校只覆盖无头 `wb_headless longrun` 与 `scripts/soak.mjs`。
+
+---
+
+## 5. 修复复验（任务 `v0-18-soak-fix`，分支 `feat/v0-18-soak-longrun` @ `3debb34`）
+
+> 复验对象：`feat/v0-18-soak-longrun` 修复提交 `3debb34`（worktree `game-worktrees/v0-18-soak-longrun`），已 `git merge main`（合入 `a84e261`，含 `9a12f0e` M-14 哈希单源/`GEN_VERSION=3` 与 `195a3c5` 测试金值重录）。修复环境：`CARGO_TARGET_DIR=E:ust	arget-soak`，Windows 11，rustc 1.100.1，共享非空闲机。
+>
+> 结论：**P1×4 已全部修复，P2×11 已全部修复（11/11）；真实 driver 已接入，真实门禁复跑产生真实 FAIL（内核尖峰），门禁不再被 toy 假通过**；可合并。
+
+### 5.1 P1 修复核验（4/4）
+
+| 编号 | 修复内容 | 核验证据 |
+|---|---|---|
+| P1-1 `gate_eligible` | `LongrunReport` 新增 `gate_eligible`/`gate_status`/`world_stepped`/`events_semantics` 与 `verdict.gate_eligible`；`compute_gate_eligibility`（仅 `driver=="sim"` + `gen.ran` + `ticks>0` + 无 panic/error + 完整 tick 为 `ELIGIBLE`，否则 `NOT_ELIGIBLE_*`）；`--ticks 0` 改判 WARN；退出码：0=门禁 PASS/WARN，2=FAIL，**3=PASS/WARN 但非门禁**；`soak.mjs` 对非门禁 `overall_verdict=PENDING`、默认退出码 3、`--allow-toy` 才 0（摘要仍 PENDING/`gate_eligible=false`）；`longrun_thresholds.json` 增 `gate_eligibility` 规则 | release 实跑：`--driver toy` 512²/2000t → `gate_eligible=false`、`gate_status=NOT_ELIGIBLE_TOY_DRIVER`、`world_stepped=false`、退出码 **3**；`soak.mjs --quick --driver toy` → `overall_verdict=PENDING`、退出码 **3**（`--allow-toy` → 0） |
+| P1-2 RealDriver 接入 | `DriverKind::{Toy,Sim}`；`resolve_driver("auto"/"sim"/"real") → Sim`（`RealDriver` 包装 `wb_sim::session::SimSession`，`driver="sim"`）；`execute_longrun` 真实构造 `RealDriver`；`auto` 仅 `SimSession` 初始化失败回退 toy 并注明，显式 `sim/real` 失败报错（退出码 1）；`list`/USAGE/notes 更新 | 单测 `longrun_driver_selection_and_availability`/`longrun_gate_eligibility_matrix` 通过；集成 `longrun_cli_driver_sim_and_real_use_real_driver`（`auto/sim/real` → `driver="sim"`、`world_stepped=true`、无回退）、`longrun_cli_auto_real_gen_is_gate_eligible`（真实生成 + auto → `gate_eligible=true`/`ELIGIBLE`）通过；release `--driver auto` 实际步进 `SimSession`（hash `0x6094ad35a6b073aa`，metrics `tick=2000/due_systems=114415`） |
+| P1-3 合并 main + `type Command` | 合并 main `a84e261`；`cli.rs`/`lib.rs` 冲突取并集（main 的 `gen_progress`/`real_driver`/`scenario_runner`/`sim_save` + 本分支 `longrun`）；`PanicDriver` 补 `type Command = Command;`；main 最新金值/测试（`GEN_VERSION=3`）保留 | `cargo check -p wb_headless --all-targets --locked` 通过；`cargo test -p wb_headless --test full_stack` 16 passed + 2 ignored；workspace 测试全绿 |
+| P1-4 verify.mjs 参数 | 带入 `scripts/verify.mjs` + `scripts/verify.config.json`（源 `feat/i0-verify-entry`）；`stageLongrun` 重写为本 CLI 实际参数：3 个 seed（135/136/3271）× 20,000 tick + seed 135 × 32,000 tick，`--driver auto --progress-every 0 --out <evidence>/longrun_*`；移除 `--maps/--audit-every/--save-at/--compare-end/--genealogy` | `node --check scripts/verify.mjs` 通过；`node scripts/verify.mjs --list` 显示 `longrun 512^2×20,000 (seeds 135/136/3271) + 32,000 real-driver soak`；`grep` 确认旧参数仅存于注释 |
+
+### 5.2 P2 修复核验（11/11）
+
+1. 测试计数改正（`longrun.rs` 单测 14 项 + `cli.rs` 2 项、集成 8 项；`wb_headless --lib` 82 项）。
+2. 阈值口径注：`longrun_thresholds.json` v1.1 + 报告 §5 说明 2.32/4.00 阶段分配 vs R0 TIER-02 4.0/8.0。
+3. `--ticks 0` → `evaluate_budget` WARN（`ticks=0` 理由）+ `gate_eligible=false` + 退出码 3（单测/集成覆盖）。
+4. `world_stepped: bool` 顶层字段；toy 下 notes 明示内存代理平凡。
+5. `events_total` 语义：`events_semantics="driver_step_report_events"` + notes。
+6. `soak.mjs`：schema 校验（缺/非数值 `step_ms`/`kind`/ticks → FAIL，不再默认 0）、`ticks_completed!=ticks_requested` → FAIL、`ticks==0` → WARN、`gate_eligible` 透传、PENDING 退出码 3。
+7. 真实生成路径自动化测试 `longrun_cli_auto_real_gen_is_gate_eligible`（debug 测试中真实 `wb_world::gen` + `RealDriver`，约 1–2 s）。
+8. `format_command_line` 对含空白/引号/反斜杠的 `--out` 加双引号（`quote_arg` + 单测）。
+9. 报告 §4 键顺序按实际输出重写（`host` 后 `git_sha`，新增字段位置一致）。
+10. `validate_longrun_args` 增加 `persons<=4096`、`threads 1..=256`、`progress_every<=MAX_TICKS`、`driver` 白名单校验 + 单测。
+11. 单测临时目录改为 `CARGO_TARGET_DIR` → `CARGO_TARGET_TMPDIR` → crate 下 `target/tmp-longrun-unit`（无 `..`，不写 C 盘 TEMP）。
+
+### 5.3 门禁与实跑复验
+
+- `cargo fmt --all -- --check`：**通过**。
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`：**通过**。
+- `cargo test --workspace --locked`：**通过，1773 passed / 0 failed / 12 ignored**（`wb_headless` lib 82、`tests/cli.rs` 33、`tests/longrun.rs` 8、`tests/full_stack.rs` 16 + 2 ignored）。
+- `cargo build -p wb_headless --release --locked`：通过。
+
+release 实跑（共享非空闲机；`rss_supported=false` Windows N/A）：
+
+| 运行 | 结果 |
+|---|---|
+| `longrun --seed 3271 --size 512 --ticks 2000 --driver auto`（→ sim） | 退出码 **2** / `verdict=FAIL`（p99 44.1507 > peak 4.0 ms）；`driver=sim`、`world_stepped=true`、**`gate_eligible=true`/`ELIGIBLE`**；`gen.ran=true`（269.7 ms，content_hash `eaf2a6bd…fcc9d61a`）、`world_mem_bytes=4,235,808`、`land=138,820`、`tree=16,551`；`step_ms` p50 0.0175 / p95 0.0375 / p99 44.1507 / max 95.1548 / mean 0.9684 ms；`tick_debt` 40 超预算 / 1818.95 ms；`live` 64→0；`events_total=20`；`final_state_hash=0x6094ad35a6b073aa`；panics/errors 0 |
+| `longrun --seed 3271 --size 512 --ticks 2000 --driver toy` | 退出码 **3** / `verdict=PASS`；`gate_eligible=false`/`NOT_ELIGIBLE_TOY_DRIVER`、`world_stepped=false`；p99 0.0005 ms；hash `0x1bb5ba426067a825`（旧 toy 哈希不变） |
+| `longrun --seed 3271 --size 1024 --ticks 2000 --driver auto`（→ sim） | 退出码 **2** / `verdict=FAIL`（p99 279.89 > peak 8.0 ms）；`gate_eligible=true`；gen 2659 ms（`30067415…b02f8ea4`）、`world_mem_bytes=16,943,232`、`land=568,857`、`tree=61,090`；`step_ms` p50 0.0213 / p95 0.1485 / p99 279.89 / max 450.92 / mean 5.823 ms；`tick_debt` 41 / 11410.3 ms；`final_state_hash=0x788e900a3121604e`；panics/errors 0 |
+| `node scripts/soak.mjs --quick --driver auto` | `overall_verdict=FAIL`、`budget_verdict=FAIL`、`gate_eligible=true`、`driver=sim`、p95 0.296 / p99 123.18 / max 136.72 ms；退出码 2 |
+| `node scripts/soak.mjs --quick --driver toy` | `overall_verdict=PENDING`、`budget_verdict=PASS`、`gate_eligible=false`、`gate_status=NOT_ELIGIBLE_TOY_DRIVER`、p95 0.0002 / p99 0.0002 ms；退出码 **3**（`--allow-toy` → 0） |
+
+> 关键发现（真实内核）：`SimSession` 真实步进下 P50/P95 远低于预算（512² P95 0.0375 ms、1024² P95 0.1485 ms），但 2000 tick 中稳定出现 40–41 个毫秒级尖峰（约 2%），使 P99 分别达 44.15 ms / 279.89 ms 而超 `peak_ms` 硬限 → 真实门禁 FAIL。这是对 main 内核周期性子系统/尖峰的有效性能缺陷线索（非本轮 V0-18 修复范围），也验证了 P1-1 的价值：此前 toy 驱动的 PASS 会掩盖该问题。
+
+### 5.4 复验局限与合并提示
+
+- 实跑在共享非空闲开发机，绝对耗时受后台负载影响；确定性字段（gen content_hash、land/tree/biome、world_mem_bytes、tick 计数、panics/errors、`gate_eligible`）可逐项对账。
+- 合并提示：`scripts/verify.mjs`/`verify.config.json` 来自 `feat/i0-verify-entry` 并已在其上更新 `stageLongrun`；后续该分支与 main/其他分支合并时若冲突，应保留本分支 `stageLongrun` 参数实现。
+- 仍属后续（非本修复范围）：定位并消除 sim 内核 ~2% tick 尖峰；Linux RSS / Windows RSS（整机侧）；`wb_app --soak 600` FPS/draw_calls。
+
+---
+
+## 5. V0-06 修复复验（任务 `v0-06-fauna-fix`，2026-12-18）
+
+> 对象：`feat/v0-06-fauna-behavior`（修复提交 `c6738e5` + 最终提交；已合入 main `9a12f0e` 与 `5d1bc45`（含 V0-05 bootstrap、GEN_VERSION=3））。报告：`game/docs/V0_06_FAUNA_BEHAVIOR_REPORT.md`（已更新）。
+
+### 5.1 P1×4 处理
+
+| # | 问题 | 处理 | 证据 |
+|---|---|---|---|
+| P1-1 | 本地 `EntityExtView` 9 字段/DIR8 facing vs `wb_api::EntityExtView` 13 字段/4 向 | 删除本地结构、本地 `ACTION_*/ANIM_*` 副本与 `wb_sim` 根同名导出；`view.rs` 直接返回 `wb_api::EntityExtView`（13 字段：补 `reason/target/sex/name_key`、`age→age_years`、`facing` 经 `dir8_to_facing4` 映射 4 向；`target` 映射 `TargetRef::Agent/Cell`；人 `sex` 映射 `Person.sex`）；re-export `wb_api::view` 常量 | `crates/wb_sim/src/fauna/view.rs`；测试 `entity_ext_view_fauna_mapping`、`dir8_to_facing4_maps_all_directions`（全 8 方向）、`human_ext_view_mapping` |
+| P1-2 | 内置 5 物种 `rabbit`/`bird`/id 2..6 与 content 101 不对应；缺 LOD2 例外 | 内置表扩为 **8** 物种，`name` = content id：`deer/wolf/hare/swallow/fish/sheep/boar/dragon` ↔ id `2..=9`（`SPECIES_CONTENT_IDS`）；`rabbit→hare`、`bird→swallow` 仅作别名；新增 `content_id_of/species_by_content_id/content_ids/from_content_species`（校验 8 content id + `SpeciesView.hp` 覆盖 `max_hp`）；报告补 LOD2 例外（Stat/Herd 仍按个体模拟）与 content 字段映射 | `crates/wb_sim/src/fauna/species.rs`；测试 `builtin_species_match_content_ids` |
+| P1-3 | 未接入 `SimSession`/V0-05/场景；V0-05 0-based 8 物种与 V0-06 编号不兼容 | main 已合入 V0-05（`5d1bc45`）：新增 `fauna/v005.rs`（`V005_SPECIES_KEYS/IDS`、`species_id_for_v005_index/key`、`spawn_v005_animals(_checked)`、`spawn_initial_fauna(_checked)`、`fauna_system_from_initial_fauna`）与 `fauna/system.rs`（`FaunaSystem: SimSystem`，`Phase::Cycle`/order 40，经 `WorldMapHabitat` 步进，`EntityView` 投影，`event_count`）；`SimSession::register_system` 可一行接入；默认不自动注册（不改 main 既有会话哈希） | `crates/wb_sim/src/fauna/{v005.rs,system.rs}`；测试 `v005_species_index_adapter_aligns_ids`、`fauna_system_integrates_with_sim_session`、`v005_initial_fauna_real_bootstrap_bridge`（真实 `SessionBuilder` → `InitialFauna` → `SimSession::from_bootstrapped`） |
+| P1-4 | `fix/arch-passgrid-cell-fix` 合入后 `habitat.rs` 旧 `Cell::new(x,y,Layer)` 编译失败 | 该分支截至 main `5d1bc45` **仍未合入**；按 main 现状写兼容：`habitat.rs` 与测试 24 全部改用结构字面量 `wb_path::Cell { x, y, layer }` + `wb_path::Layer::Ground as u8`（避开旧构造器；passgrid 分支 `wb_path` re-export `wb_api::path::{PassGrid,Profile,Mode}` 与 `wb_api::ids::{Cell,Layer}`，字段仍 `pub`，预期合入后可原样编译）；`WorldPassGrid` 保留，届时可删除并直接复用 `WorldMap: wb_api::PassGrid`（报告 §2.4/§8.5 注明） | `crates/wb_sim/src/fauna/habitat.rs`、`tests/behaviors.rs`（`wb_cell` 兼容构造）；`worldmap_habitat_and_passgrid_adapter` 通过 |
+
+### 5.2 P2 处理（12 项中修 12 项）
+
+1. 距离平方 `i32` 溢出 → `i64` 中间量 + `u32::MAX` 饱和（`d2_from_delta`/`dist2`）；测试 `large_map_distance_no_overflow`（宽度 50000）。
+2. `SimpleHabitat::set_cost` 夹到 `10..=255`（`MOVE_ACC_CAP`）；测试 `simple_habitat_cost_clamp_and_spawn_checked`。
+3. 新增 `spawn_checked` + `FaunaError::Impassable`；`spawn` 文档明示不校验落点；测试同上 + V0-05 checked 测试。
+4. `FaunaTickStats.events` 改为本 tick 新入队条数（`step` 记录前后长度差）；测试 `tick_stats_events_counts_only_new_events`。
+5. Hunt 目标丢失分支置 `action=Idle`（消除状态 Wander 与 action Attack/Hunt 一 tick 不一致）；测试 `hunt_target_lost_clears_action`。
+6. `state_hash` 覆盖扩展：全部累计统计、配置、待 drain 事件队列、物种表；测试 `state_hash_covers_cfg_stats_events_and_species`；600 tick hash/基准 hash 已重录。
+7. `from_defs` 校验扩展：成年≤寿命、阈值/休息阈值顺序、草食/杂食 graze>0、肉食 prey 非空且伤害>0、非捕食者无 prey、prey 存在/不自食；测试 `from_defs_rejects_degenerate_species`。
+8. 事件队列上限 `FaunaConfig::max_pending_events`（默认 65536；0=不限）+ `FaunaStats::events_dropped`；测试 `events_queue_capped_and_counts_dropped`。
+9. 报告勘误：`WorldPassGrid` 描述、`set_veg` 修订口径（块 `meta.revision`/dirty）、§8.10 P95 数值统一、`occludes=false`/`revision=0` 说明、LOD2 例外、EntityExtView/PassGrid/content 更新。
+10. 测试缺口补齐：新增 12 个测试（内容 id、V0-05 适配、SimSession 集成、cost 夹紧、spawn_checked、events 计数、from_defs 退化、队列上限、大图距离、目标丢失、state_hash、V0-05 真实 bootstrap 桥）。
+11. 空间索引 tick 起始快照（感知滞后 ≤1 tick）写入报告 §8.12。
+12. 65535² 空间桶内存（≈400 MB）写入报告 §8.13；基准标签改为 hare/swallow 并重跑 3 次。
+
+### 5.3 合并与门禁
+
+- 合并：`git merge main`（`9a12f0e`，无冲突）→ 再合 `main` `5d1bc45`（V0-05 bootstrap + GEN_VERSION=3，无冲突）；`wb_sim/src/lib.rs`、`Cargo.lock` 并集；`full_stack` 金值随 main（GEN_VERSION=3）。
+- 环境：`CARGO_TARGET_DIR=E:\rust\target-fauna-v2`（E 盘曾满，清理旧 `target-*` 可再生成缓存后新建）。
+- `cargo fmt --all -- --check`：通过。
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`：通过（0 warning）。
+- `cargo test --workspace --locked`：**1811 passed / 0 failed / 13 ignored**；`wb_sim` `behaviors`：**38 passed / 0 failed**。
+- 基准复跑（release，3 进程，`crates/wb_sim/results/fauna_run{1,2,3}.txt`）：行为量逐项一致；N=1000 P95 中位 **958 µs**（758.8–1150.3，预算 4000 µs 的 ~24%）；N=200 P95 中位 69.8 µs；hash 重录为 `0x95f6f7812ba08fdc`（N=200）/`0x566e07fb6e99efcb`（N=1000）；600 tick 场景 hash `0xa852223c3fcdaa44`（行为量不变）。
+- 结论：**4/4 P1 + 12/12 P2 已处理；可合并**（V0-05 已真实对接；passgrid 合入后仅需小改/删除 `WorldPassGrid`；`FaunaSystem` 需宿主显式注册，默认不改变既有会话行为）。

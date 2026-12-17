@@ -21,7 +21,7 @@ i6-worldgen,I6,wb_world::gen 17步确定世界生成管线+不变量+金值哈�
 i6-life,I6,wb_sim::life Person/Roster/needs/health/death/mood/memory/relations/lifecycle,a9ae4e5b9d5296183,merged,647c418,e557e4f,synthesis/qa/impl-review-i6-life.md,review 8.3/10 P1x2+P2 13 fixed in 647c418; merged e557e4f; report synthesis/ops/merge-i6-life-2026-12-17.md; worktree/branch 已清理
 i6-poli,I6,wb_sim::poli settlement/territory/realm/diplomacy/war/migration,a99f18603142fc099,merged,46a0b23,6164961,synthesis/qa/impl-review-i6-poli-fix.md,recheck PASS P1 2/2 P2 14/14(13/14 partial); merged 6164961 (auto lib.rs union); tag impl-i6-poli-v1; report synthesis/ops/merge-i6-poli-2026-12-17.md
 i6-econ,I6,wb_sim::econ T0 stock/recipes + T1 Q12 market + T2-lite trade + T3-lite tax/treasury,a2caf4e52bd8e4a60,merged,814c5bf,68ad7c2,synthesis/qa/impl-review-i6-econ.md,review 8.5/10 P1x2 fixed in 814c5bf; merged 68ad7c2
-i6-eco,I6,wb_world ecology module — species protos/PFT-NPP slow layer/grazing/Auto-Evo-lite,a75e20738f8ab1a8c,fixing,a4f65de,,synthesis/qa/impl-review-i6-eco.md,i6-eco-fix; 未合
+i6-eco,I6,wb_world ecology module — species protos/PFT-NPP slow layer/grazing/Auto-Evo-lite,a75e20738f8ab1a8c,merged,a4f65de,f7b8e3d,synthesis/qa/impl-review-i6-eco.md,merged f7b8e3d (i6-eco)
 i6-audio,I6,wb_render::audio AudioDirector buses/voices/cue tables/mood FSM/event mapping,-,merged,1e0d138,5bc164b,synthesis/qa/impl-review-i6-audio.md,P1x2+P2x11 fixed in 1e0d138; merged 5bc164b (lib.rs conflict: i5 version + pub mod audio); tag impl-i6-audio-v1; report synthesis/ops/merge-i6-audio-2026-12-17.md
 i6-content,I6,"content/ pack: creatures batch1 41, rules 96+8 templates, lore, goods/recipes/buildings/tech/jobs",-,merged,0f4eb17,46f4fda,synthesis/ops/merge-i6-content-2026-12-17.md,merged via feat/content-batch2 @3652d11 (includes batch1+batch2+fix-lab); tag impl-i6-content-v1 & impl-content-batch2-v1
 i6-wx,I6,天气/灾害/神力内容与系统,a3a2b9f6fbb300e82,merged,b8528cd,096e541,synthesis/qa/impl-review-i6-wx.md,P1x2 + P2x18 fixed in b8528cd; merged 096e541 (auto lib.rs union); tag impl-i6-wx-v1; report synthesis/ops/merge-i6-wx-2026-12-17.md
@@ -40,27 +40,42 @@ i6-perf-regress,I6,常驻性能回归/基线任务（perf-regress）,-,in_progre
 patrol-d-p0,patrol,patrol-D P0 修复：headless 解析深度上限 + wb_data pair_cache TOCTOU + P1 quick fixes,-,merged,01bcad4,01bcad4,synthesis/qa/patrol-d-stability-r1.md,直接提交 main 01bcad4; 待巡检复验
 m1-gen-spinup-preview,I6,"incremental worldgen job (progress, stage snapshots, cancellable preview image) + headless gen-progress",-,merged,-,6e43b77,synthesis/ops/merge-train-summary-46f4fda.md,merged 6e43b77; merge report pending (merge runner)
 v0-01-wbapi-contracts,V0,wb_api session/chronicle/save contract (v0-01),-,merged,-,b0eeaf6,synthesis/ops/merge-v0-01-wbapi-contracts-2026-12-18.md,merged b0eeaf6; tag impl-v0-01-wbapi-contracts-v1
-v0-03-save-roundtrip,V0,V0-03 session save roundtrip (e5d3b1e),-,queued,e5d3b1e,,,合入中/待合; 未合
-v0-04-content-bundle,V0,V0-04 content bundle,-,in_flight,9abccab,,,合入中; 未合
-v0-05-session-bootstrap,V0,V0-05 session bootstrap (seed sites/households/adults/fauna),-,fixing,ba5eaa0,,,v0-05 修复中; branch ba5eaa0; 未合
-v0-06-fauna-behavior,V0,V0-06 fauna behavior,-,fixing,e2f585c,,,v0-06-fix; 未合
+v0-03-save-roundtrip,V0,V0-03 session save roundtrip (e5d3b1e),-,merged,e5d3b1e,4cf6d20,,merged 4cf6d20 (V0-03 session save roundtrip)
+v0-04-content-bundle,V0,V0-04 content bundle,-,merged,9abccab,860ef8f,,merged 860ef8f (V0-04 content bundle)
+v0-05-session-bootstrap,V0,V0-05 session bootstrap (seed sites/households/adults/fauna),-,merged,ba5eaa0,5d1bc45,,merged 5d1bc45 (V0-05 session bootstrap)
+v0-06-fauna-behavior,V0,V0-06 fauna behavior,-,merged,e2f585c,3474e3c,,merged 3474e3c (V0-06 fauna)
 v0-08-slice-run,V0,V0-08 slice run (real driver),-,in_flight,c9acc18,,,v0-08-slice-run; 未合
-v0-12-hud-panels,V0,V0-12 HUD/panels,-,in_flight,1bf13e7,,,v0-12-hud-panels; 未合
+v0-12-hud-panels,V0,V0-12 HUD/panels,-,merged,1bf13e7,112b557,,merged 112b557 (V0-12 HUD panels)
 v0-14-input-script,V0,V0-14 input script,-,in_flight,6257bd1,,,v0-14; 未合
-v0-16-verify-scaffold,V0,V0-16 verify_v0 scaffold,-,in_flight,e1e2367,,,v0-16; 未合
-v0-17-chronicle-feed,V0,V0-17 chronicle feed,-,queued,78de5c3,,,合入中/待合; 未合
-v0-18-soak-longrun,V0,V0-18 soak longrun,-,fixing,5c7db0e,,,v0-18-fix; 未合
-i5-first-screen,V0,wb_app first screen (i5-first-screen),-,fixing,f4613f4,,synthesis/qa/impl-review-i5-first-screen.md,i5-first-screen-fix; 审校中; 未合
-i6-powers-handlers,V0,PowerHandler pipeline (i6-powers-handlers),-,fixing,9920b93,,,i6-powers-fix; 未合（曾经 96a9a4a 编译红已 reset）
-i6-real-assets-a1,V0,A1 real assets (i6-real-assets-a1),-,in_flight,9061d24,,,在飞; 未合
-i6-real-assets-a1-extra,V0,extra real assets (real-assets-extra),-,in_flight,01f73cb,,,real-assets-extra; 在飞; 未合
-i6-audio-kira,V0,Kira audio integration (i6-audio-kira),-,in_flight,3510428,,,在飞; 未合
+v0-16-verify-scaffold,V0,V0-16 verify_v0 scaffold,-,merged,e1e2367,bff651d,,merged bff651d (V0-16b verify_v0 upgrade)
+v0-17-chronicle-feed,V0,V0-17 chronicle feed,-,merged,78de5c3,dbcdf0e,,merged dbcdf0e (V0-17 chronicle feed)
+v0-18-soak-longrun,V0,V0-18 soak longrun,-,merged,5c7db0e,cf199bf,,merged cf199bf (V0-18 soak/longrun)
+i5-first-screen,V0,wb_app first screen (i5-first-screen),-,merged,f4613f4,a074593,synthesis/qa/impl-review-i5-first-screen.md,merged a074593 (first playable screen)
+i6-powers-handlers,V0,PowerHandler pipeline (i6-powers-handlers),-,merged,9920b93,b4563fb,,merged b4563fb (powers production)
+i6-real-assets-a1,V0,A1 real assets (i6-real-assets-a1),-,merged,9061d24,f90f873,,merged f90f873
+i6-real-assets-a1-extra,V0,extra real assets (real-assets-extra),-,merged,01f73cb,7241d83,,merged 7241d83
+i6-audio-kira,V0,Kira audio integration (i6-audio-kira),-,in_flight,3510428,,,未合
 arch-sim-composition-root,ARCH,wb_sim::Simulation composition root + shared SimDriver,-,merged,-,53b5d43,synthesis/ops/merge-arch-sim-composition-root-2026-12-17.md,merged 53b5d43; 1699 passed/0/10; 待打 tag?（tags 含 impl-arch-sim-composition-root-v1）
-arch-passgrid-cell-fix,ARCH,PassGrid ownership fix,-,in_flight,f9c6a06,,,在飞; 未合
+arch-passgrid-cell-fix,ARCH,PassGrid ownership fix,-,merged,f9c6a06,78c5320,,merged 78c5320 (passgrid; bbbaabe fix)
 fix-patrol-e-ci,patrol,CI dependency-gate fix + patrol-E quick fixes,-,merged,1f5be7e,1f5be7e,synthesis/qa/patrol-e-tests-gates-r1.md,direct commit main 1f5be7e; H-14 修复落地
-content-registry-addendum,content,content registry addendum (content-registry),-,in_flight,c5ac439,,synthesis/qa/content-abilities-effects-registry-addendum.md,在飞; 未合
-v0-10b-assets-bind,V0,V0-10b assets bind,-,in_flight,44060fb,,,v0-10b-assets-bind; 未合
+content-registry-addendum,content,content registry addendum (content-registry),-,in_flight,c5ac439,,synthesis/qa/content-abilities-effects-registry-addendum.md,content-registry-addendum; 未合
+v0-10b-assets-bind,V0,V0-10b assets bind,-,in_flight,99c987f,,,v0-10b-assets-bind; 未合
 fix-patrol-c-r2,patrol,patrol-C r2 fix (pairs.rs expect + allow reasons + P1 quick fixes),-,merged,abcab95,a84e261,synthesis/qa/fix-patrol-c-r2-log.md,P0 2/2; allow 49/49; merged main a84e261
 fix-m14-hash-patrol-c,patrol,"M-14 hash single-source finish (wb_api HashCadence re-export, WBH2 old replay reject, wb_data->wb_core blake3)",-,merged,-,9a12f0e,synthesis/qa/fix-patrol-f-r2-log.md,merged 9a12f0e; GEN_VERSION=3 (195a3c5)
-hardening-s-batch-1,hardening,hardening S batch 1 (HB-043/044 etc.),-,in_flight,455ef23,,synthesis/qa/hardening-s-batch1-log.md,chore/hardening-s-batch-1; 未合
-i6-fonts-ui-assets,V0,fonts/UI assets (Fusion Pixel/Noto/icons/9-slice),-,in_flight,b484d9e,,synthesis/qa/impl-review-i6-fonts-ui-assets.md,i6-fonts-ui-assets; 未合
+hardening-s-batch-1,hardening,hardening S batch 1 (HB-043/044 etc.),-,in_flight,455ef23,,synthesis/qa/hardening-s-batch1-log.md,hardening-s-batch-1; 未合
+i6-fonts-ui-assets,V0,fonts/UI assets (Fusion Pixel/Noto/icons/9-slice),-,merged,b484d9e,767dedc,synthesis/qa/impl-review-i6-fonts-ui-assets.md,merged 767dedc (fonts/ui assets)
+simroot-p1-fix,V0,simroot p1 fix r2,-,merged,,49924ed,,merged 49924ed
+v0-T1-seg-encoding,V0,V0-T1 seg encoding (wb_api::save::seg),-,merged,,cc376d6,,merged cc376d6
+fix-patrol-e-r2,patrol,patrol E r2 fixes,-,merged,,6362339,synthesis/qa/fix-patrol-e-r2-log.md,merged 6362339; gates green
+content-alignment-fix,content,content alignment fix r2,-,merged,,b364a6e,,merged b364a6e
+perf-sim-tick-spike,perf,perf sim tick spike (cache terrain digest),-,merged,,8ac356d,,merged 8ac356d
+fix-patrol-d-r2,patrol,patrol D r2 fixes (think_period upper bound etc),-,merged,,9933317,synthesis/qa/fix-patrol-d-r2-log.md,merged 9933317
+content-lang-pack,content,localization pack zh_cn/en,-,merged,,782161b,synthesis/qa/impl-review-content-lang-pack.md,merged 782161b
+fix-wbnet-hashcadence,I3,wb_net use wb_api::HashCadence,-,merged,,6e26b9f,,merged 6e26b9f
+arch-p0-types-unify,ARCH,unify duplicate types (Phase/Q12/Command/Layer),-,merged,,44de2d6,,merged 44de2d6
+hardening-s-batch-2,hardening,hardening S batch 2,-,in_flight,f8c8c7d,,synthesis/qa/hardening-s-batch-2-log.md,hardening-s-batch-2; 未合
+v0-T2-session-save,V0,V0-T2 session save (GameSession/SessionSaveSource),-,in_flight,467f9bd,,,T2 in flight
+v0-T3-content-bootstrap-driver,V0,V0-T3 content/bootstrap driver,-,in_flight,1cc7f9f,,,T3 in flight
+v0-T4-chronicle-producers,V0,V0-T4 chronicle producers,-,in_flight,86c62de,,,T4 in flight
+arch-ai-dsl-unify,ARCH,wb_sim::ai DSL unify,-,in_flight,66ef19a,,,feat/arch-ai-dsl-unify; 未合
+i6-headless-validate-content,I6,headless validate-content,-,in_flight,f0ad109,,,feat/i6-headless-validate-content; 未合

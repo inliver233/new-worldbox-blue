@@ -229,3 +229,49 @@
 - 权威文档：`synthesis/blueprint/{V0_PLAYABLE_SLICE.md,FHE_ONBOARDING_SPEC.md,GAME_DEV_REQUIREMENTS.md}`、`synthesis/qa/arch-layering-u38.md` P0-6、`synthesis/qa/impl-review-{i5-wbrender,i5-atlas}.md`。
 - 审校实跑日志/临时目录（已清理 worktree 与输出；target 保留）：`E:/rust/review-i5-logs/{clippy-ws.log,clippy-bevy.log,test-ws.log,merge-check.log,merge-test.log,bevy-build.log,bevy-run.log}`、`E:/rust/target-review-firstscreen`、`E:/rust/target-review-firstscreen-merge`。
 - 审校未修改 `game` 仓库任何文件、未合并/推送/建分支；分支 worktree `git status --porcelain` 为空；临时 `_review-i5-first-screen`/`_review-i5-merge` worktree 已删除。
+
+---
+
+## 6. 修复复验（task `i5-first-screen-fix`，2026-12-18）
+
+> 对象：worktree `E:/新worldbox项目调查/game-worktrees/i5-first-screen`，分支 `feat/i5-first-screen`（在 `e41b7fb` 之上追加修复提交；最终 commit 见分支 `git log`）。合并 `main` 快照：**`a84e261`**（合并提交 `3d7242d`，0 冲突）。任务期间 main 并发前进 `96a9a4a→9a12f0e→a84e261→959afe4→b26aa54`；后两者在 `wb_sim/src/lib.rs` 存在 `HazardKind`/`WeatherKind` 重复导出编译错误（非本分支引入），已回退该次合并并保持已验证的 `a84e261` 快照，待 main 修复后由 merge runner 重放。
+> 环境：`CARGO_TARGET_DIR=E:\rust\target-firstscreen`；rustc/cargo 1.100.1；Windows 11 / RTX 3060 Laptop / Vulkan。
+
+### 6.1 P0（1/1 已修并复验）
+
+| ID | 修复与证据 |
+|---|---|
+| P0-1 F5 存档必失败 | `session/mod.rs::save_bytes` 设 `meta.highwater[0] = max(entity id)`（另设 `world_seed`/`tick`/`content_hash`，写 `meta_json(AppSaveMeta{seed,size,style,tick,population,state_hash})`），`save_to` 复用。实测：单测 `session::tests::t0_save_highwater_and_restore_hash_roundtrip`（`SaveReader::world_meta().highwater[0] >= max id`；`restore_from_bytes` 后 `tick/人口/实体表/state_hash` 与保存时逐一相等；续跑 20 tick 与连续会话哈希一致）与 `t0_save_to_file_and_restore_from_file`（真实落盘 >100 KB、坏档翻转 1 字节被拒）；集成测试 `crates/wb_app/tests/save_roundtrip.rs::t0_f5_save_then_exit_and_continue_restores_same_hash`（AppRuntime：512²/135 新世界→30 tick→`save_to`→丢弃运行时→新 AppRuntime 主菜单 `has_save`→`MenuContinue`→`Loading` 分帧 `LoadJob::restore_from_file`→世界：tick=30、人口/实体(id,x,y,hp)/`state_hash` 全等→再 20 tick 与连续跑哈希一致）。Continue 为 **WBSV 校验 + 确定性重演**（临时，V0-03 真实段编码替换；与 `SimSession::restore_from_bytes` 同思路；512² ~0.3–0.4 s、1024² ~1.2 s，交互走 Loading 分帧）。报告已如实改写“F5 可用/已测”与存档范围（DA-06/WBH2 未满足），并披露 AI/story 口径。 |
+
+### 6.2 P1（7 项：5 修复 + 1 缓解并披露 + 1 延后并披露）
+
+| ID | 状态 | 复验要点 |
+|---|---|---|
+| P1-1 deps/CI | **已修** | `scripts/check_deps_gate.sh` 按主进程 D44 放行 `wb_app → {wb_core,wb_api,wb_world,wb_sim,wb_save,wb_data,wb_path,wb_render,wb_headless,wb_mod,wb_net,wb_narrative}`，保留反向禁止边与 `wb_script` 保留名；`cargo tree --no-default-features`；实跑 `bash scripts/check_deps_gate.sh` 通过。`docs/ARCHITECTURE.md`/`docs/DEV_STANDARDS.md`/`ci.yml` 同步。 |
+| P1-2 模拟口径 | **已修（缓解+披露）** | `AiState::new(seed, life.roster.alive_count(), 1, 16)`（metrics `ai_actors=48 == population`、`ai_decisions=2400=48×50`）；`StoryConfig{ambient_period_ticks: AMBIENT_PERIOD_TICKS(100)}`：单测 `t0_ai_actors_bound_to_roster_and_story_produces_events` 断言 400 tick 后 `story_event_count()>0` 且 `chronicle_len()>0`（50 tick 截图巡演 `story_events=0`，首条最早 tick 100）；`state_hash` 纳入 `story.state_fingerprint()` 并注明非 WBH2；报告披露 AiActor 属性仍为 splitmix 合成、未逐人绑定 `PersonId`、econ 未绑名册/位置、未接 main 的 V0-17 `SimChronicle`。 |
+| P1-3 默认可玩构建 | **已修** | `crates/wb_app/Cargo.toml` `default=["bevy_view"]`；CI clippy/test/nextest 与 deps 门禁加 `--no-default-features`；`DemoWorld/run_smoke` 仅 `--smoke`/轻量构建/测试夹具。 |
+| P1-4 首屏规格 | **已修** | 默认预设 `1024²/Watershed/3271`（`NewWorldConfig::default`、`AppConfig::default().size`、`NewWorldVm/WorldHudVm::default`）；速度 `1/2/5/10`（键 1/2/3/4，`HudSpeed(4)` 被拒，HUD 5 按钮 暂停/1X/2X/5X/10X，`InputAction::Speed1/2/5/10`，`SPEED_LEVELS` 来自 `wb_api::session`）；`.` 逐步（`AppKey::Period`→`Intent::StepOnce`，暂停下走 1 tick 并保持暂停）；`MAX_CATCHUP_TICKS = wb_api::session::MAX_CATCHUP = 4` 并有单测。 |
+| P1-5 中文/真实资产/动画/光照 | **未修（延后，如实披露）** | `feat/i6-real-assets-a1`/`feat/i6-fonts-ui-assets` 不在 main；报告 §9.1 明确列为 V0-13 硬缺口，不虚报完成。 |
+| P1-6 在飞分支重叠 | **已修（合并部分）** | merge main 至 `a84e261` 0 冲突；`session.rs → session/mod.rs` 目录模块已消除与 v0-14 `session/mod.rs` 的 E0761；v0-14 仍未合 main，输入层/`tour.rs` 合并约定写入报告 §9.5。 |
+| P1-7 UI 抽象 | **已修（核心）** | `wb_api::ui::{UiAction, WorldStyle}`（`wb_app::state` 重导出 + `WorldStyleExt`）；`UiBackend: Send + Sync` 增 `hit_test`/`debug_rects`（`UiDebugRect`，默认委托 `UiFrame`，`NullUiBackend` 单测覆盖）；Bevy `BevyRes.ui_backend: Box<dyn UiBackend<Output=Vec<u8>>>`、headless `run_headless_with(..., &mut dyn UiBackend<...>)`；`Intent::control()`→`SessionControl`（对齐 `wb_api::session::GameSession::{set_speed,set_paused,request_step}`）；`NullAudioBackend` 在 `AppRuntime` 实际接线。仍开放：egui/bevy_ui feature、`PanelRegistry/WidgetRegistry`/Screen 栈、i18n 数据表。 |
+
+### 6.3 P2（修/部分修 11 项；Open 7 项）
+
+已修：P2-1（`LAND {}%`，截图 02 显示 `LAND 58%`）、P2-2（`display_step_name`，截图 03 `STEP 9/17  CLIMATE`）、P2-3（确定性模式 HUD `DET TILES`/`DETERMINISTIC`，截图 04）、P2-6（无存档底部提示 `N: NEW WORLD  ESC: BACK  (NO SAVE TO CONTINUE)`，截图 01）、P2-8（`state_hash` 口径注明 + 含 story）、P2-9（`Scheduler::from_builtin` 改 `Result` 上抛）、P2-12（窗口 resize 同步 viewport/相机）、P2-14（metrics 相对路径 `tests/screenshots/…`）、P2-16（音频 Null 接线；Bevy 输入仍轮询并声明）、部分修：P2-7（`centers_from_saved` + 正常读档走重演；`from_loaded` 仅旧档兜底）、P2-15（新增 save/load 单测×2+集成×1、AI/story、速度/逐步/control、UiBackend、音频、步骤名/默认预设、路径规范化测试；`screenshot_regression` 默认 feature 下实跑通过；跨路径 hash 自动化/Bevy CI/1024² 专项仍缺）。Open：P2-4 概览缩略图、P2-5 建筑/动画/光照/天气、P2-10 字段全 pub、P2-11 `walkable` 未走 `PassGrid`、P2-13 1024² debug 单步 ~326 ms 阻塞、P2-17 `screens/mod.rs` 未拆、P2-18 未复用 `wb_render::ui` 度量。
+
+### 6.4 实跑门禁与产物（修复后）
+
+- `cargo fmt --all -- --check`：通过。
+- `cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings`：通过；`cargo clippy -p wb_app --all-targets --locked -- -D warnings`（默认 `bevy_view`）：通过。
+- `cargo test --workspace --no-default-features --locked`（合并 `a84e261` 后）：**1788 passed / 0 failed / 12 ignored**（`wb_app` lib 44 + 集成 `save_roundtrip` 1；`wb_headless` full_stack 随 main `GEN_VERSION=3` 金值通过）。
+- `cargo test -p wb_app --locked`：44 lib + 1 集成 passed，1 ignored；`cargo test -p wb_app --locked --test screenshot_regression -- --ignored`：1 passed（seed 135/512/10 tick，PNG 1280×720、310,522 B、`state_hash=d1cb385228c2a4d9`、991 实例/3 DC）。
+- 截图重录（默认预设 1024² Watershed，`wb_app --seed 3271 --ticks 30 --screenshot-dir tests/screenshots --metrics tests/screenshots/v0_first_screen_metrics.json`）：10 张 1280×720（24,529 / 29,545 / 21,769 / 257,162 / 942,938 / 42,730 / 669,485 / 91,660 / 257,309 / 256,424 B；FNV 见报告 §4）；`gen_ms=1237.6`、`load_ms=1242.0`、`tick_avg=0.0263 ms (max 0.1543)`、`pop=48`、`settlements=4`、`ai_actors=48`、`story_events=0`、`ai_decisions=2400`、`instances=999`、`DC=3`、`state_hash=6d2e8d03cb51f90e`、`content_hash=30067415…f8ea4`、`avg_frame=9.55 ms / 104.7 FPS`；`shots[].path` 为相对路径。
+- `bash scripts/check_deps_gate.sh`：通过（D44 白名单；`--no-default-features`）。
+
+### 6.5 复验结论
+
+- **P0 已清零**：F5 存档真实可用（highwater 已修）、存档→退出→Continue 读回 `state_hash`/tick/人口/实体一致且续跑一致（单测+集成测试断言），报告失实表述已改写并补充 AI/story 现状披露。
+- **P1**：除 P1-5（中文字体/真实美术/动画/光照，属 V0-13 资产任务，已如实延后披露）外，P1-1/2/3/4/6/7 已修复并复验；P1-2 为“绑定+披露”级缓解（AI actor 属性合成、story 原型事件、未接 V0-17 `SimChronicle`），后续由 V0-02/06/17 收口。
+- **P2**：18 项中修/部分修 11 项，其余 7 项登记 Open。
+- **合并性**：与已验证的 main 快照 `a84e261` 合并 0 冲突且全部门禁/测试绿；`v0-14-input-script` 未在 main，`session.rs→session/mod.rs` 已预解 E0761，`input/*`/`tour.rs` 协调列入后续。注意：main 最新 `959afe4`/`b26aa54` 自身在 `wb_sim/src/lib.rs` 有重复导出编译错误（非本分支引入），merge runner 需待 main 修复后再重放合并。
+- 建议：**可合并**（在 main 修复 `wb_sim` 重复导出后由 merge runner 重放 `main → feat/i5-first-screen` 并跑 CI 三门禁）；P1-5 按 V0-13 排期。

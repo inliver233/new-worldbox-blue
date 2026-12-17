@@ -209,3 +209,14 @@
 - **queue.md**：在飞/待派刷新（m14 9a12f0e 已合；b0eeaf6 V0-01 已合；v0-05 修复；v0-17/v0-03/v0-04；i6-realdriver/eco/real-assets/content-registry/v0-14/v0-18-fix/v0-06-fix/v0-08/v0-12/v0-16；patrol r2×5；review 队列；待派 backlog）；追加 D46 块。
 - **GAME_DEV_REQUIREMENTS**：§0/§7 基线刷新至写时 main（a84e261）/28 未合；53 条状态建议已在上一轮更新，不重复。
 - **impl_tasks.csv**：v0-01-wbapi-contracts → merged(b0eeaf6)；新增/更新 fix-patrol-c-r2(merged abcab95→a84e261)、fix-m14-hash-patrol-c(merged 9a12f0e)、hardening-s-batch-1、i6-fonts-ui-assets、v0-10b-assets-bind 等；各在飞分支 tip 更新（共 65 行）。
+
+---
+
+## 15. 本轮追加（2026-12-18 凌晨 03:3x–03:5x）——r2→r3 进展、D47、基线/impl_tasks/queue
+
+- **D47 记录**：`directives.csv`、`CLAUDE.md`、`AGENTS.md`、`queue.md`——采纳 `V0_INTEGRATION_WIRING_PLAN.md`：T1–T9 波次；主进程裁决 V0 集成期按计划 W1–W9 推进；接受 `WB_API_VERSION=2` 并记入 v0.4 注记。
+- **ledger**：main 观测 → 写时 `9933317`；新增 §2.3「r2→r3 进展登记」（按 first-parent 核对 25+ 次合并/修复：v0-05/17/first-screen/passgrid/v0-03/04/12/06/18/16b/powers/eco/real-assets(+extra)/fonts-ui/wbnet-hashcadence/arch-p0-types-unify/perf/content-alignment/patrol-e-r2/T1/simroot-p1-fix/patrol-c-r2/patrol-d-r2/m14+GEN_VERSION=3）；H-05/H-44…H-49/H-53…H-55/H-58…H-60 状态更新（FIXED/VERIFIED/FIXING）；新增 H-64（V0 集成期剩余 T2/T3/T4/T5/T6a/T7/app-three）、H-65（r3 巡检/审校队列）、H-66（非 V0 在飞）。
+- **GAME_DEV_REQUIREMENTS**：§0/§7/§7.3 基线刷新至写时 main（9933317）/19 未合；§7.1 按逐行状态重算 F 96/5/90+延后5（未变化），ART/AUD/PLY/UI 沿用 r2 口径，注记「与 patrol-g-r3 冲突以后出者为准」。
+- **impl_tasks.csv**：同步近批已合（v0-05/17/first-screen/passgrid/v0-03/04/12/v0-06/18/16b/v0-01、powers、eco、real-assets±extra、fonts-ui、wbnet-hashcadence、arch-p0-types-unify、perf、content-alignment、patrol-e-r2/T1/simroot-p1-fix/patrol-c-r2/patrol-d-r2、content-lang-pack、m14），在飞（T2 467f9bd、T3 1cc7f9f、T4 86c62de、v0-08/v0-10b/v0-14/v0-16、hardening-s-batch-1/2、arch-ai-dsl-unify、i6-headless-validate-content、i6-audio-kira、i6-realdriver 等），共 80 行。
+- **queue.md**：在飞/待派刷新（已合近批、在飞 T2/T3/T4/T5/T6a/T7/app-three、审校/巡检 r3/verify-v0-live/hardening-s-batch-3、非 V0 收尾）。
+- **提交**：含 docs 既有新提交 `08ab97b`/`800a110`/`a1340dc`/`823a153` 等与未提交产出（merge reports、impl reviews、fix logs、patrol r2/r3 报告、hardening 日志、disk-cleanup 等）。

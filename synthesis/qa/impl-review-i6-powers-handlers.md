@@ -252,7 +252,7 @@
 
 ---
 
-## 11. 修复复验（`i6-powers-fix`，commit `9920b93`；基于 `b65b427` + 合并 `main @ 9a12f0e`）
+## 11. 修复复验（`i6-powers-fix`，commit `e546005`；基于 `b65b427` + 合并 `main @ a84e261`）
 
 > 修复分支：`feat/i6-powers-handlers` worktree `E:/新worldbox项目调查/game-worktrees/i6-powers-handlers`；修复报告：`game/docs/I6_POWERS_HANDLERS_REPORT.md` §11。主进程最终裁决：`PowerHandler` 以 **main `b0eeaf6` 口径**为准（只读 `preview` + `resolve`，无 `apply`；写路径由 `wb_sim::session::PowerHost::apply_power` / `wb_sim::powers::PowerRuntime` 执行同一 resolve 结果），`wb_net` 线格式以 main 既有 `kind_tag`/`WBN1` 为权威，持续效果以 `wb_wx` 为准（允许明确降级 + TODO）。
 
@@ -272,6 +272,6 @@
 
 ### 11.3 合并与门禁（修复轮实测）
 
-- `git merge main`（`b0eeaf6` → 再并 `9a12f0e`）：冲突仅 `crates/wb_api/src/{command,power,lib,view}.rs`，按并集解决（保留 V0-01 `CommandSink`/`chronicle`/`save`/`session` 与 i6-powers 全部实现）；`wb_headless/tests/full_stack.rs` WBH2 金值以 main 为准未改且通过。
-- `cargo fmt --check` → 通过；`cargo clippy --workspace --all-targets --locked -- -D warnings` → 通过（0 warning）；`cargo test --workspace --locked` → 通过（**1768+ passed / 0 failed**，60 test binary；含 `wb_sim::powers` 33、`wb_api` 33、`wb_net` 103+、`wb_headless::powers_world_hash` 2；最终计数见修复提交说明/报告 §8）。
+- `git merge main`（`b0eeaf6` → `9a12f0e` → `a84e261`）：冲突仅 `crates/wb_api/src/{command,power,lib,view}.rs`，按并集解决（保留 V0-01 `CommandSink`/`chronicle`/`save`/`session` 与 i6-powers 全部实现）；`wb_headless/tests/full_stack.rs` WBH2 金值以 main 为准未改且通过。
+- `cargo fmt --check` → 通过；`cargo clippy --workspace --all-targets --locked -- -D warnings` → 通过（0 warning）；`cargo test --workspace --locked` → 通过（**1792 passed / 0 failed**，60 test binary；含 `wb_sim::powers` 33、`wb_api` 33、`wb_net` 103+、`wb_headless::powers_world_hash` 2；最终计数见修复提交说明/报告 §8）。
 - **结论：可合并；P1×5 中 4 项完全闭合、P1-4 持续效果/wx 单表为明确降级顺延（不阻塞合并，须在组合根/`wb_app` 接线前闭合）；P2 已修 12/16。**

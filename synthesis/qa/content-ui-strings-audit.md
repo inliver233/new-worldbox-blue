@@ -461,3 +461,46 @@
 
 *报告完（content-ui-strings-audit，2026-12-18，快照 game main `b0eeaf6`；只读审校；未改 game 仓）。*
 
+
+---
+
+## 10. 修复复核（`content-lang-pack`，2026-12-18）
+
+> 复核对象：game 分支 **`feat/content-lang-pack`**，commit **`445e16d`**（基于 `main@9a12f0e`；worktree `E:/新worldbox项目调查/game-worktrees/content-lang-pack`；**未 push、未合 main**）。详报：`game/docs/CONTENT_LANG_PACK_REPORT.md`。本节由实现子进程 append（审计全文未改）。
+
+**一句话**：落盘 `content/lang/zh_cn.ron` + `en.ron`（各 **1398 键**，键集/占位符完全一致）与 `wb_data::loc`（`LocTable`/`LocBundle`/`parse_loc_file`/`load_lang_dir`/`validate_tables`，`SourceSet.lang` → `Loaded.loc`，6 个 `E-LOC-*` 诊断码）；真实内容包加载 **errors=0、warnings 不变**（`W-UNKNOWN-FILE` 仍 7）；新增 24 测试（11 单测 + 13 集成）全过；`wb_data` 103 测试全过；`cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`check_content.mjs`、`check_ron_balance.mjs` 通过。
+
+**覆盖（每语 1398 键）**：物种 101/101（zh 内容注释 + en bestiary 85 + 新拟 16）· 群系 26/26（03 §4.10，含 `rocky_wasteland`）· 商品 16/16 · 建筑/科技/职业/配方各 12/12 · 神力 name/desc/tip 52/52 + warn 28 · 状态 name+desc 94/94（92 + `trample`/`surprise` 旧别名）· 动作 12 · 原因 15 · 死因 15 · 编年史 67（v0-17 27 显式 + 32 `chron.cat.*` + lore 8，零碰撞）· 事件分类 32 · 天气 13 · 灾害 14 · lore 显示名 95 · 教学 59 键（12 步）· 帮助 8 节 + 50×title/body（**`title_en` 0/50 → 50/50**）· 快捷键 29 · toast 20 · 叙事 12 · 操作回执 `ui.toast.{applied,undone,refused,duplicate,autosaved,saved}` · 错误 129 键（`LoadError` 7+hint、`SessionError` 5+hint、50 个 E-* 码 message+hint、`error.content.summary`、`ui.error.*`、`ui.refuse.detail.*` 4）· `ui.*` 243 键（`ui_strings.sample.ron` 327 键全部并入 + 扩充 `ui.speed.x5/x10`、`ui.new.summary`、`death.*` 等）。
+
+**缺口状态对照**：
+
+| 审计项 | 状态 | 证据/说明 |
+|---|---|---|
+| P0-01 本地化表与解析链 | **已修**（`OnboardingPack` schema 仍 open） | `content/lang/{zh_cn,en}.ron`；`wb_data::loc`（`LocTable`/`LocBundle`、`get` 回退 请求 locale→zh_cn→en、`t` 再兜底 key、`display_name` 派生 `<loc>.name` 且 `bld.`→`building.`）；`load_dir` 识别 `lang/` 桶；重复 key/缺字段/缺键/占位符/locale 重复 → `E-LOC-*` |
+| P0-02 101 物种 0/101 | **已修** 101/101 zh+en | `creature.<id>.name`；测试 `t03/t04`；16 个 batch1 id 无英文源（新拟，O-1） |
+| P0-03 神力不可达 | **文本已修；运行链 open** | `power.<id>.{name,desc,tip,warn}` 52/52/52/28（onboarding 逐字，`t05` 锁一致）；`registry.rs`/`OnboardingPack` 合并后改查 lang |
+| P0-04 群系/商品/配方 | **已修** | 26/16/12 zh+en（+天气 13、灾害 14）；`t04` 遍历 `Loaded` 全部 `loc` 均可 `display_name` |
+| P0-05 第一屏/HUD 中文 | **文案已备；wb_app 代码未改** | `ui.*` 243 键（sample 327 并入、`ui.speed.x5/x10`、`ui.new.summary`、`ui.season.*`）；`wb_app` 分支 i18n/硬编码 `1X/2X/4X`、`LAND 52P` 待合并期迁移（O-6） |
+| P0-06 编年史/事件文本链 | **文本已备；运行链 open** | `chron.*` 67 双语、`event.cat.*` 32 双语、toast 20、叙事 12；main 仍无 `SimChronicle`；`{power}` 仍 `#{n}` 待 v0-17 合并改显示名（O-4） |
+| P0-07 观察器字段/枚举 | **文本已修** | `ui.observer.*` 23、`ui.sex.*`/`ui.lifestage.*`/`ui.needs.*`/`ui.rel.*`、`action.*` 12/12、`reason.*` 15/15（en 补齐）、`status.*` 94 name+desc、`death.*` 15 |
+| P1-01 全量英文 | **大部分已修；lore 长文本 open** | 上列全部双语；lore 仅 name（O-3）、状态 desc 新撰（O-2） |
+| P1-02 状态 94 | **已修** | `status.<id>.name` + `.desc` 94×2 |
+| P1-03 快捷键 29 标签 | **已修** | `ui.key.<action>` 29×2 |
+| P1-04 `chron.*` key 分叉 | **表已统一；代码侧 open** | 主表 = v0-17 27 显式 + 32 `chron.cat.*`；content lore 8 条无冲突并入；`{power}` 数字占位待改（O-4） |
+| P1-05 命名漂移 | **文案侧已裁；代码侧 open** | 报告 §5 权威/别名表：引火/启智/消灾/召神话生物/生物·文明/干旱 vs 大旱/恶龙 vs 赤龙/`rocky_wasteland`/`bld.` 别名/冰冻；`registry.rs`、`recorder.rs label_zh` 待合并期删双源 |
+| P1-06 扩展域 schema | **部分**（仅 `LocTable`） | `OnboardingPack/WeatherTable/...` 仍 open（O-5） |
+| P1-07 本地化门禁 | **部分** | key 集/占位符/重复/空 key/locale 重复已进 `wb_data` 加载期；`string_budgets` 长度、`qps_ploc`、字形覆盖 411 字未做（O-8） |
+| P1-08 错误中文人话 | **已修** | `error.save.*` 7+hint、`error.session.*` 5+hint、50 E-* `.message/.hint`、`error.content.summary`、`ui.error.*`、`ui.refuse.detail.*` 4（W-* 与更多 handler detail 待补 O-9） |
+| P1-09 action/reason en | **已修** | `action.*` 12、`reason.*` 15 双语；`Intent` 未入 UI 表 |
+| P1-10 操作回执 toast | **已修**（文案） | `ui.toast.applied/undone/refused/duplicate/autosaved/saved`；字幕文本归 V1 |
+
+**与样本的差异**：`ui_strings.sample.ron` 327 键全部并入；4 条被权威表覆盖：`status.freezing.name` 冻结→**冰冻**（蓝图 §3）、`event.cat.{tech_discovery,myth_deity,disaster_natural}` en 微调（`Tech & Discovery` / `Miracles, Doom & Wrath` / `Natural Disasters`）。
+
+**门禁与既有失败**：
+- ✅ `cargo fmt --check`；✅ `cargo clippy --workspace --all-targets -- -D warnings`；✅ `cargo test -p wb_data`（103 passed：lib 33 含 loc 11、lang_pack 13、content_pack 3、其余 56 + doc 1）；✅ `check_content.mjs` / `check_ron_balance.mjs`（140 files / 815,783 bytes）；✅ `content_pack.rs` 原有 `errors=0` / `W-UNKNOWN-FILE=7` 断言不变。
+- ⚠️ `cargo test --workspace --locked` 有 **3 个既有失败**（**非本分支引入**）：`wb_headless::full_stack::t01_worldgen_512_seed135_gold_and_invariants`（`full_stack.rs:583` 期望 `gen_version=2`，实际 3，因 `wb_world::gen::rng` 已升 `GEN_VERSION=3` 而金值未重录）、`wb_world::gen::progress::progress_tests::p11_golden_not_regressed`（v2 金值 `5fc84003…` vs v3 `1c49dd3e…`）、`wb_world::gen::seed_share::tests::t17_unicode_and_overlong_inputs`（`tests.rs:1329` 期望 Err 实际 Ok）；其余 `--exclude wb_headless` 全过（wb_api/wb_app/wb_core/wb_data/wb_mod/wb_narrative/wb_net/wb_path/wb_render/wb_save/wb_sim）；`wb_headless` 的 `cli` 33 过、`full_stack --skip t01` 15 过 2 ignored。旁证：任务开始时 main 主工作树 `git status` 恰有 `wb_headless/tests/full_stack.rs`、`wb_world/src/gen/{progress_tests.rs,seed_share/tests.rs}`、`wb_world/tests/gen_golden.rs`、`wb_world/results/*` 未提交改动（M-14 哈希单源 GEN_VERSION 2→3 在飞），本分支从 `9a12f0e` 干净检出故复现。
+- 环境注记：E: 盘在任务中途写满（0 MB，后回升 ~250 MB），cargo 目标目录改用 `D:\rust-target-lang`（未写 C 盘、未删他人产物）。
+
+**仍 Open（主进程可派后续）**：O-1 16 个 batch1 物种 en 名新拟待审；O-2 新撰 en 文案（帮助标题 50、状态简述 94、配方 12、快捷键、lore en、错误）术语审校；O-3 lore 长文本 en / `story.*` / 图鉴 `desc/plural`；O-4 v0-17 编年史渲染改查 lang 并改显示名占位（`{power}/{weather}/{hazard}/{reason}`）；O-5 `OnboardingPack`/weather/hazards/buildings/tech/jobs/lore schema；O-6 `wb_app` I18n 接入 `Loaded.loc` 并替换硬编码/`1X/2X/4X`/`LAND 52P`；O-7 Mod `locales/` overlay；O-8 `qps_ploc`/`string_budgets`/字形覆盖门禁；O-9 `W-*` 错误映射与更多 handler `InvalidParams` detail；O-10 `weather.ron` 短名 vs v0-17 长名收口（代码双源）；O-11 生成脚本未入库；O-12 `source_hash` 现含 `lang/*.ron`（`data_hash`/`rule_hash` 不变）。
+
+*修复复核完（content-lang-pack · `445e16d` · 2026-12-18）。*
