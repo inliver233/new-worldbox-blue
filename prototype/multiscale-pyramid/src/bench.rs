@@ -138,7 +138,7 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
     lines.push("-- 1. 摘要金字塔全量重建（World::generate + SummaryPyramid::rebuild_full；5 repeats 中位）--".into());
     let mut worlds: Vec<(u32, World, SummaryPyramid, Stat)> = Vec::new();
     for &(w, h) in &[(256u32, 256u32), (512, 512), (1024, 1024)] {
-        let gen = bench(5, 1, || {
+        let gen_t = bench(5, 1, || {
             let wd = World::generate(w, h, seed);
             black_box(wd.hash());
         });
@@ -161,7 +161,7 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
             (w / 32) * (h / 32),
             pyr.top_level(),
             pyr.node_count(),
-            ms(gen.median_ns),
+            ms(gen_t.median_ns),
             ms(rebuild.median_ns),
             ms(rebuild.min_ns),
             ms(rebuild.max_ns),
@@ -177,13 +177,12 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
         worlds.push((w, world, pyr, rebuild));
     }
     // 释放 512² 世界，保留 256² 与 1024² 供后续
-    let (_, world_1024, mut pyr_1024, _) = worlds.pop().unwrap();
+    let (_, mut world_1024, mut pyr_1024, _) = worlds.pop().unwrap();
     let _ = worlds;
 
     // ---------- 2. dirty 单块懒重算 ----------
     lines.push("-- 2. dirty 单块懒重算（1024²；每轮改 1 格 → mark_cell_dirty → rebuild_dirty(budget=16)；1000 轮）--".into());
     {
-        let w = 1024u32;
         let mut n_iters = 1000usize;
         let mut v = Vec::with_capacity(n_iters);
         for i in 0..n_iters {
@@ -432,7 +431,6 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
         ));
         for &(budget, label) in &[(4096u32, "budget=4096 (4 chunks/tick)"), (8192, "budget=8192 (8 chunks/tick)"), (16384, "budget=16384 (16 chunks/tick)")] {
             let mut world = World::zeros(w, w, seed);
-            let mut batcher = CatchUpBatcher::new(plan.chunk_count(), budget);
             let mut tick_ns: Vec<u64> = Vec::new();
             let mut max_cells_per_tick = 0u32;
             let mut total_ms = 0.0f64;
@@ -440,7 +438,7 @@ pub fn run_all(seed: u64) -> (Vec<String>, KeyNumbers) {
             let mut ticks_per_run = 0u32;
             for run in 0..total_runs {
                 world = World::zeros(w, w, seed);
-                batcher = CatchUpBatcher::new(plan.chunk_count(), budget);
+                let mut batcher = CatchUpBatcher::new(plan.chunk_count(), budget);
                 let t_all = Instant::now();
                 let mut ticks = 0u32;
                 while !batcher.is_done() {

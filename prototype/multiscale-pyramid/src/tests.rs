@@ -72,9 +72,9 @@ fn truth_rect_matches_full_and_subrects() {
 #[test]
 fn pyramid_level_structure_for_all_sizes() {
     for &(w, expected_sizes, l1_grid) in &[
-        (256u32, vec![32u32, 128, 512], 8u32),
-        (512, vec![32, 128, 512], 16),
-        (1024, vec![32, 128, 512, 2048], 32),
+        (256u32, &[32u32, 128, 512][..], 8u32),
+        (512, &[32, 128, 512][..], 16),
+        (1024, &[32, 128, 512, 2048][..], 32),
     ] {
         let p = SummaryPyramid::new(w, w);
         assert_eq!(p.top_level() as usize, expected_sizes.len());
@@ -205,11 +205,12 @@ fn pyramid_rev_monotonic_and_content_change_only() {
     let mut world = World::generate(256, 256, SEED);
     let mut pyr = build_pyr(&world);
     let top_rev = pyr.top().rev;
+    let l1_rev = pyr.summary_at(1, 2, 2).rev;
     // 仅标脏、不改源 → 重算但内容不变 → rev 不变
     pyr.mark_chunk_dirty(2, 2);
     let n = pyr.rebuild_dirty(&world, 16);
     assert_eq!(n, 1);
-    assert_eq!(pyr.summary_at(1, 2, 2).rev, pyr.clone().summary_at(1, 2, 2).rev);
+    assert_eq!(pyr.summary_at(1, 2, 2).rev, l1_rev);
     assert_eq!(pyr.top().rev, top_rev);
     // 改源 → rev 递增
     world.get_mut(2 * 32, 2 * 32).food += 1;
