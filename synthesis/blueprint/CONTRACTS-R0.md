@@ -897,6 +897,33 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `R0-DEC-22` | **v0.3.1 M-09 勘误**：T-02 `BlockPresence` 768 B/chunk（1024² 768 KiB、2048² 3 MiB；CSR 6 层 `starts` 384 KiB@1024²）；T-03 `Ledger`/`corpses`/`meals`/`detritus_pool`→16B `ecology_state`（`Burns` 按 `W-04` 稀疏）；T-12 18D `resources`（`OreVein`，入 `world_hash`）＋`gen_meta`（`WorldHeader`，入 `data_hash`）；T-04 过绘 low/medium ≤2.5×、high ≤10×；T-10 单 `wind.dir`（默认 West）；T-14 `erosion=none`；T-01 积分默认关（P1 仅脏块跳过+分频）；T-11 `lapse` 在 `climate.ron`；M-08-2 `StateHash` 50 tick vs 全图 `world_hash` 低频 400 tick/命令驱动 | `C-04/MEM-05/MEM-08/RENDER-04`、`C-03/SAVE-16/18`、`C-02/SYS-0001/0018/0086/008B`、`C-01/D-03`、`TYPE-17` | SHARED_CONTEXT §12 M-09 T-01…T-32；§11 M-08-2；`r1-open-items-triage` §2 |
 | `R0-DEC-23` | **索引性说明**（不改 R0 表）：T-22 DetL3 热点定点化按 M13 压测后走 R0 变更，首版验收只写 DetL1 硬门禁＋DetL2 生成金值双平台，联机按 DetL2 内容哈希门控；T-23 教训编号 L37–L40 按 DR-03/任务卡；T-24 I0–I6 ↔ M/C/A/V 以 16 §1.6 为权威、I 轴不合并编号；T-05/T-06/T-07/T-08/T-09/T-13/T-15…T-32 见 §6.2 | §6.2 | SHARED_CONTEXT §12 M-09 |
 
+### 6.2 v0.3.1 M-09 批量采纳索引（T-01…T-32；来源 `SHARED_CONTEXT.md` §12 / `r1-open-items-triage.md` §2）
+
+> 主进程 M-09 整体采纳 T-01…T-32 的“建议裁决”列；下表只标 R0 落点（非 R0 表项归 owner 章/R2，不重复裁决文本）。
+
+| T | R0 处置 | 落点 |
+|---|---|---|
+| T-01 | 已落：`INTEGRATE` 默认关、DA-11 严格等价、fallback=`DeferredSettlement`、不引入误差界；v0.3.1 补“默认档 P1 仅启用脏块跳过+分频” | `C-02/SYS-0018`、§2.4⑦、`GATE-04` |
+| T-02 | **已勘误**：`BlockPresence` 768 B/chunk（6 层×1024 bit；1024² 768 KiB、2048² 3 MiB）；CSR 6 层 `starts` 384 KiB@1024² | `C-04/MEM-05` |
+| T-03 | **已登记**：`Ledger`/`corpses`/`meals`/`detritus_pool`→16B `ecology_state`（稀疏、入 `world_hash`）；`Burns` 按 `W-04` 稀疏；owner 12 | `C-03/SAVE-16/18`、§3.4 引言 |
+| T-04 | **已加注**：过绘 low/medium ≤2.5×、high（仅桌面独显）≤10×；可见 ≤5,000 保留、20k 仅 B4/B5 压测 | `C-04/RENDER-04`、`C-04/MEM-08` |
+| T-05 | 非 R0 表（`GroupAgent`/`expand()` owner=06；02 附录 A 登记；08/12/13 只读） | 02/06/08/12/13 |
+| T-06 | 与 `SAVE-07 roster`/`SAVE-08 kin_edges` 一致；`NameRecord` 落段由 12 择一并登记 | `C-03/SAVE-07/08`；12 |
+| T-07 | 与 `SYS-0071 TAX`（owner 08，周期 40）/`SYS-0068 ECONOMY`（`Coin` 为 T2 普通商品）一致 | `C-02/SYS-0068/0071` |
+| T-08 | 非 R0（16 章 M0–M9/C1–C6/A1–A3/V0–V4 唯一；26 给映射） | 16/26 |
+| T-09 | 非 R0 表（A-03 `p=v/40` 仅环境扩散；具名实体位移按 `MOVE` 三档步速） | 04/05/09 |
+| T-10 | **已加注**：v1 单一 `wind.dir`（默认 West）；3 风带 P1 重访 | `C-02/SYS-008B` |
+| T-11 | **已校正**：`lapse_c_per_m=0.35` 保持 `climate.ron` 可配（`[设计]`）；高程量程以 03 `i16`/`elev_range_dm` 为准 | `C-01/D-03` |
+| T-12 | **已登记**：18D `resources`（`OreVein` 侧表，入 `world_hash`）＋`gen_meta`（`WorldHeader` 生成参数，入 `data_hash`）；`pending_hydro` 不入档 | `C-03/SAVE-18` |
+| T-13 | 与 `SAVE-12 beliefs` 冷页一致；R0 不改 | `C-03/SAVE-12` |
+| T-14 | **已加注**：水力侵蚀首版 `erosion=none`；开启须升 `GEN_VERSION` 重录金值 | `C-02/SYS-0001` |
+| T-15–T-21 | 非 R0 表（编辑器/内容/智慧种族/LifeEvent/省份/神力图标/调试面/`LayerId` 不进 `wb_api`）；T-21 与 `C-03` 一致 | 相应 owner 章 |
+| T-22 | 索引说明：首版验收只写 DetL1 硬门禁＋DetL2 生成金值双平台；DetL3 热点定点化按 M13 压测后走 R0 变更；联机按 DetL2 内容哈希门控 | `R0-DEC-23`；§2.4⑧、`C-03/NET-01` |
+| T-23 | 索引说明：L37 确定性三件套 / L38 显式迁移与内容生成指纹 / L39 事件史持久化与事实叙事分离 / L40 内容加载期校验门禁；R-PL 原四条保留 L41–L44 | 15/27（非 R0） |
+| T-24 | 索引说明：I0–I6 ↔ M/C/A/V 以 16 §1.6 为权威；I 轴不合并编号；R2 对齐 `impl_tasks.csv` | 16（非 R0） |
+| T-25 | 索引说明：`presim_ticks=800`（20 经济周期）、`spin_up_ticks=6000`（150 周期）入 `gen_params`；独立随机流 | `C-03/SAVE-18 gen_meta`；03/04/08/12/13 |
+| T-26–T-32 | 非 R0 表（里程碑/许可/证据等级/X8 层级/R-* 族/软件渲染不纳入发布矩阵）；T-32 与 `RENDER-04` 可见上限一致 | 相应 owner 章 |
+
 ---
 
 ## 7. 开放问题与照会主进程
@@ -912,7 +939,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | `R0-OPEN-07` | 17 步生成管线与 `WORLDGEN` 子种子槽是否还需扩展、`content_hash` 金值矩阵 | 保留 R-WG 17 步与槽 0–15 冻结，16–31 预留；实测后按 GAP-P16 补 | 03；GAP-P16 |
 | `R0-OPEN-08` | `SystemId` 0x8000–0xFFFF 的 Mod 分配表必须随存档段 17 和 `content_hash` 保存；Mod 冲突/重排规则需 23 章细化 | 本表冻结区间与保存位置；具体算法归 23 | 23；变更流程 |
 | `R0-OPEN-09` | 13 章 R1 稿仍按 v0.1 写 planning 1.00（0.30+0.70）与时间轮 1024 桶；13 章 `FD-01..FD-63` 缺 `0x008B–0x0094` 共 10 个 SYS；12 章引 `SYS-0001…008A`；24 章行号引用 `CONTRACTS-R0.md:586-598` 失效；09 章需同步路径口径 | R2 必改：13 章回改 planning 0.80/路径 0.50、重生成 `FD-01..FD-74`、时间轮 4096；12 章改 `SYS-0001..0094`；24 章改按行编号；09 章按 `C-04/PATH-01` | 09/12/13/24；R2 |
-| `R0-OPEN-10` | 未在本版裁决的 R1 open 项：`corpses/meals/detritus_pool`/`Ledger` 段归属（18D 或 16B 待裁）、`JOB_CLAIM` 周期 4 vs 1、`Change`/`CommandKind` 边界、`ProminenceCell` 阈值、`ExternalInput` 双落点、多父继承顺序、`mod_data` 严格边界、迁移框架时点等 | 列入 `r0-v03-changes.md` §4“待 R2 裁决”；R2/主进程处理 | 主进程/R2 |
+| `R0-OPEN-10` | 未在本版裁决的 R1 open 项：`JOB_CLAIM` 周期 4 vs 1、`Change`/`CommandKind` 边界、`ProminenceCell` 阈值、`ExternalInput` 双落点/体积口径、`mod_data` 严格边界、迁移框架时点、`--llm-replay strict` CI 预算等（**`corpses/meals/detritus_pool`/`Ledger` 段归属已由 M-09 T-03 闭合；多父继承已由 M-08-3 裁 last-wins；T-07/T-18 等见 §6.2**） | 列入 `r0-v031-changes.md` §3“待 R2 裁决”；R2/主进程处理 | 主进程/R2 |
 | `R0-OPEN-11` | **mini-sim-demo 合同冲突（未登记原型）**：全图 FNV 哈希 17.44 ms（>> `STG-8` 0.15 ms）、512² 活跃块 44%、CHUNK 32×32 vs 64×64、任务书阶段序、2b/PUB 归属、EcoDynamic 全零哈希不等价、计数预算缺轮转/欠载、`resource` 只写不读、季节占位 | v0.3 已裁可裁部分：① 禁止全图逐字节 FNV 作 `HASH` 实现（用 blake3 增量/分块；超预算走分帧/backlog，不改哈希覆盖）；② 活跃块占比为常规负载假设/触发阈值，非正确性门禁（超出走 DEG-01）；③ `CHUNK=32×32`、`ECO_BLOCK=64×64` 分层不混用；④ 阶段序以 `C-02/STAGE-01..08` 为准；⑤ 2b 归阶段 2、PUB 为 I/O 子步；⑥ 全零≡未分配由 `INV-09` 规范；⑦ 固定工作量预算须带轮转/欠载计数（`deficit`/`backlog` 入 bench JSON）；⑧ `resource` 读路径归 07/08/20；季节以 `STATE-03`/`SYS-0017` 为准。**mini-sim-demo 未登记 EV-P（预留 EV-P36+），登记前不得引用其数字** | 13/02/04；EV-P36+；GAP-P18 |
 | `R0-OPEN-12` | 13/10/15 章渲染 LOD 与可见上限：10/15 章“视野内/镜头内”分档措辞、截图基线 3.5/14/48、2000 实例阈值、过绘分档需 R2 按 `RENDER-05/06` 与 M-03 回改 | `RENDER-05/06` 已明确仅渲染 LOD 可随镜头、模拟 LOD 由持久状态决定；章节回改归 R2 | 10/15/19/25；R2 |
 | `R0-OPEN-13` | 跨文件旧文（非 R0 可写）：`CONFLICT_ADJUDICATION.md` A-01/D-01/D-02/D-04/D-07/D-08/D-09 原文、`SHARED_CONTEXT.md` §5/§8 摘要、`R1_CHAPTER_BRIEFS.md` 23 章任务卡、theme-12 旧段表、`PERF_BUDGET.md` 头部“13 章唯一来源”、BL-C-16 旧措辞 | 本版已在 `CONFLICT_ADJUDICATION.md` §F 追加 F-13…F-19 裁决文本并写 INBOX 请求主进程同步；R2 以 R0 v0.3 为准 | 主进程/02/12/13/23；R2 |
@@ -920,4 +947,4 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 ---
 
-> **完**。本文件 **v0.3.1（2026-12-18）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`、`r0-v03-changes.md` 与 `r0-v031-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。
+> **完**。本文件 **v0.3.1（2026-12-18）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`、`r0-v03-changes.md` 与 `r0-v031-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F（F-01…F-19）与 `SHARED_CONTEXT.md` §11（M-08）/§12（M-09）。不修改任何其
