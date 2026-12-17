@@ -898,6 +898,11 @@
       "id": "qa",
       "probe": "r2_group_b_flow",
       "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_group_c_perf",
+      "status": "dispatched"
     }
   ]
 }
