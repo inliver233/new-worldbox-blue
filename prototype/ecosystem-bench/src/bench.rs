@@ -9,6 +9,18 @@ pub fn quick_probe() {
     cfg.evo_period = 1_000_000_000;
     let mut sim = EcoSim::new(cfg);
     println!("init: detritus_sum={} veg_q8_sum={} tree_q8_sum={}", sim.world.reg_detritus.iter().map(|&v| v as u64).sum::<u64>(), sim.world.reg_veg_q8.iter().map(|&v| v as u64).sum::<u64>(), sim.world.reg_tree_q8.iter().map(|&v| v as u64).sum::<u64>());
+    {
+        let mut sim2 = EcoSim::new(EcoConfig::standard(135, 256, 32));
+        for v in sim2.pop.iter_mut() { *v = 0; }
+        let t0 = sim2.world.grid_stats().tree_mean_q8() as f64 / 256.0;
+        for _ in 0..400 { sim2.step(); }
+        let t1 = sim2.world.grid_stats().tree_mean_q8() as f64 / 256.0;
+        for _ in 0..400 { sim2.step(); }
+        let t2 = sim2.world.grid_stats().tree_mean_q8() as f64 / 256.0;
+        for _ in 0..400 { sim2.step(); }
+        let t3 = sim2.world.grid_stats().tree_mean_q8() as f64 / 256.0;
+        println!("no-animal tree mean: init={:.1} y1={:.1} y2={:.1} y3={:.1} veg: {:.1}", t0, t1, t2, t3, sim2.world.grid_stats().veg_mean_q8() as f64/256.0);
+    }
     let gs = sim.world.grid_stats();
     println!("biomes: {:?}", gs.biome_cnt);
     for b in 0..10usize {

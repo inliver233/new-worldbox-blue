@@ -87,12 +87,16 @@ fn issuer_str(c: &Command) -> String {
 
 fn cmd_json(c: &Command) -> String {
     let (kind, detail) = match &c.kind {
-        crate::world::CommandKind::SetCell { x, y, value } => {
-            ("SetCell", format!("\"x\":{},\"y\":{},\"value\":{}", x, y, value))
-        }
+        crate::world::CommandKind::SetCell { x, y, value } => (
+            "SetCell",
+            format!("\"x\":{},\"y\":{},\"value\":{}", x, y, value),
+        ),
         crate::world::CommandKind::Spawn { x, y, pop, energy } => (
             "Spawn",
-            format!("\"x\":{},\"y\":{},\"pop\":{},\"energy\":{}", x, y, pop, energy),
+            format!(
+                "\"x\":{},\"y\":{},\"pop\":{},\"energy\":{}",
+                x, y, pop, energy
+            ),
         ),
         crate::world::CommandKind::Nudge { unit, dx, dy } => (
             "Nudge",
@@ -121,7 +125,10 @@ pub fn wbd_to_json(i: &WbdInput) -> String {
     s.push_str(&format!("  \"peer\": {},\n", i.peer));
     s.push_str(&format!("  \"detected_by\": \"{}\",\n", i.detected_by));
     s.push_str(&format!("  \"reason\": \"{}\",\n", i.reason));
-    s.push_str(&format!("  \"expected_hash\": \"{}\",\n", i.expected.to_hex()));
+    s.push_str(&format!(
+        "  \"expected_hash\": \"{}\",\n",
+        i.expected.to_hex()
+    ));
     s.push_str(&format!("  \"got_hash\": \"{}\",\n", i.got.to_hex()));
     let names: Vec<String> = i
         .diff_parts

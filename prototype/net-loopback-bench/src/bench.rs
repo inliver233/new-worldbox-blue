@@ -37,46 +37,98 @@ fn print_report(prefix: &str, r: &SimReport, secs: f64) {
     println!("[bench] {}.wall_ms = {:.3}", prefix, secs * 1000.0);
     println!("[bench] {}.all_equal = {}", prefix, r.all_equal);
     println!("[bench] {}.commands = {}", prefix, r.commands);
-    println!("[bench] {}.final_host_hash = {}", prefix, r.final_host_hash.to_hex());
-    println!("[bench] {}.synced_peers = {}/{}", prefix, r.synced_peers, r.peers.saturating_sub(1));
+    println!(
+        "[bench] {}.final_host_hash = {}",
+        prefix,
+        r.final_host_hash.to_hex()
+    );
+    println!(
+        "[bench] {}.synced_peers = {}/{}",
+        prefix,
+        r.synced_peers,
+        r.peers.saturating_sub(1)
+    );
     println!("[bench] {}.frames_sent = {}", prefix, r.frames_sent);
     println!("[bench] {}.bytes_sent = {}", prefix, r.bytes_sent);
-    println!("[bench] {}.data_frames_sent = {}", prefix, r.data_frames_sent);
+    println!(
+        "[bench] {}.data_frames_sent = {}",
+        prefix, r.data_frames_sent
+    );
     println!("[bench] {}.data_bytes_sent = {}", prefix, r.data_bytes_sent);
     println!("[bench] {}.ack_frames_sent = {}", prefix, r.ack_frames_sent);
-    println!("[bench] {}.avg_frames_per_tick = {:.3}", prefix, r.avg_frames_per_tick);
-    println!("[bench] {}.avg_bytes_per_tick = {:.2}", prefix, r.avg_bytes_per_tick);
-    println!("[bench] {}.avg_data_frames_per_tick = {:.3}", prefix, r.avg_data_frames_per_tick);
-    println!("[bench] {}.avg_data_bytes_per_tick = {:.2}", prefix, r.avg_data_bytes_per_tick);
-    println!("[bench] {}.max_frames_per_tick = {}", prefix, r.max_frames_per_tick);
-    println!("[bench] {}.max_bytes_per_tick = {}", prefix, r.max_bytes_per_tick);
+    println!(
+        "[bench] {}.avg_frames_per_tick = {:.3}",
+        prefix, r.avg_frames_per_tick
+    );
+    println!(
+        "[bench] {}.avg_bytes_per_tick = {:.2}",
+        prefix, r.avg_bytes_per_tick
+    );
+    println!(
+        "[bench] {}.avg_data_frames_per_tick = {:.3}",
+        prefix, r.avg_data_frames_per_tick
+    );
+    println!(
+        "[bench] {}.avg_data_bytes_per_tick = {:.2}",
+        prefix, r.avg_data_bytes_per_tick
+    );
+    println!(
+        "[bench] {}.max_frames_per_tick = {}",
+        prefix, r.max_frames_per_tick
+    );
+    println!(
+        "[bench] {}.max_bytes_per_tick = {}",
+        prefix, r.max_bytes_per_tick
+    );
     println!("[bench] {}.retransmits = {}", prefix, r.retransmits);
     println!("[bench] {}.frames_dropped = {}", prefix, r.frames_dropped);
     println!("[bench] {}.duplicate_drops = {}", prefix, r.duplicate_drops);
     println!("[bench] {}.host_mismatches = {}", prefix, r.host_mismatches);
     println!("[bench] {}.peer_mismatches = {}", prefix, r.peer_mismatches);
     println!("[bench] {}.resyncs_served = {}", prefix, r.resyncs_served);
-    println!("[bench] {}.snapshot_transfers = {}", prefix, r.snapshot_transfers);
-    println!("[bench] {}.snapshot_bytes_total = {}", prefix, r.snapshot_bytes_total);
+    println!(
+        "[bench] {}.snapshot_transfers = {}",
+        prefix, r.snapshot_transfers
+    );
+    println!(
+        "[bench] {}.snapshot_bytes_total = {}",
+        prefix, r.snapshot_bytes_total
+    );
     println!("[bench] {}.host_mem_bytes = {}", prefix, r.host_mem);
     println!("[bench] {}.peer_mem_max_bytes = {}", prefix, r.peer_mem_max);
     println!("[bench] {}.peer_mem_avg_bytes = {}", prefix, r.peer_mem_avg);
-    println!("[bench] {}.host_hash_us_last = {:.3}", prefix, r.host_hash_us_last);
-    println!("[bench] {}.host_parts_us_last = {:.3}", prefix, r.host_parts_us_last);
+    println!(
+        "[bench] {}.host_hash_us_last = {:.3}",
+        prefix, r.host_hash_us_last
+    );
+    println!(
+        "[bench] {}.host_parts_us_last = {:.3}",
+        prefix, r.host_parts_us_last
+    );
 }
 
 pub fn run_main() {
-    println!("=== net-loopback-bench 联机锁步/失步/重连原型（《新世界盒》23 章 P2 + 12 章哈希/回放口径）===");
+    println!(
+        "=== net-loopback-bench 联机锁步/失步/重连原型（《新世界盒》23 章 P2 + 12 章哈希/回放口径）==="
+    );
     println!(
         "[info] host: OS={} ARCH={} logical_cpus={} PROCESSOR_IDENTIFIER={}",
         std::env::consts::OS,
         std::env::consts::ARCH,
-        std::thread::available_parallelism().map(|n| n.get()).unwrap_or(0),
+        std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(0),
         env_or("PROCESSOR_IDENTIFIER", "n/a")
     );
-    println!("[info] profile: release(opt-level=3, lto=thin, codegen-units=1) | deps: none (std-only) | forbid(unsafe_code)");
-    println!("[info] world: 32x32 torus (1024 cells) + 64 initial units; hash = self-written 128-bit mix (prototype only; production BLAKE3 via wb_save)");
-    println!("[info] note: all numbers are [prototype-measured, dev machine] + [not migrated to production]; see README for simplifications");
+    println!(
+        "[info] profile: release(opt-level=3, lto=thin, codegen-units=1) | deps: none (std-only) | forbid(unsafe_code)"
+    );
+    println!(
+        "[info] world: 32x32 torus (1024 cells) + 64 initial units; hash = self-written 128-bit mix (prototype only; production BLAKE3 via wb_save)"
+    );
+    println!(
+        "[info] note: all numbers are [prototype-measured, dev machine] + [not migrated to production]; see README for simplifications"
+    );
 
     // ------------------------------------------------------------------
     // 1. 微基准：哈希 / 编解码 / 快照
@@ -91,8 +143,14 @@ pub fn run_main() {
     let (ph_med, ph_min) = median_ns(20_000, 5, || {
         black_box(black_box(&w).parts_hash());
     });
-    println!("[bench] micro.world_hash_ns = {:.1} (min {:.1})", wh_med, wh_min);
-    println!("[bench] micro.parts_hash_ns = {:.1} (min {:.1})", ph_med, ph_min);
+    println!(
+        "[bench] micro.world_hash_ns = {:.1} (min {:.1})",
+        wh_med, wh_min
+    );
+    println!(
+        "[bench] micro.parts_hash_ns = {:.1} (min {:.1})",
+        ph_med, ph_min
+    );
     println!("[bench] micro.world_hash_us = {:.4}", wh_med / 1000.0);
     println!("[bench] micro.parts_hash_us = {:.4}", ph_med / 1000.0);
 
@@ -101,13 +159,58 @@ pub fn run_main() {
         commit_tick: 100,
         issuer: Issuer::Player(1),
         client_seq: 1,
-        kind: CommandKind::SetCell { x: 3, y: 4, value: 4 },
+        kind: CommandKind::SetCell {
+            x: 3,
+            y: 4,
+            value: 4,
+        },
     }];
     let cmds4 = vec![
-        Command { seq: 1, commit_tick: 100, issuer: Issuer::Player(1), client_seq: 1, kind: CommandKind::SetCell { x: 3, y: 4, value: 4 } },
-        Command { seq: 2, commit_tick: 100, issuer: Issuer::Player(2), client_seq: 2, kind: CommandKind::Spawn { x: 5, y: 6, pop: 12, energy: 200 } },
-        Command { seq: 3, commit_tick: 100, issuer: Issuer::Player(3), client_seq: 3, kind: CommandKind::Nudge { unit: 7, dx: 1, dy: -1 } },
-        Command { seq: 4, commit_tick: 100, issuer: Issuer::Host, client_seq: 4, kind: CommandKind::SetCell { x: 9, y: 9, value: 2 } },
+        Command {
+            seq: 1,
+            commit_tick: 100,
+            issuer: Issuer::Player(1),
+            client_seq: 1,
+            kind: CommandKind::SetCell {
+                x: 3,
+                y: 4,
+                value: 4,
+            },
+        },
+        Command {
+            seq: 2,
+            commit_tick: 100,
+            issuer: Issuer::Player(2),
+            client_seq: 2,
+            kind: CommandKind::Spawn {
+                x: 5,
+                y: 6,
+                pop: 12,
+                energy: 200,
+            },
+        },
+        Command {
+            seq: 3,
+            commit_tick: 100,
+            issuer: Issuer::Player(3),
+            client_seq: 3,
+            kind: CommandKind::Nudge {
+                unit: 7,
+                dx: 1,
+                dy: -1,
+            },
+        },
+        Command {
+            seq: 4,
+            commit_tick: 100,
+            issuer: Issuer::Host,
+            client_seq: 4,
+            kind: CommandKind::SetCell {
+                x: 9,
+                y: 9,
+                value: 2,
+            },
+        },
     ];
     let cmds16: Vec<Command> = (0..16u64)
         .map(|i| Command {
@@ -116,9 +219,22 @@ pub fn run_main() {
             issuer: Issuer::Player((i % 3 + 1) as u32),
             client_seq: i + 1,
             kind: match i % 3 {
-                0 => CommandKind::SetCell { x: (i * 7) as u16 % 32, y: (i * 3) as u16 % 32, value: 4 },
-                1 => CommandKind::Spawn { x: (i * 5) as u16 % 32, y: (i * 11) as u16 % 32, pop: 10, energy: 200 },
-                _ => CommandKind::Nudge { unit: (i + 1) as u32, dx: 1, dy: 0 },
+                0 => CommandKind::SetCell {
+                    x: (i * 7) as u16 % 32,
+                    y: (i * 3) as u16 % 32,
+                    value: 4,
+                },
+                1 => CommandKind::Spawn {
+                    x: (i * 5) as u16 % 32,
+                    y: (i * 11) as u16 % 32,
+                    pop: 10,
+                    energy: 200,
+                },
+                _ => CommandKind::Nudge {
+                    unit: (i + 1) as u32,
+                    dx: 1,
+                    dy: 0,
+                },
             },
         })
         .collect();
@@ -130,7 +246,10 @@ pub fn run_main() {
             prev_seq: cmds.first().unwrap().seq - 1,
             commit_tick: cmds[0].commit_tick,
         };
-        let msg = Msg::CommandBatch { head, cmds: cmds.clone() };
+        let msg = Msg::CommandBatch {
+            head,
+            cmds: cmds.clone(),
+        };
         let bytes = wire::encode(3, &msg);
         let (enc, _) = median_ns(20_000, 5, || {
             black_box(wire::encode(3, black_box(&msg)));
@@ -148,7 +267,11 @@ pub fn run_main() {
         client_seq: 42,
         sent_tick: 100,
         epoch: 3,
-        op: PlayerOp::SetCell { x: 3, y: 4, value: 4 },
+        op: PlayerOp::SetCell {
+            x: 3,
+            y: 4,
+            value: 4,
+        },
     });
     let hr = Msg::HashReport(wire::HashReport {
         epoch: 3,
@@ -156,15 +279,62 @@ pub fn run_main() {
         world_hash: w.world_hash(),
         parts: Some(w.parts_hash()),
     });
-    let chunk = Msg::SnapshotChunk { transfer_id: 1, index: 0, data: vec![0u8; 512] };
-    let inv = Msg::Invalidate { new_epoch: 4, reason: wire::invalidate_reason::RESYNC, from_tick: 400 };
-    println!("[bench] micro.msg_intent_bytes = {}", wire::encode(3, &intent).len());
-    println!("[bench] micro.msg_intent_ack_bytes = {}", wire::encode(3, &Msg::IntentAck { client_seq: 42, seq: 7, commit_tick: 102, accepted: true }).len());
-    println!("[bench] micro.msg_hash_report_bytes = {}", wire::encode(3, &hr).len());
-    println!("[bench] micro.msg_hash_report_noparts_bytes = {}", wire::encode(3, &Msg::HashReport(wire::HashReport { epoch: 3, tick: 400, world_hash: w.world_hash(), parts: None })).len());
-    println!("[bench] micro.msg_snapshot_chunk512_bytes = {}", wire::encode(3, &chunk).len());
-    println!("[bench] micro.msg_invalidate_bytes = {}", wire::encode(4, &inv).len());
-    println!("[bench] micro.wbn1_overhead_bytes = {}", wire::WBN_HEADER_LEN + wire::WBN_SUM_LEN);
+    let chunk = Msg::SnapshotChunk {
+        transfer_id: 1,
+        index: 0,
+        data: vec![0u8; 512],
+    };
+    let inv = Msg::Invalidate {
+        new_epoch: 4,
+        reason: wire::invalidate_reason::RESYNC,
+        from_tick: 400,
+    };
+    println!(
+        "[bench] micro.msg_intent_bytes = {}",
+        wire::encode(3, &intent).len()
+    );
+    println!(
+        "[bench] micro.msg_intent_ack_bytes = {}",
+        wire::encode(
+            3,
+            &Msg::IntentAck {
+                client_seq: 42,
+                seq: 7,
+                commit_tick: 102,
+                accepted: true
+            }
+        )
+        .len()
+    );
+    println!(
+        "[bench] micro.msg_hash_report_bytes = {}",
+        wire::encode(3, &hr).len()
+    );
+    println!(
+        "[bench] micro.msg_hash_report_noparts_bytes = {}",
+        wire::encode(
+            3,
+            &Msg::HashReport(wire::HashReport {
+                epoch: 3,
+                tick: 400,
+                world_hash: w.world_hash(),
+                parts: None
+            })
+        )
+        .len()
+    );
+    println!(
+        "[bench] micro.msg_snapshot_chunk512_bytes = {}",
+        wire::encode(3, &chunk).len()
+    );
+    println!(
+        "[bench] micro.msg_invalidate_bytes = {}",
+        wire::encode(4, &inv).len()
+    );
+    println!(
+        "[bench] micro.wbn1_overhead_bytes = {}",
+        wire::WBN_HEADER_LEN + wire::WBN_SUM_LEN
+    );
 
     let snap = encode_snapshot(3, 123, &w);
     let (snap_enc, _) = median_ns(2_000, 5, || {
@@ -174,8 +344,14 @@ pub fn run_main() {
         black_box(decode_snapshot(black_box(&snap)).unwrap());
     });
     println!("[bench] micro.snapshot_bytes = {}", snap.len());
-    println!("[bench] micro.snapshot_encode_us = {:.3}", snap_enc / 1000.0);
-    println!("[bench] micro.snapshot_decode_us = {:.3}", snap_dec / 1000.0);
+    println!(
+        "[bench] micro.snapshot_encode_us = {:.3}",
+        snap_enc / 1000.0
+    );
+    println!(
+        "[bench] micro.snapshot_decode_us = {:.3}",
+        snap_dec / 1000.0
+    );
 
     // ------------------------------------------------------------------
     // 2. S1：2 peer 无输入 1000 tick（基线，零命令）
@@ -213,9 +389,18 @@ pub fn run_main() {
     let r = sim.report();
     assert!(r.all_equal, "S2 diverged");
     print_report("s2_n4_dense_10k", &r, secs);
-    println!("[bench] s2_n4_dense_10k.units_end = {}", sim.host.world.units.len());
-    println!("[bench] s2_n4_dense_10k.msgs_per_cmd = {:.2}", r.frames_sent as f64 / r.commands.max(1) as f64);
-    println!("[bench] s2_n4_dense_10k.bytes_per_cmd = {:.2}", r.bytes_sent as f64 / r.commands.max(1) as f64);
+    println!(
+        "[bench] s2_n4_dense_10k.units_end = {}",
+        sim.host.world.units.len()
+    );
+    println!(
+        "[bench] s2_n4_dense_10k.msgs_per_cmd = {:.2}",
+        r.frames_sent as f64 / r.commands.max(1) as f64
+    );
+    println!(
+        "[bench] s2_n4_dense_10k.bytes_per_cmd = {:.2}",
+        r.bytes_sent as f64 / r.commands.max(1) as f64
+    );
 
     // ------------------------------------------------------------------
     // 4. S3：4 peer × 10,000 tick，latency 1 / jitter 1 / loss 2% / RTO 5 / D=12
@@ -239,9 +424,18 @@ pub fn run_main() {
     let r = sim.report();
     assert!(r.all_equal, "S3 diverged: {:?}", sim.all_mismatches());
     print_report("s3_n4_lossy_10k", &r, secs);
-    println!("[bench] s3_n4_lossy_10k.drop_pct = {:.3}", 100.0 * r.frames_dropped as f64 / (r.frames_sent + r.frames_dropped).max(1) as f64);
-    println!("[bench] s3_n4_lossy_10k.retrans_pct = {:.3}", 100.0 * r.retransmits as f64 / (r.frames_sent + r.frames_dropped).max(1) as f64);
-    println!("[bench] s3_n4_lossy_10k.units_end = {}", sim.host.world.units.len());
+    println!(
+        "[bench] s3_n4_lossy_10k.drop_pct = {:.3}",
+        100.0 * r.frames_dropped as f64 / (r.frames_sent + r.frames_dropped).max(1) as f64
+    );
+    println!(
+        "[bench] s3_n4_lossy_10k.retrans_pct = {:.3}",
+        100.0 * r.retransmits as f64 / (r.frames_sent + r.frames_dropped).max(1) as f64
+    );
+    println!(
+        "[bench] s3_n4_lossy_10k.units_end = {}",
+        sim.host.world.units.len()
+    );
 
     // ------------------------------------------------------------------
     // 5. S4：失步注入 → 下一个校验点检出 → Resync → 重新一致（4 peer，5000 tick）
@@ -267,18 +461,37 @@ pub fn run_main() {
     let hm = &sim.host.mismatches;
     assert_eq!(hm.len(), 1, "expected 1 host mismatch: {:?}", hm);
     println!("[bench] s4_resync.detect_tick = {}", hm[0].tick);
-    println!("[bench] s4_resync.detect_latency_ticks = {}", hm[0].tick - 3003);
-    println!("[bench] s4_resync.diff_parts = {:?}", hm[0].diff_parts.iter().map(|&i| PART_NAMES[i]).collect::<Vec<_>>());
+    println!(
+        "[bench] s4_resync.detect_latency_ticks = {}",
+        hm[0].tick - 3003
+    );
+    println!(
+        "[bench] s4_resync.diff_parts = {:?}",
+        hm[0]
+            .diff_parts
+            .iter()
+            .map(|&i| PART_NAMES[i])
+            .collect::<Vec<_>>()
+    );
     let rec = &sim.host.snapshot_records[0];
     println!("[bench] s4_resync.snapshot_tick = {}", rec.tick);
     println!("[bench] s4_resync.snapshot_bytes = {}", rec.bytes);
     println!("[bench] s4_resync.snapshot_chunks = {}", rec.chunks);
-    println!("[bench] s4_resync.ack_latency_ticks = {}", rec.ack_latency_ticks.unwrap_or(0));
+    println!(
+        "[bench] s4_resync.ack_latency_ticks = {}",
+        rec.ack_latency_ticks.unwrap_or(0)
+    );
     println!("[bench] s4_resync.epoch_after = {}", sim.host.epoch);
     let p2 = sim.peers.get(&2).unwrap();
     println!("[bench] s4_resync.peer2_resync_count = {}", p2.resync_count);
-    println!("[bench] s4_resync.peer1_mismatches = {}", sim.peers.get(&1).unwrap().mismatches.len());
-    println!("[bench] s4_resync.peer3_mismatches = {}", sim.peers.get(&3).unwrap().mismatches.len());
+    println!(
+        "[bench] s4_resync.peer1_mismatches = {}",
+        sim.peers.get(&1).unwrap().mismatches.len()
+    );
+    println!(
+        "[bench] s4_resync.peer3_mismatches = {}",
+        sim.peers.get(&3).unwrap().mismatches.len()
+    );
     // 落盘 `.wbd` 风格证据包
     let _ = std::fs::create_dir_all("results/wbd");
     let tick = hm[0].tick;
@@ -289,8 +502,16 @@ pub fn run_main() {
     let peer_path = format!("results/wbd/desync-{}-{}-peer2.json", wid, tick);
     std::fs::write(&host_path, host_json).unwrap();
     std::fs::write(&peer_path, peer_json).unwrap();
-    println!("[bench] s4_resync.wbd_host = {} ({} B)", host_path, host_json.len());
-    println!("[bench] s4_resync.wbd_peer = {} ({} B)", peer_path, peer_json.len());
+    println!(
+        "[bench] s4_resync.wbd_host = {} ({} B)",
+        host_path,
+        host_json.len()
+    );
+    println!(
+        "[bench] s4_resync.wbd_peer = {} ({} B)",
+        peer_path,
+        peer_json.len()
+    );
 
     // ------------------------------------------------------------------
     // 6. S5：中途加入 + 断线重连（快照 cut-over）
@@ -316,14 +537,37 @@ pub fn run_main() {
     for rec in &sim.host.snapshot_records {
         println!(
             "[bench] s5_join_reconnect.transfer peer={} reason={} tick={} seq={} bytes={} chunks={} end_sent={:?} acked={:?} ack_latency={:?}",
-            rec.peer, rec.reason, rec.tick, rec.seq, rec.bytes, rec.chunks, rec.end_sent_tick, rec.acked_tick, rec.ack_latency_ticks
+            rec.peer,
+            rec.reason,
+            rec.tick,
+            rec.seq,
+            rec.bytes,
+            rec.chunks,
+            rec.end_sent_tick,
+            rec.acked_tick,
+            rec.ack_latency_ticks
         );
     }
-    println!("[bench] s5_join_reconnect.snapshot_bytes_total = {}", r.snapshot_bytes_total);
-    println!("[bench] s5_join_reconnect.snapshot_frames = {}", r.snapshot_frames_sent);
-    println!("[bench] s5_join_reconnect.peer3_resyncs = {}", sim.peers.get(&3).unwrap().resync_count);
-    println!("[bench] s5_join_reconnect.peer2_resyncs = {}", sim.peers.get(&2).unwrap().resync_count);
-    println!("[bench] s5_join_reconnect.peer1_mismatches = {}", sim.peers.get(&1).unwrap().mismatches.len());
+    println!(
+        "[bench] s5_join_reconnect.snapshot_bytes_total = {}",
+        r.snapshot_bytes_total
+    );
+    println!(
+        "[bench] s5_join_reconnect.snapshot_frames = {}",
+        r.snapshot_frames_sent
+    );
+    println!(
+        "[bench] s5_join_reconnect.peer3_resyncs = {}",
+        sim.peers.get(&3).unwrap().resync_count
+    );
+    println!(
+        "[bench] s5_join_reconnect.peer2_resyncs = {}",
+        sim.peers.get(&2).unwrap().resync_count
+    );
+    println!(
+        "[bench] s5_join_reconnect.peer1_mismatches = {}",
+        sim.peers.get(&1).unwrap().mismatches.len()
+    );
 
     // ------------------------------------------------------------------
     // 7. S6：暂停/加速不变性（同一命令脚本、不同速度/暂停调度）
@@ -359,11 +603,23 @@ pub fn run_main() {
     let rb = b.report();
     let same_hash = ra.final_host_hash == rb.final_host_hash;
     let same_log = command_log_bytes(&a.host.command_log) == command_log_bytes(&b.host.command_log);
-    println!("[bench] s6_time_ctrl.a_ticks = {} (wall {:.1} ms)", a.ticks_run, secs_a * 1000.0);
-    println!("[bench] s6_time_ctrl.b_ticks = {} paused_frames = {} (wall {:.1} ms)", b.ticks_run, b.paused_frames, secs_b * 1000.0);
+    println!(
+        "[bench] s6_time_ctrl.a_ticks = {} (wall {:.1} ms)",
+        a.ticks_run,
+        secs_a * 1000.0
+    );
+    println!(
+        "[bench] s6_time_ctrl.b_ticks = {} paused_frames = {} (wall {:.1} ms)",
+        b.ticks_run,
+        b.paused_frames,
+        secs_b * 1000.0
+    );
     println!("[bench] s6_time_ctrl.same_hash = {}", same_hash);
     println!("[bench] s6_time_ctrl.same_command_log = {}", same_log);
-    println!("[bench] s6_time_ctrl.a_all_equal = {} b_all_equal = {}", ra.all_equal, rb.all_equal);
+    println!(
+        "[bench] s6_time_ctrl.a_all_equal = {} b_all_equal = {}",
+        ra.all_equal, rb.all_equal
+    );
     assert_eq!(a.ticks_run, 2000);
     assert_eq!(b.ticks_run, 2000);
     assert!(same_hash && same_log && ra.all_equal && rb.all_equal);
@@ -388,7 +644,14 @@ pub fn run_main() {
         assert!(r.all_equal, "S7 peers={} diverged", peers);
         println!(
             "[bench] s7_scale.p{}_10k wall_ms = {:.2} | cmds = {} | frames/tick = {:.3} | bytes/tick = {:.2} | peer_mem_avg = {} B | host_mem = {} B | all_equal = {}",
-            peers, secs * 1000.0, r.commands, r.avg_frames_per_tick, r.avg_bytes_per_tick, r.peer_mem_avg, r.host_mem, r.all_equal
+            peers,
+            secs * 1000.0,
+            r.commands,
+            r.avg_frames_per_tick,
+            r.avg_bytes_per_tick,
+            r.peer_mem_avg,
+            r.host_mem,
+            r.all_equal
         );
     }
 
@@ -417,14 +680,25 @@ pub fn run_main() {
     let d2 = run_det();
     let fp_same = d1.fingerprint.finish() == d2.fingerprint.finish();
     let log_same = d1.net.delivery_log == d2.net.delivery_log;
-    let cmd_same = command_log_bytes(&d1.host.command_log) == command_log_bytes(&d2.host.command_log);
+    let cmd_same =
+        command_log_bytes(&d1.host.command_log) == command_log_bytes(&d2.host.command_log);
     let tl_same = d1.tick_log == d2.tick_log;
-    println!("[bench] s8_determinism.fingerprint = {}", d1.fingerprint.finish().to_hex());
+    println!(
+        "[bench] s8_determinism.fingerprint = {}",
+        d1.fingerprint.finish().to_hex()
+    );
     println!("[bench] s8_determinism.same_fingerprint = {}", fp_same);
-    println!("[bench] s8_determinism.same_delivery_log = {} ({} deliveries)", log_same, d1.net.delivery_log.len());
+    println!(
+        "[bench] s8_determinism.same_delivery_log = {} ({} deliveries)",
+        log_same,
+        d1.net.delivery_log.len()
+    );
     println!("[bench] s8_determinism.same_command_log = {}", cmd_same);
     println!("[bench] s8_determinism.same_tick_hash_log = {}", tl_same);
-    println!("[bench] s8_determinism.all_equal = {}", d1.report().all_equal && d2.report().all_equal);
+    println!(
+        "[bench] s8_determinism.all_equal = {}",
+        d1.report().all_equal && d2.report().all_equal
+    );
     assert!(fp_same && log_same && cmd_same && tl_same);
     assert!(d1.report().all_equal);
 
@@ -448,7 +722,13 @@ pub fn run_main() {
         assert!(r.all_equal, "S9 D={} diverged", d);
         println!(
             "[bench] s9_delay_sweep.D{} wall_ms = {:.2} | all_equal = {} | cmds = {} | frames/tick = {:.3} | bytes/tick = {:.2} | perceived_latency_ticks(1x,100ms/tick) = {}",
-            d, secs * 1000.0, r.all_equal, r.commands, r.avg_frames_per_tick, r.avg_bytes_per_tick, d as u64 + 1
+            d,
+            secs * 1000.0,
+            r.all_equal,
+            r.commands,
+            r.avg_frames_per_tick,
+            r.avg_bytes_per_tick,
+            d as u64 + 1
         );
     }
 
@@ -465,14 +745,24 @@ pub fn run_main() {
     sim.run_until(10);
     {
         let p = sim.peers.get_mut(&1).unwrap();
-        let op = PlayerOp::SetCell { x: 4, y: 5, value: 4 };
+        let op = PlayerOp::SetCell {
+            x: 4,
+            y: 5,
+            value: 4,
+        };
         p.send_intent_with_seq(&mut sim.net, 100, op.clone());
         p.send_intent_with_seq(&mut sim.net, 100, op.clone());
         p.send_intent_with_seq(&mut sim.net, 100, op);
     }
     sim.run_until(60);
-    println!("[bench] s10_protocol.duplicates_seen = {}", sim.host.duplicates_seen);
-    println!("[bench] s10_protocol.cmds_from_dup = {}", sim.host.command_log.len());
+    println!(
+        "[bench] s10_protocol.duplicates_seen = {}",
+        sim.host.duplicates_seen
+    );
+    println!(
+        "[bench] s10_protocol.cmds_from_dup = {}",
+        sim.host.command_log.len()
+    );
     assert_eq!(sim.host.command_log.len(), 1);
     let r = sim.report();
     assert!(r.all_equal);
@@ -492,7 +782,13 @@ pub fn run_main() {
     }]);
     sim.run(40);
     let p1 = sim.peers.get(&1).unwrap();
-    println!("[bench] s10_protocol.not_sequencer_rejected = {}", p1.rejects.iter().filter(|(_, r)| *r == reject::NOT_SEQUENCER).count());
+    println!(
+        "[bench] s10_protocol.not_sequencer_rejected = {}",
+        p1.rejects
+            .iter()
+            .filter(|(_, r)| *r == reject::NOT_SEQUENCER)
+            .count()
+    );
     assert!(p1.rejects.iter().any(|(_, r)| *r == reject::NOT_SEQUENCER));
     let _ = PeerState::Synced;
     let _ = SessionState::Synced;

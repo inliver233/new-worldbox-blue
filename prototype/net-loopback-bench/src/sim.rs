@@ -316,12 +316,12 @@ impl Sim {
                             TamperKind::UnitPos(i) => {
                                 if !p.world.units.is_empty() {
                                     let idx = i % p.world.units.len();
-                                    p.world.units[idx].x =
-                                        (p.world.units[idx].x + 1) % 32;
+                                    p.world.units[idx].x = (p.world.units[idx].x + 1) % 32;
                                 }
                             }
                         }
-                        self.events.push((now, format!("tamper peer {} {:?}", peer, kind)));
+                        self.events
+                            .push((now, format!("tamper peer {} {:?}", peer, kind)));
                     }
                 }
                 Injection::Disconnect(peer) => self.disconnect_peer(peer),
@@ -337,7 +337,8 @@ impl Sim {
         if let Some(p) = self.peers.get_mut(&peer) {
             p.state = PeerState::Disconnected;
         }
-        self.events.push((self.now, format!("peer {} disconnected", peer)));
+        self.events
+            .push((self.now, format!("peer {} disconnected", peer)));
     }
 
     pub fn reconnect_peer(&mut self, peer: u32) {
@@ -597,7 +598,12 @@ impl Sim {
             max_frames_per_tick: s.max_tick_frames.max(s.tick_frames),
             max_bytes_per_tick: s.max_tick_bytes.max(s.tick_bytes),
             host_mem: self.host.mem_estimate(),
-            peer_mem_max: self.peers.values().map(|p| p.mem_estimate()).max().unwrap_or(0),
+            peer_mem_max: self
+                .peers
+                .values()
+                .map(|p| p.mem_estimate())
+                .max()
+                .unwrap_or(0),
             peer_mem_avg: if self.peers.is_empty() {
                 0
             } else {

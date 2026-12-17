@@ -268,7 +268,11 @@ impl<'a> Rd<'a> {
     }
     fn done(&self) -> Result<(), String> {
         if self.p != self.b.len() {
-            return Err(format!("wire trailing bytes {} != {}", self.p, self.b.len()));
+            return Err(format!(
+                "wire trailing bytes {} != {}",
+                self.p,
+                self.b.len()
+            ));
         }
         Ok(())
     }
@@ -282,12 +286,7 @@ fn encode_op(w: &mut Wr, op: &PlayerOp) {
             w.u16(*y);
             w.u8(*value);
         }
-        PlayerOp::Spawn {
-            x,
-            y,
-            pop,
-            energy,
-        } => {
+        PlayerOp::Spawn { x, y, pop, energy } => {
             w.u16(*x);
             w.u16(*y);
             w.u32(*pop);
@@ -349,12 +348,7 @@ fn encode_cmd(w: &mut Wr, c: &Command) {
             w.u16(*y);
             w.u8(*value);
         }
-        CommandKind::Spawn {
-            x,
-            y,
-            pop,
-            energy,
-        } => {
+        CommandKind::Spawn { x, y, pop, energy } => {
             w.u16(*x);
             w.u16(*y);
             w.u32(*pop);
@@ -930,7 +924,9 @@ mod tests {
                 hash_every: 50,
                 world_hash: Hash128([6u8; 16]),
             },
-            Msg::Bye { reason: reject::WORLD_FULL },
+            Msg::Bye {
+                reason: reject::WORLD_FULL,
+            },
         ]
     }
 
@@ -982,7 +978,10 @@ mod tests {
         assert_eq!(&b[..4], b"WBN1");
         assert_eq!(u16::from_le_bytes([b[4], b[5]]), WBN_VER);
         assert_eq!(u16::from_le_bytes([b[6], b[7]]), kind::BYE);
-        assert_eq!(u64::from_le_bytes(b[10..18].try_into().unwrap()), 0x1122_3344_5566_7788);
+        assert_eq!(
+            u64::from_le_bytes(b[10..18].try_into().unwrap()),
+            0x1122_3344_5566_7788
+        );
         let payload_len = u32::from_le_bytes(b[18..22].try_into().unwrap()) as usize;
         assert_eq!(b.len(), WBN_HEADER_LEN + payload_len + WBN_SUM_LEN);
     }

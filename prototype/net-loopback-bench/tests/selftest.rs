@@ -39,7 +39,12 @@ fn t01_two_peers_no_input_hash_equal() {
     let p = sim.peers.get(&1).unwrap();
     assert_eq!(p.state, PeerState::Synced);
     for (tick, wh) in &sim.host.host_hashes {
-        assert_eq!(p.hash_history.get(tick).map(|x| x.0), Some(*wh), "tick {}", tick);
+        assert_eq!(
+            p.hash_history.get(tick).map(|x| x.0),
+            Some(*wh),
+            "tick {}",
+            tick
+        );
     }
     assert!(sim.all_mismatches().is_empty());
 }
@@ -51,7 +56,11 @@ fn t02_four_peers_with_inputs_hash_equal() {
     sim.run(3000);
     let r = sim.report();
     assert!(r.all_equal);
-    assert!(r.commands > 100, "expected scripted commands, got {}", r.commands);
+    assert!(
+        r.commands > 100,
+        "expected scripted commands, got {}",
+        r.commands
+    );
     assert!(sim.all_mismatches().is_empty());
     assert_eq!(r.stale_dropped, 0);
     assert_eq!(r.seq_gaps, 0);
@@ -61,7 +70,13 @@ fn t02_four_peers_with_inputs_hash_equal() {
     for p in sim.peers.values() {
         assert_eq!(p.state, PeerState::Synced);
         for (tick, (wh, _)) in &host_hist {
-            assert_eq!(p.hash_history.get(tick).map(|x| x.0), Some(*wh), "peer {} tick {}", p.id, tick);
+            assert_eq!(
+                p.hash_history.get(tick).map(|x| x.0),
+                Some(*wh),
+                "peer {} tick {}",
+                p.id,
+                tick
+            );
         }
     }
 }
@@ -100,7 +115,7 @@ fn t05_loss_retransmit_consistent() {
         hash_every: 50,
         latency: 1,
         jitter: 1,
-        loss_ppm: 20_000, // 2%
+        loss_ppm: 20_000,    // 2%
         retransmit_ticks: 5, // RTO > 往返最大延迟 2×(L+J)=4；D=12 覆盖 2 次连续丢包 (2×5+2)
         ..Default::default()
     };
@@ -110,7 +125,11 @@ fn t05_loss_retransmit_consistent() {
     let r = sim.report();
     assert!(r.frames_dropped > 0, "expected drops under 2% loss");
     assert!(r.retransmits > 0, "expected retransmits under 2% loss");
-    assert!(r.all_equal, "diverged under loss; mismatches={:?}", sim.all_mismatches());
+    assert!(
+        r.all_equal,
+        "diverged under loss; mismatches={:?}",
+        sim.all_mismatches()
+    );
     assert!(r.commands > 50);
     assert_eq!(r.wire_errors, 0);
     assert!(sim.all_mismatches().is_empty());
@@ -120,7 +139,11 @@ fn t05_loss_retransmit_consistent() {
 fn t06_duplicate_intent_idempotent() {
     let mut sim = base_sim(2, 2, 50, 0, 0);
     sim.run_until(10);
-    let op = PlayerOp::SetCell { x: 4, y: 5, value: 4 };
+    let op = PlayerOp::SetCell {
+        x: 4,
+        y: 5,
+        value: 4,
+    };
     {
         let p = sim.peers.get_mut(&1).unwrap();
         p.send_intent_with_seq(&mut sim.net, 100, op.clone());
@@ -130,14 +153,21 @@ fn t06_duplicate_intent_idempotent() {
     sim.run_until(60);
     let r = sim.report();
     assert!(r.all_equal);
-    assert!(sim.host.duplicates_seen >= 2, "duplicates seen {}", sim.host.duplicates_seen);
+    assert!(
+        sim.host.duplicates_seen >= 2,
+        "duplicates seen {}",
+        sim.host.duplicates_seen
+    );
     let n = sim
         .host
         .command_log
         .iter()
         .filter(|c| c.issuer == Issuer::Player(1) && c.client_seq == 100)
         .count();
-    assert_eq!(n, 1, "duplicate client_seq must produce exactly one Command");
+    assert_eq!(
+        n, 1,
+        "duplicate client_seq must produce exactly one Command"
+    );
 }
 
 #[test]
@@ -145,7 +175,8 @@ fn t07_stale_epoch_intent_rejected() {
     let mut sim = base_sim(2, 2, 50, 0, 0);
     sim.run_until(10);
     // 手动触发一次 cut-over 让 host epoch 递增（旧 epoch 意图必须被拒）。
-    sim.host.begin_cutover(1, wire::invalidate_reason::RESYNC, &mut sim.net, 10, false);
+    sim.host
+        .begin_cutover(1, wire::invalidate_reason::RESYNC, &mut sim.net, 10, false);
     sim.run_until(12);
     assert_eq!(sim.host.epoch, 1);
     let stale = IntentEnvelope {
@@ -161,7 +192,9 @@ fn t07_stale_epoch_intent_rejected() {
     assert_eq!(sim.host.stale_intents, 1);
     let p1 = sim.peers.get(&1).unwrap();
     assert!(
-        p1.rejects.iter().any(|(cs, r)| *cs == 500 && *r == reject::STALE_EPOCH),
+        p1.rejects
+            .iter()
+            .any(|(cs, r)| *cs == 500 && *r == reject::STALE_EPOCH),
         "rejects: {:?}",
         p1.rejects
     );
@@ -197,11 +230,28 @@ fn t08_epoch_gate_drops_old_epoch_batch() {
         commit_tick: 0,
         issuer: Issuer::Player(1),
         client_seq: 1,
-        kind: CommandKind::SetCell { x: 0, y: 0, value: 4 },
+        kind: CommandKind::SetCell {
+            x: 0,
+            y: 0,
+            value: 4,
+        },
     };
-    peer.on_msg(0, 4, Msg::CommandBatch { head, cmds: vec![cmd.clone()] }, &mut net, 0);
+    peer.on_msg(
+        0,
+        4,
+        Msg::CommandBatch {
+            head,
+            cmds: vec![cmd.clone()],
+        },
+        &mut net,
+        0,
+    );
     assert_eq!(peer.stale_dropped, 1);
-    assert_eq!(peer.world.world_hash(), before, "old-epoch batch must not change world");
+    assert_eq!(
+        peer.world.world_hash(),
+        before,
+        "old-epoch batch must not change world"
+    );
     assert!(peer.pending_cmds.is_empty());
     // 新 epoch 的同 seq 批次被接受
     let head2 = wire::BatchHeader {
@@ -211,7 +261,16 @@ fn t08_epoch_gate_drops_old_epoch_batch() {
         prev_seq: 0,
         commit_tick: 1,
     };
-    peer.on_msg(0, 5, Msg::CommandBatch { head: head2, cmds: vec![cmd] }, &mut net, 1);
+    peer.on_msg(
+        0,
+        5,
+        Msg::CommandBatch {
+            head: head2,
+            cmds: vec![cmd],
+        },
+        &mut net,
+        1,
+    );
     assert_eq!(peer.pending_cmds.len(), 1);
     assert_eq!(peer.state, PeerState::Synced);
 }
@@ -233,9 +292,22 @@ fn t09_seq_gap_enters_desynced() {
         commit_tick: 5,
         issuer: Issuer::Player(1),
         client_seq: 1,
-        kind: CommandKind::Nudge { unit: 1, dx: 1, dy: 0 },
+        kind: CommandKind::Nudge {
+            unit: 1,
+            dx: 1,
+            dy: 0,
+        },
     };
-    peer.on_msg(0, 0, Msg::CommandBatch { head, cmds: vec![cmd] }, &mut net, 0);
+    peer.on_msg(
+        0,
+        0,
+        Msg::CommandBatch {
+            head,
+            cmds: vec![cmd],
+        },
+        &mut net,
+        0,
+    );
     assert_eq!(peer.state, PeerState::Desynced);
     assert_eq!(peer.seq_gap_detected, 1);
     assert_eq!(peer.wbd_jsons.len(), 1);
@@ -345,14 +417,26 @@ fn t13_resync_replay_buffer_no_dup_or_loss() {
     sim.run(700);
     let r = sim.report();
     assert!(r.all_equal, "mismatches {:?}", sim.all_mismatches());
-    assert!(r.snapshot_chunks >= 10, "expected multi-tick snapshot transfer, chunks={}", r.snapshot_chunks);
+    assert!(
+        r.snapshot_chunks >= 10,
+        "expected multi-tick snapshot transfer, chunks={}",
+        r.snapshot_chunks
+    );
     assert!(r.snapshot_ack_latency_ticks.unwrap() >= 5);
-    assert_eq!(r.resyncs_served, 1, "single resync expected; mismatches={:?}", sim.all_mismatches());
+    assert_eq!(
+        r.resyncs_served,
+        1,
+        "single resync expected; mismatches={:?}",
+        sim.all_mismatches()
+    );
     // 命令日志 seq 连续无重复
     let seqs: Vec<u64> = sim.host.command_log.iter().map(|c| c.seq).collect();
     let expect: Vec<u64> = (1..=seqs.len() as u64).collect();
     assert_eq!(seqs, expect, "host command log seq must be contiguous");
-    assert_eq!(sim.peers.get(&2).unwrap().applied_seq, *seqs.last().unwrap());
+    assert_eq!(
+        sim.peers.get(&2).unwrap().applied_seq,
+        *seqs.last().unwrap()
+    );
     assert_eq!(sim.host.applied_seq, *seqs.last().unwrap());
     assert!(r.commands > 100);
 }
@@ -371,8 +455,18 @@ fn t14_disconnect_reconnect_snapshot_cutover() {
     assert_eq!(p2.world.tick, 2500);
     assert!(p2.resync_count >= 1);
     assert!(p2.snapshot_transfers_done >= 1);
-    assert!(sim.host.snapshot_records.iter().any(|s| s.peer == 2 && s.reason == "Reconnect"));
-    assert!(sim.host.snapshot_records.iter().any(|s| s.peer == 2 && s.acked_tick.is_some()));
+    assert!(
+        sim.host
+            .snapshot_records
+            .iter()
+            .any(|s| s.peer == 2 && s.reason == "Reconnect")
+    );
+    assert!(
+        sim.host
+            .snapshot_records
+            .iter()
+            .any(|s| s.peer == 2 && s.acked_tick.is_some())
+    );
     // 断线期间主机与其余端继续推进；未失步端无 mismatch
     assert!(sim.peers.get(&1).unwrap().mismatches.is_empty());
     assert!(sim.peers.get(&3).unwrap().mismatches.is_empty());

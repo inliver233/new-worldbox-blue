@@ -10,12 +10,10 @@ use crate::wbd::{
     CMD_TAIL_CAP, DesyncEvent, HASH_REPORT_TAIL_CAP, SYNC_RING_CAP, SyncRingEntry, TimeState,
     WbdInput, wbd_to_json,
 };
-use crate::wire::{
-    self, BatchHeader, HashReport, Msg, invalidate_reason, reject,
-};
+use crate::wire::{self, BatchHeader, HashReport, Msg, invalidate_reason, reject};
 use crate::world::{
-    Command, Hash128, IntentEnvelope, Issuer, PartsHash, PlayerOp, World, diff_mask,
-    diff_parts, encode_snapshot, hash_bytes,
+    Command, Hash128, IntentEnvelope, Issuer, PartsHash, PlayerOp, World, diff_mask, diff_parts,
+    encode_snapshot, hash_bytes,
 };
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -292,7 +290,13 @@ impl Host {
                         commit_tick: ct,
                         accepted: ok,
                     };
-                    net.send(0, env.client, Lane::Control, wire::encode(self.epoch, &m), true);
+                    net.send(
+                        0,
+                        env.client,
+                        Lane::Control,
+                        wire::encode(self.epoch, &m),
+                        true,
+                    );
                     self.intent_acks_sent += 1;
                 }
                 continue;
@@ -314,7 +318,8 @@ impl Host {
                     }
                     self.time.paused = *p;
                     self.broadcast_time(net);
-                    self.dedupe.insert((env.client, env.client_seq), (0, 0, true));
+                    self.dedupe
+                        .insert((env.client, env.client_seq), (0, 0, true));
                     continue;
                 }
                 PlayerOp::SetSpeed(s) => {
@@ -324,11 +329,13 @@ impl Host {
                     }
                     self.time.speed = (*s).clamp(1, 100);
                     self.broadcast_time(net);
-                    self.dedupe.insert((env.client, env.client_seq), (0, 0, true));
+                    self.dedupe
+                        .insert((env.client, env.client_seq), (0, 0, true));
                     continue;
                 }
                 PlayerOp::Ping { .. } => {
-                    self.dedupe.insert((env.client, env.client_seq), (0, 0, true));
+                    self.dedupe
+                        .insert((env.client, env.client_seq), (0, 0, true));
                     if env.client != 0 {
                         let m = Msg::IntentAck {
                             client_seq: env.client_seq,
@@ -336,7 +343,13 @@ impl Host {
                             commit_tick: 0,
                             accepted: true,
                         };
-                        net.send(0, env.client, Lane::Control, wire::encode(self.epoch, &m), true);
+                        net.send(
+                            0,
+                            env.client,
+                            Lane::Control,
+                            wire::encode(self.epoch, &m),
+                            true,
+                        );
                         self.intent_acks_sent += 1;
                     }
                     continue;
@@ -547,7 +560,15 @@ impl Host {
                 diff_parts: d.clone(),
                 diff_mask: mask,
             });
-            let json = self.build_wbd(rep.tick, from, "host", "HashMismatch", wh, rep.world_hash, &d);
+            let json = self.build_wbd(
+                rep.tick,
+                from,
+                "host",
+                "HashMismatch",
+                wh,
+                rep.world_hash,
+                &d,
+            );
             self.wbd_jsons.push(json);
             if let Some(s) = self.sessions.get_mut(&from) {
                 s.mismatch_pending = true;
@@ -655,7 +676,13 @@ impl Host {
             chunk_count,
             chunk_bytes,
         };
-        net.send(0, peer, Lane::Control, wire::encode(new_epoch, &begin), true);
+        net.send(
+            0,
+            peer,
+            Lane::Control,
+            wire::encode(new_epoch, &begin),
+            true,
+        );
         self.snapshot_bytes_sent += total;
         self.snapshots.insert(
             peer,
@@ -779,13 +806,21 @@ impl Host {
         let mut m = std::mem::size_of::<Host>();
         m += self.world.cells.capacity();
         m += self.world.units.capacity() * std::mem::size_of::<crate::world::Unit>();
-        m += self.pending_by_tick.values().map(|v| v.capacity() * std::mem::size_of::<Command>() + 48).sum::<usize>();
+        m += self
+            .pending_by_tick
+            .values()
+            .map(|v| v.capacity() * std::mem::size_of::<Command>() + 48)
+            .sum::<usize>();
         m += self.command_log.capacity() * std::mem::size_of::<Command>();
         m += self.sync_ring.capacity() * std::mem::size_of::<SyncRingEntry>();
         m += self.recent_commands.capacity() * std::mem::size_of::<Command>();
         m += self.hash_history.len() * (8 + 2 * 16 + 24);
         m += self.dedupe.len() * 48;
-        m += self.snapshots.values().map(|s| s.bytes.len() + 128).sum::<usize>();
+        m += self
+            .snapshots
+            .values()
+            .map(|s| s.bytes.len() + 128)
+            .sum::<usize>();
         m += self.wbd_jsons.iter().map(|s| s.len()).sum::<usize>();
         m
     }

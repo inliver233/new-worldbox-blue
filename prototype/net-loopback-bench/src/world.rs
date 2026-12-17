@@ -155,9 +155,22 @@ impl Issuer {
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum CommandKind {
-    SetCell { x: u16, y: u16, value: u8 },
-    Spawn { x: u16, y: u16, pop: u32, energy: u32 },
-    Nudge { unit: u32, dx: i8, dy: i8 },
+    SetCell {
+        x: u16,
+        y: u16,
+        value: u8,
+    },
+    Spawn {
+        x: u16,
+        y: u16,
+        pop: u32,
+        energy: u32,
+    },
+    Nudge {
+        unit: u32,
+        dx: i8,
+        dy: i8,
+    },
 }
 
 impl CommandKind {
@@ -196,10 +209,25 @@ impl Command {
 /// 客户端 → 排序者的意图（未定序）。`PlayerOp` 是 23 §2.2 `PlayerOp` 的原型子集。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum PlayerOp {
-    SetCell { x: u16, y: u16, value: u8 },
-    Spawn { x: u16, y: u16, pop: u32, energy: u32 },
-    Nudge { unit: u32, dx: i8, dy: i8 },
-    Ping { cell: u16 },
+    SetCell {
+        x: u16,
+        y: u16,
+        value: u8,
+    },
+    Spawn {
+        x: u16,
+        y: u16,
+        pop: u32,
+        energy: u32,
+    },
+    Nudge {
+        unit: u32,
+        dx: i8,
+        dy: i8,
+    },
+    Ping {
+        cell: u16,
+    },
     /// 会话控制：仅排序者允许（非排序者 → RejectIntent{NotSequencer}）。
     SetPaused(bool),
     SetSpeed(u8),
@@ -233,12 +261,7 @@ impl PlayerOp {
                 y: *y,
                 value: *value,
             }),
-            PlayerOp::Spawn {
-                x,
-                y,
-                pop,
-                energy,
-            } => Some(CommandKind::Spawn {
+            PlayerOp::Spawn { x, y, pop, energy } => Some(CommandKind::Spawn {
                 x: *x,
                 y: *y,
                 pop: *pop,
@@ -332,12 +355,7 @@ impl World {
                 let idx = Self::cell_index(*x, *y);
                 self.cells[idx] = *value;
             }
-            CommandKind::Spawn {
-                x,
-                y,
-                pop,
-                energy,
-            } => {
+            CommandKind::Spawn { x, y, pop, energy } => {
                 let id = self.next_id;
                 self.next_id = self.next_id.wrapping_add(1);
                 self.units.push(Unit {
@@ -380,7 +398,10 @@ impl World {
         // 每 8 tick 稀疏回草：soil(1) → grass(2)
         if tick % 8 == 0 {
             for i in 0..N_CELLS {
-                if self.cells[i] == 1 && (mix64(self.seed ^ (i as u64) ^ tick.wrapping_mul(0x9e3779b97f4a7c15)) & 7) == 0 {
+                if self.cells[i] == 1
+                    && (mix64(self.seed ^ (i as u64) ^ tick.wrapping_mul(0x9e3779b97f4a7c15)) & 7)
+                        == 0
+                {
                     self.cells[i] = 2;
                 }
             }
@@ -687,7 +708,15 @@ mod tests {
         let mut b = World::new(3271);
         for t in 0..500 {
             let cmds = if t % 50 == 0 {
-                vec![cmd(t, t, CommandKind::SetCell { x: (t % 32) as u16, y: 3, value: 4 })]
+                vec![cmd(
+                    t,
+                    t,
+                    CommandKind::SetCell {
+                        x: (t % 32) as u16,
+                        y: 3,
+                        value: 4,
+                    },
+                )]
             } else {
                 vec![]
             };
@@ -720,7 +749,10 @@ mod tests {
 
         let mut w4 = base.clone();
         w4.tick += 1;
-        assert_eq!(diff_parts(&base.parts_hash(), &w4.parts_hash()), vec![PART_CLOCK]);
+        assert_eq!(
+            diff_parts(&base.parts_hash(), &w4.parts_hash()),
+            vec![PART_CLOCK]
+        );
     }
 
     #[test]
@@ -748,15 +780,35 @@ mod tests {
         let mut w = World::new(1);
         let n0 = w.units.len();
         let cmds = vec![
-            cmd(1, 0, CommandKind::Spawn { x: 5, y: 6, pop: 7, energy: 8 }),
-            cmd(2, 0, CommandKind::SetCell { x: 5, y: 6, value: 2 }),
+            cmd(
+                1,
+                0,
+                CommandKind::Spawn {
+                    x: 5,
+                    y: 6,
+                    pop: 7,
+                    energy: 8,
+                },
+            ),
+            cmd(
+                2,
+                0,
+                CommandKind::SetCell {
+                    x: 5,
+                    y: 6,
+                    value: 2,
+                },
+            ),
         ];
         for c in &cmds {
             w.apply_command(c);
         }
         assert_eq!(w.units.len(), n0 + 1);
         let u = w.units.last().unwrap();
-        assert_eq!((u.id, u.x, u.y, u.pop, u.energy), (n0 as u32 + 1, 5, 6, 7, 8));
+        assert_eq!(
+            (u.id, u.x, u.y, u.pop, u.energy),
+            (n0 as u32 + 1, 5, 6, 7, 8)
+        );
         assert_eq!(w.next_id, n0 as u32 + 2);
         assert_eq!(w.cells[World::cell_index(5, 6)], 2);
         let before = w.tick;
@@ -775,11 +827,52 @@ mod tests {
             kind,
         };
         let mut v = vec![
-            mk(Issuer::Player(2), 9, CommandKind::Spawn { x: 0, y: 0, pop: 1, energy: 1 }),
-            mk(Issuer::Host, 3, CommandKind::SetCell { x: 0, y: 0, value: 1 }),
-            mk(Issuer::Player(1), 9, CommandKind::SetCell { x: 0, y: 0, value: 1 }),
-            mk(Issuer::Player(2), 9, CommandKind::Nudge { unit: 1, dx: 1, dy: 0 }),
-            mk(Issuer::Player(1), 2, CommandKind::SetCell { x: 0, y: 0, value: 1 }),
+            mk(
+                Issuer::Player(2),
+                9,
+                CommandKind::Spawn {
+                    x: 0,
+                    y: 0,
+                    pop: 1,
+                    energy: 1,
+                },
+            ),
+            mk(
+                Issuer::Host,
+                3,
+                CommandKind::SetCell {
+                    x: 0,
+                    y: 0,
+                    value: 1,
+                },
+            ),
+            mk(
+                Issuer::Player(1),
+                9,
+                CommandKind::SetCell {
+                    x: 0,
+                    y: 0,
+                    value: 1,
+                },
+            ),
+            mk(
+                Issuer::Player(2),
+                9,
+                CommandKind::Nudge {
+                    unit: 1,
+                    dx: 1,
+                    dy: 0,
+                },
+            ),
+            mk(
+                Issuer::Player(1),
+                2,
+                CommandKind::SetCell {
+                    x: 0,
+                    y: 0,
+                    value: 1,
+                },
+            ),
         ];
         v.sort_by_key(|c| c.order_key());
         let keys: Vec<(u8, u64, u16)> = v.iter().map(|c| c.order_key()).collect();

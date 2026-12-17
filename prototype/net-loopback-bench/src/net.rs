@@ -212,7 +212,14 @@ impl Net {
     }
 
     /// 发送一条消息；返回 msg_id。`reliable=true` 时由传输层负责重传与去重。
-    pub fn send(&mut self, from: u32, to: u32, lane: Lane, payload: Vec<u8>, reliable: bool) -> u64 {
+    pub fn send(
+        &mut self,
+        from: u32,
+        to: u32,
+        lane: Lane,
+        payload: Vec<u8>,
+        reliable: bool,
+    ) -> u64 {
         let msg_id = self.next_msg_id;
         self.next_msg_id += 1;
         let rel = reliable
@@ -250,7 +257,15 @@ impl Net {
         mix64(k)
     }
 
-    fn transmit_data(&mut self, from: u32, to: u32, lane: Lane, msg_id: u64, reliable: bool, payload: &[u8]) {
+    fn transmit_data(
+        &mut self,
+        from: u32,
+        to: u32,
+        lane: Lane,
+        msg_id: u64,
+        reliable: bool,
+        payload: &[u8],
+    ) {
         let mut wire = Vec::with_capacity(10 + payload.len());
         wire.push(0x01);
         wire.extend_from_slice(&msg_id.to_le_bytes());
@@ -393,7 +408,8 @@ impl Net {
             }
             self.stats.delivered += 1;
             if self.log_deliveries {
-                self.delivery_log.push((now, ev.from, ev.to, payload.clone()));
+                self.delivery_log
+                    .push((now, ev.from, ev.to, payload.clone()));
             }
             out.push((ev.from, ev.to, payload));
         }
@@ -411,7 +427,15 @@ mod tests {
 
     #[test]
     fn net_zero_loss_delivers_exactly_once_in_order() {
-        let mut net = Net::new(1, LinkConfig { latency: 2, jitter: 0, loss_ppm: 0 }, 4);
+        let mut net = Net::new(
+            1,
+            LinkConfig {
+                latency: 2,
+                jitter: 0,
+                loss_ppm: 0,
+            },
+            4,
+        );
         for i in 0..10u8 {
             net.send(1, 0, Lane::Control, payload(20, i), true);
         }
@@ -429,7 +453,15 @@ mod tests {
 
     #[test]
     fn net_loss_triggers_retransmit_and_dedup() {
-        let mut net = Net::new(7, LinkConfig { latency: 1, jitter: 0, loss_ppm: 400_000 }, 3);
+        let mut net = Net::new(
+            7,
+            LinkConfig {
+                latency: 1,
+                jitter: 0,
+                loss_ppm: 400_000,
+            },
+            3,
+        );
         for i in 0..30u8 {
             net.send(1, 0, Lane::Control, payload(16, i), true);
         }
@@ -441,19 +473,30 @@ mod tests {
                 got.push(p[0]);
             }
         }
-        assert!(net.stats.retransmits > 0, "expected retransmits under 40% loss");
+        assert!(
+            net.stats.retransmits > 0,
+            "expected retransmits under 40% loss"
+        );
         assert!(net.stats.frames_dropped > 0);
         let mut sorted = got.clone();
         sorted.sort_unstable();
         sorted.dedup();
-        assert_eq!(sorted, (0..30).collect::<Vec<u8>>(), "every payload delivered exactly once");
+        assert_eq!(
+            sorted,
+            (0..30).collect::<Vec<u8>>(),
+            "every payload delivered exactly once"
+        );
         assert_eq!(got.len(), 30);
         assert_eq!(net.unacked_count(), 0);
     }
 
     #[test]
     fn net_jitter_is_deterministic_and_bounded() {
-        let cfg = LinkConfig { latency: 1, jitter: 3, loss_ppm: 0 };
+        let cfg = LinkConfig {
+            latency: 1,
+            jitter: 3,
+            loss_ppm: 0,
+        };
         let run = || {
             let mut net = Net::new(99, cfg, 5);
             let mut log = Vec::new();
@@ -474,13 +517,26 @@ mod tests {
         // 全部在 [t+1, t+4] 到达（除重传外）
         for (t, _, _, tag) in &a {
             let sent = *tag as u64;
-            assert!(*t >= sent + 1 && *t <= sent + 4, "delivery {} for sent {}", t, sent);
+            assert!(
+                *t >= sent + 1 && *t <= sent + 4,
+                "delivery {} for sent {}",
+                t,
+                sent
+            );
         }
     }
 
     #[test]
     fn net_offline_peer_drops_and_recovers() {
-        let mut net = Net::new(3, LinkConfig { latency: 1, jitter: 0, loss_ppm: 0 }, 4);
+        let mut net = Net::new(
+            3,
+            LinkConfig {
+                latency: 1,
+                jitter: 0,
+                loss_ppm: 0,
+            },
+            4,
+        );
         net.set_peer_online(2, false);
         net.send(0, 2, Lane::Control, payload(10, 1), true);
         net.send(0, 1, Lane::Control, payload(10, 2), true);

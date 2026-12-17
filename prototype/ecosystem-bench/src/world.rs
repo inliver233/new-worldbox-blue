@@ -673,7 +673,7 @@ impl World {
                 let cap = self.veg_cap[i];
                 if tf > 0 && self.veg[i] < cap {
                     let mf = ((self.moist[i] as u64) * light) >> 8; // 0..255
-                    let gf = (255 - (gz as u64 >> 1)) as u64 * 4; // Q10（grazed 最多抑制 50% 再生）
+                    let gf = (255 - (gz as u64 >> 2)) as u64 * 4; // Q10（grazed 最多抑制 25% 再生）
                     let base = REGEN_BASE[b as usize] as u64;
                     let regen = (base * tf * mf * gf) >> 26;
                     let nv = (self.veg[i] as u64 + regen).min(cap as u64) as u8;

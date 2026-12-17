@@ -190,7 +190,15 @@ impl Peer {
         net.send(self.id, 0, Lane::Control, payload, true);
     }
 
-    fn build_wbd(&self, tick: u64, detected_by: &'static str, reason: &'static str, expected: Hash128, got: Hash128, diff: &[usize]) -> String {
+    fn build_wbd(
+        &self,
+        tick: u64,
+        detected_by: &'static str,
+        reason: &'static str,
+        expected: Hash128,
+        got: Hash128,
+        diff: &[usize],
+    ) -> String {
         let tail: Vec<Command> = self.recent_commands.iter().cloned().collect();
         let reports: Vec<(u64, Hash128)> = self
             .hash_history
@@ -304,7 +312,9 @@ impl Peer {
                     self.epoch = new_epoch;
                     if self.state == PeerState::Synced {
                         // 已同步端：已收到的在途命令保留（seq 全局连续），旧 epoch 迟到消息由 epoch 门控丢弃。
-                    } else if self.state == PeerState::Desynced || self.state == PeerState::AwaitingSnapshot {
+                    } else if self.state == PeerState::Desynced
+                        || self.state == PeerState::AwaitingSnapshot
+                    {
                         self.pending_cmds.clear();
                         self.reorder.clear();
                         self.drained_seq = self.applied_seq;
@@ -430,7 +440,16 @@ impl Peer {
                     }
                 };
                 let snap_buffer = snap.buffer;
-                self.finish_snapshot(snap.transfer_id, snap.tick, snap.seq, snap.started_tick, snap_buffer, decoded, net, now);
+                self.finish_snapshot(
+                    snap.transfer_id,
+                    snap.tick,
+                    snap.seq,
+                    snap.started_tick,
+                    snap_buffer,
+                    decoded,
+                    net,
+                    now,
+                );
             }
             Msg::CommandBatch { head, cmds } => {
                 if frame_epoch != self.epoch || head.epoch != self.epoch {
@@ -473,7 +492,15 @@ impl Peer {
                     let rp = rep.parts.unwrap_or(parts);
                     if rep.world_hash != wh || rp != parts {
                         let d = diff_parts(&rp, &parts);
-                        self.enter_desync("HashMismatch", "peer", rep.tick, rep.world_hash, wh, &d, net);
+                        self.enter_desync(
+                            "HashMismatch",
+                            "peer",
+                            rep.tick,
+                            rep.world_hash,
+                            wh,
+                            &d,
+                            net,
+                        );
                         return;
                     }
                     self.last_good_tick = self.last_good_tick.max(rep.tick);
@@ -813,7 +840,13 @@ impl Peer {
             tick,
             seq,
         };
-        net.send(self.id, 0, Lane::Control, wire::encode(self.epoch, &ack), true);
+        net.send(
+            self.id,
+            0,
+            Lane::Control,
+            wire::encode(self.epoch, &ack),
+            true,
+        );
         // 重放缓冲批次：只收当前 epoch；丢弃 commit_tick < snap.tick（已在快照中）；按 seq 连续重放。
         let mut batches = std::mem::take(&mut self.buffer_batches);
         batches.extend(snap_buffer);

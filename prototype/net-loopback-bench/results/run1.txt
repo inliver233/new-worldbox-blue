@@ -3,19 +3,19 @@
 [info] profile: release(opt-level=3, lto=thin, codegen-units=1) | deps: none (std-only) | forbid(unsafe_code)
 [info] world: 32x32 torus (1024 cells) + 64 initial units; hash = self-written 128-bit mix (prototype only; production BLAKE3 via wb_save)
 [info] note: all numbers are [prototype-measured, dev machine] + [not migrated to production]; see README for simplifications
-[bench] micro.world_hash_ns = 2425.8 (min 2373.9)
-[bench] micro.parts_hash_ns = 3088.6 (min 2627.2)
-[bench] micro.world_hash_us = 2.4258
-[bench] micro.parts_hash_us = 3.0886
+[bench] micro.world_hash_ns = 2283.6 (min 2216.4)
+[bench] micro.parts_hash_ns = 2347.6 (min 2258.1)
+[bench] micro.world_hash_us = 2.2836
+[bench] micro.parts_hash_us = 2.3476
 [bench] micro.batch_1cmd_bytes = 110
-[bench] micro.batch_1cmd_encode_ns = 199.4
-[bench] micro.batch_1cmd_decode_ns = 233.1
+[bench] micro.batch_1cmd_encode_ns = 169.3
+[bench] micro.batch_1cmd_decode_ns = 174.1
 [bench] micro.batch_4cmd_bytes = 226
-[bench] micro.batch_4cmd_encode_ns = 428.1
-[bench] micro.batch_4cmd_decode_ns = 563.0
+[bench] micro.batch_4cmd_encode_ns = 336.0
+[bench] micro.batch_4cmd_decode_ns = 356.6
 [bench] micro.batch_16cmd_bytes = 690
-[bench] micro.batch_16cmd_encode_ns = 1209.3
-[bench] micro.batch_16cmd_decode_ns = 1216.3
+[bench] micro.batch_16cmd_encode_ns = 988.5
+[bench] micro.batch_16cmd_decode_ns = 1140.6
 [bench] micro.msg_intent_bytes = 65
 [bench] micro.msg_intent_ack_bytes = 55
 [bench] micro.msg_hash_report_bytes = 127
@@ -24,9 +24,9 @@
 [bench] micro.msg_invalidate_bytes = 47
 [bench] micro.wbn1_overhead_bytes = 30
 [bench] micro.snapshot_bytes = 2258
-[bench] micro.snapshot_encode_us = 3.882
-[bench] micro.snapshot_decode_us = 4.014
-[bench] s1_n2_noinput.wall_ms = 2.298
+[bench] micro.snapshot_encode_us = 2.691
+[bench] micro.snapshot_decode_us = 3.434
+[bench] s1_n2_noinput.wall_ms = 2.734
 [bench] s1_n2_noinput.all_equal = true
 [bench] s1_n2_noinput.commands = 0
 [bench] s1_n2_noinput.final_host_hash = bb7f1a5596aea426da469c3625ede9c1
@@ -53,9 +53,9 @@
 [bench] s1_n2_noinput.host_mem_bytes = 9832
 [bench] s1_n2_noinput.peer_mem_max_bytes = 12912
 [bench] s1_n2_noinput.peer_mem_avg_bytes = 12912
-[bench] s1_n2_noinput.host_hash_us_last = 2.200
-[bench] s1_n2_noinput.host_parts_us_last = 2.300
-[bench] s2_n4_dense_10k.wall_ms = 386.632
+[bench] s1_n2_noinput.host_hash_us_last = 2.300
+[bench] s1_n2_noinput.host_parts_us_last = 2.200
+[bench] s2_n4_dense_10k.wall_ms = 375.089
 [bench] s2_n4_dense_10k.all_equal = true
 [bench] s2_n4_dense_10k.commands = 6090
 [bench] s2_n4_dense_10k.final_host_hash = 4b9d765acbd4fecbff4720ef69baa826
@@ -82,12 +82,12 @@
 [bench] s2_n4_dense_10k.host_mem_bytes = 788104
 [bench] s2_n4_dense_10k.peer_mem_max_bytes = 132624
 [bench] s2_n4_dense_10k.peer_mem_avg_bytes = 132624
-[bench] s2_n4_dense_10k.host_hash_us_last = 40.700
-[bench] s2_n4_dense_10k.host_parts_us_last = 40.900
+[bench] s2_n4_dense_10k.host_hash_us_last = 42.500
+[bench] s2_n4_dense_10k.host_parts_us_last = 41.400
 [bench] s2_n4_dense_10k.units_end = 2161
 [bench] s2_n4_dense_10k.msgs_per_cmd = 10.33
 [bench] s2_n4_dense_10k.bytes_per_cmd = 582.20
-[bench] s3_n4_lossy_10k.wall_ms = 347.991
+[bench] s3_n4_lossy_10k.wall_ms = 365.187
 [bench] s3_n4_lossy_10k.all_equal = true
 [bench] s3_n4_lossy_10k.commands = 6083
 [bench] s3_n4_lossy_10k.final_host_hash = ab4349fafa28948abdea8a7d541c50d8
@@ -114,12 +114,12 @@
 [bench] s3_n4_lossy_10k.host_mem_bytes = 788968
 [bench] s3_n4_lossy_10k.peer_mem_max_bytes = 132664
 [bench] s3_n4_lossy_10k.peer_mem_avg_bytes = 132664
-[bench] s3_n4_lossy_10k.host_hash_us_last = 40.300
-[bench] s3_n4_lossy_10k.host_parts_us_last = 40.400
+[bench] s3_n4_lossy_10k.host_hash_us_last = 40.500
+[bench] s3_n4_lossy_10k.host_parts_us_last = 40.500
 [bench] s3_n4_lossy_10k.drop_pct = 2.009
 [bench] s3_n4_lossy_10k.retrans_pct = 2.009
 [bench] s3_n4_lossy_10k.units_end = 2158
-[bench] s4_resync.wall_ms = 43.518
+[bench] s4_resync.wall_ms = 43.405
 [bench] s4_resync.all_equal = true
 [bench] s4_resync.commands = 798
 [bench] s4_resync.final_host_hash = 49f972ea0d64787eb6b4a232ab611247
@@ -146,8 +146,8 @@
 [bench] s4_resync.host_mem_bytes = 124713
 [bench] s4_resync.peer_mem_max_bytes = 51864
 [bench] s4_resync.peer_mem_avg_bytes = 43288
-[bench] s4_resync.host_hash_us_last = 7.700
-[bench] s4_resync.host_parts_us_last = 7.700
+[bench] s4_resync.host_hash_us_last = 7.900
+[bench] s4_resync.host_parts_us_last = 7.900
 [bench] s4_resync.detect_tick = 3050
 [bench] s4_resync.detect_latency_ticks = 47
 [bench] s4_resync.diff_parts = ["terrain"]
@@ -161,7 +161,7 @@
 [bench] s4_resync.peer3_mismatches = 0
 [bench] s4_resync.wbd_host = results/wbd/desync-6287588029762633729-3050-host.json (13345 B)
 [bench] s4_resync.wbd_peer = results/wbd/desync-6287588029762633729-3050-peer2.json (13376 B)
-[bench] s5_join_reconnect.wall_ms = 38.379
+[bench] s5_join_reconnect.wall_ms = 38.972
 [bench] s5_join_reconnect.all_equal = true
 [bench] s5_join_reconnect.commands = 724
 [bench] s5_join_reconnect.final_host_hash = f902c362e01122634a48d90cf62eb018
@@ -188,8 +188,8 @@
 [bench] s5_join_reconnect.host_mem_bytes = 107816
 [bench] s5_join_reconnect.peer_mem_max_bytes = 39000
 [bench] s5_join_reconnect.peer_mem_avg_bytes = 32573
-[bench] s5_join_reconnect.host_hash_us_last = 7.300
-[bench] s5_join_reconnect.host_parts_us_last = 7.300
+[bench] s5_join_reconnect.host_hash_us_last = 7.400
+[bench] s5_join_reconnect.host_parts_us_last = 7.200
 [bench] s5_join_reconnect.transfer peer=3 reason=Reconnect tick=1201 seq=132 bytes=3194 chunks=7 end_sent=Some(1204) acked=Some(1206) ack_latency=Some(5)
 [bench] s5_join_reconnect.transfer peer=2 reason=Reconnect tick=2301 seq=292 bytes=4274 chunks=9 end_sent=Some(2305) acked=Some(2307) ack_latency=Some(6)
 [bench] s5_join_reconnect.snapshot_bytes_total = 7468
@@ -197,23 +197,23 @@
 [bench] s5_join_reconnect.peer3_resyncs = 1
 [bench] s5_join_reconnect.peer2_resyncs = 1
 [bench] s5_join_reconnect.peer1_mismatches = 0
-[bench] s6_time_ctrl.a_ticks = 2000 (wall 12.6 ms)
-[bench] s6_time_ctrl.b_ticks = 2000 paused_frames = 50 (wall 13.2 ms)
+[bench] s6_time_ctrl.a_ticks = 2000 (wall 13.4 ms)
+[bench] s6_time_ctrl.b_ticks = 2000 paused_frames = 50 (wall 12.6 ms)
 [bench] s6_time_ctrl.same_hash = true
 [bench] s6_time_ctrl.same_command_log = true
 [bench] s6_time_ctrl.a_all_equal = true b_all_equal = true
-[bench] s7_scale.p2_10k wall_ms = 70.73 | cmds = 1099 | frames/tick = 0.699 | bytes/tick = 36.40 | peer_mem_avg = 60752 B | host_mem = 181368 B | all_equal = true
-[bench] s7_scale.p3_10k wall_ms = 134.21 | cmds = 2098 | frames/tick = 1.798 | bytes/tick = 99.12 | peer_mem_avg = 70992 B | host_mem = 337864 B | all_equal = true
-[bench] s7_scale.p4_10k wall_ms = 234.74 | cmds = 3096 | frames/tick = 3.297 | bytes/tick = 188.13 | peer_mem_avg = 91664 B | host_mem = 406536 B | all_equal = true
+[bench] s7_scale.p2_10k wall_ms = 58.24 | cmds = 1099 | frames/tick = 0.699 | bytes/tick = 36.40 | peer_mem_avg = 60752 B | host_mem = 181368 B | all_equal = true
+[bench] s7_scale.p3_10k wall_ms = 120.04 | cmds = 2098 | frames/tick = 1.798 | bytes/tick = 99.12 | peer_mem_avg = 70992 B | host_mem = 337864 B | all_equal = true
+[bench] s7_scale.p4_10k wall_ms = 197.95 | cmds = 3096 | frames/tick = 3.297 | bytes/tick = 188.13 | peer_mem_avg = 91664 B | host_mem = 406536 B | all_equal = true
 [bench] s8_determinism.fingerprint = 5089f9b19007b5e684a2544d0dbc6499
 [bench] s8_determinism.same_fingerprint = true
 [bench] s8_determinism.same_delivery_log = true (2685 deliveries)
 [bench] s8_determinism.same_command_log = true
 [bench] s8_determinism.same_tick_hash_log = true
 [bench] s8_determinism.all_equal = true
-[bench] s9_delay_sweep.D1 wall_ms = 24.55 | all_equal = true | cmds = 479 | frames/tick = 1.800 | bytes/tick = 104.95 | perceived_latency_ticks(1x,100ms/tick) = 2
-[bench] s9_delay_sweep.D2 wall_ms = 27.85 | all_equal = true | cmds = 479 | frames/tick = 1.800 | bytes/tick = 104.95 | perceived_latency_ticks(1x,100ms/tick) = 3
-[bench] s9_delay_sweep.D4 wall_ms = 33.92 | all_equal = true | cmds = 478 | frames/tick = 1.800 | bytes/tick = 104.95 | perceived_latency_ticks(1x,100ms/tick) = 5
+[bench] s9_delay_sweep.D1 wall_ms = 24.46 | all_equal = true | cmds = 479 | frames/tick = 1.800 | bytes/tick = 104.95 | perceived_latency_ticks(1x,100ms/tick) = 2
+[bench] s9_delay_sweep.D2 wall_ms = 27.88 | all_equal = true | cmds = 479 | frames/tick = 1.800 | bytes/tick = 104.95 | perceived_latency_ticks(1x,100ms/tick) = 3
+[bench] s9_delay_sweep.D4 wall_ms = 23.27 | all_equal = true | cmds = 478 | frames/tick = 1.800 | bytes/tick = 104.95 | perceived_latency_ticks(1x,100ms/tick) = 5
 [bench] s10_protocol.duplicates_seen = 2
 [bench] s10_protocol.cmds_from_dup = 1
 [bench] s10_protocol.not_sequencer_rejected = 1

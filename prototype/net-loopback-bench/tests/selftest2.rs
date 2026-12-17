@@ -31,9 +31,23 @@ fn t15_mid_join_peer_gets_snapshot_equal() {
     assert_eq!(p3.world.tick, 2000);
     assert!(p3.snapshot_transfers_done >= 1);
     assert!(p3.resync_count >= 1);
-    assert!(p3.hash_history.len() >= 20, "joined peer reports after Ack: {}", p3.hash_history.len());
-    assert!(sim.host.snapshot_records.iter().any(|s| s.peer == 3 && s.reason == "Reconnect"));
-    assert!(sim.host.snapshot_records.iter().any(|s| s.peer == 3 && s.acked_tick.is_some()));
+    assert!(
+        p3.hash_history.len() >= 20,
+        "joined peer reports after Ack: {}",
+        p3.hash_history.len()
+    );
+    assert!(
+        sim.host
+            .snapshot_records
+            .iter()
+            .any(|s| s.peer == 3 && s.reason == "Reconnect")
+    );
+    assert!(
+        sim.host
+            .snapshot_records
+            .iter()
+            .any(|s| s.peer == 3 && s.acked_tick.is_some())
+    );
     assert!(sim.peers.get(&1).unwrap().mismatches.is_empty());
     assert!(sim.peers.get(&2).unwrap().mismatches.is_empty());
     assert_eq!(r.resyncs_served, 1);
@@ -106,7 +120,11 @@ fn t16_snapshot_bad_hash_rejected_and_dup_chunk_aborts() {
         &mut net,
         2,
     );
-    assert_eq!(peer.state, PeerState::Desynced, "bad snapshot hash must not be applied");
+    assert_eq!(
+        peer.state,
+        PeerState::Desynced,
+        "bad snapshot hash must not be applied"
+    );
     assert!(peer.snapshot.is_none());
     assert_eq!(peer.world.tick, 0, "world must not be swapped");
     assert!(net.unacked_count() > 0, "ResyncRequest re-sent");
@@ -184,7 +202,10 @@ fn t17_pause_speed_invariance_and_sync() {
     let ra = a.report();
     let rb = b.report();
     assert!(ra.all_equal && rb.all_equal);
-    assert_eq!(ra.final_host_hash, rb.final_host_hash, "speed/pause must not change world_hash");
+    assert_eq!(
+        ra.final_host_hash, rb.final_host_hash,
+        "speed/pause must not change world_hash"
+    );
     assert_eq!(
         command_log_bytes(&a.host.command_log),
         command_log_bytes(&b.host.command_log)
@@ -227,7 +248,14 @@ fn t18_non_host_time_control_rejected() {
 #[test]
 fn t19_edge_single_peer_solo_d0_matches_direct_step() {
     let ops = vec![
-        (5u64, PlayerOp::SetCell { x: 3, y: 3, value: 4 }),
+        (
+            5u64,
+            PlayerOp::SetCell {
+                x: 3,
+                y: 3,
+                value: 4,
+            },
+        ),
         (
             10,
             PlayerOp::Spawn {
@@ -237,7 +265,14 @@ fn t19_edge_single_peer_solo_d0_matches_direct_step() {
                 energy: 250,
             },
         ),
-        (20, PlayerOp::Nudge { unit: 1, dx: 1, dy: 0 }),
+        (
+            20,
+            PlayerOp::Nudge {
+                unit: 1,
+                dx: 1,
+                dy: 0,
+            },
+        ),
     ];
     let c = SimConfig {
         peers: 1,
@@ -349,7 +384,10 @@ fn t23_deterministic_two_instances_byte_identical() {
         command_log_bytes(&a.host.command_log),
         command_log_bytes(&b.host.command_log)
     );
-    assert_eq!(a.net.delivery_log, b.net.delivery_log, "wire event sequence");
+    assert_eq!(
+        a.net.delivery_log, b.net.delivery_log,
+        "wire event sequence"
+    );
     assert_eq!(a.report().final_host_hash, b.report().final_host_hash);
     assert!(a.net.stats.retransmits > 0);
 }
@@ -392,22 +430,39 @@ fn t26_order_tie_break_multi_client_same_tick() {
         ScriptEvent {
             tick: 100,
             peer: 3,
-            op: PlayerOp::SetCell { x: 1, y: 1, value: 4 },
+            op: PlayerOp::SetCell {
+                x: 1,
+                y: 1,
+                value: 4,
+            },
         },
         ScriptEvent {
             tick: 100,
             peer: 1,
-            op: PlayerOp::SetCell { x: 2, y: 2, value: 4 },
+            op: PlayerOp::SetCell {
+                x: 2,
+                y: 2,
+                value: 4,
+            },
         },
         ScriptEvent {
             tick: 100,
             peer: 2,
-            op: PlayerOp::Spawn { x: 3, y: 3, pop: 5, energy: 100 },
+            op: PlayerOp::Spawn {
+                x: 3,
+                y: 3,
+                pop: 5,
+                energy: 100,
+            },
         },
         ScriptEvent {
             tick: 100,
             peer: 1,
-            op: PlayerOp::Nudge { unit: 1, dx: 1, dy: 0 },
+            op: PlayerOp::Nudge {
+                unit: 1,
+                dx: 1,
+                dy: 0,
+            },
         },
     ]);
     sim.run(150);
@@ -445,13 +500,22 @@ fn t27_net_stats_and_memory_sanity() {
     assert_eq!(r.wire_errors, 0);
     assert!(r.frames_sent > 0 && r.bytes_sent > 0);
     assert!(r.data_frames_sent > 0 && r.data_frames_sent < r.frames_sent);
-    assert!(r.avg_bytes_per_tick > 0.0 && r.avg_bytes_per_tick < 2000.0, "avg B/tick {}", r.avg_bytes_per_tick);
+    assert!(
+        r.avg_bytes_per_tick > 0.0 && r.avg_bytes_per_tick < 2000.0,
+        "avg B/tick {}",
+        r.avg_bytes_per_tick
+    );
     assert!(r.avg_frames_per_tick > 0.0 && r.avg_frames_per_tick < 20.0);
     assert!(r.max_frames_per_tick >= 1);
     assert!(r.host_mem > 0 && r.peer_mem_max > 0 && r.peer_mem_avg > 0);
     assert!(r.host_hash_us_last > 0.0 && r.host_parts_us_last > 0.0);
     assert_eq!(r.commands > 100, true);
-    assert!(sim.host.command_log.windows(2).all(|w| w[1].seq == w[0].seq + 1));
+    assert!(
+        sim.host
+            .command_log
+            .windows(2)
+            .all(|w| w[1].seq == w[0].seq + 1)
+    );
 }
 
 #[test]
@@ -493,11 +557,28 @@ fn t28_snapshot_buffer_limit_triggers_resync() {
             commit_tick: 5 + k,
             issuer: Issuer::Player(1),
             client_seq: 1 + k,
-            kind: CommandKind::Nudge { unit: 1, dx: 1, dy: 0 },
+            kind: CommandKind::Nudge {
+                unit: 1,
+                dx: 1,
+                dy: 0,
+            },
         };
-        peer.on_msg(0, 2, Msg::CommandBatch { head, cmds: vec![cmd] }, &mut net, 1);
+        peer.on_msg(
+            0,
+            2,
+            Msg::CommandBatch {
+                head,
+                cmds: vec![cmd],
+            },
+            &mut net,
+            1,
+        );
     }
-    assert_eq!(peer.state, PeerState::Desynced, "buffer over limit must abort cut-over");
+    assert_eq!(
+        peer.state,
+        PeerState::Desynced,
+        "buffer over limit must abort cut-over"
+    );
     assert!(peer.snapshot.is_none());
     assert!(net.unacked_count() > 0);
 }
@@ -538,5 +619,8 @@ fn t30_wbd_bundle_host_and_peer_both_saved() {
     }
     assert!(host_wbd[0].contains("\"detected_by\": \"host\""));
     assert!(peer_wbd[0].contains("\"peer\": 2"));
-    assert!(peer_wbd[0].contains("\"detected_by\": \"peer\"") || peer_wbd[0].contains("\"detected_by\": \"host\""));
+    assert!(
+        peer_wbd[0].contains("\"detected_by\": \"peer\"")
+            || peer_wbd[0].contains("\"detected_by\": \"host\"")
+    );
 }
