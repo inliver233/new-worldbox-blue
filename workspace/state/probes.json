@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:09:38.897Z",
+  "updated_at": "2026-12-17T10:11:00.793Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -221,13 +221,13 @@
       "id": "blueprint",
       "probe": "multiplayer_mod_llm_research",
       "agent": "aeb79e3efcb6154a8",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",
       "probe": "worldgen_climate_gridphysics_research",
       "agent": "a9f964652d5797c22",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "blueprint",

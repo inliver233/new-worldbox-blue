@@ -575,7 +575,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 
 ### 3.5 `DefaultProperties` 与 `Create` 的分工
 
-- `DefaultProperties` 是 `Particle`（56B）模板：`create_part:1941` **整颗赋值**，随后只覆盖 `type/x/y`。所以元素文件里写 `DefaultProperties.temp = R_TEMP + 400 + 273.15f`（FIRE）、`DefaultProperties.pavg[0] = ...`（显示用）就决定了所有新粒子的初值。
+- `DefaultProperties` 是 `Particle`（56B）模板：`create_part:1941` **整颗赋值**，随后只覆盖 `type/x/y`。所以元素文件里写 `DefaultProperties.temp = R_TEMP + 400 + 273.15f`（FIRE）、`DefaultProperties.tmp = ...`（初始私有状态）就决定了所有新粒子的初值。
 - 需要**随机**初值的（如 `LIFE` 的 `tmp` 来自 `v`、`SAND` 无、`GUNP` volatile 等）放 `Create` 钩子：`Create` 可以读 `v`（笔刷/Lua 传入）与 `sim->rng`，也可以在此按概率改 `type`（返回前用 `part_change_type` 会触发计数；直接写 `parts[i].type` 可省一次计数但会漂移，参见 1.7）。
 - `DefaultProperties` 的 `dcolour` 默认 0（自然色），`pretty_powder` 在 `create_part:1952-1965` 给 `TYPE_PART` 覆写随机沙色 `dcolour`（`(rng.between(0,149)<<24) | rgb`，alpha 通道存的是“装饰强度”0-149）。
 - `LIFE.cpp` 的 `Create` 示例：`if (v) parts[i].tmp = v-1` 且 `Particle` 的 `tmp` 低位存 GoL 规则号?（`tmp` 范围 0..`NGOL-1=23`，见 `SimulateGoL` 的规则表 `builtinGol[24]`）。
@@ -583,7 +583,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 ### 3.6 `StructProperty` 反射与 Lua/工具栏访问
 
 - **`Element::GetProperties()`**（`Element.cpp:55-111`）：`static DoOnce` 里构造 **38 项** `StructProperty{name, type, offsetof(Element, field)}`：`Name、Colour、Color(别名)、MenuVisible、MenuSort、MenuSection、Enabled、Advection、AirDrag、AirLoss、Loss、Collision、Gravity、NewtonianGravity、Diffusion、HotAir、Falldown、Flammable、Explosive、Meltable、Hardness、PhotonReflectWavelengths、CarriesTypeIn、Weight、Temperature(→DefaultProperties.temp)、HeatConduct、HeatCapacity、Description、State(Removed)、Properties、LowPressure、LowPressureTransition、HighPressure、HighPressureTransition、LowTemperature、LowTemperatureTransition、HighTemperature、HighTemperatureTransition`。类型为 `Integer/Float/UChar/UInteger/String/Colour/TransitionType/Removed` 之一。
-- **`Particle::GetProperties()`**：14 项 `type、life、ctype、temp、tmp、tmp2、x、y、vx、vy、flags、pavg[0]、pavg[1]、dcolour`，外加别名字段（`pavg0/pavg1` 与 `dcolor`）与 `PossiblyCarriesType` 的 6 个 `CarriesType` 字段（`ctype/tmp/tmp2/tmp3/tmp4/...` 取决于元素）。
+- **`Particle::GetProperties()`**（`Particle.cpp:6-24`）：14 项 `type、life、ctype、x、y、vx、vy、temp、flags、tmp、tmp2、tmp3、tmp4、dcolour`；别名表 `GetPropertyAliases`（`26-34`）为 `pavg0→tmp3`、`pavg1→tmp4`、`dcolor→dcolour`；`PossiblyCarriesType`（`36-61`）给出 6 个可能带类型的索引 `FIELD_LIFE/FIELD_CTYPE/FIELD_TMP/FIELD_TMP2/FIELD_TMP3/FIELD_TMP4`（`FIELD_TMP=9、TMP2=10、TMP3=11、TMP4=12`，`Particle.h:29-33`）。
 - **访问入口**：Lua `LuaSetProperty`（`LuaScriptInterface.cpp:295-325`）通过 `AccessProperty::Set/Get` 按名字写 offset；`property()`（`LuaElements.cpp:546`）查表；`PropertyTool` 用同一张表；`FindingElement`/`GetElements()` 用于按 Identifier 查 ID。**这层反射让“元素属性表 + 脚本覆盖”无需重新编译**，也是 `GameSave`/OPS 序列化能按名字读写属性（若支持）的基础。
 - **`SimulationData`（ExplicitSingleton）**：`elements[512]`（`GetElements()` 的只读数组）、`graphicscache[512]`（每元素 8 方向? 渲染位图缓存）、`wtypes` 墙表（19 项）、`msections`（16 个菜单分区）、`can_move[512][512]`、`builtinGol[24]`、`elementGraphicsMx`（`std::shared_mutex`，`SimulationData.h:136-143` 注释：Lua 脚本修改元素图形时用 `unique_lock`，渲染读缓存用 `shared_lock`，见 `GameView.cpp:2155` 与 `SaveRenderer.cpp:22-24`）。辅助方法：`IsHeatInsulator`（`SimulationData.cpp:351-354`：`HeatConduct == 0`，或 `HSWC` 且 `life != 10`，或 `PIPE/PPIP` 且 `tmp` 未带 `PFLAG_CAN_CONDUCT`）、`HeatCapacityOf`（356-362：`PIPE/PPIP` 且 `ctype` 是元素时返回“管+内容物”热容之和，否则 `HeatCapacity`）、`DestructibilityScore`（365-396，0–100 的破坏难度分：能量 10 → 气体 20 → 液体 30 → 粉末 40 → 可燃 50 → 有压力阈值 60 → 有温度阈值 70 → `Hardness>0` 80 → `VIBR/RSSS/HEAC` 90 → 其余 100，`CLNE/PCLN` 直接 100）、`IsElementOrNone`/`IsElement`/`IsWallBlocking`。
 
@@ -663,7 +663,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | `GAS` | `TYPE_GAS\|PROP_LIFE_DEC\|PROP_LIFE_KILL`? | `HotAir = 0.001f*CFDS`（`UpdateParticles:2345-2350` 的 GAS/NBLE 特判：`pv<3.5` 时按差值注入） | `HighPressure=6 → HighPressureTransition=OIL`、`HighTemperature=573 → FIRE`、`Flammable=600`；Lua/属性表可改 |
 | `DUST` | `TYPE_PART` | `Falldown=1`，`Hardness 1`；`Weight 90`? 轻粉 | 特殊：`Update` 里 `parts[i].ctype = PT_DUST`? 不；`DUST` 与 `SAND` 类似粉末，无特殊反应；`Graphics=nullptr`（默认渲染） |
 | `LIFE` | `TYPE_SOLID\|PROP_LIFE`?（GoL） | `Falldown=0`；`Update` 由 `SimulateGoL` 负责（`PT_LIFE` 在 `BeforeSim` 门控） | `UserDefined` `tmp` 规则号 0..23；`Create`: `tmp = v-1`；`Graphics` 按 `dcolour` 着色；`tmp2` 状态倒计时 |
-| `SPRK` | `TYPE_SOLID\|PROP_LIFE_DEC` | 0 / 0 / 0.90 / 0.00 / 0 / 0 / **251** / 1 / 100；`CarriesTypeIn = 1U << FIELD_CTYPE` | `Element_FIRE_update` 先跑（`SPRK.cpp:61`——**SPRK 也能点燃可燃物**），再 `update`：`life<=0` 时按 `ctype` 恢复原元素（`WATR→64`? 见 `SPRK.cpp`：`WATR` `life=64`、`SLTW=54`、`SWCH=14`、普通 `4`、`RSST` 熄灭）；5×5 邻域找 `PROP_CONDUCTS` 接收者 `tryConduct()`（sender/receiver 规则），`pavg = parts_avg(..., PT_INSL)` 跨绝缘体，`INST → FloodINST`；导电时把邻居加热 +10K?（`SPRK.cpp` 的 `spark` 逻辑） |
+| `SPRK` | `TYPE_SOLID\|PROP_LIFE_DEC` | 0 / 0 / 0.90 / 0.00 / 0 / 0 / **251** / 1 / 100；`CarriesTypeIn = 1U << FIELD_CTYPE` | `Element_FIRE_update` 先跑（`SPRK.cpp:61`——**SPRK 也能点燃可燃物**），再 `update`：`life<=0` 时按 `ctype` 恢复原元素——非法 `ctype` 兜底为 `PT_METL`，`life` 重置为 4，`WATR→64`、`SLTW→54`、`SWCH→14`、`RSST` 直接 `kill_part`；`ctype` 为 `WATR/SLTW/PSCN/NSCN/ETRD/INWR` 时把 `temp` 重置回 `R_TEMP+273.15`（`SPRK.cpp:63-89`）。传导过程：5×5 邻域找 `PROP_CONDUCTS` 接收者 `tryConduct()`（`sender/receiver` 规则，约 `293-360`；`PSCN/NSCN` 按温度 373K 分好坏，`ETRD` 用 `parts_avg(...,PT_INSL)` 跨绝缘体并 `CreateLine` 放电），`QRTZ` 受 `pv>8` 影响；SPRK 自身每步 `temp += rng.between(-4,15)` 当 `temp<3595`（`193-194`，自发热）；对 `WATR` 等还有 `temp=473` 的煮沸（`244, 272`）。 |
 
 **`try_move` 里的内建反应**（不依赖元素 `Update`，在移动碰撞时结算，见 1.11）：`PHOT` 撞 `GLOW/FILT/C5/BMTL`；`NEUT` 撞 `WATER` 减速/`NEUT` 撞 `NEUT`/`PROP_NEUTPENETRATE`、`ELEC`/`PROT` 湮灭；`ELEC` 撞 `PROP_CONDUCTS` 转 `SPRK`；`VOID` 吞噬一切（`ctype` 过滤）；`BHOL` 吞粒子 `tmp++/life--`；`WHOL` 吐出；`DEUT` 聚变；`VIBR` 振动；`CNCT` 导线连接；`PCLN/CLNE` 写 `ctype` 等。**具体概率/数值请看 `Simulation.cpp:1190-1500`，迁移时建议只抄“能量粒子穿透/反应表”这一层，把元素专属反应迁到元素脚本** `[推断]`。
 
@@ -801,7 +801,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | `tmp4` | `int` | 元素私有（部分元素） |
 | `x, y` | `float` | 像素坐标（亚像素，`int(x+0.5f)` 取格） |
 | `vx, vy` | `float` | 像素/帧速度 |
-| `pavg[0..1]` | `float[2]` | 渲染/统计用的“平均”字段（`pavg0/pavg1` 别名；INSL 跨绝缘体检测等） |
+| `tmp3, tmp4` | `int` | 元素私有（多数元素用于计数/计时）；旧别名 `pavg0/pavg1`（`Particle.cpp:29-30`）；INVIS 的“平均”等用途通过别名兼容 |
 | `flags` | `uint32_t` | `FLAG_*`（STAGNANT/SKIPMOVE/MOVABLE/PHOTDECO/OLDSTKM） |
 | `dcolour` | `uint32_t` | 装饰色（低 24 位 RGB + 高 8 位 alpha 0-149）；`FLAG_PHOTDECO` 等旧兼容 |
 

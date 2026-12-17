@@ -186,4 +186,75 @@
 | 20k 精灵 ×1 覆盖像素 | 7.68M px ≈ 3.7× 1080p（16×24 px） | C | 20,000×384 |
 | 同类项目瓦片缓存 | Mindustry 30×30 chunk；bevy_ecs_tilemap 默认 64×64 chunk；Gaia Maker 8,192 格可见区全量重建 @7/15/30 FPS | D | `reports/12-mindustry/SUMMARY.md:23,69`；`pages/ecs_tilemap_src/src_map.rs:17`；`reports/02-gaia-maker/REPORT.md:725-730` |
 
+---
+
+## 4. 像素美术表现力（对应 10 §4–§8）
+
+### 4.1 2D 光照生态：`bevy_light_2d` 源码拆解与同类对比
+
+`bevy_light_2d`（0.9.0 对 0.18；0.11.0 对 0.20；MIT；319 star；累计 3.9 万下载）是当前 Bevy 生态最完整的通用 2D 光照 crate。克隆源码（`repos/ext-rendering/bevy_light_2d/`，main 分支 = 0.11.0 / Bevy 0.20）读出的事实：
+
+- **组件模型**（`src/light.rs`）：相机标记 `Light2d { ambient_light, z_sorting }`；`PointLight2d { color, intensity, radius, falloff, cast_shadows }`（默认 1×1 白、radius 0.5、falloff 0.0）；`SpotLight2d { …, direction, inner_angle, outer_angle, source_width, cast_shadows }`；`LightOccluder2d` 提供矩形遮挡体（`src/occluder.rs`）。衰减采用 lisyarus 的「平方衰减」变体：`s = dist/radius`，`s>1` 返回 0，否则 `intensity·(1−s²)²/(1+falloff·s²)`（`src/render/light_map/light_map.wesl:164-170`）。
+- **三段全屏 pass**：① SDF pass——每个片元遍历全部遮挡体求矩形 SDF 最小值，输出 `Rgba16Float`：`r = 有符号距离`、`g = 遮挡体最高 z`（`src/render/sdf/sdf.wesl:35-56`、`pipeline.rs:53`）；② light map pass——输出 `Rgba16Float`，从环境光起累加点光/聚光，对每个光做 SDF raymarch 软阴影，步长 `max(|sdf|, world_units_per_pixel)`、最多 **48 步**（`light_map.wesl:148-178`、`pipeline.rs:106`）；③ 合成 pass（`src/render/lighting/`）。
+- **硬上限与 WebGL2 妥协**：`MAX_POINT_LIGHTS = 82`、`MAX_SPOT_LIGHTS = 64`（注释说明是为适配 WebGL2 的 4 KB `BatchedUniformBuffer`），`MAX_OCCLUDERS = 128`（每个遮挡体 32 B，4096/32 = 128）（`light_map.wesl:16-17`、`sdf.wesl:11`）。有 storage buffer 时用 SSBO，没有时退回定长 UBO 数组。
+- **z 排序**：可选读取深度纹理，把遮挡体 z 与片元所在精灵的 z 比较，实现「树后的人不被照亮」类效果（`light_map.wesl:120-139`）。
+- **能力缺口**：没有法线贴图、没有昼夜色表、没有季节色调、没有 AO；只有「环境光 + 点光/聚光」的加法光照。这正是蓝图 10 §5 需要而它不提供的部分。
+
+其他候选：`bevy_lit` 0.10.0（Bevy 0.18.1）/0.11.0（0.19），提供 `PointLight2d`/`SpotLight2d`/`TextureLight2d`、任意 `Mesh2d` 可挂 `LightOccluder2d`、按相机调阴影软度、类 Terraria 的「光穿透」效果，仅 WebGPU 的 Web 支持（README，`pages/bevy_lit_README.md`）；`bevy_firefly` 0.18.4/0.19.0；`bevy_fast_light` 0.10.0（0.18）/0.11.0-rc.3（0.19）；`bevy_2d_screen_space_lightmaps` 0.19/0.20 许可证为 **non-standard**，不采用。
+
+**对蓝图 `lighting.wgsl` 的落地建议**：
+1. 0.18 用 `.wgsl`（Bevy 扩展方言），0.20 改 `.wesl`；逻辑可保持 10 §5.1 的 `albedo + normal + shadow + lights` 四输入。
+2. 输出目标用 `Rgba16Float`（与 `bevy_light_2d` 一致），再 tonemap；这样 Bloom（`bloom_2d.rs` 的 HDR 颜色 >1.0）和昼夜高光才有余量。
+3. 点光数据在桌面用 storage buffer（wgpu 默认每阶段 8 个 SSBO、单绑定 128 MiB），WebGL2 回退 UBO；**128 盏 × 32 B = 4 KiB 恰好卡在 WebGL2 4 KB 上限**，桌面无此约束【C】。蓝图的 64（high 128）上限在桌面可行，但需在原型 B7 实测 uniform 打包与循环开销。
+4. 阴影：蓝图选择「斜切 alpha 四边形 + 半分辨率 shadow buffer，8 步 ray-march」，`bevy_light_2d` 给出的是 SDF 软阴影（48 步）。二者可二选一或分档（low：斜切；high：SDF）。注意蓝图明确「不做逐墙遮挡，点光穿墙是已知取舍」，而 SDF 方案默认就是遮挡光照——这是设计取舍，不是实现细节（RD-16）。
+
+### 4.2 法线贴图、昼夜、季节与调色板
+
+- **法线光照**：生态内没有开箱即用的「2D 法线贴图 + 点光」Bevy crate（`bevy_light_2d`/`bevy_lit` 都不读法线），必须自研。10 §5.1 的着色器骨架（`diffuse = max(dot(n, sun), 0)`，`c = a·(ambient + sun_color·diffuse·sh)`，点光按 `(1 − d/radius)·intensity` 累加）在 0.18 的 WGSL 方言下可直接使用；但要注意 **sRGB/线性**：albedo 纹理若是 sRGB 采样则自动转线性，光源色应在线性空间相加后再 tonemap（[推断/建议]）。法线贴图来源：瓦片手绘高度图 → 烘焙（可用 `image` 0.25.10 自行做 Sobel 差分），精灵按 alpha 边缘 + 亮度自动生成，巨兽/建筑手绘（与 10 §5.1 一致）。
+- **昼夜与季节**：属于纯视图状态。10 §5.2 的四时段表与 §5.5 的季节色偏表可全部做成 uniform（`sun_dir: vec3`, `sun_color: vec3`, `ambient: vec3`, `season_tint: vec4` + `season_mode: u32`），在片元末尾做一次 soft-light/multiply 混合，并且**只作用于 L0–L5**；实现上可用 `RenderLayers` 把 L8/L9 与 UI 放到不经过光照/季节 pass 的层（与 10 §1 的「季节色不叠在人身上」一致）。
+- **调色板 swap / LUT**：在 crates.io 搜索「bevy palette swap」未发现可用的维护中 crate【B】。两条可行路线：① **索引色 + 调色板纹理**：美术导出 8-bit 索引图 + 64 色 LUT（256×1 `Rgba8Unorm`），片元 `color = textureSample(palette, pal_idx)`；换季/换阵营只换 LUT 或做 `pal_a→pal_b` 插值。优点是天然满足「全图 ≤ 64 色」检查；缺点是图集不能直接混用 RGBA 帧。② **3D LUT 调色**：渲染后对全屏做 17³/33³ LUT（像 HD-2D 的调色），不改变美术资产格式。建议：资产仍出 RGBA 图集（10 §7.4 的 64 色表作为画师约束 + CI 检查），运行期用 LUT/调色板纹理做换色与受击闪白；0.20 可用 `SpriteMaterial` 在 sprite 着色器里直接换色，0.18 则放进自研批次或 `Material2d`。
+- **描边/受击闪白**：描边（`#2a1a12`、1 px、不抗锯齿）按 10 §7.5 直接画进资产；受击闪白两种做法：`Sprite.color` 乘性 tint 只能压暗/染色，要「闪白」需在着色器里 `mix(sample, vec4(1), flash)`（0.20 `SpriteMaterial` 的 `sample_final_color` 正好合适）或在 0.18 用 `Material2d` 版本；不推荐预烘焙白色剪影帧（图集翻倍）。`bevy_edge_detection_outline` 0.4.1（2026-07-12，1,023 下载）是屏幕空间描边后处理，可选但非必需。
+
+### 4.3 阴影、水波与后期
+
+- **阴影**：见 §4.1；斜切投影公式 `shadow_len = height_m / tan(elevation)` 与 45° 上限（10 §5.4）是纯 CPU/顶点生成，不依赖任何 crate。
+- **水面/流动**：蓝图的水面方案（与地面共用顶点 + `water` 子索引 + 深度分段 alpha + 岸线泡沫 + 冰面换材质，10 §2.4）与 Bevy 的 `Mesh2d` 完全兼容；波纹用片元着色器滚动 UV（`uv.x += display_time * speed`）+ 2 帧波形交替即可，不需要独立 crate。若要「每格独立动画帧」，可参考 `bevy_ecs_tilemap` 的做法：把 `anim_start/anim_end` 写进实例的 `texture.z/w`，在着色器里按时间取模（`pages/ecs_tilemap_src/src_render_extract.rs:264-274`）。注意**动画时间必须来自「显示时钟」uniform 而不是 `Time`**，否则高倍率与截图回归不可控（10 §0 时间三源）。
+- **后期**：Bloom 用 Bevy 内置（`bloom_2d.rs`）；CRT/扫描线/像素化社区 crate 都很小（`bevy_retro_shaders` 0.3.0 等），蓝图未要求 CRT，不引入；若要「全屏像素化」可直接把世界渲染到低分辨率 RT（§2.1 模式 B）。0.19+ 自带 Vignette/LensDistortion，若升级 0.20 可直接用相机组件开暗角。
+
+### 4.4 粒子
+
+- **`bevy_hanabi`**（0.18.0 对 0.18，wgpu 27；0.20.0 对 0.20，wgpu 30；MIT/Apache；1,464 star；26.4 万下载）：GPU compute 粒子，CPU 干预极少；README 自述「仍处于重度开发中，适合中等规模特效」；wasm 仅 WebGPU 可用（自 v0.13 起）；特性表支持恒定/爆发/重复爆发、圆/球/锥形初始化、欧拉积分、重力/径向/切向力、阻力、生命周期内尺寸与颜色变化、带贴图 quad、拖尾/缎带、2D 与 3D 相机、HDR+bloom；**不支持碰撞**（`pages/bevy_hanabi_README.md:18-20,135-190`）。
+- **`bevy_enoki`**（0.6.0 对 0.18；0.8.0 对 0.20；135 star）：2D 粒子系统，带自定义材质 trait，主打 wasm/移动端可用【B】。
+- **对蓝图的建议**：L7 的雨/雪/烟/火/浪花若要求「与快照一致、可截图回归」，应写成**无状态着色器粒子**（位置 = f(显示时间, 视图哈希)，不累积状态），这样暂停/倍率/截图都确定；`bevy_hanabi` 的粒子状态累积在 GPU 上，截图回归只能按 10 §10.1 的规定「粒子关闭」时进行。因此：MVP 用自研无状态粒子（1 个 quad 实例批次 + 解析轨迹）；hanabi 仅作为非基准的装饰特效可选（RD-18）。
+
+### 4.5 半透明与 Y 排序（与 §3.1 呼应）
+
+- 蓝图 `SortKey(i64, u8, u64)` 量化到 1/256 格，先比脚点 y、再比 Layer、再比稳定 ID；每帧对可见实例做插入排序（近有序 O(n)），顺序写入 `Batch.order`（10 §3.4）。
+- 在 Bevy 内置 sprite 路径下必须映射到 f32 z。按 10 §1 的 10 个图层各占一个 z 带（如 L4 = 4000，L5 = 5000），层内 20k 个名次 × 1e-3 = 20 个 z 单位，仍在正交相机 near/far（默认 ±1000 量级）内；但 f32 在 z≈5000 处的分辨率约 5e-4，名次间隔 1e-3 只剩 1–2 个 ULP，**存在精度风险**（[推断] 建议实测；或把层带压到 0–100 范围，并保证相机 near/far 覆盖）。更稳的是自研批次用整数排序键。
+- 半透明特例：L5 树冠/屋顶 0.92；被 L5 遮挡 >60% 的选中对象把覆盖精灵降到 0.45（10 §1）——需要视图侧做一次「遮挡检测」（可用脚点与覆盖精灵矩形相交面积估算，[建议]）。Bevy 的 alpha 混合按阶段项顺序进行，L4/L5 分层排序即可自然实现。
+
+### 4.6 程序化地形瓦片与 autotile
+
+- **三种主流做法**：① **角块拼贴（3×3 corner / 5 角型）**：Gaia Maker 的实测方案——每格按自身与 8 邻的群系层级（z）决定叠哪些层，每层按四角与邻居同层连通性从 5 种角块变体里选索引，资产只需 6×8 图集即可得到平滑过渡（`reports/02-gaia-maker/REPORT.md:730`）【D】；② **Terrain Set 位掩码**：Godot 4 的三种模式「Match Corners and Sides / Match Corners / Match Sides」对应旧的 bitmask autotile，每块瓦片配置 peering bits 决定与邻格的匹配关系（`pages/godot_tilesets.txt:377-383,408-425`）【A】；③ **blob / 47 格与 Wang tiles**：8 邻域位掩码 256 种在旋转/翻转对称归并后是 47 种（业界称 blob tiles，[归纳]），边缘 Wang tiles 按每边「同/异」组合（16 种，对称后更少）。本次调研尝试抓取 cr31.co.uk 的 Wang/Blob 参考页时 TLS 握手失败（见 §11 缺口），故未取得该页直接引用。
+- **与蓝图对照**：蓝图规定「每材质 3 变体 + 与相邻生境 4 个过渡帧，过渡用角点平均而非硬边」（10 §7.6）——这是**顶点色双线性 + 4 帧过渡贴图**的轻量混合方案，比 47 格 blob 省资产得多；建议保留，并只在「同一生境边界需要清晰轮廓」时引入 4-bit 角掩码（16 变体）。原型中建一个 3 生境交界的小块验证接缝与棋盘格（配合 10 §2.1 的共享角点）。
+- **工具**：`bevy_ecs_tilemap` 不内置 autotile；`bevy_entitiles` 0.12.0（2024-11，停更）与 `bevy_map_autotile` 0.6.0（2026-02-25，1,329 下载，Tiled 兼容）可参考【B】；我们的 autotile 索引在 CPU 侧生成（每格一个 u16 图集索引），与渲染库无关。
+
+### 4.7 地图分层与 LOD 的渲染实现
+
+- 蓝图 LOD 三档（远景 <4 px/格：512² 缩略图 + 4×4 聚合块；中景 4–16 px/格：4×4 chunk 合并网格 + 紧凑精灵；近景 ≥16 px/格：全细节）带滞回（4.0/3.2、16.0/12.8）。渲染侧要点：① LOD 切换是**换表示**（despawn 个体、spawn 聚合块/合并网格），不只是改 `Visibility`；② 聚合块 `AggCell { members: SmallVec<[PersonId; 8]> }` 保证 `drawn == roster.len()`；③ 中景 4×4 chunk 合并网格需要监听子块 `revision`，任一子块脏则整张合并网格重建（成本是单块的 16 倍，必须纳入 §2.2 的 2 ms/帧预算）。
+- 参考实现：Gaia Maker 用 `InScreenTileRange`（相机居中时按缩放与窗口算可见矩形）+ 脏标记全量重建可见区，默认 7/15/30 FPS；说明在数千格规模下 Bevy 直接 spawn `Sprite` 完全可行（`reports/02-gaia-maker/REPORT.md:725-730`）【D】。Mindustry 用 30×30 chunk + 静态建筑 `SpriteCache` + 空闲建筑休眠（`reports/12-mindustry/SUMMARY.md:23`）【D】。蓝图 32×32 分块与它们同量级。
+- Bevy 侧的「可见性」：`ViewVisibility` 由 Bevy 的视锥/可见性系统维护，`extract_sprites` 只提取可见实体（`bevy-0.18.1:crates/bevy_sprite_render/src/render/mod.rs:337-352`）；但 **Bevy 不会替你 despawn 不可见实体**——若把 20 万乡民全部 spawn 成 `Sprite`，ECS 开销与提取成本照样存在。蓝图「远景不画个体、中景紧凑精灵、近景全细节」的实体池策略必须在 `wb_app` 的 SnapshotSync 层实现（只把当前档位需要的实体映射为 Bevy 实体）。
+
+### 4.8 选型结论（美术表现力）
+
+| 能力 | 首选 | 备选 | 不采用 | 依据 |
+|---|---|---|---|---|
+| 2D 光照 | 自研单一 `lighting` pass（法线+昼夜+季节+点光+阴影），SDF/衰减借用 `bevy_light_2d` 公式 | `bevy_light_2d` 0.9/0.11 直接依赖（若砍掉法线/昼夜需求） | `bevy_2d_screen_space_lightmaps`（许可非标准） | §4.1 |
+| 阴影 | 斜切四边形（low）/ 半分辨率 shadow buffer（medium）/ SDF raymarch（high，可选） | `bevy_light_2d` 的 SDF 方案 | 逐墙遮挡 | §4.1、10 §5.4 |
+| 调色板/LUT | 资产 64 色约束 + 运行期 LUT/调色板纹理 | 3D LUT 全屏调色 | 无维护中的专用 crate | §4.2 |
+| Bloom | Bevy 内置 `Bloom` + HDR + `Tonemapping::TonyMcMapface` | — | 第三方 bloom | `examples/2d/bloom_2d.rs` |
+| 粒子 | 自研无状态着色器粒子（确定性） | `bevy_hanabi` 0.18/0.20（装饰）、`bevy_enoki` 0.6/0.8 | 需要物理碰撞的粒子系统 | §4.4 |
+| autotile | 顶点色角点平均 + 4 过渡帧（蓝图原方案） | 4-bit 角掩码 16 变体；`bevy_map_autotile` 参考 | 47 格 blob（资产成本高） | §4.6 |
+| LOD | 蓝图三档 + 实体池（只 spawn 当前档位） | — | 用 `Visibility` 假装 LOD | §4.7 |
+
 <!-- APPEND-POINT -->
