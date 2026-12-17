@@ -63,3 +63,4 @@
 - **D43（MVP_SCOPE_TRIAGE 裁决）**：V0 前冻结 24 条 CUT/冻结项与非 V0 新派，集中 V0 垂直切片（174/142/32/24；Iter-0…Iter-5）；FHE-R07 M9 必测 ONB-01…08/11/12 子集、FHE-R14 toast 同屏 3、V0 出口龙版项移 M9 收尾→M10 早期、M9 前 3 人内测/V0b 前 5 人走查；详见 `GAME_DEV_REQUIREMENTS.md` §8.7 与 `queue.md`。
 - **D44（依赖白名单/分层裁决）**：`wb_app`（L4）可依赖下层 L0–L3（wb_world/wb_sim/wb_save/wb_data/wb_path/wb_api/wb_core/wb_render/wb_headless）；下层不得反向依赖 L4；`wb_headless→wb_app` 仍禁止；更新 R0 CRATE-13/CI 白名单（wb_app→wb_world 合法）。见 `CONTRACTS-R0.md` §8.5。
 - **D45（R0 v0.4 草案裁决）**：采纳 `master-rulings-r0-v04.md` C-01…C-24/Q-01…Q-20；PowerHandler preview/resolve/apply 同源、WB_API_VERSION 保持 1、wb_net TimeCtrl 登记偏差；v0.4 在 V0 稳定后专门发布（现仍 v0.3.2）；派生任务入 `queue.md`。
+- **D46（单一真源）**：UI 图标/九宫格/光标/令牌唯一权威 `assets/ui/atlas_ui.*`；`assets/art` icons 仅世界/物种/物品（`art_` 前缀）；字体唯一真源 `assets/fonts/`（art 位图字体 deprecated；回退 Fusion Pixel→Noto 子集→bitmap8）。

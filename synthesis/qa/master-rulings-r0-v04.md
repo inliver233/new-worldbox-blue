@@ -85,3 +85,7 @@
 1. 文档 agent 将本裁决回写 `CONTRACTS-R0-v0.4-DRAFT.md`（§3/§5 标“主进程已裁（采纳）”，§4 分组按裁决更新）与 `r0-v04-draft-log.md`；`queue.md` 登记派生任务；
 2. 记录 D45 到 `directives.csv`/`CLAUDE.md`/`AGENTS.md`（D45 = R0 v0.4 草案裁决采纳 + 发布节奏 + 总则 3 条）；
 3. `CONTRACTS-R0.md` 当前权威仍 v0.3.2；v0.4 发布任务在 V0 收尾阶段执行（发布时 `V04-01…65` 全部以本裁决为准）。
+
+---
+
+> **C-08 PowerHandler 措辞修正（2026-12-18 追加；依据 game main `b0eeaf6` 现状）**：`PowerHandler` 只读 **`preview` / `resolve`**（handler 不持有 `apply`）；**`apply` 在 `PowerHost` / `PowerRuntime`**（由 `SimSession` 实现 PowerHost 并驱动执行）。原总则 1 中“`preview` + `resolve` + `apply(&mut dyn PowerHost)` 同源”的表述按此修正，语义不变（preview=resolve=apply 同源、`V04-40` 移除 apply 标 superseded、`WB_API_VERSION` 保持 1）。

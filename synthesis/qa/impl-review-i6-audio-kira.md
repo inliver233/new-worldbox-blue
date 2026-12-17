@@ -279,3 +279,19 @@ cargo test -p wb_app --features kira-backend --lib --locked --offline  # 17 pass
 # 合并冲突预演（只读）：
 #   git -C E:/新worldbox项目调查/game merge-tree $(git merge-base main 88c5648) main 88c5648  # 0 conflict markers
 ```
+
+---
+
+## 11. 修复复验（`i6-audio-kira-fix`，2026-12-17，worktree `game-worktrees/i6-audio-kira`，分支 `feat/i6-audio-kira`）
+
+> 修复子进程在 `feat/i6-audio-kira` 内执行：基于 `88c5648` + `git merge main`（`53b5d43`，330 文件，**无冲突自动合并**；`full_stack.rs` 金值以 main WBH2 为准，本分支未改）。本复验为修复子进程自测记录（非独立二次审校）。
+
+| 项 | 处置 | 验证 |
+|---|---|---|
+| **P1-1 许可** | 33 个新增锁包逐一登记（24 宽松 + 9 MPL-2.0 = `symphonia*`×8 + **`triple_buffer 9.0.1`**）；MPL-2.0 文件级弱 copyleft、未修改、仅视图层静态链接、默认 feature 关 → 可接受；写入 `docs/I6_AUDIO_KIRA_REPORT.md` §2.2/§11/附录 A、`docs/TOOLCHAIN_COMPLIANCE_REPORT.md` §8、`docs/DEV_STANDARDS.md` §2.3/§2.4；AUD-T13 义务（发布 feature 包 NOTICE 列 9 包） | 逐包表 33 行；无 GPL/LGPL/AGPL/CDDL/NC/商业许可 |
+| **P1-2 Stop/Shutdown 丢失** | `KiraDriverState.pending_stop`（上限 128、保序）+ 帧首 `retry_pending_stops`（物化后 `stop(10 ms)` 并移出）；`Stop`/`Shutdown` 遇 `instances.get_mut == None` 入队；同批 `Start→Stop`/`PlayCue→Stop` 由 `later_stop_in_batch` 直接抵消 | feature 下 6 条驱动测试（同批抵消、待停重试、队列上限等）通过；feature lib **23 passed** |
+| **P1-3 first-screen 冲突** | Open #12 补列 `crates/wb_app/src/audio/mod.rs` add/add 与 first-screen 占位 `AudioBackend`/`AudioEvent`/`NullAudioBackend` 重复；给出裁决建议（保留本分支 `wb_app::audio` 为唯一后端抽象，first-screen 删占位 `audio/mod.rs` 并把事件接入 `AudioBridge`；`AppConfig/main.rs` 冲突迁移音频装配并替换 `drive_kira_demo_audio`） | 文档裁决项（合并 first-screen 时执行） |
+| **P2-1..13** | 已处理 12 项：P2-1 报告措辞（33 条目/32 名/第二 glam；parking_lot/uuid 既有）；P2-2 features 收窄同步 DEV_STANDARDS（MVP `ogg`+`wav`）；P2-3 删除 `assets_root`，固定 `ASSETS_ROOT="assets"` 对齐 `AssetPlugin.file_path`；P2-4 无设备探测（连续 120 帧无物化 → 告警 + 清空 + 静默降级不再入队播放）；P2-5 驱动纯函数/状态 6 测试；P2-6 `--smoke --audio-null` stdout 纯 JSONL / smoke 摘要走 stderr + `--frames` 生效；P2-7 `sub_bus_q12(Master)=4096` 不双计；P2-8 `impl AudioBackend for Box<dyn AudioBackend>` + 测试；P2-10 `drive_kira_demo_audio` 标注待替换追踪；P2-11 `bevy_null` 写失败 stderr 告警 + `AppExit::error()`；P2-12 `--audio-log` 无 `--audio-null` 报错退出码 2；P2-13 报告 §9.3 口径修正（23 = 6 既有 + 11 audio + 6 驱动，无 Bevy 运行时测试）。**P2-9 保持 Open #8**（自然播完未回传 `voice_finished`） | 默认新增测试 30（`wb_render` 15 + `wb_app` 11 + CLI 4） |
+| **门禁复跑**（`CARGO_TARGET_DIR=E:\rust\target-audio`） | `cargo fmt --all --check` ✅；`cargo clippy --workspace --all-targets --locked --offline -- -D warnings` ✅；`cargo test --workspace --locked --offline` ✅ **1731 passed / 0 failed / 12 ignored**（58 块）；`cargo clippy -p wb_app --features kira-backend --all-targets --locked --offline -- -D warnings` ✅；`cargo test -p wb_app --features kira-backend --lib --locked --offline` ✅ **23 passed / 0 failed**；`bash scripts/check_deps_gate.sh` ✅（默认 feature 白名单不变）；`bash scripts/check_unsafe_scan.sh` ✅；默认 `cargo tree -e normal` 无 kira 闭包（命中 0） | 全部通过 |
+
+**复验结论**：P1×3 已处理（P1-3 为合并裁决文档项）；P2 12/13 已修（P2-9 为已披露 Open）；许可清单 33 条逐一登记；默认构建零新增依赖、feature 构建编译/测试/ clippy 全绿；**可合并到 main**。

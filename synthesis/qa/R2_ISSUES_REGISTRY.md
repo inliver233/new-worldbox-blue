@@ -506,3 +506,19 @@
 | D-T05 | P2 | FIXED | 26/27 | 26 §1.6/§4.2 与 27 O-26-07/§7.2 的 13 原型清单与台账 v1.3 一致（含 multiscale-pyramid EV-P85–P87；render-ext 5 行 EV-P74–78）；删除「12 批未登记」口径 | 26 §1.6/§4.2/§14；27 §7.2/§8.2 |
 | D-T06 | P2 | FIXED | 26 | 26 §4.1 PF-07 `--rules 1000\|5000\|20000` → `1000\|5000\|10000\|20000`（10k=C2 基准抽检档、20k=终验达标线，引 13 O-13-10） | 26 §4.1 PF-07 (L285) |
 | D-T07 | P2 | FIXED | 17/14 | 14 §1.4/§12/§15 台账 v1.3 + 18 原型节；17 §2.4/§3 补 render-ext/artqa-pipeline/ecosystem/multiscale 等原型与 ext-research 新稿、CONTRACTS v0.3.1/PB v1.2/ledger v1.3 | 14 §1.4/§12；17 §2.4/§3.3 |
+
+---
+
+## r2 巡检轮（A–G 二轮）发现与修复状态（2026-12-18 凌晨；ledger H-42…H-63）
+
+| 线 | 报告 | 新发现 P0/P1/P2 | 修复/处置状态 |
+|---|---|---|---|
+| A | `patrol-a-layering-r2.md` | 0 / 6 / 5 | main 新 P0=0；待合/待派项见 ledger H-62 |
+| B | `patrol-b-api-interfaces-r2.md` | 6 / 14 / 12 | 待派 backlog（组合根哈希口径、哈希多源、类型多口径、UI 冲突、组合根/PowerHandler 分叉、存档可替换性）→ ledger H-61 |
+| C | `patrol-c-code-quality-r2.md` | 2 / 12 / 11 | **`fix/patrol-c-r2` abcab95 → main `a84e261`：P0 2/2 关闭（pairs.rs 无 panic；allow 49/49 带 reason）；P1 7 项；测试全绿** → ledger H-58 |
+| D | `patrol-d-stability-r2.md` | 3 / 4 / 8 | D-21 已随 195a3c5/a84e261 关闭；D-22/D-23 → `fix/patrol-d-r2` 在飞 → ledger H-59 |
+| E | `patrol-e-tests-gates-r2.md` | 1 / 6 / 10 | `fix/patrol-e-r2` 在进行 → ledger H-60 |
+| F | `patrol-f-consistency-r2.md` | 3 / 10 / 9 | **`fix-patrol-f-r2` 3463d19 文档侧修复**（H-53/H-54/H-55 部分闭环）→ ledger H-63 |
+| G | `patrol-g-requirements-r2.md` | 2 / 7 / 5 | 53 条状态建议已采纳（F 96/5/90；ART 7/0/33；AUD 2/25/1；PLY 1/1/28）→ ledger H-42…H-52 |
+
+> main 观测写时 `a84e261`；本文件 §1–§4 为 r1/R2 收口台账；r2 轮明细以本表 + `ARCH_HEALTH_PATROL_LEDGER.md` 为准。

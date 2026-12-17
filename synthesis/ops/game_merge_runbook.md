@@ -11,7 +11,7 @@
 2. 所有合并动作都在 `game/` 主仓库的 `main` 上进行；worktree 只读检查，除非主进程另有指令。
 3. **不碰 token**：推送只通过 `bash workspace/scripts/push_game_github.sh`（脚本自行从 `E:/新worldbox项目调查/.secrets/gh_token.txt` 读取）；token 永不写入任何文件、日志、提交信息、`.git/config`。
 4. 不改写他人分支；已推送历史不回退（回滚规则见 §8）。
-5. 合并后必须重跑全量门禁（fmt / clippy / test --locked）并留记录；任何一步失败即停、不推送、按 §8 处理。
+5. 合并后必须重跑 §5.1 硬阻断门禁矩阵（fmt / clippy / test / heavy / deps / unsafe / verify 配置 / rustdoc / 合并后编译检查）并留记录；任何一步失败即停、不推送、按 §8 处理。
 6. 合并报告落盘 `synthesis/ops/merge-<branch>-<YYYY-MM-DD>.md`，并同步更新 `synthesis/ops/game_merge_status.md`。
 7. **仓库 URL 口径（2026-12-17 主进程裁决）**：`game/Cargo.toml` 的 `[workspace.package] repository` 正确值为 **`https://github.com/inliver233/new-worldbox-game.git`**（game 仓独立于 new-worldbox-blue）。若子进程/并行任务再次在主仓库工作区写入其他 `repository` 值（如 `new-worldbox-blue` 或去掉 `.git` 的变体），一律以 `new-worldbox-game.git` 为准覆盖，单独 `chore:` 提交并推送、在报告中记录；合并非本任务产生的脏文件前先暂存（stash）并记录，不混入合并提交；已废弃的 stash 及时 drop。
 
@@ -72,7 +72,9 @@ git merge --no-ff feat/<branch> -m "merge(<milestone>): <摘要> (feat/<task-id>
 | 同名源码文件（如 `crates/wb_world/src/elem.rs`） | 取分支超集并保留 main 新增的文档（`# Panics` 等）；无法判定则停并回报。 |
 | 其他 | `git merge-tree` 预演后若冲突超出上表，`--abort` 并回报主进程，不擅自裁决。 |
 
-## 5. 门禁（合并后、推送前，必须全部通过）
+## 5. 门禁（合并后、推送前）与合并门禁矩阵
+
+> 2026-12-18 `fix/patrol-e-r2` 补齐（patrol-E r2 C1/C2/P1-R2-6）：合并后、推送前**必须**跑完 §5.1 的硬阻断矩阵，并确认 §5.2 可选/观察项状态并记录；`96a9a4a` 编译红进入 main 的反例不得重演。
 
 固定环境变量（独立 target 目录，避免污染其他任务）：
 
@@ -83,21 +85,43 @@ export RUSTUP_HOME='E:\rust\rustup'
 export CARGO_TARGET_DIR='E:\rust\target-merge'
 ```
 
-依次执行并记录结果（耗时、测试计数、warning 数）：
+### 5.1 硬阻断门禁（全部 exit 0 才能推送；任一无条件回滚/修复后重跑）
 
-```bash
-cd "E:/新worldbox项目调查/game"
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --locked
-```
+| # | 门禁 | 命令（在 `game/` main 合并结果上） | CI 对应 job | 判据 |
+|---:|---|---|---|---|
+| G1 | 格式 | `cargo fmt --all -- --check` | `fmt` | exit 0 |
+| G2 | Clippy | `cargo clippy --workspace --all-targets --locked -- -D warnings` | `clippy` | exit 0，0 warning |
+| G3 | 单元/集成/文档测试 | `cargo test --workspace --locked --no-fail-fast` | `test`（步骤 1） | exit 0；failed=0；ignored 须逐条有理由并记录计数 |
+| G4 | 重活集成测试 | `cargo test -p wb_headless --test full_stack --locked -- --ignored` | `test`（步骤 2） | exit 0（t15/t16；不得省略） |
+| G5 | 依赖门禁 GATE-02 | `bash scripts/check_deps_gate.sh` | `deps` | exit 0（D44：`wb_app→下层` 允许；`wb_headless→wb_app` 禁止） |
+| G6 | unsafe 文本扫描 | `bash scripts/check_unsafe_scan.sh` | `deps` | exit 0 |
+| G7 | verify 配置一致性 | `node scripts/verify.mjs --only deps --json` | `deps` | exit 0（`verify.config.json` ↔ `check_deps_gate.sh` ↔ `check_layering.mjs` 无漂移） |
+| G8 | rustdoc | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` | `docs` | exit 0（0 warning） |
+| G9 | 语义合并检查（C2） | 冲突解决后先 `cargo check --workspace --all-targets --locked`；涉及 `wb_api` trait/公共签名与实现两侧改动时必跑 | `clippy`/`test` 覆盖 | exit 0（`96a9a4a` 反例：host.rs 实现旧 `PowerHandler` 签名） |
+| G10 | 文档仓门禁（如本轮改 docs 仓） | `node workspace/scripts/verify_all.mjs --fast --no-write --json`（参考项目仓） | 无（docs 仓） | gate PASS；`arch.gate_config` 非 FAIL（D44 三套配置一致） |
 
-判定：
+判定与回滚：
 
-- 三条命令 exit code 均须为 0；`cargo test` 不得有 failed（ignored 允许，须记录）。
-- 若因本机共享负载超时，可重跑一次，不缩短门禁命令。
-- 任一失败：**不推送**；判断是否冲突解决引入。若合并提交错误 → `git reset --hard <prev>`（仅本地 main，未推送时合法）或修小问题后 `--amend`；复杂问题保留现场并回报主进程。
-- 可选（主进程要求时）：按 main profile 复测分支 `docs/*_REPORT.md` 所述 bench 并更新报告/结果（如审校 P1 为「合并后复测基准」项，在报告中注明为合并后待办）。
+- G1–G10 任一失败：**不推送**；判断是否冲突解决/语义合并引入。若合并提交错误 → `git reset --hard <prev>`（仅本地 main，未推送时合法）或修小问题后重跑全矩阵；复杂问题保留现场并回报主进程。
+- 若因本机共享负载超时，可重跑一次，不缩短门禁命令；超时不得当作通过。
+- 合并报告必须列出上述每项的 exit code / 测试计数 / 耗时；并记录 **CI 最新 run 状态**（可联网查则逐 job success/failure；离线则显式写「离线未验」与本地等价复跑结论）。
+
+### 5.2 可选 / 观察项（不阻断本次合并，但必须在报告记录状态或跳过原因）
+
+| 项 | 命令 / CI | 语义 | 备注 |
+|---|---|---|---|
+| nextest | `cargo nextest run --workspace --locked --no-fail-fast` + `cargo test --workspace --doc`（CI `nextest-optional`） | 观察（`continue-on-error`） | 全绿后再转阻塞 |
+| 性能回归 | `cargo test -p wb_headless --release --test perf_regression --locked -- --ignored --nocapture`（CI `perf-regression`，schedule/dispatch，`continue-on-error`） | 观察 | harness 在 `feat/i6-perf-regress` 未合入 main 时跳过；阈值来自共享开发机（噪声大），本地可设 `PERF_REGRESS_NOISE_TOLERANT=1`；**1T vs 8T 基准缺口**未闭（patrol-E r2 P1-R2-4） |
+| nightly 慢测 | `cargo test -p wb_world --locked -- --ignored --nocapture`（CI `nightly-ignored`） | 夜间通报 | 2048² t22b / gen_golden 2048 / edit::bench |
+| `bevy_view` 编译/截图 | `cargo check -p wb_app --features bevy_view --locked`；截图需 GPU/窗口 | 手动/后续 job | 默认 feature 关；截图门禁当前未进 CI |
+| 治理 | `cargo deny/audit/machete` | 未启用 | 缺 `deny.toml`（Q-TC-18） |
+| 验收基准复测 | 按 main profile 复测分支 `docs/*_REPORT.md` 所述 bench 并更新结果 | 主进程要求时 | 审校 P1 为「合并后复测基准」时在报告注明合并后待办 |
+
+### 5.3 合并后、推送前强制顺序（C1）
+
+1. 合并完成后（含冲突解决）立即执行 G9 `cargo check --workspace --all-targets --locked` + G1–G8。
+2. 全绿 → §6 推送并核对远端 hash；任一红 → §8 回滚（`reset --hard <prev>`），不推送、不打 tag。
+3. 报告回填门禁矩阵表与 CI 状态；更新 `game_merge_status.md` / `impl_tasks.csv`。
 
 ## 6. 推送与里程碑 tag（U35/D35：合并门禁通过后**必须**推送）
 
@@ -171,7 +195,9 @@ git -C "E:/新worldbox项目调查/game" rev-parse HEAD
 
 - 指令来源（主进程批准）与时间；分支名、branch commit、合并前 main hash、合并提交 hash、合并后 main hash。
 - 预检结果（C1–C6）、冲突文件与解决方式（若有）。
-- 门禁命令与结果：`fmt` exit、`clippy` exit、`test --workspace --locked` 的 passed/ignored/failed 计数与关键套件计数、耗时。
+- 门禁矩阵结果（§5.1 G1–G10 逐项）：每项 exit code / passed-ignored-failed 计数 / 关键套件计数 / 耗时；G4 heavy（t15/t16）与 G8 rustdoc 不得省略；G9 语义合并检查；G10 文档仓 verify_all（如适用）。
+- CI 最新 run 状态（在线：各 job success/failure；离线：写明「离线未验」+ 本地等价复跑结论）。
+- 可选/观察项（§5.2）：perf-regression / nextest / nightly-ignored 状态或跳过原因。
 - 推送结果（`[push-game] <hash> -> ... main`，含是否带 `--tags`）；**远端 main hash 核对（`git ls-remote` 结果须等于本地 merge commit）**；里程碑 tag（如打：tag 名 → commit，并注明已推送）。
 - 清理动作（worktree remove / branch -d）与保留项。
 - 合并后待办（如审校遗留的「合并后复测基准并更新报告」、P2 登记）。
@@ -184,5 +210,5 @@ git -C "E:/新worldbox项目调查/game" rev-parse HEAD
 - 未获主进程明确「可合并」前执行 merge / push / tag。
 - 私自 push 其他分支、force-push 已推送 main、删除他人 worktree 或脏 worktree。
 - 在提交信息/报告/日志中写入 token 或带 token 的 URL。
-- 跳过任一门禁命令或把 ignored 当成 failed 掩盖、隐瞒门禁失败推送。
+- 跳过 §5.1 任一硬阻断门禁（含 G4 heavy / G8 rustdoc / G9 合并后编译检查）或把 ignored 当成 failed 掩盖、隐瞒门禁失败推送。
 - 向 C 盘写大体积构建产物（CARGO_TARGET_DIR 必须指向 E 盘，合并用 `E:\rust\target-merge`）。

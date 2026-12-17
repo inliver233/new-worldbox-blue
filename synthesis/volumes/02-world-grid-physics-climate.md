@@ -147,7 +147,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 | 尺寸 | 热层 | 暖层最坏（EcoDynamic + Elem） | 冷层（粗格场 CELL=4 双缓冲 + ClimateGrid） | 典型稳态合计 | 全暖层最坏合计 | 档位上限 |
 |---|---:|---:|---:|---:|---:|---:|
 | 512² | 4 MiB | 0.50 + 1 = 1.5 MiB | 0.75 + ≈144 KiB | ≈ 5–6 MiB | ≈ 6.4 MiB | ≤192 MiB |
-| 1024² | 16 MiB | 2 + 4 = 6 MiB（元数据 156 KiB/块另计） | 3 + ≈576 KiB | ≈ 18–22 MiB | ≈ 25.8 MiB | ≤512 MiB |
+| 1024² | 16 MiB | 2 + 4 = 6 MiB（元数据 168 KiB/块另计；D45 已裁 168 B/块，v0.4 生效） | 3 + ≈576 KiB | ≈ 18–22 MiB | ≈ 25.8 MiB | ≤512 MiB |
 | 2048² | 64 MiB | 8 + 16 = 24 MiB | 12 + ≈576 KiB | ≈ 72–90 MiB | ≈ 101 MiB | ≤1 GiB |
 
 > 内存不是三档瓶颈，真正的约束是**单步时间**（§9）。`world_hash` 覆盖：12 个热层字段＋已分配暖层数组（`EcoDynamic.grazed/recover` 若启用 `aux` 亦含）＋`ElemChunk` 持久部分＋实体表定点字段＋`WorldHeader`/`WorldGenSpec`；不含 `shadow`、`NPP`、`dist`、`corner_*`、未分配暖层零占位、容器槽位/遍历顺序（〔R0:C-01/§1.7、C-04/GATE-06〕）。

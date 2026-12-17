@@ -263,3 +263,38 @@
 - **A `feat/arch-sim-composition-root`**：**可合并（Conditional Pass，7.5/10，P0=0，P1×7/P2×14）**。建议作为 V0-02 前置组合根合入（先于或同批于 B）；若 `v0-01-wbapi-contracts` 先合入，合并 A 前须先删 `PowerHandler::apply` 并修测试。合并后立即派发 V0-02 收口（§8.2），重点 A-P1-1/2/3/4/5/6/7。
 - **B `feat/v0-05-session-bootstrap`**：**可合并（Pass，8.0/10，P0=0，P1×3/P2×12）**。建议合并前（或合并即）修 B-P1-1（`Instant` 移出库路径）与 B-P1-2（Stress 上界/拆分）；B-P1-3 与 A 一并统一 1 基。
 - **两分支合并**：文本/编译兼容，无同名冲突；但合并后必须补一层整合胶水（`from_bootstrapped`/状态访问器、`SettlementId` 统一、wheel/AUTO_SAVE、`PowerHandler`→`PowerRuntime`），否则 B 的 bootstrap 只是独立库、A 的 `SimSession` 不会使用火种开局，`SimSession` 也不会成为 V0-02 要求的 `GameSession`。
+
+---
+
+## 11. 修复复验（fix task `v0-05-bootstrap-fix`，分支 `feat/v0-05-session-bootstrap`）
+
+> 修复方回执（待主进程/复审确认）：在 worktree `game-worktrees/v0-05-session-bootstrap` 上 `git merge main`（`53b5d43`，0 冲突；`session/mod.rs` 自动并集保留 host/save/systems/tick/view_source + bootstrap），再提交修复。`cargo fmt --all -- --check` 通过；`cargo clippy --workspace --all-targets --locked -- -D warnings` 通过；`cargo test --workspace --locked` exit 0（57 个 `test result: ok`，0 failed）；`wb_sim` `bootstrap` 24 passed（原 17 + 7）、`session_root` 21 passed；`check_layering --since d7f7d78` P0=0 且 `wb_sim` 不再命中 `LAY-CLK-01`；release 基准 3 次 `identical`。
+
+### 11.1 P1（3/3 已修）
+
+| ID | 状态 | 修复摘要 | 复验证据 |
+|---|---|---|---|
+| B-P1-1 | **已修** | `bootstrap.rs` 移除 `std::time::Instant` / `elapsed_us` / 所有分阶段计时；`BootstrapTimings` 字段保留且恒为 `default()`（全 0）；`examples/bootstrap_bench.rs` 在示例层用 `Instant` 外包 `generate` 与 `build_from_gen` | `check_layering` 不再报 `wb_sim` `LAY-CLK-01`；测试 1 断言 `timings == default`；clippy 0 warning |
+| B-P1-2 | **已修** | `populate_stress_groups` 将单站点超 `u16::MAX` 的 `count` 拆成多个 `GroupAgent`（id 递增、member_lo 连续、同 settlement），合计恒等于配置值，不再 `unwrap_or(u16::MAX)` 钳制 | 新测 18：100_000（`site_range=(1,1)`）与 500_000 均 `abstract_population == total`、存在满 65535 组、组 count 和相等、audit ok |
+| B-P1-3 | **已修** | `EconSystem::snapshot_settlements` 将内部 0 基 `s.id` 映射为 1 基 `SettlementId(s.id + 1)`；`session_root.rs:215` 断言改为 `SettlementId(1)` 且 `0` 为 None；`session/mod.rs` 写明 1 基约定 | `session_root` 21/21；新测 23 验证站点 `SettlementId(index+1)` 在 `SimView` 中 `Some`、`0` 为 `None` |
+
+### 11.2 P2（12 项中修 10 项 + 文档；2 项登记保留）
+
+- **已修**：B-P2-1（`build_from_gen` 校验 `header.size/seed` + world 尺寸；测试 21）、B-P2-3（`TICKS_PER_YEAR` 替换硬编码 400）、B-P2-4（`SettlementFounded` 1 基 raw 按 EventKind 解释，代码注释+报告）、B-P2-5（Genesis 第 4 参 `household_count`，`arg_len=4`；测试 22；指纹变更见报告 §9）、B-P2-7（水生 `Layer::Ground` 水格 + `water>0` 文档说明）、B-P2-9（单物种动物目标钳制 `MAX_FAUNA_PER_SPECIES=4096`）、B-P2-10（`select_fireseed_sites` 校验 world 尺寸；拆分文件保留登记）、B-P2-11（新增 7 测覆盖 adults=1/3、fauna_scale=0、auto_save_period=0、Blank 零动物、Stress 大值、build_from_gen 不匹配、wheel 内容逐项一致）、B-P2-12（报告更新 + 本节）。
+- **保留登记**：B-P2-2（8 物种硬编码，待 V0-04）、B-P2-6（Blank 仍 1 个 0 人口 Econ 聚落）、B-P2-8（`AiState` think_period=5 不随 `SimConfig`）、B-P2-10 文件拆分、B-P2-11 的 1024² 双跑（由基准 3 次指纹一致覆盖）。
+
+### 11.3 `BootstrappedState → SimSession` 注入接口（响应 A-P1-4 的增量部分）
+
+- 新增 `SimSession::from_bootstrapped(state: BootstrappedState, config: SimConfig) -> Result<Self, SimError>`（`crates/wb_sim/src/session/host.rs`）：校验 `config.validate()` + `state.seed == config.seed` + `header.{seed,size}`/`world` 尺寸 == `config.size`；直接注入 `gen_output.world`（`header` → `SimMeta`）、`life`/`ai`/`story`/`econ`（`*System::from_state`，AI 预算用 `config.ai_budget_units`）、`wheel`、`scheduler`、`tick`；`poli` 按 `(seed, size/32)` 新建；`bootstrap_fauna()`/`bootstrap_report()` 只读保留 `InitialFauna`/报告。
+- 新增 `EconSystem/LifeSystem/AiSystem/StorySystem/PoliSystem::from_state`（+`AiSystem::from_state_with_budget`、`*System::state_mut`）。
+- 新测 23：注入后 `population/event_count` 与逐系统 `state_hash` 等于 bootstrap 原值、5 系统、`settlement_count`、1 基聚落、401 tick 后 tick 400 消费 1 条 AUTO_SAVE；新测 24：双实例 8 tick 逐 tick `StepOutcome` 与 `state_hash` 一致、seed/尺寸不匹配报 `InvalidConfig`。
+- 未改 `host.rs` 之外既有行为；`SimView` 快照化、`GameSession`、`PowerRuntime`、`commit_tick`、`WeatherSystem`、wheel 事件暴露等 A 分支 P1 仍属 V0-02 收口范围。
+
+### 11.4 修复后基准（release，3 次中位）
+
+- 计时方式：库路径无 `Instant`，示例层分别包 `generate` 与 `build_from_gen`。
+- 512² seed 3271：gen 146.8 ms / bootstrap 1.9 ms / total 148.9 ms；指纹 `0xd244a1b786125658`；计数 sites=4 households=18 adults=36 animals=76 events=23 chronicle=23 wheel=10 land_cells=138820。
+- 1024² seed 3271：gen 639.0 ms / bootstrap 5.9 ms / total 645.9 ms；指纹 `0x2fe83178ca7c8596`；站点坐标 `(109,240)/(263,251)/(215,299)/(11,147)`、`land_cells 568857` 与旧值逐项一致。
+- 指纹变化仅因 Genesis 第 4 参写入 `household_count`（`arg_len 3→4` 进入 `story.state_fingerprint`）；3 次 `identical`。
+
+**修复结论**：P1×3 全部闭合，P2×10/12 已修（余 2 项 + 文件拆分登记），注入接口与测试齐备，全门禁通过，**可合并**（仍待 V0-02 收口 A 分支 7 项 P1）。

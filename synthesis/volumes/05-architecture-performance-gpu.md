@@ -489,7 +489,7 @@ SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8（稳定 ID 映射�
 
 **数据布局的四个硬决定**：
 
-1. **场层分块 SoA**：32×32 chunk（`CHUNK = 32`，每块 1024 格；热层块 `ChunkHot`＝**16 KiB/块**，〔R0:C-01/K-01、K-04〕），每格 16 B；块元数据 `156 B/块`（〔R0:C-04/MEM-01…04〕），含运行时 `revision: u64`（最后一次编辑的全局 revision）、`dirty` 位图、`sim: SimMode`、`last_tick: u64`（元数据不计入热层）。`1024²` = 1,024 块 × 16 KiB = 16 MiB；`2048²` = 4,096 块 × 16 KiB = 64 MiB。
+1. **场层分块 SoA**：32×32 chunk（`CHUNK = 32`，每块 1024 格；热层块 `ChunkHot`＝**16 KiB/块**，〔R0:C-01/K-01、K-04〕），每格 16 B；块元数据 **168 B/块**（D45 C-15/Q-13 已裁，v0.4 生效；旧 156 B 名义/152 B 旧实测为名义值；〔R0:C-04/MEM-01…04〕），含运行时 `revision: u64`（最后一次编辑的全局 revision）、`dirty` 位图、`sim: SimMode`、`last_tick: u64`（元数据不计入热层）。`1024²` = 1,024 块 × 16 KiB = 16 MiB；`2048²` = 4,096 块 × 16 KiB = 64 MiB。
 2. **实体层分域列式表**：热列连续、稀有旁表、`BitSet` 标志、位压缩（层/性别/状态进 `flags: u16`；需求 `i16` 千分比 0..=1000；动作 `#[repr(u8)]` tag 或 `(u8,u16)`；坐标 `u16` + 子格 `u8`；`SymbolId(u32)` 驻留；事件 `EventId + 参数枚举`，文本只在视图生成）。参考 `20-powder-toy` 56 B 定长粒子 + 空闲链表（`20-powder-toy:src/simulation/Simulation.h:38`、`Simulation.cpp:1995`）、`08-dwarfcorp` 16³ 体素 5 B 位打包（`DwarfCorp/World/Voxels/VoxelData.cs:16`）、`17-project-alice` 字段 tag 控制存档/校验/并行遍历（`17-project-alice:src/economy/demographics.cpp:2116`）、`18-cataclysm-dda` 的 SoA 平面 + 可按 `memset` 清空的 `level_cache`（`18-cataclysm-dda:src/level_cache.h:110`）。
 3. **不做逐格 GameObject/重容器**：`10-project-porcupine` 每瓦片一个 GameObject、`09-goblin-camp` 每格两个 `std::set`、`26-worldengine` 每格 15 次 Python 调用是万级规模即崩的反例（专题 11 避坑 10）；`01-ashfolk` 640² 用 typed array 网格 + 普通对象实体，作者自述早期每刻全扫 40 万格不可行（`01-ashfolk:docs/plan.md:48-79`）。
 4. **冷数据与派生缓存分离**：寻路场、空间索引、区域/房间、候选列表、渲染缓存、统计缓存**不进档**；读档按固定顺序重建，且“重建前后状态哈希不变”是测试（专题 12 C12-04）；存档前 `forget_unsaved` 清临时缓存，读档后 `fill_unsaved` 幂等（`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:133-152`、`:199-253`）。
@@ -510,7 +510,7 @@ SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8（稳定 ID 映射�
 
 ### 5.5 内存预算表（四档 × 分项，〔R0:C-04/MEM-*、TIER-*〕）
 
-**口径（〔R0:C-04 §4.4〕）**：16 B/格只是**热层**；块元数据（156 B/块）、暖层（`EcoDynamic` 2 B/格最坏；`ElemChunk` 4 B/格仅分配块；领土 5 B/格仅聚落块）、元素层、冷层/粗格场（Air+Heat 双缓冲 `CELL=4`）、粗格气候 `ClimateGrid`（9 B/粗格）、实体/索引/缓存、引擎基线分别另计；`shadow` 1 B/格派生不存档；`NPP` 冷层；渲染纹理（≤128 MiB 目标）独立于 CPU RSS。**暖层最坏值不含启用 `EcoDynamic.aux` 第三字节**（若启用：512² +0.25 MiB、1024² +1 MiB、2048² +4 MiB；〔R0:C-01/W-01〕）。
+**口径（〔R0:C-04 §4.4〕）**：16 B/格只是**热层**；块元数据（168 B/块，D45 已裁 v0.4 生效；旧 156 B 名义）、暖层（`EcoDynamic` 2 B/格最坏；`ElemChunk` 4 B/格仅分配块；领土 5 B/格仅聚落块）、元素层、冷层/粗格场（Air+Heat 双缓冲 `CELL=4`）、粗格气候 `ClimateGrid`（9 B/粗格）、实体/索引/缓存、引擎基线分别另计；`shadow` 1 B/格派生不存档；`NPP` 冷层；渲染纹理（≤128 MiB 目标）独立于 CPU RSS。**暖层最坏值不含启用 `EcoDynamic.aux` 第三字节**（若启用：512² +0.25 MiB、1024² +1 MiB、2048² +4 MiB；〔R0:C-01/W-01〕）。
 
 **四档总表（内存/规模/档位门禁；〔R0:C-04/TIER-01…05、GATE-09/10/11〕）**：
 
@@ -525,11 +525,11 @@ SoA 总字节 ≈ Σ_col (N · size_of::<T_col>()) + N · 8（稳定 ID 映射�
 
 **分层内存（〔R0:C-04/MEM-01…04〕，单位 MiB；热层/元数据/暖层/元素层/粗格场为【设计/推算】，典型合计【引用 R-WG】，全暖层最坏为本表加总【推算】）**：
 
-| 档 | 热层 16 B/格 | 块元数据 156 B/块 | 暖层 `grazed+recover` 2 B/格 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格） | 典型稳态合计 | 全暖层最坏合计 | 稳态内存上限 |
+| 档 | 热层 16 B/格 | 块元数据 **168 B/块**（D45 已裁，v0.4 生效；旧 156 B 名义） | 暖层 `grazed+recover` 2 B/格 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格） | 典型稳态合计 | 全暖层最坏合计 | 稳态内存上限 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 512² | 4 MiB | 39 KiB | 0.50 MiB | 1 MiB | 0.75 MiB | ≈144 KiB | ≈5–6 MiB | ≈6.4 MiB | ≤192 MiB |
-| 1024² | 16 MiB | 156 KiB | 2 MiB | 4 MiB | 3 MiB | ≈576 KiB | ≈18–22 MiB | ≈25.8 MiB | ≤512 MiB |
-| 2048² | 64 MiB | 625 KiB | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | ≈72–90 MiB | ≈101 MiB | ≤1 GiB / 压力 ≤2 GiB |
+| 512² | 4 MiB | 42 KiB | 0.50 MiB | 1 MiB | 0.75 MiB | ≈144 KiB | ≈5–6 MiB | ≈6.4 MiB | ≤192 MiB |
+| 1024² | 16 MiB | 168 KiB | 2 MiB | 4 MiB | 3 MiB | ≈576 KiB | ≈18–22 MiB | ≈25.8 MiB | ≤512 MiB |
+| 2048² | 64 MiB | 672 KiB | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | ≈72–90 MiB | ≈101 MiB | ≤1 GiB / 压力 ≤2 GiB |
 
 **实体、索引与缓存（〔R0:C-04/MEM-05〕；均为 PB §3.1/SA-38 推算）**：具名个体 160–240 B/人 → 2,000 人≈0.3–0.5 MiB、8,000 人≈1.3–1.9 MiB、20,000 人≈3.2–4.8 MiB；动物 64–96 B/只；规则≈64 B/条（C2 档 10,000 条≈0.6 MiB）；8×8 CSR 桶 offsets u32≈64 KiB@1024²＋members 4 B/实体；`BlockPresence` 768 B/chunk（16×u64/块/层×6 层；1024² 768 KiB、2048² 3 MiB）；流场缓存 ≤8 场×≈320 KB ≤2.6 MB；路线缓存 2,048 条/路点 524,288 上限。`Scratch` 分区缓冲（PARTS=16）按人口档预留，默认档约 8–16 MiB【推算，未单列于 R0】。引擎/运行时基线（Bevy/wgpu/字体/音频/窗口）约 80–150 MiB【推算，未单列于 R0】；内存不是三档的瓶颈，真正压力是单步算力、存档压缩峰值与渲染纹理/过绘（〔R0:C-04/MEM-* 结论〕）。
 

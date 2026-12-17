@@ -713,12 +713,12 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 **分层口径（A-01/A-02/D-01）**：16 B/格只是**热层**；暖层（`EcoDynamic` 2 B/格最坏、`ElemChunk` 4 B/格仅分配块、领土 5 B/格仅聚落块）与冷层/粗格场另计；`shadow` 1 B/格派生不存档；`NPP` 冷层。以下“全暖层最坏”不含启用 `aux` 第三字节（若启用再按 1 B/格加：512² +0.25 MiB、1024² +1 MiB、2048² +4 MiB）。
 
-| 编号 | 尺寸 | 热层 16 B/格 | 块元数据（156 B/块） | 暖层 `grazed+recover` 2 B/格 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格） | 典型稳态合计（R-WG） | 全暖层最坏合计 | 档位内存上限（稳态） |
+| 编号 | 尺寸 | 热层 16 B/格 | 块元数据（156 B/块（名义）→ **168 B/块**（D45 已裁，v0.4 生效）） | 暖层 `grazed+recover` 2 B/格 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格） | 典型稳态合计（R-WG） | 全暖层最坏合计 | 档位内存上限（稳态） |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `C-04/MEM-01` | 512² | 4 MiB | 39 KiB | 0.50 MiB | 1 MiB | 0.75 MiB | ≈144 KiB | ≈5–6 MiB | ≈6.4 MiB | ≤192 MiB |
-| `C-04/MEM-02` | 1024² | 16 MiB | 156 KiB | 2 MiB | 4 MiB | 3 MiB | ≈576 KiB | ≈18–22 MiB | ≈25.8 MiB | ≤512 MiB |
-| `C-04/MEM-03` | 2048² | 64 MiB | 625 KiB | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | ≈72–90 MiB | ≈101 MiB | ≤1 GiB |
-| `C-04/MEM-04` | 压力档 2048² | 64 MiB | 625 KiB | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | 72–90 MiB | ≈101 MiB | ≤2 GiB |
+| `C-04/MEM-01` | 512² | 4 MiB | 39 KiB（名义）→ 42 KiB（v0.4） | 0.50 MiB | 1 MiB | 0.75 MiB | ≈144 KiB | ≈5–6 MiB | ≈6.4 MiB | ≤192 MiB |
+| `C-04/MEM-02` | 1024² | 16 MiB | 156 KiB（名义）→ 168 KiB（v0.4） | 2 MiB | 4 MiB | 3 MiB | ≈576 KiB | ≈18–22 MiB | ≈25.8 MiB | ≤512 MiB |
+| `C-04/MEM-03` | 2048² | 64 MiB | 625 KiB（名义）→ 672 KiB（v0.4） | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | ≈72–90 MiB | ≈101 MiB | ≤1 GiB |
+| `C-04/MEM-04` | 压力档 2048² | 64 MiB | 625 KiB（名义）→ 672 KiB（v0.4） | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | 72–90 MiB | ≈101 MiB | ≤2 GiB |
 
 - 状态：上表逐项引自 PB §3.1（来源 R-WG §1.1.2–1.1.5、§2.2、§4.10；热层/元数据/暖层/元素层/粗格场为 `【设计/推算】`，典型合计 `【引用 R-WG】`；全暖层最坏为本表加总 `【推算】`）；**内存不是三档瓶颈**，真正压力是单步算力、存档压缩峰值与渲染纹理/过绘（PB §3.1 结论）。
 - **实体与索引（C-04/MEM-05）**：具名个体 160–240 B/人 → 2,000 人≈0.3–0.5 MiB；8,000 人≈1.3–1.9 MiB；20,000 人≈3.2–4.8 MiB；动物 64–96 B/只；规则≈64 B/条（C2 档 10,000 条≈0.6 MiB）；8×8 CSR 桶 offsets u32≈64 KiB@1024²＋members 4 B/实体；**`BlockPresence` 6 层×1024 bit＝768 B/chunk（v0.3.1 勘误 T-02：原 96 B/chunk 算术错；1024²＝768 KiB、2048²＝3 MiB）；CSR 6 层 `starts`＝384 KiB@1024²**；流场缓存 ≤8 场×≈320 KB≤2.6 MB；路线缓存 2,048 条/路点 524,288 上限【均为 PB §3.1/SA-38 推算；T-02 为 M-09 裁决】。
@@ -962,7 +962,7 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 |---|---|---|---|---|
 | `V04-01` | `gen_meta` 可选字段 `rule_pack_id` / `genesis_spec_hash` / `seed_schema`（入 `data_hash`；缺省 0/空，旧档兼容） | I-07 P1（WorldSeedDoc / RulePack / Genesis） | `C-03/SAVE-18` 18D `gen_meta`（v0.3.1 T-12 子区） | 候选·未冻结；RulePack 开关进 `data_hash`、效果进 `world_hash`、运行中不可切换 |
 | `V04-02` | 槽 16 `GEN_HISTORY`（与 `StageSeeds[16]` 对齐） | I-07 P1（Genesis） | `C-02/STAGE` / §2.4 子种子槽 | **已在 v0.3.2 登记（R0-DEC-24 / R2I-0175，`StageSeeds[16]=GEN_HISTORY`）**；v0.4 仅确认语义并补 `genesis_spec_hash` 关联，不重复登记 |
-| `V04-03` | `TYPE-36`：`WorldSeedDoc` 类型登记（`.wbseed`；纯类型归属待定：`wb_api` 或 `wb_data`） | I-07 P1 | `C-03/TYPE-*` 追加（现行至 `TYPE-35`） | 候选·未冻结；不改既有 TYPE 编号、不新增 crate |
+| `V04-03` | `TYPE-38`：`WorldSeedDoc` 类型登记（`.wbseed`；纯类型归属待定：`wb_api` 或 `wb_data`）；D45 C-01/Q-01 已裁 `TYPE-36=ArtDef/SpeciesArt`、`TYPE-37=OverlayOp+PatchOp`、`WorldSeedDoc=TYPE-38` | I-07 P1 | `C-03/TYPE-*` 追加（现行至 `TYPE-35`） | 候选·随 I-07 P1 延后；编号已改 `TYPE-38`（原拟 `TYPE-36` 让位给 `ArtDef`）；不改既有 TYPE 编号、不新增 crate |
 | `V04-04` | 段 1 `header_toc` 可选 meta 增 `passport`（世界护照/名片：世界名/seed/`gen_version`/`data_hash`/`gen_content_hash`/`rule_pack_id`/创建纪元/父世界，只读派生，不新增权威状态） | I-07 P1（世界护照；与 I-06 P1 `parent_*` 谱系协同） | `C-03/SAVE-01` 可选 meta JSON | 候选·未冻结；派生自段 1/2/3/4/5/18D，不入 `world_hash`，不占段号 |
 | `V04-05` | 术语 `gen_content_hash`：03 章 `WorldHeader.content_hash`（生成输出指纹）改名或加注，与段 4 `content_hash`（内容最终态哈希）消歧（Q-07-01） | I-07（Q-07-01） | §0 / `C-03/SAVE-04` / 03 §1.2/§4.14 | 候选·待 R2/主进程裁；现行保留字段名并在 03 §1.2 加注；`Hasher256` 草案期不做硬拒绝（Q-07-02：blake3 接入后另行裁决） |
 | `V04-06` | `wb_headless seed` 职责注记：输出/解析 SeedShare v2 参数卡 JSON 与 `WorldSeedDoc`；解析耗时纳入 perf-regress 观测 | I-07 P0/P1 | §5.2 引用映射（注记类，不改四表） | 候选·注记类；P0 即可落地，不依赖 v0.4 |
@@ -1049,8 +1049,11 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 | 项 | 裁决/候选 | game main `9a12f0e` 核对（2026-12-18 深夜） | 状态 |
 |---|---|---|---|
-| `C-15/Q-13`（草案 `V04-55`） | v0.4 拟将 `C-04/MEM-05` 块元数据 156 B/块 → **168 B/块**（注「旧 156 B 为名义值」），02/03/13/PB 同步；不压紧 | `wb_world/src/chunk.rs`：`CHUNK_META_BUDGET_BYTES=156`；`ChunkMeta` 编译期断言 `size_of::<ChunkMeta>()==152`；`Chunk`=16 KiB+152 B=16,536 B；全仓无 168 B 结构 | **冲突待裁（H-53/F2-P0-02）**：裁决值 168 B 与实测 152 B 不一致；v0.4 发布前由 R0 owner 改裁 152 B（推荐，注 156 B 名义预算）或先落代码 |
-| `C-03/Q-03` | 规范 `wb_core::hash::HashCadence`；`wb_api` 重导出；删除 `wb_net` 本地副本 | `wb_api` 已 `pub use wb_core::hash::HashCadence`；`wb_net/src/hash.rs` 仍有同名 `pub struct HashCadence`（未删）；`fix/patrol-c-r2` `9c0a2bb` 改名 `NetHashCadence` 未合 | 部分落地（H-55/F2-P0-03） |
+| `C-15/Q-13`（草案 `V04-55`） | **D45 已裁**：`C-04/MEM-05` 块元数据改 **168 B/块**（v0.4 生效；注「旧 156 B 为名义值」，旧实测 152 B 同为名义值），02/03/13/PB 同步；不压紧 | `wb_world/src/chunk.rs` 旧快照：`CHUNK_META_BUDGET_BYTES=156`；`ChunkMeta` 编译期断言 `size_of::<ChunkMeta>()==152`；`Chunk`=16 KiB+152 B=16,536 B（全仓无 168 B 结构，属旧名义快照；v0.4 发布后由实现侧对齐 168 B/块） | **已裁（D45 C-15/Q-13）·文档已同步（docs-chunk168-sync）**：168 B/块为权威口径（v0.4 生效），旧 156/152 B 仅名义值；R0 v0.3.2 表头/行加注「156 名义 → 168（v0.4 生效）」，不改版本号 |
+| `C-03/Q-03` | 规范 `wb_core::hash::HashCadence`；`wb_api` 重导出；删除 `wb_net` 本地副本 | `wb_api` 已 `pub use wb_core::hash::HashCadence`；`wb_net/src/hash.rs` 仍有同名 `pub struct HashCadence`（未删）；`fix/patrol-c-r2` `9c0a2bb` 改名 `NetHashCadence` 未合 | 修复中（H-55/F2-P0-03）：另一子进程正修 `wb_net` 代码（改名 `NetHashCadence` 并合入）；文档已注「修复中」 |
+| `C-01/Q-01`（TYPE-36/37/38） | `TYPE-36 = ArtDef/SpeciesArt`（关闭 20/22/25 共 9 处 `TYPE-59` 伪引用）、`TYPE-37 = OverlayOp+PatchOp`、`WorldSeedDoc = TYPE-38`（随 I-07 P1 延后） | R0 v0.3.2 TYPE 表仍止于 `TYPE-35`（冻结表不改；v0.4 发布时按 `V04-52/53` 追加登记）；`V04-03` 已改号 `TYPE-38`；02 登记簿行 59/57 与 25 §2.3 为发布前引用落点 | 已裁（D45 C-01/Q-01）·文档引用已修正，v0.4 发布登记 |
+| `C-22`（DetL/LOD 旧称） | 统一 `DetL1/DetL2/DetL3`、`LOD0–LOD3`；旧称 `L1/L2/L3` 仅作别名 | 12 章已统一 `DetL1–3` 与 `LOD0–LOD3`（注明旧称仅别名）；27 章 T189/T205 过期表述已清除 | 已裁（D45 C-22）·文档已同步 |
+| `C-09/Q-06`（`wb_net` `TimeCtrl` 偏差） | `CommandKind` 15 变体进 v0.4；`wb_net` 的 `TimeCtrl` 允许作为已登记偏差保留在 23 章 §2.2/§2.5（迁移 `CommandKind::{Pause,Step,Speed}` 为后续优化，不阻塞） | 23 章 §2.2/§2.5 已加「已登记偏差」注；`wb_net` `TimeCtrl` 现状保留 | 已裁（D45 C-09/Q-06）·文档已登记 |
 | `V04-CRATE-01`（D44） | 批准 `wb_app` 依赖 L0–L3 下层（含 `wb_world/wb_data/wb_path/wb_headless`） | 未入草案 65 条 → 合并计数 66；门禁脚本（`workspace/scripts/check_layering.mjs`、`game/scripts/check_deps_gate.sh`）同步交 e-r2/CI owner | 候选·已裁待发布 |
 | `C-08/C-09` | `PowerHandler` preview/resolve/apply + `CommandKind` 15 变体 | 已随 `96a9a4a`/`b0eeaf6` 合入 main | 已落地 |
 

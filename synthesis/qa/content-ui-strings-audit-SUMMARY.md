@@ -1,0 +1,20 @@
+# 内容/UI 文本审校摘要（`content-ui-strings-audit`，V0 文本与 i18n；快照 game main `b0eeaf6`）
+
+> 详版：`synthesis/qa/content-ui-strings-audit.md`；建议表：`synthesis/blueprint/data/ui_strings.sample.ron`（327 键 zh/en）；计划：`synthesis/blueprint/INBOX.md` 追加 1 条。**只读 `game` 仓（未改、未提交）；快照 main `b0eeaf6`（2026-12-18 00:01），审计中 main 经 `1f5be7e`→`96a9a4a`→`b0eeaf6` 移动，并只读核对 7 个未合分支。**
+
+**结论**：文本资产呈「**有数据、无表；有 zh、无 en；有 key、无解析**」。`content/onboarding.ron` 已有 12 步教学 + 52 神力 tooltip + 50 帮助 + 20 toast + 12 叙事模板的 **zh+en**，`lore/*` 122 条全部有 `name_zh`（`races` 12 条另带 `name_en`），`buildings/tech/jobs` 各 12 条有 `name_zh`，`wb_api::view` 有 12 动作 + 15 原因的**中文**表；但**全仓无 `content/lang/zh_cn.ron`/`en.ron`、无 `LocTable`/`OnboardingPack` 的 Rust schema 与 loader**；`loc: "<type>.<id>"` 无解析器；101 物种/26 群系/16 物品文件内 0 名称；第一屏分支只有 57 条英文 key；编年史 59 条模板只在 `feat/v0-17-chronicle-feed` 且仅 zh；main 无 `wb_app` UI、无中文字体（字体在 `feat/i6-fonts-ui-assets`）。
+
+**计数**：**P0 × 7、P1 × 10、P2 × 6**。
+- **P0**：① 本地化表/schema/loader/loc 派生规则全缺；② 101 物种 0/101 zh+en 名；③ 52 神力名称仅在 `onboarding.ron`（无 schema 不加载），`powers.ron` 只有 `loc`，main 无 registry；④ 26 群系/16 商品/12 配方 0 名称（蓝图 03 §4.10、items 文档有 zh 可搬）；⑤ 第一屏/HUD 全英文（57 key en-only + 硬编码 `1X/2X/4X`、`LAND 52P`、`POP/ENT/DC`；4× 与 `SPEED_LEVELS=[1,2,5,10]` 冲突）；⑥ 编年史/事件文本链未接（main 无 `SimChronicle`，59 模板仅 zh 分支，`EventCategory` 32 无名称，`{power}` 输出 `#{n}`）；⑦ 观察器字段/性别/阶段/需求/死因/关系/状态 显示名缺（动作 12 + 原因 15 zh 已有、en 无）。
+- **P1**：全量 en 缺；94 状态名/desc 缺（main registry 39，分支 94+2 别名未合）；29 快捷键无标签；`chron.*` 三套 key 零重叠（v0-17 59 vs content 8 vs 蓝图 27）；命名漂移（引火/点燃、启智/启迪、消灾/消除灾害、生命/生物·文明、天气 `name` vs v0-17 `label_zh`、`red_dragon`/`dragon`、`bld.` 前缀）；内容扩展域无 schema 未加载；缺 key/占位/超长/字形覆盖 CI 未建（help `title_en` 0/50）；错误信息无中文人话（`LoadError` 8/SessionError 5/`E-*` 46）；动作表与 `Intent`/`FaunaAction` 多套；缺操作回执 toast/字幕。
+- **P2**：配方/建筑/科技/职业 en+desc；94 状态 desc 与能力/法术/疾病名；`story.*` 模板；百科长描述/LLM 标注；伪本地化/六视口/无障碍；调试枚举名。
+
+**V0 最小键集估算（8 页 + toast/提示条）**：**373 键** = `content` 已有双语 72（全部因 loader 缺**当前不可达**）+ 仅单语/分支/代码 zh 118 + 完全新增 183。**建议样本 327 键**（`existing_content` 44 / `existing_code_zh` 27 / `existing_branch` 47 / `new` 209；括号引号配平、无重复、无空字段）。
+
+**覆盖统计（文件内字段口径）**：物种 `loc` 101/101、zh/en 0/101；神力 `loc` 52/52、onboarding tooltip zh+en 52/52（`warn` 28 非空，`v0_demo` 17）；群系 `loc` 26/26、zh/en 0/26（蓝图 03 §4.10 有 26 中英）；商品 `loc` 16/16、zh/en 0/16（蓝图有 16 zh）；配方 0/12；建筑/科技/职业 各 `name_zh` 12/12、en 0；天气 `name` zh 13/13、en 0；灾害英文 `name` 14/14、zh 0（v0-17 分支有 zh）；lore 122 条全 zh、en 仅 races 12/12；onboarding：教学 12/12 双语、tooltip 52/52 双语、帮助节 8/8 双语 + 条目 title_zh 50/50/body 50/50 双语/**title_en 0/50**、toast 20/20 双语、叙事 12/12 双语、keymap 29 动作无标签；状态效果 94 名称 0/94；编年史模板 59（27 显式 + 32 兜底）仅 zh 未合 main，`template_id` 28 常量；`EventCategory` 32/`EventKind` 144/`LifeEventKind` 16 无显示名表；`LoadError` 8 类 + `E-*` 46 码无中文映射；音频 270 cue 无字幕文本（`pwr_refuse`/`ui_notify` 等 toast 引用 cue 均存在）。
+
+**一致性**：神力 id 四方对齐 ✓（`powers.ron` 52 × `onboarding.ron` 52 × 分支 `registry.rs` 52 × 12 示范 handler 全命中；registry `name_zh` 与 tooltip 0 差异）；漂移见详版 §4.2（含 `life` 分类名、`fire` 引火/点燃、`spawn_person` 降生/投放人、biome 名单 `rocky_wasteland` vs `estuary` 须按 03 §4.10 等）。
+
+**给主进程 3 条建议**：① 立派 `content-ui-strings`（P0）：`wb_data` 加 `LocTable` + `OnboardingPack` + `loc→<loc>.name/.desc` + `E-LOC-MISSING`；按本样本落 `content/lang/zh_cn.ron`（V0 373 键）+ `en.ron`；物种 101/群系 26/商品 16 用脚本从 `data_creatures.mjs`/`CONTENT_BESTIARY_EXPANDED.md`、03 §4.10、`CONTENT_BUILDINGS_ITEMS_TECH.md` 抽取，断言 101/101、26/26、16/16、52/52、12/12、12/12、15/15。② 合并顺序：`i6-fonts-ui-assets`（字体+语料）→`v0-12-hud-panels`/`i5-first-screen`（57 英文 key 映射进 `ui.*` 并补 zh；改 1/2/5/10×）→`i6-powers-handlers`（`registry.rs` 名改查 `lang` 去双源）→`v0-17-chronicle-feed`（模板查 `lang`、`{power}` 用显示名）→`content-registry-addendum`（94 状态）→`v0-06`/`v0-05`（观察器数据/姓名）；合并门禁加 4 条文本项（无裸 key、zh/en key 集合与占位一致、语料覆盖、screens 禁硬编码）。③ 一次小裁决统一 6 件事：神力 6 分类名（life=生物·文明？）、fire=引火/点燃、天气灾害名以 `weather.ron`/`hazards.ron` id 为键单源、`chron.*` 主表=v0-17 59 条（content 8 条并入作 V1）、`red_dragon↔dragon` 收口、`loc` 前缀约定与 `bld` 前缀。
+
+**未运行/局限**：未跑 cargo/测试/构建/截图；未改 game 仓；`main` 在审计中移动，分支结论按 `git show` tip；统计为括号配平切块脚本的「文件内显式字段」口径；V0 373 键与缺键 183/118 为审校估算。

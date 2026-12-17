@@ -68,7 +68,9 @@ const ALLOWED_INTERNAL = {
   wb_net: ["wb_core", "wb_api", "wb_save"],
   wb_narrative: ["wb_core", "wb_api", "wb_save"],
   wb_render: ["wb_core", "wb_api"],
-  wb_app: ["wb_core", "wb_api", "wb_sim", "wb_save", "wb_render", "wb_mod", "wb_net", "wb_narrative"],
+  // D44（V04-CRATE-01，2026-12-18）：L4 wb_app 可依赖下层 L0–L3（含 wb_world/wb_data/wb_path/wb_headless）；
+  // 按 feature 保留 wb_mod/wb_net/wb_narrative；下层反向依赖 wb_app 仍禁止（LAY-DEP-04 / FORBIDDEN_TRANSITIVE）。
+  wb_app: ["wb_core", "wb_api", "wb_sim", "wb_save", "wb_render", "wb_world", "wb_data", "wb_path", "wb_headless", "wb_mod", "wb_net", "wb_narrative"],
   wb_headless: ["wb_core", "wb_api", "wb_sim", "wb_save", "wb_world", "wb_path", "wb_data", "wb_mod", "wb_net", "wb_narrative"],
 };
 
@@ -102,7 +104,8 @@ const FORBIDDEN_TRANSITIVE = {
   wb_narrative: /^(bevy|wgpu|winit|kira|wb_(path|mod|sim|render|app|headless)$)/,
   wb_render: /^(bevy|wgpu|winit|kira|wb_(world|path|mod|sim|save|net|narrative|app|headless)$)/,
   wb_headless: /^(bevy|wgpu|winit|kira|wb_(render|app)$)/,
-  wb_app: /^(wgpu|winit|kira|wb_(?!core$|api$|data$|world$|path$|mod$|sim$|save$|net$|narrative$|render$|app$))/,
+  // D44：wb_app 可传递依赖全部下层 L0–L3（含 wb_headless）；仍禁止 wb_script 与 wgpu/winit/kira（bevy 仅 optional feature 由 LAY-DEP-03 管）。
+  wb_app: /^(wgpu|winit|kira|wb_(?!core$|api$|data$|world$|path$|mod$|sim$|save$|net$|narrative$|render$|app$|headless$))/,
 };
 
 // 已知重点重复类型（跨 crate 同名异义，ARCHITECTURE_LAYERING_GUIDELINES §7 / arch-layering-u38 §1.5）
@@ -405,7 +408,8 @@ function isTestPath(rel) {
   const parts = rel.split("/");
   const base = parts[parts.length - 1];
   if (parts.includes("tests") || parts.includes("benches") || parts.includes("examples")) return true;
-  if (base === "tests.rs" || base === "bench.rs" || base === "benches.rs") return true;
+  // 测试伴随文件：tests.rs / *_tests.rs（如 gen/progress_tests.rs）/ bench*.rs 均不计入生产 panic 面等指标（patrol-A r2 / P2-R2-2）
+  if (base === "tests.rs" || base.endsWith("_tests.rs") || base === "bench.rs" || base === "benches.rs") return true;
   return false;
 }
 

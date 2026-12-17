@@ -249,3 +249,29 @@
 - 审校时间：2026-12-17；审校对象 `feat/i6-powers-handlers @ b65b427`（worktree `E:/新worldbox项目调查/game-worktrees/i6-powers-handlers`）。
 - 阅读：`docs/I6_POWERS_HANDLERS_REPORT.md` 全文；`wb_api/src/{command,power,view,codec,lib}.rs`；`wb_sim/src/powers/{mod,state,shape,handlers,registry,runtime,tests}.rs`；`wb_headless/tests/powers_world_hash.rs`；`wb_world/src/edit/{op,apply}.rs` 相关段；`content/powers.ron`；21/12/23 章相关段；`CONTRACTS-R0.md` TYPE-04…16；`V0_01_WBAPI_CONTRACTS_REPORT.md` 相关段；`ARCH_SIM_COMPOSITION_ROOT_REPORT.md` 相关段；main `wb_net/src/{command,wire}.rs` 相关段；`wb_sim/src/{phase,command}.rs` 相关段。
 - 结论：**有条件通过（7.0/10），P0=0 / P1=5 / P2=16；可合并（有条件）**。
+
+---
+
+## 11. 修复复验（`i6-powers-fix`，commit `9920b93`；基于 `b65b427` + 合并 `main @ 9a12f0e`）
+
+> 修复分支：`feat/i6-powers-handlers` worktree `E:/新worldbox项目调查/game-worktrees/i6-powers-handlers`；修复报告：`game/docs/I6_POWERS_HANDLERS_REPORT.md` §11。主进程最终裁决：`PowerHandler` 以 **main `b0eeaf6` 口径**为准（只读 `preview` + `resolve`，无 `apply`；写路径由 `wb_sim::session::PowerHost::apply_power` / `wb_sim::powers::PowerRuntime` 执行同一 resolve 结果），`wb_net` 线格式以 main 既有 `kind_tag`/`WBN1` 为权威，持续效果以 `wb_wx` 为准（允许明确降级 + TODO）。
+
+### 11.1 P1×5 处理结论
+
+| 编号 | 处理 | 证据/测试 |
+|---|---|---|
+| P1-1 | **已修**：`PARAM_USE_DEFAULT = i32::MIN` 哨兵；`param()` 取 content 默认值，字面 `0` 合法；`make_power_op`/`default_op` 填哨兵 | `t01_default_params_all_12_handlers_use_content_defaults`（12 神力默认/字面 0/非法参数） |
+| P1-2 | **已修（按 main b0eeaf6 最终口径）**：`wb_api::PowerHandler` 只读 `preview`+`resolve`（去除 `apply`/`PowerHost`）；`PowerRuntime::{apply_op,apply_command}` 执行同一 resolve；`SimSession` 适配新 `PowerPreview`/`Resolution` 并保留 `PowerHost::apply_power`；`WB_API_VERSION` 1→2 | `t0_handler_resolve_and_runtime_apply_are_same_source`、`session_root::power_handler_trait_roundtrip`、`wb_api` 对象安全测试 |
+| P1-3 | **已修**：`CommandKind` 15 标签与 `wb_net::command::kind_tag` 逐值对齐（`Power=0x0001/Pause=0x0002/Step=0x0003/Speed=0x0004` + 追加至 `0x000F`）；`TargetRef` 标签 `1..=10` 对齐；`wb_net::wire::encode_command` 委托 `Command::encode`，`decode_command` 全 15 变体；`PlayerOp` 标签统一 + `player_op_to_api` | `wb_net/tests/cross_crate_command_codec.rs`（4 项：字节一致/15 标签常量/PlayerOp 转换/目标往返） |
+| P1-4 | **部分修 + 明确降级**：新增每 8 tick 最小确定性火蔓延（经 `EditState`）；`MAX_HAZARDS`/`MAX_WEATHER_CELLS` 改为 `wx` 常量别名；**运行时 `hazards`/`weather` 表与 `wb_sim::wx` 单表合并仍顺延**（已在报告中标注降级/TODO，open-4）；`PowerState` 入档/`world_hash` 仍 open | `t01_fire_spreads_deterministically_every_8_ticks`；报告 §5/§10/§11 |
+| P1-5 | **已修**：`prev_favor=None` 撤销移除 `favor` 键；`UndoEntry.released_delta` 回退 `released_entities`；新增 `prev_charge_ready` 回滚；仅 `undoable && affected>0` 入撤销栈 | `t01_undo_restores_favor_charges_released_ledger_and_skips_zero_effect` |
+
+### 11.2 P2 处理（12/16 已修，其余顺延）
+
+已修：P2-1（`from_wb_data_defs` 保留 `enabled`，params/meta_of 部分顺延）、P2-2（quake `params[1]` 有效半径）、P2-3（cancel_hazard 上限统一 128）、P2-4（`TargetRef::Cell` 统一覆盖中心）、P2-5（失败预览统一 `refused`，tick=0 文档化）、P2-6（报告标注简化公式）、P2-7（`enabled` 检查、`SwitchWorld(ZERO)`、`Issuer::Mod/Narrative` id 一致性）、P2-8（`effects.facts=1+Cancelled`、来源非法拒绝写事实）、P2-9（零效果入栈、charge_ready 回滚）、P2-10（`hit_circle` 规则、`affected_est` 上限说明）、P2-12（`WB_API_VERSION=2`）、P2-14（报告更正）；另 P2-16 修 `apply_op` seq 去重/低 tick 有效刻。顺延：P2-11（基准/预览缓存）、P2-13 部分（子标签解码等）、P2-15（`PowerRuntime` 接 `SimSession`/`wb_app`/`CommandSink`）、P2-1 params 注入（受 `&'static` 元数据与只读 trait 限制）。
+
+### 11.3 合并与门禁（修复轮实测）
+
+- `git merge main`（`b0eeaf6` → 再并 `9a12f0e`）：冲突仅 `crates/wb_api/src/{command,power,lib,view}.rs`，按并集解决（保留 V0-01 `CommandSink`/`chronicle`/`save`/`session` 与 i6-powers 全部实现）；`wb_headless/tests/full_stack.rs` WBH2 金值以 main 为准未改且通过。
+- `cargo fmt --check` → 通过；`cargo clippy --workspace --all-targets --locked -- -D warnings` → 通过（0 warning）；`cargo test --workspace --locked` → 通过（**1768+ passed / 0 failed**，60 test binary；含 `wb_sim::powers` 33、`wb_api` 33、`wb_net` 103+、`wb_headless::powers_world_hash` 2；最终计数见修复提交说明/报告 §8）。
+- **结论：可合并；P1×5 中 4 项完全闭合、P1-4 持续效果/wx 单表为明确降级顺延（不阻塞合并，须在组合根/`wb_app` 接线前闭合）；P2 已修 12/16。**

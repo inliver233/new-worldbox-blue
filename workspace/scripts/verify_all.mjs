@@ -91,7 +91,7 @@ const HELP = `verify_all.mjs — 统一验证入口（串行门禁 + 汇总报�
 
 退出码：0 = 无 FAIL（WARN/SKIP 不阻断）；1 = 存在 FAIL；2 = 参数/致命错误。
 
-检查项（共 36 项：默认执行 32 项 + 4 项 cargo 门禁默认 SKIP；--fast 时其中 6 项记 SKIP；--with-cargo 启用 4 项 cargo）：
+检查项（共 37 项：默认执行 33 项 + 4 项 cargo 门禁默认 SKIP；--fast 时其中 6 项记 SKIP；--with-cargo 启用 4 项 cargo）：
   1. notes：.agents/notes、synthesis/themes/notes、synthesis/volumes/notes 各跑 tree/format/archived 校验（9 项）
   2. audit_blueprint.mjs --strict --json（只读，不写文件）
   3. audit_reports.mjs（只读，不带 --update）
@@ -101,6 +101,7 @@ const HELP = `verify_all.mjs — 统一验证入口（串行门禁 + 汇总报�
   7. 目录健康：synthesis/qa 关键报告、R2 产出、I-0*/verdict.md、CONTRACTS-R0 版本头、prototype 列表（5 项）
   8. 文档链接抽检：草案/blueprint/qa/ideas/themes/volumes 内 .md 相对链接（30s 预算）
   9. arch.layering：check_layering.mjs --json（game 仓依赖方向/环/unsafe/空壳边/同名类型/度量；P0=FAIL，其余 WARN；game 仓或 cargo 不可用记 SKIP）
+  9b. arch.gate_config：D44（V04-CRATE-01）三套门禁配置一致性（game/scripts/check_deps_gate.sh、check_layering.mjs、game/scripts/verify.config.json；wb_app→下层允许、wb_headless→wb_app 禁止；不一致 WARN，--strict-docs 时 FAIL）
  10. docs.contracts_refs：文档中 C-0x/FAMILY-NN 契约引用在 CONTRACTS-R0.md 存在性（排除 C-0x/D-xx 决策引用；WARN；--strict-docs 时 FAIL）
  11. state.ideas_sync：ideas.json ↔ verdict.md ↔ IDEAS_REGISTRY.md 一致性（WARN；--strict-docs 时 FAIL）
  12. docs.extra_index_counts：themes/volumes EXTRA_INDEX 声明字数 vs 实测（±35% 阈值，WARN；--strict-docs 时 FAIL）
@@ -1017,6 +1018,120 @@ function checkArchLayering(opts) {
 }
 
 // ---------------------------------------------------------------------------
+// ⑨b game.gate_config — D44（V04-CRATE-01）三套门禁配置一致性（check_deps_gate.sh /
+//     check_layering.mjs / scripts/verify.config.json）
+// ---------------------------------------------------------------------------
+
+const D44_WB_APP_ALLOWED = ["wb_core", "wb_api", "wb_data", "wb_world", "wb_path", "wb_sim", "wb_save", "wb_render", "wb_headless"];
+
+function checkGateConfigSync(opts) {
+  const id = "arch.gate_config";
+  const name = "D44 三套门禁配置一致性（check_deps_gate.sh / check_layering.mjs / verify.config.json）";
+  const gd = gameDir();
+  const problems = [];
+  const notes = [];
+  const t0 = Date.now();
+  if (!existsSync(join(gd, "Cargo.toml"))) {
+    addItem(id, "arch", name, "SKIP", { count: "—", durationMs: Date.now() - t0, evidence: `game 仓不存在：${gd}（可用 env GAME_REPO 指定）` });
+    log(`[skip] ${id}: game repo missing`);
+    return;
+  }
+  const missingIn = (arr, label) => {
+    const lack = D44_WB_APP_ALLOWED.filter((c) => !arr.includes(c));
+    if (lack.length) problems.push(`${label} 缺少 D44 允许项：${lack.join(", ")}`);
+  };
+  // 1) game/scripts/check_deps_gate.sh（awk 白名单 + 禁止边）
+  const depsPath = join(gd, "scripts", "check_deps_gate.sh");
+  if (!existsSync(depsPath)) problems.push("缺少 scripts/check_deps_gate.sh");
+  else {
+    const t = readFileSync(depsPath, "utf8");
+    const m = t.match(/^\s*A\["wb_app"\]\s*=\s*"([^"]*)"/m);
+    if (!m) problems.push("check_deps_gate.sh 未找到 A[\"wb_app\"] 白名单");
+    else {
+      missingIn(m[1].split(/\s+/).filter(Boolean), "check_deps_gate.sh A[\"wb_app\"]");
+      notes.push(`sh: wb_app=[${m[1]}]`);
+    }
+    const fb = t.match(/^\s*F\["wb_app"\]\s*=\s*([^\n]+)$/m);
+    if (!fb) problems.push("check_deps_gate.sh 未找到 F[\"wb_app\"] 禁止边");
+    else if (/wb_headless/.test(fb[1])) problems.push("check_deps_gate.sh F[\"wb_app\"] 仍禁止 wb_headless（D44 允许）");
+    else if (!/wb_script/.test(fb[1])) problems.push("check_deps_gate.sh F[\"wb_app\"] 未禁止 wb_script");
+    const fh = t.match(/^\s*F\["wb_headless"\]\s*=\s*([^\n]+)$/m);
+    if (!fh) problems.push("check_deps_gate.sh 未找到 F[\"wb_headless\"]");
+    else if (!/wb_app/.test(fh[1])) problems.push("check_deps_gate.sh F[\"wb_headless\"] 未保留 back-edge 禁止 wb_app");
+    const ah = t.match(/^\s*A\["wb_headless"\]\s*=\s*"([^"]*)"/m);
+    if (ah && /\bwb_app\b/.test(ah[1])) problems.push("check_deps_gate.sh A[\"wb_headless\"] 不得含 wb_app");
+  }
+  // 2) 文档仓 workspace/scripts/check_layering.mjs（ALLOWED_INTERNAL / FORBIDDEN_TRANSITIVE）
+  const layPath = resolve(SCRIPT_DIR, "check_layering.mjs");
+  if (!existsSync(layPath)) problems.push("缺少 workspace/scripts/check_layering.mjs");
+  else {
+    const t = readFileSync(layPath, "utf8");
+    const m = t.match(/wb_app:\s*\[([^\]]*)\]/);
+    if (!m) problems.push("check_layering.mjs 未找到 ALLOWED_INTERNAL.wb_app");
+    else {
+      const list = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+      missingIn(list, "check_layering.mjs ALLOWED_INTERNAL.wb_app");
+      notes.push(`layering: wb_app=[${list.join(" ")}]`);
+    }
+    const fm = t.match(/wb_app:\s*(\/\^\([^\n]*?\/),/);
+    if (!fm) problems.push("check_layering.mjs 未找到 FORBIDDEN_TRANSITIVE.wb_app");
+    else {
+      let re;
+      try { re = new RegExp(fm[1].slice(1, -1)); } catch (e) { problems.push(`check_layering.mjs FORBIDDEN_TRANSITIVE.wb_app 正则无法解析：${e.message}`); }
+      if (re) {
+        if (re.test("wb_headless")) problems.push("check_layering.mjs FORBIDDEN_TRANSITIVE.wb_app 仍禁止 wb_headless（D44 允许）");
+        if (!re.test("wb_script")) problems.push("check_layering.mjs FORBIDDEN_TRANSITIVE.wb_app 未禁止 wb_script");
+        if (!re.test("wgpu") || !re.test("winit") || !re.test("kira")) problems.push("check_layering.mjs FORBIDDEN_TRANSITIVE.wb_app 未禁止 wgpu/winit/kira");
+      }
+    }
+    const fh = t.match(/wb_headless:\s*(\/\^[^\n]*\/),/);
+    if (!fh) problems.push("check_layering.mjs 未找到 FORBIDDEN_TRANSITIVE.wb_headless");
+    else if (!/wb_\(render\|app\)/.test(fh[1])) problems.push("check_layering.mjs FORBIDDEN_TRANSITIVE.wb_headless 未保留 wb_app 禁止");
+  }
+  // 3) game/scripts/verify.config.json（GATE-02 单一来源；未合入 main 时记 WARN 提示，不算漂移）
+  const cfgPath = join(gd, "scripts", "verify.config.json");
+  let cfgMissing = false;
+  if (!existsSync(cfgPath)) {
+    cfgMissing = true;
+    notes.push("verify.config.json 尚未入当前 game main（待 fix/patrol-e-r2 合并）");
+  } else {
+    const cfg = readJsonSafe(cfgPath);
+    if (!cfg || typeof cfg !== "object") problems.push("scripts/verify.config.json 无法解析");
+    else {
+      const wa = (cfg.directDeps && cfg.directDeps.wb_app) || [];
+      missingIn(wa, "verify.config.json directDeps.wb_app");
+      notes.push(`verify.config: wb_app=[${wa.join(" ")}]`);
+      const fe = cfg.forbiddenEdges || {};
+      if (!fe.wb_headless || !/\bwb_app\b/.test(fe.wb_headless)) problems.push("verify.config.json forbiddenEdges.wb_headless 未保留 wb_app 禁止");
+      if (fe.wb_app) {
+        let re = null;
+        try { re = new RegExp(fe.wb_app); } catch (e) { problems.push(`verify.config.json forbiddenEdges.wb_app 正则无法解析：${e.message}`); }
+        if (re) {
+          if (re.test("wb_headless")) problems.push("verify.config.json forbiddenEdges.wb_app 仍禁止 wb_headless（D44 允许）");
+          if (!re.test("wb_script")) problems.push("verify.config.json forbiddenEdges.wb_app 未禁止 wb_script");
+        }
+      } else problems.push("verify.config.json 缺少 forbiddenEdges.wb_app 条目（应禁止 wb_script/wgpu/winit/kira）");
+      if (Array.isArray(cfg.allowedWorkspace)) {
+        const lack = D44_WB_APP_ALLOWED.filter((c) => !cfg.allowedWorkspace.includes(c));
+        if (lack.length) problems.push(`verify.config.json allowedWorkspace 缺少：${lack.join(", ")}`);
+      }
+    }
+  }
+  const status = problems.length ? (opts.strictDocs ? "FAIL" : "WARN") : "PASS";
+  const ev = problems.length
+    ? clip(problems.join("；") + (notes.length ? ` ｜ ${notes.join(" ｜ ")}` : ""), 320)
+    : clip(`三套配置与 D44 一致（wb_app 允许 ${D44_WB_APP_ALLOWED.length} 个下层 + mod/net/narrative；wb_headless→wb_app 仍禁止）${notes.length ? ` ｜ ${notes.join(" ｜ ")}` : ""}`, 320);
+  addItem(id, "arch", name, status, {
+    count: problems.length ? `diffs=${problems.length}${cfgMissing ? " (verify.config 未合入)" : ""}` : "diffs=0",
+    durationMs: Date.now() - t0,
+    evidence: ev,
+    fix: problems.length ? "按 CONTRACTS-R0 §8.5 D44（V04-CRATE-01）同步三套门禁配置：wb_app 允许 wb_world/wb_data/wb_path/wb_headless，保留 wb_headless→wb_app 与 wb_script 禁止" : null,
+    command: "internal: parse scripts/check_deps_gate.sh + check_layering.mjs + scripts/verify.config.json",
+  });
+  log(`[${status.toLowerCase()}] ${id}: ${ev}`);
+}
+
+// ---------------------------------------------------------------------------
 // ⑩–⑫ 文档关键检查（低成本可靠）：contracts.refs / ideas_sync / extra_index_counts
 // ---------------------------------------------------------------------------
 
@@ -1496,6 +1611,7 @@ function main() {
     ["dir", () => checkDirHealth()],
     ["docs.links", () => checkLinks({ ...opts, timeout })],
     ["arch.layering", () => checkArchLayering({ ...opts, timeout })],
+    ["arch.gate_config", () => checkGateConfigSync(opts)],
     ["docs.contracts_refs", () => checkContractsRefs(opts)],
     ["state.ideas_sync", () => checkIdeasSync(opts)],
     ["docs.extra_index_counts", () => checkExtraIndexCounts(opts)],

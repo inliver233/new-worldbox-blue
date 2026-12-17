@@ -196,3 +196,16 @@
 - **新建 `synthesis/qa/hardening-ledger-map.md`**：HARDENING_BACKLOG（HB-001…111）与 ledger（H-01…H-52）双向映射（76/111 HB 已映射；19 H 被引用；未映射 35 HB 与未覆盖 33 H 列出待补链）。
 - **D45 记录**：`synthesis/qa/master-rulings-r0-v04.md` 裁决写入 `directives.csv`（D45）、`CLAUDE.md`、`AGENTS.md`、`queue.md`（含总则 3 条与派生任务 arch-p0-types-unify/gen-history-slot16/water-flag-unify/doc-r0-v04-publish/docs 同步项）。
 - **核对**：directives.csv 含 D41/D42/D43/D44/D45 且 6 列一致（45 行）；CLAUDE.md/AGENTS.md 均已同步 D41–D45。
+
+---
+
+## 14. 本轮追加（2026-12-18 凌晨 00:3x–00:5x）——r2 巡检收口、D46 单一真源、C-08 措辞修正、基线/队列/impl_tasks
+
+- **提交推送**：含 `3463d19`（fix-patrol-f-r2）、`53ccdc5`（apply-r0-v04-rulings）、`ebcabdc`（v0-acceptance-checklist）等既有提交与最新未提交产出（artqa、content-ui-strings-audit、hardening-s-batch1-log、patrol r2 报告、impl reviews 等）；排除 tmp。
+- **D46（单一真源 UI/字体）**：写入 `directives.csv`、`CLAUDE.md`、`AGENTS.md`、`queue.md`——UI 图标/九宫格/光标/令牌以 `assets/ui/atlas_ui.*` 为唯一权威；`assets/art` icons 仅世界/物种/物品并加 `art_` 前缀；字体以 `assets/fonts/` 为唯一真源（art 位图字体 deprecated；回退 Fusion Pixel→Noto 子集→bitmap8）。
+- **`master-rulings-r0-v04.md` 加注**：C-08 PowerHandler 措辞修正——handler 只读 preview/resolve，apply 在 PowerHost/PowerRuntime（依据 main b0eeaf6 现状）；语义不变。
+- **ledger 更新**：main 观测 → 写时 `a84e261`；r2 表 A/C/D/E 更新（全部完成）；H-20 → FIXED（9a12f0e m14 收口）；H-53/H-54/H-55 → FIXING 补修（fix-patrol-f-r2 3463d19 / docs-chunk168-sync / wbnet-hashcadence）；新增 H-58（C r2 P0 关闭：abcab95→main a84e261，pairs.rs 无 panic、allow 49/49；P1 7 项）、H-59（D r2 P0：D-21/22/23）、H-60（E r2 P0 / fix-patrol-e-r2 在进行）、H-61（B r2 新 P0×6/P1×14 待派 backlog）、H-62（A r2 待合项 P1×6/P2×5）、H-63（F r2 修复 3463d19 文档侧）。
+- **R2_ISSUES_REGISTRY**：JSON 增 `r2_patrol_round`（各线计数/修复/ledger 映射）；MD 追加 r2 巡检轮表。
+- **queue.md**：在飞/待派刷新（m14 9a12f0e 已合；b0eeaf6 V0-01 已合；v0-05 修复；v0-17/v0-03/v0-04；i6-realdriver/eco/real-assets/content-registry/v0-14/v0-18-fix/v0-06-fix/v0-08/v0-12/v0-16；patrol r2×5；review 队列；待派 backlog）；追加 D46 块。
+- **GAME_DEV_REQUIREMENTS**：§0/§7 基线刷新至写时 main（a84e261）/28 未合；53 条状态建议已在上一轮更新，不重复。
+- **impl_tasks.csv**：v0-01-wbapi-contracts → merged(b0eeaf6)；新增/更新 fix-patrol-c-r2(merged abcab95→a84e261)、fix-m14-hash-patrol-c(merged 9a12f0e)、hardening-s-batch-1、i6-fonts-ui-assets、v0-10b-assets-bind 等；各在飞分支 tip 更新（共 65 行）。

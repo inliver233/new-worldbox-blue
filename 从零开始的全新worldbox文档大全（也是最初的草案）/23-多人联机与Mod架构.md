@@ -162,6 +162,8 @@ impl Authority {
 
 ### 2.2 命令模型（意图/命令分离；来源由 `Issuer` 承载）
 
+> **已登记偏差（D45 C-09/Q-06，2026-12-18）**：`wb_net` 的时间控制现状走 `PlayerOp::Time` + `TimeCtrl`/`TimeControlChannel`（见 `synthesis/qa/impl-review-i3-wbnet.md` P1-3），而非 `CommandKind::{Pause,Step,Speed}`；主进程裁定其作为**已登记偏差**保留于本章 §2.2/§2.5（迁移到 `CommandKind::{Pause,Step,Speed}` 为后续优化，不阻塞 V0/v0.4 发布）；`wb_net` 运行期以该偏差路径为准。
+
 字段与判别码以〔R0:C-03/TYPE-15/16〕与 12 §5.3 为准（本章不复制 `Command`/`Issuer` 字段定义，只给 23 章新增的负载类与语义）[依据: CONTRACTS-R0 §3.2；12 确定性存档与重放 §5.3]。**注意**：来源（Local/Player/Mod/Narrative/Replay）由 `Issuer` 承载；`CommandKind` 只表示动作/负载种类，`Player(..)`/`Mod(..)`/`Narrative(..)`/`Net(..)` 是**负载类**而非第二套来源（〔R0:C-03/TYPE-15〕注；02 O-02-03；CH-02 D-02-08）。任务卡旧写法 `CommandKind{Player,Mod,Narrative,Net}` 按 R0 v0.2 执行（D-23-02）。
 
 ```rust
@@ -315,6 +317,8 @@ client                                   host(sequencer)
 **专用服（可选，P3）**：`wb_headless serve` 作为排序者 + 快照源（同一 `wb_sim` + `wb_net::Server`，无渲染）；锁步下成本低（不额外模拟）；P2 不要求，但协议不为“房主客户端”开小灶。
 
 ### 2.5 时间控制、变速与流控
+
+> **已登记偏差（D45 C-09/Q-06，2026-12-18）**：`wb_net` 现行时间控制由 `TimeCtrl`/`TimeControlChannel` 承载（暂停/倍速/逐步广播，见 §2.2 注与 `impl-review-i3-wbnet` P1-3）；本表 `Pause`/`Speed`/`Step` 命令路径为 v0.4 目标口径，`wb_net` 迁移 `CommandKind::{Pause,Step,Speed}` 为后续优化，不阻塞发布。
 
 总原则：`Tick(u64)` 是唯一世界时钟；倍速只改变“每实时秒推进多少 tick”（1×＝100 ms/tick、10×＝10 ms、100×＝尽力并记录实际完成数），**不改变任何规则或哈希**；速度/暂停不进 `world_hash`（12 §5.3 D10）。
 

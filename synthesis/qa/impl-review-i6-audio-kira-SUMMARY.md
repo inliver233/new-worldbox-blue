@@ -11,3 +11,5 @@
 **事实/报告核对**：kira 版本事实 ✅；LUFS 未校准、占位音、无设备 no-op（上游 `AudioOutput::from_world` manager=None + warn）、Open 诚实 ✅；“32 新增锁包”含既有包 ❌；许可漏项 ❌；first-screen 冲突漏项 ❌。分层（D38/D-U05）：`wb_render::audio` 零第三方数据+桥接、`wb_app::audio` 后端+驱动+CLI，符合；换后端只需实现 trait。
 
 **是否可合并**：**可合并**；合并后立即登记 P1-1、修 P1-2、与 first-screen 合并前裁 P1-3。**复核**：只读，未改 game 仓/未合并；`CARGO_TARGET_DIR=E:\rust\target-review-audio`。
+
+**修复复验（2026-12-17，`i6-audio-kira-fix`）**：P1×3 已处理（P1-1 补 `triple_buffer 9.0.1` MPL-2.0，33 新增包 24 宽松 + 9 MPL-2.0 登记于 `I6_AUDIO_KIRA_REPORT.md` 附录 A / `TOOLCHAIN_COMPLIANCE_REPORT.md` §8 / `DEV_STANDARDS.md`；P1-2 `pending_stop` 帧首重试 + 同批 Start→Stop 抵消 + 6 驱动测试；P1-3 Open #12 补列 `audio/mod.rs` add/add 与裁决建议）；P2 12/13 已修（P2-9 保持 Open）；合并 main `53b5d43` 无冲突；门禁复跑：fmt ✅、workspace clippy ✅、`cargo test --workspace --locked` **1731 passed / 0 failed / 12 ignored**、feature clippy ✅、feature lib **23 passed**、deps/unsafe 门禁 ✅、默认 tree 无 kira。**可合并**。详见报告 §11。

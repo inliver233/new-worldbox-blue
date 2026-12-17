@@ -2,7 +2,7 @@
   "meta": {
     "tool": "workspace/scripts/audit_blueprint.mjs",
     "version": "1.0.0",
-    "generated_at": "2026-12-17T16:29:36.719Z",
+    "generated_at": "2026-12-17T16:49:32.582Z",
     "root": "E:\\新worldbox项目调查\\参考项目",
     "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
     "blueprint_status": "r1_done_r2_early_review_in_progress",
@@ -74,7 +74,7 @@
     "words_below_min": 0,
     "header_ok": 28,
     "sections_ok": 28,
-    "unstamped_total": 7533,
+    "unstamped_total": 7534,
     "unstamped_lines": 3325,
     "anchors_total": 1446,
     "anchors_project_id": 263,
@@ -3548,7 +3548,7 @@
       "slug": "tech-architecture",
       "present": true,
       "lines": 915,
-      "cjk": 17602,
+      "cjk": 17657,
       "minWords": 5000,
       "wordOk": true,
       "header": {
@@ -3710,11 +3710,11 @@
               "32×",
               "1024 格",
               "16 KiB",
-              "156 B",
-              "152 B"
+              "168 B",
+              "156 B"
             ],
             "nTokens": 7,
-            "context": "- **块级结构**：`ChunkHot` 为 12 个 SoA 列，每块 32×32 = 1024 格、恰好 16 KiB〔R0:C-01/INV-02〕；块元数据 156 B/块（名义；main 实测 152 B，v0.4 候选 168 B 待裁（H-53））（`revision: u64`、`dirty: [u64;16]`、`active: bool"
+            "context": "- **块级结构**：`ChunkHot` 为 12 个 SoA 列，每块 32×32 = 1024 格、恰好 16 KiB〔R0:C-01/INV-02〕；块元数据 **168 B/块**（**D45 C-15/Q-13 已裁，v0.4 生效**；旧 156 B 名义、旧实测 152 B 均为名义值）（`revision: u64`、`dirty: [u6"
           },
           {
             "line": 210,
@@ -3795,14 +3795,14 @@
           },
           {
             "line": 260,
-            "token": "156 B",
+            "token": "168 B",
             "tokens": [
+              "168 B",
               "156 B",
-              "152 B",
-              "168 B"
+              "152 B"
             ],
             "nTokens": 3,
-            "context": "| 13 | `Chunk`（块元数据） | 03 | 本章 §3.4；R0 SAVE-10 | `revision:u64`、`dirty:[u64;16]`、`active`、`last_tick`；156 B/块（名义；实测 152 B；v0.4 候选 168 B 待裁）；`SimMode` | 10（模式）/18D | 模式/last_tick | "
+            "context": "| 13 | `Chunk`（块元数据） | 03 | 本章 §3.4；R0 SAVE-10 | `revision:u64`、`dirty:[u64;16]`、`active`、`last_tick`；**168 B/块**（D45 已裁，v0.4 生效；旧 156 B 名义/152 B 旧实测为名义值）；`SimMode` | 10（模式）/18D | "
           },
           {
             "line": 263,
@@ -4427,7 +4427,7 @@
       "slug": "worldgen",
       "present": true,
       "lines": 1306,
-      "cjk": 18918,
+      "cjk": 18974,
       "minWords": 6500,
       "wordOk": true,
       "header": {
@@ -4501,7 +4501,7 @@
         "原型实测": 11
       },
       "unstamped": {
-        "count": 223,
+        "count": 224,
         "lines": 95,
         "sample": [
           {
@@ -5250,7 +5250,7 @@
           "line": 5,
           "severity": "warn",
           "type": "unstamped_numbers",
-          "message": "无戳数字 223 处（95 行）；示例前 50 条见 unstamped.sample"
+          "message": "无戳数字 224 处（95 行）；示例前 50 条见 unstamped.sample"
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md",
@@ -12175,7 +12175,7 @@
       "slug": "performance-bench",
       "present": true,
       "lines": 1054,
-      "cjk": 25283,
+      "cjk": 25289,
       "minWords": 5000,
       "wordOk": true,
       "header": {
@@ -12479,56 +12479,56 @@
             "token": "16 B",
             "tokens": [
               "16 B",
+              "168 B",
               "156 B",
               "152 B",
-              "168 B",
               "2 B",
               "4 B"
             ],
             "nTokens": 7,
-            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 156 B/块（名义；main 实测 152 B；v0.4 候选 168 B 待裁） | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格）"
+            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 **168 B/块**（D45 已裁，v0.4 生效；旧 156 B 名义/152 B 旧实测为名义值） | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGri"
           },
           {
             "line": 83,
             "token": "4 MiB",
             "tokens": [
               "4 MiB",
-              "39 KiB",
+              "42 KiB",
               "0.50 MiB",
               "1 MiB",
               "0.75 MiB",
               "144 KiB"
             ],
             "nTokens": 9,
-            "context": "| `PB-06a` | 512² | 4 MiB | 39 KiB | 0.50 MiB | 1 MiB | 0.75 MiB | ≈144 KiB | ≈5–6 MiB | ≈6.4 MiB | ≤192 MiB |"
+            "context": "| `PB-06a` | 512² | 4 MiB | 42 KiB | 0.50 MiB | 1 MiB | 0.75 MiB | ≈144 KiB | ≈5–6 MiB | ≈6.4 MiB | ≤192 MiB |"
           },
           {
             "line": 84,
             "token": "16 MiB",
             "tokens": [
               "16 MiB",
-              "156 KiB",
+              "168 KiB",
               "2 MiB",
               "4 MiB",
               "3 MiB",
               "576 KiB"
             ],
             "nTokens": 9,
-            "context": "| `PB-06b` | 1024² | 16 MiB | 156 KiB | 2 MiB | 4 MiB | 3 MiB | ≈576 KiB | ≈18–22 MiB | ≈25.8 MiB | ≤512 MiB |"
+            "context": "| `PB-06b` | 1024² | 16 MiB | 168 KiB | 2 MiB | 4 MiB | 3 MiB | ≈576 KiB | ≈18–22 MiB | ≈25.8 MiB | ≤512 MiB |"
           },
           {
             "line": 85,
             "token": "64 MiB",
             "tokens": [
               "64 MiB",
-              "625 KiB",
+              "672 KiB",
               "8 MiB",
               "16 MiB",
               "12 MiB",
               "576 KiB"
             ],
             "nTokens": 10,
-            "context": "| `PB-06c` | 2048² | 64 MiB | 625 KiB | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | ≈72–90 MiB | ≈101 MiB | ≤1 GiB（压力 ≤2 GiB） |"
+            "context": "| `PB-06c` | 2048² | 64 MiB | 672 KiB | 8 MiB | 16 MiB | 12 MiB | ≈576 KiB | ≈72–90 MiB | ≈101 MiB | ≤1 GiB（压力 ≤2 GiB） |"
           },
           {
             "line": 87,
@@ -12960,7 +12960,7 @@
             "severity": "warn",
             "match": "16 B",
             "note": "A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致",
-            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 156 B/块（名义；main 实测 152 B；v0.4 候选 168 B 待裁） | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGrid`（9 B/粗格）"
+            "context": "| ID | 尺寸 | 热层 16 B/格 | 块元数据 **168 B/块**（D45 已裁，v0.4 生效；旧 156 B 名义/152 B 旧实测为名义值） | 暖层 `grazed+recover` 2 B/格最坏 | 元素层 4 B/格（仅分配块最坏） | 冷层/粗格场（Air+Heat 双缓冲 CELL=4） | 粗格气候 `ClimateGri"
           },
           {
             "line": 87,
@@ -20033,8 +20033,8 @@
       "kind": "new",
       "slug": null,
       "present": true,
-      "lines": 1496,
-      "cjk": 30096,
+      "lines": 1500,
+      "cjk": 30202,
       "minWords": 5500,
       "wordOk": true,
       "header": {
@@ -20068,23 +20068,23 @@
       "sections": {
         "found": {
           "调研依据": {
-            "line": 1338,
+            "line": 1342,
             "title": "10. 调研依据"
           },
           "决策记录": {
-            "line": 1370,
+            "line": 1374,
             "title": "11. 决策记录"
           },
           "验收与测试": {
-            "line": 1393,
+            "line": 1397,
             "title": "12. 验收与测试"
           },
           "开放问题": {
-            "line": 1459,
+            "line": 1463,
             "title": "13. 开放问题"
           },
           "读完必须能回答": {
-            "line": 1483,
+            "line": 1487,
             "title": "读完必须能回答"
           }
         },
@@ -20275,7 +20275,7 @@
             "context": "| 6 | 亲属/容器/预留/工单/出站/交通/政权 | 段 8–11、13、15、16 | 否 | 变更事件 + 低频对账 | 34 的 30 s 对账仅作状态同步参照，不作锁步正确性来源 |"
           },
           {
-            "line": 241,
+            "line": 243,
             "token": "50 tick",
             "tokens": [
               "50 tick",
@@ -20287,7 +20287,7 @@
             "context": "**两级哈希口径（M-08-2；〔R0:C-03/NET-01〕③；12 §8 `HashCadence`）**：`StateHash`（轻量增量哈希，每 50 tick 由 `HASH` 系统〔R0:C-02/SYS-0086〕计算，12 章 `HashCadence` 细化；**≠ `world_hash`**）与 `world_hash`（全图事实哈希"
           },
           {
-            "line": 243,
+            "line": 245,
             "token": "5 s",
             "tokens": [
               "5 s",
@@ -20297,7 +20297,7 @@
             "context": "- **周期校验（默认）**：每 `net.sync_hash_every_ticks = 50`（5 s@1×；`C-04/GATE-03` 周期；`〔R0:C-02/SYS-0086〕` 的 `HASH` 周期同为 50 tick）广播 `HashReport { epoch, tick, sync_hash: StateHash, keyframe: "
           },
           {
-            "line": 245,
+            "line": 247,
             "token": "16 B",
             "tokens": [
               "16 B"
@@ -20306,7 +20306,7 @@
             "context": "- **检出用 `StateHash`，取证对 `world_hash`/`PartsHash`**：`HashMismatch` 默认按 `sync_hash`；进入 `Desynced` 后双方在 `.wbd` 补记 `world_hash`/`PartsHash`（`PartsHash` 分部件 `roster/fauna/custody/jobs/r"
           },
           {
-            "line": 278,
+            "line": 280,
             "token": "8 人",
             "tokens": [
               "8 人",
@@ -20316,7 +20316,7 @@
             "context": "| ② 缓冲 | 等待快照期间只缓冲不应用；`SnapshotBuffer` 上限 `50_000` 条与超时 `120 s` 为 34 的参考值（**非冻结**，`[参考 34/待实测]`；按 10 Hz、2–8 人、命令率在 23 章重算） | 重连/快照超时按档 30/30/90/180 s（〔R0:C-03/NET-01〕，§2.0/§7.4 `ne"
           },
           {
-            "line": 299,
+            "line": 301,
             "token": "18B",
             "tokens": [
               "18B"
@@ -20325,7 +20325,7 @@
             "context": "- **I-NET-1**：快照字节 = 某一 tick 末的完整 `wb_save` 存档；不为网络另养一套序列化（专题 14 C8）。**必含五项**（〔R0:C-03/NET-01〕④）：RNG 根/子流（段 5 `clock_rng_root`）、`chunks_state`（段 10，含 `SimMode/last_tick/active/elem"
           },
           {
-            "line": 300,
+            "line": 302,
             "token": "180 s",
             "tokens": [
               "180 s"
@@ -20334,7 +20334,7 @@
             "context": "- **I-NET-2**：`SnapshotBegin` 与之后的 `CommandBatch` 在同一可靠有序流（或 `SnapshotBegin` 带 `epoch` 且旧 epoch 被丢弃）；接收端 `awaiting_tid` 非空期间只缓冲不应用；缓冲上限 `net.snapshot_buffer_max=50_000`（`[参考 34/待实测"
           },
           {
-            "line": 301,
+            "line": 303,
             "token": "2 MiB",
             "tokens": [
               "2 MiB",
@@ -20347,7 +20347,7 @@
             "context": "- **I-NET-3**：接收端拒绝 `total_bytes > max_snapshot_bytes`（**按档**：512² 2 MiB / 1024² 8 MiB / 2048² 32 MiB / 压力档 64 MiB；**不再使用 512 MiB 总上限**；〔R0:C-03/NET-01〕/`C-04/MEM-06`）、`chunk_count"
           },
           {
-            "line": 302,
+            "line": 304,
             "token": "8 种",
             "tokens": [
               "8 种"
@@ -20356,7 +20356,7 @@
             "context": "- **I-NET-4**：`wb_save::load` 任一步失败（8 种 `LoadError`）→ 不 swap、不覆盖当前世界与原档，回 `ResyncRequest`；坏档进 `quarantine`（12 §7）。"
           },
           {
-            "line": 304,
+            "line": 306,
             "token": "50 tick",
             "tokens": [
               "50 tick",
@@ -20366,7 +20366,7 @@
             "context": "- **I-NET-6**：`Ack` 之后排序者才把该 peer 的 `HashReport`（`sync_hash` 每 50 tick；`keyframe` 每 400 tick/命令驱动）纳入一致性判定；此前不发 `HashMismatch`。"
           },
           {
-            "line": 319,
+            "line": 323,
             "token": "100 ms",
             "tokens": [
               "100 ms",
@@ -20378,7 +20378,7 @@
             "context": "总原则：`Tick(u64)` 是唯一世界时钟；倍速只改变“每实时秒推进多少 tick”（1×＝100 ms/tick、10×＝10 ms、100×＝尽力并记录实际完成数），**不改变任何规则或哈希**；速度/暂停不进 `world_hash`（12 §5.3 D10）。"
           },
           {
-            "line": 345,
+            "line": 349,
             "token": "8 B",
             "tokens": [
               "8 B"
@@ -20387,7 +20387,7 @@
             "context": "**线协议格式（`WBN1`，与 `wb_save` 同源的手写二进制）**：小端 + varint + 显式 tag + 长度前缀 + 可选 8 B blake3 截断。**不选 JSON**（34 的教训：整世界 JSON 打满通道、字段补丁合并语义易错，`MirrorManager.cs:1871-1893,2310-2407`）；**不用 `stri"
           },
           {
-            "line": 417,
+            "line": 421,
             "token": "50 tick",
             "tokens": [
               "50 tick"
@@ -20396,7 +20396,7 @@
             "context": "- **P0（回放观看 + 时间轴，只读）**：单机/回放/观战共用 12 章 NWRP v1 + `ReplayCheckpoint`/`KeyframeRef` + 22 事件史/编年史；`TimelineCursor.cursor_tick`、书签、镜头为 UI 会话状态（不入档、不进 `world_hash`、不进命令日志）；拖动只改观看位置，松手从"
           },
           {
-            "line": 419,
+            "line": 423,
             "token": "50%",
             "tokens": [
               "50%",
@@ -20406,7 +20406,7 @@
             "context": "- **P2/驳回**：编年史影片/相册导出、世界见证者自动导览、集锦、失败博物馆、时间胶囊、联机回放标注延后；**实时倒带（rewind buffer）与内嵌编码器驳回**（导出走外部离线工具/脚本）。分支增量门控：`prototype/time-machine-branch` 实测单分支增量 ≥ 全量 50% 或恢复 >200 ms 时回退为「仅 P0 "
           },
           {
-            "line": 537,
+            "line": 541,
             "token": "31 只",
             "tokens": [
               "31 只"
@@ -20415,7 +20415,7 @@
             "context": "参考 31-neomodloader 的 `ModEnablePlan` Commit/Rollback 与三色 DFS（`ModDepenSolveService.cs:84-109,144-172`；`ModEnablePlan.cs:5-20`），并补上 31 缺的两件事：**依赖带 SemVer 范围**（31 只有 UID，`ParseVersio"
           },
           {
-            "line": 574,
+            "line": 578,
             "token": "5 个",
             "tokens": [
               "5 个"
@@ -20424,7 +20424,7 @@
             "context": "- **阶段化生命周期（两段/三段栅栏）**：`content`（登记/加载/补丁/校验）→ `hooks`（注册处理器并 `freeze()`）→ `runtime`（世界挂载）；全部 `content` 先于全部 `hooks`，全部 `hooks` 先于 `runtime`（NML `OnLoad→Init→PostInit` 两段栅栏教训：>5 个插"
           },
           {
-            "line": 677,
+            "line": 681,
             "token": "0.42 µs",
             "tokens": [
               "0.42 µs",
@@ -20435,7 +20435,7 @@
             "context": "| 性能 | 最高（加载期解析/编译为强类型动作） | 中（wasmi ≈0.42 µs、wasmtime ≈0.13 µs/调用，见 §4.5） | 低–中（解释执行，热路径不可用） | 中（≈16.2 µs/调用） |"
           },
           {
-            "line": 683,
+            "line": 687,
             "token": "20 次",
             "tokens": [
               "20 次"
@@ -20444,7 +20444,7 @@
             "context": "| 本项目结论 | **首版主路线** | **deferred** | **不首选；deferred 仅重访评估** | **仅点缀（≤~20 次/tick）** |"
           },
           {
-            "line": 685,
+            "line": 689,
             "token": "31 MB",
             "tokens": [
               "31 MB",
@@ -20454,7 +20454,7 @@
             "context": "**明确禁止用于自研**：运行时 C# 编译 + 公共化私有成员 + Harmony（31 NML 的 283 文件/约 31 MB 加载器、`ModCompileLoadService.cs:1051-1071`；每次宿主更新必重建引用，且无沙箱）；纯反射/补丁桥（32 MCP 的 11 条 gotcha、34 的约 51–94 处 Harmonic 写入"
           },
           {
-            "line": 702,
+            "line": 706,
             "token": "5 个",
             "tokens": [
               "5 个"
@@ -20463,7 +20463,7 @@
             "context": "2. 内容/Mod 作者出现 **≥5 个 DSL 无法表达的具体用例**（记录在案，而非泛泛“想写代码”）；"
           },
           {
-            "line": 704,
+            "line": 708,
             "token": "9 人",
             "tokens": [
               "9 人"
@@ -20472,7 +20472,7 @@
             "context": "4. 具备 **6–9 人周独立排期**（不挤占主线）；且若建 `wb_script`，只依赖 `wb_core + wb_api`（〔R0:C-03/CRATE-06〕）。"
           },
           {
-            "line": 706,
+            "line": 710,
             "token": "0.4 ms",
             "tokens": [
               "0.4 ms",
@@ -20483,7 +20483,7 @@
             "context": "重访被否/延后的理由（如实记录）：与数据 DSL 能力重叠；`BUD-SCRIPT` 当前恒为 0（保留键；P3 重访通过时按 M-05 条件预留 ≤0.4 ms，〔R0:C-04/BUD-SCRIPT〕）；WASM 工具链/确定性/状态序列化成本；C-lite 6–9 人周、D 竞技场 8–16 人周（I-01 verdict）。"
           },
           {
-            "line": 711,
+            "line": 715,
             "token": "20 次",
             "tokens": [
               "20 次",
@@ -20494,7 +20494,7 @@
             "context": "- **后端口径（M-05，2026-12-17 主进程裁决）**：**wasmi 为确定性默认后端；wasmtime 仅离线/竞技场加速；Rhai 仅点缀（≤~20 次/tick）**。脚本子预算 **≤0.4 ms 仅作 P3 条件性预留，不进 13/23 主线预算**；主线预算键 `BUD-SCRIPT` **当前恒为 0**（保留键；P3 重访通过时"
           },
           {
-            "line": 738,
+            "line": 742,
             "token": "8 个",
             "tokens": [
               "8 个",
@@ -20508,7 +20508,7 @@
             "context": "**fixture/口径**：`prototype/script-bench/`（独立 Cargo 项目）；同一段最小“生物决策 think”逻辑（输入 8 个只读 i32 事实 + 8 邻域 `(kind, dist)`；输出 `(action << 3) | dir`，全程 i32/i64 整数与定点，无浮点；Rhai 2378 B、WAT 703 B）"
           },
           {
-            "line": 740,
+            "line": 744,
             "token": "100 tick",
             "tokens": [
               "100 tick",
@@ -20518,7 +20518,7 @@
             "context": "| 引擎/模式 | 单次调用均值（n=1000，3 次中位） | 每 tick 批量 N=4000（100 tick，中位） | 每实例内存 | 0.4 ms 条件子预算内可服务调用数（推导） | 备注 |"
           },
           {
-            "line": 742,
+            "line": 746,
             "token": "16.2 µs",
             "tokens": [
               "16.2 µs",
@@ -20532,7 +20532,7 @@
             "context": "| Rhai 1.27，`max_operations=0` | **16.2 µs**（16.17） | **73.50 ms/tick**（1837% of 4 ms） | ≈0.5 KiB（`Scope` 4×i64） | ≈22–25 次/tick | 约 21–22 ns/op，最大路径 ≈744 ops；N=1000 已 16.78 ms/tic"
           },
           {
-            "line": 743,
+            "line": 747,
             "token": "0.42 µs",
             "tokens": [
               "0.42 µs",
@@ -20546,7 +20546,7 @@
             "context": "| wasmi 2.0.6，fuel reset 20k/次 | **0.42 µs**（0.418） | **1.474 ms/tick**（36.9% of 4 ms） | **69.6 KiB/实例**（1 页 64 KiB + ≈5.5 KiB 开销） | ≈810–1,080（保守 ~800） | 纯 Rust 解释器、可 `floats(fals"
           },
           {
-            "line": 744,
+            "line": 748,
             "token": "0.13 µs",
             "tokens": [
               "0.13 µs",
@@ -20560,7 +20560,7 @@
             "context": "| wasmtime 51，fuel reset 20k/次 | **0.13 µs**（表内 n=1000 主口径 0.149；逐次计时被本机 `Instant` 100 ns 粒度量化） | **0.573 ms/tick**（14.3% of 4 ms） | **79.2 KiB/实例**（1 页 64 KiB + ≈15 KiB 开销） | ≈2,8"
           },
           {
-            "line": 746,
+            "line": 750,
             "token": "64 KiB",
             "tokens": [
               "64 KiB",
@@ -20574,7 +20574,7 @@
             "context": "- **每实体一实例不可行**：wasm 实例最小 1 页 64 KiB 内存（wasmi 69.6 KiB、wasmtime 79.2 KiB/实例）→ 4,000 实体 ≈272/309 MiB `【推算】[据原型实测·原型未迁移]`；可行方案是“每 worker/分区 1 个 `Store+Instance` + 每实体固定状态区（本逻辑 ≤64 B，"
           },
           {
-            "line": 747,
+            "line": 751,
             "token": "1.08 ms",
             "tokens": [
               "1.08 ms",
@@ -20584,7 +20584,7 @@
             "context": "- **限额机制**：Rhai `max_operations` 忙循环 10k/50k 上限分别在约 0.21/1.08 ms 内确定性中止；wasmi/wasmtime fuel 10k/50k 忙循环在 3.9–26.6 µs 内 `OutOfFuel` trap；正常 think 全部通过（Rhai 最大路径 ≈744 ops；wasmi 稳态 74"
           },
           {
-            "line": 749,
+            "line": 753,
             "token": "0.44 ms",
             "tokens": [
               "0.44 ms"
@@ -20593,7 +20593,7 @@
             "context": "- **对主线的含义**：即使将来重访，也只能在**决策边界**低频调用（错峰 `think_rate`），并必须由宿主按稳定 ID 累加预算提前截断回退；性能上 wasmi 可覆盖默认档/大档与竞技场（100–1000 单位 0.04–0.44 ms/tick `[原型未迁移]`），但工具链/确定性/状态序列化成本仍在——这是 deferred 而非 P2"
           },
           {
-            "line": 756,
+            "line": 760,
             "token": "0.5 ms",
             "tokens": [
               "0.5 ms"
@@ -20602,7 +20602,7 @@
             "context": "- **Mod 叠加**：Mod 可用 `New` 加规则、用 `PatchOp` 改权重/冷却、用 `When(HasMod(...))` 做条件规则；规则求值是确定性模拟的一部分（每端同跑），**不通过钩子出箱**；规则性能预算归 20/13（规则求值 ≤0.5 ms/tick 目标与事件索引选择性列为 20 章验收，不在本章重开预算）。"
           },
           {
-            "line": 775,
+            "line": 779,
             "token": "8 条",
             "tokens": [
               "8 条"
@@ -20611,7 +20611,7 @@
             "context": "> 依据：`synthesis/ideas/I-09-arena-programming/verdict.md`（主进程 2026-12-17 裁决；探索/辩论摘要见 `exploration.md`/`debate.md`）。一句话裁决：**可编程竞技场不进 V1 主线**；采纳 P0 离线 spike（A-lite + B，共享 Arena IR，不建 "
           },
           {
-            "line": 777,
+            "line": 781,
             "token": "8 条",
             "tokens": [
               "8 条"
@@ -20620,7 +20620,7 @@
             "context": "- **定位与范围**：竞技场是独立玩法模式（`Mode::Arena`，提议入口「竞技场/试炼场」），**不进 V0/V1 范围、不阻塞主线**（U37/U40 先做出完整可玩的整体游戏）。P0 只做离线 spike：A-lite（可视化规则积木/卡牌）+ B（数据 DSL 竞技场，共享 Arena IR）的可行性、闭集规则语言、确定性语义（固定 tick"
           },
           {
-            "line": 795,
+            "line": 799,
             "token": "12 个",
             "tokens": [
               "12 个"
@@ -20659,7 +20659,7 @@
       "terms": {
         "hits": [
           {
-            "line": 245,
+            "line": 247,
             "rule": "old-16b-manual",
             "category": "review",
             "severity": "warn",
@@ -20705,7 +20705,7 @@
             "section": null
           },
           {
-            "line": 219,
+            "line": 221,
             "style": "见 NN 章",
             "start": 90,
             "end": 96,
@@ -20714,7 +20714,7 @@
             "section": null
           },
           {
-            "line": 415,
+            "line": 419,
             "style": "见 NN 章",
             "start": 129,
             "end": 141,
@@ -20723,7 +20723,7 @@
             "section": "10.5"
           },
           {
-            "line": 610,
+            "line": 614,
             "style": "见 NN 章",
             "start": 262,
             "end": 268,
@@ -20781,7 +20781,7 @@
         },
         {
           "file": "从零开始的全新worldbox文档大全（也是最初的草案）/23-多人联机与Mod架构.md",
-          "line": 245,
+          "line": 247,
           "severity": "warn",
           "type": "term_review",
           "message": "[old-16b-manual] 16 B — A-01 现行口径为 16 B 热层，人工核对是否与字段注册表一致"
@@ -22938,7 +22938,7 @@
       "slug": null,
       "present": true,
       "lines": 1635,
-      "cjk": 60241,
+      "cjk": 60263,
       "minWords": 4500,
       "wordOk": true,
       "header": {

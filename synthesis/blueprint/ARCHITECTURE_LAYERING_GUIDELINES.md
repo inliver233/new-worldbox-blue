@@ -1,7 +1,7 @@
 # 《新世界盒》架构分层与扩展性强制规范（ARCHITECTURE_LAYERING_GUIDELINES）
 
 > **性质**：后续所有编码/审校/合并子进程的**必读强制规范**（U38/D38、U39/D39）。与 `CONTRACTS-R0.md`、`SHARED_CONTEXT.md`、`GAME_DEV_REQUIREMENTS.md` §6、`game/docs/DEV_STANDARDS.md` 同级；冲突时以 `CONTRACTS-R0.md` 为最高权威，其次本规范。首轮基线审校：`synthesis/qa/arch-layering-u38.md`（`main @ d422a0c`）。
-> **2026-12-18 修订（D44/D45，fix-patrol-f-r2）**：`wb_app` 允许依赖以 D44（`CONTRACTS-R0.md` §8.5 `V04-CRATE-01`，v0.4 候选）为准：L4 可依赖下层 L0–L3（含 `wb_world/wb_data/wb_path/wb_headless`）；下层不得反向依赖 L4；`wb_headless→wb_app` 仍禁。M-14 后 `HashCadence` 规范类型在 `wb_core::hash`，`wb_api`/`wb_save` 仅重导出；`wb_net` 本地副本须删除/改名（`fix/patrol-c-r2` 在飞）。
+> **2026-12-18 修订（D44/D45，fix-patrol-f-r2）**：`wb_app` 允许依赖以 D44（`CONTRACTS-R0.md` §8.5 `V04-CRATE-01`，v0.4 候选）为准：L4 可依赖下层 L0–L3（含 `wb_world/wb_data/wb_path/wb_headless`）；下层不得反向依赖 L4；`wb_headless→wb_app` 仍禁。M-14 后 `HashCadence` 规范类型在 `wb_core::hash`，`wb_api`/`wb_save` 仅重导出；`wb_net` 本地副本须删除/改名（修复中：另一子进程正改 `wb_net` 代码；`fix/patrol-c-r2` `9c0a2bb` 已改名 `NetHashCadence` 待合 main）。
 > **适用范围**：`E:/新worldbox项目调查/game` 的 13 个 active crate（`wb_core, wb_api, wb_data, wb_path, wb_world, wb_mod, wb_render, wb_sim, wb_save, wb_net, wb_narrative, wb_app, wb_headless`）；`wb_script` 为保留名，不创建；不新增 `wb_ui`/`wb_engine` crate（R0 13 crate 冻结；若必须新增走 `[CONTRACT-CHANGE]` 主进程裁决）。
 > **检查方式**：每轮实现审校（D38）与常设巡检（U39）按下文 G1–G12 逐条判定；`workspace/scripts/check_layering.mjs` 为自动门禁。
 
