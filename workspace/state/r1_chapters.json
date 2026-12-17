@@ -83,7 +83,9 @@
       "doc": "10",
       "slug": "render-pixel-art",
       "agent": "a93ca850351404a22",
-      "status": "dispatched"
+      "status": "done",
+      "words": 26614,
+      "finished_at": "2026-12-17T11:14:43.105Z"
     },
     {
       "doc": "07",

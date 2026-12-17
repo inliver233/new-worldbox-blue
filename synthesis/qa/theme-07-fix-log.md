@@ -28,7 +28,7 @@
 
 ## 验证
 
-- `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` → 见回执（tree/relative links ok）。
-- `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts` → 见回执（format ok）。
+- `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` → `ok: 20 note(s) tree and relative links verified`（exit 0）。
+- `AGENT_NOTE_ROOT=synthesis/themes/notes npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-format.ts` → `ok: 20 note(s) verified`（exit 0）。
 - 主文检索：`PATH_TICK_BUDGET`、`1000 µs`、`每 tick 1 ms`、`prototype-results.md 尚不存在`、`未产出实测`、`待实测回填` 命中 0；`〔R0:C-04/STG-4P〕`、`〔R0:C-04/GATE-08〕`、`EV-P07`…`EV-P12` 命中见正文。
 - 执行摘要中文字数 546（≤600）；一句话结论 54 字。

@@ -11,7 +11,7 @@
 
 ### 0.1 一句话结论
 
-《新世界盒》的内容底座是 **5 张相互外键约束的 RON 原型表**——`items.ron`（物品，双轨：Bulk 资源账本 + Entity 实体物品）、`buildings.ron`（建筑/蓝图）、`recipes.ron`（配方）、`tech.ron` + `eras.ron`（科技 DAG 与 7 时代）、`jobs.ron`（职业/工作模板）——它们共同挂接在已裁决的 `Job` 状态机（C-01）、`Market/GoodMap`（D-05）、`BlueprintDef` 三档建造（07 §5.7）与 `CreatureDef.drops`（20 章）之上；首批交付 **240+ 物品（含 27 战利品）、100+ 建筑、40+ 配方、54 项科技、46 个职业**，全部可由 `wb_data::validate()` 静态校验、由确定性整数公式驱动。
+《新世界盒》的内容底座是 **5 张相互外键约束的 RON 原型表**——`items.ron`（物品，双轨：Bulk 资源账本 + Entity 实体物品）、`buildings.ron`（建筑/蓝图）、`recipes.ron`（配方）、`tech.ron` + `eras.ron`（科技 DAG 与 7 时代）、`jobs.ron`（职业/工作模板）——它们共同挂接在已裁决的 `Job` 状态机（C-01）、`Market/GoodMap`（D-05）、`BlueprintDef` 三档建造（07 §5.7）与 `CreatureDef.drops`（20 章）之上；首批交付 **271 物品（含 27 战利品）、105 建筑、87 配方、55 项科技、52 个职业**，全部可由 `wb_data::validate()` 静态校验、由确定性整数公式驱动。
 
 ### 0.2 与已裁决口径的一致性清单（本文不得越过）
 
@@ -28,7 +28,7 @@
 | 9 | 超凡通道 | 神力 = `CommandKind::Power(PowerOp)`；无第二套法术系统 | 神器/图腾/圣典只给 `Modifier`、`Favor`、`PowerOp` 参数与解锁引用，不造法术 | `CONTENT_WORLD_LORE.md:160-166` |
 | 10 | 物品双轨 | `ItemTrack::{Bulk, Entity}`：资源账本 vs 实体物品；容器 ≤2 层 | 每件物品必填 `track`；Entity 物品单件一 `ItemId`，带 `quality/durability` | 草案 `07-…md:167-176`；专题 15 §P6 |
 | 11 | 三档建造 | B0 抽象建造 / B1 简化工地 / B2 四阶段工地；档位由逻辑状态决定不由相机决定 | 所有建筑共用 `BlueprintDef`，表内给四阶段造价与 `work_ticks`，三档共用 | 草案 `07-…md:649-658`；C-03 |
-| 12 | 科技/时代 | 政权级 `Realm.era`；科技 DAG + Kahn 无环校验；E0–E6（E5/E6 可选） | 7 时代（5 固定 + 2 可选）共 54 项科技；时代只是 DAG 的里程碑门槛 | `CONTENT_WORLD_LORE.md:206-233` |
+| 12 | 科技/时代 | 政权级 `Realm.era`；科技 DAG + Kahn 无环校验；E0–E6（E5/E6 可选） | 7 时代（5 固定 + 2 可选）共 55 项科技；时代只是 DAG 的里程碑门槛 | `CONTENT_WORLD_LORE.md:206-233` |
 | 13 | 命名/本地化 | 稳定 snake_case id；中文为源语言；`Meaning → NameBase` 两步法 | 物品/建筑/科技/职业 id 全局唯一；`loc.<类>.<id>.name/.desc`；科技名可按文化前后缀变体 | `CONTENT_WORLD_LORE.md:807-870` |
 | 14 | 脚本边界 | I-01 B（数据 DSL + Mod overlay）；I-03 B 分阶段（RON + 校验 + overlay） | 不依赖脚本；新增条目只改 RON 数据 + `validate()` | `CONFLICT_ADJUDICATION.md:72,80` |
 
@@ -71,7 +71,7 @@
 
 ---
 
-## 1. 物品目录（≥80 种；本版 240+）
+## 1. 物品目录（≥80 种；本版 271）
 
 ### 1.1 分类与字段（`ItemDef`）
 
@@ -306,6 +306,18 @@
 | `amber` | 琥珀 | Mineral | uncommon | Gather | 2.60 | 1 | 20 | — | E | 珠宝/药材/贸易品 |
 | `crystal` | 水晶 | Mineral | rare | Mine | 8.00 | 2 | 20 | — | B | 灵晶原料/建筑装饰 |
 | `meteor_iron` | 陨铁 | Mineral | epic | Drop(meteor) | 30.00 | 6 | 20 | — | B | 星铁武器/神器材料；陨石事件产出 |
+
+#### 1.3.10b 金属锭 `Mineral`（7；`good: Ingot`）
+
+| id | 中文名 | 类别 | 稀有度 | 来源 | 基价 | 重 | 堆叠 | 腐坏 | 轨 | 用途 tags 与效果 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `ingot_copper` | 铜锭 | Mineral | common | Craft | 2.50 | 10 | 100 | — | B | 青铜/铜器/铸币原料；good: Ingot |
+| `ingot_tin` | 锡锭 | Mineral | uncommon | Craft | 3.00 | 10 | 100 | — | B | 青铜原料；good: Ingot |
+| `ingot_bronze` | 青铜锭 | Mineral | uncommon | Craft | 4.00 | 10 | 100 | — | B | 青铜工具/武器/铸币；good: Ingot |
+| `ingot_iron` | 铁锭 | Mineral | uncommon | Craft | 5.00 | 12 | 100 | — | B | 铁器/钢/机械；good: Ingot |
+| `ingot_steel` | 钢锭 | Mineral | rare | Craft | 10.00 | 12 | 50 | — | B | 板甲/火器/铁路/工厂；good: Ingot |
+| `ingot_silver` | 银锭 | Mineral | rare | Craft | 4.00 | 10 | 50 | — | B | 银饰/货币/祭器；good: Ingot |
+| `ingot_gold` | 金锭 | Mineral | rare | Craft | 20.00 | 10 | 50 | — | B | 金饰/金币/神器；good: Ingot |
 
 #### 1.3.11 木材 `Wood`（7）
 
@@ -751,7 +763,7 @@ academy → library → grand_library；dock → shipyard；caravanserai → war
 
 ---
 
-## 3. 配方与生产链（≥30 条；本版 69）
+## 3. 配方与生产链（≥30 条；本版 87）
 
 ### 3.1 `RecipeDef` 字段与效率公式
 
@@ -788,11 +800,11 @@ if progress ≥ recipe.work_ticks:  progress −= recipe.work_ticks; 消耗输�
 - **工单生成**：由 `WorkOrderDef`（库存阈值/缺料/缺房/损坏 → `CraftJob` 模板，草案 07 §10）驱动；`CraftJob.steps = [GoTo(facility), Craft{recipe, count}]`，与建造共用 `Job` 状态机与 `transfer` 守恒。
 - **腐败**：产出若 `spoil_ticks` 有值则设 `Item.spoil_at = tick + spoil_ticks × env_mult / 1000`（`cold_cellar` 2000、盐渍 3000、干燥气候 1500、淋雨 667），在 40 tick 周期结算，损耗记 `lost.spoiled`。
 
-### 3.2 配方总表（69 条）
+### 3.2 配方总表（87 条）
 
 > 记法：`A×2 + B×1 → C×3`；**工时**为 `work_ticks`；**技能**为 `(SkillId, 最低等级)`；**副产物**写作 `物品×数量@‰`；**条件**为空则无。未写科技 = 设施自带门槛。`field` 类配方的输入为种子、产出为收获。
 
-#### 3.2.1 食物与饮料链（15）
+#### 3.2.1 食物与饮料链（16）
 
 | id | 设施 | 科技 | 输入 → 输出 | 工时 | 技能 | 副产物 | 条件 |
 |---|---|---|---|---|---|---|---|
@@ -815,7 +827,7 @@ if progress ≥ recipe.work_ticks:  progress −= recipe.work_ticks; 消耗输�
 
 > 注：`brew_beer` 的 `herb_bitter` 可由 `herb_common` 以 `dried` 形态替代（`Consume{kind: herb_common, qty: 1, optional: true}` 的占位；正式数据直接写 `herb_common`）。
 
-#### 3.2.2 田间与采集（6）
+#### 3.2.2 田间与采集（9）
 
 | id | 设施 | 科技 | 输入 → 输出 | 工时 | 技能 | 副产物 | 条件 |
 |---|---|---|---|---|---|---|---|
@@ -829,7 +841,7 @@ if progress ≥ recipe.work_ticks:  progress −= recipe.work_ticks; 消耗输�
 | `milk_animal` | `corral` | `herding` | `奶牛/羊×1 → milk×3` | 20 | animal_handling 1 | — | 需草料（`straw`）；`needs_live_animal=true` |
 | `fish_weir` | `weir` | `fishing` | `— → fish×6` | 100 | fishing 1 | `pearl×1@20`（reef 邻接） | 季节 春/夏/秋；冬季冰封减产 50% |
 
-#### 3.2.3 木材、造纸与石料链（16）
+#### 3.2.3 木材、造纸与石料链（20）
 
 | id | 设施 | 科技 | 输入 → 输出 | 工时 | 技能 | 副产物 | 条件 |
 |---|---|---|---|---|---|---|---|
@@ -854,7 +866,7 @@ if progress ≥ recipe.work_ticks:  progress −= recipe.work_ticks; 消耗输�
 | `make_glass` | `kiln` | `glassmaking` | `sand×2 + firewood×2 → glass×1` | 80 | glassmaking 1 | — | — |
 | `make_pottery` | `pottery` | `pottery` | `clay×2 + firewood×1 → porcelain×2` | 50 | pottery 1 | — | — |
 
-#### 3.2.4 矿石—金属—工具/武器链（14）
+#### 3.2.4 矿石—金属—工具/武器链（19）
 
 | id | 设施 | 科技 | 输入 → 输出 | 工时 | 技能 | 副产物 | 条件 |
 |---|---|---|---|---|---|---|---|
@@ -916,7 +928,7 @@ if progress ≥ recipe.work_ticks:  progress −= recipe.work_ticks; 消耗输�
 | `make_map` | `library` | `writing` | `paper×2 + ink×1 → map_region×1` | 80 | cartography 2 | — | — |
 | `make_totem_hearth` | `carpenter` | `fire_ritual` | `log×2 + resin×1 + cloth×1 → totem_hearth×1` | 60 | carpentry 1 | — | — |
 
-> 合计 69 条（15 + 9 + 20 + 19 + 11 + 8 + 4 中去除重复计数后按 id 去重为 69；样例文件收录 12 条：`mill_flour, bake_bread, saw_plank, smelt_bronze, smelt_iron, forge_iron_sword, grow_grain, brew_ale, tan_leather, weave_cloth, make_potion_heal, mint_coin`）。
+> 合计 87 条（16 + 9 + 20 + 19 + 11 + 8 + 4）；样例文件收录 12 条：`mill_flour, bake_bread, saw_plank, smelt_bronze, smelt_iron, forge_iron_sword, grow_grain, brew_ale, tan_leather, weave_cloth, make_potion_heal, mint_coin`）。
 
 ### 3.3 六条典型生产链图解
 
@@ -1041,7 +1053,7 @@ seed_herb(0.80) --herb_garden 100t--> herb_common×3 (+herb_blood@100‰) ──
 | `discovery` | `Option<DiscoveryReq>` | 否 | 事件/贸易/征服/机遇发现条件（`DiscoveryDef`） | — |
 | `names` | `Option<[RaceNameVariant]>` | 否 | 文化/种族命名变体（§4.4） | 前缀/后缀在词表内 |
 
-### 4.3 科技总表（54 项，按时代）
+### 4.3 科技总表（55 项，按时代）
 
 > 列说明：**前置** = `requires`；**学习** = `设施 Lx / 学习者数 / 技能门槛`；**研究点** = `cost.points`（另需 `cost.items` 时在括号内写材料，如 `+木16+矿12`）；**解锁** = 建筑 / 配方 / 职业 / 单位 / 政策 / 神力效率（`powers` 千分比，如 `fire 1150` = 神力效率 ×1.15，实现取“效果千分比”）。`work_mult` 为全局工作乘子（千分比，默认 1000）。
 
@@ -1057,7 +1069,7 @@ seed_herb(0.80) --herb_garden 100t--> herb_common×3 (+herb_blood@100‰) ──
 | `hide_working` | 制皮 | `hunting` | `campfire` L1 / 1 / leatherwork 0 | 20 | 建筑 `tent, tannery`；配方 `tan_leather`；护甲 `hide_armor, leather_cap`；职业 `tanner` |
 | `oral_tradition` | 口传 | `fire_keeping` | `campfire` L1 / 2 / lore 0 | 20 | 建筑 `shrine, totem, cemetery`；物品 `totem_ancestor`；职业 `shaman`；允许 `Folk` 信仰；政策 `oral_law` |
 
-#### E1 部落时代（8 项）
+#### E1 部落时代（9 项）
 
 | id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
 |---|---|---|---|---|---|
@@ -1174,7 +1186,7 @@ seed_herb(0.80) --herb_garden 100t--> herb_common×3 (+herb_blood@100‰) ──
 
 ---
 
-## 5. 职业与工作（≥30 种；本版 46）
+## 5. 职业与工作（≥30 种；本版 52）
 
 ### 5.1 `JobDef` 字段与 `JobKind` / `JobStep` 对齐（C-01）
 
@@ -1207,13 +1219,13 @@ seed_herb(0.80) --herb_garden 100t--> herb_common×3 (+herb_blood@100‰) ──
 
 ### 5.2 技能、经验与晋升链
 
-- **技能表（`SkillId`，42 个，`skills.ron` 注册，可扩展）**：`farming, foraging, hunting, fishing, logging, mining, masonry, carpentry, smithing, smelting, cooking, brewing, butchering, tanning, weaving, tailoring, pottery, glassmaking, herbalism, alchemy, medicine, animal_handling, combat, archery, riding, sailing, trade, research, lore, religion, performance, governing, law, accounting, building, gemcutting, shipbuilding, trapping, scavenging, firekeeping, cartography, milling, minting`。
+- **技能表（`SkillId`，43 个，`skills.ron` 注册，可扩展）**：`farming, foraging, hunting, fishing, logging, mining, masonry, carpentry, smithing, smelting, cooking, brewing, butchering, tanning, weaving, tailoring, pottery, glassmaking, herbalism, alchemy, medicine, animal_handling, combat, archery, riding, sailing, trade, research, lore, religion, performance, governing, law, accounting, building, gemcutting, shipbuilding, trapping, scavenging, firekeeping, cartography, milling, minting`。
 - **等级与经验**：`skills: BTreeMap<SkillId, u8>`（0–10；XP 0–1000，每级 100 XP；`research-humans-…md:1107`）。等级档：学徒 0–2 / 熟手 3–5 / 师傅 6–8 / 宗师 9–10。
 - **经验来源**：每完成 `JobStep::Work/Craft` 一次 `xp += xp_per_action × (1000 + morale_bonus) / 1000`（确定性整数）；`xp ≥ 1000 → level += 1, xp −= 1000`（封顶 10）。
 - **晋升**：`promote_to` 只是候选池；个体是否转岗由效用/权重（技能匹配、收入、需求、文化偏好）与岗位空缺决定，不由 `JobDef` 强制；`JobRole` 由「缺口 × 价格 × 技能」驱动（`research-humans-…md:781`）。
 - **派工评分**（八因子，千分比整数，草案 07 §3.3）：`skill 30 / travel 20 / danger 15 / hunger 10 / urgency 15 / wait 10 / tool 5 / role 5`；候选桶 + Top-K + 每 tick 每 `(priority, kind)` ≤20×20 有界匈牙利匹配（贪心回退，`Matcher` 可替换）；`wait_full = 400`；抢占冷却 40 tick；预留 TTL 400 tick、16 tick 巡检。
 
-### 5.3 职业总表（46 个）
+### 5.3 职业总表（52 个）
 
 > 列说明：**JobKind** = 驱动桶；**建筑** = 所属设施（`—` = 野外/任意）；**技能(门槛)** = `SkillId min`；**JobStep 模板** = 有序步骤（简写：`GoTo→Work→Haul→HandOver`，`Craft(r)` 表示按配方 `r` 制作）；**产出 / 需求** = 主要产出或开工条件；**晋升链**。
 
@@ -1261,7 +1273,7 @@ seed_herb(0.80) --herb_garden 100t--> herb_common×3 (+herb_blood@100‰) ──
 | `magistrate` | 法官/执政 | Govern | `court_house`、`palace` | law 2 | `GoTo(court) → Work{25, skill:law}` | 稳定度 +；议案/审判 | `官员`（称号） |
 | `guard` | 守卫 | Patrol | `watchtower`、`barracks`、`gate` | combat 1 | `GoTo(post) → Patrol{radius} → Fight?` | 治安/预警；城门值守 | `soldier` |
 | `soldier` | 士兵 | Fight | `barracks` | combat 1 | `GoTo(post) → Patrol → Fight{target}` | 战斗；需 `Weapon/Armor` | `knight` |
-| `archer` | 弓手 | Fight | `training_ground` | archery 1 | `GoTo(post) → Fight{target, range}` | 远程战斗；需弓 + 箭 | `soldier` |
+| `archer` | 弓手 | Fight | `barracks` | archery 1 | `GoTo(post) → Fight{target, range}` | 远程战斗；需弓 + 箭 | `soldier` |
 | `knight` | 骑士 | Fight | `stable`、`keep` | riding 3 + combat 3 | `GoTo(post) → Fight{target, mounted}` | 重骑冲锋；需 `plate_armor/lance` | `officer`（称号） |
 | `sailor` | 水手 | Sail | `dock`、`shipyard` | sailing 1 | `GoTo(dock) → Sail{route} → Work{deck}` | 操船/装卸；三级船 | `navigator` |
 | `navigator` | 领航 | Sail | `dock`、`sky_shrine` | sailing 2 + cartography 2 | `GoTo(dock) → Sail{route, avoid}` | 航线规划；偏航 −50% | `captain`（称号） |
@@ -1301,6 +1313,332 @@ seed_herb(0.80) --herb_garden 100t--> herb_common×3 (+herb_blood@100‰) ──
 > 口粮校验：成人 5–6 营养单位/年（`research-humans-…md:1097`）= 每 100 tick 约 1.4 单位；`grain` 1.0 单位/件 → 1 名农夫（`grain 8/100t`）可养约 5–6 人，与「1 农夫养 5 人」的经典比例一致。
 
 ---
+
+## 6. 物品/建筑/科技数据结构 Schema、统计与平衡
+
+### 6.1 RON 样例（节选；完整见 `data/items_buildings_tech.sample.ron`）
+
+```ron
+// items.ron 节选
+ItemDef(
+  id: "iron_sword", name_zh: "铁剑", cat: Weapon, rarity: Rare,
+  source: [Craft], price_q12: 57344, weight_cw: 9, stack: 1, spoil_ticks: None,
+  track: Entity, good: Some(Weapon), tags: ["weapon", "melee", "iron"],
+  use: Weapon(type: Cut, dmg: 17, reach: 1, range: 0, cooldown: 22, armor_pen: 1, ammo: None),
+  loc: "item.iron_sword",
+),
+ItemDef(
+  id: "grain", name_zh: "谷物", cat: Food, rarity: Common,
+  source: [Farm], price_q12: 4096, weight_cw: 2, stack: 500, spoil_ticks: Some(4800),
+  track: Bulk, good: Some(Grain), tags: ["staple", "seed_source"],
+  use: Food(nutrition_q8: 256, morale: 0, water_q8: 0),
+  loc: "item.grain",
+),
+
+// buildings.ron 节选
+BuildingDef(
+  id: "house_small", name_zh: "小屋", cat: Housing, footprint: (2, 2), rotatable: true,
+  era: 1, tech: Some("permanent_housing"),
+  stages: [
+    Stage(name: Foundation, materials: [("stone", 4)], min_workers: 1, progress_per_worker_tick: 2),
+    Stage(name: Frame, materials: [("log", 6)], min_workers: 2, progress_per_worker_tick: 2),
+    Stage(name: Envelope, materials: [("log", 4), ("stone", 2)], min_workers: 2, progress_per_worker_tick: 3),
+    Stage(name: Roof, materials: [("log", 4)], min_workers: 1, progress_per_worker_tick: 3),
+  ],
+  work_ticks: 120, deps: [], inputs: [], outputs: [], workers: 0, jobs: [],
+  maintenance: [("log", 2)], durability: 100, salvage: [300, 400, 500, 600],
+  repair_cost: [("log", 2)], upgrade_to: Some("house_large"), capacity: 6, indoor: true,
+  races: [], biome_req: [], priority_class: Housing, effects: [], loc: "bld.house_small",
+),
+
+// recipes.ron 节选
+RecipeDef(
+  id: "smelt_iron", facility: "forge", tech: Some("smelting"),
+  inputs: [Consume(kind: "ore_iron", qty: 2, optional: false),
+           Consume(kind: "charcoal", qty: 1, optional: false)],
+  outputs: [("ingot_iron", 1)], byproducts: [], work_ticks: 100,
+  skill: Some(("smelting", 2)), tool: Some("bellows"), batch_max: 8,
+  spoil_ticks: None, quality_from_skill: true, conditions: None, good_equiv: Some(Ingot),
+),
+
+// tech.ron 节选
+TechDef(
+  id: "bronze_tools", name_zh: "青铜工具", era: 2,
+  requires: ["smelting", "stone_tools"],
+  cost: TechCost(points: 70, items: [("log", 16), ("ore_iron", 12)]),
+  learn: LearnReq(facility: "forge", facility_level: 1, learners: 2, skill: Some("smithing"), min_skill: 1),
+  unlocks: Unlocks(buildings: [], recipes: [], jobs: ["blacksmith"], items: ["ingot_bronze"],
+                   units: ["bronze_infantry"], policies: [], powers: {}, work_mult: 1300,
+                   maintenance: [], enables_era: None),
+  names: Some([RaceNameVariant(race: "human_hearth", name: "青铜术")]),
+  loc: "tech.bronze_tools",
+),
+
+// jobs.ron 节选
+JobDef(
+  id: "smelter", name_zh: "冶炼工", kind: Craft, buildings: ["forge", "ember_vault"],
+  skill: ("smelting", 1), tool: Some("hammer"),
+  steps: [GoTo(Site), Craft(recipe: "smelt_iron", count: 1), HandOver(to: Store)],
+  xp_per_action: 8, promote_to: ["blacksmith"], needs: [], produces: ["ingot_iron"],
+  races: [], priority: 120, loc: "job.smelter",
+),
+
+// eras.ron 节选
+EraDef(
+  id: "bronze_age", era: 2, name_zh: "青铜时代", requires_techs: 6, requires_pop: 60,
+  requires_buildings: ["workshop"], requires_faith: Some((favor_min: 10)),
+  requires_other: [settled_ge: 0, housing_upgrade: 1, settlement_level: "Village"],
+  world_rule_flag: None, enables_events: ["first_bronze_pour", "first_wall", "shrine_raised"],
+),
+```
+
+> 注：样例中 `ToolKind::Bellows`/`Some("bellows")` 为示意；正式枚举以 `tools.ron` 登记为准（`Axe, Pick, Hammer, Saw, Net, Spear, Cart, Knife, Hoe, Sickle, Shovel, Plow, Bellows`）。`Craft(recipe: …)` 为 `JobStep::Craft{recipe, count}` 的简写。
+
+### 6.2 价格区间与粮本位（Q12 定点）
+
+- **粮本位**：`price_q12` 以 `Grain = 4096` 为锚；T0 阶段一切价值以「粮」计；T2 起 `Coin` 作为普通商品进入 `GoodMap`（面值 `4096 = 1.00 粮`），工资/税/贸易可用粮或币（`barter_ratio` 允许以物易物）；**不做一般均衡**（D-05）。
+- **价格区间（`[设计初值]`）**：原材料/燃料 0.10–1.50 粮；食物/饮料 0.10–4.50；药材 0.30–6.00；织物/皮革 1.20–9.00；工具 0.40–16.00；武器 0.10（弹药）–120.00；护甲 1.20–260.00；奢侈品 3.00–60.00（战利品 8–300）；书籍/图腾 0.50–18.00；神器 0（不可交易）；魔法素材 9.00–400.00；金币 20.00。
+- **T1 价格反馈（Project Alice 简化，Q12/Q16 整数化）**（`themes/09-…md:121-163`；D-05）：
+
+```text
+每 40 tick 对每个 Market × Good 更新一次：
+  supply = 期初库存 + 本周期产出 + 可信在途
+  demand = 本周期消费 + 预留 + 外销订单
+  r      = demand × 4096 / max(supply, 1)                 # Q12
+  p_sell = min(r, 4096);  p_buy = min(4096 × 4096 / max(r, 1), 4096)
+  x      = p_sell − p_buy                                 # Q12, ∈ [−4096, 4096]
+  delta  = x × (4096 + (2048 + x / 6)) / 4096             # 对应 (1 + (0.5 + x/6)·x)·x，Q12
+  price' = clamp(price + price × delta / 4096 × speed_q16 / 65536, price_min, price_max)
+  ema'   = (4 × ema + price') / 5                         # 0.8/0.2 阻尼
+  confidence' = clamp(confidence × min(r, 4096²/r) / 4096 + 180, 6, 65536)   # +1/365≈180（Q16）
+```
+
+- `speed = 0.02 → speed_q16 = 1311`；`smoothing = 0.0075 → 492`（仅用于置信度/EMA 混频）；`confidence` 初值见 §6.3；置信度低时波动放大（`delta × (65536 + (65536 − confidence) / 2) / 65536`，可选 P2）；价格夹在 `[price_min, price_max]`（默认 `[base/2, base×2]`；Coin 为 `[base×7/8, base×9/8]`；Luxury 为 `[base/2, base×3]`）。
+
+### 6.3 T0 基准价格表（24 商品）与 T1 价格弹性 / 置信度参数
+
+> 16 个 `Good` 为 `GoodMap` 定长槽（D-05）；8 个 `ext` 为扩展商品（`BTreeMap` 或 T1 可选槽）。`speed=0.02`、`smoothing=0.0075` 对全部商品相同（首次调参只动 speed，`themes/09-…md:329`）；`conf₀` 为开局置信度（Q16 小数）；`ε` 为需求价格弹性（Q8 定点，负值）；`floor/target/ceiling` 为 T0 补货阈值（单位：件）。
+
+| # | 商品（Good / ext） | 映射物品 | T0 基准价（Q12） | 价带 [min, max]（Q12） | floor/target/ceiling | conf₀ | ε | 备注 |
+|---:|---|---|---:|---|---|---|---:|---|
+| 1 | `Grain` | `grain` | 4096 (1.00) | [2048, 8192] | 40/120/240 | 0.80 | −0.25 | 粮本位锚 |
+| 2 | `Flour` | `flour` | 6144 (1.50) | [3072, 12288] | 20/60/120 | 0.60 | −0.30 | — |
+| 3 | `Bread` | `bread` | 10240 (2.50) | [5120, 20480] | 20/50/100 | 0.60 | −0.35 | 腐坏 600 tick |
+| 4 | `Meat` | `raw_meat` | 3686 (0.90) | [1843, 7373] | 15/45/90 | 0.65 | −0.40 | 腐坏 200 tick |
+| 5 | `Fish` | `fish` | 2867 (0.70) | [1434, 5734] | 15/45/90 | 0.65 | −0.45 | 冬季供给 −50% |
+| 6 | `Hide` | `raw_hide`、`fur` | 2458 (0.60) | [1229, 4915] | 10/30/60 | 0.50 | −0.30 | 狩猎副产 |
+| 7 | `Wood` | `log` | 3072 (0.75) | [1536, 6144] | 40/120/240 | 0.70 | −0.20 | — |
+| 8 | `Plank` | `plank` | 3277 (0.80) | [1638, 6554] | 20/60/120 | 0.55 | −0.25 | — |
+| 9 | `Stone` | `stone` | 2048 (0.50) | [1024, 4096] | 30/90/180 | 0.70 | −0.20 | — |
+| 10 | `Ore` | `ore_copper/tin/iron` | 5734 (1.40) | [2867, 11469] | 15/45/90 | 0.45 | −0.15 | 按铁矿石计 |
+| 11 | `Ingot` | `ingot_iron`（及铜/锡/青铜/钢） | 20480 (5.00) | [10240, 40960] | 8/24/48 | 0.40 | −0.10 | 按铁锭计 |
+| 12 | `Tool` | `axe/pick/hammer/saw/…` | 20480 (5.00) | [12288, 40960] | 4/10/20 | 0.40 | −0.20 | 按铁斧计 |
+| 13 | `Weapon` | `iron_sword` 等 | 57344 (14.00) | [36864, 114688] | 2/6/12 | 0.35 | −0.15 | 按铁剑计 |
+| 14 | `Cloth` | `cloth/linen/wool_cloth` | 4915 (1.20) | [2458, 9830] | 10/30/60 | 0.50 | −0.30 | — |
+| 15 | `Coin` | `coin` | 4096 (1.00) | [3584, 4608] | 50/200/800 | 0.90 | 0.00 | 货币锚，价带 ±12.5% |
+| 16 | `Luxury` | `spice/glass/porcelain/jewelry_*/wine/…` | 20480 (5.00) | [10240, 61440] | 4/10/20 | 0.30 | −0.60 | 高弹性，价带 ×0.5–3 |
+| 17 | ext `Potion` | `potion_heal` | 24576 (6.00) | [12288, 49152] | 2/6/12 | 0.30 | −0.50 | 需 `alchemy` |
+| 18 | ext `Seed` | `seed_grain` | 1229 (0.30) | [614, 2458] | 20/60/120 | 0.55 | −0.20 | 留种 `earmarked` |
+| 19 | ext `Ale` | `ale` | 4915 (1.20) | [2458, 9830] | 10/30/60 | 0.45 | −0.40 | 节庆需求 + |
+| 20 | ext `Herb` | `herb_common` | 1638 (0.40) | [819, 3277] | 8/24/48 | 0.40 | −0.35 | 按寻常草计 |
+| 21 | ext `Leather` | `leather` | 7373 (1.80) | [3686, 14746] | 8/24/48 | 0.45 | −0.25 | — |
+| 22 | ext `Charcoal` | `charcoal` | 1843 (0.45) | [922, 3686] | 15/45/90 | 0.60 | −0.15 | 冶炼刚需 |
+| 23 | ext `Salt` | `salt` | 3277 (0.80) | [1638, 6554] | 6/18/36 | 0.45 | −0.25 | 防腐/腌渍 |
+| 24 | ext `Glass` | `glass` | 12288 (3.00) | [6144, 24576] | 2/6/12 | 0.35 | −0.45 | 需 `glassmaking` |
+
+> **置信度增长**：每周期 `+1/365`（Q16 约 +180，封顶 65536；下限 6）；开局可选预演 200–800 步（每步 1 个 40 tick 周期，纯配置，不依赖构建宏；`themes/09-…md:329`）。`exp_pb/act_pb`（期望/实际购买概率）初值 0.5，按 P2 公式更新。`Market` 结构见 `themes/09-…md:289-325`（`MarketGood` 32 B × 16 = 512 B + 劳动带；≈1 KiB/聚落）。
+
+### 6.4 工时、产出速率与平衡约束
+
+| 量 | 设计区间 | 说明 / 校验 |
+|---|---|---|
+| 配方 `work_ticks` | 20–400 tick | 单批 1 工人；批次数 = 100 tick / `work_ticks`（1.5–5 批/100 tick） |
+| 施工 `work_ticks` | 20–640 tick | 四阶段合计；`builder` 每 tick `work_done += 1 × 千分比乘子`；石屋 120、大屋 220、石堡 520、大庙 600 |
+| 建筑 `durability` | 50–400 | 默认 100；城墙/石堡 300；奇观 400 |
+| 科技 `cost.points` | 15–300 | 每时代 7–10 项；时代累计约 150 / 330 / 520 / 730 / 960 / 1320 |
+| 价格区间 | 见 §6.2 | 一切配方：`Σ(outputs×price) / Σ(inputs×price) ∈ [1.15, 1.90]`（工艺）；田间 `[1.5, 3.0]`（含地力/季节风险） |
+| 食物营养 | 0.5–2.2 单位/件 | 成人 5–6 单位/年 → 1 农夫养 5–6 人 |
+| 武器伤害 | 4–30（普通） / 攻城 80–120 | 冷却 20–90 tick；DPS 普通 ≤ 1.5/tick、神话 ≤ 4/tick |
+| 护甲值 | 1–10/通道 | 板甲 9/8/6；龙鳞甲 10/8/6/火 10 |
+| 住房容量 | 1 格 ≈ 2.5–3 人 | 小屋 6、大屋 10、长屋 12、宅邸 14 |
+| 仓储 | 堆场 255/格；仓库 600；大仓 2000；谷仓 2000 | 粮/木/矿 999 以上用 `i32` |
+| 科技学习速率 | 每 40 tick 周期 `+= Σ learners.skill` | **注意**：草案 08 §3 `learn_tick` 按 tick 累加；按 40 tick 周期调用才使 20 点科技 ≈ 1–3 周期（见 INBOX 上报） |
+| 维护 | 每 40 tick 扣料 | 扣不出 → `durability −5`；归零失效 |
+| 商队 | 1 支/路线/40 tick | 价差 > 运输 + 关税 + 风险才发车 |
+
+---
+
+## 7. 内容量产与校验
+
+### 7.1 数量统计（本文件 v1.0）
+
+| 表 | 条目数 | 分解 |
+|---|---:|---|
+| 物品 `ItemDef` | **271** | Raw 20 / Food 18 / Drink 8 / Tool 20 / Weapon 22 / Armor 13 / Clothing 12 / Herb 10 / Alchemy 10 / Mineral 17 / 金属锭 7 / Wood 7 / Stone 7 / Textile 9 / Luxury 12 + 战利品 27 / Artifact 11 / Fuel 4 / Currency 3 / Seed 8 / Totem 8 / Book 8 / Magic 10 |
+| 建筑 `BuildingDef` | **105** | Housing 13 / Storage 6 / Production 26 / Agriculture 7 / Military 8 / Faith 17 / Culture 8 / Admin 3 / Transport 8 / Wonder 4 / Myth 5 |
+| 配方 `RecipeDef` | **87** | 食物饮料 16 / 田间采集 9 / 木材石料 20 / 矿石金属 19 / 皮革织物 11 / 草药炼金 8 / 书籍图腾 4 |
+| 科技 `TechDef` | **55** | E0 7 / E1 9 / E2 8 / E3 10 / E4 8 / E5 7 / E6 6 |
+| 时代 `EraDef` | **7** | E0–E4 固定 5 + E5/E6 可选 2 |
+| 职业 `JobDef` | **52** | 采集/生产/建造/研究/信仰/行政/军事/航海/照护 九组 |
+| `JobKind` 桶 | 28 | 闭集，≤32 |
+| `SkillId` | 43 | 可扩展（`skills.ron`） |
+| 战利品映射 | 27 | 与 `creatures.sample.ron` 的 `drops.rare` 1:1 |
+| 样例文件 | 71 条 | `data/items_buildings_tech.sample.ron`：Item 16 / Building 12 / Recipe 12 / Tech 12 / Job 12 / Era 7 |
+
+### 7.2 覆盖自检
+
+| 检查项 | 目标 | 现状 |
+|---|---|---|
+| 16 `Good` 全部有物品映射 | 16/16 | ✅ Grain/Flour/Bread/Meat/Fish/Hide/Wood/Plank/Stone/Ore/Ingot/Tool/Weapon/Cloth/Coin/Luxury 均有 `good: Some(…)` |
+| 12 信仰的 `shrine` 均存在于建筑表 | 12/12 | ✅ §2.4 映射表 |
+| 12 种族均有 ≥2 个特色建筑 | 12/12 | ✅ §2.4 |
+| 7 时代各有 6–10 项科技 | 7/7 | ✅ 7/9/8/10/8/7/6 |
+| 6 条生产链均有 ≥3 个配方与完整图解 | 6/6 | ✅ §3.3 |
+| 每类目 ≥1 条 | 21/21 物品类目、11/11 建筑类目 | ✅ |
+| 所有 `Recipe.facility` 存在于建筑表 | 100% | ✅（`campfire` 亦可为设施） |
+| 所有 `Recipe.inputs/outputs` 存在于物品表 | 100% | ✅（`活畜`/`羊`/`奶牛` 为 `needs_live_animal` 占位，不是物品 id） |
+| 战利品 ↔ 生物掉落 | 27/27 | ✅ §1.4 |
+| 每件 Entity 物品有 `use` 或 `tags` | 100% | ✅ |
+| 科技 `requires` 无环 | 是 | ✅（按 era 单调，前置只指向同代或前代） |
+| 建筑 `upgrade_to` 无环 | 是 | ✅ §2.4 |
+
+### 7.3 命名规范（量产检查清单）
+
+1. `id` 只允许 `[a-z][a-z0-9_]{1,31}`；全局唯一（跨 5 张表也唯一，避免 `plank` 与建筑重名）。
+2. 物品 id 用「材质/属性 + 品类」：`iron_sword`, `hearth_shrine`（建筑用「功能」）；配方「动词_产物」：`smelt_iron`；科技「领域_对象」：`code_of_law`；职业「工种」：`blacksmith`；时代固定 7 个 id。
+3. `name_zh` ≤8 字（科技 ≤10），不含标点；同一类目内不得重名；科技文化变体不得与建筑/物品重名。
+4. 本地化键：`loc.item.<id>.name/.desc`、`loc.bld.<id>.name/.desc`、`loc.recipe.<id>.name`、`loc.tech.<id>.name/.desc`（+`@<race>` 变体）、`loc.job.<id>.name`；缺键由 `validate()` 报错（L2）。
+5. 图标 id：`icon_item_<id>`（28×28）/ `icon_bld_<id>`（32×32）/ `icon_tech_<id>`（32×32）/ `icon_job_<id>`（24×24），走 11/25 章注册表与 24 px 可辨检查。
+6. 禁止在 id 中出现种族名（种族差异用 `races` 字段或 `names` 变体表达；`longhouse` 等历史约定除外）。
+
+### 7.4 平衡约束与 lint（L1/L2/L3 门禁，与 20 章 §6.6 同构）
+
+| 层 | 检查 | 阻断级别 |
+|---|---|---|
+| L1 Schema | RON 可解析；必填字段；枚举合法；`deny_unknown_fields`；范围（`price_q12`、`weight_cw ≤600`、`work_ticks`、`permille ≤1000`、`footprint 1..=8`） | error |
+| L1 内容规则 | id 唯一；`extends/upgrade_to/requires` 无环（Kahn）；`stages` 非空；`outputs` 非空；`inputs` 至少 1 条必需 | error |
+| L2 引用完整性 | `good`、`biome_req`（⊆26 群系）、`tech`、`facility`、`inputs/outputs/byproducts`、`skill`、`job`、`races`（⊆12）、`shrines`、`drops.rare`（↔ 战利品 id）全部可达 | error |
+| L2 数值 Lint | 配方价值比 ∈ [1.15, 1.90]；价格在类目区间内；`tech.points ∈ 15..=300`；每时代科技数 6–10；`work_mult ∈ 1000..=2000`；`DPS` 上限；食物营养 ∈ [0.5, 2.2] | warning（CI 阻断 error） |
+| L2 覆盖门禁 | 16 Good 全覆盖；12 信仰 shrine 全覆盖；6 条链完整；战利品 27/27 | error |
+| L3 逻辑测试 | `bake_bread` 效率取最小/缺料 `Blocked`/副产物可复现（同种子同 tick）；`smelt_bronze` 触发 `first_bronze_pour`；`grow_grain` 冬季 `eff=0`；`learn_tick` 缺前置不涨点；`mint_coin` 价值守恒；腐败入 `lost.spoiled` | error |
+| L3 模拟 smoke | `wb_headless --seed 135 --ticks 40000 --scenario fire_to_realm`：`stock_balance_ok`、`Market` 价格收敛、无 `panic`、P99 tick 预算 | error |
+| L3 确定性 | 同种子 1 vs 8 线程 `world_hash` 相同；`data_hash` 变更旧档提示 | error |
+
+### 7.5 交叉引用表
+
+**(a) 生物掉落 → 物品（`CreatureDef.drops`，`creatures.sample.ron`）**
+
+| `drops` 字段 / 条目 | 映射物品 | 规则 |
+|---|---|---|
+| `meat: N` | `raw_meat` ×N | 1:1；`hunter`/`slaughter` 进账本；`N=0` 不产 |
+| `hide: 1` | `raw_hide` ×1 | 1:1；部分生物 → `fur`（羊/狼/熊等毛皮类由 `variant` 指定） |
+| `bones: 1` | `bone` ×1 | 1:1；巨兽 `bones: 4–12` |
+| `rare: [("trophy_*", 0.05)]` | 27 个战利品（§1.4） | 1:1；概率 `permille = prob × 1000`（0.05 → 50‰）；走派生流 `stream(seed, HUNT, creature_id, tick, salt)` |
+| `butcher.tool_req: "knife"` | `flint_knife` / `knife`（`ToolKind::Knife`） | 无刀屠宰效率 ×0.5 |
+| 特殊产物（由规则/变体挂接，非 `drops` 字段） | `red_dragon_scale`（赤龙）、`dragon_blood`（龙/赤龙）、`dragon_heart`（赤龙 0.05）、`phoenix_feather`（凤凰）、`unicorn_horn`（独角兽）、`spirit_essence`（亡灵类）、`ember_core`（火元素）、`pelt_white`（白化变体 0.02）、`living_wood`（树精/圣树）、`ivory`（猛犸/海象类）、`oil_animal`（鲸/海兽） | 挂 `CreatureDef.drops.rare` 或 `myth.loot_special`；`validate()` 校验物品存在 |
+| 驯化产物（非击杀） | 羊→`wool`/`milk`；牛→`milk`/`raw_meat`；鸡→`egg`；蜂→`honey`/`wax`；骆驼→运输/`milk`；猛犸→搬运 | 由 `corral`/`apiary`/`mammoth_pen` 配方表达（`needs_live_animal`） |
+| 海洋采集 | `pearl`（reef）、`coral_carving` 原料、`seaweed_fiber`、`fish`、`salt`（beach） | `weir`/`dock`/采集工单 |
+
+**(b) 生态 / 群系 → 资源与建筑**
+
+| 群系（26 中的相关项） | 采集/种植产出 | 关键建筑 | 备注 |
+|---|---|---|---|
+| `meadow` | `grain`, `berries`, `flax`, `herb_common`, `honey` | `farm_plot`, `orchard`, `apiary`, `herb_garden`, `corral` | 农耕第一优先；`grain_mother` 核心区 |
+| `grassland` / `savanna` | `root_veg`, 放牧（`wool/milk/meat/hide`） | `corral`, `yurt`, `round_tent` | 游牧/半人马；旱季 `moist` 跌 |
+| `grove` / `forest` | `log`, `hardwood`, `berries`, `mushroom`, `bark`, `resin`, `herb_*` | `lumber_camp`, `tree_dwelling`, `grove_shrine`, `herb_garden`, `apiary` | 精灵家园；伐木与护林冲突 |
+| `pine` | `log`, `hardwood`, `resin`, `fur` | `lumber_camp`, `tent` | 寒带木料/毛皮 |
+| `rainforest` | `spice`, `fruit`, `herb_mana`, `hardwood`, `bamboo` | `herb_garden`, `hatchery` | 高 NPP、疾病风险；Luxury 来源 |
+| `swamp` | `peat`, `fish`, `herb_poison`, `seaweed_fiber`, `clay` | `sun_dais`, `hatchery`, `weir` | 蜥蜴人/哥布林；疫病通道 |
+| `beach` / `shallow_sea` / `reef` | `fish`, `salt`, `pearl`, `sand`, `coral_carving` 原料 | `weir`, `dock`, `reef_hall`, `tide_shrine`, `lighthouse`, `shipyard` | 海民；港口与航线 |
+| `lake` / `pond` / `river` / `stream` | `fish`, `fresh_water`, `clay`, `sand` | `weir`, `mill`, `dock`, `bridge`, `cistern`, `aqueduct` | 聚落水源；磨坊需临水 |
+| `tundra` / `alpine` / `mountain` | `ore_*`, `coal`, `stone`, `marble`, `granite`, `flint`, `fur` | `minehead`, `quarry`, `bone_tent`, `mammoth_pen`, `stone_ring`, `deep_hall`, `roost_tower` | 矮人/巨民/龙裔；矿脉富集 |
+| `desert` / `badlands` | `salt`, `saltpeter`, `gem_*`, `clay`, `sand` | `cistern`, `caravanserai`, `sun_dais`, `mint`, `deep_pit`, `rift_stone` | 沙商民/哥布林；无水不可农耕 |
+| `volcano` | `obsidian`, `sulfur`, `ore_*`, `meteor_iron`（事件） | `ember_vault`, `dragon_shrine`, `forge`, `roost_tower` | 火山灰沃土两季后转肥；`volcano` 神力被 `Refused` |
+| `deep_sea` | `fish`（远洋）、`whale` 掉落 | `dock`（仅岸边）、`lighthouse`、`wonder_beacon` | 海怪风险；不可建港 |
+| `ice` / `falls` | 冰钓 `fish`（冬季） | `cold_cellar`（储冰）、`aqueduct`/磨坊（落差） | 冬季越河；蒸汽时代水力 |
+
+**(c) 天气 / 灾害 / 神力 → 建筑 / 物品**
+
+| 事件（`research-weather-disaster-powers.md`） | 受影响对象 | 缓解/反制物品与建筑 | 规则落点 |
+|---|---|---|---|
+| `drought`（旱） | `farm_plot` 产出 ×0.5；`weir` 减产；水井干涸 | `cistern`, `aqueduct`, `waterskin`, `fresh_water`；`cistern_irrigation` 科技 | `Recipe.conditions.weather`；`BldEffect` |
+| `flood` / `tsunami`（洪/海啸） | `stockpile`/`granary` 受潮（腐坏 ×1.5）；`dock`/`weir`/`bridge` 摧毁；木构受损 | `house_stone`, `stone_wall`, `keep`, `granary`（离水高地）；`lighthouse` 预警 | `HazardResist` 表（§2.5） |
+| `fire`（野火/神力火） | 木/茅草建筑 ×2 火伤；`palisade`, `sawmill`, `lumber_camp`, `tent`, `yurt` | `house_stone`, `kiln`, `stone_wall`；`fire_flask`/`torch` 慎用；`campfire_keeper` | `HazardResist`；`Burns` 接口 |
+| `coldwave` / `snow`（寒潮） | 作物停长；体温下降；`weir` 冰封 | `snow_garb`, `fur_cloak`, `fur_hat`, `wool_cloak`, `tent`；`cold_cellar`；`campfire` | `ItemUse.Armor.warmth`；`season` 条件 |
+| `heatwave`（热浪） | 食物腐坏 ×1.3；体温上升；体力消耗 + | `straw_hat`, `turban`, `cold_cellar`, `waterskin`, `fresh_water` | 同上 |
+| `volcano`（火山） | `ember_vault`/`dragon_shrine`/`forge` 摧毁；`obsidian`/`sulfur` 喷出；`ground_mod=2` | `stone_wall` 抗性 +；`ember_vault` 修复快；`relic_forge_heart` | §2.5 表；`WorldMap::edit` |
+| `quake`（地震） | 建筑耐久 `−=45×M×(1−d/R)`；`minehead`/`deep_pit`/`deep_hall` 易塌方 | `granite` 建材（抗震 +15%）；`keep`/`cathedral` 抗性；`relic_oath_stone` | §2.5 表；`HazardResist` |
+| `meteor` / `meteor_shower` | 建筑 120×power；点燃；产出 `meteor_iron`（陨石坑） | `myth_gate`/`consecrated_sanctum` 抗性；`meteor_iron` → 星铁武器 | §2.5 表；`Drop(meteor)` |
+| `tornado` / `hurricane` | 木构 +20–50%；`palisade`/`tent`/`yurt` 拔起；船只受损 | `house_stone`, `stone_wall`, `lighthouse` 预警；`myth_*` 免疫 | §2.5 表 |
+| `plague` / `locust`（疫/蝗） | 人口健康；`farm_plot` 被啃食；市场 `Grain` 需求激增 | `infirmary`, `potion_antidote`, `potion_fever`, `herbal_tea`, `bandage`, `cemetery`（−10% 传播）；`sanitation`；`heal` 神力 | `Medicine.cures`；`Hazard` |
+| `bless` / `curse` | 生产/战斗/生育修正；诅咒扩散 | `ward_evil`, `ceremonial_mask`, `totem_*`, `book_holy`；`bless` 神力反制 | `Modifier` 读点乘法 |
+| `consecrate` | 生成/升级圣地（`shrine`→`temple`/`cathedral`） | 12 信仰圣地建筑（§2.4）；`consecrated_sanctum` | `PowerOp` → 建筑 id |
+| `spawn_building` | 直接放置建筑（需合法地基，不绕过材料） | 任意 `BuildingDef` | `PowerOp` 参数 `kind: BuildingId` |
+| `relic_grant` / `ruin_relic` | 授予/遗迹产出神器 | `relic_*` 11 件（§1.3.15）；`relic_vault` 存放/重铸 | `Relic` 表；`mythic_age` 条件 |
+| `abundance` / `inspire` / `heal` / `fund` | 增产/研究/治疗/资源注入 | 增产 `orchard`/`apiary`；研究 `book_*`；治疗 `potion_*`；注入走 `released` 账本 | `PowerOp`；不凭空生成人口 |
+
+**(d) 信仰 / 种族 → 建筑 / 物品**
+
+| 信仰 / 种族 | 圣地建筑（`shrine`） | 特色建筑 | 特色物品 |
+|---|---|---|---|
+| `hearth_ancestors` 炉火先祖教 | `hearth_shrine` | `longhouse`, `granary`, `campfire` | `totem_hearth`, `totem_ancestor`, `bread`, `ale` |
+| `solar_order` 曦阳正教 | `sun_altar`（蜥蜴人 `sun_dais`） | `sun_altar`, `sun_dais`, `temple`, `cathedral` | `totem_sun`, `relic_sun_disc`, `ceremonial_mask` |
+| `moon_tide` 潮月教 | `tide_shrine` | `tide_shrine`, `sky_shrine`, `reef_hall` | `relic_tide_pearl`, `totem_tide`, `pearl` |
+| `storm_cult` 雷祀 | `altar_storm`（游群 `totem`） | `altar_storm`, `totem`, `war_drum_tower` | `totem_storm`, `relic_storm_spear` |
+| `forge_flame` 炉心火教 | `forge`（祖堂 `deep_hall`） | `forge`, `deep_hall`, `ember_vault`, `smithy` | `relic_forge_heart`, `ingot_bronze/iron/steel` |
+| `forest_breath` 林息自然教 | `grove_shrine` | `grove_shrine`, `tree_dwelling`, `herb_garden` | `relic_forest_seed`, `living_wood`, `herb_*` |
+| `abyss_sea` 渊海教 | `tide_shrine` | `tide_shrine`, `weir`, `lighthouse` | `relic_tide_pearl`, `coral_carving`, `dried_fish` |
+| `dragon_covenant` 龙脉圣教 | `dragon_shrine` | `dragon_shrine`, `ember_vault`, `roost_tower` | `relic_dragon_shed`, `dragon_glass`, `red_dragon_scale`, `dragon_blood` |
+| `grain_mother` 丰穰母教 | `granary` | `granary`, `farm_plot`, `bakery` | `charm_fertility`, `bread`, `cake`, `mead` |
+| `mountain_oath` 山契教 | `stone_ring` | `stone_ring`, `deep_hall`, `quarry` | `relic_oath_stone`, `granite`, `marble` |
+| `sleepers_whisper` 沉眠者秘教 | `deep_pit` | `deep_pit`, `minehead` | `relic_sleep_eye`, `spirit_essence` |
+| `void_chaos` 虚渊教 | `rift_stone` | `rift_stone` | `relic_void_shard`, `dragon_heart` |
+| 12 种族 | 见 §2.4 | 见 §2.4 | 特产：炉民 `grain/bread/cloth/porcelain`；逐水民 `raw_meat/raw_hide/wool_cloth/felt`；沙商民 `spice/coin/tool`；矮人 `ingot/tool/weapon/stone`；精灵 `log/living_wood/herb_*`；兽人 `raw_meat/raw_hide/粗制 weapon`；哥布林 `tool/ore/粗制 weapon`；海民 `fish/pearl/seaweed_fiber`；蜥蜴人 `fish/raw_meat/spice/herb_poison`；半人马 `raw_meat/raw_hide/wool_cloth`；巨民 `raw_meat/raw_hide/stone/ivory`；龙裔 `weapon/ingot/dragon_glass` |
+
+### 7.6 新增条目最小改动路径（无代码改动）
+
+| 新增 | 需要改的文件 | 步骤 |
+|---|---|---|
+| 物品 | `items.ron` + `loc` + 图标注册表 | ① 填 `ItemDef`（`id/name_zh/cat/rarity/source/price_q12/weight_cw/stack/track/good/tags/use`）→ ② 加本地化键 `loc.item.<id>.name/.desc` → ③ 若 `source: Craft` 加 `recipes.ron` 配方 → ④ 若 `Drop` 在对应 `CreatureDef.drops.rare` 引用 → ⑤ 图标 `icon_item_<id>` → ⑥ `validate()` |
+| 建筑 | `buildings.ron` + `loc` + 图标 | ① 填 `BuildingDef`（含四阶段 `stages`、`tech`、`upgrade_to`）→ ② 若为生产类在 `recipes.ron` 填 `facility` → ③ 若为圣地更新 `faiths.ron.shrine` → ④ 本地化与图标 → ⑤ `validate()`（无环、外键） |
+| 配方 | `recipes.ron` + `loc` | ① 填 `RecipeDef`（`facility/inputs/outputs/byproducts/work_ticks/skill/conditions`）→ ② 价值比 lint ∈ [1.15, 1.90] → ③ 在 `tech.ron.unlocks.recipes` 或 `facility` 默认配方列表登记 → ④ `validate()` |
+| 科技 | `tech.ron` + `loc` +（可选）`names` | ① 填 `TechDef`（`era/requires/cost/learn/unlocks`）→ ② 前置必须同代或前代 → ③ 解锁项全部已存在 → ④ 文化变体 → ⑤ Kahn 校验 |
+| 职业 | `jobs.ron` + `loc` | ① 填 `JobDef`（`kind ∈ 28 桶`、`skill`、`steps` 引用现有 `RecipeId`）→ ② `promote_to` 无环 → ③ `validate()` |
+
+---
+
+## 8. 结构化样例 `synthesis/blueprint/data/items_buildings_tech.sample.ron`
+
+- **文件**：`synthesis/blueprint/data/items_buildings_tech.sample.ron`（RON；`schema_version: 1`；顶层 `ContentSample(items, buildings, recipes, techs, jobs, eras)`）。
+- **条目数**：**71**（≥40 要求）：`ItemDef` 16、`BuildingDef` 12、`RecipeDef` 12、`TechDef` 12、`JobDef` 12、`EraDef` 7。
+- **覆盖**：
+  - 物品 16：`grain, bread, log, plank, stone, ore_iron, ingot_iron, iron_sword, hide_armor, potion_heal, herb_common, cloth, coin, relic_dragon_shed, dragon_scale_mail, seed_grain`（覆盖 Food/Weapon/Armor/Alchemy/Herb/Textile/Currency/Artifact/Seed/Wood/Stone/Mineral）。
+  - 建筑 12：`campfire, house_small, granary, forge, mill, bakery, sawmill, farm_plot, stone_wall, academy, hearth_shrine, dock`（覆盖 Housing/Storage/Production/Agriculture/Military/Faith/Culture/Transport）。
+  - 配方 12：`mill_flour, bake_bread, saw_plank, smelt_bronze, smelt_iron, forge_iron_sword, grow_grain, brew_ale, tan_leather, weave_cloth, make_potion_heal, mint_coin`。
+  - 科技 12：`fire_keeping, stone_tools, settled_farming, smelting, bronze_tools, iron_tools, writing, code_of_law, coinage, guilds, steam_engine, consecrated_lands`（覆盖 E0–E6）。
+  - 职业 12：`forager, farmer, lumberjack, miner, smelter, blacksmith, baker, weaver, scholar, priest, builder, hauler`。
+  - 时代 7：E0–E6。
+- **与完整 Schema 的差异**：① `names` 文化变体只在部分科技给出 1 条示例；② `conditions` 用简化 `Some(Season([Spring, Summer]))`；③ `stages` 仅对 `house_small` 展开四阶段，其余建筑用 `stages: default_four(...)` 省略写法并在注释标明总造价；④ `ToolKind` 以字符串形式书写（`Some("axe")`），正式数据为枚举；⑤ 省略 `loc`/`icon` 字段（由 `id` 派生）。所有条目自洽、外键指向样例内或本文件总表内已定义的 id。
+
+---
+
+## 9. 自测与回执
+
+**读完必须能回答的 8 问**：
+
+1. 物品双轨如何划分？→ §1.2：Bulk 进 `Stock`/`GoodMap`，Entity 单件一 `ItemId`；兑换只能由配方显式创建；16 商品映射固定。
+2. 价格怎么算？→ §6.2–6.3：粮本位 Q12（4096=1 粮）；T1 每 40 tick 按 `demand/supply` 反馈，`speed 0.02`、`smoothing 0.0075`、`EMA 0.8/0.2`、`confidence +1/365`，夹在价带内。
+3. 三档建造的差别？→ §2.2：B0 抽象（`BuildOrder` + 预留）、B1 单进度工地、B2 四阶段 `BuildSite` + `PartState`；档位由逻辑 LOD 决定不由相机。
+4. 配方效率如何整数化？→ §3.1：两级效率取最小、千分比乘子、`edelta = max(work_ticks × eff / 1000, 1)`、副产物走 `stream(seed, CRAFT, …)`。
+5. 7 个时代怎么进入？→ §4.1：政权级、年 400 tick 检查、人口/科技数/设施/信仰/其它五类阈值；E5/E6 默认关。
+6. 55 项科技怎么组织？→ §4.3：按时代 7/9/8/10/8/7/6；DAG 只指同代或前代；`unlocks` 覆盖建筑/配方/职业/物品/单位/政策/神力效率；文化变体见 §4.4。
+7. 职业如何与 C-01 对齐？→ §5.1：`JobDef` 纯数据；`JobKind` 28 桶；`JobStep` 8 变体；`JobPhase` 11 态；按 `(priority, kind)` 分桶匹配。
+8. 内容如何校验？→ §7.4：L1 Schema/规则、L2 引用/数值/覆盖、L3 逻辑/smoke/确定性三层门禁；`validate()` 启动期报错并输出 `ContentDiagnostic`。
+
+**本文件统计**：物品 271、建筑 105、配方 87、科技 55、时代 7、职业 52、战利品映射 27、交叉引用表 4 张；样例文件 71 条；`[设计初值]` 数值均可在平衡表调整，不构成实测结论。
+
+**待主进程/下游确认（已同步 INBOX）**：① 草案 08 §3 `learn_tick` 的调用频率（按 tick 或 40 tick 周期）；② `Good` 16 槽是否保留 `Potion` 扩展槽（`themes/09` P9 曾列 `Potion` 而 D-05 定长 16 不含）；③ 建筑 `campfire`/`stockpile`/`road` 等 1×1 非房间设施是否计入 `L0` 可见实体预算；④ 战利品是否进 16 商品 `Luxury` 槽（本文件默认 `good: None`，仅走实体轨）。
+
 
 
 

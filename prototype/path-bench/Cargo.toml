@@ -1,0 +1,14 @@
+[package]
+name = "path-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》寻路原型微基准：8×8 CSR 空间桶 / A* poll 分帧 / 流场 / PathQueue / PassGrid 适配（std-only）"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"

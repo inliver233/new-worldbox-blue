@@ -706,7 +706,7 @@
 
 - **事实**：A-01 写“热层 16 B/格”，其列举的 10 个字段 `biome u8 + elev i16 + water u8 + moist u8 + temp i8 + veg u8 + tree u8 + owner u32 + state u8 + flags u8` 实际合计 **14 B**（漏列 `flow_dir` 与 `resource`）；D-01 更晚、更具体，列出 11 个字段（补 `flow_dir u8`）= **15 B**，并写“按 R1 重排后凑 16 B，`rsv` 删除/并入”。
 - **统一口径（最终）**：**以 D-01 为准**——字段语义、`state` 位布局、`flags` 位布局、`flow_dir` 编码、暖层 `EcoDynamic` 全部按 D-01；第 16 B 补回 03 L63 既有、D-01 未删除的 **`resource u8`**（高 4 位矿种、低 4 位丰度；与 R-WG §1.1.2 的 12 字段注册表逐字节一致，且 PB §3.1 已按此 12 字段核算内存）。A-01 的数值结论（16 B/格、1024²=16 MiB、2048²=64 MiB）与全部语义结论保留；A-01 的 10 字段清单作“被 D-01 取代”处理，不再引用。
-- **最终 12 字段**：`biome, elev, water, moist, temp, veg, tree, owner, flags, flow_dir, resource, state`（偏移见 §4.1）。
+- **最终 12 字段**：`biome, elev, water, moist, temp, veg, tree, owner, flags, flow_dir, resource, state`（偏移见 CONTRACTS-R0 v0.2 `C-01/H-01..H-12`）。
 
 ### 3.2 其余口径统一（逐项）
 
@@ -715,7 +715,7 @@
 | 3.2.1 | `flow_dir` 的“无下游”编码 | 03 L98 与 R-WG §1.1.2 写“方向码 8=无下游”（3 位装不下 8，`8<<5` 溢出 u8）；D-01 写“低 5 位为河流等级，level=0 表示无下游、方向位清零；禁止 `8<<5`” | **D-01 优先**：高 3 位方向 0–7，低 5 位 level；无下游 = 整字节 `0x00`；`RiverClass` 由 `flux_est = 1 << level` 与 `gen_t` 阈值 `T/3T/9T/27T` 派生（level=0 → `flux_est=1` → None） |
 | 3.2.2 | 群系匹配 | 04 草案“第一匹配” vs D-07“后者覆盖” | **D-07**：有序表最后匹配者生效，`rocky-wasteland` 必须首位；04 改写 |
 | 3.2.3 | 段号 20/21/22 | R-WX §7.1 要 20 天气/21 信仰/22 世界规则；mod/LLM（rmm、theme-13/17）要 20 `mod_data`/21 `narrative_log`/22 `external_inputs` | **〔R0 v0.2 覆盖〕**：以 CONTRACTS-R0 v0.2 §3.4（`C-03/SAVE-00..22`）为唯一权威——20 `mod_data`、21 `narrative_log`、22 `external_inputs`；天气/灾害→16C、信仰/神话→16D、元素→18C、`ops`→11、`edit_log`→18D；**原 23–28 分配作废**；R-WX 的“22 世界规则”不设段（规则参数进 `rule_hash`/`data_hash`） |
-| 3.2.4 | 每格预算 16 B vs 20 B | R-WX 摘要/正文提“实为 20 B/格”；A-01/D-01 定 16 B | **16 B 热层为准**（R-WX 的 20 B 指 04 草案叠加后的实际错误值，不是目标）；R1 20/21 章按 §4.1 引用 |
+| 3.2.4 | 每格预算 16 B vs 20 B | R-WX 摘要/正文提“实为 20 B/格”；A-01/D-01 定 16 B | **16 B 热层为准**（R-WX 的 20 B 指 04 草案叠加后的实际错误值，不是目标）；R1 20/21 章按 CONTRACTS-R0 v0.2 `C-01/H-*` 引用 |
 | 3.2.5 | `wb_save` 是否依赖 `wb_sim` | R-SA §1.2 依赖表 `wb_save → wb_sim`；D-03 更晚：“`wb_save` 不依赖 `wb_sim` 实现” | **D-03 优先**：`wb_save` 只依赖 `wb_core`/`wb_data`/`wb_api`（经 `wb_api` 的只读快照类型/trait）；R-SA 表作被 D-03 取代 |
 | 3.2.6 | 13 §1.3 与 PB §3.7 | 13 §1.3 四档表用“抽象乡民”、无内容档；PB §3.7 建议修订列名（统计群体/抽象人口、内容档 C0–C2、实际地形内存） | 13 §1.3 为 owner，**数值上限沿用 13 §1.3**，列名/口径按 PB §3.7 修订（BL-C-16/BL-C-19） |
 | 3.2.7 | 阶段数 8 vs 9 | 12 §1 八阶段；02 §4 九步；13 §1.4 预算表九行（含 publish） | **〔R0 v0.2 覆盖〕**：主键＝**8 阶段（`Phase` 1..=8）＋`Publish` I/O 子步**（CONTRACTS-R0 v0.2 §2.1 `C-02/STAGE-01..08`、`STAGE-IO`）；9 行只是子步映射/预算行，不得写成“9 阶段/9 步” |

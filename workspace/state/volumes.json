@@ -5,64 +5,71 @@
       "id": "01",
       "slug": "01-overview-reference-architecture",
       "file": "synthesis/volumes/01-overview-reference-architecture.md",
-      "status": "done",
+      "status": "revising-r0v02",
       "agent": "aac061b6d93ff90b4",
       "started_at": "2026-12-17T10:30:17.889Z",
-      "finished_at": "2026-12-17T10:45:56.993Z"
+      "finished_at": "2026-12-17T10:45:56.993Z",
+      "review_round1": "synthesis/qa/volumes-review-round1.md"
     },
     {
       "id": "02",
       "slug": "02-world-grid-physics-climate",
       "file": "synthesis/volumes/02-world-grid-physics-climate.md",
-      "status": "done",
+      "status": "revising-r0v02",
       "agent": "af894ed33c3be88fe",
       "started_at": "2026-12-17T10:28:45.940Z",
-      "finished_at": "2026-12-17T10:45:04.370Z"
+      "finished_at": "2026-12-17T10:45:04.370Z",
+      "review_round1": "synthesis/qa/volumes-review-round1.md"
     },
     {
       "id": "03",
       "slug": "03-time-entities-ai-pathfinding",
       "file": "synthesis/volumes/03-time-entities-ai-pathfinding.md",
-      "status": "done",
+      "status": "revising-r0v02",
       "agent": "aa9914465e16bca58",
       "started_at": "2026-12-17T10:28:45.940Z",
-      "finished_at": "2026-12-17T10:45:56.997Z"
+      "finished_at": "2026-12-17T10:45:56.997Z",
+      "review_round1": "synthesis/qa/volumes-review-round1.md"
     },
     {
       "id": "04",
       "slug": "04-macro-civilization-economy-ecology-narrative",
       "file": "synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md",
-      "status": "done",
+      "status": "revising-r0v02",
       "agent": "a46d81d4226ac0cc8",
       "started_at": "2026-12-17T10:36:28.305Z",
-      "finished_at": "2026-12-17T10:52:42.356Z"
+      "finished_at": "2026-12-17T10:52:42.356Z",
+      "review_round1": "synthesis/qa/volumes-review-round1.md"
     },
     {
       "id": "05",
       "slug": "05-architecture-performance-gpu",
       "file": "synthesis/volumes/05-architecture-performance-gpu.md",
-      "status": "done",
+      "status": "revising-r0v02",
       "agent": "aa8c411397968f395",
       "started_at": "2026-12-17T10:28:57.684Z",
-      "finished_at": "2026-12-17T10:52:26.362Z"
+      "finished_at": "2026-12-17T10:52:26.362Z",
+      "review_round1": "synthesis/qa/volumes-review-round1.md"
     },
     {
       "id": "06",
       "slug": "06-data-save-modding-reverse-engineering",
       "file": "synthesis/volumes/06-data-save-modding-reverse-engineering.md",
-      "status": "done",
+      "status": "revising-r0v02",
       "agent": "ac98510d88c8554b0",
       "started_at": "2026-12-17T10:37:18.113Z",
-      "finished_at": "2026-12-17T10:52:16.824Z"
+      "finished_at": "2026-12-17T10:52:16.824Z",
+      "review_round1": "synthesis/qa/volumes-review-round1.md"
     },
     {
       "id": "07",
       "slug": "07-engineering-pitfalls-project-matrix",
       "file": "synthesis/volumes/07-engineering-pitfalls-project-matrix.md",
-      "status": "done",
+      "status": "revising-r0v02",
       "agent": "a21bcb6f0910fd05b",
       "started_at": "2026-12-17T10:37:18.115Z",
-      "finished_at": "2026-12-17T10:59:26.642Z"
+      "finished_at": "2026-12-17T10:59:26.642Z",
+      "review_round1": "synthesis/qa/volumes-review-round1.md"
     }
   ]
 }

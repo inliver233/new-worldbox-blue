@@ -274,30 +274,35 @@ impl Sim {
         let span_x = self.width.saturating_sub(16).max(1) as u32;
         let span_y = self.height.saturating_sub(16).max(1) as u32;
         let mut clusters: Vec<(i16, i16)> = Vec::new();
-        for _ in 0..4000 {
-            if clusters.len() >= cluster_need {
-                break;
-            }
-            let x = (8 + rng.below(span_x) as i32).min(self.width as i32 - 1) as i16;
-            let y = (8 + rng.below(span_y) as i32).min(self.height as i32 - 1) as i16;
-            let c = *self.world.cell(x, y);
-            if c.water > 0 {
-                continue;
-            }
-            if !matches!(c.biome, B_GRASSLAND | B_FOREST | B_SAVANNA | B_PINE_FOREST | B_BEACH) {
-                continue;
-            }
-            if let Some((sx, sy)) = site {
-                if (x as i32 - sx as i32).abs() + (y as i32 - sy as i32).abs() < 14 {
+        // 两遍：先优先开阔群系（草地/稀树草原），不足再接受森林/松林/海滩
+        'passes: for pass in 0..2 {
+            for _ in 0..4000 {
+                if clusters.len() >= cluster_need {
+                    break 'passes;
+                }
+                let x = (8 + rng.below(span_x) as i32).min(self.width as i32 - 1) as i16;
+                let y = (8 + rng.below(span_y) as i32).min(self.height as i32 - 1) as i16;
+                let c = *self.world.cell(x, y);
+                if c.water > 0 {
                     continue;
                 }
+                let open_ok = matches!(c.biome, B_GRASSLAND | B_SAVANNA);
+                let any_ok = matches!(c.biome, B_GRASSLAND | B_FOREST | B_SAVANNA | B_PINE_FOREST | B_BEACH);
+                if (pass == 0 && !open_ok) || (pass == 1 && !any_ok) {
+                    continue;
+                }
+                if let Some((sx, sy)) = site {
+                    if (x as i32 - sx as i32).abs() + (y as i32 - sy as i32).abs() < 14 {
+                        continue;
+                    }
+                }
+                if clusters.iter().any(|&(cx, cy)| {
+                    (cx as i32 - x as i32).abs() + (cy as i32 - y as i32).abs() < 28
+                }) {
+                    continue;
+                }
+                clusters.push((x, y));
             }
-            if clusters.iter().any(|&(cx, cy)| {
-                (cx as i32 - x as i32).abs() + (cy as i32 - y as i32).abs() < 28
-            }) {
-                continue;
-            }
-            clusters.push((x, y));
         }
         if clusters.is_empty() {
             if let Some(s) = site {
@@ -553,33 +558,39 @@ fn reserve_positions(
 }
 
 fn find_fire_site(world: &World, cx: i16, cy: i16, site: Option<(i16, i16)>) -> Option<(i16, i16)> {
-    for r in 3..=26i32 {
-        for dy in -r..=r {
-            for dx in -r..=r {
-                if dx.abs().max(dy.abs()) != r {
-                    continue;
-                }
-                let nx = cx as i32 + dx;
-                let ny = cy as i32 + dy;
-                if !world.in_bounds(nx, ny) {
-                    continue;
-                }
-                let x = nx as i16;
-                let y = ny as i16;
-                if let Some((sx, sy)) = site {
-                    if (x as i32 - sx as i32).abs() + (y as i32 - sy as i32).abs() < 10 {
+    // 两遍：先草地/稀树草原（中尺度火线），找不到再退而求其次接受任意有燃料陆地
+    for pass in 0..2 {
+        for r in 3..=30i32 {
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    if dx.abs().max(dy.abs()) != r {
                         continue;
                     }
-                }
-                let c = *world.cell(x, y);
-                // 在草地/稀树草原点火（避免一开始就点着整片森林，便于观察中尺度火线）
-                if c.water == 0
-                    && c.fire() == 0
-                    && matches!(c.biome, B_GRASSLAND | B_SAVANNA)
-                    && crate::ca::fire_fuel(c.veg, c.tree) >= 8
-                    && c.temp >= 8
-                {
-                    return Some((x, y));
+                    let nx = cx as i32 + dx;
+                    let ny = cy as i32 + dy;
+                    if !world.in_bounds(nx, ny) {
+                        continue;
+                    }
+                    let x = nx as i16;
+                    let y = ny as i16;
+                    if let Some((sx, sy)) = site {
+                        if (x as i32 - sx as i32).abs() + (y as i32 - sy as i32).abs() < 10 {
+                            continue;
+                        }
+                    }
+                    let c = *world.cell(x, y);
+                    let open_ok = matches!(c.biome, B_GRASSLAND | B_SAVANNA);
+                    if pass == 0 && !open_ok {
+                        continue;
+                    }
+                    if c.water == 0
+                        && c.fire() == 0
+                        && crate::ca::fire_fuel(c.veg, c.tree) >= 8
+                        && c.temp >= 8
+                        && c.veg >= 45
+                    {
+                        return Some((x, y));
+                    }
                 }
             }
         }

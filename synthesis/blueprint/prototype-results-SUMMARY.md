@@ -1,16 +1,24 @@
-# 原型结果摘要（2026-12-17）
-环境：i7-12700H/15.8GiB/Win11/rustc 1.100.1；RTX 3060 Laptop 560.94/Vulkan；详见 prototype-results.md。
+# 原型结果摘要（2026-12-17，v2）
+环境：i7-12700H（14C/20T/24MiB）/15.8GiB/Win11/rustc 1.100.1 release；渲染另用 RTX 3060 Laptop 560.94/Vulkan/wgpu 31.0.1；pixelfx 用 Node 24.11.1 单线程；详见 `prototype-results.md`（5 节：sim-core / script-bench / content-schema / render-demo / pixelfx）；数字台账 `evidence-ledger.md` v1.2 §7.2（EV-P01…P35，`【原型实测·开发机】`、`[原型未迁移]`）。
 
-## sim-core（11 单测，3 次中位）
+## sim-core（EV-P01…P16；11 单测，3 次中位）
 - CA 全图 1.79/7.74 ms/tick（1024²/2048²）；脏块跳过 2.1 µs–0.98 ms（最高 57×）；并行 2/4/8/20 线程 1.6/2.8–3.0/4.7–5.3/6.4–6.9×。
 - 空间哈希 1.0–1.1 µs；A* 短距 8.6 µs、长距 381 µs（944/1000 超 384）；流场建场 1.96 ms；存档 5.34 MiB 手写 1.22/1.38 ms、FNV 5.52 ms；调度 100 万条 0.705 vs 相位分组 0.103 ms。
 - 结论：2048² CA≈8 ms 预算 96%→须活跃块+远区积分；长线用流场；校验改 CRC/blake3；分频配相位分组；10k 哈希宜 CSR。
 
-## content-schema（10 单测全过）
-- 500 生物/5000 规则 2.79 MiB=157 ms（IO 109>解析 27>校验 9.5>合并 7>索引 1.1）；1000/20000 9.30 MiB=373 ms；均 0 错。
-- 匹配 top5 7.3/44.6 µs；500 事件/tick 约 22–32 ms≫0.5 ms→须事件×tag 倒排/原型缓存/编译 ID/周期分桶。DSL 须改 10 处（README §7.3）；未覆盖热重载/代码生成/本地化/规则执行。
+## script-bench 脚本 VM（EV-P25…P28；3 引擎 131,072 输入 0 不一致，3 次中位）
+- 单次 think（n=1000 中位）：Rhai **16.17 µs** / wasmi **0.418 µs** / wasmtime **0.149 µs**（n=10000 0.114 µs）；nop 0.104/0.074/0.014 µs。
+- 批量每 tick（N=100/1000/4000）：Rhai 1.66/16.78/73.50 ms；wasmi 0.049/0.445/1.474 ms；wasmtime 0.0118/0.123/0.573 ms。0.4 ms 子预算容量：Rhai ≈22–24 次、wasmi ≈810–1,085 次、wasmtime ≈2,791–3,390 次/tick。
+- 内存/实例：Rhai Scope ≈0.5 KiB、200 ns；wasmi 创建 32.4 µs、**69.6 KiB/实例**；wasmtime 10.3 µs、**79.2 KiB/实例** → **每实体一 wasm 实例不可行**（4000 实体 ≈272–309 MiB）；应每 worker/分区 1 实例 + 每实体状态区，或仅英雄/神话少量实例。
+- 限额：Rhai max_operations 10k/50k 中止 212.6/1077 µs；wasmi fuel 中止 4.6/23.7 µs；wasmtime 3.3/11.1 µs；think@10k 上限 0 失败。**坑**：wasmi 默认惰性翻译首调额外 +2905 fuel（Eager 后首调=稳态 794）。Rhai 不适合全员/高频（1000 单位竞技场 16.8 ms/tick）；wasmi 可作确定性默认后端，wasmtime 可选加速。
+- 未覆盖：host 导入调用、多线程分区 world_hash、wasmi Eager 全量回放、Lua/QuickJS 对照。
 
-## render-demo 渲染基准（wgpu 31.0.1 离屏 + Bevy 0.20.1 对照；3 次中位）
+## content-schema 内容校验（EV-P29…P32；serde+ron，10 单测全过）
+- 手写 data/：8 模板+45 生物（展开 64）+29 规则，78.3 KiB，0 错 0 警；invalid 样本 79 error/2 warn、22 类码。
+- 500 生物/5000 规则 2.79 MiB = 156.5 ms（IO 109.3 > 解析 27.0 > 校验 9.3 > 合并 7.1 > 索引 1.1）；1000/20000 9.30 MiB = 372.6 ms（IO 220.1 > 解析 94.2 > 校验 36.2 > 合并 14.0 > 索引 5.0）；均 0 错；堆 8.02/10.62 与 27.31/33.24 MiB。
+- 匹配 top5：7.30/44.6 µs（100 查询中位）；候选 ~1400（ev 733+周期 666）→位集 824→when 108→命中 59；500 事件/tick 约 22–32 ms≫0.5 ms→须事件×tag 倒排/原型缓存/编译 ID/周期分桶。DSL 须改 10 处（prototype/content-schema/README.md §7.3）；未覆盖热重载/代码生成/本地化/规则执行。
+
+## render-demo 渲染（EV-P17…P24；wgpu 31.0.1 离屏 + Bevy 0.20.1 对照；3 次中位）
 - 构建：独立 target、lto=false；89 依赖 91 s+本 crate 4.5 s；exe 7.24 MiB；4 单测+7 项 GPU 像素自测全过（2× 放大 0/921,600 不一致；瓦片 GPU=CPU 0/230,400 差异；Y 序/闪白/480×270 黑边/确定性/光照）。踩坑：共享 target 并发编译致 rustc 1.100.1 LLVM OOM（soft.rs 单循环算参数+调泛型 blit，改两段式修复）；Bevy 首次编译 374 s（~280 crate）、exe 43.2 MiB；Bevy Msaa 默认 Sample4 须显式 Off，高 DPI 须 scale_factor_override(1.0)。
 - 场景：640×360+最近邻 2×→1280×720；瓦片 3 层 1,330 实例（64×64 图集 4 MiB）；实体 16×24、8 物种×4 帧、单页 512² 1 MiB、5% 受击闪白；N=1k/5k/20k Y 排序；串行=每帧 submit+poll（无呈现），GPU=200 帧时间戳。
 - 实测（rt640 实例化单页 Y 排序，5 draw）：1k 串行 P50/P95 0.249/0.348、GPU 合计 P95 0.037 ms；5k 0.378/0.455、0.076；20k 串行 0.741/0.933/1.240 ms（1% low 806 FPS）、GPU 场景 0.136/0.138、合计 P95 0.151、流水线 0.189 ms/帧；CPU 分段 P95=更新 0.056+排序 0.130+构建 0.183+提交 0.249 ms。
@@ -19,3 +27,10 @@
 - Bevy 0.20.1 内置 Sprite（1,177 瓦片+20k 精灵，1280×720，Msaa::Off，AutoNoVsync）：最空闲 run P50 18.69/P95 21.19 ms、1% low 41.9 FPS；5 次中位 32.2（负载双峰 18.7–32.6）；5k 5.93、1k 2.70、0 1.28 ms；主调度 5.1+渲染/呈现 13.7（透明 pass GPU 2.8–3.0，余约 10 ms 为提取/排队/prepare CPU）。不达 60 FPS，比自研实例化串行慢 12–20×→支持 RD-05：20k 须自研实例批次或 LOD 压到 2k–5k。
 - 结论：60 FPS@万级精灵在独显达标且余量大，瓶颈在 CPU 构建/提交而非 GPU；RT+整数放大优于 native；实体图集须单页（单页+48 B 实例化+Y 排序=5 draw）；20k 全可见=34.5× 虚拟屏，与过绘≤2.5× 冲突（RD-23 确认）；纹理 9 MiB、上传 960 KB/帧，4×4096² 不可行（RD-17 成立）。
 - [待验证]：含呈现/vsync 端到端帧时间与空闲机复测；真实 2D 光照；Bevy 内自研实例批次；DPI 125%/150% 与相机亚像素吸附；多线程软渲染；集显/WebGL2 档。
+
+## pixelfx 像素特效（EV-P33…P35；Node 24.11.1 单线程；Rust 1.100.1 对拍）
+- 全量 `check.mjs`：**244 pass / 0 fail / 4 warn**，3m57.7s，exit 0；4 warn 为慢帧 4.4–5.3 ms（nuke/frost-breath/falling-leaves/snow；检查器阈值 >4 ms 仅 warn、文档写 2 ms）；库存 108 loop/136 once、112 pure/132 sim、73 act、全部 fps=30、最大 480×320、≤12 s。
+- 每帧（21 代表特效，V8 CPU 逐像素，ms）：小画布 0.1–1；320×180 全屏 2–4（rain 2.06/3.19 P95、storm 3.41/6.43、fog 2.05/3.03、snow 2.43/4.10）；核爆 400×320 5.05 中位 / 15.59 P95；composite 0.04–0.99；update 0.00–0.08；act draw 0.545–1.289 中位。
+- 资产：244 特效原始 RGBA 精灵表合计 **2,937.9 MB（≈2.94 GB）**、均值 12.04 MB、>2MB 189 / >10MB 76、最大核爆 132.32 MB；16:9 全屏类 23 个合计 979.3 MB（最大 79.1 MB）；rain PNG 2.94 MB → 解码 **52.73 MB** → **不可整库入库**；仅 ≤2 MiB/≤32 帧/非全屏可烘焙，其余走 WGSL 程序化。
+- Rust 对拍：`composite` 样本 `[255,102,51,255]`、Bayer 顶行 `1010` 与 JS 完全一致 → 公式可 1:1 移植（2.94 GB 原始资产不入库）。
+- 未覆盖：ffmpeg/esbuild 相关导出与画廊、全量 244 特效逐帧基准、WGSL 移植、Painter 全量移植。

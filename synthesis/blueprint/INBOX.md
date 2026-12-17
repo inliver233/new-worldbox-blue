@@ -717,3 +717,15 @@
 - 证据：`synthesis/qa/volumes-review-round1.md` §2–§8；`synthesis/volumes/01-…07-*.md`、`EXTRA_INDEX.md`；`synthesis/blueprint/CONTRACTS-R0.md`、`DECISIONS-BASELINE.md`、`PERF_BUDGET.md`、`evidence-ledger.md`、`INBOX.md`。
 - 影响范围：主进程（契约合并/存档段号/预算/注册表/SystemId/crate 表裁决）；分册 01–07、04 附录；R1 02/03/04/05/06/07/09/12/13/19/21/23/24/27 章。
 - 建议：① 先裁 4 项 P0：R0 C-03/SAVE 0–22 vs DB §4.6 20–28 vs 06 §3.3 混合表（06 自称权威）；阶段预算旧 PB 九行/GAP-P17 待裁 vs R0 C-04（8 阶段 4.00 ms、GAP-P17 已关）；16 B 注册表与 ElemChunk 终稿（R0 vs 02/05）；七册 0 处 `〔R0:…〕` 引用且 R0 未生效、DB 称 R0 不存在（建议合并为唯一 v1.0）。② 其余 P1：crate 表 10+5/14/16（wb_engine/wb_replay/wb_testkit）、wb_api 类型名、SystemId 两套、RNG salt/ctr vs SaltTag、I-01/I-02 回填陈旧（01/05/07）、群系语义（02/04 priority+break vs D-07 后者覆盖）、01 季=120 tick、人口术语、05 L428/03 L884/07 L425 错、powdertoy 锚点 3132–3136 实为 692–702。③ 可打回作者项：VR-13/14/15/17/18/20/21/22/23/24 及局部时间常量；VR-20 需补 01–04 主文 EXTRA_INDEX 登记。
+
+## [2026-12-17T23:58] from=r1-ch06 type=correction
+- 摘要：对 23:55 条目⑥的更正：`synthesis/blueprint/CONTENT_WORLD_LORE.md` 已在 R1 并行产出并落盘（2026-12-17 19:05，170 KB）；R1-CH06 已按其 §2.6（建镇门槛 ≥96 人/余粮 1 年/科技 ≥2/≥3 户/间距 ≥24 格）、§5.1（历法 400/100/40/240 不嵌套；月=账期月、日=仅昼夜相位）、§6（命名两步法 `Meaning→NameBase`、`SystemId::NAMING`、三级避重）回填正文 §1.8/§2.4/§2.8/§4.5/§5.6，孕期显示改为"3 季"；`wb_core::sys` 登记项追加 `NAMING`（候选 34）。剩余待 R2：`NameRecord.meaning_id` 与 `taken` 集合入档归属（12/22）、与文化向量/信仰字段逐字段对照（08/21）。
+- 证据：`synthesis/blueprint/CONTENT_WORLD_LORE.md` §2.6/§5.1/§6.1–6.3/§9.1；`06-人类个体与家庭.md` §1.8/§2.4/§2.8/§4.5/§5.6/§10/§13 O-06-11；`06-人类个体与家庭.fusion-notes.md` §9 #45/§11。
+- 影响范围：06、08、12、21、22、25、27；R1 波次 2 交叉审校。
+- 建议：主进程在 R1 合入 06 时以本节为准；12/22 在段表与 `Event`/命名接口回填时覆盖 `meaning_id` 与 `taken`。
+
+## [2026-12-17T23:58] from=r1-doc-10 type=correction
+- 摘要：更正上一条（23:55）第 ① 项：`synthesis/blueprint/prototype-results.md` 已于 19:10 更新并新增「render-demo 渲染基准（2026-12-17）」节，已纳入 render-demo 3 次中位与 Bevy 0.20.1 内置 `Sprite` 对照（B4）。**B4 结论：不达标**——20k（+1.2k 瓦片）@1280×720 最乐观 18.7 ms P50 / 21.2 ms P95 / 41.9 FPS 1% low（繁忙 31–33 ms）；5k 为 5.93 ms P50 / 7.78 ms P95；N=0 1.28 ms。自研 wgpu 48 B 实例化 rt640 20k 串行 P50 0.741 / P95 0.933 ms、1% low 806 FPS、GPU 0.151 ms；native 1280×720 1.197/1.551 ms。故 10 章 D-10-07/Q10-02 已改为「内置 `Sprite` 保留 ≤约 2k–5k 可见/低配/远景；20k 走自研 48 B 实例批（单页实体图集）」，§3.3/§3.4 增「实体图集必须单页」约束，§9.4 表改用 3 次中位。**仍未更新**：`PERF_BUDGET.md` §2.2/§5 GAP-P02 与草案 13 §7 仍写 `results/` 为空；EV-P17…EV-P24 未登记；B3（单块脏块重建）、B9（字体/UI）、B10（截图回归完整项）仍缺；render-demo 光照为简化 pass（无阴影/法线）。
+- 证据：`synthesis/blueprint/prototype-results.md` §「render-demo 渲染基准（2026-12-17）」（L230–320）；`prototype/render-demo/results/{summary_table.md,bevy_20k_run1..5.json,bevy_scaling_*.json,bench_run1..3.json,selftest.json}`；`synthesis/blueprint/r1-changes/CH-10.md`。
+- 影响范围：同 23:55 条目（`PERF_BUDGET.md`、13 §7、14、25、26、02/R4）。
+- 建议：主进程按 19:10 版 `prototype-results.md` 登记 EV-P17…EV-P24 并回填 `PERF_BUDGET.md` 与 13 §7；R4 在 `wb_render` 内实现 48 B 实例批（单页实体图集 + 16-bit 基数排序）并复测 B5；补 B3/B9/B10；其余（Gale 漏列、过绘分档同步）同 23:55 条目。

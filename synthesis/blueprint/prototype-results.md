@@ -326,3 +326,70 @@
 - 4 页图集 + 「页内 Y 排序 + 页间固定层带」的折中方案遮挡正确性；实体单页 4096² 的实际填充/上传耗时。
 - 多线程/分块 CPU 软渲染（若需无 GPU 降级）；`bevy_ecs_tilemap` / 内置 `TilemapChunk` / `bevy_light_2d` 的实测对照。
 - 手机/集显/WebGL2 档位（downlevel limits：2D 纹理 2048、UBO 16 KiB）下的 20k 精灵表现。
+
+## pixelfx 像素特效库实测（2026-12-17）
+
+- **对象与路径**：上游 `repos/ext-pixelfx/`（patch-gg/pixelfx v0.3.1，commit `5294518ce7c72e48b6100a744596e0acf57f2826`，MIT（字体除外）；纯 JS/ESM、零运行时依赖、244 特效/21 类）；实验脚本与日志在 `prototype/pixelfx-demo/`（`check-all.log`、`bench.mjs`/`bench-out.txt`、`sheetsize.mjs`、`port_check.rs`/`port_check.out`、`filters-README.md`、`sf-blog.txt`）。完整调研见 `synthesis/blueprint/ext-research-pixelfx.md`（下称 X-PX）。
+- **硬件/运行时**：`12th Gen Intel(R) Core(TM) i7-12700H`（14C/20T，24 MiB L3）/ 15.8 GiB / `Microsoft Windows 11 Home China 10.0.26100`；Node `24.11.1`（V8 单线程；测试期间有背景负载）；Rust 对拍 `rustc 1.100.1`（`-O`，单文件、无第三方 crate）。
+- **命令与口径**：
+  - 全量自检：`node tools/check.mjs`（cwd=`repos/ext-pixelfx`，全量 244 特效，墙钟 3 分 57.7 s；9 类规则：meta 完整性/禁 `Math.random`/act 结构/越界/one-shot 末帧/循环无缝/调色板孔洞/确定性/慢帧（>4 ms 仅 warn，exit 0））。
+  - 每帧耗时：`node prototype/pixelfx-demo/bench.mjs`——21 个代表特效各跑 90 帧（one-shot 取 `min(150, round(duration×30))`），按 `meta.fps=30` 逐帧计时 `update`/`draw`/`composite`，取每帧中位与 P95；另测 4 个 `act`（`update`+`draw`）。单次运行、无重复；单位 ms。
+  - 资产体积：`node prototype/pixelfx-demo/sheetsize.mjs` 按 `frames = max(1, round(duration×fps) + (loop?0:1))`、`bytes = frames×w×h×4`（1×、未裁剪）估算 244 特效原始 RGBA 精灵表体积（脚本只打印、不写盘；输出见 X-PX §4.3）。
+  - Rust 对拍：`rustc -O port_check.rs -o port_check.exe && ./port_check.exe`——按 `fx.js:100-130` 重写 `composite()`、按 `painter.js:9-10` 重写 4×4 Bayer 阈值，样本 `0xff336699`/`0x000000ff`（lightK=1）与 50% 抖动行，与 `bench.mjs` 的 JS 输出对比。
+- **口径限制**：JS/V8 CPU 逐像素，不是 Rust/WGSL 性能；无 GPU 参与；`bench.mjs` 只覆盖 21/244 特效；测试机有背景负载；`--gif/--mp4`（缺 ffmpeg）与画廊构建（缺 esbuild）未执行。
+
+### 自检与库存（`check-all.log`、`bench-out.txt` 顶部）
+
+| 基准项 | 规模 | 实测 | 备注 | 硬件 |
+|---|---|---|---|---|
+| `check.mjs` 全量自检 | 244 特效 / 21 类 | **244 pass / 0 fail / 4 warn**；墙钟 **3 分 57.7 s**；exit 0 | 4 warn 均为慢帧：`explosions/nuke` 4.5 ms、`ice/frost-breath` 5.3 ms、`weather/falling-leaves` 4.9 ms、`weather/snow` 4.4 ms；检查器阈值 >4 ms 仅 warn，文档写“<2 ms”与检查器不一致 | i7-12700H/20T · Win11 · Node 24.11.1 |
+| 库存统计 | 244 特效 | loop 108 / once 136；pure 112 / sim 132；act 73、actor 73、drawBack 66；全部带 options、全部 fps=30 | 画布最大 480×320，时长 ≤12 s；尺寸分布 <120:63、120–199:88、200–319:63、≥320:30 | 同上 |
+
+### 每帧耗时（21 个代表特效，ms，中位/P95；`bench-out.txt` 第一张表）
+
+| 特效 | 类型 | 画布 | 帧数 | update 中位 | draw 中位 | draw P95 | composite 中位 | total 中位 | 硬件 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| `fire/torch` | pure | 72×120 | 90 | 0.000 | 0.396 | 0.639 | 0.126 | 0.523 | 同上 |
+| `fire/campfire` | pure | 128×128 | 90 | 0.002 | 0.850 | 1.660 | 0.185 | 1.036 | 同上 |
+| `water/ripples` | pure | 136×52 | 90 | 0.001 | 0.795 | 1.415 | 0.074 | 0.870 | 同上 |
+| `water/waterfall` | pure | 144×136 | 90 | 0.002 | 1.817 | 3.405 | 0.211 | 2.029 | 同上 |
+| `weather/rain` | pure loop | 320×180 | 90 | 0.002 | 2.062 | 3.194 | 0.448 | 2.511 | 同上 |
+| `weather/storm` | pure loop | 320×180 | 90 | 0.002 | 3.406 | 6.432 | 0.357 | 3.766 | 同上 |
+| `weather/snow` | pure loop | 320×180 | 90 | 0.003 | 2.431 | 4.100 | 0.412 | 2.846 | 同上 |
+| `weather/fog` | pure loop | 320×180 | 90 | 0.001 | 2.046 | 3.026 | 0.425 | 2.473 | 同上 |
+| `transitions/crt-off` | pure | 320×180 | 60 | 0.001 | 0.849 | 3.118 | 0.360 | 1.210 | 同上 |
+| `transitions/pixel-dissolve` | pure | 320×180 | 66 | 0.001 | 2.382 | 4.015 | 0.536 | 2.919 | 同上 |
+| `lightning/lightning-strike` | sim | 240×264 | 90 | 0.012 | 0.373 | 2.654 | 0.402 | 0.788 | 同上 |
+| `explosions/small-explosion` | sim | 300×240 | 150 | 0.008 | 0.296 | 2.440 | 0.413 | 0.717 | 同上 |
+| **`explosions/nuke`** | sim | 400×320 | 150 | 0.078 | **5.052** | **15.589** | 0.986 | **6.116** | 同上 |
+| `arcane/portal` | pure loop | 152×116 | 90 | 0.002 | 4.197 | 5.110 | 0.227 | 4.426 | 同上 |
+| `ui/level-up` | sim+act | 176×138 | 96 | 0.019 | 0.532 | 1.721 | 0.214 | 0.765 | 同上 |
+| `moves/sword-combo` | sim+act | 264×150 | 89 | 0.014 | 0.769 | 2.303 | 0.253 | 1.035 | 同上 |
+
+> act 段（`update`+`draw`，180 步内，ms，中位/P95）：`melee/sword-slash` 0.545 / 2.157（48 步）、`moves/sword-combo` 1.263 / 3.186（125 步）、`ui/level-up` 1.289 / 3.512（108 步）、`status/burning` 0.673 / 1.045（180 步）。`update` 极便宜（0.000–0.078 ms），成本几乎全在逐像素 `draw`：小画布 0.1–1 ms、320×180 全屏 2–4 ms、400×320 核爆 5.05 ms 中位 / 15.6 ms P95。
+
+### 精灵表原始体积与 Rust 对拍
+
+| 项目 | 结果 | 备注 | 硬件 |
+|---|---|---|---|
+| 全库原始 RGBA 精灵表（`sheetsize.mjs`） | **2,937.9 MB（≈2.94 GB）**；均值 12.04 MB/特效 | >2 MB 189 个、>5 MB 125 个、>10 MB 76 个；最大 `explosions/nuke` 400×320×271 帧 = **132.32 MB** | i7-12700H/20T · Win11 · Node 24.11.1 |
+| 16:9 全屏类（`isScreen`） | 23 个，合计 **979.3 MB**，最大 79.1 MB | `weather/{aurora,clouds,fireflies,fog,snow}` 各 320×180×360 帧 = 79.10 MB | 同上 |
+| 单表实测（`render.mjs --sheet`） | `weather/rain` 240 帧 → PNG 3840×3600（磁盘 2.94 MB，**解码 52.73 MB**）；`fire/torch` 60 帧解码 1.98 MB | 解码后 RGBA8 才是 GPU 纹理内存口径；雨即使转 8 位索引色仍约 13 MB | 同上 |
+| Rust 对拍：`composite()` 样本 | JS `[255,102,51,255]` = Rust `[255,102,51,255]` | 两缓冲 color+light 合成公式 1:1 一致（`port_check.rs`/`port_check.out`） | rustc 1.100.1 · `-O` |
+| Rust 对拍：4×4 Bayer 顶行（alpha=0.5） | JS `1010` = Rust `1010` | 有序抖动阈值 `(v+0.5)/16` 1:1 一致 | 同上 |
+
+### 对蓝图性能预算的结论
+
+1. **自检门禁可迁移，但须修三个缺口**：`check.mjs` 9 条规则零依赖、约 216 行，覆盖越界/脏收尾/循环缝/调色板孔洞/同机确定性/act 结构，244 特效全过；但 warn 不阻断 CI、只查 `Math.random` 不查 `Date`、慢帧阈值 4 ms 与文档 2 ms 矛盾且未绑定预算。建议 14/25 章按 X-PX PF 建议改写为 `fx_check`：warn 分级、查 `Date`、阈值引自本预算。
+2. **JS CPU 逐像素只适合当配方/离线烘焙，不能作运行时**：320×180 全屏 2–4 ms/帧、核爆 5.05 ms 中位 / 15.6 ms P95（V8 单线程），会吃掉整步预算的相当比例且不可控；全屏天气（雨/雪/雾/极光）与大型神力应走低分辨率 RT 上的无状态 WGSL pass，小画布 one-shot 才考虑烘焙。[推断]
+3. **原始精灵表 2.94 GB 绝不可整库入库**：单张核爆 132 MB、全屏天气 65–79 MB、雨解码 52.7 MB（medium 64 MiB 纹理预算的 20%+）；准入建议（25 章）：单表解码 RGBA ≤2 MiB 或索引色/降帧 ≤1 MiB、帧数 ≤32、非 16:9 全屏，否则走 WGSL 程序化；按准入筛选前不得引入任何资产包。
+4. **公式可逐字节移植**：`composite`（color over + light 加色）与 4×4 Bayer 阈值在 Rust 与 JS 输出完全一致；可作 `wb_render::fx` CPU 参考/烘焙器与 WGSL 合成的数值契约。难点不在合成而在 Painter 的坐标/形状/配方与资产管线。
+5. **语义适配**：pixelfx 为侧视 2D（y 向下、重力 950 px/s²、24×38 角色骨架），与俯视 3/4、16 px/格、10 Hz 固定 tick 不同；只借配方、`actTiming` 字段表、contact sheet/动作条工作流，不搬骨架/坐标系（X-PX §6）。
+
+### [待验证]
+
+- 244 个特效的逐帧全量基准（本轮只测 21 个代表 + 全量 `check.mjs` 的慢帧检查）；空闲机复测（本轮有背景负载）。
+- 同配方 WGSL 程序化 pass 在我们的 480×270/640×360 RT 上的 GPU 成本；与 `wb_render` 单 pass 光照（albedo+emissive）的接线；烘焙 glow 在白天场景的灰边问题。
+- 资产准入清单落地后的实际包体/纹理内存（按 `fx.ron` 的 `vram_bytes` 核算）；索引色/降帧/裁剪的压缩收益与解码耗时。
+- Painter 全部形状/坐标变换/配方（非仅 composite/Bayer）的 Rust 移植一致性与浮点跨平台差异；`act` 时序移植。
+- `--gif/--mp4` 导出、画廊构建与浏览器端表现（缺 ffmpeg/esbuild，未跑）。

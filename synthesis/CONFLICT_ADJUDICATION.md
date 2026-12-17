@@ -78,3 +78,21 @@
 - **I-02 极小快速决策模型**：B0 `adopted`（离线调参/训练 → 固化为可读参数/线性权重表，纯 Rust 确定性求值，可解释理由输出，无推理引擎依赖）；B1/C `deferred`（重访触发条件见 verdict）；D `rejected`。详见 `synthesis/ideas/I-02-tiny-decision-models/verdict.md`。回填：05/10/13/20 章。
 
 - **I-03 完备内容 API 体系**：方案 B 分阶段 `adopted`（P0：Rust 类型 SSOT + RON + `ContentDiagnostic` + 未读字段审计 + 稳定 ID + schema_version + content_hash 分层 + 闭集 Patch + 阶段 0–5 加载；P1：生成派生物/JSON Schema/文档/Mod overlay 校验 + mod_data + H01–H19；P2：lint/单向 CSV/AST 迁移链/SafeFields 离线原型；P3：编辑器后置）；C `rejected`；D 仅吸收 LDtk/Tiled/Aseprite/JSON Schema 编辑体验，不用 bevy_asset 作内容主加载器；`wb_data` 不改名；不实现脚本层。详见 `synthesis/ideas/I-03-content-api-system/verdict.md`。回填：02/13/20/23/26/27 章。
+
+## F. R0 契约 v0.2 裁决记录（主进程裁决；2026-12-17）
+
+> 本节记录 `CONTRACTS-R0.md` v0.1 → v0.2 的主进程裁决，落实 R1 各章上报的 R0 与 `DECISIONS-BASELINE.md` 不一致及待裁项。生效后 `CONTRACTS-R0.md` v0.2 为字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算的唯一权威；`DECISIONS-BASELINE.md` §4 改为指向 R0 v0.2 的索引。修订清单见 `synthesis/blueprint/r0-v02-changes.md`。
+
+- **F-01 权威优先级**：CONTRACTS-R0 为唯一权威；`DECISIONS-BASELINE.md` §4（与 R0 冲突的索引描述）改为“见 CONTRACTS-R0 v0.2 §C-0x”，不得再并列另一套编号/偏移；BL-C 语义裁决仍有效，编号/数值回引 R0。适用：全部 28 章与 R2 审校。
+- **F-02 Bevy 版本**：确定 **Bevy 0.20.1**（精确 `=0.20.1`，提交 `Cargo.lock`）；新仓库尚未动工、视觉层 crate `wb_render`/`wb_app` 为占位；触发条件：仅当已有按 0.18 动工的代码或 0.20.1 API/生态阻塞时，精确锁 `=0.18.1` 并在 02/10/11/17/25 标注（`C-03/BEVY-01`；工具链见 `C-03/ENV-01`）。依据：主进程裁决 #2；D-03/BL-C-24。
+- **F-03 `wb_script`**：移出 active crate 列表，标注“**保留名，不创建**；仅 `wb_api` 端口预留（I-01 裁决 B adopted，C-lite/D deferred）”；crate 口径统一为 **13 active + 1 reserved**（CRATE-01..05、07..14 active；CRATE-06 reserved）；`wb_app`/`wb_headless` 依赖不含 `wb_script`；`SYS-0004 SCRIPT`、`BUD-SCRIPT`、`GATE-13` 标保留。依据：主进程裁决 #3；I-01 verdict。
+- **F-04 内容 crate 名称**：保持 **`wb_data`**（不采用 `wb_content`）；I-03 B 分阶段（P0/P1/P2，P3 后置；不用 `bevy_asset` 主加载；不实现脚本层）。依据：主进程裁决 #4；I-03 verdict。
+- **F-05 I-02**：B0 已采纳——作为**数据权重表机制**写入数据/调参约定（离线调参→可读 RON 权重/参数表→纯 Rust 确定性求值＋可解释理由），**无新 crate**；AI 主路径仍为规则/效用；B1/C deferred、D rejected（`C-03/CRATE-03`、§3.1.1）。依据：主进程裁决 #5；I-02 verdict。
+- **F-06 `SystemId` 补登**：追加 `0x008B WIND`、`0x008C IGNITE`、`0x008D SPAWN`、`0x008E PATH_TIE`、`0x008F RUMOR`、`0x0090 CONTENT_GEN`、`0x0091 DOOM`（已用编号不变，总表 71 行）；澄清 `BATTLE` → `COMBAT`（0x0052，阶段 6）+ `WAR`（0x006B，阶段 7）；加别名映射（§2.2.1）与 `freq.ron` 一致性检查（§2.2.2）；阶段统一为 **8 阶段＋`Publish` I/O 子步**（不写 9 阶段）。依据：主进程裁决 #6；BL-C-08；CH-02/CH-12 上报。
+- **F-07 存档段号**：统一按 CONTRACTS-R0 的 **0–22**；`jobs_ops` 归 **段 11**（含 `ops` 窗口 W=4096/硬顶 65536）；**BL-C-26 的 23–28 描述在 DECISIONS-BASELINE 注明“作废，按 R0 v0.2”**；BL-C-23 段 26 `ops_receipts` 作废；天气/灾害→16C、信仰→16D、元素→18C、`edit_history`→18D；R-MM §5.1.4 D9–D11 撞号统一为 12 章 D9（镜头/热块/积分）、D10（速度/暂停）、D11（外部输入回放，合并 R-MM D9），R-MM D10/D11 降为测试名 `content_mismatch_rejected`/`net_two_instance_equal`（映射见 `r0-v02-changes.md` §4）。依据：主进程裁决 #7。
+- **F-08 预算 GAP-P17（PathQueue 1.0 ms vs planning 0.80 ms）**：按 PERF_BUDGET 数据给自洽口径——1024² 单步 4.00 ms 上限中，CA 全图 1.79 ms 为最坏值、禁常态，常规活跃块 ~0.3–0.6 ms（2a 常规 0.30/峰值 0.60）；PathQueue 1.0 ms 为**峰值上限/硬守卫**、典型按 0.20–0.40 ms 摊销（超出则节流/分帧）；AI/规则/规划共享预算（rules ≤0.30 ms 目标、规划峰值 0.80 ms＝0.30+0.50，含在 AI 阶段；同 tick 同时达峰须降级分帧）；C-04 给出“常规负载/峰值负载”两列（1024² 常规 2.32 ms/峰值 4.00 ms）与降级触发 `DEG-01..07`；墙钟仅验收/降级触发，逻辑调度用固定工作量。依据：主进程裁决 #8；PB §3.3/§3.4/§3.6；EV-P01/P03/P05。
+- **F-09 置信度折算**：D-05 的“置信度 +1/365 每日”按经济周期折算为 **+410 Q12/经济周期**（40 tick/周期，10 周期/年回满 4096）；08 章 §2B owner，参数入 `wb_data` 并计入 `data_hash`（`R0-DEC-05`）。依据：主进程裁决 #9；CH-08 Q-08-01。
+- **F-10 信仰结算 owner**：定为 **21 章 `FAITH` 系统**（`SYS-006E`，阶段 7，周期 40，IdMod(faith_id)，`BUD-CYC`）；08 章 §4 引用/读结算事实；`FaithState` 入段 16D（`R0-DEC-06`）。依据：主进程裁决 #9；CH-08 Q-08-02。
+- **F-11 新类型登记**：`Location::Container(ItemId)`、`ItemTrack`、`ToolItem`（别名）、`EquipSlot`、`BlueprintDef`、`Stockpile/AcceptFilter`、`RecipeDef`、`WorkOrderDef`、`JobStep/Reservation`、`Change`、`ChunkDelta/EntityDelta`、`TerritoryField/ProminenceCell` 登记为 `C-03/TYPE-23..34`；`wb_ui` 非独立 crate；`Location::Consumed` 不变。依据：主进程裁决 #9；CH-02/07/08/12。
+- **F-12 时间轮**：固定 **4096 桶**（1 桶=1 tick，覆盖 4096 tick=10.24 年）＋溢出表；到期在阶段 1 `Command` 的 `pop_due` 取出；`ScheduledOp` 随段 16C 入档/重建；13 章原 1024 桶口径作废（`C-02/WHEEL-01`，`R0-DEC-11`）。依据：主进程裁决 #9；vol-01/05；CH-02。
+- **待裁决队列关闭说明**：v0.1 §待裁决队列所列“架构范式/模拟循环/AI 架构/确定性/联机/LLM/Mod 与脚本/寻路/世界生成/性能预算”已分别由 D-01…D-10、§E I-01…I-03、PB v1.0 与本 §F 实质裁决/关闭；其余 R1 open 项列入 `r0-v02-changes.md` §6“待 R2 裁决清单”，不阻塞 v0.2 生效。

@@ -245,7 +245,8 @@
       "id": "prototype",
       "probe": "prototype_render_demo",
       "agent": "a31cdc10fa926d938",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:14:43.115Z"
     },
     {
       "id": "blueprint",
@@ -482,7 +483,8 @@
       "id": "qa",
       "probe": "volumes_review_round1",
       "agent": "a783ae9db1d8a5a7e",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:14:43.115Z"
     },
     {
       "id": "blueprint",
@@ -571,6 +573,20 @@
       "probe": "fix_i0_contract",
       "agent": "acccbc01352799e64",
       "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "volumes_revision_round2",
+      "status": "dispatched",
+      "agents": [
+        "aac061b6d93ff90b4",
+        "af894ed33c3be88fe",
+        "aa9914465e16bca58",
+        "a46d81d4226ac0cc8",
+        "aa8c411397968f395",
+        "ac98510d88c8554b0",
+        "a21bcb6f0910fd05b"
+      ]
     }
   ]
 }
