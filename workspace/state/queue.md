@@ -63,4 +63,11 @@
 - [ ] **架构/健康度巡检（Deep，里程碑前必做）**：A–G 全量 + 依赖图/模块度量/替换演练/压力/文档全量审计 → `synthesis/ops/patrols/deep-<milestone>-<date>.md`；**未关闭 P0/P1 不得进入下一里程碑**。
 - [ ] 维护 `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`（ARCH-YYYYMMDD-nn 台账：OPEN→FIXING→FIXED/WONTFIX/DEFERRED，含复验）。
 
+## 2026-12-18 V0 垂直切片（U40/D40 可玩性铁律，最高优先）
+- [ ] **V0 真可玩垂直切片**：打通「新游戏 → 生成世界 → 看到画面（wb_app 第一屏：地形+相机缩放+HUD 骨架）→ 时间流动（sim 8 阶段在真实世界跑起来）→ 生物活动（content/ 生物+AI 在画面中可见活动）→ 玩家干预（至少一个神力/命令生效并有可见反馈）→ 存读档（wb_save 往返 + 读回继续跑）→ 连续游玩循环（重复运行不崩、哈希一致、可截图/录屏验收）」。
+  - 依赖：i5-wbrender 合入、wb_data + content/ 加载接入、wb_headless 真实 driver（gen→world→sim→save→replay）、wb_sim（econ/life/ai）合入、wb_save 合入。
+  - 验收：一份端到端脚本/场景 + 截图矩阵 + 无头指标（tick/哈希/耗时）+ 独立审校「这确实是一个能玩的整体，而不是 demo 拼接」。
+  - 门禁：每个后续合并必须说明其对 V0 可玩闭环的贡献；不以 demo/原型数量充当进度。
+
+
 
