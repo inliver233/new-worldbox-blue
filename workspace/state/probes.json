@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:37:18.117Z",
+  "updated_at": "2026-12-17T10:38:26.889Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -53,7 +53,7 @@
       "id": "23-thrive",
       "probe": "autoevo_ecology",
       "agent": "abc58d8b0816f889a",
-      "status": "dispatched"
+      "status": "running"
     },
     {
       "id": "04-songs-of-foss",
@@ -71,7 +71,7 @@
       "id": "25-fantasy-map-generator",
       "probe": "politics_culture_names",
       "agent": "ab214b6dc8dbbaa54",
-      "status": "dispatched"
+      "status": "running"
     },
     {
       "id": "02-gaia-maker",
@@ -317,6 +317,36 @@
       "id": "blueprint",
       "probe": "contracts_r0_freeze",
       "agent": "aa39232132e0c530c",
+      "status": "dispatched"
+    },
+    {
+      "id": "ext-mods",
+      "probe": "ext_oss_game_mods",
+      "agent": "a738f5d6f404bddf7",
+      "status": "dispatched"
+    },
+    {
+      "id": "ext-pixelfx",
+      "probe": "ext_pixelfx",
+      "agent": "a00e391f0fe12ccb3",
+      "status": "dispatched"
+    },
+    {
+      "id": "ext-aiart",
+      "probe": "ext_ai_pixel_art_2d_presentation",
+      "agent": "a1031a7e502e64e02",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "decisions_redteam_review",
+      "agent": "af60be2140f86efe4",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "theme_review_round2",
+      "agent": "aac37e4906b4f6030",
       "status": "dispatched"
     }
   ]

@@ -71,7 +71,7 @@
 
 | 对象 | 位置 | 角色 |
 |---|---|---|
-| `GameWorld` | `src/general/GameWorld.cs` | 聚合根：`Map`（PatchMap）、`Species` 集合、`TimedWorldOperations`、`WorldSettings`、`ExternalEffects`、`GenerationHistory`、`OnAutoEvoRunStarted/Finished` 事件、`IsAutoEvoRunActive` 标志 |
+| `GameWorld` | `src/general/GameWorld.cs` | 聚合根：`Map`（PatchMap）、`worldSpecies`（按 ID 的物种字典）、`PlayerSpecies`、`WorldSettings`、`TimedEffects`（TimedWorldOperations）、`GenerationHistory`、`CurrentExternalEffects`（转发当前 `autoEvo.ExternalEffects`）、`TotalPassedTime`、`autoEvo`（当前 `AutoEvoRun`）与 `CreateRunIfMissing`/`IsAutoEvoFinished`/`GetAutoEvoRun`/`FinishAutoEvoRunAtFullSpeed`/`ResetAutoEvoRun` 等方法 |
 | `PatchMap` / `Patch` | `src/microbe_stage/PatchMap.cs`、`Patch.cs` | 生态块图、每块的环境条件与"模拟人口账本"`SpeciesInPatch` |
 | `AutoEvoRun` | `src/auto-evo/AutoEvoRun.cs` | 一次运行的调度器与结果提交者 |
 | `IRunStep`（`TotalSteps`/`CanRunConcurrently`/`RunStep`） | `src/auto-evo/IRunStep.cs:24-52` | 队列步骤接口；注释列出会修改 Miche 树的步骤：`GenerateMiche`、`ModifyExistingSpecies`、`CalculatePopulation`（仅有替换种时）、`RegisterNewSpecies`；`RunStep(results)` 返回 true 表示该步完成、可出队 |
@@ -122,7 +122,7 @@
 字段（`RunResults.cs:33-61` 等）：
 
 - `results: ConcurrentDictionary<Species, SpeciesResult>`（`RunResults.cs:33`）。
-- `miches`/`newMiches` 字典：`Dictionary<Patch, Miche>` 与 `Dictionary<Patch, List<Miche>>`（`RunResults.cs:43/48`），保存本次运行每 Patch 的树副本与新叶（`RegisterNewSpecies` 写入）。
+- `micheByPatch: Dictionary<Patch, Miche>`（可写树，部分存档以支持读档后查看食物链）与 `readonlyMicheByPatch: Dictionary<Patch, Miche>`（只读副本，不存档），见 `RunResults.cs:40-51`；`modifiedSpecies: List<PossibleSpecies>` 是运行期临时列表（不存档）。`results` 是 `ConcurrentDictionary<Species, SpeciesResult>`（`33`）。
 - `NewSpeciesType`：`FillNiche`、`SplitDueToMutation`（`RunResults.cs:50-61`）。
 - 物种结果：`SpeciesResult`（`RunResults.cs:1689-1838`），字段见表 §8。
 
