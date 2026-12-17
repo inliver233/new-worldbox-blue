@@ -56,7 +56,7 @@ impl EcoConfig {
             evo_period: 4000,
             migration: true,
             regen_enabled: true,
-            extinct_threshold_q8: 256,
+            extinct_threshold_q8: 128,
             start_pop_q8: 24 * 256,
         }
     }
@@ -246,13 +246,20 @@ impl EcoSim {
                 let sp = &self.catalog.species[s];
                 let k = (land * sp.max_density_q8 as u64 * suit) >> 10;
                 let frac: u64 = match sp.guild {
-                    Guild::Herbivore => 360,
-                    Guild::Predator => 120,
-                    Guild::Omnivore => 200,
-                    Guild::Decomposer => 150,
+                    Guild::Herbivore => 600,
+                    Guild::Predator => 20,
+                    Guild::Omnivore => 220,
+                    Guild::Decomposer => 180,
                     Guild::PlantPft => 0,
                 };
-                let v = (k * frac) >> 10;
+                let mut v = (k * frac) >> 10;
+                if sp.guild == Guild::Predator {
+                    // 捕食者：仅在适宜度 ≥ 384 的区域播种，且至少 1 只（256 Q8）
+                    if suit < 384 {
+                        continue;
+                    }
+                    v = v.max(256);
+                }
                 if v >= self.cfg.extinct_threshold_q8 as u64 {
                     self.pop[base + s] = v as u32;
                     self.ever_alive[s] = true;
