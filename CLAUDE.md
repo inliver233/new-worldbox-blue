@@ -82,3 +82,8 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 - Token 保存：`E:/新worldbox项目调查/.secrets/gh_token.txt`（仓库外）+ 用户环境变量 GH_TOKEN（setx）；推送前 `export GH_TOKEN=$(cat ...)`；永不写入仓库/日志/.git/config。
 - 截图与功能测试：`wb_app --screenshot` 输出 PNG 到 `game/tests/screenshots/`、`wb_headless --scenario` 输出 JSON 指标；纳入合并门禁。
 - 详见 `synthesis/blueprint/COLLAB_WORKFLOW.md`。
+
+## 九、实现代码使用独立 GitHub 仓库（2026-12-17 追加）
+
+- 游戏实现仓库：本地 `E:/新worldbox项目调查/game` ↔ GitHub 私有仓库 `https://github.com/inliver233/new-worldbox-game.git`（origin 已设；主进程用 `workspace/scripts/push_game_github.sh` 推送，token 从 `.secrets/gh_token.txt` 读取）；与文档仓库 `new-worldbox-blue` 完全分离。
+- 文档仓库：参考项目 ↔ `https://github.com/inliver233/new-worldbox-blue.git`（main）。

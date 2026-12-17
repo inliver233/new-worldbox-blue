@@ -1,0 +1,16 @@
+CreatureDef(
+  id: "bison",
+  extends: ["tpl_herd_base"],
+  tags: ["large_prey", "prey"],
+  taxonomy: (niche: Grazer, body_class: Large, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 180,
+  armor: (bash: 3, pierce: 2, cut: 1, fire: 0, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "charge", dmg: Dice(2, 8, 4), reach: 1, cooldown: 30, accuracy: 0.6, effects: [Knockdown(1)]),
+  ],
+  diet: [Plant("grass")],
+  habitat: ["grassland", "savanna", "tundra"],
+  social: (group: Herd, group_size: (4, 12), cohesion: 1300, separation: 2000, alignment: 900, territorial: true, fear_range: 8, leader: true),
+  locomotion: (layers: [Ground], walk: 1.0, run: 2.2, swim: 0.3, fly: 0.0, climb: 0.0, max_turn_deg: 60, stride_m: 0.9, altitude_max: 0),
+  drops: (meat: 80, hide: 4, bones: 6, rare: []),
+)

@@ -1,0 +1,22 @@
+// 示例：Delete 补丁移除从父模板继承来的错误标签（mammal/ground），再追加水生标签。
+CreatureDef(
+  id: "fish_school",
+  extends: ["tpl_grazer_base"],
+  tags: ["fish", "aquatic", "aquatic_only", "prey"],
+  patch: [
+    Delete(path: "tags", value: "mammal"),
+    Delete(path: "tags", value: "ground"),
+  ],
+  lod_class: Herd,
+  taxonomy: (niche: FilterFeeder, body_class: Tiny, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 12,
+  thermo: (min_c: 0, max_c: 30, comfort: (6, 24), endotherm: false),
+  reproduce: (gestation: 8, litter: (8, 20), season: Spring, density_cap: 60, herd_min: 4, mode: Spores),
+  diet: [Plankton, Plant("algae")],
+  habitat: ["lake", "river", "sea", "reef", "deep_sea"],
+  capacity: (per_cell: 0.03, global_cap: 2000),
+  locomotion: (layers: [Water], walk: 0.0, run: 0.0, swim: 2.4, fly: 0.0, climb: 0.0, max_turn_deg: 180, stride_m: 0.2, altitude_max: 0),
+  social: (group: Herd, group_size: (10, 40), cohesion: 1600, separation: 900, alignment: 1400, territorial: false, fear_range: 7, leader: false),
+  perception: (sight_cells: 6, hearing_cells: 6, night_sight: 0.5, smell: 0.4, stealth: 0.2, eye_height: 0.1, senses_layers: [Water]),
+  drops: (meat: 3, hide: 0, bones: 1, rare: []),
+)

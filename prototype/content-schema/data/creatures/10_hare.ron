@@ -1,0 +1,18 @@
+CreatureDef(
+  id: "hare",
+  extends: ["tpl_grazer_base"],
+  tags: ["prey", "hunted"],
+  taxonomy: (niche: Grazer, body_class: Tiny, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 10,
+  lifespan_days: (300, 700),
+  reproduce: (gestation: 20, litter: (3, 6), season: Spring, density_cap: 30, herd_min: 1, mode: Sexual),
+  diet: [Plant("grass"), Plant("leaves")],
+  habitat: ["meadow", "grassland", "grove", "tundra"],
+  capacity: (per_cell: 0.02, global_cap: 900),
+  locomotion: (layers: [Ground], walk: 1.0, run: 3.0, swim: 0.0, fly: 0.0, climb: 0.0, max_turn_deg: 180, stride_m: 0.3, altitude_max: 0),
+  perception: (sight_cells: 8, hearing_cells: 8, night_sight: 0.5, smell: 0.3, stealth: 0.4, eye_height: 0.25, senses_layers: [Ground]),
+  variants: [
+    Variant(name: "white", weight: 0.02, biome: Some("tundra"), tags: ["rare"], patch: [ReplaceStr(path: "palette", value: "white")]),
+  ],
+  drops: (meat: 2, hide: 1, bones: 1, rare: []),
+)

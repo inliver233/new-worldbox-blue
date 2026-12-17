@@ -4,3 +4,4 @@
 
 | 章节 | 修改摘要 | 主要依据 | 新增字数 | 日期 |
 |---|---|---|---|---|
+| 专题 01（修订） | 按 A-01/D-01 统一字段注册表（state 火/冰权威、flags 去火/冰位、rsv→state、EcoDynamic 2–3 B、flow_dir 低 5 位等级）；Tier 改 L1/L2/L3；补全简写锚点；EXTRA_INDEX 补登 7 条 | CONFLICT_ADJUDICATION A-01/D-01/D-02；QA R1-01/R1-04/R1-06/R1-15；synthesis/qa/theme-01-fix-log.md | 修订（净增约 1,000 字） | 2026-12-17 |

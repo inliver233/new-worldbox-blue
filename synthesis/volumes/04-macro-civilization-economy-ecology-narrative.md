@@ -869,4 +869,233 @@ fn auto_evo_region(seed: u64, generation: u32, region: &mut RegionEcology, job: 
 | ECO-09 | 灾害接口 | 干旱→`crop` 减产→`short`→`FamineState`；`Relief` 送达退出；瘟疫 `target_pop` 不为负且 2 年免疫；蝗灾只在有 `veg≥120` 的草原触发 |
 | ECO-10 | 拒绝照抄项 | 无每格每物种 ECS/Actor/行为树；无全局随机；无 `CalcPopulation` 无种子路径；无 `surplus` 重复库存 |
 
+---
+
+## 5. 社会关系、人生事件与编年史（可追溯“一生”的数据底座）
+
+### 5.1 原则总览
+
+**一句话结论（专题 16）**：社会叙事底座 = **有向关系边表 + 可逆特质/社会规则 + 考虑式人生事件（补冷却/互斥/索引/因果）+ 只追加结构化事件账本（`seq/parent/roles/payload`）+ 分层编年史 + 观察者投影**；LLM 只做叙事润色且结果必落档。**令人物“可点开查一生”靠的是四张表**：`RelEdge`、`EventRecord`、`ChronicleEntry`、`LifeArchive.milestones`——先冻结结构与不变量，再谈 UI 与 LLM。
+
+**与文明层共用同一份事件契约**：专题 08 的 `Fact` 流与专题 16 的 `EventRecord` 是同一张表（`EventKind` 覆盖个人/聚落/政权/战争/灾害/生态摘要），**不另建第二套事件表**（专题 08 C9 分工声明）。`Fact` 的 `source ∈ {Rule, Player, Mod, Narrative, Genesis}`、`caused_by: Option<EventId>` 与 `EventRecord.parent_seq/cause_ids` 对齐（把多成因展开；一份事件可有多个独立成因，`草案:06-人类个体与家庭.md:387-402`）。
+
+### 5.2 有向关系边表与演化
+
+```rust
+pub struct RelEdge { pub from: PersonId, pub to: PersonId,
+    pub rep: i16, pub romance: i16,             // [-100,100]
+    pub compat: i16, pub rom_compat: i16,       // 漂移速率（可负）
+    pub interaction: u8,                        // [0,10] 最近互动分（可选；修 27 的恒 1 死字段）
+    pub flags: u32,                             // 关系特质位集：spouse/dating/friend/enemy/boss/employee/kin/rival…
+    pub since_tick: u32, pub last_shock_tick: u32 }
+pub struct SocialState { pub edges: Vec<RelEdge>, pub out_index: HashMap<PersonId, SmallVec<u32, 8>>,
+                         pub in_index: HashMap<PersonId, SmallVec<u32, 8>>, pub rules: Vec<SocialRule> }
+// 认识上限 K=32/64：仅家人/朋友/仇敌/雇主/师徒/同住；其余降为弱关系计数；每季只对 active 边漂移 O(E)
+```
+
+- **有向、不对称**：A 对 B 与 B 对 A 是两条边；`29-phos` 实测 1544 条关系 714 条不对称说明“对称化”是数据错误；构建期 lint 只对“双向类型”（spouse/friend/enemy）检查互逆（`27-neighborly:src/neighborly/components/relationship.py:20-70` 边表 + 双向索引；`28-cultivation-world-sim:src/classes/relation/relations.py:69-141` 数值与身份分离）。
+- **双通道演化**：① 周期性小步漂移（每季 `rng_derive(seed, REL_DRIFT, min(from,to), max(from,to), tick) < 0.10` → `rep += compat, romance += rom_compat`，clamp）；② 事件冲击 `shock(e, d_rep, d_romance)`（`27-neighborly:src/neighborly/systems.py:621-672`）。**档位/迟滞/回归**借 `28`：阈值 `[−60,−25,25,60]`、进入越阈值、退出回阈值 ∓10、切换后冷却 12 季、年度向 0 回归 1–2 点（`28-cultivation-world-sim:static/config.yml:147-175`）；群体立场借 `01-ashfolk:src/simulation/society/rivalry/relations.ts:59-73` 的滞回 + 指数回归（`grievance exp(−0.12d)`、`weariness exp(−0.06d)`）。
+- **只读不写边**：`try_get_relationship → Option`，`get_or_create` 显式；禁止 `27` 式“查询即建边”（`27-neighborly:src/neighborly/helpers/relationship.py:74-97`）。
+- **特质/社会规则 = 可逆效果束 + 前置条件**：`SocialRule{preconditions, effects, is_outgoing, source}`；`StatBuff` 带 `source`，移除按来源精确撤销；**查询时评估**（或脏标记重评），不只在建边时快照（修 `27` 的 `remove_social_rule` 误调 `add_rule`、`is_outgoing` 丢失、规则不重评三处缺陷；`27-neighborly:src/neighborly/effects/effects.py:180-249`、`helpers/relationship.py:206`）。回归测试：“加规则→移除→新建关系无残留”。
+
+### 5.3 人生事件（LifeEvent）：资格构造 + 考虑项 + 阈值门控 + 加权抽 1
+
+**结论（C16-04 / C-01）**：`LifeEvent` 把“可行性、选角、倾向、状态变更、文本模板”收拢为一个数据条目；`P = 带否决的加权平均`，`P ≥ 0.5` 进候选池，再按 `P^GAMMA` 加权抽 **1** 个；每角色每季 ≤1。`27-neighborly` 的原始式是“基率 + 正分考虑项取算术平均，0 否决，负分忽略”（`27-neighborly:src/neighborly/life_event.py:288-318`、`systems.py:782-835`），本作**必须补**：加权（考虑项带权重）、`hard_guards`（冷却/互斥/每周期预算）、事件索引（婚配池/空岗池/空房池/可收徒池/仇敌表，每季刷新）、`parent_seq` 因果、每角色每季 ≤1 预算（C-01 明文要求）。
+
+```text
+# 数据（每条 LifeEventDef；存入 data/narrative/life_events.ron）
+LifeEventDef { id, cadence: Season|Year, roles: [(name, selector)], base_q16,
+               hard_guards: [AgeRange, HasPartner, NotKinDepth{max}, Cooldown, Mutex, StatusTags],
+               considerations: [(fn_id, weight_q16)], effects: [...], text_key, importance,
+               tags, cooldown_ticks, mutex, max_per_actor_per_cadence: 1, scenario: Option<Id> }
+
+# 每季（100 tick），对具名角色按 person_id % 4 错相到季内 4 个相位（每年再按 year%... 摊平）；
+# 抽象乡民不逐人跑：按聚落聚合，抽“聚落事件”（出生/死亡/迁出/饥荒）写聚落级 Fact
+fn run_life_events(world, actor: PersonId) {
+    if actor.cooldown_until > now { return }
+    let mut cands: SmallVec<(LifeEventInstance, u16 /*p_q16*/), 8> = SmallVec::new();
+    for def in event_index.for_actor(actor) {              // 按组件/标签/阶段预筛，禁止全量枚举所有定义
+        if !def.hard_guards.pass(world, actor) { continue }   // 硬资格：年龄/婚姻/亲属/状态/冷却/互斥
+        let Some(inst) = def.instantiate(world, actor) else { continue };  // 选角：从季度刷新的索引 O(1) 取
+        let p = inst.get_probability(world);               // 带否决加权均值，clamp [0, 1]
+        if p >= 32768 { cands.push((inst, p)); }           // 0.5 阈值（Q16）
+    }
+    if cands.is_empty() { return }
+    let wsum: u32 = cands.iter().map(|(_, p)| (p as u32).pow(2) / 65536).sum();  // 权重 ∝ P^GAMMA（GAMMA≈1.5–2）
+    let pick = stream(seed, SystemId::LIFE, actor.raw(), tick, 0).pick_weighted(&cands, wsum);
+    pick.dispatch(world);   // 内部：execute → record(seq, parent_seq) → notify；失败/被否决写 LifeEventBlocked
+}
+```
+
+- **概率函数（修补版）**：`total = base × W_BASE`，`wsum = W_BASE`；对每个 `(fn, w)`：`s = fn(inst)`；`s == 0.0`（精确 0）→ 硬否决返回 0；`s < 0.0` → 不适用忽略；`0 < s ≤ 1` → `total += w·s; wsum += w`；返回 `total / wsum`（最后 clamp `[0,1]`）。**否决必须是精确 0**（`27` 用 0.05 表示“弱惩罚”不是否决，专题 16 P1 注）。
+- **必须补的 6 个反例修复**（专题 16 避坑 8/4/5/7）：① `hard_guards` + 冷却 + 互斥（`GetDivorced/BreakUp` 恒 ≥0.5 每月入池；`StartDating` 对已有伴侣只 0.05 惩罚导致三角/重婚）；② `GetMarried` 检查双方；③ `DepartDueToUnemployment` 检查失业/年龄；④ 候选构造不得分配 `event_id`（`seq` 在提交时分配）；⑤ 先执行后记录再通知（`execute → record → notify`）；⑥ 结构事件默认进个人里程碑（`log_event` 不能默认 False 导致搬家/离村/失业离村不进个人史）。
+- **参数（建议）**：`base=0.5`（继承/升迁 0.4、退休 0.4、失业离村 0.3、解雇 0.1）；阈值 0.5；每角色每季 ≤1（L1）/ 每年 ≤1（L2 具名）；婚配冷却 12 季、晋升 2 季、继承 0；`GAMMA=1.5`；考虑项返回值 clamp `[0,1]`。**性能**：`bench_life_event_10k` 目标 <0.3 ms/tick 摊薄（研究稿 §5.3）；2,000 具名 × 每季 1 次 × ~12 定义 ≈ 2.4 万次/季 = 240 次/tick，可接受 `[推断]`。
+- **与个体 AI 的分工（C-01）**：L0 在场个体日常行为仍用第 03 册“效用 + 纯数据 Job + 阶段枚举”；LifeEvent 只做长期人生节点（婚配、拜师、升迁、继承、迁居、改宗、被逐），两者共享同一 `PersonId` 与 `EventRecord`。
+
+### 5.4 只追加事件账本与因果链
+
+```rust
+pub struct EventRecord {
+    pub seq: u32,                     // 提交时单调分配（执行序；不受候选构造污染）
+    pub tick: u32, pub kind: EventKindId, pub parent_seq: Option<u32>, pub cause_ids: [u32; 2],
+    pub actors: SmallVec<(EntityId, RoleId), 4>,   // 主体/对象/见证/死者/施害者…
+    pub place: Option<CellId>, pub importance: u8, // 0..100
+    pub tags: u32,                    // 位集：family/work/romance/violence/politics/disaster/economy/ecology…
+    pub data_off: u32, pub data_len: u16,          // payload 池（reason/is_owner/amounts）
+    pub text_key: StrId, pub args: SmallVec<u32, 4>,
+    pub flags: u8,                    // visibility fact|rumor; major/minor; auto|user; source(Rule/Player/Mod/Narrative/Genesis)
+}
+```
+
+- **写入顺序**：`execute → record → notify`（专题 16 C16-05；`27` 原实现“先记录后执行”是反例；迁移手册建议改为执行后记录）。失败/被否决也留 `LifeEventBlocked`（含 reason），不占 `seq` 主表或单独 `blocked` 区。
+- **payload 与文本**：`data` 存可变载荷；文本一律 `text_key + args` 渲染（本地化/LLM/改写都从 key+args 生成），**不把可读句子写入规则表**；`27` 的导出丢 `_data`/`__str__` 是反例（`27-neighborly:src/neighborly/data_analysis.py:128-150`）。
+- **因果**：`parent_seq` 指向触发事件（例：`Death ← Famine ← HarvestFailed ← Drought`；`CityFallen ← Battle ← WarDeclared`）；`cause_ids` 可多值（草案 06 §7.1）。观察器可展开因果树。
+- **存储分层（C16-15 / P5）**：热段（最近 2 年，内存列式 SoA，~24 万条 ≈ 7.7 MB `[推断]`）；温段（20 年，列式 + delta/varint 压缩）；冷段（>20 年，按年+按 kind 分块，zstd，~6–12 B/条）；索引 `by_actor`（CSR）、`by_kind` 位图、`by_place`、`parent→children`；`seg_id = seq >> 20` 或分段表。事件量估算（专题 16 P5）：20,000 具名 × 1.5 事件/季 × 4 = 12 万/年，100 年 ≈ 1,200 万；**只对具名 + 季度 cadence 统计**；劳动事件按季归并（草案 06 §7.3 `SeasonLabor`，交付 `Deliver` 永不归并）。**`event_id` 必须全局唯一且可定位段**；删除只做逻辑删除/归档；压缩块可独立解压支持随机读；存档只存热段 + 温段或“冷段文件名 + 校验和”。
+- **导出**：`events / event_roles` 至少含 `seq, tick, kind, parent_seq, roles[(role,id)], data, text_key, args`；支持 Parquet/SQLite/JSONL 导出（研究/回归用，N4）。
+
+### 5.5 分层编年史与个人史
+
+```rust
+pub struct ChronicleEntry { pub id: ChronicleId, pub tick: u32, pub year: i32, pub kind: ChronKind,
+    pub tier: Tier /* Permanent | Important | Minor */, pub realm: Option<RealmId>, pub place: Option<Cell>,
+    pub settlement: Option<SettlementId>, pub actors: SmallVec<(PersonId, Role), 4>, pub event_seq: u32,
+    pub parent_id: Option<ChronicleId>, pub text_key: StrId, pub args: SmallVec<u32, 4>, pub auto: bool }
+pub struct LifeArchive { pub person: PersonId, pub born: Tick, pub died: Option<(Tick, DeathCause)>,
+    pub milestones: SmallVec<(Tick, MilestoneKind, u8 /*importance*/, EventId), 12>,
+    pub top_title: Option<TitleRef>, pub cause_chain_head: Option<EventId>, pub importance: u8 }
+```
+
+- **写入**：事件提交阶段（阶段 8）：`importance ≥ 40` 或 `kind ∈ PERMANENT_KINDS` 才追加编年史；`PERMANENT_KINDS` 起步：开国/换君/改朝/受命/王国覆灭/世界级/新物种出现/大瘟疫起止/大灾；`Important`：宣战/和约/附庸/政策/爵位/迁都/战役/饥荒起止；`Minor`：任官/朝议/普通事件（`33-zhulu-rebuild:Scripts/Domain/ChronicleManager.cs:9-31,176-214`）。
+- **压缩（每 4000 tick，低峰/分帧）**：`Permanent/Important` 全留；`Minor` 按年龄分桶：`age ≤100 年`全留；`100<age≤250` 每 5 年桶留最晚一条；`age>250` 每 20 年桶留最晚一条；软上限 600/政权、2,000 全局，超限只删最旧 `Minor`；**亡国保留最后史册**移入 `RealmArchive.chronicle`；全量 `events` 仍在账本、不参与裁剪（专题 08 P9、专题 16 P3）。十年级 `compact_chronicle` 目标 <2 ms（`bench_chronicle_compact`）。
+- **个人史**：`LifeArchive.milestones ≤12`（出生/成婚/首子/拜师/立业/迁居/任官/建国/战死/发现/新物种）；`PersonHistoryManager` 参考上限 50 条/人、单条 ≤80 字，只为官员/皇帝/城主/英雄记详细条目（`reports/33-zhulu-rebuild/REPORT.md:349`）；**死者档案永不清空**，只按 06 章 §2 三档降级，家谱查询永远能答“谁、何时生、何时死、何因、父母、伴侣、子女”（`草案:06-人类个体与家庭.md:445-448`）。
+- **玩家/Mod 手写记录**：`auto=false` 的条目永不被裁剪覆盖（FMG `holdsUserWork` 思想；`reports/25-fantasy-map-generator/DEEP_DIVE_politics_culture_names_part2.md:143-189`）。
+
+### 5.6 观察者投影与 `Belief`：世界事实 ≠ 个人所知
+
+- **投影而非双写**（C16-08）：事件提交后，对**重大**事件向 1 跳亲密关系追加观察：父母/子女/道侣权重 90、义兄弟/师徒 70（`28-cultivation-world-sim:src/classes/close_relation_event_service.py:15-58`）；读取时按观察者重写文本（“你得知 X 被 Y 所杀”，`src/classes/event_renderer.py:10-42`）；查询 = `own events ∪ observations`（`28-cultivation-world-sim:src/classes/event_storage.py:91-150`）。多跳流言为 Nice（N2，按衰减队列异步，容量上限，`16-veloren:rtsim/src/data/report.rs:25-63` 的 TTL + 容量上限参考：NPC 128/阵营 1024）。
+- **`Belief`（草案 06 §7.2）**：`{subject: Person/Place/Item/Town/Lineage, kind: Known|Rumor|Seen|Trust|Fear, confidence 0..100, learned_at, source: Seen|Heard|Told|Inferred, fact_id: Option<EventId>, expires: Option<Tick>}`；`BeliefStore` 每实体 `SmallVec<Belief, 16>`，超出按 `confidence` 淘汰；传闻到期删除。**硬约束：决策层只读 `belief`，禁止读 `history.events`**（`草案:06-人类个体与家庭.md:404-425`）——“世界只认事实，生物只认感知”。
+- **隐私/可见性**：`EventRecord.flags.visibility ∈ {fact, rumor}`；`Chronicle` 是上帝全知与玩家视图；角色侧只看到 own/observed；UI 提供“世界事实 / 他所知”双栏。
+
+### 5.7 社会叙事 MVP 结构、周期与预算
+
+```rust
+// crates: wb_sim::{social, history, narrative}
+pub struct HistoryState {
+    pub hot: EventSegment, pub warm: Vec<CompressedSegment>, pub cold: Vec<SegmentMeta>,
+    pub by_actor: ActorIndex, pub by_kind: KindBitsets, pub by_place: PlaceIndex,
+    pub children: HashMap<u32, SmallVec<u32, 2>>, pub chronicle: Vec<ChronicleEntry>,
+    pub archives: HashMap<PersonId, LifeArchive>, pub sift_cursor: u32,
+}
+// 每季（100 tick）阶段顺序（= 专题 16 MVP）：
+//  0 索引刷新（婚配池/空岗/空房/收徒）→ 1 关系漂移/回归 → 2 LifeEvent 抽签（按 id%4 错相）
+//  → 3 事件提交（execute→record→notify、编年史追加）→ 4 观察者传播/Belief 更新 → 5 sifting 增量
+// 每年（400 tick）：6 编年史年条 → 7 继承/成年/税收 → 8 LOD 重评
+// 每十年（4000 tick）：9 裁剪/归档/索引压缩
+```
+
+- **预算**（并入 §1.6）：季阶段 0.10 ms/tick 均摊 `[推断]`；sifting 增量 ≤0.01–0.05 ms/tick；十年裁剪 <2 ms/次（分帧）；事件提交 <0.02 ms/条；索引按需构建。
+- **验收**：100 年（40,000 tick）固定种子两次运行事件哈希一致；任意角色可查 `milestones`/父母/伴侣/子女/关系边/参与事件时间线；编年史可展开因果链；sifting ≥5 条模式命中且给出事件 ID；`wb_headless bench`：1,000 万事件下“查某人一生” <5 ms、“按类型+年” <20 ms（目标，需校准，专题 16 MVP 验收）。
+
+### 5.8 社会叙事 A/B/C 权衡
+
+| 方案 | 小原型（≤1k 人/10 年） | 中等单机（2–20k 人/百年） | 大世界/单权威 | 确定性/回放 |
+|---|---|---|---|---|
+| `27` 式 LifeEvent 抽签（修补后，首选个体层） | ✓ | ✓ | ⚠️ 仅精英/具名 | ✓（需索引与固定顺序） |
+| DF 式多态历史事件 + 集合 + 索引（宏观层） | ⚠️ 过重 | ✓ | ✓ 首选 | ✓ |
+| `25` 式静态回溯事件账本（开局/预演） | ✓ | ✓ | ✓ | ✓ |
+| 纯 LLM 状态/叙事（`30`，不采用） | ✗ | ✗ | ✗ | ✗ |
+| 无持久历史（`03` toast，不采用） | ✗ | ✗ | ✗ | — |
+
+| 维度 | 事件先执行后记录（首选） | 先记录后执行（`27`） | 轮询差分（DFHack `EventManager`） |
+|---|---|---|---|
+| 记录反映真实状态 | ✓ | ✗ 监听器看到副作用前状态 | ⚠️ 会误报/漏报 |
+| 核心事件来源 | 显式派发 | 显式 | 仅兜底（禁止当主源） |
+| 参考 | 迁移手册、`28` finalize | `life_event.py:320-331` | `35-dfhack:library/modules/EventManager.cpp:427-440` |
+
+---
+
+## 6. 故事筛选（Story Sifting）与涌现叙事（自建模块）
+
+### 6.1 为什么必须自建、以及“它不是谁”
+
+- **现状**：42 份项目材料里 **Story Sifting 零实现**——`27-neighborly` 明确没有模式/过滤器/重要性排序（`reports/27-neighborly/SUMMARY.md:13`）；`37-procgen-links` 对 Tarn Adams/Story Sifting 检索 0 命中（`reports/37-procgen-links/external/27-dwarf-fortress-tarn-adams-in-repo.md:5-21`）；`28-cultivation-world-sim` 的 `StoryEventService` 是“按概率触发扩写”，不是事后筛选（`src/classes/story_event_service.py:16-60`）；`29-phos` 的 `future_events` 是延迟后果（`PendingConsequence`），不是 sifting。
+- **定义**：涌现叙事 = 事件史 + **事后筛选**。三层组成：① **模式 DSL**（角色绑定、时间窗、事件序列、因果链 `parent_seq`、聚合 `count>=n`/`distinct`）；② **重要性评分 `salience`**（稀有度/中心度/后果/波及数/时间跨度/永久加成）；③ **叙事化**：模板（`text_key + args`）或 LLM 只读 `thread + event IDs`，输出落 `NarrativeRecord`，**永不回写事件**。**LLM 叙事永远不是 sifting 的输入**（专题 16 C16-13；专题 17 避坑 20）。
+- **展开关系**：sifting 的输入是 `EventLedger`（`seq` 单调）；sifting 只读不写事实；结果 `StoryThread` 是派生表，可重建，不进 `world_hash`（但入档以便面板稳定）；`cursor` 入档以便增量续跑。
+
+### 6.2 模式 DSL 与匹配语义
+
+```ron
+// data/narrative/story_patterns.ron（示例三条；规模目标：MVP 5–10 条，P2 扩到 30–50 条）
+StoryPattern(
+  id: "rise_from_nothing",
+  window_ticks: 48000,                          // 120 年（400 tick/年）
+  cooldown_ticks: 8000,                         // 同角色同规则 20 年去重
+  match: [
+    Event(kind: StartJob,      bind: {subject: A, workplace: F}),
+    Event(kind: JobPromotion,  where: subject == A && workplace == F, repeat: ">=1"),
+    Event(kind: PromoteOwner,  where: subject == A && workplace == F),
+    Event(kind: Retire,        where: subject == A, optional: true),
+  ],
+  salience: Salience(base_q12: 2867 /*0.7*/, type_bonus_q12: 819, rarity_q12: 410),
+  text_key: "story.rise_from_nothing",
+)
+StoryPattern(
+  id: "blood_feud", window_ticks: 16000,
+  match: [
+    Event(kind: Wound,       where: victim == A && attacker == B),
+    Event(kind: Death,       where: deceased == A && caused_by_actor == B, repeat: ">=1"),
+    Event(kind: WarDeclared, where: casus_belli_target == B),
+  ],
+  salience: Salience(base_q12: 2458, type_bonus_q12: 1229, rarity_q12: 614),
+  text_key: "story.blood_feud",
+)
+StoryPattern(
+  id: "house_fall", window_ticks: 24000, aggregate: Some(CountDistinct(min: 3, of: role:B)),
+  match: [
+    Event(kind: DynastyFounded, bind: {house: A, founder: B}),
+    Event(kind: RealmFell,      where: house == A),
+    Event(kind: DynastyChanged, where: house == A),
+  ],
+  salience: Salience(base_q12: 3277, type_bonus_q12: 1229, rarity_q12: 819, permanent_bonus_q12: 409),
+  text_key: "story.house_fall",
+)
+```
+
+- **匹配实现**（专题 16 P4）：每条规则维护 `actor -> 部分匹配状态`；每季/年对 `seq > cursor` 的新事件推进；**先按事件类型位集预筛** `O(新事件数)`，再做角色绑定与时间窗检查；`event_roles` 索引 `(actor, seq)` 必须存在（否则只能全表扫）。输出 `thread = (rule_id, subject, events[], start_seq, end_seq)`；同一 (`subject, rule`) `cooldown_ticks` 内去重；跨规则去重按事件集合重叠 ≥ 80% 视为同一故事。
+- **MVP 模式清单（5–10 条）**：求爱—结婚—生育（`love_and_lineage`）、学徒—晋升—接班（`rise_from_nothing`）、冲突—敌对—离场（`blood_feud`）、失业—离场（`down_and_out`）、破产—裁员（`ruin_of_trade`）、背叛—复仇（`betrayal`）、世家兴衰（`house_fall`）、亡国遗民（`exodus`）、英雄战死（`hero_fall`）、新物种/大灾（`wonder`）。每条规则必须有正例/反例/边界三组夹具。
+
+### 6.3 重要性评分（salience）与阈值
+
+```text
+salience(thread) = w1 * mean(type_weight(e)) + w2 * centrality(subject)        # 关系度/页面排名归一
+                 + w3 * (波及人数 / max_1) + w4 * rarity(rule)               # 1 / (1 + 历史命中次数)
+                 + w5 * (time_span_years / 100) + w6 * permanent_bonus
+// 建议权重（Q12 定点，先验、可调）：w1=0.35, w2=0.20, w3=0.15, w4=0.10, w5=0.10, w6=0.10
+// 阈值与去重：salience >= 0.6 或进入 top 20/年；同一角色同规则 5 年内去重；重复故事率纳入评测（N5）
+```
+
+- `centrality(subject)` = 该角色在关系边表的度数归一或 `by_actor` 事件数分位；`type_weight` 来自事件 kind 表（死亡/战争/开国 > 婚配/晋升 > 日常）；`rarity(rule)` 用 `1/(1+历史命中次数)`，让“第一次出现”的故事更值钱。
+- **确定性**：整条管线是纯函数（读账本 + 配置），`salience` Q12 整数；同输入同输出；无随机（或仅用 `stream(seed, SIFT, thread_id)` 做模板变体选择）。
+- **时机（见 §10 O-04-04）**：默认“**在线轻量 + 离线重算**”——在线每季只对新增事件推进增量匹配并算 salience（游标入档），结果落 `story_threads`；全量重算/新规则回填只在面板查询或 `wb_headless` 中离线跑。若主进程裁定“纯离线”，则在线零成本，面板打开时按需跑（预算 ≤50 ms/次，需 `wb_headless bench-sift` 校准）。
+
+### 6.4 线程落库、模板与 LLM 只读契约
+
+```rust
+pub struct StoryThread { pub id: ThreadId, pub rule: PatternId, pub subject: EntityId,
+    pub events: SmallVec<EventId, 8>, pub start_seq: u32, pub end_seq: u32,
+    pub salience_q12: u16, pub year: i32, pub state: ThreadState /* New|Shown|Narrated|Hidden */ }
+pub struct NarrativeRecord { pub id: NarrativeId, pub task: TaskName, pub tick: u32, pub locale: LocaleId,
+    pub text: String, pub cited_fact_ids: Vec<EventId>, pub prompt_hash: [u8; 32], pub model: String,
+    pub source: NarrativeSource /* Template | Llm | Replay */, pub thread_id: Option<ThreadId> }
+```
+
+- **模板先出**：`render_template(text_key, args, event_ids)` 必须零成本可跑（无 LLM 时主路径）；模板支持 2–4 个变体按 `hash(seed, SIFT, thread_id) % variants` 选；输出带 `cited_fact_ids ⊆ thread.events`。
+- **LLM 扩写（可选）**：只接收 `thread.events` 的 `EventRecord` 投影（`seq/tick/kind/actors/text_key/args`）+ 该角色 `LifeArchive.milestones`；输出 `text ≤280 字` + `cited_fact_ids ≤4`；`Adjudicator` 校验 `cited_fact_ids ⊆ 输入事件`；写 `NarrativeRecord`，**永不回写 `EventRecord`/`Chronicle`**；`NarrativeRecord` 不进 `world_hash`，进存档段 21（§7.5）。故事正文不进事实记忆/规则输入（`is_story` 原则，`28-cultivation-world-sim:src/classes/event.py:14-45`）。
+
+### 6.5 复杂度、预算与验收
+
+- **复杂度**：增量 sift `O(新事件 × 规则数 × 索引命中)`；全量按 actor 分组 `O(E log E)`；`salience` 每线程 `O(角色度 + 事件数)`。输入规模 100 年 1,000–1,500 万事件时，增量每季只处理 ~3 万新事件 `[推断]`，OLS 类型位集预筛后命中极少。
+- **预算**：在线 sifting ≤0.01–0.05 ms/tick 均摊 `[推断]`；`story_threads` 内存 ≤ `20/年 × 100 年 × 64 B ≈ 128 KiB`；离线重算目标 <500 ms/百万事件（待测）。
+- **验收**：固定种子 100 年小样本命中 ≥5 条模式；每条 `cited_fact_ids ⊆ thread.events`；无 LLM 时模板完整可读；同一角色 5 年内同规则不重复；规则 DSL 加载期校验（事件 kind 存在、绑定变量一致、时间窗 >0）；`wb_headless bench-sift --events 1m` 输出耗时与命中数；**反例检查**：不得把 `28` 的 `StoryEventService` 或 `29` 的 `future_events` 当作 sifting（无事后模式即未实现）。
+
 <!-- VOL04_CONTINUE -->

@@ -7,7 +7,7 @@ use crate::atlas::{self, Image};
 use crate::bench::{stat, SoftResult};
 use crate::scene::{build_tile_layers, BatchMode, Scene, SortMode, TileLayers};
 
-#[inline]
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn put_px(fb: &mut [u8], fw: u32, fh: u32, x: i32, y: i32, r: u8, g: u8, b: u8, a: u8, flash: u8, touched: &mut u64) {
     if a == 0 || x < 0 || y < 0 || x >= fw as i32 || y >= fh as i32 {
@@ -39,6 +39,7 @@ fn put_px(fb: &mut [u8], fw: u32, fh: u32, x: i32, y: i32, r: u8, g: u8, b: u8, 
 }
 
 /// 最近邻 blit（整数倍缩放），返回覆盖的目标像素数
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn blit(
     fb: &mut [u8],
@@ -99,6 +100,7 @@ fn tile_from_instance(inst: &crate::scene::Instance) -> (u32, u32) {
     ((inst.uv[0] / inv).round() as u32, (inst.uv[1] / inv).round() as u32)
 }
 
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn soft_render(
     fb: &mut [u8],
@@ -144,6 +146,7 @@ fn soft_render(
     }
 }
 
+#[inline(never)]
 fn upscale_2x(src: &[u8], sw: u32, sh: u32) -> Vec<u8> {
     let dw = sw * 2;
     let dh = sh * 2;
@@ -170,10 +173,11 @@ pub fn run_soft(seed: u64) -> Vec<SoftResult> {
     let ent_atlas = atlas::build_entity_page(0);
     let mut out = Vec::new();
     // (虚拟宽, 虚拟高, 输出宽, 输出高, 缩放)
-    let modes: [(u32, u32, u32, u32, u32); 2] = [(640, 360, 640, 360, 1), (640, 360, 1280, 720, 2)];
+    // 用 Vec 存放配置并 black_box，避免 LLVM 对常量配置做循环展开/特化导致 IR 爆炸（rustc 1.100.1 LLVM OOM）
+    let modes: Vec<(u32, u32, u32, u32, u32)> = std::hint::black_box(vec![(640, 360, 640, 360, 1), (640, 360, 1280, 720, 2)]);
     for &(vw, vh, w, h, scale) in &modes {
         let layers = build_tile_layers(vw, vh);
-        for &n in &[1000usize, 5000, 20000] {
+        for &n in std::hint::black_box(&[1000usize, 5000, 20000][..]) {
             let mut sc = Scene::new(n, seed, vw as f32, vh as f32);
             let mut fb = vec![0u8; (w * h * 4) as usize];
             let mut up: Vec<u8> = if scale == 2 { vec![0u8; (w * h * 4) as usize] } else { Vec::new() };

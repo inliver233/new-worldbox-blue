@@ -48,3 +48,9 @@
 - I0-scaffold（worktree 直接在主仓库进行，首个提交前无并行）：workspace + `wb_core`。完成后打 tag `impl-i0` 并推 `game` 分支。
 - I0-docs：`game/docs/` 规范与 schema 草案（同样先于分支建立，落盘后并入）。
 - I1-*：`wb_api`、`wb_world`（地形热层注册表/Chunk/活跃集/基准）、`wb_data` 等各走 `feat/i1-*` worktree。
+
+## 六、更新（2026-12-17）：实现代码使用独立 GitHub 仓库
+
+- 已创建独立私有 GitHub 仓库 **`https://github.com/inliver233/new-worldbox-game.git`**（与文档仓库 `new-worldbox-blue` 完全分开）。
+- 本地 `E:/新worldbox项目调查/game` 的 `origin` 指向 `new-worldbox-game`；主进程用 `workspace/scripts/push_game_github.sh`（自动从 `E:/新worldbox项目调查/.secrets/gh_token.txt` 读取 token，不落盘到仓库）推送到 `main` 分支并推送 tag（`impl-i0` 等）。
+- 文档仓库 `参考项目` 仍推送 `new-worldbox-blue` 的 `main`。

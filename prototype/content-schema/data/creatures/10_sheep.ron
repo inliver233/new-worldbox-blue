@@ -1,0 +1,14 @@
+CreatureDef(
+  id: "sheep",
+  extends: ["tpl_herd_base"],
+  tags: ["domesticable", "prey", "hunted"],
+  lod_class: Herd,
+  taxonomy: (niche: Grazer, body_class: Medium, sapience: Instinct, faction_kind: Neutral, myth_tier: 0),
+  hp: 50,
+  temperament: (aggression: 0, morale: 5, courage: 0.3),
+  diet: [Plant("grass")],
+  habitat: ["meadow", "grassland", "highland"],
+  social: (group: Herd, group_size: (5, 14), cohesion: 1400, separation: 1600, alignment: 1000, territorial: false, fear_range: 9, leader: true),
+  drops: (meat: 14, hide: 2, bones: 2, rare: [("hide", 0.5)]),
+  tame: Some((item: "herb", chance: 0.25, min_age: 1, becomes_tag: "pet", rideable: false)),
+)

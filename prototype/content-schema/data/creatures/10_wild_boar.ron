@@ -1,0 +1,16 @@
+CreatureDef(
+  id: "wild_boar",
+  extends: ["tpl_grazer_base"],
+  tags: ["omnivore", "hunted"],
+  taxonomy: (niche: Omnivore, body_class: Medium, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 70,
+  armor: (bash: 2, pierce: 1, cut: 1, fire: 0, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "tusk", dmg: Dice(2, 6, 3), reach: 1, cooldown: 18, accuracy: 0.65, effects: [ApplyEffect("bleeding", 0.3, 3)]),
+  ],
+  temperament: (aggression: 25, morale: 15, courage: 0.6),
+  diet: [Plant("grass"), Plant("seeds"), Plant("fungus"), Carrion, Prey("hare")],
+  habitat: ["grove", "pine", "rainforest", "marsh"],
+  social: (group: Herd, group_size: (2, 6), cohesion: 700, separation: 1600, alignment: 400, territorial: true, fear_range: 6, leader: false),
+  drops: (meat: 30, hide: 2, bones: 3, rare: []),
+)

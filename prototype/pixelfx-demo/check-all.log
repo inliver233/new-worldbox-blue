@@ -4,3 +4,11 @@ warn  ice/frost-breath
       slow: 5.3 ms a frame
 warn  weather/falling-leaves
       slow: 4.9 ms a frame
+warn  weather/snow
+      slow: 4.4 ms a frame
+
+244 effects: 244 pass, 0 fail, 4 with warnings
+
+real	3m57.712s
+user	0m0.046s
+sys	0m0.187s

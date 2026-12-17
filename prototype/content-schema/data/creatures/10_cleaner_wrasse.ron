@@ -1,0 +1,22 @@
+// 示例：共生规则 R-14 的 tag("cleaner_fish") 载体；从食草模板继承后用 Delete 补丁去掉陆生标签。
+CreatureDef(
+  id: "cleaner_wrasse",
+  extends: ["tpl_grazer_base"],
+  tags: ["fish", "aquatic", "aquatic_only", "cleaner_fish"],
+  patch: [
+    Delete(path: "tags", value: "mammal"),
+    Delete(path: "tags", value: "ground"),
+  ],
+  lod_class: Herd,
+  taxonomy: (niche: Symbiont, body_class: Tiny, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 8,
+  lifespan_days: (200, 500),
+  reproduce: (gestation: 6, litter: (4, 10), season: Spring, density_cap: 30, herd_min: 2, mode: Spores),
+  diet: [Detritus, Plankton],
+  habitat: ["reef", "sea", "coast"],
+  capacity: (per_cell: 0.002, global_cap: 200),
+  locomotion: (layers: [Water], walk: 0.0, run: 0.0, swim: 2.0, fly: 0.0, climb: 0.0, max_turn_deg: 180, stride_m: 0.2, altitude_max: 0),
+  social: (group: Herd, group_size: (2, 8), cohesion: 900, separation: 1000, alignment: 600, territorial: false, fear_range: 6, leader: false),
+  perception: (sight_cells: 7, hearing_cells: 6, night_sight: 0.5, smell: 0.5, stealth: 0.3, eye_height: 0.1, senses_layers: [Water]),
+  drops: (meat: 1, hide: 0, bones: 0, rare: []),
+)

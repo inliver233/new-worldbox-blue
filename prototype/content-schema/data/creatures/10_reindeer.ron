@@ -1,0 +1,17 @@
+CreatureDef(
+  id: "reindeer",
+  extends: ["tpl_herd_base"],
+  tags: ["migratory", "domesticable", "large_prey", "prey"],
+  taxonomy: (niche: Grazer, body_class: Medium, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 75,
+  thermo: (min_c: -55, max_c: 25, comfort: (-25, 12), endotherm: true),
+  diet: [Plant("leaves"), Plant("grass"), Plant("fungus")],
+  habitat: ["tundra", "taiga", "glacier"],
+  migration: Some((season: Autumn, target_biome: "taiga", radius: 120, group_min: 4)),
+  capacity: (per_cell: 0.003, global_cap: 500),
+  variants: [
+    Variant(name: "tundra", weight: 0.3, biome: Some("tundra"), tags: ["giant"], patch: [Relative(path: "hp", delta: 15), ReplaceStr(path: "palette", value: "tundra")]),
+  ],
+  drops: (meat: 24, hide: 2, bones: 3, rare: [("antler", 0.6)]),
+  tame: Some((item: "herb", chance: 0.2, min_age: 1, becomes_tag: "pet", rideable: true)),
+)

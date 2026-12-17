@@ -1,0 +1,28 @@
+CreatureDef(
+  id: "bee_swarm",
+  extends: ["tpl_herd_base"],
+  tags: ["insect", "flying", "swarm"],
+  patch: [
+    Delete(path: "tags", value: "mammal"),
+    Delete(path: "tags", value: "ground"),
+    Delete(path: "tags", value: "herd"),
+  ],
+  lod_class: Herd,
+  taxonomy: (niche: Grazer, body_class: Tiny, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 6,
+  armor: (bash: 0, pierce: 0, cut: 0, fire: -30, ice: 0, poison: 100, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "sting", dmg: Dice(1, 4, 0), reach: 1, cooldown: 10, accuracy: 0.7, effects: [ApplyEffect("poisoned", 0.5, 20)]),
+  ],
+  temperament: (aggression: 30, morale: 20, courage: 0.8),
+  lifespan_days: (60, 180),
+  thermo: (min_c: 5, max_c: 40, comfort: (18, 32), endotherm: false),
+  reproduce: (gestation: 5, litter: (10, 30), season: Summer, density_cap: 40, herd_min: 3, mode: Spores),
+  diet: [Plant("nectar")],
+  habitat: ["meadow", "grassland", "grove", "rainforest"],
+  capacity: (per_cell: 0.01, global_cap: 600),
+  locomotion: (layers: [Ground, Air], walk: 0.4, run: 0.8, swim: 0.0, fly: 2.0, climb: 0.0, max_turn_deg: 180, stride_m: 0.1, altitude_max: 12),
+  social: (group: Swarm, group_size: (12, 40), cohesion: 1800, separation: 600, alignment: 1500, territorial: true, fear_range: 5, leader: false),
+  perception: (sight_cells: 5, hearing_cells: 5, night_sight: 0.2, smell: 0.7, stealth: 0.1, eye_height: 0.05, senses_layers: [Ground, Air]),
+  drops: (meat: 0, hide: 0, bones: 0, rare: [("honey", 0.3)]),
+)

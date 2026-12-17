@@ -1,0 +1,12 @@
+CreatureDef(
+  id: "deer",
+  extends: ["tpl_herd_base"],
+  tags: ["prey", "hunted", "host"],
+  taxonomy: (niche: Grazer, body_class: Medium, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 65,
+  lifespan_days: (1500, 2600),
+  diet: [Plant("grass"), Plant("leaves"), Plant("fruit")],
+  habitat: ["pine", "grove", "meadow", "taiga"],
+  social: (group: Herd, group_size: (3, 9), cohesion: 1300, separation: 1800, alignment: 900, territorial: false, fear_range: 8, leader: true),
+  drops: (meat: 18, hide: 1, bones: 2, rare: []),
+)
