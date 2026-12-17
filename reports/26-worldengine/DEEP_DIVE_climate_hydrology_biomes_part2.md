@@ -617,7 +617,7 @@ WorldEngine 混用「局部 `RandomState`」与「全局 `numpy.random`」。对
 | `draw_simple_elevation` | `:327-359` | elevation, ocean, sea_level | 陆地按高度 1..12 着色、海洋按海深/高程归一化；CLI 默认 `_elevation.png` |
 | `draw_riversmap` | `:361-370` | `river_map` | 按 river_map>0 上色；CLI `-r` |
 | `draw_grayscale_heightmap` | `:372-378` | elevation | 灰度归一化；CLI `--gs` |
-| `draw_satellite` | `:380-495` | elevation, biome, ocean, sea_depth, river_map, lake_map, icecap | 卫星图：biome 色 + 噪声与高程修饰、冰盖覆盖、河/湖偏移、5×5 窗口山影；要求完整管线 |
+| `draw_satellite` | `:380-495` | elevation, biome, ocean, river_map, lake_map, icecap | 卫星图：biome 色 + 噪声与高程修饰、冰盖覆盖、河/湖偏移、5×5 窗口平滑与山影；要求完整管线 |
 | `draw_elevation` | `:497-532` | elevation, ocean | 带阴影地形图（对角线比较） |
 | `draw_ocean` | `:533-543` | ocean | 二值海陆图；CLI 总是生成 `_ocean.png` |
 | `draw_precipitation` | `:544-578` | 彩色：`humidity`；灰度：`precipitation` | 见下方 FIXME 与 bug |

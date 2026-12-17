@@ -15,7 +15,7 @@ WorldEngine 的 README 算法列表提到 rain shadow（`README.md:17,214-218`�
 3. 迎风坡按高程差释放地形雨 `rain_here = moisture * lift * k_orographic`，背风坡按 `k_rain_shadow` 干燥；
 4. 剩余水汽以 `k_release` 释放，输出非负降水量并重新分位。
 
-（最大 SDD 影响：新增一个真实的气候因果机制，替换纯噪声降水；会影响 biome、湿度、水文、侵蚀全部下游与所有既有种子结果。）
+（变更影响：新增一个真实的气候因果机制，替换纯噪声降水；会影响 biome、湿度、水文、侵蚀全部下游与所有既有种子结果。）
 
 ## Alternatives considered
 

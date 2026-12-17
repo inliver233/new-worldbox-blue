@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:12:40.803Z",
+  "updated_at": "2026-12-17T10:13:32.351Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -119,7 +119,7 @@
       "id": "26-worldengine",
       "probe": "climate_hydrology_biomes",
       "agent": "a19f1ef72ee89f04e",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "10-project-porcupine",
@@ -179,7 +179,7 @@
       "id": "blueprint",
       "probe": "weather_disaster_powers_research",
       "agent": "ac7a3283d5737c81c",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "ext-rendering",

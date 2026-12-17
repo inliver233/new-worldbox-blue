@@ -39,9 +39,9 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
   - `compactable` 22 个（如 `province_adjacency:1995` 上限 28000、`nation_adjacency:2044` 上限 4000、`local_market:5333` 上限 6000、`trade_route:5352` 上限 80000）；
   - `erasable` 6 个（`regiment:2064` 上限 32000、`army:2342` 上限 8000、`navy:2480` 上限 10000、`land_battle:2919` 上限 1000 等）。
 - 字段级：
-  - `index_storage{array}` 出现 80 处（定长小数组，随 object 内联存储，不堆分配）；
-  - `type{vector_pool{...}{...}}` 出现 41 处（“池化 vector”，为每个 object 预留下限/上限的缓冲池）；
-  - `bitfield` 出现 136 处（把所有 bool flag 挤进 1–2 个 64 位字，见 §1.10）；
+  - `index_storage{array}` 出现 83 处（宽松匹配空白后的计数；定长小数组，随 object 内联存储，不堆分配）；
+  - `type{vector_pool{...}{...}}` 出现 44 处（“池化 vector”，为每个 object 预留下限/上限的缓冲池）；
+  - `type{bitfield}` 出现 137 处（全文 “bitfield” 字样 159 次；把所有 bool flag 挤进 1–2 个 64 位字，见 §1.10）；
   - `swappable{demographics}{demographics_alt}` 出现 3 处：`province:1631`、`state_instance:3547`、`nation:4244`。
 
 **为什么要考察这些数字**：它们直接决定了代码的并行安全形状——`contiguous` 的 id 永不失效，`compactable` 的 id 在删除后可能被 swap 换人（`docs/accessing_data.md:99-101` 明确警告 pop id 不稳定，要跨 tick 引用人口必须存 `(province, culture, religion, pop_type)` 四元组而不是 `pop_id`）。主报告 §16 已有概览；这里补充的是**哪些类型可删、删除语义如何影响并行与缓存**。
@@ -171,7 +171,7 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 
 1. **关系遍历是随机访问集合**：每个 relationship 生成一个从属对象的“目标 id 列”和一个反向链表，迭代一条关系序列时要在两张表间跳跃；因此热路径（如 economic 每日循环）尽量先用 `ve::contiguous_tags`/`partial_contiguous_tags` 把“连续 id 的一块”交成 SIMD 向量，而不是用关系迭代器逐元素查。`[推断]`
 2. **`demographics` 数组的稀疏性**：`province/state/nation` 上的 `demographics` 数组大小 = `26 + 2×N_pop_type + N_culture + N_ideology + N_issue_option + N_religion`（`demographics.cpp:150-154`）——是“每个类别条目一格”的加性布局，而非交叉组合；一个省的 pop 往往只覆盖其中一部分 key，但数组是按 float 全量存的，`alt_copy_demographics`、`sum_over_demographics` 都是全量拷贝/累加。`[实证]`（全量遍历）+ `[推断]`（稀疏浪费）
-3. **136 处 bitfield**：把布尔 flag 挤进 64 位字减少 `pop`/`province` 的行宽，但每次读都要掩码移位；读代码时 `province_get_is_overseas` 这类访问器本身无成本，调试打印则要小心位域宽度。
+3. **137 处 `type{bitfield}`**：把布尔 flag 挤进 64 位字减少 `pop`/`province` 的行宽，但每次读都要掩码移位；读代码时 `province_get_is_overseas` 这类访问器本身无成本，调试打印则要小心位域宽度。
 4. **并行 scratch 托管到 dcon**：把 `nation_commodity_float_buffer_1/2/3` 等当作 per-tick 复用缓冲，省了每 tick 分配，但也把“全局可变状态”引入了本应无状态的计算函数（§4.5 #3）。`[推断]` 若重写，倾向把 scratch 作为显式参数传入（`scratch&`），而不是藏在 `state.world` 里。
 
 ---

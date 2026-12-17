@@ -623,3 +623,151 @@ function GenerateMutations(baseSpecies, micheNode, depth, lastChild, speciesInPa
 
 ---
 
+
+## 4. 物种模型：基因、行为与适应度映射
+
+### 4.1 Species 基类（字段与生命周期）
+
+`Species`（`src/general/Species.cs`）是 Microbe/Multicellular/Macroscopic 的共同基类（`MacroscopicSpecies` 继承链见 §6.2）。关键字段：
+
+| 成员 | 类型 | 语义 / 锚点 |
+|---|---|---|
+| `ID` | `uint` | 唯一数字 ID；旧版用字符串序号，现为数值（`Species.cs:52-61`） |
+| `Genus` / `Epithet` | `string` | 双名法名称（`63-64`） |
+| `InitialCompounds` | `Dictionary<Compound,float>` | 出生时携带的化合物（`34-37`） |
+| `BaseReproductionCost` / `TotalReproductionCost` | 只读字典 | 懒计算并缓存；基类=氨 16+磷酸 16（`MICROBE_REPRODUCTION_COST_BASE_AMMONIA/PHOSPHATES`，`Species.cs:537-553`、`Constants.cs:1026-1028`） |
+| `AutoEvoAttemptCache` | `int` | Auto-Evo 专用缓存编号；每次 `OnAttemptedInAutoEvo(refreshCache:true)` 分配新值（`66-71`、`240-247`）；0 保留为"无效" |
+| `SpeciesColour` | `Color` | 物种颜色；`GUIColour` 强制 alpha=1（`73-87`） |
+| `Obsolete` | `bool` | 跨阶段转换后旧对象标记（`89-94`） |
+| `Behaviour` / `ModifiableBehaviour` | `BehaviourDictionary` | 5 维行为，默认全 100、上限 400（`99-101`；`BehaviourDictionary.cs`） |
+| `Population` | `long` | 全局人口（仅由 `SetPopulationFromPatches` 重算，`103-111`、`256` 起） |
+| `Generation` | `int` | 世代；玩家在编辑器推进，Auto-Evo 在变异/分裂生效时+1，未变的 AI 种不随每轮+1（`113-118`） |
+| `PlayerSpecies` | `bool` | 玩家物种标志；`BecomePlayerSpecies()`（`334-337`） |
+| `PlayerGamete` | `GameteType` | 玩家"性别"设置（`128`） |
+| `Endosymbiosis` | `EndosymbiosisData` | 内共生进度（`130`） |
+| `Tolerances` | `EnvironmentalTolerances` | 温度、压力、氧气、UV 四项耐受（`132-137`） |
+| `StageForDisplay` | `Stage` | 展示用阶段（`158-162`） |
+| `IsExtinct` | `bool` | `Population <= 0`（`164`） |
+
+核心方法：
+
+- `OnEdited()`（`208-212`）：轻量 `OnAttemptedInAutoEvo(false)`；子类可扩展（如重算布局/特化）。
+- `OnAttemptedInAutoEvo(refreshCache, updateInitialCompounds = true)`（`228-248`）：清空繁殖成本缓存；若 `updateInitialCompounds=false` 仅清空 `InitialCompounds`（Auto-Evo 内部候选省成本）；`refreshCache=true` 才换新的 `AutoEvoAttemptCache`（否则缓存号保持不变，避免复用的缓存失效）。子类覆盖：`MicrobeSpecies` 重算 `CellTypeSpecializationBonus`、初始化合物（true 时）、细菌标记、填充时间缓存（`MicrobeSpecies.cs:261-278`）；`MulticellularSpecies` 重算每个细胞类型的特化、体型惩罚缓存、初始化合物（`MulticellularSpecies.cs:507-532`）。
+- `ApplyMutation(mutation)`（`301-329`）：把突变体的 `InitialCompounds`、`Behaviour`、`SpeciesColour` 就地写入本物种，**不复制名称、内共生、AutoEvoAttemptCache**；子类再复制结构（`MicrobeSpecies.cs:398-420` 替换全部器官；`MulticellularSpecies.cs:706` 起替换细胞/布局）。
+- `ClonePropertiesTo`（`481-501`）用于 Auto-Evo 克隆（复制 InitialCompounds、Behaviour、Endosymbiosis、Tolerances、颜色、人口、世代、ID；**不复制 PlayerSpecies**）；`CopyDataToConvertedSpecies`（`456-476`）用于跨阶段转换（保留 PlayerSpecies、内共生对象引用、耐受度、人口、世代）。
+- `ScalePopulationByType`（`172-183`）：细胞/多细胞物种的显示人口乘 `MICROBE_POPULATION_MULTIPLIER = 1e12`（`Constants.cs:1328`），即内部 1 个"人口单位"代表万亿个体——这是"人口数字"与"能量/成本"量纲的关键约定。
+- `GetPredationTargetSizeFactor()`（`417`）：微生=器官数（`MicrobeSpecies.cs:422-425`）；多细胞=全部细胞器官数之和（`MulticellularSpecies.cs:825-847`）；用于捕食能量 `猎物人口 × 目标因子 × 0.1`。
+
+### 4.2 MicrobeSpecies
+
+字段/属性（`src/microbe_stage/MicrobeSpecies.cs`）：
+
+| 成员 | 说明 | 锚点 |
+|---|---|---|
+| `Organelles` | `OrganelleLayout<OrganelleTemplate>`；`ModifiableOrganelles` 同引用 | `67-69` |
+| `MembraneType` | 膜类型（细胞壁决定不可吞噬） | `MembraneType`（存档读写 `197`） |
+| `MembraneRigidity` | 膜刚性 [-1,1]（影响速度/HP） | `55`、`198` |
+| `IsBacteria` | 是否有细胞核；影响体型缩放与初始葡萄糖 | `48`、`229-240` |
+| `BaseSpeed` | `CalculateSpeed(Organelles, MembraneType, MembraneRigidity, IsBacteria, CellTypeSpecializationBonus)` | `80-82` |
+| `BaseRotationSpeed` | 由 `CalculateRotationSpeed` 缓存 | `84`、`590-594` |
+| `BaseHexSize` | 所有器官 `HexCount` 之和；细菌 × `BACTERIA_CELL_SCALE(0.5)` | `92-111`、`Constants.cs:117` |
+| `NominalStorageCapacity` | `GetTotalNominalCapacity(Organelles, CellTypeSpecializationBonus)` | `126-127` |
+| `StorageCapacities` | `(Nominal, Specific)` 元组，每次访问重算（TODO 预计算） | `129-141` |
+| `CanEngulf` | `!MembraneType.CellWall` | `143` |
+| `CellTypeSpecializationBonus` | 特化倍率（≥1），由 Simpson 指数算出 | `163`、`265-266` |
+
+`UpdateInitialCompounds()`（`287-365`）：
+
+- 用固定 biome `"speciesInitialCompoundsBiome"`（TODO #5446：与真实 Patch 无关）和中性耐受（`Health/Osmoregulation/ProcessSpeed=1`，仅按氧气/UV 抗性算滑块渗透修正）运行 `ProcessSystem.ComputeCompoundBalance`（不启用特化、`CompoundAmountType.Biome`、`ignoreCellType=false`）。
+- `giveBonusGlucose = Organelles.Count <= FULL_INITIAL_GLUCOSE_SMALL_SIZE_LIMIT(3) && IsBacteria`；小肠菌直接给满"储存容量"的葡萄糖（`317`、`338-342`）。
+- 其余化合物：跳过 `!CanBeInitialCompound` 与气体（`327-332`）；容量 = 特定容量 + 名义容量；若该化合物有消耗，初始量 = `|Consumption| * INITIAL_COMPOUND_TIME(40)`，上限为容量（`351-357`）；无任何化合物时兜底 `Glucose=0`（`360-364`）。
+- 目的：**保证出生时按"消耗×40 时间单位"配给**，让新个体在找不到食物时也能活过一段缓冲；同时避免光合者因"自产葡萄糖抵消"而出生零葡萄糖（注释 `289-293`）。
+
+`CalculateTotalReproductionCost()`（`576-588`）：基类氨/磷酸成本 + 所有器官 `InitialComposition` 的 `Merge`（即器官结构所需化合物）——`ReproductionCompoundPressure` 的除数正是 `TotalReproductionCost[phosphate/ammonia] * 0.2`。
+
+`GenerateMulticellularVersion(initialBlob, ...)`（`430-492`）：创建同 ID/属名/加词的多细胞物种；`calledFromAutoEvo=true` 用 `ClonePropertiesTo`，否则 `CopyDataToConvertedSpecies`；把原微生种转为第一个 `CellType`；`initialBlob=true` 时生成 3 细胞 L 形（`(0,0)、(-1,1)、(1,0)`）布局，Auto-Evo 调用时使用 `AlgorithmQuality.Low` 转换布局，并清空 editor 布局（注释 `477-480`）。
+
+### 4.3 MulticellularSpecies 与宏观物种
+
+`MulticellularSpecies`（`src/multicellular_stage/MulticellularSpecies.cs`）：
+
+- `CellTypes`（`List<CellType>`）、`ModifiableCellTypes`；`GameplayCells`/`EditorCells` 两套 `IndividualHexLayout<CellTemplate>`；`ReproductionMethod`（`MassBudding`、`Spores`、`Gametes`、`Budding` 等枚举，见 `MulticellularReproductionMethod`）；`MassBuddingCellCount`、孢子/配子细胞类型等。
+- `BaseHexSize`：按全部细胞类型/布局汇总的 hex 数（`GetPredationTargetSizeFactor` 则是全部器官数，`825-847`）。
+- `CalculateBaseReproductionCost()`（`1293-1322`）：`multicellCost = 基类成本 * MULTICELLULAR_BASE_REPRODUCTION_COST_MULTIPLIER(1.6)`；`fromCellsMultiplier = cellCount * MULTICELLULAR_BASE_REPRODUCTION_COST_MULTIPLIER_PER_CELL(0.08)`；最终 `multicellCost + fromCellsMultiplier * multicellCost`，即**基础繁殖成本随细胞数线性加成 8%/细胞**。
+- `CalculateTotalReproductionCost()`（`1324-1351`）：基类 + 每个细胞 `CalculateTotalComposition()` 的合并。
+- `UpdateInitialCompounds()`（`567` 起）：用 `speciesInitialCompoundsBiome` 对**前 `initialCellCount` 个细胞**（MassBudding 时为 `MassBuddingCellCount`，否则 1）调用 `ComputeCompoundBalance`，`initialCellCount` 个细胞的储存容量累加作为总容量；仅编辑器布局存在时优先用 `ModifiableEditorCells`（Auto-Evo 用），否则 `GameplayCells`。
+- `CalculateSizePenaltyMultiplier(worldSettings)`（`944-947`）→ `CellBodyPlanInternalCalculations.CalculateSizePenaltyMultiplier`（`src/multicellular_stage/CellBodyPlanInternalCalculations.cs:327-369`）：
+  - `extraHexes = totalHexCount - ORGANISM_SIZE_PENALTY_FREE_HEXES(50)`；若 ≤0 → 倍率 1；
+  - `strength = extraHexes * ORGANISM_SIZE_PENALTY_PER_HEX(0.0003) * exp(extraHexes / ORGANISM_SIZE_PENALTY_EXPONENTIAL_SCALE(1500))`；
+  - `multiplier = max(exp(-strength * sizeCostMultiplier), 0.01)`；`sizeCostMultiplier` 由难度决定（玩家/ AI 可不同，`Species.GetSizeCostMultiplier`，`Species.cs:343-346`；`WorldGenerationSettings.cs:457-459` 目前玩家与 AI 相同）。
+- 特化加成：`GetTotalSpecializationBonus(cellIndex, cellType, worldSettings)` = 细胞类型特化 × 相邻加成 × 体型惩罚倍率（`924-929`）；平均特化 `CalculateAverageSpecialization`（`854-869`）用于展示/宏观化门槛。
+- 多细胞捕食工具原始分（`SimulationCache.CalculateMulticellularPredationToolsRawScores`，`1337` 起）：同样跨细胞累加器官工具，并乘 `sizePenalty`（`1355`）；与单细胞相比"每细胞都算"，所以体型大既带来吞吐也带来惩罚。
+
+### 4.4 行为 5 维在评分中的映射
+
+`BehaviourDictionary` 默认值（`src/general/BehaviourDictionary.cs`）：`Activity=100, Aggression=100, Opportunism=100, Focus=100, Fear=100`；`MAX_SPECIES_*` 均为 400（`Constants.cs` 相关行）。`ChangeBehaviorScore` 可把每维在 [0,400] 内改动。
+
+| 行为 | 采集类压力（Cloud/Chunk/Reproduction） | 能耗压力 | 捕食评分管线 | 移动/其它 |
+|---|---|---|---|---|
+| `Activity` | `(Activity/400)^0.4` 活性因子；夜间活动项 `Activity/340`（`AI_ACTIVITY_TO_BE_FULLY_ACTIVE_DURING_NIGHT`） | `inactivity = 1-(A/400)^1.2`，活动越高静止能耗占比越低但活动能耗越高 | `activityScore = (A/400)^0.5`（捕食者的 chase 与毒素）；`MichePopulation` 个体成本 `TotalMovement * A/400` | `TemperatureSessility` 直接 `A/400`；`RepairAtpDeficit` 以 `A >= SESSILE_ACTIVITY_THRESHOLD` 判定是否移动 |
+| `Focus` | `(Focus/400)^0.4` 乘采集；云/块有额外 `1 + focus^0.4 * MAX_FOCUS_*_BONUS` | `focusScore=(F/400)^1.2`，降低"非活跃"比例并放大冲刺能耗 | `focusScore = F/400`，`catch *= 1+focusScore`；猎物 focus 越高越易被抓 | — |
+| `Aggression` | 采集惩罚 `1 - Agg/400 * MAX_AGGRESSION_GATHERING_PENALTY(0.1)` | 降低 inactivity（`1 - agg^1.5 * 0.8`），提高能耗 | `aggression^0.5` 作为综合捕食乘数；猎物 `(1 - preyAggression)` 影响逃跑速度与防御 | `PredatorRoot`：`Aggression==0` 直接 0； prey 高攻击会抵消逃跑收益 |
+| `Fear` | 采集惩罚 `1 - Fear/400 * MAX_FEAR_GATHERING_PENALTY(0.0)`（常量目前为 0，即无惩罚） | `1 - fear^1.5 * AUTO_EVO_MAX_FEAR_ENERGY_PENALTY(0.005)` | 猎物速度 `× preyFearScore`（越怕跑得越快）；防御 pilus `× preyFearScore` | — |
+| `Opportunism` | 采集惩罚 `1 - Opp/400 * MAX_OPPORTUNISM_PENALTY(0.05)`；能吞块时乘 `1 + (Opp/400)^0.5 * 0.4` | — | 捕食乘数 `1 + opportunism^(0.5*0.4)`；猎物 opportunism 越高越容易被抓（`claim` 惩罚） | 捕食者 `GetEngulfingCapability` 不直接依赖 |
+
+（表中 `400` 即 `MAX_SPECIES_ACTIVITY/AGGRESSION/OPPORTUNISM/FOCUS/FEAR`；`Constants.cs:1562` 附近。）
+
+### 4.5 环境耐受度模型
+
+`MicrobeEnvironmentalToleranceCalculations`（`src/microbe_stage/MicrobeEnvironmentalToleranceCalculations.cs`）：
+
+- 物种自带 `EnvironmentalTolerances`：`PreferredTemperature`、`TemperatureTolerance`、`PressureMinimum`、`PressureTolerance`、`OxygenResistance`、`UVResistance`；器官可额外修正（`ApplyOrganelleEffectsOnTolerances`，`111-211`），多细胞还按细胞布局/体型惩罚修正（`ApplyCellEffectsOnTolerances`，`327` 起）。
+- `CalculateTolerancesInternal`（`484-720`）逐项算 4 个分：
+  - **温度**：若 `patchTemperature` 超出 `[Preferred ± Tolerance]`，偏差 > `TOLERANCE_MAXIMUM_SURVIVABLE_TEMPERATURE_DIFFERENCE` 得 0，否则 `1 - |Δ| / maxΔ`；在范围内且耐受带 ≤ `TOLERANCE_PERFECT_THRESHOLD_TEMPERATURE` 时按"完全适应"给 `1 + PERFECT_TEMPERATURE_SCORE * (1 - 带/阈值)`（可 >1）；否则得 1；
+  - **压力**：`patchPressure` 高于 `PressureMinimum+PressureTolerance` 或低于 `PressureMinimum` 同理给 `1 - 偏差/最大可存活差`；范围内且带 ≤ 完美阈值给 `1 + PERFECT_PRESSURE_SCORE*(...)`；
+  - **氧气**：`OxygenResistance < requiredOxygenResistance` 时 `1 - PerfectOxygenAdjustment`，否则 1；
+  - **UV**：同理 `1 - PerfectUVAdjustment`；
+  - `OverallScore = (T+Pr+O+UV)/4`；若存在"略微不适"且四舍五入后仍 ≥1，则把各项 clamp 到 1 再平均，若还 ≥1 则对不满足的氧气/UV 再减调整量，确保**"未完美适应不能拿满分"**（`664-702`）。
+- `ResolveToleranceValues`（`382-465`）把 `ToleranceResult` 转成实际倍率：
+  - 温度 <1：`ProcessSpeedModifier *= max(TEMP_SPEED_MIN, T)`，`OsmoregulationModifier *= min(TEMP_OSM_MAX, 2-T)`，`HealthModifier *= max(TEMP_HEALTH_MIN, T)`；>1 只给速度 buff；
+  - 压力同理（速度/渗透/健康）；氧气/UV <1 只影响健康与速度下限；
+  - `SliderOsmoregulationAdditionalModifier = CalculateSliderOsmoregulationModifier(OxygenResistance, UVResistance)`（`363` 起）——这是玩家编辑器"渗透调节滑块"与耐受挂钩的修正项，Auto-Evo 评能量时也传 `SliderOsmoregulationAdditionalModifier`（`SimulationCache` / `ProcessSystem.ComputeEnergyBalanceSimple` 调用处）。
+- `EnvironmentalTolerancePressure` 的 `Score = OverallScore`，权重 3；`ModifyEnvironmentalTolerance` 突变按各项 MP 单价（温度 1、温度耐受 4、氧气 150、压力 2e-6/1e-5，`Constants.cs:2348-2368`）把耐受推向目标，并带 `AUTO_EVO_TOLERANCE_PERFECT_CHANCE_*` 概率直接完美化（`ModifyEnvironmentalTolerance.cs`）。
+- `EnvironmentalTolerancePressure` 只要求"当前 Patch 内适应"，所以自动物种会逐步适应所在 Patch 的环境（温度/压力/氧气/UV），跨 Patch 迁移后再变异；这也是为什么 `Tolerances` 是 Auto-Evo 的可遗传数值而非"免疫表"。
+
+### 4.6 代谢与能量平衡公式
+
+`ProcessSystem` 的简化能量平衡（`src/microbe_stage/systems/ProcessSystem.cs`）：
+
+- `ComputeEnergyBalanceSimple(organelles, biome, tolerances, specializationFactor, membrane, isPlayer, worldSettings, amountType, supplyLimits, cache)`（`255` / `311` 重载）：遍历器官，`CalculateOrganelleProcessATPBalance`（`ProcessSystem.cs:630`）计算每个器官的 ATP 产/耗（受 `speedModifier = tolerances.ProcessSpeedModifier * specializationFactor` 影响）；`TryGetMovementCostForOrganelle`（`1229`）给出鞭毛 6/肌动蛋白 12/轴突 12（`Constants.cs:269/288/293`）；纤毛每根 `CILIA_ENERGY_COST=2`（`Constants.cs:350`）；hex 数累加。
+- `FinalizeSimplePartOfEnergyBalance`（`1161-1222`）：
+  - `baseMovement = BASE_MOVEMENT_ATP_COST(1.0) * hexCount`（`Constants.cs:240`）；
+  - 若 `includeMovementCost`：`TotalMovement += movementATPConsumption + baseMovement`，否则 `TotalMovement = -1`（表示"不考虑移动"）；
+  - `osmoregulation = ATP_COST_FOR_OSMOREGULATION(1.0) * hexCount * membrane.OsmoregulationFactor`（`Constants.cs:1295`）；
+  - `osmoregulation *= tolerances.OsmoregulationModifier + tolerances.SliderOsmoregulationAdditionalModifier`；
+  - 若玩家：`EnergyCostMultiplier` 乘到渗透、移动、BaseMovement、Flagella、Actomyosin、Cilia、Axon（`1192-1203`）；
+  - `TotalProduction += processATPProduction`；`TotalConsumptionStationary += processATPConsumption + osmoregulation`；`TotalConsumption = stationary + (includeMovementCost ? TotalMovement : 0)`；`FinalBalance = production - consumption`；`FinalBalanceStationary = production - stationary`。
+- `SimulationCache.GetEnergyBalanceForSpecies(species, biome)`（`SimulationCache.cs:183-270`）：单细胞直接 `ComputeEnergyBalanceSimple(..., CompoundAmountType.Average, GetSelfSupplyLimits(species, biome), this, cached)`；多细胞对每个细胞类型与 `EditorCells` 数量加权累加，`totalSpecializationBonus *= sizePenalty`；结果缓存在 `Dictionary`（键见 §11）。
+- `MichePopulation.CalculateIndividualCost`（`MichePopulation.cs:71-83`）：`TotalConsumptionStationary + TotalMovement * Activity / 400`；`TotalMovement` 为 -1 时（若 `includeMovementCost=false`）不会出现在 Auto-Evo 路径（Auto-Evo 用默认 `includeMovementCost=true`）。
+- **特化（Simpson 指数）**（`MicrobeInternalCalculations.cs:1067-1109`）：`concentration = Σ n_i(n_i-1) / N(N-1)`（N=非细胞核器官 hex 总数，`n_i` 同种器官 hex 数）；`bonus = 1 + concentration * 0.5`；若有细胞核则 `strength` 不按体积缩放并额外 `× CELL_SPECIALIZATION_NUCLEUS_MULTIPLIER(2)` → `1 + concentration * 0.5 * 2 = 1 + concentration`；无核时 `strength *= min((N-1)/CELL_SPECIALIZATION_STRENGTH_FULL_AT(10), 1)`。即**单一种类器官越集中，特化越高**，但需至少 2 hex；细胞核使特化上限翻倍。
+- **速度**（`MicrobeInternalCalculations.cs:304-345`）：`force = CalculateMovementForce(...)`（基础 `BASE_MOVEMENT_FORCE=900` + `clamp(hexCount-2, 0, 38) * BASE_MOVEMENT_PER_HEX(130)`；乘 `membrane.MovementFactor - rigidity * MEMBRANE_RIGIDITY_BASE_MOBILITY_MODIFIER(0.1)`；非细菌再 `× EUKARYOTIC_MOVEMENT_FORCE_MULTIPLIER(2.5)`）；`mass` 由膜形状/密度（或 `EstimateShapeMass` 近似：凸包/列扫描）；`speed = force / mass`。`CalculateRotationSpeed`（`374-408`）用转动惯量近似 + 纤毛因子，**数值越大转得越慢**（捕食管线里 `rotationModifier = min(1, 1.5 - speed*1.45)` 与此一致）。
+
+### 4.7 自供给求解器 SelfSupplySolver
+
+`SelfSupplySolver`（`src/microbe_stage/SelfSupplySolver.cs`）解决"过程输入不在环境里、但物种自己能合成"的情况（如光合作用产葡萄糖后供糖酵解）：
+
+- 常量：`MAX_ITERATIONS = 100`、`CONVERGENCE_THRESHOLD = 0.00001f`、`SHARED_POOL_GROUP = -1`（`34-42`）。
+- `Begin(biomeConditions)` 清空状态（`113-126`）；`AddOrganelles(organelles, speedModifier, group)`（`138-147`）或 `AddProcess`（`180-235`）注册过程：相同 `(Process, group)` 的条目合并 BaseSpeed；对每个非 ATP 输入，若环境不可用（`IsInputCompoundAvailableInBiome`），按 `CompoundDefinition.CanBeDistributed` 决定池分组——可分配化合物用全生物共享池 `-1`，否则只用本组（细胞类型）池（`214-229`）。
+- `AddStorageBuffer(compound, ratePerSecond)`（`252-259`）：把储存缓冲按速率加入共享池；`AddStorageBuffersFromDaySurplus`（`300-349`）把"白天盈余 × 白昼秒数"截断为"容量"，再除以夜晚秒数得到夜间可用速率（白昼/夜晚由 `worldSettings.DayLength * DaytimeFraction` 得到）；`SolveCurrentWithStorage`（`411-424`）先无缓冲解一次，再加缓冲解一次。
+- `Solve(amountType, result)`（`435-472`）：
+  1. `UpdateEntrySpeeds`：`entry.Speed = BaseSpeed * CalculateEnvironmentalSpeedFactor(process, biome, amountType)`（温度/光照等环境输入对速度的系数，`508-518`）；
+  2. `ResolveOutputsAndDemands`：清池需求/产出，按过程输出匹配池，累加 `Demand += 输入量 * Speed`（`520-568`）；
+  3. 初始化：**有输入的过程 Limit=0，无输入过程 Limit=1**——注释说明"这样闭环（没有外部来源的过程互相供给）不会自持"（`446-455`）；
+  4. 迭代至多 100 次：`UpdatePoolSupply`（池产出 = Σ 输出量×Speed×Limit；`SupplyFraction = min(1, (Production + StorageBuffer) / Demand)`，`474-481`、`570-604`）→ `UpdateEntryLimits`（一个过程的 Limit = 其所有输入池 SupplyFraction 的最小值；返回所有 Limit 变化最大值，`610-645`）；`< 1e-5` 则收敛；
+  5. `WriteResults`（`647-724`）：写每组过程 Limit/限制化合物、每池 Production/Demand/StorageBuffer/Shared；并算生物级"速度加权平均 Limit"与最小 Limit（多细胞不同细胞类型可能有不同共享限制）。`SelfSupplyLimits` 被 `ProcessSystem.CalculateProcessMaximumSpeed` 重载（`840-857`）用来把 `speedModifier * limit.Limit` 作为过程速度上限，也被 `SimulationCache.GetSelfSupplyLimits` 缓存。
+- `SolveDayAndNightDrain`（`384-393`）：白天用 `CompoundAmountType.Biome` 解，夜间用 `Minimum` + 无限储存解，用于"夜间消耗储存"的分析/UI。
+
+[归纳] 这是 Thrive 把"细胞器过程网络"变成可判定问题的关键组件：它把"自产自销的闭环"显式判为不可持续（初始 Limit=0 再迭代抬升），而真实由环境提供输入的"开环"过程直接全速；`SelfSupplyLimits` 的 `Demand`、`Production` 又反过来被 `MaintainCompoundPressure` 用作自给分数。对自研模拟的启发是：**多资源转化系统必须防止"无中生有"的循环，并把自给率作为可评分中间量**。
+
+---
+

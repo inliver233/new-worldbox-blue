@@ -56,7 +56,7 @@
 
 字段见 `Include/Goblin/Mechanism/Faction.hpp:47-125`（`members`、`membersAsUids`、`trapVisible`、`friends`、`friendNames`、`name`、`index`、`trapVisibleMutex`、`jobs`、`goals`、`goalSpecifiers`、`currentGoal`、`activeTime`、`maxActiveTime`、`active`、`aggressive`、`coward`）。构造默认值（`Source/Mechanism/Faction.cpp:38-49`）：`currentGoal=0`、`activeTime=0`、`maxActiveTime = MONTH_LENGTH/2`（2 分钟，即“半个游戏月”后自动离场）、`active=false`、`aggressive=false`、`coward=false`。
 
-- **数据驱动 18 个阵营**：`Library/gcamp_core/factions.dat` 定义 `faction_type`（属性 `goals` 列表、`goalSpecifiers` 列表、`activeTime` 浮点、`friends` 列表、标志 `aggressive`/`coward`）。`Faction::LoadPresets`（`Faction.cpp:403-420`）解析；`activeTime < 0` 解释为无限（`maxActiveTime=-1`），否则 `static_cast<int>(activeTime * MONTH_LENGTH)`（`FactionListener::parserProperty` 约 `Faction.cpp:391-396`）；`goalSpecifiers` 先按 `Item::StringToItemCategory` 解析，失败再用 `lexical_cast<int>`（`382-390`）。`LoadPresets` 结尾对所有 faction 调 `TranslateFriends()`（`415-418`）——此时所有 `factions` 已由 `StringToFactionType` 懒注册。
+- **数据驱动 18 个阵营**：`Library/gcamp_core/factions.dat` 定义 `faction_type`（属性 `goals` 列表、`goalSpecifiers` 列表、`activeTime` 浮点、`friends` 列表、标志 `aggressive`/`coward`）。`Faction::LoadPresets`（`Faction.cpp:403-420`）解析；`activeTime < 0` 解释为无限（`maxActiveTime=-1`），否则 `static_cast<int>(activeTime * MONTH_LENGTH)`（`FactionListener::parserProperty` 约 `Faction.cpp:380-386`）；`goalSpecifiers` 先按 `Item::StringToItemCategory` 解析，失败再用 `lexical_cast<int>`（`373-379`）。`LoadPresets` 结尾对所有 faction 调 `TranslateFriends()`（`415-418`）——此时所有 `factions` 已由 `StringToFactionType` 懒注册。
 - **懒注册与自友好**：`StringToFactionType(name)`（`Faction.cpp:107-119`）：名字等于 `"Faction name not found"`（大小写不敏感）返回 -1；已存在返回索引；否则 `new Faction(name, index)` 入 `factions` 并入 `factionNames`，随即 `MakeFriendsWith(自身索引)`（“A faction is always friendly with itself”）。这使 `Faction::factions[]` 的下标与 `factions.dat` 的出现顺序绑定，读档时靠 `InitAfterLoad()` 重建名字表（`314-324`）：清空 `factionNames`，按下标重置 `index`、自友好、`TranslateFriends()`。
 - **成员与激活**：`AddMember`（`52-60`）：压 weak_ptr；若 `!active` 则 `active=true; activeTime=0`。`RemoveMember`（`62-82`）：按指针相等擦除，若 `active && members.empty()` 则 `active=false`。`Faction::Update()`（`141-145`，非玩家阵营每 tick 调，`Game.cpp:1345`）：`if (active && maxActiveTime >= 0) ++activeTime;`——**只有存在成员且 maxActiveTime≥0 时才计时**。`Reset()`（`130-139`）清成员/陷阱/currentGoal/activeTime/active，但保留 goals/friends/名字（注释说明它们启动时固定）。
 - **朋友/陷阱**：`friends` 是 `set<FactionType>`；`IsFriendsWith` 查集合（`306-312`）。`TrapDiscovered(loc, propagate=true)`（`84-93`）写 `trapVisible[loc]=true`，若 `propagate` 则对每个 friend 调 `TrapDiscovered(loc,false)`（只传播一层；friends 的 friends 不再扩散）；`IsTrapVisible` 用 `shared_lock`（`95-100`）；`TrapSet` 用 `unique_lock`（`102-105`）。`TransferTrapInfo`（`343-346`）仅整体拷贝 `trapVisible`，供旧版（v0）存档迁移。
@@ -86,8 +86,8 @@ if (goals 非空):
 返回 false → 调用方退回 Idle
 ```
 
-- `GenerateDestroyJob`（匿名命名空间，约 `Faction.cpp:154-185`）：从 NPC 位置沿 `TCODLine` 走到 `Camp::Center()`，逐格 `GetConstruction`；只接受“非 PERMANENT 且（WORKSHOP 或 WALL）”；找到则 `MOVEADJACENT`+`KILL`（作用于建筑，`internal=true`）；找不到返回 false，回退到 `GenerateKillJob`（`GETANGRY`+`MOVENEAR(Camp::Center)`）。
-- `GenerateKillJob`（约 `186-193`）：`GETANGRY` 让 NPC 进入攻击状态（NPC 的 `GETANGRY` 任务 case，`NPC.cpp:1504-1508`），随后向营地中心移动。
+- `GenerateDestroyJob`（匿名命名空间，约 `Faction.cpp:155-180`）：从 NPC 位置沿 `TCODLine` 走到 `Camp::Center()`，逐格 `GetConstruction`；只接受“非 PERMANENT 且（WORKSHOP 或 WALL）”；找到则 `MOVEADJACENT`+`KILL`（作用于建筑，`internal=true`）；找不到返回 false，回退到 `GenerateKillJob`（`GETANGRY`+`MOVENEAR(Camp::Center)`）。
+- `GenerateKillJob`（约 `181-187`）：`GETANGRY` 让 NPC 进入攻击状态（NPC 的 `GETANGRY` 任务 case，`NPC.cpp:1504-1508`），随后向营地中心移动。
 - **FACTIONSTEAL 的 `++currentGoal` 不回绕**：仅递增；下一次 `FindJob` 入口或 `GetCurrentGoal` 会处理越界（`FindJob` 归零、`GetCurrentGoal` 返回 IDLE）。若 `goalSpecifiers.size() <= currentGoal`，该分支什么也不做且不递增，导致卡在 STEAL 上 `[推断]`。
 - 超时 `Leave` 只在 `activeTime >= maxActiveTime` 时触发，且 `active` 必须为真；`maxActiveTime=-1` 的阵营永不离场。
 - `Faction::InitAfterLoad`/`TranslateMembers` 后 `members` 才恢复（`332-341`）；`TranslateMembers` 遍历 `membersAsUids`，只恢复 `GetNPC(uid)` 存活的成员。
@@ -173,7 +173,7 @@ if (goals 非空):
 | Faction | 原样 `name` 作为 `factionNames` 键 | **敏感** | 不重置，属性追加/覆盖到既有对象 | `Faction.cpp:107-119, 351-356` |
 | Spell | （本次未逐行重读，主报告记载为原样 name） | 敏感 `[推断]` | — | 未复核 |
 
-**直接后果**：Item/Construction 的“覆盖”是“**整个 Preset 归零后重填**”，所以 mod 若要改原版物品的一个字段必须把 `item_type` 的全部必填属性重新写一遍，否则缺省值（如 `graphic=0`）会破坏显示；NPC 则用 `NPCPreset(name)` 重建（同样要把必填项写全）；NatureObject 也是整结构体清零。Faction 则是**累积**——mod 里重定义 `faction_type` 会把 `goals` 再 `push_back` 一遍而不清空，可能造成目标重复 `[推断]`（`Faction.cpp:373-378`）。
+**直接后果**：Item/Construction 的“覆盖”是“**整个 Preset 归零后重填**”，所以 mod 若要改原版物品的一个字段必须把 `item_type` 的全部必填属性重新写一遍，否则缺省值（如 `graphic=0`）会破坏显示；NPC 则用 `NPCPreset(name)` 重建（同样要把必填项写全）；NatureObject 也是整结构体清零。Faction 则是**累积**——mod 里重定义 `faction_type` 会把 `goals` 再 `push_back` 一遍而不清空，可能造成目标重复 `[推断]`（`Faction.cpp:368-372`）。
 
 **`UpdateEffectItems()` 不清空旧映射**：每 `LoadPresets` 末尾调一次（`Item.cpp:521`），`EffectRemovers/GoodEffectAdders` 只 `insert` 不 `clear`（`660-678`）。若某 mod 覆盖物品后不再声明某效果，旧的效果→物品索引仍保留，导致“找解药/找增益物品”查到已不存在的映射 `[推断]`。同时重复 insert 的键值相同（multimap? 需确认容器类型）`[推断]`。
 
@@ -323,7 +323,7 @@ if (goals 非空):
 | P02 | `Attempts(0)` 用作“标记删除” | `JobManager.cpp:538` | 引入 `CancelAndBlock` 显式状态 |
 | P03 | `preReqs` 用 weak_ptr，child 存续完全依赖 JobManager 队列 | `Job.hpp:53`、`JobManager.cpp:44-62` | 父子双向持有 shared_ptr 或集中 JobStore |
 | P04 | 1Hz 父子唤醒遍历 `waitingList`，无 parent 且 preReqs 非空时每秒把 preReqs 全 `Paused(false)` | `JobManager.cpp:197-207` | 明确唤醒事件，避免“反复唤醒” |
-| P05 | 死 uid 永久留在等待向量（`GetNPC` 空时不 erase、Kill/RemoveNPC 不调 NPCNotWaiting、`ClearWaitingNpcs` 无调用者） | `JobManager.cpp:312-374, 486-493`；`NPC.cpp:1794-1831`；`Game.cpp:2174-2183` | 等待队列用 `unordered_set` + 死亡钩子清理 |
+| P05 | 死 uid 永久留在等待向量（`GetNPC` 空时不 erase、Kill/RemoveNPC 不调 NPCNotWaiting、`ClearWaitingNpcs` 无调用者） | `JobManager.cpp:312-374, 484-488`；`NPC.cpp:1794-1831`；`Game.cpp:2174-2183` | 等待队列用 `unordered_set` + 死亡钩子清理 |
 | P06 | 矩阵行数=NPC 数无上限；jobs 侧 20 上限 | `JobManager.cpp:395-411` | 行侧也截断/分桶 |
 | P07 | 矩阵按值拷贝 + 方阵补齐 + ublas 索引 | `KuhnMunkres.cpp:19`；`JobManager.cpp:408-411` | 扁平数组、复用缓冲、稀疏 |
 | P08 | 矩阵用 `(0,0)` 判“无目标”，而 Task 默认 `(-1,-1)` | `JobManager.cpp:428-429`；`Task.hpp:24` | 统一哨兵 `undefined` |
@@ -336,8 +336,8 @@ if (goals 非空):
 | P15 | `Use()` 组件齐全检查只反映最后一种组件 | `Construction.cpp:379-396` | 每个组件独立校验 |
 | P16 | `StockManager::Update` 对 `worki->second.lock()` 未判空 | `StockManager.cpp:228-236` | 先 lock 判空 |
 | P17 | `UpdateWorkshops(false)` 只删首个失效项 | `StockManager.cpp:358-378` | 全量清理或 `erase_if` |
-| P18 | 树指定 erase 后 for 又 ++，漏掉相邻树 | `StockManager.cpp:146-174` | erase 返回迭代器后不再自增 |
-| P19 | `difference -= treeFellingJobs.size()` 不区分树种/物品 | `StockManager.cpp:143` | 按 type 统计 |
+| P18 | 树指定 erase 后 for 又 ++，漏掉相邻树 | `StockManager.cpp:142-174` | erase 返回迭代器后不再自增 |
+| P19 | `difference -= treeFellingJobs.size()` 不区分树种/物品 | `StockManager.cpp:140` | 按 type 统计 |
 | P20 | 概率 `Generate(N)==0` 是 1/(N+1)；`Naturify`、bulk 重算、水桶/生殖池、移民/迁徙多处未减 1 | 上篇 4.2 表；`Map.cpp:749`；`NPC.cpp:421`；`Events.cpp:82,89` | 封装 `chance(1,N)` 并写单测 |
 | P21 | `CacheTile.npcCount` 死字段；`operator=` 不写 `x/y` 却被 `GetMoveCost(void*)` 读取 | `Tile.cpp:457-509` | 移除或补全 |
 | P22 | `MoveTo/MoveFrom` 不标脏；`WaterNode::Depth` 只在 ≤20 标脏 | `Map.cpp:149-157`；`Water.cpp:324-329` | 与缓存字段同源更新 |
@@ -379,7 +379,7 @@ if (goals 非空):
 | `THIRST_THRESHOLD` / 死亡线 | 15000 / >30000（`*2`） | `NPC.hpp:41-43`；`NPC.cpp:445-452` |
 | `HUNGER_THRESHOLD` / 饿死线 | 36000 / >72000 | `NPC.hpp:42`；`NPC.cpp:456-461` |
 | `WEARY_THRESHOLD` | 18000 | `NPC.hpp:43` |
-| 自由物品入库扫描 | 1/125 每 tick；≥100 件抽样 `max(100,size/4)` | `Game.cpp:1223-1245` |
+| 自由物品入库扫描 | 1/125 每 tick；≥100 件抽样 `max(100,size/4)` | `Game.cpp:1220-1245` |
 | 水更新 | 1/50 + 末 10 节点 | `Game.cpp:1154-1178` |
 | 火更新 | 每节点每 tick 50% | `Game.cpp:1313-1331` |
 | 敌对入侵 | 1/22500 每 tick 或 25 分钟强制 | `Events.cpp:58-64` |
@@ -394,7 +394,7 @@ if (goals 非空):
 | 饥渴/疲劳处理抽检 | 1/125 每 tick（30 秒） | `NPC.cpp:445-447` |
 | `Naturify` | 1/26 每 tick | `Map.cpp:749` |
 | 默认小队兵源 | 仅玩家阵营 orc，最高 health | `Game.cpp:2185-2203` |
-| `Faction::maxActiveTime` 默认 | `MONTH_LENGTH/2 = 3000` tick（数据可覆盖；<0 为无限） | `Faction.cpp:44`；`Faction.cpp:391-396` |
+| `Faction::maxActiveTime` 默认 | `MONTH_LENGTH/2 = 3000` tick（数据可覆盖；<0 为无限） | `Faction.cpp:44`；`Faction.cpp:380-386` |
 
 ### 7.5 端到端调用链索引（≥3 条）
 

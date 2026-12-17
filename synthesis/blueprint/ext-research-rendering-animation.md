@@ -447,4 +447,227 @@ AnimMap(
 | 拾取 | 内置 `bevy_picking`（0.15+）+ 蓝图自研 `Pickable` | `SpritePickingPlugin`（按 alpha 阈值 0.1，`bevy-0.18.1:crates/bevy_sprite/src/picking_backend.rs:49-72`） | `bevy_mod_picking`（已归档） | 蓝图要求用模拟坐标命中 |
 | Web/TS 对照 | PixiJS 8.23.0（MIT）做美术/交互原型 | Phaser 4.3.0（MIT）、Excalibur 1.0.1（BSD-2） | 作为最终视图层 | 只用于验证美术与手感 |
 
+---
+
+## 9. 最小渲染原型 `prototype/render-demo` 规格（v1，2026-12-17）
+
+### 9.1 目的与非目标
+
+**目的**（按优先级）：① 验证像素完美（整数缩放、像素对齐、无渗色、相机平移不抖）；② 实测「瓦片层 + 5,000–20,000 可见精灵」在目标硬件上的帧时间，决定是否保留 Bevy 内置 `Sprite`；③ 实测 2D 光照/昼夜/阴影 pass 的开销与观感；④ 验证中文 UI 文本（像素字体 vs 矢量字体）的清晰度与字体图集开销；⑤ 验证截图回归的逐像素可重复性。
+**非目标**：不接模拟线程/快照三缓冲（用固定种子的假数据发生器）、不做存档/网络/Mod、不做骨骼动画、不做真实游戏逻辑。原型代码量目标 ≤ 2,500 行 Rust。
+
+### 9.2 窗口、虚拟分辨率与相机模式
+
+| 项 | 规格 |
+|---|---|
+| 窗口 | 默认 1280×720，可缩放；`WindowResolution::new(1280, 720)`；允许 1920×1080、2560×1440、1280×800 测试 |
+| 基准密度 | 16 px/格（16×16 瓦片）；世界坐标 1 单位 = 1 像素（`scale = 1` 时）；竖立物 10 px/m（10 §7.1） |
+| 采样 | `DefaultPlugins.set(ImagePlugin::default_nearest())`；`Msaa::Off`；图集 gutter 2 px、无 mipmap、`ClampToEdge` |
+| 模式 A（逐精灵整数缩放） | `ScalingMode::WindowSize` + `projection.scale = 1.0 / zoom`，`zoom ∈ {1,2,3,4}`；相机 `Transform.translation` 量化到 `1/zoom` 世界单位；实体渲染位置同样量化（可选开关 `--snap on|off`） |
+| 模式 B（虚拟分辨率 RT） | 世界相机 `order: -1`、`RenderTarget::Image` 渲染到 **480×270**（`Bgra8UnormSrgb`、`Msaa::Off`）；外相机 `scale = 1 / floor(min(w/480, h/270))` 整数放大；UI 在外相机层按原生分辨率绘制（照 `bevy-0.18.1:examples/2d/pixel_grid_snap.rs`） |
+| 缩放档位 | 1×/2×/3×/4× 对应 px/格 = 16/32/48/64（仅原型用；正式 LOD 阈值见 10 §4） |
+| 启动参数 | `--mode a|b --zoom 1..4 --sprites 5000|10000|20000 --tiles 8192 --lighting on|off --lights 64|128 --sort z|y --ui on|off --text pixel|noto --vsync on|off --fixed-dt 16.666 --frames 3600 --out bench.json` |
+| DPI | 额外在 Windows 125%/150% 缩放、不设 `scale_factor_override` 的情况下各跑一次 B11，记录是否出现非整数像素 |
+
+### 9.3 场景与资产（固定种子，假数据）
+
+- **地形层（L0/L3）**：2 个 64×64 chunk（共 8,192 格，对应 10 §9.1「近景可见 chunk ≤ 64」的缩小版；正式 32×32 分块时等价 8 块）。每块一张共享角点 mesh（65×65 顶点，顶点色 = 四邻基色平均 + AO；`ground`/`water` 共用顶点、不同索引）。每 250 ms 把 1 个随机格改为另一生境并标脏，测单块重建耗时（对应 10 §2.2 的 0.25 ms/块预算）。
+- **实体层（L4/L5）**：单张 2048² 图集（含 `person_walk_e_0..5`、`person_idle_e_0..3`、`wolf_walk_e_0..5` 等，16×24 与 16×12 帧，gutter 2 px，脚点锚点 `Anchor::BOTTOM_CENTER` 或按帧算的归一化锚点）。N 个实体在可见区内按 32×32 网格加抖动分布，沿 x 往返运动（速度 0.5–1.0 格/秒），每帧按 10 §6.2 的 Gait 推进 6 帧；另加 1,000 个静态树（L4）与 500 个树冠（L5，不透明度 0.92）用于半透明与遮挡测试。
+- **排序**：`--sort z` = 每帧按蓝图 `SortKey(foot_y 量化, layer, id)` 排序后写回 `Transform.translation.z`；`--sort y` = 自研实例批次（48 B/实例，CPU 基数排序）。两种模式记录「排序 + 写回」耗时（B6）。
+- **光照（L6，可关）**：由瓦片高度图烘焙 1 张全屏法线图 + 4 时段 uniform 表（10 §5.2 的色值）+ 64/128 个点光（窗灯/火格颜色与半径按 10 §5.3）；对照三种状态：关（仅顶点色/精灵色）、仅环境+太阳、全量（含点光与半分辨率阴影）。
+- **粒子（L7，可选）**：4,096 个无状态 quad（雨/烟），用显示时间解析位置；另提供 `--particles hanabi` 分支仅作观感对比，不进基准。
+- **UI（L9）**：顶栏 40 px、左图层 160 px、右观察器 360 px、底栏 56 px（1440×900 基准缩放到 1280×720）；包含 64 枚 32×32 图标（1024² `atlas_ui`）、中文文本（像素字体 12/24 px 或 Noto Sans SC 13/16 px 两档）、速度条、小地图占位 200×200。
+
+### 9.4 基准项（每项 ≥3 次 × 60 s；记录 mean / P95 / P99 / 1% low；关闭 vsync 用 `PresentMode::AutoNoVsync` 或 `bevy_framepace`）
+
+| # | 基准项 | 测法 | 起始目标（中端独显 1080p；[推断] 待实测校准） | 失败阈值/动作 |
+|---|---|---|---|---|
+| B1 | 空场景基线 | 仅相机 + 清屏，1080p | P95 ≤ 1.0 ms CPU 帧 | 记录为基线 |
+| B2 | 地形 8,192 格（2×64×64 chunk） | 模式 A，zoom=1，关闭实体 | GPU ≤ 2.0 ms，draw call ≤ 4 | > 2.5 ms → 查顶点数/合并 |
+| B3 | 单块脏块重建（1 块/250 ms） | CPU 计时 `build_chunk_mesh` + 上传 | ≤ 0.25 ms/块，2 ms/帧预算内 | > 0.5 ms → 降低单块尺寸或改增量索引 |
+| B4 | 5k / 10k / 20k 精灵，内置 `Sprite`，单图集，`--sort z` | 模式 A，zoom=1；记录整帧与提取/排序耗时 | 20k：GPU ≤ 2.5 ms，CPU（提取+排序+写 z）≤ 1.5 ms，整帧 P95 ≤ 8.8 ms | 整帧 P95 > 11 ms 或 1% low < 50 FPS → 进 B5 |
+| B5 | 20k 精灵，自研实例批次（48 B/实例 + 基数排序） | 自定义 `RenderCommand`/材质；同场景 | 与 B4 比较，目标 GPU/CPU 均不劣于 B4，实例上传 ≤ 0.96 MB/帧 | 若 B5 不优于 B4 → 保留内置，删自研分支 |
+| B6 | y 排序 CPU 耗时（20k） | 单独计时「量化 + 排序 + 写 order/z」 | ≤ 0.8 ms | > 1.5 ms → 改用近有序插入排序或分桶 |
+| B7 | 光照开/关（64、128 点光；半分辨率阴影 8 步） | 模式 A，20k 实体；全屏 pass | 全量 ≤ 1.5 ms（10 §9.1 预算） | > 2.5 ms → 降点光上限或阴影步数 |
+| B8 | 模式 B（480×270 RT + 整数放大）对比模式 A | 20k 实体 + 光照 | GPU 时间应 ≤ 模式 A；像素严格对齐 | 若 B8 更慢 → 保留模式 A 为主 |
+| B9 | UI：`bevy_ui` 四面板 + 中文文本（像素 12/24 与 Noto 13/16 各一次） | 记录帧时间与字体图集张数/内存 | UI ≤ 1.0 ms；字体图集 ≤ 4 张 | 图集 > 8 张 → 砍字号档位 |
+| B10 | 截图回归 | 固定 dt 跑 120 帧后截图，3 次；与基准图比 MAE 与变化像素比 | 3 次逐像素一致；MAE ≤ 2/255，变化像素 ≤ 0.5%（10 §10.1） | 不一致 → 查 `Time`/粒子/未固定 uniform |
+| B11 | 像素对齐断言 | 相机平移 0.25 屏幕像素、实体亚像素移动各渲染 64 帧，检查 16×16 瓦片边缘像素方差与图集相邻帧渗色 | 边缘方差 = 0（吸附开）；记录吸附关时的爬行程度 | 出现渗色 → 查 gutter/采样/缩放是否整数 |
+| B12 | 内存与纹理预算 | 统计图集/法线/UI/字体图集字节数 + 进程 RSS | 纹理 ≤ 128 MiB（10 §9.2） | 超出 → 按 RD-17 降档 |
+
+### 9.5 判定规则与退出标准
+
+- **退出标准**：B1–B12 全部产出数据并写入 `bench.json` 与一页结论；B10 三次逐像素一致；B11 在吸附开时通过；给出明确结论「20k 可见精灵用内置 `Sprite` 是否达标」。
+- **决策规则**：若 B4 整帧 P95 ≤ 8.8 ms 且 1% low ≥ 55 FPS → **不写自研批次**，10 §3.2 的「超过约 2000 个可见实例切换到自研实例化批次」改为「以原型实测阈值为准」；若 B4 不达标而 B5 达标 → 在 `wb_render` 内实现 48 B 实例批次并保留 `Sprite` 作为低配/远景路径；若两者都不达标 → 触发 LOD 收紧（近景可见实体上限、远景聚合更早进入）并重测。
+- **对蓝图预算的回写**：实测结果直接更新 10 §9.1 的预算表与 §9.2 的上限表（尤其「过绘 ≤ 2.5×」与 20k 精灵的关系，见 RD-23）。
+
+### 9.6 依赖清单与目录结构（二选一）
+
+```toml
+# 方案 0.18（已按 0.18 动工时）
+bevy = { version = "=0.18.1", default-features = false, features = [
+  "bevy_asset", "bevy_winit", "bevy_window", "bevy_camera", "bevy_render",
+  "bevy_core_pipeline", "bevy_sprite", "bevy_sprite_render", "bevy_text",
+  "bevy_ui", "bevy_ui_render", "bevy_picking", "bevy_log", "bevy_state",
+  "png", "default_font", "multi_threaded",
+] }
+bevy_framepace = "0.21.0"          # 可选：限帧
+bevy_pancam = "0.20.0"             # 可选：相机输入（需另加像素吸附系统）
+bevy_egui = "0.39.1"               # 可选：仅 debug 面板
+
+# 方案 0.20（推荐新开）
+# bevy = "=0.20.1"（features 同上，另按 0.20 名称核对）
+# bevy_framepace = "0.23.0"; bevy_pancam = "0.22.0"; bevy_egui = "0.43.2"
+```
+
+> 注：feature 名以 `bevy 0.18.1` 的 `Cargo.toml` 为准（如 `bevy_sprite_render`、`bevy_ui_render` 均已在 0.18.1 的 crate 列表中，见 §1.1 的 crate 清单）；首次编译前用 `cargo metadata` 核对，不要照抄本表。
+
+```text
+prototype/render-demo/
+├─ Cargo.toml
+├─ src/main.rs        # App 组装、CLI 参数
+├─ src/camera.rs      # 模式 A/B、整数缩放、像素吸附、平移/缩放输入
+├─ src/tile.rs        # 64×64 chunk mesh（共享角点、顶点色、水面子索引）、脏块队列
+├─ src/sprites.rs     # 假实体发生器、Gait、内置 Sprite 路径、自研实例批次（可选）
+├─ src/lighting.rs    # 法线图、4 时段 uniform、点光、半分辨率阴影、合成
+├─ src/ui.rs          # bevy_ui 四面板、图标图集、字体加载
+├─ src/bench.rs       # 计时、分位数、bench.json
+└─ assets/            # 图集 PNG + RON、字体（Fusion Pixel / Noto Sans SC）、图标
+```
+
+### 9.7 截图回归与像素断言
+
+- **截图**：0.18 起有 `EasyScreenshotPlugin`（`bevy_dev_tools`，默认 PrintScreen 存 PNG；录屏在 Windows 不支持，`pages/bevy-0-18.txt:344-350`）；原型中用 `Screenshot` API 在固定帧数后保存。固定项：种子、dt、相机位置/zoom、`display_time`、光照相位、画质档、粒子关闭、`Msaa::Off`、`Tonemapping` 固定、`DebandDither` 固定。
+- **像素断言**（对应 10 §10.2–§10.4）：静止人物相位不变；步态相位 = 距离 ÷ 步幅；作业帧脚点纵向漂移 ≤ 1 px；吸附开后 16×16 瓦片在 0.25 px 相机偏移下边缘像素方差为 0；图集相邻帧不渗色（用「每帧边缘 1 px 填高饱和色」的测试图集跑一次）。
+- **自动化**：`cargo run -p render-demo --release -- --bench all --out bench.json` 输出机器可读结果；CI 冒烟只跑 B1/B4(5k)/B10。
+
+---
+
+## 10. 对蓝图的修改建议清单（RD-01 … RD-24）
+
+> 格式：**编号｜蓝图位置｜现状｜建议｜依据**。所有「现状」均引自《从零开始的全新worldbox文档大全（也是最初的草案）》对应文档。
+
+| 编号 | 位置 | 现状 | 建议 | 依据 |
+|---|---|---|---|---|
+| RD-01 | 02 §1.2、§9 ADR-1 | 「Bevy 0.18（2026 年 3 月）」 | 改为「Bevy 0.18.0 发布于 2026-01-13、0.18.1 于 2026-03-04；截至 2026-12-17 最新稳定 0.20.1（2026-10-28，MSRV 1.97.1）」。补一条「版本锁定策略」ADR：精确 `=x.y.z` + `Cargo.lock` 入库 + 升级走独立 PR 重跑截图回归；并写明「未动工优先 0.20.1，已动工锁 0.18.1」 | `crates/bevy.json`、`pages/bevy-0-18.txt:51`、§1.1 |
+| RD-02 | 02 §6 推荐生态 crate | 列 `bevy_ecs_tilemap`、`bevy_pixel_camera`、`bevy_2d_lighting` 等，无版本 | 改为 §8 总表版本：`bevy_ecs_tilemap` 0.18.1/0.20.0；删去 `bevy_pixel_camera`（停更于 0.13）改为自研或 `bevy_modern_pixel_camera` 0.5.1/0.6.0；`bevy_2d_lighting` 不是真实 crate，改为「参考 `bevy_light_2d` 0.9.0/0.11.0 自研」；每条注明「替代方案」 | §1.2、§2.2、§4.1 |
+| RD-03 | 10 §5.1、§2；02 §6 | `lighting.wgsl`；隐含 RenderGraph 写法 | 注明：0.18 用 `.wgsl`（Bevy 扩展方言）；0.20 起为 `.wesl`（纯 WGSL 无预处理指令仍可编译）；0.18 自定义 pass 是 RenderGraph `ViewNodeRunner` 节点，0.19+ 改为向 `Core2d` 调度加系统 | `pages/bevy-0-20.txt:289-309`、`pages/bevy-0-19.txt:649-672`、`bevy-0.18.1:.../core_2d/mod.rs:111-118`、`bevy-main:.../core_2d/mod.rs:80-90` |
+| RD-04 | 10 §3.4 | `SortKey(i64,u8,u64)` 直接写入 `Batch.order` | 补一句实现分叉：内置 `Sprite` 只能按 `Transform.z`（f32）排序，需把排序名次映射到受限 z 带（注意 f32 精度，[建议] 层带 ≤100 单位）；要严格用整数排序键则走自研实例批次 | §3.1、`bevy-0.18.1:.../render/mod.rs:542` |
+| RD-05 | 10 §3.2 | 「超过约 2000 个可见实例时切换到自研实例化批次」 | 把 2000 改为「以原型 B4/B5 实测阈值为准」；注明内置实例 80 B vs 自研 48 B、内置已做视锥过滤与同图集相邻合批、0.20 后端统一后性能更好 | §3.1、§3.5 |
+| RD-06 | 10 §4、§2.1 | 只写「整数放大 ×1/×2/×3」 | 补两种像素完美实现与取舍：A 逐精灵整数缩放（`scale=1/zoom` + 相机/实体吸附）；B 低分辨率 RT（如 480×270）+ 外相机整数放大（UI 走外相机）。给出 10 §4 的 LOD 阈值与 `zoom` 档位的换算 | §2.1、§2.2、`examples/2d/pixel_grid_snap.rs` |
+| RD-07 | 10 §7.8 | 「脚点放在 `PIVOT` 图层（单像素标记）」 | 改用 Aseprite **slice 的 pivot**（aseprite-loader 已解析 `Pivot`/`NinePatch`），`PIVOT` 图层保留为兜底；并注明九宫格面板可用 slice 9-patch | `aseprite-loader/src/binary/chunks/slice.rs:28-47`、`pages/ase_file_specs.md:463-486` |
+| RD-08 | 10 §3.3、§6.3、§6.5 | Action→AnimState 表 + 事件对齐规则 | 明确：映射表落成 RON（`anim_map.ron`）并纳入 `wb_data::validate()`；事实动画由快照 `fx_events` 驱动起始/关键帧，装饰音效走 `frame→sfx` 表；高倍率降帧枚举 `AnimLod` 由实测倍率派生 | §5.1、§5.3、§5.6 |
+| RD-09 | 02 §6 `AudioPlugin`；§2 依赖 | `bevy_kira_audio` 未写版本与 feature 约束 | 写明 0.25.0（0.18）/0.27.1（0.20），并必须关闭 `bevy` 默认 `audio` feature（否则与 rodio 版冲突）；或 MVP 直接用内置 `bevy_audio` | `pages/bevy_kira_audio_README.md` |
+| RD-10 | 11 §8.3–§8.5；02 §1.2 | 代码用 `BorderRadius` 组件、`BoxShadow::new(CssBoxShadow{..})`、`UiImage`、`ButtonNode`、`TextUiWriter`、`On::<Pointer<Click>>::run`；称「bevy_ui v2」 | 按 0.18.1 实际 API 改写：`Node { border_radius, .. }`；`BoxShadow::new(color, x, y, spread, blur)`；`ImageNode`；`Button`；`TextReader`；`.observe(|ev: On<Pointer<Click>>, ..| ..)`；「bevy_ui v2」改为「bevy_ui（0.18 起含 bevy_ui_render / bevy_ui_widgets）」 | `bevy-0.18.1:crates/bevy_ui/src/ui_node.rs:741,2266,2780-2828`、`widget/image.rs:15-38`、`widget/button.rs:9`、`bevy_text/src/text_access.rs:51` |
+| RD-11 | 11 §8.5 | `IconAtlas::image` 返回 `UiImage { texture, rect }` | 改为 `ImageNode { image, texture_atlas: Some(TextureAtlas{ layout, index }), .. }`（配 `TextureAtlasLayout`）；`rect` 仍可用但需自管 UV | `widget/image.rs:15-38`、`bevy_image/src/texture_atlas.rs:103-138` |
+| RD-12 | 11 §5.2 | `usvg::render_to_png(&path, 32, 32)` | usvg 0.51.0 只是解析器；改为 `usvg::Tree::from_str` + `resvg::render`（resvg 0.51.0 + tiny-skia 0.12.0）。并建议正式图标用像素工具/Aseprite 直出，SVG 仅草稿（避免抗锯齿与 1 px 描边失真） | `pages/usvg_docs.txt:73-80`、crates 元数据 |
+| RD-13 | 11 §6.2 字体栈 | 只列 Noto/JetBrains/Sarasa 与系统回退 | 增加中文像素字体：Fusion Pixel（OFL，首选）、Ark Pixel（OFL，备选）、Cubic 11（OFL，繁体备选）；**Zpix 商用收费不采用**；注明 Noto 单字重 OTF 实测约 7.95 MiB / 11.23 MiB，需计入安装包与纹理/内存预算 | `pages/fusion_pixel_README.md`、`pages/ark_pixel_README.md`、`pages/cubic11_README.md`、`pages/zpix_README.md`、字体 HEAD 实测 |
+| RD-14 | 11 §6.2、§6.3 | 未提字体图集与字号约束 | 补：Bevy 只支持 ttf/otf；每个（字体, 缩放后字号）组合各建一张字体图集（可能严重影响性能）；像素字体用 `FontSmoothing::None`（自动 nearest 采样）；限制字号档位（像素 12/24 或 Noto 13/16），整数坐标；`UiAntiAlias` 是 0.20 才有 | `bevy-0.18.1:crates/bevy_text/src/text.rs:252-275,724-738`、`font_atlas.rs:25,48-49`、`font_loader.rs:39-41` |
+| RD-15 | 10 §5.1 | `lighting.wgsl` 读 1D `lights` 纹理、线性衰减 | 补：输出 `Rgba16Float` 再 tonemap；点光桌面用 storage buffer、WebGL2 回退 UBO（128 盏×32 B=4 KiB 恰在 4 KB 上限）；可借用 `bevy_light_2d` 的衰减公式 `intensity·(1−s²)²/(1+falloff·s²)` 与 SDF raymarch 结构（48 步、82 点光上限是 WebGL2 约束）；「WebGL2 支持」与「128 点光」不能同时默认成立 | `bevy_light_2d/src/render/light_map/light_map.wesl:15-16,112-119,147-180` |
+| RD-16 | 10 §5.4 | 斜切四边形 + 半分辨率 shadow buffer 8 步 ray-march；不做逐墙遮挡 | 明确这是与 SDF 遮挡互斥的取舍；原型 A/B 斜切 vs SDF（high 档）；把「点光穿墙是已知取舍」写成验收口径（夜间点光不得被墙遮挡） | §4.1、§4.3 |
+| RD-17 | 10 §9.2、§9.3 | 纹理内存总预算 128 MiB；high 档图集 4096² | 对账：4096² RGBA8 单张 = 64 MiB，4 张全上 4096² = 256 MiB，超预算；建议 high 仅 `atlas_entities` 用 4096²（其余 2048²，合计 64+16×3 = 112 MiB）或把预算上调并写明 | §3.4、wgpu Limits |
+| RD-18 | 10 §1 L7、§9.3 | 「GPU 粒子，绝对时间直算」「暂停时即时特效仍可播完」 | 区分两类：与快照/回归相关的粒子（雨雪烟火）用无状态着色器粒子（f(显示时间, 视图哈希)）；`bevy_hanabi` 0.18/0.20 仅用于非基准装饰特效（状态累积在 GPU，wasm 仅 WebGPU，README 自述重度开发中） | `pages/bevy_hanabi_README.md:18-20,135-190` |
+| RD-19 | 10 §1 L1 | 装饰（草簇、花）静态 | 可参考 `bevy_feronia` 0.8.4（0.18）/0.10.0（0.20）做草叶散布与风摆；若锁 0.18 注意其 0.18 分支 2026-06 后不再更新 | crates 元数据、`gh_meta`/`search1.json` |
+| RD-20 | 10 §10.1 | 截图回归固定项 | 补：用 0.18 的 `EasyScreenshotPlugin`/`Screenshot`；固定 `Msaa::Off`、`Tonemapping`、`DebandDither`、粒子关闭、`display_time`、`UiScale`；Windows 不支持 Bevy 录屏，只截图 | `pages/bevy-0-18.txt:344-350` |
+| RD-21 | 11 §1.11、§7 | 六视口 + 8 px 栅格；未提 DPI | 写明：世界层整数缩放 + 像素吸附；UI 层按逻辑像素 + `UiScale = clamp(min(w/1440,h/900), 0.75, 1.25)` 与断点布局；若要 UI 像素对齐用 `WindowResolution::with_scale_factor_override(1.0)` 并整数倍放大，需实测高分屏 | `bevy-0.18.1:crates/bevy_window/src/window.rs:921`、`bevy_ui/src/lib.rs:119` |
+| RD-22 | 02 §2、§6 | 「`wb_render` 只依赖 `bevy_render`/`bevy_sprite`/`bevy_asset` 等渲染子 crate」 | 列出 0.18.1 实际子 crate：`bevy_camera`、`bevy_sprite`、`bevy_sprite_render`、`bevy_text`、`bevy_ui`、`bevy_ui_render`、`bevy_picking`、`bevy_core_pipeline`、`bevy_image`、`bevy_asset`、`bevy_window`；`bevy` 用 `default-features=false` 显式选 feature；每加一个三方 crate 记替代方案 | `bevy-0.18.1` crate 清单、§9.6 |
+| RD-23 | 10 §9.1、§9.2 | 预算表（实体 ≤2.5 ms、过绘 ≤2.5×） | 补算：20k×16×24 px = 7.68M px ≈ 3.7× 1080p，与「过绘 ≤2.5×」冲突；原型分别测原生 1080p 与 480×270 RT；把「可见实体上限 / 过绘上限 / LOD 切换」三者联动写进预算 | §3.1、§9.4 |
+| RD-24 | 10 §3.5、11 §6.3、§7.3 | 自研 `Pickable`/`HitShape`；「输入法组合中的按键不触发快捷键」 | 注明：内置 `bevy_picking` 自 0.15 起可用，`SpritePickingPlugin` 默认 `SpritePickingMode::AlphaThreshold(0.1)` 按像素 alpha 命中——蓝图要求按模拟坐标与 `HitShape` 命中，故保留自研拾取（或自定义 backend）；0.18 无内置文本输入（0.19 才有 `EditableText`），如需搜索/改名框要引三方或自写；IME 组合态过滤用 `Ime` 事件自行实现 | `bevy-0.18.1:crates/bevy_sprite/src/picking_backend.rs:49-72`、`bevy_window/src/lib.rs:41,117`、`pages/bevy-0-19.txt:491-500` |
+
+---
+
+## 11. 开放问题与未验证项
+
+1. **0.18.1 还是 0.20.1 的最终决定**：取决于项目是否已经按 0.18 写代码；若未动工，0.20.1 在 Sprite 材质、文本栈、生态同步上更优，但需要接受 WESL 与 `Core2d` 调度写法。建议主进程在 02 的 ADR 中定稿并写明「重访触发条件」（如 0.21 发布、0.20 的 `SpriteMaterial` 出现破坏性变更）。
+2. **缺少公开可引用的「Bevy 精灵数量—帧时间」基准数字**：本次尝试用 DuckDuckGo HTML 检索未获得可用结果页（返回 202 挑战页），未取得第三方基准；所有 20k 精灵的字节数/过绘数字均为按源码与像素面积推算的 [C] 级结论，**必须由原型 B4/B5 实测**。
+3. **0.20 文本栈（parley 0.13 + swash 0.2.6）对中文混排/回退/可变字重的实际表现**未实测；0.18 的 cosmic-text 0.16 对中文像素字体的字形对齐也未实测（尤其 12 px 非等宽版）。
+4. **`bevy_light_2d` 0.11 的 SDF 代码基于 0.20 的 `Core2d` 调度/WESL**；若要移植到 0.18，需要把 RenderGraph 节点写法改回去，工作量未评估。
+5. **Spine 运行时许可条款**未直接抓取（仅从 crate 许可 `NOASSERTION` 与社区常识标注为商业许可风险）；若未来考虑骨骼动画需先核对 Esoteric Software 的授权文本。
+6. **Wang/Blob（47 格）autotile 的原始参考页未抓到**：`cr31.co.uk` 在本机代理下 TLS 握手失败（`schannel: failed to receive handshake`），`boristhebrave.com` 的 3×3 与 autotiling 两篇 URL 返回 404；本报告中 47 格数字为 [归纳]，Godot 文档（`pages/godot_tilesets.txt:354-425`）与 Gaia Maker 实测可替代引用。
+7. **`synthesis/blueprint/art-baseline-research.md` 在调研当日不存在**（`synthesis/blueprint/` 为空），因此美术基线（调色板/尺寸/风格）与本文的对照只能以 10 号草案文档为准，待该文产出后需复核 §4.2/§4.6/§6.4。
+8. **中文像素字体在 12/24 px 下的字体图集大小与首次加载耗时**未实测（Fusion Pixel 的字符总数、每字号图集张数取决于实际用到的字形；`FontAtlas` 以 `CacheKey` 为键，含亚像素偏移）；需在原型 B9 中测量。
+9. **0.18 无内置文本输入控件**：11 §6.3 的「输入法组合中的按键不触发快捷键」若涉及搜索框/改名框，需要自写输入控件或引入 `bevy_ui_text_input` 0.7.0 / `bevy_simple_text_input` 0.15.0（二者对 0.18 的兼容性需核对）；`bevy_bc_ime_text_field` 0.1.2 仅 Windows。
+10. **WebGL2 / 集显 / 移动端**：wgpu downlevel 限制（2D 纹理 2048、UBO 16 KiB）与 `bevy_light_2d` 的 4 KB UBO 上限意味着「128 点光 + 4096² 图集 + 法线贴图」在 WebGL2 不可行；若目标包含 Web，需要单独一档 low 配置并实测。
+11. **`bevy_aseprite_ultra` 0.8.2 的 docs.rs 构建失败**，其 API 细节按 README 与 crates.io 元数据推断，未读源码；若选它做开发期热重载，需先本地 `cargo check`。
+12. **0.18 的 `TilemapChunk` 是否支持逐格动画/朝向**：0.18.1 的 `TileData` 只有 `tileset_index/color/visible`（0.20 才有 `orientation` 与镜像位）；若需要逐格翻转/旋转，需等 0.20 或自研。
+13. **Bevy `UiScale` 与窗口 DPI 叠加时的实际像素映射**（125%/150% Windows 缩放）未实测，原型 B11 会给出结论。
+
+---
+
+## 12. 参考来源与证据锚点（抓取日期均为 2026-12-17）
+
+### 12.1 在线来源
+
+| # | 来源 URL | 版本/日期 | 本地留档 | 用于证明 |
+|---|---|---|---|---|
+| 1 | https://crates.io/api/v1/crates/bevy （及 0.18.0/0.20.1 dependencies） | 0.20.1（2026-10-28） | `web_refs/ext-rendering/crates/bevy.json`、`pages/bevy_0.20.1_deps.json`、`pages/bevy_0.18.0_deps.json` | Bevy 版本时间线、MSRV、许可、下载量 |
+| 2 | https://bevy.org/news/bevy-0-17/ ～ `bevy-0-20/` | 0.17–0.20 发布说明 | `pages/bevy-0-17.txt`、`bevy-0-18.txt`、`bevy-0-19.txt`、`bevy-0-20.txt` | TilemapChunk、截图插件、Render Graph as Systems、WESL、Sprite Materials、2D Extended Materials、后端统一、Val::Em/Rem |
+| 3 | https://bevy.org/learn/migration-guides/0-17-to-0-18/ | 0.17→0.18 迁移指南 | `pages/mig_0-17-to-0-18.txt`（903 行） | API 破坏频率；BorderRadius 并入 Node、RenderTarget 变组件等 |
+| 4 | https://github.com/bevyengine/bevy （tag v0.18.1 与 main 稀疏克隆） | v0.18.1（2026-03-04）/ main（2026-12-17） | `repos/ext-rendering/bevy-0.18.1/`、`repos/ext-rendering/bevy/` | ScalingMode、Sprite 管线、TilemapChunk、文本/字体、UI 节点、picking、示例 |
+| 5 | https://github.com/drakmaniso/bevy_pixel_camera | 0.13.0（2024-02-19） | `repos/ext-rendering/bevy_pixel_camera/` | PixelZoom/auto_zoom/PixelViewport、两方案对比、停更事实 |
+| 6 | https://github.com/johanhelsing/bevy_pancam | 0.22.0（2026-10-16） | `repos/ext-rendering/bevy_pancam/` | 缩放/平移/光标锚定/边界钳制实现 |
+| 7 | https://github.com/jgayfer/bevy_light_2d | 0.11.0（2026-10-09） | `repos/ext-rendering/bevy_light_2d/` | SDF/light map pass、82 点光/128 遮挡/48 步、衰减公式 |
+| 8 | https://github.com/bikeshedder/aseprite-loader | 0.4.2（2026-02-19） | `repos/ext-rendering/aseprite-loader/` | AsepriteFile API、tags/slices/pivot、图层选择 |
+| 9 | https://raw.githubusercontent.com/aseprite/aseprite/main/docs/ase-file-specs.md | 2026-12-17 | `pages/ase_file_specs.md` | Tags Chunk 0x2018、Slice Chunk 0x2022、pivot/9-patch |
+| 10 | https://raw.githubusercontent.com/StarArawn/bevy_ecs_tilemap/main/README.md 与 src/map.rs、src/lib.rs、src/render/* | main（0.20 线） | `pages/bevy_ecs_tilemap_README.md`、`pages/ecs_tilemap_src/` | 兼容表、CHUNK_SIZE_2D=64×64、y_sort、frustum culling、texture_2d_array |
+| 11 | https://raw.githubusercontent.com/djeedai/bevy_hanabi/main/README.md | main（0.20 线） | `pages/bevy_hanabi_README.md` | compute 粒子、wasm 仅 WebGPU、特性表、开发状态自述 |
+| 12 | https://raw.githubusercontent.com/vladbat00/bevy_egui/main/README.md | main（0.43.2） | `pages/bevy_egui_README.md` | egui 集成特性与用法 |
+| 13 | https://raw.githubusercontent.com/merwaaan/bevy_spritesheet_animation/main/README.md | main（8.0.1） | `pages/bevy_spritesheet_animation_README.md` | clips/events/duration/direction |
+| 14 | https://raw.githubusercontent.com/NiklasEi/bevy_kira_audio/main/README.md | main（0.27.1） | `pages/bevy_kira_audio_README.md` | 格式、通道、补间、需关闭 bevy audio feature |
+| 15 | https://docs.rs/bevy_aseprite_ultra/0.8.2/bevy_aseprite_ultra/ | 0.8.2 | `pages/aseprite_ultra_docs.txt` | 版本兼容表、热重载、slices pivot；docs.rs 构建失败记录 |
+| 16 | https://docs.rs/wgpu-types/latest/wgpu_types/struct.Limits.html | latest（wgpu 31 线） | `pages/wgpu_limits.txt` | 默认/downlevel limits 数值 |
+| 17 | https://docs.rs/usvg/latest/usvg/ | 0.51.0 | `pages/usvg_docs.txt` | usvg 是解析器而非渲染器 |
+| 18 | https://raw.githubusercontent.com/TakWolf/fusion-pixel-font/master/README.md | master | `pages/fusion_pixel_README.md` | OFL-1.1、8/10/12px、上游字体与许可 |
+| 19 | https://raw.githubusercontent.com/TakWolf/ark-pixel-font/master/README.md | master | `pages/ark_pixel_README.md` | OFL-1.1+MIT、10/12px、16px 废弃、字符尚缺 |
+| 20 | https://raw.githubusercontent.com/ACh-K/Cubic-11/main/README.md | main | `pages/cubic11_README.md` | OFL-1.1、12px、繁体覆盖 |
+| 21 | https://raw.githubusercontent.com/SolidZORO/zpix-pixel-font/master/README.md | master | `pages/zpix_README.md` | 商用 USD $1000 授权 |
+| 22 | https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html | stable | `pages/godot_tilesets.txt` | Terrain Set 三模式、peering bits |
+| 23 | https://registry.npmjs.org/pixi.js/latest、phaser/latest、excalibur/latest | 8.23.0 / 4.3.0 / 1.0.1 | `pages/npm_pixi.json`、`npm_phaser.json`、`npm_excalibur.json`、`npm_pixi_meta.json` | Web/TS 对照路线版本与许可 |
+| 24 | https://github.com/bevyengine/bevy/pull/25432 | 2026 | `pages/bevy_pr_25432.txt` | Sprite 后端统一 PR 讨论（未含基准数字） |
+| 25 | https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf 等（HEAD） | main | 未下载正文（仅 HEAD） | 文件大小 8,331,336 B / 11,771,476 B |
+| 26 | GitHub REST API `/repos/{owner}/{repo}` | 2026-12-17 | `web_refs/ext-rendering/gh_meta.json` | star 数、pushed_at、archived（bevy_mod_picking 已归档等） |
+
+### 12.2 关键源码锚点索引（便于复核）
+
+| 主题 | 锚点 |
+|---|---|
+| 相机缩放模式 | `bevy-0.18.1:crates/bevy_camera/src/projection.rs:520-554`（ScalingMode）、`:598-630`（viewport_origin/scale/area）、`:690-735`（update/area 计算） |
+| 像素网格吸附示例 | `bevy-0.18.1:examples/2d/pixel_grid_snap.rs:15,18,29,118-133,141-157` |
+| 窗口缩放覆盖 | `bevy-0.18.1:crates/bevy_window/src/window.rs:921` |
+| 图像采样器 | `bevy-0.18.1:crates/bevy_image/src/image.rs:174-199,618-624,663-675,692-702` |
+| 图集布局 | `bevy-0.18.1:crates/bevy_image/src/texture_atlas.rs:103-138` |
+| Sprite 组件与锚点 | `bevy-0.18.1:crates/bevy_sprite/src/sprite.rs:18-42,84,111,255-267` |
+| Sprite 实例与合批 | `bevy-0.18.1:crates/bevy_sprite_render/src/render/mod.rs:188,414,458-464,542,622,653,824-829,922` |
+| 透明阶段与排序 | `bevy-0.18.1:crates/bevy_core_pipeline/src/core_2d/mod.rs:80-118,358-420`；`bevy-main:crates/bevy_core_pipeline/src/core_2d/mod.rs:80-90,369-370` |
+| TilemapChunk | `bevy-0.18.1:crates/bevy_sprite_render/src/tilemap_chunk/mod.rs:93,113,153-175`、`tilemap_chunk_material.wgsl:7-52` |
+| Bloom 2D | `bevy-0.18.1:examples/2d/bloom_2d.rs:29-31` |
+| 九宫格切片 | `bevy-0.18.1:examples/2d/sprite_slice.rs:40-78` |
+| 手工 2D 管线 | `bevy-0.18.1:examples/2d/mesh2d_manual.rs:1-6` |
+| 帧动画示例 | `bevy-0.18.1:examples/2d/sprite_animation.rs:33-71` |
+| 文本字体/平滑 | `bevy-0.18.1:crates/bevy_text/src/text.rs:118-126,252-275,724-738`；`font_atlas.rs:25,48-49`；`font_loader.rs:39-41`；`font.rs:28` |
+| UI 节点/阴影/图片/按钮 | `bevy-0.18.1:crates/bevy_ui/src/ui_node.rs:741,2266,2780-2828`；`widget/image.rs:15-38`；`widget/text.rs:110-117,147`；`widget/button.rs:9`；`lib.rs:119` |
+| 拾取 | `bevy-0.18.1:crates/bevy_picking/src/lib.rs:20,60`；`crates/bevy_sprite/src/picking_backend.rs:49-72`；`crates/bevy_window/src/lib.rs:41,117` |
+| 像素相机（停更 crate） | `bevy_pixel_camera/src/pixel_zoom.rs:11-25,128-184`、`README.md`、`Cargo.toml` |
+| 相机平移缩放 | `bevy_pancam/src/lib.rs:128-225` |
+| 2D 光照 | `bevy_light_2d/src/light.rs:18-102`；`src/render/light_map/light_map.wesl:15-16,112-119,121-139,147-180`；`src/render/sdf/sdf.wesl:10,27-49`；`pipeline.rs:53,106` |
+| Aseprite 解析 | `aseprite-loader/src/loader/mod.rs:130,226-242,259,268,287,399`；`src/binary/chunks/tags.rs:19-27`；`src/binary/chunks/slice.rs:11-47` |
+| 瓦片库 | `web_refs/ext-rendering/pages/ecs_tilemap_src/src_map.rs:17,24-36`、`src_lib.rs:137-138`、`src_render_extract.rs:264-274` |
+
+### 12.3 留档目录说明（`web_refs/ext-rendering/`）
+
+- `crates/*.json`：约 60 个候选 crate 的 crates.io 元数据（版本、日期、许可、MSRV、下载量、近期下载、特性键）。
+- `deps.json`、`pages/bevy_0.20.1_deps.json`、`pages/bevy_0.18.0_deps.json`：各 crate 最新版/指定版本对 bevy、wgpu、winit、egui、kira 等的依赖约束（用于 §1.2 兼容矩阵）。
+- `search1.json`–`search3.json`：crates.io 关键词搜索结果（用于发现备选与排除停更 crate）。
+- `gh_meta.json`：GitHub 仓库元数据（star、pushed_at、archived、license）。
+- `pages/*.txt|*.md|*.html`：发布说明、迁移指南、README、docs.rs 页面、Aseprite 规范、Godot 文档、wgpu limits、npm 元数据等（抓取日期见各文件对应记录）。
+- `_scripts/`：本次使用的抓取与转换脚本（`crates_meta.py`、`crate_deps.py`、`crate_deps_ver.py`、`crate_search.py`、`gh_meta.py`、`fetch.sh`、`html_to_text.py`），可用同参数复现。
+
+---
+
+## 结语（给蓝图的三句话）
+
+1. **先把版本钉死**：Bevy 0.18.1 或 0.20.1 二选一，并按 §1.2 锁全套生态版本；蓝图 11 的 Bevy 代码样例按 0.18.1 实际 API 重写（RD-10/11/12）。
+2. **像素完美与 Y 排序自己掌控**：相机整数缩放 + 像素吸附 + 可选 RT 模式（RD-06），排序键与实例布局由 `wb_render` 决定（RD-04/05），不要指望停更 crate。
+3. **先用原型说话**：`prototype/render-demo` 的 B1–B12 一跑，就能把「20k 精灵是否要自研批次」「光照/阴影预算」「中文像素字体字号档位」三个最大不确定性变成实测数字，再回写 10 §9 的预算表。
+
 <!-- APPEND-POINT -->

@@ -105,7 +105,7 @@ Job 创建（调用方 shared_ptr）
  │    └─  else  job->Paused(true)           → waitingList                     [58-61]
  │
  │  JobManager::AssignJobs()  每 tick 25Hz   [JobManager.cpp:376-518]
- │    └─ 匈牙利匹配 → job->Assign(npcUid) → NPC::StartJob(job)              [480-495]
+ │    └─ 匈牙利匹配 → job->Assign(npcUid) → NPC::StartJob(job)              [477-494；expert 同构 499-513]
  │         StartJob 先 TaskFinished(TASKOWNDONE)（中止旧作业）              [NPC.cpp:1656-1658]
  │         需要工具且未持有时，在 tasks 头部插入 5 个任务：FIND/MOVE/TAKE/WIELD/FORGET [1660-1672]
  │
@@ -156,7 +156,7 @@ Goblin Camp **没有统一资源锁/预约管理器**，预留散落在 7 处字
 设计要点与坑：
 
 1. **预留是“尽力而为”的单层标志，不是计数信号量**。`Entity::Reserve(bool)` 直接赋值（`Entity.cpp:53`），所以正确的用法约定是“每个实体同时只有一个预留者”，由创建作业时的 `Reserved()` 检查（如 `JobManager.cpp:390`、`Stockpile.cpp:128`、`Game.cpp:1228`）来保证。任何“先检查后预留”的代码若跨 tick 没有原子性，就可能重复占用 `[推断]`。
-2. **构造/析构时的自动预留与自动释放**：`Game::StockpileItem` 在创建 `stockJob` 后 `ReserveSpot`、`ReserveSpace`、`ReserveEntity`（`Game.cpp:1436-1437` 附近），`~Job()` 统一释放；所以只要 `std::shared_ptr<Job>` 生命周期受控，预留就不会泄漏。但 `RemoveJob` 的在岗分支绕过析构，靠 `NPCEndJob` 后作业自然从队列移除才析构 `[归纳]`。
+2. **构造/析构时的自动预留与自动释放**：`Game::StockpileItem` 在创建 `stockJob` 后 `ReserveSpot`、`ReserveSpace`、`ReserveEntity`（`Game.cpp:1435-1445`），`~Job()` 统一释放；所以只要 `std::shared_ptr<Job>` 生命周期受控，预留就不会泄漏。但 `RemoveJob` 的在岗分支绕过析构，靠 `NPCEndJob` 后作业自然从队列移除才析构 `[归纳]`。
 3. **`~Job` 的连接回调是双刃剑**：`connectedEntity` 是 `weak_ptr<Entity>`，析构时若仍存活就 `CancelJob()`（默认 index 0）。对工坊这是续杯机制；对 `Stockpile`/`FarmPlot` 等继承 `Construction::CancelJob` 的对象，由于 `jobList` 为空，调用基本无副作用（走 `Condition<=0`/`dismantle` 分支判断，`Construction.cpp:296-315`）；对 `SpawningPool` 会 `--jobCount`（`SpawningPool.cpp:289-291`）。
 
 ### 1.4 显式预留之外：`internal` 作业与 NPC 本地的“隐性任务链”
@@ -171,7 +171,7 @@ NPC 自己还会构造不经过 JobManager 的**内部作业**（`job->internal 
 ### 1.5 重试与“僵尸作业”审计
 
 - **子作业失败后 1–2 秒重试**：子作业失败 → `CancelJob` 入 waitingList 且 `Paused(true)`；它有 `parent`，所以 `JobManager::Update` 的 else 分支不会解冻它。解冻由父作业承担：父作业此时仍在 waitingList，且它是“无父 + preReqs 非空”，因此每次 `Update` 都会遍历其 `preReqs` 并 `Paused(false)`（`JobManager.cpp:197-207`）。下一次 1Hz `Update`（或本轮后续迭代）子作业被 `AddJob` 重试。若子作业 `attempts > attemptMax`，则进 `failList` → `Fail()` → 递归父 `Fail()` → 二者 `Remove()`；因 `Completed()` 为真，`Removable()` 成立后从 waitingList 清除。
-- **死 uid 在等待队列里不清理**：`NPCWaiting` 是 O(n) 线性查重后 `push_back`（`JobManager.cpp:312-340`）；`NPCNotWaiting` 也是 O(n) 线性 `erase` 后返回（`342-369`）。`AssignJobs` 应用结果时若 `GetNPC(uid)` 返回空，`if (job && npc)` 为假，**既不 erase NPC uid 也不把 job 放回**（`JobManager.cpp:486-493`、`503-510`）——该 uid 会永久留在 `menialNPCsWaiting/expertNPCsWaiting` 中，每 tick 占矩阵一行，直到被 `NPCNotWaiting` 以同一 uid 调用。而 `NPC::Kill` 与 `Game::RemoveNPC` 都不调用 `NPCNotWaiting`（`NPC.cpp:1794-1831`，`Game.cpp:2174-2183`）；`ClearWaitingNpcs()` 存在但全仓库无调用者（`JobManager.cpp:371-374`）。因此长期运行后，等待向量可能含大量已死 uid，矩阵被无谓放大，且匹配出来的“空位”（值 1）会被占用 `[推断]`。
+- **死 uid 在等待队列里不清理**：`NPCWaiting` 是 O(n) 线性查重后 `push_back`（`JobManager.cpp:312-340`）；`NPCNotWaiting` 也是 O(n) 线性 `erase` 后返回（`342-369`）。`AssignJobs` 应用结果时若 `GetNPC(uid)` 返回空，`if (job && npc)` 为假，**既不 erase NPC uid 也不把 job 放回**（`JobManager.cpp:484-488`、`503-507`）——该 uid 会永久留在 `menialNPCsWaiting/expertNPCsWaiting` 中，每 tick 占矩阵一行，直到被 `NPCNotWaiting` 以同一 uid 调用。而 `NPC::Kill` 与 `Game::RemoveNPC` 都不调用 `NPCNotWaiting`（`NPC.cpp:1794-1831`，`Game.cpp:2174-2183`）；`ClearWaitingNpcs()` 存在但全仓库无调用者（`JobManager.cpp:371-374`）。因此长期运行后，等待向量可能含大量已死 uid，矩阵被无谓放大，且匹配出来的“空位”（值 1）会被占用 `[推断]`。
 - **`NPCNotWaiting` 需要 `GetNPC(uid)` 成功才执行**（`JobManager.cpp:344-348`）：如果 NPC 先被 `RemoveNPC` 再调用，同样无效。
 - **取消不归还 `attempts`**：`JobManager::CancelJob` 只做 `Assign(-1)`、`Paused(true)`、入 waitingList、移除 availableList 与 toolJobs 登记（`JobManager.cpp:64-99`），`attempts` 不清零；这使 `Attempts(1)` 类作业“一次失败即死”。
 - **`GetJob(int)` 是死代码**：全仓库除声明/定义外无调用（`JobManager.cpp:147-170`，`JobManager.hpp:42-44`）；`RemoveJob(Action,Coordinate)` 是唯一按条件删作业的入口，注释自警“Can remove more than was intended, use with caution”（`JobManager.hpp:51`）。
@@ -180,8 +180,8 @@ NPC 自己还会构造不经过 JobManager 的**内部作业**（`job->internal 
 ### 1.6 端到端示例：玩家放置一座“锯木坑（Saw pit）”
 
 1. UI 调 `Game::PlaceConstruction(target, type)`（`Source/Util/Game.cpp:133-243`）。
-2. 先按 `Construction::Presets[type].materials` 逐项调用 `FindItemByCategoryFromStockpiles(cat, target, EMPTY)` 找材料并临时 `Reserve(true)`；找不到任何一项则全部解预留并红字提示，不创建任何作业（`Game.cpp:137-153` 附近）。
-3. 找到后创建施工 `buildJob`（expert 类，`menial=false`，`DisregardTerritory`），tasks 为 `MOVEADJACENT` + `BUILD`，并逐材料建 pickup 子作业（`menial=true`，`Parent(buildJob)`，并加入 `buildJob->PreReqs()`；tasks 通常为 `FIND(EMPTY)` + `MOVE` + `TAKE` + `MOVE` + `PUTIN`）（`Game.cpp:180-240`）。
+2. 先按 `Construction::Presets[type].materials` 逐项调用 `FindItemByCategoryFromStockpiles(cat, target, EMPTY)` 找材料并临时 `Reserve(true)`；找不到任何一项则全部解预留并红字提示，不创建任何作业（`Game.cpp:137-157`）。
+3. 找到后创建施工 `buildJob`（expert 类，`menial=false`，`DisregardTerritory`），tasks 为 `MOVEADJACENT` + `BUILD`，并逐材料建 pickup 子作业（`menial=true`，`Parent(buildJob)`，并加入 `buildJob->PreReqs()`；tasks 通常为 `FIND(EMPTY)` + `MOVE` + `TAKE` + `MOVE` + `PUTIN`）（`Game.cpp:217-240`）。
 4. 先 `AddJob` 每个子作业，再 `AddJob(buildJob)`。子作业若材料存在则立刻进 availableList；`buildJob` 因 preReqs 未完成而进 waitingList 并 `Paused(true)`（`JobManager.cpp:44-62`）。
 5. 下一个 tick 的 `AssignJobs` 把子作业按“距离最近的空闲 NPC”匹配出去（见第 2 节）。NPC 逐 task 执行：`FIND` 找到库存里的材料并 `ReserveEntity`；`TAKE` 拿起；`PUTIN` 放入建筑自带的 `materialsUsed` 容器；`TaskFinished(TASKSUCCESS)` 使子作业 `Complete()`。
 6. 1Hz `JobManager::Update`：子作业从 availableList 清除并析构（释放预留）；`buildJob` 的 `PreReqsCompleted()` 变真 → `Paused(false)` → `AddJob` → availableList。
@@ -363,8 +363,8 @@ if (type ∈ dumpables && difference < (minimums[type] <= 0 ? 100 : minimums[typ
 细节与缺陷核实：
 
 - **`difference` 的整除**：`difference / multiplier` 向下取整，且 `max(1, ...)` 保证至少 1 个作业。所以缺口 1 个而 `multiplier` 为 3 时仍会排 1 次生产（产出 3 个）——过量是常态。
-- **`fromTrees` 分支的计数偏差**：`difference -= treeFellingJobs.size()` 用的是所有树产品的伐木 job 总数，而不是“目标为 `type` 的伐木 job 数”（`StockManager.cpp:143`）。若一棵树同时产多种物品（如原木+树枝），一种物品的缺口会被另一种的伐木 job 抵扣 `[推断]`。
-- **`designatedTrees` 遍历的迭代器跳跃**：`for (...; treei != designatedTrees.end() && difference > 0; ++treei)` 内部在命中时 `treei = designatedTrees.erase(treei);`（返回下一个），随后 for 自增又跳过一个元素（`StockManager.cpp:146-174`，erase 在 169）。结果每次命中都会“吞掉”后面的一个候选树 `[推断]`；若候选树连续排列可能漏砍。
+- **`fromTrees` 分支的计数偏差**：`difference -= treeFellingJobs.size()` 用的是所有树产品的伐木 job 总数，而不是“目标为 `type` 的伐木 job 数”（`StockManager.cpp:140`）。若一棵树同时产多种物品（如原木+树枝），一种物品的缺口会被另一种的伐木 job 抵扣 `[推断]`。
+- **`designatedTrees` 遍历的迭代器跳跃**：`for (...; treei != designatedTrees.end() && difference > 0; ++treei)` 内部在命中时 `treei = designatedTrees.erase(treei);`（返回下一个），随后 for 自增又跳过一个元素（`StockManager.cpp:142-174`，erase 在 170）。结果每次命中都会“吞掉”后面的一个候选树 `[推断]`；若候选树连续排列可能漏砍。
 - **沼铁冷却**：`for (int i = bogIronJobs.size(); i < max(1, designatedBog.size()/100) && difference > 0; ++i)` 决定一次 Update 最多补的 job 数受 `designatedBog.size()/100` 限制，至少 1；但循环体内每次 `--difference`，所以即使缺口巨大，每次也只按 `designatedBog/100` 补（`StockManager.cpp:176-190`）。
 - **水桶分支每 Update 至多 1 个 job**（没有循环，只在 `difference > 0` 时 `AddJob` 一个，且 `difference` 未因成功建 job 再减，但靠 `barrelWaterJobs.size()` 抵扣）（`StockManager.cpp:192-211`）。且 `barrelWaterJobs` 每次 Update 都会清理失效 weak_ptr（`311-319`）。
 - **工坊分支**：`difference/workshopCount` 是“每工坊目标待产数”，上限 10；`jobsFound` 统计的是**队列里所有该产品条目**（包括正在生产的那条），并逐个 `--difference`。因此“每工时最多排 10 个”本质上是池化限流。`Random::Generate(9) < 8` 给每次加队 20% 概率不扣 `difference`，即有时会多排，制造“兽人效率”的波动（`StockManager.cpp:212-247`，尤其 242）。
@@ -476,8 +476,8 @@ if (type ∈ dumpables && difference < (minimums[type] <= 0 ? 100 : minimums[typ
 | E5 | `StockManager::Update` 对 `worki->second.lock()` 未判空 | `StockManager.cpp:228-236` | 悬空 weak_ptr 导致空指针解引用 |
 | E6 | `UpdateWorkshops(false)` 只删第一个失效项 | `StockManager.cpp:358-378` | 失效工坊残留在 multimap 中，叠加 E5 |
 | E7 | `Game::StockpileItem` 的 `TypeQuantity/Minimum` 无最小库存时除零 | `Game.cpp:1413-1414` | NaN/inf 影响入库优先级，不崩溃 |
-| E8 | `designatedTrees` erase 后 for 又 ++，跳过相邻树 | `StockManager.cpp:146-174` | 砍树派单遗漏 |
-| E9 | 伐木 `difference -= treeFellingJobs.size()` 不区分树/物品 | `StockManager.cpp:143` | 多产品树导致供需计数错误 |
+| E8 | `designatedTrees` erase 后 for 又 ++，跳过相邻树 | `StockManager.cpp:142-174` | 砍树派单遗漏 |
+| E9 | 伐木 `difference -= treeFellingJobs.size()` 不区分树/物品 | `StockManager.cpp:140` | 多产品树导致供需计数错误 |
 | E10 | `dumpables` 不入存档，`Init` 在每次 `Reset` 后靠实例构造重算 | `StockManager.cpp:433-447` | 读档后依赖 `Inst()` 重新构造；需确认 `Reset` 后确实会重建（`StockManager::Reset` 删实例，`StockManager.cpp:428-431`） |
 | E11 | `Stockpile::amount[cat]` 在查询中通过 `operator[]` 隐式插入键 | `Stockpile.cpp:125` | 查询带副作用（单线程下无害） |
 | E12 | `Camp::UpdateWaterJobs` 的 `Random::Generate(waterZones.size()-1)` 依赖 size≥1 | `Camp.cpp:187-189` | size==1 时 Generate(0)=0 安全；已由 `size()>0` 保护 |
@@ -531,10 +531,10 @@ if (type ∈ dumpables && difference < (minimums[type] <= 0 ? 100 : minimums[typ
 | 调用 | 源码意图 | 实际概率 | 锚点 |
 |---|---|---|---|
 | `Random::Generate(49)==0`（水） | 1/50 | 1/50 | `Game.cpp:1165` |
-| `Random::Generate(25*5-1)==0`（入库扫描） | 1/125 | 1/125 | `Game.cpp:1223` |
+| `Random::Generate(25*5-1)==0`（入库扫描） | 1/125 | 1/125 | `Game.cpp:1220` |
 | `Random::Generate(UPDATES_PER_SECOND)==0`（`Naturify`） | 1/25 | **1/26** | `Map.cpp:749` |
 | `Random::Generate(UPDATES_PER_SECOND)==0`（bulk 重算） | 1/25 | **1/26** | `NPC.cpp:421` |
-| `Random::Generate(59)==0`（dumpables） | 1/60 | 1/60 | `StockManager.cpp:253` |
+| `Random::Generate(59)==0`（dumpables） | 1/60 | 1/60 | `StockManager.cpp:254` |
 | `Random::Generate(25*4)==0`（生殖池污物/corpse） | 1/100 | **1/101** | `SpawningPool.cpp:93,113` |
 | `Random::Generate(25*5)==0`（生殖池 spawn/expand） | 1/125 | **1/126** | `SpawningPool.cpp:170` |
 | `Random::Generate(9)==0`（枯死） | 1/10 | 1/10 | `Farmplot.cpp:103` |

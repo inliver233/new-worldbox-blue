@@ -191,7 +191,7 @@ ConnectPacket 通过校验: hasBegunConnecting = true
    - 白名单（`admins.isWhitelisted(uuid, usid)`）：先写入 `info.adminUsid/lastName/id` 并 `admins.save()`，再 `Call.infoMessage(con, "You are not whitelisted here.")` + 控制台提示 + `kick(whitelist)`（`:237-247`）。
    - 版本类型/自定义客户端：`versionType == null || ((version == -1 || !versionType.equals(Version.type)) && Version.build != -1 && !admins.allowsCustomClients())` → `kick(typeMismatch / customClient)`（`:249-252`）。
    - `preventDuplicates = headless && admins.isStrict()`（`:254`）：在线同名（去颜色、trim、忽略大小写）→ `kick(nameInUse)`；在线已有同 uuid 或同 usid 的玩家 → `con.uuid = packet.uuid; con.kick(idInUse)`；遍历 `net.getConnections()` 里其它同 uuid 的 `otherCon` → 同样踢（`:256-280`）。
-   - `packet.name = fixName(packet.name)`：去首尾空白、去 `\n`/`\t`、处理颜色标签（`[` 开头且下一字符非 `[` 的片段交给 `checkColor` 剥离非法/透明色）、按 UTF-8 字节数截断到 `maxNameLength = 40`（`NetServer.java:1239-1285`；`Vars.java:113`）；空名 → `kick(nameEmpty)`（`:282-287`）。
+   - `packet.name = fixName(packet.name)`：去首尾空白、去 `\n`/`\t`、处理颜色标签（`[` 开头且下一字符非 `[` 的片段交给 `checkColor` 剥离非法/透明色）、按 UTF-8 字节数截断到 `maxNameLength = 40`（`NetServer.java:1261-1283`；`Vars.java:113`）；空名 → `kick(nameEmpty)`（`:282-287`）。
    - `locale == null` → 默认 `"en"`（`:289-292`）。
    - `admins.updatePlayerJoined(uuid, ip, name)`（`:296`）。
    - 版本比较：`packet.version != Version.build && Version.build != -1 && packet.version != -1` → 比较大小 `kick(serverOutdated / clientOutdated)`；`packet.version == -1` → `con.modclient = true`（`:298-306`）。
@@ -292,7 +292,7 @@ ConnectPacket 通过校验: hasBegunConnecting = true
 | `clientSnapshot`（输入/状态上报） | 客户端→服务端 | `playerSyncTime.poll()` 每 **66ms**（15Hz；`Timekeeper.ofMillis(66)`） | **不可靠 UDP**，`priorityHigh` | 19 个参数：snapshotID、unitID、dead、x/y、pointerX/Y、rotation、baseRotation、xVelocity/yVelocity、mining Tile、boosting/shooting/chatting/building、selectedBlock/Rotation、plans（`Queue<BuildPlan>`）、viewX/Y/W/H | `NetClient.java:42-45, 761-790`；`NetServer.java:753-766` |
 | `entitySnapshot`（实体状态广播） | 服务端→客户端 | `Config.snapshotInterval` 默认 **200ms**（5Hz） | 不可靠 UDP，`low` | ≤800 字节切片；每片若干实体：`int id + byte classId + beforeWrite()+writeSync` | `Administration.java:563`；`NetServer.java:40, 1153-1176, 1284-1290` |
 | `stateSnapshot` | 服务端→客户端 | 同 200ms 周期 | 不可靠 UDP，`low` | wavetime、wave、enemies、paused、gameOver、universe.seconds()、tps、rand.seed0、rand.seed1、每队首核心 items 的字节块 | `NetServer.java:1130-1151`；`NetClient.java:614-655` |
-| `blockSnapshot` | 服务端→客户端 | `blockSyncTime` 每 **6s** | 不可靠 UDP（`low`? 生成的 Call 默认 unreliable=false，除非注解指定——`blockSnapshot` 声明见 `NetServer.java` 调用 `Call.blockSnapshot(sent, ...)`；生成方法定义在 `NetClient.java:590` 附近 `@Remote(variants = both, priority = low, unreliable = true)`） | 仅 `BlockFlag.synced` 方块（11 个 `sync = true` 的方块类） | `NetServer.java:42, 1103-1126`；`NetClient.java:588-611` |
+| `blockSnapshot` | 服务端→客户端 | `blockSyncTime` 每 **6s** | 不可靠 UDP，`low`（`NetClient.java:587-588` 注解） | 仅 `BlockFlag.synced` 方块（11 个 `sync = true` 的方块类） | `NetServer.java:42, 1103-1126`；`NetClient.java:587-611` |
 | `buildHealthUpdate` | 服务端→客户端 | `healthSyncTime` 每 **0.5s**（仅当有变化） | 不可靠 | `IntSeq`（位置 + `floatToRawIntBits(health)` 成对），每 800/4 条切片 | `NetServer.java:43, 1351-1378`；`NetClient.java:925-937` |
 | `clientPlanSnapshot` / `Received`（建造预览） | C→S 每 0.5s；S→同队其他玩家每 0.5s | `planSyncTime` / `planPreviewSyncTime` = 0.5s | 不可靠 UDP，`low` | 计划数组，按 `chunkSize = 900/12 = 75` 切包；上限 `maxPlayerPreviewPlans = 1000` | `NetClient.java:44, 793-836`；`NetServer.java:1379-1430`；`Vars.java:107` |
 
@@ -484,10 +484,10 @@ ConnectPacket 通过校验: hasBegunConnecting = true
 | 名称 | 默认值 | 含义 | 锚点 |
 |---|---|---|---|
 | `port` | `Vars.port`（6567） | 主机端口 | `:536` |
-| `strict` | `true` | 严格模式：校正位置、禁止重复 UUID | `:545` |
+| `strict` | `true` | 严格模式：校正位置、禁止重复 UUID | `:542` |
 | `antiSpam` | `headless` | 反垃圾开关（dedicated 默认开，本地 host 默认关） | `:543` |
-| `interactRateWindow` / `interactRateLimit` / `interactRateKick` | 6s / 25 / 60 | 方块交互限速 | `:546-548` |
-| `messageRateLimit` / `messageSpamKick` | 0 / 3 | 聊天间隔(0 关) / 连犯踢出次数 | `:548-549`（行号以源码为准） |
+| `interactRateWindow` / `interactRateLimit` / `interactRateKick` | 6s / 25 / 60 | 方块交互限速 | `:544-546` |
+| `messageRateLimit` / `messageSpamKick` | 0 / 3 | 聊天间隔(0 关) / 连犯踢出次数 | `:547-548` |
 | `packetSpamLimit` | 300 | 3 秒包数上限 → 黑名单+断 | `:549` |
 | `uuidChangeLimit` / `uuidChangeTimePeriod` | 10 / 3h | 同 IP 的 UUID 变化配额 | `:550-551` |
 | `chatSpamLimit` | 20 | 2 秒聊天包数上限 | `:552` |
