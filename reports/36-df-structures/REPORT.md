@@ -571,6 +571,13 @@ DF 的宏观层主要落在 `world.history`（`world_history`）与 `world.world
 
 ## 12.1 不要照抄的清单
 
+- **不要照抄 Perl/XSLT 两段式生成器栈**：`lower-1.xslt`/`lower-2.xslt` + Perl 模块组合在 2010 年代很实用，但 XSLT 难调试、依赖老旧 XML 库（`codegen.pl:15-16`）；可保留“规范化 IR → 生成”的分层，用单语言实现。
+- **不要照抄“巨型多态对象”**：`unit` 约 548 行、`item` 有约百个虚方法（`df.item.xml:490-690`）、`building` 约 90 个虚方法（`df.building.xml:370-522`）、`history_event` 100+ 子类（`df.history_event.xml:294+`）；自研可按组件表/枚举 tag 组织，但保留“字段顺序元数据”与“薄多态接口”的思路。
+- **不要照抄大量未初始化/坏指针的宽容处理**：`has-bad-pointers='true'`（`df.unit.xml:3177`）、`*_cache_vars`（`df.unit.xml:3133`）、注释 `uninitialized`（`df.job.xml:1738` 的 `maxdur`、`df.block.xml:241` 的 `layer_depth`）应改为显式的 `Option`/有效性位，并在调试构建中断言。
+- **不要把 Lisp `code-helper` 嵌入核心数据定义**：`SYNTAX.rst:990-1033` 的 `describe/refers-to/index-refers-to/find-instance` 表达式依赖 cl-linux-debug 语义（`$`/`$$`/`_parent`），强耦合外部工具；自研可用简单路径/ID 表达式或外置脚本替代。
+- **不要照抄“假 compound / 假 union”的表达**：`df.item.xml:304`、`df.world.xml:572`、`df.reference.xml:76`、`df.unit.xml:1508`、`df.regionpop.xml:17`；真实布局不确定时，应保留显式 `padding` 与 `[推断]` 标记，而不是用 union 掩盖。
+- **不要照抄手工维护的平行索引集合**：`world_history` 的 `events_death`、`hf_teachers`、`hf_artists` 等由 `categorize/uncategorize/add_to_classes` 维护（`df.history_event.xml:277-289`）；自研应由主表派生或自动重建索引。
+
 ## 13. 关键源码导读路径
 
 1. `README.md:13-27` — 从 `Memory.xml` 显式偏移表转向“字段顺序描述”的动机；“numeric data 只有全局对象地址”。

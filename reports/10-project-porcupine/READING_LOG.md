@@ -126,7 +126,8 @@
 
 ## 全文精读的核心文件统计
 
-- 标记为 **全文** 的 `.cs` 核心文件（不含纯 XML/Lua/测试/配置）：约 **55 个**，覆盖主循环、世界/房间/气体/温度/生成、家具/瓦片/管线/组件、Job/JobQueue/Character/全部 State、库存、寻路、电网/液网、脚本与原型系统、调度器/事件、OrderAction、渲染基线、建造交互、Mod 加载。
+- 主表共 **119 条文件/文件组**；其中标记为 **全文** 的 **98 条**（`.cs` 文件共 **76** 个，含 OrderAction、测试、工具类与 StreamingAssets 下的 C# 热脚本；另有 Lua/XML/配置 22 条），标记为 **分段** 的 19 条，另有若干行内注明“检索”的已读子系统。
+- 精读核心 .cs 文件（不含测试/工具/纯数据类）约 **55 个**，覆盖主循环、世界/房间/气体/温度/生成、家具/瓦片/管线/组件、Job/JobQueue/Character/全部 State、库存、寻路、电网/液网、脚本与原型系统、调度器/事件、OrderAction、渲染基线、建造交互、Mod 加载。
 - 另有 **分段** 精读文件约 20 个（`WorldTime`、`FurnitureManager`、`FurnitureSpriteController`、`CharacterSpriteController`、`OverlayMap`、`DevConsole`、`Ship`、`ShipManager`、`MouseController`、`Settings`、测试文件等）。
 
 ## 未读文件与原因

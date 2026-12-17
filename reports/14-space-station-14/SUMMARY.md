@@ -34,7 +34,7 @@
 - **生成器与门禁文化**：`[AutoGenerateComponentState]` 覆盖 778 个文件；`Content.YAMLLinter` 起真实 server/client 校验全部原型（`Content.YAMLLinter/Program.cs:81`）；CI 运行 310 个集成测试文件（`.github/workflows/build-test-debug.yml:53` 到 `:61`）。
 - **PVS 四件套**（视野 25/优先 32.5、16 瓦片区块、50/200/250 实体预算、ZSTD 3）与 20 tick 脏缓冲（`RobustToolbox/Robust.Shared/CVars.cs:288` 到 `:348`；`RobustToolbox/Robust.Server/GameStates/PvsSystem.cs:202`）。
 - **HTN 异步规划器**：显式栈 + 分解历史回滚 + 黑板副作用记录 + 4ms 队列/128 NPC 配额（`Content.Server/NPC/HTN/HTNPlanJob.cs:39`；`Content.Server/NPC/HTN/HTNSystem.cs:26`、`:178`）。
-- **世代索引电力求解**：`GoodIdStorage`/`NodeId(Index,Generation)` 与按网络高度分层并行（`Content.Server/Power/Pow3r/PowerState.cs:26`、`:84`；`Content.Server/Power/Pow3r/BatteryRampPegSolver.cs:37`）。
+- **世代索引电力求解**：`GenIdStorage`/`NodeId(Index,Generation)` 与按网络高度分层并行（`Content.Server/Power/Pow3r/PowerState.cs:26`、`:84`；`Content.Server/Power/Pow3r/BatteryRampPegSolver.cs:37`）。
 
 ## 对自研 WorldBox-like 的关键启示（≤5 条）
 
@@ -60,7 +60,7 @@
 - `Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620` — 大气跨帧状态机
 - `Content.Server/Atmos/EntitySystems/AtmosphereSystem.LINDA.cs:11` — LINDA 扩散；`:121` 归档热点 TODO
 - `Content.Shared/Damage/Systems/DamageableSystem.API.cs:120` — 伤害事件管线入口
-- `Content.Server/NPC/HTN/HTNSystem.cs:342` — HTN 执行；`HTNPlanJob.cs:39` 规划回溯
+- `Content.Server/NPC/HTN/HTNSystem.cs:342` — HTN 执行；`Content.Server/NPC/HTN/HTNPlanJob.cs:39` 规划回溯
 - `RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:637` — 预测重放；`:704` 回滚
 - `RobustToolbox/Robust.Server/GameStates/PvsSystem.cs:202` — PVS/游戏状态发送
 - `Content.YAMLLinter/Program.cs:81` — 原型校验门禁

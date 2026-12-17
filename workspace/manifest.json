@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T09:10:27.900Z",
+  "updated_at": "2026-12-17T09:11:00.522Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -139,12 +139,12 @@
           "id": "01-ashfolk",
           "tier": 1,
           "cat": "A",
-          "reportCjk": 20855,
+          "reportCjk": 20871,
           "minReport": 13000,
           "summaryCjk": 1376,
           "extraFiles": 15,
-          "extraCjk": 41093,
-          "appendixCjk": 3179,
+          "extraCjk": 41492,
+          "appendixCjk": 3578,
           "readingRows": 134,
           "essenceCount": 16,
           "notes": 8,
@@ -152,7 +152,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.085Z"
+          "updated_at": "2026-12-17T09:11:00.049Z"
         }
       }
     },
@@ -261,7 +261,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.117Z"
+          "updated_at": "2026-12-17T09:11:00.063Z"
         }
       }
     },
@@ -394,7 +394,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.136Z"
+          "updated_at": "2026-12-17T09:11:00.078Z"
         }
       }
     },
@@ -510,8 +510,8 @@
           "minReport": 13000,
           "summaryCjk": 0,
           "extraFiles": 9,
-          "extraCjk": 25369,
-          "appendixCjk": 3454,
+          "extraCjk": 25367,
+          "appendixCjk": 3452,
           "readingRows": 0,
           "essenceCount": 0,
           "notes": 0,
@@ -519,7 +519,7 @@
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.149Z"
+          "updated_at": "2026-12-17T09:11:00.086Z"
         }
       }
     },
@@ -652,7 +652,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.167Z"
+          "updated_at": "2026-12-17T09:11:00.098Z"
         }
       }
     },
@@ -731,17 +731,17 @@
           "reportCjk": 21599,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 1,
-          "extraCjk": 5303,
+          "extraFiles": 2,
+          "extraCjk": 11880,
           "appendixCjk": 5303,
           "readingRows": 0,
-          "essenceCount": 0,
+          "essenceCount": 19,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.175Z"
+          "updated_at": "2026-12-17T09:11:00.104Z"
         }
       }
     },
@@ -874,7 +874,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.205Z"
+          "updated_at": "2026-12-17T09:11:00.120Z"
         }
       }
     },
@@ -1007,7 +1007,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.229Z"
+          "updated_at": "2026-12-17T09:11:00.133Z"
         }
       }
     },
@@ -1022,7 +1022,7 @@
       "language_hint": "C++/libtcod",
       "focus": "经典开源类 DF 游戏，侧重宏观经济与军事调度，libtcod 样本。重点提取：经济/库存/生产链、军事调度、时间与任务队列、libtcod 集成与地图渲染、数据驱动定义。",
       "local_path": "repos/09-goblin-camp",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -1114,12 +1114,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a9dc087eb7ce25258",
         "report": "reports/09-goblin-camp/REPORT.md",
         "summary": "reports/09-goblin-camp/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:10:59.785Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -1140,7 +1140,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.245Z"
+          "updated_at": "2026-12-17T09:11:00.147Z"
         }
       }
     },
@@ -1273,7 +1273,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.283Z"
+          "updated_at": "2026-12-17T09:11:00.160Z"
         }
       }
     },
@@ -1510,17 +1510,17 @@
           "reportCjk": 18456,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 13,
-          "extraCjk": 35579,
+          "extraFiles": 15,
+          "extraCjk": 37400,
           "appendixCjk": 3308,
           "readingRows": 84,
           "essenceCount": 20,
-          "notes": 4,
-          "notesImpl": 4,
-          "notesRej": 0,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.303Z"
+          "updated_at": "2026-12-17T09:11:00.174Z"
         }
       }
     },
@@ -1644,8 +1644,8 @@
           "minReport": 13000,
           "summaryCjk": 0,
           "extraFiles": 7,
-          "extraCjk": 26349,
-          "appendixCjk": 3867,
+          "extraCjk": 26858,
+          "appendixCjk": 4376,
           "readingRows": 0,
           "essenceCount": 0,
           "notes": 0,
@@ -1653,7 +1653,7 @@
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.314Z"
+          "updated_at": "2026-12-17T09:11:00.182Z"
         }
       }
     },
@@ -1775,7 +1775,7 @@
           "cat": "C",
           "reportCjk": 21602,
           "minReport": 13000,
-          "summaryCjk": 0,
+          "summaryCjk": 1588,
           "extraFiles": 7,
           "extraCjk": 34008,
           "appendixCjk": 4729,
@@ -1786,7 +1786,7 @@
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.328Z"
+          "updated_at": "2026-12-17T09:11:00.191Z"
         }
       }
     },
@@ -1909,9 +1909,9 @@
           "reportCjk": 22662,
           "minReport": 7000,
           "summaryCjk": 1392,
-          "extraFiles": 9,
-          "extraCjk": 14980,
-          "appendixCjk": 3548,
+          "extraFiles": 10,
+          "extraCjk": 16939,
+          "appendixCjk": 4942,
           "readingRows": 99,
           "essenceCount": 12,
           "notes": 6,
@@ -1919,7 +1919,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.348Z"
+          "updated_at": "2026-12-17T09:11:00.205Z"
         }
       }
     },
@@ -2052,7 +2052,7 @@
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.358Z"
+          "updated_at": "2026-12-17T09:11:00.211Z"
         }
       }
     },
@@ -2176,8 +2176,8 @@
           "minReport": 13000,
           "summaryCjk": 0,
           "extraFiles": 8,
-          "extraCjk": 16092,
-          "appendixCjk": 3118,
+          "extraCjk": 16954,
+          "appendixCjk": 3980,
           "readingRows": 81,
           "essenceCount": 16,
           "notes": 5,
@@ -2185,7 +2185,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.381Z"
+          "updated_at": "2026-12-17T09:11:00.223Z"
         }
       }
     },
@@ -2309,7 +2309,7 @@
           "minReport": 13000,
           "summaryCjk": 0,
           "extraFiles": 14,
-          "extraCjk": 32458,
+          "extraCjk": 32473,
           "appendixCjk": 2670,
           "readingRows": 81,
           "essenceCount": 18,
@@ -2318,7 +2318,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.400Z"
+          "updated_at": "2026-12-17T09:11:00.241Z"
         }
       }
     },
@@ -2447,7 +2447,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.414Z"
+          "updated_at": "2026-12-17T09:11:00.253Z"
         }
       }
     },
@@ -2570,17 +2570,17 @@
           "reportCjk": 23367,
           "minReport": 13000,
           "summaryCjk": 1393,
-          "extraFiles": 7,
-          "extraCjk": 30874,
+          "extraFiles": 8,
+          "extraCjk": 32769,
           "appendixCjk": 2417,
-          "readingRows": 0,
+          "readingRows": 82,
           "essenceCount": 0,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.430Z"
+          "updated_at": "2026-12-17T09:11:00.266Z"
         }
       }
     },
@@ -2703,8 +2703,8 @@
           "reportCjk": 17969,
           "minReport": 7000,
           "summaryCjk": 1492,
-          "extraFiles": 17,
-          "extraCjk": 29575,
+          "extraFiles": 19,
+          "extraCjk": 32027,
           "appendixCjk": 1980,
           "readingRows": 40,
           "essenceCount": 16,
@@ -2713,7 +2713,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.456Z"
+          "updated_at": "2026-12-17T09:11:00.282Z"
         }
       }
     },
@@ -2826,7 +2826,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.468Z"
+          "updated_at": "2026-12-17T09:11:00.296Z"
         }
       }
     },
@@ -2949,17 +2949,17 @@
           "reportCjk": 22900,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 9,
-          "extraCjk": 37355,
+          "extraFiles": 11,
+          "extraCjk": 40057,
           "appendixCjk": 4354,
           "readingRows": 119,
           "essenceCount": 0,
-          "notes": 2,
-          "notesImpl": 2,
-          "notesRej": 0,
+          "notes": 4,
+          "notesImpl": 3,
+          "notesRej": 1,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.489Z"
+          "updated_at": "2026-12-17T09:11:00.309Z"
         }
       }
     },
@@ -3092,7 +3092,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.510Z"
+          "updated_at": "2026-12-17T09:11:00.325Z"
         }
       }
     },
@@ -3214,9 +3214,9 @@
           "cat": "E",
           "reportCjk": 17157,
           "minReport": 13000,
-          "summaryCjk": 0,
+          "summaryCjk": 1617,
           "extraFiles": 11,
-          "extraCjk": 25736,
+          "extraCjk": 25739,
           "appendixCjk": 4413,
           "readingRows": 80,
           "essenceCount": 20,
@@ -3225,7 +3225,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.528Z"
+          "updated_at": "2026-12-17T09:11:00.339Z"
         }
       }
     },
@@ -3354,7 +3354,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.542Z"
+          "updated_at": "2026-12-17T09:11:00.354Z"
         }
       }
     },
@@ -3475,7 +3475,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.559Z"
+          "updated_at": "2026-12-17T09:11:00.371Z"
         }
       }
     },
@@ -3490,7 +3490,7 @@
       "language_hint": "Python/LLM/RAG",
       "focus": "基于 AI Agent 工作流的动态修仙世界模拟器。重点提取：LLM Agent 架构、状态/记忆/事件驱动、工作流编排、世界规则与 LLM 分工、成本/一致性/防幻觉控制。",
       "local_path": "repos/28-cultivation-world-sim",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3582,12 +3582,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a8ecb10de5b234665",
         "report": "reports/28-cultivation-world-sim/REPORT.md",
         "summary": "reports/28-cultivation-world-sim/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:10:59.896Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -3598,8 +3598,8 @@
           "reportCjk": 14756,
           "minReport": 7000,
           "summaryCjk": 1684,
-          "extraFiles": 13,
-          "extraCjk": 18769,
+          "extraFiles": 9,
+          "extraCjk": 18768,
           "appendixCjk": 4274,
           "readingRows": 100,
           "essenceCount": 12,
@@ -3608,7 +3608,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.672Z"
+          "updated_at": "2026-12-17T09:11:00.386Z"
         }
       }
     },
@@ -3729,7 +3729,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.686Z"
+          "updated_at": "2026-12-17T09:11:00.400Z"
         }
       }
     },
@@ -3814,7 +3814,7 @@
       "language_hint": "C#/Unity/BepInEx",
       "focus": "WorldBox 社区 Mod 加载器。重点提取：Mod 加载与 Harmony 补丁机制、对 WorldBox 内部类/字段/行为的反射与钩子、游戏生命周期注入点、Mod 生态约定（NeoModLoader 如何透明化 WorldBox 内部架构）。",
       "local_path": "repos/31-neomodloader",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3878,12 +3878,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a69153a258077de51",
         "report": "reports/31-neomodloader/REPORT.md",
         "summary": "reports/31-neomodloader/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:10:48.697Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -3904,7 +3904,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.702Z"
+          "updated_at": "2026-12-17T09:11:00.415Z"
         }
       }
     },
@@ -4033,7 +4033,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.718Z"
+          "updated_at": "2026-12-17T09:11:00.428Z"
         }
       }
     },
@@ -4116,8 +4116,8 @@
           "reportCjk": 0,
           "minReport": 7000,
           "summaryCjk": 0,
-          "extraFiles": 1,
-          "extraCjk": 4585,
+          "extraFiles": 2,
+          "extraCjk": 12233,
           "appendixCjk": 0,
           "readingRows": 0,
           "essenceCount": 0,
@@ -4126,7 +4126,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.725Z"
+          "updated_at": "2026-12-17T09:11:00.437Z"
         }
       }
     },
@@ -4249,8 +4249,8 @@
           "reportCjk": 0,
           "minReport": 7000,
           "summaryCjk": 0,
-          "extraFiles": 2,
-          "extraCjk": 6668,
+          "extraFiles": 3,
+          "extraCjk": 11438,
           "appendixCjk": 0,
           "readingRows": 0,
           "essenceCount": 0,
@@ -4259,7 +4259,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.732Z"
+          "updated_at": "2026-12-17T09:11:00.444Z"
         }
       }
     },
@@ -4392,7 +4392,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.746Z"
+          "updated_at": "2026-12-17T09:11:00.457Z"
         }
       }
     },
@@ -4500,7 +4500,7 @@
           "id": "36-df-structures",
           "tier": 1,
           "cat": "F",
-          "reportCjk": 16668,
+          "reportCjk": 16924,
           "minReport": 13000,
           "summaryCjk": 1280,
           "extraFiles": 10,
@@ -4513,7 +4513,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.758Z"
+          "updated_at": "2026-12-17T09:11:00.471Z"
         }
       }
     },
@@ -4568,8 +4568,8 @@
           "reportCjk": 0,
           "minReport": 7000,
           "summaryCjk": 0,
-          "extraFiles": 52,
-          "extraCjk": 294,
+          "extraFiles": 56,
+          "extraCjk": 3729,
           "appendixCjk": 0,
           "readingRows": 0,
           "essenceCount": 0,
@@ -4578,7 +4578,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.780Z"
+          "updated_at": "2026-12-17T09:11:00.499Z"
         }
       }
     },
@@ -4622,7 +4622,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.782Z"
+          "updated_at": "2026-12-17T09:11:00.501Z"
         }
       }
     },
@@ -4666,7 +4666,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.783Z"
+          "updated_at": "2026-12-17T09:11:00.502Z"
         }
       }
     },
@@ -4710,7 +4710,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.786Z"
+          "updated_at": "2026-12-17T09:11:00.504Z"
         }
       }
     },
@@ -4754,7 +4754,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:10:17.787Z"
+          "updated_at": "2026-12-17T09:11:00.506Z"
         }
       }
     },
@@ -4780,7 +4780,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "web"
+        "kind": "web",
+        "deep": {
+          "id": "w05-ss14-docs-site",
+          "tier": 3,
+          "cat": "W",
+          "reportCjk": 0,
+          "minReport": 3000,
+          "summaryCjk": 0,
+          "extraFiles": 0,
+          "extraCjk": 0,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:11:00.508Z"
+        }
       }
     },
     {
@@ -4848,7 +4867,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:10:17.797Z"
+          "updated_at": "2026-12-17T09:11:00.519Z"
         }
       }
     }

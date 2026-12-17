@@ -6,7 +6,7 @@
 
 ### 精华 1：按“下次行动时间”分桶的时间队列（`TimeQueue`）
 
-- **机制**：`map<ExtendedTime, Queue>` 分桶，`ExtendedTime{LocalTime time; bool extraTurn}`；桶内分玩家/非玩家两个 `deque`，`orderMap` 保序；`getNextCreature(maxTime)` 只消费 ≤ maxTime 的最早桶，玩家桶优先（`time_queue.h:35-85`、`time_queue.cpp:195-216`）。`makeExtraMove` 用 `extraTurn=true` 的半回合（`getDouble()+0.5`）表达加速，第二次才推进 `1_visible`（`time_queue.cpp:117-128`、`time_queue.cpp:230-237`）。
+- **机制**：`map<ExtendedTime, Queue>` 分桶，`ExtendedTime{LocalTime time; bool extraTurn}`；桶内分玩家/非玩家两个 `deque`，`orderMap` 保序；`getNextCreature(maxTime)` 只消费 ≤ maxTime 的最早桶，玩家桶优先（`time_queue.h:35-76`、`time_queue.cpp:195-216`）。`makeExtraMove` 用 `extraTurn=true` 的半回合（`getDouble()+0.5`）表达加速，第二次才推进 `1_visible`（`time_queue.cpp:117-128`、`time_queue.cpp:222-232`）。
 - **设计洞察**：把“速度”从生物字段变成时间戳差值，回合制与实时制共享同一队列：回合制时 `step` 恒为 1 且只有玩家有行动权（`Game::isTurnBased` = `!players.empty()`，`game.cpp:210-212`），实时制时由帧时间累积出 step。整数 `LocalTime/GlobalTime` 标签类型让时间值不可混用，且序列化无浮点误差。
 - **可迁移模式**：事件驱动调度器 `priority_map<TimeKey, Bucket>` + `EntityMap<Entity, TimeKey>` 反查；`extraTurn` 位避免浮点速度。伪代码：`next = bucket.begin(); if !extraTurn && nextSameTimeHasPlayer: return player.front()`。
 - **边界与代价**：`contains()/removeCreature()` 线性扫描（`time_queue.cpp:165-185`）；每 tick 每生物 `erase+push`；`TimeQueue::Queue` 用 `nullptr` 占位 + `clearNull()` 懒清理。单图几百至上千生物可用，上万需换堆/索引堆。
@@ -86,7 +86,7 @@
 
 ### 精华 11：任务/事件/消息统一为可序列化对象，UI 也是数据
 
-- **机制**：`GameEvent` 是 24 种变体（`game_event.h:143-172`），`EventGenerator` 同步遍历弱指针监听者（`event_generator.cpp:5-8`、`event_generator.h:43-50`）；`iostream` 式 `EventListener<T>` 自动订阅/取消（`event_listener.h:8-46`）。UI 用 `ScriptedUI`：`data_free/ui/*.txt` 39 个脚本经 `PrettyArchive` 解析成 `ScriptedUIData`/控件树，回调在代码里注入（`scripted_ui.h`、`main.cpp`、`data_free/ui/exit_menu.txt`、`game.cpp:490-520`）。
+- **机制**：`GameEvent` 是 24 种变体（`game_event.h:143-170`），`EventGenerator` 同步遍历弱指针监听者（`event_generator.cpp:5-8`、`event_generator.h:43-50`）；`iostream` 式 `EventListener<T>` 自动订阅/取消（`event_listener.h:8-42`）。UI 用 `ScriptedUI`：`data_free/ui/*.txt` 39 个脚本经 `PrettyArchive` 解析成 `ScriptedUIData`/控件树，回调在代码里注入（`scripted_ui.h`、`main.cpp`、`data_free/ui/exit_menu.txt`、`game.cpp:490-520`）。
 - **设计洞察**：事件让 `Collective/PlayerControl/VillageControl/Creature` 解耦，死亡/偷窃/拆墙/警报通过事件改变士气、任务与触发器计数；UI 脚本化让排版与按钮图标可热改，逻辑只留回调。
 - **可迁移模式**：`variant<Event...>` + 同步 `EventBus<Listener>`（弱引用）；UI 定义与回调数据分离：`Record/List/Callback`。
 - **边界与代价**：同步事件在 `apply` 路径中可重入（`CreatureTortured` 可能致死，注释强调 `task.cpp:2108`）；`EventGenerator::removeListener` 的 `CHECK` 被注释以容忍加载异常（`event_generator.cpp:11-14`）；大量事件在 `Collective::onEvent` 用 `visit` 匹配，漏分支静默走 `[](const auto&){}`（`collective.cpp:852-853`）。
@@ -102,7 +102,7 @@
 
 ### 精华 13：生产、移民与资源债务闭环
 
-- **机制**：`Workshops::Type` 以 `options`（可造物品）、`queued`（队列，含 `paid`/`state`/`runes`/`minSkill`）、`debt` 组成；`addWork(amount, skill)` 对首个 `canCraft` 项：未付款先 `takeResource` 并记负债务，`workDone = amount * prodMult(0.15) / workNeeded`，达 1 生成物品并 `upgrade(runes)`（`workshops.cpp:47-133`）。`Immigration` 维护 `available` 候选、`generated` 映射、`attraction` 占用、`autoState`、`candidateTimeout`；`Immigration::update` 每 tick 按吸引力/成本/要求增减候选（`immigration.h:55-95`、`immigration.cpp:652`）。资源由 `ResourceInfo`（存储区列表）与 `CollectiveResourceId` 统一索引，建造/研究/锻造都走 `CostInfo` 与 `takeResource/returnResource` 债务核对（`collective.cpp:328-345`、`construction_map.h:72-84`）。
+- **机制**：`Workshops::Type` 以 `options`（可造物品）、`queued`（队列，含 `paid`/`state`/`runes`/`minSkill`）、`debt` 组成；`addWork(amount, skill)` 对首个 `canCraft` 项：未付款先 `takeResource` 并记负债务，`workDone = amount * prodMult(0.15) / workNeeded`，达 1 生成物品并 `upgrade(runes)`（`workshops.cpp:47-133`）。`Immigration` 维护 `available` 候选、`generated` 映射、`attraction` 占用、`autoState`、`candidateTimeout`；`Immigration::update` 每 tick 按吸引力/成本/要求增减候选（`immigration.h:55-95`、`immigration.cpp:652`）。资源由 `ResourceInfo`（存储区列表）与 `CollectiveResourceId` 统一索引，建造/研究/锻造都走 `CostInfo` 与 `takeResource/returnResource` 债务核对（`collective.cpp:328-345`、`construction_map.h:64-73`）。
 - **设计洞察**：把“资源消耗”延后为“债务 `debt` + `checkDebtConsistency` 校验”，让取消任务/销毁建筑都能回滚；工作按“工时比例”推进而不是按固定配方 tick，使技能与效率乘数自然生效。
 - **可迁移模式**：`JobQueue<Item{recipe, cost, paid, progress}>`；资源账本 `credit + debt`；每次状态变化后一致性校验。
 - **边界与代价**：`Workshops::Type::addWork` 只在队首可制作项上累计（队首材料不足则阻塞后续）；`item.cost` 的支付延迟到 `canCraft` 时，期间可能被别的消费抢走资源（靠 `paid` 标记竞争）；`prodMult` 硬编码。

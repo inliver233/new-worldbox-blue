@@ -15,7 +15,7 @@
 
 ### 10.3 发现 3：网络/在线能力全部是异步 HTTP 或 Steam Workshop，没有多人同步
 
-- `FileSharing`（`file_sharing.h:12-100`）构造参数含 `uploadUrl`（`appconfig.txt` 的 `http://keeperrl.com/~retired/37`）、`modVersion`、`saveVersion`、`Options`、`installId`；通过 `CURL` 或 Steam（`steam_ugc.cpp` / `steam_client.cpp`）实现：`uploadSite/downloadSite/listSites`（退休地牢）、`getOnlineMods/downloadMod/uploadMod`（mod）、`getBoardMessages/uploadBoardMessage`（留言板）、`uploadBugReport`、`uploadGameEvent`（分析埋点）、`getPersonalMessage`。`uploadLoop` 是 `AsyncLoop` 后台线程消费 `SyncQueue<function<void()>>`（`file_sharing.h:68-71`）。
+- `FileSharing`（`file_sharing.h:11-89`）构造参数含 `uploadUrl`（`appconfig.txt` 的 `http://keeperrl.com/~retired/37`）、`modVersion`、`saveVersion`、`Options`、`installId`；通过 `CURL` 或 Steam（`steam_ugc.cpp` / `steam_client.cpp`）实现：`uploadSite/downloadSite/listSites`（退休地牢）、`getOnlineMods/downloadMod/uploadMod`（mod）、`getBoardMessages/uploadBoardMessage`（留言板）、`uploadBugReport`、`uploadGameEvent`（分析埋点）、`getPersonalMessage`。`uploadLoop` 是 `AsyncLoop` 后台线程消费 `SyncQueue<function<void()>>`（`file_sharing.h:68-71`）。
 - 埋点：`Game::tick` 在 `turnEvents = {0,10,50,100,300,500,1000,2000,…}` 到达时调用 `uploadEvent("campaignStarted"/"turn", …)`（`game.cpp:91-93`、`game.cpp:463-479`）；`addAnalytics` 收集 `retired_villains/biome/alliance/gameAbandoned` 等；是否上传由 `OptionId::GAME_EVENTS`/`ONLINE` 控制（`options.cpp:34-35` 默认均为 1）。
 - 服务器端只有 `server/*.php`（`upload_scores.php`、`upload_site.php`、`get_sites.php`、`get_messages.php`、`highscores.php`、`game_event.php`、`upload_scores.html`）与 `tables_alpha19.sql`——一个纯 PHP + 数据库的文件/榜单/留言服务，不运行游戏逻辑。`highscores.cpp:22-40` 的 `Highscores` 用 `CompressedOutput` 存本地高分。`unlocks.cpp:17-28` 同理保存解锁/成就进度到 `userPath/unlocks.txt`。
 - **没有**多端同步、预测回滚、锁步或回放文件：`Save`/`Load` 是唯一状态持久化；`Replay` 无实现；`Random` 状态不入档（见 §8.1）。所有“异步世界交互”都靠文件（`.sit`/`.cam`）或服务器列表完成。
@@ -29,7 +29,7 @@
 1. **按行动时刻分桶的事件队列 + 整数标签时间**
    - 为什么：实时/回合制/变速/额外行动共用一套写法和存档；避免“固定 60Hz 全量 update”的浪费。
    - 落地：`TimeKey = int64 逻辑 tick`；`map<TimeKey, Bucket>` 按 `(tick, extraFlag)` 排序；每实体 `nextActionTick`；`step` 由真实帧时间 × 速度换算并 clamp 到 1；整数时间避免浮点漂移。
-   - 锚点：`time_queue.h:35-85`、`time_queue.cpp:195-237`、`main_loop.cpp:291-320`。
+   - 锚点：`time_queue.h:35-76`、`time_queue.cpp:195-232`、`main_loop.cpp:291-320`。
    - 代价：低。需要给“每 N tick 的慢系统”单独挂整 tick 边界（对应 `Game::tick`/`Model::tick`）。
 
 2. **稀疏格网 + 版本号脏表**
@@ -65,7 +65,7 @@
 7. **事件总线 + 可序列化事件变体作为跨系统唯一通信方式**
    - 为什么：死亡/偷窃/拆墙/警报影响士气、任务、触发器、UI 与统计；避免互相直接调用导致的网格状依赖。
    - 落地：`variant<Event…>` + `EventBus`（监听者弱引用，同步分发）；事件字段只放 ID/位置/指针（指针由序列化器恢复）；系统在 `onEvent` 用 `visit` 全覆盖（未知分支打日志，不要静默）。
-   - 锚点：`game_event.h:143-172`、`event_generator.cpp:5-8`、`event_listener.h:8-46`、`collective.cpp:763-860`。
+   - 锚点：`game_event.h:143-170`、`event_generator.cpp:5-8`、`event_listener.h:8-42`、`collective.cpp:763-860`。
    - 代价：低-中；注意重入（事件处理里可能触发死亡/新事件）。
 
 ### Should
@@ -98,7 +98,7 @@
     - 锚点：`scripted_ui.h:27-70`、`data_free/ui/exit_menu.txt`、`game.cpp:490-521`。
     - 落地：UI 定义文本化（布局/图标/文本），回调由代码注入；Mod 可改布局文本。
 16. **视图快照接口（`getViewIndex`）与按纹理分批渲染**
-    - 锚点：`creature_view.h:35-75`、`map_gui.cpp:1432-1456,1508-1560`、`renderer.cpp:32-93`。
+    - 锚点：`creature_view.h:35-70`、`map_gui.cpp:1432-1456,1508-1560`、`renderer.cpp:32-93`。
     - 落地：每格 `ViewIndex`（按层 `ViewObject`）+ 脏标记 + 1 秒兜底刷新；精灵按纹理分批画；逻辑坐标整数格 + 插值动画。
 17. **构建期/启动期一致性门禁**
     - 锚点：`check_serial.sh`、`content_factory.cpp:150-185,298-327`、`main_loop.cpp:926-948`。
@@ -139,11 +139,11 @@
 
 ## 13. 关键源码导读路径
 
-1. `main.cpp:254-560` — `keeperMain`：命令行、数据目录、`Random.init`、音频线程、`Renderer/WindowView/MainLoop` 的装配。
+1. `main.cpp:254-547` — `keeperMain`：命令行、数据目录、`Random.init`、音频线程、`Renderer/WindowView/MainLoop` 的装配。
 2. `main_loop.cpp:273-354` — `MainLoop::playGame`：帧循环、step 换算、暂停动画余数、退出/自动存档；再看 `main_loop.cpp:96-98,135-189,215-241` 的存档/退休。
 3. `game.cpp:388-485` — `Game::update`/`updateModel`/`increaseTime`/`tick`：全局时间与 active 阵营。
 4. `model.cpp:116-163` — `Model::update` 与 `Model::tick` 的五阶段顺序；`model.cpp:76-90` 退休清理。
-5. `time_queue.h:35-85`、`time_queue.cpp:117-237` — 时间桶、玩家优先、`extraTurn` 半回合、`getNextCreature`。
+5. `time_queue.h:35-76`、`time_queue.cpp:117-232` — 时间桶、玩家优先、`extraTurn` 半回合、`getNextCreature`。
 6. `level.h:160-234`、`level.cpp:237-271,455-609,661-676` — 关卡字段、光照/可见性、移动与 tick、扇区。
 7. `square_array.h:8-37`、`util.h:896-1055` — 稀疏格与 `Table/DirtyTable` 布局。
 8. `position.cpp:1062-1077,1158-1170` — 连通性增量更新与寻路代价。
@@ -151,15 +151,15 @@
 10. `field_of_view.h:20-62`、`field_of_view.cpp:58-142` — 四象限 FOV 与缓存失效。
 11. `sectors.cpp:38-135,198-209` — 扇区并查集增删与分裂检测。
 12. `creature.cpp:390-430,588-608,1167-1278,1389-1438,1708-1815,2033-2090` — 时间/行动/属性/经验/tick/伤害/死亡。
-13. `creature_attributes.h:64-189`、`buff_info.h:28-55`、`body.cpp:835-920` — 属性模板、数据 Buff、身体伤势与恢复。
+13. `creature_attributes.h:55-184`、`buff_info.h:28-55`、`body.cpp:835-920` — 属性模板、数据 Buff、身体伤势与恢复。
 14. `monster_ai.cpp:811-1108,1224-1262,1275-1390` — `ByCollective` 首命链、效用评分剪枝、`MonsterAIFactory`。
-15. `task_map.cpp:39-123,131-168`、`task.h:52-137`、`task.cpp:166-252,748-963,1899-1953` — 任务池索引、施工/探索/偷窃/营地/盟军任务。
+15. `task_map.cpp:39-123,131-168`、`task.h:44-132`、`task.cpp:166-252,748-963,1899-1953` — 任务池索引、施工/探索/偷窃/营地/盟军任务。
 16. `collective.cpp:327-337,515-660,763-860,1328-1372` — 活动锁定、阵营 tick 周期、事件处理、施工任务生成与危险延迟。
 17. `village_behaviour.cpp:73-256`、`village_control.cpp:185-310,380-462` — 触发器概率、组队、突袭/伏击/同盟。
 18. `campaign_builder.cpp:68-91,144-249,292-412`、`level_maker.cpp:2868-2986`、`layout_generator.cpp:56-403` — 世界地图、反派放置、地表管线、随机布局 DSL。
 19. `content_factory.cpp:228-266,329-492`、`game_config.h:51-66`、`pretty_archive.cpp:130-290,378-436`、`check_serial.sh` — 数据加载、PNG 布局、文本 DSL、构建期门禁。
 20. `renderer.cpp:32-93,726-746,837-855`、`map_gui.cpp:1432-1456,1508-1560,1134-1198`、`window_view.cpp:575-622,1168-1175` — 批量渲染、每格视图缓存、帧刷新与速度档。
-21. `game_event.h:143-172`、`event_generator.cpp:5-17`、`event_listener.h:8-46` — 事件变体与同步总线。
+21. `game_event.h:143-170`、`event_generator.cpp:5-17`、`event_listener.h:8-42` — 事件变体与同步总线。
 22. `external_enemies.cpp:25-129`、`attack_trigger.h:41-72`、`game.cpp:901-923` — 无尽波次与联盟总攻。
 
 ## 14. 局限与未验证项
@@ -186,7 +186,7 @@
 - **新建筑/家具**：`furniture.txt` 加定义（层、`tickType`、`usageType`、`storageIds`、`maxTraining`、`workshopSpeedBoost` 等），在 `build_menu.txt` 加 `BuildInfo`（成本/前置科技/高亮），必要在 `technology.txt` 加科技，在 `furniture_lists.txt`/`item_lists.txt` 引用；`data_free/game_config/workshops_menu.txt`/`workshop_info.txt` 决定工坊产出。若要让仆从使用，把家具类型映射进 `MinionActivity`（`minion_activity.cpp` 的 `MinionActivities` 构造，`minion_activity.cpp:196-220`）并可能新增 `MinionActivity` 枚举值（`minion_activity.h:8-42`）与 `CollectiveConfig::getActivityInfo` 分支。
 - **新物品**：`items.txt`（`ItemAttributes`）、`item_lists.txt`（生成列表/概率），可选 `equipment_groups.txt`、`workshops_menu.txt` 的 `WorkshopItemCfg`（`cost/work/tech/requireIngredient`）。
 - **新法术/Buff**：`spells.txt`（`effect` 直接写 Effect DSL，`cooldown`/`range`/`targetSelf`，`upgrade` 成链）、`buffs.txt`（`startEffect/tickEffect/endEffect`）、`spell_schools.txt`/`attributes.txt`（新属性需 `attrInfo`，`isAttackAttr` 决定是否参与 `getBestAttack`）。
-- **新事件/效果/触发器（改 C++）**：事件加到 `game_event.h` 的 `VARIANT_TYPES_LIST`（如 `X(NewEvent, 24)`，`game_event.h:143-172`），在产生处 `game->addEvent(EventInfo::NewEvent{...})`，在 `Collective::onEvent`/`PlayerControl::onEvent` 等 `visit` 中处理；效果加到 `effect_type.h` 的 `EFFECT_TYPES_LIST`（`effect_type.h:435-543`）并实现结构体、`effect.cpp` 的 `apply` 与 `serialize`；触发器加到 `attack_trigger.h` 的 `ATTACK_TRIGGERS_LIST`（`attack_trigger.h:41-55`）并在 `VillageBehaviour::getTriggerValue` 加分支。新增后运行 `check_serial.sh` 校验 `SERIAL/HASH`。
+- **新事件/效果/触发器（改 C++）**：事件加到 `game_event.h` 的 `VARIANT_TYPES_LIST`（如 `X(NewEvent, 24)`，`game_event.h:143-170`），在产生处 `game->addEvent(EventInfo::NewEvent{...})`，在 `Collective::onEvent`/`PlayerControl::onEvent` 等 `visit` 中处理；效果加到 `effect_type.h` 的 `EFFECT_TYPES_LIST`（`effect_type.h:435-543`）并实现结构体、`effect.cpp` 的 `apply` 与 `serialize`；触发器加到 `attack_trigger.h` 的 `ATTACK_TRIGGERS_LIST`（`attack_trigger.h:41-55`）并在 `VillageBehaviour::getTriggerValue` 加分支。新增后运行 `check_serial.sh` 校验 `SERIAL/HASH`。
 
 **(4) 典型智能体从感知到行动/完成任务的完整决策链？**
 `Creature::tick()` 中 `vision->update(this, time)` 更新视野类型/夜视（`creature.cpp:1411`、`vision.cpp:18-27`）→ `makeMove()` 再 `vision->update` 后调控制器（`creature.cpp:588-608`）→ `MonsterAI::makeMove()` 调各 `Behaviour::getMove()`（`monster_ai.cpp:1224-1262`）→ 仆从进入 `ByCollective::getMove()` 首命链（装备→战斗→骑乘→跟队长→priorityTask→警报→normalTask→新装备任务→新标准任务，`monster_ai.cpp:1081-1096`）→ `TaskMap::getClosestTask` 选任务（距离/优先级/可达/冷却，`task_map.cpp:64-123`）或 `MinionActivities::generate` 新生成（`minion_activity.cpp:261`）→ `Task::getMove`/`Creature::moveTowards` 触发 `LevelShortestPath` 寻路（`shortest_path.cpp:259`）→ `CreatureAction::perform` 执行 → `spendTime()` 推进时间（`creature.cpp:390`）→ 完成时 `Collective::onEvent`（如 `FurnitureRemoved`/`CreatureKilled`）或任务回调 `TaskCallback::onConstructed` 更新 `ConstructionMap`/资源/士气/触发器等 → `Level::placeCreature/setFurniture` 置 `renderUpdates`。
@@ -208,5 +208,5 @@
 
 **(10) 若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？**
 - **零 C++ 改动**：新增 Effect 组合进现有数据——在 `buffs.txt`/`spells.txt`/`furniture.txt`/`tile_gas_types.txt` 里写 `Chain/Area/Filter/Chance/Summon/Lasting/IncreaseAttr/Message` 等组合（`effect_type.h:435-543`）；新物品/家具/生物走 `.txt`（`content_factory.cpp:329-470`）；新触发器数值走 `enemies.txt`/`campaign_villains.txt` 的 `VillageBehaviour` 字段（`village_behaviour.h:18-33`）；新随机布局走 `random_layouts.txt` 并挂到 `biome`/`world_maps`。
-- **小 C++ 改动**：加一个 `UserInputId` 分支到 `PlayerControl::processInput`（`player_control.cpp:2667-…`、`user_input.h`）并复用 `WindowView` 的 `debugOptions` 快捷键（`window_view.cpp:1117-1134` 的 `APPLY_EFFECT/CREATE_ITEM/SUMMON_ENEMY/CHEAT_ATTRIBUTES` 已是现成“神力通道”）；加一个 `Effect` 变体到 `EFFECT_TYPES_LIST`（`effect_type.h:435-543`）；加一个 `GameEvent` 到 `game_event.h:143-172`；加一个 `MinionActivity`/`MinionActivityMap` 映射；加一个 `Task` 工厂到 `task.h:52-135` 并在 `MinionActivities::generate` 分派；在 `Game::tick`（`game.cpp:462-485`）加全局周期系统，在 `Game::updateInput`/`PlayerControl::processInput` 加按键与面板回调（`scripted_ui` 在 `data_free/ui/*.txt` 加按钮、在 `Game::exitAction` 式代码里注入回调）。
+- **小 C++ 改动**：加一个 `UserInputId` 分支到 `PlayerControl::processInput`（`player_control.cpp:2667-…`、`user_input.h`）并复用 `WindowView` 的 `debugOptions` 快捷键（`window_view.cpp:1117-1134` 的 `APPLY_EFFECT/CREATE_ITEM/SUMMON_ENEMY/CHEAT_ATTRIBUTES` 已是现成“神力通道”）；加一个 `Effect` 变体到 `EFFECT_TYPES_LIST`（`effect_type.h:435-543`）；加一个 `GameEvent` 到 `game_event.h:143-170`；加一个 `MinionActivity`/`MinionActivityMap` 映射；加一个 `Task` 工厂到 `task.h:44-132` 并在 `MinionActivities::generate` 分派；在 `Game::tick`（`game.cpp:462-485`）加全局周期系统，在 `Game::updateInput`/`PlayerControl::processInput` 加按键与面板回调（`scripted_ui` 在 `data_free/ui/*.txt` 加按钮、在 `Game::exitAction` 式代码里注入回调）。
 - **不建议**：直接在 `Creature::dieWithAttacker`/`Level::placeCreature`/`PlayerControl::getViewIndex` 里堆规则——这些是耦合热点（§7.4）。若要“上帝视角但可撤销/可回放”，还需先把 `Random` 入档并把全局静态暂存表改为可实例化对象（§8.1、§12.1）。

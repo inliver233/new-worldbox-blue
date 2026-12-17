@@ -96,6 +96,34 @@
 
 **`SimulationSnapshot`**（`src/simulation/simulation.ts:73-100`）：`blackHoles?, buildings, calendar, chronicle, embers, fallingBombs?, fauna, fire, hazards, identifiers, isPaused, random, rivalry, rules, society, speed, surfaceRow, tick, tickBacklog, tornadoes?, vegetationGrowth, viewFocus, volcanoes?, waterRecomputation, weather, world`。
 
+### A.6 通道、帧增量与命令结构
+
+**地表/地面通道**（`src/world/terrain-data.ts:1-32`）：`SURFACE_CHANNELS = 4`，`SurfaceChannel = {Snow:0, Wetness:1, Scorch:2, Fire:3}`；`GROUND_CHANNELS = 4`，`GroundChannel = {Ground:0, Crop:1, Trodden:2, CropKind:3}`。打包帧时每格用 4 字节：1 字节地面通道 + 1 字节地表通道 + 2 字节附加（`src/simulation/frame-packing.ts:44-130`）。
+
+**地形 12 通道**（`src/world/terrain-data.ts:19-32`）：`baseTemperature, carving, coastDistance, dryness, moisture, variation, woodland, height, waterSurface`（Float32Array）与 `biome, ground, riverStrength`（Uint8Array），全部按 `row*cellsPerSide+column` 线性索引。其中 `carving`（河道挖深）、`dryness`、`woodland` 只用于生成/水文拟合，不进入 `TerrainSnapshot`（`src/simulation/frame.ts:170`）。
+
+**帧增量类型**（`src/simulation/frame.ts:23-44, 172-184`）：
+
+| 类型 | 字段 | 用途 |
+|---|---|---|
+| `PackedRows` | `data: Uint8Array, firstRow: number, rowCount: number` | 连续若干行打包的地表/地面（4 字节/格） |
+| `RegionPatch` | `region: CellRegion, values: Float32Array` | 高度补丁或水位补丁，单包围盒 |
+| `WaterUpdate` | `crossings, features, riverStrength, waterSurface` | 水体特征变化时的全量更新 |
+| `LavaView` | `cells: Int32Array, heat: Uint8Array` | 熔岩格列表（稀疏） |
+| `InitialWorld` | `crossings, dimensions, frame, ground, monuments, seed, shape, surface, terrain(TerrainSnapshot), vegetation(VegetationBuffers), water` | 连接/重载后的首帧全量快照 |
+
+**`Command`（21 种）字段**（`src/simulation/commands.ts:49-95`）：`usePower/beginStroke` 共享 `{powerId, x, z, parameters}`；`moveStroke` 为 `{x,z}`，`endStroke` 无参；抓手为 `grab{target}`、`carry{x,z}`、`drop`、`cancelGrab`；时间控制为 `setSpeed{speed:0..16}`、`setPaused{isPaused}`、`setWeather{weather:WeatherKind|"automatic"}`、`setWind`、`setTemperatureOffset`（±30）、`setHours`、`setSeason`、`setDaySeconds`（60–1800）、`setDaysPerSeason`（1–30）、`setTimeFrozen`；另有 `setWorldRules`、`setViewFocus`、`setSelection`（动物/建筑/人/部落/格 5 选 1）。非法命令在 worker 边界只 `console.warn` 后丢弃，不抛异常（`:95` 附近）。
+
+**`WorldRules`**（`src/content/world-rules.ts:4-60`）：5 组共 21 个可调参数（20 个倍率乘数 + 1 个 0–100 百分比）——`fire`(6: burnDuration, embers, flammability, slopeInfluence, spreadSpeed, windInfluence)、`life`(4: birthRate, hungerRate, learningSpeed, rivalry)、`nature`(4: animalBirthRate, beastBoldness, berryGrowth, forestRegrowth)、`storms`(3: lightningFrequency, lightningIgnition 0–100 默认 75, windStrength)、`water`(4: drying, rainStrength, snowfall, snowMelt)。每个参数用 zod `multiplier/rangeParameter` 声明默认值、范围与 0–3 或 0–5 的倍率上限（`:1-60`）；存档与帧里以 `rules` 整体传递。
+
+### A.7 主线程与渲染侧关键结构
+
+- **`WorldMirror`**（`src/game/world-mirror.ts:114-193`）：主线程侧的 `WorldState` 只读镜像，`apply(frame)` 把增量行、区域补丁、植被变化与水体特征写入；`MirroredVegetation`（`:44-91`）用与 worker 相同的 SoA 通道并支持按 2 倍扩容。人物/动物位置允许 ≤`0.1s` 外推（`:23`）。
+- **`ViewInput` / `ViewFocus`**：相机、工具状态与选择由 `features/*` 发命令进入 worker；HUD 以 `TribeSummary`、`building`、`ChronicleEntry`、`GoalView` 为准，不反推模拟对象。
+- **`WorldChangeReader`**（`src/rendering/world-changes.ts:22-37`）把镜像的变更批量交给 `WorldRenderer` 的各个视图（地形补丁、水、植被块、人物/建筑实例）。
+- **`QualityLevel`**：`low, medium, high`（`src/rendering/render-quality.ts:1, 17-51`）；`ResolutionGovernor` 以 60 帧滚动均值在 22ms/18ms 阈值间调分辨率缩放（0.5–1.0，步进 0.85），并在 1500ms 稳定 / 6000ms 恢复后缓慢回升（`src/game/resolution-governor.ts:1-9`）。
+- **`SavedTime`** 与 `WorldSaver`：保存状态四态 `saved / unchanged / busy / failed`；`busy` 时每 500ms 重试，最多 6 次（`src/features/saves/world-saver.ts:6-7, 40-76`）。
+
 ## B. 关键常量参数表
 
 ### B.1 时间与网格
@@ -602,7 +630,7 @@ loadWorld(saved):
 - **PlantState**：`Alive 0, Burnt 1, Removed 2, Fallen 3`（`world/vegetation-store.ts:5-10`）。
 - **Stance**：`friendly, hostile, neutral, wary`（`rivalry/relations.ts:21`）；**Grudge**：`blood, burning, hunting, land, plunder, trespass`（`:23`）。
 - **Job 可打断分类**：`NIGHT_JOBS={clay,deliver,eat,mine,sleep,warm}`、`UNWAVERING={flee,raid}`、`STEADFACT={defend,envoy,fight,hide,migrate}`（`society/decisions.ts:39-41`）。
-- **术语**：`SurfaceFields`=每格软地表状态；`TerrainData`=地形基础层；`CellSet`=活跃格集合；`LandAreas`=40m 区域图；`Mirror`=主线程地形/植被/水镜像；`Fingerprint`=生成指纹；`Land changed`=生成器变化导致的存档地形不一致；`Grab`=抓起实体/植物；`Stroke`=持续笔刷；`Power`=神力；`WorldRules`=5 组 16 个乘数的可调规则。
+- **术语**：`SurfaceFields`=每格软地表状态；`TerrainData`=地形基础层；`CellSet`=活跃格集合；`LandAreas`=40m 区域图；`Mirror`=主线程地形/植被/水镜像；`Fingerprint`=生成指纹；`Land changed`=生成器变化导致的存档地形不一致；`Grab`=抓起实体/植物；`Stroke`=持续笔刷；`Power`=神力；`WorldRules`=5 组 21 个可调参数（20 个乘数 + 1 个百分比）的规则。
 
 ## G. 未验证项
 

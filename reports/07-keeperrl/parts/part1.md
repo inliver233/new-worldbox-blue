@@ -84,7 +84,7 @@ flowchart TD
 `MainLoop::playGame`（`main_loop.cpp:273-354`）是唯一的游戏内循环：`while (1)` 中先看 `exitTime`（`maxTurns` 基准测试用），随后按 `game->isTurnBased()` 分支：
 
 - 实时模式：`gameTimeStep = view->getGameSpeed() / stepTimeMilli.count()`，`count = meter.getCount(view->getTimeMilli())`，`step = min(1.0, double(count) * gameTimeStep)`（`main_loop.cpp:301-312`）。`Intervalometer` 每次累加 `diff * frequency` 并返回跨过几个周期（`clock.cpp:71-81`），因此帧率抖动不会漏时间，也不会把多帧合并成超过 1 的逻辑步。
-- 暂停时 `view->isClockStopped()` 为真（`window_view.cpp:936-938` ← `Clock::isPaused`）：仍以 `pausingMeter` 推进 `step`，但把 `localTime` 的小数部分钳在 `pauseAnimationRemainder = 0.99` 以内（`main_loop.cpp:313-319`、`game_time.h:96`），让生物动画停在当前帧而不是冻在任意进度。
+- 暂停时 `view->isClockStopped()` 为真（`window_view.cpp:936-938` ← `Clock::isPaused`）：仍以 `pausingMeter` 推进 `step`，但把 `localTime` 的小数部分钳在 `pauseAnimationRemainder = 0.99` 以内（`main_loop.cpp:313-319`、`game_time.h:83`），让生物动画停在当前帧而不是冻在任意进度。
 - 每帧末尾再处理 `game->getExitInfo()`（`ExitAndQuit` / `GameSaveType`：`KEEPER`、`AUTOSAVE`、`RETIRED_SITE`、`RETIRED_CAMPAIGN`、`WARLORD`）、`exitCondition`、音乐切换（`gameTime > lastMusicUpdate`）、自动存档（默认 `AUTOSAVE2=1500`，`options.cpp:40`）以及 `view->refreshView()`（`main_loop.cpp:323-352`）。四个速度档 0.015/0.025/0.04/0.06 与 3ms 频率配合，最高档每个 3ms 周期约推进 0.06/3 ≈ 0.02 可见时间单位（即每秒约 6.7 个可见时间单位；`[推断]` 具体手感取决于帧率与 `count` 累积）。
 
 ### 2.2 发现 2：三层时钟（`GlobalTime` / `LocalTime` / `TimeQueue`）与“整 tick 边界”规则
@@ -109,7 +109,7 @@ if (!updateModel(currentModel, localTime[currentId] + timeDiff, endTime)) { loca
 3. 若最早桶不是 `extraTurn`，检查下一个桶：若同时间、非空且其队首是玩家，则**先返回玩家桶队首**（保证同时间玩家先手）；
 4. 否则返回当前桶 `q.front()`。
 
-`Queue::push` 用 `orderMap` 给玩家从 0 起、非玩家从 1,000,000,000 起递增编号（`time_queue.cpp:52-64`）；`front()` 永远先取 `players` 再取 `nonPlayers`（`time_queue.cpp:82-88`）。`increaseTime(c, diff)` 擦除旧桶、加时间、清 `extraTurn`、压入新桶（`time_queue.cpp:107-115`）；`makeExtraMove(c)` 首次把 `extraTurn` 置真（`ExtendedTime::getDouble()` 加 0.5，`time_queue.cpp:230-237`、`time_queue.cpp:99-101`），第二次才推进 `1_visible`（`time_queue.cpp:117-128`）。`compareOrder` 用于回合制下队伍/行动的稳定排序：未在本回合行动者按 `lastMoveCounter`，本回合按 `ExtendedTime` 再按桶内 `orderMap`（`time_queue.cpp:153-163`）。
+`Queue::push` 用 `orderMap` 给玩家从 0 起、非玩家从 1,000,000,000 起递增编号（`time_queue.cpp:52-64`）；`front()` 永远先取 `players` 再取 `nonPlayers`（`time_queue.cpp:82-88`）。`increaseTime(c, diff)` 擦除旧桶、加时间、清 `extraTurn`、压入新桶（`time_queue.cpp:107-115`）；`makeExtraMove(c)` 首次把 `extraTurn` 置真（`ExtendedTime::getDouble()` 加 0.5，`time_queue.cpp:222-232`、`time_queue.cpp:99-101`），第二次才推进 `1_visible`（`time_queue.cpp:117-128`）。`compareOrder` 用于回合制下队伍/行动的稳定排序：未在本回合行动者按 `lastMoveCounter`，本回合按 `ExtendedTime` 再按桶内 `orderMap`（`time_queue.cpp:153-163`）。
 
 ### 2.4 发现 4：`Creature::spendTime` 决定速度与时间推进，`Model::tick` 固定五阶段
 

@@ -24,4 +24,4 @@ Status: rejected — 仓库保留 `OpenSimplexNoise.cs` 与注释掉的调用（
 
 - **收益（现状）**：单一 `PerlinNoise` 实现同时承担 3D 连续噪声与离散排列表哈希，`Seed` 一个入口、代码路径统一、重生成/局部重算的噪声偏移全部保存在 `World._*NoiseOffset` 与 `ManagerTask<Vector3>` 字段（`World.cs:370-391`、`:3429-3435`），读档可用。
 - **代价与已知上限**：Perlin 的方向性伪影与“排列表哈希质量”没有 OpenSimplex 好；`PerlinNoise.GetPermutationValue` 的模运算质量决定了局部随机分布（`TerrainCell.cs:960-977`）；`OpenSimplexNoise.cs` 成为 2588 行的死代码（`grep openSimplex` 仅命中注释），增加仓库体积与阅读干扰。
-- **重访信号**：若要做“跨平台一致性/更高视觉质量的地形”或“可更换噪声算法的 Mod 化”，可把噪声采样抽象为 `INoiseProvider` 并在 `Seed` 之外显式保存算法 id，再引入 OpenSimplex；注意任何改变局部随机哈希的实现都会改变历史，必须与 [SaveLoad 确定性回归](../testing/2026-12-17-deterministic-save-load-regression.md) 一起升级。
+- **重访信号**：若要做“跨平台一致性/更高视觉质量的地形”或“可更换噪声算法的 Mod 化”，可把噪声采样抽象为 `INoiseProvider` 并在 `Seed` 之外显式保存算法 id，再引入 OpenSimplex；注意任何改变局部随机哈希的实现都会改变历史，必须与 [SaveLoad 确定性回归](../../implemented/testing/2026-12-17-deterministic-save-load-regression.md) 一起升级。

@@ -23,4 +23,4 @@
 - Agent Notes 已通过校验脚本（`AGENT_NOTE_ROOT=reports/09-goblin-camp/notes`）：
   - `verify-agent-note-tree.ts` → `ok: 7 note(s) tree and relative links verified`
   - `verify-agent-note-format.ts` → `ok: 7 note(s) verified`
-- 全部文档中的 `路径:行号` 锚点已用脚本对仓库逐条核验范围（1,283 处，0 越界）。
+- 全部文档中的 `路径:行号` 锚点已用脚本对仓库逐条核验范围（1,343 处，0 越界）。

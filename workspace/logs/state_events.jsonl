@@ -13,3 +13,7 @@
 {"ts":"2026-12-17T09:09:35.022Z","id":"08-dwarfcorp","status":"researched","agent":"aaac67410dae2467e","note":null}
 {"ts":"2026-12-17T09:09:54.302Z","id":"29-phos","status":"researched","agent":"a9135d3b41db8ccdc","note":null}
 {"ts":"2026-12-17T09:10:16.881Z","id":"24-alien","status":"researched","agent":"ad18a0754ad852554","note":null}
+{"ts":"2026-12-17T09:10:48.699Z","id":"31-neomodloader","status":"researched","agent":"a69153a258077de51","note":null}
+{"ts":"2026-12-17T09:10:59.787Z","id":"09-goblin-camp","status":"researched","agent":"a9dc087eb7ce25258","note":null}
+{"ts":"2026-12-17T09:10:59.897Z","id":"28-cultivation-world-sim","status":"researched","agent":"a8ecb10de5b234665","note":null}
+{"ts":"2026-12-17T09:12:00Z","event":"probe_dispatch","items":[{"id":"14-space-station-14","probe":"content_subsystems","agent":"a603b543853bba05e"},{"id":"13-widelands","probe":"economy_lua_network","agent":"a490262eea5f8f22f"},{"id":"17-project-alice","probe":"pop_economy_threads","agent":"af43b9cf5d087fcad"}]}

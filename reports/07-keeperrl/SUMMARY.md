@@ -7,14 +7,14 @@
 - 成熟度：活跃（2025-10 仍提交内容；`appconfig.txt` 标 `save_version=8104`、`mod_version=Alpha37`），代码保持 2013 年形态
 
 ## 五大精华
-1. **按行动时刻分桶的整数时间队列**：`TimeQueue` 以 `map<ExtendedTime,Queue>`（`time+extraTurn`）调度，玩家桶优先、`extraTurn` 半回合表达加速（`time_queue.h:35-85`、`time_queue.cpp:195-237`）；`MainLoop::playGame` 用 3ms `Intervalometer` × `getGameSpeed()`（0.015–0.06）换算 `step`（`main_loop.cpp:291-320`、`window_view.cpp:1168-1175`），暂停时把局部时钟小数推进到 0.99 冻结动画。`Model::tick` 固定五阶段：生物→关卡→阵营→重建领地→外部敌人（`model.cpp:143-163`）。
+1. **按行动时刻分桶的整数时间队列**：`TimeQueue` 以 `map<ExtendedTime,Queue>`（`time+extraTurn`）调度，玩家桶优先、`extraTurn` 半回合表达加速（`time_queue.h:35-76`、`time_queue.cpp:195-232`）；`MainLoop::playGame` 用 3ms `Intervalometer` × `getGameSpeed()`（0.015–0.06）换算 `step`（`main_loop.cpp:291-320`、`window_view.cpp:1168-1175`），暂停时把局部时钟小数推进到 0.99 冻结动画。`Model::tick` 固定五阶段：生物→关卡→阵营→重建领地→外部敌人（`model.cpp:143-163`）。
 2. **效用行为栈 + 惰性任务池双层 AI**：`MonsterAI::makeMove` 对行为打分并乘权重，权重降序支配剪枝（`monster_ai.cpp:1224-1262`）；仆从 `ByCollective` 走固定首命链并从 `TaskMap` 拉取最近/可抢占任务（`monster_ai.cpp:811-1108`、`task_map.cpp:64-123`）；任务由 `MinionActivities::generate` 按活动惰性生成，可 `chain/withTeam/allianceAttack/campAndSpawn`（`task.cpp`）。
 3. **稀疏地图 + 版本号脏表 + 按 `MovementType` 惰性扇区**：`SquareArray` 未写格共享只读默认格（`square_array.h:8-37`）；`DirtyTable` O(1) 复位（`util.h:1023-1055`）；`Sectors` 并查集式增删、格子变动时全剖面增量更新（`sectors.cpp:38-135,198-209`、`position.cpp:1062-1077`）；寻路用误差启发式 + 反向 15 步 + 15 格裁剪（`shortest_path.cpp:283-300`）。
 4. **文本 DSL 与二进制存档同构的数据驱动层**：同一 `serialize()` 服务 `PrettyInputArchive` 与 cereal；支持 `#` 注释、`Def…End` 宏、`inherit/append`、`KeyVerifier`、按目录叠加 mod（`pretty_archive.cpp:130-290,378-436`、`content_factory.cpp:329-470`、`game_config.h:56-66`）；80+ Effect 变体可组合成 Buff/法术/陷阱/气体规则（`effect_type.h:435-543`）。
 5. **退休地牢式持久世界**：`Game::prepareSiteRetirement` 把玩家阵营转 `VillageControl` 并注入硬编码触发器（`game.cpp:270-322`），`saveMainModel` 把 `Model+ContentFactory` 压成 `.sit` 上传，新战役反序列化为大地图站点（`main_loop.cpp:160-189,1284-1343`）；村庄攻击无中央导演，由 13 种触发器概率上界取 max（`village_behaviour.cpp:73-256`、`village_control.cpp:413-462`）。
 
 ## 可复用设计 Top 5（Must/Should）
-- [Must] 按行动时刻分桶的整数时间队列 + 整 tick 边界慢系统（`time_queue.h:35-85`、`model.cpp:143-163`）
+- [Must] 按行动时刻分桶的整数时间队列 + 整 tick 边界慢系统（`time_queue.h:35-76`、`model.cpp:143-163`）
 - [Must] 稀疏格网 + 版本号脏表 + 按通行剖面惰性维护连通扇区（`square_array.h:8-37`、`sectors.cpp:38-135`）
 - [Must] 文本配置/二进制存档同构的 `serialize()` + `Def/inherit/append` + 键校验 + 目录叠加（`pretty_archive.cpp:130-290`、`content_factory.cpp:329-470`）
 - [Must] 效用行为栈（权重降序剪枝）+ 惰性 Task 池 + 活动工厂（`monster_ai.cpp:1224-1262`、`task_map.cpp:64-123`）
@@ -49,7 +49,7 @@
 - `main_loop.cpp:273-354` — `MainLoop::playGame` 帧循环/步长/暂停/存档
 - `game.cpp:388-485` — `Game::update/updateModel/tick` 全局调度
 - `model.cpp:116-163` — `Model::update/tick` 五阶段
-- `time_queue.cpp:117-237` — 时间桶、玩家优先、额外行动
+- `time_queue.cpp:117-232` — 时间桶、玩家优先、额外行动
 - `monster_ai.cpp:1224-1262` — 效用评分与剪枝；`:811-1108` `ByCollective` 首命链
 - `task_map.cpp:64-123` — `getClosestTask`；`task.cpp:166-2028` 任务工厂
 - `sectors.cpp:38-135,198-209` — 扇区增删/分裂；`shortest_path.cpp:259-302` 寻路

@@ -93,4 +93,4 @@
 - 全部 918 个 mapgen JSON、3,380 个 `data/json` 文件、模组数据 JSON 未逐文件阅读：只做统计与抽样（`"type"` 计数、`monster_goals.json`、`npc_behavior.json`、`LOADING_ORDER.md` 等）。
 - `tests/` 278 个测试文件未逐个阅读：只读取 `doc/c++/TESTING.md` 并确认测试规模与测试框架。
 - 图形资源、翻译文件（`lang/`、`gfx/`）与构建脚本未精读：与模拟架构关系较弱。
-- `src/overmapbuffer.cpp`、`src/overmap.cpp`、`src/savegame_json.cpp`、`src/vehicle.cpp`、`src/character.cpp` 等大文件的分段阅读覆盖核心函数，边角功能（如部分特殊地点生成、某些载具部件效果、全部旧版本迁移分支）未�
+- `src/overmapbuffer.cpp`、`src/overmap.cpp`、`src/savegame_json.cpp`、`src/vehicle.cpp`、`src/character.cpp` 等大文件的分段阅读覆盖核心函数，边角功能（如部分特殊地点生成、某些载具部件效果、全部旧版本迁移分支）未逐行核验，已在 REPORT §14 与 APPENDIX G 登记。

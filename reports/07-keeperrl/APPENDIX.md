@@ -4,7 +4,7 @@
 
 ## A. 核心数据结构字段表
 
-### A.1 `TimeQueue`（`time_queue.h:35-85`、`time_queue.cpp`）
+### A.1 `TimeQueue`（`time_queue.h:35-76`、`time_queue.cpp`）
 
 | 字段 | 类型 | 语义 | 布局/容器选型 |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 | `Queue::players` / `nonPlayers` | `deque<Creature*>` | 同时间桶内玩家优先于非玩家；`orderMap` 存稳定顺序号 | `deque` 支持 `push_front`（`moveNow`）与 `push_back`（`postponeMove`）；`erase` 置 `nullptr` 后由 `clearNull()` 惰性裁剪 |
 | `ExtendedTime` | `{LocalTime time; bool extraTurn}` | 逻辑时间 + “额外行动”半回合 | 比较规则：同时间先于 `extraTurn`；`getDouble()` 对 `extraTurn` 加 0.5 |
 
-### A.2 `Model`（`model.h:99-160`）
+### A.2 `Model`（`model.h:99-152`）
 
 | 字段 | 类型 | 语义 |
 |---|---|---|
@@ -59,7 +59,7 @@
 
 | 字段 | 类型 | 语义 |
 |---|---|---|
-| `attributes` | `HeapAllocated<CreatureAttributes>`（`creature_attributes.h:149-189`） | `attr: HashMap<AttrType,int>`、`expLevel: HashMap<AttrType,double>`、`maxLevelIncrease`、`permanentEffects: EnumMap<LastingEffect,int>`、`lastingEffects: EnumMap<LastingEffect,GlobalTime>`、`body`、`spellSchools/spells`、`minionActivities`、`inventory`、`specialAttr` |
+| `attributes` | `HeapAllocated<CreatureAttributes>`（`creature_attributes.h:151-184`） | `attr: HashMap<AttrType,int>`、`expLevel: HashMap<AttrType,double>`、`maxLevelIncrease`、`permanentEffects: EnumMap<LastingEffect,int>`、`lastingEffects: EnumMap<LastingEffect,GlobalTime>`、`body`、`spellSchools/spells`、`minionActivities`、`inventory`、`specialAttr` |
 | `position` | `Position{Vec2 coord; Level* level; bool valid}`（`position.h:177-183`） | 值类型句柄；`Position` 可通过 `level` 访问 `Square/Furniture` |
 | `equipment` | `HeapAllocated<Equipment>`（`equipment.h:52-56`） | `Inventory inventory`；`EnumMap<EquipmentSlot, vector<Item*>> items`；`vector<Item*> equipped`；11 个槽位枚举见 `equipment_slot.h:5-17` |
 | `shortestPath` | `heap_optional<LevelShortestPath>` | 上一次寻路缓存；`getCurrentPath` 保留供 UI 显示 |
@@ -87,7 +87,7 @@
 | `config` | `CollectiveConfig` | `immigrantInterval`、`maxPopulation`、`conquerCondition`（`KILL_LEADER/KILL_FIGHTERS_AND_LEADER/DESTROY_BUILDINGS/NEVER`，`conquer_condition.h`）、`canEnemyRetire`、`requireQuartersForExp` 等 |
 | `villainType` / `enemyId` / `discoverable` | `VillainType`/`optional<EnemyId>`/`bool` | 大地图角色分类（MAIN/LESSER/MINOR/ALLY/PLAYER/NONE/RETIRED） |
 
-`TaskMap`（`task_map.h:60-79`）字段：`tasks: vector<PTask>`、`taskById: EntityMap<Task,Task*>`、`positionMap: EntityMap<Task,Position>`、`reversePositions: HashMap<Position, vector<Task*>>`、`taskByCreature` 与 `creatureByTask`（一一对应，`freeTask` 用 `CHECK` 校验）、`taskByActivity: EnumMap<MinionActivity, vector<Task*>>`、`priorityTaskByActivity: EnumMap<MinionActivity, IndexedVector<Task*, Id>>`、`priorityTasks: EntitySet<Task>`、`delayedTasks: EntityMap<Task,LocalTime>`、`completionCost: EntityMap<Task,CostInfo>`、`marked`/`highlight`。
+`TaskMap`（`task_map.h:60-69`）字段：`tasks: vector<PTask>`、`taskById: EntityMap<Task,Task*>`、`positionMap: EntityMap<Task,Position>`、`reversePositions: HashMap<Position, vector<Task*>>`、`taskByCreature` 与 `creatureByTask`（一一对应，`freeTask` 用 `CHECK` 校验）、`taskByActivity: EnumMap<MinionActivity, vector<Task*>>`、`priorityTaskByActivity: EnumMap<MinionActivity, IndexedVector<Task*, Id>>`、`priorityTasks: EntitySet<Task>`、`delayedTasks: EntityMap<Task,LocalTime>`、`completionCost: EntityMap<Task,CostInfo>`、`marked`/`highlight`。
 
 ### A.6 内容与活动数据（`content_factory.h:47-118`、`buff_info.h`、`campaign.h`）
 
@@ -109,7 +109,7 @@
 | `getDarknessVisionThreshold()` | `0.8` | `vision.cpp:24-26` | 光照 ≥0.8 才可在黑暗中看见远处 |
 | `getCreatureLightRadius()` | `5.5` | `level.cpp:179-181` | 发光生物/火把光照半径 |
 | `getFogVisionCutoff()` | `0.2` | `tile_gas.cpp:26-28` | 气体浓度跨此阈值才更新可见性/连通性 |
-| `pauseAnimationRemainder` | `0.99` | `game_time.h:96` | 暂停时把局部时钟推进到小数 0.99 以冻结动画 |
+| `pauseAnimationRemainder` | `0.99` | `game_time.h:83` | 暂停时把局部时钟推进到小数 0.99 以冻结动画 |
 | `DarkView`/`darkViewRadius` 之外：`initialModelUpdate` | `2_visible` | `game.cpp:352` | 所有模型初始化时统一偏移 2 个时间单位 |
 | `revShortestLimit` | `15` | `shortest_path.cpp:31` | 反向寻路初始种子半径 |
 | `margin`（寻路裁剪） | `15` | `shortest_path.cpp:72` | 反向寻路包围盒外扩 |
@@ -144,7 +144,7 @@
 
 ## C. 核心算法伪代码 / 公式
 
-### C.1 主循环 → 模型 → 时间队列（`main_loop.cpp:273-354`、`game.cpp:388-441`、`model.cpp:116-163`、`time_queue.cpp:195-237`）
+### C.1 主循环 → 模型 → 时间队列（`main_loop.cpp:273-354`、`game.cpp:388-441`、`model.cpp:116-163`、`time_queue.cpp:195-232`）
 
 ```
 # 真实时间换算（每帧）
@@ -369,12 +369,12 @@ damage  = 0                        if ratio <= 0.3
 | 92 | `Game::serialize` | `game.cpp:52-68` | 版本 1 迁移 `enemyAggressionLevel` |
 | 93 | `Creature::makeMove` | `creature.cpp:588-608` | （与 #23 同） |
 | 94 | `Level::prepareForRetirement` | `level.cpp:678-681` | 清家具修改标记压缩存档 |
-| 95 | `main.cpp:keeperMain` | `main.cpp:254-560` | 入口、数据目录、渲染/音频线程、MainLoop 启动 |
+| 95 | `main.cpp:keeperMain` | `main.cpp:254-547` | 入口、数据目录、渲染/音频线程、MainLoop 启动 |
 
 ## F. 项目专有术语 / 枚举速查
 
 - **`Model`**：一个“独立模拟单元”（主地牢或大地图上一个站点），含自己的 `levels`、`collectives`、`timeQueue`、`LocalTime`。
-- **`GlobalTime` / `LocalTime` / `TimeInterval`**：模板 `GameTime<Tag>` 强类型整数时间；`_visible`、`_global`、`_local` 字面量（`game_time.h:64-94`）。
+- **`GlobalTime` / `LocalTime` / `TimeInterval`**：模板 `GameTime<Tag>` 强类型整数时间；`_visible`、`_global`、`_local` 字面量（`game_time.h:60-83`）。
 - **`Level` / `Position` / `Square` / `Furniture`**：层级与格子；“家具”承载地形、墙、楼梯、门、工作台、陷阱、植被等一切非生物静态物，分 `FurnitureLayer = GROUND, FLOOR, MIDDLE, CEILING` 四层（`furniture_layer.h:5-10`）。
 - **`SquareAttrib`**：建图阶段的格子标签（`ROOM_WALL`、`NO_DIG`、`EMPTY_ROOM`、`MOUNTAIN`、`HILL`、`LOWLAND`、`RIVER`、`LAKE`、`CONNECT_CORRIDOR`、`CONNECTOR`、`ROAD_CUT_THRU`、`NO_ROAD` 等）。
 - **`MinionTrait`**：阵营内身份（`FIGHTER`、`LEADER`、`WORKER`、`PRISONER`、`AUTOMATON`、`SUMMONED`、`FARM_ANIMAL`、`NO_LIMIT`、`NO_AUTO_EQUIPMENT` 等）；`CreatureStatus` 则是展示状态（`PRISONER/CIVILIAN/LEADER/FIGHTER`，`creature_status.h:4-9`）。
@@ -403,7 +403,7 @@ damage  = 0                        if ratio <= 0.3
 
 ## H. 补充字段表：成长、装备、身体、晋升与地下城等级
 
-### H.1 `CreatureAttributes`（`creature_attributes.h:64-189`）
+### H.1 `CreatureAttributes`（`creature_attributes.h:55-184`）
 
 | 字段 | 类型 | 语义 |
 |---|---|---|
@@ -445,11 +445,11 @@ damage  = 0                        if ratio <= 0.3
 | 结构 | 字段 | 语义 |
 |---|---|---|
 | `Equipment`（`equipment.h:45-56`） | `Inventory inventory`、`EnumMap<EquipmentSlot, vector<Item*>> items`、`vector<Item*> equipped` | 11 个槽位（`equipment_slot.h:5-17`）；`equip/unequip/addItem/removeItems` 维护；`getTotalWeight` 与 `Body::getCarryLimit` 比较 |
-| `ItemUpgradeInfo`（`item_upgrade_info.h:25-35`） | `type: ItemUpgradeType`、`prefix: HeapAllocated<ItemPrefix>`、`diminishModifier: optional<pair<string,double>>` | 符文/宝石升级的类型、词缀与衰减 |
+| `ItemUpgradeInfo`（`item_upgrade_info.h:22-30`） | `type: ItemUpgradeType`、`prefix: HeapAllocated<ItemPrefix>`、`diminishModifier: optional<pair<string,double>>` | 符文/宝石升级的类型、词缀与衰减 |
 | `WorkshopItem`（`workshop_item.h:30-56`） | `type/name/cost/workNeeded/techId/upgradeType[]/maxUpgrades/requireIngredient/materialTab/requiresUpgrades/hideFromTech` | 工坊可造项定义；`upgradeType` 决定可镶嵌符文类型 |
 | `WorkshopQueuedItem` | `item/indexInWorkshop/state/paid/runes/minSkill` | 队列中一件在制品：进度 `state`、是否已付款、已镶嵌符文、最低技能 |
 | `PromotionInfo`（`promotion_info.h:6-16`） | `applied: Effect`、`name`、`viewId`、`message`、`descriptionUI` | 一次晋升实际施加的是一个 Effect（可加属性/部位/攻击/Buff 等） |
-| `DungeonLevel`（`dungeon_level.h:6-25`） | `level`、`consumedLevels`、`consumedPromotions`、`progress` | 击杀反派/波次升级：`ALLY=3`、`MINOR/NONE=1.5`、`LESSER=6`、`RETIRED/MAIN=12` 进度点；升级阈值 `2*level+1`；`numResearchAvailable = level - consumedLevels`，`numPromotionsAvailable = level - consumedPromotions` |
+| `DungeonLevel`（`dungeon_level.h:6-23`） | `level`、`consumedLevels`、`consumedPromotions`、`progress` | 击杀反派/波次升级：`ALLY=3`、`MINOR/NONE=1.5`、`LESSER=6`、`RETIRED/MAIN=12` 进度点；升级阈值 `2*level+1`；`numResearchAvailable = level - consumedLevels`，`numPromotionsAvailable = level - consumedPromotions` |
 | `CompanionInfo`（`creature_attributes.h:…`、`companion_info.h`） | `count/summonFreq/creatures/statsBase/spawnAway/getsKillCredit/hostile` | 随从数量上限、每 tick 生成概率、属性是否跟随主人、是否敌对 |
 
 ### H.4 补充常量表

@@ -49,6 +49,15 @@
 | `demographics` buffering | `demographics.hpp:131-215` | 意识形态/议题/晋升/同化/迁移等 buffer 字段 | 两阶段计算 |
 | `cheap_container` 家族 | `container_types.hpp` | `enum_array`（`:177-198`）、`tagged_vector`（`:200-310`）、`checksum_key`（`:316-337`）、`macro_builder_template`（`:340-350`）、`full_wg`（`:415-426`） | 枚举下标访问、带 tag 线形容器、链式校验和、编译期类型构造 |
 
+### A.3 存储与访问语义补充（读 schema 时最容易踩错的六件事）
+
+1. **句柄稳定性取决于存储策略**：`contiguous` 表的 id 永不复用，适合作为"世界常量"或外部长期引用（省、州、商品、工厂类型）；`erasable` 表删除后槽位可能立刻被新实体占用，老 id 会"指向别人"，因此外部索引（如商店/通知里的引用）必须随删除一起清理；`compactable` 表删除会移动后续行，所有现存 id 都可能变化，仓库约定在跨帧暂存时存业务键而非 id（POP 用省、文化、宗教、类型四元组，`docs/accessing_data.md:99-101`）。
+2. **容量上限写在 schema 中**：省 17000、国家 2000、市场 6000、路线 80000、工厂 100000、POP 300000、省邻接 28000（见 `dcon_generated.txt:1472,3983,4891,5353,5571,6207,1996` 附近对象声明）。这些上限同时决定生成容器的定长数组规模与 id 类型宽度，Mod 想突破上限只能重生成。
+3. **字段 tag 是跨切面开关**：`scenario` 决定字段是否来自场景文件初始化；`save` 决定是否写入存档；`keep_after_state_reload` 决定场景重载时是否保留运行期值；`mp_checksum_excluded` 决定是否排除在联机校验和之外。新增一个运行期缓存字段时，若忘记排除校验和，可能把"无害的展示派生值"纳入联机比对而产生 OOS；若标成 `save` 则增大存档体积。
+4. **关系遍历的方向**：关系定义两端后，生成器在每端生成 `for_each_*`/`in_*` 形式的遍历入口；一对多关系按句柄取集合，双向多对多同时提供按 pair 的查找（如 `diplomatic_relation` 的 `get_*_by_diplomatic_pair`）。遍历集合时不要假设有序，除非 schema 声明了顺序或代码使用排序后的索引存储。
+5. **胖句柄不是存储**：`dcon::fatten` 只在栈上把 id 包装成带成员访问的对象；把胖句柄存进容器是低效且易错的，应存 id。同理 `state.world.*_get_*` 返回的值拷贝对基本类型是值，对 id 本身也是值，写入必须调用 `*_set_*` 或经生成的可写访问器。
+6. **校验和的范围**：`get_save_checksum` 覆盖所有带 `save` 的字段（用于存读一致性）；`get_mp_state_checksum` 进一步排除 `mp_checksum_excluded` 字段（用于联机比对）；`get_state_checksum` 的覆盖范围与前两者不同（定义在 `system_state.cpp:5592-5627` 一带），测试里对比的是联机校验和，而"fill_unsaved_data 不改变 save checksum"的断言针对存档校验和——两者不能混用。
+
 ---
 
 ## B. 关键常量参数表
@@ -413,10 +422,25 @@ UI 按钮点击
 | `first_sea_province` | 海省起始索引（陆省在前） | `docs/accessing_data.md:15-17` |
 | `connected_region_id` / `connected_coast_id` | 省份连通区/海岸区洪水填充结果 | `province.cpp:101-200` |
 | `ve::fp_vector` / `mask_vector` / `vectorizable_buffer` | 向量库类型；标量/向量双态 | `adaptive_ve.hpp:1-107`；`province_templates.hpp` |
+| `genesis` / `scenario` / `save` 文件 | 三类持久化入口：原始场景构建、Mod 场景文件、运行存档；版本号见 `serialization.hpp:193-194` | `serialization.cpp:1068-1470` |
+| `presimulate`（预模拟） | 场景加载后离线推进 730 天经济，使价格/就业接近稳态 | `economy.cpp:1051-1070`；`system_state.cpp:3798` |
+| `price_confidence`（价格置信度） | 衡量当前价格可信度的 0–1 因子，用于消费/投资/生产的预期价格折算 | `economy.cpp:5776-5787` |
+| `production_directives`（生产指令） | 8 个特殊键加每商品一键，控制生产优先级 | `economy_production.hpp:16-24` |
+| `labor` 分档与 `pop_labor` | 前者是劳动力市场 5 档，后者是统计用的 10 类工人拆分 | `economy_stats.hpp:12-19,27-43` |
+| `ruling_party` / 上议院 / 选举 | 政治制度模块：投票权重、上议院构成、选举周期 | `politics.cpp:480-522,526-700,766-990` |
+| `influence`（影响力/势力范围） | AI 与玩家可用的外交机制，按商品缺口与地理/文化亲疏打分 | `nations.cpp:2504-2628`；`ai_influence.cpp:9-156` |
+| `flashpoint` / `crisis` | 外交危机链：事件触发 → 升级 → 解决/战争 | `nations.cpp:2689,2731,2769,3183` |
+| `national_event` / `free_*_event` / `provincial_event` | 事件定义四类对象（国家级/省级，带/不带触发条件或随机池） | `dcon_generated.txt:6313,6363,6398,6469` |
+| `on_action` / `fire_fixed_event` | 固定事件（脉冲/日期触发）的派发入口 | `events.cpp:714`；`system_state.cpp:5434-5482` |
+| `Battleplanner` / `automated_army_group` | 玩家可用的自动军团与任务订单系统 | `system_state.cpp:6190,6259`；`docs/automation.md` |
+| `set_profile_point` | 经济日更内的分段计时打点 | `economy.cpp:2923-5900` |
+| `staggered blocks`（交错块） | 按 id 分块并把不同块摊到月内不同天执行，兼顾向量化与负载均衡 | `demographics.cpp:2113-2137`；`system_state.cpp:5274-5413` |
 
 ---
 
 ## G. 未验证项与存疑点
+
+**证据分级说明**：本附录把结论分成四类并分别标注。第一类是"代码直接可见事实"——给出 `路径:行号` 且在本次调研中用读取工具核对过该行或该段内容，正文不作任何"可能/大概"的限定，例如 `single_game_tick` 位于 `system_state.cpp:4937`。第二类是"文档自述"——来自仓库 `docs/` 或 README 的描述，可能与代码有代差，引用时以代码为准并在正文中提示（例如 `docs/save_file_formats.md` 写 zlib 而 `serialization.cpp:114-140` 用 Zstd）。第三类是"归纳/推断"——由多段代码的结构与调用方式推出、但代码中没有一句直接陈述的内容，正文用 `[归纳]` 或 `[推断]` 标出，例如关于作者为何选择平滑价格而非均衡求解的动机分析。第四类是"未验证/存疑"——本次只读调研无法确认或没有运行验证的内容，集中列在下面。这样做的目的是让后续读者能一眼分辨哪些可以直接拿去用、哪些需要自己再到源码里确认；凡是没有把握的句子，本附录宁可写成存疑也不写成断言。
 
 1. **DataContainer、concurrency（parallel_for/parallel_invoke/ConcurrentQueue）、`ve::` 向量库、moodycamel 队列、LLVM ORC**：均为 FetchContent 外部依赖（`CMakeLists.txt:475-489`；`dependencies/CMakeLists.txt:4-19`），仓库内无实现源码；本报告关于其内部行为（如 `execute_staggered_blocks` 切块细节、`parallel_for` 线程池）均为基于调用方式的描述性归纳，未读库源码。
 2. **`ai_campaign.cpp:91` 疑似 bug**：`min_str` 初值 0.0f 且条件 `min_str > self_str` 恒假；是否存在其他途径写 `ai_rival` 未在本次阅读中完全确认；未运行代码验证。

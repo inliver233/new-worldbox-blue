@@ -2,7 +2,7 @@
 
 - 仓库：`repos/15-ss14-docs`（Space Station 14 docs，mdBook 文档站；commit `e2497422b85f3e6f648234dd17439622642818ff`）
 - 阅读方式说明：**全文**=用 Read 从头读到尾；**分段**=Read 多段覆盖全文或主体；**检索**=以 `rg`/`grep` 定位后局部阅读；**抽样**=只读开头/结构。行数为 `wc -l` 结果（末行无换行时可能比 Read 显示的最大行号小 1）。
-- 核心精读文件数（全文/分段读完主体）：**42+**（下表标记“全文/分段”者）；总台账行数：**60 行**（远高于 tier-2 要求的 15 行）。
+- 核心精读文件数（全文/分段读完主体）：**42+**（下表标记“全文/分段”者）；总台账表格行数：**94 行**（远高于 tier-2 要求的 15 行）。
 
 ## 一、引擎/ECS/网络/序列化/工具链（robust-toolbox 与教程）
 
@@ -15,9 +15,9 @@
 | `src/en/robust-toolbox/content-manifests.md` | 25 | 全文 | 资源 manifest/模块 | `modules/assemblyPrefix/windowIconSet/splashLogo/defaultWindowTitle/multiWindow/clientAssemblies` | `content-manifests.md:3-13` |
 | `src/en/robust-toolbox/robust-modules.md` | 27 | 全文 | 引擎模块 | 模块不随引擎捆绑；启动器按“≤当前引擎版本的最新模块版本”匹配；`Robust.Client.WebView` 用 CEF 体积巨大 | `robust-modules.md:3-28` |
 | `src/en/robust-toolbox/sandboxing.md` | 45 | 全文 | 客户端内容沙箱 | IL 可验证性 + 成员白名单；禁用 `System.Activator`（泛型 `new T()` 会引用）；`stackalloc`/`localloc` 永远不可验证；替代 `IDynamicTypeFactory.CreateInstance`/`ISandboxHelper` | `sandboxing.md:7-45` |
-| `src/en/robust-toolbox/acz.md` | 36 | 全文 | Automatic Client Zip 分发 | Magic/Hybrid/Full Hybrid ACZ 三种加载方式与 `IStatusHost.SetMagicAczProvider/SetFullHybridAczProvider` | `acz.md:3-37` |
+| `src/en/robust-toolbox/acz.md` | 36 | 全文 | Automatic Client Zip 分发 | Magic/Hybrid/Full Hybrid ACZ 三种加载方式与 `IStatusHost.SetMagicAczProvider/SetFullHybridAczProvider` | `acz.md:3-36` |
 | `src/en/robust-toolbox/versioning-compatibility.md` | 36 | 全文 | 版本兼容 | SemVer-ish；major 无保证、minor 不保 ABI 与网络兼容（同 minor 才互通）、patch 一般兼容；启动器可前滚客户端补丁 | `versioning-compatibility.md:5-35` |
-| `src/en/robust-toolbox/preprocessor-defines.md` | 22 | 全文 | 构建宏 | `DEBUG/TOOLS/RELEASE/FULL_RELEASE/DEVELOPMENT/平台/EXCEPTION_TOLERANCE/CLIENT_SCRIPTING/USE_SYSTEM_SQLITE` | `preprocessor-defines.md:9-23` |
+| `src/en/robust-toolbox/preprocessor-defines.md` | 22 | 全文 | 构建宏 | `DEBUG/TOOLS/RELEASE/FULL_RELEASE/DEVELOPMENT/平台/EXCEPTION_TOLERANCE/CLIENT_SCRIPTING/USE_SYSTEM_SQLITE` | `preprocessor-defines.md:9-22` |
 | `src/en/robust-toolbox/build-configurations.md` | 39 | 检索 | 构建配置 | 仅 36 行处 TODO，无实质内容 | `build-configurations.md:36` |
 | `src/en/robust-toolbox/asset-packaging.md` | 7 | 全文 | 资源打包 | 仅指向 `Robust.Packaging.AssetProcessing.AssetPass` 与 asset graph 并行处理 | `asset-packaging.md:3-7` |
 | `src/en/robust-toolbox/netcode/net-entities.md` | 41 | 全文 | 网络实体 id | `EntityUid` 不可 NetSerializable；`GetNetEntity/TryGetEntity/EnsureEntity<T>`；不长期存 `NetEntity`、不序列化 YAML；迁移期双存 | `net-entities.md:1-42` |
@@ -34,18 +34,18 @@
 | `src/en/ss14-by-example/ui-survival-guide.md` | 106 | 全文 | 旧 UI 指南 | 顶部 outdated；`FancyWindow` 替换示例；旧 `StyleNano` 1318 行阅读法 | `ui-survival-guide.md:3-98` |
 | `src/en/robust-toolbox/user-interface.md` | 499 | 分段 | 引擎 UI | Control 树、`DesiredSize`、对齐/Expand、XAML→IL、`RobustXamlLoader.Load`、`UIController`、`[UISystemDependency]`、`IOnStateChanged<T>` | `user-interface.md:3,11-76,245-381,391-499` |
 | `src/en/ss14-by-example/your-first-integration-test.md` | 201 | 全文 | 集成测试 | `InteractionTest`/`SpawnTarget`/`Comp<T>`/`Assert.That`；`PoolManager`/`TestPair` 复用与并行；nullspace 清理；`PoolSettings{Dirty=true}`；核心文件 `GameTest.*`、`TestPair.*` 指引 | `your-first-integration-test.md:39-201` |
-| `src/en/general-development/tips/debugging-tools.md` | 144 | 全文 | 调试工具 | 快捷键、VV、`devwindow`、YAML Linter、集成测试、server GC（测试减半）、`csi/scsi`、大堂测试、`sudo`/`exec` 脚本、常用命令、Rider 优化、renderdoc | `debugging-tools.md:3-146` |
+| `src/en/general-development/tips/debugging-tools.md` | 144 | 全文 | 调试工具 | 快捷键、VV、`devwindow`、YAML Linter、集成测试、server GC（测试减半）、`csi/scsi`、大堂测试、`sudo`/`exec` 脚本、常用命令、Rider 优化、renderdoc | `debugging-tools.md:3-145` |
 | `src/en/robust-toolbox/toolshed.md` | 222 | 全文 | Toolshed 控制台 | 管道 shell、子命令、`help` 签名语法、`explain`、常量/数学/序列、终结符、错误定位、`cmd:list search`/`types:consumers` | `toolshed.md:3-222` |
 | `src/en/robust-toolbox/toolshed/development.md` | 361 | 全文 | Toolshed 扩展开发 | `[ToolshedCommand]`/`[CommandImplementation]`、命名、`TypeParser`、`[PipedArgument]`、`[CommandInverted]`、`IInvocationContext`、子命令、泛型 `TakesPipedTypeAsGeneric`、`TypeParameterParsers`、`IAsType<T>`、权限检查、本地化键；Error Reporting/Command Blocks TODO | `toolshed/development.md:8-362` |
 | `src/en/robust-toolbox/toolshed/types.md` | 90 | 全文 | Toolshed 类型系统 | 真实 C# 类型签名；单值→单元素列表；集合→`IEnumerable<T>`；赋值时装箱为 `List<T>`；`comp:get<T>` 类型参数；变体限制 | `toolshed/types.md:4-91` |
 | `src/en/robust-toolbox/toolshed/blocks.md` | 48 | 全文 | Toolshed 块 | `{}` 块替换参数、`map`/`sortby`、嵌套块、局部变量 | `toolshed/blocks.md:1-49` |
 | `src/en/robust-toolbox/toolshed/variables.md` | 56 | 全文 | Toolshed 变量 | `=>`、`var $x`、`val int $x`、`vars`、`$self/$more`、`$marked` | `toolshed/variables.md:3-56` |
 | `src/en/robust-toolbox/toolshed/invocation-contexts.md` | 6 | 全文 | 调用上下文 | `IInvocationContext` 安全边界；块级变量包装上下文；不要吞错误 | `toolshed/invocation-contexts.md:1-7` |
-| `src/en/robust-toolbox/toolshed/environments.md` | 6 | 全文 | 环境 | `ToolshedEnvironment` 昂贵需缓存；内部 API 不稳定 | `toolshed/environments.md:1-8` |
+| `src/en/robust-toolbox/toolshed/environments.md` | 6 | 全文 | 环境 | `ToolshedEnvironment` 昂贵需缓存；内部 API 不稳定 | `toolshed/environments.md:1-7` |
 | `src/en/robust-toolbox/toolshed/toolshed-and-scsi.md` | 12 | 全文 | Toolshed 与 CSI | `tsh(...)` 调用；CSI 中无视权限；表达式类型不代表实际类型 | `toolshed-and-scsi.md:1-13` |
 | `src/en/robust-toolbox/toolshed/toolshed-examples.md` | 191 | 全文 | Toolshed 示例 | 实体替换/组件增删/过滤/`nearby`/`actor:controlled`/`select`；脚本放客户端数据目录无扩展名，`exec /admin` | `toolshed-examples.md:27-120,124-191` |
 | `src/en/robust-toolbox/toolshed/commands/entity-control.md` | 155 | 全文 | 实体命令 | `entities/ent/spawn:*/with/prototyped/paused/nearby/named/comp:*/pos/mappos/delete/replace/tp:*` | `commands/entity-control.md:7-155` |
-| `src/en/robust-toolbox/toolshed/commands/general.md` | 158 | 全文 | 通用命令 | `iota/to/where/unique/take/select/sort*/isempty/isnull/count/iterate/first/rep/bin/map/reduce` | `commands/general.md:19-160` |
+| `src/en/robust-toolbox/toolshed/commands/general.md` | 158 | 全文 | 通用命令 | `iota/to/where/unique/take/select/sort*/isempty/isnull/count/iterate/first/rep/bin/map/reduce` | `commands/general.md:19-159` |
 | `src/en/robust-toolbox/toolshed/commands/emplace.md` | 30 | 全文 | emplace/do | 局部变量 `$wx/$wy/$proto/$name/$desc/$paused/$value`；`do` 字符串替换 `$ID/$PID/$WX/$WY/$LX/$LY` | `commands/emplace.md:3-30` |
 
 ## 二、物理/网格/渲染/坐标系/运行时
@@ -60,7 +60,7 @@
 | `src/en/robust-toolbox/rendering/shaders.md` | 200 | 全文 | Shader/SWSL | canvas/source shader 原型；SWSL 规则（精度限定、保留字）；`fragment()`；变量表；stencil 参数；Overlay 示例；`/rldshader`、`display.compat=true`、`error.glsl` | `rendering/shaders.md:6-110,111-200` |
 | `src/en/robust-toolbox/rendering/sprites-and-icons.md` | 63 | 全文 | Sprite/Icon | `IconComponent`（texture 与 sprite/state 互斥）；`SpriteComponent.layers` 属性与主原型 shorthand、`drawdepth`、`directional` | `rendering/sprites-and-icons.md:15-64` |
 | `src/en/robust-toolbox/server-http-api.md` | 155 | 全文 | 服务器 HTTP API | `/status`、`/info`（auth/build/links/privacy_policy）；Watchdog `/shutdown`/`/update`；标准 tags；标签推断规则 | `server-http-api.md:15-156` |
-| `src/en/robust-toolbox/preprocessor-defines.md` | 22 | 全文 | 构建宏 | 见上 | `preprocessor-defines.md:9-23` |
+| `src/en/robust-toolbox/preprocessor-defines.md` | 22 | 全文 | 构建宏 | 见上 | `preprocessor-defines.md:9-22` |
 | `src/en/robust-toolbox/content-manifests.md` | 25 | 全文 | manifest | 见上 | `content-manifests.md:3-13` |
 
 ## 三、SS14 核心系统与设计
@@ -89,10 +89,10 @@
 
 | 文件 | 行数 | 阅读方式 | 覆盖子系统 | 提取的精华要点（1–3 条） | 关键锚点 |
 |---|---|---|---|---|---|
-| `src/en/general-development/codebase-info/conventions.md` | 832（末行 833） | 全文 | 编码规范 | 编程通则（DRY、magic 值、注释 why、字符串/ID、属性、成员顺序）；方法换行；常量/CVar；原型/ProtoId/禁用 enum；声音/贴图/RSI meta；`EntityUid?`；组件 `[Access]/[Friend]`；系统公开 API 签名与 `Resolve`；禁止扩展方法；事件规范（Method Event 禁止、struct by-ref）；XAML 优先；性能（迭代器、sealed、避免捕获）；fieldDeltas；TimeSpan/AutoPaused/TimeOffsetSerializer；命名；物理锚定；YAML 规范；本地化 ID；模拟内/外分层表 | `conventions.md:19-833` |
+| `src/en/general-development/codebase-info/conventions.md` | 832（末行 833） | 全文 | 编码规范 | 编程通则（DRY、magic 值、注释 why、字符串/ID、属性、成员顺序）；方法换行；常量/CVar；原型/ProtoId/禁用 enum；声音/贴图/RSI meta；`EntityUid?`；组件 `[Access]/[Friend]`；系统公开 API 签名与 `Resolve`；禁止扩展方法；事件规范（Method Event 禁止、struct by-ref）；XAML 优先；性能（迭代器、sealed、避免捕获）；fieldDeltas；TimeSpan/AutoPaused/TimeOffsetSerializer；命名；物理锚定；YAML 规范；本地化 ID；模拟内/外分层表 | `conventions.md:19-832` |
 | `src/en/general-development/codebase-info/codebase-organization.md` | 50 | 全文 | 代码组织 | Client/Server/Shared 三层与依赖方向；按游戏系统分文件夹、禁 misc；Resources 按父原型建文件夹、`base.yml` | `codebase-organization.md:5-50` |
 | `src/en/general-development/codebase-info/releases.md` | 23（末行 23） | 全文 | 发布流程 | 月度滚动发布；master/stable/staging；非紧急热修需 3 维护者签字；发布日与例会重合 | `releases.md:3-23` |
-| `src/en/general-development/codebase-info/acronyms-and-nomenclature.md` | 26 | 全文 | 术语缩写 | SS14/Robust/Content/CVar/RSI/PVS/Watchdog/Lidgren/Box2D/Avalonia/EntityUid | `acronyms-and-nomenclature.md:3-27` |
+| `src/en/general-development/codebase-info/acronyms-and-nomenclature.md` | 26 | 全文 | 术语缩写 | SS14/Robust/Content/CVar/RSI/PVS/Watchdog/Lidgren/Box2D/Avalonia/EntityUid | `acronyms-and-nomenclature.md:3-26` |
 | `src/en/wizden-staff/maintainer/content-review-procedure.md` | 168 | 分段（前 80 行+检索） | 评审流程 | 1/2 批准分级；关键路径（Atmo/Reagents/Physics/Movement/HTN）；系统预测化需 2 批准；不可自批；PR 模板必填 | `content-review-procedure.md:18-81` |
 | `src/en/general-development/game-area-design-doc.md` | 31 | 全文 | 设计文档模板 | Concept/Intended Experience/Responsibilities/Desired Gameplay/Undesired Gameplay | `game-area-design-doc.md:3-31` |
 | `src/en/general-development/tips/config-file-reference.md` | 36 | 全文 | 配置/CVar | TOML；`server_config.toml`/`client_config.toml`；5 种指定 CVar 方式（含 `--cvar`、`ROBUST_CVARS`、`ROBUST_CVAR_`+`__`） | `config-file-reference.md:4-36` |
@@ -104,7 +104,7 @@
 | `src/en/specifications/robust-station-image.md` | 112 | 全文 | RSI 格式 | meta.json 字段/state 字段；方向顺序；PNG 排列；设计目标 | `robust-station-image.md:3-112` |
 | `src/en/specifications/robust-generic-attribution.md` | 39 | 全文 | 归属规范 | `attributions.yml` 字段 files/copyright/license/source；设计目标 | `robust-generic-attribution.md:5-39` |
 | `src/en/meta/docs-are-for-discoverability.md` | 34 | 全文 | 文档理念 | “Docs are for discoverability”；不列易变 API/字段；IDE 负责 what | `docs-are-for-discoverability.md:5-33` |
-| `src/en/meta/docs-example-page.md` | 93 | 分段（1-120） | 文档插件示例 | mdbook-template、admonish 类型、LaTeX、mermaid | `docs-example-page.md:17-95` |
+| `src/en/meta/docs-example-page.md` | 93 | 分段（1-120） | 文档插件示例 | mdbook-template、admonish 类型、LaTeX、mermaid | `docs-example-page.md:17-93` |
 | `src/en/meta/guide-to-editing-docs.md` | 68 | 全文 | 文档编辑流程 | 鼓励网页 PR；技术写作风格；本地构建 `mdbook serve`；PR artifact；评审清单 | `guide-to-editing-docs.md:1-68` |
 | `src/en/templates/outdated.md` / `wip.md` | 2 / 2 | 全文 | 文档模板 | outdated/wip 状态文案 | `templates/outdated.md:2`、`templates/wip.md:2` |
 | `tests/test_summary.py` | 83 | 全文 | 文档 CI | 检查 `src/en` 所有 md 被 `SUMMARY.md` 链接；豁免 `assets/templates`；缺失返回 1 | `tests/test_summary.py:17-82` |

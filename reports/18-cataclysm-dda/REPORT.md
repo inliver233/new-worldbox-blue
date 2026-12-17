@@ -11,6 +11,11 @@
 - **成熟度**：活跃（最近提交为调研前一日；`src/` 不含 third-party 有约 1,629 处 TODO/FIXME/HACK/XXX/workaround/deprecated 命中；最大文件 `activity_actor.cpp` 16,074 行、`game.cpp` 11,690 行、`vehicle.cpp` 9,271 行、`iuse.cpp` 9,099 行、`character.cpp` 8,596 行、`npcmove.cpp` 8,369 行）。这是一个经过 10 余年迭代、功能极全但技术债明显的巨型单体 C++ 项目。
 - **一句话定位**：一个以“现实气泡内逐格/逐秒高保真模拟 + overmap 宏观聚合 + 海量 JSON 定义”为核心的末日生存沙盒 RPG；其架构不是 ECS，而是“巨型 `game`/`Character`/`map` 单例对象 + 模板工厂数据驱动 + 大量多态动作/处理器”的混合 OOP 体系。
 
+
+
+### 0.1 证据等级与复核口径
+
+本报告把证据分为三层：**源码与数据（最高优先级）**、**仓库文档（次之，可能滞后）**、**README/宣传文字（最低，仅作定位）**。例如 README 自述“1000+ 志愿者”只作为项目规模背景，不据此推断代码质量（`README.md:1`）；许可证以 `LICENSE.txt:1` 的 CC BY-SA 3.0 为准；JSON 加载顺序以源码 `src/filesystem.cpp:321-365` 与 `doc/JSON_LOADING_ORDER.md:1` 为准，并参考 `data/json/LOADING_ORDER.md:1` 的数据作者说明。凡标 `[推断]`/`[归纳]` 的句子均是基于已读源码结构与调用关系作出的判断，而不是源码直接陈述。复核时请按 `READING_LOG.md` 的锚点表逐文件抽查，或直接运行本报告末尾的锚点校验脚本逻辑（提取 `路径:行号` 并核对文件存在与行号范围）。
 ## 1. 项目定位与架构总览
 
 ### 1.1 要解决的问题与设计目标
@@ -108,6 +113,13 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 - **离屏演化**：overmap 上每日 `process_mongroups`（繁殖/进化/迁移）与每回合 `move_hordes`（聚合代理移动/物化）构成粗粒度离线模拟；`map::actualize`（`src/map.cpp:1253`）在 submap 进入气泡时一次性补算活动物品、字段、漏斗、植物生长、果实、汁液、辐射、腐烂等（代码注释与调用顺序见函数体）。
 - **随机性**：`main` 读取 CLI 种子并 `rng_set_engine_seed`（`src/main.cpp:900` 起）；全局 RNG 在单线程模拟中使用，存档不保存 RNG 状态（至少在本次阅读范围内未见），所以读档后若继续随机调用可能不完全可复现。[推断]
 
+
+
+### 2.6 行动成本实例：一个动作如何跨回合完成
+
+以玩家移动/制作两类动作为例，说明“输入→移动力→跨回合→结算”的实际路径。玩家在输入循环中触发动作后，`handle_action`（`src/handle_action.cpp:3183`）把按键/菜单映射为动作；移动类动作直接消耗 avatar 的移动力并在地图上移动，若跨越 submap 边界则调用 `map::shift`（`src/map.cpp:915-1042`）。制作类动作创建 `craft_activity_actor` 并挂到 `player_activity` 上；`u.process_activity()`（`src/do_turn.cpp:633-634`）在下一回合调用 `Character::process_activity`（`src/character.cpp:5435-5438`），后者在移动力仍有剩余时循环调用 `player_activity::do_turn`（`src/player_activity.cpp:206`），再分派到 `craft_activity_actor::do_turn`（`src/activity_actor.cpp:7043`）。`do_turn` 根据 `activity_type` 的 TIME/SPEED 计费方式扣减 `moves_left` 或消耗移动力，并把制作进度以 `item_counter`（1e7 比例）增量累加；每完成一个 `recipe_step` 就核验工具、材料与熟练度，必要时切换步骤或回退本回合（`rewind_turn`）。当 `moves_left` 耗尽或行动被中断时，`player_activity` 和它的 `actor` 通过 `serialize` 保存进度；玩家下次继续或读档后，`deserialize_functions`（`src/activity_actor.cpp:15905`、`:16061`）按类型名重建 actor 并继续扣进度。
+
+这张账最终归到 `calendar::turn` 与移动力单位上：`time_duration` 内部存整数 turns，`to_moves = turns * 100`（`src/calendar.h:165-290`），而 `batch_time` 等制造/建造函数输出的也是 moves（`src/recipe.cpp:190-255`）。因此整个游戏只需维护一种“时间货币”，所有系统（活动、体温、怪物移动、腐烂）都在同一个回合刻度上结算。代价是：1 回合=1 秒未必符合所有动作的真实时长，超长动作（数小时）靠连续多回合推进与输入中断机制表现，玩家会频繁看到“进度条 + 暂停/继续”的交互。
 ## 3. 世界生成与环境模拟
 
 ### 3.1 overmap 生成管线
@@ -142,6 +154,15 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 
 气味：`scent_array` 是 11×11 个 submap 的整数网格，`SCENT_MAP_Z_REACH=1`（`src/scent_map.h:21`），`scent_map::update`（`src/scent_map.cpp:169-260`）用 3×3 两次 Y/X 求和、`diffusivity=100` 定点（×1000）、阻挡/衰减格与 1000 回合停更。**没有风向平流**，也没有完整 3D 垂直扩散——这是明确的简化。声音：`sounds::sound` 记录事件（`src/sounds.cpp:323-347`），`cluster_sounds`（`:377-460`）限制种子数到 `max(min(N,10), log(N))` 并按音量加权质心聚合，避免组合爆炸；`get_signal_for_hordes`（`:441-471`）把微声音转成宏观 horde 信号（天气、地下衰减、最小 60、`ceil(vol/SEEX)`、钳制 8..180）；`process_sounds`（`:474-525`）通知满足 `vol*2 > dist` 的怪物及声音陷阱。两条传播场都把微观事件桥接到宏观代理，是“双尺度反馈”的典型。
 
+
+
+### 3.7 现实气泡离线补算：actualize 做了什么
+
+当玩家跨 submap 移动或回到旧区域时，`map::loadn`（`src/map.cpp:1133-1247`）把 submap 从 `MAPBUFFER` 挂回气泡，并逐 Z 设置缓存脏标记、车辆列表、`temp_based_phase_change_at` 等；随后 `map::actualize`（`src/map.cpp:1253` 起）补算“玩家不在时本应发生的变化”。从函数体顺序可见，它处理车辆溢出/刷新、`time_since_last_actualize = turn - last_touched` 的离线时间、活动物品缓存（submap 的 `active_items`，`src/submap.h:308`）、字段（火/烟/酸等）扩散与衰减、漏斗集水、植物生长、果实补充、树汁、辐射焦土、腐烂等，最后更新 `last_touched`。这意味着：
+
+1. **submap 不只是数据容器，也是离线模拟的最小 checkpoint**：`last_touched` 记录它上次被模拟的时间，`actualize` 用当前时间与它做差来“补课”；如果某系统没有在 actualize 中补算，它在离屏期间就会冻结（或只能在进入气泡时瞬间按时间跳跃），造成“玩家一走蔬菜就不长、回来突然全熟”的观感问题。
+2. **补算与逐回合模拟是两套实现**：例如体温、怪物 AI 只在气泡内逐回合跑，而植物/腐烂/活动物品在 actualize 中用离线时间差计算；因此同一规则可能有两套代码路径，数值一致性依赖作者同时在 `do_turn` 与 `actualize` 中维护。`[推断]` 这是 CDDA 很多“离线期间变化异常”类问题的结构性来源，也是自研游戏必须提前设计的边界：要么规则是纯时间的（可按 delta 直接补算），要么禁止离线演化。
+3. **缓存与引用**：`loadn` 后必须重建车辆缓存、活动物品列表，地图缓存由 `build_map_cache` 重建；`submap` 的 `active_items` 若在离线期间有物品存在，必须能重新挂到物品实体上，这对 `item_location`/安全引用的稳定性提出要求。
 ## 4. 实体、AI 与任务系统
 
 ### 4.1 实体表示：OOP 层级 + 全局单例 + 稳定 ID
@@ -231,6 +252,13 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 
 `generic_factory<T>` 成员：`DynamicDataLoader::deferred_json deferred`、`int64_t version`、`vector<T> list`、`unordered_map<string_id<T>, int_id<T>> map`、`unordered_map<std::string, T> abstracts`（`src/generic_factory.h:145-165`）。`find_id` 先检查 `id._version == version` 直接返回 `_cid`（`：167-182`），否则哈希查表并回写缓存；`insert` 递增 `version`、覆盖或 push、设置 `_cid/_version`（`:392-415`）；`finalize` 处理延迟、清空 abstracts、递增版本并调用每个对象的 `finalize`（`:418-429`）；`reset` 清空并放行 deferred 的未读成员（`:455-464`）。字段读取 `mandatory/optional` 支持 `copy-from` 的 `was_loaded` 语义：若已加载则缺失字段不覆盖默认值也不报错（`src/generic_factory.h:664-699`、`:948-1019`）。
 
+
+
+### 6.6 容器与口袋递归模型
+
+CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_contents`/`item_pocket` 结构。`item_pocket`（`src/item_pocket.h:20-200`）带体积/重量容量、水密/气密、刚性、密封、口袋类型与物品插入/移除规则；`item_contents`（`src/item_contents.h:30-200`）管理多个口袋，提供 `best_pocket`/`can_contain` 等递归查询，允许“物品装在容器里，容器又装在另一个容器里”。`item_location`（`src/item_location.h:48-237`）用 `type`（character/map/vehicle/container）和路径来定位嵌套物品；`active_item_cache::item_reference` 还保存 `parent*` 与 `pocket_chain`（`src/active_item_cache.h:18-50`）以便在嵌套容器中直接定位食物/尸体并处理腐烂。`item_factory` 的 `MIGRATION` 迁移则需处理 contents/variant 等字段（`src/item_factory.cpp:4630-4835`）。
+
+设计洞察：把“容器”做成递归数据模型让玩法表现力极强（车辆储物、冰箱、弹药盒、背包套包），但带来 O(嵌套深度) 的查询成本、路径失效风险与序列化复杂度。对自研 WorldBox-like，若只需要资源计数（木材、食物、矿石），不应照搬此模型；若要做“可搬运/可装载的实体道具”，可复用三层：物品静态定义（itype）+ 运行时物品（含 contents）+ 位置句柄（item_location），并限制嵌套深度（如最多 2 层）以简化存档与 UI。
 ## 7. 架构范式与解耦机制
 
 ### 7.1 范式构成：非 ECS 的混合 OOP + 数据驱动
@@ -259,6 +287,18 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 | 新存档兼容 | `MIGRATION` / `vpart_migration` / 版本分支 | `src/item_factory.cpp:4630-4835`、`src/savegame_json.cpp` |
 | 新模组 | `data/mods/<id>/modinfo.json` + 数据；`mod_interactions` 供后置覆盖 | `src/game_io.cpp:507-545`、`src/mod_manager.cpp:183-263` |
 
+
+
+### 7.4 解耦机制对照与测试影响
+
+| 维度 | 数据驱动解耦 | 多态/插件解耦 | 全局单例耦合 |
+|---|---|---|---|
+| 典型机制 | `generic_factory` + JSON + `copy-from`；EOC 事件 | `activity_actor` + 注册表；行为树 oracle 表；mapgen 工厂 | `g->`、`get_map()`、`MAPBUFFER`、`overmap_buffer` |
+| 扩展成本 | 低（只改数据；但要遵守目录顺序/字段审计） | 中（加 C++ 类/谓词 + JSON + 注册） | 低但风险高（直接改全局状态） |
+| 调试/测试 | 数据加载报错明确；但跨模组组合难复现 | 单元可测 actor/谓词；但依赖游戏上下文 | 测试需构造全局状态；并行困难 |
+| 主要风险 | 字段拼写/覆盖/依赖循环；数据规模膨胀 | 双轨遗留；注册表遗漏；行为与执行器边界模糊 | 状态污染、隐式顺序依赖、读取/写入跨系统难追踪 |
+
+`[归纳]` CDDA 的解耦并非通过严格分层，而是通过“**把变化最多的东西（内容与数值）外置到 JSON，把变化最少的东西（坐标系、更新循环）固化**”实现的。测试策略也对应：`tests/` 更擅长测试纯函数、数据加载与序列化，而非全系统集成；`check_mod_data` 是对模组组合的折中检查。自研项目可保留这一思路，但建议从第一天起减少全局单例，至少把地图、时间、随机数、数据工厂放进显式 `World`/`SimContext` 对象以便测试与并行。
 ## 8. 性能优化、并发与 GPU
 
 ### 8.1 单线程模拟与有限的并发
@@ -290,6 +330,17 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 
 无 SIMD/GPU 计算证据；并发仅限音频/平台。世界模拟选择单线程带来的确定性便于存档、调试与行为可预测；代价是性能只能靠算法、缓存与 LOD。CDDA 的世界尺度（小气泡 + 宏观聚合）使单线程仍可运行，但若自研 WorldBox-like 追求大世界/多单位并行，需要重新设计作业系统或确定性分区并行。
 
+
+
+### 8.5 两组“该做/不该照抄”的取舍对照
+
+**对照一：活动物品的“按速度分桶轮转” vs “每回合全量检查”**
+- 该做：在物品数量可能上万、且大多数物品不需要每回合处理时，采用 `processing_speed` 分桶 + 每回合取 `ceil(size/speed)` 条轮转（`src/active_item_cache.h:83-90`、`src/active_item_cache.cpp:115-142`、`src/item.cpp:4225-4241`）。它的代价是处理精度离散（食物腐烂按 600 回合检查一次，若期间被取走/吃掉需要增量缓存能安全失效），收益是把每回合物品处理量压到常量级。
+- 不该照抄：如果物品数量少或状态变化需要精确到 1 秒（例如多人实时同步中的冷却计时），分桶轮转会让玩家观察到“延迟 10 分钟才腐烂”的怪现象；此时应使用事件优先队列（按下次到期时间 pop）而非固定频率轮转。CDDA 的 `get_for_processing` 是“固定预算轮转”，不是按到期时间优先，这是性能与精度的明确取舍。
+
+**对照二：地图缓存“粗粒度整层重建” vs “细粒度事件增量”**
+- 该做：地图透明/光照/视野/可见性集中在 `level_cache`，用 generation 比对与脏位图触发整层或按层重建（`src/level_cache.h:135-165`、`src/map_cache.cpp:82-209`），并用 12×12 块缓冲减少光源射线（`src/lightmap.cpp:864-865`）。简单、可证明、易调试；在典型场景（少量光源、静态墙体）足够快。
+- 不该照抄：若自研引擎中地图变化频繁（大量火、爆炸、移动载具灯）且层很大，整层重建会造成帧时间尖峰；应升级为按区块（chunk）脏标记 + 光线/视野局部重算，或者把光照放到 GPU。CDDA 的 `pad=16` 寻路包围盒、`scent_map` 1000 回合停更、`horde_entity` 内存 TODO 都说明它在“实现复杂度 vs 精度/性能”上一贯倾向先保证可运行，后补优化；自研项目若对实时性要求更高，不能照搬这种“先粗后精”的默认值，而应在架构中预留可配置的精度/LOD 档位。
 ## 9. 存档、序列化、数据驱动与 Mod
 
 ### 9.1 存档范围与格式
@@ -317,6 +368,13 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 - 单线程、全局 RNG、存档保存实体与地图状态，意味着读档后行为大体可复现，但本次阅读没有发现完整 RNG 状态序列化或输入回放记录；`[推断]` 读档后若继续随机事件，结果未必与读档前一致（除非 RNG 种子与消耗顺序也保存）。“快照”就是存档本身，没有独立的事件溯源/回放系统。用于调试的 `debug_mode` 与 `rng_set_engine_seed`（`src/main.cpp:900`）在存档/启动中体现。
 - 随机性管理：全局 RNG 在单线程模拟中广泛使用；噪声生成以全局坐标 + seed 保证跨 overmap 连续性（`src/overmap_noise.cpp:10-46`）；`[推断]` WorldBox 式多线程模拟若要确定性，需每区块/每实体 RNG 分类账。
 
+
+
+### 9.5 模组兼容与数据演进的实际边界
+
+`mod_manager` 在刷新时检查重复 ID、依赖缺失、冲突、core/obsolete 与路径合法性（`src/mod_manager.cpp:183-263`）；`game::load_world_modfiles` 去重 `active_mod_order`、要求 core 模组、先加载主数据、后加载 `mod_interactions`（`src/game_io.cpp:507-545`），再 `finalize_loaded_data`（`src/init.cpp:806`）。`doc/MOD_COMPATIBILITY.md` 与 `doc/OBSOLETION_AND_MIGRATION.md` 说明了模组升级的推荐路径。`[推断]` 这套机制能防止“加载顺序错误导致 ID 未定义”，但不能防止两个模组修改同一对象同一字段造成的语义冲突——那由加载顺序（后加载覆盖先加载）与 `mod_interactions` 的后置覆盖决定，冲突检测有限。数据迁移同样如此：`MIGRATION` 解决旧 ID 的改名，无法解决旧字段语义变化；结构变化只能走 `savegame_json.cpp` 的版本分支。
+
+对自研游戏，若计划支持 Mod，建议把“**数据版本**”与“**存档版本**”分开：数据内容版本用于迁移旧 Mod/旧存档中的 ID，存档版本用于结构；并给每次加载输出“对象来源（核心/某模组/交互）”清单，便于排错。CDDA 没有在对象上完整保留来源链（只有 `src` 模组来源列表，如 `visitable`/`mod_tracker::assign_src`），排查覆盖冲突较费劲。
 ## 10. 表现层与交互/网络
 
 ### 10.1 渲染与模拟的解耦
@@ -335,6 +393,11 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 - **网络/多人**：未发现网络联机、预测回滚或服务器同步；README 与文档定位为单人游戏（可能有多人 Mod，但不在核心仓库架构中）。`[推断]` 无网络层。
 - **调试/工具**：`cata_timer`（`src/perf.h`）、`debugmsg`/`dbg` 日志、`debug_mode` 存档标记、`chkjson` 与 clang-tidy 插件、测试套件构成主要调试手段；`ui_manager` 和 `cata_tiles` 提供游戏内调试菜单（本次未精读）。
 
+
+
+### 10.4 表现层与模拟耦合的实际例子
+
+`do_turn` 的输入循环在 `ui_manager::redraw()` 之后等待 `handle_action`（`src/do_turn.cpp:676-708`），这意味着 UI 绘制与输入处理发生在模拟回合的中段：玩家按下移动键前半回合地图已更新、怪物已行动；输入后进入下一回合再重新构建缓存。`cata_tiles::draw`（`src/cata_tiles.cpp:591-700`）读取 `level_cache` 的光照/可见性缓存与 `map_memory` 的地图记忆，若缓存 generation 没有正确更新，玩家会看到旧视野/旧光照——表现层问题实际是模拟层标脏契约的问题。`[推断]` 这种“渲染是模拟状态的纯函数”是好设计点：只要缓存与状态一致，ASCII 与 SDL tiles 两套后端都能复用；但单线程下 UI 阻塞时模拟停止，无法做“UI 打开时的实时世界”。若自研游戏要求实时背景模拟，需要将模拟与渲染/输入分离到不同线程或用时间片。
 ## 11. 可直接迁移到自研 WorldBox-like 的设计清单
 
 > 每条：机制 — 为什么 — 落地要点 — 来源锚点 — 适配代价。按 Must / Should / Nice 分组；“值得抄”不等于“照搬全部代码”。
@@ -431,6 +494,15 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 - 不要把离屏实体完整常驻；代理 + 物化是更稳的默认值，除非世界规模极小。
 - 不要相信“只有 3 个 JSON 目标就代表怪物 AI 全是数据驱动”；读 C++ 的 `plan/move` 才知道真相。
 
+
+
+### 12.2 更多带锚点的风险点
+
+- **声音传播没有对所有声源做聚类后的精确方向**：`cluster_sounds` 以质心代表一簇声音（`src/sounds.cpp:377-460`），当怪物需要“朝具体枪声方向走”时只能得到簇中心；触发条件是同一回合大量声源或声源相互靠近。自研时若 AI 依赖声音方向，应保留最大声源/最近声源或每个簇的方向向量。
+- **气味场是 2D 且无风**：`scent_array` 为 11×11 submap 的二维数组、`SCENT_MAP_Z_REACH=1`（`src/scent_map.h:21`），`scent_map::update` 无风向项并在 1000 回合无变化后停更（`src/scent_map.cpp:169-260`）。触发条件是玩家依赖“上风口/下风口”潜行或跨层追踪：CDDA 的气味模拟无法满足，且长时间不动后场会冻结。教训：若要做风向/污染扩散，需把场设计成带平流项的 3D 或分层 2D 场，并明确停更条件与重激活。
+- **载具缓存重建成本被源码点名**：`map::shift` 注释“building the cache is not free, why are we doing this?”与 `refresh/refresh_active_item_cache`（`src/vehicle.cpp:6836,6853`）表明车辆部件/缓存每次 shift/restore 都可能被重建；触发条件是大规模载具/频繁跨块。自研时车辆状态应通过空间索引增量维护，避免每次区块切换全量重算。
+- **旧式 raw pointer 接口与“删除在用 submap 会崩溃”**：`src/mapbuffer.h:51-52` 的旧原始指针重载注释“不要再使用”；`src/mapbuffer.h:82-84` 警告删除在用 submap 可能导致崩溃；`horde_entity` 的 `monster_data` 在物化/反物化时需移动所有权（`src/horde_entity.h:18-45`）。触发条件是缓存对象在外部仍被持有时被卸载/删除。教训：跨层边界对象必须用句柄/引用计数/稳定 ID，并在删除路径加断言或 debug 检查；不要依赖“调用者不会留着指针”的口头约定。
+- **`mapgen` 与 mapgen JSON 的规模与校验负担**：`data/json/mapgen` 有 918 个文件（约 14MB），`src/mapgen.cpp` 中 TODO 数量不少（本次检索到 32 处）；大量模板/调色板/后处理规则意味着数据错误很难靠人工审查发现。触发条件是新增地形或大改 mapgen 模板；教训是像 CDDA 一样把 mapgen 纳入加载期 check 与测试（`chkjson`、`check_consistency`），并为模板提供最小可运行的样例。
 ## 13. 关键源码导读路径
 
 1. `src/main.cpp:872-900` — `run_game_loop` / `main` / 主循环唯一入口；看 CLI 种子与 `while(!g->do_turn())`。
@@ -470,6 +542,15 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 - **未验证清单**：详见 `APPENDIX.md` §G，含 10 项待核验条目。
 - **无关/未读目录**：`gfx/`、`lang/`、`android/`、`build-*`、`CMakeModules/`、`msvc-full-features/`、`pch/`、`utilities/`、`doxygen_doc/`、`lgtm/` 未精读，仅确认存在与职责；第三方库未读。
 
+
+
+### 14.1 未验证项的锚点与复核方式
+
+- **“无网络/多人层”**：通过全仓库 `rg` 未发现网络同步/服务器架构，主要证据是 `src/main.cpp` 的本地入口与 `run_game_loop` 单机循环（`src/main.cpp:872-900`）、存档/UI/RNG 均为本地状态；但仍可能存在于未读的 Mod 或工具目录，标为 `[推断]`。
+- **“无 GPU/SIMD 计算”**：仅在已读的渲染/地图/AI 文件中未见 GPU 计算；`cata_tiles` 是 CPU 绘制瓦片（`src/cata_tiles.cpp:591-700`），线程只在音频等少数位置（`src/sounds.cpp:1440` 附近）。未审计全部第三方库。
+- **“RNG 未完整保存”**：已读 `serialize_json`（`src/savegame.cpp:96-160`）、`savegame_json.cpp` 的版本迁移片段与 `main` 的 `rng_set_engine_seed`（`src/main.cpp:900` 起），未见 RNG 引擎状态序列化；但未对存档相关所有文件做全量搜索，标为 `[推断]`。
+- **文档与代码可能漂移**：`doc/JSON_LOADING_ORDER.md`（`:1`）与 `src/filesystem.cpp:321-365` 的 BFS 原则一致，但加载器还合并了 core 数据、模组、用户目录与 `mod_interactions`（`src/game_io.cpp:507-545`），完整顺序应以代码为准；`doc/OVERMAP.md`、`doc/REGION_SETTINGS.md`、`doc/MAPGEN.md` 仅部分核读，未逐条对照代码。
+- **数据计数偏差**：`data/json` 的 JSON 类型计数由 `rg` 统计 `"type"` 字面量，可能把注释/嵌套字段/字符串中的同形文本计入；文件数用 `find` 统计，未排除空文件/归档。复核可用 `tools/json_tools` 或 `src/chkjson`，本次未运行仓库脚本。
 ## 15. 架构自测：十个必须能回答的问题
 
 ### (1) 入口到第一帧模拟的完整调用链？

@@ -680,3 +680,18 @@ generate_random_value_map(w,h,rng):
 
 > // - Improve update code - currently the whole buildable area owned by defaultAI is rechecked after construction of a building or a road. Instead it would be better to write down the changed coordinates and only check those and surrounding ones. ... // - handling of trainingsites (if supply line is broken - send some soldiers out, to have some more forces...)
 
+
+## J. 复现与核验指南（如何自查本报告的关键结论）
+
+本附录的每条结论都可以在不编译、不运行游戏的前提下，用只读命令复核。建议按以下顺序抽查：
+
+1. **确认版本与统计口径**：在 `repos/13-widelands` 执行 `git log -1 --format=%H` 应得到 `c8a9ea134ba99eda297cc38be7ef50e5a807e761`；统计源码行数用 `find src -name '*.cc' -o -name '*.h' | xargs cat | wc -l`（注意不要用 `xargs wc -l | tail -1`，它只显示最后一批文件的小计）；检查 TODO/FIXME 数量用 `Grep` 搜索 `TODO|FIXME`（仓库无 FIXME，约 531 处 TODO）。
+2. **检查单一时间轮与三类命令**：打开 `src/commands/cmd_queue.h` 第 28 行确认桶数为 65536；打开 `cmd_queue.cc` 第 73–129 行确认 `enqueue` 按 `duetime % kCommandQueueBucketSize` 落桶、`run_queue` 逐毫秒推进并在每个命令前写 `SyncEntry::kRunQueue`；打开 `command.h` 第 47–122 行确认三层命令的存档/网络契约。
+3. **检查线程模型**：在 `src/ui/basic/panel.cc` 查 `kGameLogicDelay`(200 行)、`logic_thread`(203–240 行)、`do_run`(363–490 行)；在 `src/base/multithreading.cc` 查 204–207 行的四个重试间隔常量；在 `src/wlapplication.cc` 查 239–256 行与 946 行 `GameLogicThread` 的启动点。
+4. **检查经济无独立线程**：搜索 `CmdCallEconomyBalance`（`src/commands/cmd_call_economy_balance.cc`）以及 `Economy::start_request_timer`（`src/economy/economy.cc:723-736`），可确认所有经济平衡都由逻辑线程的命令队列驱动，而不是独立线程；`Economy::balance` 五阶段在 `economy.cc:1370-1390`。
+5. **检查 CLI 开关**：搜索 `"--fail-on-errors"` 与 `"--nosplash"`（`src/wlapplication.cc` 与 `regression_test.py`），可验证无头回归测试的启动方式；搜索 `"--write_syncstreams"` 验证 `.wss` 的开关来源。
+6. **检查数据驱动注册顺序**：从 `data/tribes/` 的 `register.lua` 与 `init.lua` 出发，对照 `src/logic/map_objects/description_manager.cc:74-210` 的 `register_directory` / `register_description`，可验证“先登记名字、后懒加载定义”的两阶段流程；`Descriptions::ensure_tribes_are_registered` 在 `descriptions.cc:551-572`。
+7. **检查存档包顺序**：读 `src/map_io/map_saver.cc` 第 74–300 行的 `MapSaver::save` 与 `src/game_io/game_saver.cc` 第 44–108 行，可逐一核对本报告第 9 章列出的 packet 种类与先后关系。
+8. **检查 Lua 脚本钩子与 Mod 覆盖**：读 `data/tribes/initialization/barbarians/init.lua`、`data/tribes/buildings/productionsites/barbarians/lumberjacks_hut/init.lua` 与 `data/scripting/coroutine.lua`，对照 `src/scripting/lua_root.cc` 的 `new_productionsite_type` / `modify_unit` 即可验证数据与 C++ 的接口边界。
+
+需要注意的核验陷阱：仓库中的行号是快照行号，任何上游提交都会使其偏移；`data/` 与 `src/` 的统计口径不同（前者按文件数，后者按行数）；部分结论属于 [推断]（如 AI 是大地图 CPU 主热点、迁移清单的代价评级），无法仅靠静态阅读给出实测证明，需运行 `regression_test.py` 或性能剖析后才能定论。若在别的版本上复核，请先重新搜索符号名而不是直接使用行号。

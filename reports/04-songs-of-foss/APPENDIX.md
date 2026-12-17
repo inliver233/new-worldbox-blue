@@ -154,20 +154,20 @@
 | `HUMIDITY_DISTANCE_TO_SEA_DIVISOR` / `_FACTOR` / `HUMIDITY_RAINFALL_DIVISOR` / `HUMIDITY_TEMPERATURE_DIVISOR` | 25.0 / 0.25 / 350.0 / 50.0 | `:20-23` |
 | `WIND_SPEED_ELEVATION_CAP` / `_LATITUDE_DIVISOR` | 4500.0 / 40.0 | `:25-26` |
 | `WIND_SPEED_DISTANCE_TO_SEA_FACTOR` / `_RAIN_SHADOW_FACTOR` / `_ELEVATION_FACTOR` / `_LATITUDE_FACTOR` / `_CONTINENTALITY_FACTOR` / `_HADLEY_FACTOR` / `_MULTIPLIED_DISTANCE_AND_LATITUDE_FACTOR` | 1 / 3 / 8 / 1 / 1 / 5 / 2 | `:27-33` |
-| 基础降水 | 70 mm/月（两月同） | `:121-122` |
-| 降水写回截断 | `[0, 350]` mm | `:259-260` |
+| 基础降水 | 70 mm/月（两月同） | `:117-118` |
+| 降水写回截断 | `[0, 350]` mm | `:234-235` |
 | 高程直减率 `TEMP_DELTA_PER_KM` | 4.3 ℃/km | `utils.lua:168` |
 | 大陆度扫描常量 | `CONTINENTALITY_INCREASE=0.5, MAX_INC_ELE=10000, RAIN_SHADOW_DECREASE_RATE=30, RAIN_SHADOW_BASE_DECAY=6` | `calculate-continentality.lua:7-10` |
-| 大陆度融合纬度缩放 | `scaled = 6*lat/90`；结果 `true_continentality *= 2/3` | `calculate-continentality.lua:104-115` |
+| 大陆度融合纬度缩放 | `scaled = 6*lat/90`；结果 `true_continentality *= 2/3` | `calculate-continentality.lua:105-113` |
 | 平滑迭代 | 6 次（3 个量）+ 6 次（hadley）；核为 5 点均值 | `post-process-tile-data.lua:27`、`:56` |
-| Hadley 大陆度抑制 | `had *= 1 - clamp(left_to_right_continentality/0.025,0,1)`；`had = sqrt(had)` | `post-process-tile-data.lua:44-53` |
+| Hadley 大陆度抑制 | `had *= 1 - clamp(left_to_right_continentality/0.025,0,1)`；`had = sqrt(had)` | `post-process-tile-data.lua:46-53` |
 | 经向带（center°, thickness°, saldo_influence, mirror） | Hadley (24,10,6,true)；ITCZ 1 月 (-8,15,3,false)；ITCZ 7 月 (8,15,-3,false)；地中海 (32,8,4,true) | `calculate-saldo-based-zones.lua:43-65` |
 | 经向带 saldo 限幅 | `clamp(saldo_north - saldo_south, ±0.22)/0.22` | `:13-15` |
 | ITCZ 距海衰减 | `dist_factor = min(N, distance_to_sea/0.1)/N`；地中海 `distance_to_sea/0.05` | `:53-57`、`:63-66` |
-| 距海干燥 | `rain *= 1 - min(0.9, max(0, (distance_to_sea-10)/75))` | `climate-simulation.lua:225-228` |
-| 内陆干燥 | `rain *= 1 - min(0.9, sqrt(true_continentality))` | `:219-223` |
-| Hadley 限制 | `cont_hadley_factor = min(1, true_continentality/0.05)` | `:236-241` |
-| 柯本干燥线 | `threshold_b = avgT*20 + (seasons>=0.7 ? 280 : seasons>=0.3 ? 140 : 0)` | `koppen.lua:89-95` |
+| 距海干燥 | `rain *= 1 - min(0.9, max(0, (distance_to_sea-10)/75))` | `climate-simulation.lua:181-182` |
+| 内陆干燥 | `rain *= 1 - min(0.9, sqrt(true_continentality))` | `:175-178` |
+| Hadley 限制 | `cont_hadley_factor = min(1, true_continentality/0.05)` | `:211-213` |
+| 柯本干燥线 | `threshold_b = avgT*20 + (seasons>=0.7 ? 280 : seasons>=0.3 ? 140 : 0)` | `koppen.lua:82-87` |
 
 ### B.3 水文
 
@@ -186,7 +186,7 @@
 | 河流源头/盆地阈值 | 源头 `>=6000`；盆地/支流/湿地 `>2000`；河口候选 `>=6000` | `gen-rivers.lua:46`、`:80`、`:150`、`:462` |
 | 冰下河删除权重 | `ice>1000:2; >500:1.75; >200:1.5; >100:1.25; >50:1; >25:0.75; >0:0.51`；加权占比 `>0.5` 删除 | `gen-rivers.lua:330-347` |
 | 湿地判定 | 非水体、`water_movement > 2000`、≥3 个邻居为水体或 `>2000` | `gen-rivers.lua:455-468` |
-| 泥沙分叉上游极限 | 下游链最多 1000 步 | `weather_alluvial_texture.lua:37`（近似） |
+| 泥沙分叉上游极限 | 下游链最多 1000 步 | `weather_alluvial_texture.lua:42` |
 
 ### B.4 冰川（`glaciation/glacial-formation.lua`）
 
@@ -565,7 +565,7 @@ biome = first b in biomes_load_order satisfying all b.min/max ranges on:
 
 1. `libSOTE.dll` 内部：板块生成、板块运动、热点/火山链、原始地形（山带回转）、原始气候求解（`evaporationConstant` 等 50 个参数如何被使用）——仅能确认参数表与输出字段，**公式不可读**。
 2. `drawio` 流程图：`waterflow_01.drawio`、`glacial_formation_01.drawio` 未解码文本，可能含作者原始步骤图。
-3. 疑似缺陷（静态推断，未运行）：`calculate-grid-elevation.lua:29/38` 覆盖赋值；`calculate-distance-to-sea.lua:84/92` 邻居重复；`calculate-continentality.lua:46` 死分支；`plant-simulation.lua:155-157` 的 `sand`/`clay` 条件及 `:229/:343` 土层变量；`world-loader.lua:296-298` 重复读 `ice`；`spawn-tribes.lua:144-146` 温度/降水字段混用。需最小复现用例确认。
+3. 疑似缺陷（静态推断，未运行）：`calculate-grid-elevation.lua:29/38` 覆盖赋值；`calculate-distance-to-sea.lua:84/92` 邻居重复；`calculate-continentality.lua:46` 死分支；`plant-simulation.lua:155-157` 的 `sand`/`clay` 条件及 `:229/:343` 土层变量；`world-loader.lua:296-298` 重复读 `ice`；`spawn-tribes.lua:142-143` 温度/降水字段混用。需最小复现用例确认。
 4. 数值范围与单位：`water_movement`、`sand/silt/clay`（uint16）、`soil_organics`、`mineral_richness` 没有形式化单位说明，本报告按代码注释与用法描述，未做量纲校核。
 5. 性能断言（内存 ~120MB、生成耗时、纹理 6MB）为按维度估算，未实测；`PROFILER` 输出未采集。
 6. 未通读的玩法/UI 代码：`production-and-consumption.lua`（后 1,100 行）、`raws/events|decisions|effects` 全量条目、`inspectors/*`、`widgets/*`、`ui.lua`、`cpml/*`、`planet-shader.lua` 200 行以后、`planet.lua` 后半、`soils/gen-sand-dunes.lua` 与 `gen-sediment-load.lua` 中段部分分支。
