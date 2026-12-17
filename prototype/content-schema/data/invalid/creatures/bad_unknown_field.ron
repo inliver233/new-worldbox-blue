@@ -1,0 +1,7 @@
+// 故意错误：未知字段（deny_unknown_fields → 解析错误带行号）
+CreatureDef(
+  id: "bad_unknown_field",
+  extends: ["tpl_grazer_base"],
+  tags: ["prey"],
+  hp_: 30,
+)

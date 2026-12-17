@@ -1,0 +1,7 @@
+// 故意错误：父模板 id 拼错（E-EXTENDS-MISSING + 最近合法父建议）
+CreatureDef(
+  id: "missing_parent",
+  extends: ["tpl_grazer_baes"],
+  tags: ["prey"],
+  hp: 30,
+)

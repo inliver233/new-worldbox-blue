@@ -1,0 +1,8 @@
+// 故意错误：枚举变体拼写错误（serde 解析错误 → 应带 文件:行:列 + 最近合法值建议）
+CreatureDef(
+  id: "bad_enum",
+  extends: ["tpl_grazer_base"],
+  tags: ["prey"],
+  taxonomy: (niche: Predatr, body_class: Small, sapience: Instinct, faction_kind: Wild, myth_tier: 0),
+  hp: 20,
+)

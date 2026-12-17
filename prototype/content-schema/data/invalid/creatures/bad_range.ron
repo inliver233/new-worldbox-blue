@@ -1,0 +1,31 @@
+// 故意错误：字段范围/枚举合法但取值越界、引用不存在、变体/阶段补丁与覆盖非法
+CreatureDef(
+  id: "BadRange",
+  extends: ["tpl_grazer_base"],
+  tags: ["mammal", "unknown_tag"],
+  lod_class: Stat,
+  taxonomy: (niche: Grazer, body_class: Small, sapience: Instinct, faction_kind: Wild, myth_tier: 9),
+  hp: 999999,
+  armor: (bash: 0, pierce: 0, cut: 0, fire: 250, ice: 0, poison: 0, magic: 0, holy: 0),
+  attack: [
+    AttackDef(id: "bite", dmg: Dice(2, 6, 2), reach: 0, cooldown: 0, accuracy: 1.5, effects: [ApplyEffect("bleedingg", 0.3, 3)]),
+  ],
+  hunger_rate: 3.0,
+  thermo: (min_c: 30, max_c: 10, comfort: (40, 20), endotherm: true),
+  reproduce: (gestation: 0, litter: (5, 2), season: Spring, density_cap: 0, herd_min: 1, mode: Sexual),
+  diet: [Prey("dear"), Plant("lava")],
+  habitat: ["moon", "meadow"],
+  capacity: (per_cell: 2.0, global_cap: 0),
+  perception: (sight_cells: 0, hearing_cells: 8, night_sight: 0.5, smell: 5.0, stealth: 0.1, eye_height: 0.5, senses_layers: []),
+  loc: "wolf_grey",
+  variants: [
+    Variant(name: "Bad Name", weight: 1.5, biome: Some("moon"), tags: ["nope"], patch: [
+      ReplaceNum(path: "mane_color", value: 3),
+      ReplaceStr(path: "taxonomy.body_class", value: "giant"),
+    ]),
+  ],
+  stages: [
+    Stage(id: "young", age: (0.2, 0.5), scale: 0.5, patch: []),
+    Stage(id: "young", age: (0.6, 0.9), scale: 5.0, patch: [ReplaceNum(path: "no_such_field", value: 1)]),
+  ],
+)

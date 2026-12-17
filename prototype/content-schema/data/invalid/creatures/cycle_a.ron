@@ -1,0 +1,2 @@
+// 故意错误：继承环 a → b → a（E-EXTENDS-CYCLE）
+CreatureDef(id: "cycle_a", extends: ["cycle_b"], tags: ["mammal"])

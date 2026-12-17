@@ -1,0 +1,58 @@
+// 故意错误规则集：覆盖 触发器/条件/效果 的引用、范围、恒真、双重否定、重复 id、Derived/Variant 引用
+RuleFile(rules: [
+  RuleDef(
+    id: "r_bad_trigger",
+    on: Tick(every: 0),
+    when: All([
+      Tag("carnivor"),
+      Hunger(Gt(1.5)),
+      Not(Not(Tag("mammal"))),
+      HasEffect("bleedingg"),
+      InBiome("mooon"),
+      Exists(Nearest("prey", 0)),
+      ResistOf(Other, Poison, Ge(2.0)),
+    ]),
+    then: [
+      Transform("deer_x"),
+      ApplyEffect("bleeding", 1.5, 70000),
+      Spawn("wolff_grey", 0, 3),
+      Log("rule", "badkey"),
+      PushIntent("hunt", Other, 100),
+    ],
+    priority: 5000, weight: 1.5, cooldown: 70000,
+    tags: ["bad"],
+    source: Derived(from: "tpl_missing"),
+  ),
+  RuleDef(
+    id: "r_const_true",
+    on: Event("damged"),
+    when: True,
+    then: [],
+    priority: 10, weight: 1.0, cooldown: 0,
+    source: Handwritten,
+  ),
+  RuleDef(
+    id: "r_bad_derived",
+    on: Contact,
+    when: All([]),
+    then: [Chain([])],
+    priority: 10, weight: 0.0, cooldown: 0,
+    source: Derived(from: "r_const_true"),
+  ),
+  RuleDef(
+    id: "r_bad_variant",
+    on: Enter("territory"),
+    when: All([Tag("mammal"), HasTag(Other, "immune_plague")]),
+    then: [If(Chance(2.0), SetFlag(""), NoOp)],
+    priority: 10, weight: 0.5, cooldown: 0,
+    source: Variant(def: "wolff_grey"),
+  ),
+  RuleDef(
+    id: "r_bad_variant",
+    on: Death,
+    when: All([Tag("mammal")]),
+    then: [Emit("sep_jitter")],
+    priority: 10, weight: 0.5, cooldown: 0,
+    source: Handwritten,
+  ),
+])

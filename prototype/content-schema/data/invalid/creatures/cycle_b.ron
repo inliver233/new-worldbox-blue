@@ -1,0 +1,1 @@
+CreatureDef(id: "cycle_b", extends: ["cycle_a"], tags: ["mammal"])

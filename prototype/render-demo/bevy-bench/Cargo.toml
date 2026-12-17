@@ -1,0 +1,19 @@
+[package]
+name = "bevy-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Bevy 0.20.1 内置 Sprite 渲染对照基准（20k 可见精灵是否达标）"
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = [
+  "bevy_asset", "bevy_winit", "bevy_window", "bevy_camera", "bevy_render",
+  "bevy_core_pipeline", "bevy_sprite", "bevy_sprite_render", "bevy_image",
+  "bevy_color", "bevy_log", "bevy_state", "png", "multi_threaded", "std",
+] }
+
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+debug = false

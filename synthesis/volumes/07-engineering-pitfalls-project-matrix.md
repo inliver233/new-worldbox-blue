@@ -1085,3 +1085,88 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | Q-20 | **脚本沙箱与小模型“直觉层”** | I-01 裁决 B（数据 DSL + overlay + 类型预留）adopted，C-lite 脚本 deferred（不建 crate、不公开 ABI），D 编程竞技场 deferred 后置；I-02 探索中；`script-bench` 不存在；`28` 的 LLM 成本下滑的替代是背景板 NPC/模板（`T151`） | 中；C-04 五条硬约束已冻结；API 面与预算未实测 | IDEAS LAB I-02 小实验；触发：数据 DSL 表达力不足或玩家要求可编程生物 |
 
 ---
+
+## 7. 里程碑门禁（M0–M6）与验收清单索引
+
+### 7.1 编号口径与对齐（先读这一节）
+
+`DEMO_VALIDATION_PLAN.md` 的 **M0–M6 是“验证门”编号**（7 个门，分别对应 Demo V1–V6 + 发布复跑），与草案 `16-里程碑路线图.md` 的 **M0–M14**（开发里程碑）不是同一套，也与 R1 任务书的 **M0–M9 + C/A/V** 不同。本册按 `DEMO_VALIDATION_PLAN.md` §0.2/§6.3 使用验证门 M0–M6，并给出三套映射；**R1 必须二选一并声明主编号，不得两套并存而不给映射**。
+
+| 验证门（本册） | Demo | 主题 | 草案 16 里程碑 | R1 任务书（§16 必改） | 别名（V0–V4） |
+|---|---|---|---|---|---|
+| **M0** | V1 | 网格/内核骨架 | M0 骨架 | M0 骨架 + M1 网格/元素/气候（部分） | V0 前置 |
+| **M1** | V2 | 世界生成/确定性回放 | M1 看得见的世界 | M1 世界生成 + M7 存读档/确定性/回放（部分） | V0/V4 的生成与跨平台部分 |
+| **M2** | V3 | 生态/内容门 | M6 生态（+M3 一条关系） | M2 网格/元素/气候 + M4 生态账本 + C1 物种 40→120 | V3 生态/火/灾害回归 |
+| **M3** | V4 | 垂直切片门 | M2/M3/M4/M5 最小闭环 | M3 具名个体 + M5 劳动/建造/物流 + V0 垂直切片门 | V0 垂直切片 + V1 投放→观察→神力→存读档 |
+| **M4** | V5 | 规模/文明门 | M9/M11/M12/M13 | M6 聚落/政权/外交 + M8 文化/宗教/历史 + M9 最小可玩闭环 + C2–C4 | V2 故事回归 + V3 性能压测 |
+| **M5** | V6 | 美术/渲染门 | M14 打磨与发布 + M1 渲染 | A1–A3 美术 + M9 渲染/UI + V4 跨平台 | V4 美术/截图/性能+跨平台 |
+| **M6** | 复跑 | 发布收口 | M14 发布 | V4 发布前一致性 + C6 Mod/编辑器（可选后置） | 全部 |
+
+> 说明：本册 §7 的“M0–M6 门”与 §1 的“M0 第一周”（工程骨架起点）同源但不同粒度：§1 说“M0 门要交付什么工程件”，§7 说“M0 门以哪些命令/反例判定通过”。两者都以 `DEMO_VALIDATION_PLAN.md` 为准。
+
+### 7.2 M0–M6 门禁总表（二值、可复跑、附反例）
+
+| 门 | 主题 | 进入下一阶段的最小通过集（命令级） | 证据（落盘） | 不算通过的反例（摘要） | 失败时的回退/停止 |
+|---|---|---|---|---|---|
+| **M0** | 网格/内核骨架 | `cargo test --workspace`（含 T-WG-01 尺寸断言）+ `bench ca 1024²/2048² --threads 1,8` 逐字节一致 + 守恒 + `alloc_per_step.p95==0` + `verify` 干净 checkout 通过 + 同种子 `wb_headless`/`wb_app` 2000 tick 哈希一致 + §1.8.2 的 M0 检查表全勾 | CI 日志、`out/bench.json`、证据包 `{git_sha, data_hash, rustc, host, results}`、`replay --verify` 输出 | 单测全绿但 threads 1 vs 8 哈希不同；只在 debug 断言；用原型数字冒充正式内核结果（未带 fixture+test+差异说明）；删/绕过 `size_of::<CellFields>()==16`；只在 512² 通过 | 不进入 M1；只修工程/确定性基础设施，不堆玩法内容；连续两门不过先缩范围（见 §7.5） |
+| **M1** | 世界生成/确定性回放 | `gen` 金值（1024²/3271、512²/135、2048²/8191、4 style×{0,111,3271}）+ `threads 1 vs 8` + `rehydro` 堵河/修桥 + 5 个脚本 + `bench-gen` 预算 + 数据 lint + `replay --verify` 格式检查 | `gen_golden.json`、`GenStats.ms_by_step`、`out/det.json`、`out/content.json`、`trace.jsonl`/`metrics.json`/`manifest.json` | 改生成算法不升 `gen_version`；金值靠 `cargo insta` 无脑接受；只跑 1 线程；只测 512²；只比期末哈希不看 `GenStats`；堵河不测修桥；雨影只测生成不测编辑 | 回到 M0 不改生成器；生成器变更必须同 PR 升 `gen_version` + 重跑金值 + Note |
+| **M2** | 生态/内容门 | `validate-content --content C0` 0 error + `--lint` + `eco-run` 10,000 tick（135/136/3271）+ 规则覆盖 + 三组测试 + 内容档性能 + 留种恢复 + 无 NaN/panic/死锁 | `reports/content/*`、`validate-content --report`、eco 长跑 metrics、`rule_hits` 覆盖报告（脚本生成） | 测试数量多但新规则无 `rule_hits`；白名单掩盖大量未触发规则；只跑 1,000 tick；没有留种恢复；把 `[设计估算]` 当实测；内容卡片缺字段但 `validate` 未拦；`eco-run` 有 panic 但被 catch 吞掉；只有 C0 却宣称 C2 达标 | 回退到 C0 内容档；砍新增内容直到 `validate` 与规则覆盖全绿；不换栈 |
+| **M3** | 垂直切片门 | 官方三剧本（`first-minute`/`first-accident`/`first-year`）+ 80 年家谱（32,000 tick）+ H-01…H-13 + 观察器/`FirstDivergence` + 演出诚实性测试 + `--threads 1,8` + 正式入口（`World::new`） | `docs/evidence/` 下 trace/events/metrics/asserts/manifest + `docs/evidence/screens/` 截图 + 家谱 longrun metrics | 497 项测试全绿但玩家分不清画笔（前作）；截图好看但点开查不到原因；`first-accident` 只能看到“龙在飞”看不到 6 状态与失败理由；只跑 headless 不跑正式入口；demo 走私有构造器绕过 `World::new`；用 V1 旧数当基线；一生只能看到期末状态、死者不可查 | 停止扩内容/地图/神力（L-07/PL-12）；回退到“一个人一天”最小切片修可解释性 |
+| **M4** | 规模/文明门 | S0–S4 全部 MUST + 1000 年（400,000 tick）长跑审计 0 + 半程读档 + 确定性矩阵 + T-PF-01…07 + 性能门禁（默认档 P95 ≤4 ms、P99 ≤8 ms、≥60 FPS、≤512 MiB）+ 幽灵人口守卫 + 倍率如实 | 分阶段 metrics（每 40,000 tick）+ 半程存读对比 `world_hash` + `bench --tier default/content C1` JSON + 幽灵人口审计 + 编年史/事件账本样本 | 只跑 4,000 tick 十年就当“国家”；放宽容差/阈值到通过；只用 1 个种子；`speed_achieved` 不如实显示；只期末核对不每 400 步；把“抽象乡民”进默认统计；1000 年只跑一次不存读续跑；用“测试数”代替 S0–S4 断言；只报 FPS 不报步耗时 | 回退到上一内容档 S 阶段；先修守恒/幽灵人口/预算；禁止用“加机器/换栈”掩盖（PL-14） |
+| **M5** | 美术/渲染门 | 72 张截图 + 10 条自动测试 + 演出诚实性 + 调色板/图集/图标 + 帧率 + 图层/渲染 LOD 不改哈希 + 人工走查表 | `screenshots/` 72 张（+提交级 6 张 + 驱动族目录）+ `bench render --json` + `pack_atlas --report` + `palette_lint` + 人工走查记录 | 截图缺视口/时段/缩放；用密度图/乘数冒充人数；图标由手写清单而非注册表；跨机阈值放宽到“看起来差不多”；帧率高但倍率不达标仍宣称达标；切换图层改变模拟哈希；只跑一种 GPU 驱动不记驱动族 | 回退到 ART 基线；渲染问题不得通过放宽“演出诚实性”测试解决；render-demo 未迁移前只标 `[原型未迁移]` |
+| **M6** | 发布收口 | V1–V6 在当前 build+`data_hash` 全部重跑 + `verify.ps1` 全量 + 跨平台 L2 结论 + FT-01…16 全过 + 压力档 + 数字戳检查 + 证据台账一致 + 干净机器/无网启动 + 真实 GPU 冒烟 | 发布证据包（含 `git_sha`/`data_hash`/`rustc`/`host`/`results`）、`verify-full` 日志、兼容矩阵、CHANGELOG、旧档金样迁移报告 | 引用旧构建数字；demo 未在当前 build 重跑；只过提交级子集；把 `[未运行]` 写成通过；测试数/通过率作为交付证据；`verify.ps1` 未在干净 checkout 跑过；跨平台差异无结论；数字戳/台账有悬空引用 | 阻断发布；回退到最近绿色门；只修回归/迁移/文档，不新增范围 |
+
+**每个门的共同 DoD 六条**（对应 `DEMO_VALIDATION_PLAN.md` §2.0/§8.5）：① 全部断言通过；② `metrics.json` 必填字段齐全且 `invariants` 四项为真；③ 截图与期望清单一致（涉及表现的门）；④ 无 panic/NaN/死锁；⑤ 同种子 `--threads 1,8` 哈希相同；⑥ 不变量三处检查（debug 断言、长跑每 400 tick、基准末尾）均为真。**状态诚实规则**（§0.3）：每条 demo/用例的现状只能取 `[原型通过]`（附日志路径与构建/硬件）、`[未运行]`、`[实现后待跑]`、`[人工审看·未做]`；禁止写“全部通过”而无运行记录；禁止把 `[原型通过]` 写成正式内核通过；禁止把 `[设计估算]` 写成实测。
+
+### 7.3 验收清单索引（按 `DEMO_VALIDATION_PLAN.md` 节号）
+
+| 类别 | 内容/编号 | 来源（`synthesis/blueprint/DEMO_VALIDATION_PLAN.md`） | 用在哪 |
+|---|---|---|---|
+| 测试分层与工具口径 | T0–T9 分层、`proptest 1.12.0`、`insta 1.49.0`、`criterion 0.8.2`/`divan`/`iai-callgrind`；可选 miri/loom | §1.1–§1.2 | §1.5；M0–M6 |
+| CI 三级门禁与预算 | 提交级 ≤约 15 min；夜间 ≤4 h；周/发布数小时；退化 >10%、`alloc_per_step`、`unknown_rate`、`rules_evaluated` 规则 | §1.3 | §1.7/§1.8；M0/M6 |
+| 覆盖策略（两张清单为零） | `01` MUST→用例/截图映射 `docs/coverage-map.md`；每种关系三组测试；每个 GAP→用例 | §1.4 | §1.5.4；M2/M3 |
+| Demo V1–V6 | V1 网格/CA、V2 生成确定性、V3 生态 smoke、V4 个体一天/一生、V5 聚落→国家 1000 年、V6 渲染/美术；含场景、输入、预期、通过标准、状态 | §2.1–§2.7 | §7.2；M0–M5 |
+| 世界生成/气候/网格物理 | `T-WG-01…26`、9 个基准、7 个回归种子 | §3.2 | M0/M1/M2 |
+| 天气/灾害/神力/神话/性能确定性 | 58 条显式用例（`T-WX-*`/`T-HZ-*`/`T-PW-*`/`T-MY-*`/`T-PF-*`） | §3.3 | M1/M3/M4 |
+| 个体/劳动/文明经济政权 | `H-01…H-39`、S0–S4 故事回归 | §3.4 | M3/M4 |
+| 横切用例 | `DA-*`（确定性）、`CN-*`（内容门）、`AR-*`（美术/演出）、`FT-*`（故障注入）、`S-*`（故事回归）、`OE-*`（官方入口）、`EV-DEMO-*` | §3.5 | 全部 |
+| 确定性回归套件 | 种子清单 `seeds.ron`、逐字节哈希规范、回放文件格式检查、跨平台 L2 方案、积分补结等价测试、D1–D9 矩阵 | §4.1–§4.6 | §1.6；M0/M1/M4 |
+| 内容与平衡验证 | 三层内容校验门、内容覆盖报告（脚本生成）、模拟 smoke 守则、幽灵人口守卫（PL-22/L-03/L-04）、数字口径戳检查脚本（DR-04/PL-09/PL-17）、平衡回归基线 | §5.1–§5.6 | §1.8；M2/M4 |
+| 里程碑门禁 | M0–M6 总表、各门“不算通过”反例、与 16 章/任务书映射 | §6.1–§6.3 | §7.1–§7.2 |
+| 教训映射 | 根因 `L-xx` → 门禁/用例；保留做法 `K-01…K-16` 落地 | §7.1–§7.2 | §4.9–§4.10 |
+| 目录、Schema 与诊断 | `demos/`/`cases/`/`fixtures/`/`screenshots/`/`reports/`/`docs/evidence/`；`ScenarioFile`/`MetricsReport`/`TraceEvent`/`FirstDivergence`；失败诊断与复现 | §8.1–§8.3 | §1.7/§1.8；M0–M6 |
+| 开放问题与诚实表 | 编号冲突、1000 年可行性、压力档、`PERF_BUDGET`、C0 基线、`T-WX-06` 容差、人工走查、render-demo；当前状态诚实表；给 R1 的最小动作 | §8.4–§8.6 | §6；§8 开放冲突 |
+
+**当前状态诚实表（沿用 `DEMO_VALIDATION_PLAN.md` §8.5，2026-12-17 快照）**：
+
+| 资产 | 状态 | 证据 |
+|---|---|---|
+| `prototype/sim-core`（CA/空间/A*/流场/RNG/存档/调度） | `[原型通过]` | `prototype-results.md`；`results/run1–3.txt`；11 单测全过；所有校验 PASS；i7-12700H/20T·Win11，3 次取中位，约 50% 背景负载 |
+| `prototype/render-demo`、`prototype/script-bench` | `[原型未迁移]` | render-demo 源码存在但 `results/` 为空；script-bench 不存在；`PERF_BUDGET.md` §2.2 |
+| 正式内核 `wb_*` crate | `[未运行]` | 尚未实现 |
+| V1–V6、T-WG/T-WX/H/DA/CN/AR/FT/S/OE 用例 | `[未运行]`（V1 的对照值除外） | 只做登记与定义，不声称通过 |
+| 前作 V2 基线（EV-05） | 历史对照 | 224/146/174 人、5.2–5.9 MB；仅作量级参照 |
+| 前作 V1 十年数字 | 【旧构建】 | 不得作基线（DR-02/C-19） |
+
+### 7.4 M0 第一周“最小开工”清单（把 §1 落成动作）
+
+1. **D1**：建 workspace 与 9 个必需 crate 空壳；`[workspace.lints]` + `[profile.*]` 落盘；依赖方向断言脚本；1 篇 Note（crate 边界与依赖方向）。
+2. **D2**：`scripts/verify.ps1` 最小版（fmt/clippy/deps/unit/notes）；`wb_headless` 命令骨架（`--help` 列出 `scenario/longrun/bench/replay/validate-content/gen/migrate-samples`）。
+3. **D3**：`wb_core` 的 `PersonId`/`EntityRef`/`Table<T>`/`OrderKey`/`stream()`；5 组 proptest 骨架。
+4. **D4**：`wb_world` 的 16 B `CellFields`（A-01/D-01）与 `size_of` 断言；`wb_headless bench ca` 最小读数（即使只跑简化沙/水也要按 PL-17 输出字段并标 `[原型未迁移]`）。
+5. **D5**：`wb_save` 的 `SaveHeader` + 段目录 + `encode/decode/encode` 往返 + 8 种损坏档夹具；`migrate-samples` 骨架。
+6. **D6**：`wb_data` 的 RON 最小原型集 + `validate()`（未知字段/悬空引用/无处理器/图标缺失/未读字段/死配置）+ `validate-content --strict` 报告。
+7. **D7**：`wb_replay` 的 `state_hash` 清单 + 双实例逐 tick 对拍 + `replay --verify/--diff` 骨架；`wb_headless` 与 `wb_app` 同种子 2000 tick 哈希一致的最小场景。
+8. **D8**：`evidence-ledger.md` 样例 2–3 行（EV-P01/02/16）+ `check-digit-stamps`/`check-anchors` 最小脚本 + `docs/contracts.yaml` 3 条样例。
+9. **D9**：按 §1.8.2 的 M0 检查表干跑一次，输出证据包；写 2 篇决策 Note（本册草稿可作起点）；把 §4 红宝书转成 PR 模板勾选项。
+10. **D10**：M0 门评审（二值）：全绿则进入 M1，任一红则只修不扩范围。
+
+### 7.5 停止/回退规则（写入 16 章/评审规则）
+
+- **缩范围优先于换栈**：连续两个里程碑未过 V0 或规模基线，先砍内容/地图/神力/子系统，**不得更换技术栈**；若确需换栈，必须提交证据笔记（性能/美术成本/迁移代价对比，格式参考 `blueprint-2d-rust.md`），并经主进程裁决（PL-14、L-18）。
+- **回退到最近绿色门**：任一回归（确定性/存档/内容/基准）出现，先回退到最近通过的门，再二分定位；不得“提高容差/跳过测试/只跑子集”放行。
+- **Feature flag 有到期日**：任何兼容/实验开关（如 Mod 宽松档、双轨规则过渡、旧协议）必须写到期日与删除 PR；到期未删视为缺陷（A-06、L-04）。
+- **数据与内容降级**：内容扩量（C0→C1→C2）按 `M2` 的 `rules_evaluated_per_tick`/`validate` 耗时/图标唯一性与性能预算门逐级放行；任一项超预算先停在当前内容档。
+- **“停止”不是失败**：若某方向（如 GPU 权威 CA、LLM 大规模 NPC、全 3D）被实验证伪，记录为 `[被否]` 与重访触发条件（§6），比硬撑到发布更便宜。
+
+---

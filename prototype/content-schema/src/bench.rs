@@ -375,3 +375,7 @@ pub fn kb(b: usize) -> f64 {
 pub fn mb(b: usize) -> f64 {
     b as f64 / (1024.0 * 1024.0)
 }
+
+pub fn med_f64(v: &[f64]) -> f64 {
+    median(v)
+}

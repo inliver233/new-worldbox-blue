@@ -1,0 +1,11 @@
+// 故意错误：自身 patch 指向不存在的字段（加载期 apply_patch 报错 → E-PATCH-APPLY）
+CreatureDef(
+  id: "bad_patch",
+  extends: ["tpl_grazer_base"],
+  tags: ["prey"],
+  patch: [
+    ReplaceNum(path: "hp", value: 30),
+    Relative(path: "nonexistent.field", delta: 2),
+  ],
+  hp: 25,
+)

@@ -828,3 +828,8 @@ fn make_rule(rng: &mut Rng, id: &str, any_ids: &[String], prey_ids: &[String], r
         source: Source::Handwritten,
     }
 }
+
+/// 统一 RON 序列化配置（implicit_some + pretty）；bench 写 registry.ron 也用它。
+pub fn serialize_ron<T: serde::Serialize>(v: &T) -> String {
+    ser(v)
+}

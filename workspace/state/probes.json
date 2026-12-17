@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:53:08.137Z",
+  "updated_at": "2026-12-17T10:53:51.288Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -473,6 +473,12 @@
       "id": "qa",
       "probe": "volumes_review_round1",
       "agent": "a783ae9db1d8a5a7e",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "audio_plan_build",
+      "agent": "abc5d42f45acd8066",
       "status": "dispatched"
     }
   ]
