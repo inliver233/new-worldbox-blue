@@ -498,12 +498,12 @@ fn gen_cell(
     let dn_wl = (max_dim / 8).max(4) as i64;
     let detail = value_noise(seed_detail, (x as i64 * 256) / dn_wl, (y as i64 * 256) / dn_wl) - 32768; // ±32768
     h += 220 - falloff + (detail / 2048) as i32;
-    let elev = (h * 6).clamp(-32000, 32000) as i16; // 分米：h∈[-420,620] → [-2520,3720]
+    let elev = (h * 8).clamp(-32000, 32000) as i16; // 分米：h∈[-420,620] → [-3360,4960]
 
-    // 2) 温度：纬向分段 + 海拔 lapse（4.3°C/km = elev_dm/2300）+ 噪声
+    // 2) 温度：纬向分段 + 海拔 lapse（4.3°C/km ≈ elev_dm/2300）+ 噪声
     let lat = ((2 * y as i32 + 1) * 256 / height as i32) - 256;
     let lat_abs = lat.abs() * 128 / 256; // 0..127
-    let mut t = 30 - lat_abs * 46 / 128; // 30..-16
+    let mut t = 31 - lat_abs * 42 / 128; // 31..-11
     let tn = fbm(seed_climate, x, y, max_dim, 2); // 0..1023
     t += (tn - 512) / 100; // ±5
     t -= elev as i32 / 2300;
@@ -522,13 +522,13 @@ fn gen_cell(
     if h < 0 {
         let is_lake = h < -50 && is_inland;
         let (biome, depth, fresh) = if is_lake {
-            let d = (3 + (-elev as i32) / 90).clamp(2, 48) as u8;
+            let d = (3 + (-elev as i32) / 120).clamp(2, 48) as u8;
             (B_LAKE, d, true)
-        } else if elev < -1500 {
-            let d = (40 + (-elev as i32 - 1500) / 100).clamp(40, 220) as u8;
+        } else if elev < -1200 {
+            let d = (40 + (-elev as i32 - 1200) / 100).clamp(40, 220) as u8;
             (B_DEEP_SEA, d, false)
         } else {
-            let d = (2 + (-elev as i32) / 100).clamp(2, 45) as u8;
+            let d = (2 + (-elev as i32) / 120).clamp(2, 45) as u8;
             (B_SHALLOW_SEA, d, false)
         };
         c.biome = biome;

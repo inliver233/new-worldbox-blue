@@ -811,14 +811,43 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 | 版本 | 日期 | 变更 | 依据/说明 |
 |---|---|---|---|
 | v0.1 | 2026-12-17 | 首版 R0 冻结：① C-01 给出 `TerrainBase` 16 B 零填充重排与位域/暖层/元素层/不变量；② C-02 冻结 8 阶段、64 行 `SystemId`、`FreqSpec`/`freq.ron` 草案与 `derive_seed`；③ C-03 冻结 14 个 crate 依赖、`wb_api` 22 类纯类型、ID/句柄与段 0–22（含 `chunks_state/mods/patches/mod_data/narrative_log/external_inputs`）；④ C-04 冻结三档阶段分配（1024² 4.00 ms）、内存/渲染预算、15 项 CI 门禁；⑤ 建立引用语法与变更流程 | A-01/A-02/A-03、D-01…D-10、C-01…C-04、DR-01…DR-08、PB v1.0、R-WG/R-SA/R-MM/R-WX/R-HL/R-CR；相对 R-WG §1.1.2/§5.5 修正对齐填充；相对草案 12 旧表重排 10/17/19 段并新增 20–22 |
+| v0.2 | 2026-12-17 | R1 对齐修订（主进程裁决落实）：① 权威优先级（本文件唯一权威；`DECISIONS-BASELINE §4` 改索引）；② `SystemId` 补登 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`（`SYS-008B..0091`，总表 71 行）＋别名映射＋`BATTLE→COMBAT+WAR`＋`freq.ron` 一致性检查；③ 8 阶段＋`Publish` 子步统一（不写 9 阶段）；④ 时间轮 4096 桶（`C-02/WHEEL-01`）；⑤ `wb_script` 移出 active（13 active＋1 reserved）；Bevy 0.20.1/工具链（`BEVY-01`/`ENV-01`）；`wb_data` 名称冻结；I-01/I-02/I-03 约定；⑥ 补登记类型 `TYPE-23..34`（`Location::Container`/`ToolItem` 等）；⑦ 存档段 0–22 统一（`jobs_ops` 段 11；BL-C-26 23–28 作废）；⑧ C-04 GAP-P17 新口径：常规/峰值两列（1024² 常规 2.32/峰值 4.00 ms）、CA 全图 1.79 禁常态、PathQueue 1.0 峰值上限/常规 0.2–0.4 摊销、规划峰值 0.80（0.30+0.50）、降级触发 `DEG-01..07`；⑨ 置信度 +410 Q12/周期、信仰结算 owner=21 `FAITH`、`R0-DEC-01..13` 登记；⑩ 门禁 GATE-02/08/13 更新 | 主进程 R0 v0.2 裁决（见 `CONFLICT_ADJUDICATION.md` §F）；CH-01/02/07/08/12；I-01/I-02/I-03 verdict；PB v1.0 §3.3/§3.4/§3.6；QA 红队 P0；`r0-v02-changes.md` |
 
 **v0.1 相对上游稿的关键修正（供 R2 对照）**：
 - **对齐修正**：R-WG §5.5 `CellFields` 草案在 `repr(C)` 下因 `owner` 对齐产生 3 B 填充（20 B）；本表重排为零填充 16 B（`C-01/H-*` 偏移为唯一权威）。
 - **`flow_dir` 语义**：按 D-01 改为“低 5 位等级、high 3 位方向；等级 0 方向清零；禁止 `8<<5`”，覆盖 R-WG §1.1.2 的“高 3 位方向 8=无下游”旧写法。
 - **EcoDynamic 粒度**：按任务书/D-01 采用 64×64 懒分配块（2–3 B/格），并明确第三字节 `aux` 默认不分配；R-WG 的 32×32 `ChunkWarm` 等价语义保留。
-- **阶段与预算**：PB §3.3 的 9 子步按 8 阶段合并；2b `grid_physics` 0.50 ms 纳入 2a+2b 合计 0.80 ms，并从 perception/planning/commit/cycles/events/publish 重分配保持 1024² 合计 4.00 ms；PathQueue 1.0 ms 守卫与规划 1.00 ms 的关系按 §4.2.1 冻结（GAP-P17）。
+- **阶段与预算**：PB §3.3 的 9 子步按 8 阶段合并；2b `grid_physics` 0.50 ms 纳入 2a+2b；v0.1 的“规划 1.00 ms＝0.30+0.70”已被 **v0.2 §4.2.1 取代**（规划峰值 0.80＝0.30+0.50；PathQueue 1.0 为峰值上限/硬守卫；常规/峰值两列）。
 - **存档段**：解决各专题 20–22 撞号（R-MM 的 mod_data/narrative_log/external_inputs、R-WX 的天气/信仰等）：统一 20 `mod_data`、21 `narrative_log`、22 `external_inputs`；`chunks_state` 置 10、`mods` 置 17、`patches` 置 19；旧随机根并入段 5、旧预留并入段 9、旧校验和迁至 footer；元素层/天气分区作为段 18/16 子区。
-- **`wb_api` 边界**：采纳 D-03/D-09，`wb_render` 只依赖 `wb_core+wb_api`；`wb_save` 不依赖 `wb_sim` 实现（经 `SaveSectionProvider`）；`wb_script` 只依赖 `wb_core+wb_api`；新增 `wb_mod`/`wb_net`/`wb_narrative` 为可选 L3/L2 crate。
+- **`wb_api` 边界**：采纳 D-03/D-09，`wb_render` 只依赖 `wb_core+wb_api`；`wb_save` 不依赖 `wb_sim` 实现（经 `SaveSectionProvider`）；`wb_script` 在 v0.2 改为**保留名不创建**；新增 `wb_mod`/`wb_net`/`wb_narrative` 为可选 L3/L2 crate。
+
+**v0.2 相对 v0.1 的关键修正（供 R2 对照）**：
+- **权威**：本文件为字段/SystemId/阶段/分频/crate/存档段号/预算唯一权威；`DECISIONS-BASELINE.md` §4 已改为指向本表；旧 1–30 十进制 SystemId、段 23–28、9 阶段表述全部作废。
+- **SystemId**：新增 `0x008B WIND`、`0x008C IGNITE`、`0x008D SPAWN`、`0x008E PATH_TIE`、`0x008F RUMOR`、`0x0090 CONTENT_GEN`、`0x0091 DOOM`；`BATTLE` 拆为 `COMBAT`（0x0052，阶段 6）+ `WAR`（0x006B，阶段 7）；别名表 §2.2.1；`freq.ron` 一致性检查 §2.2.2。
+- **crate**：active 13（CRATE-01..05、07..14）＋reserved 1（CRATE-06 `wb_script`）；`wb_data` 不改名；Bevy 0.20.1（`=0.20.1`，触发条件 `=0.18.1`）；I-02 B0 权重表数据机制、无新 crate。
+- **类型**：`TYPE-23..34` 补登记（`Location::Container`、`ItemTrack`、`ToolItem`、`EquipSlot`、`BlueprintDef`、`Stockpile/AcceptFilter`、`RecipeDef`、`WorkOrderDef`、`JobStep/Reservation`、`Change`、`ChunkDelta/EntityDelta`、`TerritoryField/ProminenceCell`）。
+- **存档**：段 0–22 唯一；`jobs_ops` 归段 11（含 `ops` 窗口 W=4096/硬顶 65536）；`ScheduledOp` 随 16C；BL-C-26 23–28 与 BL-C-23 段 26 作废。
+- **预算**：§4.2 改“常规负载/峰值负载”两列（1024² 常规 2.32 ms / 峰值 4.00 ms）；CA 全图 1.79 ms 禁常态（常规活跃块 0.3–0.6 ms，2a 峰值 0.60）；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.2–0.4 ms 摊销、规划峰值 0.80（0.30+0.50）；新增 §4.2.3 `DEG-01..07` 降级触发；GATE-08/13 更新。
+- **调度**：时间轮 4096 桶（覆盖 10.24 年）＋溢出表＋16C 重建；8 阶段＋`Publish` 子步统一；`FAITH` 信仰结算 owner=21；经济置信度 +410 Q12/周期。
+- **裁决登记**：§6.1 `R0-DEC-01..13`；其余 R1 open 项见 `synthesis/blueprint/r0-v02-changes.md` “待 R2 裁决”清单。
+
+### 6.1 v0.2 补充裁决登记（R0-DEC-*）
+
+| 编号 | 裁决 | 落点 | 依据 |
+|---|---|---|---|
+| `R0-DEC-01` | 权威优先级：本文件为字段/SystemId/阶段/分频/crate/存档段号/预算唯一权威；`DECISIONS-BASELINE §4` 仅作索引并指向本表 | 文件头、§0.1/0.4 | 主进程裁决 #1 |
+| `R0-DEC-02` | Bevy **0.20.1**（`=0.20.1`；新仓库未动工、视觉层 crate 占位；触发条件：已有 0.18 动工代码/0.20.1 阻塞→精确锁 `=0.18.1`） | `C-03/BEVY-01`、`C-03/ENV-01` | 主进程裁决 #2；D-03/BL-C-24 |
+| `R0-DEC-03` | `wb_script` 移出 active crate 列表：**保留名，不创建**；仅 `wb_api` 端口预留；I-01 B adopted，C-lite/D deferred；active 13 + reserved 1 | `C-03/CRATE-06`、`C-02/SYS-0004`、`C-04/BUD-SCRIPT/GATE-13` | 主进程裁决 #3；I-01 verdict |
+| `R0-DEC-04` | 内容 crate 保持 **`wb_data`**（不采用 `wb_content`）；I-03 B 分阶段（P0/P1/P2，P3 后置） | `C-03/CRATE-03`、§3.1.1 | 主进程裁决 #4；I-03 verdict |
+| `R0-DEC-05` | 经济置信度：D-05“+1/365 每日”按周期折算为 **+410 Q12/经济周期**（40 tick/周期，10 周期/年回满 4096）；08 §2B owner，参数入 `wb_data` 并计入 `data_hash` | `C-02/SYS-0068`、§5.2/08 | 主进程裁决 #9；CH-08 Q-08-01 |
+| `R0-DEC-06` | 信仰结算 owner＝**21 章 `FAITH` 系统**（`SYS-006E`，阶段 7，周期 40，IdMod(faith_id)，`BUD-CYC`）；08 章 §4 引用/读结算事实；`FaithState` 入段 16D | `C-02/SYS-006E`、`C-03/SAVE-16` | 主进程裁决 #9；CH-08 Q-08-02 |
+| `R0-DEC-07` | SystemId 补登 7 个（`SYS-008B..0091`）＋别名映射＋`BATTLE→COMBAT+WAR`；总表 71 行；`freq.ron` 一致性检查；阶段统一 8 阶段＋`Publish` 子步 | §2.1、§2.2.1、§2.2.2、§2.3 | 主进程裁决 #6 |
+| `R0-DEC-08` | 存档段统一 **0–22**；`jobs_ops` 归段 11；BL-C-26 23–28 与 BL-C-23 段 26 作废；R-MM D9–D11 统一编号（映射见 `r0-v02-changes.md`） | `C-03/SAVE-11`、§3.4 引言 | 主进程裁决 #7 |
+| `R0-DEC-09` | 预算 GAP-P17 新口径：1024² 4.00 ms 上限；CA 1.79 ms 全图最坏禁常态（常规活跃块 0.3–0.6 ms）；PathQueue 1.0 ms 峰值上限、常规 0.2–0.4 ms 摊销（超出节流/分帧）；规则 ≤0.30 ms、规划峰值 0.80 ms 共享；常规/峰值两列＋降级触发 `DEG-01..07` | §4.2、§4.2.1、§4.2.3、§4.3、`GATE-08` | 主进程裁决 #8；PB §3.3/§3.4/§3.6 |
+| `R0-DEC-10` | 新类型登记：`Location::Container`、`ToolItem` 等 `TYPE-23..34` 入 C-03；`Location::Consumed` 不变；`wb_ui` 非独立 crate | §3.2.1 | 主进程裁决 #9；CH-02/07/08/12 |
+| `R0-DEC-11` | 时间轮固定 **4096 桶**（覆盖 4096 tick＝10.24 年）＋溢出表；到期在阶段 1 `pop_due`；`ScheduledOp` 随 16C 入档/重建；13 章原 1024 桶作废 | §2.3 `C-02/WHEEL-01` | 主进程裁决 #9；vol-01/05；CH-02 |
+| `R0-DEC-12` | I-02 B0：权重/效用/参数表作为**数据机制**（离线调参→可读 RON 表→纯 Rust 确定性求值＋可解释理由），无新 crate；AI 主路径仍为规则/效用；B1/C deferred、D rejected | §3.1.1、`C-03/CRATE-03` | 主进程裁决 #5；I-02 verdict |
+| `R0-DEC-13` | 预算语义：墙钟毫秒仅作验收目标/降级触发/遥测；逻辑调度一律用固定工作量（活跃块、元素格、A* 扩展、评估次数、请求条数），墙钟不决定单步结果 | §4 引言、§4.2.3 铁律 | PB §0.3 规则 5；QA 红队 P0 |
 
 ---
 
@@ -826,15 +855,17 @@ wb_headless ─▶ wb_sim/wb_save/wb_world/wb_path/wb_data/wb_api/wb_core（+可
 
 | 编号 | 事项 | 当前处置 | owner/验证 |
 |---|---|---|---|
-| `R0-OPEN-01` | 本表为“冻结候选 v0.1”，需主进程确认后对 R1 生效；是否将四表分别镜像到 03/12/13/02 章的引用骨架由主进程决定 | 等待主进程裁决；不修改其他文件 | 主进程 |
+| `R0-OPEN-01` | v0.2 已按主进程裁决生效（权威优先级、Bevy 0.20.1、`wb_script` 保留、SystemId 补登、段 0–22、GAP-P17 口径等，见 §6.1 `R0-DEC-01..13`）；R2 以本文件为唯一权威审校，`DECISIONS-BASELINE §4` 仅索引 | 已生效；R2 复核各章引用可解析 | 主进程/R2 |
 | `R0-OPEN-02` | 2b 元素层 0.50 ms、粗格气候重建 <2 ms、2048² 2b 1.50 ms 均为 `[推算/待实测]`（GAP-P15） | 已冻结为设计目标，CI 待激活；实测后按变更流程调数（不改行号） | 19/04/13；GAP-P15 |
 | `R0-OPEN-03` | `EcoDynamic` 第三字节 `aux` 语义尚未分配（默认不分配）；若启用须登记新子编号与 1 B/格内存 | 预留在 C-01/W-01；不启用不入预算 | 04/13；变更流程 |
 | `R0-OPEN-04` | 压力档 2048² 未给逐阶段分配，仅总 P95≤12 ms 与 2b 上限（R-WG 2.5 ms/活跃 256k） | 仅冻结总门禁；逐阶段分配待 GAP-P18 整机基准后补 | 13/16；GAP-P18 |
-| `R0-OPEN-05` | 渲染全部数字（16.6 ms、8.8 ms、128 MiB、可见 ≤5,000）依赖 `render-demo` 实测；脚本 0.1–0.2 ms 依赖 `script-bench` | 已标 `[待实测 GAP-P02/P03]`；不写成已达标 | 10/25/23/20；GAP-P02/P03 |
+| `R0-OPEN-05` | 渲染全部数字（16.6 ms、8.8 ms、128 MiB、可见 ≤5,000）依赖 `render-demo` 实测；脚本 0.1–0.2 ms 依赖 `script-bench`（`wb_script` 保留不建，重访后再评） | 已标 `[待实测 GAP-P02/P03]`；不写成已达标 | 10/25/23/20；GAP-P02/P03 |
 | `R0-OPEN-06` | 段号相对草案 12 旧表的迁移细节（旧档 → 新段号）需 12 章给出迁移器与旧档金样 | 本表只冻结新段号；迁移失败必须报 `LoadError`，不得静默读错 | 12/23；GAP-P19 |
 | `R0-OPEN-07` | 17 步生成管线与 `WORLDGEN` 子种子槽是否还需扩展、`content_hash` 金值矩阵 | 保留 R-WG 17 步与槽 0–15 冻结，16–31 预留；实测后按 GAP-P16 补 | 03；GAP-P16 |
 | `R0-OPEN-08` | `SystemId` 0x8000–0xFFFF 的 Mod 分配表必须随存档段 17 和 `content_hash` 保存；Mod 冲突/重排规则需 23 章细化 | 本表冻结区间与保存位置；具体算法归 23 | 23；变更流程 |
+| `R0-OPEN-09` | 13 章 R1 稿仍按 v0.1 写 planning 1.00（0.30+0.70）与时间轮 1024 桶；09 章/13 章需按 v0.2 回改（planning 0.80、PathQueue 1.0 峰值上限、时间轮 4096） | R2 必改项；见 `r0-v02-changes.md` 影响章节 | 09/13；R2 |
+| `R0-OPEN-10` | 其余 R1 open 项（`corpses/meals/detritus_pool` 段归属、`JOB_CLAIM` 周期 4 vs 1、`Change`/`CommandKind` 边界、GAP-P15 等）未在本版裁决 | 列入 `r0-v02-changes.md` “待 R2 裁决”清单，R2/主进程处理 | 主进程/R2 |
 
 ---
 
-> **完**。本文件 v0.1 仅冻结契约，不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。
+> **完**。本文件 **v0.2（2026-12-17）** 为字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；修订清单见 `synthesis/blueprint/r0-v02-changes.md`，裁决记录见 `synthesis/CONFLICT_ADJUDICATION.md` §F。不修改任何其他蓝图正文或专题稿；一切跨章偏差请走 `INBOX.md` 的 `[CONTRACT-CHANGE]` 流程。

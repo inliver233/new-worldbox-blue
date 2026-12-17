@@ -488,7 +488,8 @@
       "id": "blueprint",
       "probe": "audio_plan_build",
       "agent": "abc5d42f45acd8066",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:11:48.724Z"
     },
     {
       "id": "blueprint",
@@ -514,6 +515,54 @@
       "id": "prototype",
       "probe": "prototype_path_bench",
       "agent": "a526fc05707f91799",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_economy_bench",
+      "agent": "a5d41a78f5570ae41",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_weather_elem_bench",
+      "agent": "ae1cf53b13f6a2e55",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_save_bench",
+      "agent": "x",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_early_review",
+      "agent": "a30b88b3747e64db2",
+      "status": "dispatched"
+    },
+    {
+      "id": "ext",
+      "probe": "ext_det_testing_tooling",
+      "agent": "a8166b62355923891",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i1_wbapi",
+      "agent": "a95ad6a16c4418a8d",
+      "status": "dispatched"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i1_wbworld",
+      "agent": "af3ebfd4944a6c3be",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "r0_v02_verification",
+      "agent": "a82a10dcc08301ded",
       "status": "dispatched"
     }
   ]

@@ -300,7 +300,8 @@ pub fn run_water(
     }
     let mut cursor = world.water_cursor % n;
     let mut done = 0u32;
-    while done < WATER_CHUNK_BUDGET {
+    let per_tick = WATER_CHUNK_BUDGET.min(n as u32);
+    while done < per_tick {
         let ci = world.water_chunks[cursor] as usize;
         let len = world.chunks[ci].cells.len() as u32;
         if !budget.take(len) {

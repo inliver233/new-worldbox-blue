@@ -262,7 +262,7 @@
 - `math.rs:37` “SIN_LUT 各项为正确舍入到最近 f32” 对 index 128（1.2246469e-16 而非 0）不严格成立。
 - `math.rs:406` `fast_ln` “正有限数实测相对误差约 1.3e-7” 未限定远离 1 的区域；近 1 应看绝对误差。
 - `hash.rs:9` `StateHasher 用于 world_hash / StateHash` vs `DEV_STANDARDS.md:159` `world_hash` 用 blake3、禁止 FNV-1a 逐字节校验；`CONTRACTS-R0.md:371` 要求 blake3 包装。
-- `crates/wb_api/src/lib.rs:83` 等占位文档称“类型清单待 CONTRACTS-R0 冻结后填充”，而 R0 已冻结 22 类（`:403-428`）；I1-wbapi 应直接按 R0 TYPE-01…22 落地而非另起名（`Command`/`Intent` 等部分旧称与 R0 `CommandBatch`/`Intent`/`Issuer` 不完全同名，需映射）。
+- `crates/wb_api/src/lib.rs:13` 等占位文档称“类型清单待 CONTRACTS-R0 冻结后填充”，而 R0 已冻结 22 类（`CONTRACTS-R0.md:403-428`）；I1-wbapi 应直接按 R0 TYPE-01…22 落地而非另起名（`Command`/`Intent` 等部分旧称与 R0 `CommandBatch`/`Intent`/`Issuer` 不完全同名，需映射）。
 - `README.md:75` 称 `rust-toolchain.toml` “固定 stable”，实为未钉死版本；`DEV_STANDARDS.md:28` 自认待改。
 - `docs/DEV_STANDARDS.md:117` 写 `TICKS_PER_YEAR = 400`，代码为 `TimeConsts::YEAR_TICKS`（命名差异）。
 - `docs/DEV_STANDARDS.md:132-135` 写“RNG 状态、累计计数器与 salt 游标是权威状态：入存档”，与 `CONTRACTS-R0.md:354-358` “salt 是固定标签，不是计数器；删除各系统 salt 计数器入档（C-09）”冲突；game docs 需更新以 R0 为准。

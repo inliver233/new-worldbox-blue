@@ -47,7 +47,7 @@ pub fn walk_cost(biome: u8) -> u16 {
 pub fn classify_land(elev: i16, temp: i8, moist: u8) -> u8 {
     if elev > 2600 && temp < 3 {
         B_ALPINE
-    } else if elev > 2200 {
+    } else if elev > 2000 {
         B_MOUNTAIN
     } else if temp <= -3 {
         B_TUNDRA
@@ -222,8 +222,8 @@ pub const SPECIES: [SpeciesDef; SPECIES_COUNT] = [
         flee_radius: 0,
         adult_age: 260,
         lifespan: 7000,
-        birth_cd: 360,
-        birth_chance_pm: 40,
+        birth_cd: 420,
+        birth_chance_pm: 24,
         birth_energy_min: 1950,
         birth_hunger_max: 1150,
         birth_energy_cost: 450,

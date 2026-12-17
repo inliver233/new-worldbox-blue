@@ -1008,5 +1008,300 @@ seed_herb(0.80) --herb_garden 100t--> herb_common×3 (+herb_blood@100‰) ──
 
 ---
 
+## 4. 科技与时代树
+
+### 4.1 时代定义与进入条件（`eras.ron`，E0–E6，与 `CONTENT_WORLD_LORE.md` §2 一致）
+
+时代是**政权级**（`Realm.era`）而非全球强制；世界时代 = 各政权按人口加权的众数，只影响 UI 徽记/音乐/天气主题与时代事件。进入条件由 `wb_sim::civ::check_era(realm, world) -> Eras{ready, missing}` 在年 400 tick 检查；推进只写 `Fact::EraAdvanced` 与 `Realm.era`，不改成员表、不凭空生成人口或物。**已进入的时代不回退**。
+
+| EraId | id | 中文名 | 一句话定义 | 代表科技（本表 id） | 进入条件（人口 / 科技数 / 资源设施 / 信仰组织 / 其它）[设计初值，源: LORE §2.2] | 世界规则开关 |
+|---:|---|---|---|---|---|---|
+| 0 | `stone_age` | 石器时代 | 火、采集、狩猎与临时营地；无固定粮仓 | `fire_keeping`, `stone_tools`, `foraging`, `hunting`, `fishing`, `hide_working`, `oral_tradition` | 开局默认 | 固定 |
+| 1 | `tribe_age` | 部落时代 | 定居长屋/帐篷、酋长与祭火；余粮与分工出现 | `settled_farming`, `pottery`, `herding`, `weaving`, `permanent_housing`, `masonry_basic`, `tribal_chiefdom`, `fire_ritual`, `brewing` | 单聚落 ≥12 名册成员（≥3 户）；已学科技 ≥2；火种建筑 1 + 存粮 ≥1 个经济周期（40 tick）；`shrine`/图腾 ≥1 或多数信仰 `Folk`；定居 ≥400 tick | 固定 |
+| 2 | `bronze_age` | 青铜时代 | 冶炼、城墙、祭祀建制化；工坊与分工等级 | `smelting`, `bronze_tools`, `masonry`, `walled_town`, `bronze_weapons`, `organized_shrine`, `cistern_irrigation`, `glassmaking` | 人口 ≥60；已学科技 ≥6；工坊 L1 + 持续 `Ore` 供给（自产或贸易到达）；有圣地且 `favor ≥ 10` 或 `Faith.kind ≥ Organized`；至少 1 座住房升级；聚落等级 ≥ Village | 固定 |
+| 3 | `classical_age` | 古典时代（铁器） | 铁器、文字、法典、学馆与常备军；帝国可能 | `iron_tools`, `iron_weapons`, `writing`, `code_of_law`, `academy`, `coinage`, `engineering`, `cavalry`, `alchemy`, `medicine` | 人口 ≥150；已学科技 ≥12；`academy` + 都城（Capital）+ 聚落数 ≥2；国教 `Organized` 且信徒 ≥30%；政体 `Kingdom` 或 `Republic/League`；`writing` 已学 | 固定 |
+| 4 | `medieval_age` | 中世纪 | 封建契约、骑士/重甲、大庙或教堂、行会与纹章 | `feudalism`, `heavy_cavalry`, `guilds`, `cathedral`, `printing`, `crossbow`, `mechanical_mill`, `banking` | 人口 ≥300；已学科技 ≥20；城墙 + 大庙/大祭坛；`Weapon` 稳定产出；`state_faith` 已设且 `favor ≥ 20`；`Realm.rank ≥ Kingdom`；至少 1 个附庸/骑士团或等价 `heavy_cavalry` | 固定（默认终局时代） |
+| 5 | `steam_age` | 蒸汽时代（可选） | 煤铁、蒸汽机、铁路与工厂；城市人口爆发 | `steam_engine`, `steel`, `railway`, `factory`, `firearms`, `coal_mining`, `sanitation` | 人口 ≥800（或都城 ≥ City）；已学科技 ≥30；`Ore + Ingot` 累计 ≥400 且工坊 L3；大学/学馆 L2；`favor ≥ 30` 或世俗化（`piety ≤ 0` 亦可）；`ingenuity` 发现已解锁 | `world_rule.era_steam`，默认 **false** |
+| 6 | `mythic_age` | 灵能·神话复兴（可选） | 神迹常态化、圣地扩建、神使巡游、古物复兴 | `consecrated_lands`, `avatar_path`, `relic_craft`, `myth_accord`, `oracle`, `aether_forging` | 人口 ≥400；已学科技 ≥20；圣地 ≥1 + 持有 `Relic ≥ 1`；`favor ≥ 60`；信仰多样性 ≥2 且至少 1 次 `Fact::MiracleWitnessed`；`Era ≥ classical_age` | `world_rule.era_mythic`，默认 **false**（需 `no_deities=false`） |
+
+> 时代事件（`era_events.ron`，见 LORE §2.3）：`first_fire`、`first_burial`、`tribe_formed`、`first_harvest`、`first_raid`、`first_bronze_pour`（`smelt_bronze` 完成）、`first_wall`、`shrine_raised`、`law_proclaimed`、`academy_founded`、`first_coin`、`crown_anointed`、`guild_charter`、`holy_war_called`、`first_engine`、`first_rail`、`miracle_renewal`、`avatar_walks`。科技与时代只是这些事件的**数据触发条件**，事件效果仍走既有系统。
+
+### 4.2 科技字段（`TechDef`）
+
+| 字段 | 类型 | 必填 | 语义 / 取值 | 校验 |
+|---|---|---|---|---|
+| `id` | `TechId` | 是 | 全局唯一；`领域_对象` | 唯一 |
+| `name_zh` | `String` | 是 | 基准中文名（可被文化变体覆盖） | ≤10 字 |
+| `era` | `EraId` | 是 | 所属时代 E0–E6 | 0..=6 |
+| `requires` | `[TechId]` | 否 | 前置科技（DAG 边）；空 = 根节点 | 全部存在；无环（Kahn） |
+| `cost` | `TechCost{points, items}` | 是 | 研究点 + 一次性资源（千分比整数） | `points ∈ 15..=300` |
+| `learn` | `LearnReq{facility, facility_level, learners, skill, min_skill}` | 是 | 学习设施/等级、在场学习者数、技能门槛 | 设施存在；`learners ∈ 1..=4` |
+| `unlocks` | `Unlocks` | 是 | `buildings[], recipes[], jobs[], items[], units[], policies[], powers{}, work_mult, maintenance, enables_era` | 引用存在；`work_mult ∈ 1000..=2000` |
+| `knowledge_req` | `u16` | 否 | 聚落知识（0–1000）门槛，默认 0 | — |
+| `discovery` | `Option<DiscoveryReq>` | 否 | 事件/贸易/征服/机遇发现条件（`DiscoveryDef`） | — |
+| `names` | `Option<[RaceNameVariant]>` | 否 | 文化/种族命名变体（§4.4） | 前缀/后缀在词表内 |
+
+### 4.3 科技总表（54 项，按时代）
+
+> 列说明：**前置** = `requires`；**学习** = `设施 Lx / 学习者数 / 技能门槛`；**研究点** = `cost.points`（另需 `cost.items` 时在括号内写材料，如 `+木16+矿12`）；**解锁** = 建筑 / 配方 / 职业 / 单位 / 政策 / 神力效率（`powers` 千分比，如 `fire 1150` = 神力效率 ×1.15，实现取“效果千分比”）。`work_mult` 为全局工作乘子（千分比，默认 1000）。
+
+#### E0 石器时代（7 项）
+
+| id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
+|---|---|---|---|---|---|
+| `fire_keeping` | 守火 | — | `campfire` L1 / 1 / firekeeping 0 | 20 | 建筑 `campfire`；配方 `roast_meat, make_firewood, make_torch, make_tea`；职业 `campfire_keeper`；神力 `fire 1100` |
+| `stone_tools` | 石器 | `fire_keeping` | `workshop` L1 / 1 / carpentry 0 | 25 | 建筑 `minehead, lumber_camp`；配方 `forge_stone_axe, forge_stone_pick`；工具 `stone_axe, stone_pick, stone_hammer`；职业 `miner, lumberjack` |
+| `foraging` | 采集 | — | `campfire` L1 / 1 / foraging 0 | 15 | 职业 `forager, herbalist`；可采集物 `berries, root_veg, mushroom, flax, hemp_fiber, clay, sand, salt, resin, bark` |
+| `hunting` | 狩猎 | `stone_tools` | `campfire` L1 / 1 / hunting 0 | 20 | 职业 `hunter`；建筑 `trap_works, beast_pen, bone_tent`；工具 `spear_tool`；单位 `hunter` |
+| `fishing` | 渔业 | `stone_tools` | `weir` L1 / 1 / fishing 0 | 20 | 建筑 `weir, dock, reef_hall`；配方 `fish_weir`；职业 `fisher`；工具 `fishing_net` |
+| `hide_working` | 制皮 | `hunting` | `campfire` L1 / 1 / leatherwork 0 | 20 | 建筑 `tent, tannery`；配方 `tan_leather`；护甲 `hide_armor, leather_cap`；职业 `tanner` |
+| `oral_tradition` | 口传 | `fire_keeping` | `campfire` L1 / 2 / lore 0 | 20 | 建筑 `shrine, totem, cemetery`；物品 `totem_ancestor`；职业 `shaman`；允许 `Folk` 信仰；政策 `oral_law` |
+
+#### E1 部落时代（8 项）
+
+| id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
+|---|---|---|---|---|---|
+| `settled_farming` | 定居农耕 | `foraging, stone_tools` | `campfire` L1 / 2 / farming 0 | 40 (+木8) | 建筑 `farm_plot, orchard, granary, mill, bakery`；配方 `grow_grain, grow_flax, grow_vegetable, grow_grape, mill_flour, bake_bread, make_cheese, make_pemmican, make_cake`；职业 `farmer, miller, baker`；`enables_era: tribe_age` |
+| `pottery` | 陶器 | `fire_keeping` | `workshop` L1 / 1 / pottery 0 | 30 | 建筑 `pottery, kiln`；配方 `make_pottery, make_brick`；物品 `porcelain`；职业 `potter` |
+| `herding` | 畜牧 | `hunting` | `corral` L1 / 1 / animal_handling 0 | 35 | 建筑 `corral, yurt, apiary, hatchery, mammoth_pen`；配方 `shear_wool, milk_animal, make_kumis`；职业 `herder, beastmaster` |
+| `weaving` | 纺织 | `hide_working, settled_farming` | `weaver` L1 / 1 / weaving 0 | 35 | 建筑 `weaver`；配方 `spin_wool, weave_cloth, weave_linen, make_felt, make_sailcloth, make_rope, sew_tunic, sew_robe, sew_fur_cloak, sew_armor_padded, make_bandage`；职业 `weaver` |
+| `permanent_housing` | 定居长屋 | `settled_farming, masonry_basic` | `workshop` L1 / 2 / carpentry 1 | 40 | 建筑 `house_small, house_large, longhouse, tree_dwelling`；升级链 `hut→house_small→house_stone→house_large` |
+| `masonry_basic` | 夯土砌筑 | `stone_tools` | `quarry` L1 / 1 / masonry 0 | 30 | 建筑 `quarry, storehouse, round_tent`；配方 `cut_stone, make_charcoal, make_lime`；职业 `quarryman` |
+| `tribal_chiefdom` | 酋邦 | `oral_tradition, settled_farming` | `town_hall` L1 / 2 / governing 1 | 45 | 建筑 `town_hall`；政策 `chiefdom, tribute`；职业 `tax_collector`；政体 `Chiefdom`；`enables_era: tribe_age` |
+| `fire_ritual` | 祭火 | `oral_tradition, fire_keeping` | `shrine` L1 / 1 / religion 1 | 30 | 建筑 `hearth_shrine`；物品 `totem_hearth`；配方 `make_totem_hearth`；允许 `Organized` 信仰；神力 `fire 1150, bless 1100` |
+| `brewing` | 酿造 | `settled_farming, pottery` | `brewery` L1 / 1 / brewing 0 | 30 | 建筑 `brewery`；配方 `brew_ale, brew_beer, make_wine, make_mead`；物品 `ale, beer`；职业 `brewer` |
+
+#### E2 青铜时代（8 项）
+
+| id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
+|---|---|---|---|---|---|
+| `smelting` | 冶炼 | `masonry_basic, fire_keeping` | `forge` L1 / 2 / smelting 1 | 60 (+木12+矿10) | 建筑 `forge, burning_forge, ember_vault`；配方 `smelt_copper, smelt_tin, smelt_bronze, smelt_iron, make_cart`；职业 `smelter`；物品 `ingot_copper, ingot_tin` |
+| `bronze_tools` | 青铜工具 | `smelting, stone_tools` | `forge` L1 / 2 / smithing 1 | 70 | 工具升级；`work_mult: 1300`（工艺类）；物品 `ingot_bronze`；解锁青铜兵种前置 |
+| `masonry` | 砌筑 | `masonry_basic` | `quarry` L2 / 2 / masonry 2 | 55 | 建筑 `house_stone, kiln, cold_cellar, deep_hall`；配方 `make_brick, make_lime`；`work_mult: 1100`（建造） |
+| `walled_town` | 城墙 | `masonry, bronze_tools` | `quarry` L2 / 2 / masonry 2 | 70 | 建筑 `stone_wall, gate`；政策 `fortify`；单位 `militia, spearman` |
+| `bronze_weapons` | 青铜兵器 | `bronze_tools` | `forge` L1 / 2 / smithing 2 | 70 | 建筑 `barracks, armory`；配方 `forge_bronze_sword`；物品 `bronze_sword, bronze_axe, bronze_cuirass, round_shield`；单位 `bronze_infantry, archer` |
+| `organized_shrine` | 建制祭祀 | `fire_ritual, masonry_basic` | `temple` L1 / 2 / religion 2 | 65 | 建筑 `temple, sun_altar, sun_dais, tide_shrine, dragon_shrine`；`Faith.kind` 可升 `Organized`；神力 `bless 1100, consecrate 1100` |
+| `cistern_irrigation` | 水窖灌溉 | `settled_farming, masonry_basic` | `cistern` L1 / 1 / masonry 1 | 50 | 建筑 `cistern`；`drought` 下农田效率不减；`work_mult: 1050`（农业） |
+| `glassmaking` | 玻璃 | `pottery, smelting` | `kiln` L1 / 1 / glassmaking 0 | 45 | 配方 `make_glass`；物品 `glass, perfume`；`work_mult: 1100`（奢侈品） |
+
+#### E3 古典时代（10 项）
+
+| id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
+|---|---|---|---|---|---|
+| `iron_tools` | 铁器 | `bronze_tools, smelting` | `forge` L2 / 3 / smelting 2 | 90 (+木16+矿12) | 建筑 `smithy`；配方 `forge_iron_axe, forge_iron_pick, forge_iron_spear, make_longbow`；职业 `blacksmith`；`work_mult: 1400`（工艺类） |
+| `iron_weapons` | 铁兵 | `iron_tools, bronze_weapons` | `smithy` L1 / 3 / smithing 3 | 100 | 配方 `forge_iron_sword, forge_chainmail`；物品 `iron_sword, iron_spear, iron_helmet, scale_armor`；单位 `legionary`；`work_mult: 1100`（军事） |
+| `writing` | 文字 | `tribal_chiefdom, pottery` | `workshop` L2 / 2 / lore 1 | 80 | 配方 `make_paper, make_ink, make_clay_tablet, make_map`；物品 `paper, ink, clay_tablet, scroll_basic`；`work_mult: 1100`（研究） |
+| `code_of_law` | 法典 | `writing, tribal_chiefdom` | `town_hall` L1 / 2 / law 1 | 100 (+纸8) | 建筑 `court_house, palace, amphitheater`；配方 `write_codex`；物品 `codex_law`；政策 `law_code`；稳定度 +5；触发 `law_proclaimed` |
+| `academy` | 学馆 | `writing` | `academy` L1 / 3 / lore 2 | 110 (+纸12+石8) | 建筑 `academy`；职业 `scholar, teacher`；`work_mult: 1250`（研究）；触发 `academy_founded` |
+| `coinage` | 铸币 | `smelting, writing` | `mint` L1 / 2 / minting 1 | 90 (+铜锭4) | 建筑 `mint`；配方 `mint_coin, mint_gold_coin, make_jewelry`；物品 `coin, coin_gold`；解锁 T2 贸易/工资；触发 `first_coin` |
+| `engineering` | 工程 | `masonry, iron_tools` | `quarry` L2 / 3 / masonry 3 | 120 (+木20+石20) | 建筑 `bridge, aqueduct, colosseum`；政策 `public_works`；`work_mult: 1150`（建造） |
+| `cavalry` | 骑兵 | `herding, bronze_weapons` | `stable` L1 / 2 / riding 1 | 80 | 建筑 `stable`；单位 `lancer, horse_archer`；`work_mult: 1100`（军事） |
+| `alchemy` | 炼金 | `glassmaking, writing` | `alchemist` L1 / 2 / alchemy 1 | 90 (+玻璃2) | 建筑 `alchemist`；配方 `make_potion_heal, make_potion_antidote, make_potion_fever, make_poison, make_fire_flask`；职业 `alchemist` |
+| `medicine` | 医道 | `writing, settled_farming` | `shrine` L1 / 1 / medicine 1 | 85 (+草8) | 职业 `healer, caretaker`；配方 `make_salve` 效率 +20%；政策 `quarantine`；神力 `heal 1100` |
+
+#### E4 中世纪（8 项）
+
+| id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
+|---|---|---|---|---|---|
+| `feudalism` | 封建 | `code_of_law, iron_weapons` | `keep` L1 / 3 / governing 2 | 140 (+铁锭6) | 建筑 `manor, keep`；政策 `fief, feudal_levy`；单位 `knight`；政体 `Kingdom` |
+| `heavy_cavalry` | 重骑 | `cavalry, iron_weapons` | `stable` L2 / 3 / riding 3 | 150 (+铁锭10) | 配方 `forge_plate`；物品 `plate_armor, war_hammer, lance`；单位 `knight, heavy_cavalry`；`work_mult: 1100`（军事） |
+| `guilds` | 行会 | `coinage, iron_tools` | `workshop` L2 / 3 / smithing 3 | 150 (+木16+铁4) | 建筑 `warehouse_large`；`work_mult: 1600`（工艺类）；政策 `guild_charter`；触发 `guild_charter` 事件 |
+| `cathedral` | 大庙 | `organized_shrine, masonry` | `temple` L2 / 4 / religion 3 | 160 (+石24+大理石6) | 建筑 `cathedral`；政策 `state_faith`；神力 `bless 1200, consecrate 1150` |
+| `printing` | 印刷 | `writing, academy` | `printing_house` L1 / 2 / lore 3 | 130 (+纸10) | 建筑 `printing_house, library`；配方 `make_scroll`；物品 `book_herbal, book_craft, book_star, book_holy`；`work_mult: 1150`（研究） |
+| `crossbow` | 弩 | `iron_tools, engineering` | `smithy` L1 / 2 / carpentry 2 | 100 (+铁锭4) | 配方 `forge_crossbow`；物品 `crossbow, bolt`；单位 `crossbowman`；建筑防御 + |
+| `mechanical_mill` | 机械磨坊 | `engineering, settled_farming` | `mill` L1 / 2 / carpentry 2 | 110 (+木12+铁锭2) | `mill` 效率 `work_mult: 1500`（磨粉）；`bakery` 效率 +10% |
+| `banking` | 钱庄 | `coinage, writing` | `mint` L1 / 2 / accounting 2 | 130 (+金锭1) | 解锁 T2 商队信贷/贸易路线；`caravanserai` 容量 +50%；政策 `tariff`；`work_mult: 1200`（贸易） |
+
+#### E5 蒸汽时代（7 项，可选；`world_rule.era_steam`）
+
+| id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
+|---|---|---|---|---|---|
+| `steam_engine` | 蒸汽机 | `mechanical_mill, iron_tools` | `workshop` L3 / 4 / smithing 4 | 200 (+钢4+铁锭8) | 建筑 `factory`；政策 `steam_power`；`work_mult: 1200`（工业） |
+| `steel` | 钢 | `steam_engine, iron_tools` | `forge` L2 / 3 / smelting 4 | 180 (+煤16) | 配方 `smelt_steel`；物品 `ingot_steel`；`work_mult: 1250`（冶炼） |
+| `railway` | 铁路 | `steam_engine, engineering` | `factory` L1 / 3 / masonry 3 | 220 (+钢8+铁锭10) | 建筑 `rail`；触发 `first_rail`；贸易路线成本 −40% |
+| `factory` | 工厂 | `steam_engine, guilds` | `workshop` L3 / 4 / carpentry 3 | 210 (+砖16+钢4) | 建筑 `factory`；批量配方 ×2；`work_mult: 1400`（工艺类） |
+| `firearms` | 火器 | `steam_engine, iron_weapons` | `smithy` L2 / 3 / smithing 4 | 200 (+钢6+煤8) | 物品 `fire_lance, cannon, powder_keg`；单位 `line_infantry, artillery`；`work_mult: 1150`（军事） |
+| `coal_mining` | 煤铁开采 | `steam_engine, masonry` | `minehead` L2 / 3 / mining 3 | 170 (+铁镐4) | `coal` 产出 +50%；深层矿；`smelt_steel` 效率 +15% |
+| `sanitation` | 公共卫生 | `medicine, masonry` | `town_hall` L2 / 2 / medicine 3 | 160 (+石灰12) | 建筑 `infirmary`；瘟疫死亡率 −30%；`work_mult: 1200`（医疗） |
+
+#### E6 灵能·神话复兴（6 项，可选；`world_rule.era_mythic` 且 `no_deities=false`）
+
+| id | 中文名 | 前置 | 学习 | 研究点 | 解锁 |
+|---|---|---|---|---|---|
+| `consecrated_lands` | 圣地 | `cathedral, code_of_law` | `temple` L2 / 4 / religion 4 | 240 (+大理石10+灵晶4) | 建筑 `avatar_shrine, consecrated_sanctum`；神力 `consecrate 1300, bless 1250` |
+| `avatar_path` | 神使道 | `consecrated_lands, writing` | `avatar_shrine` L1 / 3 / religion 4 | 260 (+符文石4) | 建筑 `myth_gate`；`summon_myth` 冷却 −30%；单位 `avatar`；神力 `summon_myth 1200` |
+| `relic_craft` | 古器重铸 | `consecrated_lands, coinage` | `relic_vault` L1 / 3 / lore 4 | 260 (+灵尘4+金锭2) | 建筑 `relic_vault`；可重铸 `relic_*`；神力 `relic_grant 1100` |
+| `myth_accord` | 神话契约 | `avatar_path, herding` | `roost_tower` L1 / 3 / religion 4 | 280 (+龙蜕1) | 建筑 `roost_tower`；单位 `wyvern_rider`；神力 `summon_myth 1250` |
+| `oracle` | 神谕 | `consecrated_lands, writing` | `temple` L2 / 3 / religion 4 | 220 (+圣典1) | 政策 `oracle`；灾害预警 +100 tick；神力 `inspire 1200` |
+| `aether_forging` | 灵锻 | `relic_craft, steel` | `forge` L3 / 4 / smithing 5 | 300 (+灵晶8+钢6) | 配方 `make_elixir_life, magic_glaive, rune_stone`；物品 `aether_dust, rune_stone, magic_glaive`；`work_mult: 1300` |
+
+### 4.4 科技命名前后缀与文化变体
+
+**规则**：`id` 与 `name_zh` 为基准（学院/通用语）；每种文化可在 `TechDef.names` 提供 `prefix + root + suffix` 变体，渲染时 `name = prefix + root_zh + suffix`，id 不变（存档/事件/外键永用 id）。`loc.tech.<id>.name` 为兜底；变体缺失时回退基准名。科技名长度 3–8 字；不得与建筑/物品重名。
+
+| 文化/种族（NameBase） | 前缀词表（领域） | 后缀词表（体裁） | 示例变体（对应 tech id） |
+|---|---|---|---|
+| 炉民 `nb_hearth_zh` | 耕、织、冶、礼、律、学 | 术、法、制、典 | 冶铁术（`iron_tools`）、礼法典（`code_of_law`）、耕织制（`settled_farming`）、守火法（`fire_keeping`） |
+| 逐水民 `nb_nomad_zh` | 牧、雷、风、骑、帐 | 法、约、礼 | 牧马法（`herding`）、雷鼓礼（`fire_ritual`）、骑风术（`cavalry`） |
+| 沙商民 `nb_dune_zh` | 契、算、泉、铸、驿 | 术、约、制 | 铸币制（`coinage`）、水窖术（`cistern_irrigation`）、商契约（`banking`） |
+| 矮人 `nb_dwarf_norse` | 锻、铭、契、山、炉 | 法、约、诀 | 锻铁法（`iron_tools`）、山契约（`masonry`）、铭炉诀（`smelting`） |
+| 精灵 `nb_elf_syl` | 林、息、岁、叶、星 | 诀、礼、典 | 林息诀（`fire_ritual`）、岁历典（`writing`）、叶织礼（`weaving`） |
+| 兽人 `nb_wild_tongue` | 裂、血、鼓、战、骨 | 祭、法、道 | 血鼓战道（`bronze_weapons`）、裂骨祭（`hunting`） |
+| 哥布林 `nb_wild_tongue` 变体 | 拾、巧、坑、陷、机 | 窍、法 | 拾荒窍（`foraging`）、陷阱法（`hunting`）、坑机术（`engineering`） |
+| 海民 `nb_sea_poly` | 潮、渊、帆、珠、汐 | 礼、术、歌 | 潮汐礼（`fishing`）、帆航术（航海）、珠贝歌（`glassmaking`） |
+| 蜥蜴人 `nb_lizard_swamp` | 日、泥、鳞、卵、沙 | 祭、法 | 日轮祭（`organized_shrine`）、泥耕法（`settled_farming`） |
+| 半人马 `nb_nomad_zh` 变体 | 风、蹄、星、草、弓 | 礼、术、歌 | 星象歌（`writing`）、竞风礼（`cavalry`） |
+| 巨民 `nb_giant_frost` | 霜、石、骨、山、歌 | 歌、法、誓 | 霜骨歌（`oral_tradition`）、石环誓（`masonry_basic`） |
+| 龙裔 `nb_dragon_high` | 焰、蜕、脉、鳞、炉 | 仪、典、约 | 龙焰仪（`smelting`）、蜕骨典（`relic_craft`）、脉炉仪（`steam_engine` 变体） |
+| 通用/学院 `nb_common_lat` | 冶铸、法典、工程、医道 | 学、术、论 | 冶铸论（`smelting`）、法典学（`code_of_law`）、工程术（`engineering`） |
+
+> **校验**：`validate()` 检查 `names` 的前缀/后缀均在该文化 `NameBase.lexicon` 或 `tech_affix` 词表内；每个时代至少 2 个变体示例；禁止变体名与建筑/物品 `name_zh` 冲突。内容生产时可按「文化 × 科技」批量生成变体表（54 科技 × 12 文化 ≈ 648 条文本，进本地化键 `loc.tech.<id>.name@<race>`）。
+
+### 4.5 解锁条件汇总（人口 / 建筑 / 资源 / 信仰 / 研究点）与发现机制
+
+| 条件类 | 作用点 | 阈值示例（`[设计初值]`） | 数据位置 |
+|---|---|---|---|
+| 人口 | 时代进入 / 部分科技 | `tribe_age` ≥12；`bronze_age` ≥60；`classical_age` ≥150；`medieval_age` ≥300；`steam_age` ≥800；`mythic_age` ≥400 | `eras.ron.enter_reqs` |
+| 建筑 | 科技学习设施 + 等级；时代设施条件 | `learn.facility` + `facility_level`；`bronze_age` 需工坊 L1；`classical_age` 需 `academy`+都城；`medieval_age` 需城墙+大庙；`steam_age` 需工坊 L3 | `tech.ron.learn`；`eras.ron` |
+| 资源 | 科技 `cost.items`；时代资源累计 | 例：`iron_tools` 木16+矿12；`steam_age` `Ore+Ingot ≥400` | `tech.ron.cost`；`eras.ron` |
+| 信仰 | 时代/科技 | `bronze_age`：圣地 + `favor ≥10` 或 `Organized`；`medieval_age`：`state_faith` + `favor ≥20`；`mythic_age`：`favor ≥60` + 持有 `Relic ≥1` | `eras.ron`；`faiths.ron` |
+| 研究点 | 科技学习进度 | `learn_tick`：每 tick 每名在场合格学习者 `+= craft_skill`（0–10）；达 `cost.points` 且材料齐 → 解锁；年 400 tick 汇总 | 草案 08 §3；`wb_sim::tech` |
+| 知识 | 科技门槛（可选） | `knowledge_req` 0–1000；由学馆/图书馆累计 | `tech.knowledge_req` |
+| 发现（Discovery） | 绕过 DAG 的旁路解锁 | `DiscoveryDef{id, requires_tech, trigger: Event/Trade/Conquest/Chance, weight}`；例：目睹火山→`pyromancy`；雷击幸存→`lightning_omen`；商路→`crop_exchange`；目睹陨石→`curiosity`（`origin_starfall`） | `discoveries.ron`；`TechState.discoveries: BitSet` |
+| 技术扩散 | 贸易回执/征服 | 低等级聚落向高等级聚落扩散；`stream(seed, CULTURE, min(a,b), tick, SALT_TECH_DIFF)` 判定 | 草案 08 §3；C-09 |
+
+> **硬约束**：设施必须属于本聚落、完工且 `durability > 0`；学习者必须是本聚落成员且人在设施格；数量不足不涨点；缺前置直接短路；`work_ticks = base × 1000 / tech_mult`（千分比整数除）；维护扣不出 → 设施耐久下降 → 耐久归零 → 以它为条件的 `derived.tech` 项清零（草案 08 §3）。
+
+---
+
+## 5. 职业与工作（≥30 种；本版 46）
+
+### 5.1 `JobDef` 字段与 `JobKind` / `JobStep` 对齐（C-01）
+
+职业是**纯数据模板**：它不引入新的 AI 范式，只声明「哪种工单、在哪个设施、要什么技能、按什么 `JobStep` 序列执行、产出什么、晋升到哪」。可见个体（≤约 2,000）沿用 C-01 的「效用/权重选择 + 纯数据 Job（阶段枚举）+ 按 `JobKind` 分桶 driver + 声明式预留」；`JobDef` 只是工单生成器与技能/职业匹配的查表来源。
+
+**`JobKind` 粗粒度桶（28 个，`validate()` 闭集；桶数 ≤32 以保证 driver 分桶表定长）**：
+`Gather, Forage, Farm, Harvest, Hunt, Fish, Log, Mine, Quarry, Haul, Build, Craft, Cook, Brew, Heal, Research, Pray, Patrol, Fight, Trade, Care, Tame, Study, Govern, Teach, Perform, Sail, Guard`。
+> 细分「工种」不新增 `JobKind`：由 `JobDef.skill`（如 `milling/baking/smithing/weaving/tailoring`）与 `RecipeDef.facility` 区分；这样工单桶/匹配矩阵规模与 20 章生物规则桶解耦。
+
+**`JobStep`（与 `research-humans-…md:339-405` 完全一致）**：
+`GoTo(TargetRef)`, `PickUp{lot, from, qty}`, `Haul{to, qty}`, `HandOver{to, qty}`, `Work{ticks, tool, skill}`, `Craft{recipe, count}`, `WaitFor{cond, timeout}`, `Release(TargetRef)`。
+
+**`JobDef` 字段表**：
+
+| 字段 | 类型 | 必填 | 语义 / 取值 | 校验 |
+|---|---|---|---|---|
+| `id` | `JobId` | 是 | 全局唯一；工种名 | 唯一 |
+| `name_zh` | `String` | 是 | 中文名 | ≤6 字 |
+| `kind` | `JobKind` | 是 | 28 桶之一（驱动 `jobs_by_kind` 索引） | 枚举 |
+| `buildings` | `[BuildingId]` | 否 | 可执行设施；空 = 野外/任意 | 存在 |
+| `skill` | `(SkillId, u8)` | 是 | 主技能与最低等级（0–10） | 技能存在；`min ≤ 10` |
+| `steps` | `[JobStep]` | 是 | 有序步骤模板；`Craft{recipe}` 引用 `RecipeDef` | 非空；引用存在 |
+| `tool` | `Option<ToolKind>` | 否 | 需要的工具（`ReserveTarget::Tool`） | 枚举 |
+| `xp_per_action` | `u16` | 是 | 每完成一次动作的技能 XP（1–20；技能等级 XP 0–1000） | 范围 |
+| `promote_to` | `[JobId]` | 否 | 晋升链（技能达门槛 + 空缺/效用选择） | 无环 |
+| `needs` | `[(ItemId, u16)]` | 否 | 开工前自备/领取的消耗（如 `torch`、`potion`） | 存在 |
+| `produces` | `[ItemId]` | 否 | 产出物（供 UI 与测试断言） | 存在 |
+| `races` | `[RaceId]` | 否 | 种族专属职业；空 = 全族 | 引用 `races.ron` |
+| `priority` | `u8` | 是 | 基础工单优先级（0–255；饥饿/火/救人走硬抢占不经匹配） | 范围 |
+
+### 5.2 技能、经验与晋升链
+
+- **技能表（`SkillId`，42 个，`skills.ron` 注册，可扩展）**：`farming, foraging, hunting, fishing, logging, mining, masonry, carpentry, smithing, smelting, cooking, brewing, butchering, tanning, weaving, tailoring, pottery, glassmaking, herbalism, alchemy, medicine, animal_handling, combat, archery, riding, sailing, trade, research, lore, religion, performance, governing, law, accounting, building, gemcutting, shipbuilding, trapping, scavenging, firekeeping, cartography, milling, minting`。
+- **等级与经验**：`skills: BTreeMap<SkillId, u8>`（0–10；XP 0–1000，每级 100 XP；`research-humans-…md:1107`）。等级档：学徒 0–2 / 熟手 3–5 / 师傅 6–8 / 宗师 9–10。
+- **经验来源**：每完成 `JobStep::Work/Craft` 一次 `xp += xp_per_action × (1000 + morale_bonus) / 1000`（确定性整数）；`xp ≥ 1000 → level += 1, xp −= 1000`（封顶 10）。
+- **晋升**：`promote_to` 只是候选池；个体是否转岗由效用/权重（技能匹配、收入、需求、文化偏好）与岗位空缺决定，不由 `JobDef` 强制；`JobRole` 由「缺口 × 价格 × 技能」驱动（`research-humans-…md:781`）。
+- **派工评分**（八因子，千分比整数，草案 07 §3.3）：`skill 30 / travel 20 / danger 15 / hunger 10 / urgency 15 / wait 10 / tool 5 / role 5`；候选桶 + Top-K + 每 tick 每 `(priority, kind)` ≤20×20 有界匈牙利匹配（贪心回退，`Matcher` 可替换）；`wait_full = 400`；抢占冷却 40 tick；预留 TTL 400 tick、16 tick 巡检。
+
+### 5.3 职业总表（46 个）
+
+> 列说明：**JobKind** = 驱动桶；**建筑** = 所属设施（`—` = 野外/任意）；**技能(门槛)** = `SkillId min`；**JobStep 模板** = 有序步骤（简写：`GoTo→Work→Haul→HandOver`，`Craft(r)` 表示按配方 `r` 制作）；**产出 / 需求** = 主要产出或开工条件；**晋升链**。
+
+| id | 中文名 | JobKind | 建筑 | 技能(门槛) | JobStep 模板 | 产出 / 需求 | 晋升链 |
+|---|---|---|---|---|---|---|---|
+| `forager` | 采集者 | Forage | — | foraging 0 | `GoTo(cell) → Work{20, skill} → HandOver(store)` | `berries/root_veg/mushroom/flax/hemp_fiber` | `herbalist` |
+| `hunter` | 猎手 | Hunt | — | hunting 0 | `GoTo(prey) → Work{40, tool:spear/bow} → Haul(carcass) → HandOver` | `raw_meat/raw_hide/bone/sinew`；需 `spear_tool` 或弓 | `trapper`、`archer` |
+| `fisher` | 渔夫 | Fish | `weir`、`dock` | fishing 0 | `GoTo(water) → Work{30, tool:net} → HandOver` | `fish`；需邻水 | `navigator` |
+| `pearl_diver` | 采珠人 | Gather | — | sailing 1 | `GoTo(reef) → Work{60, skill} → HandOver` | `pearl`、`coral_carving` 原料（海民） | `trader` |
+| `lumberjack` | 伐木工 | Log | `lumber_camp` | logging 0 | `GoTo(tree) → Work{12, tool:axe} → Haul(log) → HandOver` | `log/hardwood`；斧使工步 12→6 | `carpenter` |
+| `miner` | 矿工 | Mine | `minehead` | mining 0 | `GoTo(vein) → Work{20, tool:pick} → Haul(ore) → HandOver` | `ore_*/coal/stone` | `smelter` |
+| `quarryman` | 采石工 | Quarry | `quarry` | masonry 0 | `GoTo(rock) → Work{18, tool:pick} → Haul(stone) → HandOver` | `stone/marble/granite/slate` | `builder` |
+| `farmer` | 农夫 | Farm | `farm_plot`、`orchard` | farming 0 | `GoTo(field) → Work{犁/播/锄/收, 季节} → HandOver` | `grain/flax/root_veg/fruit`；`plow` +25% | `miller`、`baker` |
+| `herder` | 牧人 | Tame | `corral` | animal_handling 0 | `GoTo(corral) → Care{10} → HandOver` | `wool/milk/meat/hide`；`Craft(shear_wool/milk_animal)` | `beastmaster` |
+| `beekeeper` | 蜂农 | Harvest | `apiary` | farming 0 | `GoTo(apiary) → Work{15} → HandOver` | `honey/wax` | `herder` |
+| `herbalist` | 采药人 | Forage | `herb_garden` | herbalism 1 | `GoTo(cell) → Work{25, skill:herbalism} → HandOver` | `herb_*`；药效 +10% | `alchemist` |
+| `trapper` | 陷阱师 | Hunt | `trap_works` | trapping 1 | `GoTo(trap) → Work{20} → HandOver` | `hide/meat`；狩猎产出 +15% | `hunter` |
+| `scavenger` | 拾荒者 | Gather | `scrap_pit` | scavenging 0 | `GoTo(ruin) → Work{20} → HandOver` | 回收 `Tool/Ore`（50% 返还） | `blacksmith` |
+| `miller` | 磨坊工 | Craft | `mill` | milling 0 | `GoTo(mill) → Craft(mill_flour) → HandOver` | `flour` | `baker` |
+| `baker` | 面包师 | Cook | `bakery` | cooking 1 | `GoTo(bakery) → Craft(bake_bread/make_cake) → HandOver` | `bread/cake` | `cook` |
+| `cook` | 厨师 | Cook | `kitchen` | cooking 1 | `GoTo(kitchen) → Craft(cook_stew/roast_meat/…) → HandOver` | `stew/cooked_meat/cheese/pemmican` | `baker`（互转） |
+| `brewer` | 酿酒师 | Brew | `brewery` | brewing 1 | `GoTo(brewery) → Craft(brew_ale/…) → HandOver` | `ale/beer/wine/mead` | `cook` |
+| `butcher` | 屠夫 | Craft | `kitchen`、`corral` | butchering 1 | `GoTo(pen) → Craft(slaughter) → HandOver` | `raw_meat/raw_hide/bone/sinew`；需活畜 | `cook` |
+| `tanner` | 鞣皮匠 | Craft | `tannery` | tanning 1 | `GoTo(tannery) → Craft(tan_leather) → HandOver` | `leather/fur` | `weaver` |
+| `weaver` | 织工 | Craft | `weaver` | weaving 1 | `GoTo(weaver) → Craft(spin_wool/weave_cloth/…) → HandOver` | `cloth/linen/wool_cloth/felt/sailcloth` | `tailor` |
+| `tailor` | 裁缝 | Craft | `weaver` | tailoring 2 | `GoTo(weaver) → Craft(sew_tunic/sew_robe/…) → HandOver` | `linen_tunic/robe/fur_cloak/padded_armor` | `weaver`（互转） |
+| `carpenter` | 木匠 | Craft | `carpenter`、`sawmill` | carpentry 1 | `GoTo(shop) → Craft(saw_plank/make_arrow/…) → HandOver` | `plank/arrow/bow/shield/furniture/cart` | `builder` |
+| `smelter` | 冶炼工 | Craft | `forge`、`ember_vault` | smelting 1 | `GoTo(forge) → Craft(smelt_bronze/smelt_iron/…) → HandOver` | `ingot_copper/tin/bronze/iron/steel` | `blacksmith` |
+| `blacksmith` | 铁匠 | Craft | `smithy`、`forge` | smithing 2 | `GoTo(smithy) → Craft(forge_iron_sword/…) → HandOver` | `axe/pick/iron_sword/chainmail/plate_armor` | `jeweler` |
+| `potter` | 陶匠 | Craft | `pottery` | pottery 1 | `GoTo(pottery) → Craft(make_pottery) → HandOver` | `porcelain`（Luxury） | `glassmaker` |
+| `glassmaker` | 玻璃匠 | Craft | `kiln` | glassmaking 1 | `GoTo(kiln) → Craft(make_glass) → HandOver` | `glass` | `alchemist` |
+| `jeweler` | 珠宝匠 | Craft | `workshop` | gemcutting 2 | `GoTo(workshop) → Craft(make_jewelry) → HandOver` | `jewelry_gem/jewelry_gold` | `blacksmith` |
+| `alchemist` | 炼金师 | Craft | `alchemist` | alchemy 2 | `GoTo(alchemist) → Craft(make_potion_heal/…) → HandOver` | `potion_*/poison_vial/fire_flask` | `healer` |
+| `healer` | 医者 | Heal | `infirmary`、`temple` | medicine 2 | `GoTo(patient) → Work{30, skill:medicine} → HandOver(store)` | 治疗/止血/防疫；需 `bandage/healing_salve` | `scholar` |
+| `scribe` | 书吏 | Study | `town_hall`、`warehouse_large` | lore 1 | `GoTo(site) → Work{20} → HandOver` | 研究点 +；账目/库存对账 | `scholar` |
+| `scholar` | 学者 | Research | `academy`、`library` | lore 2 | `GoTo(site) → Work{30, skill:lore} → HandOver` | 研究点 +25%；科技学习主力量 | `teacher` |
+| `teacher` | 教师 | Teach | `academy` | lore 3 | `GoTo(site) → Work{30, skill:lore}` | 儿童/学徒技能成长 +；研究点 + | `scholar` |
+| `priest` | 祭司 | Pray | `shrine`、`temple`、`cathedral` | religion 1 | `GoTo(shrine) → Work{20, skill:religion} → HandOver` | 季祭 favor +；传教 | `大祭司`（称号） |
+| `shaman` | 萨满 | Pray | `totem`、`altar_storm` | religion 1 | `GoTo(totem) → Work{20, skill:religion}` | 部族祭点 favor +；雷鼓节 | `priest` |
+| `lorekeeper` | 记岁者 | Pray | `grove_shrine`、`sky_shrine` | lore 2 | `GoTo(shrine) → Work{25, skill:lore}` | 记录历史/历法；精灵/半人马 | `scholar` |
+| `bard` | 吟游诗人 | Perform | `amphitheater`、`tavern` | performance 1 | `GoTo(site) → Work{30, skill:performance}` | 士气 +；文化传播 +10%；消息扩散 | `scholar` |
+| `trader` | 行商 | Trade | `market_stall`、`caravanserai` | trade 1 | `GoTo(market) → Trade{route, cargo} → HandOver` | 市场出清；价差套利；T2 商队 | `caravaner` |
+| `caravaner` | 驼商 | Trade | `caravanserai` | trade 2 | `GoTo(a) → PickUp(cargo) → Haul(b) → HandOver(b)` | 跨聚落 `TradeRoute` 运输 | `trader` |
+| `tax_collector` | 税吏 | Govern | `town_hall` | accounting 1 | `GoTo(site) → Work{15, skill:accounting}` | T3 税收/国库；欠税催缴 | `magistrate` |
+| `magistrate` | 法官/执政 | Govern | `court_house`、`palace` | law 2 | `GoTo(court) → Work{25, skill:law}` | 稳定度 +；议案/审判 | `官员`（称号） |
+| `guard` | 守卫 | Patrol | `watchtower`、`barracks`、`gate` | combat 1 | `GoTo(post) → Patrol{radius} → Fight?` | 治安/预警；城门值守 | `soldier` |
+| `soldier` | 士兵 | Fight | `barracks` | combat 1 | `GoTo(post) → Patrol → Fight{target}` | 战斗；需 `Weapon/Armor` | `knight` |
+| `archer` | 弓手 | Fight | `training_ground` | archery 1 | `GoTo(post) → Fight{target, range}` | 远程战斗；需弓 + 箭 | `soldier` |
+| `knight` | 骑士 | Fight | `stable`、`keep` | riding 3 + combat 3 | `GoTo(post) → Fight{target, mounted}` | 重骑冲锋；需 `plate_armor/lance` | `officer`（称号） |
+| `sailor` | 水手 | Sail | `dock`、`shipyard` | sailing 1 | `GoTo(dock) → Sail{route} → Work{deck}` | 操船/装卸；三级船 | `navigator` |
+| `navigator` | 领航 | Sail | `dock`、`sky_shrine` | sailing 2 + cartography 2 | `GoTo(dock) → Sail{route, avoid}` | 航线规划；偏航 −50% | `captain`（称号） |
+| `beastmaster` | 驯兽师 | Tame | `beast_pen`、`mammoth_pen` | animal_handling 2 | `GoTo(pen) → Work{25, skill:animal_handling}` | 驯化/训练战兽；骑乘 | `herder`（互转） |
+| `builder` | 建筑工 | Build | 任意工地 `Site` | masonry 0 | `GoTo(site) → [PickUp → Haul → HandOver]×阶段 → Work{progress, tool:hammer}` | 推进 `BuildSite`；`Work` 阶段逐 tick +1 | `carpenter` |
+| `hauler` | 搬运工 | Haul | `storehouse`、`stockpile` | —（strength 0） | `GoTo(src) → PickUp → Haul(dst) → HandOver` | 库存转运；载重 255（`cart` 1024） | `trader` |
+| `campfire_keeper` | 守火人 | Care | `campfire`、`hearth_shrine` | firekeeping 1 | `GoTo(campfire) → Work{15, skill:firekeeping}` | 维持火种不灭；雨天重燃；favor + | `priest` |
+| `caretaker` | 照护者 | Care | `house`、`infirmary` | medicine 0 | `GoTo(patient) → Care{20} → HandOver` | 照料儿童/病人/老人；心情 + | `healer` |
+| `shipwright` | 船匠 | Build | `shipyard` | shipbuilding 2 | `GoTo(shipyard) → Craft(ship_*) → Work{finish}` | 造 `Canoe/Coaster/CargoCog` | `carpenter` |
+
+> 合计 52 行（含 `pearl_diver`、`lorekeeper` 等种族向职业）；样例文件收录 12 个：`forager, farmer, lumberjack, miner, smelter, blacksmith, baker, weaver, scholar, priest, builder, hauler`。
+
+### 5.4 工作产出速率与需求（平衡基线，`[设计初值]`）
+
+| 职业 / 动作 | 基准速率（每 100 tick，合格工具 + 技能 3） | 需求 / 消耗 | 对应配方 / 工步 | 备注 |
+|---|---|---|---|---|
+| 采集 `forager` | 8–12 食物单位（季节波动 ±25%） | 无 | `Work{20}` | 采集受群系 NPP 与 `recover` 限制 |
+| 狩猎 `hunter` | 2–4 次成功狩猎 / 季；每次 `raw_meat 6–50`（按体型） | 矛/弓 + 弹药 | `Work{40}` | 直接引用 `CreatureDef.drops` |
+| 捕鱼 `fisher` | 6 `fish` / 100 tick（`weir`） | 渔网 | `fish_weir` | 冬季 50% |
+| 伐木 `lumberjack` | 8 `log` / 100 tick（铁斧 12；石斧 9） | 斧 | `Work{12}` | 树木 `recover` 需 600–1200 tick |
+| 采矿 `miner` | 5 `ore` / 100 tick（铁镐 8） | 镐 | `Work{20}` | 矿脉枯竭/深层矿事件 |
+| 农耕 `farmer` | 每 100 tick 1 轮：`grain 8` / `flax 4` / `root_veg 6` | 种子 + 季节 | `grow_*` | 1 农夫管 1 块 3×3；`plow` +25% |
+| 磨粉 `miller` | 5 `flour` / 100 tick | 谷物 | `mill_flour`（40 tick/批） | `mechanical_mill` ×1.5 |
+| 烘焙 `baker` | 5 `bread` / 100 tick | 面粉 + 燃料 | `bake_bread`（60 tick/批） | 面包腐坏 600 tick |
+| 冶炼 `smelter` | 1.5 `ingot_iron` / 100 tick（青铜 2.5） | 矿石 + 炭 | `smelt_iron`（100 tick/批） | 炉心/火窟 +10% |
+| 锻造 `blacksmith` | 1.2 `iron_sword` / 100 tick | 铁锭 + 皮革 | `forge_iron_sword`（120 tick/批） | 品质由技能决定 |
+| 织造 `weaver` | 5 `cloth` / 100 tick | 麻/毛 | `weave_cloth`（40 tick/批） | — |
+| 裁缝 `tailor` | 3 `linen_tunic` / 100 tick | 布 + 筋 | `sew_tunic`（40 tick/批） | — |
+| 制皮 `tanner` | 2 `leather` / 100 tick | 生皮 + 树皮 | `tan_leather`（50 tick/批） | — |
+| 炼金 `alchemist` | 1.25 `potion_heal` / 100 tick | 草药 + 水 | `make_potion_heal`（80 tick/批） | 需 `alchemy` |
+| 酿造 `brewer` | 5 `ale` / 100 tick | 谷物 + 燃料 | `brew_ale`（60 tick/批） | — |
+| 研究 `scholar` | 研究点 = 在场学者 `lore` 技能之和 / tick | 设施 + 书 | `learn_tick` | 年 400 tick 汇总 |
+| 建筑 `builder` | 每 tick `work_done += 1 × skill × tool × morale`（千分比） | 材料送达 `Site` | `BuildSite` 四阶段 | 石屋 180 工步 ≈ 3 人 × 60 tick |
+| 搬运 `hauler` | 255 分载/趟；速度 1.2 格/tick（负重 ×0.5） | — | `Haul` | `cart` 1024 分载 |
+| 贸易 `trader` | 1 支商队 / 路线 / 40 tick | 货 + 路 | `TradeRoute` | 价差 > 运输+关税+风险才发车 |
+
+> 口粮校验：成人 5–6 营养单位/年（`research-humans-…md:1097`）= 每 100 tick 约 1.4 单位；`grain` 1.0 单位/件 → 1 名农夫（`grain 8/100t`）可养约 5–6 人，与「1 农夫养 5 人」的经典比例一致。
+
+---
+
+
 
 
