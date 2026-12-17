@@ -75,3 +75,9 @@
 
 - 03/04/21/27/CONTRACTS-R0/GAME_DEV_REQUIREMENTS 在编辑期间被并行任务改动过（`fix-r2-a`/`fix-r2-0026`/`backfill-ext-civ-evolution`/`game-dev-requirements` 等）；本任务每次编辑前重读目标串、使用精确替换；`03` 在编辑后仍被并行小修（mtime 21:38:52），本任务新增的 §1.2 bullet / §3.2 注 / §7.6.1 / T-WG-33 / T-WG-41…43 均保留；`27` 在编辑期间被并行改动（mtime 21:20:54 之后），本任务的 T293–T302、§3.1.5 I-07/I-08、计数同步均保留。
 - 如主进程发现他处与本日志行号不一致，以节标题/锚点文字（§7.6.1、§8.6、§5.10、§1.3.8、§2.19、R0 §8 V04-*）为准。
+
+## 6. 提交记录（并发捕获说明）
+
+- 本任务 `git add` 的改动在 commit 前被并行提交捕获：`9513d96 chore(state): sync docs after R2 fixes, M-13, R0 v0.3.2, ev-ledger v1.3, ideas I-07..I-09 verdicts, U41/D41`（含 20/24/27、CH-20/CH-27、ideas.json 的本任务改动）与 `701c488 fix(r2-e): resolve group E issues`（含 03/04/21、CH-03/04/21/24、GAME_DEV_REQUIREMENTS、CONTRACTS-R0 §8 与本日志）。
+- 为避免重复提交，本日志补记本说明并以任务指定 message 提交（仅本日志行）；各章与 R0/GAME_DEV 的实质改动已在上列两个 commit 中，未 push。
+- 未纳入：`CONTRACTS-R0.md` 工作区中 `fix-r2-c` 追加的 §8.2（R-1…R-9）保持未暂存，由其自行提交；`CONTRACTS-R0.md` §8.1（CE-01…CE-08）已随 701c488 入库。
