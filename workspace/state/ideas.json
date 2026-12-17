@@ -41,7 +41,8 @@
       "status": "adopted_partial_Dprime",
       "files": "synthesis/ideas/I-04-multiscale-world-zoom/",
       "debate": "synthesis/ideas/I-04-multiscale-world-zoom/debate.md",
-      "verdict": "synthesis/ideas/I-04-multiscale-world-zoom/verdict.md"
+      "verdict": "synthesis/ideas/I-04-multiscale-world-zoom/verdict.md",
+      "verdict_at": "2026-12-17T12:22:08Z"
     },
     {
       "id": "I-05",
@@ -50,7 +51,8 @@
       "status": "adopted_partial_A_Blite_Dlite",
       "files": "synthesis/ideas/I-05-living-world-director/",
       "debate": "synthesis/ideas/I-05-living-world-director/debate.md",
-      "verdict": "synthesis/ideas/I-05-living-world-director/verdict.md"
+      "verdict": "synthesis/ideas/I-05-living-world-director/verdict.md",
+      "verdict_at": "2026-12-17T12:33:36Z"
     },
     {
       "id": "I-06",
@@ -59,7 +61,33 @@
       "status": "adopted_B_staged",
       "files": "synthesis/ideas/I-06-world-time-machine/",
       "debate": "synthesis/ideas/I-06-world-time-machine/debate.md",
-      "verdict": "synthesis/ideas/I-06-world-time-machine/verdict.md"
+      "verdict": "synthesis/ideas/I-06-world-time-machine/verdict.md",
+      "verdict_at": "2026-12-17T12:26:10Z"
+    },
+    {
+      "id": "I-07",
+      "slug": "world-seed-dsl",
+      "title": "世界种子/程序化种子 DSL",
+      "status": "exploring",
+      "files": "synthesis/ideas/I-07-world-seed-dsl/",
+      "note": "新增于 2026-12-17 20:4x；尚无 verdict"
+    },
+    {
+      "id": "I-08",
+      "slug": "evolution-lab",
+      "title": "演化实验室",
+      "status": "exploring",
+      "files": "synthesis/ideas/I-08-evolution-lab/",
+      "note": "新增于 2026-12-17 20:4x；尚无 verdict"
+    },
+    {
+      "id": "I-09",
+      "slug": "arena-programming",
+      "title": "竞技场/编程对抗（PROGRESS）",
+      "status": "exploring",
+      "files": "synthesis/ideas/I-09-arena-programming/",
+      "note": "新增于 2026-12-17 20:4x；尚无 verdict"
     }
-  ]
+  ],
+  "reconciled_at": "2026-12-17T12:51:03.717Z"
 }

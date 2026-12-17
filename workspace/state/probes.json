@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T11:00:43.431Z",
+  "updated_at": "2026-12-17T12:52:27.921Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -391,7 +391,8 @@
       "id": "blueprint",
       "probe": "r1_ch01",
       "agent": "ade5009c081d2289c",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:02:54Z"
     },
     {
       "id": "blueprint",
@@ -409,19 +410,22 @@
       "id": "blueprint",
       "probe": "r1_ch13",
       "agent": "a256fed6e1216ae5f",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:03:59Z"
     },
     {
       "id": "blueprint",
       "probe": "r1_ch15",
       "agent": "a7e22cedcc39309b2",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:07:25Z"
     },
     {
       "id": "blueprint",
       "probe": "r1_ch17",
       "agent": "a89a56535c90ee857",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:02:54Z"
     },
     {
       "id": "prototype",
@@ -455,31 +459,36 @@
       "id": "blueprint",
       "probe": "r1_ch03",
       "agent": "aad59fa7faed242b5",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:38:45Z"
     },
     {
       "id": "blueprint",
       "probe": "r1_ch04",
       "agent": "a28fa31ce4d807d1a",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:05:48Z"
     },
     {
       "id": "blueprint",
       "probe": "r1_ch05",
       "agent": "a50a9adc89301d123",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:02:54Z"
     },
     {
       "id": "blueprint",
       "probe": "r1_ch06",
       "agent": "a89f13b24453104fb",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:33:07Z"
     },
     {
       "id": "blueprint",
       "probe": "r1_ch10",
       "agent": "a93ca850351404a22",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:14:43Z"
     },
     {
       "id": "qa",
@@ -548,7 +557,8 @@
       "id": "qa",
       "probe": "r2_early_review",
       "agent": "a30b88b3747e64db2",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:24:55Z"
     },
     {
       "id": "ext",
@@ -561,15 +571,21 @@
       "id": "impl",
       "probe": "impl_i1_wbapi",
       "agent": "a95ad6a16c4418a8d",
-      "status": "review",
-      "commit": "cefa38b"
+      "status": "merged",
+      "commit": "cefa38b",
+      "merge_commit": "f3ab113",
+      "finished_at": "2026-12-17T11:47:35Z",
+      "review": "synthesis/qa/impl-review-i1-wbapi.md (8.8/10 conditional; P1 fixed 7550a77)"
     },
     {
       "id": "impl",
       "probe": "impl_i1_wbworld",
       "agent": "af3ebfd4944a6c3be",
-      "status": "review",
-      "commit": "9f9c76d"
+      "status": "merged",
+      "commit": "9f9c76d",
+      "merge_commit": "a07f3d9",
+      "finished_at": "2026-12-17T11:47:44Z",
+      "review": "synthesis/qa/impl-review-i1-wbworld.md (Pass after d795002)"
     },
     {
       "id": "qa",
@@ -582,14 +598,16 @@
       "id": "impl",
       "probe": "fix_i0_contract",
       "agent": "acccbc01352799e64",
-      "status": "done",
+      "status": "merged",
       "commit": "430f991",
-      "finished_at": "2026-12-17T11:51:12.786Z"
+      "finished_at": "2026-12-17T11:50:26Z",
+      "merge_commit": "9d94a75",
+      "review": "synthesis/qa/impl-review-fix-i0-contract.md (conditional; SlotMap compact floor fixed 96c0a52)"
     },
     {
       "id": "qa",
       "probe": "volumes_revision_round2",
-      "status": "dispatched",
+      "status": "done",
       "agents": [
         "aac061b6d93ff90b4",
         "af894ed33c3be88fe",
@@ -598,7 +616,8 @@
         "aa8c411397968f395",
         "ac98510d88c8554b0",
         "a21bcb6f0910fd05b"
-      ]
+      ],
+      "finished_at": "2026-12-17T11:48:39Z"
     },
     {
       "id": "prototype",
@@ -611,7 +630,9 @@
       "id": "impl",
       "probe": "impl_i2_wbdata",
       "agent": "acffa6f6ef8971ff7",
-      "status": "fix"
+      "status": "fixed_pending_recheck",
+      "fix_commit": "47cdb63",
+      "note": "review 8.0/10 P1x5; P1 fix commit on branch, not merged yet (branch tip observed 47cdb63)"
     },
     {
       "id": "ext",
@@ -641,21 +662,27 @@
       "id": "qa",
       "probe": "impl_review_i1_wbworld",
       "agent": "ad80e91578e14709d",
-      "status": "dispatched",
-      "finished_at": "2026-12-17T11:32:21.674Z"
+      "status": "done",
+      "finished_at": "2026-12-17T11:43:30Z"
     },
     {
       "id": "impl",
       "probe": "impl_i3_wbsim",
       "agent": "aa9f1ab0af9ac3e8f",
       "status": "merged",
-      "commit": "284505e"
+      "commit": "284505e",
+      "merge_commit": "7fe50bf",
+      "finished_at": "2026-12-17T12:07:00Z",
+      "review": "synthesis/qa/impl-review-i3-wbsim.md (8.4/10 conditional)"
     },
     {
       "id": "impl",
       "probe": "impl_i3_wbpath",
       "agent": "ab8c5eb00128915d8",
-      "status": "merged"
+      "status": "merged",
+      "merge_commit": "a7c7d46",
+      "finished_at": "2026-12-17T12:25:12Z",
+      "review": "synthesis/qa/impl-review-i3-wbpath.md (7.6/10 conditional)"
     },
     {
       "id": "qa",
@@ -668,7 +695,8 @@
       "id": "qa",
       "probe": "docs_index_maintenance",
       "agent": "a8838fec1fd69ddb8",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:32:03Z"
     },
     {
       "id": "qa",
@@ -682,14 +710,20 @@
       "probe": "impl_i1_wbelem",
       "agent": "a8411f3a1b59a05d2",
       "status": "merged",
-      "commit": "e6c673a"
+      "commit": "e6c673a",
+      "merge_commit": "410b7f1",
+      "finished_at": "2026-12-17T12:18:38Z",
+      "review": "synthesis/qa/impl-review-i1-wbelem.md (Pass after 43dca04)"
     },
     {
       "id": "impl",
       "probe": "impl_i4_wbsave",
       "agent": "a327699d4be01f725",
       "status": "merged",
-      "commit": "77c7fb7"
+      "commit": "77c7fb7",
+      "merge_commit": "1736fc8",
+      "finished_at": "2026-12-17T12:26:49Z",
+      "review": "synthesis/qa/impl-review-i4-wbsave.md (recheck PASS, main 1736fc8)"
     },
     {
       "id": "ext",
@@ -774,7 +808,8 @@
       "id": "qa",
       "probe": "prototype_ecosystem_bench",
       "agent": "a0529557dc356d392",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:37:12Z"
     },
     {
       "id": "qa",
@@ -794,7 +829,8 @@
       "id": "qa",
       "probe": "impl_review_i3_wbsim",
       "agent": "a0cf9c3a8ea3dcf06",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:49:58Z"
     },
     {
       "id": "content",
@@ -806,7 +842,8 @@
       "id": "qa",
       "probe": "impl_review_i1_wbelem",
       "agent": "a1696a6d0d9c04183",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:22:48Z"
     },
     {
       "id": "qa",
@@ -819,46 +856,59 @@
       "id": "qa",
       "probe": "impl_review_i4_wbsave",
       "status": "done",
-      "finished_at": "2026-12-17T12:34:03.633Z"
+      "finished_at": "2026-12-17T12:33:25Z"
     },
     {
       "id": "impl",
       "probe": "impl_i6_life",
       "agent": "a9ae4e5b9d5296183",
-      "status": "fix",
-      "commit": "795c18b"
+      "status": "review_conditional",
+      "commit": "795c18b",
+      "tip_commit": "fe29d50",
+      "note": "review 8.3/10 P1x2; branch tip fe29d50 merges main; pending fix/recheck"
     },
     {
       "id": "impl",
       "probe": "impl_i6_poli",
       "agent": "a99f18603142fc099",
-      "status": "review",
-      "commit": "5fd73ee"
+      "status": "review_conditional",
+      "commit": "5fd73ee",
+      "note": "review conditional; P1x1 code + P1x1 merge gate; pending fix"
     },
     {
       "id": "impl",
       "probe": "impl_i6_wx",
       "agent": "a3a2b9f6fbb300e82",
-      "status": "dispatched"
+      "status": "dispatched",
+      "note": "branch tip 5362bc0 is a main sync only; no impl commit observed yet"
     },
     {
       "id": "impl",
       "probe": "impl_i6_econ",
       "agent": "a2caf4e52bd8e4a60",
-      "status": "fix",
-      "commit": "c9ecdd7"
+      "status": "merged",
+      "commit": "814c5bf",
+      "merge_commit": "68ad7c2",
+      "finished_at": "2026-12-17T12:44:22Z",
+      "review": "synthesis/qa/impl-review-i6-econ.md (8.5/10 conditional; P1x2 fixed 814c5bf)"
     },
     {
       "id": "impl",
       "probe": "impl_i6_eco",
       "agent": "a75e20738f8ab1a8c",
-      "status": "dispatched"
+      "status": "done_pending_review",
+      "commit": "db24436",
+      "note": "branch feat/i6-eco; docs/I6_ECO_REPORT.md present; review not yet observed"
     },
     {
       "id": "impl",
       "probe": "impl_i4_wbheadless",
       "agent": "a3b67dfce9cb3d39b",
-      "status": "merged"
+      "status": "merged",
+      "merge_commit": "d99793a",
+      "commit": "51b1103",
+      "finished_at": "2026-12-17T12:38:14Z",
+      "review": "synthesis/qa/impl-review-i4-wbheadless.md (8.2/10; P1x4 closed)"
     },
     {
       "id": "impl",
@@ -871,19 +921,22 @@
       "id": "ideas",
       "probe": "idea_i04_multiscale",
       "agent": "aa557d8454651fa5c",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:22:08Z"
     },
     {
       "id": "ideas",
       "probe": "idea_i05_director",
       "agent": "aef5f90f52dd95004",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:33:36Z"
     },
     {
       "id": "ideas",
       "probe": "idea_i06_timemachine",
       "agent": "aeadd311b34c8838d",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:26:10Z"
     },
     {
       "id": "doc",
@@ -895,12 +948,14 @@
       "id": "qa",
       "probe": "impl_review_fix_toolchain",
       "status": "done",
-      "finished_at": "2026-12-17T12:13:21.206Z"
+      "finished_at": "2026-12-17T12:09:16Z"
     },
     {
       "id": "qa",
       "probe": "r2_group_b_flow",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:47:55Z",
+      "report": "synthesis/qa/r2-group-b-flow.md (P0=0/P1=6/P2=14)"
     },
     {
       "id": "qa",
@@ -910,7 +965,8 @@
     {
       "id": "qa",
       "probe": "impl_review_i3_wbai",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:40:44Z"
     },
     {
       "id": "qa",
@@ -930,17 +986,20 @@
     {
       "id": "qa",
       "probe": "impl_review_i6_life",
-      "status": "done"
+      "status": "done",
+      "finished_at": "2026-12-17T12:38:43Z"
     },
     {
       "id": "qa",
       "probe": "impl_review_i2_wbmod",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:51:46Z"
     },
     {
       "id": "qa",
       "probe": "impl_review_i1_wbhash",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:45:37Z"
     },
     {
       "id": "prototype",
@@ -950,7 +1009,158 @@
     {
       "id": "qa",
       "probe": "impl_review_i3_wbnarrative",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:42:20Z"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_fix_toolchain",
+      "status": "merged",
+      "commit": "1b555aa",
+      "merge_commit": "b210788",
+      "finished_at": "2026-12-17T12:09:36Z",
+      "review": "synthesis/qa/impl-review-fix-toolchain.md (Pass)"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i1_wbhash",
+      "status": "review_conditional",
+      "commit": "c063d99",
+      "note": "review dispatched (impl_review_i1_wbhash)",
+      "review": "synthesis/qa/impl-review-i1-wbhash.md (7.8/10 conditional; P1x5)"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i1_wbedit",
+      "status": "done_pending_review",
+      "commit": "ad0a891",
+      "note": "branch feat/i1-wbedit; docs/I1_WBEDIT_REPORT.md present; review not yet observed"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i2_wbmod",
+      "status": "review_conditional",
+      "commit": "f16f1d5",
+      "note": "review dispatched (impl_review_i2_wbmod)",
+      "review": "synthesis/qa/impl-review-i2-wbmod.md (7.8/10 conditional; P1x2)"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i3_wbai",
+      "status": "review_conditional",
+      "commit": "49e7f87",
+      "tip_commit": "04f5be4",
+      "note": "review 8.1/10 P1x2; tip 04f5be4 merges main; pending fix/recheck"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i3_wbnarrative",
+      "status": "review_conditional",
+      "commit": "3d7b3cf",
+      "tip_commit": "f37f15b",
+      "note": "review 7.5/10 P1x4; tip f37f15b merges main; pending fix/recheck"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i5_wbrender",
+      "status": "review_conditional",
+      "commit": "fb3d3e9",
+      "tip_commit": "cdc9501",
+      "note": "review 8.3/10 P1x2; tip merges main; pending fix/recheck"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_worldgen",
+      "status": "merged",
+      "commit": "572a37c",
+      "merge_commit": "85801d1",
+      "finished_at": "2026-12-17T12:36:08Z",
+      "review": "synthesis/qa/impl-review-i6-worldgen.md (conditional; P1/P2 follow-up 572a37c)"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_audio",
+      "status": "review_conditional",
+      "commit": "48dcf40",
+      "note": "wb_render::audio; 36 tests; review not yet observed",
+      "review": "synthesis/qa/impl-review-i6-audio.md (conditional pass, no P0; merge after i5-wbrender)"
+    },
+    {
+      "id": "impl",
+      "probe": "impl_i6_content",
+      "status": "done_pending_review",
+      "commit": "0f4eb17",
+      "note": "content pack; docs/I6_CONTENT_REPORT.md present; review not yet observed"
+    },
+    {
+      "id": "qa",
+      "probe": "volumes_final_signoff",
+      "status": "done",
+      "finished_at": "2026-12-17T12:22:55Z",
+      "note": "P0=0; P1 residual 8; freeze deferred pending mechanical R0 v0.3.1 sync"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i3_wbpath",
+      "status": "done",
+      "finished_at": "2026-12-17T12:04:52Z"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i6_worldgen",
+      "status": "done",
+      "finished_at": "2026-12-17T12:20:58Z"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i4_wbheadless",
+      "status": "done",
+      "finished_at": "2026-12-17T12:21:59Z"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i5_wbrender",
+      "status": "done",
+      "finished_at": "2026-12-17T12:35:06Z"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i6_econ",
+      "status": "done",
+      "finished_at": "2026-12-17T12:28:51Z"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i6_poli",
+      "status": "done",
+      "finished_at": "2026-12-17T12:43:41Z"
+    },
+    {
+      "id": "qa",
+      "probe": "impl_review_i6_audio",
+      "status": "done",
+      "finished_at": "2026-12-17T12:49:52Z"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_group_f_links_index",
+      "status": "done",
+      "finished_at": "2026-12-17T12:50:19Z",
+      "report": "synthesis/qa/r2-group-f-links-index.md"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_early_review_27",
+      "status": "done",
+      "finished_at": "2026-12-17T12:45:34Z",
+      "report": "synthesis/qa/r2-early-review-27.md (P0=0/P1=6/P2=10)"
+    },
+    {
+      "id": "qa",
+      "probe": "triage_closure_verification",
+      "status": "done",
+      "finished_at": "2026-12-17T12:48:38Z",
+      "report": "synthesis/qa/triage-closure-verification.md (APPLIED 17/PARTIAL 18/NOT-APPLIED 5)"
     }
   ]
 }

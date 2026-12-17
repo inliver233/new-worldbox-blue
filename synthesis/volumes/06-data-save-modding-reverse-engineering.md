@@ -16,7 +16,7 @@
 
 **阅读约定。** "专题 NN §X"指 `synthesis/themes/NN-<slug>.md`；"研究稿"指 `synthesis/blueprint/research-*.md`；"草案 12/17"指 `从零开始的全新worldbox文档大全（也是最初的草案）/` 下的只读草案；锚点写作 `project_id:path:line`；引 `EV-Pxx` 即 `PERF_BUDGET.md` 的实测编号。所有"未实测/推断/待验证"均显式标出，不作为验收依据。
 
-**契约基线（R0 v0.2，主进程裁决生效）**：本册涉及字段/SystemId/阶段/分频/crate/存档段号/预算/类型的表述，一律以 `synthesis/blueprint/CONTRACTS-R0.md` v0.2（2026-12-17）为唯一权威，行内以 `〔R0:…〕` 引用（如 `〔R0:C-03/SAVE-18〕`、`〔R0:C-04/GATE-03〕`）；`DECISIONS-BASELINE.md` §4 与 DB 的 0–19/20–28 段号、PB §3.3 九行阶段预算均为 deprecated 旧口径，本册不再作为有效方案引用。
+**契约基线（R0 v0.3.1，主进程裁决生效）**：本册涉及字段/SystemId/阶段/分频/crate/存档段号/预算/类型的表述，一律以 `synthesis/blueprint/CONTRACTS-R0.md` v0.3.1（2026-12-18，M-09 批量裁决勘误）为唯一权威，行内以 `〔R0:…〕` 引用（如 `〔R0:C-03/SAVE-18〕`、`〔R0:C-04/GATE-03〕`）；`DECISIONS-BASELINE.md` §4 与 DB 的 0–19/20–28 段号、PB §3.3 九行阶段预算均为 deprecated 旧口径，本册不再作为有效方案引用。
 
 **全册一图（数据与持久化总流）。**
 
@@ -46,7 +46,7 @@
 
 ## 执行摘要（≤800 字）
 
-本册落定《新世界盒》的数据—存档—扩展—工具四条主线的施工口径，并按 R0 v0.2（`CONTRACTS-R0.md`，唯一权威，行内以 `〔R0:…〕` 引用）对齐。**确定性**取 L1 硬门禁（同构建×同平台×同种子×同命令×同线程数→逐字节一致；1T vs 8T 亦一致，〔R0:C-04/GATE-03〕），统一 `derive_seed(seed, sys, entity, tick, salt)` 固定 `SaltTag`、无计数器（〔R0:C-02/HASH-01〕），`OrderKey` 全序、单写者；L2 跨平台/L3 全定点仅预留。**存档**按 R0 `C-03/SAVE-00…22` + footer `file_hash`：0 magic、1 header_toc、2 world_id、3 rule_hash、4 data_hash/content_hash、5 clock_rng_root、6 id_highwater、7 roster、8 kin_edges、9 custody_reservations、10 chunks_state、11 jobs_ops（含 ops 窗口）、12 beliefs、13 outbox、14 facts、15 transport、16 world_state（16A–E，含 16C 天气灾害/16D 信仰神话）、17 mods（含 SystemId 分配表）、18 terrain（18A–D，含 18C 元素层）、19 patches、20 mod_data、21 narrative_log、22 external_inputs；权威全量 + 地形 16 KiB/块字节平面 RLE + 迁移链（`migrate_vN→vN+1` + `Assumption` + 内容 ID 迁移表 + 旧档金样 + 拒绝更高版本），禁 `serde(default)` 静默回退；原子写 + 3 代备份 + 隔离；禁用 `bincode` 与 FNV-1a，用 `blake3`。**回放**为 NWRP v1（初始快照 + 命令 + 周期 `StateHash` + `ExternalInput`，kind 为 `Llm/Manual/Patch`）；`Replay = seed + rule_hash + data_hash + CommandLog + ExternalInputLog`；叙事进段 21 与 `file_hash`、不进 `world_hash`。**数据驱动**以 RON 强类型原型库为核心：阶段 0–5、显式继承与闭集 Patch（每字段记来源）、加载期强校验与未读字段审计、规则原子 `wb_data::dsl::atoms` 单真源（M-04）、`data_hash/content_hash/rule_hash` 三分、三档热重载、不承诺卸载；I-01 方案 B adopted、C-lite deferred，I-02 B0 权重表，I-03 分阶段 B。**Mod** 走数据 overlay + 受控钩子 H01–H19 + 事务式启用 + 版本四层 + 段 20 `mod_data`；拒绝 Harmony/私有反射/运行期热编译；WASM 脚本运行时 deferred（P3 可选、`wasmi` 默认/`wasmtime` 仅离线）。**LLM** 仅可选叙述外挂（默认关闭、模板兜底、不进 `world_hash`）。**逆向工程**总结 WorldBox 四路线与 DFHack/df-structures 的 IDL 方法论，转向内建命令/只读视图/事实流/钩子/`capabilities`。**工具链**含 `wb_headless`、最小地图工作台、调试面板、schema 同源文档、素材许可管线与 CI 门禁。
+本册落定《新世界盒》的数据—存档—扩展—工具四条主线的施工口径，并按 R0 v0.3.1（`CONTRACTS-R0.md`，唯一权威，行内以 `〔R0:…〕` 引用）对齐。**确定性**取 `DetL1` 硬门禁（旧称 L1；确定性分级统一写 `DetL1/DetL2/DetL3`，旧称 L1/L2/L3 仅作别名；同构建×同平台×同种子×同命令×同线程数→逐字节一致；1T vs 8T 亦一致，〔R0:C-04/GATE-03〕），统一 `derive_seed(seed, sys, entity, tick, salt)` 固定 `SaltTag`、无计数器（〔R0:C-02/HASH-01〕），`OrderKey` 全序、单写者；`DetL2` 跨平台/`DetL3` 全定点仅预留。**存档**按 R0 `C-03/SAVE-00…22` + footer `file_hash`：0 magic、1 header_toc、2 world_id、3 rule_hash、4 data_hash/content_hash、5 clock_rng_root、6 id_highwater、7 roster、8 kin_edges、9 custody_reservations、10 chunks_state、11 jobs_ops（含 ops 窗口）、12 beliefs、13 outbox、14 facts、15 transport、16 world_state（16A–E，含 16C 天气灾害/16D 信仰神话）、17 mods（含 SystemId 分配表）、18 terrain（18A–D，含 18C 元素层）、19 patches、20 mod_data、21 narrative_log、22 external_inputs；权威全量 + 地形 16 KiB/块字节平面 RLE + 迁移链（`migrate_vN→vN+1` + `Assumption` + 内容 ID 迁移表 + 旧档金样 + 拒绝更高版本），禁 `serde(default)` 静默回退；原子写 + 3 代备份 + 隔离；禁用 `bincode` 与 FNV-1a，用 `blake3`。**回放**为 NWRP v1（初始快照 + 命令 + 周期 `StateHash` + `ExternalInput`，kind 为 `Llm/Manual/Patch`）；`Replay = seed + rule_hash + data_hash + CommandLog + ExternalInputLog`；叙事进段 21 与 `file_hash`、不进 `world_hash`。**数据驱动**以 RON 强类型原型库为核心：阶段 0–5、显式继承与闭集 Patch（每字段记来源）、加载期强校验与未读字段审计、规则原子 `wb_data::dsl::atoms` 单真源（M-04）、`data_hash/content_hash/rule_hash` 三分、三档热重载、不承诺卸载；I-01 方案 B adopted、C-lite deferred，I-02 B0 权重表，I-03 分阶段 B。**Mod** 走数据 overlay + 受控钩子 H01–H19 + 事务式启用 + 版本四层 + 段 20 `mod_data`；拒绝 Harmony/私有反射/运行期热编译；WASM 脚本运行时 deferred（P3 可选、`wasmi` 默认/`wasmtime` 仅离线）。**LLM** 仅可选叙述外挂（默认关闭、模板兜底、不进 `world_hash`）。**逆向工程**总结 WorldBox 四路线与 DFHack/df-structures 的 IDL 方法论，转向内建命令/只读视图/事实流/钩子/`capabilities`。**工具链**含 `wb_headless`、最小地图工作台、调试面板、schema 同源文档、素材许可管线与 CI 门禁。
 
 ---
 
@@ -79,17 +79,17 @@ D-02 的三级口径在本册落到"数据/存档/回放"三个面上：
 
 | 等级 | 定义 | 首版承诺 | 对存档/回放/Mod 的含义 |
 |---|---|---|---|
-| **L1** | 同构建 × 同平台 × 同种子 × 同命令序列 × 同线程数 → 逐字节一致（每 50 tick `world_hash`/`StateHash` 逐字节一致）；1T vs 8T 亦一致（GAP-P04）作为 L1 门禁子项；与分批大小、帧率、槽位复用无关（〔R0:C-04/GATE-03〕、〔R0:C-02/HASH-01〕） | **硬门禁**（提交级 CI；当前待激活，原型仅证明局部 CA/跳过/并行一致 EV-P16） | 存档头记录 `build_hash` + 三元组；回放只保证同构建/同平台；Mod 数据/脚本进入 `data_hash/rule_hash` |
+| **`DetL1`**（旧称 L1） | 同构建 × 同平台 × 同种子 × 同命令序列 × 同线程数 → 逐字节一致（每 50 tick `StateHash` 逐字节一致；全图 `world_hash` 默认 400 tick 或命令驱动 `HashCadence`）；1T vs 8T 亦一致（GAP-P04）作为 `DetL1` 门禁子项；与分批大小、帧率、槽位复用无关（〔R0:C-04/GATE-03〕、〔R0:C-02/HASH-01〕） | **硬门禁**（提交级 CI；当前待激活，原型仅证明局部 CA/跳过/并行一致 EV-P16） | 存档头记录 `build_hash` + 三元组；回放只保证同构建/同平台；Mod 数据/脚本进入 `data_hash/rule_hash` |
 | **L2** | 跨平台 / 跨构建逻辑一致（自研 `sqrt/acos/sin/cos` 或钉版 `libm` + 双实例夹具） | 方向性设计、Should；不阻塞主线 | 跨平台回放/存档打开时以 `build_hash` 告警或拒绝；锁步（P2）前必须过 |
 | **L3** | 全定点（对概率、坐标、弹道热点启用） | 仅联机锁步/哈希失败时按需；**不作默认** | 定点仅覆盖热点；存档编码用整数/定点文本避免浮点文本表示抖动 |
 
-本册所有确定性/预算/阶段表述以 R0 v0.2 为准：`〔R0:C-04/GATE-03…06/15〕`、`〔R0:R0-DEC-09〕`、`〔R0:R0-DEC-13〕`（墙钟毫秒仅作验收目标/降级触发/遥测，逻辑调度用固定工作量）。
+本册所有确定性/预算/阶段表述以 R0 v0.3.1 为准：`〔R0:C-04/GATE-03…06/15〕`、`〔R0:R0-DEC-09〕`、`〔R0:R0-DEC-13〕`（墙钟毫秒仅作验收目标/降级触发/遥测，逻辑调度用固定工作量）。
 
 对裁决的边界：**整数裁决 + 浮点只作表现**是 L1 的默认实现；凡进入 `world_hash` 的浮点必须先量化（或在编码前转整数）。叙事文本、Mesh、插值、相机、UI 选择态不进 `world_hash`；`NarrativeLog` 与 `mod_data` 的展示子集进 `file_hash` 但明确标注 `#[hashed]` 缺省为否。
 
-### 1.3 crate 地图与依赖方向（按 R0 v0.2）
+### 1.3 crate 地图与依赖方向（按 R0 v0.3.1）
 
-本册只展开与数据/存档/扩展/工具链相关的 crate 语义；**完整 crate 表、允许依赖与 `cargo tree` 门禁以 `CONTRACTS-R0.md` v0.2 为唯一权威（〔R0:C-03/CRATE-01…14〕、〔R0:C-03/CRATE-15〕、〔R0:C-04/GATE-02〕）**：**13 个 active crate + 1 个保留名**（`CRATE-06` `wb_script` 保留名、不创建）；**无 `wb_engine`、`wb_replay`、`wb_testkit` 独立 crate**；`wb_data` 名称冻结（不改名 `wb_content`）；`wb_ui` 不单列（UI 归 `wb_render::ui`/`wb_app` 插件）。下表为 R0 表的摘要（依赖列与 R0 逐项一致）：
+本册只展开与数据/存档/扩展/工具链相关的 crate 语义；**完整 crate 表、允许依赖与 `cargo tree` 门禁以 `CONTRACTS-R0.md` v0.3.1 为唯一权威（〔R0:C-03/CRATE-01…14〕、〔R0:C-03/CRATE-15〕、〔R0:C-04/GATE-02〕）**：**13 个 active crate + 1 个保留名**（`CRATE-06` `wb_script` 保留名、不创建）；**无 `wb_engine`、`wb_replay`、`wb_testkit` 独立 crate**；`wb_data` 名称冻结（不改名 `wb_content`）；`wb_ui` 不单列（UI 归 `wb_render::ui`/`wb_app` 插件）。下表为 R0 表的摘要（依赖列与 R0 逐项一致）：
 
 | 编号 | crate | 层 | 职责（本册相关） | 允许依赖（直接） | 本册状态/边界 |
 |---|---|---|---|---|---|
@@ -191,6 +191,7 @@ pub fn world_hash(w: &World) -> [u8; 32] {
 | tick、world_id、稳定 ID 高水位、`SimMode`/`last_tick` | 是 | 缺一即读档后 ID 复用或积分模式不等价 | 专题 12 A3；D-01/D-02 |
 | 名册/聚落/政权/家庭/建筑/库存/工单/事件/定时器/进行中状态 | 是 | 按稳定 ID + 固定列序 | `17-project-alice` `get_mp_state_checksum` |
 | 地形（RLE 归一化后字节） | 是 | 先归一化再哈希（同语义必须同字节） | `20-powder-toy:src/simulation/Snapshot.cpp:3-45` |
+| 暖层/元素层全零规范化 | 是（规范化后） | 已分配但全零的暖层/元素层块按未分配处理（或阶段 8 确定性压实后再哈希）；`SPARE4/SPARE7` 恒 0（〔R0:C-01/INV-09〕；测试 `warm_sparse_hash_equiv`/`elem_empty_hash_equiv`/`save_load_hash_equiv`） | 〔R0:C-01/INV-09〕 |
 | 有状态 RNG 状态 | 是 | 读档续跑等价前提 | `06-rim-rs` `rng: Rand`；`20-powder-toy` `RngState` |
 | `mod_data` 中的 `#[hashed]` 登记槽 | 是 | 影响模拟的 Mod 状态进；展示类不进 | MM-02 注；`research-multiplayer-mod-llm.md` §3.5.2 |
 | 派生索引/寻路场/空间桶/区域/任务候选/渲染缓存 | 否 | 读档按固定顺序重建且幂等 | `17-project-alice:tests/determinism_tests.cpp:240-276` |
@@ -199,20 +200,20 @@ pub fn world_hash(w: &World) -> [u8; 32] {
 
 **分部件哈希与定位**：`PartsHash { tick, roster, fauna, custody, jobs, realms, terrain, rng, mods, narrative }`（每栏 16 字节 blake3 截断）；失配时先报告哪一栏，再对该栏按稳定 ID 升序二分 `first_diff`（专题 14 P4）。`NarrativeLog` 单列 `narrative_hash` 以支持"世界一致但叙事不一致"的审计。哈希用 `blake3 1.8.9`（64 位快速采样可用 xxh3/FNV-1a 仅限调试热路径；发布存档以 32 字节摘要为准）。
 
-**采样频率（建议 `[设计]`）**：R0 `HASH` 默认每 50 tick 或批次后校验（〔R0:C-02/SYS-0086〕）；开发/回放 `--hash-every 1`；CI 每 50 tick（门禁每 50 tick 逐字节一致〔R0:C-04/GATE-03〕）；正常游玩每 400 tick（1 世界年）或 4000 tick 打点。成本随实体与地形块线性，1024² 全量折叠估计 1–3 ms/次 `[推断]`，`wb_headless bench` 未出数前不作验收阈值。
+**采样频率（建议 `[设计]`）**：`StateHash`（轻量增量）每 50 tick 或批次后校验（〔R0:C-02/SYS-0086〕）；全图 `world_hash` 低频（默认 400 tick 或命令驱动 `HashCadence`，禁止每 50 tick 全图；实测 1024²≈23.2 ms、2048²≈93.7 ms，不计入 `GATE-09` P99）；开发/回放 `--hash-every 1`；CI 每 50 tick `StateHash` 逐字节一致（门禁〔R0:C-04/GATE-03〕）；正常游玩每 400 tick（1 世界年）或 4000 tick 打点全图 `world_hash`。成本随实体与地形块线性，全图 `world_hash` 实测 1024²≈23.2 ms、2048²≈93.7 ms（〔R0:C-02/SYS-0086〕）；`wb_headless bench` 未出数前不作验收阈值。
 
 ### 2.4 确定性测试分层与 D1–D11
 
-门禁映射：`〔R0:C-04/GATE-03〕`（L1/线程无关，每 50 tick 逐字节一致，1T vs 8T 亦一致）、`〔R0:C-04/GATE-04〕`（脏块/并行/积分等价）、`〔R0:C-04/GATE-05〕`（存档往返）、`〔R0:C-04/GATE-06〕`（`world_hash` 范围）、`〔R0:C-04/GATE-15〕`（确定性回放 D9/D10/D11）。
+门禁映射：`〔R0:C-04/GATE-03〕`（`DetL1`/线程无关，每 50 tick `StateHash` 逐字节一致，全图 `world_hash` 默认 400 tick 或命令驱动；1T vs 8T 亦一致）、`〔R0:C-04/GATE-04〕`（脏块/并行/积分等价）、`〔R0:C-04/GATE-05〕`（存档往返）、`〔R0:C-04/GATE-06〕`（`world_hash` 范围）、`〔R0:C-04/GATE-15〕`（确定性回放 D9/D10/D11）。
 
 | 层 | 测试 | 断言 | 频率 |
 |---|---|---|---|
 | 单元原语 | RNG 向量、`below` 边界、浮点乘加结合律、自研数学与 `libm` 误差界（L2 时） | 同键同值；误差在界内 | 每次提交 |
-| 短程双实例 | 同种子两实例跑 10,000 tick，每 50 tick 比 `world_hash` | 全等；失配落证据 | 每次提交 |
+| 短程双实例 | 同种子两实例跑 10,000 tick，每 50 tick 比 `StateHash`（全图 `world_hash` 每 400 tick/检查点） | 全等；失配落证据 | 每次提交 |
 | 线程/分批不变 | **D1** threads 1/8；**D2** batch 1/2/5；**D3** 意图逆序；**D4** 槽位交换；**D5** 逐步=成批；**D7** 篡改/截断/高版本注入检出 | 哈希相同或按预期报错 | 每次提交 |
 | 存读等价 | **D6** 中途存读续跑（含在途工单/定时器/战斗）；**D8** 短动作保留（同 ID 多次 Upsert）；`roundtrip_current`（save→load→save 字节/哈希相等） | 续跑后哈希一致 | 每次提交 |
 | 镜头/速度不变 | **D9** 全图常热 vs 默认热块 + 正常相机移动，同 tick `world_hash` 相等；**D10** 1×/10×/暂停恢复同 tick 哈希相等 | 哈希相同 | 每次提交（需原型验证积分等价性） |
-| 外部输入 | **D9'（LLM 录制）** 同 seed + 同命令 + 同录制 + 同内容包 → `world_hash` 与 `NarrativeLog` 哈希逐字节相同；**D10'** `content_hash/rule_hash` 不一致拒绝加载/加入；**D11** loopback 两实例每 50 tick 哈希一致 | 同上 | 每次提交（LLM feature 关时仅跑模板录制） |
+| 外部输入 | **D9'（LLM 录制）** 同 seed + 同命令 + 同录制 + 同内容包 → `world_hash` 与 `NarrativeLog` 哈希逐字节相同；**D10'** `content_hash/rule_hash` 不一致拒绝加载/加入；**D11** loopback 两实例每 50 tick `StateHash` 一致（全图 `world_hash` 每 400 tick/检查点） | 同上 | 每次提交（LLM feature 关时仅跑模板录制） |
 | 长程/迁移 | 十年历史夹具、每 major 旧档金样 `migrate_fixtures`、100× 长跑 | 迁移后哈希固定值；长跑不漂移 | 夜间 |
 
 ---
@@ -229,7 +230,7 @@ pub fn world_hash(w: &World) -> [u8; 32] {
 4. **内容名稳定 ID + 三分指纹**：`rule_hash`（行为规则）、`content_hash`（内容字段值）、`generator_fp`（世界生成）；不写运行时下标。
 5. **禁止反模式**：`serde(default)` 冒充迁移、整对象图 `TypeNameHandling.Auto`/裸指针、只存首键的手写序列化（`10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`）、把宿主 `custom_data` 当复杂状态权威（`33-zhulu-rebuild` 串档事故）、版本不符清空玩家可见数据（`16-veloren:rtsim/src/data/mod.rs:37`）。
 
-### 3.2 WBSV 容器格式（按 R0 v0.2 §3.4）
+### 3.2 WBSV 容器格式（按 R0 v0.3.1 §3.4）
 
 容器布局严格按 `〔R0:C-03/SAVE-00…22〕` 与 `〔R0:C-03/SAVE-FOOTER〕`（唯一权威；本册只展开读写语义，不另立字段、不重编段号）：
 
@@ -254,7 +255,7 @@ pub fn world_hash(w: &World) -> [u8; 32] {
 - **旧档迁移**：旧档无 20–22 视为空并记 `Assumption::MissingField`；旧档（草案 12 编号）必须经迁移器重编号，不能按新表直接读（〔R0:C-03/SAVE 约束③〕、〔R0:R0-OPEN-06〕）。
 - **子区独立性**：元素层必须能从段 18C 独立恢复；天气/灾害/信仰必须能从段 16C/16D 独立恢复（〔R0:C-03/SAVE 约束⑤〕）。
 
-### 3.3 段 0–22 总表（按 R0 v0.2 §3.4 引用）
+### 3.3 段 0–22 总表（按 R0 v0.3.1 §3.4 引用）
 
 **段 0–22 为唯一权威**（〔R0:C-03/SAVE-00…22〕、〔R0:C-03/SAVE-FOOTER〕、〔R0:R0-DEC-08〕）；本表是 R0 的引用与展开，**不是独立权威**。`DECISIONS-BASELINE §4`/DB 的旧 0–19 与 20–28（`weather_hazard/faith_myth/elem_layer/ops_receipts/ecology/edit_history`）与 BL-C-23 段 26 `ops_receipts` 均标 deprecated 作废：`jobs_ops`（含 `ops` 窗口）归段 11，`edit_history` 归 18D `edit_log`，`weather_hazard`→16C，`faith_myth`→16D，`elem_layer`→18C，`ScheduledOp` 随 16C 入档。相对草案 12 旧表的四处 R0 调整（〔R0:C-03/SAVE §3.4 引言〕）：① 旧段 17 随机根并入段 5，段 17 让给 `mods`；② 旧段 10 预留并入段 9，段 10 让给 `chunks_state`；③ 旧段 19 全文 blake3 迁为 footer，段 19 让给 `patches`；④ 新增段 20 `mod_data`、21 `narrative_log`、22 `external_inputs`；元素层与天气/信仰不另占段号（分别为 18C 与 16C/16D）。
 
@@ -268,7 +269,7 @@ pub fn world_hash(w: &World) -> [u8; 32] {
 | `C-03/SAVE-05` | 5 | `clock_rng_root` | `tick:u64, epoch:u64, seq:u64, world_seed:u64`（原段 17 随机根并入；**无 salt 计数器**） | 32 B | 否（`tick` 进 `StateHash` 头） | 是 | 取代旧"段 2 clock/段 9 rng"拆分 |
 | `C-03/SAVE-06` | 6 | `id_highwater` | 13 域高水位（C-03/ID-02）：person/agent/item/job/build/event/settlement/realm/motion/hazard/weather/narrative/mod_cmd_seq；13×u64＝104 B | 定长 | 否 | 是 | 新增域走 minor 并登记 |
 | `C-03/SAVE-07` | 7 | `roster` | 名册热列 SoA＋冷页指针（`PersonId/AgentId`、位置、需求、动作、意图、Job 引用、flags、冷档案页表）；owner 05/06/20 | 变长，分页 | 是 | 是 | 冷热分离 |
-| `C-03/SAVE-08` | 8 | `kin_edges` | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/16 | 变长 | 是 | 是 | 旧"social"归此 |
+| `C-03/SAVE-08` | 8 | `kin_edges` | 亲属/关系边（父母、配偶、子女、关系边表）；owner 06/22 | 变长 | 是 | 是 | 旧"social"归此 |
 | `C-03/SAVE-09` | 9 | `custody_reservations` | 容器（`custody` 全量 `Item` 与 `Location`）＋预留额度表（原段 10 并入；`Reservation`、`ops` 按段 11）；owner 07 | 变长 | 是 | 是 | 配往返测试 |
 | `C-03/SAVE-10` | 10 | `chunks_state` | 每 `Chunk` 的模拟模式（`Loaded/Settled/Periphery/Background` 或 `Active/Integrated`）、`last_tick`、`revision`、暖层分配位图、`elem_active`、`elem_backlog`、`active`；**不存**可重算的 `dirty` 位图；owner 02/03/13 | 变长（稀疏块表） | 是（模式/`last_tick` 影响积分结果） | 是 | D9/D12-08 积分等价性依赖 |
 | `C-03/SAVE-11` | 11 | `jobs_ops` | 工单状态机全字段（`Job/JobStep/phase/pre_reqs`）＋`ops` 窗口（`custody.ops`：在途 `op` 区间＋最近 `W=4096` 条已结算 `Receipt`，硬顶 65536，按 `op` 升序）；owner 07 | 变长 | 是 | 是 | BL-C-23 段 26 作废，`ops` 归本段 |
@@ -508,7 +509,7 @@ wb_headless net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt
 
 ### 4.3 失步取证包与首分歧定位
 
-失步/回放失败时自动生成 `desync-<world_id>-<tick>.zip`（或 `.wbd` 证据包，对齐 Widelands `.wse` 与 Alice `OOS_TEST.log`）：`diverge.json`（tick/phase/entity/字段/两侧哈希/构建与内容哈希）、`a.state`/`b.state`（`wb_save` 全量档或差异）、`commands.bin`（最近窗口命令）、`hash_reports.jsonl`、`sync_ring.jsonl`（最近 32/64 条同步事件与 `PartsHash`）、`perf`（可选）。`first_diff` 先按 `PartsHash` 指出哪一栏，再对该栏按稳定 ID 升序二分首行（O(log n) 次行哈希）。失步处置默认只重同步失步端并落证据包；全房暂停仅调试开关（专题 14 K3；`net.pause_on_desync=false`）。联机相关参数（`D=2` tick、`H=50` tick、`snapshot_chunk_bytes=49152`、`≤2 块/tick`、`buffer=50000`、`timeout=120s`、`snapshot_max_bytes=512 MiB`、`epoch: u64`）由 `wb_net` 持有，本册只固定其与存档/回放共享的契约：**快照＝`wb_save` 全量存档字节**；`epoch` 必须 `u64` 并持久化（`34-worldbox-multiplayer` 用 `byte` 且主机继承不迁移的缺口列为禁止照抄）。
+失步/回放失败时自动生成 `desync-<world_id>-<tick>.zip`（或 `.wbd` 证据包，对齐 Widelands `.wse` 与 Alice `OOS_TEST.log`）：`diverge.json`（tick/phase/entity/字段/两侧哈希/构建与内容哈希）、`a.state`/`b.state`（`wb_save` 全量档或差异）、`commands.bin`（最近窗口命令）、`hash_reports.jsonl`、`sync_ring.jsonl`（最近 32/64 条同步事件与 `PartsHash`）、`perf`（可选）。`first_diff` 先按 `PartsHash` 指出哪一栏，再对该栏按稳定 ID 升序二分首行（O(log n) 次行哈希）。失步处置默认只重同步失步端并落证据包；全房暂停仅调试开关（专题 14 K3；`net.pause_on_desync=false`）。联机相关参数（`D=2` tick、`H=50` tick＝`StateHash` 间隔、`snapshot_chunk_bytes=49152`、`≤2 块/tick`、`buffer=50000`、`timeout=120s`、`snapshot_max_bytes=512 MiB`、`epoch: u64`）由 `wb_net` 持有，本册只固定其与存档/回放共享的契约：**快照＝`wb_save` 全量存档字节**；`epoch` 必须 `u64` 并持久化（`34-worldbox-multiplayer` 用 `byte` 且主机继承不迁移的缺口列为禁止照抄）。
 
 ### 4.4 回放/存档/联机测试矩阵（提交级摘要）
 
@@ -1079,21 +1080,21 @@ pub fn apply(sim: &mut Sim, cmd: EditCmd) -> Receipt {
 
 **建议主进程沉淀的决策要点（摘要）**：
 
-- **D-ADR-06A 存档段号（按 R0 v0.2，唯一方案）**：`C-03/SAVE-00…22` + `SAVE-FOOTER` + 子区 16A–16E/18A–18D；段 0 `magic`、1 `header_toc`、2 `world_id`、3 `rule_hash`、4 `data_hash/content_hash`、5 `clock_rng_root`、6 `id_highwater`、7 `roster`、8 `kin_edges`、9 `custody_reservations`、10 `chunks_state`、11 `jobs_ops`（含 `ops` 窗口 W=4096/硬顶 65536）、12 `beliefs`、13 `outbox`、14 `facts`、15 `transport`、16 `world_state`（16C 天气/灾害含 `ScheduledOp`、16D 信仰/神话）、17 `mods`（含 SystemId 分配表）、18 `terrain`（18C 元素层、18D `edit_log`）、19 `patches`、20 `mod_data`、21 `narrative_log`、22 `external_inputs`；`DECISIONS-BASELINE §4`/DB 0–19 与 20–28 deprecated 作废；12/19/21/23/24 章统一引 `〔R0:C-03/SAVE-*〕`。
+- **D-ADR-06A 存档段号（按 R0 v0.3.1，唯一方案）**：`C-03/SAVE-00…22` + `SAVE-FOOTER` + 子区 16A–16E/18A–18D；段 0 `magic`、1 `header_toc`、2 `world_id`、3 `rule_hash`、4 `data_hash/content_hash`、5 `clock_rng_root`、6 `id_highwater`、7 `roster`、8 `kin_edges`、9 `custody_reservations`、10 `chunks_state`、11 `jobs_ops`（含 `ops` 窗口 W=4096/硬顶 65536）、12 `beliefs`、13 `outbox`、14 `facts`、15 `transport`、16 `world_state`（16C 天气/灾害含 `ScheduledOp`、16D 信仰/神话）、17 `mods`（含 SystemId 分配表）、18 `terrain`（18C 元素层、18D `edit_log`）、19 `patches`、20 `mod_data`、21 `narrative_log`、22 `external_inputs`；`DECISIONS-BASELINE §4`/DB 0–19 与 20–28 deprecated 作废；12/19/21/23/24 章统一引 `〔R0:C-03/SAVE-*〕`。
 - **D-ADR-06B 确定性随机（按 R0 HASH-01）**：`derive_seed(seed, sys, entity, tick, salt: u64)` + 固定 `SaltTag`、无计数器（〔R0:C-02/HASH-01〕）；有状态 `Rng{s}` 状态随所属权威状态保存，段 5 只含 `world_seed`；Mod `SystemId` 0x8000–0xFFFF 按 `(topo_layer, mod_id)` 分配，分配表入段 17 `mods` 与 `content_hash` 元数据（〔R0:C-02/SYS 分配规则〕）。
 - **D-ADR-06C 内容格式与继承语义**：RON 主格式、`wb_data` 名称冻结、`ContentDiagnostic` + 未读字段审计；多父"首父优先"+列表整体替换（仍待确认 O-06-2）；Patch 闭集与来源追踪；规则原子 `wb_data::dsl::atoms` 单真源（M-04）；I-02 B0 权重/参数表（`weights.ron`，无新 crate）；I-03 分阶段 B（P0–P3；P3 编辑器后置）；`data_hash/content_hash/rule_hash` 三分（〔R0:C-03/SAVE-03/04〕）。
 - **D-ADR-06D 扩展边界**：I-01 B adopted / C-lite deferred / D 后置；`wb_script` 保留名、不创建（13 active + 1 reserved，〔R0:C-03/CRATE-06〕）；五条硬约束写入 `wb_api`（`Observation/Intent/HookHost/HookId`，〔R0:C-03/TYPE-19〕）；H01–H19 为永久钩子表（`since_version`）；WASM 脚本化 Mod 运行时 deferred（P3 可选、`wasmi` 默认/`wasmtime` 仅离线）；不公开 ABI、不承诺运行期卸载、不提供 Harmony/反射/热编译。
 - **D-ADR-06E 回放与外部输入**：`Replay = seed + rule_hash + data_hash + CommandLog + ExternalInputLog`；`StateHash{tick, world_hash, parts}`（〔R0:C-03/TYPE-17〕）；`NarrativeLog` 进段 21 与 `file_hash`、不进 `world_hash`；`ExternalInput` 段 22 `kind ∈ {Llm, Manual, Patch}`；`--llm-replay strict` 进 CI（`GATE-15`）；LLM 默认关闭。
 - **D-ADR-06F 工具链与预算一致性**：`wb_headless` 为无头验收唯一入口；`bincode`/`rand` 不进内核（〔R0:C-03/ENV-01〕）；`blake3` 校验；文档/schema/工具同源生成；素材许可台账与 AI 辅助登记进 CI；预算引用 `R0-DEC-09`（1024² 常规 2.32/峰值 4.00 ms；Planning 峰值 0.80＝4u 0.30＋4p 0.50；PathQueue 1.0 ms 峰值上限/硬守卫；时间轮 4096 桶〔R0:C-02/WHEEL-01〕），旧 PB 九行数字作废。
-- **D-ADR-06G R0 引用纪律**：本册所有跨章契约以 `〔R0:…〕` 引用 `CONTRACTS-R0.md` v0.2；发现缺项走 INBOX `[CONTRACT-CHANGE]`，不在分册/章内另立。
+- **D-ADR-06G R0 引用纪律**：本册所有跨章契约以 `〔R0:…〕` 引用 `CONTRACTS-R0.md` v0.3.1；发现缺项走 INBOX `[CONTRACT-CHANGE]`，不在分册/章内另立。
 
 ---
 
 ## 11. 开放冲突与待裁决事项
 
-> R0 v0.2（`synthesis/blueprint/CONTRACTS-R0.md`，2026-12-17）已由主进程裁决生效，为字段/SystemId/阶段/分频/crate/存档段号/预算/类型的唯一权威（〔R0:§0〕、〔R0:§6.1〕）；下列条目按该裁决更新。本册不自行改写其他文档。
+> R0 v0.3.1（`synthesis/blueprint/CONTRACTS-R0.md`，2026-12-18）已由主进程裁决生效，为字段/SystemId/阶段/分频/crate/存档段号/预算/类型的唯一权威（〔R0:§0〕、〔R0:§6.1〕）；下列条目按该裁决更新。本册不自行改写其他文档。
 
-### 11.1 已关闭（已按 R0 v0.2 对齐，不再待裁）
+### 11.1 已关闭（已按 R0 v0.3.1 对齐，不再待裁）
 
 | 编号 | 原议题 | R0 裁决/落点 | 本册处理 |
 |---|---|---|---|
@@ -1131,16 +1132,16 @@ pub fn apply(sim: &mut Sim, cmd: EditCmd) -> Receipt {
 
 ### 12.2 蓝图研究稿与裁决/治理文件
 
-- `synthesis/blueprint/CONTRACTS-R0.md` v0.2（**唯一权威**：C-01 字段、C-02 SystemId/阶段/分频/HASH-01、C-03 crate/TYPE/ID/SAVE-00…22、C-04 预算/GATE、§5 引用语法、§6.1 R0-DEC-01…13；本册以 `〔R0:…〕` 引用）
+- `synthesis/blueprint/CONTRACTS-R0.md` v0.3.1（**唯一权威**：C-01 字段、C-02 SystemId/阶段/分频/HASH-01、C-03 crate/TYPE-01…35/ID/SAVE-00…22、C-04 预算/GATE、§5 引用语法、§6.1 R0-DEC-01…21；本册以 `〔R0:…〕` 引用）
 - `synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-03/C-04、D-01…D-10、§E I-01/I-02、§F R0 裁决）
-- `synthesis/blueprint/SHARED_CONTEXT.md`、`synthesis/blueprint/PERF_BUDGET.md` v1.0（EV-P01…P16；§2.3/§3；旧 §3.3 九行阶段预算已被 `R0-DEC-09` 取代）、`synthesis/blueprint/prototype-results.md`
-- `synthesis/blueprint/evidence-ledger.md` v1.1（EV-01…EV-30；EV-P01…P16 已合入 §7.2；§1 状态戳体系、§6 检查建议）
+- `synthesis/blueprint/SHARED_CONTEXT.md`、`synthesis/blueprint/PERF_BUDGET.md` v1.1（EV-P01…P35；§2.3/§3；旧 §3.3 九行阶段预算已被 `R0-DEC-09` 取代）、`synthesis/blueprint/prototype-results.md`
+- `synthesis/blueprint/evidence-ledger.md` v1.2（EV-01…EV-30；EV-P01…P35 已合入 §7.2；§1 状态戳体系、§6 检查建议）
 - `synthesis/blueprint/research-multiplayer-mod-llm.md`（§0–§5：§2 命令/快照/校验、§3.1–3.7 Mod、§4 LLM、§5.1 段 20–22 与 D9–D11）
 - `synthesis/blueprint/research-content-creature-rules.md`（§2.3–2.6 格式/管线、§3 规则 DSL、§6 制作与校验门禁、§7 性能预算）
 - `synthesis/blueprint/ext-research-sim-foundations.md`（§7 序列化/存档 crate 选型、§10 Workspace、§12 SF-01…SF-22）
 - `synthesis/blueprint/ext-research-art-tools-assets.md`（§0/§2 工具链、§3 素材许可、§4 动画规范、§5 观感验收、§6 生产管线、§7 素材组织）
 - `synthesis/blueprint/research-prior-lessons.md`（K-01…K-16 有效做法、§4 数字治理 PL-01…PL-22、DR 请求）
-- `synthesis/blueprint/R1_CHAPTER_BRIEFS.md`（12/13/17/23/24 章"必须吸收/禁止"；C-09/C-20/C-23/C-26；历史参考——其旧段号/旧预算以 R0 v0.2 为准）
+- `synthesis/blueprint/R1_CHAPTER_BRIEFS.md`（12/13/17/23/24 章"必须吸收/禁止"；C-09/C-20/C-23/C-26；历史参考——其旧段号/旧预算以 R0 v0.3.1 为准）
 - `synthesis/MASTER_OUTLINE.md`（分册 06 大纲）
 - `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（B adopted / C-lite deferred / D 后置；重访四条件）
 - 草案：`从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md`（§0–§12）、`17-参考资料与学习清单.md`（只读）
@@ -1178,3 +1179,5 @@ pub fn apply(sim: &mut Sim, cmd: EditCmd) -> Receipt {
 ---
 
 > 版本：v1.0（2026-12-17）。本册为分册阶段产物；任何与 `CONFLICT_ADJUDICATION.md` 后续裁决不一致之处，以主进程裁决与蓝图最终章为准，并在 `synthesis/blueprint/INBOX.md` 登记。
+>
+> 修订记录（2026-12-18，final-signoff 机械同步）：`SAVE-08` owner 06/16→06/22；哈希覆盖表补 `C-01/INV-09` 全零规范化行；`HASH` 区分 `StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）；`H=50` 注明＝`StateHash` 间隔；`DetL1–3` 别名注；版本引用统一 R0 v0.3.1 / PB v1.1 / ledger v1.2。

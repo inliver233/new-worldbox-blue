@@ -1,10 +1,10 @@
 # 第 07 册：工程化、避坑红宝书与项目评测矩阵
 
-> 分册定位：本册是《世界模拟与上帝模拟架构与经验大全》的**工程化与选型收口册**：把专题 20 的工程实践、全部 20 个专题的“避坑/局限/结论/行动项/覆盖缺口”、43 份项目 `SUMMARY.md`、蓝图研究（`research-prior-lessons.md` 的 `L-01…L-18` / `K-01…K-16` / `PL-01…PL-25`、`00-baseline-review.md` 的 `GAP-01…GAP-24` / `C-01…C-27`、`evidence-ledger.md`、`PERF_BUDGET.md`、`prototype-results.md`、`DEMO_VALIDATION_PLAN.md`、`CONTRACTS-R0.md` v0.2）与只读草案 `14-测试与验证策略.md` / `15-经验教训清单.md` / `16-里程碑路线图.md`，压缩成四件可直接使用的工具：**工程化施工规范（§1）、43 目标评测矩阵（§2）、分阶段学习路径（§3）、66 条避坑红宝书（§4）**；并给出失败项目复盘（§5）、未解问题清单（§6）与里程碑门禁索引（§7）。
+> 分册定位：本册是《世界模拟与上帝模拟架构与经验大全》的**工程化与选型收口册**：把专题 20 的工程实践、全部 20 个专题的“避坑/局限/结论/行动项/覆盖缺口”、43 份项目 `SUMMARY.md`、蓝图研究（`research-prior-lessons.md` 的 `L-01…L-18` / `K-01…K-16` / `PL-01…PL-25`、`00-baseline-review.md` 的 `GAP-01…GAP-24` / `C-01…C-27`、`evidence-ledger.md`、`PERF_BUDGET.md`、`prototype-results.md`、`DEMO_VALIDATION_PLAN.md`、`CONTRACTS-R0.md` v0.3.1）与只读草案 `14-测试与验证策略.md` / `15-经验教训清单.md` / `16-里程碑路线图.md`，压缩成四件可直接使用的工具：**工程化施工规范（§1）、43 目标评测矩阵（§2）、分阶段学习路径（§3）、66 条避坑红宝书（§4）**；并给出失败项目复盘（§5）、未解问题清单（§6）与里程碑门禁索引（§7）。
 >
-> 来源边界：43 份 `SUMMARY.md` 全部读取关键字段（技术栈/规模/架构范式/一句话定位/成熟度/五大精华/避坑 Top3/置信度与精读指数）；专题 20 主文与附录全文通读，其余 19 个专题读取“一句话结论、执行摘要、避坑清单、行动项、覆盖缺口”并按需回查片段；`research-prior-lessons.md` 的 `L-01…L-18`、`K-01…K-16`、`PL-01…PL-25` 与 `DEMO_VALIDATION_PLAN.md` 的 §0–§2、§6–§8 全文通读；`prototype-results.md`、`evidence-ledger-SUMMARY.md`、`PERF_BUDGET-SUMMARY.md` 与 `PERF_BUDGET.md` 实测表、`CONTRACTS-R0.md` v0.2（19:11 终稿，§0/§1.2–1.4/§2.1–2.4/§3.1–3.4/§4.2/§4.2.1/§4.6/§5.1）通读。本册**未运行任何被调研项目**，也未运行新代码；所有性能数字一律来自 `PERF_BUDGET.md` / `evidence-ledger.md` 的 `EV-P` 条目，所有源码锚点均为 `project_id:path:line`（专题 20 已核验的 92 条锚点优先；仅报告来源的标 `[报告]`）。**契约与预算权威**：`CONTRACTS-R0.md` v0.2 为唯一真源，本册引用一律写 `〔R0:C-0x/ROW〕`；字段/SystemId/阶段/分频/crate/存档段/预算不另立数值。
+> 来源边界：43 份 `SUMMARY.md` 全部读取关键字段（技术栈/规模/架构范式/一句话定位/成熟度/五大精华/避坑 Top3/置信度与精读指数）；专题 20 主文与附录全文通读，其余 19 个专题读取“一句话结论、执行摘要、避坑清单、行动项、覆盖缺口”并按需回查片段；`research-prior-lessons.md` 的 `L-01…L-18`、`K-01…K-16`、`PL-01…PL-25` 与 `DEMO_VALIDATION_PLAN.md` 的 §0–§2、§6–§8 全文通读；`prototype-results.md`、`evidence-ledger-SUMMARY.md`、`PERF_BUDGET-SUMMARY.md` 与 `PERF_BUDGET.md` 实测表、`CONTRACTS-R0.md` v0.3.1（2026-12-18，§0/§1.2–1.4/§2.1–2.4/§3.1–3.4/§4.2/§4.2.1/§4.6/§5.1）通读。本册**未运行任何被调研项目**，也未运行新代码；所有性能数字一律来自 `PERF_BUDGET.md` / `evidence-ledger.md` 的 `EV-P` 条目，所有源码锚点均为 `project_id:path:line`（专题 20 已核验的 92 条锚点优先；仅报告来源的标 `[报告]`）。**契约与预算权威**：`CONTRACTS-R0.md` v0.3.1 为唯一真源，本册引用一律写 `〔R0:C-0x/ROW〕`；字段/SystemId/阶段/分频/crate/存档段/预算不另立数值。
 >
-> 状态戳约定（DR-04 / DR-02）：前作数字使用六档主戳 `【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`（旧规则叠加 `·旧规则`）；原型实测按 `PERF_BUDGET.md` 写 `【原型实测·开发机】` 并带硬件/负载注记（i7-12700H/20T·Win11、rustc 1.100.1 release、测试期约 50% 背景负载，`[波动]` 项只按量级使用）；未实测的预算写 `[推断]` / `[待验证]` / `[待实测 GAP-Pxx]`；设计建议写 `[设计]`。与裁决一致：`A-01` 16 B/格热层（12 字段含 `resource`，`state[7:4]=stage`，〔R0:C-01/H-01..H-12〕）、`A-02` 稀疏元素层（〔R0:C-01/W-02〕）、`A-03` `p = v/40` 尺度换算、`D-01` 分层字段注册表、`D-02` L1/L2/L3 确定性分级（L1 按 `〔R0:C-04/GATE-03〕`）、`D-03` 内核显式 SoA + Bevy `=0.20.1` 视图层（仅触发条件下锁 `=0.18.1`，〔R0:C-03/BEVY-01〕）、`D-04` P2 主机排序锁步、`D-05` T0–T3 经济、`D-06` 8×8 空间桶与 A*/流场、`D-07` 三层生态与群系“后者覆盖”、`D-08` 轻物理+数据表、`D-09` 脚本边界（`wb_script` 保留名不创建，〔R0:C-03/CRATE-06〕）、`D-10` 性能数字唯一来源 `PERF_BUDGET.md` + 预算口径按 `R0-DEC-09` / `〔R0:C-04/STG-*〕`（1024² 常规 2.32 / 峰值 4.00 ms；旧 PB 九行 deprecated；GAP-P17 已关闭）；`DR-01…DR-08`；`I-01` B / `I-02` B0 / `I-03` 分阶段 B（`WASM`/脚本 deferred）。
+> 状态戳约定（DR-04 / DR-02）：前作数字使用六档主戳 `【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`（旧规则叠加 `·旧规则`）；原型实测按 `PERF_BUDGET.md` 写 `【原型实测·开发机】` 并带硬件/负载注记（i7-12700H/20T·Win11、rustc 1.100.1 release、测试期约 50% 背景负载，`[波动]` 项只按量级使用）；未实测的预算写 `[推断]` / `[待验证]` / `[待实测 GAP-Pxx]`；设计建议写 `[设计]`。与裁决一致：`A-01` 16 B/格热层（12 字段含 `resource`，`state[7:4]=stage`，〔R0:C-01/H-01..H-12〕）、`A-02` 稀疏元素层（〔R0:C-01/W-02〕）、`A-03` `p = v/40` 尺度换算、`D-01` 分层字段注册表、`D-02` `DetL1/DetL2/DetL3` 确定性分级（旧称 L1/L2/L3；`DetL1` 按 `〔R0:C-04/GATE-03〕`）、`D-03` 内核显式 SoA + Bevy `=0.20.1` 视图层（仅触发条件下锁 `=0.18.1`，〔R0:C-03/BEVY-01〕）、`D-04` P2 主机排序锁步、`D-05` T0–T3 经济、`D-06` 8×8 空间桶与 A*/流场、`D-07` 三层生态与群系“后者覆盖”、`D-08` 轻物理+数据表、`D-09` 脚本边界（`wb_script` 保留名不创建，〔R0:C-03/CRATE-06〕）、`D-10` 性能数字唯一来源 `PERF_BUDGET.md` + 预算口径按 `R0-DEC-09` / `〔R0:C-04/STG-*〕`（1024² 常规 2.32 / 峰值 4.00 ms；旧 PB 九行 deprecated；GAP-P17 已关闭）；`DR-01…DR-08`；`I-01` B / `I-02` B0 / `I-03` 分阶段 B（`WASM`/脚本 deferred）。
 
 ## 本册导读
 
@@ -39,14 +39,14 @@
 
 1. **工程化不是堆 CI，而是让四类失败在最早阶段二值失败**：契约漂移、确定性破坏、存档破坏、内容静默错误。M0 只强制五件事（fmt+clippy、纯函数单测、确定性双实例 2000 tick、存档往返、内容加载校验），V0 垂直切片后再加场景/长跑/迁移/基准/契约（专题 20 冲突 1；§1.1）。`02-gaia-maker` 的 CI 跑 `cargo test` 却 0 测试、`10-project-porcupine` 17 个测试文件仍有 `Parameter.ToJson` 只写首键，证明“有测试文件/有 CI 配置”不是质量（`02-gaia-maker:.github/workflows/ci.yml:20-28`、`10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`）。
 2. **内核零引擎、`wb_headless` 与正式入口同源**：`wb_sim` 不得依赖 Bevy/winit/wgpu/wb_render/wb_save/wb_net/wb_script/wb_mod/wb_narrative，`cargo tree` 进 `verify`〔R0:C-03/CRATE-09、CRATE-15〕；`wb_headless` 与 `wb_app` 走同一个 `World::new`（`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`、`17-project-alice:tests/determinism_tests.cpp:95-119`；D-03）。
-3. **确定性首版只承诺 L1**：〔R0:C-04/GATE-03〕同构建×同平台×同种子×同命令×同线程数 → 每 50 tick `world_hash`/`StateHash` 逐字节一致，1T vs 8T 另验亦一致；L2 是目标，L3 只给锁步热点。测试矩阵含 threads 1/8、batch 1/2/5、镜头/渲染/UI 无关、LOD 不改哈希（D-02；§1.6）。
-4. **性能数字只有一个来源**：`PERF_BUDGET.md` / `evidence-ledger.md` v1.1 的 `EV-P`（已合入 §7.2）；预算按 R0-DEC-09〔R0:C-04/STG-*〕：1024² 常规 2.32 / 峰值 4.00 ms（Planning 峰值 0.80＝4u 0.30＋4p 0.50；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 摊销；2b 0.50 并入 Environment；旧 PB 九行 deprecated；GAP-P17 已关闭）。原型实测：1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占大档 8 ms 的 96.8%）、脏块 0.080–1.54 ms、8T 4.65–5.25×、空间查询 1.03–1.11 µs、短 A* 8.6 µs/长 A* 381 µs、流场建场 1.96 ms、相位分组 0.103 ms（`【原型实测·开发机】` EV-P01…P16；§1.7）。
+3. **确定性首版只承诺 `DetL1`（旧称 L1）**：〔R0:C-04/GATE-03〕同构建×同平台×同种子×同命令×同线程数 → 每 50 tick `StateHash` 逐字节一致（全图 `world_hash` 默认 400 tick 或命令驱动 `HashCadence`），1T vs 8T 另验亦一致；`DetL2` 是目标，`DetL3` 只给锁步热点。测试矩阵含 threads 1/8、batch 1/2/5、镜头/渲染/UI 无关、LOD 不改哈希（D-02；§1.6）。
+4. **性能数字只有一个来源**：`PERF_BUDGET.md` / `evidence-ledger.md` v1.2 的 `EV-P`（EV-P01…P35，已合入 §7.2）；预算按 R0-DEC-09〔R0:C-04/STG-*〕：1024² 常规 2.32 / 峰值 4.00 ms（Planning 峰值 0.80＝4u 0.30＋4p 0.50；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 摊销；2b 0.50 并入 Environment；旧 PB 九行 deprecated；GAP-P17 已关闭）。原型实测：1024² 全图 CA 1.79 ms/tick、2048² 7.74 ms/tick（占大档 8 ms 的 96.8%）、脏块 0.080–1.54 ms、8T 4.65–5.25×、空间查询 1.03–1.11 µs、短 A* 8.6 µs/长 A* 381 µs、流场建场 1.96 ms、相位分组 0.103 ms（`【原型实测·开发机】` EV-P01…P16；§1.7）。
 5. **内容默认严格失败**：内建 RON 用 `deny_unknown_fields` + 引用完整性 + 处理器覆盖 + 图标唯一 + 未读字段/死配置报告；Mod overlay 可声明 `schema_version` 走迁移，失败则禁用并显示原因，绝不静默半加载（专题 20 冲突 2；§1.8）。
 6. **43 项目两极**：工程范本看 `14/13/17/23/33/01/20/36`；机制蓝本看 `06/16/07/09/12/18/25/27`；反面教材看 `10/11/08/19/29/30/05/26`。矩阵给出每项的“精华 Top3 / 避坑 Top3 / 用途 / 难度 / 精读指数”（§2）。
 7. **前作死因要变成门禁，而不是口号**：`L-01` 双真源→单一注册表+覆盖测试；`L-02` 多内核镜像→同源入口+只读快照；`L-03` 身份槽位→稳定 u64 ID+名册唯一来源；`L-04` 双轨规则→单一语义+迁移器；`L-07` 广度先于深度→V0 垂直切片门；`L-11/L-12/L-13`→契约测试+证据台账+`verify`；`L-14`→schema 生成；`L-17`→演出诚实性测试；`L-18`→每门 demo 与停止规则（§5；`DEMO_VALIDATION_PLAN.md` §7.1）。
 8. **开放问题集中在 5 处**：Story Sifting 零实现、影响图低置信、HPA*/JPS 稀少、LLM 规模化未实测、GPU 权威 CA 无案例；另有 L2 跨平台、2048²×100× 倍率、WorldBox 内部不可见、1000 人以上 LLM 成本、GAP-P15/P18 实测缺口（§6；§8）。
 
-**首要动作（M0 第一周）**：建 workspace 与依赖方向断言〔R0:C-03/CRATE-15〕；落 `verify` 最小流水线；建 `wb_headless` 入口 + 证据包；冻结字段/文案/SystemId 登记与 `evidence-ledger` 样例；把 66 条红宝书转为 PR 评审清单；按 §7.2 的 M0 检查表逐项打勾。**本册已按 R0 v0.2 对齐；无未决冲突，遗留 4 项（文案勘误/实测缺口/编号收编/排期）见 §8，供主进程同步。**
+**首要动作（M0 第一周）**：建 workspace 与依赖方向断言〔R0:C-03/CRATE-15〕；落 `verify` 最小流水线；建 `wb_headless` 入口 + 证据包；冻结字段/文案/SystemId 登记与 `evidence-ledger` 样例；把 66 条红宝书转为 PR 评审清单；按 §7.2 的 M0 检查表逐项打勾。**本册已按 R0 v0.3.1 对齐；无未决冲突，遗留 4 项（文案勘误/实测缺口/编号收编/排期）见 §8，供主进程同步。**
 
 ---
 
@@ -294,13 +294,13 @@ contracts:
 
 ### 1.6 确定性回归与回放验证
 
-#### 1.6.1 L1/L2/L3 与首版口径（D-02）
+#### 1.6.1 `DetL1/DetL2/DetL3`（旧称 L1/L2/L3）与首版口径（D-02）
 
 | 等级 | 承诺 | 覆盖范围 | 何时启用 | 检查 |
 |---|---|---|---|---|
-| **L1（首版硬门禁，〔R0:C-04/GATE-03〕）** | 同构建×同平台×同种子×同命令×同 `data_hash`×同线程数：每 50 tick `world_hash`/`StateHash` 逐字节一致；**1T vs 8T 亦一致**（GAP-P04，另验并作为门禁子项） | 全部模拟状态与 `world_hash`/`StateHash`（不含 `shadow`/UI/槽位顺序/`narrative_log`；`〔R0:C-04/GATE-06〕`） | 每次提交 | `replay --verify`、双实例逐 tick、threads/batch 矩阵 |
-| L2（目标，夜跑） | 跨平台/跨构建逻辑一致与同构哈希 | 自研 `sqrt/acos/sin/cos` 查表或 `libm`；双实例夹具；量化/定点 | 夜跑/发布前给结论 | 跨平台 L2 报告（`DEMO_VALIDATION_PLAN.md` §4.4） |
-| L3（仅联机锁步/哈希失败热点） | 全定点 | 概率、坐标热点 | 仅当 L2 失败且无法用查表解决时，对指定热点启用 | 定点化等价测试；不默认 |
+| **`DetL1`（首版硬门禁；旧称 L1，〔R0:C-04/GATE-03〕）** | 同构建×同平台×同种子×同命令×同 `data_hash`×同线程数：每 50 tick `StateHash` 逐字节一致（全图 `world_hash` 默认 400 tick 或命令驱动 `HashCadence`）；**1T vs 8T 亦一致**（GAP-P04，另验并作为门禁子项） | 全部模拟状态与 `world_hash`/`StateHash`（不含 `shadow`/UI/槽位顺序/`narrative_log`；`〔R0:C-04/GATE-06〕`） | 每次提交 | `replay --verify`、双实例逐 tick、threads/batch 矩阵 |
+| `DetL2`（目标，夜跑；旧称 L2） | 跨平台/跨构建逻辑一致与同构哈希 | 自研 `sqrt/acos/sin/cos` 查表或 `libm`；双实例夹具；量化/定点 | 夜跑/发布前给结论 | 跨平台 L2 报告（`DEMO_VALIDATION_PLAN.md` §4.4） |
+| `DetL3`（仅联机锁步/哈希失败热点；旧称 L3） | 全定点 | 概率、坐标热点 | 仅当 `DetL2` 失败且无法用查表解决时，对指定热点启用 | 定点化等价测试；不默认 |
 
 **关键约束**：
 
@@ -321,7 +321,7 @@ fn determinism_check(seed, ticks, threads_a, threads_b):
         cmd = script.commands_at(t)                   # 同一命令日志/脚本（含 tick/seq/issuer）
         a.apply(cmd); b.apply(cmd)
         a.tick();     b.tick()
-        if t % 50 == 0 or t == ticks:                 # 〔R0:C-04/GATE-03〕每 50 tick
+        if t % 50 == 0 or t == ticks:                 # 〔R0:C-04/GATE-03〕每 50 tick StateHash；全图 world_hash 默认 400 tick 或 HashCadence
             ha = a.world_hash(); hb = b.world_hash()   # StateHash{tick, world_hash, parts}
             if ha != hb: return FirstDivergence(t, ha, hb, diff(a, b))
     return Ok
@@ -384,7 +384,7 @@ world_hash = blake3(
 | 冒烟档 | 提交级 `bench --profile small --ticks 2000 --json`；`alloc_per_step`、`invariants` 四项、`audit_violations=0` | `DEMO_VALIDATION_PLAN.md` §1.3 | 阻断 |
 | 基准完整性 | 必填字段齐全、同机同构建、`speed_requested` 与 `speed_achieved` 均出现 | PL-17 | 报告无效，阻断 |
 
-**原型实测基线（唯一实测来源：`PERF_BUDGET.md` §2.1 / `evidence-ledger.md` v1.1 §7.2 EV-P01…P16；`【原型实测·开发机】`；预算口径见 `R0-DEC-09` / `〔R0:C-04/STG-*〕`）**：
+**原型实测基线（唯一实测来源：`PERF_BUDGET.md` §2.1 / `evidence-ledger.md` v1.2 §7.2 EV-P01…P35；`【原型实测·开发机】`；预算口径见 `R0-DEC-09` / `〔R0:C-04/STG-*〕`）**：
 
 | EV | 项 | 规模 | 实测（中位） | 用法/结论 |
 |---|---|---|---|---|
@@ -400,9 +400,9 @@ world_hash = blake3(
 | EV-P15 | 调度 100 万条 | 160 tick | 全量 0.705 ms；全量+取模过滤 3.49 ms；位掩码 2.63 ms；预分桶索引 3.09 ms；**按 (period, phase) 分组 0.103 ms（6.3×）** | 分频实体按相位分组连续存储；不要“原槽位 SoA + 到期桶下标列表” |
 | EV-P16 | 正确性校验汇总 | 3 次 | 11 单测全过；跳过==全量、并行==串行、守恒、空间哈希==朴素、A* 合法、BFS 可达集==最大连通分量、存档往返、调度 B==C==D | “并行/跳过不改变结果”的直接证据 |
 
-**预算锚点**（唯一预算权威：`R0-DEC-09` 与 `〔R0:C-04/STG-*〕`；实测数字来源 `PERF_BUDGET.md` §2.1 / `evidence-ledger.md` v1.1 §7.2 EV-P01…P16；本册不另立数值）：10 Hz 逻辑刻 = 100 ms/tick；10×/25×/50×/100× = 10/4/2/1 ms（100× 尽力）；1024² 默认档单步上限 P95 4.00 / P99 8 ms，按 **常规负载 2.32 ms / 峰值负载 4.00 ms** 两列分配：1 `Command` 0.02/0.05；2 `Environment` 常规 0.55（2a 0.30 + 2b 0.25）/ 峰值 1.10（2a 0.60 + 2b 0.50；2b 0.50 并入 2a+2b）；3 `Perception` 0.40/0.70；4 `Planning` 0.50/0.80（= 4u 规则/效用 ≤0.30 + 4p 路径峰值 0.50；常规 0.20+0.30）；5 `Adjudicate` 0.15/0.25；6 `Move` 0.25/0.40；7 `Cycle` 0.20/0.30；8 `Event` 0.10/0.15；`Publish` I/O 子步 0.15/0.25（非第 9 阶段）。`PathQueue`：**1.0 ms/tick P95 为峰值上限/硬守卫**，常规 0.20–0.40 ms 摊销，规划内峰值子预算 0.50 ms；>0.40/0.50 节流分帧、>1.0 ms 熔断本 tick 新请求、记 `path_backlog`（〔R0:C-04/STG-4P、GATE-08、DEG-03/04〕）。旧 `PERF_BUDGET.md` §3.3 九行、2b 0.5–0.6 ms 单列、总 4.5–4.6 ms、路径 ≤0.50 均为 **deprecated 历史对照**，不得再作预算依据；**GAP-P17 已由 R0 §4.2.1 关闭**。2b 元素/气候 0.50 峰值 `[推算，待实测 GAP-P15]`；整档 P95/P99、内存与存档体积 `[待实测 GAP-P18]`。内存按 `〔R0:C-04/MEM-01..04〕`：热层 16 B/格（512² 4 MiB / 1024² 16 MiB / 2048² 64 MiB）+ 暖层/元素层/粗格另计，2048² 典型 72–90 MiB、全暖层最坏约 101 MiB；存档目标 1024² ≤8 MiB 以 1024² 热层未压缩 16 MiB 的地形压缩为**必选前提**（`[待实测 GAP-P13]`，〔R0:C-04/MEM-06、GATE-11〕）。
+**预算锚点**（唯一预算权威：`R0-DEC-09` 与 `〔R0:C-04/STG-*〕`；实测数字来源 `PERF_BUDGET.md` §2.1 / `evidence-ledger.md` v1.2 §7.2 EV-P01…P35；本册不另立数值）：10 Hz 逻辑刻 = 100 ms/tick；10×/25×/50×/100× = 10/4/2/1 ms（100× 尽力）；1024² 默认档单步上限 P95 4.00 / P99 8 ms，按 **常规负载 2.32 ms / 峰值负载 4.00 ms** 两列分配：1 `Command` 0.02/0.05；2 `Environment` 常规 0.55（2a 0.30 + 2b 0.25）/ 峰值 1.10（2a 0.60 + 2b 0.50；2b 0.50 并入 2a+2b）；3 `Perception` 0.40/0.70；4 `Planning` 0.50/0.80（= 4u 规则/效用 ≤0.30 + 4p 路径峰值 0.50；常规 0.20+0.30）；5 `Adjudicate` 0.15/0.25；6 `Move` 0.25/0.40；7 `Cycle` 0.20/0.30；8 `Event` 0.10/0.15；`Publish` I/O 子步 0.15/0.25（非第 9 阶段）。`PathQueue`：**1.0 ms/tick P95 为峰值上限/硬守卫**，常规 0.20–0.40 ms 摊销，规划内峰值子预算 0.50 ms；>0.40/0.50 节流分帧、>1.0 ms 熔断本 tick 新请求、记 `path_backlog`（〔R0:C-04/STG-4P、GATE-08、DEG-03/04〕）。旧 `PERF_BUDGET.md` §3.3 九行、2b 0.5–0.6 ms 单列、总 4.5–4.6 ms、路径 ≤0.50 均为 **deprecated 历史对照**，不得再作预算依据；**GAP-P17 已由 R0 §4.2.1 关闭**。2b 元素/气候 0.50 峰值 `[推算，待实测 GAP-P15]`；整档 P95/P99、内存与存档体积 `[待实测 GAP-P18]`。内存按 `〔R0:C-04/MEM-01..04〕`：热层 16 B/格（512² 4 MiB / 1024² 16 MiB / 2048² 64 MiB）+ 暖层/元素层/粗格另计，2048² 典型 72–90 MiB、全暖层最坏约 101 MiB；存档目标 1024² ≤8 MiB 以 1024² 热层未压缩 16 MiB 的地形压缩为**必选前提**（`[待实测 GAP-P13]`，〔R0:C-04/MEM-06、GATE-11〕）。
 
-**基准纪律**：`wb_headless bench --seed 3271 --map 1024x1024 --speed 100 --wallclock 60 --json` 输出含 `speed_achieved` 与差距说明；`bench ca`/`bench-gen`/`bench-elem`/`bench-rehydro` 等专项沿用同 schema；`render-demo` 尚未出数、`script-bench` 不存在、`wb_headless bench` 未建，均标 `[待实测]`（`PERF_BUDGET.md` §2.2），**不得引用任何未出渲染/脚本数字**。
+**基准纪律**：`wb_headless bench --seed 3271 --map 1024x1024 --speed 100 --wallclock 60 --json` 输出含 `speed_achieved` 与差距说明；`bench ca`/`bench-gen`/`bench-elem`/`bench-rehydro` 等专项沿用同 schema；render-demo **EV-P17–P24** 已实测登记（RTX 3060 Laptop·Vulkan·wgpu·离屏无呈现·非 Bevy，`[原型未迁移]`；B4 内置 20k 未达、自研实例批次达）、script-bench **EV-P25–P28** 已实测登记（0.4 ms 仅 M-05 P3 条件预留，当前 `BUD-SCRIPT=0`；`[原型未迁移]`）；仅 `wb_headless bench`/GAP-P18、B10/B11/集显/端到端呈现/UI 中文/真实阴影待实测，均标 `[待实测]`（`PERF_BUDGET.md` v1.1 §2.2），**不得把未迁移原型数字当验收阈值**。
 
 ### 1.8 内容校验 lint 与 `verify` / CI 管线
 
@@ -504,7 +504,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 - [ ] `cargo tree -p wb_sim` 无 `bevy/wgpu/winit/wb_render/wb_save/wb_net/wb_script/wb_mod/wb_narrative`；`cargo tree -p wb_render` 无 `wb_sim/wb_save`；`cargo tree -p wb_path` 无 `wb_world`；`cargo tree --workspace | grep -w wb_script` 为空；`cargo tree -d` 无重复 `wb_sim`（〔R0:C-03/CRATE-15、C-04/GATE-02〕）
 - [ ] `cargo test -p wb_core -p wb_data -p wb_world -p wb_save`（含 T-WG-01 尺寸断言）
 - [ ] `wb_headless validate-content --strict`（内建内容 0 error、0 unread）
-- [ ] `wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8` 每 50 tick `world_hash`/`StateHash` 一致（1T vs 8T 同哈希；〔R0:C-04/GATE-03〕）
+- [ ] `wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8` 每 50 tick `StateHash` 一致（全图 `world_hash` 每 400 tick/检查点；1T vs 8T 同哈希；〔R0:C-04/GATE-03〕）
 - [ ] `wb_headless scenario --seed 135 --ticks 1000 --save mid --load mid --ticks 1000` 逐字段一致
 - [ ] `verify-agent-note-tree` 与 `verify-agent-note-format` 通过
 - [ ] `gen-docs --check` 无脏 diff；`check-anchors --ledger evidence-ledger.md` 全部锚点存在
@@ -1047,11 +1047,11 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | Q-02 | **影响图/势场低置信** | 无完整“AI 影响图”实现；仅 `12-mindustry` 避让势场（双缓冲）、`14`/`15` Context Steering（局部避障，不是影响图）、`18` 气味场（无风且千回合停更）作旁证（`T69`；专题 07） | 低—中；只作“打分/12 向 steering”，不进寻路代价（D-06）；4×4–8×8 `i16` 设计未实测 | 在 M3 龙/兽群避让场景做 4×4–8×8 影响图原型，只进 AI 打分；触发：M3 战斗/群体行为需要空间威胁评分 |
 | Q-03 | **HPA*/JPS 稀少** | HPA* 仅 `12-mindustry` 的 12×12 簇（`ControlPathfinder.java:88,1130-1212`）；JPS 仅 `06-rim-rs` ESSENCE 一句“可选”，D* Lite 零实现；`01` 区域图、`06` Regions 不是严格 HPA*（`T70`；专题 07） | 高（零实现事实）；分层长途（32×32 分区+走廊）未在 sim-core 原型实现 `[待验证]` | 在 `wb_path` 用 32×32 分区 + Portal 粗图测长距 A* 的 `Unknown` 率与误差（1.5×/1.2× CI）；触发：长距 `unknown_rate>5%` 或 M4 规模 |
 | Q-04 | **LLM 规模化未实测** | `28` 默认 9 NPC/3 宗门/84×60；`29` 单玩家单国；`30` 单世界无实体；`33` 只给皇帝；Generative Agents 仅 README 级 25 人；成本/延迟/失败重试放大无实测；多人/多租户 LLM 权威未验证（专题 17） | 设计模式高；成本/规模化低—中；`O-07` 仍开放 | 用 `wb_headless` 做“叙事批处理”伪调用基准（token 估算/突发/超时比例）；触发：P3 评估 `wb_narrative` 或 M4 编年史批量生成 |
-| Q-05 | **GPU 权威 CA 无成熟案例** | `22-sands-of-rust` BCA 原型：浮点相等匹配、规则上限约 255、无 readback/存档、CPU 参考已漂移；`24-alien` 全 GPU 但主机 `rand()` 不可复现、每 tick 同步 GC 读回致不能入 Graph；`21` GPU 流体有回读/格式问题；A-02 裁决 GPU 仅视觉（专题 03/11） | 高（裁决已定）；GPU 仅视觉的渲染/回读预算未实测（`render-demo` 结果为空） | 只做“视觉层元素/烟/光”原型（`[设计]`）；触发：若玩法需要“真正沙盒玩具”模式，作为独立子模式切换而非污染主世界（A-02 重访信号） |
+| Q-05 | **GPU 权威 CA 无成熟案例** | `22-sands-of-rust` BCA 原型：浮点相等匹配、规则上限约 255、无 readback/存档、CPU 参考已漂移；`24-alien` 全 GPU 但主机 `rand()` 不可复现、每 tick 同步 GC 读回致不能入 Graph；`21` GPU 流体有回读/格式问题；A-02 裁决 GPU 仅视觉（专题 03/11） | 高（裁决已定）；GPU 仅视觉的渲染/回读预算未实测（render-demo 已实测登记 EV-P17–P24，仅离屏视觉原型、`[原型未迁移]`，不覆盖 GPU 权威 CA） | 只做“视觉层元素/烟/光”原型（`[设计]`）；触发：若玩法需要“真正沙盒玩具”模式，作为独立子模式切换而非污染主世界（A-02 重访信号） |
 | Q-06 | **L2 跨平台确定性** | 首版只承诺 L1；`sqrt/acos/sin/cos` 查表或 libm、量化/定点 L2 方案未实测（D-02；`DEMO_VALIDATION_PLAN.md` §4.4） | 中；跨平台差异未测 | 三平台 nightly 对拍报告；触发：P2 锁步联机或跨平台回放共享 |
 | Q-07 | **2048² / 100× 真实倍率** | EV-P01/02：1024² 1.79 ms、2048² 7.74 ms（约占 8 ms 整步 96.8%）；EV-P03/04：降雨活跃块 15–29% 只有 2.6–4.8×；EV-P05：8 线程 4.65–5.25×；原型测试期约 50% 背景负载，`[波动]` 只按量级；100× 需平均每步 ≤1 ms（含传输/提交） | 原型量级高；正式内核/真实倍率未测；`wb_headless bench` 尚未建 | M1/M3 建 `wb_headless bench`，空闲机复测三次取 P95 中位数；触发：M4 性能门禁 |
 | Q-08 | **1000 年长跑与百万/千万事件存储** | 400,000 tick × P95 4 ms ≈ 26.7 分钟纯模拟（`DEMO_VALIDATION_PLAN.md` §2.5）；事件热/冷存储、压缩率、查询延迟仅算术推导（专题 16） | 中；未跑 | M4 weekly 长跑 + `bench_chronicle_compact`；触发：M4 |
-| Q-09 | **内容规模 300+ 物种 / 万级规则 / 148 候选生物** | C0 基线 40 物种/1000 规则；Sandboxels 509 元素靠 48 行为预设+1320 reaction；WorldBox 209 Library/430 Behaviour；内容卡片/三组测试骨架未在真实规模跑过（GAP-02/15） | 中；量产管线未验证 | M2 用 C0→C1（120 物种）实测 `rules_evaluated_per_tick`/`validate` 耗时/图标唯一性；触发：M2 内容门 |
+| Q-09 | **内容规模 300–500 物种 / 20k–50k 可求值规则 / 148 候选生物（M-01）** | M-01 门槛：物种 40→≥120→300–500、可求值规则 20k–50k；C0 基线 40 物种/1000 规则；Sandboxels 509 元素靠 48 行为预设+1320 reaction；WorldBox 209 Library/430 Behaviour；内容卡片/三组测试骨架未在真实规模跑过（GAP-02/15） | 中；量产管线未验证 | M2 用 C0→C1（≥120 物种）实测 `rules_evaluated_per_tick`/`validate` 耗时/图标唯一性；触发：M2 内容门 |
 | Q-10 | **货币总量/通胀/汇率/市场失效** | 42 份材料无任何项目实现央行/通胀/汇率；`17-project-alice` 固定货币存量+贷款/税收；市场失效/套利/泡沫无现成实现（专题 09） | 高（空白）；D-05 只做 T0–T3，不做一般均衡 | 若 T3 税—国库—稳定度不足再评估；触发：经济玩法反馈“价格无反馈/国库无意义” |
 | Q-11 | **预算冲突已关闭，遗留三处实测缺口（2b/整档/存档压缩）** | **GAP-P17 已由 R0 §4.2.1 / R0-DEC-09 关闭**：1024² 常规 2.32 / 峰值 4.00 ms；Planning 峰值 0.80＝4u 0.30＋4p 0.50（常规 0.50＝0.20＋0.30）；`PathQueue` 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 ms 摊销、规划内峰值子预算 0.50；2b 0.50 并入 Environment（2a 0.60＋2b 0.50＝1.10 峰值）；旧 PB 九行 deprecated（〔R0:C-04/STG-2A/2B/4/4P、GATE-08〕）。遗留：`GAP-P15`（2b 元素/气候 0.50 峰值 `[推算，待实测]`）、`GAP-P18`（GATE-09 整档步耗时/内存/文件大小 `[待实测]`）、`GAP-P13`（1024² 热层未压缩 16 MiB 压到 ≤8 MiB 存档上限的压缩前提 `[待实测]`，〔R0:C-04/MEM-06、GATE-11〕） | 口径已裁（高）；三处实测缺口为中 | `wb_headless bench` 实测回填 `PERF_BUDGET`/`evidence-ledger` 与 `〔R0:C-04/GATE-09/10/11〕`；触发：M1 生成/存档预算、M3/M4 整机基准 |
 | Q-12 | **远区 LOD：起因处预约事件 vs 分频+积分** | `Aevum` 全局事件时间线 + 因果锥 + “观察即提交”（`WS-09`、Q-WS-02）；`03-worlds` 无事件跳日期未实测；D-02：积分补结必须与逐步精算等价或通过独立等价测试，否则不启用（D12-08） | 中；等价测试未做 | 在 1024² 尾区做“预约事件 + 物化”原型与分频积分对比；触发：远区占比 >70% 且活跃块预算不足 |
@@ -1062,7 +1062,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | Q-17 | **性能看板与历史趋势** | 原型/项目均无长期基准趋势库；`14` 有 BenchmarkDotNet 但只在仓库内；`PERF_BUDGET` 是单次基线；前作两套 bench 表漂移 | 高（缺口） | 夜跑 `bench` JSON 入库 + 按 commit 画趋势；触发：M3 起每里程碑对比 |
 | Q-18 | **观察者视角传播成本与关系剪枝上限** | `28` 重大事件只向 1 跳亲密关系追加观察（父母/子女/道侣 90、义兄弟/师徒 70），读取时重写文本；多跳成本、关系剪枝 32/64 对叙事丰富度影响未测（专题 16） | 中；设计为 `[设计]` | M4 编年史/个人史实测事件量与内存；触发：M4 或玩家反馈“历史里没有我关心的人” |
 | Q-19 | **宏观事件驱动/跳日期能否作运行时** | `03-worlds` 无事件跳日期，自述“1000 年/秒”未实测（Q01）；D-05/INBOX theme-08 裁决运行时主循环不跳日期，只 40/120/400 tick 周期 + `ScheduledEvent`；`12-mindustry` 2 分钟/回合仅作宏观对照 | 中；运行时收益未测 | M4 实测 400,000 tick 可行后，再评估“无事件加速”作为 UI 倍速伴生（不改变规则）；触发：M4 长跑耗时超每周预算 |
-| Q-20 | **脚本沙箱与小模型“直觉层”** | I-01 **B adopted**（数据 DSL + overlay + 类型预留；C-lite/D deferred，不建 `wb_script`、不公开 ABI）；I-02 **B0 adopted**（离线调参→可读 `weights.ron`/`RuleDef` 权重表→纯 Rust 确定性求值→可解释理由；B1/C deferred、D rejected，无新 crate）；I-03 **分阶段 B adopted**（P0/P1 先行、P2 后置、C rejected、D 仅吸收编辑体验），WASM/脚本 deferred；`script-bench` 不存在、`BUD-SCRIPT` 保留 0 ms（〔R0:C-04/BUD-SCRIPT〕） | 中；I 裁决已回填；B0 权重表与预算未实测 | 按 I-02 B0 在 `wb_data` 落 `weights.ron` 并接 `wb_sim` 纯 Rust 求值（05/10/13/20 章回填）；`script-bench`/WASM 重访问 `C-04/BUD-SCRIPT` 与 I-01 触发条件 |
+| Q-20 | **脚本沙箱与小模型“直觉层”** | I-01 **B adopted**（数据 DSL + overlay + 类型预留；C-lite/D deferred，不建 `wb_script`、不公开 ABI）；I-02 **B0 adopted**（离线调参→可读 `weights.ron`/`RuleDef` 权重表→纯 Rust 确定性求值→可解释理由；B1/C deferred、D rejected，无新 crate）；I-03 **分阶段 B adopted**（P0/P1 先行、P2 后置、C rejected、D 仅吸收编辑体验），WASM/脚本 deferred；script-bench 已实测 EV-P25–P28（`[原型未迁移]`；0.4 ms 仅 M-05 P3 条件预留，当前 `BUD-SCRIPT=0`，〔R0:C-04/BUD-SCRIPT〕） | 中；I 裁决已回填；B0 权重表未实测 | 按 I-02 B0 在 `wb_data` 落 `weights.ron` 并接 `wb_sim` 纯 Rust 求值（05/10/13/20 章回填）；`script-bench`/WASM 重访问 `C-04/BUD-SCRIPT` 与 I-01 触发条件 |
 
 ---
 
@@ -1122,7 +1122,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | 资产 | 状态 | 证据 |
 |---|---|---|
 | `prototype/sim-core`（CA/空间/A*/流场/RNG/存档/调度） | `[原型通过]` | `prototype-results.md`；`results/run1–3.txt`；11 单测全过；所有校验 PASS；i7-12700H/20T·Win11，3 次取中位，约 50% 背景负载 |
-| `prototype/render-demo`、`prototype/script-bench` | `[原型未迁移]` | render-demo 源码存在但 `results/` 为空；script-bench 不存在；`PERF_BUDGET.md` §2.2 |
+| `prototype/render-demo`、`prototype/script-bench` | `[原型未迁移]` | render-demo **EV-P17–P24** 已实测登记（RTX 3060 Laptop·Vulkan·wgpu·离屏无呈现·非 Bevy；B4 内置 20k 未达、自研实例批次达）；script-bench **EV-P25–P28** 已实测登记（0.4 ms 仅 M-05 P3 条件预留，当前 `BUD-SCRIPT=0`）；仅 `wb_headless bench`/GAP-P18、B10/B11/集显/端到端呈现/UI 中文/真实阴影待实测；`PERF_BUDGET.md` v1.1 §2.2 |
 | 正式内核 `wb_*` crate | `[未运行]` | 尚未实现 |
 | V1–V6、T-WG/T-WX/H/DA/CN/AR/FT/S/OE 用例 | `[未运行]`（V1 的对照值除外） | 只做登记与定义，不声称通过 |
 | 前作 V2 基线（EV-05） | 历史对照 | 224/146/174 人、5.2–5.9 MB；仅作量级参照 |
@@ -1161,10 +1161,10 @@ fn verify(mode = "ci" | "nightly" | "release"):
 |---:|---|---|---|---|
 | MUST-01 | Workspace、依赖方向、profile 与工具链锁定 | 13 个 active crate（M0 核心子集先建；`wb_script` 保留名不创建；不设 `wb_replay`/`wb_testkit`/`wb_engine`）；`cargo tree` 断言按〔R0:C-03/CRATE-15〕（`wb_sim` 禁边零出现、`wb_render` 不依赖 `wb_sim/wb_save`、`wb_path` 不依赖 `wb_world`、`wb_save` 不依赖 `wb_sim`、`wb_script` 不出现在任何依赖）；`#![forbid(unsafe_code)]`；`rust-toolchain.toml`、`Cargo.lock`、resolver 3、dev 重依赖 `opt-level=2`、release thin LTO/cgu=1/panic=unwind/核心 crate overflow-checks、禁 `-C target-cpu=native`、`bincode`/`rand` 不进内核；文件行数预警 | `06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`；`23-thrive` 模拟/表现分离；D-03；§1.3–§1.4；〔R0:C-03/CRATE-01..14、ENV-01、BEVY-01〕 | 1–2 人日；风险低 |
 | MUST-02 | `verify` 最小流水线 + `wb_headless` 命令骨架 + 证据包 | fmt/clippy/deps/unit/content/determinism/save/golden/bench-smoke/notes/docs；`wb_headless scenario/longrun/bench/replay/validate-content/gen/migrate-samples` 与 `wb_app` 共用 `World::new`；证据包 `{git_sha,data_hash,rustc,host,results}` | `13-widelands:regression_test.py:178-181`；`33-zhulu-rebuild:Tests/TestRunner.cs:38-50`；E-2/E-3；§1.8.2 | 2–4 人日；风险中（入口分叉用 2000 tick 同哈希测试锁死） |
-| MUST-03 | 确定性三件套（L1）与回放验证 | 固定 10 Hz；`world_hash`/`StateHash` 覆盖清单与排除清单（`docs/state-hash.md`）；双实例每 50 tick 逐 tick 对拍（threads 1/8、batch 1/2/5；1T vs 8T 另验）；`replay` 格式 + `--verify`/`--diff` + `FirstDivergence` 五项；`seeds.ron`；按〔R0:C-04/GATE-03、GATE-15〕 | `17-project-alice:tests/determinism_tests.cpp:95-119`；`13-widelands:src/logic/game.h:67-107`；D-02；§1.6 | 3–5 人日；风险中（浮点/`HashMap` 迭代/镜头耦合） |
+| MUST-03 | 确定性三件套（`DetL1`，旧称 L1）与回放验证 | 固定 10 Hz；`world_hash`/`StateHash` 覆盖清单与排除清单（`docs/state-hash.md`）；双实例每 50 tick 逐 tick 对拍（threads 1/8、batch 1/2/5；1T vs 8T 另验）；`replay` 格式 + `--verify`/`--diff` + `FirstDivergence` 五项；`seeds.ron`；按〔R0:C-04/GATE-03、GATE-15〕 | `17-project-alice:tests/determinism_tests.cpp:95-119`；`13-widelands:src/logic/game.h:67-107`；D-02；§1.6 | 3–5 人日；风险中（浮点/`HashMap` 迭代/镜头耦合） |
 | MUST-04 | 存档段 0–22、TOC、往返、损坏变体与迁移骨架 | 按 `〔R0:C-03/SAVE-00..22〕` 落 `magic`(0)、`header_toc`(1)、`world_id`(2)、`rule_hash`(3)、`data_hash/content_hash`(4)、`clock_rng_root`(5，无 salt 计数器)、`id_highwater`(6)、`roster`(7)…`mod_data`(20)、`narrative_log`(21)、`external_inputs`(22) + footer `file_hash`；逐段 `section_hash` + 分段 CRC32/blake3（禁 FNV-1a）+ zstd；`encode→decode→encode` 逐字节；8 种损坏档拒绝且原档不变；`migrate-samples`；旧档（草案 12 编号）经迁移器重编号 | `33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-70`；`12-mindustry:...EntityIO.java:47-60`；`PERF_BUDGET.md` EV-P14；§1.6/§1.8；〔R0:C-03/SAVE-00..22、C-04/GATE-05〕 | 3–5 人日；风险中（尽早冻结核心 schema） |
 | MUST-05 | 内容 schema、严格校验与未读字段/死配置审计 | RON + 继承/变体/标签；`deny_unknown_fields`；引用完整性、处理器覆盖、图标存在、重复 ID、数值范围；未读字段 + 配置键↔调用点双向核对；`validate-content --strict` 进 verify；Mod 宽松档显式 | `14-space-station-14:Content.YAMLLinter/Program.cs:81-92`；`18-cataclysm-dda:src/flexbuffer_json.cpp:249-262`；`27-neighborly:src/neighborly/defs/defaults.py:758-762`；§1.8.1 | 3–5 人日；风险中（旧数据迁移窗口） |
-| MUST-06 | 数字唯一来源、六档戳与文档防漂移检查 | `evidence-ledger.md` v1.1（EV-P01…P16 已合入 §7.2）样例引用；预算/字段/段号/类型引用 `〔R0:…〕`；`check-digit-stamps`、`check-anchors`、`gen-docs --check`、`verify-agent-note-*` 进 verify；文档头 `last_verified_commit` | `DR-04`、`PL-09`、`PL-17`；`35-dfhack:library/LuaTools.cpp:506-512`；`26-worldengine:worldengine/simulations/precipitation.py:31-45`；§1.9.2 | 1–2 人日；风险低 |
+| MUST-06 | 数字唯一来源、六档戳与文档防漂移检查 | `evidence-ledger.md` v1.2（EV-P01…P35 已合入 §7.2）样例引用；预算/字段/段号/类型引用 `〔R0:…〕`；`check-digit-stamps`、`check-anchors`、`gen-docs --check`、`verify-agent-note-*` 进 verify；文档头 `last_verified_commit` | `DR-04`、`PL-09`、`PL-17`；`35-dfhack:library/LuaTools.cpp:506-512`；`26-worldengine:worldengine/simulations/precipitation.py:31-45`；§1.9.2 | 1–2 人日；风险低 |
 | MUST-07 | 契约清单驱动测试 + 属性/快照最小集 | `docs/contracts.yaml`（≥12 条：存档往返、队列不丢任务、规则可逆、配置键有调用点、需求可达、图标唯一…）；proptest 5–10 组；insta 快照 5 个 + `INSTA_UPDATE=no`；缺测 CI 检查；测试禁私有构造器 | `33-zhulu-rebuild` 契约测试；`27-neighborly:src/neighborly/helpers/relationship.py:204-208`；`10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255`；§1.5 | 2–4 人日；风险中（契约要写到“可失败”） |
 | MUST-08 | 红宝书进 PR 模板 + M0 干跑 + 停止规则/诚实表 | 66 条 RB 编号进 `CONTRIBUTING`/PR 模板；M0 检查表逐项勾选并出证据包；§7.5 停止/回退规则写入 16 章评审规则；当前状态诚实表进 `docs/evidence/` | 本册 §4/§7；`DEMO_VALIDATION_PLAN.md` §8.5；`L-13`/`L-18`；`K-15` | 1 人日；风险低 |
 | MUST-09 | 43 矩阵与学习路径作为 onboarding 资产 | 03 行矩阵摘要 + §3.3 六周计划进 `docs/onboarding.md`；每读完一项写 L0–L3 记录；每季度更新矩阵 | 本册 §2/§3；43 份 `SUMMARY.md`；`README` 的 `last_verified_commit` | 0.5 人日；风险低 |
@@ -1191,7 +1191,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | NICE-01 | 每里程碑独立审查轮次 | 固定 commit 的审查报告；逐条裁决（成立/部分成立/不成立 + 行号）；留“未核实项”；结论进决策记录 | `K-14`；`00-baseline-review.md` §6.3；`research-prior-lessons` R2/R3 | 1–2 人日/轮；风险低 |
 | NICE-02 | 故障注入与混沌测试全量 | 磁盘满、损坏档、断点、超时、并发命令、Mod 半加载、预留泄漏、流场过期、RNG 派生 salt/SaltTag 误用、迭代中结构修改、乱序、浮点、HashMap 迭代、存档段缺失、幽灵人口 | `DEMO_VALIDATION_PLAN.md` §5/§3.5 FT-01…16；前作 8 种故障注入 | 3–5 人日；风险中 |
 | NICE-03 | 外部调试/MCP 桥 | 只读快照 + 有界命令 + 权限/回合门（准入前 `Require`）+ 主线程调度器（阻塞 I/O 离帧）+ 看门狗（deadline 不是看门狗）+ 协作暂停点 | `32-worldbox-mcp:mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:30-40`；`35-dfhack` `CoreWakeup`；专题 20 NICE-3 | 5–8 人日；风险中高（安全/冻结） |
-| NICE-04 | 脚本沙箱（deferred）与 `script-bench` | WASM + WIT + fuel 限时；只读 Observation→白名单 Intent；失败回退原生 AI；只在决策边界/事件/任务完成调用；先做 `prototype/script-bench` 再承诺预算 | I-01 B/C-lite 裁决；C-04 五条硬约束；`PERF_BUDGET.md` §2.2 | 6–9 人周；风险高（不要提前） |
+| NICE-04 | 脚本沙箱（deferred）与 `script-bench` | WASM + WIT + fuel 限时；只读 Observation→白名单 Intent；失败回退原生 AI；只在决策边界/事件/任务完成调用；`prototype/script-bench` 已实测 EV-P25–P28（`[原型未迁移]`；`BUD-SCRIPT=0`，0.4 ms 仅 M-05 P3 条件预留） | I-01 B/C-lite 裁决；C-04 五条硬约束；`PERF_BUDGET.md` v1.1 §2.2 | 6–9 人周；风险高（不要提前） |
 | NICE-05 | 前沿原型：Story Sifting / 影响图 / HPA* 分层长途 | 事件模式 DSL + 重要性评分；4×4–8×8 `i16` 影响图只进 AI 打分；32×32 分区 + Portal 粗图长距 A*（Portal ≤4、1.5×/1.2× CI） | 专题 07/16；§6 Q-01/Q-02/Q-03；`L-07` 垂直切片约束 | 各 1–2 人周；风险中高（先做最小实验） |
 | NICE-06 | 性能看板与历史趋势 | 夜跑 bench JSON 入库；按 commit 画 P50/P95/P99、吞吐、峰值内存、存档字节；软件渲染单列；波动 >10% 标记 | `14` BenchmarkDotNet；`23` 内建 benchmark；§6 Q-17 | 2–3 人日；风险低 |
 | NICE-07 | 评测矩阵与学习路径季度更新 | 每季度重读 43 `SUMMARY`/关键 `REPORT` 变更；新增项目补入扩展表；红宝书新增条目必须带锚点/规避/门禁；更新 `last_verified_commit` | 本册 §2/§3/§4；`DR-07`；`R-01` | 0.5 人日/季；风险低 |
@@ -1211,14 +1211,14 @@ fn verify(mode = "ci" | "nightly" | "release"):
 
 ## 开放冲突与遗留事项
 
-> 经主进程裁决（`CONTRACTS-R0.md` v0.2，19:11 终稿）与本册 Round 1 修订：**无未决冲突**。原 7 条开放项已闭环——预算口径按 `R0-DEC-09` / `〔R0:C-04/STG-*〕`（GAP-P17 关闭；旧 PB 九行 deprecated）；存档段按 `〔R0:C-03/SAVE-00..22〕`；crate 按 `〔R0:C-03/CRATE-01..14〕`（13 active + `wb_script` 保留名）；SystemId 按 `〔R0:C-02/SYS-0001..0094〕`；阶段按 `〔R0:C-02/STAGE-01..08〕`；L1 按 `〔R0:C-04/GATE-03〕`；I-01/I-02/I-03 状态已回填；锚点与 GAP 编号（P-02 powdertoy、GAP-P15/P18）已修正。下列 4 项为**遗留事项**（非本册可自行裁决，供主进程同步/排期）：
+> 经主进程裁决（`CONTRACTS-R0.md` v0.3.1，2026-12-18）与本册 Round 1 修订：**无未决冲突**。原 7 条开放项已闭环——预算口径按 `R0-DEC-09` / `〔R0:C-04/STG-*〕`（GAP-P17 关闭；旧 PB 九行 deprecated）；存档段按 `〔R0:C-03/SAVE-00..22〕`；crate 按 `〔R0:C-03/CRATE-01..14〕`（13 active + `wb_script` 保留名）；SystemId 按 `〔R0:C-02/SYS-0001..0094〕`；阶段按 `〔R0:C-02/STAGE-01..08〕`；L1 按 `〔R0:C-04/GATE-03〕`；I-01/I-02/I-03 状态已回填；锚点与 GAP 编号（P-02 powdertoy、GAP-P15/P18）已修正。下列 4 项为**遗留事项**（非本册可自行裁决，供主进程同步/排期）：
 
 | # | 遗留事项 | 现状 | 本册处理 | 建议动作 |
 |---:|---|---|---|---|
 | L-1 | **主题 20 过期表述**（跨文档文案） | 专题 20 主文仍写“后台 12ms 寻路流场预算”（§冲突 5），源码与 D-06/R0 口径为 `Pathfinder` 流场 8 ms（`ControlPathfinder` 12×12 簇为 12 ms）；专题 20/07/11 的覆盖缺口仍写 `prototype-results.md` 尚未产出（现已产出并被 `PERF_BUDGET.md`/`evidence-ledger` 引用） | 本册以 D-06（8 ms）、`PERF_BUDGET.md` 与 `CONTRACTS-R0` v0.2 为准 | 主进程对专题 20/07/11 作一次勘误同步（只改过期表述，不改结论），并在 D-06 备注中区分 `Pathfinder` 8 ms 与 `ControlPathfinder` 12 ms |
 | L-2 | **三处实测缺口（预算/存档）** | GAP-P17 已按 R0 §4.2.1 关闭；遗留 `GAP-P15`（2b 元素/气候峰值 0.50 `[推算，待实测]`）、`GAP-P18`（`GATE-09/10/11` 整档步耗时/内存/存档体积 `[待实测]`）、`GAP-P13`（1024² 热层未压缩 16 MiB → 存档 ≤8 MiB 的地形压缩前提 `[待实测]`） | 本册 §1.7、§6 Q-11、§7 门禁均按 `[待实测 GAP-P15/P18/P13]` 标注，不写成已达标 | `wb_headless bench`（M1 生成/存档预算、M3/M4 整机）实测后回填 `PERF_BUDGET.md`/`evidence-ledger.md` 与 `〔R0:C-04/GATE-09/10/11〕`；R0 v0.2 的 `[设计冻结]` 不等于已达标 |
 | L-3 | **编号与收编口径** | 验证门 M0–M6（`DEMO_VALIDATION_PLAN.md`，对应 V1–V6）vs 草案 16 的 M0–M14 vs R1 任务书的 M0–M9 + C/A/V 三套编号并存；专题 20 的 9 组裁决建议（G21/G22/G09/G12/G20/G14/G16、冲突 6/7/8/9）未逐条进 `CONFLICT_ADJUDICATION.md`；本册 66 条红宝书用 `RB-` 前缀，是否收编进 15 章附录未定 | 本册按验证门 M0–M6 写并在 §7.1 给三套映射；红宝书跨文档统一 `RB-` 前缀（如 `RB-P-01`、`RB-D-03`、`RB-ENG-06`），与裁决 `A-01…D-10`/基线 `C-01…C-27` 隔离 | R1 在 26 章/16 章开头二选一并给映射；主进程把专题 20 冲突 1–9 合入或否决；15 章/PR 模板统一 `RB-` 引用，若收编保留 RB 编号与 8 类分组 |
-| L-4 | **排期（I-03 P2/WASM 重访、R0 开放项）** | I-03 为分阶段 B adopted（P0/P1 先行，P2 的 lint/单向 CSV/AST 迁移链/`SafeFields` 离线原型与 P3 可视化编辑器后置）；WASM/脚本重访条件见 I-01 verdict（`script-bench` 不存在）；R0 `OPEN-01/08` 等由主进程跟踪 | 本册 §6 Q-20、§4.10 已回填 I-01 B / I-02 B0 / I-03 分阶段 B；`wb_script` 标保留名不创建 | 主进程排期 I-03 P2/P3 与 I-02 B0 在 05/10/13/20 章回填；R0 变更一律走 `〔R0:…〕` 版本与变更记录 |
+| L-4 | **排期（I-03 P2/WASM 重访、R0 开放项）** | I-03 为分阶段 B adopted（P0/P1 先行，P2 的 lint/单向 CSV/AST 迁移链/`SafeFields` 离线原型与 P3 可视化编辑器后置）；WASM/脚本重访条件见 I-01 verdict（`script-bench` 已实测 EV-P25–P28，WASM/脚本运行时仍 deferred）；R0 `OPEN-01/08` 等由主进程跟踪 | 本册 §6 Q-20、§4.10 已回填 I-01 B / I-02 B0 / I-03 分阶段 B；`wb_script` 标保留名不创建 | 主进程排期 I-03 P2/P3 与 I-02 B0 在 05/10/13/20 章回填；R0 变更一律走 `〔R0:…〕` 版本与变更记录 |
 
 ---
 
@@ -1239,7 +1239,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | `09-economy-trade-production.md` | T0–T3 经济、市场/价格、物流、货币总量空白、避坑 |
 | `10-evolution-artificial-life.md` | 三层生态、Auto-Evo-lite、Thrive/ALIEN 确定性反例、避坑与覆盖缺口 |
 | `11-performance-parallel-gpu.md` | 单线程确定性+分频+预算、GPU 仅视觉、原型实测缺口与版本漂移 |
-| `12-save-determinism-replay.md` | L1/L2/L3、SplitMix64/`stream`、存档容器/迁移/回放、避坑与覆盖缺口 |
+| `12-save-determinism-replay.md` | `DetL1–3`（旧称 L1/L2/L3）、SplitMix64/`stream`、存档容器/迁移/回放、避坑与覆盖缺口 |
 | `13-data-driven-modding-reverse.md` | RON 强类型+闭集 Patch+钩子+从 `L-XX` 转录、Mod 五阶段、避坑与覆盖缺口 |
 | `14-multiplayer-networking.md` | 主机排序确定性锁步、快照 cut-over/epoch、状态同步备选、避坑与覆盖缺口 |
 | `15-combat-health-items-building.md` | LOD 分层健康/四段伤害管线/个体军团双轨、避坑、WorldBox 内部低置信 |
@@ -1255,9 +1255,9 @@ fn verify(mode = "ci" | "nightly" | "release"):
 
 - `research-prior-lessons.md`（§1 时间线、§2 `L-01…L-18` 全读、§3 `K-01…K-16` 全读、§4 数字审计、§6 `PL-01…PL-25` 全读、§7 `DR-01…DR-08`）；`research-prior-lessons-SUMMARY.md`。
 - `00-baseline-review.md`（`C-01…C-27`、`GAP-01…GAP-24`、§6.3 审校流程）；`00-baseline-review-SUMMARY.md`。
-- `evidence-ledger.md`（v1.1；EV-01…EV-30、7 列格式、六档戳；**EV-P01…P16 已合入 §7.2**）；`evidence-ledger-SUMMARY.md`。
-- `PERF_BUDGET.md`（v1.0；§1 口径、§2.1 实测表 EV-P01…P16、§2.2 未出原型、§2.3 十条结论、§2.4 EV-P 登记行、§4/§5 修订与缺口；**§3.3 旧九行/2b 0.5–0.6 单列/总 4.5–4.6/路径 ≤0.50 已被 R0 C-04/§4.2.1 取代，仅作 deprecated 历史对照**）；`PERF_BUDGET-SUMMARY.md`。
-- `CONTRACTS-R0.md` v0.2（19:11 终稿，本册契约/预算唯一权威）：§0 使用总则与 `〔R0:…〕` 引用语法；§1 C-01 每格注册表（12 字段含 `resource`、`state[7:4]=stage`、`EcoDynamic` 2B+可选第 3 字节、`ElemChunk` `kind/aux/temp_cx10`+瞬态 `moved` 无 `present`、INV-01…08）；§2 C-02 8 阶段（+`Publish` I/O 子步）/`SystemId` 全表 0x0001–0x0094/`freq.ron`/4096 桶时间轮/HASH-01；§3 C-03 13 active + `wb_script` 保留名/CRATE-15 禁边/TYPE-01..34/ID-01..06/SAVE-00..22 + footer/BEVY-01/ENV-01；§4 C-04 常规/峰值两列预算（1024² 2.32/4.00 ms）、§4.2.1 GAP-P17 关闭、§4.2.3 DEG-01..07、§4.6 GATE-01..15；§5 引用映射与变更流程。
+- `evidence-ledger.md`（v1.2；EV-01…EV-30、7 列格式、六档戳；**EV-P01…P35 已合入 §7.2**）；`evidence-ledger-SUMMARY.md`。
+- `PERF_BUDGET.md`（v1.1；§1 口径、§2.1 实测表 EV-P01…P35、§2.2 未出原型、§2.3 十条结论、§2.4 EV-P 登记行、§4/§5 修订与缺口；**§3.3 旧九行/2b 0.5–0.6 单列/总 4.5–4.6/路径 ≤0.50 已被 R0 C-04/§4.2.1 取代，仅作 deprecated 历史对照**）；`PERF_BUDGET-SUMMARY.md`。
+- `CONTRACTS-R0.md` v0.3.1（2026-12-18，本册契约/预算唯一权威）：§0 使用总则与 `〔R0:…〕` 引用语法；§1 C-01 每格注册表（12 字段含 `resource`、`state[7:4]=stage`、`EcoDynamic` 2B+可选第 3 字节、`ElemChunk` `kind/aux/temp_cx10`+瞬态 `moved` 无 `present`、INV-01…09）；§2 C-02 8 阶段（+`Publish` I/O 子步）/`SystemId` 全表 0x0001–0x0094/`freq.ron`/4096 桶时间轮/HASH-01；§3 C-03 13 active + `wb_script` 保留名/CRATE-15 禁边/TYPE-01..35/ID-01..06/SAVE-00..22 + footer/BEVY-01/ENV-01；§4 C-04 常规/峰值两列预算（1024² 2.32/4.00 ms）、§4.2.1 GAP-P17 关闭、§4.2.3 DEG-01..07、§4.6 GATE-01…15；§5 引用映射与变更流程。
 - `prototype-results.md`（sim-core 硬件/口径/结果表/结论/[待验证]）；`prototype-results-SUMMARY.md`。
 - `DEMO_VALIDATION_PLAN.md`（§0.1–0.4、§1.1–1.4、§2.0–2.7、§4.1–4.6、§5.1–5.6、§6.1–6.3、§7.1–7.2、§8.1–8.6）。
 - `ext-research-worldsim-projects.md` / `ext-research-worldsim-projects-SUMMARY.md`（§2.3 扩展项目表：Sandboxels/OpenFront/The Bibites/Songs of Syx/DF/Noita/Sovereign/Aevum/sim-rs/WorldBox 拆解/PoliticalWorld 等）。
@@ -1367,8 +1367,10 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | 79 | `22-sands-of-rust:src/rules.rs:14-61` | BCA 规则/对称镜像；§3.1.1 |
 | 80 | `28-cultivation-world-sim:src/classes/core/avatar/action_mixin.py:74-90` | `commit_next_plan` 二次 `can_start` 校验；LLM-01/§5.4 |
 
-> 统计：本册正文引用的项目锚点超过 80 处（上表 79 行去重后），其中 60+ 为专题 20 已回读核验的锚点；`[报告]` 标记条目仅作旁证。非项目来源的唯一数字来源为 `PERF_BUDGET.md` §2.1 的 `EV-P01…EV-P16`（`prototype-results.md`，`【原型实测·开发机】`）与前作 `evidence-ledger.md`（`EV-05` 等，历史对照）。
+> 统计：本册正文引用的项目锚点超过 80 处（上表 79 行去重后），其中 60+ 为专题 20 已回读核验的锚点；`[报告]` 标记条目仅作旁证。非项目来源的唯一数字来源为 `PERF_BUDGET.md` §2.1 的 `EV-P01…EV-P35`（`prototype-results.md`，`【原型实测·开发机】`）与前作 `evidence-ledger.md`（`EV-05` 等，历史对照）。
 
 ---
 
-**本册结束。** 读者若只带走五句话：① 先建 `verify` 与 L1 确定性，再谈玩法；② 43 个项目是“选型证据库”，不是“读完清单”，按桶与矩阵读；③ 66 条 RB 红宝书是评审的负向清单，每条都有锚点与门禁；④ 前作与失败项目的死因都已被翻译成 M0–M6 门禁，未过门不得进入下一步；⑤ 所有数字只认 `evidence-ledger.md` / `PERF_BUDGET.md`，所有结论先问“这是代码事实、报告转引，还是未运行的推断”。
+**本册结束。** 读者若只带走五句话：① 先建 `verify` 与 `DetL1`（旧称 L1）确定性，再谈玩法；② 43 个项目是“选型证据库”，不是“读完清单”，按桶与矩阵读；③ 66 条 RB 红宝书是评审的负向清单，每条都有锚点与门禁；④ 前作与失败项目的死因都已被翻译成 M0–M6 门禁，未过门不得进入下一步；⑤ 所有数字只认 `evidence-ledger.md` / `PERF_BUDGET.md`，所有结论先问“这是代码事实、报告转引，还是未运行的推断”。
+
+> 修订记录（2026-12-18，final-signoff 机械同步）：render-demo EV-P17–P24、script-bench EV-P25–P28 状态更新为已实测登记（`[原型未迁移]`）；`HASH` 区分 `StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）；Q-09 标题/内容按 M-01 同步（300–500 物种、20k–50k 可求值规则）；`DetL1–3` 别名注；版本引用统一 R0 v0.3.1 / PB v1.1 / ledger v1.2（EV-P01…P35）。

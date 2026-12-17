@@ -822,15 +822,14 @@ impl World {
     }
 
     /// 每 tick 轻量状态哈希（O(1)：只哈希紧凑摘要 + 增量累加器，~1 µs）。
+    /// **不含身份字段**（world_id/branch_id/epoch/seq）：同一内容在主线与分支上
+    /// `state_hash` 相等，便于分支基线与首分歧比较（`world_hash` 才含身份）。
     pub fn state_hash(&self) -> [u8; 32] {
         let mut h = blake3::Hasher::new();
-        h.update(b"WTSH1");
+        h.update(b"WTSH2");
         h.update_u64(self.tick);
+        h.update_u64(self.world_seed);
         h.update_u64(self.rng_state);
-        h.update_u64(self.seq);
-        h.update_u32(self.epoch);
-        h.update(&self.world_id);
-        h.update_u64(self.branch_id);
         h.update_u32(self.next_entity_id);
         h.update_u32(self.next_event_id);
         h.update_u32(self.metrics.population);

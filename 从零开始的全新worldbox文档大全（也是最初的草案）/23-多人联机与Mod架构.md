@@ -408,6 +408,15 @@ pub enum NetMsg {
 - 不把状态同步当默认；不做 P2P；不做无反作弊说明的公网服务承诺；
 - 不把 `NetCmd`/`Pause`/`Speed` 写进 `world_hash`；不用到达时间/墙钟决定裁决顺序。
 
+### 2.9 I-06 时间机器（P0 回放观看/时间轴只读；P1 分支命名空间提案，未冻结；2026-12-18 裁决回填）
+
+> 依据：`synthesis/ideas/I-06-world-time-machine/verdict.md`（采纳路线 B 分阶段：P0 只读回放观看 + 时间轴；P1 If-世界分支需 R0 v0.4；P2 延后；驳回实时倒带与内嵌编码器）；接口草案见 12 章 §10.5；UI 入口见 11 §4.7。
+
+- **P0（回放观看 + 时间轴，只读）**：单机/回放/观战共用 12 章 NWRP v1 + `ReplayCheckpoint`/`KeyframeRef` + 22 事件史/编年史；`TimelineCursor.cursor_tick`、书签、镜头为 UI 会话状态（不入档、不进 `world_hash`、不进命令日志）；拖动只改观看位置，松手从最近关键帧重放到精确 tick 并做 `StateHash`@50 / `world_hash`@400 校验（M-08-2）；**不修改原存档**。联机下回放/观战只读消费同一命令日志，**不新增网络消息**；`Speed`/`Pause` 仅观众节奏（12 §10.2）；`StateHash` 每 50 tick 上报（§2.3）不变。
+- **P1（If-世界分支，需 R0 v0.4 登记后才可实施；未冻结）**：从任意 keyframe 分叉为独立存档文件（`saves/branches/<branch_id>.wbsv`），新分支命名空间 `BranchId`/`branch_id` + 派生元数据 `{parent_world_id, parent_tick, parent_world_hash, label}`（段 1 meta 或 12 §10.5 提案的新 TOC 字段，**未冻结**）；`world_seed`/`rule_hash`/`data_hash`/`generator_fp` 原样保留以保持确定性；原分支文件字节不变；分支独立命令日志与 `seq`/`epoch` 命名空间；分支对照（diff：人口/疆域/事件/指标）为只读派生展示、不入 `world_hash`；联机仅在单机/私房使用，**不引入跨分支锁步**，不做联机协作回放标注（P2 延后）。
+- **P2/驳回**：编年史影片/相册导出、世界见证者自动导览、集锦、失败博物馆、时间胶囊、联机回放标注延后；**实时倒带（rewind buffer）与内嵌编码器驳回**（导出走外部离线工具/脚本）。分支增量门控：`prototype/time-machine-branch` 实测单分支增量 ≥ 全量 50% 或恢复 >200 ms 时回退为「仅 P0 + 导出快照文件」。
+- **用例**：`DA-25…DA-28`/`AR-23` 见 14 §5.6 与 26 §2.2（全部 `[未运行]`；`DA-28` 待 R0 v0.4）。
+
 ---
 
 ## 3. Mod 分层与 RON overlay 五阶段

@@ -99,4 +99,6 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 
 - 游戏实现仓库：本地 `E:/新worldbox项目调查/game` ↔ GitHub 私有仓库 `https://github.com/inliver233/new-worldbox-game.git`（origin 已设；主进程用 `workspace/scripts/push_game_github.sh` 推送，token 从 `.secrets/gh_token.txt` 读取）；与文档仓库 `new-worldbox-blue` 完全分离。
 - 文档仓库：参考项目 ↔ `https://github.com/inliver233/new-worldbox-blue.git`（main）。
-- D32 并发上限 64、在飞常态 ≥48：不足立即批量补位（质量不降）；ListAgents 核对后批量派发，覆盖编码/测试/审校/调查/IDEAS/文档/扩展。
+- D32 并发上限 64、在飞常态 ≥48（已由 D34 取代上限）；ListAgents 核对后批量派发，覆盖编码/测试/审校/调查/IDEAS/文档/扩展。
+- **D33（U33）主进程职能边界**：主进程只做规划 / 分配 / 裁决 / 确认；合并、门禁、状态文件维护、清理、检查审核、文档收尾等一切杂活全部交子进程执行（如 state steward、merge runner），主进程只确认结果。
+- **D34（U34，现行）进程上限**：总进程上限 38（含主进程）= 子进程最多 **37**；`C:/Users/inliver/.claude/settings.json` 与项目 `.claude/settings.local.json` 的 `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` / `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` = **37**。主进程按 37 槽位调度，优先保留编码 / 审校 / 合并等关键任务，关闭不必要的子进程、减少非必要支线；D29/D32「在飞 ≥48」指标作废。

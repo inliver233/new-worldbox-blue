@@ -112,7 +112,7 @@
 
 | ID | 前置 | 操作 | 期望 | 三组类别 | 种子 | tick 窗口 | 主责章 | 自动化命令 | 现状 |
 |---|---|---|---|---|---|---|---|---|---|
-| R10-LOD-01、R10-FC-01/02、R10-CACHE-01、R10-BUDGET-01、R10-BEVY-01、R10-WX-01、R10-SHOT-01、R10-SHADOW-01、R10-ANIM-01、R10-PICK-01、R10-AGG-01、R10-WEATHER-01、R10-FX-01…04 | 见 10 §13.1 | 见 10 §13.1 | LOD 单源、帧契约、缓存失效矩阵、纹理预算、Bevy 版本、13 天气视觉、截图缩放避开滞回、影长、取帧、拾取、聚合、天气无状态、特效 9 门禁 | 正/反/边界 | 65537/3271 | 见 10 | 10 | `cargo test -p wb_render`、`make art-check` | `[未运行]` |
+| R10-LOD-01、R10-FC-01/02、R10-CACHE-01、R10-BUDGET-01、R10-BEVY-01、R10-WX-01、R10-SHOT-01、R10-SHADOW-01、R10-ANIM-01、R10-PICK-01、R10-AGG-01、R10-WEATHER-01、R10-FX-01…04 | 见 10 §13.1 | 见 10 §13.1 | LOD 单源、帧契约、缓存失效矩阵、纹理预算、Bevy 版本、13 天气视觉、截图缩放与固定 LOD 档（`set_lod_tier`）、影长、取帧、拾取、聚合、天气无状态、特效 9 门禁 | 正/反/边界 | 65537/3271 | 见 10 | 10 | `cargo test -p wb_render`、`make art-check` | `[未运行]` |
 | ART-T01…T26 | 见 10 §13.2 / 25 §13.1 | 见 25 §10/§13 | 调色板 64 唯一、图集边界、事件帧、步态、帧数表、图标并集/唯一/24 px/对比度、过渡帧 581、`art` 校验、截图矩阵、tag/时长/锚点/循环/命名、预算、许可、AI 比例、密度、光照、变体、显示时钟 | 正/反/边界 | 135/136/3271/65537 | 见 25 | 25/10 | `make art-check`/`make art`/`pack_atlas --report` | `[未运行]` |
 | M-11-01…16 | 见 11 §12.1 | 见 11 §12 | 只读契约、命令通道、面板字段对齐 08、图层总表、撤销、图标注册表、41 神力图标、五道门+三道量化门、字体、六视口、快捷键、可访问性、调试面、LUT 烘焙、图标容量 | 正/反/边界 | — | — | 11 | `cargo test -p wb_app`、`icon_check` | `[未运行]` |
 | M25-baseline-01、M25-hd-02、M25-fx-01…04、M25-artgen-01…05、M25-artqa-01…06、M25-normal-01、M25-credits-01、M25-pos-01…05、M25-neg-01…07、M25-edge-01…07、FX F1–F9、Q1–Q16 | 见 25 §13.1–§13.2 | 见 25 | 基线 16 px/格、FX 规范、artgen 幂等/预算/禁词、artqa 硬门、自动法线、台账重建；正 5/反 7/边界 7 | 正/反/边界 | — | — | 25 | `make art-check`/`make art` | `[未运行]` |
@@ -372,10 +372,10 @@
 |---|---|---|---|---|---|
 | PF-01 | 正/边界 | 3271/135/136 | 2,000–20,000 | 13 | `wb_headless bench --profile all` |
 | PF-02 | 正/反 | 3271 | 20,000 | 13 | `wb_headless bench` |
-| PF-03 | 正/边界 | 3271 | 单次 | 03/13 | `wb_headless bench-gen` |
+| PF-03 | 正/边界 | 3271 | 单次 | 03/13 | `wb_headless gen --seed 3271 --size 512,1024,2048 --threads 1,8` |
 | PF-04 | 正/反/边界 | 3271 | 2,000 | 09/13 | `wb_headless bench --path-bench` |
-| PF-05 | 正/反 | 3271 | 2,000 | 19/13 | `wb_headless bench --elem` |
-| PF-06 | 正/反 | 3271 | 20,000 | 21/13 | `wb_headless bench --weather` |
+| PF-05 | 正/反 | 3271 | 2,000 | 19/13 | `wb_headless bench --profile default --json`（2b 阶段分解；专用 `--elem` 未在 13 §8.2 登记） |
+| PF-06 | 正/反 | 3271 | 20,000 | 21/13 | `wb_headless bench --profile default --json`（天气/灾害过程指标；专用 `--weather` 未在 13 §8.2 登记） |
 | PF-07 | 正/边界 | 3271 | 2,000 | 20/13 | `wb_headless bench --content` |
 | PF-08 | 反 | — | 每步 | 13 | debug `Counting` |
 | PF-09 | 正/边界 | 3271 | 2,000 | 13 | `wb_headless bench` |
@@ -737,7 +737,7 @@
 {"tick": 240, "phase": 6, "seq": 17, "kind": "PowerUsed", "actor": "Player", "target": "Cell(512,512)", "reason": "volcano", "candidates": [], "denied_reason": null, "parent_event_id": null, "cause_event_id": 42, "is_fact": true, "is_narrative": false}
 ```
 
-**`FirstDivergence` 五项**：`observer, tick, action, event, resource_delta`。**阶段级 `Diverge`**（12 §10.3）：`tick, phase, part, entity, field, expected, actual`。
+**`FirstDivergence` 五项**：`observer, tick, action, event, resource_delta`。**阶段/部件级取证**（12 §10.3 `.wbd`）：`meta.json` 的 `tick, phase, part, entity, a_hash, b_hash`（另有 `world_id, seed, rule_hash, content_hash, build_hash, proto`），配 `a.state`/`b.state`、`hash_reports.jsonl`、`commands.bin`；字段级差异见 `hash_reports`/`diff` 工具输出。
 
 **输出目录结构**：
 
@@ -861,14 +861,14 @@ ScenarioFile(
 
 ### 9.3 对相邻章的接口 / 移交（已写入 INBOX 末尾）
 
-- **14 章**：`EV-DEMO-06` 口径（O-26-01）；`HashCadence` 引用；`SA-xx` 前缀（O-26-04）；`events.jsonl`/`asserts.txt` 目录模板（O-26-05）；`T-31` 保留说明（O-26-13）。
-- **16 章**：V3/V4 名称统一（O-26-02）；`EV-DEMO-06` 六主题映射；1000 年 CI 口径（O-26-06）。
+- **14 章**：`EV-DEMO-06` 口径（O-26-01，R2 早期统一为 26 方案）；`HashCadence` 引用；`SA-xx` 前缀（O-26-04）；`events.jsonl`/`asserts.txt` 目录模板（O-26-05）；`T-31` 保留说明（O-26-13）。
+- **16 章**：V3/V4 名称统一（O-26-02，16/14 已对齐）；`EV-DEMO-06` 六主题映射（R2 早期已改）；1000 年 CI 口径（O-26-06）。
 - **12 章**：`HashCadence` 结构与默认值（O-26-03）；`world_hash` 每 400 tick/命令驱动写入 §8/§13。
 - **21 章**：81 条已登记（`WX-xx` 族，原号保留）；`M-21-01…14` 覆盖已入 §3.3；21 章无需改号。
-- **13/19/09**：原型 EV-P 登记（O-26-07）；2b/PathQueue 预算冲突（O-26-08）。
+- **13/19/09**：原型 EV-P 登记（O-26-07，12 批）；2b/PathQueue 预算冲突（O-26-08）。
 - **20 章**：`CN-01…14` ↔ `CN-L1/L2/L3-*` 映射确认（O-26-11）；`EV-DEMO-06f` 与 `CN-14`/`R-24` 边界（O-26-14）。
-- **10/25**：截图缩放/滞回/驱动族（O-26-10）；`ART-T10` 容差复核。
-- **27 章**：`WX-xx` 别名表（O-26-12）；`SA-xx` 前缀说明（O-26-04）；`T-31` 说明（O-26-13）。
+- **10/25**：截图缩放/滞回/驱动族（O-26-10）；`ART-T10` 容差复核；M-10 连续缩放基准；M-11 多尺度 demo 用例（O-26-15，R3）。
+- **27 章**：`WX-xx` 别名表（O-26-12）；`SA-xx` 前缀说明（O-26-04）；`T-31` 说明（O-26-13）；26 开放问题 `O-26-01…15`（新增 O-26-15）。
 
 ### 9.4 未改动（明确声明）
 
@@ -885,7 +885,7 @@ ScenarioFile(
 | 2 | `14-测试与验证策略.md` §4.3/§4.4 | `ScenarioFile`/`MetricsReport`/`TraceEvent`/`FirstDivergence` | 主文件 §8、FN §6/§7 |
 | 3 | `14-测试与验证策略.md` §8.1/§10.2/§11.1 | FT-01…FT-16 表；V0–V4 表；CI 阶段表 | 主文件 §1.2、§7、§9 |
 | 4 | `16-里程碑路线图.md` §1.4/§2.4/§4 | V0–V4 定义；V 组卡；通用 DoD 10 条 | 主文件 §1.2、§1.5 |
-| 5 | `16-里程碑路线图.md` §9.1 | `MUST-16-01…08` 与 `T-MILE-01…08` | 主文件 §3、FN §2.8 |
+| 5 | `16-里程碑路线图.md` §9.1 | `MUST-16-01…09` 与 `T-MILE-01…09` | 主文件 §3、FN §2.8 |
 | 6 | `13-性能工程与基准.md` §1.3/§8.1/§8.3/§13.1 | `PB-01…PB-10`、`bench_*`、`BenchReport`、`T-PERF-01…32` | 主文件 §4、FN §3 |
 | 7 | `12-确定性存档与重放.md` §10.2/§10.3/§13.3 | NWRP v1、`.wbd`、存档上限与 `world_hash` 成本 | 主文件 §8、§10 |
 | 8 | `21-天气灾害与神话神力.md` §验收与测试 + `21-…fusion-notes.md` §6 | 81 条用例与 `M-21-01…14` | FN §2.11、主文件 §3.3 |
@@ -897,12 +897,12 @@ ScenarioFile(
 | 14 | `25-美术素材规格与像素动画管线.md` §13 | `ART-T01…T26`、`M25-*`、`FX F1–F9`、`Q1–Q16` | FN §2.5 |
 | 15 | `10-渲染与像素美术.md` §13.1/§13.2 | `R10-*`、`ART-T01…T26`、截图矩阵口径 | 主文件 §5、FN §2.5/§4 |
 | 16 | `11-UI与图标设计规范.md` §12.1/§12.2 | `M-11-01…16`、图标门禁 | FN §2.5 |
-| 17 | `CONTRACTS-R0.md` v0.3 `C-04/STG-*`、`PATH-01`、`GATE-01…15`、`SAVE-00..22` | 预算/配额/门禁/段号 | 主文件 §4、§8、FN §3 |
+| 17 | `CONTRACTS-R0.md` v0.3.1 `C-04/STG-*`、`PATH-01`、`GATE-01…15`、`SAVE-00..22`、`R0-OPEN-11` | 预算/配额/门禁/段号/未登记原型 | 主文件 §4、§8、FN §3 |
 | 18 | `evidence-ledger.md` v1.2 §7.2 | EV-P01…EV-P35 表；EV-P36+ 预留 | 主文件 §4.2、FN §3.2/§3.3 |
-| 19 | `prototype-results.md` §sim-core/§render-demo/§script-bench/§content-schema/§pixelfx/§save-bench/§path-bench/§weather-elem/§ai-bench/§economy-bench | 原型数字与路径 | 主文件 §1.6/§4.2、FN §3.3 |
-| 20 | `SHARED_CONTEXT.md` §9 M-01、§10 M-07、§11 M-08-1/M-08-2、§12 M-09（T-31/T-32） | 裁决与口径 | 主文件 §0/§1.3/§2.1/§3.2/§8 |
+| 19 | `prototype-results.md` §sim-core/§render-demo/§script-bench/§content-schema/§pixelfx + `prototype-results-{save,weather-elem,ai,economy,worldgen,render-ext,lod,net}.md` | 原型路径与口径（未登记原型只列名/路径） | 主文件 §1.6/§4.2、FN §3.3 |
+| 20 | `SHARED_CONTEXT.md` §9 M-01、§10 M-07、§11 M-08-1/M-08-2、§12 M-09（T-31/T-32）、§13 M-10、§14 M-11 | 裁决与口径 | 主文件 §0/§1.2/§1.4/§2.1/§3.2/§5/§8 |
 
-> 抽检结论：20/20 锚点文件与节标题存在（2026-12-18 本机回读）；R0 v0.3 行号以 `〔R0:C-0x/行号〕` 语义引用（不写死物理行号）；原型数字均带 `[原型未迁移]` 与路径；未登记原型只列名不引数（`R0-OPEN-11`）。
+> 抽检结论：20/20 锚点文件与节标题存在（2026-12-18 R2 早期修订后本机回读）；R0 v0.3.1 行号以 `〔R0:C-0x/行号〕` 语义引用（不写死物理行号）；已登记原型数字均带 `[原型未迁移]` 与路径；未登记原型 12 批仅列名/路径、不引数（`R0-OPEN-11`；r2-early-review-0026 V-31 已修）。
 
 ---
 

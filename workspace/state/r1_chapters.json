@@ -57,7 +57,9 @@
       "doc": "03",
       "slug": "worldgen",
       "agent": "aad59fa7faed242b5",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:38:45Z",
+      "reconciled_from": "R1 wave-5 consolidation (28/28 chapters 00-27 done); finished_at inferred from file mtime"
     },
     {
       "doc": "04",
@@ -79,7 +81,9 @@
       "doc": "06",
       "slug": "humans-family",
       "agent": "a89f13b24453104fb",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:33:07Z",
+      "reconciled_from": "R1 wave-5 consolidation (28/28 chapters 00-27 done); finished_at inferred from file mtime"
     },
     {
       "doc": "10",
@@ -209,5 +213,7 @@
     }
   ],
   "all_done": true,
-  "all_done_at": "2026-12-17T12:17:54.592Z"
+  "all_done_at": "2026-12-17T12:17:54.592Z",
+  "reconciled_at": "2026-12-17T12:48:59.112Z",
+  "reconciled_note": "2026-12-18 state steward: wave2 ch03/ch06 marked done (files present, wave-5 consolidation confirms 28/28 chapters 00-27)."
 }

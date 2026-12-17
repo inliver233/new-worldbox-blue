@@ -2,7 +2,7 @@
   "created_at": "2026-12-17",
   "baseline_source": "E:/worldbox/docs/blueprint-2d (19 md docs copied to draft folder as v0)",
   "draft_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
-  "status": "phase2_research_in_progress",
+  "status": "r1_done_r2_early_review_in_progress",
   "phases": {
     "R0_baseline_review": {
       "status": "done",
@@ -10,11 +10,25 @@
       "output": "synthesis/blueprint/00-baseline-review.md"
     },
     "R1_per_chapter_fusion": {
-      "status": "in_progress",
-      "note": "after themes complete; 19+ chapters, concurrency 20-32"
+      "status": "done",
+      "chapters": 28,
+      "chapters_range": "00-27 (19 revised + 9 new: 19-27)",
+      "output_dir": "从零开始的全新worldbox文档大全（也是最初的草案）",
+      "evidence": [
+        "synthesis/blueprint/CHANGES-R1.md",
+        "synthesis/qa/R1_CHANGES_CONSOLIDATED.md",
+        "synthesis/qa/r1-wave5-SUMMARY.md"
+      ],
+      "finished_at": "2026-12-17T12:27:00Z"
     },
     "R2_cross_chapter_review_gap_fill": {
-      "status": "pending"
+      "status": "in_progress",
+      "note": "early reviews done (00/26/27, wave34, wave34b); R2 group A/B/C/D reviews dispatched; R2_REVIEW_PLAN.md",
+      "evidence": [
+        "synthesis/qa/r2-early-review-0026.md",
+        "synthesis/qa/r2-early-review-wave34.md",
+        "synthesis/qa/R2_REVIEW_PLAN.md"
+      ]
     },
     "R3_technical_validation_demos": {
       "status": "pending"
@@ -30,97 +44,97 @@
     {
       "file": "00-总纲要.md",
       "slug": "master",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "01-需求与约束.md",
       "slug": "requirements",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "02-技术栈与架构.md",
       "slug": "tech-architecture",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "03-世界生成与地形.md",
       "slug": "worldgen",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "04-气候与生态.md",
       "slug": "climate-ecology",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "05-生物与神话生物AI.md",
       "slug": "creatures-ai",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "06-人类个体与家庭.md",
       "slug": "humans-family",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "07-劳动建造与物流.md",
       "slug": "labor-building-logistics",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "08-文明经济与政权.md",
       "slug": "civilization-economy",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "09-寻路与空间索引.md",
       "slug": "pathfinding-spatial",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "10-渲染与像素美术.md",
       "slug": "render-pixel-art",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "11-UI与图标设计规范.md",
       "slug": "ui-icon",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "12-确定性存档与重放.md",
       "slug": "determinism-save-replay",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "13-性能工程与基准.md",
       "slug": "performance-bench",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "14-测试与验证策略.md",
       "slug": "testing-validation",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "15-经验教训清单.md",
       "slug": "lessons",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "16-里程碑路线图.md",
       "slug": "roadmap",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "17-参考资料与学习清单.md",
       "slug": "references",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     },
     {
       "file": "18-启动提示词.md",
       "slug": "kickoff-prompt",
-      "status": "baseline_v0"
+      "status": "r1_fused"
     }
   ],
   "planned_new_chapters": [
@@ -133,5 +147,6 @@
     "25-美术素材规格与像素动画管线.md",
     "26-Demo与逻辑验证用例集.md",
     "27-术语表与决策记录索引.md"
-  ]
+  ],
+  "reconciled_at": "2026-12-17T12:48:59.112Z"
 }

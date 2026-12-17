@@ -24,7 +24,7 @@
   "skipDangerousModePermissionPrompt": true,
   "autoCompactWindow": 800000,
   "env": {
-    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "48",
-    "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "48"
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "37",
+    "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "37"
   }
 }

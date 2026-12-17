@@ -1,0 +1,4986 @@
+{
+ "generated_at": "2026-12-17 (disk snapshot ~20:46)",
+ "title": "R2 问题总台账（归一化）",
+ "scope_note": "只读抽取 synthesis/qa 下 R2 相关审校/评审报告并归一；r2-group-a..f、themes-final-signoff、triage-closure-verification 尚未落盘。",
+ "inputs_used": [
+  "synthesis/qa/r2-early-review.md",
+  "synthesis/qa/r2-early-review-wave34.md",
+  "synthesis/qa/r2-early-review-wave34b.md",
+  "synthesis/qa/r2-early-review-0026.md",
+  "synthesis/qa/volumes-review-round2.md",
+  "synthesis/qa/volumes-final-signoff.md",
+  "synthesis/qa/r0-v02-verification.md",
+  "synthesis/qa/decisions-redteam-review.md",
+  "synthesis/qa/theme-review-round2.md",
+  "synthesis/qa/r1-open-items-triage.md",
+  "synthesis/qa/fix-r2-batch-log.md",
+  "synthesis/qa/fix-r2-batch2-log.md",
+  "synthesis/qa/fix-wave34-batch-log.md",
+  "synthesis/qa/fix-r0v03-residuals-log.md",
+  "synthesis/qa/impl-review-*-SUMMARY.md",
+  "synthesis/blueprint/INBOX.md (tail)"
+ ],
+ "inputs_missing": [
+  "r2-group-a/b/c/d/e/f-*.md",
+  "themes-final-signoff*",
+  "triage-closure-verification*",
+  "r2-early-review-wave34*.md 已被 0026 取代"
+ ],
+ "stats": {
+  "total": 259,
+  "by_level": {
+   "P0": 22,
+   "P1": 105,
+   "P2": 132
+  },
+  "by_status": {
+   "FIXED": 159,
+   "OPEN": 60,
+   "NEEDS-MASTER": 31,
+   "WONTFIX": 3,
+   "DEFERRED": 6
+  },
+  "by_category": {
+   "数字": 24,
+   "契约": 61,
+   "接口": 49,
+   "内容": 47,
+   "索引": 32,
+   "美术": 8,
+   "流程": 29,
+   "测试": 9
+  },
+  "by_owner": {
+   "主进程/R0契约": 13,
+   "02章": 7,
+   "vol-05": 7,
+   "13章": 6,
+   "19章": 6,
+   "22章": 6,
+   "26章": 6,
+   "16章": 5,
+   "20章": 5,
+   "00章": 5,
+   "vol-04": 5,
+   "06章": 4,
+   "08章": 4,
+   "23章": 4,
+   "vol-01": 4,
+   "11章": 4,
+   "主进程": 4,
+   "12章": 3,
+   "vol-02": 3,
+   "02/13/20/23章": 2,
+   "04章": 2,
+   "12章/主进程": 2,
+   "vol-06": 2,
+   "vol-07": 2,
+   "R0契约/12章": 2,
+   "主进程/08/09/15章": 2,
+   "主进程/I-01": 2,
+   "主进程/themes": 2,
+   "theme-07/11": 2,
+   "各章": 2,
+   "25章": 2,
+   "10章": 2,
+   "14/26章": 2,
+   "18章": 2,
+   "27章": 2,
+   "各 theme": 2,
+   "05/06/07/08/09章": 1,
+   "主进程/04章": 1,
+   "theme-02": 1,
+   "01–09/13章": 1,
+   "02/03/06/12/13章": 1,
+   "02/05/13/17/23章": 1,
+   "02/05/16/20章": 1,
+   "03/04章": 1,
+   "07/17章": 1,
+   "01/06/07/08/11/15/17章": 1,
+   "13/01/15章": 1,
+   "13/11章": 1,
+   "02/07/09章": 1,
+   "08/07章": 1,
+   "13/04/12章": 1,
+   "07章": 1,
+   "14/16章": 1,
+   "20/25章": 1,
+   "16/14/01/00章": 1,
+   "07/08章": 1,
+   "14/23/25/20章": 1,
+   "14/24/23章": 1,
+   "10/25章": 1,
+   "02/22章": 1,
+   "12/22章": 1,
+   "21/22章": 1,
+   "04章/主进程": 1,
+   "19/20章": 1,
+   "26章/主进程": 1,
+   "vol-03": 1,
+   "vol-01…07": 1,
+   "R0契约/13章": 1,
+   "R0契约/19章": 1,
+   "主进程/theme-12": 1,
+   "13章/PB/R0契约": 1,
+   "主进程/10/15章": 1,
+   "主进程/台账": 1,
+   "19/13章": 1,
+   "12/13/19章": 1,
+   "02/05/12/13/14/27章": 1,
+   "主进程/02/04章": 1,
+   "04/19/12/13章": 1,
+   "主进程/I-02/I-03": 1,
+   "主进程/02/05/12/13/26章": 1,
+   "theme-13": 1,
+   "theme-13/20": 1,
+   "theme-17": 1,
+   "主进程/10/19章": 1,
+   "theme-10/15": 1,
+   "12/13/06/04章": 1,
+   "13章/R0契约/PB": 1,
+   "04/12/13章": 1,
+   "10/13/25章": 1,
+   "06/08/12章": 1,
+   "06/12/13/22章": 1,
+   "08/16/01章": 1,
+   "01/16/14/26章": 1,
+   "03/12/13章": 1,
+   "07/17/12章": 1,
+   "01/05/13/16/15章": 1,
+   "03/04/01章": 1,
+   "08/11/21/12章": 1,
+   "01章": 1,
+   "13/17/02章": 1,
+   "02/12章": 1,
+   "主进程（06/08/02/12）": 1,
+   "03/07/08/11/15章": 1,
+   "08/12章": 1,
+   "13章/主进程": 1,
+   "14章": 1,
+   "24/23章": 1,
+   "14/16/20/23章": 1,
+   "主进程/14/26章": 1,
+   "24章": 1,
+   "18/19/22章": 1,
+   "19/02章": 1,
+   "21/19章": 1,
+   "06/22章": 1,
+   "00/26/27章": 1,
+   "主进程/12章": 1,
+   "21章": 1,
+   "主进程/13章": 1,
+   "vol-01/02/03": 1,
+   "vol-02/03": 1,
+   "vol-02/03/04/06/07": 1,
+   "vol-02/06": 1,
+   "vol-01/02/03/04/06/07": 1,
+   "vol-EXTRA_INDEX": 1,
+   "R0契约": 1,
+   "主进程/theme-12/13": 1,
+   "主进程/09章": 1,
+   "主进程/05/06/13/15/21章": 1,
+   "08/09/12/14/15/20/22/23章": 1,
+   "theme-05": 1,
+   "theme-05/12": 1,
+   "theme-11": 1,
+   "theme-14/18": 1,
+   "02/05/16/18/19 theme": 1,
+   "theme-16": 1,
+   "theme-20": 1,
+   "05/13/14/15/16/18/20 theme": 1,
+   "主进程/08章": 1,
+   "theme-15/20": 1,
+   "theme-10/20": 1,
+   "05/04/09章": 1,
+   "03/04/21章": 1,
+   "04/03章": 1,
+   "09/12/05章": 1,
+   "03章": 1,
+   "03/11章": 1,
+   "05/06/20章": 1,
+   "11/21/16章": 1,
+   "12/13章": 1,
+   "15章": 1,
+   "16/03/04/08/12/13章": 1,
+   "16/05/21章": 1,
+   "16/03/13章": 1,
+   "17/25章": 1,
+   "17章": 1,
+   "01/主进程": 1,
+   "01/14/26章": 1,
+   "02/13章": 1,
+   "game/docs": 1,
+   "00/26章": 1
+  },
+  "by_level_status": {
+   "P0": {
+    "FIXED": 22
+   },
+   "P1": {
+    "FIXED": 75,
+    "OPEN": 24,
+    "NEEDS-MASTER": 6
+   },
+   "P2": {
+    "FIXED": 62,
+    "NEEDS-MASTER": 25,
+    "WONTFIX": 3,
+    "OPEN": 36,
+    "DEFERRED": 6
+   }
+  },
+  "open_p0_p1_count": 30,
+  "fixed_verify_count": 53,
+  "unclosed_open_or_needs_master": 91
+ },
+ "closure_gate": {
+  "rule": "R2 收口门槛建议：P0=0 且 P1 全部为 FIXED/WONTFIX/DEFERRED（附理由），OPEN/NEEDS-MASTER 的 P0/P1 清零；FIXED 项须经 verify 任务复核（重跑 audit + 关键行抽查）；分册 F-01…F-08 清完或主进程明示豁免（05:679 必改）",
+  "currently_met": false,
+  "blockers": [
+   "R2I-0038 SimMode 枚举名三套（13 Precise/Integrated/Rtsi",
+   "R2I-0039 槽位删除策略冲突：02 延迟压实 vs 13 §6.2 末槽填洞并同步 id_t",
+   "R2I-0053 pelt_white 在内容表归 good: Luxury，与 M-07-3“战",
+   "R2I-0056 25/10 美术阶段 M0–M6 撞 16 章 M0–M9 里程碑 ID（应 A",
+   "R2I-0059 HeatSources 存档段未定（02 写 18B/16C，19 建议 18C",
+   "R2I-0060 18C 子块（ElemChunkRec/FieldBlockRec/Bridge",
+   "R2I-0061 22↔08 ChronicleEntry/ChronKind：08 未合入 4 ",
+   "R2I-0063 12 段 14 未列 14A/14B/14C 子块；14C 派生区待 12 确认",
+   "R2I-0064 ScheduledOp 归属：22 自建字段集 vs 21 owner；22 需",
+   "R2I-0065 IgniteCause/ExtCause 归属与变体集三章冲突（19 定义 5 ",
+   "R2I-0076 05:679/376 仍写每 50 tick（或 20 tick）取一次全图 w",
+   "R2I-0077 04:567 price_q12/ema_price_q12 用 i32（R0 ",
+   "R2I-0078 02:170/612 INTEGRATE 未标默认关/回退 DeferredSe",
+   "R2I-0079 03:138 INTEGRATE 未标默认关/回退",
+   "R2I-0080 06:271 SAVE-08 owner 仍写 06/16（R0 为 06/22",
+   "R2I-0081 06:169–200 world_hash 覆盖表未提 INV-09 全零规范化",
+   "R2I-0082 01:39/170/620/1039/1076/1144 仍写 PB v1.0 ",
+   "R2I-0083 07:405/1050/1065/1125/1221 仍称 render-dem",
+   "R2I-0084 R2-04 跨册 R0 v0.3/v0.3.1 同步伞条目（子项 a–i，拆见 ",
+   "R2I-0088 R0V-P1-04：RT-14 残留——Q12 位宽（Price i32，R0 ",
+   "R2I-0093 R0V-P1-09：RT-23——三层数字来源措辞未统一（13 仍自称预算总表/",
+   "R2I-0094 R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基",
+   "R2I-0100 RT-14：D-05 价格 Q12 i32 溢出（R0 v0.3 已 Price",
+   "R2I-0112 theme R2-07：19 LOD 表/截图基线/2000 阈值与蓝图 10、",
+   "R2I-0116 T-03 Ledger/corpses/meals/detritus_pool ",
+   "R2I-0118 T-05 GroupAgent 归属、expand() 与统计群体抽样（建议 o",
+   "R2I-0119 T-06 06 扩展组件/NameRecord 存档段与 world_hash",
+   "R2I-0120 T-07 货币入主线与 T3 财政落点（建议 T3 财政入主线、Coin 仅 T",
+   "R2I-0122 T-12 18D 子区名与入档/哈希（OreVein 侧表、WorldHeade",
+   "R2I-0127 impl-review-i2-wbdata P1-1：20 章 schema 原"
+  ]
+ },
+ "issues": [
+  {
+   "level": "P0",
+   "category": "数字",
+   "owner": "13章",
+   "desc": "13 §2.1/§2.2 预算仍为 v0.1 峰值单列（planning 1.00=0.30+0.70、2A 0.30、感知 0.75、周期 0.35）且明文否掉路径 0.50，缺常规/峰值两列",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-01",
+    "r2-early-review N-01",
+    "r1-open-items-triage T-34"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:45; 13章 §2.1 L100-127（盘上已两列）",
+   "fix_ref": "13 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0001"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "13章",
+   "desc": "13:382/386 `WHEEL_BUCKETS=1024` 作基线、4096 仅作可选替代（R0 WHEEL-01 冻结 4096）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-02",
+    "r1-open-items-triage T-33"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:46; 13章 L458-462（4096）",
+   "fix_ref": "13 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0002"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "02章",
+   "desc": "02 仍把 `wb_script` 当 L2 active crate（依赖图/feature/门禁/共 14 个；R0：保留名不创建，13 active+1 reserved）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-03",
+    "r1-open-items-triage T-40"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:47; 02章 L77/87/101/104（保留名不创建）",
+   "fix_ref": "02 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0003"
+  },
+  {
+   "level": "P0",
+   "category": "接口",
+   "owner": "02章",
+   "desc": "02 §5.4 SystemId 表缺 v0.2 新增 10 行（0x008B–0x0094），保留区仍写 0x008B–0x008F；O-02-16 未关",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-04",
+    "r1-open-items-triage T-37"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:48; 02章 L521-533（74 行/保留区 0x0095–0x009F）",
+   "fix_ref": "02 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0004"
+  },
+  {
+   "level": "P0",
+   "category": "接口",
+   "owner": "13章",
+   "desc": "13 §5.1 FD 分频表缺 10 个 v0.2 新系统（FD-64…FD-73）与必守周期；FD-03 SCRIPT 未注保留未启用",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-05"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:49; 16章 L161 引 FD-01…FD-73",
+   "fix_ref": "13 owner 自修",
+   "verify_needed": true,
+   "id": "R2I-0005"
+  },
+  {
+   "level": "P0",
+   "category": "数字",
+   "owner": "05/06/07/08/09章",
+   "desc": "05/09/06/07/08 成片残留 v0.1 预算数字（0.70/0.75/1.00/0.40/0.35/0.60/0.20）与 GAP-P17 旧口径",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-06",
+    "r2-early-review N-01"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:50",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "verify_needed": true,
+   "id": "R2I-0006"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "R0V-P0-01：D-01r/A-01r 未落裁决文本（12 字段/resource/stage/SNOW/TerritoryChunk 仅 R0 单方面宣布；R0:21 与 :22 矛盾）",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P0-01",
+    "decisions-redteam-review RT-02"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:216; CONFLICT_ADJUDICATION.md:7,106（§F-13 已落）",
+   "fix_ref": "R0 v0.3 / §F-13（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0007"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "R0V-P0-02：RT-04 未闭合——INTEGRATE 未默认关、无 DA-11 严格等价门控、无 DeferredSettlement fallback",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P0-02",
+    "decisions-redteam-review RT-04",
+    "r1-open-items-triage T-01"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:217; R0 v0.3 SYS-0018（enabled=false）",
+   "fix_ref": "R0 v0.3 已落",
+   "verify_needed": false,
+   "id": "R2I-0008"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "R0V-P0-03：RT-06 未闭合——P2 锁步门控与按档 max_snapshot_bytes/超时/D 可配未裁未记",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P0-03",
+    "decisions-redteam-review RT-06"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:218; R0 v0.3 C-03/NET-01",
+   "fix_ref": "R0 v0.3 已落",
+   "verify_needed": false,
+   "id": "R2I-0009"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "R0V-P0-04：RT-07 未闭合——D-07 未改写（离屏/随机 step/排序归约/区域子种子/句③矛盾）",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P0-04",
+    "decisions-redteam-review RT-07",
+    "r1-open-items-triage T-03"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:219; CONFLICT_ADJUDICATION.md:69（§F-16 D-07r）",
+   "fix_ref": "R0 v0.3 / §F-16",
+   "verify_needed": true,
+   "id": "R2I-0010"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "RT-01：CONTRACTS-R0 与 DECISIONS-BASELINE 双契约冲突（TerrainBase/SystemId/crate/段/阶段）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-01"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:176",
+   "fix_ref": "R0 v0.2 唯一权威 + DECISIONS-BASELINE §4 索引",
+   "verify_needed": false,
+   "id": "R2I-0011"
+  },
+  {
+   "level": "P0",
+   "category": "接口",
+   "owner": "主进程/R0契约",
+   "desc": "RT-02：16 B 热层注册表多口径并存（A-01 10 字段 / D-01 11 字段 / R-WG 12 字段；flags.FIRE/ICE 争用）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-02"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:182",
+   "fix_ref": "R0 v0.3 C-01 12 字段; §F-13",
+   "verify_needed": true,
+   "id": "R2I-0012"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "02/13/20/23章",
+   "desc": "RT-03：wb_script 与 I-01 裁决冲突（D-09/C-04 仍按在建；OnThink→Intent 超 C-04 四类）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-03"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:188",
+   "fix_ref": "R0-DEC-03; 02/20/23 已改",
+   "verify_needed": false,
+   "id": "R2I-0013"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "RT-04：D-02 积分等价条件与 D-10/PB/R0/DEMO 冲突、无 fallback/默认关闭",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-04"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:194",
+   "fix_ref": "R0 v0.3 SYS-0018; §F 已落",
+   "verify_needed": false,
+   "id": "R2I-0014"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "RT-05：D-06/D-10 路径预算 GAP-P17 未闭合、墙钟预算违反固定工作量、C-04 擅改 PB 预算",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-05"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:200",
+   "fix_ref": "R0 v0.2 §4.2.1/R0-DEC-09; PATH-01",
+   "verify_needed": false,
+   "id": "R2I-0015"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "RT-06：D-04 锁步缺 L2/内容哈希门控，照搬 34 常数且与 theme-12 D12-05 路线冲突",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-06"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:206",
+   "fix_ref": "R0 v0.3 NET-01",
+   "verify_needed": false,
+   "id": "R2I-0016"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "RT-07：D-07 内部自相矛盾、Auto-Evo 随机/调度未闭合、离屏违背镜头无关、grazed 10 vs 4 tick",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-07"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:212",
+   "fix_ref": "§F-16 D-07r",
+   "verify_needed": true,
+   "id": "R2I-0017"
+  },
+  {
+   "level": "P0",
+   "category": "内容",
+   "owner": "主进程/04章",
+   "desc": "RT-08：群系匹配语义冲突（D-07 后者覆盖 vs theme-02/volume-02 显式 priority+命中即 break）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-08",
+    "r1-open-items-triage T-38"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:218",
+   "fix_ref": "M-02 已裁; 03/04 已改",
+   "verify_needed": false,
+   "id": "R2I-0018"
+  },
+  {
+   "level": "P0",
+   "category": "内容",
+   "owner": "theme-02",
+   "desc": "theme R2-01：专题 02 TerrainBaseCell 仍以 flags bit2/bit4 承载火/冰、无 state、留 rsv、resource 在热层、flow_dir 8=无下游",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-01"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:250; theme-02-fix-log.md:7",
+   "fix_ref": "theme-02-fix-log.md",
+   "verify_needed": false,
+   "id": "R2I-0019"
+  },
+  {
+   "level": "P0",
+   "category": "数字",
+   "owner": "01–09/13章",
+   "desc": "T-34 预算 GAP-P17 / PathQueue / planning 1.00 vs 0.80 / 2b 0.50",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-34"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:435",
+   "fix_ref": "R0 §4.2.1; fix-r2-batch",
+   "verify_needed": false,
+   "id": "R2I-0020"
+  },
+  {
+   "level": "P0",
+   "category": "接口",
+   "owner": "02/03/06/12/13章",
+   "desc": "T-37 SystemId 缺失/旧名（10 新行、旧十进制、MOOD 周期、hash 错峰）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-37"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:438",
+   "fix_ref": "R0 v0.2; 各章已改",
+   "verify_needed": false,
+   "id": "R2I-0021"
+  },
+  {
+   "level": "P0",
+   "category": "契约",
+   "owner": "02/05/13/17/23章",
+   "desc": "T-40 crate/脚本/Bevy/数据口径（wb_script、wb_data、I-02/I-03、Bevy 0.20.1）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-40"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:441",
+   "fix_ref": "R0-DEC-01/02/03/04/12",
+   "verify_needed": false,
+   "id": "R2I-0022"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "02/05/16/20章",
+   "desc": "“九阶段循环/9 段循环”措辞残留（应写 8 阶段 + Publish I/O 子步）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-07",
+    "wave34 V-25",
+    "wave34 X-32"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:56; r2-early-review-wave34.md:60",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md; fix-wave34-batch-log.md",
+   "verify_needed": true,
+   "id": "R2I-0023"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "06章",
+   "desc": "06 仍用旧十进制 SystemId（LIFE_EVENT(28)/IGNITE(24)/RUMOR(29)/候选 31–34）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-08"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:57",
+   "fix_ref": "fix-r2-batch-log.md",
+   "verify_needed": true,
+   "id": "R2I-0024"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "12章",
+   "desc": "12 仍称 IGNITE/SPAWN/BATTLE/PATH_TIE/RUMOR/CONTENT_GEN 在 R0 v0.1 不存在，SystemId 真源范围写 SYS-0001…008A；open #1 未关",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-09"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:58",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "verify_needed": true,
+   "id": "R2I-0025"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "03/04章",
+   "desc": "03 称 WIND 尚未单列（Q-03-12 未关）；04 §1.1 系统表无 WIND 行且用 hash 非 stream",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-10",
+    "r2-early-review X-16",
+    "r2-early-review V-16"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:59,70",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "verify_needed": true,
+   "id": "R2I-0026"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "07/17章",
+   "desc": "07/17 仍写 ops 入“段 26”独立段（应并入段 11 jobs_ops）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-11",
+    "r1-open-items-triage T-35"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:60",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "verify_needed": true,
+   "id": "R2I-0027"
+  },
+  {
+   "level": "P1",
+   "category": "索引",
+   "owner": "01/06/07/08/11/15/17章",
+   "desc": "01/06/07/08/11/15/17 零 `〔R0:…〕` 引用（仅散文式引用，audit 无法解析）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-12"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:61",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "verify_needed": true,
+   "id": "R2I-0028"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "13/01/15章",
+   "desc": "M-01 内容规模未落到 13 §1.4 / 01 OQ-01-03 / 15 章（C2 仍 10,000+，缺 20k–50k 口径）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-13",
+    "r2-early-review N-02",
+    "r1-open-items-triage T-36"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:62",
+   "fix_ref": "fix-r2-batch2-log.md（01/15）; 13 owner",
+   "verify_needed": true,
+   "id": "R2I-0029"
+  },
+  {
+   "level": "P1",
+   "category": "美术",
+   "owner": "13/11章",
+   "desc": "纹理预算缺 low≤16 / medium≤64 / high≤128 MiB 三档表（M-03③；high 主图集 4096²）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-14"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:63",
+   "fix_ref": "fix-r2-batch-log.md（11/10/25）; 13 owner",
+   "verify_needed": true,
+   "id": "R2I-0030"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "02章",
+   "desc": "02 `Ledger` 写 11 项（应 13 列，BL-C-15 并集）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-01",
+    "wave34 X-20",
+    "wave34 V-22"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:18; 02章 L271",
+   "fix_ref": "02/16 owner 自修（盘上核验）",
+   "verify_needed": true,
+   "id": "R2I-0031"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "04章",
+   "desc": "04 `DeathCause` 写 14 变体（枚举块实为 15；06 为 15）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-02"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:19",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "verify_needed": false,
+   "id": "R2I-0032"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "02章",
+   "desc": "02 类型登记簿缺 TYPE-23..34 与 06 稀疏组件/Persona 等；07 要求 Location::Container",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-03"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:20; 02章 L245-320",
+   "fix_ref": "02 owner 自修（盘上核验）",
+   "verify_needed": true,
+   "id": "R2I-0033"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "02/07/09章",
+   "desc": "02 行 51 把 Wake 列 owner=09（07 定义 enum Wake；09 只约定 Wake::Path 触发）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-04"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:21; 02章 L233/310",
+   "fix_ref": "fix-r2-batch-log.md（07/09/02）",
+   "verify_needed": true,
+   "id": "R2I-0034"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "02章",
+   "desc": "02:232 Receipt{accepted,blocked,wake} 与 07 保管 Receipt 五字段及 wb_api::Receipt 未区分",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-05",
+    "wave34 X-22"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:22",
+   "fix_ref": "fix-r2-batch-log.md; 02/16 自修",
+   "verify_needed": true,
+   "id": "R2I-0035"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "08/07章",
+   "desc": "health 量纲混用：08:853 >50（0–100 口径）、07:616 每步 −0.1（06 为 Q12 0..=4096）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-07"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:24",
+   "fix_ref": "fix-r2-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0036"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "08章",
+   "desc": "08 写 Health{body_parts,conditions,wounds}（06 为 HealthState）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-08"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:25",
+   "fix_ref": "fix-r2-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0037"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "13/04/12章",
+   "desc": "SimMode 枚举名三套（13 Precise/Integrated/Rtsim vs 04 Loaded/Settled/Periphery/Background vs 12 Active/Integrated）",
+   "status": "OPEN",
+   "sources": [
+    "r2-early-review X-09"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:26",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0038"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "13章",
+   "desc": "槽位删除策略冲突：02 延迟压实 vs 13 §6.2 末槽填洞并同步 id_to_slot",
+   "status": "OPEN",
+   "sources": [
+    "r2-early-review X-10"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:27",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0039"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "07章",
+   "desc": "07:889 audit_material 用 `&Ledger`（应 `&MaterialLedger`，Ledger 属 04）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-11"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:28",
+   "fix_ref": "fix-r2-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0040"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "06章",
+   "desc": "06 用 hash(seed,SystemId,id)%period 错峰（R0 为 IdMod 连续发放）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-12"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:29",
+   "fix_ref": "fix-r2-batch-log.md（06 服从 R0）",
+   "verify_needed": true,
+   "id": "R2I-0041"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "06章",
+   "desc": "MOOD 周期：R0 SYS-0093 为 8，06 写 40",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-13"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:30",
+   "fix_ref": "fix-r2-batch-log.md",
+   "verify_needed": true,
+   "id": "R2I-0042"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "08章",
+   "desc": "08:522 自相矛盾写“信仰结算归 08 §4”（R0-DEC-06 owner=21 FAITH）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-17"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:34",
+   "fix_ref": "fix-r2-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0043"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "23章",
+   "desc": "23 快照上限 512 MiB / 50,000 缓冲 / 120 s / D 0–10、缺锁步门控，与 R0 v0.3 NET-01 冲突",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-19"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:54; 23章 L78-131",
+   "fix_ref": "23 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0044"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "23章",
+   "desc": "23 每 50 tick 上报全图 world_hash+PartsHash（违 M-08-2；50 tick 应 StateHash，全图 400 tick/命令驱动）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-20",
+    "wave34 X-28"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:33,55; 23章 L76/L1166",
+   "fix_ref": "23 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0045"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "14/16章",
+   "desc": "14/16 用 L1/L2/L3 表确定性分级（R0-DEC-19 统一 DetL1–3 / LOD0–3 / T0–T9）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-21"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:56; 14章 L7/381-385",
+   "fix_ref": "14/16 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0046"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "16章",
+   "desc": "16:205 写 Ledger 11 项（应 13 列）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-22",
+    "wave34 X-20"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:57; 16章 L26 已改 13 列",
+   "fix_ref": "16 owner 自修",
+   "verify_needed": false,
+   "id": "R2I-0047"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "20章",
+   "desc": "20 `CreatureDef.patch: Vec<PatchOp>` 与 23 的 PatchOp 同名异义（M-08-6 应改 overlay_ops）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-23",
+    "wave34 X-23"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:58",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0048"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "16章",
+   "desc": "16:183 Health / 16:228 Receipt 字段与 owner 章（06 HealthState、07 五字段 Receipt）不一致",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-24",
+    "wave34 X-21",
+    "wave34 X-22"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:59; 16章 L183/228",
+   "fix_ref": "16 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0049"
+  },
+  {
+   "level": "P1",
+   "category": "美术",
+   "owner": "20/25章",
+   "desc": "20 `art: ArtRef` + 3 个 RON 样例含结构体缺失的 sprite/palette（deny_unknown_fields 下不可解析），与 25/02 ArtDef 不一致；Q-25-04 双源未决",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-26",
+    "wave34 X-24"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:61",
+   "fix_ref": "fix-wave34-batch-log.md（20 改 ArtDef 并由 25 会签）",
+   "verify_needed": false,
+   "id": "R2I-0050"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "16/14/01/00章",
+   "desc": "V0–V4 五门语义在 16 §1.4、14 §10.2、01 §8.2、00 §5.4 与 M-08-1 不一致（V3/V4 缺项）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-27",
+    "wave34 X-19",
+    "0026 X-42"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:62; 00章 L32 摘要（已按合并口径）",
+   "fix_ref": "14/16 自修; fix-r2-0026（00）",
+   "verify_needed": true,
+   "id": "R2I-0051"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "20章",
+   "desc": "20 样板 tool_req 写 \"knife\"（M-07-1 应 flint_knife 或注别名归一）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-28"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:63",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0052"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "07/08章",
+   "desc": "pelt_white 在内容表归 good: Luxury，与 M-07-3“战利品默认不进 Luxury 槽”冲突（20 仅引用 drops.rare）",
+   "status": "OPEN",
+   "sources": [
+    "wave34 V-28"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:63; CONTENT_BUILDINGS_ITEMS_TECH.md:375",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0053"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "14/23/25/20章",
+   "desc": "仍按“EV-P 未分配”口径写 render-demo/script-bench（ledger v1.2 已分配 EV-P17…P35）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-29",
+    "wave34 N-11"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:69",
+   "fix_ref": "fix-wave34-batch-log.md 等",
+   "verify_needed": true,
+   "id": "R2I-0054"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "14/24/23章",
+   "desc": "11 项 open 已被 M-08/M-01/落盘关闭但仍标待裁/待验证",
+   "status": "FIXED",
+   "sources": [
+    "wave34 V-30"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:70",
+   "fix_ref": "14/24/23 owner 自修",
+   "verify_needed": true,
+   "id": "R2I-0055"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "10/25章",
+   "desc": "25/10 美术阶段 M0–M6 撞 16 章 M0–M9 里程碑 ID（应 ART-P0…ART-P6）",
+   "status": "OPEN",
+   "sources": [
+    "wave34 X-26"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:31; 10章 L1042 仍 M0–M6",
+   "fix_ref": "25 已改 ART-P*; 10 待改",
+   "verify_needed": false,
+   "id": "R2I-0056"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "19章",
+   "desc": "19 允许 2048² field_cell=8（R0 v0.3 CELL=4 冻结）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-19"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:63; 19章 L563-567",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0057"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "19章",
+   "desc": "19 未吸 weather-elem-bench 实测（4.956/5.987 ms@1024² 超峰值 ~9–10×），仍写“不是实测”",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-20",
+    "wave34b N-12"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:64; 19章 §9.3/§9.4b（已引实测）",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0058"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "12章/主进程",
+   "desc": "HeatSources 存档段未定（02 写 18B/16C，19 建议 18C/16C，12/R0 未单列）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34b X-20"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:35",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0059"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "12章/主进程",
+   "desc": "18C 子块（ElemChunkRec/FieldBlockRec/BridgeRec）与 chunks_state.elem_backlog_cursor 未入 R0 SAVE-18C/10",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34b X-21"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:36",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0060"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "08章",
+   "desc": "22↔08 ChronicleEntry/ChronKind：08 未合入 4 字段（calendar/faith/deity/era）与 ChronKind 追加；§9.3 仍写 Story Sifting 预留",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-23"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:38; fix-wave34-batch-log.md:96（遗留）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0061"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "02/22章",
+   "desc": "02 行 39 owner 错挂 22 且缺 22 新类型（HistoryEvent/EventLog/ObserverView 等）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b X-24"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:39; 02章 L246-320",
+   "fix_ref": "02 owner 自修",
+   "verify_needed": true,
+   "id": "R2I-0062"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "12/22章",
+   "desc": "12 段 14 未列 14A/14B/14C 子块；14C 派生区待 12 确认（O-22-03）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-26"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:41",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0063"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "21/22章",
+   "desc": "ScheduledOp 归属：22 自建字段集 vs 21 owner；22 需新增 cause_event_id/salt_tag（CONTRACT-CHANGE）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-27"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:42; fix-wave34-batch-log.md:62（已引用 21 型，字段提案待合入）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0064"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "04章/主进程",
+   "desc": "IgniteCause/ExtCause 归属与变体集三章冲突（19 定义 5 变体、04 用 8 种、21 用 IgniteCause::Lightning）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-28"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:43; fix-wave34-batch-log.md:51（21 已引 04 owner；04 枚举待落）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0065"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "19/20章",
+   "desc": "Reaction/ReactionTable 同名异义（19 元素反应 vs 05/20 生物关系表）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b X-29"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:44; 19章 L408（改 ElemReactionTable）",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "verify_needed": true,
+   "id": "R2I-0066"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "22章",
+   "desc": "22 用 DoomStart/DoomEnd，21 owner 名为 DoomStarted/DoomEnded（22 内部亦不一致）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b X-30"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:45",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0067"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "26章/主进程",
+   "desc": "26 §4.2/§8/FN 引用未登记原型（EV-P36+）数字，与 R0-OPEN-11 及自身“只列名不引数”自述冲突，M-26-07 仍判通过",
+   "status": "FIXED",
+   "sources": [
+    "0026 V-31"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:58; 26章（20:43 修订：已删数字、改 EV-P 待分配）",
+   "fix_ref": "fix-r2-0026（26 盘上修订）",
+   "verify_needed": true,
+   "id": "R2I-0068"
+  },
+  {
+   "level": "P1",
+   "category": "索引",
+   "owner": "26章",
+   "desc": "26 §1.6/§4.2/FN §3.3 未列 19:50–20:07 落盘的 6 个新原型批次（worldgen/artqa/render-ext/lod/net/ecosystem）",
+   "status": "FIXED",
+   "sources": [
+    "0026 X-44"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:43; 26章 L97（共 12 批）",
+   "fix_ref": "fix-r2-0026（26 盘上修订）",
+   "verify_needed": false,
+   "id": "R2I-0069"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "00章",
+   "desc": "00 未随 27 落盘刷新（仍写 27 在飞、O-00-01/06/09 未关、缺 M-10/M-11 与 R0 v0.3.1）",
+   "status": "FIXED",
+   "sources": [
+    "0026 V-32"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:59; 00章 L3/32",
+   "fix_ref": "fix-r2-0026（00 盘上修订）",
+   "verify_needed": false,
+   "id": "R2I-0070"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "26章",
+   "desc": "FN-26:71 T-WG-17 期望列仍写 Ledger 11 项（应 13 列）",
+   "status": "FIXED",
+   "sources": [
+    "0026 V-33"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:60; 26章 L64 引用",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": true,
+   "id": "R2I-0071"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "00章",
+   "desc": "00 未吸收 M-10（观感/缩放/4096² 评估）与 M-11（多尺度方向性提案）、R0-OPEN-15/16；O-00-05 未关",
+   "status": "FIXED",
+   "sources": [
+    "0026 V-36"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:68; 00章 L32/207",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": false,
+   "id": "R2I-0072"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "vol-01",
+   "desc": "01:506 仍为旧九行预算（2b 0.50–0.60、总 4.5–4.6、感知 1.00 等），与同册 §3.3 及 R0 C-04 矛盾",
+   "status": "FIXED",
+   "sources": [
+    "volumes-review-round2 R2-01",
+    "volumes-review-round2 VR-02"
+   ],
+   "evidence": "synthesis/qa/volumes-review-round2.md:97; volumes-final-signoff.md:40（PASS）",
+   "fix_ref": "vol-01 19:41 修订；volumes-final-signoff PASS",
+   "verify_needed": false,
+   "id": "R2I-0073"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "vol-05",
+   "desc": "05:172–181 旧 Command/Intent 与 CommandKind{Player,Mod,Narrative,Net}，与同册 305/747 及 R0 TYPE-14/15 矛盾",
+   "status": "FIXED",
+   "sources": [
+    "volumes-review-round2 R2-02",
+    "volumes-review-round2 VR-06"
+   ],
+   "evidence": "synthesis/qa/volumes-review-round2.md:109; volumes-final-signoff.md:41（PASS）",
+   "fix_ref": "vol-05 19:59 修订；volumes-final-signoff PASS",
+   "verify_needed": false,
+   "id": "R2I-0074"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-05",
+   "desc": "05:201/659 stream(…, ctr) 且称 ctr 随实体入档（违 R0 HASH-01 salt 固定标签）",
+   "status": "FIXED",
+   "sources": [
+    "volumes-review-round2 R2-03",
+    "volumes-review-round2 VR-08"
+   ],
+   "evidence": "synthesis/qa/volumes-review-round2.md:110; volumes-final-signoff.md:42（PASS）",
+   "fix_ref": "vol-05 19:59 修订；volumes-final-signoff PASS",
+   "verify_needed": false,
+   "id": "R2I-0075"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-05",
+   "desc": "05:679/376 仍写每 50 tick（或 20 tick）取一次全图 world_hash（应 StateHash@50 / world_hash@400 或命令驱动）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-05"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:102",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0076"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-04",
+   "desc": "04:567 price_q12/ema_price_q12 用 i32（R0 TYPE-35 为 Price(i64)）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-04",
+    "volumes-review-round2 R2-04c"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:101",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0077"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-02",
+   "desc": "02:170/612 INTEGRATE 未标默认关/回退 DeferredSettlement",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-02",
+    "volumes-review-round2 R2-04b"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:99",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0078"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-03",
+   "desc": "03:138 INTEGRATE 未标默认关/回退",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-03",
+    "volumes-review-round2 R2-04b"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:100",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0079"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-06",
+   "desc": "06:271 SAVE-08 owner 仍写 06/16（R0 为 06/22）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-06",
+    "volumes-review-round2 R2-04a"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:103",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0080"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-06",
+   "desc": "06:169–200 world_hash 覆盖表未提 INV-09 全零规范化与 SPARE4/SPARE7 恒 0",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-07",
+    "volumes-review-round2 R2-04d"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:104",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0081"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "vol-01",
+   "desc": "01:39/170/620/1039/1076/1144 仍写 PB v1.0 / ledger v1.1、render-demo/script-bench 待实测/预留 EV-P17…P28",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-01",
+    "volumes-review-round2 R2-04e"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:98",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0082"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "vol-07",
+   "desc": "07:405/1050/1065/1125/1221 仍称 render-demo 未出数/结果为空、script-bench 不存在",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-08",
+    "volumes-review-round2 R2-04e"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:105",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0083"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "vol-01…07",
+   "desc": "R2-04 跨册 R0 v0.3/v0.3.1 同步伞条目（子项 a–i，拆见 F-01…F-08；未清前七册暂缓冻结）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-review-round2 R2-04",
+    "volumes-final-signoff §4.2"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:206-208",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0084"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "R0契约/13章",
+   "desc": "R0V-P1-01：RT-05 残留——墙钟硬门禁 vs 固定工作量配额未冻结、A* 384/2048 适用域未写、GAP-P15 仍开",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P1-01",
+    "decisions-redteam-review RT-05",
+    "decisions-redteam-review RT-21"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:225; R0 v0.3 C-04/PATH-01",
+   "fix_ref": "R0 v0.3 PATH-01",
+   "verify_needed": true,
+   "id": "R2I-0085"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "R0契约/19章",
+   "desc": "R0V-P1-02：RT-11/RT-17 残留——粗格 CELL=4 vs 16×16 未裁；A-02 仍称 wb_world::elem 独立 crate",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P1-02",
+    "decisions-redteam-review RT-11",
+    "decisions-redteam-review RT-17"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:226; R0-DEC-20（CELL=4 冻结）",
+   "fix_ref": "R0 v0.3 / §F-13",
+   "verify_needed": true,
+   "id": "R2I-0086"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "R0契约/12章",
+   "desc": "R0V-P1-03：RT-12 未闭合——world_hash 懒分配层规范化缺失（INV-09/测试）",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P1-03",
+    "decisions-redteam-review RT-12"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:227; R0 v0.3 C-01/INV-09",
+   "fix_ref": "R0 v0.3 INV-09",
+   "verify_needed": false,
+   "id": "R2I-0087"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "主进程/08/09/15章",
+   "desc": "R0V-P1-04：RT-14 残留——Q12 位宽（Price i32，R0 v0.3 已 TYPE-35 Price(i64)）；T3 稳定度单写者、09/15 共享账本、16 商品 v1 未裁",
+   "status": "OPEN",
+   "sources": [
+    "r0-v02-verification R0V-P1-04",
+    "decisions-redteam-review RT-14",
+    "decisions-redteam-review RT-26",
+    "r1-open-items-triage T-07"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:228",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0088"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "R0契约/12章",
+   "desc": "R0V-P1-05：RT-15 未闭合——LOD 档位仍写 L1 与确定性 L1 重名，未统一 DetL1–3 / LOD0–3 / T0–T9",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P1-05",
+    "decisions-redteam-review RT-15"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:229; R0-DEC-19",
+   "fix_ref": "R0 v0.3 R0-DEC-19",
+   "verify_needed": false,
+   "id": "R2I-0089"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "R0V-P1-06：RT-16 未闭合——D-08 边界（12 功能类型/无风带洋流季节/轻物理非复现/EBM 条件/lapse 单源）",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P1-06",
+    "decisions-redteam-review RT-16"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:230; CONFLICT_ADJUDICATION.md:70,112（§F-19 D-08r）",
+   "fix_ref": "§F-19 D-08r",
+   "verify_needed": true,
+   "id": "R2I-0090"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "主进程/I-01",
+   "desc": "R0V-P1-07：RT-19——I-01 verdict 未更新；脚本预算三套（R0 §3.1.1 0.2–0.4 / M-05 0.4 / BUD-SCRIPT 0.10–0.20）",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P1-07",
+    "decisions-redteam-review RT-19"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:231; R0 v0.3 BUD-SCRIPT 当前 0",
+   "fix_ref": "R0 v0.3 + fix-r0v03-residuals-log.md",
+   "verify_needed": true,
+   "id": "R2I-0091"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "主进程/theme-12",
+   "desc": "R0V-P1-08：RT-03/RT-10 残留——GATE-13 仍列 OnThink 未注超 C-04；23 任务卡旧；theme-12 旧段表/salt 计数器段 17",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification R0V-P1-08",
+    "decisions-redteam-review RT-10"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:232; fix-r0v03-residuals-log.md:35-54",
+   "fix_ref": "fix-r0v03-residuals-log.md",
+   "verify_needed": true,
+   "id": "R2I-0092"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "13章/PB/R0契约",
+   "desc": "R0V-P1-09：RT-23——三层数字来源措辞未统一（13 仍自称预算总表/分频唯一来源，PB v1.1 头同）",
+   "status": "OPEN",
+   "sources": [
+    "r0-v02-verification R0V-P1-09",
+    "decisions-redteam-review RT-23",
+    "r1-open-items-triage T-23"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:233; 13章 L5（盘上仍存）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0093"
+  },
+  {
+   "level": "P1",
+   "category": "美术",
+   "owner": "主进程/10/15章",
+   "desc": "R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基线 3.5/14/48/2000 阈值与 10/15 “视野内/镜头内”定 LOD 未裁",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r0-v02-verification R0V-P1-10",
+    "theme-review-round2 R2-07",
+    "theme-review-round2 R2-08"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:234",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0094"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "主进程/台账",
+   "desc": "RT-09：DR-02/04/06 数字治理未落地（EV-P 未入台账、原型戳三套、缺 fixture/test 字段）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-09"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:226",
+   "fix_ref": "evidence-ledger v1.2 EV-P01…P35",
+   "verify_needed": false,
+   "id": "R2I-0095"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "主进程/themes",
+   "desc": "RT-10：专题稿旧口径回填未完成（theme-02/18/01/03/R-WX/R-WG）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-10"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:232",
+   "fix_ref": "theme fix logs; fix-r0v03-residuals-log.md",
+   "verify_needed": true,
+   "id": "R2I-0096"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "19/13章",
+   "desc": "RT-11：ElemChunk 字段/内存/v1 数量与粗格空气场分辨率冲突",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-11"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:238",
+   "fix_ref": "R0 v0.3 W-02/R0-DEC-20",
+   "verify_needed": false,
+   "id": "R2I-0097"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "12/13/19章",
+   "desc": "RT-12：world_hash 对懒分配层（EcoDynamic/ElemChunk/TerritoryChunk）规范化未定义",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-12"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:244",
+   "fix_ref": "R0 v0.3 INV-09",
+   "verify_needed": false,
+   "id": "R2I-0098"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "02/13/20/23章",
+   "desc": "RT-13：crate 依赖表双稿 + Bevy 版本规则 + I-03 旧单链/wb_content",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-13"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:250",
+   "fix_ref": "R0 v0.2 合并; R0-DEC-02/04",
+   "verify_needed": false,
+   "id": "R2I-0099"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "主进程/08/09/15章",
+   "desc": "RT-14：D-05 价格 Q12 i32 溢出（R0 v0.3 已 Price(i64)）；T3 稳定度双 owner、09/15 共享账本条 v1 未裁",
+   "status": "OPEN",
+   "sources": [
+    "decisions-redteam-review RT-14",
+    "decisions-redteam-review RT-26"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:256",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0100"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "02/05/12/13/14/27章",
+   "desc": "RT-15：确定性等级命名与 L2/L3 映射混乱且与 LOD/测试层重名",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-15"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:262",
+   "fix_ref": "R0-DEC-19 DetL1–3/LOD0–3/T0–9",
+   "verify_needed": false,
+   "id": "R2I-0101"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "主进程/02/04章",
+   "desc": "RT-16：D-08 物理宣称与 02/04 章影响边界需写清",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-16"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:268",
+   "fix_ref": "§F-19 D-08r",
+   "verify_needed": true,
+   "id": "R2I-0102"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "04/19/12/13章",
+   "desc": "RT-17：D-01/A-02 暖层/元素层接口与 C-01/C-03 未对齐（elem 独立 crate 措辞）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-17"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:274",
+   "fix_ref": "§F-13; R0 v0.3 C-01/W-*",
+   "verify_needed": true,
+   "id": "R2I-0103"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "主进程/I-02/I-03",
+   "desc": "RT-18：I-02/I-03 状态与边界治理（状态在飞、预算口径、crate 命名、脚本段）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-18"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:280",
+   "fix_ref": "R0-DEC-04/12; IDEAS 已更新",
+   "verify_needed": false,
+   "id": "R2I-0104"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "主进程/I-01",
+   "desc": "RT-19：I-01 重访条件可操作性不足、阈值与辩论不一致、script-bench 状态过时",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-19"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:286",
+   "fix_ref": "script-bench 已实测 EV-P25…P28; verdict 更新",
+   "verify_needed": true,
+   "id": "R2I-0105"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "主进程/02/05/12/13/26章",
+   "desc": "RT-20：阶段数 8 vs 9 与 Publish 归属未统一",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-20"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:292",
+   "fix_ref": "R0 §2.1 + 各章已改",
+   "verify_needed": false,
+   "id": "R2I-0106"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "theme-07/11",
+   "desc": "theme R2-02：07 PathQueue 1.0 ms vs 11 规划 0.80 ms（GAP-P17）",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-02"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:251; theme-07-fix-log.md; theme-11-fix-log.md",
+   "fix_ref": "R0 v0.2 §4.2.1 关闭 GAP-P17",
+   "verify_needed": false,
+   "id": "R2I-0107"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "theme-13",
+   "desc": "theme R2-03：13 “段 20 mod_data” vs 12 “段 12 mods”",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-03"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:252; theme-13-fix-log.md:26-28",
+   "fix_ref": "R0 SAVE-17/SAVE-20 统一",
+   "verify_needed": false,
+   "id": "R2I-0108"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "theme-13/20",
+   "desc": "theme R2-04：13/20 “P3 WASM”未按 I-01 标 deferred",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-04"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:253",
+   "fix_ref": "theme-13-fix-log.md:7; theme-20-fix-log.md",
+   "verify_needed": false,
+   "id": "R2I-0109"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "theme-07/11",
+   "desc": "theme R2-05：07/11 称 prototype-results 未产出（已过时）",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-05"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:254",
+   "fix_ref": "theme-07/11-fix-log.md",
+   "verify_needed": false,
+   "id": "R2I-0110"
+  },
+  {
+   "level": "P1",
+   "category": "流程",
+   "owner": "theme-17",
+   "desc": "theme R2-06：17 称 I-01 目录为空（已过时）",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-06"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:255",
+   "fix_ref": "theme-17-fix-log.md",
+   "verify_needed": false,
+   "id": "R2I-0111"
+  },
+  {
+   "level": "P1",
+   "category": "美术",
+   "owner": "主进程/10/19章",
+   "desc": "theme R2-07：19 LOD 表/截图基线/2000 阈值与蓝图 10、art-baseline 冲突（跨文档 LOD 唯一表未裁）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "theme-review-round2 R2-07"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:256",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0112"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "theme-10/15",
+   "desc": "theme R2-08：10/15 仍以“视野内/镜头内”定 LOD，违背 C-03/D-02",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-08"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:257",
+   "fix_ref": "theme-10-fix-log.md:7; theme-15-fix-log.md:7",
+   "verify_needed": true,
+   "id": "R2I-0113"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "12/13/06/04章",
+   "desc": "T-01 积分层 INTEGRATE 默认关与严格等价（DA-11）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-01"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:395; R0 v0.3 SYS-0018",
+   "fix_ref": "R0 v0.3 已落",
+   "verify_needed": false,
+   "id": "R2I-0114"
+  },
+  {
+   "level": "P1",
+   "category": "数字",
+   "owner": "13章/R0契约/PB",
+   "desc": "T-02 BlockPresence 内存口径 96 B/chunk 算术错（应 768 B/chunk）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-02"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:396; R0 v0.3.1 MEM-05",
+   "fix_ref": "R0 v0.3.1 勘误",
+   "verify_needed": false,
+   "id": "R2I-0115"
+  },
+  {
+   "level": "P1",
+   "category": "契约",
+   "owner": "04/12/13章",
+   "desc": "T-03 Ledger/corpses/meals/detritus_pool 存档子区归属（R0-OPEN-10；v0.3.1 已裁 16B ecology_state）",
+   "status": "OPEN",
+   "sources": [
+    "r1-open-items-triage T-03"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:397; R0 v0.3.1; fix-r0v03-residuals-log.md:94（12 登记未落）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0116"
+  },
+  {
+   "level": "P1",
+   "category": "美术",
+   "owner": "10/13/25章",
+   "desc": "T-04 过绘分档与可见实体上限（RENDER-04 分档）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-04"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:398; R0 v0.3.1 RENDER-04/MEM-08",
+   "fix_ref": "R0 v0.3.1 已裁",
+   "verify_needed": false,
+   "id": "R2I-0117"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "06/08/12章",
+   "desc": "T-05 GroupAgent 归属、expand() 与统计群体抽样（建议 owner=06）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-05"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:399",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0118"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "06/12/13/22章",
+   "desc": "T-06 06 扩展组件/NameRecord 存档段与 world_hash",
+   "status": "OPEN",
+   "sources": [
+    "r1-open-items-triage T-06"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:400",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0119"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "08/16/01章",
+   "desc": "T-07 货币入主线与 T3 财政落点（建议 T3 财政入主线、Coin 仅 T2 商品）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-07"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:401",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0120"
+  },
+  {
+   "level": "P1",
+   "category": "测试",
+   "owner": "01/16/14/26章",
+   "desc": "T-08 demo/里程碑编号三套归口（M0–M9/C/A/V0–V4 为唯一轴）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-08"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:402; M-08-1",
+   "fix_ref": "M-08-1 已裁",
+   "verify_needed": true,
+   "id": "R2I-0121"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "03/12/13章",
+   "desc": "T-12 18D 子区名与入档/哈希（OreVein 侧表、WorldHeader、pending_hydro）",
+   "status": "OPEN",
+   "sources": [
+    "r1-open-items-triage T-12"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:406; R0 v0.3.1 T-12（12 登记待落）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0122"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "07/17/12章",
+   "desc": "T-35 存档段 0–22 vs 23–28 / 段 26 ops_receipts",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-35"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:436",
+   "fix_ref": "R0 SAVE-11; fix-r2-batch",
+   "verify_needed": false,
+   "id": "R2I-0123"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "01/05/13/16/15章",
+   "desc": "T-36 内容规模 C0/C1/C2、规则 10k vs 20k–50k、二批 120 vs 150",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-36"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:437",
+   "fix_ref": "M-01; fix-r2-batch2",
+   "verify_needed": false,
+   "id": "R2I-0124"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "03/04/01章",
+   "desc": "T-38 群系语义（后者覆盖 / priority 升序 / rocky_wasteland 置首）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-38"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:439",
+   "fix_ref": "M-02; fix-r2-batch2",
+   "verify_needed": false,
+   "id": "R2I-0125"
+  },
+  {
+   "level": "P1",
+   "category": "内容",
+   "owner": "08/11/21/12章",
+   "desc": "T-39 信仰结算 owner=21 FAITH；置信度 +410 Q12/周期；08 §2C→§2D",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-39"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:440",
+   "fix_ref": "R0-DEC-05/06; fix-r2-batch/2",
+   "verify_needed": false,
+   "id": "R2I-0126"
+  },
+  {
+   "level": "P1",
+   "category": "接口",
+   "owner": "20章",
+   "desc": "impl-review-i2-wbdata P1-1：20 章 schema 原子集与 wb_data 实现不一致（HasFlag/HasTrait/InShade/EventArg 比较与 7 个效果原子缺失未披露；事件 key 未规范化）",
+   "status": "OPEN",
+   "sources": [
+    "impl-review-i2-wbdata P1-1"
+   ],
+   "evidence": "synthesis/qa/impl-review-i2-wbdata-SUMMARY.md:7",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0127"
+  },
+  {
+   "level": "P2",
+   "category": "美术",
+   "owner": "01章",
+   "desc": "01:143 写“2D 法线光照（手绘高度→法线）”，未按 M-03① 以自动法线为默认",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-15"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:69",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "verify_needed": false,
+   "id": "R2I-0128"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "04章",
+   "desc": "04:172 用 wobble(hash(...)) 非 stream() 唯一派生入口",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-16"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:70",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "verify_needed": false,
+   "id": "R2I-0129"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "11章",
+   "desc": "11:1188 开项仍写信仰结算 owner 待定（R0-DEC-06 已裁 owner=21 FAITH）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-17"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:71",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "verify_needed": false,
+   "id": "R2I-0130"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "13/17/02章",
+   "desc": "I-02/I-03 状态仍写“探索在飞/待裁决”（R0-DEC-04/12 已裁）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review V-18"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:72",
+   "fix_ref": "fix-r2-batch2-log.md（17）; 02/13 自修",
+   "verify_needed": true,
+   "id": "R2I-0131"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "02章",
+   "desc": "02:197 need: Vec<[u16;5]> 含 safety（应 4 维 hunger/energy/health/social）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-06"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:23",
+   "fix_ref": "02 owner 自修",
+   "verify_needed": true,
+   "id": "R2I-0132"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "11章",
+   "desc": "11 全章引 08 “§2C” 财政（应为 §2D，7 处）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-14"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:31",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "verify_needed": false,
+   "id": "R2I-0133"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "02/12章",
+   "desc": "02/12 用 `frequencies.ron`（R0 为 `freq.ron`）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review X-15"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:32",
+   "fix_ref": "fix-r2-batch2-log.md; 02 自修",
+   "verify_needed": false,
+   "id": "R2I-0134"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "主进程（06/08/02/12）",
+   "desc": "GroupAgent 归属与 expand() owner 未定、02 登记簿仅占位",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r2-early-review X-18",
+    "r1-open-items-triage T-05"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:35; 02章 L317/O-02-06",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0135"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "13章",
+   "desc": "13:120 06/07/08 预算为 R-HL 参考初值且并入旧的 0.35/0.30 表述",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review N-03"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:80; 13章 L128",
+   "fix_ref": "13 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0136"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "各章",
+   "desc": "[设计估算] 使用合规、EV 编号无悬空、合法戳引用、生成步耗时、脏块超限口径（N-04…N-09 核对/小疵）",
+   "status": "WONTFIX",
+   "sources": [
+    "r2-early-review N-04",
+    "r2-early-review N-05",
+    "r2-early-review N-06",
+    "r2-early-review N-07",
+    "r2-early-review N-09"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:81-86",
+   "fix_ref": "核对通过，仅 N-07/N-09 已随手改",
+   "verify_needed": false,
+   "id": "R2I-0137"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "各章",
+   "desc": "audit unstamped_numbers 汇总（1,203+ 处启发式，多为表内设计初值）不逐格补戳",
+   "status": "WONTFIX",
+   "sources": [
+    "r2-early-review N-10",
+    "wave34 N-25",
+    "wave34b N-20",
+    "0026 N-25"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:87",
+   "fix_ref": "接受为工具启发式误报",
+   "verify_needed": false,
+   "id": "R2I-0138"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "03/07/08/11/15章",
+   "desc": "22 处失效锚点路径（缺目录前缀/省略号）",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review §4 V-12 连带",
+    "r2-early-review §4"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:109",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "verify_needed": false,
+   "id": "R2I-0139"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "08/12章",
+   "desc": "08/12 共 27 处旧相对链接（../research/*、../industry.md 等）断链",
+   "status": "FIXED",
+   "sources": [
+    "r2-early-review §4"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:102,111",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "verify_needed": false,
+   "id": "R2I-0140"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "R0 §3.2.1 L560 仍写“Wake 由 09 权威定义”，与 X-04 裁决（07 为 owner）冲突",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "fix-r2-batch-log §3-1"
+   ],
+   "evidence": "synthesis/qa/fix-r2-batch-log.md:111",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0141"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "16章",
+   "desc": "16:26/212 把 20,000 tick 长跑标【代码事实】且误引 14 §6.2（应 §6.1）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 N-12"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:77; 16章 L26",
+   "fix_ref": "16 owner 自修",
+   "verify_needed": false,
+   "id": "R2I-0142"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "13章/主进程",
+   "desc": "FD 计数口径：13 为 FD-01…FD-73，R0-OPEN-09 写 FD-01..FD-74 差 1（74 SystemId − 1 非周期 WORLDGEN）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34 N-13"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:78",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0143"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "14章",
+   "desc": "14:25 `CellFields` 旧名（应 TerrainBase）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 N-14"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:79; 14章 L7",
+   "fix_ref": "14 owner 自修",
+   "verify_needed": false,
+   "id": "R2I-0144"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "20章",
+   "desc": "20:1129 占位链接 `../20-....fusion-notes.md`",
+   "status": "FIXED",
+   "sources": [
+    "wave34 N-15"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:80",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0145"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "20章",
+   "desc": "20 内部三处自洽缺口：reproduce.mode 取值、red_dragon mode:None 与 lint 冲突、extends 语义自相矛盾",
+   "status": "FIXED",
+   "sources": [
+    "wave34 N-16"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:81",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0146"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "23章",
+   "desc": "23 BUD-CMD 未分常规/峰值；MM-23-12 段号表述自相矛盾",
+   "status": "FIXED",
+   "sources": [
+    "wave34 N-17"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:82",
+   "fix_ref": "23 owner 自修",
+   "verify_needed": true,
+   "id": "R2I-0147"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "24/23章",
+   "desc": "R0 行号锚点随 v0.3 移位失效（24:916 七处、23:1283）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 X-35",
+    "wave34 N-20"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:40,85",
+   "fix_ref": "24/23 owner 自修",
+   "verify_needed": true,
+   "id": "R2I-0148"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "14/16/20/23章",
+   "desc": "引用语法：嵌套/缺分号 R0 引用与 6 处节级伪行号（C-02/FREQ、C-04/§4.7 等）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 N-21"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:86",
+   "fix_ref": "fix-wave34-batch-log.md; 14 自修",
+   "verify_needed": false,
+   "id": "R2I-0149"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "25章",
+   "desc": "25 章锚点数=0（audit anchors 0/0），建议补 ≥10 条路径:行号",
+   "status": "FIXED",
+   "sources": [
+    "wave34 N-22"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:87; fix-wave34-batch-log.md:16（26 条锚点）",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0150"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "16章",
+   "desc": "16 §4.1 “验收五问”为释义改写且称引 00 §6，与 14 §10.6 差异大",
+   "status": "OPEN",
+   "sources": [
+    "wave34 N-24"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:89",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0151"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "10章",
+   "desc": "10 引用 25 章节号错位（§2–§3、§3.4、§6.5/6.6、§10.2 等）",
+   "status": "OPEN",
+   "sources": [
+    "wave34 X-25"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:30",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0152"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "主进程/14/26章",
+   "desc": "EV-DEMO-01…06 口径五处冲突（14 §10.1/§10.2、16、01、26）；O-26-01",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34 X-27",
+    "0026 X-37"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:32; r2-early-review-0026.md:36",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0153"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "14/26章",
+   "desc": "14 §1.3 命名空间未收新测试族（MP-T*/MOD-T*/HK-T*/LLM-T*/T-MILE-*/T-HS-*）与 MUST 命名风格不一",
+   "status": "FIXED",
+   "sources": [
+    "wave34 X-29",
+    "wave34 X-30"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:34,35; 14章 L47-72",
+   "fix_ref": "14/20/25 自修",
+   "verify_needed": true,
+   "id": "R2I-0154"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "24章",
+   "desc": "24 引 23 章节号错位 7 处（§2.5→2.2、§2.8→2.7、§5.1→5.2、§2.6→2.2）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 X-31"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:36",
+   "fix_ref": "fix-wave34-batch-log.md; fix-r0v03-residuals-log.md",
+   "verify_needed": false,
+   "id": "R2I-0155"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "23章",
+   "desc": "23:92 写“D10 测试 content_mismatch_rejected”（实为 D11，D-12-10）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 X-33",
+    "wave34 N-23"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:38",
+   "fix_ref": "23 owner 自修",
+   "verify_needed": false,
+   "id": "R2I-0156"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "25章",
+   "desc": "25:551 写 StateMachineDef（05 为 StateTableDef）",
+   "status": "FIXED",
+   "sources": [
+    "wave34 X-34"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:39",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0157"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "主进程",
+   "desc": "19/20 章文件名含 `/` 实际落盘为嵌套子目录（O-18-04/O-00-02）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34 §4 末",
+    "wave34b §4 末",
+    "0026 §5"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:106-107",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0158"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "19章",
+   "desc": "19 元素表 vs validate 规则5 vs §6.1 速度表三处互斥（snow/leaves/ash）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-21"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:70; 19章 L269/288/732-733",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0159"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "19章",
+   "desc": "SALT_ELEM_OP 被 19/21 使用但 §4.3 未定义",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-22"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:71; 19章 L554",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0160"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "22章",
+   "desc": "22 晋升伪代码 tier 规则（40/70）与 §5.1 分档表/§5.4 阈值矛盾",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-23"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:72",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0161"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "22章",
+   "desc": "22 HistoryEvent derive Copy（含 SmallVec 不可 Copy）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-24"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:73",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0162"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "22章",
+   "desc": "22 Genesis 派生式与 R0 §2.4 槽公式不一致（attempt 当 tick、salt 新名）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-25",
+    "wave34b X-34"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:74",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": true,
+   "id": "R2I-0163"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "22章",
+   "desc": "22 称 13 §5 仍写 WHEEL_BUCKETS=1024 已过时（O-22-02/O-22-16）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-26"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:75",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0164"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "19章",
+   "desc": "19 CoarsePersist 字段和 18 B 却写 24 B / 64×24=1,536 B/块",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-27"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:76; 19章 L1006-1014（补 reserved[12] 断言 24 B）",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0165"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "19章",
+   "desc": "19 ElemOp.temp_cx10 注释写 None 但类型为 i16",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-28"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:77; 19章 L826（Option<i16>）",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "verify_needed": false,
+   "id": "R2I-0166"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "18/19/22章",
+   "desc": "18/19/22 仍引 R0 v0.2；19 未吸收 v0.3 INV-09 懒层哈希规范化",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-29"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:78; 19章 L1030（INV-09 已引）",
+   "fix_ref": "18/19/22 owner 自修",
+   "verify_needed": true,
+   "id": "R2I-0167"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "18章",
+   "desc": "18 §3.1 impl_tasks.csv 快照滞后；O-18-08 称 13 §1.4 待同步 M-01",
+   "status": "FIXED",
+   "sources": [
+    "wave34b V-30"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:79",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0168"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "19/02章",
+   "desc": "ElemKind/ElemId 等 19 类型未在 02 登记簿登记（O-19-04；kind 存储形态）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-19"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:34",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0169"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "21/19章",
+   "desc": "21:409 称元素层 Lava/Smoke/Steam 为“交互/表现副本”，与 19 元素格自身权威措辞冲突",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-22"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:37",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0170"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "06/22章",
+   "desc": "22↔06 Event 字段映射（tags 位集 vs SmallVec、participants/actors、data+amounts→payload；O-06-06）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34b X-25"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:40",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0171"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "主进程",
+   "desc": "COLLAB_WORKFLOW §一/§二/§五、IMPLEMENTATION_PHASE_PLAN §一与 game/Cargo.toml repository 仍指 new-worldbox-blue game 分支",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34b X-31"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:46",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0172"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "13章",
+   "desc": "13:5/350/855 仍自称预算/分频“唯一来源”且引 PB v1.0，与 R0 v0.3 三层分工冲突（R0-OPEN-13）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-32",
+    "volumes-final-signoff R2-04 注"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:47; 13章 L5（盘上仍存）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0173"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "18章",
+   "desc": "18 并行上限占位把 ≤3/20–32 说成 00 §6 当前口径（现文已改）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b X-33"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:48",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0174"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "主进程/R0契约",
+   "desc": "StageSeeds[16]=GEN_HISTORY 槽未登记、派生式待 R0 统一",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34b X-34"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:49",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0175"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "22章",
+   "desc": "22 内部小疵（salience_q12 权重和 4097、year u32/i32、42 份材料口径、T-HS-28 措辞）",
+   "status": "FIXED",
+   "sources": [
+    "wave34b N-13",
+    "wave34b N-14",
+    "wave34b N-15",
+    "wave34b N-16"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:87-90",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0176"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "00/26/27章",
+   "desc": "三章 R0 版次仍写 v0.3（盘上 v0.3.1；R0-DEC 01…23）",
+   "status": "FIXED",
+   "sources": [
+    "0026 V-34"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:66; 00章 L3/5（v0.3.1）; 27章 L3",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": true,
+   "id": "R2I-0177"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "00章",
+   "desc": "00:112 引用 `C-02/SAVE-04` 前缀错（应 C-03）；〔R0:R0-DEC-xx〕语法不合规范",
+   "status": "FIXED",
+   "sources": [
+    "0026 V-35"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:67; 00章 L32 摘要",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": false,
+   "id": "R2I-0178"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "27章",
+   "desc": "27 版次/计数滞后（M-01…M-09、58 项→60 项、R0-DEC-01…21→23、字数、§7.2 清单）",
+   "status": "FIXED",
+   "sources": [
+    "0026 V-37",
+    "0026 N-23"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:69; 27章 L3",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": true,
+   "id": "R2I-0179"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "26章",
+   "desc": "26 Diverge 结构含 field/expected/actual，与 12 §10.3 `.wbd` 字段（a_hash/b_hash）不符",
+   "status": "OPEN",
+   "sources": [
+    "0026 X-35"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:34",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0180"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "26章",
+   "desc": "26 CLI 名称/选项（bench-gen、--elem/--weather/--save、--size 可选）未见于 13 §8 / 14 §10.1",
+   "status": "OPEN",
+   "sources": [
+    "0026 X-36"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:35; 26章 L274/279（已注明）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0181"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "00章",
+   "desc": "00 §2.1 写 StoryPattern（22 为 StoryPatternDef）",
+   "status": "FIXED",
+   "sources": [
+    "0026 X-38"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:37; 00章 L121",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": false,
+   "id": "R2I-0182"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "00章",
+   "desc": "00:109 Layer 枚举顺序与定义处错（应 wb_core/02 §3.2，09 只引用）",
+   "status": "FIXED",
+   "sources": [
+    "0026 X-39"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:38; 00章 L71/111",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": false,
+   "id": "R2I-0183"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "主进程/12章",
+   "desc": "DetL1 是否含 rule_hash：00 独写 data_hash/rule_hash，12/14/16/R0 GATE-03 只写 data_hash",
+   "status": "FIXED",
+   "sources": [
+    "0026 X-40"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:39; 00章 L32（已去 rule_hash）",
+   "fix_ref": "fix-r2-0026（00 盘上修订）",
+   "verify_needed": false,
+   "id": "R2I-0184"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "14/26章",
+   "desc": "26 未登记 16 T-MILE-09、09 P-25…P-27、14 DA-16…DA-20",
+   "status": "OPEN",
+   "sources": [
+    "0026 X-41"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:40",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0185"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "26章",
+   "desc": "26 §5 “缩放 3.5/14 不在滞回区间”陈述有误（落在滞回带 [3.2,4.0]/[12.8,16.0]，须 set_lod_tier 固定）",
+   "status": "FIXED",
+   "sources": [
+    "0026 X-43"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:42; 26章 L77 相关",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "verify_needed": true,
+   "id": "R2I-0186"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "21章",
+   "desc": "灾害类别计数 9 类 vs 10 类（21 §0 写 10 类 FSM，§4/M-21-04 写 9 类）",
+   "status": "OPEN",
+   "sources": [
+    "0026 X-45"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:44",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0187"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "26章",
+   "desc": "26 主文件 anchors=0/0（锚点全在 FN），建议补 3–5 条路径锚点",
+   "status": "OPEN",
+   "sources": [
+    "0026 N-24"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:78",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0188"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "主进程/13章",
+   "desc": "13 版本号不一（盘上 v0.4、CH-13 §7 记 v0.5、27 称 v0.5；O-00-03）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "0026 N-27"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:81; 13章 L3; 27章 L1128",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0189"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "vol-01",
+   "desc": "01:365 OrderKey.priority: i16（R0 ID-04 为 u16）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-09",
+    "volumes-review-round2 R2-08"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:111",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0190"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-01",
+   "desc": "01:432/434 `〔R0:TYPE-14〕` 缺 C-03/ 前缀；01:9/266 占位写法",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-10",
+    "volumes-review-round2 R2-08"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:112",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0191"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "vol-01/02/03",
+   "desc": "01:1076、02:929、03:894 未并注 M-01 门槛（40→≥120→300–500；规则 20k–50k）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-11",
+    "volumes-final-signoff F-25",
+    "volumes-review-round2 R2-09"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:113,127",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0192"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-02",
+   "desc": "02:695 `STAGE-2B` 非 R0 行号（应 C-04/STG-2B）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-12",
+    "volumes-review-round2 R2-05"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:114",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0193"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-02/03",
+   "desc": "02:26/1010、03 共 12 处 `〔R0-DEC-…〕` 缺 `R0:` 前缀",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-13",
+    "volumes-review-round2 R2-11"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:115",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0194"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-04",
+   "desc": "04:137/289/296/1207/1325/1326、附录:296/323 在 〔R0:…〕 括号内混入 F-06/F-07",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-14",
+    "volumes-review-round2 R2-10"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:116",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0195"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "vol-04",
+   "desc": "04 附录:333 标题“合计约 100 条”，实际 155 条",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-15",
+    "volumes-review-round2 R2-10"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:117",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0196"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "vol-04",
+   "desc": "04:637 “抽象乡民的迁徙”与统一口径（默认档统计群体/仅压力档抽象人口）不一致",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-16"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:118",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0197"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-02/03/04/06/07",
+   "desc": "旧版本引用：R0 v0.2、PB v1.0、ledger v1.1（盘上 v0.3.1/v1.1/v1.2）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-17",
+    "volumes-final-signoff F-18"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:119-120",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0198"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-05",
+   "desc": "05:5/918/922/1085 版本标签仍写 R0 v0.3（盘上 v0.3.1）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-19"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:121",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0199"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "vol-02/06",
+   "desc": "02:853、06:205/211/215 HASH 50 tick 表述未区分 StateHash（50 tick）/world_hash（400 tick/HashCadence）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-20"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:122",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0200"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "vol-01/02/03/04/06/07",
+   "desc": "六册仍写 L1/L2/L3 未加 DetL1–3 别名注（仅 05 有）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-21",
+    "volumes-final-signoff §2.2 h"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:123",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0201"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "vol-04",
+   "desc": "04:790 Auto-Evo 仍写“离屏/区域级”，未写 Background/Periphery 持久分区",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-22"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:124",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0202"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "vol-07",
+   "desc": "07:1054 Q-09 标题仍“300+ 物种 / 万级规则 / 148 候选生物”，未按 M-01 同步",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-23",
+    "volumes-review-round2 R2-09"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:125",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0203"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-EXTRA_INDEX",
+   "desc": "EXTRA_INDEX:11、19 两条旧描述（十主 crate / 16 crate 依赖图）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-24",
+    "volumes-review-round2 R2-12"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:126",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0204"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-02",
+   "desc": "02:695 STAGE-2B 坏 token（R2-05）",
+   "status": "FIXED",
+   "sources": [
+    "volumes-review-round2 R2-05"
+   ],
+   "evidence": "synthesis/qa/volumes-review-round2.md:101",
+   "fix_ref": "合并入 F-12（同一项）",
+   "verify_needed": false,
+   "id": "R2I-0205"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "vol-05",
+   "desc": "05:120 `SYS-ALIAS` → `C-02/ALIAS`；05 旧类型名 ScriptHost/PublishedFrame/ObservationView/Reach",
+   "status": "FIXED",
+   "sources": [
+    "volumes-review-round2 R2-06",
+    "volumes-review-round2 R2-07"
+   ],
+   "evidence": "synthesis/qa/volumes-review-round2.md:111-112; volumes-final-signoff.md:57",
+   "fix_ref": "vol-05 19:59 修订",
+   "verify_needed": false,
+   "id": "R2I-0206"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "vol-05",
+   "desc": "05:863/908/1012–1013 仍称 PB v1.1 同步中/ledger v1.2 进行中（已落盘）",
+   "status": "FIXED",
+   "sources": [
+    "volumes-review-round2 R2-13"
+   ],
+   "evidence": "synthesis/qa/volumes-review-round2.md:113; volumes-final-signoff.md:57",
+   "fix_ref": "vol-05 19:59 修订",
+   "verify_needed": false,
+   "id": "R2I-0207"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "vol-05",
+   "desc": "05:203 I-02 B0 回填仅一句 weights.ron，缺权重表/可解释/离线调参机制",
+   "status": "FIXED",
+   "sources": [
+    "volumes-review-round2 R2-14"
+   ],
+   "evidence": "synthesis/qa/volumes-review-round2.md:114; volumes-final-signoff.md:57",
+   "fix_ref": "vol-05 19:59 修订",
+   "verify_needed": false,
+   "id": "R2I-0208"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "R0契约",
+   "desc": "R0 v0.2 内部矛盾 C-1…C-10（FreqSpec 字段名、INV-03 措辞、STG-2 依据、owner 06/16、行号引用等）",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification §3.2 C-1…C-10"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:171-184",
+   "fix_ref": "R0 v0.3 已修订",
+   "verify_needed": false,
+   "id": "R2I-0209"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "主进程/theme-12/13",
+   "desc": "任务书与专题旧口径 S-01…S-10（R1_CHAPTER_BRIEFS 23 卡、theme-12 旧段表、13 FD 表等）",
+   "status": "FIXED",
+   "sources": [
+    "r0-v02-verification §4 S-01…S-10"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:193-206",
+   "fix_ref": "fix-r0v03-residuals-log.md; fix-r2-batch-log.md",
+   "verify_needed": false,
+   "id": "R2I-0210"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "主进程/09章",
+   "desc": "RT-21：D-06 A* 384/2048 的适用范围与降级梯未写明",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-21"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:300",
+   "fix_ref": "R0 v0.3 PATH-01",
+   "verify_needed": false,
+   "id": "R2I-0211"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "主进程/05/06/13/15/21章",
+   "desc": "RT-22：常量与历法冲突：DAY_TICKS=240 vs 400 tick/年、种子写法、L01–L40、grazed 衰减、时间轮桶数",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-22"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:306",
+   "fix_ref": "M-01 历法口径; 4096 冻结",
+   "verify_needed": true,
+   "id": "R2I-0212"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "主进程",
+   "desc": "RT-24：并发写入造成的过时/矛盾状态需一次性对账（DECISIONS-BASELINE/PB/ledger/glossary 等）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-24"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:318",
+   "fix_ref": "已对账（27 章落盘等）",
+   "verify_needed": false,
+   "id": "R2I-0213"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "27章",
+   "desc": "RT-25：术语/命名一致性清单（glossary 计数、缺新术语、L1/LOD/帧同步/离屏/wb_data 等）",
+   "status": "FIXED",
+   "sources": [
+    "decisions-redteam-review RT-25"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:324",
+   "fix_ref": "27 章 T159–T280 已落盘",
+   "verify_needed": true,
+   "id": "R2I-0214"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "08/09/12/14/15/20/22/23章",
+   "desc": "RT-26：跨专题遗留接口（09/15 共享账本、稳定度/税、12 迁移器、Authority 抽象、WorldBox 证据等级、旧 JS bench 路径）",
+   "status": "OPEN",
+   "sources": [
+    "decisions-redteam-review RT-26"
+   ],
+   "evidence": "synthesis/qa/decisions-redteam-review.md:330",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0215"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "theme-05",
+   "desc": "theme R2-09：05 缺 G14 编号回填",
+   "status": "OPEN",
+   "sources": [
+    "theme-review-round2 R2-09"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:258",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0216"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "theme-05/12",
+   "desc": "theme R2-10：05 LOD 档位命名（Loaded/Settled/Core/Periphery/Aggregated）与 D-02 不一致",
+   "status": "OPEN",
+   "sources": [
+    "theme-review-round2 R2-10"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:259",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0217"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "theme-11",
+   "desc": "theme R2-11：11 压力档 200,000 抽象乡民 vs DR-05",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-11"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:260; theme-11-fix-log.md:11（已标压力基准）",
+   "fix_ref": "theme-11-fix-log.md",
+   "verify_needed": true,
+   "id": "R2I-0218"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "theme-14/18",
+   "desc": "theme R2-12：14/18 一句话结论超 80 字（101/117）",
+   "status": "OPEN",
+   "sources": [
+    "theme-review-round2 R2-12"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:261",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0219"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "各 theme",
+   "desc": "theme R2-13：非规范锚点（省略路径 29、数字前缀 119、web 短前缀 11）未统一回填",
+   "status": "DEFERRED",
+   "sources": [
+    "theme-review-round2 R2-13"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:262",
+   "fix_ref": "R1 融合脚本化回填（部分仅 20 已回填）",
+   "verify_needed": false,
+   "id": "R2I-0220"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "02/05/16/18/19 theme",
+   "desc": "theme R2-14：10 处锚点行号区间越界 1–7 行；18 imex 路径缺 worldengine/",
+   "status": "DEFERRED",
+   "sources": [
+    "theme-review-round2 R2-14"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:263",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0221"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "theme-16",
+   "desc": "theme R2-15：16 未回填 Q21/Q24/Q25 编号",
+   "status": "OPEN",
+   "sources": [
+    "theme-review-round2 R2-15"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:264",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0222"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "theme-20",
+   "desc": "theme R2-16：20 测试层 L0–L5 与确定性 L1/L2/L3 命名冲突",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-16"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:265; theme-20-fix-log.md:31",
+   "fix_ref": "theme-20-fix-log.md",
+   "verify_needed": false,
+   "id": "R2I-0223"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "05/13/14/15/16/18/20 theme",
+   "desc": "theme R2-17：术语/引用小疵（逻辑帧、帧同步、ThinkTree、A-01 误引、exposure 归属）",
+   "status": "OPEN",
+   "sources": [
+    "theme-review-round2 R2-17"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:266",
+   "fix_ref": "theme-10/15/20 部分已修",
+   "verify_needed": false,
+   "id": "R2I-0224"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "主进程/08章",
+   "desc": "theme R2-18：08 Field 层 9 B/格（含 5 B 额外）未在 00 字段注册表登记派生/缓存口径",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "theme-review-round2 R2-18"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:267",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0225"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "各 theme",
+   "desc": "theme R2-19：15 篇系统性未用 DR-04 六档状态戳与 [依据: …]（专题阶段可接受）",
+   "status": "WONTFIX",
+   "sources": [
+    "theme-review-round2 R2-19"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:268",
+   "fix_ref": "接受为专题阶段口径；R1 融合统一",
+   "verify_needed": false,
+   "id": "R2I-0226"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "theme-15/20",
+   "desc": "theme R2-20：15/20 附录锚点格式（id/path vs project_id:path）",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-20"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:269; theme-20-fix-log.md:46",
+   "fix_ref": "theme-20-fix-log.md（附录头注明）",
+   "verify_needed": false,
+   "id": "R2I-0227"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "主进程/themes",
+   "desc": "theme R2-21：跨专题 LOD 标签不统一（05 状态名 / 15 LOD0–3 / 16 L0–L2 / 06 双层）",
+   "status": "OPEN",
+   "sources": [
+    "theme-review-round2 R2-21"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:270",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0228"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "theme-10/20",
+   "desc": "theme R2-22：10/20 沿用 Mindustry 流场 12 ms 预算（源码为 8 ms/60 Hz）",
+   "status": "FIXED",
+   "sources": [
+    "theme-review-round2 R2-22"
+   ],
+   "evidence": "synthesis/qa/theme-review-round2.md:271",
+   "fix_ref": "theme-10-fix-log.md:28; theme-20-fix-log.md:7",
+   "verify_needed": false,
+   "id": "R2I-0229"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "05/04/09章",
+   "desc": "T-09 生物位移“格/tick”与 A-03 尺度换算边界",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-09"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:403",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0230"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "03/04/21章",
+   "desc": "T-10 3 风带 vs 单风向",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-10"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:404; R0 v0.3.1（v1 单 wind.dir）",
+   "fix_ref": "R0 v0.3.1 已裁",
+   "verify_needed": false,
+   "id": "R2I-0231"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "04/03章",
+   "desc": "T-11 lapse_c_per_m=0.35 与压缩高程量程",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-11"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:405",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0232"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "09/12/05章",
+   "desc": "T-13 个人知识/退避/黑名单入档与哈希边界",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-13"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:407",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0233"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "03章",
+   "desc": "T-14 可选水力侵蚀是否 M6 开启",
+   "status": "DEFERRED",
+   "sources": [
+    "r1-open-items-triage T-14"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:408",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0234"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "03/11章",
+   "desc": "T-15 手工块蓝图 DSL（BlockMapSpec）归属",
+   "status": "DEFERRED",
+   "sources": [
+    "r1-open-items-triage T-15"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:409",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0235"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "05/06/20章",
+   "desc": "T-16 智慧种族归属（复用 06 Person，05 只保留 sapience 标签）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-16"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:410",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0236"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "06章",
+   "desc": "T-17 24 个 LifeEvent 首版 P0 范围（建议首版 12 个）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-17"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:411",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0237"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "08章",
+   "desc": "T-18 省份/城邦联盟/党派/政策是否首版主线",
+   "status": "DEFERRED",
+   "sources": [
+    "r1-open-items-triage T-18"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:412",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0238"
+  },
+  {
+   "level": "P2",
+   "category": "美术",
+   "owner": "11/21/16章",
+   "desc": "T-19 扩展 7 项神力图标 + nuclear 首版交付",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-19"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:413",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0239"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "11章",
+   "desc": "T-20 GAP-12 调试控制台/外部控制面是否进愿景",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-20"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:414",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0240"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "11章",
+   "desc": "T-21 LayerId/LayerState 是否进 wb_api",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-21"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:415",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0241"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "12/13章",
+   "desc": "T-22 L3 热点定点化范围",
+   "status": "DEFERRED",
+   "sources": [
+    "r1-open-items-triage T-22"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:416",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0242"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "15章",
+   "desc": "T-23 L37–L40 命名",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-23"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:417; fix-r2-batch2-log.md（15 已加口径注）",
+   "fix_ref": "15 owner 自修",
+   "verify_needed": false,
+   "id": "R2I-0243"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "16章",
+   "desc": "T-24 实现仓库 I0–I6 ↔ M/C/A/V 映射",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-24"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:418; M-09 T-24",
+   "fix_ref": "M-09 T-24",
+   "verify_needed": true,
+   "id": "R2I-0244"
+  },
+  {
+   "level": "P2",
+   "category": "数字",
+   "owner": "16/03/04/08/12/13章",
+   "desc": "T-25 730 天经济预演 / 150 周期预热换算与归属",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-25"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:419",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0245"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "16/05/21章",
+   "desc": "T-26 V0 示范神话 dragon + V0 神力集作为 M9 交付",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-26"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:420",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0246"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "16/03/13章",
+   "desc": "T-27 2048² 基线 M1 建立 vs GATE-10/11 待激活",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-27"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:421",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0247"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "17/25章",
+   "desc": "T-28 许可红线（GPL/CC-BY-SA 仅学设计不入主线；AI 素材比例）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-28"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:422; 25章 R2 小修（CC-BY 盘外行）",
+   "fix_ref": "25 已回填",
+   "verify_needed": true,
+   "id": "R2I-0248"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "17章",
+   "desc": "T-29 manifest deep.ok=false 是否影响证据等级（不影响）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-29"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:423; fix-r2-batch2-log.md（17 已注）",
+   "fix_ref": "17 owner 自修",
+   "verify_needed": false,
+   "id": "R2I-0249"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "01/主进程",
+   "desc": "T-30 X8 联机/Mod/LLM 层级（建议维持 SHOULD/可选）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-30"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:424",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0250"
+  },
+  {
+   "level": "P2",
+   "category": "测试",
+   "owner": "01/14/26章",
+   "desc": "T-31 R-01…R-25 测试族是否保留",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-31"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:425",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0251"
+  },
+  {
+   "level": "P2",
+   "category": "美术",
+   "owner": "10章",
+   "desc": "T-32 软件渲染（Minimal 档）是否纳入发布支持矩阵（建议不纳入）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "r1-open-items-triage T-32"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:426",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0252"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "02/13章",
+   "desc": "T-33 时间轮 1024 vs 4096 桶（已由 R0 v0.2 关闭；13 已改 4096）",
+   "status": "FIXED",
+   "sources": [
+    "r1-open-items-triage T-33"
+   ],
+   "evidence": "synthesis/qa/r1-open-items-triage.md:434",
+   "fix_ref": "R0 WHEEL-01; 13 已改",
+   "verify_needed": false,
+   "id": "R2I-0253"
+  },
+  {
+   "level": "P2",
+   "category": "索引",
+   "owner": "game/docs",
+   "desc": "impl-review-i0/fix-i0-contract：game/docs 引 R0 v0.2（盘上 v0.3）、SystemId 写 70/71（实为 74）",
+   "status": "OPEN",
+   "sources": [
+    "impl-review-fix-i0-contract P2",
+    "impl-review-i0 P1"
+   ],
+   "evidence": "synthesis/qa/impl-review-fix-i0-contract-SUMMARY.md:4",
+   "fix_ref": "非 R2 章节，归实现仓库文档",
+   "verify_needed": false,
+   "id": "R2I-0254"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "12章",
+   "desc": "impl-review-i4-wbsave：wb_save 暂无 HashCadence 类型（O-26-03 称 12 §8 写结构）",
+   "status": "FIXED",
+   "sources": [
+    "wbsave review / 0026 §6-6"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:135; 12章 L503（HashCadence 已写）",
+   "fix_ref": "12 已写; 实现侧跟进",
+   "verify_needed": true,
+   "id": "R2I-0255"
+  },
+  {
+   "level": "P2",
+   "category": "接口",
+   "owner": "02章",
+   "desc": "02 类型登记簿未登记 24/25 章新类型（LlmTaskKind/NarrativeCmd/ChronicleBrief/SpeciesArt/AnimDef/AtlasMeta/FxDef 等）",
+   "status": "OPEN",
+   "sources": [
+    "wave34 §5 留 R2 清单",
+    "r1-ch27 correction"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:126; 02章（grep 0 命中）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0256"
+  },
+  {
+   "level": "P2",
+   "category": "契约",
+   "owner": "12章",
+   "desc": "12 仍写 L1/L2/L3 确定性分级且未补 SaveHeader/HashCadence（r1-ch27 correction、wave34 V-21 残留）",
+   "status": "OPEN",
+   "sources": [
+    "r1-ch27 correction",
+    "wave34 V-21"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:56; 12章 L9（盘上仍 L1/L2/L3）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0257"
+  },
+  {
+   "level": "P2",
+   "category": "内容",
+   "owner": "00/26章",
+   "desc": "00/26/27 开放问题状态与 O-26-01…14 归类仍待主进程确认",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "0026 §6-5/6",
+    "0026 §6-6"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-0026.md:130-137",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0258"
+  },
+  {
+   "level": "P2",
+   "category": "流程",
+   "owner": "主进程",
+   "desc": "R2 分组审校 r2-group-a…f、themes-final-signoff、triage-closure-verification 尚未落盘（git log 显示 A/B/C/D 已派发）",
+   "status": "OPEN",
+   "sources": [
+    "本台账缺口声明"
+   ],
+   "evidence": "synthesis/qa/ 目录无对应文件（2026-12-17 快照）",
+   "fix_ref": "",
+   "verify_needed": false,
+   "id": "R2I-0259"
+  }
+ ],
+ "merged_clusters": [
+  {
+   "topic": "Ledger 11→13 列",
+   "canonical": "r2-early X-01 / wave34 X-20,V-22 / 0026 V-33",
+   "absorbed_sources": [
+    "r2-early X-01",
+    "wave34 X-20",
+    "wave34 V-22",
+    "0026 V-33"
+   ],
+   "note": "02/16/26 各章同源，已归并为独立条目"
+  },
+  {
+   "topic": "九阶段循环措辞",
+   "canonical": "r2-early V-07",
+   "absorbed_sources": [
+    "r2-early V-07",
+    "wave34 V-25",
+    "wave34 X-32"
+   ],
+   "note": "02/05/16/20 同源"
+  },
+  {
+   "topic": "V0–V4 五门语义",
+   "canonical": "wave34 X-19/V-27 + 0026 X-42",
+   "absorbed_sources": [
+    "wave34 X-19",
+    "wave34 V-27",
+    "0026 X-42"
+   ],
+   "note": "16/14/01/00 同题"
+  },
+  {
+   "topic": "DetL 命名",
+   "canonical": "wave34 V-21 / R0V-P1-05 / RT-15",
+   "absorbed_sources": [
+    "wave34 V-21",
+    "R0V-P1-05",
+    "RT-15"
+   ],
+   "note": "14/16 已修；12 与分册 F-21 仍开"
+  },
+  {
+   "topic": "EV-DEMO-06",
+   "canonical": "wave34 X-27 + 0026 X-37",
+   "absorbed_sources": [
+    "wave34 X-27",
+    "0026 X-37"
+   ],
+   "note": "主进程裁决项（M-08-1 未裁 06）"
+  },
+  {
+   "topic": "R0 三层数字来源措辞",
+   "canonical": "R0V-P1-09 + RT-23 (合并为 R2I 单条)",
+   "absorbed_sources": [
+    "R0V-P1-09",
+    "RT-23"
+   ],
+   "note": "13:5 仍开"
+  },
+  {
+   "topic": "INTEGRATE 默认关",
+   "canonical": "RT-04 / R0V-P0-02 / T-01 / 分册 F-02/F-03",
+   "absorbed_sources": [
+    "RT-04",
+    "R0V-P0-02",
+    "T-01"
+   ],
+   "note": "R0 已裁；分册 02/03 仍开"
+  },
+  {
+   "topic": "EV-P36+ 未登记原型",
+   "canonical": "0026 V-31 + X-44",
+   "absorbed_sources": [
+    "0026 V-31",
+    "0026 X-44"
+   ],
+   "note": "26 已按 R0-OPEN-11 删数字；EV-P36+ 分配仍待主进程"
+  },
+  {
+   "topic": "分册 R2-04 子项与 F-01…F-08、R2-05..12",
+   "canonical": "volumes-final-signoff F-01…F-24",
+   "absorbed_sources": [
+    "volumes-review-round2 R2-04",
+    "volumes-review-round2 R2-05..R2-12"
+   ],
+   "note": "R2-06/07/13/14 已关闭，其余并入 F 编号"
+  },
+  {
+   "topic": "GroupAgent owner",
+   "canonical": "r2-early X-18 + T-05",
+   "absorbed_sources": [
+    "r2-early X-18",
+    "T-05"
+   ],
+   "note": "待主进程裁决"
+  },
+  {
+   "topic": "IGNITE/CELL/16B 等 RT-R0V 重叠",
+   "canonical": "R0V-P1-02 / RT-11 / RT-17",
+   "absorbed_sources": [
+    "R0V-P1-02",
+    "RT-11",
+    "RT-17"
+   ],
+   "note": "同一 CELL=4/模块措辞簇"
+  },
+  {
+   "topic": "3D/多余：theme R2-02=07/11",
+   "canonical": "theme R2-02 / r2-early V-06 / T-34",
+   "absorbed_sources": [
+    "theme R2-02",
+    "r2-early V-06",
+    "T-34"
+   ],
+   "note": "GAP-P17 簇"
+  },
+  {
+   "topic": "A* 384/2048 适用域",
+   "canonical": "RT-21 / R0V-P1-01",
+   "absorbed_sources": [
+    "RT-21",
+    "R0V-P1-01"
+   ],
+   "note": "同簇"
+  },
+  {
+   "topic": "Price(i64)",
+   "canonical": "R2-04c / F-04 / RT-14 / R0V-P1-04",
+   "absorbed_sources": [
+    "volumes R2-04c",
+    "F-04",
+    "RT-14",
+    "R0V-P1-04"
+   ],
+   "note": "R0 已 Price(i64)；分册 04 与 T3/共享账本仍开"
+  }
+ ],
+ "conflicts": [
+  {
+   "topic": "EV-DEMO 06 口径",
+   "sides": [
+    "26：01–05=V0–V4、06=六主题",
+    "14 §10.1：01–06=旧 V1–V6",
+    "16 §1.4：六主题=01–06",
+    "01 X7：01–05"
+   ],
+   "resolution": "待主进程裁定（建议按 26）"
+  },
+  {
+   "topic": "IgniteCause owner",
+   "sides": [
+    "19 定义 5 变体",
+    "04 使用 8 种裸名",
+    "21 引用 IgniteCause::Lightning"
+   ],
+   "resolution": "待主进程裁定（建议 04 owner，19/21 只引用）"
+  },
+  {
+   "topic": "13 是否“唯一来源”",
+   "sides": [
+    "13:5 自称预算/分频唯一来源",
+    "R0 v0.3 三层分工（C-04 为唯一权威）"
+   ],
+   "resolution": "13 R2 改措辞（O-00-03/R0-OPEN-13）"
+  },
+  {
+   "topic": "渲染 LOD 唯一表/截图基线",
+   "sides": [
+    "10 §4/§9.3",
+    "19/art-baseline/M-10 连续缩放"
+   ],
+   "resolution": "待主进程裁定"
+  }
+ ],
+ "top20_open_p01": [
+  {
+   "id": "R2I-0038",
+   "level": "P1",
+   "category": "接口",
+   "owner": "13/04/12章",
+   "desc": "SimMode 枚举名三套（13 Precise/Integrated/Rtsim vs 04 Loaded/Settled/Periphery/Background vs 12 Active/Integrated）",
+   "status": "OPEN",
+   "sources": [
+    "r2-early-review X-09"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:26"
+  },
+  {
+   "id": "R2I-0039",
+   "level": "P1",
+   "category": "契约",
+   "owner": "13章",
+   "desc": "槽位删除策略冲突：02 延迟压实 vs 13 §6.2 末槽填洞并同步 id_to_slot",
+   "status": "OPEN",
+   "sources": [
+    "r2-early-review X-10"
+   ],
+   "evidence": "synthesis/qa/r2-early-review.md:27"
+  },
+  {
+   "id": "R2I-0053",
+   "level": "P1",
+   "category": "内容",
+   "owner": "07/08章",
+   "desc": "pelt_white 在内容表归 good: Luxury，与 M-07-3“战利品默认不进 Luxury 槽”冲突（20 仅引用 drops.rare）",
+   "status": "OPEN",
+   "sources": [
+    "wave34 V-28"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:63; CONTENT_BUILDINGS_ITEMS_TECH.md:375"
+  },
+  {
+   "id": "R2I-0056",
+   "level": "P1",
+   "category": "流程",
+   "owner": "10/25章",
+   "desc": "25/10 美术阶段 M0–M6 撞 16 章 M0–M9 里程碑 ID（应 ART-P0…ART-P6）",
+   "status": "OPEN",
+   "sources": [
+    "wave34 X-26"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34.md:31; 10章 L1042 仍 M0–M6"
+  },
+  {
+   "id": "R2I-0059",
+   "level": "P1",
+   "category": "契约",
+   "owner": "12章/主进程",
+   "desc": "HeatSources 存档段未定（02 写 18B/16C，19 建议 18C/16C，12/R0 未单列）",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34b X-20"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:35"
+  },
+  {
+   "id": "R2I-0060",
+   "level": "P1",
+   "category": "契约",
+   "owner": "12章/主进程",
+   "desc": "18C 子块（ElemChunkRec/FieldBlockRec/BridgeRec）与 chunks_state.elem_backlog_cursor 未入 R0 SAVE-18C/10",
+   "status": "NEEDS-MASTER",
+   "sources": [
+    "wave34b X-21"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:36"
+  },
+  {
+   "id": "R2I-0061",
+   "level": "P1",
+   "category": "内容",
+   "owner": "08章",
+   "desc": "22↔08 ChronicleEntry/ChronKind：08 未合入 4 字段（calendar/faith/deity/era）与 ChronKind 追加；§9.3 仍写 Story Sifting 预留",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-23"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:38; fix-wave34-batch-log.md:96（遗留）"
+  },
+  {
+   "id": "R2I-0063",
+   "level": "P1",
+   "category": "接口",
+   "owner": "12/22章",
+   "desc": "12 段 14 未列 14A/14B/14C 子块；14C 派生区待 12 确认（O-22-03）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-26"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:41"
+  },
+  {
+   "id": "R2I-0064",
+   "level": "P1",
+   "category": "接口",
+   "owner": "21/22章",
+   "desc": "ScheduledOp 归属：22 自建字段集 vs 21 owner；22 需新增 cause_event_id/salt_tag（CONTRACT-CHANGE）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-27"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:42; fix-wave34-batch-log.md:62（已引用 21 型，字段提案待合入）"
+  },
+  {
+   "id": "R2I-0065",
+   "level": "P1",
+   "category": "接口",
+   "owner": "04章/主进程",
+   "desc": "IgniteCause/ExtCause 归属与变体集三章冲突（19 定义 5 变体、04 用 8 种、21 用 IgniteCause::Lightning）",
+   "status": "OPEN",
+   "sources": [
+    "wave34b X-28"
+   ],
+   "evidence": "synthesis/qa/r2-early-review-wave34b.md:43; fix-wave34-batch-log.md:51（21 已引 04 owner；04 枚举待落）"
+  },
+  {
+   "id": "R2I-0076",
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-05",
+   "desc": "05:679/376 仍写每 50 tick（或 20 tick）取一次全图 world_hash（应 StateHash@50 / world_hash@400 或命令驱动）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-05"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:102"
+  },
+  {
+   "id": "R2I-0077",
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-04",
+   "desc": "04:567 price_q12/ema_price_q12 用 i32（R0 TYPE-35 为 Price(i64)）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-04",
+    "volumes-review-round2 R2-04c"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:101"
+  },
+  {
+   "id": "R2I-0078",
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-02",
+   "desc": "02:170/612 INTEGRATE 未标默认关/回退 DeferredSettlement",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-02",
+    "volumes-review-round2 R2-04b"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:99"
+  },
+  {
+   "id": "R2I-0079",
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-03",
+   "desc": "03:138 INTEGRATE 未标默认关/回退",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-03",
+    "volumes-review-round2 R2-04b"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:100"
+  },
+  {
+   "id": "R2I-0080",
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-06",
+   "desc": "06:271 SAVE-08 owner 仍写 06/16（R0 为 06/22）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-06",
+    "volumes-review-round2 R2-04a"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:103"
+  },
+  {
+   "id": "R2I-0081",
+   "level": "P1",
+   "category": "契约",
+   "owner": "vol-06",
+   "desc": "06:169–200 world_hash 覆盖表未提 INV-09 全零规范化与 SPARE4/SPARE7 恒 0",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-07",
+    "volumes-review-round2 R2-04d"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:104"
+  },
+  {
+   "id": "R2I-0082",
+   "level": "P1",
+   "category": "数字",
+   "owner": "vol-01",
+   "desc": "01:39/170/620/1039/1076/1144 仍写 PB v1.0 / ledger v1.1、render-demo/script-bench 待实测/预留 EV-P17…P28",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-01",
+    "volumes-review-round2 R2-04e"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:98"
+  },
+  {
+   "id": "R2I-0083",
+   "level": "P1",
+   "category": "数字",
+   "owner": "vol-07",
+   "desc": "07:405/1050/1065/1125/1221 仍称 render-demo 未出数/结果为空、script-bench 不存在",
+   "status": "OPEN",
+   "sources": [
+    "volumes-final-signoff F-08",
+    "volumes-review-round2 R2-04e"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:105"
+  },
+  {
+   "id": "R2I-0084",
+   "level": "P1",
+   "category": "流程",
+   "owner": "vol-01…07",
+   "desc": "R2-04 跨册 R0 v0.3/v0.3.1 同步伞条目（子项 a–i，拆见 F-01…F-08；未清前七册暂缓冻结）",
+   "status": "OPEN",
+   "sources": [
+    "volumes-review-round2 R2-04",
+    "volumes-final-signoff §4.2"
+   ],
+   "evidence": "synthesis/qa/volumes-final-signoff.md:206-208"
+  },
+  {
+   "id": "R2I-0088",
+   "level": "P1",
+   "category": "契约",
+   "owner": "主进程/08/09/15章",
+   "desc": "R0V-P1-04：RT-14 残留——Q12 位宽（Price i32，R0 v0.3 已 TYPE-35 Price(i64)）；T3 稳定度单写者、09/15 共享账本、16 商品 v1 未裁",
+   "status": "OPEN",
+   "sources": [
+    "r0-v02-verification R0V-P1-04",
+    "decisions-redteam-review RT-14",
+    "decisions-redteam-review RT-26",
+    "r1-open-items-triage T-07"
+   ],
+   "evidence": "synthesis/qa/r0-v02-verification.md:228"
+  }
+ ],
+ "fixed_needing_verify": [
+  {
+   "id": "R2I-0005",
+   "level": "P0",
+   "owner": "13章",
+   "desc": "13 §5.1 FD 分频表缺 10 个 v0.2 新系统（FD-64…FD-73）与必守周期；FD-03 SCRIPT 未注保留未启用",
+   "fix_ref": "13 owner 自修",
+   "sources": [
+    "r2-early-review V-05"
+   ]
+  },
+  {
+   "id": "R2I-0006",
+   "level": "P0",
+   "owner": "05/06/07/08/09章",
+   "desc": "05/09/06/07/08 成片残留 v0.1 预算数字（0.70/0.75/1.00/0.40/0.35/0.60/0.20）与 GAP-P17 旧口径",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "sources": [
+    "r2-early-review V-06",
+    "r2-early-review N-01"
+   ]
+  },
+  {
+   "id": "R2I-0010",
+   "level": "P0",
+   "owner": "主进程/R0契约",
+   "desc": "R0V-P0-04：RT-07 未闭合——D-07 未改写（离屏/随机 step/排序归约/区域子种子/句③矛盾）",
+   "fix_ref": "R0 v0.3 / §F-16",
+   "sources": [
+    "r0-v02-verification R0V-P0-04",
+    "decisions-redteam-review RT-07",
+    "r1-open-items-triage T-03"
+   ]
+  },
+  {
+   "id": "R2I-0012",
+   "level": "P0",
+   "owner": "主进程/R0契约",
+   "desc": "RT-02：16 B 热层注册表多口径并存（A-01 10 字段 / D-01 11 字段 / R-WG 12 字段；flags.FIRE/ICE 争用）",
+   "fix_ref": "R0 v0.3 C-01 12 字段; §F-13",
+   "sources": [
+    "decisions-redteam-review RT-02"
+   ]
+  },
+  {
+   "id": "R2I-0017",
+   "level": "P0",
+   "owner": "主进程/R0契约",
+   "desc": "RT-07：D-07 内部自相矛盾、Auto-Evo 随机/调度未闭合、离屏违背镜头无关、grazed 10 vs 4 tick",
+   "fix_ref": "§F-16 D-07r",
+   "sources": [
+    "decisions-redteam-review RT-07"
+   ]
+  },
+  {
+   "id": "R2I-0023",
+   "level": "P1",
+   "owner": "02/05/16/20章",
+   "desc": "“九阶段循环/9 段循环”措辞残留（应写 8 阶段 + Publish I/O 子步）",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md; fix-wave34-batch-log.md",
+   "sources": [
+    "r2-early-review V-07",
+    "wave34 V-25",
+    "wave34 X-32"
+   ]
+  },
+  {
+   "id": "R2I-0024",
+   "level": "P1",
+   "owner": "06章",
+   "desc": "06 仍用旧十进制 SystemId（LIFE_EVENT(28)/IGNITE(24)/RUMOR(29)/候选 31–34）",
+   "fix_ref": "fix-r2-batch-log.md",
+   "sources": [
+    "r2-early-review V-08"
+   ]
+  },
+  {
+   "id": "R2I-0025",
+   "level": "P1",
+   "owner": "12章",
+   "desc": "12 仍称 IGNITE/SPAWN/BATTLE/PATH_TIE/RUMOR/CONTENT_GEN 在 R0 v0.1 不存在，SystemId 真源范围写 SYS-0001…008A；open #1 未关",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "sources": [
+    "r2-early-review V-09"
+   ]
+  },
+  {
+   "id": "R2I-0026",
+   "level": "P1",
+   "owner": "03/04章",
+   "desc": "03 称 WIND 尚未单列（Q-03-12 未关）；04 §1.1 系统表无 WIND 行且用 hash 非 stream",
+   "fix_ref": "fix-r2-batch2-log.md",
+   "sources": [
+    "r2-early-review V-10",
+    "r2-early-review X-16",
+    "r2-early-review V-16"
+   ]
+  },
+  {
+   "id": "R2I-0027",
+   "level": "P1",
+   "owner": "07/17章",
+   "desc": "07/17 仍写 ops 入“段 26”独立段（应并入段 11 jobs_ops）",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "sources": [
+    "r2-early-review V-11",
+    "r1-open-items-triage T-35"
+   ]
+  },
+  {
+   "id": "R2I-0028",
+   "level": "P1",
+   "owner": "01/06/07/08/11/15/17章",
+   "desc": "01/06/07/08/11/15/17 零 `〔R0:…〕` 引用（仅散文式引用，audit 无法解析）",
+   "fix_ref": "fix-r2-batch-log.md; fix-r2-batch2-log.md",
+   "sources": [
+    "r2-early-review V-12"
+   ]
+  },
+  {
+   "id": "R2I-0029",
+   "level": "P1",
+   "owner": "13/01/15章",
+   "desc": "M-01 内容规模未落到 13 §1.4 / 01 OQ-01-03 / 15 章（C2 仍 10,000+，缺 20k–50k 口径）",
+   "fix_ref": "fix-r2-batch2-log.md（01/15）; 13 owner",
+   "sources": [
+    "r2-early-review V-13",
+    "r2-early-review N-02",
+    "r1-open-items-triage T-36"
+   ]
+  },
+  {
+   "id": "R2I-0030",
+   "level": "P1",
+   "owner": "13/11章",
+   "desc": "纹理预算缺 low≤16 / medium≤64 / high≤128 MiB 三档表（M-03③；high 主图集 4096²）",
+   "fix_ref": "fix-r2-batch-log.md（11/10/25）; 13 owner",
+   "sources": [
+    "r2-early-review V-14"
+   ]
+  },
+  {
+   "id": "R2I-0031",
+   "level": "P1",
+   "owner": "02章",
+   "desc": "02 `Ledger` 写 11 项（应 13 列，BL-C-15 并集）",
+   "fix_ref": "02/16 owner 自修（盘上核验）",
+   "sources": [
+    "r2-early-review X-01",
+    "wave34 X-20",
+    "wave34 V-22"
+   ]
+  },
+  {
+   "id": "R2I-0033",
+   "level": "P1",
+   "owner": "02章",
+   "desc": "02 类型登记簿缺 TYPE-23..34 与 06 稀疏组件/Persona 等；07 要求 Location::Container",
+   "fix_ref": "02 owner 自修（盘上核验）",
+   "sources": [
+    "r2-early-review X-03"
+   ]
+  },
+  {
+   "id": "R2I-0034",
+   "level": "P1",
+   "owner": "02/07/09章",
+   "desc": "02 行 51 把 Wake 列 owner=09（07 定义 enum Wake；09 只约定 Wake::Path 触发）",
+   "fix_ref": "fix-r2-batch-log.md（07/09/02）",
+   "sources": [
+    "r2-early-review X-04"
+   ]
+  },
+  {
+   "id": "R2I-0035",
+   "level": "P1",
+   "owner": "02章",
+   "desc": "02:232 Receipt{accepted,blocked,wake} 与 07 保管 Receipt 五字段及 wb_api::Receipt 未区分",
+   "fix_ref": "fix-r2-batch-log.md; 02/16 自修",
+   "sources": [
+    "r2-early-review X-05",
+    "wave34 X-22"
+   ]
+  },
+  {
+   "id": "R2I-0041",
+   "level": "P1",
+   "owner": "06章",
+   "desc": "06 用 hash(seed,SystemId,id)%period 错峰（R0 为 IdMod 连续发放）",
+   "fix_ref": "fix-r2-batch-log.md（06 服从 R0）",
+   "sources": [
+    "r2-early-review X-12"
+   ]
+  },
+  {
+   "id": "R2I-0042",
+   "level": "P1",
+   "owner": "06章",
+   "desc": "MOOD 周期：R0 SYS-0093 为 8，06 写 40",
+   "fix_ref": "fix-r2-batch-log.md",
+   "sources": [
+    "r2-early-review X-13"
+   ]
+  },
+  {
+   "id": "R2I-0051",
+   "level": "P1",
+   "owner": "16/14/01/00章",
+   "desc": "V0–V4 五门语义在 16 §1.4、14 §10.2、01 §8.2、00 §5.4 与 M-08-1 不一致（V3/V4 缺项）",
+   "fix_ref": "14/16 自修; fix-r2-0026（00）",
+   "sources": [
+    "wave34 V-27",
+    "wave34 X-19",
+    "0026 X-42"
+   ]
+  },
+  {
+   "id": "R2I-0054",
+   "level": "P1",
+   "owner": "14/23/25/20章",
+   "desc": "仍按“EV-P 未分配”口径写 render-demo/script-bench（ledger v1.2 已分配 EV-P17…P35）",
+   "fix_ref": "fix-wave34-batch-log.md 等",
+   "sources": [
+    "wave34 V-29",
+    "wave34 N-11"
+   ]
+  },
+  {
+   "id": "R2I-0055",
+   "level": "P1",
+   "owner": "14/24/23章",
+   "desc": "11 项 open 已被 M-08/M-01/落盘关闭但仍标待裁/待验证",
+   "fix_ref": "14/24/23 owner 自修",
+   "sources": [
+    "wave34 V-30"
+   ]
+  },
+  {
+   "id": "R2I-0062",
+   "level": "P1",
+   "owner": "02/22章",
+   "desc": "02 行 39 owner 错挂 22 且缺 22 新类型（HistoryEvent/EventLog/ObserverView 等）",
+   "fix_ref": "02 owner 自修",
+   "sources": [
+    "wave34b X-24"
+   ]
+  },
+  {
+   "id": "R2I-0066",
+   "level": "P1",
+   "owner": "19/20章",
+   "desc": "Reaction/ReactionTable 同名异义（19 元素反应 vs 05/20 生物关系表）",
+   "fix_ref": "19 owner 自修（盘上核验）",
+   "sources": [
+    "wave34b X-29"
+   ]
+  },
+  {
+   "id": "R2I-0068",
+   "level": "P1",
+   "owner": "26章/主进程",
+   "desc": "26 §4.2/§8/FN 引用未登记原型（EV-P36+）数字，与 R0-OPEN-11 及自身“只列名不引数”自述冲突，M-26-07 仍判通过",
+   "fix_ref": "fix-r2-0026（26 盘上修订）",
+   "sources": [
+    "0026 V-31"
+   ]
+  },
+  {
+   "id": "R2I-0071",
+   "level": "P1",
+   "owner": "26章",
+   "desc": "FN-26:71 T-WG-17 期望列仍写 Ledger 11 项（应 13 列）",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "sources": [
+    "0026 V-33"
+   ]
+  },
+  {
+   "id": "R2I-0085",
+   "level": "P1",
+   "owner": "R0契约/13章",
+   "desc": "R0V-P1-01：RT-05 残留——墙钟硬门禁 vs 固定工作量配额未冻结、A* 384/2048 适用域未写、GAP-P15 仍开",
+   "fix_ref": "R0 v0.3 PATH-01",
+   "sources": [
+    "r0-v02-verification R0V-P1-01",
+    "decisions-redteam-review RT-05",
+    "decisions-redteam-review RT-21"
+   ]
+  },
+  {
+   "id": "R2I-0086",
+   "level": "P1",
+   "owner": "R0契约/19章",
+   "desc": "R0V-P1-02：RT-11/RT-17 残留——粗格 CELL=4 vs 16×16 未裁；A-02 仍称 wb_world::elem 独立 crate",
+   "fix_ref": "R0 v0.3 / §F-13",
+   "sources": [
+    "r0-v02-verification R0V-P1-02",
+    "decisions-redteam-review RT-11",
+    "decisions-redteam-review RT-17"
+   ]
+  },
+  {
+   "id": "R2I-0090",
+   "level": "P1",
+   "owner": "主进程/R0契约",
+   "desc": "R0V-P1-06：RT-16 未闭合——D-08 边界（12 功能类型/无风带洋流季节/轻物理非复现/EBM 条件/lapse 单源）",
+   "fix_ref": "§F-19 D-08r",
+   "sources": [
+    "r0-v02-verification R0V-P1-06",
+    "decisions-redteam-review RT-16"
+   ]
+  },
+  {
+   "id": "R2I-0091",
+   "level": "P1",
+   "owner": "主进程/I-01",
+   "desc": "R0V-P1-07：RT-19——I-01 verdict 未更新；脚本预算三套（R0 §3.1.1 0.2–0.4 / M-05 0.4 / BUD-SCRIPT 0.10–0.20）",
+   "fix_ref": "R0 v0.3 + fix-r0v03-residuals-log.md",
+   "sources": [
+    "r0-v02-verification R0V-P1-07",
+    "decisions-redteam-review RT-19"
+   ]
+  },
+  {
+   "id": "R2I-0092",
+   "level": "P1",
+   "owner": "主进程/theme-12",
+   "desc": "R0V-P1-08：RT-03/RT-10 残留——GATE-13 仍列 OnThink 未注超 C-04；23 任务卡旧；theme-12 旧段表/salt 计数器段 17",
+   "fix_ref": "fix-r0v03-residuals-log.md",
+   "sources": [
+    "r0-v02-verification R0V-P1-08",
+    "decisions-redteam-review RT-10"
+   ]
+  },
+  {
+   "id": "R2I-0096",
+   "level": "P1",
+   "owner": "主进程/themes",
+   "desc": "RT-10：专题稿旧口径回填未完成（theme-02/18/01/03/R-WX/R-WG）",
+   "fix_ref": "theme fix logs; fix-r0v03-residuals-log.md",
+   "sources": [
+    "decisions-redteam-review RT-10"
+   ]
+  },
+  {
+   "id": "R2I-0102",
+   "level": "P1",
+   "owner": "主进程/02/04章",
+   "desc": "RT-16：D-08 物理宣称与 02/04 章影响边界需写清",
+   "fix_ref": "§F-19 D-08r",
+   "sources": [
+    "decisions-redteam-review RT-16"
+   ]
+  },
+  {
+   "id": "R2I-0103",
+   "level": "P1",
+   "owner": "04/19/12/13章",
+   "desc": "RT-17：D-01/A-02 暖层/元素层接口与 C-01/C-03 未对齐（elem 独立 crate 措辞）",
+   "fix_ref": "§F-13; R0 v0.3 C-01/W-*",
+   "sources": [
+    "decisions-redteam-review RT-17"
+   ]
+  },
+  {
+   "id": "R2I-0105",
+   "level": "P1",
+   "owner": "主进程/I-01",
+   "desc": "RT-19：I-01 重访条件可操作性不足、阈值与辩论不一致、script-bench 状态过时",
+   "fix_ref": "script-bench 已实测 EV-P25…P28; verdict 更新",
+   "sources": [
+    "decisions-redteam-review RT-19"
+   ]
+  },
+  {
+   "id": "R2I-0113",
+   "level": "P1",
+   "owner": "theme-10/15",
+   "desc": "theme R2-08：10/15 仍以“视野内/镜头内”定 LOD，违背 C-03/D-02",
+   "fix_ref": "theme-10-fix-log.md:7; theme-15-fix-log.md:7",
+   "sources": [
+    "theme-review-round2 R2-08"
+   ]
+  },
+  {
+   "id": "R2I-0121",
+   "level": "P1",
+   "owner": "01/16/14/26章",
+   "desc": "T-08 demo/里程碑编号三套归口（M0–M9/C/A/V0–V4 为唯一轴）",
+   "fix_ref": "M-08-1 已裁",
+   "sources": [
+    "r1-open-items-triage T-08"
+   ]
+  },
+  {
+   "id": "R2I-0131",
+   "level": "P2",
+   "owner": "13/17/02章",
+   "desc": "I-02/I-03 状态仍写“探索在飞/待裁决”（R0-DEC-04/12 已裁）",
+   "fix_ref": "fix-r2-batch2-log.md（17）; 02/13 自修",
+   "sources": [
+    "r2-early-review V-18"
+   ]
+  },
+  {
+   "id": "R2I-0132",
+   "level": "P2",
+   "owner": "02章",
+   "desc": "02:197 need: Vec<[u16;5]> 含 safety（应 4 维 hunger/energy/health/social）",
+   "fix_ref": "02 owner 自修",
+   "sources": [
+    "r2-early-review X-06"
+   ]
+  },
+  {
+   "id": "R2I-0147",
+   "level": "P2",
+   "owner": "23章",
+   "desc": "23 BUD-CMD 未分常规/峰值；MM-23-12 段号表述自相矛盾",
+   "fix_ref": "23 owner 自修",
+   "sources": [
+    "wave34 N-17"
+   ]
+  },
+  {
+   "id": "R2I-0148",
+   "level": "P2",
+   "owner": "24/23章",
+   "desc": "R0 行号锚点随 v0.3 移位失效（24:916 七处、23:1283）",
+   "fix_ref": "24/23 owner 自修",
+   "sources": [
+    "wave34 X-35",
+    "wave34 N-20"
+   ]
+  },
+  {
+   "id": "R2I-0154",
+   "level": "P2",
+   "owner": "14/26章",
+   "desc": "14 §1.3 命名空间未收新测试族（MP-T*/MOD-T*/HK-T*/LLM-T*/T-MILE-*/T-HS-*）与 MUST 命名风格不一",
+   "fix_ref": "14/20/25 自修",
+   "sources": [
+    "wave34 X-29",
+    "wave34 X-30"
+   ]
+  },
+  {
+   "id": "R2I-0163",
+   "level": "P2",
+   "owner": "22章",
+   "desc": "22 Genesis 派生式与 R0 §2.4 槽公式不一致（attempt 当 tick、salt 新名）",
+   "fix_ref": "fix-wave34-batch-log.md",
+   "sources": [
+    "wave34b V-25",
+    "wave34b X-34"
+   ]
+  },
+  {
+   "id": "R2I-0167",
+   "level": "P2",
+   "owner": "18/19/22章",
+   "desc": "18/19/22 仍引 R0 v0.2；19 未吸收 v0.3 INV-09 懒层哈希规范化",
+   "fix_ref": "18/19/22 owner 自修",
+   "sources": [
+    "wave34b V-29"
+   ]
+  },
+  {
+   "id": "R2I-0177",
+   "level": "P2",
+   "owner": "00/26/27章",
+   "desc": "三章 R0 版次仍写 v0.3（盘上 v0.3.1；R0-DEC 01…23）",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "sources": [
+    "0026 V-34"
+   ]
+  },
+  {
+   "id": "R2I-0179",
+   "level": "P2",
+   "owner": "27章",
+   "desc": "27 版次/计数滞后（M-01…M-09、58 项→60 项、R0-DEC-01…21→23、字数、§7.2 清单）",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "sources": [
+    "0026 V-37",
+    "0026 N-23"
+   ]
+  },
+  {
+   "id": "R2I-0186",
+   "level": "P2",
+   "owner": "26章",
+   "desc": "26 §5 “缩放 3.5/14 不在滞回区间”陈述有误（落在滞回带 [3.2,4.0]/[12.8,16.0]，须 set_lod_tier 固定）",
+   "fix_ref": "fix-r2-0026（盘上修订）",
+   "sources": [
+    "0026 X-43"
+   ]
+  },
+  {
+   "id": "R2I-0212",
+   "level": "P2",
+   "owner": "主进程/05/06/13/15/21章",
+   "desc": "RT-22：常量与历法冲突：DAY_TICKS=240 vs 400 tick/年、种子写法、L01–L40、grazed 衰减、时间轮桶数",
+   "fix_ref": "M-01 历法口径; 4096 冻结",
+   "sources": [
+    "decisions-redteam-review RT-22"
+   ]
+  },
+  {
+   "id": "R2I-0214",
+   "level": "P2",
+   "owner": "27章",
+   "desc": "RT-25：术语/命名一致性清单（glossary 计数、缺新术语、L1/LOD/帧同步/离屏/wb_data 等）",
+   "fix_ref": "27 章 T159–T280 已落盘",
+   "sources": [
+    "decisions-redteam-review RT-25"
+   ]
+  },
+  {
+   "id": "R2I-0218",
+   "level": "P2",
+   "owner": "theme-11",
+   "desc": "theme R2-11：11 压力档 200,000 抽象乡民 vs DR-05",
+   "fix_ref": "theme-11-fix-log.md",
+   "sources": [
+    "theme-review-round2 R2-11"
+   ]
+  },
+  {
+   "id": "R2I-0244",
+   "level": "P2",
+   "owner": "16章",
+   "desc": "T-24 实现仓库 I0–I6 ↔ M/C/A/V 映射",
+   "fix_ref": "M-09 T-24",
+   "sources": [
+    "r1-open-items-triage T-24"
+   ]
+  },
+  {
+   "id": "R2I-0248",
+   "level": "P2",
+   "owner": "17/25章",
+   "desc": "T-28 许可红线（GPL/CC-BY-SA 仅学设计不入主线；AI 素材比例）",
+   "fix_ref": "25 已回填",
+   "sources": [
+    "r1-open-items-triage T-28"
+   ]
+  },
+  {
+   "id": "R2I-0255",
+   "level": "P2",
+   "owner": "12章",
+   "desc": "impl-review-i4-wbsave：wb_save 暂无 HashCadence 类型（O-26-03 称 12 §8 写结构）",
+   "fix_ref": "12 已写; 实现侧跟进",
+   "sources": [
+    "wbsave review / 0026 §6-6"
+   ]
+  }
+ ]
+}

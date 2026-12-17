@@ -1,6 +1,6 @@
 # 第 04 册附录：宏观模拟数据表样例、验收矩阵、开放冲突明细与锚点全表
 
-> 本附录为 `synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md`（第 04 册）的施工附件：可直接作为数据文件/测试夹具/性能基准的起点。所有随机、周期、预算与裁决口径以主册 §1 与 `synthesis/blueprint/CONTRACTS-R0.md` **v0.2（唯一权威）** 为准，行内引用写 `〔R0:…〕`；本附录不引入新裁决。状态戳：样例 schema 为 `[设计]`；参数带来源锚点；未实测数字标 `[待验证]`/`[推断]`。
+> 本附录为 `synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md`（第 04 册）的施工附件：可直接作为数据文件/测试夹具/性能基准的起点。所有随机、周期、预算与裁决口径以主册 §1 与 `synthesis/blueprint/CONTRACTS-R0.md` **v0.3.1（唯一权威）** 为准，行内引用写 `〔R0:…〕`；本附录不引入新裁决。状态戳：样例 schema 为 `[设计]`；参数带来源锚点；未实测数字标 `[待验证]`/`[推断]`。
 
 ## A. 数据表 schema 样例（RON 为主格式，JSON 为导出/LLM 契约）
 
@@ -132,9 +132,9 @@ TaskSpec(
  "provider":"openai-compatible","latency_ms":812,"created_at":"2026-12-17T10:00:00Z"}
 ```
 
-### A.6 存档分区（与 R0 v0.2 `C-03/SAVE-00…22` 对齐；段 0–22 唯一权威）
+### A.6 存档分区（与 R0 v0.3.1 `C-03/SAVE-00…22` 对齐；段 0–22 唯一权威）
 
-> 依据：`〔R0:C-03/SAVE-00…22、SAVE-FOOTER、R0-DEC-08、F-07〕`；旧 `BL-C-26` 的段 23–28 与 `BL-C-23` 段 26 `ops_receipts` 作废。本表只列与本册相关的段/子区，不替代 R0 表；编号与内容一律回引 R0 行号。
+> 依据：`〔R0:C-03/SAVE-00…22、SAVE-FOOTER、R0-DEC-08〕`（`CONFLICT_ADJUDICATION §F/F-07`）；旧 `BL-C-26` 的段 23–28 与 `BL-C-23` 段 26 `ops_receipts` 作废。本表只列与本册相关的段/子区，不替代 R0 表；编号与内容一律回引 R0 行号。
 
 | 段（R0 编号） | 名称 | 本册相关内容 | 入 `world_hash` | 入 `file_hash` | 说明 |
 |---:|---|---|---|---|---|
@@ -194,7 +194,7 @@ TaskSpec(
 | LLM | 信号量 / 每日预算 / 重试 / 超时 | 4（1–16）；400 calls / 300k tokens；≤2；20 s | 专题 17 参数表 |
 | LLM | 故事触发概率（起点） | 战斗 0.4、关系 0.6、社交 0.08、福运 0.50、聚会 1.0 | `28:config.yml:105-122` |
 | LLM | 外交裁判范围 | `relation_delta[−10,20]`；`economy_delta[−0.02,0.03]`；`domestic_events ≤1` | `29:ai_service.py:847-921` |
-| 预算 | 1024² 默认档 / 阶段 7 `Cycle` / 各子项 | 单步 P95 ≤4.00 ms（常规 2.32 / 峰值 4.00）；`Phase::Cycle` 常规 0.20 / 峰值 0.30 ms（`BUD-CYC`）；子分配见主册 §1.6 `[推断]`；旧 0.40 ms 已 deprecated | 〔R0:C-04/STG-SUM、STG-7、BUD-CYC〕；`PERF_BUDGET.md` v1.0 |
+| 预算 | 1024² 默认档 / 阶段 7 `Cycle` / 各子项 | 单步 P95 ≤4.00 ms（常规 2.32 / 峰值 4.00）；`Phase::Cycle` 常规 0.20 / 峰值 0.30 ms（`BUD-CYC`）；子分配见主册 §1.6 `[推断]`；旧 0.40 ms 已 deprecated | 〔R0:C-04/STG-SUM、STG-7、BUD-CYC〕；`PERF_BUDGET.md` v1.1 |
 
 ## C. 验收/测试矩阵（跨子系统；编号与主册 §2.10/§3.9/§4.9/§5.7/§6.5/§7.9 对应）
 
@@ -265,7 +265,7 @@ TaskSpec(
 
 **过程指标（必须输出 JSON）**：`events_by_kind_per_year`、`life_events_fired`/`life_events_blocked`、`relations_active`、`chronicle_len_max`、`sift_threads_new`、`market_updates_ms`、`restock_jobs_spawned`、`territory_recompute_count`、`territory_visited_cells`、`eco_active_chunks`、`auto_evo_ms`、`npp_recompute_ms`、`llm_calls`/`llm_tokens`/`llm_fallback_rate`/`llm_breaker_tripped`、`deferred_count`。
 
-## E. 开放冲突明细（主册 §10 的展开；R0 v0.2 对齐后的状态）
+## E. 开放冲突明细（主册 §10 的展开；R0 v0.3.1 对齐后的状态）
 
 > 主进程已在 `CONTRACTS-R0.md` v0.2（`R0-DEC-01…13`、F-01…F-12）与 `SHARED_CONTEXT.md` §9（M-01…M-06）中裁决/吸收：**E.1/E.2/E.3/E.4/E.5/E.8 已关闭**；**E.6/E.7 为遗留开放项**；E.9…E.12 为次要待澄清。下文保留原问题的证据与落点，便于 R2 审校回溯；已关闭项不再需要主进程动作。
 
@@ -286,14 +286,14 @@ TaskSpec(
 ### E.3 O-04-03 LLM 存档段与校验（已关闭）
 
 - **原问题**：段 21/22 与 12 章段表对齐；`NarrativeLog` 的校验口径未定。
-- **裁决落点**：`〔R0:C-03/SAVE-21 `narrative_log`、SAVE-22 `external_inputs`、SAVE-FOOTER `file_hash`、R0-DEC-08、F-07、C-04/GATE-06/15〕`；段 0–22 唯一（BL-C-26 的 23–28 与 BL-C-23 段 26 `ops_receipts` 作废）；两段**不入 `world_hash`、入整档 `file_hash` 与回放等式（D11）**；`--llm-replay strict` 进 CI；旧档迁移由 12 章迁移器与金样负责（`R0-OPEN-06`）。
+- **裁决落点**：`〔R0:C-03/SAVE-21 `narrative_log`、SAVE-22 `external_inputs`、SAVE-FOOTER `file_hash`、R0-DEC-08、C-04/GATE-06/15〕`（`CONFLICT_ADJUDICATION §F/F-07`）；段 0–22 唯一（BL-C-26 的 23–28 与 BL-C-23 段 26 `ops_receipts` 作废）；两段**不入 `world_hash`、入整档 `file_hash` 与回放等式（D11）**；`--llm-replay strict` 进 CI；旧档迁移由 12 章迁移器与金样负责（`R0-OPEN-06`）。
 - **遗留提醒**：录制 JSONL 与段 22 是否去重 `raw`（段 22 只留 `key/parsed/prompt_hash/model`、`raw` 留在录制文件）属 24 章优化项，不影响本册契约。
 - **重访**：录制体积 >存档预算 10%；回放 miss 率上升。
 
 ### E.4 O-04-04 Sifting 时机与预算（已关闭）
 
 - **原问题**：sifting 在线增量 vs 离线查询；预算归哪一相位。
-- **裁决落点**：`〔R0:C-02/SYS-0089 `STORY_SIFT`：阶段 8 `Phase::Event`、事件驱动 + 可选 400、只读事件账本、`BUD-EVT`；F-06〕`；`CHRONICLE` 0x0082、`EVENT` 0x0080、`FACT_ARCHIVE` 0x0081、`HASH` 0x0086 同属阶段 8。**不占阶段 7 `Cycle`**。主册 §6.3 的在线增量（`seq > cursor`，游标入档）落在阶段 8 / 每 400 tick 或事件驱动；全量重算/新规则回填/LLM 扩写只在面板或 `wb_headless` 离线。
+- **裁决落点**：`〔R0:C-02/SYS-0089 `STORY_SIFT`：阶段 8 `Phase::Event`、事件驱动 + 可选 400、只读事件账本、`BUD-EVT`〕`（`CONFLICT_ADJUDICATION §F/F-06`）；`CHRONICLE` 0x0082、`EVENT` 0x0080、`FACT_ARCHIVE` 0x0081、`HASH` 0x0086 同属阶段 8。**不占阶段 7 `Cycle`**。主册 §6.3 的在线增量（`seq > cursor`，游标入档）落在阶段 8 / 每 400 tick 或事件驱动；全量重算/新规则回填/LLM 扩写只在面板或 `wb_headless` 离线。
 - **遗留提醒**：`BUD-EVT` 0.10/0.15 ms 内的 sift 预算 `[推断]` ≤0.05 ms 摊薄；超限按 `C-04/DEG-05` deferred。
 - **重访**：`BUD-EVT` 同 tick 拥塞；100 年历史首开面板 >200 ms；规则数 >50。
 
@@ -330,7 +330,7 @@ TaskSpec(
 - **E.11（O-04-11）出征士兵归属**：建议仍计入原聚落 `members`、状态 `OnCampaign`、军粮由军队补给扣、不重复领聚落口粮；06/08 章各加测试。
 - **E.12（O-04-12）Sifting 输入粒度**：R0 `STORY_SIFT` 只读事件账本、`CHRONICLE` 仅索引/投影，未定粒度；建议从全量 `EventRecord` 匹配、展示优先引用编年史条目；性能不足可降为编年史优先。
 
-## F. 锚点全表（按主题分组；合计约 100 条）
+## F. 锚点全表（按主题分组；合计 155 条）
 
 ### F.1 文明/政治/外交/战争/命名
 
@@ -507,4 +507,6 @@ TaskSpec(
 | 154 | `synthesis/blueprint/PERF_BUDGET.md:119-208` | 三档内存/预算/降级 |
 | 155 | `synthesis/blueprint/prototype-results.md:7-68` | sim-core 微基准与待验证 |
 
-*（合计 155 条；其中 `project_id:path:line` 形式 130+ 条，覆盖 32 个项目 id、5 个专题与 4 份蓝图研究；契约引用以 CONTRACTS-R0 v0.2 为准。核验列见主册 §13.4 与专题原文；`32-worldbox-mcp`/`34-worldbox-multiplayer` 为第三方观测，`w06-modloader-wiki` 为社区文档，均只作旁证。）*
+*（合计 155 条；其中 `project_id:path:line` 形式 130+ 条，覆盖 32 个项目 id、5 个专题与 4 份蓝图研究；契约引用以 CONTRACTS-R0 v0.3.1 为准。核验列见主册 §13.4 与专题原文；`32-worldbox-mcp`/`34-worldbox-multiplayer` 为第三方观测，`w06-modloader-wiki` 为社区文档，均只作旁证。）*
+
+> 修订记录（2026-12-18，final-signoff 机械同步）：锚点全表标题改“合计 155 条”；`F-06/F-07` 移出 `〔R0:…〕` 括号；版本引用统一 R0 v0.3.1 / PB v1.1。

@@ -13,3 +13,8 @@ Thumbs.db
 
 # 归档看板生成物（可随时重建）
 board.html
+
+# 原型临时输出与审计 stdout 捕获（可随时重建）
+prototype/artqa-pipeline/out/_tmp/
+prototype/*/out/_tmp/
+synthesis/qa/.audit-*-stdout.txt

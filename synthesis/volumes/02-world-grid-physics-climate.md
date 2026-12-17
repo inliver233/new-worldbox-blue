@@ -1,8 +1,8 @@
 # 第 02 册：底层世界：网格、元胞物理、地形、水文与气候
 
-> 分册定位：把「种子 → 网格 → 地形/水文/气候/群系 → 运行期慢演化 → 元素覆盖层物理 → 表现边界」这条底层链路写成可开工的教材。主要来源：专题 01/02/03/18/19（含 01 附录），蓝图研究 `research-worldgen-climate-gridphysics.md`、`art-baseline-research.md`、`research-weather-disaster-powers.md`、`ext-research-sim-foundations.md`，实测 `PERF_BUDGET.md` v1.0（EV-P01…P16）与上游 `prototype-results.md`，草案 03/04/13（只读），契约 `CONTRACTS-R0.md` v0.2（19:11 终稿，本册字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；`DECISIONS-BASELINE.md` §4 仅索引）。全部裁决与 `CONFLICT_ADJUDICATION.md` 的 A-01…A-03、D-01/D-02/D-07/D-08/D-10、§F 及 `SHARED_CONTEXT.md` §5–§8 保持一致。
+> 分册定位：把「种子 → 网格 → 地形/水文/气候/群系 → 运行期慢演化 → 元素覆盖层物理 → 表现边界」这条底层链路写成可开工的教材。主要来源：专题 01/02/03/18/19（含 01 附录），蓝图研究 `research-worldgen-climate-gridphysics.md`、`art-baseline-research.md`、`research-weather-disaster-powers.md`、`ext-research-sim-foundations.md`，实测 `PERF_BUDGET.md` v1.1（EV-P01…P35）与上游 `prototype-results.md`，草案 03/04/13（只读），契约 `CONTRACTS-R0.md` v0.3.1（2026-12-18，M-09 批量裁决勘误，本册字段/`SystemId`/阶段/分频/crate/存档段号/预算的唯一权威；`DECISIONS-BASELINE.md` §4 仅索引）。全部裁决与 `CONFLICT_ADJUDICATION.md` 的 A-01…A-03、D-01/D-02/D-07/D-08/D-10、§F 及 `SHARED_CONTEXT.md` §5–§8 保持一致。
 >
-> 引用与状态戳约定：契约引用统一写 `〔R0:C-0x/…〕` 行号格式（`〔R0:C-01/H-03〕`）；前作数字用六档强制戳（`【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`，DR-04）；原型数字按 `synthesis/blueprint/PERF_BUDGET.md` v1.0 统一写 `【原型实测·开发机】` 并带 EV-P 编号（EV-P01…EV-P16；上游原始数据见 `prototype-results.md`；六档前作戳不适用于本项目原型）；未实测的预算写 `[推断]`/`[待实测]`（如 GAP-P15）。锚点格式统一为 `project_id:path:line`。
+> 引用与状态戳约定：契约引用统一写 `〔R0:C-0x/…〕` 行号格式（`〔R0:C-01/H-03〕`）；前作数字用六档强制戳（`【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`，DR-04）；原型数字按 `synthesis/blueprint/PERF_BUDGET.md` v1.1 统一写 `【原型实测·开发机】` 并带 EV-P 编号（EV-P01…EV-P35：sim-core EV-P01–P16、render-demo EV-P17–P24、script-bench EV-P25–P28、content-schema EV-P29–P32、pixelfx EV-P33–P35；上游原始数据见 `prototype-results.md`；六档前作戳不适用于本项目原型）；未实测的预算写 `[推断]`/`[待实测]`（如 GAP-P15）。锚点格式统一为 `project_id:path:line`。
 
 ## 本册导读
 
@@ -21,11 +21,11 @@
 
 ## 执行摘要（≤800 字）
 
-本册回答“世界底层如何被表示、生成、改造与演化”。一句话结论：**1024² 方形瓦片 + 32×32 区块；16 B 热层 `TerrainBase` + 稀疏暖层（`EcoDynamic` 64×64、`ElemChunk` 32×32）+ 冷层/派生；生成期一次求解的固定步表管线（冻结子种子）+ 轻物理气候 + 数据表群系 + 优先填洼与汇流；运行期只读 + 慢弛豫 + 有界 `rehydro`；元胞物理只做稀疏元素覆盖层；CPU 权威、GPU 仅视觉。** 契约一律以 `CONTRACTS-R0.md` v0.2 为唯一权威（引用写 `〔R0:…〕`，`DECISIONS-BASELINE §4` 仅索引）。
+本册回答“世界底层如何被表示、生成、改造与演化”。一句话结论：**1024² 方形瓦片 + 32×32 区块；16 B 热层 `TerrainBase` + 稀疏暖层（`EcoDynamic` 64×64、`ElemChunk` 32×32）+ 冷层/派生；生成期一次求解的固定步表管线（冻结子种子）+ 轻物理气候 + 数据表群系 + 优先填洼与汇流；运行期只读 + 慢弛豫 + 有界 `rehydro`；元胞物理只做稀疏元素覆盖层；CPU 权威、GPU 仅视觉。** 契约一律以 `CONTRACTS-R0.md` v0.3.1 为唯一权威（引用写 `〔R0:…〕`，`DECISIONS-BASELINE §4` 仅索引）。
 
-关键口径：① 〔R0:C-01〕16 B 热层 12 字段零填充（`biome 0`、`resource 1`、`elev 2–3`、…、`owner 12–15`），`state` 为火/冰唯一权威（`state[1:0]` 火、`[3:2]` 冰、`[7:4]` 演替 `stage`），`flags` 去火/冰位，`flow_dir` 低 5 位河流等级（`level=0` 无下游、方向清零），`shadow`/`river_flow` 派生；② 〔R0:C-01/W-02〕`ElemChunk` 4.125 B/格（4 B 持久 `kind/aux/temp_cx10` + 128 B 瞬态 `moved`，无 `present`），活跃 32×32 块稀疏分配，火/水仍以 `Burns`/`water` 为权威；③ A-03 尺度换算 `p = v(m/s)/40`；④ 〔R0:C-04/GATE-03〕L1 同构建/平台/种子/命令/线程数逐字节一致（1T vs 8T 同哈希为门禁子项），L2 跨平台生成，L3 全定点仅热点；⑤ D-07/M-02 群系“后者覆盖”（`priority` 升序、兜底 `rocky-wasteland`/`meadow` 置首 `priority=0`、命中继续、后匹配覆盖前者；校验可达性/唯一 priority/遮蔽报告）；⑥ D-08 轻物理 + 数据表（26 无雨影、05 温室量纲错 10⁹、02 无风带/洋流）；⑦ 〔R0-DEC-09〕预算 1024² 常规 2.32 ms / 峰值 4.00 ms：2a 0.30/0.60、2b 0.25/0.50（合 0.55/1.10，旧 PB 九行 deprecated）、Planning 峰值 0.80=4u 0.30+4p 0.50（常规 0.50=0.20+0.30）、PathQueue 1.0 ms 为峰值上限/硬守卫；实测 1024² 全图 CA 1.79 ms/tick（EV-P01）、脏块 0.080–0.982 ms、8 线程 4.65–5.25×（EV-P05），带 `【原型实测·开发机】` 戳。
+关键口径：① 〔R0:C-01〕16 B 热层 12 字段零填充（`biome 0`、`resource 1`、`elev 2–3`、…、`owner 12–15`），`state` 为火/冰唯一权威（`state[1:0]` 火、`[3:2]` 冰、`[7:4]` 演替 `stage`），`flags` 去火/冰位，`flow_dir` 低 5 位河流等级（`level=0` 无下游、方向清零），`shadow`/`river_flow` 派生；② 〔R0:C-01/W-02〕`ElemChunk` 4.125 B/格（4 B 持久 `kind/aux/temp_cx10` + 128 B 瞬态 `moved`，无 `present`），活跃 32×32 块稀疏分配，火/水仍以 `Burns`/`water` 为权威；③ A-03 尺度换算 `p = v(m/s)/40`；④ 〔R0:C-04/GATE-03〕`DetL1` 同构建/平台/种子/命令/线程数逐字节一致（1T vs 8T 同哈希为门禁子项），`DetL2` 跨平台生成，`DetL3` 全定点仅热点（确定性分级统一写 `DetL1/DetL2/DetL3`，旧称 L1/L2/L3 仅作别名）；⑤ D-07/M-02 群系“后者覆盖”（`priority` 升序、兜底 `rocky-wasteland`/`meadow` 置首 `priority=0`、命中继续、后匹配覆盖前者；校验可达性/唯一 priority/遮蔽报告）；⑥ D-08 轻物理 + 数据表（26 无雨影、05 温室量纲错 10⁹、02 无风带/洋流）；⑦ 〔R0:R0-DEC-09〕预算 1024² 常规 2.32 ms / 峰值 4.00 ms：2a 0.30/0.60、2b 0.25/0.50（合 0.55/1.10，旧 PB 九行 deprecated）、Planning 峰值 0.80=4u 0.30+4p 0.50（常规 0.50=0.20+0.30）、PathQueue 1.0 ms 为峰值上限/硬守卫；实测 1024² 全图 CA 1.79 ms/tick（EV-P01）、脏块 0.080–0.982 ms、8 线程 4.65–5.25×（EV-P05），带 `【原型实测·开发机】` 戳。
 
-首要动作：按 R0 v0.2 落 `TerrainBase`/`ElemChunk` 与 `SystemId`；落盘 `worldgen.ron / climate.ron / biomes.ron / ecology.ron / gridphysics.ron / reactions.ron`；实现 17 步管线与阶段热图/金值；统一 `sweep_line` 与 `WorldMap::edit + rehydro`；实现稀疏元素层与固定工作量预算；渲染/覆盖层只读快照。遗留 6 项（实测缺口与参数）见 §11，无阻塞性开放冲突。
+首要动作：按 R0 v0.3.1 落 `TerrainBase`/`ElemChunk` 与 `SystemId`；落盘 `worldgen.ron / climate.ron / biomes.ron / ecology.ron / gridphysics.ron / reactions.ron`；实现 17 步管线与阶段热图/金值；统一 `sweep_line` 与 `WorldMap::edit + rehydro`；实现稀疏元素层与固定工作量预算；渲染/覆盖层只读快照。遗留 6 项（实测缺口与参数）见 §11，无阻塞性开放冲突。
 
 ## 1. 全局约束：常量、每格注册表与确定性口径
 
@@ -52,9 +52,9 @@
 
 ### 1.2 分层字段注册表：16 B 热层 + 暖层 + 冷层 + 派生（唯一权威：〔R0:C-01〕）
 
-**总则（〔R0:C-01/K-01…K-07、INV-01…08〕）**：每格常驻、参与裁决、入档且入 `world_hash` 的“热层” `TerrainBase` 固定 16 B（`C-01/K-04`）；其余字段按“稀疏/可重算/粗格”分入暖层 `C-01/W-*`、冷层/派生层 `C-01/D-*`。热层字段只在 `wb_world::chunk` 定义一次（`C-01/K-05`），其他 crate/章只引用本表行号；`CONTRACTS-R0.md` v0.2 是字段/偏移/位域的唯一权威，`DECISIONS-BASELINE.md` §4 仅为索引。任何新增每格字段先改 R0 C-01 并走契约变更流程（§5.3），不得在本册另起偏移。
+**总则（〔R0:C-01/K-01…K-07、INV-01…09〕）**：每格常驻、参与裁决、入档且入 `world_hash` 的“热层” `TerrainBase` 固定 16 B（`C-01/K-04`）；其余字段按“稀疏/可重算/粗格”分入暖层 `C-01/W-*`、冷层/派生层 `C-01/D-*`。热层字段只在 `wb_world::chunk` 定义一次（`C-01/K-05`），其他 crate/章只引用本表行号；`CONTRACTS-R0.md` v0.3.1 是字段/偏移/位域的唯一权威，`DECISIONS-BASELINE.md` §4 仅为索引。任何新增每格字段先改 R0 C-01 并走契约变更流程（§5.3），不得在本册另起偏移。
 
-**热层 `TerrainBase`（16 B/格，零填充、自然对齐，v0.2 唯一偏移）**——`biome` 在偏移 0、`owner u32` 在偏移 12–15；`#[repr(C)]` 恰好 16 B、无隐式 padding（`size_of == 16`、`align_of == 4`、`offset_of!` 断言见 `C-01/INV-01`）：
+**热层 `TerrainBase`（16 B/格，零填充、自然对齐，v0.3.1 唯一偏移）**——`biome` 在偏移 0、`owner u32` 在偏移 12–15；`#[repr(C)]` 恰好 16 B、无隐式 padding（`size_of == 16`、`align_of == 4`、`offset_of!` 断言见 `C-01/INV-01`）：
 
 | R0 行 | 偏移 | 字段 | 类型 | 字节 | 语义（权威口径） | 唯一权威写入者 / 读出者 |
 |---|---|---:|---|---:|---|---|
@@ -115,7 +115,7 @@ pub struct Chunk { pub hot: ChunkHot, pub warm: ChunkWarm, pub revision: u64, pu
 pub enum Layer { Hot, Warm, Cold, Derived }
 pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u16, pub bytes: u16,
     pub layer: Layer, pub adjudicates: bool, pub renders: bool, pub saved: bool, pub hashed: bool, pub owner: &'static str }
-// FieldDef 表只作 03/04/12/19 的派生索引，语义与偏移以 CONTRACTS-R0 v0.2 C-01 为准；不得另立第二套
+// FieldDef 表只作 03/04/12/19 的派生索引，语义与偏移以 CONTRACTS-R0 v0.3.1 C-01 为准；不得另立第二套
 ```
 
 **暖层（按块懒分配、稀疏、可存档，〔R0:C-01/W-01…W-06〕）**：
@@ -154,7 +154,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 
 **归属、依赖与本册 SystemId 引用**：
 
-- **crate 归属**（〔R0:C-03/CRATE-05、CRATE-01/02/03/06〕）：本册字段、生成管线、`WorldMap::edit`、`rehydro`、`ClimateGrid`、`shadow` 与 `wb_world::elem` 全部在 `wb_world`（L2）；允许依赖仅 `wb_core`、`wb_api`、`wb_data`（**不依赖** `wb_path`、`wb_sim`、`wb_save`、`wb_render`、`bevy_*`）。v0.2 crate 口径：**13 个 active crate + 1 个保留名**（`wb_script` 保留名、不创建；`C-03/CRATE-06`、`R0-DEC-03`）；`wb_render` 只依赖 `wb_core`+`wb_api`（+`bevy_*`），`wb_save` 依赖 `wb_core`/`wb_api`/`wb_world`/`wb_data`（不依赖 `wb_sim` 实现）；无 `wb_engine`。
+- **crate 归属**（〔R0:C-03/CRATE-05、CRATE-01/02/03/06〕）：本册字段、生成管线、`WorldMap::edit`、`rehydro`、`ClimateGrid`、`shadow` 与 `wb_world::elem` 全部在 `wb_world`（L2）；允许依赖仅 `wb_core`、`wb_api`、`wb_data`（**不依赖** `wb_path`、`wb_sim`、`wb_save`、`wb_render`、`bevy_*`）。v0.3.1 crate 口径：**13 个 active crate + 1 个保留名**（`wb_script` 保留名、不创建；`C-03/CRATE-06`、`R0-DEC-03`）；`wb_render` 只依赖 `wb_core`+`wb_api`（+`bevy_*`），`wb_save` 依赖 `wb_core`/`wb_api`/`wb_world`/`wb_data`（不依赖 `wb_sim` 实现）；无 `wb_engine`。
 - **本册相关 `SystemId`**（〔R0:C-02/SYS-*〕，全大写为唯一名；旧名 `WorldGen`→`WORLDGEN`、`Elem`→`ELEM`、`Wind` 已由 `WIND` 取代，见 `C-02/ALIAS`）：
 
 | 常量 | 十六进制 | 阶段 | 默认周期(tick) | 预算键 | 本册用途 |
@@ -167,22 +167,22 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 | `HEAT` | 0x0014 | 2b | 1/4 | `BUD-ENV-B` | 热传导/相变（与 `AirField` 合并存储） |
 | `WEATHER` / `HAZARD` | 0x0015 / 0x0016 | 2a | 8/40；事件驱动 | `BUD-ENV-A` | 天气/灾害接口（参数归 21 章） |
 | `CLIMATE` | 0x0017 | 2a | 100（季节） | `BUD-ENV-A` | `ClimateGrid`、`state.ice`、`flags.SNOW`、`moist` |
-| `INTEGRATE` | 0x0018 | 2a | 8（按块错相） | `BUD-ENV-A` | 非活跃块闭合积分/补结 |
+| `INTEGRATE` | 0x0018 | 2a | 8（按块错相）；**默认关闭（`enabled=false`）** | `BUD-ENV-A` | 非活跃块闭合积分/补结；仅 DA-11 严格等价通过后启用；未通过 fallback=`DeferredSettlement`（〔R0:C-02/SYS-0018、C-04/GATE-04〕） |
 | `REHYDRO` | 0x0019 | 2a（事件） | 事件驱动 | `BUD-ENV-B` | 局部重算水文/雨影 |
 | `ECOLOGY` / `VEGETATION` / `GRAZE` | 0x0060 / 0x0061 / 0x0062 | 7 | 4 / 10 / 10 | `BUD-CYC` | `state.stage`、`veg/tree`、`EcoDynamic.grazed` |
 | `SEASON` / `YEAR_LEDGER` / `EVO` | 0x0074 / 0x0075 / 0x0076 | 7 | 100 / 400 / 400（默认关） | `BUD-CYC` | 季节切换/年度账本/可选 Auto-Evo |
 | `WIND` | 0x008B | 2a | 8（Hash） | `BUD-ENV-A` | 风场方向/强度；驱动 `sweep_line` 与火蔓延（取代 `hash(seed,"wind")`） |
-| `SAVE` / `HASH` / `PUBLISH` | 0x0087 / 0x0086 / 0x0088 | 8 | 事件 / 50 / 1 | `BUD-EVT` / `BUD-PUB` | 段 0–22、`world_hash`、`FrameDelta` |
+| `SAVE` / `HASH` / `PUBLISH` | 0x0087 / 0x0086 / 0x0088 | 8 | 事件 / 50 / 1 | `BUD-EVT` / `BUD-PUB` | 段 0–22、`StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）、`FrameDelta` |
 
-### 1.3 确定性口径：D-02 的 L1/L2/L3 与生成/运行两段承诺
+### 1.3 确定性口径：D-02 的 `DetL1/DetL2/DetL3`（旧称 L1/L2/L3）与生成/运行两段承诺
 
 主进程 D-02 采纳“分级确定性”，专题 01 的 Tier 0/1/2 与之映射如下（本册以此为准，其他章节只引用）：
 
 | D-02 级别 | 本文对应 | 范围 | 承诺 | 手段 | 验证 |
 |---|---|---|---|---|---|
-| **L1（首版硬门禁）** | 运行期 Tier 1 | 逻辑刻裁决/模拟 | 同构建 × 同平台 × 同种子 × 同命令 × 同 `data_hash` × 同线程数 → 逐字节一致；**1T vs 8T 同哈希作为 L1 门禁子项**（`〔R0:C-04/GATE-03〕`，GAP-P04） | 固定 dt；裁决只许整数/Q12/Q16 定点/查表/千分比 `chance`；`f32` 只进白名单非裁决字段；随机唯一入口 `derive_seed(seed, sys, entity, tick, salt)` / `stream(...)`，`salt` 是固定 `SaltTag` 而非计数器，`entity` 用 `PermId`（〔R0:C-02/HASH-01〕）；并行只做“只读输入 → 分区私有 → 有序提交”；预算用固定工作量（块数/格数/节点数），墙钟预算只作验收目标/降级触发/遥测（`R0-DEC-13`） | 双实例逐拍 `world_hash`/`StateHash`（每 50 tick）；线程 1 vs 8 哈希一致；命令回放 |
-| **L2（目标，非首版门禁）** | 生成期 Tier 0 | 世界生成（噪声/侵蚀/填洼/汇流/气候/群系） | 同种子 + 同 `WorldGenSpec` + 同 `gen_version` → 跨平台/跨构建一致 | 哈希值噪声只用 `+ − × ÷ floor sqrt`（IEEE 754 正确舍入）；`sin/cos/exp/pow` 走自研固定 1024 项 Q16 LUT；中间 `f64`，写回热层前量化；阶段子种子冻结；`content_hash` 只哈希量化后的整数列 + `gen_version` | Windows/Linux 双平台 `content_hash` 金值；噪声/单步金值；RNG 序列锁 |
-| **L3（可选，仅热点）** | 运行期 Tier 2 | 联机锁步/哈希对比失败时的概率、坐标热点 | 任意平台/线程数逐字节一致 | 白名单公式改 Q12/Q16 定点或整数表 | 跨平台对照夹具 |
+| **`DetL1`（首版硬门禁；旧称 L1）** | 运行期 Tier 1 | 逻辑刻裁决/模拟 | 同构建 × 同平台 × 同种子 × 同命令 × 同 `data_hash` × 同线程数 → 逐字节一致；**1T vs 8T 同哈希作为 L1 门禁子项**（`〔R0:C-04/GATE-03〕`，GAP-P04） | 固定 dt；裁决只许整数/Q12/Q16 定点/查表/千分比 `chance`；`f32` 只进白名单非裁决字段；随机唯一入口 `derive_seed(seed, sys, entity, tick, salt)` / `stream(...)`，`salt` 是固定 `SaltTag` 而非计数器，`entity` 用 `PermId`（〔R0:C-02/HASH-01〕）；并行只做“只读输入 → 分区私有 → 有序提交”；预算用固定工作量（块数/格数/节点数），墙钟预算只作验收目标/降级触发/遥测（`R0-DEC-13`） | 双实例逐拍 `world_hash`/`StateHash`（每 50 tick）；线程 1 vs 8 哈希一致；命令回放 |
+| **`DetL2`（目标，非首版门禁；旧称 L2）** | 生成期 Tier 0 | 世界生成（噪声/侵蚀/填洼/汇流/气候/群系） | 同种子 + 同 `WorldGenSpec` + 同 `gen_version` → 跨平台/跨构建一致 | 哈希值噪声只用 `+ − × ÷ floor sqrt`（IEEE 754 正确舍入）；`sin/cos/exp/pow` 走自研固定 1024 项 Q16 LUT；中间 `f64`，写回热层前量化；阶段子种子冻结；`content_hash` 只哈希量化后的整数列 + `gen_version` | Windows/Linux 双平台 `content_hash` 金值；噪声/单步金值；RNG 序列锁 |
+| **`DetL3`（可选，仅热点；旧称 L3）** | 运行期 Tier 2 | 联机锁步/哈希对比失败时的概率、坐标热点 | 任意平台/线程数逐字节一致 | 白名单公式改 Q12/Q16 定点或整数表 | 跨平台对照夹具 |
 
 **禁用清单（CI 静态检查 + clippy `disallowed_methods`）**：`rand()`/`thread_rng()`/`Math.random()`/`time()`/`SystemTime` 进入 `wb_world`/`wb_sim`；`f32::sqrt/powf/exp/sin/cos/ln/atan2` 进入裁决层（`wb_sim` 仅白名单函数）；`HashMap/HashSet` 的迭代参与写入或哈希（只可按 key 查找）；用墙钟毫秒数决定“本 tick 处理多少格”（必须换算成固定格数/块数，墙钟只用于遥测与 UI 响应守卫，见 `INBOX` theme-11 2026-12-17T19:10 条目）。
 
@@ -199,7 +199,7 @@ pub struct FieldDef { pub name: &'static str, pub ty: &'static str, pub bits: u1
 
 ### 1.4 性能数字与状态戳（唯一来源：PERF_BUDGET.md / EV-P01…P16；上游 prototype-results.md）
 
-主进程 D-10 规定 `synthesis/blueprint/PERF_BUDGET.md`（由 `prototype-results.md` 派生，EV-P 条目）为唯一性能数字来源。该文件 **v1.0（2026-12-17）已落盘**；按 PERF_BUDGET §0.2，原型数字统一戳 `【原型实测·开发机】`（对应 EV-P01…EV-P16；六档前作戳不适用于本项目原型），引用时必须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 约 50% 背景负载”的限制。本册未实测的预算写 `[推断]`/`[待实测]`；带 `[波动]` 的项只按量级使用、不得写进验收阈值。测试环境与口径：
+主进程 D-10 规定 `synthesis/blueprint/PERF_BUDGET.md`（由 `prototype-results.md` 派生，EV-P 条目）为唯一性能数字来源。该文件 **v1.1（2026-12-17）已落盘**；按 PERF_BUDGET §0.2，原型数字统一戳 `【原型实测·开发机】`（对应 EV-P01…EV-P35；六档前作戳不适用于本项目原型），引用时必须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 约 50% 背景负载”的限制。本册未实测的预算写 `[推断]`/`[待实测]`；带 `[波动]` 的项只按量级使用、不得写进验收阈值。测试环境与口径：
 
 - 硬件：`12th Gen Intel Core i7-12700H`（6 P 核 + 8 E 核，14 核/20 线程，24 MiB L3）；15.8 GiB RAM；Windows 11 Home China 10.0.26100；rustc 1.100.1，`x86_64-pc-windows-msvc`，`opt-level=3, lto="thin", codegen-units=1`。
 - 口径：每项多 tick/多轮取中位数，再对 3 次完整运行取中位数；**测试期间机器有约 50% 背景 CPU 占用，run2 出现负载尖峰**；1000 万格 CA 为简化沙/水规则（`kind u8 + energy u16` = 3 B/格、双缓冲 6 B/格），**不是生产环境物理**；正式基线须空闲机器按 PERF_BUDGET §5 GAP-P01 复测。
@@ -596,7 +596,7 @@ each_season(tick % 100 == 0):
 
 ### 6.5 更新频率与分频注册表（周期、错峰与 `SystemId` 一律以 〔R0:C-02/SYS-*、C-02/FREQ〕 为准，入 `data_hash`）
 
-> R0 v0.2 冻结：周期只取允许表 1/2/3/4/8/10/16/40/50/100/400（事件驱动 `period=0`）；错峰用 `Stagger::IdMod`（连续稳定 ID）或 `Stagger::Hash(salt)`（与 ID 奇偶解耦），**不得**在代码散落 `if tick % 8 == 0` 或运行时 `rand()%N`；月 = 40 tick 为账期（经济/政权周期），季节仍为 100 tick（〔R0:C-02/SYS-0068/0069、SEASON 0x0074〕）。
+> R0 v0.3.1 冻结：周期只取允许表 1/2/3/4/8/10/16/40/50/100/400（事件驱动 `period=0`）；错峰用 `Stagger::IdMod`（连续稳定 ID）或 `Stagger::Hash(salt)`（与 ID 奇偶解耦），**不得**在代码散落 `if tick % 8 == 0` 或运行时 `rand()%N`；月 = 40 tick 为账期（经济/政权周期），季节仍为 100 tick（〔R0:C-02/SYS-0068/0069、SEASON 0x0074〕）。
 
 | 系统（`SystemId`） | 周期（tick） | 相位/错峰 | 范围 | 备注 |
 |---|---:|---|---|---|
@@ -609,7 +609,7 @@ each_season(tick % 100 == 0):
 | `ClimateGrid`（含 NPP） | 100（懒重建 + 脏块） | 季节切换触发 | 256² | 生成后仅编辑/季节触发；`C-04/ENV-05` 目标 <2 ms `[推断]` |
 | `REHYDRO`（0x0019） | 事件驱动（`period=0`） | 编辑批次合并 + 固定格数分帧 | 受影响行/自适应 bbox | §4.4；`BUD-ENV-B` |
 | `ECOLOGY`（0x0060）/`YEAR_LEDGER`（0x0075） | 4 / 100（季事件）/ 400（年） | 按区域 / 年切换 | 全图粗查 | 账本 11 项（草案 04 §6）；`EVO`（0x0076）默认关闭 |
-| `INTEGRATE`（0x0018） | 8 | `Hash` 按块坐标错相 | 全图非活跃块 | 必须与逐步精算等价或通过 D9 等价测试（D-02/D12-08）；激活前 `catch_up` |
+| `INTEGRATE`（0x0018） | 8 | `Hash` 按块坐标错相 | 全图非活跃块 | **默认关（`enabled=false`）**；仅 DA-11 严格等价通过后启用；未通过 fallback=`DeferredSettlement`（同函数固定工作量分帧）；必须与逐步精算等价或通过 D9 等价测试（D-02/D12-08）；激活前 `catch_up`（〔R0:C-02/SYS-0018、C-04/GATE-04〕） |
 | `WIND`（0x008B） | 8 | `Hash` | 全图/按块 | 驱动 `sweep_line` 与火蔓延（§5.2） |
 | 月账期（40 tick） | 40 | `IdMod(settlement_id/realm_id)` | `ECONOMY`/`REALM` 等（0x0068/0x0069） | 本册只提供 `RegionSnapshot` 月/季冻结值（§6.3） |
 
@@ -692,7 +692,7 @@ fn grid_physics_tick(w: &mut World, tick: Tick) {
 }
 ```
 
-- **阶段与遍历顺序**：`grid_physics_tick` 是阶段 2 `Phase::Environment` 的 2b 子步（〔R0:C-02/STAGE-02、STAGE-2B 语义见 C-04/STG-2B〕；SystemId：`ELEM` 0x0012、`AIR` 0x0013、`HEAT` 0x0014，归 `BUD-ENV-B`）。活跃块按 `ChunkIdx` 升序；块内按 `y*32+x` 行主序（`kind==0` 跳过，无 `present` 位图）；同一 tick 内固定 `Transition → React → Move → Bridge`。防重入用块级 `moved` 位图（无回绕）或 `u32` generation，不用 `21-sandspiel` 的 `u8 clock`（约 128 tick 回绕误跳，专题 03 避坑 7）。
+- **阶段与遍历顺序**：`grid_physics_tick` 是阶段 2 `Phase::Environment` 的 2b 子步（〔R0:C-02/STAGE-02、C-04/STG-2B〕；SystemId：`ELEM` 0x0012、`AIR` 0x0013、`HEAT` 0x0014，归 `BUD-ENV-B`）。活跃块按 `ChunkIdx` 升序；块内按 `y*32+x` 行主序（`kind==0` 跳过，无 `present` 位图）；同一 tick 内固定 `Transition → React → Move → Bridge`。防重入用块级 `moved` 位图（无回绕）或 `u32` generation，不用 `21-sandspiel` 的 `u8 clock`（约 128 tick 回绕误跳，专题 03 避坑 7）。
 - **随机**：一律无状态 `derive_seed(world_seed, SystemId::ELEM, cell_key, tick, salt)`（或 `stream(...)` 取同一流），`salt` 是固定 `SaltTag` 标签枚举（`DIAGONAL/REACTION/SPREAD/LIFE/MOVE/HEAT` 各一个常量），**不是计数器**；同一次调用内多次抽样由 `Rng` 内部状态推进（〔R0:C-02/HASH-01〕）。**禁止**用遍历序号/循环计数做随机（`03-worlds:TerrainCell.cs:960-980` 位置哈希思想）；同一 `(sys, entity, tick, salt)` 的随机消耗与分支无关（先判条件后取随机）；同一 `(x,y,tick,salt)` 在任意活跃集遍历顺序/线程数下同值——这是“活跃集剪枝不改变结果”的前提。
 - **裁决四元组**：元素移动与反应冲突按 `(tick, phase, priority, 稳定ID)` 裁决（`OrderKey{tick, phase, priority, id}`，〔R0:C-03/ID-04〕）；同一目标格被多个元素争抢时，先写者成功，后写者重读目标失败则放弃（不覆盖）。
 - **整数核心**：`kind/aux/temp_cx10`、格坐标、速度档、概率 `num/den` 全部整数；只有与气候 `temp/moist` 或粗格场交互时用查表/整数缩放，`sin/exp` 不进裁决路径。
@@ -850,7 +850,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 | 5 `Phase::Adjudicate` | 0.15 / 0.25 | （不属本册；元素/桥接冲突走 `OrderKey`） | 稳定全序 `(tick, phase, priority, id)` |
 | 6 `Phase::Move` | 0.25 / 0.40 | （不属本册；`DeferredOps` 回收暖层/元素块） | 只对具名/可见个体逐格移动；回收在阶段 8 前落定 |
 | 7 `Phase::Cycle` | 0.20 / 0.30 | 生态慢层：`ECOLOGY`(4)/`VEGETATION`(10)/`GRAZE`(10)/`SEASON`(100)/`YEAR_LEDGER`(400) | 到期组按 `(period, phase)` 分组存储（EV-P15）；周期入 `freq.ron`/`data_hash` |
-| 8 `Phase::Event`（+`Publish` I/O 子步） | 0.10 / 0.15（+ `Publish` 0.15 / 0.25） | 段 18/10 地形与元素层编码、`HASH`（50 tick）、`world_hash`、`FrameDelta` | 每 50 tick 哈希；`Publish` 只发脏 ID |
+| 8 `Phase::Event`（+`Publish` I/O 子步） | 0.10 / 0.15（+ `Publish` 0.15 / 0.25） | 段 18/10 地形与元素层编码、`HASH`（`StateHash` 50 tick；`world_hash` 400 tick/`HashCadence`）、`FrameDelta` | 每 50 tick `StateHash`（轻量）；全图 `world_hash` 默认 400 tick 或命令驱动，禁止每 50 tick 全图；`Publish` 只发脏 ID |
 | **合计** | **常规 2.32 / 峰值 4.00** | | 阶段 P95 之和可短时 >4.0 ms；同 tick 同时达峰按 `C-04/DEG-07` 降级分帧 |
 
 ### 9.2 基准命令与目标（`wb_headless bench-*`，初始值 `[待实测]`）
@@ -913,7 +913,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 | # | 草案位置 | 旧写法/问题 | 修改（强制） | 依据 |
 |---:|---|---|---|---|
-| 1 | 03 §2.1、§6 `Chunk` | 12 字段 + `rsv` =16 B；`Chunk` 结构无 `state` | 按 〔R0:C-01/H-01…H-12〕：`rsv` 删除由 `state` 取代（12 字段含 `resource`）；`TerrainBase` 零填充重排（`biome` 偏移 0、`owner` 12–15）；`ChunkHot/ChunkWarm` 分热/暖层；`size_of==16`/`offset_of!` 断言（`C-01/INV-01`） | R0 v0.2 C-01；A-01/D-01 |
+| 1 | 03 §2.1、§6 `Chunk` | 12 字段 + `rsv` =16 B；`Chunk` 结构无 `state` | 按 〔R0:C-01/H-01…H-12〕：`rsv` 删除由 `state` 取代（12 字段含 `resource`）；`TerrainBase` 零填充重排（`biome` 偏移 0、`owner` 12–15）；`ChunkHot/ChunkWarm` 分热/暖层；`size_of==16`/`offset_of!` 断言（`C-01/INV-01`） | R0 v0.3.1 C-01；A-01/D-01 |
 | 2 | 03 §2.3 `flags` | bit2 `ICE`、bit4 `FIRE` | 按 `C-01/FLAG-00…07`：bit0 FRESH、bit1 BRACKISH、bit2 SNOW、bit3 BRIDGE、bit4 SPARE4、bit5 ROAD、bit6 LAKE_OUTLET、bit7 SPARE7；火/冰迁 `state`（STATE-01/02）、演替 `stage` 占 `state[7:4]`（STATE-03）；所有消费者改访问器 | R0 C-01/STATE、FLAG；D-01 |
 | 3 | 03 §2.3、§4.4 `flow_dir` | “高 3 位方向 0..=7，8=无下游”与高 3 位冲突（`8<<5=256` 溢出 u8 变 0=东向） | `level=0` 即无下游、方向位清零；新增 `RiverClass` 派生；`river_flow` 稀疏表删除 | 专题 01 冲突 3；WG-04 |
 | 4 | 03 §4.8 温度 / 04 §2.1 | 03 `lapse=0.35 ℃/m` vs 04 “每 100 m 降 6.5 ℃”；两套海洋保温 | 统一 `temperature()`；`lapse_c_per_m=0.35` 单源（文档写明“压缩高程等效”）；`sea_blend` 统一；删 04 的 6.5 ℃/100 m | D-01/D-08 衍生；WG-07/19 |
@@ -926,7 +926,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 | 11 | 04 §4.5 留种恢复 | `recover = years_to_mature×4`（最大 20）若压 4 bit 溢出 | `recover` 存暖层 `EcoDynamic.recover` u8（0–255 季度）；`state[7:4]` = `stage`（0 稳定/1–7 退化链深度/8–15 恢复阶段，`C-01/STATE-03`，写入者 `ECOLOGY`） | 〔R0:C-01/STATE-03、W-01〕；D-02/D-01 |
 | 12 | 04 §2.6 季节 | 查表写 `temp` | `temp` 保持基准；`temp_at()` 查询；季节只写 `state.ice`/`flags.SNOW` 并发 `SeasonChanged` | WG-18/24 |
 | 13 | 04 §7.2 承载力 | 5 因子 `f32` 乘积 + `ceil` | Q10 整数 + `range_fit` 查表；`CapacityCache` 键加 `env_version`；`foragers_limit` 定义为“每季可采食热量”非人口上限 | C-02；WG-31、专题 02 R8 |
-| 14 | 04 §10.2 `biome.ron` / §9 物种 | `base_moist`；40 种无派生字段 | 删 `base_moist`；`biomes.ron` 加 `pft_base` 等派生；物种首批 40、目标 300–500 分三批；加 `min_viable_pop/extinct_threshold` | WG-32/33、专题 02 R7/R9 |
+| 14 | 04 §10.2 `biome.ron` / §9 物种 | `base_moist`；40 种无派生字段 | 删 `base_moist`；`biomes.ron` 加 `pft_base` 等派生；物种首批 40→≥120→300–500 分三批（M-01）；可求值规则 20k–50k（M-01）；加 `min_viable_pop/extinct_threshold` | WG-32/33、专题 02 R7/R9 |
 | 15 | 04 群系判定表述 | 主报告/草稿曾写“第一匹配胜出”（与 04 代码“最后匹配覆盖”相反） | 按 D-07/M-02 写清“后者覆盖”事实；自研 `biomes.ron` 按 `priority` 升序、首位 `priority=0` 无条件兜底（`rocky-wasteland`/`meadow`）、命中继续不 break、后匹配覆盖前者；校验唯一 priority/可达性/**遮蔽报告** | 〔SHARED_CONTEXT M-02〕；D-07 |
 | 16 | 03 §7.4 `rehydro` | 固定半径 24、单次 ≤2 ms（墙钟） | 自适应 24→48→96→128→全图 + 溢出检测；固定 `hydro_cells_per_tick` 分帧；`HydroJob` 可续跑；重算中 `snapshot()` 拒绝 | 专题 18 冲突 5；WG-14 |
 | 17 | 03 §4.10 生境计数 | 标题“23 种”，规则表 26 条 | 计数改为“26 条规则 = 16 陆地 + 10 水体/冰”；`estuary` 归浅海 + `BRACKISH` | D-05；WG-09 |
@@ -936,13 +936,13 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 ---
 
-## 11. 遗留项与待实测缺口（R0 v0.2 生效后；非阻塞冲突）
+## 11. 遗留项与待实测缺口（R0 v0.3.1 生效后；非阻塞冲突）
 
-> **Round-1 八条开放项的裁决结果（〔R0 v0.2〕）**：① `state[7:4]` → 已冻结为 `stage`（`C-01/STATE-03`）；② 粗格空气场 → 已冻结 `CELL=4` 双缓冲（`C-02/SYS-0013/0014`、`C-04/MEM-02/03`）；③ 网格物理子预算 → `R0-DEC-09` 关闭（1024² 常规 2.32 / 峰值 4.00 ms；2a 0.30/0.60 + 2b 0.25/0.50 → 2 Environment 0.55/1.10；旧 PB 九行 deprecated）；⑤ `ElemChunk` → `C-01/W-02` 冻结 4 B 持久（`kind/aux/temp_cx10 i16`）+ 128 B 瞬态 `moved`（4.125 B/格合计），无 `present`；⑥ `resource` → `C-01/H-02` 12 字段含 `resource`（偏移 1）。以下 6 项为仍需实测/参数确认的遗留项，均不阻塞 R1：
+> **Round-1 八条开放项的裁决结果（〔R0 v0.3.1〕）**：① `state[7:4]` → 已冻结为 `stage`（`C-01/STATE-03`）；② 粗格空气场 → 已冻结 `CELL=4` 双缓冲（`C-02/SYS-0013/0014`、`C-04/MEM-02/03`）；③ 网格物理子预算 → `R0-DEC-09` 关闭（1024² 常规 2.32 / 峰值 4.00 ms；2a 0.30/0.60 + 2b 0.25/0.50 → 2 Environment 0.55/1.10；旧 PB 九行 deprecated）；⑤ `ElemChunk` → `C-01/W-02` 冻结 4 B 持久（`kind/aux/temp_cx10 i16`）+ 128 B 瞬态 `moved`（4.125 B/格合计），无 `present`；⑥ `resource` → `C-01/H-02` 12 字段含 `resource`（偏移 1）。以下 6 项为仍需实测/参数确认的遗留项，均不阻塞 R1：
 
 | # | 遗留项 | 现状/依据 | 处置建议 | owner |
 |---:|---|---|---|---|
-| 1 | 生产级 2b 与气候粗格实测缺口（`GAP-P15`） | `PERF_BUDGET.md` v1.0 的 EV-P01…P16 只覆盖 sim-core 简化 CA；2b 常规 0.25 / 峰值 0.50 ms、`ELEM 0.40–0.50 ms`、`AIR+HEAT ≤0.10 ms`、`ClimateGrid 256² <2 ms` 均为 `[推算]/[待实测]`（`C-04/STG-2B`、`C-04/ENV-04/05`、GAP-P15） | M1 实现 `wb_headless bench-elem`（1024² 活跃 64k+粗格 16k，P95 ≤0.50 ms、`elem_backlog==0`）、`bench-climate-grid`、`bench-rehydro` 后按 PERF_BUDGET §2.4 登记 EV-P 新号段（预留 EV-P29…P39 整机基线、EV-P40+ 复测）；未出数前不得把设计冻结当已达标 | 元素物理/世界生成 owner；13 章 |
+| 1 | 生产级 2b 与气候粗格实测缺口（`GAP-P15`） | `PERF_BUDGET.md` v1.1 的 EV-P01…P35 中仅 sim-core EV-P01…P16 覆盖简化 CA（render-demo EV-P17–P24、script-bench EV-P25–P28、content-schema EV-P29–P32、pixelfx EV-P33–P35 不覆盖生产 2b）；2b 常规 0.25 / 峰值 0.50 ms、`ELEM 0.40–0.50 ms`、`AIR+HEAT ≤0.10 ms`、`ClimateGrid 256² <2 ms` 均为 `[推算]/[待实测]`（`C-04/STG-2B`、`C-04/ENV-04/05`、GAP-P15） | M1 实现 `wb_headless bench-elem`（1024² 活跃 64k+粗格 16k，P95 ≤0.50 ms、`elem_backlog==0`）、`bench-climate-grid`、`bench-rehydro` 后按 PERF_BUDGET §2.4 登记 EV-P 新号段（已登记 EV-P29–P32 content-schema、EV-P33–P35 pixelfx；预留 EV-P36+ 整机基线/复测）；未出数前不得把设计冻结当已达标 | 元素物理/世界生成 owner；13 章 |
 | 2 | 2048² 粗格气候分辨率 | `C=clamp(size/4,128,256)` → 2048² 取 256²（1/64；`C-04/MEM-03` 约 576 KiB）；Q-WG-5 曾问是否升 512²（1/16） | 先按 R0 的 256² 落地，以 T-WG-14（temp 差 ≤2℃、moist 差 ≤8 覆盖 99% 格）与 `bench-climate-grid` 判定；若雨影/垂直带在 2048² 失真，走 R0 §5.3 CONTRACT-CHANGE 升 512²（约 2.4 MiB） | 03/04 章 owner |
 | 3 | 元素水 `merge_threshold=32` 与“元素水淹没建筑” | `04` 的 `water` 热层与 21 章 `Flood`（临时积水、不改 `Chunk.water` 基准）各有权威；元素层只做小股/瞬时水（§7.1） | 维持 `merge_threshold = 32`；元素层不做“淹没建筑/冲毁”玩法（洪水/海啸走 `HAZARD`/`Flood`）；若玩法确需，走 CONTRACT-CHANGE 并明确与 04/21 的边界 | 19/21 章 owner |
 | 4 | `EcoDynamic.aux` 第三字节（默认不分配） | `C-01/W-01` 允许可选第 3 字节 `aux`（如土壤扰动/肥力），但要求“语义须另立子编号后方可启用”；当前基础 2 B（`grazed`+`recover`） | 默认不分配；启用前先在 R0 C-01 立子编号并定义位语义、存档/哈希/内存增量（+1 B/格：1024² +1 MiB） | 04 章 owner |
@@ -961,7 +961,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 | # | 动作 | 技术方案 | 参考锚点 | 预估/风险 |
 |---:|---|---|---|---|
-| M1 | 按 R0 v0.2 落 `TerrainBase/ChunkHot/ChunkWarm` | 〔R0:C-01〕12 字段零填充偏移（`biome 0, resource 1, elev 2, …, owner 12–15`）；`state[1:0]` 火、`[3:2]` 冰、`[7:4]` stage；`flags` 去火/冰位；`ChunkHot/ChunkWarm/EcoDynamic/ElemChunk/TerritoryChunk`；CI `size_of`/`offset_of!`/位断言；`world_hash` 清单 | 〔R0:C-01/H-01…H-12、INV-01…08〕；本册 §1.2 | 3–5 人日；风险低 |
+| M1 | 按 R0 v0.3.1 落 `TerrainBase/ChunkHot/ChunkWarm` | 〔R0:C-01〕12 字段零填充偏移（`biome 0, resource 1, elev 2, …, owner 12–15`）；`state[1:0]` 火、`[3:2]` 冰、`[7:4]` stage；`flags` 去火/冰位；`ChunkHot/ChunkWarm/EcoDynamic/ElemChunk/TerritoryChunk`；CI `size_of`/`offset_of!`/位断言；`world_hash` 清单 | 〔R0:C-01/H-01…H-12、INV-01…09〕；本册 §1.2 | 3–5 人日；风险低 |
 | M2 | `WorldGenSpec` + `StageSeeds` + `WorldHeader` + `gen_version`/四指纹 | 32 槽冻结子种子；`WorldGenSpec` 入档；读档指纹校验与知情 UI | `26-worldengine:worldengine/generation.py:218-233`、`01-ashfolk:src/generation/generation-fingerprint.ts:45-111` | 3–5 人日；风险低 |
 | M3 | Tier-0 确定性生成基础库 | 哈希值噪声（`+ − × ÷ floor sqrt`）+ 1024 项 Q16 LUT + 量化 + `content_hash` | 草稿 03 §3.1；专题 01 §算法 2；`ext-research-sim-foundations.md` §6.4 | 1 周；风险中 |
 | M4 | 17 步管线骨架与 `GenStats` | 阶段枚举 + `run(ctx)`；独立子种子；逐阶段耗时/热图 CSV/PNG；`--gen-only` 无头 | `25-fantasy-map-generator:src/model/generation-pipeline.ts:38-85`；`04-songs-of-foss:sote/libsote/world-generator.lua:171-227` | 2–3 周；风险中 |
@@ -1007,7 +1007,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 以下两篇 Agent Note 草稿已按 `write-notes-like-deepseek` 格式写入 `synthesis/volumes/notes/implemented/architecture/`，建议主进程审阅后择优晋升到 `.agents/notes/implemented/architecture/`：
 
-1. [`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-02-terrain-climate-water.md`](notes/implemented/architecture/2026-12-17-vol-02-terrain-climate-water.md)——记录：**〔R0:C-01〕16 B 热层 `TerrainBase`（12 字段零填充、`state[1:0]` 火/`[3:2]` 冰/`[7:4]` stage、`flags` 去火/冰位、`flow_dir` 低 5 位河流等级）、分层扩展（暖层 `EcoDynamic` 2 B + 可选 aux / 冷层 `ClimateGrid` / 派生 `shadow`）、17 步冻结子种子管线（`WORLDGEN` + `derive_seed` 固定 `SaltTag`）、统一温度/`WIND`(0x008B)/唯一 `sweep_line`、群系“后者覆盖”（`priority` 升序、首位兜底、遮蔽报告；M-02）、Priority-Flood + 派生 `RiverClass`、有界自适应 `rehydro`（`REHYDRO` 0x0019）与四级重算、L1/L2/L3 映射（`GATE-03`）、〔R0-DEC-09〕预算（1024² 常规 2.32 / 峰值 4.00 ms）**。应沉淀的决策要点：字段注册表与 CI 断言是唯一入口；生成期 Tier 0 对应 L2、运行期对应 L1（1T/8T 同哈希为门禁子项）；`rehydro` 必须有溢出升级与半结算禁存档；群系规则必须“后者覆盖”+ 首位兜底 + 可达性/遮蔽报告。
+1. [`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-02-terrain-climate-water.md`](notes/implemented/architecture/2026-12-17-vol-02-terrain-climate-water.md)——记录：**〔R0:C-01〕16 B 热层 `TerrainBase`（12 字段零填充、`state[1:0]` 火/`[3:2]` 冰/`[7:4]` stage、`flags` 去火/冰位、`flow_dir` 低 5 位河流等级）、分层扩展（暖层 `EcoDynamic` 2 B + 可选 aux / 冷层 `ClimateGrid` / 派生 `shadow`）、17 步冻结子种子管线（`WORLDGEN` + `derive_seed` 固定 `SaltTag`）、统一温度/`WIND`(0x008B)/唯一 `sweep_line`、群系“后者覆盖”（`priority` 升序、首位兜底、遮蔽报告；M-02）、Priority-Flood + 派生 `RiverClass`、有界自适应 `rehydro`（`REHYDRO` 0x0019）与四级重算、`DetL1–3` 映射（`GATE-03`；旧称 L1/L2/L3）、〔R0:R0-DEC-09〕预算（1024² 常规 2.32 / 峰值 4.00 ms）**。应沉淀的决策要点：字段注册表与 CI 断言是唯一入口；生成期 Tier 0 对应 `DetL2`、运行期对应 `DetL1`（1T/8T 同哈希为门禁子项）；`rehydro` 必须有溢出升级与半结算禁存档；群系规则必须“后者覆盖”+ 首位兜底 + 可达性/遮蔽报告。
 2. [`synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-02-element-grid-physics.md`](notes/implemented/architecture/2026-12-17-vol-02-element-grid-physics.md)——记录：**稀疏元素覆盖层（`wb_world::elem`；〔R0:C-01/W-02〕`ElemChunk` = 4 B/格持久 `kind/aux/temp_cx10 i16` + 128 B 瞬态 `moved`，合计 4.125 B/格，无 `present`；活跃 32×32 块；火/水仍以 04 的 `Burns`/`water` 为权威，仅经 `HeatSources`/`water`/`Burns` 三接口 + `bridge_flush` 交互）、`p = v/40` 尺度换算与概率门、`transition→react→move→bridge` 固定顺序（`ELEM` 0x0012，阶段 2b）、`moved` 位图替代 8 位写戳、反应表/相变表数据化与守恒账本、CPU 权威 + GPU 仅视觉、固定工作量预算（`elem_active_cells ≤64k`、粗格单元 ≤16k，超限 `elem_backlog`）、粗格空气场 `CELL=4`（Phase 2）、段 18C 存档**。应沉淀的决策要点：元素层永远不替换 `Burns`/`water`；任何“每 tick 扩散一格”必须附换算；粗格空气场仅 Phase 2、`CELL=4` 且不进通用事件；全图事件退 04 解析式。
 
 另：R0 v0.2 已关闭原 §11 的 5 条开放项（`state[7:4]`、粗格空气场分辨率、2b 预算、`ElemChunk` 字节口径、`resource` 字段）；§11 剩余 6 项为 GAP-P15 实测缺口、2048² 粗格气候参数、元素水阈值、`EcoDynamic.aux` 启用、天气/灾害常量 owner、`flow_dir` 方向表单一定义，均按 owner 推进，不阻塞 R1。
@@ -1031,8 +1031,8 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 - `art-baseline-research.md`（§1.1 瓦片尺寸、§1.4 光照、§4.1 地形瓦片 416/580 帧核算、§4.2 水面与河流方向、§4.3 植被季节）。
 - `research-weather-disaster-powers.md`（§3.2 野火增量、§3.3 洪水/海啸、§3.11 元胞/元素规则对照、§3.12 米制→格换算、§4 `PowerOp` 命令化）。
 - `ext-research-sim-foundations.md`（§6 噪声/Voronoi/随机/浮点确定性、§8 容器/2D 物理不引入、§10.1 workspace 与 crate 依赖）。
-- `synthesis/blueprint/PERF_BUDGET.md` v1.0（2026-12-17，性能实测唯一来源：§1 硬件口径、§2.1 EV-P01…P16 实测、§2.3 十条结论、§2.4 台账登记行、§3 三档预算/阶段预算、§5 GAP-P01…P17）。**注意**：PB §3.3 的 9 行阶段预算与“2b 0.5–0.6 单列、总 4.5–4.6 ms、GAP-P17 待裁”已按 〔R0:C-04/§4.2、R0-DEC-09〕 **deprecated**，本册预算一律引 R0 v0.2。上游 `prototype-results.md`（sim-core 微基准原始口径/结果表/[待验证]）。
-- `synthesis/blueprint/CONTRACTS-R0.md` v0.2（19:11 终稿，**唯一契约权威**：C-01 每格注册表与 W-01…W-06、D-01…D-06；C-02 8 阶段/`SystemId` 全表/`freq.ron`/4096 桶/`derive_seed`；C-03 13 active+1 reserved crate/`wb_api`/段 0–22；C-04 常规/峰值预算、`GATE-01…15`、`DEG-01…07`、`R0-DEC-01…13`）；`DECISIONS-BASELINE.md` §4 仅为索引。`SHARED_CONTEXT.md` §5 的 **M-02 群系语义最终口径**（后者覆盖）。
+- `synthesis/blueprint/PERF_BUDGET.md` v1.1（2026-12-17，性能实测唯一来源：§1 硬件口径、§2.1 EV-P01…P35 实测、§2.3 十条结论、§2.4 台账登记行、§3 三档预算/阶段预算、§5 GAP-P01…P23）；`synthesis/blueprint/evidence-ledger.md` v1.2（§7.2 已登记 EV-P01…P35，数字唯一真源）。**注意**：PB §3.3 的 9 行阶段预算与“2b 0.5–0.6 单列、总 4.5–4.6 ms、GAP-P17 待裁”已按 〔R0:C-04/§4.2、R0-DEC-09〕 **deprecated**，本册预算一律引 R0 v0.3.1。上游 `prototype-results.md`（sim-core 微基准原始口径/结果表/[待验证]）。
+- `synthesis/blueprint/CONTRACTS-R0.md` v0.3.1（2026-12-18，**唯一契约权威**：C-01 每格注册表与 W-01…W-06、D-01…D-06、INV-01…09；C-02 8 阶段/`SystemId` 全表/`freq.ron`/4096 桶/`derive_seed`；C-03 13 active+1 reserved crate/`wb_api`/段 0–22/TYPE-01…35；C-04 常规/峰值预算、`GATE-01…15`、`DEG-01…07`、`R0-DEC-01…21`）；`DECISIONS-BASELINE.md` §4 仅为索引。`SHARED_CONTEXT.md` §5 的 **M-02 群系语义最终口径**（后者覆盖）。
 - `00-baseline-review.md`（C-01/C-02/C-03/C-07/C-08/C-11/C-15/C-21 与 GAP 清单）；`SHARED_CONTEXT.md` §1/§5–§8；`CONFLICT_ADJUDICATION.md` A-01…A-03、D-01/D-02/D-07/D-08/D-10、DR-04/DR-05；`INBOX.md`（theme-01/02/03/06/10/11/12/19/20、proto-sim-core 条目）。
 
 **草案（只读）**：`从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md`、`04-气候与生态.md`、`13-性能工程与基准.md`、`02-技术栈与架构.md`。
@@ -1094,3 +1094,5 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 
 > 证据等级：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断（DR-07）。上表 1–46 为专题/蓝图研究回读核验的源码锚点；47–50 为第三方/闭源/二手，只作方向或数据模型参考，不据以下算法结论。完整 85+ 证据锚点见专题 01（70 条）、专题 02（85 条）、专题 03（70 条）、专题 18（104 条）、专题 19（82 条）的“证据锚点汇总”。
 
+
+> 修订记录（2026-12-18，final-signoff 机械同步）：`INTEGRATE` 标默认关＋`DeferredSettlement` 回退；`HASH` 区分 `StateHash`（50 tick）/`world_hash`（400 tick 或 `HashCadence`）；`STAGE-2B`→`C-04/STG-2B`；`R0-DEC-*` 补 `R0:` 前缀；`DetL1–3` 别名注；物种/规则补 M-01 门槛；版本引用统一 R0 v0.3.1 / PB v1.1 / ledger v1.2。

@@ -78,5 +78,28 @@
       "review_round1": "synthesis/qa/volumes-review-round1.md",
       "words": 39988
     }
-  ]
+  ],
+  "signoff": {
+    "report": "synthesis/qa/volumes-final-signoff.md",
+    "summary": "synthesis/qa/volumes-final-signoff-SUMMARY.md",
+    "finished_at": "2026-12-17T12:22:55Z",
+    "p0": 0,
+    "p1_residual": 8,
+    "p2_residual": 17,
+    "grades": {
+      "01": "A-",
+      "02": "A-",
+      "03": "A-",
+      "04": "A-",
+      "05": "A-",
+      "06": "A-",
+      "07": "A-"
+    },
+    "round2_report": "synthesis/qa/volumes-review-round2.md",
+    "spotcheck_report": "synthesis/qa/volumes-revision-spotcheck.md",
+    "frozen": false,
+    "frozen_note": "Strict-criterion freeze deferred pending closure of F-01..F-08 (~30-line R0 v0.3.1 sync, per signoff §4.3 and R2_ISSUES_REGISTRY). Working-tree post-signoff edits at 20:41-20:50: R0 v0.3.1 now present in 02,03,04(+appendix),05,06,07; 01 not yet updated (mtime 19:41).",
+    "r2_issues_registry": "synthesis/qa/R2_ISSUES_REGISTRY.json (259 issues; 30 open P0/P1 at 20:4x)"
+  },
+  "reconciled_at": "2026-12-17T12:48:59.112Z"
 }
