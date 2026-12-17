@@ -2,7 +2,7 @@
 
 > **状态**：**v0.4-draft（草案，待主进程批准，未生效）**｜**日期**：2026-12-18｜**现行权威**：`synthesis/blueprint/CONTRACTS-R0.md` **v0.3.2**（本草案不修改其任何已冻结行号/编号/数值；`CONTRACTS-R0.md` 当前正被并发编辑，故未向其追加指向本草案的引用行，见 `synthesis/qa/r0-v04-draft-log.md`）。
 > **性质**：把散落在 `CONTRACTS-R0.md` §8.x、IDEAS 裁决（I-06/I-07/I-08/I-09）、主进程裁决（M-08-2/M-09/M-10/M-13/M-14、R-1…R-9）、R2 审校修复（组 A/B/C/D/E）、实现审校（v0-01、i6-* 等）、架构分层审校与 game 分支报告中的 **R0 v0.4 候选增量**汇总、去重、查冲突、分组，供主进程一次审阅裁决。**本草案不是契约**；未获主进程批准并走 `CONTRACTS-R0.md` §5.3 变更流程前，各章只能按「R0 v0.4 候选（未冻结）」引用。
-> **落地状态快照**：docs 仓 `main`（2026-12-18，工作树有并发改动）；game 仓 `main` = `8b3d26e`（已合 i5-atlas / i3-wbnet / content-batch2 / i6-wx / pipeline-roundtrip / seedshare-v2 / timeline / i1-wbhash 等）；分支只读核对：`feat/v0-01-wbapi-contracts`（`45353a2`）、`fix/arch-passgrid-cell-fix`（`f9c6a06`）、`feat/arch-sim-composition-root`（`050fb27`）、`feat/i6-powers-handlers`（`b65b427`）、`feat/v0-03-save-roundtrip` / `feat/v0-04-content-bundle` / `feat/v0-17-chronicle-feed`（基于 v0-01，工作树未提交 WIP）、`feat/v0-05-session-bootstrap`（`4efbb70`）等。所有「已落地」仅指代码已在某分支/主干，**不代表已通过 R0 登记或审校合并**。
+> **落地状态快照**：docs 仓 `main`（2026-12-18，工作树有并发改动）；game 仓 `main` = `53b5d43`（已合 arch-sim-composition-root / v0-slice-scenarios / m1-gen-spinup-preview / i5-atlas / i3-wbnet / content-batch2 / i6-wx / pipeline-roundtrip / seedshare-v2 / timeline / i1-wbhash 等）；分支只读核对：`feat/v0-01-wbapi-contracts`（`45353a2`）、`fix/arch-passgrid-cell-fix`（`f9c6a06`）、`feat/arch-sim-composition-root`（`050fb27`）、`feat/i6-powers-handlers`（`b65b427`）、`feat/v0-03-save-roundtrip` / `feat/v0-04-content-bundle` / `feat/v0-17-chronicle-feed`（基于 v0-01，工作树未提交 WIP）、`feat/v0-05-session-bootstrap`（`4efbb70`）等。所有「已落地」仅指代码已在某分支/主干，**不代表已通过 R0 登记或审校合并**。
 
 ---
 
