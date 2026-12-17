@@ -31,7 +31,7 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 
 - object 定义 61 个，relationship 定义 79 个。
 - object 存储策略：
-  - `contiguous` 39 个（默认，很少显式写）：数组连续、只增不删、删除时靠“置空字段”逻辑软删（例如 `nation` 被吞并后保留尸体）；
+  - `contiguous` 39 个（默认，很少显式写）：数组连续、只增不删，删除时靠逻辑标记/置空字段软删（`[推断]` 例如 `nation` 被吞并后实体仍在池中，只是不再被关系引用）；
   - `erasable` 19 个：允许物理删除，删除时内部做 swap-remove 并compact 关联；
   - `compactable` 3 个：`rebel_faction`、`movement`、`pop`（**仅这 3 个 object 声明 compactable**，见 schema `pop:6206` 附近）。
 - relationship 存储策略：
@@ -208,7 +208,7 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 `demographics` 不是按 pop 存的，而是**在每个 province / state_instance / nation 上挂一个 float 数组**，键由 `pop_demographics_key` 编码（`demographics.cpp:19-28` 的 `to_key`；布局 `:128-152`）：
 
 - 固定键 0..25（`demographics.hpp:86-112`）：`total=0`、`employable=1`、`employed=2`、`consciousness=3`、`militancy=4`、`literacy=5`、`political_reform_desire=6`、`social_reform_desire=7`、`poor/middle/rich_militancy=8-10`、poor/middle/rich 的 `life_needs=11-13`、`everyday=14-16`、`luxury=17-19`、`poor/middle/rich_total=20-22`、`non_colonial_literacy=23`、`non_colonial_total=24`、`primary_or_accepted=25`、`count_special_keys=26`。
-- 之后按 `pop_type × culture × religion × ideology × issue_option` 组合展开（`common_size = 26 + 2 × pop_type_size` 见 `demographics.cpp:153`；`to_key` 偏移布局见 `:128-148`）。每 pop 的 `udemographics` 数组也是同一套键。
+- 之后是**加性键段**（不是笛卡尔组合）：`pop_type`（偏移 `count_special_keys`）、`pop_type` 的就业键（`+ pop_type_size`）、`culture`、`ideology`、`issue_option`、`religion` 各占一段连续下标。总长度 `size() = count_special_keys + ideology_size + issue_option_size + 2*pop_type_size + culture_size + religion_size`，`common_size() = count_special_keys + 2*pop_type_size`（`demographics.cpp:128-154`；`count_special_keys=26` 见 `demographics.hpp:86-112`）。每 pop 的 `udemographics` 数组也是同一套键。
 
 因此 `demographics` 的体量 = `(26 + 2×N_poptype) + 高基数组合`，**是高维稀疏数组用 float 全量存的典型案例**。为什么这么做：`update_militancy`/`update_ideologies` 等按 (pop_type × ideology) 查表需要 O(1) 聚合值，作者宁可以内存换时间。
 

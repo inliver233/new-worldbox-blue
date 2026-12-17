@@ -732,3 +732,64 @@ pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Ce
 
 ---
 
+## 6. 测试与验证策略（对应 14 章）
+
+### 6.1 分层补充（在 14 §1 七层上扩展）
+
+| 层 | 新增/强化 | 入口 | 时机 | 失败意味着 |
+|---|---|---|---|---|
+| L0 属性测试 | `proptest`：`Table` 句柄/世代、空间索引 vs 穷举、A* vs Dijkstra（随机网格/随机 profile）、流场 vs Dijkstra、`OrderKey` 全序、`stream()` 同键同值且异键低相关、分频 `due()` 与串行逐 tick 等价、规则 `when` 求值器无 panic | `cargo test -p wb_core -p wb_path -p wb_sim --features proptest` | 每次提交（小样本） | 数据结构/算法边界错 |
+| L0' 快照测试 | `insta`：RON 校验错误文本、事件日志片段、A* 路径、tick trace、存档头部/段布局、`world_hash` 稳定值 | 同上 | 每次提交 | 输出意外变化（需显式 `cargo insta review`） |
+| L1 单元 | 保留 | `cargo test -p wb_core -p wb_data -p wb_sim` | 每次提交 | 局部逻辑错 |
+| L2 因果成对 | 保留三组（触发/阻止/迟到失败）＋**由关系规则/物种自动生成骨架**（§6.2） | `cargo test -p wb_sim --test causal_` | 每次提交 | 新关系未接通或误触 |
+| L3 守恒不变量 | 四本账保留；增「预留不变量」（无孤儿预留/无重复占用/无泄漏）与「空间索引不变量」（桶内 ID 升序、覆盖层一致） | `debug_assert!` + `--audit N` | 每次提交（小世界）、长跑每 400 步 | 凭空产生/消失或索引腐化 |
+| L4 重放确定性 | 保留 threads 1/8、batch 1/2/5、step-callback、跨进程；**增**：双实例逐 tick 对照（同进程两个 `World` 同种子逐 tick 比较 checksum）、阶段 checksum、不同 LOD 切换路径（同一世界无论先激活哪块结果一致）、跨 `data_hash` 应失败 | `wb_headless replay` / `determinism` | 每次提交 | 确定性被破坏 |
+| L5 长跑 | 保留三种子 20,000 tick、80 年家谱、半程读档；**增**：观察者一致性（一直观察 vs 从未观察摘要一致，13 §4.3/GAP-13）、LOD 提升/降级一致性、rtsim 层与精算层边界 | `wb_headless longrun` | 每晚 + 发布前 | 低概率异常、长期漂移、LOD 语义不一致 |
+| L6 截图回归 | 保留 72 张；增「渲染 LOD 档位截图不改模拟哈希」 | `wb_app --screenshot-script` | 每次提交（子集）、每晚（全矩阵） | 画面回归/LOD 错 |
+| L7 手工走查 | 保留 | 人工 | 每里程碑 | 验收五问答不上 |
+| **L8 混沌 / 故障注入** | 保留 8 种故障；增：随机命令流（玩家笔刷/神力随机作用于随机格）、随机地形编辑（拆桥/点火/筑墙）、随机死亡/出生、随机读档续跑、随机 LOD 切换、请求风暴；断言不变量与不 panic | `wb_headless fault --all` / `chaos --seed --steps` | 每晚 + 发布前 | 未覆盖的交互/崩溃 |
+| **L9 内容校验门** | `wb_data::validate()` 全量 + 未读字段审计 + 继承环检测 + 关系对称 + 三组测试覆盖 + 数值范围 + `data_hash` | `cargo run -p wb_headless -- validate-content` | 每次提交 | 内容配置错误 |
+
+### 6.2 内容量产质量门（回答 GAP-15）
+
+每新增一个物种/关系规则/建筑/神力，必须同时具备：① 内容卡片（模板字段齐全）；② `validate()` 通过；③ 三组测试骨架（由注册表/关系规则生成，缺一 `cargo test` 失败，14 §9 的 `every_relation_has_three_groups` 保留并改为按**规则**而非按 9 万对）；④ 数值基线（长跑人口/物种存活/经济指标快照，偏离阈值需评审）；⑤ 性能预算（`ai_evals_per_tick` / `rules_evaluated_per_tick` 不超档）；⑥ 内容评审清单（是否用继承/标签、是否引入新字段、是否更新 `data_hash`、是否附三组测试）。参考：Widelands `regression_test.py:169-378`（无头场景 Lua + 随机 homedir + `--fail-on-errors` + 存档重启循环）；Thrive 双测试栈（xUnit 22 文件 + gdUnit4 44 文件）与游戏内 benchmark（`MicrobeBenchmark.cs:19-44`）；Project Alice `tests/determinism_tests.cpp:95-119` 双实例逐 tick + 1826 天存读等价。
+
+### 6.3 确定性回归的扩展矩阵
+
+| 维度 | 变化 | 断言 | 依据 |
+|---|---|---|---|
+| 线程数 | 1 vs 8 | 存档哈希相同 | 02 §5；12 |
+| 分批 | 1/2/5 tick 发布 | 相同 | 14 §5 |
+| 逐步回调 | 每 tick 只读查询 + 差量编码 | 相同 | 14 §5 |
+| 双实例 | 同进程两 `World` 逐 tick | 每 tick checksum 相同；首个不同 tick/阶段/实体输出 | 17-project-alice `system_state.cpp:5592-5627`、`tests/determinism_tests.cpp:95-119` |
+| 跨进程 | 同命令跑两次 | `save_hash` 相同 | 14 §5 |
+| LOD 顺序 | 先激活 A 块再 B vs 先 B 再 A；提升/降级次数不同 | 终态哈希相同 | 13 §4.3；GAP-13（`[设计]` 新增） |
+| 数据哈希 | 内容表改一字段 | 读旧档拒绝或走迁移；同 `data_hash` 才比较 | 12；rim-rs `defs_fingerprint` 反例（`sim/save.rs:92-124`） |
+| 平台 | 同机 CI 必跑；跨平台 nightly 报告「逻辑一致」 | A 口径：同机逐字节；B 口径：跨平台逐字节（M13 后） | C-02 |
+
+### 6.4 demo 验证清单（回答 GAP-18）
+
+| 编号 | demo 剧本（`wb_headless scenario --run`） | 种子/地图 | 操作序列 | 通过标准 | 证据产物 |
+|---|---|---|---|---|---|
+| V1 | 狼追鹿 + 人避险（M3） | 7 / 512² | 投放两狼一鹿；龙低飞进 12 格 | 三组测试齐；观察器显示 `Intent`/`reason`/分数；第一处分歧可查 | trace + 截图 + 事件日志 |
+| V2 | 采集→搬运→入仓（M5） | 7 / 512² | 指定采集 10 单位；中途取消一次；满仓一次 | 四本账每步成立；满仓拒绝有原因；取消落残料 | 不变量报告 + 账本 |
+| V3 | 断桥绕行与修桥回归（M8） | 7 / 512² | 拆唯一桥 → 修桥 | 下一 tick 失效并绕行；修桥后 ≤3 tick 回归；`Unknown` 不产生非法步 | 路径 trace + `BlockedReason` |
+| V4 | 龙掠城（M10） | 7 / 512² | 放龙；观察 600 tick；存档→读档续跑 | 状态转换可查；`LowFly/Approach` 可区分；读档续跑逐字段一致 | 事件日志 + 截图 + 存档哈希 |
+| V5 | 三火种十年（M9/M13） | 3271 / 1024² | 无干预 4,000 tick（10 年）；中途倍速 10× | 三处命运可解释地不同；实测倍率如实显示；`bench` 四口径齐全 | 长跑报告 + JSON |
+| V6 | 内容量产抽检（C2） | 3271 / 1024² | 300 物种、10,000 规则全量加载；跑 2,000 tick | `validate` 通过；`ai_evals_per_tick` 在预算内；无未读字段 | 校验报告 + bench |
+
+**demo 规则**：每个 V 里程碑一个可运行脚本（种子 + 命令序列 + 期望事件/指标 JSON）；改了架构或内容后 demo 必须重跑；demo 通过才允许更新里程碑状态（00 §6 验收五问 + 14 §11 DoD 保留）。
+
+### 6.5 对 14 章的 SA 修改建议
+
+- **SA-39（14 §1）**：分层表增 L0 属性测试、L0' 快照测试、L8 混沌/fuzz、L9 内容校验门（§6.1）。
+- **SA-40（14 §2）**：三组场景模板增加「由关系规则/物种自动生成骨架」；第一处分歧保留。
+- **SA-41（14 §5）**：确定性回归增双实例逐 tick、阶段 checksum、LOD 切换顺序、跨 `data_hash` 应失败（§6.3）。
+- **SA-42（14 §6）**：长跑增「观察者一致性」（一直观察 vs 从未观察摘要一致）与 LOD 提升/降级一致性（GAP-13）；半程读档与家谱保留。
+- **SA-43（14 §7）**：截图回归保留 72 张；增渲染 LOD 档位与「切换图层/渲染 LOD 不改模拟哈希」。
+- **SA-44（14 §8）**：故障注入扩充：预留泄漏、LOD 提升丢身份、流场过期/缓存键缺项、RNG 计数器未入档、迭代中结构修改、确定性破坏（乱序/浮点/`HashMap` 迭代）、存档段缺失；混沌：随机命令流 + 随机地形编辑（§6.1 L8）。
+- **SA-45（14 §9/§10）**：覆盖门槛增「内容质量门」（§6.2）；CI 增 `validate-content`、属性测试、bench 回归、demo 剧本冒烟。
+- **SA-46（14 新增「demo 验证清单」节）**：§6.4。
+
+---
+

@@ -589,19 +589,25 @@ fn run_size(w: usize) {
         act
     );
 
-    // 3) 继续跑到 800 tick，看沉降期中后段（串行跳过 vs 全量）
+    // 3) 继续跑到 800 tick，再让脏块跳过版跑到完全静止；全量版跑相同 tick 数后各测 200 tick
     for _ in 200..600 {
         g_dyn_skip.step_serial_skip();
         g_dyn_serial.step_serial_full();
     }
+    let extra = settle(&mut g_dyn_skip, 6000);
+    for _ in 0..extra {
+        g_dyn_serial.step_serial_full();
+    }
+    let settled_at = g_dyn_skip.tick;
     let (samples, act) = measure(200, || g_dyn_skip.step_serial_skip());
     let (med, p95, _, mean) = stats(&samples);
     println!(
-        "[ca] {w}^2 串行·脏块跳过·沉降后(第 800..1000 tick): median={} p95={} mean={} | 活跃块均值={:.1}/{chunks}",
+        "[ca] {w}^2 串行·脏块跳过·完全静止后(第 {settled_at}..{end} tick): median={} p95={} mean={} | 活跃块均值={:.1}/{chunks}",
         fmt_ms(med),
         fmt_ms(p95),
         fmt_ms(mean),
-        act
+        act,
+        end = settled_at + 200
     );
     let (samples, _) = measure(200, || {
         g_dyn_serial.step_serial_full();
@@ -609,13 +615,13 @@ fn run_size(w: usize) {
     });
     let (med, p95, _, mean) = stats(&samples);
     println!(
-        "[ca] {w}^2 串行·全量扫描·沉降后(第 800..1000 tick): median={} p95={} mean={}",
+        "[ca] {w}^2 串行·全量扫描·完全静止后: median={} p95={} mean={}",
         fmt_ms(med),
         fmt_ms(p95),
         fmt_ms(mean)
     );
 
-    // 一致性：串行跳过 vs 串行全量，跑满 1000 tick 后必须逐字节相等
+    // 一致性：串行跳过 vs 串行全量，跑满相同 tick 后必须逐字节相等
     assert!(
         bytes_equal(&g_dyn_serial, &g_dyn_skip),
         "脏块跳过与全量扫描结果不一致"
@@ -623,54 +629,54 @@ fn run_size(w: usize) {
     let (sand1, water1) = (g_dyn_serial.count(SAND), g_dyn_serial.count(WATER));
     assert_eq!((sand0, water0), (sand1, water1), "沙/水数量不守恒");
     println!(
-        "[ca] {w}^2 校验: 脏块跳过==全量扫描 逐字节一致 (hash={:016x}); 守恒 SAND={sand1} WATER={water1} OK",
+        "[ca] {w}^2 校验: 脏块跳过==全量扫描 逐字节一致 (hash={:016x}, {settled_at} tick); 守恒 SAND={sand1} WATER={water1} OK",
         hash_grid(&g_dyn_serial)
     );
 
-    // 4) 稳态 + 局部扰动：跑静止后每 tick 注入 32 水 + 2 沙
-    let mut g_rain = init_dynamic(w, h, 0x3271);
-    let settle_ticks = settle(&mut g_rain, 4000);
-    let mut rng = Pcg32::new(0xBEEF, 7);
-    // 预热 100 tick
-    for _ in 0..100 {
-        inject(&mut g_rain, &mut rng, 32, 2);
-        g_rain.step_serial_skip();
+    // 4) 稳态 + 局部扰动：跑到静止后每 tick 在顶部注入 (水, 沙) 若干格
+    let mut g_rain_ref: Option<Grid> = None;
+    for &(drops, grains) in &[(32usize, 2usize), (4, 1)] {
+        let mut g_skip = init_dynamic(w, h, 0x3271);
+        let settle_ticks = settle(&mut g_skip, 8000);
+        let mut g_full = init_dynamic(w, h, 0x3271);
+        settle(&mut g_full, 8000);
+        let mut rng = Pcg32::new(0xBEEF, 7);
+        for _ in 0..100 {
+            inject(&mut g_skip, &mut rng, drops, grains);
+            g_skip.step_serial_skip();
+        }
+        let (samples, act) = measure(300, || {
+            inject(&mut g_skip, &mut rng, drops, grains);
+            g_skip.step_serial_skip()
+        });
+        let (med_skip, p95_skip, _, mean_skip) = stats(&samples);
+        let mut rng = Pcg32::new(0xBEEF, 7);
+        for _ in 0..100 {
+            inject(&mut g_full, &mut rng, drops, grains);
+            g_full.step_serial_full();
+        }
+        let (samples, _) = measure(300, || {
+            inject(&mut g_full, &mut rng, drops, grains);
+            g_full.step_serial_full();
+            chunks
+        });
+        let (med_full, p95_full, _, mean_full) = stats(&samples);
+        assert!(bytes_equal(&g_skip, &g_full), "降雨场景 跳过 vs 全量 不一致");
+        println!(
+            "[ca] {w}^2 串行·稳态+扰动({drops} 水+{grains} 沙/tick, 300 tick; settle {settle_ticks} tick): 脏块跳过 median={} p95={} mean={} 活跃块均值={:.1}/{chunks} | 全量 median={} p95={} mean={} | 跳过提速 {:.1}x",
+            fmt_ms(med_skip),
+            fmt_ms(p95_skip),
+            fmt_ms(mean_skip),
+            act,
+            fmt_ms(med_full),
+            fmt_ms(p95_full),
+            fmt_ms(mean_full),
+            med_full / med_skip
+        );
+        if drops == 32 {
+            g_rain_ref = Some(g_skip);
+        }
     }
-    let (samples, act) = measure(300, || {
-        inject(&mut g_rain, &mut rng, 32, 2);
-        g_rain.step_serial_skip()
-    });
-    let (med_skip, p95_skip, _, mean_skip) = stats(&samples);
-    println!(
-        "[ca] {w}^2 串行·脏块跳过·稳态+降雨(32 水+2 沙/tick, 300 tick): median={} p95={} mean={} | 活跃块均值={:.1}/{chunks} (settle {settle_ticks} tick)",
-        fmt_ms(med_skip),
-        fmt_ms(p95_skip),
-        fmt_ms(mean_skip),
-        act
-    );
-
-    // 同样的扰动序列跑在“全量扫描”版本上作对照（重放相同注入序列）
-    let mut g_rain_full = init_dynamic(w, h, 0x3271);
-    settle(&mut g_rain_full, 4000);
-    let mut rng = Pcg32::new(0xBEEF, 7);
-    for _ in 0..100 {
-        inject(&mut g_rain_full, &mut rng, 32, 2);
-        g_rain_full.step_serial_full();
-    }
-    let (samples, _) = measure(300, || {
-        inject(&mut g_rain_full, &mut rng, 32, 2);
-        g_rain_full.step_serial_full();
-        chunks
-    });
-    let (med_full, p95_full, _, mean_full) = stats(&samples);
-    println!(
-        "[ca] {w}^2 串行·全量扫描·稳态+降雨: median={} p95={} mean={} | 跳过提速 {:.1}x",
-        fmt_ms(med_full),
-        fmt_ms(p95_full),
-        fmt_ms(mean_full),
-        med_full / med_skip
-    );
-    assert!(bytes_equal(&g_rain, &g_rain_full), "降雨场景 跳过 vs 全量 不一致");
 
     // 5) 并行扩展：全量扫描，动态场景（相同初始种子），线程数 1/2/4/8/20
     let mut serial_ref = init_dynamic(w, h, 0x3271);
@@ -709,9 +715,9 @@ fn run_size(w: usize) {
         );
     }
 
-    // 6) 并行 + 脏块跳过（稳态 + 降雨，8 线程）
+    // 6) 并行 + 脏块跳过（稳态 + 降雨 32 水+2 沙，8 线程）
     let mut g_rain_par = init_dynamic(w, h, 0x3271);
-    settle(&mut g_rain_par, 4000);
+    settle(&mut g_rain_par, 8000);
     let pool8 = rayon::ThreadPoolBuilder::new().num_threads(8).build().unwrap();
     let mut rng = Pcg32::new(0xBEEF, 7);
     for _ in 0..100 {
@@ -730,7 +736,7 @@ fn run_size(w: usize) {
         fmt_ms(mean_ps),
         act
     );
-    assert!(bytes_equal(&g_rain, &g_rain_par), "并行跳过 vs 串行跳过 不一致");
+    assert!(bytes_equal(g_rain_ref.as_ref().unwrap(), &g_rain_par), "并行跳过 vs 串行跳过 不一致");
     println!("[ca] {w}^2 校验: 并行(8) 跳过 == 串行 跳过 逐字节一致");
 }
 

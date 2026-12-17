@@ -1,6 +1,6 @@
 # 《矮人要塞》对象模型速查手册 — 摘要与核心发现
 
-**主文档**：`reports/36-df-structures/DEEP_DIVE_df_object_model_handbook.md`（约 1.5 万中文字，839 条 `df.xxx.xml:行号` 锚点，全部经脚本核验）。
+**主文档**：`reports/36-df-structures/DEEP_DIVE_df_object_model_handbook.md`（约 1.5 万中文字，838 条 `df.xxx.xml:行号` 锚点（连同生成器/脚本引用共 843 条），全部经脚本核验）。
 **证据基线**：`repos/36-df-structures/`（commit `0e507d949bb85b7a207b6f30d0933d5386d35d2e`，129 个 XML）+ `repos/35-dfhack/scripts/` 相关脚本（只读，未运行/反编译游戏）。推断标 `[推断]`，由计数/公式归纳的标 `[归纳]`。
 
 ## 摘要

@@ -203,7 +203,7 @@
       "slug": "performance-parallel-gpu",
       "title": "性能优化、并行与 GPU",
       "file": "synthesis/themes/11-performance-parallel-gpu.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "20-powder-toy",
         "24-alien",
@@ -217,7 +217,9 @@
         "01-ashfolk",
         "25-fantasy-map-generator"
       ],
-      "guide": "数据结构（SoA/句柄/对象池/分块/稀疏集合）、增量更新与脏标记、多线程任务划分、SIMD、GPU 计算、避免 GC/分配、渲染批处理、典型瓶颈与量级数据。"
+      "guide": "数据结构（SoA/句柄/对象池/分块/稀疏集合）、增量更新与脏标记、多线程任务划分、SIMD、GPU 计算、避免 GC/分配、渲染批处理、典型瓶颈与量级数据。",
+      "agent": "ae6f428e2de5aabef",
+      "started_at": "2026-12-17T10:11:58.277Z"
     },
     {
       "id": "12",
