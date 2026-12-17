@@ -107,7 +107,7 @@
       "slug": "agent-ai-jobs",
       "title": "智能体 AI：需求、思考树、效用、行为树与工作调度",
       "file": "synthesis/themes/06-agent-ai-jobs.md",
-      "status": "dispatched",
+      "status": "done",
       "key_projects": [
         "06-rim-rs",
         "07-keeperrl",
@@ -120,7 +120,8 @@
       ],
       "guide": "Think Trees/行为树/GOAP/效用 AI 的数据结构与求值；需求/情绪/技能模型；任务队列、工作优先级、抢占与技能匹配；小队/群体 AI；性能（分帧/距离 LOD）；自研 WorldBox Actor AI 的设计。",
       "agent": "adeb8394b89520df0",
-      "started_at": "2026-12-17T10:14:06.168Z"
+      "started_at": "2026-12-17T10:14:06.168Z",
+      "finished_at": "2026-12-17T10:15:55.200Z"
     },
     {
       "id": "07",

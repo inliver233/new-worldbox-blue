@@ -337,34 +337,50 @@ pub fn run() {
 
     let mut enc_ns = Vec::with_capacity(RUNS);
     let mut dec_ns = Vec::with_capacity(RUNS);
-    for r in 0..RUNS {
+    let mut hash_ns = Vec::with_capacity(RUNS);
+    for _ in 0..RUNS {
         let t0 = Instant::now();
         let b = encode_manual(&soa);
         let dt = t0.elapsed().as_secs_f64() * 1e9;
         enc_ns.push(dt);
-        black_box(b.len());
+        assert_eq!(b.len(), bytes_manual.len());
+        let t0 = Instant::now();
+        let h = fnv1a(&b[..b.len() - 8]);
+        let dt_h = t0.elapsed().as_secs_f64() * 1e9;
+        black_box(h);
+        hash_ns.push(dt_h);
         let t0 = Instant::now();
         let s = decode_manual(&b).unwrap();
         let dt = t0.elapsed().as_secs_f64() * 1e9;
         dec_ns.push(dt);
         assert!(s == soa);
-        let _ = r;
     }
     let (enc_med, enc_p95, _, _) = stats(&enc_ns);
     let (dec_med, dec_p95, _, _) = stats(&dec_ns);
+    let (hash_med, hash_p95, _, _) = stats(&hash_ns);
     let mb = bytes_manual.len() as f64 / (1024.0 * 1024.0);
+    let enc_pure = enc_med - hash_med;
+    let dec_pure = dec_med - hash_med;
     println!(
-        "[save] 手写二进制 (std): 字节={} ({:.2} MiB, {:.1} B/实体) | 编码 median={} p95={} ({:.0} MiB/s) | 解码 median={} p95={} ({:.0} MiB/s) | 往返一致=yes hash={:016x}",
+        "[save] 手写二进制 (std): 字节={} ({:.2} MiB, {:.1} B/实体) | 编码(含 8B FNV-1a 校验) median={} p95={} | 解码(含校验) median={} p95={} | 往返一致=yes hash={:016x}",
         bytes_manual.len(),
         mb,
         bytes_manual.len() as f64 / N as f64,
         fmt_ms(enc_med),
         fmt_ms(enc_p95),
-        mb / (enc_med / 1e9),
         fmt_ms(dec_med),
         fmt_ms(dec_p95),
-        mb / (dec_med / 1e9),
         hash_manual
+    );
+    println!(
+        "[save] 手写二进制拆分: FNV-1a 字节逐位校验 median={} p95={} ({:.0} MiB/s) | 纯编码 ≈{} ({:.0} MiB/s) | 纯解码 ≈{} ({:.0} MiB/s)",
+        fmt_ms(hash_med),
+        fmt_ms(hash_p95),
+        mb / (hash_med / 1e9),
+        fmt_ms(enc_pure),
+        mb / (enc_pure / 1e9),
+        fmt_ms(dec_pure),
+        mb / (dec_pure / 1e9)
     );
 
     // ---- serde + bincode ----
@@ -402,11 +418,13 @@ pub fn run() {
         fnv1a(&bytes_bin)
     );
     println!(
-        "[save] 对比: bincode 比手写多 {} 字节 (+{:.2}%), 编码耗时 {:.2}x, 解码耗时 {:.2}x",
+        "[save] 对比: bincode 比手写多 {} 字节 (+{:.2}%); bincode 无校验: 编码 {:.2}x 于手写(含校验)/{:.2}x 于手写(纯编码), 解码 {:.2}x / {:.2}x",
         bytes_bin.len() as i64 - bytes_manual.len() as i64,
         100.0 * (bytes_bin.len() as f64 - bytes_manual.len() as f64) / bytes_manual.len() as f64,
         enc_med_b / enc_med,
-        dec_med_b / dec_med
+        enc_med_b / enc_pure,
+        dec_med_b / dec_med,
+        dec_med_b / dec_pure
     );
 }
 

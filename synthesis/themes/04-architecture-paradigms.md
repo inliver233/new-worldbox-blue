@@ -51,3 +51,88 @@
 | 35-dfhack / 36-df-structures | 结构 IDL → C++/Lua 反射；协作式暂停锁；轮询差分事件 | 中 | `36-df-structures:StructFields.pm:667`；`reports/36-df-structures/REPORT.md:436-470`；`reports/35-dfhack/REPORT.md:510-540` | 元数据编译（XML→XSLT→Perl）让外部工具遍历任意 DF 对象；DF 本体仍是 OOP + 位域/平行向量 |
 | w01-gleba-itch / w02-stella-dei-itch / w06-modloader-wiki | 一次性管线 + define 容错 / SoA 双缓冲 / 资产-实例分离 + Listener/Handler 单注入点 | 弱（旁证） | `reports/w01-gleba-itch/REPORT.md:210-230`；`reports/w02-stella-dei-itch/REPORT.md:149-165`；`reports/w06-modloader-wiki/REPORT.md:253-290` | `w06` 的 `Asset/Instance` 分离与“单注入点多处理器”是迷你事件总线的良好形态 |
 
+## 范式落地形态解剖：六种骨架在真实模拟游戏里的样子
+
+> 先厘清两个中文都叫“数据驱动”的概念：本专题把“内容由外部数据声明、代码只解释”叫**数据驱动（content/data-driven）**，把“内存按列连续、循环按列批处理”叫**数据导向（data-oriented / SoA）**。二者正交：`14-space-station-14` 是高数据驱动 + 运行时 ECS；`02-gaia-maker` 是高数据驱动 + 数据导向；`06-rim-rs` 是高数据驱动 + 过程式对象列；`19-citybound` 是中数据驱动 + 纯 Actor。
+
+### 1.1 ECS 派：句柄 + 纯数据组件 + 单例系统，以及它的三个变体
+
+**（1）SS14：把 ECS 当“事件路由骨架”而不是“内存布局”。**
+实体是 `EntityUid` 句柄；组件是带 `[DataField]` 的可序列化数据类，官方文档的红线是“组件是数据，最好没有方法”（`15-ss14-docs` 的 ECS 规范；被否的 E/C 风格与 Method Event 记录在 `reports/15-ss14-docs/notes/rejected/architecture/2026-12-17-fcmp-method-events-and-component-logic.md`）。系统是 `EntitySystem` 单例，经反射自动发现并全部走 IoC 构造。真正的骨架是**定向事件总线**：系统在 `Initialize` 里声明“当实体有 `TComp` 时处理 `TEvent`”，事件以 `(CompIdx, EventIdx)` 索引；第一次在某构件型（`Archetype`，按组件位掩码分组）的实体上触发时，`BuildArchetypeEntries` 收集该原型的处理器并按 `Order` 稳定排序写入缓存（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533`），之后每次触发只做一次数组索引加线性遍历（`EntityEventBus.Directed.cs:562`）。分发时条目现取组件并跳过已删除者，因此处理器在回调中增删组件不会破坏迭代（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/Archetype.cs:9`、`:11` 的注释说明这个轻量构件型只是过渡，“将来用 Arch”）。
+
+但 SS14 的**查询并不快**：`EntityQueryEnumerator<TComp1>` 仍是按组件字典枚举（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.Components.cs:2698`），`PowerNetSystem` 还留着“别每 tick 查询所有电力组件”的 TODO（`14-space-station-14:Content.Server/Power/EntitySystems/PowerNetSystem.cs:292`）。这说明：**ECS 的收益在“解耦”与“按组合分发事件”，不在自动带来缓存友好**。社区贡献能撑到 316 Server/776 Shared/79 Client 个系统、11,537 个实体原型、4,179 处 `SubscribeLocalEvent<`，靠的是配套制度而不是 ECS 本身：partial class 按领域拆文件、`[Access]` 编译期收窄字段读写面、`MapInitEvent` 统一初始化、`UpdatesAfter/Before` 拓扑排序（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs:244`）、事件级 `orderType+before/after`（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Ordering.cs:14`）、`QueueLocalEvent` 延迟派发（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystem.cs:156`）、`Dirty(uid, comp)` 字段增量（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.cs:441`）、`MapInit`/`LifeAddToEntity` 生命周期（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityManager.LifeCycle.cs:16`），以及 `[AutoGenerateComponentState]`（覆盖 778 个文件）与 YAML 校验门禁（`14-space-station-14:Content.YAMLLinter/Program.cs:81`）。
+
+值得警惕的是系统—系统层的反身证据：`Content.Server` 仍有 2,233 个 `[Dependency] private XxxSystem` 字段（如 `14-space-station-14:Content.Server/Body/Systems/RespiratorSystem.cs:35`、`14-space-station-14:Content.Server/Atmos/EntitySystems/AtmosphereSystem.cs:36`）。作者把它当作有意的务实妥协——**实体/组件/行为用事件解耦，系统—系统允许显式依赖但必须经 DI 可见**。这给《新世界盒》的启示是：解耦边界要写清楚是哪一层解耦，不能宣称“用了事件总线就全解耦”。
+
+**（2）Thrive：纯模拟 ECS + 编译期求解的时间表。**
+`WorldSimulation` 以固定步长推进（`23-thrive:src/general/base_stage/WorldSimulation.cs:36` 的 `minimumTimeBetweenLogicUpdates = 1/60`，`:183` 的 `ProcessLogic`），组件是纯数据，多步操作放在同文件 `static class XxxHelpers`；系统用 `[RunsAfter]/[RunsBefore]/[ReadsComponent]/[WritesToComponent]/[RunsOnMainThread]/[RuntimeCost]` 声明元数据，由 `SystemToSchedule.ParseSystemAttributes`（`23-thrive:src/tools/SystemToSchedule.cs:75`）生成 `SimpleBarrier(2)` 时间槽。结构修改在第 1 节纪律下克制：更新期不直接 `Create/Destroy`，走 `StartRecordingEntityCommands`（`WorldSimulation.cs:447`）与 `ProcessDestroyQueue`（`:822`），`CreateEmptyEntity`/`DestroyEntity`（`:358`、`:374`）是唯一入口。它同时证明“同一套物种定义可以驱动三种模拟”：完整模拟、只挂视觉系统的 `MicrobeVisualOnlySimulation`（`23-thrive:src/microbe_stage/MicrobeVisualOnlySimulation.cs:12`，不可存档）、108 行空壳 `DummyWorldSimulation`。代价是同文件自认“系统清单双份维护”的 TODO。
+
+**（3）Veloren：ECS 只负责在场实体，离屏世界拒绝 ECS。**
+在场实体用 specs 的 `Component + System + Dispatcher` 并靠 Rayon 并行；玩家不在场时，全图 NPC/站点/资源存在 `rtsim` 的 `DenseSlotMap` 表里——rtsim 在模块文档里明说“deliberately designed with an almost aggressively simplistic data [model]”（`16-veloren:rtsim/src/lib.rs:56`），以 `Rule` trait（`16-veloren:rtsim/src/rule/mod.rs:28`）与事件绑定 `RtState::bind<R: Rule, E: Event>`（`16-veloren:rtsim/src/lib.rs:236`）组织，`tick` 入口在 `:314`。被否的“把未加载 NPC 保留为休眠 ECS 实体”记录给了三条最硬的理由：全图 1024×1024 chunk 常驻的内存量不可控；每个 ECS 系统都要过滤休眠实体；ECS 组件没有统一序列化路径。两层之间只走窄消息：`NpcActivity`（`16-veloren:common/src/rtsim.rs:235`）与 `NpcInput/Report/OnDeath/...`；`rtsim` 只保存相对 `world` 的修改量（`16-veloren:rtsim/src/data/nature.rs:7`）。存档版本命门也在这里：`CURRENT_VERSION=11`（`16-veloren:rtsim/src/data/mod.rs:37`）不符即清空重建——这是“表 + 提升/降级”架构的代价，必须在自研设计存档迁移时正面解决。
+
+**（4）Neighborly：学院派 Python ECS，用“把行为变成数据”压住系统数。**
+13 个固定系统通过 `world.get_components((A, B, Active))` 查询（`27-neighborly:src/neighborly/systems.py:782` 的 `LifeEventSystem` 即其中之一），`EventManager` 只做发布—订阅（`27-neighborly:src/neighborly/ecs.py:1102`），`LifeEvent` 是带时间戳、角色绑定、考虑函数与历史记录的业务事件（`27-neighborly:src/neighborly/life_event.py:223`）。它的“避免系统爆炸”办法不是加系统，而是让新玩法写成 `LifeEvent` 子类 + 可逆 Trait/Effect（`27-neighborly:src/neighborly/components/traits.py:87`）。弱点也很清楚：没有数据局部性；系统顺序靠注册次序，`SystemManager.add_system`（`27-neighborly:src/neighborly/ecs.py:902`）给插件系统的默认 `priority=0`，无法插到组内任意位置；字符串 stat id 与 `"type"` 类名把拼写错误推迟到运行时。
+
+**（5）Mindustry：不是运行时 ECS，而是“编译期组件拼装”。**
+48 个 `@Component` 抽象类经 `@EntityDef({Unitc.class, ...})` 拼成实体类；`EntityProcess.process`（`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityProcess.java:60`）三轮生成 `mindustry.gen.*` 实体类、`Groups` 与 `EntityMapping`，同名字段冲突直接报错（`EntityProcess.java:346`），`EntityMapping/nameMap` 生成在 `:792`。`@SyncField` 生成 `_TARGET_/_LAST_` 与 `interpolate()`（`12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:131`），字段布局变化时构建期追加 `revisions/<Entity>/<n>.json`（`EntityIO.java:47`，共 43 个目录 205 份 JSON）。它是“封闭实体种类 + 强横切代码生成”的极致：既享受到组件组合的表达力，又保留 AoS 对象的内存与序列化简单性，代价是**运行时不能动态增删组件**、新增实体类型要重新编译。它的另一个解耦阀是“契约方法 + 组合子”：`BuildingComp.acceptItem`（`12-mindustry:core/src/mindustry/entities/comp/BuildingComp.java:869`）和 `updateConsumption`（`:1950`）让传送带、路由器、核心只依赖最小接口；`sleep()`（`:655`）让空闲建筑退出热循环；`Tile.setBlock/preChanged`（`12-mindustry:core/src/mindustry/world/Tile.java:240`、`:609`）用双事件做瓦片派生索引。全局 `Vars` 静态服务定位是其测试与隔离代价。
+
+**ECS 派小结**：ECS 真正兑现收益的三个前提是——① 组件组合数多到“类爆炸”（SS14 的 1,100+ 内容系统）；② 需要大量第三方/Mod 以“新组件 + 新系统”方式挂接且不重编译内核；③ 多人在场实体增删频繁、需要组件级回滚。三者都不满足时（封闭枚举实体、单机、以列更新为主），ECS 只是把 SoA 的显式内存布局换成黑盒，顺带引入迭代顺序、序列化与版本耦合问题（ext-research-sim-foundations §1.3 与 §2.2 对 `bevy_ecs 0.20` 的 `MultiThreadedExecutor` 乱序执行与组件列无统一迁移路径的核对）。
+
+### 1.2 Actor 派：Citybound 的 kay 运行时与“Actor 粒度”教训
+
+`19-citybound` 是 43 个项目中唯一全量 Actor 的模拟：每个子系统状态住在 Actor 里，交互全部是 `world.send(msg)`；`Temporal` trait 定义 `tick(dt, current_instant, world)`（`19-citybound:cb_time/src/actors/mod.rs:9`），`Time::progress` 每帧对全部 `Temporal` 做 `TemporalID::global_broadcast(world).tick(...)`（`cb_time/src/actors/mod.rs:37`）并按 `speed` 循环跑多个 tick。kay 的代码生成把每个 trait 方法展开成消息 struct、handler 注册与发送方法，全仓 44 个 `kay_auto.rs` 共 6,378 行，约占手写模拟代码 15,626 行的 29%；ID 由“类型号 + 实例序号 + 版本 + 机器号”组成，版本位用于跨节点/重用时区分同槽位新旧实例。它提供四种寻址原语：`global_broadcast`（跨节点所有实例）、`global_first`（跨节点单例）、`local_first`（本节点单例）、`local_broadcast`（本节点所有实例）；`spawn` 本身也是一条普通消息。
+
+关键设计不在“Actor 很酷”，而在它如何限定 Actor 粒度：
+- **车不是 Actor**。一条 `Lane` 是 Actor，车是 `Lane.microtraffic.cars: CVec<LaneCar>` 值数组（`19-citybound:cb_simulation/src/transport/microtraffic/mod.rs:248` 的 `impl Temporal for Lane`），唯一身份是 `TripID`，到达/失败时回调 `trip.finish(...)` 后 `Fate::Die`。车道按 `current_instant.ticks() % TRAFFIC_LOGIC_THROTTLING` 做 10 tick 错峰（`microtraffic/mod.rs:254`），一维弧长坐标 + 按位置升序的 `CVec` 替代空间索引。
+- **计划是纯函数 + 差分**，不是 Actor 状态机：`PlanningLogic` trait（`19-citybound:cb_planning/src/lib.rs:753`）把不可变 `PlanHistory` 逐步叠加成 `PlanResult`，`update_for` 求首个分歧点产出最小增量（`:152`），`actions_to` 输出 `[Destruct, Morph, Construct]` 动作组（`:489`）。Actor 在这里只做“事务边界”：一个 `Lane`/`Building`/`Household` 的字段只被自己的 handler 改。
+- **时间系统极简**：`Time` 只有一个 `sleepers: CVec<(Instant, SleeperID)>`，按 `-t` 升序维护、`pop()` 取最早；仓库内比 `tasks/mod.rs` 自建了 `TaskEndScheduler` 是因为需要反查取消，而 `Time` 没有取消接口。读源码可证：`wake_up_in(Ticks(k))` 实际在 k+1 个 tick 后唤醒（严格 `<` 比较 + 先广播后检查），这是重实现时最容易抄错的语义。
+- **单线程约束是明写的**：`cb_server/main.rs:79` 的 `process_all_messages()` 与 `:100` 的 `networking_finish_turn()` 组成锁步回合循环；浏览器侧 `static mut SYSTEM` 带着 `// TODO: not thread safe for now`（`19-citybound:cb_browser_ui/src/lib.rs:37`）。被否记录 `per-lane-thread-sharding` 列出了五条重提前必须满足的前提：移除 `static mut`、把 `(ticks % N) == (instance_id % N)` 节流改成显式分片调度、把车辆/家庭从 Actor 降级为分块数组、统一 RNG、去掉面向低频 UI 同步的回合模型。另有 `TripCreator::wake` 用 `thread_rng().shuffle`、`uuid()` 用 `thread_rng`——随机源未收口是并行前必须先解决的债。
+
+**Actor 派小结**：Actor 模型适合“**低速、强一致、可持久化的外部交互面**”（规划、家庭、市场、区域代理、联机会话层），不适合“每个个体一个邮箱”的海量模拟。Citybound 自己把车辆塞回值数组，等于承认了这条边界。对《新世界盒》，Actor 只作为未来联机/多进程时的可选外层，不进入单机内核。
+
+### 1.3 OOP 对象图与组件树：五个“没有 ECS 也活了很多年”的项目
+
+- **`07-keeperrl`（约 70% OOP + 20% 数据表 + 10% variant/回调）**：`Creature/Level/Model/Collective/Game/Task/Controller` 继承很浅，靠组合与工厂；约 40 个 `ContentFactory` 表把生物/法术/家具/触发器/Buff/布局放进 `.txt`；`MonsterAI::makeMove`（`07-keeperrl:monster_ai.cpp:1224`）是效用行为栈 + 权重降序支配剪枝；`TaskMap::getClosestTask`（`task_map.cpp:64`）是懒惰任务黑板；`TimeQueue` 用 `map<ExtendedTime, Queue>`（`time_queue.h:35` 附近）并优先玩家队列。真实解耦口是 `Controller`/`CollectiveControl`/`CreatureView`/`EventListener<T>`；真实耦合口是 `Level` 直接调 `PlayerControl::addToMemory`、`VillageControl::update` 硬编码 `EnemyId("DEMON_DEN")`。结果是 `creature.cpp` 3,061 行、`player_control.cpp` 4,033 行、`collective.cpp` 1,861 行。
+- **`08-dwarfcorp`（OOP + 组件组合树 + 协程行为树）**：实体靠 `GameComponent`/`ComponentManager` 组合，父对象用 `Parent.EnumerateAll().OfType<T>()` 查找组件（无位掩码）；`Act` 用 C# 迭代器实现协程行为树（`08-dwarfcorp:DwarfCorp/TaskManagement/Act.cs:14` 的注释原文“A behavior is a coroutine which can either be running, succeed, or fail”）；`WorldManager` 是 partial 服务定位中心（`-Zones/-Resources/-OctTree/-Employees/-Saving/-Loading` 分文件）；`Service<TReq,TRes>` + `PlanService` 是唯一的主要后台服务。代价：`WorldManager` 无接口隔离难单测、后台线程建 GPU 网格、`WorldTime` 用 `ElapsedGameTime.Milliseconds` 只取毫秒余数（`08-dwarfcorp:DwarfCorp/World/WorldTime.cs:71`）。
+- **`09-goblin-camp`（约 90% OOP + 7 个全局单例）**：`Game::Inst()/Map::Inst()/JobManager::Inst()/Camp::Inst()/...` 全部懒初始化单例；数据驱动只覆盖 `.dat` 里七类静态定义，规则仍硬编码；`Game.cpp` 3,004 行、`NPC.cpp` 3,650 行（`Think()` 约 1,000 行），作者自留 `// XXX: This really needs serious refactoring.`。Python 2.7 脚本桥有完整的 `apiVersion == Script::version` 校验，但所有调用点全部注释、`CMakeLists` 也不编译——这是“桥接设计完整但死掉”的反例。
+- **`18-cataclysm-dda`（OOP 实体 + 全局单例服务 + 原型工厂 + 多态策略）**：没有统一组件数组；不同实体用不同继承层级与不同容器（submap 的 SoA 平面 `maptile_soa`，`18-cataclysm-dda:src/submap.h:62`；mapbuffer 的 `map`；overmap 的 vector/set）。解耦靠“把变化最多的外置、变化最少的固化”：`generic_factory`（`18-cataclysm-dda:src/generic_factory.h:139`）统一加载/缓存/延迟/校验，`handle_inheritance`（`:245`）支持 `copy-from/abstract/extend/delete/relative/proportional`；长动作是多态 `activity_actor` 子类（`18-cataclysm-dda:src/activity_actor.h:18`）；AI 谓词是 `behavior_oracle` 的函数表（`18-cataclysm-dda:src/behavior_oracle.cpp:40`）；地图缓存集中在 `level_cache` 并用多代 revision（`18-cataclysm-dda:src/level_cache.h:135`）判脏，光/视野只重算脏 submap（`18-cataclysm-dda:src/lightmap.cpp:166`）。代价是 `g->`、`get_map()`、`MAPBUFFER`、`overmap_buffer` 全局单例让并行与测试都困难。
+- **`10-project-porcupine` / `11-porcupine-fork`（OOP 管理器 + XML/JSON 原型 + 家具级迷你组件 + 字符串函数钩子）**：`World` 聚合各 `XxxManager`，对象互持引用，靠 C# 事件通知视图；`BuildableComponent` 子类用 `[BuildableComponentName]` 反射注册（`10-project-porcupine:Assets/Scripts/Models/Buildable/Components/BuildableComponent.cs:306`），家具持 `HashSet<BuildableComponent>`，只作用于家具，是“ECS-lite”；行为大量下沉到 Lua 函数名，`FunctionsManager` 注册 13 个命名空间；原型加载失败仍 `Set(prototype)`；模型层仍依赖 Unity 类型，无法脱离引擎无头测试。分叉 `11-porcupine-fork` 把原型换成 JSON，并把 `oxygen_generator` 等做到零 C# 组合（`reports/11-porcupine-fork/REPORT.md:375-420`）。
+
+**OOP 派小结**：这五项的共性处方是“**固定 tick 边界 + 数据工厂 + 惰性/事件钩子**”，在内容量中等、单线程、团队小的条件下交付效率极高；共同的债是全局单例、巨类、字符串/类型泄漏与弱测试。对《新世界盒》的启示不是“照抄对象图”，而是：保留其“短调用链 + 内容外置 + 固定 tick 边界”的优点，同时从第一天就把 `World` 作为显式参数注入、不开全局单例，把规则判定下沉为纯函数或数据表。
+
+### 1.4 数据驱动阶段管线：当“世界”是一个大资源 + 一串阶段函数
+
+- **`02-gaia-maker`**：`Planet` 是单个 `Resource`（派生 serde），`advance`（`02-gaia-maker:src/planet/mod.rs:135`）固定串联阶段，`update`（`:154`）在暂停/玩家操作后立即重算派生；瞬态派生场在 `Sim`（`02-gaia-maker:src/planet/sim.rs:11`）里用 `atemp/atemp_new` 双缓冲供 rayon 并行（`heat_transfer.rs:54`）；规则是一张 `linear_interpolation` 查表（`misc.rs:4`）。Bevy 侧用 `State + SystemSet` 编排“输入→UI→悬停→点击→动作→绘制→清脏”（`manage_planet.rs:79` 把模拟挂在 `FixedUpdate`），并用 `UpdateDraw` 脏标记只在变化时重建可见区精灵。其代价在 REPORT §7.2 写得很直白：新增行为常需改 `Planet::advance`、多个 `enum` 与数处 `match`（`BuildingEffect` 在四个文件各自匹配），没有统一效果分发器；并行闭包里 `misc::get_rng()`（`biome.rs:196`）导致逐格随机不可复现；`civ.rs:176` 的 `OnceLock` 双 `get_or_init` + 反向选表是实测缺陷。
+- **`01-ashfolk`**：重数据是 640×640 网格的 SoA typed array，实体是普通对象（约 20 个系统对象经构造函数注入 `WorldState/IdentifierSource/Chronicle/EffectLog`）；`Simulation` 是 969 行的协调者（`01-ashfolk:src/simulation/simulation.ts:186`）；外部输入是带墙钟时间戳的 zod 判别联合命令批，经 `createSimulationWorkerApi`（`01-ashfolk:src/workers/simulation-worker-api.ts:131`）四个方法进出 Worker；表现读 `WorldMirror`（`01-ashfolk:src/game/world-mirror.ts:114`）。作者在 `docs/plan.md:48` 的 “What hurts” 自述“新增火山改 35 个文件、神力注册 4 处、帧字段三处同步”，并在 `:685` 明确写下 “No ECS library and no full rewrite... We take the ideas and keep our stores”，worker 内拒绝事件总线（“No event bus inside the worker. Interactions go through fields and rules in a known order”）。被否提案的 `Alternatives considered` 与“重访条件”写得极规范，可直接作为自研 ADR 的范本。
+- **`03-worlds`**：OOP 继承树 + 事件驱动调度。所有随时间发生的事是 `WorldEvent` 子类，排入 `BinaryTree<long, WorldEvent>`（`03-worlds:Assets/Scripts/WorldEngine/World.cs:290`、`:1347`、`:1701`），无事件时可跳日期；`CellGroup.CalculateNextUpdateDate`（`03-worlds:Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2265`）把更新跨度自适应到 5 年～约 16 万年。最妙的是“**静态事件生成器列表 + 按需挂接**”：`OnSpawnEventGenerators` 等静态列表（`CellGroup.cs:35`）由 `EventGenerator.Initialize` 按 JSON `assignOn` 挂上，状态变化时才把生成器加入 `_generatorsToTestAssignmentFor` 一次性测试，而不是每次世界更新遍历全部 Mod 规则——这是内容可无限膨胀而不拖垮模拟的关键。
+- **`17-project-alice`**：数据导向的另一极。世界状态是 schema 表 + id，热路径（POP 月更、市场日更、价格、交易）写成连续 id 块 + 向量；子系统是 `namespace economy/military/...` 下的自由函数，在 `single_game_tick`（`17-project-alice:src/gamestate/system_state.cpp:4937`）里按依赖顺序显式调用；并行只在 `concurrency::parallel_invoke`（`:5135`）包住的只读/块内阶段；规则由 Vic2 风格脚本编译为 16 位字节码，重函数再经 LLVM JIT 生成指针（`:4352`，开发版用 `CHECK_LLVM_RESULTS` 对照解释器）。命令总线：UI 只能构造 `command_data`（定长头 + 载荷，`commands_containers.hpp:11`），每条命令拆 `can_*`（校验、供 UI 禁用按钮）与 `execute_*`。
+- **`04-songs-of-foss`**：生成期是 FFI SoA 定长数组 + `xxx.run(world)` 固定顺序阶段，运行期是 Lua 表 OOP + `RAWS_MANAGER` 注册表（加载顺序即优先级）+ 概率式决策链 + 协程分帧；`RAWS_MANAGER` 只是 18 张 `*_by_name/*_by_color` 哈希表 + 3 个特殊表。无 ECS/线程/网络，数据表约 1.5 万行。
+- **`25-fantasy-map-generator` / `26-worldengine`**：离线管线对照。前者把生成顺序变成 `generationPipelineSteps` 数组、用 zod schema 作为样式单一真源、图层注册顺序即 z 序；后者所有 simulation 都有 `execute(world, seed)` 与 `is_applicable(world)` 接口，但 `rg is_applicable` 只命中定义处——**接口存在不等于被调度器调用**，新增阶段仍要改 6 处。
+
+### 1.5 混合与分层：成熟项目的共同答案
+
+没有一个大项目是“纯”的。按层拆开看，最稳定的分工是：
+
+| 层 | 职责 | 常见范式 | 代表 |
+|---|---|---|---|
+| 离线生成层 | 世界生成、预模拟 | 阶段管线 + SoA/数组 + 子种子 | 02、04、16、25、26、17（presimulate 730 天） |
+| 宏观/离屏层 | 人口群、文化、经济、历史 | 聚合代理 + 事件驱动/月步进 + 表 | 03、16 rtsim、27、12 宏观回合、02 文明能量 |
+| 在场模拟层 | 个体、移动、战斗、需求 | 固定阶段/SoA 列，或 ECS（若组合爆炸） | 06、14、23、19、01 |
+| 表现投影层 | 渲染、动画、UI | 引擎 ECS/节点只读快照 | 02、06、23、19 的浏览器端、01 的镜像 |
+| 外部扩展层 | Mod、脚本、工具 | 数据原型 → DSL → 沙箱脚本 → 反射/补丁 | 13、14、12、31、36 |
+
+`06-rim-rs` 是最贴《新世界盒》的混合样本：`rimworld_sim` 的 Cargo.toml 只依赖 `rimworld_defs/thiserror/serde/serde_json`（`06-rim-rs:crates/rimworld_sim/Cargo.toml:9-14`），无 Bevy、无 rayon、无 `unsafe`；`Sim` 是协调者，`sim/*.rs` 约 50 个过程式 driver，`JobKind + stage` 枚举是状态机；`Sim::apply(Command)`（`sim.rs:654`）是外部唯一写入口，`Sim::tick`（`sim.rs:729`）是固定顺序；`interval_part`（`sim.rs:1356`）做相机分频与哈希错峰。Bevy 0.19 只在 `rimworld_app`：`Time::<Fixed>::from_hz(60)`（`main.rs:116`）、`FixedUpdate` 的 `tick_sim`（`:152`、`:235`），UI 自绘 `UiFrame` 对象池，**全仓未用 Event/Observer/States**。被否的“模拟搬进 Bevy ECS + 中央工作队列”给出的三条理由（查询迭代/并行执行器破坏固定顺序与抽签语义；中央派工改变“谁先看到目标/谁被预留挡住”的时序；测试需启动引擎）值得逐字读。
+
+`23-thrive` 则是“四层各用最合适范式”的样本：局内实体 ECS、物种/生态/历史 OOP 领域对象、场景/UI Godot 节点、编辑器 Command 模式；`Auto-Evo` 虽是 OOP，但可在无场景后台线程与纯 XUnit 测试中运行。`19-citybound` 在纯 Actor 里仍把“规划”做成纯函数、把“车流”做成值数组，说明**范式选择是按子系统而不是按项目**。
+
+### 1.6 脚本与扩展层：四种绑定形态与它们的失效点
+
+| 形态 | 代表 | 机制 | 强处 | 失效点（实录） |
+|---|---|---|---|---|
+| 内容数据 + 懒加载注册表 | 13-widelands | `register.lua` 只登记名字/属性，`init.lua` 首次用时加载（`13-widelands:src/logic/map_objects/description_manager.cc:74`、`:132`）；增删 add-on 用 `__skip_if_exists/__replace_if_exists` | 启动快；Mod 可覆盖/追加；循环依赖有检测 | 数据仍是 Lua 执行，解析失败在运行期才知；Add-on 语义靠约定 |
+| 数据驱动的“程序 DSL”编译成本地动作 | 13-widelands | 生产建筑 `consume=/produce=/callworker=/return=` 解析为 C++ `Action` 子类（`13-widelands:src/logic/map_objects/tribes/production_program.cc:1231`）；解析期做静态校验（如产出必须在 `outputs` 声明） | 热路径零脚本开销；可校验、可被 AI/百科查询 | 只覆盖设计好的动作集，新动作仍需 C++ |
+| 内嵌脚本 VM + 宿主对象自动映射 | 10/11-porcupine、12-mindustry、13 | MoonSharp 自动映射 + Mono.CSharp 运行时编译（10/11）；Rhino 沙箱 JS（12）；Lua + Eris 持久化全局与协程（13） | 扩展性最强；12 的 `LExecutor` 逻辑块每块计费 | 10/11 的 XML `functionName` 缺函数运行时才报错或返回 null；`Trigger` 用首参类型名选域；运行时编译 C# 是安全/兼容风险；Lua 全局状态入档导致迁移复杂 |
+| 反射/补丁/外部控制 | 31/32/34/35/36 | Harmony/MonoMod 补丁（31/33/34）；外部 MCP 命令注册表（32）；结构 IDL 生成反射（35/36） | 不改闭源/大宿主即可扩展 | 私有成员无 ABI、`GetMethod(name)` 遇重载抛异常、补丁字符串类型名解析失败静默空枪（33）；只适合移植期，不做长期契约 |
+
+`12-mindustry` 的 `LExecutor` 是“脚本按块计费”的好例子：逻辑块单步 VM（`core/src/mindustry/logic/LExecutor.java`，见 `reports/12-mindustry/DEEP_DIVE_netcode_entityc.md:1-40` 的精读清单）把脚本执行成本限制在可控范围；`17-project-alice` 的 FIF 字节码 + LLVM JIT 对照解释器（`CHECK_LLVM_RESULTS`）则是“快路径与慢路径同语义对拍”的范本。`09-goblin-camp` 的 Python 桥有 `apiVersion == Script::version` 门禁却全部注释，说明脚本桥必须从第一天就有真实用例与测试，否则很快腐烂。
+

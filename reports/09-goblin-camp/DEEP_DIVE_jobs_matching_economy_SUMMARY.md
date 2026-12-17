@@ -4,7 +4,7 @@
 
 ## 摘要
 
-本专项对上篇与下篇共 7 大子系统做了逐行核实：Job/Task 两级作业与 weak_ptr 前置链、显式预留、1Hz 轮询唤醒与 25Hz 调度；所谓“20×20 匈牙利匹配”实际是 N×N（N=max(≤20 作业, 无上限等待 NPC)）最大权 Kuhn–Munkres；StockManager 以“minimum − quantity”差值驱动伐木、沼铁、桶水、工坊、倾倒五支自动派单，经 Item 生命周期钩子增量计数；25Hz 主循环按 tick/1Hz/概率稀疏分层，CacheTile 靠 changedTiles 脏集在每 tick 末尾刷新，寻路上限 12 线程且超限同步回退；Squad 订单轮转、Faction 目标机与 Events 入侵/移民/迁徙构成军事与事件链；TCODParser 数据驱动下 Mod 按 7 类文件加载、同名覆盖规则不统一；存档为 37 字节头（魔数 GCMP + 格式版本 + 压缩标志 + 保留区）+ Boost binary 载荷 + 可选 zlib(6)，带 10 个类的版本迁移与指针修复阶段。文末附字段表、常量表、5 条端到端调用链、可迁移到自研 WorldBox-like 的设计与 44 条证据化避坑清单。
+本专项对上篇与下篇共 7 大子系统做了逐行核实：Job/Task 两级作业与 weak_ptr 前置链、显式预留、1Hz 轮询唤醒与 25Hz 调度；所谓“20×20 匈牙利匹配”实际是 N×N（N=max(≤20 作业, 无上限等待 NPC)）最大权 Kuhn–Munkres；StockManager 以“minimum − quantity”差值驱动伐木、沼铁、桶水、工坊、倾倒五支自动派单，经 Item 生命周期钩子增量计数；25Hz 主循环按 tick/1Hz/概率稀疏分层，CacheTile 靠 changedTiles 脏集在每 tick 末尾刷新，寻路上限 12 线程且超限同步回退；Squad 订单轮转、Faction 目标机与 Events 入侵/移民/迁徙构成军事与事件链；TCODParser 数据驱动下 Mod 按 7 类文件加载、同名覆盖规则不统一；存档为 37 字节头（魔数 GCMP + 格式版本 + 压缩标志 + 保留区）+ Boost binary 载荷 + 可选 zlib(6)，带 10 个类的版本迁移与指针修复阶段。核心链路：NPC::Think 约 5Hz 推进任务；无作业时依次尝试小队订单（GetSquadJob）、阵营目标（FindJob）与 Idle；玩家放置建筑先建 buildJob 与材料 pickup 子作业（Parent+PreReqs），经 Hungarian 匹配与 1Hz 解冻后由 NPC 执行 BUILD/USE；自由物品由约每 5 秒一次的入库扫描进入 StockpileItem，优先级按 TypeQuantity/Minimum 分档，入库后由 ItemAdded 维护 amount/demand，差值 >10 触发跨库再平衡。文末附字段表、常量表（UPS=25、MONTH_LENGTH=6000、attemptMax=5、匹配每类 ≤20、寻路并发 12、生产 100 次 USE、建造 80% 材料损毁、THIRST 15000/HUNGER 36000/WEARY 18000 等）、5 条端到端调用链、可迁移到自研 WorldBox-like 的设计（预留引用计数化、匹配行侧截断与权重归一、生产策略对象化与订单保留、缓存写时标脏与版本校验、寻路线程池、统一 Mod 规范化键与“底稿覆盖”、存档 ID 引用修复阶段）及 44 条证据化避坑清单。
 
 ## 10 条核心发现
 

@@ -365,9 +365,7 @@ impl FlowField {
 fn gen_pairs(grid: &PathGrid, seed: u64, n: usize, min_steps: u32, max_steps: u32) -> Vec<(usize, usize)> {
     let mut rng = Pcg32::new(seed, 0x0042);
     let mut pairs = Vec::with_capacity(n);
-    let mut att = 0u32;
     while pairs.len() < n {
-        att += 1;
         let a = grid.main_cells[rng.below(grid.main_cells.len() as u32) as usize];
         let b = grid.main_cells[rng.below(grid.main_cells.len() as u32) as usize];
         let d = octile(a, b) / 10;

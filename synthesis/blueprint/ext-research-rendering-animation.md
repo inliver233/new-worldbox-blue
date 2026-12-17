@@ -368,7 +368,7 @@ AnimMap(
 
 - **Bevy 文本栈**：0.18.1 为 **cosmic-text 0.16**（`shape-run-cache`，`bevy-0.18.1:crates/bevy_text/Cargo.toml:35`）；0.20.1 换成 **parley 0.11 + swash 0.2.6**（crates.io `bevy_text 0.20.1` 依赖实测；main 分支已到 parley 0.13，`bevy-main:crates/bevy_text/Cargo.toml:44-45`）。`FontLoader` 只接受 `ttf`/`otf`（`font_loader.rs:39-41`），`Font::try_from_bytes` 用 `FontRef` 校验（`font.rs:28`）——**不支持 BMFont `.fnt` 位图字体**；位图字体需 `bevy_image_font`（最新 0.14.0 对应 Bevy 0.20，较新）或自绘。
 - **`TextFont` 字段**（`bevy-0.18.1:crates/bevy_text/src/text.rs:252-275`）：`font`、`font_size`、`weight`（仅可变字重字体）、`font_smoothing`、`font_features`（OpenType）。文档两条关键警告：① `font_size` 会乘窗口缩放因子与 `UiScale`，但不乘实体 `Transform` 与相机投影；② **每个（字体句柄, 缩放后字号）组合都会新建一张字体图集，可能严重影响性能**。字体图集以 `cosmic_text::CacheKey`（含亚像素偏移）为键（`font_atlas.rs:25`）→ 非整数坐标/多字号会放大图集条目。
-- **像素风文字**：`FontSmoothing::None`（`text.rs:724-738`），且 Bevy 在该模式下把字体图集采样器设为 nearest（`font_atlas.rs:48-49`）；注释建议配合 `UiAntiAlias::Off`（0.20 才有）与 `Msaa::Off`。`TextLayout { justify, linebreak }`（`text.rs:118-126`）控制对齐与换行。
+- **像素风文字**：`FontSmoothing::None`（`text.rs:724-738`），且 Bevy 在该模式下把字体图集采样器设为 nearest（`font_atlas.rs:48-49`）；注释建议配合 `UiAntiAlias::Off`（0.18.1 没有，0.19 起才有）与 `Msaa::Off`。`TextLayout { justify, linebreak }`（`text.rs:118-126`）控制对齐与换行。
 - **中文像素字体对比**（均 2026-12-17 抓取 README）：
 
 | 字体 | 许可 | 字号 | 覆盖/特点 | 结论 |

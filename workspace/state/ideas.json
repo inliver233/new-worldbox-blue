@@ -7,13 +7,17 @@
       "title": "生物行为脚本/可编程 API 与编程对抗范式",
       "status": "exploring",
       "exploration_agent": "adba281d51b6fad0a",
-      "files": "synthesis/ideas/I-01-scriptable-creature-api/"
+      "files": "synthesis/ideas/I-01-scriptable-creature-api/",
+      "constraints_ref": "CONFLICT_ADJUDICATION §C-04"
     },
     {
       "id": "I-02",
       "slug": "tiny-decision-models",
       "title": "极小快速决策模型（TinyML/微型神经网/轻量世界模型）",
-      "status": "open"
+      "status": "exploring",
+      "exploration_agent": "a41c96cdb7807b46e",
+      "files": "synthesis/ideas/I-02-tiny-decision-models/",
+      "constraints_ref": "C-04"
     },
     {
       "id": "I-03",
