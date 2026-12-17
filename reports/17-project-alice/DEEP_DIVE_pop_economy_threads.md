@@ -6,7 +6,7 @@
   - `[实证]` 源码字面可见，可复核；
   - `[源码注释]` 作者在注释/文档中的自述，可能过时；
   - `[推断]` 本文基于上下文推理，仓库中没有直接断言。
-- 项目定位：Project Alice 是 Victoria 2 的开源重制，C++20，全局 `sys::state`，数据层为外部库 schombert/DataContainer 的代码生成架构（schema 在 `src/gamestate/dcon_generated.txt`，约 6 千余行），向量化经 `ve::` 抽象（AVX/scalar 双实现），并行经 `concurrency::`（TBB 风格接口，Linux 外部依赖）与 ve 向量化混合。
+- 项目定位：Project Alice 是 Victoria 2 的开源重制，C++20，全局 `sys::state`，数据层为外部库 schombert/DataContainer 的代码生成架构（schema 在 `src/gamestate/dcon_generated.txt`，7490 行），向量化经 `ve::` 抽象（AVX/scalar 双实现），并行经 `concurrency::`（TBB 风格接口，Linux 外部依赖）与 ve 向量化混合。
 
 ---
 
@@ -170,7 +170,7 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 ### 1.12 内存与缓存友好的四点观察（定性）
 
 1. **关系遍历是随机访问集合**：每个 relationship 生成一个从属对象的“目标 id 列”和一个反向链表，迭代一条关系序列时要在两张表间跳跃；因此热路径（如 economic 每日循环）尽量先用 `ve::contiguous_tags`/`partial_contiguous_tags` 把“连续 id 的一块”交成 SIMD 向量，而不是用关系迭代器逐元素查。`[推断]`
-2. **`demographics` 数组的稀疏性**：`province/state/nation` 上的 `demographics` 数组大小 = `26 + 2×N_pop_type + …`（`demographics.cpp:150-153`），而一个省的 pop 往往只覆盖其中很小一部分组合，但它是按 float 全量存的；`alt_copy_demographics`、`sum_over_demographics` 都是全量拷贝/累加。`[实证]`（全量遍历）+ `[推断]`（稀疏浪费）
+2. **`demographics` 数组的稀疏性**：`province/state/nation` 上的 `demographics` 数组大小 = `26 + 2×N_pop_type + N_culture + N_ideology + N_issue_option + N_religion`（`demographics.cpp:150-154`）——是“每个类别条目一格”的加性布局，而非交叉组合；一个省的 pop 往往只覆盖其中一部分 key，但数组是按 float 全量存的，`alt_copy_demographics`、`sum_over_demographics` 都是全量拷贝/累加。`[实证]`（全量遍历）+ `[推断]`（稀疏浪费）
 3. **136 处 bitfield**：把布尔 flag 挤进 64 位字减少 `pop`/`province` 的行宽，但每次读都要掩码移位；读代码时 `province_get_is_overseas` 这类访问器本身无成本，调试打印则要小心位域宽度。
 4. **并行 scratch 托管到 dcon**：把 `nation_commodity_float_buffer_1/2/3` 等当作 per-tick 复用缓冲，省了每 tick 分配，但也把“全局可变状态”引入了本应无状态的计算函数（§4.5 #3）。`[推断]` 若重写，倾向把 scratch 作为显式参数传入（`scratch&`），而不是藏在 `state.world` 里。
 
@@ -210,7 +210,7 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 - 固定键 0..25（`demographics.hpp:86-112`）：`total=0`、`employable=1`、`employed=2`、`consciousness=3`、`militancy=4`、`literacy=5`、`political_reform_desire=6`、`social_reform_desire=7`、`poor/middle/rich_militancy=8-10`、poor/middle/rich 的 `life_needs=11-13`、`everyday=14-16`、`luxury=17-19`、`poor/middle/rich_total=20-22`、`non_colonial_literacy=23`、`non_colonial_total=24`、`primary_or_accepted=25`、`count_special_keys=26`。
 - 之后是**加性键段**（不是笛卡尔组合）：`pop_type`（偏移 `count_special_keys`）、`pop_type` 的就业键（`+ pop_type_size`）、`culture`、`ideology`、`issue_option`、`religion` 各占一段连续下标。总长度 `size() = count_special_keys + ideology_size + issue_option_size + 2*pop_type_size + culture_size + religion_size`，`common_size() = count_special_keys + 2*pop_type_size`（`demographics.cpp:128-154`；`count_special_keys=26` 见 `demographics.hpp:86-112`）。每 pop 的 `udemographics` 数组也是同一套键。
 
-因此 `demographics` 的体量 = `(26 + 2×N_poptype) + 高基数组合`，**是高维稀疏数组用 float 全量存的典型案例**。为什么这么做：`update_militancy`/`update_ideologies` 等按 (pop_type × ideology) 查表需要 O(1) 聚合值，作者宁可以内存换时间。
+因此 `demographics` 的体量 = `26 + 2×N_poptype + N_culture + N_ideology + N_issue + N_religion`，**是“按类别条目开平铺数组”并用 float 全量存的典型案例**（键空间随类别表长度线性增长，而非组合爆炸）。为什么这么做：`update_militancy`/`update_ideologies` 等按 (pop_type 键、ideology 键) 查表需要 O(1) 聚合值，作者宁可以内存换时间。
 
 双缓冲与交换（并行安全的要点）：
 - province/state/nation 都有 `demographics` 与 `demographics_alt`，`swappable{demographics}{demographics_alt}`（`dcon_generated.txt:1631/3547/4244`）。
@@ -701,7 +701,7 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 | `recalculate_markets_distance` 全市场×路线 | `trade_network.cpp:95-197` | 每月两次 |
 | A* 路径：`thread_local` 的 `open_queue`、`path_node_heuristic` 向量 + `memset` 重置 | `province_templates.hpp:174-210`、`:474-477` | 避免每次分配；注意是 `thread_local` 而非 static，正是为并行准备 |
 | 连通区 flood-fill 用 `static std::vector<dcon::province_id> to_fill_list`（TODO 自注 “better allocator”） | `province.cpp:111`、`:162` | 串行调用 |
-| 人口聚合数组 `demographics` 高基数 float 全量 | §2.2 | 内存大户；`extra_demo_grouping = 8` 把并行按 8 组切 |
+| 人口聚合数组 `demographics` 按类别条目全量 float 存（长度随类别表线性增长） | §2.2 | 内存大户；`extra_demo_grouping = 8` 把并行按 8 组切 |
 | `ideology_buffer`/`issues_buffer`：每意识形态/议题选项一条按 pop 索引的 uint8 缓冲（`ve::vectorizable_buffer`），`reserved` 只增不减 | `demographics.hpp:131`、`:139` | 宽度是 `ideology数/issue选项数 × pop数` 字节，30 万 pop × 64 意识形态 ≈ 19 MB 量级（[推断] 按声明类型估算） |
 | 单位 `supply_values::supply_path` 的 `std::vector<province_id>` | `military_state_containers.hpp:10` | 少数 per-unit 动态数组 |
 | `trade_route_compute_*` 每路线×commodity | `economy_trade_routes.cpp:165-312` | 按 `execute_parallel_over_trade_route` 并行 |
@@ -907,7 +907,7 @@ game thread: single_game_tick()
 3. **两阶段更新（compute → buffer → apply）**：所有“会创建/删除/改关系”的变化必须缓冲后串行 apply；并行只做纯计算。这是 Alice POP 系统最值得抄的骨架（§2.3）。
 4. **按日交错（staggered blocks）**：把 30 万实体按 `date` 轮转分批，每天只更新 1/N，既削峰又模拟“异步生活”。WorldBox-like 可直接用 `tick % K` 分批城市/单位。
 5. **子市场独立并行（market-cell 分区）**：Alice 以“市场”为并行单位，市场之间不共享可变数据；等价到 WorldBox 可以是“每个王国/区域独立结算经济与人口，再用贸易层连接”。★★★★★。
-6. **聚合数组（demographics key）**：把“按 pop_type × culture × religion × ideology”的聚合量预计算成数组，供 AI 与修正快速查询。WorldBox-like 可简化为“按种族/职业/宗教的固定小数组”，不必用高基数键。
+6. **聚合数组（demographics key）**：把按 pop_type、culture、religion、ideology、issue 各自分段的聚合量预计算成数组，供 AI 与修正快速查询。WorldBox-like 可简化为“按种族/职业/宗教的固定小数组”，不必用这种随类别表线性增长的键空间。
 7. **单 float 存多段满意度**：用 0–3 的连续量表达“三层需求满足度”，省字段、省内存、平滑过渡（§2.4.10）。可迁移但可读性差，建议配 `get_*` 访问器。
 8. **价格与价格信心分离**：市场同时有“价格”和“对价格的信心”，信心的均值回归防止价格被一次性冲击打飞。★★★★。
 9. **期望概率 vs 实际概率**：需求计划（expected）与实际满足（actual）分离，并做指数平滑（`alice_sat_delay_factor`），是“配给制 + 价格”的廉价替代。★★★★。

@@ -280,7 +280,7 @@
 - **新蓝图如何保留/升级**：`14` §3 四本账（人口/物料/物种/营养）+ 三处检查；把“承接超 800 步未完成工单=0”“死亡均为寿终”这类业务不变量纳入长跑输出；物种账从实物账本推导（一次死亡一次产粮的 L25 修复）；每个长跑输出 `audit_violations=0`。交叉：`frontier` 的 `Roster.audit`、`life-bench` 的 `census`；反面：`Worlds` 文化 Merge/Unmerge 不守恒、`Neighborly` 死者不销毁。
 
 ### K-04 中途存读/重启逐字段比较：半程 JSON 读档续跑，期末编码逐字段一致
-- **证据**：`verification.md:5,33-35,47`：半程保存 → 从副本续跑到期末 → 与原世界逐字段比较编码；`life-bench.md:59` 在中点与末步各做一次 encode/JSON/decode/re-encode 并比较完整存档；`verification.md:20,35` 真实离线 Worker 在交货前后/独木舟上多次重启；`HAANDOFF.md:58` Worker 与本地在 440/820 步一致（部分）。
+- **证据**：`verification.md:5,33-35,47`：半程保存 → 从副本续跑到期末 → 与原世界逐字段比较编码；`life-bench.md:59` 在中点与末步各做一次 encode/JSON/decode/re-encode 并比较完整存档；`verification.md:20,35` 真实离线 Worker 在交货前后/独木舟上多次重启；`HANDOFF.md:58` Worker 与本地在 440/820 步一致（部分）。
 - **为什么有效**：覆盖序列化白名单漏字段、派生缓存未重建、Worker 镜像不同步、换槽/死亡路径等“只在读档后出现”的问题；比单测更接近真实使用。
 - **新蓝图如何保留/升级**：`14` §5/§6 固定为发布门（长跑必须中点和期末各一次存读对照，覆盖死亡/换槽/交付/撤港/政变时刻）；对比较失败输出“第一处不同字段/偏移”；配合样例档 CI（草案 L14/L35）。交叉：`project-alice` 1826 天存读等价、`widelands` `Script requests save to:` 重启循环、`mindustry` revision 迁移、`zhulu` 快照 v5。
 
@@ -310,7 +310,7 @@
 - **新蓝图如何保留/升级**：`11` 观察器“所知 vs 世界事实”两栏、个人史 `Event` 的 `cause_ids` 必须保真；`06` 给死者在档案中可查；把“被拒原因/候选列表/消息来源”写成强制事实；加入“可解释 UI”截图/文本回归（参考 zhulu 的 `MainReason/DetailedFormula`）；禁止用滚动日志/编年史冒充个人史（`current-architecture.md:52`：“将卷动日志当成生平会丢人、丢因果”）。交叉：`zhulu` 可解释 UI + 确定性骰、`ss14` ViewVariables、`dfhack` 只读检查。
 
 ### K-10 V2 统一循环与关系表：世界事实→线索→观察/消息→判断→意图→可行性→裁决→提交→事实
-- **证据**：`design-v2-contracts.md:127-149`；`docs/behavior.md:5-28,38-67`（决策表、分层与迟滞、需求与评分、线索/观察/消息/信念、关系表与 `when`）；`founders-rules-v2.md`（V2 模块分块：`roster/facts/jobs/custody/perception/realms/stacks`）；`development 文档详细版.md:229`（效用评分 `x²/(x²+k²)`、迟滞阈值、生命危险/目标消失/工单取消可抢占、同分按稳定规则排序、记录前两项与首个被拒原因）。
+- **证据**：`design-v2-contracts.md:127-149`；`前作/docs/behavior.md:5-28,38-67`（决策表、分层与迟滞、需求与评分、线索/观察/消息/信念、关系表与 `when`）；`founders-rules-v2.md`（V2 模块分块：`roster/facts/jobs/custody/perception/realms/stacks`）；`开发文档详细版.md:229`（效用评分 `x²/(x²+k²)`、迟滞阈值、生命危险/目标消失/工单取消可抢占、同分按稳定规则排序、记录前两项与首个被拒原因）。
 - **为什么有效**：把“世界事实”与“个体所知”分开；让感知、决策、裁决、提交有固定顺序；关系表使扩展物种不必写 `if kind`（虽然前作落地仍不完整）。
 - **新蓝图如何保留/升级**：`05` 九阶段循环是主干；补 `canSense/canReach/canContact` 三查询、`Intent` 读取版本、裁决复核（草案 L10）、关系表 `when` 的条件/冷却/互斥（防 `neighborly` 高频离婚式 bug）、行为片段/模板复用（`veloren` Action 组合子）。交叉：`rain world` 关系表+AI 模块、`rim-rs` ThinkTree/WorkGiver、`DF` needs/focus/念头、`Cataclysm-DDA` 刺激与情绪。
 
@@ -384,7 +384,7 @@
 | 17 | 规模目标：1M 格+100k 单位内存≈51 MB；4M 格+200k 单位≈118 MB；每 tick 预算合计≈9.1 ms（上限 20 ms）；HPA* 500 次查询≈0.3 ms | `审查/reports/09-scale-target.md:85-112` | **前作推算** | 文档自称“所有数字都是可复核的预算推算，不是感觉”；基于 40 B/单位、SoA 假设；未实测 | 作为设计预算草稿；新蓝图 13 的预算表标【推算·待实测】，M1/M13 实测后替换；不可写成“前作实测 9.1ms” |
 | 18 | 测试数：158（试玩）→392（M0）→463（Wave1）→497（Wave2）→544→584→600 Node + 36 故事；`npm run check` 0 错误；Worker 与本地 440/820 步一致 | `HANDOFF.md:58`；`git log`；`verification.md:20,35,55`；`strata-build.md:66` | **前作实测（计数）** | 计数对应不同提交/构建；测试数不衡量行为覆盖（见 L-11）；`strata` 为 smoke | 不得把测试数当质量指标；引用时绑定提交；新蓝图用 MUST→测试映射与未覆盖清单 |
 | 19 | strata：35 物种、24 biome、63 个独立 SVG 图标、`strata.exe`≈8.3 MiB、31 个 `InstancedMesh` 批、5000+ 实例逐帧组装、31 draw call（旧版 3 次）；`go test ./...`、`go vet`、`tsc` 0 错误、Chrome 零控制台错误 | `前作/docs/strata-build.md:57-67`；`render-art-direction` 笔记 Consequences；`strata-roadmap.md:10`；`ecosystem-simulation:3` | **前作代码事实 + 冒烟实测** | 31 draw call/5000 实例来自实现笔记；未给出三档吞吐/帧率/内存实测；“掉帧/SwiftShader”未在前作文件核到（见 4.3）；六步路线图仅 1 步完成 | 可作为“3D 切片可行但成本高”的定性证据；不得把 `strata` 冒烟当完整迁移验收 |
-| 20 | 默认开局 256×160（`HANDOFF.md:12`）vs 1024² 千川沃野（`下一步和当前.md:8`；`development 文档:88`） | 两文并存 | **旧构建/版本差异** | `current-architecture.md:68` 明言 HANDOFF 的 256×160 等“不能代表本次构建” | 蓝图不得引用 256×160 为“当前默认”；以 `下一步和当前.md:8` / `development 文档:88` 为准并注明 |
+| 20 | 默认开局 256×160（`HANDOFF.md:12`）vs 1024² 千川沃野（`下一步和当前.md:8`；`开发文档详细版.md:88`） | 两文并存 | **旧构建/版本差异** | `current-architecture.md:68` 明言 HANDOFF 的 256×160 等“不能代表本次构建” | 蓝图不得引用 256×160 为“当前默认”；以 `下一步和当前.md:8` / `开发文档详细版.md:88` 为准并注明 |
 | 21 | “输入长度上限 9600 万”“SwiftShader 掉帧”“3D 版 31 draw call 仍掉帧” | 草案 `15-经验教训清单.md:188-193,298-303` 标“复盘记录” | **未找到依据 / 部分无源** | “9600 万”在 `前作/docs`、`docs/research`、`HANDOFF`、`下一步和当前`、`.agents/notes` 中未检索到；“SwiftShader”在前作文档/笔记/`strata` 中未检索到（仅草案出现）；31 draw call/5000 实例有笔记，但“仍掉帧”无实测数字 | 标 `[待验证]` 或删除；不得进入 15 号正文断言；如需保留，列为“待补最小复现” |
 | 22 | “20 万乡民”压力档（V1 2048²） | `audit-life-behavior.md:58`；`strata-roadmap.md:10`；`HANDOFF.md:30` | **旧构建实测（V1 抽象人口）** | 每人 7 字节、无姓名/亲属/经历；`strata-roadmap.md:10` 明言“不能抵作 V2 具名人或新世界数据”；`docs/bench.md` 的档位按独立乡民计数 | 只能作为“压力档/历史”出现，蓝图 01/13 需标明“压力模式”且非默认；对应 C-19/开放问题 Q-03 |
 
@@ -392,7 +392,7 @@
 
 草案 `15-经验教训清单.md:3-4,338-346,408-444` 把约 20 余条标为“复盘记录”并要求 M0 前补五项。本稿逐条查找后认为：**其中多数其实已有前作主锚点，只是未写到文件行号；真正缺源的是少数。** 按草案编号：
 
-- **已有主锚、建议直接回填文件行**：L01（`docs/research/current-architecture.md:7,19,43-54`；`HANDOFF.md:26-32`）；L03 的数字（`docs/research/jobs-and-logistics.md:17`：31/25/6）；L04（`开发文档详细版.md:109-110` P03/P04；`population-audit.md:55-70` 拓荒 25→9/25 人记录）；L05（`experiment-baselines.md:14-32`：152/140/0；`development:111` P05）；L06（`experiment-baselines.md:40-52` B3：龙 42/78 秒在 `motion-and-light` 与 `creature-interaction-audit:29`；同桶 64 在 `docs/simulation.md:70` 与 `creature-interaction-audit:37`；`development:112` P06）；L07（`motion-and-light.md:3`；`development:113` P07；`creature-interaction-audit:29` 21.4 秒）；L08（`current-architecture.md:43`；`development:118` P12；`docs/observer.md:29` 死者页；`verification.md:49-55` 档案驱逐/累计）；L09（`experiment-navigation.md:11-14,18-25,52`）；L10（`politics-research.md:3,11-15`；`development:115` P09）；L11（`audit-civilization-render:79-83` 战争保底 1 人、`:81` 灭国路径；`life-bench.md:37` 360/462/1451 首次宣战/吞并/消亡；`development:116` P10）；L12（`docs/simulation.md:61-69` 与 `docs/climate.md` 河床/河网；`development:117` P11）；L13（`HANDOFF.md:62` 第 3 条；`founders-release-checks` 笔记）；L14（`audit-life-behavior.md:344`：World V1/Agents V5/Population V3；`HANDOFF.md:32`；但“9600 万”未核到）；L15（`development:119` P13 33.17 步/秒；`HANDOFF.md:32` 32 MiB 估算；`docs/bench.md:12-20` P95 4.40）；L16（`tool-icons.md:7,28`；`strata-roadmap.md:10`）；L17/L18/L19/L20（`strata` 源码：`strata/web/terrain/flora.ts:272` 附近 `tree()` 单位、`strata/web/terrain/water.ts:23-25` 共享角点平均、`strata/web/models.ts:155` `species[a.Kind] ?? fallback`、`strata/sim/index.go:50,84` `dims`；均标“本会话修复”）；L21（`committed-speed` 笔记；`docs/bench.md:42`）；L23（`HANDOFF.md:30`；`population-audit.md:37-43`）；L25（`verification.md:51` 54/68 与物种捕获 0）；L27（`verification.md:16` 3/6/10 木对照；`下一步和当前.md:31` 采矿 10 vs 13；研究值溢出）；L30（`render-art-direction` 笔记 Consequences；但“SwiftShader”未核到）；L31（`life-bench.md:59` 编年史只记首次收获；`verification.md:47` 累计事实不能用期末条数）；L32（`verification.md:47` 承接超 800 步工单；`development:119`）；L33（`verification.md:18` 每四十步复查 152/111/145/170）；L34（`verification.md:14` 六座新镇零木、镇 4316 有 18 木仅 5 人；无自然救济）；L35（`verification.md:53`）；L36（`founders-release-checks` 笔记）。
+- **已有主锚、建议直接回填文件行**：L01（`docs/research/current-architecture.md:7,19,43-54`；`HANDOFF.md:26-32`）；L03 的数字（`docs/research/jobs-and-logistics.md:17`：31/25/6）；L04（`开发文档详细版.md:109-110` P03/P04；`population-audit.md:55-70` 拓荒 25→9/25 人记录）；L05（`experiment-baselines.md:14-32`：152/140/0；`开发文档详细版.md:111` P05）；L06（`experiment-baselines.md:40-52` B3：龙 42/78 秒在 `motion-and-light.md` 与 `creature-interaction-audit.md:7-16`；同桶 64 在 `docs/simulation.md:70` 与 `creature-interaction-audit:37`；`开发文档详细版.md:112` P06）；L07（`motion-and-light.md:3`；`开发文档详细版.md:113` P07；`creature-interaction-audit:29` 21.4 秒）；L08（`current-architecture.md:43`；`开发文档详细版.md:118` P12；`docs/observer.md:29` 死者页；`verification.md:49-55` 档案驱逐/累计）；L09（`experiment-navigation.md:11-14,18-25,52`）；L10（`politics-research.md:3,11-15`；`开发文档详细版.md:115` P09）；L11（`audit-civilization-render:79-83` 战争保底 1 人、`:81` 灭国路径；`life-bench.md:36` 360/462/1451 首次宣战/吞并/消亡；`开发文档详细版.md:116` P10）；L12（`docs/simulation.md:61-69` 与 `docs/climate.md` 河床/河网；`开发文档详细版.md:117` P11）；L13（`HANDOFF.md:62` 第 3 条；`founders-release-checks` 笔记）；L14（`audit-life-behavior.md:344`：World V1/Agents V5/Population V3；`HANDOFF.md:32`；但“9600 万”未核到）；L15（`开发文档详细版.md:119` P13 33.17 步/秒；`HANDOFF.md:32` 32 MiB 估算；`docs/bench.md:12-20` P95 4.40）；L16（`tool-icons.md:7,28`；`strata-roadmap.md:10`）；L17/L18/L19/L20（`strata` 源码：`strata/web/terrain/flora.ts:272` 附近 `tree()` 单位、`strata/web/terrain/water.ts:23-25` 共享角点平均、`strata/web/models.ts:155` `species[a.Kind] ?? fallback`、`strata/sim/index.go:50,84` `dims`；均标“本会话修复”）；L21（`committed-speed` 笔记；`docs/bench.md:42`）；L23（`HANDOFF.md:30`；`population-audit.md:37-43`）；L25（`verification.md:51` 54/68 与物种捕获 0）；L27（`verification.md:16` 3/6/10 木对照；`下一步和当前.md:31` 采矿 10 vs 13；研究值溢出）；L30（`render-art-direction` 笔记 Consequences；但“SwiftShader”未核到）；L31（`life-bench.md:59` 编年史只记首次收获；`verification.md:47` 累计事实不能用期末条数）；L32（`verification.md:47` 承接超 800 步工单；`开发文档详细版.md:119`）；L33（`verification.md:18` 每四十步复查 152/111/145/170）；L34（`verification.md:14,33` 六座新镇零木、镇 4316 有 18 木仅 5 人；无自然救济）；L35（`verification.md:53`）；L36（`founders-release-checks` 笔记）。
 - **只有对话记录/无独立文件（保留“复盘记录”标签）**：L20（并行编辑 `dims` 遮蔽）与 L24（子进程上下文耗尽）本来就没有文件，仅能在会话记录/任务卡中复核；建议保留并要求“任务卡模板 + 失败记录”作为证据，而不是假称已核实。
 - **仍查无实据/需降级**：草案 L14 的“输入长度上限 9600 万”；L30 的“SwiftShader 掉帧/31 draw call 仍掉帧”（31 draw call 有笔记，但“仍掉帧”无数据）；草案 §1.2 中凡带“复盘记录”但未在 §3.1 索引对应的细节，应逐项按上表处理。
 
@@ -445,7 +445,7 @@
 
 - `SUMMARY.md` 的“避坑 Top 3”只能支撑“方向性/存在性”结论；涉及**具体参数、阈值、算法公式**（如 `9.9 ms`、某常量、某公式）必须回读对应 `REPORT.md`/`ESSENCE.md`/`APPENDIX.md` 或 `synthesis/themes/` 专题，并在蓝图中标 `[依据: 项目-id REPORT.md §x]`。
 - 43 项目中有不少本身是半成品/实验型（如 19-citybound、10-project-porcupine、w02-stella-dei-itch、28-cultivation-world-sim、30-worldbox-llm），其“避坑”是反面教材，不能当作正面依据；也有商业游戏逆向/二手资料（WorldBox/DF 相关），只能证明“公开声称或第三方观察”，不能证明闭源内部实现——这一点前作已写明（`前作/下一步和当前.md:37`：“第三方扩展不能证明商业游戏内部实现”）。
-- 前作文档对“公开源码/开发者日志/第三方模组/实验”四种证据的分层（`next.md:37`）与调研报告的 `[推断]/[待验证]` 标记应统一写入蓝图 00 的证据等级约定（PL-09）。
+- 前作文档对“公开源码/开发者日志/第三方模组/实验”四种证据的分层（`前作/下一步和当前.md:37`）与调研报告的 `[推断]/[待验证]` 标记应统一写入蓝图 00 的证据等级约定（PL-09）。
 
 ---
 
@@ -493,3 +493,53 @@
 - **PL-24（12-确定性存档与重放）**：把 PL-06 的确定性口径写成 D1–D8 的前置声明（解决 C-02 的表述矛盾）；把“证据台账行 ID”与 `build/data_hash` 写入重放报告；`world_hash` 覆盖清单补齐（GAP-19）。
 - **PL-25（02-技术栈与架构 / 05 / 06 / 07 / 08）**：按 PL-05 的类型登记表修正“类型各自声明”（C-07）；在 06/08 增“聚合必须可展开为成员 ID”“死者档案可查”“每城多工地可配置”等来自 L-03/L-15/L-17 的条文；05 的关系表加 `when` 冷却/互斥与“失败也进冷却”（GAP-08）。
 - **优先级**：R1 必须做：**PL-01、PL-02、PL-03（15）；PL-05、PL-06、PL-08、PL-09（00）；PL-12、PL-13（16）；PL-16、PL-17、PL-18、PL-22（14）**。R2/R3 做：其余 PL。理由：这 13 条直接封堵 L-03/L-04/L-07/L-09/L-10/L-11/L-12/L-17/L-18 的重演，且与 `00-baseline-review` 的 8 条严重冲突裁决（C-01/02/03/04/07/15/16/23）互不打架【归纳】。
+
+---
+
+## 7. 开放问题与给主进程的裁决请求
+
+> **说明**：按本任务“可写仅限 `research-prior-lessons.md` 与 `research-prior-lessons-SUMMARY.md`”的硬约束，本稿**没有直接修改 `synthesis/blueprint/INBOX.md`**。下方 7.2 给出 3 条可直接追加到 INBOX 的记录（格式与文件头一致），请主进程代录或授权后追加。
+
+### 7.1 裁决请求（DR-01 … DR-08）
+
+| ID | 问题 | 本稿建议 | 需要主进程裁决什么 |
+|---|---|---|---|
+| **DR-01** | `L-xx` 根因层与草案 `L01–L36` 如何共存？ | 采用“双层编号”：`L-xx`（根因，写在 15 号新增 §1.5）与 `L01–L36`（规则）互链；其它章节引用规则时用 `L03`，引用根因时用 `L-xx`，避免读者混用 | 是否同意双层编号；若不同意，给出统一改名方案（如根因改 `R-01`） |
+| **DR-02** | 前作数字的处置：保留旧 V1 数字，还是全部迁出台账？ | 保留在 `evidence-ledger.md` 但标 `【旧构建/旧规则】`；蓝图 13/14 的“前作基线”只引 V2 20,000 步（EV-05）；两套 bench 表只保留 bench.md 一套作历史参照，另一套注明差异 | 批准台账为唯一数字来源；决定 #1/#2 两套 bench 哪套作“唯一历史参照” |
+| **DR-03** | 是否允许在 15 号新增 L37–L40（PL-04）并重写“复盘记录”状态？ | 同意；把 §4.3 的核实结果作为 R1 的 15 号修订输入 | 谁拥有 15 号（R1 章节子进程/主进程）；是否允许其改写 L01–L36 条目 |
+| **DR-04** | 蓝图对前作数字/经验是否统一加“状态戳”？ | 强制：`【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】` 六档，加 `[依据: …]` 行内锚点；无戳数字视为未验证（PL-09） | 是否把该约定写入 00 铁律/证据等级并让 R3 做脚本检查 |
+| **DR-05** | 哪些前作常量继续沿用？ | 建议沿用：`1 格=4 米`、`10 tick/s=1×`、`400 tick=1 年`、`DAY_TICKS=240`、种子 135/136/3271/1024² 的可对照命名（只作复现用，不作验收阈值）；不沿用：50,000–200,000 抽象乡民、`MAX_TOWNS=48` 等上限、6 texel/格纹理、16×16 营地锁区 | 主进程确认常量清单与“前作对照种子是否迁移” |
+| **DR-06** | 是否要求每个研究/原型结论必须“原型迁移门”才能进蓝图？ | 同意（PL-21）：蓝图正文引用原型结论必须附 fixture+test+差异说明，或标 `[原型未迁移]`；`17` 索引同步标状态 | 是否将其写入 R1 子进程任务书与 R3 门禁 |
+| **DR-07** | 证据等级与“商业游戏闭源”边界是否统一写入 00？ | 采用前作已写明的分层：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断；来源于闭源游戏的机制只能写“公开声称/第三方观察”，不得写“内部实现是……” | 主进程确认条款文本；是否与 `00-baseline-review` §6.2 证据等级合并表述 |
+| **DR-08** | 是否把前作长跑/基准命令与种子迁入新项目作为“历史对照脚本”（不进验收阈值）？ | 建议迁入 `tools/legacy/` 或 `docs/evidence/legacy/`，仅作对照与案例；新项目 `wb_headless` 用 Rust 重写同口径脚本；旧 JS 脚本不进入新项目构建链 | 主进程决定是否保留旧脚本、放哪里、是否随仓库发布 |
+
+### 7.2 可直接追加到 INBOX 的条目（建议主进程代录）
+
+```markdown
+## [2026-12-17T18:00] from=research-prior-lessons type=finding
+- 摘要：前作两轮停在半路的主因是 18 条根因（L-01…L-18）而非单一技术栈；其中双真源/多内核镜像、身份与显示脱节、广度先于深度、验证/数字口径失守四类会直接在新蓝图重演。
+- 证据：E:/worldbox-审查/reports/00-architecture.md:33-57,76-105,122-146,160-166；E:/worldbox/docs/research/audit-life-behavior-2026-12-15.md:58,76,98,325-363；E:/worldbox/docs/research/verification.md:5-20；E:/新worldbox项目调查/参考项目/synthesis/blueprint/research-prior-lessons.md §2
+- 影响范围：15-经验教训清单、00-总纲要、16-里程碑路线图、14-测试与验证策略、13-性能工程与基准
+- 建议：R1 前在 15 号增补根因层 L-xx 与“证据状态/调研交叉/对应门禁”三列；00 增唯一来源表与数字戳；16 设垂直切片门 V0 与规模基线前置；14 增加官方入口三剧本、内容质量门、演出诚实性测试与幽灵人口守卫（见 PL-01…PL-22）。
+
+## [2026-12-17T18:05] from=research-prior-lessons type=correction
+- 摘要：前作数字存在两套不一致的三档 bench 表，且蓝图 14 §4.1 的“前作基线”仍用 V1 十年旧规则数字；`9600 万`、`SwiftShader 掉帧` 在前作文件中未找到依据。
+- 证据：E:/worldbox/docs/bench.md:12-20 vs E:/worldbox/开发文档详细版.md:404-412；E:/worldbox/docs/life-bench.md:12-37 vs E:/worldbox/docs/research/verification.md:5-20；E:/新worldbox项目调查/参考项目/从零开始的全新worldbox文档大全（也是最初的草案）/14-测试与验证策略.md:146-160；research-prior-lessons.md §4.2-4.3
+- 影响范围：14-测试与验证策略、13-性能工程与基准、15-经验教训清单
+- 建议：建立 synthesis/blueprint/evidence-ledger.md 作为唯一数字来源；14 §4.1 前作基线改为 V2 20,000 步结果并带构建戳；对未找到依据的数字标 [待验证] 或删除（C-19 的具体落点）。
+
+## [2026-12-17T18:10] from=research-prior-lessons type=decision-request
+- 摘要：请裁决 15 号编号体系（L-xx 根因层 + L01–L36 规则层双层是否可行）、证据状态六档是否写入 00、以及是否强制“研究原型迁移门”。
+- 证据：research-prior-lessons.md §6 PL-01/PL-02/PL-09/PL-21、§7 DR-01/DR-04/DR-06
+- 影响范围：R1 全部章节子进程、R3 验证门禁
+- 建议：主进程在 R0 一并裁决，并把结论合入 SHARED_CONTEXT 与 15/00 的 R1 任务书。
+```
+
+---
+
+## 8. 方法与局限
+
+- **已读**：`前作/HANDOFF.md`、`下一步和当前.md`、`最初要求.txt`、`开发文档详细版.md`（§0–§6、§14–§15 等关键段）、`参考资料大全.md`（开头与目录）；`前作/docs/simulation.md`、`bench.md`、`life-bench.md`、`ecology.md`、`agents`/`observer`/`behavior`/`jobs-v2.md` 与 `design-v2-contracts.md` 相关段；`前作/docs/research/` 下 `current-architecture.md`、`verification.md`、`audit-life-behavior-2026-12-15.md`、`audit-civilization-render-2026-12-15.md`、`creature-interaction-audit.md`、`experiment-baselines.md`、`population-audit.md`、`politics-research.md`、`experiment-navigation.md`、`jobs-and-logistics.md`、`behavior-research.md`、`motion-and-light.md`、`ecosystem-simulation-2026-12-15.md`、`render-stack-2026-12-15.md`、`art-direction-2026-12-15.md`、`strata-roadmap.md`、`external-algorithms-2026-12-15.md`（Top 15 段）；`前作/docs/strata-build.md`；`审查/reports/00-architecture.md`、`09-scale-target.md` 全文与 `01/03/04/06/07/08` 的目录；`前作/.agents/notes/` 下 `blueprint-2d-rust.md`、`strata-native.md`、`founders-rules-v2.md`、`render-art-direction.md`、`founders-release-checks.md`、`committed-speed.md`、`tool-icons.md` 等；43 份 `reports/<id>/SUMMARY.md` 的“避坑与不要照抄 Top 3”与关键项目 Top 5；草案 `00/13/14/15/16` 的相关段；`00-baseline-review.md` 全文。
+- **未读/未运行**：未运行前作任何脚本/测试；未逐份回读 43 份 `REPORT.md`/`ESSENCE.md`/`DEEP_DIVE_*.md`；未读前作 `src/` 全部源码（只通过审计/研究文档读取代码事实，另回读 `strata` 4 处小锚点）；未读 `docs/research/` 中 `experiment-coast.md`、`experiment-families.md`、`experiment-exposure.md`、`experiment-harvest.md`、`settlement-chains.md`、`biome-research.md`、`dwarf-fortress.md` 等全文（仅在他人文档转述处引用，并在相关条目中保留“转述”性质）。
+- **可靠性声明**：本稿中的【前作实测】数字均来自前作文件记录，本稿未复跑；【前作推算】数字已明确标出；【调研摘要】只到 `SUMMARY.md` 行级，未回读原报告；【推断】【归纳】已逐处标注。前作文件 mtime 与报告头时间冲突时以 git/报告头为准。所有引用行号在 2026-12-17 读取时存在；若后续前作目录变化，以本稿给出的文件名/小节为准重新定位。
+- **与 `00-baseline-review.md` 的关系**：本稿不重复其 C-01…C-27、GAP-01…GAP-24 的登记与裁决建议，只在需要处引用编号（如 C-19、C-16、C-22、C-01/04/07/08/09/26、GAP-02/04/08/09/13/15/19/23）；R1 执行时以 `00-baseline-review` 的 §3.2/§4 为冲突与缺口总表，以本稿 §2–§6 为根因、保留做法、数字台账与门禁细化。

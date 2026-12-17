@@ -489,3 +489,159 @@ Family::plan (市场搜寻)
 **注意 `RoughLocation` 解析是「消息驱动」而非同步调用**：Family 的 `site()` 返回 `self.home.into()`（`family/mod.rs:120-122`），Building 的 `resolve` 返回 `Done(self.location, lot.center_point())`（`buildings/mod.rs:287-291`），车道 `resolve` 返回 `location` 与其 `length/2` 处的坐标（`road_pathfinding/mod.rs:124-134`）。`resolve_as_location` 若遇到 `SameAs` 会把 `requester` 原样转发（`pathfinding/mod.rs:373-375`），所以 `Trip` 收到回调时 `rough_location` 参数始终是**最初请求的那个 `RoughLocationID`**（`Trip::location_resolved` 用它判断是源还是目的）。这一「链式转发 + 原 ID 回传」是全家桶粗位置解析的基本机制。
 
 ---
+
+## 5. 客户端程序化建筑、KnownState 增量同步与 WASM 同构 UI Actor
+
+### 5.1 同构架构：Rust/WASM 导出表与 JS 调用面的「漂移」
+
+浏览器端不是「一个 JS 前端」，而是**节点 1 的 ActorSystem 编译成 WASM 运行在主线程**，React 只负责把状态画出来。Rust 侧通过 `stdweb` 的 `#[js_export]`（`#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), js_export)]`）导出普通函数，函数内部一律 `let system = unsafe { &mut *SYSTEM };` 取全局单例，再 `world.send` 给 Actor（`cb_browser_ui/src/lib.rs:37-38, 40-41`）。完整的导出清单（`grep js_export` 核对）：
+
+| 模块 | 导出函数（`:行号`） | 作用 |
+|---|---|---|
+| `lib.rs` | `start`（`:41`） | 启动整个 WASM 系统；建节点 1、`setup_common`、spawn 各 UI Actor、`request_animation_frame` 循环 |
+| | `point_in_area`（`:165`） | JS 命中测试：点是否在多边形 `Area` 内 |
+| | `point_close_to_path`（`:171`） | JS 命中测试：点是否在路径左右距离带内 |
+| `planning_browser` | `start_new_gesture`（`:22`）、`with_control_point_added`（`:40`）、`set_intent`（`:63`）、`undo`（`:81`）、`redo`（`:88`）、`implement_project`（`:95`）、`start_new_project`（`:102`）、`new_road_intent`（`:111`）、`new_zone_intent`（`:122`） | 手势/项目/撤销/意图工厂 |
+| `debug` | `plan_grid`（`:14`）、`spawn_cars`（`:63`）、`get_newest_log_messages`（`:124`） | 调试压测与日志拉取 |
+| `land_use_browser` | `get_building_info`（`:18`） | 点选建筑时向该建筑发 `get_ui_info` |
+| `households_browser` | `get_household_info`（`:8`） | 向家庭发 `get_ui_info`（其 `on_household_ui_info` 的 `js!` 块整体被注释，见 `households_browser/mod.rs:30-34`，当前无可见效果） |
+| `time_browser` | `set_sim_speed`（`:13`） | `TimeID::global_first(world).set_speed(new_speed, world)` |
+
+JS 侧的调用约定在 `cb_browser_ui/src/citybound.tsx`：`declare module '../target/wasm32-unknown-unknown/release/cb_browser_ui'`（`:57-74`）声明 `CBRustAPI`，`import('../target/wasm32-unknown-unknown/release/cb_browser_ui').then(mod => mod.default)` 动态加载（`:122`）赋给 `window.cbRustBrowser`（`:123`），渲染 React 根组件后调用 `cbRustBrowser.start()`（`:233`）。注意 `:122` 用的是**相对 `src/` 的 `../target/...`**，而 `build-rust` 脚本（`package.json:6`）是 `cargo-web build --release && node copyWasm.js`，`copyWasm.js:1-3` 把 `target/wasm32-unknown-unknown/release/cb_browser_ui.wasm` 拷到 `dist/cb_browser_ui.wasm`；`Web.toml:1` 指定 `default-target = "wasm32-unknown-unknown"`。打包产物 `cb_browser_ui/dist/` 由 `cb_server/browser_ui_server.rs:4-6` 的 `RustEmbed` 嵌进服务端二进制。
+
+**双向通信**：JS→Rust 只能调上面的导出函数；Rust→JS 不走返回值，而是直接在 Actor handler 里 `js! { window.cbReactApp.boundSetState(oldState => update(oldState, {...})) }`，用 `immutability-helper` 的 `update`（`window.update` 在 `citybound.tsx:120` 暴露）把局部补丁合进 React state。每帧结束时 `MainLoop::frame` 另把 `networkingTurns / queueLengths / messageStats` 注入 `state.system` 并调 `window.cbReactApp.onFrame()`（`lib.rs:131-141`；`citybound.tsx:170-175` 里 `onFrame` 只做相机更新与渲染）。`index.html:41-58` 定义 `window.cbNetworkSettings = { batchMessageBytes, acceptableTurnDistance, skipTurnsPerTurnAhead }`，来自 `browser_ui_server.rs:19-32` 对 `CB_VERSION / CB_BATCH_MESSAGE_BYTES / CB_ACCEPTABLE_TURN_DISTANCE / CB_SKIP_TURNS_PER_TURN_AHEAD` 的模板替换；`window.cbversion` 同处注入。前端依赖极简（`package.json:10-23`：React 16、antd 3、gl-matrix、monet 渲染器、msgpack-lite、mousetrap、stacktrace-js），构建用 parcel（`build-js`，`:3-4`）。
+
+**前端与 Rust 导出已经「漂移」**（这是本深挖新确认的完整性问题，主报告未提）：
+1. `citybound.tsx:67,70,71,72` 的 `CBRustAPI` 接口声明了 `move_gesture_point`、`insert_control_point`、`split_gesture`、`set_n_lanes`，调用方分别在 `planning_browser/ControlPoints.tsx:12`、`transport_planning/InsertControlPointInteractable.tsx:11`、`transport_planning/SplitControlPointInteractable.tsx:10`、`transport_planning/ChangeNLanesInteractable.tsx:11`。但 `cb_browser_ui/src/planning_browser/mod.rs` 的 9 个 `js_export` 中**没有这四个函数**（上表已核）。一旦用户触发「拖动控制点 / 插入控制点 / 拆分手势 / 改车道数」中的任何交互，JS 会调用 `undefined(...)` 抛 `TypeError`；而 TypeScript 因接口声明齐全而编译通过。说明这四个 Rust 侧实现被删除或从未合入，而 TSX 仍引用。
+2. `planning_browser/PlanningMenu.tsx:30-47` 的 `undo` 回调里直接引用 `oldState.planning...` 与 `update(oldState, …)`，两者都不是该模块作用域内的变量（`update` 仅在 `citybound.tsx:120` 挂到 `window`，未 import）。该分支在 `currentProject` 非空时必然抛 `ReferenceError`；而且它包在 `useCallback` 里，这个异常只在按下撤销快捷键时爆出。同一文件在 `:10`、`Planning.tsx:6`、`ControlPoints.tsx:6` 从 `'../wasm32-unknown-unknown/release/cb_browser_ui'`（相对 `src/planning_browser/` 即 `src/wasm32-unknown-unknown/...`）导入类型，与 `citybound.tsx:57` 声明的 `../target/...` 模块名不一致；这些是纯类型导入，parcel 大概率会擦除故运行时不受影响（`[推断]`）。
+3. `debug/Debug.js:19` 初始 `logText: []`（数组），而 Rust `LogUI` 收到的 `text` 是 `CString`（字符串）并做 `t + text` 拼接（`debug/mod.rs:104`）：首次拼接时 `[] + "..."` 被 JS 强转为字符串，恰好没炸，但初始态类型不一致；加上下面 §7 的 `Log::get_after` 下溢，日志面板在日志不足 500 条时实际收不到任何内容（release WASM 下）。
+
+### 5.2 程序化建筑：规则引擎与「为何在客户端生成」
+
+**分工**：建筑几何是「地块 + 风格 + 规则 + `original_lot_id`」的纯函数，因此**服务端只算 footprint 面积用于排除植被**，真正的网格在客户端 `BrowserLandUseUI` 里生成。服务端 `footprint_area(lot, style, extra_padding)`（`cb_simulation/src/land_use/buildings/architecture/mod.rs:83-97`）对 `Field` 返回整个地块，其余用 `seed(lot.original_lot_id)` 驱动的 `generate_house_footprint`（`footprint_dimensions`：`FamilyHouse` 12×8m，其他 15×10m，`:31-36`；`ideal_lot_shape`：`FamilyHouse` 20×30/0.5、`GroceryShop` 15×20、`Field` 50×100/0.1 等，`:20-29`）。它在 `environment/vegetation/mod.rs` 的 `calculate_prototypes` 里被调用，用来从植被候选位置里扣掉建筑占地。
+
+**客户端触发链**：
+```
+Construction 组内 Construct(LotPrototype)
+  └─ LotPrototype::construct (land_use/construction/mod.rs:12-25)
+        ├─ occupancy==Vacant → VacantLotID::spawn
+        └─ occupancy==Occupied(style) → BuildingID::spawn(style, lot)
+              └─ Building::spawn (buildings/mod.rs:80-101)
+                    └─ rendering::on_add(id, lot, vec![], style, world)          // :87
+                          └─ LandUseUIID::global_broadcast(world).on_building_constructed(...)  // rendering/mod.rs:20-33
+                                └─ [节点1] BrowserLandUseUI::on_building_constructed (land_use_browser/mod.rs:68-137)
+                                      └─ build_building(lot, style, &self.architecture_rules, households, world)
+                                            → BuildingGeometry { meshes: HashMap<BuildingMaterial, Mesh>, props: HashMap<BuildingProp, Vec<Instance>> }
+                                      └─ js! boundSetState: landUse.rendering.buildingMeshes[mat][id] = $set(to_js_mesh(&mesh))
+                                                           landUse.rendering.buildingProps[propType][id] = $set(flatten_instances(&instances))
+                                                           households.buildingPositions/Shapes[id] = $set(...)
+```
+（`land_use_browser/mod.rs:76-136`；`LandUseUI` trait 定义见 `cb_simulation/src/land_use/ui/mod.rs:8`。）`Building::spawn` 还先 `debug("Spawned building")` 并 `wake_up_in(10 minutes)` 尝试连接最近道路（`buildings/mod.rs:82-90`）。`add_household`/`remove_household` 会 `rendering::on_destroy` + `on_add` 重新广播一次（`:122-135`），也就是**每次住户入/出楼都会让客户端整栋楼重新生成几何**（`build_building` 是确定性纯函数，结果相同，但调用成本照付）。拆楼走 `rendering::on_destroy` → `on_building_destructed`（`land_use_browser/mod.rs:139-163`）对 `ALL_MATERIALS` 与 `ALL_PROP_TYPES` 的每个键 `$unset` 该建筑 id（并在 `households` 里 `$unset` 位置）。`architecture::spawn` 注册 `ConfigManager<ArchitectureRule>` 与监听 `"modding/architecture_rules.yaml"` 的 `ConfigFileWatcher`（`architecture/mod.rs:536-550`）。
+
+**规则语言（DSL）**（`cb_simulation/src/land_use/buildings/architecture/language.rs`，733 行）：
+- 顶层 `ArchitectureRule` 枚举 11 变体：`Building / Corpus / Lot / Fundament / Floor / Facade / FacadeDecoration / Roof / Paving / LotBoundary / LotGround`（`:63-76`，`impl Config for ArchitectureRule {}` 在 `:78`）。
+- 规则之间以**名字引用**：`RuleRef<V> { rule: Name }` + `resolve(all_rules) -> Result<&V, String>`（`:87-245` 各 impl），名字是 `ArrayString<[u8;16]>`（`config_manager/mod.rs:6` 的 `Name`）。YAML 顶层键就是名字，例如 `FamilyHouse: Building: { corpi: [ {rule: FamilyHouseCorp} ], lot: {rule: FamilyHouseLot} }`（`modding/architecture_rules.yaml:143-148`）。
+- 两个随机原语：`Variable<T> = Random(min, max, ident) | Constant(T)` 与 `Choice<T> = Random(CVec<T>, ident) | Specific(T)`（`language.rs:13-61`）。二者都用 `seed((lot.original_lot_id, ident))`（`cb_util::random::seed` = FNV 哈希）取随机数/选项——**同一地块、同一 ident 永远得到同一结果**，所以建筑在重建、读档、换客户端后外观不变。ident 是 16 字节内的短名（`windowSpacing`、`fundWidth`、`floorHeight`、`roofHeight`、`gableDepth`、`nFloors`、`fenceHeight`、`fenceGapPoint`、`pavementWidth` 等，见 YAML）。
+- **ident 复用是有意的联动**：YAML 中 `gableDepth` 同时用于 `gable_depth_front` 与 `gable_depth_back`（`architecture_rules.yaml:67-76`），因为 `seed(lot, "gableDepth")` 相同，前后山墙深度必然相等；`fenceGapPoint` 同时用于 `LotBoundary.fence_gap_offset_ratio`（`:106-110`）与 `Paving.start_point_offset_ratio`（`:118-122`），保证栅栏缺口与入户铺装起点对齐。移植时若改成「每个字段独立随机流」，会破坏这类隐藏约定。
+- **YAML 反序列化格式**：`Random(T, T, ident)` 写成 `Random: [min, max, ident]`（如 `width: Random: [5.0, 12.0, fundWidth]`，`:27-31`）；`Choice::Random` 写成选项数组；`Specific(T)` 写成 `Specific: WhiteWall`（`:17`、`:78`）；`RuleRef` 写成 `rule: FamilyHouseFund`（`:84-85`）；`~` 表示 `COption::None`（`:139` 的 `ground_rule: ~`）。
+- **几何生成**：`BuildingRule::collect_geometry`（`language.rs:253-273`）对每个 `CorpusRule` 得出一条 `michelangelo::SkeletonSpine` 骨架（`CorpusRule::collect_geometry`，`:291-327`：先 `FundamentRule::evaluate(lot)?` 得基础骨架，再按 `n_floors` 循环 `FloorRule::collect_geometry(current_spine, collector, ...)`，最后 `RoofRule::collect_geometry`），再交给 `LotRule::collect_geometry`（`:336` 起）生成铺装/围栏/地面。所有表面收集进 `BuildingGeometryCollector::sculptures: HashMap<BuildingMaterial, Sculpture>`，最后 `into_geometry` 调 `Sculpture::to_mesh()`（`architecture/mod.rs:44-81`）。`props`（窗、门、招牌等 `Instance`）由各规则的 `distribute_along_walls` 等生成。
+
+**只有 `FamilyHouse` 走 YAML**：`build_building`（`architecture/mod.rs:99-360`）里 `match building_style`：`FamilyHouse` 解析 `RuleRef::<BuildingRule>::of("FamilyHouse")` 并 `collect_geometry`（`:115-121`）；`GroceryShop`、`Bakery`、`Mill`、`Field`、`NeighboringTownConnection` 是硬编码几何（`GroceryShop` 见 `:122-349`，`NeighboringTownConnection` 只是 `Mesh::from_area(&lot.original_area)` 的白色占位，`:350-358`）。因此「YAML 规则树驱动全部建筑」不成立；它当前只服务一个风格，且 `architecture_rules.yaml` 里的 `FamilyHouse` 规则链共 8 个顶层条目。
+
+**规则引擎里的缺陷**（新确认，`language.rs:299-313`）：
+- `n_floors` 在 YAML 里是 `Random: [1, 2, nFloors]`（`architecture_rules.yaml:86-90`）。`Variable::evaluate` 调 `gen_range(min, max)`；`rand 0.6` 的 `gen_range(low, high)` 上界**排他**，所以 `n_floors` 恒为 1（`[推断]`，依赖 rand 0.6 语义）。这意味着 `CorpusRule` 的多层分支（`f > 0`）在实践中从未被走到，下面两个 bug 被「藏」住了。
+- 楼层规则选择（`language.rs:302-313`）：`if f == 0 { floor_rules[0] } else if f == self.floor_rules.len() - 1 { last } else { let ratio = f32::from(n_floors) / f as f32; let n_middle_floor_rules = self.floor_rules.len() - 2; ... }`。三个问题：①`f == floor_rules.len()-1` 把**楼层序号**与**规则表末下标**比较，应比较 `f == n_floors-1`；②`ratio = n_floors / f` 分子分母颠倒（随楼层升高反而变小），合理的渐变应是 `f / n_floors`；③`floor_rules.len() == 1` 且 `n_floors >= 2` 时 `len() - 2` 发生 `usize` 下溢（debug 构建 panic；release 回绕后经 `min(len-1)` 仍落到 0 号规则 `[推断]`）。
+- `FundamentRule::major_axis_angle_rel_to_road`（`language.rs:478, 487-490`）只有字段和 `// TODO: rotate according to major_axis_angle_rel_to_road`，未实现旋转；YAML 里恒 `Constant: 0.0`（`architecture_rules.yaml:23-24`）。
+- `ZoneConfig` 的 `max_height` / `set_back` 字段在客户端 `new_zone_intent` 中恒为 `None`（`planning_browser/mod.rs:129-133`），在 `zone_planning` 的推导里没有任何读取点（`[归纳]`），属于占位字段。
+- 上界为 `Random(min,max)` 且 `T` 需 `SampleUniform + PartialOrd`，`u8` 也满足；`ArrayString` 长度上限 16 字节，超长 ident 会在 `new_random` 的 `.expect("Random ident too long")` 直接 panic（`:24, :48`）——热重载时若 YAML 里 ident 写超 16 字符，`load` 倒不会走到 `new_random`（YAML 直接反序列化 `ArrayString`），但会反序列化失败，后果见 §6.2。
+
+### 5.3 KnownState 增量同步协议（规划链）
+
+`cb_planning/src/lib.rs` 为三种数据各定义了一对 `Known*State` 与 `Update`：
+
+| 数据类型 | 客户端持有的 `Known*State` | 服务端 `update_for` | 更新体 | 应用 `apply_update` |
+|---|---|---|---|---|
+| `PlanHistory` | `KnownHistoryState { known_steps: CVec<StepID> }`（`:146-150`，整条 step 列表 clone） | 公共前缀长度 `first_different_index`，`steps_to_drop = known[first..]`、`steps_to_add = self[first..]`、`gestures_to_add =` 版本步落在新增段的全部手势（`:152-181`） | `PlanHistoryUpdate<GI>` | 删去版本步在 `steps_to_drop` 的手势，按顺序插入新步与手势（`:183-207`） |
+| `Project` | `KnownProjectState`（`undoable_history` 顶/底若干 + `redoable_history` + `ongoing`） | 见 §2.5：`None / ChangedOngoing(Plan) / ChangedCompletely(Project)` | `ProjectUpdate<GI>` | 三种分支（`:319-354`） |
+| `PlanResult` | `KnownPlanResultState { known_prototype_ids: self.grid.clone() }`（`:570-574`，**整张空间网格 clone 后发给服务端**） | `self.grid.difference(&known.grid)` → `prototypes_to_drop`（only_in_other）与 `new_prototypes`（only_in_self 从 `prototypes` 取） | `PlanResultUpdate<PK>` | 网格移除/加入 + 原型表移除/加入（`:594-608`） |
+
+**每帧协议**（`BrowserPlanningUI` 实现 `FrameListener`，`planning_browser/mod.rs:245-276`）：
+1. 每帧 `CBPlanManagerID::global_first(world).get_all_plans(self.id, master_plan.as_known_state(), projects.map(|p| (id, p.as_known_state())), world)`——把客户端所知的 **master 的完整 `steps` clone + 每个 project 的 `KnownProjectState`** 发到服务端（`as_known_state` 在 `cb_planning/src/lib.rs:290-296` 等）。
+2. 若 `window.cbReactApp.state.uiMode == "planning"` 且 `planning.currentProject` 存在，并且 `!self.awaiting_preview_update`：发 `get_project_preview_update(self.id, current_project_id, self.result_preview.as_known_state(), world)` 并置 `awaiting_preview_update = true`。这是**单飞（single-flight）背压**：收到 `on_project_preview_update` 才会在末尾置回 `false`（`planning_browser/mod.rs:640`），加载慢时不会堆积预览请求。
+3. 服务端 `PlanManager::interaction::get_all_plans`（`cb_planning/src/plan_manager/interaction/mod.rs:40-77`）逐个计算 diff 后调 `ui.on_plans_update(&master_update, &project_updates_map, world)`；`get_project_preview_update`（`:79-98`）用 `try_ensure_preview`（`:100-154`）算/取缓存的 `(effective_history, preview_result, actions)`，回 `ui.on_project_preview_update(project_id, effective_history.clone(), result.update_for(known_result), actions.clone(), world)`。
+4. 客户端 `on_plans_update`（`planning_browser/mod.rs:278-345`）：`!master_update.is_empty()` 时 `self.master_plan.apply_update(master_update)` 并把整个 `self.master_plan` 以 `Serde` 写进 React `planning.master`（`:290`）；project 更新按 `None / ChangedOngoing / ChangedCompletely / Removed` 分别 `$set`/`$unset` JS 状态并同步本地 `projects`；每个分支都带 `console.log`（调试残留）。`on_project_preview_update`（`:347-641`）根据 `result_update.prototypes_to_drop` 与 `result_update.new_prototypes` 重建预览网格（`MeshGrouper` 增量 `update(rem, add)`，`:52-70` 附近 grouper 定义在 `BrowserPlanningUINonPersistedState` 中 `:166-171`）。
+
+**增量的真实成本与不一致**：
+- `update_for` 的输入是客户端每帧上传的整份 `KnownPlanResultState`（含全量 `grid: CHashMap<(i32,i32), PrototypesSpatialCell>` 与每格 `members`）以及 `KnownHistoryState` 的全量 `steps`；`as_known_state` 只是 clone。这解释了 `planning_browser/mod.rs:158` 的注释 `// TODO: replace these with only known states and store them in JS only`——作者知道「KnownState 应是轻量游标，却存了整份数据」。
+- `result_update` 是新旧结果的差分，但同一次回调里的 `effective_history` 与 `new_actions` 是**全量**发送（`plan_manager/interaction/mod.rs:79-98` 中 `plan_history.clone()`、`new_actions.clone()`），只有 `PlanResultUpdate` 做了差分。所以「KnownState 增量同步」只在 **PlanHistory 的前缀 diff 与 PlanResult 的网格 diff** 两层成立。
+- 客户端预览对 `Morph` 动作**不显示**：`prototypes_to_drop` 循环里用旧原型 id 查 `actions_preview.corresponding_action(old_id)`（`:398`），遇到 `Morph(old,new)` 时因为 `corresponding_action` 只按 `new_id` 匹配（`lib.rs:725-731`），旧 id 查不到 Morph（若 Destruct 也不含它则返回 `None`），于是 `Some(action) if action.is_construct()` 不成立，不移除旧网格；`new_prototypes` 循环用 `new_id` 能查到 `Morph`，但 `is_construct()` 只对 `Construct` 返回 true（`lib.rs:664-670`），于是也不添加新网格。**净效果：地块 morph（旧地块被新地块包含时）在拖拽预览里不更新，施工完成后才以建筑重建的方式出现**（`[归纳]` 自 `planning_browser/mod.rs:391-511`）。
+
+### 5.4 其它 UI Actor 的数据通道
+
+**交通（`BrowserTransportUI`，`cb_browser_ui/src/transport_browser/mod.rs`）**：
+- 结构 `BrowserTransportUI { id, state: External<BrowserTransportUINonPersistedState> }`（`:8-12`），非持久状态包括 `car_instance_buffers: HashMap<RawID, Vec<Instance>>`、`car_colors: Vec<[f32;3]>`、三个 `MeshGrouper<RawID>`（`asphalt/lane_marker/lane_marker_gaps`，各 `new(2000)`；`:28-36, 51-53`）。
+- `spawn` 向全部 `Lane` 与 `SwitchLane` 广播 `get_render_info`（`:39-44`）→ 服务端 `transport/ui/mod.rs:96-118` 回 `on_lane_constructed(path, is_switch, on_intersection)`；客户端把曲线做成 `lane_mesh`/`marker_mesh`/`switch_marker_gap_mesh` 并通过 grouper 增量 `$add` 到 React（`transport_browser/mod.rs:102-166`）。
+- 每帧 `on_frame`（`:59-96`）：① 向所有 `LaneID` 与 `SwitchLaneID` 广播 `get_car_info(self.id_as())`；② `let mut car_instances = Vec::with_capacity(600_000);`（`:64`）把所有 lane 的 buffer 拼起来；③ `flatten_instances` 成 `TypedArray<f32>` 后 `$set` 到 `transport.rendering.carInstances`；④ 用 `js! { return require("../../../src/colors").default.carColors; }`（`:83-85`）**每帧**重新 require 模块并解析颜色数组。
+- 服务端 `Lane::car_info`（`cb_simulation/src/transport/ui/mod.rs:40-63`）沿 `path.segments_with_distances()` 顺序取车（依赖 `cars` 位置有序 + `itertools::take_while_ref`），转成 `CarRenderInfo { position, direction, trip }`；`SwitchLane::car_info`（`:121-148`）额外把位置横移 `2.5 * orthogonal_right * switch_position`、方向加 `0.3 * switch_velocity` 的右向分量再归一化——这就是 §1.5 横向动力学的可视化。`on_car_info`（`transport_browser/mod.rs:227-238`）按 `Info.trip.as_raw().instance_id % car_colors.len()` 选颜色，写入 `car_instance_buffers[from_lane]`。
+- **已知瑕疵**：`on_lane_destructed`（`:168-225`）只更新三种 grouper，**不清理 `car_instance_buffers` 中对应 lane 的条目**；被拆车道不会再发 `get_car_info`，其最后一次的车辆实例便永远留在每帧拼接结果里（幽灵车，`[推断]`）。另外每帧 `Vec::with_capacity(600_000)` + `flatten_instances` 会在 WASM 线性内存里分配/拷贝大数组（600k × 每实例 8 f32 ≈ 19MB 每次），是前端性能上限的主要来源（`[推断]`）。
+
+**植被（`BrowserVegetationUI`，`cb_browser_ui/src/vegetation_browser/mod.rs`）**：与交通同构——`External` 保存非持久状态（`:13`），`spawn` 时 `PlantID::global_broadcast(world).get_render_info(id.into())`（`:137`），`FrameListener::on_frame`（`:153`）负责把累积的植物实例推到 React，`on_plant_spawned`/`on_plant_destroyed`（`:315-324`）增量增删。服务端 `environment/vegetation/mod.rs` 按 100×100 格的自然生长位图 + 地块边界撒树（`calculate_prototypes`，`Vec::with_capacity(100_000)` 在 `:110`）。
+
+**时间（`BrowserTimeUI`，`cb_browser_ui/src/time_browser/mod.rs`）**：`FrameListener::on_frame` 每帧 `TimeID::global_first(world).get_info(self.id_as())`（`:36-38`）；`TimeUI::on_time_info(current_instant, speed)` 把时间与速度 `$set` 到 React；`Time.js:17-34` 的 antd `Slider`（`min=0 max=6`，刻度 `||, 1x, 4x, 32x`）`onChange` 计算 `newSpeed = newSpeedLog == 0 ? 0 : 2^(newSpeedLog-1)` 并调 `cbRustBrowser.set_sim_speed(newSpeed)`——**每拖动一格就发一次 `TimeID::set_speed` 消息**，`speed` 直接变成 `Time.progress` 的循环次数（§3.3）。
+
+**家庭（`BrowserHouseholdUI`，`cb_browser_ui/src/households_browser/mod.rs`）**：只有 `get_household_info` 导出，`on_household_ui_info` 的 `js!` 体被注释掉（`:30-34`），目前点选家庭不会更新 UI；`Households.js:88-91` 仍在调用 `get_building_info`/`get_household_info`。
+
+---
+
+## 6. mmap 持久化与热重载
+
+### 6.1 `new_mmap_persisted`：以「Actor 状态即文件」为持久化模型
+
+服务端入口（`cb_server/main.rs:36-61`）：
+
+```rust
+let version_file_path = PathBuf::from(&city_folder).join("__cb_version.txt");
+let savegame_exists = if let Ok(version) = fs::read_to_string(&version_file_path) {
+    if version != VERSION { println!("POTENTIALLY INCOMPATIBLE SAVEGAME!") }
+    true
+} else {
+    fs::create_dir_all(&city_folder)...;
+    fs::write(version_file_path, VERSION)...; false
+};
+let mut system = Box::new(ActorSystem::new_mmap_persisted(
+    Networking::new(0, vec![bind_sim, "ws-client"], batch_msg_bytes, ok_turn_dist, skip_ratio),
+    &city_folder, Tuning::default()));
+```
+
+可确认的事实与设计含义：
+1. **持久化单位 = Actor 实例**。所有 Actor 结构体派生 `#[derive(Compact, Clone)]`（如 `Time` `cb_time/src/actors/mod.rs:17-23`、`Log` `cb_util/src/log/mod.rs:21-26`、`PlanManager`、`Construction`、`Lane`、`Building`、`Trip`、各 household），字段只允许 `Compact` 类型与 `compact` 提供的相对寻址容器：`CVec`、`CHashMap`、`CDict`、`COption`、`CString`、`ArrayString`、`OrderedFloat`、原始数值/枚举；`serde` 的 `Serialize/Deserialize` 则用于网络消息与 JS 互传。`kay_auto.rs` 里每条消息 `MSG_*` 也派生 `Compact`（如 `cb_time/src/actors/kay_auto.rs:72-73`），因为消息队列同样要能在 mmap 区域里表示。`compact` crate 不在仓库内，其「相对偏移指针 + 动态段」的内部实现只能 `[推断]`：`new_mmap_persisted` 把整个 Actor 堆用 mmap 映射到 `city_folder` 下的文件（大概是若干分块文件），重启时重新 mmap 同一批文件即可恢复全部状态，无需反序列化。
+2. **读档路径**：`savegame_exists` 为真时**不调用 `spawn_for_server`**，而是 `let time = TimeID::global_first(world);`（`main.rs:69-73`）——说明 mmap 里连 Actor 的 ID/实例槽位一起恢复，`global_first` 能直接命中上次持久化的 `Time`。**版本检查只是打印警告**（`:40-42`），不阻止加载、不做数据迁移；`__cb_version.txt` 只在首次创建时写。
+3. **`External<T>`：不持久化的运行时状态**。`kay::External<T>` 在 `Compact` 结构里保存一个「不进入 mmap 动态段」的 Rust 堆值，通过 `Deref` 访问。仓库里 4 处使用：三个浏览器 UI 的 `NonPersistedState`（`planning_browser/mod.rs:140`、`transport_browser/mod.rs:11`、`vegetation_browser/mod.rs:13`）和 `ConfigFileWatcher` 的 `state: kay::External<Option<ConfigFileWatcherState>>`（`config_manager/mod.rs:82-83`，仅 `server` feature）。因为客户端 UI 的状态（`HashMap`、`MeshGrouper`、`stdweb` 句柄）本就无法/无需 `Compact`，用 `External` 隔离。`ConfigFileWatcher` 的 watcher/receiver 显然不能持久化，所以每次启动在第一次 `tick` 时新建（`:121-136`）。
+4. **手写 `Compact` 的遗留**：`cb_planning/src/construction/mod.rs:57` 有 `//mod compact_workaround;`，而 `cb_planning/src/construction/compact_workaround.rs:4-20` 是给 `Construction<PK>` 手写 `impl Compact`（`is_still_compact=true, dynamic_size_bytes=0, ptr::copy/ptr::read`，即把整个结构当 POD 拷贝）。该模块被注释掉、当前结构靠 `#[derive(Compact)]`（`:47`）生成；若有人打开注释会与 derive 冲突（重复 impl）。它反映了作者在 `compact` 推导对含泛型的 `Construction<PK>` / `CHashMap<PrototypeID, CVec<...>>` 处理困难时的绕路意图（`[推断]`）。
+5. **持久化与一致性的代价**：① 崩溃或 panic 时 mmap 文件可能处于半更新状态——`init::set_error_hook`（`cb_server/init.rs:142-193`）明确警告 `"THIS CRASH PROBABLY CORRUPTED YOUR SAVEGAME :("`，而 `main.rs:74-77` 的启动提示却说 `"You can stop this process at any point and the savegame should be fine"`，两处对「随时 Ctrl-C 是否安全」的说法相反；仓库内看不到 fsync/事务/双重缓冲，Ctrl-C 只是把 `running` 置 false 后**在帧边界退出循环**（`main.rs:25-29, 84-107`），正常退出能保证消息队列排空后再离开，但进程被强杀/panic 无法保证（`[推断]`）。② `Log` 的 `entries: CVec<Entry>` 与 `text: CString` 随 `debug/info/warn` 调用**无界增长**（`cb_util/src/log/mod.rs:21-26, 48-67`），而大量高频路径都在 `debug`（如 `Lane` 的 tick、`Construction pending`、每条路由调试），长期运行会持续膨胀 mmap 存档。③ 所有单例与集合都在同一份 mmap 中，`ConfigManager` 的 entries 也被持久化（含上次载入的 YAML 内容——因为 `ConfigManager::update_all_entries` 会把 YAML 解析结果克隆进 `entries`，`config_manager/mod.rs:47-57`）——如果 YAML 文件后来丢失，已持久化的旧条目仍会生效（`[推断]`，因为 `request_current` 直接回放 `entries`）。
+6. `kay::Tuning::default()` 把调参交给 kay 默认值（网络/批处理/GC 相关，不在仓库内）；`ActorSystem` 被 `Box::new` 放在堆上，`System` 没有可丢的显式 close/shutdown 调用——退出靠 drop `Box<ActorSystem>` 或进程结束（`main.rs:108` 闭包返回）。
+
+### 6.2 `ConfigManager` 与 `ConfigFileWatcher`：热重载
+
+`cb_util/src/config_manager/mod.rs`（167 行）是仓库里唯一的「运行时配置热重载」实现，限定 `ConfigFileWatcher` 的 `tick` 仅在 `#[cfg(feature = "server")]` 下生效（`:68-69, 103, 118`）：
+
+- `ConfigManager<C: Config>`（`:9-58`）：`entries: CHashMap<Name, C>`。
+  - `spawn(initial_entries, ...)` 把传入表克隆进 `entries`（`architecture::spawn` 传空表，`architecture/mod.rs:543-544`）。
+  - `request_current(requester)` 逐条 `requester.on_config_change(name, Some(value))`（`:27-31`）。
+  - `update_entry(name, maybe_value)` 向**所有节点**的 `ConfigUserID::<C>::global_broadcast(world)` 依次发 `on_config_change(name, Some(value)/None)` 并更新/删除本表（`:33-45`）。
+  - `update_all_entries(entries)`（`:47-57`）：整表替换 `self.entries = entries.clone()`，然后只对**新表中存在的每个条目**广播 `on_config_change(name, Some)`；注释 `// TODO: handle disappearing entries?` 说明**被删掉的条目不会广播 `None`**——`ConfigUser::local_cache` 中残留旧条目，客户端仍按旧规则渲染；下一次 `request_current` 时因 `ConfigManager.entries` 已替换为新表，新加入的客户端不会拿到旧条目——不同客户端看到不一致的规则集（`[推断]`）。
+- `ConfigFileWatcher<CD>`（`:78-147`）：`target: ConfigManagerID<CD>`、`file: CString`、`state: External<Option<ConfigFileWatcherState>>`。`impl Temporal::tick`：
+  1. 首次 tick：`state.is_none()` → `self.reload(world)`；随后 `get_or_insert_with` 建 `notify::watcher(tx, Duration::from_secs(1))`（1 秒 debounce）并 `watch(file_path, RecursiveMode::Recursive)`，打印 `Started watching config file`（`:121-136`）。
+  2. 每个数据 tick（3 tick = 1 模拟秒，而 `speed` 可到 32，一帧最多 32 次 tick）：`state.receiver.try_recv()` 非阻塞轮询；`Ok(event)` 就再次 `reload(world)`；`Err(_)` 空转（`:138-144`）。
+  3. `reload`（`:102-113`）：`File::open(...).expect("Couldn't find config file")` → `serde_yaml::from_reader(reader).expect("parsing failed")` → `target.update_all_entries(new_entries.into_iter().collect(), world)`。**YAML 语法/字段错误会直接 panic 在模拟线程的 handler 里**（`Temporal` handler 仍返回 `Fate::Live`？不会——panic 先展开；`set_error_hook` 打印 backtrace 并写 `cb_last_error.txt`，主循环因线程 panic 而退出）。同样，YAML 中 `Random: [min, max, ident]` 若 ident 超过 16 字节，`ArrayString` 反序列化失败同样走到 `expect("parsing failed")`。
+  4. 没有防抖合并/错误恢复/旧文件回滚；文件被删除期间监听仍在（`notify` 可能发 `Remove` 事件）→ `reload` 的 `File::open` 直接 panic。`ConfigFileWatcher<T>` 的 `state` 里持有 `notify::FsEventWatcher`（后台线程），只有当 Actor 被 drop 才会释放，而 `ConfigFileWatcher` 是常驻单例。
+- `ConfigUser<C>` trait（`:149-164`）：`local_cache(&mut self) -> &mut CHashMap<Name, C>`；`apply_config_change` 默认实现（Some → insert，None → remove）；`on_config_change` 默认只调 `apply_config_change`；`get_initial_config(&self, world)` 调 `ConfigManagerID::<C>::global_first(world).request_current(self.id_as())`——注意它接 `&self` 却发消息（靠 `Actor::id_as`）。子类可覆盖 `on_config_change` 追加副作用。
+- 当前唯一的 `ConfigUser` 是 `BrowserLandUseUI`（`land_use_browser/mod.rs:47-63`）：
+  - `local_cache` 返回 `self.architecture_rules: CHashMap<Name, ArchitectureRule>`（结构体字段 `:29`）。
+  - `spawn` 时调 `ui.get_initial_config(world)`（`:42`），服务端 `ConfigManager::request_current` 逐条广播，客户端把全部 ArchitectureRule 收进缓存。
+  - `on_config_change` 覆盖：**每条变更都先 `BuildingID::global_broadcast(world).get_render_info(self.id.into(), world)`**（`:59`），即让**所有建筑**重新向客户端发一次 `on_building_constructed`，触发全部建筑 `build_building` 重算与整套网格 `$set`；注释 `// TODO: make this more specific`。随后才 `apply_config_change`（顺序上先用旧缓存重渲染、再用新缓存？——不：`get_render_info` 是**异步消息**，会排到当前 handler 之后处理，那时 `apply_config_change` 已执行完，所以新几何用的是新规则（`[推断]` 基于消息队列 FIFO 语义；若 `global_broadcast` 在本地同步派发则相反））。
+  - 每次 YAML 保存会触发 `notify` 1s debounce 后的 `reload` → `update_all_entries` 对所有条目各广播一次 `on_config_change` → 若 YAML 有 8 个顶层条目，就是 **8 次「全城建筑重算」**（`[归纳]`：`update_all_entries` 的循环 + 每次 `on_config_change` 都 broadcast `get_render_info`）。这是热重载最明显的性能隐患。
+
+**热重载的覆盖范围**：只有 `ArchitectureRule` 这一份 YAML（路径硬编码 `"modding/architecture_rules.yaml"`，`architecture/mod.rs:547`，相对于服务进程工作目录）。所有其它调参（`ASSUMED_AVG_SPEED`、`MICROTRAFFIC_UNREALISTIC_SLOWDOWN`、`PATHFINDING_THROTTLING`、`TICKS_PER_SIM_SECOND`、`ROUTE_TIMEOUT` 等）都是 `const` 编译期常量，不能热改。`cb_time/units.rs` 的 `TICKS_PER_SIM_SECOND` 参与 `Instant`/`Duration` 换算，改它需要重新编译 + 存档大概率不兼容。
+
+---

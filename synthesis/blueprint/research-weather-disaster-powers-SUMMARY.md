@@ -1,7 +1,7 @@
 # 《21-天气灾害与神话神力》设计研究文档 · 摘要
 
-- 主文档：`synthesis/blueprint/research-weather-disaster-powers.md`（约 2.2 万中文字；含天气/灾害参数表、40+ 神力表、8 个 ASCII 状态机、15 段伪代码、60+ 验收用例、66 条锚点）。
-- 依据：基线草案 03/04/05/08/10/11/12/13/14；只读核验 Ashfolk、Gaia Maker、Powder Toy、Sandspiel、Sands of Rust、Stella Dei、Songs of FOSS、WorldEngine、worldbox-mcp、Neighborly、FMG。
+- 主文档：`synthesis/blueprint/research-weather-disaster-powers.md`（约 2.2 万字；含参数表、状态机、伪代码、60+ 验收用例与 66 锚点）。
+- 依据：草案 03/04/05/08/10/11/12/13/14；只读核验 Ashfolk、Gaia Maker、Powder Toy、Sandspiel、Sands of Rust、Stella Dei、Songs of FOSS、WorldEngine、worldbox-mcp、Neighborly、FMG。
 
 ## 核心设计
 1. 天气：全局 `WeatherState`（13 种 `WeatherKind`）+ ≤24 个局部 `WeatherCell`（8 tick 平流、覆盖块级效果），不做逐格流体，1/4 粗格压力场仅可选；天气只改 `moist` 与雪位，不改 `shadow`/`base`；环境预算 ≤0.13 ms。
@@ -12,4 +12,4 @@
 6. 确定性：新增 `SystemId` 12–16，全 `stream(seed,sys,entity,tick,salt)` 整数；存档增段 20/21/22；`world_hash` 覆盖天气/灾害/信仰；13 条证据化避坑。
 
 ## 修改建议与开放问题
-第 8 节 WX-01…WX-42（P0 要点：03/04 每格预算实为 20 B 非 16 B；`state`/`flags` 单真相与 `FLOOD`；两套雨影统一；`EditKind` 增补；大 `rehydro` 分帧；04 风向/温度/火/点火源；05 `WeatherKind` 未定义、`Cue::Weather(Tsunami/Volcano)` 非法→新增 `Cue::Hazard`；01/11/12/13 联动）。开放问题 Q1–Q14（哈希兼容、海平面、16 vs 20 B、信仰粒度、暂停语义、神力成本、末日撤销、LLM 接口、多人同步、个体级瘟疫、火山灰温度、雪崩改地形、粗格压力场、规则分工）。
+第 8 节 WX-01…WX-42（P0 要点：03/04 每格预算实为 20 B 非 16 B；`state`/`flags` 单真相与 `FLOOD`；两套雨影统一；`EditKind` 增补；大 `rehydro` 分帧；04 风向/温度/火/点火源；05 `WeatherKind` 未定义、`Cue::Weather(Tsunami/Volcano)` 非法→新增 `Cue::Hazard`；01/11/12/13 联动）。开放问题 Q1–Q14（哈希兼容、海平面、预算 16/20 B、信仰粒度、暂停语义、神力成本、末日撤销、LLM 接口、多人同步等）。

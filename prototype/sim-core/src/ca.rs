@@ -520,6 +520,25 @@ pub fn inject(grid: &mut Grid, rng: &mut Pcg32, drops: usize, grains: usize) -> 
     n
 }
 
+/// 局部笔刷扰动：在以 (cx, cy) 为中心、半径 r 的正方形内随机注入水/沙（模拟玩家在近处编辑）。
+pub fn inject_local(grid: &mut Grid, rng: &mut Pcg32, cx: usize, cy: usize, r: usize, drops: usize) -> usize {
+    let w = grid.w as isize;
+    let h = grid.h as isize;
+    let span = (2 * r + 1) as u32;
+    let mut n = 0;
+    for _ in 0..drops {
+        let x = (cx as isize - r as isize + rng.below(span) as isize).clamp(1, w - 2) as usize;
+        let y = (cy as isize - r as isize + rng.below(span) as isize).clamp(1, h - 2) as usize;
+        if grid.get(x, y).0 == EMPTY {
+            let kind = if rng.below(2) == 0 { WATER } else { SAND };
+            grid.set(x, y, kind, 0);
+            grid.wake(x, y);
+            n += 1;
+        }
+    }
+    n
+}
+
 fn measure<F: FnMut() -> usize>(ticks: usize, mut f: F) -> (Vec<f64>, f64) {
     let mut per_tick = Vec::with_capacity(ticks);
     let mut active_sum = 0usize;
@@ -633,37 +652,59 @@ fn run_size(w: usize) {
         hash_grid(&g_dyn_serial)
     );
 
-    // 4) 稳态 + 局部扰动：跑到静止后每 tick 在顶部注入 (水, 沙) 若干格
+    // 4) 稳态 + 局部扰动：两种模式——顶部降雨(32 水+2 沙/tick) 与 近水面 32×32 局部笔刷(16 格/tick)
     let mut g_rain_ref: Option<Grid> = None;
-    for &(drops, grains) in &[(32usize, 2usize), (4, 1)] {
+    let brush_cx = w / 2;
+    let brush_cy = (h as f32 * 0.52) as usize + 8;
+    for mode in 0..2u8 {
+        let label = if mode == 0 {
+            "顶部降雨 32 水+2 沙/tick"
+        } else {
+            "局部笔刷 33×33 区 16 格/tick"
+        };
         let mut g_skip = init_dynamic(w, h, 0x3271);
         let settle_ticks = settle(&mut g_skip, 8000);
         let mut g_full = init_dynamic(w, h, 0x3271);
         settle(&mut g_full, 8000);
-        let mut rng = Pcg32::new(0xBEEF, 7);
+        let mut step_pair = |g_skip: &mut Grid, g_full: &mut Grid, rng_a: &mut Pcg32, rng_b: &mut Pcg32| {
+            if mode == 0 {
+                inject(g_skip, rng_a, 32, 2);
+                inject(g_full, rng_b, 32, 2);
+            } else {
+                inject_local(g_skip, rng_a, brush_cx, brush_cy, 16, 16);
+                inject_local(g_full, rng_b, brush_cx, brush_cy, 16, 16);
+            }
+        };
+        let mut rng_a = Pcg32::new(0xBEEF, 7);
+        let mut rng_b = Pcg32::new(0xBEEF, 7);
         for _ in 0..100 {
-            inject(&mut g_skip, &mut rng, drops, grains);
+            step_pair(&mut g_skip, &mut g_full, &mut rng_a, &mut rng_b);
             g_skip.step_serial_skip();
+            g_full.step_serial_full();
         }
+        assert!(bytes_equal(&g_skip, &g_full), "扰动预热阶段 跳过 vs 全量 不一致");
         let (samples, act) = measure(300, || {
-            inject(&mut g_skip, &mut rng, drops, grains);
+            if mode == 0 {
+                inject(&mut g_skip, &mut rng_a, 32, 2);
+            } else {
+                inject_local(&mut g_skip, &mut rng_a, brush_cx, brush_cy, 16, 16);
+            }
             g_skip.step_serial_skip()
         });
         let (med_skip, p95_skip, _, mean_skip) = stats(&samples);
-        let mut rng = Pcg32::new(0xBEEF, 7);
-        for _ in 0..100 {
-            inject(&mut g_full, &mut rng, drops, grains);
-            g_full.step_serial_full();
-        }
         let (samples, _) = measure(300, || {
-            inject(&mut g_full, &mut rng, drops, grains);
+            if mode == 0 {
+                inject(&mut g_full, &mut rng_b, 32, 2);
+            } else {
+                inject_local(&mut g_full, &mut rng_b, brush_cx, brush_cy, 16, 16);
+            }
             g_full.step_serial_full();
             chunks
         });
         let (med_full, p95_full, _, mean_full) = stats(&samples);
-        assert!(bytes_equal(&g_skip, &g_full), "降雨场景 跳过 vs 全量 不一致");
+        assert!(bytes_equal(&g_skip, &g_full), "扰动场景 跳过 vs 全量 不一致 (mode={mode})");
         println!(
-            "[ca] {w}^2 串行·稳态+扰动({drops} 水+{grains} 沙/tick, 300 tick; settle {settle_ticks} tick): 脏块跳过 median={} p95={} mean={} 活跃块均值={:.1}/{chunks} | 全量 median={} p95={} mean={} | 跳过提速 {:.1}x",
+            "[ca] {w}^2 串行·稳态+扰动[{label}](300 tick; settle {settle_ticks} tick): 脏块跳过 median={} p95={} mean={} 活跃块均值={:.1}/{chunks} | 全量 median={} p95={} mean={} | 跳过提速 {:.1}x",
             fmt_ms(med_skip),
             fmt_ms(p95_skip),
             fmt_ms(mean_skip),
@@ -673,7 +714,7 @@ fn run_size(w: usize) {
             fmt_ms(mean_full),
             med_full / med_skip
         );
-        if drops == 32 {
+        if mode == 0 {
             g_rain_ref = Some(g_skip);
         }
     }

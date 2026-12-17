@@ -247,7 +247,7 @@
       "slug": "data-driven-modding-reverse",
       "title": "数据驱动、Mod 架构与逆向 API",
       "file": "synthesis/themes/13-data-driven-modding-reverse.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "18-cataclysm-dda",
         "14-space-station-14",
@@ -262,14 +262,16 @@
         "36-df-structures",
         "w06-modloader-wiki"
       ],
-      "guide": "YAML/JSON/Lua/XML 数据驱动的模式与校验、原型继承、热重载、Mod 加载器/插件系统/钩子、脚本绑定、反射 API 与工具链、逆向工程方法论（元数据驱动 codegen）；WorldBox 与 DF 的接口经验。"
+      "guide": "YAML/JSON/Lua/XML 数据驱动的模式与校验、原型继承、热重载、Mod 加载器/插件系统/钩子、脚本绑定、反射 API 与工具链、逆向工程方法论（元数据驱动 codegen）；WorldBox 与 DF 的接口经验。",
+      "agent": "a27ea2501c09316fa",
+      "started_at": "2026-12-17T10:12:40.802Z"
     },
     {
       "id": "14",
       "slug": "multiplayer-networking",
       "title": "多人、联机与网络同步",
       "file": "synthesis/themes/14-multiplayer-networking.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "12-mindustry",
         "14-space-station-14",
@@ -278,7 +280,9 @@
         "34-worldbox-multiplayer",
         "19-citybound"
       ],
-      "guide": "确定性帧同步 vs 状态同步、命令/输入延迟、快照与增量、PVS/兴趣管理、预测与回滚、主机/服务器架构、WorldBox 联机 Mod 的约束下实现；自研上帝游戏联机路线选型。"
+      "guide": "确定性帧同步 vs 状态同步、命令/输入延迟、快照与增量、PVS/兴趣管理、预测与回滚、主机/服务器架构、WorldBox 联机 Mod 的约束下实现；自研上帝游戏联机路线选型。",
+      "agent": "af796b47517c801d8",
+      "started_at": "2026-12-17T10:12:40.800Z"
     },
     {
       "id": "15",

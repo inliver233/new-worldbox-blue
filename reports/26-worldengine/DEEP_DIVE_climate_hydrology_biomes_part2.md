@@ -614,7 +614,7 @@ WorldEngine 混用「局部 `RandomState`」与「全局 `numpy.random`」。对
 | 函数 | 位置 | 输入/前置层 | 说明 |
 |---|---|---|---|
 | `_elevation_color`/`elevation_color` | `draw.py:150-218` | elevation, sea_level | 分段高程配色（`color_step=1.5`、分带颜色表 51-146） |
-| `draw_simple_elevation` | `:327-359` | elevation, sea_depth, biome? | 陆地按高度 1..12 着色、海洋按海深蓝色；CLI 默认 `_elevation.png` |
+| `draw_simple_elevation` | `:327-359` | elevation, ocean, sea_level | 陆地按高度 1..12 着色、海洋按海深/高程归一化；CLI 默认 `_elevation.png` |
 | `draw_riversmap` | `:361-370` | `river_map` | 按 river_map>0 上色；CLI `-r` |
 | `draw_grayscale_heightmap` | `:372-378` | elevation | 灰度归一化；CLI `--gs` |
 | `draw_satellite` | `:380-495` | elevation, biome, ocean, sea_depth, river_map, lake_map, icecap | 卫星图：biome 色 + 噪声与高程修饰、冰盖覆盖、河/湖偏移、5×5 窗口山影；要求完整管线 |

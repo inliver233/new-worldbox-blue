@@ -42,3 +42,9 @@
 - Q4 多人联机是否进入蓝图主线（P0–P2）或仅设计预留接口。
 - Q5 LLM 叙述层的定位（可选模块，离线可复现）。
 - Q6 世界规模目标（512²/1024²/2048²）与性能预算（tick 时间、实体数上限）——等原型实测。
+
+## 5. 主进程已裁决事项（最新在前；详见 `synthesis/CONFLICT_ADJUDICATION.md`）
+
+- **A-01 每格 16 B 热层注册表**：`state` 为火/冰唯一权威，`flags` 移除火/冰位；`grazed/recover` 入暖层；`shadow` 派生；删 `river_flow`（`flow_dir`+`RiverClass`）；`rsv→state`。总预算 16 B/格（1024²=16 MiB、2048²=64 MiB）。热层新增字段须改注册表与 `size_of` 断言。
+- **A-02 元素层为稀疏覆盖层**：主世界不做全图落沙/气压；第 19 章稀疏元素覆盖层（4 B/格，仅活跃 32×32 块，4 KiB/块），crate `wb_world::elem`，火/水以 04 章 `Burns`/`water` 为权威，经 `HeatSources`/`water`/`Burns` 三接口交互；GPU 仅视觉。
+- **A-03 尺度换算**：1 格=4 m、10 tick/s → `p = v(m/s)/40` 概率门/冷却；任何“每 tick 扩散一格”必须附换算依据。

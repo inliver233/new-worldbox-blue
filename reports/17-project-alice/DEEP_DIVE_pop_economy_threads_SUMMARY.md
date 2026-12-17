@@ -8,7 +8,7 @@
 1. pop属compactable，id不稳定，跨tick须存（省,文化,宗教,职业）四元组（docs/accessing_data.md:99）。
 2. POP两阶段见system_state.cpp:4969-5118，改关系/建删pop全串行。
 3. 按日交错用execute_staggered_blocks（demographics.cpp:2116）。
-4. demographics 按高基数组合全量存float，省/州/国有alt版并swappable。
+4. demographics 按职业/文化/意识形态/议题/宗教分段平铺、全量存float；省/州/国有alt版并swappable。
 5. 价格用exp_minus_one多项式（price.hpp:14）；信心每日+1/365回升（economy.cpp:5777-5782）。
 6. 市场出清看expected/actual双概率（alice_sat_delay_factor=0.1）。
 7. 就业正梯度受sat≥0.7门槛（economy_production.cpp:2040-2055）。

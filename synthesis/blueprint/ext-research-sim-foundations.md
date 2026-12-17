@@ -291,3 +291,278 @@ hecs 的定位是“a library, not a framework”：没有显式 System 抽象�
    - CI 加一条“数学一致性”测试：在同一输入下，用 `libm` 调用与查表结果对比（容差固定）、检查所有 `f32::sin/exp/powf` 在 `wb_sim`/`wb_world`/`wb_path` 源码中零出现（clippy `disallowed_methods` 或 `rg` 门禁）。
 
 ---
+
+## 7. 序列化与存档
+
+### 7.1 候选事实
+
+| crate | 最新版（日期） | 许可证 | 近期下载 | 维护（最近提交） | 定位与关键事实 | 结论 |
+|---|---|---|---|---|---|---|
+| **serde** | 1.0.230（2026-12-08） | MIT OR Apache-2.0 | 537,124,508 | 2026-12-08 | 派生 `Serialize/Deserialize`；`wb_data` 的 RON 与存档结构体描述的标准件 | **必需**（`wb_data`、`wb_save`、`wb_core` 派生结构） |
+| **ron** | 0.12.3（2026-10-28） | MIT OR Apache-2.0 | 26,950,621 | 2026-10-28 | Rusty Object Notation：内容数据（species/biomes/…）的人写格式 | **必需**（`wb_data`）；加未读字段审计 |
+| **bincode** | 3.0.0（2025-12-16） | MIT | 96,553,500（90 天，存量） | 无人维护（墓碑） | 3.0.0 仅 README + “compile_error” lib.rs；最后可用 2.0.1（2025-03-10）；2.x 改成 `Encode/Decode` trait + 可选 `serde` feature | **禁用**（把任何 `bincode` 替换掉） |
+| **postcard** | 1.2.0（2026-11-21，稳定）/ 2.0.0-rc.5（2026-12-13） | MIT OR Apache-2.0 | 57,920,103（90 天） | 2026-12-15 | `no_std` + serde 的紧凑二进制；varint 编码整数/长度/枚举判别；线格式有规范（Wire Spec 1.0/1.1，2.0 实现 1.1）；`Flavors` 可插拔；1.2.0 MSRV 1.88 | **备选通用编码器**（如需在自研容器里用 serde 编码某段，优先 postcard 1.2.0 而非 2.0.0-rc） |
+| **rmp-serde** | 1.3.1（2025-12-23） | MIT | 37,115,144（90 天） | 2026-12-23 | MessagePack 的 serde 绑定；`to_vec`（紧凑数组）/`to_vec_named`（自描述 map）；带 `config` 模块可调 | 备选：`wb_data` 若想转二进制包、或与外部工具（Python/C#）交换；存档主格式不建议（自描述开销） |
+| **bitcode** | 0.6.9（2025-12-18） | MIT OR Apache-2.0 | 4,098,166（90 天） | 2026-06-28 | 位级紧凑编码 + derives；支持 serde 兼容；对枚举/整数做位打包 | 备选（体积敏感时评估）；非必需 |
+| **wincode** | 0.6.3（2026-10-13） | Apache-2.0 | 4,667,134（90 天） | 2026-10-13 | “Fast bincode de/serialization with placement initialization”；bincode 墓碑文档推荐的替代；MSRV 1.89 | 备选（仅当已有 bincode 2.x 迁移需求）；新项目无必要 |
+| **rkyv** | 0.8.18（2026-08-05） | MIT | 43,292,190（90 天） | 2026-09-25 | 零拷贝反序列化（archived 类型，需对齐与校验）；适合“读档即映射大数组” | 暂不采用；若 M13 实测“读档解码 32 MiB 存档 >500 ms”再把冷段（地形/事实）改 rkyv 段并加校验 |
+| **savefile** | 0.20.7（2026-11-28） | MIT/Apache-2.0 | 12,468（90 天） | 2026-11-28 | derive 宏 + 内建 schema 版本化（`savefile_versions`）、小端磁盘格式、快速原样拷贝 | 不采用：把字段布局与版本控制交给宏，难与 12 §6 的 19 段/冷热分页/上限校验对齐；可借鉴其版本校验思路 |
+| **speedy** | 0.8.7（2024-01-14） | MIT/Apache-2.0 | 292,266（90 天） | 2024-10-16 | 快速派生序列化 | 不采用（更新慢；定位与 savefile 类似） |
+| **zstd** | 0.14.5 / 0.13.6（2026-11-24） | BSD-3-Clause | 161,947,842（90 天） | 2026-12-14 | 绑定官方 libzstd（C 编译）；压缩比高、速度可调（level 1–3 适合存档） | **首选归档压缩**（存档冷段/完整快照压缩；`zstd::stream::encode_all`/`bulk` 上限控制） |
+| **lz4_flex** | 0.14.2（2026-11-15） | MIT | 61,134,631（90 天） | 2026-11-26 | 纯 Rust LZ4 block/frame；`compress_prepend_size`；解压极快 | **首选低延迟压缩**（自动存档/热段/网络差量）；`lz4` 1.28.1 是 C 绑定，不选 |
+| **blake3** | 1.8.9（2026-12-01） | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | 80,237,178（90 天） | 2026-12-01 | 加密级哈希、并行树哈希、`Hasher::update` 流式 | **首选**（12 §6 段 19 全文哈希 + `world_hash` + 批次 `data_hash`） |
+| **crc32fast** | 1.5.6（2026-11-24） | MIT OR Apache-2.0 | 318,687,901（90 天） | 2026-11-24 | CRC32 快速实现（SIMD） | 备选（若只要快速非加密校验；blake3 已覆盖） |
+| **ciborium** | 0.2.2（2024-01-24） | Apache-2.0 | 103,617,289（90 天） | 2024-01 | CBOR serde | 不采用（本蓝图无 CBOR 需求） |
+| **flexbuffers / rmp / postcard 自描述** | — | — | — | — | 无 schema 的自描述二进制 | 不采用（存档要强 schema + 版本迁移） |
+
+### 7.2 版本化、迁移、增量快照的工程建议（对接 12 §6–§9）
+
+1. **容器与编码分离**：12 §6 的“19 段 + 头部”本身就是容器规范，完全不需要 bincode/postcard；每段的内部编码可以是：① 手写 `put_u16_le/put_u32_le/put_i16_le` + 长度前缀（推荐用于热段：`Roster` 列、`custody`、`IdHighWater`，可控字节布局与解码上界）；② serde + postcard 1.2.0（推荐用于 `wb_data` 定义的结构化冷段：`Fact`、`LifeArchive`、`BeliefStore`，代码量小、版本迁移可用 `#[serde(default)]` + 显式 `Assumption` 处理）；③ RLE（地形，12 §6 已写）。**禁止**在同一种段里混用两种编码而不在段头标明 `codec: u8`。
+2. **版本化**：段 1 `major: u16, minor: u16, flags: u32`（12 §6 已有）+ 每段可选 `codec`；`major` 变化走 `migrate_vN_to_vN+1` 链（12 §8 已有），`minor` 追加字段。serde 侧**不要**用 `#[serde(default)]` 冒充迁移（06-rim-rs 的坑：`serde(default)` 不是迁移，`reports/06-rim-rs/SUMMARY.md:106`；且 gaia-maker 的 RON 冗余项被 serde 静默忽略，`reports/02-gaia-maker/SUMMARY.md:33`）——建议 `wb_data` 使用 `#[serde(deny_unknown_fields)]` + 启动校验 + 未读字段审计脚本（遍历 RON 与结构体字段）。
+3. **增量快照**：12 §4 的三缓冲 + 差量已经定义“按 ID 的 `Change` 有序日志”。需要补一条：**差量/快照的 `data_hash` 与 `world_hash` 计算范围必须列成表**（哪些列入哈希、哪些派生物不入）。20-powder-toy 的教训可作参照：`Snapshot` 含 `RngState`、`FrameCount`，但 `Hash()` 不覆盖 `signs/Authors`（`reports/20-powder-toy/ESSENCE.md:78`）——哈希覆盖不全就会“回放对拍通过但世界不同”。
+4. **确定性哈希**：`world_hash` 用 blake3 1.8.9，只喂“稳定 ID + 事实列 + 量化整数列”，不喂槽位/容器顺序/派生缓存（12 §10 已有）。blake3 的 SIMD 实现跨平台输出一致（密码学哈希的输出不依赖实现路径）[已知事实：BLAKE3 规范定义输出，任意实现一致——可直接依赖，无需 `libm` 式担心]。若只要“快速非对抗校验”，可选 `xxhash-rust 0.8.21`（BSL-1.0）或 `twox-hash 2.1.5`，但**不要**把 `foldhash`/`ahash` 用于持久哈希（其文档明示输出不保证跨版本/跨平台一致：`pages/docs_foldhash.html`、`pages/docs_ahash.html`）。
+5. **压缩选择**：热段不压缩（RLE 已足够）；冷段（`Fact` 页、`LifeArchive`、`BeliefStore`、地形块）用 zstd level 1–3（存档归档）或 lz4_flex（自动存档快速）。注意 zstd 0.14.5 与 0.13.6 同日期发布（0.14 线新增接口）；若用 `zstd` 默认 feature 会编译 C 库 `zstd-sys`，Windows 需要 C 编译器（MSVC/Clang）——工具链上没问题（VS Build Tools 已有），但交叉编译到 wasm 时改用 `lz4_flex`（纯 Rust）或关闭压缩。
+6. **读档安全**：所有段解码必须带 `declared_len` 上限（12 §7 已有 `DecodeLimit`）；serde 侧可加 `#[serde(deny_unknown_fields)]` 与自定义 `Visitor` 限制 `Vec` 长度；`postcard` 的 `from_bytes` 不校验“剩余字节”，需自己检查 `consumed == len`；`rmp-serde` 同理。`rkyv` 若启用必须先做字节校验（`rkyv::access` 的验证）再访问。
+
+**推荐（结论 SF-11）**：`wb_save` 依赖 `serde 1.0.230`（derive）+ `blake3 1.8.9` + `zstd 0.14.5`（可选 feature）+ `lz4_flex 0.14.2`（可选 feature）+ `thiserror 2.0.21`；`postcard 1.2.0` 仅在需要“结构化段”时作为可选 feature（不进默认依赖），`bincode` 完全移除；`rmp-serde`/`bitcode`/`wincode`/`rkyv` 列入备选评估表不默认引入。
+
+---
+
+## 8. 数据结构与 2D 物理
+
+### 8.1 通用容器（核对版本/许可证/维护）
+
+| crate | 最新版（日期） | 许可证 | MSRV | 维护（最近提交） | 用途与注意点 | 结论 |
+|---|---|---|---|---|---|---|
+| **slotmap** | 1.1.1（2025-12-06） | Zlib | 1.58 | 2026-09-04 | `SlotMap`/`HopSlotMap`/`DenseSlotMap`/`SecondaryMap`/`SparseSecondaryMap`；`KeyData { idx: u32, version: NonZeroU32 }`（version 恒为奇数，每次删除 +2 或类似；`as_ffi` 64 位）；`serde` feature 下键在序列化后仍有效；插入/删除/访问 O(1) | **备选**：若不自研 `Table<T>`，直接依赖 slotmap 1.1.1（与蓝图 `Slot { generation: u32, value: T }` + `free` 链同构）；但 slotmap 的 key **不是永久 ID**（删除后复用槽位），我们的稳定 ID 必须另存并保证“槽位键变化不影响裁决” |
+| **generational-arena** | 0.2.9（2023-05-22） | MPL-2.0 | 未声明 | 2023-05-22 | `Arena<T>` 句柄 `(index, generation)` | 不采用（停更 + MPL-2.0；slotmap 更活跃且 Zlib） |
+| **smallvec** | 1.16.6（2026-11-18；2.0.0-rc.2 是预发布） | MIT OR Apache-2.0 | 1.100（2.0 rc） | 2026-12-16 | 内联小数组；`SmallVec<[T; N]>`；`union`/`const_generics` feature | **首选**（手持物 `SmallVec<ItemId;4>`、分区意图 `SmallVec<Intent;8>`；钉 1.16.x，不用 2.0 rc） |
+| **arrayvec** | 0.7.9（2026-11-28） | MIT OR Apache-2.0 | 1.51 | 2026-11-28 | 固定容量栈数组 `ArrayVec<T, N>`/`ArrayString`；溢出可返回错误 | 首选（固定上限的临时缓冲，如 8 邻域、短路径段） |
+| **bitvec** | 1.1.1（2026-06-18） | MIT | 1.56 | 仓库 2023-04-12 | 位切片库（`BitVec`/`BitSlice`/`BitArray`）；功能强、类型系统复杂 | 不首选；蓝图已有 `dirty: [u64; 16]`、`known_parts: Vec<u64>` 手写位操作，更轻且零依赖 |
+| **fixedbitset** | 0.5.9（2026-11-08） | MIT OR Apache-2.0 | 1.56 | 2026-11-08 | 可增长固定位集合；集合运算；bevy_ecs 0.20 自身依赖它 | 可选（若需集合运算/迭代器；否则 `Vec<u64>` 足够） |
+| **indexmap** | 2.15.0（2026-12-12） | Apache-2.0 OR MIT | 1.85 | 2026-12-12 | 保持插入序的哈希表 `IndexMap<K,V,S>`/`IndexSet` | 推荐用于“需要稳定迭代顺序 + O(1) 查找”的登记表（如内容注册表、缓存键表）；比 `BTreeMap` 快、顺序为插入序（注意不是 ID 序，裁决仍要按 ID 排序） |
+| **hashbrown** | 0.17.2（2026-11-22） | MIT OR Apache-2.0 | 1.85 | 2026-12-07 | SwissTable 实现；`DefaultHashBuilder` 默认是 foldhash；可自定 `S: BuildHasher` | 仅作为依赖出现；内核不直接依赖，统一用 `std::collections` + 显式 hasher 或 `indexmap` |
+| **rustc-hash** | 2.1.5（2026-12-15） | Apache-2.0 OR MIT | 1.77 | 2026-12-15 | `FxHasher`/`FxHashMap`/`FxHashSet`（固定种子、快、非 DoS 抗性） | **首选有固定种子的快哈希**（查找表/缓存键，绝不用于持久哈希或迭代顺序） |
+| **foldhash** | 0.2.0（2025-08-23） | Zlib | 1.60 | 2025 | 快哈希；`FixedState`（固定种子）/ `RandomState`；文档明示不保证跨版本/跨平台输出一致 | 只在 `hashbrown`/`hecs` 内部出现；不直接用于持久格式 |
+| **ahash** | 0.8.17（2026-12-10） | MIT OR Apache-2.0 | 1.65 | 2026-12-10 | 带密钥的 AES 加速哈希；文档明示“different computers or … different versions of ahash may observe different hash values for the same input” | **禁止**用于任何影响结果顺序/持久哈希的地方（可作进程内防碰撞表，但无必要） |
+| **fxhash** | 0.2.1（2017-07-29） | Apache-2.0/MIT | — | — | 旧 crate | 不采用（用 `rustc-hash` 替代） |
+| **bumpalo** | 3.20.4（2026-11-13） | MIT OR Apache-2.0 | 1.71.1 | 2026-12-15 | 快 bump 分配器（`Bump`/`Box`/`Vec`）；适合每 tick/每阶段临时对象 | 备选（若 `Scratch` 复用 struct 太繁琐可把“每步可丢弃字符串/事件草稿”放 `Bump`，每 tick `reset()`；但 13 §6.3 的“零堆分配”目标优先用复用缓冲） |
+| **typed-arena** | 2.0.2（2023-01-09） | MIT | — | 2023-01-09 | 同类型 arena | 不采用（停更 3 年） |
+| **bitflags** | 2.13.2（2026-09-10） | MIT OR Apache-2.0 | 1.56 | 2026-09-10 | 位标志 newtype 宏 | 可选：`Chunk.flags` 若拆多个 bitflag 可用；热路径仍可用 `u8` 常量 |
+| **bytemuck** | 1.25.2（2026-07-19） | Zlib OR Apache-2.0 OR MIT | — | 2026-07 | `Pod`/`Zeroable`/`cast_slice` 零拷贝转换 | 可选：仅对 `#[repr(C)]` 的整数列（如 `[i16; 1024]`）做零拷贝读写/哈希；浮点列不 `Pod` 入哈希 |
+
+### 8.2 哈希容器在模拟中的取舍（回应 C-02 与 02 §5 第 3 条）
+
+- **规则一**：任何**迭代顺序**会影响结果的容器，禁用 `HashMap`/`HashSet`（不管 hasher 是否固定）——用 `BTreeMap`/`BTreeSet`（按 key 全序）或“排序后的 `Vec`”或 `IndexMap`（插入序确定但不等于 ID 序，仍需显式排序）。02 §5 第 3 条与 12 §2 硬规则 2 已写，建议在 `wb_sim/lib.rs` 加 `#![deny(clippy::disallowed_methods)]` 并在 `clippy.toml` 禁用 `std::collections::HashMap::iter`/`keys`/`values`/`into_iter`（`reports/02-gaia-maker` 的教训是“HashMap 迭代顺序进入裁决”）。
+- **规则二**：`HashMap` 只用于“按 key 查找、不迭代”的加速表（例如 `id_to_slot`、缓存 `RouteCache`）；此时用 `rustc-hash` 的 `FxHashMap`（固定种子、快）或 `indexmap` 均可；**不能用 `ahash`/默认 `RandomState`** 做“与外部结果相关”的事（虽然只查 key 不影响结果，但调试/复现更难，且 ahash 的随机种子来自 `getrandom`，在无 OS 熵源环境行为不同）。
+- **规则三**：`world_hash` 与存档只用已排序的稳定 ID 序列（`alive_ids()` 按 ID 升序），不依赖任何哈希容器顺序。
+
+### 8.3 2D 物理引擎（parry2d / rapier2d）是否引入？
+
+**事实**：`rapier2d 0.36.1`（2026-10-10，Apache-2.0，MSRV 1.86）是 Dimforge 的 2D 刚体物理引擎（`rapier2d` 默认 feature `["dim2","f32","std","block-solver"]`）；`parry2d 0.31.1`（2026-09-18，Apache-2.0）是其碰撞检测库。关键 feature（实读 `crates/rapier2d/Cargo.toml`、`crates/parry2d/Cargo.toml`）：
+- `enhanced-determinism = ["simba/libm_force", "parry2d/enhanced-determinism"]`；parry 侧为 `["simba/libm_force", "indexmap", "glamx/libm", "glamx/scalar-math"]`；
+- `parallel = ["dep:rayon", "std", "parry2d/parallel"]`；
+- `simd8`（f32，仅 8 通道 SIMD，需 AVX2）；`serde-serialize`、`profiling`、`debug-render`、`fem`、`simd8`、`unsync-callbacks` 等；
+- CHANGELOG v0.36 条目：“`enhanced-determinism` can now be combined with `parallel`, with results bitwise identical for any thread-pool size, and costs no measurable performance anymore (cross-platform determinism now rests on glam's shared scalar core plus `libm`-pinned transcendentals). It remains incompatible with `simd8`, and cross-platform reproducibility still requires matching numeric features (`block-solver`, f32 vs f64).”
+- 依赖闭包：`glamx`、`simba`、`wide`、`parry2d`、`num-traits`、`approx`、`arrayvec`、`bitflags`、`log`、`thiserror`、`profiling`、`static_assertions`、`web-time`（可选）、`serde`（可选）；parry2d 另有 `slab`、`ena`、`downcast-rs`、`hashbrown`、`smallvec`、`ordered-float`、`foldhash`、`spade`（默认启用 `spade` feature）等。
+
+**利弊分析（是否进 `wb_sim`）**：
+- 利：天然支持凸多边形/圆/胶囊/段/旋转刚体、接触流形、关节、CCD、睡眠、软体；`enhanced-determinism` + `parallel` 已被上游承诺线程数无关的按位一致；`serde-serialize` 可存快照；若做“炮弹/落石/船只碰撞/桥梁受力/投石机”，能省大量几何代码。
+- 弊：① 与我们的“网格离散 + 整数定点裁决”模型冲突：rapier 位置/速度为 `f32`，即使开启 `enhanced-determinism` 也仍依赖 `libm` 版本、`f32` 语义与 feature 组合（block-solver、f32 vs f64），与 02 §5 第 2 条“裁决用整数/定点”不一致；② 存档：rapier 世界状态是内部句柄/图结构，要写入 12 §6 的段表必须额外做快照序列化并在读档后重建句柄映射（`serde-serialize` 可帮助但仍是第二套生命周期）；③ 与 12 §1 八阶段的所有权冲突：物理步进会修改大量刚体状态，难以保持“阶段 5 裁决、阶段 6 单一写入点”；④ 依赖 30+ crate 与 C/构建工具(无 C 但 SIMD/wide/glam 生态)；⑤ 我们世界 1 格=4 米、个体以格为位置，绝大多数碰撞是“是否可站/是否接触”，用 09 §4 `can_contact` 一行代码而非物理引擎。
+- **结论（SF-19）**：**不引入** `rapier2d`/`parry2d` 进 `wb_sim`；投石/箭矢/落石用解析弹道（整数/定点抛物线，参考 09-goblin-camp `FlightPath` 思路，`reports/09-goblin-camp/SUMMARY.md:185`）或网格规则解决。若 M12 后要做“可交互物理沙盒物件”，把 rapier2d **放在独立可选 crate（如 `wb_phys`）+ 只服务于表现/局部子系统**，并强制 `enhanced-determinism`（不开 `simd8`、不开 `parallel`，或只开 `parallel` 且固定线程池）与 `f64` 或统一 `f32`，且其状态**不进入 `world_hash`**（或明确标注为“表现层物理”）；引入前先做 1 周原型测 200 刚体 1000 tick 的耗时与存档往返。
+
+---
+
+## 9. 基准与测试
+
+### 9.1 候选事实
+
+| crate | 最新版（日期） | 许可证 | MSRV | 维护（最近提交） | 用途与要点 | 结论 |
+|---|---|---|---|---|---|---|
+| **criterion** | 0.8.2（2026-02-04） | Apache-2.0 OR MIT | 1.86 | 2026-11-24 | 统计基准：`criterion_group!`/`criterion_main!`、`BenchmarkGroup`、`b.iter`/`iter_batched`、HTML 报告、基线比较；编译较重 | **首选**（09/13 已计划；正式基准 + 回归） |
+| **divan** | 0.1.21（2025-04-10） | MIT OR Apache-2.0 | 1.80 | 2026-07-19 | 轻量基准：`#[divan::bench]`、`#[divan::bench(args = [...])]`、`Bencher::with_inputs`、`divan::black_box`；编译快、开销低 | **首选（迭代期微基准）**；与 criterion 并用，不替代正式基线 |
+| **iai-callgrind** | 0.16.2（2026-12-04） | Apache-2.0 OR MIT | 1.74.1 | 2026-12 | 指令数/缓存命中/分支预测的确定性测量（需 Valgrind；主要 Linux） | 可选（Linux CI 指令计数回归） |
+| **proptest** | 1.12.0（2026-10-10） | MIT OR Apache-2.0 | 1.88 | 2026-10-10 | 属性测试：`proptest!`、`prop_assert!`、策略组合、失败用例收缩（shrink） | **首选**（空间桶/Table/支配的随机不变量） |
+| **quickcheck** | 1.1.0（2026-02-10） | Unlicense OR MIT | 1.85 | 2026-02 | 更早的属性测试库，功能弱于 proptest | 不采用（proptest 已定） |
+| **insta** | 1.49.0（2026-10-03） | Apache-2.0 | 1.66.0 | 2026-12-16 | 快照测试：`assert_debug_snapshot!`/`assert_json_snapshot!`、`.snap` 文件、`cargo insta review` | **首选**（RON 校验报告、重放哈希/分歧定位、基准 JSON schema） |
+| **loom** | 0.7.3（2026-11-08） | MIT | 1.73 | 2026-11-30 | 并发模型检查：置换原子操作/内存序的所有可能执行 | 仅用于自研小型并发原语（≤百行）；不用于整模拟；`arc-swap` 已成熟可直接用 |
+| **dhat** | 0.3.3（2024-02-04） | MIT OR Apache-2.0 | 未声明 | 2025-02-20 | 堆分配剖析（全局 allocator 钩子 + DHAT viewer） | 可选（13 §9 已列） |
+| **memory-stats** | 1.2.0（2024-06-26） | MIT OR Apache-2.0 | 未声明 | 2024 | 取 RSS（Windows Working Set） | 首选（13 §8.4 已列） |
+| **tracing** / **tracing-chrome** | 0.1.45（2026-12-14） / 0.7.2（2024-03-15） | MIT | 1.71.0 / — | 2026-12-14 / 2024 | 结构化 span + Chrome/Perfetto 导出 | 首选（13 §9 已列）；`tracing-chrome` 较旧但稳定 |
+| **cargo-nextest** | 0.9.154（2026-12-14） | Apache-2.0 OR MIT | 1.91 | 2026-12-14 | 更快、并行的测试运行器 | 工具（CI/本地，非依赖） |
+| **sccache** | 0.21.0（2026-12-04） | Apache-2.0 | 1.91 | 2026-12-04 | 编译缓存 | 工具（可选） |
+| **bacon** | 3.27.0（2026-12-12） | AGPL-3.0 | 1.85 | 2026-12-12 | 后台 `cargo check`/clippy | 工具（AGPL 只约束工具本身，不传染项目；若不喜可不用） |
+
+### 9.2 性能预算与基准模板
+
+**13 §8 已经定义了 `wb_headless bench` 的 JSON 报告字段**，本节只补三件事：
+
+1. **双入口**：`wb_headless bench` 跑“端到端 profile（small/default/large/stress）”；`cargo bench -p wb_path -p wb_world -p wb_sim` 跑“微基准”（criterion 0.8.2 的 `benches/` + 迭代期 divan）。两者共享同一个“统计函数”（P50/P95/P99 取排序后第 k 个，不插值；预热 ≥200 步/≥1 s；测量 ≥5 s 且 ≥180 步，13 §8.2 已有）。
+2. **divan 模板（迭代期建议，放 `wb_path/benches/divan_*.rs`，`harness = false`）**：
+
+```rust
+fn main() { divan::main(); }
+
+const SIZES: &[u32] = &[512, 1024, 2048];
+
+#[divan::bench(args = SIZES)]
+fn spatial_rebuild(bencher: divan::Bencher, size: u32) {
+    let (ids, pos) = fixtures::entities(size, 10_000); // 固定种子、按 ID 升序
+    let mut idx = wb_path::SpatialIndex::default();
+    bencher.bench_local(|| {
+        idx.rebuild(size, size, &ids, |id| pos[id as usize], wb_core::Tick(1));
+    });
+}
+
+#[divan::bench(args = [(64u32, 1u32), (64, 8), (256, 8)])]
+fn astar_queries(bencher: divan::Bencher, (grid, n): (u32, u32)) {
+    let g = fixtures::maze_grid(grid, 3271); // 固定种子
+    let queries = fixtures::queries(grid, 3271, 500);
+    let mut scratch = wb_path::AStar::new(grid as usize * grid as usize);
+    bencher.with_inputs(|| scratch.clone()).bench(|mut s| {
+        for q in &queries { let _ = wb_path::astar(&g, q.from, q.to, q.layer, &q.profile, 384, &mut s); }
+    });
+}
+```
+
+3. **criterion 模板（正式基线，`benches/baseline.rs`）**：
+
+```rust
+use criterion::{criterion_group, criterion_main, Criterion, BatchSize};
+fn bench_group(c: &mut Criterion) {
+    let (g, queries) = fixtures::default_world(3271); // 1024², 2000 agents, 20k abstract
+    let mut group = c.benchmark_group("path");
+    group.sample_size(50);
+    group.bench_function("astar_384_budget_per_query", |b| {
+        let mut s = wb_path::AStar::new(1024 * 1024);
+        b.iter_batched(|| queries.clone(), |qs| {
+            for q in &qs { let _ = wb_path::astar(&g, q.from, q.to, q.layer, &q.profile, 384, &mut s); }
+        }, BatchSize::LargeInput);
+    });
+    group.finish();
+}
+criterion_group!(benches, bench_group);
+criterion_main!(benches);
+```
+
+4. **回归门槛**（13 §12 已有，补充工具层）：`criterion` 的 `--save-baseline`/`--baseline` 或自定义 JSON 比对；CI 用 `wb_headless bench --json` 输出存 `docs/bench/YYYY-MM-DD-<build>.json`；P95 退化 >10% 或 `alloc_per_step.p95` 0→非 0 失败（13 §12.4 已有）。`divan` 不用于 CI 门槛（缺稳定统计），只做本地 profiling 前的快筛。
+
+### 9.3 测试库的落点（对接 14）
+
+- **proptest 1.12.0**：`spatial_vs_bruteforce`（09 §2.5）用随机实体 + 随机矩形/最近邻对拍；`Table<T>` 随机 insert/remove/get 对拍参考 `BTreeMap` + 检查 generation；`stream(seed,sys,entity,tick,salt)` 的确定性（同输入同输出、不同 `sys`/`entity` 互不相关）；`step` 的幂等/边界。proptest 的失败用例会收缩成最小反例，直接存成回归单测。
+- **insta 1.49.0**：快照 `wb_data::validate()` 的错误报告（逐字段）；重放测试的分歧定位行 `diverge tick=1234 phase=Adjudicate entity=Person(8821) a=… b=…`；`bench --json` 的 schema（不含时间数字，只含字段名/结构）；`./saves/` 迁移结果的 `Assumed` 清单。注意 `.snap` 文件进仓库，CI 用 `INSTA_UPDATE=no`（默认）失败即报 diff。
+- **loom 0.7.3**：只给自研的 `CommandQueue`（若有）或快照 ring 做模型检查；`arc-swap` 1.9.5 与 `crossbeam-channel` 0.5.17 的并发正确性由上游负责，不重复测。
+- **dhat 0.3.3**：跑 500 步看总分配与峰值（13 §9 已列）；配合 13 §6.3 的 `Counting` allocator `assert_no_alloc_in_step`（debug 断言）双保险。
+
+---
+
+## 10. 构建与工具链
+
+### 10.1 Workspace 组织（核对 Cargo 官方文档，2026-12-17）
+
+- Cargo 文档明确：`[patch]`、`[replace]`、`[profile.*]` **只在 workspace 根 manifest 被识别**，成员 crate 里的同节被忽略（`pages/cargo_workspaces.html`）；`[workspace.dependencies]` 供成员用 `foo.workspace = true` 继承；`[workspace.package]` 继承版本/edition/许可证；`resolver` 可设为 `"3"`（Edition 2024 默认，feature 解析更严格）。
+- 建议的根 `Cargo.toml` 骨架（与 02 §2 的 9 个 crate 对应）：
+
+```toml
+[workspace]
+resolver = "3"
+members = [
+  "crates/wb_core", "crates/wb_data", "crates/wb_path", "crates/wb_world",
+  "crates/wb_sim", "crates/wb_save", "crates/wb_headless", "crates/wb_app", "crates/wb_render",
+]
+default-members = ["crates/wb_headless", "crates/wb_app"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# 内核（无 bevy）
+rayon = "1.12.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0"            # 仅 bench JSON（注释：不用于存档）
+ron = "0.12.3"
+thiserror = "2.0.21"
+smallvec = { version = "1.16.6", features = ["union", "const_generics"] }
+arrayvec = "0.7.9"
+indexmap = "2.15.0"
+rustc-hash = "2.1.5"
+blake3 = "1.8.9"
+zstd = "0.14.5"
+lz4_flex = "0.14.2"
+arc-swap = "1.9.5"
+slotmap = "1.1.1"             # 可选：若不自研 Table
+libm = "0.2.16"               # 仅当必须用超越函数
+# 视图层（仅 wb_app / wb_render 可引用）
+bevy = { version = "0.20.1", default-features = false, features = ["bevy_render", "bevy_sprite", "bevy_ui", "bevy_asset", "bevy_winit", "bevy_window", "bevy_log", "bevy_core_pipeline", "multi_threaded"] }
+# 开发/测试
+pathfinding = "4.17.0"
+proptest = "1.12.0"
+insta = "1.49.0"
+criterion = { version = "0.8.2", default-features = false, features = ["html_reports"] }
+divan = "0.1.21"
+tracing = "0.1.45"
+tracing-chrome = "0.7.2"
+memory-stats = "1.2.0"
+# bevy 0.20.1 的 feature 名（如 bevy_render/bevy_sprite/bevy_ui/bevy_winit 是否仍存在于总门面）需在原型 `cargo add bevy` 后以 Cargo.toml 为准；[待验证]
+```
+
+> 注：`bevy` 总包的 feature 列表在 0.20 已重组（`bevy_camera`、`bevy_material`、`bevy_shape` 等子 crate 出现，`pages/bevy_render_Cargo.toml`）；上表 feature 名来自 0.19/0.20 的常见组合，**引入时以 `cargo add bevy@0.20.1` 生成的 Cargo.toml 为准**。可用 `bevy = { version = "0.20.1", features = ["bevy_sprite", "bevy_ui", ...] }` 或直接依赖子 crate。
+
+### 10.2 Profile 设置（核对 Cargo 文档默认值与语义）
+
+| 设置 | Cargo 默认（dev / release） | 建议值 | 理由 |
+|---|---|---|---|
+| `opt-level` | 0 / 3 | dev: `1`（或 `[profile.dev.package."*"] opt-level = 3`）；release: `3`；bench: 继承 release | 调试体验与运行速度折中；依赖（serde/rayon/bevy）在 dev 下也优化可显著提高交互体验 |
+| `debug` | true / false | dev: `1`（limited）；release: `"line-tables-only"`（或 `false`） | 保留回溯行号；发布包体积可控 |
+| `debug-assertions` | true / false | dev true；release **false** | 13 §6.3 的计数分配器仅在 debug 启用；发布关闭 |
+| `overflow-checks` | true / false | dev true；release **对 `wb_core`/`wb_sim`/`wb_path` 保持 true（或显式用 `wrapping_*`）**；bench 同 release | 防 debug/release 行为不同（整数溢出 panic vs wrap）；若担心性能，用 `[profile.release.package.wb_core] overflow-checks = true` 逐包开启，并跑基准验证影响 <2%（[待验证]） |
+| `lto` | false / false | release: `"thin"`（或 `"fat"` 对比）；bench: `"thin"` | thin LTO 编译时间增加少、跨 crate 内联收益大；`fat` 链接更慢；LTO 不改变整数语义（同一 target/feature 下） |
+| `codegen-units` | 256 / 16 | release: `1`（配合 thin LTO）或 `4`（编译时间优先）；bench: `1` | 减少跨单元内联损失；编译时间在 9 crate 规模可接受（原型实测） |
+| `panic` | unwind / unwind | release: `"abort"`（可选）；测试/基准忽略该设置 | Cargo 文档：tests、benchmarks、build scripts、proc macros 忽略 `panic` 设置；abort 下测试时依赖被强制 unwind；abort 减小二进制并避免 unwind 表，但会禁止 `catch_unwind`（14 §2.5 的 `assert_fault_is_caught` 用 `catch_unwind` → **测试档不能用 abort**） |
+| `strip` | none / none | release: `"debuginfo"` 或 `"symbols"` | 减小分发体积（保留回溯则 `"debuginfo"`） |
+| `incremental` | true / false | dev true；release false | 默认即可 |
+| 自定义 `release-sim` | — | `inherits = "release"`, `lto = "fat"`, `codegen-units = 1`, `panic = "abort"` | 可作为分发 profile；日常 `release` 保留 unwind 以便 `catch_unwind` 与 panic 定位 |
+| `target-cpu` | 默认 generic | **保持默认** | 不用 `-C target-cpu=native`（跨机器结果/性能不可复现）；如需 SIMD 优化在基准中单独对比 |
+
+### 10.3 编译时间与开发循环
+
+- 拆 workspace 后**不要让 `wb_app`/`wb_render`/`wb_headless` 成为默认编译目标的全部**：用 `default-members` 或 `cargo check -p wb_sim -p wb_path` 做快速检查；`cargo test -p wb_core -p wb_path -p wb_save` 秒级；`wb_app` 的 Bevy 全量编译（0.20 依赖上百 crate）可放到独立 target dir 或 sccache。
+- `sccache 0.21.0` 对 Bevy 大依赖树收益明显（需 `RUSTC_WRAPPER=sccache`）；`cargo-nextest 0.9.154` 用于并行跑测试。
+- `rust-toolchain.toml`：
+
+```toml
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
+profile = "default"
+```
+
+（1.100.1 满足 Bevy 0.20.1 的 1.97.1 与所有选定 crate 的 MSRV；wasm 目标按需装。）
+
+### 10.4 wasm 与交叉编译
+
+- `wasm32-unknown-unknown`（Tier 2）：`std::thread::spawn` 会 panic、`std::fs` 恒错、`println!` 无效（`pages/rustc_wasm32.html`）；`rayon` 自动退化顺序迭代（README）；适合把 `wb_sim` + `wb_headless` 的子集（无文件 I/O 的纯模拟/回放）编成网页演示；浏览器里做完整存档需把 `wb_save` 的 I/O 换成 `Vec<u8>` 内存接口。
+- `wasm32-wasip1`（Tier 2）：支持 WASI preview1 系统调用（文件、stdout 等），可跑带存档 I/O 的无头模拟，但没有标准线程（`rayon` 仍退化单线程）；适合做 CI 里的 sandboxed 回放。
+- 交叉编译：`rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-pc-windows-gnu`（GNU 目标在 Linux 上交叉较易；MSVC 目标需 Windows 或 xwin）；`cargo build --target ...`；注意 `zstd` 是 C 绑定，交叉编译需对应 C 工具链（或只对目标平台启用）。
+- 浏览器多线程（可选，M14+）：`wasm-bindgen 0.2.130` + `wasm-bindgen-rayon`；确定性仍由分区/合并顺序保证，与线程数无关。
+
+### 10.5 Windows 上安装 rustup 的具体命令（核对 rustup 书）
+
+1. 下载并运行 `rustup-init.exe`（64 位）：浏览器打开 `https://win.rustup.rs/x86_64` 或 `winget install Rustlang.Rustup`；默认 host 为 `x86_64-pc-windows-msvc`。
+2. MSVC ABI 需要 Visual Studio 的链接器与库（安装 **Visual Studio Build Tools 2022** 的“使用 C++ 的桌面开发”工作负载）。GNU ABI 不强制 VS 但许多 crate 需要 MSYS2/MinGW；**推荐 MSVC**（rustup 书：“Since the MSVC ABI provides the best interoperation with other Windows software it is recommended for most purposes”）。
+3. 安装组件与目标：
+
+```powershell
+rustup default stable
+rustup component add rustfmt clippy
+rustup target add wasm32-unknown-unknown
+rustc --version   # 应显示 1.100.1 或更新
+```
+
+4. 若 C 盘空间紧张（本环境 C 盘已满），安装前设置 `RUSTUP_HOME=E:\rust\rustup`、`CARGO_HOME=E:\rust\cargo` 并把 `E:\rust\cargo\bin` 加入 PATH；国内网络可设 `RUSTUP_DIST_SERVER=https://rsproxy.cn`、`RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup`（或 TUNA 镜像）[可选，未在本环境验证]。本机主进程已把 Rust 1.100.1 装在 `E:\rust\cargo\bin`（见 `synthesis/blueprint/INBOX.md` 2026-12-17T10:00 条目），子进程使用 `export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup'`。
+5. 若需要 `x86_64-pc-windows-gnu`：`rustup toolchain install stable-gnu`（同一 toolchain 也可 `rustup target add x86_64-pc-windows-gnu`）。
+
+---

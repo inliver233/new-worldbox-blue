@@ -793,3 +793,153 @@ pub struct PathReq { pub id: u64, pub entity: PermId, pub from: Cell, pub to: Ce
 
 ---
 
+## 7. 对 02/05/09/13/14 章的逐节修改建议汇总（SA-01…SA-46）
+
+> 用法：R1 融合时按 SA 编号逐条落笔；每条在蓝图里写成「改什么 / 为什么（带锚点）/ 被否方案与重访条件」。优先级：P0 = 影响架构或确定性，P1 = 影响规模与性能，P2 = 打磨。
+
+### 7.1 02 技术栈与架构（SA-01…SA-09，均 P0/P1）
+
+| SA | 章节 | 改什么 | 为什么（锚点） | 被否/代价 | 优先级 |
+|---|---|---|---|---|---|
+| SA-01 | §1.2 | Bevy 版本以锁定为准；补被否方案最强论据与重访条件 | rim-rs 已用 0.19；C-24 | 自研 wgpu 控制力强但 UI/输入全自写 | P1 |
+| SA-02 | §2 | 依赖图改职责表；删 `wb_render → wb_save`；`wb_render` 子 crate 拆分标 `[待验证]` | C-06/C-07；rim-rs 整 app 用法 | 拆 `wb_render` 失败则并入 `wb_app` | P0 |
+| SA-03 | §3.1 | 增 ECS 候选对照（bevy_ecs/hecs/shipyard/Arch/specs）与三层混合裁决、重访触发条件 | G01/G04；SS14 反身提醒 | 通用 ECS 的调度/变更检测需自研替代 | P0 |
+| SA-04 | §3.2+附录 | 类型登记簿 + `SystemId` 总表；内部 `Handle{idx,gen}` 与永久 ID 双轨 | C-07/C-08；02 §3.3 | 登记簿维护成本 | P0 |
+| SA-05 | §3.3/§3.5.1 | Roster/Fauna 改整数/定点；补 `MythState/altitude/wound/nest/goal/heading` 登记；需求尺度统一 | C-02/C-10；05 §1.2 | 全定点开发慢（方案 B 可渐进） | P0 |
+| SA-06 | §4 | 9 步改 8 阶段（对齐 12）+ 发布为 I/O；补分频注册表、时间轮、预算状态机、延迟结构修改、rtsim 离屏层 | 12 §1；C-06/C-11/C-13；G02/G14 | 事件驱动宏观层只用于 rtsim | P0 |
+| SA-07 | §5 | 写死 A/B 确定性口径、浮点白名单、salt 计数器、跨平台声明 | C-02/C-09；G03/G16 | 只做 A 则跨平台只逻辑一致 | P0 |
+| SA-08 | §7 | RON 增继承/抽象/标签/变体、延迟解析、未读字段审计、`schema_version`、`data_hash`；关系表按 tag 展开 | GAP-04；SS14/rim-rs/CDDA/Neighborly | 继承编译器要自写（约 1–2 周） | P1 |
+| SA-09 | §9 | ADR 索引增补 7 条（三层混合、rtsim、分频注册表、预算状态机、确定性 A/B、内容继承、路径请求调度） | 本文 §1–§4 | — | P1 |
+
+### 7.2 05 生物与神话生物 AI（SA-10…SA-20）
+
+| SA | 章节 | 改什么 | 为什么（锚点） | 被否/代价 | 优先级 |
+|---|---|---|---|---|---|
+| SA-10 | §0/§1 | 四档 LOD 与调度频率写进统一循环；关注度只看模拟状态；候选索引+事件唤醒 | 13 §4.1；rim-rs 相机 LOD 反例 | 镜头驱动会破坏铁律 1 | P0 |
+| SA-11 | §1.2 | `Fauna` 字段登记；`Intent` 增 `priority_class/deadline`；Q12/千分比；`MythState` 旁表 | C-02/C-07 | — | P0 |
+| SA-12 | §2 | 分区批量 `Cue`；听觉传播用排序容器/固定数组；`BeliefStore` 有界 ≤32 | 05 §2.2；06 风险 | 有界会遗忘旧目标（用 `last_cell` 兜底） | P1 |
+| SA-13 | §3.5 | 用 §3.1 选型矩阵替换/扩充；GOAP 不用、HTN 仅可选、LifeEvent 用于宏观层 | G07/GAP-08；42 份摘要无 GOAP 案例 | 放弃多步自动规划 | P1 |
+| SA-14 | §3.3/§3.4 | 补 `priority_class`、抢占来源、失败退避/黑名单、决策节流、事件唤醒 | 13 §5；rim-rs/WorldBox 调研 | — | P1 |
+| SA-15 | §4 | 关系表改 tag 规则 + 稀疏展开 + 自动三组测试骨架；`When` 扩展 | GAP-02；05 §4.2 | 展开表需缓存与校验 | P0 |
+| SA-16 | §5 | boids/转向定点查表；与 09 路径请求/降级梯对接；`danger` 来自影响图/障碍 | C-02；09 §5 | 定点转向略失真（视觉可接受） | P1 |
+| SA-17 | §6 | 六个神话状态机给 RON schema；`altitude` 与 `Layer` 关系写清；投放初值进数据 | GAP-05；铁律 7 | 表格→数据有一次性迁移成本 | P1 |
+| SA-18 | 新增节 | 群体/小队/派系 AI（§3.5） | KeeperRL/GoblinCamp | 小队决策低频可能反应慢（用事件唤醒补） | P2 |
+| SA-19 | 新增节 | 行为模板与内容量产（§3.6）+ 校验门 | GAP-02/04 | — | P1 |
+| SA-20 | §7 | 动画快照按 LOD 裁剪；`intent_target` 只给观察器 | 05 §7.4 | — | P2 |
+
+### 7.3 09 寻路与空间索引（SA-21…SA-30）
+
+| SA | 章节 | 改什么 | 为什么（锚点） | 被否/代价 | 优先级 |
+|---|---|---|---|---|---|
+| SA-21 | §1.2 | 常量表补路径预算/分片/请求上限/重试/黑名单/流场缓存/位图 | §4.9 | — | P1 |
+| SA-22 | §2 | CSR+覆盖层保留；补每块存在位图、每格占用、重建阈值、内存估算、输出排序 | ALIEN 分层索引；§4.1 | 位图多占约 96 KiB/1024² | P1 |
+| SA-23 | §3 | `Profile` 增 `door/dig/clearance/fly_min_alt/Burrow`；多 Z 稀疏层；层切换走 `Transfer` | CDDA 21 层反面；GAP-09 | 洞穴/浮岛延后到 M10 | P1 |
+| SA-24 | §4 | 三查询保留；补 `Unknown` 去向与 `can_contact` 每步复核 | 09 §4 | — | P1 |
+| SA-25 | §5 | A* 增 `poll` 分帧/取消；堆选型实测；失败降级梯 | Veloren `astar.rs:101,158` | 分帧增加状态管理 | P0 |
+| SA-26 | §6/§7 | 流场发布式只读 `Arc`；分层补 raycast 快路径与粗路线缓存 | Mindustry 正反例；G08 | 不可变发布带来一次拷贝/Arc 开销 | P0 |
+| SA-27 | §8 | 三类失效源分离（`Blockers` 不入修订号）；缓存键/校验/LRU 保留 | 09 §8；Mindustry | — | P1 |
+| SA-28 | §9 | `KnownGrid` 与 05 `Belief` 同步字段写入 05；知识更新事件 | 09 §9；铁律 4 | 个人知识内存随聚落增长（用位图） | P1 |
+| SA-29 | 新增节 | 路径请求调度与降级梯；影响图适用范围 | GAP-09；§4.9/§4.10 | 影响图不用于寻路 | P1 |
+| SA-30 | §10/§11 | 预算表补 2048² 与内存；JPS 结论；增 3 条测试 | §4.3/§4.11 | — | P2 |
+
+### 7.4 13 性能工程与基准（SA-31…SA-38）
+
+| SA | 章节 | 改什么 | 为什么（锚点） | 被否/代价 | 优先级 |
+|---|---|---|---|---|---|
+| SA-31 | §1.3 | 加内容档 C0/C1/C2 与过程指标；改「抽象乡民」口径 | C-16/C-19；GAP-13 | 指标多，报告需扩展 | P0 |
+| SA-32 | §1.4 | 阶段预算对齐 8 阶段；规划内拆分路径/效用子预算 | 12 §1；§5.1 | 子预算为初始值，M13 修订 | P1 |
+| SA-33 | §4/§5 | 三档离屏 + 四档 LOD；分频注册表；时间轮与预算状态机 | C-11；G14；§1.3/§2.5 | — | P0 |
+| SA-34 | §6 | 补 4 叉堆/桶队列实测、发布式只读副本、`SymbolId`、位压缩、`Scratch`、位图；引用 prototype-results | §5.2–§5.4；§5.8 | — | P1 |
+| SA-35 | §7 | 渲染预算保留；渲染 LOD ≠ 模拟 LOD；不重复 10 章 | 铁律 1 | — | P2 |
+| SA-36 | §8 | 基准命令/JSON 字段扩展；Rust 基线表回填位 | §5.6/§5.8 | 原型数字不能当验收 | P1 |
+| SA-37 | §11/§12 | 坑清单增补 9 条；回归门槛加 `unknown_rate`/`rules_evaluated_per_tick` | 各项目避坑；13 §11 | — | P1 |
+| SA-38 | 新增节 | 实体与内存预算表（每人/每动物/每规则/索引/缓存） | §4.1/§4.11；13 §6.5 | 估算值 M13 按实测修订 | P2 |
+
+### 7.5 14 测试与验证策略（SA-39…SA-46）
+
+| SA | 章节 | 改什么 | 为什么（锚点） | 被否/代价 | 优先级 |
+|---|---|---|---|---|---|
+| SA-39 | §1 | 增 L0 属性、L0' 快照、L8 混沌、L9 内容校验门 | §6.1；GAP-15 | 属性测试耗时需控制样本量 | P0 |
+| SA-40 | §2 | 三组场景由关系规则/物种自动生成骨架 | GAP-02/15；14 §9 种子 | — | P1 |
+| SA-41 | §5 | 增双实例逐 tick、阶段 checksum、LOD 顺序、跨 `data_hash` 应失败 | Alice `determinism_tests.cpp:95-119`；GAP-13 | — | P0 |
+| SA-42 | §6 | 长跑增观察者一致性与 LOD 提升/降级一致性 | GAP-13；13 §4.3 | 长跑时间增加（每 400 步审计保留） | P1 |
+| SA-43 | §7 | 增渲染 LOD 档位截图；图层/渲染 LOD 不改模拟哈希 | 14 §7 保留 | 截图基线数量增加 | P2 |
+| SA-44 | §8 | 故障注入扩充 7 类 + 混沌（随机命令流/随机地形编辑） | §6.1 L8 | 混沌失败需保留种子与最近检查点 | P1 |
+| SA-45 | §9/§10 | 覆盖门槛加内容质量门；CI 增 `validate-content`、属性测试、bench 回归、demo 冒烟 | §6.2；GAP-15 | CI 时间增长（用子集+nightly 全量） | P1 |
+| SA-46 | 新增节 | demo 验证清单 V1–V6 | GAP-18；§6.4 | — | P1 |
+
+---
+
+## 8. 开放问题（建议主进程裁决或追加到 INBOX）
+
+| # | 问题 | 现状/冲突 | 建议裁决 | 影响 |
+|---|---|---|---|---|
+| Q-01 | 确定性是否在 M13 前升到方案 B（全定点/查表）？ | C-02：02 §5 声称整数，实际 04/05/06 有 f32 | 先 A；把 B 拆成 M13 可选任务，并在 00 写浮点白名单 | 02/04/05/06/12 |
+| Q-02 | 「抽象乡民」是否保留？ | 铁律 2 vs 01 P2 压力模式 vs 13 默认档 | 默认档改「具名个体+统计群体」；抽象人口仅压力模式且 HUD 标注、可确定性展开 | 01/13/14 |
+| Q-03 | 模拟 LOD 的「热点」是否只由 13 §4.1 六条决定？ | 单机上帝视角需要「玩家正在看的聚落」高保真，但镜头不得改模拟 | 由**模拟状态**决定；若玩家想聚焦某聚落，用显式「神力：关注」命令（进命令日志）而非镜头 | 02/13 |
+| Q-04 | Bevy 版本与 `wb_render` 拆分 | 0.18（草案）vs 0.19（rim-rs）；子 crate 依赖待验证 | 锁最新稳定；`wb_render` 允许依赖 `bevy`；拆分失败即并入 `wb_app` | 02 |
+| Q-05 | `Table` 删除用「不搬移+压实」还是「末槽填洞」？ | 02 §3.3 写末槽填洞；本文建议不搬移+阶段 8 压实 | 由原型/基准定；两者都要求外部引用永久 ID | 02/05/09 |
+| Q-06 | 路径请求预算与每实体在途上限初始值？ | 09 §10 只给总预算 1.0 ms | 初值 §4.9，M13 按实测修订 | 09/13 |
+| Q-07 | 分区连通分量用「懒重算」还是并查集增量？ | KeeperRL 增量强但复杂；09 现为缓存 | 先懒重算（32×32 小分区）；若实测热点再换增量 | 09 |
+| Q-08 | 是否需要 HTN（将领/工程队）？ | SS14 有，但本游戏目标多单步 | P2 可选；M3–M9 不做 | 05 |
+| Q-09 | 多 Z 层（洞穴/浮岛）的层规则与内存？ | 09 §3.3 写 M10 前按 03 补 | M10 前用每块可选层位图+稀疏数组；不预分配全图 | 03/09 |
+| Q-10 | 内容档 C1/C2 的物种/规则数与性能预算？ | GAP-02 给 300–500 物种、万级规则 | 先定 C0（40/1k）与 C2（300/10k）两档验收，C1 过渡 | 01/04/05/13 |
+| Q-11 | 关系表按 tag 展开后是否入档？ | 展开表是派生数据 | 不落盘（由 `data_hash` 重建）；只落盘 `data_hash` | 02/12 |
+| Q-12 | 流场缓存上限与 `Arc` 发布的内存？ | 09 只写 256² ≤8 ms | 8 场上限（≈2.6 MB），M13 实测调 | 09/13 |
+| Q-13 | 原型实测（prototype-results）由谁回填到 13 §1.5 与本文？ | 原型进行中 | R1 融合前由主进程合入 `prototype-results.md`，R1 以实测替换「待回填」 | 13 |
+
+---
+
+## 9. 附录
+
+### 9.1 核心数据结构索引（本文定义/引用的）
+
+| 结构 | 位置 | 用途 | 备注 |
+|---|---|---|---|
+| `Handle{idx,gen}` / `PermId(u64)` | §2.1 | 内部句柄 / 对外永久 ID | 双轨 |
+| `Table<T>`（alive 位+free 栈+压实） | §2.1 | 分域列式表骨架 | `[设计]` |
+| `Roster` / `SideTable<T>` | §2.2 | 热列 SoA / 稀有组件旁表 | 字段以登记簿为准 |
+| `SpatialIndex` / `BlockPresence` | §4.1 | 8×8 CSR+覆盖层 / 每块存在位图 | 09 §2 扩展 |
+| `FreqSpec` / `Stagger` / `TimeWheel` / `TimedCmd` | §1.3 | 分频注册表 / 时间轮 | `[设计]` |
+| `Budgeted` / `BudgetCfg` / `Resumable` | §1.3 | 跨 tick 预算状态机 | 仿 SS14 |
+| `Needs` / `Memory` / `Mood` / `Intent` / `BeliefStore` | §3.3 | AI 状态 | 05/06 对齐 |
+| `Job` / `Reservation` | §3.4 | 工单与预留 | 07 对齐 |
+| `GroupAgent` / `Squad` / `MythFsm`(RON) | §3.5/§3.6 | 群体/小队/神话 | `[设计]` |
+| `Profile`（扩展） | §4.8 | 交通能力 | 09 §3.1 扩展 |
+| `AStarJob` / `Poll` / `PathQueue` / `PathReq` | §4.2/§4.9 | 分帧 A* / 请求调度 | `[设计]` |
+
+### 9.2 证据锚点索引（按项目，均来自已核对报告）
+
+- **06-rim-rs**：`crates/rimworld_sim/src/think.rs:222-575`（ThinkTree 解释器）、`288-314,645-662`（PrioritySorter）、`crates/rimworld_sim/src/work.rs:57-173`（WorkSettings/优先级公式）、`211-233,562-569`（每候选 A* 反例）、`crates/rimworld_sim/src/reservation.rs:48-348`（预留三件套）、`crates/rimworld_sim/src/sim.rs:729-882`（tick 顺序）、`1356-1460`（哈希错峰）、`3475-3723`（think_for 重建候选）、`crates/rimworld_sim/src/camera.rs:30-42,72-89`（相机 LOD 反例）、`crates/rimworld_sim/src/path.rs:218-266,332-420`（4 叉堆 A*）、`crates/rimworld_sim/src/region.rs:152-224,442-475`（12×12 Regions/Portal）、`crates/rimworld_app/src/main.rs:106-153,235-241`（Bevy 0.19 固定步）、`crates/rimworld_sim/src/sim/save.rs:40-124`（存档/指纹反例）、`crates/rimworld_sim/Cargo.toml:9-14`（无 Bevy 依赖）。
+- **14-space-station-14**：`RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533,562`、`EntityManager.Components.cs:2698`、`EntityManager.cs:441`（Dirty）、`EntitySystemManager.cs:244`（拓扑排序）、`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620,682,700`、`Content.Shared/CCVar/CCVars.Atmos.cs:123,129`（15 TPS/3 ms 预算）、`AtmosphereSystem.LINDA.cs:11,117`（顺序无关）、`Content.Server/NPC/HTN/HTNPlanJob.cs:39`、`HTNSystem.cs:26,178,342`（HTN 4 ms/128 配额）、`Content.Server/Power/Pow3r/PowerState.cs:26,84`（世代 ID）。
+- **16-veloren**：`rtsim/src/lib.rs:56-65,162-209,314-336`（rtsim 表/规则绑定）、`rtsim/src/data/actor.rs:43`（Loaded/Simulated）、`rtsim/src/rule/npc_ai/mod.rs:97,111-190`（(seed+tick)%10、累计 dt）、`rtsim/src/ai/mod.rs:150,177-408,764`（Action 组合子）、`common/src/astar.rs:101,158`（分帧 A*）、`common/src/slowjob.rs:48`、`server/src/rtsim/tick.rs:521-537,653-670`（提升/降级）、`common/src/region.rs:51,74`（RegionMap）、`rtsim/src/data/mod.rs:37`（版本不符清空反例）。
+- **12-mindustry**：`annotations/src/main/java/mindustry/annotations/entity/EntityProcess.java:60-430,663-826`、`EntityIO.java:47-123`（revision JSON 迁移）、`core/src/mindustry/ai/Pathfinder.java:82,284-355,610-640`（流场 12 ms 预算/发布）、`ControlPathfinder.java:88,1130-1212`（HPA*+raycast）、`:126-130,1205-1210`（后台写反例）、`core/src/mindustry/entities/EntityGroup.java:46-145,258-327`、`core/src/mindustry/world/Tile.java:240-299,609-705`、`core/src/mindustry/entities/comp/BuildingComp.java:655-672`（sleep）、`core/src/mindustry/core/NetClient.java:630-633`（同步随机种子≠确定性）。
+- **13-widelands**：`src/commands/cmd_queue.h:28-46`、`cmd_queue.cc:73-129`（65536 桶时间轮）、`src/logic/game.h:67-107`、`gamehost.cc:2105-2180`（SyncWrapper 32 段 MD5）、`src/economy/request.cc:282-350`、`flag.cc:282-320`（优先级公式/18 s 黑名单）、`src/economy/economy.cc:127-220,1370-1390`（延迟分裂 200 ms）、`src/logic/map_objects/bob.h:77-211`（任务栈+signal）、`routeastar.h:30-197,102-169`（节点内嵌状态/多源 A*）、`regression_test.py:169-378`（无头回归）、`src/logic/game.cc:878-881`（存档依赖帧率反例）。
+- **18-cataclysm-dda**：`src/map_scale_constants.h:11-51`（12×12×11×21）、`src/submap.h:62-92,291-295`（uniform 懒分配）、`src/level_cache.h:30-197`（每层 ~1.5 MiB）、`src/map_cache.cpp:82-377`、`src/lightmap.cpp:864-865,1227-1359`（光源缓冲/衰减）、`src/active_item_cache.h:53-100`、`src/generic_factory.h:139-584`（数据工厂）、`src/flexbuffer_json.cpp:249-285`（未读字段审计）、`src/overmap.cpp:1559-1658`（离屏代理物化）、`horde_entity.h:18-45`。
+- **19-citybound**：`cb_time/src/actors/mod.rs:58-67`（sleepers 二分插入）、`cb_simulation/src/transport/microtraffic/mod.rs:19-105,248-465,743-799`（车道值数组/IDM/错峰）、`cb_simulation/src/transport/pathfinding/mod.rs:13-265`（landmark 路由）、`cb_planning/src/lib.rs:489-568`（纯函数规划差分）、`cb_util/src/random.rs:42-44`（thread_rng 反例）。
+- **23-thrive**：`src/general/base_stage/WorldSimulation.cs:36,183-233,374-388,447-486,822-893`（固定步/禁 Create/CommandBuffer）、`src/microbe_stage/MicrobeWorldSimulation.generated.cs:11-37,675-702`（生成时间槽）、`src/auto-evo/AutoEvoRun.cs:72-89,587-702`（后台 5–20 ms/步）、`src/microbe_stage/MicrobeBenchmark.cs:19-44`（游戏内基准）。
+- **02-gaia-maker**：`src/planet/mod.rs:118-151`（Planet/advance）、`src/planet/sim.rs:11-76`（Sim 工作区）、`src/planet/heat_transfer.rs:53-102`、`water.rs:74-112`（双缓冲 swap）、`src/manage_planet.rs:79,160-245`（FixedUpdate 自门控反例）、`src/planet/civ_energy.rs:114-303`（能源矩阵）。
+- **01-ashfolk**：`src/workers/simulation-worker-api.ts:20-25`、`src/simulation/simulation.ts:45-46,578-659`（Worker 契约/墙钟 0.25 s/每批≤40）、`src/world/cell-set.ts:1-87`（活跃集 retain）、`src/simulation/frame-builder.ts:28-125`（行位图增量）、`src/generation/generation-fingerprint.ts:45-111`（生成指纹）、`src/simulation/society/work-planner.ts:38`（权重表）、`src/simulation/agents/land-areas.ts:56`、`navigation.ts`（两级寻路）、`docs/plan.md:48-79,80-101,126-148,685-694`（自述痛点/不做清单）。
+- **07-keeperrl**：`time_queue.h:35-76`（整数时间队列）、`model.cpp:143-163`（五阶段）、`monster_ai.cpp:1224-1262`（效用行为栈）、`task_map.cpp:64-123`（惰性任务池）、`sectors.cpp:38-135,198-209`（增量扇区）、`shortest_path.cpp:283-300`（误差启发式）、`village_behaviour.cpp:73-256`、`village_control.cpp:413-462`（触发器生态）、`main.cpp:354`（全局 Random 反例）。
+- **08-dwarfcorp**：`TaskManagement/Task.cs:9-55`、`Act.cs:20-70`、`CreatureAI.cs:673-693`（Task+Act）、`Tools/Planning/AStarPlanner.cs:343,713-719`（加权 A*）、`PlanService.cs:73-109`（2 线程池）、`World/Voxels/VoxelData.cs:12-41`（5 字节位打包）、`ChunkManager.cs:178`（后台 GPU 反例）、`WorldTime.cs:71`（ElapsedGameTime.Milliseconds 反例）。
+- **09-goblin-camp**：`Include/Goblin/Task/Job.hpp:45-160`、`Source/Task/JobManager.cpp:172-249,376-518`、`KuhnMunkres.cpp:19-147`（有界匈牙利匹配）、`Include/Goblin/Mechanism/Squad.hpp:31-101`（小队订单轮转）、`Source/Mechanism/Faction.cpp:203-318`（派系目标机）、`Source/Util/Game.cpp:1079-1347`（25 Hz 分层）、`Source/Entity/NPC.cpp:655-1654`（巨型状态机反例）。
+- **10-project-porcupine**：`JobQueue.cs:47-153`（三路分流/先删后判反例）、`TimeManager.cs:19-37,175-250`（5 相位/10 桶慢更）、`Inventory.cs:102-164`（120 s TTL 软预留）。
+- **17-project-alice**：`src/gamestate/system_state.cpp:4937-5570,5592-5627`（固定顺序 tick/三 checksum）、`5274-5413`（交错月更）、`src/economy/demographics.cpp:2113-2137`（块并行）、`tests/determinism_tests.cpp:95-119`（双实例逐 tick）、`src/headless_run.hpp:62-116`（无头仿真）。
+- **24-alien**：`source/Engine/Impl/Kernels/GarbageCollectorKernels.cuh:29-64`、`GarbageCollectorKernels.cu:15-57,186-322`（指针数组/整堆压缩）、`EngineConstants.h:21`（tick%3/%6/%100）、`ObjectGrid.cuh`、`OccupancyGrid.cuh`、`DensityGrid.cuh`（分层空间索引）、`CudaNumberGenerator.cuh:114-130`（随机不可复现反例）。
+- **20-powder-toy**：`src/SimulationConfig.h:10-41`（CELL=4 双网格）、`src/simulation/Particle.h:5-22`、`Simulation.h:38-84`（56 B 粒子/空闲链表/pmap）、`Simulation.cpp:2292-2409`（七阶段）、`tpt-rand.cpp:10-24`（RNG 入快照）、`Fft.cpp:102-251`（延迟一帧的异步）。
+- **27-neighborly**：`src/neighborly/systems.py:782-835`（LifeEventSystem）、`life_event.py:223-348,389-441`（概率公式/考虑项）、`defs/definition_compiler.py:26-118`（extends/variants/tags）、`components/relationship.py:20-328`（有向关系）、`plugins/default_events.py:408-417,619-629,696-706`（无冷却高频反例）。
+- **22-sands-of-rust**：`shaders/compute.frag:46-122`（四相位步进网格）、`src/rules.rs:14-118`（BCA 规则）；**02-gaia-maker 深挖**：`DEEP_DIVE_bevy_ecs_patterns.md`（11 模式+反模式）。
+
+### 9.3 与草案/审查的对应（便于 R1 对照）
+
+- 本文 §1 对应 02 §1–§5、§9 与 00-baseline-review C-02/C-06/C-07/C-08/C-09/C-11/C-13/C-16/C-24。
+- 本文 §2 对应 02 §3.3/§3.5.1、13 §4/§6.5、C-07/C-19。
+- 本文 §3 对应 05 §1–§7 与 GAP-02/04/05/08/09；对应 CONFLICT_PRESCAN G07/G10/G14/C19/C20。
+- 本文 §4 对应 09 §1–§11 与 GAP-09；对应 G08/G14/C21/C22。
+- 本文 §5 对应 13 §1–§12 与 GAP-13；对应 G14/G16/C08/C11/C12/C27。
+- 本文 §6 对应 14 §1–§11 与 GAP-15/18；对应 G22/C14/C15/C24。
+- 本文未展开、留给其他研究稿的：世界生成/气候（03/04，T01/T02/T03）、渲染/美术（10/25/26，T19）、存档格式与迁移（12，T12）、文明/经济（08，T08/T09）、联机/LLM（T14/T17）。
+
+### 9.4 变更记录
+
+- v1（2026-12-17）：首版；基于 43 项目 SUMMARY/ESSENCE/DEEP_DIVE、CONFLICT_PRESCAN、00-baseline-review、草案 00/02/05/09/13/14 与 prototype/sim-core 已落地模块（实测未出）；产出 SA-01…SA-46 与开放问题 Q-01…Q-13。

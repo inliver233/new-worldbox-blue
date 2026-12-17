@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:11:58.280Z",
+  "updated_at": "2026-12-17T10:12:40.803Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -101,7 +101,7 @@
       "id": "36-df-structures",
       "probe": "df_object_model_handbook",
       "agent": "aafb87e280aa2f607",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "03-worlds",
@@ -161,7 +161,7 @@
       "id": "blueprint",
       "probe": "art_baseline_research",
       "agent": "aa8d5df6991a42974",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "synthesis",

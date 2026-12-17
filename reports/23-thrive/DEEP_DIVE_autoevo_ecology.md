@@ -34,7 +34,7 @@
 | `src/general/GameWorld.cs` | 1253 | 分段 1–720 / 880–1253 | 世界聚合根、外部效果、阶段推进、存档钩子 |
 | `src/general/WorldGenerationSettings.cs` | 变量 | 全文 | 世界种子、难度、Auto-Evo 配置 |">
 | `src/microbe_stage/systems/ProcessSystem.cs` | 1616 | 分段 | 代谢过程系统、能量平衡、实时 RunProcess |
-| `src/microbe_stage/SelfSupplySolver.cs` | 约 300 | 全文 | 自供给迭代求解（#4646） |
+| `src/microbe_stage/SelfSupplySolver.cs` | 777 | 全文 | 自供给迭代求解（#4646） |
 | `src/microbe_stage/Patch.cs` / `PatchMap.cs` / `PatchMapGenerator.cs` | 约 700 / 约 500 / 约 700 | 全文/分段 | 生态块、地图、程序化生成 |
 | `src/general/TimedWorldOperations.cs` + `world_effects/*.cs` + `patch_events/*.cs` | 约 180 + 16 个效果 | 全文 | 长期世界效果与周期事件 |
 | `src/general/DayNightCycle.cs` | 约 90 | 全文 | 昼夜光照曲线 |

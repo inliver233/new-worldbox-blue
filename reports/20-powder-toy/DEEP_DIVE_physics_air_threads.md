@@ -343,7 +343,7 @@ engine.Draw() → Window::DoDraw() (Window.cpp:180-230) → GameView::OnDraw() (
 - 对四列 `x = 0, 1, XCELLS-2, XCELLS-1` 和四行 `y = 0, 1, YCELLS-2, YCELLS-1`：
   - `pv = Mix(edgePressure, pv, 0.8f)`，`Mix(a,b,f) = a + (b-a)*f`（`255-258`）→ 即 `pv ← 0.2*edge + 0.8*pv`，每帧向 `edgePressure` 拉 20%；
   - `vx = Mix(edgeVelocityX, vx, 0.9f)`，`vy = Mix(edgeVelocityY, vy, 0.9f)` → 向边界速度拉 10%。
-- 这圈边界同时被 `SetEdgeMode` 的“墙带”覆盖（`EDGE_VOID` 时最外 2 格 `bmap` 为 `WL_WALL`? 视 `edgeMode`），所以边界既是“开放边界”也是“水泥封边”的双重保险 `[推断]`。
+- 边界 2 圈由 `SetEdgeMode`（`Simulation.cpp:764-798`）管理：`EDGE_VOID`/`EDGE_LOOP` 把最外 1 圈 `bmap` 清 0（开放边界），`EDGE_SOLID` 把最外 1 圈设为 `WL_WALL`（封边）。`update_air` 的边界松弛（2 圈向 `edge*` 拉）与边界墙是两套独立机制：`EDGE_SOLID` 时外圈墙会在段 1 把相邻速度清零并阻断空气，`EDGE_VOID` 时边界压力/速度被每帧拉回 `edgePressure/edgeVelocity`。
 
 **段 1：墙边速度清零**（`310-328`）
 - 遍历内区 `j=1..YCELLS-2, i=1..XCELLS-2`：若 `bmap_blockair[j][i]` 非 0 → 把该格 `vx[j][i]`、左右 `vx[j][i±1]`、`vy[j][i]`、上下 `vy[j±1][i]` 全置 0。**墙会“冻结”相邻一格的切向/法向速度**（无滑移边界近似）。
@@ -397,13 +397,13 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
    - **远距温度平流**（`127-170`）：与 `update_air` 的远距段同构——源点 `(x - dx*0.7, y - dy*0.7)`，条件 `|dx*0.7|>1 || |dy*0.7|>1` 且源点在 `[2, XCELLS-2) × [2, YCELLS-2)`；沿直线步进，遇 `!(in bounds)` 或 `bmap_blockairh & 0x8` 停在前一格；走满则 `tx = x - dx*0.7, ty = y - dy*0.7`。
    - 双线性混合（`171-181`）：若本格 `!(bmap_blockairh[y][x] & 0x8)` 且 `i ∈ [0, XCELLS-1)`、`j ∈ [0, YCELLS-1)`、`tx,ty >= 0`：`dh ← (1-0.3)*dh + 0.3 * 双线性( hv[j..j+1][i..i+1] )`；若四个采样格中任一 `bmap_blockairh & 0x8`，该采样项用 `odh = dh`（平滑值）替代——**墙内不提供热量采样**。
    - 若本格 `bmap_blockairh[y][x] & 0x8`（完全阻断格，如 `WL_WALL/WL_GRAV`）→ `dh = hv[y][x]` 保持原值（`184-186`）。
-   - 温度钳制 `[MIN_TEMP, MAX_TEMP]`（0? 见 `Simulation.h:69`：`MIN_TEMP=0`? 这里以源码常量 `MIN_TEMP = 0 - 273.15`? 主报告 §2 已列；实测 `MAX_TEMP=9725.85`、`MIN_TEMP=-273.15`? —— 以 `Simulation.h` 为准）。
+   - 温度钳制到 `[MIN_TEMP, MAX_TEMP] = [0, 9999]`（`ElementDefs.h:5-6`）。
    - 写 `ohv[y][x] = dh`；`dvx = vx[y][x]; dvy = vy[y][x]`（**对流直接改 `vx/vy` 原地**）。
    - **对流**（仅内区 `x∈[2, XCELLS-2) && y∈[2, YCELLS-2)`，`190-231`）：`GetGravityField(x*CELL, y*CELL, -1.0f, -1.0f, convGravX, convGravY)`：
      - `AIRC_LEGACY`（`195-206`）：`weight = ((hv[y][x]-hv[y][x-1])*convGravX + (hv[y][x]-hv[y-1][x])*convGravY) / 5000.0f`；仅当 `weight > 0` 且上方格 `!(bmap_blockairh[y-1][x]&0x8)` 时 `dvx += weight*convGravX; dvy += weight*convGravY`——**只推“更热的一侧”**，有点旧版 bug 味道的近似。
      - `AIRC_BOUSSINESQ`（`207-229`）：重力场模长 `gravMagn = hypot(gx, gy)`；**若 `gravMagn > 10`，`convGravX /= 0.1f*gravMagn; convGravY /= 0.1f*gravMagn;`**——即把重力向量缩放到模长 10（不是“归一化到 0.1 倍”，主报告 §3.3 的表述需更正；`/ (0.1*mag) * g` 的长度为 `mag/(0.1*mag)=10`）。`weight = (hv[y][x] - ambientAirTemp) / 10000.0f`；**只从上方封顶** `if (weight > 0.01f) weight = 0.01f;`（负值不封底，冷空气下沉由负 weight 实现）；`dvx += weight*convGravX; dvy += weight*convGravY`。
      - `default`：不对流。
-   - **速度钳制** `[MIN_PRESSURE, MAX_PRESSURE]` 后写回 `vx[y][x]=dvx; vy[y][x]=dvy`（`233-240`）——注意这里写的是 `sim.vx/vy` 的**原地**值，不是 `ovx/ovy`；然后 `update_air`（同帧稍后? 次序是**先 `update_air` 再 `update_airh`**，`BeforeSim:3731-3737`）在下一帧才会平滑它。
+   - **速度钳制**到 `[MIN_PRESSURE, MAX_PRESSURE] = [-256, 256]`（`ElementDefs.h:10-11`）后写回 `vx[y][x]=dvx; vy[y][x]=dvy`（`233-240`）——注意这里写的是 `sim.vx/vy` 的**原地**值，不是 `ovx/ovy`；`update_airh` 在 `BeforeSim` 里的次序是 `update_air` 先、`update_airh` 后（`Simulation.cpp:3731-3737`），所以这里的对流增量要到下一帧 `update_air` 才被平滑。
 3. `memcpy(hv, ohv, sizeof(hv))`（`252`）——整张温度场一次替换。
 - **与 `update_air` 的耦合次序**：`update_air` 先跑（段 0-4 基于旧 `vx/vy/hv`），`update_airh` 后跑（3×3 卷积用的是 `update_air` 刚写回的 `vx/vy`，然后对流又原地改 `vx/vy`）。所以 `update_airh` 的对流增量会在下一帧被 `update_air` 的平滑/粘性/远距平流处理，而不会被本帧的压强投影（`update_air` 段 2/3）消除——这是有意的“浮力注入”路径 `[推断：若改成先 update_airh 再 update_air，热对流会被粘性/压力投影立刻抵消一部分，手感差别大]`。
 
@@ -419,7 +419,7 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
   只在读档/贴图时调，故其“随机近似”只影响第一帧的保温效果。
 - **`bmap_blockair` / `bmap_blockairh` 的一生**（汇总）：
   - **每帧 `BeforeSim` 末尾重算**（`Simulation.cpp:3772-3784`，仅 `willUpdate`）：`bmap_blockair = (bmap==WL_WALL || WL_WALLELEC || WL_BLOCKAIR || (WL_EWALL && !emap))`；`bmap_blockairh = (bmap_blockair || bmap==WL_GRAV) ? 0x8 : 0`。所以 `WL_GRAV` 墙会**阻断环境热**但不阻断空气（`bmap_blockair` 不算 `WL_GRAV`）。
-  - **粒子 `Update` 中可写**：`TTAN/RSSS`（及部分元素的隔热逻辑）在 `TransitionPhase` 中 `bmap_blockairh++`（`Simulation.cpp:2795-2800` 附近：非 0x8 时累加低 3 位，满 8 溢出? 实际 `if (!(bmap_blockairh[y/CELL][x/CELL] & 0x8)) bmap_blockairh[y/CELL][x/CELL]++;`——低 3 位计数 0..7，到 8 会变成 `0x8` 自身? 不：`0x8` 是第 4 位，`++` 从 7→8 会自然变成“完全阻断”的位 `0x8`，这是一个**位域自锁**：低 3 位数满 8 恰好置位 `0x8`，之后 `&0x8` 视为完全阻断，直到下一帧重算覆盖）。
+  - **粒子步中的写入**：`TransitionPhase` 尾部对每个通过热逻辑的粒子执行 `if (!(bmap_blockairh[y/CELL][x/CELL] & 0x8)) bmap_blockairh[y/CELL][x/CELL]++;`（`Simulation.cpp:2800` 附近）——低 3 位计数 0..7，`++` 从 7→8 恰好在第 4 位进位成 `0x8`，这是一条**位域自锁**：低 3 位累计满 8 就自动变成“完全阻断”的 `0x8`，之后 `&0x8` 视为完全阻断，直到下一帧 `BeforeSim` 重算覆盖。`TTAN/RSSS` 在自身 `Update` 里直接把该格写成 `1/0x8`（`ApproximateBlockAirMaps` 的注释与分支 `Air.cpp:539-548`），同样是为一帧后的空气场准备。
   - **`update_airh` 读 `&0x8`**（完全阻断）决定是否采样/保留；`update_air` 只读 `bmap_blockair`（布尔化，低 3 位非零即视为阻断——注意 `bmap_blockairh` 的 `++` 不影响 `bmap_blockair`）。
   - **一帧延迟**：由于重算发生在 `update_air/update_airh` 之后，粒子本帧写入的 `bmap_blockairh` 只对**下一帧**的空气/环境热生效；而 `BeforeSim` 的重算会把 `TTAN/RSSS` 那帧的写入抹掉，靠下一帧粒子 `Update` 再写——所以 `TTAN/RSSS` 的阻断在 `update_airh` 视角里始终是“上一帧结束时的场”，有 1 帧滞后（`ApproximateBlockAirMaps` 的注释也承认这点）。这是最容易被自研项目抄错的时序。
 
@@ -430,7 +430,7 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
 | `AirLoss` | `Simulation.cpp:2341-2343` | 粒子每帧把自己所在粗格的 `vx/vy` 乘 `elements[t].AirLoss`（默认 1；<1 时粒子“拖慢空气”） |
 | `AirDrag` | 同上 | `vx[cell] += elements[t].AirDrag * parts[i].vx`（默认 `-0.0f*CFDS` 的负零；FIRE `0.04*CFDS`、WATR `0.01*CFDS` 等正值把粒子动量泵给空气）；注意符号：正 `AirDrag` 加速空气，负值给空气减速 |
 | `HotAir` | `Simulation.cpp:2345-2354` | 非 GAS/NBLE：`pv[cell] += 4.0f*HotAir`；GAS/NBLE：`if (pv<3.5) pv += 4*HotAir*(3.5-pv)` |
-| `Advection` | `Simulation.cpp:2367-2372` | `parts[i].vx += elements[t].Advection * vx[cell] + pGravX`（`vy` 同理）；`Advection` 默认 0，WATR 0.02? 见元素表 |
+| `Advection` | `Simulation.cpp:2367-2372` | `parts[i].vx += elements[t].Advection * vx[cell] + pGravX`（`vy` 同理）；`Advection` 默认 0，WATR 0.6、WTRV 1.0、FIRE 0.9、SAND 0.4（元素文件为准） |
 | `Diffusion` | `Simulation.cpp:2374` | 每轴 `+= Diffusion*(2*rng.uniform01()-1)` |
 | `aheat` 交换 | `Simulation.cpp:2451-2461` | `alpha=min(0.04, 0.4*hc)`；见 1.12 |
 | 热传导门 | `Simulation.cpp:2446-2447` | `rng.chance(int(HeatConduct*gel_scale), 250)` |
@@ -438,7 +438,7 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
 | 绝热体 `PROP_NOAMBHEAT` | 同上 | 不与环境热交换 |
 | `bmap_blockair` 墙判定 | `eval_move:1177-1185`、`UpdateParticles:2317-2330`、`PlanMove:2223` | 墙阻挡/处死/`WL_DESTROYALL` 阻挡 |
 | `WL_FAN` | `Air.cpp:445-449` | 段 4 `dx += fvx[cell]`（风扇只加在气流上，不直接推粒子） |
-| `WL_EWALL` | `BeforeSim:3777`、`UpdateParticles:2326` | `emap==0` 时当 `WL_WALL` 处理并阻断空气；`emap` 由 `set_emap` 置 16、每帧 `--`，`<8`? 判“激活中”在 `UpdateParticles:2326` 用 `!emap`、在 `PlanMove/UpdateParticles` STASIS/DETECT 用 `<8` |
+| `WL_EWALL` | `BeforeSim:3777`、`UpdateParticles:2326` | `emap==0` 时当 `WL_WALL` 处理并阻断空气；`emap` 由 `set_emap` 置 16、每帧 `--`；`EWALL` 用 `!emap` 判“未激活”，而 `STASIS/DETECT` 用 `emap<8` 判“未激活/可触发”，墙电点燃用 `emap==12` |
 | 工具写入 | `simtools`：`AIR`/`WIND`/`VAC`/`HEAT`/`COOL`/`NGRV`/`PGRV`/`AMBM`/`AMBP`/`MIX` | 直接写 `vx/vy/pv/hv/gravIn.mass`，不走物理 |
 | `GPMP` | `GPMP.cpp:66` | `sim->gravIn.mass[Vec2{x,y}/CELL] = 0.2f*(temp-273.15)`——**又一处写 `gravIn.mass` 的地方**（主报告 §3.5 只提了读档与 NGRV/PGRV，需补） |
 
@@ -465,7 +465,7 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
 | `AIR_VLOSS=0.999`、`AIR_PLOSS=0.9999` | 指数衰减 | 速度比压力衰减快 10 倍，符合粘性阻尼直觉；若想要“余波”更长可把两者都调到 0.9995 |
 | 远距平流 `advDistanceMult=0.7`、`AIR_VADV=0.3` | 0.7 格前瞻、30% 混合 | 这是 TPT 气味/风感的来源；做 WorldBox-like 可省掉远距段，只保留 3×3 核 + 涡量，视觉差异主要在烟/火 |
 | 涡量 `vorticityCoeff=0.1` | `coeff/5=0.02` | 想省算力可默认 0（Lua/HUD 可调）；对大尺度火焰/烟才有肉眼增益 |
-| 风 fan `fvx/fvy` | 每格常量 | 风扇直接写段 4 的 `dx,dy`，不再被段 3 的 `AIR_VLOSS`? 会被下一帧衰减——若要持续风需每帧写入或每帧从 `bmap==WL_FAN` 重新读取 |
+| 风 fan `fvx/fvy` | 每格常量 | 风扇只在段 4 把 `fvx/fvy` 加到平滑后的 `dx,dy` 上，本帧值随 `memcpy` 写回 `vx/vy`；下一帧段 3 的 `Mix(edgeVelocity, vx, AIR_VLOSS)` 会衰减它（0.999/步），所以风扇效果是“每帧都重新加”，不需要额外维护 |
 | 环境热交换 `alpha=min(0.04, 0.4*hc)` | 每帧最多 4% 温差 | 做“测温”而非“精确热容”足够；注意它忽略 16 像素热容，热量总数不守恒 |
 | Boussinesq `weight=(hv-ambient)/10000`、上限 0.01、重力模上限 10 | 每帧浮力加速度上限 `0.01*10=0.1` 格/帧² | 重力小（默认 `M_GRAV=0.667`）时几乎不封顶；自研若用 9.8 的“物理重力”必须先归一化 |
 | `AIRC_LEGACY` vs `AIRC_BOUSSINESQ` | 默认 Boussinesq | 旧档兼容选 LEGACY；新项目直接抄 Boussinesq |
@@ -499,17 +499,17 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
 | `AirLoss` | float | 1.0 | 粒子对空气速度的衰减（`2341`） |
 | `Loss` | float | 1.0 | 粒子自身速度每帧乘数（`2363-2364`，SPNG 可豁免） |
 | `Collision` | float | 0.0 | 撞墙/撞粒子反弹时的速度系数（`MovementPhase:3121, 3141, 3229` 等） |
-| `Gravity` | float | 0.0 | 垂直重力加速度（像素/步²）；`GetGravityField` 里乘 `M_GRAV`? 不是——`Gravity` 是已缩放好的值，`Falldown` 分支用 `pGravY = NewtonianGravity*gravityOut + Gravity` 之类（见 `GetGravityField:2085-2122`） |
+| `Gravity` | float | 0.0 | 元素在 `GRAV_VERTICAL` 模式下的垂直重力（像素/步²，正值向下）；`GetGravityField`（`2085-2122`）按 `gravityMode` 把 `particleGrav` 缩放/旋转为 `pGravX/Y`（垂直时 `pGravY = particleGrav`、径向时 `= particleGrav*(d/d-0.01)`、自定义时乘 `customGravityX/Y`、关闭时 0），再加 `newtonGrav * gravOut.forceX/Y[cell]` |
 | `NewtonianGravity` | float | 1.0 | 受 FFT 牛顿引力场的权重（0 时不受引力） |
 | `Diffusion` | float | 0.0 | 每帧每轴随机速度 `±Diffusion` |
 | `HotAir` | float | `0.0f*CFDS` | 对 `pv` 的加热/加压（`2345-2354`） |
 | `Falldown` | int | 0 | 0=不下落/气体固体，1=粉末，2=液体（`MovementPhase` 分派） |
 | `Flammable` | int | 0 | 被火点燃概率参数（`FIRE` 的 5×5 邻域：`rng.chance(int(Flammable+pv*10),1000)`）；`LEGACY` 模式也用 |
 | `Explosive` | int | 0 | 位掩码：bit1(0x2) 受 `pv>2.5` 爆炸（`TransitionPhase` 后处理）、其它位用于 `BOMB` 等 |
-| `Meltable` | int | 0 | 融化性（旧/自定语义，当前热相变以 `HighTemperatureTransition` 为主；`Meltable` 主要给 LEGACY 与 `BOMB`/`LAVA`? 的旧逻辑用） |
-| `Hardness` | int | 30 | 硬度（`WOOD→SAWD`? 高速撞击、`DESTROYALL`/工具破坏的阈值） |
+| `Meltable` | int | 0 | 融点档位（0–5 的粗分类，旧语义：`SAND/STNE` = 5）；当前主要热相变走 `HighTemperatureTransition`，`Meltable` 主要给旧/工具逻辑与属性面板看 |
+| `Hardness` | int | 30 | 硬度（`DestructibilityScore` 的输入之一；“破坏”类工具/`BOMB` 类元素的判定）；与 `WOOD→SAWD` 无关（那是速度 >5 的撞击特例，`try_move:1211-1217`） |
 | `PhotonReflectWavelengths` | uint | `0x3FFFFFFF` | 光子波长掩码（`PHOT` 与表面交互时按位与） |
-| `Weight` | int | 50 | 密度/浮力（`FLOAT`? `Oil` 与水换位、`GAS` 上浮、`SWAP` 判定；`flood_water` 等用 `Weight` 排重） |
+| `Weight` | int | 50 | 密度/重量（0–100）：`GAS=1`、`FIRE=2`、`WATR=30`、`SAND/STNE=90`、`DUST=85`、`SPRK=100`、`LIFE=100`；用于浮力/换位（轻者上、重者下）与 `flood_water` 水位均衡 |
 | `HeatConduct` | uchar | 128 | 热传导率；`rng.chance(HeatConduct, 250)` 作为**参与热逻辑的概率门**（`2446-2447`） |
 | `HeatCapacity` | float | 1.0 | 每像素体积热容（`HeatCapacityOf`：EFAULT 默认 1；不允许 0？校验在 `SimulationData::HeatCapacityOf`） |
 | `Description` | `String` | `"No description"` | HUD/菜单说明 |
@@ -526,7 +526,6 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
 | `CtypeDraw` | 函数指针 | `nullptr` | 笔刷 `p==-2` 点在已有粒子上的“画 ctype/v”回调（`create_part:1889-1891`） |
 | `IconGenerator` | 函数指针 | `nullptr` | 自定义菜单图标（仅 `NONE.cpp:46`） |
 | `DefaultProperties` | `Particle` | 全 0，`temp = R_TEMP+273.15 = 295.15` | 新粒子的模板（`create_part` 整颗拷贝） |
-| `Description`? | — | — | 上表已列 |
 
 另外 `Element` 还提供 4 个静态工具：`defaultGraphics`、`legacyUpdate`（`Element.cpp:113+`，`legacy_enable` 时的旧热/反应逻辑）、`basicCtypeDraw`、`ctypeDrawVInTmp`、`ctypeDrawVInCtype`（后面三个是给 `CtypeDraw` 复用的默认实现）。
 
@@ -539,7 +538,7 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
 | 2 | 0x4 | `TYPE_SOLID` | 固体；默认值；`EHOLE` 判定中 `TYPE_SOLID` 不放行 |
 | 3 | 0x8 | `TYPE_GAS` | 气体（含等离子体）；`WL_ALLOWGAS` 放行；凝结压力修正 |
 | 4 | 0x10 | `TYPE_ENERGY` | 能量粒子存 `photons` 表；`WL_ALLOWENERGY` 放行；`eval_move` 能量特例 |
-| 0-4 | 0x1F | `STATE_FLAGS` | 上述 5 态掩码（组合用：如 `TYPE_GAS\|TYPE_LIQUID`? 少见） |
+| 0-4 | 0x1F | `STATE_FLAGS` | 上述 5 态掩码；元素通常只取其一（如 `TYPE_LIQUID\|PROP_CONDUCTS\|...`），`STATE_FLAGS` 用于 `Properties & STATE_FLAGS` 归类判断 |
 | 5 | 0x20 | `PROP_CONDUCTS` | 可导电（`SPRK` 传导扫描） |
 | 6 | 0x40 | `PROP_PHOTPASS` | 光子可穿过（玻璃等，可折射） |
 | 7 | 0x80 | `PROP_NEUTPENETRATE` | 中子可穿透 |
@@ -578,18 +577,18 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 - `DefaultProperties` 是 `Particle`（56B）模板：`create_part:1941` **整颗赋值**，随后只覆盖 `type/x/y`。所以元素文件里写 `DefaultProperties.temp = R_TEMP + 400 + 273.15f`（FIRE）、`DefaultProperties.tmp = ...`（初始私有状态）就决定了所有新粒子的初值。
 - 需要**随机**初值的（如 `LIFE` 的 `tmp` 来自 `v`、`SAND` 无、`GUNP` volatile 等）放 `Create` 钩子：`Create` 可以读 `v`（笔刷/Lua 传入）与 `sim->rng`，也可以在此按概率改 `type`（返回前用 `part_change_type` 会触发计数；直接写 `parts[i].type` 可省一次计数但会漂移，参见 1.7）。
 - `DefaultProperties` 的 `dcolour` 默认 0（自然色），`pretty_powder` 在 `create_part:1952-1965` 给 `TYPE_PART` 覆写随机沙色 `dcolour`（`(rng.between(0,149)<<24) | rgb`，alpha 通道存的是“装饰强度”0-149）。
-- `LIFE.cpp` 的 `Create` 示例：`if (v) parts[i].tmp = v-1` 且 `Particle` 的 `tmp` 低位存 GoL 规则号?（`tmp` 范围 0..`NGOL-1=23`，见 `SimulateGoL` 的规则表 `builtinGol[24]`）。
+- `LIFE.cpp` 的 `Create` 示例（`LIFE.cpp:91-110`）：`v == -1 → 0`；`skipLookup = v & 0x200000`；`v &= 0x1FFFFF`；`parts[i].ctype = v`（`ctype` 存 GoL 规则号）。若 `v < NGOL` 则从 `SimulationData::builtinGol[v]` 取 `colour/colour2/ruleset` 写到 `dcolour/tmp` 并换算规则；`tmp` 在 GoL 里是**第二颜色（RGB 打包）**，`tmp2` 是状态倒计时，`dcolour` 是第一颜色。`Graphics`（`LIFE.cpp:45-89`）据此着色。
 
 ### 3.6 `StructProperty` 反射与 Lua/工具栏访问
 
 - **`Element::GetProperties()`**（`Element.cpp:55-111`）：`static DoOnce` 里构造 **38 项** `StructProperty{name, type, offsetof(Element, field)}`：`Name、Colour、Color(别名)、MenuVisible、MenuSort、MenuSection、Enabled、Advection、AirDrag、AirLoss、Loss、Collision、Gravity、NewtonianGravity、Diffusion、HotAir、Falldown、Flammable、Explosive、Meltable、Hardness、PhotonReflectWavelengths、CarriesTypeIn、Weight、Temperature(→DefaultProperties.temp)、HeatConduct、HeatCapacity、Description、State(Removed)、Properties、LowPressure、LowPressureTransition、HighPressure、HighPressureTransition、LowTemperature、LowTemperatureTransition、HighTemperature、HighTemperatureTransition`。类型为 `Integer/Float/UChar/UInteger/String/Colour/TransitionType/Removed` 之一。
 - **`Particle::GetProperties()`**（`Particle.cpp:6-24`）：14 项 `type、life、ctype、x、y、vx、vy、temp、flags、tmp、tmp2、tmp3、tmp4、dcolour`；别名表 `GetPropertyAliases`（`26-34`）为 `pavg0→tmp3`、`pavg1→tmp4`、`dcolor→dcolour`；`PossiblyCarriesType`（`36-61`）给出 6 个可能带类型的索引 `FIELD_LIFE/FIELD_CTYPE/FIELD_TMP/FIELD_TMP2/FIELD_TMP3/FIELD_TMP4`（`FIELD_TMP=9、TMP2=10、TMP3=11、TMP4=12`，`Particle.h:29-33`）。
 - **访问入口**：Lua `LuaSetProperty`（`LuaScriptInterface.cpp:295-325`）通过 `AccessProperty::Set/Get` 按名字写 offset；`property()`（`LuaElements.cpp:546`）查表；`PropertyTool` 用同一张表；`FindingElement`/`GetElements()` 用于按 Identifier 查 ID。**这层反射让“元素属性表 + 脚本覆盖”无需重新编译**，也是 `GameSave`/OPS 序列化能按名字读写属性（若支持）的基础。
-- **`SimulationData`（ExplicitSingleton）**：`elements[512]`（`GetElements()` 的只读数组）、`graphicscache[512]`（每元素 8 方向? 渲染位图缓存）、`wtypes` 墙表（19 项）、`msections`（16 个菜单分区）、`can_move[512][512]`、`builtinGol[24]`、`elementGraphicsMx`（`std::shared_mutex`，`SimulationData.h:136-143` 注释：Lua 脚本修改元素图形时用 `unique_lock`，渲染读缓存用 `shared_lock`，见 `GameView.cpp:2155` 与 `SaveRenderer.cpp:22-24`）。辅助方法：`IsHeatInsulator`（`SimulationData.cpp:351-354`：`HeatConduct == 0`，或 `HSWC` 且 `life != 10`，或 `PIPE/PPIP` 且 `tmp` 未带 `PFLAG_CAN_CONDUCT`）、`HeatCapacityOf`（356-362：`PIPE/PPIP` 且 `ctype` 是元素时返回“管+内容物”热容之和，否则 `HeatCapacity`）、`DestructibilityScore`（365-396，0–100 的破坏难度分：能量 10 → 气体 20 → 液体 30 → 粉末 40 → 可燃 50 → 有压力阈值 60 → 有温度阈值 70 → `Hardness>0` 80 → `VIBR/RSSS/HEAC` 90 → 其余 100，`CLNE/PCLN` 直接 100）、`IsElementOrNone`/`IsElement`/`IsWallBlocking`。
+- **`SimulationData`（ExplicitSingleton）**：`elements[512]`（`GetElements()` 的只读数组）、`graphicscache[512]`（`gcache_item[PT_NUM]`，`SimulationData.h:131` + `gcache_item.h:3-16`：每元素缓存 `isready/pixel_mode/cola/colr/colg/colb/firea/firer/fireg/fireb` 十项——缓存的是**最近一次 `Graphics` 回调输出的颜色/模式**，不是位图）、`wtypes` 墙表（19 项）、`msections`（16 个菜单分区）、`can_move[512][512]`、`builtinGol[24]`、`elementGraphicsMx`（`std::shared_mutex`，`SimulationData.h:136-143` 注释：Lua 脚本修改元素图形时用 `unique_lock`，渲染读缓存用 `shared_lock`，见 `GameView.cpp:2155` 与 `SaveRenderer.cpp:22-24`）。辅助方法：`IsHeatInsulator`（`SimulationData.cpp:351-354`：`HeatConduct == 0`，或 `HSWC` 且 `life != 10`，或 `PIPE/PPIP` 且 `tmp` 未带 `PFLAG_CAN_CONDUCT`）、`HeatCapacityOf`（356-362：`PIPE/PPIP` 且 `ctype` 是元素时返回“管+内容物”热容之和，否则 `HeatCapacity`）、`DestructibilityScore`（365-396，0–100 的破坏难度分：能量 10 → 气体 20 → 液体 30 → 粉末 40 → 可燃 50 → 有压力阈值 60 → 有温度阈值 70 → `Hardness>0` 80 → `VIBR/RSSS/HEAC` 90 → 其余 100，`CLNE/PCLN` 直接 100）、`IsElementOrNone`/`IsElement`/`IsWallBlocking`。
 
 ### 3.7 Lua 覆盖与 `customCanMove`
 
-- 脚本 API：`element()` 新建/修改自定义元素（`LuaElements.cpp:401`）写 `SimulationData::elements[id]`（运行时可变，但 `GetElements()` 返回 `const` 引用、内部经 mutable? Lua 通过 `elements` 的可写引用修改 `SimulationData` 单例的数组 `[推断：需要 `elementGraphicsMx` 或单线程脚本执行保护]`；`game.brake` 内所有 Lua 回调都在模拟线程执行，见 `LuaScriptInterface` 的 `luaUpdateWrapper`）。
+- 脚本 API：`element()`（`LuaElements.cpp:401`）新建/修改自定义元素：通过 `SimulationData::CRef()` 拿到单例并直接改 `elements[id]` 的 `Element` 字段（`elements` 成员在 `const` 引用之外由 `SimulationData` 单例本身持有，脚本运行在模拟/主线程，与渲染线程的并发只经 `elementGraphicsMx` 协调 `graphicscache` 失效）。`luaUpdateWrapper`（`LuaScriptInterface.cpp:80-130`）包住 Lua 接管 `Update` 的元素。
 - **`luaUpdateWrapper`**（`LuaScriptInterface.cpp:80-130`）：给被脚本接管 `Update` 的元素包一层，支持 `UPDATE_AFTER=0`（在元素原生 Update 后执行）、`UPDATE_REPLACE=1`（完全替换）、`UPDATE_BEFORE=2`（之前执行）（`LuaScriptInterface.h:48-50`）。返回约定与非 Lua 一致（非 0 跳过移动）。
 - **`InitCustomCanMove`**（`LuaScriptInterface.cpp:191-204`）：给自定义元素在 `can_move` 矩阵补默认行列（按 `Properties` 状态位），并置 `customCanMove` 的 `0x80` 标记；`InitCanMove` 重跑时不覆盖这些格。`sim.canMove(x,y)`（`LuaSimulation.cpp:1356`）读/写单格。
 - 脚本修改图形时通过 `elementGraphicsMx` 的 `unique_lock` 失效 `graphicscache`（避免渲染线程读到半改位图）。
@@ -629,7 +628,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | 环境热交换 | `dtemp = hv - temp`；`hc = HeatCapacityOf(p)`；`alpha = min(0.04, 0.4*hc)`；`temp += alpha*dtemp/hc`；`hv -= alpha*dtemp` | `alpha/hc <= 0.4 < 1` 保证不越过平衡；`PROP_NOAMBHEAT` 跳过；源码注释承认忽略 16 像素空气热容（`2451-2461`） |
 | 8 邻域等温 | `pt = Σ(temp_k * hc_k) / Σ hc_k`（k 含自身与可导热邻居） | 所有参与粒子 `temp = pt`，**总内能 = pt * Σhc 与原来 Σ(temp*hc) 相等**——等一下，其实这一步是**守恒的**：因为 `Σ hc_k * pt = Σ hc_k*temp_k`，前提是 `pt` 未被 `restrict_flt` 钳制（`2494` 有 `restrict_flt(..., MIN_TEMP, MAX_TEMP)`，极端温度时才会不守恒）；真正“非守恒”的是**上文 `aheat` 交换直接忽略空气热容**、以及**只对通过 `rng.chance` 门的粒子做这一步**（其余粒子本帧不参与，邻居可能参与并把它的温度拉向平均）`[推断]`。更准确地说：等温化对“参与集合”守恒，但参与集合是随机抽样且不保证包含邻居的邻居，宏观上不等价于守恒热传导 |
 | 跳过导热的配对 | `ISOLATOR`、FILT↔BRAY/BIZR/BIZRG/PHOT、ELEC↔DEUT、HSWC(tmp=1)↔FILT | `2470-2477` |
-| 压力修正阈值 | `ctemph = pt - 2*pv`（液体→气体 或 LNTG/SLTW）；`ctempl = pt - 2*pv`（气体→液体 或 WTRV） | `pv` 正时：沸点降低、凝点也降低? 注意两者都减 `2*pv`——`ctemph` 低→更易沸腾（`ctemph >= HighTemperature` 更难满足，即需要更高温度沸腾）；`ctempl` 低→`ctempl <= LowTemperature` 更易满足，即更易凝结。两者物理上一致：高压提升沸点、提升凝结温度`[推断：符号方向依此理解]` |
+| 压力修正阈值 | `ctemph = pt - 2*pv`（液体→气体 或 LNTG/SLTW）；`ctempl = pt - 2*pv`（气体→液体 或 WTRV） | 判定条件分别是 `ctemph >= HighTemperature`（沸腾）与 `ctempl <= LowTemperature`（凝结）。`pv>0` 时两者都被减 `2*pv`：`ctemph` 降低而 `HighTemperature` 不变 → 更难满足 → **高压升高沸点**；`ctempl` 降低而 `LowTemperature` 不变 → 更易满足 → **高压升高凝结温度（露点）**。两者方向一致；`pv<0`（低压/真空）则反向：更易沸腾、更低温度就凝结。`[推断：在 22°C 水沸点这段公式给出的偏移是线性的 2K/压力单位]` |
 | 高温相变 | `HighTemperatureTransition != NT && ctemph >= HighTemperature` | `Transition == ST` 走元素特例；否则 `t = transition`；出口 `part_change_type` |
 | 低温相变 | `LowTemperatureTransition != NT && ctempl <= LowTemperature` | 同上 |
 | 压力/重力相变 | `pv > HighPressure` 或 `pv < LowPressure && gravtot <= LowPressure/4` 或 `gravtot > HighPressure/4`（`gravtot = |gravOut.forceX|+|gravOut.forceY|`，用**上一帧 FFT 引力输出**） | 若 `Transition == ST` 且 `t==BMTL`：`pv>2.5 → BRMT`，`pv>1.0 && tmp==1 → BRMT`；`gravtot>0.625 → BRMT`，`>0.25 && tmp==1 → BRMT`（`2812-2841`） |
@@ -647,7 +646,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 
 **后处理**：
 - `bmap_blockairh`：若 `!(bmap_blockairh[y/CELL][x/CELL] & 0x8)` 则 `++`（低 3 位累加，见 2.5 的位域自锁）。
-- 墙电触发：按粒子坐标换算所在粗格（注意 `nx==0 → 0`? 取 `(x+CELL-1)/CELL`? 源码 `2760-2775`：`nx = (x%CELL)? x/CELL : ...`，用四舍五入到粗格边界），若 `emap[nx][ny] == 12 && !parts[i].life && bmap != WL_STASIS` → `part_change_type(PT_SPRK); life=4; ctype=t`（非 SPRK 粒子被“墙电”点燃）；若 `t==SPRK` 且所在格墙属于 `WL_DETECT/EWALL/ALLOWLIQUID/WALLELEC/ALLOWALLELEC/EHOLE` → `set_emap(nx,ny)`（自己导电时激活墙）。
+- 墙电触发（`Simulation.cpp:2755-2784`）：按粒子像素坐标换算所在粗格（`nx = x/CELL`，若 `x%CELL >= CELL/2` 进位；`ny` 同理），若 `emap[nx][ny] == 12 && !parts[i].life && bmap[ny][nx] != WL_STASIS` → `part_change_type(i,x,y,PT_SPRK); parts[i].life = 4; parts[i].ctype = t`（非 SPRK 粒子被“墙电”点燃）；若 `t == SPRK` 且该格墙属于 `WL_DETECT/EWALL/ALLOWLIQUID/WALLELEC/ALLOWALLELEC/EHOLE` → `set_emap(nx,ny)`（自己导电时激活周围墙）。
 - 基础爆炸：`(Explosive & 2) && pv > 2.5f` → `life = rng.between(180,259)`、`temp = FIRE.DefaultProperties.temp + Flammable/2`、`t = PT_FIRE`、`part_change_type`、`pv += 0.25f*CFDS`（`2779-2786`）。
 
 **热力学取舍小结**：这套系统是“**统计性热扩散**”而非保能量求解器——传导有 `HeatConduct/250` 的概率门、等温化只看 8 邻域、忽略空气热容、压力-温度耦合只通过单一 `-2*pv` 线性项，且相变可以凭空生成/消灭热量（`DefaultProperties.temp` 写死新粒子温度）。迁移到自研时，若需要“热量守恒/可解释”，应改成**通量式**（`q = k*(T_a - T_b)`，各自 `-= / +=`）并显式处理空气热容；若只要“好玩、稳定、便宜”，TPT 这套 50 行的组合基本可以直接搬。
@@ -657,12 +656,12 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | 元素 | `Properties` | `Advection/AirDrag/AirLoss/Loss/Collision/Gravity/HeatConduct/HeatCap/Weight` | 关键 `Update` 行为（概率与条件） |
 |---|---|---|---|
 | `FIRE` | `TYPE_GAS\|PROP_LIFE_DEC\|PROP_LIFE_KILL` | 0.9 / 0.04*CFDS / 0.97 / 0.20 / 0.0 / -0.1 / 88 / 1 / 2；`DefaultProperties.temp = R_TEMP+400+273.15` | `Element_FIRE_update`（`FIRE.cpp:56`）：5×5 邻域，对 `Flammable>0` 的邻居 `rng.chance(int(Flammable + pv*10), 1000)` 点燃 → `life = rng.between(180,259)`、`temp = FIRE.default + Flammable/2`、`part_change_type(PT_FIRE)`（`313` 行）；`life<=1` 时 `FIRE→SMKE`（`temp<625`）或 `FIRE+O2+H2→WTRV(FIRE)`；`PLSM` 在 `Element_FIRE_update` 里同样处理 |
-| `LAVA` | `TYPE_LIQUID\|PROP_LIFE_DEC\|PROP_LIFE_KILL`?（按 `LAVA.cpp:7-50`） | `Update = &Element_FIRE_update`（`LAVA.cpp:50`——**与 FIRE 共用**） | `life` 由温度决定；`ctype` 变体：`ROCK` 压力分档变质（`pres≥25` 且 1/12500：≤50→`BRMT/CNCT`，≤75→`GOLD/QRTZ`，≤100&temp≥5000→`TTAN/IRON`，else→`URAN/NONE/TUNG`；`pres ≤ -9 → STNE`）；`GOLD` 且 `pres<-200` 1/20000→`PTNM`；`pres≥30` 生成 `ROCK` |
-| `WATR` | `TYPE_LIQUID\|PROP_CONDUCTS`?（看 `WATR.cpp`） | 典型 0.4?/…/`Advection 0.02`?；`HeatConduct 0.2*250?`（元素文件为准） | 3×3 邻域：`SALT` 1/50→`SLTW`（且 1/3 把 `SALT` 也变 `SLTW`）；`RBDM/LRBD` 1/100 且 `temp>285.15`→`FIRE`（`life=4, ctype=WATR`）；遇 `FIRE` 1/30 同归于尽；`SLTW` 1/2000；`ROCK` 侵蚀 1/1000（`WATR.cpp` 的 `update`） |
-| `WTRV` | `TYPE_GAS\|PROP_LIFE_DEC\|PROP_LIFE_KILL`?；`LowTemperature` 与 `LowTemperatureTransition = ST`（走 `RIME/DSTW` 特例） | 气体参数 | `temp > 1273` 且 `ctype==FIRE` 时 `temp -= temp/1000`；低温凝结走 `TransitionPhase` 的 `ST` 特例；`RBDM` 1/100 反应 |
-| `GAS` | `TYPE_GAS\|PROP_LIFE_DEC\|PROP_LIFE_KILL`? | `HotAir = 0.001f*CFDS`（`UpdateParticles:2345-2350` 的 GAS/NBLE 特判：`pv<3.5` 时按差值注入） | `HighPressure=6 → HighPressureTransition=OIL`、`HighTemperature=573 → FIRE`、`Flammable=600`；Lua/属性表可改 |
-| `DUST` | `TYPE_PART` | `Falldown=1`，`Hardness 1`；`Weight 90`? 轻粉 | 特殊：`Update` 里 `parts[i].ctype = PT_DUST`? 不；`DUST` 与 `SAND` 类似粉末，无特殊反应；`Graphics=nullptr`（默认渲染） |
-| `LIFE` | `TYPE_SOLID\|PROP_LIFE`?（GoL） | `Falldown=0`；`Update` 由 `SimulateGoL` 负责（`PT_LIFE` 在 `BeforeSim` 门控） | `UserDefined` `tmp` 规则号 0..23；`Create`: `tmp = v-1`；`Graphics` 按 `dcolour` 着色；`tmp2` 状态倒计时 |
+| `LAVA` | `TYPE_LIQUID\|PROP_LIFE_DEC` | 0.3 / 0.02 / 0.95 / 0.80 / 0 / 0.15 / **60** / 1 / 45（`Hardness=2`）；`temp = R_TEMP+1500+273.15` | `Update = &Element_FIRE_update`（`LAVA.cpp:50`，与 FIRE 共用，因此也会点燃相邻可燃物）；`ctype` 变体：`ROCK` 压力分档变质（`pres≥25` 且 1/12500：≤50→`BRMT/CNCT`，≤75→`GOLD/QRTZ`，≤100 且 `temp≥5000`→`TTAN/IRON`，else→`URAN/NONE/TUNG`；`pres≤-9 → STNE`）；`GOLD` 且 `pres<-200` 1/20000→`PTNM`；`pres≥30` 生成 `ROCK`；`LowTemperature = MAX_TEMP, LowTemperatureTransition = ST` → 所有冷却凝固都走 `TransitionPhase` 的 LAVA 特例，`life = rng.between(240,359)` 且随温度刷新（`LAVA.cpp:75`） |
+| `WATR` | `TYPE_LIQUID\|PROP_CONDUCTS\|PROP_LIFE_DEC\|PROP_NEUTPASS\|PROP_PHOTPASS` | 0.6 / 0.01 / 0.98 / 0.95 / 0 / 0.1 / **29** / 1 / 30；`temp = R_TEMP-2+273.15`；`LowTemperature 273.15→ICEI`、`HighTemperature 373→WTRV` | 3×3 邻域（`WATR.cpp:49-100`）：`SALT` 1/50→`SLTW`（且 1/3 把 `SALT` 也变 `SLTW`）；`RBDM/LRBD` 1/100 且（`legacy_enable` 或 `temp>273.15+12`）→ 自身变 `FIRE`（`life=4, ctype=WATR`，`RBDM` 不灭）；遇非 `ctype=WATR` 的 `FIRE` 直接杀死火；1/30 自身也被蒸发杀死；`SLTW` 1/2000→`SLTW`（稀释）；`ROCK` 侵蚀（`WATR` 速度 ≥0.5 且 1/1000）→ `SAND`(1/3)/`STNE`(2/3) |
+| `WTRV` | `TYPE_GAS`（无 `PROP_LIFE_DEC`；`CarriesTypeIn = 1 << FIELD_CTYPE`） | 1.0 / 0.01 / 0.99 / 0.30 / -0.1 / -0.1 / 48 / 1 / 1；`Diffusion 0.75`、`HotAir 0.0003`；`temp = R_TEMP+100+273.15`；`LowTemperature 371, LowTemperatureTransition = ST`（走 `RIME/DSTW` 特例） | `temp > 1273` 且 `ctype==FIRE` 时 `temp -= temp/1000`（缓慢放热）；`RBDM` 1/100 反应；低温凝结由 `TransitionPhase` 的 WTRV `ST` 分支按 `temp`/`pv` 选择 `RIME` 或 `DSTW`（`WTRV.cpp:45+` 的 update 只做少量高温/特殊交互） |
+| `GAS` | `TYPE_GAS\|PROP_NEUTPASS` | 1.0 / 0.01 / 0.99 / 0.30 / -0.1 / 0 / 42 / 1 / 1（`Diffusion=0.75`）；`HotAir = 0.001f*CFDS`、`Flammable = 600`、`temp = R_TEMP+2+273.15` | `HighPressure = 6 → PT_OIL`、`HighTemperature = 573 → PT_FIRE`（`GAS.cpp:37-42`）；`UpdateParticles:2345-2350` 对 GAS/NBLE 的 `pv<3.5` 特判注入 |
+| `DUST` | `TYPE_PART` | 0.7 / 0.02 / 0.96 / 0.80 / 0 / 0.1 / **70** / 1 / 85；`Falldown=1`、`Flammable=10`、`Hardness=30`、`Graphics=nullptr` | 无 `Update` 钩子（纯粉末，靠 `Falldown=1` 移动 + `TransitionPhase` 热/压相变；`Flammable=10` 让它可被火点燃）；`Graphics=nullptr` 走默认渲染 |
+| `LIFE` | `TYPE_SOLID\|PROP_LIFE` | 0 / 0 / 0.90 / 0 / 0 / 0 / **40** / 1 / 100；`Falldown=0`、`temp = 9000`、`MenuVisible=0` | 无 `Update`（由 `BeforeSim` 门控的 `SimulateGoL` 负责）；`Create` 把 `v`（规则号/自定义 ruleset）写入 `ctype` 并按 `builtinGol` 填 `dcolour/tmp`；`Graphics` 按 `ctype`（规则号或位编码 ruleset）着色，多状态按 `tmp2` 插值 |
 | `SPRK` | `TYPE_SOLID\|PROP_LIFE_DEC` | 0 / 0 / 0.90 / 0.00 / 0 / 0 / **251** / 1 / 100；`CarriesTypeIn = 1U << FIELD_CTYPE` | `Element_FIRE_update` 先跑（`SPRK.cpp:61`——**SPRK 也能点燃可燃物**），再 `update`：`life<=0` 时按 `ctype` 恢复原元素——非法 `ctype` 兜底为 `PT_METL`，`life` 重置为 4，`WATR→64`、`SLTW→54`、`SWCH→14`、`RSST` 直接 `kill_part`；`ctype` 为 `WATR/SLTW/PSCN/NSCN/ETRD/INWR` 时把 `temp` 重置回 `R_TEMP+273.15`（`SPRK.cpp:63-89`）。传导过程：5×5 邻域找 `PROP_CONDUCTS` 接收者 `tryConduct()`（`sender/receiver` 规则，约 `293-360`；`PSCN/NSCN` 按温度 373K 分好坏，`ETRD` 用 `parts_avg(...,PT_INSL)` 跨绝缘体并 `CreateLine` 放电），`QRTZ` 受 `pv>8` 影响；SPRK 自身每步 `temp += rng.between(-4,15)` 当 `temp<3595`（`193-194`，自发热）；对 `WATR` 等还有 `temp=473` 的煮沸（`244, 272`）。 |
 
 **`try_move` 里的内建反应**（不依赖元素 `Update`，在移动碰撞时结算，见 1.11）：`PHOT` 撞 `GLOW/FILT/C5/BMTL`；`NEUT` 撞 `WATER` 减速/`NEUT` 撞 `NEUT`/`PROP_NEUTPENETRATE`、`ELEC`/`PROT` 湮灭；`ELEC` 撞 `PROP_CONDUCTS` 转 `SPRK`；`VOID` 吞噬一切（`ctype` 过滤）；`BHOL` 吞粒子 `tmp++/life--`；`WHOL` 吐出；`DEUT` 聚变；`VIBR` 振动；`CNCT` 导线连接；`PCLN/CLNE` 写 `ctype` 等。**具体概率/数值请看 `Simulation.cpp:1190-1500`，迁移时建议只抄“能量粒子穿透/反应表”这一层，把元素专属反应迁到元素脚本** `[推断]`。
@@ -683,13 +682,13 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | 3 | `WL_DETECT` | DETECTOR / `DEFAULT_WL_DTECT` | 阻挡 `TYPE_SOLID`（`1092`）；粒子进入时 `emap<8 → set_emap` | 否 | 生成电信号 |
 | 4 | `WL_STREAM` | STREAMLINE / `DEFAULT_WL_STRM` | 不阻挡粒子 | 否 | 渲染流线，`MovementPhase` 液体扫描把 `WL_STREAM` 当可通过（`3222` 附近） |
 | 5 | `WL_FAN` | FAN / `DEFAULT_WL_FAN` | 不阻挡粒子 | 否 | `update_air` 段 4 加 `fvx/fvy` |
-| 6 | `WL_ALLOWLIQUID` | LIQUID WALL / `DEFAULT_WL_LIQD` | 仅 `TYPE_LIQUID` 可入；其它 `UpdateParticles:2322` 处死 | 否 | 导电墙? 名称说 Conductive |
+| 6 | `WL_ALLOWLIQUID` | LIQUID WALL / `DEFAULT_WL_LIQD` | 仅 `TYPE_LIQUID` 可入；其它在 `UpdateParticles:2321` 处死 | 否 | 描述为 “Conductive.”，`SPRK` 激活时 `set_emap` 会把该格计入（`2781`） |
 | 7 | `WL_DESTROYALL` | ABSORB WALL / `DEFAULT_WL_ABSRB` | 阻挡并**吸收/销毁**粒子（`UpdateParticles:2320` 处死；`PlanMove:2223` 阻挡） | 否 | 空气可过 |
 | 8 | `WL_WALL` | WALL / `DEFAULT_WL_WALL` | 阻挡一切（`IsWallBlocking:1087`） | `blockair=1, blockairh=0x8` | |
 | 9 | `WL_ALLOWAIR` | AIRONLY WALL / `DEFAULT_WL_AIR` | 仅…空气本不是粒子；`UpdateParticles:2319` 对任何粒子都在此处死、`IsWallBlocking` 阻挡一切 | 否（名字反直觉：**墙本身不阻断空气**） | |
 | 10 | `WL_ALLOWPOWDER` | POWDER WALL / `DEFAULT_WL_POWDR` | 仅 `TYPE_PART` 可入，其它处死 | 否 | |
 | 11 | `WL_ALLOWALLELEC` | CONDUCTOR / `DEFAULT_WL_CNDTR` | 放行一切粒子（`IsWallBlocking` 不列它） | 否 | 导电并激活邻墙（`2782`） |
-| 12 | `WL_EHOLE` | EHOLE / `DEFAULT_WL_EHOLE` | 吸收粒子（`UpdateParticles:2325` 处死? 实际 `eval_move:1183`：`WL_EHOLE && !emap && 双方非 TYPE_SOLID → 返回 2` 放行——**未通电的 EHOLE 让非固体穿过**，通电后作为“释放口”由 `EHOLE.cpp`/`Save` 处理） | 否 | 存粒子机制见 `EHOLE.cpp`/`PlanMove` 的 `closedEholeStart` |
+| 12 | `WL_EHOLE` | EHOLE / `DEFAULT_WL_EHOLE` | 未通电（`!emap`）时：非固体粒子可**进入**（`eval_move:1184` 返回 2），但进入后**不能离开**（`try_move:1463-1464` 若本格是未通电 EHOLE 且目标不是 → 返回 0）——即“单向吸收陷阱”；通电（`emap>0`）后放行，粒子可离开。`PlanMove` 用 `closedEholeStart` 在穿越“通电/未通电 EHOLE 边界”时停下（`2180, 2224`） | 否 | 可堆叠到 1500 个才触发黑洞（`CheckStacking:3634-3641`）；激活时 `SPRK` 调 `set_emap`（`2781`） |
 | 13 | `WL_ALLOWGAS` | GAS WALL / `DEFAULT_WL_GAS` | 仅 `TYPE_GAS` 可入 | 否 | |
 | 14 | `WL_GRAV` | GRAVITY WALL / `DEFAULT_WL_GRVTY` | 不阻挡粒子 | `blockair=0, blockairh=0x8`（**阻断环境热但不阻空气**） | FFT 引力屏蔽罩：`UpdateGravityMask` 标 `mask`，框内 `gravOut` 置零 |
 | 15 | `WL_ALLOWENERGY` | ENERGY WALL / `DEFAULT_WL_ENRGY` | 仅 `TYPE_ENERGY` 可入（`STKM/STKM2/FIGH` 也不可，`1082`） | 否 | |
@@ -699,7 +698,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 
 **`emap` 与 `set_emap`（`Simulation.cpp:927-990`）**：`set_emap(x,y)` 是**扫描线填充 + 递归**：先沿 `x` 向左右扩展同一行的可激活动连通段（`is_wire_off` 判定），把整段 `emap[y][x] = 16`；再向上/下相邻行递归寻找“端点是墙”的线段（支持 2 格宽的导线路径与上下拐角），把电信号的“已通电墙”区域按 45° 扩张填满。`emap` 每帧 `--`（下限 0），故**激活持续 16 帧**；`emap==12` 时 `TransitionPhase` 会点燃站在上面的非 SPRK 粒子（见 4.1）——即墙从被激活到能点燃粒子的延迟是 4 帧 `[推断：16→12`。`UpdateParticles:2338` 的 `WL_DETECT && emap<8` 触发新一次 `set_emap`。
 **`UpdateGravityMask`（`Simulation.cpp:3684-3724`）**：从四边把可达格 `mask=0xFFFFFFFF`（BFS/队列）；遇 `WL_GRAV` 不扩（框内格子保持 0）→ `Fft.cpp:107-110, 126-129` 在 input/output 中把 `mask==0` 的格乘 0，实现“引力墙内无引力”。只有 `gravWallChanged` 为真（画/擦 `WL_GRAV` 时置位）才在 `BeforeSim` 重跑。
-**`O_WL_*` 旧编号**（`SimulationData.h:18-35`）：`O_WL_WALLELEC=122, EWALL=123, DETECT=124, STREAM=125, FAN=127, ALLOWLIQUID=128, DESTROYALL=129, ERASE=130, WALL=131, ALLOWAIR=132, ALLOWPOWDER=133?, ALLOWALLELEC=134, EHOLE=135, ALLOWGAS=140, GRAV=142, ALLOWENERGY=145, O_WL_FANHELPER=255`；`GameSave` 读旧档时把旧墙 ID 映射到新的 `WL_*`（见 `GameSave.cpp`）。
+**`O_WL_*` 旧编号**（`SimulationData.h:18-35`）：`O_WL_WALLELEC=122, O_WL_EWALL=123, O_WL_DETECT=124, O_WL_STREAM=125, O_WL_FAN=127, O_WL_ALLOWLIQUID=128, O_WL_DESTROYALL=129, O_WL_ERASE=130, O_WL_WALL=131, O_WL_ALLOWAIR=132, O_WL_ALLOWSOLID=133, O_WL_ALLOWALLELEC=134, O_WL_EHOLE=135, O_WL_ALLOWGAS=140, O_WL_GRAV=142, O_WL_ALLOWENERGY=145, O_WL_FANHELPER=255`；`GameSave` 读旧档时把旧墙 ID 映射到新的 `WL_*`。
 
 ### 4.5 热/墙迁移建议与避坑
 
@@ -748,11 +747,11 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 4. `render_fire`（`~971-1050`）：对 `fire_r/g/b` 做一次 3×3 扩散 `r = (r*8 + Σ8邻)/16`，再 `max(0, r-4)` 衰减；再用预计算的 `fire_alpha` 12×12 高斯核（`prepare_alpha`，`1623-1648`，带 `TODO: implement size`）把火光以加法混合画到 `video` 上。
 5. `draw_air`（`1051-1133`）：5 种空气显示模式（压力/速度/涡量/环境热/无）下的伪彩色场。
 6. `draw_other`（`DISPLAY_PERS` 的持久化粒子、`render_parts` 中 `parts.active` 之外的“装饰”）、`draw_grav_zones`（引力区）、`DrawSigns`、`DISPLAY_WARP` 的引力透镜（`gravlensing`）。
-- **帧缓冲**：`RendererFrame`（继承 `VideoBuffer`）约 629×384×4 ≈ 966KB（含 17 像素工具栏/40 像素菜单的窗口尺寸 `WINDOW = 629×424`? 以 `VideoBuffer` 实际为准：模拟区 612×384 绘到偏移 `(BARSIZE=17, MENUSIZE=40)` 的窗口缓冲）；`persistentVideo`、`warpVideo` 同量级，三张常驻。
+- **帧缓冲**：`RendererFrame`（`RendererFrame.h:6-8`）= `PlaneAdapter` over `WINDOW.X * RES.Y = 629*384 = 241,536` 个 `pixel`（4B）= **966,144 B ≈ 966KB**（宽 629 含 17 像素工具栏，高 384 只含模拟区；`WINDOW = RES + Vec2(BARSIZE=17, MENUSIZE=40)` 是整窗 629×424，`SDLSetScreen` 用逻辑尺寸 `WINDOWW×WINDOWH` 的流式纹理，菜单区由界面另画 `[推断]`）；`persistentVideo`、`warpVideo` 同量级，三张常驻。
 - **`RenderView`（`src/gui/render/RenderView.cpp`）**：不是渲染核心，而是“渲染/显示设置”窗口（显示模式、空气模式、渲染线程开关等）；`OnDraw` 里 `PauseRendererThread()` 后同步渲染预览到小窗（与 `Renderer` 共用 `PopulateTables`）。
 - **`ApproximateAccumulation`**（`Renderer.cpp:50-58`）：对 `vx/vy` 场的“粗化显示”做 15 次采样/模糊（仅显示用）；`PopulateTables`（`1650-1713`）：预计算 `fire_alpha`、显示用颜色 LUT 等。
 
-**GPU**：全仓**没有** OpenCL/CUDA/Vulkan compute/GLSL 着色器/GPU 粒子计算。唯一提及 GPU/GL 的地方是 `PowderToySDL.cpp:157-171` 关闭窗口时针对 NVIDIA 驱动的 workaround（`SDL_GL_`? 实际是 SDL renderer 的 nvidia 卡顿规避）与 `FileBrowserActivity` 注释 `[推断：仅外围]`。渲染是纯 CPU 软件光栅 + `SDL_UpdateTexture(SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING)` + `SDL_RenderPresent`（`PowderToySDL.cpp:107-115, 277`）。FFT 用 FFTW3（CPU），重力线程是唯一的“重计算异步化”尝试。
+**GPU**：全仓**没有** OpenCL/CUDA/Vulkan compute/GLSL 着色器/GPU 粒子计算。唯一与 GL 相关的代码是 `SDLClose`（`PowderToySDL.cpp:158-171`）在窗口带 `SDL_WINDOW_OPENGL` 标志时做的 NVIDIA-460/EGL 退出规避，而本版本 `SDL_CreateWindow` 只传 `FULLSCREEN/RESIZABLE` 标志（`PowderToySDL.cpp:238-251`），故该分支是历史遗留 `[推断]`。渲染是纯 CPU 软件光栅 + `SDL_CreateTexture(SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, WINDOWW, WINDOWH)` + `SDL_UpdateTexture` + `SDL_RenderCopy` + `SDL_RenderPresent`（`PowderToySDL.cpp:107-115, 277-283`）；`SDL_RenderSetIntegerScale`/`SDL_HINT_RENDER_SCALE_QUALITY` 决定缩放插值（`257, 260`）。FFT 用 FFTW3（CPU），重力线程是唯一的“重计算异步化”尝试。
 
 ### 5.4 编译器/平台优化与性能技巧
 
@@ -795,7 +794,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 | `type` | `int` | 元素 ID（`PT_*`）；0=空槽 |
 | `life` | `int` | 寿命/倒计时；空槽时复用为 `pfree` 链表 next；SPRK 存剩余传导步数 |
 | `ctype` | `int` | “内容物类型”：SPRK 记录被激活元素、PIPE 记录内容、PHOT 存波长掩码、CLNE 记录复制类型、LAVA 记录材质 |
-| `tmp` | `int` | 元素私有：LIFE 存 GoL 规则号；GEL 存 `tmp` 缩放；INVIS 存耐压；VOID/BHOL 存过滤位；SOLID? 各异 |
+| `tmp` | `int` | 元素私有：LIFE 存第二颜色（RGB 打包）；GEL 存缩放参数；INVIS 存耐压；VOID/BHOL 存过滤位；其余各异 |
 | `tmp2` | `int` | 元素私有：LIFE 状态倒计时、其他 |
 | `tmp3` | `int` | 元素私有；旧存档压力曾放这里（`GameSave::PressureInTmp3`） |
 | `tmp4` | `int` | 元素私有（部分元素） |
@@ -808,7 +807,7 @@ std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
 **`Neighbourhood`（`Simulation.cpp:28-35`）**：`unsigned r[8]; unsigned surround_space; unsigned nt; float pGravX, pGravY;`（`r[8]` 是 `pmap` 原始 int 值）。
 **`PlanMoveResult`（`Simulation.cpp:2139` 返回类型）**：`fin_x, fin_y, clear_x, clear_y; fin_xf, fin_yf, clear_xf, clear_yf; vx, vy`。
 **`wall_type`（`WallType.h:8-17`）**：见 4.4。
-**`gcache_item`（`ElementGraphics.h`/`gcache_item.h`）**：`std::unique_ptr<VideoBuffer> pixmap[8]?`、`isready`、`makeReady` 等，按 `p_mode` 索引（`Renderer.cpp:347-357`）。
+**`gcache_item`（`gcache_item.h:3-16`）**：`int isready, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb;`——`SimulationData::graphicscache[512]` 每元素一份，缓存最近一次 `Graphics` 回调的输出（颜色、alpha、火焰色、`pixel_mode`），`Renderer.cpp:347-357` 只写不读位图；绘制时 `render_parts` 用缓存的颜色直接刷像素。
 **`Simulation` 字段**：见 1.1 与 1.4；`Snapshot` 字段（`Snapshot.h`）：`Air` 动态部分、BlockMap、ElecMap、BlockAir、BlockAirH、Fan、Particles、Portal、Wireless、players、fighters、Grav、FrameCount、RngState；`SnapshotDelta`：Hunk/Diff（`ParticleUint32Count=14`）；`GameSave` 字段（`GameSave.h:61-150`）：版本、`pauseCount`、`frameCount`、`hasPressure/hasAmbientHeat`、`particles`、`signs`、`blockMap/fanVel/pressure/velocity/ambientHeat/blockAir/blockAirh`、`gravity`、`gravMass`（旧字段）、`hasRngState`、`EnsureDeterminism` 等；`playerst`/`fighterst`：`legs[4]/legsp[4]/accs[4]`、`elem`、`pcomm`、`dcolour` 等。
 **`GravityInput/Output`（`Fft.cpp`/`Gravity.h`）**：`GravityInput { float mass[YCELLS][XCELLS]; }`；`GravityOutput { float x[YCELLS][XCELLS], y[YCELLS][XCELLS], mass[YCELLS][XCELLS]; }`（FFT 卷积核来自 `M_GRAV` 与粗格尺度）；`mask` 为 `uint32_t[YCELLS][XCELLS]` 或 0xFFFFFFFF 集。
 

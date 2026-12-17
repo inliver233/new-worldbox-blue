@@ -490,3 +490,499 @@ class SocialRule:
 - `SystemManager`（890-1005）：`update_systems()` 遍历激活的 SystemGroup 并调 `on_update(world)`。
 - `GameObjectManager`（1183-1335）：`spawn_gameobject(components, name, ...)`（1224-1260）、`destroy_gameobject`（延迟到 `_dead_gameobjects`，1295-1321）、`clear_dead_gameobjects`（1323-1335，条件 `len(get_components())>0` 几乎恒假 → `delete_entity` 永不调用[主报告已列]）。
 - `GameObject.name` setter 强行加 `(uid)`（`ecs.py:297-300`）：所有事件文本里的角色名/企业名/聚落名都带 `(uid)`；`Character.full_name` 属性只拼 first/last（`components/character.py:66-164`），因此**日志里是 `John Smith(42)`，inspection/数据表里可能是 `John Smith`**——做文本挖掘时要先 strip `\(\d+\)$`。
+
+---
+
+## 4. 定义/数据驱动：JSON/YAML → Pydantic v2 编译、校验与导出
+
+### 4.1 没有 TOML：数据格式与 `ContentDefinition` 基类
+
+仓库中唯一的 `.toml` 是构建配置 `pyproject.toml`；**所有内容定义都是 JSON（或 YAML）**——`loaders.py` 全部用 `yaml.safe_load`（`loaders.py:17-210`；JSON 是 YAML 子集，所以同一 loader 能读 JSON 与 YAML）。入口函数：`load_districts` / `load_residences` / `load_settlements` / `load_businesses` / `load_job_roles` / `load_characters` / `load_traits` / `load_skills` / `load_tracery`，每个把文件读成 `dict` 后逐 key 调 `library.add_definition_from_obj({"definition_id": key, **params})`（`loaders.py:38-42` 等）。
+
+`ContentDefinition`（`src/neighborly/defs/base_types.py:35-47`）是 Pydantic v2 基类：
+
+| 字段 | 类型 | 默认 | 语义 / 问题 |
+|---|---|---|---|
+| `definition_id` | str | 必填 | 全局 id（也是 library 的 dict key、district entry 的 `with_id` 引用名） |
+| `variants` | `list[dict]` | `Field(default_factory=dict)`（**bug**：返回 `{}` 而非 `[]`，`base_types.py:40`） | 编译期展开的变体列表（§4.2）；省略时得到 dict，后续 `for variant in ...` 会遍历空 dict（无害）但类型不符 |
+| `extends` | `list[str]` | `[]` | 父定义 id 列表，编译期合并 |
+| `is_template` | bool | `False` | 仅作标记，**任何代码都不读它**（不阻止实例化、不参与选择） |
+| `tags` | `set[str]` | `set()` | `get_with_tags` 选择的依据；编译期与父/变体并集 |
+
+各子类补充字段（`base_types.py`）：
+
+| 定义类 | 追加字段（锚点） |
+|---|---|
+| `CharacterDef`（455-516） | `first_name_factory="default"`, `last_name_factory="default"`, `sex=""`（**代码不读取，见 §4.4**）, `species=""`, `traits: list[CharacterDefTraitEntry]`, `skills: list[CharacterDefSkillEntry]`, `stats: list[CharacterDefStatEntry]`；重声明 `variants/extends/is_template/tags`（481-488）延续 `default_factory=dict` bug |
+| `CharacterDefTraitEntry`（397-421） | `with_id: str=""`, `with_tags: list[str]=[]`；`model_validator(mode="after")` 要求二选一，否则 `ValueError("Must specify 'with_tags' or 'with_id'")` |
+| `CharacterDefSkillEntry`（424-452） | `with_id`/`with_tags` + `value: Optional[int]` / `value_range: str`（同款 validator；`value_range` 被 `initialize_character_skills` 以 `"min-max"` 解析[推断：由 defaults.py:706-735 实现，本文未逐行核对 range 解析]） |
+| `CharacterDefStatEntry`（424-437? 实际 424-437 为 skill entry；stat entry 在 424 前，见 407-421） | `stat`, `max_value=255`, `min_value=0`, `is_discrete=True`, `value`, `value_range` |
+| `CharacterGenOptions`（472-485） | `first_name=""`, `last_name=""`, `age: int=-1`（**从未被读取**）, `life_stage: str=""`, `traits: list[str]=[]` |
+| `JobRoleDef`（519-566） | `display_name`, `description`, `job_level`, `requirements`（legacy?）, `effects`（legacy）, `monthly_effects`, `stat_modifiers`, `periodic_stat_boosts`, `periodic_skill_boosts`（`DefaultJobRoleDef.instantiate` 只消费 `job_level`/`monthly_effects`，其余见 §4.4） |
+| `BusinessDef`（569-629） | `name`, `name_factory="default"`, `owner_role`, `employee_roles: dict[str,int]`, `traits`, `open_to_public=True`, `spawn_frequency`, `min_population`, `max_instances` |
+| `DistrictDef`（115-182） | `name`, `name_factory`, `description`, `business_types: list[DistrictDefBusinessEntry]`, `residence_types`, `character_types`, `business_slots`, `residential_slots`；三个 entry 类都只有 `with_id`/`with_tags/with_tags` + 可选覆盖项（`spawn_frequency`/`max_instances`/`min_population`/`required_population`），validator 要求二选一（`base_types.py:50-112`） |
+| `SettlementDef`（279-339） | `display_name`, `name_factory`, `districts: list[DistrictDefDistrictEntry]`（with_id/with_tags） |
+| `ResidenceDef`（342-394） | `display_name`, `spawn_frequency`, `residential_units`, `required_population`, `max_instances`, `property is_multifamily`（`residential_units > 1`，370-373） |
+| `TraitDef`（229-277） | `display_name`, `description`, `effects`（`Field(default_factory=dict)` **bug**，238 行）, `stat_modifiers`, `skill_modifiers`, `conflicts_with`, `spawn_frequency`, `inheritance_chance_single`, `inheritance_chance_both`（后两个**无消费者**） |
+| `SkillDef`（185-218） | `display_name`, `description`, `effects`（与 TraitDef 同构；`DefaultSkillDef` 69-82 简单包装） |
+
+**Pydantic 校验的宽严**：全仓 `src/neighborly/` **没有** `model_config` / `extra=` 设置（grep 验证）→ 默认 `extra="ignore"`：**JSON 里拼错/多余的字段被静默丢弃**（例如把 `spawn_frequency` 写成 `spawn_freqency` 不会报错，只是用默认值）；`definition_type` 缺省用 library 的 `default_definition_type`。`TraitLibrary` 的默认 type 是 `DefaultSpeciesDef`？实际上 `simulation.py:137-139` 把 `DefaultSpeciesDef` 以 alias 注册进 TraitLibrary，而物种 JSON（traits.json 的 `human`）显式写 `"definition_type": "DefaultSpeciesDef"`；官方文档 `docs/source/characters.rst:37` 写 `"definition_type": "species"` → **文档漂移**。
+
+### 4.2 编译流程：`extends` / `variants` / `tags`
+
+`src/neighborly/defs/definition_compiler.py:26-118`：
+
+`compile_definitions(definitions, base_types)`（26-51）把定义列表按 `definition_id` 建成 `unprocessed_defs` dict，对每个定义调 `_process_definition(def, unprocessed_defs, result)`，最后返回 `result` 列表。`_process_definition`（54-118）步骤（按代码结构转述）：
+
+1. **父合并**：对 `def.extends` 中每个 `parent_id`：取 `parent = unprocessed_defs[parent_id]`，递归 `_process_definition(parent, ...)` 先确保父定义已处理；`final_definition_data.update(parent_def.model_dump(exclude_unset=True))`（子字段在下一步再覆盖）；`final_tags |= parent.tags`。**注意**：`update` 是浅合并——父的 `traits` 列表会被子的 `traits` 整个替换而不是拼接；`extends` 无环检测（环 → `RecursionError`），缺父 → `KeyError`。
+2. **自身合并**：`final_definition_data.update(def.model_dump(exclude_unset=True))`；`final_tags |= def.tags`。
+3. **校验**：用 `def` 的具体 Pydantic 类 `model_validate(final_definition_data)` 得到 `final_definition`；存入结果（按 `definition_id`）。
+4. **变体展开**：`for variant_def in final_definition.variants:`（每个是 dict）：必须含 `"name"`，否则 `raise ValueError`；`variant_id = f"{def.definition_id}.{variant_name}"`；`variant_data = final_definition.model_dump(exclude_unset=True)` 再 `update(variant_def)`；tags 取并集；用同一 Pydantic 类 `model_validate`；以 `variant_id` 存入结果。
+5. **收尾**：把已处理定义（父结果）的 `extends` / `variants` 清空（避免结果里残留待展开项）。
+
+**实际使用情况**：`tests/data/*.json` 与 `src/neighborly/plugins/data/*.json` 中**没有任何定义使用 `extends` 或 `variants`**（grep 零命中）→ 这段编译器是"有实现、无用例、无测试"的。`is_template` 在编译器中只是被合并/传递，没有"模板不实例化"的分支。`tags` 是实际在用的（district 的 `business_types`/`character_types` 可用 `with_tags`，见 §4.3）。
+
+### 4.3 `get_with_tags` 与生成表（Spawn Table）
+
+`helpers/content_selection.py:10-57` 的 `get_with_tags(options, tags)`：`options` 是 `(definition, tags)` 列表；规则：**不带 `~` 前缀的 tag 是必需 tag（必须全部命中）**；带 `~` 前缀的是可选加分项；返回"可选命中数最大"的全部定义。`ContentDefinitionLibrary.get_definition_with_tags(tags)`（`libraries.py:72-77`）把 library 里的所有定义喂给它。
+
+**消费点**（`defs/defaults.py`）：
+- `DefaultCharacterDef.initialize_traits`（583-609）：`with_tags` 分支取候选后过滤 `spawn_frequency >= 1`，`rng.choices(weights=spawn_frequency, k=1)` 选一个；若候选为空直接 `continue`。
+- `DefaultCharacterDef.initialize_character_skills`（706-735）：同款，`with_id` 直接加、`with_tags` 加权抽。
+- `DefaultDistrictDef` 三张生成表（`initialize_business_spawn_table` 189-229、`initialize_character_spawn_table` 231-270、`initialize_residence_spawn_table` 272-318）：把 district 的 entry 解析成 **Polars DataFrame**，并封装为组件挂在 district 上：`BusinessSpawnTable`（列：`name, spawn_frequency, max_instances, min_population, instances`）、`CharacterSpawnTable`（`name, spawn_frequency`）、`ResidenceSpawnTable`（`name, spawn_frequency, required_population, is_multifamily, instances, max_instances`）（`components/spawn_table.py:1-228`）；`increment_count` / `decrement_count` 通过 `df.with_columns(pl.when(col == name).then(col +/- 1).otherwise(col))` 实现；三个组件的 `to_dict()` 都返回 `{}` → **实例计数不进入任何导出/SQL**（只活在内存）。
+
+**生成表的两个 bug（新发现）**：
+1. `initialize_character_spawn_table`（231-270）中 241 行 `if entry.with_id:` 正常处理了 id 路径，但 252 行第二个分支写成 `elif entry.with_id:`（**与 241 行重复**）而不是 `elif entry.with_tags:` → **`character_types` 里用 `with_tags` 的条目被静默跳过**（这些角色定义永远不会被生成为居民）。对比：business 表在 198/202 行、residence 表在 282 行都有正确的 `with_tags` 分支。
+2. business / residence 的 `with_id` 分支把 `spawn_frequency`/`max_instances`/`min_population` 直接取**定义本身**的值（如 199-210 行用 `business_def.spawn_frequency`），**忽略 entry 上的覆盖字段**；而 `with_tags` 分支用的是 entry 字段。`tests/data/districts.json` 的 `farming_district.business_types` 里 `{"with_id": "farm", "max_instances": 2, "spawn_frequency": 2}` 正是覆盖用例 → 覆盖被丢弃（farm 按定义值 spawn_frequency=1、max_instances=默认 1 参与生成）。`residence` 的 `with_id` 路径同样忽略 entry 的 `required_population`/overrides。
+
+### 4.4 `defaults/` 与 `plugins/` 内容清单
+
+- `plugins/data/traits.json`：50 traits + `human` species，详见 §2.2（51 条、33 条可抽、16 条 `AddSocialRule`、1 条 `AddLocationPreference`）。
+- 名称库：`plugins/data/character_names.tracery.json`：规则 `first_name`（2 条）、`first_name::feminine`（1000 条）、`first_name::masculine`（1000 条）、`last_name`（14356 条）；`plugins/data/settlement_names.tracery.json`：`settlement_name`（503 条）。`tracery.py:1-65` 包装 `tracery3`，`Tracery(seed)` 用同一 seed 初始化；`generate_any_first_name` 从 pattern 中 `rng.choice`；`DefaultCharacterDef.first_name_factories` 有三种工厂（`default`/`masculine`/`feminine`，`defaults.py:457-463`），`last_name_factories` 只有 `default`（464）。`initialize_name`（509-531）当 `options.first_name` 为空时按 `self.first_name_factory` 取名。
+- 失败/被忽略的定义字段（`DefaultCharacterDef`）：
+  - `CharacterDef.sex`：**不读取**；`instantiate` 用 `rng.choice((Sex.MALE, Sex.FEMALE))`（`defaults.py:488`）→ `tests/data/characters.json` 全都写 `"sex": "Male"` 但生成的男女约各半；
+  - `CharacterGenOptions.age`：**不读取**；`initialize_character_age`（533-570）只在 `options.life_stage` 非空时按 species 年龄段 `rng.randint` 取岁数；且判断写成 `if options.life_stage is not "":`（542 行，**用 `is not` 做字符串身份比较**——CPython 下空字符串字面量通常被 intern 所以默认值能走"跳过"分支，但若调用方传一个非 intern 的空串会进入分支并把 `""` 当 `LifeStage[""]` 查 → `KeyError`）；默认 `life_stage=""` 时 `life_stage` 保持 `Character` 组件默认值（CHILD）、age 保持 0[推断]。
+  - `CharacterDef.stats`：`CharacterGenOptions` 不读；`CharacterDef.stats` 的条目是否被 `initialize_character_stats` 读取？`initialize_character_stats`（611-704）只按硬编码的 9 个 stat 初始化，**不遍历 `self.stats`**（代码里没有 `for entry in self.stats`——**新发现**：`CharacterDef.stats`/`CharacterDefStatEntry` 是死字段）。
+  - `initialize_traits` 在 576 行再 `character.add_component(Traits())` 一次（`instantiate` 已在 492 行加过）→ `GameObject.add_component` 会替换实例并再 append 类型到 `_component_types`（主报告已列的 add_component 问题），使该角色的组件类型表出现重复项。
+- `defaults.py` 中其余：`DefaultSkillDef`（69-82）、`DefaultTraitDef`（85-108）、`DefaultSpeciesDef`（111-141）、`DefaultDistrictDef`（151-318，含 instantiate 158-187）、`DefaultSettlementDef`（328-377）、`DefaultResidenceDef`（380-409）、`DefaultCharacterDef`（455-735）、`DefaultJobRoleDef`（737-766）、`DefaultBusinessDef`（769-826）。
+- `simulation.py:227-261`：`_init_effects` 注册 4 个 Effect（StatBuff, IncreaseSkill, AddLocationPreference, AddSocialRule）；`_init_preconditions` 注册 6 个 Precondition（HasTrait, TargetHasTrait, SkillRequirement, AtLeastLifeStage, TargetIsSex, TargetLifeStageLT）。`EffectLibrary`/`PreconditionLibrary` 的 `create_from_obj` 按 `{"type": "..."}` 查名实例化（`effects/base_types.py:1-39`、`libraries.py:176-235`）。
+
+### 4.5 加载 → 校验 → 实例化全链（错误处理）
+
+1. `load_*(sim, path)`：`open` → `yaml.safe_load` → 逐 key 构造 `{"definition_id": key, **params}` → `library.add_definition_from_obj(obj)`（`loaders.py:38-42` 等）。
+2. `ContentDefinitionLibrary.add_definition_from_obj`（`libraries.py:94-118`）：读 `definition_type`（缺省 `default_definition_type`）→ 从 `self.definition_types[name]` 取类（**不存在的 type 名 → `KeyError`，未被 catch**）→ `definition_type.model_validate(obj)` → `add_definition` 覆盖同名 id。捕获 `pydantic.ValidationError` 与 `TypeError` 并 `raise RuntimeError(f"Error while parsing definition: {err!r}.\n{json.dumps(obj, indent=2)}")`（把原始 JSON 带进错误信息——便于定位）。
+3. 语义校验缺失：Pydantic 只校验类型/validator；**引用完整性不校验**——`species` 指向不存在的 trait id、`with_id` 指向不存在的 trait/skill、`districts[].with_id` 指向不存在的 district、`business.owner_role`/`employee_roles` 指向不存在的 job_role、`extends` 指向不存在的父 id：都要等到 `instantiate`/`get_definition` 时才 `KeyError`。`SkillRequirement` 等 precondition 的 `"type"` 名字错误也是运行时 `KeyError`。
+4. 实例化期：`DefaultCharacterDef.instantiate` 等直接 `library.get_trait(self.species)`、`trait_library.get_definition(id)`；`DefaultJobRoleDef.instantiate` 把 `requirements` 写死为 `[]`（760）、`effects` 来自 `effect_instances`（761，从定义里的 legacy effects 实例化但**无消费者**）、`monthly_effects`（762）；`DefaultBusinessDef.instantiate`（783-802）建 Business 组件、给 `employee_roles` 建空位（`dict[JobRole, int]`）、加 traits（`AddSocialRule` 之外的 `serves_alcohol` 等直接 `add_trait`）、按 `open_to_public` 加 `OpenToPublic`（806-807）。
+5. 测试覆盖：`tests/test_loaders.py` 存在；没有针对 `definition_compiler`（extends/variants）与 ValidationError 报错的测试；`tests/data/` 共 9 个 JSON 文件（businesses 7、characters 4、districts 4、job_roles 12、residences 5、settlements 1、skills 2、traits 1、sample.tracery 1）。
+
+### 4.6 输出/导出：JSON、Polars/SQL、时间线、story
+
+**(a) 整库 JSON**：`Simulation.to_json(indent=None)`（`simulation.py:516-546`）→ `{"seed": ..., "gameobjects": {str(uid): g.to_dict()}, "events": GlobalEventHistory.to_dict(), "data_tables": DataTables.to_dict()}`。`GameObject.to_dict`（`ecs.py:566-585`）输出 `id/name/active/parent/children/components`（每个组件 `to_dict()`）。`LifeEvent.to_dict` 只给 `event_id/event_type/timestamp/roles[{name, gameobject uid}]`——**无 `_data`、无 `str(event)`、无 `log_event`、无父事件**。没有反序列化/读档函数（`to_json` 是单向导出）。
+
+**(b) SQL/Polars 分析库**：`data_analysis.create_sql_db(sim)`（`data_analysis.py:558-634`）返回 `pl.SQLContext`：
+- 表 1：`gameobjects`（`_build_component_table` 每组件一张表：`{**c.to_dict(), "uid": c.gameobject.uid}`）——覆盖组件 `FrequentedLocations, Skills, Stats, Relationships(Relationship), Traits, Character, District, Settlement, Occupation, Business, JobRole, Pregnant, Resident, ...`，跳过 `CharacterSpawnTable/BusinessSpawnTable/ResidenceSpawnTable/Active/Relationships` 等；`Stats.to_dict` 只给 `value`（不给 base/modifiers）；`Traits.to_dict` 给 trait uid 列表；`SocialRules.to_dict` 为 `{}`（关系规则不可见）；`CharacterSpawnTable` 等为 `{}`。
+- 表 2：`events(event_type: str, event_id: int, timestamp: str)` + `event_roles(event_id: int, role: str, gameobject: int)`（`_tabulate_event_data`，`data_analysis.py:128-178`）——**没有 `data` 列、没有文本、没有父事件、没有地点**。`events` 的行序 = `GlobalEventHistory` 的迭代序（dict 插入序 = 执行序）。
+- 表 3：合并 `DataTables` resource 里的自定义表（`for name, df in sim.world.resource_manager.get_resource(DataTables)`，627-630 行附近）。
+- 典型查询（`notebooks/basic_simulation.ipynb`）：`SELECT * FROM events WHERE event_type='StartDating'`；`SELECT ... FROM event_roles JOIN ...`。
+- 自定义表：`DataTables.add_data_row(table_name, row_data)`（`data_collection.py:87-...`）与 `DataCollectionSystems` 系统组（默认空）。示例 notebook 的 `TrackPopulationSystem` 每月向 `"population"` 表写一行；`DataTables.to_dict`（125-…）把 dict[str, dict[str, list]] 转列式。
+- 批量实验：`BatchRunner(factory, n_instances, years)` + `Metric` ABC（`data_analysis.py`）；`batch_runner_example.ipynb` 的 `EventCountsMetric` 统计事件类型计数。没有事件监听器/事件导出增强。
+
+**(c) 时间线 / 人物故事**：
+- 时间线只有"按 timestamp（YYYY-MM 字符串）排序的事件表"；`GlobalEventHistory` 内的事件**没有按 timestamp 显式排序**（迭代序 = 执行序；因为 `date.increment_month()` 在系统之后，同一月的事件 timestamp 相同；跨月执行序单调）。
+- `inspection.inspect(sim, uid)`（`inspection.py:646-...`）打印对象检查器各 section；`_get_personal_history_table(obj)`（432-450）把 `PersonalEventHistory` 做成 `(timestamp, str(event))` 的表格——这是**唯一把 `str(event)` 文本带出来的官方途径**。内置 section 列表 `_obj_inspector_sections`（579-598），可用 `add_inspector_section_fn(name, fn, after=...)` 插入自定义（617-626）。
+- notebook 的"个人故事"单元：`personal_story = "\n".join(str(entry) for entry in personal_histories[6])`——直接对 `GlobalEventHistory`（或该角色的 `PersonalEventHistory`）里的对象调 `str()`，得到像 `"John Smith(42) started a new job as a Farmer at Farm(17)."` 的英文句串。**没有段落/章节/标题/因果连接/命名实体替换**，也**没有"story 文件导出"**；`__str__` 模板合计约 30 句（17 随机 + 13 结构事件 + 阶段/出生/死亡/搬离）。
+- **缺口清单**（对故事/分析落地至关重要）：`event_roles` 无 `log_event` 标记；`data` payload 丢失；`str(event)` 只在 Python 侧可得；`GameObject.name` 含 `(uid)`；关系类型（spouse/friend/…）在 `events` 表里要靠 `Traits` 表 + `Relationships` 表自 join（且 `Relationships` 被跳过 → 好在 `Relationship` 组件表保留 owner/target，可自 join）；'`events`' 中无法区分"随机抽签事件"与"结构事件"（只能按 `event_type` 列表枚举，17 个名称硬编码）；没有 `location`/`district` 列（要自己从 role 名称与 `Business`/`District` 表推）。
+
+---
+
+## 5. 涌现叙事与 Story Sifting 评估
+
+### 5.1 项目现状：事件史 + 字符串模板，没有故事筛选
+
+- **明确没有 Story Sifting**：全仓 grep `sift` 只命中 `CHANGELOG.md:336`（0.9.4 版对旧 `Building` 类的一句"when it is archived within the ECS for story sifting"——那指的是"把对象归档以供事后筛选"的泛泛说法，不是实现）。没有 `Sifter`/`Story`/`Thread`/`Salience`/`Pattern` 之类的类或模块；没有查询 DSL、没有模式匹配、没有重要性打分、没有故事线组装。
+- 项目对"叙事"的全部供给是：`LifeEvent.__str__` 的单句模板（约 30 句，见 §6.7）+ `GlobalEventHistory`/`PersonalEventHistory` 事件史 + `inspect()` 的人物检查器 + `create_sql_db` 的事件两表（`events`/`event_roles`）。`README.md:23-25` 把"涌现叙事（emergent narrative）"作为项目灵感来源并提到 *Talk of the Town*；`docs/source/life_events.rst:6` 说"narratives are sequences of life events + observations"——**理念上**承认事件序列是故事原料，**工程上**只做到"把事件按发生顺序存下来"。
+- 从事件到"故事"的链路止步于：`str(event)` 一句一句打印（notebook 的 `personal_story = "\n".join(str(entry) for entry in personal_histories[6])`）。没有：主角/配角识别、因果串联、时间窗聚合、冲突/转折检测、章节/摘要、自然语言润色、以及"给读者的筛选（哪些事件值得讲）"。
+- 这符合项目定位：一个"以事件为行为原语的月步社会模拟库"（作者文档称 `LifeEventSystem` 是 "core of character behavior"），它把"讲什么故事"留给了使用模拟结果的分析者。
+
+### 5.2 若要做 sifting：手头可用的原料与缺口
+
+**可用原料（现状）**：
+
+| 原料 | 位置 | 可 sifting 的用途 |
+|---|---|---|
+| `GlobalEventHistory`（`dict[event_id, LifeEvent]`，保序） | `life_event.py:444-473` | 全局时间线（插入序 = 执行序，含全部派发事件，含结构事件） |
+| `PersonalEventHistory`（每角色事件列表） | `life_event.py:351-386` | 角色主视角故事线；但只含 `log_event=True` 角色的事件（§5.2 缺口表） |
+| `str(event)`（约 30 个模板） | 各事件 `__str__` | 可直接作为"故事原子句"，或做模板 slot 抽取 |
+| `event_roles`（`event_id, role, gameobject`） | `data_analysis.py:128-178` | 事件参与者（主角/对手/见证）——多角色事件如 `GetMarried` 两个 subject、`HaveChildEvent` 两父母+孩子 |
+| `events(event_type, event_id, timestamp)` | 同上 | 时间窗、事件类型序列、频次 |
+| 对象快照（`gameobjects` + 各组件表） | `data_analysis.py:558-634` | 事件发生后的最终状态（角色职业/关系/特质）可 join；**不是事件发生时点的状态**（没有事件溯源快照） |
+| `DataTables` + 自定义 System | `data_collection.py:49-136` | 每月追加自定义指标/事件行 → 可做在线聚合 |
+| `EventManager.on_any_event` / `on_event`（未使用） | `ecs.py:1127-1174` | 在线采集器/触发器 |
+| `inspection.add_inspector_section_fn` | `inspection.py:617-626` | 为"被筛选出的故事线"增加人物面板段落 |
+
+**缺口（做 sifting 前必须补）**：
+
+1. **无 payload**：`is_owner`、`reason`（`died`/`fired`/`retired`/`departed settlement`/`business closed`/`unemployment`）都在 `LifeEvent._data`，而 `to_dict` 与 `_tabulate_event_data` 都丢弃 `_data` → 例如 `LeaveJob` 无法从 SQL 分辨是退休、被炒还是离村。
+2. **无事件文本导出**：`str(event)` 只在 Python 侧可得；SQL/JSON 没有 `text` 列。
+3. **无因果链接**：子事件（`LeaveJob`、`BusinessClosedEvent`、`ChangeResidenceEvent`、`BirthEvent`…）与父事件（`Retire`、`FiredFromJob`、`GetMarried`、`ChildBirthSystem`）之间没有 `parent_event_id`；只能靠"相邻 + 角色重叠 + 时间戳"猜（[推断]）。
+4. **无地点/场景**：没有 `location` 列；角色无坐标（grid 已删）；"相遇/同处"只能从共享常去地点（`FrequentedLocations`）事后推，而由于 §2.4 的 `FrequentedBy` 缺陷，实际只有同企业关系。
+5. **事件粒度 = 月**：同一个月内多个角色的多个事件 timestamp 相同；月内顺序只在 `GlobalEventHistory` 迭代序里（执行序），`events` 表按 `event_id` 或 `timestamp` 排都会丢失月内序（`event_id` 稀疏且被候选构造污染）。
+6. **个人史不完整**：`ChangeResidenceEvent`、`DepartSettlement`、`DepartDueToUnemployment`、`GetPregnant` 的 partner、`FormCrush` 的 other 等角色的 `log_event=False` → 从"主角视角"看故事会缺搬家、离村、被暗恋、为人父等关键节点；`Death`、`BirthEvent`、`HaveChildEvent` 有 log=True 的角色。
+7. **无状态快照/版本**：要判断"事件发生时 A 是否已婚"，只能用事件史重建（例如在它之前是否有 `GetMarried` 且之后是否有 `GetDivorced`）或读最终状态；没有"事件发生时的组件快照"。
+8. **没有 salience / importance 概念**：事件无权重、无稀有度、无戏剧性度量；`event_type` 的"重大程度"需要自己定义（如 `Death`/`GetDivorced`/`BusinessClosedEvent` 高）。
+9. **未注册事件类**（如 `PromotedToBusinessOwner` 虽会被 `Retire.execute` 派发并进入全局史，但不在 library；其事件类型名仍会出现在 events 表里）——按"17 个注册事件"做白名单会漏掉它。
+
+### 5.3 若要加 Story Sifting：挂点对比（7 个候选）
+
+| # | 挂点 | 锚点 | 能看到的事件 | 优点 | 代价/限制 |
+|---|---|---|---|---|---|
+| A | `EventManager.on_any_event(fn)`（或 `on_event` 精确按类） | `ecs.py:1127-1174` | 所有经 `Event.dispatch()` 的 `Event`；**在 `LifeEvent.dispatch` 的第一步**（`life_event.py:321` `super().dispatch()`）触发，**早于**写入历史与 `execute()` | 零核心修改；拿到的是活对象（可读 `_data`/`str()`/角色）；候选未抽中者不会触发；插件友好 | 监听器在 `execute()` **之前**被调 → 看到的是副作用前状态；子事件在父 `execute()` 内派发时也会逐个打到监听器（可重建因果但需自己维护栈）；监听器异常会中断整个模拟；核心零注册 → 无任何现成示例 |
+| B | 改 `LifeEvent.dispatch`（在 `GlobalEventHistory.append` 之后、`execute` 之前或之后插入回调/资源） | `life_event.py:320-331` | 同上 | 能精确控制"执行前/后"、可携带父事件上下文（dispatch 栈 → `parent_event_id`）；一行级改动 | 改核心；需处理 `log_event=False` 分支（目前无调用方） |
+| C | 包装/替换 `GlobalEventHistory.append` 或订阅其增长（自定义 resource 子类） | `life_event.py:444-473`；`simulation.py:122-146` 资源注入 | 所有被 `dispatch()` 的事件（含结构事件），带 `event_id` 与 `timestamp` | 不需改 dispatch；拿到的是已入史事件；可与 `DataTables` 对接 | 仍在 `execute()` 之前（append 在 execute 前）→ 看不到副作用结果；拿不到"是否被个人史记录"的标记；替换 resource 需要自定义 Simulation 初始化流程 |
+| D | 新 System 插到 `UpdateSystems` 的 `LifeEventSystem` 附近（前或后） | `simulation.py:186-225`；`systems.py:782-835` | 每月读 `GlobalEventHistory` 增量（按已处理计数或 event_id 游标） | 与模拟同频；可读全量世界状态；System 可配置开关 | 要改 `simulation.py` 的系统装配；每月只跑一次（"故事线"延迟一个月）；需处理同月内多事件与跨月顺序（迭代序仍是执行序，可保留游标） |
+| E | `DataCollectionSystems` 系统组（默认空） | `simulation.py:151-155`（`SystemGroup` 构造于 151-155；`DataCollectionSystems` 空组）；`data_collection.py:49-136` | 同上（每月），但**在 `UpdateSystems` 之前执行** → 读到的是上月末以来的事件 | 不改系统装配，只需 `sim.add_system(...)` 之类注册（[推断] 按 `SystemManager` 的 `add_child` 机制）；写 `DataTables` 自动进 SQL 导出 | 执行时机早于本月事件（月的"次日"才看到）；无父事件/数据 payload（除非单独改 `_data` 导出） |
+| F | `LateUpdateSystems` 系统组（默认空） | `simulation.py:151-155`；`simulation.py:186-225` 的 `LateUpdateSystems` | 本月 `UpdateSystems` 执行完之后、`date.increment_month()` 之前 | **在线 sifting 最自然的挂点**：每月所有事件（含 `DeathSystem` 的死亡、`LifeEventSystem` 的抽签）都执行完再扫；可写 `DataTables` 到 `"story_threads"` 表 | 组是空的、要注册；同 D 的游标问题；仍无 payload（若未改 `_data` 导出） |
+| G | 事后分析层：`create_sql_db` / `_tabulate_event_data` 扩展 + Polars/SQL | `data_analysis.py:128-178, 558-634` | 离线全量事件 + 组件快照 | 零核心风险；可用 SQL 窗口函数/时序模式；易迭代 sifting 规则；不拖慢模拟 | 受缺口表限制（payload/文本/父子/地点全要另补）；无在线触发；要自己补 `events` 列（`data`/`text`/`parent_event_id`） |
+
+**建议**：如果目标是"研究/离线故事筛选"，选 **G + 小改 `to_dict`/`_tabulate_event_data`**；如果目标是"运行时给玩家推送故事线/触发剧情钩子"，选 **F（`LateUpdateSystems`）+ A（`on_any_event` 采集结构化 ledger）+ 修 `log_event` 缺口**。A 与 F 可以并用：A 负责"捕获每个事件及其 payload、维护父事件栈"，F 负责"每月对新增记录跑 sifting 规则"。
+
+### 5.4 推荐落地架构：三层（Ledger → Index → Sift）
+
+**Layer 0：结构化事件账本（ledger）**。不要复用 `GlobalEventHistory` 的活对象做 sifting（它在内存里持有所有事件对象、无序列化字段），而应加一个 append-only 的 `EventRecord`（dataclass/namedtuple），由 A 或 B 在 dispatch 时写入：
+
+```
+EventRecord(
+  seq: int,                 # 单调执行序号（真实执行顺序，不受 event_id 稀疏影响）
+  event_id: int,            # LifeEvent 自带 id
+  event_type: str,          # 类名
+  timestamp: str,           # "YYYY-MM"
+  parent_seq: int | None,   # 由 dispatch 栈维护的父事件 seq
+  roles: list[(role_name, uid)],
+  data: dict,               # event._data（reason/is_owner/...）
+  text: str,                # str(event)（可选，脱敏/去 (uid)）
+  location_uid: int | None  # 若能从 roles/业务推得（如 business 角色）
+)
+```
+
+改动清单（最小集）：
+1. `LifeEvent.to_dict()`（`life_event.py:333-339`）追加 `"data": self._data`、`"text": str(self)`、`"parent_event_id"`（可选）；`_tabulate_event_data`（`data_analysis.py:128-178`）相应把 `data` 展平/JSON 列、加 `text`/`seq` 列。
+2. `LifeEvent.dispatch`（`life_event.py:320-331`）维护一个模块级/世界级 dispatch 栈，把 `parent_event_id` 传给 `Event` 构造或写入 `EventRecord`。
+3. 给结构事件的 `EventRole` 补 `log_event=True`（或改默认）——否则个人史重建不出搬家/离村/失业/怀孕。
+4. 若走在线路线：新建 `StorySiftingSystem` 注册到 `LateUpdateSystems`，带 `cursor_seq`，每月取 `seq > cursor` 的记录跑规则，把命中的 `(thread_id, event_seq, salience, rule_name)` 写进 `DataTables`（自动被 `create_sql_db` 合并为表）。
+
+**Layer 1：索引**。按角色 uid 建"事件倒排表"（参与过的事件 seq 列表）——这一步在 SQL 侧就是 `event_roles` 的 `(gameobject, event_seq)` 索引；在内存侧就是 `dict[uid, list[int]]`。另建关系时间线（哪些关系 trait 在哪些 seq 被加/删——目前需要解析 `str(event)` 或重建 `Traits` 表；[推断] 可在 ledger 里复用 `event_type` 已知结构）。时间窗查询用 `timestamp`（月）或 `seq`。
+
+**Layer 2：sifting 规则**。建议把规则写成"带变量绑定的序列模式 + 时间窗 + 谓词"，例如：
+
+```yaml
+name: rise_from_nothing
+window_months: 120
+match:
+  - event: StartANewJob        bind: {subject: A, business: F, job_role: R}
+    then: JobPromotion         where: subject == A and business == F
+    repeat: ">= 1"
+    then: Retire               where: subject == A
+  - event: PromotedToBusinessOwner   where: subject == A and business == F
+salience: 0.9
+```
+
+在 Polars 里等价于：`events JOIN event_roles er ON event_id WHERE er.role='subject'` 得到 `(uid, event_type, timestamp, seq)` 的角色-事件长表，再按 uid 排序做窗口/自连接匹配（"A 的 StartANewJob 之后 N 月内 A 的 JobPromotion"等），完全可用 SQL 完成。**注意项目当前能匹配的"戏剧冲突"类型有限**：没有背德/欺骗/暴力/犯罪的显式事件；最接近"背叛"的只有 `GetDivorced`/`BreakUp`/`FiredFromJob` 的数值冲击与 trait 标签（§2.5）。若想要更丰富的故事母题，先补事件（例如"出轨"、"争吵"、"债务"、"事故"）再谈 sifting。
+
+**Salience（重要性）建议**：项目没有现成概念，但事件类型天然可分层（`[推断]`，基于 §1 的数值冲击）：
+- 高：`Death`、`GetDivorced`、`BreakUp`、`GetMarried`、`BirthEvent`/`HaveChildEvent`、`BusinessClosedEvent`、`Retire`、`PromotedToBusinessOwner`、`DepartSettlement`；
+- 中：`StartDating`、`StartBusiness`、`StartANewJob`、`FiredFromJob`、`JobPromotion`、`DepartDueToUnemployment`、`BecomeEnemies`、`DissolveEnmity`、`FormCrush`；
+- 低：`BecomeFriends`、`DissolveFriendship`、`JoinSettlementEvent`、`ChangeResidenceEvent`、阶段跃迁、`LeaveJob`、`LaidOffFromJob`（后者常是大事的"子事件"，宜并入父线）。
+综合公式可参考：`salience(thread) = Σ w_e·type_weight(e) + α·(主角数跨度) + β·(时间跨度) + γ·(罕见事件稀有度) + δ·(涉及关系类型数)`；再按阈值输出 top-k thread 供上层模板或 LLM 润色。
+
+### 5.5 评估结论
+
+- **项目的"涌现叙事"是真实的**：17 个事件 + 关系 stat 漂移 + 关系 trait 的联动确实会在种子驱动下长出无法手工枚举的事件序列（恋爱→结婚→生子→配偶死亡→鳏居、就业→晋升→创业→破产等）。`docs/source/design-tips.rst`、`README` 反复强调"you don't write stories, you write rules that generate them"。
+- **但它只做到"事件史"这一层**：没有筛选/结构/表达；所谓 "story" 就是 `str(event)` 串行。主报告"无 Story Sifting"的判断**复核为真**。
+- 事件史本身对 sifting 是合格的"事实层"：有类型、时间戳、角色绑定；但 payload/因果/文本/个人史完整性/地点五个字段缺失，需要 §5.4 的小改才能支撑真正的 sifting。挂点上**零核心侵入选 G（事后）+ A（监听）**，**在线选 F**；不推荐 B/C（改核心/替换资源）除非要做官方级功能。
+
+---
+
+## 6. 关键数据结构字段表（速查）
+
+> 字段的详细语义与坑见前文章节；本表供施工时直接对照（数量、类型、默认值均来自源码）。
+
+### 6.1 `LifeEvent` 与 `EventRole`（`life_event.py:37-53, 223-348`；`ecs.py:160-196`）
+
+| 结构 | 字段 | 类型/默认 | 说明 |
+|---|---|---|---|
+| `Event` | `_world` | World | 所在世界（事件派发与资源访问入口） |
+| `Event` | `_event_id` | int | 构造时 `world.event_manager.get_next_event_id()` 分配（**候选构造即消耗**） |
+| `EventRole` | `name` / `gameobject` / `log_event` | str / GameObject / bool=False | `.to_dict()` 只给 `{name, gameobject(uid)}` |
+| `LifeEvent` | `_roles` | EventRoleList | 可取 `roles["x"]`（第一个）、`get_all("x")`（全部）、`get_first_or_none("x")` |
+| `LifeEvent` | `_data` | dict（kwargs） | 如 `reason`、`is_owner`；**不进 to_dict** |
+| `LifeEvent` | `_timestamp` | SimDate（copy） | 构造时当前月 |
+| `LifeEvent` | `base_probability` | ClassVar float=0.5（226-228） | 基准项；子类覆写 |
+| `LifeEvent` | `_considerations` | tuple[wrapper]（元类填） | 本类定义的 `@event_consideration` |
+| `LifeEvent` | `event_id`（property） | int | — |
+| `PersonalEventHistory` | `_history` | list[LifeEvent] | append 顺序；`to_dict()` → `{"events": [event_id...]}` |
+| `GlobalEventHistory` | `_history` | dict[int, LifeEvent] | 键 event_id；插入序 = 执行序；`to_dict()` 键转 str |
+| `EventConsiderations` | `_considerations_by_type` | dict[Type, OrderedSet[fn]] | `add_consideration(event_type, fn)` / `get_event_considerations(event_type)` |
+
+### 6.2 关系与统计（`relationship.py:20-328`；`stats.py:24-346`；`helpers/relationship.py:18-71`）
+
+| 结构 | 字段 | 类型/默认/约束 |
+|---|---|---|
+| `Relationship` | `owner` / `target` | GameObject / GameObject（有向边 owner→target） |
+| `Relationships` | `_outgoing` / `_incoming` | dict[GameObject, GameObject]（键=对方，值=关系对象） |
+| `SocialRule` | `preconditions` / `effects` / `is_outgoing=True` / `source=None` | list[Precondition] / list[Effect] / bool / object |
+| `SocialRules` | `_rules` | list[SocialRule]；`to_dict() → {}` |
+| 关系 `Stats` | `reputation` | base 0, bounds (−100, 100) |
+| | `romance` | base 0, bounds (−100, 100) |
+| | `compatibility` | base 0, **无界** |
+| | `romantic_compatibility` | base 0, **无界** |
+| | `interaction_score` | base 0, bounds (0, 10)（**effectively 无用**） |
+| `Stat` | `_base_value` / `_value` / `_modifiers` / `_is_dirty` / `_min_value` `_max_value` / `_is_bounded` / `_is_discrete` | float / float / list[StatModifier]（按 order 升序）/ bool / float / float / bool / bool |
+| `StatModifier` | `value` / `modifier_type` / `order` / `source` | float / FLAT=100, PERCENT_ADD=200, PERCENT_MULTIPLY=300 / int（默认 int(type)）/ object |
+
+### 6.3 角色、职业、企业（`character.py`；`business.py`；`skills.py`；`traits.py`）
+
+| 结构 | 字段 | 类型/默认 | 说明 |
+|---|---|---|---|
+| `Character` | `first_name`, `last_name`, `sex`, `species`, `age`, `life_stage` | str,str,Sex,GameObject,int,LifeStage | setter 同步 `gameobject.name`；`full_name` property 不含 uid |
+| `LifeStage` | CHILD=0, ADOLESCENT=1, YOUNG_ADULT=2, ADULT=3, SENIOR=4 | IntEnum（character.py:15-22） | 阈值来自 Species：13/20/30/65 |
+| `Species` | `adolescent_age`, `young_adult_age`, `adult_age`, `senior_age`, `lifespan`, `can_physically_age` | int×5, bool | `to_dict` 空{}？[推断：按 33-63 节] |
+| `Pregnant` | `partner` / `due_date` | GameObject / SimDate | 到期 9 个月；`to_dict` 给 partner uid 与日期串 |
+| `Occupation` | `job_role`（JobRole 组件）/ `business` / `start_date` | JobRole / GameObject / SimDate | 无全局唯一约束 |
+| `Unemployed` | `timestamp` | SimDate | 失业起点（用于月数计算） |
+| `JobRole`（组件） | `display_name`, `description`, `job_level`, `requirements`, `effects`, `monthly_effects`, `definition_id` | str,str,int,list,list,list,str | `requirements`/`effects` 无效；`monthly_effects` 每月永久 apply |
+| `Business` | `name`, `owner_role`, `employee_roles`(dict[JobRole,int] 剩余岗), `district`, `owner`, `employees`(dict[GameObject, JobRole]) | — | 标签：OpenToPublic/PendingOpening/OpenForBusiness/ClosedForBusiness |
+| `Skills` | `_skills` | dict[GameObject, Stat] | Stat bounds (0,255)；无消费者 |
+| `Traits` | `_traits`(OrderedSet[GameObject]) / `_conflicting_traits`(set[str]) | — | `to_dict` 输出 trait uid 列表 |
+
+### 6.4 住所、聚落、地点（`residence.py`；`settlement.py`；`location.py`）
+
+| 结构 | 字段 | 类型/说明 |
+|---|---|---|
+| `ResidentialUnit` | `_owners`, `_residents`（OrderedSet[GameObject]） | `is_owner(g)`、`add_owner`、`add_resident`、`remove_*`；空置由 `Vacant` tag 标记 |
+| `ResidentialBuilding` | 多单元容器 | 楼→unit 引用 [推断：按 132-170 节] |
+| `Resident` | `residence` | GameObject（住所） |
+| `District` | `name`, `description`, `settlement`, `population`(int), `residential_slots`, `business_slots`, `businesses`(OrderedSet), `residences`(OrderedSet) | 人口由事件手动 ±1；槽位由 add/remove 维护 |
+| `Settlement` | `display_name`, `districts`(list[GameObject])；`population`（property = 各 district 之和） | — |
+| `FrequentedBy` | `_characters`（OrderedSet[GameObject]） | **只有 helper 写入者（雇员/店主）** |
+| `FrequentedLocations` | `_locations`（OrderedSet[GameObject]） | 只增不减；上限 4（到 4 冻结） |
+| `LocationPreferenceRule` | `preconditions: list[Precondition]`, `probability: float` | `to_dict` {} |
+| `LocationPreferences` | `_rules: list[LocationPreferenceRule]` | `score_location` 均值-否决；`to_dict` {} |
+| `CharacterSpawnTable` | Polars DF：`name, spawn_frequency` | `to_dict` {} |
+| `BusinessSpawnTable` | `name, spawn_frequency, max_instances, min_population, instances` | `to_dict` {} |
+| `ResidenceSpawnTable` | `name, spawn_frequency, required_population, is_multifamily, instances, max_instances` | `to_dict` {} |
+
+### 6.5 事件定义字段（`defs/base_types.py`、`defs/defaults.py`）
+
+见 §4.1 表；补充 `Default*Def` 的 `instantiate` 行为：`DefaultCharacterDef` 加 9 个组件（Character, Traits, Skills, Stats, FrequentedLocations, Relationships, LocationPreferences, SocialRules, PersonalEventHistory）(`defaults.py:489-502`)，`DefaultBusinessDef` 加 `Business`/`JobRole`? （`defaults.py:783-802`，具体组件组合按代码），`DefaultResidenceDef` 加 `ResidentialUnit`/`ResidentialBuilding` 等。
+
+### 6.6 关键常量与参数总表
+
+| 常量/参数 | 值 | 锚点 | 用途 |
+|---|---|---|---|
+| `EVENT_PROBABILITY_THRESHOLD` | 0.5 | `systems.py:795` | 抽签候选门槛 |
+| `base_probability` 默认 | 0.5 | `life_event.py:226` | 概率基准项 |
+| 注册事件数 | 17 | `default_events.py:1900-1919` | 抽签类型数（未含 `PromotedToBusinessOwner`） |
+| 结构事件数 | 13 | `events/defaults.py` | 不进 library |
+| `CHANCE_NEW_RESIDENT` | 0.5 / 空置 unit / 月 | `systems.py:243` | 新移民概率 |
+| 移民 life_stage 权重 | YA 5 / ADULT 2 / SENIOR 1 | `systems.py:269-273` | 无 CHILD/ADOLESCENT 移民 |
+| 常去地点理想数 / 阈值 | 4 / 0.4 | `systems.py:502-504` | 文档写 "five"（漂移） |
+| 地点打分基准 | 0.5 | `location.py`/文档 | `BASE_LOCATION_SCORE` |
+| 被动关系漂移 CHANCE_OF_CHANGE | 0.05；`final = 0.05×(1+boost)`；boost≡1 → 0.10 | `systems.py:625-639, 652-666` | 每月每关系 |
+| 生育健康/寿命（human） | adolescent 13 / young_adult 20 / adult 30 / senior 65 / lifespan 80 | `traits.json:997` 附近 | 阶段阈值 |
+| 怀孕期 | 9 个月 | `default_events.py:813-820` | `due_date = now + 9 months` |
+| 分娩后 fertility 变化 | base −0.2 | `systems.py:771` | 唯一自然 fertility 变化 |
+| 退休继任门槛 | 0.6 | `default_events.py:901` | 与全局 0.5 阈值不同 |
+| 离婚浪漫惩罚 | ex_spouse→initiator −25 | `default_events.py:662` | 单向 |
+| 分手浪漫惩罚 | ex_partner→initiator −15 | `default_events.py:735`（约） | 单向 |
+| 解雇声望/浪漫惩罚 | subject→owner −20/rep、−30/romance；owner→subject −10/rep | `default_events.py` FiredFromJob.execute | — |
+| 失业月数归一 | min(1, months/6) | 多处 | `Unemployed.timestamp` 起算 |
+| 朋友上限归一 | `min(n/8, 1)` | `BecomeFriends` | 朋友越多越难交新朋友 |
+| 解雇条件 | `st + rel² ≤ 0.6`（过线） | `FiredFromJob` | 过线概率约 0.3（均匀假设） |
+| health 初值 | 1000 − age×decay；decay=1000/lifespan | `defaults.py:635-641` | 人类：80 岁 0 血 |
+| 默认系统顺序 | 13 个 Update 系统 | `simulation.py:186-225` | 见 §1.9 |
+
+### 6.7 事件文本模板（`__str__`）——"故事原子句"清单
+
+| 事件 | 模板（`{...}` 为角色/对象名，实际带 `(uid)` 后缀） | 锚点 |
+|---|---|---|
+| StartANewJob | `{subject} started a new job as a {job_role} at {business}.` | 200-208 |
+| StartBusiness | `{subject} opened a new business, {business}, in the {district} district of {settlement}.` | 325-335 |
+| StartDating | `{subject_0} and {partner} started dating.` | 459-462 |
+| GetMarried | `{subject_0} and {subject_1} got married.` | 601-605 |
+| GetDivorced | `{initiator} divorced from {ex_spouse}.` | 677-681 |
+| BreakUp | `{initiator} broke up with {ex_partner}.` | 739-743 |
+| GetPregnant | `{subject} got pregnant by {partner}.` | 822-827 |
+| Retire | `{character} retired from their position as a {job_role} at {business}.` | 933-941 |
+| DepartDueToUnemployment | `{subject} decided to depart from the settlement due to unemployment.` | 1030-1034 |
+| BecomeFriends | `{subject} and {other} became friends.` | 1155-1158 |
+| DissolveFriendship | `{subject} and {other} stopped being friends.` | 1242-1245 |
+| BecomeEnemies | `{subject} and {other} became enemies.` | 1340-1343 |
+| DissolveEnmity | `{subject} and {other} stopped being enemies.` | 1425-1428 |
+| FormCrush | `{subject} formed a crush on {other}`（无句号） | 1517-1520 |
+| TryFindOwnPlace | `{subject} moved out of their parent's home.` | 1581-1583 |
+| PromotedToBusinessOwner | `{subject} was succeeded {former_owner} as the owner of {business}`（语法错误、无句号） | 1674-1682 |
+| JobPromotion | `{subject} was promoted from {old_role} to {new_role} at {business}.` | 1794-1803 |
+| FiredFromJob | `{subject} was fired from their role as a {job_role} at {business}.` | 1889-1897 |
+| Death | `{character} died.` | 102-104 |
+| JoinSettlementEvent | `{character} immigrated to {settlement}.` | 126-130 |
+| BecomeAdolescent / YoungAdult / Adult / Senior | `{subject} became an adolescent.` / `… a young adult.` / `… an adult.` / `… a senior.` | 152-153, 175-176, 198-199, 221-222 |
+| ChangeResidenceEvent | `{subject} moved into a new residence ({new_residence}) in the {district} district of {settlement}.` / `{subject} moved out of their residence.` | 304-318 |
+| BirthEvent | `{subject} was born.` | 341-342 |
+| HaveChildEvent | `{parent_0} and {parent_1} welcomed a new child, {child}.` | 372-378 |
+| LeaveJob | `{subject} left their job as a {job_role} at {business} due to {reason}.`（无 reason 时省略 due to） | 456-471 |
+| LaidOffFromJob | `{subject} was laid off from their job as a {job_role} at {business}`（无句号） | 599-606 |
+| BusinessClosedEvent | `{subject}'s business {business} has closed for business.` | 673-676 |
+
+> 模板里的"名字"来自 `GameObject.name`（带 `(uid)`），`job_role` 是 JobRole 组件的 GameObject（名字由 `DefaultJobRoleDef.initialize_name`? 见 defaults.py:737-766；其 `display_name` 是否用于文本——按代码文本用的是 `job_role` 的 `.name`，即 GameObject 名）。**若要做干净叙事文本，必须在导出层剥掉 `(uid)` 并把"名字"统一成 `Character.full_name`。**
+
+---
+
+## 7. 对自研 WorldBox-like 的可迁移设计
+
+### 7.1 值得抄的 8 个模式（附代价）
+
+1. **"考虑项均值 + 0 否决"的可解释概率模型**。优点：每个 consideration 是独立纯函数、易写易调、0 表示硬否决（与"不适用 -1"区分）、可外部注入；缺点：分母随正项数增长导致稀释、不是概率的严格校准（阈值 0.5 是门控）。迁移建议：保留"返回 [-1, 1] 的考虑函数"协议，但把聚合改成 `w0*base + Σ w_i*s_i` 后 `sigmoid`；或保留均值但**按权重**（分母用权和）并允许 0 否决。伪代码：
+
+```
+score = 0.5; total_w = 1.0
+for c in considerations:
+    s = c(ev);  if s == VETO: return 0.0
+    if s > 0: score += w_c * s; total_w += w_c
+p = score / total_w
+if p < THRESHOLD: discard
+weight = p ** GAMMA      # 抽签权重，放大高概率者
+```
+
+2. **"事件对象 = 可执行数据 + 有角色绑定的 GameEvent"**。`EventRole(name, gameobject, log_event)` 的多角色命名列表（`get_all("subject")`）让一个事件模板能同时绑定 2 个主角（婚姻、生育）——非常适合"关系事件"。迁移建议：事件定义里直接声明 roles（role 名 + 选取策略），把 `instantiate` 的"选角"逻辑数据化（选角策略：随机朋友/最高好感/同住者/同事…），这样新增事件零代码或极少代码。
+3. **"关系 = 一等公民对象，带 stats + traits + rules"**。把 `spouse`/`friend`/`enemy`/`crush` 做成**边上的 trait**（可叠加、可移除、每个 trait 带 stat 修正与规则），比"关系类型枚举 + 单一强度值"表达力强得多（同一条边可同时是 spouse + colleague + enemy）。迁移建议：边用 struct + 类型化数组（不要每边一个 GameObject/entity，Neighborly 这样做导致 GC/内存/检索成本）；边的 trait 用位集或 id 列表；stat 修正用 `(source_id, stat_id, type, amount)` 表。
+4. **"trait 作为可组合的规则束"（StatBuff / AddSocialRule / AddLocationPreference）**。数据驱动 + 可撤销（`remove_modifiers_from_source`）是好设计。迁移建议：保留"effect 有 apply/remove 对、remove 按 source 精确撤销"；给 effect 加优先级与堆叠策略（stacking rule）。
+5. **"模板继承/变体 + 标签选择"的内容定义层**（`ContentDefinition` 的 extends/variants/tags + `get_with_tags` 的必需/可选标签）。迁移建议：用"必需 tags + 加权可选 tags"做加权随机选择很实用；但要（a）显式 `extra="forbid"` 或至少校验未知键；（b）extends 合并要做深度合并或列表拼接策略；（c）环检测；（d）变体 id 生成可并入 registry；（e）加引用完整性校验（species/job_role/with_id 等）。
+6. **"事件史 + SQL 导出 + 批量实验"**（`GlobalEventHistory`、`create_sql_db`、`BatchRunner`、`DataTables`）。迁移建议：从第一天就把事件账本做成结构化（含 payload/父事件/文本/地点/序号），导出为 Parquet/SQLite；这比事后补要好一个数量级。
+7. **可复现单一 RNG 种子 + 显式系统顺序**。`SimulationConfig.seed` → `random.Random(seed)` + 全局 `random.seed`；`UpdateSystems` 的固定顺序＝确定性。迁移建议：给每个子系统独立 RNG 流（子种子）以避免"插入一个新系统就打乱所有随机结果"；Neighborly 用单一 RNG，任何系统顺序/候选构造顺序变化都会改变全盘结果——调试/回放很痛苦。
+8. **把"知识"（trait/social rule）与"机制"（consideration）分离成数据层**。Neighborly 的 personality traits → social rules → relationship stats 漂移，是一个完整的"性格→关系倾向"的极简链路（约 50 行 JSON + 1 个漂移系统）。自研可以把这条链路扩展成"性格→偏好→行为权重→关系演化"。
+
+### 7.2 不要照抄的 8 个反模式
+
+1. **查询即写入**：`get_relationship` 自动创建关系（§2.4）→ 一个只读判断会触发建边、规则应用、uid 分配。必须改 `try_get_relationship`（返回 None）与显式 `get_or_create`。
+2. **事件 execute 里的隐式副作用链 + 无因果记录**：`Retire` → `LeaveJob` → `BusinessClosedEvent` → `LaidOffFromJob` → `LeaveJob` 递归嵌套，无父 id；且 `Death` 里 `DepartSettlement(...)` 漏 `.dispatch()` 静默失效。自研：每个 `dispatch` 必须带 `cause`；用统一 `execute_effects` 管线（幂等、可重放、可回滚到月末快照）；对"构造而未派发"的设置 lint/测试。
+3. **同一语义散落多处**：职业变更在 7 个事件里手写 remove/add；关系 trait 增删在 10+ 处；`boss/employee` 方向在 `StartANewJob` 与 `PromotedToBusinessOwner` 相反。自研：用领域服务（`JobService.employ/fire/promote`、`RelationService.set_trait`）集中状态迁移与不变量检查，不要每个事件各写一份。
+4. **没有类型约束的散装组件查询字符串**：`get_stat(obj, "reputation")`、`has_trait(obj, "friend")` 用字符串找组件；没有编译期检查。自研：枚举/常量/静态类型；至少用常量集中管理 id。
+5. **"失活不销毁" + 永不回收**：`destroy_gameobject` 有 bug、`delete_entity` 几乎不调用、关系永不销毁、死亡/离村角色只在内存里 deactivate；长期运行会泄漏。自研：定期压缩（墓碑 → 真正删除/归档到列式存储）；关系用稳定 ID 的边表。
+6. **枚举/标记导致的不变量靠约定**：房主/住户、population 计数、槽位计数、spawn table `instances` 计数都是手动维护，任一路径漏改就漂移（如 Death 不关店、不 decrement）。自研：能派生的数不要存（或做校验和/审计），关键计数走事务化服务。
+7. **没有存档读档，也没有迁移**：`to_json` 单向，无版本字段（除 `__version__`）、无 schema 版本。自研：存档 = 事件账本（source of truth）+ 周期快照；或全量快照 + 迁移版本号。
+8. **模板/文案硬编码在类里，且名字带 uid**：要本地化/换名字得改 Python；`__str__` 的 `(uid)` 污染。自研：叙事模板放数据（tracery/模板引擎），实体显示名与内部 id 分离。
+
+### 7.3 自研"社会模拟/事件系统"蓝图（分层）
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ 时间层：Tick(日/周/月) → 阶段(Phases) 固定顺序（配置化，可开关）      │
+│  Phase 0 环境/资源 → 1 需求/状态衰减 → 2 微观行为/移动 → 3 社交漂移  │
+│  → 4 事件候选+抽签 → 5 事件结算(副作用/子事件) → 6 生命周期(生/死)   │
+│  → 7 派生指标/导出 → 8 故事线 sifting/收集                         │
+├─────────────────────────────────────────────────────────────────┤
+│ 实体层：EntityId(稳定, 可复用代际) + 稀疏组件存储 (SoA)               │
+│  角色: 需求(n) 特质(位集) 技能(映射) 职业(状态机) 位置(格/节点) 情绪(可选) │
+│ 关系: 邻接表 (a,b,type,strength,attrs[],flags) 而不是每边一个实体     │
+├─────────────────────────────────────────────────────────────────┤
+│ 规则层：数据驱动事件定义(TOML/JSON)                                 │
+│  event: id, phases, roles[{name, selector}], soft[{consideration, w}], │
+│         hard[preconditions], outcomes[{effect}], text_template, cooldown │
+│  聚合: p = sigmoid(b + Σ w_i s_i) ; 候选 = p ≥ τ ; 抽签权重 = p^γ      │
+├─────────────────────────────────────────────────────────────────┤
+│ 账本层：EventLedger（append-only, 结构化、带 seq/parent_seq/地点/文本）  │
+│  → Parquet/SQLite → 分析/回放/故事筛选；快照 = 月度物化             │
+├─────────────────────────────────────────────────────────────────┤
+│ 叙事层：Sifter（离线规则/时序模式）+ Salience + 模板/LLM 润色         │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+- **事件定义的推荐字段**（自研示例，JSON/TOML 均可）：
+
+```toml
+[event.marry]
+base = 0.0
+roles = ["a:character", "b:character"]
+[[event.marry.soft]]
+id = "romance_toward"      # (a→b 的 romance.normalized)
+weight = 2.0
+[[event.marry.soft]]
+id = "both_adult"          # 0/1
+weight = 1.0
+[event.marry.hard]
+# 硬条件：二者都是成年人、非近亲、a 未婚
+[event.marry.outcomes]
+set_rel_trait = ["spouse"]
+move_to = "a.residence"
+[event.marry.text]
+en = "{a.full_name} and {b.full_name} got married."
+```
+
+- **选角**：事件的 role selector 建议内置（随机/最亲近/同住/同事/最富/最敌对），并允许权重（如 `StartDating` 的"按 romance 加权选对象"）。
+
+### 7.4 落地优先级（P0/P1/P2）
+
+- **P0（地基，必须对）**：事件账本结构（seq/parent/roles/payload/text/location）；统一 `dispatch` 因果栈；关系边表 + 显式 trait/stat；确定性 RNG 分流；每个领域只一个状态迁移入口；测试用"事件史快照对比"。
+- **P1（可玩性/深度）**：考虑项协议（加权 + 否决 + 外部注册）；硬/软条件分离；事件冷却与每个角色每月事件预算；关系漂移与事件冲击的数值调参（见 §1.7 表）；地点/常出没（修好双向索引，写进 FrequentedBy / 从 FrequentedLocations 对称维护）；事件文本模板数据化。
+- **P2（叙事）**：Sifting 引擎（规则 DSL/时序查询）+ salience + 故事线存储与检视面板；模板/LLM 润色；多视角摘要（角色主视角/聚落史/世界编年史）。
+
+---
+
+## 8. 避坑清单（证据化，逐条带锚点与触发条件）
+
+> 每条格式：**症状/触发** → **锚点** → **修复建议**。
+
+1. **consideration 继承静默失效**：定义子类事件想复用父类考虑项时，`_detect_considerations` 用 `getattr(base_class, "considerations", [])`（少下划线）读不到 `_considerations` → 子类只收集自己的。`life_event.py:208, 220`。修：`getattr(base_class, "_considerations", ())`。
+2. **职位要求恒真**：`return all([req(gameobject)] for req in self.requirements)` 把 bool 包成单元素列表 → 任何职位对任何人开放；叠加 `DefaultJobRoleDef.instantiate` 硬编码 `requirements=[]`。`components/business.py:308-310`；`defs/defaults.py:760`。修：`all(req(gameobject) for req in self.requirements)` 并让 `JobRoleDef.requirements` 真正实例化。
+3. **被动漂移的互动加成恒为 1**：`interaction_boost = max(1.0, interaction_score.value/10.0)`，而 `interaction_score` bounds (0,10) → 恒 1.0，`final_chance` 恒 0.10；`interaction_score` 对行为零影响（主报告/ESSENCE 对此的描述有误）。`systems.py:633-639, 660-666`；`helpers/relationship.py:46-50`。修：`min(1.0, ...)` 或 `value/10.0` 去掉 floor；给 interaction_score 加消费方。
+4. **FrequentedBy 与 FrequentedLocations 不互逆**：`UpdateFrequentedLocationSystem` 直接 `frequented_locations.add_location(location)`（564-569），从不写入 `location.FrequentedBy`；`MeetNewPeopleSystem` 只扫描 `FrequentedBy` → 候选池只剩企业雇员/店主；`remove_*_frequented_location` 对普通居民无效。`systems.py:561-569` vs `helpers/location.py:9-20`；`systems.py:838-889`。修：所有常去地点增删都走 `add_frequented_location`/`remove_frequented_location` 双向 helper。
+5. **常去地点冻结**：`UpdateFrequentedLocationSystem` 只在 `len < 4` 时追加、从不移除旧地点；达到 4 后新店永不进入、关门企业永不退出；有放回 `rng.choices` + `not in` 去重可能少加。`systems.py:538-569`。修：每期重算候选（先移除不再满足阈值/已关闭的地点；`rng.sample`/无放回）。
+6. **Death 的家庭驱逐静默失效**：`DepartSettlement(resident, "death in family")` 未调用 `.dispatch()` → 只构造不执行；本应"无 owner 的住所全员离村"不生效。`events/defaults.py:66-67`。修：`.dispatch()`；并加单元测试断言事件史中出现 `DepartSettlement`。
+7. **重婚路径**：`StartDating.partner_already_dating` 对"对方已婚/已恋"只返回 0.05（不否决）；`GetMarried.instantiate` 只检查发起方无 spouse、不检查 partner 的 spouse。`plugins/default_events.py:408-417, 516-542`。修：已婚视为否决或把 partner 的 spouse 检查加入 `instantiate`。
+8. **儿童可"因失业离村"**：`DepartDueToUnemployment.instantiate` 无条件返回；considerations 不检查 `life_stage` 也不要求持有 `Unemployed` → 从未工作的儿童在 `reliability.normalized ≥ 0.7` 时 P=(0.3+rel)/2 ≥ 0.5 可被抽中并 `DepartSettlement`（还会按 `Death` 式级联？不，`DepartSettlement` 只带走出走者的 spouse/child）。`default_events.py:954-956, 958-1024`。修：`instantiate` 要求 `Unemployed` 且 life_stage ≥ YOUNG_ADULT。
+9. **离婚/分手概率算错**：主报告称 `(0.5+(1−r))/2 ≥ 0.5` 恒成立；实际 = 0.75−0.5r ∈ [0.25,0.75]，仅 r ≤ 0.5 过线。`default_events.py:620-625, 695-703`。修：更正文档；如果设计本意是"任何婚姻都有不低解体概率"，应改公式。
+10. **生育是二值的**：`fertility = round(uniform(0,1))` → 0 或 1；年龄/性别系数只在创建时乘一次（`×0.4/×0.8/×0.5/=0`），`AgingSystem` 不更新 fertility；唯一后续变化是分娩 `−0.2`。导致"自然受孕"只发生在双方都掷到 1 的 ADULT（0.4+0.8=1.2）时，老年男性几乎无生育可能；且女性 SENIOR 的 fertility 恒 0（创建时即 0）。`defs/defaults.py:643-647, 689-703`；`systems.py:771, 572-602`。修：`uniform(0,1)` 不 round；年龄每阶段重算 fertility。
+11. **`character_types` 的 `with_tags` 被丢弃**：`initialize_character_spawn_table` 的 `elif entry.with_id:`（252）应为 `with_tags`。`defs/defaults.py:241-269`。修：改条件并加测试。
+12. **business/residence 的 `with_id` 条目覆盖字段被忽略**：`with_tags` 用 entry 值，`with_id` 用定义值（`tests/data/districts.json` 的 farm 覆盖失效）。`defs/defaults.py:198-210, 282-...`。修：两条路径统一用 entry 覆盖值（`entry.x or def.x`）。
+13. **`AddSocialRule.apply` 丢 `is_outgoing`**：构造 `SocialRule(...)` 时未传 `is_outgoing=self.is_outgoing` → 永远 outgoing。`effects/effects.py:216-222` 与 231。修：补传。
+14. **`remove_social_rule` 调 `add_rule`**：第一行把规则再加一次，导致规则移除不收敛/残留。`helpers/relationship.py:206`。修：`remove_rule(rule)` 并测试。
+15. **社会规则只在建边时快照**：`add_relationship` 才跑 `check_preconditions`；之后 target 换 sex/加 trait 不重算；`retired` 等后加特质不回溯；`friendly` 无人添加 → `betraying` 永假；`family` 孤儿。`helpers/relationship.py:57-69`；`plugins/data/traits.json`；`plugins/default_events.py`（无 add_trait friendly/family）。修：规则改为"查询时评估"或关系 trait 变更时重估；清理孤儿 trait。
+16. **继任者 boss/employee 方向反了**：`PromotedToBusinessOwner.execute` 给 `(new_owner→employee) "employee"`、`(employee→new_owner) "boss"`，而 `StartANewJob` 约定 `(employee→owner) "boss"`、`(owner→employee) "employee"`；`LeaveJob`/`LaidOffFromJob` 按后者清理 → 继任后 trait 清不掉。`default_events.py:1676-1678` vs 163-170；`events/defaults.py:414-440`。修：统一方向并抽 `set_boss_employee(owner, employee)`。
+17. **店主死亡/离职不关店（僵尸企业）**：`LeaveJob` 店主分支只 `set_owner(None)`；`Death` 调 `LeaveJob` 不调 `BusinessClosedEvent` → 企业保持 `OpenForBusiness` 且没有 owner，员工继续上班；不 decrement `BusinessSpawnTable`。`events/defaults.py:423-429, 89-96`。修：`LeaveJob` 或 `Death` 对 owner 分支派发 `BusinessClosedEvent`（或另设 succession 流程）。
+18. **`DefaultBusinessDef.initialize_name` 写错目标**：`elif self.name: ... = options.name`（空串）而非 `self.name`；且 `name_factories` 默认 `{}`、默认 factory `"default"` → 定义省略 name 会 KeyError。`defs/defaults.py:814-826`。修：赋 `self.name`；补全 name_factories。
+19. **`CharacterDef.sex` / `stats` / `CharacterGenOptions.age` 是死字段**：`instantiate` 随机 sex（488）；`initialize_character_stats` 不读 `self.stats`（611-704）；无代码读 `options.age`。`defs/defaults.py:470-507, 533-570, 611-704`。修：要么实现，要么在文档标 dead。
+20. **`options.life_stage is not ""` 身份比较**：`defs/defaults.py:542`。传非 intern 空串时 `LifeStage[""]` → `KeyError`；应 `!= ""` 或 `if options.life_stage:`。
+21. ** Traits() 加两次**：`DefaultCharacterDef.instantiate` 492 行与 `initialize_traits` 576 行各 `add_component(Traits())` → `_component_types` 重复；依赖 `add_component` 的先删再加未去重。`defs/defaults.py:492, 576`；`ecs.py`（`add_component`）。修：删掉 576 行。
+22. **个人史缺关键事件**：`EventRole.log_event` 默认 False；`ChangeResidenceEvent`、`DepartSettlement`、`DepartDueToUnemployment`、`GetPregnant.partner`、`FormCrush.other` 不记入个人史。`events/defaults.py:236-241, 479`；`default_events.py:758, 951, 1440-1441`。修：给应该被记住的结构事件设 `log_event=True`（并评估历史体积）。
+23. **event_id 稀疏且非执行序**：候选构造就分配 id；被丢弃的候选占号。`ecs.py:170-172`；`systems.py:809-818`。修：给 `dispatch` 时分配 `seq`；或只在 dispatch 时 set id。
+24. **导出的 payload 丢失**：`LifeEvent.to_dict` 不输出 `_data` 与文本；`_tabulate_event_data` 只取 type/id/timestamp/roles。`life_event.py:333-339`；`data_analysis.py:128-178`。修：补 `data`/`text`/`parent_event_id`/`location`。
+25. **EventManager 监听只是精确类型匹配、无异常隔离、零核心使用**：`on_event` 仅按 `type(event)` 查表；`on_any_event` 可用但无注册；任一监听器异常冒泡中断模拟。`ecs.py:1127-1174`。修：自研用类型继承匹配 + try/except 隔离 + 事件优先级。
+26. **`Event.__eq__` 与非 Event 比较直接抛 TypeError**：把事件放入集合/比较混排会炸。`ecs.py:193-196`。修：返回 NotImplemented。
+27. **名字带 `(uid)` 污染文本**：`GameObject.name` setter 强行 `f"{value}({uid})"`；事件文本与关系名都用它。`ecs.py:297-300`。修：显示名与内部键分离；导出时 strip。
+28. **多个 `to_dict` 返回 `{}` 导致导出缺失**：`SocialRules`、`LocationPreferences`、`SocialRule?`、三张 SpawnTable。`relationship.py:325-328`；`location.py`（`to_dict` 空）；`components/spawn_table.py`。修：导出真实字段或至少在文档说明。
+29. **Pydantic `extra="ignore"` + 无引用校验 + 无环检测的 extends**：拼错字段静默；`extends` 环 → RecursionError；缺父 → KeyError；variants 缺 `name` → ValueError；`variants`/`TraitDef.effects` 的 `default_factory=dict` 类型错。`base_types.py:40, 238`；`definition_compiler.py:54-118`；`libraries.py:94-118`。修：`model_config = ConfigDict(extra="forbid")`；加引用校验与环检测；修 default_factory。
+30. **关系只增不减 & 查询自动建边**：`get_relationship` 自动 `add_relationship`；`destroy_relationship` 零调用；`get_relationships_with_traits` 不过滤 Active。`helpers/relationship.py:74-97, 119-141, 144-167`。修：只读查询返回 None；`deactivate_relationships` 之外做周期清理。
+31. **`GlobalEventHistory` 无限增长**：持有全部 LifeEvent 强引用（含 `_data` 与角色对象引用 → 阻止 GC）。`life_event.py:444-473`。修：历史改为轻量记录（seq, type, timestamp, role uids, data）并可溢出到磁盘。
+32. **`business.owner_role` 空置时 `get_open_positions`**：owner_role 不在 employee_roles 里（[推断] 按 `get_open_positions` 实现返回剩余 >0 的 employee_roles），所以无主企业不会自动被 `StartANewJob` 补 owner；只有 `StartBusiness`（PendingOpening 路径）会设 owner → 僵尸企业永不恢复。
+33. **`JobRole.monthly_effects` 永久叠加**：`JobRoleMonthlyEffectsSystem` 每月 `effect.apply(character)` 不去重、不撤销 → 若是 StatBuff 则每月加一次；`JobRole.effects` 完全没被应用。`systems.py:892-906`；`defs/defaults.py:761-762`。
+34. **`StartBusiness` 无 base 覆盖（0.5）**：文档/主报告若称其 base 为 0 是错的；且其 `has_job_consideration` 对有职业者 0 否决，`instantiate` 只看 life_stage ≥ ADOLESCENT。`plugins/default_events.py:211-335`。
+35. **`PromotedToBusinessOwner` 未注册**：类有 base 0.4 与 considerations，但 `instantiate` 恒 None，且不在 `load_plugin` 列表；只由 `Retire` 直接构造；若误注册进 library，抽签时也永远 `instantiate() is None`。`default_events.py:1589, 1636-1638, 1900-1919`。修：明确文档或删除伪路径。
+36. **`StartDating` 不检查对方意愿**：`instantiate` 仅按 subject→target 的 romance>0 选人；`subject_has_crush/other_has_crush` 是对称的 0.7/0.2，但 target 对 subject 的 romance 低也可被选为候选并可能过线（P 含 r_other² 但 base 0.5+crushes 可抵消）→ 单向逼婚式匹配。`default_events.py:419-457, 360-406`。修：instantiate 过滤 target→subject romance>0 或加互惠项权重。
+37. **`GetDivorced`/`BreakUp` 只由发起方驱动**：共用同一个 `romance(subject→partner)` 单向值，且 `execute` 只扣对方 romance 单向（−25/−15），发起方的 romance 不变（改的是 `ex_spouse` trait 带来的 −20 修正）。`default_events.py:620-681, 695-743`。设计取舍而非 bug，但要做"关系是双向的"时注意。
+38. **`FiredFromJob` 惩罚方向与量纲**：只写 subject→owner 与 owner→subject 的 reputation/romance base，不创建/升级 enemy trait；`owner==subject` 被 `instantiate` 排除（不能自炒）。`default_events.py:1860-1897`。
+39. **儿童/婴儿参与抽签**：`LifeEventSystem` 对所有 `(Character, Active)`（含 0 岁婴儿）；除 `DepartDueToUnemployment` 外还有哪些事件能对婴儿过线？`TryFindOwnPlace`/`StartDating`/`GetMarried`/`StartBusiness`/`StartANewJob`（life_stage 守卫 + 0.9? StartANewJob 的 CHILD→0.0 否决；StartBusiness CHILD→instantiate None；StartDating ≤ADOLESCENT→None；GetMarried <YA→None；TryFindOwnPlace <YA→None）；`FormCrush`/`BecomeFriends`/`BecomeEnemies`：instantiate 无 life_stage 守卫，任何有 outgoing 关系的 Active 角色（含婴儿）都可被选中并过线（`BecomeFriends` 需要 rep>0，婴儿没关系则无候选；一旦被 `get_relationship` 建了边，就可能被抽中）。`plugins/default_events.py:1100-1158, 1280-1343, 1431-1520`。修：给婴儿/儿童加年龄守卫或排除。
+40. **`SystemGroup.add_child` 排序与文档不符**：`ecs.rst:50-54` 把 EarlyUpdate 写在 DataCollection 之前；代码顺序为 Initialization → DataCollection → Early → Update → Late（`simulation.py:151-155`）。且 Early/Late/DataCollection 默认空。修：以代码为准。
+
+---
+
+## 9. 未验证项 / 待核验清单（诚实边界）
+
+- `Become*Event` 与 `ChangeResidenceEvent` 的 `execute` 细节：我只核对了 `__str__` 与已知副作用；`AgingSystem` 如何更新 `life_stage`（`systems.py:572-602`）未逐行重读，`Departed/Deceased` 的 trait 集合依赖声明来自前一轮阅读。
+- `DefaultBusinessDef.instantiate` 的完整组件组合（是否给 Business GameObject 也加 `Stats`/`Traits` 之外的 `JobRole` 等）见 `defs/defaults.py:783-802` 未逐行重读；本文只引用了 `Business` 字段与 `open_to_public`/`traits` 的结论。
+- `initialize_character_skills` 对 `value_range` 的解析方式（`"min-max"` 字符串如何拆）未逐行核对（§4.1 标注了 [推断]）。
+- `District.__init__` 是否把 `_name` 同步到 `gameobject.name`：据前轮阅读只设 `_name`；未在 §6 给出强断言。
+- `JobRole`/`Skill`/`Species`/`Trait` 定义对象的 `name` 与 `display_name` 的初始化（`DefaultJobRoleDef.initialize_name` 等）未逐行核对；§6.7 的"文本用 GameObject.name"基于事件模板里 `job_role.name` 的调用形态。
+- `UpdateFrequentedLocationSystem` 已重读全文（483-569），确认无旧地点清除逻辑；但"达到 4 个后永不更新"的行为是否被其它系统（如 `ChangeResidenceEvent`/`BusinessClosedEvent`）绕过——`BusinessClosedEvent` 只清雇员侧，居民侧不清；[推断] `ChangeResidenceEvent` 也不改 `FrequentedLocations`（其 execute 未见相关调用）。
+- `DataTables`/`BatchRunner`/`Metric` 的完整 API 行号未逐条列出（本文引用 `data_collection.py:49-136` 与 `data_analysis.py` 的入口级锚点）。
+- 各个 `Default*Def` 在 `Compile*Systems` 中究竟何时实例化（是编译期 instantiate 还是仅注册定义）——我引用时标了 [推断]，需要逐行看 `systems.py:413-480` 才能确认，不影响 §1/§2 的结论。
+- 文档与主报告核对：本文只复核了主报告的 `GetDivorced/BreakUp` 概率句、`interaction_score` 作用、`DepartSettlement.instantiate` 一律 None 的表述、`LifeEventMeta` 继承文档；其他与主报告重复的机制（GC bug、add_component、Event 总线等）已直接标注"主报告已列"，未另起证明。
