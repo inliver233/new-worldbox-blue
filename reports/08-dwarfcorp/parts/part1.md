@@ -41,6 +41,23 @@
 3. 每帧 `PlayState.Update → World.Update`（`World/WorldManager.cs:190-343`）：任务更新 → 事件调度 → 时间推进 → 更新系统列表 → `UpdateZones` → 派系 → `ComponentManager.Update`（相机附近根组件）→ `ChunkManager.Update`（派发体素变更事件）。
 4. 渲染 `PlayState.Render`（`GameStates/Play/PlayState-Render.cs:14-68`）→ `WorldRenderer.Render`（`World/WorldRenderer.cs:283-490`）：视锥收集可见组件，按"反射 → 选择缓冲 → 天空 → 地形区块 → 标记线框 → 组件（含实例化实体）→ 水 → 粒子 → 后处理 → 2D/指示器"的顺序绘制。
 
+### 1.4 端到端调用链示例（挖掘指令：输入 → 状态变更 → 重建 → 渲染）
+
+以"玩家框选体素下达挖掘指令"为例，串起各层：
+
+1. **输入**：`PlayState.Update`（`GameStates/Play/PlayState-Input.cs:36-384`）在非 GUI 遮挡时调用 `VoxSelector.Update()` / `BodySelector.Update()`（`:362-369`）；`VoxelSelector`（`Player/VoxelSelector.cs`）发出 `Selected/Dragged` 事件，绑定到 `CurrentTool.OnVoxelsSelected/OnVoxelsDragged`（`GameStates/Play/PlayState.cs` 的 `OnEnter` 中注册）。
+2. **生成任务**：挖掘工具调用 `World.TaskManager.AddTask(new KillVoxelTask(voxel))`；`AddTask` 按 `Overworld.GetDefaultTaskPriority(TaskCategory.Dig)` 覆盖优先级并用 `Name` 去重（`TaskManagement/TaskManager.cs:28-39`），入队后回调 `task.OnEnqueued(World)`。
+3. **建立标记**：`KillVoxelTask.OnEnqueued` 调用 `World.PersistentData.Designations.AddVoxelDesignation(Voxel, DesignationType.Dig, null, this)`（`TaskManagement/Tasks/KillVoxel/KillVoxelTask.cs:103-107`）；`DesignationSet.AddVoxelDesignation` 以 `VoxelHelpers.GetVoxelQuickCompare(Voxel)` 为一个打包的 ulong 键写入 `Dictionary<ulong, List<VoxelDesignation>>`，并 `Voxel.Invalidate()` 让该切片及相邻区块的切片网格缓存失效（`World/Designations/DesignationSet.cs:56-91`；`World/Voxels/VoxelHandle.cs:458-492`）。
+4. **分派**：每帧 `WorldManager.Update` → `TaskManager.Update`（窗口巡检 2048 条）；空闲矮人在 `DwarfAI.Update` 无任务分支里先查自己的 `Tasks`，再 `World.TaskManager.GetBestTask(this)`（`Components/AI/DwarfAI.cs:512-525`），经 `CreatureAI.ChangeTask` 调 `task.CreateScript(Creature)` 得到 `KillVoxelAct`（`Components/AI/CreatureAI.cs:673-693`），把任务从 `Tasks` 移入 `CurrentTask`。
+5. **规划**：`KillVoxelAct` 组合 `PlanAct`（提交 `AstarPlanRequest` 给 `PlanService`，后台线程跑 `AStarPlanner.FindPath`，经 `MoveType`/`CreatureMovement.GetMoveActions` 展开 3×3×3 邻域）与 `FollowPathAct`（协程按 `MoveAction` 清单移动）；`FollowPathAct` 内部 `Agent.Movement.Speed` 等决定每帧位移（`TaskManagement/LeafActs/FollowPathAct.cs:27-32`）。
+6. **世界状态变更**：`KillVoxelAct` 改 `voxel.Type = Library.EmptyVoxelType`；`VoxelHandle.OnTypeSet`（`World/Voxels/VoxelHandle.cs:387-456`）更新 `Types`、清草与贴花、维护 `VoxelsPresentInSlice`、让上方与自身切片失效、沿 y 向下重算 `Sunlight` 直到不透明方块、若"由实变空"则 `RadiusReveal(10)` 揭示战争迷雾并把 `IsPlayerBuilt` 置 false，最后 `NotifyChangedVoxel(new VoxelChangeEvent{Type=VoxelChanged,…})` 入队。
+7. **事件回灌**：主线程 `ChunkManager.Update`（`World/Voxels/ChunkManager.cs:248-271`）取出本帧 `ChangedVoxels`，对每个变化体素枚举相交实体并回调 `IVoxelListener.OnVoxelChanged`，再 `World.TaskManager.OnVoxelChanged`（→ `KillVoxelTask` 把可行性缓存置脏；其它任务可能据此取消）。完成的任务在 `TaskManager.Update` 中 `IsComplete` 后移除并 `OnDequeued` 撤销 Designation（`KillVoxelTask.cs:109-114`）。
+8. **网格与渲染**：失效切片进入 `ChunkManager.RebuildQueue` 并由 `RebuildEvent` 唤醒 `RebuildVoxelsThread`，只对 `Visible` 区块调用 `VoxelChunk.Rebuild`（`ChunkManager.cs:147-211`）→ 默认走 `VoxelListPrimitive.InitializeFromChunk`，按切片缓存 `SliceCache[localY]` 复用未变 y 层、`RawPrimitive.Concat` 合并（`World/Voxels/VoxelListPrimitive.cs:183-242`）；下一帧 `WorldRenderer.Render → ChunkRenderer.Render` 逐可见区块 `Primitive.Render(device)`（`World/Voxels/ChunkRenderer.cs:52-85`）。`DesignationType.Dig` 的彩色线框则在同一网格构建阶段由 `BuildDesignationGeometry` 生成（`VoxelListPrimitive.cs:332-360`）。
+
+**存档链**：`PlayState-Input.Update` 每帧更新 `AutoSaveTimer`（`TimerMode.Real`，默认 20 分钟，`GameSettings.cs:200`），触发即 `AutoSave()`（`PlayState-Input.cs:380-383`）→ `World.Save` 把 `Paused` 置真并压入 `WaitState`（`World/WorldManager-Saving.cs:14-21`）→ `SaveGame.CreateFromWorld`（Metadata + PlayData + 所有区块 `ChunkFile`）→ `WriteFile` 逐区块写 `Chunks/X_Y_Z.chunk`、`Metadata.json`、`World.json`（`AssetManagement/GameSave/SaveGame.cs:24-34, 163-172`），并保留最近 `MaxSaves=15` 份（`WorldManager-Saving.cs:38-41`）。
+
+以上链路说明它的架构主线：**指令只改"任务 + 标记"这两个逻辑事实，体素数据只被真正的执行行为改写，渲染网格是体素数据的纯函数缓存**——这对任何 WorldBox-like 的"宏观可玩性优先"项目都是可借鉴的分层。
+
 ## 2. 核心模拟循环与时间调度
 
 ### 2.1 帧循环与时间模型
@@ -56,6 +73,27 @@
 - `UpdateSystems` 是一组 `EngineModule`（`WorldManager.cs:134`），在加载时通过 `AssetManager.EnumerateModHooks(typeof(UpdateSystemFactoryAttribute), …)` 从主程序集与 mod 程序集反射收集（`WorldManager-Loading.cs:163-164`），例如电梯系统 `ElevatorUpdateSystem`。每个系统调用都包在 `try { } catch (Exception) { }` 里**静默吞异常**（`WorldManager.cs:227-231`），调试方便但生产环境易掩盖故障。
 - 分频/节流普遍用 `Timer`（`Tools/Timer.cs`，支持 `TimerMode.Game` 与 `TimerMode.Real`）：`ComponentManager` 只更新相机周围 `EntityUpdateDistance=128` 的根实体（`GameSettings.cs:171`、`ComponentManager.cs:255-265`）；每帧全量遍历的 `TaskManager.Update` 用 `workGroupSize=2048` 的滑动窗口（`TaskManagement/TaskManager.cs:109-136`）；`ChunkUpdate` 每 0.1 游戏秒仅处理一个区块（`ChunkManager.cs:98, 232-246`）。
 - 后台线程：`ChunkManager.StartThreads` 启动 `RebuildVoxelsThread`（网格重建）、`AutoScaleThread` 水更新、`ChunkUpdateThread`（`ChunkManager.cs:140-145`）；`PlanService` 是 2 线程的服务池（`NumPathingThreads = 2`，`GameSettings.cs:262`）；`OverworldGenerator.Generate` 与 `WorldManager.StartLoad` 各用独立线程。
+
+### 2.3 线程、定时器与频率清单（均带锚点）
+
+| 名称 | 周期/模式 | 作用 | 锚点 |
+| --- | --- | --- | --- |
+| `DwarfTime` 帧 dt | 每帧（可变，钳制 6s×Speed） | 全局游戏时间；`Speed=0` 即暂停的 `IsPaused` | `Tools/Timer.cs:127-153` |
+| `Physics` 固定步 | `FixedDT=1/60`，每帧最多 `MaxTimesteps=5` 步 | 移动/碰撞/重力 | `Components/Physics/Physics.cs:35-36, 162-176` |
+| `ChunkUpdateTimer` | 0.1 游戏秒 | 每次推进一个区块的草衰变/扩散 | `World/Voxels/ChunkManager.cs:98, 232-246` |
+| 水更新 `AutoScaleThread` | 自适应线程 | 全图液体 CA + `RebuildLiquids` | `World/Voxels/ChunkManager.cs:123`；`World/Water/WaterManager.cs:142-152` |
+| `RebuildVoxelsThread` | 事件驱动（`AutoResetEvent`） | 重建可见且失效区块的网格，超 `MaxLiveChunks=10` 按最久未可见淘汰 | `ChunkManager.cs:147-211`；`GameSettings.cs:216` |
+| `PlanService` | 2 线程请求池 | 异步 A* 寻路 | `Tools/Planning/PlanService.cs:75`；`GameSettings.cs:262` |
+| `BehaviorTimer` | 随机 3–8 秒 | 生物"环境感知/进食/繁殖"等低频行为 | `Components/AI/CreatureAI.cs:26, 324-363` |
+| `_preEmptTimer` | 4 真实秒 | 抢占检查与喝药水 | `CreatureAI.cs:27, 185-236` |
+| `checkFoodTimer` | 60 真实秒 | "没食物了"公告 | `World/WorldManager.cs:33, 201-207` |
+| `HandleThreatsTimer` | 1 真实秒 | 派系把威胁批量转 `KillEntityTask` 并贪心分配 | `World/Economy/Factions/Faction.cs:22, 52-58, 108-122` |
+| `EventScheduler` | 每游戏小时 | 难度衰减、弹出到期事件、维持最多 2 条预告 | `World/Events/Scheduler.cs:122-147` |
+| `AutoSaveTimer` | 20 真实分钟 | 自动存档 | `GameSettings.cs:200`；`PlayState-Input.cs:380-383` |
+
+**发现**：
+- 整套模拟没有"逻辑 tick"，而是"每帧按 dt 连续推进 + 用 `Timer` 把低频行为降到秒级"。优点是接入物理/动画直观；代价是倍速时（`Speed` 变大）所有 dt 同步放大，行为树 `Tick()` 仍每帧只走一步，于是"完成同一段动作所需的游戏内时间"随倍速缩短或物理子步被 `MaxTimesteps=5` 截断（`Physics.cs:165` 用 `Math.Min(5, dt/FixedDT)`）——高倍速下实体移动与 AI 步进不再守恒。[推断]
+- 线程间通信刻意收窄：区块失效走 `Mutex + Queue`（`ChunkManager.cs:25-52`）、体素变化走 `lock(ChangedVoxels)` 列表交换（`:73-81, 250-255`）、水飞溅走 `Mutex + LinkedList`（`WaterManager.cs:48-59`）、组件增删走带锁的 `Additions/Removals`（`ComponentManager.cs:50-51, 188-204`），而**主线程负责所有"消费"**（`ComponentManager.Update`、`ChunkManager.Update`）。但 `RebuildVoxelsThread` 仍直接 `chunk.Rebuild(GameState.Game.GraphicsDevice)`（`ChunkManager.cs:178`）在后台线程创建/销毁 GPU 缓冲，只靠 `VoxelChunk.PrimitiveMutex` 与渲染互斥（`VoxelChunk.cs:89-92, 122-126`）——这是该架构最大的并发风险点（见第 12 章）。
 
 ## 3. 世界生成与环境模拟
 
@@ -99,6 +137,31 @@
   - 否则若液面 > 1，按随机置换的 4 个曼哈顿邻格寻找更低液面的空格，搬运 `currentLevel * spreadRate`（水 0.5、岩浆 0.1–0.2）（`:231-267`），并 `break` 只流一格。
   - 每次 `UpdateWater` 后对每块 `RebuildLiquids()` 重建液体网格。`CreateSplash` 把飞溅特效/音效/火焰事件塞入线程安全队列，由主线程 `Splasher.Splash` 消费（`WaterManager.cs:89-127`；`WorldManager.cs:319`）。
 - 复杂度：每个水更新周期 O(所有含液体的切片 × 256)，无液面差压力、无"水位平衡"求解；岩浆靠更低扩散率自然变慢。[推断] 这种"下落优先、横向只流一格"的规则在纯数值上不是守恒的（横向最多搬走 `level*0.5` 向下取整），但能避免无限振荡。
+
+### 3.4 世界生成关键常量参数表
+
+| 参数 | 默认值 | 含义 | 锚点 |
+| --- | --- | --- | --- |
+| Overworld 尺寸 | 128×128 | 宏观格网；1 格 = 16 体素（±16 地形高差映射） | `World/Overworld/Overworld.cs:15-16`；`OverworldMap.cs:257-260` |
+| `zLevels` | 4 | 可建模的纵向区块层数 | `Overworld.cs:21` |
+| Perlin 参数 | F=0.7, Lacunarity=0.8, Octave=4, Persistence=0.2 | 四种频率叠加的高度查表 | `OverworldMap.cs:10-18`；`:63-91` |
+| 降雨模拟 `NumRains` | 1000 | 每次 3 采样、最长 250 步的水力侵蚀 | `OverworldGenerationSettings.cs:9`；`OverworldGenerator.cs:179-181, 402` |
+| 断层 `NumFaults` | 3 | 3 条 Voronoi 折线 | `OverworldGenerationSettings.cs:11`；`:321-340` |
+| 海平面 `SeaLevel` | 0.17 | 归一化高度阈值 | `OverworldGenerationSettings.cs:12` |
+| 文明数 `NumCivilizations` | 5 | Overworld 土著派系 | `OverworldGenerationSettings.cs:7`；`:249-251` |
+| 火山 `NumVolcanoes` | 3 | 4 候选取最高 + 半径 11 隆起 | `OverworldGenerator.cs:109-156` |
+| 区块尺寸 | 16×16×16（4096 体素） | SoA 数组长度 | `VoxelConstants.cs:10-13` |
+| 最大体素类型 | 256 | `Types` 为 byte；ID 0=`_empty`、1=`_designation` | `VoxelConstants.cs:28`；`Library/VoxelLibrary.cs:79-106` |
+| 最大草/贴花类型 | 16 / 32 | 位打包上限 | `VoxelConstants.cs:33,41` |
+| 坡道类型 | 5 bit（0–31） | 与日光/探索/玩家建造共用一个 byte | `VoxelConstants.cs:46-61` |
+| 液体液面 | 0–8（6 bit；类型 2 bit） | `maxWaterLevel=8`、`threeQuarter=6`、`half=4`、`quarter=2`、`inWaterThreshold=5` | `VoxelConstants.cs:63-67`；`Water/WaterManager.cs:18-24` |
+| 草扩散概率 | 0.1 / 每次区块更新 | 需同群系、上方无实体/方块 | `World/Voxels/ChunkUpdate.cs:64-96` |
+
+### 3.5 生成阶段的线程与性能事实
+
+- 整个体素世界一次性生成：`Generator.Generate` 对 `WorldSizeInChunks.X*Y*Z` 三重循环全部 `GenerateChunk`，再按"顶部区块 →（非 FastGen）所有区块的矿/洞/水/岩浆 → 顶部区块的植被"顺序执行（`ChunkGeneration/Generate.cs:22-63`）。World 尺寸由出征格 `Overworld.InstanceSettings.Cell.Bounds` 决定（`WorldManager-Loading.cs:80-82`），`Overworld.zLevels=4` 意味着 y 方向 4 个区块 = 64 体素高。加载时 `WorldRenderer.PersistentSettings.MaxViewingLevel` 被设为全高（`WorldRenderer.cs:79`）。
+- 生成期大量使用 `RawSetType/RawSetGrass` 绕过失效/光照/事件簿记（`VoxelHandle.cs:350-385`），最后由 `CastSunlight` 统一投光并 `EnqueueInvalidColumn`；这避免了每放一块就重建网格，但也意味着生成代码若误用普通 setter 会付出 O(区块重建) 代价——注释明确警告 "Should only be used by ChunkGenerator as it can break geometry building"。
+- 洞穴与矿脉都复用同一个 `Settings.CaveNoise`（另一个 LibNoise 噪声器）做 3D 判定；矿脉用 `new Random(voxelType.ID)` 作为噪声偏移种子以保证同种矿在不同世界的分布形态稳定（`GenerateOres.cs:49-50`），而 `GenerateCaves` 用 `CaveLevels`（每层一条水平"洞带"）加噪声厚度，并逐体素检查是否触及有阳光的邻居以免把地表挖穿（`GenerateCaves.cs:47-90`）。
 
 ## 4. 实体、AI 与任务系统
 

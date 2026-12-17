@@ -207,6 +207,10 @@
 - 没有协程/状态机；多阶段行为只有 `PerFrameJob`。
 - 后台/离屏模拟：无；所有游戏调用都在 Unity 主线程。`load_world` 的文件读取与路径解析在 HTTP 线程池执行，只把 `loadMapFromBytes` 编组到主线程（`LoadWorldCommand.cs:40-56`、`196-211`）。
 
+### 2.6 对自研模拟循环与时间调度的对照启示
+
+本仓库虽无模拟循环，却把“外部如何安全地驱动一个单线程 Unity 模拟”这个问题解得很透，可直接映射为自研的三条规则：第一，**模拟/游戏状态只允许在帧循环内改**——所有命令无论来自 AI、调试控制台还是回放脚本，都先入 `ConcurrentQueue`，由注入 `PlayerLoop` 的 `Tick` 在每帧固定预算（32 个动作、32 个跨帧 job）内消费；自研若给游戏做脚本/AI 接口，应照搬“队列 + 帧预算”，而不是在任意线程直接调游戏函数。第二，**跨帧动作要有显式生命周期**：`invoke_power(pulses)` 证明“按住鼠标”这类持续操作应建模为 per-frame job，每帧只做一步、可被回合结束/世界替换/预算耗尽/异常四类条件优雅终止，并返回已完成计数；自研的“持续施法/拖动刷地形/时间轴演出”可以套用同一状态机。第三，**时间速度与暂停是资产/配置而非硬编码**：`WorldTimeScaleAsset` 只有 `id + multiplier + ticks/conway_ticks`，`set_speed` 只解析资产 id 并调 `Config.setWorldSpeed(string, bool)`；暂停拆成 `Config.paused` 与“窗口打开/载入中”两类阻塞源，对外分别报告。自研应把时间控制集中到一个 `TimeControl` 模块，使“模拟 tick 频率（固定步长）”“渲染倍速”“有效暂停条件”彼此独立，便于将来做回放、确定性测试与无头加速模拟。此外，`LastTick=Time.frameCount` 的实现提醒：**对外报告的“tick”要明确是渲染帧还是模拟步**，两者在变速下会分叉；自研对外 API 最好同时暴露 `frame` 与 `sim_tick`/`sim_step`。
+
 ## 3. 世界生成与环境模拟
 
 ### 3.1 生成管线（黑盒入口）
@@ -365,6 +369,89 @@ public IList? GetSimpleList(object manager)
 }
 ```
 
+### 6.5 核心数据结构字段表（字段 / 类型 / 内存布局 / 容器选型）
+
+**表 A：WorldBox 侧对象（类型列来自反编译笔记与反射代码，“?”表示代码只按目标类型读取、未确认 CLR 精确声明）**
+
+| 所属 | 字段 / 成员 | 类型（依据） | 布局 / 容器 | 语义与桥的使用 |
+|---|---|---|---|---|
+| `MapBox` | `instance` | `MapBox` static | 单例静态引用 | 唯一世界入口，`WorldAccess.MapBoxInstance` 反射 `GetField("instance", Static|NonPublic|Public)`（`WorldAccess.cs:50-65`） |
+| `MapBox` | `width`, `height` | `int` static | 静态值 | 地图瓦片尺寸；`zone × 64`（`WorldAccess.cs:67-99`；`GenerateWorldCommand.cs:23`） |
+| `MapBox` | `current_world_seed_id` | `int` static | 静态值 | 世界种子，只读暴露（`WorldAccess.cs:101-116`；`GetWorldStateCommand.cs:45`） |
+| `MapBox` | `tiles_map` | `WorldTile[,]` internal instance | 矩形二维引用数组，`[x,y]`；`GetLength(0/1)` 作为宽高 | O(1) 坐标寻址；数组引用即“世界身份”（`WorldAccess.cs:175-188`；`InvokePowerCommand.cs:593-616`） |
+| `MapBox` | `tiles_list` | `WorldTile[]` internal instance | 平坦引用数组 | 顺序遍历视图（笔记记录，桥未用，`docs/game-api-notes.md:25`） |
+| `MapBox` | `units` / `kingdoms` / `cities` | `ActorManager` / `KingdomManager` / `CityManager` 实例引用 | 各自 `HashSet<T>` 存实体，实现 `IEnumerable<T>`+`Count` | 万级实体无序集合；桥统一转 `IEnumerable` 枚举（`docs/game-api-notes.md:151-180`；`WorldAccess.cs:118-121`） |
+| `MapBox` | `map_stats` | `MapStats` 引用 | 值对象，字段 `population`/`kingdomsCreated`/`citiesCreated` 读为 `long` | 终身计数器（`GetWorldStateCommand.cs:55-73`） |
+| `MapBox` | `world_laws` | `WorldLaws` 引用 | 对象引用 | 世界法则；笔记只给字段名（`docs/game-api-notes.md:27`） |
+| `MapBox` | `era_manager` | 管理器引用（笔记经 `World.world_era` 访问 `era_manager.getCurrentAge()`） | 对象 | 当前 `WorldAgeAsset`（`docs/game-api-notes.md:35`） |
+| `WorldTile` | `main_type` | 资产引用（TileType/TileTypeBase） | 对象引用；`.id` 为 string | 地面类型（水/沙/土/熔岩等）；`get_tile` 读 `main_type.id`（`GetTileCommand.cs:70`、`112-113`） |
+| `WorldTile` | `top_type` | 资产引用（TopTileType） | 对象引用；`.id` string | 覆盖装饰（森林/道路/荒地）；写用 `setTopTileType(TopTileType,bool)`（`GetTileCommand.cs:71`；`PaintTileCommand.cs:189-200`） |
+| `WorldTile` | `Height` | 整数（代码 `Read(tile,"Height") as int?`） | 值字段/属性 | 与地面类型正交的高度（`GetTileCommand.cs:72`；`WorldAccess.cs:372-386`） |
+| `WorldTile` | `x`, `y` | 整数（代码 `as int?`） | 值字段 | tile 坐标；演员→tile→坐标用于矩形筛选（`QueryActorsCommand.cs:187-194`） |
+| `WorldTile` | `_units` | 集合（代码按 `IEnumerable` 遍历） | 私有集合，`[推断]` 为 `List<Actor>` 或类似 | 格内演员表；`get_tile` 直接枚举避免建委托（`GetTileCommand.cs:75-96`） |
+| `Actor` | `asset` | `ActorAsset` 引用 | 对象引用 → `.id` string | 种族/生物模板；`race` 过滤与返回 `asset_id`（`QueryActorsCommand.cs:168-173`） |
+| `Actor` | `kingdom` | `Kingdom` 引用 | 对象引用 → `.id` long? | 所属势力；野生由 `ActorAsset.kingdom_id_wild` 指定（`QueryActorsCommand.cs:175-185`；`SpawnCommand.cs:20-22`） |
+| `Actor` | `current_tile` | `WorldTile` 引用 | 对象引用 → `.x/.y` | 所在格；空间筛选依据（`QueryActorsCommand.cs:187-194`） |
+| `Actor` | `isAlive()` / `getName()` | 方法 → `bool` / `string` | 反射调用（无参数重载优先） | 存活过滤与显示名（`QueryActorsCommand.cs:156-166`；`WorldAccess.cs:356-363`） |
+| `Kingdom` | `id`/`name`/`wild` | `long?` / `string` / `bool` | 字段 | 标识、名称、野生标记（`ListKingdomsCommand.cs:84`、`104-115`） |
+| `Kingdom` | `asset` | 资产引用 → `.id` | 对象 | 实为种族定义（返回为 `race`）（`ListKingdomsCommand.cs:97`、`106`；`docs/game-api-notes.md:57`） |
+| `Kingdom` | `king`/`capital` | `Actor`/`City` 引用 | 对象 | 国王（`getName()`）、首都（`id`）（`ListKingdomsCommand.cs:98-112`） |
+| `Kingdom` | `cities`/`units` | `ICollection` | 集合引用，读 `.Count` | 宏观计数（`ListKingdomsCommand.cs:100-114`） |
+| `City` | `kingdom`/`leader`/`buildings`/`units` | `Kingdom`/`Actor`/`ICollection`/`ICollection` | 引用/集合 | `building_count`/`unit_count`；`isRekt()` 过滤已毁城市（`ListCitiesCommand.cs:70-111`） |
+| `MapStats` | `population`/`kingdomsCreated`/`citiesCreated` | `long` | 值字段 | 终身累计（`GetWorldStateCommand.cs:61-72`） |
+| `Config` | `paused`/`worldLoading`/`current_brush` | static `bool`/`bool`/`string` 属性（`current_brush` 可写，setter 联动 `current_brush_data`） | 静态属性 | 暂停开关、载入中、笔刷选择（`PauseCommand.cs:59-72`；`WorldAccess.cs:128-144`；`BrushAccess.cs:170-194`） |
+| `Config` | `time_scale_asset` | 静态引用 → `.id` string、`.multiplier` float | 静态字段 | 当前速度资产（`GameSpeedAccess.cs:31-61`；`SetSpeedCommand.cs:126`） |
+| `Config` | `disable_startup_window` | static `bool` 字段 | 静态字段 | 启动欢迎窗抑制（`GameUiAccess.cs:120-157`） |
+| `GodPower` | 5 个点击/开关委托 + `click_special_action` | `Delegate`（`PowerActionWithID`/`PowerAction`/`PowerToggleAction` 等） | 实例字段（`PowerDelegateFields` 按具体 power 类型缓存 `FieldInfo`） | `invoke_power` 驱动面；`click_special_action` 未驱动（`PowerDelegateFields.cs:72-87`；`docs/game-api-notes.md:193`、`308-316`） |
+| `WorldTimeScaleAsset` | `id`/`multiplier`/`ticks`/`conway_ticks`/`sonic`/`render_skip` | `string`/`float`/若干（`ListSpeedsCommand` 只序列化基础类型） | 资产字段 | 速度档与模拟节拍线索（`ListSpeedsCommand.cs:20-26`；`docs/game-api-notes.md:251`） |
+| `WorldTile` 写入 | `setTileType(string)` / `setTopTileType(TopTileType,bool)` | 方法 | 反射按签名单方法匹配 | 唯一写入口，副作用由游戏内部处理（`PaintTileCommand.cs:177-200`、`218-253`） |
+
+**表 B：桥侧核心结构（.NET 内存与线程归属）**
+
+| 类型 | 字段 / 成员（类型） | 布局 / 容器选型 | 线程与生命周期 |
+|---|---|---|---|
+| `RequestContext`（`readonly struct`） | `Agent`（`Agent` 引用）、`ScenarioPreset`（`string`）、`PartialIntel`（`bool`）；派生 `AgentId/Role/ClaimedKingdomId/Permissions` | 栈上值类型按值传参，避免每次请求堆分配与中途被改（`RequestContext.cs:10-31`） | 每请求一份，跨 HTTP 线程→调度闭包（`HttpBridge.cs:580-583` 按值捕获） |
+| `Agent` | `Id`/`Token`（string，只读）、`Role`（`AgentRole`）、`ClaimedKingdomId`（`long?`，可写）、`Permissions`（`[Flags] Permission`）、`Objectives`（`ObjectiveSet`）、`LastSeenUtc`（`DateTime`） | 引用类型，对象数量 1–8 级；`AgentRegistry` 用 `List<Agent>` 线性扫描 + 常量时间 token 比较 | 启动加载，鉴权时更新 `LastSeenUtc`（`Agent.cs:5-31`；`AgentRegistry.cs:17-53`） |
+| `Session` | `Agents`（`AgentRegistry`）、`ScenarioPreset`（string）、`PartialIntel`/`TurnBased`（bool）、`TurnOrder?`、`MessageBus`、`CreatedUtc`（DateTime） | 单例类；构造时若未传 `MessageBus` 用全部 agent id 自动建总线；`turn_based` 无 `TurnOrder` 抛异常（`Session.cs:16-44`） | 插件启动创建一次，进程级（`Session.cs:11-13`） |
+| `MessageBus` | `_lock`（object）、`_inboxes`（`Dictionary<string, Queue<Message>>`，每队列初始容量 16、上限 200）、`_seq`（long，总线级单调） | 单粗锁保护；广播扇出除发送者外所有收件箱（`MessageBus.cs:22-47`、`67-127`） | 多请求线程并发访问；不落盘 |
+| `Message` | `Seq`（long）、`From`/`To`/`Kind`/`Content`（string）、`SentUtc`（DateTime） | 队列元素引用类型 | 收件箱 drop-oldest（`MessageBus.cs:107-127`、`163-171`） |
+| `MainThreadDispatcher` 静态态 | `Queue`（`ConcurrentQueue<PendingAction>`）、`IncomingJobs`（`ConcurrentQueue<PerFrameJob>`）、`ActiveJobs`（`List<PerFrameJob>` 仅主线程）、`JobSlots`（`ConcurrencyGate(32)`）、`LastTick`（int）、`UpdateCount`（long） | 无锁并发队列入口 + 主线程独占列表处理；`PendingAction` 为 `readonly struct`，`PerFrameJob` 为私有类 | 任意线程入队，仅 Unity 主线程 `Tick` 出队/执行（`MainThreadDispatcher.cs:42-91`、`396-470`） |
+| `PendingAction`（struct） | `Run`（Action）、`IsAlreadyDone`（Func<bool>）、`OnTimeout`（Action）、`Deadline`（DateTime） | 值类型入队，闭包持有 `TaskCompletionSource` | 排队超 30s 丢弃（`MainThreadDispatcher.cs:451-470`） |
+| `AssetCatalog.LibraryView` | `_libField`/`_listField`/`_dictField`/`_getMethod`（FieldInfo/MethodInfo）、`_idFieldByItemType`（`Dictionary<Type,FieldInfo?>`）、`_arbitraryFields`（`Dictionary<TypeFieldKey,FieldInfo?>`）、`LastKnownCount`（int） | 每 `AssetManager` 字段名一个实例，懒解析并缓存；`TypeFieldKey` 为自定义 struct 替代 ValueTuple | 主线程命令使用；缓存跨调用复用（`AssetCatalog.cs:217-332`） |
+| `GameRefs` | 4 个 `ConcurrentDictionary<string, Type?/MethodInfo?/FieldInfo?/PropertyInfo?>` | 并发字典，键为 `"FullName.name"`（已知缺陷：不含 flags，`TODOS.md:198-206`） | 主线程与 HTTP 线程共享；失败缓存 null（`GameRefs.cs:27-30`、`34-167`） |
+| `ConcurrencyGate` | `_slots`（`SemaphoreSlim(Capacity, Capacity)`）、`Capacity`（int） | 非 `IDisposable` 的有界信号量；`TryEnterAsync`（等待）与 `TryEnter`（0 等待）两种入口 | 同一原语服务准入层(8)与帧任务层(32)（`ConcurrencyGate.cs:26-70`） |
+| `CommandRegistry` | `_byName`（`Dictionary<string, ICommand>`，`StringComparer.Ordinal`） | 启动注册、重复名抛异常、`All` 按名排序 | 只读查询，进程级（`CommandRegistry.cs:10-35`） |
+| `BridgeConfig` | `Enabled`/`Host`/`Port`/`Token`/`MaxConcurrentRequests`/`SuppressStartupWindow`（`ConfigEntry<T>`） | BepInEx `ConfigFile` 绑定；token 48 字符随机生成（字母表 62 字符、48 随机字节取模） | 文件每 2s 热重载（`enabled`），`max_concurrent_requests` 仅启动读（`BridgeConfig.cs:16-117`；`docs/protocol.md:151-178`） |
+
+### 6.6 关键常量参数表
+
+| 常量 | 值 | 位置 | 作用与理由 |
+|---|---|---|---|
+| `MainThreadDispatcher.DefaultTimeout` | 30 s | `MainThreadDispatcher.cs:59` | 排队 deadline，超时回收 `MAIN_THREAD_TIMEOUT` |
+| `InvokePowerCommand.PulseRunBudget` | 25 s | `InvokePowerCommand.cs:38` | 脉冲软预算，低于调度器 30s 与客户端 35s，提前返回部分聚合 |
+| `HttpBridge.CommandBackstop` | 60 s | `HttpBridge.cs:77` | 命令开始后的总兜底（不中断底层线程，只释放槽） |
+| `HttpBridge.AdmissionTimeout` | 2 s | `HttpBridge.cs:70` | 准入等待；由 35s 客户端超时 − 30s 排队超时倒推余量 |
+| `BridgeConfig.max_concurrent_requests` | 8（1–32） | `BridgeConfig.cs:57-73` | 在途命令上限；上限 32 对齐帧任务上限 |
+| `MainThreadDispatcher.MaxActiveJobs` | 32 | `MainThreadDispatcher.cs:69` | 同时注册的 per-frame job 上限 |
+| `MainThreadDispatcher.maxPerFrame` | 32 | `MainThreadDispatcher.cs:326` | 每帧最多排空的排队动作数 |
+| Python `DEFAULT_TIMEOUT` | 35.0 s | `server/.../client.py:25` | MCP→桥单次 HTTP 超时 |
+| `HttpBridge.ReadTimeout` | 35 s | `HttpBridge.cs:56`、`205-206` | 连接读写 `ReceiveTimeout/SendTimeout`（同步 socket 调用） |
+| `MaxHeaderBytes` / `MaxBodyBytes` | 16 KiB / 4 MiB | `HttpBridge.cs:78-79` | 手写 HTTP 解析上限 |
+| `SaveFileReader.DefaultMaxBytes` | 256 MiB | `SaveFileReader.cs:49` | 存档读取上限，超过拒绝而不分配 |
+| `SaveFileReader.ChunkSize` | 81,920 B | `SaveFileReader.cs:51` | 无长度流的分块读缓冲 |
+| `MessageBus` 默认可容量 / 每收件箱上限 | 16 / 200 | `MessageBus.cs:27`、`39` | 队列容量与 drop-oldest 上限 |
+| `RecvMessagesCommand` 默认/硬上限 | 50 / 500 | `RecvMessagesCommand.cs:19-20` | 单次拉取消息上限 |
+| `QueryActorsCommand` 默认/最大 limit | 500 / 5000 | `QueryActorsCommand.cs:19-20` | 分页防止一次倾倒全量演员 |
+| `SpawnCommand` count | 1–100 | `SpawnCommand.cs:70-72`、`129-139` | 单次生成数量上限 |
+| `PowerDelegateSelector.MinRadius/MaxRadius` | 1 / 50 | `PowerDelegateSelector.cs:27-28` | 笔刷圆半径；上限与游戏 `Brush.getRandom` 一致 |
+| `PulsePath.MinPulses/MaxPulses` | 1 / 200 | `PulsePath.cs:13-14` | 脉冲次数；200≈3.3s@60fps |
+| `PaintTileCommand` radius | 0–200 | `PaintTileCommand.cs:78-86` | 欧氏圆盘半径 |
+| `GenerateWorldCommand` zone | 2–16（每 zone 64 格） | `GenerateWorldCommand.cs:55-71`、`23` | 默认 256×256，最大 1024×1024 |
+| `ScreenshotScaler` 默认参数 | 1280 px / JPEG 质量 80 | `ScreenshotScaler.cs:11-17` | 给视觉模型的体积与可读性折中 |
+| `MainThreadDispatcher.LastTick` | Unity `Time.frameCount` | `MainThreadDispatcher.cs:51`、`283` | 暴露为 `tick`，非模拟 tick |
+| 初始笔刷 | `"circ_5"` | `docs/game-api-notes.md:217` | `Config.current_brush` 默认值；恢复时 null 回退此值（`InvokePowerCommand.cs:422`） |
+| 默认存档目录 | `<persistentDataPath>/saves` | `GameSavePaths.cs:43` | 与 `SaveManager.generateMainPath("saves")` 一致（`GameSavePaths.cs:6-7`） |
+
 ## 7. 架构范式与解耦机制
 
 本项目是**外部控制面/调试桥**，其范式不是 ECS/Actor 游戏架构，而是“反射适配层 + 命令注册表 + 纯函数策略 + 会话上下文”。可拆为五层：
@@ -440,6 +527,10 @@ public IList? GetSimpleList(object manager)
 - 配置数据驱动：`WorldBoxBridge.cfg`（BepInEx INI，`enabled` 热重载每 2s，`max_concurrent_requests` 仅启动读一次；`docs/protocol.md:151-178`）；`WorldBoxBridge.agents.json` 定义多智能体场景（`SessionLoader.cs:17-33`），选 JSON 而非 TOML 是因为 Newtonsoft.Json 已在游戏内加载，不增加 BepInEx 需解析的依赖（`SessionLoader.cs:34-36`）。
 - 版本/兼容治理：`/health` 与 `/capabilities` 返回 mod 版本、WorldBox 版本、Unity 版本与 `Assembly-CSharp.dll` SHA256（`VersionDetector.cs:44-64`、`HttpBridge.cs:747-754`），用于把 bug 报告精确关联到构建；每日 CI 读取 Steam public 分支 build id 与基线比较，不一致自动开 `wb-update` issue（`docs/compatibility.md:18-19`）。
 - **没有**：存档版本迁移、回放/确定性校验、消息总线落盘（`docs/multi-agent.md:191` 明确 v0.3 不落盘；`TODOS.md:243` 提到可选 JSONL 消息日志尚未实现）。`seed` 只暴露不可写。
+
+### 9.4 对自研存档/数据驱动/Mod 的迁移意义
+
+项目在存档与内容扩展上验证了四条可照搬的做法：其一，**存档保持游戏原生格式而非另造格式**——`save_world`/`load_world` 直接调用游戏自己的 `SaveManager`，存档能在游戏内载入菜单显示为 `save1/save2`，外部工具不产生“第二真相”（`SaveWorldCommand.cs:30-36`；`LoadWorldCommand.cs:33-38`）。自研若要做 AI 存档/回放，也应让外部接口复用游戏序列化路径，而不是绕开它写 JSON。其二，**外部接口提供“字节流直接载入”**（`bytes_b64`），使测试、复制世界、跨进程迁移无需先落盘，且响应明确报告 `source=path|bytes_b64` 防止来源误报（`LoadWorldCommand.cs:120-174`、`213-220`）。其三，**内容库（AssetManager）天然就是 Mod 扩展点**：外围只按 id 操作，不枚举固定常量；`list_*` 会过滤以 `$`/`_` 开头的模板与内部占位资产（`AssetCatalog.cs:66-72`），并只输出 JSON 可序列化的基础字段（`194-210`），因此 Mod 新增 tile/actor/power 时对外工具零改动。其四，**安全边界与“有界读取”属于存档接口的一部分**：路径包含性用 `GetFullPath` 判定、拒绝零字节特殊文件与超过 256 MiB 的输入、读取后检测长度变化以识别并发写入造成的截断（`SavePathResolver.cs:49-94`、`SaveFileReader.cs:61-104`）；自研若开放存档导入导出给 AI 或网络，应把这几条当作默认实现而非可选项。另外，`SavePathResolver` 注释坦承 `GetFullPath` 不跟随符号链接（`42-47`），自研若需防 symlink 逃逸，需在目标平台额外实现 realpath 语义。
 
 ## 10. 表现层与交互/网络
 
@@ -549,6 +640,13 @@ public IList? GetSimpleList(object manager)
   8. 权限/回合门放在准入之后导致被拒者仍占槽（已知债务，别复刻，应把 `ctx.Require` 或至少回合门提到取槽前）。
   9. 对每个资产类型手写一个专用命令（本项目用“3 原语 + 发现”避免了这个问题）。
   10. 让 `save_world` 这类在主线程同步写盘的调用承载外部可控路径（`TODOS.md:215-223`）。
+
+### 12.4 工程流程与失败教训（来自 CLAUDE.md / CHANGELOG / TODOS）
+
+- **“能编译能测试”不等于“能加载”**：0.3.0–0.3.3 四个发布 DLL 根本无法加载，原因是 HarmonyX 2.16 传递依赖 `MonoMod.Backports` 而 BepInEx 5.4.23 不带；同时 Newtonsoft 13.0.4 绑定 `JToken.ToString(Formatting)` 而在游戏内 13.0.2 上抛 `MissingMethodException`。两者在 `LogOutput.log` 中均不可见，只在 Unity `Player.log` 出现（`docs/game-api-notes.md:326-336`；`docs/compatibility.md:10`；`CLAUDE.md` Rules 段）。教训：Mod 依赖必须与实际宿主捆绑版本对齐、升级后做一次真实 `/capabilities` 冒烟。
+- **一次“以为的修复”可能造成更大故障**：#68 起初只给主线程分支加了 60s 兜底，而 `load_world`（`RequiresMainThread=false`）在首个 `await` 前同步读完整个文件，于是一个卡死的读会永久占住准入槽，第 8 个就把整个桥拖垮——比不设界更糟；#70 用 `Task.Run` 把线程池分支也纳入兜底（`TODOS.md:22-33`、`HttpBridge.cs:598-613`；`TODOS.md:153-163`）。教训：任何“上限”必须覆盖所有执行路径，否则会把局部故障放大为全局故障。
+- **文档/声明不能被信任，要交叉验证**：`TODOS.md:57-63` 记录“`RequiresMainThread=true` 里的 `await` 不会回到主线程”这一错误论断先被写进 #62，后被对抗审阅纠正（Unity 的 `UnitySynchronizationContext` 会把续体送回主线程，但绕开调度器）；`docs/protocol.md:130` 至今仍写着 Python 启动时消费 `/capabilities`，与 `server.py` 静态注册不符；工具数曾手写于 6 个文件并漂移 3 次，才引入 `scripts/gen-docs.py --check` 单一来源（`docs/development.md:127-150`）。教训：接口表面数量、线程归属、跨进程契约都应从代码生成或由测试锁定（本项目把纯逻辑抽成可链接文件即为此）。
+- **真机验证不可替代**：`docs/compatibility.md:9` 显示最后一次真机 ✅ 停在 0.4.0；`TODOS.md:44-49`、`115-125` 明确 0.5.0/0.6.0 只有静态证据。标注 🔵 的发布矩阵行比空行更诚实——`docs/compatibility.md:20` 说明该行之所以存在，是 0.3.0–0.3.3 “shipped DLLs that never loaded”不能再被隐藏。自研引入 Unity/Mod 层时，应维护同样的“真机验证状态矩阵”，把未验证版本显式标出。
 
 ## 13. 关键源码导读路径
 

@@ -6,7 +6,7 @@
 
 - 项目 / 仓库 URL / 本地路径：Gaia Maker / https://github.com/garkimasera/gaia-maker / `repos/02-gaia-maker`
 - commit：`246ba31bf7f7e5341b865bf18e9fea175d04c0fb`，提交时间 `2026-06-24T17:20:20+09:00`（`git log` 仅 1 条提交“Pngcrush”，为压缩后的源码快照而非完整开发历史）。
-- 规模：309 个文件（不含 `.git`）；74 个 `.rs` 文件，Rust 代码合计 17,543 行（`src/` 下 `wc -l`）；160 个 png、31 个 ron、18 个 toml、17 个 ogg。`src/` 仅 3 个子目录：`planet/`（28 个模块）、`ui/`（21 个模块）、`platform/`（4 个文件）。
+- 规模：309 个文件（不含 `.git`）；74 个 `.rs` 文件，Rust 代码合计 17,543 行（`src/` 下 `wc -l`）；160 个 png、31 个 ron、18 个 toml、17 个 ogg。`src/` 仅 3 个子目录：`src/planet/`（28 个模块）、`src/ui/`（21 个模块）、`src/platform/`（4 个文件）。
 - 许可证：代码 GPL-3.0（`Cargo.toml:5`、`LICENSE`）；`assets` 下为 CC BY 4.0（除字体外），README 注明预编译包含不在仓库中的非自由素材（`README.md`）。
 - 版本 / 平台：`Cargo.toml:3` 版本 `1.0.1`，Rust edition 2024；Steam 版本对应 app 3662040；同时有 wasm/itch 构建（`Cargo.toml` 的 `wasm32` 依赖、`src/platform/wasm.rs`）与 deb 打包元数据（`Cargo.toml` `[package.metadata.deb]`）。
 - 维护状态：CI 为 `cargo check/test/fmt/clippy -D warnings`（`.github/workflows/ci.yml`），但源码内 grep `#[test]` 为空，仓库无单元测试；有持续打磨迹象（clippy 白名单、profiling profile、`.clippy.toml`）。综合判断为“已发布 1.0.1 的独立游戏、以快照形式开源、单人维护”[归纳]。
@@ -24,7 +24,7 @@
 
 ```
 main.rs (App 组装 / 插件注册 / GameState / GameSpeed / GameSystemSet)
-├── planet/            —— 纯模拟领域层（除 Resource 标记外基本不依赖 Bevy）
+├── src/planet/            —— 纯模拟领域层（除 Resource 标记外基本不依赖 Bevy）
 │   ├── defs.rs        —— 所有数据类型、枚举、Params/SimParams/EventParams
 │   ├── mod.rs         —— Tile / Planet / Building 及 Planet::advance 主流程
 │   ├── sim.rs         —— Sim 临时工作区（双缓冲数组）与刷怪/演化辅助
@@ -37,16 +37,16 @@ main.rs (App 组装 / 插件注册 / GameState / GameSpeed / GameSystemSet)
 │   └── stat.rs / report.rs / monitoring.rs / achivement.rs / requirement.rs / debug.rs
 ├── manage_planet.rs   —— 模拟驱动系统（节流推进、存档事件、GlobalData）
 ├── saveload.rs        —— MessagePack + 头部长度的存档格式
-├── platform/          —— native.rs / wasm.rs 平台抽象（文件、窗口、日志、线程池）
+├── src/platform/          —— native.rs / wasm.rs 平台抽象（文件、窗口、日志、线程池）
 ├── assets.rs          —— RON 数据资产加载并合并为 Params 资源
 ├── draw.rs / overlay.rs / screen.rs —— 2D 精灵地图渲染、叠加层、相机与输入
 ├── action.rs          —— CursorAction 事件 → 调用 Planet 的上帝工具
-├── ui/                —— bevy_egui 面板（toolbar/map/stat/control/animals/…）
+├── src/ui/                —— bevy_egui 面板（toolbar/map/stat/control/animals/…）
 ├── audio.rs / title_screen.rs / text_assets.rs / conf.rs / tutorial.rs / …
 └── assets/            —— planet.params.ron、biomes、structures、animals、start_planets、text
 ```
 
-依赖方向是严格的单向：`ui/`、`draw.rs`、`action.rs`、`manage_planet.rs` 依赖 `planet/`；`planet/` 不引用任何 UI/渲染类型（仅 `src/planet/civ.rs:238` 读取 `crate::tutorial::CIVILIZEABLE` 这个 `AtomicBool` 全局开关，是一个轻微的反向耦合）。
+依赖方向是严格的单向：`src/ui/`、`draw.rs`、`action.rs`、`manage_planet.rs` 依赖 `src/planet/`；`src/planet/` 不引用任何 UI/渲染类型（仅 `src/planet/civ.rs:238` 读取 `crate::tutorial::CIVILIZEABLE` 这个 `AtomicBool` 全局开关，是一个轻微的反向耦合）。
 
 ### 1.3 入口与插件组装
 
@@ -68,7 +68,7 @@ main.rs (App 组装 / 插件注册 / GameState / GameSpeed / GameSystemSet)
 
 - `GameState { AssetLoading, MainMenu, Running }`（`src/main.rs:116-122`），所有模拟/渲染系统带 `run_if(in_state(GameState::Running))`。
 - `GameSpeed { Paused, Slow, Medium, Fast }`（`src/main.rs:124-131`，默认 Paused）。
-- 全局 `GameSystemSet { Draw, StartSim, UpdateHoverTile }`（`src/main.rs:133-138`）；另有 `ManagePlanetSystemSet`（`src/manage_planet.rs:55`）、`UiWindowsSystemSet`/`MainPanelsSystemSet`（`ui/mod.rs:102-106`）、`AssetsListSystemSet`、`ConfLoadSystemSet`。
+- 全局 `GameSystemSet { Draw, StartSim, UpdateHoverTile }`（`src/main.rs:133-138`）；另有 `ManagePlanetSystemSet`（`src/manage_planet.rs:55`）、`UiWindowsSystemSet`/`MainPanelsSystemSet`（`src/ui/mod.rs:102-106`）、`AssetsListSystemSet`、`ConfLoadSystemSet`。
 - 顺序约束示例：`manage_planet` 在 `GameSystemSet::Draw` 之前；`cursor_action` 在 `Draw` 之前；`update_hover_tile` 在 `UiWindowsSystemSet` 之后（因为 UI 面板需要先写入 `OccupiedScreenSpace`，`src/screen.rs:73-79`）；`mouse_event` 在 `UpdateHoverTile` 之后；`reset_update_draw` 在 `Draw` 之后（`src/draw.rs:86`）。
 
 ### 2.2 “固定步长”其实不固定：真实时间门控
@@ -116,7 +116,7 @@ stat::record_stats                     // 每 100 周期写一条历史记录
 
 | 频率 | 机制 | 锚点 |
 |---|---|---|
-| 每周期 | 物理、气候、生物量、建筑、全局事件推进 | `planet/mod.rs:135` |
+| 每周期 | 物理、气候、生物量、建筑、全局事件推进 | `src/planet/mod.rs:135` |
 | 每 3 周期 | 定居点兵力补给；部队生成/目标更新（偏移 1） | `src/planet/war.rs:5, 193, 211` |
 | 每 4 周期 | 尝试发起“出埃及” | `src/planet/exodus.rs:5, 53` |
 | 每 5 周期 | 动物模拟；科技经验结算 | `src/planet/animal.rs:20`；`src/planet/civ.rs:50` |
@@ -128,7 +128,7 @@ stat::record_stats                     // 每 100 周期写一条历史记录
 | 每 300/1000 等 | 出埃及单城倒计时 300、自动存档 1000 | params；`src/manage_planet.rs:227` |
 | 每周期内子迭代 | 大气热传导 6 次；水汽扩散 4 次 | params `n_loop_atmo_heat_calc=6`、`n_loop_vapor_calc=4` |
 | 渲染 | 模拟刷新 7/15/30 FPS（Low/Medium/High）+ 动画 2 Hz | `src/manage_planet.rs:235-243`；`src/draw.rs:88-92` |
-| 小地图 | 至多每 60 帧或 `NeedUpdate` 时重绘 | `ui/map.rs:120` |
+| 小地图 | 至多每 60 帧或 `NeedUpdate` 时重绘 | `src/ui/map.rs:120` |
 
 暂停条件：保存/加载/对话框打开时 `update` 直接返回（`src/manage_planet.rs:178-180`）；切换星球会把速度重置为 Paused（`src/manage_planet.rs:182-185`）。所有时间单位为“周期”，`secs_per_cycle = 86400`（`assets/planet.params.ron:4`），即 **1 周期 = 1 天**；`RAINFALL_DURATION = 360.0` 用于把年降水量换算成“每 360 天量”（`src/planet/defs.rs:17`、`src/planet/water.rs:84, 119`）。
 
@@ -164,7 +164,7 @@ stat::record_stats                     // 每 100 周期写一条历史记录
 
 每周期 `advance`：
 
-1. **日照缓存**：`calc_insolation` 仅当 `solar_power` 变化 >1e-3 时重算：`insolation[p] = solar_power × interp(latitude_insolation_table, |lat|)`（`src/planet/heat_transfer.rs:194-206`）。表从赤道 0.315 到极地 0.131（`assets/planet.params.ron:9-20`）；太阳常数×轨道镜倍率进入 `state.solar_power`。经度/纬度由格心等距柱状坐标算出并 `asin` 映射到 [-π/2, π/2]（`planet/mod.rs:174-184`）。
+1. **日照缓存**：`calc_insolation` 仅当 `solar_power` 变化 >1e-3 时重算：`insolation[p] = solar_power × interp(latitude_insolation_table, |lat|)`（`src/planet/heat_transfer.rs:194-206`）。表从赤道 0.315 到极地 0.131（`assets/planet.params.ron:9-20`）；太阳常数×轨道镜倍率进入 `state.solar_power`。经度/纬度由格心等距柱状坐标算出并 `asin` 映射到 [-π/2, π/2]（`src/planet/mod.rs:174-184`）。
 2. **热容**（并行）：`atmo_heat_cap = 每格大气质量×air_heat_cap(1000 J/kgK)×1e9 + 地表热容×tile_area`，其中陆地取 `land_surface_heat_cap=5e6 J/(K·m²)`，海洋取 `sea_heat_cap=4e6 × sea_surface_depth(10 m)`；`sea_heat_cap = 4e6 × 深海层厚 ×tile_area`，深海层厚 = `clamp(-h_above_sea - 10, 0, 300)`（`src/planet/heat_transfer.rs:19-34, 177-181`）。
 3. **反照率**（并行）：黑尘事件格用 `black_dust_albedo=0.05`；否则 `albedo = sqrt(α_biome² + α_cloud²)`（`src/planet/heat_transfer.rs:37-46`）。云反照率查 `cloud_albedo_table`（0%→0，50%→0.30，100%→0.80，1000%→0.92）。
 4. **温室效应**：`G = clamp(interp(co2_green_house_effect_table, pCO₂) + interp(cloud_green_house_effect_table, cloud_amount), 0, 1)`（`src/planet/heat_transfer.rs:183-192`；CO₂ 分压 0.0001→0.20、0.01→0.40、1→0.50、80→0.75）。
@@ -311,7 +311,7 @@ base_civ_prob(0.0006) × (state.civ_prob/100) × attr.civ_prob × aquatic_factor
 
 `buildings::update` 每周期统计所有工作建筑数量（太空建筑 `n` + 地图上各设施计数，定居点不计），据此累加 `res.power/used_power/diff_material/solar_power_multiplier`；`buildings::advance` 处理全球建筑效果与逐格碳捕获。电力不足由 `buildable()` 在建造前检查 `surplus_power() < -building.power`（`src/planet/action.rs:4-12`），建造失败则工具不出手。
 
-上帝工具集中定义在 `CursorMode`（`src/screen.rs:33-45`）：`Normal、Demolition、Civilize、Build(StructureKind)、TileEvent(TileEventKind)、SpawnAnimal(AnimalId)、EditBiome(Biome)、ChangeHeight(f32)、PlaceSettlement(AnimalId, CivilizationAge)、CauseEvent(Decadence/CivilWar/NuclearExplosion)`。`cursor_action`（`src/action.rs:32-146`）把 `CursorAction{p, _drag}` 逐条分发；`CauseEvent` 与 `EditBiome/ChangeHeight/PlaceSettlement` 实为调试/创造工具（`PlanetDebug` trait，`src/planet/debug.rs:109-182`），由 `ui/debug_tools.rs`（`Alt+F12` 打开）提供。资源成本检查在 `cursor_mode_lack_and_cost`（`src/action.rs:160-200`），悬停缺资源时 `hover_tile_tooltip` 显示红色“Not enough”图标。
+上帝工具集中定义在 `CursorMode`（`src/screen.rs:33-45`）：`Normal、Demolition、Civilize、Build(StructureKind)、TileEvent(TileEventKind)、SpawnAnimal(AnimalId)、EditBiome(Biome)、ChangeHeight(f32)、PlaceSettlement(AnimalId, CivilizationAge)、CauseEvent(Decadence/CivilWar/NuclearExplosion)`。`cursor_action`（`src/action.rs:32-146`）把 `CursorAction{p, _drag}` 逐条分发；`CauseEvent` 与 `EditBiome/ChangeHeight/PlaceSettlement` 实为调试/创造工具（`PlanetDebug` trait，`src/planet/debug.rs:109-182`），由 `src/ui/debug_tools.rs`（`Alt+F12` 打开）提供。资源成本检查在 `cursor_mode_lack_and_cost`（`src/action.rs:160-200`），悬停缺资源时 `hover_tile_tooltip` 显示红色“Not enough”图标。
 
 ## 5. 宏观系统
 
@@ -375,7 +375,7 @@ new_achievements, animal_evolution_table
 
 - `SimParams`（约 110 个字段，`src/planet/defs.rs:630-882`）：物理常数、`Vec<(f32,f32)>` 查表（线性插值）、矩阵 `[[f32; LEN]; LEN]`、数组常量。
 - `EventParams`（`src/planet/defs.rs:885-1000`）：事件概率/时长/强度/成本。
-- `StartParams`（`src/planet/defs.rs:600-626`）与 `StartPlanet`（`src/planet/defs.rs:1054-1084`）：默认开局的 `size:(128,64)`、大气分压表、水体积、太空建筑、预热周期；星球种子文件用 `(均值, 半径)` 区间经 `SymmetricalLinearDist` 采样再按 `floor(10,...)` 取整（`planet/mod.rs:191-247`），保证同一种子每次随机幅值但量级受控。
+- `StartParams`（`src/planet/defs.rs:600-626`）与 `StartPlanet`（`src/planet/defs.rs:1054-1084`）：默认开局的 `size:(128,64)`、大气分压表、水体积、太空建筑、预热周期；星球种子文件用 `(均值, 半径)` 区间经 `SymmetricalLinearDist` 采样再按 `floor(10,...)` 取整（`src/planet/mod.rs:191-247`），保证同一种子每次随机幅值但量级受控。
 - 枚举表：`biomes`、`structures`、`space_buildings`、`start_planets`、`animals`（`#[serde(skip)]` 的字段由多文件资产合并填充，`src/assets.rs:276-318`）。
 
 自定义序列化类型（`src/planet/defs.rs:11`、`serde_with_types.rs`）：`Celsius` 在 RON 中以摄氏度书写、反序列化为开尔文并校验有限；`Percent` 把 140 写成 1.4；`DisplayFromStr` 让 `"grassland"` 字符串直接映射 `Biome` 枚举（`strum` 的 `EnumString`/`AsRefStr` 提供 kebab-case 名称）。`Biome` 用 `#[repr(u8)]` + `Serialize_repr` 定值（Rock=1、Ocean=21、Grassland=41、TemperateForest=61…），便于存档紧凑与后续加群系[推断：编号留有空隙]。
@@ -424,7 +424,7 @@ new_achievements, animal_evolution_table
 
 ### 7.3 模拟与 Bevy 资源命名的解耦
 
-`src/manage_planet.rs:58-61` 直接 `impl Resource for SaveState/Planet/Params/Sim`（孤儿规则允许，因为 `Planet` 和 `Resource` 在本 crate/依赖 crate）。这样 `planet/` 模块完全不知道 Bevy，UI/系统直接用 `Res<Planet>` 读取、`ResMut<Planet>` 修改。`SaveState` 也只依赖 `planet::Planet` 与 `tutorial::TutorialState`，不依赖 Bevy 系统。
+`src/manage_planet.rs:58-61` 直接 `impl Resource for SaveState/Planet/Params/Sim`（孤儿规则允许，因为 `Planet` 和 `Resource` 在本 crate/依赖 crate）。这样 `src/planet/` 模块完全不知道 Bevy，UI/系统直接用 `Res<Planet>` 读取、`ResMut<Planet>` 修改。`SaveState` 也只依赖 `planet::Planet` 与 `tutorial::TutorialState`，不依赖 Bevy 系统。
 
 ## 8. 性能优化、并发与 GPU
 
@@ -442,7 +442,7 @@ new_achievements, animal_evolution_table
 
 - `UpdateDraw { need_update: bool }`：模拟推进达刷新帧率或玩家操作时置位；`update_layered_tex_map` 检查 `update_draw.need_update || planet.is_changed()`（`src/draw.rs:115`）——利用了 Bevy `Res<Planet>` 的变更检测（`ResMut` 每次解引用即标记 changed，实际上模拟每周期都会改变 Planet）[归纳]。
 - 渲染只重建**可见范围**：`InScreenTileRange` 在相机 `Centering` 时按相机缩放与窗口大小算出 `from..to`（`src/screen.rs:284-296`），各 draw 系统只遍历该矩形（`src/draw.rs:173, 243, 340, 419, 494`）。屏幕外地图不花渲染时间。
-- 地图小图：`map_img` 只有在 `image_update_counter >= 60 || layer 改变 || NeedUpdate` 时重算（`ui/map.rs:120-126`）。
+- 地图小图：`map_img` 只有在 `image_update_counter >= 60 || layer 改变 || NeedUpdate` 时重算（`src/ui/map.rs:120-126`）。
 - 实体池化思路：每种精灵系统的 `Local<Vec<Entity>>` 缓存本系统创建的实体，重绘前全部 `despawn` 再重建（`src/draw.rs:159-168` 等）。没有跨帧复用精灵，但实现极简、避免了“diff 图谱”；在 8192 格规模下每帧最多几千实体，Bevy 承受得住[推断]。
 - 动画：`update_animation` 以 500 ms 定时器推进 `AnimationCounter`，只改 `Sprite.texture_atlas.index`，不重建实体（`src/draw.rs:511-530`）。
 - 地形拼块：`LayeredTexMap` 预先对每格求出“应显示哪些群系层”（自身 + 8 邻中 z 更小者），绘制时每层按四角与邻居同层连通性从 3×3 的 5 种角块变体中选图集索引（`corner_idx`，`src/draw.rs:532-544`），每格最多 9 层×4 角块但通常 1–2 层；z 值用于 Transform 排序（`tile_asset.z / 10.0`）。这是“无自动拼贴图集工具时用手写 3×3 角块实现平滑过渡”的实用方案。
@@ -469,7 +469,7 @@ new_achievements, animal_evolution_table
 
 ### 9.2 数据驱动与可扩展性
 
-- 资源清单（`src/assets.rs:132-146`）：`planet.params.ron`、`biomes/list.biomes.ron`、`structures/list.structures.ron`、`start_planets/*.start_planet.ron`、`animals/*.animal.ron`、`tile_animations/*`、`ui/*`、`music/list.music.ron`、`list.credits.ron`、`text/{en,ja}/*.toml`。`bevy_common_assets` 的 `RonAssetPlugin` 按后缀注册多类资产（`src/assets.rs:29-39`），`bevy_asset_loader` 的 `AssetCollection` 一次加载并用 `LoadingState` 在加载完才切到 `MainMenu`。
+- 资源清单（`src/assets.rs:132-146`）：`planet.params.ron`、`biomes/list.biomes.ron`、`structures/list.structures.ron`、`start_planets/*.start_planet.ron`、`animals/*.animal.ron`、`tile_animations/*`、`src/ui/*`、`music/list.music.ron`、`list.credits.ron`、`text/{en,ja}/*.toml`。`bevy_common_assets` 的 `RonAssetPlugin` 按后缀注册多类资产（`src/assets.rs:29-39`），`bevy_asset_loader` 的 `AssetCollection` 一次加载并用 `LoadingState` 在加载完才切到 `MainMenu`。
 - 动物示例（`assets/animals/rat.animal.ron`）：`size: medium, cost: 20, habitat: land, temp: (4,38), settlement_effect: 1.0, civ_prob: 0.40, color, evolve_from: [("lizard",1.5)]`；`growth_speed` 缺省 1.0（`src/planet/defs.rs:242-246`）。英文名/描述在 `assets/text/en/animals.toml`。
 - 建筑/太空建筑（`list.structures.ron`、`planet.params.ron` `space_buildings`）：`power`（正为发电、负为耗电）、`cost`、`build_max`、`effect`（`BuildingEffect` 变体）、`control`（`always_enabled/increase_rate`）。
 - 本地化：`t!` 宏 + `TRANSLATION_TEXTS: RwLock<HashMap<Lang, TranslationText>>`（`src/text_assets.rs:42-71, 138-150`），TOML 表按 `/` 拼 key，支持 `{$name}` 占位符（`:152-164`）。
@@ -483,13 +483,13 @@ new_achievements, animal_evolution_table
 - 相机：`Camera2d` + `OrthographicProjection`，4 档缩放（scale 1.5/1.0/0.75/0.5，对应 `camera_scale_num -1..2`，`src/screen.rs:243-252`）；横向世界坐标按地图宽度环绕（`centering` 对 `cpos.x` 取模，`:260-267`），纵向 clamp；`adjust_camera_pos` 在 scale=1.0 时对奇数/偶数窗口做半像素对齐防糊（`src/screen.rs:569-585`）。鼠标中键居中、滚轮缩放、右键取消工具、方向键/WASD 平移。
 - 悬停：`update_hover_tile` 按相机反算格坐标并横向环绕，贴 `tile-cursor.png` 精灵；选中的工具（除 Normal）会在悬停格叠加 `tile-colored.png` 色块（`src/screen.rs:371-394`）。UI 遮挡判定依赖 `OccupiedScreenSpace`（egui 窗口矩形 + 顶/底/左右占位，`src/screen.rs:397-455`），`toolbar` 每帧先 `reset()` 再登记。
 - 叠加层（`overlay.rs`）：6 种标量场（Height、AirTemperature、Rainfall、Fertility、Biomass、BuriedCarbon）；`prepare_color_materials` 启动时预生成 3 组 64 级颜色材质句柄（白-黄-红半透明 α=0.4；棕-白高度；蓝-深蓝深度）；`get` 按格值分段映射到索引（如温度 263.15 K 起每 50/64 K 一档；降雨每 40 mm 一档；生物量 12 kg/m² 满档；埋碳以能量阈值为中点做对数式映射，`src/overlay.rs:39-106`）；`spawn_overlay_meshes` 为可见格建 `Mesh2d` 矩形（z=800），叠加层激活时地图精灵切到“单色变体”（图集行偏移，`src/draw.rs:170, 192, 241, 273`）以保证可读性。这套“全图单色 + 半透明热力叠加”比逐格重绘贴图省得多。
-- 小地图（`ui/map.rs`）：`MapLayer` 10 项（6 叠加层 + Cities/Civilizations/Structures）；`map_img` 以 3 倍采样生成 egui 纹理（NEAREST 放大）；图标按钮切换层、点击/拖动发 `Centering` 跳转；`Legend` 显示色标。
+- 小地图（`src/ui/map.rs`）：`MapLayer` 10 项（6 叠加层 + Cities/Civilizations/Structures）；`map_img` 以 3 倍采样生成 egui 纹理（NEAREST 放大）；图标按钮切换层、点击/拖动发 `Centering` 跳转；`Legend` 显示色标。
 
 ### 10.2 UI 结构（bevy_egui 0.33）
 
-`UiPlugin`（`ui/mod.rs:108-166`）注册 `EguiPlugin`，在 `OnExit(AssetLoading)` 时设置字体（M+ 2 SemiBold，经 `GzPlugin` 从 `.otf.gz` 解压，`ui/mod.rs:173-199`）、把 Bevy 图像转成 egui 纹理句柄（`:244-332`）、设置深色主题与配色（`:201-242`）。`WindowsOpenState` 集中管理 12 个布尔窗口开合 + `dialogs: Vec<Dialog>` + `error_popup`（`:47-83`），并用前后帧比较播放开关窗音效（`:343-369`）。
+`UiPlugin`（`src/ui/mod.rs:108-166`）注册 `EguiPlugin`，在 `OnExit(AssetLoading)` 时设置字体（M+ 2 SemiBold，经 `GzPlugin` 从 `.otf.gz` 解压，`src/ui/mod.rs:173-199`）、把 Bevy 图像转成 egui 纹理句柄（`:244-332`）、设置深色主题与配色（`:201-242`）。`WindowsOpenState` 集中管理 12 个布尔窗口开合 + `dialogs: Vec<Dialog>` + `error_popup`（`:47-83`），并用前后帧比较播放开关窗音效（`:343-369`）。
 
-主要面板：`toolbar`（菜单：Game[保存/读取/偏好/主菜单/退出]、Build[拆除 + 6 设施]、Action[6 种 TileEvent + 文明化]、Layers[动物/城市/城市图标/建筑显示开关]；速度四键；周期数；右侧电力/材料/基因点指示器与星球名，`ui/toolbar.rs:19-424`）；左侧 `indicators`、`tools_expander`；`space_buildings`（太空建筑滑条/数量/控制）、`animals`（物种图鉴与投放）、`control`（Planet/Civilization 两组滑条：森林化速度、动物演化、文明概率；文明的 pop_growth/tech_development/aggressiveness/各能源权重，`ui/control.rs`）；`map`、`stat`（Planet/Atmosphere/Civilization/History 四页，历史用 `egui_plot` 画曲线，`ui/stat.rs:15-20`）、`reports`、`help`（带悬浮提示的规则说明）、`saveload`（存档/读档列表）、`achivements`、`preferences`、`debug_tools`（仅 `Alt+F12`）。音效通过名称字符串查表播放（`audio.rs` 的 `SoundEffectPlayer`），如 “build”“demolish”“civilize”“fire”“spawn-animal” 等。
+主要面板：`toolbar`（菜单：Game[保存/读取/偏好/主菜单/退出]、Build[拆除 + 6 设施]、Action[6 种 TileEvent + 文明化]、Layers[动物/城市/城市图标/建筑显示开关]；速度四键；周期数；右侧电力/材料/基因点指示器与星球名，`src/ui/toolbar.rs:19-424`）；左侧 `indicators`、`tools_expander`；`space_buildings`（太空建筑滑条/数量/控制）、`animals`（物种图鉴与投放）、`control`（Planet/Civilization 两组滑条：森林化速度、动物演化、文明概率；文明的 pop_growth/tech_development/aggressiveness/各能源权重，`src/ui/control.rs`）；`map`、`stat`（Planet/Atmosphere/Civilization/History 四页，历史用 `egui_plot` 画曲线，`src/ui/stat.rs:15-20`）、`reports`、`help`（带悬浮提示的规则说明）、`saveload`（存档/读档列表）、`achivements`、`preferences`、`debug_tools`（仅 `Alt+F12`）。音效通过名称字符串查表播放（`audio.rs` 的 `SoundEffectPlayer`），如 “build”“demolish”“civilize”“fire”“spawn-animal” 等。
 
 ### 10.3 交互状态机与输入流
 
@@ -502,7 +502,7 @@ new_achievements, animal_evolution_table
 1. **“气候=标量场+查表函数”的大型可调参数文件** — 为什么：不需要重建 GCM 就能得到温度/降雨/肥力/生物量的可信联动，数值迭代成本低。落地要点：定 `Tile` 字段量纲（K、mm/yr、kg/m²、%），所有响应函数用 `table: Vec<(f32,f32)>` + 线性插值；把表放进 RON/JSON 支持热调与重载。来源：`src/planet/heat_transfer.rs:48-102, 183-192`；`src/planet/biome.rs:43-110`；`assets/planet.params.ron`。适配代价：中（要先定好量纲与边界，否则物理会飘）。
 2. **双缓冲 SoA 工作区做扩散迭代** — 为什么：并行安全、无锁、便于连续 `swap` 迭代 N 次提高显式格式稳定性。落地要点：持久世界 AoS（`Tile`）用于事件/零散逻辑，瞬态场 `Sim` 拆 `Array2d<f32>`；`par_iter_mut` 只写新缓冲、读旧缓冲；`n_loop` 迭代 4–6 次。来源：`src/planet/sim.rs:11-76`、`src/planet/heat_transfer.rs:53-102`、`src/planet/water.rs:74-112`。适配代价：低–中（若不用 Rust/Bevy，可用 job 系统 + 双缓冲数组）。
 3. **用查表“阈值+优先级+平均转移时间”实现群系迟滞相变** — 为什么：比硬编码 if-else 可扩展、可调；避免气候抖动导致群系每帧跳变。落地要点：每群系 `requirements{temp,rainfall,fertility,biomass}`、`priority`、`mean_transition_time`；每 tick 满足则 `1/mean_time` 概率迁移；灾害事件可强制瞬时迁移。来源：`src/planet/biome.rs:194-282`、`assets/biomes/list.biomes.ron`。适配代价：低。
-4. **单格有限槽位 + 事件 SmallVec 的轻量实体模型** — 为什么：对“ Planetary scale”宏观模拟，成千上万个体逐格对象既贵又无必要；槽位模型天然 O(N) 扫描、存档极小。落地要点：`Tile { structure: Option<..>, animals: [Option<..>; K], events: SmallVec<[..;4]> }`；移动即搬运值；事件按 `kind()` 去重；离开宿主自动清理从属事件。来源：`planet/mod.rs:54-74`、`src/planet/tile_event.rs:4-59`。适配代价：低（但若要做“个体可见”的 WorldBox 需另加代理层）。
+4. **单格有限槽位 + 事件 SmallVec 的轻量实体模型** — 为什么：对“ Planetary scale”宏观模拟，成千上万个体逐格对象既贵又无必要；槽位模型天然 O(N) 扫描、存档极小。落地要点：`Tile { structure: Option<..>, animals: [Option<..>; K], events: SmallVec<[..;4]> }`；移动即搬运值；事件按 `kind()` 去重；离开宿主自动清理从属事件。来源：`src/planet/mod.rs:54-74`、`src/planet/tile_event.rs:4-59`。适配代价：低（但若要做“个体可见”的 WorldBox 需另加代理层）。
 5. **能源—生态闭环作为文明子系统骨架** — 为什么：用 6 种能源×6 个时代的查表矩阵，就能产生“工业化→化石燃料→CO₂→变暖→生物量下降→饥荒/衰败”的涌现叙事，而无需写剧本。落地要点：`demand = pop × demand_per_pop[age]`；供给按本地/邻格/文明份额/核能比例汇总；按效率降序贪心分配并求加权效率；生态冲击系数→生物量消耗；化石能耗→埋碳消耗+CO₂ 释放。来源：`src/planet/civ_energy.rs:114-303`、`assets/planet.params.ron:240-310`。适配代价：中。
 6. **事件/工具全部经统一入口 + 成本检查 + 立即 `update()`** — 为什么：上帝模拟的关键手感是“点了立刻变”，同时防资源穿越。落地要点：`CursorMode` 状态机 + `CursorAction` 事件；`planet.action(...)` 内先校验成本再改世界并调用不推进周期的 `update`（重算派生资源与建筑计数）；结果置脏标记触发重绘。来源：`src/action.rs:32-200`、`src/planet/action.rs:21-103`、`src/manage_planet.rs:160-245`。适配代价：低。
 
@@ -523,7 +523,7 @@ new_achievements, animal_evolution_table
 16. **状态切换的 3 张权重表（正常/生物量下降/坏事件后）** — 把“何时变 Stable/Declining/Deserted”做成马尔可夫转移矩阵权重，便于策划调参；注意去除本例中的 `OnceLock` 实现 Bug（见 §12）。
 17. **Carbon accounting 三行代码**：`remove_carbon / release_carbon` 的化学计量 + 埋藏比例表，可让“植树造林”既有热力学后果又有地质封存后果，且一行公式就能耦合到玩家操作（施肥、碳捕获器）。
 18. **成就条件 DSL 化（`Requirement` 枚举）** — `StructureBuilt/SpaceBuildingBuilt/BiomeTiles/PartialPressureHigherThan/AnimalTiles/Settlements/CivPopGrowthAdjust/OrbitalMirrorAdjust` 直接可复用于任务系统（`src/planet/requirement.rs:5-35`），把“成就/教程检查项”独立成可序列化的数据。
-19. **HUD 遮挡区域回传 `OccupiedScreenSpace`** — egui 每个窗口上报矩形，地图输入计算统一 `check()` 判断鼠标是否在 UI 上；同时用于相机居中偏移计算，避免地图中心被侧栏遮挡。来源：`src/screen.rs:397-455`、`ui/toolbar.rs:36-68`。
+19. **HUD 遮挡区域回传 `OccupiedScreenSpace`** — egui 每个窗口上报矩形，地图输入计算统一 `check()` 判断鼠标是否在 UI 上；同时用于相机居中偏移计算，避免地图中心被侧栏遮挡。来源：`src/screen.rs:397-455`、`src/ui/toolbar.rs:36-68`。
 
 ## 12. 避坑、失败教训与未竟之处
 
