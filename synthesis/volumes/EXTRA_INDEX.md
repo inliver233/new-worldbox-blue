@@ -10,3 +10,6 @@
 - synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-03-entity-lod-and-script-boundary.md — 第 03 册 Agent Note 草稿 2：实体表示、LOD 持久分区与脚本/决策边界（三层混合+双轨 ID+唯一生命周期入口；四档 LOD 只看模拟状态、三闸门与积分补结等价；脚本只读 Observation→白名单 Intent 与影响图定位；含 7 组备选与后果/重访信号，verify=ok）— 约 3,600 中文字（10,446 字符）— 第 03 册
 - synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-01-reference-architecture.md — 第 01 册 Agent Note 草稿 1：总纲参考架构（六层边界、十主 crate + 可选外围 crate、三层混合内核、8 阶段与单一命令入口、只读帧契约、三档规模原型、P0–P3、Rust+Bevy 0.20.1+RON 技术栈；6 组备选、后果、重访信号与验收）— 约 9,565 字符（中文约 2,880 字）— 第 01 册
 - synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-01-ideas-lab-adoption-boundary.md — 第 01 册 Agent Note 草稿 2：IDEAS LAB I-01/I-02/I-03 外围层定位、C-04/D-09 冻结边界、B→C-lite→D 路线与统一晋升门槛（5 组备选、后果与触发信号）— 约 7,500 字符（中文约 2,845 字）— 第 01 册
+- synthesis/volumes/04-macro-civilization-economy-ecology-narrative.appendix.md — 第 04 册附录：RON/JSON 数据表样例、参数总表、跨子系统验收矩阵、基准命令、开放冲突明细与 155 条锚点全表 — 4626 中文字 — 第 04 册
+- synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-macro-sim-layering.md — Agent Note 草稿：宏观模拟四层分层、181 桶距离场、40/120/400 tick 周期、T0→T3 经济与三层生态决策 — 2668 中文字 — 第 04 册
+- synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-04-narrative-llm-contracts.md — Agent Note 草稿：社会叙事四表契约、自建 Story Sifting 与 LLM 侧车边界决策 — 2848 中文字 — 第 04 册

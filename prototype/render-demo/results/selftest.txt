@@ -1,0 +1,8 @@
+render-demo selftest: 7/7 passed | gpu=NVIDIA GeForce RTX 3060 Laptop GPU backend=Vulkan
+[PASS] upscale-2x-exact-640x360 — 1280×720 与 640×360 最近邻 2× 放大逐像素不一致数 = 0 / 921600
+[PASS] determinism-twice — 两次独立渲染：虚拟帧一致=true 输出帧一致=true
+[PASS] modeB-480x270-scale2-letterbox — scale=2 offset=(160,90)；内部不一致=0；黑边非黑像素=0
+[PASS] tiles-gpu-vs-cpu-exact — 地面 920 格（41×23 tiles）GPU 与 CPU 软渲染差异像素 = 0 / 230400
+[PASS] ysort-foot-order — 重叠点(100,96)：Y 序后画者(B,脚点 y=108)=[60, 90, 180, 255]（期望蓝色外衣[60,90,180,255]）；反序=[28, 24, 34, 255]（期望描边[28,24,34,255]）
+[PASS] hit-flash-white — flash=1 vs flash=0 变化像素=8992，其中变为纯白(≥250)=8992
+[PASS] lighting-night-pass — 平均亮度 无光照=97.0 → 64 点光夜晚=57.6（比值 0.59，期望 0.15–0.95）

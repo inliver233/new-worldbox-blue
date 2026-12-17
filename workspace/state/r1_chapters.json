@@ -84,8 +84,8 @@
     {
       "doc": "09",
       "slug": "pathfinding-spatial",
-      "agent": null,
-      "status": "queued"
+      "agent": "a5e8e2ea6c487dd2a",
+      "status": "dispatched"
     },
     {
       "doc": "11",

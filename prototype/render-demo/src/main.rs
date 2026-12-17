@@ -640,12 +640,12 @@ fn cmd_selftest(flag: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
         for _ in 0..30 {
             sc.update(1.0 / 60.0);
         }
-        let (virt_lit, out_lit) = render_scene(&gpu, cfg_l, &mut sc, BatchMode::Instanced, SortMode::Y, false)?;
+        let (_, out_lit) = render_scene(&gpu, cfg_l, &mut sc, BatchMode::Instanced, SortMode::Y, false)?;
         let mut sc_u = Scene::new(2000, SEED, 640.0, 360.0);
         for _ in 0..30 {
             sc_u.update(1.0 / 60.0);
         }
-        let (virt_unlit, _) = render_scene(&gpu, cfg640, &mut sc_u, BatchMode::Instanced, SortMode::Y, false)?;
+        let (_, out_unlit) = render_scene(&gpu, cfg640, &mut sc_u, BatchMode::Instanced, SortMode::Y, false)?;
         let lum = |b: &[u8]| -> f64 {
             let mut s = 0.0f64;
             for p in b.chunks_exact(4) {
@@ -653,11 +653,10 @@ fn cmd_selftest(flag: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
             }
             s / (b.len() / 4) as f64
         };
-        let l1 = lum(&virt_lit);
-        let l0 = lum(&virt_unlit);
+        let l1 = lum(&out_lit);
+        let l0 = lum(&out_unlit);
         let ratio = l1 / l0.max(1e-6);
         add("lighting-night-pass", ratio < 0.95 && ratio > 0.15, format!("平均亮度 无光照={l0:.1} → 64 点光夜晚={l1:.1}（比值 {ratio:.2}，期望 0.15–0.95）"));
-        save_png(&out_dir.join("screenshot_lighting_640x360.png"), 640, 360, &virt_lit)?;
         save_png(&out_dir.join("screenshot_lighting_1280x720.png"), 1280, 720, &out_lit)?;
     }
 

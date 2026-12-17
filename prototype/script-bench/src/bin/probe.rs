@@ -123,4 +123,62 @@ fn main() {
     let _ = f6.call(&mut s6, 0).unwrap();
     let u6b = 1_000_000 - s6.get_fuel().unwrap();
     println!("eager compile_us={compile_us:.1} first-call fuel={u6a} second-call fuel={u6b}");
+
+    // 视图/参数编码开销拆分：Rhai Array(16) 构造、wasmi memory.write(96B)
+    {
+        use rhai::{Array, Dynamic, Engine as RhaiEngine, Scope};
+        let re: RhaiEngine = RhaiEngine::new();
+        let ast = re.compile(RHAI_SRC).unwrap();
+        let mut scope = Scope::new();
+        let n = 100_000usize;
+        let t0 = std::time::Instant::now();
+        let mut acc = 0i64;
+        for i in 0..n {
+            let x = &raw[i & INPUT_MASK];
+            let mut nb: Array = Array::with_capacity(16);
+            for k in &x[8..24] {
+                nb.push(Dynamic::from(*k as i64));
+            }
+            acc += nb.len() as i64;
+            std::hint::black_box(&nb);
+        }
+        let enc_ns = t0.elapsed().as_nanos() as f64 / n as f64;
+        let t0 = std::time::Instant::now();
+        for i in 0..n {
+            let x = &raw[i & INPUT_MASK];
+            let mut nb: Array = Array::with_capacity(16);
+            for k in &x[8..24] {
+                nb.push(Dynamic::from(*k as i64));
+            }
+            let r = re
+                .call_fn::<i64>(
+                    &mut scope,
+                    &ast,
+                    "think",
+                    (
+                        x[0] as i64, x[1] as i64, x[2] as i64, x[3] as i64, x[4] as i64,
+                        x[5] as i64, x[6] as i64, x[7] as i64, nb,
+                    ),
+                )
+                .unwrap();
+            acc += r;
+        }
+        let full_ns = t0.elapsed().as_nanos() as f64 / n as f64;
+        println!("rhai array16_build_ns={enc_ns:.1} full_call_ns={full_ns:.1} acc={acc}");
+
+        let t0 = std::time::Instant::now();
+        for i in 0..n {
+            s1.set_fuel(1_000_000).unwrap();
+            m1.write(&mut s1, 0, &enc[i & INPUT_MASK]).unwrap();
+            let _ = f1.call(&mut s1, 0).unwrap();
+            acc += 1;
+        }
+        let full2_ns = t0.elapsed().as_nanos() as f64 / n as f64;
+        let t0 = std::time::Instant::now();
+        for i in 0..n {
+            m1.write(&mut s1, 0, &enc[i & INPUT_MASK]).unwrap();
+        }
+        let write_ns = t0.elapsed().as_nanos() as f64 / n as f64;
+        println!("wasmi mem_write96_ns={write_ns:.1} full_call_with_reset_ns={full2_ns:.1} acc={acc}");
+    }
 }

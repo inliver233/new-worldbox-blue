@@ -26,7 +26,7 @@ fn vs_sprite(
     @location(2) uv: vec4<f32>,      // u0,v0,u1,v1
     @location(3) color: vec4<f32>,   // 乘色 RGBA
     @location(4) fp: vec2<u32>,      // x=flash(0..255), y=page
-    @location(5) flags: vec2<u32>,   // x: bit0 = flip_x, bit1..15 保留
+    @location(5) flags: u32,         // bit0 = flip_x（取自 sort_key 低 16 位）
 ) -> VOut {
     // 两个三角形：0,1,2 / 2,1,3
     var corners = array<vec2<f32>, 6>(
@@ -41,7 +41,7 @@ fn vs_sprite(
     );
     var u = mix(uv.x, uv.z, c.x);
     let v = mix(uv.y, uv.w, c.y);
-    if ((flags.x & 1u) != 0u) {
+    if ((flags & 1u) != 0u) {
         u = mix(uv.z, uv.x, c.x);
     }
     var o: VOut;

@@ -1,0 +1,18 @@
+DIFF i=0 r1=28 r2=28 u1=3699 u2=794 out_ref=28 input=[726, 88, 1, 2, 253, 142, 565, 223, 0, 255, 0, 255, 3, 121, 2, 234, 2, 142, 0, 255, 1, 253, 0, 255]
+diffs=1
+hist(first run fuel): {747: 1, 750: 1, 751: 1, 756: 1, 760: 2, 762: 1, 763: 2, 767: 3, 768: 3, 769: 4, 770: 6, 771: 3, 772: 5, 773: 8, 774: 6, 775: 8, 776: 1, 777: 6, 778: 4, 779: 5, 780: 6, 781: 9, 782: 9, 783: 8, 784: 12, 785: 12, 786: 18, 787: 17, 788: 18, 789: 22, 790: 33, 791: 26, 792: 36, 793: 22, 794: 29, 795: 27, 796: 31, 797: 42, 798: 30, 799: 45, 800: 42, 801: 27, 802: 68, 803: 48, 804: 56, 805: 42, 806: 53, 807: 53, 808: 34, 809: 75, 810: 49, 811: 56, 812: 80, 813: 62, 814: 80, 815: 62, 816: 76, 817: 90, 818: 54, 819: 94, 820: 60, 821: 92, 822: 78, 823: 83, 824: 90, 825: 69, 826: 101, 827: 94, 828: 72, 829: 86, 830: 63, 831: 80, 832: 62, 833: 72, 834: 79, 835: 57, 836: 85, 837: 59, 838: 64, 839: 58, 840: 45, 841: 67, 842: 44, 843: 69, 844: 45, 845: 49, 846: 60, 847: 31, 848: 48, 849: 37, 850: 40, 851: 42, 852: 22, 853: 34, 854: 20, 855: 22, 856: 18, 857: 19, 858: 22, 859: 8, 860: 21, 861: 9, 862: 13, 863: 13, 864: 8, 865: 9, 866: 8, 867: 7, 868: 6, 869: 3, 870: 4, 871: 3, 872: 3, 873: 2, 874: 4, 875: 3, 876: 1, 877: 1, 878: 1, 879: 1, 880: 3, 882: 2, 3699: 1}
+same-instance input0 iter0 fuel=794
+same-instance input0 iter1 fuel=794
+same-instance input0 iter2 fuel=794
+same-instance input0 iter3 fuel=794
+same-instance input0 iter4 fuel=794
+fresh inst3 input1 fuel=846
+fresh inst3 input2 fuel=815
+fresh inst3 input3 fuel=822
+fresh inst3 input0 fuel=794
+engine2 first-call fuel=3699 second-call fuel=794
+engine3 first call with fuel=1000: Err("Error { kind: ResumableOutOfFuel(ResumableOutOfFuelError { required_fuel: 2905, paused_call: None }) }")
+engine3 second call with fuel=1000: Err("Error { kind: ResumableOutOfFuel(ResumableOutOfFuelError { required_fuel: 2905, paused_call: None }) }")
+eager compile_us=45.2 first-call fuel=794 second-call fuel=794
+rhai array16_build_ns=132.8 full_call_ns=15965.4 acc=3018844
+wasmi mem_write96_ns=5.9 full_call_with_reset_ns=330.2 acc=3118844

@@ -539,3 +539,21 @@
 - 摘要：已落盘 `synthesis/blueprint/CONTRACTS-R0.md`（v0.1，约 1.28 万中文字）与 `CONTRACTS-R0-SUMMARY.md`（≤1200 字）：C-01 字段注册表、C-02 SystemId/8 阶段/分频、C-03 crate/wb_api/存档段 0–22、C-04 预算与硬门禁。
 - 关键裁决：`TerrainBase` 零填充 16B 重排（修正 R-WG 草案隐式 padding）；`flow_dir` 按 D-01 低 5 位等级；1024² 单步 4.00ms（2a .30 + 2b .50，PathQueue 1.0ms 硬守卫，规划 1.00ms）；存档段 0–22 中 10 `chunks_state`、17 `mods`、19 `patches`、20 `mod_data`、21 `narrative_log`、22 `external_inputs`，校验和移 footer。
 - 需主进程对齐：INBOX 早前 `DECISIONS-BASELINE` 提案的段 20–28 与 `SystemId` 1–30 编号应与本 R0 表统一（本表按任务书冻结段 0–22；SystemId 采用域分区 0x0001–0x7FFF＋Mod 0x8000–0xFFFF）。本子进程未改其他文件。
+
+## [2026-12-17T23:40] from=vol-04 type=conflict
+- 摘要：第 04 册发现两处 `PERF_BUDGET.md`/注册表口径缺口需裁决：① 领土暖层 `TerritoryChunk{settlement_owner u32, dist u8}`=5 B/格（草案 08 §10 已要求架构笔记登记）未进 `PERF_BUDGET.md` §3.1 内存表的列与“全暖层最坏合计”（1024² 全分配 +5 MiB、2048² +20 MiB，仍在 512 MiB/1 GiB 内但需入账）；且未定 `dist` 是否入档/入哈希。建议：`settlement_owner` 入暖层/入档/入 `world_hash`，`dist` 派生不落盘、读档重算；`PERF_BUDGET.md` 内存表补一行（第 04 册 §10 O-04-01）。② 生态分频：`PERF_BUDGET.md` §3.4 写“生态分频（周期 4 或 10，待 C-11 注册表统一）”，但专题 02/第 02 册/第 04 册口径为“植被再生/采食衰减 10 tick（活跃块）、NPP/承载量缓存/演替/生态事件 100 tick（季）、存量 50 tick、账本 400 tick”；`cycles` 0.40 ms 未给生态/承载量线项（建议 ≤0.10 ms/tick `[推断]`）；Auto-Evo 后台 Job（默认关，单步 5–20 ms）无墙钟/内存线项（O-04-02）。
+- 证据：`synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md` §1.6/§2.3/§4.3/§10；`synthesis/blueprint/PERF_BUDGET.md:119-135,164-174`；草案 `08-文明经济与政权.md:512`；`synthesis/blueprint/research-worldgen-climate-gridphysics.md` §3.9；`CONFLICT_ADJUDICATION.md` A-01/D-01/D-10。
+- 影响范围：`PERF_BUDGET.md` §3.1/§3.3/§3.4；12 章段表（`dist` 是否入档）；D-01/C-11 注册表；蓝图 02/04/08/13 章；专题 02/05/10/11/13。
+- 建议：主进程在 `CONFLICT_ADJUDICATION.md` 增补裁决并更新 `PERF_BUDGET.md` 内存/预算表；R1 13 章 owner 复核 4.00 ms 是否仍成立。
+
+## [2026-12-17T23:40] from=vol-04 type=finding
+- 摘要：第 04 册三项跨章契约建议：① LLM 侧车存档段：`research-multiplayer-mod-llm.md` §4.4 建议段 21 `narrative_log`、段 22 `external_inputs`，需与 12 章段表（段 20 `mod_data` 之后）正式对齐；两段应进存档与整档校验/回放等式、**不进 `world_hash`**、带 `schema_version`+迁移；`--llm-replay strict` 进 CI；`Replay = seed + rule_hash + data_hash + CommandLog + ExternalInputLog`，D9 不变量“同 seed+命令+录制+内容包 → `world_hash` 与 `NarrativeLog` 哈希一致”；叙事触发种子化 `hash01(world_seed, SystemId::Narrative, fact.id, fact.tick) < p[fact.kind]`（O-04-03）。② Story Sifting 建议“在线每季只对 `seq>cursor` 新事件增量匹配 + Q12 salience（≤0.01–0.05 ms/tick 均摊），重规则/LLM 扩写离线或按需”，游标入档；若主进程判必须纯离线则删在线线项（O-04-04）。③ 饥荒/瘟疫“一状态一写者”：08/经济唯一拥有 `FamineState`（`草案:08-文明经济与政权.md:113-127`），21 章唯一拥有 `PlagueRun`/`Drought`/`Locust` 实例并只输出 `short`/`target_pop`/`crop`，06/15 唯一拥有具名 `sick`/`kill`（O-04-06）。
+- 证据：`synthesis/blueprint/research-multiplayer-mod-llm.md:1136-1174`；`synthesis/themes/17-llm-agent-world-sim.md` P6/P7/P10；`synthesis/themes/16-social-simulation-narrative.md` P4/P5；`synthesis/blueprint/research-weather-disaster-powers.md:625-653`；`33-zhulu-rebuild:Scripts/Interop/LlmCommentStore.cs:24-46`；`13-widelands:src/logic/replay.cc:53-268`。
+- 影响范围：蓝图 12/13/14/16/21/22/24 章；专题 12/14/16/17；`synthesis/volumes/04-*.md` §6/§7/§10。
+- 建议：主进程与 12 章 owner 在段表登记 21/22 并冻结回放等式；在 `CONFLICT_ADJUDICATION.md` 明确 sifting 相位归属与“一状态一写者”。
+
+## [2026-12-17T23:40] from=vol-04 type=finding
+- 摘要：第 04 册四项口径/默认值待确认：① 术语：`PERF_BUDGET.md` §3.7 写“统计群体/抽象人口”，草案 08 C1 写“2 万抽象乡民（有 ID 的 SoA 条目）”；建议术语表新增 `抽象乡民（AbstractCitizen）`=有稳定 `PersonId`、只参与聚合与聚落级抽样事件、可“按需晋升为具名”；`统计群体（LOD2）`=第 03 册无个体聚合代理，二者分开写（O-04-05）。② 文化对象：研究稿 §4.5(a) 建议 `Culture{prefs,activities,knowledge,discoveries}` 双缓冲，专题 08 C7 裁决“个体层唯一事实、聚落→格只读覆盖层”，冲突；建议轻量 `Culture` 定义对象（名称/语言/颜色/`NameBase`/`taboo_tags`/父文化），不设逐格文化场与 knowledge 向量（知识归 `Person.skills`+`tech.ron`）（O-04-07）。③ Auto-Evo 默认：D-07 “默认不跑”，专题 10 S3 建议开局预热；建议 `auto_evo.enabled=false`、`prewarm_generations=0` 默认，启用走显式配置或纪元/编辑器/时间跳跃（O-04-08）。④ 次要：首版科技是否只 `tech.ron` DAG+时代标签（O-04-09）；`OpinionDelta` 压缩保留 `tick_min..tick_max`/`count`（O-04-10）；出征士兵是否仍计入原聚落 `members`（建议“仍计入、状态 `OnCampaign`、军粮不重复领”，O-04-11）。
+- 证据：`synthesis/CONFLICT_ADJUDICATION.md` D-07；`synthesis/blueprint/research-humans-labor-civ-economy.md:672-716`；`synthesis/themes/08-civilization-politics.md` C7/冲突 7；`synthesis/volumes/04-macro-civilization-economy-ecology-narrative.md` §10；`PERF_BUDGET.md:200-208`。
+- 影响范围：术语表、蓝图 04/06/08/10/11/13/20/22 章；专题 08/10/16；分册 02/03/04。
+- 建议：主进程把 ①②③ 写入 `CONFLICT_ADJUDICATION.md`/术语表；④ 转 08 章 R1 owner。

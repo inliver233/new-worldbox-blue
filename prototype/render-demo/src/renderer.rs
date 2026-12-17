@@ -176,7 +176,7 @@ const INSTANCE_ATTRS: [wgpu::VertexAttribute; 6] = [
     wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 16, shader_location: 2 },
     wgpu::VertexAttribute { format: wgpu::VertexFormat::Unorm8x4, offset: 32, shader_location: 3 },
     wgpu::VertexAttribute { format: wgpu::VertexFormat::Uint8x2, offset: 36, shader_location: 4 },
-    wgpu::VertexAttribute { format: wgpu::VertexFormat::Uint16x2, offset: 38, shader_location: 5 },
+    wgpu::VertexAttribute { format: wgpu::VertexFormat::Uint32, offset: 40, shader_location: 5 }, // flags 位于 sort_key 低 16 位（4 字节对齐）
 ];
 
 pub struct Renderer {

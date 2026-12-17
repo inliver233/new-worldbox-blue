@@ -1317,9 +1317,9 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 
 ---
 
-## 11. 自研落地清单（Must / Should / Nice）
+## 自研落地清单（Must/Should/Nice）
 
-> 工作量以 1 名熟悉 Rust 的开发者估算（含测试不含调参）；依赖顺序：§11.1 先于其余；跨册依赖见第 02/03/06 册。
+> 工作量以 1 名熟悉 Rust 的开发者估算（含测试不含调参）；依赖顺序：Must 先于其余；跨册依赖见第 02/03/06 册。
 
 ### 11.1 Must（P1：不做就会在可追溯/守恒/确定性上翻车）
 
@@ -1371,7 +1371,9 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 
 ---
 
-## 12. 本册决策记录建议（应由主进程沉淀为 `.agents/notes/implemented/`）
+## 本册决策记录建议
+
+> 下列决策应由主进程沉淀为 `.agents/notes/implemented/`；本节同时指向已写的 Agent Note 草稿文件。
 
 本册已同步写出 2 篇 Agent Note 草稿，供主进程审阅后择优晋升到 `.agents/notes/implemented/architecture/`：
 
@@ -1391,7 +1393,7 @@ async fn call_task(spec: &TaskSpec, ctx: &Context, gw: &Gateway) -> Result<Propo
 
 ---
 
-## 13. 参考来源索引
+## 参考来源索引
 
 ### 13.1 专题（全文通读/重点节）
 
