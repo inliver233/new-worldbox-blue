@@ -17,7 +17,7 @@ CreatureDef(
   temperament: (aggression: 30, morale: 20, courage: 0.8),
   lifespan_days: (60, 180),
   thermo: (min_c: 5, max_c: 40, comfort: (18, 32), endotherm: false),
-  reproduce: (gestation: 5, litter: (10, 30), season: Summer, density_cap: 40, herd_min: 3, mode: Spores),
+  reproduce: (gestation: 5, litter: (8, 20), season: Summer, density_cap: 40, herd_min: 3, mode: Spores),
   diet: [Plant("nectar")],
   habitat: ["meadow", "grassland", "grove", "rainforest"],
   capacity: (per_cell: 0.01, global_cap: 600),

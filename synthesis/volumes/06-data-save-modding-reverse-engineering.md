@@ -62,7 +62,7 @@
 | E4 | **排序/遍历显式全序**：`OrderKey=(tick, phase, priority, stable_id[, salt])`；顺序敏感集合用 `BTreeMap`/排序 `Vec`；禁 `HashMap::iter` 进模拟 | 专题 12 C12-03；`13-widelands:src/economy/economy.cc:856-878`；`06-rim-rs` `BTreeMap` 约束 | 跨机平局选到不同实体 |
 | E5 | **只存权威状态；派生读档重建且重建幂等**；进行中状态（命令/工单/定时器/outbox/LLM 文本/Mod 数据）必须入档 | 专题 12 C12-04；`06-rim-rs:crates/rimworld_sim/src/sim/save.rs:133-152`；`17-project-alice:tests/determinism_tests.cpp:240-276` | 读档后任务全丢、评语翻变、世界漂移 |
 | E6 | **存档 = WBSV 头 + TOC + 段 0–22 + 尾 blake3**；每段带 version/flags/codec/offset/comp_len/raw_len/section_hash；`meta` 用 UTF-8 JSON | 专题 12 A4/D12-09；`33-zhulu-rebuild:Scripts/Persistence/ZhuluSaveCore.cs:55-158` | 加段只能改版本分支；无法懒读/并行校验 |
-| E7 | **迁移链是唯一升级路径**：`major` 走纯函数 `migrate_vN→vN+1`，缺字段记 `Assumption`，内容改名走 RON 迁移表，更高版本**拒绝并保留原档**；反序列化层禁 `serde(default)` 静默回退 | 专题 12 D12-02/D12-07；`18-catacatlysm-dda:src/savegame.cpp:84-160`（方法参照）；`06-rim-rs`、`16-veloren:rtsim/src/data/mod.rs:37`（反例） | "看似兼容"的语义错位、旧档寿命失控 |
+| E7 | **迁移链是唯一升级路径**：`major` 走纯函数 `migrate_vN→vN+1`，缺字段记 `Assumption`，内容改名走 RON 迁移表，更高版本**拒绝并保留原档**；反序列化层禁 `serde(default)` 静默回退 | 专题 12 D12-02/D12-07；`18-cataclysm-dda:src/savegame.cpp:84-160`（方法参照）；`06-rim-rs`、`16-veloren:rtsim/src/data/mod.rs:37`（反例） | "看似兼容"的语义错位、旧档寿命失控 |
 | E8 | **内容引用只写稳定命名空间 ID（`mod_id:local_id` 或 `base:local`）+ 名称表**；读档按名重映射，缺失进哨兵并告警；内容指纹覆盖影响模拟的**字段值**而非仅名字 | 专题 12 C12-06/D12-07；`12-mindustry:core/src/mindustry/io/SaveVersion.java:627-676`；`08-dwarfcorp` `ChunkFile.cs:17-97`；反例 `06-rim-rs` `defs_fingerprint` | Mod 增删或更新即下标漂移，改数值不告警 |
 | E9 | **原子写 + 3 代备份 + 坏档隔离 + 安全外部读取**：`save.tmp→fsync→rename→fsync(dir)`，`.bak.1/.bak.2`，损坏复制 `quarantine/`，永不覆盖当前世界与原档 | 专题 12 C12-05/A4；`33-zhulu-rebuild:ZhuluSaveCore.cs:55-158`；`32-worldbox-mcp:mod/src/WorldBoxBridge/Commands/Control/SaveFileReader.cs:43-104` | 崩溃/写爆盘/恶意存档毁档或 OOM |
 | E10 | **回放 = 初始快照 + 命令日志 + 周期 StateHash + 外部输入日志（NWRP v1）**；`Replay = seed + rule_hash + data_hash + CommandLog + ExternalInputLog`；叙事文本进存档与 `file_hash`、不进 `world_hash` | 专题 12 A6；专题 14 K7；专题 17 K17-6；`13-widelands:src/logic/replay.cc:201-268`；`33-zhulu-rebuild:Scripts/Interop/LlmCommentStore.cs:24-46` | 启用 LLM 后"同种子同世界"失效；读档重算文本翻变 |
@@ -897,3 +897,237 @@ fn emit(hook: HookId, w: &World, tick: Tick, hooks: &HookDispatch) {
 6. **法律与素材红线**：不提取商业素材（§6.6）；只借鉴公开规格、协议与设计原则；导入社区内容时保留来源/许可/作者台账（`CREDITS.csv`）。
 
 **自研映射**：自研**不逆向自身**；需要向前兼容时用 `wb_data` 的 schema 版本/迁移表与 `wb_mod` 的 `data_schema` 四层；"内建扩展点"清单（§6.4）直接对应上述 1–4 的自研版——`wb_api` 纯类型 + `AssetRegistry` + `Fact` + `HookDispatch` + `PerfCounter` + 有界调试桥（仅 debug 构建、loopback、token、准入闸、存档路径沙箱、逐命令线程归属；对应 `MOD-T15`）。
+
+---
+
+## 8. 工具链、调试、编辑器与文档生成
+
+### 8.1 `wb_headless` 子命令与 CI 命令面
+
+`wb_headless` 是"无头验收唯一入口"，不依赖 Bevy，可在开发机/CI/服务器复用：
+
+| 子命令 | 作用 | 关键参数/输出 | 备注 |
+|---|---|---|---|
+| `replay --verify` | 校验 NWRP 回放；周期比对 `world_hash` | `--hash-every 50`、`--strict`、`--llm-replay strict` | 失败输出 `diverge tick=… part=… entity=…` 并落 desync 包 |
+| `replay --record` | 录制对局（命令 + ExternalInput + 初始快照） | `--out game.nwrp`、`--keyframe-every 400` | 与存档/联机共用命令路径 |
+| `save verify / dump / diff` | 校验/导出 JSON/比较两份存档首个差异段字段 | `--json`、`--section <id>` | 调试与迁移审计 |
+| `save migrate` | 对旧档跑迁移链输出新副本与 `Assumption` 清单 | `--from`、`--out` | 原档只读 |
+| `mod lint` | 校验 + 未读字段审计 + 引用可达 + 本地化缺键 + 冲突清单 | `--strict`、`--lax`、`--conflicts`、`--explain <id> <field>` | CI 门禁（`MOD-T*`） |
+| `bench` | 整机基准（四档 × 内容档 C0/C1/C2），输出 JSON 报告 | `--threads`、`--save-every`、`--dump-heatmap` | 性能数字唯一验收来源（D-10；尚未实现 `[待实测]`） |
+| `map-preview` | 无头生成地图预览/金样图/覆盖率统计 | `--seed`、`--stages`、`--out dir` | 世界生成回归 |
+| `serve / join / net-loopback` | 无头排序者/客户端/双实例回环测试 | `--peers 2 --ticks 10000` | `D11`/`MP-T01` |
+| `scenario --script` | 脚本化脚本驱动场景（神罚/灾难/对话桩） | `--script scenario.ron` | 与回放同构 |
+
+**CI 分层**（与第 05 册 §10 呼应）：提交级跑 RNG 向量、D1–D11、SAVE-T01…T07、REPLAY-T01（短）、MOD-T01…T16 快集、`wb_headless mod lint`、`cargo tree` 依赖门禁（`wb_sim` 不依赖 `bevy_*`/`wb_mod`/`wb_net`/`wb_narrative`）、`deny(clippy::disallowed_methods)`；夜间跑十年夹具、迁移金样、`--llm-replay strict` 全量录制、`net-loopback` 1 万 tick、跨平台哈希对比预研（L2）。
+
+### 8.2 最小地图工作台：单一写入口、命令式撤销、四级重算
+
+编辑器/工作台不是"主游戏的附属 UI"，而是内容/地图/存档/Mod 的共用基础设施（专题 18 冲突 4/5；`research-multiplayer-mod-llm.md` §3.6.2 的调试面）：
+
+**编辑命令模型**：
+
+```rust
+pub struct EditCmd {
+    pub id: EditId, pub kind: EditKind,   // Raise|Lower|Smooth|Flatten|PaintBiome|PaintOwner|PaintCulture|PlaceCity|PaintResource|...
+    pub area: Area,                        // Circle|Rect|CellSet
+    pub params: EditParams,
+    pub before: Option<PatchBuf>, pub after: Option<PatchBuf>,   // 逆补丁（仅受影响字段）
+    pub cost: Option<ResourceCost>, pub lock_check: bool, pub tick: Tick,
+}
+pub fn apply(sim: &mut Sim, cmd: EditCmd) -> Receipt {
+    validate(sim, &cmd)?;                              // 边界/可编辑性/资源成本（先校验再改世界）
+    let patch = capture(sim, &cmd.area, cmd.affected_fields());
+    sim.world_map.edit(&cmd);                          // 唯一写入口：内部置 dirty、邻接、版本号
+    sim.undo.push((cmd, patch)); sim.redo.clear(); sim.revision += 1;
+    schedule_recompute(sim, tier_for(&cmd));           // T0..T3
+    Receipt::Applied
+}
+```
+
+- **单一写入口**：地形/归属/群系/资源的任何改动（神力、笔刷、灾难、读档重建后的编辑、Mod 命令）都必须走 `WorldMap::edit`（设置 dirty、邻接、统计、版本号）；禁止绕过直接写字段（反例 `01-ashfolk` 多路径与 `12-mindustry` 多处直接改 tile）。
+- **撤销/重做**：命令对象 + 逆补丁（默认）+ 结构编辑的规划 diff（`19-citybound` 的 `Gesture→Plan→PlanHistory→Project` 思想，`cb_planning/src/lib.rs:489-568`）+ 里程碑快照（重生成/高度图风险操作/批量转换）；栈上限默认 100（`25-fantasy-map-generator` `history=100`）；世界代际/读档/换种子/换 `data_hash` 时清空重做栈；`ops` 段窗口化入档（R1 简报 C-23）。
+- **四级重算**（专题 18 P7）：**T0** 立即（半径 ≤16 格单格派生：高度偏移、群系、占用、覆盖层脏块）；**T1** 去抖 250–700 ms（有界区域：沿 `flow_dir` 下游到汇流终点/海岸、区域图/寻路/邻接、建筑有效性，可取消、带 `generationRevision`）；**T2** 仅当海平面/全球温度/降雨倍率/CO₂ 改变时 256² 粗格气候重算 + 双线性上采样；**T3** 仅当 seed/尺寸/地形模板/导入时整条步骤表，先里程碑快照、事务回滚，重建期间 `snapshot()` 返回 `Busy`/`null` 禁止半结算存档（学 `01-ashfolk` 的 `#hasPendingEdits`）。连续笔刷合并为一次；编辑结果可标 `lock`（城市/道路不被重生成冲掉；`25` `MapRestoration` 思想）。
+- **导入/导出**：PNG 8/16-bit 灰度高度图 + sidecar JSON（`schemaVersion、width/height、kind、seaLevelPx、elevRangeM、seed、generatorVersion、fingerprint、palette`）；校验尺寸/位深/范围/调色板颜色数 ≤ 上限/抗锯齿渐变（颜色图边界必须像素级锐利，否则每个渐变像素被当成独立小板块）/预览缩略图；三工作流 `Random / crust+plate / heightmap-only`；无 sidecar 必须让玩家确认海平面与高程范围；缩放用面积平均而非最近邻。导出 PNG/JSON/GeoJSON 供备份与分享，带 `fingerprint`（`25-fantasy-map-generator` `src/services/io/save.ts:72-221`、`auto-update.ts:131-176`；`26-worldengine` `imex/__init__.py:52-167`）。
+- **覆盖层（Overlay）注册表**：`OverlayDesc{ id, label, kind: Continuous|Diverging|Categorical, source: FieldRef|DerivedFn, quantizer: Linear|Log|Quantile|Thresholds, palette/Lut64, granularity: Tile|Province|Mixed, update: DirtyDriven|Slow(sec)|Static, debug: bool, z, legend, persist: false }`；先做海拔/温度/湿度/资源/文化/冲突/疆域 7 层；渲染走"CPU 权威字段 → 每 64×64 区块 RGBA8 纹理或顶点缓冲 → GPU LUT/色带"，α≈0.4 半透明叠加；覆盖层永不落盘（`persist=false`），只在源字段 dirty/切层/读档时重建；不在每帧重画、不逐格建实体（`02-gaia-maker:src/overlay.rs:38-106`、`05-stella-dei` 数据视图、`03-worlds:Manager.cs:2624-2661`、`12-mindustry` 分块缓存）。
+- **命名工具**：语义层 `Meaning{pattern, tokens, language_id, salt}` + 词库层 `NameBase`（中文名基：姓氏/城市前后缀/国号/年号词池，`33-zhulu-rebuild` `ChineseNames.json` 思想）+ 纯函数渲染 + 每实体独立随机流 + 三级去重（盐值重抽 → TRIES → 编号）；ID 递增、名与意分离、改名只重渲染不改 `meaning`（专题 18 P5/冲突 6）。
+
+### 8.3 调试、可观测性与故障演练
+
+- **调试控制台（DevConsole，仅 debug 构建）**：类型化命令注册（`[Command]`/参数解析器思想，`11-porcupine-fork` `DevConsole.cs:990-1012`）；命令像核心命令一样走 `World::enqueue`/帧边界，不直接摸 `World`；常用：`tick`、`spawn <species> <n>`、`power <id> <x> <y>`、`apply <patch>`、`save`、`load`、`hash`、`parts`、`why <fact_id>`、`trace on`、`perf`；只在 debug feature 编译，发布构建不存在（防作弊/防污染）。
+- **调试面板（DebugPanel）**：F3 单点物理量面板（原始值 + 单位 + 来源，学 `05-stella-dei` `play.zig:986-1046`）；覆盖层数据视图（§8.2）；`PerfCounter` 分阶段/系统/钩子/Mod 耗时与分配计数；`alloc_per_step` 断言；视野/区块状态（热/暖/冷）；Mod 状态（加载顺序、`data_hash`、`content_hash`、钩子耗时、`ModFault` 列表）；`wb_headless dump --json` 可在无头环境拉同一份数据。
+- **错误与失败可观测**：所有加载/读档/回放错误都有结构化错误码 + `(file:line:col)` + 修复建议；`LoadError` 8 变体；`RejectReason` 可读（给网络意图/命令）；`Fact::ModFault`/`ModBudgetExceeded` 限频；`Fact::LlmBudgetExhausted`；日志分级（error/warn/info）；`--trace <scope>` 只开局部；失步包（§4.3）；"诊断开关不改变哈希"（日志与 `Fact` 展示不参与 `world_hash`）。
+- **确定性巡检**：`--hash-every`、`--parts`；每次存档/读档前后哈希断言（防静默漂移）；跨线程/分批对拍进 CI。
+
+### 8.4 文档生成：一处 schema、多处产物
+
+**原则**：文档是产物，不是第二真相；能生成的不要手写（"字段三处手工同步"是项目群高频坑，`01-ashfolk` 帧契约、`33-zhulu-rebuild` 自检常量与注册表漂移、`w06` 回调静态性文档矛盾均属此类）。
+
+| 产物 | 来源 | 生成方式 | 验收 |
+|---|---|---|---|
+| `content.schema.json` | `wb_data` 的 `Def` 宏/注册表 | `build.rs` 或 `wb_headless schema dump` | CI 断言 schema 与结构体一致；PR diff 审阅 |
+| 图鉴/参数表（TOML/JSON/CSV） | 同一 `DefSchema` + 游戏数值列 | `wb_data export --format json/toml/csv` | 与运行期 RON 往返等价；导出只含"可调参"子集 |
+| Mod 作者文档（字段表、钩子表 H01–H19、Patch 语法、错误码） | `DefSchema` + `HookDispatch` 注册表 + 错误枚举 | 文档生成器（Markdown）；钩子 `since`、权限、顺序键从代码读出 | 缺字段/缺钩子文档即 CI 红 |
+| LLM 工具/候选 schema | 同一 `ActionSpec`/`DefSchema`/`WorldView` 分页接口 | 代码常量渲染进 prompt + JSON Schema | 契约测试：prompt 中枚举/范围 = 代码常量（修 29 枚举错配） |
+| 本地化键表 | RON 键引用扫描 + `.ftl/.json` | `wb_headless mod lint --loc` | 缺键/孤儿键报告 |
+| 存档格式文档 | `WBSV` 头/TOC/段枚举（单一源） | 段注册表（每段声明 id/name/version/hash flag）→ 表格 | `file_hash`/段号/大小估算由脚本回填 |
+| 测试/验收清单 | `MOD-T*/SAVE-T*/REPLAY-T*` 元数据 | 测试名 + 断言摘要导出 | 与实际测试计数一致 |
+| 素材/许可报告（`art_report.html`、`CREDITS.csv`、`art.lock.json`） | `species_art.ron`/`parts.ron`/`licenses/SOURCES.csv` | `make art` 管线（§6.6） | 外部素材 100% 登记；AI 辅助字段齐全；截图回归 |
+
+**文档纪律**：文档标版本与"已实现/未实现/实验"（`26-worldengine` README 宣称雨影而代码不读 elevation/风 的反面教训）；任何"性能/科学宣称"必须回代码核对；关键契约由测试锁定或从代码生成；不把 `README` 营销语当结论（DR-07）。
+
+### 8.5 测试/验收编号总表（与蓝图 23 章对齐）
+
+- **SAVE-T01…T07**：见 §4.4；迁移补齐 `migrate_all_samples`。
+- **REPLAY-T01…T04**：见 §4.4。
+- **MOD-T01…T16**（`research-multiplayer-mod-llm.md` §3.7）：T01 加载顺序与 `(base+add)*mul`；T02 延迟继承；T03 环/冲突与回滚；T04 补丁路径/类型/删除不存在项；T05 未读字段；T06 热重载 `data_hash` 变化默认拒绝 / `SafeFields` 白名单 + `Fact`；T07 未知 `mod_data` 命名空间保留；T08 缺 Mod 握手 `ContentMismatch`；T09 钩子 panic/超 fuel；T10 处理器顺序确定；T11 脚本（重访后）无文件/网络/墙钟 import；T12 意图顺序打乱仍同哈希；T13 脚本字节码进 `rule_hash` 回放一致；T14 `api_version`/模块哈希变化拒绝；T15 调试桥路径穿越/超限/符号链接/慢读被拒且主线程不阻塞；T16 新下载默认禁用 + 首次安全提示。当前脚本类用例标 `[C-lite deferred]` 仅保留模板。
+- **DOC-T**：schema→导出往返、钩子文档齐全、缺 locale 检测。
+
+---
+
+## 9. 自研落地清单（Must/Should/Nice）
+
+> 工作量以"1 名熟悉 Rust 的开发者日"计 `[设计估算]`；风险指返工/兼容风险。锚点与专题 12/13 的 M/S 表一致并合并去重。
+
+### Must（P0–P1，不做就会在三个月内重构）
+
+| # | 动作 | 技术方案（可直接落地） | 参考项目与锚点 | 工作量/风险 |
+|---|---|---|---|---|
+| M-06-01 | **`wb_core::rng` + `SystemId` 总表 + `OrderKey` + 测试向量** | `splitmix64/stream/below/chance_permille`；`wb_core::sys` 常量表（核心 1..0x7FFF、Mod 0x8000..）；每系统 `SaltTag` 枚举；`#[deny(clippy::disallowed_methods)]`；RNG 向量测试 | `17-project-alice:tests/determinism_tests.cpp:12-28`；`03-worlds:Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-991` 位置哈希；`33-zhulu-rebuild:DeterministicRandom.cs:16-56`；`06-rim-rs:rand.rs:64-83` | 2–3 日 / 低 |
+| M-06-02 | **`wb_api` 四件套 + `Issuer`/`Command` 扩展** | `Command{seq,commit_tick,issuer,kind}`、`IntentEnvelope`、`Receipt/RejectReason`、`WorldView`（分页/只读/稳定 ID 序）、`Fact`、`AssetId/ModId`、`HookId/HookCtx/CommandOutbox/Fuel`、`Capability`；Mod/LLM/网络/回放只是不同 `Issuer` | `32-worldbox-mcp:AssetCatalog.cs:46-72`；`34-worldbox-multiplayer:WbmpApi.cs:23-41`；`13-widelands:production_program.cc:1231-1255` | 4–6 日 / 中 |
+| M-06-03 | **`wb_data` 原型库 + 阶段 0–5 加载管线 + 继承/Patch 语义 + 校验 + 未读字段审计** | RON + `deny_unknown_fields`；`DefId=(mod_id,local)`；deferred 环检测；`Replace/Merge/Append/Prepend/Remove/Relative/When`；`provenance` 来源追踪；`validate()` 清单；`--mods.lax`；错误带 `(mod_id,file:line:col,path,期望/实际)` | `18-cataclysm-dda:src/generic_factory.h:245-286`、`flexbuffer_json.cpp:249-288`；`14-space-station-14:EntityPrototype.cs:140-157`、`Content.YAMLLinter/Program.cs:81-108`；`27-neighborly:definition_compiler.py:26-49`；`15-ss14-docs:yaml-inheritance-guide.md:116-293` | 8–13 日 / 中高 |
+| M-06-04 | **三分指纹：`data_hash`/`content_hash`/`rule_hash`/`generator_fp`** | 按 §3.4 公式；字段值参与 `content_hash`；排序规范序列化；`DataRevision` 失效派生缓存；`06-rim-rs` 反例做测试负例 | `12-mindustry:SaveVersion.java:627-676`；`NetworkIO.java:120-133`；反例 `06-rim-rs:sim/save.rs:92-124` | 3–5 日 / 中 |
+| M-06-05 | **`wb_save` WBSV 容器 + 段 0–22 + 读档九步 + 原子写/3 代备份/quarantine + 安全外部导入** | 头/TOC/段哈希/尾 blake3；`meta` JSON；热段列式/postcard；段 20/21/22 类型；`save.tmp→fsync→rename→fsync(dir)`、`.bak.1/.bak.2`、坏档隔离；路径包含/stat/上限/撕裂读检测 | `33-zhulu-rebuild:ZhuluSaveCore.cs:55-158,164-242`；`12-mindustry:SaveVersion.java:64-88`；`32-worldbox-mcp:SaveFileReader.cs:43-104` | 8–12 日 / 中 |
+| M-06-06 | **迁移链框架 + `Assumption` + 内容 ID 迁移表 + 旧档金样夹具** | `format_major/minor` + 每段 version；`MIGRATIONS[v]` 纯函数；更高版本拒绝；禁 `serde(default)`；v1 金样 + `migrate_fixtures`；`Loaded{assumed}` 展示 | `18-cataclysm-dda:src/savegame.cpp:84-160`、`item_factory.cpp:4674-4835`；`25-fantasy-map-generator:auto-update.ts:131-176`；`23-thrive:docs/saving_system.md:16-160` | 4–6 日 / 中（旧分支长期成本） |
+| M-06-07 | **NWRP v1 + `--replay --verify/--diff` + 失步证据包** | 头（build/content/rule/gen）+ 初始快照 + 记录（Cmd/StateHash/Speed/Pause/ExternalInput/End）；`first_diverge`；`desync-*.zip`；CI 录 2000 tick | `13-widelands:replay.cc:201-268`、`game.cc:147-182`；`17-project-alice:tests/determinism_tests.cpp:95-119`；`14-space-station-14:IReplayRecordingManager.cs:29` | 5–7 日 / 中 |
+| M-06-08 | **确定性/存档/Mod 测试矩阵（提交级）** | D1–D11；SAVE-T01…T07；MOD-T01…T10/T16；损坏/截断/高版本注入；`roundtrip_current`；`save_from_mid_action` | 草案 12/14；`03-worlds:SaveLoadTest.cs:15-80`；`13-widelands:regression_test.py` | 6–9 日 / 低–中 |
+| M-06-09 | **`wb_mod` 清单 + 依赖求解 + 事务式启用 + `mod_data` 编解码 + 热重载三档** | `ModManifest` 四层版本；三色 DFS + Kahn + 版本范围 + Commit/Rollback；三段栅栏；`ArcSwap<DataPack>` + `DataRevision`；`Off/NewWorldOnly/SafeFields`；不承诺卸载 | `31-neomodloader:ModEnablePlan.cs:5-20`、`ModDepenSolveService.cs:84-109,144-172`、`InstalledMod.cs:76-85`；`14-space-station-14:PrototypeManager.cs:341-350` | 8–12 日 / 中 |
+| M-06-10 | **`HookDispatch` H01–H19（v0 先 10–12 个 Must 点）+ 预算/异常隔离/注册冻结** | §6.3 伪代码；顺序键 `(phase_rank, priority, mod_load_rank, handler_id)`；fuel/panic 隔离；`Fact::ModFault` 限频；`Fact::DataHotReloaded`；`capabilities.query` | `w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-16`；`14-space-station-14:EntityEventBus.Directed.cs:533-570`；`35-dfhack:Core.cpp:1662-1664` | 5–8 日 / 中（钩子表是永久 API） |
+| M-06-11 | **规则 DSL（RuleDef/条件/效果闭集）+ 加载期编译 + 校验** | `research-content-creature-rules.md` §3.2–3.6 的 `Trigger/Condition/Effect` 枚举；`Derived` 展开 `CompiledRule`；`weight/priority/cooldown` 范围；与 LLM 候选同源；`Chance` 走 `stream` | `13-widelands:production_program.cc:1231-1255`；`03-worlds:DecisionLoader.cs:64-89`；`07-keeperrl:effect_type.h:435-452`；`28-cultivation-world-sim` 动作注册表（只作正例） | 6–10 日 / 中（P2 也可，但 schema 预留） |
+| M-06-12 | **工具链基础设施：`wb_headless` 子命令 + `dump --json` + `mod lint/explain` + CI 门禁** | §8.1 命令表；`cargo tree` 门禁；lint；`--validate-mods`；`--hash-every`；`--save-every --resume` | `14-space-station-14:Content.YAMLLinter/Program.cs:81-108`；`36-df-structures` CI 尺寸 diff 思想；`13-widelands:regression_test.py` | 5–7 日 / 低 |
+
+### Should（P1–P2，显著提升可维护性与生态）
+
+| # | 动作 | 技术方案 | 参考 | 工作量/风险 |
+|---|---|---|---|---|
+| S-06-01 | **编辑器最小工作台（单一写入口、EditCmd 撤销/重做、四级重算、PNG+sidecar、覆盖层注册表、F3 面板）** | §8.2；`ops` 段窗口化入档；重算可取消带 `generationRevision`；覆盖层 `persist=false`；7 个必需图层 | 专题 18 P6–P8；`01-ashfolk:water-recomputation.ts:11,101-117`；`25-fantasy-map-generator:map-restoration.ts:65-144`；`12-mindustry:Tile.java:240-299,609-705`；`02-gaia-maker:overlay.rs:38-106` | 10–15 日 / 中高 |
+| S-06-02 | **`Def` 过程宏与 schema→文档/导出/JSON Schema** | `#[derive(Def)]` 生成 `serde`/校验/字段元数据/导出；`build.rs` 出 `content.schema.json`；文档生成器读钩子表与错误枚举 | `36-df-structures:StructFields.pm:667-690`；`12-mindustry:EntityIO.java:47-80`；`17-project-alice:REPORT.md:179-215` | 5–8 日 / 中 |
+| S-06-03 | **资源覆盖 VFS + 配置 schema/state 合并 + 本地化缺键门禁** | 统一 `load(path)`（base→依赖→Mod）；配置默认值单一源 + 类型宽松转换/越界夹取 + 原子保存；`zh-CN`/`en` 双表；缺键严格告警 | `31-neomodloader:ModConfig.cs:423-440`、`ResourcesPatch.cs:157-180`；`08-dwarfcorp:AssetManager.cs:54-62`；`10-project-porcupine:ModsManager.cs:204-221` | 5–7 日 / 中 |
+| S-06-04 | **增量/脏快照存档（默认关）+ 关键帧 + 冷热分页懒加载** | `DirtySet`+`Manifest` 链；每 N 次全量；`rkyv` 仅当解码超 500 ms 再评估；观察器按 4 KiB 页读 `life_archive/beliefs` | 专题 12 A7/S2/S4；`18-cataclysm-dda:mapbuffer.cpp:114-365` | 5–8 日 / 中（一致性风险高） |
+| S-06-05 | **有界调试桥（仅 debug 构建）+ `PerfCounter` + 调试面板** | 固定三原语 + `list_*` + `capabilities`；loopback + token + 准入闸 + 存档路径沙箱 + 逐命令线程归属；`PerfCounter` 分阶段/钩子/Mod | `32-worldbox-mcp:MainThreadDispatcher.cs:25-40,94-116`、`HttpBridge` 四件套；`12-mindustry:Logic.java:464-500` | 5–8 日 / 中（安全边界） |
+| S-06-06 | **`wb_narrative` 录制/回放 + `--llm-replay strict` + `ExternalInput` 段 22 + 预算熔断** | 录制键 `blake3(task‖schema‖template‖canonical context‖model‖params)`；`ReplayPolicy{Strict,RecordIfMiss,Record,Template}`；任务预算表与熔断；审计 JSONL；`source∈{Llm,TestFallback,Replay,Template}` | 专题 17 P6/P7；`research-multiplayer-mod-llm.md` §4.5–4.6；`33-zhulu-rebuild:LlmCommentStore.cs:24-46` | 6–10 日 / 中（默认 feature 关） |
+| S-06-07 | **素材/许可管线入库 + CI** | `src/build/atlas` 分层；`aseprite -b` + `pack_atlas` + checker；`art_manifest.json`+`CREDITS.csv`+`LICENSES/`；`ai_assisted` 登记；截图回归显式审批 | `ext-research-art-tools-assets.md` §6；LPC 生成器模式（`parts.ron`/`palette ramps`/`credits[]`） | 5–8 日 / 中 |
+| S-06-08 | **Workshop/本地分发的下载治理（P3 前）** | 本地目录默认禁用 + 首次确认 + 失败回滚；目录分页上限 + 串行队列 + 超时/退订；信任分级；`mod_policy` | `31-neomodloader:ModDownloadService.cs:204-226`、`WorkshopCatalog.cs:27-48`、`WorkshopDownloadQueue.cs:100-285` | 5–8 日 / 中 |
+| S-06-09 | **`wb_headless map-preview` + 世界生成阶段金样 + 指纹** | 每阶段子种子/耗时/热图；金种子回归；`generator_fp` 入档；阶段可单独重跑 | 专题 18 P4/M2/M10；`26-worldengine:generation.py:218-233`；`25-fantasy-map-generator:generation-pipeline.ts:38-85` | 4–6 日 / 中 |
+
+### Nice（P2–P3，有余力再做）
+
+| # | 动作 | 说明 | 参考 |
+|---|---|---|---|
+| N-06-01 | **C-lite 沙箱脚本层重访评估** | 仅当 I-01 重访四条件全满足：不建 crate、不公开 ABI 前先跑 `prototype/script-bench`；WIT host imports/fuel/内存上限/模块哈希进 `rule_hash`；Lua 仅受限子集且联机禁 | I-01 verdict；专题 13 N1/N2；`16-veloren:plugin/module.rs:33-41` |
+| N-06-02 | **内容/资产按哈希分发（Mindustry 式）** | 资产哈希列表 → 客户端 `has(hash)` → 请求缺失 → 增量流；本地缓存按哈希命名/去重/容量淘汰/白名单 | `12-mindustry:NetworkIO.java:120-133`；`31-neomodloader` 下载治理 |
+| N-06-03 | **内容寻址回放/存档分享与 Fork** | `blake3` 规范内容作 ID + `parent_id` 记 Fork；带内容包清单；隐私清理 | `21-sandspiel:functions/src/index.ts:138-139`（仅思路） |
+| N-06-04 | **模组工坊/浏览器/签名** | 页签→栏目→按钮 UI 扩展；Verified 签名；上传审核最小流程；AI 内容披露闭环 | `31-neomodloader:WorkshopCatalog.cs`；`w06` |
+| N-06-05 | **CLI 迁移/巡检/导入工具完善** | `save diff --field`、`save migrate --batch`、`mod explain --all`、doc 生成 CI 报告、`art_report.html` | 专题 12 S4；`36-df-structures` |
+| N-06-06 | **逆向/兼容工具链（仅观测或导入社区内容）** | IDL（JSON Schema + `since`/`original-name`/`ref-target`）→ 生成读取/校验/元数据；版本化符号表；CI 尺寸/摘要 diff；轮询差分只作兜底 | `36-df-structures:StructFields.pm:667-690`、`codegen.pl:43-54`；`35-dfhack:EventManager.cpp:557-562`（仅观测） |
+| N-06-07 | **慢校验/压缩调参实测** | 对 5.34 MiB 档测 CRC32/xxh3/blake3 耗时；zstd level 1–3 压缩率与存档 ≤8 MiB 目标；地形字节平面 RLE 实测 | `EV-P14` 的 5.52 ms FNV-1a 陷阱；专题 12 N6 |
+| N-06-08 | **多语言/异族语名基** | 中文名基（33 词池）+ 语义 `Meaning`；可选异族音系名基；三级去重；改名级联 | 专题 18 P5；`25-fantasy-map-generator:meanings.ts:163-196` |
+
+---
+
+## 10. 本册决策记录建议
+
+本册已落盘两篇 Agent Note 草稿（严格格式，已通过 `verify-agent-note-tree`/`verify-agent-note-format`，路径供主进程审阅后择优晋升到 `.agents/notes/implemented/architecture/`）：
+
+1. `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-06-save-replay-external-input.md` — **存档段 0–22、NWRP 回放与外部输入契约**：WBSV 容器/段表、迁移链与禁 `serde(default)`、原子写、`world_hash` 覆盖范围、`ExternalInput`/叙事不进哈希、失步取证。对应裁决 E5–E10。
+2. `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-06-content-overlay-hooks-script-layer.md` — **数据驱动与 Mod 扩展契约**：RON 原型库 + 阶段 0–5、继承/Patch 语义、H01–H19 钩子与 `wb_api` 四件套、事务式启用、版本四层、I-01 方案 B 与 C-lite deferred、拒绝 Harmony/反射/热编译、不承诺卸载。对应裁决 E11–E14。
+
+**建议主进程沉淀的决策要点（摘要）**：
+
+- **D-ADR-06A 存档段号 0–22 总表**（含段 20 `mod_data`、21 `narrative_log`、22 `external_inputs`、段 11 `chunks_state`、12 `mods`、13 `patches`；段 19 预留扩展），并要求 R1 的 12/19/21/23/24 章统一引用；解决"元素层(19)/天气(21)"与"20/21/22"编号碰撞（见 §11 O-06-1）。
+- **D-ADR-06B 确定性随机细化**：`salt_tag` 为编译期常量，取消全局 salt 计数器入档（采纳 R1 C-09）；有状态 `Rng` 状态入段 9；Mod `SystemId` 0x8000..=0xFFFF 按加载序分配并入 `content_hash`/段 12。
+- **D-ADR-06C 内容格式与继承语义**：RON 主格式、`deny_unknown_fields` + 未读字段审计；多父"首父优先"+列表整体替换（待确认 O-06-2）；Patch 闭集与来源追踪；`data_hash/content_hash/rule_hash` 三分。
+- **D-ADR-06D 扩展边界**：I-01 B adopted / C-lite deferred / D 后置；五条硬约束写入 `wb_api`；H01–H19 为永久钩子表（`since_version`）；不建 `wb_script` crate、不公开 ABI、不承诺运行期卸载、不提供 Harmony/反射/热编译。
+- **D-ADR-06E 回放与外部输入**：`Replay = seed + rule_hash + data_hash + CommandLog + ExternalInputLog`；`NarrativeLog` 进存档段 21 与 `file_hash`、不进 `world_hash`；`--llm-replay strict` 进 CI；LLM 默认关闭。
+- **D-ADR-06F 工具链一致性**：`wb_headless` 为无头验收唯一入口；`meta`/`dump` JSON、热段列式/postcard、`bincode` 禁用、`blake3` 校验；文档/schema/工具同源生成；素材许可台账与 AI 辅助登记进 CI。
+
+---
+
+## 11. 开放冲突与待裁决事项
+
+> 本册不自行改写其他文档；以下冲突与未决点在写作中发现，列此供主进程裁决。
+
+| 编号 | 冲突/未决点 | 双方依据 | 本册暂用口径 | 建议 |
+|---|---|---|---|---|
+| **O-06-1** | **存档段号碰撞**：R1 简报提到"元素层独立分区（19）""天气/灾害/信仰分区（21）"（`synthesis/blueprint/R1_CHAPTER_BRIEFS.md:311,392,543`），与 MM-02/专题 13 的"段 20 `mod_data`、21 `narrative_log`、22 `external_inputs`"撞号 | `research-multiplayer-mod-llm.md` §5.1.3、INBOX theme-13 conflict（G20）；R1 简报亦自认"存档段号 20–22 需主进程统一分配" | 采用 §3.3 的 0–22 表：段 19 为 `reserved_ext`（供元素层/天气等独立分区后续分配），20/21/22 按 MM-02 | 主进程发一张"段号分配表"；元素层/天气分区在段 19 内以子分区 ID 或再分配 23/24，不改 20–22 |
+| **O-06-2** | **多父继承顺序**：SS14 为"首父优先、列表整体替换"（专题 13 C2；`15-ss14-docs:yaml-inheritance-guide.md:116-293`）；研究稿 §3.2.3 写"后者覆盖前者"；`06-rim-rs` 为 `Inherit="False"` 替换 + 列表追加 | 同上；`06-rim-rs:crates/rimworld_defs/src/inherit.rs:39-70` | 取"首父优先 + 列表整体替换 + 显式 `override`"，列入 M-06-03 规范即测试 | 主进程确认；若选"后者覆盖"须同步改 `research-multiplayer-mod-llm.md` §3.2.3 与蓝图 20/23 章 |
+| **O-06-3** | **salt 计数器是否入档**：专题 12 A1 写"计数器写入段 17"；R1 简报（C-09）要求"删除计数器入档、salt 改为常量 tag" | 专题 12 A1；`R1_CHAPTER_BRIEFS.md:311` | 采纳 R1 C-09（常量 `SaltTag` + 有状态 `Rng` 入段 9） | 主进程在 12 章确认并同步专题 12 附录 |
+| **O-06-4** | **`state_hash` vs `world_hash` 命名**：专题 12 用 `state_hash`，专题 14/17 与第 05 册用 `world_hash`；`NarrativeLog` 另有 `narrative_hash` | 专题 12 A3；专题 14 P4；第 05 册 | 统一 `world_hash`（`state_hash` 仅历史别名）；叙事另用 `narrative_hash` | 主进程在 12/14/17/24 章全局替换 |
+| **O-06-5** | **迁移框架与金样的建立时点**：专题 12 M6 建议 P0 建框架 + 金样；专题 12 A5 与草案写"每次 major 一个夹具"；但 P0 只有 v1，无历史 major | 专题 12 M6/S1；草案 12 §8 | P0 建版本头 + 框架 + 一个 v1 往返夹具；首次对外发布前补齐迁移链与旧档金样 | 主进程定 M 里程碑门 |
+| **O-06-6** | **`mod_data` 与严格校验的边界**：段 20 内每 Mod 自带 `save_schema`，其内部字段不归 `wb_save` 主迁移链；未知 Mod 命名空间"原样保留"；但影响模拟的 Mod 状态要进 `world_hash`（`#[hashed]`） | 专题 13 C13/F3；MM §3.5.2；专题 12 D12-07 | 按上述：主链不管段内迁移；影响模拟的 Mod 槽经 `#[hashed]` 进 `world_hash`；展示类不进 | 主进程在蓝图 23 章与 12 章写明"段 20 内解析、不进 `LoadError` 主链、未知保留" |
+| **O-06-7** | **`ExternalInput` 双落点**：存档段 22 与回放包 `.nwrp` 都可含外部输入；大体积录制是内嵌还是外置 key 索引 | 专题 17 P6（"索引放入存档段 22，文本可只存 key 索引"）；MM §5.1.3 | 存档段 22 默认存索引 + 规范化 body（小）；`--record` 对局写入 `.nwrp`/录制目录；外置时存 key 索引 + 路径校验 | 主进程确认"默认内嵌到回放包、存档段 22 存索引"的体积口径 |
+| **O-06-8** | **非脚本类 Mod 能否影响规则拓扑**：`SafeFields` 白名单"纯调参"与"不改规则拓扑"边界未量化 | 专题 13 C11/F4；MM §3.2.5 | 白名单字段由 schema 标注 `#[hot]`；任何增删定义/改枚举/改引用→`RestartRequired` | 主进程在蓝图 23 章给白名单判据示例 |
+| **O-06-9** | **`再保存`与未知段/未知 Mod 的 `file_hash`**：未知段/未知 `mod_data` 原样保留后，再保存是否改变 `file_hash`（应改变，因内容可能变化）与 `world_hash`（不应） | 专题 13 F3；§3.3 | 再保存重算 `file_hash`，保留未知字节；`world_hash` 不含未知展示数据 | 仅记录，无需裁决 |
+| **O-06-10** | **R1 简报"回放 `--llm-replay strict`"默认进 CI 与 LLM 默认关闭的张力**：无录制时 strict 必失败 | 专题 17 K17-6；MM §4.5 | CI 仅跑"模板录制/确定性 fallback"用例；真 LLM 录制测试在夜间/可选 job | 主进程定 CI 预算 |
+
+---
+
+## 12. 参考来源索引
+
+### 12.1 专题（主来源）
+
+- `synthesis/themes/12-save-determinism-replay.md`（§共识 C12-01…C12-12、分歧 D12-01…D12-09、算法 A1–A9、证据锚点 122 条）及附录 `12-save-determinism-replay.appendix.md`
+- `synthesis/themes/13-data-driven-modding-reverse.md`（§C1–C16、F1–F6、P1–P8、锚点 A1–A26/B1–B18/C1–C19/D1–D13/E1–E32）
+- `synthesis/themes/14-multiplayer-networking.md`（§C1–C13、K1–K10、P1–P10、避坑 14 条、锚点 88 条）
+- `synthesis/themes/17-llm-agent-world-sim.md`（§0–12、K17-1…K17-7、P1–P10、死路径评述、锚点）
+- `synthesis/themes/18-map-generators-editors.md`（§共识、冲突 1–6、P1–P8、避坑 16 条、Must/Should/Nice）
+- `synthesis/themes/04-architecture-paradigms.md`、`11-performance-parallel-gpu.md`、`20-engineering-pitfalls-community.md`（跨切面；crate 边界/性能/工程纪律）
+- `synthesis/themes/01-worldgen-terrain.md`、`02-ecology-biomes.md`、`03-cellular-automata-grid-physics.md`、`05-simulation-loop-scheduling.md`（L1/L2/L3、字段注册表、确定性与积分、A-01/A-02/A-03 落点）
+
+### 12.2 蓝图研究稿与裁决/治理文件
+
+- `synthesis/CONFLICT_ADJUDICATION.md`（A-01/A-02/A-03、DR-01…DR-08、C-03/C-04、D-01…D-10、§E I-01）
+- `synthesis/blueprint/SHARED_CONTEXT.md`、`synthesis/blueprint/PERF_BUDGET.md`（EV-P01…P16；§2.3/§3）、`synthesis/blueprint/prototype-results.md`
+- `synthesis/blueprint/evidence-ledger.md`（EV-01…EV-30、§1 状态戳体系、§6 检查建议、§8 EV-P）
+- `synthesis/blueprint/research-multiplayer-mod-llm.md`（§0–§5：§2 命令/快照/校验、§3.1–3.7 Mod、§4 LLM、§5.1 段 20–22 与 D9–D11）
+- `synthesis/blueprint/research-content-creature-rules.md`（§2.3–2.6 格式/管线、§3 规则 DSL、§6 制作与校验门禁、§7 性能预算）
+- `synthesis/blueprint/ext-research-sim-foundations.md`（§7 序列化/存档 crate 选型、§10 Workspace、§12 SF-01…SF-22）
+- `synthesis/blueprint/ext-research-art-tools-assets.md`（§0/§2 工具链、§3 素材许可、§4 动画规范、§5 观感验收、§6 生产管线、§7 素材组织）
+- `synthesis/blueprint/research-prior-lessons.md`（K-01…K-16 有效做法、§4 数字治理 PL-01…PL-22、DR 请求）
+- `synthesis/blueprint/R1_CHAPTER_BRIEFS.md`（12/13/17/23/24 章"必须吸收/禁止"；C-09/C-20/C-23/C-26）
+- `synthesis/MASTER_OUTLINE.md`（分册 06 大纲）
+- `synthesis/ideas/I-01-scriptable-creature-api/verdict.md`（B adopted / C-lite deferred / D 后置；重访四条件）
+- 草案：`从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md`（§0–§12）、`17-参考资料与学习清单.md`（只读）
+
+### 12.3 关键项目锚点（按 project_id）
+
+- **13-widelands**：`src/logic/game.cc:147-182,976-1015,1027-1032`；`src/logic/replay.cc:53-56,201-268`；`src/economy/economy.cc:856-878`；`src/scripting/lua_root.cc:942-960`；`src/logic/map_objects/description_manager.cc:74-100`、`tribes/production_program.cc:1231-1410`；`src/network/gamehost.cc:706-721,2105-2180`；`src/logic/game.h:67-107,475-508`；`src/commands/cmd_queue.h:28-46`
+- **17-project-alice**：`src/gamestate/system_state.hpp:890`；`src/gamestate/system_state.cpp:4937-5570,5592-5628`；`src/gamestate/commands.cpp:6118-6166`；`src/gamestate/serialization.cpp:114-125`；`src/network/network.cpp:1583`；`tests/determinism_tests.cpp:12-119,240-405`
+- **20-powder-toy**：`src/simulation/Snapshot.cpp:3-45`；`src/simulation/SnapshotDelta.cpp:5-75`；`src/client/GameSave.cpp:466-606,2689-2695`；`src/common/tpt-rand.cpp:12-23`
+- **12-mindustry**：`core/src/mindustry/io/SaveVersion.java:64-88,213-288,604-676`；`annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-123,131-231`；`core/src/mindustry/net/NetworkIO.java:120-133`；`core/src/mindustry/mod/DataPatcher.java:31-41`；`core/src/mindustry/world/blocks/logic/LogicBlock.java:45-48`；`core/src/mindustry/core/NetClient.java:630-633`；`NetServer.java:38-44,848-851`
+- **18-cataclysm-dda**：`src/generic_factory.h:245-286`；`src/flexbuffer_json.cpp:249-288`；`src/init.cpp:955-960`；`src/savegame.cpp:84-160`；`src/item_factory.cpp:4674-4835`；`src/mapbuffer.cpp:114-365`；`src/mod_manager.cpp:185-210`
+- **14-space-station-14 / 15-ss14-docs**：`RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:140-157`；`PrototypeManager.cs:341-350`；`Content.YAMLLinter/Program.cs:81-108`；`RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533-570`；`EntitySystemManager.cs:243-255`；`EntitySerializer.cs:43,102`；`Resources/migration.yml:1`；`15-ss14-docs:src/en/ss14-by-example/yaml-inheritance-guide.md:116-293`、`partial-prototypes.md:59-316`、`prediction-guide.md:433-507`
+- **06-rim-rs**：`crates/rimworld_sim/src/sim/save.rs:28-124,133-152,199-253`；`crates/rimworld_sim/src/rand.rs:64-83`；`crates/rimworld_defs/src/inherit.rs:39-70`；`crates/rimworld_sim/src/camera.rs:28-42`
+- **01-ashfolk**：`src/simulation/saved-world.ts:204-224,335-344`；`src/generation/generation-fingerprint.ts:45-111`；`src/simulation/simulation.ts:272-278,340-343,375-410`；`src/simulation/water-recomputation.ts:11,101-117`；`docs/plan.md:80-101,685-694`
+- **07-keeperrl**：`main_loop.cpp:96-98`；`game.cpp:52-68`；`pretty_archive.cpp:130-160,378-436`；`content_factory.cpp:329-360`；`effect_type.h:435-452`
+- **08-dwarfcorp**：`DwarfCorp/AssetManagement/GameSave/ChunkFile.cs:17-97`；`AssetManager.cs:54-62`；`WorldTime.cs:65-76`
+- **16-veloren**：`rtsim/src/data/mod.rs:37`；`rtsim/src/rule/migrate.rs:21-205`；`common/state/src/plugin/module.rs:33-41`；`server/src/sys/entity_sync.rs:246-298`
+- **31-neomodloader**：`services/ModEnablePlan.cs:5-20`；`services/ModDepenSolveService.cs:84-109,144-172`；`services/InstalledMod.cs:76-85`；`api/IMod.cs:10-13`；`api/ModConfig.cs:423-440`；`api/ModFeatureManager.cs:80-109`；`services/ModCompileLoadService.cs:1051-1071`；`utils/ModReloadUtils.cs:1070-1089`；`utils/ResourcesPatch.cs:157-180`；`general/game/extensions/DataExtension.cs:18-40`；`services/ModDownloadService.cs:204-226`；`services/WorkshopCatalog.cs:27-48`；`services/WorkshopDownloadQueue.cs:100-285`；`REPORT.md:411-457`
+- **32-worldbox-mcp**：`mod/src/WorldBoxBridge/Reflection/AssetCatalog.cs:46-72`；`Threading/MainThreadDispatcher.cs:25-40,94-116`；`Commands/Action/InvokePowerCommand.cs:157-185`；`Commands/Control/SaveFileReader.cs:43-104`；`docs/game-api-notes.md:15-183,193,291-306,338-347`；`REPORT.md:622-636`
+- **33-zhulu-rebuild**：`Scripts/Persistence/ZhuluSaveCore.cs:55-158,164-242,326-351`；`ZhuluSaveSchema.cs:25-132`；`Scripts/Core/DeterministicRandom.cs:16-56`；`Scripts/Core/ZhuluPatchRegistry.cs:56-80`；`Scripts/Adapters/DegenerateCityGuardPatch.cs:9-16`；`Scripts/Gameplay/ModifierPipeline.cs:48-70`；`Scripts/Interop/LlmCommentStore.cs:24-46`；`REPORT.md:520-550,660-685`
+- **34-worldbox-multiplayer**：`src/Shared/Protocol/Packets.cs:267-280`；`NetProtocol.cs:15-36`；`src/Client/Mirror/MirrorManager.cs:155-160,812-830,930-938,1871-1893,2240-2246,2310-2322,2429-2448,2657-2801`；`GameHooks.cs:680-704,786-861`；`src/Client/Api/WbmpApi.cs:23-41`；`src/Server/Net/GameServer.cs:327-350`
+- **35-dfhack**：`library/xml/StructType.pm:72-100`；`library/VTableInterpose.cpp:418-424`；`library/Core.cpp:1662-1664,1817-1933`；`library/Core.h:412,468-545`；`library/modules/EventManager.cpp:316-460,557-562`；`library/LuaTools.cpp:507-509,1934-1945`；`library/PluginManager.cpp:283-300`；`library/modules/Persistence.cpp:202`
+- **36-df-structures**：`StructFields.pm:667-690`；`StructType.pm:43-60`；`codegen.pl:43-54`；`df.world.xml:2-46,640-665,686`；`REPORT.md:288-314,458-463`
+- **10/11-porcupine**：`10-project-porcupine:Assets/Scripts/Models/Prototypes/PrototypeMap.cs:176-190`；`Functions/Parameter.cs:242-255`；`InputOutput/ModsManager.cs:204-221`；`11-porcupine-fork:Assets/Scripts/Models/Area/World.cs:350-371`、`Buildable/Components/BuildableComponent.cs:306-327`、`OverlayMap.cs:243-300,389-393`
+- **27-neighborly**：`src/neighborly/defs/definition_compiler.py:26-49`；`libraries.py:95-117`；`systems.py:782-835`；`REPORT.md:605-635`
+- **03-worlds**：`Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-991`；`Decisions/Decision Generation/DecisionLoader.cs:64-89`、`ModDecision.cs:191-223`；`World.cs:618-723,2350-2514`；`Manager.cs:2624-2661`；`Tests/SaveLoadTest.cs:15-80`
+- **25-fantasy-map-generator**：`src/services/io/save.ts:72-221`、`auto-update.ts:131-176`；`src/model/map-restoration.ts:65-144`；`heightmap-editor.ts:443-507`；`paint-editor.ts:51-63`；`meanings.ts:163-196`；`toponyms-generator.ts:289-322`；`generation-pipeline.ts:38-85`；`layers.ts:264-411`
+- **26-worldengine**：`worldengine/generation.py:218-233`；`worldengine/world.py:220,289-370`；`World.proto:44-49`；`imex/__init__.py:52-167`
+- **其余**：`02-gaia-maker:src/saveload.rs:57-189`、`src/manage_planet.rs:75-85,158-168`；`03-worlds` 同上；`04-songs-of-foss:sote/engine/bitser.lua:396-440`；`05-stella-dei:src/states/play.zig:986-1046,1073-1137`；`09-goblin-camp:Source/Config/Serialization.cpp:45-97`、`Mods.cpp:135-181`；`19-citybound:cb_planning/src/lib.rs:146-160,489-568,632-643`；`21-sandspiel:functions/src/index.ts:138-139`、`crate/src/lib.rs:28-36`；`23-thrive:src/saving/serializers/EntityWorldSerializers.cs:27-120`、`doc/saving_system.md:16-160`；`24-alien:source/Persister/Interface/SerializerService.cpp:1928-1970`；`28-cultivation-world-sim:src/classes/action/param_options.py:11-40`、`static/config.yml`；`32-worldbox-mcp` 同上；`w01-gleba-itch:thread-15.body.txt:15-22`；`w04-widelands-site:page-61.txt:24-54`；`w06-modloader-wiki:Mod进阶教程2-监听与处理.md:3-16`、`Mod进阶教程6-模组依赖.md:5-55`、`Mod进阶教程8-模组重载.md:21`
+
+### 12.4 本册引用证据锚点数（自检）
+
+直接引用的源码/报告锚点超过 120 条（覆盖 30+ 项目）；引用的专题 ≥ 10；引用的蓝图/裁决文件 10 份；片段级伪代码 10 段；参数/字段表 18 张；验收/测试项 30+（D1–D11、SAVE-T01…T07、REPLAY-T01…T04、MOD-T01…T16、DOC-T）。
+
+---
+
+> 版本：v1.0（2026-12-17）。本册为分册阶段产物；任何与 `CONFLICT_ADJUDICATION.md` 后续裁决不一致之处，以主进程裁决与蓝图最终章为准，并在 `synthesis/blueprint/INBOX.md` 登记。

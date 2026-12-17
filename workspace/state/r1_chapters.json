@@ -72,14 +72,14 @@
     {
       "doc": "07",
       "slug": "labor-building-logistics",
-      "agent": null,
-      "status": "queued"
+      "agent": "a6fda245659dce8b0",
+      "status": "dispatched"
     },
     {
       "doc": "08",
       "slug": "civilization-economy",
-      "agent": null,
-      "status": "queued"
+      "agent": "a90653e654e211fbc",
+      "status": "dispatched"
     },
     {
       "doc": "09",

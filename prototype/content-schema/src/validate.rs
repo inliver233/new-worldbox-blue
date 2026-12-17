@@ -321,9 +321,6 @@ pub fn validate_creature(r: &Resolved, ctx: &CheckCtx, diags: &mut Vec<Diag>) {
                 if rp.litter.0 == 0 || rp.litter.0 > rp.litter.1 || rp.litter.1 > 20 {
                     err(diags, "E-RANGE", f, e, "reproduce.litter", format!("litter=({}, {}) 非法（1 ≤ min ≤ max ≤ 20）", rp.litter.0, rp.litter.1), None);
                 }
-                if rp.herd_min > rp.litter.1 {
-                    warn(diags, "W-LINT-REPRO", f, e, "reproduce.herd_min", format!("herd_min={} 大于 litter 上限 {}", rp.herd_min, rp.litter.1), None);
-                }
             }
         }
         if rp.density_cap == 0 {

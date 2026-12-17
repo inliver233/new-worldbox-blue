@@ -13,7 +13,7 @@ CreatureDef(
   locomotion: (layers: [Ground], walk: 1.2, run: 3.0, swim: 0.3, fly: 0.0, climb: 0.6, max_turn_deg: 150, stride_m: 0.35, altitude_max: 0),
   perception: (sight_cells: 11, hearing_cells: 8, night_sight: 0.9, smell: 0.3, stealth: 0.3, eye_height: 0.45, senses_layers: [Ground]),
   variants: [
-    Variant(name: "shaman", weight: 0.08, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 20), ReplaceStr(path: "palette", value: "shaman"), Relative(path: "temperament.courage", delta: 0.2)]),
+    Variant(name: "shaman", weight: 0.08, biome: None, tags: ["elite"], patch: [Relative(path: "hp", delta: 20), ReplaceStr(path: "palette", value: "shaman"), Proportional(path: "temperament.courage", factor: 1.5)]),
   ],
   drops: (meat: 8, hide: 1, bones: 1, rare: [("goblin_ear", 0.3)]),
 )

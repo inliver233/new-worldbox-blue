@@ -16,7 +16,7 @@ CreatureDef(
   perception: (sight_cells: 20, hearing_cells: 12, night_sight: 0.8, smell: 0.4, stealth: 0.05, eye_height: 1.6, senses_layers: [Ground, Air]),
   myth: Some((altitude: (0, 260), immune: [Ice, Lightning], phases: 2, state_table: Some("roc_st"), wound_rest: 3, wound_death: 6)),
   variants: [
-    Variant(name: "storm", weight: 0.25, biome: Some("highland"), tags: ["elite"], patch: [Relative(path: "hp", delta: 300), ReplaceStr(path: "palette", value: "storm"), Relative(path: "locomotion.fly", delta: 0.5)]),
+    Variant(name: "storm", weight: 0.25, biome: Some("highland"), tags: ["elite"], patch: [Relative(path: "hp", delta: 300), ReplaceStr(path: "palette", value: "storm"), Proportional(path: "locomotion.fly", factor: 1.2)]),
   ],
   drops: (meat: 180, hide: 4, bones: 25, rare: [("roc_feather", 0.9)]),
 )

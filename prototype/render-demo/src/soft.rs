@@ -440,3 +440,37 @@ pub fn test_part_sprites7(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: 
         blit_entity_v2(fb, w, h, ent_atlas, rx, ry, dx, dy, scale, flash, e.vx < 0.0, touched);
     }
 }
+
+#[inline(never)]
+pub fn test_part_sprites8(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    let mut acc = 0u32;
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+        let (rx, ry, _, _) = atlas::entity_frame_rect(e.kind as u32, frame);
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        let flash = (e.flash * 255.0).clamp(0.0, 255.0) as u8;
+        let flip = e.vx < 0.0;
+        acc = acc.wrapping_add(rx ^ ry ^ dx as u32 ^ dy as u32 ^ flash as u32 ^ flip as u32);
+    }
+    let _ = (fb, w, h, ent_atlas);
+    *touched = acc as u64;
+}
+#[inline(never)]
+pub fn test_part_sprites9(fb: &mut [u8], w: u32, h: u32, scale: u32, ent_atlas: &Image, sc: &Scene, order: &[u32], touched: &mut u64) {
+    // 两段式：先算参数表，再统一 blit
+    let mut params: Vec<(u32, u32, i32, i32, u8, bool)> = Vec::with_capacity(order.len());
+    for &ei in order {
+        let e = &sc.entities[ei as usize];
+        let frame = (e.phase as u32) % atlas::ENT_FRAMES;
+        let (rx, ry, _, _) = atlas::entity_frame_rect(e.kind as u32, frame);
+        let dx = ((e.x - 8.0).round() as i32) * scale as i32;
+        let dy = ((e.y - 24.0).round() as i32) * scale as i32;
+        let flash = (e.flash * 255.0).clamp(0.0, 255.0) as u8;
+        params.push((rx, ry, dx, dy, flash, e.vx < 0.0));
+    }
+    for &(rx, ry, dx, dy, flash, flip) in &params {
+        blit(fb, w, h, ent_atlas, rx, ry, 16, 24, dx, dy, scale, flash, flip, touched);
+    }
+}
