@@ -245,7 +245,7 @@ engine.Draw() → Window::DoDraw() (Window.cpp:180-230) → GameView::OnDraw() (
 - 原地或越界直接返回 1；先 `eval_move(parts[i].type, nx, ny, &r)`（`1198`）。
 - 半透银镜特例：`!e && PHOT` 撞 `BMTL` 或从 `BMTL` 出来且 `rng.chance(1,2)` → `e = 2`（`1201-1203`）。
 - `!e`（不能进）分支（`1208-1262`）：仍有副作用——`WOOD` 被高速（`|v|>5`）粒子撞成 `SAWD`（`1211-1217`）；对 `TYPE_ENERGY` 粒子做 PHOT 与目标的热交换（非 `legacy_enable`，`COAL/BCOL` 直接传 `temp`，否则取平均；`IsHeatInsulator`/`FILT` 跳过，`1222-1230`）；`NEUT/ELEC` 撞 `CLNE/PCLN/BCLN/PBCN` 时若 `ctype==0` 写下 `ctype = parts[i].type`（记录复制哪种粒子，`1231-1235`）；能量粒子撞 `PRTI`（粒子进入传送门）→ 存入 `portalp[通道][方向][0..79]`，通道由 `(temp-73.15)/100+1` 得 `tmp` 并钳到 `[0,CHANNELS-1]`，记录方向 `count`，存不下则不存；存入后 `kill_part(i)`（`1236-1252`）。
-- `e == 2`（共存）分支（`1264-...`）：按 `parts[i].type` 的特例——`PHOT` 穿过 `PROP_PHOTPASS`/玻璃（折射由 `MovementPhase` 另做，这里处理与 `FILT` 的波长过滤、`INVIS` 多普勒? 等，源码在 `1265-1400` 有 PHOT 与各元素的碰撞反应，含注释 "probably particle order dependent" 在 `1280` 附近）。
+- `e == 2`（共存）分支（`1264` 起）：按 `parts[i].type` 的特例——`PHOT` 穿行时与目标粒子的交互：`GLOW`（`life==0` 且 1/30 概率点亮 `life=120` 并 `create_gain_photon`）、`FILT`（`Element_FILT_interactWavelengths` 过滤波长）、`C5`（能量叠加与动量合成，`1274-1305`，注释见 `1280`：“shoot the photon off at a 90 degree angle instead (probably particle order dependent)”）。
 - `e == 1` 或 `e == 0` 的“目标被吃/反应”链（`1400-1498`）：`NEUT`、`ELEC`、`PROT`、`BIZR/BIZRS/BIZRG`、`VOID`、`BHOL/WHOL`、`DEUT`、`VIBR`、`CNCT`、`PCLN` 等硬编码交互，以及通用的 `elements[i].Properties & TYPE_ENERGY` 与 `PROP_NEUTPENETRATE` 等；命中后一般 `kill_part` 目标或 `part_change_type` 并返回 1/0。**具体配对参数以源码 `try_move` 正文为准，本节只给入口结构**。
 - 未命中特例时：调 `move(i, x, y, nx, ny)` 的等价动作并返回 `e`（调用方据返回码决定是否再 `move`）。
 
@@ -274,7 +274,7 @@ engine.Draw() → Window::DoDraw() (Window.cpp:180-230) → GameView::OnDraw() (
 
 ### 1.13 只读/调试接口与重置入口
 
-- **`Simulation::GetSample(int x, int y, Sample &sample)`**（`Editing.cpp:122-160`）：把 `(x,y)` 像素处的 `pmap/photons/bmap/vx/vy/pv/hv` 与粒子 `type/ctype/tmp/temp/life/vx/vy/flags/dcolour` 填进 `Sample`（`Sample.h`），供 `GameController::Update` 悬停信息（`GameController.cpp:933-940`）与 Lua? 不直接。
+- **`Simulation::GetSample(int x, int y, Sample &sample)`**（`Editing.cpp:122-160`）：把 `(x,y)` 像素处的 `pmap/photons/bmap/vx/vy/pv/hv` 与粒子 `type/ctype/tmp/temp/life/vx/vy/flags/dcolour` 填进 `Sample`（`Sample.h`），供 `GameController::Update` 悬停信息（`GameController.cpp:933-940`）等。
 - **`Simulation::ResetAir()`** 不在 `Simulation` 上，而是 `GameController::ResetAir()`（`GameController.cpp:801-810`）：`sim->air->Clear()` + 对 `GameSave::PressureInTmp3(type)` 的粒子清 `tmp3`（旧存档把压力存 `tmp3` 的兼容）。**`GameModel::ResetAHeat()`**（`GameModel.cpp:1173-1176`）：`sim->air->ClearAirH()`。
 - `Simulation::ClearSim()` 对应 `Simulation::clear_sim()`（见 1.9 末）；`GameModel::ClearSimulation`（`GameModel.cpp:1227-1255`）在 clear 后重设选项。
 - `Element_EMP_Trigger`、`Element_PPIP_...` 等 `Simulation*` 首参的自由函数在 `AfterSim`/`BeforeSim` 与元素 `Update` 中调用（`Simulation.h` 声明段）。

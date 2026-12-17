@@ -347,3 +347,383 @@ global_cap = 400
 
 ---
 
+## 3. 行为与规则表达：如何用数据定义数万条交互规则
+
+### 3.1 规则的解剖
+
+一条规则是五元组 + 元数据：
+
+```
+RuleDef(
+  id: RuleId,                      // 全局唯一，事件与账本会写 rule_id 以便“可解释”
+  on: Trigger,                     // 何时被唤起（事件 / 周期 / 接触 / 状态进入）
+  when: Condition,                 // 条件表达式（闭合变体组合）
+  then: [Effect],                  // 效果列表（闭合变体组合，原子 + 组合子）
+  priority: i32,                   // 同事件多规则命中的裁决序（大者先）
+  weight: Q12,                     // 概率权重（0=禁用，4096=1.0）
+  cooldown: u16,                   // 同 (rule, subject[, target]) 冷却 tick
+  tags: [Tag],                     // 规则自身标签（来源/类别/可被模组覆盖）
+  source: Handwritten | Derived{from: RuleTemplateId} | Variant{def: CreatureId},
+)
+```
+
+**为什么这样切** `[归纳]`：三个主流做法殊途同归——KeeperRL 用 `Effect`（80+ 变体）+ `CreaturePredicate`（`Not/And/Or/Distance/BodyMaterial/LastingEffect/Name/Flag/Kills`）+ buff 的 `startEffect/tickEffect/endEffect`（`07-keeperrl:effect_type.h:435-543`、`creature_predicate.h:24-120`、`buffs.txt:1-12`）；SS14 用 `EntityEffect`（39 个 System 文件：`Damage/`、`StatusEffects/`、`Body/`、`EntitySpawning/`…）+ `EntityCondition` + `MinScale/Probability/Conditions` 三段（`14-space-station-14:Content.Shared/EntityEffects/SharedEntityEffectsSystem.cs:113-135`、`EntityEffects/EntityEffect.cs:23-45`）；CDDA 用 `effect_on_condition` 的 `condition`（`and/not/math/test_eoc`）+ `effect`（`if/then` + `u_message/u_add_effect/u_add_morale`，`18-cataclysm-dda:data/json/effects_on_condition/addictions_eocs.json:41-90`）。把“何时/是否/做什么”三分，规则作者只写数据，执行器是唯一代码。
+
+**三层边界（必须写进 20 章与 05 章）** `[建议]`：
+1. **决策层**（可数据）：选目标、触发条件、权重、优先级、冷却（本 DSL）。
+2. **条件层**（可注册变体）：谓词原子（`Tag`、`Hunger`、`Dist`、`HasEffect`…），新增谓词改 Rust 枚举 + 反序列化，不改规则。
+3. **执行层**（代码）：移动、寻路、伤害结算、事务提交——规则只发 `Effect`，不直接写世界（符合草案 05 的“并行只产 Intent、串行提交”）。CDDA 的教训是“数据只驱动了目标选择，`mon::plan/move` 里仍是硬编码”（`18-cataclysm-dda:reports/18-cataclysm-dda/APPENDIX.md` 未验证项 4），所以**新行为维度出现时不要假定只改 JSON**。
+
+### 3.2 DSL 语法草案（RON 内嵌）
+
+```text
+rule        := "RuleDef(" field,* ")"
+field       := "id:" ident | "on:" trigger | "when:" cond | "then:" "[" effect,* "]"
+             | "priority:" int | "weight:" num | "cooldown:" int | "tags:" "[" ident,* "]"
+             | "source:" source
+trigger     := "Tick(every:" int ")" | "Event(" ident ")" | "Enter(" ident ")" | "Leave(" ident ")"
+             | "Contact" | "Death" | "Timer(" int ")" | "Zone(" ident ")"
+cond        := "True" | "False" | "All([" cond,* "])" | "Any([" cond,* "])" | "Not(" cond ")"
+             | "Tag(" ident ")" | "HasTag(" role "," ident ")" | "Trait(" ident ")"
+             | "Hunger(" cmp ")" | "Energy(" cmp ")" | "HealthPct(" cmp ")" | "Age(" cmp ")"
+             | "Altitude(" int "," int ")" | "InBiome(" ident ")" | "Layer(" ident ")"
+             | "Dist(" role "," cmp ")" | "CanSense(" role ")" | "CanReach(" role ")" | "CanContact(" role ")"
+             | "HasEffect(" ident ")" | "Immune(" ident ")" | "Resist(" dmgtype "," cmp ")"
+             | "Time(" enum ")" | "Season(" enum ")" | "Weather(" enum ")" | "Biome(" ident ")"
+             | "PackSize(" cmp ")" | "LineOfSight(" role ")" | "Chance(" num ")"
+             | "Exists(" selector ")" | "First(" selector "," cond ")" | "Count(" selector "," cond ")"
+             | "Math(" expr ")" | "EventArg(" ident ")" | "OnFire" | "InWater" | "Night" | "Day"
+             | "Wounded" | "Armed" | "Domesticated" | "TamedBy(" role ")" | "IsSapient" | "IsMythic"
+cmp         := ("<="|"<"|"="|">="|">") num
+selector    := "Self" | "Target" | "Nearest(" ident "," radius ")" | "AllIn(" radius "," cond ")"
+             | "Allies(" radius ")" | "Enemies(" radius ")" | "Prey(" radius ")" | "Killer" | "Parent" | "Child"
+effect      := "Damage(" dmgtype "," expr ")" | "Heal(" dmgtype "," expr ")" | "Kill(" cause ")"
+             | "ApplyEffect(" ident "," prob "," duration ")" | "RemoveEffect(" ident ")"
+             | "AddTrait(" ident ")" | "RemoveTrait(" ident ")"
+             | "SetIntent(" intent ")" | "PushIntent(" intent "," role "," ttl ")" | "ClearIntent"
+             | "MoveTo(" selector ")" | "Flee(" selector "," speed ")" | "Teleport(" role "," radius ")"
+             | "Spawn(" ident "," count "," radius ")" | "Summon(" ident "," count ")"
+             | "Transform(" ident ")" | "Polymorph(" ident ")" | "Grow(" ident ")"
+             | "Ignite(" role "," prob ")" | "Extinguish(" role ")" | "Spread(" field "," radius "," rate ")"
+             | "Hurt/" | "Emit(" event ")" | "Log(" rule_id "," text_key ")" | "Consume(" item "," count ")"
+             | "Produce(" item "," count ")" | "GiveBelief(" role "," subject "," ttl ")"
+             | "AddMorale(" expr ")" | "SetFlag(" ident ")" | "ClearFlag(" ident ")"
+             | "Chain(" effect,* ")" | "Choose(" effect,* ")" | "Chance(" prob "," effect ")"
+             | "If(" cond "," effect "," effect ")" | "ForEach(" selector "," effect ")"
+             | "Once(" id "," effect ")" | "WithCooldown(" id "," ticks "," effect ")"
+```
+
+**求值语义（写死）** `[建议]`：
+- `All([...])` 按序短路；`Not(x)` 只有 x 为假时真；`Chance(p)` 使用确定性流 `stream(seed, SystemId::Rule, subject, tick, hash(rule_id))`，同一规则同 tick 同主体结果可重放（草案 02 §5）。
+- `then` 按序执行；任一效果 `Kill` 后后续效果不再作用于该主体（与 CDDA 的 `death_function` 分槽一致）。
+- `priority` 全局同事件内降序、同优先级按 `(rule_id, subject_id, target_id)` 升序稳定排序（草案 05 §3.4）。
+- `cooldown` 以 `(rule_id, subject, Option<target>)` 为键的环形表，tick 粒度，不占 `HashMap`（用 `Vec<(u32,u16)>` 槽位）`[建议]`。
+- 未命中任何规则不做任何事（fail-closed），不抛异常；非法规则在加载期 `validate()` 报错（不是运行时）。
+
+### 3.3 五类规则载体（与任务要求逐项对应）
+
+| 载体 | 数据形态 | 例子 | 装载位置 | 证据锚点 |
+|---|---|---|---|---|
+| **① 事件触发规则** | `RuleDef(on: Event("damaged"))` 等 | 受伤→记 attacker→反击或逃；进食→传播疾病 | `rules/events/*.ron` | 草案 05 §3.3 抢占表；KeeperRL `GameEvent` 24 变体事件总线（`07-keeperrl:reports/07-keeperrl/ESSENCE.md` 精华 11）；SS14 定向事件总线按原型分发表（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533,562`） |
+| **② 特质标签** | `trait` 定义 = 可逆效果束 + 冲突 + 遗传率；`tags` 驱动规则匹配 | `venomous`（攻击附毒）、`flying`（免地面陷阱）、`pack`（群猎加成）、`domesticable`（可驯化） | `data/traits.ron` | Neighborly `traits.json`：51 条特质含 `effects`（`StatBuff/IncreaseSkill/AddLocationPreference/AddSocialRule`）、`preconditions`（6 种）、`conflicts_with`、`inheritance_chance_single/both`（`27-neighborly:src/neighborly/plugins/data/traits.json`、`effects/effects.py:27-249`、`preconditions/defaults.py:15-154`）；`effects` 的 `apply/remove` 可逆（`components/traits.py:87-107`） |
+| **③ 反应表** | 稀疏三元组 `(source_tags, target_tags, channel) → ReactionEntry`；编译进倒排 | 捕食/被捕食、共生、寄生、恐惧、驯化、战斗克制 | `relations/*.ron`（草案 05 §4.1 的升级版） | KeeperRL `VillageBehaviour` 13 种 `AttackTrigger` 概率上界（`07-keeperrl:village_behaviour.cpp:169-256`）；Goblin Camp `factions.dat` 的 `goals × goalSpecifiers`（`factions.dat:1-98`）；DwarfCorp `NaturalEnemies` 数组（`Herbivore.json`） |
+| **④ 免疫/抗性矩阵** | 每 `CreatureDef.armor`（8 通道）+ 全局 `DamageType` 表（20 种）+ `immune_flags`；规则用 `Immune(x)`/`Resist(x, >= n)` 查询 | 火元素 `fire:100`、亡灵 `holy:-20`、亡灵 `poison:100`、石像 `pierce:50`；CDDA 伤害类型自带 `immune_flags` | `data/damage_types.ron` + 每个 `CreatureDef.armor` | CDDA `damage_types.json`（20 条，`bash` 带 `immune_flags.character:["BASH_IMMUNE"]`）；Goblin Camp `resistances {physical magic poison bleeding}`（`creatures.dat:15-20`）；Thrive `membranes.json` 的 `PhysicalResistance/ToxinResistance`（`23-thrive:simulation_parameters/microbe_stage/membranes.json`）；KeeperRL `permanentEffects` 的 `FIRE_IMMUNITY/RANGED_VULNERABILITY`（`creatures.txt:1319-1324`） |
+| **⑤ 状态效果 Buff/Debuff** | `StatusEffectDef { id, category, stacking, duration, max_stacks, tick_effect, on_apply, on_expire, resist_channel, contagion, dispel_by, visual }` | `burning`、`bleeding`、`poisoned`、`feared`、`stunned`、`wet`、`freezing`、`blessed`、`cursed`、`plagued` | `data/status_effects.ron` | KeeperRL `buffs.txt` 76 条：`startEffect = IncreaseAttr DAMAGE 30`、`endEffect = ... -30`、`tickEffect = Heal {FLESH 0.01}`、`combatConsumable`、`canWishFor`、`color`（`07-keeperrl:data_free/game_config/buffs.txt:1-12,27-37`）；Goblin Camp `StatusEffect.cpp` 以 `cooldown/statChanges[]/resistanceChanges[]/damage/contagionChance/applicableResistance` 建模（`09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28-310`，`contagionChance` 见 `:35,64,270`）；CDDA `effects.json` `effect_type`（`flags: ["CANNOT_MOVE"]`、`rating: "bad"`） |
+| **⑥ 地形/天气修正** | `TerrainMod` / `WeatherMod` 两张稀疏表：`(biome | tile_kind | weather | season) × tag → Modifier[]`（速度、vision、hunger、fear、隐蔽、着火率）；另可写 `RuleDef(on: Tick, when: InBiome("desert"), then: ...)` | 雨→火熄灭、湿→火伤减半；雪地→视距×0.7、狼隐蔽+0.3；沙漠→昼热夜寒、耐力消耗×1.3；暴风→飞行速度×0.6；沼泽→移动×0.6、疾病传播×1.5 | `data/terrain_mods.ron`、`data/weather_mods.ron` | Goblin Camp `Fire.cpp:84-88` 用全局风向决定火蔓延方向（`09-goblin-camp:Source/Mechanism/Fire.cpp:84-88`）；`04-songs-of-foss` 42 群系表与 `diet-breadth-model.lua` 的 NPP 气候权重；Ashfolk 灾害 `HazardMap` 被动物与人类共用（`01-ashfolk:reports/01-ashfolk/ESSENCE.md` 精华 8）；Powder Toy 四阈值相变 + 概率门（`20-powder-toy:reports/20-powder-toy/SUMMARY.md` 精华 3） |
+
+**特质规则的可逆性**：Neighborly 的 `StatBuff` 在 `apply` 时加 `StatModifier(source=self)`、`remove` 时按 `source` 移除（`27-neighborly:src/neighborly/effects/effects.py:55-76`），是“可撤销”的正确姿势。本体系要求所有 `AddTrait` 的 `then` 必须能由 `on_expire` 的逆操作撤销；校验器检查特质有 `remove`。
+
+### 3.4 示例规则（24 条，RON 草拟；每条标来源）
+
+> 约定：`Self`=规则主体，`Other`=事件对象（如攻击者/猎物/邻居），`Target`=显式目标；`[R]` 表示被引用项目先例。
+
+```ron
+// R-01 捕食：狼式捕食者追猎小型猎物（模板，可由标签对展开成千百条）
+RuleDef(id: "r_predation_pursue", on: Tick(every: 8), priority: 100, weight: 0.8,
+  when: All([Tag("carnivore"), Hunger(> 0.30), Not(HasEffect("sated")),
+             Exists(Nearest(Tag("prey"), 9), CanSense(Other)),
+             Dist(Other, <= 9), LineOfSight(Other)]),
+  then: [PushIntent("hunt", Other, 120), Log("rule", "creature.reason.hunt")],
+  tags: ["predation", "derived"], source: Derived("tpl_predation"))       // 依据：草案 05 §4.1；KeeperRL 效用行为栈（monster_ai.cpp:1224-1262）
+
+// R-02 被捕食：猎物感知到捕食者且进入恐惧半径 → 逃
+RuleDef(id: "r_prey_flee", on: Event("sense"), priority: 200, weight: 1.0,
+  when: All([Tag("prey"), CanSense(Other), TagOf(Other, "predator"), Dist(Other, <= 8), Not(HasEffect("berserk"))]),
+  then: [PushIntent("flee", Other, 150), ApplyEffect("panicked", 0.5, 60)],
+  tags: ["predation", "fear"], source: Derived("tpl_fear"))               // 依据：草案 05 §3.2 逃离进入/退出；Ashfolk fear.ts
+
+// R-03 群猎：狼群 ≥2 只才猎大型猎物
+RuleDef(id: "r_pack_hunt_large", on: Tick(every: 8), priority: 110, weight: 0.6,
+  when: All([Tag("pack"), Tag("predator"), Hunger(> 0.45), PackSize(>= 2), CanSense(Other),
+             TagOf(Other, "large_prey")]),
+  then: [PushIntent("hunt", Other, 120), ApplyEffect("pack_fervor", 0.3, 80)],
+  tags: ["predation", "pack"], source: Handwritten)                        // 依据：Goblin Camp Pack 行为；草案 05 §4.1 PackAtLeast(2)；Ashfolk BeastInstincts
+
+// R-04 群聚分离：同坐标个体以 ID 派生方向散开（boids 分离永远开启）
+RuleDef(id: "r_boids_separate", on: Tick(every: 2), priority: 50, weight: 1.0,
+  when: All([Dist(Other, < 1.5), SameSpecies(Other)]),
+  then: [SteerAway(Other, 0.5), Emit("sep_jitter")],
+  tags: ["movement", "flock"], source: Handwritten)                        // 依据：草案 05 §5.2；KeeperRL 龙群重叠反例
+
+// R-05 领地护幼：幼体被袭且有亲缘 → 攻击或带幼体撤离
+RuleDef(id: "r_protect_young", on: Event("damaged"), priority: 300, weight: 1.0,
+  when: All([Exists(Child, Wounded), Dist(Child, < 6), Tag("parent")]),
+  then: [If(Hunger(< 0.9), PushIntent("fight", Other, 60), PushIntent("lead_away", Child, 80))],
+  tags: ["social", "defense"], source: Handwritten)                        // 依据：草案 05 §3.3 抢占 2 级
+
+// R-06 火恐惧：看到/接触明火 → 逃（火对不同类目权重不同）
+RuleDef(id: "r_fire_fear", on: Event("sense"), priority: 180, weight: 1.0,
+  when: All([Any([Tag("herbivore"), Tag("pack"), Not(Tag("fire_immune"))]), CanSenseZone("fire", 6),
+             Not(Tag("aquatic_only"))]),
+  then: [PushIntent("flee", Zone("fire"), 90), ApplyEffect("feared", 1.0, 90)],
+  tags: ["fear", "fire"], source: Handwritten)                             // 依据：CDDA `fear_triggers: ["FIRE","HURT",...]`（bird.json mon_bird_flying_base）；草案 05 抢占 0 级
+
+// R-07 龙低飞恐惧：龙进入 LowFly 且高度 ≤20m、半径 12 内食草动物逃
+RuleDef(id: "r_dragon_lowfly_terror", on: StateEnter("low_fly"), priority: 220, weight: 1.0,
+  when: All([Tag("mythic"), Altitude(0, 20)]),
+  then: [ForEach(AllIn(12, Tag("herbivore")), PushIntent("flee", Self, 150)),
+         Log("myth", "event.dragon_lowfly")],
+  tags: ["mythic", "fear"], source: Handwritten)                          // 依据：草案 05 §6.2 恶龙状态表；KeeperRL RED_DRAGON `FIRE_IMMUNITY`/aura 思路
+
+// R-08 亡灵克制：神圣伤害对亡灵 ×1.5，并阻止其复生
+RuleDef(id: "r_holy_vs_undead", on: Event("damage_calc"), priority: 90, weight: 1.0,
+  when: All([Tag("undead"), DamageType("holy")]),
+  then: [ScaleDamage(1.5), ApplyEffect("smoldering_light", 0.5, 40), ClearFlag("reanimation_pending")],
+  tags: ["combat", "counter"], source: Handwritten)                        // 依据：KeeperRL `hatedByEffect`/`FIRE_IMMUNITY`、CDDA damage_type 系统
+
+// R-09 火元素：火焰伤害免疫并回血；遇水/冰则转化（元素反应，见 §4）
+RuleDef(id: "r_fire_elemental_water", on: Event("damaged"), priority: 400, weight: 1.0,
+  when: All([Tag("elemental"), Tag("fire"), DamageType("water")]),
+  then: [ApplyEffect("quenched", 1.0, 120), Transform("steam_wisp"), Spawn("steam_cloud", 3, 1)],
+  tags: ["elemental", "reaction"], source: Handwritten)                    // 依据：Goblin Camp `fire elemental` 与 `spells.dat`；Powder Toy 相变四阈值
+
+// R-10 雷电传导：雨/湿地面上的目标受雷电伤害 ×1.5 且麻痹
+RuleDef(id: "r_lightning_wet", on: Event("damage_calc"), priority: 95, weight: 1.0,
+  when: All([DamageType("lightning"), Any([HasEffect("wet"), Biome("swamp"), Weather("rainstorm")])]),
+  then: [ScaleDamage(1.5), ApplyEffect("stunned", 0.4, 20)],
+  tags: ["combat", "element"], source: Handwritten)                         // 依据：Powder Toy/Sandspiel 导电与湿格；SS14 反应表能量守恒
+
+// R-11 疾病传播：邻近感染个体打喷嚏/撕咬 → 接触传染
+RuleDef(id: "r_spread_plague_contact", on: Contact, priority: 120, weight: 0.25,
+  when: All([HasEffect("plagued"), TagOf(Other, "mammal"), Not(TagOf(Other, "undead")),
+             Not(ResistOf(Other, "poison", >= 50)), Not(HasTag(Other, "immune_plague"))]),
+  then: [ApplyEffectTo(Other, "plagued", 1.0, 600), Log("rule", "disease.contagion")],
+  tags: ["disease", "spread"], source: Derived("tpl_contagion"))           // 依据：Goblin Camp StatusEffect `contagionChance/applicableResistance`（StatusEffect.cpp:35-36,270）；CDDA 用 `special_attacks` 传播；DwarfCorp `DiseaseToSpread: "Rabies"`（Bat.json）
+
+// R-12 疾病火攻：燃烧状态在密集人群中以概率扩散（火的传播）
+RuleDef(id: "r_fire_spread", on: Tick(every: 4), priority: 60, weight: 0.08,
+  when: All([HasEffect("burning"), Any([Biome("pine"), Biome("grove"), Biome("rainforest"), Tag("flammable")]),
+             Weather("dry"), Not(Weather("rain"))]),
+  then: [PickNeighbor(1, 4, ApplyEffect("burning", 1.0, 30), require: Any([Tag("plant_like"), HasEffect("wet") == false]))],
+  tags: ["fire", "spread"], source: Handwritten)                           // 依据：草案 04 §4 火蔓延；Goblin Camp Fire.cpp:84-88 风向；04 章 `wind_down=3.0` 等参数
+
+// R-13 驯化：喂食+低恐惧+幼体 → 成为宠物
+RuleDef(id: "r_tame_feed", on: Event("fed_by"), priority: 80, weight: 1.0,
+  when: All([Tag("domesticable"), Any([Tag("young"), Dist(Other, < 2)]), Not(HasEffect("feared"))]),
+  then: [If(Chance(0.15), Chain([SetFlag("tamed_by_player"), AddTrait("pet"), ClearIntent])),
+         PushIntent("approach", Other, 40)],
+  tags: ["tame", "social"], source: Handwritten)                           // 依据：草案 05 关系表 `FearIfArmed`；DwarfCorp `LikedResources`；Goblin Camp `friendly` tag/`friends`
+
+// R-14 共生：清洁鱼为鲨鱼清除寄生虫，鲨鱼不攻击它
+RuleDef(id: "r_cleaner_symbiosis", on: Contact, priority: 150, weight: 1.0,
+  when: All([Tag("cleaner_fish"), TagOf(Other, "predator"), Not(HungerOf(Other, > 0.9))]),
+  then: [RemoveEffectFrom(Other, "parasites"), Heal(Other, "hp", 5), SetFlag("protected_by", Other)],
+  tags: ["symbiosis"], source: Handwritten)                                // 依据：草案 05 关系表仅有 Fear/Hunt/Pack/Raid，缺共生/寄生 → 本体系新增（见 §4.1）
+
+// R-15 寄生：寄生虫附着宿主，按 tick 吸血并降低体力
+RuleDef(id: "r_parasite_attach", on: Contact, priority: 100, weight: 0.4,
+  when: All([Tag("parasite"), TagOf(Other, "host"), Not(HasEffectOf(Other, "parasitized"))]),
+  then: [ApplyEffectTo(Other, "parasitized", 1.0, 3600), SetFlag("attached_to", Other),
+         ChangeSize(0.6), DisableIntent],
+  tags: ["parasite"], source: Handwritten)                                 // 依据：与 R-14 成对；疾病/寄生的可逆（on_expire 移除）
+
+// R-16 亡灵转化：被亡灵击杀的哺乳动物按概率变为僵尸
+RuleDef(id: "r_undead_rise", on: Event("killed_by_tag:undead"), priority: 70, weight: 0.25,
+  when: All([Tag("mammal"), Not(Tag("holy")), Not(Weather("sunny"))]),
+  then: [SpawnCorpseVariant("zombie_of", Self), ApplyEffect("rot", 1.0, 300)],
+  tags: ["undead", "transform"], source: Handwritten)                      // 依据：CDDA `zombify_into`/`fungalize_into`/`burn_into` 字段（monster JSON）；Goblin Camp `Undead` 阵营
+
+// R-17 吸血鬼怕阳光：白天且露天 → 持续灼烧，离开阴凉停止
+RuleDef(id: "r_vampire_sunburn", on: Tick(every: 20), priority: 85, weight: 1.0,
+  when: All([Tag("vampire"), Day, Not(InShade), Weather("clear")]),
+  then: [Damage("holy", 4), ApplyEffect("weakened", 0.5, 40), PushIntent("seek_shade", None, 30)],
+  tags: ["undead", "weather"], source: Handwritten)                        // 依据：Goblin Camp `feral vampire`；KeeperRL `VAMPIRE`；草案 05 天气修正
+
+// R-18 龙息点燃：火焰吐息命中可燃地块，点燃并蔓延
+RuleDef(id: "r_dragon_breath_ignite", on: Event("ability:fire_breath"), priority: 100, weight: 0.8,
+  when: All([Tag("dragon"), Any([Biome("pine"), Biome("grove"), TagOf(Other, "flammable")])]),
+  then: [Ignite(Other, 0.8), Spread("fire", 3, 0.4), Log("rule", "myth.fire_breath")],
+  tags: ["mythic", "fire"], source: Handwritten)                           // 依据：KeeperRL RED_DRAGON `spells: fire breath`（creatures.txt:1330）；草案 04 火模型
+
+// R-19 海怪翻船：船进入 24 格且深度足够 → 浮现；靠近 1.5 格掷骰翻船
+RuleDef(id: "r_kraken_surface", on: Tick(every: 10), priority: 130, weight: 1.0,
+  when: All([Tag("kraken"), Depth(>= 8), CanSenseTarget("vessel"), Dist(Target, <= 24)]),
+  then: [SetState("surface"), Emit("kraken_surfaced"), PushIntent("strike_vessel", Target, 600)],
+  tags: ["mythic", "naval"], source: Handwritten)                          // 依据：草案 05 §6.3 海怪状态表；"空港不产生虚假损失"测试
+
+// R-20 风元素/飞行天气修正：暴风天飞行速度 ×0.6、转向减半
+RuleDef(id: "r_flight_storm_penalty", on: Tick(every: 20), priority: 40, weight: 1.0,
+  when: All([Tag("flying"), Weather("storm")]),
+  then: [MultiplySpeed(0.6), ApplyEffect("buffeted", 0.3, 40)],
+  tags: ["weather", "movement"], source: Handwritten)                     // 依据：Goblin Camp wind 影响弹道（Fire.cpp）；草案 05 §5.4 层速度
+
+// R-21 迁徙：季节切换且群规模 ≥ N → 向目标群系迁移
+RuleDef(id: "r_migrate_season", on: Event("season_changed"), priority: 55, weight: 0.9,
+  when: All([Tag("migratory"), Season(Any: [Autumn, Spring]), PackSize(>= 4), InBiome("tundra")]),
+  then: [SetGoal("migrate", Biome("taiga")), PushIntent("migrate", None, 2400), ApplyEffect("travel_worn", 0.2, 300)],
+  tags: ["migration"], source: Handwritten)                                // 依据：草案 04 §8.2 迁徙；草案 05 §6.7 `roc` 迁徙；SongsOfFOSS 季节农业/迁徙
+
+// R-22 领地驱逐：非同类进入领地且非捕食关系 → 威吓
+RuleDef(id: "r_territorial_display", on: Enter("territory"), priority: 75, weight: 0.7,
+  when: All([Tag("territorial"), Not(SameSpecies(Other)), Not(TagOf(Other, "pack_mate")),
+             Not(TagOf(Other, "predator"))]),
+  then: [Emit("threat_display"), ApplyEffectTo(Other, "intimidated", 0.6, 60), PushIntent("patrol", None, 80)],
+  tags: ["social", "territory"], source: Handwritten)                      // 依据：Goblin Camp factions 的 `aggressive`/`friends`；WB `kingdom.wild`
+
+// R-23 元素反应：火 + 水 → 蒸汽（体积膨胀、熄灭火焰、生成云）
+RuleDef(id: "r_elem_fire_water", on: Contact, priority: 500, weight: 1.0,
+  when: All([Tag("fire"), HasTag(Other, "water")]),
+  then: [Extinguish(Self), ApplyEffect("scalded", 0.8, 30), Spawn("steam_cloud", 4, 1)],
+  tags: ["element", "reaction"], source: Handwritten)                      // 依据：Powder Toy/Sandspiel 元素表与反应；SS14 `ReactionPrototype`（Reactants→Products→Effects）
+
+// R-24 文化/恐惧传播：目睹神话生物/灾难者把恐惧写入邻居与口碑（消息扩散）
+RuleDef(id: "r_rumor_fear_spread", on: Event("witnessed:mythic"), priority: 65, weight: 0.5,
+  when: All([Tag("sapient"), Distance(Other, <= 8), Not(HasEffect("terrified_myth"))]),
+  then: [ApplyEffect("terrified_myth", 1.0, 600), GiveBelief(Other, Self, 600),
+         ForEach(Allies(6), GiveBelief(Other, Self, 300, confidence: 0.6))],
+  tags: ["culture", "fear", "spread"], source: Handwritten)                // 依据：草案 05 §2.3 转告与置信度衰减；Neighborly 事件影响关系（-70/-90）与观察者传播（reports/28-cultivation-world-sim SUMMARY 精华 4）
+```
+
+**24 条规则覆盖**：捕食(01/02/03)、移动群聚(04)、防御(05)、恐惧(06/07)、战斗克制(08/09/10/17)、疾病传播(11/12/16/24)、驯化(13)、共生/寄生(14/15)、神话(07/18/19)、天气/地形(10/12/17/20/21)、领地(22)、元素反应(09/23)、文化传播(24)。全部为**闭合变体组合**，不含任意脚本。
+
+### 3.5 “数万条”如何从 24 条变成 20,000–50,000 条
+
+```text
+顶层手写规则（含模板）：        ≈   800 – 1,200 条（20 章主体）
+标签对展开（模板实例化）：      ≈ 6,000 – 12,000 条
+  · 例：predation 模板 × (carnivore 标签 ~45 × prey 标签 ~110 × 2 变体) → 约 9,900 条
+  · 例：fear 模板 × (prey 标签 ~120 × threat 标签 ~30) → 约 3,600 条
+状态效果 × 抗性/免疫实例化：    ≈ 3,000 – 6,000 条（60 buff × 60 物种×抗性通道）
+地形/天气修正（map cells ↔ tag）：≈ 2,000 – 5,000 条（26 生境 × 40 tag × 2 天气/季节覆盖）
+元素反应（12 元素 × 12 × 条件）：≈ 1,000 – 2,000 条
+疾病/寄生传播（30 病 × 易感物种）：≈ 700 – 1,500 条
+掉落/采集/狩猎表：              ≈ 600 – 1,000 条
+神话/技能/能力（80 ability × ~3 条件/效果）：≈ 500 – 1,200 条
+变体/成长阶段补丁实例化：       ≈ 1,500 – 3,000 条
+─────────────────────────────────────────────
+合计（编译后可求值规则）：       ≈ 16,000 – 33,000 条（含子句展开后约 40,000–60,000）
+```
+
+`[设计估算]` 上述数字以“编译后每条规则 = 一个 `(trigger, subject_cond, effect)` 闭合条目”计；**不是手写量**。手写量控制在 1,000 条左右、由 20 章分 5 个文件维护（`rules/predation.ron`、`rules/combat.ron`、`rules/elements.ron`、`rules/social.ron`、`rules/myth.ron`）。**关键架构决定**：`Derived` 规则在编译期展开成扁平的 `CompiledRule` 数组，运行时不解析模板（否则每 tick 有字符串/枚举分发成本）；保留 `source` 以便 `rule_id` 回溯源模板。`[建议]`
+
+### 3.6 规则装载、校验与确定性
+
+- **静态校验**（加载期）：`id` 唯一；`on` 的 `Event("x")` 必须在事件注册表里；`when`/`then` 里引用的 `effect id`、`trait id`、`biome id`、`item id`、`loc key` 必须存在；`weight ∈ [0,4096]`、`priority ∈ [-1000,1000]`、`cooldown ∈ [0,65535]`；`Derived` 的模板必须存在；规则内禁止 `Not(Not(...))` 与恒真/恒假（`True`/`False` 只在测试模板里）。
+- **确定性**：规则求值不依赖 `HashMap` 迭代顺序；所有随机用 `stream(seed, SystemId::Rule, subject, tick, salt)`（草案 02 §5.1）；效果提交走草案 05 的裁决四元组 `(tick, phase, priority, id)`。
+- **热重载**：只影响新世界或显式“应用”操作（草案 02 §7）；世界记录 `data_hash`，不一致提示（草案 02 §7 末条）。
+- **与 05 草案的关系**：草案 05 的 `Relations` 表 + `When` 枚举 + 8 个 `IntentKind` 是本文 DSL 的**真子集**（R-01/02/03 即可由它表达）；升级路径见 §8 CR-02/CR-07：把 `When` 扩展为通用 `Condition`，把 `(from,to,kind,when,range,weight)` 保留为 `ReactionTable` 的稀疏行，语义不变、数据向后兼容。
+
+---
+
+## 4. 交互矩阵设计
+
+### 4.1 六类交互语义（关系种类表）
+
+| 交互类 | 方向 | 语义/关键字段 | 数据载体 | 存储键 | 代表规则 |
+|---|---|---|---|---|---|
+| **捕食 / 被捕食** | 有向（A→B 吃；B 的反向由推导得出） | `Hunt`: `range`, `when(Hunger, PackAtLeast…)`, `weight`, `tier` | `ReactionTable` 稀疏行 + 由 `diet`/`prey_of` 自动推导 | `(src_tag, dst_tag, Hunt)` 与 `(species_A, species_B)` 两级 | R-01/02/03 |
+| **共生 / 寄生** | 有向（受益方→宿主/寄主）；可对称化为 Commensal | `Symbiosis { benefit_a, benefit_b, break_cond }`；`Parasite { drain_rate, attach_slot, cure }` | `ReactionTable` 新 `kind`（草案 05 关系表目前只有 Fear/Hunt/Pack/Raid/FearIfArmed/Scavenge，**缺这两类**） | `(src_tag, dst_tag, Symbiosis/Parasite)` | R-14/15 |
+| **恐惧 / 驯化** | 有向（A 怕 B；A 被 B 驯化） | `Fear { range, weight, when }`；`Domesticate { item, chance, age, becomes_tag }` | `ReactionTable` + `CreatureDef.tame` | 与上同 | R-06/07/13/22 |
+| **传播（疾病/火/文化）** | 无源向，按“携带者 → 易感/可燃/可闻”扩散；有 `rate, radius, decay, immunity` | `SpreadDef { channel: Disease|Fire|Culture|Rumor, rate, radius, passive_decay, require, block_by }` + `StatusEffect.contagion` | `rules/spread.ron`；运行期用“活跃源集合”事件驱动 | 按 `channel × tag` 建向量表；火/疾病走网格活跃集 | R-11/12/16/18/24 |
+| **战斗克制** | 有向（攻击方伤害类型 → 受击方抗性通道） | `damage_type`（20 种）× `armor`（8 通道）矩阵；`immune_flags`；克制倍率 | `CreatureDef.armor` + `damage_types.ron` + 规则 `ScaleDamage` | 每个 `CreatureDef` 内置一个 `[i16; 8]` 数组（热数据） | R-08/09/10/17 |
+| **元素反应** | 对称（接触的两种元素/状态） | `Reaction { a_tag, b_tag, result: Effect[], requires: (temp, wet, …) }` | `data/element_reactions.ron` | `(elem_a, elem_b)` 规范序哈希表 + 编译为位图 | R-09/23 |
+
+> 草案 05 §4.2 的对称性校验继续适用并扩展：`Hunt(A→B)` 必须 ⇔ `diet[A]` 含 `Prey(B)`；`Fear(A→B)` 不要求反向；`Pack` 双向；新增 `Symbiosis` 需双向条目；`Parasite` 单向；`Domesticate(A→B)` 要求 B 有 `tame` 字段。`[建议]`
+
+### 4.2 稀疏存储：不要 N×N 稠密矩阵
+
+300 个物种两两成对 = 44,850 个无序对；若每对每种关系存一条 16 字节记录则 ~4.5 MB（4 种关系 ~18 MB）——不算大但也不小，而且**绝大多数对为空**（不同栖息地的物种永不交互）。`[归纳]` 采用三层稀疏：
+
+1. **物种级稀疏行**：`BTreeMap<(SpeciesId, SpeciesId), SmallVec<[RelRow; 2]>>`（与草案 05 §4.3 一致）；每行 `RelRow { kind: RelKind, range: u16, weight: Q12, when: CondId, rule: RuleId }`，约 12–16 字节。运行期只读，启动时冻结为排序 `Vec` 以便二分。
+2. **标签级规则**：真正驱动“数万规则”的是 `(subject_tag, target_tag)` 索引，而非物种对。例：“所有 `carnivore` 追所有 `prey`（若在 9 格内）”。这类规则按三元组 `(on_type, a_tag, b_tag)` 进倒排。
+3. **原型级预编译表**（SS14 式）：同一组件的实体组合共享一份处理器列表。本体系：同一 `(CreatureDef, 目标 tag 集合)` 共享候选规则列表，按 `def_id` 缓存（见 §4.4）。
+
+**位集压缩** `[建议]`：把最热的 ≤ 64 个 `Tag` 映射为 `u64` 位；每个 `CreatureDef` 预计算 `tag_bits: u64`；每条规则预计算 `need_subject: u64`、`need_target: u64`。过滤一步 `(e.tag_bits & r.need_subject) == r.need_subject && (t.tag_bits & r.need_target) == r.need_target`，2–3 个 CPU 周期，无分支预测失败（组合循环前若 `r.need_subject == 0` 则短路为“全匹配”）。超过 64 个标签时退化到 128 位（`u128`）或二级索引；20 章需把热标签冻结为枚举并文档化（`[推断]` 约 40–60 个够用）。
+
+### 4.3 推导与显式分离（避免“写 44,850 条关系”）
+
+- **自动推导**（零手工）：`diet`/`prey_of` → `Hunt/Fear` 基线；`habitat` 交集 → 潜在交互候选（可用于图鉴“天敌”与“同域物种”）；`social.group` → `Pack` 双向；`myth_tier` → 默认 `Fear` 半径；`thermo` → 极端温度削减。
+- **显式覆盖**：`relations` 字段只写“例外与加强”（例如 `dragon → sheep` 的 `Hunt` 带 `Altitude(0,60)`；`sheep → dragon` 的 `Fear` 只在 `Seen && Altitude(0,40)`）；与草案 05 §4.1 示例一致。
+- **校验**：推导与显式必须一致（`Hunt(A→B)` 存在而 `diet[A]` 无 `Prey(B)` → `panic!`，草案 05 §4.2）；推导出的规则可被显式规则以同 `(a,b,kind)` 覆盖（显式优先，写进 `source: Handwritten`），用于调参与剧情特例。
+
+### 4.4 查询索引与事件总线（支撑数万规则的高性能求值）
+
+**四个索引 `[建议]`**：
+
+| 索引 | 键 | 值 | 构建时机 | 查询 | 证据来源 |
+|---|---|---|---|---|---|
+| `ev_index` | `EventKind`（`damaged / sense / contact / enter / die / season_changed / state_enter…`，≤ 64） | `Vec<RuleId>`（按 priority 降序） | 启动/热重载 | 事件到来 → O(1) 取规则列表 | SS14 `EntityEventBus` 按“组件组合（archetype）”缓存有序处理器数组（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs:533,562`）；KeeperRL 同步事件总线（`07-keeperrl:reports/07-keeperrl/ESSENCE.md` 精华 11） |
+| `tag_index` | `(side ∈ {Subject,Target}, Tag)` | `Vec<RuleId>` | 启动 | 预过滤/构建“规则所关心的标签全集”（每物种的 `watch_tags`） | 本文；CDDA `monster_flags.json` 的 flag 枚举思想 |
+| `pair_cache` | `(def_id, target_tag_bits)` | `&'static [RuleId]`（或偏移+长度） | 懒加载，首次遇到时构建，之后只读 | 每实体缓存候选列表；同一物种共享 | SS14 原型分发表（同上）；CDDA `string_id` `_cid/_version` 零哈希查找（`18-cataclysm-dda:src/generic_factory.h:167-182`） |
+| `spatial` | 均匀网格 `8×8` 桶（或 04 章的空间桶） | 实体/代理句柄 | 每 tick 增量维护 | `Nearest(tag, r)`、`AllIn(r)` 只扫覆盖桶，**禁止全量扫描** | 草案 04 §7.3 空间桶；Goblin Camp 每 tick 线性遍历堆积区是反例（`09-goblin-camp:reports/09-goblin-camp/SUMMARY.md` 避坑 3）；WorldBox 无二级索引的线性 `query_actors` 反例（`32-worldbox-mcp:reports/32-worldbox-mcp/REPORT.md:305`） |
+
+**事件总线（事件驱动 vs 轮询）**：
+
+```rust
+// 伪代码：事件驱动的单条规则求值（每条规则一次 O(规则条件数)）
+fn dispatch(ev: &Event, world: &World, out: &mut EffectQueue) {
+    for &rid in ev_index.get(ev.kind) {            // 已按 priority 降序、rule_id 升序冻结
+        let r = &rules[rid];
+        if !r.need_subject.matches(ev.subject_tags()) { continue; }        // 1 次位与
+        if let Some(t) = ev.target() {
+            if !r.need_target.matches(t.tags()) { continue; }             // 1 次位与
+        }
+        if r.on_cooldown(ev.subject, ev.target, world.tick) { continue; } // 环形表 O(1)
+        if !eval_cond(r.when, ev, world) { continue; }                    // 条件树短路
+        if r.weight < 4096 && rng_roll(r.id, ev, world.tick) > r.weight { continue; }
+        push_effects(r.then, ev, out);                                    // 只入队，不写世界
+        set_cooldown(r.id, ev.subject, ev.target, r.cooldown);
+    }
+}
+```
+
+- **为什么事件驱动**：绝大多数规则只关心“某类事件发生时”；典型实体每 tick 只产生 0–2 个事件。以 1024² 世界 2,500 个 LOD2+ 实体计，事件数约 300–800/tick；每条事件平均命中候选规则 5–20 条 → 约 4k–16k 次规则求值/tick（§7 给出 ms 估算）。若改为每实体每 tick 扫全部规则（`2,500 × 20,000 = 5×10^7` 次），差 3–4 个数量级。
+- **周期规则**：`on: Tick(every: N)` 不进 `ev_index`，按 rim-rs 的 `hash_offset(id)` 错峰：`(tick + hash_offset(subject_id)) % N == 0` 才触发（`06-rim-rs:crates/rimworld_sim/src/hash.rs:8-39`；同理 SS14 大气/爆炸/寻路的时间片状态机，`14-space-station-14:reports/14-space-station-14/SUMMARY.md` 精华 4）。这样把 O(N_entities) 摊到 N 个 tick 上。
+- **状态进入/离开**：`on: StateEnter("low_fly")` 由 FSM 的状态切换时产生一次事件，不每 tick 轮询（草案 05 神话状态机的事件写 `Event::Myth`，天然衔接）。
+- **防重入**：效果先写 `EffectQueue`，在串行的 commit 阶段按 `(priority DESC, rule_id ASC, subject_id ASC, target_id ASC)` 应用；同 tick 内一条规则对同一 `(subject, target)` 最多生效一次（`Once` 集合）。借鉴 SS14 的“事件处理器可在分发中安全增删组件”的教训：分布式求值不直接改结构（`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntityEventBus.Directed.cs`）。
+- **传播类（疾病/火/文化）**：不用每格扫描，用“活跃源集合”+ 每 tick 从集合抽样/扩散：疾病 = 感染个体（LOD2）或区域感染计数（LOD0）+ 接触事件；火 = 火的 `CellSet` 活跃集（Ashfolk `CellSet` 思路，`01-ashfolk:reports/01-ashfolk/SUMMARY.md` 精华 2；草案 04 §4.3 火蔓延）；文化/谣言 = 事件 + `GiveBelief` 一跳邻居（Neighborly 的 EventConsiderations 思路）`[建议]`。
+
+### 4.5 传播模型（疾病 / 火 / 文化）的字段草案
+
+```ron
+SpreadDef(
+  id: "plague_contact",
+  channel: Disease,                     // Disease | Fire | Culture | Rumor
+  carriers: [HasEffect("plagued")],     // 源条件
+  susceptibles: [Tag("mammal"), Not(HasTag("immune_plague"))],
+  process: Contact,                     // Contact | Air(radius) | Water | Soil | Event
+  radius: 1, rate_per_tick: 0.0025,     // Q12 定点
+  triggers: [Attack("bite"), Contact, Event("cough")],   // 仅在事件时掷骰，不每 tick
+  resist_channel: "poison", resist_reduces: true,
+  on_infect: [ApplyEffect("plagued", 1.0, 600), Log("rule", "disease.infect")],
+  on_recover: [AddTrait("immune_plague")],
+  max_infected: 400,                   // 预算上限，防“瘟疫团灭”失控
+)
+```
+
+- **火**：`fuel`（群系/植被）、`wind`（草案 04 `wind_down/side/up` 三向概率 + Goblin Camp 用全局风向偏移）、`wet/rain` 熄灭、`heat_nb/dry_nb` 邻域——与草案 04 §4 完全一致，新规则只负责“点燃/熄灭”事件挂钩（`Ignite/Extinguish`）。
+- **文化/恐惧**：不是物理扩散，而是 `Belief`/消息一跳转告（草案 05 §2.3 置信度 100/70/60×0.6、根事件 TTL 火 400 龙 200 海怪 200 入侵 600 谣言 1200），由 `Permissions-wise` 的 `GiveBelief` 效果写入；与 22 章“宏观历史”共用事件流。
+
+### 4.6 与草案 05 的衔接和增量改动
+
+| 草案 05 现状 | 本文的建议 | 兼容性 |
+|---|---|---|
+| `Relations([ (from, to, kind, when, range, weight) ])` 枚举 `Hunt/Fear/FearIfArmed/Pack/Raid/Scavenge` | 保留为 `ReactionTable` 风格；新增 `Symbiosis/Parasite/Domesticate/Rumor`；允许 `from`/`to` 用 `tag:` 前缀（如 `tag:carnivore`） | 现有 6 种 `kind` 与字段不变，`when` 枚举扩为 `Condition` 表达式；旧文件无需改 |
+| `When` 9 个变体 + `Not/All/Any` | 升级为 §3.2 的 `Condition` 变体集合（至少补 `Dist/CanContact/HealthPct/Age/InBiome/InWater/Weather/Season/Biome/Exists/First`） | `When` 的 9 个变体作为子集保留，反序列化兼容 |
+| `BTreeMap<(SpeciesId, SpeciesId), RelEntry>` | 保留（物种级稀疏行），另加 `tag_index`/`ev_index` 两级倒排 | 纯新增 |
+| 6 个神话状态机写在正文 | 抽为 `StateTableDef` RON（`states: [{id, on: Trigger, when, next, altitude, effects}]`），正文只留 1 个示例 | 状态表执行语义（进入条件、副作用、`Event::Myth`）完全一致 |
+
+---
+
+
+

@@ -315,4 +315,239 @@ pub enum DeathCause { Starvation, OldAge, Disease, Violence, Battle(BattleId), D
 | 05 动物/神话生物 | 威胁 `severity`、`canSense` | `safety_score`；巨兽袭击触发迁徙/难民 | 草案 §3.4 |
 | 08 聚落/政权/市场 | `SettlementId`、`RealmId`、价格/税收/救济 | 税负、口粮、工资、救济忠诚、征兵 | 见 §4 |
 
-<!-- APPEND-1 -->
+---
+
+## 3. 劳动、建造与物流（07 章）
+
+### 3.1 与基线草案的差异与修订建议总表
+
+| 编号 | 草案现状 | 缺口/风险 | 修订建议 | 优先级 |
+|---|---|---|---|---|
+| D-07-01 | §3.1 标题写"八段"，`JobPhase` 枚举实际 11 个变体（Open…Cancelled） | 文档自相矛盾，实现者不知以哪个为准 | 统一为"工单生命周期（11 态）"，并画合法迁移表；`Done/Cancelled` 为终态 | P0 |
+| D-07-02 | 单一扁平 `Job`，无子任务/前置/父作业 | 生产/建造的"取料→搬运→施工→验收"只能靠阶段硬编码，新增配方要改状态机 | 增 `JobStep` + `pre_reqs` + `parent` + `attempts`（GoblinCamp Job/Task 两级） | P0 |
+| D-07-03 | 只有物品 `reserved` 额度 | 无格位/工位/工具/容器槽预留，两人可抢同一施工位或同一把斧 | 增统一 `Reservation`（Item/Cell/Slot/Tool/Pile），带 `max_claims/expires`，释放对称 | P0 |
+| D-07-04 | 六因子打分 + `waited`；逐工单逐人 | 缺少批量匹配与工具/职业硬过滤；大聚落 O(J×W) | 候选桶 + Top-K + 每 tick 每 (priority,kind) ≤20×20 匈牙利（可退化为贪心）；加 `tool_match` 因子 | P1 |
+| D-07-05 | 四阶段建造，`BuildSite` 单格 | 无多格蓝图/朝向/变体/升级/维修；无施工优先级 | 增 `BlueprintDef`（footprint/stages/deps/cost/workers）；保留四阶段与"预留替代预付" | P1 |
+| D-07-06 | 容器 + floor/ceiling 补货；无堆区/仓储过滤 | 无 Stockpile（堆区）、无"需求再平衡/按需扩容" | 借鉴 GoblinCamp `Stockpile` demand 与 DF 堆区；容器加 `accepts` 过滤 | P2 |
+| D-07-07 | 搬运靠逐人工单；无旗路网 | 城市规模大时搬运工单爆炸、路径拥堵 | 两档方案：A 任务式搬运（默认，≤~200 工人/聚落）；B 旗-路-搬运工网络（Widelands：合并即时/分裂延迟/200 ms balance/Request-Supply-Transfer） | P1 |
+| D-07-08 | 工具只有 `Tool` + 耐久；无配方/生产链/副产物/腐败 | 加工与生产链缺数据 schema；食物不腐败会破坏经济压力 | 增 `RecipeDef`（Consume 组合、两级效率、副产物、设施、技能、科技）；食物加 `spoil_ticks` | P1 |
+| D-07-09 | 无显式调度预算/分频（只有"每步"） | 大世界工单生成与匹配会成尖峰 | 工单生成 16 tick 错相、匹配每 tick 预算、经济 40 tick；活跃集 + hash 错峰 | P0 |
+| D-07-10 | `ops` 去重表上限 65536、淘汰最旧（C-23） | 长跑/读档回放时同 `op` 可能返回不同回执 | 改为"窗口 = 当前在途 op 区间 + 最近 K 条已结算"，窗口外按 `op` 只保留摘要；入档独立段 | P0 |
+| D-07-11 | 载具 3 级船 + 陆车到岸；无航线/船队调度 | 多船多港会互相抢货/空驶 | 借鉴 Widelands 船队/航线与 `shipping_schedule`（报告已提及未逐行读，标 `[待验证]`）：航线 + 周期 + 容量 + 优先级 | P2 |
+| D-07-12 | 守恒账本 8 项（产出/进口/加工/建造/食用/损毁/外运） | 缺"腐败/磨损/工具报废"归类；`BuildSite` 等类型未登记（C-07） | 增 `spoiled`/`wear` 两栏（或归 `lost` 并注明）；类型登记到 02 附录 | P1 |
+
+### 3.2 Job/Task 模型（Rust 草案）
+
+**证据**：GoblinCamp 的 `Job` 携带有序 `tasks`、`preReqs`、`parent`、`reservedEntities/reservedSpot/reservedContainer/tool/attempts`，复合流程把搬运拆成 Pickup 子作业挂到父作业 `PreReqs()`，前置全部完成才解冻；失败/取消在析构中释放并由 `Fail()` 级联父作业 [09-goblin-camp: `Include/Goblin/Task/Job.hpp:45-160`、`Source/Task/Job.cpp:64-79,186-225`、`Source/Task/JobManager.cpp:172-214`；转引 ESSENCE 精华 1]。Widelands 用 `Request/Supply/Transfer` 三件套把需求、供给、在途变成可序列化对象 [13-widelands: `src/economy/request.cc:282-350`、`economy.h:57-110`]。rim-rs 用 `Reservation` + `Destination` 做无中央队列互斥与站位 [06-rim-rs: `reservation.rs:84-320`]。本稿综合为下列结构：
+
+```rust
+pub struct Job {
+    pub id: JobId,
+    pub kind: JobKind,                 // Fell, Mine, Haul, Build, Craft, Repair, Demolish, Retrieve, Farm, Fish, Hunt, Care, Fight, Scout, Trade, BuildShip...
+    pub priority: u8,                  // 0..255，类型基础优先级 × 玩家/议案加权
+    pub phase: JobPhase,               // 保留草案 11 态
+    pub worker: Option<PersonId>,
+    pub site: TargetRef,               // Cell / BuildId / ItemId / PileId / PersonId / VesselId
+    pub steps: SmallVec<JobStep, 4>,   // 有序执行步骤（Job/Task 两级）
+    pub step_idx: u8,
+    pub work_done: u32, pub work_need: u32,   // 实际累计 tick，只在 Working 段 +1
+    pub pre_reqs: SmallVec<JobId, 2>,  // 前置子作业（全部 Done 才解冻）
+    pub parent: Option<JobId>,         // 失败/取消时向上级联
+    pub attempts: u8,                  // 失败次数；超限则放弃并写 JobFailed
+    pub waited: u32,                   // 等待年龄（草案已有）
+    pub reserved: SmallVec<Reservation, 4>,
+    pub created_at: Tick, pub interrupted: Option<InterruptReason>,
+    pub settlement: SettlementId, pub origin: JobOrigin,  // 规划/玩家/议案/人生事件
+}
+
+pub enum JobStep {
+    GoTo(TargetRef),
+    PickUp { lot: ItemId, from: Location, qty: u32 },
+    Haul { to: Location, qty: u32 },
+    HandOver { to: Location, qty: u32 },
+    Work { ticks: u32, tool: Option<ToolKind>, skill: Option<(SkillId, u8)> },
+    Craft { recipe: RecipeId, count: u16 },
+    WaitFor { cond: WakeCond, timeout: u32 },
+    Release(TargetRef),
+}
+
+pub enum JobPhase { Open, Claimed, ToSource, PickUp, Hauling, HandOver, ToPost, Working, Acceptance, Done, Cancelled }
+
+pub enum JobEvent { Progress, Blocked(Blocked), Done, Failed(FailReason), Preempted(InterruptReason), ChildFailed(JobId) }
+```
+
+**链式任务（建造/生产/修复）**：以"建一座屋"为例：
+
+```text
+BuildJob(id=B1, kind=Build, steps=[GoTo(site), Work(...)×4 阶段], pre_reqs=[HaulJob(wood 6), HaulJob(stone 4)])
+  └─ 每个 HaulJob 由 commission 时按阶段材料生成，自带 steps=[GoTo(src), PickUp, Haul, HandOver, GoTo(site)]
+       └─ 若某 HaulJob 失败（源空/路断/超 attempts）→ 父 BuildJob 记 ChildFailed → 不删，写 Blocked 并等 wake 条件
+```
+
+**预留协议**：
+
+```rust
+pub struct Reservation { pub target: ReserveTarget, pub claimant: PersonId, pub job: JobId,
+                         pub qty: u32, pub max_claims: u8, pub expires: Tick }
+pub enum ReserveTarget { Item(ItemId), Cell(Cell), Slot { build: BuildId, idx: u8 }, Tool(ItemId), Pile(PileId) }
+```
+
+规则（综合 GoblinCamp/rim-rs/草案）：
+- `can_reserve(claimant, target, need, max_claims) -> bool` 为纯函数查询（同 claimant 去重、`max_claims` 一致、数量不超堆）[06-rim-rs: `reservation.rs:84-164`]；
+- `reserve` 幂等追加；`release_by_job(job)` 对称释放；`expires` 到期由 16 tick 巡检回收（防死锁）；
+- `Destination`（站位）与 `Item` 预留分开：工位/床位/门口站位在 job 结束后保留到被新目标替代，避免"刚离开就被抢位"的抖动（rim-rs 的 `Destination` 语义）[06-rim-rs: `reservation.rs:251-266`]；
+- 玩家/神力命令可走"忽略他人占用"的只读视图（rim-rs `think_for` 强制命令做法）[06-rim-rs: `sim.rs:3476-3483`]。
+
+**取消与抢占**：
+- `cancel_job(job, reason)`：释放全部预留 → 若手上有货，按 07 §3.4 规则"带回/落地并派 `retrieve`" → 若已送达材料留在 `Site` → 父作业收到 `ChildFailed` → 写 `JobCancelled` 事件；
+- 抢占（06 §8.2 硬触发）时当前 job 进 `Interrupted`，保留 `work_done`、`carrying`、`reserved`（工具类预留保留，物品类按规则落地/带走），写 `Abandon` 原因；**同一工单 60 tick 内不得被同一人重复抢占**（防抖）[推断]；
+- 冷却：参考 DwarfCorp 每 4 真实秒检查抢占 [08-dwarfcorp: `CreatureAI.cs:185-236`]，本作对应 40 tick。
+
+### 3.3 分配与批量匹配
+
+**草案六因子**（skill 30 / travel 20 / danger 15 / hunger 10 / urgency 15 / wait 10）保留，建议扩为八因子并整数化：
+
+```rust
+pub fn assign_score(w: &World, p: PersonId, j: JobId) -> u16 {
+    // Q0..100 整数，权重和 100
+    let skill   = w.skill_match(p, j.kind);                  // 0..100，含学徒系数
+    let travel  = (100 - (w.path.est_cost(p, j.site) * 100 / D.max_cost).min(100)) as u16;
+    let danger  = 100 - w.danger_of(j.site) as u16;
+    let hunger  = (w.roster.hunger[slot(p)] * 100 / 4096) as u16;  // Q12 → 0..100
+    let urgency = j.urgency as u16;
+    let wait    = (j.waited * 100 / D.wait_full).min(100) as u16;  // wait_full = 400
+    let tool    = if w.has_tool(p, j.kind) { 100 } else if j.kind.requires_tool() { 0 } else { 60 };
+    let role    = w.role_fit(p, j.kind);                     // 职业/专长匹配 0..100
+    (D.w_skill*skill + D.w_travel*travel + D.w_danger*danger + D.w_hunger*hunger
+     + D.w_urgency*urgency + D.w_wait*wait + D.w_tool*tool + D.w_role*role) / 100
+}
+```
+
+**批量匹配（性能关键）**：
+
+1. **候选桶**：工单按 `(kind, settlement, chunk)` 入桶；工人按 `(settlement, role, free)` 入桶；每 16 tick 由聚落错相刷新。
+2. **每 tick 每 (priority, kind) 至多 20 个作业**，取空闲工人（同聚落优先）构造 `n×m`（≤20×20）矩阵，权重 `10000 - dist*scale`，工具/技能不符减 `2000`；调用匈牙利算法求最大权匹配 [09-goblin-camp: `Source/Task/JobManager.cpp:376-518`、`KuhnMunkres.cpp:19-147`；转引 ESSENCE 精华 1]。O(n³)=8000 次基本运算/组，20 组/ tick 约 16 万次，在 0.25 ms 级预算内 [推断，需基准验证]。
+3. **小规模/紧急**：≤8 个候选时直接贪心取最大（DwarfCorp `GetBestTask` 思路）；紧急工单（火、救人）走硬抢占不经匹配。
+4. **可替换 Matcher 接口**：`trait Matcher { fn match(&self, jobs: &[JobId], workers: &[PersonId], w: &World) -> SmallVec<(JobId, PersonId), 20>; }`，先实现 Greedy，再 Hungarian（GoblinCamp 证明"有界局部最优已足够"）。
+5. **公平性**：`waited` 每步 +1，接单/取消清零；`wait_full=400` 后 wait 因子饱和为 100（草案已有，保留）；饥饿因子使"越饿越优先找粮"（草案已有）。
+6. **平局**：`(score desc, JobId asc, PersonId asc)`；禁止 `HashMap` 迭代顺序（02 §5）。
+
+### 3.4 建造：蓝图、施工阶段与材料运输
+
+**蓝图数据化**（新增 `BlueprintDef`，RON）：
+
+```rust
+pub struct BlueprintDef {
+    pub id: BuildingKind,
+    pub footprint: (u8, u8),             // 多格占地（如 2×2）
+    pub rotatable: bool,
+    pub stages: Vec<StageDef>,           // 默认四阶段：Foundation/Frame/Envelope/Roof
+    pub deps: Vec<BuildingKind>,         // 科技/建筑依赖
+    pub tech: Option<TechId>,
+    pub work_site: u8,                   // 每阶段需要同时在场的工人数
+    pub salvage: [u16; 4],               // 拆除残料千分比（0.3/0.4/0.5/0.6 → 300/400/500/600）
+    pub capacity: u16, pub indoor: bool, // 住房容量；是否封闭成房间（供 Porcupine 式温度/室温）
+    pub upgrade_to: Option<BuildingKind>,
+}
+pub struct StageDef { pub name: StageName, pub materials: SmallVec<(ItemKind, u16), 3>, pub min_workers: u8, pub progress_per_worker_tick: u8 }
+```
+
+- 保留草案四阶段表（Foundation 石 4；Frame 木 6；Envelope 木 4 石 2；Roof 木 4）与"三条件推进"（材料送达 `Site`、工人到位、依赖完成）；
+- 保留"预留替代预付"：`commission` 只加 `reserved`、`amount/loc` 不动；取消只释放额度；已送达材料落地成堆并派 `retrieve`（草案 §5.3–5.4，结构正确，**不改**）；
+- 增：**多格蓝图的每个格子**都要预留/占用（防重叠）；`rotatable` 朝向影响门口与通行；**维修**（`Repair` 工单：材料按缺失 hp 折算）与**升级**（`upgrade_to`，沿用施工阶段）；**施工优先级**（住房 > 仓库 > 工坊 > 装饰；可由议案/玩家覆盖）；
+- 部件失效（Foundation/Wall/Door/Roof）保留；建议把 `PartState` 挂到建筑格而非整栋，以便 09 的寻路缓存按格失效。
+
+### 3.5 库存、仓储、搬运与旗路网
+
+**现有草案**：`Location` 唯一位置、`transfer` 七步事务、`Receipt{accepted, blocked, wake}`、`reserved` 额度、可信在途 `inbound`、容量表、floor/ceiling 规划——这些是 07 最扎实的部分，**保留**。补齐三块：
+
+**(a) 堆区与仓储过滤（GoblinCamp/DF 证据）**：GoblinCamp 的 `Stockpile` 维护"容器需求 demand"，自动再平衡并动态扩容 [09-goblin-camp: `Source/Mechanism/Stockpile.cpp:456-529,596-645`]。建议：
+
+```rust
+pub struct Stockpile { pub id: PileId, pub cells: SmallVec<Cell, 8>, pub accepts: AcceptFilter, pub demand: u16, pub reserved_space: u16 }
+pub struct AcceptFilter { pub kinds: SmallVec<ItemKind, 8>, pub min_qty: u16, pub max_qty: u16, pub quality_min: u8 }
+```
+
+容器容量表增加"过滤/保留"两列：仓库可按 `ItemKind` 设上限与保留（如"留 40 粮作种子"），`plan` 与 `distribute_food` 都读 `free = held - reserved - earmarked`（08 §2 已有 `disposable = held - reserved` 的思路，扩展为 `earmarked`）[推断]。
+
+**(b) 运输两档方案**：
+- **A 任务式搬运（默认，草案现状）**：每次搬运是一个 `HaulJob`，适合单聚落 ≤ ~200 工人、短距（≤ 40 格）。优点是无需新数据结构、与 Job 状态机一致；缺点是长距/多聚落时工单数量 O(搬运次数) 且搬运工空驶多。
+- **B 旗-路-搬运工网络（Widelands）**：节点（旗/建筑门口）构成图，边（道路）有拥堵代价；每节点挂 `ware`/`worker` 两套经济；修路立即合并经济，拆路登记 `split_checks_` 并在 200 ms 后的 `balance` 用 A*/Dijkstra 懒判定分裂；`balance` 五阶段由逻辑命令驱动，无独立线程；`Request/Supply/Transfer` 三件套；优先级 `weighting(priority) × max(1, wait) × max(1, 30000 - cost)`，被逐出的工人记 18 s 黑名单 [13-widelands: `economy.h:57-110`、`economy.cc:127-220,723-736,1370-1390`、`request.cc:282-350`、`flag.cc:282-320,443-479`、`routeastar.h:102-169`；转引 ESSENCE 04/06]。
+- **切换判据 [建议]**：当聚落 `workforce > 200` 或跨聚落常规运输路线 ≥ 3 条时，启用"简化旗网"：只对**仓库—工地/工坊**之间的主干路建旗（不逐格建旗），`balance` 每 40 tick 跑一次；否则保持 A 档。两档共用同一 `Transfer` 事务与守恒账本，因此可渐进迁移。
+- **搬运工容量/速度**：沿用草案人手 255 单货种、陆车 1024、船 3 级；负重影响移动速度（草案 §3.4 带走减速 0.5×，保留）。
+
+**(c) 可信在途与补货**：草案 §2.2 与 08 §2 的 `trusted_inbound` 四条过滤（承运者存活、未取消、已接受、终点匹配）保留并抽为公共函数，避免 07/08 各写一份。
+
+### 3.6 工具、装备与生产配方
+
+**工具**：草案 `Tool{id, kind, durability, max, owner}` 保留。增：
+- 磨损率表 `wear_per_use: [u8; ToolKind]`（斧/镐/锤/锯/网/矛/车）；耐久归零 `broken`，可 `Repair`（耗木/矿）或替换；
+- 装备槽 `EquipSlot::{Weapon, Armor, Tool, Accessory}`，供 08 战斗与 06 护甲/保暖使用；
+- 工具预留走 `ReserveTarget::Tool(ItemId)`，领用 `transfer(site→person)` 同时 `owner = Some(p)`（草案已有），归还反向并清 `owner`。
+
+**配方（RecipeDef）**：综合 Mindustry 的 `Consume` 组合消耗与两级效率取最小 [12-mindustry: `BuildingComp.java:1950-2011`、`Consume.java:8-62`；转引 SUMMARY 精华]，Porcupine 的 `Workshop` 输入/输出槽 [10-porcupine: `Workshop.cs:177-288`]，Widelands 的生产程序 DSL（`consume/produce/callworker/return` 指令，由 C++ Action 执行，热点不进 VM）[13-widelands: `production_program.cc:1231-1410`；转引 SUMMARY 精华 4]：
+
+```rust
+pub struct RecipeDef {
+    pub id: RecipeId,
+    pub facility: BuildingKind, pub tech: Option<TechId>,
+    pub inputs: SmallVec<Consume, 3>,       // 每种原料：kind, qty, optional(是否可替代)
+    pub outputs: SmallVec<(ItemKind, u16), 2>,
+    pub byproducts: SmallVec<(ItemKind, u16, u16), 2>, // (kind, qty, permille 概率)
+    pub work_ticks: u32, pub skill: Option<(SkillId, u8)>,
+    pub spoil_ticks: Option<u32>,           // 食物/原料腐败
+    pub quality_from_skill: bool,
+}
+pub struct Consume { pub kind: ItemKind, pub qty: u16, pub optional: bool }
+// 效率 = min over 必需原料 (可用量/需求量)；一次 tick 推进 work_ticks * efficiency * tool_bonus * tech_mult / 1000
+```
+
+生产链示例（首批 8 条）[建议]：`gather→food`、`hunt→meat/hide`、`fish→food`、`farm→grain`、`mill: grain→flour`、`bake: flour+fuel→bread`、`saw: log→plank`（省木 20%）、`smelt: ore+fuel→ingot`、`craft: ingot+wood→tools/weapons`。每条配方必须登记到 `recipes.ron` 并由 `wb_data::validate()` 检查 `facility`/`tech`/`kind` 存在；食物腐败按 `spoil_ticks` 在 40 tick 经济周期结算，损耗记 `lost.spoiled`（守恒账本新增栏）。
+
+### 3.7 工作队列与调度预算
+
+| 工作 | 周期 | 相位 | 预算（1024²/2000 具名） | 手段 |
+|---|---:|---|---:|---|
+| 硬抢占/移动/交付 | 1 | 无 | 含阶段 5/6 | 单一写入点、零分配 |
+| 工单匹配（匈牙利/贪心） | 1 | `tick % 1` | ≤0.10 ms | 候选桶 + ≤20×20 组 + 每组预算 |
+| 工单生成（补货/建造/维修） | 16 | `settlement_id % 16` | ≤0.05 ms/聚落 | 只读派生库存 + 可信在途 |
+| 预留超时巡检 | 16 | `tick % 16` | ≤0.02 ms | 环形队列，不扫全表 |
+| 经济周期（补货规划/价格/分配） | 40 | `tick % 40 == 0` | ≤0.15 ms | 08 §2 的 `plan_restock/distribute_food` |
+| 仓储再平衡/堆区整理 | 40 | `tick % 40 == 0` | ≤0.03 ms | 仅变动堆区（脏标记） |
+| 旗网 `balance`（若启用） | 40 | `tick % 40 == 20` | ≤0.10 ms | 合并即时、分裂延迟、五阶段 |
+| 季归并/统计 | 100 | `tick % 100 == 0` | ≤0.05 ms | 按人聚合 |
+
+**降级**：先停用非紧急的 `plan_restock` 新单 → 提高匹配间隔 1→2 tick → 关闭旗网 `balance`（退化为任务式搬运）→ 降 LOD。必须写 `PerfDegrade` 事件。
+
+### 3.8 性能与数据结构
+
+- **SoA**：`jobs` 用 `Vec<Job>` + `free` 列表（`JobId` 含 generation），热字段（phase/worker/site/priority/waited/work_done）放平行数组；`reservations` 用 `BTreeMap<(ReserveTargetKey), SmallVec<Reservation,2>>` 或分桶哈希（按 target 类型分 5 张表）。
+- **索引**：`open_jobs_by_kind: [Vec<JobId>; K]`、`open_jobs_by_settlement`、`workers_free_by_settlement_role`；每次状态迁移维护，禁止每 tick 全表过滤（rim-rs 的 `try_issue_job` 每次全量过滤是其反例，SUMMARY 避坑 1）。
+- **路径**：用 09 的分层/流场估计距离；`assign_score` 的 `travel` 用缓存或流场估计而非逐候选 A*（rim-rs `can_reach` 逐候选 A* 是其热点，SUMMARY 避坑 1）。
+- **`ops` 去重**：改为 `ops: BTreeMap<u64, Receipt>` + `ops_floor: u64`（已归档下限）；只保留 `[min_inflight_op - slack, next_op)` 窗口，窗口外只保留回执哈希；`ops` 入档独立段（C-23）。**窗口外重复提交视为非法并 `debug_assert`**，避免"淘汰最旧"后语义漂移。
+- **内存预算**（[推断]）：10 万工单 × ~96 B ≈ 10 MB；预留 4 条/单 × 32 B ≈ 13 MB；`Receipt` 窗口 8k 条 ≈ 0.5 MB；均在 512 MiB 总预算内。
+
+### 3.9 每 tick 更新顺序与预算（07）
+
+```text
+阶段 5 adjudicate：工单竞争/预留冲突裁决（稳定排序）；玩家/议案命令优先级
+阶段 6 commit    ：PickUp/HandOver 的 transfer 原子提交；搬运移动；施工 work_done += 1；完成验收
+阶段 7 cycles    ：16 tick 工单生成/预留巡检；40 tick 补货规划/价格/分配/仓储再平衡/旗网 balance
+阶段 8 events    ：写 JobPosted/JobDone/JobFailed/BuildStageDone/TransferReceipt 摘要
+```
+
+预算见 §3.7；07 自身在默认档合计 ≤0.45 ms/tick（[推断]，需在原型基准中校准）。
+
+### 3.10 与气候/地形/网格物理的耦合接口（07）
+
+| 来源 | 接口 | 07 用法 |
+|---|---|---|
+| 03/09 地形/寻路 | `passable(cell, layer)`、`path.cost`、`column(cell)` | 搬运/施工可达性；蓝图合法性（坡度/水面/净空）；道路拥堵代价 |
+| 04 气候/季节 | `season`、`weather`、`river_flow/flow_dir` | 农时（播种/收获窗口）、渔场、航行速度与风险、施工效率（雨/冬减速） |
+| 04 火/灾害 | `Cue::Fire`、`Flood` | 工单打断、携货避险、建筑部件损伤与维修 |
+| 04/03 资源再生 | `resource_at(cell)`、再生速率 | 采集工单的产量与枯竭；`retrieve` 落货点 |
+| 10/元素物理（可选） | 房间/温度（Porcupine 房间泛洪 + 内能/质量） | 室内施工舒适度、仓库腐败（温度高 → 食物腐败加速）[推断] |
+| 06 个体 | `hunger/energy/health`、`skill`、`carrying`、`Where` | 派工评分、工伤、照护工单、死亡落货 |
+| 08 聚落/市场/科技 | `stock_policy`、`derived.tech`、`TechLocked` | 补货目标、配方/工具解锁、价格与工资 |
+
+<!-- APPEND-2 -->

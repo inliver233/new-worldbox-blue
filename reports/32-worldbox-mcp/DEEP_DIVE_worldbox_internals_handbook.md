@@ -269,4 +269,287 @@
 - `Brush.get(int, string)` 返回类型（`Brush` 还是 `BrushData`）→ 32 笔记未确定；按 `BrushData.pos` 预计算偏移与 `MapBox.loopWithBrush` 的形参推断为返回 `BrushData` 或由 ref 填充（[推断]）。
 - `GodPower.click_special_action` 的签名与语义 → 32 仅注明「不可驱动」（`PowerDelegateFields.cs:48-87`）。
 
-<!-- HANDBOOK_PART2 -->
+---
+
+## 2. 模拟循环与时间
+
+### 2.1 唯一主循环：`MapBox.updateSimulation(float pElapsed)`
+
+四仓库中**唯一**被观测到的逐帧模拟入口。34 通过在 `MapBox.updateSimulation` 上打 Prefix 并返回 `false` 来「停掉原版模拟、只保留视觉/移动子集」，其源码同时暴露了原方法的**子调用顺序**（`repos/34-worldbox-multiplayer/src/Client/Mirror/GameHooks.cs:786-861`）：
+
+```
+MapBox.updateSimulation(pElapsed)        // 34 在此 Prefix 拦截
+ ├─ EnemiesFinder.clear()
+ ├─ AnimationHelper.updateTime(pElapsed, fixedDeltaTime)
+ ├─ updateMapLayers()
+ ├─ units.ActualManager... 路径：
+ │    ActorManager.checkContainer()
+ │    ActorManager.prepareForMetaChecks()
+ │    ActorManager.calculateVisibleActors()
+ │    ActorManager.update(pElapsed)       // 逐 Actor：AI/移动/动画
+ │    ActorManager.checkObjectsToDestroy()
+ ├─ statuses.checkDead()
+ ├─ buildings ... BuildingManager.update()
+ ├─ BuildingZonesSystem.update()
+ ├─ cities ... City.updateCityStatus()
+ ├─ drop_manager.update()
+ ├─ projectiles.update()
+ ├─ stack_effects.update()
+ └─ era_manager.updateEffects()           // 世界时代效果
+```
+
+> 说明：以上顺序按 34 `PassiveSim_Prefix` 里逐行保留的「允许子集」反推；原方法体未在四仓库中逐行出现，故个别调用顺序为 **[推断]**（见 `GameHooks.cs:786-861` 的注释与 `docs/ARCHITECTURE.md:86-131` 的叙述）。但「`updateSimulation` 是唯一模拟总入口」「其内部以 ActorManager → statuses → building → city → drop/projectile → era 的次序推进」有 34 源码直接支持。
+
+**`updateBuildings` 是 debug-gated no-op**（`GameHooks.cs:786-861` 旁注），不要把它当作建筑更新钩子。
+
+**Unity 侧注入**：32 不碰游戏循环，而是往 Unity `PlayerLoop` 的 `Update` 阶段塞入自己的 `WorldBoxBridgeTick`（`repos/32-worldbox-mcp/mod/src/WorldBoxBridge/Threading/MainThreadDispatcher.cs:42-116,280-351`）；其队列每帧最多执行 **32 个动作**、最多 **32 个 per-frame job**（`:119-165,192-252`）。→ 这意味着 MCP 的指令执行发生在 Unity 的 Update 调度中，而 `updateSimulation` 本身则挂在游戏 MonoBehaviour 的 Update/udi 上，两者谁先取决于脚本执行顺序（[推断]）。
+
+### 2.2 「年」与「世界时间」
+
+WorldBox **没有独立的逻辑 tick 常量**；「年」是 `MapBox.updateObjectAge()` 内的边界分支（33 `repos/33-zhulu-rebuild/Scripts/Adapters/ZhuluYearDriverPatch.cs:17-45`）：
+
+- **`MapBox.updateObjectAge`**：每年一次的总年推进（33 在其 Prefix/Postfix 上做世界级年度动作）。
+- **`Kingdom.updateAge()`**：每个王国每年调用一次（33 用 Postfix + O(1) 入队，`ZhuluYearDriverPatch.cs:52-102`；34 也在同一方法挂年驱动，`GameHooks.cs:456-468`）。33 的入队结构是 `Dictionary` 覆盖合并，避免同一王国同一年重复处理。
+- **`Date.getCurrentYear()`** 是权威年份；**`MapBox.getCurWorldTime()`** 是累计世界时间；**`MapStats.world_time`** 只是存档统计，三者不等价（33 `ZhuluTime.cs:10-25`）。
+- **年份回退检测**：33 的 `Main.Update` 每帧检测年份是否小于上次（换世界/读档），据此重置年度队列与全局阶段状态（`repos/33-zhulu-rebuild/Scripts/Main.cs:125-184`）。
+- **时代/世界年龄**：`era_manager.updateEffects` 在 `updateSimulation` 尾部；`WorldAgeManager.loadAge/updateEffects` 负责世界年龄档（34 `GameHooks.cs:786-861`）。
+
+**33 的年度时钟设计（重要）**：不依赖 `updateSimulation`，而是把「年边界回调」当作事件源，把重活异步化到 `Main.Update`：
+- `Kingdom.updateAge` Postfix 只做 O(1) 入队（`ZhuluYearDriverPatch.cs:52-102`）。
+- `Main.Update` 每帧最多处理 **4ms** 或 **8 个王国**（预算保护），另有每 **3s** 的低频任务（`Main.cs:125-184`）。
+- 全局 5 阶段 × 3s 的节拍（`ZhuluYearDriverPatch.cs:106-149`）。
+- 由于世界/original 调用顺序无保证，年度队列按「年 + 王国 id」幂等（[推断]，来自 `Dictionary` 覆盖合并与年份回退检测的组合行为）。
+
+### 2.3 速度控制与暂停
+
+- 设置速度：`Config.setWorldSpeed(string, bool)`，底层替换 `Config.time_scale_asset`（32 `Reflection/GameSpeedAccess.cs:30-62`；`Commands/Control/SetSpeedCommand.cs:79-121`）。
+- 10 档见 §1.7；注意 `x40` 档 `multiplier=20` 这类「名字与数值不一致」的坑（`docs/game-api-notes.md:258-264`）。
+- 暂停：`Config.paused` 只是三个暂停源之一；有效暂停 = `Config.paused || ScrollWindow.isWindowActive() || RewardedAds.isShowing()`（`docs/game-api-notes.md:255-264`）。32 的 `PauseCommand` 直接写 `Config.paused`（`Commands/Control/PauseCommand.cs:32,50,58-67`）。
+- 倍速不是「加速循环次数」，而是改变 `WorldTimeScaleAsset.ticks`/`multiplier`/`render_skip` 后由游戏自己换算（[推断]，依据是 32 只改 `Config.time_scale_asset` 就能生效，且 `GameSpeedAccess` 不触碰 `updateSimulation` 调用频率）。
+- 34 的**时间同步节拍**：King 每 **4s** 推送时间（`MirrorManager.cs:2121-2246` 附近的常量），Follower 的本地时间由 `PassiveSim` 冻结（见 §3.4）。
+
+### 2.4 可观测的模拟粒度
+
+| 粒度 | 入口 | 说明 | 证据 |
+|---|---|---|---|
+| 帧 | `MapBox.updateSimulation(pElapsed)` | 每帧；`pElapsed` 是帧耗时 | 34 `GameHooks.cs:786-861` |
+| 单位 AI | `Actor.b6_updateAI(float)` | 每个 Actor 每帧（或按 `render_skip` 节流）调用；34 在 `b6_updateAI` 拦写入 | `GameHooks.cs:24-120` |
+| 单位移动 | `u10_checkSmoothMovement(float)`、`updatePathMovement()` | 沿 `current_path` 逐格；`next_step_position` 为下一格目标 | 32 `docs/game-api-notes.md:122-144`；34 `GameHooks.cs`（被动模式保留移动） |
+| 单位数据刷新 | `updateStats()` | 属性/装备汇总刷新；34 拦截该写入 | `GameHooks.cs:864-869` |
+| 单位死亡 | `die`、`getHit` | 34 拦截写入入口 | `GameHooks.cs:24-120` |
+| 状态 | `addStatusEffect`、`StatusManager.checkDead` | 状态写入与死亡清理 | `GameHooks.cs:24-120,786-861` |
+| 建筑 | `BuildingManager.update`、`BuildingZonesSystem.update` | 建筑与建筑区 | `GameHooks.cs:786-861` |
+| 城市 | `City.updateCityStatus` | 城市状态刷新 | `GameHooks.cs:786-861` |
+| 年 | `MapBox.updateObjectAge` / `Kingdom.updateAge` | 见 §2.2 | 33 `ZhuluYearDriverPatch.cs:17-45` |
+| 外部轮询 | 32 的读命令；34 的 100ms/500ms/1s/4s/30s 差分 | 见 §2.5 | 32 `docs/command-reference.md:7-16`；34 `ARCHITECTURE.md:86-131` |
+
+**重要**：`checkLists()` 与 `beginChecksUnits()` 只保证在特定调用点刷新成员列表；`list` 是缓存（`docs/game-api-notes.md:151-183`）。→ 跨帧持有 `manager.list` 引用是未定义行为（[推断]）。
+
+### 2.5 帧 vs tick：32 与 34 的两种「外部时间」
+
+- **32（MCP）**：没有 tick 概念，命令即时（主线程队列内执行），另提供 `PulsePath` 把一次 power 调用重复成 1–200 个脉冲、25s 预算、四类停止 reason（`Commands/Action/PulsePath.cs:12-13,33-45`）；`InvokePowerCommand` 每帧最多 32 动作（`MainThreadDispatcher.cs:119-165`）。轮询侧由调用方（智能体）决定频率。
+- **34（MP）**：把模拟「事件化 + 差分化」，三档轮询（`docs/ARCHITECTURE.md:86-131`，`MirrorManager.cs:2121-2246,2335-2407,2429-2448,2453-2469`）：
+  - **100ms**：动画/移动脉冲；
+  - **500ms**：结构对象轮询（每 2s/5s 分流）；
+  - **1s**：vitals + actor 轮转（每轮 60 个 actor，`_actorFullPeriod = max(30, N/10)` 秒，`MirrorManager.cs:2540-2585`）；
+  - **4s**：时间同步；
+  - **30s**：全量基线重置 + `ActorRoster` 校正（`MirrorManager.cs:2668-2693`）。
+- **结论**：在 WorldBox 内做外部可观测性，「帧」不可靠（无公开帧事件），「年」是唯一稳定的逻辑边界；因此 33 走「年事件 + 自建 Update 泵」，34 走「事件钩子 + 时间节拍轮询」，32 走「命令驱动、无后台同步」。三种策略的共同点是**都不订阅原版 tick**（因为不存在）。
+
+### 2.6 端到端调用链（≥1 条，实为 3 条）
+
+#### 链 A：MCP「点一下神权」从 HTTP 到 WorldTile（32）
+
+```
+HTTP 请求（127.0.0.1，HttpBridge.cs:527-560）
+  → HttpBridge 准入闸（8 槽并发 / 2s 等待；60s backstop；4MB body；HttpBridge.cs:70,77,79,100,584,626,727）
+  → ICommand.Execute（Commands/ICommand.cs:28-55；需主线程的标注 RequiresMainThread）
+  → MainThreadDispatcher.Enqueue（ConcurrentQueue；每帧≤32 动作；MainThreadDispatcher.cs:119-165）
+  → Unity PlayerLoop.Update → WorldBoxBridgeTick（MainThreadDispatcher.cs:42-116,280-351）
+  → InvokePowerCommand.Execute（Commands/Action/InvokePowerCommand.cs:342-425,459-590）
+      ├─ PowerDelegateSelector.Select（纯函数：按委托矩阵选 click_action / click_brush_action / toggle_action…；PowerDelegateSelector.cs:45-94）
+      ├─ 若带笔刷：BrushAccess 读 Config.current_brush_data（Reflection/BrushAccess.cs:78-109）
+      │               → 预计算偏移（BrushData.pos）→ 逐格调用
+      └─ 对每格：委托(WorldTile, id/power) → 原版逻辑
+                  → 如为地形：MapAction.terraformTile(...) → WorldTile.setTileType(...)
+  → 返回结构化结果（含实际执行格数 / reason）
+```
+
+- 端到端失败点（均有源码）：无世界时 `World.world` 为 null；`Brush.get` 半径超 1–50；委托为空（`PowerDelegateSelector` 返回 null → 明确报错而非静默，见 `PowerDelegateSelector.cs:27-28,45-94`）。
+- 32 的「反射三原语」贯穿全链：`GameRefs` 缓存类型/字段/方法（`Reflection/GameRefs.cs:34-167`）、`WorldAccess`（`Reflection/WorldAccess.cs:48-386`）、`AssetCatalog`（`Reflection/AssetCatalog.cs:46-153,258-316`）；全部 fail-soft：找不到就返回 `null`/false 并让命令层报 `NotFound`（[笔记]，见 `docs/command-reference.md:7-16`）。
+
+#### 链 B：逐年 GDP/忠诚等的「年边界 → 修饰器 → 读取侧」全链（33）
+
+```
+游戏帧（Unity Update）
+  → MapBox.updateSimulation(...) → Actor/Kingdom 更新 → MapBox.updateObjectAge()
+      → Kingdom.updateAge()                       // 每国每年一次
+          → [Prefix/Postfix] ZhuluYearDriverPatch（ZhuluYearDriverPatch.cs:52-102）
+              → O(1) 入队（Dictionary<（年,王国id）,…> 覆盖合并）
+  → Main.Update()（每帧，4ms/8 国预算；Main.cs:125-184）
+      → 取出当年任务 → ZhuluYearEvents（ZhuluYearEvents.cs:13-47）
+          → 全局 5 阶段 × 3s（ZhuluYearDriverPatch.cs:106-149）
+          → 具体领域 Manager（税收/兵员/外交…）
+              → 写值：ModifierPipeline 计算 (base + ΣAdd) × ΠMult
+                  （ModifierPipeline.cs:38-102；写时复制 AggSnapshot :151-217；15 通道见 ModifierChannels.cs:8-52）
+                  → 写 ModifierValues；读取侧由 NativeModifierPatches 在游戏方法 Postfix 应用到最终返回值或字段
+                      （NativeModifierPatches.cs:37-166）
+              → 持久化：King 侧写 Kingdom.data.custom_data_*（前缀 zlr_）；年度快照在 ZhuluSaveCore（见 §3.3）
+  → 年度结果通过快照（v5, gzip，原子写 .tmp + File.Replace，BackupDepth=3）落盘
+      （ZhuluSaveCore.cs:163-242,407-444）
+```
+
+- **为什么不是直接改原版值**：`NativeModifierPatches` 只做**读取侧应用**（Postfix 修改返回值/字段），原版值保持干净；撤下修饰器 = 弹栈即可（`ModifierPipeline` 的 `Suspended` 软回滚，`ModifierPipeline.cs:104-118`）。这是「不污染原版状态」的教科书做法。
+- 确定性骰：`DeterministicRandom` 以 FNv-1a + 年份 + 盐生成（`DeterministicRandom.cs:16-56`），保证重算/读档一致。
+
+#### 链 C：MP「King 生成了一个单位」到 Follower 镜像（34）
+
+```
+King 侧：
+  原版逻辑 spawnActor（或任意写入入口）
+    → GameHooks 的 Prefix/Postfix（GameHooks.cs:24-391）
+        → MirrorManager 捕获（MirrorManager.cs:578-632 的 actor 事件）
+            → 构造 MirrorMessage{Kind, SenderId4, Epoch, Payload}（NetProtocol.cs:20-36；Packets.cs:267-279）
+            → NetPump 发送（NetPump.cs:24-52）
+Server（纯中继）：
+    King → 全员；Follower → King（GameServer.cs:327-349；RoomManager.cs:147-181）
+Follower 侧：
+  NetPump 收包 → MirrorManager 按 Kind 分派（MirrorManager.cs:912-1052）
+    ├─ epoch 不匹配 → 丢弃（跨世界旧包）
+    ├─ 处于快照缓冲期（SnapshotMark 后、MaxPostSnapshotBuffer=50000 内）→ 缓冲重放
+    └─ ApplyingRemote=true 期间：GameHooks 的 Prefix 直通不回落（防回声，WbmpApi.ApplyingRemote，WbmpApi.cs:23-122）
+  → 调用原版方法（但不触发本地网络发送）
+  → 需要「没有对应原版调用」的字段级变化时：TryBuildActorState 字段级 JSON patch（每 actor 全量周期 max(30,N/10)s）
+  → 30s 基线重置与 ActorRoster 校正漂移
+```
+
+---
+
+## 3. 扩展点与注入方式对比
+
+### 3.1 NeoModLoader（31）：宿主级基础设施
+
+**3.1.1 加载生命周期与启动管线**
+
+- `WorldBoxMod` 是入口：`Start()` 做 Harmony 补丁与 `SmoothLoader.add`（`repos/31-neomodloader/WorldBoxMod.cs:68-85`）；`Update()` 主循环（`:87-212`）：
+  - `:100-118`：安装 Harmony 补丁 + 初始化 `SmoothLoader.add` 回调；
+  - `:120-131`：读 mod 信息 + `startup_enable_plan`；
+  - `:132-211`：Roslyn 编译/加载 mod；
+  - `:163-175`：启用计划提交（`:169` commit）或回滚（`:173`）；
+  - `:179-196`：`IStagedLoad.Init` / `PostInit` 两阶段。
+- Mod 基类 `BasicMod<T>` 生命周期顺序：`OnModLoad → Awake → OnEnable → Start → Update`（`api/BasicMod.cs:102-114,154-171`，`api/IMod.cs:10-33`）。
+- `IStagedLoad`：`Init`/`PostInit` 两个钩子（`api/IStagedLoad.cs:13-25`）。
+- `IModFeature` + `ModFeatureManager`：特性依赖 DAG，`Init` 顺序与依赖解析（`api/IModFeature.cs:6-19`、`api/IModFeatureManager.cs:6,32`、`api/ModFeatureManager.cs:45-50,80-112,283-300`）。
+- `ModDeclare`（mod 清单/JML）：`Dependencies`、`OptionalDependencies`、`IncompatibleWith`、`TargetGameBuild`、`UsePublicizedAssembly`（`api/ModDeclare.cs:15-36,178-239,251-257`）。
+- 依赖求解：`ModDepenSolveService` 拓扑/可选/冲突（`services/ModDepenSolveService.cs:84-109,144-183,185-259`）。
+- **事务式启用计划** `ModEnablePlan`：`services/ModEnablePlan.cs:5-20`；批量启用时先计划再 Commit，失败 Rollback——**这是 NML 最值得借鉴的工程决策**：「先 plan 校验、再 commit、失败可回滚」在同一帧内完成（[源码]，`WorldBoxMod.cs:163-175`）。
+- 编译加载：`ModCompileLoadService` 用 Roslyn 在运行时编译 mod（`:148-178,315-360,404,452-463,619-641,1051-1056`）；publicized 程序集解包（`WorldBoxMod.cs:253-326`）。
+- 运行时重载 `ModReloadService` + `ModReloadUtils`（见 3.1.2）。
+- 下载/更新：`InstalledMod`（`services/InstalledMod.cs:82`）、`ModDownloadService:222-223`、`WorkshopDownloadQueue:100-110,258-264`；**NML 无法卸载已加载 mod**（附件/限制，报告自述）。
+
+**3.1.2 `[Hotfixable]` 热重载（Mono.Cecil + MonoMod Detour）**
+
+- 标记：`[Hotfixable]` 特性（`api/attributes/HotfixableAttribute.cs:5-8`），`IReloadable`（`api/IReloadable.cs:5-12`），`ModReloadService`（`services/ModReloadService.cs:16-30,45-54`），核心逻辑在 `utils/ModReloadUtils.cs:44-92,94-110,128-134,1070-1257,1199-1221,1501-1518`。
+- 机制：用 Mono.Cecil 读取新旧 DLL → 对比方法 IL 体 → 对变化方法用 `DynamicMethod` 重发射 → `MonoMod.RuntimeDetour.Detour` 替换（`ApplyReplacement`）（`ModReloadUtils.cs:1070-1257`）。
+- 限制（wiki + 源码）：
+  - **只能改方法体，不能改签名**；泛型方法与 async 状态机降级；新程序集导致静态状态分裂；部分改动需重启游戏（`web_refs/w06-modloader-wiki/Mod进阶教程8-模组重载.md:5-23`）。
+  - `ActorAsset` 覆盖被认为不安全；匿名函数可热更（同 wiki）。
+- **为什么重要**：这是四仓库中**唯一**不改加载器而直接替换宿主 IL 的机制；对自研引擎的启示是「热更 = 方法体替换 + 版本/状态隔离」，而不是「重载整个 Mod」。
+
+**3.1.3 资源重定向与资产链接**
+
+- `ResourcesPatch`（`utils/ResourcesPatch.cs:25-33,115-122,157-204,206-245,247-330,336-380,390-420`）：Harmony 补丁 `Resources.Load` / `Resources.LoadAll`，用 `ResourceTree` 把 Mod 的 `GameResources/` 文件按类型接入（`.png` → `Sprite`，`.ab` → `AssetBundle`，其它 → `TextAsset`；`web_refs/w06-modloader-wiki/Mod制作教程6-资源加载.md:3-11,25-27`）；`sprites.json` 与 `.meta` 提供元数据（同 wiki）。
+- `AssetLinker`（`utils/AssetLinker.cs:20-32,53-74,91-105,181-244,550-577,593-616`）：把 Mod 的资产对象装进游戏模板库；`AddToLibrary` 反射找 library 的**私有 `t`**；`Link{TypeName}` 静态分派做 `id` 回填（如 `string` id → 对象引用）。
+- `AssetExtension.ForEach`：Harmony 补丁 `AssetLibrary<T>.add` 捕获新增资产（`general/game/extensions/AssetExtension.cs:33-64`）。
+- `DataExtension`：`SerializedCustomData{ModId, DataVersion, Data}`，把 Mod 数据塞进游戏存档（`general/game/extensions/DataExtension.cs:18-54,60-103`）——与 33 的 `custom_data_*` 异曲同工（NML 为所有 Mod 提供了统一名字空间）。
+- 本地化：`LM` 补丁 `LocalizedTextManager` + `AddToCurrentLocale`（`general/LM.cs:254,338-354`）；
+- UI：`WindowCreator.CreateEmptyWindow`（`general/WindowCreator.cs:25-59`）；`PowerButtonCreator.CreateSimpleButton/CreateWindowButton/CreateGodPowerButton/CreateToggleButton`（`general/PowerButtonCreator.cs:28,83-110,132,184-212`）；`TabManager.CreateTab/SetLayout`（白名单）/`AddPowerButton/UpdateLayout`（`general/ui/tab/TabManager.cs:23-28,69-83,96-140,202-266`；`WrappedPowersTab.cs:34-44,62-73,97-130`；`ReconstructedVanillaTab.cs:20-23`；`PowersTabExtension.cs:9,27,56`）；`SpriteTextureLoader.addSprite/getSprite`。
+- 配置：`ModConfig` 的 schema/state 合并（`api/ModConfig.cs:423-437,500-550,748`），`default_config.json` 默认值。
+
+**3.1.4 Listener / Handler（版本漂移）**
+
+- wiki 与 34 的 `docs/EVENTS.md` 仍列 `NeoModLoader.General.Event.Listeners.*`（AbstractListener/AbstractHandler、7 个 Listener 表、HarmonyTranspiler 注入；`web_refs/w06-modloader-wiki/Mod进阶教程2-监听与处理.md:8-16,22-28,33`；`repos/34-worldbox-multiplayer/docs/EVENTS.md:8-11,16-26,28-85`）。
+- **但当前快照 31（b7f41407）中 `general/event/` 目录不存在**（[源码缺失]）。→ 结论：这是**版本漂移**：监听体系在近期 NML 被移除/迁移，新 Mod 不应依赖；事件扩展应回到 Harmony 补丁或自建轮询（34 的做法）。
+
+### 3.2 worldbox-mcp（32）：纯反射控制面
+
+- **形态**：BepInEx 5 插件（`net462`），`Plugin.cs:38-104,139-206` 注册 `MainThreadDispatcher`，HTTP 在 `127.0.0.1` 上以 `TcpListener` 实现（**不是 HttpListener**：`HttpBridge.cs:70,77,79,100`，`HttpListener/Parse 失效坑`）。
+- **不引用游戏程序集**：全部通过 `GameRefs`/`WorldAccess`/`AssetCatalog`/`BrushAccess`/`GameSpeedAccess`/`GameUiAccess` 缓存反射（`Reflection/GameRefs.cs:34-167` 等），fail-soft 返回 null/false，由命令层翻译为错误码（`Commands/ICommand.cs:28-55`）。
+- **线程契约**：`RequiresMainThread` 标记；`MainThreadDispatcher` 以 `ConcurrentQueue` + Unity `PlayerLoop.Update` 执行；每帧动作上限 32、per-frame job 上限 32、**30s 排队 deadline（不是看门狗）**；`ConcurrencyGate` 8 槽并发/2s 等待（`Threading/ConcurrencyGate.cs:25-69`；`Http/HttpBridge.cs:527-560,584,626,727`）。
+- **能力发现**：`ListPowers`/`ListSpeeds`/`ListTiles`/`ListTowers` 等只读目录（`Commands/Discovery/ListPowersCommand.cs:23-30,63-110`；`ListSpeedsCommand.cs:20-26`；`ListTilesCommand.cs:15-20`）——**先查询再执行**的控制面契约，这是自研系统应当内建的能力。
+- **笔刷/脉冲合成**：`BrushAccess`（`Reflection/BrushAccess.cs:78-109,127-168,174-194`）、`PowerDelegateSelector` 纯函数矩阵（`Commands/Action/PowerDelegateSelector.cs:27-28,45-94`）、`PowerDelegateFields`（`:48-87`）、`PulsePath`（1–200 脉冲、25s 预算、四类停止 reason `Commands/Action/PulsePath.cs:12-13,33-45`），`InvokePowerCommand` 的脉冲循环（`:593-640`）与 `PaintTileCommand`（`:94-253`）、`SpawnCommand`（`:104-239,242-269`）。
+- **控制类命令**：`PauseCommand`、`SetSpeedCommand`、`GenerateWorldCommand`、`LoadWorldCommand`、`SaveWorldCommand`（锚点见 §1.7/§1.8）。
+- **存档读取**：`SaveFileReader` 256MiB 上限、stat-before-open（先 stat 再打开）、撕裂读检测（`Commands/Control/SaveFileReader.cs:43-104`）；`SavePathResolver` 用 `GetFullPath` 做包含判定防目录穿越（`SavePathResolver.cs:42-69,138`）。
+- **读命令**：`GetWorldStateCommand:37-91`、`GetTileCommand:57-110`、`ListKingdomsCommand:59-117`、`ListCitiesCommand:55-112`、`QueryActorsCommand:17-28,102-103`、`GetUiStateCommand:10-17,48-67`。
+- **多智能体会话层**：角色/权限/迷雾/回合/消息总线（32 的 Session 架构，见 `docs/architecture.md:123-146`；`docs/command-reference.md:113-127,131-145`）。
+- 状态：`docs/compatibility.md` 的可靠/实验标记（🔵/✅）；v0.5.0/0.6.0 仅静态证据（未实测）。
+
+### 3.3 ZhuluRebuild（33）：编译型玩法重写的接入方式
+
+- **接入**：`BasicMod<Main>`；`Main.OnModLoad` 启动装配（`Scripts/Main.cs:44-123`）；`Main.Update` 每帧 4ms/8 国预算 + 每 3s 低频 + 年份回退检测（`:125-184`）；`ZhuluBootstrap` 装配各服务（`Scripts/Core/ZhuluBootstrap.cs:52-192,195-216,260-299,302-361`）。
+- **补丁登记与兼容性**：`ZhuluPatchRegistry`（`Scripts/Core/ZhuluPatchRegistry.cs:25-109,136-180,183-253,258-298`）：Purposes 36 项 = 31 属性式 + 5 手挂；`Id = 外层 + 内层`；`patch_mask.txt` 可屏蔽；`InstallAll` 逐项 try/catch 隔离；`ZhuluCompatibilityReport` 用 `Harmony.GetPatchInfo` 回查实际补丁（`ZhuluCompatibilityReport.cs:29-129`）。**教训**：`[HarmonyPatch]` 属性式对 internal 方法可能静默失败，所以必须回查并报告。
+- **年度驱动**：见 §2.2/§2.6 链 B。
+- **修饰器管道**：`ModifierPipeline`：`(base + ΣAdd) × ΠMult`；写时复制 `AggSnapshot`；`ModifierChannels` 15 通道（`Scripts/Gameplay/ModifierPipeline.cs:20-36,38-102,104-118,151-217`；`ModifierChannels.cs:8-52`）；`Suspended` 软回滚。`NativeModifierPatches` 在读取侧 Postfix 应用（`NativeModifierPatches.cs:37-196`），`CombatChannelPatches` 战斗通道（`CombatChannelPatches.cs:9-52,55-66`）。
+- **资产注册**：Trait（`TraitManager.cs:302-330,465-522`）、WarType（`WarfareManager.cs:24-130`）、Plot（`WarfareManager.cs`）、ClanTrait（`RoyalClanTraitManager.cs:20-70`）。
+- **行为补丁集**：`DegenerateCityGuardPatch:9-16,19-114,118-134`、`NoHeirSuccessionPatch:29-95,101`、`KingTraitPatch:17-35`、`KingSapientGatePatch:13-64`、`FamilyInheritancePatches:12-36`、`SplitEventsPatch:13-61`、`ZhuluChineseNamePatches:13-123`、`ActorGetNamePrefixPatch:14-52`、`ZhuluChineseNameService.Objects.cs:18-70`。
+- **只读适配**：`WorldBoxReadOnlyAdapter`（`Scripts/Adapters/WorldBoxReadOnlyAdapter.cs:107-144,156-237`）、`ActorAccess`（缓存反射 `Actor.data`，`:28-53,61-118`）——只为读数据，不写原版。
+- **存档/快照**：
+  - 钩子：`ZhuluSavePatch`（`Scripts/Adapters/ZhuluSavePatch.cs:32-93,102-121,126-143,146-158,163-178`）挂在 `SaveManager`/`MapBox` 存档路径；
+  - 核心：`ZhuluSaveCore.cs:55-86,89-120,128-158,163-242,245-263,306-323,407-444`；`ZhuluSaveSchema.cs:25-39,50-132`；`ZhuluSnapshotV5.cs:11-40`：
+    - v5：`ISnapshotSection<TState>` 注册表 + `Sections` 字典（键 = 王国 id 或 `__global__`）；gzip 魔数校验；`.tmp` + `File.Replace` 原子写；`BackupDepth=3`；v<5 硬切换；缺段跳过、坏段隔离。
+  - `world_id` 双写：`MapStats.custom_data.custom_data_string["zlr_world_id"]`（`ZhuluSaveCore.cs:55-86`），避免把 33 的数据错挂到别的世界；王国级持久化写 `Kingdom.data.custom_data_*`，前缀 `zlr_`（`KingdomDataExt.cs:10-57`）。
+- **确定性**：`DeterministicRandom`（`DeterministicRandom.cs:16-56`）；`ZhuluConfig` 写/读 `Configs/FeatureFlags.json` 逐行解析（`Scripts/Core/ZhuluConfig.cs:13-60,85-146,149-193`；`ZhuluModConfig.cs:10-54`）。
+- **写入口封装**：`WarGateway`（`WarGateway.cs:13-45,78-150`）；`ZhuluWarService:1357-1430`；`ClaimManager:41-95`；`VassalManager:871-935`；`KingdomCivilizationService:18,99-130,163`；`OrthodoxMandateManager:116-148`；`NomadicMandateManager:16,510`；`FactionManager:21,239,518`；`KejuManager:21,202`；`ZhuluTierService:180`；LLM 史官异步队列 + Pump（`Scripts/Main.cs:137-170` 附近）。
+- 工程事实：`ZhuluRebuild.csproj:15-20`（net48，引用 `Assembly-CSharp`/`NML`）；仓库**无 LICENSE**（注意复用风险）；注释引用的 `docs/*.md` 不在仓库内（§9）。
+
+### 3.4 True Multiplayer（34）：写入口拦截 + 事件 + 差分轮询
+
+- **形态**：NML 编译型 Mod（`net48`，publicized DLL；`WorldboxMP.Client.csproj:41-49`），Harmony id `alizer.worldboxmp`；`ModMain.cs:17-63` + `NetPump.cs:24-52`；`MirrorManager` 是中心协调（2847 行）。
+- **写入口 Prefix 清单**（`GameHooks.cs:24-391` 的直接 `harmony.Patch` 约 51 处，`PatchCreate/PatchRemove/PatchDirty/PatchMember` 循环注册 12 类结构对象 `:395-439`）：
+  - `Actor.b6_updateAI`、`die`、`getHit`、`updateStats`、`addStatusEffect`；
+  - `MapAction.terraformTile`、`addFire`、`Drop.land`、`addBuilding`；
+  - `Projectile.checkHitOnNearbyUnits`；
+  - `MapBox.updateSimulation`（`PassiveSim_Prefix`：Follower 返回 false 只跑视觉/移动子集，`:786-861`）；
+  - 结构对象成员补丁 `:395-439`；`PatchCreate/PatchRemove/PatchDirty` 生成/删除/脏标记 `:456-468,618-705,864-869,871-895,899-909`。
+- **消息**：`MirrorMessage{Kind, SenderId4, Epoch, Payload}`（`src/Shared/Protocol/NetProtocol.cs:20-36`、`Packets.cs:267-279`）；`MirrorKind` 0–37（`Enums.cs:31-183`）；`ConnectKey "WBMP/4"`；两通道（可靠 + 快照 48KB 分块 channel 1）。
+- **角色与网络**：King 权威主机、Server 纯中继（King→全员、Follower→King；`src/Server/Net/GameServer.cs:327-349`；`RoomManager.cs:147-181`）。
+- **防抖/一致性**：`SnapshotMark` + `MaxPostSnapshotBuffer=50000` 缓冲重放 + epoch 门控（`MirrorManager.cs:272-289,367-445`）；`PeriodicSnapshotSeconds=0`（周期快照被否，改为 30s 基线重置；`:209-265`）；`TryBuildActorState` 字段级 JSON patch（`:2588-2633`）；`_actorFullPeriod = max(30, N/10)`（`:2540-2585`）。
+- **晋升自愈**：`CheckLeftFollower → RaiseIdCounters / PurgeStaleZoneBuildings / ResetActorAi / PurgeDestroyQueue / PurgeStaleSet / ClearVisualProjectiles / ClearDanglingLinks`（`MirrorManager.cs:1976-1985,1994-2017,2700-2751,2762-2801,2806-2827`）。
+- **对象注册表**：`ObjReg` 12 类（Kind 1–9、20–22；`ActorRemoveKind=10`）（`Enums.cs:188-207`）。
+- **对外 API**：`WbmpApi`（`IsAuthority/ApplyingRemote/RegisterChannel`；`src/Client/Api/WbmpApi.cs:23-122`）；`DevRestServer`（端口 8750+；`src/Client/Dev/DevRestServer.cs:20-58`）；`TestBridge.cs:15-35`。
+- **文档漂移**：`docs/ARCHITECTURE.md`/`EVENTS.md` 与代码有漂移（net8/Mongo → net10/SQLite 等），以源码为准（§9）。
+
+### 3.5 横向对比表
+
+| 维度 | 31 NML | 32 MCP | 33 逐鹿 | 34 MP |
+|---|---|---|---|---|
+| 注入方式 | 加载器 + Harmony + Roslyn + 公共化程序集 + Mono.Cecil 热更 | BepInEx 插件 + Unity `PlayerLoop` 调度 + 反射 | NML 编译 mod + Harmony 补丁（登记表）+ 年事件 | NML 编译 mod + Harmony 写入口 Prefix + 事件/差分 |
+| 是否改游戏程序集 | 是（publicized、热更 IL） | 否（纯反射） | 否（补丁） | 否（补丁） |
+| 扩展面 | 资产库/资源/本地化/UI/配置 | 命令（读写/动作/控制/发现） | 玩法系统 + 存档 | 网络镜像 + 写入口 |
+| 时间策略 | 生命周期事件 | 命令即时；调用方轮询 | 年边界 + 自建 Update 泵（4ms/8 国） | 事件 + 100ms/500ms/1s/4s/30s 轮询 |
+| 一致性/事务 | `ModEnablePlan`（Commit/Rollback） | 并发闸 + 排队 deadline | 快照 v5 原子写 + 备份 | 快照标记 + 缓冲重放 + epoch + 30s 基线 |
+| 失败隔离 | 加载器 try/catch；热更降级 | fail-soft 反射 + 错误码 | 逐补丁隔离 + 兼容性报告 | 自愈 + 晋升清理 |
+| 主要坑 | 热更限制、无事件目录、无法卸载 | 重载/类型名/`getSimpleList` 等 11 条 | 属性式补丁静默失败、Village=City | 文档漂移、LiteNetLib 包复用 |
+
+### 3.6 全仓 Harmony 补丁目标汇总（按目标方法）
+
+| 目标方法/类型 | 31 | 32 | 33 | 34 | 用途 |
+|---|---|---|---|---|---|
+| `AssetLibrary<T>.add` | ✅（AssetExtension） | — | — | — | 捕获新增资产 |
+| `Resources.Load/LoadAll` | ✅（ResourcesPatch） | — | — | — | Mod 资源重定向 |
+| `LocalizedTextManager` | ✅（LM） | — | — | — | 本地化注入 |
+| `MapBox.updateSimulation` | — | — | — | ✅ | 被动模拟（Follower） |
+| `MapBox.updateObjectAge` | — | — | ✅ | — | 年边界入队 |
+| `Kingdom.updateAge` | — | — | ✅ | ✅ | 年度/每国驱动 |
+| `Actor.b6_updateAI` / `die` / `getHit` / `updateStats` / `addStatusEffect` | — | — | 部分（King/继承/家族） | ✅ | 写入口拦截/镜像 |
+| `MapAction.terraformTile` / `addFire` / `addBuilding` / `Drop.land` | — | — | — | ✅ | 写入口拦截 |
+| `Projectile.checkHitOnNearbyUnits` | — | — | — | ✅ | 弹道命中 |
+| `SaveManager` / 存档相关 | — | — | ✅（ZhuluSavePatch） | — | 持久化钩子 |
+| `Actor.getOpinion`/家族/新王 | — | — | ✅（多补丁） | — | 玩法语义修正 |
+| `MapBox.clearWorld` / `finishMakingWorld` / `generateNewMap` | — | — | — | ✅（生命周期） | 世界切换/快照 |
+| `DebugService` 等（NML 自身） | ✅ | — | — | — | 注：`DebugService.cs:69` 曾把 Transpiler 当 Postfix 用的已知 bug |
+
+> 说明：「—」表示四仓库中未发现该仓库对目标方法的补丁锚点；「✅」列依据对应章节所列源码锚点，不代表穷举。
+
+<!-- HANDBOOK_PART3 -->
+

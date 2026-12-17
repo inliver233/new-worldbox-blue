@@ -104,14 +104,14 @@
 
 `GatherInfo()`（`AutoEvoRun.cs:449-503`）按固定顺序添加步骤：
 
-1. 共享 `SimulationCache` 与每 Patch 的 `GenerateMiche`（`AutoEvoRun.cs:449-465` 附近）：为 `world.Map.Patches` 每个 Patch 创建 `GenerateMiche(patch, globalCache)`，所有 `GenerateMiche` 共享一个 `SimulationCache`（`GenerateMiche.cs:31-41` 说明 `CanRunConcurrently = false`，因为要往共享缓存里写）。
-2. 每 Patch 一个 `ModifyExistingSpecies`（`AutoEvoRun.cs:465-478`）：每个 Patch 新建自己的 `SimulationCache`（构造参数 `configuration`、`worldSettings`、`patch`），种子 `WorldSeed.Derive(runSeed, WorldSeed.Domain.AutoEvoModifySpecies, patch.ID)`；`TotalSteps = 4 + 物种数`，`CanRunConcurrently = true`（`ModifyExistingSpecies.cs:82-117`）。
-3. 每细胞物种一个 `MigrateSpecies`（`AutoEvoRun.cs:478-490`）：仅 `MicrobeSpecies`/`MulticellularSpecies`；`CanRunConcurrently = true`；种子 `WorldSeed.Derive(runSeed, WorldSeed.Domain.AutoEvoMigrateSpecies, species.ID)`（`MigrateSpecies.cs`）。
-4. 顺序步骤（`AutoEvoRun.cs:490-503`）：
-   - `new CalculatePopulation(results, world.Map, globalCache, null, true)`（传 `simulationCache = null`、`updateCurrentPopulations = true`，见 `CalculatePopulation.cs:16-30`）；
-   - `new RegisterNewSpecies(results, world.Species)`；
+1. `generateMicheCache = new SimulationCache(worldSettings)`（`AutoEvoRun.cs:458`）与每 Patch 的 `GenerateMiche(patch, generateMicheCache, GlobalCache)`（`AutoEvoRun.cs:460-468`）：所有 `GenerateMiche` 共享同一缓存，且 `CanRunConcurrently = false`（`GenerateMiche.cs:31-41` 说明共享缓存非线程安全）。
+2. 每 Patch 一个 `ModifyExistingSpecies(patch, new SimulationCache(worldSettings), worldSettings, WorldSeed.Derive(seed, Domain.AutoEvoModifySpecies, patch.ID))`（`AutoEvoRun.cs:474-478`）：`TotalSteps = 4 + patch.SpeciesInPatch.Count`，`CanRunConcurrently = true`（`ModifyExistingSpecies.cs:82-117`）。
+3. 每细胞物种一个 `MigrateSpecies(species, map, worldSettings, new SimulationCache(worldSettings), WorldSeed.Derive(seed, Domain.AutoEvoMigrateSpecies, species.ID))`（`AutoEvoRun.cs:480-487`）：仅 `MicrobeSpecies`/`MulticellularSpecies`；`CanRunConcurrently = true`；随机源为 `XoShiRo128starstar`（`MigrateSpecies.cs:26-35`）。
+4. 顺序步骤（`AutoEvoRun.cs:494-502`）：
+   - `new CalculatePopulation(autoEvoConfiguration, worldSettings, map, null, true)`（`replaceSpecies=null`、`collectEnergyInfo=true`，`CalculatePopulation.cs:25-33`）；
+   - `new RegisterNewSpecies(Parameters.World, allSpecies)`（传 GameWorld 与旧物种全集，`RegisterNewSpecies.cs:22-26`）；
    - 玩家钳制 `LambdaStep`（`AddPlayerSpeciesPopulationChangeClampStep`，`AutoEvoRun.cs:516-551`）；
-   - `new RemoveInvalidMigrations(results, world.Map)`。
+   - `new RemoveInvalidMigrations(allSpecies)`。
 
 [归纳] 并发契约：`GenerateMiche` 串行（只读输入、写共享缓存）；`ModifyExistingSpecies` 每 Patch 独立缓存、可并发；`MigrateSpecies` 只读只拷贝的 Miche 树（`InsertSpecies(..., dry: true)`）可并发；`CalculatePopulation`/`RegisterNewSpecies`/`RemoveInvalidMigrations` 顺序执行，因为它们读写 `RunResults` 或世界物种集合。
 

@@ -565,3 +565,154 @@ world (df.world.xml:517)
 
 `world.art_image_chunks`（`df.world.xml:527`）按 `art_image_chunk`（`df.art_image.xml:143-148`）每页 500 个存储；`art_image` 本体（`df.art_image.xml:114-137`）含 `id`、`subid`、`flags`、`art_type`、`artist`、`quality` 等；`world.worldgen.next_art_image_chunk_id` 分配页 id（`df.world.xml:693`）。`world_history.discovered_art_image_id/_subid`（`df.history.xml:253-254`）用 `(chunk_id, subid)` 二元组引用已发现图像。
 - **自研启示**：大对象（艺术图像、地图块）用“页 id + 页内序号”而非单调整数 ID，既支持分块加载，也能让“未生成”的页按需创建；引用处保存二元组，避免全局 ID 表膨胀。
+
+---
+
+## 4. 地图与地点层：map_block / map_tile / region / world_site / structure
+
+### 4.1 `map_block`（`df.block.xml:228-326`，`original-name='blockst'`）
+
+DF 的地图按 **16×16 tile 的 block** 组织；`world.map.map_blocks` 是 `vector<map_block*>`，另有 `block_index` 三维指针 `[z][y][x]` 与 `map_block_columns`（`df.world.xml:573-583`）。每个 block 内所有“每格数组”都是 `static-array[16]` 的二级数组（即 `[16][16]`）。
+
+#### 4.1.1 `map_block` 非数组字段
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `flags` | `block_flags`（16 bit） | 脏标志/环境标志（见 4.1.2） | `df.block.xml:229`；`2-24` |
+| `block_events` | `vector<block_square_event*>` | 方块级事件（矿脉、草、血迹、泥、水冻、施工、指定优先级…） | `df.block.xml:231`；`38-211` |
+| `block_burrows` | `df-linked-list<block_burrow_link>` | 覆盖该 block 的 burrow 链表 | `df.block.xml:233`；`215-226` |
+| `local_feature` / `global_feature` | int32（ref） | 局部特征下标（`region_midmap`）与地下层特征 id | `df.block.xml:235-236` |
+| `layer_depth` | int16（注释：未初始化） | 层深度 | `df.block.xml:241` |
+| `dsgn_check_cooldown` | int32 | 指定/挖掘重算冷却 | `df.block.xml:243` |
+| `default_liquid` | `tile_designation` 位域 | 边缘液体类型（用于流动边界） | `df.block.xml:244` |
+| `items` | `vector<int32>`（ref `item`） | 落在该 block 地面上的物品 id | `df.block.xml:246` |
+| `flows` / `flow_pool` | `vector<flow_info*>` / `flow_reuse_pool` | 流体模拟队列与对象池 | `df.block.xml:247-249` |
+| `map_pos` / `region_pos` | `coord` / `coord2d` | block 左上角地图坐标 / 世界区域坐标 | `df.block.xml:251-252` |
+
+#### 4.1.2 每格数组（`static-array[16][16]`）
+
+| 数组 | 元素类型/字节 | 语义 | 锚点 |
+|---|---|---|---|
+| `tiletype` | `tiletype` 枚举（uint16，697 项） | 地形/材质/形状/变体/方向/特殊属性；枚举项带 `caption/shape/material/variant/special/direction` 属性 | `df.block.xml:256-260`；`df.d_basics.xml:6146-6155` |
+| `designation` | `tile_designation` 位域（uint32，20 个标志位） | 挖掘/平滑/隐藏/光照/地下/生物群系/液体类型/交通/特征存在等 | `df.block.xml:261-265`；`df.d_basics.xml:10998-11024` |
+| `occupancy` | `tile_occupancy` 位域（uint32，24 个标志位/29 bit） | 建筑占用、单位、物品、边缘流入、苔藓、轨道方向、水层、载具… | `df.block.xml:266-271`；`df.d_basics.xml:11048-11077` |
+| `fog_of_war` | uint8[16][16] | 冒险模式战争迷雾 | `df.block.xml:272-275` |
+| `path_cost` | uint16[16][16] | 寻路代价（注释：直线 256×cost、对角 362×cost） | `df.block.xml:276-281` |
+| `path_tag` | uint8[16][16] | 方向/寻路标签 | `df.block.xml:282-287` |
+| `walkable` | uint8[16][16] | 注释：0=不可通行；A 与 B 非零且相同=可从 A 走到 B | `df.block.xml:288-293` |
+| `map_edge_distance` | uint8[16][16] | 到地图边缘距离（用于天气/光照） | `df.block.xml:294-300` |
+| `temperature_1`（`current_temperature`） | uint16[16][16] | 当前温度 | `df.block.xml:301-305` |
+| `temperature_2`（`normal_temperature`） | uint16[16][16] | 常态温度（基准） | `df.block.xml:306-311` |
+| `lighting` | uint8[16][16] | 光照值 | `df.block.xml:312-316` |
+| `liquid_flow` | `tile_liquid_flow` 位域（uint16，4 bit） | 液体流向/流动标志 | `df.block.xml:317-322`；`df.d_basics.xml:11090-11095` |
+| `region_offset` | int16[3][3]（`world_shift`） | block 相对区域坐标的偏移（世界偏移用） | `df.block.xml:323-325` |
+
+**每 tile 的存储估算**：`tiletype` 2 B + `designation` 4 B + `occupancy` 4 B + `fog_of_war` 1 B + `path_cost` 2 B + `path_tag` 1 B + `walkable` 1 B + `map_edge_distance` 1 B + `temperature_1/2` 4 B + `lighting` 1 B + `liquid_flow` 2 B ≈ **23 B/tile**；加 256 格的 `region_offset` 与对齐，一个 16×16 block 的数组区约 6–8 KB `[归纳]`（按 `static-array` 逐项求和）。`designation`/`occupancy` 位域各占 4 B 而只用 20/24 位，是典型的“用 uint32 换位操作便利”。
+
+**`block_flags` 16 位**（`df.block.xml:2-24`）：`designated`、`update_temperature`、`update_liquid`、`update_liquid_twice`、`repath_on_freeze`、`repath_on_melt`、`has_aquifer`、`check_aquifer`、`may_have_item_spatter`、`may_have_material_spatter`、`has_magma_close`、`has_magma_far`、`mas_magma_low`、`has_river_high`、`has_river_medium`、`has_river_low`。注释里的 `update_temperature`/`update_liquid`/`repath_on_freeze/melt` 表明这是**按 block 的脏标记系统**：只有被标记的 block 才参与温度/液体/寻路重算。
+
+**自研启示**：
+1. **“格数据 SoA + 块级脏标记”**：每格属性拆成独立 16×16 数组（而不是每格一个结构体），寻路/温度/液体各读所需列，缓存友好；自研做大地图时优先按“通道（channel）数组 + block 脏位”组织，而不是 `Tile` 大结构体。
+2. **位域用宽整数**：`tile_designation`/`tile_occupancy` 用一个 uint32 承载 20/24 个标志，自研可用位运算批量操作（如“整块标记为 hidden”）；但要注意 `df.unit.xml:2226` 式的初始化 bug——位域必须零初始化。
+3. `walkable` 的“A、B 非零且相同才可通行”是一种**压缩连通性编码**（同值=同一连通分量），比每格存 4 方向位更省内存但重算代价高；自研若要动态寻路，建议保留显式方向位或 block 级连通图。
+
+### 4.2 `map_block_column`（`df.block.xml:387-418`）
+
+一列 block（同一 (x,y) 的竖直柱）共享的信息：
+
+| 字段 | 语义 | 锚点 |
+|---|---|---|
+| `sink_level` / `beach_level` | 水高于/低于某高度时的下渗/消失规则（注释） | `df.block.xml:388-389` |
+| `ground_level` | 用于给未分配 block 上色 | `df.block.xml:391` |
+| `unmined_glyphs` / `z_base` | 未开采图块符号表与起始 z | `df.block.xml:393-394` |
+| `cave_columns[16][16]` | 每格的洞穴列侵入式链表（`df-linked-list<cave_column_link>`） | `df.block.xml:396-402` |
+| `column_rectangles` | 洞穴矩形 | `df.block.xml:404` |
+| `z_shift` | 地图平移后的基准 z（注释：初始 0，地图平移时更新） | `df.block.xml:406` |
+| `flags` | `map_block_column_flags` 位数组 | `df.block.xml:408` |
+| `elevation[16][16]` | int16，init 100，绝对高程 | `df.block.xml:410-414` |
+| `minimum_river_z` | 河流最低 z | `df.block.xml:416` |
+| `plants` | 植物向量（注释：只有最左列会填充） | `df.block.xml:417` |
+
+**自研启示**：把“列级”共享属性（高程、洞穴、河流）与“块级”属性分开存储，避免每个 block 重复；`plants` 只在最左列填充是典型的“稀疏归属”约定——自研若照搬需写清归属规则，否则易出现重复或遗漏 `[推断]`。
+
+### 4.3 `block_square_event`（方块级事件，`df.block.xml:38-211`）
+
+`block_square_event_type` 9 项（`df.block.xml:26`）；基类（`38-55`）有 `event_type`、`flags`、虚方法 `getType`、`write_file/read_file`、`isRelatedTo` 等；8 个子类：
+
+| 子类 | 作用 | 关键字段 | 锚点 |
+|---|---|---|---|
+| `mineralst` | 矿脉/宝石 | `inorganic_mat`、`tile_bitmask`（16×16 位图，`df.dfhack.xml:14-21`）、`flags` | `df.block.xml:65-73` |
+| `frozen_liquidst` | 冻结的液体 | `tile_bitmask`、液体类型/量、温度 | `df.block.xml:75-86` |
+| `material_spatterst` | 材质喷溅（血/泥/水） | 材质、状态、`amount[16][16]`（uint8）、min/max 温度 | `df.block.xml:88-97` |
+| `item_spatterst` | 物品碎屑喷溅 | 物品类型/子类型/材质、数量/温度 | `df.block.xml:103-119` |
+| `grassst` | 草 | 草类型/数量 | `df.block.xml:121-126` |
+| `spoorst` | 足迹/痕迹 | 生物类型、时间、方向等 | `df.block.xml:198-200`（类定义起于 `198`，字段见 `163-197` 注释块） |
+| `world_constructionst` | 世界级施工（路/桥/墙） | `tile_bitmask`、施工 id | `df.block.xml:202-205` |
+| `designation_priorityst` | 指定挖掘优先级 | 优先级数值 | `df.block.xml:207-211` |
+
+- `block_burrow`（`df.block.xml:215-226`）：`burrow_id`、`tile_bitmask`、侵入式链表节点（`df-list-link-type='block_burrow_link'`），挂在 `map_block.block_burrows` 上——**burrow 与 block 的关系是链表而非位图数组**。
+- **自研启示**：block 级“稀疏覆盖层”（矿脉、血污、草、足迹、施工）用**子类事件 + 16×16 位图/小数组**表示，而不是扩宽每格结构；子类多态 + 位图掩码让“某格是否有该事件”可 O(1) 判断。
+
+### 4.4 tile 级位域/枚举速查
+
+| 类型 | 形态 | 项数/位宽 | 说明 | 锚点 |
+|---|---|---|---|---|
+| `tiletype` | enum（uint16，带属性） | 697 项 | 每项带 `caption/shape/material/variant/special/direction` | `df.d_basics.xml:6146-6155` |
+| `tile_designation` | bitfield uint32 | 20 flags / 32 bit | 挖掘、平滑、隐藏、光照、地下、群系、液体类型、交通、特征… | `df.d_basics.xml:10998-11024` |
+| `tile_occupancy` | bitfield uint32 | 24 flags / 29 bit | 建筑、单位、物品、边缘流入、苔藓、轨道、水层、载具… | `df.d_basics.xml:11048-11077` |
+| `tile_liquid_flow` | bitfield uint16 | 4 flags / 16 bit | 流向（上/下/左/右等） | `df.d_basics.xml:11090-11095` |
+| `tile_dig_designation` | enum uint32 | 7 项 | 无/挖/上行/下行/砍树/取消… | `df.d_basics.xml:11026-11034` |
+| `tile_liquid` | enum uint32 | 2 项 | 水/岩浆 | `df.d_basics.xml:11036-11039` |
+| `tile_traffic` | enum uint32 | 4 项 | 低/正常/高/限制 | `df.d_basics.xml:11041-11046` |
+| `tile_building_occ` | enum uint32 | 8 项 | 无/墙/地板/… | `df.d_basics.xml:11079-11088` |
+
+**自研启示**：`tiletype` 用 697 个枚举项 + 每项属性来表达“地形外观/材质/形状/方向”，而不是运行时组合多个字段——这样地图生成与渲染可用查表；自研若地形种类多，可借鉴“枚举项 + 属性表”，但要把“逻辑地形”（是否可通行、材质）与“外观变体”分开，避免枚举爆炸。
+
+### 4.5 region / world_data 的关联
+
+- 世界网格的每格是 `region_map_entry`（§1.2.2，`df.region.xml:278-313`），通过 `region_id`/`landmass_id`/`geo_index` 指向 `world_region`/`world_landmass`/`world_geo_biome`（`df.region.xml:310-312`）。
+- `world_region`（`df.region.xml:328-386`）有 `population`（`vector<world_population*>`，`df.regionpop.xml:14-33`）与 `biome_tile_counts[biome_type]`（51 类）；`world_population` 记录 `type`、`race/plant`、`count_min/count_max`（init 10000001）、`owner`、`breed`、`interaction`。
+- `world_region_details`（`df.region_midmap.xml:107+`）是 16×16 中尺度详图；`world_region_feature`（`df.region_midmap.xml:30`）与 `region_midmap_datast`（`df.region_midmap.xml:260-272`）。
+- **自研启示**：世界地图做“两层网格”——宏观 `region_map_entry`（每格气候/归属，小 int 字段）+ 中尺度 16×16 详图（按需生成/加载）；不要在宏观层存建筑/单位。
+
+### 4.6 `world_site`（`df.site.xml:306-410`）
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `name` | `language_name` | 地点名 | `df.site.xml:307` |
+| `civ_id` / `cur_owner_id` | int32（ref `historical_entity`） | 创建文明 / 当前拥有者 | `df.site.xml:313-314` |
+| `type` | `world_site_type` 11 项 | 城市/要塞/村落/洞穴/神殿… | `df.site.xml:315`；`df.d_basics.xml:3138-3152` |
+| `pos` | `coord2d`/`coord` | 世界坐标 | `df.site.xml:316-319` |
+| `id` | int32 | 地点 ID | `df.site.xml:320` |
+| `populace` | `populacest` | 人口构成（按种族/职业的计数与上限） | `df.site.xml:322`；`df.site.xml:67-85` |
+| `resource_pile_id` | int32（ref） | 资源堆 | `df.site.xml:323` |
+| `rgn_min_x/y/max_x/y` / `global_min_x/y/max_x/y` | int16 | 区域范围与全局范围（世界地图包围盒） | `df.site.xml:326-336` |
+| `seed` / `first_seed` | int32 | 地点生成种子（局部确定性生成） | `df.site.xml:338-339` |
+| `resident_count` / `brood` | int32 | 居民数 / 幼体数 | `df.site.xml:341-343` |
+| `size` / `infrastructure` | int32 / `infrastructure_type` 9 项 | 规模 / 基础设施等级 | `df.site.xml:346-350`；`df.site.xml:109-119` |
+| `small_crop` / `orchard` | 类型字段 | 作物/果园 | `df.site.xml:352-353` |
+| `culture_infrastructure` | 类型字段 | 文化设施 | `df.site.xml:354` |
+| `flag` | `site_flag_type` 11 项 | 废弃/被毁/地下等 | `df.site.xml:355`；`df.site.xml:291-304` |
+| `buildings` | `vector<abstract_building*>` | 地点内建筑 | `df.site.xml:359` |
+| `next_building_id` | int32 | **地点局部建筑 ID** 自增 | `df.site.xml:360` |
+| `property_ownership` | `vector<property_ownership*>` | 财产所有权（8-17） | `df.site.xml:362-363` |
+| `created_tick` / `created_year` | int32 | 创建时间 | `df.site.xml:365-366` |
+| `realization` | `world_site_realization*` | 仅当前活跃地点实例化的“真实地图” | `df.site.xml:372` |
+| `subtype_info` | `pointer` | 子类型扩展 | `df.site.xml:374` |
+| `location_death` | `location_deathst` | 死亡/灾难地点信息（73-76） | `df.site.xml:376` |
+| `min_depth` / `max_depth` | int16 | 地下深度范围 | `df.site.xml:378-379` |
+| `active_site_conquest` / `active_site_insurrection` | bool | 正在被征服/起义中 | `df.site.xml:384-385` |
+| `generalized_death` | int32 | 泛化死亡数 | `df.site.xml:387` |
+| `construction_blueprint` | pointer | 施工蓝图 | `df.site.xml:390` |
+| `message_board` | vector | 留言板 | `df.site.xml:394` |
+| `looted_perc` | int32 | 被劫掠百分比 | `df.site.xml:396` |
+| `entity_links` / `cultural_identities` | vector | 关联实体/文化身份 | `df.site.xml:400-401` |
+| `wg_*` | 世界生成临时字段 | 生成期人口/需求等 | `df.site.xml:403-409` |
+
+- **`abstract_building`**（`df.abstract_building.xml:121-171`）：`id`、`inhabitants`、`flags`、`archinfo`、`item_id`、`parent_building_id`/`child_building_ids`、`site_owner_id`、`scribeinfo`、`review_info`、`reputation_info`、`site_id`、`pos`、`occupations`；虚方法 `getType/getDisplayTile/getName/getContents/getReligionID/razeable/getDefensePerc/getEntombed`。14 个子类：`mead_hall`（`173`）、`counting_house`（`191`）、`guildhall`（`195`）、`hospital`（`200`）、`tower`（`212`）、`keep`（`217`）、`dark_tower`（`221`）、`underworld_spire`（`229`）、`temple`（`241`）、`library`（`248`）、`inn_tavern`（`267`）、`market`（`274`）、`tomb`（`278`）、`dungeon`（`284`）。`abstract_building_contents`（`df.abstract_building.xml:16-47`）记录各类“期望数量”（`desired_*`）、`update_timer`（init 100）、`building_ids`，并注明“not saved”计数器。
+- **`world_site_realization`**（`df.site_realization.xml:734-837`）：只在玩家进入某地点时生成——`mini` 17×17 网格、`road_map`/`river_map[51][51]`、`underground_info[17][17]`、`building_map` 的 `face[17][17]`、`flags_map[51][51]`、`square_id`、`zoom_tiles/colors/movemask`、`area_map[52]`、`areas`、`walker[500]`、`special_shrine[300]`、`building_well/temple/tavern/library/counting_house/guildhall/tower/default_artifact[20]`、`building_shrine[100]`、`site_underground_layer`。相关：`site_realization_building`（`255-290`）、`site_realization_crossroads`（`307-345`）、`river_infost`（`347-365`）。
+- **`world_construction`**（`df.world_construction.xml:60-79`）与 `world_construction_datast`（`95-105`）：世界级道路/隧道/桥/墙，`type`、`x1/y1/x2/y2`、`mat_type/mat_index`、`id`，以及 `world_data.constructions` 的快速索引。
+- **自研启示**：
+  1. **地点 = 抽象记录 + 可选 realization**：`world_site` 永远存在（宏观），`world_site_realization` 仅玩家在场时生成（局部地图）。自研可照此分层：世界层只存地点摘要（人口、归属、类型、包围盒、种子），进入/加载时才用种子生成具体地图，退出即丢弃。
+  2. **地点内局部 ID**（`next_building_id`，`df.site.xml:360`）与建筑 `parent/child` 树：建筑用“地点内 ID”而非全局 ID，跨地点引用需带 `site_id`；自研可保留“全局唯一 + 作用域前缀”的 ID 结构。
+  3. **种子化生成**：`seed`/`first_seed`（`df.site.xml:338-339`）让地点可重现，自研要存“生成参数 + 种子”而不是只存结果。

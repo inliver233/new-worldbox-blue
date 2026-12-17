@@ -57,12 +57,16 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 - 逐旗 `e.do_remove_flag` + `add_flag`（循环用下标 `i = e.get_nrflags() + 1; --i` 的写法，每次取 `e.flags_[0]`，`676-683`），`add_flag` 内会 `flag.set_economy` 并把该旗的寻路 cycle 重置（`economy.cc:283-290`）；request/supply/仓库/`wares_or_workers_` 随 `set_economy` 迁移；
 - `split_checks_` 追加 small 的检查对（`686`）；最后 `owner().remove_economy(small->serial())`（`688`）。
 
-**分裂检测（`Economy::check_splits`，`economy.cc:156-214`）**：`split_checks_` 是 `(Flag* f1, Flag* f2)` 列表，每次有路被移除或旗子被拆时登记一对“原来相连、现在可能断了”的旗子。定时器到点后循环 pop 直到为空：
-- 若这次登记时给出的旗子已经被删（`f1` 或 `f2` 为空），则用另一面存活的旗子做 **Dijkstra**（`router_->find_reachable`，`economy.cc:175-183`）：从该旗出发，沿本经济的旗边遍历，得到可达旗集合 `reachable`；若 `reachable.size() != flags_.size()` 则调用 `split(reachable)`。
-- 若两端都还在且仍属于本经济，则从 `f1` 朝 `f2` 做一次 **A***（`AStarEstimator`，`198-212`）：如果 `f2` 不可达（open 耗尽），把这次搜索“弹出过（reachable）”的集合交给 `split`。
-- 注意：A* 的 `reachable` 集合通常不含 `f2`；而大小判断用 `reachable.size() != flags_.size()`——因为若 `f2` 不可达，`reachable` 就是不含 `f2` 的那一侧的全部节点，恰好小于本经济旗数。
+**`split_checks_` 的压栈/出栈顺序与两种搜索（`Economy::check_splits`，`economy.cc:156-214`）**：`split_checks_` 是元素为 `std::pair<OPtr<Flag>, OPtr<Flag>>` 的 `std::vector`，`check_split` 时压入“原来相连、现在可能断了”的一对旗；`check_splits` 用 **`pop_back`（LIFO）** 逐个处理直到空：
+- 若两端中有一端已被删（`OPtr` 取回 `nullptr`，说明旗子在记账之后又被拆了）：两端都空则 `continue`；只有一端存活则用它做起点，跑 `RouteAStar<AStarZeroEstimator>`（启发为 0，即 **Dijkstra/BFS 式全展开**，`175-184`），把 step 到的所有旗收进 `reachable`；若 `reachable.size() != flags_.size()` 则 `split(reachable)`。注释说明这是为了覆盖“同时拆了多条路”的情况。
+- 若两端都还在且仍属本经济：从 `f1` 跑 `RouteAStar<AStarEstimator>`，启发式偏向 `f2`（`AStarEstimator(*map, *f2)`，`198-212`）：step 到 `f2` 就 break（仍连通，无需分裂）；若搜到 `current == nullptr` 则把 `reachable` 交给 `split(reachable)`。**注意**：`reachable` 只收集“弹出过且不是 `f2`”的节点；若 `f2` 可达但 A* 先耗尽其它节点之前就遇到 `f2`，不会分裂——这正是 A* 启发式偏置的用意：尽快确认“还连着”。若 `f2` 不可达，A* 会把 `f1` 所在连通分量全部弹出，因此 `reachable` 诱导的子图是连通的，新经济天然连通（源码注释明言）。
+- 任一端已经不属于本经济（在之前的迭代里已被 split 走）则 `continue`。
 
-**分裂（`Economy::split`，`economy.cc:693-717`）**：用 `unordered_set<Flag*>` 一次性 `newflags`，然后 `flags_.erase` + `flags_.insert` 分离；每个离开的旗 `flag->set_economy(game, new_economy)`（这一步会触发 `notify_economy` / UI 更新）；把 `target_quantities_` 里属于“离开方”的那些搬到新经济（依据 `Warehouse` 的库存？实际用 `new_economy->warehouses_` 重新计算，`699-707`）；新经济调用 `recalc_districts()` 和 `start_request_timer()`。
+**分裂（`Economy::split(const std::set<OPtr<Flag>>& flags)`，`economy.cc:693-718`）**：
+- `owner_.create_economy(type_)` 新建经济；
+- **把所有 `target_quantities_` 原样复制一份给新经济**（`698-701`，不是“只搬离开方的”——旧经济保留自己的目标库存，新经济获得当前全部目标值的拷贝）；
+- 对集合中每个旗（通过 `OPtr` 取回对象）：`remove_flag(flag)`（`remove_flag` 内含“本经济旗子清空则 `owner_.remove_economy`”，但此处断言 `flags_.size() > 1` 因为有 `assert` 保证不会在循环中删掉旧经济）、`e->add_flag(flag)`；
+- `e->recalc_districts()`；最后**新旧经济各 `start_request_timer()` 一次**（`717-718`）——注释解释：因为当时的平衡命令是绑在某个旗上的，而那个旗可能已被移进新经济，所以两边都必须重排。
 
 **为什么用延迟分裂**：一次 `check_splits` 里要跑 Dijkstra/A*，而拆路/拆旗在一次玩家操作里可能连续发生（拆一条长路会连拆多个 flag）。即时合并（O(小旗子集)）便宜，而即时判连通（O(E log V)）贵且可能重复判；把它们入队到一个 200 ms 后执行的 `CmdCallEconomyBalance` 里，等于“批量处理 + 只在有需要时做”。代价是：**在 200 ms 窗口内，经济可能暂时把“已断开”的旗子当作仍然连通**，从而 `find_best_supply` 可能选到跨越断口的供给，`Transfer` 会在下一步“重算路线”时发现无路（触发 `fail` 并再次 `check_split`，`transfer.cc:149-155`）。这是可接受的最终一致性设计。
 
@@ -71,13 +75,14 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 **`process_requests`（`economy.cc:894-944`）** 对每个 `requests_` 中的 open request：
 1. 向同步流写一条 `SyncEntry`（type=`kProcessRequests`，内容：ware/worker 类型 u8、index u8、目标 serial u32；`economy.cc:905-911`）。注释写明原因：曾经出现“请求列表不同步但同步哈希没报警”的情况，所以把请求快照写进同步流用于事后对比（`game.h` 的 `SyncEntry` 表 `kProcessRequests=0x36`）。
 2. 调 `find_best_supply`（见 §1.4）找候选供给。
-3. 若 `supp` 非空且 `supp->is_active()` 为假：计算 `idletime = gametime + 15000 + 2*cost - required_time`（`923-930`）。其中 `cost` 是这条供给到 request 的最短时间估计（`find_best_supply` 返回），`required_time` 是 request 期望的提前量（`get_required_time`，`request.cc:273-275`，返回 `required_time_ * count_`）。若 `idletime < -200`（即现在太早、还要等很久），则把 `nexttimer` 记为 `min(nexttimer, -idletime)` 并跳过；否则计算 `priority = req.get_priority(cost)`，把 `(priority, pairid, request, supply, cost)` 塞进优先队列。`pairid` 是一个递增全局计数器，用作“优先级相同”时的确定性 tie-break（`economy.cc:860-878` 头注释明确说这是为了跨机器同序；`RequestSupplyPair` 的定义与比较用 `pairid` 破平）。
-4. 若 request 的 supply 已经过期/被别处领走，`balance_requestsupply` 会跳过（`economy.cc:949-985` 内对 `supply.is_active()`/`request` 状态的复检）。
+3. 若 `supp` 非空且 `supp->is_active()` 为假：计算 `idletime = gametime + 15000 + 2*cost - required_time`（`923-930`）。其中 `cost` 是这条供给到 request 的最短时间估计（`find_best_supply` 返回），`required_time` 是 request 期望的提前量（`get_required_time`，`request.cc:273-275`，返回 `required_time_ * count_`）。若 `idletime < -200`（即现在太早、还要等很久），则把 `nexttimer` 记为 `min(nexttimer, -idletime)` 并跳过；否则计算 `priority = req.get_priority(cost)`，把 `(priority, pairid, request, supply)` 塞进优先队列。`RequestSupplyPair` 的字段是 `TrackPtr<Request> request`、`TrackPtr<Supply> supply`、`uint32_t priority`、`uint32_t pairid`（`economy.cc:856-878`）：用 `TrackPtr` 是因为“配对”与“真正执行”之间 request/supply 可能被另一个 request 的处理删掉（`Trackable` 的引用计数让指针能安全变为 null）；`pairid` 是 `RSPairStruct` 内单调递增的配对序号，用于**优先级相同时的确定性 tie-break**（比较运算符先比 priority，再比 pairid；源码注释说明若没有这个 tie-break，不同平台上 `priority_queue` 对等值元素的顺序可能不同而 desync）。
+4. 若 request 的 supply 已经过期/被别处领走，`balance_requestsupply` 会跳过（`economy.cc:949-985` 内对 `TrackPtr` 是否为空、`has_request`、`supply->nr_supplies(game, req)` 的复检）。
 
 **`balance_requestsupply`（`economy.cc:949-985`）**：
-- 先看队列头部的优先级是否为 0（`first_priority_is_0`，`959`；优先级 0 意味着 low/very low 且等待很久，权重不足→按设计这些请求只在“没有更高优先级”时才会被处理——[读码] 实际上 0 级请求需要等很久才会被允许，这段代码只是允许了 0 级请求在队头时出队，从而**避免饿死**）。
-- 逐个 pop：`start_transfer(game, supply, this, cost, priority?)`；成功后 `request->set_last_request_time(gametime)`（[读码] 如果该 request 需要多个且还在，则 `nexttimer = 200` 继续调度）。
-- 返回值是下一次定时器延迟：若所有匹配都完成则 0，否则 200。
+- 先看优先队列顶的优先级是否为 0：`first_priority_is_0 = !queue.empty() && queue.top().priority == 0`（`959`）。注释说明：“Requests with the lowest possible priority are served only if there is nothing else to do”——即**优先级 0（VeryLow，或长时间等待权重为 0 的请求）只有在队列里全是 0 级请求时才会被执行**；若队列里还有任何非 0 级请求，0 级配对在 pop 时被跳过并令 `nexttimer = 200`，留待下一轮（这就是防止 0 级请求“插队”的规则，同时也避免它们在非零请求持续到来时被饿死：只要队列排空到全 0，就能出队）。
+- pop 循环中跳过的情形（并置 `nexttimer = 200`）：request 或 supply 的 TrackPtr 为空、`!has_request(*request)`（request 已退出本经济）、`supply->nr_supplies(game, *request) == 0`、以及 `!first_priority_is_0 && priority == 0`。
+- 否则执行 `rsp.request->start_transfer(game, *rsp.supply)`，再 `rsp.request->set_last_request_time(game.get_gametime())`；若调用后 `request` 仍存在（需要多个 ware 的 request 还会继续要）则 `nexttimer = 200`。
+- 末尾 `if (nexttimer > 0) start_request_timer(Duration(nexttimer))`——注意 `start_transfer` 可能触发回调/删除对象，所以判断都用的是 TrackPtr/`has_request` 而不是裸指针。函数无返回值。
 
 **优先级公式（`Request::get_priority`，`request.cc:282-323`）**：
 - `kVeryHigh`：返回 `UINT32_MAX`（`298`）；
@@ -119,13 +124,13 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 - **若找不到仓库**：`log_warn` 后 **`return`**（`1222-1226`）——注意这里是 `return` 不是 `continue`，会**中止本轮剩余所有 supply 的处理**（是否故意不明，源码无注释说明 [推断] 可能遗留 bug；至少会让本轮后面的 supply 得不到处理，下一轮 200ms 才重来）；
 - 找到后写同步流 `SyncEntry::kHandleActiveSupplies`（`1234-1243`，记下两端的序列号），然后调用 `supply->send_to_storage(game, warehouse, request)`——对仓库 supply，这会创建一个新的 `Transfer`（`ware_instance.cc` 的 IdleWareSupply::send_to_storage 等）。
 
-**(c) `check_imports`（`economy.cc:1298-1364`）**：处理“已经有一个 Transfer 在执行的 request，是否应该有更好的来源”。阈值（`1285-1295` 的注释/TODO 区）：
-- `kTryOtherSupplyThreshold = 12`（步数低于此不换）；
-- `kSupplyReplacementMinSaving = 10800`（必须至少省 10.8 秒）；
-- `kSupplyReplacementRatio = 4`（必须省到原时间的 1/4 以下）。
-对每个 request 的每个 transfer（index）：取 transfer 的当前所在地（`get_location`）；必须是 `PlayerImmovable`；找当前供给的 district center，计算还剩 `steps_left`；若 `steps_left <= 12` 或发生 `UINT32_MAX` 回绕（`1329-1340` 的注释专门解释“steps_left 在极长路径下可能从 0 回绕成 UINT32_MAX”，故显式跳过）则跳过；再以 `supply_distance / 2` 为半径调 `find_best_supply`（`1346-1355`）；若找到的替代 supply 比原来的省至少 10800 且新时间 * 4 < 原时间（`1355` 附近），就在不取消原 transfer 的前提下……[读码] 实际是 `request->transfer_finish`? 不，源码是 `request->cancel_transfer(i)` 然后重新 `start_transfer`（`1361` 附近注释“per request per round 至多换一次”）。这里还写了一条注释说明“每个 request 每轮最多换一次”以避免来回抖动。
+**(c) `check_imports`（`economy.cc:1284-1364`）**：处理“已经有 Transfer 在执行的 request，是否出现了更好的本地来源”，即**取消跨 district 进口、改用本地供给**。常量（`1284-1296`）：
+- `kTryOtherSupplyThreshold = 12`：剩余步数 ≤ 12 的 transfer 不再尝试替换（快到了就别折腾）；
+- `kSupplyReplacementMinSaving = kTryOtherSupplyThreshold * 1800 / 2 = 10800`（ms）：绝对节省下限（主要影响短路程替换）；
+- `kSupplyReplacementRatio = 4`：节省还必须至少达到原剩余成本的 1/4（主要影响长路程替换）。
+原子步骤：对每个有 transfer 的 request → 取 `target().base_flag()` 的 district center，无则跳过 → 对每个 transfer `i`：取货/工人的 `location`，必须是 `PlayerImmovable` 才能取其 `base_flag()`；找 supply 侧 district center，无则跳过；`supply_distance = transfer->get_steps_left()`，≤12 跳过；若 `== UINT32_MAX` 也跳过——源码注释（`1329-1340`）说这是路径为空时的无符号回绕，“看起来不是有意为之，而且相当常见，但似乎没造成问题，所以还是别管空路径” → 以 `supply_distance / 2` 为直线搜索半径调 `find_best_supply(game, *request, cost, radius)` → 取 `old_cost = transfer->get_cost_left()`，`saving = old_cost - cost`；若 `saving < kSupplyReplacementMinSaving || saving < old_cost / kSupplyReplacementRatio` 则不改；否则 `request->cancel_transfer(i)` + `request->start_transfer(game, *near_supply)`，然后 `break`（**每个 request 每轮最多换一次**，避免抖动）。
 
-**(d) 搬运工（Carrier）与路**：`Road` 是“一条连接两个 flag 的路”，`Road::init` 按 `tribe.carriers()` 给每种搬运工建一个 `CarrierSlot`（`road.cc:63-73`，`road.h:66-77`）；当需要搬运时 `Road::request_carrier` 向 `ware_economy_`/`worker_economy_` 发一个普通的 `Request(wwWORKER)`（`road.cc:155-158`）——**搬运工本身也是被经济系统调度的普通工人**，其 `callback` 把 `Worker*` 绑定到 slot 上（`163-192`）。`Road::remove_worker`（`200-214`）放走worker。路是“自动寻路”的对象：`Flag::get_neighbours` 把 `Road` 作为加权边（`flag.cc:282-316`）；`Warehouse` 与路之间还通过 `RoadBase::set_path`（`roadbase.cc:86-96`）计算 `road.costs_`（`calc_cost(path,&cost_[0],&cost_[1])`：正反两个方向的逐段成本），`idle_index_ = nsteps/2` 记录 idle 位置。
+**(d) 附：路与搬运工**：`Road` 是“一条连接两个 flag 的路”，`Road::init` 按 `tribe.carriers()` 给每种搬运工建一个 `CarrierSlot`（`road.cc:63-73`，`road.h:66-77`）；当需要搬运时 `Road::request_carrier` 向 `ware_economy_`/`worker_economy_` 发一个普通的 `Request(wwWORKER)`（`road.cc:155-158`）——**搬运工本身也是被经济系统调度的普通工人**，其 `callback` 把 `Worker*` 绑定到 slot 上（`163-192`）。`Road::remove_worker`（`200-214`）放走 worker。路是“自动寻路”的对象：`Flag::get_neighbours` 把 `Road` 作为加权边（`flag.cc:282-316`）；`RoadBase::set_path`（`roadbase.cc:86-96`）计算 `costs_`（`calc_cost(path,&cost_[0],&cost_[1])`，正反两个方向的逐段成本）并令 `idle_index_ = nsteps/2`。
 - **路的“钱包经济”**（`road.cc:457-532`）：每段路的 `wallet` 用来支付搬运工的“工资”（实际上是“路的评分/升级池”）。`charge_wallet` 每 tick 扣 `(dt/1000) * carriers_count`，若余额 <0 且这是升级路，则降级为普通路（发送 “cancel” 信号）；`pay_for_road` 每次运货 `wallet += 2*(carriers_count+1)*(4*queue_len + nsteps)`；当 `wallet > 1.5 * kRoadAnimalPrice`（`kRoadAnimalPrice=600`，故阈值 900）时升级为“animal 路”并 `wallet -= 600`、把增长量 `add` 传播给相邻路（`propagate_promoted_road`，`flag.cc:622-645`：`sum += kRoadMaxWallet + wallet^2`，然后 `wallet += 0.5*(1500-w)*(1500+w^2)/sum`，并把 wallet 钳制在 `kRoadMaxWallet=1500` 之内，`road.h:43-44`）。这套设计把“交通量大的路自动升级/获得更多资金”做成了局部反馈系统，**没有全局重规划**。
 - 搬运工在路上的实际行为在 `worker_tasks/carrier_road.cc`：`road_update` 里 50 ms 两段取货延迟（`50-101`），有货就 `pay_for_road` 并设闲；空闲时按 `(wallet+2)*500` 决定是否执行任务；`carrier_transport.cc` 负责进仓库前 `pay_for_building`（`32-99`）。`Worker::find_pending_ware`（`carrier.cc:260-294`）在两端 flag 上双向找待运货物，取最近的并 `ack_pickup`。
 
@@ -171,7 +176,7 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
 - `can_create_worker`（`1338-1374`）/`create_worker`（`1376-1404`）：检查并扣除 buildcost、扣 statistics、`incorporate()`、更新 `PlannedWorkers::amount`。
 - `calc_available_for_worker`（`1425-1457`）：库存 + 在途 transfer；`plan_workers`（`1463-1503`）为每项 buildcost 建 `Request`；`update_planned_workers`（`1509-1545`）：能造就造，否则把 `Request::set_count` 设为 `amount*cost - supply`；`update_all_planned_workers` 遍历（`1553-1565`）。
 - `set_policy`（`1580-1608`）触发 `supply_->rebalance_supply()`。
-- `check_remove_stock`（`1614-1655`）：`kRemove` 策略的货物会被“直接 `supply_->add_wares`”，源码注释承认这可能与“库存/统计”不一致（TODO 引 issue #1444/#3880/#4311，`1618-1622`）；仅当旗上货物少于容量一半时才发货（`1627`）；士兵不超 `desired_soldier_count_`（`1639`）。
+- `check_remove_stock`（`1614-1655`）：先处理“远征补给队列超出 max_fill”的情况——把多出的货从队列拿掉并**直接 `supply_->add_wares` 进仓库**，源码 TODO 承认这与正常流程不一致（issues #1444/#3880/#4311，`1618-1622`）；然后对 `kRemove` 策略的 ware，仅当旗上现存货物 `< 总容量/2` 时 `launch_ware` 发走 1 个（每 4 s 最多一个，`1627-1637`）；对 `kRemove` 的 worker 同理 `launch_worker` + `start_task_leavebuilding`，士兵类型要在库存 > `get_desired_soldier_count()` 时才发（`1639-1652`）。
 - `SoldierRequestManager`（`economy/soldier_request.cc`）：每 20000 ms（`building.h:41` 的 `kSoldierSwapTime`，以及 `soldier_request.cc`）检查 soldier 编制与 `desired_soldier_count_` 的差异：多于则丢到 `kDontStock`；少于则建一个“任意（Any）”需求的 Request；相等时按 `kHeroes`/`kRookies` 计算属性上下限 `RequireAttribute(kTotal, rmin, rmax)` 一次只换 1 个（`44-125`）。这是“用 Request 机制表达‘用更好的士兵替换差的士兵’”的经典用法。
 
 **(b) `ProductionSite`（`productionsite.{h,cc}` 与 `production_program.cc`）**

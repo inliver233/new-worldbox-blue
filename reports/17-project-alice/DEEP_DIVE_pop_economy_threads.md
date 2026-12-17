@@ -151,6 +151,22 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 - `economy_common_api_containers.hpp:32` 的 `building_information` 有 `static_assert(sizeof == 104)`；`employment_record:9`、`construction_status:16`、`global_economy_state:105`（`building_definitions[max_building_types=5]`、`craftsmen_fraction = 0.8f`）、`gdp::breakdown:118`。
 - `ship_in_battle`/`battle_regiment` 的位域见 §1.5。
 
+### 1.11 子系统级“全局状态”手写容器的分布
+
+除 dcon 世界数据外，各子系统把“非 dcon、非临时”的运行态放在一组手写 struct 里，集中在 5 个文件（均已全文读取）：
+
+| 文件 | 内容 |
+|---|---|
+| `src/gamestate/containers_state.hpp`（28 行） | `province::global_provincial_state`（`:15`）：`std::vector<dcon::province_adjacency_id> canals`、`std::vector<dcon::province_id> canal_provinces`、`ankerl::unordered_dense::map<modifier_id, gfx_object_id, modifier_hash>`（`:18`，modifier 到期时的图形对象查找）、`std::vector<bool> connected_region_is_coastal`（bit 压缩 bool） |
+| `src/economy/economy_common_api_containers.hpp`（126 行） | `employment_record`（`:9`）、`construction_status`（`:16`）、`building_information`（`:32`，`static_assert(sizeof == 104)`）、`global_economy_state`（`:105`，`building_definitions[max_building_types=5]`、`craftsmen_fraction = 0.8f`）、`gdp::breakdown`（`:118`） |
+| `src/military/military_state_containers.hpp`（106 行） | `supply_values`（`:10`，含 `std::vector<province_id> supply_path`）、`unit_definition`（`:25` 继承 `unit_variable_stats`，`:50` static_assert）、`global_military_state`（`:68`，`tagged_vector<unit_definition, unit_type_id>`） |
+| `src/nations/nations_state_containers.hpp`（133 行） | `triggered_modifier`（`:8`）、`fixed_event`（`:13`，`int16 chance` + 2 字节 id + `trigger_key` + 2 字节 padding）、`global_national_state`（`:33`，多份 `std::vector<fixed_event>`、`std::vector<dcon::bitfield_type> global_flag_variables`、`std::vector<nation_id> nations_by_rank`） |
+| `src/gamestate/diplomatic_messages_containers.hpp`、`src/scripting/events_containers.hpp` | `message` union dtype 与 `pending_human_n_event` 等带 `static_assert` 的定长事件结构（尺寸约束来自序列化/MP 通道） |
+
+另有两个小点：`src/economy/economy.hpp:27-32` 的 `total_stockpile_spendings_by_commodity` 用 `tagged_vector`；`src/gamestate/notifications.hpp` 的 `message` 用 `std::function body` + `char const* title`（后者是**裸指针指向静态字符串**——`docs/game_loop_basics.md` 提醒捕获与生命周期；`[推断]` 若指向临时字符串即悬垂）。
+
+**观察**：作者把“高频大数组”交给 dcon/ve，“小列表、查找表、事件队列”交给标准容器与 `unordered_dense`。这种分层边界清晰，但副作用是**存在两套生命周期语义**（dcon 的序列化/compact 与 std 容器的普通 POD），跨存档/热重载时哪些需要手工重建（如 `nations_by_rank` 的排序缓存）要靠 `regenerate_unsaved_values`/`restore_unsaved_values` 手工维护（`economy.cpp:5987-6030`、`province.cpp:727-758`、`nations.cpp:145` 的 `update_cached_values`、`province.cpp:702-711`）。
+
 ---
 
 ## 2. POP 系统
@@ -341,6 +357,21 @@ POP 的消费预算（`economy_pops.cpp:125-520` 模板 `prepare_pop_budget_temp
 - 政党的 POP 支持：`estimate_pop_party_support`（`ai.cpp:102-112`）在 AI 决策前估算；
 - `pop_vote_weight`（`politics.cpp:480`）、`recalculate_upper_house`（`politics.cpp:526`，每月 1 日执行，见 `system_state.cpp:5417-5430`）；
 - 国家焦点（national focus）通过 `promotion_type/promotion_amount` 影响晋升（§2.4.6）。
+
+#### 2.4.13 政治倾向、激进主义、运动与叛乱（POP 政治侧的落点）
+
+POP 的“政治倾向”在实体与聚合两层都有落点：实体上是 `upolitical_reform_desire` / `usocial_reform_desire`（`dcon_generated.txt:6265/6270`）、`dominant_ideology:6280`、`dominant_issue_option:6285`；聚合上是 `demographics` 的 `political_reform_desire=6`、`social_reform_desire=7` 以及政党支持度。往上一层是“政治运动（movement）—叛军（rebel_faction）—叛军军队（rebel army）”三段：
+
+- **运动的 radicalism**（`src/culture/rebels.cpp:179-255`，`update_movement_values`）：`execute_serial_over_movement`，公式为 `radicalism = transient + base + ref_effect + host_cradicalism + nat_effect + support_effect`——是若干加法项的组合，串行执行。`[实证]`
+- **成员支持权重**（`:257-272`，`add_pop_to_movement`/`remove_pop_to_movement`）：每 pop 对运动的支持权重 = `size × issue_demographics`（有议题支持时）或 1——即**运动动员力直接来自 POP 的议题认同规模**，与 §2.4.4 的议题系统耦合。
+- **镇压**（`:274-286`，`suppress_movement`）：叠加 `suppression_radicalisation_hit`、把全体成员 consciousness 设为 1、`remove_all`。`[实证]`
+- **转为叛军**（`:288-301`，`turn_movement_into_rebels`）：当 militancy 达到 `mil_on_reb_move` 时把运动升级为 rebel_faction 并删除 movement。
+- **成员关系维护**：`update_pop_movement_membership`（`:339`）、`update_movements`（`:463`）、`update_pop_rebel_membership`（`:595`）、`update_factions`（`:864`）——都位于 `rebels.cpp` 串行/分批更新路径。
+- **叛军组织度**（`:880-926`，`daily_update_rebel_organization`）：`org_gain_factor = 0.4`（`:878`），`possible_regiments = Σ size / pop_size_per_regiment`，`org += total_change * (1 + rebel_org_mod) * 0.001 / (1 + admin_eff) / reg_count`，clamp 到 1。**国家行政效率直接压低叛军组织度增长速度**；这个任务挂在每日 `parallel_for(0,15)` 的 “admin efficiency + rebel org” 槽（`system_state.cpp:5137-5195` 区间）。
+- **爆发与结算**：`rebel_risings_check`（`:1032`）、`execute_province_defections`（`:1185`）、`execute_rebel_victories`（`:1318`）、`update_armies`（`:1468`）。
+- **党内/选举侧**（`src/culture/politics.cpp`）：`daily_party_loyalty_update`（`:704-714`，在每日 15 项里与 `party_loyalty` 槽对应）；`update_elections`（`:766` 起，函数内 static `party_votes`/`provincial_party_votes` 向量 `:767-768`）；`recalculate_upper_house`（`:526`，每月 1 日跑，`system_state.cpp:5417-5430`）；改革可执行性 `can_enact_*_reform`（`:110/184/256/276`）；投票权重 `pop_vote_weight`（`:480`）。
+
+**这一层对并行的影响**：运动、叛军、选举全部是“全局共享实体”（一个运动有多个省成员、一次选举汇总全国选票），因此 `rebels.cpp` 与 `politics.cpp` 的主体全是串行或“按日/按块分批”；`daily_update_rebel_organization` 之所以能与其它 14 项同日并行，是因为它只读写本国的 org 字段且按国分片。`[推断]`
 
 ### 2.5 POP 系统与 rules.md 的差异要点
 
@@ -579,6 +610,15 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 
 - `docs/economy_design.md` 已明显过时（“little parallelism is possible”），其有效的两条结论是：**daily update 必须顺序执行**（因为价格、需求、就业的反馈依赖）与**“两个价格”问题**（价格与价格信心分离，见 §3.2 的 `price_confidence`）。
 - `docs/rules.md` 中经济章节（约 475-664、845-1032）描述的是 Vic2 原始规则（循环比率、价格波动 ±0.01、工厂/工匠 1.15/0.85、RGO 供需比 1.05/1.1/0.9、银行隐形货币等）。Alice 的对应实现（§3.2-3.8）在结构上同构，但数值全部参数化（§6.2）。`[推断]` 两者数值细节并不一致，把 `rules.md` 当“观感设计目标”而非“实现规格”更准确。
+
+### 3.11 统计登记、校验与调试设施
+
+- **需求登记的断言**（`src/economy/economy_stats.cpp:37-49`）：`register_demand` 断言 `amount >= 0` 且 `std::isfinite(amount)`；`t_register_demand`（`:51`）、`register_domestic_supply`（`:169`）、`ve_register_domestic_supply`（`:192`）为向量化变体。**这些断言只在 debug 生效**——release 下若某个公式产生 NaN/负需求，会静默写进市场数组，再经 `parallel_for` 扩散到全市场随后几天的价格。`[实证]`（对 assert 的语义）+ `[推断]`（后果）
+- **中位价**：`median_price_slow`（`:287-300`），每 16 天对所有市场价排序取中位，写入 `median_price` 与 `price_record`，影响 `gdp::value_nation_adjusted` 与 `register_intermediate_demand` 里的 `gdp -= consumed * median_price`。
+- **经济数据导出**：`economy.cpp:5914+` 的 ecodump（调试转储），格式与触发条件未在本轮深挖。
+- **MP 校验**：`docs/multiplayer_technical.md` 描述每 tick 的 checksum；`mp_checksum_excluded` 标签让并行 scratch buffer 不参与校验，意味着**任何并行不确定性若只污染 scratch，不会被 checksum 抓到**，但会被下一日计算读取，造成后续分歧。`[推断]`
+- **UI 显示的统计**：`player_data_cache`（`system_state.cpp:5528-5541`）每日记录给前端；`ui_state.last_tick_investment_pool_change`（§4.5 #2）是唯一被并行写坏的显示值候选。
+- **`alice_economy_presim_days` 的双重默认**：`defines.hpp` 默认 730，但 `economy.cpp:1051-1070` 的 `NDEBUG` 分支把步数压到 2——**发布版不跑完整预模拟**，所以新开局的价格冷启动在 release 与 debug 下不同；这是作者有意的性能取舍，也意味着“预模拟期才暴露的数值漂移”不会被 CI 的 release 跑出来。`[实证]`（分支）+ `[推断]`（后果）
 
 ---
 
