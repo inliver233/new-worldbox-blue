@@ -223,4 +223,591 @@ pub struct IntentEnvelope {
 
 **Mod 与叙述层的写入**：Mod 钩子/脚本与 LLM 提案都不直接改 `World`，只把 `ModCmd`/`NarrativeCmd` 投进 `CommandOutbox`，由模拟线程在 `Adjudicate` 阶段按 `Issuer` 权限与预算裁决后并入下一 `Command`（单机等同于本地命令；联机时必须由排序者端点产生——**远端客户端的 Mod 不得直接写入**，与 34 的 `WbmpApi` 通道路由一致，`WbmpApi.cs:23-122`）。Mod 的跨端通道用命名空间 `ModChannel`：权威端→全体为权威事件，Follower→权威端为请求（34 `PLUGINS.md:76-84` 的路由语义，但需加 schema/大小/频率限制，34 的不足见 `ESSENCE.md` 精华 12）。
 
-<!-- PART2 -->
+### 2.4 校验与 desync 诊断
+
+**校验频率（默认值，可配）**：每 `hash_every_ticks = 50`（5 s）一次全量 `world_hash`；每批 `CommandBatch` 应用后一次轻量哈希（可选）；读档/重同步后立即一次；失步后进入取证模式。
+
+**哈希分部件（在 12 §10 的 `world_hash` 基础上拆分，便于定位而非只报"不一致"）**：
+
+```rust
+pub struct PartsHash {
+    pub tick: u64,
+    pub roster: [u8; 16],   // 名册热列逐行哈希（按稳定 ID 升序）
+    pub fauna: [u8; 16],
+    pub custody: [u8; 16],  // 物品与容器
+    pub jobs: [u8; 16],
+    pub realms: [u8; 16],   // 政权/议案/条约/军队
+    pub terrain: [u8; 16],  // 分块地形哈希的组合
+    pub rng: [u8; 16],      // 仅调试：salt 计数器/流消耗指纹（若实现）
+}
+// world_hash = blake3(tick || roster || fauna || custody || jobs || realms || terrain) ——与 12 §10 对齐
+```
+
+**事件环（`SyncRing`）**：最近 64 tick 的 `(tick, 本 tick 应用的命令 seq 列表, 本 tick 发布的事实类型/ID 摘要)`；每端本地保留，失步时随报告上传。Widelands 用 32 段环形缓冲记录同步事件并算 MD5（`13-widelands:src/logic/game.h:67-107`），我们保留其"最近 N 条可对比"的思路，但用结构化条目而不是字节流摘要，便于直接 diff。
+
+**失步处理流程**：
+1. 接收端发现 `HashMismatch { tick, expected, got, parts }` → 立即停止应用该 tick 之后的 `CommandBatch`（进入 `Desynced` 状态，仅表现层冻结/提示），但**不影响其他端**；
+2. 发 `ResyncRequest { last_good_tick }` 给排序者；排序者回 `DesyncInfo { parts, sync_ring, cmd_log_since_last_good }`；
+3. 两端各自落 `.wbd` 证据包（见下）；
+4. 排序者启动**仅对失步端**的快照 cut-over（§2.5）；失步端读档九步校验通过后从快照 tick 继续；
+5. 调试模式下可改为全房间暂停取证（`net.pause_on_desync=true`），对应 Widelands 写 `.wse` 后广播 `INFO_DESYNC` 暂停（`gamehost.cc:2106-2180`）——但默认不这样做，因为 34 的教训是"任何整世界重载都破坏性大"（`MirrorManager.cs:155-159`）。
+
+**`.wbd`（WorldBox Desync）证据包**：单文件 zip/目录，内容：`meta.json`（world_id、seed、rule_hash、data_hash、proto 版本、tick、parts 差异）、`save_prev.bin`（最近一次一致 tick 的 `wb_save` 存档）、`commands.bin`（两 tick 之间的 `CommandBatch` 原文）、`hash_reports.jsonl`、`sync_ring.jsonl`、两端 `perf.json`。其价值对齐 Widelands：把事故现场带走，离线 `wb_headless replay --compare` 可复现。
+
+**分歧定位输出**：沿用 12 §10 的 `diverge tick=1234 phase=Adjudicate entity=Person(8821) a=… b=…`；分部件哈希先指出"哪一栏"，再在栏内按稳定 ID 二分定位首个不同行（给出二进制搜索函数，避免全量 dump）：
+
+```rust
+fn first_diff<T: HashRow>(a: &[T], b: &[T]) -> Option<usize> // 前缀哈希 + 二分，O(log n) 次行哈希
+```
+
+**状态同步备选的对账**：不宜用 34 的"30 秒 id 名单 + 轮转全量"作为唯一正确性来源（34 自述 30 秒内漂移可见、补发无速率限制）；应用"分块内容哈希清单 + 实体 id 集 + 关键标量哈希"三件套，且对补发请求加配额（注释见 34 `ESSENCE.md` 精华 11）。
+
+### 2.5 断线重连与中途加入
+
+**复用**：`wb_save` 全量存档即快照（12 §6 布局、§7 读档九步、§8 迁移、§9 撤销）。快照传输消息分两条 lane：控制/命令（可靠有序）与快照块（可靠有序、独立队列，避免队头阻塞——34 的 `SnapshotChannel=1`、`SnapshotChunkSize=48*1024`、每帧最多 2 块，`NetProtocol.cs:25-35`、`MirrorManager.cs:2725-2751`）。
+
+**协议（cut-over，四件套：切换标记 + 缓冲 + 加载后重放 + epoch 门控）**：
+
+```text
+client                          host(sequencer)
+  |-- Hello{proto, content_hash, mods, player} ---------->|
+  |<-- Welcome{peer, role, epoch, tick, world_hash, D} ---|   (或 Reject{content_mismatch,...})
+  |<-- SnapshotBegin{tid, epoch, tick, seq, total, sha}---|
+  |<-- SnapshotChunk{tid, idx, count, data} (lane=snapshot, ≤2/tick)
+  |   … 期间 host 仍广播 CommandBatch；client 把 commit_tick > snap.tick 的命令存入 buffer
+  |<-- SnapshotEnd{tid, blake3} --------------------------|
+  |  wb_save::load(九步校验) 于临时 World；全部通过才 mem::swap（12 §7）
+  |-- Ack{tid, applied_tick=snap.tick, seq} ------------->|   host 记录该 peer 的 applied_tick，开始纳入 hash 报告
+  |  按 commit_tick 顺序重放 buffer（丢弃 <= snap.tick 的重复命令；seq 必须连续）
+```
+
+**关键不变量**：
+- `SnapshotBegin` 与之后的 `CommandBatch` 在**同一可靠有序流**上（或 `SnapshotBegin` 带 `epoch`，旧 epoch 消息被丢弃；34 的 `Epoch` 门控，`Packets.cs:267-279`、`MirrorManager.cs:930-937`）；
+- 接收端 `_await_tid` 非空期间只缓冲不应用；缓冲上限 `50_000` 条或 `120 s` 超时，超限则丢弃旧缓冲并重新 `ResyncRequest`（34 的阈值，`MirrorManager.cs:878-893,2668-2693`）；
+- 快照加载失败（12 的 `LoadError`）→ 回复 `ResyncRequest`，不半成品覆盖当前世界（12 §7 已保证）；
+- `total_bytes` 上限（如 512 MiB）由接收端校验，防恶意分配（34 未校验 `TotalBytes`，`MirrorManager.cs:2768-2770`，我们修正）。
+
+**主机迁移（P2 默认关闭，协议预留）**：锁步下各端同态，迁移只需：
+1. 房主离开 → 剩余端按 `(applied_tick 最高, peer rank 最小)` 选新排序者；若任何端 hash 不一致则先对其重同步；
+2. 新排序者广播 `Takeover { epoch+1, from_tick }`；所有端 `invalidate(Handover)` 清在途、重置插值（复用 12 §5 的 `invalidate`，新增 `InvalidateReason::{Resync, Handover}`）；
+3. `seq` 从 `last_seq+1` 续接（`epoch` 递增用于区分旧连接消息）；`commit_tick` 以新排序者的 `tick + D` 重算；
+4. 若将来走状态同步，则还需 34 的"接管清理清单"：id 高水位（12 §6 段 6 已有）、AI/动作状态、待销毁队列、脏引用、`outbox`、随机计数（12 段 17）、渲染专用实体（`GameHooks.cs:786-861`、`MirrorManager.cs:1994-2154`）。
+
+**12 的衔接**：`invalidate` 的 `epoch` 字段已写进 `BatchHeader`；新增 `InvalidateReason` 变体与 `NetCmd` 即可，无需改 `World`。
+
+### 2.6 时间加速、暂停与同步策略
+
+**总原则**：`Tick(u64)` 是世界唯一时钟；倍速只改变"每实时秒推进多少 tick"（12：1×=100 ms/tick、10×=10 ms、100×=尽力并记录实际完成数），**不改变任何规则或哈希**。倍速本身不进 `world_hash`。
+
+| 场景 | 锁步（默认） | 状态同步（备选） |
+|---|---|---|
+| 暂停/继续 | 排序者命令 `Pause`，带 `commit_tick`，全体同 tick 生效 | 服务端控制并广播；客户端只是停止插值 |
+| 单步 `Step(n)` | 仅排序者（或单机本地）；`Pause` 生效后按 tick 逐批广播 | 服务端执行后广播快照/增量 |
+| 倍速 `Speed(u8)` | 仅排序者发出；所有端按同一 tick 节奏推进 | 服务端决定；客户端插值 `alpha = min(dt/step, 2)`（Mindustry，`EntityIO.java:131-231`） |
+| 某端跟不上 | 该端发 `FlowControl{ backlog_ticks }`；排序者按 `net.elastic=true` 降速（模仿 Widelands `NetworkTime`：落后加速、超前等待）或保持在 `max_lag` 内；超过 `net.max_lag_ticks` 则暂停等齐 | 服务端不受慢客户端影响，慢端降帧/缩兴趣集（Veloren 距离降频、SS14 PVS 预算） |
+| 命令延迟 vs 倍速 | `commit_tick = host_tick + D`，`D` 默认 2 tick；100× 下 1 tick=10 ms，2 tick 仅 20 ms，可能小于 RTT——因此**命令按 tick 而非墙钟定时**，高倍速下令仍可能在多次 tick 后才到，可接受（上帝操作非实时） | 无此问题（输入在权威端即刻处理） |
+| 回放 | 回放记录里的 `Speed` 只是观众倍速，重放按 tick 逐条喂命令（Widelands `ReplayGameController` 按游戏时间喂日志，`replay_game_controller.cc:40-108`） | 需录状态流 |
+
+**公平性**：同一 `commit_tick` 的命令排序键 = `(issuer_rank[u32], client_seq, kind_tag)`，`issuer_rank` 固定（Host=0，Player 按加入序，Mod=中，Narrative=后），保证各端排序一致且可预测（`OrderKey` 的 `priority: u16` 可承载 `kind_tag`，`id` 承载 `client_seq`）。
+
+**对 12 的补充**：12 §1 的 `Phase::Command` "按 `seq` 串行"在联机下改为"只接受 `commit_tick == 当前 tick` 且 `seq == last_seq+1` 的命令；否则暂停应用并请求补发"，其余七阶段不变。
+
+### 2.7 存档 / 回放 / 联机的复用矩阵
+
+| 用途 | 复用的现有件（12/02） | 新增/差异 | 备注 |
+|---|---|---|---|
+| 单机运行 | 全部 | 无 | 地面基线 |
+| 单机回放/撤销 | `wb_save` + 命令日志 + `epoch` + 哈希 | 无 | 12 §10 四条命令 |
+| 多人锁步 | 确定性核、`Command`、`world_hash`、`epoch`、`wb_sim` 八阶段 | `wb_net`：排序、`CommandBatch`、`IntentEnvelope`、`NetMsg` | 命令日志就是多人回放素材 |
+| 多人重连/中途加入 | `wb_save::load` 九步、`BatchHeader`、`world_id` | `SnapshotBegin/Chunk/End`、缓冲重放、`Ack` | 快照 = 存档字节 |
+| 多人状态同步（备选/观战） | `Delta`/`Change`/`BatchHeader`、三缓冲发布 | 兴趣管理、插值、字段 patch、对账 | `Delta` 的 `Change` 枚举已够用；元对象补 `SyncObject` trait（取代 34 的反射 `ObjReg`） |
+| 内容校验 | `rule_hash`、`data_hash`、`world_id` | `content_hash` = 覆盖 mod 集合的哈希；握手比对 | 不一致拒绝加入并列出差异 mod（§3.5） |
+| 调试/证据 | `world_hash`、`diverge` 输出、`wb_headless replay` | `.wbd` 包、`wb_headless replay --compare` | 见 §2.4 |
+| 回放含 LLM/外部输入 | 命令日志 + seed | `ExternalInput` 段 + 录制文件 | 见 §4.5、§5.1 |
+
+**序列化格式选择（wire）**：与 `wb_save` 同源的**手写二进制**（小端 + varint + 显式 tag + 长度前缀 + blake3 校验），理由：① 与存档共用 `wb_save` 的读写器/版本头/迁移经验（12 §6 自定义二进制），不为网络再养一套 schema；② 确定性（无 serde 反射顺序/浮点文本表示问题）；③ `postcard`/`bincode`（17 参考资料已列）可作为原型期备选，但进入正式协议前须固定端序、版本策略与长度上限——`[待验证]` 在原型中比较三者体积与迁移难度。**不选 JSON**（34 的教训：整世界 JSON 打满通道、字段补丁合并语义易错，`MirrorManager.cs:1871-1893,2310-2407`）。
+
+**线格式头**：
+
+```text
+WBN1 | ver:u16 | kind:u16 | flags:u16 | epoch:u64 | len:u32 | payload[len] | blake3_8(可选)
+```
+
+### 2.8 数据契约与接口草案
+
+**crate 归属**：接口类型放 `wb_api`（新 crate，只依赖 `wb_core`，见 §5.2）；传输/会话在 `wb_net`（依赖 `wb_api`+`wb_save`+`wb_sim` 的命令类型）；`wb_sim` 不依赖 `wb_net`。
+
+```rust
+// —— 角色与传输抽象 ——
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct PeerId(pub u32);
+#[derive(Copy, Clone, Eq, PartialEq)]
+pub enum Role { Host, Player, Spectator }
+pub struct Authority { local: PeerId, role: Role }
+impl Authority {
+    pub fn is_sequencer(&self) -> bool { self.role == Role::Host }
+    pub fn is_solo(&self) -> bool { self.role == Role::Host && self.local.0 == 0 } // 单机也走同一分支
+}
+
+pub trait Transport: Send {
+    fn send(&mut self, lane: Lane, msg: &[u8]);   // lane: Control(可靠有序) | Snapshot(可靠有序大块) | State(可选)
+    fn poll(&mut self, out: &mut Vec<(PeerId, Lane, Vec<u8>)>);
+}
+#[derive(Copy, Clone, Eq, PartialEq)] pub enum Lane { Control, Snapshot, State }
+
+pub trait SnapshotSource {
+    fn encode_snapshot(&self, tick: Tick) -> Result<Vec<u8>, SaveError>; // 直接调 wb_save
+    fn content_hash(&self) -> [u8; 32];
+    fn rule_hash(&self) -> [u8; 32];
+}
+```
+
+**消息枚举草案**（每条带 `NetMsg` 的 tag；未列字段的用 `BatchHeader`）：
+
+```rust
+pub enum NetMsg {
+    Hello { proto: u16, content_hash: [u8; 32], rule_hash: [u8; 32],
+            mods: Vec<ModPin>, player: PlayerInfo, want_role: Option<Role> },
+    Welcome { peer: PeerId, role: Role, epoch: u64, tick: Tick, world_hash: [u8; 32],
+              command_delay: u8, hash_every: u16 },
+    Reject { reason: RejectReason }, // VersionMismatch | ContentMismatch{missing[],extra[],hash_diff[]} | Full | Banned
+    Intent(IntentEnvelope),
+    CommandBatch { head: BatchHeader, commit_tick: Tick, cmds: Vec<Command> }, // head.seq..=to_seq
+    RejectIntent { client_seq: u64, reason: RejectReason },
+    HashReport { epoch: u64, tick: Tick, world_hash: [u8; 32], parts: Option<PartsHash> },
+    HashMismatch { tick: Tick, expected: [u8; 32], got: [u8; 32], parts: Option<PartsHash> },
+    ResyncRequest { last_good_tick: Tick },
+    SnapshotBegin { transfer_id: u32, epoch: u64, tick: Tick, seq: u64,
+                    total_bytes: u64, blake3: [u8; 32], chunk_count: u32 },
+    SnapshotChunk { transfer_id: u32, index: u32, data: Vec<u8> }, // Lane::Snapshot
+    SnapshotEnd { transfer_id: u32 },
+    Ack { transfer_id: u32, tick: Tick, seq: u64 },
+    FlowControl { backlog_ticks: i16, suggest_speed: Option<u8> },
+    Takeover { new_epoch: u64, from_tick: Tick, new_host: PeerId },
+    ModChannel { channel: ModChannelId, payload: Vec<u8>, from_authority: bool },
+    Narrative(SharedNarrative),   // 权威端广播的叙事记录（展示用）
+    PlayerEvent(PlayerEvent),     // 光标/选中/聊天等非世界状态
+    Bye { reason: ByeReason },
+}
+```
+
+**枚举与 `BatchHeader` 的对应**：`CommandBatch.head` 直接用 12 的 `BatchHeader { world_id, epoch, seq, prev_seq, from_tick, to_tick, data_hash }`；`data_hash` 在锁步下可填"本批应用后的 `world_hash`"，接收端可即时校验（`[待验证]` 带宽/CPU：可选开关 `net.hash_each_batch`）。
+
+**钩子与命令出箱接口**（Mod 与叙述层共用）：
+
+```rust
+pub trait ModHook: Send + Sync {
+    fn id(&self) -> HookId;
+    fn rank(&self) -> HookRank;           // (phase_rank, priority, mod_load_rank, handler_id)
+    fn on_event(&self, ctx: &mut HookCtx) -> HookOutcome; // Continue | SkipRest | Error
+}
+pub struct HookCtx<'a> {
+    pub view: &'a WorldView,              // 只读：统一查询接口（分页/视野裁剪）
+    pub tick: Tick, pub phase: Phase,
+    pub outbox: &'a mut CommandOutbox,    // 只能写意图/命令，不能写 World
+    pub fuel: &'a mut Fuel,               // 预算：超限截断并记 Fact::ModBudgetExceeded
+}
+```
+
+**序列化选择的小结表**：
+
+| 层 | 格式 | 原因 |
+|---|---|---|
+| 内容数据（`wb_data`） | RON（02 §7 已定） | 人读、注释、与 Rust 类型贴合 |
+| 存档（`wb_save`） | 自定义二进制 + 版本头 + blake3（12 §6） | 体积、确定、冷热分段 |
+| 线协议（`wb_net`） | 同源手写二进制（小端/varint/tag/len） | 与存档共享读写器；不用 JSON |
+| Mod manifest/配置 | RON + 版本字段 | 与内容同工具链 |
+| LLM 录制/审计 | JSONL（人读、diff 友好） | 与存档分离，可单独工具处理 |
+| LLM 输出契约 | JSON（JSON Schema 校验）+ `schemaVersion` | 模型友好；见 §4.4 |
+
+### 2.9 架构图（ASCII）
+
+```text
+┌──────────────────────── 客户端 A（wb_app）────────────────────────┐
+│ UI/输入 ──▶ IntentEnvelope ──▶ wb_net.Client                       │
+│ 本地预览(仅笔刷/光标，不改 World)                                   │
+│ View ◀── Snapshot/Delta ◀── Publisher（三缓冲 ArcSwap）            │
+│ wb_sim::World（锁步下：与主机同构重算，commit_tick 对齐）           │
+└───────────────┬───────────────────────────────────────────────────┘
+                │ Control  lane: Intent / CommandBatch / HashReport / SnapshotBegin…
+                │ Snapshot lane: 48 KiB chunks
+┌───────────────▼──────────────── 主机/专用服（wb_app 或 wb_headless serve）──────────┐
+│ wb_net.Server                                                                     │
+│   ├─ Room/Session（role/permission/rate-limit/内容校验）                           │
+│   ├─ CommandSequencer: Intent → 校验 → seq/commit_tick → 命令日志 → 广播            │
+│   └─ SnapshotService: wb_save::encode_full(world@tick) → 分块（≤2/tick）           │
+│ wb_sim 线程（唯一写者）                                                            │
+│   Phase 1 Command: 应用 commit_tick 命令（seq 连续校验）                            │
+│   Phase 2..7 确定性模拟（同单机）                                                   │
+│   Phase 8 Event: Fact/Delta → Publisher（本地视图）+ 哈希报告                       │
+│ wb_save：存档/快照/读档九步/迁移                                                    │
+└───────────────────────────────────────────────────────────────────────────────────┘
+```
+
+状态同步备选（仅当切换时）：
+
+```text
+权威端 World ──Delta(Change)/字段patch/EntitySnapshot──▶ 各客户端
+                         ▲                                    │
+              ClientIntent(仅输入/意图，服务端校验) ──────────┘（客户端只做表现插值，不跑 wb_sim 写入）
+```
+
+### 2.10 伪代码
+
+```text
+// —— 主机 tick 循环（锁步）——
+fn host_tick(host, net, world):
+    // 1) 收割意图（可跨 tick 累积）
+    for env in net.drain_intents():
+        if env.epoch != host.epoch: send(RejectIntent(env.client_seq, StaleEpoch)); continue
+        if !dedupe.accept(env.client, env.client_seq): continue
+        if !permits(env) : send(RejectIntent(env.client_seq, Denied)); continue
+        host.pending.push( (env, commit_tick = max(host.tick + D, host.min_commit_tick)) )
+    // 2) 定序：同一 commit_tick 内稳定排序
+    host.pending.sort_by_key(|(e,_)| (e.commit_tick, issuer_rank(e.client), e.client_seq, tag(e.op)))
+    batch = host.pending.take_while(commit_tick == host.tick)
+    for (env, _) in batch: cmd = Command{ seq: next_seq(), commit_tick: host.tick, issuer: Player(env.client), kind: Player(...) }
+    if !batch.is_empty():
+        world.apply_commands(batch.cmds)            // Phase::Command
+        log.append(batch.cmds)                      // 回放/证据
+        net.broadcast(CommandBatch{ head: header(), commit_tick: host.tick, cmds })
+    step_world(world)                               // Phase 2..8（与单机同一函数）
+    if host.tick % H == 0:
+        net.broadcast(HashReport{ tick: host.tick, world_hash: world_hash(world), parts: parts_hash(world) })
+
+// —— 客户端 ——
+fn client_on_command_batch(b, world):
+    if b.head.epoch != client.epoch: drop(b); return          // epoch 门控
+    if client.awaiting_snapshot: client.buffer.push(b); return // 缓冲（≤504）
+    if client.desynced: return
+    for cmd in b.cmds:
+        if cmd.commit_tick < world.tick: continue             // 已重放
+        client.inbox.push(cmd)                                // 到 commit_tick 的 Phase::Command 才应用
+    if b.head.prev_seq + b.cmds.len() != b.head.seq: client.request_resync()
+
+// —— 失步检查 ——
+fn on_hash_report(r):
+    if r.tick == local.tick && r.world_hash != world_hash(world):
+        save_wbd_bundle(); client.desynced = true; send(ResyncRequest{ last_good_tick })
+    else: last_good_tick = r.tick
+
+// —— 重同步（主机侧）——
+fn serve_resync(peer, snap):
+    tid = next_transfer_id()
+    snap_bytes = wb_save::encode_full(world, snap_tick)       // 或直接从最近存档复制
+    send(peer, SnapshotBegin{ tid, epoch, tick: snap_tick, seq: last_seq, total_bytes, blake3, chunk_count })
+    transfer = Transfer{ tid, bytes: snap_bytes, next_chunk: 0, per_tick: 2 }
+// 每 tick PumpTransfers：发 ≤2 块；期间实时 CommandBatch 照常广播（接收端缓冲）
+```
+
+### 2.11 配置项
+
+| 键 | 默认 | 范围/枚举 | 含义 |
+|---|---|---|---|
+| `net.enabled` | `false` | bool | P0–P1 恒 false |
+| `net.transport` | `loopback` | `loopback｜udp｜quic｜tcp` | 原型先 `loopback`（进程内双实例）；正式版 `[待验证]` 首选 QUIC（Veloren 用 quinn） |
+| `net.port` / `net.bind` | `0.0.0.0:40441` | — | 与 34 的默认端口习惯对齐（可改） |
+| `net.max_peers` | `8` | 2–16 | 合作向 |
+| `net.command_delay_ticks` | `2` | 0–10 | `commit_tick = host_tick + D` |
+| `net.hash_every_ticks` | `50` | 10–600 | 5 s @ 1× |
+| `net.hash_each_batch` | `false` | bool | 调试/高安全 |
+| `net.max_lag_ticks` | `10` | 2–60 | 超过则暂停等齐/请求降速 |
+| `net.elastic` | `true` | bool | Widelands 式弹性时间 |
+| `net.snapshot_chunk_bytes` | `49152` | 8 KiB–1 MiB | 34 值 |
+| `net.snapshot_chunks_per_tick` | `2` | 1–8 | 34 值 |
+| `net.snapshot_buffer_max` | `50000` | 1000–200000 | 缓冲上限 |
+| `net.snapshot_timeout_s` | `120` | 10–600 | 超时 `RequestResync` |
+| `net.snapshot_max_bytes` | `536870912` | — | 接收端 `total_bytes` 上限（防恶意） |
+| `net.pause_on_desync` | `false` | bool | 仅调试/赛事 |
+| `net.allow_host_migration` | `false` | bool | P2 预留 |
+| `net.mod_policy` | `strict` | `strict｜display_only` | strict：`content_hash` 必须一致 |
+| `net.interest_mode` | `none` | `none｜view` | 仅状态同步/观战用 |
+| `net.wire_format` | `wb_bin_v1` | — | 与 `wb_save` 同源 |
+
+### 2.12 测试与验收用例
+
+| 编号 | 前提/步骤 | 断言 |
+|---|---|---|
+| MP-T01 | 进程内双实例（loopback 传输），同 seed、同一命令脚本 10,000 tick | 两端每 50 tick `world_hash` 相同；与单机同 seed+命令 `wb_headless replay` 哈希相同（扩展 D1） |
+| MP-T02 | 注入随机延迟 0–300 ms、乱序到达（Intent） | 命令顺序按 `commit_tick, issuer_rank, client_seq` 一致，无重复执行 |
+| MP-T03 | 客户端断线 5 s 后重连 | 经快照 cut-over + 缓冲重放后，从 `snap.tick` 起哈希一致；期间无重复/丢失命令 |
+| MP-T04 | 中途加入（世界 10000 tick、含 5000 物品） | 读档九步全部通过；`Ack` 后纳入哈希报告；加入总耗时可接受（`[待验证]` < 10 s @ 10 MiB LAN） |
+| MP-T05 | 快照传输期间持续施放神力/暂停/变速 | 无丢失、无乱序；`commit_tick <= snap.tick` 的命令被丢弃，不重放 |
+| MP-T06 | 人为注入失步（在客户端改一个计数/换 RNG） | 50 tick 内检出；写出 `.wbd`；仅该端重同步；其他端继续；证据包可离线复现 |
+| MP-T07 | 发送旧 `epoch` 的 `CommandBatch`/`Intent` | 被丢弃/拒绝，不改变世界 |
+| MP-T08 | 非排序者发 `Speed/Pause/Step` | 被拒（`RejectIntent`），世界不变 |
+| MP-T09 | 同一客户端重复 `client_seq` | 只执行一次 |
+| MP-T10 | 100× 倍速下 6 人，其中 1 人 CPU 受限 | 慢端 `backlog_ticks` 上升 → 主机降速或暂停；无哈希分歧；恢复后追上 |
+| MP-T11 | 客户端缺/多一个 Mod 或版本不同 | `Reject{ContentMismatch}` 并列出差异 mod；不进入世界 |
+| MP-T12 | `allow_host_migration=true`，主机退出 | 新主机 `epoch+1`、`seq` 续接；各端一致；id 高水位正确（若启用状态同步则核对 34 清理清单项） |
+| MP-T13 | 录制多人对局命令日志后 `wb_headless replay` | 末尾 `world_hash` 与实机一致 |
+| MP-T14 | 恶意客户端发 `total_bytes=2^40`、超长 payload、超频 Intent | 被上限拒绝/限流，不分配、不崩溃 |
+| MP-T15 | 快照传输中断电/断网 | 接收端不 swap 半成品；下次重连重新快照；原世界保留 |
+| MP-T16 | 房间含非确定性脚本 Mod 尝试加入 strict 房 | 被标记 `state-sync only` 或拒绝（按配置），给可读原因 |
+| MP-T17 | 两端 `data_hash/rule_hash` 相同但 `content_hash` 不同（仅展示 Mod） | `display_only` 策略下允许，且展示差异被记录；strict 下拒绝 |
+| MP-T18 | `invalidate(Resync/Handover)` | 在途命令清空、`epoch+1`、插值重置、`Fact::CommandsInvalidated` 带正确原因 |
+
+**完成定义（DoD）**：MP-T01/T03/T05/T06/T07/T11/T13/T18 进 CI；其余为里程碑验收；任一用例失败不得宣称"P2 联机可用"。
+
+### 2.13 风险与"不做什么"
+
+**风险**：
+1. **确定性漂移**（最高）：Mod/脚本/新系统引入 HashMap 迭代、浮点、墙钟、全局 RNG 调用次数变化 → 线上失步。缓解：12 的 `#![deny(clippy::disallowed_methods)]`、脚本 API 白名单、`OrderKey` 排序、每 PR 跑 `replay --compare-threads`、MP-T01/T06。
+2. **快照体积与重连耗时**：1024² 地形 16 MiB + 名册/事实，加入可能数十秒（`[待验证]`）。缓解：分块 RLE、快照 lane 限流、将来按 32×32 块分片/增量。
+3. **命令延迟手感**：`D=2` tick + RTT；高倍速下命令在若干 tick 后才到。缓解：本地即时笔刷预览（仅表现）、必要时 `D` 可调、把命令时间戳对齐 tick 而非墙钟。
+4. **主机迁移/作弊面**：合作向可接受；公共房需专用服 + 意图校验。
+5. **协议版本漂移**：`proto` 版本 + `content_hash` 握手（34 `ConnectKey` 思路，`GameServer.cs:94-104`）。
+6. **NAT/发现**：P2 不建议自建 P2P；用中继或直连（`[待验证]` 传输层）。
+
+**不做什么（23 章上半的"禁止清单"）**：
+- 不在 P0–P2 做客户端预测写入/回滚（SS14 级）；
+- 不让 Follower 跑任何能写权威状态的模拟入口（34 的血泪：只关 AI 不够）；
+- 不做周期性全量快照；
+- 不把 JSON 当线协议/不用 `string.GetHashCode()` 当指纹；
+- 不让网络线程直接持有 `World`（只通过命令通道与快照源）；
+- 不在单机分支之外再写一套"联机专用模拟"（同一 `step_world`）；
+- 不在未做快照校验/epoch 门控前宣称"支持中途加入"；
+- 不把状态同步当默认；不做无反作弊说明的公网服务承诺。
+
+---
+
+## 3. Mod 架构（对应 23 章下半）
+
+### 3.1 分层总览：数据层 / 脚本层 / 钩子层 / 调试面
+
+```text
+                       ┌─────────────────────────── 安装/信任层 ───────────────────────────┐
+  mods/<id>/mod.ron ──▶│ 清单解析 → 依赖闭包(Kahn) → 环/不兼容检测 → 事务式启用(commit/rollback) │
+  content/*.ron        └───────────────┬───────────────────────────────────────────────────┘
+  patches/*.ron                        ▼
+  scripts/*.wasm(可选)   ┌──────────── wb_mod 加载管线 ────────────┐
+  ui/*.ron, lang/*       │ 0 Register → 1 Load(inherit/deferred)   │──▶ DataPack(Arc, 不可变)
+                         │ → 2 Patch(mods 拓扑序; interactions 最后)│      │
+                         │ → 3 Finalize(校验/审计)                  │      ├─ data_hash(内容)
+                         │ → 4 Hash/Publish                        │      └─ 对 02 的 validate()
+                         └───────────────┬─────────────────────────┘
+                                         ▼
+  wb_script(WASM, 可选) ── hook 回调 ──▶ HookDispatch（有序、预算、只读视图 + 命令出箱）
+                                         │
+                                         ▼
+  wb_sim 八阶段：Command → Environment → Perception → Planning → Adjudicate → Move → Cycle → Event
+                                         │                                   │
+                                         ▼                                   ▼
+                                   Mod/Narrative 命令(经裁决)          Fact 事件流 ──▶ wb_narrative / 调试面板 / 回放
+```
+
+**四条边界（设计铁律）**：
+1. **数据 Mod 不含代码**：纯 RON 的内容（物种/群系/物品/建筑/科技/神力/关系/事件文案/UI 布局），可被完全校验、完全哈希。
+2. **脚本只能提议不能写入**：任何脚本/钩子拿到的是 `&WorldView` 与 `CommandOutbox`，写世界必须走 `Command`（`Issuer::Mod`），与玩家/叙述层同一裁决路径（28 的 `can_start` 二次校验思想，`action_mixin.py:74-124`）。
+3. **实例只存 ID 不存引用**：任何实体/UI/缓存只保存 `AssetId`（或复合 `(mod_id, local_id)`），不保存 `&Asset`/对象引用——Porcupine 的 `ActorAsset` 被实例直引导致"热替换资产对象不更新既有引用"（`w06-modloader-wiki/ESSENCE.md` 精华 9）、NML 的 publicized 私有成员强耦合都是反例。
+4. **加载顺序与哈希确定**：所有遍历按稳定键排序（`(topo_layer, mod_id, path)`），`content_hash` 进握手（§2.8）；热重载不得影响已开始的世界除非显式为 `SafeFields`（§3.2）。
+
+### 3.2 数据驱动 Mod：覆盖、追加、继承、热重载
+
+#### 3.2.1 四家先例的机制对照
+
+| 项目 | 机制 | 可抄 | 代价/教训 | 锚点 |
+|---|---|---|---|---|
+| 18-cataclysm-dda | `generic_factory<T>`：`vector<T> list` + `id→idx` map + `abstracts`；`copy-from` 未就绪则 `deferred` 延迟重试，`finalize` 处理延迟并调用对象校验；字段读取带 `extend/delete/relative/proportional` traits；`string_id` 内联缓存整数下标，版本号失效 | 统一工厂 + 延迟继承 + 未读字段审计 + BFS 目录加载顺序（根先于子目录）+ 两阶段模组加载（主数据 → `mod_interactions`） | 模板魔法使编译错误难读；`deferred` 最坏反复解析；目录深度隐式依赖需审计兜底 | `18-cataclysm-dda:src/generic_factory.h:139-584,245-286,418-429`、`src/filesystem.cpp:321-365`、`src/init.cpp:523,151,186,553-624`、`src/game_io.cpp:507-545`、`flexbuffer_json.cpp:249-285` |
+| 14-space-station-14 | `EntityPrototype` 用 `Parents`/`Abstract` 多根继承 + `ComponentRegistry`；`GetLoadPlan` 缓存 `EntitySpawnPlan`；地图序列化只写与原型不同的字段（`PrototypeCache`），`MapFormatVersion=7`；`migration.yml` 负责旧原型 ID→新 ID/删除；`Content.YAMLLinter` 起真实 server/client 校验全部原型；热重载要求缓存订阅 `PrototypesReloadedEventArgs` | 多父继承、原型即默认值（存档稀疏化）、ID 迁移表、Linter 门禁、热重载事件 | 继承链过长难查"字段哪来的"；Linter 需起游戏实例、成本高 | `14-space-station-14:RobustToolbox/Robust.Shared/Prototypes/EntityPrototype.cs:145,157,255,484`、`EntitySerialization/EntitySerializer.cs:43,102,686`、`Content.YAMLLinter/Program.cs:81-104`、`DEEP_DIVE_content_subsystems.md` |
+| 13-widelands | `register.lua` 只登记名字/索引，`init.lua` 首次需要时才加载（两阶段懒加载）；Add-on 用 `preload.lua`（全部注册前改环境/常量）与 `postload.lua`（全部加载后 `modify_unit`），`__skip_if_exists`/`__replace_if_exists` 控制覆盖；`sync_safe` 决定多人是否接受 | 注册与加载分离、两个明确钩子点（preload/postload）、覆盖策略显式化 | 最后加载者胜、无冲突解决；`modify_unit` 后不重算依赖缓存 | `13-widelands:src/logic/description_manager.cc:74-210,132-180`、`src/scripting/lua_root.cc:831-935,943-960` |
+| 10-project-porcupine | XML `PrototypeMap<T>` + 实例 `Clone()` + 组件字符串参数袋；存档只序列化参数；Lua 读写同一参数袋 | "原型→实例→组件→脚本"扩展方式、数据与逻辑分家 | 字符串契约无编译期检查；`Parameter.ToJson` 只输出首键 bug（`Parameter.cs:242-255`）；组件状态全字符串 | `10-project-porcupine:Assets/Scripts/Models/Prototypes/PrototypeMap.cs:147-190`、`Functions/Parameter.cs:16-54,242-255`、`Buildable/Furniture.cs:427-483,817-831` |
+| 12-mindustry | 历史 revision JSON 驱动字段级迁移（构建期自动加 revision）；`DataPatch` 允许地图/存档/Mod 用 JSON 改内容字段，补丁与外部资产按 SHA-256 哈希随存档/网络下发 | ①字段表即版本（自动写 revision）；②内容补丁与资产按哈希寻址分发 | DataPatch 原型粗糙（反射+字段路径）；资产缓存无淘汰 | `12-mindustry:annotations/src/main/java/mindustry/annotations/entity/EntityIO.java:47-123`、`core/src/mindustry/mod/DataPatcher.java:31-41`、`io/SaveVersion.java:604-625`、`net/NetworkIO.java:30-118` |
+
+`[归纳]` 五家共性：**"定义"是数据、加载有明确阶段、ID 用字符串/稳定名、继承/补丁在加载期解析、校验与迁移集中在读取边界**；分叉点只在"用哪种语言写数据"与"能否热重载"。
+
+#### 3.2.2 本项目的目录与清单
+
+```text
+assets/base/                 # 官方内容（只读基准）
+  species/*.ron  biomes/*.ron  items/*.ron  buildings/*.ron  tech/*.ron  powers/*.ron
+  events/*.ron   ui/*.ron      lang/zh-CN.ftl
+mods/<mod_id>/               # 第三方 Mod（可多版本，按 manifest 加载）
+  mod.ron                    # 清单（见下）
+  content/*.ron              # 新定义（可 inherit 官方或其它 Mod）
+  patches/*.ron              # 对既有定义的补丁
+  interactions/*.ron         # 最后加载的"对他人内容的交互补丁"（CDDA mod_interactions 思想）
+  scripts/*.wasm             # 可选，P3
+  ui/*.ron  lang/*.ftl       # 可选表现层
+saves/<world_id>/mod_data/   # 存档内命名空间（§3.5）
+```
+
+```ron
+// mods/example.mod/mod.ron
+ModManifest(
+  id: "alice.more_beasts",          // 稳定 ID：作者.名字（NML 约定，w06 精华 6）
+  name: "更多异兽",
+  version: "1.2.0",                 // semver
+  api_version: "^1.0",              // 宿主内容/脚本 API 版本（SemVer 范围）
+  game_version: "^0.1",             // 目标游戏版本
+  data_schema: 1,                   // 内容 schema 版本（可迁移）
+  save_schema: 1,                   // Mod 自身存档数据版本
+  depends: [ModDep(id: "base.core", range: "^1.0")],
+  optional_depends: [ModDep(id: "bob.seasons", range: ">=0.3")],
+  load_after: ["alice.flora"],      // 仅排序提示（不构成依赖）
+  content_hash: "blake3:…",         // 安装时由加载器回填/校验
+  signature: None,                  // 可选（P3）
+  trust: Unverified,                // Verified | Unverified（NML 发布信任分级思想，w06 精华 11）
+)
+```
+
+#### 3.2.3 补丁与继承的操作语义
+
+| 操作 | 语义 | 示例（RON 伪代码） | 备注 |
+|---|---|---|---|
+| `inherit` | 复制基原型字段（可多父：`inherit: ["base:human", "archetype:warrior"]`，后者覆盖前者，冲突显式报错） | `Species(id:"snow_wolf", inherit:"base:wolf", ...)` | 解析失败进 `deferred`；环检测；`abstract: true` 原型不可实例化（SS14 思想） |
+| `Replace` | 整字段替换（含数组） | `Patch(target:"species:wolf", op:Replace, path:"diet", value:[...])` | 默认禁止跨类型（整数→数组报错，除非 `convert`） |
+| `Merge` | 结构字段递归合并（同名字段后者胜） | `Patch(target:"species:wolf", op:Merge, fields:{moves:{walk:1.6}})` | 字段必须已存在于目标 schema |
+| `Append` / `Prepend` | 数组尾部/头部追加（去重按 `id` 或全等） | `Patch(target:"species:wolf", op:Append, path:"diet", value:[Prey("boar")])` | 避免 34 的"列表翻倍"陷阱（JSON merge 误用） |
+| `Remove` | 删除数组元素 / 清空字段值（`RemoveList` 清整表） | `op:Remove, path:"relations", match:{kind:"FearIfArmed"}` | 删除不存在项 → warning 不报错（数据友好） |
+| `Relative` | 数值相对修改（`add` / `mul` 可组合，固定顺序 `(base+add)*mul`） | `Patch(target:"species:wolf", op:Relative, fields:{moves:{walk:(mul:1.2)}})` | 与逐鹿 `ModifierPipeline` 的 `(base+ΣAdd)*ΠMult` 同构（`33-zhulu-rebuild:Scripts/Gameplay/ModifierPipeline.cs:7-23`），可解释 |
+| `When` | 条件补丁（仅当某 Mod 存在/某标签成立） | `Patch(target:"...", when: HasMod("bob.seasons"), op:Merge, ...)` | 条件在加载期求值，结果进 `data_hash` |
+| `New` | 新增定义（顶级 `Species(...)`） | `Species(id:"mod:beast", ...)` | ID 命名空间强制 `mod_id:local` 防冲突（P4） |
+
+`[推断]` RON 原生不支持"同一路径多次补丁"，因此建议把 `patches/*.ron` 定义为 `PatchList([...])` 的有序数组；应用顺序 = 文件路径字典序 → 文件内声明序 → Mod 拓扑序（外层），并在校验阶段记录"每个字段最终来自哪个补丁"（可解释性/排障，参考逐鹿 `Reason` 字段进 UI，`33-zhulu-rebuild:ESSENCE.md` 精华 3）。
+
+#### 3.2.4 加载管线与校验
+
+```text
+stage 0 Register    : 扫描 base + 已启用 mods；只登记 id/类型/源路径（不解析交叉引用）；重复 id → 错误
+stage 1 Load        : 解析 inherit 与 copy-from；未知基 → deferred 队列（最多重试 N 轮直至稳定/判环）
+stage 2 Patch mods  : 按依赖拓扑序（Kahn，同层按 mod_id 字典序）应用 patches/*.ron
+stage 3 Interactions: 最后应用 interactions/*.ron（对他人内容的交互补丁，CDDA 两阶段思想）
+stage 4 Finalize    : ①引用可达（species→item→building…）②数值范围 ③科技 DAG 无环 ④关系表对称性
+                      ⑤枚举/单位量纲 ⑥标识符无歧义 ⑦未读字段审计（报告未知键）⑧schema 版本
+stage 5 Hash/Publish: 每文件 blake3 → 按 (mod_id, path) 排序汇总 data_hash；生成不可变 DataPack(Arc)
+                     data_hash 变化 = 新内容版本；rule_hash 另含 sim 版本/脚本字节码/核心常量
+```
+
+**校验清单（与 02 §7 的 `wb_data::validate()` 合并）**：ID 唯一且命名空间合法；继承环；引用可达；范围/单位（如 `birth` 0..=100 而非 0..=1——w06 精华 3 的易错点）；科技 DAG 无环；捕食/恐惧等关系对称；`params` 候选来源存在；未读字段告警（CDDA `report_unvisited`：把拼写错误与废弃字段变成启动期错误，`flexbuffer_json.cpp:249-285`）。校验失败默认**启动失败**（严格模式），列出 `(mod_id, file, path, 期望/实际)`；Mod 作者可用 `--mods.lax` 降级为警告（但禁止进多人严格房）。
+
+#### 3.2.5 热重载（三档，默认最保守）
+
+| 档 | 触发 | 允许变化 | 进行中世界 | 多人 |
+|---|---|---|---|---|
+| `NewWorldOnly`（默认） | 文件变化后手动"应用"或重启 | 任意内容（新增/删除/改字段） | 环境记录 `data_hash`，不一致时提示"数据已变，仅新世界生效"（02 §7 已有） | 只影响新房间 |
+| `SafeFields`（可选） | 标记 `#[hot]` 的字段/资源 | 名称/描述/图标/音效/纯调参（不改变规则拓扑的数值） | 通过 `ArcSwap<DataPack>` 原子换包 + `DataRevision += 1`；所有派生缓存按 `DataRevision` 失效；`Fact::DataHotReloaded { hash }`；必要时 `epoch += 1` | 排序者广播新 `content_hash`；未同步端被要求刷新或踢出（不允许"半新半旧"） |
+| `RestartRequired` | schema 变更/增删定义/脚本字节码变化 | — | 禁止 | 禁止 |
+
+**实施要点**：① 实例只存 `AssetId`，查表读新 `DataPack`（避免"旧对象引用"）；② 任何 `DataRevision` 变化使 UI 图标/文本缓存、AI 观察者缓存失效（Widelands `modify_unit` 不重算依赖是反例）；③ 热重载本身是本地编辑行为，不得在多人中静默生效；④ 热重载事件必须进 `Fact` 以便回放解释"为什么此处数据变了"（回放时 `data_hash` 固定，热重载在回放中视为外部输入或禁用）。
+
+#### 3.2.6 资产与哈希分发（P3，可选）
+
+- 若做创意工坊/联机内容分发：参考 Mindustry 的"`sendAssetRequirements` 哈希列表 → 客户端 `assetCache.has(hash)` → `requestAssets(missing)` → 服务端增量 `AssetStream`"（`12-mindustry:core/src/mindustry/net/NetServer.java:962-996`、`NetClient.java:156-214`、`NetworkIO.java:120-133`、`ESSENCE.md` 精华 17）与 NML 的"下载完成默认禁用、显式启用才编译"（`31-neomodloader:services/ModDownloadService.cs:204-227`）。
+- 资产缓存目录以 `blake3` 命名，去重；要有上限与淘汰（Mindustry 未做淘汰）；安全上只允许内容哈希命中白名单或用户显式信任。
+
+### 3.3 脚本扩展：WASM / Lua / Rhai / 数据 DSL 的取舍
+
+#### 3.3.1 先例
+
+- **Veloren（WASM/WIT）**：插件是 tar 包（`plugin.toml` + WASM component，WASI 0.2），`wasmtime::component::bindgen!` 生成绑定；`compute_hash` 用 sha256 做缓存名；插件访问 ECS 只能通过收窄的 `EcsWorld{entities, health, uid, player, id_maps}`，由 `EcsAccessManager`（`AtomicRefCell<Option<NonNull<EcsWorld>>>`）守卫"借出"（`16-veloren:common/state/src/plugin/module.rs:31-66`、`common/state/src/plugin/mod.rs:26-39,73-80`、`plugin/memory_manager.rs:12-19,54-56`、`ESSENCE.md` 精华 19）。作者结论：**早期用数据（RON/JSON）+ 事件脚本即可，WASM 等核心 API 稳定后再上**。
+- **Widelands（Lua 只做定义，热点在 C++）**：生产程序是 `program("...", {"consume=...", "callworker=...", "produce=...", "return=..."})` 由 `ProductionProgram` 解析为 `Action` 向量（`13-widelands:src/logic/production_program.cc:447-450,746-800,1231-1410`）；运行期没有 Lua VM 参与热点（`ESSENCE.md` 精华 7）。**结论：能解析成强类型动作的数据 DSL 优先级最高。**
+- **Mindustry（算力配额的 VM）**：`LogicBlock` 默认 `instructionsPerTick=1`、上限 `maxInstructionsPerTick=40`、`maxInstructions=1000`（`12-mindustry:core/src/mindustry/world/blocks/logic/LogicBlock.java:45-48,256-263,556-571`、`logic/LExecutor.java:110-121`）；纯计算两端跑、副作用只在服务端。**结论：按实体/方块计费 + 单步 VM 是可行范式。**
+- **Porcupine（每慢帧全量 Lua 回调）**：作者自警仓储类家具在大量家具下开销过大（`10-project-porcupine:Assets/StreamingAssets/LUA/Furniture.lua:166-172`、`ESSENCE.md` 精华 18）。**结论：不要把热路径交给解释器。**
+- **NML（Roslyn 运行时编译 + Harmony + publicized）**：能力最强但把宿主内部实现当 ABI，每次宿主更新必重建引用（`31-neomodloader:services/ModCompileLoadService.cs:1051-1071`、`NeoModLoader.csproj:73-75`、`ESSENCE.md` 精华 17）。**结论：闭源宿主的最后手段，自研不做。**
+- **DFHack（Lua 5.3 + C++ 插件，ABI/版本/全局量三重校验）**：`Plugin::load` 检查 `plugin_name/plugin_version/plugin_abi_version/plugin_self/plugin_init/plugin_globals`，ABI 版本必须一致；插件状态机 `UNLOADED/LOADING/LOADED/UNLOADING/BROKEN/DELETED`（`35-dfhack:library/PluginManager.cpp:244-400,522-578,743-797`）。**结论：插件必须有清单/ABI 版本/状态机与失败回滚。**
+
+#### 3.3.2 取舍表
+
+| 维度 | 数据行为 DSL（推荐 P2） | WASM（推荐 P3 可选） | Lua（备选，受限） | Rhai（备选） |
+|---|---|---|---|---|
+| 确定性 | **天然**（解析为强类型 Action；无浮点/无墙钟/无 GC 时序） | 可保证（整数/定点 API；禁 libm 浮点差异；fuel 计量确定） | 难（浮点、GC、`pairs` 顺序、元表、库函数） | 中（纯 Rust、可限操作；浮点仍存在） |
+| 安全/沙箱 | **最高**（无代码执行） | 高（无 fs/net/env；内存+fuel 上限；能力式 host imports） | 低–中（需禁用大量库，逃逸面大） | 中–高（可禁 I/O、限步数） |
+| 性能 | 最高（编译期/加载期解析） | 中（编译后近原生；跨边界调用有开销） | 低–中（解释执行，热路径不可用） | 中 |
+| 热重载 | 易（重解析数据） | 中（重实例化模块，状态需显式序列化） | 易（换环境/函数） | 易 |
+| 与 Rust 集成 | 原生 | 好（WIT 接口，多语言作者） | 好（mlua） | 最好（纯 Rust 类型） |
+| 表达力 | 有限（需预定义动作/条件） | 高（任意逻辑） | 高 | 高 |
+| 工具链/学习曲线 | 最低 | 中（Rust/C/JS 等可编译到 WASM） | 低 | 中 |
+| 联机/回放 | 完美 | 好（模块哈希进 `rule_hash` + fuel 确定） | 差（非确定风险高） | 中 |
+| 代表先例 | Widelands production program、28 的动作注册表 | Veloren WIT 插件 | Porcupine、Widelands（仅定义） | — |
+
+**推荐路线**：
+1. **P0–P1：无脚本**。数据 RON + 声明式触发（事件 → 已注册动作列表），钩子由引擎内部实现。
+2. **P2：数据行为 DSL**——`rules/*.ron` 里写 `when/do` 程序（字符串指令或结构化 `ActionSpec`），加载期解析为强类型 `Action` 向量（Widelands 模式）；覆盖"建筑配方、神灵回应、事件链、外交条件"等 80% 需求；`ActionSpec` 是闭集（每个有 `can_start/step/finish`，参考 28 `action.py:47-283` 的元数据）。因为闭集，LLM 与 Mod 可以共享同一套"合法动作清单"（§4.4）。
+3. **P3（feature = `scripting-wasm`）：WASM 沙箱**，仅在核心 API 稳定后。`wasmtime` + component model（WIT）接口：
+   ```wit
+   // wit/worldbox.wit（草案）
+   package worldbox:mod@1.0.0;
+   interface host {
+       record cell { x: s32, y: s32 }
+       get-tick: func() -> u64;                         // 只读模拟时间
+       view-roster-len: func() -> u32;                  // 只读快照查询（分页）
+       view-roster-row: func(idx: u32) -> list<u8>;     // 序列化行（稳定 ID 等）
+       rng-stream: func(sys: u16, entity: u64, tick: u64, salt: u64) -> u64; // 确定性随机：只返回一个 u64
+       emit-intent: func(op: u16, payload: list<u8>);   // 唯一写入口
+       log: func(level: u8, msg: string);
+   }
+   interface guest {
+       on-hook: func(hook: u16, payload: list<u8>) -> u32; // 0=Continue,1=SkipRest,2=Error
+   }
+   ```
+   - 宿主对每次调用计 `fuel`（默认 `100_000`/tick/模块，可配）；用 `epoch_interruption` 做硬超时；
+   - 内存上限（如 16 MiB/实例）；禁止 WASI fs/net/env；只导出上述 host imports；
+   - 模块字节码 `blake3` 进 `rule_hash`；`api_version` 不匹配拒绝加载；
+   - 模块状态序列化由 Mod 自己负责（`export_state()/import_state()`），进存档 `mod_data`（§3.5）；
+   - 不确定性防线：宿主只提供整数/定点 API 与 `rng_stream`；禁止把 host 的 `HashMap` 暴露给 guest；guest 输出按 `OrderKey` 由宿主排序。
+4. **不把 Lua 作为首选**：若社区强烈要求，可做 `scripting-lua` 受限子集（禁 `os/io/debug/loadstring/collectgarbage` 例外; 禁浮点运算或仅显示; `pairs` 警告/排序封装; 指令预算; 只读视图），但明确标注"联机房间默认禁用"。
+
+**确定性契约（脚本版"五条硬规则"，与 12 §2 对齐）**：
+- 禁墙钟/随机数源：唯一随机来自 `rng_stream(sys, entity, tick, salt)`，`sys` 由加载器按 Mod 顺序分配（§5.1）；
+- 禁浮点进裁决：API 传整数/定点（毫米/千分比），`[待验证]` WASM 内 f32/f64 对同一输入确定性——理论上 IEEE754 基本运算确定，但 libm 函数（sin/pow/exp）不保证跨平台一致，因此**不提供**或只用查表整数近似；
+- 禁顺序依赖：宿主传数组均按稳定 ID 排序；guest 返回值只当"意图集合"，宿主按 `OrderKey` 排序后裁决；
+- 预算与降级：超 fuel/超时 → 中断本次调用 → `Fact::ModFault { mod, hook, reason }`（限频日志）→ 行为退回默认；不得让一次钩子拖垮 tick；
+- 跨端一致：联机房间要求所有端 `content_hash`（含脚本哈希）一致；Follower 端不执行"权威脚本"，只按权威命令/事件镜像。
+
+### 3.4 插件/事件钩子与订阅点清单
+
+**事件枢纽规范**（综合 w06 的 Listener/Handler、SS14 的定向事件总线、DFHack 的生命周期脚本、Zhulu 的补丁登记）：
+- **单注入点 + 有序处理器**：引擎在每个钩子点调用一次 `HookDispatch::emit(hook, ctx)`，内部按 `(phase_rank, priority, mod_load_rank, handler_id)` 顺序调用处理器；Mod 不做"抢补丁"（w06 精华 1 的动机原话：解决 HarmonyPrefix/Postfix 冲突与性能问题）。
+- **注册冻结**：启动/加载阶段注册，`freeze()` 后不可变；热重载时重建一个新的 `HookDispatch` 再用 `ArcSwap` 替换（避免运行时锁）。
+- **处理器类型**：只读观察者（`&WorldView`）、命令出箱（写 `CommandOutbox`）、UI/渲染（客户端本地）、内容加载（数据 Mod）。
+- **异常隔离**：单个处理器 panic/错误被捕获并记 `Fact::ModFault`（每 Mod 每 tick 最多 1 条），不影响后续处理器与其他 Mod（NML `ModFeatureManager` 异常只影响单特征，`api/ModFeatureManager.cs:281-304`）。
+- **预算**：每钩子点每 Mod `fuel`（如 2 ms 等效指令数或 WASM fuel）；超限截断并记事实（Mindustry 按方块计费的思想，`LogicBlock.java:45-48`）。
+- **只读视图 + 命令出箱**从类型上保证"脚本不能直接写世界"；并行阶段（Perception/Planning）不派发可写钩子；所有写意图在串行阶段（Adjudicate）统一裁决。
+
+**订阅点清单（v0 必建 = Must，其余 Should/Nice）**：
+
+| # | 订阅点 | 触发时机 | 处理器权限 | 顺序/预算键 | 级别 | 备注/先例 |
+|---|---|---|---|---|---|---|
+| H01 | `content.pre_register` / `content.post_register` | 数据加载各阶段边界 | 读/改内容 patch（数据 Mod） | 阶段序 | Must | Widelands preload/postload（`lua_root.cc:943-960`） |
+| H02 | `content.finalize` | 校验前（只读）/后（事件） | 读 | — | Must | 允许 Mod 追加校验规则 |
+| H03 | `world.gen_stage(stage)` | 世界生成各阶段 | 只读视图 + 命令/生成器贡献 | stage 序 | Should | 加群系/物种投放（确定性：须用 stream） |
+| H04 | `sim.tick_begin(tick)` | 八阶段前 | 只读 + 出箱 | 每 tick | Must | 只允许产出下一 tick 命令 |
+| H05 | `sim.phase_begin(phase)` / `sim.phase_end(phase)` | 每个阶段前后 | 只读 + 出箱（仅串行阶段） | 阶段序 | Must | 对齐 SS14 `UpdatesAfter/Before` 拓扑显式化（`EntitySystemManager.cs:244`） |
+| H06 | `cmd.received(cmd)` | 命令进入 `Phase::Command` | 只读 + 可拒绝/改写（白名单） | seq 序 | Must | Mod 可在裁决前拦截/审计命令 |
+| H07 | `cmd.applied(cmd, receipt)` | 命令应用后 | 只读 | seq 序 | Must | 审计/日志/成就 |
+| H08 | `terrain.pre_change(cell, old)` / `terrain.changed(cell, old, new)` | 地形改写前后 | 只读 + 出箱 | 格序/块序 | Must | Mindustry `TilePreChange/TileChange` 双事件（`Tile.java:240-299,609-705`）；`Pre` 撤销旧值，`Change` 建立新值 |
+| H09 | `entity.spawned(key, kind)` / `entity.died(key, cause)` / `entity.removed(key)` | 名册/动物/物品变化 | 只读 + 出箱 | ID 序 | Must | `Fact` 已含，钩子是派生订阅 |
+| H10 | `item.transferred(receipt)` | `custody::transfer` 回执 | 只读 | seq 序 | Should | 物流/任务 Mod |
+| H11 | `job.created/claimed/completed/failed(job)` | 工单状态机迁移 | 只读 + 出箱 | ID 序 | Should | 与 07 章一致 |
+| H12 | `realm.*`：`founded/destroyed/ruler_changed`、`war.declared/ended`、`treaty.signed`、`settlement.founded/abandoned`、`disaster.started/ended` | `Phase::Cycle/Event` 产生事实时 | 只读 + 出箱 | (tick, ID) | Must | 对应 "联合国/文明扩展" 类 Mod |
+| H13 | `fact.published(fact)` | `Phase::Event` 事实归档后 | 只读 | EventId 序 | Must | 是叙事层/UI/回放的主要入口；**先有结构化 Fact，才不需要 DFHack 式轮询高水位推导事件**（`35-dfhack:library/modules/EventManager.cpp:316-460`） |
+| H14 | `save.before(world)` / `save.after(bytes)` / `load.after(world)` / `world.unload` | 存读档边界 | 读；Mod 状态读写 | — | Must | DFHack `SC_WORLD_LOADED/UNLOADED` 生命周期（`library/Core.cpp:1817-1933`）；`world.unload` 时清理定时器 |
+| H15 | `ui.toolbar(tab)` / `ui.panel` / `ui.overlay` / `ui.command_palette` | 客户端 UI 构建/每帧 | 仅客户端本地 | 客户端帧 | Should | NML"页签→栏目→按钮"三级布局与本地化键派生（w06 精华 5）；缺 locale 键在加载期报错 |
+| H16 | `render.overlay(cell)` / `render.sprite_override` | 渲染查询（每帧/每块） | 只读、必须快 | 按块 | Should | Porcupine 覆盖层 5 秒重烘焙（`OverlayMap.cs:253-305`）；须有缓存与预算 |
+| H17 | `net.mod_channel(channel, payload, from_authority)` | 收到 `ModChannel` | 只读 + 出箱（仅权威端执行） | 通道序 | Should | 34 的命名通道 + `IsAuthority`（`WbmpApi.cs:23-122`）；加 schema/大小/频率限制 |
+| H18 | `narrative.before_task` / `narrative.after_adjudicate` | LLM 任务入队前/裁决后 | 只读（脱敏/替换模板/审计） | 任务序 | Nice | 见 §4；允许 Mod 提供内容但不允许写规则 |
+| H19 | `capabilities.query` | 启动/连接握手 | 只读 | — | Must | 对外宣告本 Mod 提供的命令/资产/事件，供工具与 UI 自动发现（32 的 `capabilities` 思想，`docs/command-reference.md`） |
+
+**钩子调用伪代码**：
+
+```rust
+fn emit(hook: HookId, w: &World, tick: Tick) {
+    let Some(list) = hooks.get(&hook) else { return };
+    let view = WorldView::new(w);                 // 只读、分页、隐藏内部可变性
+    for h in list {                               // 已按 (rank, mod_load_rank, handler_id) 排序
+        let mut fuel = Fuel::new(h.budget());
+        let mut outbox = CommandOutbox::new();
+        match panic::catch_unwind(AssertUnwindSafe(|| h.on_event(&view, tick, &mut outbox, &mut fuel))) {
+            Ok(Continue) => w.defer_commands(outbox.take()),
+            Ok(SkipRest) => break,
+            Ok(Error) | Err(_) => { w.push_fact(Fact::ModFault { mod_id: h.mod_id(), hook, .. }); }
+        }
+        if fuel.exhausted() { w.push_fact(Fact::ModBudgetExceeded { mod_id: h.mod_id(), hook }); break; }
+    }
+}
+```
+
+<!-- PART4 -->
+
+

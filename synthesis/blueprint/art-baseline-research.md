@@ -91,3 +91,188 @@
 
 ---
 
+## 2. 参考作品逐项拆解（10 个）
+
+> 说明：只拆“公开可核的规格与技法”，不引用任何商业素材原图；所有“可借鉴”均落到自研规格，全部资产须原创（01 §6 L117-118）。
+
+### 2.1 WorldBox（God Simulator，Maxim Karpenko，Unity）
+
+- **像素分辨率与画布**：原生瓦片 8×8 px（10× Wiki 图实测 80×80）；单位约 8–10 px（单位总表 2× 图还原后连通域众数 8×8，中位 9×9）；建筑约 23–34 px（矮人 6 级民居 25×25 画布、23×23 内容；`Evil computer` 34×30）；图标 28×28（10× Wiki 图 280×280）；全瓦片表原生 275×131 `[实测]`。
+- **调色板策略**：瓦片单格 4–5 色；单位以纯黑描边为主（不透明像素中 36.3% 为 `#000000`） `[实测]`；表型 = 从 Fr 到 To 的等距 5 色阶（52 个表型，如 Aqua `#77D8D0→#3779A5`、Bright Green `#C5FFA0→#1CDA2C`） `[官方: WB-WIKI Phenotypes/Skin Colors]`；旗帜色 88 种 `[官方: WB-WIKI Banner Colors]`。
+- **动画做法**：建筑整张动图为 4–11 帧、逐帧只有局部区域变化（70×39 子区、13 像素差），即**局部帧动画**而非整帧重绘 `[实测]`；动物与文明进化种共用同一套身体结构（42 对成对页） `[官方: WB-WIKI Category:Creatures]`；角色由“头（男/女/头盔/王冠）+ 身体（王/领袖/战士/男/女/童）+ 动物/幼体”组合 `[官方: WB-WIKI Creature Aesthetics]`。
+- **可借鉴**：① 8–10 px 小人靠轮廓 + 纯黑粗描边 + 高对比色块做到俯视可读；② 局部帧动画（只重绘变动子区）省图集且可做变体叠加；③ 表型 5 色阶色系 = 最便宜的“一物种多外观”；④ 图标 28×28 与蓝图 32×32/28×28 内容兼容；⑤ 图标“灰显/变淡”表示不可用或不存在，不重画 `[官方: Steam 新闻 0.50.2/0.50.3]`。
+- **不可照搬**：单格 8×8 配 16 px 瓦片会丢失蓝图 10 号 §7.6 的材质语法（3–5 簇草叶、2–3 px 高）与法线光照；WorldBox 的“单位小、建筑大”比例建立在 4 米/格的大格假设上，直接照搬会让人物相对 4 m 格过小（8 px ÷ 16 px/格 = 0.5 格 ≈ 2 m 宽，尚可；但 8 px 高 ≈ 0.85 m，会与 1.7 m 设定冲突） `[推断]`。
+
+### 2.2 Stardew Valley（ConcernedApe）
+
+- **像素分辨率与画布**：图块 16×16 px；NPC 行走图每帧 16×32 px，前 16 帧为通用行走 = 4 方向 × 4 帧；对话立绘 64×64 px `[二手: WebSearch 摘要自 Stardew Valley Wiki“Modding:NPC data / Editing XNB files”，直连被 Cloudflare 403，待人工复核]`。
+- **调色板策略**：手绘像素，按区域/季节整体换色（春季 vs 秋季草地/树叶） `[二手/常见认知，未抓到一手文档，待验证]`。
+- **动画做法**：行走 4 帧循环；工具动作（挥镐/浇水）为短帧序列；表情用立绘而非小人 `[二手]`。
+- **可借鉴**：16×16 图块 + 16×32 角色 + 4 方向 × 4 帧的“最小可用规格”与蓝图 16×24 人物、16×16 瓦片最接近；蓝图可对照其“角色精灵高 = 2× 瓦片”的比例（Blueprint 16×24 是 1.5× 瓦片，略矮，但含 7 px 头顶留空，实际可读高度 17 px ≈ 1.06 瓦片） `[推断]`。
+- **不可照搬**：Stardew 是斜俯视（3/4 视角）与 4 方向；蓝图是正交俯视 + 3 方向（e + n/s，w 翻转） `[依据: 草案10 §7.7 L518]`，方向和透视都不同。
+
+### 2.3 RimWorld（Ludeon）
+
+- **像素分辨率与画布**：官方 Modding 教程：原版贴图多为 **64 px/格（64 ppt）**，较新的 DLC 与多数 Mod 用 **128 ppt** 为基线，256 ppt 已属“过度且易与画风冲突”；最终尺寸应为 4 的倍数、最好是 2 的幂（32/64/128/256）；2×2 格、`drawSize` 3×3 的桌子在 128 ppt 下画布 **384×384** `[官方: RimWorld Wiki Modding Tutorials/Textures]`。
+- **调色板/描边策略**：交互物（物品、建筑）粗黑描边约为“每 64 px 瓦片 2 px”；植物用绿色描边而非黑色；**贴图遮罩**：黑=不染色，100% 红=主色，`#BB0000` = 75% 强度，绿=副色（如床的分配色），红绿可混 `[官方同上]`。压缩后透明像素丢色会产生白边——要么在透明像素保留颜色（建议黑），要么加 1% 不透明黑描边外圈 `[官方同上]`。
+- **动画/组合做法**：武器一律画成朝右，面朝西时水平镜像；`<equippedAngleOffset>` 把武器转到自然角度（原版多为 -65°、-25°、-20°）；帽子至少 3 张（南/北/东），西向可选、默认镜像东向；衣物按 5 种体型（男/女/瘦/壮/胖）× 3 朝向 = 15+1 张，带遮罩翻倍为 30+2；墙体/导管用 **16 张子图联动图集**（`linked atlas`）表示所有连接组合；地形用单张 16×16 瓦片可平铺纹理 `[官方同上]`。
+- **植物渲染**：`maxMeshCount` 只能是 ≤25 的完全平方数（1/4/9/16/25），每格叠绘 1–25 份随机偏移/随机翻转/随机选图的同种贴图来制造密度；随生长百分比缩放；`topWindExposure`（默认 0.25，0–1）用顶点摆动模拟风；`shadowData`（volume、offset）给阴影；落叶树支持秋季变色 `[官方: RimWorld Wiki Modding Tutorials/Plant Rendering]`。
+- **可借鉴**：① “主色/副色遮罩”是蓝图“高复用、可换色”的最直接实现（红/绿通道 + 强度）；② “3 朝向 + 1 镜像（西向）”与蓝图“只画 e/n/s、w 翻转”完全一致，可写进 10 号作为外部佐证；③ 16 子图联动图集用于墙/围栏/桥/道路；④ 植物随机叠绘与顶点风摆（可作为 L1 装饰层的低成本方案）；⑤ 透明像素保留颜色防白边（与 10 号“四边 1 px 透明防渗色”互补，应写进 §7.9，ART-13）。
+- **不可照搬**：128 ppt 对 16 px/格蓝图太粗（蓝图竖立物 10 px/m，即 40 ppt 当量）；RimWorld 是 3/4 俯视、无像素网格约束（矢量风），其“粗黑描边 2 px/64 px”换算到 16 px/格约为 0.5 px，蓝图用 1 px 固定描边更合适 `[推断]`。
+
+### 2.4 Songs of Syx（Gamatron AB）
+
+- **规模与定位**：官方商店：“实时模拟数万市民与士兵”“战斗中可集结最多 **50,000 个独立模拟单位**”，每个士兵单独模拟并需要补给；官方站：“大人口 + 每个个体细致模拟 + 大地图 1:1 比例建筑”；单人工作室（Jake），2020-09-21 抢先体验 `[官方: Steam 商店页 / songsofsyx.com]`。
+- **像素分辨率与画布**：Steam 标签含“像素风（Pixel Art）”，俯视 2D 低奇幻；具体单格像素与精灵尺寸未在公开页面给出 `[待验证]`。
+- **调色板策略**：未获得公开技术说明 `[待验证]`。
+- **动画做法**：核心思路是“以极大数量取胜”——个体动画极简、靠队伍阵列与群体行为形成画面信息 `[归纳]`。
+- **可借鉴**：蓝图“画面上的人 = 名册的人”（铁律 2）与 1024² 默认图 + 远景聚合的目标，与 Songs of Syx 的“5 万独立单位”同属规模派；其存在证明“独立模拟单位 + 极简个体表现”可成立，但蓝图 10 号已选“远景聚合 + 近景全细节”，不需照搬其极简路线。
+- **不可照搬**：无独立近景细节；蓝图要求“近景能看清一个人的动作”（01 W6），需完整 6 帧步态与工态。
+
+### 2.5 Kingdom Two Crowns（Raw Fury / Stumpy Squid 等）
+
+- **官方定位**：“side-scrolling micro strategy game with a minimalist feel wrapped in a beautiful, modern pixel art aesthetic”（Nintendo 商店页）；“Build - Explore - Defend - Conquer”，横版卷轴，骑马君主，招募臣民、建墙筑塔、抵御 Greed `[官方: Nintendo 商店页 / Steam 商店页]`。
+- **像素分辨率与画布**：公开页面未给像素规格 `[待验证]`。
+- **调色板策略**：“极简 + 现代像素美学”的官方表述；主题化美术更新（Dead Lands 哥特恐怖联动、Shogun 日本封建、Call of Olympus 神话） `[官方: kingdomthegame.com / Nintendo]`。
+- **动画做法**：公开资料未获得逐帧信息 `[待验证]`。
+- **可借鉴**：① “横版剪影感 + 大色块 + 少量高饱和强调色”适合夜景/灾异（蓝图 10 号 §8 的“灾异用高饱和打破日常”同源）；② 主题化更新=同一玩法换整套美术皮肤，对应蓝图“四族四形态 + 季节色偏”的换皮思路 `[归纳]`。
+- **不可照搬**：横版卷轴视差与 1D 推进不是俯视沙盒；其极简把细节压到很低，与蓝图“材料纹理语法”不同。
+
+### 2.6 Sea of Stars（Sabotage Studio）
+
+- **官方事实表**：官方 Press Kit 明列：“**Full-on dynamic lighting. Our custom-made render pipeline** allows the creation of a breathtaking world coming to life by pushing the limits of 2D pixel-art games”；“Unshackled traversal… breaks free from the classic bound-to-the-grid tileset movement” `[官方: sabotagestudio.com/presskits/sea-of-stars/]`。
+- **像素分辨率与画布**：本次检索未获得官方像素尺寸/分辨率数据 `[待验证]`；前作调研同样只抓到“自研管线 + 动态光照”的表述 `[二手: art-direction-2026-12-15.md:31-33]`。
+- **调色板策略**：未获一手数据 `[待验证]`。
+- **可借鉴**：① “统一光照语言由单一自研管线承担”（蓝图 10 号 §8 已采纳为 `lighting.wgsl` 全资产共用）；② “动态光照 + 像素”的组合证明 2D 法线光照方向正确；③ 前作归纳的“一主光 + 一点光投影关系” `[二手: art-direction:29]`。
+- **不可照搬**：3D 地形 + 2D 精灵的 HD-2D 混合形态（01 §4 明确不做 3D/2.5D/深度图，见 00-baseline-review C-18）；平台化无缝移动。
+
+### 2.7 Eastward（皮克皮工作室）
+
+- **前作复盘要点**（GameRes 访谈）：团队约 10 人；像素是“精炼的表现手法、信息密度大”；做了 200 多个角色；**角色造型尺寸按‘能读出动作与表情’来确定**；在 2D 像素世界加入 3D 效果的光照系统，黎明黄昏有复杂雾层和阳光光束；细节靠自研引擎 `[二手: art-direction-2026-12-15.md:37]`。
+- **可借鉴**：① “角色比例按可读性定，而非一味缩小”——直接支撑蓝图 16×24/6–7 头身的选择；② 昼夜不只是改光色，还要有雾层/光束的时间变化（蓝图 10 号 §8 仅 high 档加体积光，可保留为高档）；③ 小团队自研工具链。
+- **不可照搬**：其 3D 光照与雾层实现依赖自家引擎；蓝图以 `lighting.wgsl` + 半分辨率阴影为预算上限。
+
+### 2.8 Hades（Supergiant Games）
+
+- **量化事实**（MCV 美术总监 Jen Zee 访谈）：59 张立绘、68 个 3D 模型、**194 个祝福图标**、1400 张环境贴图、**32,494 帧特效动画**、**942,489 帧角色/敌人动画**；美术受 19 世纪钢笔插画与古希腊陶绘影响，转向“笔 + 墨” `[二手: art-direction-2026-12-15.md:41]`。
+- **可借鉴**：① 图标数量与命名体系化（194 个祝福图标对应不同祝福）——支撑“一物一图”与注册表驱动；② 高对比墨线统一角色/场景/特效——对应蓝图 1 px `#2a1a12` 描边与“灾难用高饱和”；③ 特效帧数量级（3.2 万帧）说明“大内容量 = 帧级工业化”，不是单个资产精雕。
+- **不可照搬**：手绘 3D 渲染角色与摄像机；资产量级远超当前团队。
+
+### 2.9 Octopath Traveler / HD-2D（Square Enix）
+
+- **前作复盘要点**：HD-2D 定义（Wikipedia）：2D 像素角色放入完整 3D 渲染场景，靠动态光照、景深、移轴、Bloom、体积光、雾和粒子制造“立体模型”观感；八方旅人早期原型用《最终幻想 VI》精灵测试光照；先保证“一个主光方向 + 一个点光（营火/窗灯）的投影关系”，而不是同时叠很多光源 `[二手: art-direction-2026-12-15.md:17、29]`。
+- **可借鉴**：主光 + 点光的投影关系（蓝图 10 号 §5 已如此）。
+- **不可照搬**：3D 场景几何、景深/移轴/体积光（蓝图只在 high 档保留光束，见 §8 表）。
+
+### 2.10 Tiny Glade（Pounce Light）
+
+- **官方描述**：“gridless building chemistry… watch the game carefully assemble every brick, pebble and plank, adapting to your whim. Draw a path through a building? A door pops up! Raise the building? Columns and beams line up to support it”；“Ivy envelops your buildings, sheep waddle through your paths, and fireflies light up the night”；最低配置要求 Vulkan 1.2、2+ GB 显存（720p） `[官方: Steam 商店页]`。
+- **定位说明**：它不是像素游戏（低模 3D 立体模型），不提供像素规格；但它是“**程序化拼装 + 环境生态装饰**”的最佳公开案例。
+- **可借鉴**：① “砖/石/木自动对齐拼装”对应蓝图建筑四阶段施工精灵可以做成“部件按阶段拼装 + 随机变体”；② 常春藤、羊、萤火虫的“自发环境生命”对应 L1 装饰层与 L7 粒子，用哈希而非模拟随机（蓝图 10 号 §1 已规定）；③ 无网格自由建造提示：不采纳（蓝图是格网）。
+- **不可照搬**：3D 渲染与连续几何；性能门槛高。
+
+**作品对照小结** `[归纳]`：与蓝图最贴近的是 **Stardew Valley（16 px 瓦片、16×32 角色、4 帧行走）** 与 **RimWorld（3 朝向 + 镜像、遮罩换色、16 子图联动图集、植物叠绘/风摆）**；**WorldBox** 提供“低像素密度 + 高内容量 + 表型色系 + 局部帧动画”的内容量产范式；**Sea of Stars / Eastward / Hades** 只借鉴“统一光照语言、可读性优先、图标体系化、主光 + 点光”原则。
+
+---
+
+## 3. 像素动画技术规格建议
+
+### 3.1 帧数与帧率总表（在 10 号 §3.3 基础上修订）
+
+| 状态 | 帧数 | 播放规则（建议） | 折算/验收 | 依据 |
+|---|---|---|---|---|
+| `idle` | 4（人形可扩 6） | 2 fps 起步，若观感“僵”改 4–6 fps；按 `hash(id) % 4` 错相；不随移速变化 | 60 Hz 下 2/4/5/6 fps 均整除 60；步态相位静止时冻结 | 10 §3.3 L184；外部指南 idle 4–8 fps `[二手]` |
+| `walk` | 6 | 距离驱动：`phase = (dist_m / stride_m × 6) mod 6`；成人 `stride_m = 0.75` | 1.2–1.5 m/s 时 9.6–12 帧/秒；静止 `d ≤ 0.001` 不推进 | 10 §6.2 L358-378 |
+| `run`（Flee） | 6 | 同 walk，但 `stride_run = stride / 1.6`（或把帧率钳到 ≤15 fps）；不要写“帧率 ×1.6”与距离公式并列（ART-06） | 逃逸状态下相位仍随距离，不随倍率 | 10 §3.3 L186 |
+| `work_gather` / `work_build` | 4 | 敲击节拍 4 Hz（`beat = floor(display_time × 4)`）；只在静止作业时播；行走时一律播 walk（前作“行走优先”规则） | 60 Hz 下 250 ms = 15 帧，整除 | 10 §3.3 L187-188；roster-rendering.md:33 |
+| `haul` | walk + 货物叠层 | 货物叠层由 `carrying` 决定，交接时刻只在 `custody::transfer` 的 Receipt tick 切换 | 叠层不得提前/滞后 | 10 §6.3 L394 |
+| `eat` | 4（两帧吃相循环） | 4–6 fps | 60 Hz 可整除 | 10 §3.3 L189 |
+| `rest` | 2 | 躺卧画布 24×16（须在元数据声明独立画布/锚点，ART-07） | 锚点漂移 ≤1 px | 10 §3.3 L191 |
+| `fight` | 4（建议 5–6：预备 1、蓄力 1、打击 1–2、收招 1–2） | 逐帧不等长；**命中帧固定为第 2 帧**（0 基），并写入 `events: [(2, "hit")]`；命中帧起始对齐裁决 tick | 走查：裁决 tick 与 `hit` 事件同一 tick；挥空也有收招 | 10 §3.3 L192；外部攻击节奏 `[二手]` |
+| `dead` | 1（建议 3：倒地 2 + 遗骸 1） | 保留 200 tick（1× 下 20 s）后淡出；写明淡出时长（建议 60 tick / 6 s）与曲线（线性或 16 级抖动） | 淡出后不参与拾取/排序 | 10 §3.3 L193 |
+| `hit/stun`（缺） | 2 | 受击闪白 1–2 帧 + 后仰，不打断行走相位（只叠 tint） | 受击→回到原状态 ≤ 4 tick | 补 10 §3.3 |
+| `swim` / `fly`（缺） | 4–6 | 水层/空中层专用；`altitude` 影响影子偏移（10 §5.4 战士/阴影已有基础） | 与 `layer` 枚举一致 | 补 10 §3.3；05 §6 altitude 0–120 m |
+| 神话状态（缺） | 每状态 4–8 + 分段肢体 | 05 §6 的 Circle/Approach/Attack/Rest 等每状态一个 tag；龙/海怪主体 ≤64×48，翼/尾/触腕按 `phase + Δ` 摆动 | 追猎/袭击 16 相位逐帧不同（前作 16 相位全等，教训） | 10 §7.2 L438-441；motion-and-light.md:47 |
+
+**通用规则**（沿用并强化 10 号 §6）：
+1. 脚点是世界坐标，动画只改帧内像素；站立作业脚底纵向漂移 ≤ 1 屏幕像素（16 px/格 下实测） `[依据: 10 §6.1 L350-354]`。
+2. 位移为 0 → 相位冻结；朝向取“最近一次水平位移的符号”并缓存，原地作业不翻转 `[依据: 10 §6.2 L371-374]`。
+3. 事实动作（交付、受击、死亡）按事件 tick 同步；装饰动作（张望、擦汗）用 `hash(id) % 64` 错相，禁止按槽位下标同步（L07 的教训）。
+4. 倍率：1×–4× 播全帧；≥10× 只播关键帧；≥50× 只在动作边界切姿态；显示时钟增量对动画的限速建议沿用前作 2.5×（10 号写 4×，二者取其一并在 10 号 §6.5 与 §5.2 统一，ART-16） `[二手: motion-and-light.md:20]`。
+
+### 3.2 Spritesheet 布局与元数据（Aseprite CLI 可直接落地）
+
+**Aseprite 官方 CLI 已具备的能力**（2026-12-17 抓取自 aseprite.org/docs/cli）：`--sheet <png>`、`--data <json>`、`--format json-hash|json-array`、`--sheet-type horizontal|vertical|rows|columns|packed`、`--sheet-pack`（打包算法避免浪费）、`--sheet-width/--sheet-height`、`--border-padding`、`--shape-padding`（帧间距）、`--inner-padding`、`--trim`/`--trim-by-grid`、`--extrude`（边缘复制 1 px 防渗色）、`--merge-duplicates`、`--ignore-empty`、`--frame-range`、`--frame-tag`、`--list-tags`、`--list-layers`、`--list-slices`、`--layer <name>`、`--ignore-layer`、`--split-layers/tags/slices/grid`、`--filename-format`、`--palette <file>`（可用不同调色板重复 `--save-as` 批量换色）、`--scale`、`--script <lua>`、`--color-mode rgb|grayscale|indexed`、`--dithering-algorithm` `[官方: Aseprite CLI 文档]`。
+另：`Slices` 工具（Shift+C）可为区域命名并带 **9-slice 中心矩形** 与 **pivot**，导出 JSON 的 `meta.slices[].keys[].bounds/center` `[官方: Aseprite Slices 文档]`；`Tags` 有 Forward/Reverse/Ping-pong 三种播放方向 `[官方: Aseprite Tags 文档]`；v1.3 起支持 Tilemap 图层与 Tileset `[官方: Aseprite Tilemap 文档]`。
+
+**建议的源文件与图层规范**（沿用 10 号 §7.8 并补全）：
+- 目录：`assets/art/src/<category>/<name>.aseprite`（`person/human.aseprite`、`animal/wolf.aseprite`、`bld/house_<race>.aseprite`、`tile/grass.aseprite`、`fx/rain.aseprite`、`ui/icons.aseprite` 可选）。
+- 图层：`L1_body`、`L2_shade`、`L3_light`、`L4_highlight`、`L5_contour`（与 11 号图标 SVG 组同名，便于换色与自动检查）、`PIVOT`（单像素标记脚点，导出时不入库）——或改用 Aseprite slice 的 pivot 属性（二选一，推荐 slice pivot，因为 `--list-slices` 能直接输出，且 9-slice 可复用于 UI 面板） `[推断]`。
+- 每个动画一个 tag：`idle`、`walk`、`run`、`work_gather`、`work_build`、`eat`、`rest`、`fight`、`dead`、`hit`、`swim`、`fly`、`circle`、`approach`、`attack` …；tag 名与 10 号 §3.3 的 `AnimState` 枚举一一对应（CI 校验）。
+- 导出命令模板（建议写入 10 号 §7.8）：
+
+```sh
+aseprite -b assets/art/src/animal/wolf.aseprite \
+  --sheet build/art/wolf.png --data build/art/wolf.json --format json-hash \
+  --sheet-type packed --sheet-pack --shape-padding 2 --border-padding 2 \
+  --ignore-empty --merge-duplicates --list-tags --list-layers --list-slices \
+  --filename-format '{tag}_{frame}'
+```
+
+- 元数据 schema（由 `tools/pack_atlas` 汇总为 `atlas_entities.ron`）：保留 10 号现有 `(name, rect, anchor)`，**新增**：`group`（图层组，如 `person/human`）、`anim`、`frame`、`duration_ms`（来自 Aseprite 帧时长）、`events: [(frame, kind)]`、`canvas: (w,h)`（如 rest 24×16）、`hit: HitShape`（可选，仅给需要精确点选的巨兽/建筑）、`normals: bool`。
+- **不要在导出时用 `--trim` 后再按统一 anchor 推理**：`--trim` 会裁每帧空白并改变 `frame` 矩形（Aseprite 的 JSON 会带 `spriteSourceSize/sourceSize`），脚点锚必须随之换算；更稳的做法是固定画布 + `--trim-by-grid` 或干脆不裁（ART-23）。
+
+### 3.3 锚点、碰撞盒与拾取
+
+- 脚点锚：每帧 `PIVOT`/slice pivot 必须同一像素；10 号已给 `world_pos - (anchor - size/2) × pixel_scale` 公式 `[依据: 10 §3.1 L148]`，保留；建议在 `pack_atlas` 里强制 `anchor.y ≥ 内容最高点` 且 `anchor ∈ rect`。
+- 画布/锚随动画不同的特例：`rest`（24×16 躺卧）等需 per-anim `canvas` 与 `anchor`，10 号目前只写了“统一 anchor”（ART-07）。
+- 拾取：`HitShape::{Circle, Rect, Sprite}` 已定义（10 §3.5 L217-221）；巨兽“按身体分段给出命中矩形，翼尖与触腕不算命中区”保留 `[依据: 10 §3.5 L232]`；建议 `species.ron` 的 `art` 里给出 `hit_body: [(cx, cy, w, h)]`（相对脚点格坐标）作为命中源，拾取用**模拟坐标**而非插值显示坐标（10 §10.3 测试已如此）。
+- 排序键 `(foot_y×256, layer, id)` 保留 `[依据: 10 §3.4 L202-208]`；建议把“同格微偏移”写进 10 号：前作用 `hash(id)` 给出 ±0.3 格固定偏移（实际横向 ≤0.19、纵向 ≤0.13 格）让同格人群可分辨，且平移镜头不重排 `[二手: visuals.md:89 / roster-rendering.md:14]`；蓝图目前未提，建议补为“纯显示偏移，不进入模拟坐标” `[推断]`（可并入 ART-26）。
+
+### 3.4 朝向与翻转
+
+- 沿用 10 号 §7.7：只出 `e`（右）与 `n`/`s`，`w` 水平翻转；禁止四向各画一遍 `[依据: 10 §7.7 L518]`。外部佐证：RimWorld 帽子“南/北/东 + 西向默认镜像东向”、武器朝右绘制、面西镜像 `[官方: RimWorld Textures 教程]`。
+- 删除 `Instance.flip` 的 bit1（垂直翻转）：10 号 §3.2 L161 注释写了“bit1 垂直翻转”，而 §7.9 第 9 条写“只允许水平翻转，垂直翻转禁止”，二者冲突（ART-10）。
+- 非对称挂载物：行走时手中的粮袋/木捆/武器若随整帧镜像，会“换手”。建议规则：**手持物/背负物单独作为叠层精灵，按角色朝向决定 x 偏移与是否不翻转**，或规定所有朝向用右手对称绘制 `[推断]`（前作“逃跑时背部的麦捆跟随当前负重”即如此 `[二手: visuals.md:10]`）。
+- 朝向判定：`pos.x` 增减决定 E/W（10 §6.2）；`n`/`s` 由 `heading.y` 阈值（建议 ±0.4）决定，保持缓冲区避免抖动 `[推断]`。
+
+### 3.5 程序化补间、切片/骨骼与分层组合
+
+1. **距离驱动 + 显示时钟限速**：已由 10 号 §6.2 规定；实现上用整数累计（如 `dist_mm: u32`），避免浮点漂移 `[推断]`。
+2. **次级运动（phase-offset）**：巨兽翼/尾/触腕、旗帜、藤蔓、风车：“主体帧 + 附属件按 `sin(2π × (t × f + id_hash))` 的相位差摆动”，只改显示不改模拟 `[二手: visuals.md:70、motion-and-light.md:49]`；前作龙/海怪“追猎与袭击 16 相位逐帧相等”是反例（L07）。
+3. **切片/模块化组合**（“高复用、可组合”的核心）：参照 WorldBox 单位表（头：王冠/男/女/头盔；身：王/领袖/战士/男/女/童）与 RimWorld（体型 × 朝向 × 服装/帽子 3+1/15+1、武器独立绘制与角度偏移） `[官方: WB-WIKI Creature Aesthetics；RimWorld Textures]`。落地方案：
+   - `base/<body_plan>`（约 6 种体型模板：biped_s、biped_m、quadruped_s、quadruped_l、serpent、avian、aquatic、swarm `[推断]`）× 帧集；
+   - `part/<slot>`：`head`、`hat`（王冠/头盔/草帽）、`back`（翼/壳/披风）、`weapon`、`carry`，每个部件复用同一套帧号，仅带 `offset`；
+   - 组合在**烘焙期**（离线合成成 atlas 帧）或**运行期**（实例化多次 draw、各有 UV 与 tint）二选一：离线合成省批次但组合数爆炸（M×N 帧），运行期多一次采样但组合自由——建议“高频组合（人形 × 服装色）离线 + 低频部件（武器/货物）运行期叠层” `[推断]`。
+4. **骨骼/切片动画**：像素艺术不建议连续旋转/缩放（会破坏像素格）。可用“分段刚性变换”：龙翼分 2–3 段、每段独立 8 帧或按角度预烘 8 方向（前作“树/山/建筑阴影剪影每类 25 个方向”即预烘思想 `[二手: motion-and-light.md:63]`）。外部 AI 工具 PixelLab 首页列出“skeleton-based animation”“4 & 8 directional views” `[官方: pixellab.ai，属自述]`，可作草稿生成而非最终规格。
+5. **程序化补间**：仅用于位置插值（快照三缓冲）与相机跟随平滑（前作 `sqrt(实测倍率)` 响应、距 >3 格/帧间隔 ≥160 ms 立即对齐 `[二手: visuals.md:65]`），不得改变动画相位公式。
+6. **值驱动帧动画**（施工进度、作物生长、耐久损坏）：参考 Project Porcupine 的 `valueBasedAnimation(percent)` 与 RimWorld 植物按 growth% 缩放/叠绘数量 `[二手: reports/10-project-porcupine/ESSENCE.md:123-129；官方: RimWorld Plant Rendering]`；蓝图建筑四阶段（基座/框架/围护/屋顶）与农田四阶段可直接映射 `[依据: 10 §7.3 L447-452]`。
+
+### 3.6 粒子与特效
+
+- **蓝图基线**：L7 天气/粒子，GPU 粒子，绝对时间直算；暂停时即时特效仍可播完 `[依据: 10 §1 L33]`；粒子上限 low/medium/high = 128/512/2048 `[依据: 10 §9.3 L604-606]`；`atlas_fx` 1024²、间距 1 px `[依据: 10 §3.1 L130]`。
+- **前作可复用经验**：`Effects` 用 128×96 共享像素图集、8 方向缓存木梁/秸秆；事件位置 + 发生步数 + 世界种子决定散射方向；时间戳直算抛物线、一次衰减回弹、消散；暂停时 1.1 s 内播完；队列保留最近 40 次爆发、至多 180 份主粒子；每格 <6 px 时简化为灰尘/水花 `[二手: visuals.md:115-117]`。
+- **建议清单**（写入 10 号 §3.3 或新章节的素材表）：
+  - 天气：雨（斜线 2–3 帧，覆盖全屏 shader + 雨滴落地水花 4 帧）、雪（3 种雪片 4 帧）、雾（2 层滚动噪声，high 档）、闪电（全屏闪白 2 帧 + 分叉折线 3 帧） `[推断]`；
+  - 火：火格 4 帧 + 火星 4 帧 + 烟 6 帧（上飘，灰阶变色）；营火同理缩小；火场连片按 3×3 合并点光 `[依据: 10 §5.3 L323]`；
+  - 水：岸边泡沫（`foam` 图集 4 帧）、浪花、船尾迹（3 帧） `[依据: 10 §2.4 L119]`；
+  - 作业/战斗：敲击火星（3 帧）、收割秸秆（4 帧）、受击闪白（tint，不用帧）、血/汗（可省）、倒塌碎片（木梁/石块/秸秆 8 方向 × 4 帧，参照前作） `[二手: visuals.md:109]`；
+  - 指示类：选中环（2 帧脉动）、悬停描边、目标菱形、路径点——属于 L8，不受季节/夜色影响 `[依据: 10 §1 L34、§5.5 L346]`。
+- 粒子参数：Godot 文档给出“随机化公式 `initial_value = param + param × randomness`”“explosiveness 0–1”“Fixed FPS” 可作引擎参数语义参考 `[官方: Godot Particle systems 2D]`；蓝图用自研 WGSL 时保持同语义即可。
+
+### 3.7 着色器清单（统一在 `wb_render/src/lighting/` 与 `shaders/`）
+
+| 着色器 | 作用 | 建议实现 | 证据/注意 |
+|---|---|---|---|
+| `lighting.wgsl` | 2D 法线光照 + 点光 + 阴影 | 已有骨架（10 §5.1 L277-300）；补：HDR→tonemap、夜间 emissive 不被环境乘暗（ART-20） | 10 §5.1；Godot `CanvasModulate` 概念可对照 `[官方: Godot 2D lights]` |
+| 描边（outline） | 选中/悬停高亮、图集外轮廓 | 优先**离线烘进像素**（`#2a1a12` 1 px，与 10 §7.5 一致）；运行时描边作为 L8 高亮（4/8 邻域 alpha 膨胀，宽 1 设备像素），不参与 y 排序 | 外部：单位黑描边占 36% `[实测]`；`blend_add`/`blend_mul` 等混合模式可见 Godot canvas_item shader 文档 `[官方]` |
+| 调色板 swap / 表型染色 | 同一帧多色系（表型 5 阶、旗帜色、阵营色） | 二选一：① 索引色图集 + 1D LUT 纹理（参考 Sands of Rust `(idx+0.5)/n` 调色板 texel `[二手: reports/22-sands-of-rust/ESSENCE.md:52-62]`）；② 灰度基图 + 通道遮罩（RimWorld：红=主色、绿=副色、值=强度 `[官方]`）+ 实例 `tint` | 蓝图 `Instance.tint` 已留 4 通道（10 §3.2 L160）；建议把 tint 解释为“色系索引 + 强度”而非直接 RGB `[推断]` |
+| 受击闪白 | 0.1 s 白闪 | `color = mix(albedo, vec3(1.0), flash)`，flash 由受击事件 tick 与显示时钟算，不进模拟 | 对应 10 §3.3 fight/hit；不新增图集 |
+| 昼夜染色 | 四时段色表 + 季节色偏 | 沿用 10 §5.2/§5.5 参数；只作用于 L0–L5，不作用于 L8/L9 `[依据: 10 §5.5 L346]`；注意与 `lighting.wgsl` 的相乘顺序（先光照后染色） | 前作“季节色叠在人身上”教训 `[二手: motion-and-light.md:65]` |
+| 水面 | 波纹、泡沫、深浅、冰面 | 以水面共用顶点/子索引（10 §2.4）为几何基础；片元里叠加两层滚动噪声（滚动纹理，TUNIC 关键词 `[二手: art-direction:49]`）+ 深度 alpha 0.55/0.80 + 岸线 foam 帧；冰面换材质不参与波纹 | 10 §2.4 L117-121 |
+| 阴影 | 树/建筑剪影与斜切 | 已有 `shadow_buffer`（1/2 分辨率、8 步 ray-march）+ “斜切上限 45° → 手绘长影剪影” `[依据: 10 §5.4 L329-332]`；建议剪影按 8 个太阳方位预烘（而非连续 25 方向，前作为 25 方向 `[二手]`） | 与 ART-15 的仰角/影长表联动 |
+| 风摆 | 树冠/草/旗 | 顶点着色器按 UV 顶部权重做 `sin` 位移（RimWorld `topWindExposure` 0.25 默认 `[官方]`）；只作用于 L1/L5 覆盖层，不改 L4 脚点 | 可作为 L1 装饰层低成本动态 |
+| 雨雪/雾 | 全屏天气 | 全屏 pass：叠加纹理滚动 + 角色/粒子；high 档才开雾层与光束（10 §8） | 10 §8 L560-563 |
+
+---
+

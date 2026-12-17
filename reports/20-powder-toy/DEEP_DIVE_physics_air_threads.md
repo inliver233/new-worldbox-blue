@@ -279,3 +279,194 @@ engine.Draw() → Window::DoDraw() (Window.cpp:180-230) → GameView::OnDraw() (
 - `Simulation::ClearSim()` 对应 `Simulation::clear_sim()`（见 1.9 末）；`GameModel::ClearSimulation`（`GameModel.cpp:1227-1255`）在 clear 后重设选项。
 - `Element_EMP_Trigger`、`Element_PPIP_...` 等 `Simulation*` 首参的自由函数在 `AfterSim`/`BeforeSim` 与元素 `Update` 中调用（`Simulation.h` 声明段）。
 - `Simulation::Factory()` 返回 `std::make_unique<SimulationImpl>()`（`Simulation.cpp:2257-2260`）；`Simulation` 抽象基类提供只读接口，`SimulationImpl` 持有可变实现（渲染线程的 `const Simulation` 只读切片靠这个层次）。`SimulationImpl::UpdateParticles` 是 `final override`（`Simulation.h:221`）。
+
+---
+
+## 2. 空气 / 压力 / 环境热：`Air.h` / `Air.cpp` 全解
+
+### 2.1 双网格与 `Air` 的字段布局
+
+`src/SimulationConfig.h:12-29` 定义了全部网格尺寸：
+
+| 常量 | 值 | 含义 |
+|---|---|---|
+| `CELL` | 4 | 一个粗格覆盖 4×4 像素 |
+| `CELLS` | `Vec2(153, 96)` | 粗格列×行 |
+| `XCELLS / YCELLS / NCELL` | 153 / 96 / 14,688 | 粗格数 |
+| `RES = CELLS*CELL` | 612×384 | 像素分辨率 |
+| `NPART` | 235,008 | 像素数 = 最大粒子槽数 |
+| `ISTP` | `CELL/2 = 2` | 高速插值子步像素数 |
+| `CFDS` | `4.0f/CELL = 1.0f` | 像素/粗格速度换算系数 |
+| `MAX_VELOCITY` | 1e4 | `PlanMove` 速度上限 |
+| `AIR_TSTEPP` | 0.3 | 压力时间步（散度→压力） |
+| `AIR_TSTEPV` | 0.4 | 速度时间步（梯度→速度） |
+| `AIR_VADV` | 0.3 | 远距平流/扩散混合权重 |
+| `AIR_VLOSS` | 0.999 | 每步速度衰减（乘性） |
+| `AIR_PLOSS` | 0.9999 | 每步压力衰减（乘性） |
+
+**场数组**（`float[YCELLS][XCELLS]`，各 `96*153*4 = 58,752 B`，全部放在 `RenderableSimulation` 基类里以便渲染线程整块拷贝 `[推断：见 §5.2]`）：
+
+| 数组 | 位置 | 语义 |
+|---|---|---|
+| `vx` / `vy` | `Simulation.h:111-112`（`RenderableSimulation`） | 粗格空气速度（像素/步），`FVX`/`FVY` 风格 |
+| `pv` | `Simulation.h:113` | 粗格压力（**任务书所谓“pv 像素表”其实是这张粗格压力场**，见 1.9 与 2.10） |
+| `hv` | `Simulation.h:114` | 粗格环境热（开尔文） |
+| `fvx` / `fvy` | `Simulation.h:115-116` | 风扇格注入速度（`WL_FAN`） |
+| `ovx` / `ovy` / `opv` / `ohv` | `Air.h:20-23` | 双缓冲副本（Jacobi/平滑输出） |
+| `bmap` / `emap` | `Simulation.h:107-108` | 粗格墙图 / 墙电激活图（`emap` 每帧递减） |
+| `bmap_blockair` / `bmap_blockairh` | `Air.h:24-25` | 粗格空气阻断旗标 / 环境热阻断旗标（`unsigned char`，`14,688 B` 各一） |
+| `kernel[9]` | `Air.h:26` | 3×3 平滑核（见 2.2） |
+
+10 个 float 场共约 574 KB；`Air` 自身另有 `ovx/ovy/opv/ohv` 4 个（就是上表的 `ovx..ohv`）——合计约 574 KB。另有引力场 `gravIn.mass`/`gravOut.x/y`（`Vec2` 网格，各约 59 KB×2）与 `gravOut.forceX/forceY`。
+
+**`Air` 参数与默认值**（`Air.h:9-19`，构造 `Air.cpp:553-575`）：`airMode = AIR_ON`、`ambientAirTemp = R_TEMP + 273.15 = 295.15 K`、`edgePressure = 0`、`edgeVelocityX = 0`、`edgeVelocityY = 0`、`vorticityCoeff = 0.1f`、`convectionMode = AIRC_BOUSSINESQ`。注意 `GameSave` 读旧档时 `convectionMode` 在 version<99 默认 `AIRC_LEGACY`，与构造函数默认不同（见 5.9 避坑）。
+
+**`airMode` 5 档**（`Simulation.h` / `Air.cpp:452-472` 与 `Air.cpp:266`）：`AIR_ON`（默认全开）、`AIR_PRESSUREOFF`（输出 `dp=0`）、`AIR_VELOCITYOFF`（`dx=dy=0`）、`AIR_OFF`（三者全 0）、`AIR_NOUPDATE`（`update_air` 整段跳过，不衰减不扩散）。Lua `sim.airMode`（`LuaSimulation.cpp:1233`）。
+
+### 2.2 平滑核 `make_kernel()`（`Air.cpp:8-28`）
+
+`kernel[i+1 + 3*(j+1)] = exp(-2*(i*i+j*j))`（`i,j ∈ {-1,0,1}`），随后整体归一化到和 1：
+
+| 位置 | 原始权重 | 归一化后 |
+|---|---|---|
+| 中心 (0,0) | `e^0 = 1.0` | `0.61935` |
+| 四边 (±1,0)/(0,±1) | `e^-2 = 0.13534` | `0.08382` |
+| 四角 (±1,±1) | `e^-4 = 0.01832` | `0.01134` |
+
+原始和 `1 + 4*0.13534 + 4*0.01832 = 1.61460`。该核是**空间低通**（每步把每格与其 8 邻域按上面权重加权平均，权重加起来 1，如果邻格是墙则用本格值替代，见 2.4）。
+
+### 2.3 `update_air()` 五段逐公式（`Air.cpp:260-497`）
+
+整段包在 `if (airMode != AIR_NOUPDATE)`（`266`）。所有循环都作用在**全粗格** `[0, YCELLS) × [0, XCELLS)` 上，但各段对边界格的处理不同。
+
+**段 0：边界 2 圈向环境松弛**（`268-308`）
+- 对四列 `x = 0, 1, XCELLS-2, XCELLS-1` 和四行 `y = 0, 1, YCELLS-2, YCELLS-1`：
+  - `pv = Mix(edgePressure, pv, 0.8f)`，`Mix(a,b,f) = a + (b-a)*f`（`255-258`）→ 即 `pv ← 0.2*edge + 0.8*pv`，每帧向 `edgePressure` 拉 20%；
+  - `vx = Mix(edgeVelocityX, vx, 0.9f)`，`vy = Mix(edgeVelocityY, vy, 0.9f)` → 向边界速度拉 10%。
+- 这圈边界同时被 `SetEdgeMode` 的“墙带”覆盖（`EDGE_VOID` 时最外 2 格 `bmap` 为 `WL_WALL`? 视 `edgeMode`），所以边界既是“开放边界”也是“水泥封边”的双重保险 `[推断]`。
+
+**段 1：墙边速度清零**（`310-328`）
+- 遍历内区 `j=1..YCELLS-2, i=1..XCELLS-2`：若 `bmap_blockair[j][i]` 非 0 → 把该格 `vx[j][i]`、左右 `vx[j][i±1]`、`vy[j][i]`、上下 `vy[j±1][i]` 全置 0。**墙会“冻结”相邻一格的切向/法向速度**（无滑移边界近似）。
+
+**段 2：散度 → 压力**（`330-341`）
+```
+dp = vx[y][x-1] - vx[y][x+1] + vy[y-1][x] - vy[y+1][x]   // 中心差分散度（x/y 各自相邻 2 格距离隐含 1）
+pv[y][x] = Mix(edgePressure, pv[y][x], AIR_PLOSS)        // 0.9999 衰减 + 向 edgePressure
+pv[y][x] += dp * AIR_TSTEPP * 0.5f                       // TSTEPP=0.3, 0.5 来自中心差分 2 格间距
+```
+遍历 `y=1..YCELLS-2, x=1..XCELLS-2`。注意 `pv[y][x]` 是**原地更新**：每个 `pv` 只读邻居 `vx/vy`，而本段不改 `vx/vy`，所以与遍历顺序无关（Jacobi 性质）。
+
+**段 3：压力梯度 → 速度**（`343-358`）
+```
+dx = pv[y][x-1] - pv[y][x+1]; dy = pv[y-1][x] - pv[y+1][x]
+vx = Mix(edgeVelocityX, vx, AIR_VLOSS) + dx * AIR_TSTEPV * 0.5f   // TSTEPV=0.4
+vy = Mix(edgeVelocityY, vy, AIR_VLOSS) + dy * AIR_TSTEPV * 0.5f
+if (bmap_blockair[y][x-1] || bmap_blockair[y][x] || bmap_blockair[y][x+1]) vx = 0;
+if (bmap_blockair[y-1][x] || bmap_blockair[y][x] || bmap_blockair[y+1][x]) vy = 0;
+```
+只读 `pv`（本段不改 `pv`），写 `vx/vy` 原地——顺序无关。`AIR_VLOSS=0.999` 每帧削减 0.1% 速度。
+
+**段 4：3×3 核平滑 + 远距平流 + 涡量约束 + 风扇 + 钳制 + airMode**（`360-495`）
+对**全图**每个 `(y,x)`（含边界）：
+1. 用 `kernel[9]` 加权求和 `dx,dy,dp`：内层 `j,i ∈ {-1,0,1}`，若 `(y+j, x+i)` 在 `(0..YCELLS-1)×(0..XCELLS-1)` 的内区且 `!bmap_blockair[y+j][x+i]` 则取邻格值，否则**用本格值代替**（`362-373`，等价于墙/边界做 Neumann 反射）。
+2. **远距平流（"far away"）**（`375-421`）：取源点 `tx = x - dx*advDistanceMult; ty = y - dy*advDistanceMult`（`advDistanceMult = 0.7f`，`Air.cpp:76`）。仅当 `|dx*0.7|>1 或 |dy*0.7|>1` 且源点落在内区 `tx>=2 && tx<XCELLS-2 && ty>=2 && ty<YCELLS-2` 时：沿从 `(x,y)` 到源点的直线以 `max(|dx|,|dy|)` 为主轴、步长 1 格逐步走，**撞墙（`bmap_blockair`）或出界就停在墙前一格**；走满 `stepLimit` 没墙则直接用理论源点。然后若本格不在墙内且 `i = (int)tx` 在 `[2, XCELLS-3)`、`j = (int)ty` 在 `[2, YCELLS-3)` 且小数部分非负：把平滑值 `dx,dy` 按 `1-AIR_VADV` 缩放，再按 `AIR_VADV=0.3` 双线性混合源点四格 `vx/vy`（`(j,i),(j,i+1),(j+1,i),(j+1,i+1)`）：
+```
+dx ← (1-0.3)*dx + 0.3*[ (1-tx)(1-ty)*vx[j][i] + tx(1-ty)*vx[j][i+1] + (1-tx)ty*vx[j+1][i] + tx*ty*vx[j+1][i+1] ]
+```
+这相当于“把远处的速度场向前平流/扩散 0.7 格”，减少网格自身色散；对 `dp` **不做**远距平流（`dp` 只保留 3×3 平滑值）。
+3. **涡量约束**（`431-443`，仅 `vorticityCoeff > 0 && x∈(1, XCELLS-2) && y∈(1, YCELLS-2)`）：用 `vorticityBmap(sim, y, x)`（`Air.cpp:47-62`）：`w = (dvy/dx - dvx/dy)*0.5`，其中若本格或相邻格被 `bmap_blockair` 标记则该方向导数为 0。计算 `dwx = (|w(y,x+1)| - |w(y,x-1)|)*0.5`、`dwy = (|w(y+1,x)| - |w(y-1,x)|)*0.5`，`norm = hypot(dwx,dwy)`，然后
+```
+dx +=  vorticityCoeff/5 *  dwy / (norm + 0.001) * w
+dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
+```
+即标准 Fedkiw 涡量约束力，强度 `vorticityCoeff/5`；默认 0.1 → 0.02。`w` 和 `dwx/dwy` 用的是**上一段刚写回 `sim.vx/vy`** 的值（段 3 的输出），而输出写到 `ovx/ovy`，因此这一步是显式/半隐式混合，整段 4 是 Jacobi 式双缓冲。
+4. **风扇**：`bmap[y][x] == WL_FAN` 时 `dx += fvx[y][x]; dy += fvy[y][x];`（`445-449`）。风扇速度由玩家用工具设置并存在 `fvx/fvy`（每格常量注入，不随帧衰减）。
+5. **钳制**（`451-458`）：`dp, dx, dy` 各钳到 `[MIN_PRESSURE, MAX_PRESSURE]`（±256，见 `Simulation.h` 常量 `MAX_PRESSURE`）。
+6. **airMode 开关**（`460-487`）：`AIR_PRESSUREOFF → dp=0`、`AIR_VELOCITYOFF → dx=dy=0`、`AIR_OFF → 全 0`、`AIR_ON/AIR_NOUPDATE` 不变。注意 `AIR_NOUPDATE` 在段 0 入口就整段跳过，根本走不到这里（`266`），所以这里的 `AIR_NOUPDATE` 分支是死代码 `[推断]`。
+7. 写 `ovx[y][x] = dx; ovy[y][x] = dy; opv[y][x] = dp;`，循环结束后 `memcpy(vx, ovx), memcpy(vy, ovy), memcpy(pv, opv)`（`490-495`）——**三张图同时整体替换**，避免段 4 内部读到“半新半旧”的邻居。
+
+**数值稳定性**：段 2/3 是无粘的线性化 Euler 方程的标准交错更新（`pv += 0.3*0.5*div(v)`，`v -= 0.4*0.5*grad(p)`）；CFL 条件 `TSTEPP*TSTEPV*(0.5)²*4 = 0.3*0.4*1 = 0.12 < 1`（二维 5 点拉普拉斯最大特征值 4），稳定但会有网格尺度振荡；段 4 的 3×3 平滑与 `AIR_VLOSS/AIR_PLOSS` 提供数值耗散。远距平流系数 0.7 与 `AIR_VADV=0.3` 是手感参数。
+
+### 2.4 `update_airh()` 环境热 / 热对流（`Air.cpp:79-253`）
+
+仅在 `aheat_enable` 且 `willUpdate` 时由 `BeforeSim` 调用（`Simulation.cpp:3736-3737`）。结构比 `update_air` 简单，**没有**双缓冲（最终 `memcpy(hv, ohv, sizeof(hv))` 只换 `hv`）：
+
+1. **边界 2 圈重置为 `ambientAirTemp`**（`84-102`）：`hv[i][0,1,XCELLS-2,XCELLS-1]` 与 `hv[0,1,YCELLS-2,YCELLS-1][i]` 直接赋值（不是 `Mix`，是硬重置）。
+2. **全图每格**（`103-251`）：
+   - 3×3 核卷积 `dh`（温度）、`dx/vy`（速度）——邻格在 `(0..YCELLS-1)×(0..XCELLS-1)` 内区且 `!(bmap_blockairh[y+j][x+i] & 0x8)` 才取邻值，否则取本格值（`108-124`）。`dx,dy` 只用来估计平流源点。
+   - **远距温度平流**（`127-170`）：与 `update_air` 的远距段同构——源点 `(x - dx*0.7, y - dy*0.7)`，条件 `|dx*0.7|>1 || |dy*0.7|>1` 且源点在 `[2, XCELLS-2) × [2, YCELLS-2)`；沿直线步进，遇 `!(in bounds)` 或 `bmap_blockairh & 0x8` 停在前一格；走满则 `tx = x - dx*0.7, ty = y - dy*0.7`。
+   - 双线性混合（`171-181`）：若本格 `!(bmap_blockairh[y][x] & 0x8)` 且 `i ∈ [0, XCELLS-1)`、`j ∈ [0, YCELLS-1)`、`tx,ty >= 0`：`dh ← (1-0.3)*dh + 0.3 * 双线性( hv[j..j+1][i..i+1] )`；若四个采样格中任一 `bmap_blockairh & 0x8`，该采样项用 `odh = dh`（平滑值）替代——**墙内不提供热量采样**。
+   - 若本格 `bmap_blockairh[y][x] & 0x8`（完全阻断格，如 `WL_WALL/WL_GRAV`）→ `dh = hv[y][x]` 保持原值（`184-186`）。
+   - 温度钳制 `[MIN_TEMP, MAX_TEMP]`（0? 见 `Simulation.h:69`：`MIN_TEMP=0`? 这里以源码常量 `MIN_TEMP = 0 - 273.15`? 主报告 §2 已列；实测 `MAX_TEMP=9725.85`、`MIN_TEMP=-273.15`? —— 以 `Simulation.h` 为准）。
+   - 写 `ohv[y][x] = dh`；`dvx = vx[y][x]; dvy = vy[y][x]`（**对流直接改 `vx/vy` 原地**）。
+   - **对流**（仅内区 `x∈[2, XCELLS-2) && y∈[2, YCELLS-2)`，`190-231`）：`GetGravityField(x*CELL, y*CELL, -1.0f, -1.0f, convGravX, convGravY)`：
+     - `AIRC_LEGACY`（`195-206`）：`weight = ((hv[y][x]-hv[y][x-1])*convGravX + (hv[y][x]-hv[y-1][x])*convGravY) / 5000.0f`；仅当 `weight > 0` 且上方格 `!(bmap_blockairh[y-1][x]&0x8)` 时 `dvx += weight*convGravX; dvy += weight*convGravY`——**只推“更热的一侧”**，有点旧版 bug 味道的近似。
+     - `AIRC_BOUSSINESQ`（`207-229`）：重力场模长 `gravMagn = hypot(gx, gy)`；**若 `gravMagn > 10`，`convGravX /= 0.1f*gravMagn; convGravY /= 0.1f*gravMagn;`**——即把重力向量缩放到模长 10（不是“归一化到 0.1 倍”，主报告 §3.3 的表述需更正；`/ (0.1*mag) * g` 的长度为 `mag/(0.1*mag)=10`）。`weight = (hv[y][x] - ambientAirTemp) / 10000.0f`；**只从上方封顶** `if (weight > 0.01f) weight = 0.01f;`（负值不封底，冷空气下沉由负 weight 实现）；`dvx += weight*convGravX; dvy += weight*convGravY`。
+     - `default`：不对流。
+   - **速度钳制** `[MIN_PRESSURE, MAX_PRESSURE]` 后写回 `vx[y][x]=dvx; vy[y][x]=dvy`（`233-240`）——注意这里写的是 `sim.vx/vy` 的**原地**值，不是 `ovx/ovy`；然后 `update_air`（同帧稍后? 次序是**先 `update_air` 再 `update_airh`**，`BeforeSim:3731-3737`）在下一帧才会平滑它。
+3. `memcpy(hv, ohv, sizeof(hv))`（`252`）——整张温度场一次替换。
+- **与 `update_air` 的耦合次序**：`update_air` 先跑（段 0-4 基于旧 `vx/vy/hv`），`update_airh` 后跑（3×3 卷积用的是 `update_air` 刚写回的 `vx/vy`，然后对流又原地改 `vx/vy`）。所以 `update_airh` 的对流增量会在下一帧被 `update_air` 的平滑/粘性/远距平流处理，而不会被本帧的压强投影（`update_air` 段 2/3）消除——这是有意的“浮力注入”路径 `[推断：若改成先 update_airh 再 update_air，热对流会被粘性/压力投影立刻抵消一部分，手感差别大]`。
+
+### 2.5 `Clear` / `ClearAirH` / `Invert` / `ApproximateBlockAirMaps`
+
+- **`Air::Clear()`**（`Air.cpp:64-69`）：把 `pv` 填 `edgePressure`、`vx` 填 `edgeVelocityX`、`vy` 填 `edgeVelocityY`（全图 `std::fill`）。调用者：`GameController::ResetAir()`（`GameController.cpp:801-810`，同时清 `PressureInTmp3` 粒子的 `tmp3`）、`Simulation::clear_sim()`（`Simulation.cpp:1063` 附近）。**不清 `hv`、不清 `bmap_blockair*`、不清 `fvx/fvy`**。
+- **`Air::ClearAirH()`**（`Air.cpp:71-74`）：把 `hv` 填 `ambientAirTemp`。调用者：`GameModel::ResetAHeat()`（`GameModel.cpp:1174-1177`）、`clear_sim()`。
+- **`Air::Invert()`**（`Air.cpp:499-514`）：全图 `pv = -pv; vx = -vx; vy = -vy`（温度 `hv` 不取反）。入口：键 `I` → `GameController::InvertAirSim()`（`GameController.cpp:295-297`）→ `sim->air->Invert()`；`GameView.cpp:1618` 附近有按键处理。作用：一键把压力/速度反向（“负压/反重力”玩法）。`Clear` 名字的旧符号是任务书里的 `ClearAir`；`Invert` 对应任务书的 `InvertE`。
+- **`Air::ApproximateBlockAirMaps(Rect<int> targetBlocks)`**（`Air.cpp:516-551`）：读档/贴图后重建 `bmap_blockair` 与 `bmap_blockairh` 的“近似版”：
+  1. 对 `targetBlocks` 中每个粗格按与 `BeforeSim:3777-3780` 相同公式写 `bmap_blockair` 与 `bmap_blockairh`（但注意这里用 `sim.bmap[y][x]==WL_EWALL && !sim.emap[y][x]` 判断）；
+  2. 再遍历所有活粒子：`PT_TTAN || PT_RSSS` 的格置 `bmap_blockair=1, bmap_blockairh=0x8`（注释说“真实 TTAN 只在数量足够时阻断，但那样贵，所以先阻断一帧，若不该阻断下一帧自然放开”）；
+  3. 对热绝缘体（`IsHeatInsulator(part)`）或 `HeatConduct <= rng()%250` 的粒子，若该格尚未 `&0x8` 则 `bmap_blockairh++`（累加到低 3 位，与运行时 `TransitionPhase` 的 `++` 同逻辑）。
+  只在读档/贴图时调，故其“随机近似”只影响第一帧的保温效果。
+- **`bmap_blockair` / `bmap_blockairh` 的一生**（汇总）：
+  - **每帧 `BeforeSim` 末尾重算**（`Simulation.cpp:3772-3784`，仅 `willUpdate`）：`bmap_blockair = (bmap==WL_WALL || WL_WALLELEC || WL_BLOCKAIR || (WL_EWALL && !emap))`；`bmap_blockairh = (bmap_blockair || bmap==WL_GRAV) ? 0x8 : 0`。所以 `WL_GRAV` 墙会**阻断环境热**但不阻断空气（`bmap_blockair` 不算 `WL_GRAV`）。
+  - **粒子 `Update` 中可写**：`TTAN/RSSS`（及部分元素的隔热逻辑）在 `TransitionPhase` 中 `bmap_blockairh++`（`Simulation.cpp:2795-2800` 附近：非 0x8 时累加低 3 位，满 8 溢出? 实际 `if (!(bmap_blockairh[y/CELL][x/CELL] & 0x8)) bmap_blockairh[y/CELL][x/CELL]++;`——低 3 位计数 0..7，到 8 会变成 `0x8` 自身? 不：`0x8` 是第 4 位，`++` 从 7→8 会自然变成“完全阻断”的位 `0x8`，这是一个**位域自锁**：低 3 位数满 8 恰好置位 `0x8`，之后 `&0x8` 视为完全阻断，直到下一帧重算覆盖）。
+  - **`update_airh` 读 `&0x8`**（完全阻断）决定是否采样/保留；`update_air` 只读 `bmap_blockair`（布尔化，低 3 位非零即视为阻断——注意 `bmap_blockairh` 的 `++` 不影响 `bmap_blockair`）。
+  - **一帧延迟**：由于重算发生在 `update_air/update_airh` 之后，粒子本帧写入的 `bmap_blockairh` 只对**下一帧**的空气/环境热生效；而 `BeforeSim` 的重算会把 `TTAN/RSSS` 那帧的写入抹掉，靠下一帧粒子 `Update` 再写——所以 `TTAN/RSSS` 的阻断在 `update_airh` 视角里始终是“上一帧结束时的场”，有 1 帧滞后（`ApproximateBlockAirMaps` 的注释也承认这点）。这是最容易被自研项目抄错的时序。
+
+### 2.6 空气与粒子的耦合点（带行号）
+
+| 耦合 | 位置 | 公式/语义 |
+|---|---|---|
+| `AirLoss` | `Simulation.cpp:2341-2343` | 粒子每帧把自己所在粗格的 `vx/vy` 乘 `elements[t].AirLoss`（默认 1；<1 时粒子“拖慢空气”） |
+| `AirDrag` | 同上 | `vx[cell] += elements[t].AirDrag * parts[i].vx`（默认 `-0.0f*CFDS` 的负零；FIRE `0.04*CFDS`、WATR `0.01*CFDS` 等正值把粒子动量泵给空气）；注意符号：正 `AirDrag` 加速空气，负值给空气减速 |
+| `HotAir` | `Simulation.cpp:2345-2354` | 非 GAS/NBLE：`pv[cell] += 4.0f*HotAir`；GAS/NBLE：`if (pv<3.5) pv += 4*HotAir*(3.5-pv)` |
+| `Advection` | `Simulation.cpp:2367-2372` | `parts[i].vx += elements[t].Advection * vx[cell] + pGravX`（`vy` 同理）；`Advection` 默认 0，WATR 0.02? 见元素表 |
+| `Diffusion` | `Simulation.cpp:2374` | 每轴 `+= Diffusion*(2*rng.uniform01()-1)` |
+| `aheat` 交换 | `Simulation.cpp:2451-2461` | `alpha=min(0.04, 0.4*hc)`；见 1.12 |
+| 热传导门 | `Simulation.cpp:2446-2447` | `rng.chance(int(HeatConduct*gel_scale), 250)` |
+| 压力修正相变 | `Simulation.cpp:2509-2517` | `ctemph/ctempl -= 2.0f*pv[cell]` |
+| 绝热体 `PROP_NOAMBHEAT` | 同上 | 不与环境热交换 |
+| `bmap_blockair` 墙判定 | `eval_move:1177-1185`、`UpdateParticles:2317-2330`、`PlanMove:2223` | 墙阻挡/处死/`WL_DESTROYALL` 阻挡 |
+| `WL_FAN` | `Air.cpp:445-449` | 段 4 `dx += fvx[cell]`（风扇只加在气流上，不直接推粒子） |
+| `WL_EWALL` | `BeforeSim:3777`、`UpdateParticles:2326` | `emap==0` 时当 `WL_WALL` 处理并阻断空气；`emap` 由 `set_emap` 置 16、每帧 `--`，`<8`? 判“激活中”在 `UpdateParticles:2326` 用 `!emap`、在 `PlanMove/UpdateParticles` STASIS/DETECT 用 `<8` |
+| 工具写入 | `simtools`：`AIR`/`WIND`/`VAC`/`HEAT`/`COOL`/`NGRV`/`PGRV`/`AMBM`/`AMBP`/`MIX` | 直接写 `vx/vy/pv/hv/gravIn.mass`，不走物理 |
+| `GPMP` | `GPMP.cpp:66` | `sim->gravIn.mass[Vec2{x,y}/CELL] = 0.2f*(temp-273.15)`——**又一处写 `gravIn.mass` 的地方**（主报告 §3.5 只提了读档与 NGRV/PGRV，需补） |
+
+### 2.7 任务书旧符号 → 当前源码对照（`rg` 0 命中已核实）
+
+| 任务书符号 | 现状 | 证据 |
+|---|---|---|
+| `AIR_CELL` | 不存在；粗格尺寸常量是 `CELL=4`（`SimulationConfig.h:12`） | `rg "AIR_CELL"` 0 命中 |
+| `InvertE` | `Air::Invert()`（`Air.cpp:499`），键 `I` → `GameController::InvertAirSim()`（`GameController.cpp:295-297`） | 无 `InvertE` |
+| `InsideE` | 不存在；等价概念是 `InCellBounds(x, y)` 宏/函数（`Air.cpp:154, 402`）与 `InBounds` | 无 `InsideE` |
+| `ClearAir` | `Air::Clear()`（清 pv/vx/vy 到 edge 值，`Air.cpp:64`）+ `Air::ClearAirH()`（清 hv 到 ambient，`Air.cpp:71`） | 无 `ClearAir` |
+| `UpdateAir` | `Air::update_air()`（`Air.cpp:260`），在 `BeforeSim` 第 1 步调用 | 无 `UpdateAir` |
+| `UpdateAirTemp` | `Air::update_airh()`（`Air.cpp:79`），`aheat_enable` 时在 `BeforeSim` 第 2 步调用 | 无 `UpdateAirTemp` |
+| `AirData` | 不存在这个类型；空气场直接是 `RenderableSimulation` 的成员数组（`Simulation.h:109-116`）+ `Air` 类（`Air.h:7-32`）持有 `ovx/ovy/opv/ohv` 与参数 | 无 `AirData` |
+| `gravMass` | `Simulation` 内是 `GravityInput gravIn.mass`（`Simulation.h`，`GravityInput` 在 `Gravity.h`）；`GameSave::gravMass`（`GameSave.h:97`）与 Lua `sim.gravityMass`（`LuaSimulation.cpp:209`）保留旧名 | 见 2.6 |
+| `UpdateTick` | 不存在；tick 调度是 `EngineProcess()` + `FrameSchedule`（`PowderToySDL.cpp:423-504`） | 无 `UpdateTick` |
+
+### 2.8 参数表与迁移建议（空气/压力/环境热）
+
+| 参数 | 值 | 可迁移做法 |
+|---|---|---|
+| 粗格 `CELL=4` | 4×4 像素/格 | 自研若像素分辨率为 400×300 左右，粗格 4 或 8 均可；4 格是手感/性能平衡点，压力波能“挤过”1 像素的洞但读不到精确地形 |
+| `AIR_TSTEPP=0.3`、`AIR_TSTEPV=0.4`、`0.5` 因子 | 显式 Euler 时间步 | 保持 `TSTEPP*TSTEPV < 1`；低于 0.3 会更粘，高于 0.5 容易振铃 |
+| `AIR_VLOSS=0.999`、`AIR_PLOSS=0.9999` | 指数衰减 | 速度比压力衰减快 10 倍，符合粘性阻尼直觉；若想要“余波”更长可把两者都调到 0.9995 |
+| 远距平流 `advDistanceMult=0.7`、`AIR_VADV=0.3` | 0.7 格前瞻、30% 混合 | 这是 TPT 气味/风感的来源；做 WorldBox-like 可省掉远距段，只保留 3×3 核 + 涡量，视觉差异主要在烟/火 |
+| 涡量 `vorticityCoeff=0.1` | `coeff/5=0.02` | 想省算力可默认 0（Lua/HUD 可调）；对大尺度火焰/烟才有肉眼增益 |
+| 风 fan `fvx/fvy` | 每格常量 | 风扇直接写段 4 的 `dx,dy`，不再被段 3 的 `AIR_VLOSS`? 会被下一帧衰减——若要持续风需每帧写入或每帧从 `bmap==WL_FAN` 重新读取 |
+| 环境热交换 `alpha=min(0.04, 0.4*hc)` | 每帧最多 4% 温差 | 做“测温”而非“精确热容”足够；注意它忽略 16 像素热容，热量总数不守恒 |
+| Boussinesq `weight=(hv-ambient)/10000`、上限 0.01、重力模上限 10 | 每帧浮力加速度上限 `0.01*10=0.1` 格/帧² | 重力小（默认 `M_GRAV=0.667`）时几乎不封顶；自研若用 9.8 的“物理重力”必须先归一化 |
+| `AIRC_LEGACY` vs `AIRC_BOUSSINESQ` | 默认 Boussinesq | 旧档兼容选 LEGACY；新项目直接抄 Boussinesq |
+| `bmap_blockairh` 0x8 位 | 完全阻断 + 低 3 位计数 | 建议自研用两个独立字段（`block_air` bool + `heat_insulation` uint8）代替位复用，少踩 7→8 进位陷阱 |

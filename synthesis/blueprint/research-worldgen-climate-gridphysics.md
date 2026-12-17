@@ -225,3 +225,291 @@ pub fn flux_est(flow_dir: u8) -> u32 { 1u32 << (flow_dir & 0x1F) }   // 仅用�
 | D-06 | `FIRE`/`ICE` 在 `flags`（03 bit2/bit4）与 `state`（04）两处表达 | 草案 03 L92–94、04 L41 | `state` 为唯一来源；`flags` bit2 改 `SNOW`、bit4 预留；09/10/05 改读访问器 |
 | D-07 | 09 用 `flow_dir & 0x1F >= 12` 硬编码判"内河"，与 `T` 随陆地面积变化不一致 | 草案 09 L183、L210 | 改 `RiverClass`（§1.3.1） |
 | D-08 | 03 §4.8 的 `sea_dist <= 8` 海面缓和与 04 §2.1 的"水格 `t×0.6 + sea_c×0.4`"是两套海洋保温 | 草案 03 L328、04 L56 | 统一为 `temperature()` 一个函数：陆地用 `lapse`，水格用 `water_moderation`；`sea_dist` 仅影响陆地近海缓冲（默认 8 格，可配） |
+
+---
+
+## 2. 世界生成管线（03 章重写方案）
+
+### 2.1 管线步骤表（17 步，每步独立子种子、可单测、可单独重跑）
+
+设计原则取自四家共识：**步骤表/固定顺序 + 每阶段冻结子种子 + 每步计时与热图**（C05/C06；`[依据: 26-worldengine §精华1 | worldengine/generation.py:208-270]`、`[依据: 25-fantasy-map-generator §精华2 | src/model/generation-pipeline.ts:38-85]`、`[依据: 04-songs-of-foss §2.2 | sote/libsote/world-generator.lua:171-225]`）。`StageId` 用固定枚举槽位（0–31），新增阶段只能取新槽，避免旧世界随机流漂移。
+
+| # | 步骤 | 输入 | 输出（写入） | 复杂度（n=size², L=size/8） | 1024² 串行预算 [推断] | 可并行 | 子种子槽 |
+|---:|---|---|---|---|---:|---|---|
+| 0 | `validate` + 派生 `StageSeeds` | `GenParams` | `GenCtx`（种子/参数/阈值） | O(1) | <0.1 ms | 否 | — |
+| 1 | 宏观掩码（低分 fBm + 域扭曲 + 穹丘 + 造山带） | `style_mounds/style_belts`、`land_target` | `elev_lo: Vec<i16>`（L×L） | O(L²·9 oct) | 1 ms | 行并行 | `MASK` |
+| 2 | 抬升 + 细节（抖动双线性 + 高频 + 坡向细节） | `elev_lo` | `rock: Vec<i16>`（n） | O(n·5 oct) | 25 ms | 行并行 | `DETAIL` |
+| 3 | 热侵蚀（6–12 次，休止角 24–28 dm） | `rock` | `rock`（原地） | O(n·iters) | 30 ms | 仅按块（可选） | `EROSION` |
+| 4 | （可选）水力侵蚀：液滴 20k×30 步 或 stream-power | `rock` | `rock`（原地） | O(drops·steps) / O(n·steps) | 0（M1 关）/ 40 ms（M6 开） | 分块 | `HYDRO_EROSION` |
+| 5 | Priority-Flood 填洼 | `rock` | `out: Vec<u32>`、`spill: Vec<i16>`、`order: Vec<u32>` | O(n log n) 或 O(n+65536) | 45 ms / 20 ms（桶队列） | 否（串行） | `FLOOD` |
+| 6 | 流量累积（逆拓扑序 + 基础降水） | `order/out` | `flux: Vec<u32>` | O(n) | 5 ms | 否 | `FLUX` |
+| 7 | 河床下切 + 河网 + 湖泊/塘 + 瀑布 | `flux/spill/rock/order`、`gen_t` | `elev/water/flow_dir/tag` | O(n) + 连通块 | 12 ms | 行并行（提取）/串行（展宽） | `RIVERS` |
+| 8 | 海岸/浅海/深海/礁/沙滩候选 | `spill/water/temp`（温度后置） | `tag`（bit3/bit4） | O(n) | 3 ms | 行并行 | `COAST` |
+| 9 | 温度（纬向 + 海拔 + 海面 + 噪声） | `rock/water`、`worldgen.ron` | `temp: i8`、`ClimateGrid.temp_sea` | O(n) + O(C²) | 4 ms | 行并行 | `CLIMATE` |
+| 10 | 湿度（距离场 + 统一 `sweep_line` 雨影 + 合成） | `water/rock/flags`、`wind` | `shadow: i8`、`moist: u8` | O(n) | 8 ms | 行并行（距离场）/按行（sweep） | `MOIST` |
+| 11 | 生境判定（有序规则表，早退） | `temp/moist/elev/water/tag` | `biome: u8` | O(n·R) 最坏，平均 O(n) | 6 ms | 行并行 | `BIOME` |
+| 12 | 过渡混合（温湿抖动 + 边缘借用） | `biome/temp/moist` | `biome`（原地） | O(n) | 6 ms | 行并行 | `TRANSITION` |
+| 13 | 资源（树/矿脉/渔场/草籽） | `biome/rock/flux/moist` | `tree/resource/veg` | O(n) | 5 ms | 行并行 | `RESOURCE` |
+| 14 | 淡咸标记（FRESH/BRACKISH/LAKE_OUTLET） | `water/flow_dir/out` | `flags` | O(n) | 2 ms | 行并行 | `FRESH` |
+| 15 | 写入 Chunk SoA + 统计 + `content_hash` | 全部 | `WorldMap`、`GenStats` | O(n) | 8 ms | 按块 | — |
+| 16 | （可选）站点预评分 / 道路骨架 | `biome/water/flux` | `SiteCandidate`（不入地形） | O(n) + O(E log V) | 0（默认关）/ 20 ms | 是 | `SITES/ROADS` |
+| | **合计（M1：无步骤 4/16）** | | | | **≈ 160 ms + 余量 → ≤300 ms** | | |
+
+> 1024² 目标维持 03 §5：串行 ≤ 300 ms、8 线程 ≤ 100 ms；512² ≤ 60/25 ms；2048² ≤ 1200/450 ms。上表预算之和约 160 ms，留 ~140 ms 给缓存未命中、分配与调试统计；**这些数字是初始预算，M1 实测后以 `GenStats.ms_by_step` 修订并写笔记** [推断，待实测]。2048² 按 n log n 约 4.4–4.8× 1024²（n=4×，log 项略增），与 1200 ms 目标一致。
+
+### 2.2 512² / 1024² / 2048² 预算与内存
+
+| 尺寸 | n | 热层 | 生成期临时峰值（03 §2.2 的 20 B/格） | 粗格气候 `C` | 生成预算（串行 / 8 线程） |
+|---|---:|---:|---:|---:|---|
+| 512² | 262,144 | 4 MiB | ≈ 5 MiB | 128²（16,384 格，1/16） | ≤ 60 / ≤ 25 ms |
+| 1024² | 1,048,576 | 16 MiB | ≈ 20 MiB | 256²（65,536 格，1/16） | ≤ 300 / ≤ 100 ms |
+| 2048² | 4,194,304 | 64 MiB | ≈ 80 MiB | 256²（1/64） | ≤ 1200 / ≤ 450 ms |
+
+- 临时数组沿用 03 §2.2：`rock/spill i16×2`、`out/order u32×2`、`flux u32`、`dist_coast/dist_river u8×2`、`shadow i8`、`tag u8` = 20 B/格；`order` 在步骤 6 后释放、`flux` 在步骤 7 后释放。
+- **粗格气候** `C = clamp(size/4, 128, 256)`：512→128、1024→256、2048→256（即 2048² 每粗格覆盖 8×8 世界格）。`ClimateGrid` 只存海平面温度、降水、湿度、风向、风速、季节振幅、NPP（§3.4），共约 590 KiB（256²）；逐格温度 = 粗格双线性海平面温度 + `lapse_c_per_m × elev_m` + 细节噪声，逐格湿度 = 粗格湿度 + 距离/河流修正 − 雨影（§3）。
+- **为什么 2048² 用粗格而不是全分辨率**：SoE 用 256×256 粗格对 1,004,672 tile（约 1/15）做气候标量场再双线性 + 4.3 °C/km（`[依据: 04-songs-of-foss §3.4 | sote/game/climate/utils.lua:124-196]`），计算量降约 15×且保留山地垂直带；Gaia Maker 用 128×64 全球格（`[依据: 02-gaia-maker §精华2 | src/planet/heat_transfer.rs:48-102]`）；Powder Toy 用 1/16 粗格跑连续场（`[依据: 20-powder-toy §精华1 | src/SimulationConfig.h:10-41]`）。**注意**：SoE 的 `calculate-grid-elevation.lua:35` 把每粗格高程写成"最后一个 tile 的高程 ÷ 格内 tile 数"而不是平均（`[依据: 04-songs-of-foss §3.2]`），是实锤缺陷——我们必须用**累加后除以陆地格数**，否则雨影与风速项被压小约 15 倍。
+
+### 2.3 算法选型（推荐 / 备选 / 被否 + 依据）
+
+| 子问题 | 推荐（v1） | 备选 | 被否（原因） | 依据 |
+|---|---|---|---|---|
+| 大陆/山脉形状 | 低分 fBm + 域扭曲 + 穹丘 + 造山带（03 现有），可加 1 层"脊状噪声 `1−|fbm|`"做山脊 | 规则点阵抖动 + Voronoi 板块（FMG 两级网格） | 完整板块构造 PyPlatec（无源码、跨平台不一致、成本高）；SVG-as-database | `[26 §精华3 | temperature.py:57-95]`、`[25 §精华1 | grid-generator.ts:31-48]`、`[37 §精华6]`、`[26 §避坑]` |
+| 板块/地壳省 | **不做**；可选 `crust_provinces`：在 L 网格上用 8–16 个 Voronoi 种子划"地壳省"，每省给岩性/矿种偏置（服务资源步骤） | 地壳图导入（Gleba `crustmap+platemap`） | PyPlatec 板块运动/俯冲 | `[w01 §精华3 | thread-15.body.txt:5-17]`、`[37 §精华6]` |
+| 放大细节 | 双线性 + 位置抖动（±0.3 低分格）+ 高频细节（03 §4.2） | 模板笔刷 DSL（FMG Hill/Range/Trough） | 直接放大不抖动（梯田）；每格强对象 | `[25 §精华8 | heightmap-generator.ts:27-122]`、`[草案 03 L442]` |
+| 侵蚀 | 热侵蚀 6–12 次（M1）；M6 可选液滴 20k×30 步或 stream-power 30–100 步 | Veloren 100 步 stream-power + hillslope + 泥石流；`elevation -= 0.05·water^0.8·slope^2` | 全物理侵蚀（成本、参数与 scale 耦合，Veloren 自标 `FIXME: hack`） | `[16 §5 | world/src/sim/mod.rs:1367-1422]`、`[37 §精华9 | external/_extracted/50.md:96-130]` |
+| 填洼/汇流 | Priority-Flood（03 §4.4）+ 逆拓扑流量累积；堆超 20% 总耗时换 65,536 桶 FIFO（结果逐位相同） | 按高程降序单趟 MFD（SoE）；D8 排序汇流（FMG） | 迭代抬升洼地（FMG 失败回滚）；递归雨滴（WorldEngine 最坏 O((WH)²)） | `[04 §4.3–4.5 | hydrology/calculate-waterflow.lua:51-367]`、`[25 §精华9 | river-generator.ts:228-476]`、`[26 §精华6 | hydrology.py:17-80]` |
+| 湖泊 | 洼地连通块 ≥ `max(8, n/700)` 为湖，否则塘；出口 = 溢流点（03 §4.6.1） | 动态湖泊"蓄水—溢流—合并"状态机（SoE，前沿推进，`lake_divisor=20`） | 湖泊无面积/水位（WorldEngine 仅 0.1 标记）；"堵河不恢复"（前作） | `[04 §4.4 | gen-dynamic-lakes.lua:171-254]`、`[草案 03 L297–307]` |
+| 河网 | 流量阈值 `T = clamp(land/300, 64, 4096)`；三档深/宽 3/8/15 dm、1/2/3 格；落差 ≥20 dm 为瀑布（03 §4.6） | SoE 10 阶段（河口 6000 / 支流 2000 阈值 + 分叉计数 + 湿地）；FMG 河宽 `(offset/1.5)^1.8` | 河源仅山地（WorldEngine）；河宽 km 级（FMG 面向多边形） | `[04 §4.5 | gen-rivers.lua:41-109]`、`[25 §精华9]` |
+| 海岸/海深 | `water` 分档（深海 ≥40、浅海 1–39）+ 礁/沙滩候选（03 §4.7） | 距陆海深 DP + 可分离卷积 anti-alias（WorldEngine） | 仅海冰概率模型 | `[26 §精华8 | icecap.py:36-93]` |
+| 温度 | 纬向分段 + 统一 `lapse_c_per_m` + 海面缓和 + 噪声（§3.1）；可选粗格 | SoE 分段基温表 + 大陆度季节；WorldEngine `(lat·12+n)/13/d²` | 纯纬度条带；`sin/cos` 进生成 | `[04 §3.3 | climate-simulation.lua:35-275]`、`[26 §精华3 | temperature.py:57-95]` |
+| 降水/雨影 | 单一 `sweep_line`（04 §2.3）+ 距海/距河 BFS + 3 行平滑（仅生成期） | FMG 风带逐格湿度守恒扫描（6 个 30° 风带）；SoE 双向扫描 + sigmoid 纬度融合 | 噪声 × 温度 gamma 且无雨影（WorldEngine README 超卖）；纯纬度过滤（Gleba 教训） | `[25 §精华10 | precipitation-generator.ts:126-146]`、`[04 §3.2 | calculate-continentality.lua:4-118]`、`[26 §精华4 | precipitation.py:31-109]` |
+| 生境分类 | 有序规则表 + 显式 `priority`（03 §4.10），规则在 RON | Holdridge 7×8 查表（WorldEngine）；温度×降水矩阵（FMG） | "最后匹配者胜出"隐式覆盖（SoE 坑）；纯矩阵缺高程/水文维度 | `[26 §精华7 | simulations/biome.py:10-116]`、`[04 §7.2 | recalculate-biomes.lua:3-118]`、`[25 §精华11 | biomes-generator.ts:23-147]` |
+| 过渡混合 | 判定前温湿抖动 + 判定后边缘借用 + 渲染角点混色（03 §4.11） | 群系软混合（Worlds）；3×3 角块拼贴（Gaia） | 按格单色（前作色块） | `[03 §精华11]`、`[02 §精华14 | src/draw.rs:109-220]` |
+| 资源 | 林木 `roll < density(biome)`；矿脉 `ridge > 0.80 && elev ≥ 300` 分带；渔场丰度；草籽 `veg`（03 §4.12） | 每 chunk 资源修正因子 `Nature.res`（Veloren，只存变化量）；岩性→矿种（SoE） | 独立资源对象每格 | `[16 §精华8 | rtsim/src/data/nature.rs:42-66]`、`[04 §6.1 | rock-qualities.lua:28-134]` |
+| 道路 | **不在 `wb_world` 生成**；由 08/09 在需要时用 `Track` 图 A* 生成（Veloren 模式），或 FMG 的统一 Dijkstra + 成本表 | 生成期预铺骨架路（可选步骤 16） | 在生成期写 `ROAD` 位（污染地形真相、编辑难回滚） | `[16 §5 | world/src/civ/mod.rs]`、`[25 §精华3 | flat-queue.ts:2]` |
+| 站点预评分 | 可选步骤 16：`habitability = biome.habitability + 河流对数 + 海岸 + 矿`（只输出候选，不写地形） | 生成期跑 500 年经济史（Veloren，过重） | 生成期直接建国（与 08 耦合） | `[25 §精华11 | population-generator.ts:29-71]`、`[16 §5]` |
+
+### 2.4 种子与子种子、可复现性
+
+- **`WorldSeed(u64)`** → 用 `SplitMix64` 或 `stream(seed, SystemId::WorldGen, 0, 0, slot)` 派生 **32 个子种子**（`StageSeeds([u64; 32])`），槽位表**冻结并带版本号**（`GEN_VERSION: u32`）；新增步骤只能取未用槽。参考 WorldEngine 冻结 100 个子种子槽并注释"0.19.0 后不要改映射"（`[依据: 26-worldengine §精华1 | generation.py:218-233]`）。
+- **子种子冻结表**（建议槽位）：
+
+| 槽 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16–31 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 名 | MASK | DETAIL | EROSION | HYDRO_EROSION | FLOOD | FLUX | RIVERS | COAST | CLIMATE | MOIST | BIOME | TRANSITION | RESOURCE | FRESH | SITES | ROADS | 预留 |
+
+- **参数全入档**：`WorldHeader { gen_version, seed, size, style, sea_level_dm, land_permille, wind_dir, wind_belt_mode, data_hash, content_hash }`；`worldgen.ron` 的关键阈值（T 公式参数、阈值、lapse、雨影参数、生境规则版本）入 `data_hash`。**反面教材**：WorldEngine 的 `GenerationData` 只存 seed/n_plates/ocean_level/step，不存 temps/humids/gamma/offset（`[依据: 26 §避坑]`）；Ashfolk 的"种子 + 稀疏差分"在生成器改动后旧档错位，只能靠指纹弹窗补救（`[依据: 01-ashfolk §避坑 | src/generation/generation-fingerprint.ts:45-111]`）——我们存全量 Chunk + `gen_version`，从根上避免。
+- **可复现性规则**：(1) 每步只读前序输出 + 自己的子种子；(2) 并行阶段只读共享输入、不共享随机状态（03 §3 已有）；(3) 禁止全局 `Math.random/thread_rng`（Sandspiel/Gaia/WorldEngine 的反面，`[21 §精华14 | crate/src/lib.rs:42]`、`[02 §避坑 | src/planet/sim.rs:97]`）；(4) 所有平局用 `(key, cell)` 全序（03 §4.4 的 `Q { spill, cell }` 已有）。
+- **`content_hash`**：只哈希热层 11 个数组（03 §4.14 已有）+ `gen_version`；CI 用种子 × style × 尺寸矩阵做金值。
+
+### 2.5 局部重算（`rehydro`）策略
+
+草案 03 §7.4 的 `rehydro`（L540–550）方向正确，但"固定扩 24 格"对"堵大河/造大坝"可能不够，且需处理边界溢出。建议增强为**自适应半径 + 分帧 + 溢出升级**：
+
+```rust
+fn rehydro(&mut self, edits: &[TerrainEdit], tick: Tick) {
+    let mut radius: u32 = 24;                         // 默认 24，可配 12–64
+    loop {
+        let bbox = bbox_of(edits).expanded_by(radius).clamp_to_map();
+        let ok = self.rehydro_region(bbox, edits, tick);   // 返回：区域内新水面/新流向是否触碰 bbox 边界
+        if ok || radius >= 128 { break; }
+        radius *= 2;                                   // 24 → 48 → 96 → 128
+    }
+    if radius >= 128 && !ok { self.rehydro_full(tick); }   // 极端情况（大湖/改海）整图重算：1024² ≤ 60 ms，标记 hydro_full=true
+}
+```
+
+- **区域算法**（沿用 03 §7.4）：清除区域内 `out/spill/flux` 临时态；以边界格中有水的格为种子（按原 `spill` 入堆）做 Priority-Flood；逆序累加 `flux`（基础降水沿用生成期公式）；按 `gen_t` 重提取河/湖/塘/瀑布/淡水；写回 `elev/water/flow_dir/flags`；新湖面积 = 区域内 `spill > rock` 且连通到编辑格的水格数；发 `LakeFormed{cells}` / `RiverChanged{cells}`。
+- **溢出检测**：若新水面/新流向到达 `bbox` 边界且边界外格不在原 `spill` 语义内（例如边界外原来是陆地却出现 `spill > rock`），视为未收敛，扩大半径。
+- **预算与分帧**：单次 `edit` 批次内只跑一次 `rehydro`（批内合并，天然去抖）；单次预算 ≤ 2 ms，超预算以编辑格为中心分帧（每帧 ≥ 256 格），分帧状态存 `HydroJob { bbox, cursor, seeds }`（可存档、可重放）；完成后置 `hydro_revision += 1`。
+- **与编辑通知的衔接**：`EditReceipt { hydro: bool, hydro_full: bool, revision }`；`wb_path` 仍按 `chunk_revision` 失效；`climate` 收到 `hydro` 事件后只重算受影响行的 `shadow` 与 `dist_river`（≤ 6 格局部修正，03 §7.3 已有）。
+- **前作/同类对照**：前作"填洼与汇流只在创世时运行，堵河无法推算新湖"（`[草案 03 L307、L550]`）；Ashfolk 运行时改地形后 0.7 s 静默去抖重跑 hydrology + 5 s 湖面缓升（`[依据: 01-ashfolk §亮点 | src/simulation/world/water-recomputation.ts:101-193]`）；03 的"≤3 tick 更新"是渲染/寻路可见性目标，与"重算完成"分开计。建议验收改为：**小编辑（≤ 24 格半径）≤ 2 ms 同步完成；大编辑分帧 ≤ 3 tick 内可见新湖轮廓、≤ 20 tick 完成全部重算**（[推断]，按 1024² 实测修订）。
+
+---
+
+## 3. 气候与生态（04 章重写方案）
+
+### 3.1 温度（统一函数，单参数）
+
+```rust
+// wb_world::climate::temperature —— 生成期与运行时共用
+pub struct TempParams { pub north_c: f64, pub south_c: f64, pub lapse_c_per_m: f64,
+                        pub sea_blend_dist: u8, pub sea_blend: f64, pub noise_amp: f64 }
+// 默认：north -12, south 34, lapse 0.35, sea_blend_dist 8, sea_blend 0.5, noise_amp 2.0（worldgen.ron）
+pub fn base_temp(y: u32, h: u32, elev_dm: i16, x: u32, w: u32, seed: u64, sea_dist: u8, sea_temp: i8, p: &TempParams) -> i8 {
+    let lat = p.north_c + (p.south_c - p.north_c) * (y as f64 + 0.5) / h as f64;
+    let n = p.noise_amp * noise(x as f64 * 7.0 / w as f64, y as f64 * 7.0 / h as f64, seed ^ 54);
+    let mut t = lat - p.lapse_c_per_m * (elev_dm as f64 / 10.0) + n;       // elev_dm/10 = 米
+    if sea_dist <= p.sea_blend_dist { t = t * (1.0 - p.sea_blend) + sea_temp as f64 * p.sea_blend; }
+    t.round().clamp(-60.0, 60.0) as i8
+}
+pub fn season_offset(tick: Tick, amp_permille: u16) -> i8 { /* 春 0 / 夏 +7 / 秋 −3 / 冬 −12，乘 amp_permille/1000 */ }
+pub fn temp_at(base: i8, tick: Tick, amp_permille: u16, heat: i16) -> i8 { (base as i16 + season_offset(tick, amp_permille) as i16 + heat).clamp(-60, 60) as i8 }
+```
+
+- **纬度项**：沿用 03 的"北冷南热"（`north=-12, south=34`），不引入球面赤道对称（本作是 2D 矩形世界，南北梯度服务玩法）；可参数化改为"赤道在中、两极冷"（P1）。
+- **海拔项**：统一 `lapse_c_per_m`（默认 0.35，见 D-01）；`elev_dm/10` 为米。**不要**在 04 再写 6.5 °C/100 m。
+- **季节项**：`YEAR_TICKS=400`，四季偏移 `[0,+7,−3,−12]`；`amp_permille` 可按纬度 `0.4 + 0.6*|lat_norm|` 放大极地季节差（P1）。季节不写回 `temp`，只做查询（`temp_at`），季节切换时按块轮询置 `flags.SNOW`/冰态（04 §2.6 已有）。
+- **洋流**：v1 不做；保留 03 的"近海 8 格与海面温度 50% 混合"作为海面缓和。P1 可选：在 `ClimateGrid` 上加一条"沿岸暖流/寒流"标量（Gleba/SoE 均无完整洋流；`[依据: w01 §精华1 | page-12.txt:62-78]` 提到洋流但无源码）。
+- **局部热源**：`heat` 来自 `HeatSources` 稀疏表 + 元素层（§4），不写 `temp`。
+
+### 3.2 风带 / 降水 / 雨影（唯一 `sweep_line`）
+
+```rust
+// wb_world::climate::sweep —— 生成期与编辑期唯一实现（来自 04 §2.3，补齐边界）
+pub enum WindDir { W = 0, E = 1, N = 2, S = 3 }
+pub struct Wind { pub dir: WindDir, pub base_vapor: u8, pub refill: u8, pub rain_k: u8, pub lee_dry: u8, pub recover: u8 }
+pub const CONVERGE_RUNS: u32 = 8;
+/// 对一条线（西/东风为行，南/北风为列）扫描；返回实际扫描到的位置。
+/// old_shadow: Some(&[i8]) 时用于编辑期收敛判定；None 时生成期全扫。
+pub fn sweep_line(map: &WorldMap, w: &Wind, line: u32, from: u32, old_shadow: Option<&[i8]>, out: &mut [i8]) -> u32 { /* 04 §2.3 的 vapor 模型 */ }
+```
+
+- **默认参数**（`climate.ron`）：`base_vapor 200, refill 40, rain_k 12, lee_dry 18, recover 3`（草案 04 L487）。
+- **生成期**：每行 `sweep_line(from=0, old=None)` → `shadow[y][x]`（`i8`，−128..127）；3 行 (1,2,1)/4 平滑得 `shadow_s`；`moist_base = 110 + 90*n_m`；`coast_bonus = max(0, 1 − dist_coast/24)`；`river_bonus = max(0, 1 − dist_river/6)`；`moist = clamp(moist_base + 60*coast_bonus + 50*river_bonus − shadow_s, 0, 255)`。
+- **编辑期**：`dirty_lines`（`BTreeSet`，去重有序）；对每条线从 `max(0, x0−1)` 扫到收敛（连续 8 格与旧 `shadow` 相同即停，最坏 O(W)）；`moist += new − old`；`shadow` 写回；不重做 3 行平滑（04 §2.3 的预留说明）。
+- **风场**：`Wind.dir` 来自世界参数（§1.3.2）；每 64×64 块的 ±30° 摆动只用于火/气味，不改雨影。
+- **降水（P1 天气）**：用 `ClimateGrid` 的 `precip` + 季节系数生成"降雨事件格"（不落每格），雨滴落到 tile 时 `moist += rain_gain`、对火按 04 §4.4 熄灭；不在 v1 做逐格降水场。
+
+### 3.3 湿度（权威值）
+
+- `moist`（u8）是唯一权威；`moist_base` 只是生成期中间量，不落盘。
+- 动态项：降雨 `+rain_offset`、蒸发/火烘 `−dry_offset`、河岸/湖岸补水（可并入 `river_bonus` 或运行时每 10 tick 微调）。
+- 植被再生用 `moist`（04 §5.1 的 `mf = moist/255`）；生境退化用 `moist` 阈值 + 两季迟滞（04 §5.2 已有）。
+- 编辑后：只对受影响行做 `new_shadow − old_shadow` 差值（§3.2）。
+
+### 3.4 粗格气候与 LOD（`ClimateGrid` 128²/256²）
+
+```rust
+pub struct ClimateGrid {
+    pub c: u32,                 // 128 | 256
+    pub cell_shift: u32,        // 世界格/粗格 = size / c（4 或 8）
+    pub temp_sea: Vec<i8>,      // 海平面基准温度 °C
+    pub precip: Vec<u8>,        // 0–255（年降水强度，相对值）
+    pub humidity: Vec<u8>,      // 0–255（粗格湿度底值）
+    pub wind_dir: Vec<u8>,      // 0–7（v1 全图同值；P1 风带时按 y 变）
+    pub wind_speed: Vec<u8>,    // 0–255
+    pub season_amp: Vec<u8>,    // 季节振幅千分比
+    pub npp: Vec<u16>,          // 净初级生产力（生态承载力用，季节重算）
+}
+```
+
+- **采样**：`sample_climate(cell) -> (sea_temp, precip, humidity, wind, amp)` 双线性（与 SoE `utils.lua:124-196` 同法）；逐格 `temp = sea_temp + lapse × elev_m + noise`（若已按全分辨率算过，则 `ClimateGrid` 只做 LOD/展示/季节 NPP）。
+- **更新频率**：
+  - `temp_sea/precip/humidity/wind/season_amp`：生成时一次；编辑后只把受影响的粗格标脏，赛季切换（每 100 tick）懒重建（256² 全量重建 < 2 ms [推断]）。
+  - `npp`：每季（100 tick）重算一次（256²，O(C²)），或当 `veg/biome` 大改时标脏。
+  - 逐格 `temp/moist`：赛季切换按块轮询更新（04 §1.1 已有：32/64 tick 轮完）；`temp` 存基准值，季节偏移用 `temp_at` 查询，故实际上**不必每季写回**（省一次全图写）——建议 04 §2.6 改为"仅写 `flags.SNOW` 与冰态；`temp` 保持基准"。
+- **LOD 用途**：(a) 2048² 的气候计算与 NPP；(b) 远区积分（13 §4.2）的闭合形式系数；(c) 气候/降水/风图层（10/11 的叠加层直接采样粗格）；(d) 天气事件（P1）在粗格上跑。
+- **与 03 全分辨率公式的关系**：v1 可继续用 03 的全分辨率 O(n) 公式（简单、精确）；**当 size=2048² 或开启天气/NPP/季节振幅时切到 `ClimateGrid`**；两者在 1024² 上的 `temp/moist` 差异应 ≤ 2 °C / ≤ 8（0–255 尺度），作为 CI 容差测试（§6）。
+
+### 3.5 Köppen / Holdridge / 群系分类表
+
+**权威分类器 = 有序规则表**（26 条，`assets/biomes.ron`，显式 `priority` 升序，第一条命中即停；与 03 §4.10 一致，但计数与语义按 D-05 修正）：
+
+| 组 | 条数 | 规则 id | 备注 |
+|---|---:|---|---|
+| 水体 | 6 | deep_sea, shallow_sea, reef, lake, pond, falls, river, stream, estuary(→shallow_sea) | 其中 estuary 保留 `BRACKISH` 标记；`ice` 单列 |
+| 冰 | 1 | ice（`state.ice != 0` 或 `flags.SNOW` + 水温） | 冰面 |
+| 陆地自然 | 15 | swamp, volcano, alpine, mountain, plateau, beach, tundra, pine, rainforest, forest, grove, desert, badlands, savanna, grassland, meadow | 合计 16 条陆地（含 swamp） |
+| 合计 | 26 条规则 | | 16 陆地 + 10 水体/冰；`GenStats.biome_cells` 按实际 `BiomeId` 统计 |
+
+- **派生 Köppen（展示/UI 用，不入模拟）**：参考 SoE `koppen.lua:57-175`（30 类，两月均温/降水近似年值，干燥线 `T*20` + 季节修正），实现 `fn koppen(temp_jan, temp_jul, rain_jan, rain_jul, is_land) -> Koppen`；只在图层/检查器调用，不存每格。`[依据: 04-songs-of-foss §3.5 | sote/game/climate/koppen.lua:57-175]`
+- **派生 Holdridge（生态用）**：参考 WorldEngine 7 温度带 × 8 湿度级 → 39 个陆地生命带（`[26 §精华7 | simulations/biome.py:10-116]`），以及 SoE 的"生物温度 `Te=(18*warmest−10*coldest)/(warmest−coldest+8)`"（`[04 §7.3 | diet-breadth-model.lua:79-113]`）；用 `holdridge_band(biome, temp, moist) -> u8` 供承载力/NPP/物种栖息查询，**不新增每格字节**。
+- **规则表校验**：`validate()` 要求 priority 唯一、每条规则有兜底、所有 `BiomeId` 在 RON 中存在、每个群系至少一条规则可达（防 SoE 的 `bog/marsh/swamp` 永不可达，`[04 §纠偏]`）。
+
+### 3.6 植被功能型与演替
+
+- **不新增 4 个 PFT 每格字节**（预算已满）：用派生函数 `pft_mix(biome, veg, tree) -> [u8; 4]`（灌木/草/针叶/阔叶权重，0–255 归一），供生态（食草动物食物、NPP）与渲染（色板）查询；参数表在 `biomes.ron`（每群系给 4 个基础权重 + 由 `tree` 调整针叶/阔叶比）。参考 SoE 四功能型乘子模型（`[04 §7.1 | plant-simulation.lua:38-575]`）与 SoE 月度弛豫 `v += (ideal − v) * 0.005`（e 折 ≈ 16.7 年，`[04 §精华10]`）——我们的 `veg` 再生仍按 04 §5.1 的每 10 tick 增量（更快、适合游戏节奏），PFT 只做派生。
+- **演替状态机**（把 04 的 `recover` 规则 + Gaia 的迟滞相变 + Ashfolk 的顶极哈希合为一套）：
+
+```rust
+// state[7:4] = stage: 0 稳定; 1..=7 退化链深度; 8..=15 恢复阶段
+// 暖层 recover: u8 = 剩余季度（0..=255）
+pub fn succession_tick(cell: &mut CellFields, warm: &mut ChunkWarm, biome_def: &BiomeDef, tick: Tick) {
+    if tick.0 % 100 != 0 { return; }                 // 每季一次（与 04 §4.5 的"每季度减 1"一致）
+    if let Some(r) = warm.recover.as_mut().map(|a| &mut a[cell.idx]) {
+        if *r > 0 { *r -= 1; if *r == 0 { /* 恢复完成：stage 回到 0，biome 回原类型或按规则升级 */ } }
+    }
+    // 退化：moist 连续 2 季低于 degrade_moist → stage += 1（最多 7），biome 走 degrade_to
+    // 恢复：焦土/退化格若 seed_bank 命中或 6 格内有成熟同类林 → stage = 8 + (years_to_mature*4)/?；recover = years_to_mature * 4
+}
+```
+
+- **火后恢复**（04 §4.5 规则保留并参数化）：熄灭时 `seeded = chance(biome.seed_bank)`；成功 → `recover = years_to_mature × 4`（最大 20，存暖层 `u8`），`stage = 8`；失败 → `stage = 1`（退化到 `degrade_to`）。中途再着火 → `recover = 0`，按失败处理。`years_to_mature` 最大 5 → 20 季度 ≤ 255，不溢出。
+- **迟滞**：退化需 `moist < degrade_moist` 连续 2 季；恢复需 `moist ≥ degrade_moist + 20` 连续 2 季（04 §5.2 已有）；焦土恢复期（`recover > 0`）不参与退化判定。
+- **风媒补种**：未留种焦土若 6 格内有成熟同类林，每季 10% 概率（整数千分比 `chance(100, 1000)`）补种，`recover = years_to_mature × 2`，`stage = 12`（04 §4.5 第 4 条已有）。
+
+### 3.7 承载力与生态事件
+
+- **整数化承载力**（替换 04 §7.2 的 `f32`）：
+
+```rust
+// 0..=1024 定点；范围拟合查表（u16 LUT，64 项，线性插值用整数）
+pub fn range_fit_q10(x: u16, lo: u16, hi: u16) -> u16 { /* x<lo 线性降到 0；x>hi 线性降到 0；区间内 1024 */ }
+pub fn habitat_score_q10(sp: &SpeciesDef, v: &CellView) -> u16 {
+    if !sp.habitat.contains(&v.biome) { return 0; }
+    let a = range_fit_q10(v.moist as u16, sp.habitat_weights.moist.0, sp.habitat_weights.moist.1);
+    let b = range_fit_q10(v.temp as u16 + 60, sp.habitat_weights.temp.0 + 60, sp.habitat_weights.temp.1 + 60);
+    let c = range_fit_q10(v.veg as u16, sp.habitat_weights.veg.0, sp.habitat_weights.veg.1);
+    let d = range_fit_q10(v.depth as u16, sp.habitat_weights.depth.0, sp.habitat_weights.depth.1);
+    (((a * b) >> 10) * ((c * d) >> 10)) >> 10          // 四因子乘积，Q10
+}
+pub fn carrying_capacity(sp: &SpeciesDef, region: &Region, cache: &mut CapacityCache) -> u32 {
+    // sum(habitat_score_q10 * sp.capacity.per_cell_q10) >> 10，向上取整，再 min(global_cap)
+}
+```
+
+- **NPP 粗格场**：`ClimateGrid.npp`（`u16`，0–65535）每季重算：`npp = f(Te, precip, pft_mix)`，参考 SoE `total_production` 的生物温度加权（`effective_temperature = (18*warmest − 10*coldest)/(warmest − coldest + 8)`、`temperature_weighting = 1/(1+exp(−0.2(Te−10)))`，用查表替代 `exp`）与 `primary_production = w*(0.5*grass + 0.4*shrub + 0.3*broadleaf + 0.2*conifer)`（`[04 §7.3 | diet-breadth-model.lua:79-113]`）。NPP 同时驱动：植被再生上限、食草动物承载力、渔场/采集（08 的采集经济可读）。
+- **缓存失效**：`CapacityCache` 键 `(SpeciesId, RegionId)`，值含 `env_version`（= `season_index` 混入 `edit_revision` 与 `fire_revision` 的哈希）；任一变化整体失效（04 §7.2 已有）。**建议**：Region 用 32×32 或 64×64 块（与 Chunk 对齐），每季只重算"环境有变的块"。
+- **生态事件**（P1，数据驱动 `eco_events.ron`，在 `cycles` 阶段每年/每季检查）：
+
+| 事件 | 触发（整数阈值） | 效果 | 依据 |
+|---|---|---|---|
+| 干旱 | 连续 2 季 `moist < drought_moist` 且 `precip` 分位低 | `veg` 再生 ×0.5、`recover` 暂停、火险 +50% | 04 退化链；SoE 植被乘子 |
+| 野火季 | `fire_danger = LUT(veg, moist, temp, wind) ≥ 阈值` | 火蔓延概率 ×2；雷电点火概率 + | 04 §4；Gaia 火事件 |
+| 种群爆发 | 食草种 `N > 0.8K` 且天敌 < 阈值 | 繁殖率 ×1.2、`grazed` 加速 | Thrive/SoE 承载量；04 §7.3 |
+| 迁徙 | 连续 2 季 `habitat_score < 0.3K` | 整群沿连通区迁徙（04 §8.2 已有） | 04 |
+| 灭绝 | 分区 `closing == 0` 且连续 2 年无迁入 | 分区再引入概率 1%/年（04 §8.2） | 04 |
+| 演化（可选） | 每 N 年（P2） | Thrive 式生态位能量分配 + 小候选突变（20 个/代） | `[23 §精华3 | MichePopulation.cs:289-447]`、`[23 §精华4 | AutoEvoRun.cs:72-89]` |
+
+### 3.8 与 04 草案的差异修订表（摘要）
+
+| 04 草案位置 | 现状 | 建议修订 | 原因 |
+|---|---|---|---|
+| §1.2 L35–49 每格预算 | 再加 4 B 称"合计 16 B" | 改为引用注册表：`state` 并入热层，`grazed/recover` 入暖层，`shadow` 入派生 | C-01 |
+| §2.1 L56 温度 | "每 100 m 降 6.5 °C"、`t×0.6+sea×0.4` | 引用 `lapse_c_per_m=0.35`、统一 `temperature()` 函数 | D-01、D-08 |
+| §2.2 L69 湿度 | `biome.base_moist + shadow + ...` | `moist = moist_base + bonuses − shadow`；`base_moist` 删除 | D-04 |
+| §2.3 L81–102 雨影 | 自带 `sweep_line` | 保留为**唯一实现**，03 §4.9 改为调用它；补 `old_shadow` 参数 | D-03 |
+| §2.4 L120 风场 | `hash(seed,"wind")` 四选一 | 改为 `worldgen.ron` 的 `wind.dir`（默认 West），入存档头 | C-03 |
+| §3.1 L146 水深 | `f32` 乘 `flow` | `u16` 千分比整数 | C-02 |
+| §3.2 L153–155 河流流量 | `flow 0–4`；切断下游每 400 tick −1 | 消费 `flow_dir` + `RiverClass`；删"400 tick −1" | C-03、D-07 |
+| §3.3 L157–168 冰封 | `state` 位 2–3 | 保留，但 `state` 位布局按 §1.1.6；`flags.ICE` 删除 | D-06 |
+| §4.3 L208–229 火蔓延 | `powf(1.5)`、`f32` | 整数 `SPREAD_LUT` + 千分比 `chance` | C-02 |
+| §4.5 L248 留种 | `recover = years_to_mature×4`（最大 20） | 存暖层 `u8`；`state[7:4]` 放阶段码 | D-02 |
+| §6.2 L298 `DeathCause` | 7 类（无 Disease/Violence/Drowning/Exposure/Unknown） | 与 06 合并为总枚举（基线 C-15 建议并集） | C-15 |
+| §7.2 L381–389 承载量 | `f32` 乘积 + `ceil` | Q10 整数 + 查表 | C-02 |
+| §9 物种清单 | 40 种 | 保留首批 40，标注"目标 300–500，分三批"（GAP-02） | GAP-02 |
+| §10.2 `biome.ron` | `base_moist` | 删除或标"仅展示参考" | D-04 |
+| §12 L596–600 教训表 | 无"生境计数/雨影单一实现" | 追加 D-03/D-05 两条 | — |
+
+### 3.9 更新频率与分频注册表（气候/生态/网格物理）
+
+| 系统 | 周期（tick） | 相位/错峰 | 范围 | 来源/修订 |
+|---|---:|---|---|---|
+| 火（Burns 蔓延/熄灭） | 1 | 活跃块 | 仅含 `Burns` 的块 | 04 §2.5 |
+| 元素层 CA（19 章） | 1 | 活跃块/活跃集 | 仅活跃元素格 + 邻格 | 新增 |
+| 空气/热粗格场（19 章） | 1（活跃块）/ 4（全图低频） | 按块错相 | 活跃粗格块 | 新增 |
+| 植被再生 | 10 | 活跃块 | 活跃块；远区积分 | 04 §1.1、13 §4.2 |
+| 采食压力衰减 | 10 | 活跃块 | 有 `grazed` 的块 | 04 §1.2 |
+| 水深/枯水/冰态 | 10 + 季节切换 | 活跃块/块轮询 | 活跃块 + 季节边界 | 04 §2.5 |
+| 温度/季节 | 100（季节切换） | 块轮询 32/64 tick | 全图（按块） | 04 §1.1/§2.6 |
+| 粗格 `ClimateGrid`（含 NPP） | 100（每季） | 懒重建 + 脏块 | 256² | 新增 §3.4 |
+| 雨影/湿度编辑传播 | 事件驱动 | `dirty_lines` | 受影响行 | 04 §2.3、03 §7.3 |
+| `rehydro` | 事件驱动 | 编辑批次合并 | 自适应 bbox | 03 §7.4、§2.5 |
+| 承载力缓存 | 季节切换 / 区域脏 | 按块 | 脏区域 | 04 §7.2 |
+| 生态事件检查 | 100（季）/ 400（年） | 按区域 | 全图粗查 | 新增 §3.7 |
+| 账本结算 | 400（年） | 年切换 | 全图 | 04 §1.1 |
+| 天气（P1） | 20–40 | 粗格 | 256² | 新增（GAP-12） |
+| 远区积分 | 8（按块错相） | 非活跃块 | 全图非活跃块 | 13 §4.2 |
+
+> 与 13 §5 的关系：本表是 13 §5"全项目分频注册表"的气候/生态/物理切片，R1 合并时应由 13 统一收口（C-11）。

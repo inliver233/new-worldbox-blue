@@ -2,6 +2,8 @@
 
 > 二次深挖探针独立专项文档（2026-12-17）。范围：`repos/08-dwarfcorp/DwarfCorp/`（C# / XNA-FNA / Newtonsoft.Json / LibNoise）。本文不修改主报告，只做子系统级补充与纠偏；所有 `路径:行号` 均为仓库内真实锚点，推断处标注 `[推断]` 或 `[归纳]`。
 
+> 路径约定：正文锚点为节省篇幅常写 `文件名:行号`（如 `ChunkManager.cs:178`），完整相对路径见 §9 末尾的「锚点文件路径对照表」；已带目录的锚点均相对仓库根 `repos/08-dwarfcorp/DwarfCorp/`。
+
 ## 0. 题面勘误：这些名字在仓库里并不存在
 
 任务书里出现的若干符号并非 DwarfCorp 的真实类型。为避免下游误用，先列映射关系（已用全局搜索核实）：
@@ -339,7 +341,7 @@ return new Repeat(
 #### 链 A：玩家挖掘一个体素（Dig）
 
 1. 玩家拖选 → `DigTool`（`Player/Tools/DigTool.cs:38-97`）：`OnVoxelsSelected` 遍历选中体素，上限 `MaxVoxelDesignations = 1024`（`GameSettings.cs:261`），调用 `DesignationSet.Add(voxel, DesignationType.Dig)`（`DesignationSet.cs` 中 `Add` 会 `Voxel.Invalidate()` 让高亮框重绘；`RemoveVoxelDesignation` 用 `TypeSet(d.Type, Type)` 位掩码判断而 `Add` 用 `d.Type == Type` 精确比较，语义不对称，`DesignationSet.cs` 相应方法内）。
-2. 工具同时为每个被标记体素创建任务：`KillVoxelTask`（`Tasks/KillVoxel/KillVoxelTask.cs:10-117`）——`Name` 编码目标坐标，`Priority` 由 Overworld 默认、`Category`/`TaskCategory` 含挖掘类；通过 `CompoundTask`/`SequentialTask`（`BuildWallTool.cs:50-95` 对非空体素用 `SequentialTask` 的写法可参）送 `TaskManager.AddTask`（`TaskManager.cs:28-39`）。
+2. 工具同时为每个被标记体素创建任务：`KillVoxelTask`（`TaskManagement/Tasks/KillVoxel/KillVoxelTask.cs:10-117`）——`Name` 编码目标坐标，`Priority` 由 Overworld 默认、`Category`/`TaskCategory` 含挖掘类；通过 `CompoundTask`/`SequentialTask`（`BuildWallTool.cs:50-95` 对非空体素用 `SequentialTask` 的写法可参）送 `TaskManager.AddTask`（`TaskManager.cs:28-39`）。
 3. `TaskManager.Update`（每帧，`WorldManager.cs:195`）与 `CreatureAI.Update`/`DwarfAI.Update` 驱动：矮人的 `DwarfAI.Update`（`DwarfAI.cs:335-549`）→ `PreEmptTasks`（361 行，4 秒定时器 `CreatureAI.cs:27` 内触发）→ 若空闲，`GetBestTask` 选任务（`CreatureAI.cs:227` 附近）→ `AssignTask`/`ChangeTask`（`CreatureAI.cs:653-663, 673-693`；`DwarfAI.cs:512-525` 也直接挑任务）→ 执行任务的 `Act`。
 4. `KillVoxelTask` 的 `Act` 树（`KillVoxelAct.cs:42-53`）：
 
@@ -355,17 +357,17 @@ Select(
 ```
 
 5. `GoToVoxelAct`（46-94 行）：`Repeat(Sequence(StopAct, PlanAct(…), FollowPathAct(…)), 10, true)`；`PlanAct` 经 `PlanSubscriber.SendRequest` → `PlanService` 的 2 条后台线程 → `AStarPlanner.FindPath`（加权 A*，每 10 次扩展检查 cancel）→ `AStarPlanResponse` 写回黑板 → `FollowPathAct` 逐格移动。
-6. 到位后 `DigAct`（`Tasks/KillVoxel/DigAct.cs:12-157`）：`PerformOnVoxel` 等 `TriggerFrame`（48-53 行）→ 每击 `VoxelHealth -= tool.Tool_AttackDamage + bonus`（55 行，bonus 取 `BaseDigSpeed`，`DigAct.cs:110` 附近）→ 健康 ≤0 时 `KillVoxel(voxel)`（132 行）→ 加经验 `max(health/4, 1)`（128 行）、`Wear_Dig` 磨损工具（130 行）、掉落物聚集（136 行）。
+6. 到位后 `DigAct`（`TaskManagement/LeafActs/DigAct.cs:12-157`）：`PerformOnVoxel` 等 `TriggerFrame`（48-53 行）→ 每击 `VoxelHealth -= tool.Tool_AttackDamage + bonus`（55 行，bonus 取 `BaseDigSpeed`，`DigAct.cs:110` 附近）→ 健康 ≤0 时 `KillVoxel(voxel)`（132 行）→ 加经验 `max(health/4, 1)`（128 行）、`Wear_Dig` 磨损工具（130 行）、掉落物聚集（136 行）。
 7. `KillVoxel`（`World/Voxels/VoxelHelpers/KillVoxel.cs:19-52`）：先 `OnVoxelDestroyed` 通知世界（`WorldManager.cs:366-387`：尸体/掉落/任务通知），按 `ReleasesResource`/概率生成 `ResourceEntity` 掉落物，最后 `Type = Empty`。
 8. 体素变更 → §1.4 的 `OnTypeSet` → `InvalidateVoxel`/`InvalidateSlice` → `ChunkManager.InvalidateChunk`/`RebuildQueue` → 后台线程 `VoxelChunk.Rebuild` → 渲染更新；同时 `ChunkManager.Update` 排空 `ChangedVoxels` 调 `TaskManager.OnVoxelChanged`，使其他引用该体素的任务（如"旁边要修墙"）重新评估。
 
 #### 链 B：采集掉落物并入库（GatherItem → Stash）
 
 1. 掉落：`KillVoxel` 生成 `ResourceEntity`（`World/Economy/Resources/ResourceEntity.cs:11-72`，自带物理与 `LifeTimer = 3600` 秒过期）。
-2. `GatherItemTask`（`Tasks/GatherItemTask.cs:12-83`）由世界/AI 生成（`DwarfAI` 的 IdleTasks 含"拾取"类权重；`CreatureAI`/世界每帧通过 `GatherTool` 或 `WorldManager` 布置）；`GatherItemAct`（`TaskManagement/LeafActs/GatherItemAct.cs:60-97`）→ `GoToEntityAct` 跟踪移动目标（用 `PlanWithGreedyFallbackAct`）。
+2. `GatherItemTask`（`TaskManagement/Tasks/GatherItemTask.cs:12-83`）由世界/AI 生成（`DwarfAI` 的 IdleTasks 含"拾取"类权重；`CreatureAI`/世界每帧通过 `GatherTool` 或 `WorldManager` 布置）；`GatherItemAct`（`TaskManagement/LeafActs/GatherItemAct.cs:60-97`）→ `GoToEntityAct` 跟踪移动目标（用 `PlanWithGreedyFallbackAct`）。
 3. 拾取调用 `Inventory.Pickup`（`World/Economy/Resources/Inventory.cs:102-130`）：创建 `InventoryItem{Resource, MarkedForRestock=false, MarkedForUse=false}`（15-20 行）放入背包；同时将物品标记 `MarkedForRestock`（`RestockType`，22-27 行）——意思是"这是可被自动入库的"。
-4. 入库是**另一个任务**：`DwarfAI.IdleTasks` 中的 "Restock" 空闲行为（权重来自 `GameSettings.cs:255` 附近）或 `CreatureExtensions.AssignRestockAllTasks`（`CreatureExtensions.cs:74-93`）为全部 `MarkedForRestock` 物品创建 `StockResourceTask`（`Tasks/StockResourceTask.cs:11-61`）。
-5. `StockResourceAct`（34-51 行）→ `SearchFreeStockpileAct`（`SearchFreeStockpileAct.cs:45-76`）找有空位的 `Stockpile`（领地/区域类型为 `ZoneType` 的 Stockpile）→ `GoToEntityAct`/`GoToVoxelAct` 走过去 → `PutResourceInZone`（`PutResourceInZone.cs:26-78`）把物品塞进库存区；`StashAct`（`StashAct.cs:41-80`）/`StashResourcesAct`（31-98 行）封装批量入库。
+4. 入库是**另一个任务**：`DwarfAI.IdleTasks` 中的 "Restock" 空闲行为（权重来自 `GameSettings.cs:255` 附近）或 `CreatureExtensions.AssignRestockAllTasks`（`CreatureExtensions.cs:74-93`）为全部 `MarkedForRestock` 物品创建 `StockResourceTask`（`TaskManagement/Tasks/StockResourceTask.cs:11-61`）。
+5. `StockResourceAct`（34-51 行）→ `SearchFreeStockpileAct`（`SearchFreeStockpileAct.cs:45-76`）找有空位的 `Stockpile`（领地/区域类型为 `ZoneType` 的 Stockpile）→ `GoToEntityAct`/`GoToVoxelAct` 走过去 → `PutResourceInZone`（`PutResourceInZoneAct.cs:26-78`）把物品塞进库存区；`StashAct`（`StashAct.cs:41-80`）/`StashResourcesAct`（31-98 行）封装批量入库。
 6. `Stockpile.AddResource`（`World/Zones/Stockpile.cs:250-262`）更新库存并调用 `RecomputeCachedResourceState`（`WorldManager-Resources.cs:259-278`），重新汇总全世界的资源标签计数与"能否建造某体素"缓存（`CachedResourceTagCounts`/`CachedCanBuildVoxel`）。
 
 #### 链 C：放置物体/建造区域（PlaceObject / BuildZone）
@@ -393,7 +395,7 @@ Select(
 
 ### 3.2 DwarfAI 与 CreatureAI：两个 Update 的微妙分叉
 
-- `CreatureAI.Update`（`Components/AI/CreatureAI.cs:312-447`）：非矮人每帧把 `Stats.Energy.CurrentValue = 100.0f`（322 行，非矮人永不疲劳）；`BehaviorTimer`（26 行，默认 4 秒 Game 定时，由 `TimerMode.Game` 驱动——暂停时冻结）到点做种族转化（`BecomeWhenEvil/NotEvil`，0.01 概率）、`HandleReproduction`（269-289 行，0.0002 事件）等；空闲时 `GetBestTask`/`AssignTask`（371-373 行）；推进 `CurrentAct`（388-415 行）；溺水 `RandEvent(0.01f)`（432-440 行）。
+- `CreatureAI.Update`（`Components/AI/CreatureAI.cs:312-447`）：非矮人每帧把 `Stats.Energy.CurrentValue = 100.0f`（322 行，非矮人永不疲劳）；`BehaviorTimer`（26 行，`Rand()*5+3` 秒的 Game 定时，由 `TimerMode.Game` 驱动——暂停时冻结）到点做种族转化（`BecomeWhenEvil/NotEvil`，0.01 概率）、`HandleReproduction`（269-289 行，0.0002 事件）等；空闲时 `GetBestTask`/`AssignTask`（371-373 行）；推进 `CurrentAct`（388-415 行）；溺水 `RandEvent(0.01f)`（432-440 行）。
 - `DwarfAI.Update`（`Components/AI/DwarfAI.cs:335-549`）：**第 337 行 `//base.Update(...)` 被注释掉**——矮人因此不走 `CreatureAI.Update` 的种族转化/繁殖/BehaviorTimer，也**不会**被强制 100 能量。这是两个 AI 行为分叉的根因，读代码时必须先注意这一点。`DwarfAI` 自己重写了任务选择、情绪、罢工、经验等。
 - 其它 AI：`PacingCreatureAI`（来回踱步）、`FairyAI`（仙人掌/仙女 NPC，自己还有一套重复的 Update）；`EnemySensor` 与 `CreatureAI` 的 `Sensor_OnEnemySensed`（`CreatureAI.cs` 内）处理敌意。
 
@@ -414,7 +416,7 @@ Select(
 
 ### 3.3 需求、情绪与想法（needs / mood）
 
-**状态值** `Status`（`Components/Creature/Status.cs:6-40`）：每个需求/情绪是 `Status{ CurrentValue, MaxValue, ... }`，判定方法：`IsDissatisfied()`（低于下阈值）、`IsSatisfied()`（高于上阈值或反之，具体取决于方向）。`CreatureStats-Status.cs:12-65` 把阈值定义为：
+**状态值** `Status`（`Components/AI/Status.cs:6-40`）：每个需求/情绪是 `Status{ CurrentValue, MaxValue, ... }`，判定方法：`IsDissatisfied()`（低于下阈值）、`IsSatisfied()`（高于上阈值或反之，具体取决于方向）。`CreatureStats-Status.cs:12-65` 把阈值定义为：
 
 | 状态 | 满意阈值（上） | 不满阈值（下） | 说明 |
 |---|---|---|---|
@@ -424,7 +426,7 @@ Select(
 | Health（健康） | 0.8 | 0.15 | 相对值 0–1 |
 | Boredom（无聊） | 20 | 15 | 最大值 35（`Status` 阈值表） |
 
-**心情来源** `DwarfThoughts`（`Components/Creature/DwarfThoughts.cs:12-80`）：`Happiness = 50 + Σ(所有 thoughts 的 HappinessModifier)`，想法按 `Description` 去重（同描述只保留一个），`Thought`（`Thought.cs`）含描述、修正值、过期时间。`ThoughtBuff` 是临时想法（buff）。负面想法示例：同事死亡 -25（`WorldManager.cs:237-245` 的"mourn"事件）。
+**心情来源** `DwarfThoughts`（`Components/AI/DwarfThoughts.cs:12-80`）：`Happiness = 50 + Σ(所有 thoughts 的 HappinessModifier)`，想法按 `Description` 去重（同描述只保留一个），`Thought`（`Thought.cs`）含描述、修正值、过期时间。`ThoughtBuff` 是临时想法（buff）。负面想法示例：同事死亡 -25（`WorldManager.cs:237-245` 的"mourn"事件）。
 
 **每帧更新**（`DwarfAI.cs:395-404`）：
 
@@ -451,7 +453,7 @@ if (UnhappinessTime > GameSettings.Current.HoursUnhappyBeforeQuitting) // 4.0
 
 ### 3.4 属性、技能、职业与升级
 
-- `CreatureStats`（`Components/Creature/CreatureStats.cs:17-165`）：`Stats` 是一个 `StatAdjustment` 列表（17-59 行），属性值 = 基础 + 所有修正（装备、buff、职业），最终值由派生公式（62-73 行）得出；`AllowedTasks`（97 行）决定能领哪些任务类别，`IsTaskAllowed`（105-108 行）。
+- `CreatureStats`（`Components/AI/CreatureStats.cs:17-165`）：`Stats` 是一个 `StatAdjustment` 列表（17-59 行），属性值 = 基础 + 所有修正（装备、buff、职业），最终值由派生公式（62-73 行）得出；`AllowedTasks`（97 行）决定能领哪些任务类别，`IsTaskAllowed`（105-108 行）。
 - `StatAdjustment`（`StatAdjustment.cs:10-104`）：含 Strength/Dexterity/Charisma/Constitution/Size/Intelligence 等；`operator +`（60 行）与 `operator -`（76 行）在逐项相加时把 `Charisma` 写进了 `Constitution` 的结果里（复制粘贴 bug），当前未见调用，但一旦启用即污染属性 `[归纳]`。
 - 经验与等级：`DwarfAI.AddXP`（`DwarfAI.cs:551-573`）累计经验，达到职业等级阈值触发升级与加薪；`CreatureStats.LevelUp`（148-165 行）提高属性但**漏了 `Size`**（只加其它五维）`[归纳]`。
 - 职业完全数据驱动：`DwarfCorpContent/World/Classes/Miner.json` 等，字段包括：`Actions`（逗号分隔的可执行任务字符串标记）、`Levels`（每级 `Pay` 10/15/20/30、`XP` 0/1000/10000/50000）、`BaseStats`、`ExtraWeapons`、`HealingPower`；`CreatureClass.cs:11-47` 读入；`Library/ClassLibrary` 静态加载。
@@ -459,11 +461,11 @@ if (UnhappinessTime > GameSettings.Current.HoursUnhappyBeforeQuitting) // 4.0
 
 ### 3.5 装备与战斗状态机
 
-- `Equipment`（`Components/Creature/Equipment.cs:12-101`）：槽位（手/头/身等），`Equip`/`Unequip` 修改 `CreatureStats` 的 `StatAdjustment`；`Weapon`（`World/Combat/Weapon.cs:14-54`）含 `AttackMode`、`Tool_AttackDamage`、`Tool_Wear`、`Range` 等；工具本身是 `ResourceType` 派生（`Tool_*` 字段，`ResourceType.cs:48-133`）。
+- `Equipment`（`Components/AI/Equipment.cs:12-101`）：槽位（手/头/身等），`Equip`/`Unequip` 修改 `CreatureStats` 的 `StatAdjustment`；`Weapon`（`World/Combat/Weapon.cs:14-54`）含 `AttackMode`、`Tool_AttackDamage`、`Tool_Wear`、`Range` 等；工具本身是 `ResourceType` 派生（`Tool_*` 字段，`ResourceType.cs:48-133`）。
 - 攻击：`World/Combat/Attack.cs`——`Perform`（161-224 行）在 `TriggerFrame` 结算；`DoDamage`（70-159 行）按 `DamageType`（11 种）分发，扣 `Health`、出血/护甲/闪避等；攻击模式 `Melee / Ranged / Area / Dogfight`（由 `Weapon.AttackMode` 决定）；`AttackAct` 是行为树叶子（靠近 → 等冷却 → `Perform`）。
-- 敌人感知：`EnemySensor`（`Components/AI/EnemySensor.cs:17-141`）：`SenseTime = 5s`（Game 时间）扫描一次；以 `Politics.Relationship` 判定敌意（< -0.5 为 Hateful）；视线射线检测（LOS）；`CombatModifier == 0` 的生物跳过；感知到后回调 `CreatureAI.Sensor_OnEnemySensed`，进而 `FightOrFlight` 或 `OrderEnemyAttack`。
-- 战斗决策：`FightOrFlight`（`CreatureAI.cs:615-651`）根据健康、士气、装备选"打"或"逃"；打 → `KillEntityTask`/`KillEntityAct`（`Tasks/KillEntityTask.cs`、`Act` 实现里追目标、`AttackAct` 连击）；逃 → `FleeEntityTask`/`FleeEntityAct`（`Tasks/FleeEntityTask.cs`，**构造时 `Name = "Kill Entity: ..."`** 练习复制粘贴错误，会与真正杀敌任务撞名而相互覆盖/被 `TaskManager` 按名去重合并 `[归纳]`）。
-- 健康与死亡：`Health`（`Components/Creature/Health.cs:10-102`）：`HitPoints`，低于 0 死亡（D&D 式负数判定）；`DamageType` 与抗性/护甲修正；`IsDead`。
+- 敌人感知：`EnemySensor`（`Components/AI/Sensors/EnemySensor.cs:17-141`）：`SenseTime = 5s`（Game 时间）扫描一次；以 `Politics.Relationship` 判定敌意（< -0.5 为 Hateful）；视线射线检测（LOS）；`CombatModifier == 0` 的生物跳过；感知到后回调 `CreatureAI.Sensor_OnEnemySensed`，进而 `FightOrFlight` 或 `OrderEnemyAttack`。
+- 战斗决策：`FightOrFlight`（`CreatureAI.cs:615-651`）根据健康、士气、装备选"打"或"逃"；打 → `KillEntityTask`/`KillEntityAct`（`TaskManagement/Tasks/KillEntityTask.cs`、`Act` 实现里追目标、`AttackAct` 连击）；逃 → `FleeEntityTask`/`FleeEntityAct`（`TaskManagement/Tasks/FleeEntityTask.cs`，**构造时 `Name = "Kill Entity: ..."`** 练习复制粘贴错误，会与真正杀敌任务撞名而相互覆盖/被 `TaskManager` 按名去重合并 `[归纳]`）。
+- 健康与死亡：`Health`（`Components/AI/Health.cs:10-102`）：`HitPoints`，低于 0 死亡（D&D 式负数判定）；`DamageType` 与抗性/护甲修正；`IsDead`。
 - 状态效果：`StatusEffects/StatBuff.cs`、`ThoughtBuff.cs`、`Disease.cs`（治疗方式 `HealType`：Time/Food/Sleep）、`CreatureStats-Buffs.cs:14-47`、`CreatureStats-Disease.cs`、`StatusEffect.cs`；疾病/增益通过周期事件修改 `Stats` 并在过期时移除。
 
 ### 3.6 个体 AI 对自研的迁移要点
@@ -570,7 +572,7 @@ speed = CreatureMovementAdjust(0.75) * Stats.Dexterity * Movement.Speed(MoveType
 
 - `Name`、`Description`、`AllowedResources`/`Stockpile` 标志、`Levels`（房间等级/需求）、`VoxelCounts` 或体积要求、`CanBuildHere` 判定（是否允许建在某处，如不能压在矿脉/水面上）、`IsBuildZoneOrder` 对应的建造订单表示。
 
-`Zone` 的主要方法的调用路径：玩家用 `BuildZoneTool` 划区 → `BuildZoneOrder`（`World/Zones/BuildZoneOrder.cs:11-170`）：`MeetsBuildRequirements`（55-84 行）检查地面材质/空间/资源；`Build`（循环 `CreateRoomAct` / 放资源 / 建方块）→ 完成后 `Zone` 加入 `World.Zones`，期间显示为"工地"。`BuildZoneAct`（`TaskManagement/LeafActs/BuildZoneAct.cs`）是其在 Act 层对应；`BuildZoneTask` 是任务层对应。
+`Zone` 的主要方法的调用路径：玩家用 `BuildZoneTool` 划区 → `BuildZoneOrder`（`World/Zones/BuildZoneOrder.cs:11-170`）：`MeetsBuildRequirements`（55-84 行）检查地面材质/空间/资源；`Build`（循环 `CreateRoomAct` / 放资源 / 建方块）→ 完成后 `Zone` 加入 `World.Zones`，期间显示为"工地"。`BuildZoneAct`（`Player/Crafting/BuildZoneAct.cs`）是其在 Act 层对应；`BuildZoneTask` 是任务层对应。
 
 `Stockpile`（`World/Zones/Stockpile.cs:18-337`）是经济核心：
 
@@ -580,7 +582,7 @@ speed = CreatureMovementAdjust(0.75) * Stats.Dexterity * Movement.Speed(MoveType
 | `HandleBoxes` | 108-147 | 更新物品堆叠的放置/缓存 |
 | `SpiralVoxels` | 191-248 | 从库存中心螺旋枚举可放置体素，给物品找空位 |
 | `AddResource` | 250-262 | 添加资源后调用 `RecomputeCachedResourceState`（全世界缓存重算，每个库存点每加一个物品都触发，O(库存 × 体素数) 级别 `[归纳]`） |
-| 容量 | 292 | 每体素容量 32（`CapacityPerVoxel` 常量/字段） |
+| 容量 | 28, 292 | `ResourcesPerVoxel = 32`（28 行）；`RecalculateMaxResources` 用 `Voxels.Count * ResourcesPerVoxel` 算总容量（292 行） |
 | `Update` | 315-336 | 周期性整理/补充 |
 
 其它 Zone 子类：`Graveyard`（埋尸）、`AnimalPen`（关动物）、`BalloonPort`（飞艇站），它们继承 `Zone` 并覆写类别行为；`WorldManager-Zones.cs` 提供 `EnumerateZones`、`HasFreeStockpile`（217-225 行）、`IsActiveBuildZoneOrder`（227 行）。
@@ -632,8 +634,8 @@ speed = CreatureMovementAdjust(0.75) * Stats.Dexterity * Movement.Speed(MoveType
 | `MoveAction` | `DestinationVoxel`, `MoveType`, `Cost` 等 | `Tools/Planning/AStarPlanner.cs` | 路径步 |
 | `AstarPlanRequest` | 起点/终点、`VehicleType`、`MaxExpansions`、`Weights`、`Cancel`、`GoalRegion` | `Tools/Planning/PlanService.cs:42-57` | 跨线程请求 |
 | `AStarPlanResponse` | `Path`, `Result`, 统计 | `Tools/Planning/PlanService.cs:62-68` | 跨线程响应 |
-| `CreatureStats` | `StatAdjustments`(列表), `Level/XP`, `AllowedTasks`, `Class`, 派生的 Strength/Dexterity/... | `Components/Creature/CreatureStats.cs:17-165` | 属性栈 |
-| `Status` | `CurrentValue`, `MaxValue`, 阈值 | `Components/Creature/Status.cs:6-40` | 需求/情绪 |
+| `CreatureStats` | `StatAdjustments`(列表), `Level/XP`, `AllowedTasks`, `Class`, 派生的 Strength/Dexterity/... | `Components/AI/CreatureStats.cs:17-165` | 属性栈 |
+| `Status` | `CurrentValue`, `MaxValue`, 阈值 | `Components/AI/Status.cs:6-40` | 需求/情绪 |
 | `Inventory` | `InventoryItem` 列表（`Resource`(堆叠), `MarkedForRestock`, `MarkedForUse`） | `World/Economy/Resources/Inventory.cs:13-130` | 物品与预占标记 |
 | `Resource` | `_TypeName`, `Count`, `ReservedFor`, `MetaData`(Blackboard) | `World/Economy/Resources/Resource.cs:12-119` | 运行时堆叠 |
 | `ResourceType` | `Name`, `Tags`, `FoodContent`, `MoneyValue`, `Tool_*`, `Equipment_*`, `Placement_*`, `Craft_*` | `World/Economy/Resources/ResourceType.cs:48-133` | JSON 定义 |
@@ -654,7 +656,7 @@ speed = CreatureMovementAdjust(0.75) * Stats.Dexterity * Movement.Speed(MoveType
 | `MaxExpansions` / `MaxTimeouts` / `PlannerTimer` | 10000 / 4（调用点均 1）/ 9999s Real | `PlanAct.cs:48-57` | A* 上限与重试（重试基本死） |
 | `workGroupSize` | 2048 | `TaskManager.cs:109-136` | 任务评估滑窗 |
 | `HoursUnhappyBeforeQuitting` | 4.0 | `GameSettings.cs:210` | 离职阈值（与 `TotalMinutes` 错配，见 §3.3） |
-| `BehaviorTimer` / `_preEmptTimer` | 4.0s Game | `CreatureAI.cs:26-27` | 行为重评估周期 |
+| `BehaviorTimer` / `_preEmptTimer` | 3–8s 随机 / 4.0s，Game 模式 | `CreatureAI.cs:26-27` | 行为重评估周期 |
 | `SenseTime` | 5s Game | `EnemySensor.cs` | 敌人感知周期 |
 | `LifeTimer` | 3600s | `ResourceEntity.cs:20` 附近 | 掉落物过期 |
 | `CapacityPerVoxel` | 32 | `Stockpile.cs:292` | 仓库容量 |
@@ -825,7 +827,7 @@ public sealed class ActorBrain {
 | P5 | 离职计时用 `TotalMinutes` 对比 `HoursUnhappyBeforeQuitting=4.0` | `Components/AI/DwarfAI.cs:466-467`（`GameSettings.cs:210`） | 满足"持续不满"条件后约 4 游戏分钟即离职（设计意图 4 小时） | 统一单位；写测试 |
 | P6 | `GameSettings` 的 `AutoResetFloat` 特性值与字段初值不一致 | `GameSettings.cs:229-231, 249, 334-358` | 读档/重载设置后 Boredom/Idle 权重与首次运行不同，行为不可复现 | 单一配置来源 |
 | P7 | `BoredomIncrease`/`EnergyDecrease` 命名与符号相反 | `Components/AI/DwarfAI.cs:403-404`；`GameSettings.cs:228-259` | 新增任务填错符号即反向行为；难以发现 | 重命名（`BoredomRate` 正=增加）并加断言 |
-| P8 | `TaskManager.AddTask` 按 `Name` 去重并覆盖优先级；`SequentialTask` 名用 GUID；`FleeEntityTask` 名叫 "Kill Entity" | `TaskManagement/TaskManager.cs:28-39`；`TaskManagement/SequentialTask.cs:20`；`Tasks/FleeEntityTask.cs:24` | 同类任务被合并/互相覆盖/无法追踪 | 结构化键 |
+| P8 | `TaskManager.AddTask` 按 `Name` 去重并覆盖优先级；`SequentialTask` 名用 GUID；`FleeEntityTask` 名叫 "Kill Entity" | `TaskManagement/TaskManager.cs:28-39`；`TaskManagement/SequentialTask.cs:20`；`TaskManagement/Tasks/FleeEntityTask.cs:24` | 同类任务被合并/互相覆盖/无法追踪 | 结构化键 |
 | P9 | `TaskManager.OnVoxelChanged` 遍历全部任务 | `TaskManagement/TaskManager.cs:101-107` | 挖掘密集/大量任务时 O(体素×任务) | 按 chunk/体素建索引，事件只唤醒相关任务 |
 | P10 | `PlanAct` 默认 `MaxTimeouts=4`，但 `Weights` 仅 1 个元素、`Weights[Timeouts]` 越界；`PlannerTimer 9999s` 实际无超时 | `TaskManagement/LeafActs/PlanAct.cs:48-57, 225, 298` | 若调用方不把 `MaxTimeouts` 置 1 且发生超时 → 越界异常；否则重试逻辑死 | 明确重试次数与权重表；加超时 |
 | P11 | `PlanAct.ComputeGreedyFallback` 把下一步目标覆盖为当前格 | `TaskManagement/LeafActs/PlanAct.cs:153` | 规划失败回退时可能原地踏步/卡住 `[推断]` | 单测覆盖无解/超限场景 |
@@ -836,8 +838,8 @@ public sealed class ActorBrain {
 | P16 | `VoxelHandle.UpdateCache` 负坐标的自写位移/掩码取模 | `World/Voxels/VoxelHandle.cs:26-72` | 负坐标 chunk 边界（如主基地在图中心偏负）可能错格 `[推断]` | 用 FloorDiv 并加 -1/-16/-17 单测 |
 | P17 | `Stockpile.IsAllowed` 黑名单存在时绕过白名单；`AddResource` 触发全量缓存重算 | `World/Zones/Stockpile.cs:63-80, 250-262`；`WorldManager-Resources.cs:259-278` | 资源分类错误；入库/建造判定性能随库存×资源类型线性膨胀 | 修逻辑顺序；增量维护缓存 |
 | P18 | `DwarfAI` 罢工概率 15%/帧，注释自认"几乎立刻罢工" | `Components/AI/DwarfAI.cs:501-508` | 不满的矮人瞬间罢工 | 按 tick/小时而非帧掷骰 |
-| P19 | `CreatureStats.LevelUp` 漏加 `Size`；`StatAdjustment` 的 `+`/`-` 运算符把 Charisma 写进 Constitution | `Components/Creature/CreatureStats.cs:148-165`；`Components/Creature/StatAdjustment.cs:60, 76` | 升级少一项属性；一旦启用运算符则属性串位 | 属性用数组循环 |
-| P20 | `SatisfyTirednessTask` 的代价检查 Hunger 而非 Energy；`CreatureAI.Chat` 三元写反；`FailureRecord` 用 `.Minutes` 分量 | `Tasks/.../SatisfyTirednessTask.cs:35`；`Components/AI/CreatureAI.cs:787, 136` | 行为决策偏差；失败任务永远不会被清理 `[推断]` | 评审 + 测试 |
+| P19 | `CreatureStats.LevelUp` 漏加 `Size`；`StatAdjustment` 的 `+`/`-` 运算符把 Charisma 写进 Constitution | `Components/AI/CreatureStats.cs:148-165`；`Components/AI/StatAdjustment.cs:60, 76` | 升级少一项属性；一旦启用运算符则属性串位 | 属性用数组循环 |
+| P20 | `SatisfyTirednessTask` 的代价检查 Hunger 而非 Energy；`CreatureAI.Chat` 三元写反；`FailureRecord` 用 `.Minutes` 分量 | `TaskManagement/Tasks/SatisfyTirednessTask.cs:35`；`Components/AI/CreatureAI.cs:787, 136` | 行为决策偏差；失败任务永远不会被清理 `[推断]` | 评审 + 测试 |
 | P21 | `Service.Update` 每帧排空全部待处理请求；`Subscriber` 析构函数跨线程改服务列表；`WaitFor` 主线程阻塞 500ms | `Tools/ServiceArchitecture/Service.cs:134-146`；`Tools/ServiceArchitecture/Subscriber.cs:69-75`；`Tools/Datastructures/Datastructures.cs:127-147` | 请求洪峰卡主线程；GC 终结竞态 | 有界队列 + 每帧入队上限；IDisposable 显式注销 |
 | P22 | `CreatureMovement` 的"挖掘可通行"邻域逻辑被注释（Dig 动作保留但永不生成） | `World/CreatureMovement.cs:797-880`（Dig=50000 在表内） | 生物不会自动挖隧道（依赖 `DigAct` 任务而非寻路） | 明确"寻路是否允许破坏"的独立能力位 |
 | P23 | `WorldTime` 用 `ElapsedGameTime.Milliseconds` 分量 | `World/WorldTime.cs:71` | 时间换算/时钟出现 0–999ms 跳变 `[归纳]` | 用 `TotalMilliseconds`；测试 |
@@ -866,5 +868,134 @@ public sealed class ActorBrain {
 - 与主报告/既有文档的分工：本文只写"体素数据结构与重建、任务/行为/规划服务、个体 AI、寻路、液体/温度/区域/经济实现与避坑"；宏观历史、势力外交、存档格式全貌、性能基准等见主报告。
 
 ---
+
+
+### 锚点文件路径对照表（`文件名:行号` → 相对仓库根路径）
+
+| 文件名 | 相对路径（`repos/08-dwarfcorp/DwarfCorp/` 下） |
+|---|---|
+| AStarPlanner.cs | Tools/Planning/AStarPlanner.cs |
+| Act.cs | TaskManagement/Act.cs |
+| AdjacentVoxelGoalRegion2D.cs | Tools/Planning/AdjacentVoxelGoalRegion2D.cs |
+| AutoScaleThread.cs | World/AutoScaleThread.cs |
+| Blackboard.cs | TaskManagement/Blackboard.cs |
+| Body.cs | Components/Body.cs |
+| BuildWallTool.cs | Player/Crafting/BuildWallTool.cs |
+| BuildZoneOrder.cs | World/Zones/BuildZoneOrder.cs |
+| ChunkFile.cs | AssetManagement/GameSave/ChunkFile.cs |
+| ChunkManager-Data.cs | World/Voxels/ChunkManager-Data.cs |
+| ChunkManager.cs | World/Voxels/ChunkManager.cs |
+| ChunkRenderer.cs | World/Voxels/ChunkRenderer.cs |
+| ChunkUpdate.cs | World/Voxels/ChunkUpdate.cs |
+| Cloud.cs | World/Weather/Cloud.cs |
+| Company.cs | World/Economy/Company.cs |
+| ComponentManager.cs | Components/Systems/ComponentManager.cs |
+| Condition.cs | TaskManagement/ControlFlow/Condition.cs |
+| Creature-Death.cs | Components/AI/Creature-Death.cs |
+| CreatureAI.cs | Components/AI/CreatureAI.cs |
+| CreatureClass.cs | Components/AI/CreatureClass.cs |
+| CreatureExtensions.cs | TaskManagement/LeafActs/CreatureExtensions.cs |
+| CreatureMovement.cs | Components/AI/CreatureMovement.cs |
+| CreatureStats-Buffs.cs | Components/AI/CreatureStats-Buffs.cs |
+| CreatureStats-Status.cs | Components/AI/CreatureStats-Status.cs |
+| CreatureStats.cs | Components/AI/CreatureStats.cs |
+| Datastructures.cs | Tools/Datastructures/Datastructures.cs |
+| Debugger.cs | Debugger.cs |
+| DecalLibrary.cs | World/Voxels/DecalLibrary.cs |
+| DesignationSet.cs | World/Designations/DesignationSet.cs |
+| DesignationType.cs | World/Designations/DesignationType.cs |
+| DigAct.cs | TaskManagement/LeafActs/DigAct.cs |
+| DigTool.cs | Player/Tools/DigTool.cs |
+| Dwarf.cs | Entities/Dwarves/Dwarf.cs |
+| DwarfAI.cs | Components/AI/DwarfAI.cs |
+| DwarfFactory.cs | Entities/Dwarves/DwarfFactory.cs |
+| DwarfThoughts.cs | Components/AI/DwarfThoughts.cs |
+| EnemySensor.cs | Components/AI/Sensors/EnemySensor.cs |
+| Enums.cs | TaskManagement/Enums.cs；World/Voxels/Enums.cs |
+| Equipment.cs | Components/AI/Equipment.cs |
+| Faction.cs | World/Economy/Factions/Faction.cs |
+| FactionSet.cs | World/Economy/Factions/FactionSet.cs |
+| FailureRecord.cs | TaskManagement/FailureRecord.cs |
+| Flammable.cs | Components/Physics/Flammable.cs |
+| FleeEntityTask.cs | TaskManagement/Tasks/FleeEntityTask.cs |
+| FollowPathAct.cs | TaskManagement/LeafActs/FollowPathAct.cs |
+| GameSettings.cs | GameSettings.cs |
+| GatherItemAct.cs | TaskManagement/CompoundActs/GatherItemAct.cs |
+| GatherItemTask.cs | TaskManagement/Tasks/GatherItemTask.cs |
+| Generate.cs | World/ChunkGeneration/Generate.cs |
+| GenerateChunk.cs | World/ChunkGeneration/GenerateChunk.cs |
+| GenerateOres.cs | World/ChunkGeneration/GenerateOres.cs |
+| GeometryBuilder.cs | World/Voxels/ChunkBuilder/GeometryBuilder.cs |
+| GetVoxelQuickCompare.cs | World/Voxels/VoxelHelpers/GetVoxelQuickCompare.cs |
+| GoToEntityAct.cs | TaskManagement/CompoundActs/GoToEntityAct.cs |
+| GoToVoxelAct.cs | TaskManagement/CompoundActs/GoToVoxelAct.cs |
+| GoalRegion.cs | Tools/Planning/GoalRegion.cs |
+| GrassLibrary.cs | World/Voxels/GrassLibrary.cs |
+| GrassType.cs | World/Voxels/GrassType.cs |
+| Health.cs | Components/AI/Health.cs |
+| HungarianAlgorithm.cs | Tools/Math/HungarianAlgorithm.cs |
+| Inventory.cs | World/Economy/Resources/Inventory.cs |
+| KillVoxel.cs | World/Voxels/VoxelHelpers/KillVoxel.cs |
+| KillVoxelAct.cs | TaskManagement/Tasks/KillVoxel/KillVoxelAct.cs |
+| KillVoxelTask.cs | TaskManagement/Tasks/KillVoxel/KillVoxelTask.cs |
+| LiquidPrimitive.cs | Graphics/Primitives/LiquidPrimitive.cs |
+| LiquidType.cs | World/Water/LiquidType.cs |
+| Money.cs | World/Economy/Money.cs |
+| Parallel.cs | TaskManagement/ControlFlow/Parallel.cs |
+| PlaceObjectAct.cs | Player/Crafting/Objects/PlaceObjectAct.cs |
+| PlaceObjectTask.cs | Player/Crafting/Objects/PlaceObjectTask.cs |
+| PlaceObjectTool.cs | Player/Crafting/Objects/PlaceObjectTool.cs |
+| PlacementDesignation.cs | Player/Crafting/Objects/PlacementDesignation.cs |
+| PlanAct.cs | TaskManagement/LeafActs/PlanAct.cs |
+| PlanService.cs | Tools/Planning/PlanService.cs |
+| PlanSubscriber.cs | Tools/Planning/PlanSubscriber.cs |
+| Politics.cs | World/Economy/Factions/Politics.cs |
+| PutResourceInZoneAct.cs | TaskManagement/LeafActs/PutResourceInZoneAct.cs |
+| Repeat.cs | TaskManagement/ControlFlow/Repeat.cs |
+| Resource.cs | World/Economy/Resources/Resource.cs |
+| ResourceEntity.cs | World/Economy/Resources/ResourceEntity.cs |
+| ResourceSet.cs | World/Economy/Resources/ResourceSet.cs |
+| ResourceType.cs | World/Economy/Resources/ResourceType.cs |
+| SatisfyTirednessTask.cs | TaskManagement/Tasks/SatisfyTirednessTask.cs |
+| SearchFreeStockpileAct.cs | TaskManagement/LeafActs/SearchFreeStockpileAct.cs |
+| Select.cs | TaskManagement/ControlFlow/Select.cs |
+| Sequence.cs | TaskManagement/ControlFlow/Sequence.cs |
+| SequentialTask.cs | TaskManagement/SequentialTask.cs |
+| Service.cs | Tools/ServiceArchitecture/Service.cs |
+| SliceCache.cs | World/Voxels/ChunkBuilder/SliceCache.cs |
+| SphereGoalRegion.cs | Tools/Planning/SphereGoalRegion.cs |
+| Splasher.cs | World/Water/Splasher.cs |
+| SpriteAtlas.cs | Gui/SpriteAtlas.cs |
+| StashAct.cs | TaskManagement/LeafActs/StashAct.cs |
+| StatAdjustment.cs | Components/AI/StatAdjustment.cs |
+| Status.cs | Components/AI/Status.cs |
+| StockResourceTask.cs | TaskManagement/Tasks/StockResourceTask.cs |
+| Stockpile.cs | World/Zones/Stockpile.cs |
+| Subscriber.cs | Tools/ServiceArchitecture/Subscriber.cs |
+| Task.cs | TaskManagement/Task.cs |
+| TaskManager.cs | TaskManagement/TaskManager.cs |
+| TemplateFace.cs | World/Voxels/ChunkBuilder/Geo/TemplateFace.cs |
+| TemplateSolid.cs | World/Voxels/ChunkBuilder/Geo/TemplateSolid.cs |
+| TemplateSolidLibrary.cs | World/Voxels/ChunkBuilder/TemplateSolidLibrary.cs |
+| VertexLighting.cs | World/Voxels/ChunkBuilder/VertexLighting.cs |
+| VoxelChunk.cs | World/Voxels/VoxelChunk.cs |
+| VoxelConstants.cs | World/Voxels/VoxelConstants.cs |
+| VoxelData.cs | World/Voxels/VoxelData.cs |
+| VoxelHandle.cs | World/Voxels/VoxelHandle.cs |
+| VoxelLibrary.cs | Library/VoxelLibrary.cs |
+| VoxelType.cs | World/Voxels/VoxelType.cs |
+| Wait.cs | TaskManagement/ControlFlow/Wait.cs |
+| WaterManager.cs | World/Water/WaterManager.cs |
+| Weapon.cs | World/Combat/Weapon.cs |
+| Weather.cs | World/Weather/Weather.cs |
+| WhileLoop.cs | TaskManagement/ControlFlow/WhileLoop.cs |
+| WorldManager-Employees.cs | World/WorldManager-Employees.cs |
+| WorldManager-Loading.cs | World/WorldManager-Loading.cs |
+| WorldManager-Resources.cs | World/WorldManager-Resources.cs |
+| WorldManager.cs | World/WorldManager.cs |
+| WorldTime.cs | World/WorldTime.cs |
+| Wrap.cs | TaskManagement/ControlFlow/Wrap.cs |
+| Zone.cs | World/Zones/Zone.cs |
+| ZoneType.cs | World/Zones/ZoneType.cs |
 
 *文档结束。本文所有文件路径相对于 `repos/08-dwarfcorp/DwarfCorp/`。*

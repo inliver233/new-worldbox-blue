@@ -768,3 +768,266 @@ fn step_hazard(w: &mut World, id: HazardId) {
 - Gaia Maker 灾害：`repos/02-gaia-maker/src/planet/tile_event.rs:41-183,185-222`；`plague.rs:7-140`；`geological_event.rs:3-110`；`biome.rs:194-265`；参数 `assets/planet.params.ron:314-380`；`reports/02-gaia-maker/SUMMARY.md` 精华 2/3。
 - Powder Toy / Sandspiel / Sands of Rust 规则与反例：`repos/20-powder-toy/src/simulation/elements/FIRE.cpp:304-317`、`src/SimulationConfig.h:10-41`；`repos/21-sandspiel/crate/src/{lib.rs:180-231,352-432;species.rs:591-930}`；`repos/22-sands-of-rust/shaders/compute.frag:46-226`；三份 `SUMMARY.md` 的"避坑与不要照抄"。
 - **不照抄**：① Ashfolk 用镜头焦点选雷击点；② Ashfolk 墙钟秒推进笔刷/任务（暂停仍改世界）；③ Sandspiel 的 `Math.random` 与 8 位 `clock` 回绕；④ Neighborly 式"纯概率事件无冷却/互斥"（`reports/27-neighborly/SUMMARY.md:29`）——能用冷却与 `limit` 限住的灾害绝不无限叠加；⑤ Gaia Maker 的 `cause_plague_random` 空函数与配置漂移（`SUMMARY.md` 避坑 3）——所有参数进 RON 并 `validate()`。
+
+---
+
+## 4. 上帝神力与工具
+
+### 4.1 接口设计：命令对象、解析函数与回执
+
+```rust
+// wb_sim::power（wb_data::powers.ron 驱动）
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct PowerOp {
+    pub power: PowerId,           // 注册表索引（RON id 字符串在加载期固定映射）
+    pub center: Cell,             // 目标格（点/笔刷中心）
+    pub radius: u16,              // 0 = 用 powers.ron 默认；否则 1..=max_radius
+    pub target: Option<TargetRef>,// 可选实体：Person/Agent/Settlement/Realm/Hazard/Faith
+    pub strength: u16,            // 0..=1000 千分比；0 = 默认
+    pub aim: Aim,                 // Point | Drag { to: Cell }（拖动/多段）
+    pub params: [i32; 4],         // 每类最多 4 个整型附加参数（语义由 def.params 定义）
+}
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+pub enum Aim { Point, Drag { to: Cell } }
+
+pub enum Receipt {
+    Applied { effects: PowerEffect, affected: u32, hazard: Option<HazardId>, weather: Option<WeatherId> },
+    Refused { reason: RefuseReason },     // 01 §2.6 的"失败原因"
+    Duplicate(u64),                       // seq <= last_seq（草案 12 §5）
+    Undone(Tick),
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RefuseReason {
+    OutOfBounds, NotOnLand, NotOnWater, TooCloseToExisting, OnCooldown { until: Tick },
+    TooManyHazards, NoTarget, TargetNotVisible, FaithTooLow, NoCharges,
+    InvalidParams(&'static str), NotAllowedInState,
+}
+```
+
+**端到端调用链（写清每一跳，便于测试与定位）**：
+
+```text
+wb_app PowerTool 鼠标按下/拖动（radius 光标，命中预览用当前快照 + 只读 resolve）
+  → GameSession.send(Command{ seq: last+1, kind: CommandKind::Power(op) })     // 草案 12 §5
+  → mpsc → 模拟线程 apply_commands（阶段 1，按 seq 排序、seq<=last_seq 丢弃）
+  → PowerSystem::resolve(&World, &op, tick) -> Resolution（纯函数，不改世界）
+        ├─ 校验边界/地形/冷却/上限/参数/信仰/目标 → 失败则 Receipt::Refused(reason) + Fact::PowerRefused
+        └─ 成功则得到「立刻项」(TerrainEdit 批 / Hazard 模板 / WeatherCell 模板 / 对实体与聚落的动作)
+  → PowerSystem::apply(world, resolution)（唯一写入：edit 批 / hazards.spawn / weather.spawn / custody / faith）
+  → 记录 History 快照根（tick 边界）、写 Fact::PowerUsed{ seq, power, at, affected }
+  → 跨 tick 的（落体/火山/龙卷风/延迟段）已作为 Hazard/ScheduledOp 进入世界状态，随世界存档
+  → 阶段 2 起按 tick 推进；阶段 8 归档；阶段 9 差量发布给视图（fx 队列）
+```
+
+**预览 = 执行同源**：`resolve` 被 `preview`（视图线程只读调用，用一份只读 `&World` 快照）与 `apply` 共用；这直接借鉴 worldbox-mcp 让 `list_powers` 与 `invoke_power` 共用 `PowerDelegateSelector` 防止"发现与执行漂移"（`reports/32-worldbox-mcp/ESSENCE.md` 精华 6）。因为模拟在跑，预览时记录 `(tick, world.revision)`，命令真正执行时若二者变了则回执带 `stale: true`（视图显示"世界已变化，实际结果以回执为准"），但不阻断执行。预览输出必须包含 01 §2.6 要求的四项：**命中预览（bbox/圆/路径）、合法范围（是否越界/地形不符）、实际影响数量（`affected` 预估）、失败原因（`RefuseReason`）**。
+
+**为什么不把神力写成"改世界函数集合"而要走命令对象**：草案 12 已经把 `CommandKind::Power(PowerOp)` 放进 `CommandKind`（`:218`），撤销/回放/去重/多端同步全部只需一种机制；WorldBox 的 `GodPower` 是五个委托函数指针（无法序列化、无法预览、无强度），Ashfolk 的 `PowerHandler(target, parameters, services)` 直接闭包改世界（无命令记录、无法撤销）——两者都只在"单人本机"下成立，不能直接用到确定性/回放/多人蓝图里。
+
+### 4.2 能力清单（含参数、粒度、冷却建议、撤销支持）
+
+> 参数值大多换算自 Ashfolk `content/powers.ts`（米→格）或基线草案 01/11；带 `[设计]` 的为本文建议默认。冷却默认 0 或标出（`[设计]`，可在 `world-rules` 由玩家调整，与 Ashfolk `content/world-rules.ts:5-55` 的"世界规则可调"同一思路）。
+
+**A. 地形画笔（经 `WorldMap::edit`，撤销 = 回滚到命令前快照）**
+
+| id | 参数（默认/范围） | 粒度 | 效果与锚点 |
+|---|---|---|---|
+| `raise` | `radius 18–75 格 (默认 30)`, `strength 0–1000 (600)` | 拖动笔刷，余弦衰减 `0.5+0.5cos(d/R)` | 每 tick 抬升 `(14+0.25×radius_m)×(strength/0.6)×dt`（Ashfolk `land-powers.ts:20-24` 的公式，换算 dm）；触发 `rehydro` 分帧（WX-05） |
+| `lower` | 同上 | 同上 | 下挖；不得低于 `sea_level_dm − 255`（`water` 的 u8 容量）；旱湖床沙→土（Ashfolk `firmUpDriedLakebed`） |
+| `flatten` | `radius/strength` | 拖动 | 向落笔点高度插值并衰减 `carving`（Ashfolk `flattenTerrain`） |
+| `smooth` | `radius/strength` | 拖动 | 8 邻平均按 cosine 衰减（`smoothTerrain`） |
+| `paint_ground` | `material ∈ {meadow, dry_grass, forest_floor, sand, rock, snow, swamp, dirt}`, `radius` | 拖动 | 写 `biome`/`state.snow`/`ground_mod`（Ashfolk `paint` 的 8 种材质） |
+| `forest` | `density`, `radius`, `species ∈ {climate, 8 树种, bush}` | 拖动 | 按 `planting` 规则撒树（04 §5）；不得违反 `TREE_SPACING`；消耗 `released` 账本（非 `births`） |
+
+**B. 天气与水气（生成/修改 `WeatherCell`，或改 `WeatherState.manual`）**
+
+| id | 参数（默认/范围） | 粒度 | 冷却 `[设计]` | 效果 |
+|---|---|---|---|---|
+| `rain` | `intensity 0–1000 (700)`, `radius 28–100 格 (默认 45)` | 点/拖动；生成 `WeatherCell(Rain)` | 8 tick | `wetness`/`moist` 上升、火被浇灭；Ashfolk：`RAIN_PER_SECOND=1.2, RAIN_DOUSING=2, falloff=1−(d/R)²`（`element-powers.ts:15-17,82-102`）。本作换算为每 40 tick `moist += 18×w` |
+| `snow` | `intensity (600)`, `radius (45)` | 点/拖动 | 8 tick | 雪位上升（土地格）；水格跳过（Ashfolk `isWater` 跳过，`:104-128`） |
+| `fog` | `intensity`, `radius 40–120` | 点 | 20 tick | `WeatherCell(Fog)`：`sight_mult 0.45`、火/移动无影响 |
+| `lightning` | `ignition 0–1000 (900)`, `scatter 0–100 格 (8)`, `strikes 1–8 (1)` | 点 | 4 tick | 多道雷击，`scatter` 内随机偏移（`element-powers.ts:57-80`）；每道：半径 5 格点燃（概率）、半径 4 格个体伤、半径 5 格建筑点燃、半径 50 格动物受惊（Ashfolk 20/14/18/200 m ÷4）、半径 75 格内有部落则习得 `fire`（Ashfolk `TEACHING_DISTANCE=300 m`，`lightning.ts:9-17,51-59,89-114`） |
+| `lightning_storm` | `count 1–8 (5)`, `radius 35–100 格 (55)` | 点 | 40 tick | 环形间隔 4.2 tick 连续落雷（Ashfolk `BOLT_INTERVAL=0.42 s`，`great-elements.ts:8,62-70`） |
+| `heatwave` / `coldwave` | `intensity`, `radius (设计 32 格)` | 点 | 40 tick | 生成 `WeatherCell(HeatWave/ColdWave)`；`air_temp_c` 偏移；`moist` 变化 |
+| `drought` | `intensity`, `radius 24–48 格`，`ttl 1200–2400` | 点 | 80 tick | 生成 `WeatherCell(Drought)` + `Hazard(Drought)`；与 08 饥荒链衔接 |
+| `sandstorm` | `intensity`, `radius 24–64` | 点 | 40 tick | 能见度 0.35、`moist −10/40t`、`fire_mult 1.2` |
+| `set_weather` | `kind`（13 选 1）或 `automatic` | 全局（`target=None`，`center` 忽略） | 0 | 写 `WeatherState.manual`（对应 Ashfolk 的 `setWeather`）；`automatic` 恢复抽签 |
+
+**C. 灾变（生成 `Hazard` / 触发环境事件；撤销 = 回到命令前快照并清掉其衍生 `Hazard`/`ScheduledOp`）**
+
+| id | 参数（默认/范围） | 粒度 | 冷却 `[设计]` | 效果 |
+|---|---|---|---|---|
+| `fire` | `intensity (600)`, `radius 6–38 格 (默认 10)` | 拖动笔刷 | 0 | 区内 `ignite(strength×(1−d/R×0.6))`（Ashfolk `FIRE_BRUSH_STRENGTH=0.75, FIRE_EDGE_FADE=0.6`，`element-powers.ts:13-14,43-55`） |
+| `quake` | `magnitude 0–1000 (700)`, `radius 70–225 格 (默认 100)` | 点 | 60 tick | 3.5 节；地表抖动 + 倒树 + 建筑伤 + 个体伤 + `Cue::Hazard` |
+| `volcano` | `radius 15–65 格 (默认 30)`, `strength 0–1000 (600)` | 点，需旱地且不拥挤 | 120 tick | 3.4 节；`Refused`：非旱地/与现有火山半径和重叠 |
+| `tsunami` | `strength 0–1000`, 选海域/海岸 | 点 | 120 tick | 3.3 节 |
+| `flood` | `depth 1–32 dm (默认 12)`, `radius 8–40 格`, `ttl 40–400` | 点/拖动 | 40 tick | 3.3 节；可覆盖已有洪水（取 max） |
+| `meteor` | `crater_radius 10–80 格 (默认 35)`, `fall_ticks 5–60 (10)`, `ignites true/false` | 点 | 60 tick | 3.7 节 |
+| `meteor_shower` | `count 1–8 (5)`, `radius 55–120 格 (55)` | 点 | 120 tick | 每 55 tick 一枚（小弹坑 13 格），同 Ashfolk `meteor-shower` |
+| `tornado` | `lifetime 50–600 tick (200)`, `radius 11–35 格 (默认 16)`, `strength (700)` | 点，需岛上 | 60 tick | 3.6 节 |
+| `tornado_swarm` | `count 1–5 (3)`, `duration 50–400 tick`, `radius 40–90 格` | 点 | 120 tick | 多漏斗同时生成（Ashfolk `SWARM_FUNNEL_RADIUS=36 m → 9 格`，`great-elements.ts:13,86-97`） |
+| `hurricane` | `strength`, 选海面 | 点 | 200 tick | 3.6 节组合灾害 |
+| `plague` | `strain`（`plagues.ron` 条目，默认 1 条：lethality 0.5, infectivity 0.4）、`target = Settlement` | 点/目标聚落 | 200 tick | 3.9 节；`cured=false` 起步 |
+| `locust` | `radius 12–40 格`, `ttl 600–1200` | 点 | 120 tick | 3.9 节 |
+| `avalanche` | `strength`, 选雪山格 | 点 | 80 tick | 3.10 节；非雪山 `Refused` |
+| `nuclear`(可选彩蛋) | `radius 40–75 格 (40)` | 点 | 300 tick | 复用陨石 + 焦土 + 长期 `ground_mod=2`；不属于 01 §2.6 必备，默认在 `powers.ron` 标 `enabled=false` |
+
+**D. 生物/文明投放与干预**
+
+| id | 参数（默认/范围） | 粒度 | 效果与锚点 |
+|---|---|---|---|
+| `spawn_person` | `count 1–16 (1)`, `age ∈ {child, adult, elder}` | 点 | 投放计入 04 账本 `released`（04 §6.1 `CommandKind::Spawn`）；初始 `hunger=0.25`（05 §3.2 前作证据） |
+| `spawn_tribe` | `people 3–16 (7)` | 点，需平坦旱地 | Ashfolk `tribePower`；`Refused`："People need flat, dry land away from fire to settle here." |
+| `spawn_herd` | `species ∈ 04 动物`，`herdSize 2–12 (5)` | 点 | Ashfolk `herdPower` 模板；地形检查按物种（鹿/狼平地、岩羊岩地） |
+| `spawn_tree` | `species`（9 种） | 点/拖动 | 降级版 `forest` |
+| `spawn_building` | `kind`（07 建筑表） | 点，需合法地基 | 走 07 的放置校验；不绕过 `custody` 材料 |
+| `summon_myth` | `species ∈ {dragon, kraken, cyclops, vulture, jiao, roc}`，`count 1–2` | 点 | 见 5.4；`hunger=0.45`；每图同类上限见 `species.ron` |
+| `inspire` | `strength 0–1000 (500)` | 最近聚落 | `knowledge += upcoming.cost × strength`（Ashfolk `INSPIRATION_REACH=600 m → 150 格`，`INSPIRATION_FAITH=5`，`life-powers.ts:20-21,116-151`） |
+| `abundance` | `radius 30–100 格 (60)`, `strength (600)` | 点 | 灌木结果、最近聚落 `stock.berries += 15×s`、`faith +8`（Ashfolk `life-powers.ts:16-19,85-114`）——可作"救济"退出 08 饥荒 |
+| `heal` | `radius 15–50 格` | 点 | 区内人 `health=1, hunger=min(hunger,0.2), warmth=1`（Ashfolk `healingPower`）；对瘟疫聚落 = 治愈 |
+| `harm` | `radius 15–50`, `damage 1–100` | 点 | 对区内个体扣血（`DeathCause::Accident`）；用于 01 §2.6「伤害」 |
+| `fund` | `target ∈ Settlement/Realm`, `amount` | 目标 | 向 08 的库存/国库注入一批资源（记 `released` 外部注入）；对应 01 §2.6「资助」 |
+| `mediate` | `target ∈ Realm / Realm 对` | 目标 | 08 外交：临时降低 `grievance`/停战 N tick；对应 01 §2.6「调停」 |
+
+**E. 信仰/神话/时间/组合**
+
+| id | 参数 | 粒度 | 效果 |
+|---|---|---|---|
+| `bless` / `curse` | `blessing_id`（`blessings.ron`），`target` 或 `radius` | 点/目标 | 5.6 节；祝福/诅咒 Modifier |
+| `consecrate` | `faith_id`（或按地域自动），`radius 12–40` | 点 | 生成/升级圣地（07 建筑）；改变该聚落 `Favor` 与传教权重 |
+| `relic_grant` / `ruin_relic` | `relic_id`, `target` | 目标/点 | 5.5 节 |
+| `doom_start` | `doom_id`, `target None` | 全局 | 5.7 节；开始后不可撤销（`Refused(NotAllowedInState)`） |
+| `pause` / `step(n)` / `speed(v)` | `n 1..=1000`；`v ∈ {1,2,5,10,25,50,100}` | 全局 | 草案 12 §5 `CommandKind::{Pause, Step, Speed}`；控制面，不进世界哈希与回放随机 |
+| `undo(n)` | `n 1..=64` | 全局 | 草案 12 §9；见 4.6 |
+| `combo` | `combo_id`（`combos.ron`：如 `wrath` = quake→tsunami→storm；`plague_war` = plague+locust；`ragnarok` = doom） | 全局/点 | 按顺序调度多个 `PowerOp` 的糖，不新增模拟语义 |
+
+### 4.3 冷却、消耗与限额模型
+
+```ron
+// assets/powers.ron 片段（每个能力一条）
+PowerDef(
+  id: "volcano", category: "cataclysm", handler: "spawn_hazard:volcano",
+  radius: Range(default: 30, min: 15, max: 65, unit: "cells"),
+  strength: Range(default: 600, min: 0, max: 1000, unit: "permille"),
+  cooldown_ticks: 120,            // [设计]；0 = 无冷却
+  charges: None,                  // None | Charges { max: 3, recharge_ticks: 400 }
+  faith_cost: None,               // None | Faith { deity: "any", favor: 20 }
+  max_active_per_kind: 4,         // 同 kind Hazard 同时数
+  require: [DryLand, NotCrowded(radius)],
+  preview: PreviewKind::Circle { show: [RefuseReasons, Radius, AffectedEstimate] },
+  undoable: true,
+  icon: "icon_power_volcano",     // 11 §4.4；注册表 → 图标清单测试（14 §2）
+)
+```
+
+- **冷却**在 `apply_commands` 中校验：`PowerState.last_used: BTreeMap<PowerId, Tick>`（随存档、进 `world_hash`）；`on_cooldown` 返回 `Refused(OnCooldown{until})`；冷却不因暂停/读档"走掉"（按 tick）。
+- **消耗**默认 `None`：保持 WorldBox 式"无成本自由创造"（`docs/command-reference.md:39,48` 里 `invoke_power` 没有成本参数）。可选开启 `charges` 或 `faith_cost` 作为"世界规则"（在 `world-rules` 中可开关，开关属于 `data_hash`）。
+- **限额**：`max_active_per_kind` + `MAX_HAZARDS` + `MAX_WEATHER_CELLS` 三层；超限 `Refused(TooManyHazards)`，不静默丢弃（对应 13 §"失败也进冷却"与 12 的全序语义）。
+- **持续时间不由"按住鼠标"驱动**：WorldBox 的持续神力靠每帧重触发（`docs/game-api-notes.md:237-244`），没有强度参数——草案 15 M10 的教训明确说"神力按帧触发在高倍速下次数与模拟步脱钩，要改为按模拟步触发"（草案 17 `:64`）。本设计用 `ttl`/`duration` 与 `strength` 参数一次成灾；`pulses` 仅作为外部 AI 接口（如 worldbox-mcp）的兼容糖，映射为对 `Aim::Drag` 的多段采样，不进入模拟语义。
+
+### 4.4 WorldBox 内部 `GodPower` 模型与映射
+
+`repos/32-worldbox-mcp/docs/game-api-notes.md` 是第三方对 WorldBox 0.51.2 的反编译笔记（非官方、非源码，证据等级为"中"）。要点：
+
+- `GodPower` 资产有 5 个可驱动委托：`click_action`/`click_brush_action`（`bool(WorldTile, string)`）、`click_power_action`/`click_power_brush_action`（`bool(WorldTile, GodPower)`）、`toggle_action`（`void(string)`），另有未驱动的 `click_special_action`（`:193,308-316`）。drops/bombs 家族（rain, fire, bomb, volcano, plague, acid）用 `click_power_action`；**游戏没有强度参数**，持续效果是输入层每帧重触发（`:237-244`）。
+- 笔刷在委托内部展开：委托读 `Config.current_brush_data` 并调 `MapBox.loopWithBrush`，遍历 `BrushData.pos`（`:207-212`）。半径通过克隆 `circ_<N>` 笔刷注入（`:216-229`）；桥支持 `radius 1–50`（`PowerDelegateSelector.cs:25-28`）。
+- 开关类神力是全局 on/off（`is_toggle`，x/y 忽略）；`list_powers` 的 `supports_radius`/`is_toggle` 由与执行同一个选择器探针推导（`reports/32-worldbox-mcp/ESSENCE.md` 精华 6）。
+- 脉冲/拖动 = 每帧一次委托 + 线性插值 + 25 s 软预算 + 四类停止（`turn_ended|world_changed|deadline|error`）并返回部分聚合（`ESSENCE.md` 精华 8；`docs/command-reference.md:48`）。
+- 库存 339 个神力（`docs/command-reference.md:39`）；`AssetManager` 还有 `spells`/`disasters`/`terraform` 等未接库（`docs/game-api-notes.md:45-66`）。
+
+| WorldBox 概念 | 本设计对应 | 取舍 |
+|---|---|---|
+| 5 种委托 | 一个 `handler` 枚举 + `PowerDef.require/preview` 数据 | 委托函数指针不可序列化、不可预览；我们用"数据描述 + 单一分发" |
+| `Config.current_brush` 全局隐式半径 | `PowerOp.radius` 显式字段 | 避免全局可变状态并发干扰（WorldBox 靠全部主线程串行规避） |
+| 无强度参数 | `PowerOp.strength`（0–1000） | 没有强度就无法做"小雨/暴雨"与平衡；但默认值保持简单 |
+| `pulses`/拖动 | `Aim::Drag{to}` + 天气体沿路径生成/移动 | 跨 tick 语义显式、可存档 |
+| toggle（全局开/关） | `set_weather(manual/automatic)`、`world-rules` 开关 | 全局规则与神力分离，规则改 `data_hash` |
+| 每帧重触发 | 显式 `ttl` + tick | 修复高倍速脱钩（草案 15 M10） |
+| `isTemplateAsset` 过滤 `$`/`_` | `wb_data` 校验器拒绝未知字段、模板 id 以 `_` 开头且不进注册表 | 防内容漂移 |
+
+### 4.5 Ashfolk 与 Stella Dei 的改场工具
+
+**Ashfolk**（`repos/01-ashfolk/src/simulation/powers/`，29 个神力）：
+- 统一签名 `PowerHandler<Id>(target: PowerTarget{seconds, strokeStartHeight, x, z}, parameters, services) -> PowerOutcome`（`power-handler.ts:9-41`）；参数由 zod schema 定义并带默认值/范围/标签供参数面板自动生成 UI（`content/powers.ts:27-587`；`reports/01-ashfolk/REPORT.md:330`）。
+- `seconds` 是本次调用覆盖的真实时长（点按 0、笔刷为帧 dt），所以 `raise/lower` 抬升量 `= (14 + 0.25×radius) × (strength/0.6) × seconds`（`land-powers.ts:20-24,63-78`）；`beginStroke` 在起点先施加 `FIRST_STROKE_SECONDS = 1/30` 秒。**问题**：用墙钟秒推进，暂停时拖笔刷仍会塑形（`simulation.ts:732-742`、`reports/01-ashfolk/REPORT.md:331`）。本设计改为命令内的固定 tick 量或 `Aim::Drag` 每 tick 采样。
+- 地形原语：`brushFalloff(d,R)=0.5+0.5cos(d/R·π)`、`raiseTerrain`（连带 `firmUpDriedLakebed`）、`flattenTerrain`、`smoothTerrain`、`carveCrater`、`swellCone`、`shakeTerrain`（`terrain-editing.ts:74-76,91-142,144-164,185-220,275-332`）；每次改高度调 `world.finishHeightEdit` 使 `heightVersion += 1` 并标脏。本设计把"改高度"收敛为 `TerrainEdit` 批 + `edit` 一次 revision，由 `EditLog` 通知（草案 03 §7.3）。
+- 注册分散代价：作者自述新增一个神力要改 4 处（`content/powers.ts`、`power-registry.ts`、`power-icons.ts`、图标资产映射），元素交互按"对"硬编码（`docs/plan.md:48-79`，`reports/01-ashfolk/REPORT.md:418`）。本设计：**单一** `powers.ron` + `handler` 枚举；图标名写在条目里、测试清单由注册表生成（草案 14 §2 已有此要求）。
+
+**Stella Dei**（7 个编辑器式工具，`reports/05-stella-dei/REPORT.md:293-305`）：`EmitWater`/`DrainWater`/`PlaceVegetation`/`PlaceLife`/`RaiseTerrain`/`LowerTerrain`/`None`；`RaiseTerrain` 对选中点 `elevation += 0.4`、6 邻居 `+=0.2`，上限 `radius+20`（`play.zig:633-642`）；`Deluge` 面板把 `waterVaporMass` 全量注入 5,000,000。特点：**作用的是连续场（温度/水/水汽/植被）而非格对象**，立即触发全量重算（`play.zig:684-692`）。可取的点：工具只改场、物理自己传播（天气体也是"改天气场，让模拟自己降水/起火"）；不取的点：无命令记录/无预览/无撤销、GL 耦合无法无头（`reports/05-stella-dei/SUMMARY.md` 避坑）。
+
+### 4.6 撤销与回放
+
+- 草案 12 §9：`History` 以 8 KiB 不可变页内容寻址，`snaps: BTreeMap<Tick, SnapshotRef>`，`cap_pages = 4096`（32 MiB），`undo(n)` 取倒数第 n 个根、`split_off` 丢弃分叉、`on_undo` 清理 `facts.tick > target`、`motions`、`pending` 并 `epoch+1` 作废在途（`:383-418`）。草案 11 `:515` 规定"只撤销玩家命令（投放、神力、拆除），不撤销模拟自身演化"。
+- 本设计的落实：每条成功 `PowerOp` 在 `apply` 完成后向 `History` 压一个根（`history.snap(tick, world)`）；`Undo(n)` 回滚到目标根，**天然**清掉该命令产生的 `Hazard`/`WeatherCell`/`ScheduledOp`/`TerrainEdit`（因为它们在世界状态与 `History` 快照里）。`HazardId`/`WeatherId` 的高水位随快照回滚（否则回放无法逐字节一致）；`History` 之外不得有随机状态残留（RNG 是 `(seed, sys, entity, tick, salt)` 纯函数，无需保存）。
+- 禁止：撤销"自然产生"的灾害（没有对应命令，`History` 里没有根）；只能通过神力"解除/取消"（`CancelHazard`），或撤销到包含该自然灾害之前的根（会连带撤掉之后的玩家命令——UI 应提示）。
+- 回放：`PowerOp` 作为 `Command` 入回放日志（草案 12 §5），`replay --seed --ticks --commands script.jsonl` 重放；预期新增测试 `replay_hazards_threads_1_vs_8`、`replay_undo_after_meteor`、`replay_storm_batch_1_2_5`。`world_hash` 必须覆盖 `Hazards`、`WeatherState`、`WeatherCell`（按 id 排序）、`PowerState.last_used`（若冷却影响行为）；不进哈希：渲染缓存、派生的 `Cue`（当 tick 清空）、`fx` 队列。
+
+### 4.7 神力命令状态机与预览/执行
+
+```text
+ 视图：PowerTool 选中 → radius 光标 → 悬停：只读 resolve()（返回 bbox + affected 估算 + Refuse 原因）→ 显示命中预览/红圈
+        │ 按下 / 拖动（每 tick 采样） / 松手
+        ▼
+ Command{seq} ──▶ 阶段1 apply_commands ──▶ 去重(seq<=last_seq → Duplicate)
+        │
+        ├─ resolve() 失败 ──▶ Refused(reason) ──▶ Fact::PowerRefused ──▶ HUD 提示原因（01 §2.6）
+        │
+        └─ resolve() 成功 ──▶ 检查冷却/限额/信仰成本 ──▶ 成功：apply()
+                                   │                        ├─ 立刻类：edit 批 / 改 field / spawn
+                                   │                        ├─ 持续类：Hazards.spawn(Pending→…)/WeatherCell
+                                   │                        ├─ 延迟类：ScheduledOp{at_tick}
+                                   │                        └─ 记录 History 根 + Fact::PowerUsed
+                                   └─ 超限/冷却中 ──▶ Refused(TooManyHazards/OnCooldown{until})
+```
+
+```rust
+// wb_sim::power
+pub fn apply_commands(w: &mut World, cmds: &[Command]) {
+    for c in cmds { // 已按 seq 升序；去重
+        if c.seq <= w.last_seq { w.receipts.push(Receipt::Duplicate(c.seq)); continue; }
+        w.last_seq = c.seq;
+        match &c.kind {
+            CommandKind::Power(op) => {
+                let r = powers::resolve_and_apply(w, op, c.seq);
+                w.receipts.push(r);
+                w.history.snap(w.tick, w);   // 只对 Applied 压根（草案 12 §9）
+            }
+            // Pause/Step/Speed/Undo/Load/SwitchWorld/Export 同草案 12 §5
+            _ => { /* 草案 12 既有分派 */ }
+        }
+    }
+}
+
+// 纯函数：预览与执行共用（返回"做什么"而非"已经做了"）
+pub fn resolve(w: &World, op: &PowerOp, tick: Tick) -> Result<Resolution, RefuseReason> {
+    let def = &w.data.powers[op.power];
+    if !in_bounds(op.center, w.map.size()) { return Err(RefuseReason::OutOfBounds); }
+    if let Some(until) = w.power_state.cooldown_until(op.power) { if tick < until { return Err(RefuseReason::OnCooldown { until }); } }
+    if w.hazards.count_kind(def.hazard_kind()) >= def.max_active_per_kind as usize { return Err(RefuseReason::TooManyHazards); }
+    for req in &def.require {
+        if !check_require(w, op, req) { return Err(req.refuse_reason()); }
+    }
+    Ok(build_resolution(w, op, def))   // 纯计算，不写 world
+}
+```
+
+### 4.8 验收测试（神力）
+
+| 编号 | 组 | 构造 | 断言 |
+|---|---|---|---|
+| T-PW-01 | 触发 | `PowerOp::Volcano` 于旱地、`strength=600` | 回执 `Applied{affected>0, hazard:Some}`；`History` 根数 +1；`Fact::PowerUsed` 恰一条 |
+| T-PW-02 | 阻止 | 同命令但落水格 | `Refused(NotOnLand)`，无 `Hazard`、无 History 根、`Fact::PowerRefused{reason: NotOnLand}` |
+| T-PW-03 | 预览一致 | 同一世界同一 tick，先 `preview()` 再 `apply()` | `preview.affected == apply.receipt.affected`、`preview.bbox` 与实际 `EditLog` bbox 一致 |
+| T-PW-04 | 冷却 | 连续两次 `volcano` 同 tick | 第二次 `Refused(OnCooldown{until})`；到 `until` 后成功 |
+| T-PW-05 | 上限 | 连续生成 33 个 `Hazard`（不同 kind/半径） | 第 33 个 `Refused(TooManyHazards)`；`Hazards.list.len() == 32` |
+| T-PW-06 | 撤销 | 施放 `meteor` 待其落地后再 `Undo(1)` | `world_hash` 等于"未施放 meteor"的分支（同 tick 重放对照）；无残留弹坑/火/`Hazard` |
+| T-PW-07 | 撤销边界 | 自然灾害（自然雷击）发生后 `Undo(1)` 到命令前 | 事件被回滚到目标 tick 之前（按 `facts.retain(tick<=target)`）；之后事实重新演化一致 |
+| T-PW-08 | 回放 | 含 10 种神力（含落雷/陨石/龙卷风/火山/海啸/瘟疫/末日）脚本，threads 1 vs 8、batch 1/2/5 | `world_hash` 相同；首个分歧定位格式 `diverge tick=… phase=… entity=Hazard(id) …`（草案 12 §10） |
+| T-PW-09 | 输入校验 | `radius=0`（用默认）、`strength=0`、越界 center、未知 `PowerId`（加载期拒绝）、`params` 超范围 | 越界 `OutOfBounds`；超范围 `InvalidParams` 或 clamp（由 `Range` 的 `clamp` 标志决定并写进 `validate()`；默认 `InvalidParams` 以防静默） |
+| T-PW-10 | 参数面板 | 从 `wb_data` 读 `PowerDef` 生成 UI 控件 | 每个 `Range` 都有 default/min/max/unit；注册表测试断言每个 power 有图标、三组测试（14 §2） |
+
+### 4.9 证据锚点
+
+- 草案：`12-确定性存档与重放.md:215-238`（`CommandKind::Power(PowerOp)`、去重）；`:383-418`（撤销）；`11-UI与图标设计规范.md:314-331`（14 项必备神力图标）、`:515`（只撤销玩家命令）；`01-需求与约束.md:66-68`（神力清单与四项必填）；`17-参考资料与学习清单.md:64`（按模拟步触发）。
+- worldbox-mcp：`repos/32-worldbox-mcp/docs/game-api-notes.md:187-244,308-320`；`repos/32-worldbox-mcp/docs/command-reference.md:39,48`；`reports/32-worldbox-mcp/ESSENCE.md:45-66`；`reports/32-worldbox-mcp/REPORT.md:737`（"新增 GodPower 资产即可被发现/执行"的最小侵入点）。
+- Ashfolk：`repos/01-ashfolk/src/simulation/powers/power-handler.ts:9-41`；`power-registry.ts:36-77`；`content/powers.ts:27-587`；`world/terrain-editing.ts:74-164,275-332`；`simulation.ts:644-648`（墙钟）；`reports/01-ashfolk/REPORT.md:327-339,418`。
+- Stella Dei：`reports/05-stella-dei/REPORT.md:293-305`；`repos/05-stella-dei/src/states/play.zig:87-99,616-653,633-642`。

@@ -156,8 +156,8 @@ Widelands 的“经济（Economy）”不是资源池，而是**一组相互连�
   - 若是水路（waterway）且 `ww == wwWORKER` 则跳过（`289-291`）；
   - 边权基础为 `road->get_cost(...)`，加上拥堵项：`nb_cost += nb_cost * (wait_a + wait_b) / 2`，其中 `wait = get_waitcost()`（`flag.h:105-107`，返回 `wares_.size()`，即旗面上堆了多少货；`296-303`）；
   - 港口（PortDock）有独立的 `PortDock` 分支（`310-315`），落水/船运的接入点。
-- **加货**（`Flag::add_ware`，`443-473`）：若 `wares_.size() >= capacity` 且没有建筑、不是终点，则只入 `capacity_wait_` 队列等待；否则 push `PendingWare`，priority 计算：`steps<3` 加 2，`steps==3` 加 1，再加 request 的 `get_normalized_transfer_priority()`（`453-466`）。`PendingWare` 结构见 `flag.h:209-214`：`ware`（`OPtr`）、`pending`（是否已被 carrier `ack` 认领）、`priority`、`nextstep`。
-- **唤醒容量等待**（`wake_up_capacity_queue`，`570-578`）：当有货被取走，按 FIFO 从 `capacity_wait_` 取下一个入 `wares_`。
+- **加货**（`Flag::add_ware`，`443-473`）：断言 `ware_filled_ < ware_capacity_`，把 `PendingWare` 追加进 `wares_` 数组（初始化 `pending=false, nextstep=nullptr, priority=0`），priority 计算：transfer 剩余步数 `<3` 加 2、`==3` 加 1，再加 request 的 `get_normalized_transfer_priority()`（`453-466`）；随后 `ware.set_location(egbase, this)`，并在 `Game` 下调用 `ware.update(*game)`（它会按需 `call_carrier()`）。`PendingWare` 结构见 `flag.h:208-213`：`WareInstance* ware`、`bool pending`、`int32_t priority`、`OPtr<PlayerImmovable> nextstep`。
+- **容量与等待**：旗的货物容量 `ware_capacity_ = 8`（`flag.h:227-229`）；`capacity_wait_` 并不是货队列，而是**等待旗容量的工人（bob）FIFO**（`std::deque<OPtr<Worker>>`，`flag.h:236`；“The capacity queue is a simple FIFO queue”，`flag.cc:422-440` 的 `wait_for_capacity`/`skip_wait_for_capacity`）。`wake_up_capacity_queue`（`570-578`）在 `fetch_pending_ware` 取走货后被调用：弹出一个 worker 调 `wakeup_flag_capacity`，成功即停止。货物本身不会溢出到等待队列——搬运工放下货前要检查旗是否有容量（`has_capacity()`，`flag.cc:418-420`），否则让工人等。
 - **ack_pickup / cancel_pickup**（`502-565`）：搬运工来取货时 `ack_pickup` 选 `pending==false` 且优先级最高的 `PendingWare`，把它 `pending=true` 且 **优先级自增（上限 16）**——这实现了“被取过后如果又放回来，会优先被再次看上”的高优先级保活；`cancel_pickup` 在搬运失败时把该货重新 `pending=false`，选优先级最低的。两者的选择都要求稳定，否则会 desync；源码用线性扫描（上限 8 个元素，开销可忽略）。
 - **`fetch_pending_ware`**（`587-617`）：搬运工真正从旗上取货时调用；优先取已 ack 的（`pending==true`）并从前到后用 `memmove` 删除。
 - **`call_carrier`**（`711-791`）：尝试让“当前旗的搬运工”（若果旗连着建筑，建筑有工人）或“路上的搬运工”来取货：先检查缓存 `(carrier, ware)` 短路（`733-735`）；建筑→`fetch_from_flag`（`741-751`）；旗→`road->notify_ware`（`754-788`）；若唤不醒则置 `pending=true`（`787`），留给之后 `update_wares`（`793-811`）再试。`always_call_for_flag_` 的注释说明“双路场景下必须每次都调”。
@@ -212,7 +212,7 @@ Widelands 经济**没有全局锁/条件变量等待**，所以不存在传统�
 | 经济图瞬断/重连竞态 | 合并即时、分裂延迟 + 转移路径每一步重算，失败触发 `check_split` | `economy.cc:127-154`、`156-214`；`transfer.cc:149-155` |
 | 请求饿死 | `balance_requestsupply` 允许优先级 0 的队头出队；`ack_pickup` 把已确认货优先级一路加到 16；`check_imports` 每轮每 request 至多换一次（防抖动） | `economy.cc:959`、`1361`；`flag.cc:515-522` |
 | 长路径步数回绕 | `check_imports` 显式跳过 `steps_left > 阈值` 与 `UINT32_MAX` 回绕 | `economy.cc:1329-1340` |
-| flag 溢出 | `ware_capacity_=8`，多余入 `capacity_wait_` FIFO；`fetch_pending_ware` 优先已 ack | `flag.h:227-229`；`flag.cc:428-441,587-617` |
+| flag 溢出 | `ware_capacity_=8` 且 `add_ware` 有断言；搬运工放货前检查 `has_capacity()`，满时工人进 `capacity_wait_` FIFO 等待，取货后 `wake_up_capacity_queue` 叫醒；`fetch_pending_ware` 优先已 ack | `flag.h:227-236`；`flag.cc:418-441,570-617` |
 | 并发建经济 | `Player::create_economy` 与 `Flag` 构造都在 kObjects 锁内；`Economy` 自身不提供锁，靠调用者持有逻辑线程 | `player.cc:1175-1187`；`flag.cc:122` |
 | 无路可走 | 真实 `Transfer` 失败 → `transfer_fail` 重新安排 request；日志 `log_warn` | `request.cc:479-484` |
 | 见到的真实缺陷 | `handle_active_supplies` 找不到仓库时 `return`（应为 `continue`？） | `economy.cc:1222-1226` |

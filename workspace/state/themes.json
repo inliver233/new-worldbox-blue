@@ -60,7 +60,7 @@
       "slug": "architecture-paradigms",
       "title": "架构范式对比：ECS vs Actor vs 数据驱动 vs OOP",
       "file": "synthesis/themes/04-architecture-paradigms.md",
-      "status": "pending",
+      "status": "dispatched",
       "key_projects": [
         "14-space-station-14",
         "02-gaia-maker",
@@ -73,7 +73,9 @@
         "23-thrive",
         "27-neighborly"
       ],
-      "guide": "各范式在真实模拟游戏中的落地形态、解耦机制（定向事件/总線/组件引用/原型/脚本）、系统爆炸治理、何时混合使用、自研引擎的推荐架构与迁移路径。"
+      "guide": "各范式在真实模拟游戏中的落地形态、解耦机制（定向事件/总線/组件引用/原型/脚本）、系统爆炸治理、何时混合使用、自研引擎的推荐架构与迁移路径。",
+      "agent": "a9104aeefa7acce1e",
+      "started_at": "2026-12-17T10:06:54.611Z"
     },
     {
       "id": "05",

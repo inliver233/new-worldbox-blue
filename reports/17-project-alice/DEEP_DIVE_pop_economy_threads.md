@@ -167,6 +167,13 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 
 **观察**：作者把“高频大数组”交给 dcon/ve，“小列表、查找表、事件队列”交给标准容器与 `unordered_dense`。这种分层边界清晰，但副作用是**存在两套生命周期语义**（dcon 的序列化/compact 与 std 容器的普通 POD），跨存档/热重载时哪些需要手工重建（如 `nations_by_rank` 的排序缓存）要靠 `regenerate_unsaved_values`/`restore_unsaved_values` 手工维护（`economy.cpp:5987-6030`、`province.cpp:727-758`、`nations.cpp:145` 的 `update_cached_values`、`province.cpp:702-711`）。
 
+### 1.12 内存与缓存友好的四点观察（定性）
+
+1. **关系遍历是随机访问集合**：每个 relationship 生成一个从属对象的“目标 id 列”和一个反向链表，迭代一条关系序列时要在两张表间跳跃；因此热路径（如 economic 每日循环）尽量先用 `ve::contiguous_tags`/`partial_contiguous_tags` 把“连续 id 的一块”交成 SIMD 向量，而不是用关系迭代器逐元素查。`[推断]`
+2. **`demographics` 数组的稀疏性**：`province/state/nation` 上的 `demographics` 数组大小 = `26 + 2×N_pop_type + …`（`demographics.cpp:150-153`），而一个省的 pop 往往只覆盖其中很小一部分组合，但它是按 float 全量存的；`alt_copy_demographics`、`sum_over_demographics` 都是全量拷贝/累加。`[实证]`（全量遍历）+ `[推断]`（稀疏浪费）
+3. **136 处 bitfield**：把布尔 flag 挤进 64 位字减少 `pop`/`province` 的行宽，但每次读都要掩码移位；读代码时 `province_get_is_overseas` 这类访问器本身无成本，调试打印则要小心位域宽度。
+4. **并行 scratch 托管到 dcon**：把 `nation_commodity_float_buffer_1/2/3` 等当作 per-tick 复用缓冲，省了每 tick 分配，但也把“全局可变状态”引入了本应无状态的计算函数（§4.5 #3）。`[推断]` 若重写，倾向把 scratch 作为显式参数传入（`scratch&`），而不是藏在 `state.world` 里。
+
 ---
 
 ## 2. POP 系统
@@ -744,6 +751,49 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 - 代价：跨格汇总必须显式 buffer + 归约，代码里到处是“阶段标记 + buffer 命名”的仪式；
 - 换来的是：几乎线性扩展的每日经济 tick 与确定性的 MP。
 
+### 4.10 并行扇出的层级结构（文字调用图）
+
+```
+game thread: single_game_tick()
+├─ parallel_for(0,7)        POP 计算（ideology/issues/promotion/assimilation/migration×3）
+├─ parallel_for(0,7)        POP 应用（militancy/consciousness/growth/...）
+├─ [串行] apply_* + compact
+└─ parallel_invoke
+   ├─ 主逻辑
+   │  ├─ parallel_for(0,15)  15 项每日任务（含 update_employment）
+   │  ├─ economy::daily_update
+   │  │  ├─ parallel_for(0,10) / parallel_for(0,6) / parallel_for(0,5)（阶段并行）
+   │  │  ├─ parallel_for(0,labor::total)
+   │  │  ├─ parallel_for(1,total_commodities)
+   │  │  ├─ execute_parallel_over_market
+   │  │  ├─ execute_parallel_over_pop
+   │  │  ├─ execute_parallel_over_province
+   │  │  ├─ for_each_nation_owned_province_parallel_over_nation ×3
+   │  │  └─ execute_serial_over_factory / execute_serial_over_market（串行点）
+   │  ├─ logistics::update_supply_routes_daily（parallel_for(0,16) + parallel_invoke 分桶）
+   │  └─ parallel_invoke ×3（recover_land_org / recover_naval_org / repair_ships）
+   └─ alt_regenerate_from_pop_data_daily
+      └─ alt_mt_regenerate_from_pop_data（按 current_date % 8 分组并行）
+```
+
+**读图要点**：并行层级只有“一层任务级 + 一层实体级”，没有嵌套的实体级并行（内层函数内部不再 `parallel_for` 实体切片）；唯一的嵌套是 `parallel_invoke` 包 `parallel_for`（`system_state.cpp:5135`）。`[推断]` 作者是在规避 TBB 的嵌套分区开销与线程超额分配——一个 8 核机器上 7+2 层的扇出刚好铺满，再多层只会让工作窃取争抢。
+
+### 4.11 为什么是 `parallel_for(0,15)` 而不是 15 个 `parallel_invoke`
+
+每日 15 项任务（§4.7）写成一次 `parallel_for(0, 15)` + `switch(i)`，而不是 15 个 lambda 的 `parallel_invoke`。`[推断]` 动机有二：
+
+1. **给动态调度留口子**：`parallel_for` 的区间可以被切成块，任一完成即可取下一个，避免长任务（如 `update_employment`）成为 straggler；
+2. **避免 lambda 捕获膨胀**：`parallel_invoke` 需要捕获 `state` 与局部量 15 次，`parallel_for` 只有一份 lambda。
+
+代价是可读性差，且调试器/原生栈里都看不到“第几项”的名字；`set_profile_point` 的 48 个点也说明作者是靠 profile 工具而非栈来定位阶段的。另一个后果是**这 15 项必须在语义上彼此独立**：它们不能有先后依赖，否则 `parallel_for` 的乱序完成会让结果不确定。实际检查 15 项（`system_state.cpp:5137-5195`）：`ai::refresh_home_ports`、`research_points`、`land_unit_average`、`ship_scores`、`naval_supply_points`、`recruitable_regiments`、`total_regiment_counts`、`update_employment`、`admin efficiency + rebel org`、`daily_leaders_update`、`party_loyalty`、`flashpoint_tension`、`ticking_war_score`、`dig_in`、`blockade_status`——表面上互不相干，但 `update_employment` 与其它项都读 `labor` 相关量，因此 `update_employment` 写入的字段必须不被同日其它 14 项读取；若新增任务依赖其中任何一项，就需要把它挪到 `parallel_for` 之外。`[实证]`（列表）+ `[推断]`（依赖分析）
+
+### 4.12 线程数与负载均衡
+
+仓库未见显式的线程池大小配置（`concurrency::` 在外部实现里）；`parallel_for` 传入的都是逻辑区间，块大小由实现决定。两个可见的“分块”线索：
+- `demographics.cpp:2113` 的 `executions_per_block = 16 / ve::vector_size` 与 `pexecute_staggered_blocks` 把 `16 * divisions` 作为 stride，等于假设向量宽 × 4～16 块的粒度；
+- `events.cpp` 与 `ai.cpp` 的 32 块按日轮转（`block_index = date.value & 31`），块数 32 与典型核数相匹配。
+`[推断]` 该项目默认在 4–16 核桌面上运行，粒度按“每核几十到几百个实体”设计，不是服务器级 NUMA 优化。
+
 ---
 
 ## 5. `docs/rules.md` 关键规则摘要（1850 行逆向笔记）
@@ -813,6 +863,35 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 
 **`src/common_types/constants_dcon.hpp`**：`max_combat_width = 30`（:52）、`max_building_types = 5`（:47）、`max_production_type_bonuses = 6`、`province_building_type {railroad, fort, naval_base, bank, university}`（:44）。
 
+### 6.3 劳动市场五档与统计枚举（`src/economy/economy_stats.hpp`）
+
+- `labor::{no_education=0, basic_education=1, high_education=2, guild_education=3, high_education_and_accepted=4, total=5}`（`:13-18`）——**省劳动市场按 5 档教育水平分别有 price/supply/demand/expected/actual 列**（§1.6 的 province labor 字段族按此展开），因此 `parallel_for(0, labor::total)` 是“每省 × 5 档”。
+- `pop_labor` 细分 10 类（`:28-42`），描述 POP 的“劳动类型”（农民、无教育劳工、接受文化的高教育……）；与 `signature_labor_type`（`demographics.cpp:3220-3247`）配合把 POP 映射到 5 档之一。
+- `economy_reason`（`:45`）枚举，用于标记经济数值变化原因（调试/统计用）。
+- 登记接口：`register_demand` / `register_intermediate_demand` / `register_domestic_supply` 各有标量与 vector 三态重载（`economy_stats.hpp` 的函数声明族；实现见 `economy_stats.cpp:37-49`、`:51`、`:169`、`:192`）。`[实证]`
+
+### 6.4 与 POP 相关的阈值/周期速查
+
+| 项 | 值 | 锚点 |
+|---|---|---|
+| 每日删除 POP 下限 | `size < 1.0f` | `demographics.cpp:4170-4178` |
+| 两年一次（4 月偶数年）删除小区块 | `size < 20.0f` | `demographics.cpp:4180-4188`；`system_state.cpp:5442` |
+| POP 量化 | 觉醒/好战 uint16(÷65535×10)、识字 uint16(÷65535)、就业 uint8(÷255) | `demographics.hpp:15-59` |
+| 满意度单 float 三段 | sat×3 / sat×3−1 / sat×3−2 | `demographics_templates.hpp:48-61` |
+| 好战衰减 | `alice_militancy_decay = 0.015` | `defines.hpp`；`demographics.cpp:2222` |
+| 觉醒衰减 | 硬编码 `×0.99` | `demographics.cpp:2300-2343` |
+| 议题变化率 | `issues_change_rate = 0.20` | `demographics.cpp:2552` |
+| 意识形态上限 / 议题上限 | 64 / 720 | `demographics.cpp:2422`、`:2565` |
+| 同化最小落盘量 | `0.001` | `demographics.cpp:3113-3116` |
+| 饥荒最大衰减 | `alice_max_starvation_degrowth = 0.0012` | `defines.hpp`；`demographics.cpp:2681-2737` |
+| 海外好战加成 | `alice_overseas_mil = 0.035` | `defines.hpp` |
+| 职业转换 urbanization 系数 | `min(1, urban_size/(pop+eps))` | `demographics.cpp:2848-2961` |
+| 焦点国 promotion 优先 | national focus | `demographics.cpp:2930-2932` |
+| 行政推动迁移基数 | `administration_base_push = 0.9` / `additional_province_weight = 0.1` | `demographics.hpp:233-234` |
+| 士兵人口转化 | `pop_size_per_regiment` | `military.cpp:6980-7050` |
+| 叛乱组织增长基数 | `org_gain_factor = 0.4` | `rebels.cpp:878-926` |
+| 升级为叛军的 militancy 门槛 | `mil_on_reb_move` | `rebels.cpp:288-301` |
+
 ---
 
 ## 7. 可迁移到自研 WorldBox-like 的模式
@@ -862,6 +941,11 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 18. **`expected` 与 `actual` 同时更新时先算 ratio 再写**，否则会读到已更新的另一侧（§3.4 的价格信心、§3.2 的 `price_ratio` 都是先把 current/next 存下再写）。
 19. **不要给一个市场内并行的同时再并行省**（嵌套）；Alice 的并行扇出固定为“外层任务级 parallel_for → 内层函数自己决定”，没有嵌套并行，以免 TBB 过度分包。
 20. **`ui_cache` 的 try_lock 返回 optional**：拿不到快照时 UI 必须容忍“这一帧没数据”，不要退化成阻塞锁。
+21. **`register_demand` 的 `assert(amount >= 0 && isfinite)` 在 release 下不存在**（`economy_stats.cpp:37-49`）：debug 里能当场抓到的 NaN/负需求，发布版会静默污染市场数组并传播到后续多日。`[推断]` 要长期维护，应把这类断言改成 clamp + 计数（或 at least debug-only 统计上报）。
+22. **`NDEBUG` 改变模拟行为**：`presimulate` 在 release 下只跑 2 步、debug 跑 730 步（`economy.cpp:1051-1070` 分支）——**“同一存档在 debug 和 release 下经济初值不同”**。这会让“只在 release 复现”的问题变成常态；复刻者若照搬这一手，务必把差异写进文档，或把步数改为纯配置、不依赖构建宏。
+23. **用“并行写另一个版本 + swap”的 alt 缓冲时，确保没有第三方也在写它**：`demographics_alt` 在 `parallel_invoke` 的 alt 分支被写（`system_state.cpp:5135`、`demographics.cpp:2038`），但 `alt_mt_regenerate_from_pop_data` 与 `alt_demographics_update_extras` 分属两个不同阶段（前者在 `parallel_invoke` 内，后者在 `swap` 之后 `system_state.cpp:5509`）——日程表一旦挪动就会变成双写者。
+24. **别把“分段并行”当成“随便拆”**：`system_state.cpp:5214-5224` 的 `parallel_invoke(recover_land_org, recover_naval_org, repair_ships)` 之所以安全，是三者的写入集合（陆军 org、海军 org、舰船 hp）不相交；新加一路前先列写入集合，而不是看名字是否“听起来无关”。
+25. **“非 dcon 的 std 容器状态”在存档/热重载时需要显式重建**：`nations_by_rank`、`connected_region_is_coastal`、各类 cached values 都在 `regenerate_unsaved_values`/`restore_unsaved_values`/`update_cached_values` 里手工维护（§1.11）；新增缓存字段时最容易漏掉这条。
 
 ---
 

@@ -195,3 +195,292 @@ Thrive 的 Patch 有两套人口：`gameplayPopulations`（局内实体/生成�
 2. 下次 `AutoEvoRun` 创建时，`AutoEvoRun` 构造器接收 `externalEffects`（从 `GameWorld.ExternalEffects` 传入并清空）[`AutoEvoRun.cs:52-70` 构造参数；`GameWorld.cs` 相关段]。
 3. `CalculateAndApplyFinalExternalEffectSizes` → `ApplyExternalEffects` 合并入 `RunResults`，随后统一 `ApplyResults` 写入模拟账本与时间线。
 
+
+---
+
+## 2. 生态位树（Miche）与选择压力
+
+### 2.1 节点结构与不变式
+
+`Miche`（`src/auto-evo/Miche.cs`）字段（`Miche.cs:28-53` 附近）：
+
+| 成员 | 类型 | 含义 |
+|---|---|---|
+| `Pressure` | `SelectionPressure` | 本节点要满足的选择压力；`Score<=0` 即整条分支剪掉 |
+| `Children` | `List<Miche>` | 子节点；空即叶 |
+| `Parent` | `Miche?` | 父节点，`AddChild` 时设置（`Miche.cs:180-189`） |
+| `Occupant` | `Species?` | 仅叶节点有意义：占据该生态位的物种 |
+| `locked` | `bool` | 调 `Lock()` 后禁止 `AddChild`（`Miche.cs:334-355`） |
+| `Readonly` | `bool` | `SetReadOnly()` 后递归置只读；只读树不允许 `InsertSpecies(..., dry:false)` |
+
+- `IsLeafNode()`：`Children.Count == 0`（`Miche.cs:97-100`）。
+- `GetOccupants(HashSet)`（`Miche.cs:156-168`）：有 `Occupant` 就加它并返回；否则递归子节点。
+- `BackTraversal(List)`（`Miche.cs:170-178`）：把自身插入 list 头部再递归父节点——返回从根到本节点的路径；叶能量分配时沿这条路径逐层取 `Pressure.Score`。
+- `DeepCopy()`（`Miche.cs:311-329`）：只复制 `Pressure` 与叶 `Occupant`，不复制 `Parent`、不复制压力状态；每次 `RunResults.AddNewMicheForPatch` 都会深拷贝一份（`RunResults.cs:118-134`），因为 `GenerateMiche` 生成的树是"模板"，而 `ModifyExistingSpecies` 要往结果树里插突变体。
+- `Lock()`/`SetReadOnly()` 与 `DeepCopy` 组合出两类树：**可写树**（`GetModifiableMicheForPatch`，供本 Patch 的 `ModifyExistingSpecies` 与后续顺序步骤使用）与**只读树**（`GetReadOnlyMicheForPatch`，供并发的 `MigrateSpecies` 做 dry 插入）。`InsertSpecies` 在 `Readonly && !dry` 时直接抛异常（`Miche.cs:216-217`）。
+- `GetHashCode()`/`Equals`（`Miche.cs:357-373`）把 `Occupant` 等可变字段哈希进去，源码留有 TODO（`Miche.cs:370`）：`Occupant` 改变后哈希会变。因此 `ModifyExistingSpecies` 在测试突变前专门"先快照叶的 `(Leaf, Occupant)` 再改"，并在注释里强调"因为 `Occupant` 参与哈希，必须保留叶引用"（`ModifyExistingSpecies.cs:224-226`、`347-359`），且 `DeepCopy` 后不再用旧树做哈希集合。
+
+### 2.2 每 Patch 动态建树（GenerateMiche）
+
+`GenerateMiche.GenerateMicheTree`（`GenerateMiche.cs:43-73`）固定骨架如下（括号内为权重；权重表见 `AutoEvoGlobalCache.cs:48-109`）：
+
+```
+Root(1)
+└─ MetabolicStability(10)
+   └─ GeneralAvoidPredation(1)
+      └─ EnergyConsumption(0.4)
+         └─ EnvironmentalTolerance(3)
+            ├─ Phosphate(0.03)
+            │  └─ Ammonia(0.03)
+            │     ├─ [Glucose] GlucoseConversionEfficiency(1.5) → GlucoseCloud(1.0)
+            │     ├─ [Iron 块] IronConversionEfficiency(1.5) → SmallIronChunk(2.0) / BigIronChunk(2.0)
+            │     ├─ [H2S/硫块] H2SConversionEfficiency(1.5) → MinorGlucoseConversionEfficiency(0.45)
+            │     │                  → MaintainGlucose(1.5) → [云/块] H2SCloud(1.0) / Small|Medium|LargeSulfurChunk(2.0)
+            │     ├─ [辐射块] RadiationConversionEfficiency(1.0) → RadioactiveChunk(1.0)
+            │     ├─ [光照 Ambient≥0.25] SunlightConversionEfficiency(1.5) → MinorGlucoseConversionEfficiency(0.45)
+            │     │                  → MaintainGlucose(1.5) → SunlightCompound(2.0)
+            │     └─ [温度 Ambient>60 且 !LAWK] TemperatureConversionEfficiency(1.5) → MinorGlucoseConversionEfficiency(0.45)
+            │                        → MaintainGlucose(1.5) → TemperatureSessility(1.0) → TemperatureCompound(2.0)
+            ├─ [每个玩家正在内共生的宿主] EndosymbiosisPressure(1.0) → 叶
+            └─ PredatorRoot(2.0)
+               └─ [若本 Patch 细胞物种数>1] MinorGlucoseConversionEfficiency(0.45)
+                  └─ [每猎物] PredationEffectiveness(prey, 8.0) → 叶
+```
+
+细节：
+
+- 各化合物分支的**根**是"转化效率"压力（`CompoundConversionEfficiencyPressure`），保证只有能把该化合物转成 ATP/葡萄糖的物种才能进分支；云/块/环境复合压力才是给能量的叶（`GetEnergy` 非零者）。
+- 建树时按 `patch.Biome` 检查：葡萄糖分支要求环境平均化合物里 `Glucose` 的 `Amount>0`（`GenerateMiche.cs:95-105`）；铁/硫/辐射分支要求对应 `Chunks` 的 `Density>0`（`107-129`、`131-167`、`169-182`）；光照分支要求 `Ambient >= 0.25`（`184-200`，注释 TODO：阈值应动态）；温度分支要求 `Ambient > 60` 且 `globalCache.HasTemperature = !worldSettings.LAWK`（`202-221`、`AutoEvoGlobalCache.cs:104`）。
+- 捕食分支：`supportedSpeciesCount` 是本 Patch 中 `MicrobeSpecies`/`MulticellularSpecies` 的数量；只有 `>1` 才把 `predationGlucose` 挂到 `PredatorRoot` 下（`GenerateMiche.cs:223-256`）。每个猎物挂一个 `PredationEffectivenessPressure(targetSpecies, 8.0)`；若目标物种是玩家且正在内共生（`targetSpecies.Endosymbiosis.StartedEndosymbiosis` 非空），则在 `EnvironmentalTolerance` 节点下直接挂一个 `EndosymbiosisPressure(endosymbiont, targetSpecies, 1.0)`（`243-249`）——注意这允许内共生体物种通过"作为内共生体"获得生态位，而不是靠捕食。
+- `PopulateMiche`（`GenerateMiche.cs:75-93`）：按 `patch.SpeciesInPatch.Keys` 逐个 `cache.ResolveSpecies`，非细胞物种跳过，逐个 `InsertSpecies(..., dry:false)` 填叶。空 Patch 直接返回空树。
+- 因此**树形随环境与在场物种变化**：例如没有光照的海底没有 Sunlight 分支；没有捕食者与猎物的单物种 Patch 没有 Predation 分支；玩家内共生会动态多出一个叶。
+
+### 2.3 插入算法（InsertSpecies）与相对分
+
+`InsertSpecies(species, patch, scoresSoFar, cache, dry, workingMemory, depth)`（`Miche.cs:213-309`）是 Miche 的核心：把物种插到"它能赢过的所有叶"，返回是否插入至少一个叶（dry 模式只回答"能否插入"）。
+
+逐行逻辑：
+
+1. 顶层（`depth==0`）若 `species` 不是 `MicrobeSpecies`/`MulticellularSpecies` 抛 `ArgumentException`（`Miche.cs:219-224`）——这是 `MacroscopicSpecies` 与 Miche 不兼容的硬边界（测试见 `test/auto_evo.tests/MacroscopicSpeciesCompatibilityTests.cs`）。
+2. `myScore = Pressure.Score(species, patch, cache)`；`myScore <= 0` 立即 `return false`（`Miche.cs:226-230`）——**硬约束剪枝**：只要任何一个祖先节点压力打分为 0/负，整条分支不可入。
+3. 若当前就是空叶（`IsLeafNode() && Occupant == null`）：非 dry 则 `Occupant = species`，`return true`（`232-238`）。
+4. 取当前深度的工作字典 `newScores = workingMemory.GetScoresAtDepth(depth)`；收集本子树所有现有占用者 `GetOccupants(workingMemory.WorkingHashSet)`（`240-243`）。
+5. 对每个现有占用者 `currentSpecies`，计算"新物种相对旧物种的分差"：
+   `added = Pressure.WeightedComparedScores(myScore, Pressure.Score(currentSpecies, patch, cache))`；
+   首次调用（`scoresSoFar == null`）直接 `newScores[old] = added`；递归时 `newScores[old] = (scoresSoFar 里已有分数) + added`（`246-273`）。注意 `newScores` 是**新草稿**，每层重新加和，不污染父层的 `scoresSoFar`。
+6. 若当前是叶且已有占用者：看 `newScores[Occupant]`，`>0` 则新物种胜出（非 dry 时替换 `Occupant`）返回 true；`<=0` 则不胜出（继续尝试子节点——但叶没有子节点，最终返回 false）。若字典里找不到占用者分数则打印错误（`Miche.cs:277-294`，TODO 承认这是已知问题）。
+7. 对每个子节点递归 `child.InsertSpecies(..., newScores, dry, workingMemory, depth+1)`；`dry` 时任一成功立即返回 true；否则遍历全部子节点，只要有一个插入即返回 true（`296-308`）。
+
+`WeightedComparedScores(newScore, oldScore)`（`SelectionPressure.cs:50-73`）：
+
+| 条件 | 返回值 |
+|---|---|
+| `newScore <= 0` | `-1`（硬失败） |
+| `oldScore == 0` 且 `newScore > 0` | `Weight` |
+| `newScore > oldScore` | `newScore / oldScore * Weight` |
+| `oldScore > newScore`（均>0） | `-(oldScore / newScore) * Weight` |
+| 相等 | `0` |
+
+[直译] 相对分是**乘法比值 + 符号**：超过旧物种给正分、不及给负分，权重是幅度系数；`new<=0` 直接 -1 保证整条路径被剪。`scoresSoFar` 把整条根→叶路径的相对分累加，只有总和 `>0` 才替换叶占用者。`Miche.cs` 的注释明确 `WeightedComparedScores` 不能被 `MichePopulation` 直接复用，因为"负数会破坏一切"（`MichePopulation.cs:360-361`）。
+
+### 2.4 全部选择压力（18 个文件）
+
+`src/auto-evo/selection_pressure/` 下共 18 个 `.cs`（含基类与两个非活跃类）。权重与实例化见 `AutoEvoGlobalCache.cs:48-109`。下表按"是否被 `GenerateMiche` 真正挂树"分类：
+
+| 压力类 | 权重 | 节点类型/能量 | 是否在树中 | 备注 |
+|---|---:|---|---|---|
+| `RootPressure` | 1（忽略） | 恒 1 / 能量 0 | 根 | `RootPressure.cs:43-51` |
+| `MetabolicStabilityPressure` | 10 | 阈值压力 / 能量 0 | 有 | 稳定代谢前置筛选 |
+| `GeneralAvoidPredationSelectionPressure` | 1 | 非阈值 / 能量 0 | 有 | 按全 Patch 捕食者算躲避分 |
+| `EnergyConsumptionPressure` | 0.4 | 非阈值 / 能量 0 | 有 | 单位能耗反比 |
+| `EnvironmentalTolerancePressure` | 3 | 非阈值 / 能量 0 | 有 | 总耐受分 |
+| `ReproductionCompoundPressure` | 0.03（磷、氨各一） | 非阈值 / 能量 0 | 有 | 繁殖原料获取分 |
+| `CompoundCloudPressure` | 1.0 | 叶 / 能量=云密度×量×2400 | 有 | 葡萄糖、硫化氢云 |
+| `ChunkCompoundPressure` | 2.0（多数）、1.0（辐射） | 叶 / 能量=pow(量,0.01)×密度×9e7 | 有 | 铁/硫/辐射块 |
+| `CompoundConversionEfficiencyPressure` | 1.5（多数）、0.45（次级）、1.0（辐射） | 非阈值 / 能量 0 | 有 | 转化效率 |
+| `EnvironmentalCompoundPressure` | 2.0 | 叶 / 能量=Ambient×乘数 | 有 | 光照(20000)、温度(100) |
+| `MaintainCompoundPressure` | 1.5 | 阈值 / 能量 0 | 有 | 维持化合物自给 |
+| `PredatorRoot` | 2.0 | 阈值 / 能量 0 | 条件 | 捕食资格 |
+| `PredationEffectivenessPressure` | 8.0 | 叶 / 能量=猎物人口×目标因子×0.1 | 条件 | 每猎物一个 |
+| `EndosymbiosisPressure` | 1.0 | 叶 / 能量=宿主人口×内共生体目标因子 | 条件 | 仅玩家内共生 |
+| `TemperatureSessilityPressure` | 1.0 | 阈值 / 能量 0 | 条件（温度分支） | 高温喜动 |
+| `AvoidPredationSelectionPressure` | — | 非阈值 / 能量 0 | **未实例化** | 仅存档反序列化与 UI 引用 |
+| `NoOpPressure` | 1 | 恒 0? / 能量 0 | **未实例化** | UI 占位（`NoOpPressure.cs:18` 构造 `base(1, [])`） |
+
+[归纳] `AvoidPredationSelectionPressure` 全仓库只有存档注册与 `FoodChainDisplay.cs:470` 等显示代码引用，`GenerateMiche` 从未创建它；对比 `GeneralAvoidPredationSelectionPressure` 才是现行实现（两者公式差异：前者单个捕食者 `2-p`/`1/p`，后者对全 Patch 捕食者求和）。`NoOpPressure` 同理由 UI 占位保留。
+
+### 2.5 逐压力公式
+
+以下均以 `Score(species, patch, cache)` 为单位（除注明外，符号 `be` = `cache.GetEnergyBalanceForSpecies(species, patch.Biome)`；`MAX_*` 为 `Constants` 中行为上限 400）。
+
+1. **RootPressure**：恒 `1`（`RootPressure.cs:43-46`）。
+2. **MetabolicStabilityPressure**（`MetabolicStabilityPressure.cs:46-99`）：
+   - `GetSpeedForSpecies(species) == 0` → 0；
+   - 单细胞：`be.FinalBalance > 0` → 1；否则若 `be.FinalBalanceStationary > 0` → `1 - Activity / MAX_SPECIES_ACTIVITY`；否则 0；
+   - 多细胞：按 `CellTypes` 逐细胞类型取 `GetEnergyBalanceForCellType`，任一 `FinalBalance < 0` 时：若该细胞 `FinalBalanceStationary > 0` 返回 `1 - Activity/MAX`，否则返回 0；全部非负返回 1（注释解释"ATP 是逐细胞的，且取细胞类型比逐个细胞快，与玩家看到的警告一致"）。
+   - `IsThresholdPressure = true`（`MetabolicStabilityPressure.cs:29`），阈值由 `AUTO_EVO_THRESHOLD_MICHE_MAX_SCORE` 控制。
+3. **GeneralAvoidPredationSelectionPressure**（`GeneralAvoidPredationSelectionPressure.cs:75-110`）：
+   ```
+   score = 1
+   for predator in patch.SpeciesInPatch (跳过同 ID、跳过非细胞):
+       p = cache.GetPredationScore(predator, species, biome)
+       if p <= 1: score += 3 - p
+       else:      score += 1 / p
+   ```
+   注意分数越高越好（越安全），且遍历"完整 Patch 物种集合"而不是 Miche 占用者（注释明示 `GeneralAvoidPredationSelectionPressure.cs:94`）。
+4. **EnergyConsumptionPressure**（`EnergyConsumptionPressure.cs:44-92`）：
+   - `bindingModifier`：单细胞若含 Binding Agent，`×= 1 - AUTO_EVO_COLONY_OSMOREGULATION_BONUS`（含 Signalling Agent 再乘 `× (1 - AUTO_EVO_SIGNALLING_BONUS)`，两常数相乘）；多细胞为 1。
+   - 行为权重：`inactivity = 1 - (Activity/MAX)^1.2`；`focus = (Focus/MAX)^1.2`；`fear = (Fear/MAX)^1.5`；`aggression = (Aggression/MAX)^1.5`；`inactivity *= 1 - focus`；`inactivity *= 1 - aggression * AUTO_EVO_MAX_AGGRESSION_ENERGY_PENALTY`；`inactivity *= 1 - fear * AUTO_EVO_MAX_FEAR_ENERGY_PENALTY`。
+   - `consumption = inactivity * be.TotalConsumptionStationary + (1 - inactivity) * (be.TotalConsumption + be.BaseMovement * AUTO_EVO_SPRINTING_CONSUMPTION * focus * aggression)`。
+   - `Score = 1 / (consumption * bindingModifier)`。
+5. **EnvironmentalTolerancePressure**（`EnvironmentalTolerancePressure.cs:41-58`）：直接 `CalculateTotalToleranceScore(species, biome)`（多细胞多传 `worldSettings`），即四项耐受分（温度、压力、氧气、盐度）的平均（详见 §4.5）。
+6. **ReproductionCompoundPressure**（`ReproductionCompoundPressure.cs:69-244`，磷/氨共用）：
+   - 取 `nominalStorageCapacity`（单细胞字段；多细胞 `GetStorageCapacities(worldSettings).Nominal`）、`speed`；
+   - `compoundAmount = 1 + AverageCompounds[compound].Density * Amount`（0 也留 1 让函数可用）；
+   - `score = speed^0.6 + (pow(nominalStorage+1, 0.8) - 1) * 1.25`；
+   - `chemoreceptorScore = cache.GetChemoreceptorCloudScore(species, compoundDef, biome)`；
+   - 行为惩罚：`aggressionPenalty = 1 - Aggression/MAX * AUTO_EVO_MAX_AGGRESSION_GATHERING_PENALTY`；`fearPenalty = 1 - Fear/MAX * AUTO_EVO_MAX_FEAR_GATHERING_PENALTY`；`score *= aggressionPenalty * fearPenalty`；`chemoreceptorScore *= 同二者`；再各乘 `compoundAmount`；
+   - `speedScore = speed^0.4`；`opportunismFraction = (Opportunism / MAX_SPECIES_ACTIVITY)^0.5`（注意用的是 ACTIVITY 上限，见 §11）；
+   - 对 `patch.Biome.Chunks.Values` 每个含该化合物的块：计算 `canEngulfChunk`（单细胞：`CanEngulf && baseHexSize >= chunk.Size * ENGULF_SIZE_RATIO_REQ`；多细胞：任一能吞噬的细胞类型 `BaseHexSize >= chunk.Size * ratio` 且该细胞类型实际存在于 `EditorCells`）；`chunkScore = 1 + speedScore + capacitiesScore`；`chunkScore *= fearPenalty`；`* chemoreceptor chunk`；若不能吞噬：`chunkScore *= AUTO_EVO_CHUNK_LEAK_MULTIPLIER(0.2)`、`chunkChemo *= 0.2`、再各乘 `aggressionPenalty`；若**能吞噬**：`score *= 1 + opportunismFraction * AUTO_EVO_MAX_OPPORTUNISM_BONUS`（**改的是全局 score 而非 chunkScore，见 §11 疑似 bug**）；`vented = pow(chunkCompoundAmount.Amount, AUTO_EVO_CHUNK_AMOUNT_NERF)`；`chemoreceptorScore += chunkChemo * vented`；`score += chunkScore * vented`；
+   - 昼夜修正：若 `isDayNightCycleEnabled && GetUsesVaryingCompoundsForSpecies`，`multiplier = max(activity / AI_ACTIVITY_TO_BE_FULLY_ACTIVE_DURING_NIGHT, AUTO_EVO_MAX_NIGHT_SESSILITY_COLLECTING_PENALTY)`，若 `<=1` 则 `activity *= multiplier`；
+   - `activityScore = (activity/MAX)^0.4`；`focusScore = (Focus/MAX)^0.4`；
+   - `finalScore = 0.1 + (score + chemoreceptorScore) * activityScore * focusScore + score * (1 - activityScore*focusScore) * AUTO_EVO_PASSIVE_COMPOUND_COLLECTION_FRACTION`；
+   - 对每个活跃过程输出该化合物：`finalScore += 输出量 * AUTO_EVO_REPRODUCTION_COMPOUND_PRODUCTION_SCORE`；
+   - `finalScore /= species.TotalReproductionCost[compound] * AUTO_EVO_REPRODUCTION_COMPOUND_COST_WEAKENING_MODIFIER`；
+   - `GetEnergy` 为 0（不产能量，只是前置门槛/排名）。
+7. **CompoundCloudPressure**（`CompoundCloudPressure.cs:103-179`）：
+   - `score = speed^0.6 + (pow(nominalStorage+1, 0.8) - 1) / 0.8`；
+   - 同款昼夜 `activity` 修正；
+   - `activityScore = (activity/MAX)^0.4`；`focusScore = 1 + (Focus/MAX)^0.4 * AUTO_EVO_MAX_FOCUS_CLOUD_BONUS`；
+   - `chemoreceptorScore = GetChemoreceptorCloudScore(...)`；
+   - `score = (score + chemo) * activityScore * focusScore + score * (1 - activityScore*focusScore) * AUTO_EVO_PASSIVE_COMPOUND_COLLECTION_FRACTION`；
+   - 行为：`score *= (1 - Aggression/MAX * MAX_AGGRESSION_GATHERING_PENALTY) * (1 - Fear/MAX * MAX_FEAR_GATHERING_PENALTY) * (1 - Opportunism/MAX_OPPORTUNISM * MAX_OPPORTUNISM_PENALTY)`；
+   - ATP 自足因子：若 `compoundOut != ATP` 则 `compoundATP = GetCompoundConversionScoreForSpecies(compoundOut, ATP) * GetCompoundGeneratedFrom(compound, compoundOut, species)`；否则 `compoundATP = GetCompoundGeneratedFrom(compound, ATP, species)`；`score *= min(compoundATP / be.TotalConsumption, 1)`；
+   - `GetEnergy(patch) = AverageCompounds[compound].Density * Amount * AUTO_EVO_COMPOUND_ENERGY_AMOUNT`（注释常量 2400，见 §9）。
+8. **ChunkCompoundPressure**（`ChunkCompoundPressure.cs:107-148`）：
+   - 若 Patch 无该块抛异常；`canEngulf` 由 `GetEngulfingCapability`（`165-193`）判断；`score = CalculateCollectionScore(...)`（含速度、储存、化学感受器、行为、机会主义、块泄漏乘数，逻辑与上方 ReproductionCompound 的块部分同源）；再 `score *= min(CalculateChunkATPK(...) / be.TotalConsumption, 1)`；
+   - `GetEnergy = pow(compoundAmount, AUTO_EVO_CHUNK_AMOUNT_NERF) * chunk.Density * AUTO_EVO_CHUNK_ENERGY_AMOUNT`（`144-147`），注释说明这是"让大块在能量账本上不再超模"的 nerf（9e7）。
+9. **CompoundConversionEfficiencyPressure**（`CompoundConversionEfficiencyPressure.cs:65-71`）：`GetCompoundConversionScoreForSpecies(From, To, species)`；用于分支准入与捕食链能量折算。
+10. **EnvironmentalCompoundPressure**（`EnvironmentalCompoundPressure.cs:83-103`）：`amountCreated = GetCompoundGeneratedFrom(compound, createdCompound, species)`；若产出葡萄糖再乘它转 ATP 的效率；`Score = min(amountCreated / be.TotalConsumption, 1)`；`GetEnergy = AverageCompounds[compound].Ambient * energyMultiplier`（光照 20000、温度 100）。
+11. **MaintainCompoundPressure**（`MaintainCompoundPressure.cs:54-94`）：统计所有活跃过程对该化合物的输入总量 `compoundUsed` 与输出总量 `compoundCreated`；若 `supplyLimits` 给出了该化合物的自供给需求（`TryGetCompoundSupply`），用 `Demand` 替代 `compoundUsed`（注释：Patch 中没有该化合物时自产自用会让 used==created，所以用需求）；若 created<=0 或 used<=0 返回 0；否则 `min(created / used, 1)`。`IsThresholdPressure = true`。
+12. **PredatorRoot**（`PredatorRoot.cs:50-77`）：
+    - 非细胞类型抛错；
+    - `Aggression == 0` → 0（"至少稍微愿意捕猎"阈值）；
+    - `atpFromGlucose = GetCompoundGeneratedFrom(Glucose, ATP, species, biome)`；`be` 取能量平衡；
+    - `atpFromGlucose >= be.TotalConsumption` → 1；`>= be.TotalConsumptionStationary` → 0.5；否则 0（"严格禁止需要其他食物才能活的捕食者"）。`IsThresholdPressure = true`。
+13. **PredationEffectivenessPressure**（`PredationEffectivenessPressure.cs:106-158`）：
+    - 同 ID 返回 0（"按 ID 比较避免临时变体自相捕食"）；
+    - `predatorScore = GetPredationScore(species, Prey, biome)`；`reverse = GetPredationScore(Prey, species, biome)`；若 `reverse > predatorScore` 返回 0（**显式禁止循环捕食**）；否则返回 `predatorScore`；
+    - `GetEnergy = 猎物人口 * prey.GetPredationTargetSizeFactor() * AUTO_EVO_PREDATION_ENERGY_MULTIPLIER`（默认 0.1，即 `population * sizeFactor * 0.1`）；`GetEnergy(patch, cache)` 用 `cache.GetSpeciesPopulation` 解析替换物种，`GetEnergy(patch)` 用 `patch.SpeciesInPatch` 兜底按 ID 匹配。
+14. **EndosymbiosisPressure**（`EndosymbiosisPressure.cs:54-80`）：只有 `species.ID == Endosymbiont.ID` 得 1，其余 0；`GetEnergy = 宿主人口 * 内共生体.GetPredationTargetSizeFactor()`（不加 0.1 系数）。
+15. **TemperatureSessilityPressure**（`TemperatureSessilityPressure.cs:51-70`）：`Temperature` 不存在或 `<=60` → 0；否则 `Activity / MAX_SPECIES_ACTIVITY`。`IsThresholdPressure = true`。
+16. **AvoidPredationSelectionPressure**（`AvoidPredationSelectionPressure.cs:71-86`，未实例化）：`p = GetPredationScore(Predator, species, biome)`；`p<=1 → 2 - p`；否则 `1/p`。
+17. **NoOpPressure**（`NoOpPressure.cs:44-52`）：`Score=0`、`GetEnergy=0`，仅 UI 显示占位。
+
+[归纳] 压力公式的共同套路：**先硬门槛（分数≤0 剪枝）→ 速度/储存/化学感受器/行为修正 → 与总消耗做 `min(...,1)` 归一 → 最后除以成本**。所有"行为"参数（5 维 0–400）不是直接加进适应度，而是以幂次（0.4/0.5/1.2/1.5）或线性分数映射到"采集效率 / 能耗 / 捕食意愿"上。
+
+
+### 2.6 捕食评分管线（SimulationCache）
+
+`GetPredationScore(predator, prey, biome)`（`SimulationCache.cs:632-662`）先判"同种/无捕食能力"等短路，再按 `(predator, prey, biome)` 元组缓存调 `CalculatePredationScore`（`1502-1694`）。总体管线：
+
+1. **能力检查**：`TryGetPredatorCapabilities`（`1981` 起）采集捕食者工具原始分。若没有 pilus/injectisome/任何毒素且不能吞噬，直接返回 0；若只有吞噬能力（`engulfOnly`），还需 `enzymesScore > 0`（能消化）才继续（`1519-1568`）。
+2. **工具原始分**（`CalculateMicrobePredationToolsRawScores`，`1227-1335`）：
+   - pilus/injectisome：按朝向前端 `CalculateAngleMultiplier(organelle, true)` 计（朝后算防御性 `false`）；`CalculatePilusToolScores`（`1103-1136`）再对数量取 `sqrt` 型递减；
+   - 粘液喷射（slime jet）：每器官 `AUTO_EVO_SLIME_JET_SCORE=30`，乘后向角度系数，再乘特化度；
+   - 粘液囊（mucocyst）：每器官 `40`，总数取 `sqrt`；
+   - 拉拽纤毛：`1 + sqrt(数量) * AUTO_EVO_PULL_CILIA_MODIFIER(0.8)`，再乘特化度；
+   - 毒素：按过程产出 `oxytoxy` 量 × `AUTO_EVO_TOXIN_PREDATION_SCORE=90000` 求和，再按"毒素种类数"均分（`1305-1309`），并区分 Oxytoxy/Cytotoxin/OxygenMetabolismInhibitor/ChannelInhibitor/Macrolide（`CalculateToxinToolScores`）；无氧气时通过 `WithoutOxygenDependentToxins()` 去掉需氧毒素（`1594-1599`）；
+   - 特化度（`CellTypeSpecializationBonus`）乘到毒素/粘液喷射/拉拽纤毛上（`1324-1331`）。
+3. **速度/闪避/命中**（`1536-1667`）：
+   - 猎物速度先乘 `preyFearScore * (1 - preyAggressionScore)`（"越怕、越不好斗越会跑"）；
+   - 冲刺：`sprintSpeed = speed * SPRINTING_FORCE_MULTIPLIER`；`sprintConsumption = SPRINTING_STRAIN_INCREASE_PER_SECOND/5 + hexSize * SPRINTING_STRAIN_INCREASE_PER_HEX/5`；`sprintTime = max(FinalBalance / sprintConsumption, 0)`；
+   - 转向修正：`rotationModifier = min(1, 1.5 - rotationSpeed * 1.45)`（注释：编辑器转向值约 300 以下时此项为 1，不造成差异）；
+   - 粘液推进速度估计：`speed + slimeJetScore / (hexSize * 11)`；
+   - 毒素命中率 `hitProportion = 1 - 0.5/sqrt(targetHexSize) - toxicity/4`（`CalculateToxinHitProportion`，`1138-1143`）；
+   - 通道抑制剂/大环内酯会降低猎物产能与速度（`1636-1661`）；
+   - `CalculateCatchScores`（`1895-1979`）：
+     `catch += SpeedAdvantage(predSpeed, preySpeed) * (1-slowed) + SpeedAdvantage(predSpeed, slowedPrey)*slowed + 冲刺项（捕食者追杀 − 猎物逃跑）+ 粘液喷射追击项 − 猎物粘液喷射逃脱项`；取 `max(catch,0)`，再乘 `predatorRotationModifier * pullingCiliaModifier * activityScore * (1+focusScore)`；有化学感受器时乘 `CHEMORECEPTOR_PREDATION_BASE` 与 `1 + VARIABLE * sqrt(猎物个体成本)`；另行计算 `accidentalCatch = AUTO_EVO_ENGULF_LUCKY_CATCH_PROBABILITY(0.1) * (pullingCiliaModifier^2) * preyRotationModifier`（"猎物自己撞上来"的意外捕获），最后捕食者与猎物行为（opportunism/focus）会让捕获分略增（`1969-1975`）。
+4. **物理捕食分**（`CalculatePhysicalPredationScores`，`1804-1893`）：
+   - `pilusScore /= preyHP * preyPhysicalResistance`；`injectisomeScore /= preyHP * preyToxinResistance`；合并为 `pilusScore`；防御性 pilus 乘 `preyRotationModifier * preyFearScore * (1 - preyAggressionScore)`；有信号剂时乘 `signallingBonus`；
+   - 进攻 pilus 最终 `pilusScore /= max(1, defensivePilusScore)`，再 `*= catchScore + accidentalCatchScore`；
+   - 吞噬：若 `canDigestPrey`，计算 `totalPreyToxinContent = preyToxins.Total * ... * AUTO_EVO_TOXIN_ENGULFMENT_DEFENSE_MODIFIER(0.007) / (predatorHP * preyToxinResistance)`；`engulfmentScore = (catchScore + accidentalCatchScore * predatorHexSize) * (AUTO_EVO_ENGULF_PREDATION_SCORE(150) / max(1, defensivePilusScore + totalPreyToxinContent)) * enzymesScore`。
+5. **毒素分**（`CalculateToxinScores`，`1724-1802`）：按命中比例、行为、旋转修正、猎物个体成本、抑制产能/渗透调节等组合毒害分（详见源码；公式较长，未逐系数抄录）。
+6. **合并**（`CombinePredationScores`，`1696-1722`）：
+   ```
+   mult = canEngulf ? 1.0 : AUTO_EVO_CHUNK_LEAK_MULTIPLIER(0.2)
+   preySlimeDefense = predatorSlimeJetScore > 0 ? 0 : sqrt(preySlimeJetScore)
+   combined = mult * aggression^0.5 * (1 + opportunism^(0.5 * AUTO_EVO_MAX_OPPORTUNISM_BONUS))
+              * (predPilus + predEngulf + predToxin)
+              / max(1, preySlimeDefense + preyMucocysts + preyPilus + preyToxin)
+   combined = max(combined, 0)
+   ```
+   注释要点：不能吞噬者只能吃泄漏碎屑，故乘 0.2；自身有粘液喷射的捕食者无视猎物粘液喷射的定身；防御项取 `max(1, ...)` 防止除零。
+
+[归纳] 这条管线把"实时战斗"压缩成一次解析评分，复用同一批 `MicrobeInternalCalculations` 概念（HP、抗性、酶、速度、转向、特化度）。每次 `GetPredationScore` 都有缓存，`GeneralAvoidPredation` 与 `PredatorRoot` 会反复调用它，因此缓存命中率决定 Auto-Evo 性能上限（见 §11 缓存键风险）。
+
+### 2.7 能量与人口模型（MichePopulation）
+
+`CalculatePopulation` 步骤调用 `MichePopulation.Simulate(config, null, new XoShiRo256starstar())`（`CalculatePopulation.cs:69`）。`SimulationConfiguration`（`src/auto-evo/simulation/SimulationConfiguration.cs:9-80`）携带 `AutoEvoConfiguration`、`OriginalMap`、`WorldSettings`、`StepsLeft`（构造参数 `steps` 默认 1，`Math.Max(1, steps)`，`11-18`）、`Results`、`ReplacedSpecies`、`Migrations`、`PatchesToRun`、`CollectEnergyInformation`、`EnsurePatchesHaveSpecies` 等字段。
+
+`MichePopulation.Simulate`（`MichePopulation.cs:15-48`）：
+
+1. 校验 `existingCache.MatchesSettings`；否则抛异常；本调用传 `existingCache=null`，所以每次新建 `SimulationCache(worldSettings)`，并 `SetSpeciesReplacements(parameters.ReplacedSpecies)`。
+2. 生成 `random = new XoShiRo256starstar(randomSource.NextInt64())`（`29`），但后续 `SimulatePatchStep` 首行 `_ = random;`（`211`）——**当前随机未使用**。
+3. `CopyInitialPopulationsToResults`（`88-189`）：对 `OriginalMap.FindAllSpeciesWithPopulation()` 中每个物种：如被 `ReplacedSpecies` 替换则用替换种；写入 `NewPopulationInPatches[patch] = 当前模拟人口 ± 迁移（`From` 减、`To` 加）`；`EnsurePatchesHaveSpecies` 会把该物种在该 Patch 的人口抬到 `AUTO_EVO_PREDICTION_MOVE_EMPTY_EXTRA_POPULATION`；替换种在自身人口为 0 时继承原种人口（`137-154`）。
+4. `while (parameters.StepsLeft > 0)`：`RunSimulationStep`（`191-202`）对每个待模拟 Patch，取 `results.GetPopulationInPatch(s, patch) > 0` 的物种，调 `SimulatePatchStep`，`--StepsLeft`。
+5. `StepsLeft` 的语义：对同一批物种在更新的 Miche 树上重复模拟多轮（`results` 中的 `NewPopulationInPatches` 会被下一轮 `CopyInitial` 读回）；`AutoEvoRun` 的 `CalculatePopulation` 构造 `SimulationConfiguration(configuration, map, worldSettings)` 未传 `steps`，因此取默认值 **1**（`SimulationConfiguration.cs:11-18`）。
+
+`SimulatePatchStep`（`207-234`）：
+
+- `TryPreparePatchStep`（`240-283`）：取**可修改**的 Miche 树（`GetModifiableMicheForPatch`），清空工作物种表；对每个传入物种，如果 `ReplacedSpecies` 有替换则把替换种 `InsertSpecies(..., dry:false)` 插进树（这解释了 `CalculatePopulation` 不能并发的注释：会改树）；收集叶节点；初始化每物种能量 0；无物种则返回 false。
+- 对每个叶节点 `CalculateLeafSpeciesScores`（`289-374`）：
+  - 对每物种沿 `BackTraversal` 路径（根→叶）累加 `rawScore / occupantScore * Weight`；路径上任意一层 `rawScore <= 0` 则整条路径分归 0 并 break；
+  - `occupantScore` 是叶占用者在该层压力的原始分，按层懒加载并缓存（`occupantScores` 列表，只对该物种到达过的前缀有效，注释 `341-343`）；
+  - 若 `occupantScore <= 0`，该层给 `2 * Weight`（"比当前占用者更好"的占位分），`continue`；
+  - 否则 `score = rawScore / occupantScore * Weight`；若 `AutoEvoConfiguration.StrictNicheCompetition` 为真（默认 true，`auto-evo_parameters.json:5`）则 `score *= score`（平方，**放大强者的相对优势**）；`traversalScore += score`；
+  - 所有叶累加得物种 `totalScore`，同时写入 `scoresDictionary[species] += traversalScore`（**注意**：`scoresDictionary` 在进入每个叶时清空，所以这里是"该叶内的分"；叶间总能量另行按叶分配）。
+- 若叶 `totalScore > 0`：`AccumulateLeafEnergy`（`376-397`）：
+  - `availableEnergy = node.Pressure.GetEnergy(patch, cache)`（只有叶压力有非零能量：云/块/环境/捕食/内共生）；
+  - 每物种 `micheEnergy = availableEnergy * (scoresDictionary[s] / totalScore)`；`energyDictionary[s] += micheEnergy`；若开启能量追踪，记录到 `RunResults.AddTrackedEnergyForSpecies(species, patch, node.Pressure, speciesScore, totalScore, micheEnergy, availableEnergy)`。
+- `WritePatchPopulationResults`（`399-447`）：
+  - 非细胞物种（宏观）直接保留原人口（`GetPopulationInPatch`），不参与能量→人口换算；
+  - `individualCost = CalculateIndividualCost`（`71-83`：`be.TotalConsumptionStationary + be.TotalMovement * Activity / MAX_SPECIES_ACTIVITY`）；
+  - `newPopulation = (long)(energy / individualCost)`；
+  - 检查 `isOccupantSomewhere`（是否仍是某个叶的 Occupant）：**不在任何叶且非玩家 → 人口清零**（注释：这带来很大加速）；
+  - `newPopulation < AUTO_EVO_MINIMUM_VIABLE_POPULATION(5)` → 0；
+  - 写 `AddPopulationResultForSpecies`；追踪模式下记录 `AddTrackedEnergyConsumptionForSpecies`（能量、个体成本）。
+
+`CalculatePopulationInPatch(species, miche, patch, cache)`（`53-64`）：对"占用者=该物种"的叶求和 `Pressure.GetEnergy(patch, cache)`，除以 `individualCost`，得到初始人口估计。`ModifyExistingSpecies` 在提交突变时正是用它估算突变体人口（`ModifyExistingSpecies.cs:268-270`）。
+
+`CalculateIndividualCost` 与 `EnergyBalance` 字段：`TotalConsumptionStationary`、`TotalMovement`、`Activity` 三者决定一个个体值多少能量；因此**降低静止能耗**（少渗透调节/少活性器官）或**提高活动度换更高采集效率**是两条主要策略，而 `StrictNicheCompetition` 对"更适应者的分"平方会让 niche 抢占呈非线性。
+
+[归纳] 人口不是"上一代人口 + 增长率"的递推，而是**每轮按能量预算重新求解**：`energy = Σ_叶(该叶总能量 × 物种在该叶得分占比)`，`population = energy / individualCost`。只有迁移与外部效果/玩家钳制会带入历史人口，其它情况下历史人口仅用于决定"谁还在场（population>0 才参与模拟）"与"是否灭绝"。这使 Auto-Evo 没有显式的"繁殖率/死亡率"参数，全部隐含在能量与成本里。
+
+### 2.8 迁移与物种形成
+
+**迁移（MigrateSpecies）**（`MigrateSpecies.cs:41-156`）：
+
+- 玩家物种直接跳过（`species.PlayerSpecies → return true`，`44-45`）：玩家在 GUI 里手动迁移。
+- `attemptsLeft = AutoEvoConfiguration.MoveAttemptsPerSpecies`（默认 8）；源 Patch 为"当前 `SpeciesInPatch` 含该物种"的所有 Patch，按 `XoShiRo128starstar` 打乱（`58-66`）。
+- 对每个源 Patch（尝试数未耗尽）：
+  - 源人口 `< AUTO_EVO_MINIMUM_MOVE_POPULATION(50)` 跳过；
+  - 先试"空邻居"（`adjacent.SpeciesInPatch.Count < 1`），打乱后逐个尝试；
+  - 若空邻居成功则 `continue`；否则再试"非空且不含本物种的邻居"；
+  - 目标 Patch 用 `usedTargets` 去重（"同一目标 Patch 一次只能收到来自一个源 Patch 的迁移"——数据模型限制，`53-56`）；
+  - `moveAmount = random.Next(population * 0.1, population * 0.4)`（`137-139`；`0.1/0.4` 是 `AUTO_EVO_MINIMUM/MAXIMUM_MOVE_POPULATION_FRACTION`）；`moveAmount>0` 且目标只读 Miche 的 `InsertSpecies(dry:true)` 返回 true，则 `AddMigrationResultForSpecies(species, new SpeciesMigration(from, to, moveAmount))`，`usedTargets.Add(target)`，一个源 Patch 只生成一个迁移就返回 true（`141-149`）。
+- 迁移最终在 `RunResults.GetSpeciesPopulationsByPatch`/`ApplyMigrations` 里结算：`From` 减 `moveAmount`、`To` 加 `moveAmount`（`RunResults.cs:723`、`1527-1549`）。
+
+**物种形成（RegisterNewSpecies）**（`RegisterNewSpecies.cs:31-137`）：
+
+1. 汇总本次运行全部可修改 Miche 的当前占用者 `currentSpecies`；`oldSpecies`（`GatherInfo` 时收集的全 Patch 物种）中不在 `currentSpecies` 的判为 `extinctSpecies`。
+2. 对每个灭绝种（玩家除外）：在 `PossibleSpecies` 里找 `ParentSpecies == extinct` 且初始人口最高者 `bestSpecies`：
+   - 若 `bestSpecies.Species.GetType() == extinct.GetType()`（同阶段）：`results.AddMutationResultForSpecies(extinct, bestSpecies.Species, InitialPopulationInPatches)`——**把突变体"就地"作为原物种的变异结果**（原物种 ID 保留、`Generation+1`），并把 `(突变体 → 原种)` 记入 `selectedParentMutations`；
+   - 否则（跨阶段，如单细胞→多细胞）：`results.AddNewSpecies(bestSpecies.Species, ..., extinct, true)`——新物种继承父种人口，父种灭绝。
+3. 其余 `PossibleSpecies`（非最佳、或父种仍存活的突变体）：`results.AddNewSpecies(species, initialPopulation, addType, parent, false)` — 作为**从父种分裂出的新种**（`SplitDueToMutation` 或 `FillNiche`）。
+4. 最后对每个 Patch 的树执行 `ApplySelectedParentMutations`：把叶里占用者属于 `selectedParentMutations` 的键（突变体）换回父种（`123-137`），保证后续步骤与人口模拟看到的是"父种占据该叶"。
+
+[归纳] Thrive 的"物种形成"是**表格驱动的**：所有突变体先在 `RunResults.PossibleSpecies` 排队，再由 `RegisterNewSpecies` 结合"Miche 占用者变化"决定谁是原种延续、谁是新分裂种、谁灭绝。`AddMutationResultForSpecies` 的语义是关键：**突变体继承父种身份（同一 Species 对象被就地改写）**，而 `AddNewSpecies` 才创建新物种；这避免了"每轮都把变体当新种"的物种爆炸。
+
+---
+

@@ -364,7 +364,7 @@ quantiles["87"] = find_threshold_f(data, humids[0], ocean)   # 0.941
 （`biome.py:25-109`；polar 的 `is_humidity_superarid` 之外一律 ice，alpine 在 arid 之外走 `else`，等等。）
 
 不变量与边界：
-- 不同陆地群系共 **39** 个（2+4+5+6+7+7+8），加 `ocean` 共 40 个实际会输出的名字；`Biome` 注册表却包含 **41** 个名字——多出来的 `sea` 从未被 biome 模拟产出（只在着色表和测试对账里出现），而 `biome.py:110-111` 的 `else: "bare rock"` 会产出却**没有注册**（`Biome.by_name("bare rock")` 返回 None，`World.biome_at` 对这类格调用会 `raise Exception("Not found")`；好在它只在温度谓词全部漏掉时才会出现，正常分带不会走到）。
+- 不同陆地群系共 **39** 个（2+4+5+6+7+7+8），加 `ocean` 共 40 个实际会输出的名字；`Biome` 注册表却包含 **41** 个名字——多出来的 `sea` 从未被 biome 模拟产出（只在着色表和测试对账里出现），而 `biome.py:110-111` 的 `else: "bare rock"` 会产出却**没有注册**（`Biome.by_name` 在未注册时直接 `raise Exception("No biome named 'bare rock'")`，见 `biome.py:27-30`；`World.biome_at` 的 `if b is None` 分支实际不可达；好在它只在温度谓词全部漏掉时才会出现，正常分带不会走到）。
 - `ocean` 判定在温度之前（`biome.py:22-23`），因此海洋不受温度/湿度影响。
 - 降水的 6 个 `temps` 阈值方向、湿度的 8 级比较全部是 `≥`/`<` 交替，边界值归入「较暖/较湿」一侧（如 `tropical: t ≥ th5`、`superhumid: data ≥ q12`）。
 - 群系在 `numpy.zeros((H,W), dtype=object)` 的字符串数组里逐格写入（`biome.py:19-115`），内存与序列化都按字符串处理；`biome_cm` 是计数统计（`biome.py:112-114`），`cm` 返回时永远是空 dict（`biome.py:16` 定义后从未写入，它用于 verbose 打印而实际无内容）。这也是一个小的遗留缺陷。

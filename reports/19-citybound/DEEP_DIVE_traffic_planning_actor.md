@@ -272,3 +272,212 @@ fn calculate_result(history) -> Result<PlanResult, AreaError> {
 - **Project 更新**：`Project::update_for`（`:298-317`）返回 `ProjectUpdate::{None, ChangedOngoing(Plan), ChangedCompletely(Project)}`。首分支判断 `known_first_redoable.is_none() && known_ongoing.is_none() && known_first_redoable.is_none()`——**重复检查了 `known_first_redoable`，漏掉 `known_last_undoable`**（copy-paste bug）；由于 `as_known_state()` 总把 `known_ongoing` 置为 `COption(Some(...))`，首分支实际只对 `KnownProjectState::default()` 生效，而那种情况在 `get_all_plans` 里早已走 `unwrap_or_else(ChangedCompletely)`，所以是死分支。实际生效的是「undoable 栈顶与 redoable 栈底一致 → 只比 ongoing，决定 `None` 或 `ChangedOngoing`；否则 `ChangedCompletely`」。
 
 ---
+
+## 3. kay Actor 运行时：代码生成、消息循环与时间系统
+
+外部 `kay 0.5.1` 本体不在仓库，但每个 crate 的 `build.rs` 在编译前调用 `kay_codegen::scan_and_generate("src")`（`cb_simulation/build.rs:1-5` 等 5 个 crate），把协议胶水写进各模块的 `kay_auto.rs`（全仓 44 个、6,378 行，占 `kay_auto` 之外的 Rust 手写 15,626 行的 29%）。**知道生成代码长什么样，就能反推几乎所有运行时语义**。以下全部基于生成代码 + 调用侧事实。
+
+### 3.1 一个 Actor/一个 Trait 被展开成什么
+
+以 `cb_time/src/actors/kay_auto.rs`（236 行，完整读完）为例，文件按「每个 Trait 一段、每个 Actor 一段」排列：
+
+- **TypedID 包装**：`#[derive(Serialize, Deserialize)] #[serde(transparent)] pub struct TimeID { _raw_id: RawID }`（`:152-155`），实现 `Copy/Clone/Debug/Hash/PartialEq/Eq/TypedID`（`:157-186`）。`RawID` 的字符串形态在 `cb_browser_ui/src/Utils.ts` 的 `fmtId` 里可读：`type_instance.version@machine`——即一个 ID 由「类型号（u16）+ 实例序号 + 版本 + 机器号」构成，**版本位用于在跨节点/重用时区分同一槽位的新旧实例**（`[推断]`：`worker` 侧根据版本判断消息是否已过期；仓库内无 kay 源码可证）。
+- **Trait 注册（静态多态路由）**：`TemporalID` 的 `register_trait` 调 `system.register_trait::<TemporalRepresentative>()` 与 `system.register_trait_message::<MSG_Temporal_tick>()`（`:57-60`）；`register_implementor::<Act: Actor + Temporal>` 调 `system.register_implementor::<Act, TemporalRepresentative>()` 并 `system.add_handler::<Act, _, _>(|&MSG_Temporal_tick(dt, current_instant), instance, world| { instance.tick(dt, current_instant, world); Fate::Live }, false)`（`:62-69`）。**handler 的返回类型就是 `Fate`**：返回 `Fate::Die` 时 kay 回收该实例槽位（`cb_planning/src/construction/kay_auto.rs:75-79` 的 `constructable_destruct` 原样把 `instance.destruct(report_to, world)` 的 `Fate` 透传给 kay；`Time::progress` 闭包则写死 `Fate::Live`，`:225-229`）。最后一个 bool 参数语义未在仓库内说明，`[推断]`为「是否允许在持久化/重放调度中丢弃」或「是否 low-priority」，全仓生成代码里均为 `false`。
+- **Trait 消息**：`MSG_Temporal_tick(pub f32, pub Instant)` 派生 `Compact, Clone`（`:72-73`）——**消息体必须实现 `compact::Compact`**，才能被放进 kay 的紧凑消息队列/持久化存储。这也解释了为什么 `Instant`、`Ticks`、`OrderedFloat`、`P2`、`Area` 等基础类型都实现了 `Compact`。
+- **Actor 声明**：`impl Actor for Time` 只要求 `fn id(&self) -> Self::ID` 与 `unsafe fn set_id(&mut self, id: RawID)`（`:141-150`）。`Actor` trait 在 `kay` 里另有默认方法（`id_as`、`as_raw` 等），仓库里手写代码常用 `self.id_as()` / `id.into()` 转成其他 TypedID。
+- **发送方法**：`TimeID::progress(self, world)` 是 `world.send(self.as_raw(), MSG_Time_progress())`（`:196-198`）；`TimeID::spawn(world)` 是 `let id = TimeID::from_raw(world.allocate_instance_id::<Time>()); let swarm = world.local_broadcast::<Time>(); world.send(swarm, MSG_Time_spawn(id,)); id`（`:189-194`）——**spawn 也是一条普通消息**：先分配 ID，再向本节点的同类型实例广播 `spawn`，由已注册 spawner 的 swarmer 创建实例。注意它用的是 `local_broadcast::<Time>()`（本节点所有机器上的 Time 实例）而不是 `local_first`。
+- **`auto_setup`**：每个模块一个 `pub fn auto_setup(system)`，把 trait 与 spawner/handler 全部注册（`:213-236`）；模块自己的 `setup(system)` 再调 `auto_setup`（`cb_time/src/actors/mod.rs:70-74`）。**`Time` 没有任何 `Temporal` 实现**；`Temporal` 的注册只在各模块 `setup` 时进行。
+- **泛型 Trait**：`ConstructableID<PK>` 带 `PhantomData<Box<(PK)>>`（`cb_planning/src/construction/kay_auto.rs:8-11`），消息 `MSG_Constructable_morph<PK>(pub Prototype<PK>, pub ConstructionID<PK>)`（`:83-86`）——kay_codegen 支持泛型 trait，但要求类型参数可序列化/Compact，且消息类型名带 `::<PK>` 后缀。
+
+**四类发送原语**（手写代码里的实际使用次数，已用 `grep --exclude=kay_auto.rs` 复核）：`global_broadcast(` 29 次、`global_first(` 18 次、`local_first(` 18 次、`local_broadcast(` 1 次（`cb_browser_ui/src/lib.rs:124` 的 `FrameListenerID::local_broadcast(world).on_frame(world)`）。生成代码内部另用 `world.local_broadcast::<T>()` 做 `spawn`。四者含义：
+- `global_broadcast::<T>()`：向**所有节点**上所有类型 `T` 的实例发；典型是 `TemporalID::global_broadcast(world).tick(...)`（`cb_time/src/actors/mod.rs:37-41`）、`LaneID::global_broadcast(world).connect(...)`（`cb_simulation/src/transport/construction/mod.rs:153`）。
+- `global_first::<T>()`：向所有节点上类型 `T` 的**第一个**实例发（单例模式）；`ConstructionID::<PK>::global_first(world).implement(...)`（`cb_planning/src/plan_manager/mod.rs:91`）、`TimeID::global_first(world)`（`cb_server/main.rs:70`）。
+- `local_first::<T>()`：本节点第一个实例；`TripCreatorID::local_first(world).add_lane_for_trip(...)`（`cb_simulation/src/transport/pathfinding/trip/mod.rs:246`）、`TimeID::local_first(world).wake_up_in(...)`（`cb_simulation/src/land_use/buildings/mod.rs:225`）。
+- `local_broadcast::<T>()`：本节点所有实例；用于 `FrameListener` 每帧通知（`cb_browser_ui/src/lib.rs:124`）。
+
+`[推断]`：`first` 类目标之所以能唯一定位，是因为单例通过 `spawn` 一次性出现且 ID 可推断（`worker` 用「类型 + instance 0」查表）；仓库内没有任何代码用「查找并保存单例 ID」的方式管理单例，全部靠 `global_first/local_first` 直接寻址，这是 kay 的原生约定。
+
+### 3.2 节点拓扑与主循环
+
+**服务端（节点 0）**：`cb_server/main.rs:51-61` 构造 `ActorSystem::new_mmap_persisted(Networking::new(0, vec![network_config.bind_sim, "ws-client"], batch_msg_bytes, ok_turn_dist, skip_ratio), &city_folder, Tuning::default())`。其中 `vec![bind_sim, "ws-client"]` 是「本地 worker 监听地址 + 远程客户端角色名」；`setup_common(&mut system)` 注册所有模拟模块（`cb_simulation/src/lib.rs` 里的各 `setup`），`system.networking_connect()` 启动网络，然后：
+
+```
+if savegame_exists { TimeID::global_first(world) } else { spawn_for_server(world) }
+loop {
+    frame_counter.start_frame();
+    system.process_all_messages();                  // ① 处理上一轮遗留消息
+    if skip_turns == 0 {
+        time.progress(world);                       // ② 推进 speed 个模拟 tick
+        system.process_all_messages();              // ③ 消化模拟 tick 产生的全部消息
+    }
+    system.networking_send_and_receive();           // ④ 收发网络消息（含把本地消息发给 worker/客户端）
+    system.process_all_messages();                  // ⑤ 执行网络消息的 handler
+    if skip_turns > 0 { skip_turns -= 1 } else {
+        if let Some(should_skip) = system.networking_finish_turn() {
+            skip_turns = should_skip.min(100);      // ⑥ 客户端落后太多 → 跳过后续若干模拟步
+        }
+    }
+    frame_counter.sleep_if_faster_than(120);        // ⑦ 服务器 120fps 上限
+}
+```
+（`cb_server/main.rs:79-107`）
+
+这是一个**锁步回合（lockstep turn）**模型：服务器每帧是一个「网络回合」，模拟步 `time.progress` 只在 `skip_turns == 0` 时执行；`networking_finish_turn()` 返回「应跳过的回合数」（`skip_turns.min(100)` 限幅，`main.rs:100-103`）。`ok_turn_dist` 与 `skip_ratio`（local 2/10/30、skip 5，`cb_server/init.rs:89-105`）是服务器向客户端让步的阈值：当客户端落后超过 `ok_turn_dist` 时跳过 `skip_ratio` 个回合（即少发几步模拟广播，客户端随后补追）。`[推断]`：具体算法在 kay 内，仓库只可见这些参数与返回值的用法。
+
+**客户端（节点 1，WASM）**：`cb_browser_ui/src/lib.rs:66-72` 用 `Networking::new(1, vec![format!("{}:{}", server_host, 9999), "ws-client"], 同三个参数, Tuning::default())`，参数通过 `window.cbNetworkSettings` 从 `index.html` 注入的 `CB_BATCH_MESSAGE_BYTES / CB_ACCEPTABLE_TURN_DISTANCE / CB_SKIP_TURNS_PER_TURN_AHEAD` 模板变量读取（`cb_server/browser_ui_server.rs:19-32`；`cb_browser_ui/index.html:41-58`）。之后依次 `setup_common` + `debug/planning_browser/transport_browser/time_browser/land_use_browser/households_browser/vegetation_browser` 的 `setup` 与 `spawn`，把 `system.get_actor_type_id_to_name_mapping()` 写进 `window.cbTypeIdMapping` 供开发者工具解码 ID（`lib.rs:84-86`）。
+
+**浏览器帧循环**（`lib.rs:114-159`）：`request_animation_frame` 驱动 `MainLoop::frame`：
+1. `system.networking_send_and_receive()`（不先 `process_all_messages`，把上帧剩余消息与网络收包合并）
+2. 若 `skip_turns == 0`：`process_all_messages()` → `FrameListenerID::local_broadcast(world).on_frame(world)`（所有 UI Actor 的每帧回调）→ `process_all_messages()` → 再收一次网络 → `process_all_messages()`。
+3. `js!` 调用 `window.cbReactApp.boundSetState(...)` 把 `networkingTurns / queueLengths / messageStats` 注入 React 状态，再 `window.cbReactApp.onFrame()`。
+4. `skip_turns == 0` 时 `reset_message_statistics()`。
+5. `networking_finish_turn()` 计算下一帧是否跳步，`request_animation_frame` 递归。
+
+**节点 1 上跑的其实是完整模拟逻辑**：`setup_common(&mut system)` 在浏览器里也注册了 `Lane`、`Construction`、`PlanManager` 等全部 Actor 的 handler，但客户端只 spawn 了 UI 侧 Actor（`planning_browser`、`transport_browser` 等）。所有模拟 Actor 的构造与状态都在服务端；客户端通过消息**镜像**它们（例如 `TransportBrowser` 通过 `set_lane`/`on_lane_spawned` 在本地建一个用于渲染的 `Lane` 实例，`cb_browser_ui/src/transport_browser/mod.rs:101-238`）。`[推断]`：kay 的「global_broadcast」按节点路由，服务端 `TemporalID::global_broadcast` 只命中服务端所有 `Temporal`（客户端没 spawn 车道/家庭），而 `ConstructionID::global_first` 也只命中服务端的那个 `Construction`。
+
+### 3.3 时间系统：`Time::progress`、休眠调度与 `Ticks` 语义
+
+`cb_time/src/actors/mod.rs:9-68` 是全部时间相关运行时，短到可以逐行讲清：
+
+```rust
+pub trait Temporal { fn tick(&mut self, dt: f32, current_instant: Instant, world: &mut World); }
+pub trait Sleeper  { fn wake(&mut self, current_instant: Instant, world: &mut World); }
+pub struct Time { id: TimeID, current_instant: Instant, sleepers: CVec<(Instant, SleeperID)>, speed: u16 }
+
+pub fn progress(&mut self, world: &mut World) {
+    for _ in 0..self.speed {
+        TemporalID::global_broadcast(world).tick(1.0 / (TICKS_PER_SIM_SECOND as f32), self.current_instant, world);
+        while self.sleepers.last().map(|&(end, _)| end < self.current_instant).unwrap_or(false) {
+            let (_, sleeper) = self.sleepers.pop().unwrap();
+            sleeper.wake(self.current_instant, world);
+        }
+        self.current_instant += Ticks(1);
+    }
+}
+
+pub fn wake_up_in(&mut self, remaining_ticks: Ticks, sleeper_id: SleeperID, _: &mut World) {
+    let wake_up_at = self.current_instant + remaining_ticks;
+    let insert_idx = match self.sleepers.binary_search_by_key(&wake_up_at.iticks(), |&(t, _)| -(t.iticks())) {
+        Ok(idx) | Err(idx) => idx,
+    };
+    self.sleepers.insert(insert_idx, (wake_up_at, sleeper_id));
+}
+```
+
+要点与容易误读之处：
+
+1. **`speed` 是「每帧跑几个 tick」，不是倍率**（`:36`）。`Time.spawn` 默认 `speed: 1`（`:31`）。速度滑块在 `cb_browser_ui/src/time_browser/Time.js:18-28`：`newSpeed = 2^(slider-1)`，slider 0 时暂停（0），1→1、2→2、3→4、4→8、5→16、6→32。`Time` 的 `speed` 是 `u16`，上限 32 不溢出。速度与真实时间**无任何绑定**（不是「1 模拟秒 = 1 现实秒」），帧率决定模拟相对真实时间的快慢。
+2. **`sleepers` 的排序是「按 `-t` 升序」**，也就是 `t` 从大到小；`pop()`（取 `.last()`）取出的是 `t` 最小者。`binary_search_by_key(&wake_up_at.iticks(), |&(t, _)| -(t.iticks()))` 在 `-t` 升序数组中查找 `-wake_up_at` 的插入点，正确。`[推断]`：排序方向反写只是为了复用 `Vec` 的末尾 `pop`（避免 `remove(0)`）。
+3. **严格的 `<`**（`:45`）：`end < current_instant` 才唤醒。`wake_up_in(Ticks(0))` 时 `end == current_instant`，不会在本 tick 唤醒；而循环中先广播 tick 再处理 sleepers，`current_instant` 在末尾才 +1，因此 `Ticks(0)` 的 sleeper **最早在下一个 tick 的 sleeper 处理阶段醒来**（也就是 `current_instant` 已 +1 之后）。`Ticks(1)` 同样在下一 tick 醒来（`end = cur+1`，下一 tick 时 `cur' = cur+1`，`end < cur'` 为假，要再下一个 tick 才醒？——注意处理顺序：tick 开始时 `cur` 未变，处理 sleepers 时 `cur` 仍为 t，end=t+1 不满足 `<`；随后 cur 变 t+1；下一轮循环（如果 speed>1）tick 后检查：`end=t+1 < cur=t+1` 为假；cur 变 t+2；再下一轮才醒。所以 **`Ticks(k)` 实际在约 k+1 到 k+2 个 tick 后唤醒**）。由于 `speed` 每帧最多让 `wake_up_in` 在帧内跨 tick 生效，依赖 `Ticks(0)` 做「下一帧」调度时需把「1 帧 ≈ 1 tick」（speed=1）才对得上。
+4. **唤醒消息在同一次 `progress()` 内投递**，而 `process_all_messages()` 在 `progress` 之后才执行（`cb_server/main.rs:90-91`），所以本 tick 唤醒的 sleeper 的 `wake` handler 以及它产生的后续消息都在 `process_all_messages` 中按队列顺序处理；`speed > 1` 时，多个 tick 的唤醒事件被**按 tick 顺序**塞进同一批消息，但它们的 handler 要到循环结束后才跑——也就是说 tick 的「时间顺序」只体现在事件生成次序上，状态更新滞后于 tick 广播。这是理解 `wake_up_in` 调度的关键（`[归纳]` 自 `main.rs:89-92` 与 `Time::progress` 的调用结构）。
+5. **`TaskEndScheduler`**（`cb_simulation/src/economy/households/tasks/mod.rs:38-90`）不是用 `Time.wake_up_in`，而是自建一个 `CVec<(Instant, HouseholdID, MemberIdx)>` + `impl Temporal`（`:74-90`）：每个 `tick` 先处理所有 `end < current_instant` 的条目（`household.task_ended(member, world)`），再把新 schedule 按 `Instant` 排序插入。`Household::schedule_task_end` 在 `cb_simulation/src/economy/households/mod.rs:689` 调用 `TaskEndSchedulerID::local_first(world).schedule(end, self.id_as(), member, world)`。`[推断]`：它之所以不用 `Time.sleepers`，是因为需要按 `(household, member)` 反查与 `deschedule`（`households/mod.rs:120`），而 `Sleeper` 没有取消接口；`Time.sleepers` 里被取消的 sleeper 不会移除（全仓没有 `Time::cancel`）。
+6. **`Instant` 与 `Duration` 的单位**：`units.rs:1-2`：`TICKS_PER_SIM_SECOND = 3`，`TICKS_PER_SIM_MINUTE = 180`；`Duration(pub u32)` 以**模拟秒**为单位（`Duration::from_minutes(10).0 = 600`），`Into<Ticks>` 时乘 3（`:7-11`）；`Instant(u32)` 以 **tick** 为单位（`:60-75`）。`Building::Attachee` 在车道断开后调用 `wake_up_in(Ticks::from(Duration::from_minutes(10)), ...)`（`land_use/buildings/mod.rs:225-229`）即 1800 tick 后重试连接。
+7. **`Time` 是唯一「驱动源」**：`TemporalID::global_broadcast(world).tick(dt, current_instant, world)` 的接收者包括每条 `Lane`、每条 `SwitchLane`、`Construction<CBPrototypeKind>`、`TaskEndScheduler`、各 household、`ConfigFileWatcher`（feature server）、`Debug`? 等。每个 `Temporal` 实现者在 handler 返回 `Fate::Live` 前完成本 tick 的状态更新。**整个模拟没有异步任务、没有计时器线程、没有 `async/await`**——所有周期行为都由 `Time` 广播 + `Sleeper` 唤醒两种机制表达。
+
+`cb_simulation/src/lib.rs` 中 `setup_common` 的装配顺序值得记录（决定了哪些 actor 先注册 handler、`auto_setup` 顺序）：`cb_time::actors::setup` → `cb_util::log::setup` → `cb_util::async_counter::setup` → `cb_util::config_manager::setup` → `planning::setup` → `transport::setup` → `land_use::setup` → `economy::setup` → `environment::setup`。（行号见下节锚点；`spawn_for_server` 在 `cb_simulation/src/lib.rs` 中依次 spawn `Time`、`Logger`、`ConfigManager`、`PlanManager`、`Construction`、`Market`、`DevelopmentManager`、`Vegetation`、`TripCreator` 等单例。）
+
+### 3.4 单线程约束与 `static mut`
+
+- **整个 `ActorSystem` 跑在哪条线程**：`cb_server/init.rs:121-135` 的 `ensure_crossplatform_proper_thread` 在 Windows 上专门起一个 `stack_size(32 * 1024 * 1024)` 的线程跑 `main` 闭包（32MB 栈，注释解释是 Windows 默认 1MB 栈不够深——大量泛型/递归消息处理与 `descartes` 的栈上几何计算）；Linux/macOS 直接在 main 线程跑。浏览器主线程没有 `std::thread` 可用（WASM 单线程），一切靠 `request_animation_frame` 驱动。
+- **`cb_browser_ui/src/lib.rs:37-38`** 的 `static mut SYSTEM: *mut ActorSystem = 0 as *mut ActorSystem;`：因为 `MainLoop::frame` 被 `request_animation_frame` 的 `'static` 闭包递归调用，需要一个全局可变指针；`start()` 里 `unsafe { SYSTEM = Box::into_raw(Box::new(system)) }`（`:104`），`frame` 里 `unsafe { &mut *SYSTEM }`（`:116`）。注释 `// TODO: not thread safe for now`。**没有锁、没有生命周期保证**——一旦 `frame` 可重入（JS 异常重入、stdweb 回调中再触发）就是 UB。
+- **其他 `static mut`**：`cb_simulation/src/environment/vegetation/mod.rs:103` 的 `static mut OCC_VEG_CELLS`（全局植被占用格位图，只算一次，见 §7）；`cb_simulation/src/transport/construction/mod.rs:131-132, 416-420` 的 `MEMOIZED_BANDS_OUTLINES`（填充代码被注释掉，但 `unbuild` 里的 `unsafe` 访问仍在——见 §7）。
+- **单线程的含义不是「没有并发」，而是「协作式单线程队列」**：`world.send(...)` 不直接调用目标 handler，而是把 `(target_raw_id, compact 编码后的消息)` 推入当前节点的消息队列；`system.process_all_messages()` 排空队列、分派到 `add_handler` 注册的闭包。因此一条广播要等当前 handler 返回后才会被处理；`[推断]`：同一帧内网络消息（来自客户端）与模拟消息的相对顺序由 `networking_send_and_receive` 与 `process_all_messages` 的调用位置决定（服务端 `main.rs:87-95` 的三次 `process_all_messages` 把「网络收包 → 模拟 tick → 结果同步」分成了三个批）。
+- **持久化与线程安全无关**：`new_mmap_persisted` 把状态放在 mmap 文件里，UI 线程（浏览器）通过 WebSocket 连到服务端，不存在共享内存并发。
+
+### 3.5 网络/回合参数与「调试用」开关
+
+`cb_server/init.rs:28-36` 的 `NetworkConfig` 有 6 个字段（mode、serve_host_port、bind_sim、batch_msg_bytes、ok_turn_dist、skip_ratio）；CLI 解析在 `:38-119`。几个对移植有参考价值的细节：
+- `batch-msg-bytes` 默认 500,000（`:82-87`）：kay 在发送前把队列里的消息按字节批量打包（`[推断]`：超过阈值就 flush）。
+- `ok-turn-dist` 按模式给 2/10/30（`:89-98`）；`skip-ratio` 默认 5（`:100-105`）。
+- 服务器 `framecounter.sleep_if_faster_than(120)`（`:221-227`）把模拟帧率封顶 120fps；`FrameCounter.elapsed_ms_collected`（`:195-219`）每次 `start_frame` 压入耗时、超过 10 条就 `remove(0)`——**但全仓没有任何代码读取它**（只有 push 与 truncate），是未完成的帧耗时统计。
+- `set_error_hook`（`:142-193`）：panic 时把 message/location/backtrace 写入 `%TEMP%/cb_last_error.txt` 并打印「THIS CRASH PROBABLY CORRUPTED YOUR SAVEGAME :(」；与此同时 `main.rs:74-77` 打印「You can stop this process at any point and the savegame should be fine」——两处文案对 mmap 持久化的崩溃安全性给出相反承诺，实际取决于 mmap 是否 `MS_ASYNC`/原子写（`[推断]`：无 fsync/事务日志，崩溃时文件可能处于半更新状态，应以 panic 提示为准）。
+- `browser_ui_server.rs:4-6` 用 `RustEmbed` 把 `cb_browser_ui/dist/` 打包进服务端二进制；`/` 返回注入 3 个网络参数与 `CB_VERSION` 的 `index.html`，其它路径按扩展名返回静态资源，`.wasm` 固定 `application/wasm`。
+
+---
+
+## 4. landmark 分布式路由与 Trip 生命周期 Actor
+
+### 4.1 设计：用「地标 + 跳数」代替全局最短路径表
+
+`cb_simulation/src/transport/pathfinding/mod.rs` 是一套**基于地标的距离向量路由**（类似 OSPF 的分级/landmark routing），目标是用每条车道一个很小的 `routes` 表，换取路网拓扑变化时的局部收敛：
+
+- 每条 `Lane`（实现 `Link`）有 `PathfindingCore { location: Option<Location>, hops_from_landmark: u8, learned_landmark_from: Option<LinkID>, routes: CHashMap<Location, StoredRoutingEntry>, routes_changed: bool, tell_to_forget_next_tick: CVec<Location>, query_routes_next_tick: bool, routing_timeout: u16, attachees: CVec<AttacheeID> }`（`:273-284`）。
+- `Location { landmark: LinkID, link: LinkID }`（`:286-290`）；`is_landmark()` 即 `landmark == link`（`:319-321`）。**目的地的最小单位是「车道」**，地标本身也是车道。
+- `StoredRoutingEntry { outgoing_idx: u8, distance: f32, distance_hops: u8, learned_from: LinkID }`（`:336-342`）——每条路由只存「下一跳在本车道 `connectivity.interactions` 里的下标、累计距离、跳数、从哪来」。
+- 常量（`:350-352`）：`IDEAL_LANDMARK_RADIUS = 3`、`MIN_LANDMARK_INCOMING = 3`、`ROUTING_TIMEOUT_AFTER_CHANGE = 15`。车道变更代价 `LANE_CHANGE_COST_LEFT = 5.0`、`LANE_CHANGE_COST_RIGHT = 3.0`（`road_pathfinding/mod.rs:136-137`）。
+
+**车道自身的图边**（`road_pathfinding/mod.rs:48-90`）：
+- `successors()`：`Interaction::Switch { to, is_left }` → `connection_cost = if is_left { 5.0 } else { 3.0 }`；`Interaction::Next { next }` → `connection_cost = self.construction.length`（整条车道的长度）。注意 `self_as_route()` 给自身距离也是 `self.construction.length`（`:18-32`）。
+- `predecessors()`：`Switch` 反向代价（`is_left` 时 3.0，否则 5.0）；`Previous { previous }` → `connection_cost = self.construction.length`。
+- `can_be_landmark()`：`!on_intersection`（`:34-36`）——路口内的连接车道不能当地标。
+- `self_as_route()`：路口内车道返回 `None`（`:18-21`）；普通车道返回「自己的 Location → `{distance: length, distance_hops: 0}`」（`:22-30`）。**这使地标也是可达目的地**（`Location::landmark(id)`）。
+
+**地标选举与加入**（`pathfinding/mod.rs:37-65, 190-241`）：
+- 在 `pathfinding_tick` 中，若本车道已有 `location = Some(location)`，就把「`Location { landmark: location.landmark, link: successor }`」以 `hops_from_landmark + 1` 推给每个后继 `successor.join_landmark(self.id_as(), ...)`（`:37-52`）。
+- 若本车道**尚无 location** 且 `can_be_landmark()` 且 `predecessors().len() >= MIN_LANDMARK_INCOMING(3)`：把自己设为地标（`location = Some(Location::landmark(self))`, `hops_from_landmark = 0`, `learned_landmark_from = Some(self)`），并设 `routing_timeout = 15`（`:53-65`）。
+- `join_landmark`（`:190-241`）：决定是否接受新地标归属：
+  - 自己还不是任何地标成员（`location` 为 None）→ 接受（`:215`）。
+  - 自己已是**地标**：只有当 `hops_from_landmark < 3` 且「`join_as.landmark.instance_id < self.id.instance_id`」时才切换（`:202-205`）——即**同级地标冲突时保留 instance_id 较小者**，且地标只被 3 跳内的其它地标吸收（防止地标链无限套娃）。
+  - 自己已是**普通成员**：当 `hops_from_landmark < self.hops_from_landmark` 或「`learned_landmark_from == Some(from)`」（同一上游传来更新后的地标信息）时接受（`:206-213`）。
+  - 接受时：先通知所有 `attachees`（挂在车道上的 `Building`）`location_changed(old_location, Some(join_as))`；再清空 `routes`、置 `routes_changed = true`、`query_routes_next_tick = true`、`routing_timeout = 15`，并把「旧 routes 的 key + 旧 location」收集为 `tell_to_forget_next_tick` 让后继撤销（`:216-239`）。
+- `on_connect()`（`Link` 默认方法，`:27-29`）：`routing_timeout = 15`，即新建/新接到邻居后延迟 15 个 `pathfinding_tick` 才重新参与路由传播。`on_disconnect()`（`:31-35`）：清空 `routes`、`routes_changed = true`、`query_routes_next_tick = true`。`ROUTING_TIMEOUT_AFTER_CHANGE` 的作用是**把一次施工产生的一批连接变化合并，等 15 个寻路相位（每相位 10 tick，即 150 tick = 50 模拟秒）后再统一重算**，避免拓扑抖动期间的路由震荡；代价是新建道路后最长 50 模拟秒才开始学路由（[推断]：15 个 `pathfinding_tick` × 10 tick/相位 = 150 tick；实际到下一个 `ticks % 10 == instance_id % 10` 才减 1，所以是 150~160 tick）。
+
+**路由消息传播**（`:67-188`）：
+- 在 `pathfinding_tick` 里：`routing_timeout` 先自减；归零后：
+  - 若 `query_routes_next_tick`：对每个 successor 调 `successor.link.query_routes(self.id_as(), successor.connection_cost, world)`，并清标志（`:70-77`）。
+  - 若 `tell_to_forget_next_tick` 非空：对每个 predecessor 调 `predecessor.link.forget_routes(list.clone(), self.id_as(), world)`，并清空（`:79-88`）。
+  - 若 `routes_changed`：对每个 predecessor 调 `self.query_routes(predecessor.link, predecessor.connection_cost, world)` 并清标志（`:90-95`）。——即「**谁变了，谁向所有前驱推送**」。
+- `query_routes(requester, connection_cost)`（`:99-118`）：把 `self.routes` 的每一项加上 `connection_cost` 与 1 跳，再链上 `self.self_as_route()`，合成 `CDict<Location, CommunicatedRoutingEntry>`，调 `requester.on_routes(...)`。
+- `on_routes(new_routes, from)`（`:120-171`）：先 `map_connected_link_to_idx(from)`（在 `interactions` 里找 `indirect_lane_partner() == from`，`road_pathfinding/mod.rs:38-46`）得到 `from_connection_idx`；若找不到打 debug 日志（并发消息乱序时可能出现「还没连上就收到路由」）。对每条路由只接受满足以下条件之一的目的地：
+  1. `destination.is_landmark()`（地标本身）；或
+  2. `new_distance_hops <= IDEAL_LANDMARK_RADIUS (3)`（3 跳内）；或
+  3. 自己已有 location 且与目的地**同一地标**（`self.location.landmark == destination.landmark`）。
+  满足且「新距离 < 已有距离」或「尚无」时插入 `StoredRoutingEntry { distance, distance_hops, outgoing_idx: from_connection_idx as u8, learned_from: from }` 并置 `routes_changed = true`。**`outgoing_idx` 是 `u8`**，即一条车道的 `interactions` 上限 255（实际远小于此）。
+- `forget_routes(forget, from)`（`:173-188`）：只删除 `routing_info.learned_from == from` 的条目，并对每个删除项调用 `self.after_route_forgotten(destination, world)`；把实际删掉的集合记为 `tell_to_forget_next_tick` 继续向上游传。**这是带毒性/来源检查的撤销**：只有「从这条边学来的」才撤，避免把别的路径学到的同目的路由误删。
+- `get_distance_to(destination, requester)`（`:243-256`）：先查 `routes.get(destination)`，查不到再查 `routes.get(destination.landmark_destination())`（即地标本身），把 `Option<f32>` 回给 `DistanceRequester::on_distance`。
+
+**`after_route_forgotten` 在 Lane 上的副作用**（`road_pathfinding/mod.rs:92-115`）：遍历本车道上的车，凡目的地与该被遗忘路由匹配（地标匹配 `car.destination.landmark == forgotten_route.landmark`，非地标精确匹配）就把它 `trip.finish(TripResult { location_now: Some(self), fate: RouteForgotten })` 并从 `cars` 移除。**这解释了「拆路或拓扑变化时路上的车会怎样」**：目的地变成不可达 → 路由撤销传播到车道 → 正开往它的车被就地判失败；在出发前就查不到路由的车则根本不会 spawn（见 §4.2）。
+
+**这套 landmark 路由的工程评价**：
+- 优点：每条车道的 `routes` 只保留「地标 + 3 跳内的局部地点 + 本地标范围」，消息大小与路网规模弱相关；拓扑变化按 `on_connect` 的 15 相位防抖 + `learned_from` 来源撤销，局部收敛。
+- 局限（读代码可见）：①**没有「最短路径保证」**：`on_routes` 对所有来源只按「更短」更新，但传播是逐跳异步的，且 3 跳外只保留地标路由——从一条车道到另一地标范围内的具体车道，路由是先到自己的 landmark、再跳到目标 landmark 附近，靠 landmark 自身作为中转。实际行进时车如何选下一跳没有在本文件里，而在 `Lane::pathfinding_tick` 的 `navigate_along_route`（`microtraffic/mod.rs:286-290` 调用；`[归纳]`：按 `next_hop_interaction` 当前的 `outgoing_idx` 与目的地查 `routes` 决定）。②**路由失效依赖车前检查**：`RouteForgotten` 只清掉「当前车道上」的车，若车已在别处而它前方的路由尚未撤完，会出现短暂绕路或到下一跳后才发现无路（`[推断]`：`NoRoute`/`HopDisconnected` 的 TripFate 即为此而设，见 `trip/mod.rs:33-41`）。③**`distance_hops: u8`** 在长链路上最多 255 跳，超出即饱和/回绕（`[推断]`：无检查，长高速路可能溢出；但 `on_routes` 只看 `<= 3`，影响限于「是否接受」，溢出回绕会误判为 3 跳内）。④ `Building` 作为 `Attachee` 的 `location_changed`（`land_use/buildings/mod.rs:211-232`）：车道卸载时 `None` → 建筑 `location = None` 并 `wake_up_in(10 minutes)` 重试 `LaneID::global_broadcast(world).try_reconnect_building(...)`；重连成功由 `reconnect` 设置 `location` 并 `add_attachee`（`:264-282`）。
+
+### 4.2 Trip 生命周期：从 `RoughLocation` 解析到 `Fate::Die`
+
+`cb_simulation/src/transport/pathfinding/trip/mod.rs` 的 `Trip` 是一个**短命 Actor**：创建时解析起点/终点、成功后把车塞进起点车道，然后等车到达/失败时由 `TripID` 调 `finish` 并 `Fate::Die`。
+
+- **字段**（`:15-23`）：`id: TripID`、`rough_source: RoughLocationID`、`rough_destination: RoughLocationID`、`source: Option<PreciseLocation>`、`destination: Option<PreciseLocation>`、`listener: Option<TripListenerID>`。`TripResult { location_now: Option<RoughLocationID>, fate: TripFate }`（`:25-30`）；`TripFate` 7 个变体：`Success(Instant)`、`SourceOrDestinationNotResolvable`、`NoRoute`、`RouteForgotten`、`HopDisconnected`、`LaneUnbuilt`、`ForceStopped`（`:32-41`）。
+- **`Trip::spawn`**（`:46-68`）：先 `rough_source.resolve_as_location(id.into(), rough_source, instant, world)`（**异步链式解析**：`RoughLocation::resolve_as_location` 在 `pathfinding/mod.rs:362-377`，若 `resolve()` 返回 `SameAs(other)` 就继续委托给 `other`，形成 Family → Building（`Done(self.location, center)`）→ 其车道 `location` 的解析链，见 `households/.../family/mod.rs:230-233`、`land_use/buildings/mod.rs:287-291`、`road_pathfinding/mod.rs:124-134`）；若有 `listener` 立刻回调 `listener.trip_created(id, world)`。此时 `source/destination` 均 None。
+- **`LocationRequester::location_resolved`**（`:108-175`）：
+  - 若收到 `Some(precise)` 且 `rough_location == rough_source`：存 `source`；若源==目的（`rough_source == rough_destination`）则同时存 `destination`，否则发起 `rough_destination.resolve_as_location(self.id_as(), ...)`。
+  - 若收到 `Some(precise)` 且是目的地：存 `destination`。
+  - 若两个都齐了（`:136-155`）：`let source_as_lane: LaneLikeID = LaneLikeID::from_raw(source.link.as_raw());`（`// TODO: ugly: untyped RawID shenanigans`——用裸 ID 强转，因为 `LaneID` 与 `SwitchLaneID` 都 `into()` 到 `LaneLikeID`），然后 `source_as_lane.add_car(LaneCar { trip: self.id, as_obstacle: Obstacle { position: OrderedFloat(source.offset), velocity: 0.0, max_velocity: 8.0 }, acceleration: 0.0, destination, next_hop_interaction: None }, None, instant, world)`。**车的初始位置就是源 `offset`，初速度 0，限速 8.0 m/s 在此写死**（`microtraffic/mod.rs:155-222` 的 `Lane::add_car` 会做排序插入、必要时通知 `on_car_added`）。
+  - 若收到 `None`（`:156-173`）：打 debug 日志并 `self.id.finish(TripResult { location_now: Some(self.rough_source), fate: SourceOrDestinationNotResolvable }, world)`。
+- **`Trip::finish`**（`:70-105`）：非 `Success | ForceStopped` 的 fate 会 `warn` 日志（`"Trip {:?} failed!"`）；若 `DEBUG_FAILED_TRIPS_VISUALLY`（恒 `false`，`:43`）则 spawn `FailedTripDebugger`（`:254-306`，`PositionRequester`，解析源/目的坐标，仓库里已无渲染逻辑——`:302` 的 TODO「render this again」）；有 `listener` 则回调 `listener.trip_result(id, result, rough_source, rough_destination, world)`；**返回 `Fate::Die`**。注意 `finish` 的返回类型是 `Fate`，但生成代码里 `TripID::finish(...)` 是发消息，handler 闭包把 `instance.finish(...)` 的 `Fate` 透传给 kay（`trip/kay_auto.rs` 中 `MSG_Trip_finish` handler）——所以「车到达」→ 车道 `trip.finish(...)` → 消息 → Trip handler 返回 `Fate::Die` → kay 回收 Trip。**没有任何超时机制**：车若在车道上永远不动（如被 `Conflicting` 占位障碍永久挡住、`Construction` 卡住），Trip 与车都会一直存在。
+- **谁调用 `finish`**：① 车道到达：`microtraffic/mod.rs:374-392`（`TripFate::Success(current_instant)`）；② `Lane::destruct/unbuild` 时给车上 Trip 发 `LaneUnbuilt`（`transport/construction/mod.rs:424-436`）；③ `after_route_forgotten` 发 `RouteForgotten`（`road_pathfinding/mod.rs:102-110`）；④ `HopDisconnected`：在 `microtraffic/mod.rs` 的换道/交接循环里当 `next_hop_interaction` 指向的连接已消失（`direct_partner()` 找不到）时调用（`microtraffic/mod.rs:394-405` 附近，`[归纳]`）；⑤ `NoRoute`：`navigate_along_route` 查不到下一条路由时；⑥ `ForceStopped`：`LaneCar` 被外部强制移除（如 `force_stop`）。`TripFate` 的 7 个变体与这些调用点一一对应。
+- **`TripCreator`（随机交通生成器）**（`:193-238`）：字段 `time: TimeID`、`lanes: CVec<LaneID>`。`add_lane_for_trip(lane)` 压入车道；**长度 >1 时** `self.time.wake_up_in(Ticks(50), self.id_as(), world)`（`:209-215`，每多来一条车道就重设一次 50 tick 的唤醒）。`impl Sleeper::wake`（`:220-238`）：`rand::thread_rng().shuffle(&mut self.lanes)`（**非确定性、不可复现**，因为用线程局部 RNG 而非模拟内种子 RNG——与全仓其他地方的 `seed()` 确定性随机形成对比）；然后 `lanes.iter().chunks(2)` 两两配对，`TripID::spawn((*source).into(), (*dest).into(), None, current_instant, world)`（`listener: None`——随机交通不关心结果），最后清空 `lanes`。**这意味着随机车是「攒够两条以上车道后统一洗牌两两配对」，且只走 `add_lane_for_trip` 收到的那些车道**。
+- **手动生成车**（`:240-249`）：`pub const DEBUG_MANUALLY_SPAWN_CARS: bool = false;`；`Lane::manually_spawn_car_add_lane` 只对非路口车道生效（`// TODO: ugly/wrong`），通过 `TripCreatorID::local_first(world)` 把该车道 ID 加入待配对列表。**`add_lane_for_trip` 的调用点**在 `cb_browser_ui` 的调试接口（`planning_browser/mod.rs` 的 `spawn_cars` / `debug::spawn_cars`）——客户端 UI 线程调用 `LaneID::global_broadcast(world).manually_spawn_car_add_lane` 或类似，`[推断]`：`DEBUG_MANUALLY_SPAWN_CARS` 是开关；实际入口为 `cb_browser_ui/src/debug/mod.rs` 中 `spawn_cars` 广播 `manually_spawn_car_add_lane`。
+- **经济系统的 Trip 估算不 spawn 真车**：`economic/market/mod.rs:106-233` 的 `TripCostEstimator` 是一个 `LocationRequester + DistanceRequester` 的短命 Actor：解析源/目的 Location → 调 `source.link.get_distance_to(destination.location, ...)` → `on_distance` 用 `ASSUMED_AVG_SPEED = 10.0 m/s`（`:195`）算 `estimated_travel_time = Duration((distance / 10.0) as u32)`，加到每个 `Deal.duration` 并把 `opening_hours.earlier_by(...)` 提前；`/// TODO: adjust resources to incorporate travel costs`（`:209`）。**没有任何地方启动真实车辆去「验证」交易能按时完成**——经济层的可达性判断完全依赖 landmark 路由表里的 `distance`（`get_distance_to`），与实际 `max_velocity=8.0` 及 `MICROTRAFFIC_UNREALISTIC_SLOWDOWN=6.0` 导致的真实行驶时间不一致：若按 8 m/s 自由流算，真实时间是 `distance/8`，估算 `distance/10` 偏乐观 25%；计入 6× 慢放后，模拟世界里车实际花的时间是 `6·distance/8 = 0.75·distance` 模拟秒（若不停车），而交易假设 `0.1·distance` 秒，偏差约 7.5 倍；即便不计慢放，红灯/拥堵/IDM 起步也会进一步拉大（`[推断]`）。这是「经济时钟与交通时钟脱耦」的直接证据，也是移植时最该修的点之一。
+
+### 4.3 把路由、Trip、微交通串起来的一天
+
+```
+Family::plan (市场搜寻)
+  └─ Market::search → 每个 Offer.household.evaluate → TripCostEstimatorID::spawn(...)
+        └─ RoughLocation::resolve_as_location (Family→Building→Lane)  ──消息──▶ TripCostEstimator::location_resolved
+              └─ Lane::get_distance_to(destination) ──▶ on_distance → Deal.duration += distance/10 → 选择最佳 Deal
+  └─ 接受 Offer → 创建 TripID::spawn(source, destination, listener=Some(Family), instant)
+        ├─ rough_source.resolve_as_location ──▶ Trip::location_resolved(Some(source))
+        ├─ rough_destination.resolve_as_location ──▶ Trip::location_resolved(Some(destination))
+        │      └─ 两者齐备：LaneLikeID::from_raw(source.link).add_car(LaneCar{..., max_velocity: 8.0})
+        └─ 车在 Lane::tick 中每 10 tick 跑一次 IDM；到路口按 next_hop_interaction 进入 Next/Conflicting/Switch
+              ├─ 到达 destination.location 且 position ≥ offset → trip.finish(Success)
+              ├─ 换道/下一跳连接断开 → finish(HopDisconnected)
+              ├─ 路由被撤销 → finish(RouteForgotten)
+              ├─ 车道被拆 → finish(LaneUnbuilt)
+              └─ finish → listener.trip_result → listener 更新家庭任务状态
+```
+
+**注意 `RoughLocation` 解析是「消息驱动」而非同步调用**：Family 的 `site()` 返回 `self.home.into()`（`family/mod.rs:120-122`），Building 的 `resolve` 返回 `Done(self.location, lot.center_point())`（`buildings/mod.rs:287-291`），车道 `resolve` 返回 `location` 与其 `length/2` 处的坐标（`road_pathfinding/mod.rs:124-134`）。`resolve_as_location` 若遇到 `SameAs` 会把 `requester` 原样转发（`pathfinding/mod.rs:373-375`），所以 `Trip` 收到回调时 `rough_location` 参数始终是**最初请求的那个 `RoughLocationID`**（`Trip::location_resolved` 用它判断是源还是目的）。这一「链式转发 + 原 ID 回传」是全家桶粗位置解析的基本机制。
+
+---

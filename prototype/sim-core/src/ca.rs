@@ -78,8 +78,8 @@ impl Grid {
             h,
             cols,
             rows,
-            cur: vec![ChunkBuf::stone(); n],
-            next: vec![ChunkBuf::stone(); n],
+            cur: vec![ChunkBuf::empty(); n],
+            next: vec![ChunkBuf::empty(); n],
             active: vec![true; n],
             scratch_active: vec![false; n],
             tick: 0,
@@ -159,12 +159,19 @@ impl Grid {
         } = self;
         scratch_active.fill(false);
         let mut processed = 0usize;
+        // 阶段 1：所有活跃块都从 tick 起始的 cur 读 halo、写 next（不能在读完全部块前回写 cur）
         for ci in 0..n {
             if !active[ci] {
                 continue;
             }
             processed += 1;
             process_chunk(cur, cols, rows, ci % cols, ci / cols, tick, &mut next[ci]);
+        }
+        // 阶段 2：比较、回写 cur（未变化块 next==cur，无需拷贝），并更新下一 tick 的活跃块
+        for ci in 0..n {
+            if !active[ci] {
+                continue;
+            }
             if next[ci].changed_vs(&cur[ci]) {
                 cur[ci] = next[ci];
                 let cx = ci % cols;
@@ -731,5 +738,43 @@ mod tests {
             b.step_par_skip(&pool);
         }
         assert!(a.cur == b.cur);
+    }
+}
+
+
+
+#[cfg(test)]
+mod dbg_tests {
+    use super::*;
+    #[test]
+    fn dbg_skip3() {
+        let mut a = init_dynamic(256, 256, 99);
+        let mut b = init_dynamic(256, 256, 99);
+        for t in 0..200 {
+            a.step_serial_full();
+            let before_active: Vec<bool> = b.active.clone();
+            b.step_serial_skip();
+            if a.cur != b.cur {
+                let mut diffs = 0;
+                for ci in 0..a.cur.len() {
+                    if a.cur[ci] != b.cur[ci] {
+                        diffs += 1;
+                        if diffs <= 5 {
+                            let cx = ci % b.cols; let cy = ci / b.cols;
+                            for li in 0..CHUNK_CELLS {
+                                if a.cur[ci].kind[li] != b.cur[ci].kind[li] || a.cur[ci].energy[li] != b.cur[ci].energy[li] {
+                                    let gx = cx * CHUNK + li % CHUNK; let gy = cy * CHUNK + li / CHUNK;
+                                    println!("  tick {} chunk ({},{}) cell ({},{}) prev_active={} full=({},{}) skip=({},{})",
+                                        t + 1, cx, cy, gx, gy, before_active[ci], a.cur[ci].kind[li], a.cur[ci].energy[li], b.cur[ci].kind[li], b.cur[ci].energy[li]);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                println!("tick {}: DIFF chunks={}", t + 1, diffs);
+                break;
+            }
+        }
     }
 }

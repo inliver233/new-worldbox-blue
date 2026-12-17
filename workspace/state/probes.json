@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:02:04.220Z",
+  "updated_at": "2026-12-17T10:06:54.614Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -41,7 +41,7 @@
       "id": "07-keeperrl",
       "probe": "ai_ecology_squads",
       "agent": "a44613f56ab032e7e",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "20-powder-toy",

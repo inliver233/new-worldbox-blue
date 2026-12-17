@@ -716,3 +716,227 @@ DF 的地图按 **16×16 tile 的 block** 组织；`world.map.map_blocks` 是 `v
   1. **地点 = 抽象记录 + 可选 realization**：`world_site` 永远存在（宏观），`world_site_realization` 仅玩家在场时生成（局部地图）。自研可照此分层：世界层只存地点摘要（人口、归属、类型、包围盒、种子），进入/加载时才用种子生成具体地图，退出即丢弃。
   2. **地点内局部 ID**（`next_building_id`，`df.site.xml:360`）与建筑 `parent/child` 树：建筑用“地点内 ID”而非全局 ID，跨地点引用需带 `site_id`；自研可保留“全局唯一 + 作用域前缀”的 ID 结构。
   3. **种子化生成**：`seed`/`first_seed`（`df.site.xml:338-339`）让地点可重现，自研要存“生成参数 + 种子”而不是只存结果。
+
+---
+
+## 5. 社会实体层：entity / historical_figure / 宗教 / 文化 / 艺术形式
+
+### 5.1 `historical_entity`（`df.entity.xml:1406-1815`）
+
+`historical_entity` 是“国家/宗教/公会/表演团/军团/商队…”的统一表示；`key-field='id'`、`instance-vector='$global.world.entities.all'`（`df.entity.xml:1406-1408`），`id` 注释直接写 “index in the array”（`df.entity.xml:1411`）。`historical_entity_type` 12 项（`df.entity.xml:1391-1404`）：Civilization、SiteGovernment、VesselCrew、MigratingGroup、NomadicGroup、Religion、MilitaryUnit、Outcast、PerformanceTroupe、MerchantCompany、Guild。
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `type` | `historical_entity_type` | 实体类型 | `df.entity.xml:1409` |
+| `id` | int32 | 全局实体 ID（数组下标） | `df.entity.xml:1411` |
+| `entity_raw` | `entity_raw*` | 指向 raw 定义（种族/文明模板） | `df.entity.xml:1413` |
+| `source_hfid` | int32（ref `historical_figure`） | 创建者/奠基人 | `df.entity.xml:1414` |
+| `name` | `language_name` | 实体名 | `df.entity.xml:1419` |
+| `race` | int16（ref `creature_raw`） | 主体种族 | `df.entity.xml:1427` |
+| `flags` | `entity_flag`（28 bit） | 文明/宗教/军队等能力标志（`df.entity.xml:1353-1390`） | `df.entity.xml:1429` |
+| `guild_professions` | `vector<entity_focusst*>` | 公会专注职业 | `df.entity.xml:1431` |
+| `entity_links` | `vector<entity_entity_link*>` | 与其他实体的关系（附庸/联盟/战争…，`759-763`） | `df.entity.xml:1433` |
+| `site_links` | `vector<entity_site_link*>` | 对地点的控制/声称（`818-859`，类型枚举 `776-797`，标志 `798-816`） | `df.entity.xml:1434` |
+| `histfig_ids` / `populations` / `nemesis_ids` | 3 条 `vector<int32>`（ref） | 成员 histfig、离屏人口、nemesis 记录 | `df.entity.xml:1436-1439` |
+| `resources` | “not a compound, nor are any of the compounds inside”（`1441-1587`） | 资源账本：食物/酒/金属/工具/种子/牲畜/军备等（大量 `vector`/计数） | `df.entity.xml:1441-1587` |
+| `uniforms` / `next_uniform_id` | `vector<entity_uniform*>` + 局部 ID 自增 | 制服定义（`880-909`） | `df.entity.xml:1589-1590` |
+| `relations` | “not a compound”（`1592-1610`） | `known_sites`、`deities`、`belief_systems`、`constructions`、`diplomacy` 等向量 | `df.entity.xml:1592-1610` |
+| `positions` | “not a compound”（`1612-1625`） | 官职：`own_positions`/`site_positions`/`conquered_positions`、`next_position_id`（1616）、`assignments`（1618）、`next_assignment_id`（1619） | `df.entity.xml:1612-1625` |
+| `tissue_styles` | `entity_tissue_style` 向量 | 组织外观风格（身体改造/纹身等） | `df.entity.xml:1627-1630` |
+| `squads` | `vector<int32>`（ref `squad`） | 小队 | `df.entity.xml:1632` |
+| `local_known_events` | `vector<int32>`（ref `history_event`） | 该实体已知事件（注释：单数 `known_heid`） | `df.entity.xml:1635` |
+| `production_zone_id` / `law` / `training_knowledge` | 指针/结构 | 生产区、法律、动物训练知识 | `df.entity.xml:1637-1643` |
+| `rumor_info` / `pwg_ai_throttle_*` | 结构 | 谣言、世界生成 AI 节流 | `df.entity.xml:1645-1651` |
+| `performed_poetic/musical/dance_forms` | 向量 | 该实体掌握的文艺形式 | `df.entity.xml:1653-1655` |
+| `well_known_wcid` | vector | 广为人知的作品内容 id | `df.entity.xml:1658` |
+| `occasion_info` | `entity_occasion_info*` | 历法/节日（`1250-1256`） | `df.entity.xml:1660` |
+| `artifact_claims` | `vector<artifact_claim*>` | 神器主张（`1258-1269`） | `df.entity.xml:1662` |
+| `honors` | `vector<honors_type*>`（`1290-1310`） | 荣誉/头衔 | `df.entity.xml:1664` |
+| `evidence_repository` / `divination_sets` / `plot_invasion_map` / `meeting_events` / `activity_stats` | 指针/向量 | 证据库、占卜集、入侵计划、会议事件、活动统计 | `df.entity.xml:1672-1682` |
+| `offerings_history[10]` | 定长数组 | 供奉历史（10 槽） | `df.entity.xml:1689` |
+| `hostility_level` / `siege_tier` | int32 | 敌意/围城等级 | `df.entity.xml:1691-1692` |
+| `armies` / `army_controllers` | 向量 | 军队与控制器（`df.army.xml:54-96`） | `df.entity.xml:1698-1699` |
+| `hist_figures` / `nemesis` | 向量指针 | 成员对象（与 `histfig_ids` 并行，加载后重建） | `df.entity.xml:1700-1701` |
+| `derived_resources` | “not a compound”（`1703-1737`） | 派生资源（食物/酒/衣物/武器…） | `df.entity.xml:1703-1737` |
+| `assignments_by_type` | 向量 | 按职位类型分组的任命 | `df.entity.xml:1738-1740` |
+| `claims` | “not a compound”（`1742-1746`） | `areas`/`territory`/`territory_frontier` 主张 | `df.entity.xml:1742-1746` |
+| `children` | `vector<int32>`（ref `historical_entity`） | 附庸/子实体 | `df.entity.xml:1748` |
+| `metal_proficiency` / `weapon_proficiencies` | 向量 | 冶金/武器熟练度 | `df.entity.xml:1751-1753` |
+| `resource_allotment` | 指针 | 资源配额 | `df.entity.xml:1755` |
+| `local_poetic/musical/dance_form` | 向量 | 本地文艺形式 | `df.entity.xml:1757-1759` |
+| `total_pop` / `eating_pop_*` / `working_pop` / `layabout_pool` / `peasant_pool` | int32 | 人口统计（总人口、进食人口、工作人口、闲散/农民池） | `df.entity.xml:1788-1797` |
+| `total_outcast_strength` | int32 | 流亡者总实力 | `df.entity.xml:1810` |
+| `pool_id` | size_t（init -1） | 对象池槽位 | `df.entity.xml:1814` |
+
+- **容器**：`entity_handlerst`（`df.entity.xml:1817-1825`）只有 `all`（规范向量）与 `order_load`（`has-bad-pointers`）；另有 `slots[20000]`（`coord2d` 临时缓冲）与 `next_slot`（`1823-1824`）——这是世界生成期用于快速占位的临时槽，不是实体本体。
+- **职位/任命/制服**：`entity_position`（`938-1002`，`key-field='id'`）、`entity_position_assignment`（`1016-1042`，`key-field='id'`）、`entity_uniform`（`880-909`）。`positions.next_position_id`/`next_assignment_id` 是**实体局部 ID**（`df.entity.xml:1616,1619`），说明职位/任命不占全局 ID 空间。
+- **仪式/节日**：`entity_occasion`（`1228-1248`）、`entity_occasion_info`（`1250-1256`）、`entity_occasion_schedule`（`1206-1216`）、`occasion_schedule_type` 15 项（`1183-1200`）。
+- **自研启示**：
+  1. **“一个类型枚举 + 大量可选向量”**：国家、宗教、公会、军团共用 `historical_entity`，靠 `type` 与 `flags` 区分能力，靠可空向量表达差异。自研做“多类型组织”时，这比每类一张表更容易做跨类外交/战争查询，但要接受“很多字段对某类型为空”的稀疏性。
+  2. **关系单独建 link 对象**：`entity_entity_link`、`entity_site_link` 带类型、标志、数值，而不是实体上 `map<id, relation>`；自研可照此把“附庸/联盟/战争/控制”统一为 link 列表，方便遍历与序列化。
+  3. **局部 ID 分区**：`next_position_id`、`next_assignment_id`、`next_uniform_id` 都是实体内自增（`df.entity.xml:1590,1616,1619`），引用时带实体上下文；自研可用 `(entity_id, local_id)` 复合键避免全局 ID 膨胀。
+
+### 5.2 `historical_figure`（`df.history_figure.xml:1021-1087`）
+
+`historical_figure` 是“历史上存在过的人/兽”的长期记录，`instance-vector='$global.world.history.figures'`、`key-field='id'`（`df.history_figure.xml:1021`）。
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `profession` | `profession` | 职业（历史记录值） | `df.history_figure.xml:1023` |
+| `race` / `caste` | int16（ref `creature_raw`/`caste_raw`，`aux-value`） | 种族/种姓 | `df.history_figure.xml:1025-1026` |
+| `sex` | `pronoun_type` | 性别 | `df.history_figure.xml:1028` |
+| `orientation_flags` | 位域 | 性取向标志 | `df.history_figure.xml:1030` |
+| `appeared_year` | int32 | 登场年 | `df.history_figure.xml:1031` |
+| `born_year` / `born_seconds` | int32 | 出生时间 | `df.history_figure.xml:1032-1033` |
+| `curse_year` / `curse_time` | int32 | 不老/诅咒时间 | `df.history_figure.xml:1034-1035` |
+| `birth_year_bias` / `birth_time_bias` | int32 | 年龄修正 | `df.history_figure.xml:1037-1038` |
+| `old_year` / `old_time` | int32 | 寿终时间 | `df.history_figure.xml:1040-1041` |
+| `died_year` / `died_seconds` | int32 | 死亡时间 | `df.history_figure.xml:1042-1043` |
+| `name` | `language_name` | 名字 | `df.history_figure.xml:1045` |
+| `civ_id` / `population_id` / `breed_id` / `cultural_identity` | int32（ref） | 所属文明/人口/品种/文化 | `df.history_figure.xml:1053-1057` |
+| `family_head_id` | int32（ref `historical_figure`） | 家族首领 | `df.history_figure.xml:1058` |
+| `flags` | `df-flagarray`（`histfig_flags` 15 项，`998-1015`） | 历史人物标志 | `df.history_figure.xml:1060` |
+| `unit_id` | int32（ref `unit`） | 当前在场单位（若有） | `df.history_figure.xml:1062` |
+| `nemesis_id` | int32（ref `nemesis_record`；注释：有时是垃圾值） | 冒险者/特殊角色记录 | `df.history_figure.xml:1063` |
+| `id` | int32 | 全局 histfig ID | `df.history_figure.xml:1064` |
+| `art_count` | int32 | 关联艺术图像数 | `df.history_figure.xml:1066` |
+| `links` | 3 类 link 向量 | `histfig_entity_link`（`813-837`）、`histfig_site_link`（`902-919`）、`histfig_hf_link`（`943-961`） | `df.history_figure.xml:1068-1070` |
+| `info` | `historical_figure_info*` | 13 个可选档案指针（见下） | `df.history_figure.xml:1072`；`797-811` |
+| `vague_relationships` | `relationship_quick_infost*` | 模糊关系（不保证互指） | `df.history_figure.xml:1073`；`767-771` |
+| `pool_id` | size_t（init -1） | 对象池槽 | `df.history_figure.xml:1086` |
+
+**`historical_figure_info` 的 13 个档案**（`df.history_figure.xml:797-811`）：`metaphysical`、`skills`、`pets`、`personality`、`masterpieces`、`whereabouts`、`kills`、`wounds`、`known_info`、`curse`、`books`、`reputation`、`relationships`。代表结构：
+- `historical_kills`（`41-57`）；`histfig_body_state`（`59-68`）；`state_profilest`（`75-91`）；`artistic_profilest`（`93-103`）；`body_profilest`（`109-122`，含 `stl-bit-vector` 状态）；`personality_profilest`（`124-127`）；`skill_profilest`（`150-160`，含 `account_balance`）；`metaphysical_profilest`（`166-180`）；`personal_reputationst`（`182-188`）；`journey_profilest`（`236-258`）；`reputation_profilest`（`261+`）；`knowledge_profilest`（`351-383`）；`divination_profilest`（`385+`）；`interaction_profilest`（`399-433`）；`inventory_profilest`（`468-480`）；`core_hf_relationshipst`（`482-488`）；`relationship_profile_hf_visualst`（`494-518`）；`relationship_profile_hf_historicalst`（`520-526`）；`hf_identityst`（`528-533`）；`artifactst`（`535-541`）。
+- **自研启示**：把“长期历史人物档案”做成**按需分配的 profile 指针**（`info` 下 13 个可空指针），没死/没经历就不建；自研做“名人堂”时可把技能、击杀、关系、名声等拆成可选子表，避免每个 histfig 背一大坨字段。
+
+### 5.3 宗教、文化、语言与身份
+
+- **`belief_system`**（`df.belief_system.xml:19-25`）：`id`、`story`（`vector<storyst*>`，神话/教义文本）、`deities`（`vector<int32>`，崇拜对象 histfig id）、`worship_levels`（与 `deities` 平行的崇拜等级向量）、`value`（`int32[64]`，按 `value_type` 索引的价值观）。`story_framest`（`df.belief_system.xml:9-13`）。**自研启示**：神祇列表与崇拜等级用两条等长平行向量（同 `entity_population` 的 4 条平行向量），避免每条崇拜关系一个对象。
+- **`cultural_identity`**（`df.cultural_identity.xml:36-55`）：`id`、`site_id`、`civ_id`、`group_log`（`vector<cultural_identity_entityst*>`，记载文化所属实体的变迁）、`ethic[ethic_type]`、`values[64]`（`value_type`）、`rumor_info`、`known_heid`（已知历史事件）、`origin_ci_id`（源文化）、`origin_split_ci_heid`（分裂事件）、`cave_adapt_counter`（注释：0 或 800000）、`religious_practice`、`interaction`、`mushy_minimum_population`。相关：`cultural_identity_entityst`（`7-20`）、`cultural_identity_religious_practicest`（`22-26`）、`cultural_identity_interactionst`（`28-34`）。
+- **`identity`**（`df.identity.xml:34-64`）：伪装身份（名字、种族、性别、出生年等），与 `unit`/`historical_figure` 的 `hf_identityst` 配合。
+- **`occupation`**（`df.occupation.xml:47-62`）：`instance-vector='$global.world.occupations.all'`、`key-field='id'`；字段 `type`（`occupation_type`）、`histfig_id`、`unit_id`、`location_id`（`abstract_building`，`aux-value='$$.site_id'`）、`site_id`、`group_id`、`service_order`（本地 id 向量）+ `next_service_order_id`。`service_orderst`（`df.occupation.xml:13-34`）。**自研启示**：职业/任职是“人物—地点—组织”的三元关系记录，而不是挂在人物上的字符串；用局部 `next_service_order_id` 管理服务单。
+- **`agreement`**（`df.agreement.xml:225`）、**`incident`**（`df.incident.xml:99+`）、**`crime`**（`df.crime.xml:36-73`）：协议、事件记录、罪行的独立对象；`agreement` 用 `key-field='id'` 的向量，`crime` 关联 `criminal`/`victim`/`site` 等。
+
+### 5.4 艺术形式：`dance_form` / `musical_form` / `poetic_form` / `written_content`
+
+- **`dance_form`**（`df.dance_form.xml:223-260`，`instance-vector='$global.world.dance_forms.all'`、`key-field='id'`）：`id`、`name`、`musical_form_id`、`music_written_content_id`、`context`（`dance_form_context` 6 种用途，`209-217`）、`originating_entity`、`original_author`、`flags`、`group_size`、`group_numbers`、`configuration`、`movement_path`、`basic_movement_index`、`partner_distance/intent/cue_frequency`、`partner_changes`、`dance_flags`、`event`/`hfid`/`race`、`move_type`/`move_modifier`/`move_parameter`/`move_location` 四条平行向量、`sections`、`moves`。子结构：`dance_form_move`（`174-183`）、`dance_form_section`（`185-207`）；`dance_form_move_type` 35 项（`6-45`）。
+- **`musical_form`**（`df.musical_form.xml:250`）、**`poetic_form`**（`df.poetic_form.xml:218`）、**`written_content`**（`df.written_content.xml:19+`）、**`art_image`**（`df.art_image.xml:114-137`）：与 `dance_form` 同构的“形式定义 + 实例/作者 + 平行参数向量”模式；`written_content` 存文本内容、作者、题材，`art_image` 存图像描述。
+- **自研启示**：DF 的“文化创作”不是自由文本，而是**参数化模板**：舞步 = 类型枚举 + 修饰符 + 参数 + 位置四条平行向量，`dance_form_section` 再分段组合。自研若做“文化/艺术自动生成”，可借鉴“枚举动作 + 平行参数向量 + 种子化组合”，避免给每个作品存任意脚本。
+
+### 5.5 `nemesis_record` 与军队（`df.nemesis.xml`、`df.army.xml`）
+
+- **`nemesis_record`**（`df.nemesis.xml:22-51`）：`id`、`unit_id`、`save_file_id`（= `unit_chunk_id`，注释 `unit-*.dat`）、`member_idx`（块内下标）、`figure`（`historical_figure*`）、`unit`、`group_leader_id`、`companions`（`vector<int32>`）、`activeplotindex`、`travel_link_nemid`、`ideal_item_container_id`、`next_plot_year/season_count`、`flags`（`nemesis_flags`）、`pool_id`。`nemesis_handlerst`（`df.nemesis.xml:53-74`）另维护若干按角色分类的 actor 向量（`56-70`）。**自研启示**：冒险者/特殊 NPC 需要“跨存档页的定位信息”（`unit_chunk_id + member_idx`），这正是分块存储带来的引用方式。
+- **`army`**（`df.army.xml:54-96`）：`id`、`entity_id`、`controller_id`、`members`（`vector<army_nemesisst*>`，`df.army.xml:30-52`）、位置/目标、`flags`、`patrol` 等；军队是“宏观行军单位”，其成员引用 `nemesis_record` 而非 `unit`（在场单位在 `army` 抵达时才实例化）`[推断]`。
+
+---
+
+## 6. 任务与设施层：job / work_order / activity / building / stockpile
+
+### 6.1 `job`（`df.job.xml:1726-1773`，`original-name='jobst'`）
+
+`job` 是“一次具体工作”，由单位持有、建筑/工单生成；它是侵入式链表节点（`df-list-link-type='job_list_link'`、`df-list-link-field='list_link'`，`df.job.xml:1726`）。
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `id` | int32（init -1） | 任务全局 ID | `df.job.xml:1727` |
+| `list_link` | `job_list_link*` | 侵入式链表指针 | `df.job.xml:1729` |
+| `posting_index` | int32（init -1） | 在 `world.job_postings` 中的下标 | `df.job.xml:1731` |
+| `job_type` | `job_type` 枚举（259 项，`df.job.xml:71` 起） | 工作类型 | `df.job.xml:1733` |
+| `job_subtype` | `job_subtype_surgery` | 子类型（手术阶段等） | `df.job.xml:1734` |
+| `pos` | `coord` | 工作地点 | `df.job.xml:1736` |
+| `completion_timer` / `maxdur` | int32 | 剩余工时 / 最大时长（注释：`maxdur` 未初始化） | `df.job.xml:1737-1738` |
+| `flags` | `job_flags`（16 项/19 bit，`df.job.xml:1461-1482`） | 任务标志（可重复/不暂停等） | `df.job.xml:1739` |
+| `mat_type` / `mat_index` | int16 / int32（ref `material`） | 材料复合键 | `df.job.xml:1740-1741` |
+| `specflag` / `specdata` | 联合（`1690-1708` / `1710-1715`） | 任务特定参数（按 `job_type` 解释） | `df.job.xml:1745-1746` |
+| `material_category` | `job_material_category` 位域 | 所需材料大类（如“任意石/木/金属”） | `df.job.xml:1747` |
+| `reaction_name` | `stl-string` | 反应名（自定义反应任务） | `df.job.xml:1748` |
+| `expire_timer` | int32 | 注释：仓储类任务无工人时每 50 tick +1，到 20 删除 | `df.job.xml:1749` |
+| `recheck_cntdn` | int16 | `process_jobs` 用重检计数 | `df.job.xml:1751` |
+| `items` | `vector<job_item_ref*>` | 已绑定物品引用（`61-66`） | `df.job.xml:1755` |
+| `specific_refs` / `general_refs` | 向量 | 任务的多态引用 | `df.job.xml:1757-1758` |
+| `job_items` | `job_reqst`（`41-43`，内含 `vector<job_item*>`，`9-39`） | 所需物品/条件列表 | `df.job.xml:1760` |
+| `guide_path` / `cur_path_index` | `coord_path` / int32 | 引导路径与当前进度 | `df.job.xml:1762-1763` |
+| `spec_loc` | `coord` | 特殊位置 | `df.job.xml:1765` |
+| `art_spec` | “not a compound” | 艺术规格（类型 + id + subid） | `df.job.xml:1767-1771` |
+| `order_id` | int32（ref `manager_order`，init -1） | 来源工单 | `df.job.xml:1772` |
+
+- **容器/调度**：`job_handler`（`df.job.xml:1797-1806`）：
+  - `list`：`df-linked-list<job_list_link>` 全局任务链表（`1798`）；
+  - `postings`：`vector<job_postingst*>`（`1779-1784`），注释 **“entries never removed”**（`1799`）——岗位条目只增不删，靠标志失效 `[推断]`；
+  - `job_application_heap`：`job_application_binary_heapst`（`1792-1795`，`heap` 容量 2000）——按优先级/距离取“应聘者”；
+  - 虚方法 `cancel_job`（`1802-1804`）。
+- **自研启示**：
+  1. **任务 = 数据记录 + 所需物品条件 + 已绑物品**：`job_items`（需求）与 `items`（绑定）分离，允许“先发布后满足”；自研做“建造/制作队列”时应保留“需求模板”与“已分配资源”两层。
+  2. **过期清理用低频计数器**（`expire_timer` 每 50 tick +1，`df.job.xml:1749`）而不是每 tick 检查时间戳，适合大批量任务。
+  3. **岗位与应聘堆**：`postings` 只增不删 + 申请堆（容量 2000）是“集中式任务市场”；自研若要做多 worker 抢任务，可用同样的“发布条目 + 候选堆”。
+
+### 6.2 `manager_order`（工单/配额，`df.workquota.xml:64-101`）
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `id` | int32 | 工单 ID | `df.workquota.xml:65` |
+| `job_type` / `item_type` / `item_subtype` | 枚举 | 要生产的工作/物品 | `df.workquota.xml:67-69` |
+| `reaction_name` | `stl-string` | 自定义反应名 | `df.workquota.xml:71` |
+| `mat_type` / `mat_index` | int16/int32（ref `material`） | 指定材质 | `df.workquota.xml:73-74` |
+| `specflag` / `specdata` / `material_category` | 同 job | 规格与材料类别 | `df.workquota.xml:76-78` |
+| `art_spec` | 结构 | 艺术规格 | `df.workquota.xml:80-84` |
+| `amount_left` / `amount_total` | int16 | 剩余数量 / 总数量 | `df.workquota.xml:86-87` |
+| `status` | `manager_order_status`（`59-62`） | 工单状态 | `df.workquota.xml:88` |
+| `frequency` | `workquota_frequency_type`（`50-57`） | 重复频率（一次/每日/每月/每季/每年…） | `df.workquota.xml:90` |
+| `finished_year` / `finished_year_tick` | int32 | 下次检查时间 | `df.workquota.xml:91-92` |
+| `workshop_id` / `max_workshops` | int32 | 指定工坊 / 最多同时工坊数（0=无限） | `df.workquota.xml:94-95` |
+| `item_conditions` | `vector<manager_order_condition_item*>`（`12-32`） | 物品库存条件 | `df.workquota.xml:97` |
+| `order_conditions` | `vector<manager_order_condition_order*>`（`44-48`） | 工单依赖条件 | `df.workquota.xml:98` |
+| `items` | `job_reqst*` | 物品需求模板 | `df.workquota.xml:100` |
+
+- **容器**：`workquota_handlerst`（`df.workquota.xml:103-106`）持有 `orders` 向量与 `next_id`。DFHack 的 `workorder.lua:40-47` 展示了如何用 `manager_orders` 创建工单（`manager_order` 填 `job_type`/`item_type`/`amount_total` 后 `orders:insert`）。
+- **相关强制令**：`mandate`（`df.mandate.xml:12-32`，贵族要求生产的物品）与 `unit_demand`（`df.unit.xml:1543-1555`，`timeout_counter` 注释：每 10 帧 +1；`timeout_limit` 到期后强制令结束）。
+- **自研启示**：工单是**带条件、频率、数量、工坊约束的生产模板**，不是“一次性任务”；自研做殖民地自动化时，把“生产规则”与“生成的任务”分开，规则层可用条件向量 + 频率枚举表达，任务层用 `job.order_id` 回指。
+
+### 6.3 `activity`（活动/事件链，`df.activity.xml`）
+
+- `activity_entry`（`df.activity.xml:944-950`，`instance-vector='$global.world.activities.all'`、`key-field='id'`）：`id`、`type`（`activity_entry_type` 16 项，`925-942`）、`events`（`vector<activity_event*>`）、`next_event_id`（**活动局部事件 ID**）、`army_controller`（来源军队控制器）。
+- `activity_event`（`df.activity.xml:101-183`）基类 + 子类，`activity_event_type` 29 项（`65-99`）；`activity_event_participants`（`7-19`）记录参与者；`activity_handlerst`（`952-955`）持有 `all` 与 `order_load`；`dungeon_contextst`（`966-981`）。
+- **自研启示**：活动（宴会、演出、会议、围攻）是“事件链”，每条 `activity_entry` 内含局部 ID 的事件序列（`next_event_id`），比把每一步都放进全局历史事件表更轻；需要进史书时再把关键节点写成 `history_event`。自研可照此分层：**瞬时活动日志** vs **永久历史事件**。
+
+### 6.4 `building`（`df.building.xml:323-546`）
+
+`building` 是 `class-type`，`instance-vector='$global.world.buildings.all'`、`key-field='id'`（`df.building.xml:323-324`）。
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `x1/y1/centerx/x2/y2/centery/z` | int32 | 包围盒与工作中心坐标 | `df.building.xml:326-332` |
+| `flags` | `building_flags`（8 bit，`286-293`） | 建筑标志 | `df.building.xml:334` |
+| `mat_type` / `mat_index` | 材料复合键 | 建筑材料 | `df.building.xml:336-337` |
+| `room` | “not a compound” | `extents`（占用图，`is-array='true'`）、`x/y/width/height` | `df.building.xml:339-347` |
+| `age` / `race` / `id` | int32/int16/int32 | 存在时间、建造者种族、全局 ID | `df.building.xml:349-351` |
+| `jobs` | `vector<job*>` | 该建筑当前任务 | `df.building.xml:353` |
+| `specific_refs` / `general_refs` | 向量 | 多态引用 | `df.building.xml:354-355` |
+| `relations` | `vector<building_civzonest*>` | 所属区域（master） | `df.building.xml:357` |
+| `job_claim_suppress` | `vector<job_restrictionst*>` | 任务限制 | `df.building.xml:359` |
+| `name` | `stl-string` | 建筑昵称 | `df.building.xml:360` |
+| `activities` | `vector<building_activity_infost*>` | 建筑内活动 | `df.building.xml:362` |
+| `world_data_id` / `world_data_subid` / `creation_bld_num` | int32 | 创建区与建造序号 | `df.building.xml:364-366` |
+| `site_id` / `location_id` | int32（ref `world_site`/`abstract_building`，`aux-value`） | 所属地点/建筑配置 | `df.building.xml:367-368` |
+| 约 95 个虚方法 | vtable（`370-545`） | `getType`、`getCustomType`、`getName`、`isCivzones`、`getStockpileSettings`、`updateTemperature`、`updateAction` 等 | `df.building.xml:370-545` |
+
+- **容器**：`building_handler`（`df.building.xml:2743-2766`）：`all`（规范向量）、`other`（`buildings_other`，`2552-2741`，`df-other-vectors-type` 按 `building_type` 分桶）、`temp_save`、`bridge_collapse`/`machine_collapse` 标志；另有 `job_item_filter`（`2768-2830`）、`ui_build_item_req`（`2832-2848`）、`building_def`（`df.building_def.xml:28+`）。`building_type` 枚举 56 项。
+- **仓库（stockpile）**：`building_stockpilest`（`df.building.xml:990-999`）：`settings`（`stockpile_settings`，`950-971`，按类别 `animals/food/furniture/corpses/refuse/stone/ore/ammo/coins/bars_blocks/gems/finished_goods/leather/cloth/wood/weapons/armor/sheet/misc` 各一子结构）、`storage`（`stockpile_storage_infost`，`973-984`）、`links`、`stockpile_flag`、`stockpile_number`、`linked_stops`（`hauling_stop` 向量）。`stockpile_category` 20 项（`548-570`）；`stockpile_group_set`（`572+`）。
+- **区域（civzone）**：`building_civzonest`（`df.building.xml:1059-1085`）：`zone_settings` 联合（`1067-1077`）、`assigned_unit_id`、`owner_unit_cached_index`（`1081-1082`）。
+- **全局仓储/搬运**：`storage_handlerst`（`df.storage.xml:16-65`）、`hauling_stop`/`hauling_route`（`df.hauling.xml:32-53/51+`）。
+- **自研启示**：
+  1. **建筑 = 几何（包围盒 + 占用图）+ 虚方法行为**：DF 用 `room.extents` 记录不规则占地，用虚方法分派“这是什么建筑、怎么更新”；自研可把“建筑类型定义”做成数据（尺寸、材料、功能），实例只存位置/材质/状态。
+  2. **仓库设置按类别子结构**：`stockpile_settings` 每类一个结构体（而不是通用 `map<category, bool>`），编译期确定、序列化简单；自研做“仓库过滤规则”时可照此。
+  3. **`stockpile_countdown`/`expire_timer`/`dsgn_check_cooldown`** 等“每 N tick 递减/递增”的节流字段贯穿 job/item/block——这是 DF 在单线程下控制模拟开销的通用手法，自研应内建“低频检查计数器”组件。
+
+### 6.5 任务/设施层速查小结
+
+| 对象 | 角色 | 容器/ID | 关键锚点 |
+|---|---|---|---|
+| `job` | 具体任务 | `job_handler.list` 链表；全局 `id` | `df.job.xml:1726-1773,1797-1806` |
+| `manager_order` | 生产工单模板 | `workquota_handlerst.orders`；`id` | `df.workquota.xml:64-106` |
+| `mandate` / `unit_demand` | 强制令/需求 | 全局向量；超时计数器 | `df.mandate.xml:12-32`；`df.unit.xml:1543-1555` |
+| `activity_entry` | 活动事件链 | `activity_handlerst.all`；局部 `next_event_id` | `df.activity.xml:944-955` |
+| `building` | 建筑/工坊/仓库/区域 | `building_handler.all` + `other[building_type]` | `df.building.xml:323-546,2743-2766` |
+| `stockpile_settings` | 仓库过滤 | `building_stockpilest.settings` | `df.building.xml:950-999` |
+| `schedule_info` | 时段表 | `schedule_handlerst.all`；`unit.schedule_id` | `df.schedule.xml:2-20` |
