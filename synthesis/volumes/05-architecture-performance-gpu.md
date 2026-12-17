@@ -41,7 +41,7 @@ GPU 仅做视觉层（渲染合批、光照、烟雾/水面/热浪、覆盖层�
 | R3 | **单线程固定步长内核**：10 刻/秒、`dt` 恒定；模拟线程独占 `World` | 专题 05 冲突 05-5/05-8；`06-rim-rs:crates/rimworld_sim/src/sim.rs:729` | 回放分叉、竞态、锁不可证 |
 | R4 | **双时钟 + 倍速只多跑刻**：墙钟只做插值/UI；倍速 = 每帧多跑整数刻，批上限 40、墙钟 0.25 s、欠账钳 1 刻、如实显示实测倍率 | 专题 05 冲突 05-4、§P1；`01-ashfolk:src/simulation/simulation.ts:45-46` | 概率门/冷却/寻路阈值失真，高倍速穿墙 |
 | R5 | **固定阶段管线 + `SystemId` 单一总表**：8 阶段顺序显式，阶段声明 `reads/writes/budget/due()`，启动期校验 | D-03；专题 04 C04-3；专题 05 冲突 05-7；`14-space-station-14:RobustToolbox/Robust.Shared/GameObjects/EntitySystemManager.cs:244` | “碰巧的顺序”成为维护雷区 |
-| R6 | **四类队列各司其职**：`Command`（外部输入，可校验/回放）、`Intent`（内部提案，裁决提交）、`Job`（NPC 派活+预留）、`ScheduledEvent`（时间轮定时）；不得混用 | 专题 04 §P2；专题 05 §P3；`13-widelands:src/logic/game.cc:850`、`:1039` | 命令与工作混在一起，回放/审计/限速全乱 |
+| R6 | **四类队列各司其职**：`Command`（外部输入，`Issuer` 承载来源，可校验/回放）、`Intent`（实体级白名单提案，裁决提交）、`Job`（NPC 派活+预留）、`ScheduledOp`（时间轮定时）；不得混用 | 专题 04 §P2；专题 05 §P3；`13-widelands:src/logic/game.cc:850`、`:1039` | 命令与工作混在一起，回放/审计/限速全乱 |
 | R7 | **定向事件优先、广播最后**：内部离散变化按收件人分发；结构修改走 `DeferredOps`（spawn/kill 队列）；事件处理器缓存到处理器数 >30 再上分发表 | 专题 04 C04-4/§P3；`14-space-station-14:.../EntityEventBus.Directed.cs:533`、`:562`；`23-thrive:src/general/base_stage/WorldSimulation.cs:447` | 更新中增删实体、迭代器失效、不可确定顺序 |
 | R8 | **只读阶段固定分区并行 + 按序合并**：并行仅限阶段 2（按 chunk）/3/4（按 `id % PARTS`，PARTS=16）；写目标固定分区、读旧/只读输入、合并按分区升序再 `OrderKey` 全序；禁 `&mut World`、禁并行浮点归约 | 专题 11 C6/§P3；`17-project-alice:src/gamestate/system_state.cpp:4957`、`:5135` | 写-写竞争、结果随线程数变化、偶发错误结果 |
 | R9 | **工作量预算而非墙钟**：进入裁决/哈希/回放的系统，其完成 tick 由固定节点数/条数/瓦片数决定；墙钟只做遥测与展示层守卫 | 裁决 D-10 扩展；专题 11 冲突 5；`16-veloren:common/src/astar.rs:53`（固定迭代） | 同一存档在快/慢机不同 tick 完成 → 回放/联机分叉 |
@@ -1082,5 +1082,5 @@ wb_headless replay --save-every 400 --resume --compare-hash
 - `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-05-cpu-authoritative-gpu-visual-and-wb-api-boundary.md`（Agent Note 草稿 2）。
 - 跨领域发现已追加至 `synthesis/blueprint/INBOX.md`；索引条目见 `synthesis/volumes/EXTRA_INDEX.md`。
 
-> 版本：v1（2026-12-17）。本册与 `CONFLICT_ADJUDICATION.md` 的裁决保持一致；如后续裁决变化，以裁决为准并更新本册 §11.2。
+> 版本：v1.1（2026-12-17，R2 修订：按 R0 v0.3 对齐 `Command/Intent/Issuer`、`salt` 固定标签、`INTEGRATE/EVO` 默认关、`PATH-01` 固定工作量配额、`DetL1–3`/`LOD0–LOD3` 命名、`NET-01` 门控与按档快照上限、`GATE-12/13`、渲染过绘分档与 `BlockPresence` 768 B/chunk；并同步 PB v1.1 / ledger v1.2）。本册与 `CONFLICT_ADJUDICATION.md` 的裁决保持一致；如后续裁决变化，以裁决为准并更新本册 §11.2。
 

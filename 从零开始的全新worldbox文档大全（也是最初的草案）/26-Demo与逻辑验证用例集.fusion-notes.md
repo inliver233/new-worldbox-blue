@@ -27,6 +27,7 @@
 | `T-WG-01…40` | 03/04/19 | 03 的 01–16 + 03 新增 27–40；04/19 同号引用 | 基础 16 条 + 元素/确定性 18–26 + 生成/编辑新增 27–40 |
 | `T-ECO-01…29` | 04 | 29 条 | 气候/生态/火/演替 |
 | `T05-01…23` | 05 | 23 条 | 感知/效用/神话 |
+| `CR-01…CR-22` | 04/05/20（来源 R-CR §8.1） | 22 条研究建议号 | **非测试 ID**（14 T-14-02）；规则/关系执行用例归 20 章 `CN-L3-*`/`T-20-*` 与规则样例 `R-01…R-24` |
 | `T01…T30`（06 落地）+ `T31` 保留 | 06 | 30 条 | `T31` 为 06 下一可用号，本章不占用（T-31 保留） |
 | `H-01…H-39` | 06/07/08 | 39 条 | 跨 06/07/08 验收用例号（26 种子 §3.4） |
 | `L01…L12`、`M07-01…08` | 07 | 12 + 8 | 07 保留 L 族 + MUST |
@@ -643,4 +644,259 @@
 
 **附加截图（不计入 72 张）**：夜灯 1 张、春季 1 张、雨天 1 张；high 档冬季雪盖/夜雨/雷暴闪白/浓雾各 1 张（10 §13.2 `ART-T10`）；7 种图层切换（地形、温度、湿度、资源、疆域、威胁、物种分布）各 1 张；提交级子集 6 张（一时段 × 一缩放 × 六视口）。
 
-<!-- FN-P5 -->
+---
+
+## 5. 覆盖矩阵全表（GAP 验收用例 + 新章三组测试登记）
+
+> 01 每条 MUST → 用例 ID 的完整表见主文件 §3.1–§3.2（W1–W6、P1–P5、H1–H7、C1–C7、E1–E7、PW1–PW6、U1–U7、S1–S6、X1–X7；X8 标非 MUST）。本表给 GAP 的完整验收用例与状态。
+
+### 5.1 GAP-01…GAP-24 → 验收用例（全量）
+
+| GAP | 内容（任务卡 §2.0） | 主责落点 | 26 验收用例 / 门禁 | 状态 |
+|---|---|---|---|---|
+| GAP-01 | 调研依据/决策记录/证据戳缺口 | 17/27/00/各章 | 26 §11 调研依据表；`T-REF-01…12`；`T-14-28` 数字戳扫描；锚点抽检（FN §10） | 已登记 |
+| GAP-02 | 内容规模与量产预算 | 01/04/05/20 | `CN-13`、`PF-07`、`R-21`、`CN-08/09/12`、`T-PERF-25/31` | 已登记 |
+| GAP-03 | 内容驱动路线图与工作量 | 16 | `T-MILE-01…08`、`EV-DEMO-01…05`、主文件 §1.2/§1.3 | 已登记 |
+| GAP-04 | 数据 schema/继承/标签/变体/未读字段 | 02/20/23 | `CN-01`、`CN-02`、`CN-11`、`CN-12`、`CN-L1-*`、`CN-L2-*` | 已登记 |
+| GAP-05 | 神话生物 12–20 种 | 05/20/21 | `CN-07`、`T-MY-07`、`R-16`、`T05-*`、`CN-L3-*` | 已登记 |
+| GAP-06 | 文化/宗教/语言/王朝 | 06/08/21/22 | `H-33/H-34/H-35`、`S-04/S-05`、`T-HS-21`、`T-MY-05` | 已登记 |
+| GAP-07 | 市场/财政 | 08 | `H-25/H-26/H-27/H-28`、`S-04`、`bench_price_200x8` | 已登记 |
+| GAP-08 | 神话数据驱动状态表 | 05 | `R-16`、`T-MY-07`、`CN-07`、`T05-16…23` | 已登记 |
+| GAP-09 | 寻路/调度规模化 | 09 | `PF-04`、`T-PERF-07/24`、`FT-11`、`bench --path-bench`、`P-01…P-24` | 已登记 |
+| GAP-10 | 战斗/健康/疾病/温度 | 06 + 08 + 26 | `H-01…H-13`、`T28`、`T-HZ-14…15`、`T-CV-01…06`、`FT-16` | 已登记 |
+| GAP-11 | 地图工具/编辑器导入导出 | 03 §7 + 26 | `T-WG-13`、`v2_rehydro`、`R-01/R-02`、`T-WG-27…40` | 已登记 |
+| GAP-12 | 天气/灾害/神话/神力 | 21/04 | `T-WX-01…08`、`T-HZ-01…20`+子族、`T-PW-01…14`、`T-MY-01…14`、`T-CV-01…06`、`T-PF-01…08`（81 条，FN §2.11） | 已登记（21 已落盘） |
+| GAP-13 | 远区积分/观察者/LOD | 13/04 | `DA-07/08/11`、`T-PERF-13…18`、`SA-07`、`observer_consistency_100t` | 已登记 |
+| GAP-14 | 美术标杆/高精度/动画/图标 | 10/11/25 | `AR-01…AR-20`、`ART-T01…T26`、`M25-*`、`R-22` | 已登记 |
+| GAP-15 | 内容量产质量门 | 14/20/26 | `CN-01…CN-14`、`R-21/R-24`、`CN-L1/L2/L3`、`CN-PERF-*`、`T-14-20…24` | 已登记 |
+| GAP-16 | LLM 叙述层 | 24 | `LLM-T01…T24`、`M-24-01…12`（可选、非 MUST） | 已登记 |
+| GAP-17 | 渲染工程（帧字段单一来源/缓存失效） | 10/25 | `R10-FC-01/02`、`R10-CACHE-01`、`ART-T01/T19`、`AR-01/AR-02` | 已登记 |
+| GAP-18 | demo 验证与多轮迭代 | 16/14/26 | V0–V4 剧本、`EV-DEMO-01…06`、`OE-01…03`、`T-14-25/26`、`FT-16` | 已登记 |
+| GAP-19 | 存档迁移 | 12 | `DA-09`、`FT-07/08/15`、`migrate_all_samples`、`M-12-06/07`、`CN-10` | 已登记 |
+| GAP-20 | 宏观历史与涌现叙事 | 22 | `T-HS-01…40`、`S-01…S-05`、`ST-10` | 已登记 |
+| GAP-21 | 参考资料/学习清单/启动提示词 | 17/18 | `T-REF-01…12`、`T-18-01…10` | 已登记 |
+| GAP-22 | 复盘记录最小复现 | 15/27 | `LS-01…10`、`T-14-28` | 已登记 |
+| GAP-23 | 文档 owner/修订流程/唯一最高指引 | 00/27 | 00 变更记录/owner 表 + 本章 §2.1 编号规则 | 已登记 |
+| GAP-24 | Mod 加载器产品化 | 23 | `MP-T*`、`MOD-T*`、`HK-T*`（可选、非 MUST） | 已登记 |
+
+### 5.2 新章 19–25 三组测试全量登记（每组 ≥3 类：正/反/边界）
+
+| 新章 | 测试族（全量 ID） | 正 / 反 / 边界 | 基准 / 回归种子 | 现状 |
+|---|---|---|---|---|
+| 19 | `T-ELEM-01…26`（26 条） | 正 01–18；反 19–23；边界 24–26 | 9 项 `bench-elem-*` + `bench-step`；7 种子 3271/135/136/4096/8191/12345/7 | `[未运行]` |
+| 20 | `CN-L1-01…04`、`CN-L2-01…09`、`CN-L3-01…13`、`CN-SMOKE-01…03`、`CN-DA-01…04`、`CN-REL-01…03`、`CN-PERF-01…04`、`T-20-01…12` | 12 条关键规则各触发/阻止/迟到失败（20 §11.2）；`T-20-*` 含反例/边界 | 内容档缩放 `bench --content c0/c1/c2`；`CN-PERF-*`；种子 135/136/3271 | `[未运行]`（`content-schema` 部分 `[原型通过]`，EV-P29…P32） |
+| 21 | `T-WX-01…08`、`T-HZ-01…20`+A/D/L/P、`T-PW-01…14`、`T-MY-01…14`、`T-CV-01…06`、`T-PF-01…08`（81 条） | 每 `PowerId`/`HazardKind` 三组（触发/阻止/迟到失败）；不变量与回放 | `T-PF-01…08`；`hazard-run`/`faith-run`；种子 135/136/3271 + `HZ_SEED_BASE` | `[未运行]`（`weather-elem-bench` 原型，EV 待登记） |
+| 22 | `T-HS-01…40`（含 `05b`、`16a–l`） | 各条含正/反/边界；12 条故事模式正/反/边界夹具 | `bench_chronicle_compact` 等；S0–S4（`S-01…S-05`） | `[未运行]` |
+| 23 | `MP-T01…T24`、`MOD-T01…T32`、`HK-T01…T12`、`I-NET-1…9`、`I-HOOK-1…3` | 联机/Mod 各自三组；`net-loopback` | 不新增预算行；`C-04/GATE-15`（可选，非 MUST） | `[未运行]` |
+| 24 | `LLM-T01…T24`、`M-24-01…12` | `LLM-T01…T24` 含录制回放/`test_mode`/schema 违规/超时 fallback/预算熔断/并发 | `--llm-replay`；`no_llm_default_run`（可选，非 MUST） | `[未运行]` |
+| 25 | `ART-T01…T26`、`M25-pos-01…05`、`M25-neg-01…07`、`M25-edge-01…07`、`M25-baseline-01`、`M25-hd-02`、`M25-fx-01…04`、`M25-artgen-01…05`、`M25-artqa-01…06`、`M25-normal-01`、`M25-credits-01`、`FX F1–F9`、`Q1–Q16` | 正 5 / 反 7 / 边界 7（25 §13.2） | `make art-check`/`make art`/`make art-accept`；`pack_atlas --report` | `[未运行]`（`pixelfx` EV-P33…P35、`render-demo` EV-P17…P24） |
+
+---
+
+## 6. 输出格式：`MetricsReport` 样例与必填字段（owner 14 §4.4）
+
+> 字段以 14 §4.4 为准；本章只给样例。缺任一必填字段视为无效报告，不得登记 EV-P（13 §8.3 / 14 §11.2）。所有数值字段须 `is_finite`。
+
+```json
+{
+  "schema_version": 1,
+  "git_sha": "<40 hex>", "data_hash": "<hex>", "content_hash": "<hex>", "rule_hash": "<hex>",
+  "seed": 3271, "map": "1024:Watershed", "ticks": 1000, "mode": "scenario", "content_tier": "C1",
+  "step_ms": {"p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0},
+  "throughput_sps": 0.0, "speed_requested": 10, "speed_achieved": 0.0,
+  "peak_mib": 0.0, "save_bytes": 0, "host": {"renderer": "...", "gpu": "...", "cpu": "..."},
+  "software_renderer": false, "warmup": 200, "batch": 1, "threads": 1,
+  "fixture_path": "demos/v1_demo.ron", "fixture_sha256": "<hex>", "test_name": "v1_demo",
+  "hash_cadence": {"state_hash_every_ticks": 1, "state_hash_periodic_ticks": 50, "world_hash_every_ticks": 400},
+  "process": {
+    "ai_evals_per_tick": 0, "rules_evaluated_per_tick": 0,
+    "path_requests_issued": 0, "path_requests_completed": 0, "path_requests_unknown": 0, "path_requests_pending": 0,
+    "path_ms_p95": 0.0, "flow_fields_built": 0,
+    "entities_by_tier": {"L0": 0, "L1": 0, "L2": 0, "L3": 0},
+    "active_chunks": 0, "spatial_rebuilds": 0, "deferred_evals": 0,
+    "elem_active_cells": 0, "elem_backlog": 0, "weather_cover_blocked": 0, "hazard_budget_exceeded": 0,
+    "alloc_per_step": {"p95": 0, "max": 0}
+  },
+  "invariants": {"population": true, "custody": true, "species": true, "nutrition": true,
+                 "reservation": true, "spatial": true, "identity": true, "details": []},
+  "audit_violations": 0
+}
+```
+
+**`TraceEvent` 行样例**（`trace.jsonl`，只追加；`Fact` 与 `Narrative` 标志分离）：
+
+```json
+{"tick": 240, "phase": 6, "seq": 17, "kind": "PowerUsed", "actor": "Player", "target": "Cell(512,512)", "reason": "volcano", "candidates": [], "denied_reason": null, "parent_event_id": null, "cause_event_id": 42, "is_fact": true, "is_narrative": false}
+```
+
+**`FirstDivergence` 五项**：`observer, tick, action, event, resource_delta`。**阶段级 `Diverge`**（12 §10.3）：`tick, phase, part, entity, field, expected, actual`。
+
+**输出目录结构**：
+
+```text
+<out>/
+  trace.jsonl
+  events.jsonl
+  metrics.json
+  asserts.txt
+  manifest.json        # build / git_sha / data_hash / fixture_sha256 / host / 命令原文
+  screenshots/
+    <name>_<tick>_<zoom>.png
+```
+
+**`asserts.txt` 建议格式**：每行 `PASS|FAIL <case_id> <name> | <detail>`；首失败行附 `FirstDivergence{...}` 与复现命令。
+
+---
+
+## 7. `ScenarioFile` RON 样例（owner 14 §4.3；字段名以 14 为准）
+
+```ron
+// demos/v1_demo.ron（样例；字段名以 14 §4.3 Schema 为准）
+ScenarioFile(
+  name: "v1_demo",
+  rng_seed: 3271, scenario_salt: 0,
+  size: 1024, style: "Watershed", content_tier: C1,
+  commands: [
+    CommandSeq(tick: 0,   issuer: Scenario, kind: "SetSpeed", params: { speed: 10 }),
+    CommandSeq(tick: 10,  issuer: Player,   kind: "Power",    params: { power: "Lightning", center: [512, 512] }),
+    CommandSeq(tick: 200, issuer: Player,   kind: "Save",     params: { path: "out/v1.save" }),
+    CommandSeq(tick: 201, issuer: Scenario, kind: "Load",     params: { path: "out/v1.save" }),
+  ],
+  ticks: 1000,
+  assertions: ["EV-DEMO-02", "DA-06", "SA-01", "SA-02"],
+  expect_events: [EventPattern(kind: "PowerUsed", at_most: 1), EventPattern(kind: "PowerRefused", at_most: 0)],
+  metrics: ["population", "inventory", "events", "world_hash", "state_hash"],
+  screenshots: [ShotSpec(tick: 100, zoom: ZoomTier::Mid, period: Period::Day, quality: Quality::High)],
+  checkpoints: [200, 400, 800, 1000],
+)
+```
+
+**`v0_slice.ron` 骨架（示意）**：
+
+```ron
+ScenarioFile(
+  name: "v0_slice",
+  rng_seed: 7, scenario_salt: 0,
+  size: 512, style: "Watershed", content_tier: C0,
+  commands: [
+    CommandSeq(tick: 0,   issuer: Scenario, kind: "Spawn",   params: { kind: "person", count: 6, center: [256, 256] }),
+    CommandSeq(tick: 24,  issuer: Player,   kind: "Power",   params: { power: "Lightning", center: [260, 260] }),
+    CommandSeq(tick: 120, issuer: Player,   kind: "Save",    params: { path: "out/v0.save" }),
+    CommandSeq(tick: 121, issuer: Scenario, kind: "Load",    params: { path: "out/v0.save" }),
+  ],
+  ticks: 240,
+  assertions: ["EV-DEMO-01", "OE-01", "DA-06", "AR-11"],
+  expect_events: [EventPattern(kind: "PowerUsed", at_most: 1)],
+  metrics: ["population", "inventory", "events", "world_hash", "state_hash"],
+  screenshots: [ShotSpec(tick: 120, zoom: ZoomTier::Near, period: Period::Day, quality: Quality::High)],
+  checkpoints: [120, 240],
+)
+```
+
+**`ignite_to_realm.ron` 骨架（示意；S0–S4 断言由 `scenario_asserts.ron` 引用 `S-01…S-05`）**：
+
+```ron
+ScenarioFile(
+  name: "ignite_to_realm",
+  rng_seed: 3271, scenario_salt: 0,
+  size: 1024, style: "Watershed", content_tier: C1,
+  commands: [],
+  ticks: 40000,
+  assertions: ["S-01", "S-02", "S-03", "S-04", "S-05", "SA-01", "SA-02", "SA-03", "SA-04", "SA-07", "ST-10", "ST-12"],
+  expect_events: [EventPattern(kind: "RealmFell", at_most: 1)],
+  metrics: ["population", "inventory", "species", "nutrition", "events", "chronicle", "world_hash"],
+  screenshots: [],
+  checkpoints: [400, 800, 4000, 16000, 40000],
+)
+```
+
+> 命令序列语义：`CommandKind` 与 `Command` 字段以 12 §5 与 `〔R0:C-03/TYPE-15/16〕` 为准；`Receipt` 见 `〔R0:C-03/TYPE-06〕`；暂停/倍速只影响何时 hash 不改 hash（12 §10.2）。`assertions[]` 引用本章用例 ID；未登记 ID 视为未定义（14 §4.3）。
+
+---
+
+## 8. 故障注入明细与自检
+
+- **定义**：见主文件 §7（FT-01…FT-16 全表）；注入方式与不变量 owner 14 §8；每条须绑定注入点（阶段/tick）、被观察的不变量名、期望失败文本（含 `FirstDivergence` 或 `InvariantReport.details`）。
+- **`assert_fault_is_caught`**（14 §2.6）：对每条故障断言至少一条不变量/断言失败；未捕获即测试自身失败（「断言无效」），不得当作世界正确。
+- **独立/全集命令**：`wb_headless fault --inject <name>`、`wb_headless fault --all`；失败保留种子、检查点与完整命令；损坏档进 `quarantine`，原档字节不变、进程不 panic。
+- **混沌**：`wb_headless chaos --seed <s> --steps <n>`（随机命令流/地形编辑/死亡出生/读档续跑/LOD 切换/请求风暴）；同种子两次终态 `world_hash` 相同（`T-14-19`）；只放 nightly 与发布前。
+- **损坏存档 8 类**（12 §13.2）：翻转 1 字节、截断、伪造段长、改 RLE run、重复 ID、悬空引用、高版本、缺段；与 FT-08/FT-15 互引。
+- **新增故障**：试玩/线上发现的新故障类必须追加为 FT-17+ 并登记本章（14 D-14-08）。
+
+---
+
+## 9. 改动清单（本章新建 + 对相邻章的接口/移交）
+
+### 9.1 新建文件
+
+| 文件 | 说明 |
+|---|---|
+| `从零开始的全新worldbox文档大全（也是最初的草案）/26-Demo与逻辑验证用例集.md` | 主文件（新建；统一骨架 §0–§14 + 读完必须能回答） |
+| `从零开始的全新worldbox文档大全（也是最初的草案）/26-Demo与逻辑验证用例集.fusion-notes.md` | 本文件（FN-26） |
+| `synthesis/blueprint/r1-changes/CH-26.md` | R1 变更记录（新建） |
+| `synthesis/blueprint/CHANGES-R1.md` | 表末追加一行（仅追加） |
+| `synthesis/blueprint/INBOX.md` | 末尾追加跨章冲突/待裁决条目（仅追加） |
+
+### 9.2 相对 26 种子（DEMO_VALIDATION_PLAN）的实质改写
+
+| 项 | 种子（旧） | 本章（新） | 原因 |
+|---|---|---|---|
+| 主编号 | V1–V6 为 26 主编号、V0–V4 作别名 | **V0–V4 唯一主编号**（16 章），旧 V1–V6 仅历史别名 + 场景名 | M-08-1 |
+| 旧验证门 | M0–M6（7 门） | 归并到 16 的 `M/C/A/V` 与 14 的 `GATE-*`；不再作门禁名 | 16 §1.4 唯一 owner |
+| `EV-DEMO-xx` | 6 条 demo 聚合（V1–V6） | 用例前缀；01–05 挂 V0–V4；06 为 R-SA 六主题聚合（子项待会签） | M-08-1；14 §10.2；16 §1.4；O-26-01 |
+| 输出文件名 | `events.log`、`asserts.txt` 自由格式 | `events.jsonl` 规范名（`events.log` 别名）+ `asserts.txt` + `manifest.json` | 14 D-14-10；O-14-03 |
+| 故障注入 | 只列 8 种（FT-01…08） | FT-01…FT-16 + 混沌 + `assert_fault_is_caught` | 14 D-14-08 |
+| 确定性哈希 | 未区分 `StateHash`/`world_hash` 节奏 | `StateHash` 每 tick/阶段 + 周期 50 tick；全图 `world_hash` 每 400 tick/命令驱动（`HashCadence`）；禁每 50 tick 全图 | M-08-2；12 §13.3 |
+| 内容档口径 | C0 40/1,000 → C1 150/5,000 → C2 300+/10,000+ | 容量 C0/C1/C2=40/150/300+；里程碑门槛 40→≥120→300–500；规则 20k–50k（C2 基准 ≥10k、20k 达标线） | M-01 |
+| 21 章用例 | 种子 §3.3 列 58 条（T-WX/HZ/PW/MY/PF） | 21 章落盘后 81 条（新增 T-HZ-A/D/L/P 子族、T-PW-11…14、T-MY-14、T-CV-01…06、T-PF-08）逐行登记为 `WX-xx` 族 | 21 章 FN §6；主进程 2026-12-18 提示 |
+| 横切编号 | DA-01…15、CN-01…12、AR-01…16、FT-01…16、S-01…05、OE-01…03 | 扩为 DA-01…20、SA-01…14（新）、PF-01…17（新）、CN-01…14、S-01…05+ST-06…12、AR-01…20、FT-01…16、OE-01…03、EV-DEMO-01…06 | 任务卡 §2.27 必含子集；14 命名空间 |
+
+### 9.3 对相邻章的接口 / 移交（已写入 INBOX 末尾）
+
+- **14 章**：`EV-DEMO-06` 口径（O-26-01）；`HashCadence` 引用；`SA-xx` 前缀（O-26-04）；`events.jsonl`/`asserts.txt` 目录模板（O-26-05）；`T-31` 保留说明（O-26-13）。
+- **16 章**：V3/V4 名称统一（O-26-02）；`EV-DEMO-06` 六主题映射；1000 年 CI 口径（O-26-06）。
+- **12 章**：`HashCadence` 结构与默认值（O-26-03）；`world_hash` 每 400 tick/命令驱动写入 §8/§13。
+- **21 章**：81 条已登记（`WX-xx` 族，原号保留）；`M-21-01…14` 覆盖已入 §3.3；21 章无需改号。
+- **13/19/09**：原型 EV-P 登记（O-26-07）；2b/PathQueue 预算冲突（O-26-08）。
+- **20 章**：`CN-01…14` ↔ `CN-L1/L2/L3-*` 映射确认（O-26-11）；`EV-DEMO-06f` 与 `CN-14`/`R-24` 边界（O-26-14）。
+- **10/25**：截图缩放/滞回/驱动族（O-26-10）；`ART-T10` 容差复核。
+- **27 章**：`WX-xx` 别名表（O-26-12）；`SA-xx` 前缀说明（O-26-04）；`T-31` 说明（O-26-13）。
+
+### 9.4 未改动（明确声明）
+
+- 未修改 `repos/`、`reports/`、`web_refs/`、其他草案章节、`synthesis/` 其他文件（除 `r1-changes/CH-26.md`、`CHANGES-R1.md` 追加行、`INBOX.md` 追加条目）、`workspace/state/` 状态文件。
+- 未新建 `.agents/notes/`（默认由主进程合入时从章内 `## 决策记录` 摘取生成）。
+
+---
+
+## 10. 锚点抽检表（≥10 条，已核对存在性）
+
+| # | 锚点 | 核对内容 | 用于 |
+|---:|---|---|---|
+| 1 | `01-需求与约束.md` §8.1/§11.1 | demo 定义（四类产物）、`R-01…R-25` 表 | 主文件 §1.1、§2.15 |
+| 2 | `14-测试与验证策略.md` §4.3/§4.4 | `ScenarioFile`/`MetricsReport`/`TraceEvent`/`FirstDivergence` | 主文件 §8、FN §6/§7 |
+| 3 | `14-测试与验证策略.md` §8.1/§10.2/§11.1 | FT-01…FT-16 表；V0–V4 表；CI 阶段表 | 主文件 §1.2、§7、§9 |
+| 4 | `16-里程碑路线图.md` §1.4/§2.4/§4 | V0–V4 定义；V 组卡；通用 DoD 10 条 | 主文件 §1.2、§1.5 |
+| 5 | `16-里程碑路线图.md` §9.1 | `MUST-16-01…08` 与 `T-MILE-01…08` | 主文件 §3、FN §2.8 |
+| 6 | `13-性能工程与基准.md` §1.3/§8.1/§8.3/§13.1 | `PB-01…PB-10`、`bench_*`、`BenchReport`、`T-PERF-01…32` | 主文件 §4、FN §3 |
+| 7 | `12-确定性存档与重放.md` §10.2/§10.3/§13.3 | NWRP v1、`.wbd`、存档上限与 `world_hash` 成本 | 主文件 §8、§10 |
+| 8 | `21-天气灾害与神话神力.md` §验收与测试 + `21-…fusion-notes.md` §6 | 81 条用例与 `M-21-01…14` | FN §2.11、主文件 §3.3 |
+| 9 | `22-宏观历史与涌现叙事.md` §11/§14 | `T-HS-01…40`、`M-22-01…22` | FN §2.12、主文件 §3.4 |
+| 10 | `19-元素与网格物理(CA/气压/热/化学).md` §11/§14 | `T-ELEM-01…26`、`M-19-01…15` | FN §2.1、主文件 §3.4 |
+| 11 | `20-内容数据大全-生物图鉴与交互规则(数百种生物/几万条规则).md` §11/§14 | `CN-L1/L2/L3-*`、`T-20-01…12`、`MUST-20-01…12` | FN §2.9/§2.10 |
+| 12 | `23-多人联机与Mod架构.md` §12 | `MP-T01…T24`、`MOD-T01…T32`、`HK-T01…T12`、`MM-23-01…12` | FN §2.13 |
+| 13 | `24-LLM叙述层可选架构.md` §13 | `LLM-T01…T24`、`M-24-01…12` | FN §2.14 |
+| 14 | `25-美术素材规格与像素动画管线.md` §13 | `ART-T01…T26`、`M25-*`、`FX F1–F9`、`Q1–Q16` | FN §2.5 |
+| 15 | `10-渲染与像素美术.md` §13.1/§13.2 | `R10-*`、`ART-T01…T26`、截图矩阵口径 | 主文件 §5、FN §2.5/§4 |
+| 16 | `11-UI与图标设计规范.md` §12.1/§12.2 | `M-11-01…16`、图标门禁 | FN §2.5 |
+| 17 | `CONTRACTS-R0.md` v0.3 `C-04/STG-*`、`PATH-01`、`GATE-01…15`、`SAVE-00..22` | 预算/配额/门禁/段号 | 主文件 §4、§8、FN §3 |
+| 18 | `evidence-ledger.md` v1.2 §7.2 | EV-P01…EV-P35 表；EV-P36+ 预留 | 主文件 §4.2、FN §3.2/§3.3 |
+| 19 | `prototype-results.md` §sim-core/§render-demo/§script-bench/§content-schema/§pixelfx/§save-bench/§path-bench/§weather-elem/§ai-bench/§economy-bench | 原型数字与路径 | 主文件 §1.6/§4.2、FN §3.3 |
+| 20 | `SHARED_CONTEXT.md` §9 M-01、§10 M-07、§11 M-08-1/M-08-2、§12 M-09（T-31/T-32） | 裁决与口径 | 主文件 §0/§1.3/§2.1/§3.2/§8 |
+
+> 抽检结论：20/20 锚点文件与节标题存在（2026-12-18 本机回读）；R0 v0.3 行号以 `〔R0:C-0x/行号〕` 语义引用（不写死物理行号）；原型数字均带 `[原型未迁移]` 与路径；未登记原型只列名不引数（`R0-OPEN-11`）。
+
+---
+
+*FN-26 完。主文件与 FN 的冲突以主文件与 owner 章（14/16/13/12/R0）为准；新增条目请走 INBOX。*
+

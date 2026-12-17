@@ -681,7 +681,7 @@
       "id": "impl",
       "probe": "impl_i1_wbelem",
       "agent": "a8411f3a1b59a05d2",
-      "status": "review",
+      "status": "fix",
       "commit": "e6c673a"
     },
     {
@@ -735,7 +735,8 @@
       "id": "qa",
       "probe": "prototype_artqa_pipeline",
       "agent": "x",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:00:12.666Z"
     },
     {
       "id": "prototype",
@@ -855,6 +856,24 @@
       "id": "impl",
       "probe": "ext_multiscale_zoom",
       "agent": "ae676f7c4dd943ba0",
+      "status": "dispatched"
+    },
+    {
+      "id": "ideas",
+      "probe": "idea_i04_multiscale",
+      "agent": "aa557d8454651fa5c",
+      "status": "dispatched"
+    },
+    {
+      "id": "ideas",
+      "probe": "idea_i05_director",
+      "agent": "aef5f90f52dd95004",
+      "status": "dispatched"
+    },
+    {
+      "id": "ideas",
+      "probe": "idea_i06_timemachine",
+      "agent": "aeadd311b34c8838d",
       "status": "dispatched"
     }
   ]

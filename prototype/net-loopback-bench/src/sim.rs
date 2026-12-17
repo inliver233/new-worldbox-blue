@@ -9,7 +9,7 @@ use crate::peer::{Peer, PeerState};
 use crate::wbd::{DesyncEvent, TimeState};
 use crate::wire::{self, Msg, WBN_VER};
 use crate::world::{
-    Command, Hash128, Hasher128, N_CELLS, PlayerOp, World, diff_parts, encode_snapshot, hash_bytes,
+    Command, Hash128, Hasher128, N_CELLS, PlayerOp, World, encode_snapshot, hash_bytes,
 };
 
 #[derive(Clone, Debug)]
@@ -619,11 +619,6 @@ impl Sim {
         hash_bytes(b"WBSVsum", bytes)
     }
 
-    pub fn diff_parts_of(a: &Hash128, b: &Hash128) -> Vec<usize> {
-        let _ = (a, b);
-        Vec::new()
-    }
-
     pub fn time_state(&self) -> TimeState {
         self.host.time
     }
@@ -674,8 +669,4 @@ pub fn hello_msg(peer: u32, seed: u64, last_tick: u64) -> Msg {
         rule_hash: 0x5255_4c45_0000_0001u64.to_le_bytes(),
         last_tick,
     }
-}
-
-pub fn part_diff(a: &[Hash128; crate::world::N_PARTS], b: &[Hash128; crate::world::N_PARTS]) -> Vec<usize> {
-    diff_parts(a, b)
 }

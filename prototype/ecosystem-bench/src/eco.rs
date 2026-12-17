@@ -508,10 +508,12 @@ impl EcoSim {
                 continue;
             }
             let sp_p = &catalog.species[pi];
-            let demand = (n_p * sp_p.predation_q10 as u64) >> 10; // Q8 猎物个体
+            let demand = (n_p * sp_p.predation_q10 as u64) >> 10; // Q8 猎物个体（饱和需求）
             if demand == 0 {
                 continue;
             }
+            // Holling II 功能反应：prey_equiv = Σ 猎物 × 偏好 × (1 − 防御)；enc = attack × prey_equiv；
+            // sat = enc / (enc + demand)；kills = demand × sat（低猎物密度时 ~ prey_equiv²/demand，形成避难所）。
             let mut avail = 0u64;
             for &(q, pref) in sp_p.prey.iter() {
                 let qi = q as usize;
@@ -523,7 +525,9 @@ impl EcoSim {
                 let eff = ((pref as u64) * (1024 - def.min(1024))) >> 10;
                 avail += (nq * eff) >> 8;
             }
-            let kills = demand.min(avail);
+            let enc = (avail * sp_p.attack_q10 as u64) >> 10;
+            let sat_holling = if enc + demand > 0 { ((enc * 1024) / (enc + demand)).min(1024) } else { 1024 };
+            let kills = (demand * sat_holling) >> 10;
             let mut allocated = 0u64;
             if kills > 0 && avail > 0 {
                 for &(q, pref) in sp_p.prey.iter() {

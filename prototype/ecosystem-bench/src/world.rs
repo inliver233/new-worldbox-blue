@@ -62,7 +62,7 @@ pub const MONTH_MOIST: [i8; 10] = [-5, 0, 8, 14, 12, 4, -6, -14, -18, -12];
 pub const MONTH_LIGHT: [u8; 10] = [235, 250, 255, 250, 240, 225, 210, 205, 215, 225];
 
 /// `grazed` 每 10 tick 衰减量（04 §5.2 为 1；原型取 2 以在 50–100 年尺度上可见恢复）。
-pub const GRAZE_DECAY: u8 = 2;
+pub const GRAZE_DECAY: u8 = 4;
 
 /// 生物温度加权 LUT：`w(Te) = round(255 / (1 + exp(-0.2 (Te - 10))))`，
 /// 索引 = `Te(×10) + 300`，覆盖 −30.0..45.0°C，步长 0.5°C（151 项）。
@@ -673,7 +673,7 @@ impl World {
                 let cap = self.veg_cap[i];
                 if tf > 0 && self.veg[i] < cap {
                     let mf = ((self.moist[i] as u64) * light) >> 8; // 0..255
-                    let gf = (255 - gz) as u64 * 4; // Q10
+                    let gf = (255 - (gz as u64 * 3 >> 2)) as u64 * 4; // Q10（grazed 抑制 3/4 权重）
                     let base = REGEN_BASE[b as usize] as u64;
                     let regen = (base * tf * mf * gf) >> 27;
                     let nv = (self.veg[i] as u64 + regen).min(cap as u64) as u8;
@@ -700,7 +700,7 @@ impl World {
                     }
                     let take = (debt_u * v / tot_g).min(v);
                     if take > 0 {
-                        let frac = (take * 255 / v).min(255) as u8;
+                        let frac = (take * 128 / v).min(255) as u8;
                         self.veg[i] = (v - take) as u8;
                         self.grazed[i] = self.grazed[i].saturating_add(frac);
                         applied += take;
@@ -743,7 +743,7 @@ impl World {
                     }
                     let take = (debt_u * v / tot_b).min(v);
                     if take > 0 {
-                        let frac = (take * 255 / v).min(255) as u8;
+                        let frac = (take * 128 / v).min(255) as u8;
                         self.tree[i] = (v - take) as u8;
                         self.grazed[i] = self.grazed[i].saturating_add(frac);
                         applied += take;

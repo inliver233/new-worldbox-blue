@@ -848,3 +848,21 @@ docs/coverage-map.md   # 01 MUST ↔ 用例 ID 映射（脚本生成）
 
 
 
+
+---
+
+## 9. render-demo 扩展实测补充与测试建议（2026-12-17 晚；B5/B8/B9/B10/B11/B12 + U24/M-10 缩放）
+
+> 来源：`prototype/render-demo/README.md` §10、`synthesis/blueprint/prototype-results-render-ext.md`、`results/render-ext-summary.md`（3 次中位，RTX 3060 Laptop / Vulkan / wgpu 31.0.1；`[原型实测·开发机]` `[原型未迁移]`）。供 26 章 R1 融合时并入 V4「美术/截图/性能」用例目录与 14 §7.2 容差条款；不改变既有 V0–V4/M0–M6 编号。
+
+- **新增用例（建议 ID，V4/AR 组）**：
+  - `AR-11 b5_48b_instance_batch`：`WbInstance` 48 B 布局（`size_of==48` 编译断言 + offset 表：pos0/size8/uv16/palette32/page36/flags38/key40）；20k 精灵+3 层瓦片 48 B 批次 ≤9 draws（按 4096 拆批）、GPU 合计 P95 ≤16.6 ms（原型 0.200 ms）、与旧 48 B 管线逐像素 0 差异；50k 压测（17 draws、GPU 0.390 ms、上传 2.4 MB/帧）。
+  - `AR-12 b8_full_scene_640x360`：640×360 RT → 最近邻 2× → 1280×720 完整场景（20k 精灵+3 层瓦片+法线光照+天气/特效+UI 120 标签）12 draws、GPU 合计 P95 ≤16.6 ms（原型 0.281 ms）、串行 P95 ≤16.6 ms（原型 2.03 ms，余量 8×）；5k 可见上限 0.139/1.07 ms；若目标机为集显/WARP 需单列（WARP 20k 串行 P95 410 ms 不达标，只能 ≤5k 或功能兜底）。
+  - `AR-13 b9_ui_text_500`：500 条标签位图字体（8/16 px 两档）：UI 构建+提交 P95 ≤1.0 ms（原型 0.426 ms）、GPU UI pass ≤1.0 ms（0.025 ms）、字体图集 ≤4 页（原型 1 页 0.188 MiB）；真实 CJK 字体接入后重测图集张数/内存并保留 `[待验证]`。
+  - `AR-14 b10_screenshot_tolerance`：同机同 GPU 同后端 3 次独立进程 PNG 逐像素 0 差异（含光照/FX/UI）；跨后端/跨驱动分阶段比较（scene-only / lighting / light+weather / full+ui）：scene+lighting 每通道 ≤2、超阈值像素 ≤0.5%、MAD ≤2/255、maxΔE76 ≤4；含程序化 FX 的帧每通道 ≤4、超阈值像素 ≤2%、MAD ≤1/255、maxΔE76 ≤8（或 FX pass 单列）；基线目录键 = `(gpu_name, backend, driver_version)`；软件渲染写入 `software/` 子目录不参与硬件比较。原型数据：Vulkan vs DX12 基础/光照 0 差异、含 FX 1.21% 超阈值（maxΔE 31.9）；WARP 基础 maxCh 1、含 FX 6.95%。
+  - `AR-15 b11_lighting_single_pass`：1 个光照 pass（albedo+法线图+环境+太阳方向光+2 点光）：光照 pass P95 ≤1.5 ms（原型 0.009 ms）、MRT 增量 ≤0.3 ms（原型 +0.119 ms）、纹理合计 ≤ 档位预算（原型 14.72 MiB ≤128 MiB）；点光区亮度比 >1.05（原型 1.31）；法线图由 albedo 自动生成（非平坦 >5%，原型 59.5%）；无独立阴影 pass。
+  - `AR-16 b12_fx_single_pass`：1 个全屏 FX pass（4×4 Bayer 抖动+水面扭曲+雨丝+雾）+ 风摆顶点位移：FX pass P95 ≤1 ms（原型 0.010 ms）、GPU 合计增量 ≤0.1 ms（原型 +0.011 ms）；时间来自显示时钟、随机来自 `hash(坐标/列)`（不占模拟 RNG）；重复渲染 0 差异；跨后端 FX 差异按 AR-14 分阶段处理。
+  - `AR-17 u24_zoom_ladder_and_anchor`（U24/M-10）：0.25×–8× 缩放阶梯（4096×4096 世界像素/256×256 格、20k 精灵、逐帧 AABB 剔除）：全档 RT GPU 合计 P95 ≤16.6 ms（原型 ≤0.12 ms）、串行 P95 ≤16.6 ms（原型 ≤1.5 ms）；4× 近景可见精灵/瓦片/三角形数记录（原型 19 / 84 / 206）；锚点保持：不吸附 ≤1e-3 世界像素、吸附每轴 ≤1 虚拟像素（欧氏 ≤√2，原型最大 1.070 虚拟像素）；整数档 {1,2,3,4,6,8} 严格像素对齐、非整数档 {0.25,0.5,0.75,1.5} 不渗色但纹素宽窄交替；切档滞回 ±0.1×；CPU 剔除预算 ≤1 ms（原型线性扫描 0.25–0.61 ms，生产块索引后应 <0.05 ms）。
+  - `AR-18 map_4096_feasibility`（`[推算]`/`[待验证]`，不要求实现 4096²）：渲染成本与地图面积无关；可见块索引 32×32 格分块（16,384 块，AABB/版本 ≈128–256 KiB）；全图 16.7M 格不可预生成 GPU 实例（805 MiB），需按可见块从 256 MiB 热层构建 mesh/实例 + 脏块重建；坐标用整数世界像素或 1/16 px 定点（65,536 px 处 f32 ULP 0.0078 px）；小地图 512²–1024² 降采样（1–4 MiB）按 revision 节流。
+- **原型登记建议**：`evidence-ledger.md` / `PERF_BUDGET.md` 可将本批数字登记为 EV-P 渲染扩展行（`[原型实测·开发机]`，3 次中位；含 32 并发负载下 CPU 分段约旧基准 1.5–2× 的 `[波动]` 注记；`[原型未迁移]` 至 wb_render 迁移）。
+- **未验证**：集显（IntegratedGpu）路径；跨 GPU 厂商（AMD/Intel）硬件容差样本；真实 CJK 像素字体（Fusion Pixel 12/24 px）图集张数/内存；带阴影/HDR tonemap 的光照 pass；呈现/交换链端到端帧时间与 vsync。

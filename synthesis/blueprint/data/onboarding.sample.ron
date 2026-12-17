@@ -491,7 +491,7 @@ OnboardingPack(
             scope: "point_or_drag_circle", scope_zh: "点/拖动（圆形范围）", cooldown_ticks: 40, cooldown_ref: "21 §4.2-C", cost_mode: "free_default",
             tip_key: "power.flood.tip", tip_zh: "可覆盖已有洪水并取较深值；到期退去。", tip_en: "Overwrites existing floods with the deeper value; recedes on expiry.",
             warn_key: "power.flood.warn", warn_zh: "淹没低地、冲毁道路与农田", warn_en: "Floods lowlands and ruins roads and farms",
-            danger: "medium", icon: "icon_power_flood", v0_demo: true, param_ref: "21 §4.2-C",
+            danger: "medium", icon: "icon_power_flood", v0_demo: false, param_ref: "21 §4.2-C",
         ),
         PowerTooltip(
             id: "meteor", group: "C", category: "cataclysm",
@@ -536,7 +536,7 @@ OnboardingPack(
             scope: "point_sea", scope_zh: "点（海面）", cooldown_ticks: 200, cooldown_ref: "21 §4.2-C", cost_mode: "free_default",
             tip_key: "power.hurricane.tip", tip_zh: "必须选海面；靠近海岸会推高洪水。", tip_en: "Must target sea; near the coast it drives floods higher.",
             warn_key: "power.hurricane.warn", warn_zh: "沿海地区强风暴雨", warn_en: "Violent wind and rain along the coast",
-            danger: "high", icon: "icon_power_hurricane", v0_demo: true, param_ref: "21 §4.2-C",
+            danger: "high", icon: "icon_power_hurricane", v0_demo: false, param_ref: "21 §4.2-C",
         ),
         PowerTooltip(
             id: "plague", group: "C", category: "cataclysm",

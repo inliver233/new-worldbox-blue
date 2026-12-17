@@ -15,7 +15,7 @@
 1. 首小时体验（First-Hour Experience，FHE）设计：目标玩家、情绪曲线、第一分钟 → 第 15 分钟 → 第 1 小时的关键节拍，与 V0/V1 垂直切片内容面对应，以及失败/挫败避免清单（§1、§2）。
 2. 新手世界与固定种子建议（§2）。
 3. 12 步教学（`ONB-01…ONB-12`）：每步含目标、触发条件、引导文案（简中 + 英文 key）、UI 高亮、完成条件、跳过策略、测试/UI ID（§3）。
-4. 帮助/百科目录与 49 条可本地化文案（§4）。
+4. 帮助/百科目录与 50 条可本地化文案（§4）。
 5. 41 项必装 + E 组 10 项 = 51 条神力工具提示（§5），另附 `nuclear` 可选说明。
 6. 键鼠快捷键与冲突检查（§6）、通知/警告文案 20 条与 12 条 `NarrativeLog` 模板（§7）、可访问性与本地化规则（§8）。
 7. 数据样例 `data/onboarding.sample.ron`、22 条验收测试（§9，全部 `[未运行]`）、与里程碑/内容的映射（§10）与实现落点（§11）。
@@ -455,7 +455,7 @@ OnboardingState { current: OnbId, status: Pending|Active|Done|Skipped, skipped_a
 - **数值不重定义**：冷却、范围、强度、上限、`require` 与 `preview` 一律引用 21 §4.2/§4.3（`PowerDef` 注册表）与 `〔R0〕`；本文只写文案字段与「冷却/代价」列的展示值，若与 21 章不一致以 21 章为准（`ONB-T21` 自动比对）。
 - **字段**：每条 tooltip = `id / name(zh,en) / desc（一句，≤24 汉字） / scope（作用范围，形状+粒度） / cooldown（tick 或拖动） / cost（默认 free，可切 charges/faith，21 §4.3） / tip（使用提示，≤20 汉字） / warn（危险警示，无则空，≤14 汉字） / icon（11 §5.4.1/§5.4.2） / param_ref（章号）`。
 - **展示形态**：悬停图标 80 ms 后显示；第一行名称 + 冷却/代价徽章；第二行描述；第三行使用提示（金色小图标）；危险神力在底部加警示条（`icon_layer_threat` 形状 + 文字，不只靠颜色）；冷却中在图标上叠 8 段离散环形遮罩（11 §5.3）。
-- **失败原因**：`RefuseReason` 12 个变体各有 `power.<id>.refuse.<reason>` 或通用 `ui.refuse.<reason>` 文案（§5.5），与 21 §4.1 封闭枚举一一对应。
+- **失败原因**：`RefuseReason` 12 个变体各有 `power.<id>.refuse.<reason>` 或通用 `ui.refuse.<reason>` 文案（§5.8），与 21 §4.1 封闭枚举一一对应。
 - **默认代价**：`WorldRules.power_cost_mode` 默认 `free`；`charges`/`faith` 模式下 tooltip 的代价徽章显示次数或信仰需求（21 §4.3）；`faith_cost` 不足显示 `FaithTooLow`。
 
 ### 5.2 A 组：地形画笔（6 项；经 `WorldMap::edit`，撤销 = 回滚命令编辑页）
@@ -536,7 +536,7 @@ OnboardingState { current: OnbId, status: Pending|Active|Done|Skipped, skipped_a
 
 **计数核对**：A 6 + B 10 + C 13 + D 12 = **41 项必装**；E 组 **10 项**（`bless/curse/consecrate/relic_grant/ruin_relic/doom_start` 6 项 + 时控 1 项 + `undo/combo/cancel_hazard` 3 项）；合计 **51 条 tooltip**。
 
-**图标缺口说明**：11 §5.4.2 的 51 项神力图标清单未列出 `cancel_hazard` 的独立图标；本文建议新增 `icon_power_cancel_hazard`（遵循 11 §5.2 规则 9 的命名 `icon_power_<id>`，按「圆 + 手/器械 + 动作线」工具语法构图，如「断裂的灾云 + 环形箭头」），并已写入 INBOX 请 11/25 owner 在 R2 确认；若暂不新增，`cancel_hazard` 的 tooltip 不得回退到通用图案（11 §5.4「缺图 = 构建失败」），而应复用现有 `icon_tool_layers` 之外最接近的 `icon_power_undo` 临时占位并标 `[待美术]`。
+**图标缺口说明**：11 §5.4.2 的 51 项神力图标清单未列出 `cancel_hazard` 的独立图标；本文建议新增 `icon_power_cancel_hazard`（遵循 11 §5.2 规则 9 的命名 `icon_power_<id>`，按「圆 + 手/器械 + 动作线」工具语法构图，如「断裂的灾云 + 环形箭头」），并已写入 INBOX 请 11/25 owner 在 R2 确认；若暂不新增，`cancel_hazard` 的 tooltip 不得回退到通用图案（11 §5.4「缺图 = 构建失败」），而应复用最接近的 `icon_power_undo` 临时占位并标 `[待美术]`。
 
 ### 5.7 可选彩蛋 `nuclear`（不计入 51；默认 `enabled=false`）
 
