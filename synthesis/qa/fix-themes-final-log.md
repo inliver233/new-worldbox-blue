@@ -1,6 +1,6 @@
 # 专题 R2 后定点小修日志（fix-themes-final-log）
 
-- 日期：2026-12-17（21:00–21:20 +08:00）｜任务：`fix-themes-final`（按 `synthesis/qa/themes-final-signoff.md` §5 精确修订 4 篇需小修专题 + 同步 Note）
+- 日期：2026-12-18（21:00–21:20 +08:00，夜班跨日；原写 2026-12-17 有误，2026-12-18 patrol-f r1 更正）｜任务：`fix-themes-final`（按 `synthesis/qa/themes-final-signoff.md` §5 精确修订 4 篇需小修专题 + 同步 Note）
 - 依据：`themes-final-signoff.md` §5.1 TH-01…TH-04（P1）、§5.3 最小机械修清单；`CONTRACTS-R0.md` v0.3.1 `C-01/H-01..H-12`、`C-01/W-01/W-02`、`C-01/STATE/FLAG/INV-07`、`C-02/SYS-0086`、`C-03/TYPE-17`、`C-04/RENDER-05/06`；`SHARED_CONTEXT.md` §9–§14（M-01…M-11；其中 M-13 裁决见 `R2_ISSUES_REGISTRY.md` §4“渲染 LOD 唯一表/截图基线”条）；`evidence-ledger.md` v1.2/`PERF_BUDGET.md` v1.1（EV-P17…P24）；`research-multiplayer-mod-llm.md` §2.10/§2.11。
 - 范围：**仅** `synthesis/themes/01-worldgen-terrain.md`、`01-worldgen-terrain.appendix.md`、`03-cellular-automata-grid-physics.md`、`14-multiplayer-networking.md`、`19-rendering-ui-god-tools.md` 及对应 4 篇 Note（`synthesis/themes/notes/implemented/architecture/2026-12-17-theme-{01,03,14,19}-*.md`）；其余 16 篇专题、`EXTRA_INDEX.md`、契约文件均未改。
 - 说明：19 主文于 21:08–21:12 被并发进程（R2/M-13 同步）追加了 M-13 裁决注（L86/L192），本任务保留并与之对齐（见 §4）。

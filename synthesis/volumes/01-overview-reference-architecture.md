@@ -6,7 +6,7 @@
 >
 > 状态戳约定（DR-04 / DR-02）：前作数字使用六档主戳 `【前作实测·现行】/【旧构建】/【推算】/【代码事实】/【复盘记录·待复现】/【未找到依据】`（旧规则叠加 `·旧规则`）；本工程原型实测写 `【原型实测·开发机】` 并带硬件/负载注记；未实测的预算写 `[推断]`/`[待验证]`；蓝图/设计建议写 `[设计]`。锚点格式统一为 `project_id:path:line` 或“专题 NN §节”。
 >
-> **权威契约（R0 v0.3.1）**：字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算一律以 `synthesis/blueprint/CONTRACTS-R0.md`（2026-12-18；本册按 **v0.3.1** 对齐，含 v0.2→v0.3→v0.3.1 的核验澄清与 M-09 批量裁决勘误 `R0-DEC-14…21`）为唯一权威，正文用 `〔R0:C-0x/…〕`（示例/范围写法：实际写 `C-01…C-04` 与具体行号）引用；`DECISIONS-BASELINE.md` §4 仅为历史索引（`R0-DEC-01`）。本册已按分册审校 Round 1（VR-01…VR-25）与主进程 §F 裁决对齐；与 R0 冲突时以 R0 为准。
+> **权威契约（R0 v0.3.1）**：字段 / `SystemId` / 阶段 / 分频 / crate / 存档段号 / 预算一律以 `synthesis/blueprint/CONTRACTS-R0.md`（2026-12-18；本册按 **v0.3.1** 对齐，含 v0.2→v0.3→v0.3.1 的核验澄清与 M-09 批量裁决勘误 `R0-DEC-14…21`）为唯一权威（**R0 现行 v0.3.2**，2026-12-18 M-13 最小勘误；本册按 v0.3.1 对齐，v0.3.2 勘误不改本册引用行号），正文用 `〔R0:C-0x/…〕`（示例/范围写法：实际写 `C-01…C-04` 与具体行号）引用；`DECISIONS-BASELINE.md` §4 仅为历史索引（`R0-DEC-01`）。本册已按分册审校 Round 1（VR-01…VR-25）与主进程 §F 裁决对齐；与 R0 冲突时以 R0 为准。
 
 ## 本册导读
 
@@ -36,7 +36,7 @@
 1. **内核不用 ECS 当数据库**（D-03）：三层混合——场层 32×32 分块 SoA（16 B 热层 `TerrainBase` 12 字段零填充；`state[1:0]` 火、`state[3:2]` 冰、`state[7:4]=stage`；`ElemChunk` 4 B/格仅活跃块，〔R0:C-01/H-*、W-02〕）+ 实体层分域列式表/世代槽位/稳定 `PermId`/稀有旁表 + 视图层 Bevy ECS；固定 8 阶段（Command→Environment→Perception→Planning→Adjudicate→Move→Cycle→Event，+ `Publish` I/O 子步）与定向事件/命令队列〔R0:C-02/STAGE-*〕。
 2. **时间即契约**（D-02）：10 tick/s 固定步、400 tick=1 年、季=100、账期月=40、`DAY_TICKS=240` 仅昼夜相位；倍速只多跑 tick；分频+哈希错峰+时间轮 4096 桶+同线程固定工作量预算；模拟 LOD 由持久状态决定，不看镜头（〔R0:C-02/WHEEL-01、HASH-01〕）。
 3. **确定性**：`DetL1`（旧称 L1；确定性分级统一写 `DetL1/DetL2/DetL3`，旧称 L1/L2/L3 仅作别名）=同构建×同平台×同种子×同命令×同 `data_hash`×同线程数逐字节一致；1T vs 8T 同哈希为门禁子项（GATE-03）；`DetL2` 靠查表/自研数学；`DetL3` 全定点仅锁步热点〔R0:C-04/GATE-03〕。
-4. **性能唯一真源**：`PERF_BUDGET.md` v1.1（EV-P01…P35，已并入 `evidence-ledger` v1.2 §7.2）；1024² 默认档常规 2.32 ms/峰值 4.00 ms；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 ms 摊销；Planning 峰值 0.80=4u 0.30+4p 0.50（常规 0.50=0.20+0.30），GAP-P17 已关闭；CA 全图 1.79 ms 禁常态〔R0:C-04/STG-*、§4.2.1〕；render-demo EV-P17–P24、script-bench EV-P25–P28 已实测登记（`[原型未迁移]`）；仅 `wb_headless bench`/GAP-P18 仍待实测。
+4. **性能唯一真源**：`PERF_BUDGET.md` v1.2（EV-P01…P87，已并入 `evidence-ledger` v1.3 §7.2/§7.2.6）；1024² 默认档常规 2.32 ms/峰值 4.00 ms；PathQueue 1.0 ms 为峰值上限/硬守卫、常规 0.20–0.40 ms 摊销；Planning 峰值 0.80=4u 0.30+4p 0.50（常规 0.50=0.20+0.30），GAP-P17 已关闭；CA 全图 1.79 ms 禁常态〔R0:C-04/STG-*、§4.2.1〕；render-demo EV-P17–P24、script-bench EV-P25–P28 已实测登记（`[原型未迁移]`）；仅 `wb_headless bench`/GAP-P18 仍待实测。
 5. **参考架构**：数据定义层 `wb_data`→内核 `wb_core/wb_api/wb_world/wb_path/wb_sim`；`wb_save/wb_render` 只依赖 `wb_api`；`wb_sim` 零引擎/零 IO；13 个 active crate + 1 个保留名 `wb_script`（不创建）；无 `wb_engine`/`wb_replay`/`wb_testkit`〔R0:C-03/CRATE-01…14〕。
 6. **MVP P0–P3**：P0 原型闭环→P1 最小可玩（含战斗/健康/物品/建造，详见主题 15 与 02/06/15 章）→P2 规模与生态（Auto-Evo 默认关，〔R0:C-02/SYS-0076〕）→P3 历史叙事、Mod、P2 主机排序锁步（D-04）、可选 LLM 叙事层。
 7. **IDEAS LAB 已裁决**：I-01 B（数据 DSL、Mod overlay、端口预留；不建 wb_script；C-lite/D deferred）；I-02 B0（可读权重表 RON+纯 Rust 确定性求值，无新 crate）；I-03 B 分阶段（P0–P3；WASM 运行时 deferred）〔R0:§3.1.1〕。
@@ -167,7 +167,7 @@
 | 时间轮 | 4096 桶（覆盖 4096 tick = 10.24 年）+ 溢出表；到期在阶段 1 `pop_due` | `ScheduledOp` 随段 16C 入档/重建〔R0:C-02/WHEEL-01、C-03/SAVE-16、R0-DEC-11〕 |
 | 对照种子 | 135 / 136 / 3271（1024²） | 仅复现命名，不作验收阈值（DR-05） |
 
-**证据戳（DR-04）六档主戳**：`【前作实测·现行】`（有构建/规则/种子/步数/口径）、`【旧构建】`（可叠 `·旧规则`）、`【推算】`（明确公式与假设，未运行）、`【代码事实】`（源码/文档可确认，不是性能结果）、`【复盘记录·待复现】`（只有会话记录）、`【未找到依据】`（禁用，只能标 `[待验证]` 或删除）。本工程原型实测统一戳 `【原型实测·开发机】`（对应 `evidence-ledger.md` v1.2 §7.2 的 EV-P01…P35，表源 `PERF_BUDGET.md` v1.1 §2.1；`prototype-results.md` 为底稿），引用须带 EV-P 编号并注明硬件（i7-12700H/20T·Win11）、负载（约 50% 背景 CPU）、口径（每项多轮取中位，再 3 次运行取中位）；带 `[波动]` 的项只按量级用，不得写进验收阈值（`PERF_BUDGET.md` §0.3）。`PERF_BUDGET.md` §3.3 的旧 9 行阶段预算（含 2b 单列 0.5–0.6、总 4.5–4.6、planning 路径 ≤0.50 等）与 `DECISIONS-BASELINE.md` §4 旧编号已 deprecated，预算以 `〔R0:C-04/STG-*〕` 为准（`R0-DEC-09`）。
+**证据戳（DR-04）六档主戳**：`【前作实测·现行】`（有构建/规则/种子/步数/口径）、`【旧构建】`（可叠 `·旧规则`）、`【推算】`（明确公式与假设，未运行）、`【代码事实】`（源码/文档可确认，不是性能结果）、`【复盘记录·待复现】`（只有会话记录）、`【未找到依据】`（禁用，只能标 `[待验证]` 或删除）。本工程原型实测统一戳 `【原型实测·开发机】`（对应 `evidence-ledger.md` v1.3 §7.2/§7.2.6 的 EV-P01…P87，表源 `PERF_BUDGET.md` v1.2 §2.1/§8；`prototype-results.md` 为底稿），引用须带 EV-P 编号并注明硬件（i7-12700H/20T·Win11）、负载（约 50% 背景 CPU）、口径（每项多轮取中位，再 3 次运行取中位）；带 `[波动]` 的项只按量级用，不得写进验收阈值（`PERF_BUDGET.md` §0.3）。`PERF_BUDGET.md` §3.3 的旧 9 行阶段预算（含 2b 单列 0.5–0.6、总 4.5–4.6、planning 路径 ≤0.50 等）与 `DECISIONS-BASELINE.md` §4 旧编号已 deprecated，预算以 `〔R0:C-04/STG-*〕` 为准（`R0-DEC-09`）。
 
 **证据等级（DR-07）**：公开源码 > 官方文档/开发者日志 > 第三方模组/工具 > 传闻/推断。闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”，不得写“内部实现是……”。研究原型迁移门（DR-06）：蓝图正文引用原型结论须附 fixture + test + 差异说明，或标 `[原型未迁移]`。
 
@@ -755,7 +755,7 @@ Q4 某一档实测超预算时怎么办？
 
 ### 7.1 证据分级、状态戳与数字纪律
 
-**四档证据等级（DR-07 + 基线 §6.2）**：A 源码/官方文档/配置（带路径或符号）；B 多处合理归纳，标 `[归纳]`；C 推断/二手（README 自述、第三方观察），标 `[推断]`/`[自述]`/`[第三方观察]`，进入未验证项。**闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”**，不得写“内部实现是……”。**六档状态戳（DR-04）**见 §2.3；本工程原型结果以 `【原型实测·开发机】` 标注并必须带硬件、负载、样本数与口径。**数字纪律**：① 无戳数字视为未验证（R2/R3 脚本化检查）；② 数字唯一来源为 `evidence-ledger.md` v1.2（EV-01…EV-30、§7.2 已合入 EV-P01…P35）与 `PERF_BUDGET.md` v1.1（由 `prototype-results.md` 派生；引用须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 后台负载”限制）；**预算数值的唯一权威是 `〔R0:C-04/STG-*、BUD-*、TIER-*、GATE-*〕`**（旧 PB §3.3 九行与 `DECISIONS-BASELINE.md` §4 旧编号 deprecated）；原型数字回答“量级是否可信”，不是验收阈值（DR-06）；③ 旧构建/旧规则数字只作历史下限或案例，不进验收阈值（DR-02：蓝图 13/14 的“前作基线”只引 V2 20,000 步 EV-05）；④ 未找到依据的条目（如 EV-21/EV-27/EV-30 外部 WorldBox 数字）只能标 `[待验证]` 或删除；GAP-P17 已由 `〔R0:C-04/§4.2.1〕` 关闭（PathQueue 1.0 ms 峰值上限/硬守卫、常规 0.20–0.40 ms 摊销、Planning 峰值 0.80=4u 0.30+4p 0.50）；GAP-P15/P18 待实测；⑤ 原型结论引用须附 fixture + test + 差异说明或标 `[原型未迁移]`（DR-06）；⑥ 两套 `bench` 表不得混引（EV-01 与 EV-02）。
+**四档证据等级（DR-07 + 基线 §6.2）**：A 源码/官方文档/配置（带路径或符号）；B 多处合理归纳，标 `[归纳]`；C 推断/二手（README 自述、第三方观察），标 `[推断]`/`[自述]`/`[第三方观察]`，进入未验证项。**闭源商业游戏（WorldBox）只能写“公开声称/第三方观察”**，不得写“内部实现是……”。**六档状态戳（DR-04）**见 §2.3；本工程原型结果以 `【原型实测·开发机】` 标注并必须带硬件、负载、样本数与口径。**数字纪律**：① 无戳数字视为未验证（R2/R3 脚本化检查）；② 数字唯一来源为 `evidence-ledger.md` v1.3（EV-01…EV-30、§7.2/§7.2.6 已合入 EV-P01…P87）与 `PERF_BUDGET.md` v1.2（由 `prototype-results.md` 派生；引用须写 `见 PERF_BUDGET.md §x / EV-Pxx` 并保留“开发机 + 3 次中位 + 后台负载”限制）；**预算数值的唯一权威是 `〔R0:C-04/STG-*、BUD-*、TIER-*、GATE-*〕`**（旧 PB §3.3 九行与 `DECISIONS-BASELINE.md` §4 旧编号 deprecated）；原型数字回答“量级是否可信”，不是验收阈值（DR-06）；③ 旧构建/旧规则数字只作历史下限或案例，不进验收阈值（DR-02：蓝图 13/14 的“前作基线”只引 V2 20,000 步 EV-05）；④ 未找到依据的条目（如 EV-21/EV-27/EV-30 外部 WorldBox 数字）只能标 `[待验证]` 或删除；GAP-P17 已由 `〔R0:C-04/§4.2.1〕` 关闭（PathQueue 1.0 ms 峰值上限/硬守卫、常规 0.20–0.40 ms 摊销、Planning 峰值 0.80=4u 0.30+4p 0.50）；GAP-P15/P18 待实测；⑤ 原型结论引用须附 fixture + test + 差异说明或标 `[原型未迁移]`（DR-06）；⑥ 两套 `bench` 表不得混引（EV-01 与 EV-02）。
 
 **反例警示（前作数字失守，研究 `research-prior-lessons.md` §0）**：两轮前作停在半路的主因不是技术栈，而是四类根因——多真源/“注册了没接线”（L-01/L-02/L-14）；身份、显示与账本脱节（L-03/L-17）；广度先于深度、核心承诺没有做成垂直切片（L-07/L-18）；验证与数字口径失守（L-10/L-11/L-12）。本册的 §5 垂直切片门、§7.2 `verify` 与 §7.3 测试金字塔就是针对这四类根因的机器化回应。
 
@@ -1009,7 +1009,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 
 ### 10.2 文档/引用自查
 
-- [ ] 本册所有数字带状态戳或 `[推断]`/`[待验证]`；原型数字带 `【原型实测·开发机】`、EV-P 编号（`evidence-ledger` v1.2 §7.2 / `PERF_BUDGET.md` v1.1 §2.1）与硬件/负载/口径；预算数字引 `〔R0:C-04/…〕` 并保留状态（`[设计冻结]`/`[待实测 GAP-Pxx]`）。
+- [ ] 本册所有数字带状态戳或 `[推断]`/`[待验证]`；原型数字带 `【原型实测·开发机】`、EV-P 编号（`evidence-ledger` v1.3 §7.2/§7.2.6 / `PERF_BUDGET.md` v1.2 §2.1/§8）与硬件/负载/口径；预算数字引 `〔R0:C-04/…〕` 并保留状态（`[设计冻结]`/`[待实测 GAP-Pxx]`）。
 - [ ] 所有外部锚点格式为 `project_id:path:line` 或“专题 NN §节”；转引专题的锚点注明“转引专题 NN”；闭源 WorldBox 只写“公开观察/第三方观察”。
 - [ ] 字段/`SystemId`/阶段/分频/crate/存档段/预算均以 `〔R0:C-01…C-04〕` 行号引用，未自行另起编号/偏移/段号/依赖；与 `CONFLICT_ADJUDICATION.md`（A-01…A-03、DR-01…DR-08、C-01…C-04、D-01…D-10、§E/§F）无矛盾；新冲突写入 §11 与 INBOX，不改他人文档。
 - [ ] 与 `TERMINOLOGY_GLOSSARY.md` 统一用词一致；人口术语（统计群体/抽象人口）、历法（年 400/季 100/月 40 仅账期/日 240 仅昼夜相位）、群系“后者覆盖”、Auto-Evo 默认关已按裁决书写。
@@ -1045,7 +1045,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 
 | VR | 处置 |
 |---|---|
-| VR-02/15/16/17 | 改为 R0 C-04/STG 常规/峰值两列（1024² 常规 2.32 ms/峰值 4.00 ms；PathQueue 1.0 峰值上限/硬守卫、常规 0.20–0.40 摊销；Planning 峰值 0.80=4u 0.30+4p 0.50；常规 0.50=0.20+0.30）；GAP-P17 关闭、旧 PB 九行标 deprecated；时间轮 4096 桶；阶段统一为 8 阶段（Command/Environment/Perception/Planning/Adjudicate/Move/Cycle/Event）+ `Publish` I/O 子步；EV-P01…P35 已并入 `evidence-ledger` v1.2 §7.2 |
+| VR-02/15/16/17 | 改为 R0 C-04/STG 常规/峰值两列（1024² 常规 2.32 ms/峰值 4.00 ms；PathQueue 1.0 峰值上限/硬守卫、常规 0.20–0.40 摊销；Planning 峰值 0.80=4u 0.30+4p 0.50；常规 0.50=0.20+0.30）；GAP-P17 关闭、旧 PB 九行标 deprecated；时间轮 4096 桶；阶段统一为 8 阶段（Command/Environment/Perception/Planning/Adjudicate/Move/Cycle/Event）+ `Publish` I/O 子步；EV-P01…P87 已并入 `evidence-ledger` v1.3 §7.2/§7.2.6 |
 | VR-03 | 16 B 热层改引 `〔R0:C-01/H-01…H-12〕`（12 字段零填充、含 `resource`；`state[1:0]` 火/冰、`state[7:4]=stage`；`flags` 去火/冰位）；`ElemChunk` 见 `C-01/W-02`（`kind+aux+temp_cx10`，另 128 B/块瞬态 `moved`）；撤销本册旧开放项 #4/#5 |
 | VR-04 | 全册改用 `〔R0:…〕` 引用并在文件头声明 R0 唯一权威（当前 v0.3.1）；`DECISIONS-BASELINE.md` §4 仅索引 |
 | VR-05/22 | crate 表整体重写为 `〔R0:C-03/CRATE-01…14〕`：13 active + 1 reserved（`wb_script` 不创建）；删除 `wb_engine`/`wb_replay`/`wb_testkit`；删除 `wb_world→wb_path`；对齐 `wb_save→wb_world/wb_data`、`wb_net/wb_narrative→wb_save`、`wb_api→wb_core` |
@@ -1072,7 +1072,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 | **Must** | M7 | 存档版本头 + 迁移链 + 原子写 + 3 代备份 | `SaveHeader`；`migrate_vN_to_vN+1` 纯函数；tmp+replace；旧档金样 + 8 种损坏变体；读档失败不覆盖 | 3–5 人日 / 中 | P0–P1、专题 12 |
 | **Must** | M8 | 一条 `verify` 命令 + 证据包 | §7.2 流水线（fmt/clippy/deps/unit/content/determinism/save/golden/notes/docs + nightly longrun/bench/migrate） | 2–3 人日 / 低 | P0、专题 20 |
 | **Must** | M9 | 只读帧契约 + 表现层分离 | `ViewSource` 发布 `WorldView`/`FrameDelta`（三缓冲/`ArcSwap`，〔R0:C-03/TYPE-01…03〕）；`SnapshotSync` 只映射可见档位实体；工作线程只产 CPU 顶点、主线程上传；镜头/渲染不改哈希 | 3–5 人日 / 中 | P0、§3.2、专题 19 |
-| **Must** | M10 | 证据戳与数字纪律落地 | `evidence-ledger`（EV/EV-P，v1.2 §7.2）+ `PERF_BUDGET.md` v1.1（实测汇总，派生自 `prototype-results.md`）+ `〔R0:C-04/…〕`（预算唯一权威）为数字来源；六档戳 + `【原型实测·开发机】` + EV-P 编号；无戳数字视为未验证 | 2 人日 + 持续 / 低 | 本册 §7、DR-04/D-10 |
+| **Must** | M10 | 证据戳与数字纪律落地 | `evidence-ledger`（EV/EV-P，v1.3 §7.2/§7.2.6）+ `PERF_BUDGET.md` v1.2（实测汇总，派生自 `prototype-results.md`）+ `〔R0:C-04/…〕`（预算唯一权威）为数字来源；六档戳 + `【原型实测·开发机】` + EV-P 编号；无戳数字视为未验证 | 2 人日 + 持续 / 低 | 本册 §7、DR-04/D-10 |
 | **Should** | S1 | 三档规模原型与内容档基准 | 轻量/中型/宏观参数表（§4.5）；C0/C1/C2 基准档（40/150/300 物种、1k/5k/10k 规则；M-01 门槛：物种 40→≥120→300–500、可求值规则 20k–50k）；四档预算（512²/1024²/2048²/压力档） | 3–5 人日 / 中 | P1–P2、专题 11 |
 | **Should** | S2 | 分频注册表 + 哈希错峰 + 时间轮 | `freq.ron`（`FreqSpec`：系统/周期/相位盐/依赖阶段/预算键；`〔R0:C-02/FREQ〕`）；时间轮 4096 桶＋溢出表（`C-02/WHEEL-01`）；相位用 `derive_seed`/`Hash` 派生；写 `data_hash` | 3–5 人日 / 中 | P1–P2、专题 05 |
 | **Should** | S3 | 同线程固定工作量预算状态机 + 只读并行 | 流场/寻路/年度结算 `poll(budget)`；阶段 2/3/4 `PARTS=16` 固定分区；串行 `OrderKey` 提交；墙钟只遥测 | 3–5 人日 / 中 | P2、专题 11 |
@@ -1092,7 +1092,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 
 1. **[已写草稿] `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-01-reference-architecture.md`** — 《新世界盒》总纲参考架构：六层边界、13 active + 1 reserved（`wb_script` 不创建）、三层混合内核、8 阶段+`Publish` I/O 子步、单一命令写入口、`ViewSource`/`WorldView`/`FrameDelta` 只读契约、三档规模原型、P0–P3 路线与技术栈锁定（Rust 1.100.1 + Bevy `=0.20.1` + RON + 自研确定性内核）；R0 v0.3.1 为字段/SystemId/阶段/分频/crate/存档段/预算唯一权威。建议晋升为 `.agents/notes/implemented/architecture/2026-12-17-reference-architecture-six-layers.md`（或保留现名）。
 2. **[已写草稿] `synthesis/volumes/notes/implemented/architecture/2026-12-17-vol-01-ideas-lab-adoption-boundary.md`** — IDEAS LAB I-01/I-02/I-03 裁决落盘：I-01 B（数据 DSL + Mod overlay + 端口预留；不建 `wb_script`，C-lite/D deferred）、I-02 B0（离线调参→可读 `weights.ron`→纯 Rust 确定性求值+可解释理由；B1/C deferred、D rejected）、I-03 B 分阶段（P0–P3；WASM 运行时/编辑器 deferred）与统一重访门槛。建议晋升为 `.agents/notes/implemented/architecture/2026-12-17-ideas-lab-peripheral-boundary.md`。
-3. **[建议主进程另立] 证据戳与 `verify` 门禁决策**：六档状态戳 + `【原型实测·开发机】`（EV-P）+ `evidence-ledger` v1.2 / `PERF_BUDGET.md` v1.1（实测）与 `〔R0:C-04〕`（预算权威）数字源 + 一条 `verify` 流水线（§7）——可与现有 `2026-12-17-knowledge-deliverables-schema.md` 合并或互链。
+3. **[建议主进程另立] 证据戳与 `verify` 门禁决策**：六档状态戳 + `【原型实测·开发机】`（EV-P）+ `evidence-ledger` v1.3 / `PERF_BUDGET.md` v1.2（实测）与 `〔R0:C-04〕`（预算权威）数字源 + 一条 `verify` 流水线（§7）——可与现有 `2026-12-17-knowledge-deliverables-schema.md` 合并或互链。
 4. **[建议主进程另立] P0–P3 ↔ M0–M14 阶段映射与停止/回退规则**：V0 垂直切片门、M3 规模基线门、内容/存档/性能/发布门与“不换技术栈先缩范围”规则（§5.1、§5.7、§7.4）——写入 16 章时同步立 Note。
 5. **[建议主进程另立] 技术栈版本锁定与依赖禁令**：Bevy `=0.20.1`（仅触发条件下 `=0.18.1`）、Rust 1.100.1/edition 2024、`bincode`/内核 `rand` 禁用、`bevy_ecs` 不进内核、`libm` 钉版/查表、13 active + 1 reserved crate 表（`〔R0:C-03/BEVY-01、ENV-01、CRATE-01…14〕`；§6.3–§6.6）——写入 02 章时同步立 Note。
 
@@ -1141,7 +1141,7 @@ IDEAS LAB（`synthesis/ideas/`，登记表 `IDEAS_REGISTRY.md`）的通道是“
 | `synthesis/blueprint/ext-research-rendering-animation.md` | Bevy 版本基线、Sprite/Tilemap/光照参考、字体、音频、原型规格 `render-demo` |
 | `synthesis/blueprint/research-prior-lessons.md` | 前作两轮复盘、根因 L-01…L-18、做法 K-01…K-16、数字审计、PL-01…PL-22 |
 | `synthesis/blueprint/research-multiplayer-mod-llm.md` | 联机/Mod/LLM 结论先行、接口衔接、Phase 建议 |
-| `synthesis/blueprint/PERF_BUDGET.md`（v1.1，2026-12-17；含 `PERF_BUDGET-SUMMARY.md`） | 性能实测汇总（EV-P01…P35，§2）、五条硬规则（§0.3）、三档规模表（§3.7）、GAP-P01…P23（§5）；**预算数值以 `〔R0:C-04/STG-*、§4.2.1、DEG-*、GATE-*〕` 为唯一权威**（R0 v0.2/v0.3.1 已重分配 1024² 常规 2.32 ms/峰值 4.00 ms、关闭 GAP-P17；PB §3.3 旧九行与旧“路径 ≤0.50”表述 deprecated）；未出实测项标 `[待实测]` |
+| `synthesis/blueprint/PERF_BUDGET.md`（v1.2，2026-12-18；含 `PERF_BUDGET-SUMMARY.md`） | 性能实测汇总（EV-P01…P87，§2/§8）、五条硬规则（§0.3）、三档规模表（§3.7）、GAP-P01…P23（§5）；**预算数值以 `〔R0:C-04/STG-*、§4.2.1、DEG-*、GATE-*〕` 为唯一权威**（R0 v0.2/v0.3.1 已重分配 1024² 常规 2.32 ms/峰值 4.00 ms、关闭 GAP-P17；PB §3.3 旧九行与旧“路径 ≤0.50”表述 deprecated）；未出实测项标 `[待实测]` |
 | `synthesis/blueprint/prototype-results.md` | sim-core 微基准原始结果与结论（i7-12700H/20T·Win11，约 50% 背景负载；`PERF_BUDGET.md` §2 的底稿） |
 | `synthesis/blueprint/evidence-ledger.md` | EV-01…EV-30 数字唯一来源、六档状态戳定义、引用检查脚本建议 |
 | `synthesis/blueprint/R1_CHAPTER_BRIEFS.md` | 蓝图 27 章逐章任务书与 R1/R2/R3 流程 |

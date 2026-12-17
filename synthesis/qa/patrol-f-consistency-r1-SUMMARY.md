@@ -1,0 +1,8 @@
+# F 线第一轮巡检摘要（patrol-f-consistency-r1-SUMMARY）
+
+- 范围：常设巡检 F 线（文档-契约-实现一致性）第一轮，只读；核对 R0 v0.3.2（巡检中由 v0.3.1 落盘）、28 章、20 专题、7 分册、SHARED_CONTEXT、evidence-ledger v1.3、PERF_BUDGET v1.2、TOOLCHAIN_DECISIONS、GAME_DEV_REQUIREMENTS、ARCH_HEALTH_PATROL、queue/tasks/directives，及 game main（巡检中 `5e37b6e`→`d422a0c`，13 crate，12 未合分支）。
+- 问题计数：**P0=5 / P1=19 / P2=14**（详见正文 §五）。
+- Top 5 事实源冲突：① R0 `C-04/GATE-03:748` 仍写“每 50 tick world_hash/StateHash”与同文件 SYS-0086/TYPE-17/M-08-2 矛盾（修复中，待 v0.4）；② `GAME_DEV_REQUIREMENTS:23-24` 实现基线停在 `7ccccd7`/“wb_render·wb_app·wb_narrative 占位/18 未合”，与 main `d422a0c`（已合 6 分支、12 未合）不符；③ `TOOLCHAIN_DECISIONS:4,75,489` 仍称 main“10 crate/stable/零第三方”，实测 13 crate、Rust 1.100.1、wb_data 依赖 serde/ron/blake3、wb_app optional bevy；④ M-14 哈希/blake3 单源 vs main 三份 blake3（wb_core/wb_save/wb_data 外部 crate）、wb_save 自建 HashCadence/StateHash、`wb_world::hash` 未合；⑤ R0 v0.3.2 新勘误（18C 子块/16B ecology_state/GEN_HISTORY 槽 16）无实现承接，而 GAME_DEV F-22 写“18B”并误标 `[已实现-最小]`。
+- 其它要点：I-07/I-08/I-09 verdict 已落盘（巡检中段 ideas.json 仍 exploring、章节 0 引用；收尾时 apply-ideas-verdicts 已落盘 03/04/20/21/24/27 回填与 ideas.json 状态，IDEAS_REGISTRY 仍仅 3 行）→ 标“修复中/待复检”；R2 台账 26 条未关含已修 volumes/themes 项；`directives.csv` 21 行 5 列（缺 implementation）；`verify_all.mjs` 的 impl_tasks 表头 spec 7 列 vs 实际 9 列将误判 FAIL；`VERIFY_ALL_STATUS.md`（12-17T12:48）与 `game_merge_status.md` 为过期快照需加历史头；`ARCH_HEALTH_PATROL_LEDGER.md` 未创建（报告给出建议表头+首行，不建文件）。
+- 已核对一致项：SystemId 74/73、freq 69、8 阶段枚举、TerrainBase 16 B、ChunkHot 16 KiB、ElemChunk 4096、BlockPresence 768 B、WHEEL 4096、预算 2320/4000/800 µs、SAVE 0–22/TOC 55 B、HashCadence Every(400)、GEN_VERSION=2、wb_data 64 测试等。
+- 完整报告：`synthesis/qa/patrol-f-consistency-r1.md`（约 8,100 中文字）。

@@ -22,6 +22,7 @@ import {
 import { collectRuleRefs, SYMBOL_KINDS } from './atoms.mjs';
 import { buildFoodweb } from './foodweb.mjs';
 import { REL_CODE } from './relations.mjs';
+import { Q12_SCALE } from './loader.mjs';
 
 const NICHES = new Set(['Grazer', 'Browser', 'Predator', 'Apex', 'Scavenger', 'Parasite', 'Symbiont', 'Omnivore', 'FilterFeeder', 'Sapient']);
 const BODY = new Set(['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Colossal']);
@@ -50,6 +51,20 @@ const inRange = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v 
 const isInt = (v) => typeof v === 'number' && Number.isInteger(v);
 const snake = (s) => typeof s === 'string' && /^[a-z][a-z0-9_]*$/.test(s);
 const nonEmptyStr = (s) => typeof s === 'string' && s.length > 0;
+
+/**
+ * Social Q12 validation: cohesion/separation/alignment are raw Q12 integers (schema i32),
+ * value = raw / 4096.0 must land in [0,1] ⇔ raw ∈ [0,4096]; negative/overflow/non-integer → invalid.
+ * Exported for unit tests (boundary cases without loading a full pack).
+ */
+export function evalSocial(so) {
+  const raw = [so.cohesion_q12, so.separation_q12, so.alignment_q12];
+  const rawOk = raw.every((v) => isInt(v) && v >= 0 && v <= Q12_SCALE);
+  const val = raw.map((v) => v / Q12_SCALE);
+  const groupOk = GROUP.has(so.group) && Array.isArray(so.group_size) && so.group_size.length === 2 && so.group_size[0] <= so.group_size[1];
+  const ok = groupOk && rawOk && val.every((v) => inRange(v, 0, 1)) && so.fear_range >= 0;
+  return { ok, raw, val };
+}
 
 // ───────────────────────── AST lint 辅助 ─────────────────────────
 function findNotNot(node) {
@@ -281,7 +296,8 @@ export function runChecks(data, idx, rel) {
 
     // 社会 / 感知 / 性情 / 阵营
     const so = c.social;
-    S('social.valid', 'social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment ∈[0,1]、fear_range ≥0', GROUP.has(so.group) && so.group_size.length === 2 && so.group_size[0] <= so.group_size[1] && [so.cohesion, so.separation, so.alignment].every((v) => inRange(v, 0, 1)) && so.fear_range >= 0, JSON.stringify(so));
+    const soc = evalSocial(so);
+    S('social.valid', 'social: group ∈ GroupKind、group_size lo≤hi、cohesion/separation/alignment 为 Q12 原始整数 raw∈[0,4096]（value=raw/4096 ∈[0,1]）、fear_range ≥0', soc.ok, `raw=${JSON.stringify(soc.raw)} value=${JSON.stringify(soc.val)} group=${so.group} group_size=${JSON.stringify(so.group_size)} fear_range=${so.fear_range}`);
     const pe = c.perception;
     S('perception.valid', 'perception: sight/hearing ∈ 1..64、night_sight/smell/stealth ∈[0,1]、eye_height ∈[0,4]、senses_layers 非空', inRange(pe.sight_cells, 1, 64) && inRange(pe.hearing_cells, 1, 64) && [pe.night_sight, pe.smell, pe.stealth].every((v) => inRange(v, 0, 1)) && inRange(pe.eye_height, 0,4) && pe.senses_layers.length > 0 && pe.senses_layers.every((l) => LAYER.has(l)), JSON.stringify(pe));
     const te = c.temperament;

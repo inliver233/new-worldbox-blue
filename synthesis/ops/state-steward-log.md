@@ -131,3 +131,31 @@
 - 本批含：多子进程新增/更新文档（R2 修复、M-13、R0 v0.3.2、ev-ledger v1.3、I-07…I-09 verdicts、合并报告、巡检报告、impl reviews 等）+ 本 steward 编辑的 directives/CLAUDE/AGENTS/queue/ideas/verify_all 脚本与日志；`git add -A` 后排除明显临时文件 `workspace/tmp_r2/apply-m13.cjs`、`workspace/tmp_r2/m13-pre-snapshot.json`（一次性脚本/快照，未提交）。
 - docs 仓 commit 与 push 结果见本次回执（token 从 `.secrets/gh_token.txt` 读，不打印）。
 - 遗留（未动，留给 merge runner/主进程）：`E:/新worldbox项目调查/game/Cargo.toml` 工作区有 1 行 repository 改动未提交（docs 仓内无 `game/` 目录，不属 docs 提交范围）；`workspace/state/impl_tasks.csv` 由 merge runner 并发更新（已含 i1-wbedit/i2-wbdata/i3-wbai/i3-wbnarrative/i5-wbrender/i6-life/i6-audio 等新 merged 行）。
+
+---
+
+## 10. 本轮追加（2026-12-18 深夜，22:0x–22:3x）——U42/D42、巡检 A–G 首轮落账、R2 后同步、基线刷新
+
+### 10.1 用户指令 U42 / D42（敏捷可玩优先）
+- 已写入两处 `用户全部指令记录.md`、`workspace/state/directives.csv`（D42，6 列完整）、`CLAUDE.md` §九、`AGENTS.md`、`queue.md` 顶部「敏捷迭代协议（D42）」、`GAME_DEV_REQUIREMENTS.md` 顶部「敏捷迭代声明」+ §8.6「敏捷 MVP 化原则」；`ARCH_HEALTH_PATROL.md` 新增 §7 巡检分诊（阻塞可玩 vs 非阻塞 backlog）。
+- `queue.md` D42 协议要点：节拍（每轮/每波必须产出可运行可玩 build 或更接近可玩的增量）、任务分级（P0 阻塞可玩 / P1 必须 / P2 打磨 / P3 可砍延后）、MVP 化任务书（最小实现先合入，P2/P3 入 backlog）、时间盒、DoD（测试+门禁+接入主循环+审计/截图证据）、避免 demo 拼接、每 3–5 轮/波次 playtest/FHE、允许联网调研方法论。
+- `GAME_DEV_REQUIREMENTS.md` §8.6：每个 F/页面可标 `[MVP 范围]`/`[V1]`/`[V2 门控]`/`[可砍]`（不改已有编号）；不降质（分层/可替换/技术债记账/后续加固）。
+
+### 10.2 首轮巡检 A–G 落账 + 新台账
+- `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md` 建册：H-01…H-29（P0×29 逐条：摘要/分诊/转派任务/状态）+ H-30…H-36（P1×75 按线分组，清单见各线报告）；总览表 A–G 计数与报告路径；复检时间点（每 3–5 轮 / M1·V0 前 Deep 巡检）；D42 分诊汇总（阻塞可玩 22 条 / 非阻塞 backlog）。
+  - 计数：A 6/14/9、B 4/11/12、C 1/10/10（报告已落盘，SUMMARY 待补）、D 2/7/11（P0×2 已随 `01bcad4` 修复待复验）、E 3/4/9、F 5/19/14、G 8/10/6（U40 闭环 0/8 步）。
+  - 转派去向按主进程指示登记：arch P0×6→arch-sim-composition-root / arch-passgrid-cell-fix / i1-wbhash / v0-01 等；d P0×2→fix/patrol-d-p0（→main `01bcad4`）；e P0×3→fix-patrol-e-ci / gate-tooling-arch / i6-realdriver / pipeline；g P0×8→V0 任务 / 第一屏 / powers / custody / real-assets / V0_PLAYABLE_SLICE 等；f P0×5→fix-r2-c / fix-m14-hash-patrol-c / 需求基线更新。
+- `queue.md`：巡检轮值节更新为首轮 A–G 结果登记表（报告路径+P0/P1/P2 计数+状态）+ 待整改项汇总 + 下一轮复检 + D42 分诊；V0 切片细化指向已落盘的 `synthesis/blueprint/V0_PLAYABLE_SLICE.md`。
+- `probes.json`：R2 组 a/c/d/e/f 报告与 `prototype_time_machine_branch` 置 done（finished_at=报告 mtime）；`impl_i6_wx` → review_conditional；新增巡检 A–G 七条 done 探针（finished_at 取各报告 mtime）。
+
+### 10.3 GAME_DEV_REQUIREMENTS 基线刷新（最小改动，保留他人段落）
+- `§0 当前实现基线` / `在飞/待合分支` 行更新：game main（写时观测）`f5fba43`（pipeline-roundtrip）← `1a8754d`（i6-seedshare-v2）← `01bcad4`（patrol-D P0 fix）← `f888a23`（i6-timeline）…；**11 未合 main**（i6-eco、i6-wx、i3-wbnet、i6-realdriver、i5-atlas、i6-perf-regress、content-batch2、content-fix-lab、i6-content、i6-baseline、v0-01-wbapi-contracts）；已合（7ccccd7 之后）12 分支 + chore + patrol-D fix。**注：game main 每 10–20 分钟推进（写时从 3442e42→f888a23→1a8754d→f5fba43），以 `git log -1 main` 为准。**
+- `§7` 标题/快照行/§7.2/§7.3 标题同步为 `f5fba43` / 11 未合；§7.1 表下加注：计数为 v2.0 快照（`7ccccd7` 口径），待 `game-dev-requirements` 子进程回填重算（未臆造新计数）；未改其它正文/编号。
+- `impl_tasks.csv` 同步：i6-seedshare-v2 → merged（4d22782→1a8754d）、i6-pipeline-roundtrip → merged（c5e5230→f5fba43）、i6-timeline → merged（87557f6→f888a23）；i6-eco→da48f27、i6-wx→b8528cd、i3-wbnet→93b575b、i5-atlas→89da934、i6-realdriver→f963a40、content-batch2→5ca7839、i6-perf-regress→fe67875（仍非 merged，更新 branch tip/notes）；新增 `patrol-d-p0` 行（merged 01bcad4）。合计 39 行 + 表头。
+
+### 10.4 清理
+- 将一次性临时文件 `workspace/tmp_r2/apply-m13.cjs`、`workspace/tmp_r2/m13-pre-snapshot.json` 移至 `E:/c-drive-quarantine/`（精确 rename，未删除已有 tracked a*.json/scan.mjs）。
+
+### 10.5 本轮提交与推送
+- 提交与推送结果见本次回执；包含本批子进程产出（R2 fixes、ext backfill、ideas backfill、patrol 报告/ledger、V0_PLAYABLE_SLICE 等）与上述 steward 改动。
+- 冲突/半成品检查：未发现冲突标记；因多子进程并发写（impl_tasks/probes/章节），提交为写时快照。

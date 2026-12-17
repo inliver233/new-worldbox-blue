@@ -1,310 +1,395 @@
 // ============================================================================
-// abilities_effects.sample.ron —— 《新世界盒》状态效果 / 能力 / 法术 / 疾病样例
-// 配套文档：synthesis/blueprint/CONTENT_ABILITIES_EFFECTS.md（v1.0，2026-12-18）
-// 顶层：AbilitiesEffectsSample；4 个列表：status_effects / abilities / spells / diseases
-// 条数：48（StatusEffectDef 24 / AbilityDef 16 / SpellDef 4 / DiseaseDef 4）
-// 格式：RON；字段名与文档 §2.1 / §4.1 / §6.1 / §7.1 对齐。
-// 与完整 Schema 的差异（有意精简，均自洽）：
-//   1) 所有数值为 [设计初值]，未平衡；duration/cooldown/cast_time 单位 tick（10 tick = 1 秒，
-//      40 tick = 1 账期周期）；概率为 Q12 十进制（0.0–1.0，编译期 ×4096）；千分比字段以 _permille 结尾；
-//   2) modifiers 用统一 Mod(stat, op, value)：Add 为整数点数，Mul 为 Q12 倍率（4096 = ×1.0），Set 为覆盖；
-//   3) effects / tick_effect / on_apply / on_expire 只使用草案 20 章 §3.2 Effect 原子
-//      （Damage/Heal/ApplyEffect/ApplyEffectTo/RemoveEffect/RemoveEffectFrom/PushIntent/Spread/Ignite/
-//      Spawn/ForEach/If/Log/AddTrait/SetFlag/SetState 等）；
-//   4) animation_event 记法 "<anim>@<frame>"（10 fps；fight 5 帧版 hit 帧 = 2；projectile@0 表示发射帧）；
-//   5) 外键（contagion / spread_ids / effects 里的状态 id / sfx_cue / icon_id）全部指向文档总表或 20/21 章既有 id；
-//   6) 省略 loc_key 时按 "status.<id>" / "ability.<id>" / "spell.<id>" / "disease.<id>" 派生（本样例仅部分写出）。
-// 校验：加载期按文档 §2.6 / §4.7 / §6.4 / §7.3（SE-V / AB-V / SP-V / DI-V）与 20 章 L1/L2 门禁。
+// abilities_effects.sample.ron —— 《新世界盒》状态效果 / 能力 / 法术 / 疾病样例（v1.1，2026-12-18 修订）
+// 配套文档：synthesis/blueprint/CONTENT_ABILITIES_EFFECTS.md（v1.1）
+// 顶层：AbilitiesEffectsSample；5 个列表：status_effects / abilities / spells / diseases / spread_defs
+// 条数：61 = StatusEffectDef 30 + AbilityDef 16 + SpellDef 4 + DiseaseDef 4 + SpreadDef 7
+//
+// 对齐口径（v1.1，审校 content-review-abilities-effects 修复）：
+//   1) effects / tick_effect / on_apply / on_expire / remove_conditions / conditions 全部使用
+//      wb_data::dsl::atoms 真实类型（Effect / Condition / DmgType / Dice / Q12 / Role / Selector / Cmp）：
+//      Damage(Fire, 1)、DamageDice(Fire, Dice(6, 8, 10))、Heal(Self|Other, N)、If(c, a, b) 三参、
+//      HasTag(Role, "...") 两参、Nearest("egg", 6)、EventArgEq("food", "carrion")、
+//      Log("event"|"rule"|"myth"|"disease", "ns.key")、Spread("fire"|"disease"|"corruption", r, rate)、
+//      DmgType 枚举标识符（Bash/Pierce/Cut/Fire/Ice/Poison/Magic/Holy/Lightning/Water）。
+//   2) 事件驱动的移除/触发不再写成 Condition::Event（wb_data Condition 无该变体），改用
+//      StatusEffectDef.remove_events / AbilityDef.trigger_events（字符串，须登记在 registry.events）。
+//   3) 字段对齐 wb_data 约定：loc: Option<String>（缺省派生 status.<id>/ability.<id>/spell.<id>/disease.<id>），
+//      不再内嵌 name_zh/name_en/loc_key；Modifier(stat: String, op: Add|Mul|Set, value: i32)
+//      （Mul 为 Q12 raw bits：4096 = 1.0×，5120 = 1.25×；Add 为整数点；Set 仅 speed_mul/hunger_rate_mul/thirst_rate_mul=0）。
+//   4) tick_effect 非空的状态一律设 period_ticks（Some(10) 秒级 DoT/HoT、Some(20) 2 秒级、Some(40) 账期/聚落级），
+//      伤害/治疗量按 content-batch2 生物 HP 量级重标（deer 65 / person 80 / dragon 2600）。
+//   5) 动画帧号对齐 ART 规范：cast@1（施法帧）、projectile@2（发射帧）、hit@2（fight 5 帧版命中帧）、none。
+//   6) 新增状态 enraged / frenzied / soothed / marked / trampled / surprised（对齐 content-batch2 registry；
+//      trample→trampled、surprise→surprised 为迁移映射，旧 id 在 §8.7 登记为 deprecated alias）。
+//   7) 4 条 Def + SpreadDef 为文档 §2.7「拟议 schema（R0 v0.4 候选）」的字段镜像（wb_data main 尚无这些类型）；
+//      校验命令：CARGO_TARGET_DIR=E:/rust/target/ae-verify cargo run --offline \
+//      --manifest-path synthesis/qa/abilities_effects_verify/Cargo.toml
 // ============================================================================
 
 AbilitiesEffectsSample(
   schema_version: 1,
-  content_hash_note: "样例文件不参与正式 data_hash；正式数据按 status_effects / abilities / spells / diseases 分文件",
+  content_hash_note: "样例文件不参与正式 data_hash；正式数据按 status_effects / abilities / spells / diseases / spread 分文件",
 
   // ==========================================================================
-  // 1. 状态效果 StatusEffectDef（24 条，覆盖 8 类 + 全部已引用代表）
+  // 1. 状态效果 StatusEffectDef（30 条：原 24 + 新增 enraged/frenzied/soothed/marked/trampled/surprised）
   // ==========================================================================
   status_effects: [
     // [SE-01] 饱食 · Physical · Unique · 已引用 R-01
     StatusEffectDef(
-      id: "sated", name_zh: "饱食", name_en: "Sated", category: Physical,
+      id: "sated", loc: "status.sated", category: Physical,
       stacking: Unique, max_stacks: 1, duration_ticks: 600,
-      modifiers: [Mod(stat: "hunger_rate", op: Set, value: 0)],
+      modifiers: [Modifier(stat: "hunger_rate_mul", op: Set, value: 0)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [Hunger(Gt(0.30))],
-      immunity_tags: [], conflicts_with: ["starving"],
+      remove_conditions: [Hunger(Gt(0.30))], remove_events: [],
+      immunity_tags: [], conflicts_with: [],
       resist_channel: None, contagion: None, dispel_by: [],
-      source_tags: ["predation", "feed"], icon_id: "icon_status_sated",
+      source_tags: ["predation", "feed"], icon_id: "icon_status_sated", lod_min: 0,
     ),
     // [SE-02] 狂暴 · Mental · Refresh · 已引用 R-02（Not(HasEffect("berserk"))）
     StatusEffectDef(
-      id: "berserk", name_zh: "狂暴", name_en: "Berserk", category: Mental,
+      id: "berserk", loc: "status.berserk", category: Mental,
       stacking: Refresh, max_stacks: 1, duration_ticks: 120,
-      modifiers: [Mod(stat: "attack_mul", op: Mul, value: 5120), Mod(stat: "defense_mul", op: Mul, value: 3072),
-                  Mod(stat: "morale_add", op: Add, value: 40), Mod(stat: "courage_mul", op: Mul, value: 6144)],
-      on_apply: [Log("status", "status.berserk.apply")], tick_effect: [], on_expire: [],
-      remove_conditions: [HealthPct(Lt(0.10))],
+      modifiers: [Modifier(stat: "attack_mul", op: Mul, value: 5120), Modifier(stat: "defense_mul", op: Mul, value: 3072),
+                  Modifier(stat: "morale_add", op: Add, value: 40), Modifier(stat: "courage_mul", op: Mul, value: 6144)],
+      on_apply: [Log("event", "status.berserk.apply")], tick_effect: [], on_expire: [],
+      remove_conditions: [HealthPct(Lt(0.10))], remove_events: [],
       immunity_tags: ["fear_immune"], conflicts_with: ["calm", "feared", "panicked", "intimidated"],
       resist_channel: None, contagion: None, dispel_by: [Calm],
-      source_tags: ["rage", "blood", "reaction"], icon_id: "icon_status_berserk",
+      source_tags: ["rage", "blood", "reaction"], icon_id: "icon_status_berserk", lod_min: 0,
     ),
     // [SE-03] 惊慌 · Mental · Refresh · 已引用 R-02
     StatusEffectDef(
-      id: "panicked", name_zh: "惊慌", name_en: "Panicked", category: Mental,
+      id: "panicked", loc: "status.panicked", category: Mental,
       stacking: Refresh, max_stacks: 1, duration_ticks: 60,
-      modifiers: [Mod(stat: "speed_mul", op: Mul, value: 5120), Mod(stat: "accuracy_add", op: Add, value: -20),
-                  Mod(stat: "morale_add", op: Add, value: -30)],
+      modifiers: [Modifier(stat: "speed_mul", op: Mul, value: 5120), Modifier(stat: "accuracy_add", op: Add, value: -20),
+                  Modifier(stat: "morale_add", op: Add, value: -30)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [Dist(Other, Gt(12.0))],
+      remove_conditions: [Dist(Other, Gt(12.0))], remove_events: [],
       immunity_tags: ["fear_immune"], conflicts_with: ["berserk", "calm", "rally"],
       resist_channel: None, contagion: None, dispel_by: [Calm],
-      source_tags: ["fear", "predation"], icon_id: "icon_status_panicked",
+      source_tags: ["fear", "predation"], icon_id: "icon_status_panicked", lod_min: 0,
     ),
     // [SE-04] 恐惧 · Mental · Refresh · 已引用 R-06/R-07/R-13/R-38/R-44（HasEffect("feared")）
     StatusEffectDef(
-      id: "feared", name_zh: "恐惧", name_en: "Feared", category: Mental,
+      id: "feared", loc: "status.feared", category: Mental,
       stacking: Refresh, max_stacks: 1, duration_ticks: 90,
-      modifiers: [Mod(stat: "morale_add", op: Add, value: -25), Mod(stat: "attack_mul", op: Mul, value: 3072),
-                  Mod(stat: "speed_mul", op: Mul, value: 4864)],
+      modifiers: [Modifier(stat: "morale_add", op: Add, value: -25), Modifier(stat: "attack_mul", op: Mul, value: 3072),
+                  Modifier(stat: "speed_mul", op: Mul, value: 4864)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: ["fear_immune"], conflicts_with: ["berserk", "calm", "rally", "last_stand"],
       resist_channel: None, contagion: None, dispel_by: [Calm],
-      source_tags: ["fear", "fire", "mythic"], icon_id: "icon_status_feared",
+      source_tags: ["fear", "fire", "mythic"], icon_id: "icon_status_feared", lod_min: 0,
     ),
     // [SE-05] 眩晕 · Physical · Refresh · 已引用 R-10/R-25/R-66
     StatusEffectDef(
-      id: "stunned", name_zh: "眩晕", name_en: "Stunned", category: Physical,
+      id: "stunned", loc: "status.stunned", category: Physical,
       stacking: Refresh, max_stacks: 1, duration_ticks: 15,
-      modifiers: [Mod(stat: "speed_mul", op: Mul, value: 0), Mod(stat: "accuracy_add", op: Add, value: -50),
-                  Mod(stat: "dodge_add", op: Add, value: -50)],
+      modifiers: [Modifier(stat: "speed_mul", op: Set, value: 0), Modifier(stat: "accuracy_add", op: Add, value: -50),
+                  Modifier(stat: "dodge_add", op: Add, value: -50)],
       on_apply: [PushIntent("stunned", None, 15)], tick_effect: [], on_expire: [],
-      remove_conditions: [Event("damaged")],
+      remove_conditions: [], remove_events: ["damaged"],
       immunity_tags: ["stun_immune", "construct"], conflicts_with: [],
       resist_channel: None, contagion: None, dispel_by: [],
-      source_tags: ["impact", "lightning", "ambush"], icon_id: "icon_status_stunned",
+      source_tags: ["impact", "lightning", "ambush"], icon_id: "icon_status_stunned", lod_min: 0,
     ),
     // [SE-06] 潮湿 · Elemental · Refresh · 已引用 R-10/R-12
     StatusEffectDef(
-      id: "wet", name_zh: "潮湿", name_en: "Wet", category: Elemental,
+      id: "wet", loc: "status.wet", category: Elemental,
       stacking: Refresh, max_stacks: 1, duration_ticks: 60,
-      modifiers: [Mod(stat: "fire_resist_add", op: Add, value: 20), Mod(stat: "speed_mul", op: Mul, value: 3840),
-                  Mod(stat: "stealth_add", op: Add, value: -20)],
+      modifiers: [Modifier(stat: "fire_resist_add", op: Add, value: 20), Modifier(stat: "speed_mul", op: Mul, value: 3840),
+                  Modifier(stat: "stealth_add", op: Add, value: -20)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [Weather("clear"), InBiome("desert")],
+      remove_conditions: [Weather("clear"), InBiome("desert")], remove_events: [],
       immunity_tags: ["water_immune"], conflicts_with: ["burning", "smoldering_light"],
       resist_channel: None, contagion: None, dispel_by: [Dry],
-      source_tags: ["water", "rain", "river"], icon_id: "icon_status_wet",
+      source_tags: ["water", "rain", "river"], icon_id: "icon_status_wet", lod_min: 0,
     ),
     // [SE-07] 燃烧 · Elemental · Stack(3) · 已引用 R-12/R-18/R-88/R-93
+    // 平衡：period 10（1 s/跳）→ 单层 4×1 = 4，满层 12（deer 65 HP 的 18%）
     StatusEffectDef(
-      id: "burning", name_zh: "燃烧", name_en: "Burning", category: Elemental,
-      stacking: Stack, max_stacks: 3, duration_ticks: 40,
-      modifiers: [Mod(stat: "morale_add", op: Add, value: -10)],
-      on_apply: [Log("status", "status.burning.apply")],
-      tick_effect: [Damage("fire", 2), If(Chance(0.25), Spread("fire", 1, 0.08))],
+      id: "burning", loc: "status.burning", category: Elemental,
+      stacking: Stack, max_stacks: 3, duration_ticks: 40, period_ticks: Some(10),
+      modifiers: [Modifier(stat: "morale_add", op: Add, value: -10)],
+      on_apply: [Log("event", "status.burning.apply")],
+      tick_effect: [Damage(Fire, 1), If(Chance(0.25), Spread("fire", 1, 0.08), NoOp)],
       on_expire: [],
-      remove_conditions: [InWater, Weather("rain"), Weather("rainstorm")],
+      remove_conditions: [InWater, Weather("rain"), Weather("thunderstorm")], remove_events: [],
       immunity_tags: ["fire_immune"], conflicts_with: ["wet", "chilled", "freezing"],
       resist_channel: Some(Fire), contagion: None, dispel_by: [Extinguish],
-      source_tags: ["fire", "dragon", "heatwave"], icon_id: "icon_status_burning",
+      source_tags: ["fire", "dragon", "heatwave"], icon_id: "icon_status_burning", lod_min: 0,
     ),
     // [SE-08] 受寒 · Elemental · Stack(2) · 已引用 R-65/R-91
     StatusEffectDef(
-      id: "chilled", name_zh: "受寒", name_en: "Chilled", category: Elemental,
-      stacking: Stack, max_stacks: 2, duration_ticks: 40,
-      modifiers: [Mod(stat: "speed_mul", op: Mul, value: 3584), Mod(stat: "cold_resist_add", op: Add, value: -10)],
-      on_apply: [], tick_effect: [Damage("ice", 1)], on_expire: [],
-      remove_conditions: [Weather("heatwave"), InBiome("volcano")],
+      id: "chilled", loc: "status.chilled", category: Elemental,
+      stacking: Stack, max_stacks: 2, duration_ticks: 40, period_ticks: Some(20),
+      modifiers: [Modifier(stat: "speed_mul", op: Mul, value: 3584), Modifier(stat: "cold_resist_add", op: Add, value: -10)],
+      on_apply: [], tick_effect: [Damage(Ice, 1)], on_expire: [],
+      remove_conditions: [Weather("heatwave"), InBiome("volcano")], remove_events: [],
       immunity_tags: ["cold_immune"], conflicts_with: ["burning", "overheated"],
       resist_channel: Some(Ice), contagion: None, dispel_by: [Warm],
-      source_tags: ["cold", "ice", "coldwave"], icon_id: "icon_status_chilled",
+      source_tags: ["cold", "ice", "coldwave"], icon_id: "icon_status_chilled", lod_min: 0,
     ),
     // [SE-09] 中毒 · Disease · Stack(5) · 已引用 R-88 / creatures.sample
     StatusEffectDef(
-      id: "poisoned", name_zh: "中毒", name_en: "Poisoned", category: Disease,
-      stacking: Stack, max_stacks: 5, duration_ticks: 60,
-      modifiers: [Mod(stat: "attack_mul", op: Mul, value: 3840), Mod(stat: "morale_add", op: Add, value: -10)],
-      on_apply: [], tick_effect: [Damage("poison", 1)], on_expire: [],
-      remove_conditions: [],
+      id: "poisoned", loc: "status.poisoned", category: Disease,
+      stacking: Stack, max_stacks: 5, duration_ticks: 60, period_ticks: Some(20),
+      modifiers: [Modifier(stat: "attack_mul", op: Mul, value: 3840), Modifier(stat: "morale_add", op: Add, value: -10)],
+      on_apply: [], tick_effect: [Damage(Poison, 1)], on_expire: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: ["poison_immune", "undead", "construct"], conflicts_with: [],
       resist_channel: Some(Poison), contagion: None, dispel_by: [Antidote, Cleanse],
-      source_tags: ["venom", "poison", "swamp"], icon_id: "icon_status_poisoned",
+      source_tags: ["venom", "poison", "swamp"], icon_id: "icon_status_poisoned", lod_min: 0,
     ),
     // [SE-10] 染疫 · Disease · Refresh · 已引用 R-11/R-39/R-40/R-43/R-44/R-87
     StatusEffectDef(
-      id: "plagued", name_zh: "染疫", name_en: "Plagued", category: Disease,
-      stacking: Refresh, max_stacks: 1, duration_ticks: 600,
-      modifiers: [Mod(stat: "speed_mul", op: Mul, value: 3328), Mod(stat: "attack_mul", op: Mul, value: 3584),
-                  Mod(stat: "morale_add", op: Add, value: -20)],
-      on_apply: [Log("status", "status.plagued.apply")],
-      tick_effect: [Damage("poison", 1), If(Chance(0.0025), Spread("plague", 1, 1.0))],
-      on_expire: [Log("status", "status.plagued.expire")],
-      remove_conditions: [],
+      id: "plagued", loc: "status.plagued", category: Disease,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 600, period_ticks: Some(40),
+      modifiers: [Modifier(stat: "speed_mul", op: Mul, value: 3328), Modifier(stat: "attack_mul", op: Mul, value: 3584),
+                  Modifier(stat: "morale_add", op: Add, value: -20)],
+      on_apply: [Log("event", "status.plagued.apply")],
+      tick_effect: [Damage(Poison, 1), If(Chance(0.0025), Spread("disease", 1, 1.0), NoOp)],
+      on_expire: [Log("event", "status.plagued.expire")],
+      remove_conditions: [], remove_events: [],
       immunity_tags: ["immune_plague", "undead"], conflicts_with: [],
       resist_channel: Some(Poison), contagion: Some("plague_contact"), dispel_by: [Cleanse, PlagueDoctor],
-      source_tags: ["disease", "plague", "contagion"], icon_id: "icon_status_plagued",
+      source_tags: ["disease", "plague", "contagion"], icon_id: "icon_status_plagued", lod_min: 0,
     ),
     // [SE-11] 流血 · Physical · Stack(5) · 草案 20 §3.5 代表
     StatusEffectDef(
-      id: "bleeding", name_zh: "流血", name_en: "Bleeding", category: Physical,
-      stacking: Stack, max_stacks: 5, duration_ticks: 120,
-      modifiers: [Mod(stat: "health_regen_per_40t", op: Add, value: -50)],
-      on_apply: [], tick_effect: [Damage("cut", 1)], on_expire: [],
-      remove_conditions: [Event("healed")],
+      id: "bleeding", loc: "status.bleeding", category: Physical,
+      stacking: Stack, max_stacks: 5, duration_ticks: 120, period_ticks: Some(20),
+      modifiers: [Modifier(stat: "health_regen_per_40t", op: Add, value: -50)],
+      on_apply: [], tick_effect: [Damage(Cut, 1)], on_expire: [],
+      remove_conditions: [], remove_events: ["healed"],
       immunity_tags: ["construct"], conflicts_with: [],
       resist_channel: None, contagion: None, dispel_by: [Bandage, Cleanse],
-      source_tags: ["wound", "cut", "bite"], icon_id: "icon_status_bleeding",
+      source_tags: ["wound", "cut", "bite"], icon_id: "icon_status_bleeding", lod_min: 0,
     ),
     // [SE-12] 冰冻 · Elemental · Stack(3) · 草案 20 §3.5 代表
     StatusEffectDef(
-      id: "freezing", name_zh: "冰冻", name_en: "Freezing", category: Elemental,
-      stacking: Stack, max_stacks: 3, duration_ticks: 40,
-      modifiers: [Mod(stat: "speed_mul", op: Mul, value: 2048), Mod(stat: "accuracy_add", op: Add, value: -20),
-                  Mod(stat: "dodge_add", op: Add, value: -30)],
-      on_apply: [], tick_effect: [Damage("ice", 2)], on_expire: [],
-      remove_conditions: [Weather("heatwave"), InBiome("volcano"), Event("damaged_fire")],
+      id: "freezing", loc: "status.freezing", category: Elemental,
+      stacking: Stack, max_stacks: 3, duration_ticks: 40, period_ticks: Some(10),
+      modifiers: [Modifier(stat: "speed_mul", op: Mul, value: 2048), Modifier(stat: "accuracy_add", op: Add, value: -20),
+                  Modifier(stat: "dodge_add", op: Add, value: -30)],
+      on_apply: [], tick_effect: [Damage(Ice, 1)], on_expire: [],
+      remove_conditions: [Weather("heatwave"), InBiome("volcano")], remove_events: ["damaged_fire"],
       immunity_tags: ["cold_immune"], conflicts_with: ["burning", "overheated"],
       resist_channel: Some(Ice), contagion: None, dispel_by: [Warm, Extinguish],
-      source_tags: ["ice", "cold", "frost_breath"], icon_id: "icon_status_freezing",
+      source_tags: ["ice", "cold", "frost_breath"], icon_id: "icon_status_freezing", lod_min: 0,
     ),
     // [SE-13] 受祝福 · Blessing · Refresh · 草案 20 §3.5 代表
+    // 平衡：period 40（账期）→ 400 tick 共 10×1 = 10 HP（person 80 HP 的 12.5%）
     StatusEffectDef(
-      id: "blessed", name_zh: "受祝福", name_en: "Blessed", category: Blessing,
-      stacking: Refresh, max_stacks: 1, duration_ticks: 400,
-      modifiers: [Mod(stat: "morale_add", op: Add, value: 20), Mod(stat: "attack_mul", op: Mul, value: 4352),
-                  Mod(stat: "defense_mul", op: Mul, value: 4352), Mod(stat: "luck_permille", op: Add, value: 100)],
-      on_apply: [], tick_effect: [Heal("hp", 1)], on_expire: [],
-      remove_conditions: [],
+      id: "blessed", loc: "status.blessed", category: Blessing,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 400, period_ticks: Some(40),
+      modifiers: [Modifier(stat: "morale_add", op: Add, value: 20), Modifier(stat: "attack_mul", op: Mul, value: 4352),
+                  Modifier(stat: "defense_mul", op: Mul, value: 4352), Modifier(stat: "luck_permille", op: Add, value: 100)],
+      on_apply: [], tick_effect: [Heal(Self, 1)], on_expire: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: [], conflicts_with: ["cursed"],
       resist_channel: None, contagion: None, dispel_by: [Curse],
-      source_tags: ["blessing", "holy", "ritual"], icon_id: "icon_status_blessed",
+      source_tags: ["blessing", "holy", "ritual"], icon_id: "icon_status_blessed", lod_min: 0,
     ),
     // [SE-14] 诅咒 · Curse · Unique · 已引用 R-44
     StatusEffectDef(
-      id: "cursed", name_zh: "诅咒", name_en: "Cursed", category: Curse,
+      id: "cursed", loc: "status.cursed", category: Curse,
       stacking: Unique, max_stacks: 1, duration_ticks: 600,
-      modifiers: [Mod(stat: "luck_permille", op: Add, value: -150), Mod(stat: "defense_mul", op: Mul, value: 3584),
-                  Mod(stat: "morale_add", op: Add, value: -20)],
+      modifiers: [Modifier(stat: "luck_permille", op: Add, value: -150), Modifier(stat: "defense_mul", op: Mul, value: 3584),
+                  Modifier(stat: "morale_add", op: Add, value: -20)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: [], conflicts_with: ["blessed"],
       resist_channel: None, contagion: None, dispel_by: [Cleanse, Purify],
-      source_tags: ["curse", "hex", "deity"], icon_id: "icon_status_cursed",
+      source_tags: ["curse", "hex", "deity"], icon_id: "icon_status_cursed", lod_min: 0,
     ),
-    // [SE-15] 枯萎 · Curse · Refresh · 已引用 R-44
+    // [SE-15] 枯萎 · Curse · Refresh · 已引用 R-44（period 40 账期）
     StatusEffectDef(
-      id: "blighted", name_zh: "枯萎", name_en: "Blighted", category: Curse,
-      stacking: Refresh, max_stacks: 1, duration_ticks: 400,
-      modifiers: [Mod(stat: "growth_mul", op: Mul, value: 3328), Mod(stat: "fertility_mul", op: Mul, value: 3584),
-                  Mod(stat: "disease_resist_add", op: Add, value: -20)],
-      on_apply: [], tick_effect: [If(Chance(0.05), Damage("poison", 1))], on_expire: [],
-      remove_conditions: [],
+      id: "blighted", loc: "status.blighted", category: Curse,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 400, period_ticks: Some(40),
+      modifiers: [Modifier(stat: "growth_mul", op: Mul, value: 3328), Modifier(stat: "fertility_mul", op: Mul, value: 3584),
+                  Modifier(stat: "disease_resist_add", op: Add, value: -20)],
+      on_apply: [], tick_effect: [If(Chance(0.05), Damage(Poison, 1), NoOp)], on_expire: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: [], conflicts_with: ["blessed_land", "fertile_ground"],
       resist_channel: None, contagion: None, dispel_by: [Cleanse, Purify],
-      source_tags: ["curse", "blight", "decay"], icon_id: "icon_status_blighted",
+      source_tags: ["curse", "blight", "decay"], icon_id: "icon_status_blighted", lod_min: 1,
     ),
-    // [SE-16] 祥瑞福地 · Blessing · Refresh · 已引用 R-76
+    // [SE-16] 祥瑞福地 · Blessing · Refresh · 已引用 R-76（period 40 账期；fertility 传播改用合法原子）
     StatusEffectDef(
-      id: "blessed_land", name_zh: "祥瑞福地", name_en: "Blessed Land", category: Blessing,
-      stacking: Refresh, max_stacks: 1, duration_ticks: 400,
-      modifiers: [Mod(stat: "growth_mul", op: Mul, value: 5120), Mod(stat: "fertility_mul", op: Mul, value: 5120),
-                  Mod(stat: "disease_resist_add", op: Add, value: 20)],
-      on_apply: [], tick_effect: [Spread("fertility", 2, 0.3)], on_expire: [],
-      remove_conditions: [],
+      id: "blessed_land", loc: "status.blessed_land", category: Blessing,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 400, period_ticks: Some(40),
+      modifiers: [Modifier(stat: "growth_mul", op: Mul, value: 5120), Modifier(stat: "fertility_mul", op: Mul, value: 5120),
+                  Modifier(stat: "disease_resist_add", op: Add, value: 20)],
+      on_apply: [],
+      tick_effect: [ForEach(AllIn(2, Tag("plant_like")), ApplyEffect("fertile_ground", 0.3, 600))],
+      on_expire: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: [], conflicts_with: ["blighted", "corrupted"],
       resist_channel: None, contagion: None, dispel_by: [Curse],
-      source_tags: ["blessing", "qilin", "fertility"], icon_id: "icon_status_blessed_land",
+      source_tags: ["blessing", "qilin", "fertility"], icon_id: "icon_status_blessed_land", lod_min: 1,
     ),
     // [SE-17] 鼓舞 · Social · Refresh · 已引用 R-31
     StatusEffectDef(
-      id: "rally", name_zh: "鼓舞", name_en: "Rallied", category: Social,
+      id: "rally", loc: "status.rally", category: Social,
       stacking: Refresh, max_stacks: 1, duration_ticks: 90,
-      modifiers: [Mod(stat: "morale_add", op: Add, value: 30), Mod(stat: "attack_mul", op: Mul, value: 4608),
-                  Mod(stat: "courage_mul", op: Mul, value: 5120)],
+      modifiers: [Modifier(stat: "morale_add", op: Add, value: 30), Modifier(stat: "attack_mul", op: Mul, value: 4608),
+                  Modifier(stat: "courage_mul", op: Mul, value: 5120)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: [], conflicts_with: ["panicked", "feared"],
       resist_channel: None, contagion: None, dispel_by: [],
-      source_tags: ["leader", "pack", "warcry"], icon_id: "icon_status_rally",
+      source_tags: ["leader", "pack", "warcry"], icon_id: "icon_status_rally", lod_min: 0,
     ),
     // [SE-18] 群猎狂热 · Social · Stack(3) · 已引用 R-03
     StatusEffectDef(
-      id: "pack_fervor", name_zh: "群猎狂热", name_en: "Pack Fervor", category: Social,
+      id: "pack_fervor", loc: "status.pack_fervor", category: Social,
       stacking: Stack, max_stacks: 3, duration_ticks: 80,
-      modifiers: [Mod(stat: "attack_mul", op: Mul, value: 4352), Mod(stat: "speed_mul", op: Mul, value: 4352)],
+      modifiers: [Modifier(stat: "attack_mul", op: Mul, value: 4352), Modifier(stat: "speed_mul", op: Mul, value: 4352)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [PackSize(Lt(2))],
+      remove_conditions: [PackSize(Lt(2))], remove_events: [],
       immunity_tags: [], conflicts_with: ["feared"],
       resist_channel: None, contagion: None, dispel_by: [],
-      source_tags: ["pack", "predation"], icon_id: "icon_status_pack_fervor",
+      source_tags: ["pack", "predation"], icon_id: "icon_status_pack_fervor", lod_min: 0,
     ),
     // [SE-19] 潜行 · Environment · Unique · 已引用 R-48
     StatusEffectDef(
-      id: "stealthed", name_zh: "潜行", name_en: "Stealthed", category: Environment,
+      id: "stealthed", loc: "status.stealthed", category: Environment,
       stacking: Unique, max_stacks: 1, duration_ticks: 40,
-      modifiers: [Mod(stat: "stealth_add", op: Add, value: 60), Mod(stat: "sight_mul", op: Mul, value: 2560)],
+      modifiers: [Modifier(stat: "stealth_add", op: Add, value: 60), Modifier(stat: "sight_mul", op: Mul, value: 2560)],
       on_apply: [SetFlag("stealthed")], tick_effect: [], on_expire: [ClearFlag("stealthed")],
-      remove_conditions: [Event("damaged"), Event("attack")],
+      remove_conditions: [], remove_events: ["damaged", "attack"],
       immunity_tags: [], conflicts_with: ["revealed"],
       resist_channel: None, contagion: None, dispel_by: [],
-      source_tags: ["mimic", "stealth", "shapeshifter"], icon_id: "icon_status_stealthed",
+      source_tags: ["mimic", "stealth", "shapeshifter"], icon_id: "icon_status_stealthed", lod_min: 0,
     ),
     // [SE-20] 暴露 · Environment · Refresh · 已引用 R-47/R-48
     StatusEffectDef(
-      id: "revealed", name_zh: "暴露", name_en: "Revealed", category: Environment,
+      id: "revealed", loc: "status.revealed", category: Environment,
       stacking: Refresh, max_stacks: 1, duration_ticks: 40,
-      modifiers: [Mod(stat: "stealth_add", op: Add, value: -100), Mod(stat: "dodge_add", op: Add, value: -20)],
+      modifiers: [Modifier(stat: "stealth_add", op: Add, value: -100), Modifier(stat: "dodge_add", op: Add, value: -20)],
       on_apply: [SetFlag("revealed")], tick_effect: [], on_expire: [ClearFlag("revealed")],
-      remove_conditions: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: [], conflicts_with: ["stealthed"],
       resist_channel: None, contagion: None, dispel_by: [],
-      source_tags: ["mimic", "ambush"], icon_id: "icon_status_revealed",
+      source_tags: ["mimic", "ambush"], icon_id: "icon_status_revealed", lod_min: 0,
     ),
-    // [SE-21] 腐化 · Curse · Refresh · 已引用 R-62/R-63
+    // [SE-21] 腐化 · Curse · Refresh · 已引用 R-62/R-63（period 40 账期）
     StatusEffectDef(
-      id: "corrupted", name_zh: "腐化", name_en: "Corrupted", category: Curse,
-      stacking: Refresh, max_stacks: 1, duration_ticks: 300,
-      modifiers: [Mod(stat: "morale_add", op: Add, value: -25), Mod(stat: "disease_resist_add", op: Add, value: -15)],
-      on_apply: [], tick_effect: [If(Chance(0.05), Spread("corruption", 1, 0.15))], on_expire: [],
-      remove_conditions: [],
+      id: "corrupted", loc: "status.corrupted", category: Curse,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 300, period_ticks: Some(40),
+      modifiers: [Modifier(stat: "morale_add", op: Add, value: -25), Modifier(stat: "disease_resist_add", op: Add, value: -15)],
+      on_apply: [], tick_effect: [If(Chance(0.05), Spread("corruption", 1, 0.15), NoOp)], on_expire: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: ["holy"], conflicts_with: ["blessed_land"],
       resist_channel: Some(Holy), contagion: None, dispel_by: [Purify, Cleanse],
-      source_tags: ["corruption", "demon", "void"], icon_id: "icon_status_corrupted",
+      source_tags: ["corruption", "demon", "void"], icon_id: "icon_status_corrupted", lod_min: 1,
     ),
-    // [SE-22] 蛰伏 · Physical · Unique · 已引用 R-82
+    // [SE-22] 蛰伏 · Environment · Unique · 已引用 R-82（period 40 → 2400 tick 共 60×1 = 60 HP）
     StatusEffectDef(
-      id: "torpor", name_zh: "蛰伏", name_en: "Torpor", category: Physical,
-      stacking: Unique, max_stacks: 1, duration_ticks: 2400,
-      modifiers: [Mod(stat: "speed_mul", op: Mul, value: 0), Mod(stat: "hunger_rate_mul", op: Mul, value: 1024)],
-      on_apply: [SetState("hibernate"), DisableIntent], tick_effect: [Heal("hp", 1)], on_expire: [SetState("surface")],
-      remove_conditions: [Weather("heatwave"), Season([Summer])],
+      id: "torpor", loc: "status.torpor", category: Environment,
+      stacking: Unique, max_stacks: 1, duration_ticks: 2400, period_ticks: Some(40),
+      modifiers: [Modifier(stat: "speed_mul", op: Set, value: 0), Modifier(stat: "hunger_rate_mul", op: Mul, value: 1024)],
+      on_apply: [SetState("hibernate"), DisableIntent], tick_effect: [Heal(Self, 1)], on_expire: [SetState("surface")],
+      remove_conditions: [Weather("heatwave"), Season([Summer])], remove_events: [],
       immunity_tags: [], conflicts_with: ["berserk", "panicked"],
       resist_channel: None, contagion: None, dispel_by: [],
-      source_tags: ["hibernation", "winter"], icon_id: "icon_status_torpor",
+      source_tags: ["hibernation", "winter"], icon_id: "icon_status_torpor", lod_min: 1,
     ),
-    // [SE-23] 天罚 · Mental · Refresh · 已引用 R-81
+    // [SE-23] 天罚 · Curse · Refresh · 已引用 R-81
     StatusEffectDef(
-      id: "smitten", name_zh: "天罚", name_en: "Smitten", category: Mental,
+      id: "smitten", loc: "status.smitten", category: Curse,
       stacking: Refresh, max_stacks: 1, duration_ticks: 60,
-      modifiers: [Mod(stat: "morale_add", op: Add, value: -40), Mod(stat: "attack_mul", op: Mul, value: 3072),
-                  Mod(stat: "speed_mul", op: Mul, value: 3840)],
+      modifiers: [Modifier(stat: "morale_add", op: Add, value: -40), Modifier(stat: "attack_mul", op: Mul, value: 3072),
+                  Modifier(stat: "speed_mul", op: Mul, value: 3840)],
       on_apply: [], tick_effect: [], on_expire: [],
-      remove_conditions: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: [], conflicts_with: ["berserk"],
       resist_channel: None, contagion: None, dispel_by: [Cleanse],
-      source_tags: ["holy", "judgment", "angel"], icon_id: "icon_status_smitten",
+      source_tags: ["holy", "judgment", "angel"], icon_id: "icon_status_smitten", lod_min: 0,
     ),
     // [SE-24] 带疫者 · Disease · Unique · 已引用 R-39
     StatusEffectDef(
-      id: "carrier_plague", name_zh: "带疫者", name_en: "Plague Carrier", category: Disease,
+      id: "carrier_plague", loc: "status.carrier_plague", category: Disease,
       stacking: Unique, max_stacks: 1, duration_ticks: 0,
       modifiers: [],
-      on_apply: [Log("status", "status.carrier.apply")], tick_effect: [], on_expire: [],
-      remove_conditions: [Cleanse],
+      on_apply: [Log("event", "status.carrier.apply")], tick_effect: [], on_expire: [],
+      remove_conditions: [], remove_events: [],
       immunity_tags: ["undead"], conflicts_with: [],
       resist_channel: None, contagion: Some("plague_vector"), dispel_by: [Cleanse],
-      source_tags: ["disease", "vector", "insect"], icon_id: "icon_status_carrier_plague",
+      source_tags: ["disease", "vector", "insect"], icon_id: "icon_status_carrier_plague", lod_min: 1,
+    ),
+    // [SE-25] 狂怒 · Mental · Refresh · 新增（对齐 content-batch2 r81_dragon_rampage/r86_mythic_retreat 的 enraged）
+    StatusEffectDef(
+      id: "enraged", loc: "status.enraged", category: Mental,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 300,
+      modifiers: [Modifier(stat: "attack_mul", op: Mul, value: 5120), Modifier(stat: "speed_mul", op: Mul, value: 4608),
+                  Modifier(stat: "defense_mul", op: Mul, value: 3328), Modifier(stat: "courage_mul", op: Mul, value: 6144),
+                  Modifier(stat: "morale_add", op: Add, value: 30)],
+      on_apply: [Log("event", "status.enraged.apply")], tick_effect: [], on_expire: [Log("event", "status.enraged.expire")],
+      remove_conditions: [], remove_events: [],
+      immunity_tags: [], conflicts_with: ["berserk", "calm", "feared", "panicked"],
+      resist_channel: None, contagion: None, dispel_by: [Calm],
+      source_tags: ["rage", "mythic", "dragon"], icon_id: "icon_status_enraged", lod_min: 1,
+    ),
+    // [SE-26] 狂乱 · Mental · Refresh · 新增（对齐 content-batch2 r39_war_beast_charge 的 frenzied）
+    StatusEffectDef(
+      id: "frenzied", loc: "status.frenzied", category: Mental,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 20,
+      modifiers: [Modifier(stat: "speed_mul", op: Mul, value: 5120), Modifier(stat: "attack_mul", op: Mul, value: 4608),
+                  Modifier(stat: "accuracy_add", op: Add, value: -10), Modifier(stat: "morale_add", op: Add, value: 15)],
+      on_apply: [Log("event", "status.frenzied.apply")], tick_effect: [], on_expire: [],
+      remove_conditions: [], remove_events: [],
+      immunity_tags: [], conflicts_with: ["feared", "panicked", "calm"],
+      resist_channel: None, contagion: None, dispel_by: [Calm],
+      source_tags: ["rage", "charge", "war_beast"], icon_id: "icon_status_frenzied", lod_min: 1,
+    ),
+    // [SE-27] 安抚 · Social · Refresh · 新增（对齐 content-batch2 r57/r58/r89 与 water_elemental heal_mist 的 soothed）
+    StatusEffectDef(
+      id: "soothed", loc: "status.soothed", category: Social,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 60,
+      modifiers: [Modifier(stat: "morale_add", op: Add, value: 10), Modifier(stat: "health_regen_per_40t", op: Add, value: 20),
+                  Modifier(stat: "speed_mul", op: Mul, value: 3840), Modifier(stat: "attack_mul", op: Mul, value: 3584)],
+      on_apply: [Log("event", "status.soothed.apply")], tick_effect: [], on_expire: [],
+      remove_conditions: [], remove_events: [],
+      immunity_tags: [], conflicts_with: ["berserk", "enraged", "frenzied", "panicked", "feared"],
+      resist_channel: None, contagion: None, dispel_by: [Calm],
+      source_tags: ["symbiosis", "soothe", "water", "domestic"], icon_id: "icon_status_soothed", lod_min: 1,
+    ),
+    // [SE-28] 被标记 · Social · Refresh · 新增（对齐 content-batch2 registry.marked；追踪/围猎标记）
+    StatusEffectDef(
+      id: "marked", loc: "status.marked", category: Social,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 120,
+      modifiers: [Modifier(stat: "stealth_add", op: Add, value: -40), Modifier(stat: "dodge_add", op: Add, value: -10),
+                  Modifier(stat: "morale_add", op: Add, value: -5)],
+      on_apply: [Log("event", "status.marked.apply")], tick_effect: [], on_expire: [],
+      remove_conditions: [], remove_events: [],
+      immunity_tags: [], conflicts_with: ["stealthed"],
+      resist_channel: None, contagion: None, dispel_by: [],
+      source_tags: ["hunt", "track", "mark"], icon_id: "icon_status_marked", lod_min: 1,
+    ),
+    // [SE-29] 被践踏 · Physical · Refresh · 新增（trample→trampled 迁移；施加给被践踏/被撞开的目标）
+    StatusEffectDef(
+      id: "trampled", loc: "status.trampled", category: Physical,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 20,
+      modifiers: [Modifier(stat: "dodge_add", op: Add, value: -20), Modifier(stat: "morale_add", op: Add, value: -10),
+                  Modifier(stat: "speed_mul", op: Mul, value: 3584)],
+      on_apply: [PushIntent("staggered", None, 20)], tick_effect: [], on_expire: [],
+      remove_conditions: [], remove_events: [],
+      immunity_tags: [], conflicts_with: [],
+      resist_channel: None, contagion: None, dispel_by: [],
+      source_tags: ["impact", "charge", "trample"], icon_id: "icon_status_trampled", lod_min: 1,
+    ),
+    // [SE-30] 惊愕 · Mental · Refresh · 新增（surprise→surprised 迁移；施加给被突袭目标）
+    StatusEffectDef(
+      id: "surprised", loc: "status.surprised", category: Mental,
+      stacking: Refresh, max_stacks: 1, duration_ticks: 60,
+      modifiers: [Modifier(stat: "dodge_add", op: Add, value: -40), Modifier(stat: "accuracy_add", op: Add, value: -20)],
+      on_apply: [PushIntent("stunned", None, 20)], tick_effect: [], on_expire: [],
+      remove_conditions: [], remove_events: [],
+      immunity_tags: [], conflicts_with: [],
+      resist_channel: None, contagion: None, dispel_by: [Calm],
+      source_tags: ["ambush", "mimic", "surprise"], icon_id: "icon_status_surprised", lod_min: 1,
     ),
   ],
 
@@ -314,166 +399,170 @@ AbilitiesEffectsSample(
   abilities: [
     // [AB-01] 龙息 · 必含 ability:fire_breath（R-18 事件名）
     AbilityDef(
-      id: "fire_breath", name_zh: "龙息", name_en: "Fire Breath", kind: Active,
+      id: "fire_breath", loc: "ability.fire_breath", kind: Active,
       cooldown: 240, cost: Some(Stamina(30)), target: Enemy,
       shape: Cone(deg: 35), range_cells: 6,
-      effects: [Damage("fire", Dice(6, 8, 10)), Ignite(Other, 0.8), Spread("fire", 3, 0.4)],
-      conditions: [Tag("dragon")],
-      animation_event: "cast@2", sfx_cue: "cr_dragon_roar_generic",
+      effects: [DamageDice(Fire, Dice(6, 8, 10)), Ignite(Other, 0.8), Spread("fire", 3, 0.4)],
+      conditions: [Tag("dragon")], trigger_events: [],
+      animation_event: "cast@1", sfx_cue: "cr_dragon_roar_generic",
       tags: ["mythic", "fire", "dragon"], lod_note: "LOD3 状态表触发；LOD2 降级为 240 tick 事件掷骰；LOD0/1 不逐个体执行",
     ),
-    // [AB-02] 净化 · 必含 ability:cleanse（R-44 事件名）
+    // [AB-02] 净化 · 必含 ability:cleanse（R-44 事件名）；对 Aura 内盟友逐个 RemoveEffectFrom（修复“只清自身”）
     AbilityDef(
-      id: "cleanse", name_zh: "净化", name_en: "Cleanse", kind: Active,
+      id: "cleanse", loc: "ability.cleanse", kind: Active,
       cooldown: 120, cost: None, target: Ally,
       shape: Aura(radius: 3), range_cells: 3,
-      effects: [RemoveEffect("plagued"), RemoveEffect("cursed"), RemoveEffect("blighted"), Heal("hp", 10)],
-      conditions: [Any([HasEffect("plagued"), HasEffect("cursed"), HasEffect("blighted")])],
-      animation_event: "cast@2", sfx_cue: "pwr_heal",
+      effects: [ForEach(Allies(3), RemoveEffectFrom(Other, "plagued")),
+                ForEach(Allies(3), RemoveEffectFrom(Other, "cursed")),
+                ForEach(Allies(3), RemoveEffectFrom(Other, "blighted")),
+                ForEach(Allies(3), Heal(Other, 10))],
+      conditions: [Any([HasEffect("plagued"), HasEffect("cursed"), HasEffect("blighted")])], trigger_events: [],
+      animation_event: "cast@1", sfx_cue: "pwr_heal",
       tags: ["cleanse", "holy", "heal"], lod_note: "事件驱动（R-44 监听 ability:cleanse）；LOD1 走聚落卫生摘要",
     ),
     // [AB-03] 霜息
     AbilityDef(
-      id: "frost_breath", name_zh: "霜息", name_en: "Frost Breath", kind: Active,
+      id: "frost_breath", loc: "ability.frost_breath", kind: Active,
       cooldown: 240, cost: Some(Stamina(30)), target: Enemy,
       shape: Cone(deg: 35), range_cells: 5,
-      effects: [Damage("ice", Dice(5, 8, 8)), ApplyEffectTo(Other, "chilled", 1.0, 60),
-                If(Chance(0.5), ApplyEffectTo(Other, "freezing", 0.6, 40))],
-      conditions: [Tag("dragon")],
-      animation_event: "cast@2", sfx_cue: "cr_dragon_roar_generic",
+      effects: [DamageDice(Ice, Dice(5, 8, 8)), ApplyEffectTo(Other, "chilled", 1.0, 60),
+                If(Chance(0.5), ApplyEffectTo(Other, "freezing", 0.6, 40), NoOp)],
+      conditions: [Tag("dragon")], trigger_events: [],
+      animation_event: "cast@1", sfx_cue: "cr_dragon_roar_generic",
       tags: ["mythic", "ice", "dragon"], lod_note: "同 fire_breath；冰龙 LOD3 专属",
     ),
     // [AB-04] 酸息
     AbilityDef(
-      id: "acid_breath", name_zh: "酸息", name_en: "Acid Breath", kind: Active,
+      id: "acid_breath", loc: "ability.acid_breath", kind: Active,
       cooldown: 240, cost: Some(Stamina(30)), target: Enemy,
       shape: Cone(deg: 30), range_cells: 5,
-      effects: [Damage("poison", Dice(5, 6, 6)), ApplyEffectTo(Other, "corroded", 0.7, 60),
+      effects: [DamageDice(Poison, Dice(5, 6, 6)), ApplyEffectTo(Other, "corroded", 0.7, 60),
                 ApplyEffectTo(Other, "poisoned", 0.6, 60)],
-      conditions: [Tag("dragon")],
-      animation_event: "cast@2", sfx_cue: "cr_dragon_roar_generic",
+      conditions: [Tag("dragon")], trigger_events: [],
+      animation_event: "cast@1", sfx_cue: "cr_dragon_roar_generic",
       tags: ["mythic", "acid", "dragon"], lod_note: "同 fire_breath；黑龙 LOD3 专属",
     ),
     // [AB-05] 恐怖咆哮（草案 20 红龙 sample：range 16, ApplyEffect feared）
     AbilityDef(
-      id: "terror_roar", name_zh: "恐怖咆哮", name_en: "Terror Roar", kind: Active,
+      id: "terror_roar", loc: "ability.terror_roar", kind: Active,
       cooldown: 600, cost: Some(Stamina(20)), target: Enemy,
       shape: Aura(radius: 4), range_cells: 16,
       effects: [ForEach(AllIn(16, Not(Tag("dragon"))), ApplyEffect("feared", 1.0, 200))],
-      conditions: [Tag("mythic")],
-      animation_event: "cast@2", sfx_cue: "cr_dragon_roar_generic",
+      conditions: [Tag("mythic")], trigger_events: [],
+      animation_event: "cast@1", sfx_cue: "cr_dragon_roar_generic",
       tags: ["mythic", "fear", "dragon"], lod_note: "LOD3；范围内 LOD2 个体只记 feared 不播动画",
     ),
-    // [AB-06] 冲锋
+    // [AB-06] 冲锋（施加 trampled 给被撞目标；冲锋方自身硬直由 frenzied 表达，见 R-36 迁移）
     AbilityDef(
-      id: "charge", name_zh: "冲锋", name_en: "Charge", kind: Active,
+      id: "charge", loc: "ability.charge", kind: Active,
       cooldown: 60, cost: Some(Stamina(15)), target: Enemy,
       shape: Line, range_cells: 4,
-      effects: [PushIntent("charge", Other, 60), Damage("bash", Dice(2, 6, 4)), ApplyEffectTo(Other, "trample", 0.6, 20)],
-      conditions: [Tag("war_beast")],
+      effects: [PushIntent("charge", Other, 60), DamageDice(Bash, Dice(2, 6, 4)), ApplyEffectTo(Other, "trampled", 0.6, 20)],
+      conditions: [Tag("war_beast")], trigger_events: [],
       animation_event: "hit@2", sfx_cue: "cr_large_call",
       tags: ["mount", "war", "charge"], lod_note: "LOD2 事件触发；LOD1 仅 GroupAgent 摘要",
     ),
     // [AB-07] 扑击
     AbilityDef(
-      id: "pounce", name_zh: "扑击", name_en: "Pounce", kind: Active,
+      id: "pounce", loc: "ability.pounce", kind: Active,
       cooldown: 40, cost: Some(Stamina(10)), target: Enemy,
       shape: Melee(reach: 2), range_cells: 2,
-      effects: [Damage("pierce", Dice(2, 8, 4)), ApplyEffectTo(Other, "stunned", 0.5, 15)],
-      conditions: [Tag("ambush")],
+      effects: [DamageDice(Pierce, Dice(2, 8, 4)), ApplyEffectTo(Other, "stunned", 0.5, 15)],
+      conditions: [Tag("ambush")], trigger_events: [],
       animation_event: "hit@2", sfx_cue: "cr_medium_call",
       tags: ["predation", "ambush", "stealth"], lod_note: "LOD2 事件驱动；配合 R-25 伏击规则",
     ),
     // [AB-08] 缠绕
     AbilityDef(
-      id: "constrict", name_zh: "缠绕", name_en: "Constrict", kind: Active,
+      id: "constrict", loc: "ability.constrict", kind: Active,
       cooldown: 80, cost: Some(Stamina(20)), target: Enemy,
       shape: Melee(reach: 1), range_cells: 1,
-      effects: [ApplyEffectTo(Other, "slowed", 1.0, 60), Damage("bash", Dice(1, 6, 2)), PushIntent("immobilized", Other, 60)],
-      conditions: [Tag("constrictor")],
+      effects: [ApplyEffectTo(Other, "slowed", 1.0, 60), DamageDice(Bash, Dice(1, 6, 2)), PushIntent("immobilized", Other, 60)],
+      conditions: [Tag("constrictor")], trigger_events: [],
       animation_event: "hit@2", sfx_cue: "cr_medium_hurt",
       tags: ["predation", "snake", "constrict"], lod_note: "LOD2；LOD1 折叠为种群压制概率",
     ),
-    // [AB-09] 吐丝
+    // [AB-09] 吐丝（发射帧 projectile@2）
     AbilityDef(
-      id: "web_shot", name_zh: "吐丝", name_en: "Web Shot", kind: Active,
+      id: "web_shot", loc: "ability.web_shot", kind: Active,
       cooldown: 60, cost: Some(Stamina(10)), target: Enemy,
       shape: Line, range_cells: 5,
       effects: [ApplyEffectTo(Other, "slowed", 0.9, 80), ApplyEffectTo(Other, "stunned", 0.2, 15)],
-      conditions: [Tag("spider")],
-      animation_event: "projectile@0", sfx_cue: "cr_small_hurt",
+      conditions: [Tag("spider")], trigger_events: [],
+      animation_event: "projectile@2", sfx_cue: "cr_small_hurt",
       tags: ["spider", "control"], lod_note: "LOD2 事件驱动",
     ),
     // [AB-10] 再生（被动）
     AbilityDef(
-      id: "regeneration", name_zh: "再生", name_en: "Regeneration", kind: Passive,
+      id: "regeneration", loc: "ability.regeneration", kind: Passive,
       cooldown: 0, cost: None, target: Self,
       shape: Single, range_cells: 0,
-      effects: [Heal("hp", 3), If(Chance(0.25), ApplyEffect("regrowing", 1.0, 40))],
-      conditions: [HealthPct(Lt(0.80))],
+      effects: [Heal(Self, 3), If(Chance(0.25), ApplyEffect("regrowing", 1.0, 40), NoOp)],
+      conditions: [HealthPct(Lt(0.80))], trigger_events: [],
       animation_event: "none", sfx_cue: "cr_slime",
       tags: ["regenerate", "troll", "hydra"], lod_note: "每 40 tick 结算一次；LOD1 用群体恢复率近似",
     ),
     // [AB-11] 伪装（被动）
     AbilityDef(
-      id: "camouflage", name_zh: "伪装", name_en: "Camouflage", kind: Passive,
+      id: "camouflage", loc: "ability.camouflage", kind: Passive,
       cooldown: 40, cost: None, target: Self,
       shape: Single, range_cells: 0,
       effects: [ApplyEffect("stealthed", 1.0, 40)],
-      conditions: [Any([InShade, InBiome("grove"), InBiome("forest"), InBiome("reef")])],
+      conditions: [Any([InShade, InBiome("grove"), InBiome("forest"), InBiome("reef")])], trigger_events: [],
       animation_event: "none", sfx_cue: "cr_small_call",
       tags: ["mimic", "stealth", "shapeshifter"], lod_note: "每 40 tick 检查一次；LOD2 起启用",
     ),
     // [AB-12] 带疫者（被动）
     AbilityDef(
-      id: "plague_carrier", name_zh: "带疫者", name_en: "Plague Carrier", kind: Passive,
+      id: "plague_carrier", loc: "ability.plague_carrier", kind: Passive,
       cooldown: 0, cost: None, target: Self,
       shape: Single, range_cells: 0,
       effects: [ApplyEffect("carrier_plague", 1.0, 0)],
-      conditions: [Tag("vector")],
+      conditions: [Tag("vector")], trigger_events: [],
       animation_event: "none", sfx_cue: "cr_swarm_buzz",
       tags: ["disease", "vector", "insect"], lod_note: "常驻；LOD0/1 只参与区域感染计数",
     ),
-    // [AB-13] 圣光光环（Aura）
+    // [AB-13] 圣光光环（Aura；冷却 20，与 §4.5.3 表一致）
     AbilityDef(
-      id: "holy_aura", name_zh: "圣光光环", name_en: "Holy Aura", kind: Aura,
-      cooldown: 0, cost: None, target: Self,
+      id: "holy_aura", loc: "ability.holy_aura", kind: Aura,
+      cooldown: 20, cost: None, target: Self,
       shape: Aura(radius: 4), range_cells: 4,
-      effects: [ForEach(AllIn(4, Tag("undead")), Damage("holy", 2)),
+      effects: [ForEach(AllIn(4, Tag("undead")), Damage(Holy, 2)),
                 ForEach(Allies(4), ApplyEffect("blessed", 0.3, 80))],
-      conditions: [Tag("holy")],
+      conditions: [Tag("holy")], trigger_events: [],
       animation_event: "none", sfx_cue: "pwr_bless",
       tags: ["holy", "aura", "undead"], lod_note: "每 20 tick 结算；LOD1 只对聚落卫生/治安摘要生效",
     ),
     // [AB-14] 战吼（智慧种族主动）
     AbilityDef(
-      id: "war_cry", name_zh: "战吼", name_en: "War Cry", kind: Active,
+      id: "war_cry", loc: "ability.war_cry", kind: Active,
       cooldown: 120, cost: Some(Stamina(15)), target: Enemy,
       shape: Circle(radius: 3), range_cells: 4,
       effects: [ForEach(Enemies(4), ApplyEffect("intimidated", 0.6, 60)),
                 ForEach(Allies(4), ApplyEffect("rally", 0.5, 90))],
-      conditions: [Tag("sapient")],
-      animation_event: "cast@2", sfx_cue: "hum_cheer",
+      conditions: [Tag("sapient")], trigger_events: [],
+      animation_event: "cast@1", sfx_cue: "hum_cheer",
       tags: ["sapient", "social", "war"], lod_note: "LOD2 个体；LOD1 军团结算用士气修正",
     ),
-    // [AB-15] 凤凰涅槃（Reaction）
+    // [AB-15] 凤凰涅槃（Reaction；补齐 SetFlag("reborn_once")；Heal 上限 2000；Spawn 改真实物种 fire_elemental）
     AbilityDef(
-      id: "phoenix_rebirth", name_zh: "凤凰涅槃", name_en: "Phoenix Rebirth", kind: Reaction,
+      id: "phoenix_rebirth", loc: "ability.phoenix_rebirth", kind: Reaction,
       cooldown: 0, cost: None, target: Self,
       shape: Single, range_cells: 0,
-      effects: [Heal("hp", 9999), ApplyEffect("rebirth_flame", 1.0, 120), Spawn("fire_burst", 5, 2),
-                Log("myth", "myth.phoenix_rebirth")],
+      effects: [SetFlag("reborn_once"), Heal(Self, 2000), ApplyEffect("rebirth_flame", 1.0, 120),
+                Spawn("fire_elemental", 1, 1), Log("myth", "myth.phoenix_rebirth")],
       conditions: [All([Tag("rebirth"), Tag("fire_immune"), Not(HasFlag("reborn_once"))])],
-      animation_event: "cast@2", sfx_cue: "cr_bird_call",
-      tags: ["mythic", "rebirth", "phoenix"], lod_note: "LOD3 监听 Event(would_die)；每图一次（R-75）",
+      trigger_events: ["would_die"],
+      animation_event: "cast@1", sfx_cue: "cr_bird_call",
+      tags: ["mythic", "rebirth", "phoenix"], lod_note: "LOD3 监听 would_die 事件；每图一次（R-75）",
     ),
-    // [AB-16] 净化光环（Aura）
+    // [AB-16] 净化光环（Aura；purify 传播改用合法原子）
     AbilityDef(
-      id: "purify_aura", name_zh: "净化光环", name_en: "Purify Aura", kind: Aura,
+      id: "purify_aura", loc: "ability.purify_aura", kind: Aura,
       cooldown: 20, cost: None, target: Self,
       shape: Aura(radius: 3), range_cells: 3,
-      effects: [Spread("purify", 3, 0.5), ForEach(AllIn(3, HasEffect("corrupted")), RemoveEffect("corrupted"))],
-      conditions: [Any([Tag("holy"), Tag("qilin"), Tag("unicorn")])],
+      effects: [ForEach(AllIn(3, HasEffect("corrupted")), Chain([RemoveEffect("corrupted"), ApplyEffect("blessed", 0.3, 200)]))],
+      conditions: [Any([Tag("holy"), Tag("qilin"), Tag("unicorn")])], trigger_events: [],
       animation_event: "none", sfx_cue: "pwr_bless",
       tags: ["purify", "holy", "aura"], lod_note: "每 20 tick；LOD1 折叠为聚落净化速率",
     ),
@@ -483,47 +572,50 @@ AbilitiesEffectsSample(
   // 3. 法术 / 仪式 SpellDef（4 条：2 Spell + 2 Ritual；生物/文明侧，不触达神力通道）
   // ==========================================================================
   spells: [
-    // [SP-01] 治愈之光 · 个人施法
+    // [SP-01] 治愈之光 · 个人施法（caster Job("priest") 在 content-batch2 jobs.ron）
     SpellDef(
-      id: "spell_healing_light", name_zh: "治愈之光", name_en: "Healing Light", kind: Spell,
+      id: "spell_healing_light", loc: "spell.spell_healing_light", kind: Spell,
       school: Light, caster: Job("priest"), cost: Mana(20), cast_time: 40,
       range_cells: 6, shape: Single,
-      effects: [Heal("hp", 30), ApplyEffect("blessed", 1.0, 200)],
+      effects: [Heal(Other, 30), ApplyEffectTo(Other, "blessed", 1.0, 200)],
       cooldown: 120, conditions: [Tag("sapient")],
-      animation_event: "cast@2", sfx_cue: "pwr_heal",
+      animation_event: "cast@1", sfx_cue: "pwr_heal",
       boundary_note: "单体治疗；不结束聚落级 PlagueRun（那是 21 章 heal 神力）",
       tags: ["light", "heal", "priest"],
     ),
-    // [SP-02] 防疫结界 · 个人施法
+    // [SP-02] 防疫结界 · 个人施法（healer 在职业总表 L1262 已有，content-batch2 jobs.ron 待补；物品用既有 herb_common）
     SpellDef(
-      id: "spell_ward_plague", name_zh: "防疫结界", name_en: "Plague Ward", kind: Spell,
-      school: Life, caster: Job("healer"), cost: Items([("herb_antidote", 2)]), cast_time: 60,
+      id: "spell_ward_plague", loc: "spell.spell_ward_plague", kind: Spell,
+      school: Life, caster: Job("healer"), cost: Items([("herb_common", 2)]), cast_time: 60,
       range_cells: 3, shape: Circle(radius: 2),
-      effects: [RemoveEffect("plagued"), RemoveEffect("sickened"), ApplyEffect("blessed", 0.5, 200)],
+      effects: [ForEach(Allies(2), RemoveEffectFrom(Other, "plagued")),
+                ForEach(Allies(2), RemoveEffectFrom(Other, "sickened")),
+                ForEach(Allies(2), ApplyEffect("blessed", 0.5, 200))],
       cooldown: 200, conditions: [Tag("sapient")],
-      animation_event: "cast@2", sfx_cue: "hum_cheer",
-      boundary_note: "小范围个体清除，受 20 §5.1 SpreadDef 的 max_infected 预算约束",
+      animation_event: "cast@1", sfx_cue: "hum_cheer",
+      boundary_note: "小范围个体清除，不结束聚落级 PlagueRun（21 章 heal 神力）；受 20 §5.1 SpreadDef 的 max_infected 预算约束",
       tags: ["life", "disease", "healer"],
     ),
-    // [SP-03] 枯萎术 · 生物侧
+    // [SP-03] 枯萎术 · 生物侧（caster 改为既有物种 vampire，原 witch 不存在）
     SpellDef(
-      id: "spell_blight", name_zh: "枯萎术", name_en: "Blight", kind: Spell,
-      school: Death, caster: Creature("witch"), cost: Mana(30), cast_time: 60,
+      id: "spell_blight", loc: "spell.spell_blight", kind: Spell,
+      school: Death, caster: Creature("vampire"), cost: Mana(30), cast_time: 60,
       range_cells: 5, shape: Circle(radius: 2),
-      effects: [ApplyEffectTo(Other, "blighted", 0.8, 400), Damage("poison", Dice(2, 6, 2))],
-      cooldown: 300, conditions: [Tag("witch")],
-      animation_event: "cast@2", sfx_cue: "pwr_curse",
-      boundary_note: "个体级 blighted；聚落级 blight_curse 仍由 21 Blessing/Curse 通道",
-      tags: ["death", "curse", "witch"],
+      effects: [ApplyEffectTo(Other, "blighted", 0.8, 400), DamageDice(Poison, Dice(2, 6, 2))],
+      cooldown: 300, conditions: [Tag("undead")],
+      animation_event: "cast@1", sfx_cue: "pwr_curse",
+      boundary_note: "个体级 blighted；聚落级 blight_curse 仍由 21 BlessingDef/Doom 通道",
+      tags: ["death", "curse", "vampire"],
     ),
-    // [SP-04] 续火祭 · 建筑仪式
+    // [SP-04] 续火祭 · 建筑仪式（物品用既有 grain/wood）
     SpellDef(
-      id: "ritual_hearth_renewal", name_zh: "续火祭", name_en: "Hearth Renewal Rite", kind: Ritual,
-      school: Harvest, caster: Building("hearth_shrine"), cost: Items([("grain", 4), ("log", 2)]), cast_time: 200,
+      id: "ritual_hearth_renewal", loc: "spell.ritual_hearth_renewal", kind: Ritual,
+      school: Harvest, caster: Building("hearth_shrine"), cost: Items([("grain", 4), ("wood", 2)]), cast_time: 200,
       range_cells: 2, shape: Aura(radius: 3),
-      effects: [ApplyEffect("blessed", 0.5, 400), ApplyEffect("sated", 0.3, 600)],
+      effects: [ForEach(Allies(3), ApplyEffect("blessed", 0.5, 400)),
+                ForEach(Allies(3), ApplyEffect("sated", 0.3, 600))],
       cooldown: 400, conditions: [Tag("sapient")],
-      animation_event: "cast@2", sfx_cue: "pwr_bless",
+      animation_event: "cast@1", sfx_cue: "pwr_bless",
       boundary_note: "消耗真实物资（07 custody），不调用 PowerOp::Bless；神恩 favor 由 21 章 ritual 钩子另算",
       tags: ["ritual", "hearth", "hearth_ancestors"],
     ),
@@ -535,7 +627,7 @@ AbilitiesEffectsSample(
   diseases: [
     // [DI-01] 赤热疫 · 与 21 章 plagues.ron 既有 PlagueStrain 原值一致
     DiseaseDef(
-      id: "red_fever", name_zh: "赤热疫", name_en: "Red Fever",
+      id: "red_fever", loc: "disease.red_fever",
       strain: PlagueStrain(
         id: "red_fever", name: "赤热疫",
         lethality: 500, infectivity: 400, distant_infectivity: 200,
@@ -552,16 +644,16 @@ AbilitiesEffectsSample(
       icon_id: "icon_plague_red_fever",
       tags: ["plague", "fever", "core"],
     ),
-    // [DI-02] 沼热病
+    // [DI-02] 沼热病（Vector 用既有物种 locust，原 mosquito 待新增物种）
     DiseaseDef(
-      id: "swamp_flux", name_zh: "沼热病", name_en: "Swamp Flux",
+      id: "swamp_flux", loc: "disease.swamp_flux",
       strain: PlagueStrain(
         id: "swamp_flux", name: "沼热病",
         lethality: 300, infectivity: 500, distant_infectivity: 100,
         base_lethality_speed: 60, limit_ticks: 2400, immunity_ticks: 600,
         icon: "icon_plague_swamp_flux",
       ),
-      channels: [Water, Contact, Vector("mosquito")],
+      channels: [Water, Contact, Vector("locust")],
       incubation_ticks: 120, course_ticks: 2400,
       lethality_permille: 300, immunity_ticks: 600,
       symptoms: [(0, "poisoned", 1.0), (200, "sickened", 0.7), (600, "weakened", 0.5)],
@@ -573,7 +665,7 @@ AbilitiesEffectsSample(
     ),
     // [DI-03] 灰肺病
     DiseaseDef(
-      id: "ash_lung", name_zh: "灰肺病", name_en: "Ash Lung",
+      id: "ash_lung", loc: "disease.ash_lung",
       strain: PlagueStrain(
         id: "ash_lung", name: "灰肺病",
         lethality: 200, infectivity: 350, distant_infectivity: 150,
@@ -590,16 +682,16 @@ AbilitiesEffectsSample(
       icon_id: "icon_plague_ash_lung",
       tags: ["plague", "air", "volcano"],
     ),
-    // [DI-04] 腐尸瘟
+    // [DI-04] 腐尸瘟（Vector 用既有物种 bat，原 fly 待新增物种）
     DiseaseDef(
-      id: "corpse_rot", name_zh: "腐尸瘟", name_en: "Corpse Rot",
+      id: "corpse_rot", loc: "disease.corpse_rot",
       strain: PlagueStrain(
         id: "corpse_rot", name: "腐尸瘟",
         lethality: 450, infectivity: 300, distant_infectivity: 80,
         base_lethality_speed: 70, limit_ticks: 2000, immunity_ticks: 500,
         icon: "icon_plague_corpse_rot",
       ),
-      channels: [Contact, Food, Vector("fly")],
+      channels: [Contact, Food, Vector("bat")],
       incubation_ticks: 80, course_ticks: 2000,
       lethality_permille: 450, immunity_ticks: 500,
       symptoms: [(0, "sickened", 1.0), (200, "nauseated", 0.8), (600, "fever", 0.7), (1000, "necrosis", 0.3)],
@@ -608,6 +700,75 @@ AbilitiesEffectsSample(
       on_death: [Log("disease", "disease.death.corpse_rot")],
       icon_id: "icon_plague_corpse_rot",
       tags: ["plague", "carrion", "undead"],
+    ),
+  ],
+
+  // ==========================================================================
+  // 5. 传播规则 SpreadDef（7 条基础；拟议 schema，见文档 §2.7/§7.2）
+  // ==========================================================================
+  spread_defs: [
+    SpreadDef(
+      id: "plague_contact", channel: Disease,
+      carriers: [HasEffect("plagued")],
+      susceptibles: [Tag("mammal"), Not(Tag("immune_plague"))],
+      process: Contact, radius: 1, rate_per_tick: 0.0025,
+      triggers: [Contact, Attack("bite")], resist_channel: Some(Poison), resist_reduces: true,
+      on_infect: [ApplyEffect("plagued", 1.0, 600), Log("rule", "disease.infect")],
+      on_recover: [AddTrait("immune_plague")], max_infected: 400,
+    ),
+    SpreadDef(
+      id: "plague_air", channel: Disease,
+      carriers: [Any([HasEffect("plagued"), HasEffect("coughing")])],
+      susceptibles: [Tag("mammal"), Not(Tag("immune_plague"))],
+      process: Air(radius: 2), radius: 2, rate_per_tick: 0.001,
+      triggers: [Event("cough"), Contact], resist_channel: Some(Poison), resist_reduces: true,
+      on_infect: [ApplyEffect("plagued", 1.0, 600), Log("rule", "disease.infect")],
+      on_recover: [AddTrait("immune_plague")], max_infected: 400,
+    ),
+    SpreadDef(
+      id: "plague_water", channel: Disease,
+      carriers: [HasEffect("plagued")],
+      susceptibles: [Not(Tag("undead"))],
+      process: Water, radius: 1, rate_per_tick: 0.005,
+      triggers: [Event("drink"), Contact], resist_channel: Some(Poison), resist_reduces: true,
+      on_infect: [ApplyEffect("plagued", 1.0, 400), Log("rule", "disease.waterborne")],
+      on_recover: [AddTrait("immune_plague")], max_infected: 400,
+    ),
+    SpreadDef(
+      id: "plague_vector", channel: Disease,
+      carriers: [HasEffect("carrier_plague")],
+      susceptibles: [Tag("mammal"), Not(HasEffect("plagued"))],
+      process: Event, radius: 1, rate_per_tick: 0.001,
+      triggers: [Contact, Attack("bite")], resist_channel: Some(Poison), resist_reduces: true,
+      on_infect: [ApplyEffect("plagued", 1.0, 600), Log("rule", "disease.vector")],
+      on_recover: [AddTrait("immune_plague")], max_infected: 400,
+    ),
+    SpreadDef(
+      id: "plague_caravan", channel: Disease,
+      carriers: [HasEffect("plagued")],
+      susceptibles: [Tag("pack_animal"), Not(Tag("immune_plague"))],
+      process: Event, radius: 0, rate_per_tick: 0.0005,
+      triggers: [Event("caravan_arrived")], resist_channel: None, resist_reduces: false,
+      on_infect: [ApplyEffect("plagued", 0.15, 600), Log("rule", "disease.caravan")],
+      on_recover: [AddTrait("immune_plague")], max_infected: 400,
+    ),
+    SpreadDef(
+      id: "plague_soil", channel: Disease,
+      carriers: [HasEffect("plagued")],
+      susceptibles: [Not(Tag("undead"))],
+      process: Soil, radius: 2, rate_per_tick: 0.0008,
+      triggers: [Event("dig"), Event("forage")], resist_channel: Some(Poison), resist_reduces: true,
+      on_infect: [ApplyEffect("plagued", 0.6, 600), Log("rule", "disease.soil")],
+      on_recover: [AddTrait("immune_plague")], max_infected: 400,
+    ),
+    SpreadDef(
+      id: "plague_food", channel: Disease,
+      carriers: [HasEffect("plagued")],
+      susceptibles: [Not(Tag("undead"))],
+      process: Event, radius: 0, rate_per_tick: 0.0006,
+      triggers: [Event("ate")], resist_channel: Some(Poison), resist_reduces: true,
+      on_infect: [ApplyEffect("sickened", 1.0, 200), If(Chance(0.25), ApplyEffect("plagued", 0.25, 400), NoOp)],
+      on_recover: [AddTrait("immune_plague")], max_infected: 400,
     ),
   ],
 )

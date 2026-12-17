@@ -1309,7 +1309,7 @@ fn verify(mode = "ci" | "nightly" | "release"):
 | 21 | `19-citybound:cb_server/main.rs:36-50` | 单线程回调主循环；§5.1 |
 | 22 | `19-citybound:cb_util/src/random.rs:42-44` | `thread_rng` 破坏稳定 ID；C-09 |
 | 23 | `08-dwarfcorp:DwarfCorp/World/WorldManager.cs:225-232` | 空 catch；ENG-02 |
-| 24 | `08-dwarfcorp:DwarfCorp/World/WorldTime.cs:63-71` | `ElapsedGameTime.Milliseconds`；C-03/P-08 |
+| 24 | `08-dwarfcorp:DwarfCorp/World/WorldTime.cs:63-71` | `ElapsedGameTime.Milliseconds`；测试 P-08 |
 | 25 | `10-project-porcupine:Assets/Scripts/Models/Functions/Parameter.cs:242-255` | `ToJson` 只写首键；C-05/D-02 |
 | 26 | `10-project-porcupine:Assets/Scripts/State/NeedState.cs:19-35` | 需求死分支；C-02 |
 | 27 | `11-porcupine-fork:Assets/Scripts/Models/Functions/Parameter.cs:195-208` | 同源缺陷延续；C-05/§5.2 |

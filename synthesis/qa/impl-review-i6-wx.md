@@ -249,3 +249,70 @@
   - `cargo test --release -p wb_sim --lib wx::bench -- --ignored --nocapture` → `BENCH_EXIT=0`，数字见 §7
 - 只读合并面：`git merge-tree 5362bc0 main HEAD` → 仅 `crates/wb_sim/src/lib.rs` 1 处冲突；`git show main:...` 核对 API 存在。
 - 未修改 game 仓库/worktree 任何文件；未做 git 写操作；未访问 `repos/`。复核后 `git status --short` 为空。
+
+---
+
+## 13. 修复复验（`i6-wx-fix`，分支 `feat/i6-wx`）
+
+> 修复提交：`b8528cd`（`fix(I6): wb_wx P1 (semi-active 400t phase, weather probs per ch21) + merge main`）；合并 main 提交 `6312a81`（main 基线 `d422a0c`，含 econ/life/story/ai/wb_data/wb_world edit 等）。worktree `E:/新worldbox项目调查/game-worktrees/i6-wx`；`CARGO_TARGET_DIR=E:\rust\target-wx`；未改 main/其他 worktree，未 push/merge 到 main。
+> **结论：通过（复验）。P1×2 全部闭合；P2×18 全部处置（代码修复 13 项 + 文档/报告 5 项）；合并 main 完成（仅 `crates/wb_sim/src/lib.rs` 1 处冲突，按并集解决）；门禁与基准复跑全绿。**
+
+### 13.1 P1 闭合
+
+| 编号 | 处置 | 证据 |
+|---|---|---|
+| P1-1 半活跃块错相实为每块 400 tick、与 21 §2.6 不符 | **已修**：按 21 章 §2.6 逐字实现独立 40 tick 相位：`tick % 40 == 0 && block % 4 == (tick / 40) % 4`，`ticks=40`（`active_block_due`/`dormant_block_due`；新增常量 `WEATHER_ACTIVE_PHASES=10`、`WEATHER_DORMANT_PHASES=4` 与编译期断言 `40 = 10×4`）；活跃块保持 `tick%10==0 && b%10==(tick/10)%10`（10t 档 × 10 相位 → 每块 100t）。半活跃公式下每块 **160t** 一次（4 相位 × 40t 档；800t 内 5 次）。报告 §3.3/§8#4/open-5 与注释改为如实口径，**不再**声称“每块每 40 tick 一次/等价频次”；与正文“半活跃 40 tick 一次”的 4× 差（及活跃档 10× 差）作为 21 公式自身合同问题登记待 21/13/R0 裁决（P2-8 同族，未越权改公式） | `t0_wx_apply_stagger_and_cap` 重写（逐 tick 活跃/半活跃精确计数 + 非 10t 边界 0 块 + 2048² cap 选非 40t 倍数 tick）；新增 `t0_wx_semi_active_cadence_21_formula`（`T-WX-STAGGER-02`）：跨 800 tick 逐块统计半活跃 **5 次**（首命中 `40×(b%4)`、相邻间隔 **160t**、全部 `tick%40==0`）、活跃 **8 次**（首命中 `10×(b%10)`、间隔 **100t**）；非 40t 边界不得处理半活跃块 |
+| P1-2 Clear/Cloudy/Overcast 生成概率 0/0/200‰ vs 21 章 5% | **已修**：`params.rs` 新增 `NATURAL_SPAWN_TABLE: [SpawnProb; 13]`（`SpawnClass::{PrecipStorm, Mild, Extreme}`；每行 `spawn_permille + no_spawn_permille = 1000‰`）：Clear/Cloudy/Overcast **50‰**（5%）、Fog/Rain/Snow/Blizzard/Thunderstorm/Gale/Sandstorm **200‰**、Drought/ColdWave/HeatWave **2‰**；`try_spawn_natural` 按表门控（`natural_spawn_roll = stream(seed,WEATHER,0,tick,TAG_CELL_SPAWN).below(1000)`）：`Overcast → Fog` 用 **50‰**（不再用 Fog 行 200‰）；Clear/Cloudy 5% 门通过后无局部体（不进 `CELL_PARAMS`）→ 不生成（登记 open-13 待 21 owner 明确）；Gale 按 `weather.ron cells` 表 200‰（§2.3(B) 正文列举漏写，报告注明）。报告 §2.1/§3.2/§8#16 重写 | 新增 `t0_wx_natural_spawn_table_per_ch21`（`T-WX-PARAM-03`：13 行/行序/三类概率/每行和 1000‰/Overcast→Fog 50‰/Clear·Cloudy None/与 `CELL_PARAMS` 一致）；新增 `t0_wx_natural_spawn_gate_rates_and_overcast`（`T-WX-SPAWN-02`：1000 次门抽样统计 5%/20%/2‰；Clear/Cloudy 门通过 0 生成；Overcast 每次门通过生成 Fog；Rain 门通过生成 Rain） |
+
+### 13.2 P2 处置（18 项）
+
+- **P2-1** 删除 `apply_block` 重复 `f_lut` 初始化（首段死代码 192 项表）。
+- **P2-2** `bench.rs` 头注释改为 `FlatSink`/`NullHazardSink`，并说明 10t/40t 相位。
+- **P2-3** `WindSample.dir_8` 注释/测试改为 0=东、2=南、4=西、6=北（含 45° 档断言）；测试数据 `dir_8:0,dir_deg:0`（东）、西风 `dir_8:4`。
+- **P2-4** 自然雷击落点采样改用选中雷暴体 `weather_id` 作 `entity`（`stream(seed, WEATHER, weather_id, tick, TAG_LIGHTNING)`；倒计时/候选仍 `entity=0`）；`WorldMap` 适配注明 `lightning` 待 04 接线。新增 `t0_wx_lightning_site_uses_weather_id_stream`（逐点复算吻合）。
+- **P2-5** `WeatherState::initial` 风向初值固定 `DEFAULT_WIND_DIR_DEG=180`（West；R0 v0.3.1 T-10），季节 ±30° 漂移保留；初始态测试断言 180。
+- **P2-6** 龙卷风 `ttl = tornado_ttl_ticks(strength) ∈ 50..=600` 写入 `Hazard.ttl`；路径 `steps = tornado_path_steps(ttl) = clamp(ttl/8, 1, 64)`（不再固定 `active_ticks/8=10`）；`TORNADO_TTL_MIN/MAX` 接入逻辑。tornado 测试增 41 点（强度 500）/14 点（强度 100）断言。
+- **P2-7** 注释/报告明确 `deferred` 为欠账计数、下一 tick 不补做（`step_weather`、`take_budget`、报告 §4.2/open-11）。
+- **P2-8** 活跃档 10× 衰减：不改 21 公式（预算/原型口径），报告 §3.3/§7.3/open-5 明确有效节奏 100t/块与待裁决。
+- **P2-9** `apply_block` 的 `best=None`（仅零增量局部体 Cloudy/Overcast 覆盖）改走 `apply_global_only` 按全局权重作用于整块；块中心选一注明近似。新增 `t0_wx_global_effect_not_masked_by_zero_delta_cell`。
+- **P2-10** `invalid_radius` 改 `!(4..=192).contains(&r)`（21 §2.3(B)）；测试增 r=3 拒绝 / r=4 接受。
+- **P2-11** 新增 `halve_drought_heatwave_over_sea`（中心 `water>0` 时每 8t 步 `intensity >>= 1`，`<=24` 老化移除），接入 `step_weather`；登记 open-15（[设计口径]）。新增测试 `t0_wx_drought_heatwave_halve_over_sea`（200→100→50→25→移除；陆地 HeatWave 不变）。
+- **P2-12/13** 未改实现，维持 open 登记。
+- **P2-14** 新增/加强 10 个测试：`advance_weather_state` 重抽/排除当前/epoch/manual、T-WX-02（manual Clear 无雷击/无生成/不重抽）、季节分布（冬雪>春雪、夏雷暴/热浪>冬、春晴≈23%）、自然生成概率、海面减半、全局覆盖、雷击流、melt_cursor、800t 节拍；另更新 initial/stagger/wind/snow/spawn/tornado 测试。
+- **P2-15** `HazardTable::step` 改索引单趟 `while idx < self.list.len()`（本轮不增删/不重排），去掉每 tick `Vec<HazardId>` 分配与 O(n²) `position`；行为不变（既有测试全过），基准 hazard 20/100 P95 明显下降。
+- **P2-16** 野火余烬判定 `<=` 改 `<`（`rng.below(1000) < ignite_permille`）。
+- **P2-17** 报告 §2.2 标注 21 章未给字段为自拟 `[设计初值]`。
+- **P2-18** `hash_weather_into` 排除派生扫描游标 `melt_cursor`；`width/height` 保留作元数据/域分隔并在文档说明。新增 `t0_wx_hash_excludes_derived_melt_cursor`。
+
+### 13.3 合并 main
+
+`git merge main`（`d422a0c`）：唯一冲突 `crates/wb_sim/src/lib.rs`（wx 的 `pub use wx::{…}` 块 vs main 的注释/`use` 行），解决为并集——保留 `pub use wx::{HAZARD_DEFS, Hazard, HazardKind, HazardPhase, HazardSink, HazardTable, WEATHER_DEFS, Weather, WeatherCell, WeatherKind, WeatherSink, WeatherState};` 与 main 的 `// 保留对依赖 crate 的编译边…` + `use wb_core/wb_data/wb_path/wb_world as _;`（`wb_api` 由 wx 代码实际使用）；`ai/econ/life/story` 模块与导出全部保留。合并提交 `6312a81`。
+
+### 13.4 复验门禁（`CARGO_TARGET_DIR=E:\rust\target-wx`）
+
+| 门禁 | 结果 |
+|---|---|
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | exit 0（0 warning；1 处 `manual_range_contains` 已改为 `!(4..=192).contains(&r)`） |
+| `cargo test --workspace --locked` | exit 0：**1193 passed / 0 failed / 6 ignored**（`wb_sim` 322 passed / 3 ignored） |
+| `cargo test -p wb_sim --lib wx --locked` | **38 passed / 0 failed / 1 ignored**（原 28 + 新增 10；`wb_wx` 不是独立 crate，测试在 `wb_sim::wx` 子模块） |
+| release 基准 `cargo test --release -p wb_sim --lib wx::bench --locked -- --ignored --nocapture` ×3 | 3 次 exit 0 → `crates/wb_sim/results/wx_run{1,2,3}.txt`（合并 main 后 profile 含 `wb_sim overflow-checks=true`） |
+| 合并/安全/范围 | `#![forbid(unsafe_code)]`、零外部依赖、`Cargo.toml` 未改；只改 `crates/wb_sim/src/wx/**`、`lib.rs`（并集）、`results/wx_run*`、`docs/I6_WX_REPORT.md` |
+
+### 13.5 基准复验（v1.1，3 次独立 release 进程，中位 `run1/run2/run3`，单位 µs）
+
+| 场景 | mean/tick | P95/tick | effect P95 | 结论（预算口径未改） |
+|---|---:|---:|---:|---|
+| 天气 0 体 | 0.030 / 0.029 / 0.029 | 0.1 | 0.1 | 远低于 130 µs |
+| 天气 24 体（活跃 10t + 半活跃 40t；`covered_active=375 / dormant=201 / blocks_processed=2060 / cover_blocked=0`） | 28.3 / 35.4 / 25.2 | 196–309 | **420.0 / 590.8 / 367.9** | **超 `ENV-01 ≤0.13 ms` 2.8–4.5×，未达标**（v1.0：404–676，审校复跑 509；半活跃按 21 公式实际运行使访问量 1763→2060，并已做 P2-1 删重复 `f_lut`） |
+| 灾害 5 个 | 45.2 / 41.0 / 34.0 | 50–65 | 47.4–61.7 | 优于原型（60/120）；P2-15 后较 v1.0（70–92）下降 |
+| 灾害 20 个 | 118.7 / 57.6 / 49.1（run1 受负载） | 136–190 | 123.5–172.2 | 较 v1.0（P95 203–228）下降；`budget_exceeded=15 deferred=7552` 复现 |
+| 灾害 100 个 | 399.2 / 186.6 / 173.4（run1 受负载） | 226–448 | 209.9–448.2 | `deferred=6,831,424`、`cells_processed_total=186062`、`ended=252` **逐字复现** |
+| 集成（24 体 + 8 灾害） | 170.2 / 83.5 / 82.6（run1 受负载） | 263–613 | 469.2–1280.6 | 干净两跑 P95 263–306 µs（≈0.9–1.0× 常规 300）、受负载跑 612.7 µs（≈峰值 600）；**未称达标** |
+
+### 13.6 剩余风险 / open
+
+- 天气 effect P95（368–591 µs）仍超 0.13 ms 2.8–4.5×：模块内需 `wb_world` 块级 SoA 批量接口或预算/错相口径裁决（O-21-01）；未改预算口径。
+- 半活跃/活跃 21 §2.6 公式有效速率（160t/100t 每块）与正文“40t/10t 每块”及 T-WX-06 闭式等效的 4×/10× 差：实现按公式逐字，待 21/13/R0 裁决（若按正文将增 4×/10× 工作量）。
+- Clear/Cloudy 5% 门后无局部体（21 章未定义目标，open-13）；`WorldMap` 的 `lightning` 待 04 `ignite` 接线（open-14）；海面 Drought/HeatWave 每步减半与龙卷风强度→ttl 映射为 `[设计初值]`/`[设计口径]`（open-15/16）。
+- 合并后 `lib.rs` 若与其它在飞 `wb_sim` 分支（ai/story 等）冲突仍按并集处理。

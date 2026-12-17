@@ -1,0 +1,12 @@
+[package]
+name = "abilities-effects-verify"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "只读校验器：用 wb_data 真实 DSL 原子（Effect/Condition/DmgType/Dice/Q12/Role/Selector/Cmp）解析并校验 abilities_effects.sample.ron（拟议 R0 v0.4 内容 schema）"
+
+[dependencies]
+# wb_data 只读路径依赖（游戏仓 main 工作树；不修改 game 仓任何文件）
+wb_data = { path = "../../../../game/crates/wb_data" }
+ron = "=0.12.3"
+serde = { version = "=1.0.230", features = ["derive"] }

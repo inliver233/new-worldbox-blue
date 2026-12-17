@@ -1,7 +1,7 @@
 # 工具 / 依赖 / 版本 / 许可选型权威清单（TOOLCHAIN_DECISIONS）
 
 > **版本**：v1.0（2026-12-18）。**性质**：汇总性权威清单，供 `game/docs/DEV_STANDARDS.md`、`game/.github/workflows/ci.yml`、I2–I6 实现任务书与蓝图 02/13 章引用。**不新增决策**：每行“决策”只复述已落盘契约/调研/裁决（`CONTRACTS-R0.md` v0.3、`AUDIO_PLAN.md`、`ART_CONTENT_PIPELINE_PLAN.md`、`ext-research-*.md`、`prototype/*`、`SHARED_CONTEXT.md` §9 M-01…M-06）的结论；与 R0 冲突时以 R0 为准。
-> **数据访问日**：2026-12-17（各外部调研 crates.io/GitHub 抓取日；本清单未新增联网核查）。**当前仓库事实**：`game`（main，10 crate）与 `fix-i0-contract` worktree（13 active＋1 保留名）均为**零第三方依赖**；`CONTRACTS-R0.md` §3.1“允许依赖”是白名单上限，不是已引入。**本清单所有第三方 crate 均为“拟引入/条件采纳”或“仅记录”，不得写成已安装。**
+> **数据访问日**：2026-12-17（各外部调研 crates.io/GitHub 抓取日；本清单未新增联网核查）。**当前仓库事实（2026-12-18 晚刷新，main `f888a23`）**：`game` main 已是 **13 个 active crate**（`wb_script` 保留不建）、`rust-toolchain.toml` 钉 `channel = "1.100.1"`；第三方依赖已按授予表引入：`wb_data` = `serde =1.0.230` / `ron =0.12.3` / `blake3 =1.8.9`，`wb_mod` = `serde` / `ron`，`wb_app` = `bevy =0.20.1`（optional feature `bevy_view`，默认关；根 `Cargo.toml [workspace.dependencies]`）；其余 crate（wb_core/wb_api/wb_path/wb_world/wb_sim/wb_save/wb_headless/wb_render/wb_net/wb_narrative）仍零第三方。`CONTRACTS-R0.md` §3.1“允许依赖”是白名单上限；下文 §2 授予表中的“拟引入/条件采纳”为**历史原文**，现状以本行与各 crate `Cargo.toml` 为准。
 > **状态戳**：`[已落盘]`＝版本/许可已在落盘调研或原型 Cargo.lock 中出现；`[待验证]`＝调研未核或未实测；`[未落盘]`＝对应调研文件尚未产出（见 Q-TC-16）。**未核查项不编造版本/许可**。
 > **编号**：本清单新增 `Q-TC-01…Q-TC-18`（§5）；引用既有编号 `DT-*`（`ext-research-deterministic-testing-tooling.md`）、`RD-*`（`ext-research-rendering-animation.md`）、`SF-*`（`ext-research-sim-foundations.md`）、`AP-*`（`ext-research-ai-pixel-art-2d-presentation.md`）、`PF-*`（`ext-research-pixelfx.md`）、`GM-*`（`ext-research-oss-game-mods.md`）、`AT-*`/`APK-*`/`TOL-*`/`FNT-*`、`AU-*`/`Q-AU-*`、`D-ART-*`、`C-03/CRATE-*`/`BEVY-01`/`ENV-01`/`GATE-*`。
 
@@ -72,7 +72,7 @@
 
 | 项目/库 | 版本(固定) | 许可 | 用途 | 用于(crate/阶段) | 决策 | 依据(ID/来源) | 风险/备注 |
 |---|---|---|---|---|---|---|---|
-| Rust 工具链（rustc/cargo） | **1.100.1**（`channel = "1.100.1"`） | MIT OR Apache-2.0 | 编译器/构建 | 全 workspace / I0+ | 采纳 | `C-03/ENV-01`；`DEV_STANDARDS.md` §2.1；`fix-i0-contract` P1-2 | `[已落盘]` main `game` 仍 `stable`、worktree 已钉 1.100.1（见 §4 D-01）；Bevy 0.20.1 MSRV 1.97.1 ≤ 1.100.1 |
+| Rust 工具链（rustc/cargo） | **1.100.1**（`channel = "1.100.1"`） | MIT OR Apache-2.0 | 编译器/构建 | 全 workspace / I0+ | 采纳 | `C-03/ENV-01`；`DEV_STANDARDS.md` §2.1；`fix-i0-contract` P1-2 | `[已落盘]` main `game` 已钉 `channel = "1.100.1"`（`rust-toolchain.toml`）；Bevy 0.20.1 MSRV 1.97.1 ≤ 1.100.1 |
 | edition / resolver / MSRV | 2024 / `resolver = "3"` / `rust-version = "1.100"` | — | 语言与构建 | 全 workspace | 采纳 | `C-03/ENV-01`；`DEV_STANDARDS.md` §2.1 | 成员继承 `[workspace.package]` |
 | 自研 RNG：SplitMix64 / PCG32 / xoshiro256** + `derive_seed`/`stream` | 自研（无 crate） | 项目许可 | 确定性随机流 | `wb_core` / I1 | 采纳 | `C-03/CRATE-01`、`C-02/HASH-01`；`SF-12`；`DT-19`；`DEV_STANDARDS.md` §4.3 | 不依赖 `rand`；`rand` 不进内核 |
 | `rand` | 0.10.5 | MIT OR Apache-2.0 | RNG | 内核 | 拒绝 | `SF-12`；`DT-19` | `[已落盘]` `StdRng`/`SmallRng` non-portable、value-breaking；`thread_rng` 禁用 |
@@ -315,13 +315,13 @@
 
 ## 2. 版本固定建议
 
-> 原则：**直接依赖精确锁 `=x.y.z`**（Bevy 子系统 `=0.20.1`、`ron = "=0.12.3"`、`blake3 = "=1.8.9"` 等）；`Cargo.lock` 入库；升级走独立 PR + 完整 CI + 截图回归 + `cargo deny`（`DT §8.5`；`C-03/BEVY-01`）。**当前 `game` 仓库为零第三方依赖**，`[workspace.dependencies]` 尚无条目（`fix-i0-contract` P2-8）；下列模板是**首次引入时**的写法，不是现状。
+> 原则：**直接依赖精确锁 `=x.y.z`**（Bevy 子系统 `=0.20.1`、`ron = "=0.12.3"`、`blake3 = "=1.8.9"` 等）；`Cargo.lock` 入库；升级走独立 PR + 完整 CI + 截图回归 + `cargo deny`（`DT §8.5`；`C-03/BEVY-01`）。**2026-12-18 晚现状**：`[workspace.dependencies]` 已含 `bevy = "=0.20.1"`（仅 `wb_app` optional 引用）；`wb_data`/`wb_mod` 已引入 `serde =1.0.230`、`ron =0.12.3`，`wb_data` 另引入 `blake3 =1.8.9`（待切 `wb_core::blake3`，M-14）；内核 crate 仍零第三方。下列模板是**首次引入时**的写法。
 
 ### 2.1 `rust-toolchain.toml`（必须）
 
 ```toml
 [toolchain]
-channel = "1.100.1"            # 不用 "stable"；fix-i0-contract 已改，main 待合并
+channel = "1.100.1"            # 不用 "stable"；main 已落盘（rust-toolchain.toml）
 components = ["rustfmt", "clippy"]
 # targets = ["wasm32-unknown-unknown"]  # 仅当启用 Web 目标（Q-TC-11/§4 D-01）
 ```
@@ -418,7 +418,7 @@ puffin_egui = "=0.30.0"
 | 项 | 现行 `game`（main） | `fix-i0-contract` worktree | 建议（本清单/DT-43） |
 |---|---|---|---|
 | `actions/checkout` | `@v4` | `@v4` | 保留 `@v4` 或升 `@v6`（`[待验证]`）；`--in-diff`/semver 需 `fetch-depth: 0` |
-| toolchain | `dtolnay/rust-toolchain@stable` | `@master` + `toolchain: 1.100.1` | `@master` + `1.100.1`（与 `rust-toolchain.toml` 一致）；先 toolchain 后 cache |
+| toolchain | `@master` + `toolchain: 1.100.1`（已按 fix-i0 合并） | `@master` + `toolchain: 1.100.1` | `@master` + `1.100.1`（与 `rust-toolchain.toml` 一致）；先 toolchain 后 cache |
 | 缓存 | 无 | 无 | `Swatinem/rust-cache@v2`（`save-if` 仅 main） |
 | 工具安装 | 无 | 无 | `taiki-e/install-action@v2`（`tool: cargo-nextest@0.9.154` 等） |
 | `--locked` | 无 | clippy/test 已加 | 全部 cargo 命令 `--locked`；`Cargo.lock` 入库 |
@@ -486,8 +486,8 @@ puffin_egui = "=0.30.0"
 
 | 编号 | 位置（当前文件/行） | 现状 | 建议改为 | 依据 |
 |---|---|---|---|---|
-| **D-01** | `game/rust-toolchain.toml`；`DEV_STANDARDS.md` §2.1 “固定方式” | main 仍 `channel = "stable"`；DEV 写“建议 I0 收尾改精确 1.100.1” | 合并 `fix-i0-contract`（已 `channel = "1.100.1"`）；DEV 改为“已固定 1.100.1” | `fix-i0-contract` P1-2；`C-03/ENV-01` |
-| **D-02** | `game/Cargo.toml` `members`；`DEV_STANDARDS.md` §2.2 | main 仅 10 crate（无 `wb_mod`/`wb_net`/`wb_narrative`）；DEV §2.2 仍写“建立 10 个 crate” | 合并 fix-i0（13 active + 1 保留名）；DEV 改 13 active、依赖图补 `wb_mod`/`wb_net`/`wb_narrative` | `C-03/CRATE-01..14`；`fix-i0` P1-1 |
+| **D-01** | `game/rust-toolchain.toml`；`DEV_STANDARDS.md` §2.1 “固定方式” | **已解决（2026-12-18 晚）**：main `rust-toolchain.toml` 已 `channel = "1.100.1"`（历史：曾为 `stable`） | 合并 `fix-i0-contract`（已 `channel = "1.100.1"`）；DEV 改为“已固定 1.100.1” | `fix-i0-contract` P1-2；`C-03/ENV-01` |
+| **D-02** | `game/Cargo.toml` `members`；`DEV_STANDARDS.md` §2.2 | **已解决（2026-12-18 晚）**：main 已 13 active crate（含 `wb_mod`/`wb_net`/`wb_narrative`；`wb_script` 保留不建）；历史：曾为 10 crate | 合并 fix-i0（13 active + 1 保留名）；DEV 改 13 active、依赖图补 `wb_mod`/`wb_net`/`wb_narrative` | `C-03/CRATE-01..14`；`fix-i0` P1-1 |
 | **D-03** | `game/.github/workflows/ci.yml` | `dtolnay/rust-toolchain@stable`；无 `--locked`；无 `deps` job | 合并 fix-i0（`@master`+1.100.1、`--locked`、`deps` job）；再按 §2.3 增 nextest/cache/deny/audit/machete/upload-artifact/.gitattributes | `fix-i0` P1-2/P1-3；`DT-43` |
 | **D-04** | `DEV_STANDARDS.md` §2.3 “已定方向” | 列表缺 `serde_ignored`、`serde_path_to_error`、`fixedbitset`、`crossbeam-channel`、`libm`、`spade`、`tracing-chrome`、`memory-stats`、`thiserror` 版本、dev-deps 白名单与版本 | 按本清单 §1/§2.2 补全精确版本；明确“当前零第三方，按 I2–I6 授予表逐步引入” | `DT-37/38`；`SF §10.1`；本清单 §4.3 |
 | **D-05** | `DEV_STANDARDS.md` §2.3 “禁用” | 写“`parking_lot` 以外的非审计同步原语需评审” | `parking_lot` 未在已落盘调研/白名单中；改为“`arc-swap 1.9.5`/`crossbeam-channel 0.5.17` 为已审计并发原语；其他同步原语须评审”，避免默认放行 `parking_lot` | `SF §3/§8`；本清单 §1.C |
@@ -511,7 +511,7 @@ puffin_egui = "=0.30.0"
 
 | 里程碑 | 首次允许引入 | 门禁变化 |
 |---|---|---|
-| I0–I1（现状） | **零第三方**（std-only）；dev 仍用确定性伪随机循环 | 零第三方门禁保持 |
+| I0–I1（历史基线） | **零第三方**（std-only）；dev 仍用确定性伪随机循环（2026-12-18 晚现状：已进入 I2+，见 §2.2 与文件头“当前仓库事实”） | 零第三方门禁保持（内核 crate 仍零第三方） |
 | I1 收尾–I2 | `wb_data`：`serde`、`ron =0.12.3`、`serde_ignored`、`serde_path_to_error`、`thiserror`；dev：`proptest`（+state-machine/derive）、`insta`、`rstest`、`pretty_assertions`；`wb_core` 评审通过后 `blake3`、`smallvec`（`wb_api`）；`wb_headless` dev `assert_cmd`/`predicates` | CI `deps` 门禁改为 normal/dev 分列白名单（D-17）；`cargo deny/audit/machete` 上线；`deny.toml` 落盘 |
 | I3 | `wb_world`/`wb_sim`/`wb_path`：`rayon`、`rustc-hash`、`arrayvec`、`fixedbitset`、`indexmap`；`wb_world` 生成期 `noise =0.9.0`（可选 `spade`、`libm`）；dev `pathfinding`、`criterion`、`divan`、`rand_pcg`/`rand_chacha` | 基准基线入仓；`loom` 仅 `cfg(loom)` |
 | I4 | `wb_save`：`blake3`、`crc32fast`、`zstd`/`lz4_flex`（可选 feature）、`twox-hash`（或 `xxhash-rust`）、可选 `postcard`；`wb_headless`：`serde_json`、`memory-stats`、`tracing`/`tracing-chrome` | 夜间 `cargo-fuzz`（ubuntu）、`cargo-mutants`、`cargo-llvm-cov` |

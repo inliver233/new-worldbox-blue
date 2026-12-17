@@ -250,7 +250,7 @@ pub fn world_hash(w: &World) -> [u8; 32] {
 尾   file_hash         C-03/SAVE-FOOTER：blake3 覆盖段 0–22（按文件顺序，含 TOC/段头/段体，不含 footer 自身）与文件长度
 ```
 
-- **TOC 与校验**：`offset/raw_len/section_hash` 必须与段体一致；读档校验顺序为 **magic → 版本 → TOC 范围/重叠 → 逐段 hash → `file_hash` → `rule_hash`/`content_hash` 比对 → 段内校验 → 重建派生**（〔R0:C-03/SAVE 约束②〕）。每段压缩/编码方式由段 `flags`/段头声明并由 `wb_save` 解释（R0 TOC 无独立 `comp_len` 列）；`raw_len` 设全局上限（默认单段 256 MiB、总 512 MiB `[设计]`，与快照上限一致）。
+- **TOC 与校验**：`offset/raw_len/section_hash` 必须与段体一致；读档校验顺序为 **magic → 版本 → TOC 范围/重叠 → 逐段 hash → `file_hash` → `rule_hash`/`content_hash` 比对 → 段内校验 → 重建派生**（〔R0:C-03/SAVE 约束②〕）。每段压缩/编码方式由段 `flags`/段头声明并由 `wb_save` 解释（R0 TOC 无独立 `comp_len` 列）；`raw_len` 按档设上限：单段 ≤ 档位存档上限、总存档体积按 `C-03/NET-01`/`C-04/MEM-06` 分档 `max_snapshot_bytes` = 2/8/32/64 MiB（512²/1024²/2048²/压力档；**不再使用 512 MiB 总上限**）；单段防御性读上限 256 MiB 仅作安全护栏。
 - **冷热与懒读**：段 1 的可选 meta JSON 供菜单/迁移说明；段 7 `roster` 含冷页指针；段 12 `beliefs`、段 14 `facts`、段 21 `narrative_log` 为冷段，观察器按 4 KiB 页懒读；`wb_headless` 校验全读。`saved_at` 等仅展示字段进 meta JSON、不进哈希。
 - **旧档迁移**：旧档无 20–22 视为空并记 `Assumption::MissingField`；旧档（草案 12 编号）必须经迁移器重编号，不能按新表直接读（〔R0:C-03/SAVE 约束③〕、〔R0:R0-OPEN-06〕）。
 - **子区独立性**：元素层必须能从段 18C 独立恢复；天气/灾害/信仰必须能从段 16C/16D 独立恢复（〔R0:C-03/SAVE 约束⑤〕）。
@@ -509,7 +509,7 @@ wb_headless net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt
 
 ### 4.3 失步取证包与首分歧定位
 
-失步/回放失败时自动生成 `desync-<world_id>-<tick>.zip`（或 `.wbd` 证据包，对齐 Widelands `.wse` 与 Alice `OOS_TEST.log`）：`diverge.json`（tick/phase/entity/字段/两侧哈希/构建与内容哈希）、`a.state`/`b.state`（`wb_save` 全量档或差异）、`commands.bin`（最近窗口命令）、`hash_reports.jsonl`、`sync_ring.jsonl`（最近 32/64 条同步事件与 `PartsHash`）、`perf`（可选）。`first_diff` 先按 `PartsHash` 指出哪一栏，再对该栏按稳定 ID 升序二分首行（O(log n) 次行哈希）。失步处置默认只重同步失步端并落证据包；全房暂停仅调试开关（专题 14 K3；`net.pause_on_desync=false`）。联机相关参数（`D=2` tick、`H=50` tick＝`StateHash` 间隔、`snapshot_chunk_bytes=49152`、`≤2 块/tick`、`buffer=50000`、`timeout=120s`、`snapshot_max_bytes=512 MiB`、`epoch: u64`）由 `wb_net` 持有，本册只固定其与存档/回放共享的契约：**快照＝`wb_save` 全量存档字节**；`epoch` 必须 `u64` 并持久化（`34-worldbox-multiplayer` 用 `byte` 且主机继承不迁移的缺口列为禁止照抄）。
+失步/回放失败时自动生成 `desync-<world_id>-<tick>.zip`（或 `.wbd` 证据包，对齐 Widelands `.wse` 与 Alice `OOS_TEST.log`）：`diverge.json`（tick/phase/entity/字段/两侧哈希/构建与内容哈希）、`a.state`/`b.state`（`wb_save` 全量档或差异）、`commands.bin`（最近窗口命令）、`hash_reports.jsonl`、`sync_ring.jsonl`（最近 32/64 条同步事件与 `PartsHash`）、`perf`（可选）。`first_diff` 先按 `PartsHash` 指出哪一栏，再对该栏按稳定 ID 升序二分首行（O(log n) 次行哈希）。失步处置默认只重同步失步端并落证据包；全房暂停仅调试开关（专题 14 K3；`net.pause_on_desync=false`）。联机相关参数（`D=2` tick、`H=50` tick＝`StateHash` 间隔、`snapshot_chunk_bytes=49152`、`≤2 块/tick`、`buffer=50000`、`timeout=120s`、`max_snapshot_bytes` 分档 2/8/32/64 MiB（`C-03/NET-01`；不再使用 512 MiB 总上限）、`epoch: u64`）由 `wb_net` 持有，本册只固定其与存档/回放共享的契约：**快照＝`wb_save` 全量存档字节**；`epoch` 必须 `u64` 并持久化（`34-worldbox-multiplayer` 用 `byte` 且主机继承不迁移的缺口列为禁止照抄）。
 
 ### 4.4 回放/存档/联机测试矩阵（提交级摘要）
 

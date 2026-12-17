@@ -225,3 +225,55 @@
 ---
 
 *审校者：独立审校子进程（只读）；审校完成时间：2026-12-17；复核环境 `CARGO_TARGET_DIR=E:\rust\target-review-wbnet`。*
+
+
+---
+
+## 修复复验（2026-12-17，修复子进程 `i3-wbnet-fix` 自验；待独立复验）
+
+> 对象：worktree `E:/新worldbox项目调查/game-worktrees/i3-wbnet`，分支 `feat/i3-wbnet`。
+> 提交：修复提交 `b41e2eb`（父 `7d147ac` = `git merge main`，合入时 main=ec15ce0）；随后再次 `git merge main`（合并提交 `93b575b`，合入 main=01bcad4；零冲突）。
+> 改动范围：`crates/wb_net/**` + `docs/I3_WBNET_REPORT.md`（未手改 `wb_core`/`wb_api`/`wb_sim`/`wb_save`/根配置；`wb_sim`/`wb_api` 文件仅由 `git merge main` 带入）。
+
+### 1. P1 处理结果
+
+- **P1-1（来源绑定）已修复**：`HostPeer::step` 只接受已注册 `links` 且 `!= host_peer` 的 `from`；`Intent` 还要求 `env.client == from`，不符整帧丢弃、`source_mismatches += 1`、产出 `NetEvent::SourceMismatch{from, kind}`（不回执、不消耗 `client_seq`）；`HostPeer` 对 `HashReport/ResyncRequest/RejectIntent/HashMismatch/Bye/TimeCtrl/Invalidate/CommandBatch` 均做已注册来源校验。`ClientPeer::step` 只接受 `from == host_id`，其余一律丢弃并计数。反例测试：`peer::tests::host_peer_rejects_spoofed_intent_and_unregistered_source`、`client_peer_rejects_non_host_sources`（含伪造 Invalidate/TimeCtrl/CommandBatch 不切 epoch、不改时间、不入缓冲）。
+- **P1-2（批/命令 `seq` 语义）按主进程裁决适配 `wb_api`/`wb_sim`**：
+  - `BatchHeader.seq`/`prev_seq` = **批序号链**：`seq == prev_seq + 1`（`validate_batch`/`make_batch` 强制；与批内命令条数无关），每 epoch 从 `prev_seq=0, seq=1` 编号，`invalidate` 后重置为 0（对齐 `wb_sim::CommandQueue::invalidate` 重置 `last_batch_seq=0`）；合并重发批持新批序号；Resync 重建批从 1.. 编号；`rearm_batches` 校验链衔接。
+  - `Command.seq` = 排序者在入队时分配的**全局命令序号**（`next_seq++`，自 1，会话单调、跨 epoch 不重置；批内连续 `cmds[i].seq == cmds[0].seq + i`）。
+  - `IntentEnvelope.(client, client_seq)` 仅用于 `(client, client_seq)` 幂等去重（有界窗口 1024）与同 `commit_tick` 排序，不进入 `Command.seq`；`InvalidateEvent` 拆为 `base_batch_seq`（恒 0）+ `base_cmd_seq`（命令高水位）。
+  - `PeerBuffer` 分离批链 `expected_prev_seq` 与命令高水位 `accepted_through_seq`；新增命令序号跳号检测；空批合法并推进批链。
+  - 证据：`command`/`order`/`peer_buffer`/`lockstep_sim::wb_net_batches_are_accepted_by_wb_sim_command_queue_rules`（测试内镜像 `wb_sim::CommandQueue::apply_batch` 规则：接受/重复 Intent/跨 peer 同 `client_seq` 不碰撞/批重放被拒/invalidate 后新 epoch 重建批接受），并以仓外临时 crate 直接调用真实 `wb_sim::CommandQueue`（`apply_batch` + `invalidate`）实测：wb_net 产出的全部批被接受，命令流一致（33 条命令，epoch 1）。
+  - 文档缺口已记录于报告 §2.2（`wb_api` 未明文写 `seq==prev+1`/每 epoch 重置；`wb_sim::CommandQueue::invalidate` 重置 `applied_through` 与 23 §2.4「seq 续接」的 I4 集成待办）。
+- **P1-3（时间控制）**：`wb_api` v0.3.1 `CommandKind` 仅有 `Power`（无 `Pause/Resume/Step/Speed`，外部 crate 不可构造）→ 按主进程指示走“保留最小实现 + 偏离披露 + 请求 R0 v0.4 补齐 + 接口可替换”：
+  - `TimeCtrl` 新增 `commit_tick`；`commit_tick = max(host_tick + D, min_commit_tick)`（**暂停冻结时取当前冻结刻**，否则 Step/Resume 死锁）；赋值 tick 广播、host `take_due` / client 到刻应用（全体同 tick 生效）；仅排序者（非排序者 `NotSequencer`）；不占命令 `seq`、不进 `world_hash`。
+  - 可替换接口：`TimeControlChannel` trait + `SessionTimeChannel` 默认实现；`HostOrderer::{ingest_intents_with, apply_time_command_with}`；`kind_tag::{PAUSE,STEP,SPEED}` 0x0002–0x0004 已预留。
+  - 披露与 R0 v0.4 请求写入 `docs/I3_WBNET_REPORT.md` §6.2-5 与 `time.rs` 模块文档；测试：`order::tests::orderer_time_control_*`、`orderer_time_control_accepts_replaceable_channel`、`peer::tests::client_peer_epoch_and_time_ctrl_handling`、`lockstep_sim::mp_t23_time_control_driven_by_ticks_this_frame_and_aligned`（按 `ticks_this_frame` 驱动墙钟帧，Pause→Step(2)→Resume→SetSpeed(10)，逻辑 tick 命令流/日志/终态与基线逐条一致）。
+
+### 2. P2 处理结果（14 项：代码修复 13 项 + 披露 1 项；每项代码修复均有测试）
+
+- P2-1 已修（`peer_buffer` parked 同前驱保留覆盖更全批；`peer_buffer_parked_superset_replaces_shorter_batch`）。
+- P2-2 已披露（报告 §6.2-2：`SyncRingEntry` 字段取舍，请求 R0 v0.4 同步）。
+- P2-3 已修（失步冻结命令应用直到 Invalidate/快照；`client_desync_freezes_command_application_until_invalidate`）。
+- P2-4 已修（`HostPeer::new` 强制 `validate_lockstep()`；新增 `new_experimental`；`host_peer_new_enforces_lockstep_delay_gate`）。
+- P2-5 已修（`hash_each_batch` 在应用批次命令的 tick 触发；`request_hash_event(HashEvent)`；`host_peer_hash_each_batch_and_event_driven_keyframe`、`client_peer_world_id_and_hash_event_and_hash_each_batch`）。
+- P2-6 已修（`invalidate` 将 `commit_tick <= tick` 的到期批记入 `discarded_due` 不重建 + 文档前置条件；`orderer_invalidate_before_take_due_discards_due_batches`）。
+- P2-7 披露 + 辅助判定（`HostPeer::can_resync_without_snapshot`；报告 §6.2-8 明确 Resync 仅在丢失批仍在途时可无损；`host_can_resync_without_snapshot_is_conservative`）。
+- P2-8 已修（`WbdReport::encode_into` 校验 `diff_mask`；`wbd_report_encode_rejects_inconsistent_diff_mask`）。
+- P2-9 已修：① `Frame::encode_into` 拒绝未知 flags；② `decode_hash_report` 校验 `sync_hash.tick == tick`、无 epoch 消息帧头 epoch 必须 0；③ `PeerBuffer::with_world`/`bind_world` + `ClientPeer::with_world_id` + `BatchVerdict::WorldMismatch`（测试见 `wire_codec` 两项、`peer_buffer_world_id_gating`、`client_peer_world_id_and_hash_event_and_hash_each_batch`）。
+- P2-10 已修（先校验后去重：被拒不消耗 `client_seq`；`ClientSeqWindow` 有界 1024；`ReliableQueue` 接收去重窗口 4096；3 条新/改测试）。
+- P2-11 报告已修正（HashReport 关键帧 601/631 B；MP-T22 移入未覆盖并归因快照校验；原型尺寸差异分解：批头 +56 B、每命令 ≈+21 B；MP-T23 用 `ticks_this_frame` 驱动强化）。
+- P2-12 部分（blake3 切换说明更新：main 已合入 `wb_core::blake3::{Hasher, hash}`，一行可切换；根 `Cargo.toml` `[profile.release.package.wb_net] overflow-checks = true` 未改根配置，留主进程合并后追加并复测）。
+- P2-13 已修：① `invalidate` 返回 `Result`，`epoch.checked_add(1)` 溢出 `E-NET-OVERFLOW`（`orderer_invalidate_epoch_overflow_returns_error`）；② 客户端 `CommandBatch` → `Rejected{NotSequencer}`（含于 `host_peer_rejects_spoofed_intent_and_unregistered_source`）；③ Invalidate 时 `last_good_tick = min(last_good_tick, from_tick)`（`client_invalidate_does_not_overestimate_last_good_tick`）。
+- P2-14 文档明确（`sync_hash.parts` 每 50 tick 填增量分区摘要或留空；全量 `PartsHash` 仅关键帧/取证；报告 §6.2-4）。
+- 另：`lib.rs` 上游版本口径升 `v0.3.1`；线格式尺寸变化（`TimeCtrl` 52→60 B、`Invalidate` 55→63 B）已同步报告 §2.3；`results/run{1,2,3}.txt` 已重跑（确定性帧数/字节/命令数与修复前一致：6395 帧 / 1,070,047 B / 3998 命令；尺寸 187/358/1042/3778 B；Wbd 21,399 B；Intent 93 B）。
+
+### 3. 门禁（修复后，含合并最新 main 01bcad4 之后）
+
+- `cargo fmt --check` → OK。
+- `cargo clippy -p wb_net --all-targets --locked -- -D warnings` → OK；`cargo clippy --workspace --all-targets --locked -- -D warnings` → OK。
+- `cargo test -p wb_net --locked` → **99 passed; 0 failed**（76 单元 + 13 `lockstep_sim` + 10 `wire_codec`）。
+- `cargo test --workspace --locked` → 通过（0 failed）。
+- 库代码静态扫描：无 `unwrap/expect/panic/HashMap/SystemTime/Instant/浮点`；`#![forbid(unsafe_code)]`；零第三方依赖。
+- 可合并性：合并最新 `main`（01bcad4）零冲突（合并提交 `93b575b`）。
+- 结论：P1×3 已按裁决处置（P1-1/P1-2 修复，P1-3 偏离披露 + 可替换接口 + R0 v0.4 请求），P2 14 项已全部处置；**可合并**（建议主进程合并后追加根 `Cargo.toml` 的 `wb_net` overflow-checks 并做 blake3 一行切换评估）。

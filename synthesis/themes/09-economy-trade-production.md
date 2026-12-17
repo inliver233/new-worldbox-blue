@@ -289,9 +289,9 @@ on_delivery: 传播技术/文化/信仰/疫病（各一次判定，挂回执不�
 ### P9 建议数据结构（Rust，可直接转代码；`[综合推断]`）
 
 ```rust
-pub const GOOD_COUNT: usize = 16;           // 首批 8–16 种，上限 24（对齐 veloren）
+pub const GOOD_COUNT: usize = 16;           // v1 冻结 16 核心商品；扩展槽上限 24（M-07-1）
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Good { Grain, Flour, Bread, Meat, Fish, Wood, Plank, Stone, Ore, Ingot, Tool, Cloth, Potion, Coin, Luxury, Seed }
+pub enum Good { Grain, Flour, Bread, Meat, Fish, Hide, Wood, Plank, Stone, Ore, Ingot, Tool, Weapon, Cloth, Coin, Luxury }   // 不含 Potion（药水走 ext 槽）；与 08 章 GoodId / SHARED_CONTEXT M-07-1 一致
 
 #[derive(Clone, Copy, Default)]
 pub struct GoodMap<T>([T; GOOD_COUNT]);     // 定长数组，零堆分配、可 memcpy 存档

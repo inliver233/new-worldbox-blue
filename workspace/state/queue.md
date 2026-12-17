@@ -1,5 +1,20 @@
 # 调研待办队列（主进程内部用）
 
+## 敏捷迭代协议（D42，2026-12-18，现行）
+
+> 依据：用户原话 U42「不断往游戏能玩这个目标推荐 敏捷开发 不要因为细节牛角尖陷入死局 保证代码结构 性能等等的优良 这样可以更快开发 必要的mvp 最小实现等等 加快推进获取到一个可玩版本 不是降低质量和目标 是为了从全局考虑开始开发游戏的一些思想 你可以分配子进程去联网搜索学习等等」。本节与 U40/D40 可玩性铁律并用。
+
+- **节拍**：每轮/每波必须产出**可运行可玩 build 或更接近可玩的增量**（服务 V0 真可玩闭环），不接受只产文档/demo 不为可玩闭环服务的整轮。
+- **任务分级**：**P0 阻塞可玩**（当轮修，优先派）> **P1 必须**（本轮/下一批）> **P2 打磨**（入 backlog 不阻塞）> **P3 可砍/延后**（直接入 backlog，必要时主进程裁决驳回/延后）。
+- **MVP 化任务书**：每项任务写清「最小实现先合入」；P2/P3 细节入 backlog，不阻塞 MVP 合入与可玩节拍；允许先合最小实现再迭代增强。
+- **时间盒**：单任务超时/超范围时，先交付 MVP 合入（或可合并补丁），剩余打磨入 backlog；禁止在细枝末节上牛角尖导致卡死。
+- **DoD（完成定义）**：测试 + 门禁（fmt/clippy/test）+ **接入主循环** + 审计/截图证据；不得以"独立 demo"充当完成（D40 严禁 demo 拼接）。
+- **质量保障（不降低目标）**：MVP 不等于降质——靠①分层/可替换（D38）②清楚的技术债记账（backlog/台账标注 `[MVP 简化]` 与后续加固任务）③后续加固迭代。
+- **避免 demo 拼接**：每个合并必须说明对整体可玩闭环的贡献；不以 demo/原型/模块数量充当进度。
+- **playtest / FHE 检查**：每 3–5 轮或每波次做一次 playtest/FHE（First Hour Experience：第一分钟/第一场意外/第一年到数代）检查，按结果调整下一轮 P0/P1 优先级。
+- **允许联网调研**：可派子进程联网搜索/学习游戏开发方法论（敏捷/MVP/垂直切片/里程碑/风险驱动等），用调研得到的思想指导主进程开发规划（结论回写本队列 / GAME_DEV_REQUIREMENTS / SHARED_CONTEXT）。
+
+
 ## Wave-1 在飞（32）——完成后从下列队列补位，保持 32 在飞
 
 ## 队列 A：剩余目标（11）
@@ -75,14 +90,19 @@
 ## 2026-12-18 巡检轮值与在飞巡检线（U39/D39，架构/健康度巡检）
 - 规则/维度/台账见 `synthesis/ops/ARCH_HEALTH_PATROL.md`；报告落 `synthesis/ops/patrols/`，台账 `synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`。
 - 轮值：Quick 巡检按合并批次轮换 A/B、C/D、E/F/G 三组；Standard 巡检三组并行；Deep 巡检（里程碑前必做）全组 + 主进程裁决。
-- 在飞巡检线（2026-12-18 首批，37→34 调度期间跟踪）：
-  - A（架构分层与依赖方向）=`arch-layering-u38`
-  - B（模块边界与接口可替换性）=`patrol-b-api-interfaces-r1`
-  - D（稳定性与健壮性）=`patrol-d-stability-r1`
-  - E（测试与门禁）=`patrol-e-tests-gates-r1`
-  - F（文档-契约-实现一致性）=`patrol-f-consistency-r1`
-  - G（需求覆盖与可维护性/UI 可替换）=`patrol-g-requirements-r1`
-  - （C 代码质量与规范并入 D/E 组或后续补位；巡检未关闭 P0/P1 不得进入下一里程碑。）
+- **首轮巡检（A–G 七线）结果登记（2026-12-18；报告均在 `synthesis/qa/`）**：
+  | 线 | 任务 | 报告 | P0 | P1 | P2 | 状态 |
+  |---|---|---|---:|---:|---:|---|
+  | A 架构分层与依赖方向 | `arch-layering-u38` | `arch-layering-u38.md` / `-SUMMARY.md` | 6 | 14 | 9 | 完成（首轮基线 6.0/10；P0 转派 arch-sim-composition-root / arch-passgrid-cell-fix / i1-wbhash / v0-01 等） |
+  | B 模块边界与接口可替换性 | `patrol-b-api-interfaces-r1` | `patrol-b-api-interfaces-r1.md` / `-SUMMARY.md` | 4 | 11 | 12 | 完成（P0：聚合根/端口缺失、UI 模块化缺失、类型/哈希多口径、分支结构冲突） |
+  | C 代码质量与规范 | `patrol-c-code-quality-r1` | `patrol-c-code-quality-r1.md` / `-SUMMARY.md` | 1 | 10 | 10 | 完成（P0-01 生产 unwrap/expect 违纪等） |
+  | D 稳定性与健壮性 | `patrol-d-stability-r1` | `patrol-d-stability-r1.md` / `-SUMMARY.md` | 2 | 7 | 11 | 完成；P0×2 已修（`fix/patrol-d-p0` → main `01bcad4`） |
+  | E 测试与门禁 | `patrol-e-tests-gates-r1` | `patrol-e-tests-gates-r1.md` / `-SUMMARY.md` | 3 | 4 | 9 | 完成（P0-E1 CI 红 / P0-E2 端到端 0 测试 / P0-E3 verify_all 不检 game；转派 fix-patrol-e-ci / gate-tooling-arch / i6-realdriver / pipeline） |
+  | F 文档-契约-实现一致性 | `patrol-f-consistency-r1` | `patrol-f-consistency-r1.md` / `-SUMMARY.md` | 5 | 19 | 14 | 完成（转派 fix-r2-c / wbhash / 需求基线更新） |
+  | G 需求覆盖与可维护性/UI 可替换 | `patrol-g-requirements-r1` | `patrol-g-requirements-r1.md` / `-SUMMARY.md` | 8 | 10 | 6 | 完成（U40 真可玩闭环 0/8 步；转派 V0 任务 / 第一屏 / powers 等） |
+  - 台账：`synthesis/ops/ARCH_HEALTH_PATROL_LEDGER.md`（H-01… 逐条 P0/P1 转派与关闭状态，见台账）。
+  - **待整改项汇总与下一轮复检**：各线 P0（合计 29 条）+ P1（合计 75 条）见台账；**下一轮复检时间点：每 3–5 轮或下一里程碑（M1/V0）前**做 Standard/Deep 巡检并复检首轮 P0/P1 关闭情况。
+  - **D42 分诊**：巡检发现分「**阻塞可玩（当轮修）** / **非阻塞（入 backlog）**」；非关键 P1/P2 不得阻塞可玩节拍（详见台账 §分诊）。
 
 ## 2026-12-18 V2 评估门控（I-09 可编程竞技场裁决，非 V0/V1 范围）
 - 可编程竞技场**不进 V1 主线**；P0 离线 spike（A-lite + B，共享 Arena IR，不建 crate / 不排主线）。
@@ -97,4 +117,4 @@
 - 裁决文件：`synthesis/ideas/I-09-arena-programming/verdict.md`。
 
 ## 2026-12-18 V0 垂直切片（U40/D40）补充
-- V0 真可玩垂直切片任务见上节；细化待 `V0_PLAYABLE_SLICE.md` 产出后更新本队列（负责人/任务拆分/验收脚本/截图矩阵）。
+- V0 真可玩垂直切片任务见上节；**细化已落盘**：`synthesis/blueprint/V0_PLAYABLE_SLICE.md`（+`-SUMMARY.md`，2026-12-18）；按其中任务拆分/验收脚本/截图矩阵执行，产出后更新本队列状态。

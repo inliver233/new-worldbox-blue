@@ -168,3 +168,63 @@ node tools/run.mjs --root ../../synthesis/blueprint/data --out out/_sample   # �
 - 确定性：`run.mjs` 两次输出逐字节一致（`tests/outputs.test.mjs` 验证）；`content_hash`、`checks_hash` 3 次基准一致。
 - 局限：Node/V8 单进程非 Rust 性能；N=100 口径用真实 101 物种未用合成克隆（`synth_synthetic=false`）；`deriveRelation` 的 `fear`/`symbiosis`/`territorial` 按规则 tag 条件静态近似，不含运行时状态（`HasEffect`/`TagOf(Other,"pack_mate")` 等）与数值阈值（dist/pack_size）；关系矩阵计数仅覆盖 9 类，未包含「群体警报/文化传播/污染净化/拟态/啃食植被/传播种子」的物种对（这些是地块/事件/广播型交互，不构成物种对关系）；`sample-fallback` 的 62 物种/96 规则为精简样例（无 templates/registry/goods），只作回归路径验证；未做真实 `wb_data`/`wb_sim` 执行对拍（`[待验证]`）。
 - `[待验证]`：Rust `wb_data` 用同一批断言跑 golden 对照；batch2 修数据后重跑归零；300 物种（batch3）全量关系/食物网/bench；20k 规则模板展开后的单查询候选/时延（CN-PERF-01/02）；空闲机复测；`Tag("parent")` 等运行时 tag 的静态分析豁免口径。
+
+## 9. 修复复核（content-fix-lab-findings，2026-12-17）
+
+> 任务：`content-fix-lab-findings` → 分支 `feat/content-fix-lab`（worktree `E:/新worldbox项目调查/game-worktrees/content-fix-lab`，基于 `feat/content-batch2@e691d3c`，HEAD（见回执/`git log feat/content-fix-lab`））。详版报告：`game-worktrees/content-fix-lab/docs/CONTENT_LAB_FIX_REPORT.md`；证据 JSON：`game-worktrees/content-fix-lab/docs/CONTENT_LAB_FIX_EVIDENCE.json`。
+> 复跑命令：`cd prototype/creature-interaction-lab && node tools/run.mjs --root E:/新worldbox项目调查/game-worktrees/content-fix-lab/content --out <临时目录>`（只读原型目录；未覆盖 `out/` 与 `results/`，基线 83 败快照原样保留）。
+> 状态戳：`[原型实测·开发机]`、同基线 Node v24.11.1；`git` worktree 独立于 `content-batch2-fix` 的在飞工作树。
+
+### 9.1 断言前后对比
+
+| 指标 | §3 基线（e691d3c） | 修复后（feat/content-fix-lab） |
+|---|---:|---:|
+| total / pass / fail | 6867 / 6784 / **83** | 6867 / 6864 / **3** |
+| error / warn | 44 / 39 | **0 / 3** |
+| `relations.conflicts` | 138（6 类） | **0** |
+| 静态死规则 | 8 | **0** |
+| 谱系条目 | 41 | **101**（+60；45 边） |
+| 解析失败 | 0 | 0 |
+| 捕食边 / 环 / 最大营养级 / 食物网孤立 | 131 / 0 / 4 / 28 | 142 / 0 / 4 / 18 |
+| 关系稀疏（无序非中立） | 2304 / 5050（45.6%） | 1971 / 5050（39.0%）* |
+| 关系 pairKinds | pred 131 · comp 538 · symb 30 · para 0 · fear 1691 · terr 59 · dom 48 | pred 142 · comp 559 · symb 57 · para 6 · fear 1304 · terr 59 · dom 48 |
+| `content_hash` | `b46c4bfd42edc1f6…` | `9e3ec20de67c425c…` |
+
+\* 非中立下降：移除 wolf/lynx/shark/heron/eagle 的 `prey` 标签（r02 无同种排除）与 7 个非肉食物种的 `predator`/`carnivore` 标签使恐惧对减少；同时新增 11 条捕食边、6 对寄生、27 对清洁共生、21 对竞争。
+
+### 9.2 修复类别（逐项对应 §4）
+
+- **C-1 diet→prey_of（31+1 error → 0）**：全 101 物种 `prey_of` 改为 `diet.Prey` 的全局反向推导（sorted；无自指/无环），batch1 17 个猎物回填（batch2 59 处跨批缺口）。
+- **C-2 leader（58 warn → 0）**：按 `social.leader==true` 给 58 物种（batch1 14 + batch2 44）补 `"leader"` tag → r21/r27/r34 可满足。
+- **C-3 predator 无 Prey（10 error → 0）**：`bat`+`Prey("glowmoth")`（habitat +forest）、`air_elemental`+`Prey("swallow")`、`imp`+`Prey("locust")` 保留捕食标签；`skeleton` −carnivore−predator、`wraith`/`fire/water/earth/ice_elemental`/`phoenix` −predator（食性为 Mana/元素/灵火，bestiary 无肉）。
+- **C-4 静态死规则（8 + `rules.dead_none` → 0）**：`parent` tag 给 67 个可繁殖物种 + `r31_young_follow` 去掉 `Not(Tag("parent"))`（r16/r19 可满足）；`leader` 补齐（r21/r34；r27 由 wolf 满足）；`shrimp`+`cleaner_fish`（r52）；`vampire`+`parasite` + `host` 给 deer/sheep/boar/goat/reindeer/person（r53/r54；过渡钩子，batch3 再补专性寄生种）。
+- **C-5 batch2 谱系（warn → 0）**：`species/_lineage.ron` 41 → 101 条（batch2 60 条，33 条 `evolve_from`、27 条根；无环/父存在）；`manifest.counts.lineage=101` + files bytes/total_bytes 刷新。
+- **C-6 lint**：`hare`/`jerboa` `herd_min` 2→1；`registry.states` +`swim`,`soar`；`registry.items` +`bones`；`registry.state_tables` +14 张 `sm_*` + 14 个 LOD3 神话补 `state_table`/`aura`；新增 `registry.auras`（10：既有 6 + `frost_aura`/`flame_aura`/`radiance_aura`/`bloom_aura`）；4 个未用模板挂到既有主题规则（r17←tpl_herd、r88←tpl_combat、r76←tpl_fire、r57←tpl_symbio）；`owl→hedgehog/squirrel/glowmoth`、`wolf→moose`、`tiger→panda`、`vulture→sheep`、`merfolk→fish/clam` 补真实捕食边（同时解 `prey_tag_no_predator`/`large_prey_unused` 并把食物网孤立 28→18）；`mammoth` −`large_prey`；wolf/lynx/shark/heron/eagle −`prey`；`vampire.ron` CRLF→LF（唯一 CRLF 文件）。
+- **wb_data 最小改动**：`Registry` 增 `#[serde(default)] pub auras: Vec<String>`（+`validate_registry` `check_list` + `hash::canonical_registry` + `tests/registry_auras.rs` 4 用例）；未改 `Social`/`CreatureDef`/任何既有校验语义。
+
+### 9.3 wb_data 真实解析验证
+
+- 本分支内容仍为 `Social` 小数（e691d3c 基线形态）：`wb_data` 直接加载报 `E-PARSE-CREATURE ×101`（social 小数 vs `i32`，修复前既有；由 `content-batch2-fix` 以 Q12 整数落盘修复）+ `E-PARSE-CONTENT ×1`（`recipes.ron:9` 基线既有）。
+- 将 `Social` 三字段按 `round(x*4096)` 转整数（临时副本）后：**物种解析 101/101**（batch1 41 + batch2 60；`concrete=163`）、规则 104、群系 26、神力 52、商品 16；`errors=1`（仅 `recipes.ron:9`）；警告 `W-LINT-HP×2`（lich/balrog 既有）+ `W-RULE-CONST×8` + `W-RULE-NO-SUBJECT-TAG×27` + `W-UNKNOWN-FILE×7`——**无新增错误/警告**。
+- 门禁（`CARGO_TARGET_DIR=E:\rust\target-contentfix`）：`cargo fmt --all --check` OK；`cargo clippy --workspace --all-targets --locked -- -D warnings` OK；`cargo test --workspace --locked` exit 0（45 suites / 992 passed / 0 failed）；作者侧 `check_ron_balance.mjs` OK、`check_batch2.mjs` OK（`check_content.mjs` 为本分支旧版 batch1-only，留给合并后的动态版）。
+
+### 9.4 剩余 3 条 warn（未修原因）
+
+| 断言 | 原因 | 处置建议 |
+|---|---|---|
+| `global:registry.tags_used` | 孤儿 tag `frozen`（`biomes.ron` 冰群系）与 `optional_disabled`（`powers.ron` 的 nuclear）；原型只扫 creature/rule/goods/tame，不解析 biomes/powers | 原型把 biomes/powers tags 计入“已用”集合；不可从 registry 删除（wb_data E-TAG） |
+| `global:relations.explicit_channel` | `CreatureDef` 无显式 `relations` 字段（20 章 §4.2 无载体） | 蓝图/schema 裁决：增设可选 `relations` 或 20 章明确 V1 全推导 |
+| `global:foodweb.isolated_none` | 18 个非捕食链物种（`bee, unicorn, treant, fairy, skeleton, wraith, fire/water/earth/ice_elemental, mammoth, giant_ape, phoenix, 5 神祇/神使`）以 Mana/非动物资源为食或属性稀有/神性 | 20 章「tag 目标食物网」口径或 batch3 显式化；不宜硬造捕食边 |
+
+### 9.5 跨任务注意（与 `content-batch2-fix` 合并时）
+
+- `content-batch2-fix` 正把 `Social` 三字段改为 **Q12 原始整数**（0..=4096）并将 `check_content` 动态化。原 `loader.mjs` 不做 Q12 归一，合并后原型 `social.valid`（按 `[0,1]` 断言）会对 101 物种报 error——需主进程裁决：原型 `loader.mjs` 对 `>1` 三字段 `÷4096` 归一，或 `wb_data` `Social` 改用 `Q12`（内容保持小数）。
+- 合并后建议：重跑 `recompute_prey_of.mjs` / `check_content.mjs` / `build_manifest.mjs`、`cargo test -p wb_data --test content_pack`（对端新增门禁，白名单与 §9.3 观测一致）；`check_content.mjs` 的 registry 字段列表补 `auras`、`_lineage`（`_lineage.ron` 101 / `manifest.counts.lineage=101`）期望改为 101/动态。
+
+### 9.6 与 `content-batch2-fix` 合并后的实测（feat/content-fix-lab merge commit）
+
+- `content-batch2-fix` 已提交 `feat/content-batch2@5ca7839`（Q12 整数 `social`、`prey_of` 全量反向、`recipes` 12 条 `RecipeDef`、`check_content` 动态计数、`content_pack.rs` 真实加载门禁）；本分支已合并并解决 7 处冲突（`sheep/fish/swallow` prey_of 超集、`eel` tags+`lod_class: Herd`、`clam` swim 0.05+Q12 social、`registry.ron` state_tables 并集 23 张 + 本分支 states/items/auras、`manifest.ron` 由 `build_manifest.mjs` 重生成 lineage=101）。
+- 真实 `wb_data` 门禁：`cargo test -p wb_data --locked --test content_pack --test registry_auras` → **7 passed / 0 failed**（**物种解析 101/101、errors=0**；prey_of 反向一致 + 无环；`Registry.auras` 4 用例）。
+- 作者侧：`check_ron_balance.mjs` OK、`check_batch2.mjs` OK、`check_content.mjs` **OK**（本分支补 `auras` 字段/引用校验与 lineage 期望 101）、`recompute_prey_of.mjs --check` OK（101 species / 142 edges / 0 mismatches / 0 cycles）。
+- 原型（合并态）：`total=6867 pass=6763 fail=104 (error=101 warn=3)`。101 error 全部为 `creature:social.valid`（对端 Q12 整数 `social` vs 原型 `[0,1]` 断言）；其余 3 warn 与 §9.4 相同；关系/食物网统计与 §9.1 修复后一致（predation 142 / symbiosis 57 / parasitism 6 / conflicts 0 / dead rules 0 / isolated 18）。
+- 结论：**数据修复本身（小数 Social 基线）83 → 3（error 0）**；合并后 `wb_data` 101/101 解析零错，但原型需对 `social` 三字段做 Q12 归一（或主进程裁决 `wb_data` `Social` 改 `Q12`），见 §9.5。

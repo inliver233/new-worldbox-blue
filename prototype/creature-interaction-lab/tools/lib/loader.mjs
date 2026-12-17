@@ -1,8 +1,14 @@
 // loader.mjs — 内容包定位 / 解析 / 规范化 / 内存索引
-// 输入优先顺序（任务书）：
-//   1) E:/新worldbox项目调查/game-worktrees/i6-content/content（若存在：creatures/rules/biomes/lore/manifest）；
-//      若 content-batch2 已落盘（game-worktrees/content-batch2/content/creatures/batch2）则一并合并；
-//   2) 否则回退 synthesis/blueprint/data/{creatures.sample.ron,rules.sample.ron}（样例精简语义，mode='sample-fallback'）。
+// 输入优先顺序：
+//   1) E:/新worldbox项目调查/game-worktrees/content-batch2/content —— 若已并入 batch1+batch2
+//      （creatures/batch1 与 creatures/batch2 同时存在：合并态完整包 101 物种、Q12 整数 social），
+//      作为唯一 root 使用（避免与旧 i6-content batch1 重复/混用旧小数 social）；
+//   2) 否则 E:/新worldbox项目调查/game-worktrees/i6-content/content（若存在）为主根，
+//      content-batch2 仅当 creatures/batch2 已落盘时并入；
+//   3) E:/新worldbox项目调查/game/content（若含 creatures/）；
+//   4) 否则回退 synthesis/blueprint/data/{creatures.sample.ron,rules.sample.ron}（样例精简语义，mode='sample-fallback'）。
+// 字段单位：social.{cohesion,separation,alignment} 在内容 RON 中为 Q12 原始整数（0..=4096，schema i32），
+//   规范化为 value = raw / 4096（∈[0,1]）；原始值保留在 *_q12 字段供断言校验。
 // 零 npm 依赖。所有路径基于 PROTOTYPE_ROOT 推导，不写 C 盘。
 
 import fs from 'node:fs';
@@ -34,6 +40,9 @@ export const OUT_DIR = path.join(PROTOTYPE_ROOT, 'out');
 export const RESULTS_DIR = path.join(PROTOTYPE_ROOT, 'results');
 
 const LOD_MAP = { Stat: 0, Herd: 1, Individual: 2, Hero: 3 };
+/** Q12 fixed-point scale: content stores raw i32; value = raw / Q12_SCALE (∈[0,1] ⇔ raw∈[0,4096]). */
+export const Q12_SCALE = 4096;
+export const q12ToUnit = (raw) => raw / Q12_SCALE;
 
 /** Candidate content roots, in merge order. Existence is checked by caller. */
 export function candidateRoots() {
@@ -322,16 +331,26 @@ function normalizeCreature(node, file, parseWarnings) {
       stride_m: num(fields(f.locomotion).stride_m, NaN),
       altitude_max: num(fields(f.locomotion).altitude_max, NaN),
     },
-    social: {
-      group: enumName(fields(f.social).group, null),
-      group_size: tupleNums(fields(f.social).group_size),
-      cohesion: num(fields(f.social).cohesion, NaN),
-      separation: num(fields(f.social).separation, NaN),
-      alignment: num(fields(f.social).alignment, NaN),
-      territorial: bool(fields(f.social).territorial, undefined),
-      fear_range: num(fields(f.social).fear_range, NaN),
-      leader: bool(fields(f.social).leader, undefined),
-    },
+    social: (() => {
+      const soc = fields(f.social);
+      const cohesionQ12 = num(soc.cohesion, NaN);
+      const separationQ12 = num(soc.separation, NaN);
+      const alignmentQ12 = num(soc.alignment, NaN);
+      return {
+        group: enumName(soc.group, null),
+        group_size: tupleNums(soc.group_size),
+        // Q12 原始整数（内容/ schema i32；0..=4096）+ 归一化视图 value = raw / 4096
+        cohesion_q12: cohesionQ12,
+        separation_q12: separationQ12,
+        alignment_q12: alignmentQ12,
+        cohesion: q12ToUnit(cohesionQ12),
+        separation: q12ToUnit(separationQ12),
+        alignment: q12ToUnit(alignmentQ12),
+        territorial: bool(soc.territorial, undefined),
+        fear_range: num(soc.fear_range, NaN),
+        leader: bool(soc.leader, undefined),
+      };
+    })(),
     perception: {
       sight_cells: num(per.sight_cells, NaN),
       hearing_cells: num(per.hearing_cells, NaN),
@@ -540,10 +559,17 @@ export function loadContent(opts = {}) {
   } else if (opts.forceSample) {
     roots.push(cand.sampleDir);
   } else {
-    // 主包 i6-content；content-batch2 仅当其 creatures/batch2 已落盘时才并入（任务书条件）
-    if (fs.existsSync(cand.primary)) roots.push(cand.primary);
-    if (fs.existsSync(path.join(cand.batch2, 'creatures', 'batch2'))) roots.push(cand.batch2);
-    if (fs.existsSync(path.join(cand.game, 'creatures'))) roots.push(cand.game);
+    // 根优先级：合并态 content-batch2（batch1+batch2 同时存在）单根使用；否则 i6-content 主根 + batch2 并入
+    const mergedBatch2 =
+      fs.existsSync(path.join(cand.batch2, 'creatures', 'batch1')) &&
+      fs.existsSync(path.join(cand.batch2, 'creatures', 'batch2'));
+    if (mergedBatch2) {
+      roots.push(cand.batch2);
+    } else {
+      if (fs.existsSync(cand.primary)) roots.push(cand.primary);
+      if (fs.existsSync(path.join(cand.batch2, 'creatures', 'batch2'))) roots.push(cand.batch2);
+      if (fs.existsSync(path.join(cand.game, 'creatures'))) roots.push(cand.game);
+    }
     if (!roots.length) roots.push(cand.sampleDir);
   }
 

@@ -102,7 +102,7 @@
 | §8 L501 前后 | 写入 `StateHash`≠`world_hash` 与 `HashCadence`（默认 400 tick/命令驱动；1024² 23.2 ms、2048² 93.7 ms、`PartsHash` 23.6 ms；禁止每 50 tick 全图、禁止全图逐字节 FNV）；P99 不计全图哈希 tick；mini-sim-demo 17.44 ms 诚实说明（未登记 EV-P36+，不得引用为验收数字）；`C-01/INV-09` 懒层哈希规范化 | M-08-2；R0-OPEN-11；D-23-15 |
 | §8 覆盖表 facts 行 | 注明诊断类 `Fact`（`ModFault`/`ModBudgetExceeded`/`ModChannelRejected`/`DataHotReloaded`）标 `#[mp_checksum_excluded]` 不进 `world_hash` 进 `file_hash`（D-23-15） | 任务 12 第 4 项；M-08-4 |
 | §11 证据表 L624 | CONTRACTS-R0 行号范围更新为 v0.3 现行（`19-163,165-458,460-623,625-774`）；新增 M-08-2/D-23-15/原型行 | V-12 |
-| 旧相对链接 15 处 | `[current-architecture.md](../research/current-architecture.md)` 等 → 行内代码前作路径（`docs/research/current-architecture.md`（前作）等），不再断链 | 任务 12 第 2 项；audit broken_link 13→0 |
+| 旧相对链接 15 处 | `[current-architecture.md]（旧路径 ../research/current-architecture.md）` 等 → 行内代码前作路径（`docs/research/current-architecture.md`（前作）等），不再断链 | 任务 12 第 2 项；audit broken_link 13→0 |
 | §13.3 L709 | 旧估“1–3 ms/次” → save-bench 实测 23.2/93.7 ms + M-08-2 频率口径 | M-08-2；`prototype-results-save.md` |
 | §12 D-12-02 | BL-C-26 23–28 标 `deprecated in R0 v0.2，作废` | 任务 12 第 2 项 |
 | §14 开放 #1/#2/#5 | #1 关闭（R0 v0.2）；#2 关闭（段号统一；子区命名待 v0.3）；#5 关闭（M-08-2） | V-09；任务 |

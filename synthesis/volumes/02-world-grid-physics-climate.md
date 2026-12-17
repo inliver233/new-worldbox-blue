@@ -919,7 +919,7 @@ pub struct OverlayDesc { pub id: OverlayId, pub kind: OverlayKind, pub source: F
 | 4 | 03 §4.8 温度 / 04 §2.1 | 03 `lapse=0.35 ℃/m` vs 04 “每 100 m 降 6.5 ℃”；两套海洋保温 | 统一 `temperature()`；`lapse_c_per_m=0.35` 单源（文档写明“压缩高程等效”）；`sea_blend` 统一；删 04 的 6.5 ℃/100 m | D-01/D-08 衍生；WG-07/19 |
 | 5 | 03 §4.9 雨影 / 04 §2.3 | 两套雨影算法（亏缺累加 vs vapor 模型） | 唯一 `wb_world::climate::sweep_line`（04 模型）；`old_shadow` 参数；03 §4.9 改调用；负号统一（`moist = … − shadow_s`） | C-03/D-03；WG-08/21 |
 | 6 | 03 §4.9 / 04 §2.2 湿度 | 03 公式与 04 `biome.base_moist` 双重计湿、符号相反 | 删除 `base_moist` 参与计算；`moist = moist_base + bonuses − shadow_s`；动态项直接加减 `moist` | D-04；WG-20/33 |
-| 7 | 04 §1.2 每格预算 | “再加 4 B 合计 16 B 正好触顶”（实际 02+03+04=20 B，加 08=25 B） | 改为引用热层注册表：`state` 入热层、`grazed/recover` 入 64×64 懒分配 `EcoDynamic`、`shadow` 派生、`river_flow` 删除；删“再加 4 B”表述 | C-01/A-01；WG-17 |
+| 7 | 04 §1.2 每格预算 | “再加 4 B 合计 16 B 正好触顶”（实际 02+03+04=20 B，加 08=25 B） | 改为引用热层注册表：`state` 入热层、`grazed/recover` 入 64×64 懒分配 `EcoDynamic`、`shadow` 派生、`river_flow` 删除；删“再加 4 B”表述 | 裁决 A-01；WG-17 |
 | 8 | 04 §2.4 风场 | `hash(seed,"wind")` 四选一 | 改 `worldgen.ron/climate.ron` 的 `wind.dir`（默认 West）入 `WorldHeader`；运行时走 `WIND`（0x008B，周期 8 tick Hash，`derive_seed` 固定 salt）；块 ±30° 摆动只影响火/气味 | 〔R0:C-02/SYS-008B、HASH-01〕；C-03 |
 | 9 | 04 §3.2 河流流量 | `flow 0–4` 等级；“切断河道不恢复，下游每 400 tick 水位 −1” | 删除旧规则；消费 `flow_dir` 低 5 位 + `RiverClass`；编辑一律 `rehydro`；运行时只做游泳/航行/结冰修正 | C-03/D-01；WG-26 |
 | 10 | 04 §4.3 火蔓延 | `powf(1.5)`、`f32` 与 `u01` 比较 | `SPREAD_LUT[256]` + 千分比 `chance`；风/斜角整数权重；`moist/grazed` 线性整数项 | C-02；WG-28 |

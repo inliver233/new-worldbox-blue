@@ -1,6 +1,6 @@
 # 蓝图工程共享上下文（SHARED_CONTEXT）——所有子进程开工前必读
 
-> 本文件由主进程维护，是所有子进程之间的**信息同步单点**：已锁定的方向、技术栈、约束、禁止事项与开放问题。子进程**不得直接修改本文件**；需要补充/纠错时写入 `synthesis/blueprint/INBOX.md`（追加式），由主进程定期合入本文件并在 `synthesis/blueprint/iteration-log.md` 留痕。最后更新：2026-12-17。
+> 本文件由主进程维护，是所有子进程之间的**信息同步单点**：已锁定的方向、技术栈、约束、禁止事项与开放问题。子进程**不得直接修改本文件**；需要补充/纠错时写入 `synthesis/blueprint/INBOX.md`（追加式），由主进程定期合入本文件并在 `synthesis/blueprint/iteration-log.md` 留痕。最后更新：2026-12-18。
 
 ## 0. 主进程统筹原则
 
@@ -36,6 +36,8 @@
 
 ## 4. 开放问题（待裁决，最新状态看 INBOX）
 
+> **2026-12-18 注（patrol-f r1 复核）**：Q1–Q6 均已在后续裁决/章节中闭合，以下保留原文作历史——Q1 见 02 §3.1（三层混合：场层+实体层+视图层，内核禁用 `bevy_ecs`/`hecs`/`shipyard`）；Q2 见 10/25 章与 R0 `C-03/BEVY-01`（Bevy `=0.20.1` 视图层，CPU 权威）；Q3 见 02/20 章与 R0 `C-03/CRATE-03`（RON 内容 DSL）；Q4 见 23 章与 `C-03/NET-01`（锁步/权威主机可切换，P2 预留）；Q5 见 24 章与 R0 `C-03/CRATE-12`（可选、离线可复现）；Q6 见 R0 `C-04/TIER-01..04`（512²/1024²/2048²/压力档）。最新以 `CONTRACTS-R0.md` v0.3.2 与各 owner 章为准。
+
 - Q1 模拟内核是否采用 ECS（bevy_ecs 独立使用 / 自研 SoA / 混合）——等 ext-research-sim-foundations 与专题 04。
 - Q2 渲染路径：Bevy 默认 2D vs 自定义 wgpu 管线——等 ext-research-rendering 与原型。
 - Q3 内容数据格式：RON/TOML/JSON + 代码生成？——等内容研究定稿。
@@ -45,7 +47,7 @@
 
 ## 5. 主进程已裁决事项（最新在前；详见 `synthesis/CONFLICT_ADJUDICATION.md`）
 
-- **A-01 每格 16 B 热层注册表**：`state` 为火/冰唯一权威，`flags` 移除火/冰位；`grazed/recover` 入暖层；`shadow` 派生；删 `river_flow`（`flow_dir`+`RiverClass`）；`rsv→state`。总预算 16 B/格（1024²=16 MiB、2048²=64 MiB）。热层新增字段须改注册表与 `size_of` 断言。
+- **A-01 每格 16 B 热层注册表**：`state` 为火/冰唯一权威，`flags` 移除火/冰位；`grazed/recover` 入暖层；`shadow` 派生；删 `river_flow`（`flow_dir`+`RiverClass`）；字段布局已由 R0 v0.3.2 `C-01/H-01..H-12` 冻结为 12 字段零填充 16 B（`biome@0, resource@1, elev@2–3, water@4, moist@5, temp@6, veg@7, tree@8, flags@9, flow_dir@10, state@11, owner@12–15`；`state` 位 0–1 火/2–3 冰/4–7 演替阶段，见 `C-01/STATE`；旧 10/11 字段与 `rsv` 措辞作废）。总预算 16 B/格（1024²=16 MiB、2048²=64 MiB）。热层新增字段须改注册表与 `size_of` 断言。
 - **A-02 元素层为稀疏覆盖层**：主世界不做全图落沙/气压；第 19 章稀疏元素覆盖层（4 B/格，仅活跃 32×32 块，4 KiB/块），crate `wb_world::elem`，火/水以 04 章 `Burns`/`water` 为权威，经 `HeatSources`/`water`/`Burns` 三接口交互；GPU 仅视觉。
 - **A-03 尺度换算**：1 格=4 m、10 tick/s → `p = v(m/s)/40` 概率门/冷却；任何“每 tick 扩散一格”必须附换算依据。
 
@@ -168,8 +170,13 @@
 ## 15. 主进程裁决 · 哈希单源与元素/存档口径（M-14，2026-12-18；依据 R2 E 组 E2-01 与 i1-wbhash 审校）
 
 - **① blake3 单源** = `wb_core::blake3`（i1-wbblake3 `af70113`，官方 105 向量、~900 MiB/s）；`wb_world::hash` 与 `wb_save` 的临时/自写哈希在合并时统一改引 `wb_core::blake3`，删除重复实现（过渡期允许存在但须标注待切换）。
-- **② 哈希纯类型单源** = `wb_api`（`StateHash`/`PartsHash`/`HashCadence`/`FirstDivergence` 等）；**实现单源** = `wb_world::hash`（`world_hash`/`StateHash` 增量缓存/`HashCadence` 调度逻辑）；`wb_save` 只引用 `wb_world::hash`（或 `wb_api` 类型），不再自建同名 `HashCadence`/`StateHash`。`world_hash` 全图默认每 400 tick 或命令驱动、`StateHash` 每 50 tick（M-08-2）。
-- **③ 18C / HeatSources 存档段**：以 R0 v0.3.2（apply-master-rulings-r2 在写）为准——`HeatSources` → 18C；`ElemChunkRec`/`FieldBlockRec`/`BridgeRec` + `elem_backlog_cursor` 入 18C/`chunks_state`。
+- **② 哈希纯类型单源** = `wb_api`（`StateHash`/`PartsHash` 等）；**节奏类型单源** = `wb_core::hash::HashCadence`（`wb_save` 重导出；工作区唯一 `HashCadence`）；**实现单源** = `wb_world::hash`（`world_layer_hash`/`LightStateHash`/`StateHashCache`/`HashSchedule`；`wb_save::world_hash` 为唯一对外全图 `world_hash`（`WBH2`），`wb_save::blake3` 已为 `wb_core::blake3` 薄重导出）。`world_hash` 全图默认每 400 tick 或命令驱动、`StateHash` 每 50 tick（M-08-2）。**2026-12-18 晚复核（i1-wbhash `d7f7d78` 已合）**：`wb_world::hash` 已落盘，`wb_save` 不再自建 `HashCadence`；**剩余多源/待切**（open，转派生任务）：① `wb_data` 仍直依赖外部 `blake3 = "=1.8.9"` crate（`wb_data/src/hash.rs` 直接调用，`wb_mod::hash` 经 `wb_data::hash::blake3_32`），待切 `wb_core::blake3` 并删外部依赖；② `wb_world::gen::hash::Hasher256` 仍是生成期草案 256 位哈希（待切 `wb_core::blake3` 并 bump `GEN_VERSION` 重录金值）；③ `wb_narrative::hash` 经 `wb_save::blake3` 薄重导出（同一实现，可择机直引 `wb_core::blake3`）。
+- **③ 18C / HeatSources 存档段**：以 R0 v0.3.2（已落盘，2026-12-18）为准——`HeatSources` → 18C；`ElemChunkRec`/`FieldBlockRec`/`BridgeRec` + `elem_backlog_cursor` 入 18C/`chunks_state`。
 - **④ 19 章 2b 超预算**（64k dense 4.96 ms vs 0.25/0.50 ms）为已知差距：默认活跃元素上限 16k + 分块轮转/欠账 + DEG 降级；64k 仅压力测试，R0 v0.3.2/v0.4 按实测重估预算（暂不改冻结数字，标待裁）。
 - 落点：27 章台账同步登记；相关实现任务（i1-wbhash / i1-wbblake3 / i4-wbsave / 19 章 2b 优化）按此执行。
 
+## 16. 主进程裁决索引 · M-12 / M-13 与 M-13 命名消歧（2026-12-18；patrol-f r1 回填）
+
+- **M-12**：在 `synthesis/` 中未找到独立裁决节/定义（截至 2026-12-18 复核）；编号保留，若需引用请向主进程确认。凡 `M-12` 字样多为美术指标（`M-01…M-28`，25 章/ART 规范）或测试族 `M-12-*`，与主进程裁决无关。
+- **M-13**（主进程裁决批次，2026-12-18）：对 R2 台账 NEEDS-MASTER 条目的批量裁决（全部采纳各条建议/默认方案），落盘见 `synthesis/qa/master-rulings-m13-log.md` 与 `CONTRACTS-R0.md` v0.3.2（`R0-DEC-24`、§6.1 变更记录）；覆盖 R2I-0059/0060/0094/0112/0141/0143/0158/0171/0172/0175/0189 等 11 条。
+- **命名约定（与 27 章 `K2-62` 一致）**：主进程裁决用连字符 `M-xx`（`M-01…M-14`）；旧里程碑压测节点用 `Mxx`（如 `M13 压测`）；美术指标为 `M-01…M-28`（带“美术指标”限定）；章节测试族为 `M-<NN>-xx`；裸写 `M-xx` 必须带限定词。

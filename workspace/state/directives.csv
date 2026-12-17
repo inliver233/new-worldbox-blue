@@ -40,3 +40,4 @@ D38,2026-12-18,用户消息,"游戏性/画面/代码规范质量与拓展性/结
 D39,2026-12-18,用户消息,"常设架构/健康度巡检制度：单独分配审校子进程，周期性严格检查整个项目的架构/框架/分层/模块/可维护性/整体稳定性（文档蓝图+游戏代码双仓）；检查→建议→修改→复验闭环，经常进行；规则见 synthesis/ops/ARCH_HEALTH_PATROL.md",synthesis/ops/ARCH_HEALTH_PATROL.md；queue.md 常设巡检,active
 D40,2026-12-18,用户消息,"游戏必须真正可玩：完整统一可玩整体（参考RimWorld/Rain World/WorldBox/Dwarf Fortress），严禁技术demo/测试大拼接；画面要求高；层与层解耦以便局部被审出问题快速敏捷替换修改；每个合并服务整体可玩闭环，不以demo数量充当进度",GAME_DEV_REQUIREMENTS.md D40 可玩性铁律；queue.md V0 垂直切片,active
 D41,2026-12-18,用户消息,"主进程自设并发上限37→34子进程（仅约束主进程派发数量，不改settings.json/CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS设置）；在飞任务自然完成，不再按37补满；后续按34槽位调度并优先保留编码/审校/合并/巡检",queue.md 调度口径 34；未改 settings（37）,active
+D42,2026-12-18,用户消息,"敏捷可玩优先：以尽快拿到可玩版本为节拍组织迭代；MVP/最小实现优先、时间盒、避免细节牛角尖与完美主义卡死；不降低质量与目标（靠分层/可替换/技术债记账/后续加固保障）；允许派联网调研子进程学习游戏开发方法论并指导规划","queue.md 敏捷迭代协议；GAME_DEV_REQUIREMENTS §8.6 敏捷 MVP 化原则；ARCH_HEALTH_PATROL 阻塞/非阻塞分诊",active

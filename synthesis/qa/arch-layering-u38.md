@@ -39,7 +39,7 @@
 | crate | 层（R0） | 文件数 | LOC | pub 行 | pub 项明细（mod/use/fn/type/const） | `#[test]` 属性 | 状态 |
 |---|---|---:|---:|---:|---|---:|---|
 | `wb_core` | L0 | 11 | 7,688 | 259 | 10 / 10 / 158 / 28 / 124 | 148 | 已实现（含 `blake3.rs` 1,365 行，7ccccd7 合入） |
-| `wb_api` | L1 | 7 | 2,106 | 227 | 6 / 7 / 17 / 61 / 38 | 13 | 已实现（纯类型+占位，42 处 `TODO(v0.3)`） |
+| `wb_api` | L1 | 7 | 2,106 | 227 | 6 / 7 / 17 / 61 / 38 | 13 | 已实现（纯类型+占位，42 处 `TODO`（41 处为 `TODO(v0.3)`）） |
 | `wb_data` | L1 | 16 | 12,192 | 823 | 16 / 12 / 178 / 102 / 88 | 64 | 已实现（5e37b6e 合入；`validate.rs` 4,056 行） |
 | `wb_world` | L2 | 34 | 26,961 | 1,394 | 23 / 23 / 448 / 80 / 309 | 196 | 已实现（含 `gen`/`elem`/`edit`；`hash` 待合） |
 | `wb_path` | L2 | 8 | 7,014 | 378 | 7 / 8 / 185 / 42 / 67 | 64 | 已实现（`Cell`/`Layer` 仍本地占位） |
@@ -112,7 +112,7 @@ wb_net       → (空占位)
 ### 1.4 各 crate 职责与公开接口（摘要）
 
 - **`wb_core`（L0）**：`ids`（`PermId`/域 ID/`Handle`/`OrderKey`）、`slotmap`、`rng`（`stream`/`derive_seed`/`Pcg32`/`SplitMix64`）、`hash`（FNV/wyhash/mix64/`Digest32`/`Blake3Hasher`/`hash_bytes`）、`blake3`（纯 Rust BLAKE3，`Hasher`/`hash`/`hash_keyed`/`hash_derive_key`）、`fixed(::Q12)`、`math`、`sys`（73 个 `SystemId`+`FreqSpec`/`DEFAULT_FREQ_SPECS`/`Phase`）、`time`、`error`。公开面 259 行 pub；零第三方依赖。问题：`Phase` 在 `wb_core::sys` 与 `wb_sim::phase` 重复；`blake3` 与 `wb_save::blake3` 重复；`CoreError` 使用度低。
-- **`wb_api`（L1）**：6 模块 `ids/view/power/ui/command/content`，`pub use *` 平铺；`WB_API_VERSION=1`。trait：`WorldView`、`ViewSource`、`PowerHandler`、`HookHost`、`SectionWriter`、`SnapshotSource`、`SaveSectionProvider`。无任何生产实现；`SaveError(pub &'static str)` 为占位；`PowerEffects`/`Resolution`/`PreviewState` 零字段；`WorldView` 无分页游标；`CommandKind` 仅 `Power(PowerOp)`；42 处 `TODO(v0.3)`。`content::{SpeciesId,TraitId,Tag,LocaleKey}` 为 `pub String` newtype 占位。
+- **`wb_api`（L1）**：6 模块 `ids/view/power/ui/command/content`，`pub use *` 平铺；`WB_API_VERSION=1`。trait：`WorldView`、`ViewSource`、`PowerHandler`、`HookHost`、`SectionWriter`、`SnapshotSource`、`SaveSectionProvider`。无任何生产实现；`SaveError(pub &'static str)` 为占位；`PowerEffects`/`Resolution`/`PreviewState` 零字段；`WorldView` 无分页游标；`CommandKind` 仅 `Power(PowerOp)`；42 处 `TODO`（41 处为 `TODO(v0.3)`）。`content::{SpeciesId,TraitId,Tag,LocaleKey}` 为 `pub String` newtype 占位。
 - **`wb_data`（L1）**：`schema`（`CreatureDef`/`RuleDef`/`BiomeDef`/`PowerDef`/`GoodDef`/`RecipeDef`/`SpeciesPrototype`/`Registry`）、`dsl`（闭合 `Condition` 51 + `Effect` 51 + `Trigger`）、`load`（Stage 0–5、RON、`load_dir` 使用 `std::fs`）、`validate`（4,056 行、`ContentDiagnostic`）、`index`（倒排/周期桶/`PairCache` Mutex）、`hash`（blake3 分层）、`patch`、`q12`（本地 `Q12`）、`generator`、`api`（桥接 `wb_api`）。依赖 `wb_core/wb_api/serde/ron/blake3`。问题：`std::fs` 入库；`blake3` 直依赖；`Q12` 重复；`validate.rs` 超大；`wb_data::patch::{PatchOp,PatchList,PatchValue}` 与在飞 `wb_mod` 同名。
 - **`wb_world`（L2）**：`terrain`（16 B `TerrainBase`、`Layer` 字段分层枚举）、`chunk`、`grid`（`WorldMap`/`WorldGrid` 别名）、`eco`、`elem`（24 元素表/`ElemChunk`/`FieldPair`/`bridge::{BridgeSink,TileRead,CellCoord}`）、`gen`（17 步管线、`GenOutput`、`world_hash_draft`/`content_hash`、`gen/hash::Hasher256`）、`edit`（`EditState::edit(&mut WorldMap, EditOp)`、`EditLog`、`rehydro_step/full`）。**未实现 `PassGrid for WorldMap`**；`gen` 与 `edit` 是「世界构造/编辑」而非运行期；`pub mod worldgen` 与 `pub use r#gen::*` 形成三重路径。
 - **`wb_path`（L2）**：`PassGrid`（仅 `TestGrid` 实现）、`AStar`/`SparseJob`/`AStarState`、`FlowField`/`FlowCache`、`PathQueue`、`SpatialBuckets`、`RegionIndex`、本地 `Cell`/`Layer` 占位（6 层，待 `wb_api::Layer` 支持）。`queue::tick` 无条件下 `Instant::now()` 仅作遥测。问题：与 `wb_world` 解耦靠 `PassGrid`，但无任何 `WorldMap` 实现，且因 R0 禁止 `wb_world → wb_path`，`wb_world` 无法直接实现该 trait（孤儿规则/依赖方向冲突，需裁决）。
@@ -390,3 +390,327 @@ crates/wb_app/src/
 - **扩展样例 1（新增页面）**：① 新建 `wb_app/src/ui/screens/codex.rs` 实现 `Screen` trait；② 在 `ScreenRegistry` 注册 `ScreenId::Codex` 与 `Route`（菜单入口/快捷键）；③ 加 `lang/*.ron` keys 与 `ui/theme.ron` 样式；④ 在 `router` 声明返回栈；⑤ 写布局/命中/语义测试 + 截图基线。**不改 `wb_sim`/`wb_render`/`wb_api`**（若需新 `CommandKind` 则先走 `wb_api` 版本化）。
 - **扩展样例 2（替换 UI 后端）**：新增 `wb_app::ui::backend_egui` 实现 `UiBackend`，只在 `AppPlugin` 改装配类型（或 debug 开关）；屏幕/面板/widget/状态机/路由/命令出口零改动；用 `NullUiBackend` 的 `UiFrame` 快照对比两后端布局一致（矩形/文本/命中）。
 - **扩展样例 3（新神力/工具栏项）**：`powers.ron` 增条目（含 `icon`/`category`/`params`）+ 图标源 + 本地化；`wb_data` 校验加载；`PowerOp.params` 与 `PowerHandler` 按 `PowerDef` 解释；`toolbar.ron` 由注册表自动派生；不写 Rust（若新增效果原子才走 `wb_data::dsl` 枚举扩展 + `wb_sim` 执行器）。
+---
+
+## 4. 差距清单与整改路线
+
+> 分级：**P0** = 合并前/首个真实功能（V0）前必须解决（架构错误会扩散、或契约/数据格式定错将导致返工）；**P1** = 下个里程碑（M1/V0 后）前解决；**P2** = 后续排期。每条 1 个子任务粒度。
+
+### 4.1 P0（6 项）
+
+| ID | 问题与证据（file:line） | 影响 | 整改方案（子任务） |
+|---|---|---|---|
+| **P0-1** | `wb_api` 7 个跨层 trait 生产实现=0（`wb_api/src/{view,power,command}.rs`；仅测试 `Dummy*`）；`wb_sim/src/lib.rs` 无 `Simulation` 组合根；`wb_headless/src/driver.rs:192` 自建 `SimDriver`，`toy.rs:126` 唯一实现；`wb_app/src/lib.rs:187` `DemoWorld` 实现 `WorldView`；`wb_save/src/fixture.rs:472` `TestSim` 是唯一 `SnapshotSource`；`wb_save` `world_hash` 以 `TestEntity/EventRecord` 为入参（`world_hash.rs:457`） | 无法形成 `Command → 8 阶段 → FrameDelta → View` 端到端数据流；V0 可玩切片、存档/回放/联机/UI 全部被阻塞；各 crate 测试无法对拍真实内核 | 子任务 **A1**：在 `wb_sim` 建 `Simulation`（`WorldMap`+`EditState`+`Scheduler`+`CommandQueue`+`LifeState`+`EconState`+`AiState`+`Story/Events`），实现 `wb_api::{ViewSource,PowerHandler,SaveSectionProvider,SnapshotSource,HookHost}` + 8 阶段 `step()` + `Publish` 子步（`FrameDelta`/`FxEvent` 三缓冲/ArcSwap）；子任务 **A2**：`wb_api::sim` 增 `SimDriver/SimControl`（取代 `wb_headless::SimDriver`），`wb_headless` 写 `SimHeadlessAdapter`（真实驱动，state_hash 用 `wb_api::StateHash`/`wb_core::blake3`），`ToyDriver`/`TestSim`/`DemoWorld` 降级到 `feature = "fixtures"` 或 `examples/` |
+| **P0-2** | BLAKE3/哈希多源：`wb_core/src/blake3.rs` 1,365 行（7ccccd7）vs `wb_save/src/blake3.rs` 自写标量 vs `wb_data/Cargo.toml:22 blake3 = "=1.8.9"` vs `wb_world/src/gen/hash.rs::Hasher256` 草案；`wb_narrative/src/hash.rs:27` 调 `wb_save::blake3::hash`；`wb_save/src/world_hash.rs:133,349,457` 自建 `HashCadence`/`FirstDivergence`/`world_hash`（标签 `WBH1/WBL1`）与待合 `feat/i1-wbhash` 的 `wb_world::hash`（`DOMAIN_WORLD_HASH`+`HASH_SCHEMA_VERSION`+`HashPart`）字节流不同 | 违反 M-14/SHARED_CONTEXT §15/NFR-24；存档、回放、联机 `StateHash` 金值可能对不上；四份 BLAKE3 增维护/性能学（自写标量 ~805 MiB/s vs `wb_core`/SIMD 预期更快） | 子任务 **H1**（合并 `feat/i1-wbhash` 前）：确认 `wb_core::blake3` 为唯一实现；`wb_save` 删除 `src/blake3.rs`（改 `pub use wb_core::blake3` 或 `wb_core::hash::Blake3Hasher`）；`wb_data` 去掉 `blake3` crate 及 CI 白名单；`wb_narrative` 改 `wb_core::blake3::hash`；`wb_world::gen::hash` 切 `wb_core::blake3` 并 bump `GEN_VERSION`/重录金值（R0 变更）。子任务 **H2**：`wb_api` 增 `HashCadence`（统一定义，选 struct 形态）与 `FirstDivergence`（含 `tick/expected/actual/part/detail` 字段超集）；`wb_world::hash` 为唯一 `world_hash`/`StateHash` 实现；`wb_save` 只引用 `wb_api`/`wb_world::hash`，删除自建同名；重录 `wb_save` 金值并更新回放头字段 |
+| **P0-3** | 类型多源：`Layer`×3（`wb_api/src/ids.rs:83` 3 变体 vs `wb_path/src/types.rs:92` 6 层 vs `wb_world/src/terrain.rs:512` 字段分层）；`Cell`×2 + `wb_world/src/elem/bridge.rs:25 CellCoord` + `edit/op.rs CellPos`；`Phase`×2（`wb_core/src/sys.rs:38` vs `wb_sim/src/phase.rs:49`）；`Q12`×2（`wb_core/src/fixed.rs:78` vs `wb_data/src/q12.rs:18`）；`Command`×2（`wb_api/src/command.rs:52` vs `wb_headless/src/scenario_file.rs:99`）；`FirstDivergence`×2（`wb_save/src/world_hash.rs:349` vs `wb_headless/src/report.rs:387`） | 跨 crate 调用需反复 `to_core/from_core`/转换；`wb_api::Layer` 3 变体与 00 §2 / 09 §1.2 六层契约冲突，阻塞 `wb_path` 切换、保存/视图语义不一致 | 子任务 **T1**：`wb_api::ids` 扩 `Layer` 为六层（`Ground=0,Water=1,Bed=2,Air=3,Cave=4,Sky=5`，同步 `Cell::at/idx/layer()` 便利方法）；`wb_path` 删本地 `Cell/Layer` 改 `pub use wb_api::{Cell,Layer}`（或 re-export）；`wb_world::terrain::Layer` 改名 `FieldLayer`（消除同名）；`CellCoord/CellPos` 统一到 `wb_api::Cell` 或 `#[deprecated]` 适配。子任务 **T2**：`wb_sim::phase` 删除本地 `Phase`，`pub use wb_core::sys::Phase`（及常量）；`wb_data::Q12` 改为 `wb_core::Q12` 的 serde 包装（`#[serde(remote)]` 或 `wb_core` 提供 serde feature，需依赖评审）；`wb_headless::scenario_file::Command` 改名 `ScenarioCommand`，`report::FirstDivergence` 改用 `wb_api`/`wb_save` 类型或改 `DivergenceReport` 并文档说明；`wb_sim::command::CommandEnvelope` 别名加 `#[deprecated]`。更新 R0 类型登记簿（需主进程裁决） |
+| **P0-4** | `wb_sim::ai` 平行 DSL（`crates/wb_sim/src/ai/rules.rs:745 Trigger/784 Intent/904 Effect/932 RuleDef/215 Cmp/267 CondAtom/320 Cond/635 EventKind`、`ai/utility.rs:108 Needs`、`ai/life.rs:77 LifeEventKind`）与 `wb_api::Intent`（`command.rs:147`）、`wb_data::dsl::{Trigger:128,Effect:434}`、`wb_data::schema::rule::RuleDef:21`、`wb_sim::life::{needs::Needs:269,events::LifeEventKind:37}` 同名异义；且与 `feat/i6-poli` 的 `LifeEvent`、`feat/i6-story::RelKind` 等冲突 | 违反 C-03「跨 crate 类型以 wb_api/wb_core 为准」、M-04 Q-20-1「wb_data::dsl 为单一真源」；AI 规则无法复用 `wb_data` 加载/校验/哈希；跨模块类型混用风险 | 子任务 **D1**：`wb_sim::ai::rules` 删除自建 `RuleDef/Trigger/Effect/Cond/CondAtom/Cmp` 与 44 条硬编码规则，改用 `wb_data::dsl` + `wb_data::Index::match_event`；`ai::Intent` 映射 `wb_api::Intent`（白名单 `IntentKind`）；`ai::utility::Needs` 与 `life::needs::Needs` 合一（建议以 `life::needs` 为准或 `wb_api` 纯数据）；`ai::life::LifeEventKind` 与 `life::events::LifeEventKind` 合一。子任务 **D2**：`wb_sim::freq` 的 `FreqTable::load_ron` 移入 `wb_data`（解析/校验/`data_hash`），`wb_sim` 接收 `wb_data` 产出的 `FreqTable`；`econ`/`life`/`wx`/`story` 的硬编码表建立 `wb_data` schema 过渡（先 `*Content` 注入 struct，默认值放 `wb_data` 常量；新增内容 0 行 Rust） |
+| **P0-5** | `PassGrid` 归属死锁：`wb_path/src/grid.rs:127` trait 仅 `TestGrid`（:242）实现；`wb_world` 未实现且 R0 `CRATE-05` 禁止 `wb_world→wb_path`、`CRATE-04` 禁止 `wb_path→wb_world` → 无 crate 可为 `WorldMap` 实现 `PassGrid`；`wb_world/src/edit/op.rs CellPos`、`elem/bridge.rs CellCoord` 各自坐标 | 寻路/流场/队列无法跑真实世界；`wb_sim` 规划阶段（阶段 4）无法调用 `PathQueue`；跨层整合必返工 | 子任务 **P1**（需主进程裁决）：方案 A（推荐）将 `PassGrid`/`Mode`/`Profile`/`Adjacency` 移入 `wb_api::path`（R0 类型登记 `[CONTRACT-CHANGE]`），`wb_world` 实现 `wb_api::PassGrid for WorldMap`（暴露 `revision/chunk_revision/stand/step/occludes`），`wb_path` 改依赖 `wb_api`；方案 B 在 `wb_sim::path_adapter` 建 `WorldPassGrid<'a>(&'a WorldMap)` 实现 `wb_path::PassGrid`（不改 R0，`wb_headless` 复用）。同时补 `wb_world` 的只读 `PassGrid` 所需方法 |
+| **P0-6** | UI 抽象缺位：`wb_render/src/ui.rs` 仅布局/度量常量（`UiRect/UiLayout/UiScale/measure_text/UiInstance`）无 trait；`wb_app` 无 `ui/` 模块、无屏幕/面板/输入/主题/i18n；`wb_api/src/ui.rs` 仅有 `Tool/Pickable/Overlay` 占位（`PreviewState/PowerEffects/Resolution` 零字段）；无 `UiBackend/UiFrame/UiAction/ScreenRegistry/UiState/ViewModel` | 若直接写 Bevy 页面，UI 逻辑会与 `wb_app`/模拟/渲染耦合，后续不可替换、不可测试、不可热更新（违反 U38/NFR-08/NFR-07） | 子任务 **U1**：在 `wb_app::ui` 落骨架（`UiState`/`UiAction`/`UiFrame`/`UiBackend`/`ScreenRegistry`/`PanelRegistry`/`WidgetRegistry`/`Theme`/`I18n`）+ `NullUiBackend`/`BevyUiBackend` 空实现 + 布局与命中测试；`wb_render::ui` 收窄为渲染布局数据；`wb_api::ui` 补 `ScreenId`/`PanelId`/`UiAction`（若允许）与 `PowerPreview/PowerEffects/Resolution` 字段（按 11/21 章）；所有 UI 只读 `WorldView`/只发 `Command`（独立审校验证） |
+
+### 4.2 P1（14 项）
+
+| ID | 问题与证据 | 整改（子任务粒度） |
+|---|---|---|
+| P1-1 | 空壳依赖边：`wb_sim` 的 `use wb_data as _; use wb_path as _; use wb_world as _;`（`wb_sim/src/lib.rs:80-83`）、`wb_save` 的 `use wb_data as _;`（lib.rs:70）、`wb_headless` 6 条（lib.rs:84-89）、`wb_render`/`wb_app` 的 `wb_core` 空壳、`wb_mod/wb_net` 占位 | 建 `docs/HOLLOW_EDGES.md` 清单+到期日；CI 输出「声明未使用」报告（不阻断）；合并真实调用时移除 `as _`；里程碑评审清理 |
+| P1-2 | `wb_data/src/load.rs:36` `use std::fs;`（`read_dir/load_dir` 直接 I/O）；`wb_data` 作为 L1 纯数据层却在库内读文件 | 子任务 **C1**：在 `wb_api::content`（或 `wb_data::source`）定 `ContentSource` trait + `SourceSet` 实现；`wb_data::load_sources` 纯函数；`FsContentSource` 放宿主（`wb_headless`/`wb_app`）或 `wb_data` 的 `fs` feature；支持多根（`content/` + `crates/wb_data/data` + Mod overlay） |
+| P1-3 | 内容硬编码在 `wb_sim`：`econ/{goods,recipe,market,settlement}` 常量表（`GOOD_COUNT=16`、`RECIPES`、`BASE_PRICE_Q12`、`SPECIALTIES`）、`life` needs/mood/thought 表、`ai::rules::RULES`、在飞 `wx` `WEATHER_DEFS/HAZARD_DEFS`、`story` 模式；`freq.ron` 解析在 `wb_sim` | 子任务 **C2**：为 econ/life/ai/wx/story 定义 `wb_data` schema + RON（`economy.ron`/`recipes.ron`/`life.ron`/`rules.ron`/`weather.ron`/`story_patterns.ron`）与默认值生成；`wb_sim` 改为注入 `ContentRegistry`/`EconomyContent` 等只读表；`wb_data::validate` 覆盖引用/范围；新增内容 0 行 Rust 验收（R-24） |
+| P1-4 | `wb_headless` 占位：`driver.rs:192 SimDriver::state_hash()->u64`、`toy.rs`/`report.rs` FNV-1a 128 的 `data_hash/content_hash/rule_hash/fixture_sha256`；`report.rs:387 FirstDivergence` 自建；`scenario_file.rs:99 Command` 自建 | 子任务 **A3**：真实 `SimHeadlessAdapter`（P0-1 后），`state_hash` 用 `wb_api::StateHash`（32 B + parts），哈希用 `wb_core::blake3`/`wb_data` 哈希；`FirstDivergence` 统一；`ScenarioFile` 命令映射到 `wb_api::Command`（保留 scenario DSL 但命名为 `ScenarioCommand`）；`ToyDriver` 仅测试 feature |
+| P1-5 | `wb_world/src/gen/hash.rs` `Hasher256` 为草案（非 BLAKE3），`gen::steps_final` 的 `content_hash/world_hash_draft` 与 `gen_version=2` 金值绑定；`wb_world` 三重导出路径（`r#gen`/`worldgen`/根 `pub use`） | 子任务 **H3**：gen 哈希切 `wb_core::blake3`，`GEN_VERSION` +1，重录金值/报告；`worldgen` 别名只保留一个规范路径；`gen` 相关导出收窄 |
+| P1-6 | `wb_narrative/src/hash.rs:27` 调 `wb_save::blake3::hash`（仅此一处使用 `wb_save`）；`wb_narrative` 公共 421 行 pub、`value` 自建 JSON | 子任务 **H4**：改 `wb_core::blake3::hash`；`wb_save` 仅保留 segment 21/22 编解码（后续）；`NarratorProvider` 注入保留；`value` JSON 标为内部（`pub(crate)` 或 `#[doc(hidden)]`） |
+| P1-7 | `wb_render` 膨胀（18,277 LOC、25 文件、1,207 pub 行；混合相机/瓦片/实例/光照/动画/UI 布局/音频导演/图集/着色器）；与 `feat/i5-atlas` 的 `atlas.rs` vs `atlas/`、`Anim*` 重复；`audio/cue.rs CueKind` 与 `wb_api::CueKind` 同名；无 `feature` 门控 | 子任务 **R1**：合并 `feat/i5-atlas` 前统一 `atlas` 模块形态与 `Anim*` 单一来源；`audio`/`atlas` 加 `feature`（默认开）；`pub mod` 收窄为 facade；`audio::cue::CueKind` 改名 `AudioCueKind`；为 `wb_render` 补 `Renderer`/`RenderPassId` 契约（见 §2.2）与 `feature "cpu-only"` 保证零第三方 |
+| P1-8 | `wb_save` 生产 API 暴露测试夹具/旧签名：`lib.rs:97 pub use fixture::TestSim`、`pub mod fixture/replay::ReplaySim`、`world_hash(meta,grid,&[TestEntity],&[EventRecord],domain)`、`pub mod blake3` | 子任务 **S1**：`fixture/TestSim/ReplaySim` 移 `#[cfg(any(test, feature="fixtures"))]`；`world_hash` 改以 `SaveSectionProvider`/`HashPart`/`WorldView` 为输入或移入测试支撑；`SaveCodec` trait 定义；`blake3` 删除（P0-2） |
+| P1-9 | 错误处理不统一：`wb_api::SaveError(pub &'static str)` 占位；`wb_save::{LoadError,BuildError,ReplayError}`、`wb_data::ContentDiagnostic`、`wb_sim::{FreqTableError,WheelError,LifeAuditError,PoliError(在飞)}`、`wb_world::{WorldError,GenError,EditError}`、`wb_core::CoreError`、`wb_narrative::{GatewayError,ProviderError}`、无统一 `std::error::Error`/上下文；`wb_headless` 自有 JSON 错误报告 | 子任务 **E1**：`wb_api::error` 定 `SaveError` 结构化枚举 + `ViewError`/`ContentError`；各 crate 错误 `#[non_exhaustive] + Display + Error`；补 `From` 映射；CI 脚本检查库内 `unwrap/expect` 与 `Result` 吞错（§5） |
+| P1-10 | `wb_api` 42 处 `TODO`（41 处 `TODO(v0.3)`）占位：`PowerEffects`/`Resolution`/`PreviewState` 零字段、`EntityKind`/`CueKind`/`ToolKind`/`CommandKind`（仅 Power）未定、`WorldView::in_rect/in_radius` 无分页游标、`PowerHandler::apply(&self,&dyn WorldView,...)` 签名缺上下文、`SaveError` 占位；`lib.rs:49-54` 6 条 `pub use *` 通配；`wb_api::content` `pub String` 字段 | 子任务 **K1**：按 11/21/12/23 章补全（`PowerPreview{bbox,circle,affected,refuse}`、`PowerEffects`、`CommandKind` 动作类 Pause/Step/Speed/Order/Spawn/Edit/Save/Undo…、`WorldView` 分页迭代器）；通配重导出改显式列表或保留模块路径；`content` newtype 字段私有化 + 构造器；`WB_API_VERSION` 拆 major/minor |
+| P1-11 | 合并窗口类型碰撞（见 §1.6）：`feat/i6-wx HazardKind/IgniteCause`、`feat/i6-poli Settlement/LifeEvent/ChronicleEntry`、`feat/i6-story RelKind`、`feat/i2-wbmod PatchOp/PatchList/PatchValue/ModSysId`、`feat/i3-wbnet BatchVerdict/CommandEnvelope/HashCadence/Reader/Writer`、`feat/i5-atlas Anim*/JsonValue/Rect`、`feat/i1-wbhash FirstDivergence/HashCadence/StateHash` | 每个分支合并前由实现子进程按「单一 owner」重命名/复用（见 §1.6 表）；增加 CI「跨 crate 同名类型」报告（§5.2） |
+| P1-12 | `wb_path/src/queue.rs:25,682` `std::time::Instant` 在库 `tick` 路径（仅遥测/守卫）；`wb_sim/econ/state.rs` Instant 仅 `#[cfg(test)]`（好）；`wb_world/gen/bench.rs` bin 目标（可接受，建议移 `examples/`） | 子任务 **B1**：`wb_path` 用 `Clock`/`Telemetry` 注入或 `feature = "wall-telemetry"` 隔离；`tick` 默认不读墙钟；bench 移 `examples/` 或保留 bin 但标注 |
+| P1-13 | 文档/规范漂移：`docs/ARCHITECTURE.md` 仍写「I0 占位/12 crate」、`wb_save → wb_core/wb_api/wb_data`（缺 `wb_world`）、未反映 `wb_core::blake3`/`wb_data` 第三方/`wb_render`/`wb_app`/`wb_narrative` 已合；`docs/DEV_STANDARDS.md §2.2` 旧依赖表；无 crate `README.md`；`#![warn(missing_docs)]` 仅 `wb_save/wb_render/wb_app`（`wb_core/wb_api/wb_data/wb_world/wb_sim/wb_path/wb_headless` 无 crate 级 warn，依赖 workspace `missing_docs = "warn"`） | 子任务 **DOC1**：更新 `ARCHITECTURE.md`/`DEV_STANDARDS.md` 到 `d422a0c` 快照（依赖图/度量/第三方/feature）；每个 crate 增 `README.md`（职责/公共 API/依赖/替换指引/测试命令）；全 crate 加 `#![warn(missing_docs)]` 并修警告；`cargo doc --workspace --no-deps` 以 `RUSTDOCFLAGS="-D warnings"` 入 CI（断链） |
+| P1-14 | `pub` 面过大/封装泄漏：`wb_world` 1,394 行 pub（`grid.rs:259 chunks()->&[Chunk]`、`chunk_at`、`active_chunks`、`eco_mut`；根 100+ re-export）；`wb_sim` 2,119 行 pub / 10 个 pub 模块 + 36 条 `pub use`（`ai`/`story` 内部常量全 pub）；`wb_render` 1,207 行 pub / 21 pub mod；`wb_data` 823 行 pub（`validate.rs` 4,056 行 / 178 pub fn）；`wb_save` 503 行 pub | 子任务 **M1**：以「每 crate 一个精选 `facade` + 子模块 `pub(crate)`」收窄；`wb_world` 只读视图改 `&Chunk` 迭代/`chunk_at`；`wb_sim` 根 `pub use` 改为显式白名单；`wb_render` `pub mod` 改 `pub(crate) mod`（导出仅经根）；`wb_data::validate` 内部 helper 降 `pub(crate)`；给出「public API 清单」`docs/API_SURFACE.md` |
+
+### 4.3 P2（9 项）
+
+| ID | 问题与证据 | 整改 |
+|---|---|---|
+| P2-1 | 超大文件（DEV_STANDARDS §3.4 建议 ≤800 行）：`wb_sim/src/story/tests.rs` 5,030、`wb_render/src/audio/table.rs` 4,116、`wb_data/src/validate.rs` 4,056、`wb_sim/src/ai/rules.rs` 3,303、`story/event.rs` 2,244、`life/tests.rs` 2,022、`wb_world/gen/tests.rs` 1,958、`wb_headless/scenario_file.rs` 1,926、`audio/tests.rs` 1,854、`wb_world/elem/tests.rs` 1,819 等 | 按职责拆分子模块：`validate/{creature,rule,biome,power,good,recipe,deps}.rs`；`story/event/{log,model}.rs`；`ai/rules/{cond,effect,table}.rs`；测试移 `tests/` 或拆文件；`audio/table` 分表/生成 |
+| P2-2 | `wb_app` 公共面是 demo：`lib.rs` 的 `DemoWorld/generate_atlas/build_scene/run_smoke/常量/hash2/frame_index_for_uv` 全 `pub` | 移 `examples/demo_scene.rs` 或 `feature = "demo_scene"`；`wb_app` 公共仅 `AppConfig/run/AppState`；截图测试用 feature |
+| P2-3 | JSON 实现重复：`wb_headless/src/json.rs`、`wb_narrative/src/value.rs`、在飞 `atlas/json.rs` | 评估在 `wb_core` 提供小 `json` 模块或统一 `Value`（不改 13 crate 列表），先标 `pub(crate)`；或保留但写明边界与测试对拍 |
+| P2-4 | 兼容别名堆积：`WorldGrid = WorldMap`、`CommandEnvelope = Command`、`wb_world::worldgen` 与 `r#gen` 与根 `pub use` 三路径、`wb_save` 双重 `pub use wb_api::{PartsHash,StateHash}` | 规范路径唯一；别名标 `#[deprecated]` + 迁移清单；下一个 major 清理 |
+| P2-5 | lint 配置偏弱：workspace 仅 `unsafe_code=forbid, missing_docs=warn`；`clippy::too_many_arguments` 多处局部 allow（`wb_path/flow.rs`×3、`spatial.rs`×3、`wb_data/generator.rs`×2、`wb_world/elem/step.rs`×4 等）；无 `unwrap_used/expect_used/panic/wildcard_imports/unreachable_pub` | `[workspace.lints.clippy]` 加 `unwrap_used="warn"`、`expect_used="warn"`、`panic="warn"`、`unreachable_pub="warn"`、`wildcard_imports="warn"`、`module_name_repetitions="allow"`（按 crate 逐级收紧）；`too_many_arguments` allow 要求注释理由（已有若干）并逐步拆分 |
+| P2-6 | 测试/bench 归位：`wb_world/gen/bench.rs` 作为 `[[bin]]` 嵌在 lib crate（`Cargo.toml`），`wb_sim/econ/bench.rs`、`life/tests.rs`、`story/tests.rs` 内嵌大测试；`wb_headless::toy` 混在 lib | bench 统一 `examples/` 或 `benches/`；大测试拆分；`ToyDriver` feature gate |
+| P2-7 | `wb_save` `state_hash_light`（采样折叠）与 `wb_world::hash::StateHash`（增量块）两套「轻量 StateHash」语义/命名接近 | 文档明确语义与格式；统一命名（`StateHash` vs `LegacyLightStateHash`）并标 deprecated；只保留 M-14 实现 |
+| P2-8 | `wb_path` 本地 `Cell/Layer` 与 `wb_api` 的过渡期转换散落 | 在 P0-3 统一后删除本地类型；过渡期提供 `From<wb_path::Cell> for wb_api::Cell` 并写 `#[deprecated]`；`Layer` 转换单函数 |
+| P2-9 | crate 级 README/接口说明/替换指引缺失；`ARCHITECTURE.md` 无自动生成依赖图/度量 | 每 crate `README.md`（职责/API/依赖/替换/测试/基准）；`workspace/scripts/gen_arch_metrics.mjs` 从 `cargo metadata` + grep 产出 `docs/ARCH_METRICS.md` 并随 CI 更新（PR diff 检查） |
+
+### 4.4 PR 切分建议（每项 1 个子任务粒度）
+
+| 顺序 | 子任务 ID（建议） | 内容 | 依赖 | 验收 |
+|---:|---|---|---|---|
+| 1 | `arch-p0-hash-unify` | P0-2 H1/H2：`wb_core::blake3` 单源 + `wb_api` 类型 + `wb_world::hash` 唯一实现 + `wb_save`/`wb_data`/`wb_narrative` 切换；合并 `feat/i1-wbhash` 前完成 | 无 | 全仓 `blake3` 实现=1；`cargo tree` 无 `blake3` crate；`world_hash` 金值重录且 `save_load_hash_equiv` 通过；H2 后 `wb_save` 无自建 `HashCadence/FirstDivergence/world_hash` |
+| 2 | `arch-p0-types-unify` | P0-3 T1/T2：`wb_api::Layer` 六层+`Cell` 方法；`wb_path` 改 re-export；`wb_world::terrain::Layer→FieldLayer`；`Phase`/`Q12`/`Command`/`FirstDivergence` 消重；R0 类型登记 | 1 | `wb_path` 无本地 `Cell/Layer`；跨 crate 同名类型清单（脚本）无意外项；`cargo test --workspace` |
+| 3 | `arch-p0-sim-kernel` | P0-1 A1/A2：`wb_sim::Simulation` 组合根 + `wb_api::SimDriver/SimControl` + 真实 `ViewSource/PowerHandler/SaveSectionProvider/SnapshotSource/HookHost` 实现 + `wb_headless` 真实适配；`ToyDriver/DemoWorld/TestSim` 降 feature | 2 | `wb_headless scenario` 跑真实 gen→sim→save→replay；`ViewSource/FrameDelta` 驱动 wb_app Demo 屏；L1 确定性哈希一致 |
+| 4 | `arch-p0-ai-dsl` | P0-4 D1/D2：`wb_sim::ai` 去平行 DSL，改 `wb_data::dsl`/`wb_api::Intent`；`freq.ron` 解析移 `wb_data`；`Needs/LifeEventKind` 合一 | 2 | `wb_sim::ai` 无自有 `RuleDef/Trigger/Effect/CondAtom`；`wb_data` 规则加载→`wb_sim` 求值；同规则同 seed 结果一致 |
+| 5 | `arch-p0-passgrid` | P0-5：R0 裁决后 `PassGrid` 归属与 `wb_world` 实现/适配器 | 2 | `wb_world::WorldMap` 能驱动 `PathQueue`/`AStar`；路径与 `TestGrid` 对拍；`cargo tree` 无禁止边 |
+| 6 | `arch-p0-ui-skeleton` | P0-6 U1：`wb_app::ui` 骨架 + `UiBackend` + `NullUiBackend`/`BevyUiBackend` 空壳 + `ScreenRegistry/PanelRegistry/Theme/I18n`；`wb_render::ui` 收窄；`wb_api::ui` 补类型 | 3（WorldView/SimBridge）+ 2 | 新增一页最小 Boot+MainMenu（无世界）可截图；`NullUiBackend` 布局/命中/语义测试通过；UI 不 `use wb_sim` |
+| 7 | `arch-p1-content-source` | P1-2 C1：`ContentSource` trait + `wb_data` 纯加载 + 宿主 `FsContentSource` | 2 | `wb_data` lib 无 `std::fs`；`wb_headless validate-content` 与测试用 `MemoryContentSource` 通过 |
+| 8 | `arch-p1-content-tables` | P1-3 C2：econ/life/ai/wx/story 表迁 `wb_data` schema/RON + 注入 | 4,7 | 新增一条商品/配方/规则仅改 RON；`data_hash` 变更检测；现有行为金值一致（除显式变更） |
+| 9 | `arch-p1-hash-gen` | P1-5 H3：`wb_world::gen` hash 切 BLAKE3 + `GEN_VERSION` bump + 金值重录 | 1 | 生成金值新录；确定性 L1 通过；报告更新 |
+| 10 | `arch-p1-headless-real` | P1-4 A3：`wb_headless` 真实 driver + 32B `StateHash` + `wb_data` 哈希 + scenario Command 映射 | 3 | `scenario`/`bench` 输出真实指标；`FirstDivergence` 统一；golden 场景通过 |
+| 11 | `arch-p1-save-facade` | P1-8 S1 + P1-9 E1：`wb_save` 夹具 feature 化；`SaveCodec` trait + `SaveError` 结构化 + 错误统一 | 1,3 | `wb_save` 生产 API 无 `TestEntity`；`cargo doc` 无 broken link；错误映射测试 |
+| 12 | `arch-p1-render-slim` | P1-7 R1：合并 `feat/i5-atlas` 前统一 `atlas`/`Anim*`；`audio/atlas` feature；`Renderer/RenderPass` 契约；`CueKind` 改名 | 2 | `wb_render` 零第三方；`cargo tree -p wb_render` 仅 `wb_api/wb_core`；`Renderer` 后端可替换测试 |
+| 13 | `arch-p1-narrative-blake3` | P1-6 H4：`wb_narrative` 改 `wb_core::blake3`；`value` 内部化 | 1 | `wb_narrative` 不再使用 `wb_save::blake3`；测试/金值不变 |
+| 14 | `arch-p1-path-clock` | P1-12 B1：`wb_path::queue` 墙钟隔离（Clock/Telemetry/feature） | 无 | 默认 `tick` 不读 `Instant`；遥测测试通过 |
+| 15 | `arch-p1-docs-surface` | P1-13 DOC1 + P1-14 M1 + P1-1 hollow 清单：文档同步、crate README、`missing_docs` 全开、`pub` 面收窄、空壳边清单、`API_SURFACE.md` | 2–12 | `cargo doc` 0 warning；`check_layering` 报告通过；`HOLLOW_EDGES.md` 登记 |
+| 16 | `arch-p2-batch` | P2 批次：大文件拆分、JSON 统一评估、别名清理、lint 加强、bench 归位、自动度量脚本 | 15 | 每次小 PR 独立过门禁 |
+
+### 4.5 合并窗口立即处理清单
+
+- **`feat/i1-wbhash`**：先执行 P0-2（`wb_core::blake3` 单源、`wb_api` 纯类型 `HashCadence/FirstDivergence`、`wb_world::hash` 唯一实现、`wb_save` 删除自建）；删除分支内自写 `hash/blake3.rs`；重录 `wb_save` 金值/回放头；解决 `HashCadence` struct vs enum 形状冲突（建议统一为 struct，`Every/OnSave/OnCommand/OnCheckpoint` 语义并入 `TickHashScheduler` 开关）。
+- **`feat/i3-wbnet`**：合并前删除本地 `HashCadence/HashKind/StateHash/PlaceholderDigest32/CommandEnvelope/BatchVerdict` 等副本，改 `wb_api`/`wb_sim::command` 类型；确认 `wb_net` 仅依赖 `wb_core/wb_api/wb_save`（R0 允许）且不依赖 `wb_sim` 内部；`Reader/Writer` 与 `wb_save::codec` 合并或改名。
+- **`feat/i2-wbmod`**：`PatchOp/PatchList/PatchValue` 与 `wb_data::patch` 冲突——明确 `wb_mod::PatchOp` 为闭集 overlay 操作并改名 `ModPatchOp`（或复用 `wb_data::patch` 类型）；`ModSysId` 改用 `wb_core::SystemId`；`serde/ron` 依赖补 CI 白名单与 `DEV_STANDARDS §2.4` 登记。
+- **`feat/i5-atlas`**：与 `main` 的 `wb_render/src/atlas.rs` 模块形态冲突——合并前统一为 `atlas/` 或 `atlas.rs`（不能并存）；`AnimState/AnimPlayer/AnimEvent/AnimEventKind` 与 `wb_render/src/anim.rs` 合一；`JsonValue` 与 `wb_headless::json` 统一评估；`wb_render` 仍零第三方/零 Bevy。
+- **`feat/i6-wx`/`feat/i6-poli`/`feat/i6-story`**：合并前解决 §1.6 同名类型（`HazardKind`/`IgniteCause`/`Settlement`/`LifeEvent`/`ChronicleEntry`/`RelKind`）；新内容表放入 `wb_data`（或先注入 struct），不继续加硬编码常量；`wb_sim` 组合根 `Simulation`（A1）统一持有这些子状态。
+- **`feat/i6-eco`/`feat/i6-content`/`feat/content-batch2`**：统一内容根（`content/` 为正式数据；`wb_data/data` 为测试夹具或迁移）；`ContentSource`（C1）支持多根/内存源；`GoodDef/RecipeDef` 与 `wb_sim::econ` 运行态类型映射单一化。
+- **`feat/i6-timeline`/`feat/i6-pipeline-roundtrip`**：在 P0-2/H1-H2 与 A1/A3 之后再合，否则全链路金值会因 hash 单源/真实 driver 变化而重录。
+- **`wb_render`/`wb_data`/`wb_save` 已合入 `main` 部分（4122a55/5e37b6e/1736fc8 等）**：立即按 P1-13 更新 `docs/ARCHITECTURE.md`/`DEV_STANDARDS.md` 与 `deps` 门禁（`wb_data` 的 `blake3` 在 P0-2 移除；`wb_app` 可选 `bevy` 需补白名单/feature 校验）。
+---
+
+## 5. 门禁建议
+
+### 5.1 现有 CI 门禁评估（`.github/workflows/ci.yml`）
+
+已有：`fmt`；`clippy --workspace --all-targets --locked -D warnings`；`test --workspace --locked`；`deps` job（`cargo tree` 内/外部白名单、直接依赖白名单、禁止边传递闭包、`wb_script` 保留名、unsafe 文本扫描）。**缺口**：
+1. `deps` 白名单是静态字符串：`normal_third_party` 含 `blake3`/`ron`/`serde` 等（为 `wb_data`），未含 `bevy`（`wb_app` 的 `bevy_view` 默认关，`cargo tree -e normal` 不启用 optional，故默认能过；但启用 feature 时门禁未覆盖）。
+2. 只检查「声明的直接依赖」是否在允许列，**不检查**空壳边、只读使用边、feature 传播（`wb_render` 是否被间接拖入 bevy 等）。
+3. 不检查类型/符号重复（同名类型、重复 `Layer`/`Phase`/hash）、不检查 `pub` 面、不检查 `std::fs`/`Instant` 越界、不检查 `pub use *` 通配、不检查 `wb_save` 是否使用测试夹具类型。
+4. 不检查文档：无 `cargo doc` 断链、无 crate README、无 `missing_docs` 全量。
+5. 无 `check_layering` 的结构化报告（JSON/Markdown 留痕）；无「合并前 diff 级架构检查」。
+6. `cargo deny`/`cargo audit`/`cargo machete` 仍为注释/未启用（`deny.toml` 待落盘）。
+
+### 5.2 `workspace/scripts/check_layering.mjs` 设计（伪代码 + 规则）
+
+产物：`synthesis/ops/patrols/layering-<date>.json`（机器读）+ `.md`（人读）；退出码：P0 违规 = 1，P1 仅报告不阻断（可 `--strict` 阻断）；每项输出 `{id, level, crate, detail, file?, line?}`。
+
+```js
+#!/usr/bin/env node
+// workspace/scripts/check_layering.mjs — 只读；依赖 cargo metadata + 源码正则 + git ls-files
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+
+const meta = JSON.parse(execFileSync('cargo', ['metadata', '--no-deps', '--format-version', '1', '--offline']));
+const pkgs = new Map(meta.packages.map(p => [p.name, p]));
+
+// 1) R0 允许边矩阵（单一来源：CONTRACTS-R0 §3.1；可解析 markdown 或内嵌常量并断言与 R0 一致）
+const ALLOWED = {
+  wb_core: [], wb_api: ['wb_core'], wb_data: ['wb_core', 'wb_api'],
+  wb_world: ['wb_core', 'wb_api', 'wb_data'], wb_path: ['wb_core', 'wb_api', 'wb_data'],
+  wb_mod: ['wb_core', 'wb_api', 'wb_data'], wb_sim: ['wb_core', 'wb_api', 'wb_world', 'wb_path', 'wb_data'],
+  wb_save: ['wb_core', 'wb_api', 'wb_world', 'wb_data'], wb_net: ['wb_core', 'wb_api', 'wb_save'],
+  wb_narrative: ['wb_core', 'wb_api', 'wb_save'], wb_render: ['wb_core', 'wb_api'],
+  wb_app: ['wb_core', 'wb_api', 'wb_sim', 'wb_save', 'wb_render', 'wb_mod', 'wb_net', 'wb_narrative', 'bevy'],
+  wb_headless: ['wb_core', 'wb_api', 'wb_sim', 'wb_save', 'wb_world', 'wb_path', 'wb_data', 'wb_mod', 'wb_net', 'wb_narrative'],
+};
+const ALLOWED_THIRD_PARTY = { wb_data: ['serde', 'ron', 'blake3'], wb_app: ['bevy'] }; // 目标态：blake3 应移除
+const KERNEL = ['wb_core','wb_api','wb_data','wb_path','wb_world','wb_sim','wb_save','wb_mod','wb_net','wb_narrative'];
+
+function* walk(dir) { /* yield .rs files */ }
+
+const findings = [];
+const add = (level, id, crate, detail, loc) => findings.push({ level, id, crate, detail, ...loc });
+
+// 2) 声明依赖：直接边 ∈ ALLOWED；无环；wb_script 不存在；13 active
+for (const p of pkgs.values()) {
+  for (const d of p.dependencies) {
+    if (d.kind !== null && d.kind !== 'normal') continue;
+    const name = d.name;
+    const isCrate = pkgs.has(name);
+    if (isCrate) {
+      if (!(ALLOWED[p.name] ?? []).includes(name)) add('P0', 'LAY-DEP-01', p.name, `forbidden direct dep -> ${name}`);
+    } else if (!d.optional) {
+      if (!(ALLOWED_THIRD_PARTY[p.name] ?? []).includes(name)) add('P0', 'LAY-DEP-02', p.name, `unapproved third-party ${name}`);
+    } else if (!(ALLOWED_THIRD_PARTY[p.name] ?? []).includes(name)) {
+      add('P1', 'LAY-DEP-03', p.name, `optional third-party ${name} not whitelisted`);
+    }
+  }
+  // 环检测（DFS 声明图）
+}
+
+// 3) 实际使用边 vs 声明（hollow edge）
+for (const p of pkgs.values()) {
+  const used = new Set(), declared = new Set(p.dependencies.filter(d => pkgs.has(d.name) && !d.optional).map(d => d.name));
+  for (const f of walk(`crates/${p.name}/src`)) {
+    const code = stripTests(stripLineComments(fs.readFileSync(f, 'utf8')));
+    for (const m of code.matchAll(/\b(wb_[a-z_]+)::/g)) used.add(m[1]);
+  }
+  for (const d of declared) if (!used.has(d)) add('P1', 'LAY-HOLLOW-01', p.name, `declared but unused in non-test lib: ${d}`);
+  for (const u of used) if (!declared.has(u)) add('P1', 'LAY-UNDECL-01', p.name, `used but not declared: ${u}`);
+  // feature 门控：wb_app 的 bevy 必须 optional；wb_render/wb_core/wb_api 不得依赖 bevy
+}
+
+// 4) 源码级规则（非测试）
+for (const f of allSrcFiles()) {
+  const s = fs.readFileSync(f, 'utf8');
+  if (/^\s*pub use .*\*;/m.test(s)) add('P1', 'LAY-PUB-01', crateOf(f), `glob pub use in ${f}`);
+  if (crateOf(f) is KERNEL) {
+    if (/std::fs|File::|OpenOptions|read_dir/.test(s)) add('P2', 'LAY-IO-01', crateOf(f), `fs in kernel ${f}`);
+    if (/std::time::Instant|SystemTime/.test(s)) add('P2', 'LAY-CLK-01', crateOf(f), `wall clock in kernel ${f}`);
+    if (/Unsafety|unsafe\s*\{/.test(s)) add('P0', 'LAY-SAFE-01', crateOf(f), `unsafe keyword ${f}`);
+  }
+  if (/\.unwrap\(\)|\.expect\(/.test(nonTestPart(s))) add('P2', 'LAY-PANIC-01', crateOf(f), `unwrap/expect in lib ${f}`);
+  const todos = (s.match(/TODO\(v0\.3\)/g) || []).length;
+  if (todos) add('P2', 'LAY-TODO-01', crateOf(f), `TODO(v0.3) × ${todos}`);
+}
+
+// 5) 跨 crate 同名类型（P0/P1 报告）
+// 收集 pub struct/enum/trait/type 名称 → 多 crate 出现 → 输出 name@[crates]（白名单：Error 名/Gate 等）
+
+// 6) 度量输出：files/loc/pub lines/pub mod/use/fn/type/const/#[test]、最大文件 top20、空壳边列表
+fs.writeFileSync(outJson, JSON.stringify({ snapshot: gitHead(), findings, metrics }, null, 2));
+process.exit(findings.some(f => f.level === 'P0') ? 1 : 0);
+```
+
+**规则表（`check_layering` 建议检查项）**：
+
+| 规则 ID | 检查 | 通过标准 | 判级 |
+|---|---|---|---|
+| LAY-DEP-01 | 声明直接依赖 ∈ R0 允许列 | 0 违规 | P0 |
+| LAY-DEP-02 | 非 optional 第三方 ∈ 授予表 | 0 未授予 | P0 |
+| LAY-DEP-03 | optional 第三方/ feature 传播 | `bevy` 仅 `wb_app`+`bevy_view`；`wb_render` 及内核 crate 任何 feature 不见 bevy | P0 |
+| LAY-DEP-04 | 环检测 | DAG | P0 |
+| LAY-DEP-05 | `wb_script` 不存在 | 目录/依赖树无 | P0 |
+| LAY-HOLLOW-01 | 声明未使用（非测试库） | 仅允许 `HOLLOW_EDGES.md` 登记项 | P1 |
+| LAY-UNDECL-01 | 使用了未声明的 crate | 0 | P1 |
+| LAY-PUB-01 | `pub use *` 通配 | 0（或白名单） | P1 |
+| LAY-PUB-02 | 单文件 pub 行 / pub 项阈值 | 报告；> 阈值列出 | P2 |
+| LAY-TYPE-01 | 跨 crate 同名类型 | 仅白名单（如 `Error`/`Config` 需带前缀） | P1/P0 |
+| LAY-IO-01 | 内核 crate `std::fs` | 允许 `wb_data::load` 过渡期登记；最终 0（改 `ContentSource`） | P1 |
+| LAY-CLK-01 | 内核 crate `Instant/SystemTime` | 仅测试/显式 telemetry feature | P2 |
+| LAY-PANIC-01 | 非测试 `unwrap/expect`/`panic!` | 报告；P0 路径 0 | P2（可升 P1） |
+| LAY-TODO-01 | `TODO(v0.3)` 计数 | 只减不增；每里程碑清账 | P2 |
+| LAY-SAFE-01 | `unsafe` | 0（已有 CI） | P0 |
+
+配套：
+- **`workspace/scripts/check_layering.mjs --since <ref>`**：仅报告本次 diff 新增的违规（PR 级阻断）；`--strict` 全量。
+- **CI 新 job `arch`**（非阻断先跑 2 周，再转阻断）：`cargo metadata` + `node workspace/scripts/check_layering.mjs --json`；`RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`；`cargo clippy --workspace --all-targets --locked -D warnings`（已有）。
+- **夜间 job**：`cargo deny check`（`deny.toml`）、`cargo machete`（未用依赖）、`cargo tree -e features` 快照、度量历史对比（`docs/ARCH_METRICS.md` 差值阈值：pub 行不得环比 +15% 无说明）。
+- **合并门禁**：PR 描述必须附「架构影响（依赖/类型/trait/pub 面/UI 边界）」一节；任何 `[CONTRACT-CHANGE]` 需主进程裁决。
+
+### 5.3 clippy / rustc lint / rustdoc 规则
+
+- workspace `[workspace.lints.rust]` 保持 `unsafe_code="forbid"`、`missing_docs="warn"`；全 crate 根加 `#![warn(missing_docs)]`（当前仅 `wb_save`/`wb_render`/`wb_app` 显式有）。
+- 新增 `[workspace.lints.clippy]`（先 warn，逐 crate 收紧到 deny）：`unwrap_used="warn"`, `expect_used="warn"`, `panic="warn"`, `unreachable_pub="warn"`, `wildcard_imports="warn"`, `module_name_repetitions="allow"`, `too_many_arguments="warn"`（保留有理由的局部 allow）；`missing_errors_doc="warn"`, `missing_panics_doc="warn"`（对 `pub fn`）。
+- 测试与库代码分开：库 `#[cfg(not(test))]` 内禁止 `unwrap/expect`（可用 `cfg_attr(test, allow(...))`）；CI 的 `clippy --all-targets -D warnings` 会覆盖。
+- `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`：检查坏 intra-doc link、缺文档；`RUSTDOCFLAGS="--cfg docsrs"` 可选。
+- 依赖治理：`deny.toml`（许可白名单按 `DEV_STANDARDS §2.3`；禁 GPL/AGPL/NC/商业）；`cargo machete` 查未用依赖（空壳边只会在运行时用到、依赖清单中仍「已用」所以 machete 查不出，需 `check_layering` 的 LAY-HOLLOW）。
+- `cargo build --locked` / `--frozen` 确保 lock 一致；工具链固定 1.100.1（已有）。
+
+### 5.4 文档要求（每个 crate README + 接口说明）
+
+- 每个 crate 根 `README.md`（或 `docs/crates/<crate>.md`，但 README 更便于就地阅读）：**职责 / 不变量 / 依赖（允许+禁止+feature）/ 公开 API 地图（模块级）/ 数据与确定性口径 / 如何替换/扩展 / 测试与基准命令 / 已知 open**。当前 `crates/*/README.md` 一个都没有（仅 `lib.rs` 的 `//!` 文档）；建议先给 `wb_api`、`wb_app`、`wb_render`、`wb_save`、`wb_sim` 五个关键 crate 补，再推广。
+- **接口说明**：每个 `pub trait` 必须有「契约 / 实现方 / 消费者 / mock / 版本」文档；每个 `pub fn/struct/enum` 有 `///` 文档（`missing_docs` 警告转 deny）；`# Errors`/`# Panics`/`# Determinism` 章节按 DEV_STANDARDS §3.5。
+- **契约引用一致性**：README/报告中的 `C-03/TYPE-*`/`SAVE-*`/`SystemId`/预算数字必须与 `CONTRACTS-R0.md` 一致（脚本解析 R0 表格对 `wb_core::sys::SystemId` 与 `FREQ_TABLE` 做集合比对，已有 `I1_WBAPI_REPORT` 报告中的方法可脚本化）。
+- **文档自动产出**：`gen_arch_metrics.mjs` → `docs/ARCH_METRICS.md`（crate、LOC、pub 面、依赖图、空壳边、测试数）并随 CI 更新；`ARCHITECTURE.md` 改为引用该产物，避免手写漂移。
+- **审校/报告**：每个合并更新 `docs/I*_REPORT.md`/`I*_FIX_REPORT.md` 的「open 项」状态；`open → 关闭` 需证据；`[CONTRACT-CHANGE]` 走 INBOX。
+
+### 5.5 Review checklist 增项（D38，所有实现审校必检）
+
+在 `COLLAB_WORKFLOW.md` §4 与 `DEV_STANDARDS §10` 的审校清单中新增「架构分层与扩展性（ARCH）」小节，逐项通过/不通过/不适用：
+1. **依赖方向**：本次是否新增/改动 Cargo 依赖或 feature？是否在 R0 允许列内？`check_layering` 结果？是否引入空壳边或可选 bevy 泄漏？
+2. **跨层类型**：新类型放对层了吗（跨 crate 契约在 `wb_api`/`wb_core`，内容定义在 `wb_data`，运行态在 owner crate）？是否与现有同名类型冲突（脚本/人工）？是否更新 R0 类型登记簿？
+3. **接口/trait**：是否通过 trait/消息/只读视图跨层（`WorldView`/`ViewSource`/`Command`/`SaveSectionProvider`/`NarratorProvider`/`AudioBackend`…）？是否有 mock/测试替身？是否可替换（不 `use` 实现内部）？
+4. **命令/只读边界**：是否绕过 `Command` 改模拟状态（UI/渲染/工具/测试夹具）？是否把镜头/UI/墙钟/帧率送进模拟？是否改变 `world_hash` 覆盖？
+5. **pub 面与文档**：新增 `pub` 项是否有 `///` 文档、是否必要、是否可 `pub(crate)`？是否避免 `pub use *`/通配导出？
+6. **数据驱动**：新增内容/规则/神力/建筑/配方是否只改 RON/表？是否把内容常量硬编码进 `wb_sim`/`wb_world`？
+7. **UI 边界**（涉及 wb_app/wb_render）：新页面/面板是否注册到 `ScreenRegistry/PanelRegistry`？是否只读 `ViewModel`/`WorldView`、只发 `Command`/`UiAction`？`UiState` 是否不进存档/哈希？主题/i18n/a11y/缩放/命中规则？是否可通过 `UiBackend` 替换？
+8. **确定性/健壮性**：无浮点/`HashMap` 序/墙钟（遥测除外）/全局态/未登记 RNG；库代码无 `unwrap/expect` 吞错；错误类型带上下文；读档/内容损坏不 panic。
+9. **测试**：新边界有单测/集成/对拍（正/反/边界），且测试能区分错误实现；基准/确定性门禁是否通过；是否新增 `#[ignore]`？
+10. **文档/契约**：README/`ARCHITECTURE.md`/`I*_REPORT.md` 更新；`[CONTRACT-CHANGE]` 走流程；数字带 EV/状态戳。
+
+---
+
+## 6. 与 R0 契约的冲突点（现状与契约不一致，以契约为准）
+
+| # | 现状（证据） | R0/契约要求 | 处置 |
+|---|---|---|---|
+| C1 | `wb_api::ids::Layer` 仅 3 变体（`Ground=0,Sky=1,Cave=2`，`wb_api/src/ids.rs:83`）；`wb_path` 本地 6 层（`types.rs:92`）；`wb_world::terrain::Layer` 为字段分层（`terrain.rs:512`） | 00 §2「`Layer { Ground, Water, Bed, Air, Cave, Sky }`」、09 §1.2 六层；`C-03/ID-05` 由 03/09 表定义；`wb_path` 报告 §10.1 已标阻塞 | **P0-3**：`wb_api::Layer` 扩为六层（值 0..=5），`wb_path` re-export；`wb_world::terrain::Layer` 改名 `FieldLayer`；需 R0 类型登记/`[CONTRACT-CHANGE]` |
+| C2 | 哈希实现/类型多源：`wb_save::blake3`、`wb_data` 依赖 `blake3` crate、`wb_world::gen::hash::Hasher256`；`wb_save::world_hash/HashCadence/FirstDivergence` 与待合 `wb_world::hash` 定义不同；`HashCadence` 不在 `wb_api`（`wb_api/src` 无） | SHARED_CONTEXT §15（M-14）：`wb_core::blake3` 唯一 blake3；`wb_api` 为 `StateHash/PartsHash/HashCadence/FirstDivergence` 纯类型单源；`wb_world::hash` 为 `world_hash`/`StateHash` 增量实现单源；`wb_save` 只引用；R0 v0.3.2（M-14 ③）以及 `C-03/TYPE-17`（`HashCadence` 仅文字提及） | **P0-2**：按 M-14 收口；R0 §3.2/§3.3 补 `HashCadence`/`FirstDivergence` 行并标 owner（`wb_api`） |
+| C3 | `wb_sim::phase::Phase` 与 `wb_core::sys::Phase` 并存（`wb_sim/src/phase.rs:49`）；`wb_data::q12::Q12` 与 `wb_core::fixed::Q12` 并存；`wb_headless::scenario_file::Command` 与 `wb_api::Command` 同名；`wb_save::HashCadence/FirstDivergence` 与 `wb_headless::FirstDivergence` 同名异义 | `C-03/TYPE-*`：跨 crate 类型以 `wb_api`/`wb_core` 为准，禁止各章另起同名类型；00 §2.1「Phase 定义 owner 12 §2 + 代码唯一登记 `wb_core::sys`」；`C-03/TYPE-22` `Cell` 为寻址基础类型 | **P0-3**：删除 `wb_sim::phase::Phase` 改用 `wb_core::Phase`；`Q12` 单一化（`wb_core::Q12` + serde 支持或 `wb_data` 不另立同名类型）；`ScenarioCommand` 改名；`FirstDivergence` 归 `wb_api` |
+| C4 | `wb_sim::ai` 平行 DSL：`RuleDef/Trigger/Effect/CondAtom/Cmp/Intent/Needs/PeriodicBucket/LifeEventKind`（`wb_sim/src/ai/rules.rs:745/784/904/932/215/267/320`，`ai/utility.rs:108`，`ai/life.rs:77`） | `C-03` 类型单一真源；M-04 Q-20-1「规则原子以 `wb_data::dsl::atoms` 为单一真源」；`wb_api::Intent`（TYPE-14）为唯一 Intent；`wb_data::schema::rule::RuleDef`（TYPE 登记） | **P0-4**：`wb_sim::ai` 改为消费 `wb_data::dsl` + `wb_data::Index` + `wb_api::Intent`；删除平行类型/44 条硬编码规则 |
+| C5 | `PassGrid` 无法在 `wb_world` 实现（R0 `CRATE-04` 禁 `wb_path→wb_world`、`CRATE-05` 禁 `wb_world→wb_path`；仅 `TestGrid` 实现） | 09 §3.2 写「`wb_world` 为 `WorldMap` 实现 `PassGrid`」；R0 `C-03/CRATE-*` 未列该 trait 归属 | **P0-5**：R0 裁决——`PassGrid` 移 `wb_api::path`（推荐）或在 `wb_sim` 做 newtype 适配器；在 R0 §3.2 补 trait 行 |
+| C6 | `wb_data::load::{read_dir,load_dir}` 直接 `std::fs`（`wb_data/src/load.rs:36,367-...`） | `docs/ARCHITECTURE.md §4.8`「禁止内核 I/O：wb_sim/wb_world/wb_path/wb_data 不直接读写文件系统或网络；加载归 wb_data 的宿主驱动」；R0 `CRATE-03`「不得在加载期持世界」；00 铁律 7.1「加载归 wb_data 宿主驱动」 | **P1-2**：`ContentSource` trait + 宿主 `FsContentSource`；`wb_data::load_sources` 纯；ARCHITECTURE §4.8 与 R0 措辞同步澄清（`wb_data` 不直接 IO，宿主驱动） |
+| C7 | `wb_save` 公共 API 以 `TestEntity`/`EventRecord`/`TestSim`/`ReplaySim` 为签名（`world_hash.rs:457`、`replay.rs:662`、`fixture.rs:472`、`lib.rs:97`）；`wb_headless` `SimDriver::state_hash()->u64`、FNV-1a 128 占位 | `C-03/TYPE-17` `StateHash`（32 B blake3 + `PartsHash`）；`C-03/TYPE-18` `SnapshotSource`；`C-03/TYPE-20` `SaveSectionProvider`；M-14 单源；`C-03/CRATE-10` `wb_save` 由 provider 取模拟段 | **P1-8/P1-4**：生产 API 改 `SaveSectionProvider`/`HashPart`/`wb_api::StateHash`；测试夹具 feature 化；`wb_headless` 真实 driver |
+| C8 | `wb_save` 为 `wb_sim` 之外第二套 `world_hash`/`PartsHash` 实现（`wb_save/src/world_hash.rs`），且 `wb_world::gen::hash::Hasher256` 为非 BLAKE3 草案（`wb_world/src/gen/hash.rs`；`GEN_VERSION=2`） | M-14 ②：`wb_world::hash` 唯一实现、`wb_save` 只引用；`C-03/TYPE-17` `blake3`；`C-02/SYS-0086` | **P0-2/P1-5**：先合 `feat/i1-wbhash` 并收口，`gen` 切 BLAKE3（bump `GEN_VERSION` + 金值重录） |
+| C9 | `wb_sim` 内容硬编码（`econ` 商品/配方/价格/税率、`life` 参数、`ai::RULES`、在飞 `wx` 表、`story` 模式）；`freq.ron` 极简解析器在 `wb_sim::freq`（`wb_sim/src/freq.rs:677`） | 00 铁律 7「物种/生境/科技/神力/建筑/物品/关系表全部数据文件（RON）」；01 §7.2「新增普通物种 0 行 Rust ≤4 文件」；`C-03/CRATE-03` `freq.ron` 解析归 `wb_data`；R0 `C-02/SYS`/`§2.3` | **P1-3/P0-4 D2**：内容表迁 `wb_data` schema/RON；`freq.ron` 解析归 `wb_data`；`wb_sim` 只消费注入的只读表 |
+| C10 | `wb_api` 仍有 42 处 `TODO`（41 处 `TODO(v0.3)`）占位：`PowerEffects`/`Resolution`/`PreviewState` 零字段、`CommandKind` 仅 `Power(PowerOp)`、`WorldView::in_rect/in_radius` 无分页；`SaveError(pub &'static str)` | `C-03/TYPE-04..15/22` 需冻结字段/方法；11/21/12/23 章接口；`C-03/TYPE-06` `Receipt` 语义 | **P1-10**：随对应 owner 章定稿补全；`CommandKind` 至少补 V0 所需动作（Pause/Step/Speed/Order/Spawn/Edit/Save/Undo）；`WB_API_VERSION` 语义化 |
+| C11 | `wb_world::gen` 模块路径 `r#gen` + `worldgen` 别名 + 根 `pub use`；`wb_world::gen::output` 中 `world_hash_draft` 非契约哈希 | 03 §1.2 约定 `wb_world::gen`；`world_hash` 以 `wb_world::hash` 为准（M-14） | **P1-5**：统一 `gen` 路径；`world_hash_draft` 改名/移除或标 deprecated；R0 `generator_fp`/`content_hash` 口径对齐 |
+| C12 | `wb_headless` `data_hash/content_hash/rule_hash/fixture_sha256` 用 FNV-1a 128 占位（`I4_WBHEADLESS_REPORT` O-3）；`wb_render`/`wb_app` 不消费 `wb_world` | `C-03/SAVE-04` `data_hash/content_hash` 32 B；`C-03/SAVE-03` `rule_hash`；M-14 | **P1-4/A3**：切 `wb_data` 的 `content_hash/data_hash/rule_hash` + `wb_core::blake3`；在 `wb_headless` 真实 driver 后启用 |
+| C13 | `docs/ARCHITECTURE.md` 仍写「I0 占位/12 个 crate 占位/零第三方依赖/旧依赖边」；`docs/DEV_STANDARDS.md §2.2` 旧表；`Cargo.toml` 注释「当前为零第三方依赖阶段」 | 文档与实现同步（NFR-09）；R0 为权威、文档冲突以 R0 为准 | **P1-13 DOC1**：按 `d422a0c` 快照更新；在 CI 中 `check_layering` 输出度量并以 diff 检查；本报告作为首轮基线 |
+| C14 | `wb_mod`/`wb_net` 在 main 为占位（19/17 LOC），在飞分支已实现；`wb_mod` 依赖 `serde/ron` 未列入 CI 白名单/`DEV_STANDARDS §2.4` 当前表写「零第三方（占位）」 | `C-03/CRATE-07/11`；`DEV_STANDARDS §2.4` 依赖授予表；CI `normal_third_party` | 合并 `feat/i2-wbmod`/`feat/i3-wbnet` 时同步更新 CI 白名单、`DEV_STANDARDS §2.4`、`TOOLCHAIN_COMPLIANCE_REPORT.md`；见 §1.6/§4.5 |
+
+---
+
+## 7. 巡检清单与复检脚本建议（U39 首轮基线）
+
+> 呼应 `synthesis/ops/ARCH_HEALTH_PATROL.md` 的 A–G 七类；每项含「检查对象 / 命令或方法 / 通过标准 / 常见问题 / 判级 / 自动化」。每次 Quick/Standard/Deep 巡检按本表抽取（Quick 至少 A/B/D/E，Deep 全量）。
+
+### 7.1 可重复检查项清单
+
+| # | 类别 | 检查对象 | 命令 / 方法 | 通过标准 | 常见问题（本仓库示例） | 判级 | 自动化 |
+|---:|---|---|---|---|---|---|---|
+| 1 | A 依赖 | 13 crate 声明依赖 | `cargo metadata --no-deps --format-version 1 --offline` + 对照 R0 §3.1 允许列 | 全部直接依赖 ∈ 允许列；无 `wb_script`；DAG 无环 | 新分支加了 `wb_sim→wb_save` 或 `wb_render→wb_world` | P0 | ✅ 全自动 |
+| 2 | A 依赖 | 禁止边/传递闭包 | `cargo tree --workspace -e normal --prefix none`；`cargo tree -p wb_render --features …`、`cargo tree -p wb_app --features bevy_view` | 内核 crate 任何 feature 无 bevy/wgpu/winit/render/world 越层 | optional bevy 经 feature 传播到 `wb_render`；`wb_data→wb_world` | P0 | ✅ 全自动 |
+| 3 | A 依赖 | 空壳边 / 未声明引用 | `check_layering.mjs` LAY-HOLLOW-01 / LAY-UNDECL-01（源码去测试/注释后 `wb_x::` 统计） | 仅 `HOLLOW_EDGES.md` 已登记项；无未声明使用 | `wb_sim` 3 条、`wb_headless` 6 条空壳边 | P1 | ✅ 全自动 |
+| 4 | A 分层 | 分层泄漏（IO/时钟/引擎/越层） | `grep -rn 'std::fs\|std::time::Instant\|bevy\|wgpu\|winit' crates/wb_{core,api,data,path,world,sim,save,mod,net,narrative}/src`（排除 test/bench/注释）；CI `deps` | 内核 0 命中（允许清单除外）；`wb_data::load` 过渡项登记 | `wb_data/src/load.rs:36` fs；`wb_path/queue.rs:25,682` Instant | P1/P2 | ✅ 全自动 |
+| 5 | B 接口 | `wb_api` trait 生产实现覆盖 | `grep -rn 'impl .* for ' crates --include='*.rs'`（对照 `wb_api` 的 7 trait） | 每个跨层 trait 至少 1 个生产实现（V0 目标集：WorldView/ViewSource/PowerHandler/SaveSectionProvider/SnapshotSource） | 目前仅测试 Dummy/`TestSim`/`DemoWorld` | P0 | ⚠️ 半自动（人工确认） |
+| 6 | B 接口 | 契约归属与同名类型 | `check_layering.mjs` LAY-TYPE-01（跨 crate `pub struct/enum/trait/type` 同名清单） | 无未登记同名异义；白名单外 0 | `Layer×3`、`Phase`、`Q12`、`Command`、`FirstDivergence`、`Needs` | P0/P1 | ✅ 全自动 |
+| 7 | B 接口 | trait 可替换性/注入 | 检查 `wb_render/audio/backend.rs`、`wb_narrative/provider.rs`、`wb_world/elem/bridge.rs`、`wb_sim/schedule.rs` 模式；查 `use wb_*::` 实现内部 | 跨层只经契约；每个可替换边界有 Null/Mock | 无 `UiBackend`/`Renderer`/`SaveCodec`/`ContentSource`/`InputBackend`；`wb_narrative` 用 `wb_save::blake3` | P1 | ⚠️ 人工+脚本 |
+| 8 | B 接口 | `pub` 面与重导出 | `check_layering` 度量（`pub` 行/文件、`pub mod`/`pub use`、`pub use *`）；`cargo doc` | 环比无未说明暴涨；无通配；新 `pub` 有文档 | `wb_world` 1,394、`wb_sim` 2,119、`wb_render` 1,207 pub 行；`wb_api` 6 条 `pub use *`；`wb_app` demo 全 pub | P1/P2 | ✅ 全自动 |
+| 9 | C 质量 | `unsafe` | 文本扫描（已有 CI）+ `#![forbid(unsafe_code)]` + `cargo clippy` | 0 命中 | 无 | P0 | ✅ 全自动 |
+| 10 | C 质量 | `unwrap/expect/panic` 库路径 | 去 `#[cfg(test)]` 段后 grep；clippy `unwrap_used/expect_used/panic`（拟加 warn） | 可恢复路径 0；不变量 `expect` 带 `// invariant:` | 粗估非测试：wb_save 12、wb_core 11、wb_world 7、wb_data 4、wb_path 2、wb_sim 1（需逐条确认是否不变量） | P1/P2 | ✅ 半自动 |
+| 11 | C 质量 | TODO/FIXME/HACK/XXX | `grep -rnE 'TODO\|FIXME\|HACK\|XXX' crates/*/src --include='*.rs'`（排除 tests） | 只减不增；每条关联 owner/到期 | `wb_api` 42（多为 `TODO(v0.3)` 占位）；`wb_sim` 6；`wb_headless` 1 | P2 | ✅ 全自动 |
+| 12 | C 质量 | clippy/fmt/test | `cargo fmt --all -- --check`；`cargo clippy --workspace --all-targets --locked -- -D warnings`；`cargo test --workspace --locked`（或 nextest + doc） | 全绿；失败数 0；忽略测试清单有理由 | 本轮未复跑（只读审校）；合并前必须由实现/审校子进程实跑 | P0（门禁） | ✅ 全自动 |
+| 13 | D 稳定 | 确定性静态扫描 | 浮点（`f32/f64`/`as f32`）在裁决路径；`HashMap/HashSet` 迭代；`rand::`；全局 `static mut`；`Instant/SystemTime` | 内核裁决路径 0 未白名单命中；测试/基准/表现层豁免有记录 | `wb_core` math/Q12 有 float（LUT 允许）；`wb_world/gen` 生成期浮点白名单；`wb_render` 表现层 f32 允许；`wb_path` Instant 仅遥测 | P0/P1 | ✅ 全自动（需路径白名单） |
+| 14 | D 稳定 | 库内 IO/全局态/panic 面 | `grep std::fs`；`static mut`/`OnceLock`；`catch_unwind`；分配器/容量上限检查 | 内核无 fs（`wb_data::load` 过渡）；无全局可变态；容量有界 | `wb_data/load.rs` fs；其余内核无 fs；无 `static mut` | P1/P2 | ✅ 半自动 |
+| 15 | E 测试 | 测试规模/密度/失败 | `#[test]` 计数（src+tests）、`cargo test --workspace`、doctest；覆盖率工具（可选 `cargo llvm-cov` 夜间） | 新模块有测试；core/api 单测覆盖关键分支；无失败；`#[ignore]` 有理由 | 当前属性数 1,145；`wb_mod`/`wb_net` 占位 0 测；部分大测试文件未拆 | P1/P2 | ✅ 全自动 |
+| 16 | E 测试 | 门禁真实性/证据 | `verify_all.mjs` / `audit` / CI 日志 / `I*_REPORT` 数字与 `results/` 对照；`cargo test` 真跑 | 门禁真实运行且留痕；报告数字可复现 | 部分报告引用旧快照；`wb_headless` 玩具数据非真实内核 | P1 | ⚠️ 人工+脚本 |
+| 17 | F 文档 | 契约-实现一致性 | 脚本解析 R0 §2.2 `SystemId` 表 vs `wb_core::sys`（73+MOD）、§2.3 `FREQ_TABLE`（69）、§3.4 段 0–22 vs `wb_save::sections`、§3.2 类型 vs `wb_api` | 集合/编号/字段一致；偏差有登记 | `HashCadence`/`FirstDivergence` 未入 R0/wb_api；`Layer` 3 vs 6；`SYS`/`FREQ` 已有核对工具（I1 报告） | P0/P1 | ✅ 半自动（解析脚本待写） |
+| 18 | F 文档 | 文档链接/断链/字数 | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`；`verify-notes`；蓝图字数/章节脚本 | 0 broken link；0 missing docs；文档达标 | 无 crate README；`ARCHITECTURE.md`/`DEV_STANDARDS.md` 过时；`wb_app`/`wb_render`/`wb_save` 有 `missing_docs`，其余依赖 lint 继承 | P1/P2 | ✅ 全自动 |
+| 19 | G 需求 | UI-SCR-01…31 与功能缺口对照 | 对照 `GAME_DEV_REQUIREMENTS §1/§2` 与 `wb_app` 源码（`screens/`、`panels/`、`ScreenRegistry`、截图） | 每页有归属模块/状态/验收；新页面不改内核 | 目前 31 页全缺口；`wb_app` 无 `ui/` 模块 | P1（随里程碑） | ⚠️ 人工+清单 |
+| 20 | G 需求 | 扩展样例（内容+页面+适配层） | 按 `ARCHITECTURE_LAYERING_GUIDELINES` 的 3 个演练每年/每里程碑执行一次并记录 | 新增物种/规则仅改 RON；新增页面只改 wb_app::ui；替换 UI/音频后端不动核心 | 待执行（排入 I5/I6 后续批次） | P1/P2 | 人工演练 |
+| 21 | G 运维 | 度量趋势（pub/LOC/依赖/测试/TODO） | `gen_arch_metrics.mjs` 存 `docs/ARCH_METRICS.md` + 历史 JSON；对比上次巡检 | 无未说明的 pub 面/LOC 暴涨（如 >15%/波次）；依赖数只减不增 | 审计期间 main 从 ~40k LOC 增至 136k LOC（多分支合并），需每波重新基线 | P2 | ✅ 全自动 |
+
+### 7.2 复检脚本与产物格式
+
+- **`workspace/scripts/check_layering.mjs`**（新建，见 §5.2）：产出 `synthesis/ops/patrols/layering-<YYYY-MM-DD>.json`（`{snapshot, findings[], metrics, hollow_edges[]}`）与 `synthesis/qa/arch-layering-u38-recheck-<n>.md`（表格对比上次）：每项 `PASS/FAIL`、`OPEN→FIXED/WONTFIX/DEFERRED`。
+- **`workspace/scripts/gen_arch_metrics.mjs`**（可合并进上者）：生成 `game/docs/ARCH_METRICS.md`（每 crate：files/LOC/pub 行/pub mod/use/fn/type/const/#[test]/最大文件 top20/依赖边/空壳边）与 `docs/ARCH_DEPGRAPH.txt`（ASCII 图）；每次合并更新，CI 检查仅允许白名单（如文档提交）变更。
+- **`workspace/scripts/check_arch_diff.mjs`**（PR 级）：通过 `git diff <base>...HEAD --stat` 与 `check_layering --since` 只检查新增违规：新依赖边、新 `pub use *`、新同名类型、新 `use wb_*` 越层、新增 `std::fs`/`Instant`、新增 `unwrap/expect`、新 `TODO`；输出到 PR 注释/CI step summary。
+- **巡检周期**（对齐 `ARCH_HEALTH_PATROL.md`）：Quick 每次合并后（A/B/D/E 抽查 + 门禁实跑）；Standard 每 3–5 轮（A–G 全类 + 代码/文档双仓）；Deep 里程碑前（全量 + 替换演练 + 稳定性压力 + 文档全审）。记录格式：`synthesis/ops/patrols/{quick|patrol|deep}-<date>-<n>.md` + 台账 `ARCH-YYYYMMDD-nn`。
+- **复检判定**：P0 必须 0 才可进入下一里程碑；P1 必须 `FIXED`/`WONTFIX`（主进程裁决理由）或 `DEFERRED`（有期限+风险接受）；P2 排期。
+
+### 7.3 下一轮巡检重点复查项（按优先级）
+
+1. **合并后哈希单源是否落地**：`wb_core::blake3` 是否唯一 BLAKE3 实现；`wb_save::blake3`/`wb_data` 的 `blake3` 依赖/`wb_world::gen::hash::Hasher256` 是否删除或切换；`wb_world::hash` 合并后 `wb_save` 是否仅引用；`HashCadence/FirstDivergence/StateHash` 是否只在 `wb_api`（+ `wb_world::hash` 实现）；金值/回放头是否重录。
+2. **`wb_sim::Simulation` 组合根与真实 trait 实现**：`wb_api` 7 trait 的生产实现表；`wb_headless` 真实 `SimDriver` 适配与 `wb_app` `SimBridge` 是否共用；`DemoWorld/ToyDriver/TestSim` 是否已降为 feature/fixtures。
+3. **类型统一进展**：`Layer` 六层、`Cell` 唯一、`Phase`/`Q12`/`Command`/`FirstDivergence` 是否消重；`wb_sim::ai` 平行 DSL 是否切换到 `wb_data::dsl`/`wb_api::Intent`；跨 crate 同名类型脚本结果。
+4. **合并分支冲突是否按 §1.6 清理**：`feat/i3-wbnet`、`feat/i2-wbmod`、`feat/i5-atlas`、`feat/i6-wx/poli/story`、`feat/i1-wbhash` 合并后是否还留本地 `HashCadence`/`PatchOp`/`Settlement`/`atlas.rs` 冲突。
+5. **`PassGrid`/`ContentSource`/`SaveCodec`/`UiBackend`/`Renderer` 契约**是否落盘（R0 裁决后）；`wb_world::WorldMap` 是否驱动 `PathQueue`；`wb_data` 是否无 `std::fs`；`wb_save` 是否无测试夹具入公共 API。
+6. **UI 骨架（U1）**是否合入：`wb_app::ui` 模块/`UiBackend`/`NullUiBackend`/`ScreenRegistry`/`PanelRegistry`/`Theme`/`I18n`/`UiState`/ViewModel；是否至少有 Boot/MainMenu 一页 + 布局/命中/语义测试 + 截图；是否严格只读 `WorldView`/只发 `Command`。
+7. **门禁上线**：`check_layering.mjs` 是否进 CI；`RUSTDOCFLAGS=-D warnings cargo doc` 是否阻断；`docs/ARCHITECTURE.md`/`DEV_STANDARDS.md` 是否与 `d422a0c`/最新 main 同步；crate README 5 个关键 crate 是否补齐；clippy lint 是否收紧。
+8. **主分支移动注意**：审计期间 main 由 `e557e4f` 推进到 `d422a0c`（9 次合并），下次巡检先记录 `git rev-parse HEAD` 与 `cargo metadata` 快照，再跑脚本；对「已合入 vs 仍在飞」分别核对（§1.6 表需按最新分支 tip 更新）。
+
+---
+
+## 8. 证据索引与复核命令
+
+- 快照与历史：`git -C E:/新worldbox项目调查/game log -1 --format='%H %ci %s'`（本次 `d422a0c` 2026-12-17 21:30:22 +0800）；审计期间合并序列见文首。
+- 依赖：`cargo metadata --no-deps --format-version 1 --offline`；`cargo tree --workspace --locked --offline -e normal`；`cargo tree -p wb_sim -e normal --prefix none`。
+- 度量：`for d in crates/*; do … find src -name '*.rs' | wc -l / cat | wc -l / grep '^\s*pub'`；`find crates -path '*/src/*' -name '*.rs' -exec wc -l {} + | sort -nr`。
+- 跨 crate 同名类型：Python 正则 `^(?:pub(?:\([^)]*\))?\s+)(struct|enum|trait|type)\s+([A-Z][A-Za-z0-9_]+)` 按 crate 聚合。
+- 关键证据文件：`game/crates/wb_api/src/{lib.rs:49-54,ids.rs:83,122,command.rs:52,147,356,view.rs:80,215,power.rs:140,ui.rs:16-222}`；`wb_core/src/{sys.rs:38,109,fixed.rs:78,hash.rs:126,blake3.rs}`；`wb_path/src/{grid.rs:127,242,types.rs:44,92,queue.rs:25,682}`；`wb_world/src/{terrain.rs:512,lib.rs:72-114,grid.rs:259-265,gen/hash.rs,gen/mod.rs:588-734,edit/mod.rs,elem/bridge.rs:25}`；`wb_sim/src/{lib.rs:42-83,phase.rs:49,freq.rs:273,677,schedule.rs:20,35,command.rs:36,econ/*,life/*,ai/rules.rs:745/784/904/932,story/mod.rs}`；`wb_save/src/{lib.rs:66-132,world_hash.rs:45,133,349,457,blake3.rs,fixture.rs:472,replay.rs:662}`；`wb_narrative/src/{hash.rs:27,provider.rs:136,gateway.rs:470}`；`wb_render/src/{lib.rs:61-109,ui.rs,camera.rs,instance.rs,tiles.rs:18,audio/backend.rs:19,audio/cue.rs}`；`wb_app/src/{lib.rs:187-592,main.rs}`；`wb_headless/src/{lib.rs:52,84-89,driver.rs:192,scenario_file.rs:99,report.rs:387,toy.rs:126}`；`.github/workflows/ci.yml`；`game/docs/{ARCHITECTURE.md,DEV_STANDARDS.md}`；`参考项目/synthesis/blueprint/{CONTRACTS-R0.md v0.3.1,SHARED_CONTEXT.md §9–§15,GAME_DEV_REQUIREMENTS.md §6}`, `synthesis/ops/ARCH_HEALTH_PATROL.md`。
+- 只读边界：本次审计未写入 `game/` 任何文件、未创建 worktree/分支；只新增本报告与 `ARCHITECTURE_LAYERING_GUIDELINES.md`。
+
+> **复核命令（只读）**
+> ```bash
+> cd E:/新worldbox项目调查/game
+> git rev-parse HEAD
+> cargo metadata --no-deps --format-version 1 --offline | python -c "import sys,json; m=json.load(sys.stdin); [print(p['name'], [d['name'] for d in p['dependencies'] if not d.get('optional',False)], [d['name'] for d in p['dependencies'] if d.get('optional',False)]) for p in sorted(m['packages'], key=lambda x:x['name'])]"
+> grep -rn 'impl .* for ' crates/wb_sim/src crates/wb_world/src crates/wb_save/src --include='*.rs' | grep -E 'WorldView|ViewSource|PowerHandler|SaveSectionProvider|SnapshotSource|HookHost|PassGrid'
+> ```

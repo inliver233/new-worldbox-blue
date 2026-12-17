@@ -1,9 +1,9 @@
 # R2 问题总台账（归一化）
 
-> 生成：2026-12-17 快照（盘上 20:46）｜更新：2026-12-18 M-13（apply-master-rulings-r2；11 条 NEEDS-MASTER→FIXED：R2I-0059/0060/0094/0112/0141/0143/0158/0171/0172/0175/0189，见 `master-rulings-m13-log.md`）｜性质：只读汇总，不改章节｜全量 JSON：`synthesis/qa/R2_ISSUES_REGISTRY.json`｜摘要：`R2_ISSUES_REGISTRY-SUMMARY.md`
+> 生成：2026-12-17 快照（盘上 20:46）｜更新：2026-12-18 M-13（apply-master-rulings-r2；11 条 NEEDS-MASTER→FIXED：R2I-0059/0060/0094/0112/0141/0143/0158/0171/0172/0175/0189，见 `master-rulings-m13-log.md`）｜2026-12-18 patrol-f r1 复核：R2I-0076…0084（分册 F-01…F-08/跨册伞条目）与 R2I-0093 → FIXED（`fix-volumes-final-log.md`、`fix-patrol-f-r1-log.md`）｜性质：只读汇总，不改章节｜全量 JSON：`synthesis/qa/R2_ISSUES_REGISTRY.json`｜摘要：`R2_ISSUES_REGISTRY-SUMMARY.md`
 
 - 输入：`synthesis/qa/r2-early-review.md`；`synthesis/qa/r2-early-review-wave34.md`；`synthesis/qa/r2-early-review-wave34b.md`；`synthesis/qa/r2-early-review-0026.md`；`synthesis/qa/volumes-review-round2.md`；`synthesis/qa/volumes-final-signoff.md`；`synthesis/qa/r0-v02-verification.md`；`synthesis/qa/decisions-redteam-review.md`；`synthesis/qa/theme-review-round2.md`；`synthesis/qa/r1-open-items-triage.md`；`synthesis/qa/fix-r2-batch-log.md`；`synthesis/qa/fix-r2-batch2-log.md`；`synthesis/qa/fix-wave34-batch-log.md`；`synthesis/qa/fix-r0v03-residuals-log.md`；`synthesis/qa/impl-review-*-SUMMARY.md`；`synthesis/blueprint/INBOX.md (tail)`
-- **未落盘输入**：r2-group-a/b/c/d/e/f-*.md；themes-final-signoff*；triage-closure-verification*；r2-early-review-wave34*.md 已被 0026 取代（r2-group A/B/C/D 已在 git log 派发但报告未落盘）
+- **输入落盘状态（2026-12-18 复核）**：`r2-group-a/b/c/d/e/f-*.md`、`themes-final-signoff*`、`triage-closure-verification*` 均已落盘（原“未落盘”为 2026-12-17 20:46 历史快照；本台账未把新输入重新归一，仅按 `fix-volumes-final-log.md`/`fix-themes-final-log.md`/`fix-patrol-f-r1-log.md` 回写已关闭条目）；`r2-early-review-wave34*.md` 已被 0026 取代。
 
 ## 1. 统计
 
@@ -11,8 +11,8 @@
 |---|---|
 | 条目总数 | **259** |
 | 级别 | P0=22 / P1=105 / P2=132 |
-| 状态 | OPEN=49 / FIXED=185 / WONTFIX=3 / DEFERRED=6 / NEEDS-MASTER=16（2026-12-18 M-13 后 11 条 + fix-r2-residuals 15 条 →FIXED，见 `master-rulings-m13-log.md`/`fix-r2-residuals-log.md`） |
-| 未关闭 P0/P1（OPEN+NEEDS-MASTER） | **22** |
+| 状态 | OPEN=39 / FIXED=195 / WONTFIX=3 / DEFERRED=6 / NEEDS-MASTER=16（2026-12-18 M-13 后 11 条 + fix-r2-residuals 15 条 + fix-volumes-final 9 条（R2I-0076…0084）+ patrol-f r1 1 条（R2I-0093）→FIXED） |
+| 未关闭 P0/P1（OPEN+NEEDS-MASTER） | **12** |
 | FIXED 需复核（verify） | 64 |
 | 类别 | 契约=61 / 接口=49 / 流程=29 / 数字=24 / 内容=47 / 美术=8 / 音频=0 / 测试=9 / 索引=32 |
 
@@ -20,7 +20,7 @@
 | 级别 | OPEN | FIXED | WONTFIX | DEFERRED | NEEDS-MASTER |
 |---|---:|---:|---:|---:|---:|
 | P0 | 0 | 22 | 0 | 0 | 0 |
-| P1 | 20 | 83 | 0 | 0 | 2 |
+| P1 | 10 | 93 | 0 | 0 | 2 |
 | P2 | 29 | 80 | 3 | 6 | 14 |
 
 **owner 分布（Top 25）**：
@@ -52,39 +52,21 @@
 | vol-07 | 2 |
 | R0契约/12章 | 2 |
 
-## 2. 当前未关闭 P0/P1 清单（共 22 条；按级别/编号排序，前 20 为 TOP 20）
+## 2. 当前未关闭 P0/P1 清单（共 12 条；按编号排序；2026-12-18 patrol-f r1 复核重生成）
 
 | 编号 | 级 | 类别 | owner | 状态 | 问题 | 来源 | 证据 |
 |---|---|---|---|---|---|---|---|
-| R2I-0038 | P1 | 接口 | 13/04/12章 | FIXED | SimMode 枚举名三套（13 Precise/Integrated/Rtsim vs 04 Loaded/Settled/Periphery/Background vs 12 Active/Integrated） | r2-early-review X-09 | synthesis/qa/r2-early-review.md:26；R2 残差复核（fix-r2-residuals-log.md）|
-| R2I-0039 | P1 | 契约 | 13章 | FIXED | 槽位删除策略冲突：02 延迟压实 vs 13 §6.2 末槽填洞并同步 id_to_slot | r2-early-review X-10 | synthesis/qa/r2-early-review.md:27；R2 残差复核（fix-r2-residuals-log.md）|
 | R2I-0053 | P1 | 内容 | 07/08章 | OPEN | pelt_white 在内容表归 good: Luxury，与 M-07-3“战利品默认不进 Luxury 槽”冲突（20 仅引用 drops.rare） | wave34 V-28 | synthesis/qa/r2-early-review-wave34.md:63; CONTENT_BUILDINGS_ITEMS_TECH.md:375 |
 | R2I-0056 | P1 | 流程 | 10/25章 | OPEN | 25/10 美术阶段 M0–M6 撞 16 章 M0–M9 里程碑 ID（应 ART-P0…ART-P6） | wave34 X-26 | synthesis/qa/r2-early-review-wave34.md:31; 10章 L1042 仍 M0–M6 |
-| R2I-0059 | P1 | 契约 | 12章/主进程 | FIXED | HeatSources 存档段未定（02 写 18B/16C，19 建议 18C/16C，12/R0 未单列） | wave34b X-20 | synthesis/qa/r2-early-review-wave34b.md:35 |
-| R2I-0060 | P1 | 契约 | 12章/主进程 | FIXED | 18C 子块（ElemChunkRec/FieldBlockRec/BridgeRec）与 chunks_state.elem_backlog_cursor 未入 R0 SAVE-18C/10 | wave34b X-21 | synthesis/qa/r2-early-review-wave34b.md:36 |
 | R2I-0061 | P1 | 内容 | 08章 | OPEN | 22↔08 ChronicleEntry/ChronKind：08 未合入 4 字段（calendar/faith/deity/era）与 ChronKind 追加；§9.3 仍写 Story Sifting 预留 | wave34b X-23 | synthesis/qa/r2-early-review-wave34b.md:38; fix-wave34-batch-log.md:96（遗留） |
 | R2I-0063 | P1 | 接口 | 12/22章 | OPEN | 12 段 14 未列 14A/14B/14C 子块；14C 派生区待 12 确认（O-22-03） | wave34b X-26 | synthesis/qa/r2-early-review-wave34b.md:41 |
 | R2I-0064 | P1 | 接口 | 21/22章 | OPEN | ScheduledOp 归属：22 自建字段集 vs 21 owner；22 需新增 cause_event_id/salt_tag（CONTRACT-CHANGE） | wave34b X-27 | synthesis/qa/r2-early-review-wave34b.md:42; fix-wave34-batch-log.md:62（已引用 21 型，字段提案待合入） |
 | R2I-0065 | P1 | 接口 | 04章/主进程 | OPEN | IgniteCause/ExtCause 归属与变体集三章冲突（19 定义 5 变体、04 用 8 种、21 用 IgniteCause::Lightning） | wave34b X-28 | synthesis/qa/r2-early-review-wave34b.md:43; fix-wave34-batch-log.md:51（21 已引 04 owner；04 枚举待落） |
-| R2I-0076 | P1 | 契约 | vol-05 | OPEN | 05:679/376 仍写每 50 tick（或 20 tick）取一次全图 world_hash（应 StateHash@50 / world_hash@400 或命令驱动） | volumes-final-signoff F-05 | synthesis/qa/volumes-final-signoff.md:102 |
-| R2I-0077 | P1 | 契约 | vol-04 | OPEN | 04:567 price_q12/ema_price_q12 用 i32（R0 TYPE-35 为 Price(i64)） | volumes-final-signoff F-04; volumes-review-round2 R2-04c | synthesis/qa/volumes-final-signoff.md:101 |
-| R2I-0078 | P1 | 契约 | vol-02 | OPEN | 02:170/612 INTEGRATE 未标默认关/回退 DeferredSettlement | volumes-final-signoff F-02; volumes-review-round2 R2-04b | synthesis/qa/volumes-final-signoff.md:99 |
-| R2I-0079 | P1 | 契约 | vol-03 | OPEN | 03:138 INTEGRATE 未标默认关/回退 | volumes-final-signoff F-03; volumes-review-round2 R2-04b | synthesis/qa/volumes-final-signoff.md:100 |
-| R2I-0080 | P1 | 契约 | vol-06 | OPEN | 06:271 SAVE-08 owner 仍写 06/16（R0 为 06/22） | volumes-final-signoff F-06; volumes-review-round2 R2-04a | synthesis/qa/volumes-final-signoff.md:103 |
-| R2I-0081 | P1 | 契约 | vol-06 | OPEN | 06:169–200 world_hash 覆盖表未提 INV-09 全零规范化与 SPARE4/SPARE7 恒 0 | volumes-final-signoff F-07; volumes-review-round2 R2-04d | synthesis/qa/volumes-final-signoff.md:104 |
-| R2I-0082 | P1 | 数字 | vol-01 | OPEN | 01:39/170/620/1039/1076/1144 仍写 PB v1.0 / ledger v1.1、render-demo/script-bench 待实测/预留 EV-P17…P28 | volumes-final-signoff F-01; volumes-review-round2 R2-04e | synthesis/qa/volumes-final-signoff.md:98 |
-| R2I-0083 | P1 | 数字 | vol-07 | OPEN | 07:405/1050/1065/1125/1221 仍称 render-demo 未出数/结果为空、script-bench 不存在 | volumes-final-signoff F-08; volumes-review-round2 R2-04e | synthesis/qa/volumes-final-signoff.md:105 |
-| R2I-0084 | P1 | 流程 | vol-01…07 | OPEN | R2-04 跨册 R0 v0.3/v0.3.1 同步伞条目（子项 a–i，拆见 F-01…F-08；未清前七册暂缓冻结） | volumes-review-round2 R2-04; volumes-final-signoff §4.2 | synthesis/qa/volumes-final-signoff.md:206-208 |
 | R2I-0088 | P1 | 契约 | 主进程/08/09/15章 | OPEN | R0V-P1-04：RT-14 残留——Q12 位宽（Price i32，R0 v0.3 已 TYPE-35 Price(i64)）；T3 稳定度单写者、09/15 共享账本、16 商品 v1 未裁 | r0-v02-verification R0V-P1-04; decisions-redteam-review RT-14; decisions-redteam-review RT-26; r1-open-items-triage T-07 | synthesis/qa/r0-v02-verification.md:228 |
-| R2I-0093 | P1 | 流程 | 13章/PB/R0契约 | OPEN | R0V-P1-09：RT-23——三层数字来源措辞未统一（13 仍自称预算总表/分频唯一来源，PB v1.1 头同） | r0-v02-verification R0V-P1-09; decisions-redteam-review RT-23; r1-open-items-triage T-23 | synthesis/qa/r0-v02-verification.md:233; 13章 L5（盘上仍存） |
-| R2I-0094 | P1 | 美术 | 主进程/10/15章 | FIXED | R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基线 3.5/14/48/2000 阈值与 10/15 “视野内/镜头内”定 LOD 未裁 | r0-v02-verification R0V-P1-10; theme-review-round2 R2-07; theme-review-round2 R2-08 | synthesis/qa/r0-v02-verification.md:234 |
 | R2I-0100 | P1 | 契约 | 主进程/08/09/15章 | OPEN | RT-14：D-05 价格 Q12 i32 溢出（R0 v0.3 已 Price(i64)）；T3 稳定度双 owner、09/15 共享账本条 v1 未裁 | decisions-redteam-review RT-14; decisions-redteam-review RT-26 | synthesis/qa/decisions-redteam-review.md:256 |
-| R2I-0112 | P1 | 美术 | 主进程/10/19章 | FIXED | theme R2-07：19 LOD 表/截图基线/2000 阈值与蓝图 10、art-baseline 冲突（跨文档 LOD 唯一表未裁） | theme-review-round2 R2-07 | synthesis/qa/theme-review-round2.md:256 |
-| R2I-0116 | P1 | 契约 | 04/12/13章 | FIXED | T-03 Ledger/corpses/meals/detritus_pool 存档子区归属（R0-OPEN-10；v0.3.1 已裁 16B ecology_state） | r1-open-items-triage T-03 | synthesis/qa/r1-open-items-triage.md:397; R0 v0.3.1; fix-r0v03-residuals-log.md:94（12 登记未落）；R2 残差复核（fix-r2-residuals-log.md）|
 | R2I-0118 | P1 | 接口 | 06/08/12章 | NEEDS-MASTER | T-05 GroupAgent 归属、expand() 与统计群体抽样（建议 owner=06） | r1-open-items-triage T-05 | synthesis/qa/r1-open-items-triage.md:399 |
 | R2I-0119 | P1 | 接口 | 06/12/13/22章 | OPEN | T-06 06 扩展组件/NameRecord 存档段与 world_hash | r1-open-items-triage T-06 | synthesis/qa/r1-open-items-triage.md:400 |
 | R2I-0120 | P1 | 内容 | 08/16/01章 | NEEDS-MASTER | T-07 货币入主线与 T3 财政落点（建议 T3 财政入主线、Coin 仅 T2 商品） | r1-open-items-triage T-07 | synthesis/qa/r1-open-items-triage.md:401 |
-| R2I-0122 | P1 | 接口 | 03/12/13章 | FIXED | T-12 18D 子区名与入档/哈希（OreVein 侧表、WorldHeader、pending_hydro） | r1-open-items-triage T-12 | synthesis/qa/r1-open-items-triage.md:406; R0 v0.3.1 T-12（12 登记待落）；R2 残差复核（fix-r2-residuals-log.md）|
 | R2I-0127 | P1 | 接口 | 20章 | OPEN | impl-review-i2-wbdata P1-1：20 章 schema 原子集与 wb_data 实现不一致（HasFlag/HasTrait/InShade/EventArg 比较与 7 个效果原子缺失未披露；事件 key 未规范化） | impl-review-i2-wbdata P1-1 | synthesis/qa/impl-review-i2-wbdata-SUMMARY.md:7 |
 
 > 注：R2I-0084 为分册 R2-04 跨册伞条目，其子项即 F-01…F-08（R2I-0076…R2I-0083）。完整字段见 JSON。
@@ -174,7 +156,7 @@
 ## 5. R2 收口门槛建议
 
 - **门槛**：R2 收口门槛建议：P0=0 且 P1 全部为 FIXED/WONTFIX/DEFERRED（附理由），OPEN/NEEDS-MASTER 的 P0/P1 清零；FIXED 项须经 verify 任务复核（重跑 audit + 关键行抽查）；分册 F-01…F-08 清完或主进程明示豁免（05:679 必改）
-- **当前是否满足**：**否**（未关闭 P0/P1 共 22 条；分册 F-01…F-08 未清；2026-12-18 M-13 已将 11 条 NEEDS-MASTER 改 FIXED；fix-r2-residuals 已将 15 条 OPEN/NEEDS-MASTER 改 FIXED）。
+- **当前是否满足**：**否**（未关闭 P0/P1 共 12 条；分册 F-01…F-08 与 R2I-0093 已由 fix-volumes-final / fix-patrol-f-r1 标 FIXED；2026-12-18 M-13 已将 11 条 NEEDS-MASTER 改 FIXED；fix-r2-residuals 已将 15 条 OPEN/NEEDS-MASTER 改 FIXED；剩余 OPEN/NEEDS-MASTER 见 §2）。
 - **建议顺序**：① 分册 ~30 行机械同步（F-01…F-08 中 05:679/F-04/F-02/F-03/F-06/F-07/F-01/F-08，0.5–1h）→ 冻结七册；② 主进程批量裁 NEEDS-MASTER（GroupAgent、EV-P36+、EV-DEMO-06、IgniteCause、HeatSources/18C、GEN_HISTORY 槽、13 版本号/唯一来源措辞、渲染 LOD 唯一表、19/20 文件名）；③ 章级 OPEN 清单（12 L1 命名、08 ChronKind、13 唯一来源、21 灾害 9/10、26 CLI/Diverge、00 O-26 归类、02 新类型）由各 owner 一次性提交；④ verify 任务复核所有 FIXED+verify 与全部 P0 修复（重跑 audit + 行号抽查）；⑤ 出 `triage-closure-verification` 与 `themes-final-signoff` 后回填本台账并重算。
 
 ## 6. 主表（前 200 行）
@@ -256,15 +238,15 @@
 | R2I-0073 | P1 | 数字 | vol-01 | FIXED | 01:506 仍为旧九行预算（2b 0.50–0.60、总 4.5–4.6、感知 1.00 等），与同册 §3.3 及 R0 C-04 矛盾 | volumes-review-round2 R2-01; volumes-review-round2 VR-02 | synthesis/qa/volumes-review-round2.md:97; volumes-final-signoff.md:40（PASS） |
 | R2I-0074 | P1 | 接口 | vol-05 | FIXED | 05:172–181 旧 Command/Intent 与 CommandKind{Player,Mod,Narrative,Net}，与同册 305/747 及 R0 TYPE-14/15 矛盾 | volumes-review-round2 R2-02; volumes-review-round2 VR-06 | synthesis/qa/volumes-review-round2.md:109; volumes-final-signoff.md:41（PASS） |
 | R2I-0075 | P1 | 契约 | vol-05 | FIXED | 05:201/659 stream(…, ctr) 且称 ctr 随实体入档（违 R0 HASH-01 salt 固定标签） | volumes-review-round2 R2-03; volumes-review-round2 VR-08 | synthesis/qa/volumes-review-round2.md:110; volumes-final-signoff.md:42（PASS） |
-| R2I-0076 | P1 | 契约 | vol-05 | OPEN | 05:679/376 仍写每 50 tick（或 20 tick）取一次全图 world_hash（应 StateHash@50 / world_hash@400 或命令驱动） | volumes-final-signoff F-05 | synthesis/qa/volumes-final-signoff.md:102 |
-| R2I-0077 | P1 | 契约 | vol-04 | OPEN | 04:567 price_q12/ema_price_q12 用 i32（R0 TYPE-35 为 Price(i64)） | volumes-final-signoff F-04; volumes-review-round2 R2-04c | synthesis/qa/volumes-final-signoff.md:101 |
-| R2I-0078 | P1 | 契约 | vol-02 | OPEN | 02:170/612 INTEGRATE 未标默认关/回退 DeferredSettlement | volumes-final-signoff F-02; volumes-review-round2 R2-04b | synthesis/qa/volumes-final-signoff.md:99 |
-| R2I-0079 | P1 | 契约 | vol-03 | OPEN | 03:138 INTEGRATE 未标默认关/回退 | volumes-final-signoff F-03; volumes-review-round2 R2-04b | synthesis/qa/volumes-final-signoff.md:100 |
-| R2I-0080 | P1 | 契约 | vol-06 | OPEN | 06:271 SAVE-08 owner 仍写 06/16（R0 为 06/22） | volumes-final-signoff F-06; volumes-review-round2 R2-04a | synthesis/qa/volumes-final-signoff.md:103 |
-| R2I-0081 | P1 | 契约 | vol-06 | OPEN | 06:169–200 world_hash 覆盖表未提 INV-09 全零规范化与 SPARE4/SPARE7 恒 0 | volumes-final-signoff F-07; volumes-review-round2 R2-04d | synthesis/qa/volumes-final-signoff.md:104 |
-| R2I-0082 | P1 | 数字 | vol-01 | OPEN | 01:39/170/620/1039/1076/1144 仍写 PB v1.0 / ledger v1.1、render-demo/script-bench 待实测/预留 EV-P17…P28 | volumes-final-signoff F-01; volumes-review-round2 R2-04e | synthesis/qa/volumes-final-signoff.md:98 |
-| R2I-0083 | P1 | 数字 | vol-07 | OPEN | 07:405/1050/1065/1125/1221 仍称 render-demo 未出数/结果为空、script-bench 不存在 | volumes-final-signoff F-08; volumes-review-round2 R2-04e | synthesis/qa/volumes-final-signoff.md:105 |
-| R2I-0084 | P1 | 流程 | vol-01…07 | OPEN | R2-04 跨册 R0 v0.3/v0.3.1 同步伞条目（子项 a–i，拆见 F-01…F-08；未清前七册暂缓冻结） | volumes-review-round2 R2-04; volumes-final-signoff §4.2 | synthesis/qa/volumes-final-signoff.md:206-208 |
+| R2I-0076 | P1 | 契约 | vol-05 | FIXED | 05:679/376 仍写每 50 tick（或 20 tick）取一次全图 world_hash（应 StateHash@50 / world_hash@400 或命令驱动） | volumes-final-signoff F-05 | synthesis/qa/volumes-final-signoff.md:102 |
+| R2I-0077 | P1 | 契约 | vol-04 | FIXED | 04:567 price_q12/ema_price_q12 用 i32（R0 TYPE-35 为 Price(i64)） | volumes-final-signoff F-04; volumes-review-round2 R2-04c | synthesis/qa/volumes-final-signoff.md:101 |
+| R2I-0078 | P1 | 契约 | vol-02 | FIXED | 02:170/612 INTEGRATE 未标默认关/回退 DeferredSettlement | volumes-final-signoff F-02; volumes-review-round2 R2-04b | synthesis/qa/volumes-final-signoff.md:99 |
+| R2I-0079 | P1 | 契约 | vol-03 | FIXED | 03:138 INTEGRATE 未标默认关/回退 | volumes-final-signoff F-03; volumes-review-round2 R2-04b | synthesis/qa/volumes-final-signoff.md:100 |
+| R2I-0080 | P1 | 契约 | vol-06 | FIXED | 06:271 SAVE-08 owner 仍写 06/16（R0 为 06/22） | volumes-final-signoff F-06; volumes-review-round2 R2-04a | synthesis/qa/volumes-final-signoff.md:103 |
+| R2I-0081 | P1 | 契约 | vol-06 | FIXED | 06:169–200 world_hash 覆盖表未提 INV-09 全零规范化与 SPARE4/SPARE7 恒 0 | volumes-final-signoff F-07; volumes-review-round2 R2-04d | synthesis/qa/volumes-final-signoff.md:104 |
+| R2I-0082 | P1 | 数字 | vol-01 | FIXED | 01:39/170/620/1039/1076/1144 仍写 PB v1.0 / ledger v1.1、render-demo/script-bench 待实测/预留 EV-P17…P28 | volumes-final-signoff F-01; volumes-review-round2 R2-04e | synthesis/qa/volumes-final-signoff.md:98 |
+| R2I-0083 | P1 | 数字 | vol-07 | FIXED | 07:405/1050/1065/1125/1221 仍称 render-demo 未出数/结果为空、script-bench 不存在 | volumes-final-signoff F-08; volumes-review-round2 R2-04e | synthesis/qa/volumes-final-signoff.md:105 |
+| R2I-0084 | P1 | 流程 | vol-01…07 | FIXED | R2-04 跨册 R0 v0.3/v0.3.1 同步伞条目（子项 a–i，拆见 F-01…F-08；未清前七册暂缓冻结） | volumes-review-round2 R2-04; volumes-final-signoff §4.2 | synthesis/qa/volumes-final-signoff.md:206-208 |
 | R2I-0085 | P1 | 契约 | R0契约/13章 | FIXED | R0V-P1-01：RT-05 残留——墙钟硬门禁 vs 固定工作量配额未冻结、A* 384/2048 适用域未写、GAP-P15 仍开 | r0-v02-verification R0V-P1-01; decisions-redteam-review RT-05; decisions-redteam-review RT-21 | synthesis/qa/r0-v02-verification.md:225; R0 v0.3 C-04/PATH-01 |
 | R2I-0086 | P1 | 契约 | R0契约/19章 | FIXED | R0V-P1-02：RT-11/RT-17 残留——粗格 CELL=4 vs 16×16 未裁；A-02 仍称 wb_world::elem 独立 crate | r0-v02-verification R0V-P1-02; decisions-redteam-review RT-11; decisions-redteam-review RT-17 | synthesis/qa/r0-v02-verification.md:226; R0-DEC-20（CELL=4 冻结） |
 | R2I-0087 | P1 | 契约 | R0契约/12章 | FIXED | R0V-P1-03：RT-12 未闭合——world_hash 懒分配层规范化缺失（INV-09/测试） | r0-v02-verification R0V-P1-03; decisions-redteam-review RT-12 | synthesis/qa/r0-v02-verification.md:227; R0 v0.3 C-01/INV-09 |
@@ -273,7 +255,7 @@
 | R2I-0090 | P1 | 契约 | 主进程/R0契约 | FIXED | R0V-P1-06：RT-16 未闭合——D-08 边界（12 功能类型/无风带洋流季节/轻物理非复现/EBM 条件/lapse 单源） | r0-v02-verification R0V-P1-06; decisions-redteam-review RT-16 | synthesis/qa/r0-v02-verification.md:230; CONFLICT_ADJUDICATION.md:70,112（§F-19 D-08r） |
 | R2I-0091 | P1 | 数字 | 主进程/I-01 | FIXED | R0V-P1-07：RT-19——I-01 verdict 未更新；脚本预算三套（R0 §3.1.1 0.2–0.4 / M-05 0.4 / BUD-SCRIPT 0.10–0.20） | r0-v02-verification R0V-P1-07; decisions-redteam-review RT-19 | synthesis/qa/r0-v02-verification.md:231; R0 v0.3 BUD-SCRIPT 当前 0 |
 | R2I-0092 | P1 | 流程 | 主进程/theme-12 | FIXED | R0V-P1-08：RT-03/RT-10 残留——GATE-13 仍列 OnThink 未注超 C-04；23 任务卡旧；theme-12 旧段表/salt 计数器段 17 | r0-v02-verification R0V-P1-08; decisions-redteam-review RT-10 | synthesis/qa/r0-v02-verification.md:232; fix-r0v03-residuals-log.md:35-54 |
-| R2I-0093 | P1 | 流程 | 13章/PB/R0契约 | OPEN | R0V-P1-09：RT-23——三层数字来源措辞未统一（13 仍自称预算总表/分频唯一来源，PB v1.1 头同） | r0-v02-verification R0V-P1-09; decisions-redteam-review RT-23; r1-open-items-triage T-23 | synthesis/qa/r0-v02-verification.md:233; 13章 L5（盘上仍存） |
+| R2I-0093 | P1 | 流程 | 13章/PB/R0契约 | FIXED | R0V-P1-09：RT-23——三层数字来源措辞未统一（13 仍自称预算总表/分频唯一来源，PB v1.1 头同） | r0-v02-verification R0V-P1-09; decisions-redteam-review RT-23; r1-open-items-triage T-23 | synthesis/qa/r0-v02-verification.md:233; 13章 L5（盘上仍存） |
 | R2I-0094 | P1 | 美术 | 主进程/10/15章 | FIXED | R0V-P1-10：R2-07/R2-08 残留——渲染 LOD 唯一表/截图基线 3.5/14/48/2000 阈值与 10/15 “视野内/镜头内”定 LOD 未裁 | r0-v02-verification R0V-P1-10; theme-review-round2 R2-07; theme-review-round2 R2-08 | synthesis/qa/r0-v02-verification.md:234 |
 | R2I-0095 | P1 | 数字 | 主进程/台账 | FIXED | RT-09：DR-02/04/06 数字治理未落地（EV-P 未入台账、原型戳三套、缺 fixture/test 字段） | decisions-redteam-review RT-09 | synthesis/qa/decisions-redteam-review.md:226 |
 | R2I-0096 | P1 | 流程 | 主进程/themes | FIXED | RT-10：专题稿旧口径回填未完成（theme-02/18/01/03/R-WX/R-WG） | decisions-redteam-review RT-10 | synthesis/qa/decisions-redteam-review.md:232 |

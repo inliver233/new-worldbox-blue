@@ -17,9 +17,12 @@ const fw = buildFoodweb(data);
 const isContent = data.mode === 'content';
 const n = data.creatures.length;
 
-test('loader: real content pack found (i6-content, batch1 41; batch2 merged when landed)', () => {
+test('loader: real content pack found (merged content-batch2 batch1+batch2 101 species when landed, else i6-content batch1 41)', () => {
   assert.equal(data.mode, 'content');
   assert.ok(fs.existsSync(candidateRoots().primary), 'i6-content/content missing');
+  assert.ok(fs.existsSync(candidateRoots().batch2), 'content-batch2/content missing');
+  const mergedBatch2 = fs.existsSync(path.join(candidateRoots().batch2, 'creatures', 'batch1')) && fs.existsSync(path.join(candidateRoots().batch2, 'creatures', 'batch2'));
+  if (mergedBatch2) assert.equal(data.roots.length, 1, 'merged batch2 pack should be used as single root');
   assert.ok(n >= 41, `expected >=41 species, got ${n}`);
   assert.ok(n === 41 || n === 101, `expected 41 (batch1) or 101 (batch1+batch2), got ${n}`);
   assert.equal(data.parseFailures.length, 0, JSON.stringify(data.parseFailures));
@@ -29,6 +32,26 @@ test('loader: real content pack found (i6-content, batch1 41; batch2 merged when
   assert.equal(data.goods.length, 16);
   assert.equal((data.registry.tags ?? []).length, 83);
   assert.equal(data.contentHash.length, 64);
+});
+
+test('loader: social Q12 integer fields normalized as value = raw / 4096 (raw∈[0,4096])', () => {
+  const deer = data.creaturesById.get('deer');
+  assert.equal(deer.social.cohesion_q12, 1229);
+  assert.equal(deer.social.separation_q12, 1843);
+  assert.equal(deer.social.alignment_q12, 819);
+  assert.equal(deer.social.cohesion, 1229 / 4096);
+  assert.equal(deer.social.separation, 1843 / 4096);
+  assert.equal(deer.social.alignment, 819 / 4096);
+  for (const c of data.creatures) {
+    for (const k of ['cohesion_q12', 'separation_q12', 'alignment_q12']) {
+      const raw = c.social[k];
+      assert.ok(Number.isInteger(raw), `${c.id}.social.${k} not integer: ${raw}`);
+      assert.ok(raw >= 0 && raw <= 4096, `${c.id}.social.${k} out of Q12 range: ${raw}`);
+    }
+    for (const k of ['cohesion', 'separation', 'alignment']) {
+      assert.ok(c.social[k] >= 0 && c.social[k] <= 1, `${c.id}.social.${k} normalized out of [0,1]: ${c.social[k]}`);
+    }
+  }
 });
 
 test('loader: creature normalization (deer fields, layers, dice, myth, tame, diet)', () => {
@@ -249,8 +272,13 @@ test('relations: isolated species & conflict list are computed and exhaustive', 
   // conflicts: every entry has type/subject/detail and count matches
   const counted = Object.values(rel.conflictCounts).reduce((s, v) => s + v, 0);
   assert.equal(rel.conflicts.length, counted);
-  assert.ok(rel.conflicts.length > 0);
-  assert.ok(rel.conflictCounts.diet_without_prey_of >= 1, 'expected some diet_without_prey_of conflicts');
+  if (data.extraCreatureCount > 0) {
+    assert.ok(rel.conflicts.length > 0);
+    assert.ok(rel.conflictCounts.diet_without_prey_of >= 1, 'expected some diet_without_prey_of conflicts');
+  } else {
+    // merged fixed pack (batch1+batch2): diet↔prey_of, leader tag, predator/prey, lineage all reconciled
+    assert.equal(rel.conflicts.length, 0, `expected 0 conflicts in merged pack, got ${JSON.stringify(rel.conflictCounts)}`);
+  }
   assert.equal(rel.explicit.present, false);
   assert.equal(rel.explicit.conflicts.length, 0);
   // conflictCounts[t] equals filter length

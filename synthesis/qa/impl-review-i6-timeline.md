@@ -248,3 +248,16 @@
   - `E:/新worldbox项目调查/参考项目/synthesis/ideas/I-06-world-time-machine/{verdict,exploration,debate}.md`
   - `E:/新worldbox项目调查/参考项目/synthesis/blueprint/CONTRACTS-R0.md`（v0.3.1 §2.4/§3.4）、`prototype-results-save.md`、`prototype-results-timemachine.md`
   - `E:/新worldbox项目调查/参考项目/从零开始的全新worldbox文档大全（也是最初的草案）/12-确定性存档与重放.md` §10、`22-宏观历史与涌现叙事.md`、`26-Demo与逻辑验证用例集.md`（DA-25…28）
+
+---
+
+## 10. 修复复验（修复子进程 `i6-timeline-fix`，2026-12-18）
+
+- **提交**：分支 `feat/i6-timeline`，修复 commit `87557f6`（`fix(I6): wb_timeline P1×2 + P2 quick fixes + merge main`），父 `f240d56`（`git merge main`，合入 `3442e42`，零冲突；`Cargo.lock`/`Cargo.toml` 按 main 更新后 `--locked` 通过）；再父 `33815e5`（原实现）。
+- **P1×2（2/2 已修 + 回归测试）**：
+  - P1-1：`scrub.rs` 起点 fallback 改为定位 `records` 中 `tick == K.tick` 的 `Keyframe` 记录并从其后继续，否则 `partition_point(|r| r.tick < kf.tick)`；起点关键帧记录不计入 `keyframe_checks`。回归：`t0_scrub_from_table_applies_commands_on_keyframe_tick`（seed 3 tick 0 / seed 7 tick 40，0..=120 全 tick 外部表结果 == `from_replay` == `sequential_hash_at`，`commands_applied == 同 tick Cmd 数 > 0`）、`t0_scrub_from_parts_invalid_record_index_falls_back_to_keyframe_record`、`t0_scrub_from_table_verify_keyframes_excludes_start_record`。
+  - P1-2：`ScrubReport` 新增 `pre_command_hash: Option<[u8; 32]>`（目标 tick 有录制全图哈希点时为首条 `Cmd@T` 应用前哈希，与 `on_step(T,&sim)` 及 `ReplayCursor.expected_hash` 一致；无同 tick 命令时等于 `state_hash`）；`ReplayCursor`/`check`/`cursor_at`/`scrub_with` 与报告 §3 文档明确“expected_hash=命令前录制值、state_hash=含同 tick 命令后”；校验游标传 `pre_command_hash`。回归：`t0_scrub_cursor_expected_hash_is_pre_command_at_recorded_tick`（seed 7 录制 tick 有/无命令两情形 + `on_step(40)` 哈希 == expected_hash + 无录制 tick 为 `None`）、`t0_replay_cursor_expected_hash_pre_command_with_commands`（keyframe.rs）；既有两测试补 `pre_command_hash` 断言并注明 seed 无命令巧合；报告 §3 第 98 行已改。
+- **P2**：已修/部分修 **14/14**（其中完整修：P2-1 `ScrubOptions.reject_external` 默认 `true` + 测试、P2-3 文档交叉提示、P2-4 bench 完整路径、P2-5 口径 info、P2-6 文档、P2-9 全量再导出、P2-10 `#[cfg(test)]` bench、P2-11 文档、P2-12 畸形 `End` 不产生哈希点/不作 horizon + 测试、P2-14 测试；部分：P2-2 新增 `ScrubOptions::verify_all()` 预设 + 文档指明 `FirstDivergence` 走 `ReplayFile::verify`（`kind` 仍 `&'static str`）、P2-7 口径文档（字段对齐待 R0 v0.4）、P2-8 `SeedDerivation` SameSeed 非零 payload 拒绝 + 占位 decode 文档、P2-13 原 commit 不改、本 fix commit 规范）。详见 `docs/I6_TIMELINE_REPORT.md` §11。
+- **测试**：`wb_save` lib **113 passed / 1 ignored**（timeline **60 passed / 1 ignored**，较修前 45 增 15 项：keyframe 8 / scrub 27 / events 13 / branch 7 / view 4 + bench 自检 1）；集成 10 passed；doctest 3 passed；bench 完整路径 `--list` 匹配 1 项。
+- **门禁（复跑，`CARGO_TARGET_DIR=E:\rust\target-timeline`）**：`cargo fmt --all -- --check` 通过；`cargo clippy --workspace --all-targets --locked -- -D warnings` 通过（0 warning）；`cargo test --workspace --locked` 退出码 0（44 test target 全 ok）；`cargo test -p wb_save --locked` 退出码 0。未重跑 release 基准（测量循环未变，results 文件保留原 3 次输出；bench `[info]` 行新增口径说明）。
+- **结论**：P1×2 已闭环、P2 快速项已处理、合并 main 后门禁全绿，**可合并**（分支 `feat/i6-timeline` @ `87557f6`；未 push/未 merge 到 main）。

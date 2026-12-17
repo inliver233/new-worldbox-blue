@@ -6,7 +6,7 @@
 - synthesis/themes/01-worldgen-terrain.appendix.md — 专题 01 附录：每格字段注册表草案、WorldGenSpec/阶段子种子、公式与参数对照、文档勘误、源码锚点回读记录 — 约 3,500 中文字（总 2.3 万字符）— 专题 01
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-01-worldgen-terrain.md — 专题 01 决策 Agent Note（首选路线、4 组备选对手、后果与重访信号，verify=ok）— 约 1,760 中文字（总 5,264 字符）— 专题 01
 - synthesis/themes/20-engineering-pitfalls-community.appendix.md — 专题 20 附录：43 项目避坑/局限逐项摘录、锚点回读记录（49 条）、红宝书补充条目 49–60、CI/门禁/PR 检查表、22 份 REPORT 回查清单 — 约 4,100 中文字（总 2.17 万字符）— 专题 20
-- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-20-engineering-pitfalls-community.md — 专题 20 决策 Agent Note（首选工程化/测试/治理路线、4 组备选对手、后果与重访信号）— 约 2,400 中文字 — 专题 20
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-20-engineering-pitfalls-community.md — 专题 20 决策 Agent Note（首选工程化/测试/治理路线、4 组备选对手、后果与重访信号）— 约 3,500 中文字（总 11,290 字符）— 专题 20
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-14-multiplayer-networking.md — 专题 14 决策 Agent Note（主机排序锁步 + 快照 cut-over + Epoch 门控；备选对手含最强论据；后果与重访信号，verify=ok）— 约 2,300 中文字（总 8,800 字符）— 专题 14
 - synthesis/themes/10-evolution-artificial-life.appendix.md — 专题 10 附录：补充证据锚点 30 条、Miche 压力全表、稳定性/单位清单、Auto-Evo-lite 确定性与数据结构规格、迁移检查清单 — 约 2024 中文字 — 来源专题 10
 - synthesis/themes/04-architecture-paradigms.appendix.md — 专题 04 附录 A：160 条源码锚点核验台账、43 项目范式索引与 11 条决策/被否摘录 — 约 2,200 中文字（23,500 字符） — 专题 04
@@ -15,10 +15,10 @@
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-12-save-determinism-replay.md — 专题 12 决策 Agent Note（L1 同构建同平台确定性 + 自有分层快照 + NWRP 命令回放；5 组备选对手；后果与重访信号，verify=ok）— 约 3,000 中文字 — 专题 12
 - synthesis/themes/19-rendering-ui-god-tools.md — 专题 19 主报告（渲染表现层、模拟-表现分离、帧契约/像素相机/瓦片/光照/粒子/动画/覆盖层、UI 与中文文本、神力/调试/回放；12 节 + P1–P8 伪代码/公式 + 82 条锚点 + 6 组新分歧 + 8 条预扫描回应）— 约 15,990 中文字（77,245 字符）— 专题 19
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-19-rendering-ui-god-tools.md — 专题 19 决策 Agent Note（首选路线、6 组备选对手含最强论据、后果与 10 条重访信号，verify=ok）— 约 3,587 中文字（13,211 字符）— 专题 19
-- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-18-map-generators-editors.md — 专题 18 决策 Agent Note（方形瓦片工作台：步骤表生成、两步命名、覆盖层注册表、命令式编辑与四级重算；5 组备选对手）— 约 12,800 字符（中文约 4,300 字）— 专题 18
-- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-16-social-simulation-narrative.md — 专题 16 决策 Agent Note（关系边表/LifeEvent/事件账本/编年史/Sifting 首选路线、5 组备选对手、后果与重访信号，verify=ok）— 约 5,900 中文字（总 13,000 字符）— 专题 16
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-18-map-generators-editors.md — 专题 18 决策 Agent Note（方形瓦片工作台：步骤表生成、两步命名、覆盖层注册表、命令式编辑与四级重算；5 组备选对手）— 约 11,000 字符（中文约 3,150 字）— 专题 18
+- synthesis/themes/notes/implemented/architecture/2026-12-17-theme-16-social-simulation-narrative.md — 专题 16 决策 Agent Note（关系边表/LifeEvent/事件账本/编年史/Sifting 首选路线、5 组备选对手、后果与重访信号，verify=ok）— 约 3,150 中文字（总 11,300 字符）— 专题 16
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-17-llm-agent-world-sim.md — 专题 17 决策 Agent Note（可选叙事/提案层、规则独享写权、录制回放与预算熔断，verify=ok）— 约 9,760 字符（中文约 3,300 字）— 专题 17
-- synthesis/themes/15-combat-health-items-building.appendix.md — 专题 15 附录：RON Schema 草案（DamageType/StatusEffect/Item/Recipe/Building/BodyPlan）、LOD 预算表、逐项目补充参数与锚点回读核验记录 — 约 14,000 字符（中文约 4,600 字）— 专题 15
+- synthesis/themes/15-combat-health-items-building.appendix.md — 专题 15 附录：RON Schema 草案（DamageType/StatusEffect/Item/Recipe/Building/BodyPlan）、LOD 预算表、逐项目补充参数与锚点回读核验记录 — 约 26,000 字符（中文约 2,530 字）— 专题 15
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-15-combat-health-items-building.md — 专题 15 决策 Agent Note（首选路线、5 组备选对手、后果与重访信号；verify=ok）— 约 13,500 字符（中文约 4,700 字）— 专题 15
 - synthesis/themes/notes/implemented/architecture/2026-12-17-theme-08-civilization-politics.md — 专题 08 决策 Agent Note（具名名册+整数距离场疆域+40/400 刻周期+可解释历史账本；备选对手含最强论据；后果与重访信号，verify=ok）— 约 11,660 字符（中文约 3,250 字）— 专题 08
 - synthesis/themes/13-data-driven-modding-reverse.md — 专题 13 正文（数据驱动/Mod 架构/逆向 API：16 条共识、6 组冲突裁决、P1–P8 算法、76 条源码锚点与 32 条 REPORT 锚点；R2-04 修订：WASM/脚本化 mod 运行时 deferred；段号引 R0 v0.2 SAVE 行号）— 约 18,000 中文字 — 专题 13

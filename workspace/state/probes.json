@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T12:52:27.921Z",
+  "updated_at": "2026-12-17T14:29:33.820Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -879,8 +879,9 @@
       "id": "impl",
       "probe": "impl_i6_wx",
       "agent": "a3a2b9f6fbb300e82",
-      "status": "dispatched",
-      "note": "branch tip 5362bc0 is a main sync only; no impl commit observed yet"
+      "status": "review_conditional",
+      "note": "branch tip 5362bc0 is a main sync only; no impl commit observed yet",
+      "review": "synthesis/qa/impl-review-i6-wx.md (P1x2 + P2x18; not merged)"
     },
     {
       "id": "impl",
@@ -960,7 +961,9 @@
     {
       "id": "qa",
       "probe": "r2_group_c_perf",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T13:05:58Z",
+      "note": "synthesis/qa/r2-group-c-perf.md"
     },
     {
       "id": "qa",
@@ -971,7 +974,9 @@
     {
       "id": "qa",
       "probe": "r2_group_d_content",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T13:38:15Z",
+      "note": "synthesis/qa/r2-group-d-content-art-audio.md"
     },
     {
       "id": "qa",
@@ -981,7 +986,9 @@
     {
       "id": "qa",
       "probe": "r2_group_a_contracts",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T12:58:41Z",
+      "note": "synthesis/qa/r2-group-a-contracts.md"
     },
     {
       "id": "qa",
@@ -1004,7 +1011,9 @@
     {
       "id": "prototype",
       "probe": "prototype_time_machine_branch",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T13:05:05Z",
+      "note": "synthesis/blueprint/prototype-results-timemachine.md"
     },
     {
       "id": "qa",
@@ -1161,6 +1170,62 @@
       "status": "done",
       "finished_at": "2026-12-17T12:48:38Z",
       "report": "synthesis/qa/triage-closure-verification.md (APPLIED 17/PARTIAL 18/NOT-APPLIED 5)"
+    },
+    {
+      "id": "qa",
+      "probe": "r2_group_e_impl_readiness",
+      "status": "done",
+      "finished_at": "2026-12-17T12:53:15Z",
+      "note": "synthesis/qa/r2-group-e-impl-readiness.md"
+    },
+    {
+      "id": "qa",
+      "probe": "patrol_arch_layering_u38",
+      "status": "done",
+      "finished_at": "2026-12-17T13:45:11.790Z",
+      "note": "P0x6/P1x14/P2x9; synthesis/qa/arch-layering-u38.md (finished_at=report mtime)"
+    },
+    {
+      "id": "qa",
+      "probe": "patrol_b_api_interfaces_r1",
+      "status": "done",
+      "finished_at": "2026-12-17T13:40:51.669Z",
+      "note": "P0x4/P1x11/P2x12; synthesis/qa/patrol-b-api-interfaces-r1.md (finished_at=report mtime)"
+    },
+    {
+      "id": "qa",
+      "probe": "patrol_c_code_quality_r1",
+      "status": "done",
+      "finished_at": "2026-12-17T14:12:24.944Z",
+      "note": "P0x1/P1x10/P2x10; synthesis/qa/patrol-c-code-quality-r1.md (finished_at=report mtime)"
+    },
+    {
+      "id": "qa",
+      "probe": "patrol_d_stability_r1",
+      "status": "done",
+      "finished_at": "2026-12-17T13:38:51.900Z",
+      "note": "P0x2/P1x7/P2x11; synthesis/qa/patrol-d-stability-r1.md (finished_at=report mtime)"
+    },
+    {
+      "id": "qa",
+      "probe": "patrol_e_tests_gates_r1",
+      "status": "done",
+      "finished_at": "2026-12-17T13:59:26.787Z",
+      "note": "P0x3/P1x4/P2x9; synthesis/qa/patrol-e-tests-gates-r1.md (finished_at=report mtime)"
+    },
+    {
+      "id": "qa",
+      "probe": "patrol_f_consistency_r1",
+      "status": "done",
+      "finished_at": "2026-12-17T13:46:45.717Z",
+      "note": "P0x5/P1x19/P2x14; synthesis/qa/patrol-f-consistency-r1.md (finished_at=report mtime)"
+    },
+    {
+      "id": "qa",
+      "probe": "patrol_g_requirements_r1",
+      "status": "done",
+      "finished_at": "2026-12-17T13:35:19.655Z",
+      "note": "P0x8/P1x10/P2x6; synthesis/qa/patrol-g-requirements-r1.md (finished_at=report mtime)"
     }
   ]
 }

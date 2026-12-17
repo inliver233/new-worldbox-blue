@@ -404,3 +404,28 @@ scan(root):
 - CLI 非法参数实测（10 例）：未知子命令/`--ticks -1`/`--ticks 10000001`/`--threads 0`/`--size 4096`/未知 flag/缺值/`--out .`/空参数 → 均 exit=1 且有受控错误信息；`--threads 4294967295 --ticks 1` → exit=0（已接受）。
 - `ron 0.12.3` 默认 `recursion_limit = Some(128)`：`E:/rust/cargo/registry/src/index.crates.io-.../ron-0.12.3/src/options.rs:62`。
 - 无持久改动：本巡检未修改 `game` 仓任何文件（`git status --porcelain` 仅剩合并后自带项，未由本进程产生）；临时工具与用例全部位于 `E:/rust/patrol-d-tools/`（仓库外）。
+
+---
+
+## 10. 修复复核（`fix-patrol-d-p0`，2026-12-17）
+
+> 分支 `fix/patrol-d-p0`（worktree `E:/新worldbox项目调查/game-worktrees/fix-patrol-d-p0`，基于 `main` `3442e42`）；详细报告见游戏仓 `docs/PATROL_D_FIX_REPORT.md`。未 push/未 merge，待主进程合并。
+
+| 项 | 状态 | 修法摘要 | 回归测试/证据 |
+|---|---|---|---|
+| **D-01（P0）** 解析器深嵌套栈溢出 | **已修** | `scenario_file.rs` 增 `MAX_NESTING_DEPTH = 64` + `Parser.depth` 包装 `parse_value`；`json.rs` 增 `MAX_JSON_DEPTH = 64` + `JsonParser.depth`（对象/数组计数）；超限返回可读 `Err` | 新增 4 个单测（含 256 KiB 小栈线程 20,000 层输入）+ CLI 子进程测试（2000/20000 层 RON、5000 层 JSON/平铺 → exit 1 无栈溢出）；实测 `deep_2000.ron`/`deep_20k.ron`/`deep_json_5000.json` exit 1，stderr `nesting too deep: exceeds maximum depth 64` |
+| **D-02（P0）** `pair_cache` 跨锁 TOCTOU panic | **已修** | `match_event` 改为单次持锁内查找/命中计数（克隆小 `Vec<u32>`）或未命中收集+回填；不再 `map[&key]` 索引，命中路径 3 次加锁降为 1 次 | 新增 `t0_pair_cache_concurrent_match_and_clear_never_panics`（8 线程 × 10,000 次 `match_event` + 并发 `clear_pair_cache`，结果与单线程一致）；release 下同测通过 |
+| **D-03（P1）** 静默吞 IO/UTF-8 错误 | **已修** | `SourceSet.io_errors` + 新诊断码 `E-IO`（入 `ALL_ERROR_CODES`）；`read_dir` 区分 `NotFound` 与其它错误；`collect_invalid_diags` 不再 `unwrap_or_default` | `t0_read_dir_surfaces_io_and_utf8_errors_as_diagnostics`（非 UTF-8、超限、缺失子目录、缺失根目录） |
+| **D-04（P1）** 墙钟遥测污染 `TickStats` 等值 | **已修** | `TickStats` 手写 `PartialEq` 只比较确定性字段；`tick()` 仅在守卫模式调用 `Instant::now()`，默认模式 `elapsed_us = 0` | `t0_tick_stats_equality_ignores_wall_clock_telemetry`；既有守卫/固定工作量测试仍通过 |
+| **D-05（P1）** 公共构造器无尺寸上限 | **已修** | `wb_world::MAX_WORLD_EDGE = 4096` 约束 `WorldMap::new`/`memory_estimate`/`EcoLayer::new`/`ElemLayer::new`；`wb_path` 新增 `MAX_FLOW_REGION_CELLS = 65_536` 与 `FlowRegionError`，`FlowBuilder::new`/`FlowField::build`/`build_step` 返回 `Result` | `t0_flow_region_size_is_bounded` + `grid.rs`/`eco.rs`/`elem/tests.rs` 边界断言（65536×65536、4097 等拒绝，4096 通过） |
+| **D-06（P1）** 非法 elem kind debug/release 分叉 | **已修** | 新增 `WorldError::InvalidElemKind(u8)`；`ElemLayer::set_cell`/`set_kind` 统一返回 `Err`，不修改状态 | `elem/tests.rs` 边界测试断言 `InvalidElemKind` 且未写入；`error.rs` Display 测试 |
+| **D-07（P1）** `wb_narrative` 缺 release `overflow-checks` | **已修** | 根 `Cargo.toml` 增 `[profile.release.package.wb_narrative] overflow-checks = true`（核心 8/8）；`docs/TOOLCHAIN_COMPLIANCE_REPORT.md` D-10 登记 | 配置核查 |
+| **D-08（P1）** `read_ron_dir` 无界/符号链接环 | **已修** | `MAX_CONTENT_DIR_DEPTH = 8`、`MAX_CONTENT_FILES = 4096`、`MAX_CONTENT_FILE_BYTES = 8 MiB`；`symlink_metadata` 不跟随符号链接；逐条目错误传播；超限返回 `InvalidData` 并转 `E-IO` | `t0_read_ron_dir_bounds_depth_and_file_size`（超深目录、超限文件、正常排序读取） |
+| **D-09（P1）** `--threads`/`--batch` 无上界 | **已修** | `MAX_THREADS = 256`、`MAX_BATCH = 1024`；超限 exit 1；USAGE 同步 | `cli_threads_and_batch_are_bounded`（scenario/bench 超限拒绝；边界 256/1024 接受） |
+| D-12（P2） | **已修** | `ron_options()` 显式 `.with_recursion_limit(64)` | `t0_ron_options_reject_deep_nesting_with_diagnostic`（200 层 RON 拒绝） |
+| D-15（P2，部分） | **已修（部分）** | `Rect::contains` 改减法比较防 `x0 + w` 溢出 | `rect_contains_handles_overflowing_bounds`；`Cell::at`、`bilinear_i16` 留待后续 |
+| D-16（P2，部分） | **已修（部分）** | `read_text` 预检 `MAX_INPUT_BYTES = 16 MiB` | `cli_oversized_scenario_file_is_rejected` |
+
+**复核门禁（worktree，`CARGO_TARGET_DIR='E:\rust\target-patrol-d-fix'`）**：`cargo fmt --all -- --check` PASS；`cargo clippy --workspace --all-targets --locked -- -D warnings` PASS；`cargo test --workspace --locked --no-fail-fast` **44 suites / 1,169 passed / 0 failed / 5 ignored**（基线 1,155 + 14 新测试）；release 下并发压测与深嵌套解析测试通过。
+
+**剩余**：P1 已清零；P2 未修项 D-10、D-11、D-13、D-14、D-15 余项、D-17、D-18、D-19、D-20 与 §9.2 自动化脚本、§9.4 新风险面压力测试留待后续批次。**结论：可合并。**
