@@ -220,5 +220,385 @@
 | C-12 | 传闻传播与扭曲 | D-lite | P1–P2 | 否（派生 StoryReach） | 06、22 |
 | C-13 | 传奇/圣遗物声望 | D-deep | P2–P3 | 权威版需；展示版否 | 05、20、21、22 |
 | C-14 | 童谣/谶语 | A / C | P2 | 否 | 22、24（可选）、11 |
-<!--NEXT-->
+---
+
+## 2. 与现行蓝图的整合
+
+### 2.1 底座盘点（哪些已经存在、不要重造）
+
+| 能力 | 现行 owner / 位置 | 已有内容（I-05 直接复用） | I-05 不做什么 |
+|---|---|---|---|
+| 事实账本 `EventLog`/`HistoryEvent` | 22 §1（`22-…md:34-246`） | append-only 三段（热 2 年/温 20 年/冷按年+`ColdFold`）、`cause_event_id`/`cause_ids`、`facts_hash`、`importance` 0–100、`EventCategory` 32 类 | 不改 `HistoryEvent` 字段；不把叙事写进账本；不把 `Rumor` 当 `Fact` |
+| 编年史 `ChronicleEntry` | 08 §9.3 + 22 §3（`08-…md:1019-1045`、`22-…md:361-497`） | 五级范围、三级 tier、十年裁剪（Permanent/Important 不丢；Minor 桶 600/政权、2000 全局）、`text_key+args`、`parent_id` | 不新增第二套编年史；不存渲染后的句子 |
+| 观察者投影 `ObserverView` | 22 §4（`22-…md:498-584`）；06 §5.2/§6（`06-…md:876-899`、`:1009-1026`） | `ObserverId`、1 跳传播 90/70、`BeliefStore` 有界 16、置信 ×0.6/跳、TTL 表、读取时按观察者重写 | 不复制记忆数组；不逐 tick 广播 |
+| Story Sifting | 22 §6（`22-…md:655-885`） | `SiftEngine`、`StoryPatternDef`（`match_clauses` ≤6、聚合、`Salience` Q12）、12 条模式、`StoryThread`/`StoryCard` 派生表（14C）、准入 2458/0.60 或 top20/年、去重 2000 tick、重叠 80% | 不做在线全量重筛；不给 SIFT 加随机（除模板变体）；不让 LLM 参与筛选 |
+| 模板叙事 | 22 §6.8 + `CONTENT_WORLD_LORE` §5.3/§5.4（`:709-803`） | 27 条 `chronicles.ron` 模板、12 条故事卡模板、`text_key + args`、`variants ≤4` | 不把可读句子写进规则表/代码 |
+| LLM 叙述层（可选） | 24 全章（`24-…md:7-13`、`:80-118`、`:541-779`） | `wb_narrative`（12 号 active crate，L3，默认 feature 关）、`TaskSpec` 注册表（7 个任务）、`Adjudicator` 纯函数、候选 ≤20、双 System 隔离、录制/回放 D11、段 21/22、`effects_enabled=false`、六层阀门、`NarrativeNotice` | 不新增 LLM 写世界通路；不让 LLM 当导演；不把 LLM 文本当事实；不默认开启 |
+| 信仰/神恩/末日 | 21 §5.3/§5.6/§5.7（`21-…md:877-944`）；08 §4.2（`08-…md:529-553`） | `Faith`（12 信仰/14 神祇）、`FaithWorld.favor`（-100..100）、圣典容量 `tenets ≤4`、仪式/忽视/自动奇迹/天谴阈值、`Modifier` 扩散、`DoomRun`/`DoomOmen`/`DoomAverted`、`counterplay` | 不定义第二套 `Faith`/`Favor`；自动奇迹仍只走 `ScheduledOp → PowerOp` 通道 |
+| 节日/历法/命名 | `CONTENT_WORLD_LORE` §5.2/§5.3/§6（`:665-707`、`:807-840`） | 16 个固定节日、7 套历法、`Meaning × NameBase` 两步法、`NAMING 0x0083` 独立随机流 | 不改 `tick` 权威；不让多历法进入模拟裁决 |
+| 存档/哈希/回放 | 12 章 + R0 C-03（`CONTRACTS-R0.md:594-621`） | 段 0–22；段 14 `facts`（14A/14B/14C 子块）；段 21 `narrative_log`；段 22 `external_inputs`；`world_hash` 排除 Narrative；`StateHash` 50 tick 轻量 vs 全图 `world_hash` 低频（M-08-2 `SHARED_CONTEXT.md:102`） | 不新增段号；不把叙事/派生/通知置入 `world_hash` |
+| 性能预算 | R0 C-04 / `PERF_BUDGET` / `evidence-ledger` | `BUD-EVT`（1024² 常规 0.10 ms/峰值 0.15 ms `22-…md:1058`）、单步 P95≤4 ms（常规 2.32/峰值 4.00）、UI≤1 ms、`BUD-VIEW`；EV-P01/P15/P29–P32 实测 | 不造第二套预算；不把 Director 算进模拟步预算 |
+
+**结论**：I-05 的“新东西”应当集中在 ① 数据（模式/模板/失真规则/导演配置）；② 派生层（14C 的 `LegendEntry`/`StoryReach`/`DirectorState`/`HighlightReel`，可重建）；③ 视图层（11 的故事流/因果树/视角对照/童谣栏）；④ 24 章内按需追加的 1–2 个说书人任务。**凡是需要“权威新状态”的（C-05 圣典、C-06 权威纪念日、C-11 仪式进度、C-13 声望），一律先做派生展示版，权威版单独立项走 R0 变更。**
+
+### 2.2 完全可数据驱动的部分（RON 内容清单）
+
+| 文件（提案，归 `wb_data` 内容加载校验） | owner 建议 | 内容 | 校验（`validate()` 新规则示例） | 是否需改 R0 |
+|---|---|---|---|---|
+| `story_patterns.ron`（已有，扩充） | 22 | 12 → 30–50 条：补 `blood_feud`/`forbidden_love` 正式落盘，新增 `prophecy_fulfilled`、`prophecy_failed`、`divine_sign`、`doom_rites_sequence`、`legend_rises`、`legend_falls`、`long_winter`、`relic_quest` 等（`CONTENT_WORLD_LORE.md:803` 已列 P2 候选 6 条） | `validate()` 沿用 LORE-V08：`kind` 可解析、变量首现绑定、`match_clauses ≤6`、`window/cooldown>0`、`salience ≤4096`、`variants ∈ 1..=4`、`text_key` 存在；新增：`caused_by` 仅可引用前序绑定变量 | 否 |
+| `stories.ron`（已有） | 22/20 | 每条模式 1–4 个变体 + 可选 `tone` 变体（C-07） | 占位符与 `args_schema` 一致；`tone ∈ 闭集`；无空槽 | 否 |
+| `chronicles.ron`（已有） | 08/22 | 27 条模板 + 新增（预言/仪式/纪念日/视角） | tier 合法、`kind` 在 `ChronKind`、arg 名一致 | 否 |
+| `festivals.ron`（已有，扩展） | 21/08 | `origin: Static \| Memorial { source_event_kind, min_importance, anniversary_of }`；新增 `memorial_*` 模板 | `at` 落在对应季 0–99；`faith` 存在；memorial 的槽位冲突规则；每文化/信仰上限 | 内容 schema 扩展需 20/22/21 会签；权威存 16D 需 C-03 变更 |
+| `legend_distortion.ron`（新） | 22 | 失真规则：夸大系数档位（×1.5/×2/取整）、归因偏移表、神格化阈值、丢失/缝合规则；每类事件的允许失真集合 | 闭集枚举；数值整数/千分比；引用的事件类别存在；无脚本 | 否（14C 派生） |
+| `perspective_templates.ron`（新，或并入 `stories.ron` 的 `tone` 字段） | 22/11 | `Perspective`/`tone` → 模板键映射；`ObserverId` 类型 → tone 的默认选择规则 | `tone`/`kind` 闭集；模板键存在；回退 `Neutral` 必配 | 否 |
+| `director.ron`（新） | 11/22 | 节奏档、`salience` 加权系数（Q12 整数）、冷却、每 tick/每屏上限、订阅主题权重、静默期参数 | 权重和归一（Q12）；上限 ≤5；冷却 ≥0；不得引用相机字段 | 否（视图层配置；入 `data_hash` 可配） |
+| `prophecies.ron`（新，若做 C-03） | 06/21 | 预言条件闭集谓词、时效、文本模板、可多解标记 | 谓词闭集；引用事件 kind 合法；`window_ticks` 范围 | 否（首版纯匹配）；若写 `Fact::Prophesy` 需 06 追加 kind |
+| `doom_rites.ron`（新，若做 C-11） | 21 | 每个 `DoomId` 的 `Rite` 列表（引用既有事件/议案）、单位进度、上限、触发键 | 引用的 `PowerOp`/事件/议案存在；进度整数；`DoomId` 存在 | 权威进度需 C-03 变更（`DoomRun` 扩展字段） |
+| `renown_rules.ron`（新，若做 C-13） | 05/21 | 事件 → 声望增量、档位阈值、称号前后缀、日上限 | 阈值单调；称号唯一；日上限 >0 | 权威版需；派生版否 |
+| `rhyme_templates.ron`（新，若做 C-14） | 22 | 童谣模板（关键词槽 + 韵脚/字数约束） | 槽位非空；长度上限；`locale` 字段 | 否 |
+| `scripture_rules.ron`（新，若做 C-05） | 21/08 | 事件类别 → 教义模板、触发权重、冷却、上限（≤4） | `TenetId` 存在；上限 ≤4；冷却>0 | 权威版需（16D 扩展 + 新 Fact kind） |
+
+**原则**：所有新内容文件都必须走 `wb_data` 阶段 0–5 加载校验（I-03 裁决 P0 `synthesis/ideas/I-03-content-api-system/verdict.md:9-16`）与 `ContentDiagnostic` 统一报错；任何“效果性”字段（影响 `favor`/`Thought`/市场/库存）必须复用 21/08/06 的既有接口与事务，不得由叙事/导演层直接写。
+
+### 2.3 `Director` 是否需要新 `SystemId` / 新阶段？
+
+**结论：首版不需要，也不建议现在申请。**
+
+- **不是模拟系统**：`SystemId`/`freq.ron` 是给“每 tick 推进世界状态的系统”用的（R0 的 8 阶段表，`CONTRACTS-R0.md:196-267`）。Director 只读 `EventLog`/`StoryCard`/`ObserverView` 并输出展示顺序，不写权威状态、不消费模拟随机、不进 `world_hash`——它属于“仅视图/派生”类，与 `STATS 0x0085`（仅视图，25 帧，`〔R0:C-02/SYS-0085〕`）、`DIAGNOSTIC 0x008A`（仅视图/调试，`〔R0:C-02/SYS-008A〕`）同类，但**完全可以在 `wb_app`/`wb_headless`/14C 派生层里以纯函数实现**，无需占用 `SystemId`。
+- **建议的落点**：
+  - 纯选择函数放 `wb_api`（或 `wb_sim::history::director` 的只读模块，仅暴露纯函数，不做写操作；`wb_sim` 不依赖 `wb_narrative`，符合 `C-03/CRATE-15`）；
+  - 若需可复现的 headless 输出：`wb_headless scenario --scenario story_director_demo` 直接对 `EventLog` 调纯函数（与 22 的 SIFT 类似，但**不新增阶段 8 的系统号**）；
+  - 若未来需要“周期性扫描/保存导演状态”：优先挂 22 `STORY_SIFT` 的既有 variant 400 tick（`〔R0:C-02/SYS-0089〕` `CONTRACTS-R0.md:256`、`:424-425`），或在 11/视图线程按 25 帧（`BUD-VIEW`）更新；仍不占模拟阶段预算。
+- **若将来坚持要正式系统号，提议（仅提议，未申请）**：`0x0095`（保留区 `0x0095–0x009F`，`CONTRACTS-R0.md:270`）→ `DIRECTOR`，阶段列“仅视图/派生”，周期 `0`（事件驱动）或 400 tick，预算键 `BUD-VIEW`，确定性说明“只读派生；不写权威状态；不进 `world_hash`；不取模拟随机（模板变体用 14C 派生流）”，owner 22/11。**必须按 `CONTRACTS-R0.md:820-834` 走 `[CONTRACT-CHANGE]`**：
+  1. 在 `synthesis/blueprint/INBOX.md` 追加 `[CONTRACT-CHANGE][C-02][0x0095]`（提议者/日期/问题与证据（本报告 §2.3/§3.3）/建议新增/影响章与迁移方式/替代方案）；
+  2. 主进程裁决（涉及视图/存档需 11/12/22 owner 会签）；
+  3. 接受则 R0 递增版本（minor：新增保留号），写入变更记录与 `CONTRACTS-R0-SUMMARY.md`，同步 `SHARED_CONTEXT.md`；
+  4. 任何情况下**不新增 `Phase`**：8 阶段 + `Publish` I/O 子步是冻结契约（`CONTRACTS-R0.md:15`、`:304-305`）。
+- **禁止**：把 Director 做成阶段 7/8 的“写事实系统”（如“导演生成新事件/改概率/破坏事件”）；若要做“节奏化事件投放”（像 L4D/RimWorld 那样调概率），那是**新的模拟机制**，须归 21/08/06 的 owner 系统，并重新过确定性、公平性、内容与预算评审——本报告建议**驳回**（见 §0.2、§5、§6 辩论题 2）。
+
+### 2.4 确定性、`world_hash` 与回放约束
+
+1. **`Narrative` 永不进 `world_hash`**：22 §10.3（`22-…md:1144-1161`）与 R0 已锁定——`NarrativeLog`/`NarrativeRecord`（段 21）进 `file_hash` 不进 `world_hash`；`StoryThread`/`StoryCard`/`SiftState`/`ObservationRow`（14C）派生、可重建、不入 `world_hash`；`NarrativeNotice` 不写 `Fact`（M-08-4/5、D-24-08）。I-05 新增的所有派生数据（`LegendEntry`、`StoryReach`、`DirectorState`、`HighlightReel`）同属 14C，**一律不入 `world_hash`**，但入 `file_hash`（防读档后展示翻变）；若 14C 不可用（12 章不接受子块），则读档后重建（`22-…md:1134`）。
+2. **确定性**：Director、失真、声望、视角重写全部是**纯函数**：输入 = `EventLog`（已提交事实）+ `StoryCard`（派生）+ `seed` + `tick` + 观察者上下文；输出确定。**不读墙钟、不读相机、不读渲染帧、不读 LLM 文本**；需要随机（变体选择、是否失真、 distortion 档位）只能用 `stream(seed, SystemId::STORY_SIFT / RUMOR / NAMING, entity, tick, SALT_*)`（固定 `SaltTag`，非计数器；`〔R0:C-02/HASH-01〕`；22 §9.6 `22-…md:1115`）。同 `(system, entity, tick, salt)` 随机消耗与分支无关（R0 硬规则③）。
+3. **回放等式（D11）**：`Replay = seed + rule_hash + data_hash + Command 日志 + ExternalInput 日志`（`24-…md:643`）；启用 LLM 时 `world_hash` 与 `NarrativeLog` 哈希逐字节一致（`GATE-15` `CONTRACTS-R0.md:759`）；Director 输出不参与回放等式，但必须**可从同一账本重算出同一顺序**（`director_replay_equal` 测试）；`--no-llm` 为默认，模板层永远可读。
+4. **联机**：锁步下世界写入只由排序者产生；Director 是只读派生，各端用同一 `EventLog`/`StoryCard` 重算即可一致；若某端内容/可见集不同（Mod），由主机广播 `StoryCard` 摘要或各端只展示本地可见故事（不写世界、不影响锁步）；`NarrativeRecord` 由主机统一调用并广播（M-08-4 `SHARED_CONTEXT.md:104`）。**不新增网络消息类型**；若未来要做“共享故事流”，按 23 章 `NetMsg::Narrative` 扩展流程走。
+5. **LLM 边界（沿用 24 章，不越线）**：默认关（feature + `narrative.enabled=false` + `--no-llm`）；只读 `HistoryEvent`/`StoryCard`/`ChronicleEntry`；`cited_fact_ids ⊆` 输入；候选 ≤20；`Adjudicator` 纯函数；`effects_enabled=false`（M-08-5：首发只启用叙述/记录）；录制/回放四种策略（`strict`/`if-miss`/`off`/`template`）；调用量按每世界窗口 `max_calls=400`/`max_tokens=300_000` 熔断；`NarrativeNotice` 不入 `world_hash`；失败必须模板 fallback 且可见（`24-…md:675-779`、`:900-910`）。
+6. **不破坏铁律 4（决策只读 Belief、不读历史）**：C-04/C-12 的传说/传播数据**不得**进入 06 决策层的 `BeliefStore` 或任何 `consideration` 读取路径；若未来要“个人因相信传说而行动”，必须作为 06 的独立 `BeliefKind` 变更并过“决策只读 Belief”评审——首版明确不做。
+
+### 2.5 各章接口与改动点（提议清单；均不直接改文件）
+
+| 章 | I-05 消费 | I-05 需要对方配合/改动（提议） | 是否改 R0 |
+|---|---|---|---|
+| **22 宏观历史与涌现叙事** | `EventLog`/`HistoryEvent`、`StoryPattern`/`StoryThread`/`StoryCard`、`ObserverView`、`Salience`、`cause_tree` API、14C 派生区 | ① R2 把 `story_patterns.ron` 扩到 30–50 条并把 `blood_feud`/`forbidden_love` 正式落盘（`22-…md:822`）；② `StoryCard` 增加可选派生字段（`tone`/`reach_q12`/`reel_id`）——只放 14C，不动 `HistoryEvent`；③ §6.8 增加“Director 只读消费 StoryCard”的接口说明；④ §8.5 与 24 章对齐 `source` 四值 | 否（仅在 22 章内扩派生视图/文档） |
+| **24 LLM 叙述层** | `NarrativeLog`、录制/回放、`Adjudicator`、`TaskSpec`、`NarrativeNotice` | ① 在 `task_registry.ron` 内按需注册 `StoryVoice`（或扩 `StoryExtend` 的 `tone`），配 `template_fallback` 与 `test_fallback`；② `StoryVoice` 的 `cited_fact_ids` 须 `⊆ StoryCard.event_ids`；③ 复用 §6 的预算表（`max_calls=400`/`max_tokens=300k`）并在 §6.5 加“说书人任务调用量”一列；④ 更新 §8 接口表加入 `Director` 只读消费 | 否（24 章内新增任务定义，经 24 owner） |
+| **21 天气灾害与神话神力** | `PowerOp`/`PowerUsed`、`MiracleWitnessed`、`Favor`、`Faith`、`Modifier`、`DoomRun`/`DoomOmen`/`DoomAverted`、`RelicInstance` | ① C-10 仅消费既有 `Fact`，增加“神意解释”模板不改规则；② C-06 纪念日权威版需在 16D 加 `FaithWorld.memorials`（走 C-03 变更）；③ C-11 仪式链首版只读 `DoomRun` + 既有事件，不做写入；④ C-13 声望派生版不改 21 | 权威版需 `[CONTRACT-CHANGE]`；派生版否 |
+| **06 人类个体与家庭** | `Event`/`EventKind`/`Role`、`Belief`/`BeliefStore`、`RUMOR` 流、`NameRecord.titles`、`LifeEvent`/`Prophesy`/`Pilgrimage` | ① `Prophesy`/`RiteCompleted`/`ScriptureCanonized` 等新 `EventKind` 由 06 追加（`#[non_exhaustive]` 建议 `22-…md:1015`）；② 06 §5.2/§6 补充“传说/童谣是派生展示，不写入 `BeliefStore`”；③ C-12 复用 `RUMOR` 周期与 `belief_ttl.ron`，不另起流 | 否（06 章内追加枚举/文档） |
+| **08 文明经济与政权** | `Faith`/`FaithState`/`Culture`/`ChronicleEntry`/`Realm`/`Market`/`CasusBelli` | ① `Faith.tenets` 上限 4 条是 C-05 的硬约束，圣典化需决定“满 4 条如何替换”；② C-06 纪念日若影响市场/稳定需在 08 侧给“节日钩子”白名单；③ 编年史模板新增条目由 08 §9.3 登记 | 权威版需；派生版否 |
+| **11 UI 与图标设计** | 读 14C/22 派生视图；展示故事流、因果树、双栏视角、市井童谣、回放剪辑入口 | ① 新增“故事流/年度高光/订阅”视图模型（只读）；② 通知去重与静默；③ 明确“AI 生成文本”标注（`ui_label_llm_text`，24 §6.6）；④ `BUD-VIEW` 25 帧内完成排序 | 否 |
+| **16 里程碑路线图** | `M8`（文化/宗教/历史）、`V2` 长跑、`V1` demo、`C4` 内容 | ① 建议在 `M8` 下增加“故事流/导演只读”验收项；② 在 `V2` 用 S0–S4 回归验收“导演输出可复现”；③ 不新增与 `C6`（LLM 可选后置）冲突的 MUST | 否 |
+| **26 Demo 与验证用例** | `T-HS-*`、`S-01…S-05`、`EV-DEMO` | ① 登记 `T-DIR-*`/`T-LEG-*` 用例（见 §4）；② `wb_headless scenario `story_director_demo`/`legend_demo` 命令形状与断言文件；③ 与 `M-08-1` 的 V0–V4 编号对齐（只用 V0–V4 引用） | 否 |
+| **12 存档与重放** | 段 14/21/22、`world_hash`/`file_hash`、`HashCadence`、D11 | ① 确认 14C 子块可容纳 `LegendEntry`/`StoryReach`/`DirectorState`/`HighlightReel`（或读档重建）；② 若新增 16D 字段，走段 16 子区变更；③ 保持“派生不入 `world_hash`” | 只在权威版 |
+| **13 性能与基准** | `BUD-EVT`/`BUD-VIEW`、`FD-*`、指标 | ① 新增可选指标 `director_picks_per_year`、`legend_entries`、`story_reach_bytes`（仅观测，不占预算）；② 接纳 22 已提的 `sift_threads_added`/`sift_backlog`/`ledger_cold_bytes`（`22-…md:1064`）；③ 不新增模拟阶段预算项 | 否 |
+| **14 测试与验证** | `GATE-*`、`DetL1`、回归种子 135/136/3271 | ① I-05 测试归入 `T0–T9` 层（不新起编号家族）；② 确定性门禁：`story_director_demo` 在 135/136/3271 同输出；③ 可选回归 `R-25` 下加“启用叙事层”的录制回放用例 | 否 |
+| **20 内容数据** | 内容表 schema、`validate()`、`TagId`/`EventKind`/`StoryPatternDef` | ① 新 RON 文件纳入 `wb_data` 加载校验与 `ContentDiagnostic`；② `story_patterns.ron` 从 12 扩 30–50 条的内容工作量登记；③ 不改 `CreatureDef`/规则 DSL 主线 | 否 |
+| **23 联机与 Mod** | `Issuer::Narrative`、`CommandBatch`、`Mod` overlay、H18 钩子 | ① 新内容文件支持 Mod overlay（append/override/remove 闭集 Patch）；② 明确 Director/派生层可被 Mod 改权重但不得写世界；③ 联机下主机广播 `NarrativeRecord` 既有约定不变（M-08-4） | 否 |
+
+### 2.6 分期建议（与 I0–I6 实现阶段并行/后置）
+
+- **I-05-P0（内容与呈现，零架构改动）**：C-02 因果树消费、C-07 多视角模板、StoryPattern 12→30–50、`stories.ron` 变体扩充、`director.ron` 内容；全部可在 `wb_sim`/命中已有 22 派生区 + 11 UI 完成；验收 = 14C 派生 + 视图，不碰 `world_hash`。
+- **I-05-P1（导演只读 + D-lite）**：C-01 Director-lite 纯函数 + 故事流 UI；C-04 神话记错派生；C-06 纪念日（先展示版）；C-10 神迹解读模板；C-12 `StoryReach` 派生；以上全部读 14C/22/06 数据。
+- **I-05-P2（可选 LLM 与内容扩展）**：C-08 `StoryVoice`（默认关）；C-03 预言闭环（若 06 接受 `Prophesy` 事实）；C-14 童谣；视 24 章 dry-run 结果决定默认预算分配。
+- **I-05-P3（权威新状态；先原型后立项）**：C-05 圣典化、C-11 末日仪式链权威进度、C-13 声望权威版、C-09 回放剪辑完整版——每一项单独走 `[CONTRACT-CHANGE]` + 预算/determinism 原型。
+---
+
+## 3. 性能 / 成本模型
+
+> 口径：以下全部为 `[推算]`/`[估算]`/`[设计初值]`，**不是实测**；唯一权威数字来自 `CONTRACTS-R0.md` C-04、`PERF_BUDGET.md`、`evidence-ledger.md`（本报告只引用，不另造阈值）。默认档 1024²、具名个体 ≤2,000、10 tick/s、400 tick/年；`BUD-EVT` 1024² 常规 0.10 ms/峰值 0.15 ms（`22-…md:1058`、`〔R0:C-04/BUD-EVT〕`）；整步 P95 ≤4 ms / P99 ≤8 ms（常规 2.32/峰值 4.00 ms，`〔R0:C-04/STG-SUM〕`）；UI ≤1 ms（`〔R0:C-04/BUD-VIEW〕`）；`STORY_SIFT` 子分配 ≤0.01–0.05 ms/tick 均摊、峰值 ≤0.08 ms（`22-…md:1090` `[设计估算]`）。
+
+### 3.1 事件量级（输入侧）
+
+| 量 | 512²（≤500 具名） | 1024²（≤2,000 具名） | 2048²（≤8,000 具名） | 依据/戳 |
+|---|---:|---:|---:|---|
+| 事件/年（1.5/季/人 × 4 季） | ≈3,000 | ≈12,000 | ≈48,000 | 22 §9.2 `【推算】`（`22-…md:1070-1078`） |
+| 事件/tick 均值（÷400） | ≈7.5 | ≈30 | ≈120 | `[推算]`（12,000÷400；非均匀，季/年末聚集） |
+| 100 年事件总数（40,000 tick） | ≈30 万 | ≈120 万 | ≈480 万 | 22 §9.2 `【推算】` |
+| 热段（2 年=800 tick）条数 | ≈6,000 | ≈24,000 | ≈96,000 | 22 §9.2 `【推算】` |
+| `importance ≥40` 占比假设 | 10–20% | 10–20% | 5–15% | `[设计初值]`，待 S0–S4 校准（22 O-22-05） |
+| 每年进编年史（晋升）条数假设 | 数百 | 1,000–2,400 | 2,400–7,200 | `[推算]`（按 10–20% 上限估） |
+
+**关键含义**：① 均值 30 事件/tick 下，Story Sifting 要守住 ≤0.05 ms/tick，等价于**每事件 ≤1.7 µs**（`0.05 ms ÷ 30`）`[推算]`——必须靠 kind/category 位图预筛（22 §6.7 已设计），不能每个模式都全量跑谓词；② 年末/季末（100/400 tick 对齐）事件会突发（可能 5–10 倍于均值，即 150–300 事件/tick），**峰值会超过 `BUD-EVT` 峰值 0.15 ms 的单步余量** → 必须有预算游标 + `sift_backlog` 续跑（22 §6.7/§9.4 已规定：游标停在耗尽处、不丢事件），且不允许静默丢步。
+
+### 3.2 `StoryPattern` 匹配成本
+
+| 项 | 12 条模式 `[推算]` | 30–50 条模式 `[推算]` | 说明 |
+|---|---:|---:|---|
+| 子句数（每模式 `match_clauses ≤6`） | 约 30–40 个 | 约 80–160 个 | 22 §6.4 硬上限 6 子句/模式 |
+| 每事件预筛命中（位图过滤后） | 1–4 个候选（模式, 子句） | 2–6 个 | 按 kind/category 位图，O(1) 查表 |
+| 单事件增量匹配成本 | 0.5–2 µs | 1–4 µs | `[推算]`；量级参照 EV-P32：20,000 规则下 100 随机查询 median 44.6 µs（P95 195.7），1,000 规则 median 7.30 µs（P95 30.4）（`evidence-ledger.md:459`）——我们的模式数是其 1/400–1/1000，且是增量事件驱动而非全表查询 |
+| 30 事件/tick 均摊 | 0.015–0.06 ms/tick | 0.03–0.12 ms/tick | 与 22 §9.3 子分配 ≤0.01–0.05 ms/tick 基本同量级；50 条时可能超 → 应压到 ≤30 条在热路径 + 其余离线/面板（或靠预筛优化） |
+| 突发 200 事件/tick | 0.1–0.4 ms | 0.2–0.8 ms | **超 `BUD-EVT` 峰值 0.15 ms** → 游标续跑/分帧；预算内处理约 40–150 事件即停 |
+| 全量重算（离线/面板） | O(E log E) | 同 | 仅面板/`wb_headless` 离线跑，不进模拟 tick（22 §6.7） |
+
+**优化建议**（不改契约）：① `prefilter` 位图按 `EventCategory` 32 类 + `EventKind` 两级；② 同一事件只遍历“当前活跃 partial”的 `(pattern, subject)`，不遍历全部模式；③ `where` 表达式编译为紧凑枚举/字节码（复用 EV-P32 的位集+`when` 漏斗经验：候选 ~1400→位集 824→`when` 108→命中 59 `evidence-ledger.md:459`）；④ 新增模式先默认 `enabled=false`，由内容包/数据集按需开启，避免热路径膨胀。
+
+### 3.3 Director 调度成本
+
+| 项 | 方案 | 成本 `[推算]` | 预算归属 |
+|---|---|---|---|
+| 周期判定“是否有新卡” | 事件驱动：`STORY_SIFT` 产出新 `StoryCard` 时触发一次（或 400 tick 年度汇总） | 与 SIFT 同一次调用内完成：≤0.005 ms/次 | 复用 `BUD-EVT` 余量 |
+| 候选排序（`≤5,000` 张卡上限 `22-…md:1131` `[设计初值]`） | 维护 top-K 小顶堆（K=5）增量更新，或每次对“最近 1 年”候选（≤200 张）排序 | 200 张排序 ≈ ≤20 µs；5,000 全排序 ≈ 0.3–0.8 ms（一次性，视图线程） | 若在视图线程：`BUD-VIEW`（25 帧，≤1 ms）；若在模拟线程仅做 O(最近卡) 选择：≤0.01 ms/次 |
+| 输出 dump/JSON | headless 场景导出 | 可忽略（每 400 tick 一次，<0.1 ms） | 离线 |
+| 渲染/推送 | UI 卡片流 | 占 11 章 UI 预算（≤1 ms/帧），每帧新增 ≤1 张 | 视图 |
+
+**结论**：Director **不占模拟步预算**，最好放在视图线程或“SIFT 产出后的 O(1) 选择”；若未来在 `wb_headless` 里需要“每秒重算一次”，也只是每 400 tick 的 ≤0.8 ms 一次性成本，属可接受离线开销 `[推算]`。**关键红线**：不得把“全量 5,000 卡排序”放进每 tick 模拟路径。
+
+### 3.4 RUMOR / 传闻与记忆传播成本
+
+| 项 | 值/估算 | 依据 |
+|---|---|---|
+| `RUMOR` 调度 | `0x008F`，阶段 7，周期 10，`Hash` 错相，`BUD-CYC` | `〔R0:C-02/SYS-008F〕`、`CONTRACTS-R0.md:412` |
+| `BeliefStore` 规模 | ≤16 条/人 × 2,000 具名 = 32,000 条；每条 ~16–24 B → ≈0.5–0.8 MiB | 06 §6.2 `06-…md:1011-1019`；内存储算 `[推算]` |
+| 1 跳传播触发条件 | 仅 `importance ≥40` 的事件（22 §4.3/06 §5.2）；按 10–20% 占比 = 1,200–2,400 事件/年 = 3–6 事件/tick | `22-…md:560-577`、`06-…md:899` |
+| 每事件 1 跳亲密边数 | 假设 5–10 条（父母/子女/配偶/师徒…）| `[设计初值]`；06 权重 90/70 |
+| 1 跳写入量 | 3–6 事件/tick × 5–10 = 15–60 次插入/tick；每次含容量检查（≤16 线性淘汰）≈ 50–200 ns → **≤0.01 ms/tick** | `[推算]` |
+| 多跳（C-04/C-12 派生） | 仅派生层、按季/按聚落聚合（不逐人）；`StoryReach` 只存聚落级 `SmallVec`；上限每事件 3 跳、每聚落每季 ≤64 次抽样（仿 08 `08-…md:496`） | `[推算]`；不进入每 tick 热路径（06 §6.3 已规定多跳走异步衰减队列 `06-…md:1024`） |
+| 失真（C-04） | 每条 `LegendEntry` 生成一次、后续低频更新（每 400 tick 或事件驱动）；每条 ≤32 B 元数据 + 模板引用；上限 5,000 条 → ≈160 KiB 元数据 + 文本表 | `[推算]` |
+
+**结论**：RUMOR 的 1 跳传播已在 06/22 预算内；I-05 的新增（失真/传播度）应严格停在派生层并按季聚合，**不得**给 06 决策层或每 tick 热路径加工作。
+
+### 3.5 LLM 可选成本（沿用 24 章估算 + I-05 增量）
+
+| 项 | 24 章基线（一游戏年） | I-05 增量（若开 C-08 `StoryVoice`） | 说明 |
+|---|---:|---:|---|
+| 重大 `Fact` 数 F | F=200（示例假设，`[待实测]`） | 同 | `24-…md:735-747` |
+| `StoryExtend`（战斗 0.4/关系 0.6/社交 0.08） | 32 + 24 + 7 = 63 次 | — | 同上 |
+| `ChronicleSummary` | 4 次 | — | 同上 |
+| `NameSuggest` | ≤10 次 | — | 同上 |
+| `PolicyPropose`（若开） | ≈5 次 | — | 同上 |
+| **基线合计** | **≈82 次/年、≈72k tokens/年** | — | 占 400 次/300k tokens 窗口的 20–25% `[设计估算]` |
+| `StoryVoice`（仅 top 20 故事/年） | — | +≤20 次/年；每次输入 ≈1,200 + 输出 300 tokens → ≈30k tokens/年 | `[推算]`（按 24 §6.2 的 StoryExtend 档位估算）；合计 ≈102 次/年、≈102k tokens/年 → 仍 <30% 调用、~34% token 预算 |
+| 年度成本（远程 API `[推算]`） | ≈$0.007（Qwen3.5-9B）–$0.34（Claude Sonnet 5.5） | 同量级 ×1.25–1.4 | 价格来自 `ext-research-llm-narrative-local.md:284-296`（2026-12-17 抓取，`[待验证]`） |
+| 本地模型 | $0 API + 电费；Qwen3.5-0.8B/4B 可在本地 | 延迟更高（CPU 单槽串行） | `ext-research-llm-narrative-local.md:141-190`、`:300-305` |
+
+**结论**：成本不是主要障碍（分币级到几毛美元/游戏年，`[推算]`）；真正的成本是 ① 内容制作（30–50 条模式 + 模板 + 失真规则 + 测试夹具）；② 质量审校（视角/失真文本的歧义与冒犯）；③ 默认关闭下的“无人维护”——所以必须把 C 限定为可选、模板 fallback 完备，且用 `narrative-dry-run`（24 §6.5 O-24-05）先实测再决定默认预算。
+
+### 3.6 内容制作成本（粗略）
+
+| 项 | 数量 | 单位成本 `[估算]` | 合计 `[估算]` | 备注 |
+|---|---:|---:|---:|---|
+| 新增 StoryPattern（12→30–50） | +18–38 | 1–3 人时/条（含正/反/边界夹具） | 3–14 人日 | 22 LORE-V08 校验 + 夹具 |
+| 新增/扩充模板（故事/编年史/童谣/视角） | +40–120 条 | 0.5–1 人时/条 | 3–15 人日 | 简中先；`tone` 变体只对高频模板 |
+| 失真/纪念日/预言/仪式等内容规则 | 4–8 个 RON 文件 | 1–3 人日/文件 | 8–20 人日 | 需 `validate()` 与测试 |
+| UI（故事流/因果树/视角对照/童谣栏） | 3–5 个面板/组件 | 2–5 人日/个 | 8–25 人日 | 11 章；截图验收 |
+| 测试夹具与场景 | 60–120 用例 | 0.5–2 人时/条 | 6–20 人日 | 26 章登记；headless |
+| **合计（P0–P2）** | — | — | **≈28–94 人日 `[估算]`** | 不含 D-deep 权威新状态 |
+
+### 3.7 风险边界（成本侧的“不做”）
+
+- 不为 Director 在模拟阶段新增预算项；若实测超 `BUD-EVT`，先降级为 `BUD-VIEW`/离线。
+- 不把 50 条模式全开在热路径：默认启用 ≤30 条，其余 `enabled=false` 或在面板/离线重算。
+- 不做“每事件 LLM 扩写”；不在每 tick 调用 LLM；不做 5,000 卡全排序每 tick。
+- 不做 D-deep 权威状态直到 §4 原型通过且拿到预算/存档实测。
+
+---
+
+## 4. 原型验证计划
+
+> 目标：用最小可跑代码回答三个问题——① “导演 + 故事卡”是否真的让观察体验更好且**零副作用**；② “神话记错/传闻/信仰”派生演化是否可确定性复现且不膨胀；③ 预算是否守得住。原型放 `prototype/idea-05/`（或 `prototype/sim-core` 旁的小 crate），**不改** `repos/`、`web_refs/`、其它蓝图文件；产出 `synthesis/ideas/I-05-living-world-director/experiment.md`（若做）。
+
+### 4.1 原型一：`Director + StoryCard` 十年故事回归（P0，优先）
+
+- **形态**：Rust 小 crate / `wb_headless scenario` 雏形；输入 = 确定性事件流（两种来源：① 用 22 章夹具/合成生成器产出 10 年=4,000 tick、约 12,000 条 `HistoryEvent`（含 12 条模式命中序列与噪声）；② 可选接入 `prototype/sim-core` 或已有 demo 事件导出）。加载 `story_patterns.ron`（12 条 → 试 30 条）+ `stories.ron` 模板 + `director.ron`。
+- **流程**：按事件升序跑增量 `SiftEngine` → 产出 `StoryThread`/`StoryCard` → `director_pick` 每 100 tick / 每次新卡 → 输出 `metrics.json`（SIFT 耗时分布、每 tick 新卡数、每年 top-10、Director 选取列表、`sift_backlog`、内存峰值、确定性哈希）。
+- **指标与验收**：
+
+| 指标 | 目标/阈值 | 方法 |
+|---|---|---|
+| `world_hash` 不变 | 调用前后逐字节相等 | 内存快照或账本哈希；`director_readonly_worldhash_unchanged` |
+| 确定性 | 同输入两次运行输出 JSON 哈希一致；种子 135/136/3271 各跑一次并记录 | `director_deterministic_replay` |
+| SIFT 摊销耗时 | ≤0.05 ms/tick（1024² 量级）或按 12,000 事件/年折算事件成本 ≤1.7 µs/事件 `[推算]` | 计时统计（用 `std::time::Instant` 仅基准，不进模拟逻辑） |
+| 峰值/游标 | 突发 tick 不丢事件（`sift_backlog` 归零或可续跑完成）；不超预算 | 注入 200 事件/tick 突发夹具 |
+| 故事质量（人工 rubric） | 每年 top-10 中 ≥6 条“可读、因果完整、引用事件存在”（2 人盲评 10 分制 ≥7） | 模板渲染文本 + `cited_event_ids` 校验 |
+| 去重/冷却 | 同 `(pattern, subject)` 2000 tick 内不重复；重叠 ≥80% 只留高 salience | 断言 + 统计重复率 |
+| 故事卡上限 | ≤5,000 卡；超限按 `salience`/时间淘汰（派生表） | 长跑（40,000 tick 可选） |
+| Director 输出 | 每次 ≤5 条；每 tick ≤1 条；静默期生效；题材分布不偏科（Top 5 模式占比 ≤70%） | 配置断言 + 分布统计 |
+| 性能隔离 | 不在 8 阶段内；总耗时（含解析/渲染）仅作参考，不设模拟预算 | 记录 `host`/`data_hash`/种子 |
+
+- **交付**：`metrics.json`、`stories_top10_seed3271.md`（人工可读的 10 张卡）、`experiment.md`（含对比基线：只有 SIFT 无 Director vs 有 Director 的选取列表）。
+
+### 4.2 原型二：`RUMOR / 信仰 / 神话` 派生演化（P1）
+
+- **形态**：在 06 `BeliefStore`/`RUMOR` 与 21 `FAITH`/`Favor` 的简化模型上跑 10 年：2,000 具名个体、12 信仰、12 条故事模式、1,000 条 `importance≥40` 事件；额外开启 C-04 失真派生、C-12 `StoryReach`、C-06 纪念日（展示版）。
+- **指标与验收**：
+
+| 指标 | 目标/阈值 | 说明 |
+|---|---|---|
+| `BeliefStore` 有界 | 每人 ≤16 条；满时按 `(confidence, learned_at, subject)` 淘汰 | 06 §6.2 规则 |
+| 传播衰减 | 1 跳 90/70；每跳 ×0.6、下限 20；多跳 ≤3；TTL 生效 | 06/22 规则 |
+| 失真率可调 | 每跳失真概率与档位来自 `legend_distortion.ron`；同种子确定性；事实账本零改动 | `legend_fact_immutable` |
+| 纪念日 | 到周年 tick 触发；每文化/信仰 ≤4；无撞槽；`favor` 变化在阈值内 | `memorial_fires_on_anniversary_tick` |
+| 性能 | 传播/失真/纪念日全部不进每 tick 热路径；RUMOR 周期 10 摊销 ≤0.02 ms/tick `[推算]` | 计时统计 |
+| 回放 | 同 seed+事件流两次运行 `BeliefStore`/`StoryReach`/`MemorialFestival` 哈希一致 | 确定性 |
+| 与决策隔离 | 决策代码不读 `LegendEntry`/`StoryReach`（源码检索） | `legend_no_rule_read` |
+
+### 4.3 原型三（可选）：`wb_app --screenshot` 故事流界面验收
+
+- **形态**：在 `wb_app` 既有截图测试上增加一张“故事流 + 因果树 + 视角对照”截图；输入固定 `metrics.json` 的 top-5 故事；断言：中文不溢出、AI 文本标注可见（若开）、因果树节点 ≤64、静默按钮可用。
+- **验收**：截图对比通过（人工 rubric：可读、重点突出、无信息过载）；不写模拟状态（截图前后 `world_hash` 不变）。
+
+### 4.4 原型与主线的衔接
+
+- 原型通过后，把纯函数与数据结构（`director_pick`、`legend_distort`、`StoryReach` 聚合、`memorial_check`）迁入 `wb_api`/`wb_sim::history` 派生模块（只读），由 22/11/26 章以正式章节+V0–V4 用例验收；**未迁移前不得把原型数字写成蓝图承诺**（按 `SHARED_CONTEXT.md:58` 原型迁移门，标 `[原型未迁移]`）。
+---
+
+## 5. 开放问题与风险
+
+### 5.1 设计层风险
+
+| # | 问题/风险 | 表现 | 缓解 | 重访/裁决触发条件 |
+|---:|---|---|---|---|
+| R1 | **叙事过度介入破坏涌现** | Director 为了让故事“好看”而选择/放大/压制事件，世界变成脚本剧 | Director 只读、只排序/推送；绝不改事件概率、不改事实、不改随机；所有“效果性”东西走 21/08/06 的 owner 通道并单独立项 | 任何“让导演影响事件生成”的提案出现时 |
+| R2 | **玩家被牵着走 / 通知疲劳** | 故事流推送太多、太吵，观察变成任务 | 每 tick ≤1、每次 ≤5；静默期/静默模式；订阅主题；玩家可完全关掉 Director（默认模板层仍可读） | 用户测试中“关掉故事流”比例 >30% |
+| R3 | **“记错”与事实冲突** | 玩家/规则把传说当事实，或传说污染 `world_hash`/事件结算 | 派生层 `is_fact=false`；UI 强制“传说/市井传言”水印；规则/决策/事件不读传说；清空 14C 后 `world_hash` 不变（测试） | 若任何系统需要读传说（例如 06 `BeliefKind::Legend`），必须单独变更评审 |
+| R4 | **确定性/回放被破坏** | Director/失真/模板用了墙钟、相机、HashMap 顺序、全局随机 | 全部纯函数 + `BTreeMap`/排序 `Vec` + 固定 salt 的派生流；SMOKE 测试 135/136/3271；不读相机（D-02/C-03） | 任一 `det` 测试失败 |
+| R5 | **内容量成本失控** | 30–50 条模式 + 视角变体 + 模板 ×6 tone 维护不起 | 分层：高频模板多 tone，其余中性；新模式默认 `enabled=false`；每模式必须带夹具；内容 lint | 内容制作超过 §3.6 估算 2 倍 |
+| R6 | **存档/内存膨胀** | 14C 派生表（卡 5,000 + 传说 5,000 + 传播度 + 剪辑）占存档体积；`GATE-11` 1024² ≤8 MiB 压力 | 14C 可重建（读档重建可接受首帧慢）；上限 + 淘汰；压缩；不把大文本存 14C（只存 key+args） | 存档实测超 `GATE-11` 80% |
+| R7 | **D-deep 新权威状态引入复杂度** | 圣典/纪念日/仪式/声望进 16D + `world_hash` + 读档迁移，牵动 12/21/08/06/13 | 一律先做派生展示版；权威版单独立项 + R0 变更 + 预算/确定性原型 + 迁移器 | 原型二/玩家需求验证后 |
+| R8 | **LLM 幻觉/漂移/成本/隐私** | 说书人编造事件、模型升级后录制不可用、Key 成本或外发风险 | 24 章全套：默认关、候选闭集、`cited_fact_ids ⊆`、录制回放 D11、模板 fallback、预算熔断、本地优先、`redact_names`、UI 标注 | 24 章既定（O-24-*），I-05 不新增风险面 |
+| R9 | **多视角/失真文本的价值观风险** | 贬损/偏见/虚假信息类文本在游戏内被误读为现实主张 | 文本限定在虚构世界；词表审校；可关；不生成现实群体/人物指涉；公开部署遵循 24 §7 内容治理 | 公开部署/发行审核 |
+| R10 | **联机不一致** | 各端故事流不同、或 Director 状态被误同步/写入锁步 | 只读派生、各端同账本重算；不解锁新网络消息；主机广播 `NarrativeRecord` 既有约定；联机验收只断言 `world_hash` 一致 | 联机测试（P2） |
+| R11 | **与 I-06/回放职责重叠** | 回放剪辑清单与时间机器功能边界不清 | 明确接口：I-06 提供 tick 跳转/重放；I-05 只给 `HighlightReel` 清单（无视频、无渲染） | I-06 立项时对齐 |
+| R12 | **内容本地化/无障碍** | 中文模板/童谣/视角变体在其它 locale 缺失或质量差 | key+args 模板与 locale 分离；缺 locale 回退 zh-CN 并在 UI 标注；文本可朗读/可复制 | 多语言支持立项时 |
+
+### 5.2 开放问题（待辩论/待裁决）
+
+1. **Director 是否必须可复现？**（推荐：是。虽是视图，但回放/截图测试/联机/Mod 都需要确定性顺序。）
+2. **Director 默认开还是默认关？**（推荐：模拟无关、默认开“轻量档”；LLM 说书人默认关；两者分开。）
+3. **“神话记错”的失真由模板还是 LLM 产生？**（推荐：首版 100% 模板 + 数据化规则；LLM 仅可选润色。）
+4. **纪念日是否应影响 `favor`/市场/心情？**（推荐：首版仅展示 + 既有 `Thought` 轻微效果，不改市场/库存；权威版单独立项。）
+5. **预言是否允许影响 AI 决策？**（推荐：禁止；只做事后匹配。否则等于隐式导演。）
+6. **`StoryPattern` 的目标数量？**（推荐：热路径 ≤30 条启用、总表 30–50 条；多出者离线/按需。）
+7. **是否需要共享“年度高光/年鉴”作为跨文化统一输出？**（推荐：是，但它是展示汇总，不是事实。）
+8. **新、旧 `tone` 模板是否要进入 `ContentDiagnostic` 级别？**（推荐：是，未知 tone/缺占位符启动即报错。）
+
+---
+
+## 6. 辩论题清单（≥8 题，供 `debate.md` 使用）
+
+> 每题给：题目 / 正方主张 / 反方主张 / 裁决需要的关键证据或原型。
+
+1. **D-1：Director 应作为只读视图派生，还是正式 `SystemId`（0x0095 `DIRECTOR`）并进阶段表？**
+   - 正：正式系统号便于统一调度/存档/测试/Mod；可挂 400 tick 与 `BUD-VIEW`。
+   - 反：只读派生无需系统号；`0x0095` 属保留区，走 R0 变更有成本；视图线程/ SIFT 后置即可；少一个契约面。
+   - 需证：原型一证明“纯函数 + 视图线程”能满足 5,000 卡性能与回放；R0 是否认为“仅视图类无需号”。
+
+2. **D-2：Director（或任何叙事层）能否影响事件生成的概率/节奏（B-full）？**
+   - 正：L4D/RimWorld 的 Director/Storyteller 都调强度与事件；纯只读可能“有故事但不好看”。
+   - 反：会让呈现层反向写模拟，破坏 D-02 确定性、`world_hash`、联机锁步、公平与涌现；且需新增系统/预算/内容；22/21 已把“谁来产生事件”归 owner 章。
+   - 需证：任何“调概率”提案必须给出确定性实现（只用派生种子）、不破坏 `world_hash` 等价、性能预算与回放测试；否则驳回。
+
+3. **D-3：预言（Prophecy）是否允许被 AI/文明读取并促使其自我实现？**
+   - 正：真实历史里预言会驱动人行动，戏剧性更强（“他们因为相信而去做”）。
+   - 反：等于隐式导演/宿命论；需要让决策层读 `EventLog` 以外的数据，违反“决策只读 `Belief`”；可能被玩家/内容利用制造必成事件。
+   - 需证：若做，必须作为 06 的 `Belief` 新类型 + 显式规则 + 可关闭；且只能经 06/21 既有通道，不影响确定性。
+
+4. **D-4：神话“记错”应是纯派生展示，还是写入权威（如 `Faith.tenets`/圣典表）并影响规则？**
+   - 正：只有影响规则，传说才“有后果”；圣典/教义能驱动战争、改信、朝圣。
+   - 反：新增权威状态 = 新字段/入档/哈希/迁移/平衡/测试；易与事实混淆；展示层已能提供大部分乐趣。
+   - 需证：原型二展示派生版玩家价值；若权威版，需 R0 变更 + 存档体积/迁移测试 + 经济/信仰平衡评审。
+
+5. **D-5：`StoryPattern` 从 12 扩到 50 条值不值？还是 20 条 + 组合式模板更划算？**
+   - 正：更多模式=更多可识别叙事；内容即产品。
+   - 反：每条要夹具/验证/调参；热路径预算紧；同质化的“换皮模式”边际收益低。
+   - 需证：原型一按 salience/人工 rubric 比较 12 vs 30 vs 50 的“每年可读故事数”和成本；接受边际递减拐点。
+
+6. **D-6：LLM 说书人（C-08）应新增独立任务，还是扩展现有 `StoryExtend` 的 `tone` 参数？**
+   - 正（独立任务）：风格/长度/输入不同，便于单独预算、录制、回放与测试。
+   - 反（扩展）：少一个任务少一份维护与 schema；`StoryExtend` 已有 `cited_fact_ids` 约束与录制。
+   - 需证：24 章任务注册表的维护成本评估；`test_mode`/`template_fallback` 覆盖；录制键是否需新增字段。
+
+7. **D-7：纪念日（C-06）首版应只是“日历展示”，还是立刻参与 `favor`/心情/市场？**
+   - 正（参与）：纪念日不参与经济/信仰就只是文本；`festivals.ron` 已有先例。
+   - 反（仅展示）：任何数值影响都需权威存储（16D）+ 读档/哈希 + 平衡；固定 16 节日已够。
+   - 需证：原型二测“纪念日 favor/Thought 增量”是否导致 `favor` 漂移/失衡；存档体积影响。
+
+8. **D-8：多视角叙事重写（C-07）是否必须 LLM 才能有质量，模板能否达到可接受？**
+   - 正（LLM）：不同文化的口吻/立场需要自然语言生成。
+   - 反（模板）：24 章默认关闭；模板可组合 tone（中性/歌颂/贬损/虔敬/哀悼）+ 关键 args 足够；LLM 只做增益。
+   - 需证：用同一事件生成 6 种模板文本做 2 人盲评（可读性/区分度 ≥7/10 才接受纯模板）。
+
+9. **D-9：回放剪辑（C-09）是否属于本作范围？与 I-06 时间机器如何分工？**
+   - 正：高光回放是传播与回顾的杀手锏；清单式实现成本可控。
+   - 反：依赖回放浏览体验、焦点实体死亡/迁移、跨版本不可用；可能是“锦上添花”而非核心。
+   - 需证：I-06 的能力边界；原型做 1 张卡的 3 段清单 + headless 校验；评估与“时间机器”的 UI 复用率。
+
+10. **D-10：联机下 Director 输出是各端确定性派生，还是主机广播？**
+    - 正（各端派生）：零新网络消息；同账本同结果；自然。
+    - 反（主机广播）：可处理 Mod/内容差异；各端可见集不同时更一致。
+    - 需证：锁步下 `EventLog`/`StoryCard` 是否各端逐字节一致（应有）；若一致则各端派生更简单；测试 `net_two_instance_equal` 扩展。
+
+11. **D-11：“玩家神力行为被解读为神迹”（C-10）是否应反向修改 `Favor` 之外的规则（如稳定度/合法性）？**
+    - 正：神力应该像“天意”，影响王权合法性（08 稳定度/忠诚）。
+    - 反：21 已有 `Favor`→自动奇迹/天谴→`Modifier`/灾害；再加一链会影响平衡与预算；08 稳定度公式 owner=08。
+    - 需证：若做，仅通过 21/08 既有 `Fact` 与 `Modifier`，给出数值表与平衡测试；否则只做模板展示。
+
+12. **D-12：叙事扭曲/多版本是否应默认开启，还是作为“高叙事模式”开关？**
+    - 正（默认开）：活世界的核心特色，默认关等于没人看到。
+    - 反（开关）：失真文本可能误导/困惑新玩家；与“史实可查”承诺有张力。
+    - 需证：新手 5 分钟测试中理解度；UI 水印/对照是否足够；若困惑率高则默认关但推荐开启。
+
+13. **D-13：贵族/英雄“称号”是由 06 `NameRecord.titles` 扩展，还是 22 故事卡临时显示？**
+    - 正（06 权威）：称号应进入 `NameRecord`、`world_hash` 与命名显示。
+    - 反（22 派生）：避免改 06/哈希；故事卡显示“故事中的称呼”即可。
+    - 需证：06 是否接受新 `Title` 枚举/动态称号；存档/命名显示回归；若只需展示则派生。
+
+14. **D-14：是否应把“故事知晓度”纳入 `salience` 的正式公式？**
+    - 正：传播广的故事更值得看，符合 salience“波及人数”已有项。
+    - 反：22 §5.3 公式已冻结（1434/819/614/410/410/410）；改公式影响回归与既有夹具；可由 Director 加权而不改公式。
+    - 需证：原型一对比“改公式 vs Director 加权”的排序差异；若前者无显著收益则维持公式不变。
+
+---
+
+## 附录 A 外部案例与理论锚点（摘要）
+
+> 证据等级：以下均为百科级二手来源（`[网页摘要 2026-12-17]`，详见 `web_refs/idea-05/SOURCES.md`），仅用于说明机制存在与术语，不用于性能数字或实现细节；项目内锚点以蓝图/R0 为准。
+
+1. **Left 4 Dead（AI Director）**：动态处境→敌人/物品投放→“constant tension and new experience each playthrough”；通过 VFX、动态音乐、角色交流调气氛；另有并行的 music director 按体验混音；Valve 称 “procedural narrative”（Wikipedia `Left_4_Dead`；Booth AIIDE 2009 PDF 未取得原文，`[待验证]`）。
+2. **RimWorld（AI Storyteller）**：故事生成器定位；自动分析玩家当前处境后选择“最有叙事价值”的事件；Cassandra（张弛）/Phoebe（更多 downtime）/Randy（随机刺激）三种节奏（Wikipedia `RimWorld`）→ 支撑我们的“节奏档参数化、Director 可配置”。
+3. **Dwarf Fortress**：世界生成→程序化历史→Legends 模式（人物/遗址/地区/文明可查，可导出 XML）→ 玩家社区自发生成故事（Boatmurdered）；“Losing is Fun!”；Wikipedia 未单列 myths（`[网页摘要 2026-12-17]`）；内部 `ext-research-worldsim-projects.md:209-232` 补充“生成→校验→拒绝重试”。
+4. **Wildermyth**：手工+程序混合；“角色在战斗中因个性/关系生成漫画分镜”；角色衰老/特质/友谊敌对（Wikipedia `Wildermyth`）→ 支撑“角色级长期弧线靠事件记录+筛选，而不是脚本”。
+5. **Crusader Kings III**：Event Packs（Friends and Foes 100+ 事件）、特质/压力、王朝与 Renown、后续加 “legends” 建王朝合法性；GameSpot 评 “procedural narratives” 但“故事引擎不转时行动僵硬”（Wikipedia `Crusader_Kings_III`）→ 支撑“制度/事件池+合法性叙事”，也警示“模板同质化”。
+6. **Façade**：drama manager + A Behaviour Language + believable agents；管理器安排故事事件并引导到张力与结局；三种结局；Mateas & Stern 2000–2005（Wikipedia `Façade_(video_game)`）→ 支撑“导演选择 story beats、维系张力”的理论来源（但 Façade 是强编排，我们只做弱排序/只读，避免破坏涌现）。
+7. **Interactive storytelling 学术总览**：drama manager 是三大架构组件之一（user model、agent model、drama manager）；职责=选择/排序 story beats、跟踪故事世界变量、修补矛盾；系统列表（Oz、IDA、U-DIRECTOR、MADE、ASD、PAST…）；文献（Mateas & Stern 2003；Arinbjarnar et al. 2009 等）（Wikipedia `Interactive_storytelling`）。
+8. **Emergent narrative**：英文维基重定向到 Nonlinear gameplay，无独立定义（Wikipedia `Emergent_narrative`）→ 说明“涌现叙事”更像行业/学术实践词；本项目的可执行定义应沿用 `synthesis/themes/16-social-simulation-narrative.md`：**涌现叙事 = 事件史 + 事后筛选（模式 DSL + salience） + 模板/LLM 只读扩写**。
+9. **Bad North**：Wikipedia 无 emergent narrative 描述（`[网页摘要 2026-12-17]`）；本报告不引用为证据。
+10. **未取证**：James Ryan（Story Sifting 学术）站点 TLS 失败；Versu 无维基条目；arXiv API 无输出 → 均标 `[待验证]`，不写成已有证据。
+
+## 附录 B 证据锚点索引（文件:行号）
+
+| 主题 | 锚点 |
+|---|---|
+| IDEAS LAB 规则 | `synthesis/ideas/README.md:1-22`；`synthesis/ideas/IDEAS_REGISTRY.md:5-9` |
+| I-01 格式/风格 | `synthesis/ideas/I-01-scriptable-creature-api/exploration.md:1-20`（标题块/证据口径/A-D 路线/术语） |
+| I-03 裁决（数据 DSL/内容加载） | `synthesis/ideas/I-03-content-api-system/verdict.md:9-23` |
+| SHARED_CONTEXT 裁决 | `SHARED_CONTEXT.md:46-145`（§5–§14）；M-08-2/4/5 `:102-105`；M-09 `:110-145` |
+| R0 关键行 | `CONTRACTS-R0.md:15`（口径速查）、`:236`（FAITH 0x006E）、`:249-251`（CHRONICLE/NAMING/NARRATIVE）、`:256`（STORY_SIFT）、`:262`（RUMOR）、`:264`（DOOM）、`:270`（保留区 0x0095–0x009F）、`:304-305`（阶段 7/8 列表）、`:412-425`（FreqSpec 草案）、`:594-621`（存档段 0–22）、`:610/612/617/618`（段 14/16/21/22）、`:621`（表约束）、`:750`（GATE-06）、`:759`（GATE-15）、`:820-834`（变更流程） |
+| R0 预算/门禁 | `CONTRACTS-R0.md` C-04 表行（`〔R0:C-04/BUD-EVT〕`、`STG-SUM`、`TIER-02`、`GATE-09/11/15`） |
+| 22 章 | `22-…md:7`（一句话结论）、`:38-52`（三层模型）、`:59-98`（HistoryEvent）、`:161-188`（入账门槛）、`:232-246`（Fact/Narrative 分离）、`:270-298`（因果链）、`:361-497`（编年史）、`:498-584`（ObserverView）、`:586-651`（importance/salience）、`:655-885`（Story Sifting）、`:824-841`（12 模式）、`:867-885`（准入/LLM 边界）、`:936-991`（命名/历法/时代）、`:983-1048`（时代/末日/接口）、`:1052-1119`（性能/确定性）、`:1125-1161`（存档/哈希）、`:1249`（S0–S4 回归） |
+| 24 章 | `24-…md:7-13`（结论/三层）、`:20-48`（不变量 INV-24-*）、`:52-63`（合法/禁止岗位）、`:80-118`（数据流）、`:541-557`（Adjudicator）、`:572-578`（候选 ≤20）、`:580-598`（双 System/外交）、`:609-646`（录制/回放）、`:675-747`（阀门/预算/年估算）、`:753-774`（配置项）、`:776-779`（预算边界）、`:805-820`（接口）、`:900-910`（不做什么） |
+| 21 章 | `21-…md:113-132`（边界表）、`:794-799`（Faith/神话边界）、`:803-846`（RON 样例/validate）、`:877-904`（Favor/自动奇迹/传播）、`:906-927`（神话生物/遗迹/传播）、`:929-944`（末日/FSM） |
+| 06 章 | `06-…md:850-875`（Event/EventKind）、`:876-899`（Fact/Belief/1 跳）、`:901-943`（LifeEvent 引擎）、`:944-973`（24 个 LifeEvent）、`:979-991`（NameRecord/称谓）、`:1009-1026`（BeliefStore 有界/投影） |
+| 08 章 | `08-…md:464-527`（Culture/传播）、`:529-553`（Faith/FaithState/信仰结算 owner=21）、`:1019-1045`（编年史 §9.3） |
+| 内容世界观 | `CONTENT_WORLD_LORE.md:665-707`（历法/16 节日）、`:709-771`（27 编年史模板）、`:773-803`（12 条故事模式）、`:807-840`（命名） |
+| 证据台账/预算 | `evidence-ledger.md:407`（EV-P01 CA 1.79 ms）、`:421`（EV-P15 分频调度 0.103 ms/100 万）、`:456-459`（EV-P29–P32 内容/规则匹配 7.30 µs/44.6 µs）、`evidence-ledger.md:459`（1000/20000 规则匹配漏斗）；`PERF_BUDGET.md:225-248`（档位/预算口径）；`ext-research-llm-narrative-local.md:259-296`（价格/年成本） |
+| 外部来源 | `web_refs/idea-05/SOURCES.md` §1–§12 |
+
+## 附录 C 局限声明
+
+1. 本报告**未运行任何原型**；§3 的所有耗时/成本均为 `[推算]`/`[估算]`/`[设计初值]`，必须由 §4 原型与 `wb_headless bench` 实测，不得把本报告数字当验收阈值。
+2. 外部案例仅取得百科级二手摘要（WebFetch 2026-12-17）；L4D AI Director 一手 PDF、James Ryan 的 Story Sifting 论文、Versu 条目均未取得原文，标 `[待验证]`；不依据它们做实现细节断言。
+3. 本报告不修改任何蓝图正文与 R0 契约；§2.5 所列“改动点”均为对 22/24/21/06/08/11/16/26 章 owner 的**提案**，需各章 R2 采纳并经主进程裁决；涉及新字段/新系统号/新段子块的，一律走 `CONTRACTS-R0.md:820-834` 的 `[CONTRACT-CHANGE]`。
+4. 本报告未展开“多语言本地化”“Mod 内容分发/版权”“公开部署审核”等细节；这些属 23/24 章与发行阶段事项。
+5. 所有“推荐/驳回/延后”仅为本探索子进程的建议，最终由主进程裁决与 `debate.md` 辩论结果为准。
+
 

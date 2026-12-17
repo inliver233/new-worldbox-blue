@@ -254,7 +254,8 @@ impl EcoSim {
                 };
                 let mut v = (k * frac) >> 10;
                 if sp.guild == Guild::Predator {
-                    // 捕食者：仅在适宜度 ≥ 384 的区域播种，且至少 1 只（256 Q8）
+                    // 捕食者：仅在适宜度 ≥ 384 且每 4 个区域取 1 个的“初始核心区”播种 1 只（256 Q8），
+                    // 之后靠迁移/再定居扩散（避免开局捕食者过密把猎物一次性吃崩）。
                     if suit < 384 {
                         continue;
                     }
@@ -735,7 +736,7 @@ impl EcoSim {
             let si = s as usize;
             let mobility = self.catalog.species[si].mobility_q10 as u64;
             // 月迁移率 Q10：mobility × 16 / 1024（mobility=500 → 7.8‰/月）
-            let rate_q10 = (mobility * 16) >> 10;
+            let rate_q10 = (mobility * 32) >> 10;
             if rate_q10 == 0 {
                 continue;
             }
@@ -743,7 +744,8 @@ impl EcoSim {
                 let rx = r % rps;
                 let ry = r / rps;
                 let n = self.pop[r * max_sp + si] as u64;
-                if n == 0 {
+                // 小种群不外迁（避免 <1 只的碎片流被灭绝阈值抹掉）；至少 2 只才迁移
+                if n < 2 * 256 {
                     continue;
                 }
                 let mut neighbors = [usize::MAX; 2];
@@ -763,7 +765,8 @@ impl EcoSim {
                         continue;
                     }
                     let flow = ((((n * rate_q10) >> 10) * suit_nb) >> 10).min(n / 2);
-                    if flow > 0 {
+                    // 迁移以整只（256 Q8）为最小传播单位，碎片留在原区
+                    if flow >= 256 {
                         self.pop[r * max_sp + si] -= flow as u32;
                         self.pop[nb * max_sp + si] += flow as u32;
                     }
@@ -809,10 +812,10 @@ impl EcoSim {
                         best_nb = nb;
                     }
                 }
-                if best_nb != usize::MAX && best_n >= 4 * 256 {
-                    if chance_permille(seed, SYS_MIGRATION, r as u64, tick as u64, si as u64, 25)
+                if best_nb != usize::MAX && best_n >= 3 * 256 {
+                    if chance_permille(seed, SYS_MIGRATION, r as u64, tick as u64, si as u64, 20)
                     {
-                        let mut take = (best_n / 8).min(2 * 256).max(256);
+                        let mut take = (best_n / 4).min(2 * 256).max(256);
                         take = take.min(best_n);
                         self.pop[best_nb * max_sp + si] -= take;
                         self.pop[idx] = take;
