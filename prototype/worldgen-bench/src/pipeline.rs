@@ -551,13 +551,16 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
                 cy: 0.5 + urange(&mut r, -0.03, 0.03),
                 hw: 0.0,
                 hh: 0.0,
-                h: urange(&mut r, 300.0, 600.0),
+                // NOTE (prototype finding): draft ring h=300..600 + rw=0.03..0.05
+                // gives ring area ~6.5% < 150‰ land target, so the quantile
+                // correction lifts the lagoon floor; and a closed ring turns the
+                // whole lagoon into one giant freshwater lake (priority-flood
+                // spill > 0). Fix: wider ring (area ~25%) + lower crest so fbm
+                // opens channels -> interior stays sea, islets along the ring.
+                h: urange(&mut r, 80.0, 140.0),
                 ring: true,
-                // widened from draft 0.03..0.05: ring area must reach the 150‰
-                // land target (2*pi*r*2*rw ~ 17-27%), else the quantile correction
-                // lifts the whole lagoon floor into a giant inland lake.
-                r: urange(&mut r, 0.20, 0.30),
-                rw: urange(&mut r, 0.055, 0.085),
+                r: urange(&mut r, 0.22, 0.30),
+                rw: urange(&mut r, 0.06, 0.09),
             });
         }
     }

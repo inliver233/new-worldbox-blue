@@ -241,13 +241,14 @@ export function generateTilePixels(biome, variant, seed) {
 export function poseFor(anim, frame) {
   const t = frame / 4;
   let bob = Math.round(Math.sin(2 * Math.PI * t)); // 0, 1, 0, -1
-  const swing = Math.round(Math.cos(2 * Math.PI * t)); // 1, 0, -1, 0
+  let swing = Math.round(Math.cos(2 * Math.PI * t)); // 1, 0, -1, 0
   let liftL = 0;
   let liftR = 0;
   let shiftX = 0;
   let wing = 0;
   let blink = false;
   let jaw = 0;
+  let stride = 0;
   if (anim === 'idle') {
     blink = frame === 2;
   } else if (anim === 'walk') {
@@ -258,13 +259,15 @@ export function poseFor(anim, frame) {
       [0, 0],
     ];
     [liftL, liftR] = lifts[frame % 4];
+    stride = [1, -1, -1, 1][frame % 4];
   } else if (anim === 'attack') {
     shiftX = [0, 1, 2, 1][frame % 4];
     bob = [0, 0, -1, 1][frame % 4];
     wing = [0, 1, 1, 0][frame % 4];
     jaw = [0, 1, 1, 0][frame % 4];
+    swing = [0, -1, 1, 0][frame % 4];
   }
-  return { bob, swing, liftL, liftR, shiftX, wing, blink, jaw };
+  return { bob, swing, liftL, liftR, shiftX, wing, blink, jaw, stride };
 }
 
 function eye(m, W, H, x, y, blink) {
@@ -284,12 +287,13 @@ export function drawCreatureMask(kind, face, anim, frame, pose) {
   const H = 32;
   const m = makeMask(W, H);
   const cx = 16 + pose.shiftX;
+  const hx = cx + pose.stride; // upper-body stride offset during walk
   const bob = pose.bob;
   if (kind === 'slime') {
     let rx = 9;
     const top = 18 + bob;
     const bottom = 29;
-    if (anim === 'walk') rx = [10, 9, 8, 9][frame % 4];
+    if (anim === 'walk') rx = [10, 8, 11, 8][frame % 4];
     else if (anim === 'idle' && pose.blink) rx = 8;
     const cy = (top + bottom) / 2;
     const ry = (bottom - top) / 2;
@@ -307,21 +311,23 @@ export function drawCreatureMask(kind, face, anim, frame, pose) {
   } else if (kind === 'goblin') {
     rect(m, W, H, cx - 4, 26, 3, Math.max(1, 4 - pose.liftL), 1);
     rect(m, W, H, cx + 1, 26, 3, Math.max(1, 4 - pose.liftR), 1);
-    rect(m, W, H, cx - 5, 16 + bob, 10, 10, 1);
-    rect(m, W, H, cx - 5, 22 + bob, 10, 1, 3);
-    ell(m, W, H, cx, 12 + bob, 5, 4, 1);
-    rect(m, W, H, cx - 7, 10 + bob, 2, 3, 1);
-    rect(m, W, H, cx + 5, 10 + bob, 2, 3, 1);
+    rect(m, W, H, hx - 5, 16 + bob, 10, 10, 1);
+    rect(m, W, H, hx - 5, 22 + bob, 10, 1, 3);
+    ell(m, W, H, hx, 12 + bob, 5, 4, 1);
+    rect(m, W, H, hx - 7, 10 + bob, 2, 3, 1);
+    rect(m, W, H, hx + 5, 10 + bob, 2, 3, 1);
     if (face === 's') {
-      eye(m, W, H, cx - 3, 12 + bob, pose.blink);
-      eye(m, W, H, cx + 1, 12 + bob, pose.blink);
+      eye(m, W, H, hx - 3, 12 + bob, pose.blink);
+      eye(m, W, H, hx + 1, 12 + bob, pose.blink);
     } else if (face === 'e') {
-      eye(m, W, H, cx + 2, 12 + bob, pose.blink);
+      eye(m, W, H, hx + 2, 12 + bob, pose.blink);
+    } else if (pose.blink) {
+      rect(m, W, H, hx - 2, 19 + bob, 4, 2, 3); // back patch so 'n' idle frames stay distinct
     }
     if (anim === 'attack') {
       const len = [5, 9, 11, 7][frame % 4];
-      rect(m, W, H, cx + 6, 25 + bob - len, 2, len, 3);
-      rect(m, W, H, cx + 6, 23 + bob - len, 2, 2, 4);
+      rect(m, W, H, hx + 6, 25 + bob - len, 2, len, 3);
+      rect(m, W, H, hx + 6, 23 + bob - len, 2, 2, 4);
     }
   } else if (kind === 'wolf') {
     if (face === 'n') ell(m, W, H, cx - 10 + pose.swing, 15 + bob, 2, 3, 1);
@@ -330,43 +336,43 @@ export function drawCreatureMask(kind, face, anim, frame, pose) {
     rect(m, W, H, cx - 6, 26, 2, Math.max(1, 4 - pose.liftL), 1);
     rect(m, W, H, cx + 4, 26, 2, Math.max(1, 4 - pose.liftR), 1);
     if (face === 'e') {
-      ell(m, W, H, cx + 7, 19 + bob, 3, 3, 1);
-      rect(m, W, H, cx + 5, 14 + bob, 2, 3, 1);
-      rect(m, W, H, cx + 9, 14 + bob, 2, 3, 1);
-      rect(m, W, H, cx + 9, 20 + bob, 2, 2, 3);
-      eye(m, W, H, cx + 6, 18 + bob, pose.blink);
-      if (pose.jaw) rect(m, W, H, cx + 9, 22 + bob, 2, 1, 2);
+      ell(m, W, H, hx + 7, 19 + bob, 3, 3, 1);
+      rect(m, W, H, hx + 5, 14 + bob, 2, 3, 1);
+      rect(m, W, H, hx + 9, 14 + bob, 2, 3, 1);
+      rect(m, W, H, hx + 9, 20 + bob, 2, 2, 3);
+      eye(m, W, H, hx + 6, 18 + bob, pose.blink);
+      if (pose.jaw) rect(m, W, H, hx + 9, 22 + bob, 2, 1, 2);
     } else {
-      ell(m, W, H, cx, 19 + bob, 5, 4, 1);
-      rect(m, W, H, cx - 4, 14 + bob, 2, 3, 1);
-      rect(m, W, H, cx + 2, 14 + bob, 2, 3, 1);
-      rect(m, W, H, cx - 1, 22 + bob, 2, 2, 3);
+      ell(m, W, H, hx, 19 + bob, 5, 4, 1);
+      rect(m, W, H, hx - 4, 14 + bob, 2, 3, 1);
+      rect(m, W, H, hx + 2, 14 + bob, 2, 3, 1);
+      rect(m, W, H, hx - 1, 22 + bob, 2, 2, 3);
       if (face === 's') {
-        eye(m, W, H, cx - 3, 18 + bob, pose.blink);
-        eye(m, W, H, cx + 1, 18 + bob, pose.blink);
+        eye(m, W, H, hx - 3, 18 + bob, pose.blink);
+        eye(m, W, H, hx + 1, 18 + bob, pose.blink);
       }
-      if (pose.jaw) rect(m, W, H, cx - 1, 24 + bob, 2, 1, 2);
+      if (pose.jaw) rect(m, W, H, hx - 1, 24 + bob, 2, 1, 2);
     }
   } else if (kind === 'bird') {
-    rect(m, W, H, cx - 9, 18 + bob, 3, 2, 3);
+    rect(m, W, H, cx - 9 + pose.swing, 18 + bob, 3, 2, 3);
     ell(m, W, H, cx, 20 + bob, 7, 6, 1);
     const wy = 20 + bob + (pose.wing ? -1 : 0);
     ell(m, W, H, cx - 1, wy, pose.wing ? 7 : 5, pose.wing ? 4 : 3, 4);
     rect(m, W, H, cx - 2, 27, 2, Math.max(1, 3 - pose.liftL), 1);
     rect(m, W, H, cx + 1, 27, 2, Math.max(1, 3 - pose.liftR), 1);
     if (face === 'e') {
-      ell(m, W, H, cx + 5, 15 + bob, 3, 3, 1);
-      rect(m, W, H, cx + 7, 15 + bob, 2, 2, 3);
-      eye(m, W, H, cx + 5, 14 + bob, pose.blink);
-      if (pose.jaw) rect(m, W, H, cx + 7, 17 + bob, 2, 1, 2);
+      ell(m, W, H, hx + 5, 15 + bob, 3, 3, 1);
+      rect(m, W, H, hx + 7, 15 + bob, 2, 2, 3);
+      eye(m, W, H, hx + 5, 14 + bob, pose.blink);
+      if (pose.jaw) rect(m, W, H, hx + 7, 17 + bob, 2, 1, 2);
     } else {
-      ell(m, W, H, cx, 15 + bob, 3, 3, 1);
-      rect(m, W, H, cx - 1, 18 + bob, 2, 2, 3);
+      ell(m, W, H, hx, 15 + bob, 3, 3, 1);
+      rect(m, W, H, hx - 1, 18 + bob, 2, 2, 3);
       if (face === 's') {
-        eye(m, W, H, cx - 2, 14 + bob, pose.blink);
-        eye(m, W, H, cx + 1, 14 + bob, pose.blink);
+        eye(m, W, H, hx - 2, 14 + bob, pose.blink);
+        eye(m, W, H, hx + 1, 14 + bob, pose.blink);
       }
-      if (pose.jaw) rect(m, W, H, cx - 1, 20 + bob, 2, 1, 2);
+      if (pose.jaw) rect(m, W, H, hx - 1, 20 + bob, 2, 1, 2);
     }
   } else {
     throw new Error(`unknown creature kind: ${kind}`);

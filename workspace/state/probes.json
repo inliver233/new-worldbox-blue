@@ -527,7 +527,8 @@
       "id": "prototype",
       "probe": "prototype_economy_bench",
       "agent": "a5d41a78f5570ae41",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:43:04.374Z"
     },
     {
       "id": "prototype",

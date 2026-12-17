@@ -154,6 +154,32 @@ fn one_cmd(args: &[String]) {
     for (k, &v) in wm.stats.viol_breakdown.iter().enumerate() {
         if v > 0 { println!("  BEFORE-REPAIR {}: {}", CHECK_NAMES[k], v); }
     }
+    if args.iter().any(|a| a == "--ascii") {
+        let step = (wm.w / 48).max(1) as usize;
+        let wu = wm.w as usize;
+        for yy in (0..wm.h as usize).step_by(step) {
+            let mut line = String::new();
+            for xx in (0..wu).step_by(step) {
+                let i = yy * wu + xx;
+                let b = wm.biome[i];
+                let c = match b {
+                    0..=15 => '.',
+                    16 => '~',
+                    17 => ' ',
+                    18 => 'R',
+                    19 | 20 => 'r',
+                    21 => 'f',
+                    22 => 'p',
+                    23 => 'L',
+                    24 => 'I',
+                    25 => 'w',
+                    _ => '?',
+                };
+                line.push(c);
+            }
+            println!("  |{}|", line);
+        }
+    }
     if !wm.sites.is_empty() {
         let s = &wm.sites[0];
         println!(

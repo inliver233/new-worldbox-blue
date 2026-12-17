@@ -25,7 +25,7 @@
       "dir": "raw/creatures/placeholders",
       "manifest": "raw/creatures/placeholders/manifest.json",
       "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
-      "content_hash": "sha256:b8ec4227da42ab10b5b4f8980537f812b4aaf778d531b46d034c1470f731acda",
+      "content_hash": "sha256:18ce2adbfe87c3af26aca13394173bd491e42e215d39952629ed1fb87e6b0650",
       "frame_count": 192,
       "expected_frame_count": 192,
       "size": [
