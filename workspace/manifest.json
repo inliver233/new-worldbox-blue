@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T09:11:00.522Z",
+  "updated_at": "2026-12-17T09:13:13.365Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -143,8 +143,8 @@
           "minReport": 13000,
           "summaryCjk": 1376,
           "extraFiles": 15,
-          "extraCjk": 41492,
-          "appendixCjk": 3578,
+          "extraCjk": 41685,
+          "appendixCjk": 3771,
           "readingRows": 134,
           "essenceCount": 16,
           "notes": 8,
@@ -152,7 +152,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.049Z"
+          "updated_at": "2026-12-17T09:13:12.858Z"
         }
       }
     },
@@ -261,7 +261,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.063Z"
+          "updated_at": "2026-12-17T09:13:12.872Z"
         }
       }
     },
@@ -383,10 +383,10 @@
           "cat": "A",
           "reportCjk": 18261,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 12,
-          "extraCjk": 34775,
-          "appendixCjk": 2291,
+          "summaryCjk": 1398,
+          "extraFiles": 13,
+          "extraCjk": 37480,
+          "appendixCjk": 4391,
           "readingRows": 72,
           "essenceCount": 18,
           "notes": 7,
@@ -394,7 +394,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.078Z"
+          "updated_at": "2026-12-17T09:13:12.890Z"
         }
       }
     },
@@ -509,17 +509,17 @@
           "reportCjk": 21915,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 9,
-          "extraCjk": 25367,
-          "appendixCjk": 3452,
-          "readingRows": 0,
+          "extraFiles": 11,
+          "extraCjk": 30037,
+          "appendixCjk": 5852,
+          "readingRows": 95,
           "essenceCount": 0,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.086Z"
+          "updated_at": "2026-12-17T09:13:12.901Z"
         }
       }
     },
@@ -652,7 +652,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.098Z"
+          "updated_at": "2026-12-17T09:13:12.915Z"
         }
       }
     },
@@ -731,17 +731,17 @@
           "reportCjk": 21599,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 2,
-          "extraCjk": 11880,
+          "extraFiles": 3,
+          "extraCjk": 14015,
           "appendixCjk": 5303,
-          "readingRows": 0,
+          "readingRows": 95,
           "essenceCount": 19,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.104Z"
+          "updated_at": "2026-12-17T09:13:12.927Z"
         }
       }
     },
@@ -756,7 +756,7 @@
       "language_hint": "C++/SDL2/OpenGL",
       "focus": "Steam 商业级开源《地下城守护者+矮人要塞+Roguelike》。重点提取：地牢挖掘与建造、生物特性/Buff/技能、敌对部落生态与 AI 小队行为、大地图征战、Z 层地图表示、存档与模组。",
       "local_path": "repos/07-keeperrl",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -848,12 +848,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a24d7415d80fe814c",
         "report": "reports/07-keeperrl/REPORT.md",
         "summary": "reports/07-keeperrl/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:12:52.701Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -865,7 +865,7 @@
           "minReport": 13000,
           "summaryCjk": 1349,
           "extraFiles": 16,
-          "extraCjk": 32018,
+          "extraCjk": 32021,
           "appendixCjk": 4703,
           "readingRows": 74,
           "essenceCount": 14,
@@ -874,7 +874,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.120Z"
+          "updated_at": "2026-12-17T09:13:12.943Z"
         }
       }
     },
@@ -1007,7 +1007,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.133Z"
+          "updated_at": "2026-12-17T09:13:12.958Z"
         }
       }
     },
@@ -1140,7 +1140,7 @@
           "notesRej": 2,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.147Z"
+          "updated_at": "2026-12-17T09:13:12.972Z"
         }
       }
     },
@@ -1155,7 +1155,7 @@
       "language_hint": "C#/Unity",
       "focus": "Quill18 发起的开源太空殖民地模拟教学经典。重点提取：房间气密性与气体扩散、JobQueue 任务队列、Lua Mod 支持、家具/电力/温度系统、教学式分层架构（与 OrderOfThePorcupine 分叉对比差异即可，不重复深挖）。",
       "local_path": "repos/10-project-porcupine",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -1247,12 +1247,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "acbb79e074e92998c",
         "report": "reports/10-project-porcupine/REPORT.md",
         "summary": "reports/10-project-porcupine/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:11:38.997Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -1264,7 +1264,7 @@
           "minReport": 7000,
           "summaryCjk": 1263,
           "extraFiles": 11,
-          "extraCjk": 22488,
+          "extraCjk": 22550,
           "appendixCjk": 4538,
           "readingRows": 134,
           "essenceCount": 18,
@@ -1273,7 +1273,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.160Z"
+          "updated_at": "2026-12-17T09:13:12.985Z"
         }
       }
     },
@@ -1509,10 +1509,10 @@
           "cat": "B",
           "reportCjk": 18456,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 15,
-          "extraCjk": 37400,
-          "appendixCjk": 3308,
+          "summaryCjk": 1478,
+          "extraFiles": 16,
+          "extraCjk": 38918,
+          "appendixCjk": 4262,
           "readingRows": 84,
           "essenceCount": 20,
           "notes": 6,
@@ -1520,7 +1520,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.174Z"
+          "updated_at": "2026-12-17T09:13:12.999Z"
         }
       }
     },
@@ -1643,17 +1643,17 @@
           "reportCjk": 22482,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 7,
-          "extraCjk": 26858,
+          "extraFiles": 8,
+          "extraCjk": 28436,
           "appendixCjk": 4376,
-          "readingRows": 0,
+          "readingRows": 67,
           "essenceCount": 0,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.182Z"
+          "updated_at": "2026-12-17T09:13:13.008Z"
         }
       }
     },
@@ -1668,7 +1668,7 @@
       "language_hint": "C#/Robust Toolbox",
       "focus": "硬核多人空间站模拟神作（SS13 现代重制）。重点提取：ECS + 定向事件总线（Directed Events）如何让数百系统解耦、组件/系统生命周期、网格与物理、大气/化学/电网/人体器官/机械系统、预测/网络同步、YAML 原型数据与本地化。",
       "local_path": "repos/14-space-station-14",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -1760,12 +1760,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "afd82c456833a0f4f",
         "report": "reports/14-space-station-14/REPORT.md",
         "summary": "reports/14-space-station-14/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:13:12.681Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -1776,17 +1776,17 @@
           "reportCjk": 21602,
           "minReport": 13000,
           "summaryCjk": 1588,
-          "extraFiles": 7,
-          "extraCjk": 34008,
+          "extraFiles": 13,
+          "extraCjk": 39137,
           "appendixCjk": 4729,
           "readingRows": 122,
           "essenceCount": 16,
-          "notes": 0,
-          "notesImpl": 0,
-          "notesRej": 0,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
           "hasSelfTest": true,
-          "ok": false,
-          "updated_at": "2026-12-17T09:11:00.191Z"
+          "ok": true,
+          "updated_at": "2026-12-17T09:13:13.024Z"
         }
       }
     },
@@ -1898,7 +1898,7 @@
         "report": "reports/15-ss14-docs/REPORT.md",
         "summary": "reports/15-ss14-docs/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": "2026-12-17T08:54:21.729Z",
+        "finished_at": "2026-12-17T09:11:39.110Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -1908,7 +1908,7 @@
           "cat": "C",
           "reportCjk": 22662,
           "minReport": 7000,
-          "summaryCjk": 1392,
+          "summaryCjk": 1542,
           "extraFiles": 10,
           "extraCjk": 16939,
           "appendixCjk": 4942,
@@ -1919,7 +1919,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.205Z"
+          "updated_at": "2026-12-17T09:13:13.039Z"
         }
       }
     },
@@ -2042,17 +2042,17 @@
           "reportCjk": 14442,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 3,
-          "extraCjk": 11945,
-          "appendixCjk": 3783,
+          "extraFiles": 7,
+          "extraCjk": 15800,
+          "appendixCjk": 4422,
           "readingRows": 89,
           "essenceCount": 20,
-          "notes": 0,
-          "notesImpl": 0,
+          "notes": 4,
+          "notesImpl": 4,
           "notesRej": 0,
           "hasSelfTest": true,
-          "ok": false,
-          "updated_at": "2026-12-17T09:11:00.211Z"
+          "ok": true,
+          "updated_at": "2026-12-17T09:13:13.047Z"
         }
       }
     },
@@ -2067,7 +2067,7 @@
       "language_hint": "C++",
       "focus": "《维多利亚 2》开源引擎重写。重点提取：全球动态市场、商品供需、货币流通、POP 人口与政治倾向演进、经济 tick 数据导向设计、多线程/性能（SoA 数据布局）、docs/rules.md 规则文档。",
       "local_path": "repos/17-project-alice",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2159,12 +2159,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "ab032ccb99bcdc0a9",
         "report": "reports/17-project-alice/REPORT.md",
         "summary": "reports/17-project-alice/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:13:02.646Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -2174,10 +2174,10 @@
           "cat": "C",
           "reportCjk": 15403,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 8,
-          "extraCjk": 16954,
-          "appendixCjk": 3980,
+          "summaryCjk": 1652,
+          "extraFiles": 9,
+          "extraCjk": 17742,
+          "appendixCjk": 4273,
           "readingRows": 81,
           "essenceCount": 16,
           "notes": 5,
@@ -2185,7 +2185,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.223Z"
+          "updated_at": "2026-12-17T09:13:13.060Z"
         }
       }
     },
@@ -2305,12 +2305,12 @@
           "id": "18-cataclysm-dda",
           "tier": 1,
           "cat": "C",
-          "reportCjk": 13669,
+          "reportCjk": 17061,
           "minReport": 13000,
-          "summaryCjk": 0,
+          "summaryCjk": 1149,
           "extraFiles": 14,
-          "extraCjk": 32473,
-          "appendixCjk": 2670,
+          "extraCjk": 34412,
+          "appendixCjk": 4609,
           "readingRows": 81,
           "essenceCount": 18,
           "notes": 8,
@@ -2318,7 +2318,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.241Z"
+          "updated_at": "2026-12-17T09:13:13.078Z"
         }
       }
     },
@@ -2447,7 +2447,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.253Z"
+          "updated_at": "2026-12-17T09:13:13.094Z"
         }
       }
     },
@@ -2570,17 +2570,17 @@
           "reportCjk": 23367,
           "minReport": 13000,
           "summaryCjk": 1393,
-          "extraFiles": 8,
-          "extraCjk": 32769,
+          "extraFiles": 14,
+          "extraCjk": 40306,
           "appendixCjk": 2417,
           "readingRows": 82,
           "essenceCount": 0,
-          "notes": 0,
-          "notesImpl": 0,
-          "notesRej": 0,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.266Z"
+          "updated_at": "2026-12-17T09:13:13.110Z"
         }
       }
     },
@@ -2700,12 +2700,12 @@
           "id": "21-sandspiel",
           "tier": 2,
           "cat": "D",
-          "reportCjk": 17969,
+          "reportCjk": 17979,
           "minReport": 7000,
-          "summaryCjk": 1492,
-          "extraFiles": 19,
-          "extraCjk": 32027,
-          "appendixCjk": 1980,
+          "summaryCjk": 1543,
+          "extraFiles": 21,
+          "extraCjk": 37274,
+          "appendixCjk": 5263,
           "readingRows": 40,
           "essenceCount": 16,
           "notes": 5,
@@ -2713,7 +2713,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.282Z"
+          "updated_at": "2026-12-17T09:13:13.127Z"
         }
       }
     },
@@ -2826,7 +2826,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.296Z"
+          "updated_at": "2026-12-17T09:13:13.138Z"
         }
       }
     },
@@ -2948,18 +2948,18 @@
           "cat": "D",
           "reportCjk": 22900,
           "minReport": 13000,
-          "summaryCjk": 0,
-          "extraFiles": 11,
-          "extraCjk": 40057,
+          "summaryCjk": 1223,
+          "extraFiles": 13,
+          "extraCjk": 41879,
           "appendixCjk": 4354,
           "readingRows": 119,
           "essenceCount": 0,
-          "notes": 4,
-          "notesImpl": 3,
+          "notes": 5,
+          "notesImpl": 4,
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.309Z"
+          "updated_at": "2026-12-17T09:13:13.153Z"
         }
       }
     },
@@ -3092,7 +3092,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.325Z"
+          "updated_at": "2026-12-17T09:13:13.170Z"
         }
       }
     },
@@ -3107,7 +3107,7 @@
       "language_hint": "JS/TS",
       "focus": "开源奇幻世界生成器。重点提取：Voronoi 多边形网格与板块、降水/生物群系、国家领土演化、文化/宗教、贸易路线、城市布局、命名生成、交互编辑与性能（大规模 SVG/Canvas）。",
       "local_path": "repos/25-fantasy-map-generator",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3199,12 +3199,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a115a8d5bd725c9b3",
         "report": "reports/25-fantasy-map-generator/REPORT.md",
         "summary": "reports/25-fantasy-map-generator/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:11:19.616Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -3225,7 +3225,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.339Z"
+          "updated_at": "2026-12-17T09:13:13.184Z"
         }
       }
     },
@@ -3354,7 +3354,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.354Z"
+          "updated_at": "2026-12-17T09:13:13.197Z"
         }
       }
     },
@@ -3475,7 +3475,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.371Z"
+          "updated_at": "2026-12-17T09:13:13.213Z"
         }
       }
     },
@@ -3608,7 +3608,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.386Z"
+          "updated_at": "2026-12-17T09:13:13.226Z"
         }
       }
     },
@@ -3729,7 +3729,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.400Z"
+          "updated_at": "2026-12-17T09:13:13.241Z"
         }
       }
     },
@@ -3800,7 +3800,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "30-worldbox-llm",
+          "tier": 3,
+          "cat": "E",
+          "reportCjk": 10602,
+          "minReport": 4000,
+          "summaryCjk": 0,
+          "extraFiles": 0,
+          "extraCjk": 0,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:13:13.247Z"
+        }
       }
     },
     {
@@ -3904,7 +3923,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.415Z"
+          "updated_at": "2026-12-17T09:13:13.261Z"
         }
       }
     },
@@ -4033,7 +4052,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.428Z"
+          "updated_at": "2026-12-17T09:13:13.273Z"
         }
       }
     },
@@ -4116,8 +4135,8 @@
           "reportCjk": 0,
           "minReport": 7000,
           "summaryCjk": 0,
-          "extraFiles": 2,
-          "extraCjk": 12233,
+          "extraFiles": 3,
+          "extraCjk": 19137,
           "appendixCjk": 0,
           "readingRows": 0,
           "essenceCount": 0,
@@ -4126,7 +4145,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.437Z"
+          "updated_at": "2026-12-17T09:13:13.281Z"
         }
       }
     },
@@ -4246,20 +4265,20 @@
           "id": "34-worldbox-multiplayer",
           "tier": 2,
           "cat": "F",
-          "reportCjk": 0,
+          "reportCjk": 16044,
           "minReport": 7000,
-          "summaryCjk": 0,
-          "extraFiles": 3,
-          "extraCjk": 11438,
+          "summaryCjk": 1643,
+          "extraFiles": 5,
+          "extraCjk": 17646,
           "appendixCjk": 0,
-          "readingRows": 0,
+          "readingRows": 52,
           "essenceCount": 0,
           "notes": 0,
           "notesImpl": 0,
           "notesRej": 0,
-          "hasSelfTest": false,
+          "hasSelfTest": true,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.444Z"
+          "updated_at": "2026-12-17T09:13:13.291Z"
         }
       }
     },
@@ -4382,17 +4401,17 @@
           "reportCjk": 22658,
           "minReport": 13000,
           "summaryCjk": 0,
-          "extraFiles": 13,
-          "extraCjk": 29852,
-          "appendixCjk": 0,
+          "extraFiles": 15,
+          "extraCjk": 37522,
+          "appendixCjk": 2745,
           "readingRows": 81,
-          "essenceCount": 0,
+          "essenceCount": 20,
           "notes": 7,
           "notesImpl": 6,
           "notesRej": 1,
           "hasSelfTest": true,
-          "ok": false,
-          "updated_at": "2026-12-17T09:11:00.457Z"
+          "ok": true,
+          "updated_at": "2026-12-17T09:13:13.306Z"
         }
       }
     },
@@ -4407,7 +4426,7 @@
       "language_hint": "XML/Perl",
       "focus": "DF 底层数据结构逆向定义的完整描述。重点提取：DF 核心结构体组织（world、unit、item、building、map block/tile、history、entity、region）、内存布局与容器设计、字段语义、对自研模拟数据模型的启示。不许反编译或运行游戏本体，只读仓库内定义与文档。",
       "local_path": "repos/36-df-structures",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -4487,12 +4506,12 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "aa259f181fe5e32ea",
         "report": "reports/36-df-structures/REPORT.md",
         "summary": "reports/36-df-structures/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:11:51.837Z",
         "size_bytes": null,
         "review": "pending",
         "kind": "project",
@@ -4513,7 +4532,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.471Z"
+          "updated_at": "2026-12-17T09:13:13.317Z"
         }
       }
     },
@@ -4568,8 +4587,8 @@
           "reportCjk": 0,
           "minReport": 7000,
           "summaryCjk": 0,
-          "extraFiles": 56,
-          "extraCjk": 3729,
+          "extraFiles": 68,
+          "extraCjk": 12007,
           "appendixCjk": 0,
           "readingRows": 0,
           "essenceCount": 0,
@@ -4578,7 +4597,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.499Z"
+          "updated_at": "2026-12-17T09:13:13.345Z"
         }
       }
     },
@@ -4622,7 +4641,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.501Z"
+          "updated_at": "2026-12-17T09:13:13.347Z"
         }
       }
     },
@@ -4666,7 +4685,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.502Z"
+          "updated_at": "2026-12-17T09:13:13.348Z"
         }
       }
     },
@@ -4710,7 +4729,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.504Z"
+          "updated_at": "2026-12-17T09:13:13.350Z"
         }
       }
     },
@@ -4754,7 +4773,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.506Z"
+          "updated_at": "2026-12-17T09:13:13.351Z"
         }
       }
     },
@@ -4798,7 +4817,7 @@
           "notesRej": 0,
           "hasSelfTest": false,
           "ok": false,
-          "updated_at": "2026-12-17T09:11:00.508Z"
+          "updated_at": "2026-12-17T09:13:13.353Z"
         }
       }
     },
@@ -4867,7 +4886,7 @@
           "notesRej": 1,
           "hasSelfTest": true,
           "ok": true,
-          "updated_at": "2026-12-17T09:11:00.519Z"
+          "updated_at": "2026-12-17T09:13:13.363Z"
         }
       }
     }

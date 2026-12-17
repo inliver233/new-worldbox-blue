@@ -130,7 +130,7 @@
 | 危险任务延迟 | 半径 `10`、延迟 `20_visible`、每 `Random.roll(5)` 检查 | `collective.cpp:630-636`、`collective.cpp:1355` | 敌人靠近时暂停危险区劳工任务 |
 | 装备自动分配频率 | 人数 `<10 → 5`、`<50 → 10`、否则 `40` | `monster_ai.cpp:920-928` | 按阵营规模调低重算频度 |
 | 私人仇恨超时 | `50_visible` | `creature.cpp:1407` | 私有敌人过期 |
-| 守卫任务时长 | `400_visible`；玩家拖动“站岗”任务 `15_visible` | `collective.cpp:570`、`player_control.cpp:2624` | 守卫点 |
+| 守卫任务时长 | `400_visible`；玩家拖动“站岗”任务 `15_visible` | `collective.cpp:572`、`player_control.cpp:2624` | 守卫点 |
 | 气体浓度阈值 | 每 tick 效果触发需 `total>0.01` 且 `Random.chance(total)`；低于 `0.1` 直接回落到 permanent | `tile_gas.cpp:59-64` | 毒气/烟雾伤害概率 |
 | 伤害曲线 | `minRatio=0.3`、`maxRatio=2.2`、`damageAtOne=0.12` | `creature.cpp:1708-1722` | `getDamage(strength/defense)` 分段线性 |
 | 侧翼修正 | `pow(1.07, min(0, cnt))`，`cnt = 1 + PARRY − 敌方邻接 + 友方邻接` | `creature.cpp:1745-1759` | 被包围减防 |
@@ -294,7 +294,7 @@ damage  = 0                        if ratio <= 0.3
 | 17 | `Position::getNavigationCost` | `position.cpp:1158-1170` | 寻路入口代价 |
 | 18 | `Sectors::add` / `Sectors::remove` | `sectors.cpp:38-63` / `sectors.cpp:198-209` | 扇区并查集增量维护与分裂检测 |
 | 19 | `ShortestPath::init` | `shortest_path.cpp:110-157` | A* 主循环与路径回溯 |
-| 20 | `LevelShortestPath::makeShortestPath` | `shortest_path.cpp:259-302` | 误差启发式、传送门、裁剪 |
+| 20 | `LevelShortestPath::makeShortestPath` | `shortest_path.cpp:256-301` | 误差启发式、传送门、裁剪 |
 | 21 | `FieldOfView::Visibility::Visibility` | `field_of_view.cpp:126-142` | 四象限递归可见性计算 |
 | 22 | `FieldOfView::squareChanged` | `field_of_view.cpp:67-76` | 方块变化时失效受影响可见性缓存 |
 | 23 | `Creature::makeMove` | `creature.cpp:588-608` | 控制器调用与 shared_ptr 保活 |

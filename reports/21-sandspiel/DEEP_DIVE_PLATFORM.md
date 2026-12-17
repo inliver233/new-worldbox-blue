@@ -33,7 +33,7 @@
 **值得注意的点**：
 - 默认无内容校验（`validate-upload.ts` 不在公开仓库）→ 任意登录用户可上传任意 PNG 作为 `.data.png`；而加载端逐字节写入 `cells`（`ui.js:394-396`），可能注入非法 `species`/`rb`（触发 `transmute` UB 风险与 `match` 未覆盖枚举值）。
 - 限流计数口径（“当天/并发”`userCountRows` 条件）未逐行核对。
-- `id` 与 `data_id` 长度混用：`creations.id` 是 20 位 `publicId`，`creations.data_id` 是 32 位 md5；`parent_id` 存 32 位 `data_id`（`ui.js:240` 传 `currentSubmission?.data?.id`，列表数据 `row.data_id` 为 32 位 `index.ts:471`）；`GET /creations/:id` 返回 `id: data.data_id`（32 位，`559`）；`GET /creations?parent=` 用 32 位比对 `c.parent_id`（`325`）；`Post.js:34,45` 又对父 id 做 `.slice(0,20)` 去调详情。整个链路依赖“char(20)/char(32) 截断与回填”。
+- `id` 与 `data_id` 长度混用：`creations.id` 是 20 位 `publicId`，`creations.data_id` 是 32 位 md5；`parent_id` 存 32 位 `data_id`（`ui.js:240` 传 `currentSubmission?.data?.id`，列表数据 `row.data_id` 为 32 位 `index.ts:471`）；`GET /creations/:id` 返回 `id: data.data_id`（32 位，`550`）；`GET /creations?parent=` 用 32 位比对 `c.parent_id`（`325`）；`Post.js:29,40` 又对父 id 做 `.slice(0,20)` 去调详情。整个链路依赖“char(20)/char(32) 截断与回填”。
 - `uploadPNG` 的 `validation:"md5"` 是 GCS 校验，不是内容语义校验。
 
 ## 3. 查询与列表（`GET /creations`，`index.ts:299-489`）
@@ -119,7 +119,7 @@ CREATE TABLE rulings (id char(20) REFERENCES creations(id), bad BOOLEAN NOT NULL
 | 词过滤 | `wordfilter` 模块 + 运行时增删词 | 低：标题截断 200，正文仅标题 |
 | 数据库 | `pool.max=1`（Serverless 实例内）；参数化查询 | 低：已用参数化；`d` 天数为 parseInt+clamp；`q`/排序字段用字符串模板（`${q==="score"?"score":"timestamp"}`），存在拼接风险[推断]——当前只插入固定字面量，安全 |
 | 存储权限 | `storage.rules` 未读 | 未知：建议只允许 Functions 写入、公开读作品图 |
-| 隐私 | 作品存 `ip inet`、`user_id`；列表 SQL 剔除 `ip` | 中：`GET /creations/:id` 返回时剔除 `ip,tsv`（`index.ts:551`），列表亦不返回 ip；`/reports` 无鉴权（`493`）——可能暴露举报 IP 数据，建议加管理员鉴权 |
+| 隐私 | 作品存 `ip inet`、`user_id`；列表 SQL 剔除 `ip` | 中：`GET /creations/:id` 返回时剔除 `ip,tsv`（`index.ts:547`），列表亦不返回 ip；`/reports` 无鉴权（`493`）——可能暴露举报 IP 数据，建议加管理员鉴权 |
 | 死代码 | `filteredCreations` 的 `return true;`；`Tweet` 注释 | 低：功能未生效 |
 
 ## 8. 与自研平台的迁移建议（[归纳]）

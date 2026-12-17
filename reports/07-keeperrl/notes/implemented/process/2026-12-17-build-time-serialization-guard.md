@@ -10,7 +10,7 @@ KeeperRL 大量使用宏 `SERIAL(field)` 把成员标成“参与存档”，由
 
 项目把“成员声明 ↔ 序列化列表”的一致性做成脚本门禁，并接入构建与命令行。
 
-- `check_serial.sh` 用 `grep -o "SERIAL(.*)"` 提取所有 `SERIAL(...)` 成员声明（去掉宏定义行），再分别从 `SERIALIZE_ALL(...)`、`SERIALIZE_ALL_NO_VERSION(...)`、`COMPARE_ALL(...)`、`ar(...)`、`SERIALIZE_DEF(...)`/`SERIALIZE_TMPL(...)` 中提取实际参与序列化的字段名，规范化 `NAMED/SKIP/OPTION/withRoundBrackets/serializeAsValue/SUBCLASS` 等包装后排序 `diff`；不一致则打印 `Serialization check failed` 并返回 1。随后用同样方法对 `HASH(...)` 与 `HASH_ALL/HASH_DEF` 做第二轮 diff（`repos/07-keeperrl/check_serial.sh:1-40`）。
+- `check_serial.sh` 用 `grep -o "SERIAL(.*)"` 提取所有 `SERIAL(...)` 成员声明（去掉宏定义行），再分别从 `SERIALIZE_ALL(...)`、`SERIALIZE_ALL_NO_VERSION(...)`、`COMPARE_ALL(...)`、`ar(...)`、`SERIALIZE_DEF(...)`/`SERIALIZE_TMPL(...)` 中提取实际参与序列化的字段名，规范化 `NAMED/SKIP/OPTION/withRoundBrackets/serializeAsValue/SUBCLASS` 等包装后排序 `diff`；不一致则打印 `Serialization check failed` 并返回 1。随后用同样方法对 `HASH(...)` 与 `HASH_ALL/HASH_DEF` 做第二轮 diff（`check_serial.sh:1-32`）。
 - 构建接入：`CMakeLists.txt` 用 `add_custom_command` 在每次构建执行 `bash check_serial.sh` 并生成 `check_serial.stamp` 作为 `add_executable` 依赖（`CMakeLists.txt:57-67`），脚本失败即构建失败。
 - 测试入口：`main.cpp` 提供 `--run_tests` 参数，直接调用 `testAll()` 后退出（`main.cpp:130`、`main.cpp:276-281`）；`testAll()` 是手写清单（`test.cpp:1298` 起），覆盖 `TimeQueue`、`ShortestPath`/`AStar`、`Sectors`（含传送门）、`MinionEquipment`、`PrettyInput` 1–11、`ContainerRange`、`DungeonLevel` 等约 80 个 `test*` 方法。发布构建用 `#else void testAll() {}` 把测试代码整体裁掉（`test.cpp:1379-1383`）。
 - 诊断工具：`--worldgen_test <N>` + `--worldgen_maps` 反复跑世界生成统计失败率（`main.cpp:369-379`）；`--battle_level/--battle_enemy/--battle_rounds` 无界面批量跑战斗并输出文本（`main.cpp:381-410`）；`--gen_z_levels` 导出 Z 层配置校验（`main.cpp:362-368`）。这些开关让平衡性与地图生成回归不依赖 GUI。
@@ -18,7 +18,7 @@ KeeperRL 大量使用宏 `SERIAL(field)` 把成员标成“参与存档”，由
 
 ## Alternatives considered
 
-- **把 `SERIAL` 做成反射/宏自动生成 `serialize()`** — 能根治两处副本不一致；但项目已有大量手写 `serialize()` 做版本分支（`if (version == 0)`）与兼容处理（`level.cpp:53-90`、`game.cpp:52-68`），改造面覆盖数百个类。先以 40 行 shell 脚本做“机械一致性门禁”，成本最低。
+- **把 `SERIAL` 做成反射/宏自动生成 `serialize()`** — 能根治两处副本不一致；但项目已有大量手写 `serialize()` 做版本分支（`if (version == 0)`）与兼容处理（`level.cpp:53-90`、`game.cpp:52-68`），改造面覆盖数百个类。先以三十余行 shell 脚本做“机械一致性门禁”，成本最低。
 - **用运行时断言或单元测试扫描** — 需要先能编译并启动；脚本门禁在构建前就能拦截，且不依赖平台。代价是脚本依赖 GNU grep/sed 行为与 Unix shell（`bash check_serial.sh`），Windows 构建链路需要额外处理。
 
 ## Consequences

@@ -58,7 +58,7 @@
 | `src/mongroup.cpp` | 628 | 分段 | 刷怪权重 | `GetResultFromGroup` 加权抽取、时间/季节/事件筛选、pack 与子组递归、数量扣减、默认怪兜底 | `src/mongroup.cpp:196-277` |
 | `src/item.h` | 3870 | 分段 | 物品模型 | `const itype* type`、`item_contents`、故障、`cata::heap` 热字段、`craft_data_`、能量/温度/腐烂/种子/mission_id | `src/item.h:3571-3753` |
 | `src/item.cpp` | 5644 | 分段 | 物品行为 | `processing_speed()`：尸体/食物 600 回合，激活/发光/湿润等 1 回合，其余不处理 | `src/item.cpp:4225-4241` |
-| `src/item_factory.cpp` | 5434 | 分段 | 物品数据与迁移 | 读取 `MIGRATION`，`migrate_id` 映射与 `migrate_item/apply_migration` | `src/item_factory.cpp:4630-4835` |
+| `src/item_factory.cpp` | 5434 | 分段 | 物品数据与迁移 | 读取 `MIGRATION`，`migrate_id` 映射与 `migrate_item/apply_migration` | `src/item_factory.cpp:4674-4835` |
 | `src/requirements.h` | 527 | 分段 | 制作需求 | `requirement_data` 用三层 `vector<vector<...>>` 表达 OR 选择；component/tool/quality 需求与库存可用性状态 | `src/requirements.h:69`、`:223-231` |
 | `src/recipe.h` | 566 | 分段 | 配方/步骤 | `recipe_step` 字段、`batch_savings` 变体（线性/logistic）、`batch_time` 接口、配方类字段 | `src/recipe.h:117-182`、`:414`、`:531` |
 | `src/recipe.cpp` | 2317 | 分段 | 制作公式 | `batch_savings::apply` 两公式；`batch_time` 熟练度/工具速度/助手/批量折扣 | `src/recipe.cpp:166-255` |

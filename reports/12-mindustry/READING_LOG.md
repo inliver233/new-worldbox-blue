@@ -66,7 +66,7 @@
 | `core/src/mindustry/graphics/BlockRenderer.java` | 973 | 分段 | 渲染缓存 | `chunkSize=30`、`maxSpritesPerCacheTile=6`；每块每 `BuildingCacheLayer` 一个 `SpriteCache`（容量向上取整 `16382 - 16382%required`）；`TileChangeEvent` 标脏；`drawBlocks()` 批量按 SpriteCache 绘制，非缓存方块逐个 `block.drawBase(tile)` | `BlockRenderer.java:30, 152-232, 522-644, 667-706` |
 | `core/src/mindustry/graphics/FloorRenderer.java` | 581 | 分段 | 渲染缓存 | 类头注释给出算法：按 30×30 块为每 `CacheLayer` 生成 `ChunkMesh`，顶点数组 `maxSprites=30*30*9` 复用；脏块重缓存；`ShaderLayer` 液体用离屏缓冲 | `FloorRenderer.java:20-58, 106-155, 264-330` |
 | `core/src/mindustry/graphics/LightRenderer.java` | 250 | 分段 | 光照 | `scaling=4` 半分辨率 framebuffer，`Gl.blendEquationSeparate(funcAdd, Gl.max)` 累加灯光，`Shaders.light` blit | `LightRenderer.java:17, 190-226` |
-| `core/src/mindustry/graphics/Layer.java` | 112 | 全文 | 渲染层序 | 全部 z 层常量集中定义（min -11 … end 220），注释要求按 10 递增 | `Layer.java:1-112` |
+| `core/src/mindustry/graphics/Layer.java` | 112 | 全文 | 渲染层序 | 全部 z 层常量集中定义（min -11 … end 220），注释要求按 10 递增 | `Layer.java:1-114` |
 | `core/src/mindustry/graphics/CacheLayer.java` | 128 | 全文 | 渲染层序 | 有序静态层 `water,mud,cryofluid,tar,slag,arkycite,space,normal,walls`；`ShaderLayer.begin/end` 绑定效果缓冲与着色器 | `CacheLayer.java:9-112` |
 | `core/src/mindustry/async/AsyncCore.java` | 92 | 全文 | 并发 | 固定线程池大小=进程数；`begin()` 同步调各进程 `begin()` 后 `executor.submit(p::process)`；`end()` `future.get()` 等待再 `p.end()`；世界加载/重置时 `complete()` | `AsyncCore.java:12-91` |
 | `core/src/mindustry/async/PhysicsProcess.java` | 262 | 全文 | 并发/物理 | 4 碰撞层；`PhysicsWorld.update` 每迭代 `tree.fill(bodies)` 后两两推开（`/scl=1.25`，按质量反比）；`begin()` 先等旧 futures、`entity.move(body-start)` 回写、重置起点再提交；仅 `body.local` 响应碰撞（客户端只有本地单位 local） | `PhysicsProcess.java:19-31, 52-119, 164-251` |
@@ -88,7 +88,7 @@
 | `core/src/mindustry/core/World.java` | 696 | 检索 | 世界容器 | `Tiles` 网格访问（`tile/tileWorld/buildWorld/floor`）、`loadMap/loadSector`、`raycastEach` DDA 射线、`getDarkness`、`WorldContext` 生成/加载抽象 | `World.java:64-127, 261-265, 345-349, 484, 537-609` |
 | `core/src/mindustry/entities/Comp` 其他组件（`ItemComp` 等） | — | 检索 | 组件 | 通过 `rg` 列出 48 个 `@Component` 与字段；重点读了 `SyncComp/PosComp/BuilderComp` | `entities/comp/*.java` |
 | `core/src/mindustry/game/EventType.java` | 847 | 检索 | 事件 | `Trigger` 固定帧事件与上百个领域事件类定义 | `EventType.java` |
-| `core/src/mindustry/input/InputHandler.java` 等 UI/输入 | 2561+ | 检索 | 交互 | 仅确认 `control.input.getSyncedPlans/isBuilding`、`player.selectedBlock/selectedRotation` 等网络上报字段来源 | `InputHandler.java`、`NetClient.java:760-790` |
+| `core/src/mindustry/input/InputHandler.java` 等 UI/输入 | 2561+ | 检索 | 交互 | 仅确认 `control.input.getSyncedPlans/isBuilding`、`player.selectedBlock/selectedRotation` 等网络上报字段来源 | `InputHandler.java`、`NetClient.java:761-790` |
 | `core/src/mindustry/content/Blocks.java` / `UnitTypes.java` | 7036 / 4673 | 检索 | 内容数据 | 用 `rg` 统计方块约 498、单位 65；确认 `@EntityDef` 分组声明方式与 `Blocks` 导入/匿名子类风格 | `Blocks.java:1-45`、`UnitTypes.java:34-93` |
 | `core/src/mindustry/logic/LStatements.java` | 2598 | 检索 | 可编程逻辑 | 54 处 `@RegisterStatement`，每条指令一个 `LStatement` 子类 | `LStatements.java:49-...` |
 

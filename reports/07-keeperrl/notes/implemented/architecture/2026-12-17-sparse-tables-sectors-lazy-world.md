@@ -18,7 +18,7 @@ KeeperRL 的地图上限是 `360×360`（`Level::getMaxBounds()`，`level.cpp:17
 
 ## Alternatives considered
 
-- **稠密数组 + 全量重建索引** — 代码最简单、缓存局部性最好；但 `360×360` 多属性 × 多层 × 多种 `MovementType` 会把存档与初始化都放大，且“未修改格”是绝对多数。稀疏方格让空图/未探索区域几乎零成本，`numModified` 也提供了地图“已被改造面积”的度量（`Level::getNumTotalSquares()`，`level.cpp:700-702`）。
+- **稠密数组 + 全量重建索引** — 代码最简单、缓存局部性最好；但 `360×360` 多属性 × 多层 × 多种 `MovementType` 会把存档与初始化都放大，且“未修改格”是绝对多数。稀疏方格让空图/未探索区域几乎零成本，`numModified` 也提供了地图“已被改造面积”的度量（`Level::getNumTotalSquares()`，`level.cpp:697-698`）。
 - **每次寻路现场 BFS 或使用整图流场** — 现场 BFS 把连通性成本乘到每个生物；整图流场对多目标任务（每个建造/拾取点不同）内存与失效成本高。按 `MovementType` 增量维护的 `Sectors` 把“可达性”从每回合问题变成每变动问题，且 `Sectors::same(v,w)` 可直接回答同扇区判定。
 - **ECS + archetype 存储** — 能把“组件”按类型连续排列；但本作实体数量相对小（单图几百生物）、对象间引用图复杂（`Position` 持有 `Level*`、`Collective` 持有 `Creature*`、`Task` 回调 `Collective`），且需要整套对象图可 cereal 序列化。团队选择带 `OwnerPointer(shared_ptr)` 的 OOP 对象图 + `UniqueEntity::Id` 哈希索引（`EntityMap/EntitySet`），并用 `Table`/`PositionMap` 做空间层。
 

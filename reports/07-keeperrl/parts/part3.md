@@ -121,7 +121,7 @@ class Table {
 
 ### 9.1 发现 1：存档是“gzip 压缩的 cereal 二进制 + 头信息”，带主版本兼容窗口
 
-- **写档**：`CompressedOutput`（`StreamCombiner<ogzstream, OutputArchive>`，`parse_game.h:10`）先写 `saveVersion`、`name`、`SavedGameInfo`，再 `<< game`（`std::shared_ptr<Game>`，cereal 自动遍历对象图），先写 `.tmp` 再 `copyTo` 目标并删除临时文件（`main_loop.cpp:135-146`、`main_loop.cpp:167-182`）。`SavedGameInfo` 记录 `minions`（最多 4 个最强者，含 `MinionInfo::get(factory, c)`）、`retiredEnemyInfo{enemyId, villainType}`、`name`、`progressCount`、`spriteMods`（`game.cpp:873-915`）。
+- **写档**：`CompressedOutput`（`StreamCombiner<ogzstream, OutputArchive>`，`parse_game.h:10`）先写 `saveVersion`、`name`、`SavedGameInfo`，再 `<< game`（`std::shared_ptr<Game>`，cereal 自动遍历对象图），先写 `.tmp` 再 `copyTo` 目标并删除临时文件（`main_loop.cpp:135-146`、`main_loop.cpp:167-182`）。`SavedGameInfo` 记录 `minions`（最多 4 个最强者，含 `MinionInfo::get(factory, c)`）、`retiredEnemyInfo{enemyId, villainType}`、`name`、`progressCount`、`spriteMods`（`game.cpp:783-820`）。
 - **读档**：`loadFromFile<T>` 读头并丢弃，再 `>> obj`（`main_loop.cpp:115-132`）；`loadGame` 用 `loadSavedGameInfo` 显示进度条（`main_loop.cpp:1346-1355`）；失败（非 `SINGLE_THREAD`）返回 `none`，由 `loadOrNewGame` 过滤。
 - **后缀与目录**：`GameSaveType` → `.kep`（KEEPER）、`.sit`（RETIRED_SITE）、`.cam`（RETIRED_CAMPAIGN）、`.war`（WARLORD）、`.aut`（AUTOSAVE）；存档在 `userPath` 下以 `gameIdentifier + suffix` 命名（`main_loop.cpp:101-108`、`main_loop.cpp:208-213`）。`eraseAllSavesExcept` 在退出/读档后清理其余类型存档（`main_loop.cpp:358-363`）。
 - **兼容性**：`isCompatible(loadedVersion)` 要求 `>2 && <= saveVersion && loadedVersion/100 == saveVersion/100`（`main_loop.cpp:96-98`）；退休站点额外要求 `version >= 8101`（`main_loop.cpp:1311`）；`getRetiredGames` 列出本地 `.cam`/`.sit` 与线上站点并用同一兼容判断（`main_loop.cpp:365-395`）。
@@ -130,7 +130,7 @@ class Table {
 
 - 分支迁移示例：`Game::serialize` 对 `version == 1` 读 `enemyAggressionLevel`，否则默认 `NONE` 并 `sunlightInfo.update(getGlobalTime() + sunlightTimeOffset)`（`game.cpp:52-68`）；`Level::serialize` 对 `version == 0` 读旧 `set<Vec2> tickingFurniture`（`level.cpp:61-64`），加载完成时强制 `getSectors({MovementType::WALK})` 并 `updateTickingFurniture()` 重建不序列化的派生索引（`level.cpp:77-84`）；`FieldOfView::serialize` 在加载时重建 `visibility` 表（`field_of_view.cpp:22-26`）；`TaskMap::serialize` 在保存时把 `cantPerformByAnyone` 合并回 `taskByActivity`，加载时重建 `priorityTaskByActivity`（`task_map.cpp:16-34`）；`Collective::serialize` 显式读写 `SUBCLASS(TaskCallback), SUBCLASS(UniqueEntity<Collective>), SUBCLASS(EventListener)`（`collective.cpp:59-72`）。
 - 构建期门禁：`check_serial.sh` 对 `SERIAL(...)` 与 `ar/SERIALIZE_ALL/...` 做集合 diff，再对 `HASH` 与 `HASH_ALL/HASH_DEF` 做 diff，接入 `CMakeLists.txt:57-67` 的自定义命令；详见 notes `2026-12-17-build-time-serialization-guard.md`。
-- `MainLoop::prepareTutorial`、`splashScreen`、`warlordGame` 等入口都会创建 `Game` 对象；`Game::warlordGame` 把军阀英雄转为 `WarlordController`，`getWarlordInfo()` 只导出 `leaders + fighters` 并 `removeGameReferences()` 后 `shared_ptr` 保存（`game.cpp:614-630`）——说明序列化边界可以是“子图”。
+- `MainLoop::prepareTutorial`、`splashScreen`、`warlordGame` 等入口都会创建 `Game` 对象；`Game::warlordGame` 把军阀英雄转为 `WarlordController`，`getWarlordInfo()` 只导出 `leaders + fighters` 并 `removeGameReferences()` 后 `shared_ptr` 保存（`game.cpp:638-651`）——说明序列化边界可以是“子图”。
 
 ### 9.3 发现 3：文本配置管线（`PrettyArchive`）与数据目录叠加是 Mod 的全部机制
 

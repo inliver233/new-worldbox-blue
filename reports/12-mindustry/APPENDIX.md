@@ -108,7 +108,7 @@
 | 常量/参数 | 值 | 定义位置 | 用途/说明 |
 |---|---|---|---|
 | `tilesize` | `8` | `Vars.java:135` | 1 瓦片 = 8 世界像素 |
-| `maxDeltaClient/maxDeltaServer` | `4f` | `Vars.java:180` | `Time.delta` 上限（防低帧率跳步） |
+| `maxDeltaClient/maxDeltaServer` | `4f` | `Vars.java:181` | `Time.delta` 上限（防低帧率跳步） |
 | `maxTcpSize` | `1100` | `Vars.java:171` | 分块流的单块上限 |
 | `turnDuration` | `2 * Time.toMinutes`（=7200 tick=120 秒） | `Vars.java:127` | 战役宏观回合周期 |
 | `baseInvasionChance` | `1f / 100f` | `Vars.java:129` | 每回合入侵基础概率 |
@@ -123,8 +123,8 @@
 | 快照健康打包上限 | `healthSeq.size * 4 >= 800` | `NetServer.java:1365` | 血量批量包大小 |
 | 计划预览分块 | `chunkSize = 900 / 12 = 75` | `NetServer.java:1402`；`NetClient.java` 同 | 每包约 75 条建造计划 |
 | `entitySnapshotTimeout` | `1000 * 20` ms | `NetClient.java:40` | 20 秒无 UDP 快照断开 |
-| `dataTimeout` | `60 * 30` s | `NetClient.java:43` | 连接阶段总超时 |
-| 客户端上调节奏 | `playerSyncTime=66ms, planSyncTime=0.5s, pingTime=1s` | `NetClient.java:42-45` | 输入快照约 15Hz |
+| `dataTimeout` | `60 * 30` s | `NetClient.java:41` | 连接阶段总超时 |
+| 客户端上调节奏 | `playerSyncTime=66ms, planSyncTime=0.5s, pingTime=1s` | `NetClient.java:43-45` | 输入快照约 15Hz |
 | `maxSyncedPlans` / 计划 config 总长 | `20` / `500` | `TypeIO.java:69, 596-604` | 防包体溢出 |
 | `maxArraySize / maxByteArraySize` | `1000 / 40_000` | `TypeIO.java:69` | 序列化数组尺寸 |
 | LZ4 压缩阈值 | `length < 36 || StreamChunk` 不压 | `ArcNetProvider.java:570` | 小包直发 |
@@ -141,7 +141,7 @@
 | `Conveyor` 参数 | `capacity=3`, `itemSpace=0.4f` | `Conveyor.java:27-29` | 归一化槽位 |
 | `Router.speed` | `8f` | `Router.java:17` | 每物品节流 |
 | `GenericCrafter.craftTime` | 默认 `80`（tick） | `GenericCrafter.java:41` | 合成周期 |
-| `ItemModule` 流速 | `flowWindowSize=12`, `flowPollInterval=10`, `flowVisualRefreshInterval=15` | `ItemModule.java:18-23` | 窗口平均流速统计 |
+| `ItemModule` 流速 | `flowWindowSize=12`, `flowPollInterval=10`, `flowVisualRefreshInterval=15` | `ItemModule.java:17-21` | 窗口平均流速统计 |
 | `LiquidModule` 流速 | `flowWindowSize=6` | `LiquidModule.java:19` | 同上 |
 | `PowerGraph` 功率平衡窗口 | `WindowedMean(60)` | `PowerGraph.java:21` | 60 样本平滑 |
 | `LogicBlock` 参数 | `instructionsPerTick=1`, `maxInstructionScale=5`, `maxInstructionsPerTick=40` | `LogicBlock.java:45-48` | 算力上限 |
@@ -447,7 +447,7 @@ updateTile():
 | `Rule` 的 `cheating` | 队伍 `TeamRule` 是否“作弊”（无限资源等）导致电网直接满功率 | `PowerGraph.java:217-225`；`BuildingComp.java:1952` |
 | `Value` 的 `ValidateException` | 服务端校验不通过时抛出，由 `Net.handleServerReceived` 忽略 | `net/ValidateException.java`；`Net.java:356-367` |
 | `StreamBegin/StreamChunk/Streamable` | 分块流协议（世界/资产/纹理） | `Packets.java`；`Streamable.java`；`NetConnection.java:108-129` |
-| `Rating`/`threat` | 扇区威胁值 0..1，按邻近敌方基地计算；显示 low/medium/high/extreme/eradication | `Sector.java:24, 38, 82-86`；`Planet.java:386-402` |
+| `Rating`/`threat` | 扇区威胁值 0..1，按邻近敌方基地计算；显示 low/medium/high/extreme/eradication | `Sector.java:24, 39, 80-86`；`Planet.java:386-402` |
 | `RtsAI` / `BaseBuilderAI` | 敌方阵营的 RTS 指挥与基地建造 AI（`Rules.rtsAi/buildAi` 开关） | `Logic.java:563-571`；`RtsAI.java:29-88` |
 
 ## G. 未验证项与待核验清单
@@ -463,3 +463,90 @@ updateTile():
 9. **测试与工具**：`tests/` 10 个测试文件与 `tools/` 7 个工具类只看了文件名；未确认其断言覆盖范围。
 10. **`tests` 与 `tools` 中的 `SchemaGenerator`/`ScriptMainGenerator`**：角色为按文件名推断，未读实现。
 11. **版本历史**：本地为浅克隆单提交，无法核对各机制引入时间与作者演进意图；只能依据代码注释中的 TODO/issue 编号（如 `#12471`、`#11041`、`#12776`）。
+
+## H. 补充数据结构与公式（增补）
+
+### H1. `SpawnGroup` 字段表（`core/src/mindustry/game/SpawnGroup.java:20-64`）
+
+| 字段 | 类型 | 默认 | 语义 |
+|---|---|---|---|
+| `type` | `UnitType` | `UnitTypes.dagger` | 生成的单位类型 |
+| `end` / `begin` | `int` | `never = Integer.MAX_VALUE` / `0` | 生效波次范围闭区间 |
+| `spacing` | `int` | `1` | 每隔几波生成一次（`spacing == 0` 时当 1 处理） |
+| `max` | `int` | `40` | 单次生成数量上限 |
+| `unitScaling` | `float` | `never` | 每经过多少波数量 +1；除以它后取整 |
+| `shields` / `shieldScaling` | `float` | `0f` / `0f` | 初始护盾与每波护盾增量 |
+| `unitAmount` | `int` | `1` | 初始数量（无缩放） |
+| `spawn` | `int` | `-1` | 限定出生点打包坐标；-1 不限 |
+| `payloads` | `@Nullable Seq<UnitType>` | `null` | 出生时携带的载荷单位 |
+| `effect` | `@Nullable StatusEffect` | `null` | 出生时施加的永久状态效果（`unit.apply(effect, 999999f)`） |
+| `items` | `@Nullable ItemStack` | `null` | 出生时携带物品 |
+| `team` | `@Nullable Team` | `null` | 指定生成队伍；null 则用 `rules.waveTeam` |
+
+数量公式（`SpawnGroup.getSpawned(int wave)`，`SpawnGroup.java:66-72`）：
+
+```text
+if spacing == 0: spacing = 1
+if wave < begin or wave > end or (wave - begin) % spacing != 0: return 0
+return min( unitAmount + (int)( ((wave - begin) / spacing) / unitScaling ), max )
+getShield(wave) = max( shields + shieldScaling * (wave - begin), 0 )
+```
+
+### H2. `BuildPlan` / `ClientBuildPlans`（`core/src/mindustry/entities/units/BuildPlan.java:14-34`；`core/src/mindustry/io/TypeIO.java:1409-1417`）
+
+| 字段 | 类型 | 语义 |
+|---|---|---|
+| `x, y, rotation` | `int` | 目标格与朝向（放置计划会被 `block.planRotation(rotation)` 规范化） |
+| `block` | `@Nullable Block` | 放置的方块；`breaking=true` 时可为空（拆除计划用 `new BuildPlan(x, y)` 记当前 `tile.block()`） |
+| `breaking` | `boolean` | 拆除计划标志 |
+| `config` | `Object` | 方块配置（物品/方块/字符串/字节数组等，经 `TypeIO.writeObject` 序列化） |
+| `progress` | `float` | 施工进度（视觉/状态） |
+| `initialized stuck cachedValid worldContext` | `boolean` | 是否已入世界、是否被阻塞、缓存合法性、是否在世界上下文（false 表示蓝图预览） |
+| `animScale` | `float` | 仅渲染 |
+
+`ClientBuildPlans extends Seq<BuildPlan>`（`TypeIO.java:1409-1417`）是专门用于网络预览计划发送的序列类型（`Seq<>(true, capacity, BuildPlan.class)`，有序）。
+
+### H3. `LExecutor` 字段表（`core/src/mindustry/logic/LExecutor.java:39-72`）
+
+| 字段 | 类型 | 语义 |
+|---|---|---|
+| `instructions` | `LInstruction[]` | 已汇编指令数组（空数组表示未初始化） |
+| `vars` | `LVar[]` | 非编译期常量变量，用于网络/存档同步 |
+| `counter, unit, thisv, ipt, queryResult` | `LVar` | 内置变量：`@counter`、绑定单位、`@this`、`@ipt`、查询结果 |
+| `binds` | `int[]` | 每种单位类型的轮询绑定游标（`UnitBindI` 按 `content.units().size` 懒分配） |
+| `yield / stop` | `boolean` | 本帧让出 / 停止执行 |
+| `graphicsBuffer` | `LongSeq` | 图形绘制指令缓冲（上限 `maxGraphicsBuffer=256`） |
+| `textBuffer` | `StringBuilder` | 文本输出缓冲 |
+| `links` / `linkIds` | `Building[]` / `IntSet` | 已链接方块数组与 ID 集（用于反查/去重） |
+| `build` | `@Nullable LogicBuild` | 宿主逻辑方块 |
+| `team` / `privileged` | `Team` / `boolean` | 操作队伍 / 是否世界处理器（特权） |
+| `nameMap` | `@Nullable ObjectIntMap<String>` | 变量名→下标，懒初始化 |
+| `unitTimeouts` | `static IntFloatMap` | 全局单位超时表（键 `unit.id`，源码注释自认“minor memory leak”，`ResetEvent` 时清空） |
+
+### H4. 文本→对象与蓝图格式的补充
+
+- 逻辑程序文本经 `LAssembler.assemble(code, privileged)` 汇编为指令与变量，`LExecutor.load(builder)` 重置变量/缓冲后装入（`LExecutor.java:123-135`）；`LExecutor.runLogicScript(code, maxInstructions=100_000, loop=false)` 是服务端/调试用的受限执行入口（`77-98`）。
+- 蓝图二进制读取：文件头 4 字节 `header = {'m','s','c','h'}`（`core/src/mindustry/game/Schematics.java:50`），随后 1 字节版本（大于当前 `version` 直接报“Unknown version”），其后是 `InflaterInputStream` 压缩的正文：宽高 `short`（`limitSchematicSize` 时最大 128×128）、标签数 `unsignedByte` + UTF 键值对，再是可选 `contentMap`（名字→内容重映射）、方块表、总块数 `int` 与每个 `Stile`（`Schematics.java:570-625`）。Base64 文本恒以 `bXNjaAB` 开头（`Schematics.writeBase64` 注释，`Schematics.java:453-458`；`Vars.java:71` `schematicBaseStart`）。本地文件与 Steam 预览复用 PNG 载体（`Schematics.java:142-179`）。
+
+### H5. 自研 WorldBox-like 映射速查表
+
+| Mindustry 概念 | WorldBox-like 对应物 | 可复用机制 | 主要锚点 |
+|---|---|---|---|
+| `Tile` + floor/overlay/block | 地形格 + 地表 + 建筑/植被 | 单一格模型 + 双事件 | `Tile.java:240-299, 609-705` |
+| `@Component` + `@EntityDef` | 生物/居民/建筑/物品实体能力拼装 | 编译期组件生成 + 版本化 IO | `EntityProcess.java:60-430`；`EntityIO.java:37-124` |
+| `BuildingComp.sleep()/Groups.build` | 无人空建筑/空闲农田休眠 | 空闲移出活跃集合 | `BuildingComp.java:655-672` |
+| `PowerGraph` | 魔力网/道路连通/贸易网 | 连通分量每帧聚合 + 拓扑变化 BFS 重组 | `PowerGraph.java:216-377` |
+| `Universe.runTurn` + `Sector` | 国家/文明/区域离线演化 | 回合结算 + 区域独立 JSON | `Universe.java:151-267`；`Sector.java:101-103` |
+| `Pathfinder` 流场 | 怪物/军队/动物向目标群体移动 | 多源流场后台预算计算 | `Pathfinder.java:284-355, 382-437` |
+| `ControlPathfinder` HPA* | 玩家指挥小队/使徒移动 | 分层 A* + 直线快路径 | `ControlPathfinder.java:88, 1130-1212` |
+| `@Remote` + `Call` + `ValidateException` | “上帝手指/灾难/祝福”服务端指令 | 注解生成 RPC 包 + 统一校验通道 | `Annotations.java:229-253`；`Net.java:340-368` |
+| `SaveVersion` 区段 + `content header` | 存档/地图 + Mod 兼容 | 分块 + 长度校验 + 名字重映射 | `SaveVersion.java:64-88, 627-676` |
+| `LogicBlock`/`LExecutor` | 玩家脚本/魔法阵自动化 | 单步 VM + 每实体算力上限 | `LogicBlock.java:45-48, 556-571`；`LExecutor.java:110-121` |
+| `Schematic` + `BaseGenerator` | 遗迹/村庄/城市模板生成 | 蓝图件按难度拼装 + 寻路连通 | `Schematic.java:120-140`；`BaseGenerator.java:47-100` |
+
+### H6. 待核验清单（补充）
+
+12. **`StepEvent`/`Trigger` 与 `Events` 回调线程**：网络线程（ArcNetProvider）收到包后如何投递到主线程，只从 `Net.java` 与 `Core.app.post` 调用点推断，未读 `ArcNetProvider` 的读线程实现细节。
+13. **`LogicBlock` 客户端状态同步**：`LogicBuild.write/read` 仅存 `code/links/vars/accumulator` 等（`LogicBlock.java:781, 857`），网络同步变量值的方式未逐项核对（`writeSync/readSync` 是否由 `LogicBuild` 或生成的实体基类提供）。
+14. **`NetServer.writeBlockSnapshots` 的 `BlockFlag.synced` 方块范围**：哪些方块带该 flag 未逐一统计（如逻辑显示、炮塔配置等）。
+15. **`AvoidanceProcess` 的完整算法**：只读了 1-60 行与接口（双缓冲 + `getAvoidance`），未读计算避让势场的后半部分（`process()`），因此无法给出其具体扩散公式。

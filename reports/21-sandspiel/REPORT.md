@@ -1,6 +1,6 @@
 # 21-sandspiel 深度调研报告：Sandspiel（Rust/WASM + WebGL 落沙元胞自动机）
 
-> 说明：本报告为第二轮深读版，只读访问了 `repos/21-sandspiel`。文中 `路径:行号` 均相对仓库根目录；`[推断]`/`[归纳]`/`[自述]` 表示非直接源码明证的内容。仓库为浅克隆（`git log` 仅 1 条提交，无法回溯历史）。配套文件：`APPENDIX.md`（字段表/常量表/伪代码/证据索引）、`ESSENCE.md`（精华卡）、`READING_LOG.md`（逐文件台账）、`notes/`（Agent Notes）、`SUMMARY.md`（摘要）。
+> 说明：本报告为第二轮深读版，只读访问了 `repos/21-sandspiel`。文中 `路径:行号` 均相对仓库根目录；`[推断]`/`[归纳]`/`[自述]` 表示非直接源码明证的内容。仓库为浅克隆（`git log` 仅 1 条提交，无法回溯历史）。配套文件：`APPENDIX.md`（字段表/常量表/伪代码/证据索引）、`ESSENCE.md`（精华卡）、`READING_LOG.md`（逐文件台账）、`DEEP_DIVE_ELEMENTS.md` / `DEEP_DIVE_FLUID.md` / `DEEP_DIVE_PLATFORM.md`（专题分册）、`notes/`（Agent Notes）、`EXTRA_INDEX.md`（额外文档索引）、`SUMMARY.md`（摘要）。
 
 ## 0. 元信息与仓库速览
 
@@ -575,7 +575,7 @@ pub struct Wind { dx: u8, dy: u8, pressure: u8, density: u8 }
 - 索引：`get_index(x,y) = (x * height + y) as usize`（`lib.rs:338-340`），**x 主序**。
 - JS/WASM 视图：`new Uint8Array(memory.buffer, universe.cells(), width*height*4)`；`winds`、`burns` 同理（`fluid.js:478-494`；`update()` 内每次重建，`545-554`）。
 - 纹理映射：`texImage2D(TEXTURE_2D, 0, RGBA, width, height, 0, RGBA, UNSIGNED_BYTE, cellsData)` 把内存按行解释：纹理行 t 对应 `x`（每行 300 个 = 同一 x 的 y=0..299），纹理列 s 对应 `y`。因此：
-  - `sand.glsl:26-29`：`vec2 textCoord = ((uv * vec2(0.5, -0.5)) + vec2(0.5)).yx;` 用 `.yx` 交换 s/t 并翻转 y，才能正确采样；
+  - `sand.glsl:25-29`：`vec2 textCoord = ((uv * vec2(0.5, -0.5)) + vec2(0.5)).yx;` 用 `.yx` 交换 s/t 并翻转 y，才能正确采样；
   - `sandVertex.glsl:6-8` 的 `uv = position` 是裁剪空间 `[-1,1]`，所以先 `*0.5+0.5` 再 `.yx`；
   - 上传 PNG 的转置 `cell_index=(y+x*height)*4 → img_index=(x+y*width)*4`（`ui.js:189-201`）正是把网格坐标转回屏幕坐标（x 向右、y 向下）；`load()` 与 `svgToImageData` 反过来做 `translate(w/2,h/2); rotate(-90°); scale(-1,1); translate(-w/2,-h/2)`（`ui.js:372-375`、`convertSVG.js:108-115`）再盖回画布。
 - 流体速度纹理的轴：`gradientSubtract.glsl:18-21` 的 `vL/vR` 是 s± 邻居、`vT/vB` 是 t± 邻居；结合上述映射，`velocity.x` 沿纹理 s = 网格 y，`velocity.y` 沿纹理 t = 网格 x；因此 `velocityOut` 的 R 通道（`Wind.dx`）是网格 y 速度、G 通道（`Wind.dy`）是网格 x 速度，与 `blow_wind` 中 `wx = wind.dy`、`wy = wind.dx` 的交叉取用一致（§2.2）。
@@ -926,7 +926,7 @@ pub struct Wind { dx: u8, dy: u8, pressure: u8, density: u8 }
 
 13. **SVG/图片通过“色相×明度”查表量化为元素** — 为什么：给玩家低成本的“导入地图/画作”入口，代码仅约 80 行 — 落地：`convertSVG.js:3-79` 的 7×3 表；可改成最近邻颜色距离或可配置调色板 — 代价：量化误差大，仅适合作画/示意。
 14. **首屏/新手引导用异步 `paint` 动画搭景** — 为什么：`boot.js:26-52` 用 `await sleep` 逐段画沙丘/种子，比一次性静态铺满更有“生成”感 — 落地：保留 `stopboot` 中断；自研可做成“世界创世动画” — 代价：需处理与用户/加载流程的竞态。
-15. **交替主轴（x 主序）与着色器 `.yx` 交换** — 为什么：内存顺序与纹理列优先天然契合，省一次真正的转置（只在存档/加载时做）— 落地：`get_index=x*H+y`；着色器 `textCoord = (...) .yx`；加载按旋转 -90°/翻转还原 — 锚点：`lib.rs:338-340`、`sand.glsl:26-29`、`ui.js:372-375` — 代价：坐标约定反直觉，新人易写错；务必在文档/命名中显式声明。
+15. **交替主轴（x 主序）与着色器 `.yx` 交换** — 为什么：内存顺序与纹理列优先天然契合，省一次真正的转置（只在存档/加载时做）— 落地：`get_index=x*H+y`；着色器 `textCoord = (...) .yx`；加载按旋转 -90°/翻转还原 — 锚点：`lib.rs:338-340`、`sand.glsl:25-29`、`ui.js:372-375` — 代价：坐标约定反直觉，新人易写错；务必在文档/命名中显式声明。
 16. **拆分的性能基准入口（cpu/fluid/render 分别计时）** — 为什么：`benchmark.js:32-104` 用固定场景 + 50×20 次采样输出均值±偏差，能快速定位是 tick 还是 fluid 慢 — 落地：纳入 CI 做性能回归（当前项目没有记录数字，是可改进点）— 代价：需要固定场景与可重复环境。
 
 ### 11.2 与 WorldBox 元素系统的对照迁移清单
@@ -1014,7 +1014,7 @@ on_frame():
    - 触发条件：WebGL2 路径每帧无条件执行。按 WebGL2 规范，`internalformat` 与 `format` 不匹配（`RG16F` vs `RGBA`）产生 `INVALID_OPERATION`，纹理可能保持为空或上一状态；若线上可用，可能依赖具体实现的宽容行为或实际走了 WebGL1 分支。迁移时直接用 `RGBA8` 纹理（`gl.RGBA/gl.RGBA/gl.UNSIGNED_BYTE`）创建这两张纹理即可，这也与 `cellsData` 的 4 字节布局一致。
 7. **`gradientSubtract.glsl` 的风力轴/系数 hack**
    - 位置：`gradientSubtract.glsl:24-26`：`vec2 wind = texture2D(uWind, vUv).xy; velocity.yx += wind * -25.; // hack, probably wrong for X`。
-   - 问题：`Wind.dx/dy` 与纹理/网格轴的对应关系跨 4 处（`lib.rs:399-400`、`velocityOut.glsl:8-15`、`gradientSubtract.glsl:24-26`、`sand.glsl:26-29`）靠手工约定；`-25`、`126`、`512²`、`0.99` 是无注释魔法数。注释自认“probably wrong for X”。迁移时应做“风场单位测试”：给单格 `Wind`，断言风把它往哪个网格方向吹，并用可视化调试层验证。
+   - 问题：`Wind.dx/dy` 与纹理/网格轴的对应关系跨 4 处（`lib.rs:399-400`、`velocityOut.glsl:8-15`、`gradientSubtract.glsl:24-26`、`sand.glsl:25-29`）靠手工约定；`-25`、`126`、`512²`、`0.99` 是无注释魔法数。注释自认“probably wrong for X”。迁移时应做“风场单位测试”：给单格 `Wind`，断言风把它往哪个网格方向吹，并用可视化调试层验证。
 8. **bug/隐患清单（按严重度）**
    - `update_acid` `ra - 60` 的 u8 回绕（`species.rs:1179-1183`）：`ra<60` 时减 60 变 196..255，不满足 `<80` → 酸被“续命”；触发条件：`ra<60`（正常 `paint` 最小值约 61 可避开，但 `ra` 来自随机/存档时可能 <60）。
    - `update_fungus` 的 `(cell.ra as i32 + drift) as u8`（`species.rs:1073-1074`）：`ra<7` 且 drift 负时回绕成 ~250，导致色相/能量跳变。

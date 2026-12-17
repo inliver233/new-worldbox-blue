@@ -133,7 +133,7 @@
 | 活动物品轮转 | 每桶取 `ceil(size/speed)` | `src/active_item_cache.cpp:115-142` | 降低每回合检查量 |
 | `SCENT_MAP_Z_REACH` | 1 | `src/scent_map.h:21` | 气味跨 Z 传播半径 |
 | 气味扩散 | `diffusivity=100`（×1000 定点），3×3 两次求和，停更 1000 回合 | `src/scent_map.cpp:169-260` | 气味场更新 |
-| 声音信号 | `ceil(vol/SEEX)`，钳制 8..180，最小 60 | `src/sounds.cpp:441-471` | horde 吸引信号 |
+| 声音信号 | `ceil(vol/SEEX)`，钳制 8..180，最小 60 | `src/sounds.cpp:448-471` | horde 吸引信号 |
 | horde 步进成本 | 100 moves | `src/overmap.cpp:1559-1658` | 宏观怪物移动 |
 | horde 兴趣范围 | 初始最低 30，最小 15 最大 100 | `src/overmap.cpp:1748-1805`、`mongroup.h` | 追踪强度 |
 | 怪物规划节流 | `max_turns_for_rate_limiting=1800`、`max_turns_to_skip=600` | `src/monmove.cpp:558` 起 | 可达性查询限频 |
@@ -315,7 +315,7 @@ commit back
 | 34 | `map::process_items` / `process_items_in_submap` | `src/map_items.cpp:1102-1270` |
 | 35 | `item_location` | `src/item_location.h:48-237` |
 | 36 | `item::craft_data` / `energy` | `src/item.h:3620-3702` |
-| 37 | `item_factory` `MIGRATION` | `src/item_factory.cpp:4630-4835` |
+| 37 | `item_factory` `MIGRATION` | `src/item_factory.cpp:4674-4835` |
 | 38 | `scent_map::update` | `src/scent_map.cpp:169-260` |
 | 39 | `sounds::cluster_sounds` / `get_signal_for_hordes` | `src/sounds.cpp:377-471` |
 | 40 | `Character::update_body` / `update_bodytemp` / `update_body_wetness` | `src/character_body.cpp:126-808` |
@@ -375,7 +375,7 @@ commit back
 | `tripoint_abs_sm` / `tripoint_abs_ms` / `tripoint_abs_omt` 等 | 强类型坐标：绝对 submap、绝对地图格、绝对 OMT | `src/coordinates.h`、全项目 |
 | uniform submap | `m == nullptr`，只含 `uniform_ter`，不落盘 | `src/submap.h:293-295` |
 | chunk/quad | 一个 OMT 对应的 4 个 submap 的存档文件 `x.y.z.map` | `src/mapbuffer.cpp:44` |
-| `MIGRATION` | JSON 定义的物品 ID 迁移记录 | `src/item_factory.cpp:4630-4835` |
+| `MIGRATION` | JSON 定义的物品 ID 迁移记录 | `src/item_factory.cpp:4674-4835` |
 | `MIGRATION`/obsoletion | 已废弃数据与迁移折叠的目录 | `doc/OBSOLETION_AND_MIGRATION.md`、`data/json/obsoletion_and_migration_0.*` |
 | `abstract` / `copy-from` | JSON 继承原型与继承指令 | `src/generic_factory.h:245-286` |
 | `extend`/`delete`/`relative`/`proportional` | JSON 字段扩展、删除、相对加减、比例乘法 | `src/generic_factory.h:948-1019` |
@@ -418,5 +418,44 @@ commit back
 6. **存档迁移全覆盖未验证**：`savegame_json.cpp` 仅分段查看版本分支与典型迁移点；`MIGRATION` 机制在物品之外（载具部件、地形、陷阱等）的具体 JSON 条目未逐类核对。
 7. **并发/平台层**：仅通过 `rg` 确认模拟基本单线程、`sounds.cpp` 有音频线程、`cata_allocator` 使用 snmalloc（非 sanitizer）；未审查 SDL3/图形线程模型。
 8. **UI/渲染细节**：`ui_manager` 与 `cata_tiles` 只读核心绘制/失效区域，完整窗口栈、ImGui 集成与文本/瓦片性能未验证。
-9. **文档 vs 代码差异**：`doc/JSON_LOADING_ORDER.md` 说明 BFS 深度顺序，但实际 `find_file_if_bfs` 的排序细节与模块交互文件加载顺序仍需结合 `mod_manager` 全量路径验证；`data/json/LOADING_ORDER.md` 仅说明原则。
+9. **文档 vs 代码差异**：`data/json/LOADING_ORDER.md` 说明 BFS 深度顺序，但实际 `find_file_if_bfs` 的排序细节与模块交互文件加载顺序仍需结合 `mod_manager` 全量路径验证；`data/json/LOADING_ORDER.md` 仅说明原则。
 10. **未读数据抽样偏差**：10,476 个物品与 7,193 个 mapgen 的类型计数来自 `rg` 对快照的统计，未区分被覆盖/重复行；`data/json` 与 `data/mods` 的 JSON 文件计数为文件数，不代表有效定义数。
+
+## H. 源码精读延伸笔记（跨模块机制串联）
+
+### H.1 为什么“现实气泡”不是简单的加载半径
+
+初读容易把 CDDA 的地图理解为“以玩家为中心的 11×11 submap 加载半径”，但源码里现实气泡是一个同时约束**生成、缓存、调度、存档**的复合契约。第一，生成粒度与气泡粒度不同：`map::loadn` 每次检查的是 2×2 个 submap（即一个 OMT）在所有 Z 层是否齐全（`src/map.cpp:1133-1247`），缺一块就生成整个 OMT 的 2×2×21 小地图，而不是逐 submap 生成；这与 `SEEX=12`、`OMAPX=180` 的常量体系配合（`src/map_scale_constants.h:11-51`）。第二，缓存按 Z 层独立存在（`src/level_cache.h:30-196`）：即便玩家只在地面活动，21 层的 submap 结构仍会被挂接，但只有被访问/标脏的层重建光照与视野。第三，`map::shift` 只允许一次移动一个 submap，若调用者一次要求跳多个 submap，源码会 `debugmsg` 报警；这避免了绕过逐步卸载/加载导致大范围缓存与实错位（`src/map.cpp:915-1042`）。第四，存档也是以 OMT 为 quad 单位写出（`src/mapbuffer.cpp:233`），与生成粒度对齐，减少小文件与目录碎片。可见“粒度统一”是这套设计最关键的隐含约束：生成、加载、保存、气泡滑动都围绕 2×2 submap 的 OMT 展开；任何自研项目若让生成粒度、加载粒度、存档粒度三者不一致，就会产生大量特殊分支。[推断]
+
+### H.2 为什么物品处理要分“速度桶”而不是按需回调
+
+活动物品缓存（`src/active_item_cache.h:53-100`）把物品按 `processing_speed`（1、600 等）放进不同链表，每回合从每个桶取 `ceil(size/speed)` 条轮转到队尾。该设计的有效性来自两个前提：一是 `processing_speed()` 对同一物品是**常量**（源码注释明确写着依赖这一点，`src/active_item_cache.h:62`），二是物品腐烂/充能/发光等事件的触发延迟对玩家而言可接受离散化（10 分钟一次检查）。与“每个物品注册定时器/堆”相比，桶轮转的优点是零堆分配、缓存友好、每回合工作量可预测；缺点是新增/移除物品要维护索引，物品状态变化导致处理速度变化时要重新入桶，且最后一批检查时间可能延后一个周期。`item_reference` 用 `safe_reference<item>`、父指针和 `pocket_chain` 定位嵌套物品（`src/active_item_cache.h:18-50`），说明它同时兼顾了容器递归与失效安全；这提示自研实现在做时间轮时必须一并设计“对象移动/删除时的索引更新协议”，否则就会出现“腐烂的食物被吃掉后仍被处理”的悬空引用。[推断]
+
+### H.3 为什么光照与视野共享一部分数据但生命周期不同
+
+`level_cache` 把光照（lm/sun_lm）、透明度（transparency_cache）、视线（sight_cache/seen_cache）、可见性（visibility_cache）放在同一个按 Z 层的结构里（`src/level_cache.h:30-105`），但更新时机不同：透明度随地图几何变化；光照随光源、天气、昼夜与透明度变化；视野随观察者位置、视线与透明度变化；可见性还受相机/摄像头影响。因此源码用不同的 generation 计数（`geometry_revision`、`lightmap_generation`、`sun_revision`、`sight_revision`、`visibility_generation` 等，`src/level_cache.h:135-165`）让 `build_map_cache` 与 `update_visibility_cache` 只重建必要部分（`src/map_cache.cpp:82-209`）。这也解释了为什么修改地图的 API 必须同时标脏多个缓存：一次开门既改变透明度（影响光照与视野），又可能改变几何/视线，若只更新其中一个，玩家会看到“光线穿过关闭的门”或“怪物看不见开着的门”。对自研项目，建议把“地图写操作 → 需要标脏哪些缓存”做成一张显式表，而不是依赖每个调用者记得调用多个 `mark_*_dirty`；这样比 CDDA 分散的标脏调用更容易验证。
+
+### H.4 数据工厂的版本缓存与热路径
+
+`generic_factory` 最精妙的一处在于 `string_id` 自带 `_cid` 与 `_version`，`find_id` 先比较版本，命中则直接返回整数下标，连哈希都不查（`src/generic_factory.h:167-182`）；任何 `insert` 都递增版本使所有缓存的 `_cid` 失效（`:392-415`），因为一次覆盖可能让原本“未找到”的 ID 变为有效，若不全局失效会留下负缓存错误。`finalize` 再次递增版本并重建全部映射（`:418-429`），之后运行时几乎全部是“命中缓存 + 数组下标”的零哈希查找。这比在每次查询时查 `unordered_map` 快得多，代价是：工厂一旦在运行时被修改（Mod 热加载/动态生成对象），所有缓存立即失效并可能引起抖动；因此 CDDA 的数据基本是启动期一次性加载、finalize 后只读。自研项目若需要运行时动态注册类型（例如玩家自定义法术），应为动态对象单独建表或采用更高版本号分段，避免让所有静态 ID 缓存频繁失效。[推断]
+
+### H.5 行为树、计划与移动的分层以及“数据化程度”的真实边界
+
+CDDA 经常被误认为“AI 完全由 JSON 行为树驱动”，但读完 `behavior.h`、`behavior_strategy.cpp`、`behavior_oracle.cpp`、`data/json/monsters/monster_goals.json` 与 `monmove.cpp` 后可以看到：数据驱动的只是“目标选择”一层，且怪物侧只有 3 个目标、5 个谓词；真正复杂的选目标（威胁评分、逃跑、敌对派系、车辆目标、可达性节流）、移动（寻路、气味追踪、特殊攻击、骑乘）都写在 `monster::plan/move` 里（`src/monmove.cpp:558-1260`、`:1658-1750`）。NPC 侧则更像“行为树骨架 + 效用评分表 + 大量命令式移动”，`npc_behavior.json` 只给出优先级树，执行逻辑仍在 `npcmove.cpp`。这种混合架构的优点是数据作者可以调整目标优先级而不用改 C++；缺点是当需要新增行为维度时，常常同时要改 JSON、oracle 注册表、`plan/move` 三处，且行为表现取决于 `plan` 与 `move` 的隐式交互，难以单靠数据推断。自研时应明确画出“决策（数据可配）/ 条件（可注册）/ 执行（代码）”三层边界，并把执行器做成对目标类型可扩展的分派，而不是让 `plan` 返回一个只有枚举含义的目标再由 `move` 里的大 if/switch 解释。
+
+### H.6 从“系统顺序”看主循环的可测试性
+
+`game::do_turn` 把 20 多个系统顺序写在 300 多行里（`src/do_turn.cpp:537-885`），且各系统直接读写全局 `game`/`map`/`avatar`。这种结构对调试单个回合很直观（读一个函数就知道一回合发生什么），但对测试与扩展不友好：测试无法替换时间/地图/随机源，新增系统必须插进函数体中间并理解前后依赖，难以对顺序做单元测试。CDDA 的应对方式是把纯函数与数据结构抽出来测试，以及用 `check_consistency` 保证数据层；主循环本身缺乏结构化管线。自研项目即使不用 ECS，也建议把 `do_turn` 拆成显式的系统阶段列表（`for phase in phases: phase.run(world)`），每个阶段声明读/写依赖，既保留顺序透明度，又能按需禁用/重排/测试；同时把 RNG 与时钟作为 `World` 的成员注入，而不是全局变量。[推断]
+
+## I. 对 WorldBox-like 的迁移映射表（浓缩）
+
+| 自研模块 | 先不抄的 CDDA 复杂度 | 建议先抄的最小实现 | 参考锚点 |
+|---|---|---|---|
+| 世界地图 | 21 层 Z、真实 180×180 OMT、918 个 mapgen | tile→chunk(如 16×16)→region；活跃窗口 + 离屏摘要；1-2 层高度 | `src/map_scale_constants.h:11-51`、`src/overmap_map_data_cache.h:32-49` |
+| 模拟时钟 | 精确到 1 秒 + 移动力 1/100 回合 | 固定 tick（如 0.1 秒）或回合 + 时间轮；每系统声明频率 | `src/do_turn.cpp:537-885`、`src/calendar.h:165-290` |
+| 实体 | 数百种部件/物品/疾病 | 单位/建筑/资源三类实体；稳定 ID + 稀疏属性；离屏代理 | `src/horde_entity.h:18-45`、`src/horde_map.h:39-51` |
+| AI | 行为树 + 效用 + oracle + 大量命令式 | 需求/任务效用评分；少量状态机；每实体每帧预算 | `src/behavior.h:24-98`、`src/behavior_strategy.cpp:26-85` |
+| 数据 | 全量 extend/delete、flexbuffer 审计 | 单一 `Factory<T>` + JSON + 继承；启动期校验与未读字段报告 | `src/generic_factory.h:139-584`、`src/flexbuffer_json.cpp:249-285` |
+| 存档 | 40 个版本分支、三种迁移 | 文件头版本号 + 有限读取分支 + ID 迁移表；存档金样测试 | `src/savegame.cpp:84-160`、`:220`、`src/item_factory.cpp:4674-4835` |
+| 性能 | 逐 Z 层大缓存、光线投射 | 脏区块 + 简单扩散场；活动实体时间轮；对象池 | `src/level_cache.h:135-165`、`src/active_item_cache.h:53-100` |
+| 运行形态 | 单线程 + 事件驱动输入 | 先单线程确定性，再按模拟/渲染分线程或分区并行 | `src/main.cpp:872-900`、`src/do_turn.cpp:278-428` |

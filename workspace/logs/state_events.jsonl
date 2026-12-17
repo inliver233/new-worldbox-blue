@@ -17,3 +17,16 @@
 {"ts":"2026-12-17T09:10:59.787Z","id":"09-goblin-camp","status":"researched","agent":"a9dc087eb7ce25258","note":null}
 {"ts":"2026-12-17T09:10:59.897Z","id":"28-cultivation-world-sim","status":"researched","agent":"a8ecb10de5b234665","note":null}
 {"ts":"2026-12-17T09:12:00Z","event":"probe_dispatch","items":[{"id":"14-space-station-14","probe":"content_subsystems","agent":"a603b543853bba05e"},{"id":"13-widelands","probe":"economy_lua_network","agent":"a490262eea5f8f22f"},{"id":"17-project-alice","probe":"pop_economy_threads","agent":"af43b9cf5d087fcad"}]}
+{"ts":"2026-12-17T09:11:19.617Z","id":"25-fantasy-map-generator","status":"researched","agent":"a115a8d5bd725c9b3","note":null}
+{"ts":"2026-12-17T09:14:00Z","event":"probe_dispatch","items":[{"id":"18-cataclysm-dda","probe":"map_perf_data","agent":"acf06dcb3f44b95e7"}]}
+{"ts":"2026-12-17T09:11:38.998Z","id":"10-project-porcupine","status":"researched","agent":"acbb79e074e92998c","note":null}
+{"ts":"2026-12-17T09:11:39.111Z","id":"15-ss14-docs","status":"researched","agent":"a9cd914a7157b8086","note":null}
+{"ts":"2026-12-17T09:11:51.838Z","id":"36-df-structures","status":"researched","agent":"aa259f181fe5e32ea","note":null}
+{"ts":"2026-12-17T09:16:00Z","event":"probe_dispatch","items":[{"id":"16-veloren","probe":"rtsim_worldsim_economy","agent":"a29b4aa37aa060625"},{"id":"12-mindustry","probe":"netcode_entityc","agent":"a670921c1eb80a7d8"}]}
+{"ts":"2026-12-17T09:12:52.702Z","id":"07-keeperrl","status":"researched","agent":"a24d7415d80fe814c","note":null}
+{"ts":"2026-12-17T09:18:00Z","event":"probe_dispatch","items":[{"id":"07-keeperrl","probe":"ai_ecology_squads","agent":"a44613f56ab032e7e"}]}
+{"ts":"2026-12-17T09:13:02.647Z","id":"17-project-alice","status":"researched","agent":"ab032ccb99bcdc0a9","note":null}
+{"ts":"2026-12-17T09:20:00Z","event":"probe_dispatch","items":[{"id":"20-powder-toy","probe":"physics_air_threads","agent":"a9c4240b08e0a3aef"}]}
+{"ts":"2026-12-17T09:13:12.682Z","id":"14-space-station-14","status":"researched","agent":"afd82c456833a0f4f","note":null}
+{"ts":"2026-12-17T09:22:00Z","event":"probe_dispatch","items":[{"id":"23-thrive","probe":"autoevo_ecology","agent":"abc58d8b0816f889a"}]}
+{"ts":"2026-12-17T09:23:00Z","event":"probe_dispatch","items":[{"id":"04-songs-of-foss","probe":"geology_climate_pipeline","agent":"a92c9b1cfa09e0ab9"}]}

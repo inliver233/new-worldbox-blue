@@ -18,7 +18,7 @@
 | 文件规模 | 4265 个文件（不含 `.git`，136MB 含 `.git`；`core` 目录 75MB、`annotations` 901KB）。类型分布：`.png` 2360、`.java` 871、`.json` 251、`.ogg` 221、`.msch` 210（蓝图）、`.msav` 120（地图/存档）、`.txt` 54、`.properties` 40、`.frag` 29、`.vert` 12 |
 | 代码规模 | `core/src` 823 个 Java 文件、173,089 行；`annotations/src` 18 个 Java 文件、3,721 行；其余 Java 分布在 `desktop/`、`server/`、`tests/`、`tools/` |
 | 最大单文件 | `core/src/mindustry/content/Blocks.java`（7036 行）、`content/UnitTypes.java`（4673）、`content/Fx.java`（2993）、`logic/LStatements.java`（2598）、`input/InputHandler.java`（2561）、`logic/LExecutor.java`（2425）、`entities/comp/BuildingComp.java`（2317）、`type/UnitType.java`（2065） |
-| 维护状态 | 活跃开发中（`gradle.properties:32` 记录 `archash=7445105cd2`；版本号在构建时注入 `version.properties` 并由 `core/src/mindustry/core/Version.java:24-50` 读取；`.github/workflows/` 含 `pr.yml`、`push.yml`、`deployment.yml`） |
+| 维护状态 | 活跃开发中（`gradle.properties:29` 记录 `archash=7445105cd2`；版本号在构建时注入 `version.properties` 并由 `core/src/mindustry/core/Version.java:24-50` 读取；`.github/workflows/` 含 `pr.yml`、`push.yml`、`deployment.yml`） |
 
 一句话定位：一款以“网格化工厂 + 物流传送带 + 电力网络 + 可编程逻辑块 + 波次塔防 + 星球战役”为核心玩法，支持桌面/移动/服务端无头运行与多人联机的即时战略游戏；工程上最突出的特点是**编译期注解处理器生成全部实体类与网络调用代码**、**服务端权威的“实体快照 + 强同步字段插值”帧同步**以及**高度数据驱动的 Block / UnitType / JSON Mod 内容体系**。
 
@@ -64,7 +64,7 @@ repos/12-mindustry
 ### 1.3 入口与模块注册顺序
 
 - 客户端入口 `desktop/src/mindustry/desktop/DesktopLauncher.java`（继承 `ClientLauncher`，实现 `Platform`），桌面 `SdlApplication` 启动时按 `glVersions` 从 OpenGL 4.6 一路回退到 2.0（Intel GPU 特判只允许 2.x，见同文件 `51-63`）。
-- `ClientLauncher` 是真正的客户端装配者：在 `setup()` 里先注册计时器提供者 `Time.setDeltaProvider`，把帧时间换算为“60Hz 下的 delta”并夹在 `[0.0001, maxDeltaClient]`（`core/src/mindustry/ClientLauncher.java:84-87`，`maxDeltaClient = 4f` 见 `Vars.java:180`）；然后依次 `assets.load` 内容、加载 Mod 脚本、创建内容；最后按固定顺序注册六个 `ApplicationListener`：`logic → control → renderer → ui → netServer → netClient`（`ClientLauncher.java:177-182`）。
+- `ClientLauncher` 是真正的客户端装配者：在 `setup()` 里先注册计时器提供者 `Time.setDeltaProvider`，把帧时间换算为“60Hz 下的 delta”并夹在 `[0.0001, maxDeltaClient]`（`core/src/mindustry/ClientLauncher.java:84-87`，`maxDeltaClient = 4f` 见 `Vars.java:181`）；然后依次 `assets.load` 内容、加载 Mod 脚本、创建内容；最后按固定顺序注册六个 `ApplicationListener`：`logic → control → renderer → ui → netServer → netClient`（`ClientLauncher.java:177-182`）。
 - 服务端入口 `server/src/mindustry/server/ServerLauncher.java`（`ServerLauncher.init()`，`40-84`）走同一套 `Vars.init()` 与内容加载，但 `headless = true`（`44`），并在监听器链上插入 `asyncCore.begin()` 与 `asyncCore.end()` 把物理异步任务包在 `Logic.update()` 之外：`asyncCore.begin() → logic → netServer → ServerControl → asyncCore.end()`（`ServerLauncher.java:75-79`）。客户端在 `ClientLauncher.update()` 里以同样方式包住 `super.update()`（`ClientLauncher.java:257-261`）。
 - 全局状态容器是 `Vars` 的静态字段（`core/src/mindustry/Vars.java:266-303`）：`content`、`state`(GameState)、`world`、`logic`、`control`、`renderer`、`ui`、`net`、`netServer`、`netClient`、`pathfinder`、`controlPath`、`indexer`、`asyncCore`、`universe`、`mods` 等，在 `Vars.init()` 里按依赖顺序 new 出来（`Vars.java:311-394`）。这是典型的**全局服务定位器（Service Locator）**模式，代价是大量 `import static mindustry.Vars.*` 与静态可变状态，模块间的显式依赖边界很弱 `[归纳]`。
 
@@ -109,7 +109,7 @@ repos/12-mindustry
 
 Mindustry 没有传统意义上的“固定步长逻辑 tick 循环”。游戏逻辑直接挂在渲染/应用帧回调上，用帧间隔换算出的 `Time.delta`（单位为“帧”，1 帧 = 1/60 秒）驱动所有模拟。`ClientLauncher.setup()` 把 Arc 的 `Time.setDeltaProvider` 设为 `graphics.getDeltaTime() * 60f`，并 `Mathf.clamp(result, 0.0001f, maxDeltaClient)`（`core/src/mindustry/ClientLauncher.java:84-87`）。这意味着：
 
-- 正常 60FPS 时 `Time.delta == 1`；120FPS 时约 0.5；低帧率时被截断到 `maxDeltaClient = 4f`（`core/src/mindustry/Vars.java:180`），防止“一帧跳过 4 帧以上物理”，代价是游戏在极低帧率下会变慢而不是精确追上 `[归纳]`。
+- 正常 60FPS 时 `Time.delta == 1`；120FPS 时约 0.5；低帧率时被截断到 `maxDeltaClient = 4f`（`core/src/mindustry/Vars.java:181`），防止“一帧跳过 4 帧以上物理”，代价是游戏在极低帧率下会变慢而不是精确追上 `[归纳]`。
 - 所有“每秒多少”的换算都以 60 为基准：例如生产进度 `progress += getProgressIncrease(craftTime)`（`core/src/mindustry/world/blocks/production/GenericCrafter.java:237-240`），效率乘 delta 的 `edelta() = efficiency * delta()`（`core/src/mindustry/entities/comp/BuildingComp.java:1933-1935`），传送带 `moved = speed * edelta()`（`core/src/mindustry/world/blocks/distribution/Conveyor.java:266`）。
 - `state.tick` 是 `double` 累加器：`state.tick += delta * 60f`（`core/src/mindustry/core/Logic.java:527-528`），仅用于状态显示/模运算（如方块状态闪烁 `(state.tick / 30f) % 1f`，`BuildingComp.java:651`）与服务器状态同步（`NetworkIO.writeWorld` 写下 `state.tick`，`core/src/mindustry/net/NetworkIO.java:56`），**不是**逻辑步数。
 - `EntityGroup` 里其实预留了 `fixedUpdate(int targetUps, int maxUpdatesPerFrame)`（`core/src/mindustry/entities/EntityGroup.java:101-145`），能把一个实体组以固定频率更新并临时切换 `Time.delta`，但用 `rg fixedUpdate\(` 全仓检索只有定义处出现，**当前未被任何系统调用**——属于“有固定步长基础设施但主循环没有采用”的现状，这一点对自研项目很有参考价值（见第 12 章）。
@@ -179,7 +179,7 @@ PerfCounter.stateUpdate.end(PerfCounter.entityUpdate.latestValueNs());
 - 全局事件用 `Events.fire(Trigger.xxx)` + `Events.on(EventType.Xxx.class, ...)`，全仓约 181 处订阅/注册（`rg` 统计）。触发点包括 `Trigger.update / beforeGameUpdate / afterGameUpdate / draw / drawOver / preDraw / postDraw / newGame` 等，定义在 `core/src/mindustry/game/EventType.java`。事件总线让 `Logic` 与各子系统解耦（如 `BlockDestroyEvent` 触发计划重建、`SaveLoadEvent` 同步战役状态），但也形成了“隐式调用链”，读代码时必须全局搜索监听者 `[归纳]`。
 - **建筑级倍速**：`BuildingComp` 有 `timeScale / timeScaleDuration`（`BuildingComp.java:99-100`），`delta()` 返回 `Time.delta * timeScale`（`1929-1932`），`update()` 里每帧 `timeScaleDuration -= Time.delta` 到期后恢复 1（`2273-2275`）。例如过载投影器/加速类效果只影响单个建筑而不是全局时间。
 - **固定间隔任务（服务端网络）**：`NetServer` 用 `Timekeeper.ofSeconds(6f)` 等间隔器控制方块同步 6 秒一次、血量 0.5 秒一次、建造预览 0.5 秒一次（`core/src/mindustry/core/NetServer.java:41-44`），并在 `sync()` 里以 `snapshotInterval` 配置控制实体快照频率（`1310-1344`）。
-- **后台线程任务**：`Vars.mainExecutor`（`Vars.java:264` 指向 `Core.executor`）用于音乐加载、寻路预计算、`UnitGroup.calculateFormation`、编队压缩等；`AsyncCore` 用固定线程池专门跑 `PhysicsProcess` 与 `AvoidanceProcess`（见 2.4 与第 8 章）。
+- **后台线程任务**：`Vars.mainExecutor`（`Vars.java:266` 指向 `Core.executor`）用于音乐加载、寻路预计算、`UnitGroup.calculateFormation`、编队压缩等；`AsyncCore` 用固定线程池专门跑 `PhysicsProcess` 与 `AvoidanceProcess`（见 2.4 与第 8 章）。
 
 ### 2.4 异步物理与双缓冲：`AsyncCore`
 
@@ -400,7 +400,7 @@ Mindustry 的实体是**编译期生成的普通 Java 类**，不是运行时组
 |---|---|---|---|
 | 主线程 | 引擎 | `Logic.update`、渲染、UI、网络收发处理 | — |
 | `AsyncCore` 固定线程池（大小为进程数，当前 2） | `AsyncCore.java:50-57`（名为 `AsyncLogic-Thread`） | `PhysicsProcess`（各自 `mainExecutor` 再按 4 层分 4 个任务，`PhysicsProcess.java:116-119`）与 `AvoidanceProcess` | `begin()` 提交、`end()` 里 `future.get()` 等待；数据用 `PhysicsBody` 副本 + 每帧 `move(dx,dy)` 回写（`PhysicsProcess.java:71-80`） |
-| `Vars.mainExecutor`（`Core.executor`） | `Vars.java:264` | 编队计算 `UnitGroup.calculateFormation`（`UnitGroup.java:45`）、音乐加载（`ClientLauncher.java:112-135`）、联机资产打包 `NetServer.requestAssets`（`NetServer.java:983-994`）、物理层任务 | 提交任务，主线程不等待（编队结果 volatile `positions`） |
+| `Vars.mainExecutor`（`Core.executor`） | `Vars.java:266` | 编队计算 `UnitGroup.calculateFormation`（`UnitGroup.java:45`）、音乐加载（`ClientLauncher.java:112-135`）、联机资产打包 `NetServer.requestAssets`（`NetServer.java:983-994`）、物理层任务 | 提交任务，主线程不等待（编队结果 volatile `positions`） |
 | `Pathfinder` 线程 | `Pathfinder.start()`（`Pathfinder.java:284-292`，`Thread.MIN_PRIORITY` 守护线程） | 每 ~33ms（`updateInterval = 1000/30`）循环：`queue.run()` 处理注册/销毁，对每个 `Flowfield` 用 `updateFrontier(data, maxUpdate)` 推进最多 `maxUpdate = 12ms`（`Pathfinder.java:82, 324-355`） | 线程只写 `weights`/`searches`，主线程只读 `completeWeights`；`tiles[]` 单独数组；`targets` 用 `synchronized(path.targets)`（`Pathfinder.java:200`） |
 | `ControlPathfinder` 线程 | `ControlPathfinder.start()`（`401-409`，`Thread.MIN_PRIORITY` 守护线程） | 簇内外边更新 + 请求的簇级 A*；1 秒一次失效检查（`1558-1627`） | 使用 `TaskQueue`；请求数据通过 `unitRequests`（主线程）与 `threadPathRequests`（线程）两个容器交换（`122-135`） |
 | TCP/UDP 网络线程 | `ArcNetProvider`（`hostServer` 里 `new Thread(...).start()`，`ArcNetProvider.java:380-392`） | 读写 socket、序列化/反序列化（每条连接 `PacketSerializer`，ThreadLocal 复用缓冲 `483-485`） | 回调被投递到主线程处理（`Core.app.post`）`[归纳]` |
@@ -410,14 +410,14 @@ Mindustry 的实体是**编译期生成的普通 Java 类**，不是运行时组
 1. **打包瓦片位图**：`Pathfinder.packTile(Tile)` 把“固体/近液体/近固体/近地面/全深水/近深水/腿可过/危险/队伍 ID/血量/可通行”等压进一个 `int` 存到独立的 `int[] tiles` 中（`Pathfinder.java:94-95, 221-278`），`PathTile.*` 位访问器读取。代价是每次 tile 变更都要重算该格及邻居的位（`Pathfinder.java:150-185` 在 `TilePreChangeEvent` 中清理邻居的 `bitMaskNearSolid`），换来寻路子系统的缓存友好和线程安全。
 2. **后台预算制**：`Pathfinder`/`ControlPathfinder` 每帧处理时间都有硬上限 `maxUpdate = Time.millisToNanos(12)`（`Pathfinder.java:82`, `ControlPathfinder.java:82`），超过就留到下一轮，主线程从不会因为寻路“卡帧”。`ControlPathfinder` 的 `updateFPS = 30` 与 `invalidateCheckInterval = 1000`（`ControlPathfinder.java:84-85`）。`AIController.retarget()` 用 `Interval(4)` 节拍每 40/90 tick 才重选目标（`AIController.java`）。
 3. **建筑休眠（sleeping）**：`BuildingComp.sleep()` 在持续 `timeToSleep = 60f`（1 秒）无活动后把建筑从 `Groups.build` 移除并计数（`BuildingComp.java:56, 655-662`），`noSleep()` 再加回（`665-672`）。传送带在 `len == 0 && timeScale == 1` 时直接 `sleep(); return;`（`Conveyor.java:258-263`）；有物品移动时 `noSleep()`（`297`）。这样一张大工厂里空转的传送带/管道不消耗每帧 `updateTile` 的虚调用。
-4. **对象池与延迟释放**：空格/特效/子弹/贴花/水洼/火通过 `Pools.obtain(...)` 从池取（生成的 `create()`，`EntityProcess.java:644-646`），`remove()` 先入 `Groups.freeQueue` 下一帧统一 `Pools.free`（`EntityProcess.java:606-608, 715-718`），避免在遍历 `EntityGroup` 期间修改数组/池。`ItemModule` 的流速统计用静态 `WindowedMean[] cacheFlow` 共享给所有模块（`ItemModule.java:19-23`），`flowTimer` 全局限频（每 10 tick 采样、每 15 tick 刷新显示，`16-22`）。
+4. **对象池与延迟释放**：空格/特效/子弹/贴花/水洼/火通过 `Pools.obtain(...)` 从池取（生成的 `create()`，`EntityProcess.java:644-646`），`remove()` 先入 `Groups.freeQueue` 下一帧统一 `Pools.free`（`EntityProcess.java:606-608, 715-718`），避免在遍历 `EntityGroup` 期间修改数组/池。`ItemModule` 的流速统计用静态 `WindowedMean[] cacheFlow` 共享给所有模块（`ItemModule.java:17-21`），`flowTimer` 全局限频（每 10 tick 采样、每 15 tick 刷新显示，`16-22`）。
 5. **视口裁剪**：实体绘制遍历 `Groups.draw.draw(Drawc::draw)`（`Renderer.java:433`），`EntityGroup.draw(Cons)` 对每个实体计算 `clip = draw.clipSize()`，只有 `viewport.overlaps(draw.x() - clip/2, draw.y() - clip/2, clip, clip)` 才回调（`EntityGroup.java:168-178`）。建筑与地块走另一条分块缓存管线（见 8.3）。
 6. **渲染分块缓存**：
    - `FloorRenderer`：地块层（地面/覆盖/墙/液体）按 `chunksize = 30`（30×30 格 = 240×240 像素）分块，每块每 `CacheLayer` 一个 `ChunkMesh`；顶点数组 `float[] vertices = new float[maxSprites * vertexSize * 4]` 复用（`maxSprites = 30*30*9`，`core/src/mindustry/graphics/FloorRenderer.java:35-45`），`cache` 是 `ChunkMesh[chunksx][chunksy][CacheLayer.all.length]`（`55`）。`Tile.recache()` 只把所在块标脏（`recacheTile`，`106-116`），绘制时检查 `dirty[x][y]` 重缓存（`148-152`）。类头注释直接写出算法（`20-30`）。`CacheLayer` 把“水/泥/焦油/岩浆/低温液/太空/普通/墙”做成有序静态层，液体层是 `ShaderLayer` 用离屏缓冲 + 着色器动画（`CacheLayer.java:11-14, 70-112`）。
    - `BlockRenderer`：静态方块层按 `chunkSize = 30` 分块、每块每 `BuildingCacheLayer`（`under`/`normal`，`BuildingCacheLayer.java:4-5`）一个 `SpriteCache`，容量向上取整为能放下 `chunkSize*chunkSize*maxSpritesPerCacheTile = 30*30*6 = 5400` 条 sprite 的块（`BlockRenderer.java:30, 171-186` 的 `16382 - (16382 % required)`）；`TileChangeEvent`/`TilePreChangeEvent` 时 `recacheBuilding(...)` 只标脏该块的层（`152-170`），渲染时先 `processBlocks()` 收集可见块与待重缓存块（`522-644`），再 `drawBlocks()` 按层批量 `SpriteCache.begin(false); draw(id); end()`（`667-706`）。可动/有状态方块（`drawCached=false`）仍逐个 `block.drawBase(tile)` 并处理裂纹/阴影（`715-`）。
    - **层序集中管理**：`Layer` 把 z 值定义为常量（`floor=0, block=30, turret=50, groundUnit=60, power=70, flyingUnitLow=90, bullet=100, effect=110, light=140, fogOfWar=155 ... end=220`，`core/src/mindustry/graphics/Layer.java`），`Renderer.draw()` 严格按 `Draw.draw(Layer.xxx, ...)` 顺序提交（`Renderer.java:335-443`）。阴影用独立 `FrameBuffer shadows`、暗度用 `FrameBuffer dark`、bloom 在 `Layer.bullet - 0.02f` 捕获并在 `Layer.effect + 0.02f` 渲染（`Renderer.java:391-397`）。
    - **光照降分辨率**：`LightRenderer.scaling = 4`，在 `width/4 × height/4` 的 framebuffer 上用加法混合 `Gl.blendEquationSeparate(Gl.funcAdd, Gl.max)` 累积灯光圆与自定义灯，再用 `Shaders.light` 叠加（`LightRenderer.java:17, 190-226`）。
-7. **网络带宽控制**（详见 10）：快照按 800 字节切包（`NetServer.java:40`）、小块同步 6 秒一次、血量 0.5 秒批量、LZ4 压缩仅对 ≥36 字节的包启用（`ArcNetProvider.java:570-580`）、`clientSnapshot` 仅 15Hz（`NetClient.java:42`）。
+7. **网络带宽控制**（详见 10）：快照按 800 字节切包（`NetServer.java:40`）、小块同步 6 秒一次、血量 0.5 秒批量、LZ4 压缩仅对 ≥36 字节的包启用（`ArcNetProvider.java:570-580`）、`clientSnapshot` 仅 15Hz（`NetClient.java:43`）。
 
 ### 8.3 代价与已知上限（源码自述）
 
@@ -480,7 +480,7 @@ writeRegion("meta", ...); writeRegion("patches", ...); writeRegion("content", ..
 
 ### 10.2 UI 与输入（与网络的连接点）
 
-输入层（`InputHandler` 及其子类 `DesktopInput`/`MobileInput`）在本地维护 `player.selectedBlock`、旋转、建造计划队列，并在每 66ms 的 `NetClient.sync()` 里把这些字段打包进 `Call.clientSnapshot(...)`（`NetClient.java:760-790` 的 `sync()` 调用）。也就是说**客户端没有独立的“输入消息”协议，玩家输入与本地单位状态合并为一个快照包上报**（`NetClient.java:761-781`）；服务端 `clientSnapshot`（`NetServer.java:755-768`）逐字段接收：`snapshotID, unitID, dead, x,y, pointerX,pointerY, rotation, baseRotation, xVelocity,yVelocity, mining, boosting,shooting,chatting,building, selectedBlock, selectedRotation, plans, viewX/Y/W/H`。服务端处理（`770-902`）：
+输入层（`InputHandler` 及其子类 `DesktopInput`/`MobileInput`）在本地维护 `player.selectedBlock`、旋转、建造计划队列，并在每 66ms 的 `NetClient.sync()` 里把这些字段打包进 `Call.clientSnapshot(...)`（`NetClient.java:761-790` 的 `sync()` 调用）。也就是说**客户端没有独立的“输入消息”协议，玩家输入与本地单位状态合并为一个快照包上报**（`NetClient.java:761-781`）；服务端 `clientSnapshot`（`NetServer.java:755-768`）逐字段接收：`snapshotID, unitID, dead, x,y, pointerX,pointerY, rotation, baseRotation, xVelocity,yVelocity, mining, boosting,shooting,chatting,building, selectedBlock, selectedRotation, plans, viewX/Y/W/H`。服务端处理（`770-902`）：
 
 1. `snapshotID < con.lastReceivedClientSnapshot` 直接丢弃（UDP 乱序保护，`770`）。
 2. 对 NaN/Inf 坐标归零（`773-780`）；写回 `player.mouseX/Y/typing/shooting/boosting/selectedBlock/selectedRotation`（`800-806`）；记录视野矩形 `viewX/Y/Width/Height`（`786-789`），供迷雾裁剪（`isSyncHidden`）。
@@ -489,7 +489,7 @@ writeRegion("meta", ...); writeRegion("patches", ...); writeRegion("content", ..
 5. 把 `rotation`（机甲多一个 `baseRotation`）与最终 `x,y` 写入复用的 `FloatBuffer fbuffer`（容量 20），再让服务端侧单位 `unit.readSyncManual(fbuffer)` 做插值状态更新（`882-895`）。
 6. 更新 `lastReceivedClientSnapshot = snapshotID` 与 `lastReceivedClientTime`（`901-902`）。
 
-`NetConnection` 还保存 `rejectedRequests`（每快照清空）、`chatRate/packetRate` 两个 `Ratekeeper` 限流器、`lastReceivedClientSnapshot/Time`（`core/src/mindustry/net/NetConnection.java:22-33`）。客户端 `NetClient` 用 `removed`（`IntSet`）记录“刚被删除的实体 ID”，读快照遇到同 ID 不会复活旧实体（`NetClient.java:64-66, 527-556`）。
+`NetConnection` 还保存 `rejectedRequests`（每快照清空）、`chatRate/packetRate` 两个 `Ratekeeper` 限流器、`lastReceivedClientSnapshot/Time`（`core/src/mindustry/net/NetConnection.java:22-33`）。客户端 `NetClient` 用 `removed`（`IntSet`）记录“刚被删除的实体 ID”，读快照遇到同 ID 不会复活旧实体（`NetClient.java:65, 527-556`）。
 
 ### 10.3 连接、世界流与资产下发（完整握手）
 
@@ -523,7 +523,7 @@ writeRegion("meta", ...); writeRegion("patches", ...); writeRegion("content", ..
 - `blockSnapshot`：按 `pos` 找 `tile.build`，校验 `block.id` 一致后 `tile.build.readSync(reads, tile.build.version())`（`588-611`）。
 - 插值：`EntityIO.writeSync(false, ...)` 把网络值写到 `_TARGET_` 字段并记 `_LAST_` 与时间戳；`SyncComp.update()` 对“客户端上的非本地实体”或“服务端上的远端玩家”调用 `interpolate()`（`core/src/mindustry/entities/comp/SyncComp.java:34-41`）；生成的 `interpolate()` 计算 `timeSinceUpdate = Time.timeSinceMillis(lastUpdated); alpha = min(timeSinceUpdate/updateSpacing, 2f)`，然后 `field = lerp(last, target, alpha)`（或 `slerp`，`clamped=true` 时再 `Mathf.clamp`）（`EntityIO.java:207-231`）。`@SyncField(true)` 的 `PosComp.x/y`（`PosComp.java:16`）因此平滑；`@SyncLocal` 字段（如 `UnitComp.elevation`，`UnitComp.java:72`）只在非本地视角接收服务器值，本地玩家自己做权威。注意 `alpha` 上限 2 意味着丢包时允许短暂“外推/追赶”。
 - 控制器的同步：`TypeIO.writeController/readController`（`core/src/mindustry/io/TypeIO.java:776-937`）只写控制器**类型与输入态**：玩家（类型 0 + player id）、逻辑控制（类型 3 + logic block pos）、`CommandAI`（类型 9：攻击目标（建筑 pos 或单位 id）、目标点、命令 ID、命令队列、姿态位集），其他 AI 只写类型 2，客户端沿用旧控制器或 `GroundAI`（`929-936`，源码注释“TODO I hate this”，且类型 4/6/7/8/9 的历史兼容分支保留在读取端 `862-925`）。单位 `readSync` 时若控制器不对会用 `prev` 复用对象以减少 GC（`838-937`）。
-- 超时：`entitySnapshotTimeout = 20 秒`内未收到任何 UDP 快照则提示 `disconnect.snapshottimeout` 并断开（`NetClient.java:40, 665-672`）；连接阶段数据 30 分钟超时（`43, 677-685`）；服务端在 `sync()` 开头检查 `!player.con.isConnected()` 的连接并 `onDisconnect`（`NetServer.java:1313-1317`）。
+- 超时：`entitySnapshotTimeout = 20 秒`内未收到任何 UDP 快照则提示 `disconnect.snapshottimeout` 并断开（`NetClient.java:40, 665-672`）；连接阶段数据 30 分钟超时（`41, 679-685`）；服务端在 `sync()` 开头检查 `!player.con.isConnected()` 的连接并 `onDisconnect`（`NetServer.java:1313-1317`）。
 ## 11. 可直接迁移到自研 WorldBox-like 的设计清单
 
 > 说明：下表用 Must / Should / Nice 分级；每条给“机制 — 为什么 — 落地要点 — 来源锚点 — 适配代价”。“适配代价”以 Java 参考实现为基准评估（若自研用 C#/Rust/TS，需评估对应语言是否有编译期宏/代码生成等价物）。
@@ -706,7 +706,7 @@ writeRegion("meta", ...); writeRegion("patches", ...); writeRegion("content", ..
 | 地块层重绘与液体着色器 | 30×30 `ChunkMesh` 分块缓存，只重缓存脏块（`FloorRenderer.java:35-58, 106-155, 264-330`）；液体/太空层用 `ShaderLayer` 离屏缓冲（`CacheLayer.java:70-112`）；光照 1/4 分辨率 + `Gl.max`（`LightRenderer.java:17, 190-226`） |
 | 单位/子弹数量与碰撞 | `EntityGroup` 连续数组 + swap-remove + 延迟池回收（`EntityGroup.java:297-327`；`EntityProcess.java:606-608, 715-718`）；`QuadTree` 空间查询；四层后台物理 + 主线程搬运（`PhysicsProcess.java:19-31, 52-120`）；避让场双缓冲后台计算（`AvoidanceProcess.java:12-36`） |
 | 寻路 | 后台线程 + 每场 12ms 预算（`Pathfinder.java:82, 324-355`）；100ms 刷新节流（`111, 187-195`）；HPA* 簇 12×12（`ControlPathfinder.java:88`）；直线 raycast 快速路径（`1174-1192`）；请求结果/局部场缓存（`1196-1212`） |
-| 联机带宽 | 快照 ≤800 字节切包（`NetServer.java:40, 1163-1168`）；方块状态 6 秒一次（`41-44, 1347-1349`）；血量 0.5 秒（`1351-1377`）；计划预览 0.5 秒（`1379-1419`）；客户端上报 66ms 一次（`NetClient.java:42`）；LZ4 仅压 ≥36 字节（`ArcNetProvider.java:570-580`）；上传计划数/长度上限（`TypeIO.java:69, 588-611`） |
+| 联机带宽 | 快照 ≤800 字节切包（`NetServer.java:40, 1163-1168`）；方块状态 6 秒一次（`41-44, 1347-1349`）；血量 0.5 秒（`1351-1377`）；计划预览 0.5 秒（`1379-1419`）；客户端上报 66ms 一次（`NetClient.java:43`）；LZ4 仅压 ≥36 字节（`ArcNetProvider.java:570-580`）；上传计划数/长度上限（`TypeIO.java:69, 588-611`） |
 | 存档/读档 | 游程压缩（`SaveVersion.java:219-237, 272-288`）；只写多方块中心（`261-271`）；实体 revision 直读（`EntityIO.java:83-124`）；`Groups.all` 排除 Unit/Bullet 等（`GroupDefs.java:7`），单位单独写 |
 | 已知未解决瓶颈（作者自述） | 计划预览整批重发（`NetServer.java:1379`）；tile 变更触发全流场刷新（`Pathfinder.java:201`）；`ControlPathfinder.fields` 跨线程竞争（`ControlPathfinder.java:126-130, 1205-1210`） |
 

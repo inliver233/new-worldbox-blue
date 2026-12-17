@@ -135,7 +135,7 @@
 | 对话兜底超时 | `600.0`s（10 分钟） | `rtsim/src/rule/npc_ai/util.rs:49` | `do_dialogue` 防软锁 |
 | 问题等待超时 | `60.0`s | `rtsim/src/rule/npc_ai/util.rs:121` | `ask_question` |
 | 陈述 ACK 超时 | `30.0`s（先等 1.5s） | `rtsim/src/rule/npc_ai/util.rs:152,177` | `say_statement_with_gift` |
-| 对话响应窗口 `REPORT_RESPONSE_TIME` | `300.0`s | `rtsim/src/rule/npc_ai/mod.rs:1255` | 目击报告后的喊话时效 |
+| 对话响应窗口 `REPORT_RESPONSE_TIME` | `300.0`s | `rtsim/src/rule/npc_ai/mod.rs:1256` | 目击报告后的喊话时效 |
 | `AIRSHIP_PROGRESS_UPDATE_INTERVAL` | `5.0`s | `rtsim/src/rule/npc_ai/airship_ai.rs:40` | 飞艇进度公告间隔 |
 | rtsim 保存间隔 | `60`s | `server/src/rtsim/tick.rs:540-542` | `last_saved.elapsed() > 60s` |
 | 角色持久化调度 | `10`s | `server/src/lib.rs:462` | `PersistenceScheduler::every` |
@@ -154,7 +154,7 @@
 | `MAX_VD` | `1<<7=128`（chunk） | `server/src/sys/terrain.rs:672` | 硬上限防溢出 |
 | `REGION_LOG2` / `REGION_SIZE` / `TETHER_LENGTH` | `9` / `512` 方块 / `16` 方块 | `common/src/region.rs:51,62-64` | Region=16×16 chunk；跨区滞回 |
 | `ZONE_SIZE` | `32`（chunk） | `common/src/lod.rs:7` | LOD zone=1024 方块 |
-| `MAX_BLOCK_CACHE` | `64_000_000`（方块） | `server/src/terrain_persistence.rs:20` | 实验性地形持久化 LRU 上限 |
+| `MAX_BLOCK_CACHE` | `64_000_000`（方块） | `server/src/terrain_persistence.rs:23` | 实验性地形持久化 LRU 上限 |
 | 实体同步距离分频 | `>500²:32, >300²:16, >200²:8, >120²:6, >64²:3, >24²:2, else 1`（tick） | `server/src/sys/entity_sync.rs:282-296` | 距离为平方世界单位；`tick+entity.id()` 错峰 |
 | 慢作业全局上限 | `num_cpu/2 + num_cpu/4`（≥1） | `common/state/src/state.rs:409-412` | 初始 `SlowJobPool` 全局并发 |
 | 慢作业分类上限 | `CHUNK_GENERATOR: n/2+n/4`、`CHUNK_SERIALIZER: n/2`、`CHUNK_DROP/RTSIM_SAVE/WEATHER: 1` | `server/src/lib.rs:422-429` | 按名限流 |
@@ -226,7 +226,7 @@
 | 流言推送半径 | 死亡 32 / 偷窃 24 / 敌人检索 24 | `rtsim/src/rule/report.rs:23,53`；`rtsim/src/rule/npc_ai/mod.rs:1488` | `nearby` 3×3 chunk |
 | `CURRENT_VERSION` | `11` | `rtsim/src/data/mod.rs:37` | rtsim 存档格式版本 |
 | `MAX_ITEMS`?（无） | — | — | 无此项 |
-| `RTSIM_NOLOAD` / `RTSIM_IGNORE_VERSION` / `VELOREN_RTSIM` / `VELOREN_TERRAIN` | 环境变量 | `server/src/rtsim/mod.rs:51,56,141`；`server/src/terrain_persistence.rs:42-46` | 运维开关 |
+| `RTSIM_NOLOAD` / `RTSIM_IGNORE_VERSION` / `VELOREN_RTSIM` / `VELOREN_TERRAIN` | 环境变量 | `server/src/rtsim/mod.rs:51,56,141`；`server/src/terrain_persistence.rs:45-46` | 运维开关 |
 | 经济 CSV 输出 | `GENERATE_CSV=false` 默认关闭 | `world/src/site/economy/mod.rs:30,1280-1291` | 调试用 |
 | 单次事件/命令 | `/npc_info` 等 | `server/src/cmd.rs` | 仅检索 |
 
@@ -402,7 +402,7 @@ discrete_chance(dt, p_per_sec):
 2. 本 tick 结束或 `Server::tick` 中 `state.apply_terrain_changes(on_block_update)`（`server/src/lib.rs:906`；`common/state/src/state.rs:660-844`）：从 `BlockChange` 取出条目，`terrain.map(pos, |old| { updated_blocks.push(BlockDiff{wpos, old, new}); *new })`（`:713-721`）；收集邻接受影响方块并处理邻接精灵失效（`:764-841`）；把 `BlockDiff` 列表回调给 `on_block_update`。
 3. `Server::tick` 里的 `on_block_update`（`server/src/lib.rs:858-870`）：若任一 diff 的 `old.get_rtsim_resource() != new.get_rtsim_resource()`，则 `rtsim.hook_block_update(&world, index, changes)` → `RtSim::hook_block_update` → `self.state.emit(OnBlockChange{changes}, …)`（`server/src/rtsim/mod.rs:241-244`）。
 4. `DepleteResources` 的 `OnBlockChange` handler（`server/src/rtsim/rule/deplete_resources.rs:9-49`）：从 `ChunkStates.0.get(key)` 拿 `Some(LoadedChunkState{max_res})` 与 `data.nature.chunk_resources_mut(key)`；对 `old` 的 rtsim 资源按 damage 比例扣减 `res = ((res*max_res - dmg)/max_res).clamp(0,1)`；对 `new` 的 rtsim 资源加回。
-5. 之后该 chunk 被卸载再加载：`ChunkGenerator::generate_chunk` 先 `rtsim.get_chunk_resources(key)`（`server/src/chunk_generator.rs:58-66`）→ 慢作业调用 `world.generate_chunk(index, key, Some(rtsim_resources), should_continue, Some(time))`（`world/src/lib.rs:339-347`）。在 `generate_chunk` 末尾，对每个候选 rtsim 资源方块 `supplement.rtsim_max_resources[res] += 1`，并以 `dynamic_rng.random_bool(rtsim_resources[res].clamp(0,1))` 决定存留（`world/src/lib.rs:578-611`）；`TerrainChunk` 回主线程插入 `TerrainGrid` 并 `hook_load_chunk(key, supplement.rtsim_max_resources, &world)`（`server/src/sys/terrain.rs:168-175`）。
+5. 之后该 chunk 被卸载再加载：`ChunkGenerator::generate_chunk` 先 `rtsim.get_chunk_resources(key)`（`server/src/chunk_generator.rs:66`）→ 慢作业调用 `world.generate_chunk(index, key, Some(rtsim_resources), should_continue, Some(time))`（`world/src/lib.rs:339-347`）。在 `generate_chunk` 末尾，对每个候选 rtsim 资源方块 `supplement.rtsim_max_resources[res] += 1`，并以 `dynamic_rng.random_bool(rtsim_resources[res].clamp(0,1))` 决定存留（`world/src/lib.rs:578-611`）；`TerrainChunk` 回主线程插入 `TerrainGrid` 并 `hook_load_chunk(key, supplement.rtsim_max_resources, &world)`（`server/src/sys/terrain.rs:168-175`）。
 6. 与此同时 `ReplenishResources` 每 tick 取 `REPLENISH_PER_TICK=8192` 个 chunk 线性增加 `res`（`rtsim/src/rule/replenish_resources.rs:25-40`），约 1 小时回满。最后 rtsim `save` 每 60 秒把含 `nature` 的 `Data` 拷给保存线程写 `data.dat`（`server/src/rtsim/tick.rs:540-547`；`server/src/rtsim/mod.rs:310-372`）。
 
 ### D.2 服务器启动 → 第一帧 rtsim tick → 离屏 NPC 被加载/卸载
@@ -505,15 +505,15 @@ discrete_chance(dt, p_per_sec):
 | 70 | 区块卸载 16 分频 | `server/src/sys/terrain.rs:329-352` |
 | 71 | `convert_to_loaded_vd` | `server/src/sys/terrain.rs:661-682` |
 | 72 | `prepare_player_presences` | `server/src/sys/terrain.rs:732` |
-| 73 | `ChunkGenerator::generate_chunk` | `server/src/chunk_generator.rs:40-84` |
+| 73 | `ChunkGenerator::generate_chunk` | `server/src/chunk_generator.rs:43-84` |
 | 74 | 实体同步距离分频 | `server/src/sys/entity_sync.rs:276-297` |
-| 75 | `subscription::Sys` | `server/src/sys/subscription.rs:29-79` |
+| 75 | `subscription::Sys` | `server/src/sys/subscription.rs:24-79` |
 | 76 | Region 常量 | `common/src/region.rs:51,62-64` |
 | 77 | `RegionMap` | `common/src/region.rs:74` |
 | 78 | `pub trait ServerEvent` | `server/src/events/mod.rs:55` |
 | 79 | `do_command` | `server/src/cmd.rs:134` |
 | 80 | `hook_rtsim_actor_hp_change/helped/death` | `server/src/events/entity_manipulation.rs:283,384,1369` |
-| 81 | `BehaviorTree::root` | `server/src/sys/agent/behavior_tree/mod.rs:66-84` |
+| 81 | `BehaviorTree::root` | `server/src/sys/agent/behavior_tree/mod.rs:84` |
 | 82 | `handle_rtsim_actions` | `server/src/sys/agent/behavior_tree/mod.rs:599` |
 | 83 | `path_toward_target` | `server/agent/src/action_nodes.rs:94` |
 | 84 | `World::generate` / `World::tick`（空） | `world/src/lib.rs:133-163,169-171` |
@@ -545,7 +545,7 @@ discrete_chance(dt, p_per_sec):
 | 110 | `track_between` / `neighbors` / `Track` | `world/src/civ/mod.rs:736,748,1736` |
 | 111 | `World::pathfinding` 未实现 | `world/src/pathfinding.rs:12-34` |
 | 112 | `PersistedComponents` / `run_migrations` | `server/src/persistence/mod.rs:32-42,166-181` |
-| 113 | `TerrainPersistence` / `MAX_BLOCK_CACHE` | `server/src/terrain_persistence.rs:20-31` |
+| 113 | `TerrainPersistence` / `MAX_BLOCK_CACHE` | `server/src/terrain_persistence.rs:23-31` |
 | 114 | `EventBus` | `common/src/event.rs:591` |
 | 115 | `RtSimController`（`common`） | `common/src/rtsim.rs:216` |
 | 116 | `NpcActivity` / `NpcAction` / `NpcInput` | `common/src/rtsim.rs:235,253,342` |
@@ -563,8 +563,8 @@ discrete_chance(dt, p_per_sec):
 | 128 | `voxygen::run` | `voxygen/src/run.rs:13` |
 | 129 | `mesh_worker` | `voxygen/src/scene/terrain/mod.rs:243` |
 | 130 | `GreedyMesh` | `voxygen/src/mesh/greedy.rs:391` |
-| 131 | `LodData` | `voxygen/src/render/pipelines/lod_terrain.rs:37` |
-| 132 | `wasmtime::component::bindgen!` | `common/state/src/plugin/module.rs:31-66` |
+| 131 | `LodData` | `voxygen/src/render/pipelines/lod_terrain.rs:36` |
+| 132 | `wasmtime::component::bindgen!` | `common/state/src/plugin/module.rs:33-66` |
 
 ## F. 术语/枚举速查
 
@@ -610,9 +610,9 @@ discrete_chance(dt, p_per_sec):
 | `TerrainChanges` | `new_chunks / modified_chunks / removed_chunks: HashSet<Vec2<i32>>` + `modified_blocks: HashMap<Vec3<i32>, Block>` | `common/state/src/state.rs:109-123` |
 | `LocalEvent` | `Jump`、`ApplyImpulse`、`Boost`、`CreateOutcome` | `common/src/event.rs:36-48` |
 | `Phase` / `Origin` / `ParMode` | Create/Review/Apply；Common/Client/Server/Frontend(name)；None/Single/Rayon/Exact(u32) | `common/ecs/src/system.rs:8-31` |
-| `PathResult` | `None(path)`、`Exhausted(path)`、`Path(path,cost)`、`Pending` | `common/src/astar.rs:43-62` |
+| `PathResult` | `None(path)`、`Exhausted(path)`、`Path(path,cost)`、`Pending` | `common/src/astar.rs:47-62` |
 | `TraversalConfig.is_target_loaded` | 目标 chunk 是否已加载，决定未知方块视为可走还是寻路失败 | `common/src/path.rs:84-108,785-860` |
-| `PluginData` | `name`、`modules: Vec<PathBuf>`、`dependencies: HashSet<String>` | `common/state/src/plugin/mod.rs:20-25` |
+| `PluginData` | `name`、`modules: Vec<PathBuf>`、`dependencies: HashSet<String>` | `common/state/src/plugin/mod.rs:26-32` |
 | WIT package | `veloren:plugin@0.0.1`（types / animation / events / information / actions / server-plugin …） | `plugin/wit/veloren.wit:1-80` |
 
 ## G. 未验证项与待核验清单
@@ -631,3 +631,23 @@ discrete_chance(dt, p_per_sec):
 12. **许可证/第三方资产**：`LICENSE` 为 GPL-3.0-or-later，但 `assets/` 中美术/音乐/字体的单独许可未逐项核查。
 13. **`common/src/path.rs` 的 `rrt_pathfinding` feature**：代码中 `#[cfg(feature = "rrt_pathfinding")]` 包裹 RRT 航路代码；未确认默认是否启用及由哪个 crate 定义该 feature。
 14. **行号漂移**：仓库活跃提交（最新 2026-12-16），`rtsim/src/rule/npc_ai/mod.rs` 等大文件行号可能随版本变化；建议以"符号名 + 文件路径"为主索引。
+
+## H. 机制速查（一句话版与阅读顺序建议）
+
+| 机制 | 一句话解释 | 先读文件 |
+|---|---|---|
+| 静态世界生成 | 只在开图时跑一次：噪声→侵蚀→河流→群系→文明→站点→道路→飞艇→经济，产物是可缓存的 `world.map` 与内存 `World` | `world/src/lib.rs:133-163` |
+| 离线世界模拟 | 服务器每 tick 跑 `rtsim`，与区块是否加载无关；所有 NPC、站点、资源丰度、情绪、流言都在一张可持久化的表里 | `rtsim/src/lib.rs:314-336` |
+| 双模式实体 | 区块在视距内时 NPC 提升为 ECS 实体（Loaded），离开视距后降级回表内（Simulated），同一个 `ActorId` 跨模式不变 | `server/src/rtsim/tick.rs:653-724` |
+| 错峰调度 | 离屏 NPC 按 `(seed+tick)%10` 分十批思考，累计 10 tick 的 dt；补员每 32 tick、清理每 30/100 tick、区块卸载扫描每 16 tick 分 16 片 | `rtsim/src/rule/npc_ai/mod.rs:97-129` |
+| 事件总线规则 | 规则通过 `bind::<Rule, Event>` 订阅 `OnTick/OnDeath/OnTheft/OnBlockChange`，新增玩法不必改主循环 | `rtsim/src/lib.rs:298-312` |
+| 组合式 AI | 行为不是状态机图而是 `Action` 组合子：`then/choose/repeat/stop_if/interrupt_with/until`，优先级 100/50/0 抢占 | `rtsim/src/ai/mod.rs:150-764` |
+| 死亡与补员 | 死去的 NPC 进入 `Architect.deaths` 队列，至少等 1 个游戏日，再按阵营/站点/物种配额挑地点重生，维持世界人口 | `rtsim/src/rule/architect.rs:421-600` |
+| 资源消耗与再生 | 玩家挖走资源方块时按 `max_res` 折算成 0..1 的丰度因子存进 `Nature.chunks[key].res`；下次生成区块按概率决定资源是否出现；`ReplenishResources` 约 1 小时回满 | `server/src/rtsim/rule/deplete_resources.rs:9-49`；`rtsim/src/rule/replenish_resources.rs:9-40` |
+| 流言与情绪 | 目击死亡/偷窃生成带过期时间的 `Report`，在 32/24 方块半径内传播；情绪按人格与关系增减并缓慢衰减，影响对话、攻击与交易 | `rtsim/src/rule/report.rs:19-74`；`rtsim/src/data/sentiment.rs:173-187` |
+| 站点经济 | 世界生成期用 2000 步（每步 3 个月、共 500 年）跑 Lange-Lerner 规划式价格：价值 = 2^(1-剩余/需求)，劳动力按价值×生产率 EMA 调整，站间用道路上的运输能力做贸易 | `world/src/site/economy/mod.rs:793-1169` |
+| 寻路两级 | 站点内部用 32×32 tile 的 4 邻 A*（1000 步上限），站点之间用 `Track` 路网 A*（250 步上限）；体素层另有 9 邻、四档预算、可中断的 A* | `rtsim/src/rule/npc_ai/movement.rs:3-130`；`common/src/path.rs:825-1072` |
+| 存档与迁移 | rtsim 快照为 MessagePack，版本号不符直接清空重生成；世界地图用 bincode 带版本枚举缓存；角色进 SQLite 并带 71 个迁移脚本 | `rtsim/src/data/mod.rs:37-113`；`server/src/persistence/mod.rs:166-181` |
+| 客户端预测 | 客户端 `tick` 以 60 SPT 固定步进，`Clock` 把游戏时间向真实时间缓动并设上限 0.2s，防止卡顿后时间跳变 | `common/src/clock.rs:48-53,97-179`；`client/src/lib.rs:3499` |
+
+阅读顺序建议：先读 `rtsim/src/lib.rs` 与 `rtsim/src/rule/npc_ai/mod.rs` 理解"离线世界怎么转"；再读 `server/src/rtsim/tick.rs` 与 `server/src/lib.rs` 理解"在线与离线怎么切换"；然后读 `world/src/sim/mod.rs` 与 `world/src/site/economy/mod.rs` 理解"地图和经济是一次性生成还是持续模拟"；最后按需读 `common/src/path.rs`、`common/src/region.rs`、`server/src/sys/terrain.rs` 补齐寻路、网络与流式加载细节。每张表的行号都以 commit `d193e7ddfbada636fdba36e3c854a58d77318f66` 为准，若后续版本行号漂移，用"符号名 + 文件路径"检索即可复现定位。

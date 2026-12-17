@@ -15,7 +15,7 @@
 
 ### 0.1 证据等级与复核口径
 
-本报告把证据分为三层：**源码与数据（最高优先级）**、**仓库文档（次之，可能滞后）**、**README/宣传文字（最低，仅作定位）**。例如 README 自述“1000+ 志愿者”只作为项目规模背景，不据此推断代码质量（`README.md:1`）；许可证以 `LICENSE.txt:1` 的 CC BY-SA 3.0 为准；JSON 加载顺序以源码 `src/filesystem.cpp:321-365` 与 `doc/JSON_LOADING_ORDER.md:1` 为准，并参考 `data/json/LOADING_ORDER.md:1` 的数据作者说明。凡标 `[推断]`/`[归纳]` 的句子均是基于已读源码结构与调用关系作出的判断，而不是源码直接陈述。复核时请按 `READING_LOG.md` 的锚点表逐文件抽查，或直接运行本报告末尾的锚点校验脚本逻辑（提取 `路径:行号` 并核对文件存在与行号范围）。
+本报告把证据分为三层：**源码与数据（最高优先级）**、**仓库文档（次之，可能滞后）**、**README/宣传文字（最低，仅作定位）**。例如 README 自述“1000+ 志愿者”只作为项目规模背景，不据此推断代码质量（`README.md:1`）；许可证以 `LICENSE.txt:1` 的 CC BY-SA 3.0 为准；JSON 加载顺序以源码 `src/filesystem.cpp:321-365` 与 `data/json/LOADING_ORDER.md:1` 为准，并参考 `data/json/LOADING_ORDER.md:1` 的数据作者说明。凡标 `[推断]`/`[归纳]` 的句子均是基于已读源码结构与调用关系作出的判断，而不是源码直接陈述。复核时请按 `READING_LOG.md` 的锚点表逐文件抽查，或直接运行本报告末尾的锚点校验脚本逻辑（提取 `路径:行号` 并核对文件存在与行号范围）。
 ## 1. 项目定位与架构总览
 
 ### 1.1 要解决的问题与设计目标
@@ -152,7 +152,7 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 
 ### 3.6 气味与声音的传播场
 
-气味：`scent_array` 是 11×11 个 submap 的整数网格，`SCENT_MAP_Z_REACH=1`（`src/scent_map.h:21`），`scent_map::update`（`src/scent_map.cpp:169-260`）用 3×3 两次 Y/X 求和、`diffusivity=100` 定点（×1000）、阻挡/衰减格与 1000 回合停更。**没有风向平流**，也没有完整 3D 垂直扩散——这是明确的简化。声音：`sounds::sound` 记录事件（`src/sounds.cpp:323-347`），`cluster_sounds`（`:377-460`）限制种子数到 `max(min(N,10), log(N))` 并按音量加权质心聚合，避免组合爆炸；`get_signal_for_hordes`（`:441-471`）把微声音转成宏观 horde 信号（天气、地下衰减、最小 60、`ceil(vol/SEEX)`、钳制 8..180）；`process_sounds`（`:474-525`）通知满足 `vol*2 > dist` 的怪物及声音陷阱。两条传播场都把微观事件桥接到宏观代理，是“双尺度反馈”的典型。
+气味：`scent_array` 是 11×11 个 submap 的整数网格，`SCENT_MAP_Z_REACH=1`（`src/scent_map.h:21`），`scent_map::update`（`src/scent_map.cpp:169-260`）用 3×3 两次 Y/X 求和、`diffusivity=100` 定点（×1000）、阻挡/衰减格与 1000 回合停更。**没有风向平流**，也没有完整 3D 垂直扩散——这是明确的简化。声音：`sounds::sound` 记录事件（`src/sounds.cpp:323-347`），`cluster_sounds`（`:374-471`）限制种子数到 `max(min(N,10), log(N))` 并按音量加权质心聚合，避免组合爆炸；`get_signal_for_hordes`（`:448-471`）把微声音转成宏观 horde 信号（天气、地下衰减、最小 60、`ceil(vol/SEEX)`、钳制 8..180）；`process_sounds`（`:474-525`）通知满足 `vol*2 > dist` 的怪物及声音陷阱。两条传播场都把微观事件桥接到宏观代理，是“双尺度反馈”的典型。
 
 
 
@@ -216,7 +216,7 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 
 ### 5.4 声音→信号、任务→宏观
 
-`get_signal_for_hordes`（`src/sounds.cpp:441-471`）把局部声音转换成 overmap 信号并触发 horde 兴趣；`mission` 可指定目标 OMT/NPC/怪物/物品，成为跨系统的宏观目标。`overmapbuffer::signal_hordes` 在玩家开枪、爆炸等事件时被调用，使宏观 horde 向玩家方向移动——这是**微观行为反馈到宏观代理**的关键耦合点，也是 CDDA 少见的“玩家能感知到远方世界响应”的机制。
+`get_signal_for_hordes`（`src/sounds.cpp:448-471`）把局部声音转换成 overmap 信号并触发 horde 兴趣；`mission` 可指定目标 OMT/NPC/怪物/物品，成为跨系统的宏观目标。`overmapbuffer::signal_hordes` 在玩家开枪、爆炸等事件时被调用，使宏观 horde 向玩家方向移动——这是**微观行为反馈到宏观代理**的关键耦合点，也是 CDDA 少见的“玩家能感知到远方世界响应”的机制。
 
 ### 5.5 天气、季节、派系与经济的边界
 
@@ -243,7 +243,7 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 ### 6.4 动作、物品、载具与角色结构要点
 
 - **动作**：`player_activity` + `activity_actor` + `activity_type` 三层（§4.5）；`player_activity.h:54-73` 的旧字段标 deprecated，`:88` 旧构造函数 TODO；`activity_actor_definitions.h` 有约 124 个 actor；`deserialize_functions` 在 `activity_actor.cpp:15905`。
-- **物品**：`item`（`src/item.h:3571-3753`）静态类型指针 + 内容物 + 制作数据 + 能量/温度/腐烂/种子等；`item_location`（`src/item_location.h:48-237`）类型枚举 5 种 + `shared_ptr<impl>`；`item_factory.cpp:4630-4835` 的 `MIGRATION` 迁移。
+- **物品**：`item`（`src/item.h:3571-3753`）静态类型指针 + 内容物 + 制作数据 + 能量/温度/腐烂/种子等；`item_location`（`src/item_location.h:48-237`）类型枚举 5 种 + `shared_ptr<impl>`；`item_factory.cpp:4674-4835` 的 `MIGRATION` 迁移。
 - **载具**：`vpart_info`（`src/veh_type.h:275-503`）字段极多；`vehicle_prototype` 与 `blueprint`（`:523-569`）；`vehicle` 与 `vehicle_part`（`src/vehicle.h:262`、`:2377-2607`）；`install_part`（`src/vehicle.cpp:1682`）、`refresh`（`:6853`）与活动安装结算（`src/activity_actor.cpp:12270`）。
 - **身体**：`body_part_type` 与 `bodypart`（`src/bodypart.h`）；伤口、附魔、命中效果与体温字段见 §4.3/APPENDIX A.8。
 - **任务**：`mission`（`src/mission.h:264-330`）字段表见 §4.5。
@@ -256,7 +256,7 @@ CDDA 没有集中式“系统分频调度器”，而是每个系统在函数内
 
 ### 6.6 容器与口袋递归模型
 
-CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_contents`/`item_pocket` 结构。`item_pocket`（`src/item_pocket.h:20-200`）带体积/重量容量、水密/气密、刚性、密封、口袋类型与物品插入/移除规则；`item_contents`（`src/item_contents.h:30-200`）管理多个口袋，提供 `best_pocket`/`can_contain` 等递归查询，允许“物品装在容器里，容器又装在另一个容器里”。`item_location`（`src/item_location.h:48-237`）用 `type`（character/map/vehicle/container）和路径来定位嵌套物品；`active_item_cache::item_reference` 还保存 `parent*` 与 `pocket_chain`（`src/active_item_cache.h:18-50`）以便在嵌套容器中直接定位食物/尸体并处理腐烂。`item_factory` 的 `MIGRATION` 迁移则需处理 contents/variant 等字段（`src/item_factory.cpp:4630-4835`）。
+CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_contents`/`item_pocket` 结构。`item_pocket`（`src/item_pocket.h:20-200`）带体积/重量容量、水密/气密、刚性、密封、口袋类型与物品插入/移除规则；`item_contents`（`src/item_contents.h:30-200`）管理多个口袋，提供 `best_pocket`/`can_contain` 等递归查询，允许“物品装在容器里，容器又装在另一个容器里”。`item_location`（`src/item_location.h:48-237`）用 `type`（character/map/vehicle/container）和路径来定位嵌套物品；`active_item_cache::item_reference` 还保存 `parent*` 与 `pocket_chain`（`src/active_item_cache.h:18-50`）以便在嵌套容器中直接定位食物/尸体并处理腐烂。`item_factory` 的 `MIGRATION` 迁移则需处理 contents/variant 等字段（`src/item_factory.cpp:4674-4835`）。
 
 设计洞察：把“容器”做成递归数据模型让玩法表现力极强（车辆储物、冰箱、弹药盒、背包套包），但带来 O(嵌套深度) 的查询成本、路径失效风险与序列化复杂度。对自研 WorldBox-like，若只需要资源计数（木材、食物、矿石），不应照搬此模型；若要做“可搬运/可装载的实体道具”，可复用三层：物品静态定义（itype）+ 运行时物品（含 contents）+ 位置句柄（item_location），并限制嵌套深度（如最多 2 层）以简化存档与 UI。
 ## 7. 架构范式与解耦机制
@@ -284,7 +284,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 | 新主动/被动效果 | EOC JSON、effect_on_condition、字段/效果 JSON | `data/json`、`doc` |
 | 新 AI 目标/谓词 | 行为树 JSON 节点 + `behavior_oracle` 注册 C++ 函数 | `src/behavior_oracle.cpp:40-89` |
 | 新地图生成 | mapgen JSON + palettes + post-process；必要时 C++ `mapgen_function` | `data/json/mapgen`（918 文件）、`src/mapgen.cpp` |
-| 新存档兼容 | `MIGRATION` / `vpart_migration` / 版本分支 | `src/item_factory.cpp:4630-4835`、`src/savegame_json.cpp` |
+| 新存档兼容 | `MIGRATION` / `vpart_migration` / 版本分支 | `src/item_factory.cpp:4674-4835`、`src/savegame_json.cpp` |
 | 新模组 | `data/mods/<id>/modinfo.json` + 数据；`mod_interactions` 供后置覆盖 | `src/game_io.cpp:507-545`、`src/mod_manager.cpp:183-263` |
 
 
@@ -312,7 +312,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 3. **光照分块缓冲**：12×12 块缓冲把 92,160 条射线降到 7,680 条（`src/lightmap.cpp:864-865`）；3×3 模糊代替逐格复杂扩散；`fastexp` 近似。
 4. **活动物品时间片**：按 `processing_speed` 分桶并每回合只取 `size()/speed` 条轮转（`src/active_item_cache.h:83-90`、`src/active_item_cache.cpp:115-142`）；`map::process_items` 仅处理 `submaps_with_active_items`（`src/map_items.cpp:1102-1270`）。
 5. **宏观摘要与代理**：`map_data_summary` 24×24 可通行位图 + 写时复制（`src/overmap_map_data_cache.h:32-49`）；horde 四桶索引（`src/horde_map.h:39-51`）与轻量代理（`src/horde_entity.h:18-45`）；`mongroup` 群体代替逐怪物。
-6. **声音聚类与气味停更**：`cluster_sounds` 限制种子数并聚合（`src/sounds.cpp:377-460`）；`scent_map::update` 在 1000 回合无变化后停更（`src/scent_map.cpp:169-260`）；气味场为 2D 且 Z 半径 1（`src/scent_map.h:21`）。
+6. **声音聚类与气味停更**：`cluster_sounds` 限制种子数并聚合（`src/sounds.cpp:374-471`）；`scent_map::update` 在 1000 回合无变化后停更（`src/scent_map.cpp:169-260`）；气味场为 2D 且 Z 半径 1（`src/scent_map.h:21`）。
 7. **寻路快速路径与节流**：`straight_route` 直线检查（`src/pathfinding.cpp:252`）；A* 包围盒外扩 16 与启发式（`:503-740`）；怪物可达性查询限频（`src/monmove.cpp:558` 起）。
 8. **数据解析缓存**：flexbuffer `.fb` 缓存按 mtime 复用（`src/flexbuffer_cache.h`）与 `json_loader.cpp` 的多路径缓存；`src/mapbuffer.cpp` 注释提到保存时的文件存在检查曾占约 70% 成本（具体措辞见源码注释）。`cata_timer` 包裹 `do_turn` 多处阶段（`src/perf.h`、`do_turn.cpp` 中 33 处使用），用于定位热点。
 9. **UI 局部重绘**：`ui_adaptor` 只重绘失效区域（`src/ui_manager.cpp:370-470`）；`cata_tiles::draw` 只绘制可见范围与 Z 层（`src/cata_tiles.cpp:591-700`）。
@@ -350,13 +350,13 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 ### 9.2 版本迁移的三条路径
 
 1. **存档头版本 + 读取分支**：`savegame_version=40`（`src/savegame.cpp:84`）；`savegame_json.cpp` 用 `savegame_loading_version` 的 `<=31`、`<=28`、`<36`、`<40`、`<=38` 分支读取旧结构（如 `:3251`、`:3375`、`:3552` 一带），写入永远是最新格式。
-2. **数据 ID 迁移表**：物品 `item_factory.cpp:4630-4835` 的 `MIGRATION`、`migrate_id`、`migrate_item/apply_migration`（迁移 flags/charges/contents/variant/vars）；载具部件 `vpart_migration`（`src/veh_type.h:575-597`）支持旧 ID → 新 ID + 变体 + 补充工具；overmap 地形有 `migrate_oter_ids` 与 `oter_omt_obsolete`。`doc/OBSOLETION_AND_MIGRATION.md` 列出物品、载具部件、生化插件、特质、怪物、配方、地形、陷阱、字段、overmap 地形/特殊地点、对话变量、动作、弹药、法术、身体部位等迁移规范，迁移数据放在 `data/json/obsoletion_and_migration_0.I/0.J/0.K` 等目录。
+2. **数据 ID 迁移表**：物品 `item_factory.cpp:4674-4835` 的 `MIGRATION`、`migrate_id`、`migrate_item/apply_migration`（迁移 flags/charges/contents/variant/vars）；载具部件 `vpart_migration`（`src/veh_type.h:575-597`）支持旧 ID → 新 ID + 变体 + 补充工具；overmap 地形有 `migrate_oter_ids` 与 `oter_omt_obsolete`。`doc/OBSOLETION_AND_MIGRATION.md` 列出物品、载具部件、生化插件、特质、怪物、配方、地形、陷阱、字段、overmap 地形/特殊地点、对话变量、动作、弹药、法术、身体部位等迁移规范，迁移数据放在 `data/json/obsoletion_and_migration_0.I/0.J/0.K` 等目录。
 3. **遗留加载器/旧结构桩**：`savegame_json.cpp` 的旧制作数据 `load_legacy_craft_data`、旧物品反序列化、旧效果/变量前缀修正、旧地形记忆等仅在版本闸门下运行。
 
 ### 9.3 数据驱动加载与校验链路
 
 - **加载入口**：`game::load_world_modfiles`（`src/game_io.cpp:507-545`）去重 `active_mod_order`，要求 core 模组，加载所有模组主数据，再对已加载模组加载 `mod_interactions`，最后 `DynamicDataLoader::finalize_loaded_data`（`src/init.cpp:806`）。
-- **目录顺序**：`find_file_if_bfs`（`src/filesystem.cpp:321-365`）广度优先、同层字典序；`doc/JSON_LOADING_ORDER.md` 明确根文件先于子目录，依赖深度编码进目录层级。
+- **目录顺序**：`find_file_if_bfs`（`src/filesystem.cpp:321-365`）广度优先、同层字典序；`data/json/LOADING_ORDER.md` 明确根文件先于子目录，依赖深度编码进目录层级。
 - **分派与延迟**：`load_object` 按 `"type"` 分派（`src/init.cpp:151`），`load_all_from_json` 兼容对象/数组（`:625`）；`load_deferred` 反复重试延迟项并检测循环依赖（`:186`）。
 - **finalize 与 check**：`finalize_loaded_data` 是按类型手工排序的 finalize 列表（`:806` 起）；`check_consistency` 在加载后统一检查（`:955` 起）；`generic_factory::finalize` 处理 deferred、清空 abstracts 并调用对象 finalize（`src/generic_factory.h:418-429`）。
 - **严格字段审计**：`flexbuffer_json.cpp:249-285` 的 `report_unvisited` 用访问位图报告未读成员（`//`、`//~` 注释豁免），使拼写错误的字段直接暴露。
@@ -418,7 +418,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
    - 落地要点：`Activity{type, progress, impl}`；`impl` 实现 `start/tick/finish/cancel/serialize`；持久化类型名与进度；前置条件在开始与关键步骤重验；取消时不静默完成。来源：`src/activity_actor.h:18-162`、`src/activity_type.h`、`src/player_activity.cpp:206`、`src/activity_actor.cpp:15905`。代价：每个动作需序列化注册与测试。
 5. **存档版本化与 ID 迁移表**
    - 为什么：一旦有玩家存档，破坏性升级代价极高；ID 改名与字段语义变化要用不同机制。
-   - 落地要点：文件头写 `schema_version`；写入只有最新格式；读取保留有限旧版本分支；`old_id → new_id` 数据表；迁移测试用旧档金样。来源：`src/savegame.cpp:84-160`、`:220`、`src/item_factory.cpp:4630-4835`、`src/veh_type.h:575-597`。代价：旧分支与测试长期维护；Mod 数据迁移需额外约定。
+   - 落地要点：文件头写 `schema_version`；写入只有最新格式；读取保留有限旧版本分支；`old_id → new_id` 数据表；迁移测试用旧档金样。来源：`src/savegame.cpp:84-160`、`:220`、`src/item_factory.cpp:4674-4835`、`src/veh_type.h:575-597`。代价：旧分支与测试长期维护；Mod 数据迁移需额外约定。
 6. **分层 LOD 实体：代理 + 物化/反物化**
    - 为什么：离屏军队/商队/怪物潮若每单位保留完整对象，内存同屏外数量线性增长；WorldBox 尤其需要“远方事件仍在发生”。
    - 落地要点：`MacroEntity{pos, target, strength, type, moves}`；仅进入活跃窗口时物化为完整单位；离开时反物化，丢失字段需明确接受或压缩保存；宏观层按活动度分桶。来源：`src/horde_entity.h:18-45`、`src/horde_map.h:39-51`、`src/overmap.cpp:1559-1658`、`:1748-1805`。代价：两套表示的一致性与精度损失；需要剧情级事件日志时不足。
@@ -430,7 +430,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 2. **光照/传播场的块缓冲与低模板卷积**
    - 落地：12×12 或 16×16 块聚合光源/源点；光射线或 BFS 扩散；3×3 模糊；气味/污染用两次 1D 求和 + 独立衰减 + 阻挡。来源 `src/lightmap.cpp:581-865`、`:1843-1932`、`src/scent_map.cpp:169-260`。代价：有近似与块边界；风向/3D 需扩展。
 3. **宏观事件→微观信号的回馈（声音/信仰/声望→军队/怪物目标）**
-   - 落地：事件先聚合（聚类/质心/功率），再转成宏观信号，按距离衰减更新代理兴趣/目的地。来源 `src/sounds.cpp:377-525`、`src/overmap.cpp:1748-1805`。代价：聚合丢失精确方向/个体；阈值难调。
+   - 落地：事件先聚合（聚类/质心/功率），再转成宏观信号，按距离衰减更新代理兴趣/目的地。来源 `src/sounds.cpp:374-525`、`src/overmap.cpp:1748-1805`。代价：聚合丢失精确方向/个体；阈值难调。
 4. **行为树 + 效用评分 + 谓词表混合 AI**
    - 落地：NPC/国家用 utility 在需求/职责/战争间排序；怪物用少量目标树 + 命令式执行；条件谓词注册表。来源 `src/behavior.h:24-98`、`src/behavior_strategy.cpp:26-85`、`src/behavior_oracle.cpp:40-89`、`data/json/npcs/npc_behavior.json`。代价：谓词增加需改代码；多目标后需数据化权重。
 5. **分层 OR 需求模型与批量/助手乘数公式**
@@ -463,13 +463,13 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
    - 证据：`weather_gen.cpp:120-330` 的 `get_weather_conditions` 注释承认临时覆盖全局 `weather_precise` 再恢复（“Until it's overhauled, we'll just hack…”）；`character_body.cpp` 保留 `/5` 与 `bugged_windchill` 历史单位混用；`scent_map` 无风且无变化 1000 回合停更（`src/scent_map.cpp:169-260`）。
    - 触发条件：多线程、重入、同时查询多种天气，或测试期望确定性。教训：不要用全局可变状态做“临时参数”；近似缓存必须可失效并记录精度契约；历史 bug 兼容应隔离在显式迁移层，不要渗透到新公式。
 4. **在加载阶段只靠目录顺序与手工 finalize 顺序**
-   - 证据：`doc/JSON_LOADING_ORDER.md` 依赖目录深度；`src/filesystem.cpp:321-365` BFS；`src/init.cpp:806` 一长串手工 `finalize` 调用；`load_deferred` 需要循环依赖检测（`src/init.cpp:186`）。
+   - 证据：`data/json/LOADING_ORDER.md` 依赖目录深度；`src/filesystem.cpp:321-365` BFS；`src/init.cpp:806` 一长串手工 `finalize` 调用；`load_deferred` 需要循环依赖检测（`src/init.cpp:186`）。
    - 触发条件：新增数据类型、移动文件到子目录、跨类型引用尚未 finalize 的缓存。表现是“循环依赖”报错或读到未初始化数据，且难以一眼看出。教训：优先显式依赖/两遍解析或至少自动生成 finalize 依赖图；目录约定必须有工具检查；延迟队列要统计重试次数暴露病态依赖。
 5. **寻路包围盒过小 / 缓存标脏漏掉**
    - 证据：`src/pathfinding.cpp:503-740` 中 `pad=16` 注释“Should be much bigger - low value makes pathfinders dumb!”；`pathfinding_cache` 的 `dirty/dirty_points`（`src/pathfinding.h`）要求改动通知；`level_cache` 多 generation 与 `ensure_scene_caches`/`build_map_cache` 要求所有修改路径标脏（`src/level_cache.h:135-165`、`src/map_cache.cpp:82-209`）。
    - 触发条件：目标在包围盒外被拒绝、地图变化后视野/光照未刷新、submap 被缓存引用却删除。教训：寻路的失败日志要记录 ABORT 原因（源码已有 `ABORTED max_length` 调试，见 `route_with_grab`）；所有地图写接口统一标脏；删除缓存对象前检查引用计数或弱引用。
 6. **主线程无界循环导致卡死**
-   - 证据：`process_npc_turn` 9 回合无移动记日志、10 回合 `reboot()`/昏迷（`src/do_turn.cpp:278-328`）；怪物循环 `while(moves>0 && turns<10)`（`:332-428`）；活动/玩家输入循环可能长时间等待（`:657-708`）。`sounds::cluster_sounds` 专门限制种子数 `max(min(N,10), log(N))` 防组合爆炸（`src/sounds.cpp:377-460`）。
+   - 证据：`process_npc_turn` 9 回合无移动记日志、10 回合 `reboot()`/昏迷（`src/do_turn.cpp:278-328`）；怪物循环 `while(moves>0 && turns<10)`（`:332-428`）；活动/玩家输入循环可能长时间等待（`:657-708`）。`sounds::cluster_sounds` 专门限制种子数 `max(min(N,10), log(N))` 防组合爆炸（`src/sounds.cpp:374-471`）。
    - 触发条件：AI 卡在障碍、超高速单位、手动输入阻塞。教训：每一个“while 有移动力”都应有迭代上限与降级状态；批量信号聚合做上限或采样。
 7. **未读字段 / 无效 ID 静默丢失**
    - 证据：`flexbuffer_json.cpp:249-285` 的 `report_unvisited` 是为了抓未读字段；`generic_factory.h` 大量 `allow_omitted_members()` 放行（如 `:264`、`:802`、`:849`、`:873`、`:913`、`:1594` 等）；`overmap` 反序列化用 `oter_omt_obsolete` 兜底（`src/savegame.cpp:443-560` 起）。
@@ -498,7 +498,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 
 ### 12.2 更多带锚点的风险点
 
-- **声音传播没有对所有声源做聚类后的精确方向**：`cluster_sounds` 以质心代表一簇声音（`src/sounds.cpp:377-460`），当怪物需要“朝具体枪声方向走”时只能得到簇中心；触发条件是同一回合大量声源或声源相互靠近。自研时若 AI 依赖声音方向，应保留最大声源/最近声源或每个簇的方向向量。
+- **声音传播没有对所有声源做聚类后的精确方向**：`cluster_sounds` 以质心代表一簇声音（`src/sounds.cpp:374-471`），当怪物需要“朝具体枪声方向走”时只能得到簇中心；触发条件是同一回合大量声源或声源相互靠近。自研时若 AI 依赖声音方向，应保留最大声源/最近声源或每个簇的方向向量。
 - **气味场是 2D 且无风**：`scent_array` 为 11×11 submap 的二维数组、`SCENT_MAP_Z_REACH=1`（`src/scent_map.h:21`），`scent_map::update` 无风向项并在 1000 回合无变化后停更（`src/scent_map.cpp:169-260`）。触发条件是玩家依赖“上风口/下风口”潜行或跨层追踪：CDDA 的气味模拟无法满足，且长时间不动后场会冻结。教训：若要做风向/污染扩散，需把场设计成带平流项的 3D 或分层 2D 场，并明确停更条件与重激活。
 - **载具缓存重建成本被源码点名**：`map::shift` 注释“building the cache is not free, why are we doing this?”与 `refresh/refresh_active_item_cache`（`src/vehicle.cpp:6836,6853`）表明车辆部件/缓存每次 shift/restore 都可能被重建；触发条件是大规模载具/频繁跨块。自研时车辆状态应通过空间索引增量维护，避免每次区块切换全量重算。
 - **旧式 raw pointer 接口与“删除在用 submap 会崩溃”**：`src/mapbuffer.h:51-52` 的旧原始指针重载注释“不要再使用”；`src/mapbuffer.h:82-84` 警告删除在用 submap 可能导致崩溃；`horde_entity` 的 `monster_data` 在物化/反物化时需移动所有权（`src/horde_entity.h:18-45`）。触发条件是缓存对象在外部仍被持有时被卸载/删除。教训：跨层边界对象必须用句柄/引用计数/稳定 ID，并在删除路径加断言或 debug 检查；不要依赖“调用者不会留着指针”的口头约定。
@@ -549,7 +549,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 - **“无网络/多人层”**：通过全仓库 `rg` 未发现网络同步/服务器架构，主要证据是 `src/main.cpp` 的本地入口与 `run_game_loop` 单机循环（`src/main.cpp:872-900`）、存档/UI/RNG 均为本地状态；但仍可能存在于未读的 Mod 或工具目录，标为 `[推断]`。
 - **“无 GPU/SIMD 计算”**：仅在已读的渲染/地图/AI 文件中未见 GPU 计算；`cata_tiles` 是 CPU 绘制瓦片（`src/cata_tiles.cpp:591-700`），线程只在音频等少数位置（`src/sounds.cpp:1440` 附近）。未审计全部第三方库。
 - **“RNG 未完整保存”**：已读 `serialize_json`（`src/savegame.cpp:96-160`）、`savegame_json.cpp` 的版本迁移片段与 `main` 的 `rng_set_engine_seed`（`src/main.cpp:900` 起），未见 RNG 引擎状态序列化；但未对存档相关所有文件做全量搜索，标为 `[推断]`。
-- **文档与代码可能漂移**：`doc/JSON_LOADING_ORDER.md`（`:1`）与 `src/filesystem.cpp:321-365` 的 BFS 原则一致，但加载器还合并了 core 数据、模组、用户目录与 `mod_interactions`（`src/game_io.cpp:507-545`），完整顺序应以代码为准；`doc/OVERMAP.md`、`doc/REGION_SETTINGS.md`、`doc/MAPGEN.md` 仅部分核读，未逐条对照代码。
+- **文档与代码可能漂移**：`data/json/LOADING_ORDER.md`（`:1`）与 `src/filesystem.cpp:321-365` 的 BFS 原则一致，但加载器还合并了 core 数据、模组、用户目录与 `mod_interactions`（`src/game_io.cpp:507-545`），完整顺序应以代码为准；`doc/OVERMAP.md`、`doc/REGION_SETTINGS.md`、`doc/MAPGEN.md` 仅部分核读，未逐条对照代码。
 - **数据计数偏差**：`data/json` 的 JSON 类型计数由 `rg` 统计 `"type"` 字面量，可能把注释/嵌套字段/字符串中的同形文本计入；文件数用 `find` 统计，未排除空文件/归档。复核可用 `tools/json_tools` 或 `src/chkjson`，本次未运行仓库脚本。
 ## 15. 架构自测：十个必须能回答的问题
 
@@ -579,7 +579,7 @@ CDDA 的物品容器不是简单“背包数组”，而是递归的 `item_conte
 
 ### (6) 寻路/空间查询怎么做、复杂度与缓存？
 
-`map::route`（`src/pathfinding.cpp:503-740`）先 `straight_route`（`:252`）检查直线有无特殊地形标记；否则在输入与目标外扩 16 格的包围盒内做 A*，8 邻域 + 楼梯竖直边，对角代价额外 +1，`extra_cost = pass_cost + avoid_cost`（陷阱/危险场 500、尖锐地形不可通行），启发式 `2*rl_dist`，超 `max_dist` 直接返回空；复杂度约 O(包围盒内可探索节点 log N)，受 `max_length` 与包围盒限制。`pathfinding_cache`（`src/pathfinding.h`）把每格特殊标记缓存在 `special` 数组，带 `dirty/dirty_points` 增量失效。`route_with_grab`（`:933`）把 `(pos, grab_dir)` 并入状态空间（9 方向）拖一格载具，多格载具不支持。空间查询：`map::sees` 用 100,000 项 `skew_vision_cache` LRU（`src/map_visibility.cpp:213-330`）；`creature_tracker` 按区域/阵营可达性缓存（`src/creature_tracker.h`）；怪物可达性查询按 `max_turns_for_rate_limiting=1800` 节流（`src/monmove.cpp:558` 起）。气味/声音等传播场有各自网格缓存（`src/scent_map.h`、`src/sounds.cpp:377-525`）。
+`map::route`（`src/pathfinding.cpp:503-740`）先 `straight_route`（`:252`）检查直线有无特殊地形标记；否则在输入与目标外扩 16 格的包围盒内做 A*，8 邻域 + 楼梯竖直边，对角代价额外 +1，`extra_cost = pass_cost + avoid_cost`（陷阱/危险场 500、尖锐地形不可通行），启发式 `2*rl_dist`，超 `max_dist` 直接返回空；复杂度约 O(包围盒内可探索节点 log N)，受 `max_length` 与包围盒限制。`pathfinding_cache`（`src/pathfinding.h`）把每格特殊标记缓存在 `special` 数组，带 `dirty/dirty_points` 增量失效。`route_with_grab`（`:933`）把 `(pos, grab_dir)` 并入状态空间（9 方向）拖一格载具，多格载具不支持。空间查询：`map::sees` 用 100,000 项 `skew_vision_cache` LRU（`src/map_visibility.cpp:213-330`）；`creature_tracker` 按区域/阵营可达性缓存（`src/creature_tracker.h`）；怪物可达性查询按 `max_turns_for_rate_limiting=1800` 节流（`src/monmove.cpp:558` 起）。气味/声音等传播场有各自网格缓存（`src/scent_map.h`、`src/sounds.cpp:374-525`）。
 
 ### (7) 世界如何生成、随机性/种子如何管理？
 
@@ -587,11 +587,11 @@ overmap 生成入口 `overmap::generate`（`src/overmap.cpp:925-1052`）：相�
 
 ### (8) 存档/读档/版本迁移覆盖哪些状态、如何一致？
 
-覆盖：全局 `game` 状态（版本、时间、debug、日历起点、维度前缀、地图位置、气味 RLE、活动怪物、玩家、EOC、全局变量、消息、唯一 NPC）（`src/savegame.cpp:96-160`）；派系/任务/NPC（`save_factions_missions_npcs`）、维度数据、地图（当前 map、overmap_buffer、MAPBUFFER quad 文件，支持 zzip；`src/game_io.cpp:571-601`、`:734`；`src/mapbuffer.cpp:233`）；overmap 地形 RLE、地图数据可通行位图、区域、怪物群、城市、河流等（`src/savegame.cpp:1271` 起）。一致性：写入顺序与读取顺序严格对应；`savegame_version=40`，读档先检查版本并按 `savegame_loading_version` 分支迁移（`src/savegame_json.cpp` 中 `<=31/<=28/<36/<=38/<40`，如 `:3251`、`:3375`、`:3552`）；物品 `MIGRATION` 与 `item_factory.cpp:4630-4835` 的 `migrate_id/migrate_item/apply_migration`、载具 `vpart_migration`（`src/veh_type.h:575-597`）、overmap 无效地形 `oter_omt_obsolete`（`src/savegame.cpp:443-560` 起）。一致性靠逻辑顺序、活动物品/车辆缓存重建、`map::actualize` 离线补算、uniform submap 重新生成；没有事务/校验和或存档后验证报告（本次阅读未发现），部分旧数据可能仅在读档路径修正，若漏迁移会出现无效 ID/占位地形。
+覆盖：全局 `game` 状态（版本、时间、debug、日历起点、维度前缀、地图位置、气味 RLE、活动怪物、玩家、EOC、全局变量、消息、唯一 NPC）（`src/savegame.cpp:96-160`）；派系/任务/NPC（`save_factions_missions_npcs`）、维度数据、地图（当前 map、overmap_buffer、MAPBUFFER quad 文件，支持 zzip；`src/game_io.cpp:571-601`、`:734`；`src/mapbuffer.cpp:233`）；overmap 地形 RLE、地图数据可通行位图、区域、怪物群、城市、河流等（`src/savegame.cpp:1271` 起）。一致性：写入顺序与读取顺序严格对应；`savegame_version=40`，读档先检查版本并按 `savegame_loading_version` 分支迁移（`src/savegame_json.cpp` 中 `<=31/<=28/<36/<=38/<40`，如 `:3251`、`:3375`、`:3552`）；物品 `MIGRATION` 与 `item_factory.cpp:4674-4835` 的 `migrate_id/migrate_item/apply_migration`、载具 `vpart_migration`（`src/veh_type.h:575-597`）、overmap 无效地形 `oter_omt_obsolete`（`src/savegame.cpp:443-560` 起）。一致性靠逻辑顺序、活动物品/车辆缓存重建、`map::actualize` 离线补算、uniform submap 重新生成；没有事务/校验和或存档后验证报告（本次阅读未发现），部分旧数据可能仅在读档路径修正，若漏迁移会出现无效 ID/占位地形。
 
 ### (9) 最大性能瓶颈在哪、作者用什么手段解决（证据）？
 
-源码与注释指向：光照/FOV 每回合重建（`map_cache.cpp:209`、`level_cache.h:135-165`、`lightmap.cpp:864-865`）；大量怪物 `plan/move` 与 A*（`monmove.cpp:558-1260`、`pathfinding.cpp:503-740`）；活动物品处理（`active_item_cache.cpp:115-142`、`item.cpp:4225-4241`、`map_items.cpp:1102-1270`）；宏观 horde/overmap 批处理（`overmap.cpp:1559-1658` TODO 提到节流；`horde_entity.h` 内存压力 TODO）；存档 submap/overmap 序列化（`mapbuffer.cpp` 注释提到文件存在检查占约 70% 保存成本）；UI/瓦片绘制（`ui_manager.cpp:370-470` 局部重绘、`cata_tiles.cpp:591-700` 裁剪）。作者手段：空间切片与懒加载（`map.cpp:915-1247`、`mapbuffer.cpp:114-365`）；缓存与脏标记 generation（`level_cache.h:135-165`、`map_cache.cpp:82-209`）；光源 12×12 块缓冲（`lightmap.cpp:864-865`）；活动物品按速度分桶轮转（`active_item_cache.h:83-90`）；声音聚类（`sounds.cpp:377-460`）；气味 2D/停更（`scent_map.cpp:169-260`）；宏观位图与代理（`overmap_map_data_cache.h:32-49`、`horde_entity.h:18-45`）；flexbuffer 解析缓存（`flexbuffer_cache.h`）；空闲缓存池（`map_cache.cpp:55-67`）；`cata_timer` 性能计时（`perf.h`、`do_turn.cpp` 多处）；单线程避免锁与竞争。未实测，故不知各热点实际占比。
+源码与注释指向：光照/FOV 每回合重建（`map_cache.cpp:209`、`level_cache.h:135-165`、`lightmap.cpp:864-865`）；大量怪物 `plan/move` 与 A*（`monmove.cpp:558-1260`、`pathfinding.cpp:503-740`）；活动物品处理（`active_item_cache.cpp:115-142`、`item.cpp:4225-4241`、`map_items.cpp:1102-1270`）；宏观 horde/overmap 批处理（`overmap.cpp:1559-1658` TODO 提到节流；`horde_entity.h` 内存压力 TODO）；存档 submap/overmap 序列化（`mapbuffer.cpp` 注释提到文件存在检查占约 70% 保存成本）；UI/瓦片绘制（`ui_manager.cpp:370-470` 局部重绘、`cata_tiles.cpp:591-700` 裁剪）。作者手段：空间切片与懒加载（`map.cpp:915-1247`、`mapbuffer.cpp:114-365`）；缓存与脏标记 generation（`level_cache.h:135-165`、`map_cache.cpp:82-209`）；光源 12×12 块缓冲（`lightmap.cpp:864-865`）；活动物品按速度分桶轮转（`active_item_cache.h:83-90`）；声音聚类（`sounds.cpp:374-471`）；气味 2D/停更（`scent_map.cpp:169-260`）；宏观位图与代理（`overmap_map_data_cache.h:32-49`、`horde_entity.h:18-45`）；flexbuffer 解析缓存（`flexbuffer_cache.h`）；空闲缓存池（`map_cache.cpp:55-67`）；`cata_timer` 性能计时（`perf.h`、`do_turn.cpp` 多处）；单线程避免锁与竞争。未实测，故不知各热点实际占比。
 
 ### (10) 若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？
 

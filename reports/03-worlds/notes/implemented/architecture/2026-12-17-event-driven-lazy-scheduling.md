@@ -13,7 +13,7 @@ Worlds 模拟的是“世界史”尺度（400×200 = 80,000 格，速度可到 
 - **每帧实时预算**：`GuiManagerScript.Update()` 用 `while ((lastUpdateDate + maxDateSpanBetweenUpdates) > world.CurrentDate)` 循环推进；单帧最多耗 `MaxDeltaTimeIterations = 0.02f` 秒（`GuiManagerScript.cs:24`、`:685-747`），`_maxAccTime = 1.0f` 秒（`:313`）。超过预算即 `break`，余量顺延到后续帧。
 - **持续过程写成解析解/跨度采样**：人口 `PopulationAfterTime(dt)` 直接给出闭式结果（`Assets/Scripts/WorldEngine/Groups/CellGroup.cs:2393-2476`）；文化属性 `timeEffect = dt/(dt+C)` 让“每 5 年更新”与“每 1 万年更新”得到同一长期轨迹（`Assets/Scripts/WorldEngine/Cultures/Preferences/CellCulturalPreference.cs:78-102`）。
 - **每个实体自适应更新周期**：`CellGroup.CalculateNextUpdateDate()` 以迁徙压力、技能/知识适应度、人口偏差、prominence 四个乘子把下次更新跨度夹在 `QuarterGenSpan=1825` 天与 `MaxUpdateSpan=GenerationSpan*8000` 之间（`CellGroup.cs:13-18`、`:2265-2391`）。
-- **随机性是纯函数**：`TerrainCell.GetLocalRandomInt(date, queryOffset, max)` 以 `seed + lon/lat + (date%256 + date%7843) + offset` 查 `PerlinNoise.GetPermutationValue` 取模（`Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-977`、`Assets/Tools/Scripts/PerlinNoise.cs:6`）；`RngOffsets` 为每类调用分配互不重叠的 offset（`Assets/Scripts/WorldEngine/RngOffsets.cs:1-55`）；`GetLocalRandomFloat = int / 16777216f`（`TerrainCell.cs:979-991`）。生成阶段才使用 `UnityEngine.Random` 并按 `Seed` 初始化（`World.cs:560-564`、`:2731-2765`）。
+- **随机性是纯函数**：`TerrainCell.GetLocalRandomInt(date, queryOffset, max)` 以 `seed + lon/lat + (date%256 + date%7843) + offset` 查 `PerlinNoise.GetPermutationValue` 取模（`Assets/Scripts/WorldEngine/Terrain/TerrainCell.cs:960-977`、`Assets/Tools/Scripts/PerlinNoise.cs:6`）；`RngOffsets` 为每类调用分配互不重叠的 offset（`Assets/Scripts/WorldEngine/RngOffsets.cs:1-48`）；`GetLocalRandomFloat = int / 16777216f`（`TerrainCell.cs:979-991`）。生成阶段才使用 `UnityEngine.Random` 并按 `Seed` 初始化（`World.cs:560-564`、`:2731-2765`）。
 
 ## 调度与确定性契约
 

@@ -400,7 +400,7 @@ _newValue = Value*(1 - timeEffect) + targetValue*timeEffect;
 - `CellCulturalKnowledge.UpdateValueInternal`（`CellCulturalKnowledge.cs:149-200`）用 `randomFactor = specificModifier - randomModifier^2`（`randomModifier` 平方使大多数为负/小），`timeEffect = timeSpan/(timeSpan + timeEffectFactor)`，并对整数 `Value` 做 `(int)((maxTarget-Value)*randomFactor)` 取整——所以知识值是整数 0..Limit。
 - `KnowledgeLimit` 由发现效果增长：`target.knowledges.shipbuilding.limit += 10`（`Mods/Base/Discoveries/discoveries.json:7-8`），范围 `MinLimitValue=1..MaxLimitValue=10000`（`KnowledgeLimit.cs:3-4`）。
 - `AgricultureKnowledge` 的 `specificModifier = TerrainFactor * 1.5`，`TerrainFactor = clamp01(Arability * Accessibility * (Accessibility-0.2)/0.8)`（`AgricultureKnowledge.cs:46-65`）；`SocialOrganizationKnowledge` 用人口密度因子 `p/(p + 100000*cell.MaxAreaPercent)` 再 `0.1 + 0.9*`，并叠加 `prominenceFactor`（`SocialOrganizationKnowledge.cs:37-60`）；`ShipbuildingKnowledge` 用邻域水域占比 × 1.5（`ShipbuildingKnowledge.cs:58-81`）。
-- 技能适应度：`RecalculateAdaptation(targetValue) = clamp01((Value + 0.001)/(targetValue + 0.001))`（`CellCulturalSkill.cs:232-...`，实测方法在 ~230 行），`BiomeSurvivalSkill` 的 target 是邻域该 biome 加权占比，`SeafaringSkill` 是邻域海水占比（`BiomeSurvivalSkill.cs:102-131`、`SeafaringSkill.cs:66-97`）。`CellCulture.MinimumSkillAdaptationLevel()` 与 `MinimumKnowledgeProgressLevel()` 会取所有技能/知识的最小值，作为 `CalculateNextUpdateDate` 的 `circumstancesFactor`（`CellCulture.cs:768-835`）——文化适应越差，更新越频繁，因为越可能发生事件 `[归纳]`。
+- 技能适应度：`RecalculateAdaptation(targetValue) = clamp01((Value + 0.001)/(targetValue + 0.001))`（`CellCulturalSkill.cs:232-...`，实测方法在 ~230 行），`BiomeSurvivalSkill` 的 target 是邻域该 biome 加权占比，`SeafaringSkill` 是邻域海水占比（`BiomeSurvivalSkill.cs:102-131`、`SeafaringSkill.cs:66-91`）。`CellCulture.MinimumSkillAdaptationLevel()` 与 `MinimumKnowledgeProgressLevel()` 会取所有技能/知识的最小值，作为 `CalculateNextUpdateDate` 的 `circumstancesFactor`（`CellCulture.cs:768-835`）——文化适应越差，更新越频繁，因为越可能发生事件 `[归纳]`。
 
 ### 5.2 三级文化聚合：CellCulture → FactionCulture → PolityCulture
 
@@ -525,7 +525,7 @@ int z = ProtectedAbs(World.Seed + dateFactor + queryOffset);
 int value = PerlinNoise.GetPermutationValue(x, y, z) % maxValue;   // MaxPermutationValue 上界
 ```
 
-- `RngOffsets`（`RngOffsets.cs:1-55`）给每类随机调用分配互不重叠的 offset 常量（`CELL_GROUP_CONSIDER_LAND_MIGRATION_CHANCE=1` … `TRIBE_FORMATION_EVENT_CALCULATE_TRIGGER_DATE=900003`、`PREFERENCE_UPDATE=10000`、`KNOWLEDGE_UPDATE_VALUE_INTERNAL=20200`、`AGENT_GENERATE_NAME=91000` 等），各实体会再加 `GetHashCode()`/`RngOffset`（如 `CellCulturalPreference` 加 `RngOffsets.PREFERENCE_UPDATE + RngOffset`，`CellCulturalPreference.cs:80`；`Clan` 用 `RngOffsets.CLAN_LEADER_GEN_OFFSET`，`Clan.cs:186`）。由此 **同一格、同一日期、同一调用点得到同一随机数，与遍历顺序无关**，这是 SaveLoad 确定性测试的基础（`Assets/Scripts/Tests/SaveLoadTest.cs`）。代价是任何改变调用点/offset/迭代顺序的重构都会改变历史，需要配回归测试。
+- `RngOffsets`（`RngOffsets.cs:1-48`）给每类随机调用分配互不重叠的 offset 常量（`CELL_GROUP_CONSIDER_LAND_MIGRATION_CHANCE=1` … `TRIBE_FORMATION_EVENT_CALCULATE_TRIGGER_DATE=900003`、`PREFERENCE_UPDATE=10000`、`KNOWLEDGE_UPDATE_VALUE_INTERNAL=20200`、`AGENT_GENERATE_NAME=91000` 等），各实体会再加 `GetHashCode()`/`RngOffset`（如 `CellCulturalPreference` 加 `RngOffsets.PREFERENCE_UPDATE + RngOffset`，`CellCulturalPreference.cs:80`；`Clan` 用 `RngOffsets.CLAN_LEADER_GEN_OFFSET`，`Clan.cs:186`）。由此 **同一格、同一日期、同一调用点得到同一随机数，与遍历顺序无关**，这是 SaveLoad 确定性测试的基础（`Assets/Scripts/Tests/SaveLoadTest.cs`）。代价是任何改变调用点/offset/迭代顺序的重构都会改变历史，需要配回归测试。
 - `PerlinNoise.GetPermutationValue` 的哈希是 Perlin 排列表查表（`Assets/Tools/Scripts/PerlinNoise.cs`）；`MaxPermutationValue` 是 `GetLocalRandomFloat` 的分母（`TerrainCell.cs:981-990`）。
 
 ### 6.6 内存/容器汇总

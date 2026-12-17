@@ -71,4 +71,5 @@
 
 ## 置信度与推荐精读指数
 
-- 置信度：高（Rust 内核、GLSL 耦合、fluid.js、ui.js、render.js、paint.js、index.js、convertSVG.js 全文精读；后端主路径分段精读；仅运行时行为与社交 UI 次要模块未验证） | 精读指数：★★★★★ | 原文报告：`reports/21-sandspiel/REPORT.md`（约 18000 中文字）
+- 置信度：高（Rust 内核、GLSL 耦合、fluid.js、ui.js、render.js、paint.js、index.js、convertSVG.js 全文精读；后端主路径分段精读；仅运行时行为与社交 UI 次要模块未验证） | 精读指数：★★★★★ | 原文报告：`reports/21-sandspiel/REPORT.md`（约 18000 中文字，含 §15 架构自测十问）
+- 配套文档：`APPENDIX.md`（A–G 字段/常量/伪代码/调用链/100 条证据锚点/术语/待核验，约 5300 中文字）、`ESSENCE.md`（16 条精华卡）、`READING_LOG.md`（40 个文件台账）、`DEEP_DIVE_ELEMENTS.md`/`DEEP_DIVE_FLUID.md`/`DEEP_DIVE_PLATFORM.md`（专题分册）、`notes/`（5 篇 Agent Notes，verify=ok）、`EXTRA_INDEX.md`（索引）

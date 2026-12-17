@@ -484,6 +484,32 @@ loadWorld(saved):
 // loaded.restore 顺序见 simulation.ts:375-410
 ```
 
+### C.9 日历、环境与天气公式（`simulation/nature/calendar.ts:4-15, 76, 126-140`；`weather.ts:9, 45-88, 141-193`；`environment.ts:28-60`）
+
+```
+// 日历（calendar.ts）
+days = gameSeconds / daySeconds;  day += days           // isTimeFrozen 或 gameSeconds<=0 时不推进
+timeOfDay = frac(date);  hours = timeOfDay * 24;  date = anchorDate + (day - anchorDay)
+season = (date / daysPerSeason) % 4;  year = floor(date / (daysPerSeason*4)) + 1
+isNight = hours >= 21 || hours < 5.5
+diurnalTemperatureOffset = 4.5 * cos(2π * (hours - 15) / 24)     // 15 点最暖，振幅 ±4.5°C
+seasonalTemperatureOffset = seasonTemperatureOffset(season)      // content/seasons.ts
+// 默认：daySeconds=240（4 分钟/天），daysPerSeason=3 → 12 天/年，start 0.36 天
+
+// 环境（environment.ts）
+drought = clamp(0.42 + 0.35*max(0, cos(2π*(season-1.6)/4)) - 0.7*precipitation + (heatwave?0.35:0), 0, 1)
+airTemperatureOffset = seasonal + diurnal + weather.temperatureOffset + weather.userTemperatureOffset
+sunlight = max(0, sunDirection(hours, season).y) * (1 - cloudCover)
+
+// 天气（weather.ts）
+pickSeasonalWeather: 按 WEATHER[kind].seasonalOdds[season] 权重，random.next()*sum 轮盘抽签
+easing = 1 - exp(-elapsedSeconds * 0.12)
+cloudCover/storm/gust 以 easing 缓动；fog 用 easing*0.7；temperatureOffset 用 easing*0.5
+precipitation 上升 ×0.6、下降 ×1.2；gustTarget = windFactor * (0.85 + 0.3*sin(day*40))
+windVector: towards = (windDirection + 180)°, x = sin(towards), z = -cos(towards)
+闪电：storm > 0.5 且 lightningFrequency > 0 时按 countdown 概率触发（:208 起）
+```
+
 ## D. 端到端调用链
 
 ### D.1 玩家用“Raise”笔刷抬高河岸 → 水位重算 → 新湖淹没建筑 → 渲染与存档
@@ -510,6 +536,14 @@ loadWorld(saved):
 ### D.3 读档并恢复一个正在进行的袭击
 
 `loadWorld`（`simulation-worker-api.ts:160-170`）→ `restoreSavedWorld` 先映射植物物种再 `simulation.restore(migrateSavedResources(snapshot))` → `Simulation.restore`（`simulation.ts:375-410`）顺序恢复 `world`（稀疏 apply + 重建桥索引/河源占位/遗迹占位）→ `waterRecomputation.restore` → `navigation.rebuild()` → 日历/天气/编年史/ID/随机 → 火/余烬/危险区/地表行/植被生长 → 建筑（`buildings.restore` 重新把建筑放入障碍图与 occupancy）→ 部落（`societyToRestore` 复制袭击者 person 对象，`society.restore` 重建 `#peopleById/#tribesById`）→ 动物（`faunaToRestore` 对正在跨桥的动物重新寻路）→ `rivalry.restore(snapshot.rivalry, society)` 其中 `RaidCampaigns.restore` 调 `rejoinRaids` 给每个 `RaiderState` 的尸体/活人重新挂上 `new RaidJob(state, weapon, hash)`（`raid-campaigns.ts:130-138`）→ 火山/规则/环境/时间字段 → 黑洞/核弹/龙卷风恢复并重放特效（`falling-bombs.ts:45-51` 的 `restore` 会重新 `showFall` 让渲染层看到空中核弹）→ `frame-builder.initialWorld()` 把全量地形/植被/初始帧 transfer 给主线程 → 主线程若 `hasLandChanged` 弹 `LandChangedDialog` 暂停并标记存档（`features/saves/land-changed-dialog.tsx:35-55`）。
+
+### D.4 新建世界：从种子到可交互首帧
+
+1. **UI 发起**：`openSession`/`WorldStore` 调 `connection.createWorld(request, onProgress)`（`src/game/simulation-connection.ts` 四方法代理）。
+2. **Worker 生成**：`createSimulationWorkerApi().createWorld`（`simulation-worker-api.ts:145-149`）→ 默认工厂 `generateSimulation`（`:46-51`）→ `generateIsland`（`:38-44`）→ `Simulation.generate(seed, options, onProgress)`（`simulation.ts:249-256`）→ `generateWorld(seed, options, onProgress)`（`world-generator.ts:173-330`：relief→多尺度侵蚀→水文/填洼→河湖雕刻→气候与群系→植被撒布→桥/遗迹/矿→`generationFingerprint`）。
+3. **填充生态与部落**：`Simulation.populate()`（`simulation.ts:314-338`）按 `STARTING_SPOTS` 两轮尝试 `#spawnTribe`（最多 `STARTING_TRIBES`，失败回退 (0,0)），再 `fauna.populate(HERDS_PER_SQUARE_KILOMETER*km²)` 与 `populateSmallGame(...)`，并清空初始编年史。
+4. **首帧打包**：`startWorld` 调 `simulation.initialWorld()` → `InitialWorld`（`frame.ts:172-184`）；`initialWorldTransferables` 汇总 `ground/surface`、`terrain` 各通道、`vegetation` 通道与 `frameBuffers(frame)`（`simulation-worker-api.ts:118-130`）并 `transfer` 回主线程。
+5. **主线程镜像**：`GameSession.create` 用 `new WorldMirror(initial, performance.now())`（`game-session.ts:76`）建镜像；`WorldRenderer` 初次建 `PatchGrid`/`VegetationChunks`/水网格，随后进入 `advance` 主循环（见 D.1 第 2–9 步）。
 
 ## E. 证据锚点索引（≥30 条，符号 + 路径:行号）
 
@@ -630,6 +664,13 @@ loadWorld(saved):
 - **PlantState**：`Alive 0, Burnt 1, Removed 2, Fallen 3`（`world/vegetation-store.ts:5-10`）。
 - **Stance**：`friendly, hostile, neutral, wary`（`rivalry/relations.ts:21`）；**Grudge**：`blood, burning, hunting, land, plunder, trespass`（`:23`）。
 - **Job 可打断分类**：`NIGHT_JOBS={clay,deliver,eat,mine,sleep,warm}`、`UNWAVERING={flee,raid}`、`STEADFACT={defend,envoy,fight,hide,migrate}`（`society/decisions.ts:39-41`）。
+- **BuildingRole（7）**：`craft, dwelling, enclosure, fire, mine, shrine, store`（`content/buildings.ts:28`）。
+- **SelectionKind（5）**：`animal, building, person, tribe, cell`（`simulation/commands.ts:39-46`）；**GrabbableKind（3）**：`animal, person, plant`（`simulation/hand/grab-target.ts:4`）。
+- **SurfaceChannel（4）**：`Snow 0, Wetness 1, Scorch 2, Fire 3`；**GroundChannel（4）**：`Ground 0, Crop 1, Trodden 2, CropKind 3`（`world/terrain-data.ts:3-17`）。
+- **IslandShapeKind（2）**：`round, square`（`world/island-shape.ts:6`）；**LayoutArchetype（6）**：`rim, spine, twin, crown, lowland, plateau`（`generation/island-layout.ts:13`）。
+- **QualityLevel（3）**：`low, medium, high`（`rendering/render-quality.ts:1`）；**DepositKind（4）**：`copper, tin, iron, clay`（`content/deposits.ts:5-9`）。
+- **CultivatedSpecies（6）**：`AppleTree 21, PearTree 22, PlumTree 23, Raspberry 24, Blueberry 25, Currant 26`（`content/cultivated-plants.ts:4-11`）。
+- **开局群落参数**：`STARTING_TRIBES=3`、`STARTING_SPOTS` 13 个候选点、`HERDS_PER_SQUARE_KILOMETER=0.49`、`SMALL_GAME_GROUPS_PER_SQUARE_KILOMETER=0.74`（`simulation/simulation.ts:50-66`）。
 - **术语**：`SurfaceFields`=每格软地表状态；`TerrainData`=地形基础层；`CellSet`=活跃格集合；`LandAreas`=40m 区域图；`Mirror`=主线程地形/植被/水镜像；`Fingerprint`=生成指纹；`Land changed`=生成器变化导致的存档地形不一致；`Grab`=抓起实体/植物；`Stroke`=持续笔刷；`Power`=神力；`WorldRules`=5 组 21 个可调参数（20 个乘数 + 1 个百分比）的规则。
 
 ## G. 未验证项

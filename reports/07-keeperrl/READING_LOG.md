@@ -26,7 +26,7 @@
 | `game_time.h` / `game_time.cpp` | 96 / 213 | 全文 | 时间类型 | `GameTime<Tag>` 模板 + `_visible/_local/_global` 字面量；`pauseAnimationRemainder=0.99` | `game_time.h:41-83`、`game_time.cpp:120-150` |
 | `clock.h` / `clock.cpp` | 48 / 87 | 全文 | 真实时钟/节拍器 | `Intervalometer::getCount` 固定频率不漏 tick；`Clock` 可暂停 | `clock.cpp:25-81` |
 | `shortest_path.h` | 119 | 全文 | 寻路接口 | `ShortestPath` 模板构造、`LevelShortestPath`、`Dijkstra`、`BfSearch` | `shortest_path.h:22-119` |
-| `shortest_path.cpp` | 430 | 全文 | A*/反向搜索/代价 | 前向 A* + 误差启发式 + 传送门项；反向 `revShortestLimit=15`、`margin=15`；静态 `DistanceTable`/`navigationCostCache` | `shortest_path.cpp:31-57`、`shortest_path.cpp:110-187`、`shortest_path.cpp:259-302`、`shortest_path.cpp:350-399` |
+| `shortest_path.cpp` | 430 | 全文 | A*/反向搜索/代价 | 前向 A* + 误差启发式 + 传送门项；反向 `revShortestLimit=15`、`margin=15`；静态 `DistanceTable`/`navigationCostCache` | `shortest_path.cpp:31-57`、`shortest_path.cpp:110-187`、`shortest_path.cpp:256-301`、`shortest_path.cpp:350-399` |
 | `field_of_view.h` / `.cpp` | 62 / 164 | 全文 | 可见性算法 | 四象限递归 `calculate`；`array<bitset<61>,61>` 可见位图；`squareChanged` 失效受影响缓存；`sightRange=30` | `field_of_view.h:33`、`field_of_view.cpp:58-142` |
 | `vision.h` / `vision.cpp` | 36 / 31 | 全文 | 黑暗视觉 | `canSeeAt(light, dist)`：夜视/光照≥0.8/距离≤5；`VisionId` 随 DEBUFF 切换 | `vision.cpp:12-27` |
 | `sectors.h` / `sectors.cpp` | 56 / 215 | 全文 | 连通分量 | 并查集式 `add/join`、`remove` 的 BFS+DisjointSets 分裂检测；`extraConnections`（传送门）；`SectorId=short` | `sectors.cpp:38-135`、`sectors.cpp:198-209` |

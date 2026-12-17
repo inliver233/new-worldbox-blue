@@ -131,7 +131,7 @@
 
 ### 精华 10：BFS 目录加载顺序 + 两阶段模组交互 + 严格字段审计
 
-- **机制**：`find_file_if_bfs`（`src/filesystem.cpp:321-365`）按目录深度 BFS、同层字典序枚举文件；`doc/JSON_LOADING_ORDER.md` 明确根文件先于子目录，依赖深度编码在目录层级。`DynamicDataLoader::load_data_from_path` 用其加载目录（`src/init.cpp:523`），`load_object` 按 `"type"` 分派（`:151`），`load_deferred` 反复重试并检测循环依赖（`:186`）。模组先加载主数据再加载 `mod_interactions`（`src/game_io.cpp:507-545`、`src/init.cpp:553-624`）。`flexbuffer_json.cpp:249-285` 的 `report_unvisited` 用访问位图报告未读字段。
+- **机制**：`find_file_if_bfs`（`src/filesystem.cpp:321-365`）按目录深度 BFS、同层字典序枚举文件；`data/json/LOADING_ORDER.md` 明确根文件先于子目录，依赖深度编码在目录层级。`DynamicDataLoader::load_data_from_path` 用其加载目录（`src/init.cpp:523`），`load_object` 按 `"type"` 分派（`:151`），`load_deferred` 反复重试并检测循环依赖（`:186`）。模组先加载主数据再加载 `mod_interactions`（`src/game_io.cpp:507-545`、`src/init.cpp:553-624`）。`flexbuffer_json.cpp:249-285` 的 `report_unvisited` 用访问位图报告未读字段。
 - **设计洞察**：加载顺序是隐式依赖图。与其要求作者手写 `depends_on`，不如用“目录层级 = 依赖层级”的单一约定，使代码简单、可预测；两阶段模组加载解决“模组要改别的模组内容”的鸡生蛋问题；未读字段审计把数据拼写与废弃字段问题变成启动错误。
 - **可迁移模式**：`files = bfs_sorted(root)`；按类型注册 loader；`deferred` 队列；最终统一 finalize + check。对 Mod 溢写内容单独放 `compat/` 或 `interactions/` 并最后加载。
 - **边界与代价**：目录深度约束不直观且难自动验证（只能靠 check 与文档）；`finalize_loaded_data` 的手工顺序列表容易漏；`report_unvisited` 需正确放行。
@@ -189,7 +189,7 @@
 
 ### 精华 16：声音聚类与气味扩散：低成本传播场
 
-- **机制**：`sounds::sound` 记录到 `recent_sounds`/`sounds_since_last_turn`（`src/sounds.cpp:323-347`）；`cluster_sounds`（`:377-460`）把相近声音聚成 `max(min(N,10), log(N))` 个种子并以音量加权质心，合并 `provocative`，避免组合爆炸；`get_signal_for_hordes`（`:441-471`）综合天气 `sound_attn`、地下衰减 `vol/(2*|z|)`、最小 60 与信号 `ceil(vol/SEEX)`，钳制 8..180；`process_sounds`（`:474-525`）通知怪物 `hear_sound`（条件 `vol*2 > dist`）与声音陷阱。气味场 `scent_array = 11×11 submap` 整数数组（`src/scent_map.h`，`SCENT_MAP_Z_REACH=1`）；`scent_map::update`（`src/scent_map.cpp:169-260`）用 3×3 两次求和扩散、`diffusivity=100`（×1000 定点）、阻挡/衰减格，并在 1000 回合无变化后停更。
+- **机制**：`sounds::sound` 记录到 `recent_sounds`/`sounds_since_last_turn`（`src/sounds.cpp:323-347`）；`cluster_sounds`（`:374-471`）把相近声音聚成 `max(min(N,10), log(N))` 个种子并以音量加权质心，合并 `provocative`，避免组合爆炸；`get_signal_for_hordes`（`:448-471`）综合天气 `sound_attn`、地下衰减 `vol/(2*|z|)`、最小 60 与信号 `ceil(vol/SEEX)`，钳制 8..180；`process_sounds`（`:474-525`）通知怪物 `hear_sound`（条件 `vol*2 > dist`）与声音陷阱。气味场 `scent_array = 11×11 submap` 整数数组（`src/scent_map.h`，`SCENT_MAP_Z_REACH=1`）；`scent_map::update`（`src/scent_map.cpp:169-260`）用 3×3 两次求和扩散、`diffusivity=100`（×1000 定点）、阻挡/衰减格，并在 1000 回合无变化后停更。
 - **设计洞察**：对“大量微弱信号”做聚类/聚合，再让消费者按距离/音量查询，避免 O(N×M) 两两通知；把环境传播场做成稀疏网格 + 多轮低模板卷积，每 tick 固定成本且视觉上平滑。声音信号再回馈到宏观 horde 追踪，形成微观→宏观的反馈。
 - **可迁移模式**：
   ```
@@ -202,7 +202,7 @@
 
 ### 精华 17：版本号存档 + 三套并行迁移（MIGRATION / 版本分支 / 遗留加载器）
 
-- **机制**：`savegame_version=40`（`src/savegame.cpp:84`）；`serialize_json` 顺序写出全局状态（`:96-160`），`unserialize` 按版本读入（`:220`）；`savegame_json.cpp` 以 `savegame_loading_version` 的 `<=31/<=28/<36/<40/<=38` 分支读旧结构（如 `:3251`、`:3375`、`:3552`）；物品 `MIGRATION` JSON 与 `item_factory.cpp:4630-4835` 的 `migrate_id/migrate_item/apply_migration` 修 ID、flags、charges、contents、variant、vars；载具 `vpart_migration` 把旧部件迁移到新 ID/变体/工具（`src/veh_type.h:575-597`）；overmap 遇无效地形用 `oter_omt_obsolete` 占位（`src/savegame.cpp:443-560`）。存档含地图、overmap、submap、玩家、NPC、任务、派系、EOC、全局变量等（`src/game_io.cpp:571-601`、`:734`）。
+- **机制**：`savegame_version=40`（`src/savegame.cpp:84`）；`serialize_json` 顺序写出全局状态（`:96-160`），`unserialize` 按版本读入（`:220`）；`savegame_json.cpp` 以 `savegame_loading_version` 的 `<=31/<=28/<36/<40/<=38` 分支读旧结构（如 `:3251`、`:3375`、`:3552`）；物品 `MIGRATION` JSON 与 `item_factory.cpp:4674-4835` 的 `migrate_id/migrate_item/apply_migration` 修 ID、flags、charges、contents、variant、vars；载具 `vpart_migration` 把旧部件迁移到新 ID/变体/工具（`src/veh_type.h:575-597`）；overmap 遇无效地形用 `oter_omt_obsolete` 占位（`src/savegame.cpp:443-560`）。存档含地图、overmap、submap、玩家、NPC、任务、派系、EOC、全局变量等（`src/game_io.cpp:571-601`、`:734`）。
 - **设计洞察**：格式演进的技术债不可避免，但要把它集中到“读取边界”并显式化：写入永远只有最新格式，旧格式只在读取侧存在有限分支；ID 改名由数据迁移表承载，字段语义变化由版本闸门承载，默认值由 `optional` 承载。三层迁移各司其职，便于测试与删除旧分支。
 - **可迁移模式**：
   ```

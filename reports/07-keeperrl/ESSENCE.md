@@ -94,7 +94,7 @@
 
 ### 精华 12：单一 `Collective` 抽象统一玩家与 AI 村庄
 
-- **机制**：`Collective` 同时是玩家阵营与 AI 村庄：拥有领地、任务池、生产、科技、移民、建造计划、装备、队伍、监狱、士气；差异只在 `CollectiveControl`（`PlayerControl`/`VillageControl`/`WarlordController`）与 `CollectiveConfig`（`keeper()` vs `noImmigrants()`，`collective_config.h:60-133`）。`VillageControl::copyOf` 与 `Collective::makeConqueredRetired` 让被征服的村庄可转制为玩家/退休站点（`collective.cpp:445-480`、`village_control.h:34`）。
+- **机制**：`Collective` 同时是玩家阵营与 AI 村庄：拥有领地、任务池、生产、科技、移民、建造计划、装备、队伍、监狱、士气；差异只在 `CollectiveControl`（`PlayerControl`/`VillageControl`/`WarlordController`）与 `CollectiveConfig`（`keeper()` vs `noImmigrants()`，`collective_config.h:60-133`）。`VillageControl::copyOf` 与 `Collective::makeConqueredRetired` 让被征服的村庄可转制为玩家/退休站点（`collective.cpp:439-474`、`village_control.h:34`）。
 - **设计洞察**：玩家能做什么，AI 也走同一套任务/生产/建造代码——避免“玩家机制与 AI 机制两套实现”的长期分叉；AI 只是不优化、按触发器运转的 `Collective`。
 - **可迁移模式**：`Faction { territory, tasks, resources, buildings, technology, control }`，`Control` 接口只负责“本 tick 给谁派什么任务/是否开战/是否接受移民”。
 - **边界与代价**：`Collective` 1861 行、60+ 公有方法，是明显 god class；`Collective::serialize` 手写 50 多个字段（`collective.cpp` 开头）；`VillageControl::update` 里为 DEMON_DEN 写了特判（`village_control.cpp:441-447`）。

@@ -25,7 +25,7 @@
 
 ### 精华 2：局部确定性 RNG——位置+日期+功能偏移哈希
 
-- **机制**：`TerrainCell.GetLocalRandomInt(date, queryOffset, maxValue)` 用 `PerlinNoise.GetPermutationValue(seed+lon+off, seed+lat+off, seed+(date%256+date%7843)+off) % maxValue`（`TerrainCell.cs:960-977`），`GetLocalRandomFloat = int/16777216f`（`TerrainCell.cs:979-991`、`PerlinNoise.cs:6`）。`RngOffsets` 给每类调用分配互不重叠的 offset（`RngOffsets.cs:1-55`，如 `PREFERENCE_UPDATE=10000`、`SKILL_UPDATE=30000`、`AGENT_GENERATE_NAME=91000`），调用时再加实体自己的 `RngOffset`/`GetHashCode()`（`CellCulturalPreference.cs:80`、`Faction.cs:786-799`）。
+- **机制**：`TerrainCell.GetLocalRandomInt(date, queryOffset, maxValue)` 用 `PerlinNoise.GetPermutationValue(seed+lon+off, seed+lat+off, seed+(date%256+date%7843)+off) % maxValue`（`TerrainCell.cs:960-977`），`GetLocalRandomFloat = int/16777216f`（`TerrainCell.cs:979-991`、`PerlinNoise.cs:6`）。`RngOffsets` 给每类调用分配互不重叠的 offset（`RngOffsets.cs:1-48`，如 `PREFERENCE_UPDATE=10000`、`SKILL_UPDATE=30000`、`AGENT_GENERATE_NAME=91000`），调用时再加实体自己的 `RngOffset`/`GetHashCode()`（`CellCulturalPreference.cs:80`、`Faction.cs:786-799`）。
 - **设计洞察**：随机性 = 纯函数(seed, position, date, callSite)。结果与遍历顺序无关、与存档/读档无关、可增量重算、可并行；代价是需要维护 offset 常量表并防止调用点变更改变历史。`SaveLoadTest` 正是用来锁住这一点（`Tests/SaveLoadTest.cs:15-80`）。
 - **可迁移模式**：
   ```

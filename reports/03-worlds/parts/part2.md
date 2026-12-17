@@ -114,7 +114,7 @@ public static HashSet<CellGroupEventGenerator> EventGeneratorsThatNeedCleanup;
 
 ### 9.2 确定性：局部 RNG + 显式排序 + SaveLoadTest
 
-- 全部模拟随机性来自 `TerrainCell.GetLocalRandomInt`（`TerrainCell.cs:960-977`）的“种子+坐标+日期+offset”哈希（见 §6.5），且 `RngOffsets` 为每类调用分配独立 offset 区间（`RngOffsets.cs:1-55`）。`PerlinNoise.MaxPermutationValue = 16777216`（`Assets/Tools/Scripts/PerlinNoise.cs:6`），`GetNextLocalRandomFloat = GetNextLocalRandomInt(...) / 16777216f`（`TerrainCell.cs:979-984`）。
+- 全部模拟随机性来自 `TerrainCell.GetLocalRandomInt`（`TerrainCell.cs:960-977`）的“种子+坐标+日期+offset”哈希（见 §6.5），且 `RngOffsets` 为每类调用分配独立 offset 区间（`RngOffsets.cs:1-48`）。`PerlinNoise.MaxPermutationValue = 16777216`（`Assets/Tools/Scripts/PerlinNoise.cs:6`），`GetNextLocalRandomFloat = GetNextLocalRandomInt(...) / 16777216f`（`TerrainCell.cs:979-984`）。
 - 序列化顺序敏感处刻意固定：`CellGroup.NeighborGroups` 按 `Direction.North→Northwest` 固定顺序 yield（`CellGroup.cs:406-430`）；`CellGroup.Synchronize()` 把 `_polityProminences` 转 List 后清空再按 List 重载以保顺序（`:3520-3546`）；`World.Synchronize` 同样处理 `_languages/_regionInfos/_polityInfos/_factionInfos`（`World.cs:705-722`）。注释在 `CellGroup.cs:188-189` 写 “Not necessarily ordered, do not use during serialization or algorithms that have a dependency on consistent order”。
 - `SaveLoadTest`（`Assets/Scripts/Tests/SaveLoadTest.cs:15-80`）是端到端确定性回归：Stage 枚举包含 `Generation → GenerationIterations → SavePrecheck → Save → SaveIterations → LoadPrecheck → Load → LoadIterations`（`:17-28`），并用 `WorldEventSnapshot`（`GetSnapshot`，`WorldEvent.cs:142-145`、`CellGroupEvent.cs:36-39`）比较存/读/继续模拟前后的事件列表与调试消息；统计 `AddMigratingPopulation/AddGroupToUpdate/GroupUpdate/GetNextLocalRandom` 调用次数做对照（`:71-80`）。这套测试针对的正是“重构不能改变历史走向”的约束。
 - 调试辅助：`Manager.TracingData`（`GroupId/PolityId/FactionId/ClusterId/RegionId/Longitude/Latitude/Priority/LastSaveDate`，`Manager.cs:135-148`）配合 `RegisterDebugEvent`/`SaveLoadTest.DebugMessage` 大量散落在各 Update 中（如 `World.cs:1394-1408`、`CellGroup.cs:1796-1828`），均为 `#if DEBUG`。
@@ -177,8 +177,8 @@ public static HashSet<CellGroupEventGenerator> EventGeneratorsThatNeedCleanup;
    - 适配代价：★★★★（需要重做领土/外交/文化系统的数据模型，但收益是额度统一）。
 4. **局部确定性 RNG（位置+日期+功能偏移 hash）**
    - 为什么：全局 RNG 让结果依赖遍历顺序、无法增量重算、无法存档后复现、无法并行；把随机性绑定到（种子, 格, 日期, RngOffset）后，每个实体可独立重算、顺序无关、可确定性回归。
-   - 落地要点：`hash(seed, lon, lat, date%256+date%7843, offset) % max`；用 `RngOffsets` 常量表禁止 offset 冲突；`RngOffsets.cs:1-55` 是现成模板；浮点 `value = int/MaxPermutationValue`。
-   - 锚点：`TerrainCell.cs:960-991`、`RngOffsets.cs:1-55`、`PerlinNoise.cs:6`。
+   - 落地要点：`hash(seed, lon, lat, date%256+date%7843, offset) % max`；用 `RngOffsets` 常量表禁止 offset 冲突；`RngOffsets.cs:1-48` 是现成模板；浮点 `value = int/MaxPermutationValue`。
+   - 锚点：`TerrainCell.cs:960-991`、`RngOffsets.cs:1-48`、`PerlinNoise.cs:6`。
    - 适配代价：★（但要求重构所有 `Random.Range` 调用）。
 5. **自适应更新周期（per-entity update span）**
    - 为什么：并非所有格/组都需要相同频率；人口稳定、压力小、边缘化的格可 1 万年更新一次，核心/动荡格 5 年一次。`CalculateNextUpdateDate` 给出可复用的公式与常量。
@@ -327,7 +327,7 @@ public static HashSet<CellGroupEventGenerator> EventGeneratorsThatNeedCleanup;
 19. `Assets/Scripts/WorldEngine/Languages/Language.cs:265-340` 词素生成、`:2197-2470` 短语翻译；`Name.cs`、`Agent.cs:121-290` 人名生成。
 20. `Assets/Scripts/WorldEngine/Manager.cs:5169-5311` Mod 加载与版本分派；`1537-1668` 存读档；`1139-1191` 脏格登记；`2624-2751` 增量纹理。
 21. `Assets/Scripts/WorldEngine/World.cs:618-723` `Synchronize()`；`:2350-2514` `FinalizeLoad()`；`Assets/Scripts/Tests/SaveLoadTest.cs:15-80` 确定性回归。
-22. `Assets/Scripts/WorldEngine/RngOffsets.cs:1-55` 随机偏移表；`Assets/Tools/Scripts/BinaryTree.cs:46-165` 事件队列；`Assets/Tools/Scripts/PerlinNoise.cs:6` `MaxPermutationValue`。
+22. `Assets/Scripts/WorldEngine/RngOffsets.cs:1-48` 随机偏移表；`Assets/Tools/Scripts/BinaryTree.cs:46-165` 事件队列；`Assets/Tools/Scripts/PerlinNoise.cs:6` `MaxPermutationValue`。
 
 ## 14. 局限与未验证项
 
@@ -367,7 +367,7 @@ public static HashSet<CellGroupEventGenerator> EventGeneratorsThatNeedCleanup;
 - 缓存：`TerrainCell.NeighborhoodWaterBiomePresence` 懒缓存（`TerrainCell.cs:180-197`）；`Region._biomePresences`、`RegionInfo.Name` 懒生成（`RegionInfo.cs:46-60`）；`Faction._currentLeader/_administrativeLoad` 用 `DatedValue`（`Faction.cs:145-152`、`DatedValue.cs:10-40`）；`Polity.ProminenceClusters` 缓存每格 prominence 的分组，`RunCensus` 增量（`Polity.cs:921-969`）。复杂度上，BFS 邻接传播（`CalculateProminenceDistancesToCores`，`World.cs:1001-1054`）只在核心距离变化格上扩散，平均 O(受影响格数)。
 
 **(7) 世界如何生成、随机性/种子如何管理？**
-生成管线见 §3.2；随机性分三层：(a) 生成阶段用 `UnityEngine.Random` 并以 `Seed` 初始化（`World.StartInitialization` 中 `EnqueueTaskAndWait(() => { Random.InitState(Seed); ... })`，`World.cs:560-564`；`GenerateContinents`、`GenerateRandomOffsetVector` 通过 `Manager.EnqueueTask` 在主线程跑 `World.cs:2731-2765`、`:3429-3435`）；(b) 模拟阶段一律用局部哈希 `TerrainCell.GetLocalRandomInt(date, queryOffset, max)`（`TerrainCell.cs:960-977`），由 `World.Seed + Longitude/Latitude + dateFactor + queryOffset` 决定，`RngOffsets` 分配 offset（`RngOffsets.cs:1-55`）；(c) 初始噪声偏移向量 `GenerateRandomOffsetVectorTask` 用 `Random.insideUnitSphere*1000` 生成后存入 `ManagerTask<Vector3>` 字段（`World.cs:2817-2831`、`:3424-3435`），供后续单格重算复用（保证编辑器局部重算与整图一致）。种子存于 `World.Seed`（`World.cs:89-90`）并随存档保存。
+生成管线见 §3.2；随机性分三层：(a) 生成阶段用 `UnityEngine.Random` 并以 `Seed` 初始化（`World.StartInitialization` 中 `EnqueueTaskAndWait(() => { Random.InitState(Seed); ... })`，`World.cs:560-564`；`GenerateContinents`、`GenerateRandomOffsetVector` 通过 `Manager.EnqueueTask` 在主线程跑 `World.cs:2731-2765`、`:3429-3435`）；(b) 模拟阶段一律用局部哈希 `TerrainCell.GetLocalRandomInt(date, queryOffset, max)`（`TerrainCell.cs:960-977`），由 `World.Seed + Longitude/Latitude + dateFactor + queryOffset` 决定，`RngOffsets` 分配 offset（`RngOffsets.cs:1-48`）；(c) 初始噪声偏移向量 `GenerateRandomOffsetVectorTask` 用 `Random.insideUnitSphere*1000` 生成后存入 `ManagerTask<Vector3>` 字段（`World.cs:2817-2831`、`:3424-3435`），供后续单格重算复用（保证编辑器局部重算与整图一致）。种子存于 `World.Seed`（`World.cs:89-90`）并随存档保存。
 
 **(8) 存档/读档/版本迁移覆盖哪些状态、如何一致？**
 覆盖：`World` 标量（`Width/Height/Seed/CurrentDate/MaxTimeToSkip/各类计数/AltitudeScale/SeaLevelOffset/RiverStrength/RainfallOffset/TemperatureOffset`，`World.cs:84-135`）、`ModPaths`、`LayerSettings`、事件列表（`EventsToHappen`，过滤后）、`TerrainCellAlterationList`（仅 Modified 格，`TerrainCellAlteration` 含经纬度/Base值/Offset/Modified）、文化 Info 列表、`ExistingDiscoveryIds`、`CellGroups`（含 culture/ prominences/ flags/ properties/ faction cores/ migration 参数）、`MemorableAgents`、`FactionInfos`、`PolityInfos`、`RegionInfos`、`Languages`、`EventMessageIds`。**不覆盖**：UI 选择/悬停/叠加层、`_eventMessagesToShow` 队列、局部 RNG 时间偏移（无需，纯函数）、地图纹理（读档后重算）、非 `Consolidated` 的海上路线（`CellGroup.Synchronize` 置 null，`CellGroup.cs:3533-3543`）。一致性机制：`Synchronize()` 折叠/排序 + `FinalizeLoad` 固定顺序（`World.cs:2350-2514`）+ 重建瞬态事件（`CellGroup.cs:3665-3696`）+ `StartInitialization` 重算地形再叠加 `TerrainCellAlterationList`（`World.cs:543-565`）+ `SkipIfLoaded` 保留 Modified 格（`:3528-3539`）+ 加载期 `ForceWorldCleanup` GC（`Manager.cs:1582-1588`）。版本迁移：无显式 SaveVersion/迁移器，靠 Mod 版本分派与字段缺省 `[推断]`；`World.ModPaths` 保存使读档自动加载同一组 Mod（`Manager.cs:1634-1637`）。

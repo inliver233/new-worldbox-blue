@@ -43,7 +43,7 @@
 | 37 | `functions/src/ranges.ts` | 17 | 全文 | 封禁配置 | 硬编码 IP 段列表（GCP 段等） | `ranges.ts:1-17` |
 | 38 | `functions/.env` | 3 | 全文（仅键名） | 后端配置 | `PG_CONNECTION_NAME/PG_USER/PG_NAME`；密码在 Secret Manager | `functions/.env:1-3`、`index.ts:29-34` |
 | 39 | `sandspiel.postgres` | 88 | 全文 | 数据库 schema | creations/votes/reports/bans/rulings 表、唯一索引、tsvector 触发器、各查询索引 | `sandspiel.postgres:1-86` |
-| 40 | `.gitattributes` / `.gitignore` | 10 / 12 | 全文 | 仓库配置 | linguist-vendored 标记核心 JS；忽略 crate/pkg、target、dist、node_modules 等 | `.gitattributes:1-10`、`.gitignore:1-12` |
+| 40 | `.gitattributes` / `.gitignore` | 9 / 13 | 全文 | 仓库配置 | linguist-vendored 标记核心 JS；忽略 crate/pkg、target、dist、node_modules 等 | `.gitattributes:1-9`、`.gitignore:1-13` |
 
 ## 未读/仅浏览文件与原因
 

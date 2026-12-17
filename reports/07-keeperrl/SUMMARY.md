@@ -52,7 +52,7 @@
 - `time_queue.cpp:117-232` — 时间桶、玩家优先、额外行动
 - `monster_ai.cpp:1224-1262` — 效用评分与剪枝；`:811-1108` `ByCollective` 首命链
 - `task_map.cpp:64-123` — `getClosestTask`；`task.cpp:166-2028` 任务工厂
-- `sectors.cpp:38-135,198-209` — 扇区增删/分裂；`shortest_path.cpp:259-302` 寻路
+- `sectors.cpp:38-135,198-209` — 扇区增删/分裂；`shortest_path.cpp:256-301` 寻路
 - `level_maker.cpp:2868-2986` — 地表生成管线；`layout_generator.cpp:202-368` 布局 DSL
 - `content_factory.cpp:329-492` — 数据加载/校验/合并；`pretty_archive.cpp:130-436` 文本 DSL
 - `renderer.cpp:32-93` — 按纹理批渲染；`map_gui.cpp:1432-1560` 每格缓存与脏刷新

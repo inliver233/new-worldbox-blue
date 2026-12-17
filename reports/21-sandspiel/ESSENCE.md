@@ -83,7 +83,7 @@
 - **机制**：服务端 `id = md5(cells)`、`publicId = id.slice(0,20)`（`functions/src/index.ts:138-139`）；重复内容 202（`194-199`）；两图入 GCS `creations/{id}.png`、`{id}.data.png`（`224-263`）；`creations(id,data_id,user_id,parent_id,title,score,children,ip,timestamp)`（`244-257`、`sandspiel.postgres:1-46`）；列表按 `parent` 查子作品（`index.ts:314-328`），`Post.js:27-61` 组成 thread。
 - **为什么有效**：内容寻址天然去重、可验证、便于缓存；Fork 只需带父 id，零额外数据；同一份 PNG 既是存档又是内容哈希来源。
 - **可迁移模式**：`hash(payload)` 作对象键；对象存储 + 关系表分离；`parent_id` + `children` 计数；列表接口支持 `parent/user/title/score/time`。
-- **边界与代价**：20 位截断 id 与 32 位 `data_id` 在前后端来回 slice（`ui.js:328,360`、`index.ts:139,471,559`、`Post.js:34,45`），容易混淆；哈希基于 PNG base64 字符串（含编码细节），同一世界重编码可能不同 id[推断]；无版本字段→格式升级无法区分；无权属/许可证元数据。
+- **边界与代价**：20 位截断 id 与 32 位 `data_id` 在前后端来回 slice（`ui.js:328,360`、`index.ts:139,471,550`、`Post.js:29,40`），容易混淆；哈希基于 PNG base64 字符串（含编码细节），同一世界重编码可能不同 id[推断]；无版本字段→格式升级无法区分；无权属/许可证元数据。
 - **落点**：自研存档分享可沿用；id 统一用 `data_id` 全量或明确 public_id 规则；加 `format_version`、创建者、父作品和编辑器版本；对内容做结构校验（见精华 15）。
 
 ### 精华 11：调色板由真实渲染器离屏生成（着色器是颜色唯一来源）
@@ -126,7 +126,7 @@
 - **边界与代价**：严格校验会拒绝旧 glitch 内容（源码 `lib.rs:390-395` 提到存在枚举外物种值以保留旧 glitch，说明线上确有非标数据[推断]）；需做版本兼容或白名单。
 - **落点**：自研分享/Mod 系统：上传即验证 + 沙箱解析 + 拒绝未知 id 或映射到 `Empty`；`from_u8` 返回 `Option`；存档解析失败时保留原始 blob 并提示。
 
-### 精华 16：Rust→WASM 边界刻意做小：4 个导出类型 + 13 个方法
+### 精华 16：Rust→WASM 边界刻意做小：4 个导出类型 + 12 个方法
 
 - **机制**：`#[wasm_bindgen]` 仅用于 `Wind`、`Cell`、`Species`、`Universe`（`lib.rs:18,28,59`、`species.rs:12`）；`Universe` 导出 `new/reset/tick/width/height/cells/winds/burns/paint/push_undo/pop_undo/flush_undos`（`lib.rs:170-334`）；`Cell`/`Wind` 为 `#[repr(C)]` 纯数据便于 JS 视图；`SandApi` 不导出，仅在 Rust 规则内部使用。
 - **为什么有效**：跨语言调用次数少（每帧 1 次 tick + 若干 paint）；大数据走内存视图；`wasm-bindgen` 生成胶水小；`getrandom` 启用 `js` feature 以便在 WASM 里用 `rand`；release `wasm-opt -O4` + lto 压体积。
