@@ -9,7 +9,7 @@
       "dir": "raw/tiles/terrain",
       "manifest": "raw/tiles/terrain/manifest.json",
       "spec_hash": "sha256:8874f6e2a41a64542d02fa3d5a46e44edead9addc10d50e7763fa0a66806fac6",
-      "content_hash": "sha256:0008068d33b7ec8fbfa36cb3ce2ae25633b85510c8efdb5f86ddc379b22ec452",
+      "content_hash": "sha256:edb5f3e31446a4a17778a595013d7713d900d144f07b4a60428a6b95cd66f462",
       "frame_count": 32,
       "expected_frame_count": 32,
       "size": [
@@ -25,7 +25,7 @@
       "dir": "raw/creatures/placeholders",
       "manifest": "raw/creatures/placeholders/manifest.json",
       "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
-      "content_hash": "sha256:18ce2adbfe87c3af26aca13394173bd491e42e215d39952629ed1fb87e6b0650",
+      "content_hash": "sha256:94b9ea2f92f6a5b24d03405f725b0d87b43fea74515945d603d78b126c4f8769",
       "frame_count": 192,
       "expected_frame_count": 192,
       "size": [

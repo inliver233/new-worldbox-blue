@@ -1,11 +1,13 @@
-# I1 wb_world 实现审校摘要（9f9c76d）
+# I1 wb_world 实现审校摘要（9f9c76d → 复验 d795002）
 
-结论：**有条件通过**；总评 **8.8/10**；**P0×0、P1×2、P2×10**。详版 `synthesis/qa/impl-review-i1-wbworld.md`。
+**结论：通过（Pass）**。初版审校（9f9c76d）：有条件通过 8.8/10，P0×0 / P1×2 / P2×10；修复提交 d795002 后复验：**原 P1 全部闭合、P2 全部处置、无回归**。详版 `synthesis/qa/impl-review-i1-wbworld.md`（§1–§9 初版＋§10 复验）。
 
-复核：worktree 内 fmt/clippy/test 全绿（`wb_world` 56 测试＝47 单测＋8 集成＋1 doctest；`wb_core` 87＋4）；零第三方依赖、`forbid(unsafe_code)`、库路径无 unwrap/浮点/HashMap/墙钟。独立编译复核尺寸：`TerrainBase` 16/4、`ChunkHot` 16384、`ChunkMeta` 152、`Chunk` 16536、`EcoDynamic` 8200、`ElemChunk` 4096、`ElemMoved` 128，全部吻合 R0 v0.2 §1。基准 3 次可复现（分配 5.1–5.8/20.2–21.4 ms、块主序 0.8–1.4/2.9–3.4 ms、`refresh_active` 0.012–0.015/0.048–0.049 ms），校验和与 `revision=5120` 独立复算一致，未超预算。**32×32 块结论正确**：R0 `C-01/K-01/INV-02` 与 PB §3.1 均冻结 32×32（`ChunkHot` 16 KiB），64×64 仅 `ECO_BLOCK`；任务书 64×64 有误，报告 §8 已诚实说明。
+**复验（d795002，10 文件 +1495/−176，仅 `crates/wb_world/**`＋报告）**：
+- 门禁全绿：fmt 0、clippy `-D warnings` 0、`cargo test --workspace` 全过；`wb_world` 67 测试（51 单测＋10 集成＋5 属性＋1 doctest）、`wb_core` 87＋4。release `bench_terrain` 内置 checksum/`revision`/活跃集/内存断言全过（1024² 分配 3.17 ms/块主序 0.59 ms，2048² 12.29/2.96 ms）。
+- **P1-1 闭合**：`Chunk::set_water(0)` 同一次写入自动清 `FLAG_FRESH`（仅 bump 一次 revision、其他标志保留、重新灌水不自动置位），`write_cell` 仍拒绝非法格（`chunk.rs:418-423`、`grid.rs:362`；3 组固定测试＋随机序列属性测试全程 `validate_all()==Ok`）。
+- **P1-2 闭合**：新增 `tests/property.rs` 5 项 `proptest_*`（std-only SplitMix64，零新依赖，0.16 s）：20,000 随机格 vs oracle、30,000 随机编辑操作 vs 状态/dirty/`revision`/高程极值/活跃集模型、9,000 活跃集交错 vs 暴力 3×3 膨胀、6,000 `river_class`＋单调性/极端 `gen_t`、30,000 生态操作 vs 稠密 oracle。
+- **命名/模块路径闭合**：`WorldMap` 为主名（保留 `pub type WorldGrid = WorldMap`），`wb_world::chunk` 再导出 `TerrainBase`/`TERRAIN_FIELDS` 等（`C-01/K-05` 契约路径可用）。
+- **P2 10/10**：`# Panics`/`debug_assert` 补全；Eco 8200/8208 精确断言；`MemoryStats.eco_index_bytes`/`slot_bytes`；`ChunkMeta` 显式 `_pad`；bench 断言＋报告采样口径重写；报告 INV 状态分级/`SystemId` 74 行/open #5 全零块规范化；`set_chunk_last_tick`/`clear_all_dirty`；提交信息改 Conventional Commits；`writer` 对齐 R0、`river_class` u64 偏差登记。
+- **初版核验要点仍成立**：16 B 布局/位域/`ChunkHot` 16 KiB/`ChunkMeta` 152 B/`Chunk` 16536/Eco 8200/Elem 4096+128 独立复算吻合 R0 v0.2 §1；32×32 块结论正确（64×64 仅 `ECO_BLOCK`，任务书有误）；与并行分支无文件冲突。
 
-- **P1-1**：`Chunk/WorldGrid::set_water(...,0)` 不清/不拒既有 `flags.FRESH`，可经唯一写入口制造违反 `C-01/INV-04` 的非法格且无事务兜底（`chunk.rs:378-384`、`grid.rs:340-344`、测试 `grid.rs:1002-1016`）。修法：自动清 `FRESH` 或返回 `Err(FreshWithoutWater)`，并更新报告 INV-04 行、补测试。
-- **P1-2**：缺属性/随机种子测试（R0 `INV-03` 与 IMPLEMENTATION_PHASE_PLAN I1 明列；现仅固定向量）。修法：零依赖 std-only xorshift 性质测试（随机写序列 `validate_all==Ok`、dirty 位/`revision`/活跃集与暴力 3×3 膨胀对照等）。
-- **主要 P2**：`Chunk` 公开 `local` 索引 setter 缺 `# Panics`；R0 `C-01/K-05` owner 模块路径（`terrain` vs `chunk`）；`WorldGrid` vs R0/ARCHITECTURE 的 `WorldMap` 命名；Eco 尺寸断言过松；`MemoryStats` 漏计生态槽位 Vec 2–8 KiB；报告“3 次采样”与 example 5/7/5/7 不一致且 checksum 未断言；`ChunkMeta` 2 B 隐式 padding；报告 §6 INV 表述偏乐观/§0 `SystemId` 74 行笔误，`world_hash` 需规定全零块规范化（与 INBOX 已知冲突一致）；`WorldGrid` 缺 `last_tick` 可写口且 `clear_dirty` 命名歧义；提交信息 `impl(I1)` 不合 Conventional Commits。
-
-可合并性：仅改 `crates/wb_world/**` 与 `docs/I1_WBWORLD_REPORT.md`，与 `fix/i0-contract`、`feat/i1-wbapi`、`feat/i2-wbdata`、`feat/i3-wbsim` 无文件路径重叠；合并后重跑门禁即可。
+**残余（非阻断，已登记 open/跨契约）**：`Burns`/`ElemLayer`/存档与 `world_hash` 属后续里程碑；`world_hash` 对“已分配但全零”生态块的规范化待 12 章/主进程裁决（与 INBOX `perf-sync-v02` 对齐）；`river_class` u64 口径待 R0 v0.3 回写。无新增 P0/P1/P2。

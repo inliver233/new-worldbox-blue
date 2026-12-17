@@ -354,7 +354,6 @@ pub fn zone_machine_experiment(
     let mut first_div: Option<u64> = None;
     let mut max_agg_pop = 0.0f64;
     let mut max_agg_food = 0.0f64;
-    let mut cold_ticks = 0u64;
     for tick in 1..=ticks {
         for g in control.iter_mut() {
             step_active(g, tick, seed);
@@ -367,9 +366,6 @@ pub fn zone_machine_experiment(
             g.focus = hot;
         }
         switches += step_world(&mut exp, tick, seed, cfg);
-        if !hot {
-            cold_ticks += 1;
-        }
         let mc = metrics(&control);
         let me = metrics(&exp);
         let rp = rel(me.pop, mc.pop);

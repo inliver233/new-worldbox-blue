@@ -303,3 +303,40 @@
    （`16,941,184 B` 与 16.15 MiB 打印吻合；`ChunkMeta` 152 B ≤ 156 B 预算；`EcoBlock` 布局推算 8208。）
 9. 静态扫描（`crates/wb_world/src`）：`unsafe` 仅 `lib.rs:66 #![forbid(unsafe_code)]`；无 `HashMap/HashSet/f32/f64/Instant/SystemTime`；库路径无 `unwrap()/expect()/panic!`（仅 `Option::unwrap_or` 2 处与 `eco.rs:329 unreachable!`）；无 `#[allow(...)]`。
 10. 分支/范围核对：`git show --stat 9f9c76d` → 10 文件（`crates/wb_world/{examples/bench_terrain.rs,src/{chunk,eco,elem,error,grid,lib,terrain}.rs,tests/terrain_contract.rs}`、`docs/I1_WBWORLD_REPORT.md`），+4786/−10；`git diff main..feat/i1-wbworld --name-only` 同上；`git branch -a`：`main 393da1a`，`feat/i1-wbworld 9f9c76d`，`fix/i0-contract`/`feat/i1-wbapi`/`feat/i2-wbdata`/`feat/i3-wbsim` 均在 `393da1a`（并行 worktree 有未提交改动，见 §7.2）。
+
+---
+
+## 10. 复验（d795002，父 9f9c76d）
+
+> 复验对象：worktree `E:/新worldbox项目调查/game-worktrees/i1-wbworld` 分支 `feat/i1-wbworld`，commit `d795002`（`fix(wb_world): close I1 review P1s and P2 cleanups (FRESH sync, property tests, WorldMap naming)`）；`git show --stat d795002` / `git diff 9f9c76d..d795002`：10 文件 / +1495 −176，仅 `crates/wb_world/**`（src 6、tests 2、examples 1）＋ `docs/I1_WBWORLD_REPORT.md`；未改根 `Cargo.toml`/`Cargo.lock`/`wb_core`/`wb_api`/CI。只读复验，复核后 `git status --short` 为空，未改代码。
+
+**复验结论：通过（Pass）**；原 P1×2 全部闭合，原 P2×10 均已处置（闭合或登记为 open），未发现新引入的回归、P0/P1；门禁全绿。注：修复方把原 P2-2（`C-01/K-05` owner 模块路径）与原 P2-3（`WorldMap` 命名）合并记作“P1-3”，编号口径差异，不影响闭合判定。
+
+### 10.1 P1 闭合核验
+
+| 原编号 | 修复声明 | 复核结果 | 证据（文件:行） |
+|---|---|---|---|
+| **P1-1** `set_water(0)` 绕过 `INV-04` | 同一次写入内自动清 `FLAG_FRESH`，`write_cell` 仍拒绝非法格 | **闭合**。`Chunk::set_water` 在 `water == 0 && (flags & FLAG_FRESH)!=0` 时清 `FLAG_FRESH`（保留 `SNOW`/`BRACKISH` 等、只 `touch` 一次、`water>0` 不自动置 `FRESH`）；`WorldMap::set_water` 透传；`write_cell(FRESH, water=0)` 仍 `Err(FreshWithoutWater)` 且不变更状态；新增 3 组固定测试＋属性测试随机序列全程 `validate_all()==Ok` | `chunk.rs:410-427`（doc `:410-417`，清位 `:421-423`）、`grid.rs:358-366`、`chunk.rs:1078`、`grid.rs:1069`、`tests/terrain_contract.rs:275`、`tests/property.rs:212` |
+| **P1-2** 缺属性/随机种子测试 | 新增 `tests/property.rs` 5 项 `proptest_*`（std-only SplitMix64） | **闭合**。5 项测试实质有效：随机格 vs 独立 oracle 校验 `validate`/`write_cell`（20,000 格，含非法/保留码/边界）；30,000 随机编辑操作维护模型（逐格状态、dirty 位、`revision`、`min/max_elev`、`validate_all`、活跃集 3×3 膨胀与升序，覆盖 `set_water(0)` 清 `FRESH`、越界错误、`wake_chunk`、`clear_dirty`）；9,000 活跃集交错操作 vs 暴力膨胀；6,000 `river_class` 抽样＋单调性＋`gen_t=u32::MAX` 极端值；30,000 生态操作 vs 稠密 oracle（懒分配、`aux`、`reclaim_zero_blocks`、`base_bytes==8208×n`、`slot_bytes`）。失败信息带 `seed`/`op`；零新增依赖；运行 0.16 s | `tests/property.rs:153,212,556,644,714`（共 843 行） |
+| （原 P2-2/P2-3，修复方记 P1-3）命名与模块路径 | `WorldGrid`→`WorldMap` 主名＋别名；`chunk` 再导出 | **闭合**。`pub struct WorldMap`＋`pub type WorldGrid = WorldMap;`，根同时导出两者；`wb_world::chunk` `pub use crate::terrain::{TerrainBase, TERRAIN_FIELDS, FireState, Flag, ...}`，契约路径 `wb_world::chunk::TerrainBase` 可用且与根/terrain 为同一类型；全 workspace 无其它 crate 引用受影响 | `grid.rs:107,121`、`chunk.rs:23-32`、`lib.rs:86`、`grid.rs:1101`、`tests/terrain_contract.rs:303` |
+
+### 10.2 P2 处置抽核
+
+- P2-1：`Chunk` 全部 `set_*`/`write_cell`/`is_cell_dirty`、`EcoDynamic::*_at`、`ElemChunk::*_at`、`ElemMoved::is_moved` 均补 `# Panics` 与 `debug_assert!`（如 `chunk.rs:357-359,421-427,479-481,520-522,561-563`；`eco.rs:87-91` 等；`elem.rs:177-181` 等）；`ensure_block` 补 `// invariant:`（`eco.rs:357-363`）。
+- P2-2/P2-3：见 10.1 第三行。
+- P2-4：`EcoDynamic` 编译期精确断言（`== 2×4096 + size_of::<Option<Box<[u8;4096]>>>()`，64 位 `== 8200`）与 `EcoBlock == 8208`（`eco.rs:42-50`）；单元/集成测试同步收紧。
+- P2-5：新增 `EcoLayer::slot_bytes()`（`eco.rs:463-468`）与 `MemoryStats.eco_index_bytes`（`grid.rs:54`），计入 `total_bytes`/`Display`/`memory_estimate`/`memory_bytes`；1024² 2 KiB、2048² 8 KiB；`total_bytes` 文档注明不含 `WorldMap` 结构体与 `Vec` 头（`grid.rs:59-63`）；实测打印 `eco_index=2.0/8.0 KiB total=16.15/64.63 MiB`（精确和 16,943,232 / 67,772,928 B，与报告 §7.2 一致）。
+- P2-6：`bench_terrain.rs` 增加 checksum（两种遍历）、`chunk0.revision==5×1024`、`active_full==chunk_count`、`active_empty==0`、`hot_bytes==cells×16`、`meta_bytes==chunks×152` 断言（`examples/bench_terrain.rs:102-132`）；报告 §7.3 重写为“每次运行内部 5/5/7/7 采样取中位、3 次独立运行取中位”并给出新数值，与复验一致（复验 1 次：1024² alloc 3.169 ms / write 1.780 ms / chunk_major 0.586 ms / row_major 2.401 ms / refresh 0.012 & 0.001 ms；2048² 12.287 / 6.956 / 2.960 / 7.037 / 0.048 & 0.023 ms；checksum 与 revision 断言全过，退出码 0）。
+- P2-7：`ChunkMeta` 新增 `_pad: [u8; 2]`（偏移 22..24、零初始化），8 字段偏移编译期断言（`chunk.rs:222-243,254`），测试 `chunk_meta_has_explicit_zero_padding`（`chunk.rs:1116`）。
+- P2-8：报告 §6 逐行标注“完整/部分/延后”及 open 编号（`I1_WBWORLD_REPORT.md:169-174`）；§0 改为“74 行（核心 73＋Mod 1）”（`:10`）；open #5 明确 `world_hash`/存档前 `reclaim_zero_blocks()` 或统一跳过全零块并补等价往返测试（`:257`）。
+- P2-9：新增 `WorldMap::set_chunk_last_tick`（`grid.rs:524`，越界 `Err(OutOfBounds)`，测试 `grid.rs:1114`）与 `WorldMap::clear_all_dirty`（`grid.rs:627`），`clear_dirty` 文档注明仅热层（`grid.rs:614-626`）。
+- P2-10：提交改用 `fix(wb_world): ...`＋中文正文（为什么/怎么做/验证）；`TERRAIN_FIELDS.writer` 对齐 R0 原文（`terrain.rs:551-670`）；`river_class` u64 偏差写入代码注释与报告 §2.3（`terrain.rs:244-250`、`I1_WBWORLD_REPORT.md:80`），R0 v0.3 回写仍为跟踪项。
+
+### 10.3 门禁与回归检查（复验实测）
+
+- `cargo fmt --all -- --check` → 退出码 0。
+- `cargo clippy --workspace --all-targets -- -D warnings` → 退出码 0，0 warning（`Finished dev profile ... in 1.07s`）。
+- `cargo test --workspace` → 退出码 0；`wb_world` **67 测试**：51 单测＋10 集成（`terrain_contract.rs`）＋5 属性（`property.rs`，0.16 s）＋1 doctest；`wb_core` 87＋4 doctest；其余占位 crate 0；0 failed。修复提交说明中的“67 测试（51+10+5+1）”属实。
+- `cargo build --release -p wb_world --example bench_terrain` → 成功；运行退出码 0（内置断言全过，见 10.2 P2-6）。
+- 回归检查：`WorldGrid` 别名仍在根导出；工作区其它 crate 无 `WorldGrid` 引用（grep 为空，工作区编译通过）；`ChunkMeta` 尺寸仍 152 B（断言通过）；`TerrainBase` 16 B、`ChunkHot` 16384 B 编译期断言未改；未新增依赖（`Cargo.lock` 未变）；`lib.rs:67 #![forbid(unsafe_code)]` 保留；库路径仍无 `unwrap/expect/panic`/浮点/`HashMap`/墙钟（新增代码仅测试与 example 用 `Instant`）。
+- 残余项（均非阻断，已登记 open/跨契约跟踪）：① `fire==1 ⇔ Burns`、`ElemLayer`/元素物理、存档/`world_hash`（报告 §10 open #2/#3/#5，属后续里程碑）；② `world_hash` 对“已分配但全零”`EcoLayer` 块的规范化需 12 章/主进程裁决（与 INBOX `perf-sync-v02` 对齐）；③ `river_class` 的 u64 口径待 R0 v0.3 回写；④ `total_bytes` 不含 `WorldMap` 结构体/`Vec` 头（已文档注明）。无新增 P0/P1/P2。

@@ -51,7 +51,17 @@ impl Gen {
                         let dy = wy - m.cy;
                         let d = (dx * dx + dy * dy).sqrt();
                         let t = (1.0 - (d - m.r).abs() / m.rw).max(0.0);
-                        if t > 0.0 {
+                        // channel: keep one cardinal sector open so the lagoon
+                        // drains to the outer sea (no closed-ring mega lake)
+                        let in_gap = match m.gap {
+                            0 => dx > 0.0 && dy.abs() < 0.035,
+                            1 => dx < 0.0 && dy.abs() < 0.035,
+                            2 => dy > 0.0 && dx.abs() < 0.035,
+                            _ => dy < 0.0 && dx.abs() < 0.035,
+                        };
+                        if in_gap {
+                            e = e.min(-30.0);
+                        } else if t > 0.0 {
                             e = e.max(t * m.h);
                         }
                     } else {

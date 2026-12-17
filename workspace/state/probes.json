@@ -772,12 +772,18 @@
       "id": "qa",
       "probe": "impl_review_i1_wbworld_recheck",
       "agent": "ad80e91578e14709d",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:44:06.160Z"
     },
     {
       "id": "qa",
       "probe": "impl_review_i3_wbsim",
       "agent": "a0cf9c3a8ea3dcf06",
+      "status": "dispatched"
+    },
+    {
+      "id": "content",
+      "probe": "content_onboarding",
       "status": "dispatched"
     }
   ]

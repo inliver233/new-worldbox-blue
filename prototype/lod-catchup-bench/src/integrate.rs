@@ -16,7 +16,7 @@
 use std::sync::OnceLock;
 
 use crate::model::{
-    BgState, CONSUME_Q12, EVENT_PERIOD, Group, MOOD_DIV, POP_MAX, Q12, STARVE_Q12, SimMode, YIELD_Q12,
+    BgState, CONSUME_Q12, EVENT_PERIOD, Group, MOOD_DIV, POP_MAX, STARVE_Q12, SimMode, YIELD_Q12,
     apply_event, step_active,
 };
 use crate::rng::fnv1a;
@@ -175,7 +175,6 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
     if n == 0 {
         return;
     }
-    let pop0 = g.pop as i64;
     let food0 = g.food;
     let mood0 = g.mood as i64;
     let popt = g.popt();

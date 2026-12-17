@@ -221,11 +221,16 @@ export function generateTilePixels(biome, variant, seed) {
           wsum += wgt;
         }
       }
-      const v = sum / wsum;
+      const v0 = sum / wsum;
+      // edge softening: the outer 1px ring settles to the base tone so opposite edges
+      // always meet at the same color (guaranteed seamless join); detail fades in over 2px.
+      const edge = Math.min(x, W - 1 - x, y, H - 1 - y);
+      const wEdge = edge === 0 ? 0 : edge === 1 ? 0.45 : 1;
+      const v = 0.5 + (v0 - 0.5) * wEdge;
       let q = Math.floor(((v - 0.15) / 0.7) * 4);
       q = Math.max(0, Math.min(3, q));
       let color = ramp[Math.min(rampLen - 1, lo + q)];
-      if (biome === 'snow' && hash2(x, y, s2 ^ 0xbeef) < 0.025) color = ramp[rampLen - 1];
+      if (biome === 'snow' && edge >= 2 && hash2(x, y, s2 ^ 0xbeef) < 0.025) color = ramp[rampLen - 1];
       const i = (y * W + x) * 4;
       data[i] = color[0];
       data[i + 1] = color[1];

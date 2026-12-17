@@ -568,6 +568,10 @@ impl ExtRenderer {
 
         // 着色器与布局
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("ext-shader"), source: wgpu::ShaderSource::Wgsl(include_str!("shader_ext.wgsl").into()) });
+        let cinfo = pollster::block_on(shader.get_compilation_info());
+        for m in &cinfo.messages {
+            eprintln!("[ext shader {:?}] {:?}: {}", m.message_type, m.location, m.message);
+        }
         let tex_entry = |binding: u32, dim: wgpu::TextureViewDimension| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::FRAGMENT,

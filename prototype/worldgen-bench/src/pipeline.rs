@@ -434,6 +434,8 @@ pub struct Mound {
     pub ring: bool,
     pub r: f64,
     pub rw: f64,
+    /// ring only: cardinal channel direction (0=E, 1=W, 2=S, 3=N) to the lagoon
+    pub gap: u8,
 }
 
 pub struct Belt {
@@ -479,7 +481,7 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
             let h = urange(&mut r, 1600.0, 2400.0);
             let cx = 0.5 + urange(&mut r, -0.08, 0.08);
             let cy = 0.5 + urange(&mut r, -0.08, 0.08);
-            mounds.push(Mound { cx, cy, hw, hh, h, ring: false, r: 0.0, rw: 0.0 });
+            mounds.push(Mound { cx, cy, hw, hh, h, ring: false, r: 0.0, rw: 0.0, gap: 0 });
             let k = 2 + (r.next_u64() % 2) as usize;
             for _ in 0..k {
                 let hw2 = urange(&mut r, 0.10, 0.18);
@@ -493,6 +495,7 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
                     ring: false,
                     r: 0.0,
                     rw: 0.0,
+                    gap: 0,
                 });
             }
             let bc = 1 + (r.next_u64() % 2) as usize;
@@ -507,7 +510,7 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
             let h = urange(&mut r, 1400.0, 2000.0);
             let cx = 0.5 + urange(&mut r, -0.06, 0.06);
             let cy = 0.5 + urange(&mut r, -0.06, 0.06);
-            mounds.push(Mound { cx, cy, hw, hh, h, ring: false, r: 0.0, rw: 0.0 });
+            mounds.push(Mound { cx, cy, hw, hh, h, ring: false, r: 0.0, rw: 0.0, gap: 0 });
             let k = 3 + (r.next_u64() % 3) as usize;
             for _ in 0..k {
                 let hw2 = urange(&mut r, 0.06, 0.15);
@@ -521,6 +524,7 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
                     ring: false,
                     r: 0.0,
                     rw: 0.0,
+                    gap: 0,
                 });
             }
             belts.push(rand_belt(&mut r));
@@ -539,6 +543,7 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
                     ring: false,
                     r: 0.0,
                     rw: 0.0,
+                    gap: 0,
                 });
             }
             if r.next_u64() % 2 == 0 {
@@ -561,6 +566,7 @@ pub fn plan_style(style: Style, seed: u64) -> StylePlan {
                 ring: true,
                 r: urange(&mut r, 0.22, 0.30),
                 rw: urange(&mut r, 0.06, 0.09),
+                gap: (r.next_u64() % 4) as u8,
             });
         }
     }

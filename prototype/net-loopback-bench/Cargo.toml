@@ -1,0 +1,13 @@
+[package]
+name = "net-loopback-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》联机锁步/失步/重连原型：主机排序确定性合作锁步、CommandBatch、HashReport/PartsHash、epoch 门控、快照 cut-over 重连、.wbd 证据包（纯 std，零外部依赖）"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
