@@ -24,7 +24,7 @@ merge-i1-wbapi,main,f3ab113,merged+tested a07f3d9,,2026-12-18,merge feat/i1-wbap
 i5-wbrender,worktree=game-worktrees/i5-wbrender;branch=feat/i5-wbrender(base main 9d94a75),done_pending_review(fb3d3e9;89+5tests),,2026-12-18,wb_render 相机/缩放/裁剪/48B 实例/光照契约 + wb_app 最小 Bevy 骨架
 i2-wbmod,worktree=game-worktrees/i2-wbmod;branch=feat/i2-wbmod(base feat/i2-wbdata 5c713d1),dispatched,,2026-12-18,wb_mod manifest/依赖图/五阶段 overlay/8类 PatchOp/事务启用/mod_data
 fix-toolchain,worktree=game-worktrees/fix-toolchain;branch=fix/toolchain-docs(base main 9d94a75),done_pending_review(1b555aa),,2026-12-18,应用 TOOLCHAIN_DECISIONS D-01..D-18 到 docs/CI/toolchain + 依赖授予表
-i6-life,worktree=game-worktrees/i6-life;branch=feat/i6-life,dispatched,,2026-12-18,+desc+
+i6-life,worktree=game-worktrees/i6-life;branch=feat/i6-life,done_pending_review(795c18b;45tests),,2026-12-18,+desc+
 i6-poli,worktree=game-worktrees/i6-poli;branch=feat/i6-poli,done_pending_review(5fd73ee;40tests),,2026-12-18,+desc+
 i6-wx,worktree=game-worktrees/i6-wx;branch=feat/i6-wx,dispatched,,2026-12-18,+desc+
 i6-econ,worktree=game-worktrees/i6-econ;branch=feat/i6-econ,done_pending_review(c9ecdd7;44tests),,2026-12-18,+desc+
