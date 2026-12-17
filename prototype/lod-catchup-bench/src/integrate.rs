@@ -16,7 +16,7 @@
 use std::sync::OnceLock;
 
 use crate::model::{
-    BgState, CONSUME_Q12, EVENT_PERIOD, Group, MOOD_DIV, POP_MAX, STARVE_Q12, SimMode, YIELD_Q12,
+    CONSUME_Q12, EVENT_PERIOD, Group, MOOD_DIV, POP_MAX, Q12, STARVE_Q12, SimMode, YIELD_Q12,
     apply_event, step_active,
 };
 use crate::rng::fnv1a;
@@ -144,29 +144,29 @@ fn next_due_after(t: u64, phase: u64, period: u64) -> u64 {
     t + (period - rem)
 }
 
-/// 闭式人口 `F_n`（`INT-07`）：`P_n = P0 + trunc((Popt − P0)·(1 − q^n))`。
-/// n=1 时 `(1 − q) = r/4096`，与精算 `pop + (r·(Popt−pop))/4096` 逐位相等（含向零截断）。
+/// 闭式人口 `F_n`（`INT-07`，Q12 人口标量）：`P_n = P0 + trunc((Popt − P0)·(1 − q^n))`（Q12 单位）。
+/// n=1 时 `(1 − q) = r/4096`，与精算 `pop_q12 + (r·(Popt_q12 − pop_q12))/4096` 逐位相等（含向零截断）。
 #[inline]
-pub fn f_n_pop(pop0: i32, popt: i32, r: i32, n: u64) -> i32 {
+pub fn f_n_pop_q12(pop0_q12: i64, popt_q12: i64, r: i32, n: u64) -> i64 {
     let one_minus = (Q32_ONE - lut_pop(r, n)) as i128;
-    let d = (popt as i64 - pop0 as i64) as i128;
+    let d = (popt_q12 - pop0_q12) as i128;
     let delta = ((d * one_minus) / Q32_ONE as i128) as i64;
-    (pop0 as i64 + delta) as i32
+    pop0_q12 + delta
 }
 
-/// 几何轨迹 `pop_0..pop_{n-1}` 的闭式均值（Q 截断整数）：`Popt + d0·(1 − q^n)/(n·(1−q))`。
-/// n=1 时精确等于 `pop0`。
+/// 几何轨迹 `pop_0..pop_{n-1}` 的闭式均值（Q12 标量）：`Popt − d0·(1 − q^n)/(n·(1−q))`，`d0 = Popt − P0`。
+/// n=1 时精确等于 `pop0_q12`。
 #[inline]
-pub fn avg_pop_geom(pop0: i32, popt: i32, r: i32, n: u64) -> i32 {
+pub fn avg_pop_q12_geom(pop0_q12: i64, popt_q12: i64, r: i32, n: u64) -> i64 {
     if n == 0 || r == 0 {
-        return pop0;
+        return pop0_q12;
     }
     let one_minus = (Q32_ONE - lut_pop(r, n)) as i128;
-    let d = (popt as i64 - pop0 as i64) as i128;
+    let d = (popt_q12 - pop0_q12) as i128;
     let denom = (r as i128) << 20; // r/4096 的 Q32 表示
     let sum_d = (d * one_minus) / denom;
     let avg_d = sum_d / (n as i128);
-    (popt as i128 + avg_d) as i32
+    (popt_q12 as i128 - avg_d) as i64
 }
 
 /// 闭式 `F_n`：连续量（pop/food/mood）+ 饥荒离散修正 + clamp。不结算到期离散事件。
@@ -175,26 +175,33 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
     if n == 0 {
         return;
     }
+    let pop0 = g.pop as i64;
+    let pop0_q12 = pop0 * Q12 + g.pop_acc as i64;
     let food0 = g.food;
     let mood0 = g.mood as i64;
     let popt = g.popt();
+    let popt_q12 = popt as i64 * Q12;
 
-    // 食物（INT-06 线性账本 + 几何均值人口驱动）
-    let avg = avg_pop_geom(g.pop, popt, g.r_q12, n) as i64;
+    // 食物（INT-06 线性账本 + 几何均值人口驱动；n=1 时均值 = pop0，与精算逐位一致）
+    let avg_q12 = avg_pop_q12_geom(pop0_q12, popt_q12, g.r_q12, n);
+    let avg = (avg_q12 / Q12).max(0); // 与精算使用的整数 pop 同口径（向下取整）
     let prod = avg.min(g.land_cap as i64).max(0) * YIELD_Q12;
     let consume = avg.max(0) * CONSUME_Q12;
     let net = prod - consume;
     let raw = food0 + (n as i64) * net;
     let food = raw.clamp(0, g.food_cap);
 
-    // 人口（INT-07 几何闭式）
-    let mut pop = f_n_pop(g.pop, popt, g.r_q12, n) as i64;
+    // 人口（INT-07 几何闭式，Q12 标量）
+    let mut new_q12 = f_n_pop_q12(pop0_q12, popt_q12, g.r_q12, n);
 
     // 饥荒离散修正：总缺口 −raw 按 STARVE_Q12 向上取整折算死亡（与精算 n=1 精确一致）
     if raw < 0 {
-        pop -= ((-raw) + STARVE_Q12 - 1) / STARVE_Q12;
+        new_q12 -= ((-raw) + STARVE_Q12 - 1) / STARVE_Q12 * Q12;
     }
-    pop = pop.clamp(0, POP_MAX as i64).min(g.housing as i64).max(0);
+    let cap_q12 = g.housing.min(POP_MAX).max(0) as i64 * Q12;
+    new_q12 = new_q12.clamp(0, cap_q12);
+    let pop = (new_q12 / Q12) as i32;
+    let pop_acc = (new_q12 % Q12) as i32;
 
     // 情绪（向 target 的 7/8 几何松弛闭式；n=1 与精算逐位一致）
     let food_ratio = ((food * 1000) / g.food_cap.max(1)).clamp(0, 1000);
@@ -204,7 +211,8 @@ pub fn apply_f_n(g: &mut Group, n: u64, _seed: u64) {
     let mood = mood0 + ((dm * one_minus_m) / Q32_ONE as i128) as i64;
     let mood = mood.clamp(0, 1000) as i16;
 
-    g.pop = pop as i32;
+    g.pop = pop;
+    g.pop_acc = pop_acc;
     g.food = food;
     g.mood = mood;
 }
@@ -245,6 +253,11 @@ pub fn clamp_state(g: &mut Group) -> bool {
         g.pop = pop;
         clamped = true;
     }
+    let pop_acc = g.pop_acc.clamp(0, Q12 as i32 - 1);
+    if pop_acc != g.pop_acc {
+        g.pop_acc = pop_acc;
+        clamped = true;
+    }
     let food = g.food.clamp(0, g.food_cap);
     if food != g.food {
         g.food = food;
@@ -260,17 +273,18 @@ pub fn clamp_state(g: &mut Group) -> bool {
 
 /// 组级一致性校验和（记录用）。
 pub fn group_checksum(g: &Group) -> u64 {
-    let mut buf = [0u8; 34];
+    let mut buf = [0u8; 38];
     buf[0..4].copy_from_slice(&g.id.to_le_bytes());
     buf[4..8].copy_from_slice(&g.pop.to_le_bytes());
-    buf[8..16].copy_from_slice(&g.food.to_le_bytes());
-    buf[16..18].copy_from_slice(&g.mood.to_le_bytes());
-    buf[18..26].copy_from_slice(&g.last_tick.to_le_bytes());
-    buf[26] = g.mode.to_u8();
-    buf[27] = g.dirty as u8;
-    buf[28..32].copy_from_slice(&g.revision.to_le_bytes());
-    buf[32] = g.streak_hot;
-    buf[33] = g.streak_cold;
+    buf[8..12].copy_from_slice(&g.pop_acc.to_le_bytes());
+    buf[12..20].copy_from_slice(&g.food.to_le_bytes());
+    buf[20..22].copy_from_slice(&g.mood.to_le_bytes());
+    buf[22..30].copy_from_slice(&g.last_tick.to_le_bytes());
+    buf[30] = g.mode.to_u8();
+    buf[31] = g.dirty as u8;
+    buf[32..36].copy_from_slice(&g.revision.to_le_bytes());
+    buf[36] = g.streak_hot;
+    buf[37] = g.streak_cold;
     fnv1a(&buf)
 }
 
@@ -300,7 +314,7 @@ pub fn catch_up(g: &mut Group, t1: u64, seed: u64) -> Option<CatchUpRecord> {
         return None;
     }
     let bg0 = g.to_bg();
-    let pop_before = bg0.pop;
+    let pop_before = (bg0.pop_q12 / Q12) as i32;
     let food_before = bg0.food;
 
     // ② 按经过 tick 积分（INTEGRATE 周期 8 积分点 + 到期离散事件）
@@ -310,14 +324,20 @@ pub fn catch_up(g: &mut Group, t1: u64, seed: u64) -> Option<CatchUpRecord> {
     let clamped = clamp_state(g);
 
     // ④ 写回活跃态（BgState → ActiveState 字段写回，last_tick = t1）
-    let bg1 = BgState { id: g.id, pop: g.pop, food: g.food, mood: g.mood, last_tick: t1 };
+    let mut bg1 = g.to_bg();
+    bg1.last_tick = t1;
     g.write_bg(&bg1);
 
     // ⑤ 标记 dirty
     g.dirty = true;
     g.revision = g.revision.wrapping_add(1);
 
-    // ⑥ 一致性记录
+    // ⑦ 切换 zone（→ Loaded，重置迟滞）
+    g.mode = SimMode::Loaded;
+    g.streak_hot = 0;
+    g.streak_cold = 0;
+
+    // ⑥ 一致性记录（记录终态校验和）
     let rec = CatchUpRecord {
         id: g.id,
         t0,
@@ -332,11 +352,6 @@ pub fn catch_up(g: &mut Group, t1: u64, seed: u64) -> Option<CatchUpRecord> {
         exact: false,
         checksum: group_checksum(g),
     };
-
-    // ⑦ 切换 zone（→ Loaded，重置迟滞）
-    g.mode = SimMode::Loaded;
-    g.streak_hot = 0;
-    g.streak_cold = 0;
     Some(rec)
 }
 
@@ -348,7 +363,7 @@ pub fn catch_up_exact(g: &mut Group, t1: u64, seed: u64) -> Option<CatchUpRecord
         return None;
     }
     let bg0 = g.to_bg();
-    let pop_before = bg0.pop;
+    let pop_before = (bg0.pop_q12 / Q12) as i32;
     let food_before = bg0.food;
 
     // ② 逐 tick 精确 f
@@ -360,14 +375,20 @@ pub fn catch_up_exact(g: &mut Group, t1: u64, seed: u64) -> Option<CatchUpRecord
     let clamped = clamp_state(g);
 
     // ④ 写回活跃态
-    let bg1 = BgState { id: g.id, pop: g.pop, food: g.food, mood: g.mood, last_tick: t1 };
+    let mut bg1 = g.to_bg();
+    bg1.last_tick = t1;
     g.write_bg(&bg1);
 
     // ⑤ 标记 dirty
     g.dirty = true;
     g.revision = g.revision.wrapping_add(1);
 
-    // ⑥ 一致性记录
+    // ⑦ 切换 zone
+    g.mode = SimMode::Loaded;
+    g.streak_hot = 0;
+    g.streak_cold = 0;
+
+    // ⑥ 一致性记录（记录终态校验和）
     let rec = CatchUpRecord {
         id: g.id,
         t0,
@@ -382,11 +403,6 @@ pub fn catch_up_exact(g: &mut Group, t1: u64, seed: u64) -> Option<CatchUpRecord
         exact: true,
         checksum: group_checksum(g),
     };
-
-    // ⑦ 切换 zone
-    g.mode = SimMode::Loaded;
-    g.streak_hot = 0;
-    g.streak_cold = 0;
     Some(rec)
 }
 

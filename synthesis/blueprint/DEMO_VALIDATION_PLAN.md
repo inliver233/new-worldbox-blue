@@ -140,3 +140,122 @@
 1. 《01》每条 MUST 的「验收方式」列 → 至少一个可自动运行的用例 ID 或截图，映射表 `docs/coverage-map.md` 由脚本从 01 表格与测试名生成并校验（14 §9）。01 自有验收目录为 `R-01…R-25`；各章 MUST 为 `M-<NN>-xx`（如 `MUST-20-xx`、`M-21-xx`）。
 2. 每种关系（物种关系表、工单类型、政权状态转移、神力、规则、灾害）各有三组测试（触发/阻止/迟到失败），由 `wb_data` 注册表生成；新增一种关系而未加三组测试时 `cargo test` 直接失败（`every_relation_has_three_groups` 改为按**规则**而非按 9 万对）。
 3. 每个 GAP → 验收用例：GAP-15 → 20 章 `CN-*` 族（旧 `CN-01…12` 映射见 §3.7）；GAP-18 → V0–V4 + `EV-DEMO-01…06`；GAP-13 → DA-07/DA-08/DA-11 + `T-PERF-13/15/17/18`；GAP-02/04 → `CN-L2-*`/`CN-SMOKE-01`/`CN-DA-*`（旧 CN-08/09/11/12）；GAP-19 → 12 章迁移/样例档。
+
+---
+
+## 2. Demo 剧本（V0–V4 与 V0 前置门）
+
+### 2.0 通用协议（与 14 §4.3/§4.4/§10.1 一致）
+
+- **命令形状**（14 §10.1）：`wb_headless scenario <name> --seed <s> --size <n> --ticks <n> --out <dir>`；`--scenario <name>`、旧 `--run <name>` 保留为别名；扩展形式 `--seed 3271 --map 1024 --ticks 40000 --scenario ignite_to_realm --dump metrics.json --asserts scenario_asserts.ron`（16 章 M6 形状）；里程碑子集用 `--profile m2|m3|m6|c5`（16 章）。
+- **其他入口**（14 章 owner；与 16 章 §M 卡一致）：`wb_headless longrun --ticks 20000 --maps 512:135,512:136,512:3271 --audit-every 400 --save-at 10000 --compare-end`；`longrun --ticks 32000 --maps 512:135 --genealogy --audit-every 400`；`replay --seed 3271 --ticks 2000 --compare-threads 1,8`；`replay --seed 135 --ticks 2000 --compare-batch 1,2,5`；`replay --verify rec/a.nwrp --strict`；`replay --diff a.bin b.bin`；`replay --seed 3271 --ticks 2000 --save-every 400 --resume`；`wb_headless --eco-run --seed 135 --size 512 --ticks 10000 --no-towns`；`wb_headless --smoke creature:<id>` / `--smoke myth:<id>`；`wb_headless --rules-test` / `--migrate-check` / `eco-check`；`validate-content --content C0 --lint --report`；`wb_headless bench --profile small|default|large|stress --content C0|C1|C2 --json`；`wb_headless fault --inject <name>` / `--all`；`wb_headless chaos --seed <s> --steps <n>`；`wb_headless net-loopback --peers 2 --seed 3271 --ticks 10000 --script mp_t01.txt`；`wb_headless narrative-dry-run --year`；`wb_app --screenshot-script shots.toml --out screenshots/`。
+- **输入**：种子 + 地图尺寸/风格 + 内容档 + 初始条件 + 固定顺序的命令序列（`ScenarioFile`，14 §4.3；字段以 14 为准）+ 断言文件 `assertions.ron`；测试与长跑不得临时换种子。
+- **输出目录**（四类产物缺一不可 + 两个附件；14 §4.4）：`<out>/{trace.jsonl, events.jsonl, metrics.json, screenshots/}` + `asserts.txt` + `manifest.json`。`events.log` 为 `events.jsonl` 的旧称别名（O-14-03，26 统一写 `events.jsonl`）；截图命名 `screenshots/<name>_<tick>_<zoom>.png`（驱动族子目录见 §8.1）；`trace.jsonl` 字段 `tick, phase, seq, kind, actor, target, reason, candidates[], denied_reason, parent_event_id, cause_event_id`（`Fact`/`Narrative` 标志分离）；`manifest.json` 含 build/`git_sha`/`data_hash`/`fixture_sha256`/host/命令原文。
+- **通过判据（退出码 0）**：① 全部断言通过；② 四类产物齐全；③ `metrics.json` 必填字段齐全（§8.2）且 `invariants` 全真；④ 截图在容差内；⑤ 无 panic/NaN/死锁；⑥ 同种子 `--threads 1,8` 哈希相同（`StateHash` 每 tick/50 tick、`world_hash` 每 400 tick 与实际检查点）；⑦ 三处检查（debug 断言、长跑每 400 tick、基准末尾）均为真。
+- **demo 规则**：每个 V 门一个可运行脚本；改架构/内容后必须重跑受影响剧本；demo 通过才允许更新里程碑状态；demo 输出进 `docs/evidence/`；demo 走正式 `World::new` 入口（禁止私有构造器，PL-18）；原型结论引用必须带 fixture+test+差异说明或标 `[原型未迁移]`（DR-06）。
+- **失败诊断**：`FirstDivergence { observer, tick, action, event, resource_delta }` 五项（14 §2.3；是否增 `phase`/`field` 见 O-14-04）；阶段级定位用 12 §10.3 `Diverge` 与 `.wbd` 取证包；`replay --diff a.bin b.bin` 输出首个不同 tick/阶段/字段；保留两份存档与完整种子，不得提高容差。
+
+### 2.1 V0 前置门 M0：网格/CA 内核基线（旧 V1；场景 `v1_grid_ca`）
+
+- **目标**：把 `prototype/sim-core` 的网格/CA 结论迁入正式内核（fixture+test+差异说明），证明确定性、守恒与吞吐量级；建立 `TerrainBase` 16 B 注册表尺寸/偏移断言。
+- **场景设置**：地图 1024² 与 2048² 空图（沙/水混合初始格）；种子 7（小世界/因果）与 1024（2048² 活跃块，草案 14 种子表）；初始条件三态：① 动态期（静态铺沙/水后自然沉降）；② 稳态 + 顶部降雨（32 水 + 2 沙/tick）；③ 稳态 + 局部笔刷（33×33 区，实注入约 2–3.4 格/tick）；另加元素覆盖层用例（水+熔岩、酸+石、火+木；19 章 `T-ELEM-04/05/11`）。
+- **操作步骤**：`wb_headless scenario v1_grid_ca`；`bench ca --size 1024,2048 --threads 1,2,4,8,20 --ticks 200`；`replay --compare-threads 1,8`；`replay --compare-batch 1,2,5`；`cargo test -p wb_world`（`T-WG-01/18–26`、C-01/INV-01 偏移断言）。
+- **输入**：`demos/v1_grid_ca.ron`（初始格分布、笔刷命令序列、tick 窗口）、`fixtures/cell_fields_registry.ron`。
+- **原型对照值（`[原型通过]`，EV-P01…P16，`prototype-results.md` §sim-core；i7-12700H/20T·Win11，3 次取中位，约 50% 背景负载，`[波动]` 项只按量级；均 `[原型未迁移]`，不作正式阈值，正式金值由 M0 首跑入仓）**：
+  - 1024² 全量串行 CA 1.79 ms/tick（p95 2.47–2.71；EV-P01）；脏块跳过动态 0.408 ms（活跃块 161/1024=15.7%；EV-P03）；静止 2.1 µs；局部笔刷 0.080 ms；顶部降雨 0.773 ms。
+  - 2048² 全量串行 7.74 ms/tick（p95；EV-P02）；脏块跳过动态 0.982 ms；静止 8.1 µs；局部笔刷 0.124 ms；降雨 1.54 ms。
+  - 并行全量（1024²/2048²，EV-P05）：2 线程 1.19/4.42 ms（1.60×）、4 线程 0.696/2.40 ms（2.77×/3.02×）、8 线程 0.404/1.38 ms（4.65×/5.25×）、20 线程 0.295/1.03 ms（6.38×/6.89×），全部与串行逐字节一致（EV-P16）。
+  - 守恒校验：1024² `SAND=10132 WATER=105817 OK`（hash `5e78a38d63f5e3cb`，666 tick）；2048² `SAND=20973 WATER=422529 OK`（hash `904b896de7e928d6`，1301 tick）；调度 B/B2/C/D 访问次数与最终状态逐字节一致（checksum `b72cb7484b3f1d7f`；EV-P15/§结果表）。
+  - 空间哈希 10 万点查询 1.03–1.11 µs（朴素 O(N²) 74×）、插入 32.9 ns/点、增删移 46.6 ns/op（EV-P07–P09）；A* 短距（8–32 格）median 8.6 µs、p95 27.8 µs、扩展 P50/P95 72/220；长距（约 150 格）median 381 µs、扩展中位 2525（944/1000 超 384）（EV-P10/P11）；流场 256² 建场 1.96 ms、回溯 0.5–0.8 µs（EV-P12）。
+  - RNG：PCG32 1.12 ns/u32、xoshiro256** 0.96 ns/u32、白噪声 0.9 ms、4 倍频 fBm 40.5 ms（EV-P13）；存档 10 万实体 5.34 MiB：纯编码 1.22 ms/纯解码 1.38 ms（FNV-1a 校验另 5.52 ms，正式改用 CRC32/blake3；EV-P14）；调度 100 万条：全量 0.705 ms、相位分组 0.103 ms（6.3×；EV-P15）。
+  - 补充原型（**未登记 EV-P**，`[原型实测·开发机]` `[原型未迁移]`）：mini-sim-demo 整步 512²/1024² median 0.302/0.376 ms、P95 0.431/0.503（门 2/4 ms PASS），P99 4.66/17.30 ms（因每 50 tick 全图 FNV 哈希 4.72/17.44 ms 导致 FAIL）；save-bench `world_hash` 1024² 23.2 ms / 2048² 93.7 ms；weather-elem-bench 2b 2a 见 §0.4；path-bench CSR/A*/PathQueue 见 §2.6。
+- **通过标准**：串行 == 并行 == 脏块跳过逐字节一致；守恒等式成立；`size_of::<TerrainBase>() == 16`、`align_of == 4`、12 字段偏移断言（`C-01/INV-01`）与 `ChunkHot` 16 KiB（`INV-02`）成立；元素反应守恒（`T-WG-19`）；火不穿角（`T-WG-20`）；`alloc_per_step.p95 == 0`；正式内核 2a 环境 ≤ 常规 0.30 ms / 峰值 0.60 ms（`C-04/STG-2A`）；`elem_backlog` 可见且不静默丢；`world_hash` 按 cadence（每 400 tick/检查点）一致。
+- **理论指标（R0 v0.3）**：1024² 2a 常规 0.30 / 峰值 0.60 ms、2048² 峰值 0.60 ms（`C-04/STG-2A`）；2b 1024² 常规 0.25 / 峰值 0.50、2048² 1.50（`STG-2B`；活跃元素 ≤64k、粗格 ≤16k/tick，`ENV-02`；GAP-P15 实测不达标待裁）；热层 16 B/格（1024²=16 MiB、2048²=64 MiB，`C-01/K-04`）；`cargo test --release` 11 项单测全过（原型）。
+- **对应章节与验收门**：03/04/19/13/12/02；16 章 `M0`（V0 前置）。
+- **现状**：`[原型通过]`（sim-core，EV-P01…P16；`prototype/sim-core`，i7-12700H/20T·Win11，3 次运行取中位，run1–run3 全部校验 PASS；`[原型未迁移]`）；正式内核与 `v1_grid_ca` 场景 `[未运行]`。
+
+### 2.2 V0 前置门 M1：世界生成确定性回放（旧 V2；场景 `v2_worldgen`）
+
+- **目标**：17 步生成管线可复现、可单测、可单独重跑；局部重算（`rehydro`，自适应半径 24→48→96→128→全图）与气候/雨影正确；同种子跨线程/跨进程 `content_hash` 与 `world_hash` 一致。
+- **场景设置**：主验收 1024² seed 3271 Watershed；512² seed 135 Continent；2048² seed 8191 Continent；生成矩阵 4 style × 种子 {0,111,3271}；退化路径 512² seed 12345 Atoll（无火山/高山/高原）；小图 512² seed 7 Watershed（边界/环面）；1024² seed 4096 Archipelago（岛链/礁/浅海）。初始条件：`WorldHeader { gen_version, seed, size, style, sea_level_dm, land_permille, wind_dir, wind_belt_mode, data_hash, content_hash }`，`worldgen.ron` 默认参数（`lapse_c_per_m = 0.35` 单源 `C-01/D-03`）。
+- **操作步骤**：`wb_headless scenario v2_worldgen --seed 3271 --size 1024 --threads 1,8`；`gen` 等价子命令；`bench-gen --size 512,1024,2048 --threads 1,8`；`replay --verify`；`rehydro` 脚本（堵 Trunk 河 → 修桥）；`climate-season`；`validate-content`（数据 lint）。
+- **输入**：`demos/v2_worldgen.ron`（GenParams + 编辑脚本 + 断言）；`gen_golden.json`（金值）；`fixtures/edits_v2.ron`。
+- **预期可观测结果**：
+  - 1024² 串行 ≤300 ms、8 线程 ≤100 ms（512² ≤60/25 ms；2048² ≤1200/450 ms；引用 03 生成预算与 13），`GenStats.ms_by_step` 输出 17 步耗时，每步与预算偏差 ≤50%（记录不硬卡）。
+  - `content_hash`、`land_cells`、`river_cells`、`biome_cells` 命中 `gen_golden.json`；`GenStats` 跨线程逐字段相同。
+  - 河流全部入海或 `LAKE_OUTLET`、无环；无孤立积水；陆地占比与 `land_target` 偏差 ≤3%；26 条生境规则 = 16 陆地 + 10 水体/冰（后者覆盖语义，M-02），每个 `BiomeId` 可达，`biome_cells` 求和 = n。
+  - 雨影：平地西侧抬 20 格山脊后东坡 `moist ≤ 西坡 − 40`，拆后 ±1 复原、`shadow` 归 0；拆 3 格缺口只影响缺口及下风带，扫描行数 ≤3。
+  - 堵 Trunk 河成 `LAKE`，面积随上游 `flux` 单调增，小编辑同步 ≤2 ms；修桥后 `water/flow_dir/flags` 回原值 ±1；`rehydro` 溢出 24→48→96 时与全图重算逐格一致。
+  - 粗格气候（256²）vs 全分辨率：`temp` 差 ≤2 °C、`moist` 差 ≤8 占 99% 格；`NPP` 非负且季节变化；抬升 100 m 降 35 °C（±1）。
+  - 元素脚本 `elem-fire`、`elem-water-lava` 期望 JSON 命中；`world_hash` 跨线程/跨块序一致（每 tick `StateHash` + 检查点 `world_hash`）。
+- **通过标准**：`T-WG-01…16` 全过；5 个无头脚本（`gen`/`v2_worldgen`、`rehydro`、`elem-fire`、`elem-water-lava`、`climate-season`）期望 JSON 命中；金值未变（改生成算法必须同改 `gen_version` 并在 PR 说明）；CI 门禁 6 条（WG §6.4）全绿；`--threads 1` vs `8` 哈希一致。
+- **理论指标**：1024² 热层 16 MiB；生成期临时峰值约 20 B/格（约 20 MiB，`C-04/MEM-07`）；`ClimateGrid` 256² 约 590 KiB（`C-04/MEM-02` 约 576 KiB）；17 步预算合计约 160 ms（`[推断]`）。
+- **对应章节与验收门**：03/04/19/12/13；16 章 `M1`（V0 前置）。
+- **现状**：`[未运行]`（正式内核）；`prototype/worldgen-bench` 目录在盘、**结果未落盘**（`[未运行]`）；`proto/` 其余数字不得引用。
+
+### 2.3 V0 垂直切片门（旧 V4；门 M3/M9；`v0_slice` + 官方三入口）
+
+- **目标**：垂直切片——一个具名个体的**一天**（`DAY_TICKS=240` tick，即 24 s 模拟时间）与**一生**（80 年 = 32,000 tick）可点开查全：需求 → 考虑项 → LifeEvent → Job → 事实 → 编年史；官方三剧本 `first-minute` / `first-accident` / `first-year` 与 `v0_slice` 通过；先于广度（PL-12/L-07）。
+- **场景设置**：① 512² seed 7 小世界（一户/一聚落，可控，用于三组因果与 `first-accident`）；② 512² seed 135 80 年家谱（`longrun --ticks 32000 --genealogy`）；③ 1024² seed 3271 三处火种（S0 开局，3 处 × 3–6 户、约 24 成人、每户 2 年口粮）跑 400 tick 一天切片与 4,000 tick 十年冒烟。初始条件：S0 火种开局；无神力干预（`first-accident` 除外：放一条龙）；`--threads 1,8`。`V0a`：M3 后个体短窗（`first-accident --profile m3` 狼/避险版），`V0b`：M9 后完整切片（龙版 + `v0_slice`）。
+- **操作步骤**：`wb_headless scenario --run v0_slice`；`wb_headless scenario --run first-minute|first-accident|first-year`（`--profile m3` 子集）；`longrun --ticks 32000 --maps 512:135 --genealogy --audit-every 400`；观察器 3 次点击定位出生/婚姻/迁居/死亡；暂停逐步；`scenario v4_life_day`（一天 240 tick）与 `scenario v4_life_span`；`scenario v4_save_replay`（存档→读档→续跑）。
+- **输入**：`demos/v0_slice.ron`、`v4_first_minute.ron`、`v4_first_accident.ron`、`v4_first_year.ron`、`v4_life_span.ron`、`v4_life_day.ron`；`assertions.ron`。
+- **预期可观测结果**：
+  - **一天（240 tick）**：每 tick 可查当前动作、理由、前二候选与首个被拒原因；需求 Q12 0→4096 单调、无浮点进裁决；迟滞（hunger 在 25–55 摆动 1000 tick 只切 Eat 一次）；LifeEvent 冷却/互斥/每角色每季 ≤1、`execute→record→notify`、失败不落史；`Fact` 当 tick 可见。
+  - **一生（32,000 tick）**：每个活人可沿父母链追溯到开局始祖或一次有记录出生；无孤儿引用；死者 ID 仍在档案可查；继承总量守恒；婚配 7 约束；跨镇婚配有成婚事实与迁居原因；同一年龄段死亡分布无异常尖峰；内存不随年数线性膨胀（档案分页）。
+  - **官方三剧本（OE-01…03）**：`first-minute`——镜头落河谷，能看清一户人劳动；缩小可见无人区、异地家庭、水域生物；截图入 `docs/evidence/screens/`。`first-accident`——放龙可辨认盘旋/休息/觅食/追逐/进食/离去 6 状态；暂停可查到「刺激来源→感知者→决定→目标→结果→失败理由→下一步」；山后的人继续干活；可复现「有人跑/有人观望/有人没察觉」（`first_accident_perception_matrix`）。`first-year`——名字/亲属/死亡/共同经历可追溯；家庭分家/迁居；食物/仓库账平；某人一生可查（≤3 次定位到出生、婚姻、迁居、死亡及原因）。
+  - **`v0_slice`**：投放→观察→神力→存档→读档的最小闭环；V0 示范神力集（投放、雨、火、闪电、地震、火山、海啸、治愈、伤害、资助、调停、撤销）与示范神话 `dragon`（05 §6.2 RON 状态表）每项有命中预览截图与可查后果；撤销恢复 revision 与实体；龙掠城可追到具体死亡、损毁与幸存者。
+  - **观察器**：`first_divergence` 输出五项；`display_count_equals_roster`、`lod_expands_to_ids`、`dead_person_observable`、`animation_phase_from_distance_not_slot`、`dragon_cross_own_width_under_2s` 通过。
+- **通过标准**：`H-01…H-13` 全过；官方三剧本与 `v0_slice` 进 `verify`；三组因果（龙恐/狼鹿）齐全；`--threads 1,8` 哈希相同（每 tick `StateHash` + 检查点 `world_hash`）；观察器可解释第一处分歧；禁止私有构造器（除最小夹具外测试必须经 `World::new`）；无 `town.pop` 直接写入者；`C-04/GATE-14` 零命中。
+- **理论指标（R0 v0.3）**：`C-04/STG-4U` 效用/规则 0.20/0.30 ms、`STG-4P` 路径 0.30/0.50 ms、`STG-7` 周期 0.20/0.30 ms（R-HL 旧「06 分配 0.55 ms」为研究稿初值，非 R0 冻结行，不再引用）；`bench_life_event_10k` 摊薄 <0.3 ms/tick（ai-bench 未登记原型：宏观 LifeEvent 20,000 群体 E=100/250/500 = 7.9/19.4/38.9 µs/tick、具名 2,000 人 1/100 错峰 9.6 µs/tick `[原型实测·开发机]` `[原型未迁移]`）；`bench_lod_roundtrip` 人口/物品误差 0、事件误差 ≤1‰；`bench_match_20x20` <0.15 ms；80 年家谱内存有界（档案分页）。
+- **对应章节与验收门**：05/06/07/16/22/10/14/01；16 章 **V0**（= 旧 M3/M9 门）。
+- **现状**：`[未运行]`。
+
+### 2.4 V1 demo 剧本：投放→观察→神力→存档→读档（门 M3/M7/M9）
+
+- **目标**：默认火种开局 → 观察任一人 → 施放 1 次神力 → 存档 → 读档续跑；把 06/07/08 的个体/保管/存档闭环做成可重复的官方 demo 剧本，且 `EV-DEMO-01…06` 全部可运行、可判定。
+- **场景设置**：① 1024² seed 3271 默认开局（样例 `demos/v1_first_power.ron`：`SetSpeed 10` @tick 0、`Power Lightning` @tick 10、`Save` @200、`Load` @201；`ticks=1000`；`checkpoints=[200,400,800,1000]`）；② `v4_jobs`：满仓拒绝有原因并可重试（`Wake`），守恒报告 `v4_conservation`；③ `v4_save_replay`：存档→读档→续跑 400 tick；④ 断桥/沉船/易手等故障剧本走 FT-01…FT-08。初始条件：S0 三处火种；神力 1 次 + save/load；`--threads 1,8`。
+- **操作步骤**：`wb_headless scenario v1_first_power`；`wb_headless scenario --run v4_jobs`；`wb_headless scenario --run v4_conservation`；`wb_headless scenario v4_save_replay`；`wb_headless replay --seed 135 --ticks 2000 --save-every 400 --resume`。
+- **输入**：`demos/v1_first_power.ron`、`v4_jobs.ron`、`v4_save_replay.ron`、`fixtures/s0_founders.ron`、`assertions.ron`。
+- **预期可观测结果**：四类产物齐全；`PowerUsed` 恰 1 条、`PowerRefused` 0 条；读档续跑与连续跑 `world_hash` 逐字节一致（DA-06，检查点每 400 tick）；`ops` 窗口/预留/Chronicle/prominence/市场入档或可重建；工单/保管守恒（`MaterialLedger` 账平）；`StateHash` 每 tick/50 tick 一致、`world_hash` 检查点一致；`audit_violations == 0`。
+- **通过标准**：14 §10.2 V1 行全部判据；`DA-06`、`H-14…H-24`、`FT-01/02/05/07` 通过；`EV-DEMO-02` 通过；存档段 0–22 往返、TOC/`file_hash` 校验通过（`C-03/SAVE-*`；`C-04/GATE-05`）。
+- **理论指标**：热层 16 B/格、`ChunkHot` 16 KiB；保存/读档走段 0–22；`world_hash` 仅检查点（每 400 tick）计算（默认档 P95 4 ms 不含全图哈希；见 §0.4）。
+- **对应章节与验收门**：06/07/08/12/14/16；16 章 **V1**（M3/M7/M9）。
+- **现状**：`[未运行]`；原型侧 save-bench（`[原型实测·开发机]`，未登记 EV-P）已证明简化 WBSV 23 段往返 `world_hash`+重编码字节一致 3/3、回放 10,000 tick 0.476 ms/tick、篡改首条命令在首个 StateHash 检查点 `tick=400 part=roster` 报错；`[原型未迁移]`。
+
+### 2.5 V2 数值/故事长跑：聚落→经济→国家 1000 年（旧 V5；门 M4）
+
+- **目标**：05/06/07/08 耦合闭环在 100 年（S0–S4，40,000 tick）必过，并扩展到 **1000 年 = 400,000 tick** 规模，检验经济/政权/编年史/宏观 LOD/规模预算的长期稳定与确定性；16 章 V2 同时覆盖数值平衡长跑与观察者一致性。
+- **场景设置**：① 1024² seed 3271 三处合格地（主脚本 `ignite_to_realm`，`--seed 3271 --map 1024 --ticks 40000 --scenario ignite_to_realm --dump metrics.json --asserts scenario_asserts.ron`）；② 512² seed 135/136 对照（三处火种十年 4,000 tick + 20,000 tick 无城镇 `--eco-run`）；③ 2048² seed 8191 大档对照；④ 1000 年扩展：`--ticks 400000 --checkpoints 40000,80000,160000,240000,320000,400000 --save-at 200000 --audit-every 400`，默认档 2000 具名 + 20,000 统计群体（C1，铁律 2：统计群体可展开为成员 ID，默认统计只认具名个体）；⑤ 中途倍速 10×（`speed_requested=10`、`speed_achieved` 如实写）；⑥ 80 年家谱 `longrun --ticks 32000 --maps 512:135 --genealogy`。初始条件：S0 3 处 × 3–6 户、约 24 成人、每户 2 年口粮；无干预；`--audit-every 400`。
+- **操作步骤**：分阶段断言 S0–S4；每 40,000 tick 输出 `metrics.json`；半程读档续跑 vs 不读档对比 `world_hash`；`bench --profile default --content C1 --ticks 20000 --json`；`scenario ignite_to_realm`（三火种十年）；`longrun --ticks 20000 --maps 512:135,512:136,512:3271 --audit-every 400 --save-at 10000 --compare-end`。
+- **输入**：`demos/v5_ignite_to_realm.ron`、`scenario_asserts.ron`、`fixtures/s0_founders.ron`。
+- **预期可观测结果（S0–S4 阶段断言，来自 R-HL §5.2）**：
+  - S0 火种（第 0 年）：3 处 × 3–6 户；约 24 成人；每户 2 年口粮；人口守恒、每个 PersonId 可查、`FoundHousehold` = 户数、无 `Birth`；户数 9–18、食物 ≥2×年耗。
+  - S1 立足（1–2 年，1–800 tick）：首次采集/狩猎/取水；首座房屋四阶段完工；首个仓；材料守恒、每座房 `work_done` 只增、无负库存、无饿死；完工房 ≥ 户数×0.6、人均粮 ≥3。
+  - S2 村落（2–10 年，800–4,000 tick）：首婚、首生、首死；≥3 种 JobKind；首个工坊/配方；技能等级出现；每起死亡有 `LifeArchive`、出生有 `Birth`+母亲、婚配约束通过、`SeasonLabor` 生效；人口 +20%~+80%、技能 ≥1 者 ≥30%、饥荒 ≤1；10 年冒烟 `T-HS-31`（4,000 tick）。
+  - S3 集镇（10–40 年，4,000–16,000 tick）：第二聚落（迁居/拓荒）；首条贸易路线；首批科技；首个 `Faith`；首个 `Motion`；首份编年史年条；迁居出发瞬间母城 −n、在途 +n、总数不变；贸易守恒；价格随供需变动；议案有证据；2–4 聚落、贸易量 >0、价格波动 <±50%/周期、科技 ≥2。
+  - S4 国家（40–100 年，16,000–40,000 tick）：首个 `Realm` 成立（六条件）；领袖/继承人；疆域 `Chunk.owner` 非零；与邻国建交/宣战/停战至少其一；至少一次灭亡或合并；I1–I10 全过、`RealmFell` 恰一条、幸存者 `SurvivorFate` 数 = 灭亡前成员数、编年史含 Permanent 条目；1–3 政权、领土 >0 格、战争 ≤2 次、人口 200–2,000。
+  - **1000 年扩展**（`[设计初值，M4 实测校准]`，不得写成已达标）：每 40,000 tick 审计违规 0；永久编年史条目不丢、软上限 600/国生效；价格有界无 NaN；国库/物料/人口/文化权重守恒；人口不爆炸（≤默认档上限）且不完全灭绝（≥1 政权存活或灭亡已归档）；战争/瘟疫/灾害不产生无界链式；`speed_achieved` 如实；半程读档续跑逐字段一致；无 panic/NaN/死锁；`throughput_sps` 与 P50/P95/P99 写入报告。
+- **通过标准**：S0–S4 全部 MUST 断言 + `S-01…S-05` + `H-14…H-39` + `T-PF-01…08` + 四本账（物种账 13 列 `Ledger::check`，`closing == census`）+ 幽灵人口守卫 + 观察者一致性（一直观察 vs 从未观察摘要一致）+ 读档续跑逐字段一致；性能门禁（`C-04/TIER-02`：P95 ≤4 ms、P99 ≤8 ms；`C-04/GATE-07…11`；`GATE-09`）与 1× ≥60 FPS（`C-04/TIER-05`）。
+- **理论指标与耗时（R0 v0.3）**：默认档 1024² 周期阶段 `C-04/STG-7` 0.20/0.30 ms、规划 0.50/0.80 ms（06/07/08 共享，R-HL 旧 0.55/0.45/0.40 非 R0 冻结行）；大档 2048² P95 ≤8 / P99 ≤16 ms、内存 ≤1 GiB；压力档 P95 ≤12 / P99 ≤24 ms（尽力）、内存 ≤2 GiB（`TIER-03/04`）。耗时：400,000 tick × P95 4 ms ≈ 1,600 s ≈ 26.7 分钟纯模拟预算（默认档【推算】；无头墙钟与并行另计；1× 实时为 40,000 s ≈ 11.1 h），1000 年放 nightly/weekly，不进提交级 CI（O-14-05 仍开放：是否采用「宏观倍速替代口径」须主进程裁决，不得擅设）。
+- **对应章节与验收门**：06/07/08/21/22/12/13/14；16 章 **V2**（门 M4）与 V3 性能部分。
+- **现状**：`[未运行]`（前作对照只作历史：V2 20,000 步三图期末 224/146/174 人、存档 5.2–5.9 MB，`EV-05`；V1 十年数字标【旧构建·旧规则】不得当基线，EV-04）。原型侧：ai-bench（未登记 EV-P）时间轮 4096 桶空轮 2.5 ns/tick、入轮 33.1 ns/op、25 系统分频 27.2 ns/tick；宏观 LifeEvent 20,000 群体 7.9–38.9 µs/tick；JobClaim 512 槽默认档 156.9 µs/tick（争用 95.3%）；`[原型实测·开发机]` `[原型未迁移]`。
+
+### 2.6 V3 性能/生态/灾害回归（旧 V3 + 16 章 V3 性能压测；门 M2/M4）
+
+- **目标**：C0 内容档（40 物种、≈1,000 规则容量；M-01）加载并通过 `validate()`；生态账本守恒、演替/火/留种、规则覆盖、规则求值性能与规模阀门可用；四档 × 内容档 C0/C1/C2 基准与远区积分/观察者一致性；2048²、10× 稳定、100× 尽力且如实显示。16 章 V3 同时覆盖生态/天气/灾害回归。
+- **场景设置**：512² seed 135 Continent，`--eco-run --ticks 10000 --no-towns`（25 年）；512² seed 136 雷击火灾与灾后恢复（四镇，第 2000 步雷击）；动物园沙盒（每群系一图 + 元素场）统计 `rule_hits[id]`；1024² seed 3271 用于 `--creatures 4000 --rules` 压力抽检；`v3_eco_smoke` 场景（16 章 M4/M5 引用）；性能压测四档（512²/1024²/2048²/压力档）× 内容档 C0/C1/C2，含 `v6_content_audit`（全量加载 + 2,000 tick 抽检）。初始条件：无城镇；C0 内容档；物种按 12 群系分布表投放；火/水/植被/物种账本开启。
+- **操作步骤**：`wb_headless validate-content --content C0`；`wb_data --validate --lint --stats --coverage`；`wb_headless --eco-run --seed 135 --size 512 --ticks 10000 --no-towns`；`wb_headless --smoke creature:<id>`；`wb_headless scenario v3_eco_smoke`；`wb_headless scenario --run v6_content_audit`；`wb_headless bench --profile all --content C0|C1|C2 --json`；`wb_headless --rules-test`。
+- **输入**：`demos/v3_ecology.ron`（物种投放表、火/雷击命令序列、断言）；`demos/v6_content_audit.ron`；`fixtures/zoo_biomes/`。
+- **预期可观测结果**：
+  - `validate` 0 error（L1/L2 全过）；每条 Handwritten 规则至少 1 次 `rule_hits`，未触发规则列白名单 `runtime_only` 且为空或逐条有理由；每条 `Hunt/Fear/Myth` 关键关系三组测试齐全。
+  - `balance_ok=true`、桶溢出 = 0、`closing == census`（13 列 `Ledger::check`）；每物种收支方程每 1,000 tick 核对为零；无物种爆炸或全灭（三种子 20,000 tick）；火烧尽林地后 ≥1 次留种恢复；火/天气/灾害三组（`T-HZ-01/02`、`T-WX-01`）通过。
+  - 无 NaN/panic/死锁；过程指标 `rules_evaluated_per_tick`、`ai_evals_per_tick`、`deferred_evals`、`path_requests_*`、`path_ms_p95`、`active_chunks`、`elem_active_cells`、`elem_backlog`、`alloc_per_step`、`backlog_ticks` 写入报告且在预算/DEG 触发阈值内；LOD2+ ≤2,500、LOD3 ≤24（研究稿初值，`[设计初值]`）；每年输出列（草案 04 §11.2）：人口、物种数、植被量、火次数、恢复次数。
+  - 基准报告字段齐全（14 §4.4 必填 + `BenchReport` 同名子集）；`speed_achieved`/`backlog_ticks` 如实；差距写原因不改预算。
+- **通过标准**：内容三层门禁（20 章 `CN-L1/L2/L3/SMOKE/DA/REL/PERF` 族，旧 CN-01…12 别名）通过；三组测试齐全；`eco-run` 10000 tick 无 panic；`Ledger` 13 列闭合且与 06 15 变体 `DeathCause` 映射完整（T-WG-17、C-15）；`T-WG-19/24` 等通过；`T-PF-01…08`、`T-WX-01/08`、`T-HZ-01/02/20` 通过；`C-04/GATE-07…11` 达标或差距如实登记；`INTEGRATE` 未过 `DA-11` 时默认关（fallback `DeferredSettlement`）。
+- **理论指标与原型证据**：
+  - 规则求值：目标 0.35–0.7 ms/tick、P99 ≤1.5 ms（`[设计估算]`，CR §7.2）；`4u` 常规 0.20 / 峰值 0.30 ms（`C-04/STG-4U`）；2,000 次规则查询/tick 目标 ≤0.30 ms。ai-bench 未登记原型：128 条规则 `event×tag` 位集索引 35.8 ns/query（2,000 次/tick 70.3 µs）、1024 条 80.9 ns（162 µs）、4096 条 183.5 ns（367 µs，超 0.30 ms 1.22×）；content-schema（EV-P32）20k 规则朴素查询 44.6 µs/query → 500 事件/tick 22–32 ms → 须复合倒排 + 编译 ID；效用 AI N=2000 think=1 45.1 µs；JobClaim 512 槽 156.9 µs/tick → 三者同 tick 达峰 272 µs（4u 峰值 91%、常规 136%），建议按 `C-04/DEG-05` deferred/错峰。
+  - 生态/天气/灾害：2a 常规 0.30 / 峰值 0.60 ms；天气子帽 ≤0.13 ms（错相后 P95 0.135 ms 接近未达标，平均 0.013 ms）；灾害 5 类各 1 个 P50 0.060/P95 0.120 ms、20 个 0.191/0.296 ms；`elem_backlog` 可见；`alloc_per_step.p95 == 0`（`C-04/GATE-07`，待激活）。
+  - 性能档：1024² 常规 2.32 / 峰值 4.00 ms；512² 2.00；2048² 8.00；压力 12.00（`C-04/TIER-*`）；`C-04/GATE-08` 固定工作量配额 + `path_ms_p95≤1.0 ms` 峰值上限（path-bench 未登记原型：PathQueue mixed 700 µs tick P95 0.725 ms、1000 µs P95 1.022 ms；固定 4096 扩展/tick 1.52 ms 超 0.70/1.0 → 建议 `PATH_EXPANSIONS_PER_TICK` 2000–2500 或短整跑+长分片，GAP-P17 待 09/13/R0 复核）。
+- **对应章节与验收门**：04/05/19/20/21/13/14；16 章 **V3**（门 M2/M4）。
+- **现状**：`[未运行]`（正式内核 `wb_data::validate()` / `wb_headless` 未实现）；原型 `content-schema` `[原型通过]`（EV-P29…P32，`[原型未迁移]`）；`weather-elem-bench`/`ai-bench` `[原型实测·开发机]`（未登记 EV-P，`[原型未迁移]`）；`economy-bench`/`artqa-pipeline` 结果未落盘 `[未运行]`。
+

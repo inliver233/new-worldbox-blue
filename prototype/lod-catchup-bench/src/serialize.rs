@@ -8,9 +8,10 @@ pub const MAGIC: &str = "LODW1";
 
 fn encode_one(g: &Group) -> String {
     format!(
-        "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+        "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
         g.id,
         g.pop,
+        g.pop_acc,
         g.food,
         g.mood,
         g.housing,
@@ -29,28 +30,30 @@ fn encode_one(g: &Group) -> String {
 
 fn parse_one(line: &str) -> Option<Group> {
     let t: Vec<&str> = line.split_whitespace().collect();
-    if t.len() != 15 {
+    if t.len() != 16 {
         return None;
     }
     let p = |i: usize| -> Option<i64> { t[i].parse::<i64>().ok() };
     let id = u32::try_from(p(0)?).ok()?;
     let pop = i32::try_from(p(1)?).ok()?;
-    let food = p(2)?;
-    let mood = i16::try_from(p(3)?).ok()?;
-    let housing = i32::try_from(p(4)?).ok()?;
-    let land_cap = i32::try_from(p(5)?).ok()?;
-    let r_q12 = i32::try_from(p(6)?).ok()?;
-    let food_cap = p(7)?;
-    let last_tick = u64::try_from(p(8)?).ok()?;
-    let mode = SimMode::from_u8(u8::try_from(p(9)?).ok()?)?;
-    let dirty = u8::try_from(p(10)?).ok()? != 0;
-    let revision = u32::try_from(p(11)?).ok()?;
-    let streak_hot = u8::try_from(p(12)?).ok()?;
-    let streak_cold = u8::try_from(p(13)?).ok()?;
-    let focus = u8::try_from(p(14)?).ok()? != 0;
+    let pop_acc = i32::try_from(p(2)?).ok()?;
+    let food = p(3)?;
+    let mood = i16::try_from(p(4)?).ok()?;
+    let housing = i32::try_from(p(5)?).ok()?;
+    let land_cap = i32::try_from(p(6)?).ok()?;
+    let r_q12 = i32::try_from(p(7)?).ok()?;
+    let food_cap = p(8)?;
+    let last_tick = u64::try_from(p(9)?).ok()?;
+    let mode = SimMode::from_u8(u8::try_from(p(10)?).ok()?)?;
+    let dirty = u8::try_from(p(11)?).ok()? != 0;
+    let revision = u32::try_from(p(12)?).ok()?;
+    let streak_hot = u8::try_from(p(13)?).ok()?;
+    let streak_cold = u8::try_from(p(14)?).ok()?;
+    let focus = u8::try_from(p(15)?).ok()? != 0;
     Some(Group {
         id,
         pop,
+        pop_acc,
         food,
         mood,
         housing,
@@ -124,7 +127,7 @@ pub fn decode_world(s: &str) -> Option<Vec<Group>> {
 
 /// 背景态标量编码（rtsim 表口径：仅少量标量）。
 pub fn encode_bg(bg: &BgState) -> String {
-    format!("BG1 {} {} {} {} {}", bg.id, bg.pop, bg.food, bg.mood, bg.last_tick)
+    format!("BG1 {} {} {} {} {}", bg.id, bg.pop_q12, bg.food, bg.mood, bg.last_tick)
 }
 
 pub fn decode_bg(s: &str) -> Option<BgState> {
@@ -134,7 +137,7 @@ pub fn decode_bg(s: &str) -> Option<BgState> {
     }
     Some(BgState {
         id: t[1].parse().ok()?,
-        pop: t[2].parse().ok()?,
+        pop_q12: t[2].parse().ok()?,
         food: t[3].parse().ok()?,
         mood: t[4].parse().ok()?,
         last_tick: t[5].parse().ok()?,

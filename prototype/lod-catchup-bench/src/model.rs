@@ -74,6 +74,8 @@ impl SimMode {
 pub struct Group {
     pub id: u32,
     pub pop: i32,
+    /// 人口小数余量（Q12，0..=4095）：`pop_q12 = pop * 4096 + pop_acc`，消除整数松弛的死区（gap < 4096/r 时不再停住）。
+    pub pop_acc: i32,
     /// 食物储备，Q12 定点（`1.0 食物 = 4096`）。
     pub food: i64,
     /// 情绪千分比 0..=1000。
@@ -107,27 +109,36 @@ impl Group {
     }
 }
 
-/// 背景态（L3 rtsim 表口径：只存少量标量，与活跃态字段不同但可互转）。
+/// 背景态（L3 rtsim 表口径：只存少量标量 `pop_q12/food/mood/last_tick`，与活跃态字段不同但可互转）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BgState {
     pub id: u32,
-    pub pop: i32,
+    /// 人口（Q12 单一标量：`pop * 4096 + pop_acc`）。
+    pub pop_q12: i64,
     pub food: i64,
     pub mood: i16,
     pub last_tick: u64,
 }
 
 impl Group {
-    /// 活跃态 → 背景态（降档压缩）。
+    /// 活跃态 → 背景态（降档压缩：整数 pop + 余量合并为单一 Q12 标量）。
     #[inline]
     pub fn to_bg(&self) -> BgState {
-        BgState { id: self.id, pop: self.pop, food: self.food, mood: self.mood, last_tick: self.last_tick }
+        BgState {
+            id: self.id,
+            pop_q12: self.pop as i64 * Q12 + self.pop_acc as i64,
+            food: self.food,
+            mood: self.mood,
+            last_tick: self.last_tick,
+        }
     }
 
     /// 背景态 → 活跃态写回（保留静态参数/zone 元数据；升档 `catch_up` 第 4 步的字段写回）。
     #[inline]
     pub fn write_bg(&mut self, bg: &BgState) {
-        self.pop = bg.pop;
+        let q = bg.pop_q12.max(0);
+        self.pop = (q / Q12) as i32;
+        self.pop_acc = (q % Q12) as i32;
         self.food = bg.food;
         self.mood = bg.mood;
         self.last_tick = bg.last_tick;
@@ -175,13 +186,14 @@ pub fn step_active(g: &mut Group, tick: u64, seed: u64) {
     // 2) 饥荒死亡（向上取整：任何缺口至少死 1 人，避免小群体在 0 食物下卡死）
     let famine_deaths = (shortfall + STARVE_Q12 - 1) / STARVE_Q12;
 
-    // 3) 人口几何松弛 + 饥荒死亡 + 上限钳制
-    let popt = g.popt() as i64;
-    let delta = (g.r_q12 as i64 * (popt - pop0)) / Q12;
-    let pop = (pop0 + delta - famine_deaths)
-        .clamp(0, POP_MAX as i64)
-        .min(g.housing as i64)
-        .max(0) as i32;
+    // 3) 人口几何松弛（Q12 累积：pop_q12 = pop*4096 + pop_acc，消除整数松弛死区）+ 饥荒死亡 + 上限钳制
+    let pop0_q12 = pop0 * Q12 + g.pop_acc as i64;
+    let popt_q12 = g.popt() as i64 * Q12;
+    let delta_q12 = (g.r_q12 as i64 * (popt_q12 - pop0_q12)) / Q12;
+    let cap_q12 = g.housing.min(POP_MAX).max(0) as i64 * Q12;
+    let new_q12 = (pop0_q12 + delta_q12 - famine_deaths * Q12).clamp(0, cap_q12);
+    let pop = (new_q12 / Q12) as i32;
+    let pop_acc = (new_q12 % Q12) as i32;
 
     // 4) 情绪向目标松弛
     let food_ratio = ((food * 1000) / g.food_cap.max(1)).clamp(0, 1000);
@@ -189,6 +201,7 @@ pub fn step_active(g: &mut Group, tick: u64, seed: u64) {
     let mood = (g.mood as i64 + (target - g.mood as i64) / MOOD_DIV).clamp(0, 1000) as i16;
 
     g.pop = pop;
+    g.pop_acc = pop_acc;
     g.food = food;
     g.mood = mood;
 
@@ -236,6 +249,7 @@ pub fn world_checksum(gs: &[Group]) -> u64 {
     for g in gs {
         buf.extend_from_slice(&g.id.to_le_bytes());
         buf.extend_from_slice(&g.pop.to_le_bytes());
+        buf.extend_from_slice(&g.pop_acc.to_le_bytes());
         buf.extend_from_slice(&g.food.to_le_bytes());
         buf.extend_from_slice(&g.mood.to_le_bytes());
         buf.extend_from_slice(&g.housing.to_le_bytes());
@@ -270,6 +284,7 @@ pub fn init_world(n: usize, seed: u64) -> Vec<Group> {
         out.push(Group {
             id: i as u32,
             pop: pop0,
+            pop_acc: 0,
             food,
             mood,
             housing,

@@ -238,9 +238,16 @@ pub fn run_ext_selftest(gpu: &GpuCtx, out_dir: &Path) -> Result<Vec<(String, boo
         r.encode_frame(&mut enc, &plan, &sc.runs, None);
         r.submit_and_wait(enc);
         let legacy = r.read_texture(Texel::Output, 1280, 720);
-        let ext_out = render_fixed_scene(gpu, ExtConfig::rt640(), 300, SEED, 0.5)?;
-        let (chg, n) = changed_pixels(&legacy, &ext_out);
-        add("wb48-pixel-parity-vs-legacy", chg == 0, format!("同一 300 精灵+瓦片场景：WbInstance 48B 管线 vs 现有 Instance 48B 管线输出差异像素 = {chg} / {n}"));
+        let ext_proper = render_fixed_scene(gpu, ExtConfig::rt640(), 300, SEED, 0.5)?;
+        let ext_legacyflip = render_fixed_scene_ex(gpu, ExtConfig::rt640(), 300, SEED, 0.5, true)?;
+        let (chg_legacy, n) = changed_pixels(&legacy, &ext_legacyflip);
+        let (chg_proper, _) = changed_pixels(&legacy, &ext_proper);
+        let ok = chg_legacy == 0 && chg_proper > 0;
+        add(
+            "wb48-pixel-parity-vs-legacy",
+            ok,
+            format!("同一 300 精灵+瓦片场景：WbInstance 48B 管线（复现旧管线 flip=id&1）vs 旧 Instance 管线输出差异像素 = {chg_legacy} / {n}；正确 flags（flip=vx<0）与旧管线差异 = {chg_proper}（暴露旧管线 flags 字段未接线、着色器把 sort_key 低位当 flip 的缺陷）"),
+        );
     }
 
     // 3) 4096 拆批 vs 单批逐像素一致（5000 精灵 → 2 批）

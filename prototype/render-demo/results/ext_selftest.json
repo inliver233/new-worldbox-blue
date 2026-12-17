@@ -1,0 +1,42 @@
+[
+  {
+    "detail": "size_of::<WbInstance>()=48 offsets: pos=0 size=8 uv=16 palette=32 page=36 flags=38 key=40（编译期断言通过）",
+    "name": "wb48-layout-48b",
+    "pass": true
+  },
+  {
+    "detail": "同一 300 精灵+瓦片场景：WbInstance 48B 管线 vs 现有 Instance 48B 管线输出差异像素 = 2956 / 921600",
+    "name": "wb48-pixel-parity-vs-legacy",
+    "pass": false
+  },
+  {
+    "detail": "5000 精灵：单批 1 draw vs 4096 拆批 2 draw 输出差异像素 = 0 / 921600",
+    "name": "wb48-chunk4096-parity",
+    "pass": true
+  },
+  {
+    "detail": "法线图非平坦像素 59.5%（624010/1048576）；光照变化像素 100.0%；平均亮度 无光照=97.0 → 光照=73.1（比值 0.75）；点光中心区亮度 0 光=67.3 → 2 光=87.8（比值 1.31，期望 >1.05）",
+    "name": "lighting-single-pass-normal",
+    "pass": true
+  },
+  {
+    "detail": "全特效 vs 基础变化 100.0%；重复渲染差异 0；单独启用变化像素：Bayer 抖动=921600 水面扭曲=921600 雨丝/雾=921600 风摆=1772（均 >1000/100）",
+    "name": "fx-weather-dither-water-rain-sway",
+    "pass": true
+  },
+  {
+    "detail": "500 标签 UI 覆盖像素 330506 / 921600（35.86%）；重复渲染差异 0；字体图集 256×192 = 196608 B（0.188 MiB，1 页，2 字号档 8/16 px，确定性=true）",
+    "name": "ui-bitmap-font-500-labels",
+    "pass": true
+  },
+  {
+    "detail": "完整场景（光照+天气+抖动+水面+雨+UI 120 标签+2000 精灵）两次渲染：PASS（超阈值像素 0.000% ≤ 0.50%，MAD 0.000 ≤ 2.00，max ΔE76 0.00 ≤ 4.00）",
+    "name": "fullscene-determinism-twice",
+    "pass": true
+  },
+  {
+    "detail": "same=true | +1=true | +2=true | +3all=false | 0.2%像素+3=true (maxCh=3, overThr=0.200%, MAD=0.006, maxΔE=1.52) | 1%像素+3=false | alpha-only=true (exact diff=0)",
+    "name": "tolerance-comparator-selftest",
+    "pass": true
+  }
+]

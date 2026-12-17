@@ -155,6 +155,12 @@ pub fn build_normal_map(albedo: &Image) -> Vec<u8> {
 // ---------------------------------------------------------------------------
 
 pub fn build_wb_sprites(sc: &Scene, out: &mut Vec<WbInstance>) {
+    build_wb_sprites_ex(sc, out, false);
+}
+
+/// `legacy_flip=true` 时复现旧 `Instance` 管线着色器的实际行为：旧布局 flags 字段位于 offset 38 未被
+/// 顶点属性读取，着色器把 sort_key 低 32 位的 bit0 当 flip（= id & 1）。用于与旧管线逐像素对照。
+pub fn build_wb_sprites_ex(sc: &Scene, out: &mut Vec<WbInstance>, legacy_flip: bool) {
     out.clear();
     let inv = 1.0 / ENT_PAGE_DIM as f32;
     let n = sc.order.len();
@@ -165,13 +171,14 @@ pub fn build_wb_sprites(sc: &Scene, out: &mut Vec<WbInstance>) {
         let (rx, ry, rw, rh) = atlas::entity_frame_rect(e.kind as u32, frame);
         let snap = |v: f32| v.round();
         let key = (sc.keys.get(ei as usize).copied().unwrap_or(0) as u64) << 16 | e.id as u64;
+        let flip = if legacy_flip { (e.id & 1) != 0 } else { e.vx < 0.0 };
         out.push(WbInstance {
             pos: [snap(e.x - 8.0), snap(e.y - 24.0)],
             size: [16.0, 24.0],
             uv: [rx as f32 * inv, ry as f32 * inv, (rx + rw) as f32 * inv, (ry + rh) as f32 * inv],
             palette: [0, 255, (e.flash * 255.0).clamp(0.0, 255.0) as u8, 4], // layer 4 = L4 y 排序实体
             page: 0,
-            flags: if e.vx < 0.0 { 1 } else { 0 },
+            flags: if flip { 1 } else { 0 },
             key,
         });
     }
@@ -550,10 +557,9 @@ impl ExtRenderer {
         };
         let pbr_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ext_pbr"), contents: bytemuck::bytes_of(&pbr), usage: wgpu::BufferUsages::UNIFORM });
 
-        let any_fx = cfg.weather && (cfg.rain || cfg.water || cfg.dither);
         let weather_base = WeatherParams {
             vsize: [vw as f32, vh as f32, 0.0, if cfg.dither { 1.0 } else { 0.0 }],
-            fog: if cfg.weather && any_fx { [0.45, 0.52, 0.62, 0.22] } else { [0.0, 0.0, 0.0, 0.0] },
+            fog: if cfg.weather { [0.45, 0.52, 0.62, 0.22] } else { [0.0, 0.0, 0.0, 0.0] },
             rain: [
                 if cfg.weather && cfg.rain { 1.0 } else { 0.0 },
                 if cfg.weather && cfg.water { 1.5 } else { 0.0 },
@@ -567,10 +573,15 @@ impl ExtRenderer {
         let ui_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ext_ui"), contents: bytemuck::bytes_of(&ui_params), usage: wgpu::BufferUsages::UNIFORM });
 
         // 着色器与布局
+        let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("ext-shader"), source: wgpu::ShaderSource::Wgsl(include_str!("shader_ext.wgsl").into()) });
-        let cinfo = pollster::block_on(shader.get_compilation_info());
-        for m in &cinfo.messages {
-            eprintln!("[ext shader {:?}] {:?}: {}", m.message_type, m.location, m.message);
+        if let Some(err) = pollster::block_on(guard.pop()) {
+            eprintln!("[ext shader error] {err}");
+            let cinfo = pollster::block_on(shader.get_compilation_info());
+            for m in &cinfo.messages {
+                eprintln!("[ext shader {:?}] {:?}: {}", m.message_type, m.location, m.message);
+            }
+            panic!("ext shader 编译失败");
         }
         let tex_entry = |binding: u32, dim: wgpu::TextureViewDimension| wgpu::BindGroupLayoutEntry {
             binding,
@@ -1303,6 +1314,10 @@ pub fn run_ext_bench(gpu: &GpuCtx, cfg: ExtConfig, n: usize, frames: usize, warm
 
 /// 固定场景离屏渲染一帧，返回 1280×720 RGBA（用于 B10 截图/确定性/容差比较）
 pub fn render_fixed_scene(gpu: &GpuCtx, cfg: ExtConfig, n: usize, seed: u64, time_sec: f32) -> Result<Vec<u8>, String> {
+    render_fixed_scene_ex(gpu, cfg, n, seed, time_sec, false)
+}
+
+pub fn render_fixed_scene_ex(gpu: &GpuCtx, cfg: ExtConfig, n: usize, seed: u64, time_sec: f32, legacy_flip: bool) -> Result<Vec<u8>, String> {
     let layers = scene::build_tile_layers(cfg.vres_w, cfg.vres_h);
     let mut tiles: Vec<WbInstance> = Vec::with_capacity(layers.ground.len() + layers.decor.len() + layers.overlay.len());
     for inst in &layers.ground {
@@ -1327,7 +1342,7 @@ pub fn render_fixed_scene(gpu: &GpuCtx, cfg: ExtConfig, n: usize, seed: u64, tim
     if n > 0 {
         sc.fill_keys(SortMode::Y);
         sc.sort_radix();
-        build_wb_sprites(&sc, &mut sprites);
+        build_wb_sprites_ex(&sc, &mut sprites, legacy_flip);
     }
     r.upload_sprites(&sprites);
     if cfg.ui {

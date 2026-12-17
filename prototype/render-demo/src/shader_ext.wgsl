@@ -228,7 +228,7 @@ fn fs_weather(in: FOut) -> @location(0) vec4<f32> {
     if (wp.rain.z > 0.5) {
         let b = bayer4(vec2<u32>(u32(p.x), u32(p.y))) - 0.5;
         let d = wp.vsize.w;
-        let q = floor(clamp(c.rgb * 31.0 + b * d + 0.5, 0.0, 31.0)) / 31.0;
+        let q = floor(clamp(c.rgb * 31.0 + b * d + 0.5, vec3<f32>(0.0), vec3<f32>(31.0))) / 31.0;
         c = vec4<f32>(q, c.a);
     }
     return vec4<f32>(c.rgb, 1.0);

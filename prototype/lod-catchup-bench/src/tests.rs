@@ -2,8 +2,8 @@
 //! zone 迟滞、观察者一致性、边界（pop 归零/封顶）、序列化往返。
 
 use crate::integrate::{
-    CatchUpRecord, apply_f_n, avg_pop_geom, catch_up, catch_up_exact, clamp_state, due_integrate, f_n_pop,
-    group_checksum, integrate_phase, integrate_range,
+    CatchUpRecord, apply_f_n, avg_pop_q12_geom, catch_up, catch_up_exact, clamp_state, due_integrate,
+    f_n_pop_q12, group_checksum, integrate_phase, integrate_range,
 };
 use crate::model::{
     Group, Q12, SimMode, apply_event, due_event as model_due_event, init_world, metrics, step_active, world_checksum,
@@ -20,6 +20,7 @@ fn base_group(id: u32) -> Group {
     Group {
         id,
         pop: 300,
+        pop_acc: 0,
         food: 100 * Q12,
         mood: 700,
         housing: 600,
@@ -49,9 +50,11 @@ fn f_n_1_pop_equals_active_formula() {
         (499, 500, 16),
     ];
     for &(pop0, popt, r) in &cases {
-        let active = pop0 + (r * (popt - pop0)) / 4096;
-        assert_eq!(f_n_pop(pop0, popt, r, 1), active, "case pop0={pop0} popt={popt} r={r}");
-        assert_eq!(avg_pop_geom(pop0, popt, r, 1), pop0, "avg n=1 must equal pop0");
+        let pop0_q12 = pop0 as i64 * Q12;
+        let popt_q12 = popt as i64 * Q12;
+        let active_q12 = pop0_q12 + (r as i64 * (popt_q12 - pop0_q12)) / Q12;
+        assert_eq!(f_n_pop_q12(pop0_q12, popt_q12, r, 1), active_q12, "case pop0={pop0} popt={popt} r={r}");
+        assert_eq!(avg_pop_q12_geom(pop0_q12, popt_q12, r, 1), pop0_q12, "avg n=1 must equal pop0_q12");
     }
 }
 
@@ -191,7 +194,8 @@ fn active_pop_zero_is_absorbing() {
     }
     assert_eq!(g.pop, 0);
     assert_eq!(g.food, 50 * Q12);
-    assert_eq!(g.mood, 300);
+    // 情绪收敛到 target = 300 + 700 * food/food_cap = 300 + 700*50/300 = 416
+    assert_eq!(g.mood, 416);
 }
 
 // 8. 边界：人口不超过 housing / popt 并收敛到 Popt
@@ -207,7 +211,7 @@ fn active_pop_capped_and_converges_to_popt() {
         step_active(&mut g, t, SEED);
         assert!(g.pop <= g.housing);
     }
-    assert!(g.pop >= 990, "should converge to Popt=1000, got {}", g.pop);
+    assert!(g.pop >= 999, "should converge to Popt=1000, got {}", g.pop);
     // 超上限初始值：向 popt 回落且不越界
     let mut g = base_group(1);
     g.pop = 1500;
@@ -583,9 +587,10 @@ fn bg_active_conversion_roundtrip() {
     g.mood = 654;
     g.last_tick = 987;
     g.mode = SimMode::Background;
+    g.pop_acc = 2048;
     let bg = g.to_bg();
     assert_eq!(bg.id, g.id);
-    assert_eq!(bg.pop, g.pop);
+    assert_eq!(bg.pop_q12, g.pop as i64 * Q12 + g.pop_acc as i64);
     assert_eq!(bg.food, g.food);
     assert_eq!(bg.mood, g.mood);
     assert_eq!(bg.last_tick, g.last_tick);
@@ -594,11 +599,13 @@ fn bg_active_conversion_roundtrip() {
     assert_eq!(bg, bg2);
     let mut g2 = g;
     g2.pop = 0;
+    g2.pop_acc = 0;
     g2.food = 0;
     g2.mood = 0;
     g2.last_tick = 0;
     g2.write_bg(&bg2);
     assert_eq!(g2.pop, g.pop);
+    assert_eq!(g2.pop_acc, g.pop_acc);
     assert_eq!(g2.food, g.food);
     assert_eq!(g2.mood, g.mood);
     assert_eq!(g2.last_tick, g.last_tick);
@@ -630,14 +637,16 @@ fn f_n_large_n_no_overflow_and_clamped() {
     apply_f_n(&mut g, 400, SEED);
     assert!(g.pop >= 0 && g.pop <= 100);
     assert!(g.food >= 0 && g.food <= g.food_cap);
-    assert_eq!(f_n_pop(0, 1000, 16, 100_000), 1000);
+    assert_eq!(f_n_pop_q12(0, 1000 * Q12, 16, 100_000), 1000 * Q12);
     // clamp_state 兜底
     let mut g = base_group(2);
     g.pop = -5;
+    g.pop_acc = 99999;
     g.food = -1;
     g.mood = 5000;
     assert!(clamp_state(&mut g));
     assert_eq!(g.pop, 0);
+    assert_eq!(g.pop_acc, 4095);
     assert_eq!(g.food, 0);
     assert_eq!(g.mood, 1000);
 }
