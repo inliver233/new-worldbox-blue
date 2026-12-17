@@ -103,3 +103,5 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 - **D33（U33）主进程职能边界**：主进程只做规划 / 分配 / 裁决 / 确认；合并、门禁、状态文件维护、清理、检查审核、文档收尾等一切杂活全部交子进程执行（如 state steward、merge runner），主进程只确认结果。
 - **D34（U34，现行）进程上限**：总进程上限 38（含主进程）= 子进程最多 **37**；`C:/Users/inliver/.claude/settings.json` 与项目 `.claude/settings.local.json` 的 `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` / `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` = **37**。主进程按 37 槽位调度，优先保留编码 / 审校 / 合并等关键任务，关闭不必要的子进程、减少非必要支线；D29/D32「在飞 ≥48」指标作废。
 - **D35（U35）双仓 token 推送**：文档仓 `new-worldbox-blue`（main）与游戏仓 `new-worldbox-game`（main）每个批次 / 合并后都要用 token 推送（`workspace/scripts/push_github.sh` / `push_game_github.sh`）；token 仅从 `E:/新worldbox项目调查/.secrets/gh_token.txt` 读入进程环境变量，不落盘 / 不入库 / 不打印 / 不写 `.git/config` 或日志；推送后记录 hash 与结果。
+- **D36（U36）完整游戏开发需求总账**：开发需求（功能 / 页面 / UI / 画面 / 美术 / 音频 / 玩法循环）必须持续对照 `synthesis/blueprint/GAME_DEV_REQUIREMENTS.md`（UI-SCR-01…20、功能清单、美术/音频/玩法、实现对照、缺口派发优先级）；每轮状态同步更新需求状态并派发缺口任务，不得只推进内核而遗忘完整游戏功能与页面/UI/画面要求。
+- **D37（U37）目的导向**：一切模块 / 调研 / 审校 / IDEAS 都服务于**最终做成一个完整、好玩、高质量的游戏**；学习开源项目只是手段。每轮规划必须对照 `GAME_DEV_REQUIREMENTS.md` 与 V0–V4 里程碑检查整体需求是否有遗漏或偏离。

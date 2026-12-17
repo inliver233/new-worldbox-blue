@@ -17,6 +17,8 @@
 | U33 / D33 | `用户全部指令记录.md`（+ 副本 `E:/新worldbox项目调查/用户全部指令记录.md`）、`workspace/state/directives.csv`、`CLAUDE.md` §九 | 主进程只做规划/分配/裁决/确认；合并、门禁、状态文件维护、清理、检查审核、文档收尾等全部交子进程执行，主进程确认结果 |
 | U34 / D34 | 同上 | 总进程上限 38（含主进程）= 子进程最多 **37**；关闭不必要的子进程；主进程按 37 槽位调度，优先保留编码/审校/合并等关键任务，减少非必要支线；D29/D32「在飞 ≥48」指标作废 |
 | U35 / D35 | 同上（追加） | 文档仓 `new-worldbox-blue` main 与游戏仓 `new-worldbox-game` main 每个批次/合并后都要用 token 推送；token 仅从 `.secrets/gh_token.txt` 读入环境变量，不落盘/不入库/不打印/不写 `.git/config` 或日志；推送后记录 hash 与结果 |
+| U36 / D36 | 同上（追加） | 完整游戏开发需求（功能/页面/UI/画面/美术/音频/玩法）持续对照 `synthesis/blueprint/GAME_DEV_REQUIREMENTS.md`（UI-SCR-01…20 等）；每轮同步需求状态与缺口派发 |
+| U37 / D37 | 同上（追加） | 一切模块/调研/审校/IDEAS 服务于最终做成完整、好玩、高质量的游戏；学习开源项目只是手段；每轮规划对照 `GAME_DEV_REQUIREMENTS.md` 与 V0–V4 里程碑检查遗漏/偏离。已在 `GAME_DEV_REQUIREMENTS.md` 顶部写入「目的声明」 |
 
 - U32/D32 已在盘上（`用户全部指令记录.md` 与 `directives.csv` 均已有），未重复追加；仅在 `CLAUDE.md` D32 行标注"已由 D34 取代上限"。
 - `directives.csv` 追加 `D33`、`D34` 两行。
@@ -84,6 +86,8 @@
 - 删除临时文件 `synthesis/qa/.audit-r3-stdout.txt`（未跟踪的 stdout 捕获）。
 - `.gitignore` 追加：`prototype/artqa-pipeline/out/_tmp/`、`prototype/*/out/_tmp/`、`synthesis/qa/.audit-*-stdout.txt`。
 - 仓库外 `E:/新worldbox项目调查/_tmp_r2a/`（audit.json/audit.err 临时目录）不在 docs 仓库内，未动，仅记录。
+- **误拼目录清理（U36 核对）**：node 遍历 `E:/` 发现 `E:/新世界box项目调查/`（20:54 被误建，内含 `参考项目/synthesis/blueprint/GAME_DEV_REQUIREMENTS.md`，与正确路径文件内容一致/cmp SAME，8410 B）。首次 `fs.rmSync(recursive,force)` 后目录仍存在（疑似目录句柄占用），改用 `unlinkSync` 逐文件 + `rmdirSync` 逐级删除成功，`exists=false`；复核 `E:/` 下已无其他 `新worldbox项目调查` 变体（`worldbox`、`worldbox-research`、`worldbox-审查` 为既有其他项目/资料目录，未动）。
+- **M-14 记录**：已按主进程裁决追加到 `synthesis/blueprint/SHARED_CONTEXT.md` §15（blake3 单源 `wb_core::blake3`、哈希纯类型单源 `wb_api`/实现单源 `wb_world::hash`、18C/HeatSources 以 R0 v0.3.2 为准、19 章 2b 超预算差距处置）；27 章台账同步留给主进程/相应子进程。
 - 说明：本轮期间多个子进程仍在写文档/原型/QA 文件，`git add -A` 一并快照了当时盘上的合法新增产物（未包含巨型临时文件）。
 
 ## 7. 门禁与已知限制

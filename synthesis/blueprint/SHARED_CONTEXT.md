@@ -164,3 +164,12 @@
 - **下一步**：派发扩展调研《多尺度世界/连续缩放/不可见点计算》（网络检索成熟实现与算法），产出 `ext-research-multiscale-world-zoom.md`（≥15 条可采纳项 MS-01…/开放问题），并在 render-ext/wb_render 原型中补连续缩放验证；不阻塞当前 I1–I3 合并与 R2。
 
 - **M-11 性质声明（用户补充 U27）**：本条是**思想/方向性提案**，不是硬性要求；按流程评估（证据/原型/预算/审校），可部分采纳、延后或驳回并记录理由；与现行 R0 冻结档冲突时以 R0 为准，R3/扩展调研给出结论后再裁决是否进入主线。
+
+## 15. 主进程裁决 · 哈希单源与元素/存档口径（M-14，2026-12-18；依据 R2 E 组 E2-01 与 i1-wbhash 审校）
+
+- **① blake3 单源** = `wb_core::blake3`（i1-wbblake3 `af70113`，官方 105 向量、~900 MiB/s）；`wb_world::hash` 与 `wb_save` 的临时/自写哈希在合并时统一改引 `wb_core::blake3`，删除重复实现（过渡期允许存在但须标注待切换）。
+- **② 哈希纯类型单源** = `wb_api`（`StateHash`/`PartsHash`/`HashCadence`/`FirstDivergence` 等）；**实现单源** = `wb_world::hash`（`world_hash`/`StateHash` 增量缓存/`HashCadence` 调度逻辑）；`wb_save` 只引用 `wb_world::hash`（或 `wb_api` 类型），不再自建同名 `HashCadence`/`StateHash`。`world_hash` 全图默认每 400 tick 或命令驱动、`StateHash` 每 50 tick（M-08-2）。
+- **③ 18C / HeatSources 存档段**：以 R0 v0.3.2（apply-master-rulings-r2 在写）为准——`HeatSources` → 18C；`ElemChunkRec`/`FieldBlockRec`/`BridgeRec` + `elem_backlog_cursor` 入 18C/`chunks_state`。
+- **④ 19 章 2b 超预算**（64k dense 4.96 ms vs 0.25/0.50 ms）为已知差距：默认活跃元素上限 16k + 分块轮转/欠账 + DEG 降级；64k 仅压力测试，R0 v0.3.2/v0.4 按实测重估预算（暂不改冻结数字，标待裁）。
+- 落点：27 章台账同步登记；相关实现任务（i1-wbhash / i1-wbblake3 / i4-wbsave / 19 章 2b 优化）按此执行。
+
