@@ -12,7 +12,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use crate::rng::{derive_seed, splitmix64, Hasher, Rng, WorldSeed};
+use crate::rng::{Hasher, Rng, WorldSeed, derive_seed, splitmix64};
 use crate::util::stats_full;
 
 pub const SYS_LIFE_EVENT: u16 = 0x0073;
@@ -238,13 +238,21 @@ impl MacroLife {
 }
 
 /// 全量扫描基线：20,000 组 × 3 类事件概率判定/tick（千分比整数门）。
-pub fn macro_fullscan_baseline(groups: &mut [Group], tick: u64, seed: WorldSeed) -> (u64, u64, u64) {
+pub fn macro_fullscan_baseline(
+    groups: &mut [Group],
+    tick: u64,
+    seed: WorldSeed,
+) -> (u64, u64, u64) {
     let mut births = 0u64;
     let mut deaths = 0u64;
     let mut migrations = 0u64;
     let n = groups.len();
     for i in 0..n {
-        let h = splitmix64(seed.0 ^ tick.wrapping_mul(0xBF58_476D_1CE4_E5B9) ^ (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let h = splitmix64(
+            seed.0
+                ^ tick.wrapping_mul(0xBF58_476D_1CE4_E5B9)
+                ^ (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+        );
         if h % 1000 < 5 {
             groups[i].count += 1;
             births += 1;
@@ -269,12 +277,12 @@ pub fn macro_fullscan_baseline(groups: &mut [Group], tick: u64, seed: WorldSeed)
 pub struct LifeDef {
     pub id: u8,
     pub name: &'static str,
-    pub cadence: u16,   // 100 季 / 400 年
+    pub cadence: u16, // 100 季 / 400 年
     pub age_lo: u16,
     pub age_hi: u16,
     pub req_status: u8, // 0 any, 1 single, 2 married, 3 employed
     pub cooldown: u16,
-    pub mutex_bit: u8,  // 0 = 无互斥
+    pub mutex_bit: u8, // 0 = 无互斥
     pub base_q12: i16,
     pub importance: u8,
     pub cons: [u8; 5],
@@ -312,30 +320,318 @@ impl LifeDef {
 }
 
 pub const LIFE_DEFS: [LifeDef; 24] = [
-    LifeDef::new(0, "court", 100, 16, 60, 1, 1600, 1, 614, 35, [0, 1, 2, 3, 4]),
-    LifeDef::new(1, "marry", 100, 16, 60, 1, 1600, 2, 614, 70, [0, 1, 2, 3, 4]),
-    LifeDef::new(2, "divorce", 100, 16, 80, 2, 1200, 0, 400, 60, [5, 6, 3, 4, 1]),
-    LifeDef::new(3, "have_child", 40, 16, 50, 2, 400, 0, 700, 60, [7, 8, 3, 2, 1]),
-    LifeDef::new(4, "apprentice", 100, 12, 19, 1, 800, 0, 600, 45, [9, 3, 2, 4, 1]),
-    LifeDef::new(5, "graduate", 100, 12, 25, 1, 400, 0, 800, 40, [9, 10, 3, 2, 1]),
-    LifeDef::new(6, "start_job", 100, 16, 65, 0, 400, 0, 700, 30, [11, 12, 3, 2, 1]),
-    LifeDef::new(7, "promote", 400, 18, 65, 3, 400, 0, 600, 45, [9, 13, 3, 4, 1]),
-    LifeDef::new(8, "quit_job", 100, 16, 65, 3, 400, 0, 400, 30, [14, 15, 3, 2, 1]),
-    LifeDef::new(9, "retire", 400, 55, 100, 0, 800, 0, 800, 35, [16, 17, 3, 2, 1]),
-    LifeDef::new(10, "inherit", 100, 16, 80, 0, 0, 0, 900, 55, [18, 3, 2, 4, 1]),
-    LifeDef::new(11, "move_out", 100, 16, 40, 1, 400, 0, 600, 45, [19, 3, 2, 4, 1]),
-    LifeDef::new(12, "migrate", 100, 16, 70, 0, 800, 0, 500, 60, [20, 8, 3, 2, 1]),
-    LifeDef::new(13, "scout", 100, 18, 55, 0, 400, 0, 400, 25, [9, 21, 3, 2, 1]),
-    LifeDef::new(14, "found_settlement", 100, 20, 60, 0, 1600, 0, 800, 70, [22, 9, 3, 4, 1]),
-    LifeDef::new(15, "convert_faith", 100, 16, 80, 0, 800, 0, 400, 45, [23, 1, 3, 2, 4]),
-    LifeDef::new(16, "pilgrimage", 400, 16, 80, 0, 400, 0, 400, 30, [23, 16, 3, 2, 1]),
-    LifeDef::new(17, "join_army", 100, 16, 45, 0, 400, 0, 500, 35, [9, 21, 3, 2, 1]),
-    LifeDef::new(18, "befriend", 100, 16, 80, 0, 400, 0, 600, 30, [24, 1, 3, 2, 4]),
-    LifeDef::new(19, "feud", 400, 16, 80, 0, 400, 0, 500, 50, [25, 15, 3, 2, 1]),
-    LifeDef::new(20, "guild_join", 400, 16, 60, 0, 400, 0, 500, 30, [9, 26, 3, 2, 1]),
-    LifeDef::new(21, "office_appoint", 400, 25, 70, 0, 800, 0, 600, 65, [27, 13, 3, 4, 1]),
-    LifeDef::new(22, "be_routed", 100, 16, 60, 0, 200, 0, 300, 40, [21, 28, 3, 2, 1]),
-    LifeDef::new(23, "build_home", 100, 18, 60, 1, 400, 0, 600, 45, [12, 2, 3, 4, 1]),
+    LifeDef::new(
+        0,
+        "court",
+        100,
+        16,
+        60,
+        1,
+        1600,
+        1,
+        614,
+        35,
+        [0, 1, 2, 3, 4],
+    ),
+    LifeDef::new(
+        1,
+        "marry",
+        100,
+        16,
+        60,
+        1,
+        1600,
+        2,
+        614,
+        70,
+        [0, 1, 2, 3, 4],
+    ),
+    LifeDef::new(
+        2,
+        "divorce",
+        100,
+        16,
+        80,
+        2,
+        1200,
+        0,
+        400,
+        60,
+        [5, 6, 3, 4, 1],
+    ),
+    LifeDef::new(
+        3,
+        "have_child",
+        40,
+        16,
+        50,
+        2,
+        400,
+        0,
+        700,
+        60,
+        [7, 8, 3, 2, 1],
+    ),
+    LifeDef::new(
+        4,
+        "apprentice",
+        100,
+        12,
+        19,
+        1,
+        800,
+        0,
+        600,
+        45,
+        [9, 3, 2, 4, 1],
+    ),
+    LifeDef::new(
+        5,
+        "graduate",
+        100,
+        12,
+        25,
+        1,
+        400,
+        0,
+        800,
+        40,
+        [9, 10, 3, 2, 1],
+    ),
+    LifeDef::new(
+        6,
+        "start_job",
+        100,
+        16,
+        65,
+        0,
+        400,
+        0,
+        700,
+        30,
+        [11, 12, 3, 2, 1],
+    ),
+    LifeDef::new(
+        7,
+        "promote",
+        400,
+        18,
+        65,
+        3,
+        400,
+        0,
+        600,
+        45,
+        [9, 13, 3, 4, 1],
+    ),
+    LifeDef::new(
+        8,
+        "quit_job",
+        100,
+        16,
+        65,
+        3,
+        400,
+        0,
+        400,
+        30,
+        [14, 15, 3, 2, 1],
+    ),
+    LifeDef::new(
+        9,
+        "retire",
+        400,
+        55,
+        100,
+        0,
+        800,
+        0,
+        800,
+        35,
+        [16, 17, 3, 2, 1],
+    ),
+    LifeDef::new(
+        10,
+        "inherit",
+        100,
+        16,
+        80,
+        0,
+        0,
+        0,
+        900,
+        55,
+        [18, 3, 2, 4, 1],
+    ),
+    LifeDef::new(
+        11,
+        "move_out",
+        100,
+        16,
+        40,
+        1,
+        400,
+        0,
+        600,
+        45,
+        [19, 3, 2, 4, 1],
+    ),
+    LifeDef::new(
+        12,
+        "migrate",
+        100,
+        16,
+        70,
+        0,
+        800,
+        0,
+        500,
+        60,
+        [20, 8, 3, 2, 1],
+    ),
+    LifeDef::new(
+        13,
+        "scout",
+        100,
+        18,
+        55,
+        0,
+        400,
+        0,
+        400,
+        25,
+        [9, 21, 3, 2, 1],
+    ),
+    LifeDef::new(
+        14,
+        "found_settlement",
+        100,
+        20,
+        60,
+        0,
+        1600,
+        0,
+        800,
+        70,
+        [22, 9, 3, 4, 1],
+    ),
+    LifeDef::new(
+        15,
+        "convert_faith",
+        100,
+        16,
+        80,
+        0,
+        800,
+        0,
+        400,
+        45,
+        [23, 1, 3, 2, 4],
+    ),
+    LifeDef::new(
+        16,
+        "pilgrimage",
+        400,
+        16,
+        80,
+        0,
+        400,
+        0,
+        400,
+        30,
+        [23, 16, 3, 2, 1],
+    ),
+    LifeDef::new(
+        17,
+        "join_army",
+        100,
+        16,
+        45,
+        0,
+        400,
+        0,
+        500,
+        35,
+        [9, 21, 3, 2, 1],
+    ),
+    LifeDef::new(
+        18,
+        "befriend",
+        100,
+        16,
+        80,
+        0,
+        400,
+        0,
+        600,
+        30,
+        [24, 1, 3, 2, 4],
+    ),
+    LifeDef::new(
+        19,
+        "feud",
+        400,
+        16,
+        80,
+        0,
+        400,
+        0,
+        500,
+        50,
+        [25, 15, 3, 2, 1],
+    ),
+    LifeDef::new(
+        20,
+        "guild_join",
+        400,
+        16,
+        60,
+        0,
+        400,
+        0,
+        500,
+        30,
+        [9, 26, 3, 2, 1],
+    ),
+    LifeDef::new(
+        21,
+        "office_appoint",
+        400,
+        25,
+        70,
+        0,
+        800,
+        0,
+        600,
+        65,
+        [27, 13, 3, 4, 1],
+    ),
+    LifeDef::new(
+        22,
+        "be_routed",
+        100,
+        16,
+        60,
+        0,
+        200,
+        0,
+        300,
+        40,
+        [21, 28, 3, 2, 1],
+    ),
+    LifeDef::new(
+        23,
+        "build_home",
+        100,
+        18,
+        60,
+        1,
+        400,
+        0,
+        600,
+        45,
+        [12, 2, 3, 4, 1],
+    ),
 ];
 
 #[derive(Clone, Debug)]
@@ -362,11 +658,11 @@ pub struct Person {
 #[inline]
 fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
     match kind {
-        0 => 2800 + (h % 1200) as i32,                 // not_kin
-        1 => (p.social as i32 * 4).min(4096),          // social_norm
-        2 => (p.wealth as i32 * 3 + 800).min(4096),    // wealth_fit
-        3 => 1800 + ((h >> 8) % 2000) as i32,          // agree_fit
-        4 => 2000 + ((h >> 16) % 1800) as i32,         // approval
+        0 => 2800 + (h % 1200) as i32,              // not_kin
+        1 => (p.social as i32 * 4).min(4096),       // social_norm
+        2 => (p.wealth as i32 * 3 + 800).min(4096), // wealth_fit
+        3 => 1800 + ((h >> 8) % 2000) as i32,       // agree_fit
+        4 => 2000 + ((h >> 16) % 1800) as i32,      // approval
         5 => {
             if p.married {
                 1200 + ((h >> 4) % 1500) as i32
@@ -374,7 +670,7 @@ fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
                 -1
             }
         }
-        6 => 2500 + ((h >> 12) % 1400) as i32,         // trust
+        6 => 2500 + ((h >> 12) % 1400) as i32, // trust
         7 => {
             if p.health < 250 {
                 0
@@ -382,12 +678,12 @@ fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
                 (p.health as i32 * 4).min(4096)
             }
         }
-        8 => 1500 + ((h >> 20) % 2000) as i32,         // food
-        9 => (p.skill as i32 * 4).min(4096),           // skill
-        10 => 2000 + ((h >> 24) % 1800) as i32,        // mentor
-        11 => 1800 + (p.skill as i32 * 2).min(2000),   // job_fit
-        12 => 1500 + ((h >> 28) % 2000) as i32,        // dist
-        13 => 2200 + ((h >> 32) % 1600) as i32,        // loyalty
+        8 => 1500 + ((h >> 20) % 2000) as i32,       // food
+        9 => (p.skill as i32 * 4).min(4096),         // skill
+        10 => 2000 + ((h >> 24) % 1800) as i32,      // mentor
+        11 => 1800 + (p.skill as i32 * 2).min(2000), // job_fit
+        12 => 1500 + ((h >> 28) % 2000) as i32,      // dist
+        13 => 2200 + ((h >> 32) % 1600) as i32,      // loyalty
         14 => {
             if p.social < 200 {
                 0
@@ -395,7 +691,7 @@ fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
                 2500 + ((h >> 36) % 1200) as i32
             }
         }
-        15 => (p.wealth as i32 * 2 + 1000).min(4096),  // wage
+        15 => (p.wealth as i32 * 2 + 1000).min(4096), // wage
         16 => {
             if p.age < 55 {
                 -1
@@ -410,8 +706,8 @@ fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
                 (p.health as i32 * 4).min(4096)
             }
         }
-        18 => 2400 + ((h >> 40) % 1500) as i32,        // heir
-        19 => 2000 + ((h >> 44) % 1800) as i32,        // capacity
+        18 => 2400 + ((h >> 40) % 1500) as i32, // heir
+        19 => 2000 + ((h >> 44) % 1800) as i32, // capacity
         20 => {
             if p.wealth < 250 {
                 0
@@ -419,8 +715,8 @@ fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
                 2000 + ((h >> 48) % 1800) as i32
             }
         }
-        21 => (p.courage as i32 * 4).min(4096),        // risk
-        22 => 2000 + ((h >> 52) % 1900) as i32,        // colony
+        21 => (p.courage as i32 * 4).min(4096), // risk
+        22 => 2000 + ((h >> 52) % 1900) as i32, // colony
         23 => {
             if !p.has_faith {
                 0
@@ -428,7 +724,7 @@ fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
                 (p.piety as i32 * 4).min(4096)
             }
         }
-        24 => 1800 + ((h >> 56) % 2000) as i32,        // contact
+        24 => 1800 + ((h >> 56) % 2000) as i32, // contact
         25 => {
             if !p.has_enemy {
                 -1
@@ -436,9 +732,9 @@ fn cons_eval(kind: u8, p: &Person, h: u64) -> i32 {
                 2200 + ((h >> 60) % 1700) as i32
             }
         }
-        26 => 1600 + ((h >> 2) % 2000) as i32,         // guild
-        27 => 2000 + ((h >> 6) % 1900) as i32,         // office
-        28 => 1200 + ((h >> 10) % 1500) as i32,        // morale
+        26 => 1600 + ((h >> 2) % 2000) as i32,  // guild
+        27 => 2000 + ((h >> 6) % 1900) as i32,  // office
+        28 => 1200 + ((h >> 10) % 1500) as i32, // morale
         _ => 2000,
     }
 }
@@ -478,7 +774,9 @@ impl NamedLife {
                 mutex_until: 0,
                 children: ((h >> 18) % 4) as u8,
             });
-            phase.push((derive_seed(seed, SYS_LIFE_EVENT, i as u64, 0, SALT_NAMED_PHASE) % 100) as u16);
+            phase.push(
+                (derive_seed(seed, SYS_LIFE_EVENT, i as u64, 0, SALT_NAMED_PHASE) % 100) as u16,
+            );
         }
         NamedLife {
             last_def: vec![[u32::MAX; 24]; n],
@@ -498,7 +796,9 @@ impl NamedLife {
         if p.last_event_tick != u32::MAX && tick.wrapping_sub(p.last_event_tick) < 100 {
             return;
         }
-        let hbase = splitmix64(seed.0 ^ (pid as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x4C49_4645_0000_0000);
+        let hbase = splitmix64(
+            seed.0 ^ (pid as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x4C49_4645_0000_0000,
+        );
         let mut cand_ids = [0u8; 24];
         let mut cand_p = [0i32; 24];
         let mut ncand = 0usize;
@@ -520,7 +820,10 @@ impl NamedLife {
             if last_di != u32::MAX && tick.wrapping_sub(last_di) < def.cooldown as u32 {
                 continue;
             }
-            if def.mutex_bit != 0 && p.mutex_until > tick && (p.mutex_mask & (1 << def.mutex_bit)) != 0 {
+            if def.mutex_bit != 0
+                && p.mutex_until > tick
+                && (p.mutex_mask & (1 << def.mutex_bit)) != 0
+            {
                 continue;
             }
             // 2) 考虑项：带否决的算术平均（base 计 1 项）
@@ -559,7 +862,13 @@ impl NamedLife {
         for k in 0..ncand {
             total += cand_p[k];
         }
-        let mut rng = Rng::new(seed, SYS_LIFE_EVENT, pid as u64, tick as u64, SALT_NAMED_RNG);
+        let mut rng = Rng::new(
+            seed,
+            SYS_LIFE_EVENT,
+            pid as u64,
+            tick as u64,
+            SALT_NAMED_RNG,
+        );
         let r = rng.below(total as u64) as i32;
         let mut acc = 0i32;
         let mut chosen = ncand - 1;
@@ -595,7 +904,9 @@ impl NamedLife {
             "convert_faith" | "pilgrimage" => per.has_faith = true,
             "befriend" => per.social = (per.social + 30).min(1000),
             "feud" => per.has_enemy = true,
-            "migrate" | "move_out" | "found_settlement" => per.wealth = per.wealth.saturating_sub(20),
+            "migrate" | "move_out" | "found_settlement" => {
+                per.wealth = per.wealth.saturating_sub(20)
+            }
             _ => {}
         }
     }
@@ -621,7 +932,9 @@ impl NamedLife {
 
 pub fn run() {
     let seed = WorldSeed(0x5EED_A1BE_0000_0005);
-    println!("## life：宏观 LifeEvent 加权抽样（20,000 统计群体）+ 具名个体 LifeEvent（2,000 人 × 24 def）");
+    println!(
+        "## life：宏观 LifeEvent 加权抽样（20,000 统计群体）+ 具名个体 LifeEvent（2,000 人 × 24 def）"
+    );
 
     // --- 宏观：E = 100 / 250 / 500 ---
     let mut macro100_median = 1.0f64;
@@ -739,5 +1052,8 @@ pub fn run() {
         .map(|(i, d)| (d.name, named.hits[i]))
         .filter(|(_, c)| *c > 0)
         .collect();
-    println!("[life] named 命中分布（前 12）: {:?}", &top[..top.len().min(12)]);
+    println!(
+        "[life] named 命中分布（前 12）: {:?}",
+        &top[..top.len().min(12)]
+    );
 }

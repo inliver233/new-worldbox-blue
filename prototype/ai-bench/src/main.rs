@@ -44,7 +44,10 @@ fn host_info() -> String {
             let logical = std::thread::available_parallelism()
                 .map(|n| n.get())
                 .unwrap_or(0);
-            format!("CPU={cpu} | logical={logical} | OS={}", std::env::consts::OS)
+            format!(
+                "CPU={cpu} | logical={logical} | OS={}",
+                std::env::consts::OS
+            )
         }
     }
 }
@@ -101,5 +104,8 @@ fn main() {
         println!();
         world::run();
     }
-    println!("\n=== 全部完成，总耗时 {:.2} s ===", t_all.elapsed().as_secs_f64());
+    println!(
+        "\n=== 全部完成，总耗时 {:.2} s ===",
+        t_all.elapsed().as_secs_f64()
+    );
 }

@@ -11,7 +11,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use crate::rng::{splitmix64, Hasher, WorldSeed};
+use crate::rng::{Hasher, WorldSeed, splitmix64};
 use crate::util::stats_full;
 
 pub const WORLD_W: u32 = 1024;
@@ -47,9 +47,7 @@ pub struct ClaimReq {
 
 #[inline]
 pub fn claim_score(priority_class: u8, natural: i16, wait_ticks: u32, dist: u16) -> i32 {
-    priority_class as i32 * 1_000_000
-        + natural as i32 * 1000
-        + wait_ticks.min(600) as i32 * 10
+    priority_class as i32 * 1_000_000 + natural as i32 * 1000 + wait_ticks.min(600) as i32 * 10
         - dist as i32 * 8
 }
 
@@ -206,7 +204,11 @@ impl JobBoard {
                 }
             }
         }
-        if f2 { Some((bsi, bd as u16, true)) } else { None }
+        if f2 {
+            Some((bsi, bd as u16, true))
+        } else {
+            None
+        }
     }
 
     /// 直接扫描全表（对照用；与 `find_slot` 结果应完全一致）。
@@ -283,7 +285,9 @@ impl JobBoard {
         let holder = s.holder;
         s.holder = NO_SLOT;
         self.releases += 1;
-        if (holder as usize) < self.agent_slot.len() && self.agent_slot[holder as usize] == si as u32 {
+        if (holder as usize) < self.agent_slot.len()
+            && self.agent_slot[holder as usize] == si as u32
+        {
             self.agent_slot[holder as usize] = NO_SLOT;
         }
         if s.kind == 0 {
@@ -483,7 +487,9 @@ fn run_scenario(
 
 pub fn run() {
     let seed = WorldSeed(0x5EED_A1BE_0000_0003);
-    println!("## jobs：JobClaim / Reservation（512 稀疏工作位；空间网格 16×16 桶；裁决 (score desc, id asc)）");
+    println!(
+        "## jobs：JobClaim / Reservation（512 稀疏工作位；空间网格 16×16 桶；裁决 (score desc, id asc)）"
+    );
 
     // --- 搜索微基准：空间网格 vs 直接扫描（全部可用）---
     let board = JobBoard::new(512, seed);
@@ -546,7 +552,11 @@ pub fn run() {
                     o.claims as f64 / ticks,
                     o.releases as f64 / ticks,
                     contention,
-                    if o.reqs_total > 0 { o.failed as f64 / o.reqs_total as f64 * 100.0 } else { 0.0 },
+                    if o.reqs_total > 0 {
+                        o.failed as f64 / o.reqs_total as f64 * 100.0
+                    } else {
+                        0.0
+                    },
                     o.skipped as f64 / ticks,
                     o.active,
                     o.fallbacks

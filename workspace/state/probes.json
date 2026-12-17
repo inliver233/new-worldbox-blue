@@ -629,7 +629,8 @@
     {
       "id": "ext",
       "probe": "ext_art_asset_sources",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:36:47.708Z"
     },
     {
       "id": "qa",
@@ -735,6 +736,11 @@
       "id": "prototype",
       "probe": "prototype_net_loopback_bench",
       "agent": "af3eac89a5bad1955",
+      "status": "dispatched"
+    },
+    {
+      "id": "qa",
+      "probe": "demo_validation_sync",
       "status": "dispatched"
     }
   ]

@@ -1,0 +1,75 @@
+835: **MUST 验收项**（每条对应测试 ID 与命令；未运行的一律标 `[未运行]`，不得写成已通过）：
+836: 
+837: | ID | 验收项 | 验收方式 / 测试 ID | 门槛 |
+838: |---|---|---|---|
+839: | A-02-01 | crate 依赖方向与禁止依赖（13 active + 1 reserved） | `T-02-01`：`cargo tree -p wb_sim`/`-p wb_render`、`cargo tree --workspace` 断言全仓无 `wb_script`（`C-03/CRATE-15`、`〔R0:C-04/GATE-02〕`/`GATE-13`）；CI 脚本 | 命中禁用 crate 或出现 `wb_script` 即 FAIL |
+840: | A-02-02 | 每格 16 B 热层与偏移 | `T-02-02`：`cargo test -p wb_world`（03 定义的 `size_of::<TerrainBase>() == 16`、`align_of == 4`、`offset_of!` 表；`〔R0:C-01/INV-01〕`） | 编译期断言通过 |
+841: | A-02-03 | 8 阶段顺序与发布子步 | `T-02-03`：`wb_headless replay` 阶段 checksum/日志顺序断言（阶段枚举与 `〔R0:C-02/STAGE-01〕` 一致） | 顺序与 R0 完全一致 |
+842: | A-02-04 | 线程无关确定性（L1） | `T-02-04`：`wb_headless replay --seed 3271 --ticks 2000 --compare-threads 1,8`（同构建、同 `data_hash`） | 两次 `world_hash` 逐字节相同 |
+843: | A-02-05 | `f32` 不进裁决/`world_hash` | `T-02-05`：`rg`/`clippy::disallowed_methods` 扫描 + `hash_quantized_f32_forbidden` 单测 + 查表 vs `libm` 对拍 | 扫描 0 命中；对拍容差通过 |
+844: | A-02-06 | 并行结果与串行一致 | `T-02-06`：阶段 2/3/4 并行 vs 串行同输入哈希对拍（原型 EV-P16 已证 CA 纯局部规则，`[原型未迁移]`） | 逐字节一致 |
+845: | A-02-07 | 固定工作量预算状态机 | `T-02-07`：同一 tick 计数下 1 线程与 8 线程的完成工作量与结果一致；墙钟改变不改变完成 tick | 一致；墙钟仅遥测 |
+846: | A-02-08 | `SystemId` 唯一/区间 | `T-02-08`：`cargo test -p wb_core` 断言常量全大写、唯一、落在合法区间、保留区未被占用 | 通过 |
+847: | A-02-09 | 类型登记簿唯一性 | `T-02-09`：R2 脚本比对 `struct Chunk`/`CellFields`/`Fauna`/`Where`/`DeathCause`/`SystemId::` 定义处 | 除 owner 章外无第二定义 |
+848: | A-02-10 | 命令去重/作废与快照差量 | `T-02-10`：重复 `seq` 返回 `Duplicate(seq)`；`epoch` 失效；`prev_seq != applied` 触发完整快照；三缓冲无撕裂 | 用例通过 |
+849: | A-02-11 | 内容校验门禁 | `T-02-11`：`wb_data` 单测——继承环检测、未知字段严格失败、`--mods.lax` 告警、引用不可达、`schema_version` 不兼容、`data_hash` 跨平台一致（Linux+Windows） | 全部用例通过 |
+850: | A-02-12 | 分频注册表唯一来源 | `T-02-12`：grep 代码/文档无散落 `tick % N` 业务逻辑；`freq.ron` 与 `〔R0:C-02/STAGE-01〕`–`〔R0:C-02/STAGE-08〕`/SYS 一致；相位分组存储布局断言 | 0 违规 |
+851: | A-02-13 | 无 unsafe 与工具链锁定 | `T-02-13`：`rg "unsafe"` 在工作区 crate 为 0（除 dev harness）；`rust-toolchain.toml`、`Cargo.lock` 存在且版本一致 | 通过 |
+852: | A-02-14 | 视图只读边界 | `T-02-14`：`wb_render` 不依赖 `wb_sim`/`wb_save`；`wb_app` 只经 `Command` 写世界；`ViewSource` 无 `&mut World` 暴露 | `cargo tree` + 代码审查 |
+853: | A-02-15 | 内容热重载三档 | `T-02-15`：`NewWorldOnly` 不影响运行中世界；`SafeFields` 只更新 `#[hot]` 字段并刷新 `DataRevision`；不一致提示 | 用例通过 |
+854: | A-02-16 | 性能预算引用不复制 | `T-02-16`：本章不出现阶段预算数字；13/PB 数字变更无需改 02 | 文档检查 |
+855: | A-02-17 | `SystemId` 总表 74 行与保留区 | `T-02-19`：`wb_core::sys` 含 `SYS-008B..0094` 十行、保留区 `0x0095–0x009F`、`SCRIPT` 保留未启用；`freq.ron` 一致性（`〔R0:C-02/SYNC〕`） | 与 `〔R0:C-02/SYS-0001〕`–`〔R0:C-02/SYS-8000〕` 逐行一致 |
+856: | A-02-18 | 类型登记簿补登记与 `Ledger`/`Receipt`/`need` 口径 | `T-02-20`：R2 脚本核对登记簿含 `TYPE-23..34`、`Persona/SkillSet/RelGraph/MoodState/MemorySlots/HealthState/SimMode/GroupAgent`、`Wake` owner=07、两个 `Receipt` 区分、`need:[u16;4]`、`Ledger` 13 列 | 全部通过 |
+857: 
+858: **测试矩阵**（命令、fixture、期望与 `[未运行]` 状态）见 `02-技术栈与架构.fusion-notes.md` 表 D。**性能/内容门槛**：本章不设独立性能阈值，统一引用 13 §1.3 与 `PERF_BUDGET.md`；内容规模门槛引用 01 X 系列与 20 章。
+859: 
+860: ---
+861: 
+862: ## 13. 开放问题
+863: 
+864: **已关闭（由 R0 v0.2 / M 裁决，保留编号以便追溯）**：
+865: 
+866: | 原编号 | 事项 | 关闭依据 |
+867: |---|---|---|
+868: | O-02-01 | DECISIONS-BASELINE §4 与 R0 不一致 | 已关闭：R0 v0.2 为唯一权威，DECISIONS-BASELINE §4 改为索引（`R0-DEC-01`） |
+869: | O-02-02 | Bevy 版本二选一 | 已关闭：默认 `=0.20.1`，触发条件 `=0.18.1`（`R0-DEC-02`、`〔R0:C-03/BEVY-01〕`）；`bevy_ui`/`bevy_text` API 由 10/11/25 在锁定版本实读核对 |
+870: | O-02-03 | `CommandKind` vs `Issuer` | 已关闭：来源由 `Issuer` 承载（`〔R0:C-03/TYPE-15〕` v0.2 注；R2 复核） |
+871: | O-02-04 | `Change` 与 `ChunkDelta`/`EntityDelta` | 已关闭：`Change` 为语义标签（`〔R0:C-03/TYPE-32〕`），`ChunkDelta`/`EntityDelta` 为差量编码单元（`〔R0:C-03/TYPE-33〕`），owner 10/12 |
+872: | O-02-05 | `wb_ui` 是否独立 crate | 已关闭：`wb_ui` 非独立 crate，UI 归 `wb_render::ui`/`wb_app` 插件（`R0-DEC-10`） |
+873: | O-02-06 | `wb_script` 定位 | 已关闭：保留名、不创建（`R0-DEC-03`；`〔R0:C-03/CRATE-06〕`） |
+874: | O-02-09 | 时间轮桶数 | 已关闭：`WHEEL_BUCKETS = 4096` 冻结（`R0-DEC-11`；`〔R0:C-02/WHEEL-01〕`） |
+875: | O-02-10 | GAP-P17 预算冲突 | 已关闭（P17）：规划峰值 0.80＝0.30+0.50、PathQueue 1.0 ms 为峰值上限/常规 0.20–0.40 摊销（`R0-DEC-09`）；GAP-P15 仍 `[待实测]`（见下表 O-02-04） |
+876: | O-02-13 | `wb_data` 是否改名 `wb_content` | 已关闭：名称冻结 `wb_data`；I-03 B 分阶段（`R0-DEC-04`） |
+877: | O-02-14 | I-02 是否进主线 | 已关闭：I-02 B0（`weights.ron` 数据机制、无新 crate；B1/C deferred、D rejected）（`R0-DEC-12`） |
+878: | O-02-16 | SystemId 缺失项 | 已关闭：R0 v0.2 补登 `SYS-008B..0094`（`R0-DEC-07`） |
+879: 
+880: **仍开放**：
+881: 
+882: | 编号 | 问题 | 类型 | owner | 验证方式 |
+883: |---|---|---|---|---|
+884: | O-02-01 | `wb_render` 子 crate 拆分（只依赖 bevy 子 crate 或总门面）可行性 `[待验证]`（R-SA Q-04）；拆分失败并入 `wb_app`（`〔R0:C-03/BEVY-01〕` 触发条件） | [待验证] | 10 / 原型 | render-demo 实建时用 `cargo tree -p wb_render` 验证 |
+885: | O-02-02 | render-demo 未出数（`results/` 空）：20k 精灵内置 `Sprite` 阈值、光照/阴影/UI/纹理内存、48 B 自研批次是否需要，全部 `[待实测]` | [待实测] | 渲染原型 owner | 跑 B1–B12，登记 EV-P17…P24（PB §5 GAP-P02；`〔R0:C-04/GATE-12〕`） |
+886: | O-02-03 | `bevy` 0.20.1 feature 名与 `bevy_ui`/`bevy_text` API 需 `cargo add bevy@=0.20.1` 实读核对（版本已裁，仅 API 核对） | [待验证] | 10、11、25 | `cargo metadata` 核对；17 章保留未核对标记 |
+887: | O-02-04 | GAP-P15：2b 元素层 0.50 ms、粗格气候重建 <2 ms、2048² 2b 1.50 ms 为 `[推算/待实测]`（`〔R0:C-04/STG-2B〕`、`〔R0:C-04/BUD-ENV-B〕`） | [待实测] | 19 / 04 / 13 | `wb_headless bench` 实测后按 R0 变更流程调数（不改行号） |
+888: | O-02-05 | `overflow-checks=true` 对 release 基准的影响是否 <2% `[待验证]`；若 >2% 改用显式 `wrapping_*` 并记录 | [待验证] | 13 / 内核 | `wb_headless bench` 对比开关差异 |
+889: | O-02-06 | `GroupAgent` owner 与 `expand()` 归属待主进程裁决（06 自建；默认档 20,000 统计群体；X-18）；02 登记簿已占位（§3.6 行 69） | [待裁决] 交接 | 主进程 / 06、08、12 | 主进程裁决后由 06/08 共引并回填登记簿 |
+890: | O-02-07 | wasm32 目标（rayon 退化单线程、`wb_save` 内存接口）是否纳入 M 系列验收 `[待验证]` | [待验证] | 16 / 14 | 16 章里程碑定稿；wasm 回放冒烟 |
+891: | O-02-08 | 待专题补：专题 04 完整版（当前初稿）、专题 11/12/14 落盘后回填锚点与复核 `[专题初稿·待复核]` 项 | [待专题] | R1.5 / 主进程 | 专题 done 后由 R1.5 子进程补引用 |
+892: | O-02-09 | `SimMode` 写法统一（`Loaded/Settled/Periphery/Background` vs `Active/Integrated{last_tick}`）：`〔R0:C-03/SAVE-10〕` 允许两套，建议统一 R0 主写法，由 03/13 章定稿（X-09） | [待确认] | 03 / 13 | 03/13 统一引 `〔R0:C-03/SAVE-10〕` 并回填登记簿行 68 |
+893: 
+894: ---
+895: 
+896: ## 读完必须能回答
+897: 
+898: - 为什么 `wb_sim` 不能 `use bevy::*`？替换 Bevy 时需要重写哪些 crate？（答：内核六 crate 零引擎依赖，CI `cargo tree` 门禁；替换只需重写 `wb_app`/`wb_render`，外围 `wb_net`/`wb_narrative` 不依赖 Bevy。）
+899: - 并行阶段允许修改世界吗？裁决顺序的四元组是什么？（答：阶段 2 按块只写自己的新值/脏格，阶段 3/4 只读→分区缓冲；串行阶段唯一写入；`OrderKey(tick, phase, priority, id)`，平局全序 `(priority, kind_rank, target_id, actor_id)`。）
+900: - 新增一个地图字段需要满足什么预算？超了怎么办？（答：热层固定 16 B/格、12 字段，先改 `〔R0:C-01/H-01〕`–`〔R0:C-01/H-12〕` 注册表与 `size_of` 断言；降级顺序：删派生 → 入暖层稀疏 → 拆冷热 → 才评审扩到 20 B。）
+901: - 一条命令从鼠标点击到改变世界的路径是什么？哪里去重？（答：输入→`Command{seq, commit_tick, issuer, kind}`→阶段 1 按 `seq` 去重、按 `epoch` 作废→阶段 5 裁决→阶段 6 提交；`Command` 是唯一世界写入口。）
+902: - 「后台切片」到底在哪跑？（答：同一模拟线程内的跨 tick 状态机；完成度由固定工作量决定，墙钟只作 UI 守卫与遥测；不得另开线程写世界。）
+903: - Bevy 版本怎么定？（答：默认冻结 `=0.20.1`；仅已有按 0.18 动工代码或 0.20.1 阻塞时精确锁 `=0.18.1` 并锁生态；`Cargo.lock` 入库；升级独立 PR + 截图回归；`〔R0:C-03/BEVY-01〕`。）
+904: - `SystemId` 与类型登记簿在哪定义？（答：`SystemId` 全大写总表以 R0 v0.2 C-02 为唯一真源（74 行，含 `SYS-008B..0094`）、代码在 `wb_core::sys`；核心类型在 02 附录 A 登记（含 `TYPE-23..34` 与 06 稀疏组件），字段由 owner 章定义。）
+905: - 为什么 `f32` 不能进裁决与 `world_hash`？生成期怎么办？（答：L1 同构建同平台同线程同 `data_hash` 逐字节一致；std 超越函数精度跨平台/版本非确定；生成期只用 `+ − × ÷ floor round sqrt` 或查表/`libm 0.2.16`。）
+906: - 内容数据怎么撑起几百物种、几万条规则？（答：继承/抽象原型、标签/变体、延迟解析、未读字段审计、`#[derive(Validate)]`、`schema_version`、`data_hash`；`validate()` 在加载管线 stage 4；热重载三档。）
+907: - 哪些方案被否、什么条件下重访？（答：通用 ECS 当数据库、纯 wgpu 自研渲染、Godot/C#、每实体 Actor、后台线程写世界、默认全定点、`rand`/`bincode`/物理引擎进内核；触发条件见 §8.1 与各 ADR。）
+908: - `wb_script` 现在建吗？哪些 crate 是 active？（答：不建——保留名、不创建，仅 `wb_api` 端口预留（`R0-DEC-03`）；13 个 active crate + 1 个保留名；无 `wb_engine`/`wb_replay`/`wb_testkit`，`wb_ui` 非独立 crate。）
+909: 

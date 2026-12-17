@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::hint::black_box;
 use std::time::Instant;
 
-use crate::rng::{splitmix64, WorldSeed};
+use crate::rng::{WorldSeed, splitmix64};
 use crate::util::{fmt_ns, stats_full};
 
 pub const WHEEL_BUCKETS: usize = 4096;
@@ -97,7 +97,12 @@ impl TimeWheel {
         let v = &mut self.buckets[b];
         if !v.is_empty() {
             for op in v.drain(..) {
-                debug_assert!(op.due <= self.now, "missed due op: {} now {}", op.due, self.now);
+                debug_assert!(
+                    op.due <= self.now,
+                    "missed due op: {} now {}",
+                    op.due,
+                    self.now
+                );
                 self.popped += 1;
                 self.pending -= 1;
                 out.push(op);
@@ -124,31 +129,131 @@ pub struct FreqSpec {
 }
 
 pub const SYS_SPECS: [FreqSpec; 25] = [
-    FreqSpec { sys: 0x0002, period: 1, offset: 0 },    // COMMAND_INPUT
-    FreqSpec { sys: 0x0003, period: 1, offset: 0 },    // POWER
-    FreqSpec { sys: 0x0010, period: 1, offset: 0 },    // FIRE
-    FreqSpec { sys: 0x0011, period: 1, offset: 0 },    // WATER
-    FreqSpec { sys: 0x0020, period: 2, offset: 0 },    // PERCEPTION v0
-    FreqSpec { sys: 0x0020, period: 3, offset: 1 },    // PERCEPTION v1
-    FreqSpec { sys: 0x0020, period: 4, offset: 2 },    // PERCEPTION v2
-    FreqSpec { sys: 0x0021, period: 4, offset: 0 },    // COMMUNICATION
-    FreqSpec { sys: 0x0030, period: 1, offset: 0 },    // PLANNING
-    FreqSpec { sys: 0x0031, period: 1, offset: 0 },    // STEER
-    FreqSpec { sys: 0x0032, period: 1, offset: 0 },    // PATH
-    FreqSpec { sys: 0x0034, period: 4, offset: 0 },    // JOB_CLAIM
-    FreqSpec { sys: 0x0040, period: 1, offset: 0 },    // ADJUDICATE
-    FreqSpec { sys: 0x0050, period: 1, offset: 0 },    // MOVE
-    FreqSpec { sys: 0x0052, period: 1, offset: 0 },    // COMBAT
-    FreqSpec { sys: 0x0060, period: 4, offset: 0 },    // ECOLOGY
-    FreqSpec { sys: 0x0061, period: 10, offset: 0 },   // VEGETATION
-    FreqSpec { sys: 0x0064, period: 8, offset: 0 },    // FAMILY
-    FreqSpec { sys: 0x0065, period: 16, offset: 0 },   // SETTLEMENT
-    FreqSpec { sys: 0x0068, period: 40, offset: 0 },   // ECONOMY
-    FreqSpec { sys: 0x0072, period: 10, offset: 3 },   // RTSIM
-    FreqSpec { sys: 0x0073, period: 100, offset: 0 },  // LIFE_EVENT
-    FreqSpec { sys: 0x0074, period: 100, offset: 0 },  // SEASON
-    FreqSpec { sys: 0x0075, period: 400, offset: 0 },  // YEAR_LEDGER
-    FreqSpec { sys: 0x0075, period: 4000, offset: 0 }, // 4000 tick 周期样本（06 §4.5 拟新增“断代巡检”；原型以 0x0075 第二档占位，待 13 章登记）
+    FreqSpec {
+        sys: 0x0002,
+        period: 1,
+        offset: 0,
+    }, // COMMAND_INPUT
+    FreqSpec {
+        sys: 0x0003,
+        period: 1,
+        offset: 0,
+    }, // POWER
+    FreqSpec {
+        sys: 0x0010,
+        period: 1,
+        offset: 0,
+    }, // FIRE
+    FreqSpec {
+        sys: 0x0011,
+        period: 1,
+        offset: 0,
+    }, // WATER
+    FreqSpec {
+        sys: 0x0020,
+        period: 2,
+        offset: 0,
+    }, // PERCEPTION v0
+    FreqSpec {
+        sys: 0x0020,
+        period: 3,
+        offset: 1,
+    }, // PERCEPTION v1
+    FreqSpec {
+        sys: 0x0020,
+        period: 4,
+        offset: 2,
+    }, // PERCEPTION v2
+    FreqSpec {
+        sys: 0x0021,
+        period: 4,
+        offset: 0,
+    }, // COMMUNICATION
+    FreqSpec {
+        sys: 0x0030,
+        period: 1,
+        offset: 0,
+    }, // PLANNING
+    FreqSpec {
+        sys: 0x0031,
+        period: 1,
+        offset: 0,
+    }, // STEER
+    FreqSpec {
+        sys: 0x0032,
+        period: 1,
+        offset: 0,
+    }, // PATH
+    FreqSpec {
+        sys: 0x0034,
+        period: 4,
+        offset: 0,
+    }, // JOB_CLAIM
+    FreqSpec {
+        sys: 0x0040,
+        period: 1,
+        offset: 0,
+    }, // ADJUDICATE
+    FreqSpec {
+        sys: 0x0050,
+        period: 1,
+        offset: 0,
+    }, // MOVE
+    FreqSpec {
+        sys: 0x0052,
+        period: 1,
+        offset: 0,
+    }, // COMBAT
+    FreqSpec {
+        sys: 0x0060,
+        period: 4,
+        offset: 0,
+    }, // ECOLOGY
+    FreqSpec {
+        sys: 0x0061,
+        period: 10,
+        offset: 0,
+    }, // VEGETATION
+    FreqSpec {
+        sys: 0x0064,
+        period: 8,
+        offset: 0,
+    }, // FAMILY
+    FreqSpec {
+        sys: 0x0065,
+        period: 16,
+        offset: 0,
+    }, // SETTLEMENT
+    FreqSpec {
+        sys: 0x0068,
+        period: 40,
+        offset: 0,
+    }, // ECONOMY
+    FreqSpec {
+        sys: 0x0072,
+        period: 10,
+        offset: 3,
+    }, // RTSIM
+    FreqSpec {
+        sys: 0x0073,
+        period: 100,
+        offset: 0,
+    }, // LIFE_EVENT
+    FreqSpec {
+        sys: 0x0074,
+        period: 100,
+        offset: 0,
+    }, // SEASON
+    FreqSpec {
+        sys: 0x0075,
+        period: 400,
+        offset: 0,
+    }, // YEAR_LEDGER
+    FreqSpec {
+        sys: 0x0075,
+        period: 4000,
+        offset: 0,
+    }, // 4000 tick 周期样本（06 §4.5 拟新增“断代巡检”；原型以 0x0075 第二档占位，待 13 章登记）
 ];
 
 /// 逐条 due() 循环（`tick % period == offset`）。
@@ -301,7 +406,11 @@ pub fn run() {
         black_box(out.len());
     }
     let empty_ns = t0.elapsed().as_nanos() as f64 / 1_000_000.0;
-    println!("[wheel] 空轮 advance（1,000,000 tick）: {:.1} ns/tick ({})", empty_ns, fmt_ns(empty_ns));
+    println!(
+        "[wheel] 空轮 advance（1,000,000 tick）: {:.1} ns/tick ({})",
+        empty_ns,
+        fmt_ns(empty_ns)
+    );
 
     // --- 入轮吞吐 ---
     let mut wheel = TimeWheel::new();

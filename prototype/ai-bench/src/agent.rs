@@ -10,7 +10,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use crate::rng::{derive_seed, splitmix64, WorldSeed};
+use crate::rng::{WorldSeed, derive_seed, splitmix64};
 use crate::util::{fmt_ns, stats_full};
 
 pub const N_NEEDS: usize = 6;
@@ -57,14 +57,14 @@ pub const COMMIT_BIAS: i32 = 614;
 /// 收益表 benefit[cand][need]（Q12；0 = 无收益，4096 = 完全满足该需求）。
 const BENEFIT: [[i32; N_NEEDS]; N_CAND] = [
     // hunger energy health social safety warmth
-    [4096, 200, 0, 0, 0, 0],     // Forage
-    [0, 4096, 1200, 0, 0, 0],    // Rest
-    [0, 0, 0, 4096, 0, 0],       // Socialize
-    [0, 800, 0, 0, 4096, 0],     // Flee
-    [0, 0, 0, 0, 0, 0],          // Work（靠 base·diligence）
-    [1800, 0, 900, 0, 0, 0],     // Drink
-    [0, 0, 0, 0, 0, 4096],       // WarmUp
-    [0, 0, 0, 0, 0, 0],          // Idle
+    [4096, 200, 0, 0, 0, 0],  // Forage
+    [0, 4096, 1200, 0, 0, 0], // Rest
+    [0, 0, 0, 4096, 0, 0],    // Socialize
+    [0, 800, 0, 0, 4096, 0],  // Flee
+    [0, 0, 0, 0, 0, 0],       // Work（靠 base·diligence）
+    [1800, 0, 900, 0, 0, 0],  // Drink
+    [0, 0, 0, 0, 0, 4096],    // WarmUp
+    [0, 0, 0, 0, 0, 0],       // Idle
 ];
 
 #[derive(Clone, Debug)]
@@ -146,11 +146,7 @@ impl Agent {
 
 /// 纯效用打分（无副作用，便于单测与复用）。
 #[inline]
-pub fn score_candidate(
-    sat: &[[i32; 1001]; 3],
-    a: &Agent,
-    cand: usize,
-) -> i32 {
+pub fn score_candidate(sat: &[[i32; 1001]; 3], a: &Agent, cand: usize) -> i32 {
     let mut s = ((CAND_BASE[cand] as i32) * (a.diligence as i32)) >> 12;
     s += a.bias[cand] as i32;
     let b = &BENEFIT[cand];
@@ -341,7 +337,12 @@ impl AgentSim {
     }
 }
 
-fn bench_tick<F: FnMut(&mut AgentSim, u64)>(sim: &mut AgentSim, warm: u32, ticks: u32, mut f: F) -> Vec<f64> {
+fn bench_tick<F: FnMut(&mut AgentSim, u64)>(
+    sim: &mut AgentSim,
+    warm: u32,
+    ticks: u32,
+    mut f: F,
+) -> Vec<f64> {
     for t in 0..warm {
         f(sim, t as u64);
     }
@@ -367,7 +368,11 @@ fn print_tick_line(label: &str, n: usize, period: u32, decisions_per_tick: usize
         st.mean / 1e3,
         ns_per_dec,
         pct,
-        if st.median > 0.0 { 300_000.0 / st.median } else { f64::INFINITY }
+        if st.median > 0.0 {
+            300_000.0 / st.median
+        } else {
+            f64::INFINITY
+        }
     );
 }
 
@@ -415,7 +420,13 @@ pub fn run() {
             // 每 tick 实际到期数（周期 5/10 时相位分组大小可能 ±1）
             let _ = dpt;
             let avg_due = n as f64 / period as f64;
-            print_tick_line("phase-grouped", n, period, avg_due.round() as usize, &samples);
+            print_tick_line(
+                "phase-grouped",
+                n,
+                period,
+                avg_due.round() as usize,
+                &samples,
+            );
             let _ = sim.total_decisions;
         }
 
@@ -434,7 +445,13 @@ pub fn run() {
                 }
             });
             let avg_due = n as f64 / period as f64;
-            print_tick_line("full-scan+filter", n, period, avg_due.round() as usize, &samples);
+            print_tick_line(
+                "full-scan+filter",
+                n,
+                period,
+                avg_due.round() as usize,
+                &samples,
+            );
         }
 
         // 4) 漂移（阶段 2 替身）单独计时

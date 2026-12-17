@@ -9,7 +9,7 @@ use crate::pipeline::*;
 use crate::rng::{self, StageSeeds, StageSlot, SplitMix64};
 use crate::validate;
 
-fn gen(size: u32, style: Style, seed: u64, threads: usize) -> WorldMap {
+fn make_world(size: u32, style: Style, seed: u64, threads: usize) -> WorldMap {
     run_pipeline(&GenParams {
         size,
         seed,
@@ -254,7 +254,7 @@ fn t09_biome_swamp_and_ice_override() {
 // 10. hot layer cell view round-trip + 16 B/cell accounting.
 #[test]
 fn t10_hot_layer_cell_view_roundtrip() {
-    let wm = gen(512, Style::Continent, 135, 1);
+    let wm = make_world(512, Style::Continent, 135, 1);
     let n = wm.n();
     assert_eq!(wm.hot_bytes(), n * 16);
     assert_eq!(n * core::mem::size_of::<TerrainBase>(), n * 16);
@@ -273,8 +273,8 @@ fn t10_hot_layer_cell_view_roundtrip() {
 // 11. determinism: same seed, two instances, byte-identical.
 #[test]
 fn t11_gen_deterministic_same_seed() {
-    let a = gen(512, Style::Continent, 135, 1);
-    let b = gen(512, Style::Continent, 135, 1);
+    let a = make_world(512, Style::Continent, 135, 1);
+    let b = make_world(512, Style::Continent, 135, 1);
     assert_eq!(a.header.content_hash, b.header.content_hash);
     assert_eq!(a.world_hash, b.world_hash);
     assert_eq!(a.to_cells(), b.to_cells());
@@ -288,20 +288,20 @@ fn t11_gen_deterministic_same_seed() {
 // 12. different seed -> different terrain & hash.
 #[test]
 fn t12_gen_different_seed_differs() {
-    let a = gen(512, Style::Continent, 135, 1);
-    let b = gen(512, Style::Continent, 136, 1);
+    let a = make_world(512, Style::Continent, 135, 1);
+    let b = make_world(512, Style::Continent, 136, 1);
     assert_ne!(a.header.content_hash, b.header.content_hash);
     assert_ne!(a.world_hash, b.world_hash);
     assert_ne!(a.to_cells(), b.to_cells());
-    let c = gen(512, Style::Watershed, 135, 1);
+    let c = make_world(512, Style::Watershed, 135, 1);
     assert_ne!(a.header.content_hash, c.header.content_hash);
 }
 
 // 13. thread-count independence (1T vs 8T identical).
 #[test]
 fn t13_gen_parallel_equals_serial() {
-    let a = gen(512, Style::Watershed, 3271, 1);
-    let b = gen(512, Style::Watershed, 3271, 8);
+    let a = make_world(512, Style::Watershed, 3271, 1);
+    let b = make_world(512, Style::Watershed, 3271, 8);
     assert_eq!(a.header.content_hash, b.header.content_hash);
     assert_eq!(a.world_hash, b.world_hash);
     assert_eq!(a.to_cells(), b.to_cells());
@@ -326,7 +326,7 @@ fn t14_invariants_ten_seeds() {
         (512, Style::Atoll, 12345),
     ];
     for &(size, style, seed) in &seeds {
-        let wm = gen(size, style, seed, 1);
+        let wm = make_world(size, style, seed, 1);
         let rep = validate::check(&wm);
         assert_eq!(wm.stats.violations_before_repair, 0, "{size} {style:?} {seed}");
         assert_eq!(wm.stats.repairs, 0, "{size} {style:?} {seed}");
@@ -338,7 +338,7 @@ fn t14_invariants_ten_seeds() {
 // 15. explicit invariant checks on 1024² seed 3271 (all zero violations).
 #[test]
 fn t15_invariant_checks_zero_1024() {
-    let wm = gen(1024, Style::Watershed, 3271, 1);
+    let wm = make_world(1024, Style::Watershed, 3271, 1);
     let rep = validate::check(&wm);
     assert!(rep.ok());
     for c in &rep.checks {
@@ -367,7 +367,7 @@ fn t15_invariant_checks_zero_1024() {
 #[test]
 fn t16_land_fraction_tolerance_four_styles() {
     for &style in &[Style::Continent, Style::Watershed, Style::Archipelago, Style::Atoll] {
-        let wm = gen(512, style, 3271, 1);
+        let wm = make_world(512, style, 3271, 1);
         let target = style.land_permille() as i32;
         let got = wm.stats.land_permille as i32;
         assert!(
@@ -434,7 +434,7 @@ fn t18_sweep_line_shadow_and_convergence() {
 // 19. coast / water biome rules hold on generated map.
 #[test]
 fn t19_coast_biome_consistency() {
-    let wm = gen(512, Style::Continent, 135, 1);
+    let wm = make_world(512, Style::Continent, 135, 1);
     let w = wm.w as usize;
     let h = wm.h as usize;
     let is_sea = |i: usize| wm.water[i] > 0 && wm.flags[i] & (FLAG_FRESH | FLAG_BRACKISH) == 0;
@@ -477,7 +477,7 @@ fn t19_coast_biome_consistency() {
 // 20. rehydro_full: dam a Trunk+ river -> more water/lakes; restore -> byte-equal.
 #[test]
 fn t20_rehydro_dam_and_restore() {
-    let base = gen(1024, Style::Watershed, 3271, 1);
+    let base = make_world(1024, Style::Watershed, 3271, 1);
     let mut dam = None;
     for i in 0..base.n() {
         if base.water[i] > 0
@@ -517,14 +517,14 @@ fn t20_rehydro_dam_and_restore() {
 // 21. content_hash / world_hash stability (golden value for 512² Continent seed 135).
 #[test]
 fn t21_hash_golden_and_stability() {
-    let wm = gen(512, Style::Continent, 135, 1);
+    let wm = make_world(512, Style::Continent, 135, 1);
     let h = hex16(&wm.header.content_hash);
     let w = hex16(&wm.world_hash);
     // Golden values captured from the reference build (gen_version=1, std-only prototype).
     assert_eq!(h, "GOLDEN_CONTENT_HASH_PLACEHOLDER", "content_hash changed");
     assert_eq!(w, "GOLDEN_WORLD_HASH_PLACEHOLDER", "world_hash changed");
     // determinism across a second run
-    let wm2 = gen(512, Style::Continent, 135, 1);
+    let wm2 = make_world(512, Style::Continent, 135, 1);
     assert_eq!(hex16(&wm2.header.content_hash), h);
     // content_hash != world_hash (different domain tags), both non-zero
     assert_ne!(wm.header.content_hash, wm.world_hash);
@@ -547,7 +547,7 @@ fn t21_hash_golden_and_stability() {
 fn t22_boundary_small_sizes() {
     for &size in &[64u32, 128, 256] {
         for &style in &[Style::Continent, Style::Atoll] {
-            let wm = gen(size, style, 7, 1);
+            let wm = make_world(size, style, 7, 1);
             assert_eq!(wm.n(), (size * size) as usize);
             let rep = validate::check(&wm);
             assert!(rep.ok(), "size {size} {style:?}: {:?}", rep.checks);
@@ -556,7 +556,7 @@ fn t22_boundary_small_sizes() {
     }
     // non-multiple-of-8 size must be rejected by step 0
     let r = std::panic::catch_unwind(|| {
-        gen(100, Style::Continent, 1, 1);
+        make_world(100, Style::Continent, 1, 1);
     });
     assert!(r.is_err(), "size not multiple of 8 must panic in validate");
 }
@@ -567,7 +567,7 @@ fn t23_memory_hot_bytes_exact() {
     assert_eq!(512u64 * 512 * 16, 4 * 1024 * 1024);
     assert_eq!(1024u64 * 1024 * 16, 16 * 1024 * 1024);
     assert_eq!(2048u64 * 2048 * 16, 64 * 1024 * 1024);
-    let wm = gen(512, Style::Continent, 135, 1);
+    let wm = make_world(512, Style::Continent, 135, 1);
     assert_eq!(wm.hot_bytes(), 4 * 1024 * 1024);
     assert_eq!(wm.stats.hot_bytes, 4 * 1024 * 1024);
     // generation temp peak should stay within the 20 B/cell budget
@@ -575,7 +575,7 @@ fn t23_memory_hot_bytes_exact() {
     // climate grid size: 128² for 512², 256² for 1024²
     assert_eq!(wm.climate.c, 128);
     assert_eq!(wm.climate.cell_shift, 4);
-    let wm2 = gen(1024, Style::Watershed, 3271, 1);
+    let wm2 = make_world(1024, Style::Watershed, 3271, 1);
     assert_eq!(wm2.climate.c, 256);
     assert_eq!(wm2.climate.cell_shift, 4);
 }
@@ -583,7 +583,7 @@ fn t23_memory_hot_bytes_exact() {
 // 24. region naming + sites determinism.
 #[test]
 fn t24_sites_and_regions() {
-    let wm = gen(512, Style::Continent, 135, 1);
+    let wm = make_world(512, Style::Continent, 135, 1);
     assert_eq!(wm.regions.len(), 8 * 8);
     assert_eq!(wm.regions[0].name, crate::steps_final::region_name(StageSeeds::derive(135).get(StageSlot::Sites), 0));
     assert!(!wm.regions[0].name.is_empty());
@@ -600,7 +600,7 @@ fn t24_sites_and_regions() {
 // 25. optional steps: disabling sites/prewarm only changes their outputs, not terrain hash.
 #[test]
 fn t25_optional_steps_and_hash_scope() {
-    let a = gen(512, Style::Continent, 135, 1);
+    let a = make_world(512, Style::Continent, 135, 1);
     let b = run_pipeline(&GenParams {
         size: 512,
         seed: 135,
@@ -623,7 +623,7 @@ fn t25_optional_steps_and_hash_scope() {
 // 26. stage seeds: each step's sub-seed is independent; GEN_VERSION/header fields enter hash.
 #[test]
 fn t26_header_and_stage_slots() {
-    let wm = gen(512, Style::Continent, 135, 1);
+    let wm = make_world(512, Style::Continent, 135, 1);
     assert_eq!(wm.header.gen_version, 1);
     assert_eq!(wm.header.size, 512);
     assert_eq!(wm.header.style, Style::Continent.id());
@@ -632,7 +632,7 @@ fn t26_header_and_stage_slots() {
     assert_ne!(wm.header.data_hash, 0);
     assert_eq!(wm.gen_t, (wm.stats.land_cells / 300).clamp(64, 4096));
     // 1024² watershed: T = clamp(land/300, 64, 4096)
-    let wm2 = gen(1024, Style::Watershed, 3271, 1);
+    let wm2 = make_world(1024, Style::Watershed, 3271, 1);
     assert_eq!(wm2.gen_t, (wm2.stats.land_cells / 300).clamp(64, 4096));
     assert!(wm2.gen_t > 1000 && wm2.gen_t < 4096);
 }

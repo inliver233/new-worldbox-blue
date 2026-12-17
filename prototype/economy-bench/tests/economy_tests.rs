@@ -248,7 +248,7 @@ fn t0_restock_respects_target_and_ceiling() {
             s.market.ceiling[g],
             GOOD_NAMES[g as usize]
         );
-        if s.market.target[g] > 0 {
+        if s.market.target[g] > 0 && PRODUCER_RECIPE[g as usize].is_some() {
             assert!(projected >= s.market.target[g], "projected {} below target {} for {}", projected, s.market.target[g], GOOD_NAMES[g as usize]);
         }
     }
@@ -274,12 +274,24 @@ fn t2_trade_moves_goods_and_treasury_conserves() {
         s1.market.price[GRAIN] = BASE_PRICE_Q12[GRAIN as usize] * 2;
         s0.market.stock[GRAIN] = s0.market.target[GRAIN] * 2;
         s1.market.stock[GRAIN] = s1.market.target[GRAIN] / 2;
-        s1.market.treasury = 1_000_000;
+        s1.market.treasury = s1.pop as i64 * INITIAL_TREASURY_PER_POP_Q12;
         s0.market.treasury = 0;
         s0.start_stock = s0.market.stock;
         s1.start_stock = s1.market.stock;
+        s0.ledger.initial = GoodMap::from_fn(|g| s0.market.stock.as_array()[g] as i64);
+        s1.ledger.initial = GoodMap::from_fn(|g| s1.market.stock.as_array()[g] as i64);
         s0.exported_cycle = GoodMap::default();
         s1.imported_cycle = GoodMap::default();
+        s0.consumed_need_cycle = GoodMap::default();
+        s1.consumed_need_cycle = GoodMap::default();
+        s0.consumed_actual_cycle = GoodMap::default();
+        s1.consumed_actual_cycle = GoodMap::default();
+        s0.inputs_used_cycle = GoodMap::default();
+        s1.inputs_used_cycle = GoodMap::default();
+        s0.produced_cycle = GoodMap::default();
+        s1.produced_cycle = GoodMap::default();
+        s0.imported_cycle = GoodMap::default();
+        s1.exported_cycle = GoodMap::default();
     }
     let g0_before = sim.settlements[0].market.stock[GRAIN];
     let g1_before = sim.settlements[1].market.stock[GRAIN];

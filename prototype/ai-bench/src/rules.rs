@@ -9,7 +9,7 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use crate::rng::{derive_seed, splitmix64, WorldSeed};
+use crate::rng::{WorldSeed, derive_seed, splitmix64};
 use crate::util::stats_full;
 
 pub const N_EVENTS: usize = 16;
@@ -68,16 +68,8 @@ const fn gen_rule(i: usize) -> Rule {
         ((i * 3 + 1) % 6) as u8
     };
     let need_thr = (180 + (i * 137) % 520) as u16;
-    let flag_req = if i % 6 == 0 {
-        1u16 << (i % 8)
-    } else {
-        0
-    };
-    let flag_ban = if i % 7 == 0 {
-        1u16 << ((i + 3) % 8)
-    } else {
-        0
-    };
+    let flag_req = if i % 6 == 0 { 1u16 << (i % 8) } else { 0 };
+    let flag_ban = if i % 7 == 0 { 1u16 << ((i + 3) % 8) } else { 0 };
     let dist_max = if i % 3 == 0 {
         0
     } else {
@@ -349,7 +341,9 @@ fn bench_queries(
 
 pub fn run() {
     let seed = WorldSeed(0x5EED_A1BE_0000_0002);
-    println!("## rules：数据驱动规则表 + event×tag 位集倒排索引（128 条 const 规则；规模 128/1024/4096）");
+    println!(
+        "## rules：数据驱动规则表 + event×tag 位集倒排索引（128 条 const 规则；规模 128/1024/4096）"
+    );
 
     // --- 128 条 const 规则 ---
     let index = RuleIndex::build(RULES_128.to_vec());

@@ -1,4 +1,4 @@
-# Agent Note: R0 跨章四表契约（CONTRACTS-R0 v0.2）作为字段、调度、crate 与预算的唯一权威
+# Agent Note: R0 跨章四表契约（CONTRACTS-R0 v0.2 终稿 + v0.3 修订落盘）作为字段、调度、crate 与预算的唯一权威
 
 Status: implemented
 
@@ -15,7 +15,7 @@ Status: implemented
 
 ## Decision
 
-`CONTRACTS-R0.md` v0.2（2026-12-17）是字段、`SystemId`、阶段、分频、crate、存档段号与预算的**唯一权威**；`DECISIONS-BASELINE.md` §4 降为指向本表 `§C-0x` 的索引，冲突时以本表为准。四表如下（详情与逐行编号见 [CONTRACTS-R0.md](../../../../synthesis/blueprint/CONTRACTS-R0.md)）：
+`CONTRACTS-R0.md` 盘上版本为 **v0.2 终稿 + v0.3 修订中**（2026-12-17）：v0.2 主进程裁决生效后，`r0-v02-verification` 核验判 PARTIAL（残留 P0×4、P1×10），v0.3 在文件头部已标“v0.3（核验残留闭合：P0×4＋P1×10）”并落盘闭合口径；但 §6 变更记录表、文末与 `CONTRACTS-R0-SUMMARY.md` 仍停留在 v0.2，v0.3 的变更记录行待补。无论版本号行如何，本表仍是字段、`SystemId`、阶段、分频、crate、存档段号与预算的**唯一权威**；`DECISIONS-BASELINE.md` §4 降为指向本表 `§C-0x` 的索引，冲突时以本表为准。四表如下（详情与逐行编号见 [CONTRACTS-R0.md](../../../../synthesis/blueprint/CONTRACTS-R0.md)）：
 
 ### C-01 每格字段注册表
 
@@ -28,21 +28,22 @@ Status: implemented
 ### C-02 系统 ID / 阶段 / 分频
 
 - 固定 **8 个模拟阶段** + 1 个 `Publish` I/O 子步（不是第 9 个模拟阶段）：1 `Command` → 2 `Environment`（2a 火/水/气候/天气/灾害/生态，2b 元素与粗格空气/热场）→ 3 `Perception` → 4 `Planning` → 5 `Adjudicate` → 6 `Move` → 7 `Cycle` → 8 `Event`。所有章一律写“8 阶段（+ `Publish` I/O 子步）”。
-- `SystemId(pub u16)`：`0x0000` 保留非法，`0x0001–0x7FFF` 核心，`0x8000–0xFFFF` 由加载器按 Mod 分配；v0.2 补登 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`（`SYS-008B..0091`），`BATTLE` 拆为 `COMBAT`（0x0052，阶段 6）+ `WAR`（0x006B，阶段 7）；`SCRIPT`（0x0004）保留未启用；全表 71 行。
+- `SystemId(pub u16)`：`0x0000` 保留非法，`0x0001–0x7FFF` 核心，`0x8000–0xFFFF` 由加载器按 Mod 分配；v0.2 补登 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`（`SYS-008B..0091`）与 `RELATION/MOOD/REPRO`（`SYS-0092..0094`，即 `0x0092 RELATION` / `0x0093 MOOD` / `0x0094 REPRO`，来源 r1-ch06）；`BATTLE` 拆为 `COMBAT`（0x0052，阶段 6）+ `WAR`（0x006B，阶段 7）；`SCRIPT`（0x0004）保留未启用；**全表 74 行**。
 - 时间轮固定 `WHEEL_BUCKETS = 4096`；`freq.ron` 与 `SystemId` 总表做一致性检查；随机统一 `stream(seed, system, …)` 派生，`derive_seed` 与 `OrderKey` 全序规则归本表。
+- v0.3 闭合口径（已落盘于各节，R2 照此审校）：`INTEGRATE` 默认关闭＋`DeferredSettlement` 回退（`C-02/SYS-0018`，D-02r）；`EVO` 默认关闭且仅在 `Background/Periphery` 持久分区（`C-02/SYS-0076`，D-07r）；联机锁步门控（`C-03/NET-01`，D-04r）；`world_hash` 懒分配层规范化（`C-01/INV-09`，allocated-zero ≡ unallocated）；确定性等级统一 `DetL1–3`／模拟档位 `LOD0–LOD3`；路径固定工作量配额 `C-04/PATH-01`；脚本预算按 M-05（P3 条件预留 ≤0.4 ms）；`Price(i64)`（`C-03/TYPE-35`）；粗格场 `CELL=4` 冻结（16×16 列 Phase 2 重访）；T3 稳定度/税单写者 08（`C-02/SYS-0071`）。
 
 ### C-03 crate / 类型 / 存档段
 
 - **13 个 active crate + 1 个保留名**：`wb_script` 保留名、**不创建**，不在任何依赖图内（与 I-01 B adopted 对齐）；`wb_data` 名称冻结，不改名 `wb_content`；`wb_ui` 不单列 crate。
 - 依赖方向：`wb_app → wb_sim → wb_world → wb_data → wb_api → wb_core`（另有 `wb_path`）；`wb_render`/`wb_save` 不依赖 `wb_sim` 实现（`wb_save` 经 `SaveSectionProvider`）；`wb_sim` 不依赖引擎/网络/脚本/Mod/叙述层；CI `cargo tree` 双向门禁（`C-03/CRATE-15`）。Bevy 精确锁 `=0.20.1`（仅阻塞时 `=0.18.1`），Rust 1.100.1 / edition 2024 / `#![forbid(unsafe_code)]`。
-- 存档段统一 **0–22** + 文件尾 `file_hash`：10 `chunks_state`、11 `jobs_ops`（含 `ops` 窗口）、17 `mods`、18 `terrain`（18C 元素层、18D `edit_log`）、19 `patches`、20 `mod_data`、21 `narrative_log`、22 `external_inputs`；BL-C-26 的段 23–28 作废，天气/灾害/信仰并入 16C/16D 子区；段内 owner 变更不改段号。
-- `wb_api` 纯类型补登记 `TYPE-23..34`，公共字段只做加法；`wb_script` 相关的 `Observation`/`Intent`/`HookHost` 与 H01–H19 仅作端口预留。
+- 存档段统一 **0–22** + 文件尾 `file_hash`：10 `chunks_state`、11 `jobs_ops`（含 `ops` 窗口）、17 `mods`、18 `terrain`（18C 元素层、18D `edit_log`）、19 `patches`、20 `mod_data`、21 `narrative_log`、22 `external_inputs`；BL-C-26 的段 23–28 作废，天气/灾害/信仰并入 16C/16D 子区；段内 owner 变更不改段号。v0.3 另含联机锁步门控 `C-03/NET-01`（D-04r）；段 8 `kin_edges` 的 owner 校正为 06/22。
+- `wb_api` 纯类型补登记 `TYPE-23..34`，公共字段只做加法；v0.3 增 `TYPE-35` `Price(i64)`/`GoodMap`（价格统一 `i64 Q12`）；`wb_script` 相关的 `Observation`/`Intent`/`HookHost` 与 H01–H19 仅作端口预留。
 
 ### C-04 预算总表
 
 - 1024² 默认档单步 **P95 ≤ 4.00 ms（P99 ≤ 8 ms）**，并给“常规负载 2.32 ms / 峰值负载 4.00 ms”两列；8 阶段 + Publish 峰值分配为：Command 0.05 / Environment 1.10（2a 0.60 + 2b 0.50）/ Perception 0.70 / Planning 0.80（4u 规则效用 0.30 + 4p 路径 0.50）/ Adjudicate 0.25 / Move 0.40 / Cycle 0.30 / Event 0.15 / Publish 0.25 ms。512² 2.00 ms、2048² 8.00 ms。
-- **PathQueue 1.0 ms/tick P95 为硬守卫**（`C-04/GATE-08`）；规划阶段峰值 0.80 ms，路径需求达 1.0 ms 时允许临时借用至多 0.30 ms 并按优先级丢弃闲逛请求、记 `path_backlog`，整步 P95≤4.0 ms 仍是更高层门禁（GAP-P17 裁定）。R1 的 09/13 章不得再写“路径子预算 0.50 ms”。
-- 墙钟毫秒是验收目标与降级触发阈值，**不是逻辑调度单位**；逻辑调度一律用固定工作量（活跃块数、元素格数、A* 扩展节点、评估次数），墙钟只作遥测/守卫。
+- **PathQueue 1.0 ms/tick P95 为峰值上限/硬守卫**（`C-04/GATE-08`），不是常态分配；路径常规 **0.20–0.40 ms 摊销**（常规列取 0.30 ms），规划内峰值子预算 0.50 ms；超出即节流/分帧（每请求单片 64 扩展、`MAX_PENDING_REQUESTS=4096` 拒低优先级、闲逛降级直线/丢弃、记 `path_backlog`），>1.0 ms 熔断本 tick 新请求；规划峰值 0.80 ms＝4u 0.30＋4p 0.50；整步 P95≤4.0 ms 仍是更高层门禁（GAP-P17 裁定）。R1 的 09/13 章不得再写“路径子预算 0.70/1.00 ms（0.30+0.70）”。
+- 墙钟毫秒是验收目标与降级触发阈值，**不是逻辑调度单位**；逻辑调度一律用固定工作量（活跃块数、元素格数、A* 扩展节点、评估次数、请求条数；路径配额 `C-04/PATH-01`），墙钟只作遥测/守卫。预算数字与分配唯一权威是 `C-04`，实测数字与口径唯一来源是 `PERF_BUDGET.md`（v0.3 RT-23 分工；13 章只引 `〔R0:C-04/…〕`＋EV-P 号）。
 - 15 项硬门禁分“已激活”（编译期热层断言、crate 依赖、禁浮点/禁哈希序等）与“待激活”（`wb_headless bench` 产出后入 CI），未激活不得谎称已达标；数字统一带 `【实测 EV-Pxx】`/`【推算】`/`[待实测 GAP-Pxx]` 状态戳。
 
 ### 修订原因与边界

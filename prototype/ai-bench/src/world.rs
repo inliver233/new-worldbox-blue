@@ -18,8 +18,8 @@ use std::time::Instant;
 use crate::agent::AgentSim;
 use crate::jobs::{ClaimReq, JobBoard, NO_SLOT};
 use crate::life::{MacroLife, SYS_LIFE_EVENT};
-use crate::rng::{splitmix64, Hasher, WorldSeed};
-use crate::rules::{RuleIndex, Subject, RULES_128};
+use crate::rng::{Hasher, WorldSeed, splitmix64};
+use crate::rules::{RULES_128, RuleIndex, Subject};
 use crate::util::stats_full;
 use crate::wheel::{Op, TimeWheel};
 
@@ -205,7 +205,9 @@ impl World {
             self.rolling_hash = splitmix64(self.rolling_hash ^ h.finish());
             match op.category {
                 CAT_JOB_RELEASE => {
-                    let _ = self.jobs.force_release(op.payload as usize, self.tick as u32);
+                    let _ = self
+                        .jobs
+                        .force_release(op.payload as usize, self.tick as u32);
                 }
                 CAT_COOLDOWN => {}
                 _ => {}
@@ -272,7 +274,9 @@ impl World {
                     let prio = (idx % 3) as u8;
                     let natural = ((idx * 5) % 7) as i16;
                     let pos = self.agents.agents[idx].pos;
-                    if let Some(req) = self.jobs.make_request(idx as u32, pos, prio, natural, self.tick as u32)
+                    if let Some(req) =
+                        self.jobs
+                            .make_request(idx as u32, pos, prio, natural, self.tick as u32)
                     {
                         self.claims.push(req);
                     }
@@ -386,7 +390,12 @@ pub fn run() {
     let b = run_world(seed, ticks, false);
     let dur_b = t1.elapsed();
 
-    let same_count = a.hashes.iter().zip(b.hashes.iter()).filter(|(x, y)| x == y).count();
+    let same_count = a
+        .hashes
+        .iter()
+        .zip(b.hashes.iter())
+        .filter(|(x, y)| x == y)
+        .count();
     let mut bytes_ok = a.hashes.len() == b.hashes.len();
     for (x, y) in a.hashes.iter().zip(b.hashes.iter()) {
         if x.to_le_bytes() != y.to_le_bytes() {
@@ -441,8 +450,14 @@ pub fn run() {
         c.births,
         c.deaths,
         c.migrations,
-        a.world.jobs.agent_slot.iter().filter(|&&v| v != NO_SLOT).count(),
-        a.world.life.population() as i64 == a.world.life.pop0 as i64 + a.world.life.births as i64 - a.world.life.deaths as i64
+        a.world
+            .jobs
+            .agent_slot
+            .iter()
+            .filter(|&&v| v != NO_SLOT)
+            .count(),
+        a.world.life.population() as i64
+            == a.world.life.pop0 as i64 + a.world.life.births as i64 - a.world.life.deaths as i64
     );
 
     // 异种子 sanity（200 tick）

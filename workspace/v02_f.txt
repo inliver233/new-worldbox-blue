@@ -1,0 +1,26 @@
+520: | `DIAGNOSTIC` | 0x008A | 〔R0:C-02/SYS-008A〕 | 仅视图/调试 | 事件驱动 | 11/14 |
+521: | `WIND` | 0x008B | 〔R0:C-02/SYS-008B〕 | 2 Environment（2a） | 8 / Hash | 04/21 |
+522: | `IGNITE` | 0x008C | 〔R0:C-02/SYS-008C〕 | 7 Cycle（事件/季节） | 40 / IdMod(household_id) | 06 |
+523: | `SPAWN` | 0x008D | 〔R0:C-02/SYS-008D〕 | 6 Move（经 `DeferredOps`） | 事件驱动 | 05/07/21 |
+524: | `PATH_TIE` | 0x008E | 〔R0:C-02/SYS-008E〕 | 4 Planning | 1 | 09 |
+525: | `RUMOR` | 0x008F | 〔R0:C-02/SYS-008F〕 | 7 Cycle | 10 / Hash | 05/08 |
+526: | `CONTENT_GEN` | 0x0090 | 〔R0:C-02/SYS-0090〕 | 非 tick（内容/变体生成期） | 一次/事件驱动 | 20/03 |
+527: | `DOOM` | 0x0091 | 〔R0:C-02/SYS-0091〕 | 7 Cycle | 40 / IdMod(faith_id 或 realm_id) | 21 |
+528: | `RELATION` | 0x0092 | 〔R0:C-02/SYS-0092〕 | 7 Cycle | 40 / IdMod(person_id 或 household_id) | 06/16 |
+529: | `MOOD` | 0x0093 | 〔R0:C-02/SYS-0093〕 | 7 Cycle | 8 / IdMod(person_id) | 06 |
+530: | `REPRO` | 0x0094 | 〔R0:C-02/SYS-0094〕 | 7 Cycle | 40 / IdMod(household_id) | 06 |
+531: | `MOD(id)` | 0x8000–0xFFFF | 〔R0:C-02/SYS-8000〕 | 由 Mod 声明 | 由 `freq.ron` overlay 登记 | 23 |
+532: 
+533: **保留区**（R0 v0.2 C-02）：`0x0005–0x000F`、`0x001A–0x001F`、`0x0022–0x002F`、`0x0035–0x003F`、`0x0041–0x004F`、`0x0055–0x005F`、`0x0079–0x007F`、**`0x0095–0x009F`** 未分配（v0.2 已将 `0x008B–0x0091` 分配给 `WIND/IGNITE/SPAWN/PATH_TIE/RUMOR/CONTENT_GEN/DOOM`，`0x0092–0x0094` 分配给 `RELATION/MOOD/REPRO`），只能由主进程按变更流程分配，章节不得私自占用。**总计 74 行**（核心 73 + Mod 区间 1），其中 v0.2 新增 10 行（`〔R0:C-02/SYS-008B〕`–`〔R0:C-02/SYS-0094〕`）。`wb_core::sys` 单元测试断言编号唯一且落在合法区间。**别名与作废**：`BATTLE` 不再存在（拆为 `COMBAT` 0x0052 + `WAR` 0x006B）；`WORLD_GEN`/`WorldGen`→`WORLDGEN`、`Fire`→`FIRE`、`Wind`→`WIND`、`Steer`→`STEER`、`Ignite`→`IGNITE`；DECISIONS-BASELINE §4.2 旧 1–30 十进制编号全部作废（`R0-DEC-07`、`〔R0:C-02/SYS-0001〕` 起；详见 R0 §2.2.1）。
+534: 
+535: ---
+536: 
+537: ## 6. 视图层架构与渲染接口边界
+538: 
+539: ### 6.1 `wb_app` / `wb_render` 插件
+540: 
+541: ```text
+542: wb_app（Bevy 应用；唯一装配根）
+543: ├─ DefaultPlugins（Window、Input、Asset、HotReload；ImagePlugin::default_nearest()）
+544: ├─ SimBridgePlugin      # 启动/驱动单模拟线程、发送 Command、接收快照/差量
+545: ├─ SnapshotSyncPlugin   # 把差量映射到 Bevy 实体：只映射当前可见档位实体（Spawn/Despawn/更新 Transform 与组件）

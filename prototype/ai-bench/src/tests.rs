@@ -1,11 +1,11 @@
 //! 单元测试：确定性/正确性/不变量（`cargo test --release`）。
 
-use crate::agent::{pick_best, AgentSim, N_CAND};
+use crate::agent::{AgentSim, N_CAND, pick_best};
 use crate::jobs::{ClaimReq, JobBoard, NO_SLOT};
 use crate::life::{Fenwick, MacroLife, NamedLife};
-use crate::rng::{derive_seed, splitmix64, Rng, WorldSeed};
-use crate::rules::{generate_rules, make_subject, RuleIndex, RULES_128};
-use crate::wheel::{due_loop, verify_wheel_order, FreqBitmap, TimeWheel, SYS_SPECS};
+use crate::rng::{Rng, WorldSeed, derive_seed, splitmix64};
+use crate::rules::{RULES_128, RuleIndex, generate_rules, make_subject};
+use crate::wheel::{FreqBitmap, SYS_SPECS, TimeWheel, due_loop, verify_wheel_order};
 use crate::world::World;
 
 #[test]
@@ -192,7 +192,10 @@ fn wheel_order_overflow_and_steady_state() {
         got.extend_from_slice(&out);
     }
     let keys: Vec<(u64, u8, u32)> = got.iter().map(|o| (o.due, o.category, o.payload)).collect();
-    assert_eq!(keys, vec![(1, 5, 10), (3, 1, 31), (3, 2, 30), (5000, 0, 50)]);
+    assert_eq!(
+        keys,
+        vec![(1, 5, 10), (3, 1, 31), (3, 2, 30), (5000, 0, 50)]
+    );
     assert_eq!(w.pending, 0);
     assert_eq!(w.popped, 4);
 
@@ -326,4 +329,3 @@ fn world_dual_instance_determinism_and_phase_order() {
     }
     assert_ne!(a.state_hash, c.state_hash);
 }
-

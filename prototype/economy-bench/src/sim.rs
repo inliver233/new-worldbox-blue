@@ -625,8 +625,9 @@ impl Sim {
         if space <= 0 {
             return;
         }
+        // 国库（Q12 粮当量）÷ 买方本地价（Q12/件）= 可负担件数
         let affordable = if pb > 0 {
-            ((b.market.treasury << 12) / pb).clamp(0, i32::MAX as i64) as i32
+            (b.market.treasury / pb).clamp(0, i32::MAX as i64) as i32
         } else {
             0
         };
