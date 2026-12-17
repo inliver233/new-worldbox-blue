@@ -222,19 +222,22 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 
 `system_state.cpp` 的 `single_game_tick()` 从 `:4937` 开始，POP 部分（`current_date` 先 +1 在 `:4940`，随后 `diplomatic_message::update_pending` `:4951`）：
 
-1. **静态人口缓冲准备**（`:4958-4965`）：`static` 一批 `ve::vectorizable_buffer` 按当前 pop_size 调整，支撑下面所有子阶段。
-2. **阶段 A：计算（只读旧值，写 buffer）** —— `concurrency::parallel_for(0, 7)`（`:4969-5030`），7 个任务按“日序偏移”调度：
-   - `update_ideologies`
-   - `update_issues`
-   - `get_estimated_promotion_demotion`（晋升/降级估算）
-   - `update_assimilation`
-   - `update_internal_migration`
-   - `update_colonial_migration`
-   - `update_immigration`
-   每个都会检查该任务今天是否轮到（`(day + k) % days_in_month` 之类的交错的实现位于各函数入口，见 §2.4 的“按日分摊”）——即**同一 tick 内的 7 件事不是每天都做，而是“交错到每月的不同天”**，而 `parallel_for(0,7)` 只是把“今天轮到的那几件”并排跑。`[推断]` 具体各任务的轮转偏移由 `offset` 参数计算，逻辑在函数内部 `if ((...) % ...)`；本段只保证顺序与并行结构。
-3. **阶段 B：应用（读 buffer 写 dcon，部分并行）** —— `parallel_for(0, 7)`（`:5033-5086`）：`apply_ideologies`、`apply_issues`、militancy、consciousness、growth，并清 `daily_net_migration`/`immigration`。
+1. **静态人口缓冲准备**（`:4958-4965`）：`static demographics::ideology_buffer idbuf`、`issues_buffer isbuf`、`promotion_buffer promotion_buf/demotion_buf`、`assimilation_buffer abuf`、`migration_buffer mbuf/cmbuf/imbuf`——这些是跨 tick 复用的 `tagged_vector<vector<...>>` 缓冲，支撑下面所有子阶段。
+2. **阶段 A：计算（只读旧值，写 buffer）** —— `concurrency::parallel_for(0, 7)`（`:4969-5030`），按 `ymd_date.day` 计算带偏移的 `o = (day + k) mod days_in_month` 再传给更新函数：
+   - case 0：`update_ideologies(state, o=day, days_in_month, idbuf)`（`:4974-4979`）
+   - case 1：`update_issues(o=day+1, …)`（`:4981-4986`）
+   - case 2：`update_type_changes(o=day+6, …, promotion_buf, demotion_buf)`（`:4987-4993`）
+   - case 3：`update_assimilation(o=day+7, …, abuf)`（`:4994-4999`）
+   - case 4：`update_internal_migration(o=day+8, …, mbuf)`（`:5000-5006`）
+   - case 5：`update_colonial_migration(o=day+9, …, cmbuf)`（`:5007-5013`）
+   - case 6：`update_immigration(o=day+10, …, imbuf)`（`:5014-5020`）
+   即**每件事只在“每月的某一天”真正执行**：偏移量为 0、1、6、7、8、9、10 天，把 7 类操作均匀错开到月内各天；各更新函数以 `offset` 与 `divisions=days_in_month` 做 `if (offset == ...)` 判断（`demographics.cpp` 各函数签名均带这两个参数）。`[实证]`
+3. **阶段 B：应用（读 buffer 写 dcon，部分并行）** —— `parallel_for(0, 7)`（`:5033-5086`）：
+   - case 0 `apply_ideologies(o=day+0)`、case 1 `apply_issues(o=day+1)`；
+   - case 2 `update_militancy(o=day+2)`、case 3 `update_consciousness(o=day+3)`、case 4 `update_growth(o=day+5)`；
+   - case 5/6：`ve_for_each_land_province` 把 `province.daily_net_migration` / `daily_net_immigration` 清零（为迁移的写入腾出累加器）。
    - 注意 `apply_ideologies` 单人模式直接 return（`demographics.cpp:2528-2550`，`:2537-2538`），因为阶段 A 单人路径已经把权重直接写进实体了。
-4. **阶段 C：串行 apply（会改关系/删改实体）**（`:5088-5118`）：`apply_type_changes`、`apply_assimilation`、`apply_internal_migration`、`apply_colonial_migration`、`apply_immigration`——这些会修改 `pop_location` 关系、创建新 pop、合并同属性 pop（`find_or_make_pop`，`demographics.cpp:3887` 起），必须串行。
+4. **阶段 C：串行 apply（会改关系/删改实体）**（`:5088-5118`）：按偏移 `day+6`～`day+10` 依次 `apply_type_changes`、`apply_assimilation`、`apply_internal_migration`、`apply_colonial_migration`、`apply_immigration`——这些会修改 `pop_location` 关系、创建新 pop、合并同属性 pop（`find_or_make_pop`，`demographics.cpp:3887` 起），必须串行。
 5. `fixup_state_only_pops<false>`（`:5120`，`demographics.cpp:4127-4166`）：把 `state_capital_only` 的 pop 迁回省会并搬 `regiment_source`/`land_construction` 关系。
 6. `remove_size_zero_pops`（`:5122`，`<1.0f` 删）。
 7. 网络模式才 `regenerate_from_pop_data_daily`（`:5128-5129`）。
@@ -264,7 +267,7 @@ Project Alice 的内存布局不是“在业务代码里直接选 `vector`/`map`
 - 调用前 `assert(ideology_size <= 64)`（`:2422`），栈上开 `ve::fp_vector iopt_weights[64]`（`:2427`）——**上限 64 是编译期硬编码**。
 - 若启用 LLVM 原生代码生成（`USE_LLVM`），走 `pop_type_get_ideology_fns`（`:2441-2452`）批量求权重，并用 `CHECK_LLVM_RESULTS` 与解释路径对照。
 - 权重更新：`new_weight = alice_ideology_base_change_rate * avalue + (1 - rate) * current`（单人路径直接写回，`:2501`）；非单人写 `ibuf` 临时缓冲（`:2520`），由 `apply_ideologies` 落地。
-- `ideology_buffer`（`demographics.hpp:131`）是 `tagged_vector<std::vector<uint8_t>>` 按 `pop_id` 索引（每 pop 一个向量）——**每 pop 一个堆 vector**，为并行写各 pop 的意识形态权重服务。
+- `ideology_buffer`（`demographics.hpp:131`）是 `tagged_vector<ve::vectorizable_buffer<uint8_t, dcon::pop_id>, dcon::ideology_id>`——**每个意识形态一条按 `pop_id` 索引的 uint8 缓冲**（不是每 pop 一个 vector）；`issues_buffer`（`:139`）同构，按 `issue_option_id` 分条。`update(s)` 只在 `reserved < s` 时重分配并只增不减。
 
 #### 2.4.4 议题 issue（`demographics.cpp:2554-2655`）
 
@@ -675,7 +678,8 @@ new_price = price_control * 0.0001 + current * 0.9999   → clamp
 | # | 隐患 | 锚点 | 证据 | 等级 |
 |---|---|---|---|---|
 | 1 | **SPSC 队列被并行内投递**：`update_land_battles` 的 `parallel_for` 里调用 `notify_on_new_land_battle` → `notification::post` → `state.new_messages.try_emplace`（单生产者队列）；海战同理。若同日产生多个新战斗（同一线程池多生产者）即踩踏 | `military.cpp:8044-8057` → `:7974/:8003` → `notifications.cpp:13`；`military.cpp:8578-8594` → `:8483/:8514` | `[实证]` 调用链，`[推断]` 触发 | 高 |
-| 2 | **非原子 float 在 `parallel_for` 内累加**：`ui_state.last_tick_investment_pool_change += investment` | `economy_pops.cpp:682-702`（约 `:690-694`）；字段 `src/gui/ui_state.hpp:196` | `[实证]` 语句；`[推断]` 竞态 | 中（UI 显示值，非模拟核心） |
+| 2 | **worker 线程写 UI 共享变量（按国分片、当前单写者）**：`ui_state.last_tick_investment_pool_change += investment` 位于按 nation 分片的 `parallel_for` 内、仅当 `n == local_player_nation`（`:694`）；一个国只被一个线程处理，**无并发写**。隐患是读端必须等并行域结束（现读点在事后）；若外循环改为按省分片即变真竞态 | `economy_pops.cpp:682-699`（`:694`）；字段 `src/gui/ui_state.hpp:196` | `[实证]` 语句与分片结构；`[推断]` 改法风险 | 低（更正：原判“竞态”有误） |
+| 2b | **通知队列满时静默丢弃**：`notification::post` 写 `bool v = state.new_messages.try_emplace(...)` 但 `v` 未被使用（队列容量 2048） | `notifications.cpp:13`；`system_state.hpp:946-965` | `[实证]` | 低（UI 事件丢失，无崩溃） |
 | 3 | **dcon scratch buffer 隐式复用契约**：没有任何断言/锁保护 “buffer 1 此刻没人在用”；约定只存在于注释 | `economy.cpp:978`、`:1839-1841`、`:1922-1928`；`construction.cpp:962`；`logistics.cpp:43-60`；`dcon_generated.txt:4796-4814` | `[实证]` 注释 + `[推断]` | 高（改并行就爆） |
 | 4 | **函数内 `static` 缓冲被“假定串行”**：`system_state.cpp:4958-4965`、`economy.cpp:279-281`、`:3335`、`:5427-5435`、`economy_pops.cpp:973-984`、`:1696-1699`、`politics.cpp:767-768`、`ai.cpp:1961` 起、`province.cpp:111`/`:162`、`trade_network.cpp:117`、`logistics.cpp:2733`、`demographics.cpp:3917`、`economy.cpp:1828`/`:1911` | `[实证]` | 中——只要这些函数被两个线程同时调用就坏了；目前调用点都在串行段，属于“靠纪律” |
 | 5 | **`parallel_invoke(main, alt_regenerate_from_pop_data_daily)` 并发读旧 `demographics`**：主逻辑（`economy::daily_update` 等）读旧 demographics，同时 alt 分支 `alt_regenerate_from_pop_data_daily` 只写 `*_alt`；但 `alt_mt_regenerate_from_pop_data` 会遍历 pop 并读其属性，而主逻辑同日是否改 pop？ | `system_state.cpp:5135`、`:5505-5510`；`demographics.cpp:924-1470`、`:2038` | `[实证]` 结构；`[推断]` 风险 | 中——设计意图安全（一读一写另一份），但 `demographics_alt` 的写者不止一人 |
@@ -923,7 +927,7 @@ game thread: single_game_tick()
 
 1. **不要把 `pop_id` 当稳定引用**。Alice 的 pop 是 compactable，跨 tick 需存 `(province, culture, religion, pop_type)`（`docs/accessing_data.md:99-101`）；WorldBox-like 若沿用“删除即 swap”，要么加 generation，要么存不可变复合键。
 2. **单生产者队列的“单生产者”会被并行循环打破**。`SPSCQueue::try_emplace` 在 `parallel_for` 内被调用（§4.5 #1）。任何“并行评估、可能发通知”的代码都必须把通知收集到本地，串行后统一 `post`。
-3. **并行循环里不要做 `float +=`**（§4.5 #2）。要么 `atomic_ref`（Alice 只在 `estimate_directed_immigration` 用了一次），要么 per-thread 累加后归约。
+3. **区分“在并行循环里写共享变量”与“多线程写同一变量”**：`economy_pops.cpp:694` 的 `ui_state.last_tick_investment_pool_change += investment` 看似竞态，实际因外层按 nation 分片且只对 `local_player_nation` 命中而有单一写者（§4.5 #2）；但它仍是写在 worker 线程里的主线程共享字段，读端必须等并行域结束（当前读点在事后），一旦分片方式改为按省并行就会真的竞态。真正要防的是“多个迭代写同一变量/同一实体”。同时注意 `notification::post` 的 `try_emplace` 返回值被忽略：队列满（2048）时静默丢消息（`notifications.cpp:13`）。
 4. **scratch buffer 的“此缓冲当前空闲”注释不是契约**。给每个缓冲建“使用清单”，或改用 `thread_local`/函数局部；Alice 的 `nation_commodity_float_buffer_*` 体系非常脆弱（§1.7）。
 5. **函数内 `static` 集合 = 隐式“仅串行调用”标记**。给这类函数加 `assert` 或改 `thread_local`；否则某天有人把它挪进 `parallel_for` 就随机坏。
 6. **`update_*` 的调用顺序是语义的一部分**，不是优化。经济管线（§3.1）中价格在末尾更新，所以需求看的是昨日价格；把价格提前会改变反馈环并可能发散。改顺序必须一起改 presim 与测试。

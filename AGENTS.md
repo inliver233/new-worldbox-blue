@@ -1,0 +1,36 @@
+# AGENTS.md — 子进程/协作者须知（与 CLAUDE.md 同步）
+
+> 本文件面向所有子智能体与未来协作者。主进程总纲见 `CLAUDE.md`；共享上下文见 `synthesis/blueprint/SHARED_CONTEXT.md`；最新用户指示见 `workspace/state/directives.csv`。
+
+## 0. 开工顺序（必做）
+
+1. 读 `CLAUDE.md`（尤其“硬性工程约定”）与 `synthesis/blueprint/SHARED_CONTEXT.md`。
+2. 读你任务对应的任务书：`workspace/templates/AGENT_BRIEF_{PROJECT,WEB,THEME,VOLUME}.md` 及模板 `REPORT_TEMPLATE.md` / `SUMMARY_TEMPLATE.md`。
+3. 专题/蓝图类任务再读：`synthesis/TERMINOLOGY_GLOSSARY.md`、`synthesis/CONFLICT_PRESCAN.md`、`synthesis/blueprint/00-baseline-review.md`、`synthesis/blueprint/INBOX.md` 末尾。
+4. 读 `workspace/manifest.json` 了解 43 个目标；需要证据时先去 `reports/<id>/` 找（REPORT → ESSENCE → APPENDIX → DEEP_DIVE → notes → SUMMARY）。
+
+## 1. 读写边界（硬约束）
+
+- 只读：`repos/<你的目标id>/`、`web_refs/<你的目标id>/`、`reports/<你的目标id>/`、`synthesis/` 已存在文件；严禁访问其他项目目录（除非任务书明确要求跨项目综合，如专题/蓝图研究）。
+- 只写：任务书指定的路径（`reports/<id>/…`、`synthesis/themes/NN-…`、`synthesis/blueprint/research-*.md`、`synthesis/ideas/I-XX-…`、`prototype/…`）。
+- **不修改**：`repos/`、`web_refs/`、`E:/worldbox/`、`E:/worldbox-审查/`、他人正在写的文件、`.agents/notes/`（主进程独占）、`SHARED_CONTEXT.md`（只读）。跨领域发现追加到 `synthesis/blueprint/INBOX.md`。
+- **不操作 git**（提交/推送由主进程统一执行）；**不运行**被调研项目的构建/脚本/测试（原型任务除外，在 `prototype/` 内）。
+
+## 2. 质量与产出标准（摘要）
+
+- 无上限原则：篇幅/锚点/笔记/精华条数只有下限没有上限；唯一简短的是 `SUMMARY.md`（1200–3000 字）与回执（≤400 字）。
+- 证据：真实 `路径:行号` 或 URL+日期；推断标 `[推断]/[归纳]/[自述]/[待验证]`；禁止编造路径/符号/数字；不把 README 营销语当结论。
+- 深读：核心文件用 Read 读全文；READING_LOG 台账、ESSENCE 精华卡、APPENDIX 字段表/常量表/伪代码/调用链、REPORT §15 自测十问、全模块覆盖表。
+- 用 Skill：`write-notes-like-deepseek`（读取 `.agents/skills/write-notes-like-deepseek/SKILL.md`；写 Agent Notes 并运行 `AGENT_NOTE_ROOT=<你的 notes 目录> npx --yes tsx .agents/skills/write-notes-like-deepseek/scripts/verify-agent-note-tree.ts` 与 `verify-agent-note-format.ts`，必须输出 `ok`）。
+- 合理最优：整体优先，不钻牛角尖；每条设计写清代价上限与重访信号；关键主张要可验证（测试/基准/demo/成熟项目实测）。
+
+## 3. 环境
+
+- Rust 1.100.1：`export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup' CARGO_TARGET_DIR='E:\rust\target'`（C 盘已满，禁止写 C 盘）。
+- 代理：`export https_proxy=http://127.0.0.1:7892 http_proxy=http://127.0.0.1:7892 HTTPS_PROXY=http://127.0.0.1:7892 HTTP_PROXY=http://127.0.0.1:7892`。
+- Node v24 / Python 3.14 / Go 1.22 / .NET 7 可用。Windows + Git Bash 环境；路径含中文时优先用 node 处理或加引号。
+- 资料抓取：`curl -L -A "Mozilla/5.0" -x http://127.0.0.1:7892 -sS <url>`；clone：`git clone --depth 1`。
+
+## 4. 最终回执格式
+
+≤400 字，含：任务/项目 id、状态、产物路径与字数、notes 篇数与 verify 结果、核心发现 3–5 条、caveats。不要粘贴正文。

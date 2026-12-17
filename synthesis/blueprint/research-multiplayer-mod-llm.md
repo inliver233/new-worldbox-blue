@@ -926,7 +926,254 @@ fn emit(hook: HookId, w: &World, tick: Tick) {
 - 风险：① 数据 Mod 组合爆炸（补丁顺序难追踪）→ "字段最终来源"可查询 + `data_hash` + 确定性排序；② WASM 沙箱逃逸/资源攻击 → 只导出白名单 import、fuel、内存上限、未验证默认禁用；③ 热重载引用一致性问题（Porcupine/NML 反例）→ 实例只存 ID + `DataRevision` 失效；④ 存档 `mod_data` 膨胀/损坏 → 版本化 + 上限 + 校验 + 未知保留；⑤ 与 12 的版本/迁移冲突 → Mod 数据独立版本、不混入 12 的 `LoadError` 管线（仅在段 20 内解析）。
 - **不做什么（23 章下半的"禁止清单"）**：不做运行时字节码补丁/反射读私有成员；不提供无版本全局注册表（所有注册表带 `api_version`）；不允许脚本直写 `World`；不在热路径调用解释器；不把 Mod 配置/状态塞进宿主 `custom_data` 或旁路竖线串；不允许 Mod 自定义"新事件/新阶段"打乱八阶段顺序（新订阅点必须进总表并版本化）；不做"下载即执行"。
 
-<!-- PART5 -->
+---
+
+## 4. LLM 叙述层（对应 24 章）
+
+### 4.1 定位与边界
+
+**一句话定位**：LLM 是"被严格约束的提案者、演员和写手"，不是"世界的物理引擎"（`28-cultivation-world-sim/DEEP_DIVE_llm_worldsim_patterns.md` §12 原话）。本层是**可选 crate**（`wb_narrative`，feature = `narrative`，默认关闭），可完全离线运行（无 Key 时全部退回模板/规则），不进入 `rule_hash`，不参与 `world_hash`。
+
+**三层数据分离（贯穿全文）**：
+
+| 层 | 内容 | 谁写 | 是否进 `world_hash` | 是否进存档 | 说明 |
+|---|---|---|---|---|---|
+| **Fact（事实）** | 规则产生的事件（出生/死亡/战争/条约/饥荒/建筑完成…） | 仅 `wb_sim`（`Phase::Event`） | 是（按 12） | 是（段 14） | 权威、可测试、可回放；带 `source` |
+| **Narrative（叙事）** | LLM/模板生成的文本（编年史、墓志铭、史官评语、传说、事件扩写） | `wb_narrative`（经裁决） | 否 | 是（新增段 21） | 展示层；不参与规则；带 `cited_fact_ids` 可追溯 |
+| **Proposal / ExternalInput（提案/外部输入）** | LLM 的原始返回、解析后提案、裁决结果、拒绝原因 | `wb_narrative` 录制 | 否 | 是（新增段 22，回放用） | 离线可复现的关键；见 §4.5 |
+
+**合法岗位（四类，全部低频、可等待、失败可降级）**：
+1. **叙述扩写**：对已发生的 `Fact` 写 1–3 句故事/编年史摘要（28 的 `is_story` 模式）；对死者写墓志铭/生平（引用 `LifeArchive` 事实）。
+2. **外交角色表演 + 独立裁判**：29 的"角色流式回复"+"独立裁判 JSON"双调用；裁判必须看世界状态（修复 29 的缺陷）。
+3. **命名/传说/开局设定改写**：28 `world_lore_rewrite` 的分块重写 + 强校验 + 逐块 fallback；逐鹿的谥号/庙号候选集 + 确定性哈希笔法（`33-zhulu-rebuild:Scripts/Interop/LlmPromptBuilder.cs:8-124`）。
+4. **低频策略提案（可选）**：王朝/宗教/公会每 N 年一次，从引擎给出的**合法动作清单 + 动态参数候选**里选（28 模式：`can_possibly_start` 过滤 + `param_options` 上限 + `can_start` 二次校验，`28-cultivation-world-sim:src/classes/actions.py:39-58`、`src/classes/action/param_options.py:12-40,220-247`、`src/classes/core/avatar/action_mixin.py:74-124`）；提案结果**必须**作为 `NarrativeCmd` 经 `Adjudicator` 转成 `Command`，绝不允许 LLM 直接改状态。
+
+**禁止岗位（"LLM 不做什么"）**：战斗胜负/伤害/经济守恒/人口/资源/合法性/冷却/距离/坐标系/拓扑/实体存在性/生老病死/随机数/存档结构——这些由 28 的战斗公式（`sigmoid(0.15·diff)` 夹 [0.01,0.99]，`src/systems/battle.py:20-184`）等确定性规则承担；29 的 POI 坐标改成随机抖动而不是模型给定（`backend/app/services/ai_service.py:67-72,632-641`）；30 全外包给 LLM 得到的"能跑但不守恒"的世界是直接反例（`DEEP_DIVE_llm_worldsim_patterns.md` §1.4）。
+
+**默认策略**：`narrative.enabled=false`；启用后仍以"模板事件层（零 LLM）+ 按事件类型概率触发 + 每世界预算 + 熔断"运行（28 的六层阀门，见 §4.6）。
+
+### 4.2 参考项目的工程模式与死路径（28 / 29 / 30 / 33）
+
+#### 4.2.1 可抄模式
+
+| 项目 | 模式 | 关键锚点 | 我们采纳的方式 |
+|---|---|---|---|
+| 28 | **单次 JSON 提案 + 规则裁决**：LLM 只从动态合法动作/参数候选里选；`commit_next_plan` 二次 `can_start`；非法计划静默丢弃并继续 | `src/classes/ai.py:50-120`、`src/classes/actions.py:39-58`、`src/classes/core/avatar/action_mixin.py:74-124`、`DEEP_DIVE` §1.2 | 对外交/政策"策略提案"任务照搬；参数用稳定 ID（修正 28 的显示名 value 缺陷） |
+| 28 | **相位管线 + 单步快照 + finalize 集中入库**：29 相位有序表，`SimulationStepContext` 抓一次快照，`finalize_step` 去重/传播/入库/推进时钟 | `src/sim/simulator_engine/phase_registry.py:135-165`、`phase_runner.py:29-43`、`context.py:12-40`、`finalizer.py:16-56` | 我们是固定八阶段；只需在 `Phase::Event` 提供 `FactSlice`（本 tick 新增事实）作为叙事输入，避免"当月事件下月才见"的延迟 |
+| 28 | **事实/故事分离**：`is_major` 进长期记忆、`is_story` 只展示、不进记忆索引；`StoryEventService` 按 `config.yml` 概率（0.08–1.0）触发 | `src/classes/event.py:14-59`、`src/classes/story_event_service.py:16-152`、`static/config.yml:110-122` | `Fact.is_major` / `NarrativeRecord` 分离；故事按事件类型概率 + 预算触发 |
+| 28 | **观察者投影**：`EventObservation` 表 + 1 跳亲密传播（90/70）+ `render_observed_event` 视角改写 | `src/classes/event_storage.py:91-150`、`close_relation_event_service.py:16-22`、`event_renderer.py:10-42` | `wb_narrative` 的上下文按"事实可见性"裁剪：角色/国家只看到自己参与 + 传播到的 + 同地的（与 06 的 `BeliefStore` 对齐） |
+| 28 | **统一有限决策 `single_choice`**：选项 + `fallback_policy`；LLM/玩家/规则三来源；玩家接管时用 Future 挂起 | `src/systems/single_choice/engine.py:14-147`、`models.py:11-52` | 外交通牒/事件弹窗/命名选择统一走 `ChoiceRequest`；来源字段写进结果（`source: LLM|Player|Fallback`） |
+| 28 | **统一网关 + 任务分档 + 信号量 + 解析重试 + `test_mode` 失败封闭** | `src/utils/llm/client.py:281-496`、`test_mode_fallbacks.py:41-77`、`src/utils/llm/runtime_mode.py:10-28`、`docs/specs/rule-based-test-mode.md:42-51` | `LLMGateway.call_task` 单入口；任务注册表 = 模型档位+模板+解析器+fallback+预算；未知任务抛错（失败封闭） |
+| 28 | **零 LLM 背景板 NPC**：预写 CSV 事件按概率/月上限触发、只产 `Event` 不改状态 | `src/systems/background_npc/service.py:30-180`、`static/game_configs/background_npc_event.csv` | 市井闲聊/商贩叫卖/巡逻队走模板层，不进 LLM 预算 |
+| 28 | **世界观分块重写 + 强校验 + 逐块 fallback**：列表长度=输入、ID 精确匹配、长度上限、禁用机制词、总预算 240s/单 job 60s/重试 20s | `src/systems/world_lore_rewrite/runner.py:31-148`、`validation.py:73-115` | "开局主题生成/地图命名"按同样契约；结果作为本局数据副本而非改全局表（修正 28 `apply.py:15-30` 改模块级 dict 的问题） |
+| 29 | **增量契约 + 解析层/引擎层双 clamp** | `backend/app/services/ai_service.py:622-701`、`game_engine.py:212-318` | 允许的低风险数值 delta（如外交关系微调）走双 clamp + 白名单；其余一律不动 |
+| 29 | **延迟后果队列 `PendingConsequence`**：`future_events`（`months_ahead 1–4`）到期转 `WorldEvent` | `backend/app/models/game.py:85-94`、`game_engine.py:298-314,745-771` | 升级为"事件 DAG"：加 `id/caused_by_event_id/scale_aware`，触发时写 `Fact.caused_by`；**由规则触发，不由 LLM 二次生成** |
+| 29 | **静态 brief + 动态摘要**：`nation_brief`（离线史实）+ 每 3 回合 `dynamic_brief`（3–5 条 bullet） | `backend/app/services/ai_service.py:48-64,924-957`、`backend/app/routers/game.py:231-249` | 我们给每个政权/地点维护结构化 `ChronicleBrief { bullets: [{text, source_event_ids}] }`，带来源事件 ID 可点回原文（修正 29 摘要不可追溯） |
+| 29 | **表演 / 裁判分离**：角色流式回复 + 独立裁判 JSON（`agreement_reached/relation_delta[-10,20]/economy_delta[-0.02,0.03]/domestic_events≤1`） | `backend/app/services/ai_service.py:847-921`、`game_engine.py:580-639` | 采纳；裁判输入补上"当前关系值/条约/战争状态"，枚举与效果从**同一份代码常量**生成（防枚举漂移） |
+| 30 | **内容/格式双 System 消息隔离** + 单测锁定"自定义提示词不含格式契约" | `server.js:12-26,130-150,333-344`、`public/index.html`、`test/server.test.js:370-378` | 玩家/Mod 文本只能进独立消息；格式 schema 永远在另一条 system 消息；回归测试断言子串隔离 |
+| 30 | **三级降级解析 + `{state, raw, warnings}` 诊断 + 差分告警**：`extractJSON → coerceNumber → safeNumber(钳制→继承旧值→0) → sanitizeState → summarizeWarnings` | `server.js:167-272,380-421` | `parseWithRepair` 同构；warnings 升级为 **raw↔sanitized 差分**（越界钳制/取整/继承/新增键/删除键各一条）；前端/CLI 可看 raw |
+| 30 | **神谕强度语义化**：0–100 滑杆 → 4 档带描述文本，再映射为规则侧变化上限 | `server.js:156-165,326-331`、`public/index.html:245,413-418` | 档位表单一数据源；同时钳制规则 delta（描述与数值对齐） |
+| 33 | **AI 史官**：主线程 `Enqueue`（幂等键去重、每局上限 100、熔断不耗额度、全局串行 worker）→ 后台 HTTP+解析 → 结果进 `_completed` → 主线程 `Pump()` 落 `LlmCommentStore` → 进快照；401/403 立即熔断不重试、429/超时/5xx 退避、400/解析失败不重试；候选集（谥字）+ 确定性哈希选笔法；无 Key 本地模板兜底 | `Scripts/Interop/LlmEmperorService.cs:70-260`、`LlmClient.cs:39-160`、`LlmCommentStore.cs:25-27`、`LlmPromptBuilder.cs:8-124` | 采纳"异步队列 + 主线程落库 + 结果必进存档 + 候选集约束 + 熔断 + 模板兜底"；这是四项目里唯一把"非确定性 LLM 纳入确定性存档"做对的 |
+
+#### 4.2.2 死路径与反面清单（必须写进 24 章"禁止照抄"）
+
+| 来源 | 死路径/缺陷 | 证据 | 我们的防线 |
+|---|---|---|---|
+| 28 | `RelationResolver` 零调用方、`history_influence` 死配置、空壳相位 `phase_handle_interactions` 只把事件 id 加入 processed | `src/classes/relation/relation_resolver.py:23,68,177`、`static/config.yml:14,18`、`src/sim/simulator_engine/phases/social.py:9-15` | 任务注册表 ↔ 调用点 CI 双向检查；无死配置/空相位 |
+| 28 | 互动动作 `loop.create_task` 不取消，抢占只清 `current_action` | `src/classes/mutual_action/mutual_action.rs:246,373` | 所有异步 LLM 任务登记到可取消任务表；世界 reset/读档/实体死亡统一 `cancel()`；**LLM IO 不持世界锁**（prepare/commit 两段式，`src/server/services/roleplay_service.py:293-413,644-712`） |
+| 28 | 全局静态表原地改写（多局污染） | `src/systems/world_lore_rewrite/apply.py:15-30` | 每世界一份数据副本 |
+| 28 | 参数用显示名作 value、候选截断前 20 条 → 头部偏置/重名 | `src/classes/action/param_options.py:11,108,220-247` | 候选值用稳定 ID + 显示名分离；排序/分页而非截断（或按相关度排序） |
+| 28 | 非法计划只写日志、不回灌 → 角色连续"发呆" | `action_mixin.py:105-123` | 裁决结果写入 `last_rejected: [{task, code, hint}]`（≤3 条）注入下一轮上下文 |
+| 28 | 绕过网关的任务（`call_llm_with_template` 无 task 名） | `gathering/auction.py:102`、`sect_random_event.py:126` | 网关单一入口 + 类型系统不允许直调 provider；CI 检查调用点 |
+| 29 | `at_war_with` 无写入入口 → 战争系统整体不可达；`economy_modifier` 只显示不生效 | `backend/app/services/game_engine.py:852-856,712-742` | 每个状态字段有"写者/读者/触发/测试"四列清单；UI 标注每个数字是否驱动规则 |
+| 29 | 枚举契约漂移（提示词 `trade|military|diplomatic` vs 引擎 `commercial|diplomatique|militaire`）→ 条约奖励恒 0 | `ai_service.py:868` vs `game_engine.py:624-625` | 枚举/范围从代码常量生成 prompt 文本（单一数据源）；测试逐字段比对 |
+| 29 | 解析失败静默全零、摘要 `except: pass` | `ai_service.py:693-701`、`routers/game.py:248-249` | 失败必记 `warnings`/`fallback_reason` 并对玩家可见；摘要失败保留旧摘要 |
+| 29 | 延迟后果 `source_action` 只存文本、无 `caused_by` | `models/game.py:85-94` | 用 `caused_by_event_id` 建事件 DAG |
+| 29 | 无测试/无锁/无超时/无 schema 版本 | `DEEP_DIVE` §6.2 | 见 §4.6/§4.8 |
+| 30 | LLM 即状态转移函数、开放 schema 键漂移（"食物" vs "粮食产量"）、全量替换失忆 | `server.js:12-26,52,55,253-270` | LLM 永不直接当下一状态；开放扩展键需别名表 + 上一版键并集回填 |
+| 30 | 双端 `sanitizeState` 漂移（服务端包 `{"数值":n}`，客户端不包）；warnings 文案与实际不符 | `server.js:257` vs `public/index.html:575-577`、`server.js:406-407` vs `209-210` | 单一 sanitize 实现（Rust 侧）+ 一套测试向量驱动两端 |
+| 30 | 无持久化/无历史/无超时/无 `max_tokens`、公共部署共享 Key、`cors()` 全开 | `public/index.html:395,830`、`server.js:8,288-295` | 必须持久化 + 超时 + 预算 + 鉴权限流 + 每请求配置不落服务端明文 Key |
+| 30 | 无 tick/日期/步长（模型不知道第几步） | `server.js:326-331` | 必给 `tick`、`year/month/day`、`dt`、`spend(days)` |
+| 三项目共同 | 无录制回放/无确定性种子/无硬预算熔断/无 schemaVersion | `DEEP_DIVE` §7.4、§9.5；`30/DEEP_DIVE_lineage` §3.5 | 本文 §4.5/§4.6 补齐，并把"四项空白"列为 24 章验收项 |
+
+### 4.3 架构与数据流
+
+```text
+┌──────────────────────────── wb_sim 线程（唯一写者）────────────────────────────┐
+│ Phase 1 Command:  Drain NarrativeInputs → 逐个 Adjudicate（确定性）→ 应用命令      │
+│ Phase 2..7 确定性模拟                                                           │
+│ Phase 8 Event:  生成 Fact → FactLog.append → StoryTrigger（种子化概率，决定"是否"  │
+│                 生成叙事任务，不决定内容）→ 入队 NarrativeRequest（跨线程 channel） │
+│ 发布：Publisher（三缓冲）；NarrativeLog 追加（展示用，不进 world_hash）              │
+└───────────────┬────────────────────────────────────────────────────────────────┘
+                │ NarrativeRequest（只读快照切片：facts、world brief、time、预算）
+                ▼
+┌──────────────────────── wb_narrative 后台线程（I/O，不持 World）──────────────────┐
+│ NarrativeScheduler: 优先级队列 / 幂等键去重 / 配额 / 取消表（generation token）      │
+│   → ContextBuilder: 观察者投影 + 静态 brief + 动态 brief + 最近 K 条 Fact + pending │
+│   → LLMGateway.call_task(TaskSpec):                                                │
+│        test_mode? → fallback（失败封闭）                                           │
+│        replay? → 查录制（blake3 key）命中返回 / miss 按策略                          │
+│        budget.charge → 信号量 → timeout(abort) → provider HTTP                     │
+│        recorder.write → parseWithRepair（JSON5/严格 + 重试 ≤2）→ schema validate   │
+│   → 产出 ProposalEnvelope{raw, parsed, warnings, prompt_hash, model, …}            │
+└───────────────┬────────────────────────────────────────────────────────────────┘
+                │ ProposalQueue（跨线程 channel；带 world_id + generation）
+                ▼
+┌──────────────────────────── wb_sim 线程（下一 tick 的 Command 相位）──────────────┐
+│ Adjudicator（纯函数、可单测）：schema → 世界校验（实体存在/冷却/资源/白名单候选）→ 双 clamp │
+│   ├─ 接受：Fact::Narrative{...}（写 NarrativeLog，带 cited_fact_ids）/ 或 NarrativeCmd→Command│
+│   └─ 拒绝：Reject{code, hint} → 进 last_rejected 回灌上下文；写 ExternalInput 审计          │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**线程与生命周期规则**：
+- 模拟线程永不阻塞等待 LLM：`NarrativeRequest` 经 `mpsc` 发出，结果经 `mpsc` 收回，只在 `Phase::Command` 收割（参照 28 的统一 mutation 入口 + 锁外 LLM IO，`src/server/services/roleplay_service.py:416-440`）；
+- 每份请求带 `generation = (world_id, epoch)`：读档/换世界/撤销时 `generation += 1`，旧结果到达直接丢弃（对应 12 的 `epoch` 语义）；
+- 取消：世界卸载/reset 时对任务表 `cancel_all()`；HTTP 层支持超时中止（`[待验证]` Rust 生态实现：reqwest timeout + abort handle）；
+- 同一任务的两次调用（如外交表演+裁判）串行编排在调度器内完成，只有最终 `ProposalEnvelope` 回主线程；
+- 多人：**由排序者统一调用 LLM 并广播 `NarrativeRecord`**（一条文本多人共享，避免各端词汇不一致与各自计费）；客户端本地可关闭显示而无需调用（`[推断]` 也可允许客户端对同一 `NarrativeRecord` 做本地化改写，但不回写规则）。
+
+**与 12 八阶段的关系**：不新增 `Phase`（保持存档兼容与 12 的截止点表）；叙事输入在 `Phase::Command` 开始前收割、裁决；叙事输出在 `Phase::Event` 之后异步产生、下一 tick 生效——与"经济周期以阶段 6 结束前入仓为准"的截止点思想一致。`[推断]` 若将来需要"叙事在事件当 tick 可见"，可把叙事视为纯展示追加（不参与规则），在 `Publisher` 层而非 `World` 层合入。
+
+### 4.4 接口：schema、提案 → 裁决 → 事件日志
+
+**任务注册表（单一数据源，生成 prompt 枚举/校验/测试 fallback）**：
+
+```rust
+pub struct TaskSpec {
+    pub name: &'static str,          // "story.extend.v1" | "chronicle.summary.v1" | "diplomacy.reply.v1" | "diplomacy.judge.v1" | "lore.rewrite.v1" | "name.suggest.v1" | "policy.propose.v1"
+    pub mode: ModelMode,             // Fast | Normal
+    pub template: TemplateId,
+    pub schema: SchemaId,            // JSON Schema（版本化）
+    pub parser: Parser,              // StrictJson | Json5 | Text
+    pub max_retries: u8,             // 解析重试（默认 2；0 = 不重试）
+    pub timeout_ms: u32,             // 默认 20_000；长任务另设
+    pub max_tokens: u32,
+    pub concurrency: u8,             // 默认 4
+    pub frequency: Frequency,        // OnFact(kind) | EveryTicks(n) | OnDemand
+    pub test_fallback: Option<fn(&Context) -> RawResponse>, // None = 失败封闭
+}
+```
+
+**请求/提案/裁决数据结构**：
+
+```rust
+pub enum NarrativeRequest {
+    Story { fact_ids: Vec<EventId>, kind: StoryKind, audience: Audience, locale: LocaleId },
+    ChronicleSummary { realm: RealmId, from: Tick, to: Tick, prev_bullets: Vec<Bullet>, events: Vec<EventId> },
+    DiplomacyReply { from: RealmId, to: RealmId, message: String, history: Vec<Turn>, relation: i16, treaty: Option<TreatyKind> },
+    DiplomacyJudge { from: RealmId, to: RealmId, player_msg: String, reply: String, world_state: DiploState },
+    LoreRewrite { chunk: LoreChunk, style_guide: String },   // 只改名称/描述文本
+    NameSuggest { kind: NameKind, constraints: NameConstraints, candidates_hint: Vec<String> },
+    PolicyPropose { actor: RealmId, actions: Vec<ActionSpec>, params: ParamOptions, brief: ChronicleBrief },
+}
+
+pub struct ProposalEnvelope {
+    pub schema_version: u32,
+    pub task: TaskName,
+    pub world_id: WorldId,
+    pub tick: Tick,
+    pub model: String,
+    pub prompt_hash: [u8; 32],
+    pub raw: String,                 // 原始文本（供诊断/录制）
+    pub body: serde_json::Value,     // 解析后
+    pub warnings: Vec<Warning>,      // raw↔parsed 差分：Clamped/Rounded/Inherited/UnknownKey/AddedKey…
+    pub source: ProposalSource,      // Llm | TestFallback | Replay | Template
+}
+
+pub struct Adjudication {
+    pub accepted: Vec<NarrativeAction>,    // 写叙事 / 或转成白名单 NarrativeCmd
+    pub rejected: Vec<Reject>,             // { code, field, hint }
+    pub warnings: Vec<Warning>,
+    pub facts: Vec<Fact>,                  // 仅 source = Narrative 的展示性事实
+    pub feedback: Vec<RejectHint>,         // 注入下一轮 last_rejected（≤3）
+}
+```
+
+**各任务 schema 约束（JSON Schema 摘要 + 业务校验）**：
+
+| 任务 | 必填字段 | 约束 | 业务校验（Adjudicator） |
+|---|---|---|---|
+| `story.extend.v1` | `text` | `text ≤ 280 字`；`locale` 枚举；`cited_fact_ids` 数组 ≤4 | `cited_fact_ids ⊆ 输入 fact_ids`；不得出现输入中没有的专名（候选集外实体名 → warning，可配置为拒绝）；纯展示 |
+| `chronicle.summary.v1` | `bullets` | 3–5 条；每条 `{text ≤60 字, source_event_ids ≤3}` | 每条 `source_event_ids ⊆ 输入事件`；不生成新事实；失败保留旧 brief |
+| `diplomacy.reply.v1` | `reply`（流式，可先展示） | `≤ 400 字`；语气/语言按外交对象 | 仅展示；**不当裁判** |
+| `diplomacy.judge.v1` | `agreement_reached: bool`、`agreement_type: enum`、`summary`、`relation_delta`、`economy_delta`、`domestic_events[]` | `relation_delta ∈ [-10, 20]`；`economy_delta ∈ [-0.02, 0.03]`；`domestic_events ≤1`；枚举来自代码常量 | 世界校验（双方存在/未亡国/条约不冲突）；引擎层二次 clamp；效果只作用于白名单字段；**枚举与引擎共用同一 `const`**（修 29 的枚举漂移） |
+| `lore.rewrite.v1` | `items[]`（与输入 chunk 等长、ID 精确匹配） | `name ≤40`、`desc ≤260`；禁机制词表（"攻击力/防御/加成/%/数值/系统"等，28 的禁用词表） | 长度/数量/ID 集合相等/禁用词/去重；失败逐块 fallback（保留原名/模板）；结果作为本局副本 |
+| `name.suggest.v1` | `name`、`reason` | 长度/字符集/禁用词 | 重名检测；候选集或音系规则（逐鹿中文命名用姓氏桶 + 独立随机源，`33-zhulu-rebuild:ZhuluChineseNameService.cs:143-160`） |
+| `policy.propose.v1` | `action: enum[actions[]]`、`params{...}`、`thinking` | 参数只能取 `params` 候选中的 ID | 动作 ∈ 给定动作集；`can_start` 二次校验；每实体/每政权冷却；失败静默丢并回灌原因 |
+
+**事件日志接口（`Fact` ↔ `NarrativeRecord`）**：
+
+```rust
+pub struct Fact {
+    pub id: EventId,
+    pub tick: Tick,
+    pub kind: FactKind,            // Birth/Death/Battle/Diplomacy/Settlement/Disaster/Famine/Discovery/…
+    pub subjects: SmallVec<[EntityKey; 4]>,
+    pub place: Option<Cell>,
+    pub source: FactSource,        // Rule | Player(PeerId) | Mod(ModId) | Narrative(NarrativeId)
+    pub caused_by: Option<EventId>,
+    pub is_major: bool,            // 进长期记忆/编年史候选
+}
+
+pub struct NarrativeRecord {
+    pub id: NarrativeId,
+    pub task: TaskName,
+    pub tick: Tick,
+    pub locale: LocaleId,
+    pub text: String,
+    pub cited_fact_ids: Vec<EventId>,
+    pub prompt_hash: [u8; 32],     // 指向录制/审计
+    pub model: String,
+    pub source: FactSource,        // Template | Llm | Replay
+}
+```
+
+- **写入点唯一**：`NarrativeRecord` 只由 `Adjudicator` 的接受分支追加进 `NarrativeLog`（append-only，按 `NarrativeId` 有序）；`Fact` 的 `source=Narrative` 仅用于"事件弹窗/碑文"这类展示性事实，**不参与规则结算，且不进规则记忆索引**（28 的 `is_story` 不进长期记忆）。
+- **不写入 `world_hash`**：`NarrativeLog` 在 12 的 `world_hash` 之外；但进存档段 21 与整档校验（§5.1），防止读档后重算导致"同一帝王评语翻变"（33 `LlmCommentStore.cs:25-27` 的原话）。
+
+### 4.5 离线可复现：录制 / 回放 / `test_mode` / `schemaVersion`
+
+#### 4.5.1 为什么必须做
+
+28 只有 `test_mode` 规则 fallback；29/30 无种子/回放（`DEEP_DIVE_llm_worldsim_patterns.md` §7.4：三项目共同空白）。没有回放，"同种子 + 同命令 = 同世界"（12 D1）在启用 LLM 后立即失效；玩家报 bug 无法复现；存档读回后重算文本会造成历史翻变（33 已踩）。
+
+#### 4.5.2 录制格式与键
+
+```jsonl
+{"key":"blake3:9f2c…","schema_version":1,"task":"story.extend.v1","world_id":"…","tick":1234,
+ "model":"…","params":{"temperature":0.7,"max_tokens":300,"seed":null},
+ "prompt_hash":"blake3:…","raw":"…","parsed":{…},
+ "provider":"openai-compatible","latency_ms":812,"created_at":"2026-12-17T10:00:00Z"}
+```
+
+- **键**：`key = blake3(task_name ‖ schema_version ‖ template_hash ‖ canonical_json(context_view) ‖ model_id ‖ params)`；**不含**时间戳、主机名、随机 UUID、排序不稳定的 Map；
+- **规范化（canonical）**：上下文用 `BTreeMap`/排序键序列化为紧凑 JSON；数值用整数/定点文本（避免 `0.30000000000000004` 类差异）；文本统一规范化换行；locale 固定；任何易变字段（如当前渲染帧、绝对文件名）不入上下文；
+- **存储位置**：`recordings/<world_id>/llm.jsonl`（或打包进回放包 `.wbreplay`）；索引放入存档段 22（`key ↔ tick ↔ task`），文本内容也可只存 key 索引以控制存档体积 `[待验证]`。
+
+#### 4.5.3 重放模式
+
+```rust
+pub enum ReplayPolicy { Strict, RecordIfMiss, Record, Template }
+// Strict      : 命中返回录制；miss → ReplayMiss 错误（CI/取证）
+// RecordIfMiss: 命中返回录制；miss → 调 provider 并追加录制（开发）
+// Record      : 总是调用并追加（录制对局）
+// Template    : 不调用，所有任务走模板 fallback（离线/无 Key）
+```
+
+- **输入日志（ExternalInput）**：LLM 的最终 `ProposalEnvelope` 被裁决后，以 `ExternalInput::Narrative { seq, tick, task, prompt_hash, body_canonical }` 追加到输入日志；**顺序键与 `Command` 同一命名空间**（`seq` 单调），确保"同一 tick 的命令与叙事输入"在各端顺序一致；
+- **重放等式**：`Replay = seed + data_hash/rule_hash + Command 日志 + ExternalInput 日志`（+ 展示用的 `NarrativeLog` 随包携带，不参与重算）；
+- **D9（新增不变量）**：同 seed + 同命令 + 同录制 + 同内容包 → `world_hash` 与 `NarrativeLog` 哈希逐字节相同；`test_mode` 下零网络、未知任务失败封闭（参考 28 `runtime_mode.py:10-28` 的 `ContextVar` 作用域而非全局开关）；
+- **随机性**：LLM 的 `temperature/seed` 仅用于生成阶段，记录在录制中；**世界 RNG 永不取自 LLM**（`DEEP_DIVE` 避坑 25）。
+
+#### 4.5.4 `schemaVersion` 与迁移
+
+- 提案/事件/存档/录制/模板全部带 `schema_version`；`migrate(vN→vN+1)` 纯函数 + 样例夹具 + golden 测试（不要 30 的三处无版本软兼容，`public/index.html:505-530`、`server.js:124-128`）；
+- 模板与 JSON Schema 同源生成：prompt 中的枚举与范围由代码常量渲染，测试断言"prompt 无手写枚举漂移"（修 29 的枚举错配）。
+
+<!-- PART6 -->
+
 
 
 

@@ -484,3 +484,142 @@ Root(1)
 
 ---
 
+
+## 3. 突变系统（ModifyExistingSpecies 与 13 种策略）
+
+### 3.1 四阶段状态机与预算
+
+`ModifyExistingSpecies`（`src/auto-evo/steps/ModifyExistingSpecies.cs`）对**单个 Patch** 运作，`TotalSteps = 4 + patch.SpeciesInPatch.Count`（`ModifyExistingSpecies.cs:82-96`、`112-115`），内部四阶段 `Step` 枚举（`98-110`）：
+
+| 阶段 | 执行次数 | 做什么 |
+|---|---:|---|
+| `Mutations` | 每物种 1 步 + 1 步收尾 | 枚举 `patch.SpeciesInPatch`，对每个 `MicrobeSpecies`/`MulticellularSpecies` 调 `GetMutationsForSpecies(species, patch.SpeciesInPatch.Count)`；若为 `MicrobeSpecies` 且 `AttemptBecomingMulticellular` 返回非空，再对多细胞基种调用一次（`ModifyExistingSpecies.cs:142-193`） |
+| `MutationFilter` | 1 步 | 去掉 `ParentSpecies == MutatedSpecies` 的无效项；`mutationsToTry.Shuffle(random)`；截断到 `TotalMutationsToTry = 20`（`30`、`195-218`） |
+| `MutationTest` | 1 步 | 快照叶占用者；对每个候选 `UpdateInitialCompounds()` 后 `miche.InsertSpecies(mutant, ..., dry:false)` 插入可写树（`220-252`） |
+| `FinalApply` | 1 步 | 仅保留仍在树中（未被更优突变挤出）且未处理的突变体；`CalculatePopulationInPatch` 估算人口；`>5` 则 `OnEdited()`、命名/着色、`results.AddPossibleMutation(...)`；否则记入 `rejectedMutations`；最后把被拒突变占据的叶恢复为原占用者（`254-337`） |
+
+关键点：
+
+- 每个物种的"突变预算"：`totalMP = BASE_MUTATION_POINTS(100) * worldSettings.AIMutationMultiplier`（`436-451`、`Constants.cs:1331`）；`AIMutationMultiplier` 来自难度预设（Normal 1、Hard 1.5、Easy 0.9、Very Easy 0.8，见 `difficulty_presets.json`）。
+- `AUTO_EVO_CUTOFF_CELL_COUNT = 25`：`GameplayCells.Count > 25` 的多细胞物种直接跳过突变（`436-440`），防止超大物种拖慢 Auto-Evo。
+- `Mutant` 是 `(Species, double MP)` 对（`CommonMutationFunctions.cs:749` 附近）；MP 是"剩余突变点数"，策略按成本扣减。
+- `OnAttemptedInAutoEvo(true, false)` 在突变体进入树前调用，分配 `AutoEvoAttemptCache` 编号（`ModifyExistingSpecies.cs:556`）；`OnEdited()` 很昂贵，只在 `FinalApply` 确认会保留时才调用（`289-300`），且多细胞要先把 gameplay 布局重排一遍（作者注释称此为"temporary hack"，重复计算一次布局）。
+- 被拒突变恢复占用者时按引用比较（`rejectedMutations` 用 `ReferenceEqualityComparer`，`ModifyExistingSpecies.cs:69`），因为不同突变体可能 ID 相同但实例不同。
+
+### 3.2 GenerateMutations 递归算法
+
+`GetMutationsForSpecies`（`436-451`）→ `GenerateMutations(baseSpecies, currentMiche, depth=1, lastChild=false, speciesInPatch, trueParent)`（`486-669`）。理解算法要抓住"**沿 Miche 树逐层生成，每层的压力决定候选与裁剪**"：
+
+```
+function GenerateMutations(baseSpecies, micheNode, depth, lastChild, speciesInPatch, trueParent):
+  input = 上一层保留的候选 (depth-1) ∪ {baseSpecies 本身(满 MP)}
+  pressureStack.push(micheNode.Pressure)
+  mutationSorter.Setup(baseSpecies, pressureStack)
+  mutations = shuffle(micheNode.Pressure.Mutations)
+  maxVariants = 25; 若压力是 PredationEffectiveness → max(25/speciesInPatch, 5)
+  half = maxVariants / 2
+
+  for strategy in mutations:
+      variants = output (本层已有候选) ∪ {baseSpeciesMutant}
+      for recursion in 0..AUTO_EVO_MAX_MUTATION_RECURSIONS(3)-1:
+          produced = []
+          for each (species, mp) in variants:
+              if 压力.IsThresholdPressure && 压力.Score(species) >= AUTO_EVO_THRESHOLD_MICHE_MAX_SCORE(1):
+                  continue                      // 已满分不再突变
+              mutated = strategy.MutationsOf(species, mp, lawk, random, biome, cache)
+              对每个 mutated: OnAttemptedInAutoEvo(true,false)
+              PruneMutations(produced, species, mutated)   // 用整条压力栈
+          合并 produced 与 base 的已有候选并再剪枝
+          if 总数 > maxVariants:
+              取 top half + 随机补足；若不够再取 half/2 + 随机 half/2
+          else 直接并入
+          if 本轮无新增: break
+          if !strategy.Repeatable: break
+  若当前是叶:
+      取 top MutationsPerSpecies(5) → 变体加入 mutationsToTry
+      AddType = (叶.Occupant == baseSpecies) ? SplitDueToMutation : FillNiche
+      若 trueParent != null → ParentSpecies 用 trueParent
+      pressureStack.pop()
+  否则:
+      对候选再剪枝；若非空则对每个子节点递归 depth+1（lastChild 控制工作内存清理）
+      pressureStack.pop()
+```
+
+要点：
+
+- **递归是沿压力栈的深度优先**：根节点（MetabolicStability）生成变体 → 子节点（AvoidPredation）再基于上层变体继续突变 → …直到叶。因此一个最终变体通常同时"改善"了整条路径上多个压力。
+- `Repeatable`：策略可在同一层连续迭代多轮（最多 `AUTO_EVO_MAX_MUTATION_RECURSIONS=3` 轮），非可重复策略只跑一轮（`608-609`）。
+- `PredationEffectivenessPressure` 的 `maxVariants` 除以 `speciesInPatch` 再下限 5（`510-511`），避免捕食叶在物种多的 Patch 生成过多相似突变。
+- 叶的类型判定：`SplitDueToMutation`（叶原本被 `baseSpecies` 占据）vs `FillNiche`（叶原本是空的/别人的，突变体"填新生态位"）（`627-629`）。
+- `trueParent` 用于多细胞化突变：`AttemptBecomingMulticellular` 在 `Mutations` 阶段生成一个多细胞基种，然后以 `trueParent = 原单细胞物种` 再次 `GetMutationsForSpecies`；这样所有多细胞变体的 `ParentSpecies` 是单细胞原种，`AddType` 固定为 `SplitDueToMutation`（`157-163`、`631-642`）。
+
+### 3.3 剪枝与排序
+
+`PruneMutations(addTo, baseSpecies, mutated, patch, cache, pressureStack)`（`361-399`）：
+
+- 对每个候选，遍历压力栈中所有压力（当前节点及祖先）：
+  - `newScore = pressure.Score(候选)`，`oldScore = cache.GetPressureScore(pressure, patch, baseSpecies)`；
+  - `newScore <= 0 && oldScore > 0` → `combined = -1` 并 break（**新突变触犯了原本满足的硬门槛，直接淘汰**）；
+  - `newScore > 0 && oldScore <= 0` → `combined = 1` 并 break（**填补了新生态位，直接保留**）；
+  - 否则 `combined += WeightedComparedScores(newScore, oldScore)`；
+- `combined >= 0` 才保留（"不劣于父种"即可，源码注释：即使分数不变也保留以增加多样性）。
+
+`MutationSorter`（`735-801`）：
+
+- `Compare(x, y)`：先比 `strength`（降序），再比剩余 `MP`（降序）；
+- `strength = Σ_{pressure∈栈} GetPressureScore(pressure, 候选) / GetPressureScore(pressure, baseSpecies) * pressure.Weight`；基准分按索引懒缓存、候选强度按引用缓存（`ReferenceEqualityComparer`）。
+- `GetTopMutations`（`401-421`）排序后取前 N 并 `sorter.Clear()`；`AddRandomMutations`（`423-434`）在随机洗牌后补足 N。混合截断保证"既留最优、又留随机探索"。
+
+### 3.4 十三种突变策略
+
+`src/auto-evo/mutation_strategy/` 共 13 个 `.cs`（1 个接口 `IMutationStrategy.cs`、1 个抽象基类 `ModifyOrganelleBase.cs`、11 个具体策略类；其中 `UpgradeOrganelle`/`UpgradeToxinOrganelle` 继承基类）。
+
+| 策略 | Repeatable | 成本/门槛 | 关键行为 |
+|---|---|---|---|
+| `AddOrganelleAnywhere` | 是 | `mp >= ORGANELLE_CHEAPEST_COST(20)`；候选数 `min(全部器官, AUTO_EVO_ORGANELLE_ADD_ATTEMPTS=15)`；花费 `organelle.MPCost` | 随机选候选器官类型，`CommonMutationFunctions.AddOrganelle`（Realistic 放置）加入；支持 `ThatUseCompound`/`ThatCreateCompound`/`ThatConvertBetweenCompounds` 等静态工厂过滤（`AddOrganelleAnywhere.cs:78-131`） |
+| `AddCellWithOrganelle` | 是 | 多细胞；加新细胞花 `CELL_ADD_COST=15`，器官成本 `MPCost * MULTICELLULAR_EDITOR_COST_FACTOR(0.5)`；门槛同时看 `ORGANELLE_CHEAPEST_COST * 0.5` 与 `CELL_ADD_COST` | 给已有细胞类型加细胞，或新建细胞类型并挂到边缘（`AddCellWithOrganelle.cs:76-188`） |
+| `RemoveOrganelle` | 是 | `mp >= ORGANELLE_REMOVE_COST(10)` | 用 `AUTO_EVO_ORGANELLE_REMOVE_ATTEMPTS=10` 的无分配抽样选候选，克隆后删除；支持按谓词过滤（`RemoveOrganelle.cs:49-234`） |
+| `MoveOrganelleBack` | 是 | `mp >= ORGANELLE_MOVE_COST(5)` | 把符合谓词的器官挪到细胞后端并旋转到合适朝向（`MoveOrganelleBack.cs:19-53`） |
+| `UpgradeOrganelle` | 取决于升级是否花 MP（`ExpectedToCostMP => Repeatable`） | 升级条目 `MPCost`；尝试 `AUTO_EVO_ORGANELLE_UPGRADE_ATTEMPTS=5` | 应用器官 `AvailableUpgrades`（如菌毛→注射器、粘液喷射→粘液囊、纤毛→拉拽纤毛）（`UpgradeOrganelle.cs`） |
+| `UpgradeToxinOrganelle` | 是（`Repeatable=true` 由基类构造 `true`） | 升级 `MPCost` | 给毒素器官切换/升级毒素类型，并按 `Increase/Decrease/Both` 随机调 `Toxicity ± AUTO_EVO_MUTATION_TOXICITY_STEP(0.2)`，clamp 到 [-1,1]（`UpgradeToxinOrganelle.cs:25-136`） |
+| `ChangeBehaviorScore` | 否 | 0 MP | 令 `change = random.NextDouble() * maxChange`（`maxChange` 可为负，如 -150），把 5 维行为之一 clamp 到 [0, 上限]（`ChangeBehaviorScore.cs:30-77`） |
+| `ChangeMembraneType` | 否 | `membraneType.EditorCost` | 换成另一种膜（LAWK/膜兼容性由候选列表过滤）（`ChangeMembraneType.cs:18-43`） |
+| `ChangeMembraneRigidity` | 是 | `change * 10 * 2 = 0.35*20 = 7` MP（`AUTO_EVO_MUTATION_RIGIDITY_STEP=0.35`） | 刚性的 ±0.35 步进，clamp [-1,1]；方向由构造参数 `lower` 决定（`ChangeMembraneRigidity.cs:18-49`） |
+| `ModifyEnvironmentalTolerance` | 否 | 按种类：温度 1 MP/单位、温度耐受 4 MP/单位、氧气 150 MP/单位、压力 2e-6/1e-5 MP/单位（`TOLERANCE_CHANGE_MP_PER_*`，`Constants.cs:2348-2368`） | 用尽可能多的 MP 把各项耐受推到当前 Patch 的目标；有 `AUTO_EVO_TOLERANCE_PERFECT_CHANCE_*` 概率直接"完美适配"（`ModifyEnvironmentalTolerance.cs:17-164`） |
+| `RepairAtpDeficit` | 否 | 复制已有 ATP 产出器官的 `MPCost` | 仅当父种 `FinalBalance <= 0` 时触发；按 `GetAllOrganelles()` 稳定顺序枚举父种已拥有的 ATP 产出器官，逐个克隆并反复 `AddOrganelle` 直到能量转正或 MP 用尽；选择"最先转正"或"最优平局"布局（`RepairAtpDeficit.cs:16-110`） |
+| `ModifyOrganelleBase`（抽象） | 视子类 | — | 提供"按谓词筛选器官 → 尝试 `ApplyOrganelleUpgrade`"的公共循环与内存复用（`ModifyOrganelleBase.cs:12-119`） |
+| `IMutationStrategy<Species>` | — | — | 接口：`bool Repeatable`、`MutationsOf(baseSpecies, mp, lawk, random, biome, cache)`（`IMutationStrategy.cs:12-32`） |
+
+[归纳] 策略库的小设计：**没有"大突变/小突变"概率，而是"候选数量 + 剪枝 + top/随机混合"**；所有策略都接受 `SimulationCache` 以便快速自评（如 `RepairAtpDeficit` 直接算能量平衡）；`ChangeBehaviorScore` 用 0 MP 但非 Repeatable，防止无限刷行为点。
+
+### 3.5 器官放置与抽样算法（CommonMutationFunctions）
+
+- `AddOrganelle`（`CommonMutationFunctions.cs:120-176`）→ `GetOrganellePosition` 按 `OrganelleAddStrategy` 分派：`Realistic`（默认）、`Spiral`、`Front`、`Back`（`460-473`）。
+- `GetRealisticPosition`（`475-570`）：
+  - 先 `ComputeHexCache` 缓存已占 hex；
+  - 现有器官索引随机洗牌（`random.Shuffle(span)`，超过栈阈值则堆分配）；
+  - 对每个现有器官、每个旋转后 hex、按方向遍历相邻边（`SideTraversalOrder(hex, direction, random)`，朝前略偏置）；
+  - 对 `radius = 1..3` 逐圈向外找空位；若器官有运动组件则优先朝前（`orientation=3`）放置；否则尝试 `rotation 0..5`；
+  - 返回第一个合法位置；放置失败返回 null（不视为致命错误，`141-143`）。
+- `AttachIslandHexes`（`204-276` 附近）：若多细胞编辑后出现与主体不连通的"岛屿" hex，反复计算"主 hex 集合到岛屿 hex 的最小六边形距离"，把岛屿平移/附着到最近处，直到没有孤岛（每轮 `minDistance==2` 可提前退出）。
+- `SelectCandidateIndices(candidateCount, Span<int> candidates, random)`（`402-437`）：从 `[0, candidateCount)` 无放回抽 `k` 个索引；用排序数组 `selected` 做 rank 映射，`O(k^2)` 时间、`O(k)` 栈空间、**抽样过程零堆分配**——`RemoveOrganelle` 用它选要删的器官（`RemoveOrganelle.cs:139`、`178`）。
+- `AddCellsAdjacent`（`281-369` 附近）：为多细胞新增细胞寻找相邻位置并校验 MP；`AddCellCenterline`（`178-202`）把新细胞放在前端/后端中心线。
+- `GenerateRandomMicrobeSpecies`（`84-117`）：生成随机基础物种（测定用）；`CanPlaceInMicrobeStage`（`374-379`）过滤只能在宏观阶段摆放的器官。
+
+### 3.6 命名、着色与属级划分
+
+`MutationLogicFunctions`（`src/auto-evo/mutations/MutationLogicFunctions.cs`）：
+
+- `NameNewSpecies(random, newSpecies, parentSpecies)`（`14-42`）：若新种与父种"器官集合对称差 < `DIFFERENCES_FOR_GENUS_SPLIT`(1)"则沿用父属名（`keepGenus`），否则用 `NameGenerator.GenerateNameSection(random)` 生成新属名；种加词始终重新生成（`GenerateNameSection(random, true)`）。`MicrobeSpeciesIsNewGenus`（`136-144`）计算两物种 `OrganelleDefinition` 集合的 `|并| - |交| >= 1` 即新属——即**只要器官种类有哪怕一个不同就换属名**（因此"属"的粒度非常细）。
+- `ColourNewMicrobeSpecies`（`44-76`）：若父种是玩家物种，颜色偏移 `random.Next(0.25, 0.75)` 取模；否则每通道偏移 `(rand-0.5) * AUTO_EVO_COLOR_CHANGE_MAX_STEP` 并 clamp [0,1]。
+- `ColourNewMulticellularSpecies`（`78-134`）：在物种色基础上，第一个细胞类型沿用物种色，其余细胞类型各加 `±0.25..0.75` 的通道偏移（乘颜色变化最大步长），保证多细胞不同细胞类型肉眼可区分。
+- 命名/着色只发生在 `FinalApply` 确认保留后（`ModifyExistingSpecies.cs:302-317`），所以被剪枝的突变体不会浪费随机流与内存。
+
+### 3.7 多细胞化与跨阶段物种形成
+
+- `AttemptBecomingMulticellular(baseMicrobeSpecies)`（`ModifyExistingSpecies.cs:671-700`）：玩家物种不生成（`674-675`）；**唯一条件是拥有 Binding Feature 的器官**（注释：局内"5 个细胞殖民地"的要求可视为随时满足）；调用 `GenerateMulticellularVersion(true, ...)` 克隆出多细胞版本并 `OnAttemptedInAutoEvo(true,false)`。生成的多细胞版本之后同样走 `GenerateMutations`（`trueParent` 设为原单细胞种）。
+- 跨阶段判定在 `RegisterNewSpecies`：`bestSpecies.Species.GetType() == extinct.GetType()` 才"就地变异"，否则 `AddNewSpecies(..., extinct, inheritingPopulation: true)`（`RegisterNewSpecies.cs:76-96`）——即单细胞灭绝时，其最佳多细胞突变体**继承其人口**成为新物种；`AddNewSpecies` 里通过 `TransferMigrationsBetween` 把父种的迁移记录转给新种（`RunResults.cs:264-312`、`786-797`）。
+- 多细胞物种之后可进一步由 `GameWorld.ChangeSpeciesToMulticellular`（`GameWorld.cs:871` 附近）/宏观阶段的 `ChangeSpeciesToMacroscopic`（`GameWorld.cs:897` 附近）推进到宏观物种；宏观物种不再参与 Miche（见 §6.4）。
+
+---
+

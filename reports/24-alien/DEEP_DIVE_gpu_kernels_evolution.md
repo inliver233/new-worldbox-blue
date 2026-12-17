@@ -628,6 +628,15 @@ ALIEN **没有显式的 fitness 函数或选择算子**。选择完全由生态�
 
 `_settingsForPreview` 关闭摩擦（0.01）、把 `maxVelocity` 降到 0.02、辐射清零、世界 10000×200、`numBlocks=16`（`SimulationCudaFacade.cu:545-556`）；`calcTimestepsForPreview` 临时把预览参数拷入 constant memory，跑完恢复（`:568-602`）；有独立 `_previewGraphCache`（`SimulationKernelsService.cu:235-412`）与图内清理；预览渲染只取 `PreviewCapacityGpu` 规模的子集。这是“同构模拟、不同规模”的复用，避免为预览写第二套内核。
 
+### 4.8 架构层面的瓶颈观察（据代码结构，[推断]）
+
+1. **同步墙**：每 tick 至少 3 次主机-设备同步（§4.3）。在对象数不大时，吞吐上限往往由“同步往返延迟”而非算力决定。
+2. **启动开销**：正常模式用 CUDA Graph 把满配最多 58 次 kernel 启动合并成一次 `cudaGraphLaunch`；但 `--debug` 模式每个 kernel 后同步，TPS 与正常模式不可比（`KernelLauncher.cuh:29-47`）。测 TPS 时应使用 `--plain`（`CommandLineParser.cpp:50`）。
+3. **显存带宽优先**：40 字节 `LightObject` 邻居镜像（`Entities.cuh:832-874`）、192 字节 int8 权重（`NeuralNetWeight.h:42`）、`TempValue` 分时复用、`Object` 按 32 字节对齐避免首成员跨扇区（`Entities.cuh:663` 注释）。`reportProfilingContext`（`SimulationCudaFacade.cu:1003-1072`）专门输出每 block 对象数、流体 kernel 的常驻 warp/SM 与寄存器/shared/local 用量，说明作者是按 memory-bound 与占用率调参。
+4. **过订阅块数**：`numBlocks = max(1024, SM*128)` 远大于同时驻留能力，形成块队列；配合 8/16 线程的小 block，把细粒度工作铺满 SM，代价是每块固定开销高。
+5. **原子与上限**：SPH 用 warp `cg::reduce`；对象网格用 CAS 链（链长上限 10）；粒子/统计用原子表；稠密区会退化，需要另设上限或回退路径。
+6. **固定底座**：132 MiB 的双随机表意味着“每世界实例”无法低成本多开；如果做“多世界并行”，要重新设计 RNG 存储（例如按块的小型状态而非全局大表）。
+
 ---
 
 ## 5. 渲染互操作（CUDA-Vulkan 零拷贝）
@@ -677,6 +686,13 @@ ALIEN **没有显式的 fitness 函数或选择算子**。选择完全由生态�
 - `EngineWorker::tryCopyBuffersFromCudaToRenderer`（`EngineWorker.cpp:60-68`）用 500ms 超时的 `EngineWorkerGuard` 获取访问权后拷贝帧数据。
 - 渲染 shader 有约 80 个头文件（`source/Rendering/Impl/Shaders/`），把对象/流体/连线/选中/阴影/攻击与爆炸事件分别绘制；`MainLoopController` 通过 `RenderingFacade` 抽象与 Vulkan 解耦。
 - 纹理/缓冲的“零拷贝”仅用于 geometry buffers；窗口/ImGui 等仍走各自常规路径。
+
+### 5.5 渲染-模拟数据契约（迁移时值得照抄）
+
+1. **渲染不修改模拟真值**：提取在 `EngineWorkerGuard` 保护下进行（渲染线程短暂取得访问权）；提取前 `correctPositionsForRendering`、提取后 `restorePositions`，把环形世界的跨边界坐标在屏幕空间线性化，又不污染存储坐标（`SimulationCudaFacade.cu:152-181`）。
+2. **复用 scratch 传递提取索引**：`cudaExtractObjectData` 把写入序号存回 `object->tempValue1`（`GeometryKernels.cu:267-326`），后续连线/三角形索引 pass 直接读取；下一次物理步会覆盖该槽，无需清理。
+3. **显示值平滑与派生量预计算**：`renderedActivity/renderedDigestion/renderedStomach` 等显示缓存带独立响应常数（30/20/20/300 步，`GeometryKernels.cu:216-230`）；颜色、状态、食物份额在模拟侧就打包进位域/`state` 字，渲染 kernel 不回查基因组或细胞类型表，消除渲染期的随机访问。
+4. **重分配握手**：缓冲容量按 `max(num*2, MinCapacities)` 预留且每次变化都递增 `allocationId`（`GeometryBuffers.cpp:40-55`）；CUDA 侧只在 `allocationId` 变化时重新导入外部显存（`CudaGeometryBuffers.cu:52-70`）。两边以该单调 ID 为唯一契约键，避免悬空映射。
 
 ---
 

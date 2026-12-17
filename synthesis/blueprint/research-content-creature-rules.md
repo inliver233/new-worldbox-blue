@@ -804,6 +804,435 @@ SpreadDef(
 
 ---
 
+## 6. 内容量与制作管线
+
+### 6.1 数量目标与分解
+
+| 指标 | 目标 | 来源/依据 |
+|---|---:|---|
+| 图鉴可见生物（含变体） | **300–600** | 322 WorldBox `ActorAsset`（`32-worldbox-mcp:reports/32-worldbox-mcp/REPORT.md:295`）；KeeperRL 268；CDDA 1,213 `MONSTER` |
+| 可完整模拟（LOD2+）的物种 | **≥ 120** | §6.3 候选清单 148 个中扣除纯 LOD0/1 后约 120–130 |
+| 顶层 `CreatureDef`（手写文件条目） | **≈ 150**（148 候选 + 模板/抽象） | 本清单 |
+| 变体/亚种/成长阶段派生定义 | **≈ 200–350** | `variants` + `stages`（§7.4） |
+| 手写规则（含模板） | **≈ 800–1,200 条** | §3.5 |
+| 编译后可求值规则 | **20,000–50,000 条** | §3.5 估算 |
+| 状态效果 Buff/Debuff | **60–90** | KeeperRL 76 buff；Goblin Camp 状态表 |
+| 特质 Trait | **80–150** | Neighborly 51 traits（`plugins/data/traits.json`） |
+| 本地化键 | ≈ 每物种 3 + 每规则 0.3 + 每 Buff 3 → **≈ 2,000–3,000 条 × 2 语言** | SS14 Fluent 1,250 文件；KeeperRL `english.txt` 2,278+ 行 |
+| 动物图鉴/群系分布行 | 每个群系 5–15 物种 × 26 群系 ≈ **400–800 行** | 草案 03 生境表 26 条 |
+
+### 6.2 生物清单模板（每个候选一行，按此填表）
+
+```
+| # | id | 名称 | 类目 | 一句话定位 | 生态位/食性 | 栖息地 | LOD | 稀有度 | 神话层级 | 主要关系 |
+```
+
+填写口径：`id` 用 snake_case 全局唯一；`一句话定位` ≤ 30 字、写“玩法角色”而非百科；`栖息地` 用 03 章群系 id；`稀有度` ∈ {common, uncommon, rare, epic, legendary, mythic}；`主要关系` 写 2–4 个（如 `Hunt→deer; Fear→wolf; Pack→wolf`）。
+
+### 6.3 候选生物清单（148 个，含 14 个龙/海怪与 8 个神祇/半神）
+
+> LOD 为默认档（`0` 统计 / `1` 群代理 / `2` 完整个体 / `3` 英雄级）；“定位”即图鉴一句话。
+
+**A. 普通动物·食草与小型（28）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 1 | `deer` | 斑鹿 | 林地基础猎物，鹿群核心（草案 04 已有） | 0/1 |
+| 2 | `hare` | 白兔 | 高产小型猎物，狼/狐/鹰的稳定口粮 | 0 |
+| 3 | `sheep` | 绵羊 | 可驯化群居食草，早期文明的粮与毛 | 1 |
+| 4 | `goat` | 野山羊 | 岩坡攀爬者，悬崖上的肉与毛 | 1 |
+| 5 | `ibex` | 岩羊 | 高山猎物，雪豹/狼/鹏的目标 | 1 |
+| 6 | `boar` | 野猪 | 杂食，受威胁会冲锋 | 2 |
+| 7 | `bison` | 野牛 | 草原大群迁徙，会围成防御圈 | 1 |
+| 8 | `reindeer` | 驯鹿 | 苔原季节性迁徙群 | 1 |
+| 9 | `moose` | 驼鹿 | 湿地巨蹄，单挑可逼退狼 | 2 |
+| 10 | `muskox` | 麝牛 | 冻原环形防御群 | 1 |
+| 11 | `marmot` | 旱獭 | 高山打洞者，冬眠 | 0 |
+| 12 | `vole` | 田鼠 | 草甸底层小兽，繁殖极快 | 0 |
+| 13 | `jerboa` | 跳鼠 | 沙漠夜行，跳跃闪避 | 0 |
+| 14 | `warthog` | 疣猪 | 稀树草原杂食，能反击 | 2 |
+| 15 | `zebra` | 斑马 | 草原条纹群，易受狮群伏击 | 1 |
+| 16 | `giraffe` | 长颈鹿 | 高大食叶，稀树草原/疏林 | 1 |
+| 17 | `kangaroo` | 袋鼠 | 跳跃群，草原新大陆感 | 1 |
+| 18 | `sloth` | 树懒 | 树冠慢速，树栖生态位 | 1 |
+| 19 | `lemur` | 狐猴 | 雨林树冠群居，灵长近亲 | 1 |
+| 20 | `capybara` | 水豚 | 湿地巨型啮齿，温顺 | 1 |
+| 21 | `beaver` | 河狸 | 筑坝者，改写河流与湿地（生态工程师） | 2 |
+| 22 | `rhino` | 犀牛 | 重甲草食，冲撞成线 | 2 |
+| 23 | `camel` | 骆驼 | 沙漠商队坐骑，可驯化 | 1 |
+| 24 | `alpaca` | 羊驼 | 可驯化毛用，群体温顺 | 1 |
+| 25 | `penguin` | 企鹅 | 冰岸群居，滑雪式移动 | 1 |
+| 26 | `ostrich` | 鸵鸟 | 草原跑鸟，踢击自卫 | 2 |
+| 27 | `dodo` | 渡渡鸟 | 孤岛无防，易被猎绝（灭绝叙事标本） | 1 |
+| 28 | `flamingo` | 火烈鸟 | 浅水滩群居，湿地指示种 | 1 |
+
+**B. 捕食者（18）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 29 | `wolf` | 灰狼 | 群猎犬科模板（草案 04/05 已有） | 2 |
+| 30 | `bear` | 棕熊 | 独居全能，冬眠与浆果 | 2 |
+| 31 | `polar_bear` | 北极熊 | 冰原顶级，耐寒 | 2 |
+| 32 | `lynx` | 猞猁 | 针叶林独行伏击 | 2 |
+| 33 | `fox` | 赤狐 | 机会主义杂食，偷蛋 | 2 |
+| 34 | `fennec` | 沙狐 | 沙漠小猎手，大耳散热 | 2 |
+| 35 | `leopard` | 花豹 | 树栖捕食，拖猎物上树 | 2 |
+| 36 | `tiger` | 虎 | 林地独行顶级 | 2 |
+| 37 | `lion` | 狮 | 草原群居捕食（狮群分工） | 2 |
+| 38 | `cheetah` | 猎豹 | 高速冲刺，短时爆发 | 2 |
+| 39 | `hyena` | 鬣狗 | 群聚食腐，围抢猎物 | 2 |
+| 40 | `honey_badger` | 蜜獾 | 高勇低血，几乎不畏任何东西 | 2 |
+| 41 | `otter` | 水獭 | 水生/岸线猎手，群居 | 2 |
+| 42 | `eagle` | 金雕 | 空中捕食者（兔/旱獭），草案 04 已有 | 2 |
+| 43 | `falcon` | 游隼 | 俯冲高速猎鸟 | 2 |
+| 44 | `owl` | 猫头鹰 | 夜行猎手，视线不依赖光 | 2 |
+| 45 | `wildcat` | 野猫 | 小型伏击捕食，幼年动物威胁 | 2 |
+| 46 | `scorpion` | 蝎子 | 毒尾小型捕食，夜行 | 2 |
+
+**C. 群居/飞鸟/水生/洞穴（13）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 47 | `bee` | 蜜蜂 | 蜂群授粉与蜂蜜，受袭群攻 | 1 |
+| 48 | `locust` | 蝗虫 | 蝗灾群，吞噬作物（灾害事件） | 1 |
+| 49 | `ant` | 蚂蚁 | 蚁群，筑丘与搬运 | 1 |
+| 50 | `spider` | 蜘蛛 | 洞穴/林间织网伏击（Goblin Camp 有 `soldier ant` 型群攻） | 2 |
+| 51 | `bat` | 洞蝠 | 洞穴群居，回声定位 | 2 |
+| 52 | `blindfish` | 盲鱼 | 洞穴水域基础生产者入口 | 0 |
+| 53 | `salamander` | 洞螈 | 洞穴两栖顶级 | 2 |
+| 54 | `piranha` | 食人鱼 | 河流群体撕咬（水中群攻） | 1 |
+| 55 | `shark` | 灰鲨 | 海洋游弋捕食（草案 04 已有） | 2 |
+| 56 | `crocodile` | 沼鳄 | 河岸伏击，拖入水中（草案 04 已有） | 2 |
+| 57 | `octopus` | 章鱼 | 底栖高智猎手，喷墨遁走 | 2 |
+| 58 | `moray` | 海鳝 | 礁缝伏击 | 2 |
+| 59 | `seagull` | 海鸥 | 海岸食腐/抢食，群聚 | 1 |
+
+**D. 幻想生物（20）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 60 | `unicorn` | 独角兽 | 纯洁象征，圣泉守护者（KeeperRL 有） | 2 |
+| 61 | `griffin` | 狮鹫 | 鹰首狮身，山崖猎手 | 2 |
+| 62 | `pegasus` | 飞马 | 云上群居，可驯化为坐骑 | 2 |
+| 63 | `manticore` | 人面狮 | 毒尾/刺，废墟游荡 | 2 |
+| 64 | `chimera` | 奇美拉 | 多首组合兽，喷火 | 2 |
+| 65 | `hydra` | 九头蛇 | 断头再生，沼泽 | 3 |
+| 66 | `medusa` | 蛇发女妖 | 凝视石化，遗迹守卫 | 2 |
+| 67 | `harpy` | 鹰身女妖 | 风暴之女，抢食 | 2 |
+| 68 | `treant` | 树精 | 森林守卫，伪装成树 | 2 |
+| 69 | `dryad` | 树妖 | 林木共生，唤醒森林 | 2 |
+| 70 | `fairy` | 仙子 | 花粉/祝福，小型光环 | 2 |
+| 71 | `slime` | 史莱姆 | 腐蚀/分裂，洞窟清道夫 | 2 |
+| 72 | `cyclops` | 独眼巨人 | 砸村取粮的巨怪（草案 05 已有） | 3 |
+| 73 | `mushroomfolk` | 蘑菇人 | 菌丝网络，孢子共生 | 2 |
+| 74 | `kitsune` | 九尾狐 | 幻术与魅惑，狐群之主 | 2 |
+| 75 | `kappa` | 河童 | 水域精怪，怕干涸 | 2 |
+| 76 | `yeti` | 雪人 | 雪山隐士，怕火 | 2 |
+| 77 | `bandersnatch` | 荒原怪兽 | 凶狠疯兽，无视恐惧（Goblin Camp 有） | 2 |
+| 78 | `jabberwock` | 贾巴沃克 | 传说怪鸟，吐息恐惧（Goblin Camp 有） | 2 |
+| 79 | `will_o_wisp` | 鬼火 | 引路或引人入沼泽（Goblin Camp 有） | 2 |
+
+**E. 亡灵（10）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 80 | `skeleton` | 骷髅兵 | 基础亡灵，受圣光/钝击克制 | 2 |
+| 81 | `zombie` | 行尸 | 被咬传染的慢速群 | 2 |
+| 82 | `ghoul` | 食尸鬼 | 高速撕咬，食腐 | 2 |
+| 83 | `wraith` | 幽魂 | 无视物理，怕火把/圣光 | 2 |
+| 84 | `banshee` | 怨灵 | 哀嚎恐惧，不物理攻击 | 2 |
+| 85 | `vampire` | 吸血鬼 | 昼弱夜强，可转化他人 | 2 |
+| 86 | `wight` | 尸妖 | 墓地守卫，带墓碑护甲 | 2 |
+| 87 | `lich` | 巫妖 | 亡灵领主，召唤与诅咒 | 3 |
+| 88 | `bone_dragon` | 骨龙 | 亡灵巨兽，可飞 | 3 |
+| 89 | `skeleton_knight` | 骷髅骑士 | 重甲亡灵骑手 | 2 |
+
+**F. 元素生物（10）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 90 | `fire_elemental` | 火元素 | 点燃/免疫火，遇水转化蒸汽 | 2 |
+| 91 | `water_elemental` | 水元素 | 淹没/治疗，遇电导电 | 2 |
+| 92 | `earth_elemental` | 土元素 | 高护甲慢速，重塑土地 | 2 |
+| 93 | `air_elemental` | 气元素 | 高速闪避，风暴增益 | 2 |
+| 94 | `ice_elemental` | 冰元素 | 冻结/减速，怕火 | 2 |
+| 95 | `lightning_elemental` | 雷元素 | 链式伤害，雨/湿地强化 | 2 |
+| 96 | `magma_elemental` | 熔岩元素 | 岩浆泼溅，火山生成 | 2 |
+| 97 | `crystal_golem` | 水晶魔像 | 反射魔法，脆于钝击 | 2 |
+| 98 | `djinn` | 风灵 | 可许愿的古老元素，合约 | 3 |
+| 99 | `shadow_elemental` | 暗影元素 | 怕光，持续偷取 | 2 |
+
+**G. 巨兽（8）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 100 | `mammoth` | 猛犸 | 苔原巨兽，可被驯化（Ashfolk `mammoth`） | 2 |
+| 101 | `whale` | 巨鲸 | 深海巨兽，可被捕鲸 | 2 |
+| 102 | `giant_turtle` | 巨龟 | 慢速高甲，驮岛（草案 04 `turtle` 升级版） | 2 |
+| 103 | `cave_worm` | 洞穴巨蠕 | 隧道蠕动，撞墙破坏（Goblin Camp 有） | 2 |
+| 104 | `giant_ape` | 巨猿 | 丛林巨兽，投掷 | 2 |
+| 105 | `great_elk` | 巨鹿 | 森林王兽，角冲撞 | 2 |
+| 106 | `megalodon` | 巨齿鲨 | 海洋霸主，咬断船 | 2 |
+| 107 | `mumak` | 猛犸战兽 | 可驯化的战争巨兽（Goblin Camp 有） | 2 |
+
+**H. 龙/海怪等神话生物（14）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 108 | `red_dragon` | 赤龙 | 火息/低飞恐惧（草案 05 恶龙） | 3 |
+| 109 | `blue_dragon` | 蓝龙 | 雷息/水边巢穴 | 3 |
+| 110 | `ice_dragon` | 冰龙 | 冰息/冻结，高山雪原 | 3 |
+| 111 | `black_dragon` | 黑龙 | 酸息/腐化沼泽 | 3 |
+| 112 | `wyvern` | 双足飞龙 | 毒尾，群居的次级龙 | 2/3 |
+| 113 | `jiao` | 蛟龙 | 东方水龙，深潭潜伏（草案 05 已有） | 3 |
+| 114 | `roc` | 鹏 | 高空抓羊，季节迁徙（草案 05 已有） | 3 |
+| 115 | `kraken` | 海怪 | 深水翻船（草案 05 已有） | 3 |
+| 116 | `leviathan` | 利维坦 | 吞噬船队的海兽（鲸歌/漩涡） | 3 |
+| 117 | `sea_serpent` | 海蛇 | 缠绕船只，岛屿间游弋 | 3 |
+| 118 | `phoenix` | 凤凰 | 浴火重生，火焰治疗 | 3 |
+| 119 | `qilin` | 麒麟 | 祥瑞，治愈土地与丰产 | 3 |
+| 120 | `naga` | 娜迦 | 河海交界的蛇形守卫（KeeperRL `BLACK_NAGA`） | 3 |
+| 121 | `vulture` | 峰巅鹫 | 高山腐食巨鸟，搜巢（草案 05 已有） | 3 |
+
+**I. 半神/神祇/神使（8）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 122 | `mountain_spirit` | 山神 | 山岳领域，庇佑/惩罚登者 | 3 |
+| 123 | `river_god` | 河神 | 河流领域，防洪/泛滥 | 3 |
+| 124 | `sea_god` | 海神 | 海洋领域，风暴与禁渔 | 3 |
+| 125 | `solar_avatar` | 太阳神使 | 日光领域，灼烧亡灵 | 3 |
+| 126 | `storm_avatar` | 雷神使 | 暴风领域，闪电裁决 | 3 |
+| 127 | `forest_mother` | 森林之母 | 森林领域，复苏林木 | 3 |
+| 128 | `plague_avatar` | 瘟疫使者 | 瘟疫领域，传播疾病 | 3 |
+| 129 | `harvest_guardian` | 丰收守护 | 农业领域，丰产/歉收 | 3 |
+
+**J. 恶魔（8）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 130 | `imp` | 小恶魔 | 低阶捣蛋，成群（Goblin Camp 有） | 2 |
+| 131 | `hellhound` | 深渊魔犬 | 火免/追猎，群体 | 2 |
+| 132 | `fiend` | 恶魔 | 中阶战士，契约交换 | 2 |
+| 133 | `succubus` | 魅魔 | 魅惑/操控，不直接战斗 | 2 |
+| 134 | `balrog` | 炎魔 | 高阶恶魔，火焰鞭 | 3 |
+| 135 | `shadow_demon` | 暗影魔 | 潜伏/暗杀 | 2 |
+| 136 | `demon_lord` | 恶魔领主 | 入侵统领，LOD3 状态机 | 3 |
+| 137 | `cultist_summoner` | 邪教徒召唤师 | 人形召唤者，可被击杀以终止恶魔潮 | 2 |
+
+**K. 智慧种族（11）**
+
+| # | id | 名称 | 一句话定位 | LOD |
+|---:|---|---|---|---|
+| 138 | `elf` | 精灵 | 森林长寿，弓术/自然魔法 | 2 |
+| 139 | `dark_elf` | 黑暗精灵 | 地下/夜行，契约与刺客 | 2 |
+| 140 | `dwarf` | 矮人 | 山地矿工，重甲/锻造 | 2 |
+| 141 | `orc` | 兽人 | 草原/山地，好战部落 | 2 |
+| 142 | `goblin` | 哥布林 | 小型群居，偷窃/陷阱 | 2 |
+| 143 | `halfling` | 半身人 | 田园小民，农业/宴饮 | 2 |
+| 144 | `centaur` | 半人马 | 草原游牧，骑射 | 2 |
+| 145 | `merfolk` | 鱼人 | 水下城邦，潮汐 | 2 |
+| 146 | `lizardfolk` | 蜥蜴人 | 沼泽/荒漠，冷血 | 2 |
+| 147 | `ratfolk` | 鼠人 | 下水道/废墟，疫病（KeeperRL `RAT_KING` 家族） | 2 |
+| 148 | `giantborn` | 巨人族 | 山地/霜原，部落（巨魔/食人魔合并分支） | 2/3 |
+
+> **配套**：模板定义 `template:canid_base`、`template:grazer_base`、`template:dragon_base`、`template:undead_base`、`template:elemental_base`、`template:sapient_base` 共 6 个 `abstract` 定义，承担跨类目共享字段（存放于 `assets/species/_templates.ron`）。
+
+### 6.4 变体 / 稀有度 / 群系分布
+
+**稀有度与权重**（对应 CDDA `monstergroup` 的 `weight` 与 `starts/ends`，`18-cataclysm-dda:data/json/monstergroups/mammal.json:1-30`；DwarfCorp `Fauna[SpawnProbability/MaxPopulation]`，`Boreal Forest.json:49-88`）：
+
+| 稀有度 | 标签 | 基础权重 | 刷新/出现规则 | 典型例子 |
+|---|---|---:|---|---|
+| 普通 `common` | — | 100 | 每条 5–15 物种；无时间窗 | 鹿、兔、狼、羊 |
+| 常见 `uncommon` | — | 30 | 特定群系，白昼/黄昏 | 野猪、狐、猞猁 |
+| 少见 `rare` | `rare` | 8 | 特定群系 + 季节窗 | 棕熊、花豹、白虎（变体） |
+| 稀有 `epic` | `elite` | 2 | 夜间/深山/洞穴；有刷新上限 | 狮、巨猿、独角兽、冰龙 |
+| 传说 `legendary` | `boss` | 0.3 | 一次性/事件；全图 ≤ 1–3 | 赤龙、海怪、巫妖、恶魔领主 |
+| 神话 `mythic` | `mythic` | 0（仅事件） | 神祇、半神、神使；由事件/神迹/投放出现 | 山神、海神、凤凰 |
+
+**群系分布示例表（节选 12 群系；完整 26 群系在 20 章展开）**：
+
+| 群系（03 章 id） | 代表物种（按稀有度） | 刷新的关键约束 |
+|---|---|---|
+| `pine` 针叶林 | wolf、elk、boar、reindeer、lynx、bear（rare） | 冬季降雪、食物链狼≥2 |
+| `forest` 阔叶林 | deer、boar、fox、owl、treant（rare）、dryad（rare） | 火险高；树精需树龄 |
+| `rainforest` 雨林 | lemur、sloth、tiger、giant_ape、chimera（epic） | 疾病传播 ×1.5；高植被 |
+| `meadow` 草甸 | hare、sheep、wolf、eagle、bee、fairy（rare） | 默认开局群系 |
+| `savanna` 稀树草原 | zebra、giraffe、lion、cheetah、hyena、vulture | 旱季迁徙；火蔓延快 |
+| `desert` 沙漠 | fennec、jerboa、camel、scorpion、naga（epic） | 白天高温惩罚；夜行增 |
+| `tundra` 苔原 | reindeer、muskox、polar_bear、mammoth、white wolf（变体） | 冬季食物减半、耐寒需求 |
+| `alpine` 高山 | ibex、marmot、eagle、griffin、roc、yeti | 高差 ≥ 60；翼生物刷新 |
+| `mountain` 山地 | dwarf、giantborn、griffin、red_dragon（legendary） | 洞穴入口；矿脉 |
+| `swamp` 沼泽 | crocodile、hydra、kappa、slime、will_o_wisp | 移动 ×0.6；疾病 ×1.5 |
+| `deep_sea` 深海 | whale、kraken、leviathan、giant_turtle、merfolk | 需 depth ≥ 20；船只事件 |
+| `volcano` 火山 | fire_elemental、magma_elemental、red_dragon、black_dragon | 全图最高峰；火免模板 |
+
+**变体表（`variants` 示例，可在 20 章统一列出）**：白化/冬季毛色（`wolf_grey.white`、`hare.white`，`weight 0.02`，只换 `recolor` 调色板槽）；精英个体（`wolf_grey.dire`，`hp×1.9`、`body Large`、`tags:[elite]`）；群系亚种（`reindeer.tundra` 略大、耐寒 +10）；成长阶段（`pup→adult`，`scale 0.45→1.0`，`DisableReproduce` 直到成年）。变体不新建 `CreatureDef` 文件，只在父定义 `variants` 里写 `patch`；总派生实例控制在 200–350 个。
+
+### 6.5 平衡参数区间（按类目档位，供 20 章填写与 lint）
+
+| 类目 | `hp` | 单次伤害 | 速度（格/tick） | `sight_cells` | `lifespan_days` | `hunger_rate` | 备注 |
+|---|---|---|---|---|---|---|---|
+| 小型猎物 | 4–25 | 1–5 | 走 0.8–1.6 / 跑 1.8–3.0 | 5–9 | 300–1200 | 0.02–0.04 | `reproduce.litter` 2–4，密度上限 20–40 |
+| 中型食草 | 40–120 | 3–12 | 走 1.0–1.5 / 跑 2.2–3.2 | 6–10 | 1500–4500 | 0.02–0.03 | 群规模 3–12 |
+| 捕食者 | 35–140 | 8–30 | 走 1.3–1.6 / 跑 3.0–4.0 | 8–13 | 2500–5500 | 0.025–0.04 | 群规模 2–8；`Hunt` 进入阈值 0.30–0.45 |
+| 幻想生物 | 60–300 | 10–40 | 1.0–4.0 | 8–14 | 3000–10000 | 0.01–0.03 | 多数免疫 1–2 通道 |
+| 亡灵 | 20–220 | 6–35 | 走 0.8–1.4 / 冲刺 2.5–3.5 | 7–12 | 0 | 0（腐食/吸食） | `holy:-20`、`poison:100`、`fire:-10` |
+| 元素生物 | 80–400 | 15–50 | 1.0–3.5 | 8–14 | 0（召唤） | 0 | 一通道 `100`、对偶通道 `-20` |
+| 巨兽 | 900–5000 | 40–120 | 走 0.8–1.5 / 冲锋 2.0 | 10–16 | 4000–12000 | 0.01–0.02 | 全图 1–12 只；`body_class` huge/colossal |
+| 神话生物（tier3） | 2000–8000 | 60–200 | 飞 2.5–4.0 | 14–24 | 0（不繁殖） | 投放 0.45 | 状态机 8–15 个状态；`myth.immune` ≥ 2 |
+| 半神/神祇（tier4） | 5000–20000 | 100–400 | — | 全局 | 0 | 0 | 不参与常规伤害结算；`phase` 1–3 |
+| 恶魔 | 30–400 | 8–60 | 1.0–3.5 | 8–16 | 0 | 0.01–0.03 | 事件召唤，`max_active` 预算 |
+| 智慧种族 | 50–160 | 5–25（+装备） | 走 1.1–1.5 | 9–12 | 3000–6000 | 同 06 人类 | 走 06 `Person`；人口另计 |
+
+**数值 lint 建议**：`DPS = dmg_avg / cooldown` 落在类目带宽内（普通 ≤ 3.0、神话 ≤ 20）；`hp / dmg_avg` 比值（击杀所需击数）普通 3–10、神话 15–40；`体速 = run_speed / size_m` 上限 4.0；`litter / gestation` 决定增长率，与 `capacity.per_cell` 联动检查“是否 50 年内必然灭绝/爆炸”`[建议]`。
+
+### 6.6 内容校验与自动化测试（三层门禁）
+
+| 层 | 检查项 | 实现要点 | 来源/先例 |
+|---|---|---|---|
+| **L1 Schema** | RON 可解析；必填字段存在；枚举值合法；`deny_unknown_fields`；字段类型/范围 | 纯 `serde` + `wb_data::validate`；错误带 `file:line:col` | KeeperRL `PrettyArchive` 行/列（`pretty_archive.cpp:130-290`）；SS14 `YAMLLinter`（`Content.YAMLLinter/Program.cs:81`）；Thrive 双测试栈（`doc/testing.md:12-21`） |
+| **L1 内容规则** | `id` 唯一；`extends` 无环且父存在；`patch` 目标字段存在；`variants.name` 唯一；`stages.age` 单调覆盖 `[0,1]` | 加载期 `panic!` + 输出所有错误（不是遇第一个就停）`[建议]` | CDDA `generic_factory` 延迟继承 + `finalize` 校验（`generic_factory.h:245-286,418-429`） |
+| **L2 引用完整性** | `diet.Prey`、`prey_of`、`habitat`（`biome.ron`）、`drops`（`item.ron`）、`tame.item`、`loc` 键（zh+en）、`state_table`、`ability id`、`buff id`、`trait id` 全部可达 | `RefSet` 表逐项检查；报告“谁引用了不存在的谁” | KeeperRL `KeyVerifier` + 交叉引用检查（`content_factory.cpp:329-492`）；SS14 静态 ID 引用检查 |
+| **L2 关系一致性** | `Hunt(A→B)` ⇔ `diet[A]` 含 `Prey(B)`；`Pack` 双向；`Symbiosis` 双向；`Domesticate` 要求 `tame`；`Fear` 无需反向；营养级无环且 ≤ 6 | 图算法 DFS 找环；`trophic` 与图计算一致 | 草案 05 §4.2、草案 04 §10.4 |
+| **L2 规则健康** | 规则 id 唯一；`on.Event` 已注册；`when`/`then` 引用的 id 存在；无恒真/恒假（`True/False`）；`weight/priority/cooldown` 范围；每条 `Handwritten` 规则至少被 1 个测试引用（覆盖门禁） | 规则覆盖报告；`dead_rule` 检测（条件组合不可满足的静态近似）| Neighborly“字段未接线”教训（`27-neighborly:reports/27-neighborly/SUMMARY.md`）；CDDA 未读字段审计（`flexbuffer_json.cpp:249-285`） |
+| **L2 数值 Lint** | 6.5 的区间；DPS/击杀击数/体速；`litter/gestation` 爆炸检测；本地化键缺失；变体权重和 ≤ 1 | 输出 warning 表，CI 阻断 error 级 | Ashfolk zod 参数范围（`01-ashfolk:src/content/powers.ts:1-80`）；KeeperRL 数值区间检查 |
+| **L3 三组测试** | 每条 `Hunt/Fear/Myth` 关键关系附 3 组：**触发 / 阻止 / 迟到失败**（草案 05 §8.3 模板） | YAML/JSON 测试夹具：给定种子、初始布局、tick、断言事件；CI 回归 | 草案 05 §8.3；KeeperRL `check_serial` 只比字段名不够的反例 |
+| **L3 模拟 smoke test** | `wb_headless --eco-run --seed 135 --size 512 --ticks 10000 --no-towns`：账本 `balance_ok`、桶溢出 = 0、`closing == census`、P99 tick 时间、无 `panic` | 每年输出列（草案 04 §11.2）；失败即 `panic!` | 草案 04 §11；Thrive 游戏内 benchmark（`MicrobeBenchmark.cs:19-44`）；SS14 310 个集成测试文件（`reports/14-space-station-14/SUMMARY.md`） |
+| **L3 规则覆盖** | 每个规则 id 至少在脚本沙盒里触发一次；未触发规则列白名单（`runtime_only`） | 沙盒地图：每个群系一个“动物园 + 元素场”；统计 `rule_hits[id]` | SS14 集成测试；Neighborly `inspection` 自查 |
+| **L3 回归/确定** | 同种子 1 vs 8 线程存档哈希相同；golden replay 哈希；`data_hash` 变化时旧档提示 | 草案 02 §5.6、§7；`cargo run -p wb_headless -- replay --compare-threads 1,8` | 草案 02 §8；mind-rs/SS14 回放思路 |
+| **L3 内容回归** | 旧档在新增/改名/删除生物后仍可读：`migration.ron` 映射；新增物种不得改变旧种子生态平衡（快照对比） | `content_hash` + `migration` + 旧档金样 | SS14 `migration.yml`（`Resources/migration.yml:1-25`）；Mindustry `SaveVersion` 内容头（`12-mindustry` 报告） |
+
+### 6.7 制作管线与“新增一个生物的最小改动路径”
+
+```text
+① 立项：填 §6.2 模板一行（id/名称/定位/类目/群系/LOD）+ 设计卡（05 §8.1）
+② 选模板：extends 一个已有的 template:*（无合适则新建 abstract）
+③ 填 RON：CreatureDef 字段（§2.2），只写与父模板不同的字段；变体写在 variants
+④ 规则：复用 Derived 模板；仅新行为才写 Handwritten 规则（≤ 5 条）
+⑤ 本地化：zh-CN/en 各 3 条（名称/复数/图鉴描述）+ 可能 1–2 条 buff 文本
+⑥ 美术：精灵表 + 调色板槽（变体只换色）；LOD0/1 只需剪影/群像图元
+⑦ 跑门禁：`cargo run -p wb_data -- validate` → `--lint` → `--smoke creature:<id>`
+   → 三组测试 → `eco-run` 5000 tick 看该物种是否活过/没爆炸
+⑧ 入库：提交 RON + 测试夹具 + 图鉴截图；CI 全绿
+```
+
+**“新增一个生物”的预期改动面**（对应 rim-rs 架构自测 Q3 的思想，`06-rim-rs:reports/06-rim-rs/SUMMARY.md`）：
+- 必需：1 个 `.ron` 文件（40–120 行）+ 1 个本地化条目 + 可选 1 个精灵；0 行 Rust 代码（若用既有 `Effect`/`Condition` 变体）。
+- 若需新效果/新条件：`wb_data` 枚举加 1 个变体 + `wb_sim` 执行器加 1 个 match 分支 + 至少 1 个单元测试。
+- 若需新状态机：1 个 `StateTableDef`（20–60 行）+ 1 组三组测试。
+- 目标：常见物种（复用模板 + 既有规则）**≤ 0.5 人日**；神话生物（状态表 + 3–5 条规则 + 测试）**≤ 2 人日**。`[设计估算]`
+
+---
+
+## 7. 性能预算：N 种生物 × M 条规则的求值成本估算与优化
+
+### 7.1 场景与成本模型
+
+**场景假设**（与草案 02/13 的量级一致）：1024×1024 世界、10 tick/s（每 tick 100 ms）；同时存在 2,500 个 LOD2+ 实体（含人类）、80–200 个 LOD1 群代理、1024 个区域统计（LOD0）；编译后可求值规则 `M = 30,000`（谓词子句展开 `K ≈ 2.5`/规则）。
+
+**成本公式**：
+
+```
+Cost_rule(per tick) ≈ E × C_e × K × c_eval        // 事件驱动部分
+                   + (N / P) × C_p × K × c_eval   // 周期 Tick 规则（哈希错峰）
+                   + Q × C_s × c_query            // 空间查询（Nearest/AllIn）
+                   + R_active × C_r × c_eval      // 火/疾病/文化活跃源
+```
+
+其中 `E` = 每 tick 事件数，`C_e` = 每事件候选规则数（经 `ev_index` + 位集过滤后），`K` = 平均条件原子数，`c_eval` ≈ 8–20 ns（一次条件原子含一次定点比较 + 1–2 次缓存命中）；`N` = LOD2+ 实体数，`P` = 周期规则的错峰间隔，`C_p` = 每主体候选周期规则数，`Q` = 空间查询数，`C_s` = 每查询候选数，`R_active` = 活跃传播源数。
+
+### 7.2 估算表（`[设计估算]`，未实测，仅供预算分配）
+
+| 部分 | 参数代入 | 每 tick 求值次数 | 估算耗时 | 备注 |
+|---|---|---:|---:|---|
+| **朴素做法（禁止）**：每实体扫应用标签的规则 | 2,500 × 300 × 2.5 | 1.9×10⁶ | **15–35 ms** | 占 tick 15–35%，且随 N、M 线性爆炸；不可接受 |
+| ① 事件驱动 | E=500（0.2/实体）× C_e=12 × K=2.5 | 15,000 | **0.15–0.30 ms** | `ev_index` + 1–2 次位与过滤；绝大多数实体每 tick 无事件 |
+| ② 周期 Tick 规则（`P=8` 错峰） | 312 × C_p=16 × 2.5 | 12,500 | **0.12–0.25 ms** | rim-rs `hash_offset` 错峰；`Tick(every:N)` 按 N 分桶 |
+| ③ 空间查询 | Q=2,500 × C_s=6 | 15,000 | **0.05–0.12 ms** | 8×8 空间桶；只扫覆盖桶，禁止全图 |
+| ④ 传播活跃源（火/病/文化） | R_active=200 × C_r=3 × 2.5 | 1,500 | **0.01–0.03 ms** | Ashfolk `CellSet` 活跃集思想 |
+| ⑤ LOD0 区域统计 | ~20,000 行/400 tick ≈ 50 行/tick | 50 | < 0.01 ms | 每季更新；稀疏（仅出现物种） |
+| **规则求值合计（优化后）** | — | ≈ 44,000 | **≈ 0.35–0.7 ms** | **目标：P99 ≤ 1.5 ms/tick**；占 100 ms 预算 < 2% |
+| （对照）05 草案效用 AI 预算 | 2,500 × (1/2) × 10 动作 × 4 需求 | 50,000 | 0.5–1.0 ms | 草案 05 §3 既有权衡；与规则求值独立 |
+| （对照）寻路（09 章） | 每 tick 新计划 ≤ 40 | — | 1–4 ms | 规则求值不触发寻路，只发 `Intent`（并行/异步规划） |
+
+**内存估算** `[设计估算]`：
+- 倒排索引：`ev_index`（≤ 64 事件 × 平均 300 规则）≈ 20k `u32` = 80 KB；`tag_index` ≈ 200 标签 × 平均 150 规则 ≈ 30k `u32` = 120 KB。
+- `pair_cache`：300 物种 × ≈ 40 目标标签组合 = 12,000 项 × 8 B ≈ 96 KB（预编译一次）。
+- 物种级稀疏关系行：≈ 3,000 行 × 16 B ≈ 48 KB（草案 05 的 `BTreeMap` 运行期可转为排序 `Vec` 省去节点开销）。
+- `StatusEffect` 实例：每个 LOD2 实体平均 1.2 个效果 ≈ 3,000 × 8 B（`u16 effect_id + u16 ticks + u8 stacks + u8 flags`）= 24 KB；冷却环 `Vec<(u32, u16)>` 按 2,500 × 4 ≈ 40 KB。
+- 合计规则运行期附加内存 **< 0.5 MB**，可忽略。
+
+### 7.3 性能优化七件套（每项给“反例 → 做法 → 证据”）
+
+1. **分频 + 哈希错峰**：周期规则按 `N` 分 N 个桶（CDDA `active_item_cache` 按 `processing_speed` 分桶，`18-cataclysm-dda:src/active_item_cache.h:53-100`）；每个体用 `(tick + hash_offset(id)) % N == 0` 决定何时思考（rim-rs `06-rim-rs:crates/rimworld_sim/src/hash.rs:8-39`）。反例：Goblin Camp 每 tick 线性遍历全部堆积区（`reports/09-goblin-camp/SUMMARY.md` 避坑 3）。
+2. **空间索引**：统一均匀网格（8×8 或 16×16 桶）+ `current_tile._units` 双向邻接（WorldBox `32-worldbox-mcp:reports/32-worldbox-mcp/REPORT.md:305` 的 `WorldTile._units` 做法）；`Nearest/AllIn` 只扫覆盖桶。反例：WorldBox `query_actors` 全表线性扫描（默认 `limit 500`）——万级规模必须补二级索引。
+3. **事件驱动**：只对“发生了的事件”求值；周期规则只留低频；状态机 `on: StateEnter/Leave` 由切换点发一次事件；参考 SS14 按原型缓存处理器数组（`EntityEventBus.Directed.cs:533,562`）与 KeeperRL `GameEvent` 总线。
+4. **LOD**：`LOD0` 纯统计把 2,000–6,000 个食草动物压成每区域每物种 1 个计数；`LOD1` 群代理把 800–4,000 个体压成 60–180 个代理；`LOD3` 只给 1–24 个英雄；参考 CDDA `horde_entity`、Veloren `Loaded/Simulated`、Gaia Maker 每格存量、Neighborly 月步进。
+5. **标签过滤（位集）**：`u64` 标签位 + 规则 `need_subject/need_target` 掩码，1 次 `&` + `==` 完成绝大部分过滤；`pair_cache` 让同物种共享候选列表（`Vec<RuleId>`）而非每次重新查表。
+6. **缓存与冻结**：加载期 `finalize` 后索引只读（CDDA `generic_factory.finalize` 增量版本号，`generic_factory.h:418-429`）；运行期无 `HashMap` 迭代（用 `Vec`/`BTreeMap`/排序数组）；静态条件（如 `Tag(...)`、`InBiome(...)` 在状态未变时）结果记忆化到实体上，状态变更置脏；`Condition` 编译成紧凑 `CompiledCond` 节点数组（无字符串、无枚举到字符串比较）。
+7. **预算与时间片**：给规则求值设每帧预算（例如 1 ms），超出即保存游标下 tick 续跑（SS14 大气 `Revalidate→…` 跨帧状态机 + `3ms` 预算，`14-space-station-14:reports/14-space-station-14/SUMMARY.md` 精华 2）；**热点不伪优化**：单次求值不做堆分配（`then` 效果写 `SmallVec<[Effect;4]>`）。
+
+**并行**：与草案 02/05 一致——感知/规划（含规则条件求值）是可并行的只读阶段，输出 `Intent`/`EffectQueue`；`commit` 串行应用并裁决。规则求值只读 `world` 只读快照，天然可 `rayon` 分块；但**同一实体同一 tick 的规则必须按 priority 顺序**，并行时按 `subject_id` 分区，分区内顺序求值，分区之间合并 `EffectQueue` 时按 `(priority, rule_id, subject_id, target_id)` 稳定归并。
+
+### 7.4 反例与规模边界
+
+- **反例**：rim-rs `try_issue_job` 每次全量过滤物品、`can_reach` 对每候选 A*（`06-rim-rs:reports/06-rim-rs/SUMMARY.md` 避坑 1）→ 我们规则求值只做 O(1) 哈希/数组访问。
+- **反例**：CDDA `horde_entity` 数量多到注释自述内存压力（`18-cataclysm-dda:src/horde_entity.h:16-45`）→ LOD1 代理必须定长、无 `unique_ptr`。
+- **反例**：SS14 `PowerNetSystem` 留下“别每 tick 查询所有电力组件”的 TODO（`14-space-station-14:reports/14-space-station-14/SUMMARY.md` 避坑 1）。
+- **规模边界 `[推断]`**：单线程规则求值在 2,500 LOD2+、M=30,000 时 < 1 ms；到 10,000 LOD2+ 或 M=100,000 时用 2–4 核分区并行 + 更激进的位集；如果 LOD2+ 超过 20,000，应把“普通食草动物”整体降为 LOD0/1，而非继续加规则引擎性能。给 benchmark 命令：`wb_headless --bench --size 1024 --creatures 4000 --rules`（写进 13/14 章）。
+
+---
+
+## 8. 对蓝图 03/04/05 章的修改建议清单（CR-01…CR-22）与开放问题
+
+### 8.1 修改建议清单
+
+| 编号 | 目标章节/位置 | 现状（v0 草案） | 建议修改 | 依据 | 优先级 |
+|---|---|---|---|---|---:|
+| **CR-01** | 05 §3.5 | 只给结论“效用选目标 + 小 FSM + 并发状态机”；无规模边界与被否方案 | 扩为选型矩阵：LOD2 用效用 + FSM；LOD3 用显式状态表；LOD1 用群级 FSM + 哈希错峰；LOD0 用 Logistic/能量流。补 ThinkTree/HTN/GOAP 的“何时不适用” | rim-rs `think.rs:222-575`；SS14 HTN `4ms/128 NPC`；Neighborly 月步进；CDDA `horde_entity` | P0 |
+| **CR-02** | 05 §4.1 | `Relations([(from,to,kind,when,range,weight)])` 只支持 6 种 `kind`，`from/to` 只能是物种 | 升级为 `ReactionTable`：`from/to` 支持 `species:` 与 `tag:` 前缀；新增 `Symbiosis/Parasite/Domesticate/Rumor`；加 `priority/cooldown/source/rule_id` 字段；保留旧字段语义向后兼容 | 本文 §4.1/§4.6；KeeperRL `village_behaviour.cpp:169-256`；Goblin Camp `factions.dat:1-98` | P0 |
+| **CR-03** | 05 §8.1 | 设计卡是纯文本模板（13 行 bullet） | 改为正式 `CreatureDef` RON schema（§2.2 的 12 组字段）+ `extends/patch/tags/variants/stages`；设计卡保留为“人类可读视图” | KeeperRL `creatures.txt:5-48`；CDDA `copy-from/extend`；Neighborly `definition_compiler.py:26-118` | P0 |
+| **CR-04** | 05 §6 | 6 个神话状态表写死在正文（dragon/kraken/cyclops/vulture/jiao/roc） | 抽成 `StateTableDef` RON（`states[{id,on,when,next,altitude,effects}]`），正文只留 1 个示例；按 §6.3 扩到 12–16 个神话生物（冰/蓝/黑/骨龙、利维坦、海蛇、凤凰、麒麟、娜迦、九头蛇） | 本文 §1.3；KeeperRL `spells.txt` 数据化；基线审查 GAP-05 | P0 |
+| **CR-05** | 05 §2/§3/§4 全章 | 仍有 `f32`（`hunger/weight/confidence/...`）进入裁决；与 02 §5 的定点铁律冲突（基线 C-02） | 统一改为 Q12 `i32` 定点；阈值/迟滞/权重全部整数；只保留 float 用于渲染插值 | 草案 02 §5；基线审查 C-02 | P0 |
+| **CR-06** | 05 §2.2 | 感知字段散落在正文表（`sight_cells/night_sight` 等） | 全部进 `Perception` schema（含 `smell/stealth/eye_height/senses_layers`）；与 §2.2 F 组对齐；校验 `sight_cells ≥ 1` | 本文 §2.2；CDDA `vision_day/vision_night`；KeeperRL 字段风格 | P1 |
+| **CR-07** | 05 §4.1 `When` 枚举 | 只有 9 个变体 + `Not/All/Any`（`Seen/Heard/Hunger/Energy/Altitude/Depth/PackAtLeast/Armed/Season/CarrionNear/Night/Day/Wounded`） | 升级为 §3.2 通用 `Condition`（加 `Dist/CanSense/CanContact/HealthPct/Age/InBiome/InWater/Weather/Biome/Resist/HasEffect/Exists/First/Count/Chance/Math`）；旧 9 个保留为语法糖 | 本文 §3.2；CDDA `effect_on_condition`；KeeperRL `CreaperPredicate`；SS14 `EntityCondition` | P0 |
+| **CR-08** | 05 §6.1 | 神话生物规则：“不繁殖”；伤口 ≥3 `Rest`、≥6 死亡；无免疫/阶段/光环字段 | `MythDef` 增加 `immune/phases/aura/summon/altitude/rest_sites/state_table`；伤口阈值进数据（`wound_rest/wound_death`）；神话生物 `hunger_start=0.45` 保持 | KeeperRL `RED_DRAGON`（`creatures.txt:1294-1337`）；草案 05 §6.1 | P1 |
+| **CR-09** | 05 §7 动作→动画映射 | 11 行动作映射表写死在正文；未覆盖“数百物种”的 LOD0/1 表现 | 动画映射改为 `AnimMap` 数据（action → anim key）；LOD0 只画统计点/群像，LOD1 画一个小图元 + 数量角标；补“变体只换调色板” | 草案 10 的 16×24 上限（GAP-14）；Ashfolk 调色板色槽；DF tiletype variant（`df.d_basics.xml:6146-6155`） | P1 |
+| **CR-10** | 05（新增 §1.5 或 §2.0） | 无 LOD 章节；`Fauna` 一律按完整个体循环 | 新增“LOD 0–3 定义 + 升降规则 + 合并闸门（守恒）+ 每类数量预算”（§1.2/§1.3）；明确 `LOD0→1→2` 由关注窗口与相机档位触发 | 本文 §1.2；CDDA `horde_entity`；Veloren rtsim；rim-rs `camera.rs:30-42`；Gaia Maker 每格存量 | P0 |
+| **CR-11** | 05（新增 §4.4 或指向 20 章） | 关系表没有规则 DSL 的接入点，也不提“数万规则” | 写明 05 只负责 `ReactionTable` 稀疏行与 `When→Condition` 的子集；通用规则 DSL/索引/批量展开归 20 章；05 引用 20 章的 `RuleDef` | 本文 §3/§4；基线审查 GAP-02/04 | P0 |
+| **CR-12** | 03 §4.10 / 04 §9 | 生境判定表 26 条写正文；物种 `habitat` 用字符串列表，但未要求强引用 `biome.ron` | 把 26 条生境规则全部落 `biomes.ron`（已有 `priority`），物种 `habitat` 只允许引用 `biome.ron` 的 id；启动校验“未知群系 → panic”；同步“23 vs 26”计数（C-21） | 草案 03 §4.10；SongsOfFOSS `biomes_load_order`（`biomes-loader.lua:429`）；KeeperRL `content_factory` 校验 | P0 |
+| **CR-13** | 03 §4.12 / 04 §9 | 资源分布（林木/矿脉/渔场/草籽）与物种清单彼此独立 | 增加 `biome_fauna.ron`（群系 → 物种权重表），字段仿 CDDA `monstergroup`（`weight/cost_multiplier/starts/ends`）与 DwarfCorp `Biomes.Fauna`（`SpawnProbability/MaxPopulation`）；03 的资源分布可作为刷新权重因子 | `18-cataclysm-dda:data/json/monstergroups/mammal.json:1-30`；`08-dwarfcorp:DwarfCorpContent/World/Biomes/Boreal Forest.json:49-88` | P0 |
+| **CR-14** | 04 §9 物种清单 | 只有 40 个物种静态表（“≥30 种”），无模板/生成/校验管线 | 改为“§6.3 的 148 候选清单 + 6 个 `template:*` + 自动生成 `species.ron`”；正文只保留代表物种；物种总数目标上调至 300–600（图鉴可见） | 基线审查 GAP-02/04；本文 §6.1/§6.3 | P0 |
+| **CR-15** | 04 §7.1 营养级 | `diet` 只有 `Prey/Plant/...`，假设消费者单一营养级、无环 | 支持杂食（多来源加权）、寄生/共生边；营养级按“最长路径 + 浮动权重”算，环检测保留；`Parasite` 边不计入营养级但计入传播 | 本文 §4.1；SongsOfFOSS 8 类觅食资源（`diet-breadth-model.lua:116-152`）；Thrive 代谢 `Inputs/Outputs` | P1 |
+| **CR-16** | 04 §6 账本 | 账本只有物种计数与营养流，无可解释来源 | `Event` 与账本记录增加 `rule_id`/`cause` 字段（“这条死亡是被 R-11 疾病、R-16 亡灵转化还是 R-01 捕猎造成”）；图鉴/个人史可回放“理由” | 本文 §3.1；KeeperRL `Event::Myth` 记 `reason`（草案 05 §6.1 已有）；SHARED_CONTEXT 的“每个生物都有自己的理由” | P0 |
+| **CR-17** | 04 §7.2 承载量 | `carrying_capacity = Σ habitat_score × per_cell`，单因子 | 可选升级：引入 SongsOfFOSS 式 NPP（`fruit/seeds/shell/fish/game/fungi` 八类）+ `foraging_efficiency` 超载折算；或 Thrive 式“叶节点能量按适应度份额分配 → `pop = energy/成本`” | `04-songs-of-foss:sote/game/economy/diet-breadth-model.lua:65-155`；`23-thrive:src/auto-evo/simulation/MichePopulation.cs:289-447` | P1 |
+| **CR-18** | 04 火/传播 | 04 §4 火蔓延是自回火模型；疾病/文化未涉及 | 抽出通用 `SpreadDef`（`channel/radius/rate/require/block_by/max_infected`）；火用 04 现有参数 + Goblin Camp 风向；疾病用 `StatusEffect.contagion`；文化用事件 + 一跳转告（草案 05 §2.3） | 本文 §4.5；`09-goblin-camp:Source/Mechanism/Fire.cpp:84-88`；`09-goblin-camp:Source/Mechanism/StatusEffect.cpp:28-310`；FMG FlatQueue 预算扩散 | P1 |
+| **CR-19** | 04 §8.2 扩散与迁徙 | 迁徙/离开空猎场是硬编码规则 | 改为 `RuleDef(on: Event("season_changed"), …)` / `Tick` 数据规则（§3.4 R-21）；`rhythm` 参数进 `CreatureDef.migration` | 草案 04 §8.2；本文 R-21；Ashfolk `FaunaSystem.#disperse` | P1 |
+| **CR-20** | 05/04 全文 | 无“内容版本/迁移/内容哈希”约定 | 在 02 §7（`data_hash`）基础上补：`content_hash`、`migration.ron`（旧 id→新 id，`null` 删除）、Mod 覆盖顺序、热重载仅新世界生效 | SS14 `Resources/migration.yml:1-25`；Mindustry `SaveVersion`（12-mindustry）；CDDA `finalize` | P1 |
+| **CR-21** | 05 §8.3 / 14 章 | 三组测试模板存在但无自动化门禁与规则覆盖 | 把 §6.6 的 L1/L2/L3 门禁写进 14 章：schema → 引用 → 三组测试 → `eco-run` smoke → 规则覆盖 → 阈值回归；每条 `Handwritten` 规则必须有夹具 | 本文 §6.6；SS14 `Content.YAMLLinter`；Thrive benchmark；KeeperRL `KeyVerifier` | P0 |
+| **CR-22** | 02 §7 / 04 §10.3 / 05 术语 | 02 示例名 `Species(...)`、04 也写 `species.ron`，05 写 `Fauna`/`SpeciesDef`，命名不统一 | 统一术语：内容定义叫 `CreatureDef`（文件 `assets/species/*.ron`），运行期 SoA 叫 `Fauna`（05 §1.2 不变）；`Species` 只作生态学术语；在术语表登记 | 草案 02 §7、04 §10.3、05 §1.2；基线审查 C-05/C-07 | P0 |
+
+### 8.2 开放问题（OQ-01…OQ-12）
+
+1. **OQ-01 智慧种族的归属**：精灵/矮人/兽人走 06 的 `Person` 系统，还是为它们新建独立 `CreatureDef` + 简化 AI？`[建议]` 用“`CreatureDef` 定义种族共享属性 + 复用 06 个体系统”；需要主进程裁决 06 章与 20 章边界。
+2. **OQ-02 “规则条数”口径**：按顶层 `RuleDef` 计（约 800–1,200）还是按编译展开后的可求值条目计（约 2–5 万）？对外宣传与验收指标需统一口径。
+3. **OQ-03 DSL 是否需要脚本逃生舱**：KeeperRL/SS14/CDDA 都没有通用脚本 VM；Porcupine 用 Lua/Mono 但加载期无法校验字符串函数名。`[建议]` 20 章主线只允许闭合变体 DSL；Mod 想写脚本走“Lua 沙盒（仅事件回调）+ 限权”。
+4. **OQ-04 热重载**：进行中的世界是否允许替换规则表？CDDA `finalize` 后只读、KeeperRL 无热重载、SS14 YAML Linter 是启动期。`[建议]` 仅新世界生效，旧世界记录 `data_hash`。
+5. **OQ-05 规则优先级来源**：作者手写 `priority` 还是编译器按 specificity（标签越具体越优先）自动推导？`[建议]` 显式 priority 为主，另加“更具体的 tag 规则优先 +1 档”作为默认。
+6. **OQ-06 LOD 阈值与守恒**：LOD1→2 物化/合并的粒度（每次 1 群？1 批？）与账本误差允许值？需 04 章账本与 13 章预算共同定。
+7. **OQ-07 Auto-Evo 是否进入主线**：Thrive 的 Miche 生态位树 + 变异是强力的长期演化，但与“手工设计的 148 物种图鉴”冲突；`[建议]` P2 作为可选模式（“演化世界”开关），默认关闭以保图鉴稳定。
+8. **OQ-08 疾病模型粒度**：个体级 `StatusEffect`（LOD2）与群体级 SIR 统计（LOD0）如何桥接？最先做“个体级 + 区域计数”的双层。
+9. **OQ-09 元素反应规模**：是“12 元素 × 12 元素”稀疏表还是“元素 × 状态”通用反应（如 `wet`+`lightning`）？`[建议]` 后者为主，前者只对 `fire/water/ice/lightning` 四种做特例。
+10. **OQ-10 本地化语言集**：先 zh-CN + en 两种（§2.6），还是更多？每条 Local Key 的缺省回退策略（回退到 en 还是显示 key）。
+11. **OQ-11 内容工作量估算**：148 物种 × 0.5–2 人日 + 1,000 规则 × 0.2 人日 + 校验器 2–3 人周 ≈ 25–40 人周（`[设计估算]`）；是否接受，还是进一步靠程序生成（如 CDDA 式 `copy-from` 变体批量生成）压到 15 人周？
+12. **OQ-12 与 21/22 章的接口**：天气/灾害（21 章）产生 `Weather`/`Hazard` 事件为 `WeatherMod` 供货；宏观历史（22 章）消费 `Event::Myth`/`Event::Rule`；需定义 `Event` 的对外 schema（字段、版本、TTL）。
+
+---
+
+
+
 
 
 

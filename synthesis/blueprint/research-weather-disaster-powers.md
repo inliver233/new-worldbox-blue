@@ -1225,3 +1225,148 @@ pub struct Modifier {
 - 遗迹破坏：`repos/01-ashfolk/src/simulation/world/monument-damage.ts:3-80`（`CATASTROPHE_NAMES`、`RUINATIONS` 概率表、`Catastrophe`）；`simulation/powers/monument-shock.ts`；`generation/monuments.ts:20-30`。
 - 否决式概率与可逆漏洞：`repos/27-neighborly/src/neighborly/life_event.py:288-318`；`reports/27-neighborly/SUMMARY.md:28-29`。
 - Gaia Maker 的"空瘟疫入口"反例：`repos/02-gaia-maker/src/planet/plague.rs:36`（`cause_plague_random` 空函数）。
+
+---
+
+## 6. 生态/文明反馈
+
+### 6.1 灾后生态演替
+
+- **统一扰动入口**：`wb_world::disturb(cell, cause: DisturbCause, tick)`（新 API，WX-15），`DisturbCause ∈ {Fire, Flood, Lava, Crater, Landslide, Snow, Blight, Harvest}`。它只做三件事：写 `recover`（季度数，04 语义）、按 cause 设置 `ground_mod`（0 普通 / 1 火山灰沃土 / 2 玄武岩·裸岩 / 3 淤积沃土）与 `moist` 初值、把格加入 `Chunk.dirty`。所有灾害与神力（砍伐、爆破）都调它。
+- **恢复曲线**（沿用 04 §4.5 并扩展）：`recover = years_to_mature × 4`（季度）；恢复期间每季 `recover−1`，`veg` 按比例生长，`tree` 在后 2 季长成；`ground_mod=1` 时 `veg` 再生 ×1.5，`ground_mod=2` 时 `veg` 再生 ×0.25 且需 `recover` 结束后才可成林，`ground_mod=3` 时 `moist` +40 且 1 季内 `veg` ×1.25；`ground_mod` 回 0 的条件：肥沃/淤积类在 `veg ≥ 80` 的下一季；玄武岩在 `veg ≥ 40` 的下一季（缓慢）。
+- **与 Ashfolk 的取舍**：Ashfolk 用"每格哈希顶极群落 `climaxOf` + `recovering` CellSet + 访问预算 `days × size × 2 × pace` + 72 天上限"（`succession.ts:21,31,72-173`），几乎零内存；草案 04 用"`seed_bank` 概率 + `recover` 季度计数 + 6 格风媒"，语义更贴合"针叶林留种 60%、烧光就降级"。本设计**保留 04 的模型**（因为玩家需要"这一片今年能不能长回来"的确定性预期），只借 Ashfolk 的"按访问预算摊销"做性能手段：恢复中的格进入稀疏集合，每季只处理预算内（`active_recovering ≤ 2048/季`）。
+- **灾后食物链**：植被减少 → 食草动物 `habitat_score` 下降 → 繁殖概率 `max(0, 1 − (N/K)²)` 下降（04 §7.3）→ 捕食者 04 §8.2 "离开空猎场"（112 步搜索、`(tick+id)%170` 节流）自动生效，不需要新增规则。
+- **肥沃度**：`ground_mod=1/3` 的格在 `habitat_score` 的 `veg` 项增长更快；`Fertility` 作为可选 `Modifier`（祝福 `fertility`）也作用在同一处。
+
+### 6.2 文明韧性
+
+定义聚落级派生量（08 的 `Derived` 增加字段，或 wb_sim::hazard 计算缓存；不落盘，读档重算）：
+
+```text
+preparedness = clamp( 0.15×has_fire_brigade + 0.20×has_granary + 0.20×has_seawall + 0.15×has_irrigation
+                    + 0.15×has_healer + 0.15×has_tech("stone_architecture") , 0, 1 )   // [设计]
+resilience   = 1 − preparedness×0.5 − faith_bonus×0.2 − luck_mod      // faith_bonus = 聚落主信仰 favor/100
+damage_scale = clamp(resilience, 0.3, 1.0)
+```
+
+- **作用于**：灾害对建筑/作物/人口的伤害 × `damage_scale`（对"未准备"的聚落更痛）；重建工单（07）优先级 ×`1/preparedness`；神谴（curse）不受 `preparedness` 减免，只受 `faith` 影响。
+- **科技/建筑钩子**：`fire_brigade`（减少火灾蔓延/更快扑灭，参考 04 §4.4"人工扑打"与 06/07 工单）、`granary`（08 §3 仓储腐烂系数，参考 Ashfolk `granary` 0.4 腐烂系数，`reports/01-ashfolk/REPORT.md:346`）、`seawall`（海啸/洪水深度 −4 dm）、`irrigation`（干旱时 `moist` 少降 30%）、`healer`（瘟疫 `base_lethality_speed×0.5` 且治愈更快）。这些科技/建筑由 08/07 表定义，本章只引用 `derived.preparedness` 的权重表（`hazards.ron` 的 `resilience_weights`）。
+- **文明韧性不改变灾害的物理传播**（火/洪/熔岩的 CA 不查 `preparedness`），只在"伤害换算"与"响应工单"两处生效——保证物理与文明解耦，便于调参与测试。
+
+### 6.3 难民迁徙
+
+- **触发**：聚落 `habitability < 0.3` 或 建筑毁损 > 60% 或 `Famine ≥ 2` 或 `plague` 感染且死亡 > 20% → 该聚落每季最多将 `10%` 家庭标为 `Displaced`。`Displaced` 家庭走 06 的迁居事务；个体 `presence` 置 `InTransit`（02 §3.5.2 已有 `Presence { Settled, InTransit, Homeless }` 枚举），到达后若目的地容量不足则 `Homeless`（营地；不新建字段）。
+- **目的地评分**（对 `wb_path` 可达的其它聚落，按 `SettlementId` 升序取前 8 个候选，用 08 的 `score` 风格）：
+  ```text
+  dest_score = 2×food_surplus_norm + 1.5×same_faith + 1.0×same_culture + 1.0×capacity_free
+             − 1.5×dist_norm − 2×at_war − 2×famine(Watch/Famine) − 1×plague_active
+  ```
+  前作证据：08 `:198` 记录商队把病带到别的聚落——难民/商队都作为 `Carrier`：若出发聚落在 `plague` 感染中，到达时有 `distant_infectivity × base_spread_prob` 概率把瘟疫带到目的地（3.9 节）。这与"贸易是疫病通道"同一钩子。
+- **政治后果**：大量难民（单季 ≥ 12 户）抵达 → 目的地 `loyalty` 波动（−5）、08 §5.2 的议案/独立风险 `+`（`cross_culture_penalty`）；若目的地拒绝（`at_war` 或 `famine`），难民 `Homeless` 营地成为可被 08 收编/劫掠/建国的种子。战争/掠夺的 `raiders` 迁移本身也可复用同一路径。
+- **测试**：`T-CV-01` 火山毁掉聚落 60% 建筑后 1 季内出现 `InTransit` 家庭、到达聚落库存与人口变化守恒（总人口不变，除死亡）；`T-CV-02` 无可用目的地时 `Homeless` 营地被创建且不出现在"已定居"统计；`T-CV-03` 难民带瘟疫到目的地（与 3.9 联动）。
+
+### 6.4 饥荒与战争触发
+
+- **饥荒**：完全沿用 08 `:115` 的 `FamineState`（`None → Watch(1) → Famine(n)`；`Famine` 只能由救济送达退出为 `Watch(0)`）；本章提供上游输入：
+  - 减产：`short += crop_loss`（干旱/蝗灾/寒潮/洪水/热浪——每类给 08 的作物表乘数，参数在 `hazards.ron.crop_mult`）；
+  - 神力 `abundance`/粮食 `fund` 充当"救济送达"退出 `Famine`。
+- **战争触发（08 §5/§6 的 `score` 与 `motions` 的上游）**：新增/调整四个输入（在 08 的评分里作为项，不新状态机）：
+  1. `Famine` 持续 ≥ 4 季：该聚落对外 `aggression +15`（"饥饿的邻居更可能开战"）；`raiders` 生成概率 ×1.5。
+  2. 灾难伤亡/毁损大：`grievance` 若邻国拒绝援助（`refuse_aid` 可由 08 使节/条约定义），`grievance +10`。
+  3. 难民涌入：目的地的 `unrest` 与 `independence` 风险 +（见 6.3）。
+  4. 信仰：`Heresy` 在敌国传播 + `favor` 差异 → 08 的 `grievance`/`motions` 的 `evidence` 项（08 §5 的 `origin.evidence` 可以引用 `Fact::HeresyEmbraced`）。
+- **测试**：`T-CV-04` 饥荒持续 4 季后宣战/袭击计数显著高于对照（种子组对照，类似 08 既有的 `three_realms_ten_settlements` 风格）；`T-CV-05` `abundance` 送达当步 `Famine → Watch(0)`（与 08 既有断言一致）；`T-CV-06` 灾后无救济的聚落 3 年内出现战争或迁徙（"灾害→历史事件"的闭环演示用例）。
+
+---
+
+## 7. 性能与确定性
+
+### 7.1 更新频率、分块活跃集与预算
+
+| 系统 | 周期（tick） | 相位 | 对象 | 预算 P95（`[设计]`，在 13 §2 的 0.30 ms environment 与 0.40 ms cycles 中切分） |
+|---|---:|---|---|---:|
+| `WeatherState` 推进/缓动/雷击倒计时 | 8 | Environment 首（串行） | 全局 O(1) | 0.01 ms |
+| `WeatherCell` 平流/生成/老化 | 8 | Environment | ≤24 | 0.02 ms |
+| 天气格级效果 | 活跃块 10；半活跃 40 | Environment（并行按块） | 覆盖块 × 格 | 0.08 ms |
+| 野火/熔岩/洪水/龙卷风/雪崩 | 1（龙卷风 8 步进；雪崩 2） | Environment | 活跃格/稀疏表 | 0.08 ms |
+| 火山舌/落灰 | 1（落灰一次性） | Environment | 舌 ≤2048 格/t | 含在上项 |
+| 地震 | 命令 tick 一次 | Command→Environment | 一次性 edit 批 | 0.05 ms（可分批到 4 tick） |
+| 瘟疫 | 100 | Cycle | O(#聚落) | 0.02 ms |
+| 信仰 Favor/传播 | 100（季） | Cycle | O(#聚落 + #Modifier) | 0.03 ms |
+| 末日阶段检查 | 40 | Cycle | O(1) | 0.005 ms |
+| 天气/灾害快照差量 | 每 tick | Publish | O(24+32) | 0.01 ms |
+| **合计（新增）** | | | | **≤ 0.30 ms → 需把 environment 的旧 0.30 ms 中的火/水/气候预算重新分配给天气/灾害；见 WX-33** |
+
+**分块活跃集（与 13 §4.1 对齐、只看模拟状态）**：
+1. 块内有活跃 `Hazard` 的效果格（龙卷风路径、熔岩、洪水、火山范围、雪崩路径、落灰范围）→ 活跃并 `wake()`。
+2. 块被 `WeatherCell` 覆盖且 `intensity×falloff > 阈值（建议 64）` → 活跃；覆盖但强度低 → 半活跃（40 tick 一次）。
+3. 块内有 `Pending/Warning` 的 `Hazard` → 活跃（用于预警/`Cue`）。
+4. 其余维持草案 13 的既有判定（`13 §4.1` 已把"火、洪水、熔岩等正在扩散的灾害"列入活跃条件）。
+5. 休眠块：天气**不**做闭式积分（因为天气体覆盖会把块变活跃）；只有季节偏移与 `moist` 的自然蒸发用 13 §4.2 的既有积分（每 8 tick 一个积分点）。这样避免"休眠块上的天气语义"（简化、可测）。`WeatherCell` 半径上限 64 格 → 最坏覆盖 ~13 个块；24 个天气体最坏 ~300 块/10 tick 的格效果（每块 1024 格）——在 0.08 ms 内不可行时加**每 tick 覆盖块上限 128**（超过的块降为 40 tick 一次，语义与半活跃一致；`weather.ron.cover_chunk_cap`），并在基准里报 `weather_cover_blocked == 0` 才算达标（与 04 §7.3 的 `bucket_overflow=0` 同一做法）。
+
+**为什么不做逐格天气场**：逐格再加 2–4 B 破除 16 B 预算、每 tick 逐格平流 1024² = 1M 格（不可接受）；天气体只需 ≤24 条状态、每 8 tick 一次，成本与覆盖面积成正比。`[归纳]` Powder Toy 的粗格场（`CELL=4`，格数 1/16）与 SoL 的 256² 气候格都证明"粗格 + 采样"是这个尺度的正解；我们的不同只是把粗格换成"解析的圆形 blob"，因为天气的视觉与玩法是"云团/雨带"而不是逐格气压。
+
+### 7.2 确定性随机
+
+- 新增系统 ID：`WEATHER(12)`、`HAZARD(13)`、`POWER(14)`、`FAITH(15)`、`DOOM(16)`（接草案 12 `:87-100` 的 1–11）。
+- 键的约定（沿用 `stream(seed, sys, entity, tick, salt)`，实体用稳定 ID，不使用槽位）：
+
+| 调用点 | `sys` | `entity` | `salt` |
+|---|---|---|---|
+| 全球天气重抽 | WEATHER | 0 | 重抽 tick 常量盐 |
+| 自然天气体生成 | WEATHER | 0 | tick + 常量 |
+| 雷暴雷击倒计时/落点 | WEATHER | weather/storm id（0=global） | tick + 常量 |
+| 火蔓延/余烬（04 已有） | FIRE(9) | `hash3(x,y,k)` / burn cell | tick |
+| 地震抖动/倒树/伤害 | HAZARD | hazard id | tick（子步用 `seq`） |
+| 火山抖动/弹道/落灰 | HAZARD | hazard id | `seq` / cell hash 常量盐 |
+| 龙卷风路径 | HAZARD | hazard id | spawn tick + `PATH_SALT` |
+| 瘟疫/蝗灾/雪崩 | HAZARD | hazard id | tick + `PHASE_SALT` |
+| 神力 resolve 中的抽样（雷击 scatter 等） | POWER | `(seq, power_id)` | tick |
+| 奇迹/天谴自动 PowerOp 选择 | FAITH | faith id | season tick |
+| 末日阶段随机位置 | DOOM | doom id | stage index |
+
+- **五条硬规则照搬草案 12 §2**：禁浮点随机、禁 `HashMap` 迭代序、每调用点固定 salt、entity 用稳定 ID、随机消耗与分支无关的顺序一致。灾害/天气额外两条：
+  1. 所有 `BTreeMap`/`Vec` 遍历按 `Cell`/`HazardId` 升序；并行块合并按 `chunk_index` 升序（同草案 12 §3）。
+  2. 预览用 `resolve` 只读抽样：`preview` 与 `apply` 必须在**同一 `tick`、同一 `seq`** 下取同一组随机数；若预览与实际之间世界变了，`apply` 重新用实际的 `resolve` 结果（回执 `stale`），预览值只作估计。随机流是无状态的，预览不消耗任何全局计数器，因此 `T-PW-03` 可断言一致。
+
+### 7.3 存档/回放一致性
+
+- **存档段扩展**（草案 12 §6 的段 0–19；新增 20/21/22 或复用预留段，需升 `minor` 版本并给迁移）：
+  - 段 20「天气与灾害」：`WeatherState` + `WeatherCell[]` + `Hazards`（含 `list`、`flood`、`lava`、`zone_seq`）+ `Embers` + `ScheduledOp` 队列 + `PowerState`（`last_used`、`charges`）+ `HazardId/WeatherId` 高水位；
+  - 段 21「信仰与神话」：`FaithState`（favor/last_ritual/alive）、`Modifiers`、`Relics` 实例、`Ruins` 状态、`DoomRun`；
+  - 段 22（可选）「世界规则」：`world-rules` 的可调项；不放则进规则哈希。
+- **`data_hash`**：`weather.ron`/`powers.ron`/`hazards.ron`/`faiths.ron`/… 全部参与规则哈希；读档 `data_hash` 不一致 → 按草案 12 的"提示 + 不覆盖原档"处理。`pressure_field` 等开关也在哈希内。
+- **`world_hash`**：新增覆盖——`WeatherState`（全字段）、`WeatherCell`（按 id 排序）、`Hazards.list`（按 id）、`flood`/`lava`（BTreeMap 有序）、`ScheduledOp`（按 `(at_tick, seq)` 排序）、`PowerState.last_used`（若冷却影响行为）、`FaithState`、`Modifiers`（按 scope+id 排序）、`Relics`、`DoomRun`。**不**进哈希：`Cue`、`fx`、派生的 `preparedness/faith_share` 缓存、渲染天气快照。与草案 12 §10 的规则一致："只吃稳定 ID 与事实列"。
+- **读档顺序**：先恢复地图/地段（既有管线）→ 恢复 `Hazards`（按 id 升序）→ 重建 `WeatherCell` 的覆盖块索引 → 重建 `pending_lightning` 等派生队列（由 `WeatherState`+时刻推导）→ 校验不变量（`flood` 格必有 `flags.FLOOD`；`Hazards.len ≤ 32`；`WeatherCell ≤ 24`；`Modifiers` 引用的 `BlessingId` 存在）。任何校验失败 → `LoadError` 且不覆盖当前世界（铁律 9 的例外）。
+- **回放**：`replay` 同种子 + `commands.jsonl`（含 `PowerOp`）+ `--threads 1,8` + `--batch 1,2,5`；预期新增 D 系列测试：`replay_weather_threads`、`replay_hazard_threads`、`replay_undo_meteor`、`replay_doom`。首个分歧输出 `diverge tick=… phase=… entity=Hazard(id)/Weather(id)/Person(id) …`（草案 12 §10 的格式）。
+- **暂停/撤销**：`Pause`/`Undo`/`Load`/`SwitchWorld` 作废在途并重置插值（草案 12 §5 `invalidate`）；它们都不进 `world_hash` 也不进回放。
+
+### 7.4 常见坑（证据化）
+
+| 坑 | 证据 | 本设计的防线 |
+|---|---|---|
+| 自然天气锚定镜头焦点（视图改变模拟） | Ashfolk `simulation.ts:842-844` `naturalStrikeSite(this.#viewFocus, …)` | 自然雷击从活动 `WeatherCell` 中心抽样；T-WX-07 专门回归 |
+| 墙钟秒与模拟 tick 混用（暂停仍改世界） | Ashfolk `simulation.ts:644-648` 里跑 `#applyStroke`/`#runTasks`；`reports/01-ashfolk/REPORT.md:331` | 神力/延迟/落体全按 tick；`ScheduledOp.at_tick`；暂停即冻结 |
+| 神力按帧触发导致高倍速脱钩 | 草案 `17:64`、`15` M10 | `PowerOp` 一次性 `ttl/strength`；`pulses` 只是外部兼容糖 |
+| 无强度参数 | WorldBox `docs/game-api-notes.md:237-244` | `PowerOp.strength` |
+| 全局笔刷/可变静态状态 | worldbox-mcp `docs/game-api-notes.md:216-229`；`ESSENCE.md` 精华 7 | `PowerOp.radius` 显式；无全局 `current_brush` |
+| 注册点分散（加一个神力改 4–5 处） | Ashfolk `reports/01-ashfolk/REPORT.md:418`；`docs/plan.md:48-79` | 单一 `powers.ron` + `handler` 枚举；图标/测试由注册表生成 |
+| 概率事件无冷却/互斥 | Neighborly `reports/27-neighborly/SUMMARY.md:29` | 每个自动奇迹/传播事件有 `last_fired` 与每季一次上限 |
+| 可逆效果残留 | Neighborly `SUMMARY.md:28`（`remove_social_rule` 误调 `add_rule`） | `Modifier` 独立表、过期即删、不做反向 apply |
+| 空函数入口 + 配置漂移 | Gaia Maker `plague.rs:36`（`cause_plague_random` 空）；`SUMMARY.md` 避坑 3 | `validate()` 校验所有引用；测试覆盖每个 `PowerId` 的三组用例 |
+| 每格全图重算的水文（编辑去抖 0.7 s 全量重跑） | Ashfolk `water-recomputation.ts`（`reports/01-ashfolk/REPORT.md:186-190`） | 沿用草案 03 §7.4 的 `rehydro` 有界重算，并把大地震/陨石拆批（WX-05） |
+| 临时缓冲复用不清零 | SoL `tmp_bool_1/tmp_float_*` 复用（`reports/04-songs-of-foss/SUMMARY.md:29`） | 灾害临时 `Vec<i16>` 用 `clear()`+容量复用，`debug_assert` 长度/初值 |
+| 并行写竞争 | Stella Dei `planet.zig` 并行写 `newTemperature[邻居]`（`reports/05-stella-dei/SUMMARY.md` 避坑 1） | 环境阶段按块并行只在"读共享 + 写本块"；全局态/`flood/lava` 串行按 id |
+| GPU 状态无法存档/查询 | Sands of Rust `reports/22-sands-of-rust/SUMMARY.md` 启示 | 核心灾害 CPU 权威；GPU 仅渲染层 |
+
+### 7.5 性能与确定性验收
+
+| 编号 | 构造 | 断言 |
+|---|---|---|
+| T-PF-01 | 1024²、2000 具名 + 20000 抽象乡民、24 天气体、8 活跃灾害、100×，20000 tick | 环境阶段 P95 ≤ 0.30 ms（含天气/灾害）；总步 P95 ≤ 4 ms（13 §1.3 默认档）；`weather_cover_blocked == 0`、`hazard_budget_exceeded == 0` |
+| T-PF-02 | 同上 `--threads 1 vs 8` | `world_hash` 相同；`WeatherCell`/`Hazard` 顺序相同 |
+| T-PF-03 | `--batch 1,2,5` 同命令脚本 | 三者 `world_hash` 相同（草案 12 D2） |
+| T-PF-04 | 相机移动/缩放/暂停 100 次 | `world_hash` 不变（视图不改模拟；铁律 1） |
+| T-PF-05 | 改渲染缓存、清 `fx` 队列 | `world_hash` 不变（派生缓存不进哈希） |
+| T-PF-06 | 读档→再跑 1000 tick vs 不读档连续跑 | `world_hash` 相同；`Hazards`/`Weather` 索引重建正确（`flood` 格数一致） |
+| T-PF-07 | 超过上限（33 个灾害 / 25 个天气体） | `Refused` 原因正确、无静默截断、`Fact::PowerRefused` 有记录 |

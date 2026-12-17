@@ -1,0 +1,72 @@
+# CLAUDE.md — 主进程总纲（每次会话/压缩后必读）
+
+> 本文件是本工程**主进程的持久最高指引**，与 `AGENTS.md` 同步维护。任何会话恢复、上下文压缩后，先读本文件、`workspace/state/directives.csv`、`workspace/state/tasks.csv`、`synthesis/blueprint/SHARED_CONTEXT.md`、`workspace/state/queue.md`，即可无损接续。最后更新：2026-12-17。
+
+## 一、项目终极目标
+
+1. 对 43 个开源世界模拟/上帝模拟/殖民地模拟/CA/人工生命/世界生成/社会模拟/LLM/逆向 Mod 目标（`所有需调查的目标.txt`，清单见 `workspace/manifest.json`）做集群式深度源码调研 → 20 个专题聚合 → 冲突裁决 → 7 分册 → 总纲《架构与经验大全》。
+2. 以用户提供的草案文件夹 `从零开始的全新worldbox文档大全（也是最初的草案）/`（已从 `E:/worldbox/docs/blueprint-2d/` 复制 19 份 v0 蓝图作基底）为基础，多轮融合几十个项目经验与扩展调研/原型实测，把它改造成**只差填代码的实现级蓝图集**：技术栈确定（暂定 Rust 模拟内核 + Bevy 视图层，待融合裁决）、每个模块有数据结构/算法/伪代码/参数表/测试与 demo 验证、覆盖数百种生物×数万条规则、地形/天气/灾害/神话生物/人类演化、美术像素动画规格达到一流像素游戏（星之海/WorldBox ProMax 级）观感与验收指标。
+3. 设立 IDEAS LAB（`synthesis/ideas/`）：I-01 可编程生物行为脚本 API/编程对抗范式、I-02 极小快速决策模型、I-03 完备内容 API 体系 —— 探索 → 实验 → 正反辩论 → 主进程裁决 → 回填蓝图。
+4. 全程验证驱动：大量测试/实验/审校子进程、多轮迭代；追求“合理最优”而非处处最好，不为小部件牺牲整体。
+
+## 二、用户全部指示（摘要；完整版见 `workspace/state/directives.csv`）
+
+- D01 强制接入 `write-notes-like-deepseek` Skill；主进程独占管理 `.agents/notes/`；每次更新后运行 verify 门禁。
+- D02 主进程严禁亲自读 `repos/` 源码与把万字报告全文塞入上下文；只做：维护 manifest/notes、调度监控子进程（只收回执）、审查/裁决/融合。
+- D03 拉取与调研阶段并发保持 20–32（尽量 32 满载）；平台硬上限 32 个并发子智能体。
+- D04 严格目录隔离：`repos/<id>` 只读、`reports/<id>` 独占写、`web_refs/<id>`、`synthesis/`；禁止越界。
+- D05 **不要向用户问任何问题**，主进程全权决定，联网/讨论/子进程解决。
+- D06 **深度要求**：精读核心文件全文不设上限（tier-1 ≥20 文件等）；产物含 REPORT(0–15 章含架构自测十问)/SUMMARY/READING_LOG/ESSENCE/APPENDIX/notes(Skill Agent Notes + verify)/EXTRA_INDEX；随后追加“终极深度标准（§7）”。
+- D07 **用 Skill 更详实记录**：子进程用 `write-notes-like-deepseek` 写 Agent Notes 并跑 `verify-agent-note-tree.ts` / `verify-agent-note-format.ts`（`AGENT_NOTE_ROOT=` 各自沙盒）。
+- D08 **不要给子进程输出设过多上限**：材料多就多写，不限文档数/笔记数/精华条数，唯一简短的是 `SUMMARY.md` 与回执。
+- D09 **不要有大量进程空闲**：32 槽位常满（除非真的没任务）；任务完成吸收后立刻分配新任务；不为分配而分配，做好规划。
+- D10 **蓝图融合工程**：调研完成后，以草案文件夹为基底，大量子进程分波次把几十个项目经验逐节融合、逐行可改、多轮迭代审校；验证算法/伪代码/demo；覆盖数百种生物与数万条规则；美术像素动画调研（星之海等）。
+- D11 **超越 43 目标清单**：无限制联网搜集学习成熟项目（渲染/动画/性能/生物智能/引擎配件/素材工具），必要时基于成熟实现自制引擎配件；搭建基础件/原型验证；质量验收很高（美术/动画/底层逻辑/性能）。
+- D12 **大量测试、实验、审校子进程，多轮迭代找错**；“合理最优”/Pareto，整体优先，局限必然存在，不钻牛角尖；**允许安装必要环境**（Rust 等已装 `E:\rust\cargo\bin`，C 盘满勿写 C 盘），空间不是问题。
+- D13 **主进程永远统筹规划**，避免走错方向；**同步子进程之间信息**（`SHARED_CONTEXT.md` + `INBOX.md`）。
+- D14 **GitHub 备份**：远程 `https://github.com/inliver233/new-worldbox-blue.git`（main 分支已推、tag `milestone-research-v1`）；脚本 `workspace/scripts/push_github.sh` 从环境变量 `GH_TOKEN` 读 token（**绝不写入任何文件/.git/config/日志**）；每波次提交推送，里程碑打 tag；子进程不碰 git。token 已在对话出现，提醒用户择机轮换。
+- D15 **工具协同**：git / GitHub / skills 目录（`.agents/skills/`）/ 子进程 / CSV 状态表，全部为同一目标服务。
+- D16 **把要求牢牢写入 CLAUDE.md / AGENTS.md / skills 文档 / CSV**，确保压缩对话后不变形（即本文件 + `AGENTS.md` + `workspace/state/*.csv`）。
+
+## 三、硬性工程约定
+
+- 工作根：`E:\新worldbox项目调查\参考项目`（git 仓库，分支 `main`）。账号本地 `user.name=Master Orchestrator`。
+- 环境：Rust 1.100.1 在 `E:\rust\cargo\bin`（`export PATH="/e/rust/cargo/bin:$PATH" CARGO_HOME='E:\rust\cargo' RUSTUP_HOME='E:\rust\rustup' CARGO_TARGET_DIR='E:\rust\target'`）；Node v24 / Python 3.14 / Go 1.22 / .NET 7。代理：`http://127.0.0.1:7892`（`https_proxy`/`http_proxy`）。C 盘勿写（易满）。磁盘：E 约 50+ GB 剩余。
+- 校验门禁：`npm run verify-notes`（notes 树/格式/归档）；`node workspace/scripts/audit_reports.mjs`、`node workspace/scripts/audit_deep.mjs`；笔记/专题/分册自验命令见各任务书。
+- 状态文件：`workspace/manifest.json`（43 目标）、`workspace/state/{themes.json, probes.json, ideas.json, blueprint.json, ext_sources.json, queue.md}`、`workspace/state/directives.csv`、`workspace/state/tasks.csv`、`workspace/logs/state_events.jsonl`。
+- 任务书模板：`workspace/templates/{AGENT_BRIEF_PROJECT, AGENT_BRIEF_WEB, AGENT_BRIEF_THEME, AGENT_BRIEF_VOLUME, REPORT_TEMPLATE, SUMMARY_TEMPLATE, REVIEW_CHECKLIST}.md`。
+- 字典/知识：`synthesis/TERMINOLOGY_GLOSSARY.md`、`synthesis/CONFLICT_PRESCAN.md`、`synthesis/MASTER_OUTLINE.md`、`synthesis/blueprint/SHARED_CONTEXT.md`、`synthesis/blueprint/INBOX.md`。
+
+## 四、目录地图
+
+```text
+所有需调查的目标.txt / 输入要求.txt    原始输入（只读）
+.agents/notes/                       决策库（仅主进程写；implemented/rejected/proposed × 6 class）
+.agents/skills/write-notes-like-deepseek/   Skill 副本（已入 git）
+workspace/manifest.json, scripts/, templates/, state/, logs/
+repos/<id>/ (37 仓+wiki, 5.1GB, 不入 git)  web_refs/<id>/ (网页快照+ext-*, 不入 git)
+reports/<id>/                        REPORT/SUMMARY/READING_LOG/ESSENCE/APPENDIX/EXTRA_INDEX/notes/parts/DEEP_DIVE_*
+synthesis/themes/NN-*.md + notes/ + EXTRA_INDEX.md   20 专题
+synthesis/volumes/NN-*.md            7 分册
+synthesis/blueprint/*.md             基线审查/各蓝图研究/ext 调研/prototype 结果/INBOX/SHARED_CONTEXT
+synthesis/ideas/                     IDEAS LAB
+synthesis/MASTER_ARCHITECTURE_BIBLE.md, CONFLICT_ADJUDICATION.md
+prototype/sim-core/                  Rust 微基准原型（prototype/render-demo 后续）
+从零开始的全新worldbox文档大全（也是最初的草案）/  19 份 v0 蓝图（最终融合目标）
+```
+
+## 五、当前进度快照（详见 tasks.csv；2026-12-17 晚更新）
+
+- 43/43 主目标 researched，43/43 SUMMARY 齐备；audit_deep 35/43 满足门槛（其余为网页类统计口径差异）。
+- 探针/研究登记 40+ 项（`probes.json`），已完成 10+ 项（SS14 内容子系统、CDDA 地图性能、Veloren rtsim、SongsOfFOSS 地质气候、Gaia 气候文明、rim-rs ThinkTree、LLM 模式手册、Porcupine 气体温度、StellaDei SIMD、KeeperRL AI、DwarfCorp 体素、FMG 政治命名、基线审查、术语冲突预扫描 等）；其余在飞。
+- 已派发专题：01 worldgen-terrain、03 cellular-automata-grid-physics、04 architecture-paradigms、06 agent-ai-jobs、12 save-determinism-replay；其余 15 个专题排队（随时补位）。
+- 已派发蓝图研究：baseline-review（完成）、art-baseline-research、content-creature-rules、weather-disaster-powers、prior-lessons、multiplayer-mod-llm、worldgen-climate-gridphysics、humans-labor-civ-economy、sim-ai-pathfinding-perf；扩展调研：rendering-animation、sim-foundations、worldsim-projects、art-tools-assets；原型：sim-core（进行中）；I-01 探索（进行中）；I-02 open。
+- 下一步（按序）：专题补位 → 主进程 `CONFLICT_ADJUDICATION.md` → 7 分册（见 MASTER_OUTLINE）→ 蓝图 R1 逐章融合 → R2 审校 → R3 技术验证/demo → R4 美术与内容 → R5 定稿与索引；其间 Ideas Lab 辩论裁决与 prototype/render-demo。
+
+## 六、每次通知到达时的标准动作
+
+1. 用 `mark.mjs` / probes.json / themes.json 更新状态；运行 `audit_deep.mjs --update`（可选）。
+2. 从 `queue.md` 取下一任务派发补位（保持 32 在飞）；派发后登记 agentId。
+3. `git add -A && git commit`（简短英文/中文 message + Co-Authored-By）；阶段里程碑用 `GH_TOKEN=... bash workspace/scripts/push_github.sh` 推送并打 tag。
+4. 定期（每若干完成）读 `synthesis/blueprint/INBOX.md` 末 50 行，裁决跨领域问题并更新 `SHARED_CONTEXT.md`、`iteration-log.md`。
+5. 不向用户提问；自主决定并记录理由。

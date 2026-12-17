@@ -1,0 +1,18 @@
+id,date,source,summary,implementation,status
+D01,2026-12-17,初始任务总指令,强制接入 write-notes-like-deepseek Skill；主进程独占 .agents/notes；每次更新跑 verify 门禁,`.agents/skills/write-notes-like-deepseek/` 副本；implemented/rejected/proposed 共 15 篇；npm run verify-notes,done
+D02,2026-12-17,初始任务总指令,主进程严禁读 repos 源码/全文子报告；只维护 manifest/notes、调度监控、审查裁决融合,主进程仅读 SUMMARY/回执/EXEC 摘要；子进程产出全量落盘,ongoing
+D03,2026-12-17,初始任务总指令,拉取与调研阶段并发 20-32，尽量 32 满载,clone 脚本 32 并发(38/38 成功)；子智能体 32 并发滑动窗口,done
+D04,2026-12-17,初始任务总指令,严格目录隔离，禁止越界,WORKSPACE_CONTRACT 笔记 + 各任务书读写边界,done
+D05,2026-12-17,用户消息,什么决策都不要问用户，自行决定，联网/子进程/讨论解决,已记录；主进程自主裁决；提出 IDEAS LAB 辩论流程,active
+D06,2026-12-17,用户反馈1,子进程调查要深入：精读核心文件全文、不只看目录README；§5 深度强化标准(≥8-12核心文件、字数上调、调用链、字段表、证据化避坑),AGENT_BRIEF_PROJECT.md §5；SendMessage 全量下发,done
+D07,2026-12-17,用户反馈2,子进程用权限内 skills 更详实记录,§6：write-notes-like-deepseek Agent Notes(2-6篇)+verify 脚本+APPENDIX,done
+D08,2026-12-17,用户反馈3,不要给子进程输出设过多上限，可能是很多文档很多经验,§8 无上限原则：字数/文件数/笔记篇数不设上限；EXTRA_INDEX 登记,done
+D09,2026-12-17,用户反馈4,不要有大量进程空闲，32个尽量占满；完成吸收后分配新任务；不为分配而分配做好规划,滑动补位；queue.md；每通知即补位,active
+D10,2026-12-17,用户消息,草案文件夹(从零开始的全新worldbox文档大全)作为基底，调研后大量子进程逐节融入经验并多轮改正重构；每行可改；成为技术栈确定、每模块实现细节/算法/伪代码/验证完备的实现级蓝图；数百种生物/数万规则/地形天气神话/人类演化；美术像素动画达一流像素游戏(星之海)水准,BLUEPRINT_FUSION_PROGRAM 笔记；blueprint.json；草案目录复制 19 份 v0；R0-R5；research-* 与 ext-research-* 并行,active
+D11,2026-12-17,用户消息,超越43目标：无限制联网搜集成熟项目(渲染/动画/性能/AI/引擎配件/素材)；基于成熟实现自制引擎配件；基础件/原型/基准/demo 验证；验收要求很高,EXTENDED_RESEARCH_AND_PROTOTYPES 笔记；ext_sources.json；ext-research-* 4 项；prototype/sim-core,active
+D12,2026-12-17,用户消息,大量测试/实验/审校子进程，多轮迭代找错；合理最优不钻牛角尖，不为小部件牺牲整体；允许安装环境(Rust等)，空间不是问题,VERIFICATION_DRIVEN_ITERATION_PHILOSOPHY 笔记；Rust 1.100.1 装于 E:\rust；prototype-results/review-rounds/iteration-log 规划,active
+D13,2026-12-17,用户消息,子进程分配；主进程永远统筹规划避免错方向；同步子进程间信息,SHARED_CONTEXT.md + INBOX.md；任务书追加信息同步纪律,active
+D14,2026-12-17,用户消息,GitHub 仓库 new-worldbox-blue 纳入 git 管理：分支/tag/备份/并发协作；提供 PAT,origin 设为 clean URL；push_github.sh 用 GH_TOKEN 环境变量；已推 main+tag milestone-research-v1；GITHUB_BACKUP_POLICY 笔记,done
+D15,2026-12-17,用户消息,全力配合 github/tree/分支/git/skills 文件夹/子进程和谐推进，利用工具便利,CLAUDE.md/AGENTS.md 固化；skills 已入库；每波 commit+push+tag,active
+D16,2026-12-17,用户消息,把全部任务与指示牢牢写入当前文件夹 CLAUDE.md/AGENTS.md 等，压缩对话也不丢；用 csv 等辅助管理,"CLAUDE.md, AGENTS.md, workspace/state/directives.csv, tasks.csv",done
+D17,2026-12-17,用户消息,IDEAS LAB：①完备内容/生物 API 系统(脚本化行为逻辑，编程对抗范式) ②极小快速决策模型(联网搜索 jev 等) ③生物脚本 API；分配子进程调查/clone/讨论/辩论/架构测试，采纳与否看探索结果,synthesis/ideas/ + README/REGISTRY + proposed note；I-01 探索已派发；I-02 排队,active

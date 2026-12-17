@@ -747,34 +747,34 @@ mod tests {
 mod dbg_tests {
     use super::*;
     #[test]
-    fn dbg_skip3() {
+    fn dbg_water3() {
         let mut a = init_dynamic(256, 256, 99);
-        let mut b = init_dynamic(256, 256, 99);
-        for t in 0..200 {
-            a.step_serial_full();
-            let before_active: Vec<bool> = b.active.clone();
-            b.step_serial_skip();
-            if a.cur != b.cur {
-                let mut diffs = 0;
-                for ci in 0..a.cur.len() {
-                    if a.cur[ci] != b.cur[ci] {
-                        diffs += 1;
-                        if diffs <= 5 {
-                            let cx = ci % b.cols; let cy = ci / b.cols;
-                            for li in 0..CHUNK_CELLS {
-                                if a.cur[ci].kind[li] != b.cur[ci].kind[li] || a.cur[ci].energy[li] != b.cur[ci].energy[li] {
-                                    let gx = cx * CHUNK + li % CHUNK; let gy = cy * CHUNK + li / CHUNK;
-                                    println!("  tick {} chunk ({},{}) cell ({},{}) prev_active={} full=({},{}) skip=({},{})",
-                                        t + 1, cx, cy, gx, gy, before_active[ci], a.cur[ci].kind[li], a.cur[ci].energy[li], b.cur[ci].kind[li], b.cur[ci].energy[li]);
-                                    break;
-                                }
-                            }
-                        }
+        let prev = a.cur.clone();
+        a.step_serial_full();
+        let g = |c: &[ChunkBuf], x: usize, y: usize| -> (u8, u16) {
+            let ci = (y >> 5) * a.cols + (x >> 5);
+            let li = (y & 31) * CHUNK + (x & 31);
+            (c[ci].kind[li], c[ci].energy[li])
+        };
+        let mut gains = 0; let mut losses = 0;
+        for y in 0..256usize {
+            for x in 0..256usize {
+                let new = a.get(x, y); let old = g(&prev, x, y);
+                if new.0 == WATER && old.0 != WATER {
+                    gains += 1;
+                    // 合法来源：N 水落下；W/E 水推开；S 水被上方沙挤上来（old[c]==SAND && old[S]==WATER）
+                    let n_lost = y > 0 && g(&prev, x, y-1).0 == WATER && a.get(x, y-1).0 != WATER;
+                    let w_lost = x > 0 && g(&prev, x-1, y).0 == WATER && a.get(x-1, y).0 != WATER;
+                    let e_lost = x+1 < 256 && g(&prev, x+1, y).0 == WATER && a.get(x+1, y).0 != WATER;
+                    let swap = old.0 == SAND && y+1 < 256 && g(&prev, x, y+1).0 == WATER && a.get(x, y+1).0 == SAND;
+                    if !(n_lost || w_lost || e_lost || swap) {
+                        println!("UNEXPLAINED gain at ({},{}) old={:?} e={} Nold={:?} Wold={:?} Eold={:?} Sold={:?}", x, y, old, new.1,
+                            if y>0 { g(&prev,x,y-1) } else { (0,0) }, if x>0 { g(&prev,x-1,y) } else { (0,0) }, if x+1<256 { g(&prev,x+1,y) } else { (0,0) }, if y+1<256 { g(&prev,x,y+1) } else { (0,0) });
                     }
                 }
-                println!("tick {}: DIFF chunks={}", t + 1, diffs);
-                break;
+                if old.0 == WATER && new.0 != WATER { losses += 1; }
             }
         }
+        println!("gains={} losses={}", gains, losses);
     }
 }

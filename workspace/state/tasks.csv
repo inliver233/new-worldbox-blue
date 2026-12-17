@@ -1,0 +1,48 @@
+id,phase,title,owner_type,agent,status,output,notes
+P2-research-43,phase2,43 个目标源码深访(REPORT/SUMMARY/READING_LOG/ESSENCE/APPENDIX/notes/§15),subagent,many,done,reports/<id>/,43/43 researched; 43/43 SUMMARY
+P2-probes,phase2,二次深挖探针(24+，DEEP_DIVE_*/SUMMARY/notes_probe),subagent,see probes.json,in_progress,reports/<id>/DEEP_DIVE_*.md,登记于 probes.json；部分完成
+P2-era,phase2,扩展调研 ext: 渲染动画/模拟基础件/世界模拟项目/美术工具素材,subagent,"a60aa1d9851724b87,a424c6357de50d2ae,a4f0d7cfaab13059b,a8e7153c5980f7ab6",in_progress,synthesis/blueprint/ext-research-*.md,Idea/Blueprint 证据
+P2-ideas-I01,phase2,IDEAS I-01 生物行为脚本/可编程API探索,subagent,adba281d51b6fad0a,in_progress,synthesis/ideas/I-01-scriptable-creature-api/,后续 debate + verdict
+P2-ideas-I02,phase2,IDEAS I-02 极小快速决策模型探索,subagent,-,queued,synthesis/ideas/I-02-tiny-decision-models/,待空槽派发
+P2-ideas-I03,phase2,IDEAS I-03 完备内容API体系,subagent,-,linked,synthesis/blueprint/research-content-creature-rules.md,与内容规则研究衔接
+BP-R0,phase3,蓝图基底体检 00-baseline-review,subagent,a99c8d1cf3c6f13b8,done,synthesis/blueprint/00-baseline-review.md,27冲突/24GAP
+BP-ART,phase3,美术基线调研 art-baseline-research,subagent,aa8d5df6991a42974,in_progress,synthesis/blueprint/art-baseline-research.md,
+BP-CONTENT,phase3,内容/生物规则体系研究 research-content-creature-rules,subagent,ab0c1998972eae9a8,in_progress,synthesis/blueprint/research-content-creature-rules.md,
+BP-WEATHER,phase3,天气灾害神力研究 research-weather-disaster-powers,subagent,ac7a3283d5737c81c,in_progress,synthesis/blueprint/research-weather-disaster-powers.md,
+BP-PRIOR,phase3,前作复盘 lessons research-prior-lessons,subagent,abe12475921e4db4d,in_progress,synthesis/blueprint/research-prior-lessons.md,
+BP-MMLLM,phase3,联机/Mod/LLM 章节研究 research-multiplayer-mod-llm,subagent,aeb79e3efcb6154a8,in_progress,synthesis/blueprint/research-multiplayer-mod-llm.md,
+BP-WORLDGEN,phase3,世界生成/气候/网格物理研究 research-worldgen-climate-gridphysics,subagent,a9f964652d5797c22,in_progress,synthesis/blueprint/research-worldgen-climate-gridphysics.md,
+BP-HUMANS,phase3,人类/劳动/文明经济研究 research-humans-labor-civ-economy,subagent,aac64a252d5e1837a,in_progress,synthesis/blueprint/research-humans-labor-civ-economy.md,
+BP-SIMAI,phase3,模拟内核/AI/寻路/性能研究 research-sim-ai-pathfinding-perf,subagent,a5b141c12fea709e8,in_progress,synthesis/blueprint/research-sim-ai-pathfinding-perf.md,
+SYN-TERM,phase3,术语表 TERMINOLOGY_GLOSSARY,subagent,a06eb28bff1dd1b7f,done,synthesis/TERMINOLOGY_GLOSSARY.md,158术语
+SYN-CONFPRESCAN,phase3,冲突预扫描 CONFLICT_PRESCAN,subagent,a06eb28bff1dd1b7f,done,synthesis/CONFLICT_PRESCAN.md,22组分歧/31共识
+PROTO-SIMCORE,phase3,原型 prototype/sim-core 微基准,subagent,a429302621944d7d5,in_progress,prototype/sim-core + synthesis/blueprint/prototype-results.md,Rust 1.100.1
+PROTO-RENDER,phase3,原型 prototype/render-demo,subagent,-,queued,prototype/render-demo/,等 ext-research-rendering
+THEME-01,phase3,专题01 世界生成,subagent,aa4fa8a9f220598c4,in_progress,synthesis/themes/01-worldgen-terrain.md,
+THEME-02,phase3,专题02 生态/群系/演替,subagent,-,queued,synthesis/themes/02-ecology-biomes.md,
+THEME-03,phase3,专题03 CA与网格物理,subagent,a93df3ed30da6847b,in_progress,synthesis/themes/03-cellular-automata-grid-physics.md,
+THEME-04,phase3,专题04 架构范式,subagent,a9104aeefa7acce1e,in_progress,synthesis/themes/04-architecture-paradigms.md,
+THEME-05,phase3,专题05 模拟循环与调度,subagent,-,queued,synthesis/themes/05-simulation-loop-scheduling.md,
+THEME-06,phase3,专题06 AI/需求/任务调度,subagent,adeb8394b89520df0,in_progress,synthesis/themes/06-agent-ai-jobs.md,
+THEME-07,phase3,专题07 寻路/空间索引,subagent,-,queued,synthesis/themes/07-pathfinding-spatial-index.md,
+THEME-08,phase3,专题08 文明政治,subagent,-,queued,synthesis/themes/08-civilization-politics.md,
+THEME-09,phase3,专题09 经济贸易生产,subagent,-,queued,synthesis/themes/09-economy-trade-production.md,
+THEME-10,phase3,专题10 演化与人工生命,subagent,-,queued,synthesis/themes/10-evolution-artificial-life.md,
+THEME-11,phase3,专题11 性能并行GPU,subagent,-,queued,synthesis/themes/11-performance-parallel-gpu.md,
+THEME-12,phase3,专题12 存档确定性回放,subagent,a8dc484683ce00cfe,in_progress,synthesis/themes/12-save-determinism-replay.md,
+THEME-13,phase3,专题13 数据驱动Mod逆向API,subagent,-,queued,synthesis/themes/13-data-driven-modding-reverse.md,
+THEME-14,phase3,专题14 多人与网络同步,subagent,-,queued,synthesis/themes/14-multiplayer-networking.md,
+THEME-15,phase3,专题15 战斗健康物品建造,subagent,-,queued,synthesis/themes/15-combat-health-items-building.md,
+THEME-16,phase3,专题16 社会关系与涌现叙事,subagent,-,queued,synthesis/themes/16-social-simulation-narrative.md,
+THEME-17,phase3,专题17 LLM Agent 世界模拟,subagent,-,queued,synthesis/themes/17-llm-agent-world-sim.md,
+THEME-18,phase3,专题18 世界生成器与地图工具,subagent,-,queued,synthesis/themes/18-map-generators-editors.md,
+THEME-19,phase3,专题19 渲染/UI/上帝工具,subagent,-,queued,synthesis/themes/19-rendering-ui-god-tools.md,
+THEME-20,phase3,专题20 工程化/测试/避坑总览,subagent,-,queued,synthesis/themes/20-engineering-pitfalls-community.md,
+ADJ,phase3,主进程冲突裁决 CONFLICT_ADJUDICATION,master,-,pending,synthesis/CONFLICT_ADJUDICATION.md,专题完成后
+VOL-01..07,phase3,7 分册(总论/底层世界/时间实体AI/宏观/架构性能/数据存档Mod/工程矩阵),subagent,-,queued,synthesis/volumes/,见 MASTER_OUTLINE
+BIBLE,phase3,总纲 MASTER_ARCHITECTURE_BIBLE,master,-,pending,synthesis/MASTER_ARCHITECTURE_BIBLE.md,
+BP-R1,phase3,蓝图 R1 逐章初融(19+新增章节),subagent,-,queued,从零开始.../*.md v1,全专题/分册完成后
+BP-R2,phase3,蓝图 R2 跨章审校与GAP补齐,subagent,-,queued,synthesis/blueprint/review-rounds.md,
+BP-R3,phase3,蓝图 R3 技术验证与demo设计,subagent,-,queued,synthesis/blueprint/prototype-results.md,
+BP-R4,phase3,蓝图 R4 美术与内容工程,subagent,-,queued,,
+BP-R5,phase3,蓝图 R5 一致性定稿与索引,master,-,queued,从零开始.../*.md 定稿,

@@ -470,3 +470,148 @@ dy +=  vorticityCoeff/5 * (-dwx) / (norm + 0.001) * w
 | Boussinesq `weight=(hv-ambient)/10000`、上限 0.01、重力模上限 10 | 每帧浮力加速度上限 `0.01*10=0.1` 格/帧² | 重力小（默认 `M_GRAV=0.667`）时几乎不封顶；自研若用 9.8 的“物理重力”必须先归一化 |
 | `AIRC_LEGACY` vs `AIRC_BOUSSINESQ` | 默认 Boussinesq | 旧档兼容选 LEGACY；新项目直接抄 Boussinesq |
 | `bmap_blockairh` 0x8 位 | 完全阻断 + 低 3 位计数 | 建议自研用两个独立字段（`block_air` bool + `heat_insulation` uint8）代替位复用，少踩 7→8 进位陷阱 |
+
+---
+
+## 3. 元素数据表：`Element` / `SimulationData` / `elements/*.cpp`
+
+### 3.1 构建期生成链与元素编号
+
+- **唯一清单**：`src/simulation/elements/meson.build:1-150` 的 `simulation_elem_names` 数组（196 项，其中第 147 项是 `disabler()` 占位，其余 195 个是真实元素名）。
+- **ID 生成规则**（`elements/meson.build:202-212`）：`elem_id` 从 0 递增，**无论是否 `disabler()` 都 +1**；`if not is_disabler(elem_name)` 才加入 `simulation_elem_ids += [[elem_name, elem_id]]` 与源文件列表。所以 `disabler()` 占住 146 号但无代码，下一个 `EMBR` 得 147。
+- **头文件生成**：`src/meson.build:208-218` 的 `configure_file` 把 `simulation/ElementNumbers.template.h` 的 `@element_numbers@` 替换成 `X(NAME, id) \` 行，输出 `ElementNumbers.h`；模板只有 `#define ELEMENT_NUMBERS(X)` 一个宏。
+- **枚举与注册**：`ElementClasses.h:6-9` 用 `ELEMENT_NUMBERS` 生成 `constexpr int PT_<NAME> = id;`；`Element.h:82-84` 生成 `void Element_<NAME>();` 声明；`ElementClasses.cpp:8-20` 生成 `elements[id].Element_<NAME>();` 调用；每个 `elements/<NAME>.cpp` 定义 `void Element::Element_<NAME>()` 逐字段赋值。
+- **关键 ID 表**（从 0 起，按 `simulation_elem_names` 顺序）：`PT_NONE=0, PT_DUST=1, PT_WATR=2, PT_OIL=3, PT_FIRE=4, PT_STNE=5, PT_LAVA=6, PT_GUNP=7, PT_NITR=8, PT_CLNE=9, PT_GAS=10, PT_PLEX=11, PT_GOO=12, PT_ICEI=13, PT_METL=14, PT_SPRK=15, PT_SNOW=16, PT_WOOD=17, PT_NEUT=18, PT_PHOT=31, PT_SAND=44, PT_LIFE=78（旧 GoL 元素）, PT_ELEC=136, PT_EXOT=145, （146 空位）, PT_EMBR=147, PT_WIRE=156, PT_BASE=194, PT_SEED=195`。`PT_NUM = 1 << 9 = 512`（`ElementDefs.h:84`）。
+- **旧编号兼容**：`ElementDefs.h:65` 还有 `OLD_PT_WIND = 147`——`EMBR` 恰好占了这个旧编号，故 `GameSave.cpp` 读档时对 `PT_EMBR` 做版本区分/重映射（见 4.11、5.9）。
+- **`Identifier` 是字符串**（`Element.cpp:5` 默认 `"DEFAULT_INVALID"`），形如 `"DEFAULT_PT_SAND"`；Lua `element()`、`GameSave` 的 `OPS1` 格式、`LuaElements.cpp:401` 都通过它找 ID（`FindingElement` 等），不是用枚举名。
+
+### 3.2 `Element` 字段全表（声明 `Element.h:20-70`，默认值 `Element.cpp:4-51`）
+
+| 字段 | 类型 | 默认 | 语义 / 消费点 |
+|---|---|---|---|
+| `Identifier` | `ByteString` | `"DEFAULT_INVALID"` | 脚本/存档用名，`"DEFAULT_PT_XXX"` |
+| `Name` | `String` | `""` | 菜单显示名 |
+| `Colour` | `RGB` | `0xFF00FF` | 菜单/默认渲染色 |
+| `MenuVisible/MenuSection/MenuSort` | int | 0 | 菜单分组（`SC_POWDERS` 等）、排序 |
+| `Enabled` | int | 0 | 0 时 `create_part` 拒绝；`Load` 时可能临时 disable |
+| `Advection` | float | 0 | 粒子被空气速度带动的比例（`UpdateParticles:2367`） |
+| `AirDrag` | float | `-0.0f*CFDS` | 粒子对空气速度的反馈（`2341-2343`） |
+| `AirLoss` | float | 1.0 | 粒子对空气速度的衰减（`2341`） |
+| `Loss` | float | 1.0 | 粒子自身速度每帧乘数（`2363-2364`，SPNG 可豁免） |
+| `Collision` | float | 0.0 | 撞墙/撞粒子反弹时的速度系数（`MovementPhase:3121, 3141, 3229` 等） |
+| `Gravity` | float | 0.0 | 垂直重力加速度（像素/步²）；`GetGravityField` 里乘 `M_GRAV`? 不是——`Gravity` 是已缩放好的值，`Falldown` 分支用 `pGravY = NewtonianGravity*gravityOut + Gravity` 之类（见 `GetGravityField:2085-2122`） |
+| `NewtonianGravity` | float | 1.0 | 受 FFT 牛顿引力场的权重（0 时不受引力） |
+| `Diffusion` | float | 0.0 | 每帧每轴随机速度 `±Diffusion` |
+| `HotAir` | float | `0.0f*CFDS` | 对 `pv` 的加热/加压（`2345-2354`） |
+| `Falldown` | int | 0 | 0=不下落/气体固体，1=粉末，2=液体（`MovementPhase` 分派） |
+| `Flammable` | int | 0 | 被火点燃概率参数（`FIRE` 的 5×5 邻域：`rng.chance(int(Flammable+pv*10),1000)`）；`LEGACY` 模式也用 |
+| `Explosive` | int | 0 | 位掩码：bit1(0x2) 受 `pv>2.5` 爆炸（`TransitionPhase` 后处理）、其它位用于 `BOMB` 等 |
+| `Meltable` | int | 0 | 融化性（旧/自定语义，当前热相变以 `HighTemperatureTransition` 为主；`Meltable` 主要给 LEGACY 与 `BOMB`/`LAVA`? 的旧逻辑用） |
+| `Hardness` | int | 30 | 硬度（`WOOD→SAWD`? 高速撞击、`DESTROYALL`/工具破坏的阈值） |
+| `PhotonReflectWavelengths` | uint | `0x3FFFFFFF` | 光子波长掩码（`PHOT` 与表面交互时按位与） |
+| `Weight` | int | 50 | 密度/浮力（`FLOAT`? `Oil` 与水换位、`GAS` 上浮、`SWAP` 判定；`flood_water` 等用 `Weight` 排重） |
+| `HeatConduct` | uchar | 128 | 热传导率；`rng.chance(HeatConduct, 250)` 作为**参与热逻辑的概率门**（`2446-2447`） |
+| `HeatCapacity` | float | 1.0 | 每像素体积热容（`HeatCapacityOf`：EFAULT 默认 1；不允许 0？校验在 `SimulationData::HeatCapacityOf`） |
+| `Description` | `String` | `"No description"` | HUD/菜单说明 |
+| `Properties` | uint | `TYPE_SOLID` | 状态位+能力位，见 3.3 |
+| `CarriesTypeIn` | uint | 0 | 允许用笔刷改 `ctype` 的字段位掩码（如 `1U << FIELD_CTYPE`；`LuaSetProperty`/`CtypeDraw`/`ChangeType` 用） |
+| `LowPressure/HighPressure` | float | `IPL=-257` / `IPH=257` | 压力相变阈值（`pv` 单位） |
+| `LowTemperature/HighTemperature` | float | `ITL=-1` / `ITH=10000` | 温度相变阈值（开尔文）；`TransitionConstants.h` |
+| `*Transition` | int | `NT=-1` | 相变目标元素 ID；`NT` 无、`ST=PT_NUM=512` 特殊（当前元素的特例分支） |
+| `Update` | 函数指针 | `nullptr` | 每帧回调，返回非 0 跳过移动（见 1.5） |
+| `Graphics` | 函数指针 | `&Element::defaultGraphics` | 渲染回调（填充 `colr/colg/colb/cola/firea/firer/fireg/fireb` 等） |
+| `Create` | 函数指针 | `nullptr` | `create_part` 末尾调用（随机初值、变体） |
+| `CreateAllowed` | 函数指针 | `nullptr` | `create_part`/`part_change_type` 前调用，false 拒绝 |
+| `ChangeType` | 函数指针 | `nullptr` | 类型变更前后（新旧类型各调一次）与 `kill_part`（`to=PT_NONE`）调用 |
+| `CtypeDraw` | 函数指针 | `nullptr` | 笔刷 `p==-2` 点在已有粒子上的“画 ctype/v”回调（`create_part:1889-1891`） |
+| `IconGenerator` | 函数指针 | `nullptr` | 自定义菜单图标（仅 `NONE.cpp:46`） |
+| `DefaultProperties` | `Particle` | 全 0，`temp = R_TEMP+273.15 = 295.15` | 新粒子的模板（`create_part` 整颗拷贝） |
+| `Description`? | — | — | 上表已列 |
+
+另外 `Element` 还提供 4 个静态工具：`defaultGraphics`、`legacyUpdate`（`Element.cpp:113+`，`legacy_enable` 时的旧热/反应逻辑）、`basicCtypeDraw`、`ctypeDrawVInTmp`、`ctypeDrawVInCtype`（后面三个是给 `CtypeDraw` 复用的默认实现）。
+
+### 3.3 `Properties` 位标志全表（`ElementDefs.h:13-33`）
+
+| 位 | 值 | 名称 | 语义/使用点 |
+|---|---|---|---|
+| 0 | 0x1 | `TYPE_PART` | 粉末类；`UpdateParticles` 的 `WL_ALLOWPOWDER` 放行；`Falldown=1` 惯例；渲染沙色 |
+| 1 | 0x2 | `TYPE_LIQUID` | 液体；`WL_ALLOWLIQUID` 放行；液体热对流；相变沸点压力修正 |
+| 2 | 0x4 | `TYPE_SOLID` | 固体；默认值；`EHOLE` 判定中 `TYPE_SOLID` 不放行 |
+| 3 | 0x8 | `TYPE_GAS` | 气体（含等离子体）；`WL_ALLOWGAS` 放行；凝结压力修正 |
+| 4 | 0x10 | `TYPE_ENERGY` | 能量粒子存 `photons` 表；`WL_ALLOWENERGY` 放行；`eval_move` 能量特例 |
+| 0-4 | 0x1F | `STATE_FLAGS` | 上述 5 态掩码（组合用：如 `TYPE_GAS\|TYPE_LIQUID`? 少见） |
+| 5 | 0x20 | `PROP_CONDUCTS` | 可导电（`SPRK` 传导扫描） |
+| 6 | 0x40 | `PROP_PHOTPASS` | 光子可穿过（玻璃等，可折射） |
+| 7 | 0x80 | `PROP_NEUTPENETRATE` | 中子可穿透 |
+| 8 | 0x100 | `PROP_NEUTABSORB` | 吸收中子（否则默认反射） |
+| 9 | 0x200 | `PROP_NEUTPASS` | 中子穿过（玻璃等） |
+| 10 | 0x400 | `PROP_DEADLY` | 对火柴人致命 |
+| 11 | 0x800 | `PROP_HOT_GLOW` | 高温发光（渲染正弦加亮，`Renderer.cpp:363`） |
+| 12 | 0x1000 | `PROP_LIFE` | GoL 类型（`PT_LIFE` 等） |
+| 13 | 0x2000 | `PROP_RADIOACTIVE` | 放射性 |
+| 14 | 0x4000 | `PROP_LIFE_DEC` | `life` 每帧减 1（`RecalcFreeParticles:3399`） |
+| 15 | 0x8000 | `PROP_LIFE_KILL` | `life<=0` 时杀死 |
+| 16 | 0x10000 | `PROP_LIFE_KILL_DEC` | `life` 递减到 0 时杀死 |
+| 17 | 0x20000 | `PROP_SPARKSETTLE` | 允许火花落定（`SPRK` 行为） |
+| 18 | 0x40000 | `PROP_NOAMBHEAT` | 不与环境热交换（`2453`） |
+| 20 | 0x100000 | `PROP_NOCTYPEDRAW` | 画在其上时不改 `ctype`（BCLN/CLNE） |
+
+**粒子 `flags` 位**（`ElementDefs.h:35-40`）：`FLAG_STAGNANT=0x1`（本帧移动失败，下一帧液体搜索半径 10）、`FLAG_SKIPMOVE=0x2`（跳过一帧移动，仅 PHOT）、`FLAG_MOVABLE=0x8`（旧存档 SPNG 兼容）、`FLAG_PHOTDECO=0x8`（旧存档 PHOT 兼容，与 MOVABLE 同值不同元素）、`FLAG_OLDSTKM=0x8`（旧 STKM 兼容）——**同值复用**说明老存档兼容的取舍。
+
+### 3.4 钩子签名与调用统计（`Element.h:62-70`，`ElementDefs.h:48-62`）
+
+```cpp
+int  (*Update)(Simulation *sim, int i, int x, int y, int surround_space, int nt, Parts &parts, PlaneAdapter<...> pmap);
+// 返回非0：粒子本帧已处理，跳过后续 legacyUpdate/移动
+void (*Graphics)(GRAPHICS_FUNC_ARGS);
+void (*Create)(Simulation *sim, int i, int x, int y, int t, int v);
+bool (*CreateAllowed)(Simulation *sim, int i, int x, int y, int t);
+void (*ChangeType)(Simulation *sim, int i, int x, int y, int from, int to);
+bool (*CtypeDraw)(Simulation *sim, int i, int t, int v);
+std::unique_ptr<VideoBuffer> (*IconGenerator)(int width, Vec2<int> height);
+```
+按 `elements/*.cpp` 统计（按 `grep -hE` 统计 `elements/*.cpp` 中的字段赋值）：**Update 145、Graphics 90、Create 26、ChangeType 5、CreateAllowed 5、CtypeDraw 14、IconGenerator 1**（195 个元素文件——其中 NONE 只有 IconGenerator）。`Graphics` 有 3 处显式 `Graphics = nullptr`（`DRAY.cpp`、`DUST.cpp`、`SAWD.cpp`）；`CtypeDraw` 14 个元素用了 `basicCtypeDraw`/`ctypeDrawVInTmp`/`ctypeDrawVInCtype` 之一。
+**调用时机**：`Update` 在 `UpdateParticles:2389-2390`；`Graphics` 在 `Renderer::render_parts` 缓存未就绪或每帧时（`Renderer.cpp:347-357`，只读）；`Create`/`CreateAllowed`/`ChangeType`/`CtypeDraw` 见 1.11；`IconGenerator` 在菜单/元素图标生成（`ElementTool`/`Renderer` 的 `gcache` 准备）。
+
+### 3.5 `DefaultProperties` 与 `Create` 的分工
+
+- `DefaultProperties` 是 `Particle`（56B）模板：`create_part:1941` **整颗赋值**，随后只覆盖 `type/x/y`。所以元素文件里写 `DefaultProperties.temp = R_TEMP + 400 + 273.15f`（FIRE）、`DefaultProperties.pavg[0] = ...`（显示用）就决定了所有新粒子的初值。
+- 需要**随机**初值的（如 `LIFE` 的 `tmp` 来自 `v`、`SAND` 无、`GUNP` volatile 等）放 `Create` 钩子：`Create` 可以读 `v`（笔刷/Lua 传入）与 `sim->rng`，也可以在此按概率改 `type`（返回前用 `part_change_type` 会触发计数；直接写 `parts[i].type` 可省一次计数但会漂移，参见 1.7）。
+- `DefaultProperties` 的 `dcolour` 默认 0（自然色），`pretty_powder` 在 `create_part:1952-1965` 给 `TYPE_PART` 覆写随机沙色 `dcolour`（`(rng.between(0,149)<<24) | rgb`，alpha 通道存的是“装饰强度”0-149）。
+- `LIFE.cpp` 的 `Create` 示例：`if (v) parts[i].tmp = v-1` 且 `Particle` 的 `tmp` 低位存 GoL 规则号?（`tmp` 范围 0..`NGOL-1=23`，见 `SimulateGoL` 的规则表 `builtinGol[24]`）。
+
+### 3.6 `StructProperty` 反射与 Lua/工具栏访问
+
+- **`Element::GetProperties()`**（`Element.cpp:55-111`）：`static DoOnce` 里构造 **38 项** `StructProperty{name, type, offsetof(Element, field)}`：`Name、Colour、Color(别名)、MenuVisible、MenuSort、MenuSection、Enabled、Advection、AirDrag、AirLoss、Loss、Collision、Gravity、NewtonianGravity、Diffusion、HotAir、Falldown、Flammable、Explosive、Meltable、Hardness、PhotonReflectWavelengths、CarriesTypeIn、Weight、Temperature(→DefaultProperties.temp)、HeatConduct、HeatCapacity、Description、State(Removed)、Properties、LowPressure、LowPressureTransition、HighPressure、HighPressureTransition、LowTemperature、LowTemperatureTransition、HighTemperature、HighTemperatureTransition`。类型为 `Integer/Float/UChar/UInteger/String/Colour/TransitionType/Removed` 之一。
+- **`Particle::GetProperties()`**：14 项 `type、life、ctype、temp、tmp、tmp2、x、y、vx、vy、flags、pavg[0]、pavg[1]、dcolour`，外加别名字段（`pavg0/pavg1` 与 `dcolor`）与 `PossiblyCarriesType` 的 6 个 `CarriesType` 字段（`ctype/tmp/tmp2/tmp3/tmp4/...` 取决于元素）。
+- **访问入口**：Lua `LuaSetProperty`（`LuaScriptInterface.cpp:295-325`）通过 `AccessProperty::Set/Get` 按名字写 offset；`property()`（`LuaElements.cpp:546`）查表；`PropertyTool` 用同一张表；`FindingElement`/`GetElements()` 用于按 Identifier 查 ID。**这层反射让“元素属性表 + 脚本覆盖”无需重新编译**，也是 `GameSave`/OPS 序列化能按名字读写属性（若支持）的基础。
+- **`SimulationData`（ExplicitSingleton）**：`elements[512]`（`GetElements()` 的只读数组）、`graphicscache[512]`（每元素 8 方向? 渲染位图缓存）、`wtypes` 墙表（19 项）、`msections`（16 个菜单分区）、`can_move[512][512]`、`builtinGol[24]`、`elementGraphicsMx`（`std::shared_mutex`，`SimulationData.h:136-143` 注释：Lua 脚本修改元素图形时用 `unique_lock`，渲染读缓存用 `shared_lock`，见 `GameView.cpp:2155` 与 `SaveRenderer.cpp:22-24`）。辅助方法：`IsHeatInsulator`（`SimulationData.cpp:351-354`：`HeatConduct == 0`，或 `HSWC` 且 `life != 10`，或 `PIPE/PPIP` 且 `tmp` 未带 `PFLAG_CAN_CONDUCT`）、`HeatCapacityOf`（356-362：`PIPE/PPIP` 且 `ctype` 是元素时返回“管+内容物”热容之和，否则 `HeatCapacity`）、`DestructibilityScore`（365-396，0–100 的破坏难度分：能量 10 → 气体 20 → 液体 30 → 粉末 40 → 可燃 50 → 有压力阈值 60 → 有温度阈值 70 → `Hardness>0` 80 → `VIBR/RSSS/HEAC` 90 → 其余 100，`CLNE/PCLN` 直接 100）、`IsElementOrNone`/`IsElement`/`IsWallBlocking`。
+
+### 3.7 Lua 覆盖与 `customCanMove`
+
+- 脚本 API：`element()` 新建/修改自定义元素（`LuaElements.cpp:401`）写 `SimulationData::elements[id]`（运行时可变，但 `GetElements()` 返回 `const` 引用、内部经 mutable? Lua 通过 `elements` 的可写引用修改 `SimulationData` 单例的数组 `[推断：需要 `elementGraphicsMx` 或单线程脚本执行保护]`；`game.brake` 内所有 Lua 回调都在模拟线程执行，见 `LuaScriptInterface` 的 `luaUpdateWrapper`）。
+- **`luaUpdateWrapper`**（`LuaScriptInterface.cpp:80-130`）：给被脚本接管 `Update` 的元素包一层，支持 `UPDATE_AFTER=0`（在元素原生 Update 后执行）、`UPDATE_REPLACE=1`（完全替换）、`UPDATE_BEFORE=2`（之前执行）（`LuaScriptInterface.h:48-50`）。返回约定与非 Lua 一致（非 0 跳过移动）。
+- **`InitCustomCanMove`**（`LuaScriptInterface.cpp:191-204`）：给自定义元素在 `can_move` 矩阵补默认行列（按 `Properties` 状态位），并置 `customCanMove` 的 `0x80` 标记；`InitCanMove` 重跑时不覆盖这些格。`sim.canMove(x,y)`（`LuaSimulation.cpp:1356`）读/写单格。
+- 脚本修改图形时通过 `elementGraphicsMx` 的 `unique_lock` 失效 `graphicscache`（避免渲染线程读到半改位图）。
+
+### 3.8 旧符号对照 & 新增元素步骤
+
+| 任务书符号 | 现状 |
+|---|---|
+| `ElementData` | 不存在；元素定义是 `Element` 结构体数组 `SimulationData::elements[512]`（`GetElements()`） |
+| `update_func` 函数指针 | 现名 `Update`（签名 `int(*)(Simulation*, int i, int x, int y, int surround_space, int nt, Parts&, PlaneAdapter&)`，`Element.h:62`）；`legacyUpdate` 是 `Element` 静态旧逻辑 |
+| `pcolors`（生成表调色板） | 不存在；每个元素自带 `Element::Colour`；`GameSave.cpp:60-203` 的 `palette` 是旧存档元素 ID 重映射表（不是颜色表） |
+| `ptype` | 不存在；`TYP(r)` 宏从 `pmap` 取类型位 |
+| `DEFAULT_PT_*` 常量 | 仅作为 `Identifier` 字符串内容存在，枚举是 `PT_<NAME>`（`ElementClasses.h` 生成） |
+| `Properties/STATE_FLAGS` 等 | 保留原名（`ElementDefs.h:13-33`） |
+
+**新增一个元素的完整步骤**（按本仓机制）：
+1. 在 `simulation_elem_names` 里追加名字（**只能追加在末尾**，否则所有旧编号与存档、`OPS1`/Lua 元素 ID 全错位；本仓唯一允许的占位是既有的 `disabler()`，新增不应插队）。若要与旧存档/旧 MOD 编号对齐，可在列表末尾加 `disabler()` 占位。
+2. 新建 `elements/XXX.cpp`，实现 `void Element::Element_XXX()`：设 `Identifier="DEFAULT_PT_XXX"`、`Name`、`Colour`、`MenuVisible/Section/Sort`、`Enabled=1`、物理参数（`Falldown/Gravity/Loss/Collision/AirDrag/AirLoss/Weight`）、`DefaultProperties.*`、`HeatConduct/HeatCapacity`、`Properties`（必须包含一个状态位 `TYPE_*`，否则 `TYPE_SOLID` 默认）、四阈值+转换、可选钩子函数（`Update/Graphics/Create/...`）。
+3. 若需要新行为：`Update` 里读 `parts[i]`/`pmap` 并 `return` 非 0 跳过移动；用 `part_change_type`/`create_part`/`kill_part` 改世界；调用 `sim->rng`（**用同一 `RNG`** 才能复现）。
+4. 若需要自定义 `can_move`：在 `SimulationData.cpp` 的 `init_can_move` 里加特例（或让 Lua 脚本通过 `sim.canMove` 覆盖）；若需要**导电/光子/中子**，在 `Properties` 加 `PROP_CONDUCTS/PROP_PHOTPASS/PROP_NEUTPASS` 并在 `SPRK.cpp`/`PHOT`/`try_move` 里查对应位。
+5. 若元素有相变，就在 `LP/LT/HP/HT` 四组阈值与目标里填；若需要**压力修正沸点**，目标须是 `TYPE_GAS`/`TYPE_LIQUID` 且 `Transition != ST`。
+6. 若涉及 `ctype` 绘制，设 `CarriesTypeIn` 与 `CtypeDraw = &Element::basicCtypeDraw`（或自写）；若涉及笔刷变体 `v`，在 `Create` 里消费 `v`。
+7. 需要在 `GameSave` 旧档兼容/重映射？在 `GameSave.cpp` 的 OPS1/palette 与 `GameSave::PressureInTmp3` 里按需登记。
+8. 若要进菜单：`MenuSection` 取 `SimulationData::msections` 的 16 个分区之一（`LoadMenus`，`SimulationData.cpp:76-97`：Walls、Electronics、Powered Materials、Sensors、Force、Explosives、Gases、Liquids、Powders、Solids、Radioactive、Special、Game Of Life、Tools、Favorites、Decoration tools，对应常量在 `ElementCommon.h`）；`MenuVisible=1`。
+9. **避坑**：不要直接写 `parts[i].type`（计数漂移，见 1.7）；不要改 `sim.vx/vy/pv/hv` 后又期望本帧空气物理立刻响应（空气在本帧开头已更新完）；不要把新元素插到列表中间；新 `Update` 中递归调用 `create_part` 要防槽耗尽/递归深度；新元素 `Enabled=0` 时 `create_part` 直接拒绝；`DefaultProperties` 没设 `temp` 时是 22°C（295.15K），不是 0。

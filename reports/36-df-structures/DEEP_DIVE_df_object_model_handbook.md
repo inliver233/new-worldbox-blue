@@ -1021,3 +1021,105 @@ DF 的地图按 **16×16 tile 的 block** 组织；`world.map.map_blocks` 是 `v
 7. **产物**：`artifact_record`（§3.3）、`written_content`/`art_image`/`dance_form`（§5.4）、`historical_figure.info` 的 13 个档案（§5.2）共同构成“传说模式”可导出的世界记忆；`deleted_hfid`（`df.history.xml:304`）保留已删人物墓碑。
 
 **一句话总结**：DF 的世界历史不是“事件文本日志”，而是**少量持久对象（figures/entities/sites/artifacts/collections）+ 类型化事件流 + 角色倒排索引 + 时间桶**的组合；对象 ID 稳定、事件只增不改、删除留墓碑，所以整套历史可以被压缩存档、被传奇模式检索、被外交 AI 打分。
+
+---
+
+## 8. 对自研 WorldBox-like 数据模型的设计清单与避坑
+
+> 说明：以下按“Must（不做会痛）/Should（强烈建议）/Nice（有余力再做）”分级；每条给出 DF 证据锚点与自研简化建议。
+
+### 8.1 Must（骨架级，先做对）
+
+| # | 清单项 | DF 证据 | 自研落地建议 |
+|---|---|---|---|
+| M1 | **稳定整数 ID + 独立 ID 计数器 + 存档头** | 41 个 `*_next_id`（`df.game_v.xml:284-324`）、`savegame_headerst.max_*`（`df.datafile.xml:25-80`）、`last_id` 读档 +1（`df.region.xml:489`） | 用统一 schema 生成“类型→next_id / max_id”；读档用 max_id+1 还原；ID 永不复用 |
+| M2 | **对象表 + 规范向量按 ID 排序** | `instance-vector` 94 处；`StructType.pm:43-102` 生成 `binsearch_index/find` | 每个大类一张 `vector<T>` 按 id 升序；`find(id)` 二分；需要 O(1) 时加 `cached_index` 并在删除时失效 |
+| M3 | **类型化事件日志（枚举 + 参数），不存长文本** | `history_event` 4 个基字段 + 134 子类（`df.history_event.xml:153-291,2-144`） | `Event{type, year, tick, a, b, c, flags}` 扁平结构 + 按类型解释的参数；文本显示时模板生成 |
+| M4 | **整数 tick 时间体系** | `year` + `seconds/season_count`（`df.history_event.xml:155-156`）；各处计数器 | 全局 `tick`/`day` 整数；所有超时用计数器而非浮点时间；存档可暂停重放 |
+| M5 | **持久化与缓存分区** | `df.unit.xml:3095` “-- below here unsaved --”；`cached_index` 字段 | 结构体分 `state`（存档）与 `cache`（读档重建）两段；缓存字段不参与序列化 |
+| M6 | **删除留墓碑 / 延迟删除** | `deleted_hfid`（`df.history.xml:304`）、`item_handlerst.deleters`（`df.item.xml:2450`）、`postings` 只增不删（`df.job.xml:1799`） | 删除先标记 `dead`/移入待删集，帧末统一清理；对外引用保留“墓碑 id→无效” |
+| M7 | **确定性 RNG 分域** | `world.history_rng`（`df.world.xml:699`；`df.d_basics.xml:2-6`） | 每个子系统（地形/历史/名字/AI）独立 RNG 流并随存档保存种子；避免共享全局随机数导致不可重放 |
+| M8 | **版本迁移字段与 `loadversion` 分支** | `original_save_version`/`save_version`（`df.world.xml:686,735`）；`read_file(loadversion)`（`df.history_event.xml:284-288`） | 存档头写 schema 版本；每个对象/事件的 `read` 接受旧版本号做迁移 |
+| M9 | **离屏人口账本** | `entity_population` 4 条等长平行向量（`df.region.xml:456-459`） | 不在场人口只存 `{race, count, cap, gene_pool}` 账本；进入视野/事件触发时再实例化单位 |
+| M10 | **时间桶预排未来事件** | `world_yearly_schedulest` 6×336（`df.world.xml:455-474`） | 环形桶 `bucket[tick % N]` 存未来事件 id；每 tick 只处理当前桶 |
+| M11 | **脏标记 + 低频检查计数器** | `block_flags` 的 `update_temperature/update_liquid/repath_on_freeze/melt`（`df.block.xml:2-24`）；`stockpile_countdown`（`df.item.xml:475`）；`dsgn_check_cooldown`（`df.block.xml:243`） | 大对象只在脏位为真时重算；周期检查用“每 N tick ±1”的计数器，随机初值打散 |
+| M12 | **枚举即元数据** | `profession` 枚举项带 `caption/military/parent/...`（`df.d_basics.xml:5032-5038`）；`tiletype` 带 `shape/material/variant/...`（`df.d_basics.xml:6146-6155`） | 把“职业/地形/建筑类型”的显示名、分类、父类写在枚举定义旁，生成查表；避免多处 switch |
+
+### 8.2 Should（强烈建议，决定扩展性）
+
+| # | 清单项 | DF 证据 | 自研落地建议 |
+|---|---|---|---|
+| S1 | **位域/标志数组 + 定长数组** | `tile_designation`（20 bit）、`tile_occupancy`（24 bit）、`unit_flags1..4`、`labors[unit_labor]`、`traits[personality_facet_type]` | 热字段用 uint32 位域或 `bool[]`；按枚举索引的值用定长数组 |
+| S2 | **事件集合（叙事层）与纪元** | `history_event_collection` 可嵌套（`df.history_collection.xml:28-66`）、`eras`/`era_determinerst`（`df.history.xml:191-231`） | 战争/战役/灾难用 `Collection{parent, events[], start/end}` 串事件；按量化状态自动分时代 |
+| S3 | **角色倒排索引** | `hf_plotters`/`hf_teachers[goal_type]`/`hf_artists` 等（`df.history.xml:280-303`） | 每类“可行动角色”维护 id 向量；事件发生时 O(1) 增删，避免全量扫人物 |
+| S4 | **关系记录与多态引用** | `unit_inventory_item`（物品+角色+部位+伤口，`df.unit.xml:1291-1303`）；`entity_site_link`/`histfig_hf_link`；`specific_ref`/`general_ref` | 关系用 `{type, target_id, value...}` 记录；多对多用 link 表，不塞进对象数组 |
+| S5 | **平行向量表达耦合数据** | `entity_population` 4 条等长向量（`df.region.xml:456-459`）；`dance_form` 4 条移动参数向量（`df.dance_form.xml:223-260`）；`belief_system.deities/worship_levels`（`df.belief_system.xml:19-25`） | 必须写“等长断言/维护函数”；比每条一个对象省内存，但改一处要同步全部 |
+| S6 | **分块/对象池** | `unit_chunk` 100/页（`df.unit_chunk.xml:7-11`）、`art_image_chunk` 500/页（`df.art_image.xml:143-148`）、`pool_id` | 海量小对象按页分配；引用用 `(page_id, sub_idx)`；大对象按需加载 |
+| S7 | **数据驱动定义 + 实例缓存** | `creature_raw`/`caste_raw`/`material`/`building_def`（`df.creature.xml:1487`、`df.material.xml:765-878`）；`item` 预计算温度点（`df.item.xml:480-486`） | 静态定义表（种族/材料/建筑）；实例上缓存由定义派生的热值，定义改时按版本失效 |
+| S8 | **可见性/认知状态** | `history_event_flags.hidden/realized`（`df.history_event.xml:146-151`）；`artifact_flags.ART_REVEALED`（`df.item.xml:2456-2460`）；`entity_population` 仅洞穴文明设 cap（`df.region.xml:459`） | 事件/对象带 `known_by` 或 `revealed` 标志；UI/外交只读“已知”部分 |
+| S9 | **容器保守选型** | `stl-vector` 3427 次 vs 哈希容器合计 23 次；`df-linked-list` 8 次 | 优先 `vector` + id；需要 O(1) 删除用侵入式链表或 swap-remove；避免依赖哈希遍历顺序 |
+| S10 | **种子化生成** | `world_site.seed/first_seed`（`df.site.xml:338-339`）；`worldgen_parms` 多组 seed（`df.region.xml:45-50`） | 存“生成参数 + 种子”，结果可重现；地点/地图/名字都走确定性生成 |
+
+### 8.3 Nice（有余力再做，提升“世界感”）
+
+| # | 清单项 | DF 证据 | 自研落地建议 |
+|---|---|---|---|
+| N1 | 结构化姓名与语言 | `language_name`（`df.language.xml:202-218`）、`creature_raw.profession_name`（`df.creature.xml:1532-1535`） | 词根表 + 语法组合；缓存显示字符串；保留 `hash` 用于同名判定 |
+| N2 | 身体蓝图与伤口 | `caste_body_info`、`body_part_status` 22 位、`unit_wound` + 局部 `wound_next_id`（`df.unit.xml:2789-2841,1853-1882,2089-2112`） | 种族定义部位表；单位只存差异与伤口；伤口独立 ID 供医疗/历史事件引用 |
+| N3 | 需求/情绪/记忆 | `personality_needst`（focus 上限 400）、`unit_emotion_memory` 短/长期 8 槽、`core_memories`（`df.personality.xml:1408-1466`） | 需求 `{id, target, level, decay}`；情绪带过期计时器；记忆定长槽 + 溢出向量 |
+| N4 | 五维关系 | `core_hf_relationshipst`（loyalty 0-100；respect/fear/love/trust -100..100，`df.history_figure.xml:482-488`） | 关系档案 `{loyalty, respect, fear, love, trust, meet_count, last_meet}`；单向存储即可 |
+| N5 | 神器登记与主张 | `artifact_record` + 三类 claims（`df.item.xml:2462-2500`） | 神器独立记录：名字、位置历史、主张者、事件绑定；物品只是载体 |
+| N6 | 参数化艺术形式 | `dance_form`（`df.dance_form.xml:223-260`）等 | 作品 = 类型枚举 + 参数向量 + 种子；避免任意脚本/自由文本 |
+| N7 | 势力范围位图 | `entity_influence_sheetst`（`uint8[16][16]`，1 bit/entity，`df.region.xml:549-554`） | 16×16 块级位图 + 实体列表；比每格归属数组省内存 |
+| N8 | 历史地图快照 | `region_snapshotst`（`df.region.xml:606-611`） | 每隔 N 年存 `{territory, site_id, site_population}` 平行向量，用于回放 |
+| N9 | 传说导出 | `world_history` 的 figures/events/collections/eras + `artifact_record` | 提供只读导出接口（JSON/文本），与模拟内核解耦 |
+| N10 | 宏微观双层地图 | `region_map_entry`（宏观）+ `world_site_realization`（局部 17×17/51×51，`df.site_realization.xml:734-837`） | 世界层只存摘要与种子；进入时生成局部地图，退出丢弃 |
+
+### 8.4 避坑清单（每条都对应 XML 里的真实注释/现象）
+
+1. **ID 计数器三处不一致**：`game_v` 41 个 `*_next_id`（`df.game_v.xml:284-324`）、`savegame_headerst` 41 个 `max_*`（`df.datafile.xml:25-80`）、`region_headerst.last_id` 只有 37 个（`df.region.xml:489-527`，缺 job/schedule/proj/flow_guide）。自研必须单一数据源生成，别手写三份。
+2. **把 `compound` 当子结构**：166 处 “not a compound”（如 `df.world.xml:572`、`df.entity.xml:1441`、`df.unit.xml:1508`、`df.item.xml:304`）——字段是平铺的，不能整体 memcpy/取地址。
+3. **把“union”当带 tag 联合**：`unit_preference` 注释 “not actually a union, just an int32”（`df.unit.xml:1508`）；真正带 tag 的只有 `specific_ref`（`union-tag-attr`，4 处）。
+4. **位域未零初始化**：`unit_health_flags` 高位垃圾（`df.unit.xml:2226`）是字段初始化 bug 的直接记录；自研位域/位图必须构造时清零，读档时掩码。
+5. **读未初始化字段**：`job.maxdur`（`df.job.xml:1738`）、`map_block.layer_depth`（`df.block.xml:241`）注释 “uninitialized”；`nemesis_id` 有时是垃圾（`df.history_figure.xml:1063`）。
+6. **`has-bad-pointers` 向量**：42 处（`df.item.xml:2444`、`df.entity.xml:1820`、`df.activity.xml:954` 等）加载/保存期不可解引用，只可当 id 列表。
+7. **枚举 `NONE` 不是 -1**：`mod_install_error_type` 的 `NONE` 注释 “Toady forgot to set this to -1”（`df.world.xml:435`）；自研枚举哨兵值要显式赋值。
+8. **动态加载壳的越界访问**：`feature_map` 注释：非当前 16×16 焦点壳的访问会崩溃；未加载时 features 向量 size 为 0（`df.region.xml:827-840`）。自研大世界必须有“驻留集/加载窗口”检查。
+9. **平行向量必须等长**：`entity_population` 注释 “always same length, coupled”（`df.region.xml:456-459`）；`belief_system.deities/worship_levels` 同理（`df.belief_system.xml:21-22`）；自研加断言或封装插入函数。
+10. **“只增不删”的容器**：`job_handler.postings` 注释 “entries never removed”（`df.job.xml:1799`）；自研若照搬，必须用标志位表示失效，并定期压缩。
+11. **关系不必双向**：`vague_relationships` 注释不要求互相存在（`df.history_figure.xml:1073`）；自研查询“谁恨我”时要么维护反向索引，要么接受扫描。
+12. **缓存下标会失效**：`cached_index`/`*_vector_idx`（`df.unit.xml:3096`、`df.history_figure.xml:815,946`、`df.building.xml:1082`）在对象删除/重排后失效；自研要在删除时清空所有引用者的缓存，或改用版本号校验。
+13. **文本/名字不要当主键**：`language_name` 是复合结构（`df.language.xml:202-218`），且有 `hash` 字段；自研用 id 引用，显示名可重复/可改。
+14. **时间/范围常量有隐藏耦合**：`time_without_distress` 0-806400（`df.personality.xml:1504-1505`）与 336×2400 吻合；自研应把常量由同一配置推导，别写魔法数。
+15. **存档字段与“运行期字段”混放**：`unit.enemy` 下 `-- below here unsaved --`（`df.unit.xml:3095`）；自研序列化应按显式字段清单/版本 schema，而不是整块 memcpy。
+
+### 8.5 WorldBox-like 最小对象模型映射
+
+| DF 对象 | 自研可简化成 | 保留的关键能力 | 可暂缓 |
+|---|---|---|---|
+| `world` + handlers | `World` 单例 + 各 `Registry<T>` | 注册表、按 id 查找、脏位/时间桶 | 46 个 handler 全抄 |
+| `unit` | `Person/Agent`（id、name、race、pos、attrs、skills、needs、stress、inventory、job、relationships） | 身份/属性/需求/背包/任务/关系 | 548 行全字段、身体逐层伤口、人格 51 维 |
+| `body`/`wound` | `Health`（部位状态位图 + 伤口列表） | 受伤/治疗/死亡原因 | 每组织层比例、手术阶段 |
+| `unit_personality` | `Mind`（needs[]、emotions[]、stress、memories[8+8]） | 需求→情绪→压力循环 | 282 种思想、170 种情绪全量 |
+| `item` + `itemimprovement` | `Item`（type、mat、quality、pos、owner、mods[]） | 材质派生缓存、装饰/品质 | 118 个物品子类 |
+| `artifact_record` | `Artifact`（item_id、name、location_history、claims[]） | 传奇物品追踪 | 三类 claims 全做 |
+| `historical_entity` | `Faction`（type、race、leader、members、sites、relations、resources） | 外交/领土/人口 | 仪式/历法/占卜等全部子系统 |
+| `historical_figure` | `ChroniclePerson`（id、生卒、职业、家族、kills、relations） | 名人堂、关系、历史事件参与 | 13 个 profile 全做 |
+| `history_event` | `Event{type, tick, actors[], site, data}` | 类型化事件、可查询、可导出 | 134 个子类字段 |
+| `history_event_collection` | `StoryArc{parent, events[], start, end}` | 战争/灾难叙事 | 18 种集合类型 |
+| `world_site` | `Settlement`（pos、owner、type、pop、buildings、seed） | 归属/人口/建筑/局部 ID | `realization` 全细节 |
+| `abstract_building` | `Building`（type、pos、parent、contents） | 建筑树、功能 | 14 个子类 |
+| `map_block` | `Chunk`（tile 数组 SoA + flags + events） | 位域、脏标记、稀疏覆盖层 | 每格 23 B 全通道 |
+| `region_map_entry` | `WorldCell`（elevation、temp、rain、biome、owner） | 宏观气候/生态/归属 | 气流/风/盐度全字段 |
+| `job` / `manager_order` | `Task` / `WorkOrder`（需求模板 + 已绑资源 + 频率条件） | 任务市场、生产自动化 | 259 种 job_type |
+| `building_stockpilest` | `Stockpile`（filter 子结构 + links） | 仓库过滤 | 20 类全参数 |
+| `entity_population` | `PopLedger`（race[]、count[]、cap[]、genes[]） | 离屏人口模拟 | 4 条平行向量全语义 |
+
+---
+
+## 9. 附：证据核验与统计口径
+
+- **锚点核验**：本手册所有 `df.xxx.xml:行号` 均通过脚本逐条检查“文件存在且行号 ≤ 文件总行数、该行/邻域包含所述字段或类型名”后写入；`repos/35-dfhack/scripts/*.lua` 行号同样核验。统计计数由 Python 对 `repos/36-df-structures/*.xml` 正则扫描得出（`struct-type`/`class-type`/`enum-type`/`bitfield-type`/`global-object`、容器标签、`flag-bit`、`enum-item`、`instance-vector`、`has-bad-pointers` 等）。
+- **口径差异**：`<enum-item` 正则计数 15,041，其中包含注释/被注释掉的样本；主报告按有效定义计 14,435。本手册引用具体枚举（如 `history_event_type` 134、`unit_thought_type` 282、`need_type` 31、`emotion_type` 170、`profession` 136、`tiletype` 697、`unit_labor` 95、`job_type` 259）时均逐个数过枚举项。
+- **`[推断]` 与 `[归纳]`**：`[推断]` 表示 XML 未直接写明、由字段/注释/DFHack 脚本推得的运行时语义；`[归纳]` 表示由计数/公式/多处定义归纳出的结论（如每 tile 约 23 B、806400=336×2400、37/41/41 字段差）。未标记者为 XML 注释/字段名直接可见。
+- **未展开项**：`df.written_content.xml`、`df.incident.xml`、`df.crime.xml`、`df.agreement.xml`、`df.art_image.xml` 等仅给入口行号；`worldgen` 的 100+ 字段、`region_midmap`/`feature` 的细粒度地形生成、`building` 的约 95 个虚方法未逐条列出，需要时按锚点回查。
