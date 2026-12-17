@@ -762,7 +762,8 @@
     {
       "id": "doc",
       "probe": "toolchain_decisions",
-      "status": "dispatched"
+      "status": "done",
+      "finished_at": "2026-12-17T11:53:12.878Z"
     },
     {
       "id": "qa",

@@ -8,7 +8,7 @@ use crate::world::{
 
 pub const WBN_MAGIC: [u8; 4] = *b"WBN1";
 pub const WBN_VER: u16 = 1;
-pub const WBN_HEADER_LEN: usize = 24;
+pub const WBN_HEADER_LEN: usize = 22; // magic 4 + ver 2 + kind 2 + flags 2 + epoch 8 + len 4
 pub const WBN_SUM_LEN: usize = 8;
 pub const MAX_NET_MSG_BYTES: usize = 256 * 1024;
 pub const FLAG_HAS_SUM: u16 = 0x0001;

@@ -607,7 +607,7 @@ impl EcoSim {
                 }
                 if births > 0 {
                     n += births;
-                    *births_acc += births;
+                    births_acc[si] += births;
                     *total_births += births;
                     *flow_birth_biomass += (births * body) >> 8;
                 }
@@ -615,7 +615,7 @@ impl EcoSim {
                 let deaths = ((n * (-g) as u64) >> 10).min(n);
                 if deaths > 0 {
                     n -= deaths;
-                    *deaths_acc += deaths;
+                    deaths_acc[si] += deaths;
                     *total_deaths += deaths;
                     let dm = (deaths * body) >> 8;
                     *flow_death_biomass += dm;
@@ -624,7 +624,7 @@ impl EcoSim {
             }
             if n > 0 && n < self.cfg.extinct_threshold_q8 as u64 {
                 let dm = (n * body) >> 8;
-                *deaths_acc += n;
+                deaths_acc[si] += n;
                 *total_deaths += n;
                 *flow_death_biomass += dm;
                 world.reg_detritus[r] = world.reg_detritus[r].saturating_add(dm as u32);
@@ -996,6 +996,8 @@ impl EcoSim {
                     self.catalog.species.push(child);
                     self.sat_sum.push(0);
                     self.sat_cnt.push(0);
+                    self.births_acc.push(0);
+                    self.deaths_acc.push(0);
                     self.evo_pop_prev.push(seeded);
                     self.ever_alive.push(true);
                     created += 1;

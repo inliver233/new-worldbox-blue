@@ -103,15 +103,17 @@
       "agent": "a90653e654e211fbc",
       "status": "done",
       "words": 17539,
-      "finished_at": "2026-12-17T10:59:03.366Z"
+      "finished_at": "2026-12-17T10:59:03.366Z",
+      "revised": true
     },
     {
       "doc": "09",
       "slug": "pathfinding-spatial",
       "agent": "a5e8e2ea6c487dd2a",
       "status": "done",
-      "words": 15944,
-      "finished_at": "2026-12-17T11:10:36.298Z"
+      "words": 20153,
+      "finished_at": "2026-12-17T11:10:36.298Z",
+      "revised": true
     },
     {
       "doc": "11",

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "seed": 135,
+  "jobs": [
+    {
+      "id": "creatures/placeholders",
+      "kind": "Creature",
+      "tier": "T1",
+      "dir": "raw/creatures/placeholders",
+      "manifest": "raw/creatures/placeholders/manifest.json",
+      "spec_hash": "sha256:ad600cd2f6614a5ba750bd8f457873457682576a1d393b001a6261f9d90b8a13",
+      "content_hash": "sha256:ce859fa6604d29144e44a210435401b0d17fb139d925d793f4656784e0b4b5d1",
+      "frame_count": 192,
+      "expected_frame_count": 192,
+      "size": [
+        32,
+        32
+      ],
+      "seed": 135
+    }
+  ]
+}

@@ -191,7 +191,6 @@ pub fn pft_ideal(biome: u8, temp_c: i32, moist: u8) -> [u8; 4] {
         need -= tf;
         w += wet - need;
     }
-    let _ = &mut w;
     [g as u8, s as u8, f as u8, w as u8]
 }
 
@@ -371,7 +370,6 @@ impl World {
         let mut bonus = vec![0u8; cells];
         for y in 0..n {
             for x in 0..n {
-                let i = y * n + x;
                 // 先判水：用高程规则
                 let f = fbm(x, y, seed, n, 1) as i32;
                 let dx = ((x as i32 * 2 - (n as i32 - 1)).abs() * 100 / n as i32).min(100);

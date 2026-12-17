@@ -5,7 +5,7 @@ Atlas(
   gutter: 2,
   border: 2,
   algo: "skyline",
-  source_hash: "sha256:da4d1e5f8523708a42c91fbadb6d1fb7d65b1787fe8fd926cb78acf748f06e1c",
+  source_hash: "sha256:1129e876a1860585bc96e7f81aafa7797977267cca08093cecf09a072bac74b5",
   pages: [
     Page(index: 0, file: "atlas.png", width: 2048, height: 2048, frame_count: 232, utilization: 0.0508),
   ],

@@ -21,5 +21,7 @@ fn main() {
     println!("host reports received: {:?}", p.host_reports.len());
     println!("net stats: sent={} bytes={} delivered={} dropped={} retrans={}", sim.net.stats.frames_sent, sim.net.stats.bytes_sent, sim.net.stats.delivered, sim.net.stats.frames_dropped, sim.net.stats.retransmits);
     println!("events: {:?}", sim.events);
+    println!("wire_errors={} host.intents={} stale_intents={} sessions={} hash_reports_in={} rejects_sent={} peer rejects={:?} acks={:?}", sim.wire_errors, sim.host.intents.len(), sim.host.stale_intents, sim.host.sessions.len(), sim.host.hash_reports_in, sim.host.rejects_sent, p.rejects, p.acks);
+    println!("delivery log off; unacked={} inflight={}", sim.net.unacked_count(), sim.net.inflight_count());
     let _ = PeerState::Synced;
 }

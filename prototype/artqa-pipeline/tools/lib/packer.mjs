@@ -300,6 +300,7 @@ export function checkLayout(atlas, pages, opts = {}) {
  * Validate atlas metadata + budget. `opts`: {tier:'low'|'medium'|'high', normalsBytes, fontsBytes, pngBytesByPage?, frames? (source frames for roundtrip)}
  */
 export function validateAtlas(atlas, pages, opts = {}) {
+  if (!pages) pages = atlas.pages;
   const errors = [];
   const warnings = [];
   const tier = opts.tier || 'high';

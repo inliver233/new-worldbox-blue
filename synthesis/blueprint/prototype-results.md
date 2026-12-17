@@ -606,3 +606,11 @@
 - **完整结果（误差界表、观察者一致性、性能基准、迟滞防抖、对 13/06/08 章的建议、`[待验证]`）**：见独立小节 [`prototype-results-lod.md`](prototype-results-lod.md)（独立成文避免并发追加冲突；本处仅留链接）。
 - **一句话实测** `[原型实测·开发机]` `[原型未迁移]`（i7-12700H/20T·Win11·rustc 1.100.1；3 次中位）：Active 1,000/2,000 组 **6.6 / 13.2 µs/tick**（6.6 ns/组）；Background 错相摊销 20,000 组 period=40 **14.9 µs/tick**、200,000 组 **194.1 µs/tick**（≈0.19 ms；全量单 tick 扫 200k 为 3.1–3.3 ms；Periphery period=8 20k/200k = 93.7 / 1,490 µs/tick）；`catch_up` 1,000 组 0→40 tick **161.6 µs**（`exact` 324.6 µs、折叠 period=40 67.0 µs）、0→400 tick **1,078.3 µs**（折叠 230.0 µs）；迟滞（2/4/8）在检查点抖动信号下切换 0 vs 1.25M（burst=1）、311k vs 625k（burst=4，0.50×）、233k vs 313k（burst=8，0.75×）；误差表 n=1 逐位相等，n=8..1000 max|Δpop|=1 人、food 实测 ≤0.48 食物单位@n=1000；观察者一致性 cold=40/50/100/400 全部 within_bounds（agg pop ≤0.09%、逐组 pop ≤1.64% 且由 1 人舍入主导、food ≤0.44%），FirstDivergence=None。
 - **结论要点**：`F_n` 人口必须带 Q12 小数余量（否则整数截断死区 `4096/r` 人使闭式/精算误差 34%+）；LUT 用 Q32；`catch_up` 按 INTEGRATE 周期 8 分段成本 ~1.1 µs/组@400 tick，Background 折叠 period=40 分段快 4.6× 且仍在界内；200k 抽象人口必须 Background/40 tick + 相位分组（0.19 ms/tick），Periphery 200k 不可行（1.49 ms/tick）。
+
+
+## worldgen-bench 世界生成原型（2026-12-17）
+
+- **原型路径**：`prototype/worldgen-bench/`（纯 Rust、std-only 零外部依赖；`README.md` 含 17 步实现/偏差/缺口/26 项单测清单；原始日志 `results/run1..3.txt`；`cargo test --release` 26/26 通过）。
+- **完整结果（每步 6 列中位、预算对照、内存、确定性/不变量/回归种子/rehydro、12 条缺口、`[待验证]`）**：见独立小节 [`prototype-results-worldgen.md`](prototype-results-worldgen.md)（为避免并发追加冲突独立成文；本处仅留链接）。
+- **一句话实测** `[原型实测·开发机]` `[原型未迁移]`（i7-12700H/20T·Win11·rustc 1.100.1，3 次运行 × 每次 3 重复，跨 run 中位）：512²/1024²/2048² 总耗时 1T **128.8 / 526.6 / 2160.4 ms**、8T **60.4 / 234.3 / 941.3 ms**（对照预算 60/300/1200 与 25/100/450 → 1.76–2.42×）；热层 4/16/64 MiB（16 B/格）、生成期临时峰值 19 B/格（≤20 B/格预算）、稳态 5.14/20.56/80.56 MiB、峰值合计 8.89/35.56/140.56 MiB；10 个固定种子（含 135/136/3271）不变量 0 违规 0 修复；同种子双实例逐字节一致、1T==8T、`world_hash` 稳定；`rehydro_full` 堵河恢复逐字节一致（244–374 ms，超 60 ms 全图预算）。
+- **结论要点**：超标主因是每格 fBm/noise（1024² 1T：detail 118.7 ms/23%、moist 75.9、biome 70.4、flux 57.5）与串行段（8T 下 flood+rivers+erosion+write+sites+coast ≈122 ms > 100 ms 预算）；草案用 Priority-Flood 洪泛父节点 `out` 作流向在平地退化（512² 河道 11%→修正为 `(spill,rank)` D8 最陡下降后 4.9%）；另发现展宽缺宽度类/可成环、`rock==0` 海格、陆地占比 406→518‰、step 9/11 循环依赖、`sweep_line` 8 格收敛不可靠、`RiverClass` 量化错配、矿脉 23% 不稀疏、Atoll 闭合环巨型湖、`season_amp u8` 装不下 1000‰ 等 12 条缺口（详见独立小节与 INBOX）。

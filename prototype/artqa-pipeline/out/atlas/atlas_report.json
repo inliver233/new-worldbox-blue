@@ -19,7 +19,7 @@
       "frame_count": 232,
       "used_px": 212992,
       "utilization": 0.0508,
-      "png_bytes": 30764
+      "png_bytes": 31132
     }
   ],
   "totals": {
@@ -45,10 +45,10 @@
     }
   ],
   "timings_ms": {
-    "load": 57.49,
-    "pack": 10.94,
-    "encode_png": 62.47,
-    "validate": 3.24,
-    "total": 139.2
+    "load": 112.11,
+    "pack": 16.93,
+    "encode_png": 126.54,
+    "validate": 4.92,
+    "total": 268.29
   }
 }

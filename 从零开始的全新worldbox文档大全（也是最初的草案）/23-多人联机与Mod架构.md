@@ -1,9 +1,9 @@
 # 23 多人联机与Mod架构
 
-> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH23） | 主责: R1-CH23 | 上游: 00 §2 铁律、01 §5 X8/S4、02 §2/§4/§5（crate/`wb_api`/`SystemId`）、12 §5/§6/§8/§10（命令/段表/`world_hash`/NWRP）、13 §1.3/§5/§13（预算/分频/门禁）、20（`CreatureDef`/规则 DSL）、21（`PowerOp`）、24（`NarrativeRecord`/`ExternalInput`）、CONTRACTS-R0 v0.2 | 下游: 11（Mod 工具栏与调试面）、14/26（测试 ID 与用例登记）、16（C6 可选后置）、27（术语/D-T 台账）
+> 文档版本: v0.1（R1 初融） | 最近修订: 2026-12-17 R1（R1-CH23）；2026-12-18 R2 早期审校就地修订（v0.1r2） | 主责: R1-CH23 | 上游: 00 §2 铁律、01 §5 X8/S4、02 §2/§4/§5（crate/`wb_api`/`SystemId`）、12 §5/§6/§8/§10（命令/段表/`world_hash`/NWRP）、13 §1.3/§5/§13（预算/分频/门禁）、20（`CreatureDef`/规则 DSL）、21（`PowerOp`）、24（`NarrativeRecord`/`ExternalInput`）、CONTRACTS-R0 v0.3（含〔R0:C-03/NET-01〕） | 下游: 11（Mod 工具栏与调试面）、14/26（测试 ID 与用例登记）、16（C6 可选后置）、27（术语/D-T 台账）
 > 落点：`wb_api`（`Issuer`/`Command`/`CommandBatch`/`HookHost`/`HookId`/`PeerId` 等纯类型）、`wb_mod`（清单/依赖求解/overlay 五阶段/补丁/`mod_data` 编解码/`SystemId` 分配）、`wb_net`（传输抽象/会话/`CommandSequencer`/`SnapshotService`/Epoch 门控/重连）、`wb_sim` 的 `HookDispatch` 注入点与 `CommandOutbox` 裁决、`wb_headless`（`net-loopback`/`serve`/`--validate-mods`）。`wb_script` 为保留名、**不创建**（〔R0:C-03/CRATE-06〕；I-01 裁决 B adopted）。
 > 一句话结论（2026-12-17 R1 初融）：**联机 = 把单机的命令日志搬上网——P0–P1 单机确定性由 12 章承担，P2 默认“主机排序的确定性合作锁步”（客户端只发意图 → 排序者赋 `seq`/`commit_tick = host_tick + D` → `CommandBatch` 广播 → 各端同一 `step_world` 重算）+ `wb_save` 快照 cut-over 重连；Mod = 把单机的内容加载变成可叠加、可校验、可哈希的 overlay——RON 五阶段 + 闭集补丁 + H01–H19 钩子，脚本化 Mod 运行时 deferred。两者按 01 X8 定位为 SHOULD/可选架构扩展，不进 MUST 主线，不开新预算行。**
-> 原稿状态：本文件为 R1 新增章节（19 份 v0 草案中无 23 章）；v0.1 于 2026-12-17 新建，配套长表见同目录 `23-多人联机与Mod架构.fusion-notes.md`。
+> 原稿状态：本文件为 R1 新增章节（19 份 v0 草案中无 23 章）；v0.1 于 2026-12-17 新建，2026-12-18 按 R2 早期审校（`synthesis/qa/r2-early-review-wave34.md`：V-19/V-20/V-29/V-30、X-28/X-33/X-35、N-17/N-20/N-21/N-23）与 R0 v0.3 修订为 v0.1r2；配套长表见同目录 `23-多人联机与Mod架构.fusion-notes.md`。
 
 ## 0. 一句话结论与范围
 
@@ -71,16 +71,17 @@
 
 - **P0–P1：单机确定性（12 章，必做）**：把 12 章的 D1–D11、`world_hash`、NWRP 回放、`epoch`、命令 `seq` 去重、外部输入录制做扎实；这些是联机的地基，不叫“联机”。
 - **P2 默认路线＝“主机排序的确定性合作锁步”（host-sequenced lockstep）**[依据: 裁决 D-04；R-MM §0/§2.1.4；专题 14 K1]：
-  1. 房主（或可选的 `wb_headless serve` 无头进程）是**排序者**：收集各端 `IntentEnvelope`，做认证/权限/去重/限速/合法性校验，赋 `seq` 与 `commit_tick = max(host.tick + D, min_commit_tick)`（`D` 默认 `2` tick），写命令日志并广播 `CommandBatch`；
+  1. 房主（或可选的 `wb_headless serve` 无头进程）是**排序者**：收集各端 `IntentEnvelope`，做认证/权限/去重/限速/合法性校验，赋 `seq` 与 `commit_tick = max(host.tick + D, min_commit_tick)`（`D` 可配 1–4、默认 `2` tick；〔R0:C-03/NET-01〕），写命令日志并广播 `CommandBatch`；
   2. 所有端（含房主）在 `commit_tick` 执行同一批命令、跑同一套确定性 `step_world`；
-  3. 每 `H` tick（默认 `50`＝5 s@1×）上报 `world_hash` 与 `PartsHash`；失步**只重同步失步端**；
+  3. 每 `50` tick（5 s@1×）上报轻量 `StateHash`（`HashReport`；`C-04/GATE-03` 周期）；全图 `world_hash` 只在低频点计算（默认每 `400` tick 或命令驱动：入房/存档/回放检查点/失步取证；1024²≈23.2 ms、2048²≈93.7 ms，禁止每 50 tick 全图造成帧尖峰；M-08-2）；失步**只重同步失步端**；
   4. 人数默认 `2–8`（`net.max_peers=8`，上限 16），定位为合作/共同上帝，延迟可忍 100–300 ms `[待验证]`。
+- **准入门控（R0 v0.3 冻结）**：P2 锁步必须全部满足〔R0:C-03/NET-01〕五条门控（同 `build_hash`+同平台或 `DetL2`；`data_hash`/`rule_hash` 一致；周期 `StateHash`（每 50 tick）一致；失步输出 `.wbd`；Mod 不一致/非确定房间自动回退 `AuthoritativeHost/StateSync` + `Authority` 可切换）；详见 §2.0。
 - **正方（锁步）最强论据**：① 12 章已为回放/撤销付过确定性成本，锁步的边际成本最低；② 上帝模拟是低频、全局、可等待的操作（放灾难、画地形、调时间），不像动作游戏需要预测；③ 1024²+、数万实体的状态同步带宽与兴趣管理是 SS14/Veloren 级大工程，而命令带宽与实体数几乎无关（专题 14 C3）；④ 命令日志天然就是回放/录像/观战/调试素材（13-widelands `.wry`、17-project-alice 命令总线）；⑤ 主机是“排序者”而非“唯一模拟者”，各端同态，迁移只需选一个 hash 一致的端接任。
 - **反方（服务端权威状态同步/权威主机镜像）最强论据**：① 若 Mod 生态大量依赖非确定性脚本，锁步的“全端必须确定”会变成硬伤（专题 14 K1 反方）；② 公开服防作弊强、慢端不影响他人（SS14/Veloren/Mindustry 均专用服权威）；③ 对观战/大观众/“玩家离开世界继续演化”天然友好；④ 34-worldbox-multiplayer 证明在闭源/非确定宿主上“单权威模拟端 + 事件镜像 + 按需增量快照”更稳（34 SUMMARY 五大精华 1–5）。**处置**：保留为**协议层可切换的角色**（`Authority` 抽象 + 中立数据 `Command`/`Fact`/`BatchHeader`），不进入 P0–P2 主线；若 P2 后 Mod 生态或观战需求成立再立项（重访触发见 §9）。
 - **明确不采用**：
   - **去中心化 P2P 锁步**：NAT 穿透、主机分配 `cmdserial`/`seq` 没省掉，还多出迁移与作弊面；自建 P2P 不是 P2 目标（专题 14 K1；R-MM §2.1.4）。
   - **客户端预测写入/回滚**：SS14 级复杂度（`_pendingInputs` 重放 + `ResetPredictedEntities` 回滚被预测改过的组件 + `ComponentHandleState` 幂等恢复，`ClientGameStateManager.cs:637,704`；预测指南），要求所有可预测状态可序列化且回滚幂等；上帝操作不做本地预测写入，只做**本地笔刷/光标预览**（仅表现，不改 `World`）（专题 14 C11）。
-  - **默认状态同步**：`net.interest_mode` 默认 `none`；状态同步/观战只作备选接口预留；不做周期全量快照（34 把 `PeriodicSnapshotSeconds` 设为 0，注释 “far too disruptive”，`MirrorManager.cs:155-159`）。
+  - **默认状态同步**：`net.interest_mode` 默认 `none`；状态同步不做默认路线，但按〔R0:C-03/NET-01〕（D-04r）是**合法回退路线**：跨平台/跨构建未过 `DetL2`/`DetL3` 夹具、Mod 不一致/非确定性房间、观战时，`Authority` 可从 `Lockstep` 切换到 `AuthoritativeHost/StateSync`（自动回退）；`Authority` 可切换是契约强制项（P2 至少实现门控拒绝 + `Authority` 切换接口；完整状态同步实现随回退路线排期）；不做周期全量快照（34 把 `PeriodicSnapshotSeconds` 设为 0，注释 “far too disruptive”，`MirrorManager.cs:155-159`）。
 - **先例边界必须写清**：
   - 34-worldbox-multiplayer **不是确定性帧同步**：King 客户端跑唯一真实模拟、Server 只路由（King 消息 fan-out、非 King 只转 King，`GameServer.cs:327-350`）；Follower 用约 51–94 处 Harmony 补丁（口径不同）逐写入口拦截 AI/伤害/死亡/地形/火/建造/统计（`GameHooks.cs:618-702`）并只跑视觉子集；三层同步＝事件 + 100 ms 动画/500 ms 年龄结构/1 s 体征与每秒 ≤60 个 actor 轮转补丁 + 30 s 对账（`MirrorManager.cs:2240-2448,2453-2528`）。它的价值在**快照 cut-over 四件套、Epoch 门控、意图/事件分离、晋升自愈清单**；其教训（周期快照破坏性、只关 AI 不够、JSON 补丁合并与 `string.GetHashCode()` 不可靠、`byte` epoch 主机继承不迁移、无服务端防作弊/限流）分别落进 D-23-03/04/05、§2.2/§2.4/§2.6 与 §9。
   - 12-mindustry 是**服务端权威状态同步**（`NetServer.sync()` 按 `snapshotInterval` 发 `stateSnapshot`/`entitySnapshot`，单包 ≤800 B 切片走不可靠 UDP，客户端按 id 查表新建/`readSync` 并 `lerp/slerp` 插值，`NetServer.java:1130-1176,1310-1423`；`EntityIO.java:131-231`），**不是锁步**（`EntityGroup.fixedUpdate` 无调用；`Logic.update` 变步长，`DEEP_DIVE_netcode_entityc.md` §3.7）；其“同步随机种子”被作者自认不可靠（`NetClient.java:630-633`）。
@@ -89,10 +90,10 @@
 ### 1.3 代价、上限与适用条件（必须写进实现与验收）
 
 1. **操作延迟**：≈ RTT + `D` tick；100× 倍速下 1 tick＝10 ms，2 tick 仅 20 ms，可能小于 RTT——因此命令**按 tick 而非墙钟定时**，高倍速下令仍可能晚到若干 tick 后才执行（上帝操作非实时，可接受）；本地仅做笔刷/光标预览 `[待验证]` 体感。
-2. **确定性成为 Mod 硬约束**：数据 Mod（纯 RON + 闭集补丁）天然确定；若某 Mod 引入非确定源（脚本墙钟/浮点/哈希遍历），该房标记 `state-sync only`（备选路线，P2 不实现）或按 `net.mod_policy` 拒绝加入（strict）；联机严格房要求所有端 `content_hash`（含 Mod 最终 overlay）与 `rule_hash` 一致（D10 测试 `content_mismatch_rejected`）。
-3. **中途加入必须走快照 + 缓冲重放**（不能像状态同步那样随时增量接纳）；快照体积默认档 1024² 以地形 18A 压缩后 ≤8 MiB 为上限（12 §13.3；GAP-P13 `[待实测]`）；1024² + 2,000 具名的 LAN 入房目标 <10 s 为 `[待验证]`（R-MM §2.12 MP-T04）。
+2. **确定性成为 Mod 硬约束**：数据 Mod（纯 RON + 闭集补丁）天然确定；若某 Mod 引入非确定源（脚本墙钟/浮点/哈希遍历），该房按〔R0:C-03/NET-01〕门控⑤**自动回退 `AuthoritativeHost/StateSync`**（`Authority` 可切换；状态同步是其合法回退路线），或按 `net.mod_policy` 拒绝加入（strict）；联机严格房要求所有端 `content_hash`（含 Mod 最终 overlay）与 `rule_hash` 一致（**D11** 测试名 `content_mismatch_rejected`；12 §1/§10.4）。
+3. **中途加入必须走快照 + 缓冲重放**（不能像状态同步那样随时增量接纳）；快照上限**按档** `max_snapshot_bytes`：512² ≤2 MiB / 1024² ≤8 MiB / 2048² ≤32 MiB / 压力档 ≤64 MiB（与 `C-04/MEM-06` 对齐；**不使用 512 MiB 总上限**；〔R0:C-03/NET-01〕）；重连超时同档 30/30/90/180 s；1024² 默认档分块 48 KiB×≤2 块/tick≈960 KiB/s@10 Hz ≈8.5 s 传完（`【推算】[依据: 〔R0:C-03/NET-01〕]`）；1024² + 2,000 具名的 LAN 入房目标 <10 s 为 `[待验证]`（R-MM §2.12 MP-T04）。
 4. **反作弊只到“意图合法性”级**：各端都有完整世界，无法防客户端改内存看全图；合作向可接受；公开服需专用服 + 意图校验 + 每玩家限速 + payload 上限 + 内容哈希握手，且不做无反作弊说明的公网服务承诺。
-5. **失步排查负担**：任何非确定性都是线上事故；用 12 §8 的 `PartsHash` + 本章 `SyncRing`（64 tick 事件环）+ `.wbd` 证据包 + `wb_headless replay --compare` 离线复现兜底。
+5. **失步排查负担**：任何非确定性都是线上事故；每 50 tick 的 `StateHash` 负责检出（轻量增量，≠ `world_hash`），取证时再算全图 `world_hash` 与 12 §8 的 `PartsHash`（默认每 400 tick 或命令驱动，禁止 50 tick 全图，M-08-2）；配合本章 `SyncRing`（64 tick 事件环）+ `.wbd` 证据包 + `wb_headless replay --compare` 离线复现兜底。
 6. **人数**：默认 `net.max_peers=8`（范围 2–16，`[本稿推断，待验证]`，R-MM §2.11）；超过 8–16 人不在 P2 承诺内。
 
 ### 1.4 权威/排序者是“角色”不是代码路径
@@ -117,6 +118,23 @@ impl Authority {
 ---
 
 ## 2. 同步状态、命令模型、校验与重连
+
+### 2.0 P2 锁步准入门控（〔R0:C-03/NET-01〕；D-04r；全部满足才可启用 Lockstep）
+
+> 本节照引 R0 v0.3 冻结口径（不改数、不自定）；`Authority` 角色与协议细节归本章，门控/快照/超时口径以〔R0:C-03/NET-01〕为唯一权威；门禁检查并入 `C-04/GATE-15`。
+
+| # | 门控（全部满足才可启用 Lockstep） | 本章落点/测试 |
+|---:|---|---|
+| ① | 各端同 `build_hash` + 同平台/架构，或确定性 `DetL2` 已通过（跨平台/跨构建必须 `DetL2`/`DetL3` 夹具通过，否则不得锁步） | `Hello{proto, build_hash, platform, content_hash, rule_hash, mods}` 握手（§2.7）；`MP-T11/T17`；`DetL2` 夹具 |
+| ② | `data_hash`/`rule_hash` 一致（内容/Mod 锁定；不一致房间拒绝加入） | `Reject{ContentMismatch}`；`content_mismatch_rejected`；§6.1 |
+| ③ | 周期 `StateHash`（每 50 tick，`C-04/GATE-03`）一致 | `HashReport{sync_hash: StateHash}`；§2.3；`MP-T01/T06` |
+| ④ | 失步时输出 `.wbd` 取证包（含 tick/StateHash/首差异部位） | §2.3 与 12 §10.3；`MP-T06` |
+| ⑤ | Mod 不一致/非确定性房间**自动回退权威主机状态同步**；`Authority` 可切换 `Lockstep ↔ AuthoritativeHost/StateSync`（状态同步/权威主机镜像是跨平台、非确定、Mod 房与观战的**合法回退路线**） | `Authority` 枚举 + 会话控制切换（§1.4/§7.4）；`MP-T16/T17`；回退实现未就绪时只能拒绝加入（`Reject{ContentMismatch}` 等），**不得绕过门控以锁步运行** |
+
+- `D`（`commit_tick = host_tick + D`）**可配 1–4，默认 2**（10 Hz 下默认 200 ms 输入前瞻）；由主机在会话参数中声明并随 `CommandBatch` 校验（`Welcome.command_delay`）。
+- 按档 `max_snapshot_bytes` 与重连超时（与 `C-04/MEM-06` 对齐；分块 48 KiB、每 tick ≤2 块＝960 KiB/s@10 Hz；〔R0:C-03/NET-01〕）：小档 512² **2 MiB / 30 s**；默认 1024² **8 MiB / 30 s**；大档 2048² **32 MiB / 90 s**；压力档 2048² **64 MiB / 180 s**。`total_bytes ≤ max_snapshot_bytes`（**不再使用 512 MiB 总上限**）。`50,000 缓冲 / 120 s` 来自 34，标 `[参考 34/待实测]`，不作为冻结常数。
+- 快照**必含**五项：RNG 根/子流（段 5 `clock_rng_root`）、`chunks_state`（段 10，含 `SimMode/last_tick/active/elem_active`）、暖层/元素层稀疏位图（段 18B/18C）、`ScheduledOp`（段 16C）、`mod_data`（段 20）；恢复后 `world_hash` 与主机一致（测试 `save_load_hash_equiv`）。
+- 门禁：`C-04/GATE-15` 增加“锁步门控检查”（build/平台或 `DetL2`、`data_hash`/`rule_hash`、周期 `StateHash`、`.wbd` dump、Mod 回退、`max_snapshot_bytes`/重连超时、`D∈1..4`）；未过门控不得默认锁步。
 
 ### 2.1 需要同步的状态清单（锁步只传命令与外部输入）
 
@@ -217,7 +235,12 @@ pub enum RejectReason {
 
 ### 2.3 周期校验、`PartsHash` 与 desync 诊断
 
-**校验频率**（默认，可配）：每 `hash_every_ticks = 50`（5 s@1×）一次 `HashReport { epoch, tick, world_hash, parts: Some(PartsHash) }`；`〔R0:C-02/SYS-0086〕` 的 `HASH` 周期即 50 tick；每批 `CommandBatch` 应用后可开 `net.hash_each_batch=false`（调试/高安全）；读档/重同步后立即一次；失步后进入取证模式。**变更**：12 §8 已定义 `PartsHash` 的分部件（`roster/fauna/custody/jobs/realms/terrain/weather/elem/facts` + 调试 `rng`，16 B 截断）；本章不重定义，只消费它做定位。
+**两级哈希口径（M-08-2；〔R0:C-03/NET-01〕③；12 §8 `HashCadence`）**：`StateHash`（轻量增量哈希，每 50 tick 由 `HASH` 系统〔R0:C-02/SYS-0086〕计算，12 章 `HashCadence` 细化；**≠ `world_hash`**）与 `world_hash`（全图事实哈希，覆盖事实、排除叙事/派生/诊断）是两种东西；**禁止每 50 tick 计算全图 `world_hash`**（1024²≈23.2 ms、2048²≈93.7 ms 会造成帧尖峰；M-08-2、12 §8 `【代码事实】[依据: SHARED_CONTEXT §11 M-08-2；12 §8]`）。
+
+- **周期校验（默认）**：每 `net.sync_hash_every_ticks = 50`（5 s@1×；`C-04/GATE-03` 周期；`〔R0:C-02/SYS-0086〕` 的 `HASH` 周期同为 50 tick）广播 `HashReport { epoch, tick, sync_hash: StateHash, keyframe: Option<KeyframeHash> }`；`StateHash` 的结构/算法归 12 章（`HashCadence`/`HASH`），本章只携带/比对。
+- **低频关键帧**：全图 `world_hash` + `PartsHash` 只在**默认每 `net.keyframe_hash_every_ticks = 400` tick（1 世界年）或命令驱动**（入房/快照 tick、存档点、回放检查点、手动/失步取证）计算，作为 `HashReport.keyframe: Option<KeyframeHash { world_hash: [u8;32], parts: PartsHash }>` 发送；两跑/各端关键帧须一致（`C-04/GATE-15`）。
+- **检出用 `StateHash`，取证对 `world_hash`/`PartsHash`**：`HashMismatch` 默认按 `sync_hash`；进入 `Desynced` 后双方在 `.wbd` 补记 `world_hash`/`PartsHash`（`PartsHash` 分部件 `roster/fauna/custody/jobs/realms/terrain/weather/elem/facts` + 调试 `rng`，16 B 截断；12 §8；本章不重定义，只消费其做 `first_diff` 定位）。
+- `net.hash_each_batch=false`（调试/高安全，仅对轻量 `StateHash` 可选）；读档/重同步后立即一次 `StateHash`，并在快照 tick 算一次 `world_hash` 关键帧（`save_load_hash_equiv`）。
 
 **事件环（`SyncRing`）**：每端本地保留最近 **64 tick**（R-MM §2.4 建议值，[待验证]）的 `SyncRingEntry { tick: Tick, cmd_seqs: SmallVec<[u64; 8]>, fact_digest: u64 }`（`fact_digest` = 本 tick 发布事实的 `(kind, id)` 摘要）；不参与裁决、不影响 `world_hash`；失步时随报告上传。思路来自 13-widelands `SyncWrapper` 32 段环形缓冲（`game.h:67-107,477-509`），但用结构化条目便于直接 diff。
 
@@ -232,8 +255,8 @@ Resyncing ◀── 收到快照 cut-over（§2.4）──────── 发
 
 **失步处理流程**（默认只重同步失步端；R-MM §2.4；专题 14 C6/K3）：
 
-1. 接收端发现 `HashMismatch { tick, expected, got, parts }`（或 `seq` 缺口）→ 立即停止应用该 tick 之后的 `CommandBatch`，进入 `Desynced`；仅表现层冻结/提示，**不影响其他端**。
-2. 向排序者发 `ResyncRequest { last_good_tick }`；排序者收集本端与失步端的 `PartsHash`/`SyncRing`，回 `DesyncInfo`（若实现为独立消息可并入 `HashMismatch` 的 parts——最小集不需要新消息，直接把双方 `PartsHash` 写进各自的 `.wbd` 即可）。
+1. 接收端发现 `HashMismatch { tick, kind, expected, got, keyframe }`（`sync_hash` 不一致；或 `seq` 缺口）→ 立即停止应用该 tick 之后的 `CommandBatch`，进入 `Desynced`；仅表现层冻结/提示，**不影响其他端**。
+2. 向排序者发 `ResyncRequest { last_good_tick }`；两端各自计算当前 tick 的 `world_hash` 与 `PartsHash`（低频关键帧规则之外的取证例外），连同 `SyncRing` 写入各自 `.wbd`（不需要新增 `DesyncInfo` 消息）。
 3. 两端各自落 `.wbd` 证据包（格式、目录与 `a.state/b.state`、`sync_ring.jsonl`、`commands.bin`、`hash_reports.jsonl`、`perf.json` 均见 12 §10.3；落盘 `saves/desync/`，文件名 `desync-<world_id>-<tick>.zip`）。
 4. 排序者启动**仅对失步端**的快照 cut-over（§2.4）；失步端读档九步（12 §7.1）全部通过后从快照 tick 继续。
 5. 调试/赛事可设 `net.pause_on_desync=true` 全房暂停取证（对应 13-widelands `INFO_DESYNC` + 写 `.wse` 暂停的旧范式，`gamehost.cc:2106-2180`）——但**默认不这样做**（34 的教训：任何整世界重载都破坏性大）。
@@ -248,8 +271,8 @@ Resyncing ◀── 收到快照 cut-over（§2.4）──────── 发
 
 | 件 | 内容 | 默认参数（来源戳） |
 |---|---|---|
-| ① 切换标记 | `SnapshotBegin { transfer_id, epoch, tick, seq, total_bytes, blake3, chunk_count }` 发在可靠有序的 `Control` lane（同一 epoch 门控） | `SnapshotChannel=1`、`SnapshotChunkSize=48*1024`、每帧 ≤2 块为 34 的取值【代码事实】[依据: 34-worldbox-multiplayer ESSENCE 精华 4；R-MM §2.5]；我们按 tick 限 2 块/tick（10 Hz，即 20 块/s ≈ 0.96 MiB/s；`net.snapshot_chunks_per_tick=2` 为 `[本稿推断，待验证]`） |
-| ② 缓冲 | 等待快照期间只缓冲不应用；`SnapshotBuffer` 上限 `50_000` 条或 `120 s` 超时（34 值【代码事实】[依据: 34-worldbox-multiplayer ESSENCE 精华 4；`MirrorManager.cs:878-893,2668-2693`]） | `net.snapshot_buffer_max=50000`（范围 1000–200000，`[本稿推断，待验证]`）；`net.snapshot_timeout_s=120` |
+| ① 切换标记 | `SnapshotBegin { transfer_id, epoch, tick, seq, total_bytes, blake3, chunk_count }` 发在可靠有序的 `Control` lane（同一 epoch 门控） | 分块 `net.snapshot_chunk_bytes=49152`（48 KiB）、每 tick ≤2 块＝960 KiB/s@10 Hz（〔R0:C-03/NET-01〕）；`total_bytes ≤ max_snapshot_bytes`（按档 2/8/32/64 MiB，§2.0/§7.4）；34 的独立快照通道（channel 1）在本章统一命名为独立 `Lane::Snapshot`（避免两名）【代码事实】[依据: 34-worldbox-multiplayer ESSENCE 精华 4；〔R0:C-03/NET-01〕] |
+| ② 缓冲 | 等待快照期间只缓冲不应用；`SnapshotBuffer` 上限 `50_000` 条与超时 `120 s` 为 34 的参考值（**非冻结**，`[参考 34/待实测]`；按 10 Hz、2–8 人、命令率在 23 章重算） | 重连/快照超时按档 30/30/90/180 s（〔R0:C-03/NET-01〕，§2.0/§7.4 `net.reconnect_timeout_s`）；`net.snapshot_buffer_max=50000` `[参考 34/待实测]`；超限处置见 I-NET-2 |
 | ③ 加载后重放 | 读档九步在临时 `World` 上完成全部校验才 `mem::swap`（12 §7.1）；按 `commit_tick` 顺序重放 buffer，丢弃 `commit_tick <= snap.tick` 的重复命令；`seq` 必须连续 | 无新参数 |
 | ④ Epoch 门控 | 所有消息带 `epoch: u64`；`epoch` 不匹配即丢弃；未加载完成前不应用任何批次；`epoch` 用 `u64` 且随段 5 持久化（修正 34 的 `byte` epoch 与主机继承不迁移缺口，专题 14 避坑 7；34 `MirrorManager.cs:168-171,2806-2827`） | `epoch: u64`（段 5 `clock_rng_root` 已有） |
 
@@ -258,7 +281,7 @@ Resyncing ◀── 收到快照 cut-over（§2.4）──────── 发
 ```text
 client                                   host(sequencer)
   |-- Hello{proto, content_hash, rule_hash, mods, player, want_role} --->|
-  |<-- Welcome{peer, role, epoch, tick, world_hash, command_delay, hash_every} --|   （或 Reject{VersionMismatch|ContentMismatch|Full|Banned}）
+  |<-- Welcome{peer, role, epoch, tick, world_hash, command_delay, sync_hash_every, keyframe_every, max_snapshot_bytes, reconnect_timeout_s} --|   （或 Reject{VersionMismatch|ContentMismatch|Full|Banned}）
   |<-- SnapshotBegin{tid, epoch, tick, seq, total_bytes, blake3, chunk_count} --|
   |<-- SnapshotChunk{tid, idx, data} × N  (Lane::Snapshot, ≤2/tick) ------------|
   |    … 期间 host 仍广播 CommandBatch；client 把 commit_tick > snap.tick 的命令存入 buffer
@@ -270,12 +293,12 @@ client                                   host(sequencer)
 
 **关键不变量（I-NET）**：
 
-- **I-NET-1**：快照字节 = 某一 tick 末的完整 `wb_save` 存档；不为网络另养一套序列化（专题 14 C8）。
-- **I-NET-2**：`SnapshotBegin` 与之后的 `CommandBatch` 在同一可靠有序流（或 `SnapshotBegin` 带 `epoch` 且旧 epoch 被丢弃）；接收端 `awaiting_tid` 非空期间只缓冲不应用。
-- **I-NET-3**：接收端拒绝 `total_bytes > net.snapshot_max_bytes`（默认 `536,870,912`＝512 MiB，`[本稿推断，待验证]`；对齐 2048² 压力档存档上限 64 MiB 的 8× 余量，并修正 34 未校验 `TotalBytes` 的问题）、`chunk_count != ceil(total_bytes / chunk_bytes)` 或 `chunk idx` 越界/重复；恶意值不分配内存。
+- **I-NET-1**：快照字节 = 某一 tick 末的完整 `wb_save` 存档；不为网络另养一套序列化（专题 14 C8）。**必含五项**（〔R0:C-03/NET-01〕④）：RNG 根/子流（段 5 `clock_rng_root`）、`chunks_state`（段 10，含 `SimMode/last_tick/active/elem_active`）、暖层/元素层稀疏位图（段 18B/18C）、`ScheduledOp`（段 16C）、`mod_data`（段 20）；恢复后 `world_hash` 与主机一致（`save_load_hash_equiv`）。
+- **I-NET-2**：`SnapshotBegin` 与之后的 `CommandBatch` 在同一可靠有序流（或 `SnapshotBegin` 带 `epoch` 且旧 epoch 被丢弃）；接收端 `awaiting_tid` 非空期间只缓冲不应用；缓冲上限 `net.snapshot_buffer_max=50_000`（`[参考 34/待实测]`）或重连超时（按档 30/30/90/180 s）触发重新 `ResyncRequest`。
+- **I-NET-3**：接收端拒绝 `total_bytes > max_snapshot_bytes`（**按档**：512² 2 MiB / 1024² 8 MiB / 2048² 32 MiB / 压力档 64 MiB；**不再使用 512 MiB 总上限**；〔R0:C-03/NET-01〕/`C-04/MEM-06`）、`chunk_count != ceil(total_bytes / chunk_bytes)` 或 `chunk idx` 越界/重复；恶意值不分配内存。
 - **I-NET-4**：`wb_save::load` 任一步失败（8 种 `LoadError`）→ 不 swap、不覆盖当前世界与原档，回 `ResyncRequest`；坏档进 `quarantine`（12 §7）。
 - **I-NET-5**：`SnapshotEnd` 的 `blake3` 与分块重组结果不符 → 丢弃整次传输并重试，不进入加载。
-- **I-NET-6**：`Ack` 之后排序者才把该 peer 的 `HashReport` 纳入一致性判定；此前不发 `HashMismatch`。
+- **I-NET-6**：`Ack` 之后排序者才把该 peer 的 `HashReport`（`sync_hash` 每 50 tick；`keyframe` 每 400 tick/命令驱动）纳入一致性判定；此前不发 `HashMismatch`。
 - **I-NET-7**：`commit_tick <= snap.tick` 的命令不重放（已在快照中）；`commit_tick > snap.tick` 的命令不丢；无重复执行（`seq` 连续校验）。
 
 **主机迁移（`net.allow_host_migration` 默认 `false`；P2 协议预留，默认不启用）**：

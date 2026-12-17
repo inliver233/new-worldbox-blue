@@ -96,3 +96,13 @@
 - 性能（3 次中位，`[原型实测·开发机]` `[原型未迁移]`）：Active 1k/2k = **6.6 / 13.2 µs/tick**（6.6 ns/组）；Background 全量单 tick 扫 20k/200k `F_8` = 320.2 / 3,256.8 µs；错相摊销 period=40：20k **14.9 µs/tick**、200k **194.1 µs/tick**（≈0.19 ms，相位分组前提）；Periphery period=8：20k 93.7 µs/tick、200k 1,490 µs/tick（不可行）；`catch_up` 1,000 组 0→40 = **161.6 µs**（exact 324.6、折叠 67.0）、0→400 = **1,078.3 µs**（折叠 230.0）；迟滞切换 burst=1: 0 vs 1,249,500；burst=2: 0 vs 937,500；burst=4: 311,000 vs 625,500（0.50×）；burst=8: 233,500 vs 313,500（0.75×）。
 - 结论：13 §4.3 应写明 Q12 人口余量 + Q32 LUT + n=1 逐位形式；误差界/一致性实测支持 D-02 等价门禁方向；建议 Background catch_up 允许 period=40 折叠分段（4.6×）；200k 抽象人口走 Background 40 tick + 相位分组（0.19 ms/tick），Periphery 仅远区具名聚落；迟滞「进 2 退 4」成立但冷信号 <32 tick 不降档。
 - 未覆盖：INT-01…05/08、多组迁移/商队、EventLog 逐事件等价与事件率 ≤1‰、20,000 tick 长跑、真实 wb_world 块/存档/相机无关、空闲机复测。
+
+
+## worldgen-bench 世界生成原型（EV-P36+ 待登记；26 单测全过；3 次运行×3 重复跨 run 中位）
+- 17 步管线（步骤 0–16 + prewarm + validate/repair；`StageSeeds[0..15]`；16 B 热层 SoA + `TerrainBase` 布局断言；std-only 128-bit 哈希替代 blake3）。总耗时 1T：512²/1024²/2048² = **128.8 / 526.6 / 2160.4 ms**；8T = **60.4 / 234.3 / 941.3 ms**（预算 60/300/1200 与 25/100/450 → 1.76–2.42×；`[波动]` 并发负载下 2048² 1T 2045–2992 ms）。
+- 步骤占比（1024² 1T）：detail 118.7（23%）> moist 75.9（15%）> biome 70.4（14%）> flood 58.0（11%，串行）> flux 57.5（11%）> resource 24.2 > climate 21.8 > rivers 19.2 > erosion 14.0 > write/hash 11.5 ≈ sites 11.3 > transition 9.4 > coast 8.7 > mask 3.9 > fresh 1.5。8T 下串行段（flood 57.4+rivers 20+erosion 13.8+write 11.5+sites 11+coast 7.9 ≈122 ms）已超 100 ms 预算 → 须桶队列 flood / 并行 erosion / sites 可选，或按实测上调预算（~550/250 ms）。
+- 内存（逻辑缓冲核算）：热层 4/16/64 MiB（16 B/格）；生成期临时峰值 4.75/19.0/76.0 MiB（19 B/格 ≤20 预算）；粗格气候 0.14/0.56/0.56 MiB；稳态 5.14/20.56/80.56 MiB；峰值合计 8.89/35.56/140.56 MiB。
+- 确定性/不变量：同种子双实例 12 列+shadow+soil+world_hash 全等；1T==8T；10 固定种子（含 135/136/3271）10 项不变量 0 违规；陆地占比 4 style 均在目标 ±3‰；17 回归种子跑通并出 `content_hash`（512² Continent 135 `cc465ccd…`；1024² Watershed 3271 `e472e83b…`；2048² Continent 8191 `24c7fff8…`）。
+- rehydro_full（1024² 3271，39 格河谷横断面 +80 dm）：ponds 10820→11486、lakes 7649→6924、恢复后逐字节相等；244/232/374 ms（超 R-WG ≤60 ms 预算 4–6×，未并行）。
+- 缺口（12 条，见 `prototype-results-worldgen.md` §5 与 INBOX）：① 洪泛父节点 `out` 作流向在平地退化（河道 11%→4.9% 用 `(spill,rank)` 最陡下降修正）；② 展宽缺宽度类+可成环（946 格违规）；③ `rock==0` 海格 water=0（2652 违规）；④ 陆地占比 406→518‰ 需 step 2 全分辨率校正；⑤ step 9/11 循环依赖（dist_coast / FRESH 谓词）；⑥ `sweep_line` 8 格收敛不可靠且无 `(vapor,prev)` 初值；⑦ `RiverClass` 量化错配（T=453 时 8% 河格判 None；T-WG-06 示例与 R0 公式矛盾）；⑧ 矿脉 23% 陆地不稀疏；⑨ Atoll 参数不可达/闭合环巨型湖；⑩ `season_amp u8` 装不下 1000‰；⑪ 预算低估噪声步骤；⑫ plateau+alpine 占陆地 ~32%（未调参）。
+- `[待验证]`：空闲机复测；降本方案（粗格/低阶噪声、桶队列、并行 erosion）实测；迁移 `wb_world`（blake3 32 B / ChunkHot）等价性与跨平台；目视质量（雪线 60–80%、河网、生境比例）；步骤 4/道路/湖水位/局部 rehydro/粗格气候容差。
