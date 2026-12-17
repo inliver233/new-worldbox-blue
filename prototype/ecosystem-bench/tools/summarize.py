@@ -46,7 +46,8 @@ def extract_scenarios(lines):
             if ln.startswith("== ") or ln.startswith("DETERMINISM"):
                 cur = None
                 continue
-            res[cur].append(ln)
+            if not ln.startswith('wall='):
+                res[cur].append(ln)
     return res
 
 sc = [extract_scenarios(r) for r in runs]
@@ -88,12 +89,12 @@ for lines in runs:
             key = ln.split(":")[0].strip()
             nums = re.findall(r"([\d.]+)\s*(ms|µs|ns)", ln)
             micro.setdefault(key, []).append((ln, [parse_us(a + " " + b) for a, b in nums]))
-out.append("MICRO (median of 3 runs; ms/call or µs/tick as labelled)")
+out.append("MICRO (median of 3 runs; median_first 单位 µs；明细见 run1 行)")
 for key in micro:
     entries = micro[key]
     # 取第一组数值（主耗时）的中位
     firsts = [e[1][0] for e in entries]
-    out.append(f"{key}  -> median_first={statistics.median(firsts):.3f}  | run1: {entries[0][0]}")
+    out.append(f"{key}  -> median_first={statistics.median(firsts):.1f} (µs)  | run1: {entries[0][0]}")
 out.append("")
 
 # --- sweep ---

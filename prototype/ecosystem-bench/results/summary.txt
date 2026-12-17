@@ -3,9 +3,8 @@ ecosystem-bench summary (3 runs; BENCH/MICRO = median of run1..3)
 SELFTEST overall: run1..3 = ['SELFTEST overall: PASS', 'SELFTEST overall: PASS', 'SELFTEST overall: PASS']
 DETERMINISM: run1..3 = ['DETERMINISM: PASS (checkpoints=10 mismatches=0 final_hash_a=15661ac547c4552a final_hash_b=15661ac547c4552a diff_seed_differs=true bytes=1218551)', 'DETERMINISM: PASS (checkpoints=10 mismatches=0 final_hash_a=15661ac547c4552a final_hash_b=15661ac547c4552a diff_seed_differs=true bytes=1218551)', 'DETERMINISM: PASS (checkpoints=10 mismatches=0 final_hash_a=15661ac547c4552a final_hash_b=15661ac547c4552a diff_seed_differs=true bytes=1218551)']
 
-STABILITY (deterministic across runs; run1==run2==run3: False)
+STABILITY (deterministic across runs; run1==run2==run3: True)
 --- S1_256_32_full_pft_100y ---
-wall=7132.8 ms  per_tick_avg=178.3 µs
 years=99 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
 extinctions_local=2364 extinctions_global=0 recolonizations=1958 dominant_share_max=0.38 dominant_share_mean=0.33
 alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
@@ -21,7 +20,6 @@ evo: events=0 new_species=0 culled=0
   veg_cover  mean=445.7 min=440.0 max=452.0 std=3.0 rel_amp=0.03 period=34.7y(autocorr)
   npp_sum    mean=3406693.3 min=3379516.0 max=3508211.0 std=33084.8 rel_amp=0.04 period=n/a
 --- S2_256_32_herb_only_100y ---
-wall=5618.7 ms  per_tick_avg=140.5 µs
 years=99 window_skip=10 alive_end=12 alive_min=12 alive_max=12 alive_mean=12.0 ever_alive_animals=12 persistent_species=12 (>=80% window)
 extinctions_local=154 extinctions_global=0 recolonizations=92 dominant_share_max=0.44 dominant_share_mean=0.44
 alive_species_end=[herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,herb_reindeer,herb_tapir,herb_gazelle,herb_elk]
@@ -37,7 +35,6 @@ evo: events=0 new_species=0 culled=0
   veg_cover  mean=371.9 min=369.0 max=387.0 std=3.8 rel_amp=0.05 period=n/a
   npp_sum    mean=3406693.3 min=3379516.0 max=3508211.0 std=33084.8 rel_amp=0.04 period=n/a
 --- S3_256_32_full_pft_evo4000_100y ---
-wall=5320.3 ms  per_tick_avg=133.0 µs
 years=99 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
 extinctions_local=2378 extinctions_global=33 recolonizations=1959 dominant_share_max=0.38 dominant_share_mean=0.33
 alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
@@ -54,7 +51,6 @@ evo: events=9 new_species=43 culled=33
   npp_sum    mean=3406693.3 min=3379516.0 max=3508211.0 std=33084.8 rel_amp=0.04 period=n/a
 evo_log: events=76 created=43 culled=33 (first 12: [(1, 11, Some(32), 640), (1, 26, Some(33), 856), (1, 28, Some(34), 628), (2, 8, Some(35), 599), (2, 11, Some(36), 625), (2, 26, Some(37), 721), (2, 27, Some(38), 562), (2, 28, Some(39), 659), (3, 8, Some(40), 663), (3, 11, Some(41), 631), (3, 12, Some(42), 574), (3, 26, Some(43), 719)])
 --- S4_256_32_seed3271_100y ---
-wall=6956.6 ms  per_tick_avg=173.9 µs
 years=99 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
 extinctions_local=2233 extinctions_global=0 recolonizations=1608 dominant_share_max=0.35 dominant_share_mean=0.31
 alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
@@ -70,7 +66,6 @@ evo: events=0 new_species=0 culled=0
   veg_cover  mean=321.6 min=314.0 max=330.0 std=3.6 rel_amp=0.05 period=25.3y(autocorr)
   npp_sum    mean=4177763.2 min=4157303.0 max=4252830.0 std=24399.6 rel_amp=0.02 period=n/a
 --- S5_512_32_full_pft_50y ---
-wall=9708.2 ms  per_tick_avg=485.4 µs
 years=49 window_skip=10 alive_end=28 alive_min=28 alive_max=28 alive_mean=28.0 ever_alive_animals=28 persistent_species=28 (>=80% window)
 extinctions_local=4615 extinctions_global=0 recolonizations=2643 dominant_share_max=0.32 dominant_share_mean=0.29
 alive_species_end=[dec_bacteria,dec_fungi,dec_earthworm,herb_vole,herb_hare,herb_jerboa,herb_marmot,herb_deer,herb_sheep,herb_ibex,herb_bison,pred_wolf,pred_lynx,pred_fox,pred_eagle,pred_snake,pred_weasel,omni_boar,omni_bear,omni_badger,dec_springtail,herb_reindeer,herb_tapir,herb_gazelle,herb_elk,pred_owl,omni_raccoon,omni_crow]
@@ -105,20 +100,20 @@ BENCH MATRIX (median of 3 runs; per-tick)
  512  64 full_pft_evo   2000   572.6 µs   415.2 µs   655.1 µs    6.14 ms    7.80 ms     53 133457  45.9  33.9%
  512  64 herb_only      2000   308.8 µs   280.5 µs   430.8 µs   615.9 µs    1.51 ms     24 132490  46.7  34.7%
 
-MICRO (median of 3 runs; ms/call or µs/tick as labelled)
-MICRO npp_single n=256 coarse=64x64  -> median_first=147.000  | run1: MICRO npp_single n=256 coarse=64x64: 0.147 ms/call (amortized over 40 ticks = 3.69 µs/tick)
-MICRO monthly_slow_layer n=256  -> median_first=1253.000  | run1: MICRO monthly_slow_layer n=256: 1.253 ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = 31.3 µs/tick)
-MICRO monthly_full n=256 sp=32 (slow layer + migration/recolonization)  -> median_first=1281.000  | run1: MICRO monthly_full n=256 sp=32 (slow layer + migration/recolonization): 1.281 ms/call (amortized = 32.0 µs/tick)
-MICRO npp_single n=512 coarse=128x128  -> median_first=597.000  | run1: MICRO npp_single n=512 coarse=128x128: 0.595 ms/call (amortized over 40 ticks = 14.88 µs/tick)
-MICRO monthly_slow_layer n=512  -> median_first=4782.000  | run1: MICRO monthly_slow_layer n=512: 4.782 ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = 119.5 µs/tick)
-MICRO monthly_full n=512 sp=32 (slow layer + migration/recolonization)  -> median_first=5178.000  | run1: MICRO monthly_full n=512 sp=32 (slow layer + migration/recolonization): 4.998 ms/call (amortized = 125.0 µs/tick)
-MICRO ecology_all n=256 sp=24 regions=256  -> median_first=62.000  | run1: MICRO ecology_all n=256 sp=24 regions=256: 0.062 ms/pass (amortized /4 = 15.6 µs/tick) | vegetation_all: 0.292 ms/pass (amortized /10 = 29.2 µs/tick)
-MICRO ecology_all n=256 sp=64 regions=256  -> median_first=189.000  | run1: MICRO ecology_all n=256 sp=64 regions=256: 0.185 ms/pass (amortized /4 = 46.4 µs/tick) | vegetation_all: 0.337 ms/pass (amortized /10 = 33.7 µs/tick)
-MICRO ecology_all n=512 sp=24 regions=1024  -> median_first=237.000  | run1: MICRO ecology_all n=512 sp=24 regions=1024: 0.237 ms/pass (amortized /4 = 59.2 µs/tick) | vegetation_all: 1.193 ms/pass (amortized /10 = 119.3 µs/tick)
-MICRO ecology_all n=512 sp=64 regions=1024  -> median_first=677.000  | run1: MICRO ecology_all n=512 sp=64 regions=1024: 0.674 ms/pass (amortized /4 = 168.5 µs/tick) | vegetation_all: 1.297 ms/pass (amortized /10 = 129.7 µs/tick)
-MICRO evo_step_single sp=24 species_before=24 after=58 evo_new=34 (first_call_created=5) evo_culled=0  -> median_first=93.000  | run1: MICRO evo_step_single sp=24 species_before=24 after=58 evo_new=34 (first_call_created=5) evo_culled=0: median 0.082 ms/call (amortized over 4000 ticks = 0.020 µs/tick)
-MICRO evo_step_single sp=32 species_before=32 after=64 evo_new=32 (first_call_created=3) evo_culled=0  -> median_first=99.000  | run1: MICRO evo_step_single sp=32 species_before=32 after=64 evo_new=32 (first_call_created=3) evo_culled=0: median 0.061 ms/call (amortized over 4000 ticks = 0.015 µs/tick)
-MICRO evo_step_single sp=64 species_before=64 after=92 evo_new=28 (first_call_created=3) evo_culled=0  -> median_first=92.000  | run1: MICRO evo_step_single sp=64 species_before=64 after=92 evo_new=28 (first_call_created=3) evo_culled=0: median 0.062 ms/call (amortized over 4000 ticks = 0.016 µs/tick)
+MICRO (median of 3 runs; median_first 单位 µs；明细见 run1 行)
+MICRO npp_single n=256 coarse=64x64  -> median_first=147.0 (µs)  | run1: MICRO npp_single n=256 coarse=64x64: 0.147 ms/call (amortized over 40 ticks = 3.69 µs/tick)
+MICRO monthly_slow_layer n=256  -> median_first=1253.0 (µs)  | run1: MICRO monthly_slow_layer n=256: 1.253 ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = 31.3 µs/tick)
+MICRO monthly_full n=256 sp=32 (slow layer + migration/recolonization)  -> median_first=1281.0 (µs)  | run1: MICRO monthly_full n=256 sp=32 (slow layer + migration/recolonization): 1.281 ms/call (amortized = 32.0 µs/tick)
+MICRO npp_single n=512 coarse=128x128  -> median_first=597.0 (µs)  | run1: MICRO npp_single n=512 coarse=128x128: 0.595 ms/call (amortized over 40 ticks = 14.88 µs/tick)
+MICRO monthly_slow_layer n=512  -> median_first=4782.0 (µs)  | run1: MICRO monthly_slow_layer n=512: 4.782 ms/call (climate+NPP+caps+PFT relax+region summaries+suitability; amortized = 119.5 µs/tick)
+MICRO monthly_full n=512 sp=32 (slow layer + migration/recolonization)  -> median_first=5178.0 (µs)  | run1: MICRO monthly_full n=512 sp=32 (slow layer + migration/recolonization): 4.998 ms/call (amortized = 125.0 µs/tick)
+MICRO ecology_all n=256 sp=24 regions=256  -> median_first=62.0 (µs)  | run1: MICRO ecology_all n=256 sp=24 regions=256: 0.062 ms/pass (amortized /4 = 15.6 µs/tick) | vegetation_all: 0.292 ms/pass (amortized /10 = 29.2 µs/tick)
+MICRO ecology_all n=256 sp=64 regions=256  -> median_first=189.0 (µs)  | run1: MICRO ecology_all n=256 sp=64 regions=256: 0.185 ms/pass (amortized /4 = 46.4 µs/tick) | vegetation_all: 0.337 ms/pass (amortized /10 = 33.7 µs/tick)
+MICRO ecology_all n=512 sp=24 regions=1024  -> median_first=237.0 (µs)  | run1: MICRO ecology_all n=512 sp=24 regions=1024: 0.237 ms/pass (amortized /4 = 59.2 µs/tick) | vegetation_all: 1.193 ms/pass (amortized /10 = 119.3 µs/tick)
+MICRO ecology_all n=512 sp=64 regions=1024  -> median_first=677.0 (µs)  | run1: MICRO ecology_all n=512 sp=64 regions=1024: 0.674 ms/pass (amortized /4 = 168.5 µs/tick) | vegetation_all: 1.297 ms/pass (amortized /10 = 129.7 µs/tick)
+MICRO evo_step_single sp=24 species_before=24 after=58 evo_new=34 (first_call_created=5) evo_culled=0  -> median_first=93.0 (µs)  | run1: MICRO evo_step_single sp=24 species_before=24 after=58 evo_new=34 (first_call_created=5) evo_culled=0: median 0.082 ms/call (amortized over 4000 ticks = 0.020 µs/tick)
+MICRO evo_step_single sp=32 species_before=32 after=64 evo_new=32 (first_call_created=3) evo_culled=0  -> median_first=99.0 (µs)  | run1: MICRO evo_step_single sp=32 species_before=32 after=64 evo_new=32 (first_call_created=3) evo_culled=0: median 0.061 ms/call (amortized over 4000 ticks = 0.015 µs/tick)
+MICRO evo_step_single sp=64 species_before=64 after=92 evo_new=28 (first_call_created=3) evo_culled=0  -> median_first=92.0 (µs)  | run1: MICRO evo_step_single sp=64 species_before=64 after=92 evo_new=28 (first_call_created=3) evo_culled=0: median 0.062 ms/call (amortized over 4000 ticks = 0.016 µs/tick)
 
 SENSITIVITY SWEEP (run1)
 SWEEP pred_scale=   0 (0.0x): wall=1532 ms alive_end=27 persistent=27 ext_g= 1 ext_l=   170 herb_mean=18144 (rel_amp 0.07) pred_mean=128 (rel_amp 0.00) veg=55.0 cover=37.4% tree=48.4 dom_max=0.30

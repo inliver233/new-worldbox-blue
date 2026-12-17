@@ -819,7 +819,7 @@
       "id": "qa",
       "probe": "impl_review_i4_wbsave",
       "status": "done",
-      "finished_at": "2026-12-17T12:05:53.575Z"
+      "finished_at": "2026-12-17T12:34:03.633Z"
     },
     {
       "id": "impl",
@@ -940,6 +940,11 @@
     {
       "id": "qa",
       "probe": "impl_review_i1_wbhash",
+      "status": "dispatched"
+    },
+    {
+      "id": "prototype",
+      "probe": "prototype_time_machine_branch",
       "status": "dispatched"
     }
   ]
