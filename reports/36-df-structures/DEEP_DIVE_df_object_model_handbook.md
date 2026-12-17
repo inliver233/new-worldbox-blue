@@ -288,3 +288,280 @@ world (df.world.xml:517)
 - **artifact（神器登记册）**：`artifact_record`（`df.item.xml:2462-2500`）——见 §3.3，独立于 `item` 的“世界级唯一物品记录”，通过 `item*` 指向承载物品。
 - **era（纪元）**：`era_type` 14 项（`NONE`、`ThreePowers`、`TwoPowers`、`OnePower`、`Myth`、`Legends`、`Twilight`、`FairyTales`、`Race`、`Heroes`、`Golden`、`Death`、`Civilization`、`Emptiness`，`df.history.xml:191-206`）；`era_infost`（`type`、`histfig_1`/`histfig_2`（或种族）、`ordinal`、`name`、`percent`，`df.history.xml:208-215`）；`era_determinerst`（`living_powers`、`living_megabeasts`、`living_semimegabeasts`、`power_hf[3]`、`civilized_races`、`civilized_total`、`civilized_mundane`，`df.history.xml:217-225`）；`history_era` = `year` + `title` + `details`（`df.history.xml:227-231`）。
 - **对自研的启示**：纪元不是手写枚举，而是**根据可量化状态（存活强权/巨兽/文明人口）推导的“历史阶段”**（`era_determinerst`）——自研可以照此做“时代自动命名”（如“三强并立时代”），只记录 determiner 与 type、每年检查一次是否换代。
+
+---
+
+## 2. Unit 层：身份、身体、心智与关系
+
+`unit` 是 DF 中字段最多的对象之一：`class-type` 定义自 `df.unit.xml:2606` 到 `3153`，共 548 行，内部用大量 `not a compound` 的逻辑分组（`job`、`body`、`counters`、`counters2`、`status`、`status2`、`enemy`、`appearance` 等）。`unit` 以 `key-field='id'`、`instance-vector='$global.world.units.all'` 注册（`df.unit.xml:2606`），所有 `unit_id` 引用都通过 `units.all.find(id)` 解析。
+
+### 2.1 身份与基础字段
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `name` | `language_name` | 复合语言名（词根 + 词序 + 音变） | `df.unit.xml:2607`；`df.language.xml:202-218` |
+| `custom_profession` | `stl-string` | 玩家/系统自定义职业称号（优先于 `profession` 显示） | `df.unit.xml:2616` |
+| `profession` / `profession2` | `profession` 枚举（int16） | 当前职业 / 原始职业（`origintype`） | `df.unit.xml:2618-2619` |
+| `race` | int32（ref `creature_raw`） | 种族定义索引 | `df.unit.xml:2621` |
+| `caste` | int16（ref `caste_raw`，`aux-value='$$.race'`） | 种姓：**复合外键（race, caste）** | `df.unit.xml:2652` |
+| `sex` | `pronoun_type` | 性别（也决定代词） | `df.unit.xml:2653` |
+| `id` | int32（`global_id`） | 单位全局 ID | `df.unit.xml:2655` |
+| `pos` / `idle_area` | `coord` | 当前位置 / 闲置区域（注释：矿工死前“常待的地方”） | `df.unit.xml:2623-2627` |
+| `schedule_id` | int32（ref `schedule_info`） | 当前日程表 | `df.unit.xml:2661` |
+| `civ_id` | int32（ref `historical_entity`） | 所属文明（快速索引） | `df.unit.xml:2663` |
+| `population_id` | int32（ref `entity_population`） | 所属离屏人口账本 | `df.unit.xml:2664` |
+| `breed_id` | int32（ref `breed`） | 家畜品种 | `df.unit.xml:2665` |
+| `cultural_identity` | int32（ref `cultural_identity`） | 文化身份 | `df.unit.xml:2666` |
+| `specific_refs` / `general_refs` | `vector<specific_ref*>` / `vector<general_ref*>` | 多态反向引用（谁持有/谁牵引/谁骑乘…） | `df.unit.xml:2679-2680` |
+| `military` / `uniform` | `squad_infost` / `unit_clothing_infost` | 小队与制服 | `df.unit.xml:2682-2683` |
+| `activities` 等 5 条 id 向量 | `vector<int32>` ref `activity_entry` | 个人/社交/对话/冲突/忽略中的活动 id | `df.unit.xml:2685-2689` |
+| `mood` / `moodstage` / `mood_copy` | `mood_type` 等 | 当前心情、阶段、进入怪 mood 前保存的 mood | `df.unit.xml:2706-2714` |
+| `birth_year` / `birth_time` | int32（init -1） | 出生年 + 年内时间 | `df.unit.xml:2719-2720` |
+| `curse_year` / `curse_time` | int32（init -1） | 被冻结年龄的年份（不老诅咒） | `df.unit.xml:2721-2722` |
+| `old_year` / `old_time` | int32（init -1） | 寿终年龄基准 | `df.unit.xml:2725-2726` |
+| `relationship_ids[9]` | `static-array<int32_t, 9>`，`index-enum` | 固定 9 类关系（family/social）→ histfig id | `df.unit.xml:2731`；`df.unit.xml:1571-1627` |
+| `following` / `owner_type` | `unit*` / 枚举 | 被牵引的坐骑/宠物归属 | `df.unit.xml:2728-2729` |
+| `hist_figure_id` / `hist_figure_id2` | int32（ref `historical_figure`） | 对应历史人物；`id2` 用于“被死者攻击”思想里的幽灵 | `df.unit.xml:3001-3002` |
+| `histfig_vector_idx` | int32（init -1） | **histfig 向量的缓存下标**（`cached_index`），用于 O(1) 反查 | `df.unit.xml:3096` |
+
+> 注意 `df.unit.xml:3095` 的注释 `-- below here unsaved --`：其下字段（缓存下标、`caste_flags`、`body_part_relsize/useable/insulation`、`invorder` 等，`df.unit.xml:3096-3110`）**不写入存档**，读档后重建。这类“运行期缓存区”在自研里应显式与持久化字段分区。
+
+### 2.2 名字、语言与身份伪装
+
+- `language_name`（`df.language.xml:202-218`）：`first_name`、`nickname`、`words`（`vector<language_word>`）、`parts_of_speech`、`language`（ref `language`）、`unknown1`、`hash`（`uint32`，用于比较两个名字是否相同）。DF 的名字不是字符串，而是“词素 + 语法”的惰性组合，渲染时才生成文本 `[推断]`。
+- 伪装/化名：`identity`（`df.identity.xml:34-64`）提供 `name`、`caste`、`race`、`birth_year` 等一套“假身份”，`unit` 侧通过 `hist_figure_id`/`general_refs` 关联；`ASSEMBLE_IDENTITY` 等历史事件记录身份形成。
+- **自研启示**：名字若要支持“历史人物同名/改名/化名”，应把名字存成结构化组件（词根 + 显示缓存），并保留 `identity_id` 一层；不要让 `unit.name` 直接当主键。
+
+### 2.3 身体：`body` / `body_part` / `wound`
+
+`body` 是 `not a compound` 的逻辑区（`df.unit.xml:2789-2841`），但实际是“每单位身体状态”的最大块。
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `body.components.body_part_status` | `vector<body_part_status>`，`index-refers-to` 种姓的 `body_info.body_parts` | 每个身体部位 22 个状态位（存在/缺失/截断/包扎/感染…） | `df.unit.xml:2791`；`df.unit.xml:1853-1882` |
+| `numbered_masks` | `vector<uint32>` | 编号部位（如多颗牙/多根手指）每实例 1 bit | `df.unit.xml:2794` |
+| `nonsolid_remaining` | `vector<int32>`，按 `nonsolid_layers` 索引 | 非固态层剩余量 | `df.unit.xml:2796` |
+| `layer_status` / `layer_wound_area` / `layer_cut_fraction` / `layer_dent_fraction` / `layer_effect_fraction` | 并行向量（按 `layer_idx`） | 每组织层的受伤状态与面积比例（0-100 左右） | `df.unit.xml:2799-2811` |
+| `wounds` | `vector<unit_wound*>` | 每个伤口一个对象 | `df.unit.xml:2814` |
+| `wound_next_id` | int32（init 1） | **单位局部伤口 ID** 自增 | `df.unit.xml:2815` |
+| `systemic_wound_id` | `static-array<int32, wound_effect_type>` | 全身性伤害（疼痛/昏迷/感染…）指向的伤口 id | `df.unit.xml:2817`；`df.d_basics.xml:11986` |
+| `body_plan` | `caste_body_info*` | 指向种姓身体蓝图（`caste_raw` 里的 body_info） | `df.unit.xml:2819` |
+| `weapon_bp` | int16（`refers-to` body_plan.body_parts） | 惯用手部位 | `df.unit.xml:2821` |
+| `physical_attrs` | `static-array<unit_attribute, 6>` | 力量/敏捷/韧性/感知/专注/意志 | `df.unit.xml:2823`；`df.creaturebody.xml:2-15` |
+| `size_info` | `size_cur`/`size_base`/`size_bmi` 等 | 当前体型、基础体型、BMI、血容量 | `df.unit.xml:2825-2832` |
+| `blood_max` / `blood_count` | int32 | 最大血量/当前血量 | `df.unit.xml:2834-2835` |
+| `infection_level` | int32 | 感染程度 | `df.unit.xml:2837` |
+| `spatters` | `vector<...>` | 身体上的血/泥/泪等喷溅（外观） | `df.unit.xml:2840` |
+| `health` | `unit_health_info*` | 伤病档案（治疗/手术/石膏/固定） | `df.unit.xml:3047`；`df.unit.xml:2242-2258` |
+
+**`unit_attribute`**（`df.creaturebody.xml:2-15`）：`value`（init 1000，千分制）、`max_value`（init 2000）、`improve_counter`、`unused_counter`、`soft_demotion`（0-100）、`rust_counter`、`demotion_counter`。属性有“软上限”和“生疏/退化”计数器，与技能完全同构（见 2.4）——即**能力值随使用升降**是模型内建，而不是外部规则 `[推断]`。
+
+**`unit_wound`**（`df.unit.xml:2089-2112`）：`id`（`key-field`）、`layer`（`vector<unit_wound_layerst*>`）、`damage_flags1`（`wound_damage_flags1`，32 bit：撕裂/刺穿/钝击/咬/烧/冻/酸…，`df.unit.xml:1924-1964`）、`flags`（`unit_wound_flag`）、`age`、`severed_part`（`refers-to` body part）、`syndrome_id`、`infection_level` 等；`unit_wound_layerst`（`df.unit.xml:1972-2027`）记录每层受伤深度/缝线/敷药。
+
+**自研启示**：
+1. **数据驱动身体蓝图 + 稀疏状态**：身体部位由种姓模板定义（`caste_body_info`），单位只存“与模板不同的状态向量”和伤口列表；自研做多物种/多形态时不要硬编码部位表。
+2. **伤口对象独立成 ID**（`wound_next_id` 是单位局部 ID）：药物、手术、历史事件（`HIST_FIGURE_WOUNDED`）都引用 `wound_id`，比“改部位血条”更可追溯。
+3. 位域按“每部位 22 位 + 编号部位 bitmask”拆成两层（`df.unit.xml:2791-2794`），这是典型“固定数组 + 位图”混合压缩。
+
+### 2.4 属性与技能
+
+**`unit_skill`**（`df.unit.xml:1557-1569`）：
+
+| 字段 | 语义 | 锚点 |
+|---|---|---|
+| `id` | `job_skill` 枚举（150 项，`df.skill_enum.xml`） | `df.unit.xml:1558` |
+| `rating` | 技能等级（`skill_rating`：Dabbling→Legendary） | `df.unit.xml:1559` |
+| `experience` | 经验值（向下一级推进） | `df.unit.xml:1560` |
+| `unused_counter` | 未用计数（生疏计时） | `df.unit.xml:1561` |
+| `rusty` / `rust_counter` / `demotion_counter` | 生疏标志、生疏计数、降级计数 | `df.unit.xml:1562-1564` |
+| `natural_skill_lvl` | 天生技能等级（种族/生物模板） | `df.unit.xml:1565` |
+
+- 技能容器在 `unit` 侧并非显式字段，而经 `historical_figure.info.skills` 的 `skill_profilest`（`df.history_figure.xml:150-160`）与单位同步；`skill_profilest` 另有 `account_balance`（`df.history_figure.xml:158`，经济/工资账户 `[推断]`）。
+- 职业→技能映射：`world.profession_skills[profession]`（`df.world.xml:604-611`）给出每个职业的主/副技能向量，避免运行时 switch。
+- **自研启示**：技能表用“枚举 id + 等级 + 经验 + 退化计数”的扁平数组；`profession_skills` 这类静态映射表在加载时一次构建；属性与技能共用 `improve/rust/demotion` 三计数器语义，可抽象成同一个 `Progression` 结构。
+
+### 2.5 职业与 labors
+
+- `profession` 枚举 136 项（`df.d_basics.xml:5031+`），每个枚举项挂 `enum-attr`：`caption`（显示名）、`military`（是否军人职业）、`parent`（父职业）、`can_assign_labor`、`color`、`moodable`（`df.d_basics.xml:5032-5038`）。即**职业的元数据直接写在枚举项上**，生成器/DFHack 直接读属性，不需要额外表。
+- `unit_labor` 枚举 95 项（`df.d_basics.xml:11147+`），对应 `unit.status.labors`：`static-array<bool, unit_labor>`（`df.unit.xml:2976`）。劳动开关是**每单位 95 位的位图数组**（C++ `bool[95]`，不是 bitfield，XML 用 `static-array` 表达）`[推断]`。
+- `profession` 与 `labors` 分离：职业决定技能/外观/军籍元数据，labors 决定可接工作；`custom_profession` 只是显示覆盖（`df.unit.xml:2616`）。
+- **自研启示**：枚举 + 属性表（caption/military/parent）是比“配置表 + 外键”更紧凑的定义方式；若引擎支持，把“职业定义”做成编译期枚举元数据，把“每人劳动开关”做成 bitset。
+
+### 2.6 需求 needs
+
+`unit_personality`（`df.personality.xml:1487-1526`）是单位“心智状态”的总入口（挂在 `unit_soul.personality`，`df.soul.xml:69`）：
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `values` / `ethics` | `vector<personality_valuest*>` / `vector<personality_ethicst*>` | 个人价值观、伦理（与文明/文化默认值对齐） | `df.personality.xml:1488-1489` |
+| `emotions` | `vector<personality_moodst*>` | 当前活跃情绪（每条带 thought、severity、计时器） | `df.personality.xml:1490`；`1326-1337` |
+| `dreams` | `vector<personality_goalst*>` | 人生目标/梦想 | `df.personality.xml:1491`；`1343-1349` |
+| `next_dream_id` | int32 | 局部目标 ID 自增 | `df.personality.xml:1492` |
+| `preferences` | `vector<personality_preferencest*>` | 喜好（物品/材质/生物/艺术…）+ 随机种子 | `df.personality.xml:1493`；`1365-1372` |
+| `traits` | `static-array<int16, personality_facet_type>` | 51 个人格维度（勇敢/暴躁/好奇…） | `df.personality.xml:1495`；`df.d_basics.xml:1296` |
+| `civ_id` / `cultural_identity` | int32（ref） | 伦理默认值的来源实体/文化 | `df.personality.xml:1497-1498` |
+| `mannerism` / `habit` | vector | 口头禅/习惯（二元习惯） | `df.personality.xml:1500-1501` |
+| `stress` | int32 | **当前压力值**（可正可负，负为愉悦） | `df.personality.xml:1503` |
+| `time_without_distress` / `time_without_eustress` | int32 | 注释：0-806400；越大压力下降越快 / 上升越快 | `df.personality.xml:1504-1505` |
+| `likes_outdoors` / `combat_hardened` | int32 | 户外偏好 / 战斗麻木（从 misc_traits 迁移来） | `df.personality.xml:1506-1507` |
+| `needs` | `vector<personality_needst*>` | 需求列表 | `df.personality.xml:1510`；`1408-1413` |
+| `flags` | `personality_flag` | 含 `has_unmet_needs`（任一 need 的 `focus_level < -999`） | `df.personality.xml:1511`；`1482-1485` |
+| `memories` | `personality_memory_handlerst*` | 短期 8 + 长期 8 + 核心记忆向量 | `df.personality.xml:1515`；`1462-1466` |
+| `temptation_greed/lust/power/anger` | int32（0-100） | 诱惑值（腐败/阴谋系统） | `df.personality.xml:1516-1519` |
+| `longterm_stress` | int32 | 长期压力（v0.50.01+） | `df.personality.xml:1520` |
+| `current_focus` / `undistracted_focus` | int32 | 注释：当前焦点 = 各 need 的 focus_level 加权和；分母通常 = need 数 × 4 | `df.personality.xml:1522-1523` |
+
+**`personality_needst`**（`df.personality.xml:1408-1413`）：`id`（`need_type`，31 项，`df.personality.xml:1374-1406`：社交、饮酒、祈祷/冥想、保持忙碌、创作、独处…）、`deity_id`（祈祷对象，`-1`）、`focus_level`（注释：“满足需求时升到 400”）、`need_level`（注释：“focus_level 低于 0 时下降速度”）。
+**`need_type`** 枚举 31 项，另有 DFHack 脚本给出数值语义：`allneeds.lua:22-28` 用 `focus_level` 阈值 `300/200/100/-999/-9999/-99999` 分级显示；`fillneeds.lua:6-14` 把 `focus_level` 设为 `400`、`stress` 设为 `-1000000`；`add-thought.lua:25-39` 在 `emotions:insert` 一个 `personality_moodst` 后按 `stress += ceil(severity / divider)` 调整压力；`remove-stress.lua:9-19` 直接重置 stress。可见 **`focus_level` 上限 400、`has_unmet_needs` 阈值 -999、情绪→压力的换算都写在脚本里而非结构注释**，是运行时规则 `[推断]`。
+
+**自研启示**：需求系统最小实现 = `{id, target/deity, focus_level, decay_rate}`，上限 400、负值阈值 -999；压力是独立标量，情绪只作为“短期修正项”存在 `emotions` 中并可过期（`next_overcome_timer`）；`time_without_distress/eustress` 是**随时间自动回归的缓冲计时器**，比直接给 stress 加减更平滑。
+
+### 2.7 思想、记忆与情绪
+
+- **思想枚举**：`unit_thought_type` 共 **282 项**（`df.personality.xml:119-1312`），每个 `<enum-item>` 带 `caption`/`xml_caption` 属性，即“被某物感动/被谁侮辱/亲人死亡/吃到好饭…”全部类型化。`circumstance_id` 是真正的带 tag 联合（`union-tag-attr`，`df.personality.xml:109-117`），用 `circumstance` 字段区分“物品/生物/历史人物/地点”等参数类型。
+- **情绪记录**：`personality_moodst`（`df.personality.xml:1326-1337`）= `type`（`emotion_type`，170 项，`df.d_basics.xml:685-729`）、`strength`、`relative_strength`、`thought`（思想类型）、`subthought`、`severity`、`flags`（`personality_mood_flag` 9 bit，`df.personality.xml:1314-1324`）、`next_overcome_timer`、`year`/`year_tick`。
+- **记忆**：`unit_emotion_memory`（`df.personality.xml:1438-1450`）与 `personality_moodst` 同构，但多了 `created_year`/`created_tick`（v0.50.01+）；`personality_memory_handlerst` 存 `shortterm[8]`、`longterm[8]`（定长数组）与 `core_memories` 向量（`personality_core_memoryst`，额外记录该记忆导致的人格/价值变化前后值，`df.personality.xml:1452-1460`）。
+- **`mood_type`** 11 项（`df.d_basics.xml:469-480`：None、Happy、Content、...、Insane 等）与 `soldier_mood_type`（`df.unit.xml:1305-1312`）分开：平民情绪与军人战斗士气是两套枚举。
+- **压力相关计数器**：`counters`（`df.unit.xml:2876-2900`）中 `soldier_mood_countdown`（init 300，`df.unit.xml:2894`）、`soldier_mood`（`2895`）、`pain`/`nausea`/`dizziness`（`2897-2899`）；`counters2`（`df.unit.xml:2939-2954`）中 `hunger_timer`（`2945`）、`thirst_timer`、`sleepiness_timer`、`stomach`、`stored_fat`（`2953`，注释：饥饿会消耗能量储存）。
+- **自研启示**：
+  1. **情绪/思想分离**：`thought`（282 种类型 + 参数）是“发生了什么”的归类，`emotion`（170 种）是“产生什么感受”，`mood` 记录把二者绑定并带强度/严重度/过期计时器。自研可简化数量，但保留三层。
+  2. **记忆定长槽 + 溢出向量**：短/长期记忆各 8 槽（可直接 memcpy 的 AoS），核心记忆用向量；自研做“AI 记忆”时可避免每条记忆一次堆分配。
+  3. **人格影响价值变化**：核心记忆记录 `facet_old/new`、`value_old/new`，说明“重大事件永久改变人格”是数据层一等公民。
+
+### 2.8 关系：family / social / 社交档案
+
+- **单位侧**：`relationship_ids[9]`（`df.unit.xml:2731`）以 `unit_relationship_type`（55 项，`df.unit.xml:1571-1627`；`NUM` 在 `1582`）为索引，存 9 个“最相关对象”的 histfig id（配偶、父母、子女、朋友、仇敌…）`[推断]`。DFHack 的 `unit_relationship_type` 只有 55 项，而数组固定 9 个槽，说明运行时只维护一个子集 `[归纳]`。
+- **历史侧**：`historical_figure` 的 `links`（`df.history_figure.xml:1068-1070`）包含 `hf_links`、`site_links`、`entity_links` 三类；`histfig_hf_link`（`df.history_figure.xml:943-961`）有 `type`、`target`（`hf_vector_idx` 缓存下标，`946`）、`strength` 等。关系不是双向强制：`vague_relationships`（`df.history_figure.xml:1073`）注释明确“不要求互相存在”。
+- **关系档案**：`relationship_profile_hf_visualst`（`df.history_figure.xml:494-518`）= `attitude`/`counter`、`rank`、`core`（`core_hf_relationshipst`：`loyalty` 0-100；`respect`/`fear`/`love`/`trust` -100..100，`df.history_figure.xml:482-488`，`486` 有 love 阈值注释）、`meet_count`、`last_meet`、`transient_*`（`510-517`）；`relationship_profile_hf_historicalst`（`520-526`）记录历史互动次数等；`vague_relationship_type` 27 项（`df.history_figure.xml:2-30`）。
+- **社交/外交**：`intrigue_plotst`（`df.history_figure.xml:640-666`）、`intrigue_actorst`（`674-692`）、`intrigue_perspectivest`（`741-765`）；`plot_role_type`（`543+`）、`intrigue_plot_type`（`616-634`）。`world_history.intrigues`（`df.history.xml:278`）按 `event_id` 索引。
+- **自研启示**：
+  1. 关系分两套：**对象侧“关系类型 → 目标 id”**（unit 的 9 槽，快速查询）与**关系档案**（带 loyalty/respect/fear/love/trust 五维 + 见面计数）。自研做“社会模拟”时五维模型可直接用，但应显式决定是否双向（DF 的答案是“不必”）。
+  2. 关系/情绪/事件都用“类型枚举 + 目标 id + 数值”的稀疏记录，而不是对象间指针；序列化与跨区加载都更简单。
+
+### 2.9 物品栏与持有
+
+- `unit.inventory`：`vector<unit_inventory_item*>`（`df.unit.xml:2752`）；每条 `unit_inventory_item`（`df.unit.xml:1291-1303`）= `item*`、`mode`（`inv_item_role_type`，`df.unit.xml:1275-1289`：Worn、Weapon、Shield、Head、Body、Feet、Hands、Pet、Nocked、StuckIn、Carried…）、`body_part_id`（`refers-to` 身体部位）、`pet_seed`（宠物模式 RNG 种子）、`wound_id`（init -1，也用于箭矢钉入）。
+- 其他持有/关联向量：`owned_items`（物品所有者反向）、`traded_items`（贸易携带）、`corpse_parts`、`owned_buildings`（`df.unit.xml:2754-2757`）、`used_items`（`unit_item_use`，注释熟悉度，`df.unit.xml:3049`）。
+- **自研启示**：背包槽位不要用“部位→物品”硬绑定；DF 用“物品引用 + 角色枚举 + 可选部位/伤口 id”，同一结构同时表达装备、宠物、被箭钉入、搬运中，自研可照搬这个“槽位 = 关系记录”模型。
+
+### 2.10 日程 schedule
+
+- `unit.schedule_id`（`df.unit.xml:2661`）指向 `schedule_info`（`df.schedule.xml:10-14`，`instance-vector='$global.world.schedules.all'`、`key-field='id'`）。
+- `schedule_info` 由 `schedule_slot`（`df.schedule.xml:2-8`）数组组成：`slot[7]`（`schedule_type` 7 项，`df.d_basics.xml:5021-5029`：Sleep、Eat、Drink、Work、Leisure、Pray、Socialize `[推断]`）+ 每槽的 `activity`/`work`/`place` 等目标；`world.schedules` 是 `schedule_handlerst`（`df.schedule.xml:16-20`）。
+- 年度级日程：`world.daily_events` = `world_yearly_schedulest`（`df.world.xml:455-474`），6 条 `static-array[336]` 的“槽位”指针（年度第 0-335 个时段），每槽挂 `daily_event` 链表/对象；用于节庆、仪式、聚会等**按年重复的全局事件**。336 与 806400（`df.personality.xml:1504`）恰好为 `336 × 2400`，推测 806400 是“若干年的 tick 预算”`[归纳]`。
+- **自研启示**：日程 = “固定槽位数组 + 活动模板 id”，不存函数指针；年度周期事件用 336 槽预排表（约每 1.07 天/槽，若一年 12 月×28 天=336 天）`[推断]`，避免每 tick 遍历所有实体。
+
+### 2.11 单位容器、分块与生命周期
+
+| 结构 | 字段/要点 | 锚点 |
+|---|---|---|
+| `unit_handlerst` | `all`（`vector<unit*>`，`key-field='id'` 的规范向量）、`active`（在场，**不排序**，entry 0 是冒险者）、`other`（`units_other`，按 `unit_type` 分桶）、`adv_unit`、`temp_save`、`unit_context_block` | `df.unit.xml:3168-3180` |
+| `units_other` | `df-other-vectors-type`：按类型（普通/亡灵/...）的二级向量 | `df.unit.xml:3160-3166` |
+| `unit_context_block` | `context_unit[200]` 固定上下文槽 | `df.unit.xml:3155-3158` |
+| `unit_chunk` | 每页 100 个 `unit_chunk_memberst`，成员带 `unit_id`/`chunk_idx` 等；`world.unit_chunks` 向量，`world.worldgen.next_unit_chunk_id` 分配 | `df.unit_chunk.xml:7-11`；`df.world.xml:526,691` |
+| `unit` 位域 | `unit_flags1..4`：32/32/32/20 bit（`df.unit.xml:1319-1481`），`unit_flags1` 含 `dead`/`has_hidden_skills` 等 | `df.unit.xml:1319-1362`、`1364-1407`、`1409-1454`、`1456-1481` |
+| `unit_health_flags` | 注释警告：因字段初始化 bug，高位含垃圾 | `df.unit.xml:2211-2226` |
+
+- **生命周期**：`unit.death_year`/`death_time`（`df.unit.xml:2723-2724` 附近）+ `unit_flags1.dead` + `hist_figure_id` 关联；死亡后单位可能转为尸体（`corpse_parts`）与 `historical_figure` 档案，不立即删除；`world.units.all` 只保存活/在场单位，离屏人口由 `entity_population` 账本承担（§1.2.4）。
+- **自研启示**：
+  1. **规范向量 `all` + 在场向量 `active` + 类型分桶 `other`** 的三层设计：`all` 保证 `find(id)` 二分可用，`active` 是每 tick 的迭代集（且不排序，意味着增删 O(1) 靠 swap-remove），`other` 让按类型批处理不扫描全体。
+  2. **分块存储（chunk）** 用于海量小对象：每页固定 100，页 id + 页内下标组成 `(chunk_id, subid)` 二级 ID（`art_image_chunk` 每页 500，见 §3.4）。自研存档/加载可参考“页表 + 页内定长”。
+  3. 运行期缓存字段集中放在“unsaved”区（`df.unit.xml:3095-3110`），读档后重建；自研也应把“索引/缓存”与“持久化状态”分区，避免缓存污染存档。
+
+### 2.12 Unit 层速查小结
+
+| 子域 | 主容器 | ID/引用方式 | 关键锚点 |
+|---|---|---|---|
+| 身份 | `unit` 字段 + `identity` | 全局 `id`；`civ_id`/`cultural_identity` 外键 | `df.unit.xml:2606-2666` |
+| 身体 | `body` 多向量 + `wounds` | 局部 `wound_next_id`；`body_plan` 模板指针 | `df.unit.xml:2789-2841` |
+| 属性/技能 | `physical_attrs[6]`；`unit_soul.skills` | `job_skill` 枚举；`skill_profilest` 同步 | `df.unit.xml:2823`；`df.soul.xml:66` |
+| 职业/劳动 | `profession` 枚举 + `labors[unit_labor]` | 枚举即元数据 | `df.unit.xml:2618,2976` |
+| 需求/情绪/压力 | `unit_personality` | need 枚举 + focus_level；emotion 向量 | `df.personality.xml:1487-1526` |
+| 关系 | `relationship_ids[9]`；`histfig_hf_link` | 9 槽数组 + 关系档案五维 | `df.unit.xml:2731`；`df.history_figure.xml:482-526` |
+| 物品 | `inventory`（角色+部位+伤口） | `item*` + `wound_id` | `df.unit.xml:1291-1303` |
+| 日程 | `schedule_id` → `schedule_info.slot[7]` | 全局 schedule id | `df.schedule.xml:2-14` |
+| 容器 | `all`/`active`/`other` + `unit_chunk` | `id` 二分 + chunk 页 | `df.unit.xml:3168-3180`；`df.unit_chunk.xml:7-11` |
+
+---
+
+## 3. Item 层：item / itemimprovement / artifact
+
+### 3.1 `item` 基类（`df.item.xml:459-488`，`original-name='itemst'`）
+
+`item` 是 `class-type`，注册为 `instance-vector='$global.world.items.all'`、`key-field='id'`（`df.item.xml:459`）。`item_type` 枚举 94 项（`df.d_basics.xml:11538`）。
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `pos` | `coord` | 地图格坐标（xyz） | `df.item.xml:461` |
+| `flags` | `item_flags`（32 bit） | 在容器/在建筑/在地上/已融化/已禁止/已隐藏/已垃圾/已熔毁… | `df.item.xml:463`；`385-425` |
+| `flags2` | `item_flags2`（6 bit） | 次要标志 | `df.item.xml:464`；`427-435` |
+| `age` | uint32 | 物品存在计时（用于腐烂/干燥等） | `df.item.xml:466` |
+| `id` | int32 | 全局物品 ID | `df.item.xml:467` |
+| `specific_refs` / `general_refs` | `vector<specific_ref*>` / `vector<general_ref*>` | 多态反向引用：谁持有、在哪个建筑、哪个 job、哪支部队 | `df.item.xml:469-470` |
+| `world_data_id` / `world_data_subid` | int32 | 创建区（`world_object_data`）及其内序号 | `df.item.xml:472-473` |
+| `stockpile_countdown` / `stockpile_delay` | int8 | 注释：每 50 帧 -1，到 0 检查是否需要移动；delay 为随机重置值 | `df.item.xml:475-476` |
+| `base_uniform_score` / `walkable_id` | int32 | 临时评分 / 来自 `map_block.walkable` 的通行性快照 | `df.item.xml:478-479` |
+| `spec_heat` / `ignite_point` / `heatdam_point` / `colddam_point` / `boiling_point` / `melting_point` / `fixed_temp` | uint16 | **材质温度点预计算缓存**（避免每次查材料表） | `df.item.xml:480-486` |
+| `weight` | `massst` | 计算后的质量（若 `flags.weight_computed`） | `df.item.xml:488` |
+
+**继承层次**（`df.item.xml` 共 118 个 `class-type`）：
+- `item`（`459`）→ `item_actual`（`1015`）→ `item_crafted`（`1434`）→ `item_constructed`（`1463`，下挂 64 个子类）；
+- `item_actual` → `item_body_component`（`1113`，尸体/断肢）、`item_liquipowder`（`1229`）→ `item_liquid`（`1235`）/`item_powder`（`1237`）、`item_critter`（`1347`，活体小动物物品）。
+- 子类覆盖 `getType/getSubtype/getMaterial/getSize/getWeight/getValue/getDescription/...` 虚方法（`df.item.xml:489-1014` 附近），因此同一 `item*` 可安全向下转型。
+
+**容器**：`item_handlerst`（`df.item.xml:2441-2454`）：
+- `all`：`vector<item*>`（规范向量，`find(id)` 二分）；
+- `other`：`items_other`（`df.item.xml:2335-2439`，`df-other-vectors-type`，按 `items_other_id` 分桶：WEAPON/ARMOR/HELM/SHOES/SHIELD/GLOVES/PANTS/QUIVER/SPLINT/...，每个桶按具体子类指针存储）；
+- `temp_save`（`has-bad-pointers='true'`，只用于加载/保存）；
+- `temp_save_compat`（int32 向量，兼容旧版）；
+- `deleters`：`stl-unordered-set<item*>`，延迟删除集合（先移出索引，帧末统一销毁）。
+
+**自研启示**：
+1. **物品数据分“静态材质表 + 实例缓存”**：`spec_heat` 等 7 个 uint16 是从 `material` 预计算来的（`df.item.xml:480-486`），避免热路径查表；自研做“物品属性由材质决定”时同样应在实例上缓存派生值。
+2. **`all` + 按类型分桶 `other` + 延迟删除 `deleters`**：分桶让“找最近的武器/盔甲”等查询不扫全表；延迟删除避免迭代中失效指针。自研可用 `id` 作为句柄，删除先标记再批量清理。
+3. `stockpile_countdown` 是**每 50 帧检查一次**的低频调度（`df.item.xml:475`），说明 DF 把“是否需要搬运”从每 tick 逻辑中剥离出来——自研的“定期重算”机制可照搬（计数器 + 随机 delay 打散）。
+
+### 3.2 `itemimprovement`（`df.item.xml:218-256`）
+
+物品的“附加装饰/内容物”多态类，挂在物品的 `improvements` 向量（`item_crafted` 等）上。
+
+| 字段 | 类型 | 语义 | 锚点 |
+|---|---|---|---|
+| `mat_type` / `mat_index` | int16 / int32（ref `material`，`aux-value`） | 材质复合键 | `df.item.xml:219-220` |
+| `maker` | int32（ref `historical_figure`） | 制作者 | `df.item.xml:221` |
+| `masterpiece_event` | int32（ref `history_event`） | 对应“杰作诞生”事件 | `df.item.xml:222` |
+| `quality` | `item_quality` | 品质等级 | `df.item.xml:223`；`df.dfhack.xml:120` |
+| `skill_rating` | `skill_rating` | 制作时的技能等级 | `df.item.xml:224-226` |
+| `age_counter` | int32 | 存在计时 | `df.item.xml:227` |
+| 虚方法 | — | `getImage`（art_image）、`getColorAndShape`、`clone`、`write_file/read_file`、`getType`、`isDecoration`、`getDyeValue`、`setShape` | `df.item.xml:229-255` |
+
+**15 个子类**（`df.item.xml:258-367`）：`art_imagest`（258）、`coveredst`（271）、`rings_hangingst`（276）、`bandsst`（278）、`spikesst`（282）、`itemspecificst`（284）、`threadst`（288）、`clothst`（301）、`sewn_imagest`（303）、`pagesst`（331）、`illustrationst`（336）、`instrument_piecest`（346）、`writingst`（350）、`image_setst`（354）、`colorationst`（358）。XML 在 `df.item.xml:304` 特别警告 “none of these are actual compounds”（部分子类并非真实 C++ 子结构，别当 AoS 布局读）。
+
+**自研启示**：物品的“装饰/刻字/镶嵌/染色”应是**物品上的附加记录向量**，每条带 maker、masterpiece_event、quality、材质；这样“某大师的杰作”可被历史事件与神器系统直接检索，而不必为每种装饰改物品基类。
+
+### 3.3 `artifact_record`（`df.item.xml:2462-2500`）
+
+神器是**独立于 item 的登记册**：`artifact_record`（`key-field='id'`，`instance-vector='$global.world.artifacts.all'`）由 `artifact_handlerst.all` 持有（`df.item.xml:2502-2506`）。
+
+| 字段 | 类型/容器 | 语义 | 锚点 |
+|---|---|---|---|
+| `id` | int32 | 神器 ID | `df.item.xml:2464` |
+| `name` | `language_name` | 神器名（独立于物品名） | `df.item.xml:2470` |
+| `flags` | `df-flagarray`（`artifact_flags` 3 项：`ART_REVEALED`、`LAST_SITE_PLACEMENT_WAS_BEING_LOST`、`LAST_GLOBALLY_KNOWN_LOCATION_WAS_BEING_LOST`） | 可见性与“最后位置正在丢失”标记 | `df.item.xml:2472`；`2456-2460` |
+| `item` | `item*` | 指向承载物品 | `df.item.xml:2474` |
+| `abs_tile_x/y/z` | int32 | 绝对格坐标（冗余定位） | `df.item.xml:2476-2478` |
+| `last_local_bld_id` | int32（ref `building`） | 最后所在本地建筑 | `df.item.xml:2479` |
+| `site` / `structure_local` / `site_building_profile` | int32（ref `world_site`/`abstract_building`） | 所在地点、建筑、建筑配置 | `df.item.xml:2480-2482` |
+| `subregion` / `feature_layer` | int32（ref `world_region`/`world_underground_region`） | 所在区域/地下层 | `df.item.xml:2483-2484` |
+| `owner_hf` | int32（ref `historical_figure`） | 持有者/命名者/制造者（注释：不一定是制造者） | `df.item.xml:2485` |
+| `remote_claims` / `entity_claims` / `family_claims` | 3 条 `vector<int32>` | 远端个人/实体/家族的主张者 | `df.item.xml:2487-2489` |
+| `storage_site` / `storage_structure_local` / `loss_region` / `last_layer` / `holder_hf` / `year` / `season_tick` | int32 | “最后已知位置”快照（v0.44.01+） | `df.item.xml:2491-2497` |
+| `temp_sort` | int32 | 临时排序键 | `df.item.xml:2499` |
+
+- 主张（claim）类型：`artifact_claim_type` 4 项（`df.d_basics.xml:461-467`）；实体侧的 `artifact_claim`（`df.entity.xml:1258-1269`）与家族侧的 `family_artifact_claimst`（`df.world.xml:476-482`）、`familyst`（`df.world.xml:484-491`）互相引用。
+- **自研启示**：传奇物品不要只在物品表加 `is_artifact`；应建独立 `ArtifactRecord`（名字、位置历史、主张者列表、与历史事件绑定），物品只是它的“物理载体”。`remote_claims`/`entity_claims`/`family_claims` 三条平行向量表明“谁声称拥有”是多对多关系，适合单独表。
+
+### 3.4 分块存储：`art_image_chunk`
+
+`world.art_image_chunks`（`df.world.xml:527`）按 `art_image_chunk`（`df.art_image.xml:143-148`）每页 500 个存储；`art_image` 本体（`df.art_image.xml:114-137`）含 `id`、`subid`、`flags`、`art_type`、`artist`、`quality` 等；`world.worldgen.next_art_image_chunk_id` 分配页 id（`df.world.xml:693`）。`world_history.discovered_art_image_id/_subid`（`df.history.xml:253-254`）用 `(chunk_id, subid)` 二元组引用已发现图像。
+- **自研启示**：大对象（艺术图像、地图块）用“页 id + 页内序号”而非单调整数 ID，既支持分块加载，也能让“未生成”的页按需创建；引用处保存二元组，避免全局 ID 表膨胀。

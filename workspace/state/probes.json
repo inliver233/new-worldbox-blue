@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T09:57:26.338Z",
+  "updated_at": "2026-12-17T10:02:04.220Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -125,7 +125,7 @@
       "id": "10-project-porcupine",
       "probe": "gas_temp_power_lua",
       "agent": "aeff007e36ee92f02",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "09-goblin-camp",
@@ -137,7 +137,7 @@
       "id": "05-stella-dei",
       "probe": "climate_grid_simd",
       "agent": "ad14798df901e429c",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "32-worldbox-mcp",

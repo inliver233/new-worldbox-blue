@@ -355,3 +355,486 @@ POP 的消费预算（`economy_pops.cpp:125-520` 模板 `prepare_pop_budget_temp
 - **量化精度**：`uconsciousness`/`umilitancy` 用 16 位（0–10，分辨率约 1.5e-4），`uemployment` 用 8 位（分辨率 0.004，就业率低时被量化）。
 - **单 float satisfaction** 复用三层语义：任何一处代码若把 `satisfaction` 当作“总满意度”读，都会得到 0–3 的内部尺度——必须经 `get_*_satisfaction` 解释（`demographics_templates.hpp:48-61`）。
 - **`is_primary_or_accepted_culture` 是缓存 bit**：需随文化/owner 变化重建（`alt_demographics_update_extras` 里的 dominant_accepted_culture 分支，`system_state.cpp:5509`）。
+
+---
+
+## 3. 经济系统
+
+### 3.1 每日经济管线总览（`src/economy/economy.cpp:2923-5987`，约 3000 行主体）
+
+`economy::daily_update(state, presimulation, presimulation_stage, date_offset)`（声明 `economy.hpp:111`）。函数内部以 48 个 `set_profile_point(...)` 阶段标记切分（供外部 profile 抓点），阶段顺序如下（锚点为 `economy.cpp` 内）：
+
+| # | 阶段标记/动作 | 行 | 并行方式 | 说明 |
+|---|---|---|---|---|
+| 1 | `start` → `init1` | :2926-2986 | `parallel_for(0,10)` | 海军消费、国家库存需求、陆军消费、清 needs_costs×3、`subsidy_token_total=0`、`last_treasury=treasury`、私人建设消费、工厂触发修正 |
+| 2 | `create_buffers` | :2996 | 串行 | resize 当日缓冲 |
+| 3 | `parallel_for(0,6)` | :2998-3039 | 6 路 | 关税缓冲、沿海首都、market_leader（`get_market_leader`）、政府建设消费、`decay_government_stockpiles` |
+| 4 | 补贴 token 计算 | :3050-3112 | 三次 `for_each_nation_owned_province_parallel_over_nation` | 分别算 factory_bank/rgo_bank/artisan_bank 与 `nation subsidy_token_total` |
+| 5 | presim 清 bank | :3114-3119 | — | 仅预模拟 |
+| 6 | 贸易矩阵缓存刷新 | :3121-3264 | 串行 O(nation²) | `if(trade_route_cached_values_out_of_date)`：nation×nation 平方循环 + 4 个 `unordered_dense::map<int32_t,bool>`（direct_block / trade_closed / direct_no_tariffs / no_tariffs） |
+| 7 | `blockade_check` | :3323 | — | 封锁检查 |
+| 8 | `land stats and inventions count` | :3368 | — | |
+| 9 | 港口容量权重 | :3376-3391 | — | |
+| 10 | `update_trade_routes_volume` | :3395 | `execute_parallel_over_trade_route`（在 trade_routes.cpp:780） | |
+| 11 | `trade volume` | :3404 | — | |
+| 12 | 清 GDP + needs_costs 三阶层循环 | :3408-3694 | `execute_parallel_over_market` + 串行循环 | STEP 0 poor/middle/rich 需求成本 |
+| 13 | `needs_costs` → 重置需求 | :3696-3748 | `parallel_for(0,5)` | demand / aggregated_history（presim 0.001/0.999，正常 0.8/0.2，:3705-3707）/ labor demand / 服务需求 / needs scale / 运输需求 |
+| 14 | `update_production_consumption` | :3751 | 见 production.cpp:2448 | 中间投入需求 |
+| 15 | `production_consumption` | :3753 | | |
+| 16 | `commodity_set_actually_exists_in_nature` | :3755-3767 | | 优化：无人生产的商品跳过 |
+| 17 | `pops::update_consumption` | :3790-3806 | `execute_parallel_over_pop` 等 | 见 §2.4.10 |
+| 18 | `pops_consumption` | :3808 | | |
+| 19 | 国家消费 | :3816-3997 | 预算优先级注释 :3816-3834 | |
+| 20 | `national_consumption` → `apb_consumption` → `routes_consumption` → `trade_centers_consumption` → `port_demand_conversion` | :3997-4241 | | 高级省建筑、贸易路线、贸易中心、港口 |
+| 21 | **市场出清** | :4245-4425 | `parallel_for(0, labor::total)`（省劳动市场 :4262-4284）；`services::match_supply_and_demand`（:4286）；`execute_parallel_over_market`（:4297-4367） | 见 §3.4 |
+| 22 | `clear_market` → `refund_nations` → `recalculate_refund_for_services` → `refund_markets` → `refund and profit of advanced province buildings` → `rgo profit` | :4425-4680 | | 退款与利润分配；`update_rgo_profit`（:4679，production.cpp:1824） |
+| 23 | satisfaction 更新 | :4911-5030 | `execute_parallel_over_pop` | 旧/新公式（§2.4.10）；literacy 变化（:4995-5005） |
+| 24 | `create trade buffers` | :5093-5101 | `fill_trade_buffers`（:5095） | 注释 TODO "split logic so some part could be done in parallel"（:5084） |
+| 25 | `stockpile trade` | :5181 | — | |
+| 26 | 劳动供给 | :5183-5366 | `execute_parallel_over_province` | 按 `wages²` 平滑 `pop_labor_distribution`（0.1/0.9），写 `labor_supply` 5 档 |
+| 27 | `update_pops_employment` | :5368 | `ve_parallel_for_each_land_province`（:1718-1819） | 把劳动供给转成各 pop 就业 |
+| 28 | 生产 | :5376-5421 | `update_artisan_production`/`advanced_province_buildings::update_production`/`update_factories_production`/`update_rgo_production`/逐国 `update_production_administration`/运输供给 | |
+| 29 | 收入缓冲 | :5427-5493 | 见下 | 静态 `income_buffer`（:5427-5435）初值 `-pop_get_savings`（:5438-5440）；`for_each_market_province_parallel_over_market` 算 factory profit 写 factory_bank/rgo_bank（:5446-5466）；`update_income_national_subsidy`/`non_labor`/`artisans`/`wages`（:5471-5485）；`income_buffer = max(savings + income_buffer, 0)`（:5490） |
+| 30 | `taxes` | :5534-5575 | `collect_taxes`（economy_government.cpp:298） | 含 `advance_nation_private_constructions`、presim 时 `emulate_construction_demand`；市场税 `market_tax=0.00001` 从 savings 扣给 market `pop_investments`（:5560-5575） |
+| 31 | `tariffs` | :5553-5580 | | tariff_collected 入国库 |
+| 32 | `need weights` → `reset prices` | :5673 / :5696 | `rebalance_needs_weights` | |
+| 33 | 劳动价格更新 | :5700-5752 | `parallel_for(0,labor::total)` + `ve_for_each_land_province` | 见 §3.2 |
+| 34 | 商品价格更新 | :5754-5791 | `parallel_for(1,total_commodities)` + `execute_serial_over_market` | 见 §3.2 |
+| 35 | 服务价格 | :5793-5795 | `services::update_price` | |
+| 36 | 外交支付 | :5830-5860 | | subject payments、war subsidies（`msg_wsub_end` 通知） |
+| 37 | 通胀重算 | :5878-5880 | | presim 时 `presim_stage*0.99 + 0.01`，否则 1 |
+| 38 | 每 16 天中位价 | :5886-5898 | `(current_date.value + 16 + (date_offset % 16)) % 16 == 0` | `median_price_slow` 写 `median_price` 与 `price_record` |
+| 39 | 每季度 GDP 记录 | :5900-5907 | | `gdp::value_nation_adjusted` → `gdp_record` |
+| 40 | ecodump | :5914+ | | 调试输出 |
+
+其他：`regenerate_unsaved_values`（:5987-6030）、`government_consumption`（:6031）、`estimate_diplomatic_balance`（:6226）、`estimate_diplomatic_income`（:6232）、`estimate_daily_income_ai`（:6452）、`prune_factories`（:6689）、`go_bankrupt`（:6737）。
+
+**顺序依赖链**（读代码得出的硬约束）：
+```
+POP 期望需求(消费) → 汇总市场 demand → 市场出清(actual_probability、consumption)
+→ 退款/利润 → POP satisfaction & literacy → 劳动分配(labor_supply)
+→ 就业(update_pops_employment) → 生产(投入消耗→产出→供给)
+→ 收入(buffer) → 税/关税/市场税 → 需求权重漂移 → 价格(劳动/商品/服务)
+→ 外交支付 → 中位价/纪录
+```
+任何一步挪动都会改变“价格—需求—就业”的反馈环：例如价格在末尾才更新，所以今天的需求看到的是昨天的价格；就业在价格之前，所以工资预期用旧价。`[实证]`，属于自洽的 Gauss-Seidel 式迭代。
+
+### 3.2 价格模型
+
+`src/economy/price.hpp`（104 行全文）：
+
+- `exp_minus_one(x) = (1 + (0.5 + x/6)*x) * x`（`:14-15`）——用三次多项式逼近 `e^x - 1`，避免 `exp` 调用；
+- `common::change`（`:21-22`）：`supply += smoothing * 1.05`，`demand += smoothing`；`p_sell = min(d/s, 1)`、`p_buy = min(s/d, 1)`；`delta = exp_minus_one(p_sell - p_buy)`；返回 `current * delta * speed`（`:49-50`）；
+- 商品价格速度 `speed_multiplier = 0.02`、`additive_smoothing = 0.0075`，`change_fast = change × 200`（`:60-72`）；
+- 劳动市场 `speed = 0.02`、`additive_smoothing = 1`、`fast × 100`（`:74-88`）；
+- 服务（`:89-99`）；
+- 价格夹在 `[1e-12, 1e12]`。
+
+**价格信心**（`economy.cpp:5776-5782`）：
+```
+price_ratio = current / next
+confidence = clamp(confidence * min(ratio, 1/ratio) + 1/365 * (presim ? 3 : 1), 1e-4, 1.0)
+```
+信心每天最多回升 1/365（约一年回满），价格偏离先验越远掉得越快。
+
+**劳动价格更新**（`economy.cpp:5700-5750`，每个 labor 档 × 每块陆地省）：
+```
+price_control = market 的 life+eve 成本 of secondary worker
+              * max(0, expected_ps - 0.8) * 5
+              * control_ratio / alice_needs_scaling_factor
+              * min_wage_factor
+price_control = max(current_price, max(min_wage, price_control))
+new_price = price_control * 0.0001 + current * 0.9999   → clamp
+```
+即“目标价”用 `expected_ps`（预期卖得掉的比例）超过 0.8 的部分做需求压力，然后以 1e-4 的极慢速率逼近当前价；`min_wage_factor` 由 `pop_min_wage_factor`（`:99`）、`farmer_min_wage`（`:119`）、`laborer_min_wage`（`:124`）决定。`presim` 时用 `(1 + 100 * presim_stage)` 加速（:5700 区间）。
+
+**商品价格更新**（`economy.cpp:5754-5789`，按 commodity 并行、市场串行）：
+- 正常走 `price::change`；presim 用 `change_fast / (1 + 100*presim_stage)`，且当 `demand <= supply` 时额外乘 `(demand+1e-6)/(supply+2e-6)`（`:5766-5767`）；
+- 写 `price`、`price_confidence`（`:5786-5787`）。
+
+**初始价格与 median**：
+- `initialize`（`economy.cpp:1164`）把 `price = cost`、`confidence = 1`、pop `satisfaction = 0.4`（:1213）、`labor_price = 0.0001`（:1537-1541），随后 `update_employment(true, 1)`（:1544），国库 1000（:1555）；
+- `median_price_slow`（`economy_stats.cpp:287-300`）：每次调用**新建 vector 并排序所有市场价**——分配热点；每 16 天一算。
+
+**预模拟 `presimulate`**（`economy.cpp:1051-1070`）：
+- 设 `control_ratio = 0.5`，步数 `alice_economy_presim_days = 730`（`defines.hpp`；`NDEBUG` 下缩减为 2）；
+- `employment_gradient_mult = 300 - 299*i/steps`；
+- 每步：`update_employment(state, true, mult)` → `daily_update(state, true, min(1, 2i/steps), i - steps)` → `ai::update_budget(true)`；
+- 目的：开局前把价格、就业、市场库存“预热”到稳态（730 步约两年）。
+
+### 3.3 消费、需求与预算优先级
+
+- **POP 消费**见 §2.4.10；**国家消费**在 `economy.cpp:3816-3997`（注释 :3816-3834 说明预算优先级）；
+- **军队消费**：`populate_army_consumption`（`economy.cpp:1827`，复用 `unit_supply_and_build_commodity_float_buffer_1` :1841）与 `populate_navy_consumption`（`:1909`，复用 buffer_2 :1924，注释 buffer 1 已被陆军占用）；
+- **政府库存**：`consume_from_government_stockpiles`（`:524`）、`update_government_stockpile_market_demand_weights`（`:554`，复用 `nation_commodity_float_buffer_1` :558-561）、`decay_government_stockpiles`（`:2901`）、`government_stockpile_spoilage = 0.001`（`economy_constants.hpp`）；
+- **高级省建筑**（`advanced_province_buildings.hpp` 63 行全文）：服务 `education=0`、`port_capacity=1`、`urban_housing=2`；建筑 `schools_and_universities=0`、`civilian_ports=1`、`local_cities_and_towns=2`；注释说明“hardcoded as enums … future work should … content files”（:11-16）`[源码注释]`；
+  - `update_consumption`（apb.cpp:164）、`update_profit_and_refund`（:313，TODO 注释 “add refund buffer to execute in serial way and then sum it up in parallel over nation/market” :315）、`update_private_size`（:512）、`update_national_size`（:612）、`update_production`（:654）；
+  - `local_cities_and_towns` 提供 `urban_size` 供 POP 晋升概率（§2.4.6）。
+- **关税/贸易**：`tariff_data`、`trade_and_tariff`（`economy_templates_pure.hpp`）；`merchant_cut_foreign = 0.05`、`merchant_cut_domestic = 0.001`（`economy_constants.hpp`）；`trade_goods_lost_per_km = 0.01/6000`。
+- **救济/补贴**：`subsidy_token_total`（`economy.cpp:3050-3112`）、`update_income_national_subsidy`（`economy_pops.cpp:1444`）。
+
+### 3.4 市场出清（`economy.cpp:4245-4425`）
+
+1. 劳动市场：`parallel_for(0, labor::total)` 对每个省算 `labor_actual_probability_to_buy/sell`（:4262-4284）；
+2. 服务：`services::match_supply_and_demand`（:4286）；
+3. 商品：`execute_parallel_over_market`（:4297-4367）：
+   - 海军动量 satisfaction（:4297-4300）；
+   - 对每 commodity：`new_actual_probability_to_buy = min(1, supply/demand)`（:4338）；
+   - `expected_probability_to_buy` 平滑：`old * alice_sat_delay_factor + new * (1 - alice_sat_delay_factor)`（:4350-4355，默认 0.1）；
+   - `consumption = actual_probability_to_buy * demand`（:4367）；
+   - 卖侧对称；
+4. `refund_*` 阶段把“付了钱没拿到货”的部分退回（:4537-4673）；
+5. 高级省建筑利润、RGO 利润。
+
+**买入概率与期望的区分**：`expected_probability` 决定预算是“计划买多少”，`actual_probability` 是今天的真实满足率；POP 的 `satisfaction` 由后者驱动（§2.4.10）。这是 Vic2 “价格不是唯一配给机制”的平滑实现。
+
+### 3.5 生产：RGO / 工厂 / 工匠 / 就业梯度
+
+见 `src/economy/economy_production.cpp`（3310 行；文件头 `:8-12` 说明三职责）。
+
+**就业梯度**（决定 POP 愿不愿意干这个活）：
+- `gradient_employment_i`（`:1916-1928`）：
+  ```
+  earn  = profit_per_worker * power * (1 + sec_emp * sec_power)
+  spend = wage + expected_input_cost * power
+  diff  = 2 * (earn - spend) / (earn + labor::min)     // clamp ±100
+  ```
+- `gradient_to_employment_change`（`:2040-2055`）：`(current*0.001 + 1) * gradient * mult`；`mult = gradient > 0 ? max(0, (sat - 0.7)/(1 - 0.7)) : 1`——**正梯度（想招人）受 satisfaction 门槛约束**：satisfaction<0.7 时根本招不到人。
+
+**`update_employment`**（`:2059-2420`）：
+- 注释 “markets are independent... parallel over nations but not over provinces”（`:2060-2061`）——并行边界：按国（或按市场）并行，省与省不能并行（同一国工资/银行共享）；
+- `workers_optimism = 0.01`（`:2063`）；
+- RGO 部分：`parallel_for` over commodity（`:2065`）+ `ve_for_each_land_province`（`:2074`）算 gradient → 新就业，上限 `rgo_profit_to_wage_bound * output_per_worker * price * current_size / wage`（`:2127-2131`）；
+- 工厂部分：`execute_serial_over_factory`（`:2139-2337`）——**工厂就业串行**（因写同一工厂的 bank/利润）；三类工人（no/basic/high education），工资含 `(1 + capitalists_greed)`；`primary_employment` 用 `employment_data<2>`；`profit_per_worker = output_per_worker * price_output * sold_expectation * min_expected_input`；`budget = factory_profit_to_wage_bound * size * output_per_worker * price_output`；`labor_supply == 0` 时 `<5 → 0` 否则 `×0.1`（`:2268-2294`）；`scaler = min(1, size/total) * max(0.9999, unstable)`（`:2297-2299`）；写三类 employment（`:2333-2335`）；
+- 工匠：`execute_parallel_over_commodity`（`:2347-2419`），`artisans_per_employment_unit = 10000`，`artisan_score` 写目标就业（`:2411`）；
+- 常量：`alice_factory_per_level_employment = 10000`、`alice_rgo_per_size_employment = 10000`（`defines.hpp`）。
+
+**生产消费与产出**：
+- `update_production_consumption`（`:2448-2511`）：每 commodity 建 2 个省级 buffer，`ve_parallel_for_each_land_province` 算 artisan + rgo 投入（`:2457-2466`），`parallel_for` market 级工厂投入（`:2468-2491`），`parallel_for` market 汇总 `register_intermediate_demand` 且 `market gdp -= consumed * median_price`（`:2493-2508`）；
+- `update_factories_production`（`:1700-1713`，`for_each_factory` 串行；注释 “could be done in parallel over markets???” :1703）；
+- `update_rgo_consumption`（`:1718-1764`）、`update_rgo_production`（`:1766-1822`，向量化后 `parallel_for over markets`，注释 “why not commodities” :1798-1799）、`update_rgo_profit`（`:1824-1896`，注释 `#CAUTION# changes nation values!` :1852）、`update_artisan_production`（`:1680`）、`update_production_investement_consumption`（`:1321`）。
+
+### 3.6 收入、税、银行、投资、贷款、破产
+
+- **工资**：`update_income_wages`（`economy_pops.cpp:1694-1811`，static 4 个省缓冲 + `ve_parallel` + `execute_parallel_over_pop` 写 savings）；
+- **非劳动收入**：`update_income_non_labor`（`:919-1440`，static 的 `market_rent_tokens` 等 12 个缓冲 `:973-984`，token 经济注释）；
+- **工匠收入**：`update_income_artisans`（`:841`）；`market_cut`（`:1689`，`local_market_cut_baseline = 0.01`）；
+- **税**：`collect_taxes`（`economy_government.cpp:298` 起）：先 `parallel_for` over 省按 `poor/middle/rich_tax/100 * tax_collection_rate` 对每 pop `savings -= income * effect`，`max(0, savings)`，并写 `province tax_base_*`；再 `parallel_for` over nation 汇总税收进国库并更新 `tax_base`；所有者≠控制者不征税；
+- **关税**：`economy.cpp:5553-5580`；
+- **贷款/利息**（`economy.cpp:156-185`）：`interest_payment = debt * max(0.01, (loan_interest_mod + 1) * loan_base_interest) / 30`；`max_loan = max(0, (tax_base + national_bank) * (max_loan_mod + 1))`；`can_take_loans`；
+- **投资与银行**：`investment_pool_investment_per_day = 0.25`（`economy_constants.hpp`）；`*_greed = 0.1`（:75-78）；`market_savings_target = 1e6`；`run_private_investment`（`economy.cpp:2666`）；`update_private_consumption`（:2255）、`update_national_consumption`（:2279）；
+- **破产**：`go_bankrupt`（`economy.cpp:6737`）；`sanity_check`（`:132`）**函数体全部被注释掉**（空函数）——调试卫兵已失效；
+- **GDP**：`gdp::value_nation_adjusted` 每季度写 `gdp_record`（`economy.cpp:5900-5907`），`gdp_history_length = 128`。
+
+### 3.7 贸易路线与物流（supply route）
+
+**贸易路线**（`src/economy/economy_trade_routes.cpp`）：
+- 交易者区间模型注释（`:148-163`）：`x = (2*EARN - SPEND) / (2*EARN)`，`2*(x - 0.5) = (EARN - SPEND)/EARN`；
+- `trade_route_compute_change_multiplier`（`:165-212`）：`hard_limit = transport_availability`，`soft_limit = expected_sell * expected_buy`，`change_multiplier = clamp((hard - 0.9)/0.1) * … * budget 因子`；
+- `trade_route_compute_decay`（`:214-257`）：`decay = clamp(0.5 + hard * soft * budget_scale, 0.99, 1)`；
+- `trade_route_compute_next_volume`（`:260-312`）：`diff = 2*(earn - pay)/(min + earn)`，`change = 0.01 * (0.1 + 0.001 * vol) * diff`；
+- `update_trade_routes_volume`（`:780-892`，`execute_parallel_over_trade_route`，遍历 commodity，判定禁运/封锁/关税生效）；
+- `update_trade_routes_consumption`（`:894`）；`fill_trade_buffers`（`:1244`）；
+- 常量：`trade_transaction_soft_limit = 1000`、`min_trade_expansion_multiplier = 0.15`、`trade_demand_satisfaction_cutoff = 0.7`、`trade_dividends_rate = 0.001`、`production_dividends_rate = 0.05`（`economy_pops_constants.hpp`）；
+- **市场距离**（`src/economy/trade_network.cpp`）：
+  - 常量：`world_pop_1836 = 245494464`、`CLASSIFIER_BIG = 500000`、`CLASSIFIER_SMALL = 250000`、`london_to_ny = 3500`、`havana_to_pac = 1600`、`london_pop = 600000`、`ny_pop = 900000`、`havana_pop = 250000`、`pac_pop = 160000`（`:44-52`）——**用 1836 年的历史城市人口作为标定常数**；
+  - `recalculate_markets_distance`（`:95-197`）：`parallel_for` over market 设 `max_throughput = 100 + 8000*naval_base + 1000*railroads + pop/50`（`:112`）；`execute_parallel_over_trade_route` 重算 `distance_km`；陆地权 `distance * max(0.1, 1 + local_terrain_mod)`（`:179`），河 `0 mod`（`:175-177`）；
+  - `generate_sea_trade_routes`（`:294`）；每月 1 日执行（`system_state.cpp:5417-5430`）与 7 月再算（:5457）。
+- **物流供给管线**（`src/logistics/logistics.cpp`，`update_supply_routes_daily` :1969-3072；设计见 `docs/feature_logistics.md` 43 行）：
+  - 概念：政府库存是市场本地的（不跨市场调拨）；supply route 有 throughput/volume、efficiency/loss、pathing 规则；
+  - 11 步（STEP 1-11）：`:1985-2234` 清缓冲（`parallel_for(0,16)`）→ `:2236-2281` 串行倒序删 route/path 并 compact → `:2282-2369` `military::parallel_for_each_unit` + `economy::parallel_for_each_construction` 找最近 stockpile → `:2370-2546` `parallel_invoke` 分优先级桶 → `:2547-2651` goods satisfaction → `:2652-2726` 调度过期路径 → `:2727-2784` 天数计数 + 应用 throughput（`static std::vector<std::vector<supply_route_path_id>> path_batches` :2733）→ `:2785-2815` 分批路径更新 → `:2816-2826` → `:2827-2874` 扣库存 → `:2875+` 提交运输；
+  - 入口声明在 `src/logistics/logistics.hpp:149`，`schedule_*_supply_path_update`（`:98-111`）。
+
+### 3.8 建设、铁路与基建
+
+`src/economy/construction.cpp`（1685 行）与 `economy_templates.hpp`：
+- `advance_constructions_progress`（`:1181-1214`）：`parallel_for_each_construction`；`goods_progress = purchased / total`；当 `goods_progress > construction_days_progress` 时 `++construction_days`；
+- `resolve_constructions`（`:1216` 起，串行）：cheats instant_army/navy/industry；完工创建 army/regiment/regiment_source；**铁路完工** → `province_set_advanced_province_building_max_private_size(local_cities_and_towns, +2000)`；`state.railroad_built.store(true, release)`（`:1330`）；**海军基地** → `+5000 civilian_ports` / `+5000 towns`（`:1318-1325`）；通知 `notification::post`（`:1279, 1300, 1336, 1346, 1356, 1381`）；
+- `parallel_for_each_construction`（`economy_templates.hpp:147`）；
+- 成本函数：`for_each_new_factory` / `for_each_upgraded_factory`（`:11-55`）：成本含 `(2 - admin_eff)` 或 `pop_factory_mod` 乘 `factory_mod`，refit 折扣 `alice_factory_refit_cost_modifier = 0.1`；
+- `get_estimated_state_stockpile_purchase_price`（`:158`）：`price * goods * percentage_weight * (actual_probability_to_buy if capped)`；
+- 建设常量：`alice_province_building_build_time_mult = 0.1`、`alice_factory_build_time_mult = 0.1`；`factories_per_state_required_city_size = 60000`（`economy_constants.hpp`）；
+- 日程：每日 `advance_constructions_progress`（`system_state.cpp:5209`）→ `resolve_constructions`（:5211）；
+- 6 月/5 月：`update_factory_types_priority` 等（`system_state.cpp:5442-5457` 区域；具体 5 月 `prune_alliances`、`update_factory_types_priority`，7 月再 `update_influence_priorities`+`recalculate_markets_distance`）。
+
+### 3.9 经济更新频率速查
+
+| 频率 | 任务 | 锚点 |
+|---|---|---|
+| 每日 | 整条 `daily_update`（§3.1） | `economy.cpp:2923` |
+| 每日 | `update_employment`（在主 tick 的 `parallel_for(0,15)` 内） | `system_state.cpp:5169` |
+| 每日 | `advance_constructions_progress`、`resolve_constructions` | `system_state.cpp:5209-5211` |
+| 每日 | `logistics::update_supply_routes_daily` | `system_state.cpp:5207` |
+| 每 16 天 | `median_price_slow` + `price_record` | `economy.cpp:5886-5898` |
+| 每季度（3/6/9/12 月 1 日） | `quarterly_pulse`；GDP 记录 | `system_state.cpp:5426-5442` 区间；`economy.cpp:5900-5907` |
+| 每月 1 日 | `recalculate_upper_house`、`update_influence_priorities`、`generate_sea_trade_routes`、`recalculate_markets_distance` | `system_state.cpp:5417-5430` |
+| 每月（按日摊派 switch(day 1..31)） | 月度任务 | `system_state.cpp:5274-5413` |
+| 每年 1 月 | `yearly_pulse`、`prune_alliances` 等 | `system_state.cpp:5457` 区域、`:5417` 区域 |
+| 每年 4 月（偶数年） | `remove_small_pops`（<20） | `system_state.cpp:5442` |
+| 每年 7 月 | `update_influence_priorities`、`recalculate_markets_distance` | `system_state.cpp:5457` |
+| 每月第 1 周（`day_of_week==6`） | `update_modifier_effects` | `system_state.cpp:5266-5271` |
+| 开局一次 | `initialize` + `presimulate`（730 天） | `economy.cpp:1164`、`:1051-1070` |
+
+### 3.10 与 `docs/economy_design.md` / `docs/rules.md` 的对照
+
+- `docs/economy_design.md` 已明显过时（“little parallelism is possible”），其有效的两条结论是：**daily update 必须顺序执行**（因为价格、需求、就业的反馈依赖）与**“两个价格”问题**（价格与价格信心分离，见 §3.2 的 `price_confidence`）。
+- `docs/rules.md` 中经济章节（约 475-664、845-1032）描述的是 Vic2 原始规则（循环比率、价格波动 ±0.01、工厂/工匠 1.15/0.85、RGO 供需比 1.05/1.1/0.9、银行隐形货币等）。Alice 的对应实现（§3.2-3.8）在结构上同构，但数值全部参数化（§6.2）。`[推断]` 两者数值细节并不一致，把 `rules.md` 当“观感设计目标”而非“实现规格”更准确。
+
+---
+
+## 4. 多线程与性能
+
+### 4.1 并行原语
+
+- `concurrency::parallel_for(begin, end, lambda)`、`concurrency::parallel_invoke(lambdas...)`、`concurrency::combinable<T>`——接口为 TBB 风格，但**`concurrency::` 的实现不在本仓**（`CMakeLists.txt:489` 仅非 WIN32 链接 `dependency_tbb`；`dependencies/CMakeLists.txt:16` 仅 WIN32 `add_subdirectory(tbb)`）`[实证]` + `[推断]`：Windows 构建用自带实现或 DataContainer 的 CommonIncludes 提供。
+- `ve::` 向量化：`src/common_types/adaptive_ve.hpp`（107 行）给泛型 min/max/select/ceil/abs/constant_value；`ve::apply`、`ve::select`、`ve::compress_mask`；标量扩展 `src/scripting/ve_scalar_extensions.hpp`；`ve::vectorizable_buffer<T,ID>`、`ve::contiguous_tags`/`partial_contiguous_tags`、`ve::tagged_vector`。
+- `parallel_for` 的常见粒度：独立任务用 `parallel_for(0, 6/7/10/15/16)` 把“一小组异构阶段”并行；实体遍历用 `parallel_for(begin, end)` 按 id 切片；市场遍历用 `execute_parallel_over_market`；省遍历用 `ve_parallel_for_each_land_province`（`province_templates.hpp:19-38`，仅 `index < first_sea_province` 的陆地省）。
+- 其余遍历模板（`src/provinces/province_templates.hpp`）：`for_each_province_in_state_instance`（:59-67）、`for_each_market_province_parallel_over_market`（:77-85）、`for_each_nation_owned_province_parallel_over_nation`（:88-95）、`for_each_nation_controlled_province_parallel_over_nation`（:98-105）；军队：`military_templates.hpp:491-510` 的 `parallel_for_each_unit`/`ve_parallel_for_each_unit`；国家：`nations_templates.hpp:163-170` 的 `parallel_for_each_existing_nation`。
+
+### 4.2 并行边界的设计规律（读代码归纳）
+
+1. **按市场并行**（`execute_parallel_over_market`）是经济的主力粒度——市场之内的省、pop、生产共享价格/需求数组，市场之间相互独立。作者在 `update_employment` 注释里明说 “markets are independent... parallel over nations but not over provinces”（`economy_production.cpp:2060-2061`）。
+2. **按国并行**（`for_each_nation_owned_province_parallel_over_nation`）用于只有“国+其省”依赖的任务（补贴 token、行政效率、税率等）。
+3. **按省并行**只在任务完全不触碰共享国级/市场级数值时使用（如 `update_connected_regions` 的 flood-fill 局部、`update_artisan_production` 的 commodity 维度）。
+4. **按 pop 并行**（`execute_parallel_over_pop`）写“每 pop 独立结果”或按 pop 的 buffer；聚合到国/市场时改为“先 buffer、后归约”。
+5. **串行的硬骨头**：工厂就业（`execute_serial_over_factory`）、`resolve_constructions`、`apply_*` 人口落地、战斗结算尾段、AI 决策执行（`take_ai_decisions` 是“并行评估 → 串行执行”）。
+6. **`parallel_invoke` 组合**：`system_state.cpp:5214-5224` 三路（recover_land_org / recover_naval_org / repair_ships）；`system_state.cpp:5135` 主逻辑 与 `alt_regenerate_from_pop_data_daily` 两路；`logistics.cpp:2370-2546` 分桶；`system_state.cpp:5430` 附近还有 `parallel_invoke` 组合每日任务。
+7. **`combinable` 聚合 → 排序 → 串行执行**：
+   - `ai.cpp:33-100` `take_ai_decisions`：32 个块按日轮转（注释 `:41-42` 说分日逻辑被注释掉了），`combinable<vector<pair>>` 收集各线程决策，排序后串行执行；
+   - `events.cpp:523-600` `update_events`：`block_index = date.value & 31`，`combinable` 收集触发的 free national/provincial events，`rng::get_random(state, uint32_t((i<<1) ^ n.index()))` 保证确定性，排序后串行 `trigger_national_event`；
+   - 这是“并行评估、串行提交”的标准确定性模式。
+
+### 4.3 确定性并行中的随机数
+
+- `rng::get_random(state, value_in)` 用 Philox4x32（`prng.cpp:8-18`），计数器含 `current_date.value`；调用方传入“实体标识 + 场景盐”（如迁移 `(p.index() << 2) | 1`、`| 2`、`| 3`、事件 `(i<<1) ^ n.index()`）。
+- 效果：线程划分方式变了，随机数结果不变。**但前提是“同一实体每天调用的随机值序列长度”不能依赖并行调度**——因此必须串行/排序后执行（见 §4.2.7）。
+- `[推断]` 全仓没有全局可变的 PRNG 状态，这是它能安全并行评估的根本。
+
+### 4.4 两阶段缓冲与“今日输入冻结”
+
+由 `update_employment`（gradient → buffer → 串行 apply）与 POP 每日更新的 A/B/C 三阶段推广出的通用模式是：
+
+```
+旧数据（只读）→ 并行计算（写 per-entity buffer 或 dcon scratch）
+→ 串行归约/校验 → 并行或串行 apply 回实体
+```
+
+对应地，几乎所有“今日只算一次”的前置量（needs_costs、demand、市场出清 prob、模型权重）都固定在管线前段，后段不再回读被修改的值。
+
+### 4.5 已知/可疑的数据竞争与并发隐患清单
+
+> 下表“等级”为本文按影响估计：**高**=可能产生错误结果或崩溃；**中**=依赖隐式时序或罕见路径；**低**=可疑但影响有限。除标注 `[实证]` 外均为 `[推断]`（未运行复现）。
+
+| # | 隐患 | 锚点 | 证据 | 等级 |
+|---|---|---|---|---|
+| 1 | **SPSC 队列被并行内投递**：`update_land_battles` 的 `parallel_for` 里调用 `notify_on_new_land_battle` → `notification::post` → `state.new_messages.try_emplace`（单生产者队列）；海战同理。若同日产生多个新战斗（同一线程池多生产者）即踩踏 | `military.cpp:8044-8057` → `:7974/:8003` → `notifications.cpp:13`；`military.cpp:8578-8594` → `:8483/:8514` | `[实证]` 调用链，`[推断]` 触发 | 高 |
+| 2 | **非原子 float 在 `parallel_for` 内累加**：`ui_state.last_tick_investment_pool_change += investment` | `economy_pops.cpp:682-702`（约 `:690-694`）；字段 `src/gui/ui_state.hpp:196` | `[实证]` 语句；`[推断]` 竞态 | 中（UI 显示值，非模拟核心） |
+| 3 | **dcon scratch buffer 隐式复用契约**：没有任何断言/锁保护 “buffer 1 此刻没人在用”；约定只存在于注释 | `economy.cpp:978`、`:1839-1841`、`:1922-1928`；`construction.cpp:962`；`logistics.cpp:43-60`；`dcon_generated.txt:4796-4814` | `[实证]` 注释 + `[推断]` | 高（改并行就爆） |
+| 4 | **函数内 `static` 缓冲被“假定串行”**：`system_state.cpp:4958-4965`、`economy.cpp:279-281`、`:3335`、`:5427-5435`、`economy_pops.cpp:973-984`、`:1696-1699`、`politics.cpp:767-768`、`ai.cpp:1961` 起、`province.cpp:111`/`:162`、`trade_network.cpp:117`、`logistics.cpp:2733`、`demographics.cpp:3917`、`economy.cpp:1828`/`:1911` | `[实证]` | 中——只要这些函数被两个线程同时调用就坏了；目前调用点都在串行段，属于“靠纪律” |
+| 5 | **`parallel_invoke(main, alt_regenerate_from_pop_data_daily)` 并发读旧 `demographics`**：主逻辑（`economy::daily_update` 等）读旧 demographics，同时 alt 分支 `alt_regenerate_from_pop_data_daily` 只写 `*_alt`；但 `alt_mt_regenerate_from_pop_data` 会遍历 pop 并读其属性，而主逻辑同日是否改 pop？ | `system_state.cpp:5135`、`:5505-5510`；`demographics.cpp:924-1470`、`:2038` | `[实证]` 结构；`[推断]` 风险 | 中——设计意图安全（一读一写另一份），但 `demographics_alt` 的写者不止一人 |
+| 6 | 作者自己在注释里标记的“潜在 OOS”（out-of-sync）：`estimate_diplomatic_income`（“potential OOS in subject_payments (if parallelizing over nations while changing tax levels)”）、`estimate_daily_income_ai`、`fill_trade_buffers` 的 TODO、`update_factories_production` 的 “could be done in parallel over markets???”、`advanced_province_buildings.cpp:315` 的 TODO | `economy.cpp:6233`、`:6451`、`:5084`；`economy_production.cpp:1703`、`:1798-1799`、`:1831` | `[实证]` | 中——**这些是作者亲手标出的“还不能并行”清单**，迁移时要读 |
+| 7 | **`update_rgo_profit` 修改 nation 值**（`#CAUTION# changes nation values!`），若外层按商品并行而多个省同国就会同国竞态 | `economy_production.cpp:1852`；调用 `economy.cpp:4679` | `[实证]` 注释 | 中 |
+| 8 | 战斗并行段内写 `army/navy` 的 `dig_in`、front line、reserves 等，但每场战斗索引独立：`parallel_for(0, isize)` 按 land_battle 分片 | `military.cpp:8044-8181` | 结构安全 `[推断]` | 低 |
+| 9 | `land_battle_process_line_damage` 的 `accumulate_line_damage` lambda 是否写共享 `land_battle` 之外的数据（`war_exhaustion` 在全量 apply 后才加） | `military.cpp:7472` 起；`apply_regiment_damage` 串行 `:6980-7050` | `[实证]` 串行 apply | 低 |
+| 10 | `notification::post` 也从串行代码调用（建设完工、事件）：单生产者假设只在“串行阶段”成立 | 见 #1 | `[实证]` | 中 |
+
+**结论**：作者用三条纪律维持并行安全——（a）“并行只读、串行写关系”；（b）“聚合用 buffer 后归约”；（c）“scratch buffer 命名 + 注释约定”。纪律没有被类型系统/调试断言强化，因此 #1、#3 是两个真正的“纸面契约”破口。
+
+### 4.6 性能热点与分配点（源码可见）
+
+| 热点 | 锚点 | 说明 |
+|---|---|---|
+| `merge_sort` 每次 `new element_type[rng_size]` | `container_types.hpp:352-413` | 每 tick 被 AI/事件使用，可改成线程局部复用缓冲 |
+| `median_price_slow` 每次新建 vector 并排序所有市场价 | `economy_stats.cpp:287-300` | 16 天一次 |
+| 贸易矩阵 `nation × nation` 平方循环 + 4 张 `unordered_dense::map` | `economy.cpp:3121-3264` | 仅在 `trade_route_cached_values_out_of_date` 时；国数一多就是 O(n²) |
+| `recalculate_markets_distance` 全市场×路线 | `trade_network.cpp:95-197` | 每月两次 |
+| A* 路径：`thread_local` 的 `open_queue`、`path_node_heuristic` 向量 + `memset` 重置 | `province_templates.hpp:174-210`、`:474-477` | 避免每次分配；注意是 `thread_local` 而非 static，正是为并行准备 |
+| 连通区 flood-fill 用 `static std::vector<dcon::province_id> to_fill_list`（TODO 自注 “better allocator”） | `province.cpp:111`、`:162` | 串行调用 |
+| 人口聚合数组 `demographics` 高基数 float 全量 | §2.2 | 内存大户；`extra_demo_grouping = 8` 把并行按 8 组切 |
+| 每 pop 一个堆 `vector` 的 `ideology_buffer`/`issues_buffer` | `demographics.hpp:131`、`:139` | 30 万 pop 时分配数量巨大 |
+| 单位 `supply_values::supply_path` 的 `std::vector<province_id>` | `military_state_containers.hpp:10` | 少数 per-unit 动态数组 |
+| `trade_route_compute_*` 每路线×commodity | `economy_trade_routes.cpp:165-312` | 按 `execute_parallel_over_trade_route` 并行 |
+
+### 4.7 每日主 tick 全调度表（`system_state.cpp:4937-5570`）
+
+| 顺序 | 动作 | 行 | 并行 |
+|---|---|---|---|
+| 0 | `current_date` +1 | :4940 | — |
+| 1 | `diplomatic_message::update_pending` | :4951 | — |
+| 2 | 静态人口缓冲准备 | :4958-4965 | — |
+| 3 | POP 计算 7 项（ideology/issues/promotion/assimilation/internal/colonial/immigration） | :4969-5030 | `parallel_for(0,7)`，按日交错 |
+| 4 | POP 应用（ideology/issues/militancy/consciousness/growth，清迁移计数） | :5033-5086 | `parallel_for(0,7)` |
+| 5 | 串行 apply type_changes / assimilation / migrations | :5088-5118 | 串行 |
+| 6 | `fixup_state_only_pops<false>`、`remove_size_zero_pops` | :5120-5122 | 串行 |
+| 7 | 网络模式 `regenerate_from_pop_data_daily` | :5128-5129 | 串行（MP） |
+| 8 | `parallel_invoke(主逻辑, alt_regenerate_from_pop_data_daily)` | :5135 | 两路 |
+| 8a | 主逻辑内 `parallel_for(0,15)`：15 项（见下） | :5137-5195 | 15 路 |
+| 8b | `apply_daily_attrition` | :5196 | |
+| 8c | `update_movement` | :5198 | |
+| 8d | `economy::daily_update` | :5200 | 内部并行（§3.1） |
+| 8e | `logistics::update_supply_routes_daily` | :5207 | 内部 16 路等 |
+| 8f | `advance_constructions_progress`、`resolve_constructions` | :5209-5211 | 前者并行、后者串行 |
+| 8g | `parallel_invoke` 三路：recover_land_org / recover_naval_org / repair_ships | :5214-5224 | 三路 |
+| 8h | 攻城 → 海战 → 陆战 | :5225-5227 | 战斗内部并行 |
+| 8i | `advance_mobilizations`、`update_colonization`、`update_cbs`、`culture::update_research`、工业/军事分数、排名、列强、影响力、危机、选举 | 其后至 :5255 前 | 各自 |
+| 8j | `if (current_date.value % 4 == 0) ai::update_ai_colonial_investment` | 约 :5250 | |
+| 8k | 军事 AI：`alice_eval_ai_mil_everyday`（默认 0.0）决定是否每日 `make_defense`/`make_attacks`/`update_ships` | :5255-5259 | 并行 over nation |
+| 8l | `take_ai_decisions`；`update_events` | :5260 后 | combinable 并行评估 |
+| 8m | 每月第 1 周（`day_of_week == 6`）`update_modifier_effects` | :5266-5271 | |
+| 8n | `switch(day 1..31)` 月度摊派 | :5274-5413 | |
+| 8o | `apply_regiment_damage` | :5415 | 串行倒序 |
+| 8p | 每月 1 日：1 月 `recalculate_upper_house`/`update_influence_priorities`/`generate_sea_trade_routes`/`recalculate_markets_distance`；4 月偶数年 `remove_small_pops`；5 月 `prune_alliances`/`update_factory_types_priority`；7 月 `update_influence_priorities`+`recalculate_markets_distance`；10 月 `yearly_pulse`；3/6/9/12 月 `quarterly_pulse` | :5417-5457 | |
+| 8q | `general_ai_unit_tick`、`update_ai_campaign_strategy`、`run_gc`、`blackflag`、`daily_cleanup`、`update_connected_regions` | :5460-5493 | |
+| 8r | province / nation `update_cached_values` | :5494-5495 | |
+| 9 | 单人：`swap_demographics_demographics_alt` + `alt_demographics_update_extras` | :5505-5509 | 三路并行 |
+| 10 | Lua `lua_on_daily_tick` | :5514-5522 | |
+| 11 | `player_data_cache` 记录 | :5528-5541 | |
+| 12 | autosave | :5553-5568 | |
+
+`parallel_for(0,15)` 的 15 项（`:5137-5195`）：`ai::refresh_home_ports`、research_points、land_unit_average、ship_scores、naval_supply_points、recruitable_regiments、total_regiment_counts、**update_employment**（:5169）、admin efficiency + rebel org、daily_leaders_update、party_loyalty、flashpoint_tension、ticking_war_score、dig_in、blockade_status。
+
+### 4.8 主循环与 UI 线程握手
+
+`game_loop()`（`system_state.cpp:5701-5750`）：速度常量 `{0, alice_speed_1..4}`；轮询 15ms sleep；host 走 `command::advance_tick`；每 tick 前后一把 `ugly_ui_game_interaction_hack`（`:5716`、`:5741`）；`start_logger_thread`（`:5689`）启动日志线程消费 `ConcurrentQueue`；UI 线程 `ui_cache::process_update`（`system_state.cpp:686-740`）在 `ui_cache` 线程跑，靠 `ui_cached_vector` 的 try_lock 与 `game_state_resetting_lock` 与游戏线程解耦。设计文档 `docs/game_loop_basics.md` 描述了 `actual_game_speed.acquire/release` 与 `game_state_updated.exchange(acq_rel)` 的握手。
+
+### 4.9 并发设计的可迁移总结
+
+- 该项目的并行度建立在“**世界被切成互不共享的可变小格（market/province/nation）+ 少量只读全局**”之上；
+- 没有锁、没有原子化的 per-cell 锁——全靠粒度与阶段划分；
+- 代价：跨格汇总必须显式 buffer + 归约，代码里到处是“阶段标记 + buffer 命名”的仪式；
+- 换来的是：几乎线性扩展的每日经济 tick 与确定性的 MP。
+
+---
+
+## 5. `docs/rules.md` 关键规则摘要（1850 行逆向笔记）
+
+**性质提醒**：`docs/rules.md` 是 Vic2 行为的逆向笔记，行文频繁出现 “I think / maybe / possibly”，句式多为假设；它不是 Alice 的实现规格，本文摘要用于理解“Alice 想模仿什么”。以下按主题归纳（行号为 `docs/rules.md` 的大致区间；引用时建议以原文为准）：
+
+1. **经济循环（≈:183-337、:475-664、:845-1032）**
+   - 价格：每轮有 ±0.01 档的循环调整、供需比驱动；商品买卖按“先到先得+概率”；
+   - 工厂：内部利润率、就业调整速度、关闭与删厂条件；工匠有 1.15/0.85 档产出/需求波动；RGO 供需比 1.05/1.1/0.9 档；
+   - 银行“隐形货币”：国家借贷并非真实资金转移；
+   - 贷款利息、破产条件。
+2. **POP（≈:1033-1232）**
+   - 月度更新：成长、迁移、晋升、同化；好战、觉醒、识字率、意识形态、议题的更新方向与“影响量”清单；生活需求不满导致的饥荒死亡。
+3. **政治（≈:1233-1272）**
+   - 选举、上院按人口权重投票、改革条件（`can_enact_*_reform` 对应物）、政党忠诚、国家焦点。
+4. **军事与战争（≈:664-845 与后续）**
+   - CB 制造、宣战/停战、盟友加入、和谈与 15 种 `po_*` 战争目标、战争分数、动员、征服、围城表、陆战/海战、补给上限、单位日更、月补员、修船、月损耗、移动、编制；
+   - 叛乱：运动 radicalism、镇压、叛军成立、胜率、省份叛离、叛军胜利。
+5. **事件（≈:1330+ 区域）**
+   - quarterly/yearly pulse 在 1–90/1–365 天内均匀分布；随机事件每日检查；省事件倍率 2；最大触发次数；
+   - Alice 实现对应 `events.cpp:523-600`（32 块按日）、`alice_max_event_iterations = 8`。
+6. **其它**
+   - 科技/发明、分数排名、列强/影响力、危机、殖民、外交、犯罪、月度关系调整、plurality 等。
+
+**可用性评估**：适合做“**设计意图目录**”（系统有哪些规则、规则之间如何互相牵制），不适合做数值参考。项目里真正自洽的数值来源是 `src/parsing/defines.hpp` 的 `alice_*` 与 `economy_constants.hpp` / `economy_pops_constants.hpp` / `military_constants.hpp`。
+
+---
+
+## 6. 关键数据结构字段表与常量表
+
+### 6.1 核心实体字段速查（schema 行号见 §1.6 / §2.1）
+
+| 实体（storage） | 关键字段 | 备注 |
+|---|---|---|
+| `pop`（compactable 300000） | size、savings、uconsciousness、umilitancy、uliteracy、uemployment、satisfaction、udemographics[]、dominant_ideology、dominant_issue_option、is_primary_or_accepted_culture、poptype、religion、culture | 量化见 §2.1；id 不稳定 |
+| `province`（contiguous） | owner / controller、building_level[5]、current_modifiers(vector_pool 90000)、demographics/demographics_alt、labor_{price,supply,demand,expected_pb,actual_pb,expected_ps,actual_ps}、pop_labor_distribution、tax_base_{poor,middle,rich} | 另有 bitfield 标志（is_overseas 等） |
+| `market`（erasable 6000） | supply/demand/intermediate_demand/consumption/stockpile/government_stockpile、price、price_confidence、expected_/actual_probability_to_{buy,sell}、aggregated_{demand,supply}_history、life_needs_costs、gdp、pop_investments | 每商品一列 |
+| `nation`（erasable 2000） | demographics/demographics_alt、poor/middle/rich_tax、treasury、debt、national_bank、subsidy_token_total、commodity_float_buffer_1..3、unit_supply_and_build_commodity_float_buffer_1..3、global_flag_variables、nations_by_rank | 预算/税/补贴/缓冲 |
+| `factory`（erasable 100000） | size、employment（三类）各 float、factory_bank、production type | 串行就业更新 |
+| `trade_route`（compactable 80000） | volume、distance_km、max_throughput、各 commodity 中间量 | 每路线×commodity |
+| `land_battle`（erasable 1000） | attacker/defender front/back line `array<battle_regiment, 30>`、reserves `vector_pool{5000}`、start_date、dig_in、war | 每 5 天结算 |
+| `regiment`（erasable 32000）/`army`（8000）/`navy`（10000） | unit_variable_stats、organization、strength、supply_values(`supply_path` vector)、mobilization_order、ship flags | `unit_priority` low/normal/high |
+| 其它 | `local_market`（compactable 6000，unique-unique）、`province_adjacency`/`nation_adjacency`、`state_instance`（swappable demographics） | |
+
+### 6.2 常量表（按文件）
+
+**`src/economy/economy_constants.hpp`（82 行）**：
+`factories_per_state_required_city_size = 60000`；`stockpile_targets_demand_mult = 0.05`；`stockpile_to_supply = 1/365/3`；`stockpile_spoilage = 1/3650`；`stockpile_expected_spending_per_commodity = 1000`；`market_savings_target = 1e6`；`trade_transaction_soft_limit = 1000`；`subsistence_factor = 5`；`payouts_spending_multiplier = 10`；`investment_pool_investment_per_day = 0.25`；`*_greed = 0.1`（:75-78）；`government_stockpile_spoilage = 0.001`；`price_history_length = 256`；`gdp_history_length = 128`；`unit_reinforcement_demand_divisor = 28`；`merchant_cut_foreign = 0.05`；`merchant_cut_domestic = 0.001`；`trade_goods_lost_per_km = 0.01/6000`；`min_trade_expansion_multiplier = 0.15`；`trade_demand_satisfaction_cutoff = 0.7`；`base_qol = 0.75`（:50）。
+
+**`src/economy/economy_pops_constants.hpp`**：`trade_dividends_rate = 0.001`、`production_dividends_rate = 0.05`、`market_tax = 0.00001`。
+
+**`src/economy/price.hpp`**：商品 speed 0.02/smoothing 0.0075/fast×200；劳动 speed 0.02/smoothing 1/fast×100；价格范围 [1e-12, 1e12]。
+
+**`src/parsing/defines.hpp` 的 `alice_*`（默认值，文档见 `docs/extensions.md:478-544`）**：
+
+| 分类 | 关键项 |
+|---|---|
+| 需求/消费 | `alice_lf_needs_scale=4.0`、`alice_ev_needs_scale=1.0`、`alice_lx_needs_scale=1.0`、`alice_needs_scaling_factor=200000`、`alice_needs_lf_spend=0.05`、`alice_needs_ev_spend=0.45`、`alice_needs_lx_spend=0.50`、`alice_need_drift_speed=0.0001`、`alice_sat_delay_factor=0.1` |
+| 就业/工厂 | `alice_factory_per_level_employment=10000`、`alice_rgo_per_size_employment=10000`、`alice_factory_refit_cost_modifier=0.1`、`alice_factory_build_time_mult=0.1`、`alice_province_building_build_time_mult=0.1` |
+| 投资/储蓄 | `alice_invest_capitalist=0.25`、`alice_invest_aristocrat=0.0125`、`alice_invest_middle=0.0125`、`alice_invest_farmer=0`、`alice_save_capitalist=0.01`、`alice_save_aristocrat=0.01`、`alice_save_middle=0`、`alice_save_farmer=0` |
+| POP 动态 | `alice_ideology_base_change_rate=1.0`、`alice_militancy_decay=0.015`、`alice_max_starvation_degrowth=0.0012`、`alice_overseas_mil=0.035`、`mil_ideology=-0.1`（:570） |
+| 经济预模拟 | `alice_economy_presim_days=730` |
+| 外交/军事 | `alice_substate_subject_money_transfer=40`、`alice_puppet=30`、`alice_reg_move_to_reserve_org=0.1`、`alice_combat_min_dice_roll=0`、`alice_combat_max_dice_roll=9`、`alice_eval_ai_mil_everyday=0.0` |
+| 事件 | `alice_max_event_iterations=8` |
+
+**`src/military/military_constants.hpp`（109 行全文）**：`min_combat_width = 2`（:44）；`naval_battle_distance_to_center = 1000`（×0.1 定点）、`total_distance = 2000`、`speed_mult = 1000`；`river_crossing_modifier = -1`、`strait = -2`；`days_before_retreat = 11`；海军脱战损耗 0.01/月 + 0.02/月；`unit_priority {low=-1, normal=0, high=1}`；`battle_role`/`battle_line` 枚举。
+
+**`src/common_types/constants_dcon.hpp`**：`max_combat_width = 30`（:52）、`max_building_types = 5`（:47）、`max_production_type_bonuses = 6`、`province_building_type {railroad, fort, naval_base, bank, university}`（:44）。
+
+---
+
+## 7. 可迁移到自研 WorldBox-like 的模式
+
+> 前提差异：Project Alice 是“回合 = 日”的 19 世纪大战略，实体量级为 30 万 pop / 数千省 / 数百国。WorldBox-like 是瓦片世界 + 小实体（单位/城市/王国），“天”为 tick。因此下列模式按“是否值得借鉴”排序，并给出适配建议。
+
+1. **列式存储 + 稳定句柄（SoA）**：世界实体全部 SoA（不是 `vector<City>` 的 AoS），句柄即 `id(index, generation)`。Alice 用“contiguous 永不失效 + compactable 需慎缓存”两档；WorldBox-like 建议直接给所有可删实体加 generation，彻底避免 pop_id 问题。借鉴意义：★★★★★。
+2. **“热字段压缩 + 冷字段 float”的字段分级**：Alice 的 militancy/consciousness/literacy/employment 用 uint8/uint16 定标，热循环按向量切片；WorldBox-like 可对“每单位 0–100 的心情/饥饿/士气”用 uint8，对世界规则用 float。
+3. **两阶段更新（compute → buffer → apply）**：所有“会创建/删除/改关系”的变化必须缓冲后串行 apply；并行只做纯计算。这是 Alice POP 系统最值得抄的骨架（§2.3）。
+4. **按日交错（staggered blocks）**：把 30 万实体按 `date` 轮转分批，每天只更新 1/N，既削峰又模拟“异步生活”。WorldBox-like 可直接用 `tick % K` 分批城市/单位。
+5. **子市场独立并行（market-cell 分区）**：Alice 以“市场”为并行单位，市场之间不共享可变数据；等价到 WorldBox 可以是“每个王国/区域独立结算经济与人口，再用贸易层连接”。★★★★★。
+6. **聚合数组（demographics key）**：把“按 pop_type × culture × religion × ideology”的聚合量预计算成数组，供 AI 与修正快速查询。WorldBox-like 可简化为“按种族/职业/宗教的固定小数组”，不必用高基数键。
+7. **单 float 存多段满意度**：用 0–3 的连续量表达“三层需求满足度”，省字段、省内存、平滑过渡（§2.4.10）。可迁移但可读性差，建议配 `get_*` 访问器。
+8. **价格与价格信心分离**：市场同时有“价格”和“对价格的信心”，信心的均值回归防止价格被一次性冲击打飞。★★★★。
+9. **期望概率 vs 实际概率**：需求计划（expected）与实际满足（actual）分离，并做指数平滑（`alice_sat_delay_factor`），是“配给制 + 价格”的廉价替代。★★★★。
+10. **确定性键控 RNG**：Philox/PCG 以 `(seed, tick, entity_id, salt)` 为键，不共享可变状态；并行评估顺序无关。★★★★★（多人/回放必备）。
+11. **combinable → 排序 → 串行提交**：并行评估 AI/事件，结果按实体 id 排序后串行落地，保证确定性。★★★★。
+12. **“并行读旧值、另路写 alt、末尾 swap”**：两个版本 alternation 避免读写冲突（§2.2）。适合有大量“统计聚合”的模拟，但要注意只有一份数据是 authoritative。
+13. **小上限硬编码 + static_assert**：`max_combat_width=30`、ideology ≤ 64、issue ≤ 720、`building_information` 104 字节——在 SIMD/序列化/内存预算里是优点，在 MOD 化里是缺点；WorldBox-like 若做社区模组建议改为配置上限 + 运行期检查。
+14. **define 驱动的可调系数**：所有玩法系数放 `defines`（`alice_*`），源码不写死。★★★★★。
+15. **序列化标签（save/scenario/mp_checksum_excluded）**：给字段标“进存档”“进剧本”“不进校验和”，能把临时缓冲直接登记在 schema 里。★★★。
+16. **热结构位域打包**（`battle_regiment` 8 字节、`ship_in_battle` 16 位 flags）与**定长小数组**（`array<battle_regiment,30>`）：战斗这类被高频扫描的结构受益明显。
+17. **UI 缓存线程 + 快照**（`ui_cache` + try_lock 返回快照）：模拟线程从不等 UI；UI 拿到“最近一次快照”并在更新前用 dirty flag 判断。★★★★。
+18. **A* 等临时容器 `thread_local`**：路径搜索不每次分配。★★★。
+
+---
+
+## 8. 避坑清单（针对借鉴/复刻者）
+
+1. **不要把 `pop_id` 当稳定引用**。Alice 的 pop 是 compactable，跨 tick 需存 `(province, culture, religion, pop_type)`（`docs/accessing_data.md:99-101`）；WorldBox-like 若沿用“删除即 swap”，要么加 generation，要么存不可变复合键。
+2. **单生产者队列的“单生产者”会被并行循环打破**。`SPSCQueue::try_emplace` 在 `parallel_for` 内被调用（§4.5 #1）。任何“并行评估、可能发通知”的代码都必须把通知收集到本地，串行后统一 `post`。
+3. **并行循环里不要做 `float +=`**（§4.5 #2）。要么 `atomic_ref`（Alice 只在 `estimate_directed_immigration` 用了一次），要么 per-thread 累加后归约。
+4. **scratch buffer 的“此缓冲当前空闲”注释不是契约**。给每个缓冲建“使用清单”，或改用 `thread_local`/函数局部；Alice 的 `nation_commodity_float_buffer_*` 体系非常脆弱（§1.7）。
+5. **函数内 `static` 集合 = 隐式“仅串行调用”标记**。给这类函数加 `assert` 或改 `thread_local`；否则某天有人把它挪进 `parallel_for` 就随机坏。
+6. **`update_*` 的调用顺序是语义的一部分**，不是优化。经济管线（§3.1）中价格在末尾更新，所以需求看的是昨日价格；把价格提前会改变反馈环并可能发散。改顺序必须一起改 presim 与测试。
+7. **`parallel_invoke` 两路共享同一批数据时，必须确认只写 alt 或在末尾合并**。`system_state.cpp:5135` 的“主逻辑 + alt_demographics”分工是设计出来的，不是随便能加第三路。
+8. **presim/加速分支会遮蔽正常路径的 bug**。`presimulate` 在 `NDEBUG` 下只跑 2 步（`economy.cpp:1051-1070` 附近），所以 release 构建根本不会暴露 730 步预模拟里才出现的数值问题；同理 `alice_economy_presim_days` 只用于 debug。
+9. **空的安全检查最危险**：`sanity_check` 的函数体被整体注释掉（`economy.cpp:132`），别误以为它有校验。
+10. **定容/位域/`memcmp` 的 padding 陷阱**：`fixed_size_vector` 的比较依赖构造时 `memset` 清零 padding（`container_types_dcon.hpp:333-508`）；位域打包要小心无符号扩展与端序。
+11. **硬上限（64/720/30/5/6）在任何“MOD/扩展”场景下都会变成事故**；要么 assert+文档，要么动态化。
+12. **“已死容器”不要误用**：`fixed_size_vector` 全仓无调用点（§1.5）；不要把它当“官方推荐容器”。
+13. **每次 `merge_sort` 都堆分配**（`container_types.hpp:397` 附近），`median_price_slow` 每次新建 vector 排序（`economy_stats.cpp:287-300`）；在热循环里复刻这两种写法会触发分配压力，WorldBox-like（可能用托管语言）更应直接复用缓冲。
+14. **交易矩阵 O(nation²)**（`economy.cpp:3121-3264`）在 200 国时约 4 万格×4 张 map；如果 WorldBox-like 的“王国数”可能上千，应换成稀疏表。
+15. **`docs/economy_design.md` 是过时文档**（称“parallelism impossible”）；`docs/rules.md` 是“猜测性逆向笔记”。引用文档时先核对代码。
+16. **不要在 `parallel_for` 里读写 `dcon` 的同一对象列**，即使“看起来每个省都独立”：同一个 nation 的 `tax_base`、同一个 market 的 `needs_scale` 都是共享列。Alice 的 `for_each_nation_owned_province_parallel_over_nation` 保证“同一国同一线程”，用的是“按国分组”的遍历模板而不是裸 `parallel_for`（§4.2）。
+17. **输入冻结**：`pop get_savings()` 在 `daily_update` 里被 `income_buffer` 多处读，若中途某个并行段改了 savings，后面读到的就是新值——Alice 通过“收入汇总在收入阶段、税在税阶段”来保证；新加逻辑要确认自己在哪个阶段。
+18. **`expected` 与 `actual` 同时更新时先算 ratio 再写**，否则会读到已更新的另一侧（§3.4 的价格信心、§3.2 的 `price_ratio` 都是先把 current/next 存下再写）。
+19. **不要给一个市场内并行的同时再并行省**（嵌套）；Alice 的并行扇出固定为“外层任务级 parallel_for → 内层函数自己决定”，没有嵌套并行，以免 TBB 过度分包。
+20. **`ui_cache` 的 try_lock 返回 optional**：拿不到快照时 UI 必须容忍“这一帧没数据”，不要退化成阻塞锁。
+
+---
+
+## 9. 未验证项与后续调查建议
+
+- `concurrency::parallel_for` 的实际实现与调度策略不在本仓（`CMakeLists.txt:489` 只对非 WIN32 链接 TBB）`[推断]`；因此“Windows 上并发行为与 Linux 是否一致”未验证。
+- `USE_LLVM` 路径（意识形态/晋升的 LLVM 函数）未阅读；仅确认 `CHECK_LLVM_RESULTS` 存在。
+- `update_issues`/`update_ideologies` 的“按日交错”具体轮转公式仅从调用结构与 `offset` 参数推断，未逐行核对其 `if (day % N)` 条件（`[推断]`）。
+- `alt_regenerate_from_pop_data_daily` 与主逻辑并行的读写集合只做了结构性阅读（§4.5 #5），未穷举主逻辑中所有读 `demographics` 的点。
+- 战斗系统（`military.cpp` 11450 行）只精读了 `update_land_battles`/`apply_regiment_damage`/`notify_on_*`/`process_line_damage` 入口；海战内部公式、围城表、`update_movement` 与动员未展开。
+- `ai/ai.cpp` 只读了决策汇总与 `take_ai_decisions` 结构；AI 预算/军事策略细节未展开。
+- `terms.hpp`/`terms_pure.hpp` 未读；`politics.cpp` 的选举与改革只核对到 `update_elections`/`recalculate_upper_house`/`can_enact_*` 的行号。
+- `docs/rules.md` 只按主题摘读约 1100 行（1-180、183-337、337-445、475-664、845-1032、1033-1142、1142-1232、1253-1272），剩余约 700 行（事件、殖民、危机等后半部）未逐行。
+- 所有并发隐患均未通过运行/TSAN 复现，等级为文本分析估计。
+
+（全文完）

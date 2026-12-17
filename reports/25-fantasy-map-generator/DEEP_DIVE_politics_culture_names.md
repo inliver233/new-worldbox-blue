@@ -166,6 +166,22 @@ FMG 的领域生成不是"各模块自行调度"，而是声明式管线 `Genera
 
 **历史战争 `rollWars()`（`631-654`）**：每个州权重表 `{War:6, Conflict:2, Campaign:4, Invasion:2, Rebellion:2, Conquest:2, Intervention:1, Expedition:1, Crusade:1}`；开始年 `gauss(year - 100, 150, year - 750, year - 6)`，持续 `gauss(4,5,1, ...)`，80% 命名；`generatePastWars()`（`657-660`）。采样公平性由 `History.pick`（`src/model/story/history-generator.ts:30-49`）的轮转实现，`WARS_PER_STATE=0.6`、`MAX_WARS=20`（`19-20`）。
 
+### 2.5.1 九种关系态的行为速查
+
+| 关系态 | 关税（`defineTariffs` `844-874`） | 外交/战争含义 |
+|---|---|---|
+| Ally 盟友 | 0（自由贸易） | 可被拖入战争（防守方参战）；可结盟 |
+| Friendly 友好 | 0（自由贸易） | 低敌意，不直接宣战 |
+| Neutral 中立 | 基线 0.05（推断：未在 `defineTariffs` 特判） | 默认 |
+| Suspicion 猜疑 | 0.2 | 倾向于升级为 Rival |
+| Rival 敌对 | 0.3 | **可宣战**的必要条件（`741-824`） |
+| Enemy 交恶 | `"embargo"` 禁运（关税最高） | 已决裂，不可再作为"宣战条件"的起点 |
+| Vassal 附庸 | 0（自由贸易） | 不能主动宣战；随宗主参战 |
+| Suzerain 宗主 | 0（自由贸易） | 被拖入附庸的战争 |
+| Unknown 未知 | 未特判 | 远方未接触的默认态 |
+
+**[归纳]** 这张表是"关系态 → 行为"的唯一真相源，非常简单；迁移时若要做"贸易 + 外交"耦合，可以直接照这张表翻译。
+
 ### 2.6 行政区（provinces）
 
 `src/model/political/provinces-generator.ts`（606 行，全文读取）。
@@ -192,6 +208,14 @@ FMG 的领域生成不是"各模块自行调度"，而是声明式管线 `Genera
 | `cells` | 格数 |
 | `area` / `population` | 面积/人口 |
 | `center` / `pole` | 中心格 / 极点坐标 |
+
+**三层行政结构 `[归纳]`**：FMG 的地图行政是 `state → province → burg` 三层，但三者并非严格树：burg 直接挂 `state` 与 `province` 两个指针（`Burg` 36–69 中 `state`、`province` 字段），省与州共享格，因此"一个省里可以有跨省/直属于州的城市"。这种"格归省、点归州"的混合使界面可以同时画省界与城市归属，但也要求编辑操作同时维护两套归属（`seatProvince` 933–943、`adjustProvinces` 1644–1739）。
+
+**荒野省与殖民地**：`provinces.generate`（`238-366`）对没有国家的陆地也用 `isPassable` BFS（`346-361`）划出"野省"（Pirate/Free 等形态）；有母国但位置偏远的定居点则用 `colonyOf`（`toponyms-generator.ts:534-539`）按母国词根命名（`305-312` 前的分支负责生成殖民地名）。这意味着"未宣称的土地"在 FMG 里不是空白，而是"地理上有区划、政治上无归属"的过渡层。迁移时可以照搬：在玩家建国之前先把地块分好组，建立"荒地省"概念，可以减少后期扩张时重排省界的成本。
+
+### 2.6.1 省形态的自增强
+
+`provinces-generator.ts:159-160` 记录：某州用过一种省形态后，下次给该州省份命名时该形态权重 +10。效果是同一国家的大多数省份叫 County/Province，偶尔出现一个 March/District 作为"边区"感；这是用 3 行代码换来的"国家内部制度统一感"。**[归纳] 迁移价值高、成本极低：任何"给对象随机选类型"的地方都可以加"同类上次的选择倾斜"来避免打散。**
 
 ### 2.7 军事（military）
 
@@ -233,6 +257,42 @@ FMG 的领域生成不是"各模块自行调度"，而是声明式管线 `Genera
 | 贸易 | `TradeRoutes.search` `25` | 2 状态 Dijkstra（`land`/`water`） | `WATER_COST 0.2`（`trade-routes.ts:4`） | 否 |
 
 **迁移结论**：这套"以固定预算 + 每格成本/扩张性"的 Dijkstra 扩张是 FMG 可直接搬到 WorldBox-like 的**第一资产**。它的优点是：结果确定（给定 seed + 成本表）、天然连通、自然形成"文化/国家/宗教边界不一致"的有机感。缺点是所有成本都是硬编码常量、没有反馈（一旦地形/人口固定，结果就固定） **[归纳]**。
+
+### 2.11 政治实体的生命周期与一致性维护
+
+FMG 的州不是"只增不减"的：地图编辑和生成器都通过一组**受控操作**改动它，每一步都要维护邻接、省归属、外交关系与事件引用。以下按函数职责归纳（具体内部分支以源码为准）：
+
+| 操作 | 入口 | 主要职责 | 关联的事件/联动 |
+|---|---|---|---|
+| 立国 | `add` `1250-1264`、`found` `1267-1328` | 新建州、设首都、注册到 map | 写 `Events`（探索/建立类） |
+| 并入 | `merge` `1361-1412` | 源州格划入目标、首都降格、省改属、统计合并 | `Events.remapStates`（`events.ts:292-324`）+ `logAnnexation` `1415-1426` |
+| 删除 | `remove` `1331-1358` | 清除州、重分配格/邻接 | 依赖事件层 `remapStates` 清引用 |
+| 降为省 | `demoteToProvince` `1444-1470` | 小国/飞地 -> 省 | 省列表 + 事件 |
+| 改格集合 | `setCells` `1617-1641` | 重算 `cells.state` | 需重算 minimize |
+| 省界重建 | `adjustProvinces` `1644-1739` | 保证每省连通、省界对齐 | 性能热点（§9 #14） |
+
+**一致性设计**：FMG 用"单写入者 + 显式修复函数"而不是事务：所有对 `pack.events` 的修改走 `Events.add/update/remove`，所有对州的批量改动配 `recalculate()`（`1241-1247`）与 `Events.remapStates`。**[归纳] 这与事件系统的 `auto` 标记、`repair`（`events.ts:355-385`）配合，形成"能自愈的存档"**：位置错的战场会被 `relocateBattles`（`388-398`）挪走，进行中的战争会被 `closeOngoing`（`401-405`）收尾，缺参战方的会被 `validate`（`703-735`）判无效。
+
+**迁移建议**：自研若坚持"编辑即事务"，可以没有这些 repair；但只要有"玩家/AI 删并国家"的操作，就一定要**有事件引用重映射表**（stateId、burgId、cultureId、religionId 四张），否则历史文本会指向不存在的实体 **[归纳]**。
+
+### 2.12 参数速查表（政治/经济/军事）
+
+| 参数 | 默认/范围 | 定义位置 | 作用 |
+|---|---|---|---|
+| `cultures.limit` | 12（随机 `gauss(12,3,5,30)`） | `options-model.ts:108-112`、`280-297` | 文化数量上限 |
+| `states.limit` | 18（随机 `gauss(18,5,2,30)`） | 同上 | 国家数量上限 |
+| `states.sizeVariety` / `cultures.sizeVariety` | 4（随机 `gauss(4,2,0,10,1)`） | 同上 | 扩张性 `expansionism = rn(random*variety+1,1)` |
+| `growthRate` | 1（随机 `rn(1+random,1)`） | 同上 | 州与文化共享的扩张预算倍率 |
+| `provinces.ratio` | 20（随机 `gauss(20,10,20,100)`） | 同上 | 每 100 burg 对应省数（`provinces.generate` `147`） |
+| `religions.limit` | 6（随机 `gauss(6,3,2,10)`） | 同上 | 组织宗教上限 |
+| `burgs.limit` | 1000（= `AUTO_BURG_LIMIT`） | `options-schema.ts:34` | 城镇数量上限 |
+| `TRIBAL_DEVELOPMENT` | 12 | `states-generator.ts:190` | 低于此发展度用部落形态 |
+| `DEFAULT_TAX_BY_FORM` | 见 §2.4 表 | `states-generator.ts:199-205` | 见 §2.4 |
+| `SIZE_CORRUPTION` / `DIVERSITY_CORRUPTION` | 15 / 10 | `states-generator.ts:216-218` | 腐败修正 |
+| `UPKEEP_COST` / `MIN_UPKEEP` / `EQUIPMENT` | 20 / 0.05 / 0.365 | `military-generator.ts:53-59` | 军团维持/装备 |
+| `FRONT_DEPTH` / `RESERVE` / `REACH` / `REGIMENT_SIZE` | 2 / 0.3 / 150 / 3 | 同上 | 战线深度/预备队/抵达距离/团规模 |
+| `WARS_PER_STATE` / `MAX_WARS` | 0.6 / 20 | `history-generator.ts:19-20` | 历史战争密度 |
+| `BURG_NAMED` | 0.35 | `provinces-generator.ts:20` | 省以 burg 命名的概率 |
 
 ---
 
@@ -334,6 +394,26 @@ FMG 的领域生成不是"各模块自行调度"，而是声明式管线 `Genera
 | `color` | 颜色 |
 | `lock` | 锁定 |
 
+### 3.3 文化、宗教与国家的三向联动
+
+三个子系统并不是并列关系，而是互相"读字段"形成闭环。梳理已核实的耦合点：
+
+| 耦合 | 方向 | 代码证据 | 效果 |
+|---|---|---|---|
+| 文化 → 国家扩张 | 读 `cell.culture`、文化中心群系 | `states-generator.ts:497-504`、`424-429` | 同文化格 −9、异文化 +100；国家倾向在"文化母土"上成型 |
+| 文化 → 国家政体 | 读首府文化的名字库形态 | `states-generator.ts:946-1010` | 政体头衔用文化的名字库 |
+| 宗教 → 国家政体 | 读首府宗教 `expansion==="state"`/类型 | `states-generator.ts:877-1023` | 生成神权政体（Theocracy） |
+| 国家 → 宗教扩张 | 读 `cell.state` | `religions-generator.ts:1077-1125` | `state` 模式的宗教只在本国扩张 |
+| 文化 → 宗教扩张 | 读 `cell.culture` | 同上 | `culture` 模式只在本文化扩张 |
+| 路线 → 宗教传播 | 读 `getPassageCost` | `religions-generator.ts:1215-1222` | 沿路便宜、跨海极贵 |
+| 文化/宗教多样性 → 稳定 | 读 `getDiversities` | `states-generator.ts:1110-1124`、`stability.ts` | 异质国家稳定度下降 |
+| 文化/宗教多样性 → 征兵 | 读 culture/religion 匹配 | `military-generator.ts:300-482` | 异文化/异教征兵减半（Union/Theocracy 部分豁免） |
+| 文化/宗教 → 纹章 | 文化决定盾形与配色 | `emblems-generator.ts:617-624` | 文化一致的邻国纹章相似 |
+
+**[归纳] 这张表就是"文明系统地图"的骨架**：如果要自研 WorldBox-like，可以先实现其中 3 条最便宜的（文化→扩张折扣、宗教→神权政体、多样性→稳定），就能得到"看起来彼此关联"的文明世界。其余耦合可按需加。
+
+**一个易混淆点**：宗教的 `expansionism` 与国家的 `expansionism` 名字相同但量纲完全不同——宗教的来自 `gauss(5,3,0.1,10,1)`（Organized）等（`religions-generator.ts:610-615`），国家的来自 `rn(random*sizeVariety+1,1)`（`states-generator.ts:366-392`）。两者仅在公式中都作为"每格成本的分母"（`cellCost / expansionism`）而形式相似 `[归纳]`。
+
 ---
 
 ## 4. 贸易与路线
@@ -388,6 +468,13 @@ FMG 的领域生成不是"各模块自行调度"，而是声明式管线 `Genera
 - `development-generator` 在 `src/model/society/development-generator.ts:10-15` 有 `RIVER=1`、`COAST=1`、`SMOOTHING=2`、`NOISE=9`、`WAVES=3`、`MIN_BURG=5`；`generate`（`27-49`）**不读道路**。`docs/domain/development.md:78` 明确写着 "routes never enter it"。
 - 但 `docs/domain/glossary.md:60` 写 Development "spread along routes"，与代码和 development.md 冲突（**文档漂移，见 §9**）。
 - 宗教的 `getPassageCost` 读路线（`religions-generator.ts:1215-1222`），所以"路先于教"是硬依赖（管线 67 < 69）。
+
+### 4.5 路网生成的三个取舍
+
+1. **候选边来自 Urquhart 图而不是全 Delaunay**（`routes-generator.ts:286-325`）。全 Delaunay 边太多、路会织成网；Urquhart 图保留"每个三角形除去最长边"的骨架，天然是稀疏平面图，接近真实道路网的拓扑。代价是"某些合理直连"会因恰好落在某三角形的非最长边而缺失，所以还要有小径（`generateTrails` `488-510`）补连接。**[归纳] 迁移时如果城镇数 < 100，可以直接用 Delaunay 的 k-近邻边替代，省掉 Urquhart 的实现。**
+2. **海路有温度禁区**：`MIN_PASSABLE_SEA_TEMP = -4`（`routes-generator.ts:20-31`），极地海不能通航，这会让北/南极附近的港口只靠陆路，形成"半孤立"地区。这是一个**用环境常量制造区域差异**的廉价手法。
+3. **河流既是地形也是道路**：`generateRiverRuns`/`emitRiverRun`/`addMeandering` 让河段成为可通行路径，且 `RIVER_TYPE_MODIFIER = 1.5` 与 `ROUTE_TYPE_MODIFIERS`（`-1:1, -2:1.8, -3:4, -4:6, 默认:8`）把"道路等级"转成路径成本。宗教的 `getPassageCost` 正是用这套成本来做"沿河传播快"。**[归纳] 用一个成本乘数表把同一张路网复用到"贸易、宗教、旅程"三个系统，是 FMG 的经典复用技巧。**
+4. **路线命名也走模板**：前缀 104 条、描述词 16 条、后缀（`routes-generator.ts:51-181`），`generateName`（`1052-1082`）按 `ROUTE_CURVES` 等模板拼装，而不是逐一设名。因为路多而人不会细看，模板化是合理的。
 
 ---
 

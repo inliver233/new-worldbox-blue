@@ -142,22 +142,22 @@ engine.Draw() → Window::DoDraw() (Window.cpp:180-230) → GameView::OnDraw() (
 
 `AfterSim()`（`Simulation.cpp:3914-3926`）：`debug_mostRecentlyUpdated = -1`；`if (emp_trigger_count) { Element_EMP_Trigger(this, emp_trigger_count); emp_trigger_count = 0; }`（元素专属逻辑的收尾，源码自嘲 "pitiful attempt at trying to keep code relating to a given element in the same file"）；`frameCount += 1`。`frameCount` 被 `Save` 写进存档（`Simulation.cpp:346`）并影响 `sandcolour` 的相位。
 
-**`willUpdate=false` 路径（暂停）**：跳过 1、2、3、5、6、7、11、12、13 中的 `willUpdate` 块（`3736` 的 `aheat` 也在 `if (willUpdate)` 里吗？——核对：`3729 if (willUpdate) { ... 3736-3737 if (aheat_enable) air->update_airh(); ... }`，是的，整个 1-7 在 `if (willUpdate)` 内），但 **`sandcolour`、`gravWallChanged`、`RecalcFreeParticles(false)`、`emap`/`blockair` 重算不在 `willUpdate` 保护里？**——核对 `3772 if (willUpdate)` 包裹了 3775-3784 的 `emap--` 与 blockair 重算，`3787` 起的 CheckStacking/GoL 等也在该 `if` 内；`RecalcFreeParticles(willUpdate)` 在 `if (willUpdate)` 之外，所以暂停时每帧仍重建 pmap（`do_life_dec=false` 不衰减 life），保证编辑（笔刷落笔）后暂停画面能正确显示/交互。
+**`willUpdate=false` 路径（暂停）**：`BeforeSim` 里有两段 `if (willUpdate) { ... }`——第一段包住第 1–7 步（`3729-3757`，含 `update_air/update_airh/重力/清 mass/emp_decor/currentTick++/elementRecount`），第二段包住第 11–13 步（`3772-3908`，即 `emap` 递减、`bmap_blockair/bmap_blockairh` 重算、`CheckStacking`、LOVE/LOLZ、WIRE、PPIP、GoL、wireless）。两段之间的 `sandcolour`（`3759-3761`）、`gravWallChanged → UpdateGravityMask`（`3763-3767`）、`if (debug_nextToUpdate == 0) RecalcFreeParticles(willUpdate)`（`3769-3770`）**不受 `willUpdate` 保护**，所以暂停时每帧仍重建 pmap/photons（`do_life_dec=false`，`life` 不衰减），保证笔刷编辑后画面与交互立即正确；`emap` 不递减、`bmap_blockair*` 不刷新（墙不会趁暂停“解冻”）。`willUpdate` 由 `GameModel::BeforeSim` 传入 `IsSimRunning()`（`GameModel.cpp:1723-1732`），即 `!paused || queuedFrames>0`。
 
 ### 1.5 `UpdateParticles(start, end)` 逐粒子七阶段（`Simulation.cpp:2292-2409`）
 
 循环 `for (i = start; i < end && i < parts.active; ++i)`，空槽 `continue`（`2299-2303`）；`debug_mostRecentlyUpdated = i`（`2304`，供调试 HUD 显示当前处理位置）。对每个粒子：
 
 1. **离屏处死**（`2310-2314`）：`x < CELL || y < CELL || x >= XRES-CELL || y >= YRES-CELL` → `kill_part(i)`。四周 `CELL=4` 像素是安全边（对应粗格边界墙，`SetEdgeMode` 在 `764-798`）。
-2. **非法墙内处死 / STASIS 冻结 / DETECT 触发**（`2317-2338`）：若 `bmap[y/CELL][x/CELL]` 非 0 且属于 `WL_WALL / WL_WALLELEC / WL_ALLOWAIR / WL_DESTROYALL`，或 `WL_ALLOWLIQUID` 而粒子非 `TYPE_LIQUID`、`WL_ALLOWPOWDER` 非 `TYPE_PART`、`WL_ALLOWGAS` 非 `TYPE_GAS`、`WL_ALLOWENERGY` 非 `TYPE_ENERGY`、`WL_EWALL && !emap` → `kill_part`（STKM/STKM2/FIGH 例外）。`WL_STASIS && emap<8` → `continue`（**整帧不更新、不移动**）。`WL_DETECT && emap<8` → `set_emap(x/CELL, y/CELL)`。
-3. **空气反作用与热空气**（`2341-2355`）：`vx[y/CELL][x/CELL] = vx*elements[t].AirLoss + elements[t].AirDrag*parts[i].vx`（vy 同）。`HotAir != 0` 时：GAS/NBLE 在 `pv<3.5` 时 `pv += 4.0f*HotAir*(3.5f-pv)`，其它元素直接 `pv += 4.0f*HotAir`（如黑洞类、`GPMP`? 不，GPMP 用 `GravityInput.mass`）。注意 `AirDrag` 为负值（默认 `-0.0f*CFDS`）时表现为阻力、正值（如 FIRE `0.04f*CFDS`、WATR `0.01f*CFDS`）表现为把粒子动量“泵”进空气。
+2. **非法墙内处死 / STASIS 冻结 / DETECT 触发**（`2317-2338`）：若 `bmap[y/CELL][x/CELL]` 非 0 且属于 `WL_WALL / WL_WALLELEC / WL_ALLOWAIR / WL_DESTROYALL`，或 `WL_ALLOWLIQUID` 而粒子非 `TYPE_LIQUID`、`WL_ALLOWPOWDER` 非 `TYPE_PART`、`WL_ALLOWGAS` 非 `TYPE_GAS`、`WL_ALLOWENERGY` 非 `TYPE_ENERGY`、`WL_EWALL && !emap` → `kill_part`（`t` 为 `PT_STKM/PT_STKM2/PT_FIGH` 时豁免，`2327`）。`WL_STASIS && emap<8` → `continue`（**整帧不更新、不移动**）。`WL_DETECT && emap<8` → `set_emap(x/CELL, y/CELL)`。
+3. **空气反作用与热空气**（`2341-2355`）：`vx[y/CELL][x/CELL] = vx*elements[t].AirLoss + elements[t].AirDrag*parts[i].vx`（vy 同）。`HotAir != 0` 时：GAS/NBLE 在 `pv<3.5` 时 `pv += 4.0f*HotAir*(3.5f-pv)`，其它元素直接 `pv += 4.0f*HotAir`（源码注释：给黑洞/白洞这类粒子把 `HotAir` 加到压力图）。注意 `AirDrag` 为负值（默认 `-0.0f*CFDS`）时表现为阻力、正值（如 FIRE `0.04f*CFDS`、WATR `0.01f*CFDS`）表现为把粒子动量“泵”进空气。
 4. **邻域快照 `GetNeighbourhood(i)`**（`2262-2290`）：外层 `nx=-1..1`、内层 `ny=-1..1`（列优先顺序填 `surround[8]`），`surround_space += !TYP(r)`（空格数），`nt += (TYP(r)!=t)`（非同类型格数，**含空格**，注释在 `Simulation.cpp:32`）；若 `!(TYPE_SOLID) && (Gravity || NewtonianGravity)` 则调 `GetGravityField(x,y, Gravity, NewtonianGravity, pGravX, pGravY)`（`2085-2122`）。
 5. **速度更新**（`2360-2374`）：`vx *= Loss; vy *= Loss`（SPNG 且 `FLAG_MOVABLE` 例外）；`vx += Advection*vx[cell] + pGravX`；`vy += Advection*vy[cell] + pGravY`；`Diffusion` 非零时加 `Diffusion*(2*rng.uniform01()-1)` 的随机扰动（气体扩散）。
-6. **相变 `TransitionPhase(i, neighbourhood)`**（`2376-2384`）：返回 `transitionOccurred`；若粒子被杀死（`type==0`）`continue`；否则若发生相变，把局部变量 `t = parts[i].type` 更新为新类型（**下一行的 `Update` 钩子用的是新类型**）。
+6. **相变 `TransitionPhase(i, neighbourhood)`**（`2376-2384`）：返回 `transitionOccurred`；若粒子被杀死（`parts[i].type==0`）`continue`；否则 `if (transitionOccurred) t = parts[i].type;`（`2380-2383`）——只有发生相变时局部 `t` 才切到新类型，随后 `Update` 钩子用这个 `t` 取函数指针。
 7. **元素 `Update` 钩子**（`2387-2393`）：`if (elements[t].Update) { if ((*(elements[t].Update))(this, i, x, y, neighbourhood.surround_space, neighbourhood.nt, parts, pmap)) continue; x = int(parts[i].x+0.5f); y = int(parts[i].y+0.5f); }`——**返回非 0 表示“本粒子本帧已处理完毕”，直接 `continue` 跳过 legacyUpdate 与移动**；`x,y` 在回调后重读（元素可直接改 `parts[i].x/y`）。`if (legacy_enable) Element::legacyUpdate(...)`（`2395-2396`）。
 8. **收尾判定**（`2398-2407`）：`parts[i].type == PT_NONE` → continue；`transitionOccurred` → continue（**发生相变的粒子本帧不再移动**）；`!vx && !vy` → continue（静止粒子不调 `MovementPhase`）；否则 `MovementPhase(i, neighbourhood)`。
 
-**关键语义**：`TransitionPhase` 在元素 `Update` **之前**运行——热/压力驱动的相变优先于元素自定义逻辑；`Update` 拿到的 `neighbourhood` 是“速度更新后、相变前”的快照（相变/Update 改动了邻居后 `surround` 可能过期，`MovementPhase` 内部会重算 x,y，但 `neighbourhood.pGravX/Y` 仍是旧位置的 `[推断]`）。`Update` 返回非 0 时粒子**不会**进入 `MovementPhase`——所以“只靠 `Update` 自己移动”的元素（如 `STKM`、`PHOT`? PHOT 在 `MovementPhase` 的 ENERGY 分支走，`Update` 返回 0）需要明白这一点。统计上 195 个元素里有 145 个设置了 `Update` 钩子（见 3.5）。
+**关键语义**：`TransitionPhase` 在元素 `Update` **之前**运行——热/压力驱动的相变优先于元素自定义逻辑；`Update` 拿到的 `neighbourhood` 是“速度更新后、相变前”的快照（相变/Update 改动了邻居后 `surround` 可能过期，`MovementPhase` 内部会重算 x,y，但 `neighbourhood.pGravX/Y` 仍是旧位置的 `[推断]`）。`Update` 返回非 0 时粒子**不会**进入 `MovementPhase`——所以“只靠 `Update` 自己移动”的元素（如 `STKM/STKM2/FIGH` 的头部移动在 `MovementPhase` 里由专门分支完成，`Update` 只管输入/腿；`PHOT` 的折射也在 `MovementPhase` 的 ENERGY 分支）需要明白这一点。统计上 195 个元素里有 145 个设置了 `Update` 钩子（见 3.5）。
 
 ### 1.6 扫描顺序：没有“奇数/偶数扫描”，也没有 `THREADED`/`SimThread`
 
@@ -180,7 +180,7 @@ engine.Draw() → Window::DoDraw() (Window.cpp:180-230) → GameView::OnDraw() (
 - 增量维护点：`create_part` 末尾 `elementCount[t]++`（`Simulation.cpp:1972`）；`part_change_type` 旧类型 `--`（有 `>0` 且非零守卫 `1817-1818`）、新类型 `++`（`1819`）；`kill_part` `elementCount[t]--`（`1779`）；`create_part` 复用已有槽 `p>=0` 时旧类型 `--`（`1933-1934`）。
 - 全量重数：`clear_sim` 把 `elementRecount=true`（`Simulation.cpp:1050`）；`BeforeSim` 每 180 tick `elementRecount |= !(currentTick%180)` 并在为真时 `fill(elementCount,0)`（`3755-3757`）；随后 `RecalcFreeParticles` 在 `elementRecount` 为真时对每个 `Enabled` 的活粒子 `elementCount[t]++`（`3386-3387`），末尾 `elementRecount=false`（`3419-3420`）。`Simulation` 构造函数也先 `fill 0` 并 `elementRecount=true`（`3932-3933`）。
 - 门控用途（避免全图扫描）：`BeforeSim` 里 `elementCount[PT_LOVE]>0 || elementCount[PT_LOLZ]>0`（`3793`）、`elementCount[PT_WIRE]>0`（`3863`）、`elementCount[PT_LIFE]>0`（`3894`）；`gameController`/元素里的 `elementCount[PT_SPAWN]`（`ElementTool.cpp` 的 `PlopTool::Click`）；Lua `sim.elementCount(id)`（`LuaSimulation.cpp:1345-1353`）。
-- 风险点 `[推断]`：`elementCount` 是增量值，若某个 `Update` 直接改 `parts[i].type` 而不走 `part_change_type`（例如 `Simulation.cpp:2569` 在 BRMT(TUNG) 分支里写 `parts[i].type = PT_TUNG` 随后又 `t = PT_LAVA` 并 `part_change_type` 覆盖——`part_change_type` 会按 `parts[i].type` 的旧值（已被改成 TUNG）减计数，再给 LAVA 加计数，这会导致 `elementCount[BRMT]` 多减 1、`TUNG` 少减 1 的账目偏差，直到 180 帧后的全量重数修正）。任何“直接写 `parts[i].type`”的元素代码都会让计数短暂失真——用 `part_change_type` 或等 180 帧重数。这也解释了为什么必须有周期性全量重数兜底。
+- 计数漂移实例（源码实证）：`TransitionPhase` 的 BRMT(带 `ctype==PT_TUNG`) 高温分支（`Simulation.cpp:2563-2574`）先写 `parts[i].type = PT_TUNG`，再令 `t = PT_LAVA`，随后统一调用 `part_change_type(i, x, y, t)`（`2792`）。`part_change_type` 按“当前 `parts[i].type`”减计数（此时已是 `TUNG`），于是 `elementCount[BRMT]` 没减、`elementCount[TUNG]` 被多减、`elementCount[LAVA]` 加了——直到 ≤180 帧后的全量重数修正。这是“增量计数 + 直接改 type 字段”混用的账目偏差 `[推断：不影响物理，只影响 `elementCount` 门控与 Lua 查询的短暂准确性]`。任何元素代码直接写 `parts[i].type` 而不走 `part_change_type` 都有同样问题；用 `part_change_type` 或等 180 帧重数兜底。周期全量重数正是为这类漂移准备的。
 
 ### 1.8 `pmap`/`photons` 打包与“部分地图”
 
@@ -205,3 +205,77 @@ engine.Draw() → Window::DoDraw() (Window.cpp:180-230) → GameView::OnDraw() (
 
 - `Simulation::Load(save, includePressure, blockP)`（`Simulation.cpp:44-338`）：先 `RecalcFreeParticles(false)`；把粘贴区已有粒子按位置索引（`PlaneAdapter`），遍历 `save->particles[0..particlesCount)` 逐个 `create_part(-3, x, y, type)`（`-3` 跳过 pmap 占用检查）再整体 `parts[i] = tempPart` 覆盖（保留存档里的 life/ctype/tmp/temp/flags/dcolour）；对 `PT_STKM/PT_STKM2/PT_FIGH/PT_SOAP` 做重建（腿、`player.elem=PT_DUST`、旧存档 `SPC_AIR/OLD_SPC_AIR` 兼容、`FLAG_OLDSTKM` 清 dcolour）；`GameSave::PressureInTmp3(type) && !includePressure` 时清 `tmp3`（`241-244`）；`parts.active = NPART` 强制全扫，随后 `RecalcFreeParticles(false)` 压实；SOAP 链接重映射（`255-274`）；signs 追加（≤`MAXSIGNS=16`）；粗格 `bmap/fvx/fvy/pv/vx/vy/hv/blockair/blockairh/grav*` 按 `targetBlocks` 写入；`includePressure=false` 时压力/环境热不读；无 `hasBlockAirMaps` 时调 `air->ApproximateBlockAirMaps(targetBlocks)`（`334-337`）。
 - `Simulation::Save(includePressure, partR)`（`340-479`）：写 `frameCount`、`rngState = rng.state()`（`346-347`）；按 `partR` 过滤粒子并减去 `blockP*CELL` 偏移；SOAP 链接按新下标重映射（缺失则清链接位）；signs；粗格四图（`blockMap/fanVel/pressure/velocity/ambientHeat/blockAir/blockAirh/grav*`）；`includePressure || ensureDeterminism` 时强制 `hasPressure/hasAmbientHeat=true`（`457-461`）；`SaveSimOptions`（`481-498`）保存 `gravityMode/customGravityX/Y/airMode/ambientAirTemp/edgePressure/edgeVelocityX/Y/vorticityCoeff/convectionMode/edgeMode/legacyEnable/waterEEnabled/gravityEnable/aheatEnable`。**注意** `ensureDeterminism` 与 `rngState` 的配合：`rngState` 总是写，但读档时 `GameModel` 只有 `hasRngState` 才恢复、否则 `sim->rng = RNG()`（`GameModel.cpp:858-866`）；`GameSave::hasRngState` 注释 “only written by readOPS, never read”（`GameSave.h:81`），说明这是给 OPS 序列化往返用的 `[推断]`。
+
+### 1.11 粒子创建/类型变更/移动的四层接口（按源码精确签名）
+
+**`int create_part(int p, int x, int y, int t, int v)`**（`Simulation.cpp:1839-1974`，声明 `Simulation.h:209`）：
+- 入口校验：`x/y` 越界、`t<=0 || t>=PT_NUM`、`!elements[t].Enabled` → 返回 `-1`（`1847`）。
+- `p` 的四种语义：
+  1. `p == -1`（工具/脚本自建新粒子）：进入“新槽”分支（`1893-1919`）用 `parts.Alloc()` 取槽、`NUM_PARTS++`；若 `(x,y)` 已有粒子，要求 `eval_move(t,x,y,nullptr) == 2`（可共存）才允许，否则返回 `-1`；若目标格有阻挡墙且 `eval_move==0` 也返回 `-1`（`1903-1907`）。
+  2. `p == -2`（**笔刷 `PlopTool` 路径**）：`1886-1899` 先做三件事——若 `pmap[y][x]` 已有粒子且该元素有 `CtypeDraw` 钩子，就调它把笔刷的 `ctype/v` 画到被点粒子并返回 `-1`（不新建）；若 `IsWallBlocking` 返回 `-1`；若目标格已有 `photons` 且新元素是能量粒子也返回 `-1`；之后同样走 `parts.Alloc()` 新槽（`1908-1919`）。
+  3. `p == -3`（跳过 pmap 占用检查，`Load` / SING 爆炸等内部用）：同样 `parts.Alloc()` 新槽，但不做 `pmap` 占用校验（`1893-1900`）。
+  4. `p >= 0`（复用某个槽）：清旧格 `pmap/photons`、记 `oldType = parts[p].type`、若旧类型有 `ChangeType` 则调 `ChangeType(this, p, oldX, oldY, oldType, t)`、旧类型计数 `--`、`i = p`（`1920-1936`）。
+- `t == PT_SPRK` 的特例（`1852-1871`）：除 `p==-3`（以及 `p==-2` 且目标格元素带 `CtypeDraw` 的笔刷场景）外，先查目标格 `pmap`：有粒子时只有 `eval_move(t,x,y)==2` 才允许，无粒子但有墙时按 `eval_move==0` 拒绝，然后 `parts.Alloc()` 新槽。
+- 通用钩子：`CreateAllowed(this, p, x, y, t)` 返回 false → `-1`（`1888-1892`）。
+- 初始化：`parts[i] = elements[t].DefaultProperties;`（**整颗 `Particle` 模板拷贝**，`1941`），再设 `type/x/y`（`1942-1944`）；写 `pmap` 或 `photons`（按 `TYPE_ENERGY`，`1946-1950`）；`pretty_powder` 时粉末类（`TYPE_PART`）随机沙色写 `dcolour`（`1952-1965`，`sandcolour_interface` 用于笔刷 `p==-2`，否则 `sandcolour`）；调 `Create(this, i, x, y, t, v)` 钩子（`1967-1968`）；调 `elements[t].ChangeType(this, i, x, y, oldType, t)`（`1969-1970`）；`elementCount[t]++`（`1972`）；返回 `i`。
+- `v` 由 `Create` 钩子消费作变体参数（例如 `LIFE` 用 `v` 设 `tmp = v-1`）；类型/位置之外的状态全部来自 `DefaultProperties` 模板 + 钩子。
+- 注意：`create_part` **只写 `pmap/photons`，不更新 `pmap_count`**（叠堆计数由每帧 `RecalcFreeParticles` 重算）。
+
+**`bool part_change_type(int i, int x, int y, int t)`**（`Simulation.cpp:1794-1835`，声明 `Simulation.h:210`）：
+- 入口：`x/y` 越界、`i>=NPART`、`t` 越界、`!parts[i].type`（槽为空）→ 返回 `false`（未改）。
+- `!elements[t].Enabled || t == PT_NONE` → 先 `kill_part(i)` 再返回 `true`（**这就是返回值的语义：`true` 表示粒子已被杀死**）。
+- 先调 `CreateAllowed(this, i, x, y, t)`，返回 false 则放弃（返回 `false`，粒子不变）——这是“目标元素拒绝在此处生成”的门。
+- 依次调旧类型的 `ChangeType(this, i, x, y, oldType, t)` 与新类型的 `ChangeType(this, i, x, y, oldType, t)`（`1812-1815`）。
+- 记账：`elementCount[oldType]--`（仅当 `oldType` 合法且计数非 0，`1817-1818`）、`elementCount[t]++`（`1819`）。
+- `parts[i].type = t;`；按新类型是否为 `TYPE_ENERGY` 写 `photons` 或 `pmap`，并把另一张表里属于 `i` 的条目清 0（`1822-1834`）。
+- **不重置** `life/ctype/tmp/tmp2/temp/flags/vx/vy`（调用者决定）；`part_change_type` 也不做 `pmap_count` 更新。
+- 调用点在 `TransitionPhase` 的 `2707`（相变）、`2775`（SPRK 导电触发）、`2792`（统一相变出口）、`2854`（爆炸/高压分支）；元素内部也大量调用。
+
+**`void kill_part(int i)`**（`Simulation.cpp:1751-1783`，声明 `Simulation.h:208`）：
+- `i<0 || i>=NPART` 直接返回；算 `x,y`；若 `t = parts[i].type` 非 0 且 `elements[t].ChangeType` 存在 → 调 `ChangeType(this, i, x, y, t, PT_NONE)`（`1762-1765`，让粒子知道自己将消失，例如 `SOAP` 解链、`STKM` 清理）；`pmap`/`photons` 用 `if … else if` 清掉属于 `i` 的条目（`1767-1773`）；`t == PT_NONE` 返回；`elementCount[t]--`；`parts.Free(i)`（`data[i].type = PT_NONE; data[i].life = pfree; pfree = i;`，`1785-1790`——空闲链表的 next 指针就存在 `life` 字段）；`NUM_PARTS -= 1`（但不缩减 `parts.active`）。
+- 与 `move` 的关系：`move` 把粒子移出 `[CELL, XRES-CELL)` 时调 `kill_part`（`1558-1561`）。
+
+**`int eval_move(int pt, int nx, int ny, unsigned *rr) const`**（`Simulation.cpp:1104-1188`，声明 `Simulation.h:207`）：
+- 越界返回 0；`r = pmap[ny][nx]`，非 0 时把 type 位换成 `parts[ID(r)].type`（`1111-1113`）并用 `rr` 回传；`pt` 或 `TYP(r)` 越界返回 0。
+- 查 `can_move[pt][TYP(r)]`（无目标粒子时 `TYP(r)==0` 即 NONE，`can_move[pt][0]` 在初始化时置为 2/1 之类表示“可入空格”）。**返回 1 表示“特殊反应/吃掉”，需进入 `try_move` 硬编码链；返回 2 表示“可共存/穿过”；返回 0 表示阻挡**。
+- `result == 3` 时按目标类型 `TYP(r)` 精算（`1124-1174`）：`LCRY` 对 PHOT 的 `life>5 ? 2 : 0`；`GPMP` 对 PHOT 的 `life<10 ? 2 : 0`；`INVIS` 按 `pv` 是否超出 `tmp`（0 时默认 4.0）抵抗；`PVOD`（`life==10` 时按 `ctype/tmp&1` 判同色）；`VOID`（按 `ctype/tmp&1`）；`SWCH`（`TRON` 且 `life>=10` 可穿）；`default` → 1。
+- 墙判定（`1177-1185`）：`bmap[ny/CELL][nx/CELL]` 非 0 时先 `IsWallBlocking(nx, ny, pt)`（按墙类型与该元素 `Properties` 判定，阻挡则返回 0）→ `WL_EHOLE && !emap && 双方都不是 TYPE_SOLID` 时返回 2；否则仍返回 `result`。
+
+**`int try_move(int i, int x, int y, int nx, int ny)`**（`Simulation.cpp:1190-1500`，声明 `Simulation.h:206`）：返回非 0 表示“粒子已移动或被处理（调用方随后可 `move`）”：
+- 原地或越界直接返回 1；先 `eval_move(parts[i].type, nx, ny, &r)`（`1198`）。
+- 半透银镜特例：`!e && PHOT` 撞 `BMTL` 或从 `BMTL` 出来且 `rng.chance(1,2)` → `e = 2`（`1201-1203`）。
+- `!e`（不能进）分支（`1208-1262`）：仍有副作用——`WOOD` 被高速（`|v|>5`）粒子撞成 `SAWD`（`1211-1217`）；对 `TYPE_ENERGY` 粒子做 PHOT 与目标的热交换（非 `legacy_enable`，`COAL/BCOL` 直接传 `temp`，否则取平均；`IsHeatInsulator`/`FILT` 跳过，`1222-1230`）；`NEUT/ELEC` 撞 `CLNE/PCLN/BCLN/PBCN` 时若 `ctype==0` 写下 `ctype = parts[i].type`（记录复制哪种粒子，`1231-1235`）；能量粒子撞 `PRTI`（粒子进入传送门）→ 存入 `portalp[通道][方向][0..79]`，通道由 `(temp-73.15)/100+1` 得 `tmp` 并钳到 `[0,CHANNELS-1]`，记录方向 `count`，存不下则不存；存入后 `kill_part(i)`（`1236-1252`）。
+- `e == 2`（共存）分支（`1264-...`）：按 `parts[i].type` 的特例——`PHOT` 穿过 `PROP_PHOTPASS`/玻璃（折射由 `MovementPhase` 另做，这里处理与 `FILT` 的波长过滤、`INVIS` 多普勒? 等，源码在 `1265-1400` 有 PHOT 与各元素的碰撞反应，含注释 "probably particle order dependent" 在 `1280` 附近）。
+- `e == 1` 或 `e == 0` 的“目标被吃/反应”链（`1400-1498`）：`NEUT`、`ELEC`、`PROT`、`BIZR/BIZRS/BIZRG`、`VOID`、`BHOL/WHOL`、`DEUT`、`VIBR`、`CNCT`、`PCLN` 等硬编码交互，以及通用的 `elements[i].Properties & TYPE_ENERGY` 与 `PROP_NEUTPENETRATE` 等；命中后一般 `kill_part` 目标或 `part_change_type` 并返回 1/0。**具体配对参数以源码 `try_move` 正文为准，本节只给入口结构**。
+- 未命中特例时：调 `move(i, x, y, nx, ny)` 的等价动作并返回 `e`（调用方据返回码决定是否再 `move`）。
+
+**`int do_move(int i, int x, int y, float nxf, float nyf)`**（`Simulation.cpp:1503-1534`）：把浮点目标 `(nxf, nyf)` 四舍五入为 `nx, ny`；`EDGE_LOOP` 时用 `remainder_p` 把越界坐标环形折返（`1506-1522`，注意这里写的是 `x < CELL` 的四个边界）；调 `try_move(i, x, y, nx, ny)`；若返回非 0 再 `move(i, x, y, nxf, nyf)`，`move` 返回 false（被 `kill_part`）则返回 `-1`；返回 `try_move` 的结果。**`do_move` 是 `MovementPhase` 的“移动一步”原语**。
+**`bool move(int i, int x, int y, float nxf, float nyf)`**（`Simulation.cpp:1536-1563`）：纯落子——更新 `parts[i].x/y = nxf/nyf`；若整数格变化：清旧格 `pmap/photons` 中属于 `i` 的条目；若 `nx/ny` 越出 `[CELL, XRES-CELL)` → `kill_part(i)` 返回 false（注意 `move` 自己**也做一次**离屏边界检查，而不是只在 `UpdateParticles` 开头）；否则写新格 `photons`/`pmap`，返回 true。**不做碰撞判定**。
+
+**`PlanMoveResult PlanMove<EdgeUpdate>(const Sim &sim, int i, int x, int y)`**（`Simulation.cpp:2139-2253`，`EdgeUpdate` 模板参数默认 `true`，`2262` 处另有 `const Simulation` 的显式实例化供只读预览）：
+- 返回 `{fin_x, fin_y, clear_x, clear_y, fin_xf, fin_yf, clear_xf, clear_yf, vx, vy}`（`2242-2252`）。
+- 若 `mv = max(|vx|,|vy|) < ISTP || isnan(mv)`：不插值，`clear = 当前格`，`fin = 当前 + v`（`2154-2164`）。
+- 否则：先把速度钳到 `MAX_VELOCITY=1e4`；以 `ISTP=2` 像素的步长沿速度方向逐段 `mv -= ISTP` 插入检查点，直到剩余路程 `<= 0`；每个检查点 `eval_move(t, fin_x, fin_y, nullptr)`，遇阻碍（`0`、`can_move==3 && eval==1`（会被吃）、`PHOT` 遇任何粒子、`WL_DESTROYALL`、是否处于“开启的 EHOLE”状态发生变化）就把 `clear` 记为上一检查点并停止（`2154-2240`）；`EdgeUpdate` 时在检查点触发 `WL_DETECT` 的 `set_emap`；`EDGE_LOOP` 下检查点也做环形折返。
+- **关键语义**：`PlanMove` 只做“前瞻”，不改世界；它让 >2 像素/帧 的高速粒子在最远 `MAX_VELOCITY` 路程上按 2 像素粒度判障，避免一帧穿墙。`MovementPhase` 一进来就调用 `PlanMove<true>(*this, i, x, y)` 并回写钳制后的 `vx/vy`（`2875-2886`），然后 `Falldown` 分派用 `fin_*` 与 `clear_*` 做移动/反弹/滑移。
+
+**`can_move[PT_NUM][PT_NUM]` 矩阵**（`SimulationData.cpp:99-247` 的 `init_can_move`；成员 `unsigned char can_move[512][512]`，`SimulationData.h`）：
+- 取值语义：`0` 阻挡、`1` 交互（碰撞/交换/反应，`try_move` 里对 `1` 有完整硬编码表）、`2` 共存/穿过、`3` 由 `eval_move` 按目标类型精算（见上）。`eval_move` 的 `default: result = 1` 注释写明“若真有未知的 3，`try_move` 会按 1 解释”。
+- `init_can_move` 先按 `Properties` 写默认：同 `TYPE_PART` 0、液体撞粉末 1、气体 2、能量撞固体/液体/粉末 2 等，再逐对覆盖特殊配对（PIPE/GLAS/PHOT/NEUT/SING/VOID/BHOL/WHOL/DEUT/VIBR/CNCT/WIRE/SPRK/INVIS/FILT/LCRY/GPMP/PVOD/SWCH 等）。
+- Lua 扩展：`InitCustomCanMove`（`LuaScriptInterface.cpp:191-204`）给自定义元素补默认行/列，并以 `0x80` 位标记 `customCanMove` 防止 `InitCanMove` 重跑覆盖。
+
+### 1.12 `TransitionPhase` 与 `MovementPhase` 的骨架（细节见 §4）
+
+- **`TransitionPhase(i, neighbourhood)`**（`Simulation.cpp:2411-2862`）：返回 `bool transitionOccurred`。整个热量/相变体在 `if (!legacy_enable)` 内（`2419`），关闭热模拟时直接返回 false。顺序：① 液体热对流（`2423-2443`）：按 `GetGravityField(x,y,-2.0f,-2.0f,convGravX,convGravY)` 的指向钳到 ±1 格，若邻格同类型液体且本粒子更热则交换 `temp`（GEL 用 `tmp*2.55f` 缩放门限）；② 热传导门：`t && !IsHeatInsulator(parts[i]) && rng.chance(int(elements[t].HeatConduct * gel_scale), 250)`（`2446-2447`），不通过则 **跳过整个热交换与相变判定**（`transitionOccurred=false`）——所以 `HeatConduct` 既是传导率也是“本帧是否参与热逻辑”的概率门；③ `aheat_enable && !(PROP_NOAMBHEAT)` 时与环境热 `hv` 交换：`dtemp = hv - temp; hc = HeatCapacityOf(particle); alpha = min(0.04f, 0.4f*hc); temp += alpha*dtemp/hc; hv -= alpha*dtemp`（`2451-2461`，注释自认“完全忽略一个粗格里有 16 个空气像素及其热容”）；④ 8 邻域热平衡（`2464-2506`）：收集可导热的邻居（跳过 `IsHeatInsulator`、FILT 与 BRAY/BIZR/BIZRG、ELEC 与 DEUT、HSWC(tmp==1) 与 FILT），`c_heat = Σ temp_i*hc_i`、`hc_total = Σ hc_i`，`pt = clamp(c_heat/hc_total)`，**把本粒子与所有参与邻居的 `temp` 全设为 `pt`**（非严格守恒：等权平均后各粒子热容不同却同温，总内能会变）；⑤ 压力修正相变阈值：`ctemph = pt; ctempl = pt;` 若“液体且 `HighTemperatureTransition` 为元素或 NONE 且其产物是 `TYPE_GAS`（或 `LNTG/SLTW`）”则 `ctemph -= 2.0f*pv`；若“气体且 `LowTemperatureTransition` 为元素/NONE 且产物是 `TYPE_LIQUID`（或 `WTRV`）”则 `ctempl -= 2.0f*pv`（`2509-2517`）——**外压（正 `pv`）降低沸点、提高凝结温度 `[推断：pv 符号按 TPT 约定正为高压]`**；⑥ 巨型 `if/else if` 按 `t` 分派特例（ICEI/SNOW `ctype=0` 修正为 WATR、SLTW→SALT/WTRV 1/4、BRMT(TUNG)→LAVA、CRMC 压力修正、RIME/DSTW、WTRV、LAVA、THRM/PLUT、BMTL→BRMT 等），随后通用规则：`elements[t].HighTemperatureTransition != NT && ctemph >= HighTemperature` → 高温相变（`ST` 特例走特殊路径）；`LowTemperatureTransition != NT && ctempl <= LowTemperature` → 低温相变（`2520-2765`）；⑦ 相变出口 `part_change_type(i,x,y,t)`（`2792`）与 `transitionOccurred = true`；⑧ 后处理（`2795-2862`）：气体生成的 `pv += 0.50f`、FIRE/PLSM/CFLM 的 `life = rng.between(120,169)`、LAVA `life = int(restrict((temp-700)/7,0,400))`、`PT_LIFE` `temp -= 50`、`bmap_blockairh++`（当非 0x8）、`emap==12` 的墙电触发、`Explosive&2 && pv>2.5` 爆炸 → 压力冲击波、`gravtot > HighPressure/4` / `LowPressure` / 引力转换等。
+- **`MovementPhase(i, neighbourhood)`**（`Simulation.cpp:2864-3345`）：入口统一 `PlanMove<true>`（`2876`）并回写 `vx/vy`；`stagnant = flags & FLAG_STAGNANT`，随后清该位（`2888-2889`）；分派：
+  - `STKM/STKM2/FIGH`（`2892-2958`）：头部直接 `x += vx; y += vy` 穿过一切，`EDGE_LOOP` 折返并调整腿；越界处死；不查碰撞。
+  - `TYPE_ENERGY`（`2959-3101`，含 `PHOT` 的折射/全反射/波长过滤/`FLAG_STAGNANT` 反射、`FLAG_SKIPMOVE`、`PIPE` 传送、玻璃界面 `get_normal_interp` + `GLASS_IOR/GLASS_DISP` 的色散）；`Update` 里已自行处理并 `continue` 的元素不会走到这里；走到这里的是 `Update` 返回 0 的能量粒子（`PHOT` 折射、`PIPE` 传输等，细节见 §4）。
+  - `Falldown == 0`（`3102-3127`）：**气体与固体**——用 `do_move(fin)` 尝试，失败则把 `fin` 钳在 ±ISTP 内做镜像反弹尝试（水平/垂直/双向），速度乘 `elements[t].Collision` 弹性系数。
+  - 其余（`Falldown == 1` 粉末、`== 2` 液体，`3128-3345`）：`water_equal_test && Falldown==2 && rng.chance(1,200)` 先试 `flood_water(x,y,i)`（整片水位均衡，见 §4）；`do_move(fin)` 失败则依次尝试水平/垂直滑移；当 `Falldown>1 && 垂直重力模式 && vy > |vx|`（`3186`）时做**液体横向铺展**：`rt = (!stagnant || neighbourhood.nt) ? 30 : 10`（若上一帧卡住且周围全是同类，搜索半径降到 10——“30 gives slightly less water lag”），`GEL` 用 `rt = tmp*0.20+5`；沿重力方向 `r` 在 `[clear_x-rt, clear_x+rt]` 扫描可落点，再沿 `ny+r` 竖直扫；成功则移位，失败置 `FLAG_STAGNANT`（`3232`）。非垂直重力模式（自定义重力/0 重力）走 `3236-3345` 的同类逻辑（用 `pGravX/pGravY` 与速度的投影比较，`rt = (!stagnant || nt) ? 30 : 10`），同样失败置 `FLAG_STAGNANT`。
+
+### 1.13 只读/调试接口与重置入口
+
+- **`Simulation::GetSample(int x, int y, Sample &sample)`**（`Editing.cpp:122-160`）：把 `(x,y)` 像素处的 `pmap/photons/bmap/vx/vy/pv/hv` 与粒子 `type/ctype/tmp/temp/life/vx/vy/flags/dcolour` 填进 `Sample`（`Sample.h`），供 `GameController::Update` 悬停信息（`GameController.cpp:933-940`）与 Lua? 不直接。
+- **`Simulation::ResetAir()`** 不在 `Simulation` 上，而是 `GameController::ResetAir()`（`GameController.cpp:801-810`）：`sim->air->Clear()` + 对 `GameSave::PressureInTmp3(type)` 的粒子清 `tmp3`（旧存档把压力存 `tmp3` 的兼容）。**`GameModel::ResetAHeat()`**（`GameModel.cpp:1173-1176`）：`sim->air->ClearAirH()`。
+- `Simulation::ClearSim()` 对应 `Simulation::clear_sim()`（见 1.9 末）；`GameModel::ClearSimulation`（`GameModel.cpp:1227-1255`）在 clear 后重设选项。
+- `Element_EMP_Trigger`、`Element_PPIP_...` 等 `Simulation*` 首参的自由函数在 `AfterSim`/`BeforeSim` 与元素 `Update` 中调用（`Simulation.h` 声明段）。
+- `Simulation::Factory()` 返回 `std::make_unique<SimulationImpl>()`（`Simulation.cpp:2257-2260`）；`Simulation` 抽象基类提供只读接口，`SimulationImpl` 持有可变实现（渲染线程的 `const Simulation` 只读切片靠这个层次）。`SimulationImpl::UpdateParticles` 是 `final override`（`Simulation.h:221`）。

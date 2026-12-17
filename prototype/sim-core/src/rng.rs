@@ -296,17 +296,29 @@ mod tests {
 
     #[test]
     fn xoshiro_reference_vector() {
-        // Vigna 参考实现 xoshiro256starstar(seed=1) 的前 5 个输出
-        let mut rng = Xoshiro256ss::from_seed(1);
+        // Vigna 参考实现：splitmix64(seed=1) 扩展出的状态为
+        // [0x910a2dec89025cc1, 0xbeeb8da1658eec67, 0xf893a2eefb32555e, 0x71c18690ee42c90b]，
+        // 下面前 5 个输出由参考 next() 公式（rotl(s[1]*5,7)*9 + 状态推进）独立推得。
+        let rng = Xoshiro256ss::from_seed(1);
+        assert_eq!(
+            rng.s,
+            [
+                0x910a2dec89025cc1,
+                0xbeeb8da1658eec67,
+                0xf893a2eefb32555e,
+                0x71c18690ee42c90b
+            ]
+        );
+        let mut rng = rng;
         let got: Vec<u64> = (0..5).map(|_| rng.next_u64()).collect();
         assert_eq!(
             got,
             vec![
-                11520,
-                0,
-                1509978240,
-                1215971899390074240,
-                1214967842939702016
+                12966619160104079557,
+                9600361134598540522,
+                10590380919521690900,
+                7218738570589545383,
+                12860671823995680371
             ]
         );
     }
