@@ -102,3 +102,4 @@ prototype/sim-core/                  Rust 微基准原型（prototype/render-dem
 - D32 并发上限 64、在飞常态 ≥48（已由 D34 取代上限）；ListAgents 核对后批量派发，覆盖编码/测试/审校/调查/IDEAS/文档/扩展。
 - **D33（U33）主进程职能边界**：主进程只做规划 / 分配 / 裁决 / 确认；合并、门禁、状态文件维护、清理、检查审核、文档收尾等一切杂活全部交子进程执行（如 state steward、merge runner），主进程只确认结果。
 - **D34（U34，现行）进程上限**：总进程上限 38（含主进程）= 子进程最多 **37**；`C:/Users/inliver/.claude/settings.json` 与项目 `.claude/settings.local.json` 的 `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` / `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` = **37**。主进程按 37 槽位调度，优先保留编码 / 审校 / 合并等关键任务，关闭不必要的子进程、减少非必要支线；D29/D32「在飞 ≥48」指标作废。
+- **D35（U35）双仓 token 推送**：文档仓 `new-worldbox-blue`（main）与游戏仓 `new-worldbox-game`（main）每个批次 / 合并后都要用 token 推送（`workspace/scripts/push_github.sh` / `push_game_github.sh`）；token 仅从 `E:/新worldbox项目调查/.secrets/gh_token.txt` 读入进程环境变量，不落盘 / 不入库 / 不打印 / 不写 `.git/config` 或日志；推送后记录 hash 与结果。

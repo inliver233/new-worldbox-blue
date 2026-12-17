@@ -1,0 +1,98 @@
+# State Steward Log — 2026-12-18（本轮状态同步 / 清理 / 提交推送）
+
+> 角色：ops 状态维护子进程（state steward，D33 口径）。工作根 `E:/新worldbox项目调查/参考项目`（docs 仓库，`main`）。
+> 本轮只做：用户指令记录、状态文件同步（只写可确认事实）、文档垃圾清理、`.gitignore`/settings 维护、git 提交与推送。未改任何章节正文/契约正文。
+
+## 1. 结果摘要
+
+- 主提交：`6203559`（`ops: state sync + cleanup (U33/D33, U34/D34 37-subagent cap, R1 28/28, volumes signoff, impl merges)`）
+- 推送：`workspace/scripts/push_github.sh` → `new-worldbox-blue` `main` **成功**（`c5ccb48..6203559`，token 仅环境变量，未落盘/未打印）；本日志随后另起一个提交并再次推送（见 `git log`）。
+- 本轮更新的状态条目（估算）：状态 JSON/CSV 中约 **70+ 条**（probes 42+ 条状态修正 + 新增 19 条、impl_tasks 27 行、tasks.csv 40 行、r1_chapters 2 章、volumes 8 项 signoff 字段、ideas 6 项、blueprint 6 项 phase/状态）。
+- 待确认项：**9 项**（见 §5）。
+
+## 2. 记录的新用户指令
+
+| 指令 | 写入位置 | 内容 |
+|---|---|---|
+| U33 / D33 | `用户全部指令记录.md`（+ 副本 `E:/新worldbox项目调查/用户全部指令记录.md`）、`workspace/state/directives.csv`、`CLAUDE.md` §九 | 主进程只做规划/分配/裁决/确认；合并、门禁、状态文件维护、清理、检查审核、文档收尾等全部交子进程执行，主进程确认结果 |
+| U34 / D34 | 同上 | 总进程上限 38（含主进程）= 子进程最多 **37**；关闭不必要的子进程；主进程按 37 槽位调度，优先保留编码/审校/合并等关键任务，减少非必要支线；D29/D32「在飞 ≥48」指标作废 |
+| U35 / D35 | 同上（追加） | 文档仓 `new-worldbox-blue` main 与游戏仓 `new-worldbox-game` main 每个批次/合并后都要用 token 推送；token 仅从 `.secrets/gh_token.txt` 读入环境变量，不落盘/不入库/不打印/不写 `.git/config` 或日志；推送后记录 hash 与结果 |
+
+- U32/D32 已在盘上（`用户全部指令记录.md` 与 `directives.csv` 均已有），未重复追加；仅在 `CLAUDE.md` D32 行标注"已由 D34 取代上限"。
+- `directives.csv` 追加 `D33`、`D34` 两行。
+- 副本 `E:/新worldbox项目调查/用户全部指令记录.md` 已与仓库版一致（diff 为空）。
+
+## 3. Settings 变更
+
+- `C:/Users/inliver/.claude/settings.json`：`env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` / `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` `64 → 37`（其余字段与 token 未动；文件期间被外部追加了 `CLAUDE_CODE_MAX_RETRIES`/`CLAUDE_CODE_RETRY_WATCHDOG`，保留）。
+- 项目 `.claude/settings.local.json`：同两项 `48 → 37`；`permissions.additionalDirectories` 经核对已是 `E:/新worldbox项目调查`、`/参考项目`、`/game`、`/game-worktrees`、`E:/rust`（正确路径，无需改）；`defaultMode=bypassPermissions`、allow 列表、`skipDangerousModePermissionPrompt` 保留。
+
+## 4. 状态文件同步明细
+
+### 4.1 `workspace/state/r1_chapters.json`
+- wave2 `03`、`06` 由残留 `dispatched` 置 `done`，补 `finished_at`（按文件 mtime 推断：ch03 `2026-12-17T11:38:45Z`、ch06 `2026-12-17T11:33:07Z`）并标注 `reconciled_from`。
+- 核对：草案目录 28 章（00–27，含 19/20 在带括号/斜杠路径下）全部有正文；`all_done=true` 与 wave-5 汇总一致；补 `reconciled_at/note`。
+
+### 4.2 `workspace/state/volumes.json`
+- 新增 `signoff`：报告/摘要路径、`finished_at=2026-12-17T12:22:55Z`、P0=0、残留 P1=8 / P2=17、七册评级均 A-、`frozen=false`、`r2_issues_registry` 引用。
+- `frozen_note` 记录：严格口径暂缓冻结（F-01…F-08 待 ~30 行机械同步）；工作区 20:41–20:50 期间 02/03/04(+appendix)/05/06/07 已含 R0 v0.3.1，01 尚未更新（mtime 19:41）。
+- 未改各册既有 `status`（`revised-r0v02` / `revised-round2`），避免覆盖修订流程字段。
+
+### 4.3 `workspace/state/ideas.json`
+- I-04/I-05/I-06 既有 `adopted_*` 状态确认与 verdict 一致，补 `verdict_at`（按 verdict.md mtime）。
+- 新增本轮落盘的 `I-07-world-seed-dsl`、`I-08-evolution-lab`、`I-09-arena-programming`，`status=exploring`（尚无 verdict）。
+
+### 4.4 `workspace/state/blueprint.json`
+- `status` → `r1_done_r2_early_review_in_progress`；`R1_per_chapter_fusion` → `done`（28 章 00–27；证据 `CHANGES-R1.md` / `R1_CHANGES_CONSOLIDATED.md` / `r1-wave5-SUMMARY.md`）；19 章 `chapters[].status` → `r1_fused`。
+- `R2_cross_chapter_review_gap_fill` → `in_progress`（证据：r2-early-review-0026/wave34/27、r2-group-b-flow / f-links-index、R2_ISSUES_REGISTRY、R2_REVIEW_PLAN）。
+- `R3/R4/R5` 保持 `pending`（见 §5 待确认）。
+
+### 4.5 `workspace/state/impl_tasks.csv`（重写为规范 9 列）
+- 原文件因 worktree 字段含逗号导致列错位/重复行；重写为 `id,milestone,title,agent,status,commit,merge_commit,evidence,notes`，合并重复的 I0/I1 旧行。27 行：
+  - **merged**：`I0-scaffold`(393da1a→9d94a75)、`fix-i0-contract`(96c0a52→9d94a75)、`i1-wbapi`(7550a77→f3ab113)、`i1-wbworld`(d795002→a07f3d9)、`i1-wbelem`(43dca04→410b7f1)、`i3-wbsim`(5988ad2→7fe50bf)、`i3-wbpath`(e5deeba→a7c7d46)、`i4-wbsave`(2ddd284→1736fc8)、`i4-wbheadless`(51b1103→d99793a)、`i6-worldgen`(572a37c→85801d1)、`i6-econ`(814c5bf→68ad7c2)、`fix-toolchain`(1b555aa→b210788)。
+  - **review_conditional**（待修/复验）：`i3-wbai`(04f5be4; 8.1/10 P1x2)、`i3-wbnarrative`(f37f15b; 7.5/10 P1x4)、`i5-wbrender`(cdc9501; 8.3/10 P1x2)、`i6-life`(fe29d50; 8.3/10 P1x2)、`i6-poli`(5fd73ee; P1x2)、`i1-wbhash`(c063d99; 7.8/10 P1x5)、`i6-audio`(48dcf40; conditional pass)、`i2-wbmod`(f16f1d5; 7.8/10 P1x2)。
+  - **fixed_pending_recheck**：`i2-wbdata`(47cdb63; 8.0/10, P1 已修待复验)。
+  - **done_pending_review**：`i1-wbedit`(ad0a891)、`i6-eco`(db24436)、`i6-content`(0f4eb17)。
+  - **in_progress**：`i6-wx`（分支 tip 5362bc0 仅为 main sync，未见实现提交）。
+
+### 4.6 `workspace/state/probes.json`（168 条）
+- R1 章节探针 `r1_ch01/03/04/05/06/10/13/15/17`：`dispatched → done` 并补 `finished_at`。
+- 审校/QA 探针置 `done` 并补 `finished_at`（按 qa 文件 mtime）：`r2_early_review`、`volumes_revision_round2`、`docs_index_maintenance`、`prototype_ecosystem_bench`、`impl_review_i1_wbworld/i3_wbsim/i1_wbelem/i6_life/i3_wbai/i3_wbnarrative/i4_wbsave/i2_wbmod/i1_wbhash/i6_audio`；新增 `volumes_final_signoff`、`impl_review_i3_wbpath/i6_worldgen/i4_wbheadless/fix_toolchain/i5_wbrender/i6_econ/i6_poli`、`r2_group_b_flow`、`r2_group_f_links_index`、`r2_early_review_27`、`triage_closure_verification`。
+- ideas 探针 `idea_i04/i05/i06` → `done` + `finished_at`。
+- impl 探针：merged 12 条加 `merge_commit/finished_at`；`impl_i6_econ` → `merged(68ad7c2)`；`impl_i2_wbdata` → `fixed_pending_recheck(47cdb63)`；`impl_i3_wbai/i3_wbnarrative/i5_wbrender` → `review_conditional`；`impl_i6_wx` 加注释；新增 `impl_fix_toolchain/i1_wbhash/i1_wbedit/i2_wbmod/i3_wbai/i3_wbnarrative/i5_wbrender/i6_worldgen/i6_audio/i6_content`。
+- 终态分布：done 143、merged 11、review_conditional 8、done_pending_review 3、fixed_pending_recheck 1、running 1（`25-fantasy-map-generator`，历史遗留）、dispatched 5。
+- `updated_at` 刷新为本次时间。
+
+### 4.7 `workspace/state/tasks.csv`
+- 只更新有文件/状态佐证的条目：`P2-era`、`P2-ideas-I01/I02/I03` → `done`；`BP-ART/CONTENT/WEATHER/PRIOR/MMLLM/WORLDGEN/HUMANS/SIMAI` → `done`；`PROTO-SIMCORE`、`PROTO-RENDER` → `done`；`THEME-01..20` → `done`（themes.json 20/20 done）；`ADJ` → `done`；`VOL-01..07` → `done_reviewed_signoff_deferred_freeze`；`BP-R1` → `done`；`BP-R2` → `in_progress`。`BIBLE` 保持 `pending`（文件缺失）。
+
+## 5. 待确认项（未臆造，留给主进程/后续子进程核实）
+
+1. **分册冻结**：`volumes.json.frozen=false` — F-01…F-08 残留 P1 未清，01 册未见 R0 v0.3.1 同步；02–07 同步改动仍在工作区进行中（非本进程所做）。
+2. **R3/R4/R5 阶段状态**：`blueprint.json` 仍 `pending`；虽有大量原型结果、DEMO_VALIDATION_PLAN、R3 审计快照，未见正式阶段启动/收口记录。
+3. **BIBLE**：`synthesis/MASTER_ARCHITECTURE_BIBLE.md` 不存在，`tasks.csv` BIBLE 保持 `pending`。
+4. **i6-wx**：仅见 main sync 提交（5362bc0），实现是否在进度无法从 git 确认。
+5. **i6-content**：分支有内容包提交与报告，但未见审校报告；状态记 `done_pending_review`。
+6. **i6-eco**：同上（`done_pending_review`）。
+7. **I-07 / I-08 / I-09**：仅有 exploration/PROGRESS，无 debate/verdict；`ideas.json` 记 `exploring`。
+8. **r2_group_a_contracts / r2_group_c_perf / r2_group_d_content** 探针仍 `dispatched`（未见报告落盘）；`prototype_time_machine_branch` 仍 `dispatched`（工作区有改动与 STATUS.md，无完成证据）。
+9. **impl_tasks.csv 列结构**：本轮把错位 CSV 重写为 9 列规范表；若主进程/脚本依赖旧列名，请知会。
+
+## 6. 清理与仓库卫生
+
+- 删除已从磁盘移除但仍被 git 跟踪的 `prototype/artqa-pipeline/out/_tmp/**`（**13,906** 个文件，随提交记入删除）；保留 `out/atlas/`、`out/bad/` 等测试夹具。
+- 删除临时文件 `synthesis/qa/.audit-r3-stdout.txt`（未跟踪的 stdout 捕获）。
+- `.gitignore` 追加：`prototype/artqa-pipeline/out/_tmp/`、`prototype/*/out/_tmp/`、`synthesis/qa/.audit-*-stdout.txt`。
+- 仓库外 `E:/新worldbox项目调查/_tmp_r2a/`（audit.json/audit.err 临时目录）不在 docs 仓库内，未动，仅记录。
+- 说明：本轮期间多个子进程仍在写文档/原型/QA 文件，`git add -A` 一并快照了当时盘上的合法新增产物（未包含巨型临时文件）。
+
+## 7. 门禁与已知限制
+
+- 未运行文档正文门禁（不属本轮范围）；状态 JSON 均以 `JSON.parse`/脚本读写，`JSON.stringify` 重写保持合法格式；`impl_tasks.csv`/`tasks.csv` 行数与列已由脚本核对。
+- 各类 `finished_at` 对无事件记录者按文件 mtime（+08:00 → UTC）推断，已在字段/notes 标注来源。
+
+## 8. 推送结果
+
+- 第 1 次推送：`[push] main updated: 6203559`（`c5ccb48..6203559`），成功。
+- 第 2 次推送（U35/D35 指令记录 + 本日志提交）：`export GH_TOKEN="$(tr -d '\r\n' < "E:/新worldbox项目调查/.secrets/gh_token.txt")"; bash workspace/scripts/push_github.sh`，推送 main（提交为 6203559 之后的 `ops: record U35/D35 + state steward log`；最新 main hash 以推送输出/回执为准）。
+- 游戏仓 `new-worldbox-game`：按 D35 同样执行 token 推送，由合并执行子进程 / 主进程在每轮合并后用 `workspace/scripts/push_game_github.sh` 推送（本 state steward 只读核对了 `origin` 远程与脚本存在，未代推，避免与并发合并冲突；检查时 game `main` = `e557e4f`，正在持续推进合并）。
