@@ -1,0 +1,756 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+
+<head>
+    <title>Procedural Content Generation Wiki - Procedural Content Generation Wiki</title>
+    
+    
+    
+    <script type="text/javascript" src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--javascript/init.combined.js"></script>
+    <script  type="text/javascript">
+        var URL_HOST = 'www.wikidot.com';
+        var URL_DOMAIN = 'wikidot.com';
+        var USE_SSL =  true ;
+        var URL_STATIC = 'https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c';
+        // global request information
+        
+        var WIKIREQUEST = {};
+        WIKIREQUEST.info = {};
+        
+        WIKIREQUEST.info.domain = "pcg.wikidot.com";
+        WIKIREQUEST.info.siteId = 54146;
+        WIKIREQUEST.info.siteUnixName = "pcg";
+        WIKIREQUEST.info.categoryId = 298046;
+        WIKIREQUEST.info.themeId = 59;
+        WIKIREQUEST.info.requestPageName = "start";
+        OZONE.request.timestamp = 1797498331;
+        OZONE.request.date = new Date();
+        WIKIREQUEST.info.lang = 'en';
+                WIKIREQUEST.info.pageUnixName = "start";
+        WIKIREQUEST.info.pageId = 18664222;
+                        WIKIREQUEST.info.lang = "en";
+        OZONE.lang = "en";
+        var isUAMobile = !!/Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    </script>
+    
+    
+
+
+    
+        <script  type="text/javascript">
+    
+        require.config({
+            baseUrl: URL_STATIC + '/common--javascript',
+            paths: {
+                'jquery.ui': 'jquery-ui.min',
+                'jquery.form': 'jquery.form'
+            }
+        });
+    
+    </script>
+    
+    <meta http-equiv="content-type" content="text/html;charset=UTF-8"/>
+            
+    
+    
+    
+    
+    <meta http-equiv="content-language" content="en"/>
+    <script type="text/javascript" src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--javascript/WIKIDOT.combined.js"></script>
+        
+    
+    <style type="text/css">
+body {
+  background-position: center 24px;
+}
+</style>
+<style type="text/css" id="internal-style">
+        
+        /* modules */
+@import url(https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--modules/css/feed/FeedModule.css);
+
+
+        
+                
+        /* theme */
+                    @import url(https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--theme/base/css/style.css);
+                    @import url(https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--theme/localize/css/style.css);
+                    @import url(https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--theme/localize-no-side-bar/css/style.css);
+            </style>
+    
+        
+        
+    <link rel="shortcut icon" href="/local--favicon/favicon.gif"/>
+    <link rel="icon" type="image/gif" href="/local--favicon/favicon.gif"/>
+    
+            <link rel="apple-touch-icon" href="/common--images/apple-touch-icon-57x57.png" />
+        <link rel="apple-touch-icon" sizes="72x72" href="/common--images/apple-touch-icon-72x72.png" />
+        <link rel="apple-touch-icon" sizes="114x114" href="/common--images/apple-touch-icon-114x114.png" />
+        
+        
+            <link rel="alternate" type="application/wiki" title="Edit this page" href="javascript:WIKIDOT.page.listeners.editClick()"/>
+    
+        <script type="text/javascript">
+        var _gaq = _gaq || [];
+        _gaq.push(['_setAccount', 'UA-18234656-1']);
+        _gaq.push(['_setDomainName', 'none']);
+        _gaq.push(['_setAllowLinker', true]);
+        _gaq.push(['_trackPageview']);
+
+        _gaq.push(['old._setAccount', 'UA-68540-5']);
+        _gaq.push(['old._setDomainName', 'none']);
+        _gaq.push(['old._setAllowLinker', true]);
+        _gaq.push(['old._trackPageview']);
+
+                _gaq.push(['userTracker._setAccount', 'UA-2059804-6']);
+        _gaq.push(['userTracker._trackPageview']);
+            </script>
+    
+    <script type="text/javascript">
+        window.google_analytics_uacct = 'UA-18234656-1';
+        window.google_analytics_domain_name = 'none';
+    </script>
+    
+<script data-cfasync="false">window.nitroAds=window.nitroAds||{createAd:function(){return new Promise(e=>{window.nitroAds.queue.push(["createAd",arguments,e])})},addUserToken:function(){window.nitroAds.queue.push(["addUserToken",arguments])},queue:[]};</script>
+<script data-cfasync="false" async src="https://s.nitropay.com/ads-143.js"></script>
+</head>
+<body id="html-body">
+<div id="skrollr-body">
+<a name="page-top"></a>
+<div id="navi-bar">
+  <a class="logo" href="https://www.wikidot.com">
+    <span>Wikidot.com</span>
+  </a>
+  
+  <div class="new-site">
+    <form method="get" action="https://www.wikidot.com/new-site">
+      <input class="text empty" type="text" name="address" value="site-name"/>.wikidot.com
+    </form>
+  </div>
+  
+    <div class="share">
+    <span>Share on</span>
+    <a class="twitter" target="_blank" rel="nofollow" href="https://twitter.com/home?status=TITLE+URI"
+      title="Share on Twitter"
+    ><img src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--images/social/twitter.png" alt="twitter"/></a>  
+    <a class="facebook" target="_blank" rel="nofollow" href="https://www.facebook.com/share.php?u=URI&amp;t=TITLE"
+      title="Share on Facebook"><img src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--images/social/facebook.gif" alt="Facebook"
+      /></a>  
+    <a class="delicious" target="_blank" rel="nofollow" href="https://delicious.com/save"
+      title="Share on Delicious"
+      ><img src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--images/social/delicious.png" alt="Delicious"/></a>
+    <a class="digg" target="_blank" rel="nofollow" href="https://digg.com/submit?url=URI&amp;title=TITLE"
+      title="Post to Digg"
+      ><img src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--images/social/digg.png" alt="Digg"/></a>
+    <a class="reddit" href="https://www.reddit.com/submit?url=URI" rel="nofollow" target="_blank"
+      title="Post to Reddit"
+      ><img src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--images/social/reddit.png" alt="Reddit" border="0" /></a>
+    <a class="stumbleupon" href="https://www.stumbleupon.com/submit?url=URI" rel="nofollow" target="_blank"
+      title="Post to StumbleUpon"
+      ><img src="https://d3g0gp89917ko0.cloudfront.net/v--1e049c54eb7c/common--images/social/stumble.png" alt="Reddit" border="0" /></a>
+  </div>
+    
+      <a class="join" href="javascript:;" onclick="WIKIDOT.page.listeners.join(event, 'unified')">Join this site</a>
+    
+      <div class="action-buttons">
+      <a href="javascript:;" onclick="WIKIDOT.page.listeners.editClick(event)"
+      title="Click here to edit contents of this page.">Edit</a>
+      <a href="javascript:;" onclick="WIKIDOT.page.listeners.historyClick(event)"
+      title="Check out how this page has evolved in the past.">History</a>
+      <a href="javascript:;" onclick="WIKIDOT.page.listeners.editTags(event)"
+      title="Edit tags for this page.">Tags</a>
+      <a href="javascript:;" onclick="WIKIDOT.page.listeners.viewSourceClick(event)"
+      title="View wiki source for this page without editing.">Source</a>
+    </div>
+    
+  <a class="random-site" href="/random-site.php"
+  title="Go to a random Wikidot site.">Explore &raquo;</a>
+  </div>
+<div id="navi-bar-shadow">&nbsp;</div>
+
+
+<script type="text/javascript">
+  //<![CDATA[
+  $j(function(){
+    var uri = window.location.href;
+    var title = document.title
+    
+    $j('#navi-bar .share a').each(function(){
+      $t = $j(this);
+      var u = $t.attr('href');
+      u = u.replace(/TITLE/, encodeURIComponent(title)).replace(/URI/, encodeURIComponent(uri));
+      $t.attr('href', u);
+    });
+    
+    $j('#navi-bar .share .facebook').click(function(e){
+      window.open('https://www.facebook.com/sharer.php?u='+encodeURIComponent(uri)+'&t='+encodeURIComponent(title),'sharer','toolbar=0,status=0,width=626,height=436');
+      e.preventDefault();
+    });
+    $j('#navi-bar .share .delicious').click(function(e){
+      window.open('https://delicious.com/save?v=5&amp;noui&amp;jump=close&amp;url='+encodeURIComponent(location.href)+'&amp;title='+encodeURIComponent(document.title), 'delicious','toolbar=no,width=550,height=550');
+      e.preventDefault();
+    });
+  });
+  
+	$j('#navi-bar .new-site form').submit(function(e){
+	  e.preventDefault();
+	  var $i = $j('#navi-bar .new-site form input.text');
+	  if($i.hasClass('empty')){
+	    	var w = new OZONE.dialogs.ErrorDialog();
+  			w.content = "You need to enter a valid web address for your new wiki.";
+  			w.show();
+  			return;
+    }
+    var siteName = $i.attr('value');
+    siteName = siteName.replace(/^\s+/, '').replace(/\s+$/,'');
+		var p = {};
+		p.action = 'wiki/special/NewWikiWidgetAction';
+		p.event = 'newWiki';
+		p.siteName = siteName;
+		OZONE.ajax.requestModule(null, p, function(r){
+		  if(r.status == 'site_exists'){
+		    window.location.href = 'https://' + siteName + '.' + URL_DOMAIN;
+		    return;
+		  }
+		  if(!WIKIDOT.utils.handleError(r)) {return;}
+  		// seems fine.
+  		window.location.href='https://'+URL_HOST+'/new-site/address/'+r.unixName;
+		});
+	});
+	$j('#navi-bar .new-site form input.text').focus(function(){
+	  var $t = $j(this);
+	  if($t.hasClass('empty')){
+	    $t.removeClass('empty');
+	    $t.attr('value', '');
+	  }
+	});
+	//]]>
+</script>
+
+
+        
+    
+            <!-- side slide skyscraper -->
+<div id="wad-tier3-side-slide" class="wd-adunit wd-ad-np wd-adunit-side_slide"></div>
+<script>
+$j( function(){
+var $c = $j('#container');
+var s = $j(window).width() - ($c.width()+$c.offset().left);
+var ri = s - 180;
+var $o = $j('#wad-tier3-side-slide');
+if( s > 200 ) {
+    $o.css('right', ri + 'px');
+    window['nitroAds'].createAd('wad-tier3-side-slide', {
+      "refreshTime": 30,
+      "renderVisibleOnly": false,
+      "refreshVisibleOnly": true,
+      "sizes": [ [ 160, 600 ] ],
+      "report": {
+        "enabled": true,
+        "wording": "Report Ad",
+        "position": "bottom-right"
+      }
+          });
+} else {
+    $o.remove();
+}
+});
+</script>
+        
+    
+
+
+<div id="container-wrap-wrap">
+    <div id="container-wrap">
+        <div id="container">
+            <div id="header">
+              <h1><a href="/"><span>Procedural Content Generation Wiki</span></a></h1>
+                
+                
+                <!-- google_ad_section_start(weight=ignore) -->
+                
+                <div id="search-top-box" class="form-search">
+    <form id="search-top-box-form" action="dummy" class="input-append">
+        <input id="search-top-box-input" class="text empty search-query" type="text" size="15" name="query" value="Search this site" onfocus="if(YAHOO.util.Dom.hasClass(this, 'empty')){YAHOO.util.Dom.removeClass(this,'empty'); this.value='';}"/><input class="button btn" type="submit" name="search" value="Search"/>
+    </form>
+</div>
+                
+                
+                    <div id="top-bar">
+                        
+
+<ul>
+<li><a href="/articles">Articles</a>
+<ul>
+<li><a href="/articles#fundamentals">Fundamentals</a></li>
+<li><a href="/articles#design-level">Level Design</a></li>
+<li><a href="/articles#design-world">World Design</a></li>
+<li><a href="/articles#storytelling">Procedural Storytelling</a></li>
+<li><a href="/articles#algorithms">Algorithms</a></li>
+</ul>
+</li>
+<li><a href="/category-pcg-games">Games</a>
+<ul>
+<li><a href="/list-of-pcg-games-by-genre">Genre</a></li>
+<li><a href="/list-of-pcg-games-by-platform">Platform</a></li>
+<li><a href="/list-of-pcg-games-by-mode">Players</a></li>
+<li><a href="/list-of-pcg-games-by-series">Series</a></li>
+<li><a href="/list-of-pcg-games-by-license">Software license</a></li>
+<li><a href="/list-of-pcg-games-by-year">Year released</a></li>
+</ul>
+</li>
+<li><a href="/events">Events</a>
+<ul>
+<li><a href="/events">Competitions</a></li>
+<li><a href="/events">Calendar</a></li>
+<li><a href="/events">Anniversaries</a></li>
+</ul>
+</li>
+<li><a href="/category-pcg-software">Software</a></li>
+<li><a href="/category-pcg-algorithms">Code</a>
+<ul>
+<li><a href="/pcg-algorithm:concepts">Concepts</a></li>
+<li><a href="/pcg-algorithm:map-generation">Map Generation</a></li>
+<li><a href="/pcg-algorithm:sequence-generation">Sequence Generation</a></li>
+<li><a href="/pcg-algorithm:ontogenetic">Ontogenetic</a></li>
+<li><a href="/pcg-algorithm:teleological">Teleological</a></li>
+<li><a href="/pcg-algorithm:comparisons-of-algorithms">Comparisons of Algorithms</a></li>
+</ul>
+</li>
+<li><a href="/category-pcg-papers">Papers</a></li>
+<li><a href="/gallery">Images</a></li>
+<li><a href="/forum:start">Community</a>
+<ul>
+<li><a href="/system:join">Join this site</a></li>
+<li><a href="/system:members">Site members</a></li>
+<li><a href="/system:invite">Invite friends</a></li>
+<li><a href="/forum:start">Forums</a></li>
+<li><a href="/forum:recent-posts">Recent posts</a></li>
+<li><a href="/admin:manage">Site Manager</a></li>
+</ul>
+</li>
+<li><a href="/pcg-links">Links</a>
+<ul>
+<li><a href="/pcg-links">Blogs</a></li>
+<li><a href="/pcg-links">Bibliographies</a></li>
+<li><a href="/pcg-links">Development Resources</a></li>
+<li><a href="/pcg-links">Interviews</a></li>
+<li><a href="/pcg-links">PCG Game-Related Websites</a></li>
+<li><a href="/pcg-links">Videos</a></li>
+<li><a href="/pcg-links">Web forums</a></li>
+</ul>
+</li>
+<li><a href="/system:list-all-pages">Pages</a>
+<ul>
+<li><a href="/add-a-page">Add a page</a></li>
+<li><a href="/system:recent-changes">Recent changes</a></li>
+</ul>
+</li>
+<li><a href="/how-to-edit-pages">Help</a>
+<ul>
+<li><a class="newpage" href="/what-is-a-wiki">What is a Wiki?</a></li>
+<li><a href="/what-pcg-is">What is PCG?</a></li>
+<li><a href="/pcg-wiki">About this site</a></li>
+<li><a href="/system:join">Join this site</a></li>
+<li><a href="/todo">To do list</a></li>
+<li><a href="/examples">Examples</a></li>
+<li><a href="/bugs-and-quirks">Bugs and quirks</a></li>
+<li><a href="http://pcg.wikidot.com/forum:new-thread/c/42075" target="_blank">Ask for help</a></li>
+</ul>
+</li>
+<li><a href="/contact">Contact us</a>
+<ul>
+<li><a href="mailto:andrewdoull@gmail.com" target="_blank">By email</a></li>
+</ul>
+</li>
+</ul>
+
+                    </div>
+                
+                <div id="login-status"><a href="javascript:;" onclick="WIKIDOT.page.listeners.createAccount(event)" class="login-status-create-account btn">Create account</a> <span>or</span> <a href="javascript:;" onclick="WIKIDOT.page.listeners.loginClick(event)" class="login-status-sign-in btn btn-primary">Sign in</a> </div>
+                <div id="header-extra-div-1"><span></span></div><div id="header-extra-div-2"><span></span></div><div id="header-extra-div-3"><span></span></div>
+            </div>
+            
+            <div id="content-wrap">
+                
+                
+                <!-- google_ad_section_end -->
+                
+                <div id="main-content">
+                    <div id="action-area-top"></div>
+                    
+                    
+                        <div id="page-title">
+                            Procedural Content Generation Wiki
+                        </div>
+                    
+
+                    
+
+                            
+    
+            <!-- wikidot_top_728x90 -->
+<div id="wad-tier3-above-content" class="wd-adunit wd-ad-np wd-adunit-above_content"></div>
+<script>
+window['nitroAds'].createAd('wad-tier3-above-content', {
+  "refreshTime": 30,
+  "renderVisibleOnly": false,
+  "refreshVisibleOnly": true,
+  "sizes": [ [ 728, 90 ] ],
+  "report": {
+    "enabled": true,
+    "wording": "Report Ad",
+    "position": "bottom-right"
+  },
+  "mediaQuery": "(min-width: 768px)"
+  });
+</script>
+<div id="wad-tier3-above-content-mobile" class="wd-adunit wd-ad-np wd-adunit-above_content"></div>
+<script>
+window['nitroAds'].createAd('wad-tier3-above-content-mobile', {
+  "refreshTime": 30,
+  "renderVisibleOnly": false,
+  "refreshVisibleOnly": true,
+  "sizes": [ [ 320, 50 ], [320, 100] ],
+  "report": {
+    "enabled": true,
+    "icon": true,
+    "wording": "Report Ad",
+    "position": "top-right"
+  },
+  "mediaQuery": "(min-width: 320px) and (max-width: 767px)"
+  });
+</script>
+        
+    
+
+
+                    <div id="page-content">
+                        
+
+<blockquote>
+<p style="text-align: center;"><strong>You don't have to be an expert to help out</strong></p>
+<p style="text-align: center;">If you're new to PCG or are not an adept coder, you can still help expand the wiki. Simply update an existing <a href="/pcg-games-by-name">game entry</a> to include additional information from wikipedia. Follow the <a href="/examples">examples</a> to understand how to set up and edit the info boxes.</p>
+</blockquote>
+<table style="border-collapse:collapse; border:1px solid #708090; margin: 0 0 px; width: 20%; min-width: 260px; float:right;clear:right;">
+<tr>
+<td>
+<h2 id="toc0"><span>Featured Article</span></h2>
+<p><a href="/pcg-algorithm:world-building">World Building</a> is the process of creating a world through modelling of the climate, elevation, precipitation and other factors over a whole world in order to generate a geography and/or history procedurally&#8230; (<a href="/pcg-algorithm:world-building">more</a>)</p>
+<h2 id="toc1"><span><a href="/news">News</a></span></h2>
+<p><a href="http://pcg.wikidot.com/feed/pages/tags/news/t/PCG+Wiki+news" target="_blank">Rss feed</a></p>
+<p><strong>February 1, 2019</strong><br />
+<a href="http://www.possibilityspace.org/tutorial-generative-possibility-space/" target="_blank">Article and code</a> on generative and possibility spaces by Mike Cook.</p>
+<p><em><a href="/more-news">more news</a></em></p>
+<h2 id="toc2"><span><a href="/google-group">Forums</a></span></h2>
+<div class="wikidot-hybrid-module" id="wikidot-hybrid-module-968642272"><div style="display: none">{&quot;module&quot;:&quot;feed\/FeedModule&quot;,&quot;params&quot;:{&quot;src&quot;:&quot;https:\/\/groups.google.com\/forum\/feed\/proceduralcontent\/msgs\/atom.xml&quot;,&quot;limit&quot;:&quot;5&quot;,&quot;module_body&quot;:&quot;**%%linked_title%%** (%%date%%)&quot;}}</div></div>
+<h2 id="toc3"><span><a href="/blogs">Blogs</a></span></h2>
+<div class="wikidot-hybrid-module" id="wikidot-hybrid-module-1243273603"><div style="display: none">{&quot;module&quot;:&quot;feed\/FeedModule&quot;,&quot;params&quot;:{&quot;src&quot;:&quot;http:\/\/blog.runevision.com\/feeds\/posts\/default;http:\/\/feeds.feedburner.com\/ProceduralWorld?format\\x3dxml;http:\/\/www.nullpointer.co.uk\/content\/?feed=rss2;http:\/\/pipes.yahoo.com\/pipes\/pipe.run?_id=af32bcc65af0202e9611e59da9b93344&amp;_render=rss&amp;textinput1=programming&amp;urlinput1=http%3A%2F%2Fwww.shamusyoung.com%2Ftwentysidedtale%2F%3Ffeed%3Drss2;http:\/\/togelius.blogspot.com\/feeds\/posts\/default;http:\/\/www.dungeonleague.com\/feed\/&quot;,&quot;limit&quot;:&quot;10&quot;,&quot;module_body&quot;:&quot;**%%linked_title%%** (%%linked_channel_title%%, %%date%%)&quot;}}</div></div></td>
+</tr>
+</table>
+<h3 id="toc4"><span>Welcome to the Procedural Content Generation Wiki</span></h3>
+<p>The <a href="/pcg-wiki">PCG Wiki</a> is a central <a href="/articles">knowledge-base</a> for everything related to <a href="/what-pcg-is">Procedural Content Generation</a>, as well as a detailed <a href="/category-pcg-games">directory of games using Procedural Content Generation</a>.</p>
+<h3 id="toc5"><span>What is Procedural Content Generation?</span></h3>
+<p>Procedural content generation (PCG) is the programmatic generation of game content using a random or pseudo-random process that results in an unpredictable range of possible game play spaces. This wiki uses the term procedural content generation as opposed to <a href="/pcg-algorithm:procedural-generation">procedural generation</a>: the <a href="http://en.wikipedia.org/wiki/Procedural_content_generation" target="_blank">wikipedia definition</a> of procedural generation includes using dynamic as opposed to precomputed light maps, and procedurally generated textures, which while procedural in scope, do not affect game play in a meaningful way. The concept of <a href="/pcg-algorithm:randomness">randomness</a> is also key: procedural content generation should ensure that from a few parameters, a large number of possible types of content can be generated.</p>
+<h3 id="toc6"><span>What should I do from here?</span></h3>
+<p>Have a look around the wiki. Most people visiting here seem to want to check out the <a href="/category-pcg-games">lists of PCG games</a>. But you may find you get more of an insight into procedural generation by downloading or trying online some of the freely available <a href="/category-pcg-software">PCG software</a> and having a play, or by looking at some of the <a href="/category-pcg-algorithms">code examples</a> (such as <a href="/pcg-algorithm:map-generation">map generation</a>) on the wiki or reading some of the <a href="/articles">articles</a> this wiki links to. At the very early stages of this wiki, most of the pages on this wiki are link place holders to external websites. But if you feel you can contribute something, feel free to look at the <a href="/todo">ways to contribute</a> and <a href="/examples">page editing and creation examples</a>. Then <a href="/system:join">sign up as a member</a> and <a href="http://pcg.wikidot.com/forum/t-60537/introduce-yourself-here" target="_blank">introduce yourself</a> to the team.</p>
+<h3 id="toc7"><span>PCG Games</span></h3>
+<p>Many games use procedural content generation to increase the length of game play, some of which are <a href="/list-of-pcg-games-by-license">free to download and play</a>. The most common category of <a href="/category-pcg-games">PCG games</a> is <a href="/genre:roguelikes">roguelikes</a>, which have a long tradition of using procedural content generation techniques.</p>
+<p>The following may help you find out more:</p>
+<ul>
+<li><a href="/category-pcg-games">List of All PCG Games</a></li>
+<li><a href="/list-of-pcg-games">Categorized Lists of PCG Games</a></li>
+<li><a href="/major-pcg-games">Major PCG Games</a></li>
+</ul>
+<h3 id="toc8"><span>PCG Game development</span></h3>
+<p>If you have some ideas for a new game featuring procedural content generation techniques and would like to give development a go (or are already a seasoned <a href="/role:developer">developer</a>) the PCG Wiki is here to help you. A <a href="/articles">complete list of articles</a> is available, but here are some to get you started:</p>
+<ul>
+<li><a href="/category-pcg-software">Software using Procedural Content Generation</a></li>
+<li><a href="/category-pcg-algorithms">Algorithms and Code Examples for Procedural Content Generation</a></li>
+<li><a class="newpage" href="/category-events">Events featuring Procedural Content Generation</a></li>
+<li><a href="/event:tig-source-procedural-content-generation-competition">TIG Source Procedural Content Generation Competition</a></li>
+<li><a href="/the-death-of-the-level-designer">The Death of the Level Designer</a></li>
+<li><a href="/articles">Articles about making a PCG game</a></li>
+</ul>
+<h3 id="toc9"><span>Contribute</span></h3>
+<p>If you'd like to contribute to the PCG Wiki directly, simply create an account, log in and join the site using the menus near the top of the page. Feel very free to edit! We especially need more information added to the <a href="/category-pcg-games">games pages</a> and the <a href="/list-of-pcg-games">lists</a> - if you're a <a href="/role:developer">developer</a>, consider updating your game's page, and making sure that it (and you) are included in the relevant lists. You can request an article at <a href="/forum:start">the forums</a>. You'll also find the <a href="/todo">todo list</a>, <a href="/examples">examples</a> and <a href="/bugs-and-quirks">bugs-and-quirks</a> pages useful to introduce yourself to the wiki format and this wiki's way of doing things.</p>
+<h3 id="toc10"><span>License</span></h3>
+<p>All content is licensed under <a href="http://creativecommons.org/licenses/by-sa/3.0/" target="_blank">Creative Commons Attribution-Share Alike 3.0 License</a>.</p>
+
+                    </div>
+
+                            
+    
+                        <!-- wikidot_bottom_300x250 -->
+<div id="wad-tier3-below-content" class="wd-adunit wd-ad-np wd-adunit-below_content"></div>
+<script>
+window['nitroAds'].createAd('wad-tier3-below-content', {
+  "refreshTime": 30,
+  "renderVisibleOnly": false,
+  "refreshVisibleOnly": true,
+  "sizes": [ [ 300, 250 ] ],
+  "report": {
+    "enabled": true,
+    "wording": "Report Ad",
+    "position": "bottom-right"
+  }
+  });
+</script>
+                    
+    
+
+                            
+    
+            <!-- mobile bottom 320x50 -->
+<script>
+
+$j( function(){
+
+    if(isUAMobile && screen.width < 400 && screen.height > 600) {
+        var $o = $j('<div id="wad-tier3-mobile-anchor" class="wd-adunit wd-ad-np wd-adunit-mobile_anchor"></div>');
+        $j('body').append($o);
+        $j('body').css('margin-bottom', '200px');
+
+        var res = function(){
+            $o = $j('#wad-tier3-mobile-anchor');
+            if($o.length > 0){
+                $o.show();
+                var $w = $j(window);
+                var scale = $w.width() / 320;
+                $o.css('transform', 'scale('+scale+')');
+            } else {
+                $o.hide();
+            }
+        }
+
+        res();
+        setInterval(res, 1000);
+
+        window['nitroAds'].createAd('wad-tier3-mobile-anchor', {
+          "refreshLimit": 1,
+          "refreshTime": 30,
+          "renderVisibleOnly": false,
+          "refreshVisibleOnly": true,
+          "format": "display",
+          "sizes": [ [ 320, 50 ] ],
+          "report": {
+            "enabled": true,
+            "wording": "Report Ad",
+            "position": "bottom-right"
+          }
+                  });
+    }
+});
+</script>
+        
+    
+
+                    
+
+
+
+                    
+
+                    <div id="page-info-break"></div>
+                    
+                        <div id="page-options-container">
+                            <div id="page-info">page revision: 74, last edited: <span class="odate time_1618323980 format_%25e%20%25b%20%25Y%2C%20%25H%3A%25M%20%28%25O%20ago%29">13 Apr 2021 14:26</span></div>
+            <div id="page-options-bottom"  class="page-options-bottom">
+            <a href="javascript:;" class="btn btn-default" id="edit-button">Edit</a>
+<a href="javascript:;" class="btn btn-default" id="pagerate-button">Rate (<span id="prw54355">0</span>)</a>
+<a href="javascript:;" class="btn btn-default" id="tags-button">Tags</a>
+<a href="/forum/t-746091/start" class="btn btn-default" id="discuss-button">Discuss (0)</a>
+<a href="javascript:;" class="btn btn-default" id="history-button">History</a>
+<a href="javascript:;" class="btn btn-default" id="files-button">Files</a>
+<a href="javascript:;" class="btn btn-default" id="print-button">Print</a>
+<a href="javascript:;" class="btn btn-default" id="site-tools-button">Site tools</a>
+<a href="javascript:;" class="btn btn-default" id="more-options-button">+&nbsp;Options</a> 
+</div>
+<div id="page-options-bottom-2" class="page-options-bottom form-actions" style="display:none">
+    <a href="javascript:;" class="btn btn-default" id="edit-sections-button">Edit Sections</a>
+    <a href="javascript:;" class="btn btn-default" id="edit-append-button">Append</a>
+    <a href="javascript:;" class="btn btn-default" id="edit-meta-button">Edit Meta</a>
+    <a href="javascript:;" class="btn btn-default" id="watchers-button">Watchers</a> 
+    <a href="javascript:;" class="btn btn-default" id="backlinks-button">Backlinks</a> 
+    <a href="javascript:;" class="btn btn-default" id="view-source-button">Page Source</a> 
+    <a href="javascript:;" class="btn btn-default" id="parent-page-button">Parent</a> 
+    <a href="javascript:;" class="btn btn-default" id="page-block-button">Lock Page</a>    
+    <a href="javascript:;" class="btn btn-default" id="rename-move-button">Rename</a> 
+    <a href="javascript:;" class="btn btn-default" id="delete-button">Delete</a> 
+</div>
+<div id="page-options-area-bottom">
+</div>
+
+                        </div>
+                    
+                    <div id="action-area" style="display: none;"></div>
+                </div>
+            </div>
+            
+            
+            
+            <div id="footer" style="display: block; visibility: visible;">
+                <div class="options" style="display: block; visibility: visible;">
+    <a href="https://www.wikidot.com/doc" id="wikidot-help-button">Help</a>
+    &nbsp;|
+    <a href="https://www.wikidot.com/legal:terms-of-service" id="wikidot-tos-button">Terms of Service</a>
+    &nbsp;|
+    <a href="https://www.wikidot.com/legal:privacy-policy" id="wikidot-privacy-button">Privacy</a>
+    &nbsp;|
+    <a href="javascript:;" id="bug-report-button" onclick="WIKIDOT.page.listeners.pageBugReport(event)">Report a bug</a>
+    &nbsp;|
+    <a href="javascript:;" id="abuse-report-button" onclick="WIKIDOT.page.listeners.flagPageObjectionable(event)">Flag as objectionable</a>
+    <span id="consent-box" style="display:none">
+        &nbsp;|
+        <a href="javascript:;"  onclick="window.__cmp('showModal');">Update cookie settings</a>
+    </span>
+
+    <script>
+    if (window["nitroAds"] && window["nitroAds"].loaded) {
+        document.getElementById("consent-box").style.display = window["__tcfapi"] ? "" : "none";
+        } else {
+        document.addEventListener(
+                "nitroAds.loaded",
+                () =>
+                (document.getElementById("consent-box").style.display = window["__tcfapi"] ? "" : "none")
+                );
+    }
+    </script>
+</div>
+Powered by <a href="https://www.wikidot.com">Wikidot.com</a>
+            </div>
+            
+                <div id="license-area" class="license-area">
+                    Unless otherwise stated, the content of this page is licensed under
+
+ <a rel="license" href="http://creativecommons.org/licenses/by-sa/3.0/">Creative Commons Attribution-ShareAlike 3.0 License</a>
+                </div>
+            
+            
+            
+
+
+
+            <div id="extrac-div-1"><span></span></div><div id="extrac-div-2"><span></span></div><div id="extrac-div-3"><span></span></div>
+            
+            
+            
+            
+                <div id="footer-bar">
+  <div>
+     </div>
+  <h2>Other interesting sites</h2>
+  
+  <div class="units">
+              <div class="unit">
+          <div class="inner">
+            <a target="_blank" class="image" href="https://backroomsgodfeng-cn-wiki.wikidot.com">
+              <img class="thumbnail" alt="" src="https://thumbnails.wdfiles.com/thumbnail/site/backroomsgodfeng-cn-wiki.wikidot.com/80.jpg"/>
+            </a>
+            <h3><a target="_blank" href="https://backroomsgodfeng-cn-wiki.wikidot.com">后室神风特攻队总部</a></h3>
+            <div class="desc">          
+              天皇陛下，板载！
+            </div>
+          </div>
+        </div>
+              <div class="unit">
+          <div class="inner">
+            <a target="_blank" class="image" href="https://bloxd.wikidot.com">
+              <img class="thumbnail" alt="" src="https://thumbnails.wdfiles.com/thumbnail/site/bloxd.wikidot.com/80.jpg"/>
+            </a>
+            <h3><a target="_blank" href="https://bloxd.wikidot.com">Bloxd指引中文站</a></h3>
+            <div class="desc">          
+              Bloxd.io 中文社区
+            </div>
+          </div>
+        </div>
+              <div class="unit">
+          <div class="inner">
+            <a target="_blank" class="image" href="https://darry.wikidot.com">
+              <img class="thumbnail" alt="" src="https://thumbnails.wdfiles.com/thumbnail/site/darry.wikidot.com/80.jpg"/>
+            </a>
+            <h3><a target="_blank" href="https://darry.wikidot.com">Darry Container</a></h3>
+            <div class="desc">          
+              We know our way out.
+            </div>
+          </div>
+        </div>
+              <div class="unit">
+          <div class="inner">
+            <a target="_blank" class="image" href="https://www.ereticopedia.org">
+              <img class="thumbnail" alt="" src="https://thumbnails.wdfiles.com/thumbnail/site/www.ereticopedia.org/80.jpg"/>
+            </a>
+            <h3><a target="_blank" href="https://www.ereticopedia.org">ERETICOPEDIA</a></h3>
+            <div class="desc">          
+              Mediterranean Digital &amp; Public Humanities
+            </div>
+          </div>
+        </div>
+        </div>
+  </div>
+
+            
+        </div>
+        
+    </div>
+<!-- These extra divs/spans may be used as catch-alls to add extra imagery. -->
+<div id="extra-div-1"><span></span></div><div id="extra-div-2"><span></span></div><div id="extra-div-3"><span></span></div>
+<div id="extra-div-4"><span></span></div><div id="extra-div-5"><span></span></div><div id="extra-div-6"><span></span></div>
+</div>
+
+
+
+
+</div>
+<div id="dummy-ondomready-block" style="display: none;" ></div>
+    <!-- Google Analytics load -->
+    <script type="text/javascript">
+        (function() {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src = ('https:' == document.location.protocol ? 'https://' : 'http://') + 'stats.g.doubleclick.net/dc.js';
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+    </script>
+
+
+
+
+<div id="page-options-bottom-tips" style="display: none;">
+    <div id="edit-button-hovertip">
+        Click here to edit contents of this page.    </div>
+</div>
+<div id="page-options-bottom-2-tips"  style="display: none;">
+    <div id="edit-sections-button-hovertip">
+        Click here to toggle editing of individual sections of the page (if possible).         Watch headings for an &quot;edit&quot; link when available.    </div>
+    <div id="edit-append-button-hovertip">
+        Append content without editing the whole page source.    </div>
+    <div id="history-button-hovertip">
+        Check out how this page has evolved in the past.    </div>
+    <div id="discuss-button-hovertip">
+        If you want to discuss contents of this page - this is the easiest way to do it.    </div>
+    <div id="files-button-hovertip">
+        View and manage file attachments for this page.    </div>
+    <div id="site-tools-button-hovertip">
+        A few useful tools to manage this Site.    </div>
+    <div id="backlinks-button-hovertip">
+        See pages that link to and include this page.    </div>
+    <div id="rename-move-button-hovertip">
+        Change the name (also URL address, possibly the category) of the page.    </div>
+    <div id="view-source-button-hovertip">
+        View wiki source for this page without editing.    </div>
+    <div id="parent-page-button-hovertip">  
+        View/set parent page (used for creating breadcrumbs and structured layout).    </div>
+            <div id="abuse-report-button-hovertip">
+            Notify administrators if there is objectionable content in this page.        </div>
+        <div id="bug-report-button-hovertip">
+            Something does not work as expected? Find out what you can do.        </div>
+        <div id="wikidot-help-button-hovertip">
+            General Wikidot.com documentation and help section.        </div>
+        <div id="wikidot-tos-button-hovertip">
+            Wikidot.com Terms of Service - what you can, what you should not etc.        </div>
+        <div id="wikidot-privacy-button-hovertip">
+            Wikidot.com Privacy Policy.          
+        </div>
+    </div>
+</body>
+</html>

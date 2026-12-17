@@ -353,7 +353,7 @@ damage  = 0                        if ratio <= 0.3
 | 76 | `Renderer::drawAndClearBuffer` | `renderer.cpp:837-855` | fps 限制与 Swap |
 | 77 | `MapGui::updateObjects` | `map_gui.cpp:1508-1560` | 脏格与 1 秒刷新策略 |
 | 78 | `MapGui::updateObject` | `map_gui.cpp:1432-1450` | `getViewIndex` 与连接/阴影缓存 |
-| 79 | `MapGui::renderHighObjects` | `map_gui.cpp:1134-1198` | 行优先按层绘制 |
+| 79 | `MapGui::renderHighObjects` | `map_gui.cpp:1134-1198` | 按 y 行→x 列、再按层绘制 |
 | 80 | `PlayerControl::getViewIndex` | `player_control.cpp` 同名函数 | 视野/记忆/高亮合成 |
 | 81 | `PlayerControl::processInput` | `player_control.cpp:2667-…` | 输入分发 |
 | 82 | `PlayerControl::minionDragAndDrop` | `player_control.cpp:2606-2650` | 拖拽指派活动/任务 |
@@ -400,3 +400,109 @@ damage  = 0                        if ratio <= 0.3
 8. **`README.md` 的“gcc-4.8.2 / Ubuntu 14.4”等说明明显过期**：以 `Makefile`/`CMakeLists.txt` 为准，但两者本身也包含开发者本机路径（`/home/michal/...`、`/home/michal/Downloads/osxcross/...`），上游是否另有发布脚本未核验。
 9. **git 历史仅 1 个提交**（`git rev-list --count HEAD` = 1，提交信息 `Add witch adventurer`），无法从历史验证“哪些 TODO 是何时引入/哪些设计被替换”；所有“演化”判断均来自代码内注释与 `Remove after alpha 27` 等遗留标记。
 10. **`data_free` 之外的内容**：`data/`（付费美术/音效/更多布局）不在仓库内，故“地图布局总数”“生物贴图数量”等统计只基于 `data_free/game_config` 文本与少量 `map_layouts/*.png`（8 个文件）。
+
+## H. 补充字段表：成长、装备、身体、晋升与地下城等级
+
+### H.1 `CreatureAttributes`（`creature_attributes.h:64-189`）
+
+| 字段 | 类型 | 语义 |
+|---|---|---|
+| `attr` | `HashMap<AttrType, int>` | 基础属性值（属性名是字符串 `AttrType`，由 `attributes.txt`/`AttrInfo` 定义，可扩展） |
+| `expLevel` | `HashMap<AttrType, double>` | 训练/战斗经验带来的等级（整数部分直接加进 `getRawAttr`） |
+| `maxLevelIncrease` | `HashMap<AttrType, int>` | 该属性可训练到的上限，`increaseExpLevel` 会按它截断 |
+| `fixedAttr` | `HashSet<AttrType>` | 不随战斗经验增长的属性集合（`Creature::getRawAttr` 中排除） |
+| `permanentEffects` | `EnumMap<LastingEffect, int>` | 永久 `LastingEffect` 计数（每 tick 由 `Creature::tick` 转成 `permanentEffects` 条目） |
+| `lastingEffects` | `EnumMap<LastingEffect, GlobalTime>` | 有时限 `LastingEffect` 的到期时间 |
+| `specialAttr` | `HashMap<AttrType, vector<pair<int, CreaturePredicate>>>` | 条件属性：满足 Predicate 时加值（如“对亡灵 +X 伤害”） |
+| `body` | `HeapAllocated<Body>` | 身体（部位数量、材质、整体血量、体型） |
+| `spellSchools` / `spells` | 向量 | 法术学校与初始法术 |
+| `minionActivities` | `MinionActivityMap` | 该生物可执行/禁用的活动与随机选择策略 |
+| `inventory` | `CreatureInventory` | 初始携带物品定义（数据 `inventory = { { "Sword" } ... }`） |
+| `companions` | `vector<CompanionInfo>` | 随从/召唤配置（数量、频率、是否敌对、属性跟随） |
+| `promotionGroup` / `promotionCost` / `maxPromotions` | `optional<string>` / `double=1.0` / `int=1000` | 晋升组、点数消耗、最多次数 |
+| `permanentBuffs` | `vector<BuffId>` | 初始永久 Buff（`Creature::tick` 开头 `addPermanentEffect`） |
+| `aiType` | `AIType`（`ai_type.h`，如 `MELEE`/`RANGED`） | 决定 AI 选近战/远程行为 |
+| `deathEffect` / `afterKilledSomeone` / `passiveAttack` / `chatEffect` | `Effect` | 数据化触发效果（死亡、击杀后、被击、对话） |
+| `copulationEffect` / `copulationClientEffect` | `Effect` | 交配效果（如 50% 概率怀孕 500 回合并广播消息） |
+| `viewId` / `viewIdUpgrades` / `genderAlternatives` | `ViewId` / 向量 | 外观与升级外观（按 Keeper 升级/性别切换） |
+| `killedAchievement` / `killedByAchievement` / `steedAchievement` | `optional<AchievementId>` | 成就触发点 |
+
+### H.2 `Body` 与 `BodyMaterial`（`body.h:29-125`、`body_material.h:8-24`）
+
+| 字段/概念 | 类型 | 语义 |
+|---|---|---|
+| `humanoid` / `size` | `bool` / `BodySize{SMALL,MEDIUM,LARGE,HUGE}` | 人形判定与体型（影响推挤、骑乘、涉水 `canWade` 对 LARGE/HUGE 为真） |
+| `material` | `BodyMaterialId` | 决定免疫/固有受影响的 `LastingOrBuff`、能否掉落部位、被巨石击杀、能否交配、是否有脑、是否易燃、是否亡灵、`healthType`、死亡描述、部位物品 |
+| `bodyParts` / `injuredBodyParts` / `lostBodyParts` | `EnumMap<BodyPart,int>` | 各部位（HEAD/TORSO/ARM/WING/LEG/BACK）总数、受伤数、失去数 |
+| `health` | `double ∈ [0,1]` | 整体生命；部分生物（SPIRIT/无整体血量）用 `getBodyPartHealth()` 显示 |
+| `intrinsicAttacks` | 按部位 | 爪/牙/喙/吐息等自带攻击（`IntrinsicAttack`），参与 `getBestAttack` |
+| `carryLimit` / `weight` | `double` | 负重（`Body::getCarryLimit`） |
+| `bodyPartItem` / `looseBodyPart` | 数据/函数 | 部位掉落物与“失去即死”判断 |
+| 受伤后果 | 逻辑 | 失去 HEAD → `BLIND`；LEG → `COLLAPSED`；WING → 移除 `FLYING`；部位伤 → `BLEEDING 50_visible` 且 `health` 下限 0.1；`CUT/BITE` 且可断肢时直接致死并记录 `CHOPPED_LIMB/CHOPPED_HEAD` 统计 |
+
+### H.3 装备、晋升与地下城等级
+
+| 结构 | 字段 | 语义 |
+|---|---|---|
+| `Equipment`（`equipment.h:45-56`） | `Inventory inventory`、`EnumMap<EquipmentSlot, vector<Item*>> items`、`vector<Item*> equipped` | 11 个槽位（`equipment_slot.h:5-17`）；`equip/unequip/addItem/removeItems` 维护；`getTotalWeight` 与 `Body::getCarryLimit` 比较 |
+| `ItemUpgradeInfo`（`item_upgrade_info.h:25-35`） | `type: ItemUpgradeType`、`prefix: HeapAllocated<ItemPrefix>`、`diminishModifier: optional<pair<string,double>>` | 符文/宝石升级的类型、词缀与衰减 |
+| `WorkshopItem`（`workshop_item.h:30-56`） | `type/name/cost/workNeeded/techId/upgradeType[]/maxUpgrades/requireIngredient/materialTab/requiresUpgrades/hideFromTech` | 工坊可造项定义；`upgradeType` 决定可镶嵌符文类型 |
+| `WorkshopQueuedItem` | `item/indexInWorkshop/state/paid/runes/minSkill` | 队列中一件在制品：进度 `state`、是否已付款、已镶嵌符文、最低技能 |
+| `PromotionInfo`（`promotion_info.h:6-16`） | `applied: Effect`、`name`、`viewId`、`message`、`descriptionUI` | 一次晋升实际施加的是一个 Effect（可加属性/部位/攻击/Buff 等） |
+| `DungeonLevel`（`dungeon_level.h:6-25`） | `level`、`consumedLevels`、`consumedPromotions`、`progress` | 击杀反派/波次升级：`ALLY=3`、`MINOR/NONE=1.5`、`LESSER=6`、`RETIRED/MAIN=12` 进度点；升级阈值 `2*level+1`；`numResearchAvailable = level - consumedLevels`，`numPromotionsAvailable = level - consumedPromotions` |
+| `CompanionInfo`（`creature_attributes.h:…`、`companion_info.h`） | `count/summonFreq/creatures/statsBase/spawnAway/getsKillCredit/hostile` | 随从数量上限、每 tick 生成概率、属性是否跟随主人、是否敌对 |
+
+### H.4 补充常量表
+
+| 常量/参数 | 值 | 位置 | 作用 |
+|---|---|---|---|
+| 战斗经验曲线 | `maxLevelGain=3.0`、`minLevelGain=0.02`、`equalLevelGain=0.5`、`maxLevelDiff=10` | `creature.cpp:1250-1263` | 击杀 `attackDiff = victim.highestAttackValueEver − self.highestAttackValueEver` 的收益 |
+| 部位伤保底血 | `health = 0.1`；`BLEEDING 50_visible` | `body.cpp:790-802` | 部位受伤后不立即判死但进入流血 |
+| 部位血条封顶 | `min(20, gone)/min(20, total)` | `body.cpp:844-851` | 丢失/受伤部位越多，身体完整度越低 |
+| 身体尺寸涉水 | `LARGE/HUGE` 可涉水 | `body.cpp:901-908` | `canWade()` |
+| 随从生成 | `Random.chance(summonFreq)` 每 tick，填到 `summonsInfo.count` | `creature.cpp:1512-1545` | 灵体/召唤物补员 |
+| 晋升可用数 | `int(0.001 + numPromotionsAvailable()/promotionCost)`；`canAdvance` 需 `promotions.size() < maxPromotions` | `player_control.cpp:588-601` | 晋升点消耗 |
+| 经验等级加成 | `getRawAttr = attr + (int)expLevel`，`DEFENSE` 额外加所有 `expLevel` 最大值；`getAttrBonus` 中 `min(killTitles.size(), rawAttr)` | `creature_attributes.cpp:148-158`、`creature.cpp:1153-1164` | 训练与击杀头衔对属性的影响 |
+| 属性固定集 | `fixedAttr` 中的属性不吃战斗经验 | `creature.cpp:1200-1210` | 防止某些属性随击杀膨胀 |
+| 战斗经验共享 | 有 `BuffId("LEADERSHIP")` 时全队取领袖经验，否则取队内最大 | `collective.cpp:497-513` | 队伍经验/领导力 |
+| 训练上限 | 由家具 `maxTraining: HashMap<AttrType,int>` 与 `CreatureAttributes::maxLevelIncrease` 共同决定 | `furniture.h:120-123`、`creature_attributes.cpp:181-183` | 训练家具能练到多少级 |
+| 装备槽数 | 11 个 `EquipmentSlot` | `equipment_slot.h:5-17` | 装备限制与 UI 槽位 |
+| 自动机断电 | `getMaxPopulation()==0` 时 `TURNED_OFF`，恢复后移除 | `collective.cpp:588-606` | 自动机引擎与人口上限联动 |
+| 不朽/命匣 | 死亡时 `considerPhylacteryOrSavingLife` 先判命匣/保命 | `creature.cpp:2033-2036` | 命匣复活与 `LIFE_SAVED` |
+
+## I. 补充证据锚点（续 E 表，编号 96–120）
+
+| # | 符号 | 锚点 | 说明 |
+|---|---|---|---|
+| 96 | `CreatureAttributes::getRawAttr` | `creature_attributes.cpp:148-158` | 属性 = 基础 + 经验等级，DEFENSE 取最高经验 |
+| 97 | `Creature::getAttrBonus` | `creature.cpp:1153-1165` | 击杀头衔、装备修正、武器修正、持久效果加成 |
+| 98 | `Creature::getSpecialAttr` | `creature.cpp:1180-1198` | 条件属性（属性表/装备/Buff 三来源） |
+| 99 | `Creature::updateCombatExperience` | `creature.cpp:1250-1263` | 战斗经验曲线 |
+| 100 | `Creature::getBestAttackWithExp` | `creature.cpp:2183-2195` | 遍历 `isAttackAttr` 取最大攻击属性 |
+| 101 | `Creature::increaseExpLevel` | `creature.cpp:2163-2177` | 属性升级通知与特效 |
+| 102 | `Creature::tickCompanions` | `creature.cpp:1512-1545` | 随从补员、属性跟随、敌对随从 |
+| 103 | `Body::takeDamage` | `body.cpp:781-815` | 部位伤害、流血、保底血、致死分支 |
+| 104 | `Body::injureBodyPart` | `body.cpp:374-415` | 断肢/掉头统计、部位物品、失明/瘫痪/失去飞行 |
+| 105 | `Body::tick` | `body.cpp:835-842` | 失部位太多则身体崩解 |
+| 106 | `Body::getBodyPartHealth` | `body.cpp:844-851` | 部位完整度公式 |
+| 107 | `Body::bleed` | `body.cpp:890-899` | 扣整体血并广播 `LeaderWounded` |
+| 108 | `Creature::captureDamage` | `creature.cpp:1724-1743` | 抓捕：改部落或 STUNNED 300_visible 并回血 |
+| 109 | `Body::getCorpseItems` | `body.cpp:560` | 尸体部位物品与腐烂 |
+| 110 | `PlayerControl::fillPromotions` | `player_control.cpp:588-601` | 晋升可用点与消耗 |
+| 111 | `CREATURE_PROMOTE` 分支 | `player_control.cpp:2918-2931` | 晋升施加 Effect 并 `consumedPromotions += promotionCost` |
+| 112 | `DungeonLevel::getProgress` | `dungeon_level.cpp:5-22` | 反派类型 → 升级进度（3/1.5/6/12） |
+| 113 | `DungeonLevel::addAbsoluteProgress` | `dungeon_level.cpp:43-55` | 进度滚动与升级 |
+| 114 | `DungeonLevel::numPromotionsAvailable` | `dungeon_level.cpp:35-37` | 可用晋升点 |
+| 115 | `Collective::updateTeamExperience` | `collective.cpp:497-513` | 队伍经验共享（领导力） |
+| 116 | `Collective::updateMinionPromotions` | `collective.cpp:608-614` | 按宿舍奢华度设置 `maxPromotion` |
+| 117 | `Workshops::Type::addWork` | `workshops.cpp:104-133` | 生产工时、前缀、符文升级 |
+| 118 | `Workshops::Type::updateState` | `workshops.cpp:53-60` | 队列物品自动付款 |
+| 119 | `Body::isIntrinsicallyAffected` / `isImmuneTo` | `body.cpp:860-888` | 材质决定固有状态与免疫（无脑免疫 RAGE/PANIC/TELEPATHY/INSANITY） |
+| 120 | `Creature::updateViewObject` | `creature.cpp:1847-1889` | 属性视图、修饰符、形容词、武器外观、自动机部件 |
+
+## J. 补充未验证项
+
+1. `promotions.txt`、`workshops_menu.txt`、`items.txt` 的具体条目数值未逐条核对；晋升/符文/前缀的实际强度曲线只能通过数据阅读，本报告只描述机制。
+2. `body_material.h` 列出的 `BodyMaterial` 字段是否全部在 `body.cpp` 中生效未逐项验证；`Body::injury` 的概率公式（`isPartDamaged`/`getBodyPart`）未精读。
+3. `MinionActivityMap`（`minion_activity_map.*`）的 `isAvailable/canChooseRandomly` 完整判定逻辑未全文精读；本报告关于“活动随机选择”的描述以 `ByCollective::setRandomTask` 与 `Collective::isActivityGood` 的调用为准。
+4. 音频/特效/GPU 的实际性能与显存占用未测量；`FXRenderer` 的 framebuffer 数量与切换开销仅据头文件推断。

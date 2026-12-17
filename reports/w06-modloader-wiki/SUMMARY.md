@@ -71,4 +71,4 @@
 
 ## 置信度与推荐精读指数
 
-- 置信度：对“wiki 写了什么”为高（44 篇逐行读取、锚点脚本校验）；对“WorldBox/NML 实际如何实现”为低-中（无源码、半数页面占位） | 精读指数：★★☆☆☆（仅作为 NML 插件/事件/配置/资源设计的二手线索；核心模拟与 AI 无内容） | 原文报告：`reports/w06-modloader-wiki/REPORT.md`（约 10,400 中文字；另见 `APPENDIX.md` 约 3,170 字、`notes/` 3 篇 Agent Note）
+- 置信度：对“wiki 写了什么”为高（44 篇逐行读取、锚点脚本校验）；对“WorldBox/NML 实际如何实现”为低-中（无源码、半数页面占位） | 精读指数：★★☆☆☆（仅作为 NML 插件/事件/配置/资源设计的二手线索；核心模拟与 AI 无内容） | 原文报告：`reports/w06-modloader-wiki/REPORT.md`（约 12,400 中文字；另见 `APPENDIX.md` 约 5,250 字、`ESSENCE.md` 12 条精华、`READING_LOG.md` 44 页台账、`notes/` 3 篇 Agent Note，清单见 `EXTRA_INDEX.md`）

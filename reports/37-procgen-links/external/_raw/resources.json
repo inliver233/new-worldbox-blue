@@ -1,0 +1,2578 @@
+[
+  {
+    "title": "Generation and Evaluation of Diverse Buildings",
+    "url": "http://anja-haumann.de/wp-content/uploads/2018/03/Bechalor_AnjaHaumann_GD1014.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Buildings",
+      "Floor Plans"
+    ]
+  },
+  {
+    "title": "Roguelike Map Generation FAQ",
+    "url": "https://www.reddit.com/r/roguelikedev/comments/3n63hw/faq_friday_22_map_generation/",
+    "medium": "Article",
+    "tags": [
+      "Dungeon",
+      "Levels"
+    ]
+  },
+  {
+    "title": "Procedural Generation for Dummies: City",
+    "url": "https://martindevans.me/game-development/2015/12/11/Procedural-Generation-For-Dummies/",
+    "medium": "Article",
+    "tags": [
+      "Cities"
+    ]
+  },
+  {
+    "title": "A Primer on Procedural Animation in Unity",
+    "url": "https://www.weaverdev.io/blog/bonehead-procedural-animation",
+    "medium": "Article",
+    "tags": [
+      "Animation"
+    ]
+  },
+  {
+    "title": "The Single Rotation Rule: An Interesting New Kind Of Cellular Automaton",
+    "url": "http://dmishin.blogspot.com/2013/11/the-single-rotation-rule-remarkably.html",
+    "medium": "Article",
+    "tags": [
+      "Cellular Automata"
+    ]
+  },
+  {
+    "title": "Nature of Code - Cellular Automata",
+    "url": "http://natureofcode.com/book/chapter-7-cellular-automata/",
+    "medium": "Article",
+    "tags": [
+      "Cellular Automata"
+    ]
+  },
+  {
+    "title": "Cellular Automata Algorithms",
+    "url": "https://hermetic.ch/pca/algorithms.htm",
+    "medium": "Article",
+    "tags": [
+      "Cellular Automata"
+    ]
+  },
+  {
+    "title": "Cellular Automata Method for Generating Random Cave-Like Levels",
+    "url": "http://www.roguebasin.com/index.php?title=Cellular_Automata_Method_for_Generating_Random_Cave-Like_Levels",
+    "medium": "Article",
+    "tags": [
+      "Cellular Automata",
+      "Dungeon",
+      "Levels",
+      "Caves"
+    ]
+  },
+  {
+    "title": "Generate Random Cave Levels Using Cellular Automata",
+    "url": "https://gamedevelopment.tutsplus.com/tutorials/generate-random-cave-levels-using-cellular-automata--gamedev-9664",
+    "medium": "Article",
+    "tags": [
+      "Cellular Automata",
+      "Dungeon",
+      "Caves"
+    ]
+  },
+  {
+    "title": "City Lot Generation",
+    "url": "http://procworld.blogspot.de/2011/07/city-lots.html",
+    "medium": "Article",
+    "tags": [
+      "Cities"
+    ]
+  },
+  {
+    "title": "Procedural City Growth and Sprawl",
+    "url": "http://www.entropicparticles.com/procedural-city-growth/",
+    "medium": "Article",
+    "tags": [
+      "Cities"
+    ]
+  },
+  {
+    "title": "Procedural Road Network Generation for Dummies",
+    "url": "https://martindevans.me/game-development/2015/12/11/Procedural-Generation-For-Dummies-Roads/",
+    "medium": "Article",
+    "tags": [
+      "Cities"
+    ]
+  },
+  {
+    "title": "Spelunky Generator Lessons",
+    "url": "http://tinysubversions.com/spelunkyGen/",
+    "medium": "Article",
+    "game": "Spelunky"
+  },
+  {
+    "title": "Procedurally Generating the Islands of Lost Sea",
+    "url": "http://www.indiedb.com/games/lost-sea/features/procedurally-generating-the-islands-of-lost-sea",
+    "medium": "Article",
+    "game": "Lost Sea"
+  },
+  {
+    "title": "How to Draw an Offset Curve",
+    "url": "http://brunoimbrizi.com/unbox/2015/03/offset-curve/",
+    "medium": "Article",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Smooth Voronoi",
+    "url": "http://iquilezles.org/www/articles/smoothvoronoi/smoothvoronoi.htm",
+    "medium": "Article",
+    "tags": [
+      "Voronoi",
+      "Noise"
+    ]
+  },
+  {
+    "title": "Quadratic Bézier Offsetting with Selective Subdivision",
+    "url": "https://microbians.com/math/Gabriel_Suchowolski_Quadratic_bezier_offsetting_with_selective_subdivision.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Quadratic Bézier Offsetting with Selective Subdivision - Example",
+    "url": "https://microbians.com/math/bezieroffseting.html",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Quadratic Bézier Through Three Points",
+    "url": "https://microbians.com/math/Gabriel_Suchowolski_Quadratic_bezier_through_three_points_and_the_-equivalent_quadratic_bezier_(theorem)-.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Quadratic Bézier Through Three Points - Example",
+    "url": "https://codepen.io/microbians/pen/ZEYPxMy",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Bézier Curves and Surfaces",
+    "url": "http://paulbourke.net/geometry/bezier/",
+    "medium": "Article",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Curved Paths - Bézier Curves, Splines and Circular Arcs",
+    "url": "http://www.redblobgames.com/articles/curved-paths/",
+    "medium": "Article",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Bézier Curves and Picaso",
+    "url": "https://jeremykun.com/2013/05/11/bezier-curves-and-picasso/",
+    "medium": "Article",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "A Primer on Bézier Curves",
+    "url": "https://pomax.github.io/bezierinfo/",
+    "medium": "Book",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "WebGL GPU Landscaping and Erosion",
+    "url": "http://codeflow.org/entries/2011/nov/10/webgl-gpu-landscaping-and-erosion/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Lock and Key Puzzle Generation",
+    "url": "http://bytten-studio.com/devlog//2012/11/30/lock-and-key-puzzle-generation/",
+    "medium": "Article",
+    "tags": [
+      "Dungeon",
+      "Puzzle",
+      "Graph"
+    ]
+  },
+  {
+    "title": "Overworld Generation - Part 1",
+    "url": "http://bytten-studio.com/devlog/2014/09/08/overworld-overview-part-1/",
+    "medium": "Article",
+    "tags": [
+      "Puzzle",
+      "Graph",
+      "Map"
+    ],
+    "game": "Lenna's Inception"
+  },
+  {
+    "title": "Overworld Generation - Part 2",
+    "url": "https://bytten-studio.com/devlog/2014/09/15/overworld-overview-part-2/",
+    "medium": "Article",
+    "tags": [
+      "Graph",
+      "Map",
+      "Dungeon"
+    ],
+    "game": "Lenna's Inception"
+  },
+  {
+    "title": "Metazelda",
+    "url": "https://github.com/tcoxon/metazelda",
+    "tags": [
+      "Graph",
+      "Map",
+      "Dungeon",
+      "Puzzle"
+    ]
+  },
+  {
+    "title": "Cave Generation",
+    "url": "http://noelberry.ca/#thecaves",
+    "medium": "Article",
+    "tags": [
+      "Caves",
+      "Simulation"
+    ]
+  },
+  {
+    "title": "Basic BSP Dungeon Generation",
+    "url": "http://www.roguebasin.com/index.php?title=Basic_BSP_Dungeon_generation",
+    "medium": "Article",
+    "tags": [
+      "Dungeon",
+      "Subdivision"
+    ]
+  },
+  {
+    "title": "3D Dungeon Generation",
+    "url": "https://vazgriz.com/119/procedurally-generated-dungeons/",
+    "medium": "Article",
+    "tags": [
+      "Dungeon",
+      "Graph",
+      "Delaunay Triangulation"
+    ]
+  },
+  {
+    "title": "Bake Your Own 3D Dungeons With Procedural Recipes",
+    "url": "https://www.gamasutra.com/blogs/MarcinSeredynski/20140321/211068/Bake_Your_Own_3D_Dungeons_With_Procedural_Recipes.php",
+    "medium": "Article",
+    "tags": [
+      "Dungeon",
+      "Modular"
+    ]
+  },
+  {
+    "title": "Procedural Dungeon Generation Algorithm in TinyKeep",
+    "url": "https://www.reddit.com/r/gamedev/comments/1dlwc4/procedural_dungeon_generation_algorithm_explained/",
+    "medium": "Article",
+    "tags": [
+      "Dungeon",
+      "Graph",
+      "Delaunay Triangulation"
+    ],
+    "game": "TinyKeep"
+  },
+  {
+    "title": "Dungeon Generator with UE4 and Houdini",
+    "url": "https://www.artstation.com/artwork/3og9e2",
+    "medium": "Article",
+    "tags": [
+      "Dungeon",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Water Erosion on Heightmap Terrain",
+    "url": "http://ranmantaru.com/blog/2011/10/08/water-erosion-on-heightmap-terrain/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Procedure for Rivers and Lakes: Erosion, Deposition and Lake Formation",
+    "url": "http://www.entropicparticles.com/procedure-for-rivers-and-lakes/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain",
+      "Graph",
+      "Voronoi"
+    ]
+  },
+  {
+    "title": "The 6 Days of Creation",
+    "url": "http://entropicparticles.com/6-days-of-creation",
+    "medium": "Article",
+    "tags": [
+      "Terrain",
+      "Map",
+      "Simulation"
+    ]
+  },
+  {
+    "title": "Climates, seasons and cities of terraformed Mars",
+    "url": "http://entropicparticles.com/climates-of-mars",
+    "medium": "Article",
+    "tags": [
+      "Terrain",
+      "Map"
+    ]
+  },
+  {
+    "title": "Generation of Fault Lines",
+    "url": "http://entropicparticles.com/generation-of-fault-lines",
+    "medium": "Article",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Three Ways of Generating Terrain with Erosion Features",
+    "url": "https://github.com/dandrino/terrain-erosion-3-ways",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Eroding Fractal Terrains with Virtual Raindrops",
+    "url": "https://softologyblog.wordpress.com/2016/12/09/eroding-fractal-terrains-with-virtual-raindrops/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Simple Particle-Based Hydraulic Erosion",
+    "url": "https://nickmcd.me/2020/04/10/simple-particle-based-hydraulic-erosion/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Dynamic Lake and River Simulation",
+    "url": "https://nickmcd.me/2020/04/15/procedural-hydrology/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Simple Particle-Based Wind Erosion",
+    "url": "https://nickmcd.me/2020/11/23/particle-based-wind-erosion/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Real-time Hydraulic Erosion Simulation on GPU",
+    "url": "https://www.reddit.com/r/gamedev/comments/1rl0vs/realtime_hydraulic_erosion_simulation_on_gpu/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Shallow Water Equations",
+    "url": "https://en.wikipedia.org/wiki/Shallow_water_equations",
+    "medium": "Article",
+    "tags": [
+      "Simulation"
+    ]
+  },
+  {
+    "title": "Texturing a Sci-Fi Open World Game With Substance",
+    "url": "https://substance3d.adobe.com/magazine/star-citizen-texturing-sci-fi-open-world-game-substance/",
+    "medium": "Article",
+    "tags": [
+      "Erosion",
+      "Texture",
+      "Terrain"
+    ],
+    "game": "Star Citizen"
+  },
+  {
+    "title": "Eolian dunes: Computer simulations and attractor interpretation",
+    "url": "https://www.researchgate.net/publication/249520158_Eolian_dunes_Computer_simulations_and_attractor_interpretation",
+    "medium": "Paper",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Procedural Generation of Floor Plans",
+    "url": "https://unionassets.com/blog/procedural-generation-of-floor-plans-294",
+    "medium": "Article",
+    "tags": [
+      "Floor Plans",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "Automatic Real-Time Generation of Floor Plans Based on Squarified Treemaps Algorithm",
+    "url": "https://www.hindawi.com/journals/ijcgt/2010/624817/",
+    "medium": "Paper",
+    "tags": [
+      "Floor Plans",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "Procedural Environment Art in Houdini",
+    "url": "https://80.lv/articles/006sdf-environment-art-procedural-workflow-in-houdini/",
+    "medium": "Article",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Procedural Generation of Houses in Houdini",
+    "url": "https://80.lv/articles/study-procedural-generation-of-houses-in-houdini",
+    "medium": "Article",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Hamiltonian Path Generator",
+    "url": "http://clisby.net/projects/hamiltonian_path/",
+    "medium": "Article",
+    "tags": [
+      "Maze"
+    ]
+  },
+  {
+    "title": "Maze Generation: Algorithm Recap",
+    "url": "http://weblog.jamisbuck.org/2011/2/7/maze-generation-algorithm-recap",
+    "medium": "Article",
+    "tags": [
+      "Maze"
+    ]
+  },
+  {
+    "title": "Algorithms for Making More Interesting Mazes",
+    "url": "http://www.gamasutra.com/blogs/HermanTulleken/20161005/282629/Algorithms_for_making_more_interesting_mazes.php",
+    "medium": "Article",
+    "tags": [
+      "Maze"
+    ]
+  },
+  {
+    "title": "Mazes with Rooms for Dungeons",
+    "url": "http://journal.stuffwithstuff.com/2014/12/21/rooms-and-mazes/",
+    "medium": "Article",
+    "tags": [
+      "Maze",
+      "Dungeon"
+    ]
+  },
+  {
+    "title": "Procedural Terrain Generation: Diamond-Square",
+    "url": "http://jmecom.github.io/blog/2015/diamond-square/",
+    "medium": "Article",
+    "tags": [
+      "Midpoint Displacement",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Simple 2D Terrain With Midpoint Displacement",
+    "url": "http://www.somethinghitme.com/2013/11/11/simple-2d-terrain-with-midpoint-displacement/",
+    "medium": "Article",
+    "tags": [
+      "Midpoint Displacement",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "2D Landscape Generation Using Midpoint Displacement",
+    "url": "https://bitesofcode.wordpress.com/2016/12/23/landscape-generation-using-midpoint-displacement/",
+    "medium": "Article",
+    "tags": [
+      "Midpoint Displacement",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Skyrim's Modular Approach to Level Design",
+    "url": "https://www.gamedeveloper.com/design/skyrim-s-modular-approach-to-level-design",
+    "medium": "Article",
+    "tags": [
+      "Modular"
+    ],
+    "game": "Skyrim"
+  },
+  {
+    "title": "Balancing Modularity and Uniqueness in Environment Art",
+    "url": "https://www.beyondextent.com/articles/balancing-modularity-and-uniqueness-in-environment-art",
+    "medium": "Article",
+    "tags": [
+      "Modular"
+    ]
+  },
+  {
+    "title": "Weaving Narratives into Procedural Worlds",
+    "url": "https://www.gamedeveloper.com/design/weaving-narratives-into-procedural-worlds",
+    "medium": "Article",
+    "tags": [
+      "Narrative"
+    ]
+  },
+  {
+    "title": "3 lessons on procedural storytelling from Moon Hunters",
+    "url": "https://www.gamedeveloper.com/design/3-lessons-on-procedural-storytelling-from-i-moon-hunters-i-",
+    "medium": "Article",
+    "tags": [
+      "Narrative"
+    ],
+    "game": "Moon Hunters"
+  },
+  {
+    "title": "How to Use Perlin Noise in Your Game",
+    "url": "http://devmag.org.za/2009/04/25/perlin-noise/",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Domain Warping",
+    "url": "http://iquilezles.org/www/articles/warp/warp.htm",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Noise Function Concepts",
+    "url": "https://www.redblobgames.com/articles/noise/introduction.html",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "The Treachery of Rings- Escaping the consistency of Perlin Noise",
+    "url": "https://hauduyamaek-games.tumblr.com/post/189921035023/the-treachery-of-rings-escaping-the-consistency",
+    "medium": "Article",
+    "tags": [
+      "Noise",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Interresting Combination of Noise Functions",
+    "url": "https://imgur.com/gallery/zVu1b",
+    "medium": "Article",
+    "tags": [
+      "Noise",
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "No Man's Sky - Procedural Content",
+    "url": "http://3dgamedevblog.com/?p=836",
+    "medium": "Article",
+    "game": "No Man's Sky"
+  },
+  {
+    "title": "Semi Procedural Cartoon Foam Shader",
+    "url": "https://www.gamedeveloper.com/programming/how-to-create-a-semi-procedural-cartoon-foam-shader",
+    "medium": "Article",
+    "tags": [
+      "Shader"
+    ]
+  },
+  {
+    "title": "Procedural Content Generation: Thinking With Modules",
+    "url": "https://www.gamedeveloper.com/design/procedural-content-generation-thinking-with-modules",
+    "medium": "Article",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Irregular Shaped Rooms",
+    "url": "http://www.roguebasin.com/index.php?title=Irregular_Shaped_Rooms",
+    "medium": "Article",
+    "tags": [
+      "Dungeon"
+    ]
+  },
+  {
+    "title": "The Cicada Principle",
+    "url": "https://www.sitepoint.com/the-cicada-principle-and-why-it-matters-to-web-designers/",
+    "medium": "Article",
+    "tags": [
+      "Texture"
+    ]
+  },
+  {
+    "title": "Transport-Oriented Growth and Procedural Trees",
+    "url": "https://nickmcd.me/2020/10/19/transport-oriented-growth-and-procedural-trees/",
+    "medium": "Article",
+    "tags": [
+      "Plants"
+    ]
+  },
+  {
+    "title": "Point Placing Strategies",
+    "url": "http://compform.net/strategy/",
+    "medium": "Article",
+    "tags": [
+      "Point Sampling"
+    ]
+  },
+  {
+    "title": "Generating Procedural Plant Ecosystems",
+    "url": "https://80.lv/articles/002sgr-generating-procedural-plant-ecosystems/",
+    "medium": "Article",
+    "tags": [
+      "Plants"
+    ]
+  },
+  {
+    "title": "Poisson Disk Sampling",
+    "url": "http://devmag.org.za/2009/05/03/poisson-disk-sampling/",
+    "medium": "Article",
+    "tags": [
+      "Point Sampling"
+    ]
+  },
+  {
+    "title": "The Forest",
+    "url": "http://procworld.blogspot.de/2011/05/forest.html",
+    "medium": "Article",
+    "tags": [
+      "Point Sampling"
+    ]
+  },
+  {
+    "title": "Visualizing Algorithms",
+    "url": "https://bost.ocks.org/mike/algorithms/",
+    "medium": "Article",
+    "tags": [
+      "Point Sampling",
+      "Maze",
+      "Delaunay Triangulation"
+    ]
+  },
+  {
+    "title": "Analytical Derivatives of Value Noise",
+    "url": "https://www.iquilezles.org/www/articles/morenoise/morenoise.htm",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Gradient Noise Derivatives",
+    "url": "http://www.iquilezles.org/www/articles/gradientnoise/gradientnoise.htm",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Terrain Generation with Turbulent Noise",
+    "url": "http://www.decarpentier.nl/scape-procedural-extensions",
+    "medium": "Article",
+    "tags": [
+      "Noise",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Wave Function Collapse Algorithm Explained",
+    "url": "https://github.com/mxgmn/WaveFunctionCollapse",
+    "medium": "Article",
+    "tags": [
+      "Wave Function Collapse",
+      "Texture"
+    ]
+  },
+  {
+    "title": "Biome Generation by Subdivision",
+    "url": "http://mc-server.xoft.cz/docs/Generator.html#biome.grown",
+    "medium": "Article",
+    "tags": [
+      "Terrain",
+      "Map",
+      "Subdivision",
+      "Biomes"
+    ]
+  },
+  {
+    "title": "Making Maps With Noise Functions",
+    "url": "http://www.redblobgames.com/maps/terrain-from-noise/",
+    "medium": "Article",
+    "tags": [
+      "Terrain",
+      "Map"
+    ]
+  },
+  {
+    "title": "Elevation Control",
+    "url": "https://www.redblobgames.com/x/1728-elevation-control/",
+    "medium": "Article",
+    "tags": [
+      "Terrain",
+      "Map"
+    ]
+  },
+  {
+    "title": "Heightmap Generation From Voronoi Diagram",
+    "url": "https://azgaar.wordpress.com/2017/04/01/heightmap/",
+    "medium": "Article",
+    "tags": [
+      "Terrain",
+      "Voronoi",
+      "Map"
+    ]
+  },
+  {
+    "title": "Height Map Generation with Turbulent Noise",
+    "url": "https://simurillion.tumblr.com/post/146949687888/height-map-generation",
+    "medium": "Article",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Binary Texture Generation as an Optimization Problem",
+    "url": "http://inversed.ru/Blog_5.htm",
+    "medium": "Article",
+    "tags": [
+      "Texture"
+    ]
+  },
+  {
+    "title": "Texture Repetition Techniques",
+    "url": "http://www.iquilezles.org/www/articles/texturerepetition/texturerepetition.htm",
+    "medium": "Article",
+    "tags": [
+      "Texture"
+    ]
+  },
+  {
+    "title": "Procedural Texture Generation",
+    "url": "http://www.upvector.com/?section=Tutorials&subsection=Intro%20to%20Procedural%20Textures",
+    "medium": "Article",
+    "tags": [
+      "Texture"
+    ]
+  },
+  {
+    "title": "Procedural Worlds from Simple Tiles",
+    "url": "http://ijdykeman.github.io/ml/2017/10/12/wang-tile-procedural-generation.html",
+    "medium": "Article",
+    "tags": [
+      "Tiles",
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Tiles to Curves",
+    "url": "https://www.gamedeveloper.com/design/unexplored-2-dev-blog-tiles-to-curves",
+    "medium": "Article",
+    "tags": [
+      "Tiles"
+    ]
+  },
+  {
+    "title": "Wang Tiles",
+    "url": "http://cr31.co.uk/stagecast/wang/intro.html",
+    "medium": "Article",
+    "tags": [
+      "Tiles"
+    ]
+  },
+  {
+    "title": "Fortune's algorithm",
+    "url": "http://blog.ivank.net/fortunes-algorithm-and-implementation.html",
+    "medium": "Article",
+    "tags": [
+      "Voronoi"
+    ]
+  },
+  {
+    "title": "Understanding Voronoi Diagrams",
+    "url": "https://azgaar.wordpress.com/2017/03/30/voronoi-graph/",
+    "medium": "Article",
+    "tags": [
+      "Voronoi"
+    ]
+  },
+  {
+    "title": "Voronoi & Delaunay Write Up",
+    "url": "https://leatherbee.org/index.php/2018/10/06/terrain-generation-3-voronoi-diagrams/",
+    "medium": "Article",
+    "tags": [
+      "Voronoi",
+      "Delaunay Triangulation"
+    ]
+  },
+  {
+    "title": "Polygonal Map Generation for Games",
+    "url": "http://www-cs-students.stanford.edu/~amitp/game-programming/polygon-map-generation/",
+    "medium": "Article",
+    "tags": [
+      "Voronoi",
+      "Delaunay Triangulation",
+      "Map"
+    ]
+  },
+  {
+    "title": "Voronoise - a Combination of Voronoi and Noise",
+    "url": "http://iquilezles.org/www/articles/voronoise/voronoise.htm",
+    "medium": "Article",
+    "tags": [
+      "Voronoi",
+      "Noise"
+    ]
+  },
+  {
+    "title": "Wave Function Collapse tips and tricks",
+    "url": "https://www.boristhebrave.com/2020/02/08/wave-function-collapse-tips-and-tricks/",
+    "medium": "Article",
+    "tags": [
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Infinite procedurally generated city with the Wave Function Collapse algorithm",
+    "url": "https://marian42.de/article/wfc/",
+    "medium": "Article",
+    "tags": [
+      "Wave Function Collapse",
+      "Cities"
+    ]
+  },
+  {
+    "title": "How to Effectively Use Procedural Generation in Games",
+    "url": "https://www.gamedeveloper.com/design/how-to-effectively-use-procedural-generation-in-games",
+    "medium": "Article",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Making a Procedural Cyberpunk Building in Houdini",
+    "url": "https://80.lv/articles/001agt-006sdf-making-a-procedural-cyberpunk-building-in-houdini/",
+    "medium": "Article",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Making a Procedural Citadel in Houdini",
+    "url": "https://80.lv/articles/006sdf-005cg-making-a-procedural-citadel-crystals-in-houdini/",
+    "medium": "Article",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Generating Mountain Chains Along Fault Lines",
+    "url": "https://heredragonsabound.blogspot.com/2016/10/its-not-my-fault.html",
+    "medium": "Article",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Stretch Multiple Mountain Chains Along Fault Lines",
+    "url": "https://heredragonsabound.blogspot.de/2016/11/time-for-stretch.html?m=0",
+    "medium": "Article",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "City Builder in Houdini Part 1",
+    "url": "https://www.artstation.com/siver/blog/Dr2a/houdini-blog-26-city-builder",
+    "medium": "Article",
+    "tags": [
+      "Cities",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "City Builder in Houdini Part 2",
+    "url": "https://www.artstation.com/siver/blog/vQ3W/houdini-blog-27-city-builder-part-02",
+    "medium": "Article",
+    "tags": [
+      "Cities",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "City Builder in Houdini Part 3",
+    "url": "https://www.artstation.com/siver/blog/RyQm/houdini-blog-28-city-builder-part-03",
+    "medium": "Article",
+    "tags": [
+      "Cities",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "VFX Brain - Houdini Tipps & Tricks Blog",
+    "url": "https://vfxbrain.wordpress.com/",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Azgaars Blog about Map Generation",
+    "url": "https://azgaar.wordpress.com/",
+    "tags": [
+      "Map"
+    ]
+  },
+  {
+    "title": "Recursive Subdivision Variants",
+    "url": "https://www.boristhebrave.com/2021/08/14/recursive-subdivision-variants/",
+    "medium": "Article",
+    "tags": [
+      "Maze",
+      "Cities",
+      "Subdivision"
+    ]
+  },
+  {
+    "title": "Procedural World",
+    "url": "http://procworld.blogspot.de/",
+    "medium": "Article"
+  },
+  {
+    "title": "Here Dragons Abound",
+    "url": "https://heredragonsabound.blogspot.de/?m=0",
+    "tags": [
+      "Terrain",
+      "Map"
+    ]
+  },
+  {
+    "title": "Procedural Content Generation in Games",
+    "url": "http://pcgbook.com/",
+    "medium": "Book"
+  },
+  {
+    "title": "Arcadian Rift - Procedural Level Generation",
+    "url": "https://www.youtube.com/watch?v=yop4XeW1gck",
+    "medium": "Video",
+    "tags": [
+      "Dungeon",
+      "Levels"
+    ],
+    "game": "Arcadian Rift"
+  },
+  {
+    "title": "Casual Creators: Defining a Genre of Autotelic Creativity Support Systems",
+    "url": "http://www.galaxykate.com/pdfs/kcompton-dissertation-casualcreators.pdf",
+    "pdf": true,
+    "medium": "Paper"
+  },
+  {
+    "title": "Maze Classification",
+    "url": "http://www.astrolog.org/labyrnth/algrithm.htm",
+    "medium": "Article",
+    "tags": [
+      "Maze"
+    ]
+  },
+  {
+    "title": "Scape Terrain Editor - Procedural Basics",
+    "url": "https://www.decarpentier.nl/scape-procedural-basics",
+    "medium": "Article",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Scape Terrain Editor - Procedural Extensions",
+    "url": "https://www.decarpentier.nl/scape-procedural-extensions",
+    "medium": "Article",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Boids: Simulating large flocks",
+    "url": "https://www.decarpentier.nl/boids",
+    "medium": "Article",
+    "tags": [
+      "Boids"
+    ]
+  },
+  {
+    "title": "Relevant ideas from math, physics, and image processing",
+    "url": "https://www.reddit.com/r/proceduralgeneration/comments/5us17a/relevant_ideas_from_math_physics_and_image/",
+    "medium": "Article"
+  },
+  {
+    "title": "ProcJam Talks",
+    "url": "https://www.youtube.com/channel/UCgFSPzCM9rx_Hxl-g13KcYw/videos"
+  },
+  {
+    "title": "Everything Procedural - 2018",
+    "url": "https://www.youtube.com/playlist?list=PLPdLkAMVHwZ7Z2OK3X7lZoAOHat4EdEaS"
+  },
+  {
+    "title": "Designing Procedural Stealth for Invisible Inc.",
+    "url": "https://www.youtube.com/watch?v=-8ZkIKPIDdY",
+    "medium": "Talk",
+    "game": "Invisible Inc."
+  },
+  {
+    "title": "AI For Generated Worlds",
+    "url": "https://www.youtube.com/watch?v=BZh8dVSrulk",
+    "medium": "Talk",
+    "game": "Fortnite"
+  },
+  {
+    "title": "Talk: Procedural Generation: Fun = Feasability + Fairness + Interestingness",
+    "url": "https://www.youtube.com/watch?v=RKxL1Sg-XcI",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "No Man's Sky: How I Learned to Love Procedural Art",
+    "url": "https://www.youtube.com/watch?v=vcEA41eBOGs",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ],
+    "game": "No Man's Sky"
+  },
+  {
+    "title": "Procedural Worlds, Handmade Details",
+    "url": "https://www.youtube.com/watch?v=Z_1T6f2ThzI",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Designing a Procedurally Generated Game",
+    "url": "https://www.youtube.com/watch?v=S9pc8li4fuQ",
+    "medium": "Talk"
+  },
+  {
+    "title": "WaveFunctionCollapse is constraint solving in the wild",
+    "url": "https://www.researchgate.net/publication/319370604_WaveFunctionCollapse_is_constraint_solving_in_the_wild",
+    "medium": "Paper",
+    "tags": [
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Generating Paths with WFC",
+    "url": "https://www.researchgate.net/publication/327010398_Generating_Paths_with_WFC",
+    "medium": "Paper",
+    "tags": [
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Algorithmic Botany",
+    "url": "http://algorithmicbotany.org/papers/",
+    "tags": [
+      "Plants"
+    ]
+  },
+  {
+    "title": "Procedural Modeling of Cities",
+    "url": "https://cgl.ethz.ch/Downloads/Publications/Papers/2001/p_Par01.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Cities"
+    ]
+  },
+  {
+    "title": "Constrained Level Generation through Grammar-Based Evolutionary Algorithms",
+    "url": "http://julian.togelius.com/Font2016Constrained.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Dungeon",
+      "Levels",
+      "Evolutionary Algoritms"
+    ]
+  },
+  {
+    "title": "Procedural Generation of Sokoban Levels",
+    "url": "http://ianparberry.com/techreports/LARC-2011-01.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Levels"
+    ]
+  },
+  {
+    "title": "Adventures in Level Design: Generating Missions and Spaces for Action Adventure Games",
+    "url": "http://www.pcgworkshop.com/archive/dormans2010adventures.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Dungeon",
+      "Levels",
+      "Narrative"
+    ]
+  },
+  {
+    "title": "Realtime Procedural Terrain Generation",
+    "url": "http://web.mit.edu/cesium/Public/terrain.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Implementation of a Method for Hydraulic Erosion",
+    "url": "https://www.firespark.de/?id=project&project=HydraulicErosion",
+    "medium": "Paper",
+    "tags": [
+      "Erosion",
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Procedural House Generation: A method for dynamically generating floor plans",
+    "url": "http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.97.4544&rep=rep1&type=pdf",
+    "medium": "Paper",
+    "tags": [
+      "Floor Plans",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "A Method For Growth-Based Procedural Floor Plan Generation",
+    "url": "http://tede2.pucrs.br/tede2/bitstream/tede/6314/2/474948%20-%20Texto%20Completo.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Floor Plans",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "Constrained procedural floor plan generation for game environments",
+    "url": "http://www.diva-portal.org/smash/get/diva2:971108/FULLTEXT01.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Floor Plans",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "A Constrained Growth Method For Procedural Floor Plan Generation",
+    "url": "https://graphics.tudelft.nl/Publications-new/2010/LTSDB10a/LTSDB10a.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Floor Plans",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "A Procedural Approach to Creating Second Empire Houses",
+    "url": "https://dl.acm.org/citation.cfm?id=3338549&picked=formats",
+    "medium": "Paper",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Procedural Modeling of Buildings",
+    "url": "http://peterwonka.net/Publications/pdfs/2006.SG.Mueller.ProceduralModelingOfBuildings.final.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Grammars",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "A Server-Side Framework for the Execution of Procedurally Generated Quests in an MMORPG",
+    "url": "http://ianparberry.com/techreports/LARC-2015-01.pdf",
+    "pdf": true,
+    "medium": "Paper"
+  },
+  {
+    "title": "Combinatorial and Exploratory Creativity in Procedural Content Generation",
+    "url": "http://www.fdg2013.org/program/workshops/papers/PCG2013/pcg2013_1.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Procedural Generation of Roads",
+    "url": "https://hal.archives-ouvertes.fr/hal-01381447/document",
+    "medium": "Paper",
+    "tags": [
+      "Terrain",
+      "Roads"
+    ],
+    "pdf": true
+  },
+  {
+    "title": "Terrain Generation Using Procedural Models Based on Hydrology",
+    "url": "https://hal.archives-ouvertes.fr/hal-01339224/document",
+    "medium": "Paper",
+    "tags": [
+      "Terrain"
+    ],
+    "pdf": true
+  },
+  {
+    "title": "Designer Worlds: Procedural Generation of Infinite Terrain from USGS Elevation Data",
+    "url": "https://jcgt.org/published/0003/01/04/paper.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Physically Based Terrain Generation - Procedural Heightmap Generation Using Plate Tectonics",
+    "url": "http://www.theseus.fi/bitstream/handle/10024/40422/Viitanen_Lauri_2012_03_30.pdf?sequence=1",
+    "medium": "Paper",
+    "tags": [
+      "Terrain"
+    ],
+    "pdf": true
+  },
+  {
+    "title": "Large Scale Terrain Generation from Tectonic Uplift and Fluvial Erosion",
+    "url": "https://hal.inria.fr/hal-01262376/document",
+    "medium": "Paper",
+    "tags": [
+      "Terrain",
+      "Erosion"
+    ],
+    "pdf": true
+  },
+  {
+    "title": "High-Performance By-Example Noise using a Histogram-Preserving Blending Operator",
+    "url": "https://hal.inria.fr/hal-01824773/document",
+    "medium": "Paper",
+    "tags": [
+      "Texture",
+      "Noise"
+    ],
+    "pdf": true
+  },
+  {
+    "title": "Expanding Wave Function Collapse with Growing Grids for Procedural Content Generation",
+    "url": "https://www.researchgate.net/profile/Jonas_Billeskov/publication/334416222_Expanding_Wave_Function_Collapse_with_Growing_Grids_for_Procedural_Content_Generation/links/5d284960458515c11c274236/Expanding-Wave-Function-Collapse-with-Growing-Grids-for-Procedural-Content-Generation.pdf",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Generating Maps Using Markov Chains",
+    "url": "https://www.aaai.org/ocs/index.php/AIIDE/AIIDE13/paper/viewFile/7447/7632",
+    "medium": "Paper",
+    "tags": [
+      "Levels"
+    ],
+    "pdf": true
+  },
+  {
+    "title": "Houdini Highway Tool",
+    "url": "https://www.youtube.com/watch?v=21F65nNaXpQ&feature=youtu.be",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Procedural Generation of City Road Maps",
+    "url": "https://www.reddit.com/r/proceduralgeneration/comments/6kgs8k/procedural_generation_of_city_road_maps/",
+    "medium": "Article",
+    "tags": [
+      "Cities",
+      "Roads"
+    ]
+  },
+  {
+    "title": "Procedural Painting Using Genetic Algorithmen",
+    "url": "https://github.com/IRCSS/Procedural-painting",
+    "medium": "Article",
+    "tags": [
+      "Texture",
+      "Evolutionary Algoritms"
+    ]
+  },
+  {
+    "title": "Generate Worlds - Tile-Based World Generation",
+    "url": "http://generateworlds.com/",
+    "tags": [
+      "Levels"
+    ]
+  },
+  {
+    "title": "Erodr - An Implementation of Theobald Beyer's Hydraulic Erosion Algorithm in C",
+    "url": "https://github.com/henrikglass/erodr",
+    "tags": [
+      "Terrain",
+      "Erosion"
+    ]
+  },
+  {
+    "title": "Structure Synth",
+    "url": "http://structuresynth.sourceforge.net/",
+    "tags": [
+      "Grammars"
+    ]
+  },
+  {
+    "title": "Tracery",
+    "url": "https://github.com/galaxykate/tracery",
+    "tags": [
+      "Grammars",
+      "Text"
+    ]
+  },
+  {
+    "title": "Context Free Art",
+    "url": "https://www.contextfreeart.org/",
+    "tags": [
+      "Grammars"
+    ]
+  },
+  {
+    "title": "Glaive Narrative Planner",
+    "url": "https://www.cs.uky.edu/~sgware/projects/glaive/",
+    "tags": [
+      "Narrative"
+    ]
+  },
+  {
+    "title": "FastNoise C#",
+    "url": "https://github.com/Auburns/FastNoise_CSharp",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Tilemancer",
+    "url": "https://led.itch.io/tilemancer",
+    "tags": [
+      "Texture"
+    ]
+  },
+  {
+    "title": "Perchance - a platform for creating and sharing random text generators",
+    "url": "https://perchance.org/welcome",
+    "tags": [
+      "Grammars",
+      "Text"
+    ]
+  },
+  {
+    "title": "DeBroglie - OpenSource C# WFC Library",
+    "url": "https://boristhebrave.github.io/DeBroglie/",
+    "tags": [
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Procedural House with Rooms Generator",
+    "url": "https://gamedev.stackexchange.com/questions/47917/procedural-house-with-rooms-generator",
+    "medium": "Article",
+    "tags": [
+      "Floor Plans",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "Making Things Up: The Power and Peril of PCG",
+    "url": "https://www.youtube.com/watch?v=B11RlHZsmGE",
+    "medium": "Talk"
+  },
+  {
+    "title": "Practical Procedural Generation for Everyone",
+    "url": "https://www.youtube.com/watch?v=WumyfLEa6bU",
+    "medium": "Talk"
+  },
+  {
+    "title": "Technical Artist Bootcamp: Introduction to Proceduralism",
+    "url": "https://youtu.be/-LHj7-kROoo",
+    "medium": "Talk"
+  },
+  {
+    "title": "Cyclic Dungeon Generation",
+    "url": "https://www.youtube.com/watch?v=mA6PacEZX9M",
+    "medium": "Talk",
+    "tags": [
+      "Grammars",
+      "Dungeon"
+    ],
+    "game": "Unexplored"
+  },
+  {
+    "title": "Five Strategies For Collaborating With A Machine",
+    "url": "https://www.youtube.com/watch?v=narjui3em1k",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "INFINLAND - Creating Infinity",
+    "url": "https://www.youtube.com/watch?v=v5L2DRMO1Qk",
+    "medium": "Talk",
+    "tags": [
+      "Map"
+    ],
+    "game": "Infiniland"
+  },
+  {
+    "title": "A need driven faction system in a simulation based world",
+    "url": "https://www.youtube.com/watch?v=NDsjqFLc0UM",
+    "medium": "Talk",
+    "tags": [
+      "Map",
+      "Narrative"
+    ]
+  },
+  {
+    "title": "Overcoming Over-Engineering by Reusing Proc-Gen Bits",
+    "url": "https://www.youtube.com/watch?v=So_n7LrW4ds",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Horizon: Zero Dawn - GPU-Based Run-Time Procedural Placement",
+    "url": "https://www.youtube.com/watch?v=ToCozpl1sYY",
+    "medium": "Talk",
+    "tags": [
+      "Plants",
+      "Workmode"
+    ],
+    "game": "Horizon: Zero Dawn"
+  },
+  {
+    "title": "Math for Game Programmers: Noise-Based RNG",
+    "url": "https://www.youtube.com/watch?v=LWFzPP8ZbdU",
+    "medium": "Talk",
+    "tags": [
+      "RNG"
+    ]
+  },
+  {
+    "title": "Procedural Re-Generation: Matching the World to the Player",
+    "url": "https://www.youtube.com/watch?v=rf4VaRldwOY",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Creating Generative Art with Javascript",
+    "url": "https://www.youtube.com/watch?v=tJ49bTJ6fbs",
+    "medium": "Talk"
+  },
+  {
+    "title": "Writing Modular Characters for System-Driven Games",
+    "url": "https://www.youtube.com/watch?v=qX5-2D8SP5A",
+    "medium": "Talk",
+    "tags": [
+      "Narrative"
+    ]
+  },
+  {
+    "title": "Ghost Recon: Wildlands - Procedural Content Generation",
+    "url": "https://www.youtube.com/watch?v=wyUNVSIX1Us",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ],
+    "game": "Ghost Recon: Wildlands"
+  },
+  {
+    "title": "Working With Change",
+    "url": "https://www.youtube.com/watch?v=RGrtDgQlI-8",
+    "medium": "Talk",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Procedural Generation in Shattered Planet",
+    "url": "https://www.youtube.com/watch?v=PzOKIbHbxn0",
+    "medium": "Talk",
+    "game": "Shattered Planet"
+  },
+  {
+    "title": "Procedural Level Design in Eldritch",
+    "url": "https://www.youtube.com/watch?v=BYN0PJOdvzs&list=TLGGFtUP0GdR7JYyNjA2MjAxNw",
+    "medium": "Talk",
+    "tags": [
+      "Dungeon",
+      "Levels"
+    ],
+    "game": "Eldritch"
+  },
+  {
+    "title": "Dwarf Fortress, Moon Hunters, and Practices in Procedural Generation - Part 1",
+    "url": "https://www.youtube.com/watch?v=v8zwPdPvN10",
+    "medium": "Talk",
+    "tags": [
+      "Levels",
+      "Map"
+    ],
+    "game": "Moon Hunters"
+  },
+  {
+    "title": "Dwarf Fortress, Moon Hunters, and Practices in Procedural Generation - Part 2",
+    "url": "https://youtu.be/v8zwPdPvN10?t=9m20s",
+    "medium": "Talk",
+    "tags": [
+      "Narrative"
+    ],
+    "game": "Dwarf Fortress"
+  },
+  {
+    "title": "No Man's Sky - World Building",
+    "url": "https://www.youtube.com/watch?v=C9RyEiEzMiU",
+    "medium": "Talk",
+    "tags": [
+      "Noise",
+      "Terrain"
+    ],
+    "game": "No Man's Sky"
+  },
+  {
+    "title": "Continuous World Generation in No Man's Sky",
+    "url": "https://www.youtube.com/watch?v=sCRzxEEcO2Y",
+    "medium": "Talk",
+    "tags": [
+      "Terrain"
+    ],
+    "game": "No Man's Sky"
+  },
+  {
+    "title": "Procedurally Crafting Manhattan for Marvel's Spider-Man",
+    "url": "https://www.youtube.com/watch?v=4aw9uyj9MAE",
+    "medium": "Talk",
+    "tags": [
+      "Cities"
+    ],
+    "game": "Spider-Man"
+  },
+  {
+    "title": "Scan Data & Procedural Workflows: Behind the Scenes of Rebirth",
+    "url": "https://www.youtube.com/watch?v=zAw01Lk55SY",
+    "medium": "Talk",
+    "tags": [
+      "Workmode",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Dwarf Fortress",
+    "url": "https://www.youtube.com/watch?v=yDPb0jqRr3o",
+    "medium": "Talk",
+    "tags": [
+      "Simulation",
+      "Narrative"
+    ],
+    "game": "Dwarf Fortress"
+  },
+  {
+    "title": "Generating Procedural Dungeons in Galak Z",
+    "url": "https://www.youtube.com/watch?v=ySTpjT6JYFU",
+    "medium": "Talk",
+    "tags": [
+      "Dungeon"
+    ],
+    "game": "Galak Z"
+  },
+  {
+    "title": "Dungeon of the Endless Rendering and Procedural Content",
+    "url": "https://youtu.be/zPQOHX9hiL0?t=24m58s",
+    "medium": "Talk",
+    "tags": [
+      "Dungeon"
+    ],
+    "game": "Dungeon of the Endless"
+  },
+  {
+    "title": "Creating the Art of ABZU",
+    "url": "https://www.youtube.com/watch?v=l9NX06mvp2E",
+    "medium": "Talk",
+    "tags": [
+      "Animation"
+    ],
+    "game": "ABZU"
+  },
+  {
+    "title": "End-to-End Procedural Generation in Caves of Qud",
+    "url": "https://www.youtube.com/watch?v=jV-DZqdKlnE",
+    "medium": "Talk",
+    "game": "Caves of Qud"
+  },
+  {
+    "title": "Under the Hood Peel at Diablo III Dungeon Design",
+    "url": "https://www.youtube.com/watch?v=tUFvhDOPA_w",
+    "medium": "Talk",
+    "tags": [
+      "Dungeon",
+      "Modular"
+    ],
+    "game": "Diablo III"
+  },
+  {
+    "title": "Plot and Parcel: Procedural Level Design in XCOM 2",
+    "url": "https://www.youtube.com/watch?v=5jrq5rDI4dk",
+    "medium": "Talk",
+    "tags": [
+      "Dungeon",
+      "Levels",
+      "Modular"
+    ],
+    "game": "XCOM 2"
+  },
+  {
+    "title": "Far Cry 5 - Procedural World Generation",
+    "url": "https://vimeo.com/273986776",
+    "medium": "Talk",
+    "tags": [
+      "Terrain",
+      "Houdini"
+    ],
+    "game": "Far Cry 5"
+  },
+  {
+    "title": "Panel: Biome on the Range - Ecosystem Creation for Star Citizen",
+    "url": "https://www.youtube.com/watch?v=JNj986LBYD4",
+    "medium": "Talk",
+    "tags": [
+      "Terrain",
+      "Biomes"
+    ],
+    "game": "Star Citizen"
+  },
+  {
+    "title": "A coder's guide to spline-based procedural geometry",
+    "url": "https://www.youtube.com/watch?v=o9RK6O2kOKo",
+    "medium": "Talk",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "Procedural World Generation in Path of Exile",
+    "url": "https://www.youtube.com/watch?v=EXnoHTqO7TE",
+    "medium": "Talk",
+    "tags": [
+      "Dungeon",
+      "Levels",
+      "Tiles"
+    ],
+    "game": "Path of Exile"
+  },
+  {
+    "title": "Constructing the Catacombs - Procedural Architecture for Platformers",
+    "url": "http://www.gdcvault.com/play/1021877/Constructing-the-Catacombs-Procedural-Architecture",
+    "medium": "Talk",
+    "tags": [
+      "Dungeon"
+    ],
+    "game": "Catacomb Kids"
+  },
+  {
+    "title": "Layer-Based Procedural Generation for Infinite Worlds",
+    "url": "https://www.youtube.com/watch?v=GJWuVwZO98s",
+    "medium": "Video",
+    "tags": [
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Procedural Building Generation with Grammars",
+    "url": "https://www.youtube.com/watch?v=t-VUpX-xVo4",
+    "medium": "Talk",
+    "tags": [
+      "Grammars",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "What is Modular Level Design",
+    "url": "https://www.youtube.com/watch?v=JKn7u09mR8M",
+    "medium": "Talk",
+    "tags": [
+      "Modular"
+    ]
+  },
+  {
+    "title": "Fallout 4's Modular Level Design",
+    "url": "https://www.youtube.com/watch?v=QBAM27YbKZg",
+    "medium": "Talk",
+    "tags": [
+      "Modular"
+    ]
+  },
+  {
+    "title": "Best Practice for Procedural Narrative Generation",
+    "url": "https://www.youtube.com/watch?v=k2rgzZ2WXKo",
+    "medium": "Talk",
+    "tags": [
+      "Narrative"
+    ]
+  },
+  {
+    "title": "Procedural Hard Surface Design",
+    "url": "https://vimeo.com/305053254",
+    "medium": "Talk",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "The Art and Science of Procedural Puzzle Generation",
+    "url": "https://www.youtube.com/watch?v=RLcMvCS4-gY",
+    "medium": "Talk",
+    "tags": [
+      "Workmode",
+      "Puzzle"
+    ]
+  },
+  {
+    "title": "Procedural Doesn't Mean Random: Generating Interesting Content",
+    "url": "https://www.youtube.com/watch?v=xJRXNesI9f4",
+    "medium": "Talk"
+  },
+  {
+    "title": "Texture Synthesis and Remixing from a Single Example",
+    "url": "https://www.youtube.com/watch?v=fMbK7PYQux4&t=462s",
+    "medium": "Talk",
+    "tags": [
+      "Texture"
+    ]
+  },
+  {
+    "title": "Wave Function Collapse in Bad North",
+    "url": "https://www.youtube.com/watch?v=0bcZb-SsnrA",
+    "medium": "Talk",
+    "tags": [
+      "Wave Function Collapse"
+    ],
+    "game": "Bad North"
+  },
+  {
+    "title": "Random Tidbits: Use Chance to Enhance Fun!",
+    "url": "https://www.youtube.com/watch?v=RqO-VhNIBVo",
+    "medium": "Talk",
+    "tags": [
+      "RNG",
+      "Workmode"
+    ]
+  },
+  {
+    "title": "11 Talks from the Procedural Content Generation Workshop",
+    "url": "https://www.youtube.com/watch?v=V52B2sjtOsU",
+    "medium": "Talk"
+  },
+  {
+    "title": "Story Guided Procedural Generation of Complex Connected Worlds and Levels for Role Play Games",
+    "url": "https://github.com/ArdorDeosis/Story-Guided-Procedural-Generation-of-Complex-Connected-Worlds-and-Levels-for-Role-Play-Games",
+    "pdf": true,
+    "medium": "Paper",
+    "tags": [
+      "Noise",
+      "Cellular Automata",
+      "Maze",
+      "Narrative",
+      "Text",
+      "Dungeon",
+      "Levels",
+      "Map",
+      "Caves"
+    ]
+  },
+  {
+    "title": "Forlog",
+    "url": "http://forlog.firespark.de/",
+    "tags": [
+      "Grammars",
+      "Text"
+    ]
+  },
+  {
+    "title": "City Building with OSM Data in Houdini",
+    "url": "https://www.sidefx.com/tutorials/city-building-with-osm-data/",
+    "medium": "Video",
+    "tags": [
+      "Cities",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Houdini House Generation",
+    "url": "https://www.youtube.com/watch?time_continue=2&v=lX2avHp-zY0",
+    "medium": "Video",
+    "tags": [
+      "Houdini",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "Good-Looking Randomization for Procedural Buildings",
+    "url": "https://www.youtube.com/watch?v=J5LXIApQmzA",
+    "medium": "Video",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Tons of Unity Tutorials on Procedural Generation",
+    "url": "http://catlikecoding.com/unity/tutorials/",
+    "tags": []
+  },
+  {
+    "title": "Procgen Foundations",
+    "url": "https://www.youtube.com/watch?v=0SQlUj9P_dQ",
+    "medium": "Video"
+  },
+  {
+    "title": "How does procedural generation work?",
+    "url": "https://www.youtube.com/watch?v=-POwgollFeY",
+    "medium": "Video"
+  },
+  {
+    "title": "Flocking Algorithm in Unity",
+    "url": "https://www.youtube.com/playlist?list=PL5KbKbJ6Gf99UlyIqzV1UpOzseyRn5H1d",
+    "medium": "Video",
+    "tags": [
+      "Boids"
+    ]
+  },
+  {
+    "title": "Procedural Buildings",
+    "url": "https://www.youtube.com/watch?v=bkWU6SlhXm0&list=PL5KbKbJ6Gf9-FZIwc1M7dbpJIslv-GWFY&index=2",
+    "medium": "Video",
+    "tags": [
+      "Buildings"
+    ]
+  },
+  {
+    "title": "Procedural Mesh Generation in Unity",
+    "url": "https://www.youtube.com/playlist?list=PL5KbKbJ6Gf9-d303Lk8TGKCW-t5JsBdtB",
+    "medium": "Video"
+  },
+  {
+    "title": "Procedural Terrain Generation in Unity",
+    "url": "https://www.youtube.com/playlist?list=PLFt_AvWsXl0eBW2EiBtl_sxmDtSgZBxB3",
+    "medium": "Video",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Houdini Sci-Fi Buildings - Long Version",
+    "url": "https://www.youtube.com/watch?v=PTVal-t9g1k",
+    "medium": "Video",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Houdini Sci-Fi Buildings - Short Version",
+    "url": "https://www.youtube.com/watch?v=zd6f5tkl5dc",
+    "medium": "Video",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Houdini House Generator",
+    "url": "https://www.youtube.com/watch?v=WuNTFrDLABY",
+    "medium": "Video",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Procedural Buildings, Part 3: Using Grammars",
+    "url": "https://www.youtube.com/watch?v=zCeqBV0Amm0",
+    "medium": "Video",
+    "tags": [
+      "Grammars",
+      "Buildings"
+    ]
+  },
+  {
+    "title": "Procedural Rocks",
+    "url": "https://www.youtube.com/watch?v=L9YoExpA0Gw",
+    "medium": "Video",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Houdini Masterclass: Terrains",
+    "url": "https://www.youtube.com/watch?v=n6_H6Rnml-Q",
+    "medium": "Video",
+    "tags": [
+      "Terrain"
+    ]
+  },
+  {
+    "title": "Creating Procedural Walk Movement",
+    "url": "https://www.youtube.com/watch?v=acMK93A-FSY",
+    "medium": "Video",
+    "tags": [
+      "Animation"
+    ]
+  },
+  {
+    "title": "10 Steps to Procedural Spider Walk Animation",
+    "url": "https://www.youtube.com/watch?v=e6Gjhr1IP6w",
+    "medium": "Video",
+    "tags": [
+      "Animation"
+    ]
+  },
+  {
+    "title": "Coding Adventure: Boids",
+    "url": "https://www.youtube.com/watch?v=bqtqltqcQhw",
+    "medium": "Video",
+    "tags": [
+      "Boids"
+    ]
+  },
+  {
+    "title": "How do Boids Work? A Flocking Simulation",
+    "url": "https://www.youtube.com/watch?v=QbUPfMXXQIY",
+    "medium": "Video",
+    "tags": [
+      "Boids"
+    ]
+  },
+  {
+    "title": "Procedurally Generating a City in Unity",
+    "url": "https://www.youtube.com/watch?v=zBDrH3lg4YY",
+    "medium": "Video",
+    "tags": [
+      "Cities"
+    ]
+  },
+  {
+    "title": "Around the Verse - Crafting Procedural Moons",
+    "url": "https://www.youtube.com/watch?v=DbEKn6gN4Qk&t=12m",
+    "medium": "Video",
+    "game": "Star Citizen"
+  },
+  {
+    "title": "The Beauty of Bézier Curves",
+    "url": "https://www.youtube.com/watch?v=aVwxzDHniEw",
+    "medium": "Video",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "The Two Types of Random | Game Maker's Toolkit",
+    "url": "https://www.youtube.com/watch?v=dwI5b-wRLic",
+    "medium": "Video",
+    "tags": [
+      "Design Aspects & Analysis"
+    ]
+  },
+  {
+    "title": "In Defence Of Randomness | Adam Millard - The Architect of Games",
+    "url": "https://www.youtube.com/watch?v=F5XM2DmUdmw&list=WL&index=33",
+    "medium": "Video",
+    "tags": [
+      "Design Aspects & Analysis"
+    ]
+  },
+  {
+    "title": "Procedural Generation - How Games Create Infinite Worlds | Extra Credits",
+    "url": "https://www.youtube.com/watch?v=TgbuWfGeG2o",
+    "medium": "Video",
+    "tags": [
+      "Design Aspects & Analysis"
+    ]
+  },
+  {
+    "title": "How (and Why) Spelunky Makes its Own Levels | Game Maker's Toolkit",
+    "url": "https://www.youtube.com/watch?v=Uqk5Zf0tw3o",
+    "medium": "Video",
+    "tags": [
+      "Design Aspects & Analysis"
+    ],
+    "game": "Spelunky"
+  },
+  {
+    "title": "How to make Procedurally Generated Content for your Game - but Easier!",
+    "url": "https://www.youtube.com/watch?v=3Fomw60ZtDQ",
+    "medium": "Video",
+    "tags": [
+      "Dungeon",
+      "Puzzle"
+    ]
+  },
+  {
+    "title": "Procedurally Generated World Map | Graph Theory and Pathfinding 101",
+    "url": "https://www.youtube.com/watch?v=D71mQCM9f98",
+    "medium": "Video",
+    "tags": [
+      "Graph",
+      "Levels",
+      "Map"
+    ]
+  },
+  {
+    "title": "Coding Adventure 01: Hydraulic Erosion",
+    "url": "https://www.youtube.com/watch?v=eaXk97ujbPQ",
+    "medium": "Video",
+    "tags": [
+      "Terrain",
+      "Erosion"
+    ]
+  },
+  {
+    "title": "Blockout to finished Building || Houdini ideas",
+    "url": "https://www.youtube.com/watch?v=ohUEXxIKAWI",
+    "medium": "Video",
+    "tags": [
+      "Buildings",
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Graph Grammar based Procedural Generation for a Roguelike",
+    "url": "https://www.youtube.com/watch?v=RAtdFKiqs34",
+    "medium": "Video",
+    "tags": [
+      "Grammars",
+      "Graph",
+      "Dungeon",
+      "Levels"
+    ]
+  },
+  {
+    "title": "Procedural Plant Generation in Unity",
+    "url": "https://www.youtube.com/watch?v=wo3VGyF5z8Q",
+    "medium": "Video",
+    "tags": [
+      "Grammars",
+      "Plants"
+    ]
+  },
+  {
+    "title": "Pre-Rendered Vistas",
+    "url": "https://www.youtube.com/watch?v=Vx_kYEUvYCA",
+    "medium": "Video",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "A Noise Function for PCG - Miguel González Duque",
+    "url": "https://www.youtube.com/watch?v=Snwuq0I0y6E",
+    "medium": "Video",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Generative Adversarial Networks for PCG",
+    "url": "https://www.youtube.com/watch?v=EPPWvDNVpQQ",
+    "medium": "Video"
+  },
+  {
+    "title": "Procedural Tree using Blender Geometry Nodes",
+    "url": "https://www.youtube.com/watch?v=CBU80mmKImc",
+    "medium": "Video",
+    "tags": [
+      "Plants"
+    ]
+  },
+  {
+    "title": "Procedural Object Placement in Unity",
+    "url": "https://www.youtube.com/watch?v=7WcmyxyFO7o",
+    "medium": "Video",
+    "tags": [
+      "Point Sampling"
+    ]
+  },
+  {
+    "title": "Math for Game Programmers: Dark Secrets of the RNG",
+    "url": "https://www.youtube.com/watch?v=J5qnnxFoBss",
+    "medium": "Video",
+    "tags": [
+      "RNG"
+    ]
+  },
+  {
+    "title": "Random Numbers with LFSR (Linear Feedback Shift Register)",
+    "url": "https://www.youtube.com/watch?v=Ks1pw1X22y4",
+    "medium": "Video",
+    "tags": [
+      "RNG"
+    ]
+  },
+  {
+    "title": "Cellular Automata",
+    "url": "https://en.wikipedia.org/wiki/Cellular_automaton",
+    "medium": "Article",
+    "tags": [
+      "Cellular Automata"
+    ]
+  },
+  {
+    "title": "Cubic Hermite Splines",
+    "url": "https://en.wikipedia.org/wiki/Cubic_Hermite_spline",
+    "medium": "Article",
+    "tags": [
+      "Curves"
+    ]
+  },
+  {
+    "title": "L-Systems",
+    "url": "https://en.wikipedia.org/wiki/L-system",
+    "medium": "Article",
+    "tags": [
+      "Grammars"
+    ]
+  },
+  {
+    "title": "Hamiltonian Path",
+    "url": "https://en.wikipedia.org/wiki/Hamiltonian_path",
+    "medium": "Article",
+    "tags": [
+      "Maze"
+    ]
+  },
+  {
+    "title": "Maze Generation Algorithms",
+    "url": "https://en.wikipedia.org/wiki/Maze_generation_algorithm",
+    "medium": "Article",
+    "tags": [
+      "Maze"
+    ]
+  },
+  {
+    "title": "Diamond-Square Algorithm",
+    "url": "https://en.wikipedia.org/wiki/Diamond-square_algorithm",
+    "medium": "Article",
+    "tags": [
+      "Midpoint Displacement"
+    ]
+  },
+  {
+    "title": "Perlin Noise",
+    "url": "https://en.wikipedia.org/wiki/Perlin_noise",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Simplex Noise",
+    "url": "https://en.wikipedia.org/wiki/Simplex_noise",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Worley Noise",
+    "url": "https://en.wikipedia.org/wiki/Worley_noise",
+    "medium": "Article",
+    "tags": [
+      "Noise",
+      "Voronoi"
+    ]
+  },
+  {
+    "title": "Different Supersampling Techniques",
+    "url": "https://en.wikipedia.org/wiki/Supersampling",
+    "medium": "Article",
+    "tags": [
+      "Point Sampling"
+    ]
+  },
+  {
+    "title": "Voronoi Diagram",
+    "url": "https://en.wikipedia.org/wiki/Voronoi_diagram",
+    "medium": "Article",
+    "tags": [
+      "Voronoi"
+    ]
+  },
+  {
+    "title": "Simon Houdini",
+    "url": "https://www.youtube.com/channel/UCvuT2bzBB0kzne16DBAtmLQ",
+    "medium": "Video",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "Hitomezashi Stitch Patterns",
+    "url": "https://www.youtube.com/watch?v=JbfhzlMk2eY",
+    "medium": "Video",
+    "tags": [
+      "Maze"
+    ]
+  },
+  {
+    "title": "Fast Biome Blending, Without Squareness",
+    "url": "https://noiseposti.ng/posts/2021-03-13-Fast-Biome-Blending-Without-Squareness.html",
+    "medium": "Article",
+    "tags": [
+      "Noise",
+      "Voronoi",
+      "Biomes"
+    ]
+  },
+  {
+    "title": "Normalizing Gradient Noise",
+    "url": "https://noiseposti.ng/posts/2021-03-22-Normalizing-Gradient-Noise.html",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "The Perlin Problem: Moving Past Square Noise",
+    "url": "https://noiseposti.ng/posts/2022-01-16-The-Perlin-Problem-Moving-Past-Square-Noise.html",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "MuGen - The Music Generator",
+    "url": "https://store.steampowered.com/app/1806340/MuGen%5C_%5C_The%5C_Music%5C_Generator/",
+    "tags": [
+      "Music"
+    ]
+  },
+  {
+    "title": "Age of Transcendence - Overworld Map Generation",
+    "url": "https://byte-arcane.github.io/age-of-transcendence/2017/12/14/overworld-map-generation/",
+    "medium": "Article",
+    "tags": [
+      "Noise",
+      "Map",
+      "Voronoi"
+    ]
+  },
+  {
+    "title": "Best Practices for Procedural Narrative Generation",
+    "url": "https://www.youtube.com/watch?v=k2rgzZ2WXKo",
+    "medium": "Talk",
+    "tags": [
+      "Narrative",
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Creating an Open World Environment in Police Simulator: Patrol Officers",
+    "url": "https://80.lv/articles/creating-an-open-world-environment-in-police-simulator-patrol-officers/",
+    "tags": [
+      "Buildings",
+      "Cities",
+      "Houdini",
+      "Roads"
+    ],
+    "medium": "Article",
+    "game": "Police Simulator: Patrol Officers"
+  },
+  {
+    "title": "Procedural Biome Generation: Ooze-Style",
+    "url": "https://www.procjam.com/tutorials/en/ooze/",
+    "medium": "Article",
+    "tags": [
+      "Biomes",
+      "Map"
+    ]
+  },
+  {
+    "title": "Procedural Music Generation",
+    "url": "https://www.procjam.com/tutorials/en/music/",
+    "medium": "Article",
+    "tags": [
+      "Music"
+    ]
+  },
+  {
+    "title": "Generating Text With Improv",
+    "url": "https://www.procjam.com/tutorials/en/improv/",
+    "medium": "Article",
+    "tags": [
+      "Text"
+    ]
+  },
+  {
+    "title": "ink - inkle's narrative scripting language",
+    "url": "https://www.inklestudios.com/ink/",
+    "medium": "Article",
+    "tags": [
+      "Text"
+    ]
+  },
+  {
+    "title": "Generating Worlds With Wave Function Collapse",
+    "url": "https://www.procjam.com/tutorials/en/wfc/",
+    "medium": "Article",
+    "tags": [
+      "Levels",
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Color Theory and Procedural Generation",
+    "url": "https://www.procjam.com/tutorials/en/color/",
+    "medium": "Article",
+    "tags": []
+  },
+  {
+    "title": "Useful functions for game designers - Lagrange Interpolation",
+    "url": "https://www.youtube.com/watch?v=4S6G-zenbFM",
+    "medium": "Video",
+    "tags": [
+      "Interpolation"
+    ]
+  },
+  {
+    "title": "Useful functions for game designers - Part II - Cosine Interpolation",
+    "url": "https://www.youtube.com/watch?v=j155J5x6Pq0",
+    "medium": "Video",
+    "tags": [
+      "Interpolation"
+    ]
+  },
+  {
+    "title": "Math for Game Programmers: Fast and Funky 1D Nonlinear Transformations",
+    "url": "https://www.youtube.com/watch?v=mr5xkf6zSzk",
+    "medium": "Video",
+    "tags": [
+      "Interpolation"
+    ]
+  },
+  {
+    "title": "2D noise experiments",
+    "url": "https://www.redblobgames.com/articles/noise/2d/",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "Procedurally Generating A Hexagon Grid in Unity",
+    "url": "https://www.youtube.com/watch?v=EPaSmQ2vtek",
+    "medium": "Video",
+    "tags": []
+  },
+  {
+    "title": "Superpositions, Sudoku, the Wave Function Collapse algorithm",
+    "url": "https://www.youtube.com/watch?v=2SuvO4Gi7uY",
+    "medium": "Video",
+    "tags": [
+      "Wave Function Collapse"
+    ]
+  },
+  {
+    "title": "Tile-Based Map Generation using Wave Function Collapse in 'Caves of Qud'",
+    "url": "https://www.youtube.com/watch?v=AdCgi9E90jw",
+    "medium": "Talk",
+    "tags": [
+      "Wave Function Collapse"
+    ],
+    "game": "Caves of Qud"
+  },
+  {
+    "title": "Giving Personality to Procedural Animations using Math",
+    "url": "https://www.youtube.com/watch?v=KPoeNZZ6H4s",
+    "medium": "Video",
+    "tags": [
+      "Animation"
+    ]
+  },
+  {
+    "title": "Building Up Perlin Noise",
+    "url": "http://eastfarthing.com/blog/2015-04-21-noise/",
+    "medium": "Article",
+    "tags": [
+      "Noise"
+    ]
+  },
+  {
+    "title": "SimpleHydrology",
+    "url": "https://github.com/weigert/SimpleHydrology",
+    "medium": "Resource",
+    "tags": [
+      "Erosion"
+    ]
+  },
+  {
+    "title": "The Continuity of Splines",
+    "url": "https://www.youtube.com/watch?v=jvPPXbo87ds",
+    "medium": "Video",
+    "tags": [
+      "Interpolation",
+      "Curves"
+    ]
+  },
+  {
+    "title": "Create & Fracture | EPC2022",
+    "url": "https://www.youtube.com/watch?v=huSlumDglvE&list=PLPdLkAMVHwZ52CKR8DyVK3MEIDPxcIr9m",
+    "medium": "talk",
+    "tags": []
+  },
+  {
+    "title": "Worldbuilding Pipeline at Twirlbound | EPC2022",
+    "url": "https://youtu.be/HU97eoSaZ-Q",
+    "medium": "talk",
+    "tags": [
+      "Houdini",
+      "Workmode",
+      "Biomes"
+    ]
+  },
+  {
+    "title": "Generating Procedural Inventory | EPC2022",
+    "url": "https://youtu.be/1AweH-ogGnU",
+    "medium": "talk",
+    "tags": [
+      "Texture"
+    ]
+  },
+  {
+    "title": "Automated Physically-Based Animation Through Reinforcement Learning | EPC2022",
+    "url": "https://youtu.be/V-PIu3DgNME",
+    "medium": "talk",
+    "tags": [
+      "Animation"
+    ]
+  },
+  {
+    "title": "MusicXML Workflow for Houdini | EPC2022",
+    "url": "https://youtu.be/u_cngCH5s6k",
+    "medium": "talk",
+    "tags": [
+      "Music"
+    ]
+  },
+  {
+    "title": "Improving Procedural Workflows in Unreal Engine | EPC2022",
+    "url": "https://youtu.be/UHwslx6ux4k",
+    "medium": "talk",
+    "tags": [
+      "Houdini",
+      "Workmode"
+    ]
+  },
+  {
+    "title": "Houdini Slime Simulation in Unreal Engine | EPC2022",
+    "url": "https://youtu.be/coH9wb6s0Qc",
+    "medium": "talk",
+    "tags": [
+      "Houdini"
+    ]
+  },
+  {
+    "title": "How Proceduralism Helps Create Forza Horizon 5's Mexico | EPC2022",
+    "url": "https://youtu.be/UjZ5nPwCCOk",
+    "medium": "talk",
+    "tags": [
+      "Workmode"
+    ],
+    "game": "Forza Horizon 5"
+  },
+  {
+    "title": "Procedural Music Generation in Robo Maestro | EPC2022",
+    "url": "https://youtu.be/yhFGX2xplNI",
+    "medium": "talk",
+    "tags": [
+      "Music"
+    ],
+    "game": "Robo Maestro"
+  },
+  {
+    "title": "Living Procedurally | EPC2022",
+    "url": "https://youtu.be/eE01Z-zc54U",
+    "medium": "talk",
+    "tags": []
+  },
+  {
+    "title": "Procedural Techniques in Solar Ash | EPC2022",
+    "url": "https://youtu.be/NoW5yqPc11w",
+    "medium": "talk",
+    "tags": [],
+    "game": "Solar Ash"
+  },
+  {
+    "title": "Building a City in the Matrix Awakens Experience | EPC2022",
+    "url": "https://youtu.be/p570CXrCmDQ",
+    "medium": "talk",
+    "tags": [
+      "Cities"
+    ],
+    "game": "Matrix Awakens Experience"
+  }
+]

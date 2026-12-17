@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="profile" href="http://gmpg.org/xfn/11">
+
+<title>Fantasy Maps for fun and glory &#8211; javascript, mapmaking, procedural generation</title>
+<meta name='robots' content='max-image-preview:large' />
+<link rel='dns-prefetch' href='//s1.wp.com' />
+<link rel='dns-prefetch' href='//s2.wp.com' />
+<link rel='dns-prefetch' href='//fonts-api.wp.com' />
+<link rel='dns-prefetch' href='//s0.wp.com' />
+<link rel='dns-prefetch' href='//af.pubmine.com' />
+<link rel="alternate" type="application/rss+xml" title="Fantasy Maps for fun and glory &raquo; Feed" href="https://azgaar.wordpress.com/feed/" />
+<link rel="alternate" type="application/rss+xml" title="Fantasy Maps for fun and glory &raquo; Comments Feed" href="https://azgaar.wordpress.com/comments/feed/" />
+	<script type="text/javascript">
+		/* <![CDATA[ */
+		function addLoadEvent(func) {
+			var oldonload = window.onload;
+			if (typeof window.onload != 'function') {
+				window.onload = func;
+			} else {
+				window.onload = function () {
+					oldonload();
+					func();
+				}
+			}
+		}
+		/* ]]> */
+	</script>
+	<script type="application/ld+json">{"@context":"https:\/\/schema.org","@graph":[{"@type":"Organization","@id":"https:\/\/azgaar.wordpress.com\/#organization","name":"Fantasy Maps for fun and glory","url":"https:\/\/azgaar.wordpress.com\/","description":"javascript, mapmaking, procedural generation","logo":{"@type":"ImageObject","url":"https:\/\/azgaar.wordpress.com\/wp-content\/uploads\/2017\/03\/80k-part.png","width":570,"height":360}},{"@type":"WebSite","@id":"https:\/\/azgaar.wordpress.com\/#website","name":"Fantasy Maps for fun and glory","url":"https:\/\/azgaar.wordpress.com\/","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https:\/\/azgaar.wordpress.com\/?s={search_term_string}"},"query-input":"required name=search_term_string"},"description":"javascript, mapmaking, procedural generation","inLanguage":"en","publisher":{"@id":"https:\/\/azgaar.wordpress.com\/#organization"}}]}</script><style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-2-1' href='/_static/??-eJxljV0OwjAMgy9ECTDB4AFxlq4LVbb0R0uqabenkwAN8RLJsf0Z5mxciopRIRSTuXiKAjP1HlUAS3XTSGjYzqAYMltFAdGFce9EdrABdJz8FxHsNKJS9KazE9To7+evvFkfULN141tDSGk9feG6TPFJkRSNuCkxf/Sy8h7hfmxvp/ZyOF+b4QXJ7lHX&cssminify=yes' type='text/css' media='all' />
+<style id="wp-emoji-styles-inline-css">
+
+	img.wp-smiley, img.emoji {
+		display: inline !important;
+		border: none !important;
+		box-shadow: none !important;
+		height: 1em !important;
+		width: 1em !important;
+		margin: 0 0.07em !important;
+		vertical-align: -0.1em !important;
+		background: none !important;
+		padding: 0 !important;
+	}
+/*# sourceURL=wp-emoji-styles-inline-css */
+</style>
+<style id="wp-block-library-inline-css">
+:root{--wp-block-synced-color:#7a00df;--wp-block-synced-color--rgb:122,0,223;--wp-bound-block-color:var(--wp-block-synced-color);--wp-editor-canvas-background:#ddd;--wp-admin-theme-color:#3858e9;--wp-admin-theme-color--rgb:56,88,233;--wp-admin-theme-color-darker-10:#2145e6;--wp-admin-theme-color-darker-10--rgb:33.0384615385,68.7307692308,230.4615384615;--wp-admin-theme-color-darker-20:#183ad6;--wp-admin-theme-color-darker-20--rgb:23.6923076923,58.1538461538,214.3076923077;--wp-admin-border-width-focus:2px}@media (min-resolution:192dpi){:root{--wp-admin-border-width-focus:1.5px}}body.admin-color-fresh{--wp-admin-theme-color:#006daa;--wp-admin-theme-color--rgb:0,109,170;--wp-admin-theme-color-darker-10:#005d91;--wp-admin-theme-color-darker-10--rgb:0,92.65,144.5;--wp-admin-theme-color-darker-20:#004c77;--wp-admin-theme-color-darker-20--rgb:0,76.3,119;--wp-admin-border-width-focus:2px}@media (min-resolution:192dpi){body.admin-color-fresh{--wp-admin-border-width-focus:1.5px}}.wp-element-button{cursor:pointer}:root .has-very-light-gray-background-color{background-color:#eee}:root .has-very-dark-gray-background-color{background-color:#313131}:root .has-very-light-gray-color{color:#eee}:root .has-very-dark-gray-color{color:#313131}:root .has-vivid-green-cyan-to-vivid-cyan-blue-gradient-background{background:linear-gradient(135deg,#00d084,#0693e3)}:root .has-purple-crush-gradient-background{background:linear-gradient(135deg,#34e2e4,#4721fb 50%,#ab1dfe)}:root .has-hazy-dawn-gradient-background{background:linear-gradient(135deg,#faaca8,#dad0ec)}:root .has-subdued-olive-gradient-background{background:linear-gradient(135deg,#fafae1,#67a671)}:root .has-atomic-cream-gradient-background{background:linear-gradient(135deg,#fdd79a,#004a59)}:root .has-nightshade-gradient-background{background:linear-gradient(135deg,#330968,#31cdcf)}:root .has-midnight-gradient-background{background:linear-gradient(135deg,#020381,#2874fc)}:root{--wp--preset--font-size--normal:16px;--wp--preset--font-size--huge:42px}.has-regular-font-size{font-size:1em}.has-larger-font-size{font-size:2.625em}.has-normal-font-size{font-size:var(--wp--preset--font-size--normal)}.has-huge-font-size{font-size:var(--wp--preset--font-size--huge)}:root .has-text-align-center{text-align:center}:root .has-text-align-left{text-align:left}:root .has-text-align-right{text-align:right}:root .has-inline-color,:root .has-link-color a,:root .has-text-color{-webkit-text-fill-color:currentColor}.has-fit-text{white-space:nowrap!important}:root :where(.has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex>*):not(.is-layout-grid>*):not(.has-fit-text):where(.is-layout-flow>*,.wp-site-blocks>*,.wp-block-media-text__content>*)){width:fit-content}:root .has-text-align-center:where(.has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex>*):not(.is-layout-grid>*):not(.has-fit-text):where(.is-layout-flow>*,.wp-site-blocks>*,.wp-block-media-text__content>*)){margin-left:auto!important;margin-right:auto!important}:root .has-text-align-right:where(.has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex>*):not(.is-layout-grid>*):not(.has-fit-text):where(.is-layout-flow>*,.wp-site-blocks>*,.wp-block-media-text__content>*)){margin-left:auto!important}:root .has-text-align-left:where(.has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex>*):not(.is-layout-grid>*):not(.has-fit-text):where(.is-layout-flow>*,.wp-site-blocks>*,.wp-block-media-text__content>*)){margin-right:auto!important}#end-resizable-editor-section{display:none}.aligncenter{clear:both}.items-justified-left{justify-content:flex-start}.items-justified-center{justify-content:center}.items-justified-right{justify-content:flex-end}.items-justified-space-between{justify-content:space-between}.screen-reader-text{border:0;clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;overflow-wrap:normal!important;padding:0;position:absolute;width:1px;word-break:normal!important}.screen-reader-text:focus{background-color:#ddd;clip-path:none;color:#444;display:block;font-size:1em;height:auto;left:5px;line-height:normal;padding:15px 23px 14px;text-decoration:none;top:5px;width:auto;z-index:100000}html :where(.has-border-color){border-style:solid}html :where([style^=border-color],[style*=";border-color"],[style*="; border-color"]){border-style:solid}html :where([style^=border-top-color],[style*=";border-top-color"],[style*="; border-top-color"]){border-top-style:solid}html :where([style^=border-right-color],[style*=";border-right-color"],[style*="; border-right-color"]){border-right-style:solid}html :where([style^=border-bottom-color],[style*=";border-bottom-color"],[style*="; border-bottom-color"]){border-bottom-style:solid}html :where([style^=border-left-color],[style*=";border-left-color"],[style*="; border-left-color"]){border-left-style:solid}html :where([style^=border-width],[style*=";border-width"],[style*="; border-width"]){border-style:solid}html :where([style^=border-top-width],[style*=";border-top-width"],[style*="; border-top-width"]){border-top-style:solid}html :where([style^=border-right-width],[style*=";border-right-width"],[style*="; border-right-width"]){border-right-style:solid}html :where([style^=border-bottom-width],[style*=";border-bottom-width"],[style*="; border-bottom-width"]){border-bottom-style:solid}html :where([style^=border-left-width],[style*=";border-left-width"],[style*="; border-left-width"]){border-left-style:solid}html :where(img[class*=wp-image-]){height:auto;max-width:100%}:where(figure){margin:0 0 1em}html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:var(--wp-admin--admin-bar--height,0px)}@media screen and (max-width:600px){html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:0px}}@supports (not (-webkit-backdrop-filter:blur(1px))) and (not (-moz-appearance:none)){mtd[columnalign=right]{text-align:-webkit-right}mtd[columnalign=left]{text-align:-webkit-left}menclose[notation~=top]{border-top:.065em solid;padding-top:.1em}menclose[notation~=bottom]{border-bottom:.065em solid;padding-bottom:.1em}}@property --wp--style--translate-x{syntax:"<length-percentage>";inherits:false;initial-value:0}@property --wp--style--translate-y{syntax:"<length-percentage>";inherits:false;initial-value:0}
+
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.6.0/build/styles/block-library/common.min.css */
+</style>
+<style id="wp-block-library-inline-css-extra">
+.has-text-align-justify {
+	text-align:justify;
+}
+.has-text-align-justify{text-align:justify;}
+/*# sourceURL=wp-block-library-inline-css */
+</style>
+
+<style id="classic-theme-styles-inline-css">
+.wp-block-button__link{background-color:#32373c;border-radius:9999px;box-shadow:none;color:#fff;font-size:1.125em;padding:calc(.667em + 2px) calc(1.333em + 2px);text-decoration:none}.wp-block-file__button{background:#32373c;color:#fff}.wp-block-accordion-heading{margin:0}.wp-block-accordion-heading__toggle{background-color:inherit!important;color:inherit!important}.wp-block-accordion-heading__toggle:not(:focus-visible){outline:none}.wp-block-accordion-heading__toggle:focus,.wp-block-accordion-heading__toggle:hover{background-color:inherit!important;border:none;box-shadow:none;color:inherit;padding:var(--wp--preset--spacing--20,1em) 0;text-decoration:none}.wp-block-accordion-heading__toggle:focus-visible{outline:auto;outline-offset:0}.wp-block-tab-list button:not(.has-text-color){color:inherit!important}.wp-block-tab-list button:not(.has-background){background-color:inherit!important}.wp-block-tab-list button:focus,.wp-block-tab-list button:hover{text-decoration:none}.wp-block-tab-list button:focus-visible{outline:auto;outline-offset:0}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.6.0/build/styles/block-library/classic.min.css */
+</style>
+
+<style id="coblocks-inline-format-inline-css">
+.uppercase{text-transform:uppercase}
+/*# sourceURL=coblocks-inline-format-inline-css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-12-1' href='/_static/??-eJx9jUsOwjAMRC+EY6UgCAvEWZrEKoG4jWq3hduTLvisurFG1nszuBQIQ6/UK5Y8dakXDIPPQ3gINsY6Y0ESl0ww0mwOGJPolwDRVyYTRHb4V8QT/LpGqn8ura4EU0wtZeKKbWlLih1p1eWTQem5rZQ6A96XkUSgXk4Tg97qlqzelS/26KzbN835dH8DjlpbIA==&cssminify=yes' type='text/css' media='all' />
+<style id="global-styles-inline-css">
+:root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--4-3: 4/3;--wp--preset--aspect-ratio--3-4: 3/4;--wp--preset--aspect-ratio--3-2: 3/2;--wp--preset--aspect-ratio--2-3: 2/3;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--aspect-ratio--9-16: 9/16;--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #fff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--color--dark-green: #1c7c7c;--wp--preset--color--dark-gray: #666;--wp--preset--color--medium-gray: #999;--wp--preset--color--light-gray: #eee;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgb(6,147,227) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgb(252,185,0) 0%,rgb(255,105,0) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgb(255,105,0) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 13px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--font-family--albert-sans: 'Albert Sans', sans-serif;--wp--preset--font-family--alegreya: Alegreya, serif;--wp--preset--font-family--arvo: Arvo, serif;--wp--preset--font-family--bodoni-moda: 'Bodoni Moda', serif;--wp--preset--font-family--bricolage-grotesque: 'Bricolage Grotesque', sans-serif;--wp--preset--font-family--cabin: Cabin, sans-serif;--wp--preset--font-family--chivo: Chivo, sans-serif;--wp--preset--font-family--commissioner: Commissioner, sans-serif;--wp--preset--font-family--cormorant: Cormorant, serif;--wp--preset--font-family--courier-prime: 'Courier Prime', monospace;--wp--preset--font-family--crimson-pro: 'Crimson Pro', serif;--wp--preset--font-family--dm-mono: 'DM Mono', monospace;--wp--preset--font-family--dm-sans: 'DM Sans', sans-serif;--wp--preset--font-family--dm-serif-display: 'DM Serif Display', serif;--wp--preset--font-family--domine: Domine, serif;--wp--preset--font-family--eb-garamond: 'EB Garamond', serif;--wp--preset--font-family--epilogue: Epilogue, sans-serif;--wp--preset--font-family--fahkwang: Fahkwang, sans-serif;--wp--preset--font-family--figtree: Figtree, sans-serif;--wp--preset--font-family--fira-sans: 'Fira Sans', sans-serif;--wp--preset--font-family--fjalla-one: 'Fjalla One', sans-serif;--wp--preset--font-family--fraunces: Fraunces, serif;--wp--preset--font-family--gabarito: Gabarito, system-ui;--wp--preset--font-family--ibm-plex-mono: 'IBM Plex Mono', monospace;--wp--preset--font-family--ibm-plex-sans: 'IBM Plex Sans', sans-serif;--wp--preset--font-family--ibarra-real-nova: 'Ibarra Real Nova', serif;--wp--preset--font-family--instrument-serif: 'Instrument Serif', serif;--wp--preset--font-family--inter: Inter, sans-serif;--wp--preset--font-family--josefin-sans: 'Josefin Sans', sans-serif;--wp--preset--font-family--jost: Jost, sans-serif;--wp--preset--font-family--libre-baskerville: 'Libre Baskerville', serif;--wp--preset--font-family--libre-franklin: 'Libre Franklin', sans-serif;--wp--preset--font-family--literata: Literata, serif;--wp--preset--font-family--lora: Lora, serif;--wp--preset--font-family--merriweather: Merriweather, serif;--wp--preset--font-family--montserrat: Montserrat, sans-serif;--wp--preset--font-family--newsreader: Newsreader, serif;--wp--preset--font-family--noto-sans-mono: 'Noto Sans Mono', sans-serif;--wp--preset--font-family--nunito: Nunito, sans-serif;--wp--preset--font-family--open-sans: 'Open Sans', sans-serif;--wp--preset--font-family--overpass: Overpass, sans-serif;--wp--preset--font-family--pt-serif: 'PT Serif', serif;--wp--preset--font-family--petrona: Petrona, serif;--wp--preset--font-family--piazzolla: Piazzolla, serif;--wp--preset--font-family--playfair-display: 'Playfair Display', serif;--wp--preset--font-family--plus-jakarta-sans: 'Plus Jakarta Sans', sans-serif;--wp--preset--font-family--poppins: Poppins, sans-serif;--wp--preset--font-family--raleway: Raleway, sans-serif;--wp--preset--font-family--roboto: Roboto, sans-serif;--wp--preset--font-family--roboto-slab: 'Roboto Slab', serif;--wp--preset--font-family--rubik: Rubik, sans-serif;--wp--preset--font-family--rufina: Rufina, serif;--wp--preset--font-family--sora: Sora, sans-serif;--wp--preset--font-family--source-sans-3: 'Source Sans 3', sans-serif;--wp--preset--font-family--source-serif-4: 'Source Serif 4', serif;--wp--preset--font-family--space-mono: 'Space Mono', monospace;--wp--preset--font-family--syne: Syne, sans-serif;--wp--preset--font-family--texturina: Texturina, serif;--wp--preset--font-family--urbanist: Urbanist, sans-serif;--wp--preset--font-family--work-sans: 'Work Sans', sans-serif;--wp--preset--text-shadow--light: 0.05em 0.05em 0.1em rgba(0, 0, 0, 0.3);--wp--preset--text-shadow--strong: 0.1em 0.1em 0.25em rgba(0, 0, 0, 0.5);--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgb(255, 255, 255), 6px 6px rgb(0, 0, 0);--wp--preset--shadow--crisp: 6px 6px 0px rgb(0, 0, 0);}.wp-block-button{--wp--preset--dimension--25: 25%;--wp--preset--dimension--50: 50%;--wp--preset--dimension--75: 75%;--wp--preset--dimension--100: 100%;}:where(body) { margin: 0; }:where(.is-layout-flex){gap: 0.5em;}:where(.is-layout-grid){gap: 0.5em;}body .is-layout-flex{display: flex;}.is-layout-flex{flex-wrap: wrap;align-items: center;}.is-layout-flex > :is(*, div){margin: 0;}body .is-layout-grid{display: grid;}.is-layout-grid > :is(*, div){margin: 0;}body{padding-top: 0px;padding-right: 0px;padding-bottom: 0px;padding-left: 0px;}:root :where(.wp-element-button, .wp-block-button__link){background-color: #32373c;border-width: 0;color: #fff;font-family: inherit;font-size: inherit;font-style: inherit;font-weight: inherit;letter-spacing: inherit;line-height: inherit;padding-top: calc(0.667em + 2px);padding-right: calc(1.333em + 2px);padding-bottom: calc(0.667em + 2px);padding-left: calc(1.333em + 2px);text-decoration: none;text-transform: inherit;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-dark-green-color{color: var(--wp--preset--color--dark-green) !important;}.has-dark-gray-color{color: var(--wp--preset--color--dark-gray) !important;}.has-medium-gray-color{color: var(--wp--preset--color--medium-gray) !important;}.has-light-gray-color{color: var(--wp--preset--color--light-gray) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-dark-green-background-color{background-color: var(--wp--preset--color--dark-green) !important;}.has-dark-gray-background-color{background-color: var(--wp--preset--color--dark-gray) !important;}.has-medium-gray-background-color{background-color: var(--wp--preset--color--medium-gray) !important;}.has-light-gray-background-color{background-color: var(--wp--preset--color--light-gray) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-dark-green-border-color{border-color: var(--wp--preset--color--dark-green) !important;}.has-dark-gray-border-color{border-color: var(--wp--preset--color--dark-gray) !important;}.has-medium-gray-border-color{border-color: var(--wp--preset--color--medium-gray) !important;}.has-light-gray-border-color{border-color: var(--wp--preset--color--light-gray) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}.has-albert-sans-font-family{font-family: var(--wp--preset--font-family--albert-sans) !important;}.has-alegreya-font-family{font-family: var(--wp--preset--font-family--alegreya) !important;}.has-arvo-font-family{font-family: var(--wp--preset--font-family--arvo) !important;}.has-bodoni-moda-font-family{font-family: var(--wp--preset--font-family--bodoni-moda) !important;}.has-bricolage-grotesque-font-family{font-family: var(--wp--preset--font-family--bricolage-grotesque) !important;}.has-cabin-font-family{font-family: var(--wp--preset--font-family--cabin) !important;}.has-chivo-font-family{font-family: var(--wp--preset--font-family--chivo) !important;}.has-commissioner-font-family{font-family: var(--wp--preset--font-family--commissioner) !important;}.has-cormorant-font-family{font-family: var(--wp--preset--font-family--cormorant) !important;}.has-courier-prime-font-family{font-family: var(--wp--preset--font-family--courier-prime) !important;}.has-crimson-pro-font-family{font-family: var(--wp--preset--font-family--crimson-pro) !important;}.has-dm-mono-font-family{font-family: var(--wp--preset--font-family--dm-mono) !important;}.has-dm-sans-font-family{font-family: var(--wp--preset--font-family--dm-sans) !important;}.has-dm-serif-display-font-family{font-family: var(--wp--preset--font-family--dm-serif-display) !important;}.has-domine-font-family{font-family: var(--wp--preset--font-family--domine) !important;}.has-eb-garamond-font-family{font-family: var(--wp--preset--font-family--eb-garamond) !important;}.has-epilogue-font-family{font-family: var(--wp--preset--font-family--epilogue) !important;}.has-fahkwang-font-family{font-family: var(--wp--preset--font-family--fahkwang) !important;}.has-figtree-font-family{font-family: var(--wp--preset--font-family--figtree) !important;}.has-fira-sans-font-family{font-family: var(--wp--preset--font-family--fira-sans) !important;}.has-fjalla-one-font-family{font-family: var(--wp--preset--font-family--fjalla-one) !important;}.has-fraunces-font-family{font-family: var(--wp--preset--font-family--fraunces) !important;}.has-gabarito-font-family{font-family: var(--wp--preset--font-family--gabarito) !important;}.has-ibm-plex-mono-font-family{font-family: var(--wp--preset--font-family--ibm-plex-mono) !important;}.has-ibm-plex-sans-font-family{font-family: var(--wp--preset--font-family--ibm-plex-sans) !important;}.has-ibarra-real-nova-font-family{font-family: var(--wp--preset--font-family--ibarra-real-nova) !important;}.has-instrument-serif-font-family{font-family: var(--wp--preset--font-family--instrument-serif) !important;}.has-inter-font-family{font-family: var(--wp--preset--font-family--inter) !important;}.has-josefin-sans-font-family{font-family: var(--wp--preset--font-family--josefin-sans) !important;}.has-jost-font-family{font-family: var(--wp--preset--font-family--jost) !important;}.has-libre-baskerville-font-family{font-family: var(--wp--preset--font-family--libre-baskerville) !important;}.has-libre-franklin-font-family{font-family: var(--wp--preset--font-family--libre-franklin) !important;}.has-literata-font-family{font-family: var(--wp--preset--font-family--literata) !important;}.has-lora-font-family{font-family: var(--wp--preset--font-family--lora) !important;}.has-merriweather-font-family{font-family: var(--wp--preset--font-family--merriweather) !important;}.has-montserrat-font-family{font-family: var(--wp--preset--font-family--montserrat) !important;}.has-newsreader-font-family{font-family: var(--wp--preset--font-family--newsreader) !important;}.has-noto-sans-mono-font-family{font-family: var(--wp--preset--font-family--noto-sans-mono) !important;}.has-nunito-font-family{font-family: var(--wp--preset--font-family--nunito) !important;}.has-open-sans-font-family{font-family: var(--wp--preset--font-family--open-sans) !important;}.has-overpass-font-family{font-family: var(--wp--preset--font-family--overpass) !important;}.has-pt-serif-font-family{font-family: var(--wp--preset--font-family--pt-serif) !important;}.has-petrona-font-family{font-family: var(--wp--preset--font-family--petrona) !important;}.has-piazzolla-font-family{font-family: var(--wp--preset--font-family--piazzolla) !important;}.has-playfair-display-font-family{font-family: var(--wp--preset--font-family--playfair-display) !important;}.has-plus-jakarta-sans-font-family{font-family: var(--wp--preset--font-family--plus-jakarta-sans) !important;}.has-poppins-font-family{font-family: var(--wp--preset--font-family--poppins) !important;}.has-raleway-font-family{font-family: var(--wp--preset--font-family--raleway) !important;}.has-roboto-font-family{font-family: var(--wp--preset--font-family--roboto) !important;}.has-roboto-slab-font-family{font-family: var(--wp--preset--font-family--roboto-slab) !important;}.has-rubik-font-family{font-family: var(--wp--preset--font-family--rubik) !important;}.has-rufina-font-family{font-family: var(--wp--preset--font-family--rufina) !important;}.has-sora-font-family{font-family: var(--wp--preset--font-family--sora) !important;}.has-source-sans-3-font-family{font-family: var(--wp--preset--font-family--source-sans-3) !important;}.has-source-serif-4-font-family{font-family: var(--wp--preset--font-family--source-serif-4) !important;}.has-space-mono-font-family{font-family: var(--wp--preset--font-family--space-mono) !important;}.has-syne-font-family{font-family: var(--wp--preset--font-family--syne) !important;}.has-texturina-font-family{font-family: var(--wp--preset--font-family--texturina) !important;}.has-urbanist-font-family{font-family: var(--wp--preset--font-family--urbanist) !important;}.has-work-sans-font-family{font-family: var(--wp--preset--font-family--work-sans) !important;}.has-light-text-shadow{text-shadow: var(--wp--preset--text-shadow--light) !important;}.has-strong-text-shadow{text-shadow: var(--wp--preset--text-shadow--strong) !important;}
+/*# sourceURL=global-styles-inline-css */
+</style>
+
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-14-1' href='/_static/??/wp-content/themes/pub/penscratch-2/css/reset.css,/wp-content/themes/pub/penscratch-2/style.css?m=1795087696j&cssminify=yes' type='text/css' media='all' />
+<style id="penscratch-2-style-inline-css">
+.byline .author, .group-blog .byline + .sep, .single .byline + .sep { clip: rect(1px, 1px, 1px, 1px); height: 1px; position: absolute; overflow: hidden; width: 1px; }
+/*# sourceURL=penscratch-2-style-inline-css */
+</style>
+<link rel='stylesheet' id='penscratch-2-fonts-css' href='https://fonts-api.wp.com/css?family=Roboto+Slab%3A300%2C400%2C700&#038;subset=latin%2Clatin-ext' media='all' />
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-16-1' href='/_static/??-eJyNjsEKAjEMRH/ImO0iLB7Eb+mG2K22aWmyLP691YuIIN7mHd7M4FaBihiLoS2cWbGuM1YWpeaNFhiRVHFOhW6673GHfyhRCNXuiWGrVPKXl1eoaQ1RFBv37tBjeA298ZcUuEB/5C0W+QC4JB/bUz3nk5um4+gObhiuD4S6VWY=&cssminify=yes' type='text/css' media='all' />
+<link crossorigin='anonymous' rel='stylesheet' id='print-css-17-1' href='/wp-content/mu-plugins/global-print/global-print.css?m=1465851035i&cssminify=yes' type='text/css' media='print' />
+<style id="jetpack-global-styles-frontend-style-inline-css">
+:root { --font-headings: unset; --font-base: unset; --font-headings-default: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif; --font-base-default: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;}
+/*# sourceURL=jetpack-global-styles-frontend-style-inline-css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-20-1' href='/wp-content/themes/h4/global.css?m=1420737423i&cssminify=yes' type='text/css' media='all' />
+<script id="wpcom-actionbar-placeholder-js-extra">
+var actionbardata = {"siteID":"126610282","postID":"0","siteURL":"https://azgaar.wordpress.com","xhrURL":"https://azgaar.wordpress.com/wp-admin/admin-ajax.php","nonce":"6efb06f3bc","isLoggedIn":"","statusMessage":"","statusSubscribed":"","subsEmailDefault":"instantly","proxyScriptUrl":"https://s0.wp.com/wp-content/js/wpcom-proxy-request.js?m=1513050504i&amp;ver=20211021","i18n":{"followedText":"New posts from this site will now appear in your \u003Ca href=\"https://wordpress.com/reader\"\u003EReader\u003C/a\u003E","foldBar":"Collapse this bar","unfoldBar":"Expand this bar","shortLinkCopied":"Copied to clipboard."}};
+//# sourceURL=wpcom-actionbar-placeholder-js-extra
+</script>
+<script id="jetpack-mu-wpcom-settings-js-before">
+var JETPACK_MU_WPCOM_SETTINGS = {"assetsUrl":"https://s1.wp.com/wp-content/mu-plugins/jetpack-mu-wpcom-plugin/moon/jetpack_vendor/automattic/jetpack-mu-wpcom/src/build/"};
+//# sourceURL=jetpack-mu-wpcom-settings-js-before
+</script>
+<script crossorigin='anonymous' type='text/javascript'  src='/_static/??/wp-content/js/rlt-proxy.js,/wp-content/blog-plugins/wordads-classes/js/cmp/v2/cmp-non-gdpr.js?m=1780567333j'></script>
+<script id="rlt-proxy-js-after">
+	rltInitialize( {"token":null,"iframeOrigins":["https:\/\/widgets.wp.com"]} );
+//# sourceURL=rlt-proxy-js-after
+</script>
+<link rel="EditURI" type="application/rsd+xml" title="RSD" href="https://azgaar.wordpress.com/xmlrpc.php?rsd" />
+<meta name="generator" content="WordPress.com" />
+<link rel='shortlink' href='https://wp.me/8zf7k' />
+
+<!-- Jetpack Open Graph Tags -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Fantasy Maps for fun and glory" />
+<meta property="og:description" content="javascript, mapmaking, procedural generation" />
+<meta property="og:url" content="https://azgaar.wordpress.com/" />
+<meta property="og:site_name" content="Fantasy Maps for fun and glory" />
+<meta property="og:image" content="https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=200" />
+<meta property="og:image:width" content="200" />
+<meta property="og:image:height" content="200" />
+<meta property="og:image:alt" content="" />
+<meta property="og:locale" content="en_US" />
+<meta property="fb:app_id" content="249643311490" />
+
+<!-- End Jetpack Open Graph Tags -->
+<link rel="search" type="application/opensearchdescription+xml" href="https://azgaar.wordpress.com/osd.xml" title="Fantasy Maps for fun and glory" />
+<link rel="search" type="application/opensearchdescription+xml" href="https://s1.wp.com/opensearch.xml" title="WordPress.com" />
+<meta name="theme-color" content="#eeeeee" />
+<style>.recentcomments a{display:inline !important;padding:0 !important;margin:0 !important;}</style>		<style type="text/css">
+			.recentcomments a {
+				display: inline !important;
+				padding: 0 !important;
+				margin: 0 !important;
+			}
+
+			table.recentcommentsavatartop img.avatar, table.recentcommentsavatarend img.avatar {
+				border: 0px;
+				margin: 0;
+			}
+
+			table.recentcommentsavatartop a, table.recentcommentsavatarend a {
+				border: 0px !important;
+				background-color: transparent !important;
+			}
+
+			td.recentcommentsavatarend, td.recentcommentsavatartop {
+				padding: 0px 0px 1px 0px;
+				margin: 0px;
+			}
+
+			td.recentcommentstextend {
+				border: none !important;
+				padding: 0px 0px 2px 10px;
+			}
+
+			.rtl td.recentcommentstextend {
+				padding: 0px 10px 2px 0px;
+			}
+
+			td.recentcommentstexttop {
+				border: none;
+				padding: 0px 0px 0px 10px;
+			}
+
+			.rtl td.recentcommentstexttop {
+				padding: 0px 10px 0px 0px;
+			}
+		</style>
+		<meta name="description" content="javascript, mapmaking, procedural generation" />
+<script>
+var wa_client = {}; wa_client.cmd = []; wa_client.config = { 'blog_id': 126610282, 'blog_language': 'en', 'is_wordads': false, 'hosting_type': 0, 'afp_account_id': 'pub-1857982501408524', 'afp_host_id': 5038568878849053, 'theme': 'pub/penscratch-2', '_': { 'title': 'Advertisement', 'privacy_settings': 'Privacy Settings' }, 'formats': [ 'belowpost', 'bottom_sticky', 'sidebar_sticky_right', 'sidebar', 'gutenberg_rectangle', 'gutenberg_leaderboard', 'gutenberg_mobile_leaderboard', 'gutenberg_skyscraper' ] };
+</script>
+		<script type="text/javascript">
+
+			window.doNotSellCallback = function() {
+
+				var linkElements = [
+					'a[href="https://wordpress.com/?ref=footer_blog"]',
+					'a[href="https://wordpress.com/?ref=footer_website"]',
+					'a[href="https://wordpress.com/?ref=vertical_footer"]',
+					'a[href^="https://wordpress.com/?ref=footer_segment_"]',
+				].join(',');
+
+				var dnsLink = document.createElement( 'a' );
+				dnsLink.href = 'https://wordpress.com/advertising-program-optout/';
+				dnsLink.classList.add( 'do-not-sell-link' );
+				dnsLink.rel = 'nofollow';
+				dnsLink.style.marginLeft = '0.5em';
+				dnsLink.textContent = 'Do Not Sell or Share My Personal Information';
+
+				var creditLinks = document.querySelectorAll( linkElements );
+
+				if ( 0 === creditLinks.length ) {
+					return false;
+				}
+
+				Array.prototype.forEach.call( creditLinks, function( el ) {
+					el.insertAdjacentElement( 'afterend', dnsLink );
+				});
+
+				return true;
+			};
+
+		</script>
+		<link rel="icon" href="https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=32" sizes="32x32" />
+<link rel="icon" href="https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=192" sizes="192x192" />
+<link rel="apple-touch-icon" href="https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=180" />
+<meta name="msapplication-TileImage" content="https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=270" />
+<style id="jetpack-subscriptions-inline-css">
+#subscribe-email input {
+	width: 95%;
+}
+
+.comment-subscription-form {
+	margin-bottom: 1em;
+}
+
+.comment-subscription-form .subscribe-label {
+	display: inline !important;
+}
+
+/*
+Text meant only for screen readers.
+Provides support for themes that do not bundle this CSS yet.
+@see https://make.wordpress.org/accessibility/2015/02/09/hiding-text-for-screen-readers-with-wordpress-core/
+***********************************/
+.screen-reader-text {
+	border: 0;
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute !important;
+	width: 1px;
+	overflow-wrap: normal !important;
+}
+
+/*# sourceURL=/wp-content/mu-plugins/jetpack-plugin/moon/_inc/build/subscriptions/subscriptions.min.css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-2-4' href='/_static/??-eJydjdEKwjAMRX/ImolC3cPYp0iXhdEtTUrTMvx7EdRHER/P4XIu7NmhSiWpkJrL3JYoBivVHHB7MSRVgVsUhIkVNwPbY6ZyRLMD/F5IOjcmAwxFmxF/Rm/xb7BGptktgZnK/Rs9D8Y0nHzfXS/e+/P6AHl7YJA=&cssminify=yes' type='text/css' media='all' />
+
+</head>
+
+<body class="home blog wp-custom-logo wp-embed-responsive wp-theme-pubpenscratch-2 customizer-styles-applied jetpack-reblog-enabled author-hidden has-marketing-bar has-marketing-bar-theme-penscratch-2">
+<div id="page" class="hfeed site">
+	<a class="skip-link screen-reader-text" href="#content">Skip to content</a>
+	<header id="masthead" class="site-header" role="banner">
+		<div class="site-branding">
+			<a href="https://azgaar.wordpress.com/" class="custom-logo-link" rel="home" aria-current="page"><img width="570" height="360" src="https://azgaar.wordpress.com/wp-content/uploads/2017/03/80k-part.png" class="custom-logo" alt="Fantasy Maps for fun and glory" decoding="async" srcset="https://azgaar.wordpress.com/wp-content/uploads/2017/03/80k-part.png 570w, https://azgaar.wordpress.com/wp-content/uploads/2017/03/80k-part.png?w=150&amp;h=95 150w, https://azgaar.wordpress.com/wp-content/uploads/2017/03/80k-part.png?w=300&amp;h=189 300w" sizes="(max-width: 570px) 100vw, 570px" data-attachment-id="19" data-permalink="https://azgaar.wordpress.com/80k-part/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2017/03/80k-part.png" data-orig-size="570,360" data-comments-opened="1" data-image-title="80k map part" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2017/03/80k-part.png?w=570" /></a>				<h1 class="site-title"><a href="https://azgaar.wordpress.com/" rel="home">Fantasy Maps for fun and glory</a></h1>
+							<p class="site-description">javascript, mapmaking, procedural generation</p>
+					</div>
+
+		<nav id="site-navigation" class="main-navigation" role="navigation">
+			<button class="menu-toggle">
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="0" fill="none" width="16" height="16"/><g><path id="menu-icon" d="M0 14h16v-2H0v2zM0 2v2h16V2H0zm0 7h16V7H0v2z"/></g></svg>
+				Menu			</button>
+			<div class="menu-header-container"><ul id="menu-header" class="menu"><li id="menu-item-51" class="menu-item menu-item-type-custom menu-item-object-custom current-menu-item current_page_item menu-item-home menu-item-51"><a href="https://azgaar.wordpress.com" aria-current="page">Home</a></li>
+<li id="menu-item-53" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-53"><a target="_blank" rel="noopener" href="https://azgaar.github.io/Fantasy-Map-Generator">Map Generator</a></li>
+<li id="menu-item-52" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-52"><a href="https://azgaar.wordpress.com/about/">About</a></li>
+<li id="menu-item-5551" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-5551"><a href="mailto:azgaar.fmg@yandex.com">Email</a></li>
+</ul></div>		</nav><!-- #site-navigation -->
+	</header><!-- #masthead -->
+
+	<div id="content" class="site-content">
+		
+	<div id="primary" class="content-area">
+		<main id="main" class="site-main" role="main">
+
+		
+						
+				
+<article id="post-5657" class="post-5657 post type-post status-publish format-standard has-post-thumbnail hentry category-scale category-ui">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2018/07/05/map-scale/" rel="bookmark">Map scale</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2018/07/05/map-scale/"><img width="656" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2018/04/scale-editor-and-rulers.png?w=656&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" srcset="https://azgaar.wordpress.com/wp-content/uploads/2018/04/scale-editor-and-rulers.png?w=656&amp;h=300&amp;crop=1 656w, https://azgaar.wordpress.com/wp-content/uploads/2018/04/scale-editor-and-rulers.png?w=150&amp;h=69&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2018/04/scale-editor-and-rulers.png?w=300&amp;h=137&amp;crop=1 300w, https://azgaar.wordpress.com/wp-content/uploads/2018/04/scale-editor-and-rulers.png?w=768&amp;h=351&amp;crop=1 768w" sizes="(max-width: 656px) 100vw, 656px" data-attachment-id="5660" data-permalink="https://azgaar.wordpress.com/2018/07/05/map-scale/scale-editor-and-rulers/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2018/04/scale-editor-and-rulers.png" data-orig-size="960,540" data-comments-opened="1" data-image-title="Scale Editor and rulers" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2018/04/scale-editor-and-rulers.png?w=656" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2018/07/05/map-scale/" rel="bookmark"><time class="entry-date published" datetime="2018-07-05T23:37:37+03:00">July 5, 2018</time><time class="updated" datetime="2018-07-05T23:38:51+03:00">July 5, 2018</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2018/07/05/map-scale/#comments">12 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>One of the core elements of any map is a map scale. Map scale is the ratio of a distance on the map to the corresponding distance on the ground. In terms of fantasy maps scale shows how big the world is and allows to calculate a distance between two points. A plausible world cannot be built without a &hellip; <a href="https://azgaar.wordpress.com/2018/07/05/map-scale/" class="more-link">Continue reading <span class="screen-reader-text">Map scale</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-5662" class="post-5662 post type-post status-publish format-standard has-post-thumbnail hentry category-styling">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2018/05/06/styling-the-map/" rel="bookmark">Styling the map</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2018/05/06/styling-the-map/"><img width="656" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=656&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=656&amp;h=300&amp;crop=1 656w, https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=1312&amp;h=600&amp;crop=1 1312w, https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=150&amp;h=69&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=300&amp;h=137&amp;crop=1 300w, https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=768&amp;h=351&amp;crop=1 768w, https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=1024&amp;h=468&amp;crop=1 1024w" sizes="auto, (max-width: 656px) 100vw, 656px" data-attachment-id="5675" data-permalink="https://azgaar.wordpress.com/2018/05/06/styling-the-map/political-map-with-square-grid-overlay/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png" data-orig-size="1364,662" data-comments-opened="1" data-image-title="Political map with square grid overlay" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2018/05/political-map-with-square-grid-overlay.png?w=656" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2018/05/06/styling-the-map/" rel="bookmark"><time class="entry-date published" datetime="2018-05-06T20:09:36+03:00">May 6, 2018</time><time class="updated" datetime="2020-03-28T01:12:49+03:00">March 28, 2020</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2018/05/06/styling-the-map/#comments">11 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>There are quite a lot of possibilities to manually style a generated map. I'm not going to describe them all and not going to make a tutorial, there will be a lot of changes in the future and current UI is in a draft version. Here just a quick presentation on how map can be styled &hellip; <a href="https://azgaar.wordpress.com/2018/05/06/styling-the-map/" class="more-link">Continue reading <span class="screen-reader-text">Styling the map</span></a></p><div id="atatags-370373-6b1d5ae295924">
+		<script type="text/javascript">
+			__ATA = window.__ATA || {};
+			__ATA.cmd = window.__ATA.cmd || [];
+			__ATA.cmd.push(function() {
+				__ATA.initVideoSlot('atatags-370373-6b1d5ae295924', {
+					sectionId: '370373',
+					format: 'inread'
+				});
+			});
+		</script>
+	</div>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-5599" class="post-5599 post type-post status-publish format-standard has-post-thumbnail hentry category-shape category-ui">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2018/02/26/image-converter/" rel="bookmark">Image to Heightmap&nbsp;converter</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2018/02/26/image-converter/"><img width="656" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png?w=656&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png?w=656&amp;h=300&amp;crop=1 656w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png?w=150&amp;h=69&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png?w=300&amp;h=137&amp;crop=1 300w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png?w=768&amp;h=351&amp;crop=1 768w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png?w=1024&amp;h=468&amp;crop=1 1024w" sizes="auto, (max-width: 656px) 100vw, 656px" data-attachment-id="5638" data-permalink="https://azgaar.wordpress.com/the-brilantida-islands/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png" data-orig-size="1200,648" data-comments-opened="1" data-image-title="The Brilantida Islands" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2018/02/the-brilantida-islands.png?w=656" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2018/02/26/image-converter/" rel="bookmark"><time class="entry-date published" datetime="2018-02-26T19:30:56+03:00">February 26, 2018</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2018/02/26/image-converter/#comments">24 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>Two weeks ago I mentioned one more feature I want to add to make heightmap truly customizable — “get Heightmap from the image” function. I found the idea promising and now I want to describe the way it was implemented. Let's start from the idea I had. Currently there are 2 options for a heightmap customization: &hellip; <a href="https://azgaar.wordpress.com/2018/02/26/image-converter/" class="more-link">Continue reading <span class="screen-reader-text">Image to Heightmap&nbsp;converter</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-5589" class="post-5589 post type-post status-publish format-standard has-post-thumbnail hentry category-rivers category-ui">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2018/02/12/polygonal-rivers/" rel="bookmark">Polygonal rivers and river&nbsp;editor</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2018/02/12/polygonal-rivers/"><img width="656" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2018/02/river-editor.png?w=656&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2018/02/river-editor.png?w=656&amp;h=300&amp;crop=1 656w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/river-editor.png?w=150&amp;h=69&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/river-editor.png?w=300&amp;h=137&amp;crop=1 300w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/river-editor.png?w=768&amp;h=351&amp;crop=1 768w" sizes="auto, (max-width: 656px) 100vw, 656px" data-attachment-id="5596" data-permalink="https://azgaar.wordpress.com/2018/02/12/polygonal-rivers/river-editor/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2018/02/river-editor.png" data-orig-size="960,540" data-comments-opened="1" data-image-title="River editor" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2018/02/river-editor.png?w=656" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2018/02/12/polygonal-rivers/" rel="bookmark"><time class="entry-date published" datetime="2018-02-12T15:02:23+03:00">February 12, 2018</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2018/02/12/polygonal-rivers/#comments">13 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>Even I've already wrote two posts about rivers and got a positive feedback, rivers are still a weak point and need to be re-worked. First thing you notice when you start to edit maps in vector graphics editor is that rivers are just a bunch of separate curved segments with different width. I had to use this &hellip; <a href="https://azgaar.wordpress.com/2018/02/12/polygonal-rivers/" class="more-link">Continue reading <span class="screen-reader-text">Polygonal rivers and river&nbsp;editor</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-5567" class="post-5567 post type-post status-publish format-standard has-post-thumbnail hentry category-shape">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/" rel="bookmark">Templates implementation and Heightmap editor&nbsp;UI</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/"><img width="656" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2018/02/template-editor.png?w=656&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2018/02/template-editor.png?w=656&amp;h=300&amp;crop=1 656w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/template-editor.png?w=150&amp;h=69&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/template-editor.png?w=300&amp;h=137&amp;crop=1 300w, https://azgaar.wordpress.com/wp-content/uploads/2018/02/template-editor.png?w=768&amp;h=351&amp;crop=1 768w" sizes="auto, (max-width: 656px) 100vw, 656px" data-attachment-id="5577" data-permalink="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/template-editor/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2018/02/template-editor.png" data-orig-size="960,539" data-comments-opened="1" data-image-title="Template Editor" data-image-description="" data-image-caption="&lt;p&gt;Template Editor UI&lt;/p&gt;
+" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2018/02/template-editor.png?w=656" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/" rel="bookmark"><time class="entry-date published" datetime="2018-02-08T22:20:35+03:00">February 8, 2018</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/#comments">10 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>In one of the previous posts I covered a concept of heightmap templates. Now I want to describe how it was implemented and aligned with a new Heightmap editor. The Heightmap is a core element of the map generation and I want to give users ways to control over it. By default map is getting generated in &hellip; <a href="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/" class="more-link">Continue reading <span class="screen-reader-text">Templates implementation and Heightmap editor&nbsp;UI</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-5057" class="post-5057 post type-post status-publish format-standard has-post-thumbnail hentry category-labels category-regions category-routes category-settlements">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2017/11/21/settlements/" rel="bookmark">Settlements, Regions, Routes and&nbsp;Labels</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2017/11/21/settlements/"><img width="656" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2017/11/peterdia-and-its-neighbors-grayscale.png?w=656&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2017/11/peterdia-and-its-neighbors-grayscale.png?w=656&amp;h=300&amp;crop=1 656w, https://azgaar.wordpress.com/wp-content/uploads/2017/11/peterdia-and-its-neighbors-grayscale.png?w=150&amp;h=69&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2017/11/peterdia-and-its-neighbors-grayscale.png?w=300&amp;h=137&amp;crop=1 300w, https://azgaar.wordpress.com/wp-content/uploads/2017/11/peterdia-and-its-neighbors-grayscale.png?w=768&amp;h=351&amp;crop=1 768w" sizes="auto, (max-width: 656px) 100vw, 656px" data-attachment-id="5541" data-permalink="https://azgaar.wordpress.com/2017/11/21/settlements/peterdia-and-its-neighbors-grayscale/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2017/11/peterdia-and-its-neighbors-grayscale.png" data-orig-size="960,540" data-comments-opened="1" data-image-title="Peterdia and its Neighbors (grayscale)" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2017/11/peterdia-and-its-neighbors-grayscale.png?w=656" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2017/11/21/settlements/" rel="bookmark"><time class="entry-date published" datetime="2017-11-21T00:06:42+03:00">November 21, 2017</time><time class="updated" datetime="2017-11-21T10:36:55+03:00">November 21, 2017</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2017/11/21/settlements/#comments">48 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>It's time to cover some stuff not related to a heightmap or biomes. This is a first narration of this kind and I'm going to cover most of them right in this post. These topics are settlements, regions, routes and labels. It's not like I don't want to describe every topic separately,  but I spent months to &hellip; <a href="https://azgaar.wordpress.com/2017/11/21/settlements/" class="more-link">Continue reading <span class="screen-reader-text">Settlements, Regions, Routes and&nbsp;Labels</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-4462" class="post-4462 post type-post status-publish format-standard has-post-thumbnail hentry category-graph category-shape">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2017/10/05/templates/" rel="bookmark">Coastline extension and Heightmap&nbsp;templates</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2017/10/05/templates/"><img width="656" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2017/10/archipelago-map-with-rivers.png?w=656&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2017/10/archipelago-map-with-rivers.png?w=656&amp;h=300&amp;crop=1 656w, https://azgaar.wordpress.com/wp-content/uploads/2017/10/archipelago-map-with-rivers.png?w=150&amp;h=69&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2017/10/archipelago-map-with-rivers.png?w=300&amp;h=137&amp;crop=1 300w, https://azgaar.wordpress.com/wp-content/uploads/2017/10/archipelago-map-with-rivers.png?w=768&amp;h=351&amp;crop=1 768w" sizes="auto, (max-width: 656px) 100vw, 656px" data-attachment-id="5048" data-permalink="https://azgaar.wordpress.com/2017/10/05/templates/archipelago-map-with-rivers/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2017/10/archipelago-map-with-rivers.png" data-orig-size="960,540" data-comments-opened="1" data-image-title="Archipelago map with rivers" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2017/10/archipelago-map-with-rivers.png?w=656" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2017/10/05/templates/" rel="bookmark"><time class="entry-date published" datetime="2017-10-05T17:23:38+03:00">October 5, 2017</time><time class="updated" datetime="2022-05-22T00:27:05+03:00">May 22, 2022</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2017/10/05/templates/#comments">22 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>Three months passed since the previous post. Too much time and so little done, but the work had never stopped. Going with the baby steps I have reworked some basic functional, including a heightmap generation I want to cover in this post. I was quite happy with the heightmap and coastlines I got, but there were a couple &hellip; <a href="https://azgaar.wordpress.com/2017/10/05/templates/" class="more-link">Continue reading <span class="screen-reader-text">Coastline extension and Heightmap&nbsp;templates</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-3327" class="post-3327 post type-post status-publish format-standard has-post-thumbnail hentry category-biomes category-rendering">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2017/06/30/biomes-generation-and-rendering/" rel="bookmark">Biomes generation and&nbsp;rendering</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2017/06/30/biomes-generation-and-rendering/"><img width="640" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2017/06/triangled-biomes-map-t3.png?w=640&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2017/06/triangled-biomes-map-t3.png?w=640&amp;h=300&amp;crop=1 640w, https://azgaar.wordpress.com/wp-content/uploads/2017/06/triangled-biomes-map-t3.png?w=150&amp;h=70&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2017/06/triangled-biomes-map-t3.png?w=300&amp;h=141&amp;crop=1 300w" sizes="auto, (max-width: 640px) 100vw, 640px" data-attachment-id="4455" data-permalink="https://azgaar.wordpress.com/2017/06/30/biomes-generation-and-rendering/triangled-biomes-map-t3/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2017/06/triangled-biomes-map-t3.png" data-orig-size="640,360" data-comments-opened="1" data-image-title="triangled biomes map t3" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2017/06/triangled-biomes-map-t3.png?w=640" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2017/06/30/biomes-generation-and-rendering/" rel="bookmark"><time class="entry-date published" datetime="2017-06-30T19:45:30+03:00">June 30, 2017</time><time class="updated" datetime="2017-07-14T16:52:44+03:00">July 14, 2017</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2017/06/30/biomes-generation-and-rendering/#comments">17 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>We have already generated and rendered a heightmap, and now it's time to add the next map layer — vegetation map based on biomes definition. The theme is boundless, but I'm going to cover both biomes generation and rending in a single post. The first reason that I'm a bit tired of it, the second &hellip; <a href="https://azgaar.wordpress.com/2017/06/30/biomes-generation-and-rendering/" class="more-link">Continue reading <span class="screen-reader-text">Biomes generation and&nbsp;rendering</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-2331" class="post-2331 post type-post status-publish format-standard has-post-thumbnail hentry category-rendering tag-heightmap tag-procedural">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2017/06/17/heightmap-rendering/" rel="bookmark">Heightmap rendering</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2017/06/17/heightmap-rendering/"><img width="640" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2017/06/polygonal-map-with-slope-hatching-and-blur.png?w=640&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2017/06/polygonal-map-with-slope-hatching-and-blur.png?w=640&amp;h=300&amp;crop=1 640w, https://azgaar.wordpress.com/wp-content/uploads/2017/06/polygonal-map-with-slope-hatching-and-blur.png?w=150&amp;h=70&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2017/06/polygonal-map-with-slope-hatching-and-blur.png?w=300&amp;h=141&amp;crop=1 300w" sizes="auto, (max-width: 640px) 100vw, 640px" data-attachment-id="3176" data-permalink="https://azgaar.wordpress.com/2017/06/17/heightmap-rendering/polygonal-map-with-slope-hatching-and-blur/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2017/06/polygonal-map-with-slope-hatching-and-blur.png" data-orig-size="640,360" data-comments-opened="1" data-image-title="polygonal map with slope hatching and blur" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2017/06/polygonal-map-with-slope-hatching-and-blur.png?w=640" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2017/06/17/heightmap-rendering/" rel="bookmark"><time class="entry-date published" datetime="2017-06-17T22:23:41+03:00">June 17, 2017</time><time class="updated" datetime="2017-07-14T16:57:40+03:00">July 14, 2017</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2017/06/17/heightmap-rendering/#comments">1 Comment</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>One of my first posts was devoted to a heightmap generation and now it's time to talk about heightmap rendering. Most map generators consider heightmap as a technical thing only, but I believe it's beautiful as is and with some improvements could be used as one of the main map layers. As of now I've added 5 different heightmap &hellip; <a href="https://azgaar.wordpress.com/2017/06/17/heightmap-rendering/" class="more-link">Continue reading <span class="screen-reader-text">Heightmap rendering</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+				
+<article id="post-2192" class="post-2192 post type-post status-publish format-standard has-post-thumbnail hentry category-rivers tag-rivers">
+	<header class="entry-header">
+		<h1 class="entry-title"><a href="https://azgaar.wordpress.com/2017/05/27/confluences/" rel="bookmark">Confluences</a></h1>	</header><!-- .entry-header -->
+			<div class="entry-thumbnail">
+			<a href="https://azgaar.wordpress.com/2017/05/27/confluences/"><img width="640" height="300" src="https://azgaar.wordpress.com/wp-content/uploads/2017/05/amended-confluences-bright.png?w=640&amp;h=300&amp;crop=1" class="attachment-penscratch-2-featured size-penscratch-2-featured wp-post-image" alt="" decoding="async" loading="lazy" srcset="https://azgaar.wordpress.com/wp-content/uploads/2017/05/amended-confluences-bright.png?w=640&amp;h=300&amp;crop=1 640w, https://azgaar.wordpress.com/wp-content/uploads/2017/05/amended-confluences-bright.png?w=150&amp;h=70&amp;crop=1 150w, https://azgaar.wordpress.com/wp-content/uploads/2017/05/amended-confluences-bright.png?w=300&amp;h=141&amp;crop=1 300w" sizes="auto, (max-width: 640px) 100vw, 640px" data-attachment-id="2304" data-permalink="https://azgaar.wordpress.com/2017/05/27/confluences/amended-confluences-bright/" data-orig-file="https://azgaar.wordpress.com/wp-content/uploads/2017/05/amended-confluences-bright.png" data-orig-size="640,360" data-comments-opened="1" data-image-title="Amended Confluences Bright" data-image-description="" data-image-caption="" data-large-file="https://azgaar.wordpress.com/wp-content/uploads/2017/05/amended-confluences-bright.png?w=640" /></a>
+		</div>
+				<div class="entry-meta">
+			<span class="posted-on"><a href="https://azgaar.wordpress.com/2017/05/27/confluences/" rel="bookmark"><time class="entry-date published" datetime="2017-05-27T02:40:58+03:00">May 27, 2017</time><time class="updated" datetime="2017-07-14T15:18:25+03:00">July 14, 2017</time></a></span><span class="byline"><span class="author vcard"><span class="sep"> ~ </span><a class="url fn n" href="https://azgaar.wordpress.com/author/azgaar/">Azgaar</a></span></span>			<span class="sep"> ~ </span><span class="comments-link"><a href="https://azgaar.wordpress.com/2017/05/27/confluences/#comments">3 Comments</a></span>					</div><!-- .entry-meta -->
+				<div class="entry-content">
+		<p>The previous post was mostly devoted to the Fluvial Network calculation and rivers rendering was not covered enough. I stayed on the straightforward and even unexpected solution: draw rivers based on their length only. It’s rather elegant, but tributaries don’t increase the main stem volume and this may be a problem. In real world tributaries &hellip; <a href="https://azgaar.wordpress.com/2017/05/27/confluences/" class="more-link">Continue reading <span class="screen-reader-text">Confluences</span></a></p>			</div><!-- .entry-content -->
+	</article><!-- #post-## -->
+
+			
+			
+	<nav class="navigation posts-navigation" aria-label="Posts">
+		<h2 class="screen-reader-text">Posts navigation</h2>
+		<div class="nav-links"><div class="nav-previous"><a href="https://azgaar.wordpress.com/page/2/" >Older posts</a></div></div>
+	</nav>
+		
+		</main><!-- #main -->
+	</div><!-- #primary -->
+
+	<div id="secondary" class="widget-area" role="complementary">
+		<aside id="search-1" class="widget widget_search"><h1 class="widget-title">Search</h1><form role="search" method="get" class="search-form" action="https://azgaar.wordpress.com/">
+				<label>
+					<span class="screen-reader-text">Search for:</span>
+					<input type="search" class="search-field" placeholder="Search &hellip;" value="" name="s" />
+				</label>
+				<input type="submit" class="search-submit" value="Search" />
+			</form></aside><aside id="archives-7" class="widget widget_archive"><h1 class="widget-title">Archives</h1>
+			<ul>
+					<li><a href='https://azgaar.wordpress.com/2018/07/'>July 2018</a>&nbsp;(1)</li>
+	<li><a href='https://azgaar.wordpress.com/2018/05/'>May 2018</a>&nbsp;(1)</li>
+	<li><a href='https://azgaar.wordpress.com/2018/02/'>February 2018</a>&nbsp;(3)</li>
+	<li><a href='https://azgaar.wordpress.com/2017/11/'>November 2017</a>&nbsp;(1)</li>
+	<li><a href='https://azgaar.wordpress.com/2017/10/'>October 2017</a>&nbsp;(1)</li>
+	<li><a href='https://azgaar.wordpress.com/2017/06/'>June 2017</a>&nbsp;(2)</li>
+	<li><a href='https://azgaar.wordpress.com/2017/05/'>May 2017</a>&nbsp;(2)</li>
+	<li><a href='https://azgaar.wordpress.com/2017/04/'>April 2017</a>&nbsp;(2)</li>
+	<li><a href='https://azgaar.wordpress.com/2017/03/'>March 2017</a>&nbsp;(2)</li>
+			</ul>
+
+			</aside><aside id="text-5" class="widget widget_text"><h1 class="widget-title">Links</h1>			<div class="textwidget"><ul>
+<li><a href="https://azgaar.github.io/Fantasy-Map-Generator">Fantasy Map Generator</a></li>
+<li><a href="https://mewo2.com/notes/terrain/">Martin O&#8217;Leary&#8217;s &#8220;Generating fantasy maps&#8221;</a></li>
+<li><a href="https://heredragonsabound.blogspot.com/">Scott Turner&#8217;s blog Here &#8220;Dragons Abound&#8221;</a></li>
+<li><a href="http://www-cs-students.stanford.edu/~amitp/game-programming/polygon-map-generation/">Amit Patel&#8217;s tutorial &#8220;Polygonal Map Generation for Games&#8221;</a></li>
+<li><a href="https://d3js.org/">D3 by Mike Bostock</a></li>
+<li><a href="https://www.reddit.com/r/proceduralgeneration/" target="_blank" rel="noopener">Procedural generation on Reddit</a></li>
+</ul>
+</div>
+		</aside><aside id="recent-comments-3" class="widget widget_recent_comments"><h1 class="widget-title">Recent Comments</h1>				<ul id="recentcomments">
+											<li class="recentcomments">
+							<a href="https://azgaar.wordpress.com" class="url" rel="ugc">Azgaar</a> on <a href="https://azgaar.wordpress.com/2017/11/21/settlements/comment-page-1/#comment-13701">Settlements, Regions, Routes and&nbsp;Labels</a>						</li>
+
+												<li class="recentcomments">
+							<a href="http://endmonaut.wordpress.com" class="url" rel="ugc external nofollow">Endmonaut</a> on <a href="https://azgaar.wordpress.com/2017/11/21/settlements/comment-page-1/#comment-13700">Settlements, Regions, Routes and&nbsp;Labels</a>						</li>
+
+												<li class="recentcomments">
+							<a href="https://azgaar.wordpress.com" class="url" rel="ugc">Azgaar</a> on <a href="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/comment-page-1/#comment-9717">Templates implementation and Heightmap editor&nbsp;UI</a>						</li>
+
+												<li class="recentcomments">
+							Vitriolix on <a href="https://azgaar.wordpress.com/2018/02/08/templates-implementation-and-heightmap-editor-ui/comment-page-1/#comment-9716">Templates implementation and Heightmap editor&nbsp;UI</a>						</li>
+
+												<li class="recentcomments">
+							<a href="https://gamesdev.my.id/coloring-a-voronoi-graph/" class="url" rel="ugc external nofollow">Coloring a Voronoi Graph - Game Development Tips</a> on <a href="https://azgaar.wordpress.com/2017/03/30/voronoi-graph/comment-page-1/#comment-9145">Voronoi Graph</a>						</li>
+
+										</ul>
+				</aside>	</div><!-- #secondary -->
+
+	</div><!-- #content -->
+
+	<footer id="colophon" class="site-footer" role="contentinfo">
+					<div class="footer-widgets clear">
+									<div class="widget-area">
+						<aside id="blog_subscription-3" class="widget widget_blog_subscription jetpack_subscription_widget"><h1 class="widget-title"><label for="subscribe-field">Get updates on email</label></h1>
+
+			<div class="wp-block-jetpack-subscriptions__container">
+			<form
+				action="https://subscribe.wordpress.com"
+				method="post"
+				accept-charset="utf-8"
+				data-blog="126610282"
+				data-post_access_level="everybody"
+				id="subscribe-blog"
+			>
+								<p id="subscribe-email">
+					<label
+						id="subscribe-field-label"
+						for="subscribe-field"
+						class="screen-reader-text"
+					>
+						Email Address:					</label>
+
+					<input
+							type="email"
+							name="email"
+							autocomplete="email"
+							
+							style="width: 95%; padding: 1px 10px"
+							placeholder="Email Address"
+							value=""
+							id="subscribe-field"
+							required
+						/>				</p>
+
+				<p id="subscribe-submit"
+									>
+					<input type="hidden" name="action" value="subscribe"/>
+					<input type="hidden" name="blog_id" value="126610282"/>
+					<input type="hidden" name="source" value="https://azgaar.wordpress.com/"/>
+					<input type="hidden" name="sub-type" value="widget"/>
+					<input type="hidden" name="redirect_fragment" value="subscribe-blog"/>
+					<input type="hidden" id="_wpnonce" name="_wpnonce" value="55f77efb2e" />					<button type="submit"
+													class="wp-block-button__link"
+																	>
+						Follow					</button>
+				</p>
+			</form>
+						</div>
+			
+</aside>					</div><!-- .widget-area -->
+				
+									<div class="widget-area">
+						<aside id="google_translate_widget-7" class="widget widget_google_translate_widget"><h1 class="widget-title">Translate</h1><div id="google_translate_element"></div></aside>					</div><!-- .widget-area -->
+				
+									<div class="widget-area">
+						<aside id="search-4" class="widget widget_search"><h1 class="widget-title">Search</h1><form role="search" method="get" class="search-form" action="https://azgaar.wordpress.com/">
+				<label>
+					<span class="screen-reader-text">Search for:</span>
+					<input type="search" class="search-field" placeholder="Search &hellip;" value="" name="s" />
+				</label>
+				<input type="submit" class="search-submit" value="Search" />
+			</form></aside>					</div><!-- .widget-area -->
+							</div><!-- .sidebar-widgets -->
+				<div class="site-info-wrapper clear">
+						<div class="site-info">
+				<a href="https://wordpress.com/?ref=footer_custom_powered" rel="nofollow">Website Powered by WordPress.com</a>.
+				
+							</div><!-- .site-info -->
+		</div><!-- .site-info-wrapper -->
+	</footer><!-- #colophon -->
+</div><!-- #page -->
+
+		<script type="text/javascript">
+		var infiniteScroll = {"settings":{"id":"main","ajaxurl":"https://azgaar.wordpress.com/?infinity=scrolling","type":"click","wrapper":true,"wrapper_class":"infinite-wrap","footer":"page","click_handle":"1","text":"Older posts","totop":"Scroll back to top","currentday":"27.05.17","order":"DESC","scripts":[],"styles":[],"google_analytics":false,"offset":1,"history":{"host":"azgaar.wordpress.com","path":"/page/%d/","use_trailing_slashes":true,"parameters":""},"query_args":{"error":"","m":"","p":0,"post_parent":"","subpost":"","subpost_id":"","attachment":"","attachment_id":0,"name":"","pagename":"","page_id":0,"second":"","minute":"","hour":"","day":0,"monthnum":0,"year":0,"w":0,"category_name":"","tag":"","cat":"","tag_id":"","author":"","author_name":"","feed":"","tb":"","paged":0,"meta_key":"","meta_value":"","preview":"","s":"","sentence":"","title":"","fields":"all","menu_order":"","embed":"","category__in":[],"category__not_in":[],"category__and":[],"post__in":[],"post__not_in":[],"post_name__in":[],"tag__in":[],"tag__not_in":[],"tag__and":[],"tag_slug__in":[],"tag_slug__and":[],"post_parent__in":[],"post_parent__not_in":[],"author__in":[],"author__not_in":[],"search_columns":[],"lazy_load_term_meta":false,"posts_per_page":10,"ignore_sticky_posts":false,"suppress_filters":false,"cache_results":true,"update_post_term_cache":true,"update_menu_item_cache":false,"update_post_meta_cache":true,"post_type":"","nopaging":false,"comments_per_page":"50","no_found_rows":false,"order":"DESC"},"query_before":"2026-12-12 17:32:02","last_post_date":"2017-05-27 02:40:58","body_class":"infinite-scroll","loading_text":"Loading new page","stats":"blog=126610282\u0026v=wpcom\u0026tz=3\u0026user_id=0\u0026arch_home=1\u0026subd=azgaar\u0026x_pagetype=infinite-click"}};
+		</script>
+		<!--  -->
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp-*.php","/wp-admin/*","/files/*","/wp-content/*","/wp-content/plugins/*","/wp-content/themes/pub/penscratch-2/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+<script id="grofiles-cards-js" src="//0.gravatar.com/js/hovercards/hovercards.min.js?ver=202650fffb5f6f8dc7a9c7ad08f16ba2e694fddff32cc1793b3fe3b32aaa232a52550e"></script>
+<script id="wpgroho-js-extra">
+var WPGroHo = {"my_hash":""};
+//# sourceURL=wpgroho-js-extra
+</script>
+<script crossorigin='anonymous' type='text/javascript'  src='/wp-content/mu-plugins/gravatar-hovercards/wpgroho.js?m=1795391107i'></script>
+
+	<script>
+		// Initialize and attach hovercards to all gravatars
+		( function() {
+			function init() {
+				if ( typeof Gravatar === 'undefined' ) {
+					return;
+				}
+
+				if ( typeof Gravatar.init !== 'function' ) {
+					return;
+				}
+
+				Gravatar.profile_cb = function ( hash, id ) {
+					WPGroHo.syncProfileData( hash, id );
+				};
+
+				Gravatar.my_hash = WPGroHo.my_hash;
+				Gravatar.init(
+					'body',
+					'#wp-admin-bar-my-account',
+					{
+						i18n: {
+							'Edit your profile →': 'Edit your profile →',
+							'View profile →': 'View profile →',
+							'Contact': 'Contact',
+							'Send money': 'Send money',
+							'Sorry, we are unable to load this Gravatar profile.': 'Sorry, we are unable to load this Gravatar profile.',
+							'Gravatar not found.': 'Gravatar not found.',
+							'Too Many Requests.': 'Too Many Requests.',
+							'Internal Server Error.': 'Internal Server Error.',
+							'Is this you?': 'Is this you?',
+							'Claim your free profile.': 'Claim your free profile.',
+							'Email': 'Email',
+							'Home Phone': 'Home Phone',
+							'Work Phone': 'Work Phone',
+							'Cell Phone': 'Cell Phone',
+							'Contact Form': 'Contact Form',
+							'Calendar': 'Calendar',
+						},
+					}
+				);
+			}
+
+			if ( document.readyState !== 'loading' ) {
+				init();
+			} else {
+				document.addEventListener( 'DOMContentLoaded', init );
+			}
+		} )();
+	</script>
+
+		<div style="display:none">
+	</div>
+		<!-- CCPA [start] -->
+		<script type="text/javascript">
+			( function () {
+
+				var setupPrivacy = function() {
+
+					// Minimal Mozilla Cookie library
+					// https://developer.mozilla.org/en-US/docs/Web/API/Document/cookie/Simple_document.cookie_framework
+					var cookieLib = window.cookieLib = {getItem:function(e){return e&&decodeURIComponent(document.cookie.replace(new RegExp("(?:(?:^|.*;)\\s*"+encodeURIComponent(e).replace(/[\-\.\+\*]/g,"\\$&")+"\\s*\\=\\s*([^;]*).*$)|^.*$"),"$1"))||null},setItem:function(e,o,n,t,r,i){if(!e||/^(?:expires|max\-age|path|domain|secure)$/i.test(e))return!1;var c="";if(n)switch(n.constructor){case Number:c=n===1/0?"; expires=Fri, 31 Dec 9999 23:59:59 GMT":"; max-age="+n;break;case String:c="; expires="+n;break;case Date:c="; expires="+n.toUTCString()}return"rootDomain"!==r&&".rootDomain"!==r||(r=(".rootDomain"===r?".":"")+document.location.hostname.split(".").slice(-2).join(".")),document.cookie=encodeURIComponent(e)+"="+encodeURIComponent(o)+c+(r?"; domain="+r:"")+(t?"; path="+t:"")+(i?"; secure":""),!0}};
+
+					// Implement IAB USP API.
+					window.__uspapi = function( command, version, callback ) {
+
+						// Validate callback.
+						if ( typeof callback !== 'function' ) {
+							return;
+						}
+
+						// Validate the given command.
+						if ( command !== 'getUSPData' || version !== 1 ) {
+							callback( null, false );
+							return;
+						}
+
+						// Check for GPC. If set, override any stored cookie.
+						if ( navigator.globalPrivacyControl ) {
+							callback( { version: 1, uspString: '1YYN' }, true );
+							return;
+						}
+
+						// Check for cookie.
+						var consent = cookieLib.getItem( 'usprivacy' );
+
+						// Invalid cookie.
+						if ( null === consent ) {
+							callback( null, false );
+							return;
+						}
+
+						// Everything checks out. Fire the provided callback with the consent data.
+						callback( { version: 1, uspString: consent }, true );
+					};
+
+					// Initialization.
+					document.addEventListener( 'DOMContentLoaded', function() {
+
+						// Internal functions.
+						var setDefaultOptInCookie = function() {
+							var value = '1YNN';
+							var domain = '.wordpress.com' === location.hostname.slice( -14 ) ? '.rootDomain' : location.hostname;
+							cookieLib.setItem( 'usprivacy', value, 365 * 24 * 60 * 60, '/', domain );
+						};
+
+						var setDefaultOptOutCookie = function() {
+							var value = '1YYN';
+							var domain = '.wordpress.com' === location.hostname.slice( -14 ) ? '.rootDomain' : location.hostname;
+							cookieLib.setItem( 'usprivacy', value, 24 * 60 * 60, '/', domain );
+						};
+
+						var setDefaultNotApplicableCookie = function() {
+							var value = '1---';
+							var domain = '.wordpress.com' === location.hostname.slice( -14 ) ? '.rootDomain' : location.hostname;
+							cookieLib.setItem( 'usprivacy', value, 24 * 60 * 60, '/', domain );
+						};
+
+						var setCcpaAppliesCookie = function( applies ) {
+							var domain = '.wordpress.com' === location.hostname.slice( -14 ) ? '.rootDomain' : location.hostname;
+							cookieLib.setItem( 'ccpa_applies', applies, 24 * 60 * 60, '/', domain );
+						}
+
+						var maybeCallDoNotSellCallback = function() {
+							if ( 'function' === typeof window.doNotSellCallback ) {
+								return window.doNotSellCallback();
+							}
+
+							return false;
+						}
+
+						// Look for usprivacy cookie first.
+						var usprivacyCookie = cookieLib.getItem( 'usprivacy' );
+
+						// Found a usprivacy cookie.
+						if ( null !== usprivacyCookie ) {
+
+							// If the cookie indicates that CCPA does not apply, then bail.
+							if ( '1---' === usprivacyCookie ) {
+								return;
+							}
+
+							// CCPA applies, so call our callback to add Do Not Sell link to the page.
+							maybeCallDoNotSellCallback();
+
+							// We're all done, no more processing needed.
+							return;
+						}
+
+						// We don't have a usprivacy cookie, so check to see if we have a CCPA applies cookie.
+						var ccpaCookie = cookieLib.getItem( 'ccpa_applies' );
+
+						// No CCPA applies cookie found, so we'll need to geolocate if this visitor is from California.
+						// This needs to happen client side because we do not have region geo data in our $SERVER headers,
+						// only country data -- therefore we can't vary cache on the region.
+						if ( null === ccpaCookie ) {
+
+							var request = new XMLHttpRequest();
+							request.open( 'GET', 'https://public-api.wordpress.com/geo/', true );
+
+							request.onreadystatechange = function () {
+								if ( 4 === this.readyState ) {
+									if ( 200 === this.status ) {
+
+										// Got a geo response. Parse out the region data.
+										var data = JSON.parse( this.response );
+										var region      = data.region ? data.region.toLowerCase() : '';
+										var ccpa_applies = ['california', 'colorado', 'connecticut', 'delaware', 'indiana', 'iowa', 'montana', 'new jersey', 'oregon', 'tennessee', 'texas', 'utah', 'virginia'].indexOf( region ) > -1;
+										// Set CCPA applies cookie. This keeps us from having to make a geo request too frequently.
+										setCcpaAppliesCookie( ccpa_applies );
+
+										// Check if CCPA applies to set the proper usprivacy cookie.
+										if ( ccpa_applies ) {
+											if ( maybeCallDoNotSellCallback() ) {
+												// Do Not Sell link added, so set default opt-in.
+												setDefaultOptInCookie();
+											} else {
+												// Failed showing Do Not Sell link as required, so default to opt-OUT just to be safe.
+												setDefaultOptOutCookie();
+											}
+										} else {
+											// CCPA does not apply.
+											setDefaultNotApplicableCookie();
+										}
+									} else {
+										// Could not geo, so let's assume for now that CCPA applies to be safe.
+										setCcpaAppliesCookie( true );
+										if ( maybeCallDoNotSellCallback() ) {
+											// Do Not Sell link added, so set default opt-in.
+											setDefaultOptInCookie();
+										} else {
+											// Failed showing Do Not Sell link as required, so default to opt-OUT just to be safe.
+											setDefaultOptOutCookie();
+										}
+									}
+								}
+							};
+
+							// Send the geo request.
+							request.send();
+						} else {
+							// We found a CCPA applies cookie.
+							if ( ccpaCookie === 'true' ) {
+								if ( maybeCallDoNotSellCallback() ) {
+									// Do Not Sell link added, so set default opt-in.
+									setDefaultOptInCookie();
+								} else {
+									// Failed showing Do Not Sell link as required, so default to opt-OUT just to be safe.
+									setDefaultOptOutCookie();
+								}
+							} else {
+								// CCPA does not apply.
+								setDefaultNotApplicableCookie();
+							}
+						}
+					} );
+				};
+
+				// Kickoff initialization.
+				if ( window.defQueue && defQueue.isLOHP && defQueue.isLOHP === 2020 ) {
+					defQueue.items.push( setupPrivacy );
+				} else {
+					setupPrivacy();
+				}
+
+			} )();
+		</script>
+
+		<!-- CCPA [end] -->
+		<div class="widget widget_eu_cookie_law_widget">
+<div
+	class="hide-on-button ads-active"
+	data-hide-timeout="30"
+	data-consent-expiration="180"
+	id="eu-cookie-law"
+	style="display: none"
+>
+	<form method="post">
+		<input type="submit" value="Close and accept" class="accept" />
+
+		Privacy &amp; Cookies: This site uses cookies. By continuing to use this website, you agree to their use. <br />
+To find out more, including how to control cookies, see here:
+				<a href="https://automattic.com/cookies/" rel="nofollow">
+			Cookie Policy		</a>
+ </form>
+</div>
+</div>			<div id="actionbar" dir="ltr" style="display: none;"
+				class="actnbr-pub-penscratch-2" role="region" aria-label="Site actions">
+			<span class="actnbr-live" aria-live="polite"></span>
+			<ul>
+										<li class="actnbr-btn actnbr-hidden">
+										<a class="actnbr-action actnbr-actn-follow " href="" role="button" aria-haspopup="dialog" aria-expanded="false">
+				<svg class="actnbr-icon actnbr-icon-bell" width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M17 11.5c0 1.353.17 2.368.976 3 .266.209.602.376 1.024.5v1H5v-1c.422-.124.757-.291 1.024-.5.806-.632.976-1.647.976-3V9c0-2.8 2.2-5 5-5s5 2.2 5 5v2.5ZM15.5 9v2.5c0 .93.066 1.98.515 2.897l.053.103H7.932a4.018 4.018 0 0 0 .053-.103c.449-.917.515-1.967.515-2.897V9c0-1.972 1.528-3.5 3.5-3.5s3.5 1.528 3.5 3.5Zm-5.492 9.008c0-.176.023-.346.065-.508h3.854A1.996 1.996 0 0 1 12 20c-1.1 0-1.992-.892-1.992-1.992Z"/></svg>				<span>Subscribe</span>
+			</a>
+			<a class="actnbr-action actnbr-actn-following  no-display" href="" role="button">
+				<svg class="actnbr-icon actnbr-icon-check" width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="fill: none" stroke="currentColor" stroke-width="1.5"><path d="M7 12L10 15L17 8" vector-effect="non-scaling-stroke"/></svg>				<span>Subscribed</span>
+			</a>
+																<div class="actnbr-popover actnbr-panel actnbr-notice" id="follow-bubble" role="dialog" aria-label="Subscribe to Fantasy Maps for fun and glory">
+								<div class="actnbr-follow-bubble">
+								<div class="actnbr-panel__group"><a class="actnbr-menu__item actnbr-sitename" href="https://azgaar.wordpress.com"><img loading='lazy' alt='' src='https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=50' srcset='https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=50 1x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=75 1.5x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=100 2x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=150 3x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=200 4x' class='avatar avatar-50' height='50' width='50' /><span class="actnbr-menu__label">Fantasy Maps for fun and glory</span></a></div>																	<div class="actnbr-panel__group">
+										<div class="actnbr-message no-display" aria-live="polite"></div>
+										<form method="post" action="https://subscribe.wordpress.com" accept-charset="utf-8" class="no-display">
+																							<div class="actnbr-follow-count">Join 72 other subscribers</div>
+																							<input type="email" name="email" placeholder="Want updates? Enter your email" class="actnbr-email-field" aria-label="Email address" />
+											<input type="hidden" name="action" value="subscribe" />
+											<input type="hidden" name="blog_id" value="126610282" />
+											<input type="hidden" name="source" value="https://azgaar.wordpress.com/" />
+											<input type="hidden" name="sub-type" value="actionbar-follow" />
+											<input type="hidden" id="_wpnonce" name="_wpnonce" value="55f77efb2e" />											<button type="submit" class="actnbr-button">Sign me up</button>
+										</form>
+										<p class="actnbr-login-nudge">
+											Have a WordPress.com account? <a href="https://wordpress.com/log-in?redirect_to=https%3A%2F%2Fazgaar.wordpress.com%2F2018%2F07%2F05%2Fmap-scale%2F&#038;signup_flow=account">Log in now.</a>										</p>
+									</div>
+																	</div>
+							</div>
+						</li>
+									<li class="actnbr-ellipsis actnbr-hidden">
+					<button type="button" class="actnbr-more-toggle" aria-haspopup="true" aria-expanded="false" aria-label="More options">
+						<svg class="actnbr-icon actnbr-icon-more-horizontal" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="currentColor"><path d="M11 13h2v-2h-2v2zm-6 0h2v-2H5v2zm12-2v2h2v-2h-2z"/></svg>					</button>
+					<div class="actnbr-popover actnbr-menu" role="menu" aria-label="Site options">
+						<div class="actnbr-menu__group" role="group"><a role="menuitem" class="actnbr-menu__item actnbr-sitename" href="https://azgaar.wordpress.com"><img loading='lazy' alt='' src='https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=50' srcset='https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=50 1x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=75 1.5x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=100 2x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=150 3x, https://azgaar.wordpress.com/wp-content/uploads/2017/03/cropped-80k-part.png?w=200 4x' class='avatar avatar-50' height='50' width='50' /><span class="actnbr-menu__label">Fantasy Maps for fun and glory</span></a></div><div class="actnbr-menu__group" role="group"><a role="menuitem" class="actnbr-menu__item actnbr-reader" href="https://wordpress.com/reader/feeds/63498396"><span class="actnbr-menu__label">View site in Reader</span></a></div><div class="actnbr-menu__group" role="group"><a role="menuitem" class="actnbr-menu__item actnbr-subs" href="https://subscribe.wordpress.com/"><span class="actnbr-menu__label">Manage subscriptions</span></a><a role="menuitem" class="actnbr-menu__item actnbr-signup" href="https://wordpress.com/start/"><span class="actnbr-menu__label">Sign up</span></a><a role="menuitem" class="actnbr-menu__item actnbr-login" href="https://wordpress.com/log-in?redirect_to=https%3A%2F%2Fazgaar.wordpress.com%2F2018%2F07%2F05%2Fmap-scale%2F&#038;signup_flow=account"><span class="actnbr-menu__label">Log in</span></a></div><div class="actnbr-menu__group" role="group"><a role="menuitem" class="actnbr-menu__item flb-report" href="https://wordpress.com/abuse/?report_url=https://azgaar.wordpress.com" target="_blank" rel="noopener noreferrer"><span class="actnbr-menu__label">Report this content</span><span class="actnbr-menu__icon"><svg class="actnbr-icon actnbr-icon-external" width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="currentColor"><path d="M19.5 4.5h-7V6h4.44l-5.97 5.97 1.06 1.06L18 7.06v4.44h1.5v-7Zm-13 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3H17v3a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h3V5.5h-3Z"/></svg></span></a></div><div class="actnbr-menu__group" role="group"><a role="menuitem" class="actnbr-menu__item actnbr-fold" href=""><span class="actnbr-menu__label">Collapse this bar</span></a></div>					</div>
+				</li>
+			</ul>
+		</div>
+		<script>
+window.addEventListener( "DOMContentLoaded", function () {
+				var link = document.createElement( "link" );
+				link.href = "\/wp-content\/mu-plugins\/jetpack-plugin\/moon\/jetpack_vendor\/automattic\/jetpack-newsletter\/src\/..\/build\/action-bar.css?ver=53f8c839663979c89a1c";
+				link.rel = "stylesheet";
+				document.head.appendChild( link );
+
+				var script = document.createElement( "script" );
+				script.src = "\/wp-content\/mu-plugins\/jetpack-plugin\/moon\/jetpack_vendor\/automattic\/jetpack-newsletter\/src\/..\/build\/action-bar.js?ver=53f8c839663979c89a1c";
+				document.body.appendChild( script );
+			} );
+</script>
+<link rel="prefetch" href="/wp-content/mu-plugins/jetpack-plugin/moon/_inc/blocks/swiper.js" as="script" />
+		<div id="jp-carousel-loading-overlay" style="display: none;">
+			<div id="jp-carousel-loading-wrapper">
+				<span id="jp-carousel-library-loading"><svg class="jetpack-spinner" width="40" height="40" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="46" fill="none" stroke="#ddd" stroke-width="8"/><path d="M 50 4 A 46 46 0 0 1 96 50" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" dur="1.4s" from="0 50 50" to="360 50 50" repeatCount="indefinite"/></path></svg></span>
+			</div>
+		</div>
+		<div class="jp-carousel-overlay" style="display: none;">
+
+		<div class="jp-carousel-container">
+			<!-- The Carousel Swiper -->
+			<div
+				class="jp-carousel-wrap swiper jp-carousel-swiper-container jp-carousel-transitions"
+				itemscope
+				itemtype="https://schema.org/ImageGallery">
+				<div class="jp-carousel swiper-wrapper"></div>
+				<div class="jp-swiper-button-prev swiper-button-prev">
+					<svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+						<mask id="maskPrev" mask-type="alpha" maskUnits="userSpaceOnUse" x="8" y="6" width="9" height="12">
+							<path d="M16.2072 16.59L11.6496 12L16.2072 7.41L14.8041 6L8.8335 12L14.8041 18L16.2072 16.59Z" fill="white"/>
+						</mask>
+						<g mask="url(#maskPrev)">
+							<rect x="0.579102" width="23.8823" height="24" fill="#FFFFFF"/>
+						</g>
+					</svg>
+				</div>
+				<div class="jp-swiper-button-next swiper-button-next">
+					<svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+						<mask id="maskNext" mask-type="alpha" maskUnits="userSpaceOnUse" x="8" y="6" width="8" height="12">
+							<path d="M8.59814 16.59L13.1557 12L8.59814 7.41L10.0012 6L15.9718 12L10.0012 18L8.59814 16.59Z" fill="white"/>
+						</mask>
+						<g mask="url(#maskNext)">
+							<rect x="0.34375" width="23.8822" height="24" fill="#FFFFFF"/>
+						</g>
+					</svg>
+				</div>
+			</div>
+			<!-- The main close buton -->
+			<div class="jp-carousel-close-hint">
+				<svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+					<mask id="maskClose" mask-type="alpha" maskUnits="userSpaceOnUse" x="5" y="5" width="15" height="14">
+						<path d="M19.3166 6.41L17.9135 5L12.3509 10.59L6.78834 5L5.38525 6.41L10.9478 12L5.38525 17.59L6.78834 19L12.3509 13.41L17.9135 19L19.3166 17.59L13.754 12L19.3166 6.41Z" fill="white"/>
+					</mask>
+					<g mask="url(#maskClose)">
+						<rect x="0.409668" width="23.8823" height="24" fill="#FFFFFF"/>
+					</g>
+				</svg>
+			</div>
+			<!-- Image info, comments and meta -->
+			<div class="jp-carousel-info">
+				<div class="jp-carousel-info-footer">
+					<div class="jp-carousel-pagination-container">
+						<div class="jp-swiper-pagination swiper-pagination"></div>
+						<div class="jp-carousel-pagination"></div>
+					</div>
+					<div class="jp-carousel-photo-title-container">
+						<div class="jp-carousel-photo-caption"></div>
+					</div>
+					<div class="jp-carousel-photo-icons-container">
+						<a href="#" class="jp-carousel-icon-btn jp-carousel-icon-info" aria-label="Toggle photo metadata visibility">
+							<span class="jp-carousel-icon">
+								<svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+									<mask id="maskInfo" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="21" height="20">
+										<path fill-rule="evenodd" clip-rule="evenodd" d="M12.7537 2C7.26076 2 2.80273 6.48 2.80273 12C2.80273 17.52 7.26076 22 12.7537 22C18.2466 22 22.7046 17.52 22.7046 12C22.7046 6.48 18.2466 2 12.7537 2ZM11.7586 7V9H13.7488V7H11.7586ZM11.7586 11V17H13.7488V11H11.7586ZM4.79292 12C4.79292 16.41 8.36531 20 12.7537 20C17.142 20 20.7144 16.41 20.7144 12C20.7144 7.59 17.142 4 12.7537 4C8.36531 4 4.79292 7.59 4.79292 12Z" fill="white"/>
+									</mask>
+									<g mask="url(#maskInfo)">
+										<rect x="0.8125" width="23.8823" height="24" fill="#FFFFFF"/>
+									</g>
+								</svg>
+							</span>
+						</a>
+												<a href="#" class="jp-carousel-icon-btn jp-carousel-icon-comments" aria-label="Toggle photo comments visibility">
+							<span class="jp-carousel-icon">
+								<svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+									<mask id="maskComments" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="21" height="20">
+										<path fill-rule="evenodd" clip-rule="evenodd" d="M4.3271 2H20.2486C21.3432 2 22.2388 2.9 22.2388 4V16C22.2388 17.1 21.3432 18 20.2486 18H6.31729L2.33691 22V4C2.33691 2.9 3.2325 2 4.3271 2ZM6.31729 16H20.2486V4H4.3271V18L6.31729 16Z" fill="white"/>
+									</mask>
+									<g mask="url(#maskComments)">
+										<rect x="0.34668" width="23.8823" height="24" fill="#FFFFFF"/>
+									</g>
+								</svg>
+
+								<span class="jp-carousel-has-comments-indicator" aria-label="This image has comments."></span>
+							</span>
+						</a>
+											</div>
+				</div>
+				<div class="jp-carousel-info-extra">
+					<div class="jp-carousel-info-content-wrapper">
+						<div class="jp-carousel-photo-title-container">
+							<div class="jp-carousel-photo-title"></div>
+						</div>
+						<div class="jp-carousel-comments-wrapper">
+															<div id="jp-carousel-comments-loading">
+									<span>Loading Comments...</span>
+								</div>
+								<div class="jp-carousel-comments"></div>
+								<div id="jp-carousel-comment-form-container">
+									<span id="jp-carousel-comment-form-spinner"><svg class="jetpack-spinner" width="20" height="20" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="46" fill="none" stroke="#ddd" stroke-width="8"/><path d="M 50 4 A 46 46 0 0 1 96 50" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" dur="1.4s" from="0 50 50" to="360 50 50" repeatCount="indefinite"/></path></svg></span>
+									<div id="jp-carousel-comment-post-results"></div>
+																														<form id="jp-carousel-comment-form">
+												<label for="jp-carousel-comment-form-comment-field" class="screen-reader-text">Write a Comment...</label>
+												<textarea
+													name="comment"
+													class="jp-carousel-comment-form-field jp-carousel-comment-form-textarea"
+													id="jp-carousel-comment-form-comment-field"
+													placeholder="Write a Comment..."
+												></textarea>
+												<div id="jp-carousel-comment-form-submit-and-info-wrapper">
+													<div id="jp-carousel-comment-form-commenting-as">
+																													<fieldset>
+																<label for="jp-carousel-comment-form-email-field">Email (Required)</label>
+																<input type="text" name="email" class="jp-carousel-comment-form-field jp-carousel-comment-form-text-field" id="jp-carousel-comment-form-email-field" />
+															</fieldset>
+															<fieldset>
+																<label for="jp-carousel-comment-form-author-field">Name (Required)</label>
+																<input type="text" name="author" class="jp-carousel-comment-form-field jp-carousel-comment-form-text-field" id="jp-carousel-comment-form-author-field" />
+															</fieldset>
+															<fieldset>
+																<label for="jp-carousel-comment-form-url-field">Website</label>
+																<input type="text" name="url" class="jp-carousel-comment-form-field jp-carousel-comment-form-text-field" id="jp-carousel-comment-form-url-field" />
+															</fieldset>
+																											</div>
+													<input
+														type="submit"
+														name="submit"
+														class="jp-carousel-comment-form-button"
+														id="jp-carousel-comment-form-button-submit"
+														value="Post Comment" />
+												</div>
+											</form>
+																											</div>
+													</div>
+						<div class="jp-carousel-image-meta">
+							<div class="jp-carousel-title-and-caption">
+								<div class="jp-carousel-photo-info">
+									<div class="jp-carousel-caption" itemprop="caption description"></div>
+								</div>
+
+								<div class="jp-carousel-photo-description"></div>
+							</div>
+							<a class="jp-carousel-image-download" href="#" aria-label="Download image" target="_blank" style="display: none;">
+								<svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+									<mask id="mask0" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="3" width="19" height="18">
+										<path fill-rule="evenodd" clip-rule="evenodd" d="M5.84615 5V19H19.7775V12H21.7677V19C21.7677 20.1 20.8721 21 19.7775 21H5.84615C4.74159 21 3.85596 20.1 3.85596 19V5C3.85596 3.9 4.74159 3 5.84615 3H12.8118V5H5.84615ZM14.802 5V3H21.7677V10H19.7775V6.41L9.99569 16.24L8.59261 14.83L18.3744 5H14.802Z" fill="white"/>
+									</mask>
+									<g mask="url(#mask0)">
+										<rect x="0.870605" width="23.8823" height="24" fill="#FFFFFF"/>
+									</g>
+								</svg>
+								<span class="jp-carousel-download-text"></span>
+							</a>
+							<div class="jp-carousel-image-map" style="display: none;"></div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		</div>
+		
+	<script type="text/javascript">
+		(function () {
+			var wpcom_reblog = {
+				source: 'toolbar',
+
+				toggle_reblog_box_flair: function (obj_id, post_id) {
+
+					// Go to site selector. This will redirect to their blog if they only have one.
+					const postEndpoint = `https://wordpress.com/post`;
+
+					// Ideally we would use the permalink here, but fortunately this will be replaced with the 
+					// post permalink in the editor.
+					const originalURL = `${ document.location.href }?page_id=${ post_id }`; 
+					
+					const url =
+						postEndpoint +
+						'?url=' +
+						encodeURIComponent( originalURL ) +
+						'&is_post_share=true' +
+						'&v=5';
+
+					const redirect = function () {
+						if (
+							! window.open( url, '_blank' )
+						) {
+							location.href = url;
+						}
+					};
+
+					if ( /Firefox/.test( navigator.userAgent ) ) {
+						setTimeout( redirect, 0 );
+					} else {
+						redirect();
+					}
+				},
+			};
+
+			window.wpcom_reblog = wpcom_reblog;
+		})();
+	</script>
+<script crossorigin='anonymous' type='text/javascript'  src='/_static/??/wp-content/blog-plugins/wordads-classes/js/watl-v2.js,/wp-content/mu-plugins/widgets/eu-cookie-law/templates/eu-cookie-law.js?m=1796841321j'></script>
+<script data-wp-strategy="defer" defer id="wpcom-marketing-bar-js" src="/wp-content/blog-plugins/marketing-bar/js/marketing-bar.js?m=1793642299i&#038;ver=20261023"></script>
+<script id="google-translate-init-js-extra">
+var _wp_google_translate_widget = {"lang":"en","layout":"0"};
+//# sourceURL=google-translate-init-js-extra
+</script>
+<script crossorigin='anonymous' type='text/javascript'  src='/_static/??-eJyVkEEOwjAMBD9EakBQ4IB4CkqDm7pNnKh2KPweDiBVcIHjrDQr7cKUjUusyAqxmByKJxboUbN1w4shpsRwJnbQFAoXIG6JSdGIG1MIb75XkbjqZQGzVu0wokAuDWTkp2DVdWYNvQDbK3mrlP6R5vyHJgNlE4gH0yZXxLR0+7R/3z/RxaMK+JR8QKOjZQlW8St4HXKKx9XuUNfb/XK96R/UUYoV'></script>
+<script id="google-translate-js" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit&#038;ver=16.6-a.0"></script>
+<script id="jetpack-carousel-js-extra">
+var jetpackSwiperLibraryPath = {"url":"/wp-content/mu-plugins/jetpack-plugin/moon/_inc/blocks/swiper.js"};
+var jetpackCarouselStrings = {"widths":[370,700,1000,1200,1400,2000],"is_logged_in":"","lang":"en","ajaxurl":"https://azgaar.wordpress.com/wp-admin/admin-ajax.php","nonce":"e5d18144c0","display_exif":"1","display_comments":"1","single_image_gallery":"1","single_image_gallery_media_file":"","background_color":"black","comment":"Comment","post_comment":"Post Comment","write_comment":"Write a Comment...","image_label":"Open image in full-screen.","download_original":"View full size \u003Cspan class=\"photo-size\"\u003E{0}\u003Cspan class=\"photo-size-times\"\u003E\u00d7\u003C/span\u003E{1}\u003C/span\u003E","no_comment_text":"Please be sure to submit some text with your comment.","no_comment_email":"Please provide an email address to comment.","no_comment_author":"Please provide your name to comment.","comment_post_error":"Sorry, but there was an error posting your comment. Please try again later.","comment_approved":"Your comment was approved.","comment_unapproved":"Your comment is in moderation.","camera":"Camera","aperture":"Aperture","shutter_speed":"Shutter Speed","focal_length":"Focal Length","copyright":"Copyright","comment_registration":"0","require_name_email":"1","login_url":"https://azgaar.wordpress.com/wp-login.php?redirect_to=https%3A%2F%2Fazgaar.wordpress.com%2F2017%2F05%2F27%2Fconfluences%2F","blog_id":"126610282","meta_data":["camera","aperture","shutter_speed","focal_length","copyright"],"loading_comments":"Loading Comments...","stats_query_args":"blog=126610282&v=wpcom&tz=3&user_id=0&arch_home=1&subd=azgaar","is_public":"1"};
+//# sourceURL=jetpack-carousel-js-extra
+</script>
+<script crossorigin='anonymous' type='text/javascript'  src='/wp-content/mu-plugins/jetpack-plugin/moon/_inc/build/carousel/jetpack-carousel.min.js?m=1796344257i'></script>
+<script data-wp-strategy="defer" defer id="tiled-gallery-js" src="/wp-content/mu-plugins/jetpack-plugin/moon/_inc/build/tiled-gallery/tiled-gallery/tiled-gallery.min.js?m=1755006225i&#038;ver=16.6-a.0"></script>
+<script crossorigin='anonymous' type='text/javascript'  src='/wp-content/mu-plugins/carousel-wpcom/carousel-wpcom.js?m=1761899756i'></script>
+<script id="wp-emoji-settings" type="application/json">
+{"baseUrl":"https://s0.wp.com/wp-content/mu-plugins/wpcom-smileys/twemoji/2/72x72/","ext":".png","svgUrl":"https://s0.wp.com/wp-content/mu-plugins/wpcom-smileys/twemoji/2/svg/","svgExt":".svg","source":{"concatemoji":"/wp-includes/js/wp-emoji-release.min.js?m=1794848738i&ver=7.2-RC4-65917"}}
+</script>
+<script type="module">
+/*! This file is auto-generated */
+var e="script#wp-emoji-settings",t=document.querySelector(e);if(!(t instanceof HTMLScriptElement))throw new Error("Element missing: "+e);const o=JSON.parse(t.text),s=(window._wpemojiSettings=o,"wpEmojiSettingsSupports"),i=["flag","emoji"];function c(e){try{var t={supportTests:e,timestamp:(new Date).valueOf()};sessionStorage.setItem(s,JSON.stringify(t))}catch(e){}}function p(e,t,n){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);t=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(n,0,0);const r=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);return t.every((e,t)=>e===r[t])}function f(e,t){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);var n=e.getImageData(16,16,1,1);for(let e=0;e<n.data.length;e++)if(0!==n.data[e])return!1;return!0}function u(e,t,n,r){switch(t){case"flag":return n(e,"\ud83c\udff3\ufe0f\u200d\u26a7\ufe0f","\ud83c\udff3\ufe0f\u200b\u26a7\ufe0f")?!1:!n(e,"\ud83c\udde8\ud83c\uddf6","\ud83c\udde8\u200b\ud83c\uddf6")&&!n(e,"\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f","\ud83c\udff4\u200b\udb40\udc67\u200b\udb40\udc62\u200b\udb40\udc65\u200b\udb40\udc6e\u200b\udb40\udc67\u200b\udb40\udc7f");case"emoji":return!r(e,"\ud83e\udec8")}}function l(e,t,n,r){let a;if(!(a=("undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?new OffscreenCanvas(300,150):document.createElement("canvas")).getContext("2d",{willReadFrequently:!0})))throw new Error("Unable to obtain a 2D context for the emoji support tests.");a.textBaseline="top",a.font="600 32px Arial";const o={};return e.forEach(e=>{o[e]=t(a,e,n,r)}),o}function g(e){var t=document.createElement("script");t.src=e,t.defer=!0,document.head.appendChild(t)}o.supports={everything:!0,everythingExceptFlag:!0},new Promise(t=>{var e=function(){try{var e=sessionStorage.getItem(s);if(null===e)return null;var t=JSON.parse(e);if("object"==typeof t&&"number"==typeof t.timestamp&&(new Date).valueOf()<t.timestamp+604800&&"object"==typeof t.supportTests)return t.supportTests}catch(e){}return null}();if(e)t(e);else{if("undefined"!=typeof Worker&&"undefined"!=typeof OffscreenCanvas&&"undefined"!=typeof URL&&"function"==typeof URL.createObjectURL&&"undefined"!=typeof Blob)try{var n="postMessage("+l.toString()+"("+[JSON.stringify(i),u.toString(),p.toString(),f.toString()].join(",")+"));",r=new Blob([n],{type:"text/javascript"});const a=new Worker(URL.createObjectURL(r),{name:"wpTestEmojiSupports"});return void(a.onmessage=e=>{c(e.data),a.terminate(),t(e.data)})}catch(e){}e=l(i,u,p,f);c(e),t(e)}}).then(e=>{for(const a in e){var t=a,n=e[t];o.supports[t]=n,o.supports.everything=o.supports.everything&&n,"flag"!==t&&(o.supports.everythingExceptFlag=o.supports.everythingExceptFlag&&n)}var r;o.supports.everythingExceptFlag=o.supports.everythingExceptFlag&&!o.supports.flag,o.supports.everything||((r=o.source||{}).concatemoji?g(r.concatemoji):r.wpemoji&&r.twemoji&&(g(r.twemoji),g(r.wpemoji)))});
+//# sourceURL=/wp-includes/js/wp-emoji-loader.min.js
+</script>
+		<script type="text/javascript">
+			(function() {
+				var extend = function(out) {
+					out = out || {};
+
+					for (var i = 1; i < arguments.length; i++) {
+						if (!arguments[i])
+						continue;
+
+						for (var key in arguments[i]) {
+						if (arguments[i].hasOwnProperty(key))
+							out[key] = arguments[i][key];
+						}
+					}
+
+					return out;
+				};
+				extend( window.infiniteScroll.settings.scripts, ["jetpack-mu-wpcom-settings","rlt-proxy","cmp-script-stub","wpcom-actionbar-placeholder","grofiles-cards","wpgroho","wordads-client","eu-cookie-law-script","wpcom-marketing-bar","the-neverending-homepage","penscratch-2-navigation","penscratch-2-scripts","penscratch-2-skip-link-focus-fix","google-translate-init","google-translate","jetpack-carousel","tiled-gallery","carousel-wpcom"] );
+				extend( window.infiniteScroll.settings.styles, ["eu-cookie-law-style","free-site-marketing-bar","the-neverending-homepage","coblocks-frontend","wpcom-core-compat-playlist-styles","wpcom-text-widget-styles","wpcom-bbpress2-staff-css","penscratch-2-reset","penscratch-2-style","penscratch-2-block-style","penscratch-2-wpcom","reblogging","geo-location-flair","a8c-global-print","h4-global","wp-img-auto-sizes-contain","wp-emoji-styles","wp-block-library","classic-theme-styles","wp-block-styles-placeholder","coblocks-inline-format","wp-global-styles-placeholder","penscratch-2-fonts","jetpack-global-styles-frontend-style","global-styles","jetpack-swiper-library","jetpack-carousel","tiled-gallery","jetpack-subscriptions","core-block-supports-duotone"] );
+			})();
+		</script>
+				<span id="infinite-aria" aria-live="assertive"></span>
+		<script src="//stats.wp.com/w.js?72" defer></script> <script type="text/javascript">
+_tkq = window._tkq || [];
+_stq = window._stq || [];
+_tkq.push(['storeContext', {'blog_id':'126610282','blog_tz':'3','user_lang':'en','blog_lang':'en','user_id':'0'}]);
+		// Prevent sending pageview tracking from WP-Admin pages.
+		_stq.push(['view', {'blog':'126610282','v':'wpcom','tz':'3','user_id':'0','arch_home':'1','subd':'azgaar'}]);
+		_stq.push(['extra', {'crypt':'UE5XaGUuOTlwaD85flAmcm1mcmZsaDhkV11YdWFnNncxc1tjZG9XVXhRdWhrejYvJm5xLy90VWFEZHxYJVtPOFpXYi0yRXNbUHxTbXlQX1pYaStmbE58U3BpYnJ+TzJ8LVdHLC9BX2suZ1V6V0Z2QVpQV1ErVmRFaTRsWHBwZCZRLDYwL1ZpUVs2aGE3Q1RFfnZGLSwlMExpblZ3cWlxRGt3OHdjam5ZbXEsNnJxVGJnVDN0YT8tX1NEa1EmaVFKeU0/N3BqelUzM3ZHV0U2U3wxc3lMY1o0fHhvYkxWWjlkY11pSXNTfC0lZG5aS2pseD9KZFdxN1ZRRkt3S1plSTgyeC1QeGZRRS9SaGh6dFBQRDlHRnxOaE9xak91W08udWpLdixfYnwsazEvaUZxZi5OUS5iNC94WXlIfFBOdy4vRz1yWllQckc4aEo0WGhjdn49MXdkRHNLK2xaWVN2cmRxJS5paU9qNU80LDcmdTQ5XXgy'}]);
+_stq.push([ 'clickTrackerInit', '126610282', '0' ]);
+</script>
+<noscript><img src="https://pixel.wp.com/b.gif?v=noscript" style="height:1px;width:1px;overflow:hidden;position:absolute;bottom:1px;" alt="" /></noscript>
+<meta id="bilmur" property="bilmur:data" content="" data-provider="wordpress.com" data-service="simple" data-site-tz="Europe/Minsk" data-custom-props="{&quot;logged_in&quot;:&quot;0&quot;,&quot;wptheme&quot;:&quot;pub\/penscratch-2&quot;,&quot;wptheme_is_block&quot;:&quot;0&quot;}"   >
+		<script defer src="/wp-content/js/bilmur.min.js?i=24&amp;m=202650"></script> 	<div id="marketingbar" class="marketing-bar noskim is-redesign-treatment" data-event-properties="{&quot;is_current_user_blog_owner&quot;:false}" data-cta-redirect="https://public-api.wordpress.com/wpcom/v2/marketing-bar/cta?locale=en"><div class="marketing-bar-text"><span class="marketing-bar-text-long">Create your own website, free on WordPress.com.</span><span class="marketing-bar-text-short">Create your own website.</span></div><a class="marketing-bar-button" href="https://wordpress.com/start/?ref=marketing_bar">Start free</a><a class="marketing-bar-link" tabindex="-1" aria-label="Create your website at WordPress.com" href="https://wordpress.com/start/?ref=marketing_bar"></a></div>
+</body>
+</html>

@@ -44,6 +44,23 @@
 
 **顶层依赖方向**：`main` → `states/*` → `simulation/planet` → `perlin`/`utils`/`loop`；`states/*` → `renderer` → `ui`(nanovg)。但边界并不干净：`planet.zig` 直接 `@import("gl")` 做 VAO/VBO 上传，`simulation` 依赖渲染层；`PlayState` 直接持有并操纵 `Planet` 的所有数组（做工具、保存、UI 读数）；`main.zig:13` 还有全局可变 `renderer`。
 
+**全模块覆盖表（顶层目录/模块逐行登记，是否精读以 `READING_LOG.md` 为准）**
+
+| 模块 / 目录 | 职责 | 关键文件 | 是否精读 | 核心机制 | 可借鉴点 |
+|---|---|---|---|---|---|
+| `src/` 入口 | 窗口、状态机、双循环 | `main.zig` | 是（全文 404 行） | tagged union 编译期分发；渲染线程 + `updateLoop` worker | 零样板状态机；状态切换先 init 后 deinit 的内存峰值教训 |
+| `src/loop.zig` | 任务池 | `loop.zig` | 是（全文 204 行） | `Job(R)` 闭包、`EventLoop` 自适应退避 | 130 行无依赖并行设施；注意自等待与分配 |
+| `src/simulation/` | 行星数据与物理、实体、OpenCL | `planet.zig`、`life.zig`、`simulation.cl` | 是（全文/分段全文） | 测地网格、SoA 双缓冲、温度/水/风/植被、兔子 FSM | 全部核心模式来源；并行写竞争与单位事故的反面教材 |
+| `src/states/` | 四个游戏状态 | `play.zig`、`main_menu.zig`、`game_intro.zig`、`splash_screen.zig` | 是（全部全文） | 工具/相机/渲染管线/UI/存档/演出 | 数据视图、NanoVG 轻 UI、HDR+Bloom+大气管线 |
+| `src/renderer.zig` | GL 程序/纹理/FBO/UI 生命周期 | `renderer.zig` | 是（全文 498 行） | `@embedFile` 着色器 + 热重载；RGB16F 双目标 | 资源缓存与 `TextureCache`；deinit 缺口需补 |
+| `src/ui.zig` | 即时 UI 控件 | `ui.zig` | 是（全文 208 行） | 名称键控状态表；悬停/按压动画 | 无 ImGui 的轻量交互；需补输入拦截与唯一 ID |
+| `src/utils.zig`、`src/perlin.zig`、`src/ObjLoader.zig` | 网格/噪声/资产 | `utils.zig`、`perlin.zig`、`ObjLoader.zig` | 是（全部全文） | icosphere、域扭曲 Perlin、手动 OBJ | 网格与噪声可直接移植；OBJ 仅三角形 |
+| `src/audio.zig`、`src/tracy_allocator.zig` | 音频与剖析适配 | `audio.zig`、`tracy_allocator.zig`、`vendor/tracy.zig` | 是（前两者全文；`tracy.zig` 头部检索） | miniaudio 播放列表；编译期 Tracy 桩 | 零开销剖面开关、分配器包装 |
+| `src/shaders/` | 6 组 GLSL | `terrain.fs/.vs`、`postprocess.fs`、`clouds.*`、`entity.fs`、`sun.fs`、`skybox.fs` | 是（主要文件全文；`postprocess.vs` 未读） | 视差/三平面、水面/云、Bloom、大气散射、5 数据视图 | 程序化地表与调试视图；`terrain.fs:131-153` |
+| `deps/` | 内嵌第三方与生成绑定 | `gl3v3.zig`、`nanovg/`、`tracy-0.8.2/`、`miniaudio.c/h`、`CL/` | 否（仅入口/生成头检索） | 手写 GL 3.3 core 绑定、NanoVG、Tracy、miniaudio | `gl3v3.zig` 可作 Zig OpenGL 绑定参考；其余按标准库对待 |
+| 根目录构建 | 构建与依赖 | `build.zig`、`build.zig.zon`、`zigmod.yml`、`deps.zig`、`README.md` | 是（README/zon/yml 全文；deps.zig 头部） | `b.createModule` 挂载 gl/nanovg/zalgebra/zigimg/mach_glfw；Tracy 选项 | 依赖固定 commit 的可复现构建；旧 zigmod 残留可忽略 |
+| `assets/`、`assets-src/` | 贴图/音频/字体/兔子 OBJ/UI 图标 | `big-earth.png`、`rabbit/rabbit.obj`、`ui/*.png` 等 | 否（二进制/素材，仅清单与少数加载路径核对） | 运行时按相对路径读取；`big-earth.png` 做高度图 | UI 图标与美术风格参考；非代码 |
+
 **一次典型运行的启动流程**：`main.main_wrap` 初始化 `GeneralPurposeAllocator`（`main.zig:295-302`）→ GLFW 窗口与 OpenGL 4.0（失败回退 3.3，`main.zig:310-332`）→ `gl.load({}, getProcAddress)` 加载 GL 函数指针（`main.zig:342, 245-248`）→ `Renderer.init` 编译内嵌着色器（`renderer.zig:32-78`）→ `EventLoop.start` 启动 `floorPowerOfTwo(cpuCount)` 个工作线程（`loop.zig:153`）→ `Game.init` → `setState(MainMenuState)`（Debug 跳过 Splash，`main.zig:358-364`）→ 把 `updateLoop` 作为 `Job` 丢到线程池（`main.zig:368-376`）→ 主线程进入渲染循环：`render` → `pollEvents` → `swapBuffers`（`main.zig:381-393`）。
 
 ### 1.4 三条端到端调用链
@@ -558,4 +575,36 @@ pub fn setState(self: *Game, comptime NewState: type) void {
 - 本地 git 只有 1 个 squash 提交，无法验证历史演进、旧版本是否曾实现文明/更多物种；GitHub 上 7 个 open issues 未逐个查看（仅取 API 元数据）；`pushed_at=2024-11-09`，itch demo 可能由同一源码构建，但未下载比对。
 - `README` 所述 "unlockable divine abilities / civilizations" 与源码状态不符，报告以源码为准；itch 页面抓取到的 "Create / Make life / Destroy" 仅为宣传文案，未作为功能结论。
 - 量纲与物理保真度问题（如 `waterMass > 1` 阈值、温室项量纲）指出的是代码事实与 [推断] 的可用性风险，未做数值仿真验证其是否影响实际可玩性。
-- 配套材料：结构化速查与伪代码见 `reports/05-stella-dei/APPENDIX.md`；由本轮深读提炼的决策笔记见 `reports/05-stella-dei/notes/`（3 篇 implemented + 1 篇 rejected）。
+- 配套材料：结构化速查与伪代码见 `reports/05-stella-dei/APPENDIX.md`；由本轮深读提炼的决策笔记见 `reports/05-stella-dei/notes/`（3 篇 implemented + 1 篇 rejected）；逐文件台账见 `reports/05-stella-dei/READING_LOG.md`；精华提炼卡见 `reports/05-stella-dei/ESSENCE.md`；额外文档索引见 `reports/05-stella-dei/EXTRA_INDEX.md`。
+
+## 15. 架构自测：十个必须能回答的问题
+
+**(1) 入口到第一帧模拟的完整调用链？**
+`main.main_wrap`（`main.zig:294`）→ GPA/GLFW/窗口（`main.zig:295-332`，GL 4.0 失败回退 3.3）→ `gl.load`（`main.zig:342`）→ `Renderer.init`（`renderer.zig:32-78`）→ `EventLoop.start`（`loop.zig:152-161`）→ `game = Game.init`（`main.zig:354`）→ `setState(MainMenuState)`（Debug 跳过 Splash，`main.zig:358-364`）→ `updateLoopJob.call(updateLoop, …)`（`main.zig:368-376`）→ worker 上 `updateLoop`（`main.zig:219-239`）调 `state.update` → `PlayState.update`（`play.zig:607`）→ `planet.simulate`（`play.zig:684-692`）。渲染线程独立进入 `while (!window.shouldClose()) { render; swapBuffers; pollEvents; }`（`main.zig:381-393`），首帧 `render` → `PlayState.render` → `renderScene`（`play.zig:242, 457`）→ `planet.render`（`play.zig:552`）。主菜单→游戏的切换由 `game_intro.zig:82-84` 或 `main_menu.zig:183` 的 `setState(GameIntroState|PlayState)` 触发。
+
+**(2) 一次 tick/step 的状态变化顺序与系统依赖？**
+`Planet.simulate`（`planet.zig:1454-1629`）：① `newTemp[i] = max(0, temperature[i])`（`1461-1463`）→ 温度阶段（读 `temperature`、写 `newTemperature`，含邻居热容）→ `swap`（`1491`）；② 若 `dt < 15000`：`newWaterMass/newWaterVaporMass ← memcpy(当前)`（`1499-1500`）→ 液态流动（读 `temperature`、`elevation`、旧水，写 `newWaterMass` 与 `newWaterVaporMass`；块内读 `newWaterMass`）→ 水汽蒸发/降水/风（读 `temperature`、`waterVaporMass`，写 `newWaterVaporMass/newWaterMass/rainfall/airVelocity/airPositionError`）→ `swap`（`1521-1522`）；③ 陨石被禁用（`1533`）；④ `timeScale<100000` 时在锁内顺序执行 `aiStep`（读 `temperature/waterMass/vegetation/transformedPoints`，写 `vegetation/position/velocity/state`，可增删 `lifeforms`，`1566-1582`）；⑤ 分块 `simulateVegetation`（读 `temperature/waterMass/vegetation`，写 `vegetation` 与全局 `averageCO2/O2`，`1584-1603`）。依赖方向：温度 → 水/汽 → 生命 → 植被；植被结果供下一 tick 生命与渲染使用。游戏时间在 `play.zig:696` 按实测耗时推进。
+
+**(3) 新增元素/物种/建筑/物品/事件要改哪些文件、走什么注册或数据流程？**
+没有注册表、没有数据文件：全部靠枚举 + `switch`。新增物种：`Lifeform.Kind`（`life.zig:35`）、`initMeshes` 加载网格（`life.zig:52-56`）、`getMesh`（`life.zig:62-66`）与 `aiStep` 内的行为分支（`life.zig:95-208`，当前无 `kind` 分支，只有单一逻辑）；新增工具：`GameTool` 枚举（`play.zig:87-99`）+ 工具栏 `ui.toolButton` 块（`play.zig:963-983`）+ `update` 的 `if selectedTool == …` 块（`play.zig:616-653`）；新增数据视图：`Planet.DisplayMode`（`planet.zig:182-188`）+ `upload` 的 `displayedSlice` `switch`（`planet.zig:568-573`）+ `terrain.fs` 的 `if (displayMode == …)` 分支（`terrain.fs:76-153`）。事件/规则只能改代码并重编译；`switch` 在 Zig 中穷尽检查，漏改分支会编译报错（这是唯一的结构性保护）。
+
+**(4) 典型智能体从感知到行动的完整决策链？**
+以兔子为例（`Lifeform.aiStep`，`life.zig:72-231`）：定位所在格 `getNearestPointTo(position)`（`73`，O(N)）→ 读 `temperature[pointIdx]`、`waterMass`、`vegetation`、`satiety/age/reproductionCooldown`（`76-93`）→ 在 `wander` 中按优先级判定：饿且植被足→就地进食（`97-104`）；过冷/过热→扫描 6 邻居选最温和非水格并设 `state = go_to_point`（`109-132`）；否则扫描全部 `lifeforms` 找 100 内成熟异性尝试交配/400 内接近（`134-163`）；都无→随机选非水邻居设 `go_to_point`（`165-177`）→ 下一 tick 在 `.go_to_point` 中以 `direction.norm()*0.02` 设速度、距离²<1000 切回 `wander`（`180-187`）→ `.gestation` 到期生产（`188-206`）→ 统一施重力/贴回球面/积分位置（`209-217`）→ 满足死亡条件则 `orderedRemove`（`219-230`）。无计划队列、无寻路、无任务分配；感知即当前格 + 6 邻居 + 全局实体列表。
+
+**(5) 实体如何存储、索引、查找、销毁？**
+存储：`Planet.lifeforms: std.ArrayListUnmanaged(Lifeform)`，AoS，分配自 `simulationArena`（`planet.zig:168-170, 1631-1636`），无 ID/句柄/世代；索引：无空间索引；查找：自身索引靠线性扫描指针比较 `if (lifeform == self)`（`life.zig:220-226`），最近格靠全网格线性扫描（`planet.zig:667-679`），交配对象靠全列表线性扫描（`life.zig:135-163`）；销毁：遍历中 `orderedRemove(index)`（`life.zig:219-230`），`Planet.simulate` 用 `if (i >= len) break` 兜底（`planet.zig:1572-1577`）；并发：`aiStep` 遍历期间持有 `lifeformsLock`（`planet.zig:1570-1579`），`addLifeform` 再锁同一锁（`planet.zig:1632`）→ 生育时自锁 [推断]；渲染线程无锁遍历 `items`（`play.zig:593-602`）。
+
+**(6) 寻路/空间查询怎么做、复杂度与缓存？**
+无寻路：移动目标是邻居之一或另一实体位置，直接朝欧氏方向给速度（`life.zig:180-185, 168-176`），到达即重选；球面约束用“位置拉回球面 + 向心重力”近似（`life.zig:209-217`），没有测地路径或障碍。空间查询：`getNearestPointTo` 遍历 `transformedPoints` 取最小距离，O(N)（`planet.zig:667-679`，TODO 注释 "add a BSP" `668`）；鼠标拾取同样 O(N)（`play.zig:826-835`）；相机夹取每帧两次 O(N)（`play.zig:268, 291`）；总代价每 tick 约 O(L·N + L²) [推导]，n=7 时仅单只兔子最近点就 16 万次距离计算。缓存：`transformedPoints` 每帧重算（`planet.zig:538-552`），无空间局部性优化；`airPositionError` 与 SIMD 向量均为线性扫。
+
+**(7) 世界如何生成、随机性/种子如何管理？**
+种子来自毫秒时间戳（`play.zig:182, 207-208`），传入 `Planet.generate`：`std.rand.DefaultPrng.init(seed)` 选海平面 ±5km（`planet.zig:339-344`），`perlin.setSeed(random.int(u64))` 重写 512 项置换表（`planet.zig:350`；`perlin.zig:84-92`）；地形 `perlin.noise(3p+5)*min(radius/2,15)`（`planet.zig:352-356`）；初始温度纬向型后被重置为 293.15（`play.zig:219-221`）。主菜单若存在 `assets/big-earth.png` 则改用贴图高度（`main_menu.zig:45-54`；`planet.zig:407-436`）。实体/调试随机全部另起 `DefaultPrng.init(毫秒时间)`（`life.zig:59`；`play.zig:667`；`planet.zig:1534` 陨石），没有集中 `world.seed` 派生随机流；因此只有地形本身可复现，生命/陨石不可复现。
+
+**(8) 存档/读档/版本迁移覆盖哪些状态、如何一致？**
+只写不读：`saveGame` 写 `saves/abc/metadata.json`（`game_time`、`axial_tilt`、`solar_constant`、`planet_rotation_time`、`time_scale`、`radius`、`subdivisions`、`seed`、`format_version=0`）与 `saves/abc/planet.dat`（`elevation/temperature/vegetation/waterMass/waterVaporMass/airVelocity` 小端 f32）（`play.zig:1073-1137`）。未覆盖：`lifeforms`（TODO `1134`）、`rainfall`、`airPositionError`、`new*` 缓冲、`nextMeteorite`、`plantColorWavelength`。一致性：无校验和、无临时文件原子替换、无读档校验；写盘在更新线程，与渲染线程读同一数组并发 [推断]；`format_version` 无迁移分支；主菜单无加载入口（`main_menu.zig:189-193`）。
+
+**(9) 最大性能瓶颈在哪、作者用什么手段解决（证据）？**
+瓶颈候选（按影响）：① 每帧 GPU 全量重传与绘制：地形 `bufferSubData` 约 5.9MB + 水面 `bufferData` 约 2.6MB，8 卦限全画不剔除（`planet.zig:537-601, 609-614`；作者注释 "really bad cache locality" 与 "TODO: only update for parts of the world that changed"，`534-536`）；② 实体：`getNearestPointTo` O(N)/只/秒 + 全列表求偶 O(L²) + 单线程生命循环（`planet.zig:667-679`；`life.zig:73, 135-163`；`planet.zig:1566-1582`）；③ 每 tick 约 3×min(核数,32) 次 `Job` 堆分配（`loop.zig:25-29, 64-65`；`planet.zig:1472-1487`，TODO 改 FixedBufferAllocator `1471`）；④ 鼠标移动/相机 O(N) 扫描。作者已用手段：温度/水/植被 SoA+`@Vector` SIMD（`planet.zig:943-1020`）、双缓冲 swap（`1490-1522`）、comptime 蒸气压 LUT（`1249-1266`）、`approxExp`（`694-699`）、`@setFloatMode(.optimized)`/`@setRuntimeSafety(false)`（`717-718`）、法线每 10 帧后台重算（`517-527`）、30Hz 更新限速（`main.zig:237`）、Tracy 区域（`vendor/tracy.zig`）。未做：脏块上传、视锥剔除、空间索引、任务池预分配、风/植被向量化。
+
+**(10) 若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？**
+最小改动三处：① 在 `GameTool` 增加枚举值（`play.zig:87-99`），在 `renderUI` 工具栏增加一个 `ui.toolButton` 并绑定到新枚举（`play.zig:963-983`），在 `update` 的 `selectedTool` 分支写效果（`play.zig:616-653`）——可直接读写 `planet.elevation/waterMass/waterVaporMass/temperature/vegetation` 切片或调用 `addLifeform`（`planet.zig:1631`）。② 新全局规则/力量（如改变太阳常数、全局降雨、撒陨石）最自然的落点是 `Planet.simulate` 对应阶段前（`planet.zig:1454-1629`）或 `PlayState.update` 的调试块（`play.zig:655-677`，已示范 clear water / deluge / spawn rabbits）。③ 新可视化在 `DisplayMode` + `upload` + `terrain.fs` 三处各加一个分支（`planet.zig:182-188, 568-573`；`terrain.fs:131-153`）。注意事项：新增“持续生效”的权力若依赖新字段，需同步 arena 分配（`planet.zig:258-276`）、存档（`play.zig:1073-1137`）与并行写规则；若做“可解锁技能树”，当前没有任何数据驱动/解锁状态，需要在 `PlayState` 新增状态结构并从头设计持久化。

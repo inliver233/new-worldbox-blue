@@ -25,7 +25,7 @@
 
 - **参数 UI 由规格表驱动**：`SimulationParametersSpecification.h` + `SpecificationEvaluationService`/`SpecificationFilterService` 为每个参数声明文字、范围、单位、所属标签、是否专家项、是否按颜色/按层/按源显示，GUI（`SimulationParametersMainWindow`、`SpecificationGuiService`）与 MCP 的 `get/set_simulation_parameters`（`McpParameterTools.cpp` 13 个工具）都读同一规格——**加参数只写一处结构 + 规格**。
 - **无脚本 Mod**：没有 Lua/Python 嵌入式脚本；用户可扩展的内容只有 `.sim`/`.genome`/`.settings.json`/`.flight.json` 和 `resources/docs` 文档；外部自动化通过 MCP（JSON-RPC over HTTP）或 `alien-cli` 驱动（见 10.3）。
-- **AI 代理工具面**：`McpTools/Impl` 共 **15 个工具文件、76 个 `McpTool{}` 定义**（自统计），分 6 组（`McpToolsFacadeImpl.cpp:160-177`）：Temporal control（8）、Simulations and files（4+3）、World editing（创造 9、选择 10、编辑 10、缩放/倍增 3、批量 1、基因组 4、基因组编辑 2）、Inspection and view（4+4）、Simulation parameters（13）、Documentation（1）。工具分两类：`handler` 同步直返，或 `deferredHandler` 回调（`McpServer.h:31-45`）；`McpToolExecutor` 在主循环线程的 `_pendingTasks` 队列里执行（`McpToolExecutor.cpp:24-33,79-102`），把“MCP 线程收到请求”转成“UI/引擎线程上安全地调用 Facade”，并以 50ms 轮询 future 同步返回（`:88-101`）。`McpServer` 用 cpp-httplib 在 `POST /mcp` 提供 JSON-RPC（协议版本 `2025-11-25/2025-06-18/2025-03-26`，`McpServer.cpp:22-24`），默认端口 8765（`McpServer.h:49`），在 `alien-cli --mcp` 与 GUI 控制台模式均可用（`resources/docs/files.md`）。
+- **AI 代理工具面**：`McpTools/Impl` 共 **15 个工具文件、76 个 `McpTool{}` 定义**（自统计），分 6 组（`McpToolsFacadeImpl.cpp:154-167`）：Temporal control（8）、Simulations and files（4+3）、World editing（创造 9、选择 10、编辑 10、缩放/倍增 3、批量 1、基因组 4、基因组编辑 2）、Inspection and view（4+4）、Simulation parameters（13）、Documentation（1）。工具分两类：`handler` 同步直返，或 `deferredHandler` 回调（`McpServer.h:31-45`）；`McpToolExecutor` 在主循环线程的 `_pendingTasks` 队列里执行（`McpToolExecutor.cpp:24-33,79-102`），把“MCP 线程收到请求”转成“UI/引擎线程上安全地调用 Facade”，并以 50ms 轮询 future 同步返回（`:88-101`）。`McpServer` 用 cpp-httplib 在 `POST /mcp` 提供 JSON-RPC（协议版本 `2025-11-25/2025-06-18/2025-03-26`，`McpServer.cpp:22-24`），默认端口 8765（`McpServer.h:49`），在 `alien-cli --mcp` 与 GUI 控制台模式均可用（`resources/docs/files.md`）。
 
 ---
 
@@ -122,7 +122,7 @@
 5. `source/Engine/Impl/Kernels/ObjectProcessor.cuh:143-352` — SPH 流体-细胞力（warp 协同扫描、核函数、融合）；`:480-554` 弹簧+角力+撕裂；`:640-707` 辐射；`:86-99` 三次样条核函数 `calcKernel`。
 6. `source/Engine/Impl/Kernels/ObjectConnectionProcessor.cuh:74-212` — 结构操作队列与 5 步提交；`:307-418` 连接插入的角度扇区算法；`:474-493` 删除连接。
 7. `source/Engine/Impl/Kernels/NeuronProcessor.cuh:143-221` — 12×16 神经网络前向（邻接加权、记忆门控、遥测输入、`[-2,2]` 钳制）；`:101-119` 触发语义。
-8. `source/Engine/Impl/Kernels/ConstructorProcessor.cuh:273-428` — 子代构造入口、`mutateGenome` 克隆+变异、`createConstructionData` 形状生成；`:430-665` 新分支/续建与连接改写；`:750-892` 构造能量与外部能量请求；`:820-892` 种子失败判定与死亡归还能量。
+8. `source/Engine/Impl/Kernels/ConstructorProcessor.cuh:273-428` — 子代构造入口、`mutateGenome` 克隆+变异、`createConstructionData` 形状生成；`:430-665` 新分支/续建与连接改写；`:755-872` 构造能量与外部能量请求；`:874-979` 种子失败/应激活/死亡归还能量。
 9. `source/Engine/Impl/Kernels/MutationProcessor.cuh:111-203` — 变异总流水线（节点→基因→岩出/压缩→整基因）；`:204-284` 神经/连接突变；`:2430-2574` 元突变；`:2576-2599` 累计变异与谱系分裂。
 10. `source/Engine/Impl/Kernels/GeneGraphProcessor.cuh:34-149,151-202,204-250` — 不可达节点置 void（并查集）、根可达基因、根外环检测。
 11. `source/Engine/Impl/Kernels/CellProcessor.cuh:129-255` — 细胞状态机与头部 `frontAngle` 传播；`:289-404` 能量流（`timestep % 60` 技巧）；`:440-503` 衰亡判定。

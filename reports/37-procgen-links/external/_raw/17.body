@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html class='v2' dir='ltr' lang='en'>
+<head>
+<link href='https://www.blogger.com/static/v1/widgets/2872013778-css_bundle_v2.css' rel='stylesheet' type='text/css'/>
+<meta content='width=1100' name='viewport'/>
+<meta content='text/html; charset=UTF-8' http-equiv='Content-Type'/>
+<meta content='blogger' name='generator'/>
+<link href='https://undiscoveredworlds.blogspot.com/favicon.ico' rel='icon' type='image/x-icon'/>
+<link href='https://undiscoveredworlds.blogspot.com/' rel='canonical'/>
+<link rel="alternate" type="application/atom+xml" title="Undiscovered Worlds - Atom" href="https://undiscoveredworlds.blogspot.com/feeds/posts/default" />
+<link rel="alternate" type="application/rss+xml" title="Undiscovered Worlds - RSS" href="https://undiscoveredworlds.blogspot.com/feeds/posts/default?alt=rss" />
+<link rel="service.post" type="application/atom+xml" title="Undiscovered Worlds - Atom" href="https://www.blogger.com/feeds/2366066911065828644/posts/default" />
+<link rel="me" href="https://www.blogger.com/profile/06943966639483256507" />
+<meta content='https://undiscoveredworlds.blogspot.com/' property='og:url'/>
+<meta content='Undiscovered Worlds' property='og:title'/>
+<meta content='Computer-generated landscapes to explore and map.' property='og:description'/>
+<title>Undiscovered Worlds</title>
+<style type='text/css'>@font-face{font-family:'Cambria';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/l/font?kit=GFDqWAB9jnWLT-HIK7ILrg&skey=d4699178559bc4b0&v=v18)format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}@font-face{font-family:'Ubuntu';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/s/ubuntu/v21/4iCs6KVjbNBYlgoKcg72j00.woff2)format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;}@font-face{font-family:'Ubuntu';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/s/ubuntu/v21/4iCs6KVjbNBYlgoKew72j00.woff2)format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}@font-face{font-family:'Ubuntu';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/s/ubuntu/v21/4iCs6KVjbNBYlgoKcw72j00.woff2)format('woff2');unicode-range:U+1F00-1FFF;}@font-face{font-family:'Ubuntu';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/s/ubuntu/v21/4iCs6KVjbNBYlgoKfA72j00.woff2)format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;}@font-face{font-family:'Ubuntu';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/s/ubuntu/v21/4iCs6KVjbNBYlgoKcQ72j00.woff2)format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}@font-face{font-family:'Ubuntu';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/s/ubuntu/v21/4iCs6KVjbNBYlgoKfw72.woff2)format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}</style>
+<style id='page-skin-1' type='text/css'>
+/*
+-----------------------------------------------
+Blogger Template Style
+Name:     Ethereal
+Designer: Jason Morrow
+URL:      jasonmorrow.etsy.com
+----------------------------------------------- */
+/* Content
+----------------------------------------------- */
+body {
+font: normal normal 16px Cambria;
+color: #333333;
+background: #639fa6 none no-repeat scroll center center;
+}
+html body .content-outer {
+min-width: 0;
+max-width: 100%;
+width: 100%;
+}
+a:link {
+text-decoration: none;
+color: #2198a6;
+}
+a:visited {
+text-decoration: none;
+color: #4d469c;
+}
+a:hover {
+text-decoration: underline;
+color: #2198a6;
+}
+.main-inner {
+padding-top: 15px;
+}
+.body-fauxcolumn-outer {
+background: transparent none repeat-x scroll top center;
+}
+.content-fauxcolumns .fauxcolumn-inner {
+background: #ffffff url(https://resources.blogblog.com/blogblog/data/1kt/ethereal/bird-2toned-blue-fade.png) repeat-x scroll top left;
+border-left: 1px solid #333333;
+border-right: 1px solid #333333;
+}
+/* Flexible Background
+----------------------------------------------- */
+.content-fauxcolumn-outer .fauxborder-left {
+width: 100%;
+padding-left: 300px;
+margin-left: -300px;
+background-color: transparent;
+background-image: none;
+background-repeat: no-repeat;
+background-position: left top;
+}
+.content-fauxcolumn-outer .fauxborder-right {
+margin-right: -299px;
+width: 299px;
+background-color: transparent;
+background-image: none;
+background-repeat: no-repeat;
+background-position: right top;
+}
+/* Columns
+----------------------------------------------- */
+.content-inner {
+padding: 0;
+}
+/* Header
+----------------------------------------------- */
+.header-inner {
+padding: 27px 0 3px;
+}
+.header-inner .section {
+margin: 0 35px;
+}
+.Header h1 {
+font: normal normal 60px Times, 'Times New Roman', FreeSerif, serif;
+color: #ff8b8b;
+}
+.Header h1 a {
+color: #ff8b8b;
+}
+.Header .description {
+font-size: 115%;
+color: #666666;
+}
+.header-inner .Header .titlewrapper,
+.header-inner .Header .descriptionwrapper {
+padding-left: 0;
+padding-right: 0;
+margin-bottom: 0;
+}
+/* Tabs
+----------------------------------------------- */
+.tabs-outer {
+position: relative;
+background: transparent;
+}
+.tabs-cap-top, .tabs-cap-bottom {
+position: absolute;
+width: 100%;
+}
+.tabs-cap-bottom {
+bottom: 0;
+}
+.tabs-inner {
+padding: 0;
+}
+.tabs-inner .section {
+margin: 0 35px;
+}
+*+html body .tabs-inner .widget li {
+padding: 1px;
+}
+.PageList {
+border-bottom: 1px solid #fb5e53;
+}
+.tabs-inner .widget li.selected a,
+.tabs-inner .widget li a:hover {
+position: relative;
+-moz-border-radius-topleft: 5px;
+-moz-border-radius-topright: 5px;
+-webkit-border-top-left-radius: 5px;
+-webkit-border-top-right-radius: 5px;
+-goog-ms-border-top-left-radius: 5px;
+-goog-ms-border-top-right-radius: 5px;
+border-top-left-radius: 5px;
+border-top-right-radius: 5px;
+background: #ffa183 none ;
+color: #ffffff;
+}
+.tabs-inner .widget li a {
+display: inline-block;
+margin: 0;
+margin-right: 1px;
+padding: .65em 1.5em;
+font: normal normal 12px Arial, Tahoma, Helvetica, FreeSans, sans-serif;
+color: #333333;
+background-color: #ffdfc7;
+-moz-border-radius-topleft: 5px;
+-moz-border-radius-topright: 5px;
+-webkit-border-top-left-radius: 5px;
+-webkit-border-top-right-radius: 5px;
+-goog-ms-border-top-left-radius: 5px;
+-goog-ms-border-top-right-radius: 5px;
+border-top-left-radius: 5px;
+border-top-right-radius: 5px;
+}
+/* Headings
+----------------------------------------------- */
+h2 {
+font: normal bold 12px Arial, Tahoma, Helvetica, FreeSans, sans-serif;
+color: #333333;
+}
+/* Widgets
+----------------------------------------------- */
+.main-inner .column-left-inner {
+padding: 0 0 0 20px;
+}
+.main-inner .column-left-inner .section {
+margin-right: 0;
+}
+.main-inner .column-right-inner {
+padding: 0 20px 0 0;
+}
+.main-inner .column-right-inner .section {
+margin-left: 0;
+}
+.main-inner .section {
+padding: 0;
+}
+.main-inner .widget {
+padding: 0 0 15px;
+margin: 20px 0;
+border-bottom: 1px solid #dbdbdb;
+}
+.main-inner .widget h2 {
+margin: 0;
+padding: .6em 0 .5em;
+}
+.footer-inner .widget h2 {
+padding: 0 0 .4em;
+}
+.main-inner .widget h2 + div, .footer-inner .widget h2 + div {
+padding-top: 15px;
+}
+.main-inner .widget .widget-content {
+margin: 0;
+padding: 15px 0 0;
+}
+.main-inner .widget ul, .main-inner .widget #ArchiveList ul.flat {
+margin: -15px -15px -15px;
+padding: 0;
+list-style: none;
+}
+.main-inner .sidebar .widget h2 {
+border-bottom: 1px solid #dbdbdb;
+}
+.main-inner .widget #ArchiveList {
+margin: -15px 0 0;
+}
+.main-inner .widget ul li, .main-inner .widget #ArchiveList ul.flat li {
+padding: .5em 15px;
+text-indent: 0;
+}
+.main-inner .widget #ArchiveList ul li {
+padding-top: .25em;
+padding-bottom: .25em;
+}
+.main-inner .widget ul li:first-child, .main-inner .widget #ArchiveList ul.flat li:first-child {
+border-top: none;
+}
+.main-inner .widget ul li:last-child, .main-inner .widget #ArchiveList ul.flat li:last-child {
+border-bottom: none;
+}
+.main-inner .widget .post-body ul {
+padding: 0 2.5em;
+margin: .5em 0;
+list-style: disc;
+}
+.main-inner .widget .post-body ul li {
+padding: 0.25em 0;
+margin-bottom: .25em;
+color: #333333;
+border: none;
+}
+.footer-inner .widget ul {
+padding: 0;
+list-style: none;
+}
+.widget .zippy {
+color: #cccccc;
+}
+/* Posts
+----------------------------------------------- */
+.main.section {
+margin: 0 20px;
+}
+body .main-inner .Blog {
+padding: 0;
+background-color: transparent;
+border: none;
+}
+.main-inner .widget h2.date-header {
+border-bottom: 1px solid #dbdbdb;
+}
+.date-outer {
+position: relative;
+margin: 15px 0 20px;
+}
+.date-outer:first-child {
+margin-top: 0;
+}
+.date-posts {
+clear: both;
+}
+.post-outer, .inline-ad {
+border-bottom: 1px solid #dbdbdb;
+padding: 30px 0;
+}
+.post-outer {
+padding-bottom: 10px;
+}
+.post-outer:first-child {
+padding-top: 0;
+border-top: none;
+}
+.post-outer:last-child, .inline-ad:last-child {
+border-bottom: none;
+}
+.post-body img {
+padding: 8px;
+}
+h3.post-title, h4 {
+font: normal normal 24px Ubuntu;
+color: #2198a6;
+}
+h3.post-title a {
+font: normal normal 24px Ubuntu;
+color: #2198a6;
+text-decoration: none;
+}
+h3.post-title a:hover {
+color: #2198a6;
+text-decoration: underline;
+}
+.post-header {
+margin: 0 0 1.5em;
+}
+.post-body {
+line-height: 1.4;
+}
+.post-footer {
+margin: 1.5em 0 0;
+}
+#blog-pager {
+padding: 15px;
+}
+.blog-feeds, .post-feeds {
+margin: 1em 0;
+text-align: center;
+}
+.post-outer .comments {
+margin-top: 2em;
+}
+/* Comments
+----------------------------------------------- */
+.comments .comments-content .icon.blog-author {
+background-repeat: no-repeat;
+background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAAAXNSR0IArs4c6QAAAAZiS0dEAP8A/wD/oL2nkwAAAAlwSFlzAAALEgAACxIB0t1+/AAAAAd0SU1FB9sLFwMeCjjhcOMAAAD+SURBVDjLtZSvTgNBEIe/WRRnm3U8RC1neQdsm1zSBIU9VVF1FkUguQQsD9ITmD7ECZIJSE4OZo9stoVjC/zc7ky+zH9hXwVwDpTAWWLrgS3QAe8AZgaAJI5zYAmc8r0G4AHYHQKVwII8PZrZFsBFkeRCABYiMh9BRUhnSkPTNCtVXYXURi1FpBDgArj8QU1eVXUzfnjv7yP7kwu1mYrkWlU33vs1QNu2qU8pwN0UpKoqokjWwCztrMuBhEhmh8bD5UDqur75asbcX0BGUB9/HAMB+r32hznJgXy2v0sGLBcyAJ1EK3LFcbo1s91JeLwAbwGYu7TP/3ZGfnXYPgAVNngtqatUNgAAAABJRU5ErkJggg==);
+}
+.comments .comments-content .loadmore a {
+background: #ffffff url(https://resources.blogblog.com/blogblog/data/1kt/ethereal/bird-2toned-blue-fade.png) repeat-x scroll top left;
+}
+.comments .comments-content .loadmore a {
+border-top: 1px solid #dbdbdb;
+border-bottom: 1px solid #dbdbdb;
+}
+.comments .comment-thread.inline-thread {
+background: #ffffff url(https://resources.blogblog.com/blogblog/data/1kt/ethereal/bird-2toned-blue-fade.png) repeat-x scroll top left;
+}
+.comments .continue {
+border-top: 2px solid #dbdbdb;
+}
+/* Footer
+----------------------------------------------- */
+.footer-inner {
+padding: 30px 0;
+overflow: hidden;
+}
+/* Mobile
+----------------------------------------------- */
+body.mobile  {
+background-size: auto
+}
+.mobile .body-fauxcolumn-outer {
+background: ;
+}
+.mobile .content-fauxcolumns .fauxcolumn-inner {
+opacity: 0.75;
+}
+.mobile .content-fauxcolumn-outer .fauxborder-right {
+margin-right: 0;
+}
+.mobile-link-button {
+background-color: #ffa183;
+}
+.mobile-link-button a:link, .mobile-link-button a:visited {
+color: #ffffff;
+}
+.mobile-index-contents {
+color: #444444;
+}
+.mobile .body-fauxcolumn-outer {
+background-size: 100% auto;
+}
+.mobile .mobile-date-outer {
+border-bottom: transparent;
+}
+.mobile .PageList {
+border-bottom: none;
+}
+.mobile .tabs-inner .section {
+margin: 0;
+}
+.mobile .tabs-inner .PageList .widget-content {
+background: #ffa183 none;
+color: #ffffff;
+}
+.mobile .tabs-inner .PageList .widget-content .pagelist-arrow {
+border-left: 1px solid #ffffff;
+}
+.mobile .footer-inner {
+overflow: visible;
+}
+body.mobile .AdSense {
+margin: 0 -10px;
+}
+
+</style>
+<style id='template-skin-1' type='text/css'>
+body {
+min-width: 960px;
+}
+.content-outer, .content-fauxcolumn-outer, .region-inner {
+min-width: 960px;
+max-width: 960px;
+_width: 960px;
+}
+.main-inner .columns {
+padding-left: 0px;
+padding-right: 240px;
+}
+.main-inner .fauxcolumn-center-outer {
+left: 0px;
+right: 240px;
+/* IE6 does not respect left and right together */
+_width: expression(this.parentNode.offsetWidth -
+parseInt("0px") -
+parseInt("240px") + 'px');
+}
+.main-inner .fauxcolumn-left-outer {
+width: 0px;
+}
+.main-inner .fauxcolumn-right-outer {
+width: 240px;
+}
+.main-inner .column-left-outer {
+width: 0px;
+right: 100%;
+margin-left: -0px;
+}
+.main-inner .column-right-outer {
+width: 240px;
+margin-right: -240px;
+}
+#layout {
+min-width: 0;
+}
+#layout .content-outer {
+min-width: 0;
+width: 800px;
+}
+#layout .region-inner {
+min-width: 0;
+width: auto;
+}
+body#layout div.add_widget {
+padding: 8px;
+}
+body#layout div.add_widget a {
+margin-left: 32px;
+}
+</style>
+<link href='https://www.blogger.com/dyncss/2366066911065828644/authorization.css?zx=bcebd26c-a95c-4a91-927a-847be71a0756' media='none' onload='if(media!=&#39;all&#39;)media=&#39;all&#39;' rel='stylesheet'/><noscript><link href='https://www.blogger.com/dyncss/2366066911065828644/authorization.css?zx=bcebd26c-a95c-4a91-927a-847be71a0756' rel='stylesheet'/></noscript>
+<meta name='google-adsense-platform-account' content='ca-host-pub-1556223355139109'/>
+<meta name='google-adsense-platform-domain' content='blogspot.com'/>
+
+</head>
+<body class='loading variant-hummingBirds2'>
+<div class='navbar section' id='navbar' name='Navbar'><div class='widget Navbar' data-version='1' id='Navbar1'><script type="text/javascript">
+    function setAttributeOnload(object, attribute, val) {
+      if(window.addEventListener) {
+        window.addEventListener('load',
+          function(){ object[attribute] = val; }, false);
+      } else {
+        window.attachEvent('onload', function(){ object[attribute] = val; });
+      }
+    }
+  </script>
+<div id="navbar-iframe-container"></div>
+<script type="text/javascript" src="https://apis.google.com/js/platform.js"></script>
+<script type="text/javascript">
+      gapi.load("gapi.iframes:gapi.iframes.style.bubble", function() {
+        if (gapi.iframes && gapi.iframes.getContext) {
+          gapi.iframes.getContext().openChild({
+              url: 'https://www.blogger.com/navbar/2366066911065828644?origin\x3dhttps://undiscoveredworlds.blogspot.com',
+              where: document.getElementById("navbar-iframe-container"),
+              id: "navbar-iframe"
+          });
+        }
+      });
+    </script><script type="text/javascript">
+(function() {
+var script = document.createElement('script');
+script.type = 'text/javascript';
+script.src = '//pagead2.googlesyndication.com/pagead/js/google_top_exp.js';
+var head = document.getElementsByTagName('head')[0];
+if (head) {
+head.appendChild(script);
+}})();
+</script>
+</div></div>
+<div itemscope='itemscope' itemtype='http://schema.org/Blog' style='display: none;'>
+<meta content='Undiscovered Worlds' itemprop='name'/>
+</div>
+<div class='body-fauxcolumns'>
+<div class='fauxcolumn-outer body-fauxcolumn-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</div>
+<div class='content'>
+<div class='content-fauxcolumns'>
+<div class='fauxcolumn-outer content-fauxcolumn-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</div>
+<div class='content-outer'>
+<div class='content-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left content-fauxborder-left'>
+<div class='fauxborder-right content-fauxborder-right'></div>
+<div class='content-inner'>
+<header>
+<div class='header-outer'>
+<div class='header-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left header-fauxborder-left'>
+<div class='fauxborder-right header-fauxborder-right'></div>
+<div class='region-inner header-inner'>
+<div class='header section' id='header' name='Header'><div class='widget Header' data-version='1' id='Header1'>
+<div id='header-inner'>
+<a href='https://undiscoveredworlds.blogspot.com/' style='display: block'>
+<img alt='Undiscovered Worlds' height='324px; ' id='Header1_headerimg' src='https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEizOxiKenb0sjuIJdXmJ99sitVgQ9GQkDT2tIoegSCCgIwN29pUM2Wdvd1Pq5Ec7p7JzX2xaenwq0L3YPU2flZfgUbh_MN-P0H2N2EFAVBbMTkn8y1Bj8toB64j7IrMZat5vh7zWJb4T3nqjcRy/s1600/UW+title.png' style='display: block' width='773px; '>
+</img>
+</a>
+</div>
+</div></div>
+</div>
+</div>
+<div class='header-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</header>
+<div class='tabs-outer'>
+<div class='tabs-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left tabs-fauxborder-left'>
+<div class='fauxborder-right tabs-fauxborder-right'></div>
+<div class='region-inner tabs-inner'>
+<div class='tabs no-items section' id='crosscol' name='Cross-Column'></div>
+<div class='tabs no-items section' id='crosscol-overflow' name='Cross-Column 2'></div>
+</div>
+</div>
+<div class='tabs-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<div class='main-outer'>
+<div class='main-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left main-fauxborder-left'>
+<div class='fauxborder-right main-fauxborder-right'></div>
+<div class='region-inner main-inner'>
+<div class='columns fauxcolumns'>
+<div class='fauxcolumn-outer fauxcolumn-center-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<div class='fauxcolumn-outer fauxcolumn-left-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<div class='fauxcolumn-outer fauxcolumn-right-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<!-- corrects IE6 width calculation -->
+<div class='columns-inner'>
+<div class='column-center-outer'>
+<div class='column-center-inner'>
+<div class='main section' id='main' name='Main'><div class='widget Blog' data-version='1' id='Blog1'>
+<div class='blog-posts hfeed'>
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>Wednesday, November 11, 2026</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjCwqZM7b7Jnm2z7vQVeG5S7UEtXQCKBipO8dqNX1vtIEY3IVhn9BBarOSbRL14shAB65Dfl7g18heySVQJyWSFkWwAWaUKoSJ-QQ0dUvM8IN9YyFccqAtNDzi7O8lRjJStUoeh2Dxq_wv9nm6j21500OE6HlpFJwsz2xnIqso3FwYhzi7sDFmuuyGrhQxxaj5zT-rO3Q/w640-h334/Screenshot%202026-11-11%20120111.png' itemprop='image_url'/>
+<meta content='2366066911065828644' itemprop='blogId'/>
+<meta content='8967725792601406569' itemprop='postId'/>
+<a name='8967725792601406569'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://undiscoveredworlds.blogspot.com/2026/11/regional-progress.html'>Regional progress</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-8967725792601406569' itemprop='description articleBody'>
+<p>It's been a very long time since my last post! Life has been very busy and distracting. And I got really bogged down with the task of converting the regional map generation to the spherical worlds while also trying to refactor it as much as possible for speed, since that's more important now that regions are generated on the fly as the user moves around.</p><p>But I have actually made a lot more progress recently. I cheated and used AI to translate some functions to the new format, which got past some blockages, and then carried on myself. The regions now have almost everything that they did before, including wetlands, mud flats, beaches, and sea ice. The only major thing left to translate is the submarine terrain.</p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjCwqZM7b7Jnm2z7vQVeG5S7UEtXQCKBipO8dqNX1vtIEY3IVhn9BBarOSbRL14shAB65Dfl7g18heySVQJyWSFkWwAWaUKoSJ-QQ0dUvM8IN9YyFccqAtNDzi7O8lRjJStUoeh2Dxq_wv9nm6j21500OE6HlpFJwsz2xnIqso3FwYhzi7sDFmuuyGrhQxxaj5zT-rO3Q/s1600/Screenshot%202026-11-11%20120111.png" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="893" data-original-width="1709" height="334" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjCwqZM7b7Jnm2z7vQVeG5S7UEtXQCKBipO8dqNX1vtIEY3IVhn9BBarOSbRL14shAB65Dfl7g18heySVQJyWSFkWwAWaUKoSJ-QQ0dUvM8IN9YyFccqAtNDzi7O8lRjJStUoeh2Dxq_wv9nm6j21500OE6HlpFJwsz2xnIqso3FwYhzi7sDFmuuyGrhQxxaj5zT-rO3Q/w640-h334/Screenshot%202026-11-11%20120111.png" width="640" /></a></div><br /><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjguat8Xyc0HooJdZCk-hSkZPHqHbJvh_xUBwYPPRJNMOqIGF02soNoS2cAntRQ47spIowJyNUJXOWDdGcQ4LEBTNQ2EpkPM-k3bcZc_qXZdY3xsAElZZVEzUBJLTQB9FZgGNsABkuaHDnQPDMIZWkUIJZcb2zbISKStWd29faZ-o05_Nr-CiKdTx24tKJsvt1yW69SDw/s1600/Screenshot%202026-11-11%20120751.png" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="899" data-original-width="1715" height="336" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjguat8Xyc0HooJdZCk-hSkZPHqHbJvh_xUBwYPPRJNMOqIGF02soNoS2cAntRQ47spIowJyNUJXOWDdGcQ4LEBTNQ2EpkPM-k3bcZc_qXZdY3xsAElZZVEzUBJLTQB9FZgGNsABkuaHDnQPDMIZWkUIJZcb2zbISKStWd29faZ-o05_Nr-CiKdTx24tKJsvt1yW69SDw/w640-h336/Screenshot%202026-11-11%20120751.png" width="640" /></a></div><br />After that I want to tinker with the deserts to make them more realistic, and also the system of extra elevation which allows for canyons - at the moment it can appear anywhere, but it would be better to have it only near mountain ranges. But still, stuff is happening! Then I can start on the massive bug hunts...<p></p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/06943966639483256507' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' title='author profile'>
+<span itemprop='name'>JonathanCR</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+at
+<meta content='https://undiscoveredworlds.blogspot.com/2026/11/regional-progress.html' itemprop='url'/>
+<a class='timestamp-link' href='https://undiscoveredworlds.blogspot.com/2026/11/regional-progress.html' rel='bookmark' title='permanent link'><abbr class='published' itemprop='datePublished' title='2026-11-11T04:26:00-08:00'>4:26&#8239;AM</abbr></a>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://undiscoveredworlds.blogspot.com/2026/11/regional-progress.html#comment-form' onclick=''>
+No comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1492763519'>
+<a href='https://www.blogger.com/post-edit.g?blogID=2366066911065828644&postID=8967725792601406569&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/2366066911065828644/8967725792601406569?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/2366066911065828644/8967725792601406569?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/2366066911065828644/8967725792601406569?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/2366066911065828644/8967725792601406569?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/2366066911065828644/8967725792601406569?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>Monday, December 22, 2025</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/a/AVvXsEi4_O9klrcQ4kiAIz8TOSV6Bad0eBRPJ-DR-TIXyxcp7zGayallMFS52Jf1tKv44i6liNOPTngHS34E0k1De-5QikS2fCnQwH-jfE_VPkBWNhIFotUQFhAcC_dxl5gC5VZkLdEv_vUV9x2wNe5kqR8C_0B7ntJLdf5hZgS8N9svOAjrd8LJI4DKFfxm59MWrJlSS1vfpg=w640-h504' itemprop='image_url'/>
+<meta content='2366066911065828644' itemprop='blogId'/>
+<meta content='1576106705590931638' itemprop='postId'/>
+<a name='1576106705590931638'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://undiscoveredworlds.blogspot.com/2025/12/springs-and-valleys.html'>Springs and valleys</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-1576106705590931638' itemprop='description articleBody'>
+<p>It's been quite a while since the last post - real life has unfortunately rather dominated things recently and will probably continue to do so for quite a while. But I'm still tinkering with the planets when I can.</p><p>I've been working on refining the river simulation at the regional level, in particular making springs a bit more realistic. These are little rivers that flow into the main rivers, delivering the additional flow that the main rivers pick up in each tile. Previously, they were just random. But I thought it would make more sense if I could space them out a little so they flow into the main rivers in a more realistic way. To do this, I create imaginary zones around the rivers and start streams at the edges of these zones, spaced a bit from each other. That looks something like this:</p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEi4_O9klrcQ4kiAIz8TOSV6Bad0eBRPJ-DR-TIXyxcp7zGayallMFS52Jf1tKv44i6liNOPTngHS34E0k1De-5QikS2fCnQwH-jfE_VPkBWNhIFotUQFhAcC_dxl5gC5VZkLdEv_vUV9x2wNe5kqR8C_0B7ntJLdf5hZgS8N9svOAjrd8LJI4DKFfxm59MWrJlSS1vfpg" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="839" data-original-width="1067" height="504" src="https://blogger.googleusercontent.com/img/a/AVvXsEi4_O9klrcQ4kiAIz8TOSV6Bad0eBRPJ-DR-TIXyxcp7zGayallMFS52Jf1tKv44i6liNOPTngHS34E0k1De-5QikS2fCnQwH-jfE_VPkBWNhIFotUQFhAcC_dxl5gC5VZkLdEv_vUV9x2wNe5kqR8C_0B7ntJLdf5hZgS8N9svOAjrd8LJI4DKFfxm59MWrJlSS1vfpg=w640-h504" width="640" /></a></div><br />All the rivers and springs here are shown the same shade, so it looks a bit overwhelming, but you can see in the more isolated sections how the springs flows nicely into their rivers. (The pink bit is a river valley.)<p></p><p>I've also enhanced the way that all rivers, including springs, carve the land beneath them, especially around mountains. That gives us pleasingly rugged landscapes like this:</p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEgoMB61mr5ORScBabfw5j_I8BRp27qfeokQdOkVd_jCjYTRBXIL-w0OAclR78Aqdm4vNbJX2Xbn24tO9sAmLZvvmuavmjHNUZXJ4g-i65YSe4eLBcyyVwI3-r8MjhXAtfL1RzwByaOfdZ23bhO_VP3Vz4CoVCg6KSKaYR0--vBxHwUE3IMPvy_Do12lV_exEACKrWTFNA" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="896" data-original-width="1240" height="462" src="https://blogger.googleusercontent.com/img/a/AVvXsEgoMB61mr5ORScBabfw5j_I8BRp27qfeokQdOkVd_jCjYTRBXIL-w0OAclR78Aqdm4vNbJX2Xbn24tO9sAmLZvvmuavmjHNUZXJ4g-i65YSe4eLBcyyVwI3-r8MjhXAtfL1RzwByaOfdZ23bhO_VP3Vz4CoVCg6KSKaYR0--vBxHwUE3IMPvy_Do12lV_exEACKrWTFNA=w640-h462" width="640" /></a></div><br />There is still a lot of ironing out to do with this. I am thinking of implementing a simple hydrolic erosion system so that the shapes of the mountains interact more meaningfully with the valleys carved out by the rivers. That might mean I can make the mountains themselves a bit simpler, as the rivers will be doing more of the work of making the highland areas crinklier.<p></p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/06943966639483256507' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' title='author profile'>
+<span itemprop='name'>JonathanCR</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+at
+<meta content='https://undiscoveredworlds.blogspot.com/2025/12/springs-and-valleys.html' itemprop='url'/>
+<a class='timestamp-link' href='https://undiscoveredworlds.blogspot.com/2025/12/springs-and-valleys.html' rel='bookmark' title='permanent link'><abbr class='published' itemprop='datePublished' title='2025-12-22T07:50:00-08:00'>7:50&#8239;AM</abbr></a>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://undiscoveredworlds.blogspot.com/2025/12/springs-and-valleys.html#comment-form' onclick=''>
+2 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1492763519'>
+<a href='https://www.blogger.com/post-edit.g?blogID=2366066911065828644&postID=1576106705590931638&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/2366066911065828644/1576106705590931638?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/2366066911065828644/1576106705590931638?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/2366066911065828644/1576106705590931638?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/2366066911065828644/1576106705590931638?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/2366066911065828644/1576106705590931638?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>Saturday, July 12, 2025</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/a/AVvXsEjZQ-YL6e3-9vlBw8jv0Rh0N5ZtcmmFJcWpBIT_aaKU6Z4VSMPSpKMmD3J9M8krPa4__4MXr743WOTkOVkXnRoWD1p7KlN-OgsThG2I20PMNZq8bjmOHqzTfYF2fY5J_PG_oe9W1s53RwnbKyyUZU-jeZGehK6Ihmwsp0wTOVoAth8U5PuvXXFG9foZNHhGDonPV9K9CA=w640-h400' itemprop='image_url'/>
+<meta content='2366066911065828644' itemprop='blogId'/>
+<meta content='6882039095402724501' itemprop='postId'/>
+<a name='6882039095402724501'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://undiscoveredworlds.blogspot.com/2025/07/rivers-again.html'>Rivers again</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-6882039095402724501' itemprop='description articleBody'>
+<p>Just a quick update to show that things are moving. The process of converting all of the regional-level generation to the new spherical planets continues, though a lot more slowly than I'd like. This is partly because of dealing with the roundness, but also because I'm trying to improve the routines as I go and (crucially) speed them up wherever possible. Speed is more important than it was with the old version, because the engine needs to be able to generate and place regional areas on the globe in real-time as the user moves around.</p><p>Anyway, I've more or less got rivers and lakes working, which has been as difficult as ever. But I think the rivers are looking quite reasonable:</p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEjZQ-YL6e3-9vlBw8jv0Rh0N5ZtcmmFJcWpBIT_aaKU6Z4VSMPSpKMmD3J9M8krPa4__4MXr743WOTkOVkXnRoWD1p7KlN-OgsThG2I20PMNZq8bjmOHqzTfYF2fY5J_PG_oe9W1s53RwnbKyyUZU-jeZGehK6Ihmwsp0wTOVoAth8U5PuvXXFG9foZNHhGDonPV9K9CA" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="878" data-original-width="1404" height="400" src="https://blogger.googleusercontent.com/img/a/AVvXsEjZQ-YL6e3-9vlBw8jv0Rh0N5ZtcmmFJcWpBIT_aaKU6Z4VSMPSpKMmD3J9M8krPa4__4MXr743WOTkOVkXnRoWD1p7KlN-OgsThG2I20PMNZq8bjmOHqzTfYF2fY5J_PG_oe9W1s53RwnbKyyUZU-jeZGehK6Ihmwsp0wTOVoAth8U5PuvXXFG9foZNHhGDonPV9K9CA=w640-h400" width="640" /></a></div><br />I've also found a way to do rift lakes a lot more simply than before. I've adapted <a href="https://undiscoveredworlds.blogspot.com/2023/02/water-and-sand.html">my approach to non-rift large lakes</a>. The idea is this: create an elevation map where all the seed heights (at the corners of the tiles) are above a certain elevation, and where all points where a large river runs through what will be rift lakes are well below that elevation. Diamond-square it, and then treat all areas that end up below that elevation as templates for rift lakes. That gives results like this:<p></p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEgcczdoFxhrHmMbkLgFP2TeLlGoIxF8GwDgVhRpUZhu_vvE7-3pXThHYSNa103W-Ja6xdW4Ybih4dArXNUBrb3LzKSTF-KSC22sSDRBITHjbAgV_nYfBgAKV5wRp-t-RpWB_2W2eseV1YuzKLAtYFHPRi4UjYJZlfSx7Yy9C9psUuWYeC88jrcA2NzEo_XymYpbgLWGzg" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="872" data-original-width="1665" height="336" src="https://blogger.googleusercontent.com/img/a/AVvXsEgcczdoFxhrHmMbkLgFP2TeLlGoIxF8GwDgVhRpUZhu_vvE7-3pXThHYSNa103W-Ja6xdW4Ybih4dArXNUBrb3LzKSTF-KSC22sSDRBITHjbAgV_nYfBgAKV5wRp-t-RpWB_2W2eseV1YuzKLAtYFHPRi4UjYJZlfSx7Yy9C9psUuWYeC88jrcA2NzEo_XymYpbgLWGzg=w640-h336" width="640" /></a></div><br />As always, there are still lots of bugs to iron out. And I haven't been able to get&nbsp;<a href="https://undiscoveredworlds.blogspot.com/2019/06/delta-blues.html">deltas</a>&nbsp;to work at all on the spherical maps, so I'm going to have to rethink those. But it's coming on!<p></p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/06943966639483256507' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' title='author profile'>
+<span itemprop='name'>JonathanCR</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+at
+<meta content='https://undiscoveredworlds.blogspot.com/2025/07/rivers-again.html' itemprop='url'/>
+<a class='timestamp-link' href='https://undiscoveredworlds.blogspot.com/2025/07/rivers-again.html' rel='bookmark' title='permanent link'><abbr class='published' itemprop='datePublished' title='2025-07-12T12:25:00-07:00'>12:25&#8239;PM</abbr></a>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://undiscoveredworlds.blogspot.com/2025/07/rivers-again.html#comment-form' onclick=''>
+1 comment:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1492763519'>
+<a href='https://www.blogger.com/post-edit.g?blogID=2366066911065828644&postID=6882039095402724501&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/2366066911065828644/6882039095402724501?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/2366066911065828644/6882039095402724501?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/2366066911065828644/6882039095402724501?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/2366066911065828644/6882039095402724501?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/2366066911065828644/6882039095402724501?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>Monday, April 14, 2025</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/a/AVvXsEhO0lMQgyUgcDdqNuSFZsEGL7-MoS3kYK6HKrVsmxngikMLRqJ2w4ClLWE83jTC5gUTvS-XF32x0AzFs6zTDW0_TprcZIeJtHW0KGSQH9rcyN5VBWsfUzTFJGqL-o7U5mDs8qW6EPPEpro-VqTUsRVG-JS2KT2Hiy5uI4wnENN5l_9n25874DhM2gxlikYtL0Cz8PZ6CQ=w640-h336' itemprop='image_url'/>
+<meta content='2366066911065828644' itemprop='blogId'/>
+<meta content='5450058790396488392' itemprop='postId'/>
+<a name='5450058790396488392'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://undiscoveredworlds.blogspot.com/2025/04/improving-river-simulation.html'>Improving river simulation</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-5450058790396488392' itemprop='description articleBody'>
+<p>I'm continuing with the process of converting the old region-drawing functions into the new globular context, and refactoring and improving them where possible.</p><p>While doing this I decided that the old way of tracking river flow wasn't accurate enough. At the moment, UW stores the January and July temperature and rainfall for every point on the global map. When needed, it can calculate the temperature and rainfall for other months by extrapolating them from that stored information (along with other relevant information such as the planet's obliquity, eccentricity, and so on). So far I've been doing the same thing with river flow: for every global cell, the program stores how much water is flowing in January and in July. The problem is that it's not possible to extrapolate the information for the other months from this information. This is because river flow is determined by more than just information about that point on the map. The water comes from elsewhere, and quite different climactic conditions might prevail in those other places. So we can't say (for example) that because there's less rain in March than in October there should be less river flow, because perhaps that isn't true of the place where most of the water is coming from.</p><p>So I've updated the program to track and store river flow for all twelve months. When the rivers are calculated, it goes through every cell on the globe and calculates how much water will be flowing for every month, and then adds that, month by month, to every downstream cell from that point. This means that the variation in flow can be shown quite accurately.</p><p>Here, for example, is a world with a very long river that travels through mostly desert and tundra:</p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEhO0lMQgyUgcDdqNuSFZsEGL7-MoS3kYK6HKrVsmxngikMLRqJ2w4ClLWE83jTC5gUTvS-XF32x0AzFs6zTDW0_TprcZIeJtHW0KGSQH9rcyN5VBWsfUzTFJGqL-o7U5mDs8qW6EPPEpro-VqTUsRVG-JS2KT2Hiy5uI4wnENN5l_9n25874DhM2gxlikYtL0Cz8PZ6CQ" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="898" data-original-width="1708" height="336" src="https://blogger.googleusercontent.com/img/a/AVvXsEhO0lMQgyUgcDdqNuSFZsEGL7-MoS3kYK6HKrVsmxngikMLRqJ2w4ClLWE83jTC5gUTvS-XF32x0AzFs6zTDW0_TprcZIeJtHW0KGSQH9rcyN5VBWsfUzTFJGqL-o7U5mDs8qW6EPPEpro-VqTUsRVG-JS2KT2Hiy5uI4wnENN5l_9n25874DhM2gxlikYtL0Cz8PZ6CQ=w640-h336" width="640" /></a></div><br />(I've removed the clouds so it's easier to see.)<p></p><p>The information in the graphs to the top right are for a point on this river roughly in the middle of the image, where it passes through a pretty cold desert. There's significant variation in temperature, and no precipitation at all, but the river has a roughly constant flow throughout the year because its sources, far to the north, are in places with fairly even rainfall throughout the year.</p><p>Now compare this image:</p><p><br /></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEg8Twa3BAjY9zsgPNj738gMI7Afe-fBD5GZPrs-42qNcpeadg7qG5GPcsja9zZrgqQ1EH3Dr6PaL16U9FRXhtnJFyfianYPcfDFBnt2z4lxN--1wwMnJOioAsK_qzjvZPz1AWEROwW7b8pK7pLcDimFAdJPac9drPtzxif3ifL_HJMyJP5AsYoO9Ll7EYK9WYE19JuM0w" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="898" data-original-width="1717" height="334" src="https://blogger.googleusercontent.com/img/a/AVvXsEg8Twa3BAjY9zsgPNj738gMI7Afe-fBD5GZPrs-42qNcpeadg7qG5GPcsja9zZrgqQ1EH3Dr6PaL16U9FRXhtnJFyfianYPcfDFBnt2z4lxN--1wwMnJOioAsK_qzjvZPz1AWEROwW7b8pK7pLcDimFAdJPac9drPtzxif3ifL_HJMyJP5AsYoO9Ll7EYK9WYE19JuM0w=w640-h334" width="640" /></a></div><br /><p></p><p>You can see another large river which joins the first one near its southernmost point, in a darker area that indicates extensive wetlands. This river has its sources further south in the tundra and arctic mountains to the bottom right of the image. The graphs here are for a point on this new river near where it joins the first one. The temperatures and rainfall are similar to the previous one, but here you can see extreme variation in river flow: none at all for much of the year, and then a deluge in the brief summer as the snow melts in the sources of the river far to the southeast.</p><p>And, finally, we have this image:</p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEjl_DaYkhyQ-NHeeXAE_gRLsla5rNUKUhzEy30c7mkCKtxUpS0OmItjfMQP5oar99X9aL-TI6chHb33yH3foKr9e5JQCip36zhL1vhS1fVKaAoxsmKk5RtMDgNiNORiFLNEkd_3ta9xO1Z4EFvX6qWMCrolLXEAVI2LJgeKRXOELA26f55UF0N-Dxh2vJ7nnbBQbFHG7A" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="905" data-original-width="1727" height="336" src="https://blogger.googleusercontent.com/img/a/AVvXsEjl_DaYkhyQ-NHeeXAE_gRLsla5rNUKUhzEy30c7mkCKtxUpS0OmItjfMQP5oar99X9aL-TI6chHb33yH3foKr9e5JQCip36zhL1vhS1fVKaAoxsmKk5RtMDgNiNORiFLNEkd_3ta9xO1Z4EFvX6qWMCrolLXEAVI2LJgeKRXOELA26f55UF0N-Dxh2vJ7nnbBQbFHG7A=w640-h336" width="640" /></a></div><br />This shows information for a point on the river near its mouth. Here, there is a bit more rainfall (not much!), but you can see that the variation in flow of the river follows an opposite pattern. For most of the year the river is moderately sized. This is the same flow that we saw in the first image. Then in the summer the river floods extensively, thanks to the meltwater coming from the second river that joined this one.<p></p><p>Since UW now displays&nbsp;<a href="https://undiscoveredworlds.blogspot.com/2024/02/the-changing-of-seasons.html">variation in the seasons</a>, the plan is that the sizes of rivers at the regional level will be shown dynamically, so you can see them swell and shrink as you move from month to month. Now that the program is storing flow information for every month, rivers like the one above should show this kind of variation in a way that adds a bit of believability to the simulation.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/06943966639483256507' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' title='author profile'>
+<span itemprop='name'>JonathanCR</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+at
+<meta content='https://undiscoveredworlds.blogspot.com/2025/04/improving-river-simulation.html' itemprop='url'/>
+<a class='timestamp-link' href='https://undiscoveredworlds.blogspot.com/2025/04/improving-river-simulation.html' rel='bookmark' title='permanent link'><abbr class='published' itemprop='datePublished' title='2025-04-14T10:13:00-07:00'>10:13&#8239;AM</abbr></a>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://undiscoveredworlds.blogspot.com/2025/04/improving-river-simulation.html#comment-form' onclick=''>
+No comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1492763519'>
+<a href='https://www.blogger.com/post-edit.g?blogID=2366066911065828644&postID=5450058790396488392&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/2366066911065828644/5450058790396488392?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/2366066911065828644/5450058790396488392?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/2366066911065828644/5450058790396488392?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/2366066911065828644/5450058790396488392?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/2366066911065828644/5450058790396488392?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>Thursday, February 13, 2025</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/a/AVvXsEgGMeylEqFkFxxANZMn2DKf42-E9HBRsVYEmEe6Y5_Ewuv2bsvJbEbfTJ0OPvQAHNQoh7EoOARHQ4AO2gNpoCPLHh6WEL2zg0_lBADfWnjFyCgLehlt6xkuopN5WlvjC4S9lY9x7773o2lquxSB9KFv46_5XQbloWbuOCCQ2GP5-jomMcZur8ykPti3f39fAUlabSDeeg=w640-h330' itemprop='image_url'/>
+<meta content='2366066911065828644' itemprop='blogId'/>
+<meta content='2227726705507224955' itemprop='postId'/>
+<a name='2227726705507224955'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://undiscoveredworlds.blogspot.com/2025/02/zoom.html'>Zoom!</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-2227726705507224955' itemprop='description articleBody'>
+<p>It's been quite a while since the last update. This is partly because there has been even more RL than usual to deal with, and partly because creating regional-level detail on spherical planets is hard!</p><p>To recap, in the previous version of Undiscovered Worlds you could view a world map, and then click on a point on that map to bring up a regional map, in much higher detail. The program creates the regional map afresh every time you visit it, but procedurally, so it's always the same. This creates the illusion of a vast and highly detailed world. But of course only one regional map is displayed at any time.</p><p>With the new version, we want to display regional maps directly on the globe. So instead of having separate global and regional displays, we just have a single display that shows the global images if you're far away and the regional ones if you're zoomed in, fading neatly between them. This means displaying multiple regional images at a time, since the user might be only halfway zoomed in and therefore able to see several at once. It also means being able to dynamically create the regional images as the user moves around, ideally without any gaps or pauses.</p><p>Well, I've got the basics of the system up and running. Although the new regions are 2D, like the old ones, it's still quite a lot of work to translate the generation functions given that they're now extrapolating information from a 3D global map rather than a 2D one. Along the way I'm trying to refactor the functions to be as efficient as possible, since speed is now even more important than it was before. So far I've done just the basic elevation with mountains, and rainfall and temperature. No lakes&nbsp; or rivers or anything else fancy yet, but it's enough to give a pretty good idea of how it all works:</p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEgGMeylEqFkFxxANZMn2DKf42-E9HBRsVYEmEe6Y5_Ewuv2bsvJbEbfTJ0OPvQAHNQoh7EoOARHQ4AO2gNpoCPLHh6WEL2zg0_lBADfWnjFyCgLehlt6xkuopN5WlvjC4S9lY9x7773o2lquxSB9KFv46_5XQbloWbuOCCQ2GP5-jomMcZur8ykPti3f39fAUlabSDeeg" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="817" data-original-width="1589" height="330" src="https://blogger.googleusercontent.com/img/a/AVvXsEgGMeylEqFkFxxANZMn2DKf42-E9HBRsVYEmEe6Y5_Ewuv2bsvJbEbfTJ0OPvQAHNQoh7EoOARHQ4AO2gNpoCPLHh6WEL2zg0_lBADfWnjFyCgLehlt6xkuopN5WlvjC4S9lY9x7773o2lquxSB9KFv46_5XQbloWbuOCCQ2GP5-jomMcZur8ykPti3f39fAUlabSDeeg=w640-h330" width="640" /></a></div><br />That's several regional areas all being displayed at once. Here's a video of the zoom (though it's a bit blurry!):<p></p><p></p><div class="separator" style="clear: both; text-align: center;"><div class="separator" style="clear: both; text-align: center;"><div class="separator" style="clear: both; text-align: center;"><div class="separator" style="clear: both; text-align: center;"><div class="separator" style="clear: both; text-align: center;"><div class="separator" style="clear: both; text-align: center;"><iframe allowfullscreen="allowfullscreen" class="b-hbp-video b-uploaded" frameborder="0" height="266" id="BLOGGER-video-89cca5ac885d3002-922" mozallowfullscreen="mozallowfullscreen" src="https://www.blogger.com/video.g?token=AD6v5dwc7TAiGuKSNeOI2HsEjA87fqySmPv25UVpMf83tcnoSwTgcPLZbzdBNvUXU9BxAl1MVi5UHd9AB2bhwG3oHMv5KL8ss-jVUboTTKm1qHkjPhWQe1X8l-bgom-DhNNe-9iZlQ&amp;origin=undiscoveredworlds.blogspot.com" webkitallowfullscreen="webkitallowfullscreen" width="320"></iframe></div></div></div></div></div></div><p>There are still a lot of bugs, as well as all of the other features to add, so it will be a while before this is done, but progress is being made!</p><br /><p></p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/06943966639483256507' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' title='author profile'>
+<span itemprop='name'>JonathanCR</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+at
+<meta content='https://undiscoveredworlds.blogspot.com/2025/02/zoom.html' itemprop='url'/>
+<a class='timestamp-link' href='https://undiscoveredworlds.blogspot.com/2025/02/zoom.html' rel='bookmark' title='permanent link'><abbr class='published' itemprop='datePublished' title='2025-02-13T08:52:00-08:00'>8:52&#8239;AM</abbr></a>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://undiscoveredworlds.blogspot.com/2025/02/zoom.html#comment-form' onclick=''>
+No comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1492763519'>
+<a href='https://www.blogger.com/post-edit.g?blogID=2366066911065828644&postID=2227726705507224955&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/2366066911065828644/2227726705507224955?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/2366066911065828644/2227726705507224955?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/2366066911065828644/2227726705507224955?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/2366066911065828644/2227726705507224955?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/2366066911065828644/2227726705507224955?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>Sunday, September 8, 2024</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/a/AVvXsEgyjsHyJ0P_SK_qVeRVo-J6o20O4653Wa4G7fQYjwyiSDnL_KF2bJCUh_vzTTx46CeXUw2ShPA80pbb4JBPaJCdKTYTQCvxCbk68jxpuBFtHC6Sqfxj5vT1HOKn39T1FlTekudaQNDa2lqTFtIQXXmyXd3S0IHlFo9N_gAnHKqqzQL1u1TJntBcHUzNCAsgN6EL6W26UA=w640-h396' itemprop='image_url'/>
+<meta content='2366066911065828644' itemprop='blogId'/>
+<meta content='3649430081096510085' itemprop='postId'/>
+<a name='3649430081096510085'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://undiscoveredworlds.blogspot.com/2024/09/alpha-update.html'>Alpha update</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-3649430081096510085' itemprop='description articleBody'>
+<p>Since the program is now running in a mostly stable way, I decided this might be a good time to update the code on github. It's definitely not ready for a proper release so I've not uploaded a built executable, but some people might like to have a look at how it's working. So consider this a sort of alpha preview.</p><p>It's uploaded <a href="https://github.com/JonathanCRH/Undiscovered_Worlds">here</a>. The previous version of Undiscovered Worlds, with flat maps, is now Undiscovered Worlds Classic and can be found <a href="https://github.com/JonathanCRH/Undiscovered_Worlds_Classic">here</a>, including the executable and instructions.</p><p>You don't get <a href="https://undiscoveredworlds.blogspot.com/2024/07/sprucing-up.html">the jazzed-up GUI</a> though, because those are changes I've made directly to the ImGui code, so I can't really upload them as part of this project.</p><p></p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEgyjsHyJ0P_SK_qVeRVo-J6o20O4653Wa4G7fQYjwyiSDnL_KF2bJCUh_vzTTx46CeXUw2ShPA80pbb4JBPaJCdKTYTQCvxCbk68jxpuBFtHC6Sqfxj5vT1HOKn39T1FlTekudaQNDa2lqTFtIQXXmyXd3S0IHlFo9N_gAnHKqqzQL1u1TJntBcHUzNCAsgN6EL6W26UA" style="margin-left: 1em; margin-right: 1em;"><img alt="" data-original-height="723" data-original-width="1167" height="396" src="https://blogger.googleusercontent.com/img/a/AVvXsEgyjsHyJ0P_SK_qVeRVo-J6o20O4653Wa4G7fQYjwyiSDnL_KF2bJCUh_vzTTx46CeXUw2ShPA80pbb4JBPaJCdKTYTQCvxCbk68jxpuBFtHC6Sqfxj5vT1HOKn39T1FlTekudaQNDa2lqTFtIQXXmyXd3S0IHlFo9N_gAnHKqqzQL1u1TJntBcHUzNCAsgN6EL6W26UA=w640-h396" width="640" /></a></div><br /><br /><p></p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/06943966639483256507' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' title='author profile'>
+<span itemprop='name'>JonathanCR</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+at
+<meta content='https://undiscoveredworlds.blogspot.com/2024/09/alpha-update.html' itemprop='url'/>
+<a class='timestamp-link' href='https://undiscoveredworlds.blogspot.com/2024/09/alpha-update.html' rel='bookmark' title='permanent link'><abbr class='published' itemprop='datePublished' title='2024-09-08T06:17:00-07:00'>6:17&#8239;AM</abbr></a>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://undiscoveredworlds.blogspot.com/2024/09/alpha-update.html#comment-form' onclick=''>
+8 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1492763519'>
+<a href='https://www.blogger.com/post-edit.g?blogID=2366066911065828644&postID=3649430081096510085&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/2366066911065828644/3649430081096510085?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/2366066911065828644/3649430081096510085?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/2366066911065828644/3649430081096510085?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/2366066911065828644/3649430081096510085?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/2366066911065828644/3649430081096510085?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>Tuesday, September 3, 2024</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='2366066911065828644' itemprop='blogId'/>
+<meta content='6949668031744700621' itemprop='postId'/>
+<a name='6949668031744700621'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://undiscoveredworlds.blogspot.com/2024/09/parrots-everywhere.html'>Parrots everywhere</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-6949668031744700621' itemprop='description articleBody'>
+My spherical worlds are mostly working pretty well now (although for some reason I haven't been able to make&nbsp;<a href="https://undiscoveredworlds.blogspot.com/2019/06/delta-blues.html">river deltas</a>&nbsp;work on them - I don't know why). So it's time to try to get <a href="https://undiscoveredworlds.blogspot.com/2019/02/zooming-in-promise-and-problems-of.html">regional-level maps</a> working with these worlds.<div><br /></div><div>As I've explained before, this will work differently from the original, flat-world version of UW. In that version you could view the global map, select a point on it, and zoom in to see the regional map of that part of the world, in a separate screen. But this wouldn't work very well for a spherical world, where we will instead display regional maps directly on the globe itself. As you zoom in, the details of the regional maps will become visible. So it should all operate seamlessly. That's the theory anyway!</div><div><br /></div><div>This means we need the ability to generate and display multiple regional maps at once. It's not possible to store regional-scale information for the entire planet, since a large world has 16 x 16 regions on each face, making 1,536 regions in all. We can store only a fraction of these at once. So what we need is a system whereby the program can dynamically create new regions as the user moves around the world, deleting them when they're no longer visible.</div><div><br /></div><div>After many false starts I've got the basics of this system up and running. We have a stable of threads dedicated to generating regions and drawing their maps. As the user views the globe, these threads work in the background to create regions roughly where the user is looking, with unused ones being discarded. Meanwhile, the main thread displays the regional textures where they exist, and the lower-resolution global textures where they do not. This way, if the user is zoomed in enough to make out details at the regional scale, they should be able to see only regional textures visible on the screen.</div><div><br /></div><div>Now I haven't yet started translating the actual region creation functions so that they work with spherical worlds, because I wanted to get this system up and running first and then plug in the region creation functions as I convert them. So at the moment the region creating threads are just applying a placeholder texture (of parrots, because why not). But here is a pretty rough-and-ready (and somewhat nausea-inducing) video showing the system in action.</div><div><br /></div><div><div class="separator" style="clear: both; text-align: center;"><iframe allowfullscreen="allowfullscreen" class="b-hbp-video b-uploaded" frameborder="0" height="266" id="BLOGGER-video-0b369d61012080fb-9693" mozallowfullscreen="mozallowfullscreen" src="https://www.blogger.com/video.g?token=AD6v5dxpxFJ7yKcpMEFQHUopbv43Uiz1aNpaZIaQjPktNZsa-sBVrhpyNCv-D6vBeZphjTDYamyknN1ZueqsZnrMw0JGmTBCqBnKKpx5VgDR8VZjI61er_M9TcLIw-zZLjciYenrygY&amp;origin=undiscoveredworlds.blogspot.com" webkitallowfullscreen="webkitallowfullscreen" width="320"></iframe></div><br /></div><div>As you can see, as we move around the planet (or rotate the planet itself) the more distant regions are deleted and replaced with closer ones. If you zoom in closely, it creates the illusion that the entire world is covered with nothing but parrot images, because you can't see the edge of the patch of textures.<br /><br /></div><div><div>Now all I need to do is to convert the existing region-creation functions from the old version of UW. For the most part this should (I hope) involve changing them so they take their raw data from the spherical world object instead of a flat one. This will be tricky at the edges of faces, because the regions as generated are a bit larger than what you see. This is because some elements of the tiles that compose the regions overlap from tile to tile, so when we generate a region we need to generate the tiles along the edges of its neighbouring regions, in case anything from them overlaps onto our region. In a flat world this is fine, but here we're going to have regions along the edges of faces of the <a href="https://undiscoveredworlds.blogspot.com/2023/04/cubular-balls.html">cubesphere</a>, which means we have to take into account the fact that tiles from the next face along might be rotated relative to the active face, and that complicates matters.</div><div><br /></div></div><div>That probably makes very little sense. Still, I'm glad to have the framework for regions set up now, so I can focus on getting back to map generation...</div>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/06943966639483256507' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' title='author profile'>
+<span itemprop='name'>JonathanCR</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+at
+<meta content='https://undiscoveredworlds.blogspot.com/2024/09/parrots-everywhere.html' itemprop='url'/>
+<a class='timestamp-link' href='https://undiscoveredworlds.blogspot.com/2024/09/parrots-everywhere.html' rel='bookmark' title='permanent link'><abbr class='published' itemprop='datePublished' title='2024-09-03T05:13:00-07:00'>5:13&#8239;AM</abbr></a>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://undiscoveredworlds.blogspot.com/2024/09/parrots-everywhere.html#comment-form' onclick=''>
+5 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1492763519'>
+<a href='https://www.blogger.com/post-edit.g?blogID=2366066911065828644&postID=6949668031744700621&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/2366066911065828644/6949668031744700621?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/2366066911065828644/6949668031744700621?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/2366066911065828644/6949668031744700621?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/2366066911065828644/6949668031744700621?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/2366066911065828644/6949668031744700621?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+        </div></div>
+      
+</div>
+<div class='blog-pager' id='blog-pager'>
+<span id='blog-pager-older-link'>
+<a class='blog-pager-older-link' href='https://undiscoveredworlds.blogspot.com/search?updated-max=2024-09-03T05:13:00-07:00&amp;max-results=7' id='Blog1_blog-pager-older-link' title='Older Posts'>Older Posts</a>
+</span>
+<a class='home-link' href='https://undiscoveredworlds.blogspot.com/'>Home</a>
+</div>
+<div class='clear'></div>
+<div class='blog-feeds'>
+<div class='feed-links'>
+Subscribe to:
+<a class='feed-link' href='https://undiscoveredworlds.blogspot.com/feeds/posts/default' target='_blank' type='application/atom+xml'>Posts (Atom)</a>
+</div>
+</div>
+</div></div>
+</div>
+</div>
+<div class='column-left-outer'>
+<div class='column-left-inner'>
+<aside>
+</aside>
+</div>
+</div>
+<div class='column-right-outer'>
+<div class='column-right-inner'>
+<aside>
+<div class='sidebar section' id='sidebar-right-1'><div class='widget Profile' data-version='1' id='Profile1'>
+<h2>About Me</h2>
+<div class='widget-content'>
+<a href='https://www.blogger.com/profile/06943966639483256507'><img alt='My photo' class='profile-img' height='80' src='//blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhKT8WfAFa_IAhreHc8851dTi8OqJtnSbrTmrk0Ih16WO-WN-JmtecV0VGsJH-tV56lVRZ2oKPyYokPeO0Q_gFx5YDiMhJ_Rl7zWaCLOPbd9ZXp2rjZnCIt9QZYXzBuG6jisP8/s1600/fantasy-planet-art.jpg' width='80'/></a>
+<dl class='profile-datablock'>
+<dt class='profile-data'>
+<a class='profile-name-link g-profile' href='https://www.blogger.com/profile/06943966639483256507' rel='author' style='background-image: url(//www.blogger.com/img/logo-16.png);'>
+JonathanCR
+</a>
+</dt>
+</dl>
+<a class='profile-link' href='https://www.blogger.com/profile/06943966639483256507' rel='author'>View my complete profile</a>
+<div class='clear'></div>
+</div>
+</div><div class='widget BlogArchive' data-version='1' id='BlogArchive1'>
+<h2>Blog Archive</h2>
+<div class='widget-content'>
+<div id='ArchiveList'>
+<div id='BlogArchive1_ArchiveList'>
+<ul class='hierarchy'>
+<li class='archivedate expanded'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy toggle-open'>
+
+        &#9660;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2026/'>
+2026
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+<ul class='hierarchy'>
+<li class='archivedate expanded'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy toggle-open'>
+
+        &#9660;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2026/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+<ul class='posts'>
+<li><a href='https://undiscoveredworlds.blogspot.com/2026/11/regional-progress.html'>Regional progress</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2025/'>
+2025
+</a>
+<span class='post-count' dir='ltr'>(4)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2025/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2025/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2025/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2025/02/'>
+February
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2024/'>
+2024
+</a>
+<span class='post-count' dir='ltr'>(6)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2024/09/'>
+September
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2024/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2024/05/'>
+May
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2024/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2024/02/'>
+February
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/'>
+2023
+</a>
+<span class='post-count' dir='ltr'>(10)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/09/'>
+September
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/02/'>
+February
+</a>
+<span class='post-count' dir='ltr'>(3)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2023/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2022/'>
+2022
+</a>
+<span class='post-count' dir='ltr'>(8)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2022/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2022/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2022/08/'>
+August
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2022/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2022/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2022/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/'>
+2021
+</a>
+<span class='post-count' dir='ltr'>(11)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/10/'>
+October
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/08/'>
+August
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2021/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/'>
+2020
+</a>
+<span class='post-count' dir='ltr'>(8)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/09/'>
+September
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/05/'>
+May
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2020/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/'>
+2019
+</a>
+<span class='post-count' dir='ltr'>(33)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/10/'>
+October
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/05/'>
+May
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(6)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/02/'>
+February
+</a>
+<span class='post-count' dir='ltr'>(17)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://undiscoveredworlds.blogspot.com/2019/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(4)</span>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<div class='clear'></div>
+</div>
+</div><div class='widget Subscribe' data-version='1' id='Subscribe1'>
+<div style='white-space:nowrap'>
+<h2 class='title'>Subscribe To</h2>
+<div class='widget-content'>
+<div class='subscribe-wrapper subscribe-type-POST'>
+<div class='subscribe expanded subscribe-type-POST' id='SW_READER_LIST_Subscribe1POST' style='display:none;'>
+<div class='top'>
+<span class='inner' onclick='return(_SW_toggleReaderList(event, "Subscribe1POST"));'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+Posts
+</span>
+<div class='feed-reader-links'>
+<a class='feed-reader-link' href='https://www.netvibes.com/subscribe.php?url=https%3A%2F%2Fundiscoveredworlds.blogspot.com%2Ffeeds%2Fposts%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-netvibes.png'/>
+</a>
+<a class='feed-reader-link' href='https://add.my.yahoo.com/content?url=https%3A%2F%2Fundiscoveredworlds.blogspot.com%2Ffeeds%2Fposts%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-yahoo.png'/>
+</a>
+<a class='feed-reader-link' href='https://undiscoveredworlds.blogspot.com/feeds/posts/default' target='_blank'>
+<img align='absmiddle' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+                  Atom
+                </a>
+</div>
+</div>
+<div class='bottom'></div>
+</div>
+<div class='subscribe' id='SW_READER_LIST_CLOSED_Subscribe1POST' onclick='return(_SW_toggleReaderList(event, "Subscribe1POST"));'>
+<div class='top'>
+<span class='inner'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<span onclick='return(_SW_toggleReaderList(event, "Subscribe1POST"));'>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+Posts
+</span>
+</span>
+</div>
+<div class='bottom'></div>
+</div>
+</div>
+<div class='subscribe-wrapper subscribe-type-COMMENT'>
+<div class='subscribe expanded subscribe-type-COMMENT' id='SW_READER_LIST_Subscribe1COMMENT' style='display:none;'>
+<div class='top'>
+<span class='inner' onclick='return(_SW_toggleReaderList(event, "Subscribe1COMMENT"));'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+All Comments
+</span>
+<div class='feed-reader-links'>
+<a class='feed-reader-link' href='https://www.netvibes.com/subscribe.php?url=https%3A%2F%2Fundiscoveredworlds.blogspot.com%2Ffeeds%2Fcomments%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-netvibes.png'/>
+</a>
+<a class='feed-reader-link' href='https://add.my.yahoo.com/content?url=https%3A%2F%2Fundiscoveredworlds.blogspot.com%2Ffeeds%2Fcomments%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-yahoo.png'/>
+</a>
+<a class='feed-reader-link' href='https://undiscoveredworlds.blogspot.com/feeds/comments/default' target='_blank'>
+<img align='absmiddle' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+                  Atom
+                </a>
+</div>
+</div>
+<div class='bottom'></div>
+</div>
+<div class='subscribe' id='SW_READER_LIST_CLOSED_Subscribe1COMMENT' onclick='return(_SW_toggleReaderList(event, "Subscribe1COMMENT"));'>
+<div class='top'>
+<span class='inner'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<span onclick='return(_SW_toggleReaderList(event, "Subscribe1COMMENT"));'>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+All Comments
+</span>
+</span>
+</div>
+<div class='bottom'></div>
+</div>
+</div>
+<div style='clear:both'></div>
+</div>
+</div>
+<div class='clear'></div>
+</div></div>
+</aside>
+</div>
+</div>
+</div>
+<div style='clear: both'></div>
+<!-- columns -->
+</div>
+<!-- main -->
+</div>
+</div>
+<div class='main-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<footer>
+<div class='footer-outer'>
+<div class='footer-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left footer-fauxborder-left'>
+<div class='fauxborder-right footer-fauxborder-right'></div>
+<div class='region-inner footer-inner'>
+<div class='foot no-items section' id='footer-1'></div>
+<table border='0' cellpadding='0' cellspacing='0' class='section-columns columns-2'>
+<tbody>
+<tr>
+<td class='first columns-cell'>
+<div class='foot no-items section' id='footer-2-1'></div>
+</td>
+<td class='columns-cell'>
+<div class='foot no-items section' id='footer-2-2'></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!-- outside of the include in order to lock Attribution widget -->
+<div class='foot section' id='footer-3' name='Footer'><div class='widget Attribution' data-version='1' id='Attribution1'>
+<div class='widget-content' style='text-align: center;'>
+Ethereal theme. Powered by <a href='https://www.blogger.com' target='_blank'>Blogger</a>.
+</div>
+<div class='clear'></div>
+</div></div>
+</div>
+</div>
+<div class='footer-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</footer>
+<!-- content -->
+</div>
+</div>
+<div class='content-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</div>
+<script type='text/javascript'>
+    window.setTimeout(function() {
+        document.body.className = document.body.className.replace('loading', '');
+      }, 10);
+  </script>
+
+<script type="text/javascript" src="https://www.blogger.com/static/v1/widgets/2747533870-widgets.js"></script>
+<script type='text/javascript'>
+window['__wavt'] = 'AOHn_-0U3nq5LGVEf2BDYrfG491H:1797498331114';_WidgetManager._Init('//www.blogger.com/rearrange?blogID\x3d2366066911065828644','//undiscoveredworlds.blogspot.com/','2366066911065828644');
+_WidgetManager._SetDataContext([{'name': 'blog', 'data': {'blogId': '2366066911065828644', 'title': 'Undiscovered Worlds', 'url': 'https://undiscoveredworlds.blogspot.com/', 'canonicalUrl': 'https://undiscoveredworlds.blogspot.com/', 'homepageUrl': 'https://undiscoveredworlds.blogspot.com/', 'searchUrl': 'https://undiscoveredworlds.blogspot.com/search', 'canonicalHomepageUrl': 'https://undiscoveredworlds.blogspot.com/', 'blogspotFaviconUrl': 'https://undiscoveredworlds.blogspot.com/favicon.ico', 'bloggerUrl': 'https://www.blogger.com', 'hasCustomDomain': false, 'httpsEnabled': true, 'enabledCommentProfileImages': true, 'gPlusViewType': 'FILTERED_POSTMOD', 'adultContent': false, 'analyticsAccountNumber': '', 'encoding': 'UTF-8', 'locale': 'en', 'localeUnderscoreDelimited': 'en', 'languageDirection': 'ltr', 'isPrivate': false, 'isMobile': false, 'isMobileRequest': false, 'mobileClass': '', 'isPrivateBlog': false, 'isDynamicViewsAvailable': true, 'feedLinks': '\x3clink rel\x3d\x22alternate\x22 type\x3d\x22application/atom+xml\x22 title\x3d\x22Undiscovered Worlds - Atom\x22 href\x3d\x22https://undiscoveredworlds.blogspot.com/feeds/posts/default\x22 /\x3e\n\x3clink rel\x3d\x22alternate\x22 type\x3d\x22application/rss+xml\x22 title\x3d\x22Undiscovered Worlds - RSS\x22 href\x3d\x22https://undiscoveredworlds.blogspot.com/feeds/posts/default?alt\x3drss\x22 /\x3e\n\x3clink rel\x3d\x22service.post\x22 type\x3d\x22application/atom+xml\x22 title\x3d\x22Undiscovered Worlds - Atom\x22 href\x3d\x22https://www.blogger.com/feeds/2366066911065828644/posts/default\x22 /\x3e\n', 'meTag': '\x3clink rel\x3d\x22me\x22 href\x3d\x22https://www.blogger.com/profile/06943966639483256507\x22 /\x3e\n', 'adsenseHostId': 'ca-host-pub-1556223355139109', 'adsenseHasAds': false, 'adsenseAutoAds': false, 'boqCommentIframeForm': true, 'loginRedirectParam': '', 'isGoogleEverywhereLinkTooltipEnabled': true, 'view': '', 'dynamicViewsCommentsSrc': '//www.blogblog.com/dynamicviews/4224c15c4e7c9321/js/comments.js', 'dynamicViewsScriptSrc': '//www.blogblog.com/dynamicviews/22396d80805bcd77', 'plusOneApiSrc': 'https://apis.google.com/js/platform.js', 'disableGComments': true, 'interstitialAccepted': false, 'sharing': {'platforms': [{'name': 'Get link', 'key': 'link', 'shareMessage': 'Get link', 'target': ''}, {'name': 'Facebook', 'key': 'facebook', 'shareMessage': 'Share to Facebook', 'target': 'facebook'}, {'name': 'BlogThis!', 'key': 'blogThis', 'shareMessage': 'BlogThis!', 'target': 'blog'}, {'name': 'X', 'key': 'twitter', 'shareMessage': 'Share to X', 'target': 'twitter'}, {'name': 'Pinterest', 'key': 'pinterest', 'shareMessage': 'Share to Pinterest', 'target': 'pinterest'}, {'name': 'Email', 'key': 'email', 'shareMessage': 'Email', 'target': 'email'}], 'disableGooglePlus': true, 'googlePlusShareButtonWidth': 0, 'googlePlusBootstrap': '\x3cscript type\x3d\x22text/javascript\x22\x3ewindow.___gcfg \x3d {\x27lang\x27: \x27en\x27};\x3c/script\x3e'}, 'hasCustomJumpLinkMessage': false, 'jumpLinkMessage': 'Read more', 'pageType': 'index', 'pageName': '', 'pageTitle': 'Undiscovered Worlds'}}, {'name': 'features', 'data': {}}, {'name': 'messages', 'data': {'edit': 'Edit', 'linkCopiedToClipboard': 'Link copied to clipboard!', 'ok': 'Ok', 'postLink': 'Post Link'}}, {'name': 'template', 'data': {'name': 'Ethereal', 'localizedName': 'Ethereal', 'isResponsive': false, 'isAlternateRendering': false, 'isCustom': false, 'variant': 'hummingBirds2', 'variantId': 'hummingBirds2'}}, {'name': 'view', 'data': {'classic': {'name': 'classic', 'url': '?view\x3dclassic'}, 'flipcard': {'name': 'flipcard', 'url': '?view\x3dflipcard'}, 'magazine': {'name': 'magazine', 'url': '?view\x3dmagazine'}, 'mosaic': {'name': 'mosaic', 'url': '?view\x3dmosaic'}, 'sidebar': {'name': 'sidebar', 'url': '?view\x3dsidebar'}, 'snapshot': {'name': 'snapshot', 'url': '?view\x3dsnapshot'}, 'timeslide': {'name': 'timeslide', 'url': '?view\x3dtimeslide'}, 'isMobile': false, 'title': 'Undiscovered Worlds', 'description': 'Computer-generated landscapes to explore and map.', 'url': 'https://undiscoveredworlds.blogspot.com/', 'type': 'feed', 'isSingleItem': false, 'isMultipleItems': true, 'isError': false, 'isPage': false, 'isPost': false, 'isHomepage': true, 'isArchive': false, 'isLabelSearch': false}}]);
+_WidgetManager._RegisterWidget('_NavbarView', new _WidgetInfo('Navbar1', 'navbar', document.getElementById('Navbar1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_HeaderView', new _WidgetInfo('Header1', 'header', document.getElementById('Header1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_BlogView', new _WidgetInfo('Blog1', 'main', document.getElementById('Blog1'), {'cmtInteractionsEnabled': false, 'lightboxEnabled': true, 'lightboxModuleUrl': 'https://www.blogger.com/static/v1/jsbin/1037916479-lbx.js', 'lightboxCssUrl': 'https://www.blogger.com/static/v1/v-css/828616780-lightbox_bundle.css'}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_ProfileView', new _WidgetInfo('Profile1', 'sidebar-right-1', document.getElementById('Profile1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_BlogArchiveView', new _WidgetInfo('BlogArchive1', 'sidebar-right-1', document.getElementById('BlogArchive1'), {'languageDirection': 'ltr', 'loadingMessage': 'Loading\x26hellip;'}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_SubscribeView', new _WidgetInfo('Subscribe1', 'sidebar-right-1', document.getElementById('Subscribe1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_AttributionView', new _WidgetInfo('Attribution1', 'footer-3', document.getElementById('Attribution1'), {}, 'displayModeFull'));
+</script>
+</body>
+</html>

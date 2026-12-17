@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html class='v2' dir='ltr' lang='en' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+<link href='https://www.blogger.com/static/v1/widgets/2872013778-css_bundle_v2.css' rel='stylesheet' type='text/css'/>
+<script src="//cdn.mathjax.org/mathjax/latest/MathJax.js" type="text/javascript">
+MathJax.Hub.Config({
+ extensions: ["tex2jax.js","TeX/AMSmath.js","TeX/AMSsymbols.js"],
+ jax: ["input/TeX", "output/HTML-CSS"],
+ tex2jax: {
+     inlineMath: [ ['$','$'], ["\\(","\\)"] ],
+     displayMath: [ ['$$','$$'], ["\\[","\\]"] ],
+ },
+ "HTML-CSS": { availableFonts: ["TeX"] }
+});
+</script>
+<meta content='width=1100' name='viewport'/>
+<meta content='text/html; charset=UTF-8' http-equiv='Content-Type'/>
+<meta content='blogger' name='generator'/>
+<link href='https://forhinhexes.blogspot.com/favicon.ico' rel='icon' type='image/x-icon'/>
+<link href='https://forhinhexes.blogspot.com/' rel='canonical'/>
+<link rel="alternate" type="application/atom+xml" title="for h in hexes: - Atom" href="https://forhinhexes.blogspot.com/feeds/posts/default" />
+<link rel="alternate" type="application/rss+xml" title="for h in hexes: - RSS" href="https://forhinhexes.blogspot.com/feeds/posts/default?alt=rss" />
+<link rel="service.post" type="application/atom+xml" title="for h in hexes: - Atom" href="https://www.blogger.com/feeds/8285843041945560892/posts/default" />
+<link rel="me" href="https://www.blogger.com/profile/01934167527605261647" />
+<meta content='https://forhinhexes.blogspot.com/' property='og:url'/>
+<meta content='for h in hexes:' property='og:title'/>
+<meta content='' property='og:description'/>
+<title>for h in hexes:</title>
+<style type='text/css'>@font-face{font-family:'Allerta';font-style:normal;font-weight:400;font-display:swap;src:url(//fonts.gstatic.com/s/allerta/v19/TwMO-IAHRlkbx940YnYXSA.woff2)format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}</style>
+<style id='page-skin-1' type='text/css'>
+/*
+-----------------------------------------------
+Blogger Template Style
+Name:     Simple
+Designer: Blogger
+URL:      www.blogger.com
+----------------------------------------------- */
+/* Content
+----------------------------------------------- */
+body {
+font: normal normal 12px Georgia, Utopia, 'Palatino Linotype', Palatino, serif;
+color: #03202f;
+background: #ffffff none repeat scroll top left;
+padding: 0 0 0 0;
+}
+html body .region-inner {
+min-width: 0;
+max-width: 100%;
+width: auto;
+}
+h2 {
+font-size: 22px;
+}
+a:link {
+text-decoration:none;
+color: #69b3e7;
+}
+a:visited {
+text-decoration:none;
+color: #003087;
+}
+a:hover {
+text-decoration:underline;
+color: #cb333b;
+}
+.body-fauxcolumn-outer .fauxcolumn-inner {
+background: transparent none repeat scroll top left;
+_background-image: none;
+}
+.body-fauxcolumn-outer .cap-top {
+position: absolute;
+z-index: 1;
+height: 400px;
+width: 100%;
+}
+.body-fauxcolumn-outer .cap-top .cap-left {
+width: 100%;
+background: transparent none repeat-x scroll top left;
+_background-image: none;
+}
+.content-outer {
+-moz-box-shadow: 0 0 0 rgba(0, 0, 0, .15);
+-webkit-box-shadow: 0 0 0 rgba(0, 0, 0, .15);
+-goog-ms-box-shadow: 0 0 0 #333333;
+box-shadow: 0 0 0 rgba(0, 0, 0, .15);
+margin-bottom: 1px;
+}
+.content-inner {
+padding: 10px 40px;
+}
+.content-inner {
+background-color: #ffffff;
+}
+/* Header
+----------------------------------------------- */
+.header-outer {
+background: transparent none repeat-x scroll 0 -400px;
+_background-image: none;
+}
+.Header h1 {
+font: normal bold 50px Allerta;
+color: #ffffff;
+text-shadow: 0 0 0 rgba(0, 0, 0, .2);
+}
+.Header h1 a {
+color: #ffffff;
+}
+.Header .description {
+font-size: 18px;
+color: #000000;
+}
+.header-inner .Header .titlewrapper {
+padding: 22px 0;
+}
+.header-inner .Header .descriptionwrapper {
+padding: 0 0;
+}
+/* Tabs
+----------------------------------------------- */
+.tabs-inner .section:first-child {
+border-top: 0 solid #dddddd;
+}
+.tabs-inner .section:first-child ul {
+margin-top: -1px;
+border-top: 1px solid #dddddd;
+border-left: 1px solid #dddddd;
+border-right: 1px solid #dddddd;
+}
+.tabs-inner .widget ul {
+background: transparent none repeat-x scroll 0 -800px;
+_background-image: none;
+border-bottom: 1px solid #dddddd;
+margin-top: 0;
+margin-left: -30px;
+margin-right: -30px;
+}
+.tabs-inner .widget li a {
+display: inline-block;
+padding: .6em 1em;
+font: normal normal 12px 'Trebuchet MS', Trebuchet, Verdana, sans-serif;
+color: #000000;
+border-left: 1px solid #ffffff;
+border-right: 1px solid #dddddd;
+}
+.tabs-inner .widget li:first-child a {
+border-left: none;
+}
+.tabs-inner .widget li.selected a, .tabs-inner .widget li a:hover {
+color: #000000;
+background-color: #eeeeee;
+text-decoration: none;
+}
+/* Columns
+----------------------------------------------- */
+.main-outer {
+border-top: 0 solid transparent;
+}
+.fauxcolumn-left-outer .fauxcolumn-inner {
+border-right: 1px solid transparent;
+}
+.fauxcolumn-right-outer .fauxcolumn-inner {
+border-left: 1px solid transparent;
+}
+/* Headings
+----------------------------------------------- */
+div.widget > h2,
+div.widget h2.title {
+margin: 0 0 1em 0;
+font: normal bold 11px 'Trebuchet MS',Trebuchet,Verdana,sans-serif;
+color: #000000;
+}
+/* Widgets
+----------------------------------------------- */
+.widget .zippy {
+color: #999999;
+text-shadow: 2px 2px 1px rgba(0, 0, 0, .1);
+}
+.widget .popular-posts ul {
+list-style: none;
+}
+/* Posts
+----------------------------------------------- */
+h2.date-header {
+font: normal bold 11px Arial, Tahoma, Helvetica, FreeSans, sans-serif;
+}
+.date-header span {
+background-color: #bbbbbb;
+color: #ffffff;
+padding: 0.4em;
+letter-spacing: 3px;
+margin: inherit;
+}
+.main-inner {
+padding-top: 35px;
+padding-bottom: 65px;
+}
+.main-inner .column-center-inner {
+padding: 0 0;
+}
+.main-inner .column-center-inner .section {
+margin: 0 1em;
+}
+.post {
+margin: 0 0 45px 0;
+}
+h3.post-title, .comments h4 {
+font: normal normal 22px 'Trebuchet MS',Trebuchet,Verdana,sans-serif;
+margin: .75em 0 0;
+}
+.post-body {
+font-size: 110%;
+line-height: 1.4;
+position: relative;
+}
+.post-body img, .post-body .tr-caption-container, .Profile img, .Image img,
+.BlogList .item-thumbnail img {
+padding: 2px;
+background: #ffffff;
+border: 1px solid rgba(0, 0, 0, 0);
+-moz-box-shadow: 1px 1px 5px rgba(0, 0, 0, .1);
+-webkit-box-shadow: 1px 1px 5px rgba(0, 0, 0, .1);
+box-shadow: 1px 1px 5px rgba(0, 0, 0, .1);
+}
+.post-body img, .post-body .tr-caption-container {
+padding: 5px;
+}
+.post-body .tr-caption-container {
+color: #666666;
+}
+.post-body .tr-caption-container img {
+padding: 0;
+background: transparent;
+border: none;
+-moz-box-shadow: 0 0 0 rgba(0, 0, 0, .1);
+-webkit-box-shadow: 0 0 0 rgba(0, 0, 0, .1);
+box-shadow: 0 0 0 rgba(0, 0, 0, .1);
+}
+.post-header {
+margin: 0 0 1.5em;
+line-height: 1.6;
+font-size: 90%;
+}
+.post-footer {
+margin: 20px -2px 0;
+padding: 5px 10px;
+color: #666666;
+background-color: #eeeeee;
+border-bottom: 1px solid #eeeeee;
+line-height: 1.6;
+font-size: 90%;
+}
+#comments .comment-author {
+padding-top: 1.5em;
+border-top: 1px solid transparent;
+background-position: 0 1.5em;
+}
+#comments .comment-author:first-child {
+padding-top: 0;
+border-top: none;
+}
+.avatar-image-container {
+margin: .2em 0 0;
+}
+#comments .avatar-image-container img {
+border: 1px solid rgba(0, 0, 0, 0);
+}
+/* Comments
+----------------------------------------------- */
+.comments .comments-content .icon.blog-author {
+background-repeat: no-repeat;
+background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAAAXNSR0IArs4c6QAAAAZiS0dEAP8A/wD/oL2nkwAAAAlwSFlzAAALEgAACxIB0t1+/AAAAAd0SU1FB9sLFwMeCjjhcOMAAAD+SURBVDjLtZSvTgNBEIe/WRRnm3U8RC1neQdsm1zSBIU9VVF1FkUguQQsD9ITmD7ECZIJSE4OZo9stoVjC/zc7ky+zH9hXwVwDpTAWWLrgS3QAe8AZgaAJI5zYAmc8r0G4AHYHQKVwII8PZrZFsBFkeRCABYiMh9BRUhnSkPTNCtVXYXURi1FpBDgArj8QU1eVXUzfnjv7yP7kwu1mYrkWlU33vs1QNu2qU8pwN0UpKoqokjWwCztrMuBhEhmh8bD5UDqur75asbcX0BGUB9/HAMB+r32hznJgXy2v0sGLBcyAJ1EK3LFcbo1s91JeLwAbwGYu7TP/3ZGfnXYPgAVNngtqatUNgAAAABJRU5ErkJggg==);
+}
+.comments .comments-content .loadmore a {
+border-top: 1px solid #999999;
+border-bottom: 1px solid #999999;
+}
+.comments .comment-thread.inline-thread {
+background-color: #eeeeee;
+}
+.comments .continue {
+border-top: 2px solid #999999;
+}
+/* Accents
+---------------------------------------------- */
+.section-columns td.columns-cell {
+border-left: 1px solid transparent;
+}
+.blog-pager {
+background: transparent url(https://resources.blogblog.com/blogblog/data/1kt/simple/paging_dot.png) repeat-x scroll top center;
+}
+.blog-pager-older-link, .home-link,
+.blog-pager-newer-link {
+background-color: #ffffff;
+padding: 5px;
+}
+.footer-outer {
+border-top: 1px dashed #bbbbbb;
+}
+/* Mobile
+----------------------------------------------- */
+body.mobile  {
+background-size: auto;
+}
+.mobile .body-fauxcolumn-outer {
+background: transparent none repeat scroll top left;
+}
+.mobile .body-fauxcolumn-outer .cap-top {
+background-size: 100% auto;
+}
+.mobile .content-outer {
+-webkit-box-shadow: 0 0 3px rgba(0, 0, 0, .15);
+box-shadow: 0 0 3px rgba(0, 0, 0, .15);
+}
+.mobile .tabs-inner .widget ul {
+margin-left: 0;
+margin-right: 0;
+}
+.mobile .post {
+margin: 0;
+}
+.mobile .main-inner .column-center-inner .section {
+margin: 0;
+}
+.mobile .date-header span {
+padding: 0.1em 10px;
+margin: 0 -10px;
+}
+.mobile h3.post-title {
+margin: 0;
+}
+.mobile .blog-pager {
+background: transparent none no-repeat scroll top center;
+}
+.mobile .footer-outer {
+border-top: none;
+}
+.mobile .main-inner, .mobile .footer-inner {
+background-color: #ffffff;
+}
+.mobile-index-contents {
+color: #03202f;
+}
+.mobile-link-button {
+background-color: #69b3e7;
+}
+.mobile-link-button a:link, .mobile-link-button a:visited {
+color: #ffffff;
+}
+.mobile .tabs-inner .section:first-child {
+border-top: none;
+}
+.mobile .tabs-inner .PageList .widget-content {
+background-color: #eeeeee;
+color: #000000;
+border-top: 1px solid #dddddd;
+border-bottom: 1px solid #dddddd;
+}
+.mobile .tabs-inner .PageList .widget-content .pagelist-arrow {
+border-left: 1px solid #dddddd;
+}
+.Header h1 { text-shadow: none; } .post-body img, .post-body .tr-caption-container, .Profile img, .Image img, .BlogList .item-thumbnail img { -webkit-box-shadow: none; box-shadow: none; } .content-outer { -webkit-box-shadow: none; box-shadow: none; }
+</style>
+<style id='template-skin-1' type='text/css'>
+body {
+min-width: 960px;
+}
+.content-outer, .content-fauxcolumn-outer, .region-inner {
+min-width: 960px;
+max-width: 960px;
+_width: 960px;
+}
+.main-inner .columns {
+padding-left: 0px;
+padding-right: 310px;
+}
+.main-inner .fauxcolumn-center-outer {
+left: 0px;
+right: 310px;
+/* IE6 does not respect left and right together */
+_width: expression(this.parentNode.offsetWidth -
+parseInt("0px") -
+parseInt("310px") + 'px');
+}
+.main-inner .fauxcolumn-left-outer {
+width: 0px;
+}
+.main-inner .fauxcolumn-right-outer {
+width: 310px;
+}
+.main-inner .column-left-outer {
+width: 0px;
+right: 100%;
+margin-left: -0px;
+}
+.main-inner .column-right-outer {
+width: 310px;
+margin-right: -310px;
+}
+#layout {
+min-width: 0;
+}
+#layout .content-outer {
+min-width: 0;
+width: 800px;
+}
+#layout .region-inner {
+min-width: 0;
+width: auto;
+}
+body#layout div.add_widget {
+padding: 8px;
+}
+body#layout div.add_widget a {
+margin-left: 32px;
+}
+</style>
+<script type='text/javascript'>
+        (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+        (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+        m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+        })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+        ga('create', 'UA-118278806-1', 'auto', 'blogger');
+        ga('blogger.send', 'pageview');
+      </script>
+<link href='https://www.blogger.com/dyncss/8285843041945560892/authorization.css?zx=1dce3174-819c-4da6-97da-bbdd6ac1d9c9' media='none' onload='if(media!=&#39;all&#39;)media=&#39;all&#39;' rel='stylesheet'/><noscript><link href='https://www.blogger.com/dyncss/8285843041945560892/authorization.css?zx=1dce3174-819c-4da6-97da-bbdd6ac1d9c9' rel='stylesheet'/></noscript>
+<meta name='google-adsense-platform-account' content='ca-host-pub-1556223355139109'/>
+<meta name='google-adsense-platform-domain' content='blogspot.com'/>
+
+</head>
+<body class='loading variant-simplysimple'>
+<div class='navbar no-items section' id='navbar' name='Navbar'>
+</div>
+<div itemscope='itemscope' itemtype='http://schema.org/Blog' style='display: none;'>
+<meta content='for h in hexes:' itemprop='name'/>
+</div>
+<div class='body-fauxcolumns'>
+<div class='fauxcolumn-outer body-fauxcolumn-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</div>
+<div class='content'>
+<div class='content-fauxcolumns'>
+<div class='fauxcolumn-outer content-fauxcolumn-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</div>
+<div class='content-outer'>
+<div class='content-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left content-fauxborder-left'>
+<div class='fauxborder-right content-fauxborder-right'></div>
+<div class='content-inner'>
+<header>
+<div class='header-outer'>
+<div class='header-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left header-fauxborder-left'>
+<div class='fauxborder-right header-fauxborder-right'></div>
+<div class='region-inner header-inner'>
+<div class='header section' id='header' name='Header'><div class='widget Header' data-version='1' id='Header1'>
+<div id='header-inner'>
+<a href='https://forhinhexes.blogspot.com/' style='display: block'>
+<img alt='for h in hexes:' height='323px; ' id='Header1_headerimg' src='https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEirYyZC0JiWUGyx_4xM3H5tMVN7sKTKygpJdgVpUQ3mSVpt6nk-OaaU0pc7atH9z7ndQ74iJuBVBhtxiIitfup-vyw7tUKmV_mPsBHjdDEcg1SxSUZgKDfdJAFeHRUVQ93oaY-ONsszB0ad/s1600/header.png' style='display: block' width='880px; '>
+</img>
+</a>
+</div>
+</div></div>
+</div>
+</div>
+<div class='header-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</header>
+<div class='tabs-outer'>
+<div class='tabs-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left tabs-fauxborder-left'>
+<div class='fauxborder-right tabs-fauxborder-right'></div>
+<div class='region-inner tabs-inner'>
+<div class='tabs no-items section' id='crosscol' name='Cross-Column'></div>
+<div class='tabs no-items section' id='crosscol-overflow' name='Cross-Column 2'></div>
+</div>
+</div>
+<div class='tabs-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<div class='main-outer'>
+<div class='main-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left main-fauxborder-left'>
+<div class='fauxborder-right main-fauxborder-right'></div>
+<div class='region-inner main-inner'>
+<div class='columns fauxcolumns'>
+<div class='fauxcolumn-outer fauxcolumn-center-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<div class='fauxcolumn-outer fauxcolumn-left-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<div class='fauxcolumn-outer fauxcolumn-right-outer'>
+<div class='cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left'>
+<div class='fauxborder-right'></div>
+<div class='fauxcolumn-inner'>
+</div>
+</div>
+<div class='cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<!-- corrects IE6 width calculation -->
+<div class='columns-inner'>
+<div class='column-center-outer'>
+<div class='column-center-inner'>
+<div class='main section' id='main' name='Main'><div class='widget Blog' data-version='1' id='Blog1'>
+<div class='blog-posts hfeed'>
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>August 11, 2023</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='9013510902104709865' itemprop='postId'/>
+<a name='9013510902104709865'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2023/08/physics-sage-abilities-llm-edition.html'>Physics Sage Abilities: LLM Edition</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-9013510902104709865' itemprop='description articleBody'>
+<p>The other day, Alexis mentioned he was <a href="https://tao-dnd.blogspot.com/2023/08/home.html">testing out ChatGPT</a> to suggest sage abilities. I thought it might be interesting to apply this to my investigation of a <a href="https://forhinhexes.blogspot.com/2022/11/physics-sage-ability-initial.html">Physics sage ability</a> and see what came up.</p><p>To set the proper context, I pasted a good bit of text from the <a href="https://wiki.alexissmolensk.com/">Authentic Gaming</a> wiki so the model would know what sage abilities and knowledge points were in the context of this specific fantasy role-playing game. Physics has a <a href="https://wiki.alexissmolensk.com/index.php/Physics_(sage_study)">description</a> already, so I continued with that:</p><blockquote>Physics is a sage study in the field of Reality by which the character learns the physical laws associated with the movement of bodies and objects, vibration, sound, optics and light, fire and heat, the movement of water, air and earth, flight, pressure, electricity, magnetism and many similar branches and topics that give the character insight into the way that energy (including magic) ebbs and flows through the environment. This knowledge provides opportunity for the character to understand and ultimately control, to some degree, these forces.<br /><br />Suggest a list of 3 amateur abilities for Physics</blockquote><p>And here we go:</p><blockquote><p>Certainly, here are three amateur sage abilities for the Physics study within the Reality field, representing a basic level of understanding and manipulation of physical laws:</p><p><b>Elemental Insight:</b> The character gains a fundamental understanding of the elemental forces&#8212;earth, air, fire, and water. They can identify the presence and effects of these elements in the environment, such as detecting slight vibrations in the ground, predicting changes in weather patterns, or recognizing the potential for combustion in certain materials.</p><p><b>Basic Optics:</b>&nbsp;The character learns to manipulate light and understand its behavior. They can create simple illusions, manipulate shadows, and refract light to obscure or reveal objects. Additionally, they can evaluate and enhance the reflective and refractive properties of surfaces to create basic optical effects.</p><p><b>Kinetic Control:</b>&nbsp;This ability allows the character to manipulate basic kinetic energy. They can exert force on objects to move them from a distance, give a boost of speed to projectiles, or dampen the energy of a moving object to reduce its impact. This manipulation is limited to small-scale effects and relatively simple movements.</p><p>These amateur abilities provide characters with a foundational understanding of the physical world and limited control over its basic forces. As characters progress and gain more knowledge points, they can unlock more advanced and intricate abilities related to the Physics study.</p></blockquote><p>Not bad at all. So far, it tracks reasonably with my own Amateur level. Kinetic Control seems a bit more advanced, though.</p><p>Repeating this process for Authority:</p><p></p><blockquote><p><b>Energetic Resonance:</b> The character can tap into the underlying energetic patterns of objects and elements. By understanding their resonant frequencies, they can induce vibrations, causing objects to shatter, create harmonic tones, or even manipulate the structural integrity of materials through controlled resonance.</p><p><b>Thermodynamic Manipulation:</b> This ability grants the character control over temperature and heat distribution. They can create localized zones of extreme cold or heat, extract heat from one area to warm another, or generate intense thermal energy bursts. Their mastery over thermodynamics allows them to shape temperature-based phenomena in their surroundings.</p><p><b>Field Mastery - Electromagnetism:</b> The character gains a deep comprehension of electromagnetic fields. They can generate and manipulate electromagnetic forces, creating barriers that repel or attract metallic objects, distorting light paths, and even generating bursts of energy akin to electrical or magnetic pulses.</p></blockquote><p></p><p>I would rename the last one to simply "Electromagnetism."<br /></p><p>For Expert:</p><blockquote><p><b>Spatial Distortion:</b> The character has reached an advanced level of understanding of space-time manipulation. They can create localized distortions in space, altering distances, warping trajectories, and even generating temporary pockets of altered reality that affect the behavior of objects and energy within their vicinity.</p><p><b>Waveform Mastery:</b> This ability grants the character control over various types of waves, including sound waves, light waves, and more. They can manipulate sound to create illusions, control the intensity and frequency of light to blind or illuminate, and generate complex patterns of waves to manipulate and interfere with energy flows.</p><p><b>Chronokinetic Command:</b> The character gains mastery over the manipulation of time on a small scale. They can momentarily accelerate or slow down the passage of time for objects or themselves, allowing them to react faster, age or heal slightly faster, and exert a degree of control over the temporal aspects of their surroundings.</p></blockquote><p>These are certainly reasonable. Waveform Mastery might overlap with Electromagnetism, so more specific rules might be useful to distinguish these, perhaps in terms of their actual in-game effects.</p><p>And finally, the Sage:</p><blockquote><p><b>Dimensional Weaving:</b> The sage's understanding of physics transcends conventional boundaries. They can manipulate the fabric of space-time to create temporary rifts between dimensions, allowing them to manipulate energy, matter, and even consciousness in ways that defy conventional physical laws.</p><p><b>Unified Energy Manipulation:</b> This ability enables the sage to perceive and manipulate the underlying universal energy that connects all things. They can harness this energy to achieve remarkable feats, such as transmuting matter, temporarily altering the laws of physics in localized areas, or even tapping into cosmic forces to generate cataclysmic effects.</p><p><b>Quantum Entanglement:</b> The sage can exploit the phenomenon of quantum entanglement to instantaneously affect distant objects or energies. They can manipulate the entangled states of particles to transmit information, energy, or even physical effects across space and time without conventional limitations.</p></blockquote><p>I think this has a great deal of potential. There's certainly editing to be done here, and actual concrete examples assigned. For example, we might say that Chronokinetics can allow the character to double their AP for one turn per day or allow 20% more healing overnight. So it's not as if we can just copy/paste a study, but a significant portion of the initial thinking can be offloaded to these models.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2023/08/physics-sage-abilities-llm-edition.html#comment-form' onclick=''>
+3 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=9013510902104709865&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/9013510902104709865?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/9013510902104709865?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/9013510902104709865?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/9013510902104709865?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/9013510902104709865?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/ChatGPT' rel='tag'>ChatGPT</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Sage%20Abilities' rel='tag'>Sage Abilities</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>July 6, 2023</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='8943280875181865822' itemprop='postId'/>
+<a name='8943280875181865822'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2023/07/trade-viii-pricing-abilities.html'>Trade VIII: Pricing Abilities</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-8943280875181865822' itemprop='description articleBody'>
+<p>
+  <a href="https://forhinhexes.blogspot.com/2022/09/trade-vii-why-cant-i-find-what-im.html?showComment=1687999683464#c8680521251363213978">DM's Escritoire says:</a>
+</p>
+<blockquote>
+  <p>
+    Been a while, but Alexis' recent post generated an interesting comment from
+    you regarding using his Sage system to effect manufacturing and prices. Care
+    to share the direction you're taking. I recently watched his (ten year old)
+    youtube and caught something I missed in the last third regarding references
+    for "service providers." I may try to revisit this approach unless the Sage
+    abilities shows more promise.
+  </p>
+</blockquote>
+<p>I <i>would</i> care to share the direction I'm taking, thank you for asking.</p>
+<p>
+  <a href="https://tao-dnd.blogspot.com/2023/06/pricing-esoteric-wages.html">Alexis' approach</a>
+  is to make the yearly income of a person with a certain skillset equal to the
+  amount of time needed to train them to that level. I took a different
+  approach, but I'm hoping his solution can inspire me to close some of my gaps.
+</p>
+<p>
+  My trade system still operates largely as described
+  <a href="https://forhinhexes.blogspot.com/2019/03/trade-iii-you-have-something-i-want.html">several years ago</a>. My upgrades have largely been relegated to a better processing system: I no
+  longer calculate each stage of good in turn. Instead, I overhauled the
+  <a href="https://forhinhexes.blogspot.com/2022/04/trade-vi-simplifying-to-complexity.html">recipe system</a>
+  so that each good is calculated recursively based on the price of its
+  ingredients. This also makes it trivial to add new items to the system, as no
+  recalculation needs to be done for complex manufactured goods.
+</p>
+<p>
+  Raw resources are still assigned based on rarity calculations: I attempt to
+  make these as
+  <a href="https://forhinhexes.blogspot.com/2022/04/resources-xxiii-crops-and-climates.html">accurate to the real world as possible</a>, but I also keep a file to override those results in case I want to force a
+  particular resource to occur somewhere.
+</p>
+<p>
+  Industries/labor was a different matter. I'd started out giving
+  each industry a "support value" based on
+  <a href="https://gamingballistic.com/wp-content/uploads/2018/11/Medieval-Demographics-Made-Easy-1.pdf">MDME</a>: how many people are required to support the resource of an industry. Many
+  people pointed out issues with MDME's support values, but I do think the core
+  idea is sound. But that leaves us back at square one: what number for SV do we
+  use? My answer so far, unfortunately, is do what I feel right.
+</p>
+<pre style="background-color: ghostwhite; border-left: 10px solid lightgray; padding: 10px;">{
+  "item": "potter",
+  "cpUnit": 10,
+  "tech": 6,
+  "SV": 300
+}
+</pre>
+<p>Occasionally, a price will not make sense, and I'll reevaluate the SV. But this is the base number I use to determine whither and which. Let's take a population of 1000. We randomize the order of industries and begin with potter as above. $\left\lfloor\frac{1000}{300}\right\rfloor=3$. So there will be $1-3$ potter references here. Let's roll a $2$ (the actual roll percentage is also calculated from the SV and population). This means that $2\cdot300=600$ of the population is tied up in "supporting" the potter, leaving 400 for the next industry we consider. These base references are then spread across the trade network just like anything else.</p><p>This process results in a unique fingerprint of industries for each city.</p><p>It is no complex matter to extend this to sage abilities.</p>
+<pre style="background-color: ghostwhite; border-left: 10px solid lightgray; padding: 10px;">{
+  "item": "hunting",
+  "cpUnit": 2,
+  "tech": 4,
+  "SV": 50
+}
+</pre><p>Our fiat values are again <span style="font-family: courier;">cpUnit</span> (the unit here being /day) and <span style="font-family: courier;">SV</span>. Hunting ought to be a more common skill than most, so we begin with these numbers and see how it turns out. Because each ability is assigned independently, we can define all Amateur Logistics abilities to have the same base numbers, and the final output for a given market will still be unique. Authority/Expert/Sage abilities can be likewise scaled up appropriately from the Amateur values.</p><p>This lets the party acquire a hireling with a bespoke set of abilities and gives a total monthly price based on the specific set of skills they desire.</p><p>Future considerations:</p><p></p><ul style="text-align: left;"><li>Better understanding of how the various fiat numbers are derived, something more internally consistent like the price of training/apprenticeship</li><li>Replace some industries with appropriate skills, e.g., Potter can be replaced by <a href="https://wiki.alexissmolensk.com/index.php/Modelling_(sage_study)">Pottering</a>. As mentioned above, I think this is probably a better approach overall, since it more directly ties the&nbsp; market network into the sage system</li></ul><p></p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2023/07/trade-viii-pricing-abilities.html#comment-form' onclick=''>
+5 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=8943280875181865822&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/8943280875181865822?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/8943280875181865822?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/8943280875181865822?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/8943280875181865822?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/8943280875181865822?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Economics' rel='tag'>Economics</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Resources' rel='tag'>Resources</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Trade' rel='tag'>Trade</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>March 10, 2023</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgLdt6Fr2iQbtEIClnvIeqGyo3DpAFZKk6K2_8uR25KVLbV6zAgeDfazJ6Kut8PWPWRABTxALEyxpcOI-SdkgwDfm3cd-ZHbei2FR4NnJiYaWjTvx46PkAKczQNgznyIUjpBSpB95JbVEVxr3FZu-vDrh3RW-6VEXKO6D_ACm5aC-Sq7KzbPzhKMrouCA/s320/cart.gif' itemprop='image_url'/>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='5835969343951592332' itemprop='postId'/>
+<a name='5835969343951592332'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2023/03/combat-simulation-iv.html'>Combat Simulation IV</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-5835969343951592332' itemprop='description articleBody'>
+<p>I have made a great deal of process on the combat simulator, to the point where I was able to use it to run a simple combat for my party. That was a useful exercise, as it revealed a couple of places where I needed to clean it up. Two main uses for this tool have emerged more clearly in my mind: running a combat under various conditions to get a better idea of difficulty, and automating the choices of NPCs during a manual combat. Currently, it's not super easy to input PC actions without manually writing JSON - which can be done of course, but is not very scalable.</p><p>But it works! I'm trying to avoid premature optimization. I also haven't added some of the more complex effects yet, such as spells or difficult terrain conditions.</p><p>Among other benefits, the tool adds up all gained experience (and will work for hirelings and henchmen later on), and provides a useful double-check on the final disposition of health. I encourage players to keep track of their own health, but things slip through the cracks, and more so online.</p><p>This fight was rather simple and even blase; an orcish ambush (red) on the party (blue), who was inspecting the aftermath of yet another previous (and successful ambush). With so few combatants and evenly matched in numbers, there is little opportunity for much strategy once melee is met.</p><div class="separator" style="clear: both; text-align: center;"><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgLdt6Fr2iQbtEIClnvIeqGyo3DpAFZKk6K2_8uR25KVLbV6zAgeDfazJ6Kut8PWPWRABTxALEyxpcOI-SdkgwDfm3cd-ZHbei2FR4NnJiYaWjTvx46PkAKczQNgznyIUjpBSpB95JbVEVxr3FZu-vDrh3RW-6VEXKO6D_ACm5aC-Sq7KzbPzhKMrouCA/s640/cart.gif" imageanchor="1" style="margin-left: 1em; margin-right: 1em;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgLdt6Fr2iQbtEIClnvIeqGyo3DpAFZKk6K2_8uR25KVLbV6zAgeDfazJ6Kut8PWPWRABTxALEyxpcOI-SdkgwDfm3cd-ZHbei2FR4NnJiYaWjTvx46PkAKczQNgznyIUjpBSpB95JbVEVxr3FZu-vDrh3RW-6VEXKO6D_ACm5aC-Sq7KzbPzhKMrouCA/s320/cart.gif" width="320" /></a></div><p>True, the display leaves a lot to be desired here. But I don't intend to spend a great deal of time on that, preferring instead to focus on usability and features.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2023/03/combat-simulation-iv.html#comment-form' onclick=''>
+No comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=5835969343951592332&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/5835969343951592332?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/5835969343951592332?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/5835969343951592332?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/5835969343951592332?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/5835969343951592332?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Combat%20Simulation' rel='tag'>Combat Simulation</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>January 6, 2023</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjEwAqBgBbRcyYlIuTDSvcalbq7r5nW3lq-BgV9CCKwQkPxH2W1YITOtExrW9TGOf3Kkb4tpaBZxxdcpDNzk4OatKL7jcYu7gwX__uhrRJ4eIUAE5yC-XDMjYd6iI7LoBD4EfffAaSI0MQXy-eQo2efPQ3EwCT28pcGTtBi0AnGnR0aoUqsxXMfdQEygw/s320/Borys.png' itemprop='image_url'/>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='443764465384526840' itemprop='postId'/>
+<a name='443764465384526840'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2023/01/combat-simulation-iii.html'>Combat Simulation III</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-443764465384526840' itemprop='description articleBody'>
+<p>Let's continue with movement selection.</p>
+<p>
+  We're still only considering melee. I'll address ranged movement next, and
+  then move on to the actual attack.
+</p>
+<p>The following considerations are taken into account:</p>
+<p></p>
+<ol style="text-align: left;">
+  <li>
+    Distance to target. A closer target is better, or considered a higher
+    threat. For now, I'll consider all enemies to be of equal threat all things
+    considered. I have a planned upgrade to allow creatures of higher
+    intelligence to weight threats based on the enemy's HD
+  </li>
+  <li>
+    Required AP. Again, closer is better, in this case because the character can
+    move there with AP to spare and possibly attack
+  </li>
+  <li>
+    <a href="https://tao-dndwiki.blogspot.com/2018/03/rear-flank-attacks.html">Flanking</a>. Could possibly make this available only to higher intelligence creatures
+    also
+  </li>
+</ol>
+<p>
+  This generates the following maps. I'm still using the constrained movement
+  but I'm thinking through strategies for a freer (and therefore more efficient)
+  system. The darker the hex, the higher the movement score. Notice in the second image that the preferred move would flank Blue.</p>
+<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;">
+  <tbody>
+    <tr>
+      <td style="text-align: center;">
+        <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjEwAqBgBbRcyYlIuTDSvcalbq7r5nW3lq-BgV9CCKwQkPxH2W1YITOtExrW9TGOf3Kkb4tpaBZxxdcpDNzk4OatKL7jcYu7gwX__uhrRJ4eIUAE5yC-XDMjYd6iI7LoBD4EfffAaSI0MQXy-eQo2efPQ3EwCT28pcGTtBi0AnGnR0aoUqsxXMfdQEygw/s640/Borys.png" style="margin-left: auto; margin-right: auto;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjEwAqBgBbRcyYlIuTDSvcalbq7r5nW3lq-BgV9CCKwQkPxH2W1YITOtExrW9TGOf3Kkb4tpaBZxxdcpDNzk4OatKL7jcYu7gwX__uhrRJ4eIUAE5yC-XDMjYd6iI7LoBD4EfffAaSI0MQXy-eQo2efPQ3EwCT28pcGTtBi0AnGnR0aoUqsxXMfdQEygw/s320/Borys.png" width="320" /></a>
+      </td>
+    </tr>
+    <tr>
+      <td class="tr-caption" style="text-align: center;">Blue guy (right)</td>
+    </tr>
+  </tbody>
+</table>
+<br />
+<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;">
+  <tbody>
+    <tr>
+      <td style="text-align: center;">
+        <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj3RZQ4zUes7qpgbpb60A1YxSB2Ey0o5Ai_gIMD3Qf-Ggiclo9ZOVTHyn3yv7DdZMijkgQDm56xc7Jqr96Q3kOK7V6XnF_3Bo9bRgvULzW12vqiRYJcqYH6-pMGHa2JoTS28xp56tsj_9N_0sRfW_hFb-9VAMfBuHWYpOsokl9fBBFXOJibZpGBO7CZmg/s640/Spider%20C.png" style="margin-left: auto; margin-right: auto;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj3RZQ4zUes7qpgbpb60A1YxSB2Ey0o5Ai_gIMD3Qf-Ggiclo9ZOVTHyn3yv7DdZMijkgQDm56xc7Jqr96Q3kOK7V6XnF_3Bo9bRgvULzW12vqiRYJcqYH6-pMGHa2JoTS28xp56tsj_9N_0sRfW_hFb-9VAMfBuHWYpOsokl9fBBFXOJibZpGBO7CZmg/s320/Spider%20C.png" width="320" /></a>
+      </td>
+    </tr>
+    <tr>
+      <td class="tr-caption" style="text-align: center;">
+        Red guy (top right)
+      </td>
+    </tr>
+  </tbody>
+</table>
+<p>This is probably fine for now. There's always more things that come up, but I'm in a move-fast-break-things mood so we'll fix those as they become problems.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2023/01/combat-simulation-iii.html#comment-form' onclick=''>
+No comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=443764465384526840&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/443764465384526840?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/443764465384526840?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/443764465384526840?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/443764465384526840?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/443764465384526840?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Combat%20Simulation' rel='tag'>Combat Simulation</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>January 2, 2023</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiyP9X85_wfy_WbsQ6RS-WlxP9cysO9XQOQV2yGSM2n2dueBEYYoqfVnI3ssOoeIdrGYc2UPZU6UTJDdgWgyGGW8JAduUNyeRq5hwhmnfxlsvr-uUt4ixxxgjjkonsTVX4m_2YPGh2UwI94RFC-PSGqzKr-_C29pg-PyDt6xNyYKIjmUXzQjwoP1jf7fA/s320/Figure_2.png' itemprop='image_url'/>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='3496033127992942991' itemprop='postId'/>
+<a name='3496033127992942991'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2023/01/combat-simulation-ii.html'>Combat Simulation II</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-3496033127992942991' itemprop='description articleBody'>
+<p>
+  Previously, I discussed basic, unhindered movement. But movement is rarely
+  unhindered, and so we'll need to add constraints and obstacles.
+</p>
+<p>
+  The trickiest part of this was figuring out how to represent a battle map in
+  memory. I want to use an inefficient format like JSON because its human
+  readable and we can check it into source control easily. As I was going over
+  old combats, I realized that this tool could be very helpful to review both
+  your own historical fights but also those of others, like a quarterback going
+  over old game film.
+</p>
+<p>
+  For now, I'll try to use the simplest possible case. Map hexes are flat-topped
+  and have an equal movement cost. To represent buildings or other structures,
+  one of the sides of the hex is denoted "blocked": that is, no movement may
+  take place through that side. If all 6 sides are blocked, the entire hex is
+  impassable: perhaps a large tree. If two or more sides are blocked, the hex is
+  considered a partial hex and
+  <a href="http://tao-dndwiki.blogspot.com/2018/03/multiple-defenders-in-one-hex.html" target="_blank">movement/combat buffs</a>
+  may apply.
+</p>
+<p>
+  The following diagram shows two groups of combatants: blue and red. The thick
+  black lines show the outline of a small keep, with several broken walls
+  providing gaps.
+</p>
+<div class="separator" style="clear: both; text-align: center;">
+  <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiyP9X85_wfy_WbsQ6RS-WlxP9cysO9XQOQV2yGSM2n2dueBEYYoqfVnI3ssOoeIdrGYc2UPZU6UTJDdgWgyGGW8JAduUNyeRq5hwhmnfxlsvr-uUt4ixxxgjjkonsTVX4m_2YPGh2UwI94RFC-PSGqzKr-_C29pg-PyDt6xNyYKIjmUXzQjwoP1jf7fA/s640/Figure_2.png" style="margin-left: 1em; margin-right: 1em;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiyP9X85_wfy_WbsQ6RS-WlxP9cysO9XQOQV2yGSM2n2dueBEYYoqfVnI3ssOoeIdrGYc2UPZU6UTJDdgWgyGGW8JAduUNyeRq5hwhmnfxlsvr-uUt4ixxxgjjkonsTVX4m_2YPGh2UwI94RFC-PSGqzKr-_C29pg-PyDt6xNyYKIjmUXzQjwoP1jf7fA/s320/Figure_2.png" width="320" /></a>
+</div>
+<p>
+  Let us say that the blue combatant entering the keep at the bottom wishes to
+  move elsewhere. He'll have to spend 1 AP disengaging from
+  <a href="https://wiki.alexissmolensk.com/index.php/Melee" target="_blank">combat</a>, leaving him with 1 or 2 AP for movement. His possible moves are then as
+  follows:
+</p>
+<div class="separator" style="clear: both; text-align: center;">
+  <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgbR7WaEYx7p9TvztzQFb7VfyE05GpbeMWrYAKVsNBMEXBGYJlH0Og94uxv2P82r_jS4F1IfFOf0LcljZcy3gCb1d8Ba7GRuGK_-KUA4oIEWuPhACm0yiXLFm7t1CmA8rYZR-tWlWz87HPhwNA6MAMB7njOHBPq6uXGdKCL8DQ6fhQ2ETKjGvrAUcnr_A/s640/Figure_3.png" style="margin-left: 1em; margin-right: 1em;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgbR7WaEYx7p9TvztzQFb7VfyE05GpbeMWrYAKVsNBMEXBGYJlH0Og94uxv2P82r_jS4F1IfFOf0LcljZcy3gCb1d8Ba7GRuGK_-KUA4oIEWuPhACm0yiXLFm7t1CmA8rYZR-tWlWz87HPhwNA6MAMB7njOHBPq6uXGdKCL8DQ6fhQ2ETKjGvrAUcnr_A/s320/Figure_3.png" width="320" /></a>
+</div>
+<p>For our purposes here, we'll ignore certain moves that would end in an opponent's hex, such as charging or overbearing.</p><p>Later, we can make the map more complex by introducing travel costs for each hex, but this will be fine for now.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2023/01/combat-simulation-ii.html#comment-form' onclick=''>
+No comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=3496033127992942991&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/3496033127992942991?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/3496033127992942991?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/3496033127992942991?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/3496033127992942991?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/3496033127992942991?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Combat%20Simulation' rel='tag'>Combat Simulation</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>December 29, 2022</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhdX2WMWYdMix_z7Lsd-EE0BJ9Qw6JaxDRx0Ixn6EUKSfCVOEwFI4M1s7_lwPP-M8hrTxbv_Wdhg2GOtf-2RHXNNcGHQrD01v5L1geqdRtWk4zurk-CoKteU_Q6W3nD5iMAA93lN_68IjKTKqtkqDx4xIt_zOg17MlQMDFKnDUt_W5DeSLqS7Uz14JU9w/s320/3apmovement.png' itemprop='image_url'/>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='1906331595748791369' itemprop='postId'/>
+<a name='1906331595748791369'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2022/12/combat-simulation-i.html'>Combat Simulation I</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-1906331595748791369' itemprop='description articleBody'>
+<p>
+  My party has just run through their first combat. It went well, especially
+  considering this was their first combat in Authentic D&amp;D. Over the
+  holiday, I had some time to think about that combat, and whether or not I
+  could use any algorithms to offload any of the work in running the NPCs,
+  particularly dumb ones with simple motivations. In any case, an exploration of
+  that project is sure to be enlightening in itself.
+</p><p>I'll make the code available <a href="https://gitlab.com/srm038/combatsim" target="_blank">here</a>.</p>
+<p>
+  Another advantage of a system like this is that we can capture a combat in a
+  repeatable (and version-controllable) way. At least to a degree: the beauty of
+  D&amp;D is that a rule system never fully captures the range of human
+  ingenuity, and so to some extent the rule system must always be fluidly
+  updated to match feedback from actual play.
+</p>
+<p>We can break combat action at its simplest level down into:</p>
+<ul style="text-align: left;">
+  <li>move somewhere</li>
+  <li>attack something</li>
+  <li>interact with something</li>
+</ul>
+<p>
+  These actions can be done more than once per turn in any order, depending on
+  the available action points and circumstances, with the goal of
+  <i>breaking the enemy's will through death or morale collapse</i>.
+</p>
+<p>
+  Every action taken by an active participant in the combat should be in service
+  of this goal. Participants who are more intelligent or better trained will
+  select better options than others. [we can also invert this selection function
+  to simulate the actions of PCs, who will choose the worst option in any
+  possible circumstance]
+</p>
+<p>
+  I'll start by tackling movement, which I thought would be the easiest of the
+  three actions. That turned out to not bode well for the others.
+</p>
+<p>
+  Let's consider a battlemap with no obstacles and two actors. We'll play with
+  the actor on the right, giving it 3 AP and the ability to move
+  <a href="https://wiki.alexissmolensk.com/index.php/Movement_(stride)" target="_blank">according to the Authentic D&amp;D rules</a>. Without considering other constraints, this means that for each AP, the
+  actor can move between 1 and 8 hexes in a straight line. This generates the
+  following possibility space:
+</p>
+<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;">
+  <tbody>
+    <tr>
+      <td style="text-align: center;">
+        <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhdX2WMWYdMix_z7Lsd-EE0BJ9Qw6JaxDRx0Ixn6EUKSfCVOEwFI4M1s7_lwPP-M8hrTxbv_Wdhg2GOtf-2RHXNNcGHQrD01v5L1geqdRtWk4zurk-CoKteU_Q6W3nD5iMAA93lN_68IjKTKqtkqDx4xIt_zOg17MlQMDFKnDUt_W5DeSLqS7Uz14JU9w/s640/3apmovement.png" style="margin-left: auto; margin-right: auto;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhdX2WMWYdMix_z7Lsd-EE0BJ9Qw6JaxDRx0Ixn6EUKSfCVOEwFI4M1s7_lwPP-M8hrTxbv_Wdhg2GOtf-2RHXNNcGHQrD01v5L1geqdRtWk4zurk-CoKteU_Q6W3nD5iMAA93lN_68IjKTKqtkqDx4xIt_zOg17MlQMDFKnDUt_W5DeSLqS7Uz14JU9w/s320/3apmovement.png" width="320" /></a>
+      </td>
+    </tr>
+    <tr>
+      <td class="tr-caption" style="text-align: center;">
+        Movement possibilities: darker hexes mean more possible paths to reach
+        that hex
+      </td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  However, there are several constraints we must add, which proved to be
+  non-trivial to program. The actor can only change speed once, they can only
+  rotate left or right 60$^\circ$ at the end of each AP, and they can't move
+  through obstacles (in this case, that is only the other actor). That reduces
+  our space to the following:
+</p>
+<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;">
+  <tbody>
+    <tr>
+      <td style="text-align: center;">
+        <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhH_pB6EjpqNRkTAr4pNXNZ4YWbrAJrGHQ3ARm1jnVyyuFyJG-SycHLTniL5dFz--3dsdMHwV2Y9q2zuieGKloWMfuW5l2ikCd-0nUjA8P-JKm20LDMxOLxZFbQadk1S-5cWBKmMJP2Xc7SfgmTnx7llAXmbtNSBxkNoQO8zpkmmCrolwYlC8S9ZBrK6w/s640/3apmovement_obstacles_speed_turns.png" style="margin-left: auto; margin-right: auto;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhH_pB6EjpqNRkTAr4pNXNZ4YWbrAJrGHQ3ARm1jnVyyuFyJG-SycHLTniL5dFz--3dsdMHwV2Y9q2zuieGKloWMfuW5l2ikCd-0nUjA8P-JKm20LDMxOLxZFbQadk1S-5cWBKmMJP2Xc7SfgmTnx7llAXmbtNSBxkNoQO8zpkmmCrolwYlC8S9ZBrK6w/s320/3apmovement_obstacles_speed_turns.png" width="320" /></a>
+      </td>
+    </tr>
+    <tr>
+      <td class="tr-caption" style="text-align: center;">
+        Possibility space with constraints added
+      </td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  The space is still mostly symmetrical, but we can also see the disruption
+  caused by the presence of another actor. Keep in mind also that this is the
+  possibility space for exactly 3 AP; in many cases our actor would only want to
+  move one or two AP, or perhaps even look ahead multiple turns.
+</p>
+<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;">
+  <tbody>
+    <tr>
+      <td style="text-align: center;">
+        <a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgqj49GdYCRuylqnNvan8IdwkAi_JMwJd7rnDg6VmXpsbpo5btbamLCaNy1guF0VfE4zk2tU24mKc2VlSzLkZKihZgOGNXLOlRTfbhzQS3dxjsFre-fLDzAG9mJgmg8ExxpyTBPZ0p3TFZFTTWskukIPgy9dqgFZTpJuLhQfEVtivPnuxBqF7qq9n15qQ/s640/1apmovement_obstacles_speed_turns.png" style="margin-left: auto; margin-right: auto;"><img border="0" data-original-height="480" data-original-width="640" height="240" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgqj49GdYCRuylqnNvan8IdwkAi_JMwJd7rnDg6VmXpsbpo5btbamLCaNy1guF0VfE4zk2tU24mKc2VlSzLkZKihZgOGNXLOlRTfbhzQS3dxjsFre-fLDzAG9mJgmg8ExxpyTBPZ0p3TFZFTTWskukIPgy9dqgFZTpJuLhQfEVtivPnuxBqF7qq9n15qQ/s320/1apmovement_obstacles_speed_turns.png" width="320" /></a>
+      </td>
+    </tr>
+    <tr>
+      <td class="tr-caption" style="text-align: center;">
+        Movement in 1 AP, darker hexes are a higher stride
+      </td>
+    </tr>
+  </tbody>
+</table>
+<p>For example, if the actor on the right wants to attack the actor on the left, they will move at stride 2 for 2 hexes to enter melee and then have 2 AP left to attack. In this way, we can build up a desirability score for each possible hex, and take an optimal or near-optimal combination of actions as a result.</p><p>I'm not quite done with movement yet. Right now, we only avoid obstacles of other actors. I'll need to do some thinking on how to add simple static obstacles such as walls or buildings.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2022/12/combat-simulation-i.html#comment-form' onclick=''>
+5 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=1906331595748791369&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/1906331595748791369?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/1906331595748791369?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/1906331595748791369?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/1906331595748791369?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/1906331595748791369?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Combat%20Simulation' rel='tag'>Combat Simulation</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>November 25, 2022</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='8346216744269080385' itemprop='postId'/>
+<a name='8346216744269080385'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2022/11/physics-sage-ability-initial.html'>Physics Sage Ability, Initial Investigation</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-8346216744269080385' itemprop='description articleBody'>
+<blockquote><p>Ludwig Boltzman, who spent much of his life studying statistical mechanics, died in 1906, by his own hand. Paul Ehrenfest, carrying on the work, died similarly in 1933. Now it is our turn to study statistical mechanics. Perhaps it will be wise to approach the subject cautiously. - Goldstein, <i>States of Matter</i></p></blockquote><p>I am working to add another possible player to my game, and they have chosen (in what appears to be a theme) <a href="https://forhinhexes.blogspot.com/2022/10/falconry.html">another backlog study</a>, this time the Illusionist study of Reality $\to$&nbsp;<a href="https://wiki.alexissmolensk.com/index.php/Physics_(sage_study)">Physics</a>:</p><blockquote><p>Physics is a sage study in the field of Reality by which the character learns the physical laws associated with the movement of bodies and objects, vibration, sound, optics and light, fire and heat, the movement of water, air and earth, flight, pressure, electricity, magnetism and many similar branches and topics that give the character insight into the way that energy (including magic) ebbs and flows through the environment. This knowledge provides opportunity for the character to understand and ultimately control, to some degree, these forces.</p></blockquote><p>There is a sense in which my background prepares me well to contribute to this study. On the other hand, the immense depth of this study presents a challenge. To begin with, therefore, I'll work from a framework as follows to start developing progressively more complex abilities, relying somewhat on how I remember my own training progressing.</p><p style="text-align: center;"><b>Identification</b> $\to$ <b>Manipulation </b>$\to$ <b>Fabrication</b></p><p>These won't map directly to <b>Amateur </b>$\to$ <b>Authority </b>$\to$ <b>Expert </b>$\to$ <b>Sage</b>, but I'm finding it a helpful rubric nonetheless.</p><p>Based on the description on the Authentic Wiki, as well as the typical definitions of the broader fields of physics, we can line out four distinct areas of study: Mechanics, Electromagnetism, Thermodynamics, and Thaumaturgy (the physical study of magic). My gut feeling right now is that Thaumaturgy belongs in a "higher level" of ability, and so we can start to build out our abilities structure. I'll focus on Identification for now; there is plenty of time to mull on the rest.</p><h4 style="text-align: left;">Amateur</h4><p></p><ul style="text-align: left;"><li><b>Identify Mechanics.</b> Recognize the physical laws governing the observed mechanical effects of the movement of bodies and objects, allowing limited prediction of their origin and future disposition. Examples include analysis of a potential landslide or the stability of a built structure, or the origin of a thrown or shot projectile.</li><li><b>Identify Electromagnetism.</b> Recognize the physical laws governing the observed electromagnetic effects of natural and artificial sources of electricity, magnetism, and light. Examples include the identification of naturally magnetized lodestone deposits or the distance to a light source at night.</li><li><b>Identify Thermodynamics.</b> Recognize the physical laws governing the observed electromagnetic effects of natural and artificial sources of fire and heat. Examples include determining the temperature of a heated metal by its color or the placement of proper ventilation when making a fire in an enclosed space.</li></ul><p></p><h4 style="text-align: left;">Authority</h4><p></p><ul style="text-align: left;"><li><b>Identify Thaumaturgy.</b> Recognize the presence of magical energy and identify its likely intent. Examples include predicting a spell during its preparation but before its casting based on the ebb and flow of magical energy the spell's preparation produces.</li></ul>We could even imagine an additional tier of identification for certain areas of physics which would be more difficult to learn, such as astrophysics (or even potentially anachronistic developments such as relativity or quantum effects).<p>I have more to think through on this but I feel this is a good start to the endeavor.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2022/11/physics-sage-ability-initial.html#comment-form' onclick=''>
+1 comment:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=8346216744269080385&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/8346216744269080385?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/8346216744269080385?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/8346216744269080385?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/8346216744269080385?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/8346216744269080385?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Gameplay' rel='tag'>Gameplay</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Sage%20Abilities' rel='tag'>Sage Abilities</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>October 19, 2022</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='https://blogger.googleusercontent.com/img/a/AVvXsEjuIb1Wacq9Kt9o0ZiFD3pq20KVCyN4uAUbk6_jx7cuvRXgGYEwPOHLmWx1_TV2OkY6373taHobfVcNJIPKVO0qLEX_yuBjzuL5Vu8RVZSZTlytlEzHLq1PfhOC2gD3WJFsDOBbPq0JIndcR3pxQPQQeiZrTdRk6oSoaWO03JvdmPIFY62T0SxAaHoUaA=w400-h214' itemprop='image_url'/>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='440204667786526934' itemprop='postId'/>
+<a name='440204667786526934'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2022/10/detail-xv-farms-in-hinterland.html'>Detail XV: Farms in the Hinterland</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-440204667786526934' itemprop='description articleBody'>
+<p>
+  What lies between the settled areas and the "true" wilderness? And how can we
+  determine this from the wilderness maps?
+</p>
+<p>
+  Let's begin with an example region featuring two settlements. The settlement
+  to the left is about 6000 persons, and the right much smaller, about 130.
+  These numbers refer only to the urban population of the settlement proper.
+  This population number is the <i>source</i>&nbsp;of infrastructure numbers,
+  and for that reason is fixed.
+</p>
+<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;"><tbody><tr><td style="text-align: center;"><a href="https://blogger.googleusercontent.com/img/a/AVvXsEjuIb1Wacq9Kt9o0ZiFD3pq20KVCyN4uAUbk6_jx7cuvRXgGYEwPOHLmWx1_TV2OkY6373taHobfVcNJIPKVO0qLEX_yuBjzuL5Vu8RVZSZTlytlEzHLq1PfhOC2gD3WJFsDOBbPq0JIndcR3pxQPQQeiZrTdRk6oSoaWO03JvdmPIFY62T0SxAaHoUaA" style="margin-left: auto; margin-right: auto;"><img alt="" data-original-height="736" data-original-width="1377" height="214" src="https://blogger.googleusercontent.com/img/a/AVvXsEjuIb1Wacq9Kt9o0ZiFD3pq20KVCyN4uAUbk6_jx7cuvRXgGYEwPOHLmWx1_TV2OkY6373taHobfVcNJIPKVO0qLEX_yuBjzuL5Vu8RVZSZTlytlEzHLq1PfhOC2gD3WJFsDOBbPq0JIndcR3pxQPQQeiZrTdRk6oSoaWO03JvdmPIFY62T0SxAaHoUaA=w400-h214" width="400" /></a></td></tr><tr><td class="tr-caption" style="text-align: center;">lighter "wilderness" hexes can be considered cultivated</td></tr></tbody></table><p class="separator" style="clear: both; text-align: center;">
+  
+</p>
+<p>Of course, not everyone lives in the settlement, and so we consider that 85% of
+the 20hex's total population is rural. This comes out to about 15000, and then
+increases to 18000 due to market spread. Already we have a problem: how are all these people fed?</p><p>As a note: the intent is not to micromanage the result such that every individual of hundreds of thousands of people each have their determined job, place, and caloric intake. However, we do want to ensure that our results are <i>consistent</i>&nbsp;and <i>coherent</i>. The players are not interested in the type of detail produced by <b>slavery to the numbers</b>. They want to know (usually) how far outside the town is the dungeon? It is unlikely that a typical dungeon (as understood by most parties) would remain uncleared within several miles of the farming hinterland. We must make the numbers serve us instead.</p><p>For some reason, the online worldbuilding community is convinced that a square mile of farmland can support 180 people. I'm not sure what the origin of this number is, and I can't exactly say that it's <i>wrong</i>, but it certainly ignores the incredible variability of arable land and agricultural technology. But let's pretend it's a viable average at least, so we can see where we land.</p><p>Our total population of ~24000 people, then, will require some 153 1hexes of farmland outside the city (each 1hex is 0.866 sq mi). The 20hex itself is only 400 1hexes. That certainly reduces the tight feel of the map above into something essentially cleared of all trees and wilderness.</p><p>Alternatively, we can take the 6000 as the <i>total</i> population. That requires about 41 1hexes to feed. There are 26 1hexes on the above map which are adjacent to settled hexes. So let us assume that the heavy cultivation of those hexes (including farming, orchards, timber management, and hunting) added to any small-plot cultivation of the denser settled hexes yields the caloric requirements of the 20hex.</p><p>Quite a lot of work to end up back at the same square. However, there are some key takeaways from this experiment nonetheless.</p><p></p><ol style="text-align: left;"><li>The adjacent wilderness hexes are not pure wilderness, and in fact are probably heavily farmed. No orc lairs here.</li><li>For this map in particular, the smaller settlement, although tiny in comparison to the larger, controls a slight majority of the productive land (which it likely sends a few miles down the road to the larger settlement).&nbsp;This is probably a collection of holdings of 1-3 knights who are tied in some way to the larger settlement.</li><li>As a corollary, the smaller settlement will have about the same number of agricultural class with a much smaller merchant/elite class. They will depend heavily on the larger settlement for military protection and most market services.</li><li>There are about 75% fewer people in these hexes than I'd previously thought. That will have significant implications if questions arise about hex wealth or the mustering of an army.</li></ol><p></p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2022/10/detail-xv-farms-in-hinterland.html#comment-form' onclick=''>
+4 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=440204667786526934&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/440204667786526934?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/440204667786526934?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/440204667786526934?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/440204667786526934?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/440204667786526934?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Case%20Study' rel='tag'>Case Study</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Detail' rel='tag'>Detail</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>October 14, 2022</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='1632184117277324584' itemprop='postId'/>
+<a name='1632184117277324584'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2022/10/falconry.html'>Falconry</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-1632184117277324584' itemprop='description articleBody'>
+<blockquote><p><i>Turning and turning in the widening gyre</i></p><p><i>The falcon cannot hear the falconer;</i></p><p><i>Things fall apart; the centre cannot hold;</i></p></blockquote><p>One of my <a href="https://forhinhexes.blogspot.com/2022/06/preparing-setting.html">players</a> wants to begin with a focus in <a href="https://wiki.alexissmolensk.com/index.php/Falconry_(sage_study)">Falconry</a>. I will try my hand at expanding out the rules for the Amateur status. As an ancient and on-going pastime, there is no shortage of real-world information regarding the training and behavior of these birds.</p><blockquote><p><b>Bird Companionship</b> is an amateur-status sage ability where the character gains personal satisfaction and increased experienced bonuses from the presence and use of falcons. For any combat where the falconer's bird participates in the fight, the falconer receives an additional 5% experience bonus. If the falcon is killed in combat, this bonus is not awarded.</p><p><b>Rouse to Hunt</b> is an amateur-status sage ability where the character may send the falcon to hunt for game food. Refer to the <a href="https://wiki.alexissmolensk.com/index.php/Hunting_(sage_ability)">Hunting sage ability</a> for the time necessary to locate a target.&nbsp; A successful hit which results in a stun or kill will allow the bird to grip the&nbsp;game up to its own bodyweight in its talons and return to the falconer. Heavier prey which is stunned or killed must be killed or retrieved by the falconer.</p><p><b>Train Falcon</b> is an amateur-status sage ability which allows the falconer to educate a young bird so that it will perform as desired. Training a bird is a long and complex process which requires near-constant attention. The process begins with either capture or hatching. A wild hawk under a year of age (a passager) is suitable for training. These can actually be easier to handle than a fletching (called an eyass) obtained either from a hatchery or a wild nest, since an older bird has had time to develop some natural instincts. Falcon training proceeds through three stages: <b>Manning</b>, <b>Behavior</b>, and <b>Hunting</b>. These stages are attained by a series of ability checks (using wisdom, intelligence, or charisma) made by the falconer. One roll may be made per day; the ability stat attempted on a given day cannot be the one used the day before. Each stage requires that a total of 10 successful rolls be made out of a minimum of 15. The last four rolls of the 15-roll sequence must be successes (or the last three rolls in the case of a passager). The falconer receives a +1 bonus to the check for each 20 points possessed in Falconry. Once trained, the bird may be used by the falconer or sold; however, a purchased bird will require 1-2 weeks of acclimation to its new owner before its benefits can be realized.</p></blockquote><blockquote style="border: none; margin: 0px 0px 0px 40px; padding: 0px; text-align: left;"><blockquote><p><b>Manning</b> is the process of acclimating the bird to society and in particular to the falconer.&nbsp;</p></blockquote><blockquote><p><b>Behavior</b> trains the bird to respond properly to necessary equipment such as gloves, perches, hoods, and leashes, and to follow simple vocal or visual signals. While falcons cannot be trained to the same degree as dogs, they can nonetheless learn to obey commands such as returning to glove, perching, or hovering.</p></blockquote><blockquote><p><b>Hunting </b>trains the bird to attack ground and air prey, and to retrieve prey for the falconer when possible. The falcon will rely on its own instincts and the body language of the falconer when choosing a target while hunting or in combat.</p></blockquote></blockquote><blockquote><p><b>Waken Regard</b> is an amateur-status sage ability which affords the falconer opportunities to meet and conspire with persons of local authority. An authority not more than one rank above the character may extend an invitation to join them on a hunt.</p></blockquote><p>I am not yet satisfied with Waken Regard. Perhaps it may also grant a bonus when making a request of an authority figure. However, it will need to differ at least in degree from Waken Admiration, the Expert-status sage ability.</p><p>I'm sure there are other considerations and issues which will arise, but that is part of the iterative process of design.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2022/10/falconry.html#comment-form' onclick=''>
+2 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=1632184117277324584&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/1632184117277324584?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/1632184117277324584?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/1632184117277324584?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/1632184117277324584?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/1632184117277324584?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Gameplay' rel='tag'>Gameplay</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Sage%20Abilities' rel='tag'>Sage Abilities</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+          </div></div>
+        
+
+          <div class="date-outer">
+        
+<h2 class='date-header'><span>September 15, 2022</span></h2>
+
+          <div class="date-posts">
+        
+<div class='post-outer'>
+<div class='post hentry uncustomized-post-template' itemprop='blogPost' itemscope='itemscope' itemtype='http://schema.org/BlogPosting'>
+<meta content='8285843041945560892' itemprop='blogId'/>
+<meta content='6566262383610752713' itemprop='postId'/>
+<a name='6566262383610752713'></a>
+<h3 class='post-title entry-title' itemprop='name'>
+<a href='https://forhinhexes.blogspot.com/2022/09/trade-vii-why-cant-i-find-what-im.html'>Trade VII: Why Can't I Find What I'm Looking For?</a>
+</h3>
+<div class='post-header'>
+<div class='post-header-line-1'></div>
+</div>
+<div class='post-body entry-content' id='post-body-6566262383610752713' itemprop='description articleBody'>
+<p>The market system is based on rarity, a calculation derived from the local availability of a good and the total available amount of that good (or at least, the amount that is reachable). Goods are arranged hierarchically into stages, from "raw" materials all the way up to complex goods which require many precursors which themselves are often manufactured.</p><p>The system I've written to handle these complex goods works great. I can add "recipes" to a master file and calculate a price for any good I can dream up (and properly research).</p><p>A core concept of the system is that of a <i>reference</i>, which represents the amount of a good which can be purchased by 1500 oz of gold (approximately 3,125 gp). For small goods, like crops, a single reference can represent tons of material.</p><p>The question I am currently working through is: how to take the bits of information I have and translate them into an <i>availability</i> metric.</p><p>The market and price list provide two important functions to the party: they generate <b>striving </b>(to aspire towards a piece of equipment they can't yet afford) and <b>scarcity </b>(equipment that is not available for any cost).</p><p>We can, of course, allow the price itself to perform both of these functions. However, all equipment should not be available at all times simply because it exists somewhere in the system. The question is then how to determine how often a good will appear in a given market.</p><p>My initial thought is to use the local number of references to determine this rarity. If less than a single reference exists in the local market, then there is a good chance it'll not be available that week (or similar period of time). This means that we can recursively build up a local reference amount for manufactured goods based on the local references of its components.</p><p>Once I have this number, I can either use it as a probability straight up, or mitigate it a bit by comparing it to the rarity constant (itself a function of the size of the market). For now, I'm simplifying the final product by taking the log of that number and using that to determine a "rarity score."</p><p>\[\mathit{rarity} = \left\lceil-\log_{10}\left(\mathit{ref}_\ell\right)\right\rceil\]</p><p>Example: for a good with a 0.002 local references ($\mathit{ref}_\ell=0.002$), the rarity score is <u>3</u>. That can be further used for a roll as needed. We could say that an item with a rarity of 3 will be available in a market on a 1 in 1d30, for example. This makes rare items difficult to find, but not impossible. The party could either hang around until some were available, or travel to another (and perhaps more favorable) market.</p><p>The simplest method to determine local references is to use the minimum of all constituent components, without regard to the amounts needed. I'm not super comfortable with this, because my conception of references is tied more tightly to actual production numbers (which I generate from the working population availability). But it has led to some bizarre cascades. Fodder, for example, is very cheap, but a lot of it is needed to raise a foal into an adult horse. This also means that the number of fodder references needed per horse is very very low. Both of these can quickly get out of hand as very small or large numbers are passed through several iterations of the recipe parser.</p><p>I tried dividing local references by the amounts needed, or comparing the local references available to the number needed. Neither are really satisfactory. I think I will use the simple method described above, and if I get a lot of complaints in play then I will revisit it.</p><p>The recipe system is built and effective. There are a lot of recipes to write, however.</p>
+<div style='clear: both;'></div>
+</div>
+<div class='post-footer'>
+<div class='post-footer-line post-footer-line-1'>
+<span class='post-author vcard'>
+Posted by
+<span class='fn' itemprop='author' itemscope='itemscope' itemtype='http://schema.org/Person'>
+<meta content='https://www.blogger.com/profile/01934167527605261647' itemprop='url'/>
+<a class='g-profile' href='https://www.blogger.com/profile/01934167527605261647' rel='author' title='author profile'>
+<span itemprop='name'>Shelby</span>
+</a>
+</span>
+</span>
+<span class='post-timestamp'>
+</span>
+<span class='post-comment-link'>
+<a class='comment-link' href='https://forhinhexes.blogspot.com/2022/09/trade-vii-why-cant-i-find-what-im.html#comment-form' onclick=''>
+12 comments:
+  </a>
+</span>
+<span class='post-icons'>
+<span class='item-control blog-admin pid-1452544217'>
+<a href='https://www.blogger.com/post-edit.g?blogID=8285843041945560892&postID=6566262383610752713&from=pencil' title='Edit Post'>
+<img alt='' class='icon-action' height='18' src='https://resources.blogblog.com/img/icon18_edit_allbkg.gif' width='18'/>
+</a>
+</span>
+</span>
+<div class='post-share-buttons goog-inline-block'>
+<a class='goog-inline-block share-button sb-email' href='https://www.blogger.com/share-post/8285843041945560892/6566262383610752713?https=true&target=email' target='_blank' title='Email This'><span class='share-button-link-text'>Email This</span></a><a class='goog-inline-block share-button sb-blog' href='https://www.blogger.com/share-post/8285843041945560892/6566262383610752713?https=true&target=blog' onclick='window.open(this.href, "_blank", "height=270,width=475"); return false;' target='_blank' title='BlogThis!'><span class='share-button-link-text'>BlogThis!</span></a><a class='goog-inline-block share-button sb-twitter' href='https://www.blogger.com/share-post/8285843041945560892/6566262383610752713?https=true&target=twitter' target='_blank' title='Share to X'><span class='share-button-link-text'>Share to X</span></a><a class='goog-inline-block share-button sb-facebook' href='https://www.blogger.com/share-post/8285843041945560892/6566262383610752713?https=true&target=facebook' onclick='window.open(this.href, "_blank", "height=430,width=640"); return false;' target='_blank' title='Share to Facebook'><span class='share-button-link-text'>Share to Facebook</span></a><a class='goog-inline-block share-button sb-pinterest' href='https://www.blogger.com/share-post/8285843041945560892/6566262383610752713?https=true&target=pinterest' target='_blank' title='Share to Pinterest'><span class='share-button-link-text'>Share to Pinterest</span></a>
+</div>
+</div>
+<div class='post-footer-line post-footer-line-2'>
+<span class='post-labels'>
+Labels:
+<a href='https://forhinhexes.blogspot.com/search/label/Economics' rel='tag'>Economics</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Resources' rel='tag'>Resources</a>,
+<a href='https://forhinhexes.blogspot.com/search/label/Trade' rel='tag'>Trade</a>
+</span>
+</div>
+<div class='post-footer-line post-footer-line-3'>
+<span class='post-location'>
+</span>
+</div>
+</div>
+</div>
+</div>
+
+        </div></div>
+      
+</div>
+<div class='blog-pager' id='blog-pager'>
+<span id='blog-pager-older-link'>
+<a class='blog-pager-older-link' href='https://forhinhexes.blogspot.com/search?updated-max=2022-09-15T09:00:00-05:00&amp;max-results=10' id='Blog1_blog-pager-older-link' title='Older Posts'>Older Posts</a>
+</span>
+<a class='home-link' href='https://forhinhexes.blogspot.com/'>Home</a>
+</div>
+<div class='clear'></div>
+<div class='blog-feeds'>
+<div class='feed-links'>
+Subscribe to:
+<a class='feed-link' href='https://forhinhexes.blogspot.com/feeds/posts/default' target='_blank' type='application/atom+xml'>Posts (Atom)</a>
+</div>
+</div>
+</div></div>
+</div>
+</div>
+<div class='column-left-outer'>
+<div class='column-left-inner'>
+<aside>
+</aside>
+</div>
+</div>
+<div class='column-right-outer'>
+<div class='column-right-inner'>
+<aside>
+<div class='sidebar section' id='sidebar-right-1'><div class='widget BlogSearch' data-version='1' id='BlogSearch1'>
+<h2 class='title'>Search This Blog</h2>
+<div class='widget-content'>
+<div id='BlogSearch1_form'>
+<form action='https://forhinhexes.blogspot.com/search' class='gsc-search-box' target='_top'>
+<table cellpadding='0' cellspacing='0' class='gsc-search-box'>
+<tbody>
+<tr>
+<td class='gsc-input'>
+<input autocomplete='off' class='gsc-input' name='q' size='10' title='search' type='text' value=''/>
+</td>
+<td class='gsc-search-button'>
+<input class='gsc-search-button' title='search' type='submit' value='Search'/>
+</td>
+</tr>
+</tbody>
+</table>
+</form>
+</div>
+</div>
+<div class='clear'></div>
+</div><div class='widget Subscribe' data-version='1' id='Subscribe1'>
+<div style='white-space:nowrap'>
+<h2 class='title'>Subscribe To</h2>
+<div class='widget-content'>
+<div class='subscribe-wrapper subscribe-type-POST'>
+<div class='subscribe expanded subscribe-type-POST' id='SW_READER_LIST_Subscribe1POST' style='display:none;'>
+<div class='top'>
+<span class='inner' onclick='return(_SW_toggleReaderList(event, "Subscribe1POST"));'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+Posts
+</span>
+<div class='feed-reader-links'>
+<a class='feed-reader-link' href='https://www.netvibes.com/subscribe.php?url=https%3A%2F%2Fforhinhexes.blogspot.com%2Ffeeds%2Fposts%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-netvibes.png'/>
+</a>
+<a class='feed-reader-link' href='https://add.my.yahoo.com/content?url=https%3A%2F%2Fforhinhexes.blogspot.com%2Ffeeds%2Fposts%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-yahoo.png'/>
+</a>
+<a class='feed-reader-link' href='https://forhinhexes.blogspot.com/feeds/posts/default' target='_blank'>
+<img align='absmiddle' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+                  Atom
+                </a>
+</div>
+</div>
+<div class='bottom'></div>
+</div>
+<div class='subscribe' id='SW_READER_LIST_CLOSED_Subscribe1POST' onclick='return(_SW_toggleReaderList(event, "Subscribe1POST"));'>
+<div class='top'>
+<span class='inner'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<span onclick='return(_SW_toggleReaderList(event, "Subscribe1POST"));'>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+Posts
+</span>
+</span>
+</div>
+<div class='bottom'></div>
+</div>
+</div>
+<div class='subscribe-wrapper subscribe-type-COMMENT'>
+<div class='subscribe expanded subscribe-type-COMMENT' id='SW_READER_LIST_Subscribe1COMMENT' style='display:none;'>
+<div class='top'>
+<span class='inner' onclick='return(_SW_toggleReaderList(event, "Subscribe1COMMENT"));'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+All Comments
+</span>
+<div class='feed-reader-links'>
+<a class='feed-reader-link' href='https://www.netvibes.com/subscribe.php?url=https%3A%2F%2Fforhinhexes.blogspot.com%2Ffeeds%2Fcomments%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-netvibes.png'/>
+</a>
+<a class='feed-reader-link' href='https://add.my.yahoo.com/content?url=https%3A%2F%2Fforhinhexes.blogspot.com%2Ffeeds%2Fcomments%2Fdefault' target='_blank'>
+<img src='https://resources.blogblog.com/img/widgets/subscribe-yahoo.png'/>
+</a>
+<a class='feed-reader-link' href='https://forhinhexes.blogspot.com/feeds/comments/default' target='_blank'>
+<img align='absmiddle' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+                  Atom
+                </a>
+</div>
+</div>
+<div class='bottom'></div>
+</div>
+<div class='subscribe' id='SW_READER_LIST_CLOSED_Subscribe1COMMENT' onclick='return(_SW_toggleReaderList(event, "Subscribe1COMMENT"));'>
+<div class='top'>
+<span class='inner'>
+<img class='subscribe-dropdown-arrow' src='https://resources.blogblog.com/img/widgets/arrow_dropdown.gif'/>
+<span onclick='return(_SW_toggleReaderList(event, "Subscribe1COMMENT"));'>
+<img align='absmiddle' alt='' border='0' class='feed-icon' src='https://resources.blogblog.com/img/icon_feed12.png'/>
+All Comments
+</span>
+</span>
+</div>
+<div class='bottom'></div>
+</div>
+</div>
+<div style='clear:both'></div>
+</div>
+</div>
+<div class='clear'></div>
+</div><div class='widget BlogArchive' data-version='1' id='BlogArchive1'>
+<h2>Blog Archive</h2>
+<div class='widget-content'>
+<div id='ArchiveList'>
+<div id='BlogArchive1_ArchiveList'>
+<ul class='hierarchy'>
+<li class='archivedate expanded'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy toggle-open'>
+
+        &#9660;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2023/'>
+2023
+</a>
+<span class='post-count' dir='ltr'>(5)</span>
+<ul class='hierarchy'>
+<li class='archivedate expanded'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy toggle-open'>
+
+        &#9660;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2023/08/'>
+August
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+<ul class='posts'>
+<li><a href='https://forhinhexes.blogspot.com/2023/08/physics-sage-abilities-llm-edition.html'>Physics Sage Abilities: LLM Edition</a></li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2023/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2023/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2023/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/'>
+2022
+</a>
+<span class='post-count' dir='ltr'>(15)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/10/'>
+October
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/09/'>
+September
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/08/'>
+August
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/02/'>
+February
+</a>
+<span class='post-count' dir='ltr'>(3)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2022/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2021/'>
+2021
+</a>
+<span class='post-count' dir='ltr'>(11)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2021/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(4)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2021/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2021/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(6)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2020/'>
+2020
+</a>
+<span class='post-count' dir='ltr'>(16)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2020/09/'>
+September
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2020/08/'>
+August
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2020/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(7)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2020/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(3)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2020/02/'>
+February
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2020/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/'>
+2019
+</a>
+<span class='post-count' dir='ltr'>(57)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/10/'>
+October
+</a>
+<span class='post-count' dir='ltr'>(1)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/09/'>
+September
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/08/'>
+August
+</a>
+<span class='post-count' dir='ltr'>(2)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(3)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(9)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/05/'>
+May
+</a>
+<span class='post-count' dir='ltr'>(6)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(7)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/03/'>
+March
+</a>
+<span class='post-count' dir='ltr'>(8)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/02/'>
+February
+</a>
+<span class='post-count' dir='ltr'>(8)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2019/01/'>
+January
+</a>
+<span class='post-count' dir='ltr'>(8)</span>
+</li>
+</ul>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/'>
+2018
+</a>
+<span class='post-count' dir='ltr'>(98)</span>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/12/'>
+December
+</a>
+<span class='post-count' dir='ltr'>(5)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/11/'>
+November
+</a>
+<span class='post-count' dir='ltr'>(9)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/10/'>
+October
+</a>
+<span class='post-count' dir='ltr'>(7)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/09/'>
+September
+</a>
+<span class='post-count' dir='ltr'>(12)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/08/'>
+August
+</a>
+<span class='post-count' dir='ltr'>(14)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/07/'>
+July
+</a>
+<span class='post-count' dir='ltr'>(13)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/06/'>
+June
+</a>
+<span class='post-count' dir='ltr'>(13)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/05/'>
+May
+</a>
+<span class='post-count' dir='ltr'>(12)</span>
+</li>
+</ul>
+<ul class='hierarchy'>
+<li class='archivedate collapsed'>
+<a class='toggle' href='javascript:void(0)'>
+<span class='zippy'>
+
+        &#9658;&#160;
+      
+</span>
+</a>
+<a class='post-count-link' href='https://forhinhexes.blogspot.com/2018/04/'>
+April
+</a>
+<span class='post-count' dir='ltr'>(13)</span>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<div class='clear'></div>
+</div>
+</div><div class='widget LinkList' data-version='1' id='LinkList1'>
+<h2>Following:</h2>
+<div class='widget-content'>
+<ul>
+<li><a href='http://www.blog.21stcenturydnd.com/'>21st Century D&D</a></li>
+<li><a href='https://crossingtheverse.wordpress.com'>Crossing the Verse</a></li>
+<li><a href='https://crowbarandbrick.blogspot.com'>Crowbar and Brick</a></li>
+<li><a href='https://punishmentcruelandunusual.blogspot.com'>Cruel & Unusual Punishment</a></li>
+<li><a href='http://delvelord.blogspot.com'>Delve Lord's Lair</a></li>
+<li><a href='https://azgaar.wordpress.com'>Fantasy Maps for Fun and Glory</a></li>
+<li><a href='http://mewo2.com/notes/terrain/'>Generating Fantasy Maps</a></li>
+<li><a href='https://heredragonsabound.blogspot.com/'>Here Dragons Abound</a></li>
+<li><a href='https://www.cartographersguild.com/showthread.php?t=27782'>TCG: The Koppen-Geiger Climate Classification</a></li>
+<li><a href='http://tao-dnd.blogspot.com/'>The Tao of D&D</a></li>
+<li><a href='http://www.thorfmaps.com/'>Thorfinn Tait Cartography</a></li>
+<li><a href='https://undiscoveredworlds.blogspot.com'>Undiscovered Worlds</a></li>
+</ul>
+<div class='clear'></div>
+</div>
+</div><div class='widget Label' data-version='1' id='Label1'>
+<h2>Labels</h2>
+<div class='widget-content list-label-widget-content'>
+<ul>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Mapping'>Mapping</a>
+<span dir='ltr'>(75)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Resources'>Resources</a>
+<span dir='ltr'>(30)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Climate'>Climate</a>
+<span dir='ltr'>(27)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Demographics'>Demographics</a>
+<span dir='ltr'>(27)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/History'>History</a>
+<span dir='ltr'>(25)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Elevation'>Elevation</a>
+<span dir='ltr'>(23)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Physics'>Physics</a>
+<span dir='ltr'>(22)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Economics'>Economics</a>
+<span dir='ltr'>(20)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Detail'>Detail</a>
+<span dir='ltr'>(15)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Demoland'>Demoland</a>
+<span dir='ltr'>(14)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Cities'>Cities</a>
+<span dir='ltr'>(12)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Roads'>Roads</a>
+<span dir='ltr'>(12)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Gameplay'>Gameplay</a>
+<span dir='ltr'>(11)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Currents'>Currents</a>
+<span dir='ltr'>(10)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Desirability'>Desirability</a>
+<span dir='ltr'>(10)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Infrastructure'>Infrastructure</a>
+<span dir='ltr'>(10)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Wind'>Wind</a>
+<span dir='ltr'>(10)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Case%20Study'>Case Study</a>
+<span dir='ltr'>(9)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Ex%20Nihilo'>Ex Nihilo</a>
+<span dir='ltr'>(9)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Trade'>Trade</a>
+<span dir='ltr'>(9)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/War'>War</a>
+<span dir='ltr'>(8)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Temperature'>Temperature</a>
+<span dir='ltr'>(7)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Meta'>Meta</a>
+<span dir='ltr'>(5)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Cliodynamics'>Cliodynamics</a>
+<span dir='ltr'>(4)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Combat%20Simulation'>Combat Simulation</a>
+<span dir='ltr'>(4)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Rivers'>Rivers</a>
+<span dir='ltr'>(4)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Pressure'>Pressure</a>
+<span dir='ltr'>(3)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Sage%20Abilities'>Sage Abilities</a>
+<span dir='ltr'>(3)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Tectonics'>Tectonics</a>
+<span dir='ltr'>(3)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Agriculture'>Agriculture</a>
+<span dir='ltr'>(2)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Rain'>Rain</a>
+<span dir='ltr'>(2)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Benefits'>Benefits</a>
+<span dir='ltr'>(1)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/ChatGPT'>ChatGPT</a>
+<span dir='ltr'>(1)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Prehistory'>Prehistory</a>
+<span dir='ltr'>(1)</span>
+</li>
+<li>
+<a dir='ltr' href='https://forhinhexes.blogspot.com/search/label/Weather'>Weather</a>
+<span dir='ltr'>(1)</span>
+</li>
+</ul>
+<div class='clear'></div>
+</div>
+</div></div>
+</aside>
+</div>
+</div>
+</div>
+<div style='clear: both'></div>
+<!-- columns -->
+</div>
+<!-- main -->
+</div>
+</div>
+<div class='main-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+<footer>
+<div class='footer-outer'>
+<div class='footer-cap-top cap-top'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+<div class='fauxborder-left footer-fauxborder-left'>
+<div class='fauxborder-right footer-fauxborder-right'></div>
+<div class='region-inner footer-inner'>
+<div class='foot no-items section' id='footer-1'></div>
+<table border='0' cellpadding='0' cellspacing='0' class='section-columns columns-2'>
+<tbody>
+<tr>
+<td class='first columns-cell'>
+<div class='foot no-items section' id='footer-2-1'></div>
+</td>
+<td class='columns-cell'>
+<div class='foot no-items section' id='footer-2-2'></div>
+</td>
+</tr>
+</tbody>
+</table>
+<!-- outside of the include in order to lock Attribution widget -->
+<div class='foot section' id='footer-3' name='Footer'><div class='widget Attribution' data-version='1' id='Attribution1'>
+<div class='widget-content' style='text-align: center;'>
+Simple theme. Powered by <a href='https://www.blogger.com' target='_blank'>Blogger</a>.
+</div>
+<div class='clear'></div>
+</div></div>
+</div>
+</div>
+<div class='footer-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</footer>
+<!-- content -->
+</div>
+</div>
+<div class='content-cap-bottom cap-bottom'>
+<div class='cap-left'></div>
+<div class='cap-right'></div>
+</div>
+</div>
+</div>
+<script type='text/javascript'>
+    window.setTimeout(function() {
+        document.body.className = document.body.className.replace('loading', '');
+      }, 10);
+  </script>
+
+<script type="text/javascript" src="https://www.blogger.com/static/v1/widgets/2747533870-widgets.js"></script>
+<script type='text/javascript'>
+window['__wavt'] = 'AOHn_-2Vx3aVPJcbymh341763dy6:1797498330665';_WidgetManager._Init('//www.blogger.com/rearrange?blogID\x3d8285843041945560892','//forhinhexes.blogspot.com/','8285843041945560892');
+_WidgetManager._SetDataContext([{'name': 'blog', 'data': {'blogId': '8285843041945560892', 'title': 'for h in hexes:', 'url': 'https://forhinhexes.blogspot.com/', 'canonicalUrl': 'https://forhinhexes.blogspot.com/', 'homepageUrl': 'https://forhinhexes.blogspot.com/', 'searchUrl': 'https://forhinhexes.blogspot.com/search', 'canonicalHomepageUrl': 'https://forhinhexes.blogspot.com/', 'blogspotFaviconUrl': 'https://forhinhexes.blogspot.com/favicon.ico', 'bloggerUrl': 'https://www.blogger.com', 'hasCustomDomain': false, 'httpsEnabled': true, 'enabledCommentProfileImages': true, 'gPlusViewType': 'FILTERED_POSTMOD', 'adultContent': false, 'analyticsAccountNumber': 'UA-118278806-1', 'encoding': 'UTF-8', 'locale': 'en', 'localeUnderscoreDelimited': 'en', 'languageDirection': 'ltr', 'isPrivate': false, 'isMobile': false, 'isMobileRequest': false, 'mobileClass': '', 'isPrivateBlog': false, 'isDynamicViewsAvailable': true, 'feedLinks': '\x3clink rel\x3d\x22alternate\x22 type\x3d\x22application/atom+xml\x22 title\x3d\x22for h in hexes: - Atom\x22 href\x3d\x22https://forhinhexes.blogspot.com/feeds/posts/default\x22 /\x3e\n\x3clink rel\x3d\x22alternate\x22 type\x3d\x22application/rss+xml\x22 title\x3d\x22for h in hexes: - RSS\x22 href\x3d\x22https://forhinhexes.blogspot.com/feeds/posts/default?alt\x3drss\x22 /\x3e\n\x3clink rel\x3d\x22service.post\x22 type\x3d\x22application/atom+xml\x22 title\x3d\x22for h in hexes: - Atom\x22 href\x3d\x22https://www.blogger.com/feeds/8285843041945560892/posts/default\x22 /\x3e\n', 'meTag': '\x3clink rel\x3d\x22me\x22 href\x3d\x22https://www.blogger.com/profile/01934167527605261647\x22 /\x3e\n', 'adsenseHostId': 'ca-host-pub-1556223355139109', 'adsenseHasAds': false, 'adsenseAutoAds': false, 'boqCommentIframeForm': true, 'loginRedirectParam': '', 'isGoogleEverywhereLinkTooltipEnabled': true, 'view': '', 'dynamicViewsCommentsSrc': '//www.blogblog.com/dynamicviews/4224c15c4e7c9321/js/comments.js', 'dynamicViewsScriptSrc': '//www.blogblog.com/dynamicviews/22396d80805bcd77', 'plusOneApiSrc': 'https://apis.google.com/js/platform.js', 'disableGComments': true, 'interstitialAccepted': false, 'sharing': {'platforms': [{'name': 'Get link', 'key': 'link', 'shareMessage': 'Get link', 'target': ''}, {'name': 'Facebook', 'key': 'facebook', 'shareMessage': 'Share to Facebook', 'target': 'facebook'}, {'name': 'BlogThis!', 'key': 'blogThis', 'shareMessage': 'BlogThis!', 'target': 'blog'}, {'name': 'X', 'key': 'twitter', 'shareMessage': 'Share to X', 'target': 'twitter'}, {'name': 'Pinterest', 'key': 'pinterest', 'shareMessage': 'Share to Pinterest', 'target': 'pinterest'}, {'name': 'Email', 'key': 'email', 'shareMessage': 'Email', 'target': 'email'}], 'disableGooglePlus': true, 'googlePlusShareButtonWidth': 0, 'googlePlusBootstrap': '\x3cscript type\x3d\x22text/javascript\x22\x3ewindow.___gcfg \x3d {\x27lang\x27: \x27en\x27};\x3c/script\x3e'}, 'hasCustomJumpLinkMessage': false, 'jumpLinkMessage': 'Read more', 'pageType': 'index', 'pageName': '', 'pageTitle': 'for h in hexes:'}}, {'name': 'features', 'data': {}}, {'name': 'messages', 'data': {'edit': 'Edit', 'linkCopiedToClipboard': 'Link copied to clipboard!', 'ok': 'Ok', 'postLink': 'Post Link'}}, {'name': 'template', 'data': {'name': 'custom', 'localizedName': 'Custom', 'isResponsive': false, 'isAlternateRendering': false, 'isCustom': true, 'variant': 'simplysimple', 'variantId': 'simplysimple'}}, {'name': 'view', 'data': {'classic': {'name': 'classic', 'url': '?view\x3dclassic'}, 'flipcard': {'name': 'flipcard', 'url': '?view\x3dflipcard'}, 'magazine': {'name': 'magazine', 'url': '?view\x3dmagazine'}, 'mosaic': {'name': 'mosaic', 'url': '?view\x3dmosaic'}, 'sidebar': {'name': 'sidebar', 'url': '?view\x3dsidebar'}, 'snapshot': {'name': 'snapshot', 'url': '?view\x3dsnapshot'}, 'timeslide': {'name': 'timeslide', 'url': '?view\x3dtimeslide'}, 'isMobile': false, 'title': 'for h in hexes:', 'description': '', 'url': 'https://forhinhexes.blogspot.com/', 'type': 'feed', 'isSingleItem': false, 'isMultipleItems': true, 'isError': false, 'isPage': false, 'isPost': false, 'isHomepage': true, 'isArchive': false, 'isLabelSearch': false}}]);
+_WidgetManager._RegisterWidget('_HeaderView', new _WidgetInfo('Header1', 'header', document.getElementById('Header1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_BlogView', new _WidgetInfo('Blog1', 'main', document.getElementById('Blog1'), {'cmtInteractionsEnabled': false, 'lightboxEnabled': true, 'lightboxModuleUrl': 'https://www.blogger.com/static/v1/jsbin/1037916479-lbx.js', 'lightboxCssUrl': 'https://www.blogger.com/static/v1/v-css/828616780-lightbox_bundle.css'}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_BlogSearchView', new _WidgetInfo('BlogSearch1', 'sidebar-right-1', document.getElementById('BlogSearch1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_SubscribeView', new _WidgetInfo('Subscribe1', 'sidebar-right-1', document.getElementById('Subscribe1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_BlogArchiveView', new _WidgetInfo('BlogArchive1', 'sidebar-right-1', document.getElementById('BlogArchive1'), {'languageDirection': 'ltr', 'loadingMessage': 'Loading\x26hellip;'}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_LinkListView', new _WidgetInfo('LinkList1', 'sidebar-right-1', document.getElementById('LinkList1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_LabelView', new _WidgetInfo('Label1', 'sidebar-right-1', document.getElementById('Label1'), {}, 'displayModeFull'));
+_WidgetManager._RegisterWidget('_AttributionView', new _WidgetInfo('Attribution1', 'footer-3', document.getElementById('Attribution1'), {}, 'displayModeFull'));
+</script>
+</body>
+</html>

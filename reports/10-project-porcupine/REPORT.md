@@ -69,6 +69,43 @@
 
 入口流程（`Assets/Scripts/Controllers/WorldController.cs:47-151`）：`OnEnable()` 先 `new FunctionsManager()`（注册 13 个脚本命名空间）、`new PrototypeManager()`（注册 18 个 `PrototypeMap<T>`）、`SpriteManager`、`AudioManager`；再 `modsManager = new ModsManager()` 加载基础 + Mod 的 XML/Lua/C#；随后依据 `SceneController.loadWorldFromFileName` 决定 `CreateWorldFromSaveFile` 或 `CreateEmptyWorld`（默认 `100×100×5`，可由 `SceneController.NewWorldSize` 覆盖，`WorldController.cs:233-253`）。`Start()` 里实例化七个 SpriteController、MouseController、BuildModeController 等。依赖方向严格是“Controllers/UI → Models → 数据文件”，Models 不引用 UnityEngine 渲染对象（仅使用 `Vector2/3`、`Mathf`、`Sprite` 等少量类型）——这是该项目最值得借鉴的模拟/表现分离边界。
 
+### 1.5 全模块覆盖表（每个顶层目录/模块一行）
+
+| 顶层目录/模块 | 职责 | 关键文件 | 是否精读 | 核心机制 | 可借鉴点 |
+|---|---|---|---|---|---|
+| `Assets/Scripts/Controllers` | 场景入口与流程 | `GameController.cs`、`WorldController.cs`、`SceneController.cs` | 全文精读 | 单 `Update` 驱动 `TimeManager`；`OnEnable` 初始化顺序；`Start` 建全部表现/输入控制器；后台线程存档 | 启动顺序与“模拟/表现分离”的装配根 |
+| `Assets/Scripts/Controllers/Sprites` | 模型→GameObject 视图同步 | `BaseSpriteController<T>`、`Tile/Furniture/Character/Job/Inventory/Utility/ShipSpriteController` | 基类/Tile 全文；家具/角色分段 | 事件驱动 `Created/Changed/Removed`；邻居后缀拼图；值驱动帧动画；每对象一个 GameObject | 视图订阅模型事件、贴图命名规则外化；但大图要换成合批方案 |
+| `Assets/Scripts/Controllers/InputOutput` | 鼠标/建造/相机/声音输入 | `MouseController.cs`、`BuildModeController.cs`、`CameraController.cs`、`SoundController.cs` | 建造全文；鼠标/声音/相机分段/检索 | `EveryFrameNotModal` 驱动鼠标；六种 `BuildMode` 生成 Job；DevMode 即时完成 | 建造指令 → OrderAction → Job 的统一入口；拆隔墙保护 |
+| `Assets/Scripts/Controllers/Events` | 贸易/任务/刷库存控制器 | `TradeController.cs`、`QuestController.cs`、`SpawnInventoryController.cs`、`TraderShipController.cs` | 检索（公开方法/行数） | 交易飞船调度、任务面板、开发刷物 | 外围功能，参考价值低（QuestController.Update 未接线） |
+| `Assets/Scripts/Models/Area` | 世界、房间、大气、温度、世界生成、房间行为 | `World.cs`、`RoomManager.cs`、`Room.cs`、`AtmosphereComponent.cs`、`TemperatureDiffusion.cs`、`WorldGenerator.cs`、`RoomBehavior.cs` | 全部全文精读 | 3D 瓦片数组；BFS 房间；气体/内能守恒；房间对扩散矩阵；小行星生成；房间行为脚本 | 环境模拟底座与 4 个可迁移模式（见 ESSENCE 1/2/10） |
+| `Assets/Scripts/Models/Buildable` | 瓦片、家具、管线、任务容器 | `Tile.cs`、`TileType.cs`、`Furniture.cs`、`FurnitureManager.cs`、`Utility.cs`、`BuildableJobs.cs` | 除 `FurnitureManager` 分段外全文 | 原型克隆；`Parameters`；快/慢更新判定；`OrderAction`；管线并网 | 家具组合式设计（ESSENCE 3/4） |
+| `Assets/Scripts/Models/Buildable/Components` | 可组合能力组件 | `BuildableComponent.cs`、`PowerConnection.cs`、`FluidConnection.cs`、`GasConnection.cs`、`Workshop.cs`、`Visuals.cs` | 前五个全文；`Visuals` 通过 XML/检索 | 特性反射注册 + XML 反序列化；`CanFunction/Needs`；工坊槽位生产；组件状态寄存在参数 | 见 ESSENCE 4/11/12 |
+| `Assets/Scripts/Models/Character` | 角色与角色集合 | `Character.cs`、`CharacterManager.cs`、`CharacterNameManager.cs`、`Stat.cs` | 前两个全文；其余检索 | 状态调度、需求/属性、生命、移动插值 | 居民调度与属性派生（ESSENCE 6） |
+| `Assets/Scripts/Models/Job` | 任务、队列、需求、材料请求 | `Job.cs`、`JobQueue.cs`、`Need.cs`、`RequestedItem.cs` | 全文精读 | 三路分流队列；工时/回调；需求阈值事件 | 见 ESSENCE 5 与反例 16 |
+| `Assets/Scripts/Models/Functions` | 脚本绑定与参数 | `Functions.cs`、`FunctionsManager.cs`、`LuaFunctions.cs`、`CSharpFunctions.cs`、`Parameter.cs`、`IFunctions.cs` | 全文精读 | MoonSharp + Mono.CSharp 双运行时；按类型名分组；字符串参数树 | 脚本热加载与数据参数化；须加加载期校验 |
+| `Assets/Scripts/Models/Prototypes` | 原型注册表 | `PrototypeMap.cs`、`PrototypeManager.cs`、`IPrototypable.cs` | 全文精读 | 泛型字典 + XML 覆盖语义 | 原型-实例模式 |
+| `Assets/Scripts/Models/Events` | 事件、自动存档、新闻 | `EventAction.cs`、`GameEvent.cs`、`GameEventManager.cs`、`AutosaveManager.cs`、`HeadlineGenerator.cs`、`Headline.cs` | 除 `Headline.cs` 外全文 | 事件名→脚本函数列表；剧本前置/执行；定时存档；随机新闻 | 事件脚本与调度复用（ESSENCE 15） |
+| `Assets/Scripts/Models/Scheduler` | 定时事件 | `Scheduler.cs`、`ScheduledEvent.cs` | 全文精读 | 冷却/等待/重复/保存；Lua/C# 回调绑定 | 通用定时器，做宏观事件/自动存档 |
+| `Assets/Scripts/Models/OrderActions` | 订单策略 | `OrderAction.cs`、`Build.cs`、`Deconstruct.cs`、`Uninstall.cs`、`Mine.cs` | 全文精读 | 特性反射 + `CreateJob` | 策略模式生成任务 |
+| `Assets/Scripts/Models/InputOutput` | Mod 加载、资源管理 | `ModsManager.cs`、`SpriteManager.cs`、`AudioManager.cs`、`CameraData.cs` | `ModsManager` 全文；`CameraData` 全文；其余检索 | 基础+Mod 同名追加；资产逐目录加载 | Mod 目录约定（ESSENCE 13、Note 4） |
+| `Assets/Scripts/Models/Inventory` | 库存实体与索引 | `Inventory.cs`、`InventoryManager.cs` | 全文精读 | 按类型索引；TTL 认领；螺旋找空位；放置/消耗/清理 | 资源预留与放置（ESSENCE 7） |
+| `Assets/Scripts/Models/Health` | 生命值 | `HealthSystem.cs` | 检索关键方法 | 无敌/治疗/复活/过量治疗标志与事件 | 可复用生命值组件（未接战斗） |
+| `Assets/Scripts/Models/Trade`、`Models/Quest`、`Models/Ships`、`Models/Time`、`Models/Settings`、`Models/Animation`、`Models/ContextMenu`、`Models/DialogBoxInformation`、`Models/Keyboard`、`Models/Functions/ISelectable` | 贸易/任务/飞船/时间/设置/动画/菜单/键盘 | `WorldTime.cs`、`TimeManager.cs`、`Ship.cs`、`TraderPrototype.cs`、`Settings.cs`、`FurnitureAnimation.cs`、`SpritenameAnimation.cs`、`KeyboardManager.cs` | Time 全文；WorldTime/Ship/Animation/Settings/Keyboard 分段 | 世界历法、飞船模板展开、随机商人、设置 JSON、键位映射 | 飞船蓝图展开（ESSENCE 17）、历法换算 |
+| `Assets/Scripts/State` | 角色状态机 | `State.cs`、`JobState.cs`、`HaulState.cs`、`MoveState.cs`、`NeedState.cs`、`IdleState.cs`、`DumpState.cs` | 全部全文精读 | 链式 `NextState` + 全局状态 + 队列 | 见 ESSENCE 6 |
+| `Assets/Scripts/Pathfinding` | 寻路 | `Pathfinder.cs`、`Path_AStar.cs`、`Path_TileGraph.cs`、`Path_RoomGraph.cs`、`RoomPath_AStar.cs`、`Cache.cs`、`PathfindingPriorityQueue.cs` | 前五个中除 `RoomPath_AStar` 外全文；后两个检索 | 两级 A*；Goal/Heuristic 委托；增量重建；未用 LRU 缓存 | 见 ESSENCE 9 |
+| `Assets/Scripts/UtilityNetwork` | 电网与液网 | `Grid.cs`、`PowerNetwork.cs`、`FluidNetwork.cs`、`Connection.cs` | 全文精读 | 集总平衡 Tick、储能、可变效率、并网 BFS | 见 ESSENCE 11 |
+| `Assets/Scripts/Utilities` | 工具 | `AtmosphereUtils.cs`、`DuplicateKeyComparer.cs`、`ModUtils.cs`、`MathUtilities.cs`、`Priority_Queue/`、`MinHeap.cs`、`SimplePool.cs`、`SharpZipLib/` | 前三个全文；其余检索 | 气体平衡、同键比较、Lua 辅助；第三方优先队列/压缩库 | `DuplicateKeyComparer` 思路；其余非核心 |
+| `Assets/Scripts/Localization` | 本地化 | `LocalizationLoader.cs`、`LocalizationTable.cs`、`LocalizationDownloader.cs`、`TextLocalizer.cs` | Loader 全文；Table 检索；其余未读 | `*.lang` + `config.xml`，基础+Mod 目录 | 本地化同样遵循 Mod 目录约定 |
+| `Assets/Scripts/UI` | Overlay、DevConsole、对话框、菜单、HUD | `OverlayMap.cs`、`DevConsole.cs`、`PerformanceHUDManager.cs`、`DialogBox/**`、`InGameUI/**` | Overlay/DevConsole/PerformanceHUD 分段；对话框未读 | 网格覆盖层烘焙；命令原型化调试台；HUD 原型组 | 覆盖层脚本化与调试台思路 |
+| `Assets/Scripts/ImageEffects`、`Assets/Editor`（构建工具）、`Assets/Icon` | 图像效果/编辑器脚本/图标 | `BuildGame.cs`、`SpriteToXML.cs`、`DebuggerChannelControl.cs`、`UnitTests/**` | 测试代表文件分段；其余检索 | 构建与样式工具、17 个 NUnit 测试文件 | 测试策略见 Note 与 §14 |
+| `Assets/StreamingAssets/Data` | XML 原型与 Mod 根 | 15+ 个 XML、`Mods/README.md`、`CharacterNames.txt` | 主要 XML 全文/分段 | 原型定义、Mod 覆盖入口 | 数据驱动清单 |
+| `Assets/StreamingAssets/LUA`、`CSharp` | 热脚本 | 12 个 Lua + 1 个 TestDB.lua；5 个 C# 热脚本 | Furniture.lua 等 6 个全文；C# 两个全文、其余未读 | 家具/需求/覆盖层/事件脚本 | 双运行时范式 |
+| `Assets/StreamingAssets/WorldGen` | 世界生成配置与起始模板 | `default.xml`、`empty.xml`、`DefaultStartArea.sav`、`EmptyStartArea.sav` | XML/空模板全文；默认存档分段 | 小行星参数 + 起始存档复用存档格式 | 模板/存档同构 |
+| `Assets/StreamingAssets/Localization`、`Settings`、`Images`、`Audio`、`Music`、`UI`、`MainMenu`、`Shared` | 本地化/设置/资产 | `en_US.lang`、`Settings.json`、`Settings.xml` | lang 头、Settings 头部；其余未读 | 资产目录按基础+Mod 加载 | 无 |
+| `Assets/Resources`、`Assets/UI`、`Assets/_Scenes_`、`Assets/Plugins`、`ProjectSettings`、`Scripts` | Unity 资源/场景/插件/工程设置/CI 脚本 | `_World.unity`、`MainMenu.unity`、`MoonSharp.Interpreter.dll`、`fcs`、`Scripts/travis.sh` | 仅关键词检索 | 第三方 DLL、场景接线、工程设置、CI 脚本 | 无（第三方二进制不读） |
+
+> 精读统计与阅读方式台账见 `reports/10-project-porcupine/READING_LOG.md`；精华提炼卡见 `ESSENCE.md`；字段表/常量/公式/证据索引见 `APPENDIX.md`。
+
 ## 2. 核心模拟循环与时间调度
 
 ### 2.1 驱动入口与事件相位
@@ -192,7 +229,7 @@ foreach (Tile neighbor in tile.GetNeighbours(false, true))   // 上下左右的 
 2. **气泵（air_pump）**：`AirPump_OnUpdate`（`Furniture.lua:484-530`）按家具朝向（南北或东西）找 `sourceRoom/targetRoom`，当 `sourcePressure > source_pressure_limit` 且 `targetPressure < target_pressure_limit` 时每秒搬 `gas_throughput * deltaTime`（默认 `gas_throughput=1`、`source_pressure_limit=0`、`target_pressure_limit=1`，`Furniture.xml:891-937`）。
 3. **通风口（vent）**：`Vent_OnUpdate` → `Tile.EqualiseGas(deltaTime * gas_throughput * openness)`（`Furniture.lua:560-563`，默认 `gas_throughput=0.5`，`Furniture.xml:939-987`）。
 
-此外 `GasConnection` 组件（`Components/GasConnection.cs:58-104`）让家具向所在房间持续产生/消耗指定气体，例如 `oxygen_generator` 以 `O2 rate=0.032, N2 rate=0.128`（上限 0.2/0.8）每秒产气，效率取自 `pow_efficiency` 参数，即受供电影响（`Furniture.xml:199-276`）。
+此外 `GasConnection` 组件（`Assets/Scripts/Models/Buildable/Components/GasConnection.cs:58-104`）让家具向所在房间持续产生/消耗指定气体，例如 `oxygen_generator` 以 `O2 rate=0.032, N2 rate=0.128`（上限 0.2/0.8）每秒产气，效率取自 `pow_efficiency` 参数，即受供电影响（`Furniture.xml:199-276`）。
 
 气闸门（airlock_door）的气密逻辑写在 Lua `IsEnterable_AirlockDoor`（`Furniture.lua:46-111`）：压力锁未开启时按普通门处理；开启后比较两侧房间压力（容差 0.005），若该门由 `airlock` RoomBehavior 控制，则压差超限时调用 `insideRoom.RoomBehaviors["roombehavior_airlock"].CallEventAction("PumpIn"/"PumpOut", outsidePressure)` 驱动气泵，直到两侧压力相等且门全开才放行（`ENTERABILITY_YES=0`，`ENTERABILITY_SOON=2`，`ENTERABILITY_NO=1`）。`RoomBehavior.xml:3-21` 定义 airlock 需要 2 个 `Pressure Door`、1 个 `air_pump`、面积 ≥3 格；`RoomBehavior.lua:33-71` 负责设置每个气泵的参数。
 
@@ -233,12 +270,12 @@ temperatureDifference = T(r1) - T(r2)
 
 | 状态 | 文件 | 行为 |
 |---|---|---|
-| `JobState` | `State/JobState.cs:34-87` | 材料不足→`HaulState`；不在工作点→寻路并 `MoveState`；否则 `Job.DoWork(deltaTime)` |
-| `HaulState` | `State/HaulState.cs:37-145` | 子动作 `DumpMaterial/FindMaterial/PickupMaterial/DeliverMaterial/DropOffmaterial`，用 `NextAction()` 决策；找库存走 `InventoryManager.GetPathToClosestInventoryOfType`，先 `inv.Claim(character, amount)` 预定，再 `MoveState` |
-| `MoveState` | `State/MoveState.cs:36-102` | 按 `MovementSpeed / nextTile.MovementCost * deltaTime` 推进；门返回 `Enterability.Soon` 时原地等待（`38-45`），墙 `Never` 时放弃（`83-95`）；支持跳格（overshoot 余量，`62-82`） |
-| `IdleState` | `State/IdleState.cs:30-51` | 每隔 0.2~2 秒随机走一格 |
-| `DumpState` | `State/DumpState.cs:22-54` | 把多余库存放到当前格或寻路找可堆叠格 |
-| `NeedState` | `State/NeedState.cs:19-47` | 每帧推进所有 `Need.Update`，并在阈值上尝试排 `JobState`（但实现有缺陷，见第 12 章） |
+| `JobState` | `Assets/Scripts/State/JobState.cs:34-87` | 材料不足→`HaulState`；不在工作点→寻路并 `MoveState`；否则 `Job.DoWork(deltaTime)` |
+| `HaulState` | `Assets/Scripts/State/HaulState.cs:37-145` | 子动作 `DumpMaterial/FindMaterial/PickupMaterial/DeliverMaterial/DropOffmaterial`，用 `NextAction()` 决策；找库存走 `InventoryManager.GetPathToClosestInventoryOfType`，先 `inv.Claim(character, amount)` 预定，再 `MoveState` |
+| `MoveState` | `Assets/Scripts/State/MoveState.cs:36-102` | 按 `MovementSpeed / nextTile.MovementCost * deltaTime` 推进；门返回 `Enterability.Soon` 时原地等待（`38-45`），墙 `Never` 时放弃（`83-95`）；支持跳格（overshoot 余量，`62-82`） |
+| `IdleState` | `Assets/Scripts/State/IdleState.cs:30-51` | 每隔 0.2~2 秒随机走一格 |
+| `DumpState` | `Assets/Scripts/State/DumpState.cs:22-54` | 把多余库存放到当前格或寻路找可堆叠格 |
+| `NeedState` | `Assets/Scripts/State/NeedState.cs:19-47` | 每帧推进所有 `Need.Update`，并在阈值上尝试排 `JobState`（但实现有缺陷，见第 12 章） |
 
 角色属性：6 项 `Stat`（Strength/Dexterity/Constitution/Intelligence/Wisdom/Charisma，`Stats.xml`），创建时每项 `Random.Range(1, 20)`（`Character.cs:560-575`）；`UseStats()` 推出移动速度 `speed = baseSpeed + 0.3·baseSpeed·(Dexterity-10)/10`（`baseSpeed=5`，即 5±30%）与生命值 `50 + Constitution×5`（`Character.cs:580-587`）。需求 `Need`（`Models/Job/Need.cs`）是 XML 原型：`GrowthRate`、`RestoreNeedFurnitureType`、`RestoreNeedTime`、`RestoreNeedAmount`、`Damage`、`CompleteOnFail`、`HighToLow`、`Action`（`Need.xml:3-24`）。`Need.Amount` 被 `Clamp(0,100)`；`Update` 默认 `Amount += GrowthRate*deltaTime`，若注册了 `OnUpdate` Lua 则改由 Lua 驱动；并按 `Amount==100 / >90 / >75 / >50` 触发 `OnEmptyNeed / OnSevereNeed / OnCriticalNeed / OnModerateNeed` 事件（`Need.cs:101-144`）。氧气需求由 Lua `OnUpdate_Oxygen` 实现（`Need.lua:8-14`）：所在瓦片 `GetGasPressure("O2") < 0.15` 时按 `(0.3 - 0.3·p·5)·dt` 增加“需氧量”，否则减少。`Tile.GetGasPressure(gas)` 在 `Room==null` 时退化取四个邻居中最低的房间压力，否则取 `Room.GetGasPressure`（`Tile.cs:311-345`）。
 
@@ -379,7 +416,7 @@ public Job GetJob(Character character)
 - **OOP + 管理器**为主：`World` 聚合各 `XxxManager`，对象互相持有引用（`Tile.Furniture`、`Furniture.Tile`），靠 C# 事件通知视图/系统。没有 ECS、没有 Actor 邮箱、没有消息总线。
 - **数据驱动**：几乎所有玩法对象（家具、瓦片、管线、需求、房间行为、覆盖层、命令、商人、飞船、游戏事件）都先由 `PrototypeMap<T>` 从 XML 载入为原型（`IPrototypable.Type` + `ReadXmlPrototype(XmlReader)`，`IPrototypable.cs:11-23`），运行时 `Clone()` 出实例。`PrototypeMap.LoadPrototypes` 用 `XmlTextReader` 找 `listTag/elementTag`，逐个 `new T()` 调 `ReadXmlPrototype`，失败仅打日志并仍 `Set(prototype)`（`PrototypeMap.cs:147-190`）；`Add` 遇重名“警告+覆盖”（`124-141`）——Mod 覆盖原型就是靠这个语义。
 - **脚本驱动（Lua/C#）**：行为逻辑大量下沉到 `StreamingAssets/LUA/*.lua`；`FunctionsManager` 预注册 13 个命名空间（`Furniture/Utility/RoomBehavior/Need/GameEvent/TileType/Quest/ScheduledEvent/Overlay/DevConsole/ModDialogBox/SettingsMenu/PerformanceHUD`，`FunctionsManager.cs:15-32`）。每个命名空间可叠加多个 `IFunctions` 实例（`Functions.FunctionsSets` 是 `List<IFunctions>`），`LoadScript` 按类型创建 `LuaFunctions`（MoonSharp）或 `CSharpFunctions`（Mono.CSharp 运行时编译）加入列表（`Functions.cs:36-58`），调用时按顺序找第一个声明该函数的集合（`Functions.cs:143-154`）。即“基础脚本先加载、Mod 脚本后加载；同名函数由先加载者命中”，新函数可由 Mod 追加。
-- **轻量组件模式（仅家具）**：`BuildableComponent` 子类通过 `[BuildableComponentName("PowerConnection")]` 等特性标注，首次反序列化时反射扫描全程序集建立 `名称→Type` 表（`BuildableComponent.cs:304-325`），XML `<Component type="...">` 用 `XmlSerializer` 反序列化为对应子类（`108-131`），并可为 JSON 序列化（`133-155`）。现有组件：`Visuals`、`PowerConnection`、`FluidConnection`、`GasConnection`、`Workshop`（`Components/` 目录）。每个家具实例持有 `HashSet<BuildableComponent> components`，在 `FixedFrequencyUpdate/EveryFrameUpdate` 中遍历 (`Furniture.cs:491-564`)。这是本项目最现代的架构点，相当于“可配置的迷你 ECS/ECS-lite 组件”，但只作用于家具。
+- **轻量组件模式（仅家具）**：`BuildableComponent` 子类通过 `[BuildableComponentName("PowerConnection")]` 等特性标注，首次反序列化时反射扫描全程序集建立 `名称→Type` 表（`BuildableComponent.cs:304-325`），XML `<Component type="...">` 用 `XmlSerializer` 反序列化为对应子类（`108-131`），并可为 JSON 序列化（`133-155`）。现有组件：`Visuals`、`PowerConnection`、`FluidConnection`、`GasConnection`、`Workshop`（`Assets/Scripts/Models/Buildable/Components/` 目录）。每个家具实例持有 `HashSet<BuildableComponent> components`，在 `FixedFrequencyUpdate/EveryFrameUpdate` 中遍历 (`Furniture.cs:491-564`)。这是本项目最现代的架构点，相当于“可配置的迷你 ECS/ECS-lite 组件”，但只作用于家具。
 - **OrderAction 策略模式**：`[OrderActionName]` 反射注册，`Furniture.ReadXmlPrototype` 把 `<OrderAction type="Build">` 反序列化进 `Dictionary<string, OrderAction> orderActions`（`Furniture.cs:789-796`），`GetOrderAction<T>()` 取用（`1198-1217`）。
 
 ### 7.2 如何避免“系统爆炸”
@@ -600,3 +637,61 @@ worldJson.Add("Scheduler", Scheduler.Scheduler.Current.ToJson());
 - **文档与代码不一致处**：`WorldController.TickEveryFrame` 的 XML 注释称“Calls update on characters”，实际角色走 `TimeManager.RegisterFastUpdate`（`World.cs:534-542`、`CharacterManager.cs:59`）；`RoomManager.EqualiseGasByTile` 注释“null room (i.e. outside)”与 `OutsideRoom` 为实际对象的实现不一致；`ModsManager.LoadFunctions("PerfanceHUDCommands.lua", ...)` 拼写与真实文件名不符。
 - **无法量化的说法**：README 称“tutorial/教学项目”，本地 git 历史被压成 1 个提交，无法核对贡献者与提交时间线；`Assets/StreamingAssets/Data/Furniture.xml` 中部分数值（`thermal_diffusivity`、`base_heating`）没有调参依据，只能作为示例值；没有实测帧率/内存数据。
 - **跨版本差异**：README 声明项目已迁移到 `OrderOfThePorcupine/ProjectPorcupine`（`README.md:3`），本报告只描述 `TeamPorcupine/ProjectPorcupine` 此快照（2017-11-19）；与该仓库后续版本及其他 fork（如任务书所说的“分叉 11”）的差异不在本文范围。
+
+## 15. 架构自测：十个必须能回答的问题
+
+**(1) 入口到第一帧模拟的完整调用链？**
+
+`Unity` 加载 `_World.unity` → `GameController.Awake` 设置 `DontDestroyOnLoad` 并注册 `Pause` 键（`GameController.cs:54-67`）→ `WorldController.OnEnable` 依次 `new FunctionsManager()`、`new PrototypeManager()`、`CharacterNameManager/SpriteManager/AudioManager`、`modsManager = new ModsManager()`（加载 XML/Lua/C#）、`new World(...)`（`WorldController.cs:47-81`）→ `World` 构造 `SetupWorld`（建 `Tile[,,]`、各 Manager，`World.cs:436-471`）、`WorldGenerator.Generate`（生成小行星 + 读起始存档，`World.cs:60`、`WorldGenerator.cs:46-74`）、建 `tileGraph/roomGraph`、生成一名角色（`World.cs:63-67`）；`World.SetupWorld` 末尾 `AddEventListeners()` 订阅 `EveryFrameUnpaused/FixedFrequencyUnpaused`（`World.cs:175-179`、`:470`）→ `WorldController.Start` 创建 SpriteController、MouseController（其构造订阅 `EveryFrameNotModal`，`MouseController.cs:61`）等并加载 UI（`WorldController.cs:83-151`）→ 首帧 `GameController.Update` → `TimeManager.Instance.Update(Time.deltaTime)`（`GameController.cs:81-84`）→ 依次触发 `EveryFrame`/`EveryFrameNotModal`（Keyboard/Mouse 更新）/`EveryFrameUnpaused`（`Scheduler.Update`、角色与家具的 `IUpdatable` 更新）/到点触发 `FixedFrequency` 与 `FixedFrequencyUnpaused`（`World.TickEveryFrame`、`World.TickFixedFrequency`）（`TimeManager.cs:175-221`、`World.cs:538-554`）。
+
+**(2) 一次 tick/step 的状态变化顺序与系统依赖？**
+
+逻辑顺序为：`EveryFrame → nextFrameActions（RunNextFrame） → EveryFrameNotModal（输入） → EveryFrameUnpaused（GameTime 推进 → Scheduler.Update → ProcessUpdatables：先 fastUpdatables 每帧，再当前慢更桶带累计 dt）→ FixedFrequency（`World.TickFixedFrequency`：`temperature.Update` → `PowerNetwork.Update` → `FluidNetwork.Update`）→ FixedFrequencyUnpaused`（`TimeManager.cs:175-221`、`:223-250`、`World.cs:538-554`）。依赖关系：`Scheduler` 驱动 `AutosaveManager`/`HeadlineGenerator`/交易事件（`Scheduler.cs:37`、`AutosaveManager.cs:42`、`HeadlineGenerator.cs:86`）；角色 `EveryFrameUpdate` 依赖 `NeedState`（`Need.Update`）→ `JobQueue.GetJob` → `Job.DoWork`（`Character.cs:326-364`）；家具 `FixedFrequencyUpdate` 依赖组件的 `CanFunction`（PowerConnection 询问 `PowerNetwork.HasPower/GetEfficiency`，`PowerConnection.cs:250-274`）来设置 `IsOperating` 并 `Jobs.PauseAll/ResumeAll`（`Furniture.cs:509-564`）；`FixedFrequency` 的温度/电网更新在慢更（10 帧一次的家具脚本）之前独立发生，二者通过房间/家具对象状态解耦；角色是 fast updatable（每帧插值移动），家具脚本与慢速组件是 slow updatable（每 10 帧）。
+
+**(3) 新增元素/物种/建筑/物品/事件要改哪些文件、走什么注册或数据流程？**
+
+- 新家具/建筑：在 `Assets/StreamingAssets/Data/Furniture.xml` 增 `<Furniture type="...">`（可选 `<OrderAction type="Build"><Job time=.../><Inventory .../></OrderAction>`、`<Component type="...">`、`<Params>`、`<Animations>`、`<Action event="OnUpdate" functionName="..."/>`、`<EnclosesRooms>`、`<TypeTag>` 等，读取于 `Furniture.cs:676-805`），在 `Assets/StreamingAssets/LUA/Furniture.lua` 加回调函数（或确认无脚本），无需改 C#；若要新能力，新增 `BuildableComponent` 子类并标 `[BuildableComponentName("X")]`（反射自动发现，`BuildableComponent.cs:304-325`）并在 XML 用 `<Component type="X">`。
+- 新瓦片：`Tiles.xml` 增 `<Tile type=...>`（`TileType.cs:162-203`，含 `BuildingJob` 与可选 `CanPlaceHere` Lua，`Tiles.lua`）。
+- 新物品：`Inventory.xml` 增 `<Inventory type maxStackSize basePrice category localizationName localizationDesc>`（`Inventory.cs:265-273`，`PrototypeManager.Inventory` 在 `PrototypeManager.cs:23` 注册）。
+- 新事件/剧本：`GameEvents.xml` 与 `LUA/GameEvent.lua`（`GameEvent.cs:157-177`）；或 `SchedulesEvents` 见 `SheduledEvents.xml` + `LUA/ScheduledEvent.lua`（`ScheduledEvent.cs:274-279`）；周期任务用 `Scheduler.ScheduleEvent(name, ...)`（`Scheduler.cs:77-102`）。
+- 新房间行为：`RoomBehavior.xml` + `LUA/RoomBehavior.lua`（`RoomBehavior.cs:202-257`）。
+- 新覆盖层：`Overlay.xml` + `LUA/Overlay.lua` 或 `CSharp/OverlayFunctions.cs`（`OverlayMap.cs:253-305`）。
+- 新订单：新增 `OrderAction` 子类 + `[OrderActionName("X")]`（`OrderAction.cs:37-109`），并在 `Furniture.xml` 写 `<OrderAction type="X">`。
+- 新飞船/商人/属性/货币/需求：对应 `Ships.xml`/`Trader.xml`/`Stats.xml`/`Currency.xml`/`Need.xml`。
+- 新 C#/Lua 脚本文件：Mod 镜像目录同名文件即可追加/覆盖（`ModsManager.cs:204-221`）；若要新增主场景脚本清单项需改 `LoadMainSceneFiles`（`ModsManager.cs:68-103`）。
+
+**(4) 典型智能体从感知到行动/完成任务的完整决策链？**
+
+以“搬运材料建造”为例：`Character.EveryFrameUpdate` 先跑 `globalStates`（`NeedState.Update` 调每个 `Need.Update`，按需 `QueueState`/打断，当前阈值逻辑失效，`NeedState.cs:19-47`）→ 当前 `state==null` 时取 `stateQueue`，否则 `jobQueue.GetJob(this)`（按优先级扫描 + 材料/可达/库存校验，`JobQueue.cs:114-153`），无活则 `IdleState`（随机走，`IdleState.cs:30-51`）→ 有活 `JobState.Update`：材料未齐 → `HaulState`（`JobState.cs:44-55`）；`HaulState.NextAction()` 选择 Find/Pickup/Deliver/DropOff（`HaulState.cs:110-145`），Find 阶段用 `InventoryManager.GetPathToClosestInventoryOfType` → `inv.Claim`（120s TTL，`Inventory.cs:102-164`）→ `MoveState`（每帧 `speed/MovementCost*dt` 插值，门 Soon 等、墙 Never 放弃，`MoveState.cs:36-102`）→ 到达后 `PickupMaterial`/`DeliverMaterial`/`DropOffmaterial`（`InventoryManager.PlaceInventory(Job, character)` 计入 `DeliveredItems`，`InventoryManager.cs:145-171`）→ 回 `JobState` 到工地每帧 `Job.DoWork(dt)`（`Job.cs:284-334`），归零触发 `OnJobCompleted`/`OnJobStopped` → `Finished()` 沿 `NextState` 回到调用者或 `SetState(null)` 进入下一轮 `GetJob`（`State.cs:57-61`、`JobState.cs:124-160`）。
+
+**(5) 实体如何存储、索引、查找、销毁？**
+
+- 存储：`Tile[,,] tiles`（稠密 3D 数组，`World.cs:41`）；管理器 `List<T>`/`Dictionary<string,List<T>>` 持有：`CharacterManager.characters`（`List`，`CharacterManager.cs:22`）、`FurnitureManager.furnitures`（`List`，`FurnitureManager.cs:20`）、`UtilityManager`、`InventoryManager.Inventories`（`Dictionary<string,List<Inventory>>`，按物品类型索引，`InventoryManager.cs:24`）、`RoomManager.rooms`（`List<Room>`，下标即 ID，`RoomManager.cs:23`）、`Grid.connections`（`HashSet<IPluggable>`，`Grid.cs:19`）、`jobQueue`（`SortedList` + 等待/不可达字典，见 §6）。
+- 索引/查找：`World.GetTileAt(x,y,z)` O(1) 边界检查（`World.cs:187-195`）；`Tile.Furniture/Inventory/Room` 直接字段；`FurnitureManager.CountWithType/Find` 线性（`FurnitureManager.cs:160-176`）；`InventoryManager.HasInventoryOfType/GetPath...` 按类型字典；`CharacterManager.GetFromName` 线性（`CharacterManager.cs:74-85`）；`PrototypeMap<T>` 字典按 `Type`。
+- 销毁：移除 `Tile.Furniture=null`（`Tile.UnplaceFurniture`，`Tile.cs:185-204`）→ 触发 `Furniture.Removed`（`Furniture.cs:918-921`、`:1023-1026`）→ `FurnitureManager.OnRemoved` 从列表移除、反注册 TimeManager 更新器、`jobQueue.ReevaluateReachability()`（`FurnitureManager.cs:227-235`）；库存归零由 `InventoryManager.CleanupInventory` 从类型列表移除并清空 `Tile.Inventory`（`InventoryManager.cs:343-360`）；`World` 析构取消 TimeManager 订阅（`World.cs:80-84`）；房间从 `rooms` 列表移除（`RoomManager.cs:145-164`），但 `Room.ID` 依赖 List 下标，存在复用/漂移问题（`Room.cs:32-38`）。
+
+**(6) 寻路/空间查询怎么做、复杂度与缓存？**
+
+- 两级图：`Path_TileGraph`（每瓦片节点，8 邻 + 垂直邻边，边权 `PathfindingCost`，`Path_TileGraph.cs:71-101`）与 `Path_RoomGraph`（房间节点，出口边权 1，室外边 10，`Path_RoomGraph.cs:55-110`）；`Pathfinder` 对“找库存/找家具”先用 `RoomPath_AStar` 的房间级 A* 定位房间，再在目标房间内枚举候选取距出口最近者，最后瓦片级 `FindPathToTile`（`Pathfinder.cs:74-135`、`200-236`）；房间级失败回退 Dijkstra 瓦片搜索（`:109-124`）。
+- 复杂度：瓦片 A* 最坏 O(E log V)（`PathfindingPriorityQueue` 为二叉堆，`PathfindingPriorityQueue.cs` 144 行）；房间 A* 的 V 为房间数，显著小于瓦片数；`GetNeighbours` 每次分配 `Tile[10]` 并 LINQ 过滤（`Tile.cs:367-399`），有 GC 开销。
+- 缓存与失效：`World.tileGraph/roomGraph` 惰性重建（`Path_AStar.cs:48-51`、`World.cs:205-208`、`:449-450`）；瓦片类型变化时 `RegenerateGraphAtTile(t)` 与 `t.Down()`（`World.cs:589-603`）；家具创建时若 `MovementCost != 1` 只重建该格邻域（`World.cs:560-575`）；`Pathfinder.Cache`（LRU 容量 20，`Cache.cs:16-67`）无调用点，实际没有路径缓存。
+
+**(7) 世界如何生成、随机性/种子如何管理？**
+
+新建世界时 `World` 构造取随机种子或 `SceneController.Seed`（`World.cs:53-59`），`WorldGenerator.Generate(world, seed)` 先 `ReadXML(world)`（`WorldGen/default.xml`：Asteroid 参数、StartArea 文件名、Wallet 币种），`world.ResizeWorld(width,height,depth)` 把起始区域居中平移并扩容（`WorldGenerator.cs:54-55`、`World.cs:373-434`），再 `Random.InitState(seed)`（`WorldGenerator.cs:57`）并按公式生成小行星（`64-66`）——`GeneratePoints` 最远点采样（有循环变量 bug，`:116`）、`GrowAsteroid` 随机递归（`:150-166`）、`PlaceAsteroidChunk` 放 `astro_wall` 与矿种（`:168-208`）。起始区域 `DefaultStartArea.sav` 用 `World.ReadJson` 载入（`WorldGenerator.cs:286-289`），因此起始地图、房间气体、家具均由同一 JSON 定义。随机性来源：`UnityEngine.Random`（全局状态）与 `System.Random`（`HeadlineGenerator.cs:27`）；存档同时写入 `Seed` 与 `RandomState`（`Random.state` 经 `JsonUtility` 序列化，`World.cs:293-306`、`:311-312`），读档恢复 `Random.state`（`World.cs:344`、`:299-306`）。
+
+**(8) 存档/读档/版本迁移覆盖哪些状态、如何一致？**
+
+覆盖：`Seed`、`RandomState`、`Width/Height/Depth`、`Rooms`（气体总量）、`Tiles`（非空瓦片的 X/Y/Z/TimesWalked/RoomID/Type）、`Inventories`、`Furnitures`（坐标/类型/旋转/参数）、`Utilities`、`RoomBehaviors`（Room 下标 + Behavior 类型）、`Characters`（名称/坐标/颜色/携带库存/Needs）、`CameraData`、`Skybox`、`Wallet`、`Time`（GameTime）、`Scheduler`（事件名/冷却/等待/重复）（`World.cs:308-329`）。一致性设计：读档顺序固定（`SetupWorld → Rooms → Tiles → Inventories → Furnitures → Utilities → RoomBehaviors → Characters → CameraData → Skybox → Wallet → Time → Scheduler → 重建 tileGraph`，`World.cs:337-366`）；读取瓦片时不触发放泛洪（`Tile.cs:584-596`）；`StartArea.sav` 只是缺省字段子集，靠 `worldJson["Key"] != null` 兼容（`World.cs:339-365`、`CharacterManager.cs:119-126`）。缺口：无版本号/迁移（`World.cs:24` 占位符）；`Parameter.ToJson` 多键丢失（`Parameter.cs:242-255`）；`Character` 不恢复 `Needs/Stats` 且 `ToJSon` 把 stats 写错对象（`Character.cs:371-408`、`CharacterManager.cs:119-160`）；`RoomID`/`RoomBehaviors.Room` 用 List 下标（`Room.cs:32-38`、`RoomBehavior.cs:411`）；`GameEventManager` 不存档（`GameEventManager.cs:19-25`）；`Job`/`JobQueue`/`Characters` 的 State 不存档。
+
+**(9) 最大性能瓶颈在哪、作者用什么手段解决（证据）？**
+
+- 最大瓶颈（按复杂度）：① 每瓦片/每家具一个 GameObject 的呈现层（5 万格即 5 万+对象，`TileSpriteController.cs:42-61`、`WorldController.cs:89-95`）；② `Path_AStar` 每次新建容器且 `tileGraph==null` 时全图重建（`Path_AStar.cs:36-135`、`Path_TileGraph.cs:18-55`），且无路径缓存接入（`Cache.cs` 未用）；③ 房间 BFS 与温度矩阵全图重算（`RoomManager.cs:456-556`、`TemperatureDiffusion.cs:145-179`）；④ 每帧数组拷贝（`TimeManager.cs:224-236`）与 `GetNeighbours` 的数组/LINQ 分配（`Tile.cs:367-399`）；⑤ 每慢帧遍历带 `OnUpdate` 的家具并调 Lua，作者注释自认仓储在大量家具下开销过大（`Furniture.lua:166-172`）。
+- 作者的手段：相位事件 + 10 桶慢更 + 累计 dt（`TimeManager.cs:19-37`、`:223-250`）；`recomputeOnNextUpdate` 脏标记与按需重算（`TemperatureDiffusion.cs:23`、`:131-143`）；寻路图增量重建与惰性失效（`World.cs:560-575`、`:589-603`、`:205-208`）；电网/液网 1 秒节流（`PowerNetwork.cs:18`、`:173-183`）；覆盖层 5 秒节流 + 色带采样缓存（`OverlayMap.cs:370-393`、`:470-500`）；Sprite 事件驱动、仅变化时换图（`FurnitureSpriteController.cs:206-253`）；Tile 贴图仅跨越 `WalkCount` 阈值时切换（`TileSpriteController.cs:81-98`）；`Utility.UpdateGrid` 用 `gridUpdatedThisFrame` + `RunNextFrame` 防抖（`Utility.cs:598-609`）；存档写盘放后台线程（`WorldController.cs:207-212`）。没有任何多线程模拟、SIMD 或 GPU 计算。
+
+**(10) 若要在该项目加“上帝权力/新玩法”，最小侵入扩展点在哪？**
+
+- **仅数据/脚本扩展（零 C# 改动）**：新家具/设备 → `Furniture.xml` + `Furniture.lua`（`Furniture.cs:676-805`、`EventAction.cs:102-111`）；新事件剧本 → `GameEvents.xml` + `GameEvent.lua`（`GameEvent.cs:95-143`）；周期世界事件/天灾 → `Scheduler.ScheduleEvent(name, cooldown, repeatsForever)` + `SheduledEvents.xml`/`ScheduledEvent.lua`（`Scheduler.cs:77-102`、`ScheduledEvent.cs:97-115`）；新数据图层 → `Overlay.xml` + `Overlay.lua`（`OverlayMap.cs:253-305`）；新瓦片/物品/需求/房间行为 → 对应 XML。
+- **控制台/调试**：`ConsoleCommands.xml` 注册命令，或用 `Run_LUA` 直接执行 Lua（`ConsoleCommands.xml:14` 附近、`DevConsole.cs:280-330`）；`ModUtils` 暴露日志/夹取/查组件（`ModUtils.cs:67-150`）。
+- **高优先级玩法（多步复合）**：新增 `RoomBehavior` 原型与 Lua 事件（`RoomBehavior.cs:202-257`、`:387-420`）可把“一片区域 + 所需建筑”变成可编程对象（做“祭坛/王座/传送门”类区域能力）；新增 `OrderAction` 子类（`OrderAction.cs:37-109`）可给任意家具加“祝福/献祭/研究”等右键订单并复用 Job/Character 状态机；给 `Furniture` 增组件子类（`BuildableComponent.cs:108-131`）可加神力接口（如 `DivinePower`）并复用 `CanFunction/Needs` 图标与慢更。
+- **直接改模型的最小点**：`World` 上挂新 Manager（仿 `ShipManager/GameEventManager`，`World.cs:454-468`）并在 `World.ToJson/ReadJson` 加键；`Character`/`Furniture` 的 `EventActions` 加新事件名并在 C# 触发点 `Trigger(...)`；`Tile` 增字段并同步 `Tile.ToJson/FromJson`。注意若需持久化，务必修掉 `Parameter.ToJson` 多键问题并给新字段加版本号。

@@ -1,0 +1,314 @@
+{
+ "10": {
+  "title": "Articles - RogueBasin",
+  "selector": "[role=main]",
+  "chars": 9222,
+  "plain_chars": 8647
+ },
+ "14": {
+  "title": "Nick's Blog – Projects in Math, Science and Programming",
+  "selector": "body",
+  "chars": 25,
+  "plain_chars": 25
+ },
+ "15": {
+  "title": "Here Dragons Abound",
+  "selector": ".entry-content",
+  "chars": 3825,
+  "plain_chars": 12118
+ },
+ "16": {
+  "title": "for h in hexes:",
+  "selector": ".entry-content",
+  "chars": 6392,
+  "plain_chars": 6367
+ },
+ "17": {
+  "title": "Undiscovered Worlds",
+  "selector": ".entry-content",
+  "chars": 3165,
+  "plain_chars": 3632
+ },
+ "18": {
+  "title": "Martin O'Leary",
+  "selector": "main",
+  "chars": 457,
+  "plain_chars": 449
+ },
+ "19": {
+  "title": "Red Blob Games",
+  "selector": "main",
+  "chars": 5695,
+  "plain_chars": 7709
+ },
+ "20": {
+  "title": "donjon; RPG Tools",
+  "selector": "body",
+  "chars": 12810,
+  "plain_chars": 9381
+ },
+ "21": {
+  "title": "Fantasy Maps for fun and glory – javascript, mapmaking, procedural generation",
+  "selector": "article",
+  "chars": 385,
+  "plain_chars": 436
+ },
+ "22": {
+  "title": "BorisTheBrave.Com",
+  "selector": "article",
+  "chars": 2776,
+  "plain_chars": 2791
+ },
+ "23": {
+  "title": "Development blog : Frozen Fractal",
+  "selector": "article",
+  "chars": 515,
+  "plain_chars": 506
+ },
+ "24": {
+  "title": "Job Talle",
+  "selector": "#content",
+  "chars": 4754,
+  "plain_chars": 4445
+ },
+ "29": {
+  "title": "",
+  "selector": "body",
+  "chars": 4060,
+  "plain_chars": 4126
+ },
+ "29a": {
+  "title": "GitHub - Zematus/Worlds: World History Simulator · GitHub",
+  "selector": "article",
+  "chars": 3215,
+  "plain_chars": 3129
+ },
+ "29b": {
+  "title": "Worlds - History Simulator by DrTardigrade",
+  "selector": "body",
+  "chars": 5354,
+  "plain_chars": 5360
+ },
+ "30": {
+  "title": "Making Worlds: Introduction — Acko.net",
+  "selector": "article",
+  "chars": 1622,
+  "plain_chars": 1657
+ },
+ "31": {
+  "title": "Songs of the Eons, 0.2 by Demian, Calandiel",
+  "selector": "body",
+  "chars": 6819,
+  "plain_chars": 7333
+ },
+ "33": {
+  "title": "GitHub - ShiJbey/neighborly: A narrative-focused agent-based settlement simulation framework. · GitHub",
+  "selector": "article",
+  "chars": 6949,
+  "plain_chars": 6808
+ },
+ "34": {
+  "title": "GitHub - Kontari/Village: A procedurally generated village simulator · GitHub",
+  "selector": "article",
+  "chars": 974,
+  "plain_chars": 944
+ },
+ "35": {
+  "title": "GitHub - joonspk-research/generative_agents: Generative Agents: Interactive Simulacra of Human Behavior · GitHub",
+  "selector": "article",
+  "chars": 11153,
+  "plain_chars": 10946
+ },
+ "37": {
+  "title": "How to evenly distribute points on a sphere more effectively than the canonical Fibonacci Lattice - Extreme Learning",
+  "selector": "article",
+  "chars": 20544,
+  "plain_chars": 20924
+ },
+ "37_wayback": {
+  "title": "How to evenly distribute points on a sphere more effectively than the canonical Fibonacci Lattice - Extreme Learning",
+  "selector": "article",
+  "chars": 20544,
+  "plain_chars": 20924
+ },
+ "38": {
+  "title": "Delaunay+Voronoi on a sphere",
+  "selector": "main",
+  "chars": 8166,
+  "plain_chars": 8305
+ },
+ "39": {
+  "title": "Procedural map generation on a sphere",
+  "selector": "main",
+  "chars": 12543,
+  "plain_chars": 12286
+ },
+ "41": {
+  "title": "Wraparound square tile maps on a sphere",
+  "selector": "main",
+  "chars": 11762,
+  "plain_chars": 11824
+ },
+ "42": {
+  "title": "Planetary Dungeon",
+  "selector": "main",
+  "chars": 15492,
+  "plain_chars": 15523
+ },
+ "43": {
+  "title": "Cube Sphere",
+  "selector": "article",
+  "chars": 23842,
+  "plain_chars": 23769
+ },
+ "44": {
+  "title": "Making Worlds 1 - Of Spheres and Cubes — Acko.net",
+  "selector": "article",
+  "chars": 7706,
+  "plain_chars": 7667
+ },
+ "45": {
+  "title": "GitHub - smcameron/gaseous-giganticus: This program procedurally generates gas giant cubemap textures for the game Space Nerds In Space. https://www.patreon.com/smcameron · GitHub",
+  "selector": "article",
+  "chars": 4073,
+  "plain_chars": 3995
+ },
+ "46": {
+  "title": "Tech Notes · Andrew Willmott",
+  "selector": "article",
+  "chars": 9445,
+  "plain_chars": 9403
+ },
+ "47": {
+  "title": "GitHub - vraid/earthgen-old · GitHub",
+  "selector": "article",
+  "chars": 1504,
+  "plain_chars": 1464
+ },
+ "48": {
+  "title": "Experilous: Blog",
+  "selector": "article",
+  "chars": 2747,
+  "plain_chars": 2742
+ },
+ "49": {
+  "title": "Patrick Celentano: Simulating a Planet on the GPU: Part 1",
+  "selector": "article",
+  "chars": 6033,
+  "plain_chars": 5989
+ },
+ "50": {
+  "title": "Simulating worlds on the GPU: Four billion years in four minutes",
+  "selector": "main",
+  "chars": 11721,
+  "plain_chars": 11609
+ },
+ "51": {
+  "title": "",
+  "selector": "body",
+  "chars": 12,
+  "plain_chars": 11
+ },
+ "51_wayback": {
+  "title": "429 Too Many Requests",
+  "selector": "body",
+  "chars": 783,
+  "plain_chars": 774
+ },
+ "51b": {
+  "title": "",
+  "selector": "body",
+  "chars": 160789,
+  "plain_chars": 160788
+ },
+ "52": {
+  "title": "",
+  "selector": "body",
+  "chars": 12,
+  "plain_chars": 11
+ },
+ "53": {
+  "title": "",
+  "selector": "body",
+  "chars": 12,
+  "plain_chars": 11
+ },
+ "54": {
+  "title": "",
+  "selector": "body",
+  "chars": 12,
+  "plain_chars": 11
+ },
+ "55": {
+  "title": "",
+  "selector": "body",
+  "chars": 12,
+  "plain_chars": 11
+ },
+ "56": {
+  "title": "",
+  "selector": "body",
+  "chars": 12,
+  "plain_chars": 11
+ },
+ "6": {
+  "title": "procgenspace/public/resources.json at main · ArdorDeosis/procgenspace · GitHub",
+  "selector": "main",
+  "chars": 27606,
+  "plain_chars": 27606
+ },
+ "7": {
+  "title": "Procedural Content Generation Wiki - Procedural Content Generation Wiki",
+  "selector": "body",
+  "chars": 5724,
+  "plain_chars": 7170
+ },
+ "8": {
+  "title": "",
+  "selector": "body",
+  "chars": 78,
+  "plain_chars": 77
+ },
+ "9": {
+  "title": "Pinboard *",
+  "selector": "#content",
+  "chars": 225,
+  "plain_chars": 411
+ },
+ "90": {
+  "title": "404 Not Found",
+  "selector": "body",
+  "chars": 35,
+  "plain_chars": 35
+ },
+ "91": {
+  "title": "Biomes generation and rendering – Fantasy Maps for fun and glory",
+  "selector": "article",
+  "chars": 12970,
+  "plain_chars": 12390
+ },
+ "92": {
+  "title": "for h in hexes:: Tectonics: a Primer",
+  "selector": ".entry-content",
+  "chars": 1242,
+  "plain_chars": 3174
+ },
+ "93": {
+  "title": "for h in hexes:: Rain, Rain, Go Away",
+  "selector": ".entry-content",
+  "chars": 1513,
+  "plain_chars": 1513
+ },
+ "94": {
+  "title": "Fractal Jittered Voronoi Partitions – BorisTheBrave.Com",
+  "selector": "article",
+  "chars": 5890,
+  "plain_chars": 5859
+ },
+ "95": {
+  "title": "Dungeon Generation in the Gnomish Mines of NetHack – BorisTheBrave.Com",
+  "selector": "article",
+  "chars": 1708,
+  "plain_chars": 1693
+ }
+}

@@ -207,3 +207,201 @@
 12. 模组上传到 Steam 创意工坊的服务端流程、审核与 `FileId` 语义（`Mod制作教程N-上传.md` 仅客户端步骤）。
 13. `GameResources` 扫描顺序、重名资源覆盖规则、`.ab` 加载后的绑定方式（`Mod制作教程6-资源加载.md` 未写）。
 14. 实际性能数据（Listener 相比 Harmony Prefix/Postfix 的开销量化）、存档格式、多人/网络（wiki 零信息）。
+
+## F. 关键常量与参数表（阈值 / 默认值 / 上限 / 规则，全部出自 wiki 原文）
+
+| 类别 | 常量/参数 | 取值 | 说明与触发条件 | 锚点 |
+|---|---|---|---|---|
+| 配置 | `MinFloatVal` 默认 | `0` | `SLIDER` 最小值缺省 | `Mod制作教程5-模组配置.md:29` |
+| 配置 | `MaxFloatVal` 默认 | `1` | `SLIDER` 最大值缺省 | `Mod制作教程5-模组配置.md:30` |
+| 配置 | 控件类型 | `SWITCH` / `SLIDER` / `TEXT` | 其他 `Type` 值未定义为有效 | `Mod制作教程5-模组配置.md:24` |
+| 配置 | 生效时机 | 窗口关闭后统一应用 | 修改期间不同步 | `Mod制作教程5-模组配置.md:59` |
+| 配置 | 回调格式 | `"ExampleType:ExampleCallbackMethod"` | 示例值类型为 `float` | `Mod制作教程5-模组配置.md:40,51` |
+| 特质 | `birth` 范围 | `[0, 100]`，示例 `50f`=50% | 不是 [0, 1] | `Mod制作教程6-特质.md:15,24` |
+| 特质 | 示例属性加成 | `trait.base_stats[S.damage] = 10` | 10 点攻击力加成 | `Mod制作教程6-特质.md:28` |
+| 特质 | locale 键 | `trait_{id}`、`trait_{id}_info` | 名称与描述 | `Mod制作教程6-特质.md:14` |
+| 特质 | `oppositeArr` | 单向 | 添加 A 时移除 A 所列 B；反之不保证 | `Mod制作教程6-特质.md:12` |
+| 资源 | 隐藏项规则 | `.` 开头的文件/文件夹不自动加载 | 如 `.git`、`.DS_Store`；`GameResourcesReplace` 不加载 | `Mod制作教程6-资源加载.md:5` |
+| 资源 | 类型映射 | `.png/.jpg/.jpeg`→`Sprite`；`.ab`→`AssetBundle`；其余→`TextAsset` | `.meta`/`sprites.json` 本身不是资源 | `Mod制作教程6-资源加载.md:9-11` |
+| 资源 | 元数据优先级 | `.meta` > `sprites.json`；子目录配置 > 上级目录配置 | `Specific` > `Default` | `Mod制作教程6-资源加载.md:21,29,58-60` |
+| 资源 | `PixelsPerUnit` 默认 | `1` | Sprite 单位像素数 | `Mod制作教程6-资源加载.md:63` |
+| 资源 | `PivotX`/`PivotY` 默认 | `0.5` / `0.5` | 中心点相对位置 | `Mod制作教程6-资源加载.md:64` |
+| 资源 | `RectX`/`RectY` 默认 | `0` / `0` | 左下角 | `Mod制作教程6-资源加载.md:65` |
+| 依赖 | 模组 ID 格式 | `{作者名}.{模组名}`，例 `Inmny.Example-Mod` | 依赖数组元素 | `Mod进阶教程6-模组依赖.md:7` |
+| 依赖 | 可选依赖宏 | 大写、非字母数字→`_`；`INMNY_EXAMPLE_MOD` | 可选依赖存在且正确编译时定义 | `Mod进阶教程6-模组依赖.md:47-48` |
+| 依赖 | dll 目录 | `worldbox_Data/StreamingAssets/mods/NML/CompiledMods` | 编译产物/引用来源 | `Mod进阶教程6-模组依赖.md:24` |
+| 热重载 | 可改范围 | 仅函数体；新增函数为实验性 | 不可改函数定义 | `Mod进阶教程8-模组重载.md:7-8` |
+| 上传 | 点击次数/间隔 | 连续 8 次、每次间隔 ≤ 1 秒 | 少一次或多于 1 秒不触发 | `Mod制作教程N-上传.md:9` |
+| 上传 | 等待时间 | 3 秒 | 弹出上传窗口 | `Mod制作教程N-上传.md:11` |
+| 上传 | 身份要求 | Discord Modder role 或 GitHub 组织 `WorldBoxOpenMods` | 否则跳过验证归 `Unverified Mod` | `Mod制作教程N-上传.md:21-25` |
+| 事件 | 内置 Listener 数 | 7 组 | CityCreate/ClanCreate/CultureCreate/KingdomSetup/PlotStart/WarStart/WarEnd | `Mod进阶教程2-监听与处理.md:22-28` |
+| 本地化 | 语言代码 | `en`=英语、`cz`=简体中文、`ch`=繁体中文 | 照录原文；`cz` 作简体中文不合惯例，待核 | `Mod制作教程3-语言文件.md:11` |
+| 日志 | 加载日志行 | `[NML][<模组名>]: OnLoad` / 用户日志 / `Loaded` | 模板默认输出示例 | `Mod制作教程主页.md:93-98` |
+| 模板 | 目录项 | `Locales/{en,cz}.json`、`Properties/AssemblyInfo.cs`、`.gitignore`、`ModClass.cs`、`ModTemplate.csproj`、`ModTemplate.sln`、`default_config.json`、`icon.png`、`mod.json` | 共 9 项（2 个目录 + 7 文件） | `Mod制作教程主页.md:33-47` |
+
+## G. 核心流程伪代码 / 公式（≥3 段，按 wiki 原文与示例整理）
+
+**G.1 模组加载与依赖判定（伪代码，`[归纳]` 自 `Mod进阶教程6-模组依赖.md:5-11,24,47-48,59-67` 与 `Mod制作教程主页.md:59-99`）**
+
+```
+on WorldBoxStartup():
+    for dir in scan(Mods/):                          # 模组安装目录（主页:25）
+        manifest = parseJson(dir/"mod.json")         # 字段见 表 6-1
+        if not all(compileOk(d) and exists(d) for d in manifest.Dependencies):
+            log("skip " + manifest.name + ": required dependency missing"); continue
+        symbols = {}
+        for d in manifest.OptionalDependencies:
+            if exists(d) and compileOk(d):
+                symbols[macroName(d)] = true         # "Inmny.Example-Mod" -> "INMNY_EXAMPLE_MOD"
+        # macroName: toUpper，所有非字母数字替换为 '_'（进阶6:47-48）
+        compiled = compile(dir, defineSymbols=symbols)   # 产物 -> worldbox_Data/StreamingAssets/mods/NML/CompiledMods
+        loadAssembly(compiled)                       # BasicMod<T> 构造/初始化
+        log("[NML][" + manifest.name + "]: OnLoad")  # 基类日志（主页:93-96）
+        mod.OnModLoad()                              # 用户代码入口（进阶6:61）
+        log("[NML][" + manifest.name + "]: Loaded")  # （主页:97）
+        registerInModManagerUI(mod, manifest)        # 主页:99
+```
+
+**G.2 配置加载与合并（伪代码，`[归纳]` 自 `Mod制作教程5-模组配置.md:7-19,23-31,59`；取值示例 `Mod进阶教程6-模组依赖.md:63`）**
+
+```
+loadModConfig(mod):
+    defaults = parseJson(mod.dir/"default_config.json")     # -> Map<groupId, List<ModConfigItem>>
+    saved    = playerLongTermData[mod.id]                   # 玩家长期数据
+    for groupId, items in defaults:
+        for item in items:
+            if item.Id not in saved[groupId]:
+                saved[groupId][item.Id] = defaultValue(item) # 新增项自动并入（:13）
+            # defaultValue: TEXT->TextVal, SLIDER->FloatVal, SWITCH->BoolVal
+    mod.config = saved
+    # 运行时取值（进阶6:63）:
+    #   value = mod.GetConfig()["Default"]["WhatToSay"].GetValue() as string
+
+onConfigWindowClosed(mod, draft):                           # 修改在窗口关闭后一并应用（:59）
+    changed = diff(mod.config, draft)
+    mod.config = draft
+    for (groupId, itemId) in changed:
+        invokeCallback(mod, defaults[groupId][itemId].Callback, draft.get(groupId, itemId))
+        # Callback 形如 "ExampleType:ExampleCallbackMethod"（:40），参数为值类型
+```
+
+**G.3 Listener 注册与事件分发（伪代码，`[归纳]` 自 `Mod进阶教程2-监听与处理.md:8-16,22-28`）**
+
+```
+class CityCreateListener : AbstractListener:
+    static handlers: List<CityCreateHandler> = []
+    static RegisterHandler(h): handlers.add(h)       # 静态注册函数（:16）；一个处理只属一个监听
+    # 注入代码（由 HarmonyTranspiler 写入游戏“创建城市”方法，:12）:
+    onCityCreated(city):
+        for h in handlers:                           # 依次调用（顺序规则 wiki 未述）
+            h.Handle(city)
+
+class MyCityHandler : CityCreateHandler:             # 继承抽象处理器，实现抽象方法
+    override Handle(city): ...                       # 在模组 OnModLoad 中 RegisterHandler
+
+# 七组内置监听（:22-28）：
+#   CityCreate / ClanCreate / CultureCreate / KingdomSetup（国家创建）
+#   PlotStart（事件开始）/ WarStart / WarEnd
+```
+
+**G.4 属性合成公式（原文直译，`Mod制作教程7-装备.md:23-25`）**
+
+```
+item_total_stats   = item.ItemAsset.base_stats
+                   + item.material.base_stats
+                   + Σ_{m in item.modifiers} m.base_stats          # 装备自身 + 材料 + 全部词条
+
+actor_effective_stats = Σ_{equip in actor.equipments} equip.stats
+                      + Σ_{mod in actor.itemModifiers} mod.base_stats   # 装备与词条 base_stats 之和
+
+# 例：trait.base_stats[S.damage] = 10 表示该特质提供 10 点攻击力加成（Mod制作教程6-特质.md:28）
+# 概率：ActorTrait.birth ∈ [0, 100]，50f 表示 50% 出生携带概率（Mod制作教程6-特质.md:15,24）
+```
+
+**G.5 Sprite 元数据继承解析（伪代码，`[归纳]` 自 `Mod制作教程6-资源加载.md:9,21,27-31,35-66,68-82`）**
+
+```
+resolveSpriteMeta(texPath):                          # texPath 如 "folderA/example.png"
+    if exists(texPath + ".meta"): return parseUnityMeta(texPath + ".meta")   # 优先（:21）
+    cfg = null
+    for dir in ancestors("GameResources") downto texPath.parent:  # 上级 -> 下级，下级覆盖上级
+        if exists(dir/"sprites.json"):
+            s = parse(dir/"sprites.json")            # NCMSSpritesSettings
+            cfg = s.Default                          # 本目录默认覆盖上级
+            if s.Specific 命中 relPath(dir, texPath): # Path 从 sprites.json 所在目录起算
+                cfg = s.Specific[...]                # 特定配置覆盖默认
+    return cfg or { PixelsPerUnit:1, Pivot:(0.5,0.5), Rect:(0,0) }
+# 原文目录例（:68-82）：根 sprites.json 的 Default 作用于 example2.png、example3.png 与 folderA/ 的两张图；
+# 根目录 example.png 命中 Specific。
+```
+
+## H. 端到端调用链（补充，带锚点）
+
+**H.1 新增可点击“神力”的完整链路（Mod 开发者视角，`[推断]` 仅补全未写明步骤）**
+
+```
+1. ModClass.OnModLoad() 开始                                  (Mod进阶教程6-模组依赖.md:61)
+2. 加载图标: SpriteTextureLoader.getSprite("ui/icons/xxx")     (Mod制作教程2-交互栏.md:14)
+3. 创建 GodPower 并加入 AssetManager.powers（PowerLibrary）    (类介绍-GodPower.md:5; Mod制作教程4-按钮.md:31 要求调用前完成)
+4. 创建按钮: PowerButtonCreator.CreateGodPowerButton("GodPowerId", icon, null, null)
+   （或 CreateToggleButton("GodPowerId", icon, null, null)）   (Mod制作教程4-按钮.md:26,39)
+5. 创建页签: TabManager.CreateTab("TabId", 名称键, 描述键, icon) (Mod制作教程2-交互栏.md:15)
+6. tab.SetLayout(new List<string>{ "...", "creatures" });     (:31-33)
+   tab.AddPowerButton("creatures", button); tab.UpdateLayout(); (:34-37)  ← 按钮在此挂入页签
+7. 本地化: Locales/<lang>.json 写入 "TabDisplayName's Key"、"TabDescription's Key"、
+   "GodPowerId"、"GodPowerId Description"（若按钮用 WindowId 另有 "WindowId Title"）
+                                                   (Mod制作教程3-语言文件.md:19-28; Mod制作教程4-按钮.md:17-18)
+8. 玩家点击按钮 → 执行 GodPower（放置生物/改地形/调时间流速等） (Mod制作教程4-按钮.md:44; 类介绍-GodPower.md:3)
+9. 世界状态随之改变；是否/如何写入存档 wiki 未述，[推断]
+```
+
+**H.2 监听“战争开始”并在 Mod 中扩展行为（`[推断]` 补全签名）**
+
+```
+1. 写 class MyWarHandler : WarStartHandler { override Handle(...) { ... } }   (Mod进阶教程2-监听与处理.md:28)
+2. OnModLoad() 中调用 WarStartListener.RegisterHandler(new MyWarHandler())     (:16)
+3. 游戏内某场战争开始 → WarStartListener 的 HarmonyTranspiler 注入代码触发    (:12,27)
+4. 依次调用注册到该 Listener 的所有 Handler；处理结果影响游戏状态（细节 wiki 未述）
+```
+
+**H.3 热重载调用链**
+
+```
+游戏运行中 → 模组列表点击“重载”按钮 (Mod进阶教程8-模组重载.md:16)
+  → 调用主类 IReloadable.Reload()（主类实现该接口，:12-14）
+  → 标记 [Hotfixable] 的函数体被替换生效（:15; 匿名函数同样可热更, :23）
+  → Reload 内部必须幂等：改字段/覆写而非 Dictionary::Add（:20）；不可换 ActorAsset 对象（:21）
+```
+
+**H.4 上传链路（`[自述]`）**
+
+```
+模组在游戏中运行正常 → 打开模组列表 → 连续点击模组图标 8 次（每次间隔 ≤1 秒）→ 等 3 秒
+  → 上传窗口：新模组上栏留空；更新填创意工坊 URL 的 FileId；下栏写更新日志（选填）
+  → 新模组身份验证：Discord Modder role 或 GitHub 组织 WorldBoxOpenMods；跳过验证 → 归入 Unverified Mod
+                                                              (Mod制作教程N-上传.md:5-25)
+```
+
+## I. 全模块覆盖表（wiki 章节/主题 → 是否有正文 → 可借鉴点）
+
+| 主题/模块 | 对应页面 | 是否有正文 | 核心机制 | 是否精读 | 可借鉴点 |
+|---|---|---|---|---|---|
+| 首页/格式总览 | `Home.md`、`Home(English).md`、`Home(简体中文).md` | 是（简短） | 三格式兼容、GitBook 迁移 | 全文 | 兼容层策略 |
+| 工程模板与清单 | `Mod制作教程主页.md`、`ModTutorialHome.md` | 是 | 模板目录、`mod.json` 六字段、加载日志 | 全文 | 清单驱动工程 |
+| 交互栏 UI | `Mod制作教程2-交互栏.md` | 是 | `TabManager`/`PowersTab`/`SetLayout`/`UpdateLayout` | 全文 | 三级布局扩展点 |
+| 按钮 | `Mod制作教程4-按钮.md` | 是 | `PowerButtonCreator` 三工厂与 locale 键 | 全文 | 行为-按钮绑定 |
+| 本地化 | `Mod制作教程3-语言文件.md` | 是 | `Locales/<lang>.json`、缺键报错 | 全文 | 键派生约定 |
+| 配置 | `Mod制作教程5-模组配置.md` | 是 | `IConfigurable`、`default_config.json`、延迟提交 | 全文 | 默认值合并迁移 |
+| 资源加载 | `Mod制作教程6-资源加载.md` | 是 | `GameResources` 扫描、`.meta`/`sprites.json` | 全文 | 约定式资源与继承覆盖 |
+| 特质 | `Mod制作教程6-特质.md` | 是 | `ActorTrait` 字段、单向 `oppositeArr`、`AssetManager.traits` | 全文 | 属性增量+互斥声明 |
+| 装备/物品 | `Mod制作教程7-装备.md` | 部分（后半空白） | `ItemAsset` 五库复用、属性求和公式 | 全文 | 反面教材 + 合成公式 |
+| 世界对象类介绍 | `类介绍-Asset.md`、`类介绍-GodPower.md`、`类介绍-PowerButton.md` | 前两篇是，第三篇仅标题 | Asset/Instance 分离、GodPower 行为资产 | 全文 | 资产注册表 + 行为资产化 |
+| 事件系统 | `Mod进阶教程2-监听与处理.md` | 是 | Listener/Handler、HarmonyTranspiler、7 内置事件 | 全文 | 单注入点多处理器 |
+| 依赖系统 | `Mod进阶教程6-模组依赖.md` | 是 | 必选/可选依赖、编译宏、`CompiledMods` | 全文 | 编译期存在性判定 |
+| 热重载 | `Mod进阶教程8-模组重载.md` | 是 | `IReloadable`/`Hotfixable`、引用陷阱 | 全文 | 有限热更与幂等约定 |
+| NCMS 兼容 | `Mod进阶教程9-NCMS与NML通用mod.md` | 是 | 旧格式加载、`Code` 目录约定 | 全文 | 过渡期兼容层 |
+| 发布上传 | `Mod制作教程N-上传.md` | 是 | 8 次点击手势、`FileId`、身份分级 | 全文 | 创意工坊内置上传 |
+| 调试工具 | `Mod进阶教程10-Debug.md` | 占位（2 行） | 断点/监视/表达式求值仍处构思 | 全文 | 无（TODO 级） |
+| Harmony 补丁 | `Mod进阶教程1-Harmony.md` | **占位** | 无正文 | 全文 | 无；仅知 Listener 内部用 HarmonyTranspiler |
+| 世界模拟核心（生物/建筑/资源/地形/群系/阵营/种族/科技/成就/Plot/战争/属性/灾难/纪元/特效/法术/状态效果/窗口） | `Mod制作教程8~25-*.md`（18 篇） | **占位/空文件** | 无正文 | 全文 | 仅标题表计划主题 |
+| AI（城市/国家/生物/特殊生物） | `Mod进阶教程3~5,7-*.md`（4 篇） | **占位/空文件** | 无正文 | 全文 | 无 |

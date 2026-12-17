@@ -93,6 +93,44 @@ Resources/Textures（.rsi 元数据）、Resources/Audio、Resources/ConfigPrese
 4. 同一 tick 末尾 `BaseServer.Update` 调用 `_stateManager.SendGameStateUpdate()`（`RobustToolbox/Robust.Server/BaseServer.cs:764`）→ `PvsSystem.SendGameStates`（`RobustToolbox/Robust.Server/GameStates/PvsSystem.cs:202`）→ 对每个玩家按可见性裁切并序列化组件状态；组件通过订阅 `ComponentGetState`/`ComponentHandleState` 提供快照与增量（例如 `Content.Shared/Damage/Systems/DamageableSystem.Events.cs:189`、`:198`）。
 5. 客户端 `ClientGameStateManager` 收到状态后先 `ResetPredictedEntities()` 把被预测改动过的组件回滚到服务器最后状态（`RobustToolbox/Robust.Client/GameStates/ClientGameStateManager.cs:704`），再应用状态并重放输入 tick（`:637`），最终驱动渲染与 UI。
 
+### 1.7 全模块覆盖表（每个顶层模块一行）
+
+| 顶层模块/目录 | 职责 | 关键文件 | 本轮阅读深度 | 核心机制 | 对自研的可借鉴点 |
+|---|---|---|---|---|---|
+| `RobustToolbox/`（引擎子模块） | 游戏无关引擎：ECS、原型、序列化、物理、地图、网络、本地化、IoC、JobQueue、分析器与生成器 | `Robust.Shared/GameObjects/EntityEventBus.Directed.cs`、`Robust.Server/BaseServer.cs`、`Robust.Client/GameStates/ClientGameStateManager.cs` | 精读（20+ 核心文件分段全文） | ECS + 定向事件 + 状态同步 + 预测 + 物理/地图 | 直接作为架构蓝本；可复用其分发器/生命周期/时间片思想 |
+| `RobustToolbox/Robust.Shared` | 共享引擎层 | `GameLoop.cs`、`GameTiming.cs`、`EntitySystemManager.cs`、`ComponentFactory.cs`、`PrototypeManager` | 精读 | 固定 tick 累加器、拓扑排序系统顺序、原型加载校验 | 主循环与系统调度可直接照搬 |
+| `RobustToolbox/Robust.Server` | 服务器实现 | `BaseServer.cs`、`ServerEntityManager.cs`、`GameStates/PvsSystem*.cs`、`PhysicsSystem.cs` | 精读 | 权威模拟、PVS/游戏状态、服务器物理 | 状态裁剪与带宽预算 |
+| `RobustToolbox/Robust.Client` | 客户端实现 | `ClientGameStateManager.cs`、`ClientGameTiming.cs`、`ClientDirtySystem.cs` | 分段精读（预测/状态部分） | 状态应用、预测重放、回滚、渲染 | 若做多人/回放可复用预测模型 |
+| `RobustToolbox/Robust.Analyzers` | Roslyn 诊断分析器（30+ 个） | `ByRefEventAnalyzer.cs`、`EntitySystemNameAnalyzer.cs`、`AccessAnalyzer.cs` | 已读关键分析器 | 编译期强制事件按引用、命名、访问权限 | 把团队约定机器化 |
+| `RobustToolbox/Robust.Shared.CompNetworkGenerator` | 组件网络状态源码生成器 | `ComponentNetworkGenerator.cs` | 已读结构 | `[AutoGenerateComponentState]` 生成 State/DeltaState | 消除网络同步样板 |
+| `RobustToolbox/Robust.Shared.EntitySystemSubscriptionsGenerator` | `[SubscribeLocalEvent]` 自动订阅生成器 | `EntitySystemSubscriptionGenerator.cs` | 已读全文 | 方法特性 → `AutoSubscriptions()` | 降低订阅样板与遗漏 |
+| `RobustToolbox/Robust.Serialization.Generator` | `[DataDefinition]` 序列化/复制/暂停生成器 | `ComponentPauseGenerator.cs`、`Generator.cs` | 已读结构 | 生成 Copy/Equals/暂停时间平移 | 数据驱动对象的代码生成 |
+| `RobustToolbox/Robust.Xaml` / `Avalonia.Base` | 客户端 XAML UI 框架与解析 | `Robust.Xaml/` | 未读（仅知其存在） | XAML 描述界面 | WorldBox-like 的 UI 层可参考其与游戏逻辑分离 |
+| `RobustToolbox/Lidgren.Network` / 网络层 | UDP 可靠/不可靠通道 | `Lidgren.Network/`、`Robust.Shared/Network/` | 未深读 | 可靠/不可靠消息、Ack | 自研网络可选用成熟库而非重写 |
+| `RobustToolbox/Robust.UnitTesting` | 引擎测试宿主 | `Robust.UnitTesting/` | 未读 | 集成测试配对与池化 | 参考 `Content.IntegrationTests/PoolManager.cs` 的用法 |
+| `Content.Shared` | 双端共享组件/事件/共享系统/原型数据类型 | `Damage/Systems/DamageableSystem.cs`、`Atmos/GasMixture.cs`、`Chemistry/Reaction/ChemicalReactionSystem.cs`、`Body/BodySystem.cs` | 精读多个子系统 | 预测友好逻辑、数据模型 | 模拟规则应优先写成“端无关共享逻辑” |
+| `Content.Server` | 服务器权威系统 | `Atmos/EntitySystems/AtmosphereSystem*.cs`、`Power/EntitySystems/PowerNetSystem.cs`、`NPC/HTN/HTNSystem.cs`、`GameTicking/ServerGameTicker*.cs` | 精读核心子系统，其余索引级扫描 | 大气/电力/化学/身体/AI/回合 | 各子系统的时间片、图结构、事件管线可逐个移植 |
+| `Content.Client` | 客户端界面、渲染、输入、本地预测表现 | `Entry/EntryPoint.cs`、各 `*Overlay.cs`/`*Window.xaml.cs` | 仅入口与少量文件 | 消费状态、本地 UI 状态机 | 表现与模拟分离 |
+| `Content.Shared.Database` | 共享日志/封禁枚举与模型 | `LogType.cs`、`LogImpact.cs`、`Bans.cs` | 未读 | 日志分类枚举 | 管理审计日志分类思路 |
+| `Content.Server.Database` | EF Core 数据层（SQLite/Postgres） | `Model.cs`、`ModelSqlite.cs`、`ModelPostgres.cs`、`Migrations/` | 未读 | 玩家偏好/封禁/回合统计持久化 | 业务数据与地图存档分离 |
+| `Content.Tests` | NUnit 单元测试（31 个文件） | `Shared/Atmos/GasMixtureTest.cs`、`Shared/Chemistry/SolutionTests.cs`、`Shared/DamageTest.cs` | 索引级 | 纯数据/算法单测 | 纯函数与数据模型单测成本低 |
+| `Content.IntegrationTests` | 真实起服起客的集成测试（310 个文件） | `PoolManager.cs`、`Pair/TestPair.cs`、`Tests/Linter/StaticFieldValidationTest.cs`、`Tests/DoAfter/`、`Tests/Atmos/` | 索引级 + 关键文件 | 池化服务器/客户端实例、真实 tick 断言 | “起真实模拟跑 N tick”式测试 |
+| `Content.Benchmarks` | BenchmarkDotNet 基准套件 | `PvsBenchmark.cs`、`ComponentQueryBenchmark.cs`、`DeltaPressureBenchmark.cs`、`GasReactionBenchmark.cs` | 已读部分 | 真实地图基准、组件/网络/模拟热点测量 | 性能回归量化 |
+| `Content.YAMLLinter` | YAML 原型字段与引用校验器 | `Program.cs` | 精读 | 起真实实例 `ValidateDirectory`/`ValidateStaticFields` | 数据驱动项目的必要门禁 |
+| `Content.MapRenderer` | 离屏地图渲染为 PNG | `Program.cs`、`RenderMap.cs` | 未读 | 不启动游戏渲染地图 | 内容审阅/差异检查 |
+| `Content.Packaging` | 客户端/服务器发布包构建 | `ClientPackaging.cs`、`ServerPackaging.cs` | 未读 | 内容包打包 | 资源打包与分发 |
+| `Content.Replay` | 回放播放客户端入口 | `EntryPoint.cs`、`Menu/` | 未读（仅接口核对） | 网络消息流回放 | 回放/观战系统参考 |
+| `Content.Tools` | 地图/原型 YAML 合并工具 | `MappingMergeDriver.cs`、`YamlTools.cs` | 未读 | Git 合并驱动保护 YAML 结构 | 大数据文件协作合并策略 |
+| `Content.Docfx` | 文档站生成配置 | `docfx.json`、`articles/` | 未读 | Docfx 文档管线 | — |
+| `Content.PatreonParser` | Patreon 赞助者数据解析 | `Program.cs` | 未读 | 外部数据导入 | — |
+| `Pow3r/`（根目录） | 电力求解器独立可视化/实验程序 | `Program.Simulation.cs`、`Program.OpenGL.cs` | 未读 | 用 OpenGL/Veldrid 单独跑电力模拟 | 求解器可脱离游戏单独调试的设计 |
+| `BuildChecker/` | 构建环境检查工具 | `git_helper.py`、`hooks/` | 未读 | 贡献者环境检查 | — |
+| `Tools/` | 贡献者脚本（changelog、贡献者统计、Aseprite 插件） | `actions_changelog_*.py`、`SS14 Aseprite Plugins/` | 未读 | 自动化发布说明与美术工具 | 社区运营自动化 |
+| `MSBuild/` 与 `BuildFiles/` | 公共构建属性与平台文件 | `Content.props` | 已读 | `LangVersion=14`、nullable、Release 警告即错误 | 严格编译选项 |
+| `Resources/` | 原型 YAML、Fluent 本地化、地图、贴图、音频、配置预设 | `Prototypes/`、`Locale/`、`Maps/`、`migration.yml`、`IgnoredPrototypes/` | 抽样精读 | 数据驱动内容与迁移 | 内容即数据 |
+| `.github/` | CI 工作流与 PR/Issue 模板 | `workflows/yaml-linter.yml`、`workflows/build-test-debug.yml`、`PULL_REQUEST_TEMPLATE.md` | 已读 | PR 门禁、标签、地图/RSI 校验 | 贡献流程机器化 |
+| 根构建/配置文件 | 解决方案与依赖版本 | `SpaceStation14.slnx`、`Directory.Packages.props`、`global.json`、`.editorconfig`、`.gitmodules` | 已读 | 集中包版本、编码规范、子模块引擎 | 多程序集仓库组织 |
+
 ## 2. 核心模拟循环与时间调度
 
 ### 2.1 主循环：固定步长累加器 + 可变帧更新
@@ -138,9 +176,9 @@ SS14 的多数系统并非每 tick 全量运转，而是采用三类调度策略
 
 **（1）按 `CurTime` 节流的查询循环。** 典型如呼吸系统：`RespiratorSystem.Update`（`Content.Server/Body/Systems/RespiratorSystem.cs:75`）遍历 `RespiratorComponent`，若 `CurTime < respirator.NextUpdate` 直接跳过（`:82`），否则 `NextUpdate += AdjustedUpdateInterval`（`:85`）并执行吸气/呼气；`NextUpdate` 首次在 `MapInitEvent` 中设为 `CurTime + AdjustedUpdateInterval`（`:72`）。代谢系统 `MetabolizerSystem.Update`（`Content.Shared/Metabolism/MetabolizerSystem.cs:85`）同构。这种写法简单但仍是 O(带组件实体数)；系统规模扩大时可用“活跃集合”替代全量查询（本仓库中 DoAfter、NPC 使用 `ActiveDoAfterComponent`/`ActiveNPCComponent` 做了这层过滤）。
 
-**（2）自带预算的时间切片。** 大气系统是教科书式案例：`AtmosphereSystem` 以 `atmos.tickrate=15`（`Content.Shared/CCVar/CCVars.Atmos.cs:129`）计算 `AtmosTime = 1/AtmosTickRate`，每帧在 `UpdateProcessing(frameTime)`（`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620`）里给每个网格累加 `atmosphere.Timer += frameTime`，未到 `AtmosTime` 直接返回（`ProcessAtmosphere`，`:682` 起）；到点后减去一个 `AtmosTime`，再按 `atmosphere.State` 状态机只推进一步 `Revalidate → TileEqualize → ActiveTiles → ExcitedGroups → HighPressureDelta → DeltaPressure → Hotspots → Superconductivity → PipeNet → AtmosDevices → Revalidate`（`:700` 到 `:812`）。每一步都用 `Stopwatch` 对照 `atmos.max_process_time=3f`（`CVars.Atmos.cs:123`）毫秒预算，每处理 30 个瓦片检查一次（`LagCheckIterations = 30`，`AtmosphereSystem.Processing.cs:24`），一旦超时就把当前网格标记 `ProcessingPaused = true` 并保存进度，下一次调用从断点继续（例如 `ProcessActiveTiles` 中 `:337` 的返回）。全局 `_simulationPaused` 与 `_currentRunAtmosphereIndex` 让多个网格可以跨帧轮转，保证大气永不超出单帧预算（`:632` 到 `:671`）。
+**（2）自带预算的时间切片。** 大气系统是教科书式案例：`AtmosphereSystem` 以 `atmos.tickrate=15`（`Content.Shared/CCVar/CCVars.Atmos.cs:129`）计算 `AtmosTime = 1/AtmosTickRate`，每帧在 `UpdateProcessing(frameTime)`（`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:620`）里给每个网格累加 `atmosphere.Timer += frameTime`，未到 `AtmosTime` 直接返回（`ProcessAtmosphere`，`:682` 起）；到点后减去一个 `AtmosTime`，再按 `atmosphere.State` 状态机只推进一步 `Revalidate → TileEqualize → ActiveTiles → ExcitedGroups → HighPressureDelta → DeltaPressure → Hotspots → Superconductivity → PipeNet → AtmosDevices → Revalidate`（`:700` 到 `:812`）。每一步都用 `Stopwatch` 对照 `atmos.max_process_time=3f`（`Content.Shared/CCVar/CCVars.Atmos.cs:123`）毫秒预算，每处理 30 个瓦片检查一次（`LagCheckIterations = 30`，`AtmosphereSystem.Processing.cs:24`），一旦超时就把当前网格标记 `ProcessingPaused = true` 并保存进度，下一次调用从断点继续（例如 `ProcessActiveTiles` 中 `:337` 的返回）。全局 `_simulationPaused` 与 `_currentRunAtmosphereIndex` 让多个网格可以跨帧轮转，保证大气永不超出单帧预算（`:632` 到 `:671`）。
 
-**（3）独立 JobQueue 的后台时间片。** HTN 规划通过 `JobQueue` 实现：`HTNSystem` 构造 `new JobQueue(0.004)`（`Content.Server/NPC/HTN/HTNSystem.cs:26`），`JobQueue.Process()` 在每 tick 最多消耗 `MaxTime` 秒（`RobustToolbox/Robust.Shared/CPUJob/JobQueues/Queues/JobQueue.cs:43` 附近 `while (_stopwatch.Elapsed.TotalSeconds < MaxTime ...)`），把未完成的 Job 重新入队（`JobQueue.cs:52` 到 `:64`）。每个 `HTNPlanJob` 又被赋予 20ms 的 `maxTime` 并在任务分解循环中 `await SuspendIfOutOfTime()`（`Content.Server/NPC/HTN/HTNPlanJob.cs:39` 起），使单个复杂 NPC 的规划也可以挂起续算。`JobQueue.cs:37` 的作者注释还记录了一次失败尝试：“曾尝试把寻路队列改成多线程但效果不好，可能以后重试”。
+**（3）独立 JobQueue 的后台时间片。** HTN 规划通过 `JobQueue` 实现：`HTNSystem` 构造 `new JobQueue(0.004)`（`Content.Server/NPC/HTN/HTNSystem.cs:26`），`JobQueue.Process()` 在每 tick 最多消耗 `MaxTime` 秒（`RobustToolbox/Robust.Shared/CPUJob/JobQueues/Queues/JobQueue.cs:55` `while (_stopwatch.Elapsed.TotalSeconds < MaxTime ...)`），把未完成的 Job 重新入队（`JobQueue.cs:55` 到 `:63`）。每个 `HTNPlanJob` 又被赋予 20ms 的 `maxTime` 并在任务分解循环中 `await SuspendIfOutOfTime()`（`Content.Server/NPC/HTN/HTNPlanJob.cs:39` 起），使单个复杂 NPC 的规划也可以挂起续算。`JobQueue.cs:49` 到 `:51` 的作者注释还记录了一次失败尝试：“曾尝试把寻路队列改成多线程但效果不好，可能以后重试”。
 
 **（4）物理子步进。** `SharedPhysicsSystem.UpdateSubsteps`（`RobustToolbox/Robust.Shared/Physics/Systems/SharedPhysicsSystem.cs:150`）按 `ceil(physics.target_minimum_tickrate / net.tickrate)` 计算每 tick 内的子步数，默认 `60/30=2`（`CVars.cs:1513` 与 `:368`）。`SimulateWorld`（`SharedPhysicsSystem.cs:256`）把 `frameTime / _substeps`（`:258`）送入每个子步的“预求解事件 → broadphase 新接触 → `CollideContacts()` → `Step()` → 后求解事件 → 末子步 `FinalStep()`”（`:261` 到 `:319`）。
 
@@ -148,7 +186,7 @@ SS14 的多数系统并非每 tick 全量运转，而是采用三类调度策略
 
 ### 2.5 暂停与时间缩放
 
-暂停分为两层：全局 `GameTiming.Paused`（`GameTiming.cs:42`）让主循环继续消耗时间但不执行 tick；地图级暂停由 `SharedMapSystem.SetPaused`（`RobustToolbox/Robust.Shared/GameObjects/Systems/SharedMapSystem.Pause.cs:36`）递归调用 `RecursiveSetPaused`（`:52`）为实体设置 `MetaDataComponent.PauseTime`（`RobustToolbox/Robust.Shared/GameObjects/Components/MetaDataComponent.cs:181` 的 `EntityPaused`）。被暂停的实体在 `EntityQueryEnumerator.MoveNext` 中被跳过（`RobustToolbox/Robust.Shared/GameObjects/EntityManager.Components.cs:2737` 附近检查 `metaComp.EntityPaused`），各系统也会显式跳过暂停实体（如 `ApcPowerReceiverPaused` 把负载设为 Paused）。此外引擎还为每个组件提供“暂停恢复时间戳自动平移”的源码生成：`[AutoGenerateComponentPause]` + `[AutoPausedField]`（`RobustToolbox/Robust.Shared/Analyzers/ComponentPauseGeneratorAttributes.cs:20`、`:38`），由 `ComponentPauseGenerator` 生成 `EntityUnpausedEvent` 处理器，避免每个系统手写 `StartTime += pausedTime`。
+暂停分为两层：全局 `GameTiming.Paused`（`GameTiming.cs:42`）让主循环继续消耗时间但不执行 tick；地图级暂停由 `SharedMapSystem.SetPaused`（`RobustToolbox/Robust.Shared/GameObjects/Systems/SharedMapSystem.Pause.cs:36`）递归调用 `RecursiveSetPaused`（`:52`）为实体设置 `MetaDataComponent.PauseTime`（`RobustToolbox/Robust.Shared/GameObjects/Components/MetaDataComponent.cs:181` 的 `EntityPaused`）。被暂停的实体在 `EntityQueryEnumerator.MoveNext` 中被跳过（`RobustToolbox/Robust.Shared/GameObjects/EntityManager.Components.cs:2739`检查 `metaComp.EntityPaused`），各系统也会显式跳过暂停实体（如 `ApcPowerReceiverPaused` 把负载设为 Paused）。此外引擎还为每个组件提供“暂停恢复时间戳自动平移”的源码生成：`[AutoGenerateComponentPause]` + `[AutoPausedField]`（`RobustToolbox/Robust.Shared/Analyzers/ComponentPauseGeneratorAttributes.cs:20`、`:38`），由 `ComponentPauseGenerator` 生成 `EntityUnpausedEvent` 处理器，避免每个系统手写 `StartTime += pausedTime`。
 
 ## 3. 世界生成与环境模拟
 
@@ -171,7 +209,7 @@ SS14 没有 WorldBox 式的“从零生成星球与文明”。它的世界形�
 
 大气是 SS14 最有工程参考价值的底层环境模拟。它由 9,000 行左右的 `AtmosphereSystem` 分部类（`Content.Server/Atmos/EntitySystems/` 下 17 个文件）和共享数据模型组成。
 
-**（1）气体混合物模型 `GasMixture`**（`Content.Shared/Atmos/GasMixture.cs:22`）：`float[] Moles` 长度固定为 `Atmospherics.AdjustedNumberOfGases`，`float Volume`（升），`private float _temperature`（开尔文，setter 夹在 `[TCMB, Tmax]` 内），`bool Immutable`（太空/地图默认大气用不可变实例防止误改）。压强按理想气体状态方程计算（`:50` 到 `:56`）：
+**（1）气体混合物模型 `GasMixture`**（`Content.Shared/Atmos/GasMixture.cs:18`）：`float[] Moles` 长度固定为 `Atmospherics.AdjustedNumberOfGases`，`float Volume`（升），`private float _temperature`（开尔文，setter 夹在 `[TCMB, Tmax]` 内），`bool Immutable`（太空/地图默认大气用不可变实例防止误改）。压强按理想气体状态方程计算（`:50` 到 `:56`）：
 
 ```
 Pressure = TotalMoles * Atmospherics.R * Temperature / Volume   // Volume <= 0 时返回 0
@@ -188,7 +226,7 @@ TotalMoles = TensorPrimitives.Sum(Moles)                        // SIMD 求和
 
 **（5）兴奋组 `ExcitedGroup`**（`Content.Shared/Atmos/ExcitedGroup.cs`）：把互相交换空气的小群瓦片捆成一个组，LINDA 逐步降低交换量；当组内交换量低于 `MinimumAirToSuspend` 且经过 `DismantleCooldown`/`BreakdownCooldown` 后，对整组做一次均衡并解散（`AtmosphereSystem.Processing.cs` 的 `ProcessExcitedGroups` 调用 `ExcitedGroupSelfBreakdown`/`DeactivateGroupTiles`）。其文档（`ExcitedGroup.cs:4` 到 `:13`）说明：这是 LINDA 的优化例程，用小群聚合代替逐个瓦片反复微调。
 
-**（6）火焰热点与气体反应**：`Hotspot` 结构体（`Content.Shared/Atmos/Hotspot.cs:8`）保存 `Valid`、`SkippedFirstProcess`、`Bypassing`、`Temperature`、`Volume`、`State`。`ProcessHotspot`（`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Hotspot.cs:60`）在热点未点燃/熄灭时重置，点燃后先调用 `PerformHotspotExposure` 逐步吸出瓦片空气的一小部分进行反应，达到阈值后 `Bypassing=true` 直接对整格空气反应并开始向相邻瓦片辐射热量、转换贴花与播放声音（声音冷却 `HotspotSoundCooldownCycles = 200`，`:43`）。气体反应本身是数据驱动的 `GasReactionPrototype` 列表，按 `priority` 降序排序（`AtmosphereSystem.Gases.cs:27` 的 `CacheGases`）；`Resources/Prototypes/Atmospherics/reactions.yml:1` 展示等离子火（`priority: -1`、`minimumTemperature: 373.149`、要求 `Oxygen: 0.01` 与 `Plasma: 0.01`）、氚火、Frezon 冷却/合成、氨-氧反应、N2O 分解等；效果类（`Content.Server/Atmos/Reactions/PlasmaFireReaction.cs` 等）实现 `IGasReactionEffect`。热力学常量还有 `atmos.speedup=8`（`CVars.Atmos.cs:138`，全局加速管内流速）与 `atmos.heat_scale=8`（`:154`，只用于显式热交换设备，使气体反应放热不被人为放大，注释解释这一区分）。超导默认关闭（`atmos.superconduction=false`，`:96`，注释直言“Disabled by default, superconduction is awful”），开启后按 `TileAtmosphere.ThermalConductivity/HeatCapacity` 在相邻瓦片间传热（实现于 `AtmosphereSystem.Superconductivity.cs`）。
+**（6）火焰热点与气体反应**：`Hotspot` 结构体（`Content.Shared/Atmos/Hotspot.cs:8`）保存 `Valid`、`SkippedFirstProcess`、`Bypassing`、`Temperature`、`Volume`、`State`。`ProcessHotspot`（`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Hotspot.cs:60`）在热点未点燃/熄灭时重置，点燃后先调用 `PerformHotspotExposure` 逐步吸出瓦片空气的一小部分进行反应，达到阈值后 `Bypassing=true` 直接对整格空气反应并开始向相邻瓦片辐射热量、转换贴花与播放声音（声音冷却 `HotspotSoundCooldownCycles = 200`，`:43`）。气体反应本身是数据驱动的 `GasReactionPrototype` 列表，按 `priority` 降序排序（`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Gases.cs:27` 的 `CacheGases`）；`Resources/Prototypes/Atmospherics/reactions.yml:1` 展示等离子火（`priority: -1`、`minimumTemperature: 373.149`、要求 `Oxygen: 0.01` 与 `Plasma: 0.01`）、氚火、Frezon 冷却/合成、氨-氧反应、N2O 分解等；效果类（`Content.Server/Atmos/Reactions/PlasmaFireReaction.cs` 等）实现 `IGasReactionEffect`。热力学常量还有 `atmos.speedup=8`（`Content.Shared/CCVar/CCVars.Atmos.cs:138`，全局加速管内流速）与 `atmos.heat_scale=8`（`:154`，只用于显式热交换设备，使气体反应放热不被人为放大，注释解释这一区分）。超导默认关闭（`atmos.superconduction=false`，`:96`，注释直言“Disabled by default, superconduction is awful”），开启后按 `TileAtmosphere.ThermalConductivity/HeatCapacity` 在相邻瓦片间传热（实现于 `AtmosphereSystem.Superconductivity.cs`）。
 
 **（7）并行 DeltaPressure**：`ProcessDeltaPressure`（`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Processing.cs:472`）把带 `DeltaPressureComponent` 的实体按批交给 `_parallel.ProcessNow(job, toProcess)`（`:493`），批大小与每轮处理量由 `atmos.delta_pressure_parallel_batch_size=10`、`..._process_per_iteration=1000` 控制（`CVars.Atmos.cs` 尾部）。批处理函数 `ProcessDeltaPressureEntityBulk`（`Content.Server/Atmos/EntitySystems/AtmosphereSystem.DeltaPressure.cs:46`）用 `ArrayPool<T>` 租借数组、用 `Span` 收集每实体的邻格压力并以 SIMD（`System.Numerics.Tensors`）批量计算，然后 `GetBulkTileAtmospherePressures(tiles, pressures)`；因为并行期间不能修改实体列表，非法实体通过 `ConcurrentQueue` 延迟移除（`:28`、`:99` 附近）。注释里写明动机：“否则这会像核弹一样把 GC 炸掉”（`:54` 附近原话）。
 

@@ -1,0 +1,641 @@
+
+<!DOCTYPE html>
+<html>
+	<head><script type="text/javascript" src="https://web-static.archive.org/_static/js/bundle-playback.js?v=OlGuAiT5" charset="utf-8"></script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/js/wombat.js?v=o9P2E1FK" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay": "on", "showSwfDownload": true, "unmuteOverlay": "hidden"};</script>
+<script type="text/javascript" src="https://web-static.archive.org/_static/ruffle/0.7.1/ruffle.js"></script><script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("http://experilous.com:80/1/blog/","20190830102238","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1567160558");
+</script>
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3" />
+<link rel="stylesheet" type="text/css" href="https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv" />
+<!-- End Wayback Rewrite JS Include -->
+
+		<meta charset="utf-8">
+		<title>Experilous: Blog</title>
+		<link rel="icon" href="/web/20190830102238im_/http://experilous.com/favicon-16.png" sizes="16x16">
+		<link rel="icon" href="/web/20190830102238im_/http://experilous.com/favicon-32.png" sizes="32x32">
+		<link rel="icon" href="/web/20190830102238im_/http://experilous.com/favicon-48.png" sizes="48x48">
+		<link rel="icon" href="/web/20190830102238im_/http://experilous.com/favicon-64.png" sizes="64x64">
+		<link rel="icon" href="/web/20190830102238im_/http://experilous.com/favicon-96.png" sizes="96x96">
+		<link rel="icon" href="/web/20190830102238im_/http://experilous.com/favicon-128.png" sizes="128x128">
+		<link rel="stylesheet" type="text/css" href="/web/20190830102238cs_/http://experilous.com/1/common.css"/>
+		<script src="https://web.archive.org/web/20190830102238js_/http://code.jquery.com/jquery-2.0.3.min.js"></script>
+		<script src="/web/20190830102238js_/http://experilous.com/1/common.js"></script>
+		<script type="text/javascript">
+			//<![CDATA[
+	$(document).ready(function onDocumentReady()
+	{
+		$("#commentform").append("<input type=\"hidden\" name=\"antispam\" value=\"QAD1FWM8kV7BTXwN\"></input>");
+	});			//]]>
+		</script>
+		<script>
+			(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+			(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+			m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+			})(window,document,'script','//web.archive.org/web/20190830102238/http://www.google-analytics.com/analytics.js','ga');
+
+			ga('create', 'UA-47237828-1', 'experilous.com');
+			ga('send', 'pageview');
+		</script>
+	</head>
+	<body id="blog">
+		<header class="small">
+			<div class="background"></div>
+			<div class="over-title">
+				<nav class="external">
+					<ul class="external"><!--
+						--><li><a href="https://web.archive.org/web/20190830102238/https://twitter.com/AndyGainey" target="_blank"><img src="/web/20190830102238im_/http://experilous.com/1/twitter.png" alt="Twitter: @AndyGainey" title="Twitter: @AndyGainey"/></a></li><!--						--><li><a href="https://web.archive.org/web/20190830102238/mailto:againey@experilous.com"><img src="/web/20190830102238im_/http://experilous.com/1/email.png" alt="Email Andy" title="Email Andy"/></a></li><!--
+						--><li><a href="/web/20190830102238/http://experilous.com/1/blog/feed"><img src="/web/20190830102238im_/http://experilous.com/1/rss.png" alt="Blog RSS" title="Blog RSS"/></a></li><!--
+					--></ul>
+				</nav><!--
+				--><div class="account">
+					<a href="https://web.archive.org/web/20190830102238/https://experilous.com/1/login?redirect=%2F1%2Fblog%2F">Login</a>				</div>
+			</div>
+			<div class="foreground">
+				<h1><a href="/web/20190830102238/http://experilous.com/"><img src="/web/20190830102238im_/http://experilous.com/1/experilous.png" alt="Experilous"/></a></h1>
+				<nav class="internal">
+					<ul id="primaryNav"><!--
+						--><li><a href="/web/20190830102238/http://experilous.com/">Home</a></li><!--
+						--><li><a href="/web/20190830102238/http://experilous.com/1/blog/">Blog</a></li><!--
+						--><li><a href="/web/20190830102238/http://experilous.com/1/products">Products</a></li><!--
+						--><li><a href="/web/20190830102238/http://experilous.com/1/projects">Projects</a></li><!--
+						--><li><a href="/web/20190830102238/http://experilous.com/1/store/offers">Store</a></li><!--
+						--><li><a href="/web/20190830102238/http://experilous.com/1/about">About</a></li><!--
+					--></ul>
+				</nav>
+			</div>
+		</header>
+		<main>
+
+<nav class="block blog pagination">
+	<ol id="pagination">
+		<li class="older"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/page/2">&laquo; Older Posts</a></li>
+		<li class="newer disabled">No Newer Posts Are Available</li>
+	</ol>
+</nav>
+
+
+<article id="post-831" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/discontinuing-development-and-career-change">Discontinuing Development and Career Change</a>
+			</h1>
+			<div class="metadata">
+				<span>2017/11/21 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/discontinuing-development-and-career-change#comments" title="Comment on Discontinuing Development and Career Change">Comments (18)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			</div>
+	</header>
+
+	<p>The silence coming out of my work has been rather intense for the last year, hasn&#8217;t it?  I underestimated the importance of having a clear communication strategy that pays special attention to the most challenging periods.  Times of optimistic and active development tend to take care of themselves regarding communication, but not so for those times involving a loss of clarity, direction, and confidence.  My sincerest apologies to my customers for hiding in the comfort of my offline world, procrastinating on public communication because of my lack of any comm strategy for the given circumstances.</p>
+<p>That said, I do have news to announce, some long delayed and some very recent.</p>
+<p>First, I am discontinuing development of two of my products, <cite><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/product/make-it-tile/">Make It Tile</a></cite> for Unity, and the standalone <cite><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/products#worldbuilder">Worldbuilder</a></cite> for Windows.  In all honesty, development has been stalled for a while as I considered my options and worked on other projects, but I had not yet committed to abandoning these products.  Yet I must finally admit to myself that these two projects were dragging down my efforts elsewhere (even just by existing and looming in the back of my mind), nor have they presented much promise of financial viability (the unfortunate pragmatic concerns of entrepreneurial life).</p>
+<p>Secondly, I am excited to announce that will soon be starting a programming position at <a href="https://web.archive.org/web/20190830102238/https://career.paradoxplaza.com//#content" title="Paradox Interactive Careers">Paradox Development Studio</a> in Stockholm, Sweden.  Lots of changes involved: a new company, a new country (continent, even, moving from the US), a new industry (well, sub-industry, relative to my prior employment four years ago), and a new language (outside of the office, anyway).  It is a great privilege to have this opportunity.  I hope that the skills and experience I have acquired over the years will contribute to extending and expanding the enjoyment that Paradox&#8217;s audience will extract from their games, and I also expect to learn a great deal more that I do not yet know from my newly inherited Paradox colleagues!</p>
+<p>However, due to this career change, I am in the midst of rethinking my plans for my other products and projects.  The products that I am currently selling will be taken offline for a while, but may return in some form in the future once my move to Sweden has been completed and life feels moderately stable again.  I would especially like to make them available again with some of the updates and ideas that I had been working on earlier this year but never developed to a fully workable state.  This includes a radically redesigned and slimmed down topology library, Voronoi stuff, and some miscellaneous additions to random data generation.  But it will take the passage of time to determine what the nature of this work will look like and when it might come.</p>
+
+	</article>
+
+	
+<article id="post-661" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/perfect-fast-random-floating-point-numbers">Perfect and Fast Random Floating Point Numbers</a>
+			</h1>
+			<div class="metadata">
+				<span>2016/11/09 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/perfect-fast-random-floating-point-numbers#comments" title="Comment on Perfect and Fast Random Floating Point Numbers">Comments (45)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/code" rel="tag">code</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/cpp" rel="tag">cpp</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/math" rel="tag">math</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/prng" rel="tag">prng</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/random" rel="tag">random</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2016-10-31-random-floating-point/make-it-random.png" width="240" height="240" class="alignright plain"/></p>
+<p>While working on the <a href="/web/20190830102238/http://experilous.com/1/product/make-it-random/">Make It Random</a> library for Unity, I took up an engineering challenge:  generation of random floating point numbers between zero and one quickly and with perfect uniform distribution.  The most common method, dividing a random integer by the full range of possible integers, has a few substantial flaws that I hoped to avoid:</p>
+<ul>
+<li>First, it involves a division operation, which could naturally slow things down a bit.</li>
+<li style="margin-top: 0.5em;">Secondly, although the distribution on a high level is uniform, it&#8217;s more clumpy for higher numbers closer to one, and more diffusely spread for lower numbers closer to zero, so the uniformity is imperfect.</li>
+<li style="margin-top: 0.5em;">Third, the quantity of possible integers generated rarely maps cleanly to the possible number of floating point values available, and so different floating point values are likely to have at least slightly different probabilities of occurring, further weakening the uniformity.</li>
+<li style="margin-top: 0.5em;">And fourth, even when the mapping from integers to floating point values is carefully managed, if the range of values needed is not a power of two, this adds further problems to any attempt to get perfect uniformity without sacrificing performance, due to how typical random engines generate data as chunks of bits.</li>
+</ul>
+<p>With the help of various sources around the internet plus some clever use of probability mathematics, I was able to conquer all of these difficulties, providing perfectly uniform and fast generation of floating point numbers in the unit range.  This includes all four variants of whether the lower and upper bounds are inclusive or exclusive.  The techniques involved are explained below.</p>
+<p>The first two are not at all new, but are included because I have not seen them discussed as often as I think they deserve, and because they help build the context for the third technique.  This last technique is something I devised on my own, and although I have no doubt other smart people have already discovered it or something similar, I never ran across it while researching, so I&#8217;m eager to share it with others in this post.  Plus, I suspect that the general technique can be usefully applied to other random value generation beyond just floating point numbers, so the more people are aware of it, the better. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/perfect-fast-random-floating-point-numbers#more-661" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-639" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/drunkle-ld-34-game-jam-entry">Drunkle, LD 34 Game Jam Entry</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/12/15 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/drunkle-ld-34-game-jam-entry#comments" title="Comment on Drunkle, LD 34 Game Jam Entry">Comments (4)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/design" rel="tag">design</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/game-jam" rel="tag">game-jam</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/ludum-dare" rel="tag">ludum-dare</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/playable" rel="tag">playable</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/postmortem" rel="tag">postmortem</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/prototype" rel="tag">prototype</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/screenshot" rel="tag">screenshot</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/team" rel="tag">team</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/unity" rel="tag">unity</a></div>
+			</div>
+	</header>
+
+	<p><a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-34/drunkle/"><img src="/web/20190830102238im_/http://experilous.com/1/blog/ludum-dare-34/drunkle/title.png" width="320" height="240" class="alignright"/></a></p>
+<p>Another game jam down, another toy game/prototype to show for it!  <em>Drunkle</em> is based on the theme &#8220;two button controls&#8221;, and was made with the help of returning team members <a href="https://web.archive.org/web/20190830102238/http://mooncalfgames.com/" title="Mooncalf Games" target="not-experilous">Nathan</a>, <a href="https://web.archive.org/web/20190830102238/http://soundcloud.com/peter-jones-20" title="Peter Jones on SoundCloud" target="not-experilous">Peter</a>, and <a href="https://web.archive.org/web/20190830102238/http://www.facebook.com/Addictive-Tattoo-164321993593599/" title="Addictive Tattoo on Facebook" target="not-experilous">Luke</a>.</p>
+<style type="text/css">
+blockquote>p { margin: 0; }
+</style>
+<blockquote style="border-radius: 6px; padding: 0.5em 1em; margin-right: calc(320px + 4em); box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);"><p>Drunkle seems to keep getting himself excessively inebriated. Help him navigate the precarious hallways of disreputable inns and taverns so that he can reach the exit before he makes a terrible mess.</p></blockquote>
+<p>As usual for projects I do in Unity, you can <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-34/drunkle/" target="experilous-extra">play directly from your browser</a>, or grab the <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-34/drunkle-windows-32-bit.zip">Windows 32-bit</a> or <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-34/drunkle-windows-64-bit.zip">Windows 64-bit</a> build.</p>
+<p>If you were a participant in Ludum Dare 34, we&#8217;d welcome your ratings and feedback on the <a href="https://web.archive.org/web/20190830102238/http://ludumdare.com/compo/ludum-dare-34/?action=preview&amp;uid=30311" title="Drunkle on Ludum Dare" target="not-experilous">Ludum Dare entry page</a>. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/drunkle-ld-34-game-jam-entry#more-639" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-616" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-2-release">Worldbuilder 0.2.2 Release</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/10/05 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-2-release#comments" title="Comment on Worldbuilder 0.2.2 Release">Comments (170)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/business" rel="category tag">Business</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/proc-gen" rel="tag">proc-gen</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/release" rel="tag">release</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/screenshot" rel="tag">screenshot</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<style type="text/css">
+h2 { margin-top: 3em; }
+h3 { font-size: 100%; }
+</style>
+<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-10-05-worldbuilder-0.2.2-release/irregular-grid.png" width="192" height="192" style="box-shadow: none;" alt="A tile-based planet with a mix of randomly distributed tiles of varying sizes." class="alignright"/></p>
+<p>The next incremental version of Worldbuilder is now out.  No huge changes to planet generation itself, but the user interface has received some significant improvements in terms of usability.  Some of this stuff is really standard, and sort of feel bad that it wasn&#8217;t already in early versions, so I apologize that it took this long to become available.  But the program continues to get polished up, a little here, a little there, so I hope your experience will keep getting better.</p>
+<p>As always, a <a href="/web/20190830102238/http://experilous.com/1/product/worldbuilder-demo" title="Worldbuilder Demo Downloads">demo</a> is available for download, and the full product can be purchased from the <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder" title="Worldbuilder Store Offer">store page</a>. (Once purchased, you&#8217;ll continue to have free access to future updates.) If you have already purchased Worldbuilder, the downloads can be found <a href="/web/20190830102238/http://experilous.com/1/login?redirect=%2F1%2Fproduct%2Fworldbuilder" title="Worldbuilder Product Details and Downloads">here</a>. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-2-release#more-616" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-480" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/generating-spherical-distance-fields-from-polygons">Generating Spherical Distance Fields from Polygons</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/08/18 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/generating-spherical-distance-fields-from-polygons#comments" title="Comment on Generating Spherical Distance Fields from Polygons">Comments (98)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/algorithm" rel="tag">algorithm</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/code" rel="tag">code</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/math" rel="tag">math</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/proc-gen" rel="tag">proc-gen</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<style type="text/css" scoped>
+h2 { margin-top: 3em; }
+h3 { margin-top: 2em; font-size: 110%; font-weight: bold; }
+ol.contents, ol.contents ol { list-style-type: disc; }
+div.wp-caption.aligncenter { margin-bottom: 3em; }
+</style>
+<div class="wp-caption alignleft" style="width: 250px; margin-right: 2em;">
+<a href="/web/20190830102238/http://experilous.com/1/blog/2015-08-13-distance-fields/australia-map.jpg"><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-08-13-distance-fields/distance-field-globe-blended.png" style="border: none; box-shadow: none;"/></a>
+</div>
+<p>While working on <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder">Worldbuilder v0.2</a>, I spent a fair amount of time implementing an algorithm for generating distance fields on the surface of a sphere. It was admittedly a struggle, with many false starts, but I finally stumbled upon a solution that works well, producing a distance field with a high degree of accuracy, and executing very quickly with the help of the GPU.</p>
+<p>Most of the literature I could find on the topic was focused either on generating distance fields for flat 2D images, or for full 3D space. In both cases, space was always Euclidean, whereas distance on the surface of a sphere behaves quite differently. Additionally, most algorithms I ran across were focused on calculating distances from a collection of points, but for reasons I&#8217;ll discuss below, I needed to calculate accurate distances from polygon outlines. Some of the 3D algorithms were tantalizingly close to what I wanted, since they often started with a triangle mesh as their input, but the 3D aspect greatly increased the complexity of the algorithms relative to my needs, while still not addressing my non-Euclidean needs.</p>
+<p>In the end, the algorithm that I finally implemented is honestly nothing very impressive, and I kind of figured it out by accident. But it works, and it works well, despite being something of an ugly hack. As it might help others needing to do something similar, allow me to share the details of this algorithm, along with the journey getting there. Though admittedly, the journey does get a bit verbose at times, so feel free to jump straight to <a href="#the-final-algorithm">the final algorithm</a>. I tried to keep that section relatively self-contained. Just know that you&#8217;re skipping over loads of pretty pictures. <img src="https://web.archive.org/web/20190830102238im_/http://experilous.com/1/blog/wp-includes/images/smilies/icon_smile.gif" alt=":-)" class="wp-smiley"/> <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/generating-spherical-distance-fields-from-polygons#more-480" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-486" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-1-bugfix-release">Worldbuilder 0.2.1 Bugfix Release</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/08/12 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-1-bugfix-release#comments" title="Comment on Worldbuilder 0.2.1 Bugfix Release">Comments (4)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/fix" rel="tag">fix</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/release" rel="tag">release</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p>A user alerted me of a bug with the tectonic plate visualization layer, in which ugly black stripes were showing up.  Upon inspection, it turns out that it was due to some angle values becoming excessively large, but only on some maps and not others.  Clamping them to a maximum reasonable value got rid of the black stripes.</p>
+<p>The fix has been uploaded and is available in <a href="/web/20190830102238/http://experilous.com/1/login?redirect=%2F1%2Fproduct%2Fworldbuilder" title="Worldbuilder Product Page">version 0.2.1</a>, available now.</p>
+
+	</article>
+
+	
+<article id="post-478" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/bumpy-release-fixes-uploaded">Bumpy Release, Fixes Uploaded</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/08/11 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/bumpy-release-fixes-uploaded#comments" title="Comment on Bumpy Release, Fixes Uploaded">Comments (597)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/fix" rel="tag">fix</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/release" rel="tag">release</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p>So I had a few errors in my initial v0.2.0 packages.  I have corrected these and uploaded the new files.  Sorry for any inconvenience!</p>
+<p>The first problem was that I embarrassingly left in some debug code that was trying to save image files to a hard-coded path on my local system.  Oops.</p>
+<p>The second was that I thought I had included all the necessary files for the new Visual Studio 2015 runtime library.  Apparently not, and apparently it&#8217;s best to just use the redistributable installer from Microsoft.  But until I get a proper installer created for Worldbuilder, it&#8217;s more convenient for users to not have to go through that process.  So I returned to Visual Studio 2013 for this release.</p>
+
+	</article>
+
+	
+<article id="post-453" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-0-release">Worldbuilder 0.2.0 Release</a>
+			</h1>
+			<div class="metadata">
+				<span> by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-0-release#comments" title="Comment on Worldbuilder 0.2.0 Release">Comments (10)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/business" rel="category tag">Business</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/proc-gen" rel="tag">proc-gen</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/release" rel="tag">release</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/screenshot" rel="tag">screenshot</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-08-11-worldbuilder-0.2-release/crescent.png" width="160" height="160" alt="The crescent appearance of a planet from space, being lit from the lower left." class="alignright"/></p>
+<p>Today brings a new version of Worldbuilder! The primary focus has been on the presentation of the planets. Much work has gone into getting away from being limited by a low-resolution triangle mesh during rendering, and instead doing far more on a per-pixel level. It has also made it significantly easier to add lighting and to handle a wider variety of map projections.</p>
+<p>A <a href="/web/20190830102238/http://experilous.com/1/product/worldbuilder-demo" title="Worldbuilder Demo Downloads">demo</a> is available for download, and the full product can be purchased from the <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder" title="Worldbuilder Store Offer">store page</a>. (Once purchased, you&#8217;ll continue to have free access to future updates.) If you have already purchased Worldbuilder, the downloads can be found <a href="/web/20190830102238/http://experilous.com/1/login?redirect=%2F1%2Fproduct%2Fworldbuilder" title="Worldbuilder Product Details and Downloads">here</a>. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-0-2-0-release#more-453" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-446" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-version-0-1-2-release">Worldbuilder Version 0.1.2 Release</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/05/28 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-version-0-1-2-release#comments" title="Comment on Worldbuilder Version 0.1.2 Release">Comments (4)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/release" rel="tag">release</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-03-31-worldbuilder.png" width="64" height="64" class="alignleft" style="border: none; box-shadow: none; margin: 0 2em 1em 0;"/></p>
+<p>In an attempt to make the OpenGL support more robust, I offer you Worldbuilder Version 0.1.2.  In particular, prior versions implicitly required OpenGL 4.1 or higher, and if that version was not available, would mysteriously fail to to run, render, or in the worst case crash.  Worldbuilder now only requires OpenGL 3.0, and it ought to fail more gracefully and with improved error reporting when that or other miscellaneous requirements are not met.</p>
+<p>Pixel format requirements have also been loosened so that the program should still work even in the absence of certain nice-to-have features such as multisampling, or can work with color/depth/stencil buffer combinations of a few different bit sizes, instead of requiring exactly 32, 24, and 8 bits for each.</p>
+<p>As a small bonus, saving a view to an image file will now attempt to use multisampling if available, reducing the need to save to a larger image and then downsample manually in order to get antialiasing.</p>
+<p>If you already own Worldbuilder, you can head over to the <a href="/web/20190830102238/http://experilous.com/1/login?redirect=%2F1%2Fproduct%2Fworldbuilder">product page</a> now to download the new version.  If not, you may download the <a href="/web/20190830102238/http://experilous.com/1/product/worldbuilder-demo">demo</a> to get a feel for the program&#8217;s current capabilities (and validate that it functions well on your system).  Then head over to the <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder">store</a> if you would like to pick it up at the early support discount price.</p>
+<h2>Change Log</h2>
+<ul>
+<li>Improved OpenGL initialization to be more robust and flexible.</li>
+<li>Enhanced OpenGL-related error detection and reporting.</li>
+<li>Required OpenGL version reduced from 4.1 to 3.0, and is now explicitly checked instead of resulting in a crash.</li>
+<li>Save to Image will now use multisampling if that option is available.</li>
+<li>Lua module suites updated to no longer use UInt32 instances as loop counters, as that turned out to be useless and in rare cases unstable.</li>
+</ul>
+
+	</article>
+
+	
+<article id="post-436" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/terms-and-conditions-posted">Terms and Conditions Posted</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/05/15 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/terms-and-conditions-posted#comments" title="Comment on Terms and Conditions Posted">Comments (4)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/business" rel="category tag">Business</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/legal" rel="tag">legal</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/screenshot" rel="tag">screenshot</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-05-15-tectonic-plate-distance-field.png" width="272" height="272" class="alignright"/></p>
+<p>Quick and boring legal update, huzzah!  I have just posted a <a href="/web/20190830102238/http://experilous.com/1/terms">Terms and Conditions</a> user agreement, and naturally it necessitates that I provide some notice on my website of its becoming into existence.  I have no doubt that it will quickly rise to be the most visited page on my site in no time, its only real rival being the six week old <a href="/web/20190830102238/http://experilous.com/1/privacy">privacy policy</a>.</p>
+<p>So as to not leave you with only the dryest of dry content, I shall also whimsically include a distance field that was produced from a randomly generated tectonic plate.  Black indicates regions that are outside of the tectonic plate, and the grays of increasing intensity specify the distance of each pixel to the nearest edge of the tectonic plate.  The closer to white a pixel gets, the further it is from the nearest border.  There&#8217;s a lot I&#8217;ll be able to do with this information!</p>
+<p>You can see a couple more pictures related to distance fields and planet rendering in my recent <a href="https://web.archive.org/web/20190830102238/https://twitter.com/AndyGainey/status/599058880992129024" target="not-experilous">tweet</a>.</p>
+
+	</article>
+
+	
+<article id="post-426" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/physical-prototyping-improve-ludum-dare-32-game">Physical Prototyping to Improve My Ludum Dare 32 Game</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/05/08 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/physical-prototyping-improve-ludum-dare-32-game#respond" title="Comment on Physical Prototyping to Improve My Ludum Dare 32 Game">Comments (0)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/design" rel="tag">design</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/game-jam" rel="tag">game-jam</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/ludum-dare" rel="tag">ludum-dare</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/physical" rel="tag">physical</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/prototype" rel="tag">prototype</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-05-08-paper-prototyping-thumbnail.jpg" width="320" height="240" class="alignright"/>Reviews of my <a href="https://web.archive.org/web/20190830102238/http://ludumdare.com/compo/ludum-dare-32/?uid=30311" target="not-experilous">Ludum Dare 32 game Deserializer</a> are going well!  Feedback has been very positive, but has also provided some useful critiques.  I&#8217;m looking forward to the rankings being finalized and published Monday evening.</p>
+<p>But I haven&#8217;t been sitting still.  Although I&#8217;m proud of what I accomplished in three days, I know that the game is far from perfect.  I believe that the core mechanic of a Frogger-style play field and movement plus pattern-matching is solid, but the specific type of pattern matching and its associated mechanics are definitely not ideal.  So yesterday I spent some time away from the computer doing some paper prototyping.  After a few iterations of conjuring up and tweaking new rules, I believe I&#8217;ve found a game objective that will work better.  Allow me to describe a bit of the process I went through. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/physical-prototyping-improve-ludum-dare-32-game#more-426" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-417" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/deserializer-my-game-for-ludum-dare-32">Deserializer, My Game for Ludum Dare 32</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/04/21 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/deserializer-my-game-for-ludum-dare-32#comments" title="Comment on Deserializer, My Game for Ludum Dare 32">Comments (51)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/final-entry" rel="tag">final-entry</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/game-jam" rel="tag">game-jam</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/ludum-dare" rel="tag">ludum-dare</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/playable" rel="tag">playable</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/postmortem" rel="tag">postmortem</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/unity" rel="tag">unity</a></div>
+			</div>
+	</header>
+
+	<p><div style="width: 210px" class="wp-caption alignright"><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-04-21-eof-death-thumbnail.png" width="200" height="200" alt="A yellow exploding avatar which had just gotten hit by an <EOF>" class/><p class="wp-caption-text">Death by &lt;End of File&gt;</p></div></p>
+<p>Ludum Dare 32 is over!  It&#8217;ll be three weeks before ratings are completed and I find out how well I placed, but I already feel like my experience this weekend counts as a smashing success.</p>
+<p>My entry is <a href="https://web.archive.org/web/20190830102238/http://ludumdare.com/compo/ludum-dare-32/?uid=30311" title="Deserializer entry page on the Ludum Dare website" target="not-experilous">Deserializer</a>, a vaguely Frogger-like game of network packet sniffing.  The objective is to steal the system password by deserializing passing packets of data, without getting caught and blocked from the system.</p>
+<p>Play it now using the experimental <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-32/webgl/" target="experilous-extra">Unity WebGL build</a>.  Also available is standalone executable for Windows (packaged as a 7z file, <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-32/deserializer-win-x64.7z">64-bit</a>, <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-32/deserializer-win-x86.7z">32-bit</a>, or packaged as a zip file, <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-32/deserializer-win-x64.zip">64-bit</a>, <a href="/web/20190830102238/http://experilous.com/1/projects/ludum-dare-32/deserializer-win-x86.zip">32-bit</a>).</p>
+<p>So what makes me feel like this is already a big success? <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/deserializer-my-game-for-ludum-dare-32#more-417" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-409" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/ludum-dare-32-practice-prep-with-unity">Ludum Dare 32 Practice Prep with Unity</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/04/17 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/ludum-dare-32-practice-prep-with-unity#respond" title="Comment on Ludum Dare 32 Practice Prep with Unity">Comments (0)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/game-jam" rel="tag">game-jam</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/ludum-dare" rel="tag">ludum-dare</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/playable" rel="tag">playable</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/prototype" rel="tag">prototype</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/unity" rel="tag">unity</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-04-17-unity-practice.png" width="200" height="200" class="alignright"/></p>
+<p>Time to take a break from <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder">Worldbuilder</a> development, for it is once again a <a href="https://web.archive.org/web/20190830102238/http://ludumdare.com/compo/" target="not-experilous">Ludum Dare</a> weekend!  This time I&#8217;m going to try out <a href="https://web.archive.org/web/20190830102238/http://unity3d.com/" target="not-experilous">Unity 5.0</a>.  I&#8217;ve dabbled in Unity 4.x in the past, but never quite felt comfortable enough with it to use it for rapid prototyping.  I&#8217;m looking to remedy that by subjecting my inexperience to the fires of game jam hell.</p>
+<p>But before Ludum Dare 32 officially starts, I did want to make sure I am capable of producing at least <em>something</em> playable in Unity in a short period of time, so I made a tiny little vertical shooter.  Took around five lazy hours, so I&#8217;d say that&#8217;s a good sign that I&#8217;ll be able to pump something out over a 72-hour timespan.  As long as I don&#8217;t get paralyzed by game design brain farts.</p>
+<p>The game can be played using the <a href="/web/20190830102238/http://experilous.com/1/projects/2015-04-17-unity-practice/webgl/">experimental WebGL build</a> or the <a href="/web/20190830102238/http://experilous.com/1/projects/2015-04-17-unity-practice/web-player/">Unity Web Player</a>, and you can grab a Windows build, in <a href="/web/20190830102238/http://experilous.com/1/blog/2015-04-17-unity-practice-windows-x64.zip">64-bit</a> or <a href="/web/20190830102238/http://experilous.com/1/blog/2015-04-17-unity-practice-windows-x86.zip">32-bit</a> form.  Controls are basic; AD/arrow keys to move left/right, and spacebar/left mouse button to fire.  The points you get for each enemy destroyed are proportional to the number of enemies on the screen.</p>
+
+	</article>
+
+	
+<article id="post-401" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-version-0-1-1-release">Worldbuilder Version 0.1.1 Release</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/04/15 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-version-0-1-1-release#comments" title="Comment on Worldbuilder Version 0.1.1 Release">Comments (33)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/business" rel="category tag">Business</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/release" rel="tag">release</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-03-31-worldbuilder.png" width="64" height="64" class="alignleft" style="border: none; box-shadow: none; margin: 0 2em 1em 0;"/></p>
+<p>The first follow-up version of Worldbuilder is released, Version 0.1.1!  This is admittedly a minor version, but comes with some very nice usability improvements, a few new features, and better error detection and messaging, as well as some miscellaneous bug fixes.  (<a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder">Click here to purchase</a>.  There is also a <a href="/web/20190830102238/http://experilous.com/1/product/worldbuilder-demo">demo</a> available.  If you have already purchased it, you may proceed to the <a href="/web/20190830102238/http://experilous.com/1/product/worldbuilder">download page</a>.) <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-version-0-1-1-release#more-401" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-396" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/maps-added-to-old-planet-generator-prototype">Maps Added to Old Planet Generator Prototype</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/04/07 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/maps-added-to-old-planet-generator-prototype#respond" title="Comment on Maps Added to Old Planet Generator Prototype">Comments (0)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/javascript" rel="tag">javascript</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/prototype" rel="tag">prototype</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-04-07-map.png" width="300" height="150" alt="Procedurally Generated Planet, Viewed as a Rectangular Map" class="alignright"/><br/>
+Today I back-ported some of my flat map code from Worldbuilder to the planet generator prototype that I made last year.  So for anyone who has been wanting to view a flat map rendition of those really cool planets, but isn&#8217;t ready to spend $4 on my <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder">Worldbuilder early supporter discount offer</a>, you can give the <a title="Planet Generator (Version 2)" href="/web/20190830102238/http://experilous.com/1/planet-generator/2015-04-07/version-2" target="_blank">new version of the old prototype a spin</a>.  No procedural generation code was altered, so seeds from the original version will work in this one, generating the same planets as before.</p>
+
+	</article>
+
+	
+<article id="post-377" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/custom-numeric-types-with-luajit">Custom Numeric Types with LuaJIT</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/04/06 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/custom-numeric-types-with-luajit#comments" title="Comment on Custom Numeric Types with LuaJIT">Comments (13)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/code" rel="tag">code</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/lua" rel="tag">lua</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/luajit" rel="tag">luajit</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/public-domain" rel="tag">public-domain</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/scripting" rel="tag">scripting</a></div>
+			</div>
+	</header>
+
+	<div style="float: right; margin: 0 0 1em 1em; padding: 1em; border-radius: 3px; background-color: #4162BF;"><a href="https://web.archive.org/web/20190830102238/http://luajit.org/luajit.html" target="not-experilous" style="text-decoration: none; font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 20pt; font-weight: bold; color: #FFF;">Lua<span style="color: #FFB380;">JIT</span></a></div>
+<p>Lua is a dynamically typed language, with only a small selection of primitive types.  Any aggregate or otherwise complex types must use tables (i.e., dictionaries/associative arrays) in some form, which will significantly impact the performance of field/method access as well as the efficiency of data storage (and thus cache usage).  LuaJIT&#8217;s foreign function interface (FFI) let&#8217;s us work around those limitations by offering us the ability to use C declarations to define new types with much greater control and efficiency.  In this blog post, I&#8217;ll share how, for my <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder">Worldbuilder</a> project, I used the FFI to implement a fairly performant fixed point number type.  Public domain source code can be downloaded <a href="https://web.archive.org/web/20190830102238/https://experilous.com/1/blog/2015-04-06-LuaJIT_FixedPointType.zip">here</a>. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/custom-numeric-types-with-luajit#more-377" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-335" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-initial-release">Worldbuilder:  Initial Release!</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/03/31 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-initial-release#comments" title="Comment on Worldbuilder:  Initial Release!">Comments (14)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/business" rel="category tag">Business</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/store" rel="category tag">Store</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/pricing" rel="tag">pricing</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/proc-gen" rel="tag">proc-gen</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/release" rel="tag">release</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<img src="/web/20190830102238im_/http://experilous.com/1/blog/2015-03-31-worldbuilder.png" width="64" height="64" class="alignleft" style="border: none; box-shadow: none; margin: 0 2em 1em 0;"/>
+
+<p>I apologize for being quiet for so long. I&#8217;ve been working hard on my Worldbuilder random planet generator, as well as preparing my website for Worldbuilder&#8217;s eventual release. Today that release has finally arrived, and Worldbuilder is now available for purchase from the <a href="/web/20190830102238/http://experilous.com/1/store/offer/worldbuilder">Experilous Store</a>!</p>
+
+<p>It&#8217;s a long ways off from what I envision it could become, but it&#8217;s already got a lot of potential value. If you are an author of speculative fiction, a map enthusiast, or a programmer interested in procedural generation, read on to find out what Worldbuilder is already capable of, and where I hope to go with it in the future. Or grab the <a href="/web/20190830102238/http://experilous.com/1/product/worldbuilder-demo">free demo here</a> and try it out yourself. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/worldbuilder-initial-release#more-335" class="more-link">(more&#8230;)</a></p>
+	</article>
+
+	
+<article id="post-319" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/lua-optimizations-first-pass">Lua Optimizations:  First Pass</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/01/25 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/lua-optimizations-first-pass#comments" title="Comment on Lua Optimizations:  First Pass">Comments (3)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/code" rel="tag">code</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/lua" rel="tag">lua</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/luajit" rel="tag">luajit</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/optimization" rel="tag">optimization</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/scripting" rel="tag">scripting</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p>I mentioned in my previous post that I needed to do some serious performance optimizations on my Lua code, and indicated in an edit that after a day&#8217;s worth of effort, I managed to speed things up by roughly a factor of 13.  I have some more work to do, but in the hopes that the steps I&#8217;ve taken so far are helpful to anyone else going through a similar process, allow me to describe some of them before they slip my mind. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/lua-optimizations-first-pass#more-319" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-312" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/modular-procedural-generation-with-lua">Modular Procedural Generation with Lua</a>
+			</h1>
+			<div class="metadata">
+				<span>2015/01/22 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/modular-procedural-generation-with-lua#comments" title="Comment on Modular Procedural Generation with Lua">Comments (4)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/development" rel="category tag">Development</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/architecture" rel="tag">architecture</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/code" rel="tag">code</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/data-oriented-design" rel="tag">data-oriented-design</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/lua" rel="tag">lua</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/proc-gen" rel="tag">proc-gen</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/scripting" rel="tag">scripting</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/update" rel="tag">update</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p>It took me three weeks of design, redesign, more redesign, lots of implementing scattered within, and three intense days of debugging a giant mass of previously untested code, but I finally have a basic modular system in place for running all procedural generation from Lua.  This will enable me (and eventually anyone else) to quickly experiment with various algorithms for every stage of planet creation and presentation.</p>
+<p>Unfortunately, I have a lot of optimizing investigations to do, because it seems to be running about 100 times slower than the prior C++ code.  But at least it generates the exact same planet (give or take a few subtle discrepancies due to slightly different math here and there).  Based on some of my earlier experiments at the beginning of the month, I&#8217;m pretty sure I can bring that up to within at least 10% of the speed of my C++ implementation, and quite possibly within 50% of its speed.  Just need to profile and figure out the bottlenecks.  (<em>Edit:  A day&#8217;s worth of investigation has gotten me up to around 13%, or 7.5 times slower than the C++ implementation.  That should be acceptable for the moment.</em>)</p>
+<p>A cool thing about the architecture I ended up with is that not only will it naturally support a rich modularity of hooking up algorithms at different stages to each other, but that the way this modularity is exposed will also automatically enable a significant degree of concurrent execution on multiple cores with little to no effort on the part of the script writer.  Right now I have only implemented a single threaded execution model, but I should be able to change these details under the hood when I get to that stage in the project, and the Lua scripts won&#8217;t know the difference.  If you&#8217;re curious, allow me to provide an overview of how I&#8217;ve designed this modularity and concurrency. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/modular-procedural-generation-with-lua#more-312" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+<article id="post-308" class="block blog">
+	<header style="overflow: hidden;">
+		<div class="highlight" style="float: left;">
+			<h1>
+				<a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/planet-generation-tool-for-worldbuilding">Planet Generation Tool for Worldbuilding</a>
+			</h1>
+			<div class="metadata">
+				<span>2014/12/30 by <a href="https://web.archive.org/web/20190830102238/http://experilous.com/" title="Visit Andy Gainey’s website" rel="author external">Andy Gainey</a></span>
+				<span><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/planet-generation-tool-for-worldbuilding#comments" title="Comment on Planet Generation Tool for Worldbuilding">Comments (3,815)</a></span>
+							</div>
+		</div>
+		<div class="metadata classification">
+		<div class="category"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/category/business" rel="category tag">Business</a></div>
+			<div class="tags"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/objective" rel="tag">objective</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/plans" rel="tag">plans</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/proc-gen" rel="tag">proc-gen</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/screenshot" rel="tag">screenshot</a>, <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/tag/worldbuilder" rel="tag">worldbuilder</a></div>
+			</div>
+	</header>
+
+	<p><img src="/web/20190830102238im_/http://experilous.com/1/blog/2014-12-30-planet.png" width="256" height="256" class="alignright"/></p>
+<p>As I mentioned earlier this month, I&#8217;ve been encouraged by the interest in my <a href="/web/20190830102238/http://experilous.com/1/blog/post/procedural-planet-generation" title="Procedural Planet Generation">planet generator</a> experiment.  In particular, I was surprised and excited by the wide diversity of interest outside of strict gaming and game development circles.  This interest led a friend to suggest the possibility of developing a fully functional professional tool based on the experiment that had been predominantly intended for use in a strategy game.</p>
+<p>After recovering from this month&#8217;s Ludum Dare game jam, followed by research, planning, and some early development, it appears that I&#8217;m definitely proceeding with this project.  In terms of determining core features and priorities, I&#8217;m taking fantasy/sci-fi authors as my primary target audience, to aid them in their worldbuilding efforts.  But the intention is that the software will be quite engaging for worldbuilders and map aficionados in general, as well as for those interested in procedural generation. <a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/post/planet-generation-tool-for-worldbuilding#more-308" class="more-link">(more&#8230;)</a></p>
+
+	</article>
+
+	
+
+<nav class="block blog pagination">
+	<ol id="pagination">
+		<li class="older"><a href="https://web.archive.org/web/20190830102238/http://experilous.com/1/blog/page/2">&laquo; Older Posts</a></li>
+		<li class="newer disabled">No Newer Posts Are Available</li>
+	</ol>
+</nav>
+
+<!-- MathJax Latex Plugin installed: Disabled as no shortcodes on this page --><link rel="stylesheet" id="crayon-css" href="https://web.archive.org/web/20190830102238cs_/http://experilous.com/1/blog/wp-content/plugins/crayon-syntax-highlighter/css/min/crayon.min.css?ver=2.6.8" type="text/css" media="all"/>
+<link rel="stylesheet" id="crayon-theme-classic-css" href="https://web.archive.org/web/20190830102238cs_/http://experilous.com/1/blog/wp-content/plugins/crayon-syntax-highlighter/themes/classic/classic.css?ver=2.6.8" type="text/css" media="all"/>
+<link rel="stylesheet" id="crayon-font-monaco-css" href="https://web.archive.org/web/20190830102238cs_/http://experilous.com/1/blog/wp-content/plugins/crayon-syntax-highlighter/fonts/monaco.css?ver=2.6.8" type="text/css" media="all"/>
+<script type="text/javascript" src="https://web.archive.org/web/20190830102238js_/http://experilous.com/1/blog/wp-includes/js/jquery/jquery.js?ver=1.11.1"></script>
+<script type="text/javascript" src="https://web.archive.org/web/20190830102238js_/http://experilous.com/1/blog/wp-includes/js/jquery/jquery-migrate.min.js?ver=1.2.1"></script>
+<script type="text/javascript">
+/* <![CDATA[ */
+var CrayonSyntaxSettings = {"version":"2.6.8","is_admin":"0","ajaxurl":"https:\/\/web.archive.org\/web\/20190830102238\/http:\/\/experilous.com\/1\/blog\/wp-admin\/admin-ajax.php","prefix":"crayon-","setting":"crayon-setting","selected":"crayon-setting-selected","changed":"crayon-setting-changed","special":"crayon-setting-special","orig_value":"data-orig-value","debug":""};
+var CrayonSyntaxStrings = {"copy":"Press %s to Copy, %s to Paste","minimize":"Click To Expand Code"};
+/* ]]> */
+</script>
+<script type="text/javascript" src="https://web.archive.org/web/20190830102238js_/http://experilous.com/1/blog/wp-content/plugins/crayon-syntax-highlighter/js/min/crayon.min.js?ver=2.6.8"></script>
+		</main>
+		<footer>
+			Copyright &#169; 2013&#8211;2019 Experilous
+			(&nbsp;<a href="/web/20190830102238/http://experilous.com/1/privacy">privacy policy</a>&nbsp;|&nbsp;<a href="/web/20190830102238/http://experilous.com/1/terms">terms and conditions</a>&nbsp;)
+		</footer>
+	</body>
+</html>
+<!--
+     FILE ARCHIVED ON 10:22:38 Aug 30, 2019 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 09:05:39 Dec 17, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.928
+  exclusion.robots: 0.16
+  exclusion.robots.policy: 0.063
+  esindex: 0.011
+  cdx.remote: 17.772
+  LoadShardBlock: 171.026 (3)
+  PetaboxLoader3.datanode: 128.924 (5)
+  Locations.resolve: 137.635 (2)
+  load_resource: 218.99 (2)
+-->

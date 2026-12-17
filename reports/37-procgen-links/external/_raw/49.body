@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-ju4pidww><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>
+// Set the theme before first paint to avoid a flash of the wrong theme.
+(() => {
+  try {
+    let t = localStorage.getItem("theme");
+    if (t !== "dark" && t !== "light") {
+      t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-theme", t);
+  } catch {}
+})();
+</script><link rel="icon" type="image/png" href="/favicon.png"><link rel="canonical" href="https://patrickcelentano.com/blog/2022-06-01-planet-sim-part-1/"><link rel="alternate" type="application/rss+xml" title="Patrick Celentano" href="/rss.xml"><meta name="theme-color" content="#f5f8f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1a231e" media="(prefers-color-scheme: dark)"><title>Patrick Celentano: Simulating a Planet on the GPU: Part 1</title><meta name="description" content="A year-long journey through polygon meshes, cubemaps, and smoothed-particle hydrodynamics in pursuit of a modern SimEarth"><meta property="og:type" content="article"><meta property="og:title" content="Patrick Celentano: Simulating a Planet on the GPU: Part 1"><meta property="og:description" content="A year-long journey through polygon meshes, cubemaps, and smoothed-particle hydrodynamics in pursuit of a modern SimEarth"><meta property="og:url" content="https://patrickcelentano.com/blog/2022-06-01-planet-sim-part-1/"><meta property="og:image" content="https://patrickcelentano.com/_astro/2022-06-01-planet-sim-part-1-tectonic-plates.B5LwDJ0Y.gif"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Patrick Celentano: Simulating a Planet on the GPU: Part 1"><meta name="twitter:description" content="A year-long journey through polygon meshes, cubemaps, and smoothed-particle hydrodynamics in pursuit of a modern SimEarth"><meta name="twitter:image" content="https://patrickcelentano.com/_astro/2022-06-01-planet-sim-part-1-tectonic-plates.B5LwDJ0Y.gif"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Patrick Celentano","url":"https://patrickcelentano.com","jobTitle":"Software Engineer","worksFor":{"@type":"Organization","name":"Gecko Robotics","url":"https://www.geckorobotics.com"},"sameAs":["https://github.com/PatrickCelentano","https://www.linkedin.com/in/patrick-celentano","https://soundcloud.com/cmdrhoopla","https://www.facebook.com/patrick.celentano"]}</script><style>.article-card[data-astro-cid-vvdrgdaw]{background:var(--bg);border:2.5px solid var(--edge);box-shadow:var(--shadow-raised);border-radius:10px;padding:clamp(20px,5vw,40px)}.article-head[data-astro-cid-vvdrgdaw]{padding-block:clamp(18px,4vw,28px)}.article-head[data-astro-cid-vvdrgdaw] h1[data-astro-cid-vvdrgdaw]{margin:0}.prose[data-astro-cid-vvdrgdaw]{font-size:var(--fs-lg);margin-top:24px;line-height:1.75}.prose[data-astro-cid-vvdrgdaw] h2{margin-top:1.6em}.prose[data-astro-cid-vvdrgdaw] a{color:var(--accent)}
+</style><link rel="stylesheet" href="/_astro/Layout.nA2hfhvb.css"></head><body data-astro-cid-ju4pidww><div class="grid-bg" aria-hidden="true" data-astro-cid-ju4pidww></div><canvas class="conway-bg" aria-hidden="true" data-astro-cid-gp4lnhq3></canvas><script type="module">function e(e){let t=e>>>0;return()=>{t|=0,t=t+1831565813|0;let e=Math.imul(t^t>>>15,1|t);return e=e+Math.imul(e^e>>>7,61|e)^e,((e^e>>>14)>>>0)/4294967296}}function t(e,t,n,r){let i=new Uint8Array(e*t);for(let e=0;e<i.length;e++)i[e]=+(r()<n);return i}function n(e,t,n,r,i){let a=0;for(let o=-1;o<=1;o++)for(let s=-1;s<=1;s++){if(s===0&&o===0)continue;let c=(t+s+r)%r,l=(n+o+i)%i;a+=e[l*r+c]}return a}function r(e,t,r){let i=new Uint8Array(t*r);for(let a=0;a<r;a++)for(let o=0;o<t;o++){let s=n(e,o,a,t,r),c=e[a*t+o];i[a*t+o]=c&&(s===2||s===3)||!c&&s===3?1:0}return i}var i={x:1,y:0},a={x:.378,y:-.45},o=18,s=.86,c=.2,l=180,u=800,d=90;function f(n){let f=n.getContext(`2d`);if(!f)return()=>{};let p=()=>getComputedStyle(document.documentElement).getPropertyValue(`--conway-fill`).trim()||`rgba(60,50,30,0.06)`,m=Math.min(window.devicePixelRatio||1,2),h=window.matchMedia?.(`(prefers-reduced-motion: reduce)`).matches,g=0,_=0,v=0,y=0,b=new Uint8Array,x=new Float32Array,S=0,C=0,w=0,T=0,E=(i.x*a.y-a.x*i.y)*o*o,D=(e,t)=>[(a.y*o*e-a.x*o*t)/E,(-i.y*o*e+i.x*o*t)/E],O=()=>{b=t(g,_,c,e(Date.now())),S=0},k=()=>{let e=window.innerWidth,t=window.innerHeight;n.width=e*m,n.height=t*m,f.setTransform(m,0,0,m,0,0);let r=[D(0,0),D(e,0),D(0,t),D(e,t)],i=r.map(e=>e[0]),a=r.map(e=>e[1]);v=Math.floor(Math.min(...i))-1,y=Math.floor(Math.min(...a))-1,g=Math.ceil(Math.max(...i))-v+1,_=Math.ceil(Math.max(...a))-y+1,O(),x=new Float32Array(g*_),h&&x.set(b),j()},A=e=>{let t=1-Math.exp(-e/d);for(let e=0;e<x.length;e++){let n=+!!b[e];x[e]+=(n-x[e])*t}},j=()=>{f.clearRect(0,0,n.width,n.height),f.fillStyle=p();let e=(i.x+a.x)*o/2,t=(i.y+a.y)*o/2,r=[[0,0],[i.x*o,i.y*o],[(i.x+a.x)*o,(i.y+a.y)*o],[a.x*o,a.y*o]].map(([n,r])=>[e+(n-e)*s,t+(r-t)*s]);for(let e=0;e<_;e++)for(let t=0;t<g;t++){let n=x[e*g+t];if(n<.012)continue;f.globalAlpha=n;let s=t+v,c=e+y,l=(s*i.x+c*a.x)*o,u=(s*i.y+c*a.y)*o;f.beginPath(),f.moveTo(l+r[0][0],u+r[0][1]),f.lineTo(l+r[1][0],u+r[1][1]),f.lineTo(l+r[2][0],u+r[2][1]),f.lineTo(l+r[3][0],u+r[3][1]),f.closePath(),f.fill()}f.globalAlpha=1},M=e=>{let t=T?Math.min(e-T,100):16;T=e,e-w>l&&(b=r(b,g,_),w=e,++S>u&&O()),A(t),j(),C=requestAnimationFrame(M)},N=()=>{cancelAnimationFrame(C),T=0,C=requestAnimationFrame(M)},P=()=>cancelAnimationFrame(C);k();let F=()=>k(),I=()=>document.hidden?P():N();window.addEventListener(`resize`,F);let L=new MutationObserver(()=>j());return L.observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]}),h||(document.addEventListener(`visibilitychange`,I),N()),()=>{P(),L.disconnect(),window.removeEventListener(`resize`,F),document.removeEventListener(`visibilitychange`,I)}}var p=document.querySelector(`.conway-bg`);if(p){let e=f(p);document.addEventListener(`astro:before-swap`,()=>e(),{once:!0})}</script><div class="page" data-astro-cid-ju4pidww><nav class="nav container" aria-label="Primary" data-astro-cid-wpvy4v7s><div class="nav__links" data-astro-cid-wpvy4v7s><a href="/" class="nav__link" data-astro-cid-wpvy4v7s>Home</a><a href="/blog" class="nav__link" data-astro-cid-wpvy4v7s>Blog</a><button class="nav__toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode" data-astro-cid-wpvy4v7s><svg class="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-astro-cid-wpvy4v7s><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" data-astro-cid-wpvy4v7s></path></svg><svg class="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-astro-cid-wpvy4v7s><circle cx="12" cy="12" r="4" data-astro-cid-wpvy4v7s></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" data-astro-cid-wpvy4v7s></path></svg></button></div></nav><script>
+document.querySelector(".nav__toggle")?.addEventListener("click", () => {
+  var el = document.documentElement;
+  var next = el.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  el.classList.add("theme-anim");
+  el.setAttribute("data-theme", next);
+  try {
+    localStorage.setItem("theme", next);
+  } catch {}
+  window.setTimeout(() => {
+    el.classList.remove("theme-anim");
+  }, 450);
+});
+</script><main class="section container article" data-astro-cid-vvdrgdaw><header class="article-card article-head" data-astro-cid-vvdrgdaw><div class="eyebrow" data-astro-cid-vvdrgdaw>Jun 1, 2022</div><h1 data-astro-cid-vvdrgdaw>Simulating a Planet on the GPU: Part 1</h1></header><article class="prose article-card" data-astro-cid-vvdrgdaw><p>I miss <a href="https://en.wikipedia.org/wiki/SimEarth">Sim Earth</a>.</p>
+<p>For an epic tale of it from one of the Internet’s finest, watch LGR:</p>
+<div class="embed-video"><iframe src="https://www.youtube-nocookie.com/embed/3O_yXk8A98U" loading="lazy" allow="fullscreen" allowfullscreen title="LGR — an epic tale of SimEarth"></iframe></div>
+<p>To be fair, it didn’t <em>go</em> anywhere. You can still boot up a copy, mess around
+with evolution, atmospheric conditions, and continental drift like it’s 1990…
+but it’s not 1990. We have 32 years
+of <a href="https://www.youtube.com/watch?v=Q6ctb-Pb3lc">computing advances</a> at our
+backs and yet no SimEarth 2. Sure
+there’s <a href="https://www.superworldbox.com">WorldBox</a>
+and <a href="https://drtardigrade.itch.io/worldhistorysim">Worlds</a> and a bunch of
+awesome planet generation projects,
+(<a href="https://experilous.com/1/blog/post/procedural-planet-generation,">1</a>, <a href="https://drtardigrade.itch.io/worldhistorysim">2</a>, <a href="https://demiansky.itch.io/songs-of-the-eons">3</a>)
+but none allow me to play with plate tectonics, currents, or any of the “deep”
+factors underlying how the Earth really works.</p>
+<p>Sometime last year, I decided against writing Will Wright a letter, begging him
+to spend hundreds of hours making a SimEarth 2. Instead, I
+did <a href="https://xkcd.com/1319/">what any good programmer would do</a> and decided to
+devote thousands of <em>my own</em> hours into the same thing. This blog describes my
+first step toward such a goal: describing well over a year’s worth of work and
+the many detours taken along the way. While there’s a long way to go from here,
+I’m very happy to share my progress to this point, and promise to follow up with
+a “part 2” at some future date.</p>
+<h2 id="polygon-based-approaches">Polygon-Based Approaches</h2>
+<p>My first dozen or so approaches at realistic world generation involved
+generating polygons on a sphere,
+using <a href="https://en.wikipedia.org/wiki/Delaunay_triangulation">Delaunay Triangulation</a>
+and <a href="https://en.wikipedia.org/wiki/Voronoi_diagram">Voronoi Tessellation</a>. These
+fancy-sounding processes allow us to cheaply turn a 2D surface (or indeed,
+spheres, thanks
+to <a href="https://www.redblobgames.com/x/1843-planet-generation/">this amazing blog</a>)
+into a number of polygons for representing geographic features. Once I wrapped
+my head around wrapping Voronoi polygons around the North and South Poles, I
+managed to get something vaguely passing as a planet generated, and applied a
+nice water shader.</p>
+<div class="img-row">
+<p><img alt="An early Voronoi-polygon planet with a water shader" loading="lazy" decoding="async" width="464" height="464" src="/_astro/2022-06-01-planet-sim-part-1-old-planet-3.C5gSC3qC_1QafKq.webp">
+<img alt="An early Voronoi-polygon planet with a water shader" loading="lazy" decoding="async" width="464" height="464" src="/_astro/2022-06-01-planet-sim-part-1-old-planet-1.2LdCCvwS_ZhUzUk.webp">
+<img alt="An early Voronoi-polygon planet with a water shader" loading="lazy" decoding="async" width="464" height="464" src="/_astro/2022-06-01-planet-sim-part-1-old-planet-2.CyXYL2eD_ZDwj3W.webp"></p>
+</div>
+<p>The fundamental issue with a polygon-centric approach is one of tectonic plate
+realism: plate collisions require an incredible number of polygons to model
+correctly. Increasing the number of polygons in
+a <a href="https://unity.com">Unity</a> &amp; <a href="https://docs.microsoft.com/en-us/dotnet/csharp/">C#</a>
+environment proved prohibitively expensive, so I turned to an old
+favorite: <a href="https://www.youtube.com/watch?ab_channel=Programmersarealsohuman&amp;v=s7wLYzRJt3s">C++</a>.
+After
+finding <a href="https://www.youtube.com/c/BrendanGalea">Brendan Galea’s excellent YouTube channel</a>
+and building the first of the three demos above
+in <a href="https://www.libsdl.org">SDL2</a> &amp; <a href="https://www.vulkan.org">Vulkan</a> I realized
+what a titanic task writing a custom engine for this project would be, and went
+back to the (Unity) drawing board.</p>
+<h2 id="cubemap-overlap-based-approaches">Cubemap-Overlap-Based Approaches</h2>
+<p>Frustrated with the poor performance of my polygonal approach, I began to
+research Unity’s performance optimization tools. I chunked up and parallelized
+the Voronoi tessellation to no avail. I tried rearranging memory to no avail.
+Clearly, something about doing this amount of math on the CPU was beyond current
+processing capabilities… but what about the GPU?</p>
+<p>Like most programmers, I’d heard of the legendary power
+of <a href="https://en.wikipedia.org/wiki/Graphics_processing_unit">GPUs</a>, but had only
+really harnessed it via graphics programming
+or <a href="https://en.wikipedia.org/wiki/CUDA">CUDA</a> (for
+my <a href="/blog/2019-01-01-music-ex-machina/">Music ex Machina</a> project). While I had
+some experience
+writing <a href="https://en.wikipedia.org/wiki/Shader">conventional shaders</a>, learning
+how to write <a href="https://en.wikipedia.org/wiki/Compute_kernel">compute shaders</a>
+seemed like a massive undertaking… but what option did I have? I had no room
+left on the CPU.</p>
+<p>Put simply, compute shaders are capable of applying a GPU’s heavily-parallelized
+workflow to arbitrary data, meaning I could simulate a world full of tectonic
+plates one “pixel” at a time. Once I figured out how to represent potentially
+world-spanning plates as <a href="https://en.wikipedia.org/wiki/Cube_mapping">cubemaps</a>,
+I managed to create a neat compute shader-based simulation with plates
+colliding, subducting, and emerging
+from <a href="https://en.wikipedia.org/wiki/Seafloor_spreading">seafloor spreading</a>… but
+never deforming.</p>
+<p>While I liked the direction this adventure in compute shaders had taken me, I
+needed some new technique which could realistically deform crust
+at <a href="https://en.wikipedia.org/wiki/Convergent_boundary">convergent plate boundaries</a>.</p>
+<p><img alt="Tectonic plates colliding, subducting, and spreading in the cubemap-based compute shader simulation." loading="lazy" decoding="async" width="600" height="400" src="/_astro/2022-06-01-planet-sim-part-1-tectonic-plates.B5LwDJ0Y_Z1Lop2D.webp"></p>
+<h2 id="smoothed-particle-hydrodynamics">Smoothed-Particle Hydrodynamics</h2>
+<p>Inspiration can come from anywhere, and as luck would have it, the inspiration
+for my next step forward came from
+watching <a href="https://www.youtube.com/watch?v=d9bKXY0OMxc">this physical simulation</a>
+of a plate boundary. The use of sand for crust material makes realistic
+deformation possible… and reminded me of
+the <a href="https://en.wikipedia.org/wiki/Falling-sand_game">falling sand games</a> which
+were so popular when I was a kid. Could I simulate little bits of “crust” which
+could bump into one another, forming mountains and valleys? Could I use the same
+system for air and water?</p>
+<p>After a little digging, I
+discovered <a href="https://en.wikipedia.org/wiki/Smoothed-particle_hydrodynamics">Smoothed-Particle Hydrodynamics</a>,
+a technique commonly used in place of cellular fluid simulations. If I could
+just implement SPH on a sphere using my newfound knowledge of compute shaders,
+I’d have the fundamentals of a truly-unique planet sim. With a clear
+implementation strategy in mind, how long could implementing it possibly take?</p>
+<p>As it turns out, <a href="https://www.youtube.com/watch?v=kSMS5INYs-c">quite a while</a>.</p>
+<p>Writing compute shaders is difficult, as is debugging and profiling them. I
+found myself performing true computer “science” on multiple occasions: forming a
+hypothesis about the performance impact of some new algorithm on the GPU and
+verifying it through good, old-fashioned experimentation. I learned a great deal
+in the process, most notably that <em>computation is cheap and memory is
+expensive!</em> More in depth, I’d highly
+recommend <a href="https://www.youtube.com/watch?v=0DLOJPSxJEg">this incredible talk on compute shader performance optimization</a>.
+I owe much of this project’s success to that talk.</p>
+<p><img alt="SPH particles simulating crust, water, and air on the surface of the planet." loading="lazy" decoding="async" width="600" height="400" src="/_astro/2022-06-01-planet-sim-part-1-sph-particles.DU0iGMEa_xQdXu.webp"></p>
+<h2 id="whats-next">What’s Next?</h2>
+<p>This project has proved one of the most difficult I’ve ever worked on, and yet,
+one of the most satisfying. I hope to build a great deal on this foundation,
+slowly approaching a fully-featured planetary simulation. Here are a few
+thoughts as to what might be next:</p>
+<ul>
+<li>Create map modes to display the direction of the currents (at present you can
+only see the waves moving in the right direction)</li>
+<li>Show the air currents in some clever way, perhaps with a moving cloud layer on
+top of the planet</li>
+<li>Allow the wind to pick up moisture from warm bodies of water and precipitate
+it back on land…
+including <a href="https://en.wikipedia.org/wiki/Rain_shadow">rain shadows</a> caused by
+mountain ranges</li>
+<li>Allow currents to warm up the surrounding air, causing phenomenon like
+the <a href="https://en.wikipedia.org/wiki/North_Atlantic_Current">North Atlantic Current’s</a>
+miraculous warming of Europe.</li>
+<li>Add hotspots, volcanoes, and a variety of rock types</li>
+<li>Optimize it to run on hardware beyond my Surface Book 2</li>
+</ul>
+<p>Here’s to blog #2, with whatever new features that brings! Happy simulating : )</p>
+</article></main><dialog class="popout" data-astro-cid-vvdrgdaw><button class="popout__close" type="button" aria-label="Close" data-astro-cid-vvdrgdaw>×</button><div class="popout__body" data-astro-cid-vvdrgdaw></div></dialog><script type="module" src="/_astro/_...id_.astro_astro_type_script_index_0_lang.CgXKk8lK.js"></script><footer class="footer container" data-astro-cid-jo6i4kqk><!-- Icons from Tabler Icons (https://tabler.io/icons), MIT-licensed. --><nav class="socials" aria-label="Social links"><a href="https://github.com/PatrickCelentano" target="_blank" rel="me noopener" aria-label="GitHub"><svg class="soc" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><title>GitHub</title><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"></path></svg></a><a href="https://www.linkedin.com/in/patrick-celentano" target="_blank" rel="me noopener" aria-label="LinkedIn"><svg class="soc" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><title>LinkedIn</title><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"></path><path d="M8 11l0 5"></path><path d="M8 8l0 .01"></path><path d="M12 16l0 -5"></path><path d="M16 16v-3a2 2 0 0 0 -4 0"></path></svg></a><a href="mailto:patrick_celentano@yahoo.com" aria-label="Email"><svg class="soc" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><title>Email</title><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"></path><path d="M3 7l9 6l9 -6"></path></svg></a><a href="/rss.xml" aria-label="RSS feed"><svg class="soc" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><title>RSS feed</title><path d="M4 18m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path></svg></a></nav><div class="footer__brand" data-astro-cid-jo6i4kqk><span data-astro-cid-jo6i4kqk>&copy; 2026 Patrick Celentano</span></div></footer></div></body></html>

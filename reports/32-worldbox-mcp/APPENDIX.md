@@ -390,3 +390,38 @@ ReadBounded(path, maxBytes=256MiB):
 5. **版本发布状态**：`v0.5.0`、`v0.6.0` 仅静态证据（🔵），最后一次真机 ✅ 为 0.4.0（`docs/compatibility.md:7-9`）；main 比 0.6.0 多 #68/#70，0.7.0 未发布（`CLAUDE.md` Status；`TODOS.md:8-12`）。0.3.0–0.3.3 发布 DLL 无法加载（❌）。
 6. **文档/代码不一致**：`GetTileCommand.cs:26-27` 描述含 `kingdom_id, city_id` 但实现不返回；`docs/architecture.md:127` 写 `HttpListener` 实为 `TcpListener`；`docs/protocol.md:130` 称 Python server 启动时消费 `/capabilities`，实际 `server.py:25-61` 静态注册；`ErrorCode.INTERNAL` 未列入命令参考错误表。
 7. **本次调研边界**：只读 `repos/32-worldbox-mcp`，未运行任何仓库脚本或构建，未联网；未逐行阅读全部 15 个测试类、安装脚本、`scripts/gen-docs.py` 实现与全部示例；git 历史仅 1 个提交，演化信息来自文档自述。
+
+## H. 额外经验、反例与可迁移模式清单
+
+以下条目是从源码注释、TODOS/CHANGELOG、文档限制中再提炼出的工程经验，按“现象—原因—做法/反例—锚点”记录，供自研项目避坑与选型参考。
+
+1. **把主线程 API 的“第一次读取”移到启动期**：`Application.persistentDataPath` 与 `Application.unityVersion` 都只能在主线程读取，而 `load_world` 的路径解析要在 HTTP 线程做；解决方式是在 `Plugin.Awake` 采样后经 `GameSavePaths.Capture` 存入 `volatile` 静态字段（`Commands/Control/GameSavePaths.cs:23-56`；`Plugin.cs:42-46`）。反例：若在 HTTP 线程按需读取会抛 `get_persistentDataPath can only be called from the main thread`（`GameSavePaths.cs:9-13`）。
+2. **排队 deadline 不能当执行看门狗**：`MainThreadDispatcher.Tick` 只在 `pending.Run()` 之前检查 `DateTime.UtcNow > Deadline`，动作一旦开始就不可中断；因此任何阻塞 I/O 放进主线程队列都会冻结游戏，且日志里无异常（`Threading/MainThreadDispatcher.cs:30-35`、`337-341`；`docs/game-api-notes.md:338-347`）。可迁移规则：队列超时只保护排队延迟，长任务必须自行限时（如 `PulseRunBudget=25s`）。
+3. **`Task.Run` 包一层是为了让兜底覆盖同步段**：`RequiresMainThread=false` 的命令若内联调用，会在 handler 里同步跑完直到第一个 `await`；`load_world` 的整文件读取就在这一段，内联时 60s 兜底根本来不及建立（`Http/HttpBridge.cs:598-627`；`TODOS.md:22-33`）。教训：给“可能阻塞的同步代码”加超时，必须先让它运行在可被计时器观察的独立任务上。
+4. **主线程命令内 `await` 的陷阱**：`RequiresMainThread=true` 只保证方法起始在线程；Unity 安装的 `UnitySynchronizationContext` 会把 `await` 续体泵回主线程，但该续体不受调度器 deadline 与 `maxPerFrame` 约束；`ConfigureAwait(false)`/`Task.Run` 则会离开主线程（`Commands/ICommand.cs:32-54`；`TODOS.md:57-63`）。规则：主线程命令写成同步体返回 `Task.FromResult`，跨帧等待统一用 `RunPerFrameOnMainThreadAsync`。
+5. **反射不要用 `GetMethod(name, flags)` 的无参数类型重载**：遇到同名重载会抛 `AmbiguousMatchException`，而 `Actor.getName`、`WorldTile.setTileType` 都有重载；`WorldAccess.CachedMethod` 与 `GameRefs.ResolveParameterless` 都改为枚举候选、按参数类型或参数个数匹配（`Reflection/WorldAccess.cs:309-370`；`Reflection/GameRefs.cs:84-113`）。反例：早期只改 `WorldAccess` 而 `GameRefs` 仍可能返回 null/抛异常。
+6. **缓存键必须包含查找条件**：`GameRefs` 以 `$"{owner.FullName}.{name}"` 作键、不含 `BindingFlags`，且 `FullName` 对某些构造类型为 null，会让不同 flags 的查找共享第一个结果（包括缓存的 null）；`TODOS.md:198-206` 记录该缺陷（`Reflection/GameRefs.cs:64-66`、`125-127`、`152-154`）。自研若做反射/序列化缓存，键应包含类型标识、成员名、flags 与参数类型列表。
+7. **`System.ValueTuple` 在 Unity Mono/net462 上可能加载失败**：项目在 `WorldAccess.MapDimensions`、`AssetCatalog.TypeFieldKey`、`HttpBridge.HeaderReadResult`、`PowerDelegateSelector.Choice`、`DismissResult` 等多处自定义 `readonly struct` 替代元组（`Reflection/WorldAccess.cs:193-203`；`Reflection/AssetCatalog.cs:231-248`；`Http/HttpBridge.cs:339-351`；`Commands/Action/PowerDelegateSelector.cs:31-43`）。自研若面向 net462/Mono，签名、字段与字典键避免 `ValueTuple`。
+8. **Unity Mono 下的网络监听坑**：`HttpListener` 与 `new TcpListener(IPAddress.Parse("127.0.0.1"), port)` 都可能“报告已监听但实际未绑定”；必须用 `TcpListener` + `IPAddress.Loopback` 常量，并在 35s 读写超时下只实现最小 HTTP/1.1 子集（`Http/HttpBridge.cs:20-34`、`101-117`；`docs/game-api-notes.md:276-289`）。
+9. **Mod 依赖必须对齐宿主捆绑程序集**：游戏自带 `Newtonsoft.Json-for-Unity 13.0.2`，NuGet 13.0.4 新增 `JToken.ToString(Formatting)` 重载导致运行时 `MissingMethodException`；HarmonyX 2.16 引入的 `MonoMod.Backports` 不在 BepInEx 5.4.23 中导致 `Chainloader.Start` 抛 `FileNotFoundException`（`mod/Directory.Packages.props:24-28`；`docs/game-api-notes.md:326-336`；`docs/compatibility.md:10`）。规则：钉死版本、提交 lockfile、不引未用包、变更后检查 DLL 引用并做一次真实 `/capabilities`。
+10. **跨进程长动作返回“部分聚合”而非整体报错**：`invoke_power(pulses)` 在回合结束/世界替换/25s 预算/异常时停止并返回 `{pulses_applied, accepted_count, stopped, error_code?, error_message?}`，因为世界可能已被修改一部分，整体 500 会丢失已完成计数（`Commands/Action/InvokePowerCommand.cs:459-590`）。自研的持续施法、时间轴、批量地形编辑都应返回已完成数量与停止原因。
+11. **用引用身份判断“世界是否被替换”**：`generate_world`/`load_world` 会整体替换 `MapBox.tiles_map` 数组而非原地修改；多帧任务保存开始时数组引用并在每帧 `ReferenceEquals` 比较，配合 `Config.worldLoading` 识别世界切换（`InvokePowerCommand.cs:497-507`、`593-616`）。比比较尺寸或内容更便宜且不易误判。
+12. **路径安全用解析后的包含判定，不用字符串规则**：`Path.IsPathRooted` 在 Windows 对 `C:foo` 返回 true、在 Linux 把 `C:` 当普通文件名，前缀规则两次被绕过；最终用 `Path.GetFullPath` 规范化后与根目录带尾分隔符做 `StartsWith(Ordinal)` 比较，并承认不解析 symlink（`Commands/Control/SavePathResolver.cs:25-47`、`49-142`）。自研做存档导入/导出或 Mod 路径校验应直接复用该模式。
+13. **特殊文件先 `stat` 再打开**：`FileInfo(path).Length == 0` 可识别 FIFO、字符设备、`/proc` 项，避免 `open` 永久阻塞；同时用 `FileInfo.Length` 预判超大文件（256 MiB 上限），读取结束后再比对 `stream.Length` 检测并发写入造成的撕裂（`Commands/Control/SaveFileReader.cs:22-104`）。自研凡是“接受外部路径并读入内存”的接口都应加这三道检查。
+14. **UI/窗口是隐式暂停源**：WorldBox 的有效暂停是 `Config.paused || ScrollWindow.isWindowActive() || RewardedAds.isShowing()`，启动后的 `welcome` 窗会让模拟一直停着；桥在 `Awake` 写 `Config.disable_startup_window`，并提供 `get_ui_state` 区分 `config_paused`/`window_active`/`effective_paused`/`world_loading` 与 `dismiss_window` 解除（`Reflection/GameUiAccess.cs:12-15`、`115-157`；`Commands/Read/UiStateReport.cs:52-67`；`Commands/Control/WindowDismissal.cs:42-65`）。自研调试面板/无人值守模式要把“界面阻塞”与“用户暂停”分开建模。
+15. **笔刷半径经全局 `Config.current_brush` 传递，必须成对保存/恢复**：委托内部读取 `Config.current_brush_data`，桥在调用前后设置并恢复玩家原选择，null 时回退 `"circ_5"`，且用独立 `overrodeBrush` 标志区分“未设置”与“原值为 null”（`Commands/Action/InvokePowerCommand.cs:360-425`；`docs/game-api-notes.md:216-236`）。反例：若直接信任 `Brush.get` 返回 id 或忘记恢复，玩家 UI 会停留在合成笔刷上。
+16. **发现与执行共用同一决策函数**：`list_powers` 用 `PowerDelegateSelector.Select` 的两个探针推导能力标志，而 `invoke_power` 用同一函数选择委托，从结构上杜绝“文档说有、调用说无”的漂移（`Commands/Discovery/ListPowersCommand.cs:87-115`；`Commands/Action/PowerDelegateSelector.cs:45-94`）。自研做能力清单/技能栏/AI 工具描述时，应让能力描述与执行器引用同一策略函数。
+17. **错误分类决定可恢复性**：`UNKNOWN_ASSET`（带 `did_you_mean`）、`BAD_ARGS`、`OUT_OF_BOUNDS`、`GAME_REJECTED`（游戏逻辑拒绝，如怪物落水/存档仍在加载）、`GAME_CRASH`、`MAIN_THREAD_TIMEOUT`、`BUSY`（可重试）、`PERMISSION_DENIED`、`TURN_NOT_YOURS` 各自映射 HTTP 状态，客户端只对 `BUSY`/`GAME_REJECTED`（部分）重试（`Http/HttpBridge.cs:672-690`；`docs/command-reference.md:95-128`；`server/src/worldbox_mcp/errors.py:21-77`）。自研控制面不要把所有失败都返回 500。
+18. **把“未验证”显式写进发布物**：`docs/compatibility.md` 用 ✅/🔵/⚠️/❌ 区分“真机通过/仅静态证据/部分命令禁用/不可用”，0.3.0–0.3.3 因 DLL 不加载标 ❌，0.5.0/0.6.0 标 🔵，并说明空行会掩盖问题（`docs/compatibility.md:3-20`）。自研的 Mod/插件发布也应维护同等矩阵，避免“CI 绿=能加载”的误判。
+19. **测试依赖边界用“链接源码”显式声明**：`WorldBoxBridge.Tests.csproj` 不引用 Mod 工程，逐条 `<Compile Include>` 26 个零 Unity 依赖文件；这既是测试清单也是“哪些逻辑可脱离引擎验证”的边界（`mod/tests/WorldBoxBridge.Tests/WorldBoxBridge.Tests.csproj:9-52`；`docs/development.md:86-88`）。自研若做 Unity Mod，可复用该策略在裸 CI 跑纯逻辑回归。
+20. **文档计数与示例由脚本生成并 CI 校验**：工具数曾在 6 个文件手写并漂移 3 次，最终由 `scripts/gen-docs.py` 从 MCP server 注册表与 C# 源码推导并重写生成区，`--check` 拦截漂移（`docs/development.md:127-150`）。自研的工具/技能/命令数量、示例响应、版本号等“多处陈述的同一事实”应机器生成而非手抄。
+
+## I. 阅读建议与复用路径
+
+若时间有限，建议按以下顺序复用本仓库：
+
+1. **先看决策与反例**：`notes/implemented/architecture/2026-12-17-most-worth-copying-decision-three-primitives-and-discovery.md`（三原语+发现）、`notes/implemented/architecture/2026-12-17-playerloop-main-thread-dispatcher.md`（调度器）、`notes/rejected/architecture/2026-12-17-main-thread-save-read-relying-on-queue-deadline.md`（把 I/O 放主线程的踩坑路线）、`notes/implemented/architecture/2026-12-17-two-registry-asset-vs-live-manager.md`（资产/活体双注册表）。
+2. **再看 WorldBox 内部模型**：`REPORT.md` §1.4 推断架构图、§3–§6、本附录 A 表；原始证据优先读 `docs/game-api-notes.md`（注意它是第三方反编译笔记，非官方文档）。
+3. **工程化模板**：主线程调度器 `MainThreadDispatcher.cs`、HTTP 桥与准入 `HttpBridge.cs`、安全存档读取 `SaveFileReader.cs`/`SavePathResolver.cs`、纯逻辑测试 `WorldBoxBridge.Tests.csproj`。
+4. **对自研 WorldBox-like 的五支柱落点**：网格/环境 → 双层 tile + `zone×64` + `step_action` 数据驱动；实体/AI 调度 → `HashSet` 管理器 + `current_tile`/`_units` 双向引用 + 主线程帧预算；宏观演化 → 实时计数与终身上限、种族模板与活体王国分离、只读指标快照；数据驱动/存档/Mod → `AssetLibrary<T>` 统一契约 + 原生存档格式 + 字节流载入 + 有界读取；性能/并行 → 反射缓存、每帧上限、准入闸、截图降采样、把阻塞 I/O 移出主线程。
+

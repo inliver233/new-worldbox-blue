@@ -30,7 +30,7 @@ Status: implemented
 
 ## Consequences
 
-- **收益**：球面单元近似等面积、邻接规则且 6 槽定长，温度传导、径流、植被扩散都能写成定长 6 邻居循环；SoA+对齐使 SIMD 与 `@memcpy`/`swap` 成为可能；arena 让多轮生成/重开无碎片。该结论支撑了 [气候生态最小闭环](2026-12-17-planet-climate-ecology-loop.md) 与 [缺陷审查清单](../testing/2026-12-17-stella-dei-defect-audit-checklist.md)。
+- **收益**：球面单元近似等面积、邻接规则且 6 槽定长，温度传导、径流、植被扩散都能写成定长 6 邻居循环；SoA+对齐使 SIMD 与 `@memcpy`/`swap` 成为可能；arena 让多轮生成/重开无碎片。该结论支撑了 [气候生态最小闭环](../feature/2026-12-17-planet-climate-ecology-loop.md) 与 [缺陷审查清单](../testing/2026-12-17-stella-dei-defect-audit-checklist.md)。
 - **代价与已知上限**：icosphere 没有面中心数据，所有量都落在顶点上（Stella Dei 用 `meanPointArea` 把每点近似为面积相等的格子，`src/simulation/planet.zig:399-401, 489-495`）；n=7 时每点约 1917 km²、间距约 44 km [推导]，想表达小尺度文明/建筑需要额外的高分辨率叠加层或降低半径。n=8（主菜单 655,362 点）的全量 CPU 上传已是每帧约 8.5MB，若字段继续增加 **must** 重访“只上传脏块 + 视锥剔除”的渲染路径。双缓冲只解决读写分离，不解决跨块写冲突，这一上限直接决定了并行方案的边界。
 
 ## Verification

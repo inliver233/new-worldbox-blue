@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T08:54:21.858Z",
+  "updated_at": "2026-12-17T09:10:27.900Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -134,7 +134,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "01-ashfolk",
+          "tier": 1,
+          "cat": "A",
+          "reportCjk": 20855,
+          "minReport": 13000,
+          "summaryCjk": 1376,
+          "extraFiles": 15,
+          "extraCjk": 41093,
+          "appendixCjk": 3179,
+          "readingRows": 134,
+          "essenceCount": 16,
+          "notes": 8,
+          "notesImpl": 6,
+          "notesRej": 2,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.085Z"
+        }
       }
     },
     {
@@ -148,7 +167,7 @@
       "language_hint": "Rust/Bevy ECS",
       "focus": "基于物理与地质学的行星地球化与上帝模拟（Steam Demo 开源）。重点提取：Bevy ECS 调度与系统集划分、行星气候/地质模型、生态与动物/文明模拟、渲染与模拟解耦、可复用 ECS 模式。",
       "local_path": "repos/02-gaia-maker",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -216,15 +235,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a37135f9f2170c796",
         "report": "reports/02-gaia-maker/REPORT.md",
         "summary": "reports/02-gaia-maker/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:08:04.015Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "02-gaia-maker",
+          "tier": 1,
+          "cat": "A",
+          "reportCjk": 19802,
+          "minReport": 13000,
+          "summaryCjk": 1446,
+          "extraFiles": 10,
+          "extraCjk": 20374,
+          "appendixCjk": 4187,
+          "readingRows": 82,
+          "essenceCount": 19,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.117Z"
+        }
       }
     },
     {
@@ -338,7 +376,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "03-worlds",
+          "tier": 1,
+          "cat": "A",
+          "reportCjk": 18261,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 12,
+          "extraCjk": 34775,
+          "appendixCjk": 2291,
+          "readingRows": 72,
+          "essenceCount": 18,
+          "notes": 7,
+          "notesImpl": 5,
+          "notesRej": 2,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.136Z"
+        }
       }
     },
     {
@@ -444,7 +501,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "04-songs-of-foss",
+          "tier": 1,
+          "cat": "A",
+          "reportCjk": 21915,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 9,
+          "extraCjk": 25369,
+          "appendixCjk": 3454,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.149Z"
+        }
       }
     },
     {
@@ -555,10 +631,29 @@
         "report": "reports/05-stella-dei/REPORT.md",
         "summary": "reports/05-stella-dei/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": "2026-12-17T08:54:21.605Z",
+        "finished_at": "2026-12-17T09:03:14.139Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "05-stella-dei",
+          "tier": 2,
+          "cat": "A",
+          "reportCjk": 11491,
+          "minReport": 7000,
+          "summaryCjk": 1315,
+          "extraFiles": 8,
+          "extraCjk": 14522,
+          "appendixCjk": 5308,
+          "readingRows": 30,
+          "essenceCount": 15,
+          "notes": 4,
+          "notesImpl": 3,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.167Z"
+        }
       }
     },
     {
@@ -628,7 +723,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "06-rim-rs",
+          "tier": 1,
+          "cat": "B",
+          "reportCjk": 21599,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 1,
+          "extraCjk": 5303,
+          "appendixCjk": 5303,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.175Z"
+        }
       }
     },
     {
@@ -742,7 +856,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "07-keeperrl",
+          "tier": 1,
+          "cat": "B",
+          "reportCjk": 15663,
+          "minReport": 13000,
+          "summaryCjk": 1349,
+          "extraFiles": 16,
+          "extraCjk": 32018,
+          "appendixCjk": 4703,
+          "readingRows": 74,
+          "essenceCount": 14,
+          "notes": 7,
+          "notesImpl": 6,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.205Z"
+        }
       }
     },
     {
@@ -756,7 +889,7 @@
       "language_hint": "C#/XNA-FNA",
       "focus": "3D 矮人殖民地游戏（受 DF 与 Minecraft 启发）。重点提取：3D 体素地形挖掘、矮人任务分配、殖民地经济/需求、渲染批处理、有限状态机/行为树 AI。",
       "local_path": "repos/08-dwarfcorp",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -848,15 +981,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "aaac67410dae2467e",
         "report": "reports/08-dwarfcorp/REPORT.md",
         "summary": "reports/08-dwarfcorp/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:09:35.021Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "08-dwarfcorp",
+          "tier": 2,
+          "cat": "B",
+          "reportCjk": 17659,
+          "minReport": 7000,
+          "summaryCjk": 1247,
+          "extraFiles": 13,
+          "extraCjk": 35275,
+          "appendixCjk": 4428,
+          "readingRows": 94,
+          "essenceCount": 16,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.229Z"
+        }
       }
     },
     {
@@ -970,7 +1122,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "09-goblin-camp",
+          "tier": 2,
+          "cat": "B",
+          "reportCjk": 13263,
+          "minReport": 7000,
+          "summaryCjk": 1434,
+          "extraFiles": 11,
+          "extraCjk": 17007,
+          "appendixCjk": 4600,
+          "readingRows": 57,
+          "essenceCount": 14,
+          "notes": 7,
+          "notesImpl": 5,
+          "notesRej": 2,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.245Z"
+        }
       }
     },
     {
@@ -1084,7 +1255,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "10-project-porcupine",
+          "tier": 2,
+          "cat": "B",
+          "reportCjk": 13063,
+          "minReport": 7000,
+          "summaryCjk": 1263,
+          "extraFiles": 11,
+          "extraCjk": 22488,
+          "appendixCjk": 4538,
+          "readingRows": 134,
+          "essenceCount": 18,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.283Z"
+        }
       }
     },
     {
@@ -1098,7 +1288,7 @@
       "language_hint": "C#/Unity",
       "focus": "社区接手维护分叉。重点：与 TeamPorcupine 原版相比新增/改进了哪些系统（diff 视角），继承到的有效设计；篇幅可较短但需给出 fork 差异清单。",
       "local_path": "repos/11-porcupine-fork",
-      "status": "cloned",
+      "status": "researching",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -1190,14 +1380,15 @@
         ]
       },
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a55e3a73b9b9855a8",
         "report": "reports/11-porcupine-fork/REPORT.md",
         "summary": "reports/11-porcupine-fork/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:06:29.680Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "project"
       }
     },
     {
@@ -1311,7 +1502,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "12-mindustry",
+          "tier": 1,
+          "cat": "B",
+          "reportCjk": 18456,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 13,
+          "extraCjk": 35579,
+          "appendixCjk": 3308,
+          "readingRows": 84,
+          "essenceCount": 20,
+          "notes": 4,
+          "notesImpl": 4,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.303Z"
+        }
       }
     },
     {
@@ -1425,7 +1635,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "13-widelands",
+          "tier": 1,
+          "cat": "B",
+          "reportCjk": 22482,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 7,
+          "extraCjk": 26349,
+          "appendixCjk": 3867,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.314Z"
+        }
       }
     },
     {
@@ -1539,7 +1768,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "14-space-station-14",
+          "tier": 1,
+          "cat": "C",
+          "reportCjk": 21602,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 7,
+          "extraCjk": 34008,
+          "appendixCjk": 4729,
+          "readingRows": 122,
+          "essenceCount": 16,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.328Z"
+        }
       }
     },
     {
@@ -1653,7 +1901,26 @@
         "finished_at": "2026-12-17T08:54:21.729Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "15-ss14-docs",
+          "tier": 2,
+          "cat": "C",
+          "reportCjk": 22662,
+          "minReport": 7000,
+          "summaryCjk": 1392,
+          "extraFiles": 9,
+          "extraCjk": 14980,
+          "appendixCjk": 3548,
+          "readingRows": 99,
+          "essenceCount": 12,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.348Z"
+        }
       }
     },
     {
@@ -1767,7 +2034,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "16-veloren",
+          "tier": 1,
+          "cat": "C",
+          "reportCjk": 14442,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 3,
+          "extraCjk": 11945,
+          "appendixCjk": 3783,
+          "readingRows": 89,
+          "essenceCount": 20,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.358Z"
+        }
       }
     },
     {
@@ -1881,7 +2167,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "17-project-alice",
+          "tier": 1,
+          "cat": "C",
+          "reportCjk": 15403,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 8,
+          "extraCjk": 16092,
+          "appendixCjk": 3118,
+          "readingRows": 81,
+          "essenceCount": 16,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.381Z"
+        }
       }
     },
     {
@@ -1995,7 +2300,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "18-cataclysm-dda",
+          "tier": 1,
+          "cat": "C",
+          "reportCjk": 13669,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 14,
+          "extraCjk": 32458,
+          "appendixCjk": 2670,
+          "readingRows": 81,
+          "essenceCount": 18,
+          "notes": 8,
+          "notesImpl": 7,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.400Z"
+        }
       }
     },
     {
@@ -2009,7 +2333,7 @@
       "language_hint": "Rust/Actor/Web UI",
       "focus": "Actor 并发模型的开源城市模拟。重点提取：Actor 消息传递与并行扩展、百万级个体微观模拟的抽象（分批/聚合/LOD）、程序化建筑生成、确定性/回放、与 ECS 的对比。",
       "local_path": "repos/19-citybound",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2097,15 +2421,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "acf8c79603f0442df",
         "report": "reports/19-citybound/REPORT.md",
         "summary": "reports/19-citybound/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:08:12.595Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "19-citybound",
+          "tier": 1,
+          "cat": "C",
+          "reportCjk": 18464,
+          "minReport": 13000,
+          "summaryCjk": 1297,
+          "extraFiles": 10,
+          "extraCjk": 17388,
+          "appendixCjk": 5068,
+          "readingRows": 82,
+          "essenceCount": 16,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.414Z"
+        }
       }
     },
     {
@@ -2219,7 +2562,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "20-powder-toy",
+          "tier": 1,
+          "cat": "D",
+          "reportCjk": 23367,
+          "minReport": 13000,
+          "summaryCjk": 1393,
+          "extraFiles": 7,
+          "extraCjk": 30874,
+          "appendixCjk": 2417,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.430Z"
+        }
       }
     },
     {
@@ -2333,7 +2695,26 @@
         "finished_at": "2026-12-17T08:52:13.781Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "21-sandspiel",
+          "tier": 2,
+          "cat": "D",
+          "reportCjk": 17969,
+          "minReport": 7000,
+          "summaryCjk": 1492,
+          "extraFiles": 17,
+          "extraCjk": 29575,
+          "appendixCjk": 1980,
+          "readingRows": 40,
+          "essenceCount": 16,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.456Z"
+        }
       }
     },
     {
@@ -2347,7 +2728,7 @@
       "language_hint": "Rust/WebGL/GPU",
       "focus": "GPU Shader Block-Cellular Automata 海量粒子模拟。重点提取：块元胞自动机算法、GPU 并行更新策略（ping-pong、neighborhood 读取）、边界/冲突处理、WebGL 实现细节与局限。",
       "local_path": "repos/22-sands-of-rust",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2419,15 +2800,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "ae195e9c1adcb561c",
         "report": "reports/22-sands-of-rust/REPORT.md",
         "summary": "reports/22-sands-of-rust/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:03:23.035Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "22-sands-of-rust",
+          "tier": 2,
+          "cat": "D",
+          "reportCjk": 12723,
+          "minReport": 7000,
+          "summaryCjk": 1345,
+          "extraFiles": 8,
+          "extraCjk": 11642,
+          "appendixCjk": 4498,
+          "readingRows": 24,
+          "essenceCount": 10,
+          "notes": 4,
+          "notesImpl": 3,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.468Z"
+        }
       }
     },
     {
@@ -2541,7 +2941,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "23-thrive",
+          "tier": 1,
+          "cat": "D",
+          "reportCjk": 22900,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 9,
+          "extraCjk": 37355,
+          "appendixCjk": 4354,
+          "readingRows": 119,
+          "essenceCount": 0,
+          "notes": 2,
+          "notesImpl": 2,
+          "notesRej": 0,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.489Z"
+        }
       }
     },
     {
@@ -2555,7 +2974,7 @@
       "language_hint": "C++/CUDA/Vulkan",
       "focus": "GPU 人工生命模拟器：数百万粒子软体细胞、神经网络控制器与捕食演化。重点提取：GPU 数据结构与内存布局、细胞物理/信号传播/神经控制、演化与繁殖、高并发 GPU 计算模式、Vulkan 渲染互操作。",
       "local_path": "repos/24-alien",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2647,15 +3066,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "ad18a0754ad852554",
         "report": "reports/24-alien/REPORT.md",
         "summary": "reports/24-alien/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:10:16.879Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "24-alien",
+          "tier": 1,
+          "cat": "D",
+          "reportCjk": 20087,
+          "minReport": 13000,
+          "summaryCjk": 1763,
+          "extraFiles": 15,
+          "extraCjk": 42653,
+          "appendixCjk": 4988,
+          "readingRows": 99,
+          "essenceCount": 20,
+          "notes": 7,
+          "notesImpl": 6,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.510Z"
+        }
       }
     },
     {
@@ -2769,7 +3207,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "25-fantasy-map-generator",
+          "tier": 1,
+          "cat": "E",
+          "reportCjk": 17157,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 11,
+          "extraCjk": 25736,
+          "appendixCjk": 4413,
+          "readingRows": 80,
+          "essenceCount": 20,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.528Z"
+        }
       }
     },
     {
@@ -2876,10 +3333,29 @@
         "report": "reports/26-worldengine/REPORT.md",
         "summary": "reports/26-worldengine/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": "2026-12-17T08:54:21.856Z",
+        "finished_at": "2026-12-17T09:06:18.691Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "26-worldengine",
+          "tier": 2,
+          "cat": "E",
+          "reportCjk": 15063,
+          "minReport": 7000,
+          "summaryCjk": 1432,
+          "extraFiles": 10,
+          "extraCjk": 16342,
+          "appendixCjk": 5094,
+          "readingRows": 37,
+          "essenceCount": 12,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.542Z"
+        }
       }
     },
     {
@@ -2893,7 +3369,7 @@
       "language_hint": "Python",
       "focus": "借鉴 DF/RimWorld/CK/WorldBox 的社会模拟与涌现叙事框架。重点提取：低保真高速模拟（数百年聚落史）、角色恋爱/职业/背叛/家族遗产、目标/日程/记忆/关系/社会规则、故事查询与筛选（story sifting）、数据驱动内容。",
       "local_path": "repos/27-neighborly",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -2973,15 +3449,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a999ef0c6d0d6892c",
         "report": "reports/27-neighborly/REPORT.md",
         "summary": "reports/27-neighborly/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:09:11.442Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "27-neighborly",
+          "tier": 1,
+          "cat": "E",
+          "reportCjk": 21820,
+          "minReport": 13000,
+          "summaryCjk": 2058,
+          "extraFiles": 14,
+          "extraCjk": 46207,
+          "appendixCjk": 5361,
+          "readingRows": 84,
+          "essenceCount": 18,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.559Z"
+        }
       }
     },
     {
@@ -3095,7 +3590,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "28-cultivation-world-sim",
+          "tier": 2,
+          "cat": "E",
+          "reportCjk": 14756,
+          "minReport": 7000,
+          "summaryCjk": 1684,
+          "extraFiles": 13,
+          "extraCjk": 18769,
+          "appendixCjk": 4274,
+          "readingRows": 100,
+          "essenceCount": 12,
+          "notes": 5,
+          "notesImpl": 4,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.672Z"
+        }
       }
     },
     {
@@ -3109,7 +3623,7 @@
       "language_hint": "Python/LLM",
       "focus": "基于本地/API 大模型的开源历史与地缘模拟器。重点提取：LLM 驱动的地缘/历史推演架构、状态表示、智能体决策与约束、输出解析与一致性维护。",
       "local_path": "repos/29-phos",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3189,15 +3703,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a9135d3b41db8ccdc",
         "report": "reports/29-phos/REPORT.md",
         "summary": "reports/29-phos/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:09:54.301Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "29-phos",
+          "tier": 2,
+          "cat": "E",
+          "reportCjk": 16545,
+          "minReport": 7000,
+          "summaryCjk": 1351,
+          "extraFiles": 13,
+          "extraCjk": 31109,
+          "appendixCjk": 4574,
+          "readingRows": 46,
+          "essenceCount": 14,
+          "notes": 4,
+          "notesImpl": 3,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.686Z"
+        }
       }
     },
     {
@@ -3211,7 +3744,7 @@
       "language_hint": "Python/LLM",
       "focus": "基于 LLM 的极简文字上帝模拟。重点提取：极简事件生成循环、提示词与状态组织、可借鉴的轻量原型设计（简短即可）。",
       "local_path": "repos/30-worldbox-llm",
-      "status": "cloned",
+      "status": "researching",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3259,14 +3792,15 @@
         ]
       },
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a3cb7b015de324c65",
         "report": "reports/30-worldbox-llm/REPORT.md",
         "summary": "reports/30-worldbox-llm/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:08:12.712Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "project"
       }
     },
     {
@@ -3352,7 +3886,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "31-neomodloader",
+          "tier": 1,
+          "cat": "F",
+          "reportCjk": 15184,
+          "minReport": 13000,
+          "summaryCjk": 1258,
+          "extraFiles": 14,
+          "extraCjk": 34977,
+          "appendixCjk": 4809,
+          "readingRows": 99,
+          "essenceCount": 18,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.702Z"
+        }
       }
     },
     {
@@ -3366,7 +3919,7 @@
       "language_hint": "C#/MCP/Reflection",
       "focus": "通过反射访问 WorldBox 内部对象的 MCP 工具，含 docs/game-api-notes.md（WorldTile、Actor、Kingdom、Power、模拟速度等）。重点提取：docs/game-api-notes.md 全文精华、WorldBox 内部对象模型/分层/模拟速度/世界尺寸限制、反射桥接设计。",
       "local_path": "repos/32-worldbox-mcp",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3454,15 +4007,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a1452d75975e688ea",
         "report": "reports/32-worldbox-mcp/REPORT.md",
         "summary": "reports/32-worldbox-mcp/SUMMARY.md",
         "started_at": "2026-12-17T08:48:06.847Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:04:01.424Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "32-worldbox-mcp",
+          "tier": 1,
+          "cat": "F",
+          "reportCjk": 15881,
+          "minReport": 13000,
+          "summaryCjk": 1580,
+          "extraFiles": 10,
+          "extraCjk": 17294,
+          "appendixCjk": 4433,
+          "readingRows": 88,
+          "essenceCount": 15,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.718Z"
+        }
       }
     },
     {
@@ -3476,7 +4048,7 @@
       "language_hint": "C#/Unity",
       "focus": "WorldBox 大型东方王朝政治模拟重构 Mod。重点提取：在 WorldBox 现有内核上如何扩展政治/王朝/战争规则、数据存储、与原生系统的耦合/解耦手法、性能考量、发布内容是否完整。",
       "local_path": "repos/33-zhulu-rebuild",
-      "status": "cloned",
+      "status": "researching",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3528,14 +4100,34 @@
         ]
       },
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "ab520ba86e6cf3710",
         "report": "reports/33-zhulu-rebuild/REPORT.md",
         "summary": "reports/33-zhulu-rebuild/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:03:23.151Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "project",
+        "deep": {
+          "id": "33-zhulu-rebuild",
+          "tier": 2,
+          "cat": "F",
+          "reportCjk": 0,
+          "minReport": 7000,
+          "summaryCjk": 0,
+          "extraFiles": 1,
+          "extraCjk": 4585,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.725Z"
+        }
       }
     },
     {
@@ -3549,7 +4141,7 @@
       "language_hint": "C#/Unity/Network",
       "focus": "WorldBox 实时联机 Mod。重点提取：联机架构（谁做主机、状态同步/命令同步）、WorldBox 模拟状态的序列化与增量同步、冲突处理、延迟与一致性、可复用的联机经验。",
       "local_path": "repos/34-worldbox-multiplayer",
-      "status": "cloned",
+      "status": "researching",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3641,14 +4233,34 @@
         ]
       },
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a2275f76817681215",
         "report": "reports/34-worldbox-multiplayer/REPORT.md",
         "summary": "reports/34-worldbox-multiplayer/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:03:32.681Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "project",
+        "deep": {
+          "id": "34-worldbox-multiplayer",
+          "tier": 2,
+          "cat": "F",
+          "reportCjk": 0,
+          "minReport": 7000,
+          "summaryCjk": 0,
+          "extraFiles": 2,
+          "extraCjk": 6668,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.732Z"
+        }
       }
     },
     {
@@ -3762,7 +4374,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "35-dfhack",
+          "tier": 1,
+          "cat": "F",
+          "reportCjk": 22658,
+          "minReport": 13000,
+          "summaryCjk": 0,
+          "extraFiles": 13,
+          "extraCjk": 29852,
+          "appendixCjk": 0,
+          "readingRows": 81,
+          "essenceCount": 0,
+          "notes": 7,
+          "notesImpl": 6,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.746Z"
+        }
       }
     },
     {
@@ -3864,7 +4495,26 @@
         "finished_at": null,
         "size_bytes": null,
         "review": "pending",
-        "kind": "project"
+        "kind": "project",
+        "deep": {
+          "id": "36-df-structures",
+          "tier": 1,
+          "cat": "F",
+          "reportCjk": 16668,
+          "minReport": 13000,
+          "summaryCjk": 1280,
+          "extraFiles": 10,
+          "extraCjk": 16146,
+          "appendixCjk": 4276,
+          "readingRows": 66,
+          "essenceCount": 20,
+          "notes": 6,
+          "notesImpl": 5,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.758Z"
+        }
       }
     },
     {
@@ -3878,7 +4528,7 @@
       "language_hint": "Markdown/Link collection",
       "focus": "程序化生成与世界模拟资料合集。重点提取：链接分类与高价值资料清单（Red Blob Games、Here Dragons Abound、Tarn Adams 模拟原则、Metadata-driven RAWs、抽象层级、Story Sifting 等）的要点摘要，标注值得深读的条目；可适当 WebFetch 抓取 3-6 篇关键外部文章补充要点。",
       "local_path": "repos/37-procgen-links",
-      "status": "cloned",
+      "status": "researching",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -3902,14 +4552,34 @@
         ]
       },
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "aeadbbd873f98687a",
         "report": "reports/37-procgen-links/REPORT.md",
         "summary": "reports/37-procgen-links/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:04:12.066Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "project",
+        "deep": {
+          "id": "37-procgen-links",
+          "tier": 2,
+          "cat": "E",
+          "reportCjk": 0,
+          "minReport": 7000,
+          "summaryCjk": 0,
+          "extraFiles": 52,
+          "extraCjk": 294,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.780Z"
+        }
       }
     },
     {
@@ -3922,18 +4592,38 @@
       "tier": 3,
       "language_hint": "Calandiel 的下一代世界生成器：从页面/开发日志提取其相较于 SongsOfFOSS 的生成管线改进、板块/气候/地理模拟新思路。",
       "local_path": "web_refs/w01-gleba-itch",
-      "status": "pending_fetch",
+      "status": "researching",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a3d2fa6f53f3da8fc",
         "report": "reports/w01-gleba-itch/REPORT.md",
         "summary": "reports/w01-gleba-itch/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:08:26.138Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "web",
+        "deep": {
+          "id": "w01-gleba-itch",
+          "tier": 3,
+          "cat": "W",
+          "reportCjk": 0,
+          "minReport": 3000,
+          "summaryCjk": 0,
+          "extraFiles": 0,
+          "extraCjk": 0,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.782Z"
+        }
       }
     },
     {
@@ -3946,18 +4636,38 @@
       "tier": 3,
       "language_hint": "Stella Dei 的设计目标、玩法与生态/文明机制说明，对照源码补充设计意图。",
       "local_path": "web_refs/w02-stella-dei-itch",
-      "status": "pending_fetch",
+      "status": "researching",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a89b804b662fc0262",
         "report": "reports/w02-stella-dei-itch/REPORT.md",
         "summary": "reports/w02-stella-dei-itch/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:09:22.150Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "web",
+        "deep": {
+          "id": "w02-stella-dei-itch",
+          "tier": 3,
+          "cat": "W",
+          "reportCjk": 0,
+          "minReport": 3000,
+          "summaryCjk": 0,
+          "extraFiles": 0,
+          "extraCjk": 0,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.783Z"
+        }
       }
     },
     {
@@ -3970,18 +4680,38 @@
       "tier": 3,
       "language_hint": "KeeperRL 玩法/AI/机制文档 wiki，补充源码中的 AI 小队、地牢生态、存档/模组规则。可尝试 clone miki151/keeperrl_wiki 仓库或抓取页面快照。",
       "local_path": "web_refs/w03-keeperrl-wiki",
-      "status": "pending_fetch",
+      "status": "researching",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "ab90b5f51bbfb1ed6",
         "report": "reports/w03-keeperrl-wiki/REPORT.md",
         "summary": "reports/w03-keeperrl-wiki/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:09:43.722Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "web",
+        "deep": {
+          "id": "w03-keeperrl-wiki",
+          "tier": 3,
+          "cat": "W",
+          "reportCjk": 0,
+          "minReport": 3000,
+          "summaryCjk": 0,
+          "extraFiles": 0,
+          "extraCjk": 0,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.786Z"
+        }
       }
     },
     {
@@ -3994,18 +4724,38 @@
       "tier": 3,
       "language_hint": "Widelands 设计文档/经济与 AI 说明、开发者 wiki 入口，补充 13-widelands 源码调研。",
       "local_path": "web_refs/w04-widelands-site",
-      "status": "pending_fetch",
+      "status": "researching",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a6913eb28204b25b3",
         "report": "reports/w04-widelands-site/REPORT.md",
         "summary": "reports/w04-widelands-site/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:10:02.236Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "web",
+        "deep": {
+          "id": "w04-widelands-site",
+          "tier": 3,
+          "cat": "W",
+          "reportCjk": 0,
+          "minReport": 3000,
+          "summaryCjk": 0,
+          "extraFiles": 0,
+          "extraCjk": 0,
+          "appendixCjk": 0,
+          "readingRows": 0,
+          "essenceCount": 0,
+          "notes": 0,
+          "notesImpl": 0,
+          "notesRej": 0,
+          "hasSelfTest": false,
+          "ok": false,
+          "updated_at": "2026-12-17T09:10:17.787Z"
+        }
       }
     },
     {
@@ -4018,18 +4768,19 @@
       "tier": 3,
       "language_hint": "重点抓取 /en/robust-toolbox/ecs.html 及 ECS/事件总线/网络/原型相关章节快照，作为 14/15 的补充。",
       "local_path": "web_refs/w05-ss14-docs-site",
-      "status": "pending_fetch",
+      "status": "researching",
       "clone": null,
       "stats": null,
       "research": {
-        "status": "pending",
-        "agent_id": null,
+        "status": "researching",
+        "agent_id": "a7c2e0046ad631259",
         "report": "reports/w05-ss14-docs-site/REPORT.md",
         "summary": "reports/w05-ss14-docs-site/SUMMARY.md",
-        "started_at": null,
+        "started_at": "2026-12-17T09:10:27.900Z",
         "finished_at": null,
         "size_bytes": null,
-        "review": "pending"
+        "review": "pending",
+        "kind": "web"
       }
     },
     {
@@ -4043,7 +4794,7 @@
       "language_hint": "NeoModLoader Mod 开发教程 wiki（git clone modloader.wiki.git）。重点提取：Mod 入口、Harmony 补丁、生命周期、常用游戏 API 暴露方式。",
       "local_path": "web_refs/w06-modloader-wiki",
       "clone_url": "https://github.com/worldboxopenmods/modloader.wiki.git",
-      "status": "researching",
+      "status": "researched",
       "clone": {
         "status": "cloned",
         "commit": null,
@@ -4071,15 +4822,34 @@
         ]
       },
       "research": {
-        "status": "researching",
+        "status": "researched",
         "agent_id": "a623ea62cd8b060e7",
         "report": "reports/w06-modloader-wiki/REPORT.md",
         "summary": "reports/w06-modloader-wiki/SUMMARY.md",
         "started_at": "2026-12-17T08:52:25.696Z",
-        "finished_at": null,
+        "finished_at": "2026-12-17T09:01:49.058Z",
         "size_bytes": null,
         "review": "pending",
-        "kind": "web"
+        "kind": "web",
+        "deep": {
+          "id": "w06-modloader-wiki",
+          "tier": 2,
+          "cat": "W",
+          "reportCjk": 12429,
+          "minReport": 3000,
+          "summaryCjk": 1807,
+          "extraFiles": 7,
+          "extraCjk": 13899,
+          "appendixCjk": 5260,
+          "readingRows": 44,
+          "essenceCount": 12,
+          "notes": 3,
+          "notesImpl": 2,
+          "notesRej": 1,
+          "hasSelfTest": true,
+          "ok": true,
+          "updated_at": "2026-12-17T09:10:17.797Z"
+        }
       }
     }
   ]

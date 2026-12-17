@@ -34,7 +34,7 @@ Status: implemented
 
 - **收益**：约 600 行即可形成“地形→温度/水→植被→兔子”的闭环，且五种视图与单点面板让每项参数可被肉眼校验；`extern struct` 的 `SimulationOptions` 为未来 GPU 后端预留了 ABI 形状（`src/simulation/planet.zig:681-690`）。
 - **代价与已知上限**：公式量纲并不严格（温室项、水汽面密度），无潜热、无反照率、无垂直大气分层；`dt ≥ planetRotationTime/4`、`dt ≥ 86400/4`、`dt ≥ 15000`、`timeScale ≥ 100000` 四道分档阈值决定哪些系统被跳过（`src/simulation/planet.zig:752, 972, 1495, 1566`），调大时间倍率会静默关闭子系统，必须在 UI 明确提示。`averageCO2/CO2` 为全局标量且分块并行扣减，存在竞争与不可复现。
-- **重访信号**：当玩家可操作尺度降到单格/城市级，或需要跨时间倍率保持守恒时，必须重写为分层（气候带/网格带）与更严格守恒格式。数据与伪代码见 `reports/05-stella-dei/APPENDIX.md` C 节，架构基础见 [测地行星核心](2026-12-17-geodesic-icosphere-planet-core.md)。
+- **重访信号**：当玩家可操作尺度降到单格/城市级，或需要跨时间倍率保持守恒时，必须重写为分层（气候带/网格带）与更严格守恒格式。数据与伪代码见 `reports/05-stella-dei/APPENDIX.md` C 节，架构基础见 [测地行星核心](../architecture/2026-12-17-geodesic-icosphere-planet-core.md)。
 
 ## Verification
 

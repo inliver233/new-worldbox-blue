@@ -30,10 +30,10 @@
 | `src/shaders/sun.fs` | 13 | 全文 | 太阳 | ① 固定输出 `(10,9,8)`，TODO 按温度上色 | `sun.fs:9-11` |
 | `src/shaders/skybox.fs` | 10 | 全文 | 天空盒 | ① 直接采样立方体贴图 | `skybox.fs:1-10` |
 | `build.zig` | 118 | 全文 | 构建 | ① 模块化 GL/nanovg/zalgebra/zigimg/mach_glfw；② Tracy 可选（Debug 默认）；③ 测试步骤链接同一套依赖 | `build.zig:4-50, 53-88, 101-117` |
-| `build.zig.zon` / `zigmod.yml` / `zigmod.lock` | 22 / 30 / 12 | 全文 | 依赖/构建 | ① zon 声明 zalgebra/zigimg/mach_glfw 固定 commit；② zigmod 旧系统残留 | `build.zig.zon:1-22`；`zigmod.yml:1-30` |
+| `build.zig.zon` / `zigmod.yml` / `zigmod.lock` | 19 / 32 / 7 | 全文 | 依赖/构建 | ① zon 声明 zalgebra/zigimg/mach_glfw 固定 commit；② zigmod 旧系统残留 | `build.zig.zon:1-19`；`zigmod.yml:1-32` |
 | `deps.zig` | 131 | 检索（head 40 行） | 旧构建 | ① zigmod 生成器产物，`build.zig` 未引用 | `deps.zig:1-40` |
 | `deps/gl3v3.zig` | 5053 | 检索（head 30 行） | OpenGL 绑定 | ① 由 zig-opengl 对 `gl.xml` 生成，Public Domain/WTFPL/CC0；② GL 3.3 core | `deps/gl3v3.zig:1-22` |
-| `README.md` / `assets/CREDITS.txt` | 7KB / 546B | 全文 | 文档/资产 | ① 宣称 SimEarth 启发与 civilizations（源码未实现）；② 音乐为 CC-BY 曲目 | `README.md:1-27`；`assets/CREDITS.txt:1-12` |
+| `README.md` / `assets/CREDITS.txt` | 35 / 13 | 全文 | 文档/资产 | ① 宣称 SimEarth 启发与 civilizations（源码未实现）；② 音乐为 CC-BY 曲目 | `README.md:1-35`；`assets/CREDITS.txt:1-13` |
 
 ## 覆盖小结
 

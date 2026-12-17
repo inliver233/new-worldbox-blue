@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html class="no-js">
+<head>
+
+<meta charset="utf-8">
+<title>Making Worlds: Introduction — Acko.net</title>
+
+<meta name="description" content="In this multi-part series I try to make a procedural planet generator that runs on the GPU.">
+<meta name="og:description" content="In this multi-part series I try to make a procedural planet generator that runs on the GPU.">
+<meta name="twitter:description" content="In this multi-part series I try to make a procedural planet generator that runs on the GPU.">
+
+<meta name="author" content="Steven Wittens">
+
+
+<meta name="og:image" content="https://acko.net/files/making-worlds/cover-surface-lg.jpg">
+<meta name="twitter:image" content="https://acko.net/files/making-worlds/cover-surface-lg.jpg">
+
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@unconed">
+<meta name="twitter:creator" content="@unconed">
+<meta name="twitter:title" content="Making Worlds: Introduction">
+
+<meta name="og:title" content="Making Worlds: Introduction">
+<meta name="og:site_name" content="Acko.net">
+<meta name="og:url" content="https://acko.net/blog/making-worlds-introduction/">
+
+<link rel="canonical" href="https://acko.net/blog/making-worlds-introduction/">
+
+
+
+<link rel="stylesheet" href="/cache/combo.min.css?bdc22942" type="text/css" media="all">
+
+
+
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" title="Acko.net" type="application/atom+xml" href="/atom.xml">
+
+<meta name="viewport" content="initial-scale=1, minimum-scale=1, maximum-scale=1">
+
+<!--[if lt IE 9]>
+<script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+<![endif]-->
+
+<![if gte IE 10]>
+
+
+
+<script type="text/javascript" src="/cache/combo.min.js?bdc22942"></script>
+
+
+
+<![endif]>
+
+<script type="text/javascript" src="/fonts/fonts.js"></script>
+
+</head>
+
+<body>
+
+  <div id="fixed-frame" class="frame">
+  <div class="pointer-punch"></div>
+  <div id="camera-frame">
+    <div id="masthead">
+      <div id="play"><span class="icon-play big"><span></span></span></div>
+      <h1>Hackery<span>,</span> Math <span>&amp;</span>&nbsp;Design</h1>
+      <h2><a href="/about/" class="reverse">Steven Wittens <span class="bubble"><span>i</span></span></a></h2>
+    </div>
+    <div id="arrow"><span class="icon-arrow big"><span></span><span></span></span></div>
+  </div>
+</div>
+
+
+  <div id="native-frame">
+
+    <!-- Begin Content -->
+    
+    <div class="grid">
+
+      
+
+<nav>
+  <div class="prev">
+    <a href="/" class="reverse">
+      <div class="arrow">
+        <span class="icon-arrow"><span></span><span></span></span>
+      </div>
+      <div class="caption"><span>Home</span></div>
+    </a>
+  </div>
+  
+  <div class="next">
+    
+    <a href="/blog/making-worlds-1-of-spheres-and-cubes/">
+      <div class="arrow">
+        <span class="icon-arrow"><span></span><span></span></span>
+      </div>
+      <div class="caption"><span>Making Worlds 1 - Of Spheres and Cubes</span></div>
+    </a>
+    
+  </div>
+</nav>
+
+
+<article class="full">
+
+  
+    <img src="/files/making-worlds/cover-surface-lg.jpg" alt="Making Worlds: Introduction" class="cover">
+  
+
+  <div class="g8 i2"><div class="pad">
+  
+    <time class="first" datetime="2009-08-22T00:00:00+02:00" pubdate>August 22, 2009</time>
+
+    <h1 class="mt0 ">Making Worlds: Introduction</h1>
+  
+  </div></div>
+  
+    <div class="g8 i2 first"><div class="pad">
+  
+<p>For the past year or so I've been reacquainting myself with an old friend: C++.
+</p>
+
+<p>
+More specifically, I've been exploring graphics programming again, this time with the luxurious flexibility of the modern GPU at my fingertips. To get me started, I shopped around for an open source engine to play with. After trying Irrlicht and finding its promises to be a bit lacking, <a href="http://www.ogre3d.org">Ogre</a> turned out to be a really good choice. Though its architecture is a bit intimidating at first, it is all the more sound. More importantly, it seems to have a relatively healthy open-source community around it.
+</p>
+
+<p>
+So with Ogre as my weapon of choice, I've started a new project: Making Worlds. More specifically, I want to procedurally generate a 3D planet, viewable from outer space as well as the ground (at flight-sim levels of detail), which can be rendered real-time on recent graphics hardware.
+</p>
+
+<p>
+Why? Because I really like procedural content generation. It's an odd discipline where anything goes, and techniques from across mathematics, engineering and physics are applied. Then, you add a good dose of creativity and artistic sense, and perhaps mix in some real-world data too, until you find something that looks right.
+</p>
+
+<p>
+Plus, far from being an exercise in pointlessness, procedural content is <a href="http://www.escapistmagazine.com/articles/view/columns/experienced-points/6418-The-Future-is-Procedural">gaining in popularity</a>, especially for video games.
+</p>
+
+<p>
+So, in the style of Shamus Young's excellent <a href="http://www.shamusyoung.com/twentysidedtale/?p=2940">Procedural city</a> series, I'm going to start blogging about Making Planets. Unlike him however, I'm not going to adhere to a strict schedule.
+</p>
+
+<p>
+<img class="natural" src="/files/making-worlds/geosphere.png" alt="Geosphere"/>
+</p>
+
+<p>
+Here's a teaser for the first installment.
+</p>
+
+</div></div>
+
+
+  <div class="c"></div>
+
+  <div class="g8 i2 mt1 mb1">
+    <div class="details">
+      <div><div class="icon-tag"><span></span><span></span></div></div>
+      <span class="tags">
+        <a class="tag" href="/tag/c++/">C++</a> &nbsp;<a class="tag" href="/tag/dev/">Dev</a> &nbsp;<a class="tag" href="/tag/featured/">Featured</a> &nbsp;<a class="tag" href="/tag/graphics/">Graphics</a> &nbsp;<a class="tag" href="/tag/ogre/">Ogre</a> &nbsp;<a class="tag" href="/tag/procedural/">Procedural</a> &nbsp;<a class="tag" href="/tag/space/">Space</a>
+      </span>
+      <time datetime="2009-08-22T00:00:00+02:00" pubdate>August 22, 2009</time>
+    </div>
+  </div>
+</article>
+
+<div class="c"></div>
+
+<div class="repeat mt1">
+  <nav>
+  <div class="prev">
+    <a href="/" class="reverse">
+      <div class="arrow">
+        <span class="icon-arrow"><span></span><span></span></span>
+      </div>
+      <div class="caption"><span>Home</span></div>
+    </a>
+  </div>
+  
+  <div class="next">
+    
+    <a href="/blog/making-worlds-1-of-spheres-and-cubes/">
+      <div class="arrow">
+        <span class="icon-arrow"><span></span><span></span></span>
+      </div>
+      <div class="caption"><span>Making Worlds 1 - Of Spheres and Cubes</span></div>
+    </a>
+    
+  </div>
+</nav>
+
+</div>
+
+<div class="article-footer">
+  <footer>
+  <p class="tc"><div class="tc">
+  <a href="#" target="_blank" title="Get Updates by Email" class="fooscribe-mail">
+    <span></span>
+    <div>Subscribe</div>
+  </a>
+</div>
+
+<div class="fooscribe-form">
+  <div class="ml-form-embed"
+    data-account="2664737:w9r6r0d7p4"
+    data-form="3146843:c8t4j1">
+  </div>
+</div>
+
+<!-- MailerLite Universal -->
+<script>
+(function(m,a,i,l,e,r){ m['MailerLiteObject']=e;function f(){
+var c={ a:arguments,q:[]};var r=this.push(c);return "number"!=typeof r?r:f.bind(c.q);}
+f.q=f.q||[];m[e]=m[e]||f.bind(f.q);m[e].q=m[e].q||f.q;r=a.createElement(i);
+var _=a.getElementsByTagName(i)[0];r.async=1;r.src=l+'?v'+(~~(new Date().getTime()/1000000));
+_.parentNode.insertBefore(r,_);})(window, document, 'script', 'https://static.mailerlite.com/js/universal.js', 'ml');
+
+var ml_account = ml('accounts', '2664737', 'w9r6r0d7p4', 'load');
+</script>
+<!-- End MailerLite Universal -->
+</p>
+  <p class="tc"><a href="/about">About</a></p>
+  <p class="copy">© 2003–2026</p>
+</footer>
+</div>
+
+    </div>
+
+    <!-- End Content -->
+
+  </div>
+      
+  <!-- -->
+
+  <div id="webgl-warning">
+  <strong>This article contains graphics made with WebGL, which your browser does not seem to support.</strong><br>
+  Try <a href="http://chrome.google.com/">Google Chrome</a> or <a href="http://getfirefox.com/">Mozilla Firefox</a>.
+  
+  <a class="close" href="#">×</a>
+</div>
+  
+
+</body>
+</html>

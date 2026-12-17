@@ -356,3 +356,54 @@ Planet.simulate (planet.zig:1570)  lock(lifeformsLock)
 3. `simulation.cl` 与 CPU 实现字段/逻辑不一致（`planet.zig:681-690` vs `simulation.cl:7-15, 35-38, 75-84`），若启用 OpenCL 需重写。
 4. 未通读 `deps/` 内嵌库与 `skybox/sun/entity` 的部分着色器；GitHub 7 个 open issues、itch demo 二进制未核对；本地 git 为单 squash 提交，无法追溯历史设计变更。
 5. README 宣称的 civilizations / 可解锁神迹能力在源码中不存在，本附录不作功能假设。
+
+## H. 深读札记：逐模块关键机制解读
+
+以下札记是对核心源文件全文精读后的补充说明，回答“它怎么做的、为什么这么做、代价是什么”，与 `READING_LOG.md` 逐行对应。
+
+### H.1 入口与状态机（`src/main.zig`）
+
+入口把“窗口事件 + 渲染”放在主线程，把“模拟更新”放进线程池：`main_wrap` 先调用 `EventLoop.start` 起工作线程并 `beginEvent()` 占住循环不退出，再把 `updateLoop` 作为 `Job` 提交。所有状态相关回调（鼠标、滚轮、键盘、渲染、UI）都以 `inline for` 遍历 `GameState` 的字段并用 `@hasDecl` 判断当前状态是否定义了对应方法，未定义就静默跳过。因为 Zig 的 `union(enum)` 只能有一个活动字段，`setState` 用 `@unionInit` 按编译期匹配的类型名构造新值；`deinitState` 同样按活动 tag 找到旧状态调用其 `deinit`。这里有两个容易被忽略的事实：第一，`NewState.init(self)` 在 `deinitState()` 之前执行，因此切换主菜单（Release 下 n=8 的 65 万点行星）到游戏（n=7）时，新旧两份行星会短暂并存，显存与内存峰值约为稳态的两倍 [归纳]；第二，`updateLoop` 在后台读取 `game.state` 的 tag，而主线程可能正在 `setState` 改写 union，两者之间没有同步，属于理论上的数据竞争窗口 [推断]。作者用 `deinitJob` 字段记录“不能在旧状态自己的调用栈里销毁自己”的问题，这反映了单栈语言里“状态内切状态”的经典自噬。
+
+### H.2 任务池（`src/loop.zig`）
+
+`EventLoop` 的结构极简：一个双链表任务栈、一个互斥量、一个 `events: usize` 计数、一个 `threads: []Thread`。`start` 按 `floorPowerOfTwo(cpuCount)` 创建线程（注意不是精确 CPU 数，而是向下取 2 的幂），并让每个线程跑 `workerLoop`。取任务时加锁 `popFirst()`，取到后立刻解锁再执行任务体，避免长时间持锁；队列空则按 8ms 起步、每次空转加 0.1ms、上限 50ms 的退避睡眠，取到任务则把睡眠折半，从而在低负载时省 CPU、突发时快速响应。`Job(ResultType)` 是泛型结构体，`call` 时生成一个匿名 `wrapper` 函数，把用户函数与参数打包进 `WrapperArgsType` 堆对象，再把 `fnPtr/userdata` 节点入队；执行完毕调用 `notify` 写结果、`store(true, .release)` 置完成位，并沿 `toNotify` 向下游传递。`get()` 用 `sleep(1000)` 纳秒轮询、`peek()` 非阻塞、`wait()` 自动销毁。已知问题包括：每个任务两次堆分配；等待方占用一个 worker，导致“提交 N 个任务 + 自己等待”时实际可用并行度小于 N；`events` 不是原子变量；没有任务取消、优先级或窃取机制。即便如此，这套设施对中小规模游戏仍是一个可参考的“零外部依赖”写法。
+
+### H.3 行星数据与并行模拟（`src/simulation/planet.zig`）
+
+`Planet` 是整个项目最重的结构。`generate` 先构造两份 icosphere（地形一份按 8 卦限拆分，水面一份不拆），在 arena 中一次性分配全部数组，对需要 SIMD 的 f32 数组使用 `VECTOR_ALIGN` 对齐；然后把地球大气总量按体积分数摊到每点作为全局均值，设置海平面、用 Perlin 噪声生成高程、按海平面以下填充水、用 `(1-|z|)*55+273.15-25` 给纬向初始温度。之后设置每个 VAO 的 5 个顶点属性并上传初始 VBO。`simulate` 每步先把温度拷贝到 `newTemperature`（取 max(0)），再分块并行温度、按条件分块并行水、顺序生命、分块并行植被；每个阶段都是 `Job.call` 后立刻 `wait`，因此阶段之间是全屏障。温度传导只从热到冷，邻居升温用邻居自己的热容；日照用顶点法线与太阳向量点积；辐射用 Stefan-Boltzmann 乘以 0.93 发射率，再减去一个包含水汽、CO2 与 `ln(E)` 的经验温室项。水阶段在 SIMD 块内完成沸腾、RH 蒸发、6 方向径流，再逐点完成凝结降雨与风（科氏、阻力、黏度、水汽按“最右邻居”平流）。植被阶段先用太阳常数反推植物颜色波长，再逐点做深水衰减、邻居扩散、CO2→O2 光合和过热衰减。最容易误判的是“双缓冲让并行安全”：它只保证读的是旧数组，块边界上的邻居写入仍落在别人负责的索引上，因此同一步的结果依赖线程调度 [推断]。此外，`upload` 每帧遍历全部顶点重算 `transformedPoints`（把高程差乘 10 再加回半径）并整块 `bufferSubData`，法线每 10 次上传才在后台重算一次，水面则用同一份 `bufData` 重新按 `STRIDE=4` 生成位置与水位，再整块 `bufferData` 到水面网格。
+
+### H.4 实体 AI（`src/simulation/life.zig`）
+
+`Lifeform` 只有一个物种实现，所有行为写在 `aiStep` 的 `switch (self.state)` 里。入口先通过全网格扫描得到最近点，然后读取该点温度、水深、植被与自身饱食度、年龄、冷却，先处理死亡标志，再更新求偶阈值，随后进入状态机。`wander` 分支的判定优先级是：饿→吃；太热/太冷→去邻居中最温和的非水点；否则找配偶（100 内直接尝试，400 内靠近）；都没有→随机挑一个非水邻居走。交配不是“双方同意”而是“吸引力大于对方门槛后掷 1/100”，失败会让对方门槛上升 0.05，成功后给自己 3600 秒冷却；女方怀孕后进入 `.gestation`，满 86400 游戏秒生产并 1/6 概率死亡。运动部分没有碰撞检测也没有路径，只有朝目标的直线速度、向心“重力”和球面夹取。整个函数里有两处与内存安全相关的细节：出生后立刻 `return` 防止 `self` 因 ArrayList 扩容失效；死亡用 `orderedRemove` 并线性找自身索引，以防 `swapRemove` 破坏外层 `for` 的遍历顺序，但这仍会让被删元素之后的个体跳过一 tick。最危险的是生育时 `addLifeform` 在已持锁的情况下再次加锁，若锁不可重入就会挂死。
+
+### H.5 主玩法状态与渲染（`src/states/play.zig`）
+
+`PlayState` 同时是游戏逻辑与画面调度的中心。初始化时生成 512² 的白噪声立方体贴图作为地表细节噪声、加载星空立方体贴图、生成 n=6/7 的行星、把温度统一重置为 293.15K、加载兔子网格、创建两个 800×600 浮点帧缓冲。每帧 `render` 先处理相机（右键拖动改变目标方向，滚轮改变目标距离，然后以 0.9/0.1 的系数平滑逼近），再检查窗口尺寸变化重建帧缓冲，然后依次执行：场景渲染到 HDR 帧缓冲（天空盒、太阳、地形、云/水面、逐兔实体）；高光提取写入第二颜色附件；四次乒乓模糊生成 Bloom；清屏并用后处理着色器把颜色、Bloom、深度合成到默认帧缓冲（含大气散射与色调映射）；最后 NanoVG 开始帧、绘制 UI、结束帧。`update` 在后台线程运行：先按当前工具修改数组（注意工具读取的是鼠标左键的实时状态而不是 UI 是否命中），再在未暂停时调用 `planet.simulate`，用计时器测出本次模拟耗时并据此推高 `gameTime`（而不是累加 `dt`），最后处理 `defer_saveGame`。UI 部分包括底部状态条、平均温度采样、年份/时间、速度调节、暂停按钮、Esc 菜单、F3 调试信息、点详情面板以及顶部工具条；`Save` 只写不读。`mouseMoved` 的拾取是反投影射线后在球面取一点再与所有 `transformedPoints` 做最近邻比较，复杂度为点数线性。
+
+### H.6 渲染基础设施（`src/renderer.zig`、`src/utils.zig`、`src/ui.zig`、着色器）
+
+`Renderer` 初始化时编译六组着色器：顶点与片元源码通过 `@embedFile` 打进可执行文件，因此发布版不依赖 `src/shaders` 目录是否存在；调试键 F3 可走 `loadFromPath` 从磁盘重新读取，方便改 shader 免重编译。`TextureCache` 以名称为键缓存 PNG 纹理（只支持 PNG，使用 `zigimg.png` 解析），不存在时打日志后 panic。`Framebuffer` 创建两张 `RGB16F` 颜色纹理和一张 `DEPTH_COMPONENT`/`FLOAT` 深度纹理，并在 `checkFramebufferStatus` 失败时返回错误。`IcosphereMesh` 的细分使用哈希表对每条边的无序顶点对去重，保证相邻三角形共享新顶点，随后按三角形重心三轴符号把索引分到 8 个 EBO。`ui.zig` 的四个控件都基于 NanoVG，状态通过名称字符串保存在 `Game.imgui_state`，按钮的点击判定要求“鼠标在控件上且左键从按下变为抬起”；这也意味着如果按下时不在控件上、拖到控件上再抬起，不会触发。着色器方面，`terrain.vs` 把位置、法线以及温度/水/植被三个附加通道传给片元，`terrain.fs` 用噪声立方体贴图做细节扰动、用视差与三平面法线混合计算光照，并根据 `displayMode` 输出五种画面；`clouds.vs/fs` 只吃位置与水位，用滚动的水面法线制造波浪并让透明度随水深变化；`postprocess.fs` 承担高光提取、五次抽头高斯模糊、大气散射（10 点光学深度 + 10 点入射散射）、Bloom 叠加与曝光色调映射，其中深度判断被注释说明为 TODO（用固定的 500 偏移模拟地表距离 [推断]）。
+
+### H.7 资产、音频与构建（`src/audio.zig`、`src/ObjLoader.zig`、`src/states/main_menu.zig`、`src/states/game_intro.zig`、`src/states/splash_screen.zig`、`build.zig`）
+
+音频用 miniaudio 的 `ma_engine`，`MusicManager` 维护当前曲目指针和下次播放时间：当前曲目播完后随机等 15–30 秒再播下一首，播放顺序按 SoundTrack 的 `position` 递增循环；切换曲目时先设 5 秒淡出并计划停止。OBJ 加载器只接受三角形面，逐行解析 `v/vt/vn/f`，把每个面的顶点展开为 8 个 float（位置、法线、UV）后直接建 VAO/VBO，不支持四边形与负索引的完整语义。主菜单在没有 `assets/big-earth.png` 时用随机种子生成 n=7（Debug）或 n=8（Release）的行星并旋转展示，相机随鼠标移动产生视差；开场状态用 `Game.getTime()` 与毫秒时间戳做 3 秒淡入、点击后 2 秒淡出再切到 `PlayState`；启动画面 14 秒淡入淡出 Logo 并播放 `intro.mp3`。构建脚本把 GL 绑定、NanoVG、zalgebra、zigimg、mach-glfw 作为 Zig 模块挂载，miniaudio 作为 C 源文件编译，Tracy 在 Debug 默认启用、Release 默认不启用且 `build_options.tracy_enabled` 会驱动 `src/vendor/tracy.zig` 选择 full 或空桩；`build.zig.zon` 固定了三个依赖 tarball 的 URL 与哈希，而 `deps.zig`、`zigmod.yml`、`zigmod.lock` 属于旧 zigmod 流程的残留，未被当前 `build.zig` 引用 [归纳]。
+
+## I. 调参与数值稳定性建议（基于源码的移植提醒）
+
+1. **先统一单位再抄参数**：源码混合使用 K、km、m²、10⁹kg、J/K，且部分阈值以质量单位表达（`life.zig:83` 的 `waterMass > 1`）而另一些以“明显更大”的质量单位表达（`planet.zig:1430` 的 `1_000_000`）。移植时建议内部统一为 SI（m、kg、K、s），显示层做换算；把 `waterDepthKm(i) = waterMass[i] * kmPerWaterMass` 封装为函数，避免再出现 0.52mm 与 520m 的混淆。
+2. **显式时间步稳定性**：温度传导与径流都是显式欧拉。传导项的热流系数与 `dt` 成正比，径流份额 `shareFactor` 被限制在 `1/7` 以内（`planet.zig:963`），说明作者意识到稳定性上限；建议移植时按每格热容与邻居数计算局部 CFL 上限并动态夹取 `dt_eff`，而不是只依赖全局常数。
+3. **高时间倍率的退化策略**：源码在 `dt ≥ planetRotationTime/4`、`dt ≥ 86400/4`、`dt ≥ 15000`、`timeScale ≥ 100000` 分别切换到粗路径、跳过液态水流动、跳过整个水体、跳过个体生命（`planet.zig:752, 972, 1495, 1566`）。这种“静默降级”容易让玩家困惑（例如加速后海洋不再流动、兔子不动）；自研应在 UI 上显示当前档位启用了哪些系统，或改用子步进（把大 dt 拆成多个小步）以保持精度。
+4. **能量守恒校验**：温度阶段没有检查总能量变化，温室项与太阳项的系数都是经验值；移植后应加一个仅调试期启用的能量审计（每步统计总热量与辐射输入输出），以便发现符号错误或越界值。
+5. **随机数集中管理**：源码的实体与调试随机分别用毫秒时间戳播种（`life.zig:59`、`play.zig:667`、`planet.zig:1534`），导致存档与回放无法复现。自研应维护一个世界级 PRNG 并为每个子系统派生独立流（例如 splitmix/PCG），所有随机事件都从流中取数，存档只保存流状态。
+6. **并行安全基线**：任何写回都必须只写本块负责的索引，或把邻居贡献写入私有缓冲后归约；在回归测试中固定线程数、固定 seed，跑两遍逐元素比较。Stella Dei 的 `Job` 池可作为临时设施，但正式版建议用成熟任务库或至少给 `Job` 加对象池与完成队列。
+
+## J. 精读中的疑点与核对记录
+
+- **`lat` 计算**：`loadFromImage` 与风科氏项都用 `latitude = acos(vert.z())*2` 或 `acos(vert.z())`，二者相差 2 倍；结合上下文，前者是用于贴图映射的公式（`planet.zig:427`），后者才是科氏项的纬度（`planet.zig:1103-1106`）。前者是否本来想写 `acos(z)` 无注释说明，仅作疑点保留。
+- **`applyVelocity` 与位置误差**：风阶段构造了 `right` 与 `up` 基底并计算 `targetPos`，但 `targetPos` 被 `_ = targetPos` 丢弃，实际平流用的是“右方向最近邻居”（`planet.zig:1128-1162`）；`airPositionError` 虽被保存并在下一轮参与距离计算，但其更新方向注释写着“right now it's always coming from left”，说明该机制尚未完成验证。
+- **`waterMass > 1`**：`life.zig:83` 的“深水”判断与 `life.zig:114/171` 的 0.1 阈值相比，貌似作者把“质量单位”当成了某种“水深等级”，但因 `kmPerWaterMass` 的换算（1 单位≈0.52mm，[推导]）可直接算出实际水深，故以推导结果为准并在报告中标注为风险。
+- **`satiety` 衰减速率**：`satiety -= dt * 0.001`，在默认 `timeScale=21600` 下每秒现实时间减少 21.6 点，约 4.6 秒从 100 掉到 0（若未进食）；这与“游戏内 1 天≈4 秒现实时间”的尺度一致，但意味着兔子需要高频进食，实际能否存活取决于开局植被密度。
+- **`Game.init` 测试**：测试代码调用 `Game.init()` 无参，而定义在 `main.zig:52` 需要 `allocator/window/renderer/loop` 四个参数，且 `Game.init` 内部还会访问 `game.audio` 等；因此该测试块在当前源码中大概率无法通过 `zig build test` 编译 [推断]。
+- **无 `deinit` 的资源**：`PlayState.deinit` 只释放 `SunMesh`、`planet`、`framebuffer`（`play.zig:1139-1143`），`blurFramebuffer`、`noiseCubemap`、`skyboxCubemap` 未释放；`renderer.Renderer.deinit` 只释放 `textureCache` 与 NanoVG（`renderer.zig:112-115`），着色器程序与纹理 GPU 句柄未删除；`Texture.deinit` 为空 TODO（`renderer.zig:243-246`）。
+

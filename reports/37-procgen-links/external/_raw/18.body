@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <link rel="stylesheet" href="/style.css">
+        <link rel="alternate" type="application/atom+xml" title="Atom feed" href="https:/mewo2.com/feed.xml">
+        <title>Martin O'Leary</title>
+    </head>
+    <body>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/feed.xml">RSS</a>
+            <a href="https://friend.camp/@mewo2">Mastodon</a>
+            <hr>
+            
+            
+        </nav>
+        <main>
+            
+<picture id="portrait">
+    <source srcset="/images/dithered-portrait-dark.png" media="(prefers-color-scheme:dark)">
+    <img src="/images/dithered-portrait-light.png">
+</picture>
+<h1>Hi, I'm Martin</h1>
+<p>I help people think about technology.</p>
+
+<p>I'm Head of Studio at the <a href="https://www.watershed.co.uk/studio/">Pervasive Media Studio</a>, looking after a community of artists, technologists, and assorted weirdos. I also sit on the board of trustees for <a href="https://www.drakemusic.org/">Drake Music</a>, and love sticking my nose into other people's projects.</p>
+
+<hr>
+<p>I sometimes write about what I've been up to. Most recently: <a href="/2026/07/25/">Saturday 25 July 2026, evening</a></p>
+<hr>
+<p>If you want to get in touch, send me an email at <a href="/cdn-cgi/l/email-protection#0e666b6262614e636b79613c206d6163"><span class="__cf_email__" data-cfemail="cfa7aaa3a3a08fa2aab8a0fde1aca0a2">[email&#160;protected]</span></a>.</p>
+
+        </main>
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script></body>
+</html>
