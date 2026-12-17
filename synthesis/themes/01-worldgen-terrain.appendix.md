@@ -1,6 +1,6 @@
 # 专题 01 附录：每格字段注册表草案、WorldGenSpec、参数对照与核验记录
 
-> 配套正文：synthesis/themes/01-worldgen-terrain.md。本附录把正文中的裁决建议落成可直接抄进蓝图的表与 schema；所有项目锚点基于各仓库调研 commit，已在 repos/<id>/ 回读核验（见附录 E）。
+> 配套正文：synthesis/themes/01-worldgen-terrain.md。本附录把正文中的裁决建议落成可直接抄进蓝图的表与 schema；所有项目锚点基于各仓库调研 commit，已在 repos/`<id>`/ 回读核验（见附录 E）。
 
 ## 附录 A：每格字段注册表草案（v0，专题侧建议）
 
@@ -9,7 +9,7 @@
 1. **单一定义方**：00 总纲持有唯一注册表；03-世界生成与地形 是 Chunk/TerrainBase 的唯一定义方；04-气候与生态、08-文明经济与政权 只能引用，不得各自重定义（回应 C-01/C-07）。
 2. **稳态最小化**：Chunk 只放“运行期每格频繁随机访问、必须入档”的字段；动态/稀疏/派生数据走独立层或按需重算。
 3. **按层计费**：TerrainBase 固定 16 B/格；EcoDynamic 2 B/格按 64×64 块懒分配；ClimateAux/派生层可重算不落档或只入派生缓存。
-4. **可机械校验**：Rust 侧用 const _: () = assert!(core::mem::size_of::<TerrainBaseCell>() == 16);，并用静态断言检查 flags 位占用；文档与代码字段顺序一致。
+4. **可机械校验**：Rust 侧用 const _: () = assert!(`core::mem::size_of::<TerrainBaseCell>() == 16`);，并用静态断言检查 flags 位占用；文档与代码字段顺序一致。
 5. **单写入口 + 脏标记**：任何字段写入必须经 WorldMap::edit（地形编辑）或登记过的系统写入入口，写时置块 dirty 位与 chunk.revision；读方通过 EditLog 拉取变更。
 6. **哈希范围显式**：world_hash 覆盖 TerrainBase 全部有效字段 + 世界配置 + WorldGenSpec；rsv 恒 0 可跳过；浮点派生字段先量化再哈希（见正文冲突 2）。
 
@@ -50,14 +50,14 @@
 
 ### A.4 flow_dir 解码/编码规则
 
-```text
+``text
 方向码（高 3 位）: 0=E, 1=SE, 2=S, 3=SW, 4=W, 5=NW, 6=N, 7=NE
 level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, ilog2(flux))（flux≥1）
 无下游            : level==0（方向位必须清 0）；海/湖心/平原/冰盖均如此
 编码              : flow_dir = (level == 0) ? 0 : ((dir & 7) << 5) | level
 显示/玩法等级     : 阈值表（写进 00 常量表，按地图尺度标定），例如
                     level 0 → 无河；1..3 → 溪；4..6 → 支流；7..10 → 主干；>10 → 大河
-```
+``
 
 
 ### A.5 EcoDynamic（独立块级数组，懒分配；2 B/格）
@@ -93,7 +93,7 @@ level（低 5 位） : 0..31 = min(31, floor(log2(flux + 1)))   # 或 min(31, il
 
 ### A.8 读写入口与脏传播
 
-```text
+``text
 WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
   ├─ 校验 edits（范围/最大高程/单次面积上限）
   ├─ 写入 TerrainBase（elev/water/biome/flags/flow_dir/resource…）
@@ -106,12 +106,12 @@ WorldMap::edit(edits: &[TerrainEdit], tick) -> EditResult
   wb_world climate（雨影脏行/列）
   wb_world water（去抖后 rehydro，有界 bbox）
   wb_render（脏块重建子块网格）
-```
+``
 
 
 ## 附录 B：WorldGenSpec 与阶段子种子表（专题建议 schema）
 
-```rust
+``rust
 #[derive(Clone, Serialize, Deserialize)]
 pub struct WorldGenSpec {
     pub format_version: u16,          // 序列化格式版本，如 1
@@ -130,7 +130,7 @@ pub struct WorldGenSpec {
     pub features: u32,                // 位标志：动态湖泊/季节/雪线/…
     pub fingerprint: u32,             // 对以上字段 + 最终输出层的混合哈希（01 式）
 }
-```
+``
 
 
 ### B.1 阶段子种子表（建议固定槽位，新增只追加到末尾）
@@ -153,13 +153,13 @@ pub struct WorldGenSpec {
 
 ### B.2 存档头建议
 
-```text
+``text
 [magic u32 "XWBW"] [save_version u16] [world_id u64]
 [world_gen_spec: rmp/json]
 [chunk table: chunk_id, revision, dirty/compressed, length, data...]
 [dynamic layers: presence bitmap, block data...]
 [fingerprint u32] [optional world_hash u64]
-```
+``
 
 
 读档流程：校验 magic/version → 迁移链 → 读 WorldGenSpec → 若 gen_version 或 params_hash 与当前运行不同，弹知情提示（“此存档由旧版生成算法创建，地形可能与你看到的不同”），不静默重算地形；缺失的动态块按空处理。
@@ -294,4 +294,4 @@ pub struct WorldGenSpec {
 - 一手 REPORT（≥20 份）：reports/04-songs-of-foss/REPORT.md、reports/26-worldengine/REPORT.md、reports/25-fantasy-map-generator/REPORT.md、reports/02-gaia-maker/REPORT.md、reports/16-veloren/REPORT.md、reports/03-worlds/REPORT.md、reports/05-stella-dei/REPORT.md、reports/01-ashfolk/REPORT.md、reports/08-dwarfcorp/REPORT.md、reports/13-widelands/REPORT.md、reports/06-rim-rs/REPORT.md、reports/20-powder-toy/REPORT.md、reports/21-sandspiel/REPORT.md、reports/27-neighborly/REPORT.md、reports/32-worldbox-mcp/REPORT.md、reports/37-procgen-links/REPORT.md、reports/w01-gleba-itch/REPORT.md、reports/04-songs-of-foss/DEEP_DIVE_geology_climate_pipeline_SUMMARY.md、reports/02-gaia-maker/DEEP_DIVE_climate_civ_engine_SUMMARY.md、reports/05-stella-dei/DEEP_DIVE_climate_grid_simd_SUMMARY.md、reports/w01-gleba-itch/DEEP_DIVE_01_pipeline.md、reports/26-worldengine/ESSENCE.md、reports/04-songs-of-foss/ESSENCE.md。
 - 摘要（全部 43 份中与本专题相关）：04/26/25/02/16/03/05/w01/37/20/21/01/08/13/06/27/32 的 SUMMARY.md；未逐份读但用于全局地图的其余 SUMMARY 不作证据引用。
 - 蓝图与预扫描：synthesis/blueprint/00-baseline-review.md、synthesis/blueprint/SHARED_CONTEXT.md、synthesis/CONFLICT_PRESCAN.md、synthesis/TERMINOLOGY_GLOSSARY.md、草稿 从零开始的全新worldbox文档大全（也是最初的草案）/03-世界生成与地形.md 与 04-气候与生态.md。
-- 源码核验：repos/<id>/ 下逐条回读（附录 E）。
+- 源码核验：repos/`<id>`/ 下逐条回读（附录 E）。

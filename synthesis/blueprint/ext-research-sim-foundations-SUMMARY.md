@@ -4,7 +4,7 @@
 
 ## 结论
 1. 内核保持显式 SoA + 稳定 u64 ID + 槽位表，不用 ECS 当数据库，不引 bevy_ecs；必须 ECS 只用 hecs 0.11.4，shipyard 次之，legion 停更。
-2. Bevy 最新 0.20.1（2026-10-28），非草案 0.18；Rust 1.100.1；0.20 缓冲事件改名 Message；bevy_render/sprite 传递依赖 bevy_ecs 等，禁 Bevy 边界为 6 个内核 crate。
+2. Bevy 最新 0.20.1（2026-10），非草案 0.18；Rust 1.100.1；0.20 缓冲事件改名 Message；bevy_render/sprite 传递依赖 bevy_ecs 等，禁 Bevy 边界为 6 个内核 crate。
 3. 并行：独占模拟线程 + rayon 1.12.0 仅用于阶段 2/3/4；crossbeam-channel 传命令快照；bevy_tasks 不进内核；“后台切片”=同线程跨帧状态机（C-06）。
 4. 寻路：热路径自研（预算 A*、反向 Dijkstra 流场、32×32 分区粗图）；pathfinding 4.17.0 仅 dev 对拍 + kuhn_munkres。
 5. 空间索引：自研 8×8 CSR；rstar 仅可选二级索引；spatial/bvh/quadtree 不用。

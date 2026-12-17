@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T10:17:52.965Z",
+  "updated_at": "2026-12-17T10:18:26.751Z",
   "probes": [
     {
       "id": "14-space-station-14",
@@ -113,7 +113,7 @@
       "id": "19-citybound",
       "probe": "traffic_planning_actor",
       "agent": "ac314f86d55e69d8b",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "26-worldengine",
@@ -257,6 +257,12 @@
       "id": "qa",
       "probe": "theme_review_round1",
       "agent": "a9f61331317ef1f73",
+      "status": "dispatched"
+    },
+    {
+      "id": "blueprint",
+      "probe": "r1_chapter_briefs",
+      "agent": "a1b9be38422aa6873",
       "status": "dispatched"
     }
   ]

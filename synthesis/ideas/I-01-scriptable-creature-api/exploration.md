@@ -51,7 +51,7 @@ I-01 设想（`synthesis/ideas/IDEAS_REGISTRY.md:5`）包含三层：① 为生�
 | **microRTS** | Java `AI` 抽象类：拉取式 `getAction(player, gs) -> PlayerAction`；也有 MCTS/HTN 等实现 | 每帧同时向双方 AI 要 `PlayerAction`（每单位一个 `UnitAction`，含类型/方向/时长），`issueSafe` 后 `gs.cycle()`；动作可持续多帧（durative） | `AIWithComputationBudget` 提供 `TIME_BUDGET=100 ms` 与 `ITERATIONS_BUDGET=100`（-1 为不限）；默认 `maxCycles=5000` | 进程内 Java 调用；不做强沙箱（研究用途） | 默认确定性、实时、同时行动；可选部分可观测包装与非确定性设置 | `issueSafe` 过滤冲突动作；异常由对局框架报告 | 自带 GUI/无头；trace 记录；年度 IEEE CoG 竞赛 | microRTS 年度竞赛；项目 2025-08 已宣布弃更 |
 | **Neural MMO 2.0** | Python PettingZoo 接口；`nmmo.Agent.__call__(obs)` 供脚本化智能体；也支持 RL | `env.step(actions)`，`actions = {agent_id: {action_name: {...}}}`；动作/观测为结构化离散空间；持久世界 | 默认 1024×1024、最多 2048 agents + 1024 NPC（v1.5）；小图约 1000 步、大图 5000+ 步；无逐 tick 代码超时机制（调用方控制） | 进程内 Python，靠调用方隔离；[推断] 不适合直接承载不可信第三方代码 | 种子化环境；OpenSkill 评估 | 非法动作按环境规则忽略/报错（以框架为准） | 任务系统、日志、overlay 可视化、OpenSkill 评分 | NeurIPS 2023 竞赛、OpenSkill 评估、任务泛化 |
 | **CodeCombat / Aether** | 浏览器内 JS/Python（Aether 为 JS 解释器，支持 lint/转换/插桩/时间旅行调试） | 关卡内每帧/每步驱动英雄 API；玩家写循环与条件；执行由 Aether 解释 | 依赖关卡步数与课程限制；[待验证] 具体指令上限 | Aether 解释器 + 沙箱/插桩（README 自述 "sandboxing, instrumentation, time-travel debugging"） | 关卡内步进模拟 | lint/运行错误可视化提示 | 单步、时间旅行调试、关卡 530+；AI League 电竞 | AI League 电竞；CodeCombat Worlds（Roblox Lua） |
-| **CheckiO** | Python/TypeScript 解题与"游戏化任务"（含 Empire of Code 策略编程） | 提交函数/代码，对隐藏测试用例运行 | 平台判题时限（[待验证]） | 服务端判题隔离（[待验证]） | 判题式确定性 | 测试用例失败反馈 | 通过后查看他人解法 | 任务排行/社区 |
+| **CheckiO** | Python/TypeScript 解题与"游戏化任务"（含 Empire of Code 策略编程） | 提交函数/代码，对隐藏测试用例运行 | 平台判题时限（[待验证]） | 服务端判题隔离（[待验证]） | 判题式确定性 | 测试用例失败反馈 | 可分析平台其他成员的解法（平台自述） | 任务排行/社区 |
 
 ### 2.1 Screeps：最完整的"持久化脚本 MMO"样本
 
@@ -394,13 +394,13 @@ imports（host 白名单，仅这些）:
 
 | 冲突点 | 风险 | 消解 |
 |---|---|---|
-| H2 感知受限（`01:62`、`05:75-129`） | 脚本通过视图读到未感知实体/全局世界 | `WorldView` 只含 `canSense` 命中的 `EntityObs`；不提供"按 ID 查任意实体"；视野/派系摘要延迟到阶段 7 快照；单测含"隔山不可见"脚本用例 |
-| H3 决策可解释（`01:63`） | 脚本行为变成黑箱 | 强制 `reason code` 与 intent 列表进入观测/事件；调试 UI 可追溯到脚本行/哈希；无 reason 的 intent 记 `Unknown` 并告警 |
+| H2 感知受限（`01:36`、`05:75-129`） | 脚本通过视图读到未感知实体/全局世界 | `WorldView` 只含 `canSense` 命中的 `EntityObs`；不提供"按 ID 查任意实体"；视野/派系摘要延迟到阶段 7 快照；单测含"隔山不可见"脚本用例 |
+| H3 决策可解释（`01:37`） | 脚本行为变成黑箱 | 强制 `reason code` 与 intent 列表进入观测/事件；调试 UI 可追溯到脚本行/哈希；无 reason 的 intent 记 `Unknown` 并告警 |
 | 确定性（`02:187-194`、`12:119-155`） | 墙钟超时、浮点、RNG、GC、遍历顺序 | §3.4 十条；脚本作为 `phase=Planning(Script)` 子阶段进入 `OrderKey`；`world_hash` 纳入脚本状态 |
 | 性能（`13:30-60`） | 4 ms 预算被脚本拖垮 | 默认关闭；只给少量实体；`think_rate` 错峰；单实体+全局燃料双上限；超限按 ID 截断回退 |
 | 内核零依赖（`02:42-47`） | 把 mlua/wasmi 拖进 `wb_sim` | port trait + `wb_script` 独立 crate + feature 默认关；`cargo tree -p wb_core` 保持仅 std |
-| 不防御性编程（`01:110`） | 脚本错误被静默吞掉 | 区分"非法状态 panic"与"外部输入错误返回 FaultCode + Fact"；脚本错误是数据，不是静默 `unwrap_or_default` |
-| 不做假数量/直接改世界（`01:106`） | 脚本绕过工人/材料直接生成 | 脚本只发 Intent/Proposal，全部经既有可行性与账本检查；禁止 host 写世界函数 |
+| 不防御性编程（`01:104`） | 脚本错误被静默吞掉 | 区分"非法状态 panic"与"外部输入错误返回 FaultCode + Fact"；脚本错误是数据，不是静默 `unwrap_or_default` |
+| 不做假数量/直接改世界（`01:102-103`） | 脚本绕过工人/材料直接生成 | 脚本只发 Intent/Proposal，全部经既有可行性与账本检查；禁止 host 写世界函数 |
 
 ---
 
@@ -432,7 +432,7 @@ imports（host 白名单，仅这些）:
 
 ### 5.3 预算算术与容量估算（`[推断]`，需 experiment.md 实测）
 
-依据《13》默认档：整步 P95 目标 4.00 ms；阶段 4 planning 0.80 ms（`13-性能工程与基准.md:49`）。若新增阶段 4b，建议预算 0.20–0.40 ms（整步 5–10%），并把"脚本关闭时"预算归零：
+依据《13》默认档：整步 P95 目标 4.00 ms；阶段 4 planning 0.80 ms（`13-性能工程与基准.md:51`）。若新增阶段 4b，建议预算 0.20–0.40 ms（整步 5–10%），并把"脚本关闭时"预算归零：
 
 | 场景 | 挂脚本实体 | think_rate | 每刻实际调用 | 每调用可用燃料/指令 | 粗估总耗时（假设 2–10 µs/调用） |
 |---|---:|---:|---:|---:|---|
@@ -545,7 +545,7 @@ imports（host 白名单，仅这些）:
 - Voyager：`https://arxiv.org/abs/2305.16291`（`voyager-arxiv.html`；arXiv:2305.16291v2）——自动课程、可执行代码技能库、迭代提示（环境反馈/执行错误/自验证）、GPT-4 黑盒。
 - Node.js：`https://nodejs.org/api/vm.html`（`nodejs-vm.html`）——"The node:vm module is not a security mechanism. Do not use it to run untrusted code."；`https://nodejs.org/api/permissions.html`（`nodejs-permissions.html`）。
 
-### 9.2 Rust 运行时文档与版本（crates.io API 2026-12-17 查询；docs.rs 同日抓取）
+### 9.2 Rust 运行时文档与版本（crates.io API 2026-12-17 查询；官方文档站/docs.rs 同日抓取）
 
 - `wasmtime 51.0.1`（发布 2026-12-05；`wasmtime-config.html`、`wasmtime-store.html`、`wasmtime-limiter.html`、`wasmtime-README.md`）：`Config::consume_fuel`、`cranelift_nan_canonicalization`、`epoch_interruption`、`Store::set_fuel`、`StoreLimitsBuilder::memory_size/table_elements/instances/trap_on_grow_failure`。
 - `wasmi 2.0.6`（发布 2026-12-11；`wasmi-README.md`、`wasmi-config.html`、`wasmi-limits.html`）：确定性、燃料计量、`no_std`、两次审计、`Config::floats/fuel_cost/enforced_limits`、`StoreLimitsBuilder`。
@@ -557,7 +557,7 @@ imports（host 白名单，仅这些）:
 - `synthesis/ideas/IDEAS_REGISTRY.md:5` — I-01 登记（设想、价值、风险、关联章节 02/05/20/23、状态 open）。
 - `synthesis/ideas/README.md:7-13` — 流程与字数要求（探索报告 ≥6000 字、真实来源锚点、原则"不为新奇而采纳"）。
 - `synthesis/blueprint/SHARED_CONTEXT.md:12-21` — 已锁定方向（Rust 内核独立 crate、Bevy 视图、数据驱动、蓝图 19 份 v0 文档与新增章节 20/23）。
-- `从零开始的全新worldbox文档大全（也是最初的草案）/01-需求与约束.md:62-63`（H2 感知受限、H3 决策可解释）、`:106-116`（WON'T 与 MAY：Mod 脚本接口（Lua/RON 回调））。
+- `从零开始的全新worldbox文档大全（也是最初的草案）/01-需求与约束.md:62-63`（H2 感知受限、H3 决策可解释）、`:98-113`（WON'T 与 MAY：Mod 脚本接口（Lua/RON 回调））。
 - `.../02-技术栈与架构.md:27-60`（workspace 与依赖方向、`wb_core` 仅 `std`、`wb_sim` 允许依赖）、`:62-160`（SoA/Generational index、名册/地图/保管）、`:165-185`（模拟线程九阶段）、`:187-194`（确定性六条）、`:214-237`（RON 内容与 `validate`/`data_hash`）。
 - `.../05-生物与神话生物AI.md:21-72`（九阶段统一循环与记录生命周期）、`:143-194`（效用公式、迟滞、硬约束抢占、稳定排序与冷却）、`:196-206`（FSM/BT/GOAP 取舍：行为树不用、GOAP 不用）、`:208-247`（关系 RON 与 `when`、对称性校验）、`:310-419`（六种神话生物状态表）。
 - `.../12-确定性存档与重放.md:29-60`（八阶段与截止点）、`:119-155`（`OrderKey`、合并与三条不变性测试）、`:212-256`（Command 与 `seq` 去重/作废）、`:420-447`（replay 命令、`world_hash`）。

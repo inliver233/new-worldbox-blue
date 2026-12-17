@@ -1,0 +1,24 @@
+[package]
+name = "render-demo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》像素渲染原型：wgpu 2D 批处理/虚拟分辨率/基准（Rust + wgpu 31；附 Bevy 0.20.1 内置 Sprite 对照）"
+
+[dependencies]
+wgpu = "31"
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+png = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "render-demo"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+debug = false
