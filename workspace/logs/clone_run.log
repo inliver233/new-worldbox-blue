@@ -1,0 +1,41 @@
+[clone] queue=38 concurrency=32 proxy=http://127.0.0.1:7892
+[ok] 06-rim-rs 2.83MB files=194 2s
+[ok] 02-gaia-maker 2.38MB files=309 2s
+[ok] 26-worldengine 0.61MB files=80 2s
+[ok] 27-neighborly 1.04MB files=125 2s
+[ok] 30-worldbox-llm 0.82MB files=13 2s
+[ok] 21-sandspiel 2.6MB files=108 2s
+[ok] 19-citybound 1.73MB files=212 2s
+[ok] 32-worldbox-mcp 1.22MB files=187 2s
+[ok] 22-sands-of-rust 2.4MB files=27 3s
+[ok] 29-phos 4.62MB files=79 3s
+[ok] 20-powder-toy 3.28MB files=859 3s
+[ok] 37-procgen-links 0MB files=1 1s
+[ok] 03-worlds 16.71MB files=1326 4s
+[ok] w06-modloader-wiki 0.04MB files=45 1s
+[ok] 07-keeperrl 12.59MB files=938 4s
+[ok] 36-df-structures 4.27MB files=166 2s
+[ok] 33-zhulu-rebuild 3.32MB files=352 3s
+[ok] 34-worldbox-multiplayer 5.06MB files=202 3s
+[ok] 35-dfhack 13.96MB files=1372 4s
+[ok] 24-alien 13.55MB files=1051 6s
+[ok] 31-neomodloader 31.07MB files=283 7s
+[ok] 09-goblin-camp 27.49MB files=445 9s
+[ok] 10-project-porcupine 43.61MB files=1413 10s
+[ok] 04-songs-of-foss 51.92MB files=714 11s
+[ok] 15-ss14-docs 33.83MB files=611 12s
+[ok] 25-fantasy-map-generator 79.13MB files=1984 15s
+[ok] 11-porcupine-fork 43.81MB files=1483 16s
+[ok] 23-thrive 51.51MB files=8188 17s
+[ok] 05-stella-dei 92.66MB files=527 19s
+[ok] 01-ashfolk 96.4MB files=1282 19s
+[ok] 12-mindustry 69.74MB files=4265 23s
+[ok] 16-veloren 26.65MB files=11850 26s
+[ok] 18-cataclysm-dda 152.72MB files=10548 28s
+[ok] 17-project-alice 302.51MB files=1510 31s
+[ok] 08-dwarfcorp 432.48MB files=2364 44s
+[ok] 13-widelands 624.87MB files=25168 68s
+[ok] 14-space-station-14 323.49MB files=43024 70s
+[ok] 28-cultivation-world-sim 367.36MB files=3618 106s
+[clone] all done: ok=38 failed=0 total=38
+[clone] finished ok=38 failed=0

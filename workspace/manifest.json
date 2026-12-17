@@ -1,7 +1,7 @@
 {
   "project": "世界模拟与上帝模拟开源项目集群式深度调研",
   "created_at": "2026-12-17",
-  "updated_at": "2026-12-17T08:41:02.183Z",
+  "updated_at": "2026-12-17T08:42:54.745Z",
   "orchestrator": {
     "concurrency_min": 20,
     "concurrency_max": 32,
@@ -34,16 +34,97 @@
       "language_hint": "TypeScript/Three.js/React",
       "focus": "现代开源上帝模拟器：浮岛地形塑造、灾害（雨/闪电/龙卷风/陨石）、部落从石器到铁器时代（采集/建造/科技）、环境生成、生态演替、状态快照。重点提取：整体闭环架构、模拟循环、地形与生态演替、部落 AI 与时代演进、快照/序列化。",
       "local_path": "repos/01-ashfolk",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "9c92bb860cb06cebd125a020bc0b5e2b01a5e56f\u001f2026-12-09T09:43:43+02:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 18880
       },
-      "stats": null,
+      "stats": {
+        "bytes": 101083845,
+        "mb": 96.4,
+        "files": 1282,
+        "dirs": 83,
+        "top_ext": [
+          [
+            ".ts",
+            874
+          ],
+          [
+            ".webm",
+            129
+          ],
+          [
+            ".tsx",
+            116
+          ],
+          [
+            ".webp",
+            104
+          ],
+          [
+            ".md",
+            18
+          ],
+          [
+            ".png",
+            10
+          ],
+          [
+            ".json",
+            6
+          ],
+          [
+            ".yml",
+            6
+          ],
+          [
+            "(none)",
+            4
+          ],
+          [
+            ".mp4",
+            4
+          ],
+          [
+            ".jsonc",
+            1
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".html",
+            1
+          ],
+          [
+            ".css",
+            1
+          ],
+          [
+            ".ico",
+            1
+          ],
+          [
+            ".svg",
+            1
+          ],
+          [
+            ".webmanifest",
+            1
+          ],
+          [
+            ".jpg",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -66,16 +147,73 @@
       "language_hint": "Rust/Bevy ECS",
       "focus": "基于物理与地质学的行星地球化与上帝模拟（Steam Demo 开源）。重点提取：Bevy ECS 调度与系统集划分、行星气候/地质模型、生态与动物/文明模拟、渲染与模拟解耦、可复用 ECS 模式。",
       "local_path": "repos/02-gaia-maker",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "246ba31bf7f7e5341b865bf18e9fea175d04c0fb\u001f2026-06-24T17:20:20+09:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 2124
       },
-      "stats": null,
+      "stats": {
+        "bytes": 2490677,
+        "mb": 2.38,
+        "files": 309,
+        "dirs": 19,
+        "top_ext": [
+          [
+            ".png",
+            160
+          ],
+          [
+            ".rs",
+            74
+          ],
+          [
+            ".ron",
+            31
+          ],
+          [
+            ".toml",
+            18
+          ],
+          [
+            ".ogg",
+            17
+          ],
+          [
+            "(none)",
+            3
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".desktop",
+            1
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".gz",
+            1
+          ],
+          [
+            ".txt",
+            1
+          ],
+          [
+            ".yml",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -98,16 +236,97 @@
       "language_hint": "C#/Unity",
       "focus": "类地行星生成 + 人类种群繁衍、迁徙、扩张、文化/语言/历史演化（与 WorldBox 同为 Unity+C#）。重点提取：宏观人口迁移模型、文化分裂与语言演化、地图分层、性能与大规模代理抽象。",
       "local_path": "repos/03-worlds",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "ef2bba6880ba6319d38755150062fbfc2589ffa4\u001f2025-10-13T16:02:49-07:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 3733
       },
-      "stats": null,
+      "stats": {
+        "bytes": 17520430,
+        "mb": 16.71,
+        "files": 1326,
+        "dirs": 123,
+        "top_ext": [
+          [
+            ".meta",
+            632
+          ],
+          [
+            ".cs",
+            448
+          ],
+          [
+            ".json",
+            54
+          ],
+          [
+            ".png",
+            40
+          ],
+          [
+            ".prefab",
+            34
+          ],
+          [
+            ".md",
+            26
+          ],
+          [
+            ".asset",
+            26
+          ],
+          [
+            ".txt",
+            16
+          ],
+          [
+            ".mat",
+            11
+          ],
+          [
+            ".shader",
+            8
+          ],
+          [
+            "(none)",
+            5
+          ],
+          [
+            ".unity",
+            5
+          ],
+          [
+            ".settings",
+            3
+          ],
+          [
+            ".pdn",
+            3
+          ],
+          [
+            ".dwlt",
+            2
+          ],
+          [
+            ".exr",
+            2
+          ],
+          [
+            ".settings copy",
+            1
+          ],
+          [
+            ".log",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -130,16 +349,89 @@
       "language_hint": "Lua/LÖVE2D",
       "focus": "硬核地质气候模拟：板块构造、火山热点、水文侵蚀、气候推导生态基底。重点提取：板块/地形生成管线、气候模拟（风带/降水/温度）、水文与侵蚀算法、Lua 架构与数据组织、性能取舍。",
       "local_path": "repos/04-songs-of-foss",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "4c9f23e2568ca2f17892afa2c57b90fff11cd661\u001f2025-02-08T15:14:47+01:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 10730
       },
-      "stats": null,
+      "stats": {
+        "bytes": 54438448,
+        "mb": 51.92,
+        "files": 714,
+        "dirs": 71,
+        "top_ext": [
+          [
+            ".lua",
+            322
+          ],
+          [
+            ".png",
+            298
+          ],
+          [
+            ".wav",
+            65
+          ],
+          [
+            ".dll",
+            8
+          ],
+          [
+            ".txt",
+            4
+          ],
+          [
+            "(none)",
+            3
+          ],
+          [
+            ".bat",
+            2
+          ],
+          [
+            ".drawio",
+            2
+          ],
+          [
+            ".ico",
+            2
+          ],
+          [
+            ".exe",
+            2
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".sh",
+            1
+          ],
+          [
+            ".mp3",
+            1
+          ],
+          [
+            ".appimage",
+            1
+          ],
+          [
+            ".otf",
+            1
+          ],
+          [
+            ".png~",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -162,16 +454,97 @@
       "language_hint": "Zig",
       "focus": "致敬 SimEarth 的 3D 行星生态与文明演变沙盒（Zig）。重点提取：3D 球面网格/行星表示、生态与文明演变规则、Zig 高性能数据布局、模拟循环设计。",
       "local_path": "repos/05-stella-dei",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "006940ad6bf31d7d7dac9188d3bd8f26521268c2\u001f2024-11-08T21:16:38+01:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 18513
       },
-      "stats": null,
+      "stats": {
+        "bytes": 97160264,
+        "mb": 92.66,
+        "files": 527,
+        "dirs": 92,
+        "top_ext": [
+          [
+            ".h",
+            93
+          ],
+          [
+            ".hpp",
+            88
+          ],
+          [
+            ".cpp",
+            77
+          ],
+          [
+            ".c",
+            40
+          ],
+          [
+            ".zig",
+            33
+          ],
+          [
+            ".png",
+            25
+          ],
+          [
+            ".mk",
+            22
+          ],
+          [
+            "(none)",
+            20
+          ],
+          [
+            ".svg",
+            14
+          ],
+          [
+            ".jpg",
+            13
+          ],
+          [
+            ".txt",
+            8
+          ],
+          [
+            ".sln",
+            7
+          ],
+          [
+            ".vcxproj",
+            7
+          ],
+          [
+            ".filters",
+            7
+          ],
+          [
+            ".fs",
+            6
+          ],
+          [
+            ".vs",
+            6
+          ],
+          [
+            ".ttf",
+            6
+          ],
+          [
+            ".mp3",
+            6
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -194,16 +567,53 @@
       "language_hint": "Rust/Bevy",
       "focus": "Rust+Bevy 复刻 RimWorld 模拟逻辑。重点提取：地图生成、Think Trees 思考树、Jobs 与工作优先级调度、温度/光照/电网、健康与战斗、寻路、存档系统、Bevy 大规模模拟组织方式。",
       "local_path": "repos/06-rim-rs",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "b61b88f353b386bc8b4e58e0ab08f15f106a6273\u001f2026-10-08T17:57:32-07:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 1931
       },
-      "stats": null,
+      "stats": {
+        "bytes": 2962542,
+        "mb": 2.83,
+        "files": 194,
+        "dirs": 22,
+        "top_ext": [
+          [
+            ".rs",
+            173
+          ],
+          [
+            "(none)",
+            6
+          ],
+          [
+            ".toml",
+            6
+          ],
+          [
+            ".md",
+            6
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".sh",
+            1
+          ],
+          [
+            ".yml",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -226,16 +636,97 @@
       "language_hint": "C++/SDL2/OpenGL",
       "focus": "Steam 商业级开源《地下城守护者+矮人要塞+Roguelike》。重点提取：地牢挖掘与建造、生物特性/Buff/技能、敌对部落生态与 AI 小队行为、大地图征战、Z 层地图表示、存档与模组。",
       "local_path": "repos/07-keeperrl",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "95d2be4e97db2243210a71918e36a533ad94dcd1\u001f2025-10-27T20:49:58+01:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 4164
       },
-      "stats": null,
+      "stats": {
+        "bytes": 13200773,
+        "mb": 12.59,
+        "files": 938,
+        "dirs": 36,
+        "top_ext": [
+          [
+            ".h",
+            413
+          ],
+          [
+            ".cpp",
+            249
+          ],
+          [
+            ".txt",
+            101
+          ],
+          [
+            ".png",
+            75
+          ],
+          [
+            ".hpp",
+            47
+          ],
+          [
+            "(none)",
+            12
+          ],
+          [
+            ".sh",
+            8
+          ],
+          [
+            ".php",
+            7
+          ],
+          [
+            ".cmake",
+            5
+          ],
+          [
+            ".html",
+            3
+          ],
+          [
+            ".vdf",
+            3
+          ],
+          [
+            ".res",
+            2
+          ],
+          [
+            ".bat",
+            2
+          ],
+          [
+            ".ttf",
+            2
+          ],
+          [
+            ".ico",
+            1
+          ],
+          [
+            ".rc",
+            1
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".mm",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -258,16 +749,97 @@
       "language_hint": "C#/XNA-FNA",
       "focus": "3D 矮人殖民地游戏（受 DF 与 Minecraft 启发）。重点提取：3D 体素地形挖掘、矮人任务分配、殖民地经济/需求、渲染批处理、有限状态机/行为树 AI。",
       "local_path": "repos/08-dwarfcorp",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "45a1c39663fce226ea4b4b868f0a43a0570c877a\u001f2020-07-04T16:27:21-04:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 44009
       },
-      "stats": null,
+      "stats": {
+        "bytes": 453485946,
+        "mb": 432.48,
+        "files": 2364,
+        "dirs": 219,
+        "top_ext": [
+          [
+            ".cs",
+            1058
+          ],
+          [
+            ".json",
+            430
+          ],
+          [
+            ".png",
+            300
+          ],
+          [
+            ".wav",
+            291
+          ],
+          [
+            ".txt",
+            67
+          ],
+          [
+            ".dll",
+            37
+          ],
+          [
+            ".dylib",
+            15
+          ],
+          [
+            ".bmp",
+            13
+          ],
+          [
+            ".csproj",
+            11
+          ],
+          [
+            "(none)",
+            10
+          ],
+          [
+            ".config",
+            10
+          ],
+          [
+            ".md",
+            9
+          ],
+          [
+            ".so",
+            9
+          ],
+          [
+            ".conv",
+            9
+          ],
+          [
+            ".fx",
+            9
+          ],
+          [
+            ".0",
+            8
+          ],
+          [
+            ".vdf",
+            5
+          ],
+          [
+            ".mp3",
+            5
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -290,16 +862,97 @@
       "language_hint": "C++/libtcod",
       "focus": "经典开源类 DF 游戏，侧重宏观经济与军事调度，libtcod 样本。重点提取：经济/库存/生产链、军事调度、时间与任务队列、libtcod 集成与地图渲染、数据驱动定义。",
       "local_path": "repos/09-goblin-camp",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "20ab0f8af223a3e54a12964c15542ace65bfa1c7\u001f2026-08-09T19:25:30-05:00\u001fgrafted, HEAD -> dev, origin/dev, origin/HEAD",
+        "duration_ms": 9484
       },
-      "stats": null,
+      "stats": {
+        "bytes": 28829807,
+        "mb": 27.49,
+        "files": 445,
+        "dirs": 76,
+        "top_ext": [
+          [
+            ".hpp",
+            137
+          ],
+          [
+            ".cpp",
+            128
+          ],
+          [
+            ".c",
+            35
+          ],
+          [
+            ".h",
+            34
+          ],
+          [
+            ".txt",
+            29
+          ],
+          [
+            ".py",
+            16
+          ],
+          [
+            ".png",
+            14
+          ],
+          [
+            ".dat",
+            8
+          ],
+          [
+            "(none)",
+            5
+          ],
+          [
+            ".exe",
+            5
+          ],
+          [
+            ".dll",
+            4
+          ],
+          [
+            ".cs",
+            4
+          ],
+          [
+            ".md",
+            2
+          ],
+          [
+            ".config",
+            2
+          ],
+          [
+            ".html",
+            2
+          ],
+          [
+            ".rst",
+            2
+          ],
+          [
+            ".sln_in",
+            1
+          ],
+          [
+            ".filters_in",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -322,16 +975,97 @@
       "language_hint": "C#/Unity",
       "focus": "Quill18 发起的开源太空殖民地模拟教学经典。重点提取：房间气密性与气体扩散、JobQueue 任务队列、Lua Mod 支持、家具/电力/温度系统、教学式分层架构（与 OrderOfThePorcupine 分叉对比差异即可，不重复深挖）。",
       "local_path": "repos/10-project-porcupine",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "6625ffe769acc18a54168818a8c30de950e38167\u001f2017-11-19T21:34:09+11:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 9895
       },
-      "stats": null,
+      "stats": {
+        "bytes": 45727037,
+        "mb": 43.61,
+        "files": 1413,
+        "dirs": 147,
+        "top_ext": [
+          [
+            ".meta",
+            761
+          ],
+          [
+            ".cs",
+            253
+          ],
+          [
+            ".png",
+            104
+          ],
+          [
+            ".xml",
+            75
+          ],
+          [
+            ".prefab",
+            50
+          ],
+          [
+            ".ogg",
+            46
+          ],
+          [
+            ".ttf",
+            26
+          ],
+          [
+            ".asset",
+            15
+          ],
+          [
+            ".txt",
+            15
+          ],
+          [
+            ".lua",
+            13
+          ],
+          [
+            "(none)",
+            8
+          ],
+          [
+            ".dll",
+            8
+          ],
+          [
+            ".md",
+            6
+          ],
+          [
+            ".sh",
+            6
+          ],
+          [
+            ".mat",
+            6
+          ],
+          [
+            ".stylecop",
+            2
+          ],
+          [
+            ".unity",
+            2
+          ],
+          [
+            ".sav",
+            2
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -354,16 +1088,97 @@
       "language_hint": "C#/Unity",
       "focus": "社区接手维护分叉。重点：与 TeamPorcupine 原版相比新增/改进了哪些系统（diff 视角），继承到的有效设计；篇幅可较短但需给出 fork 差异清单。",
       "local_path": "repos/11-porcupine-fork",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "19792e9d458f20cabb971c4b60e8b349ea1130cf\u001f2025-01-02T15:00:00-06:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 15930
       },
-      "stats": null,
+      "stats": {
+        "bytes": 45942720,
+        "mb": 43.81,
+        "files": 1483,
+        "dirs": 153,
+        "top_ext": [
+          [
+            ".meta",
+            798
+          ],
+          [
+            ".cs",
+            266
+          ],
+          [
+            ".png",
+            103
+          ],
+          [
+            ".json",
+            73
+          ],
+          [
+            ".prefab",
+            50
+          ],
+          [
+            ".ogg",
+            46
+          ],
+          [
+            ".ttf",
+            26
+          ],
+          [
+            ".xml",
+            22
+          ],
+          [
+            ".txt",
+            15
+          ],
+          [
+            ".asset",
+            14
+          ],
+          [
+            ".lua",
+            13
+          ],
+          [
+            "(none)",
+            8
+          ],
+          [
+            ".dll",
+            8
+          ],
+          [
+            ".sh",
+            7
+          ],
+          [
+            ".mat",
+            7
+          ],
+          [
+            ".md",
+            6
+          ],
+          [
+            ".shader",
+            3
+          ],
+          [
+            ".stylecop",
+            2
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -386,16 +1201,97 @@
       "language_hint": "Java/libGDX",
       "focus": "自动化物流塔防 + 多人帧同步（确定性模拟）。重点提取：确定性模拟与网络同步、实体/组件（Entityc/Annotations 生成）、物流与生产链、电力网络、寻路与单位 AI、渲染优化、Mod/数据驱动。",
       "local_path": "repos/12-mindustry",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "19a0f40d44514f4802a8b79770456e7e32e34da0\u001f2026-11-18T14:30:03-05:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 22987
       },
-      "stats": null,
+      "stats": {
+        "bytes": 73132878,
+        "mb": 69.74,
+        "files": 4265,
+        "dirs": 278,
+        "top_ext": [
+          [
+            ".png",
+            2360
+          ],
+          [
+            ".java",
+            871
+          ],
+          [
+            ".json",
+            251
+          ],
+          [
+            ".ogg",
+            221
+          ],
+          [
+            ".msch",
+            210
+          ],
+          [
+            ".msav",
+            120
+          ],
+          [
+            ".txt",
+            54
+          ],
+          [
+            ".properties",
+            40
+          ],
+          [
+            ".frag",
+            29
+          ],
+          [
+            ".webp",
+            20
+          ],
+          [
+            ".vert",
+            12
+          ],
+          [
+            ".vdf",
+            11
+          ],
+          [
+            ".gradle",
+            10
+          ],
+          [
+            ".xml",
+            10
+          ],
+          [
+            "(none)",
+            9
+          ],
+          [
+            ".yml",
+            7
+          ],
+          [
+            ".svg",
+            7
+          ],
+          [
+            ".md",
+            5
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -418,16 +1314,97 @@
       "language_hint": "C++/SDL",
       "focus": "《工人物语 2》开源重制。重点提取：经济系统（旗-路-搬运工网络、生产链、库存）、部落 AI 与军事、寻路、地图/地形、脚本/数据驱动（Lua）、多人同步与重放、渲染。",
       "local_path": "repos/13-widelands",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "c8a9ea134ba99eda297cc38be7ef50e5a807e761\u001f2026-12-17T08:08:10Z\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 68315
       },
-      "stats": null,
+      "stats": {
+        "bytes": 655221012,
+        "mb": 624.87,
+        "files": 25168,
+        "dirs": 1673,
+        "top_ext": [
+          [
+            ".png",
+            17865
+          ],
+          [
+            ".lua",
+            2465
+          ],
+          [
+            ".po",
+            1671
+          ],
+          [
+            "(none)",
+            954
+          ],
+          [
+            ".h",
+            725
+          ],
+          [
+            ".cc",
+            695
+          ],
+          [
+            ".ogg",
+            148
+          ],
+          [
+            ".txt",
+            121
+          ],
+          [
+            ".json",
+            111
+          ],
+          [
+            ".py",
+            103
+          ],
+          [
+            ".c",
+            34
+          ],
+          [
+            ".pot",
+            33
+          ],
+          [
+            ".jpg",
+            32
+          ],
+          [
+            ".ttf",
+            27
+          ],
+          [
+            ".sh",
+            17
+          ],
+          [
+            ".cmake",
+            17
+          ],
+          [
+            ".rst",
+            17
+          ],
+          [
+            ".yaml",
+            13
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -450,16 +1427,97 @@
       "language_hint": "C#/Robust Toolbox",
       "focus": "硬核多人空间站模拟神作（SS13 现代重制）。重点提取：ECS + 定向事件总线（Directed Events）如何让数百系统解耦、组件/系统生命周期、网格与物理、大气/化学/电网/人体器官/机械系统、预测/网络同步、YAML 原型数据与本地化。",
       "local_path": "repos/14-space-station-14",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "e283f8c306a0e4a610d14007e46834db434040ff\u001f2026-12-17T08:07:00Z\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 69804
       },
-      "stats": null,
+      "stats": {
+        "bytes": 339203494,
+        "mb": 323.49,
+        "files": 43024,
+        "dirs": 6723,
+        "top_ext": [
+          [
+            ".png",
+            25201
+          ],
+          [
+            ".cs",
+            8208
+          ],
+          [
+            ".json",
+            3249
+          ],
+          [
+            ".yml",
+            2796
+          ],
+          [
+            ".ogg",
+            1343
+          ],
+          [
+            ".ftl",
+            1250
+          ],
+          [
+            ".xaml",
+            380
+          ],
+          [
+            ".xml",
+            207
+          ],
+          [
+            ".svg",
+            169
+          ],
+          [
+            ".swsl",
+            34
+          ],
+          [
+            ".txt",
+            23
+          ],
+          [
+            ".toml",
+            23
+          ],
+          [
+            ".py",
+            17
+          ],
+          [
+            ".ttf",
+            16
+          ],
+          [
+            ".csproj",
+            16
+          ],
+          [
+            "(none)",
+            14
+          ],
+          [
+            ".webp",
+            13
+          ],
+          [
+            ".ps1",
+            8
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -482,16 +1540,97 @@
       "language_hint": "Docs/Docusaurus",
       "focus": "官方文档源码。重点提取：ECS 架构章节、Robust Toolbox 工具链、原型/本地化/网络/内容贡献规范中体现的设计哲学与约定（配合 14-space-station-14 阅读）。",
       "local_path": "repos/15-ss14-docs",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "e2497422b85f3e6f648234dd17439622642818ff\u001f2026-12-14T16:23:04-08:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 11562
       },
-      "stats": null,
+      "stats": {
+        "bytes": 35469703,
+        "mb": 33.83,
+        "files": 611,
+        "dirs": 151,
+        "top_ext": [
+          [
+            ".md",
+            341
+          ],
+          [
+            ".png",
+            219
+          ],
+          [
+            "(none)",
+            14
+          ],
+          [
+            ".yml",
+            7
+          ],
+          [
+            ".css",
+            5
+          ],
+          [
+            ".gif",
+            5
+          ],
+          [
+            ".js",
+            4
+          ],
+          [
+            ".jpg",
+            3
+          ],
+          [
+            ".nix",
+            2
+          ],
+          [
+            ".py",
+            2
+          ],
+          [
+            ".scss",
+            2
+          ],
+          [
+            ".toml",
+            1
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".hbs",
+            1
+          ],
+          [
+            ".map",
+            1
+          ],
+          [
+            ".svg",
+            1
+          ],
+          [
+            ".xml",
+            1
+          ],
+          [
+            ".json",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -514,16 +1653,97 @@
       "language_hint": "Rust/ECS",
       "focus": "受 DF/Cube World 启发的开源体素开放世界 RPG。重点提取：worldsim（地形侵蚀、河流道路）、rtsim（Real-Time Simulation 后台商队贸易/经济供需/NPC/历史）、economy 模块、chunk 加载、ECS 与事件、网络同步。",
       "local_path": "repos/16-veloren",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "d193e7ddfbada636fdba36e3c854a58d77318f66\u001f2026-12-16T20:13:05Z\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 26160
       },
-      "stats": null,
+      "stats": {
+        "bytes": 27940405,
+        "mb": 26.65,
+        "files": 11850,
+        "dirs": 1999,
+        "top_ext": [
+          [
+            ".vox",
+            4753
+          ],
+          [
+            ".ron",
+            2859
+          ],
+          [
+            ".ftl",
+            1342
+          ],
+          [
+            ".rs",
+            1026
+          ],
+          [
+            ".png",
+            898
+          ],
+          [
+            ".ogg",
+            645
+          ],
+          [
+            ".sql",
+            71
+          ],
+          [
+            ".glsl",
+            67
+          ],
+          [
+            ".jpg",
+            42
+          ],
+          [
+            ".toml",
+            33
+          ],
+          [
+            ".obj",
+            26
+          ],
+          [
+            "(none)",
+            15
+          ],
+          [
+            ".ttf",
+            13
+          ],
+          [
+            ".sh",
+            13
+          ],
+          [
+            ".txt",
+            9
+          ],
+          [
+            ".yml",
+            8
+          ],
+          [
+            ".md",
+            8
+          ],
+          [
+            ".lock",
+            4
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -546,16 +1766,97 @@
       "language_hint": "C++",
       "focus": "《维多利亚 2》开源引擎重写。重点提取：全球动态市场、商品供需、货币流通、POP 人口与政治倾向演进、经济 tick 数据导向设计、多线程/性能（SoA 数据布局）、docs/rules.md 规则文档。",
       "local_path": "repos/17-project-alice",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "54f1003e2720ecd09144eccc2465008f06bf4e78\u001f2026-12-13T16:58:12-08:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 31400
       },
-      "stats": null,
+      "stats": {
+        "bytes": 317209752,
+        "mb": 302.51,
+        "files": 1510,
+        "dirs": 137,
+        "top_ext": [
+          [
+            ".png",
+            306
+          ],
+          [
+            ".hpp",
+            259
+          ],
+          [
+            ".cpp",
+            191
+          ],
+          [
+            ".h",
+            139
+          ],
+          [
+            ".md",
+            127
+          ],
+          [
+            ".csv",
+            110
+          ],
+          [
+            ".txt",
+            61
+          ],
+          [
+            ".svg",
+            60
+          ],
+          [
+            ".c",
+            52
+          ],
+          [
+            ".asvg",
+            41
+          ],
+          [
+            ".glsl",
+            34
+          ],
+          [
+            ".dds",
+            29
+          ],
+          [
+            ".wav",
+            27
+          ],
+          [
+            ".aui",
+            16
+          ],
+          [
+            ".ttf",
+            11
+          ],
+          [
+            "(none)",
+            7
+          ],
+          [
+            ".lua",
+            7
+          ],
+          [
+            ".def",
+            6
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -578,16 +1879,97 @@
       "language_hint": "C++/JSON",
       "focus": "开源界模拟细节最恐怖的末日生存沙盒。重点提取：非 ECS 下靠庞大 JSON 数据驱动撑起规则引擎、载具拼装、多 Z 轴建筑、身体部位温度、生态模拟、物品/制造/战斗/UI 架构、性能优化（submap、活性区、刷新）。",
       "local_path": "repos/18-cataclysm-dda",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "45f787bc50ace164ddb579be5caafea398881d56\u001f2026-12-16T20:34:42-06:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 28101
       },
-      "stats": null,
+      "stats": {
+        "bytes": 160138242,
+        "mb": 152.72,
+        "files": 10548,
+        "dirs": 1099,
+        "top_ext": [
+          [
+            ".json",
+            6803
+          ],
+          [
+            ".gz",
+            1337
+          ],
+          [
+            ".cpp",
+            852
+          ],
+          [
+            ".h",
+            767
+          ],
+          [
+            ".py",
+            179
+          ],
+          [
+            ".md",
+            165
+          ],
+          [
+            ".png",
+            74
+          ],
+          [
+            "(none)",
+            44
+          ],
+          [
+            ".yml",
+            42
+          ],
+          [
+            ".txt",
+            30
+          ],
+          [
+            ".sh",
+            30
+          ],
+          [
+            ".c",
+            27
+          ],
+          [
+            ".xml",
+            25
+          ],
+          [
+            ".cmake",
+            15
+          ],
+          [
+            ".vcxproj",
+            11
+          ],
+          [
+            ".frag",
+            11
+          ],
+          [
+            ".cc",
+            8
+          ],
+          [
+            ".in",
+            7
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -610,16 +1992,93 @@
       "language_hint": "Rust/Actor/Web UI",
       "focus": "Actor 并发模型的开源城市模拟。重点提取：Actor 消息传递与并行扩展、百万级个体微观模拟的抽象（分批/聚合/LOD）、程序化建筑生成、确定性/回放、与 ECS 的对比。",
       "local_path": "repos/19-citybound",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "817de551d2bc96c90d0b7c74af4872454f42b44c\u001f2020-11-20T19:39:03+01:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 2421
       },
-      "stats": null,
+      "stats": {
+        "bytes": 1817701,
+        "mb": 1.73,
+        "files": 212,
+        "dirs": 75,
+        "top_ext": [
+          [
+            ".rs",
+            124
+          ],
+          [
+            ".png",
+            18
+          ],
+          [
+            ".js",
+            17
+          ],
+          [
+            ".tsx",
+            13
+          ],
+          [
+            ".toml",
+            8
+          ],
+          [
+            ".json",
+            8
+          ],
+          [
+            ".yml",
+            4
+          ],
+          [
+            ".txt",
+            4
+          ],
+          [
+            "(none)",
+            3
+          ],
+          [
+            ".woff",
+            3
+          ],
+          [
+            ".lock",
+            2
+          ],
+          [
+            ".md",
+            2
+          ],
+          [
+            ".ts",
+            2
+          ],
+          [
+            ".ini",
+            1
+          ],
+          [
+            ".yaml",
+            1
+          ],
+          [
+            ".html",
+            1
+          ],
+          [
+            ".less",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -642,16 +2101,97 @@
       "language_hint": "C++/SDL",
       "focus": "物理元素沙盒鼻祖。重点提取：气压/气流速度、热传导、化学反应、核裂变、粒子网格数据结构与更新顺序、GPU/多线程/优化的演进、元素属性表与数据驱动、UI 与模拟分离。",
       "local_path": "repos/20-powder-toy",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "b3e723a7ad4d21e89c3632305d8d16bc5f3512d5\u001f2026-12-11T12:23:19+01:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 2978
       },
-      "stats": null,
+      "stats": {
+        "bytes": 3439971,
+        "mb": 3.28,
+        "files": 859,
+        "dirs": 52,
+        "top_ext": [
+          [
+            ".cpp",
+            429
+          ],
+          [
+            ".h",
+            272
+          ],
+          [
+            ".build",
+            47
+          ],
+          [
+            ".wrap",
+            36
+          ],
+          [
+            ".py",
+            12
+          ],
+          [
+            ".ini",
+            12
+          ],
+          [
+            ".png",
+            10
+          ],
+          [
+            ".sh",
+            8
+          ],
+          [
+            ".xml",
+            7
+          ],
+          [
+            "(none)",
+            6
+          ],
+          [
+            ".txt",
+            3
+          ],
+          [
+            ".md",
+            3
+          ],
+          [
+            ".svg",
+            2
+          ],
+          [
+            ".ico",
+            2
+          ],
+          [
+            ".lua",
+            1
+          ],
+          [
+            ".mm",
+            1
+          ],
+          [
+            ".json",
+            1
+          ],
+          [
+            ".bz2",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -674,16 +2214,97 @@
       "language_hint": "Rust/WASM/WebGL",
       "focus": "现代 Rust 落沙元胞自动机（WASM + WebGL）。重点提取：精简的 CA 规则表示、Rust→WASM 边界、WebGL 渲染、模拟循环与分块、可借鉴的极简设计。",
       "local_path": "repos/21-sandspiel",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "9936e06b07a583aedfba9589c0cead2917f405fb\u001f2026-09-09T22:40:41-04:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 2241
       },
-      "stats": null,
+      "stats": {
+        "bytes": 2725830,
+        "mb": 2.6,
+        "files": 108,
+        "dirs": 10,
+        "top_ext": [
+          [
+            ".js",
+            26
+          ],
+          [
+            ".png",
+            23
+          ],
+          [
+            ".glsl",
+            14
+          ],
+          [
+            ".json",
+            8
+          ],
+          [
+            "(none)",
+            7
+          ],
+          [
+            ".ts",
+            4
+          ],
+          [
+            ".rs",
+            4
+          ],
+          [
+            ".otf",
+            3
+          ],
+          [
+            ".rules",
+            2
+          ],
+          [
+            ".html",
+            2
+          ],
+          [
+            ".md",
+            2
+          ],
+          [
+            ".toml",
+            2
+          ],
+          [
+            ".svg",
+            2
+          ],
+          [
+            ".yaml",
+            1
+          ],
+          [
+            ".postgres",
+            1
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".css",
+            1
+          ],
+          [
+            ".txt",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -706,16 +2327,77 @@
       "language_hint": "Rust/WebGL/GPU",
       "focus": "GPU Shader Block-Cellular Automata 海量粒子模拟。重点提取：块元胞自动机算法、GPU 并行更新策略（ping-pong、neighborhood 读取）、边界/冲突处理、WebGL 实现细节与局限。",
       "local_path": "repos/22-sands-of-rust",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "5a9fbbec71d1cb4f855ab7413b49dee588ed5bf8\u001f2022-04-20T10:34:29+09:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 2737
       },
-      "stats": null,
+      "stats": {
+        "bytes": 2513471,
+        "mb": 2.4,
+        "files": 27,
+        "dirs": 4,
+        "top_ext": [
+          [
+            ".js",
+            6
+          ],
+          [
+            ".rs",
+            4
+          ],
+          [
+            "(none)",
+            3
+          ],
+          [
+            ".frag",
+            3
+          ],
+          [
+            ".html",
+            2
+          ],
+          [
+            ".svg",
+            2
+          ],
+          [
+            ".toml",
+            1
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".json",
+            1
+          ],
+          [
+            ".vert",
+            1
+          ],
+          [
+            ".wasm",
+            1
+          ],
+          [
+            ".gif",
+            1
+          ],
+          [
+            ".png",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -738,16 +2420,97 @@
       "language_hint": "C#/Godot 4",
       "focus": "开源《孢子》精神续作。重点提取：单细胞代谢模拟、多细胞演化、Auto-Evo 自动进化与生态位竞争、规范 C# 架构/文档、模拟-表现分离、可测试性。",
       "local_path": "repos/23-thrive",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "7e8722702d5be6afd0a8746c1bb76f99085747ae\u001f2026-12-17T10:29:02+02:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 17038
       },
-      "stats": null,
+      "stats": {
+        "bytes": 54014891,
+        "mb": 51.51,
+        "files": 8188,
+        "dirs": 444,
+        "top_ext": [
+          [
+            ".uid",
+            1669
+          ],
+          [
+            ".cs",
+            1381
+          ],
+          [
+            ".hpp",
+            1311
+          ],
+          [
+            ".import",
+            1212
+          ],
+          [
+            ".png",
+            870
+          ],
+          [
+            ".tscn",
+            452
+          ],
+          [
+            ".gd",
+            234
+          ],
+          [
+            ".svg",
+            163
+          ],
+          [
+            ".h",
+            149
+          ],
+          [
+            ".tres",
+            106
+          ],
+          [
+            ".shape",
+            86
+          ],
+          [
+            ".ogg",
+            64
+          ],
+          [
+            ".mesh",
+            64
+          ],
+          [
+            ".po",
+            52
+          ],
+          [
+            ".ttf",
+            49
+          ],
+          [
+            ".glb",
+            39
+          ],
+          [
+            ".txt",
+            38
+          ],
+          [
+            ".json",
+            37
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -770,16 +2533,97 @@
       "language_hint": "C++/CUDA/Vulkan",
       "focus": "GPU 人工生命模拟器：数百万粒子软体细胞、神经网络控制器与捕食演化。重点提取：GPU 数据结构与内存布局、细胞物理/信号传播/神经控制、演化与繁殖、高并发 GPU 计算模式、Vulkan 渲染互操作。",
       "local_path": "repos/24-alien",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "e3b95be987afcb55eebcf9e06156f2adf1a7d92e\u001f2026-12-16T20:46:07+01:00\u001fgrafted, HEAD -> develop, origin/develop, origin/HEAD",
+        "duration_ms": 6497
       },
-      "stats": null,
+      "stats": {
+        "bytes": 14204276,
+        "mb": 13.55,
+        "files": 1051,
+        "dirs": 60,
+        "top_ext": [
+          [
+            ".h",
+            457
+          ],
+          [
+            ".cpp",
+            350
+          ],
+          [
+            ".cuh",
+            84
+          ],
+          [
+            ".png",
+            36
+          ],
+          [
+            ".txt",
+            33
+          ],
+          [
+            ".md",
+            29
+          ],
+          [
+            ".cu",
+            29
+          ],
+          [
+            ".py",
+            6
+          ],
+          [
+            ".yml",
+            6
+          ],
+          [
+            "(none)",
+            5
+          ],
+          [
+            ".jpg",
+            3
+          ],
+          [
+            ".bat",
+            2
+          ],
+          [
+            ".json",
+            2
+          ],
+          [
+            ".ico",
+            2
+          ],
+          [
+            ".html",
+            1
+          ],
+          [
+            ".in",
+            1
+          ],
+          [
+            ".crt",
+            1
+          ],
+          [
+            ".iss",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -802,16 +2646,97 @@
       "language_hint": "JS/TS",
       "focus": "开源奇幻世界生成器。重点提取：Voronoi 多边形网格与板块、降水/生物群系、国家领土演化、文化/宗教、贸易路线、城市布局、命名生成、交互编辑与性能（大规模 SVG/Canvas）。",
       "local_path": "repos/25-fantasy-map-generator",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "65c74ff299b54c144b6aa0b4d66ac37285fd8abc\u001f2026-12-12T13:13:40+01:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 15294
       },
-      "stats": null,
+      "stats": {
+        "bytes": 82974984,
+        "mb": 79.13,
+        "files": 1984,
+        "dirs": 179,
+        "top_ext": [
+          [
+            ".ts",
+            875
+          ],
+          [
+            ".svg",
+            635
+          ],
+          [
+            ".md",
+            171
+          ],
+          [
+            ".jpg",
+            82
+          ],
+          [
+            ".png",
+            77
+          ],
+          [
+            ".json",
+            53
+          ],
+          [
+            ".mjs",
+            28
+          ],
+          [
+            ".yml",
+            15
+          ],
+          [
+            ".avif",
+            15
+          ],
+          [
+            ".jpeg",
+            6
+          ],
+          [
+            ".js",
+            5
+          ],
+          [
+            "(none)",
+            4
+          ],
+          [
+            ".map",
+            4
+          ],
+          [
+            ".css",
+            4
+          ],
+          [
+            ".nix",
+            2
+          ],
+          [
+            ".html",
+            2
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".toml",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -834,16 +2759,93 @@
       "language_hint": "Python",
       "focus": "基于科学模型的行星生成。重点提取：板块碰撞、雨影效应、侵蚀、Holdridge 生命带、生成管线与可插拔步骤、算法公式与参数、Python 性能权衡。",
       "local_path": "repos/26-worldengine",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "3b9113ecfad884cab4b32081d138a15e6262ada8\u001f2026-11-16T21:16:55+01:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 1815
       },
-      "stats": null,
+      "stats": {
+        "bytes": 638476,
+        "mb": 0.61,
+        "files": 80,
+        "dirs": 14,
+        "top_ext": [
+          [
+            ".py",
+            49
+          ],
+          [
+            ".rst",
+            7
+          ],
+          [
+            "(none)",
+            5
+          ],
+          [
+            ".md",
+            3
+          ],
+          [
+            ".sh",
+            3
+          ],
+          [
+            ".yml",
+            2
+          ],
+          [
+            ".yaml",
+            1
+          ],
+          [
+            ".scm",
+            1
+          ],
+          [
+            ".txt",
+            1
+          ],
+          [
+            ".in",
+            1
+          ],
+          [
+            ".toml",
+            1
+          ],
+          [
+            ".cfg",
+            1
+          ],
+          [
+            ".ini",
+            1
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".proto",
+            1
+          ],
+          [
+            ".bat",
+            1
+          ],
+          [
+            ".html",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -866,16 +2868,85 @@
       "language_hint": "Python",
       "focus": "借鉴 DF/RimWorld/CK/WorldBox 的社会模拟与涌现叙事框架。重点提取：低保真高速模拟（数百年聚落史）、角色恋爱/职业/背叛/家族遗产、目标/日程/记忆/关系/社会规则、故事查询与筛选（story sifting）、数据驱动内容。",
       "local_path": "repos/27-neighborly",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "1303cee0b8c404b1e3cf439e5c1a4b74d5e4ffe3\u001f2026-04-07T17:21:49-04:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 1969
       },
-      "stats": null,
+      "stats": {
+        "bytes": 1092408,
+        "mb": 1.04,
+        "files": 125,
+        "dirs": 19,
+        "top_ext": [
+          [
+            ".py",
+            68
+          ],
+          [
+            ".rst",
+            23
+          ],
+          [
+            ".json",
+            14
+          ],
+          [
+            ".md",
+            5
+          ],
+          [
+            "(none)",
+            4
+          ],
+          [
+            ".ipynb",
+            2
+          ],
+          [
+            ".yaml",
+            1
+          ],
+          [
+            ".bib",
+            1
+          ],
+          [
+            ".in",
+            1
+          ],
+          [
+            ".toml",
+            1
+          ],
+          [
+            ".typed",
+            1
+          ],
+          [
+            ".bat",
+            1
+          ],
+          [
+            ".txt",
+            1
+          ],
+          [
+            ".ico",
+            1
+          ],
+          [
+            ".png",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -898,16 +2969,97 @@
       "language_hint": "Python/LLM/RAG",
       "focus": "基于 AI Agent 工作流的动态修仙世界模拟器。重点提取：LLM Agent 架构、状态/记忆/事件驱动、工作流编排、世界规则与 LLM 分工、成本/一致性/防幻觉控制。",
       "local_path": "repos/28-cultivation-world-sim",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "471fe745e7c3d582048d647257c74ae566cd235f\u001f2026-08-16T19:21:30+08:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 105769
       },
-      "stats": null,
+      "stats": {
+        "bytes": 385200405,
+        "mb": 367.36,
+        "files": 3618,
+        "dirs": 423,
+        "top_ext": [
+          [
+            ".png",
+            1601
+          ],
+          [
+            ".py",
+            602
+          ],
+          [
+            ".po",
+            534
+          ],
+          [
+            ".ts",
+            194
+          ],
+          [
+            ".txt",
+            176
+          ],
+          [
+            ".json",
+            90
+          ],
+          [
+            ".vue",
+            85
+          ],
+          [
+            ".md",
+            76
+          ],
+          [
+            ".csv",
+            61
+          ],
+          [
+            ".svg",
+            56
+          ],
+          [
+            ".jpg",
+            48
+          ],
+          [
+            ".mdc",
+            20
+          ],
+          [
+            ".mo",
+            18
+          ],
+          [
+            ".ps1",
+            11
+          ],
+          [
+            "(none)",
+            6
+          ],
+          [
+            ".example",
+            6
+          ],
+          [
+            ".mp3",
+            5
+          ],
+          [
+            ".yml",
+            4
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -930,16 +3082,85 @@
       "language_hint": "Python/LLM",
       "focus": "基于本地/API 大模型的开源历史与地缘模拟器。重点提取：LLM 驱动的地缘/历史推演架构、状态表示、智能体决策与约束、输出解析与一致性维护。",
       "local_path": "repos/29-phos",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "f0aaa4b746b38f3ee187171d57934e832340fbcb\u001f2026-07-05T21:00:48+02:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 2664
       },
-      "stats": null,
+      "stats": {
+        "bytes": 4849519,
+        "mb": 4.62,
+        "files": 79,
+        "dirs": 28,
+        "top_ext": [
+          [
+            ".py",
+            27
+          ],
+          [
+            ".json",
+            16
+          ],
+          [
+            ".tsx",
+            12
+          ],
+          [
+            ".ts",
+            6
+          ],
+          [
+            "(none)",
+            5
+          ],
+          [
+            ".js",
+            2
+          ],
+          [
+            ".jpeg",
+            2
+          ],
+          [
+            ".jpg",
+            2
+          ],
+          [
+            ".yml",
+            1
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".html",
+            1
+          ],
+          [
+            ".conf",
+            1
+          ],
+          [
+            ".css",
+            1
+          ],
+          [
+            ".example",
+            1
+          ],
+          [
+            ".txt",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -962,16 +3183,53 @@
       "language_hint": "Python/LLM",
       "focus": "基于 LLM 的极简文字上帝模拟。重点提取：极简事件生成循环、提示词与状态组织、可借鉴的轻量原型设计（简短即可）。",
       "local_path": "repos/30-worldbox-llm",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "3d3c6916ea2a7ebdbaaaee5d90b145fe888ac742\u001f2026-08-29T14:44:55Z\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 1952
       },
-      "stats": null,
+      "stats": {
+        "bytes": 859561,
+        "mb": 0.82,
+        "files": 13,
+        "dirs": 4,
+        "top_ext": [
+          [
+            ".png",
+            4
+          ],
+          [
+            "(none)",
+            2
+          ],
+          [
+            ".json",
+            2
+          ],
+          [
+            ".js",
+            2
+          ],
+          [
+            ".example",
+            1
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".html",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -994,16 +3252,69 @@
       "language_hint": "C#/Unity/BepInEx",
       "focus": "WorldBox 社区 Mod 加载器。重点提取：Mod 加载与 Harmony 补丁机制、对 WorldBox 内部类/字段/行为的反射与钩子、游戏生命周期注入点、Mod 生态约定（NeoModLoader 如何透明化 WorldBox 内部架构）。",
       "local_path": "repos/31-neomodloader",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "b7f41407ebf30080ccc17cd2c722a3ebdd254a6e\u001f2026-12-12T08:58:42+08:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 6557
       },
-      "stats": null,
+      "stats": {
+        "bytes": 32577234,
+        "mb": 31.07,
+        "files": 283,
+        "dirs": 37,
+        "top_ext": [
+          [
+            ".cs",
+            170
+          ],
+          [
+            ".dll",
+            47
+          ],
+          [
+            ".json",
+            39
+          ],
+          [
+            ".png",
+            14
+          ],
+          [
+            "(none)",
+            3
+          ],
+          [
+            ".ps1",
+            2
+          ],
+          [
+            ".sh",
+            2
+          ],
+          [
+            ".md",
+            2
+          ],
+          [
+            ".yaml",
+            2
+          ],
+          [
+            ".csproj",
+            1
+          ],
+          [
+            ".yml",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -1026,16 +3337,93 @@
       "language_hint": "C#/MCP/Reflection",
       "focus": "通过反射访问 WorldBox 内部对象的 MCP 工具，含 docs/game-api-notes.md（WorldTile、Actor、Kingdom、Power、模拟速度等）。重点提取：docs/game-api-notes.md 全文精华、WorldBox 内部对象模型/分层/模拟速度/世界尺寸限制、反射桥接设计。",
       "local_path": "repos/32-worldbox-mcp",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "e98d4f7062eb6fe21b590108de6c4545aa158f19\u001f2026-09-06T16:46:11+02:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 2251
       },
-      "stats": null,
+      "stats": {
+        "bytes": 1275895,
+        "mb": 1.22,
+        "files": 187,
+        "dirs": 36,
+        "top_ext": [
+          [
+            ".cs",
+            85
+          ],
+          [
+            ".md",
+            32
+          ],
+          [
+            ".py",
+            28
+          ],
+          [
+            ".json",
+            11
+          ],
+          [
+            ".yml",
+            9
+          ],
+          [
+            "(none)",
+            5
+          ],
+          [
+            ".ps1",
+            3
+          ],
+          [
+            ".yaml",
+            2
+          ],
+          [
+            ".toml",
+            2
+          ],
+          [
+            ".props",
+            2
+          ],
+          [
+            ".csproj",
+            2
+          ],
+          [
+            ".lock",
+            1
+          ],
+          [
+            ".typed",
+            1
+          ],
+          [
+            ".sh",
+            1
+          ],
+          [
+            ".config",
+            1
+          ],
+          [
+            ".sln",
+            1
+          ],
+          [
+            ".txt",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -1058,16 +3446,57 @@
       "language_hint": "C#/Unity",
       "focus": "WorldBox 大型东方王朝政治模拟重构 Mod。重点提取：在 WorldBox 现有内核上如何扩展政治/王朝/战争规则、数据存储、与原生系统的耦合/解耦手法、性能考量、发布内容是否完整。",
       "local_path": "repos/33-zhulu-rebuild",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "c87ee69458bbe8b018eb5c71d50ae138d6a3dd69\u001f2026-10-24T19:35:33+08:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 2866
       },
-      "stats": null,
+      "stats": {
+        "bytes": 3483593,
+        "mb": 3.32,
+        "files": 352,
+        "dirs": 36,
+        "top_ext": [
+          [
+            ".cs",
+            175
+          ],
+          [
+            ".png",
+            159
+          ],
+          [
+            ".json",
+            11
+          ],
+          [
+            ".csproj",
+            3
+          ],
+          [
+            "(none)",
+            1
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".txt",
+            1
+          ],
+          [
+            ".html",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -1090,16 +3519,97 @@
       "language_hint": "C#/Unity/Network",
       "focus": "WorldBox 实时联机 Mod。重点提取：联机架构（谁做主机、状态同步/命令同步）、WorldBox 模拟状态的序列化与增量同步、冲突处理、延迟与一致性、可复用的联机经验。",
       "local_path": "repos/34-worldbox-multiplayer",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "547be84133d7c5d1329a7b421eb1c0688b260817\u001f2026-11-11T17:53:52+08:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 2921
       },
-      "stats": null,
+      "stats": {
+        "bytes": 5308827,
+        "mb": 5.06,
+        "files": 202,
+        "dirs": 36,
+        "top_ext": [
+          [
+            ".cs",
+            89
+          ],
+          [
+            ".meta",
+            37
+          ],
+          [
+            ".png",
+            20
+          ],
+          [
+            ".md",
+            18
+          ],
+          [
+            ".json",
+            6
+          ],
+          [
+            "(none)",
+            4
+          ],
+          [
+            ".sh",
+            4
+          ],
+          [
+            ".csproj",
+            4
+          ],
+          [
+            ".yml",
+            3
+          ],
+          [
+            ".py",
+            2
+          ],
+          [
+            ".ico",
+            2
+          ],
+          [
+            ".css",
+            2
+          ],
+          [
+            ".js",
+            2
+          ],
+          [
+            ".html",
+            2
+          ],
+          [
+            ".xaml",
+            2
+          ],
+          [
+            ".slnx",
+            1
+          ],
+          [
+            ".woff2",
+            1
+          ],
+          [
+            ".xml",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -1122,16 +3632,97 @@
       "language_hint": "C++/Lua",
       "focus": "矮人要塞开源内存钩子与插件工具集。重点提取：插件体系（C++ 核心 + Lua 脚本）、对 DF 内部数据的访问模式、事件/回调注入、DF 模拟的观察窗口（单位/地图/工作/建筑/历史）、对理解 DF 架构的价值。",
       "local_path": "repos/35-dfhack",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "1f5f5ba112b2c5ef218a3d62c789adb16f88541e\u001f2026-12-16T13:19:52-06:00\u001fgrafted, HEAD -> develop, origin/develop, origin/HEAD",
+        "duration_ms": 4069
       },
-      "stats": null,
+      "stats": {
+        "bytes": 14636001,
+        "mb": 13.96,
+        "files": 1372,
+        "dirs": 137,
+        "top_ext": [
+          [
+            ".lua",
+            239
+          ],
+          [
+            ".cpp",
+            232
+          ],
+          [
+            ".h",
+            212
+          ],
+          [
+            ".rst",
+            162
+          ],
+          [
+            ".dfstock",
+            100
+          ],
+          [
+            ".cc",
+            54
+          ],
+          [
+            ".png",
+            53
+          ],
+          [
+            "(none)",
+            50
+          ],
+          [
+            ".csv",
+            50
+          ],
+          [
+            ".txt",
+            39
+          ],
+          [
+            ".c",
+            35
+          ],
+          [
+            ".inc",
+            22
+          ],
+          [
+            ".init",
+            17
+          ],
+          [
+            ".py",
+            16
+          ],
+          [
+            ".yml",
+            14
+          ],
+          [
+            ".bat",
+            12
+          ],
+          [
+            ".json",
+            10
+          ],
+          [
+            ".proto",
+            10
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -1154,16 +3745,85 @@
       "language_hint": "XML/Perl",
       "focus": "DF 底层数据结构逆向定义的完整描述。重点提取：DF 核心结构体组织（world、unit、item、building、map block/tile、history、entity、region）、内存布局与容器设计、字段语义、对自研模拟数据模型的启示。不许反编译或运行游戏本体，只读仓库内定义与文档。",
       "local_path": "repos/36-df-structures",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "0e507d949bb85b7a207b6f30d0933d5386d35d2e\u001f2026-12-16T12:08:11-06:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 1882
       },
-      "stats": null,
+      "stats": {
+        "bytes": 4478811,
+        "mb": 4.27,
+        "files": 166,
+        "dirs": 3,
+        "top_ext": [
+          [
+            ".xml",
+            130
+          ],
+          [
+            ".pl",
+            7
+          ],
+          [
+            ".pm",
+            5
+          ],
+          [
+            ".yml",
+            4
+          ],
+          [
+            ".txt",
+            3
+          ],
+          [
+            ".sh",
+            3
+          ],
+          [
+            ".py",
+            3
+          ],
+          [
+            "(none)",
+            2
+          ],
+          [
+            ".xslt",
+            2
+          ],
+          [
+            ".in",
+            2
+          ],
+          [
+            ".yaml",
+            1
+          ],
+          [
+            ".xsd",
+            1
+          ],
+          [
+            ".xml-empty",
+            1
+          ],
+          [
+            ".md",
+            1
+          ],
+          [
+            ".rst",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -1186,16 +3846,29 @@
       "language_hint": "Markdown/Link collection",
       "focus": "程序化生成与世界模拟资料合集。重点提取：链接分类与高价值资料清单（Red Blob Games、Here Dragons Abound、Tarn Adams 模拟原则、Metadata-driven RAWs、抽象层级、Story Sifting 等）的要点摘要，标注值得深读的条目；可适当 WebFetch 抓取 3-6 篇关键外部文章补充要点。",
       "local_path": "repos/37-procgen-links",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "f2e42dd9b561129be1516522cbc9cb88bf8fc125\u001f2026-03-08T20:30:17+01:00\u001fgrafted, HEAD -> main, origin/main, origin/HEAD",
+        "duration_ms": 1158
       },
-      "stats": null,
+      "stats": {
+        "bytes": 2515,
+        "mb": 0,
+        "files": 1,
+        "dirs": 0,
+        "top_ext": [
+          [
+            ".md",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,
@@ -1338,16 +4011,33 @@
       "language_hint": "NeoModLoader Mod 开发教程 wiki（git clone modloader.wiki.git）。重点提取：Mod 入口、Harmony 补丁、生命周期、常用游戏 API 暴露方式。",
       "local_path": "web_refs/w06-modloader-wiki",
       "clone_url": "https://github.com/worldboxopenmods/modloader.wiki.git",
-      "status": "pending_clone",
+      "status": "cloned",
       "clone": {
-        "status": "pending",
+        "status": "cloned",
         "commit": null,
         "commit_date": null,
         "branch": null,
-        "attempts": 0,
-        "error": null
+        "attempts": 1,
+        "error": null,
+        "head_meta": "401cc5f2954473aaa7425f27cc6f9a6e5bf0e6f1\u001f2023-12-24T17:59:21+08:00\u001fgrafted, HEAD -> master, origin/master, origin/HEAD",
+        "duration_ms": 1245
       },
-      "stats": null,
+      "stats": {
+        "bytes": 39042,
+        "mb": 0.04,
+        "files": 45,
+        "dirs": 0,
+        "top_ext": [
+          [
+            ".md",
+            44
+          ],
+          [
+            "(none)",
+            1
+          ]
+        ]
+      },
       "research": {
         "status": "pending",
         "agent_id": null,

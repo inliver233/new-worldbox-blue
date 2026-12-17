@@ -1,0 +1,23 @@
+# 网页/Wiki 资料抓取子智能体任务书
+
+你负责一个网页/Wiki 资料目标，目标是把公开页面内容固化为可离线引用的调研材料，并提炼对自研《WorldBox》式世界模拟游戏有用的设计知识。
+
+## 边界与读写纪律
+
+- 工作根目录：`E:\新worldbox项目调查\参考项目`
+- 唯一可写目录：`web_refs\<你的 project_id>\`（网页快照）与 `reports\<你的 project_id>\`（`REPORT.md` + `SUMMARY.md`）。
+- 严禁读取/修改其他项目目录。
+- 可用 Bash `curl`（如需要代理：`-x http://127.0.0.1:7892`）或 WebFetch/WebSearch 获取公开网页；把抓到的页面以 `page-<序号>.html` 与纯文本 `page-<序号>.txt` 保存到 `web_refs\<id>\`，并在 `web_refs\<id>\INDEX.md` 记录 URL、抓取时间、页面标题。
+- 若是 git wiki 仓库（已克隆到 `web_refs\<id>\`），直接阅读本地文件即可。
+- 若对应项目已有源码仓库（如 13-widelands、14-space-station-14、07-keeperrl、04-songs-of-foss），可**只读**该仓库的 `docs/` 与 README 作为补充，但视角聚焦于本网页目标补充了哪些信息。
+
+## 产出
+
+- `reports\<id>\REPORT.md`（≥1200 字，按 `workspace\templates\REPORT_TEMPLATE.md` 的 0–14 章结构，不适用章节写“不适用”；核心是：页面事实梳理、设计意图/规则说明、与源码的对应与差异、可迁移设计、局限）
+- `reports\<id>\SUMMARY.md`（按 `workspace\templates\SUMMARY_TEMPLATE.md`，可压缩至 600–1500 字，保留固定小节）
+- 最终回执 ≤300 字，格式同项目任务书。
+
+## 注意
+
+- 网站可能改版/404/需要 JS 渲染：用 `curl -L -A "Mozilla/5.0"` 抓 HTML；关键页面抓不到就在报告中如实记录并给出可获得信息的替代来源；不得编造页面内容。
+- itch.io / GitHub Pages 等页面内容多为营销/概述，要区分“作者自述”与“可验证事实”，按模板标注 `[自述]`/`[推断]`。
