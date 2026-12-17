@@ -1,0 +1,13 @@
+[package]
+name = "time-machine-branch"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "《新世界盒》I-06 世界时间机器原型：确定性回放/时间轴 scrub/关键帧 + If-世界分支（全量/稀疏增量/COW 块）+ 分支对比 + P1 门控实测（纯 std，零外部依赖）"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

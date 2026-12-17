@@ -825,7 +825,7 @@
       "id": "impl",
       "probe": "impl_i6_life",
       "agent": "a9ae4e5b9d5296183",
-      "status": "review",
+      "status": "fix",
       "commit": "795c18b"
     },
     {
@@ -858,7 +858,7 @@
       "id": "impl",
       "probe": "impl_i4_wbheadless",
       "agent": "a3b67dfce9cb3d39b",
-      "status": "review"
+      "status": "merged"
     },
     {
       "id": "impl",
@@ -930,7 +930,7 @@
     {
       "id": "qa",
       "probe": "impl_review_i6_life",
-      "status": "dispatched"
+      "status": "done"
     },
     {
       "id": "qa",

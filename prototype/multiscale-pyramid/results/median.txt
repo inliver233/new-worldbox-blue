@@ -1,0 +1,23 @@
+pyramid_full_256_ms: median=0.085 ms | runs=[0.079, 0.145, 0.085] [波动]
+pyramid_full_512_ms: median=0.370 ms | runs=[0.556, 0.37, 0.342] [波动]
+pyramid_full_1024_ms: median=1.542 ms | runs=[2.154, 1.496, 1.542] [波动]
+dirty_single_1024_us: median=2.700 µs | runs=[2.8, 2.7, 2.7]
+minimap_128_pyramid_us: median=28.200 µs | runs=[28.7, 28.0, 28.2]
+minimap_128_direct_us: median=2915.100 µs | runs=[2915.1, 2497.9, 3349.7] [波动]
+minimap_320_pyramid_us: median=284.600 µs | runs=[289.6, 284.6, 177.2] [波动]
+minimap_320_direct_us: median=4772.000 µs | runs=[5772.4, 4772.0, 4610.3] [波动]
+zoom20k_overview_us: median=162.100 µs/frame | runs=[162.1, 162.0, 164.3]
+zoom20k_cell2_us: median=113.300 µs/frame | runs=[113.3, 113.1, 113.3]
+zoom20k_cell16_us: median=114.800 µs/frame | runs=[289.3, 113.2, 114.8] [波动]
+zoom_fullframe_us: median=2018.700 µs/frame | runs=[2210.5, 1984.2, 2018.7] [波动]
+anchor_apply_ns: median=3.000 ns/call | runs=[3.4, 2.9, 3.0] [波动]
+catchup_plan_1024_ms: median=4.166 ms | runs=[4.18, 3.593, 4.166] [波动]
+catchup_oneshot_1024_ms: median=4.775 ms | runs=[4.805, 4.773, 4.775]
+catchup_framed_4096_us: median=38.500 µs/tick | runs=[40.7, 38.5, 37.3]
+catchup_framed_8192_us: median=61.100 µs/tick | runs=[59.4, 61.4, 61.1]
+catchup_framed_16384_us: median=161.800 µs/tick | runs=[174.7, 161.8, 141.6] [波动]
+catchup_framed_256_us: median=4.600 µs/tick | runs=[4.6, 4.6, 4.6]
+detail_1024chunks_ms: median=3.841 ms | runs=[3.955, 3.841, 2.139] [波动]
+speedup_128x72: 103.4x (direct 2915.1 µs / pyramid 28.2 µs)
+speedup_320x180: 16.8x (direct 4772.0 µs / pyramid 284.6 µs; min-of-runs pyramid 177.2 µs → 26.9x)
+min_of_runs: rebuild_1024=1.496 ms; detail_1024chunks=2.139 ms; zoom20k_cell16=113.2 µs

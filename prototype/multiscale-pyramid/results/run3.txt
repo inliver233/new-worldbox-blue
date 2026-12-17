@@ -1,0 +1,38 @@
+=== multiscale-pyramid（多尺度摘要金字塔 / ZoomLadder / DetailProvider / CatchUpBatcher 原型；纯 std；整数/定点）===
+host: os=windows arch=x86_64 logical=20 | rustc 1.100.1 | profile=release(opt3,lto=thin,cgu=1)
+consts: CHUNK=32 L1_CELL=32 LEVEL_FACTOR=4 VIEW=640x360 MACRO_CELL=512 WEIGHT_MOD=64 Summary=40B Cell=16B seed=0x5EED1234ABCD0001
+口径: [原型实测·开发机] [原型未迁移]；数字为原型量级，非验收阈值（验收只认 wb_headless bench 3 次中位）。
+-- 1. 摘要金字塔全量重建（World::generate + SummaryPyramid::rebuild_full；5 repeats 中位）--
+[pyramid-full] 256x256 cells=65536 chunks=64 levels=3 nodes=69 | world_gen median=1.908 ms | rebuild median=0.085 ms (min=0.080 max=0.107) | 1.29 ns/cell | summary_mem=2829 B | top_pop=384834 truth_pop=384834 cons=ok | hash=ff079a9a910cb054
+[pyramid-full] 512x512 cells=262144 chunks=256 levels=3 nodes=273 | world_gen median=7.625 ms | rebuild median=0.342 ms (min=0.340 max=0.412) | 1.30 ns/cell | summary_mem=11193 B | top_pop=1535003 truth_pop=1535003 cons=ok | hash=d94c5cdab8b1209e
+[pyramid-full] 1024x1024 cells=1048576 chunks=1024 levels=4 nodes=1093 | world_gen median=33.507 ms | rebuild median=1.542 ms (min=1.503 max=1.575) | 1.47 ns/cell | summary_mem=44813 B | top_pop=6144258 truth_pop=6144258 cons=ok | hash=68d5a3927b7ae7fd
+-- 2. dirty 单块懒重算（1024²；每轮改 1 格 → mark_cell_dirty → rebuild_dirty(budget=16)；1000 轮）--
+[dirty-single] iters=1000 nodes/iter=4 | per-iter median=2.700 min=2.600 p95=3.600 max=13.000 µs | dirty==full true | cons=true | hash=521a30aabd8748f0
+-- 3. 小地图重建（1024²；金字塔采样 vs 直接扫全图；中位）--
+[minimap] 128x72 level=L1 pixels=9216 | pyramid median=28.200 min=27.900 p95=30.000 max=53.000 µs (min=27.900) | direct-scan median=3349.700 min=2537.100 p95=4693.600 max=4693.600 µs | speedup=118.8x | hash=cdef26e97c48850e
+[minimap] 320x180 level=L1 pixels=57600 | pyramid median=177.200 min=172.700 p95=383.200 max=385.400 µs (min=172.700) | direct-scan median=4610.300 min=4492.900 p95=4645.800 max=4645.800 µs | speedup=26.0x | hash=c06fbc1b08391f8b
+-- 4. ZoomLadder 级别选择 / 每帧 20k 可见块采样 / 锚点 --
+[zoom-select] 1.0->L0/Far 0.5->L1/Overview 0.25->L1/Overview 1/64->L1/Overview 1/128->L2/Overview 0.01->L2/Overview 
+[zoom-20k] overview ppc=0.5 level=L1 band=Overview | per-frame(20k samples) median=164.300 µs (min=162.600 p95=167.500) | 8.2 ns/query | hash=087698c8c5bb287d
+[zoom-20k] cell ppc=2.0 level=L0 band=Far | per-frame(20k samples) median=113.300 µs (min=113.200 p95=117.000) | 5.7 ns/query | hash=274d05b5a5272324
+[zoom-20k] cell ppc=16.0 level=L0 band=Near | per-frame(20k samples) median=114.800 µs (min=113.400 p95=205.100) | 5.7 ns/query | hash=cf6215a8dac43069
+[zoom-fullframe] 640x360=230400 px @ppc=0.5 (Overview, L1) median=2018.700 µs/frame (min=1942.100 p95=2958.400)
+[zoom-anchor] max drift=0 Q16 units (0 virtual px @1ppc; 1 virtual px=65536 Q16) | apply_zoom 3.0 ns/call
+-- 5. CatchUpBatcher 分帧展开（L3=512² 宏观态 → L1/L0；守恒精确；对照 lod-catchup-bench）--
+[catchup-oneshot] 1024² chunks=1024 macros=4 | plan build median=4.166 ms | one-shot expand median=4.775 ms (4.6 ns/cell) | hash=f7d4f4bc429eee7b | macro_conservation=exact
+[catchup-framed] 1024² budget=4096 (4 chunks/tick) ticks=256 | per-tick median=37.300 min=18.100 p95=51.100 max=126.800 µs | max_cells/tick=4096 | total_run1=8.068 ms | batched==oneshot true | cons=true | hash=f7d4f4bc429eee7b
+[catchup-framed] 1024² budget=8192 (8 chunks/tick) ticks=128 | per-tick median=61.100 min=36.400 p95=95.900 max=279.700 µs | max_cells/tick=8192 | total_run1=8.504 ms | batched==oneshot true | cons=true | hash=f7d4f4bc429eee7b
+[catchup-framed] 1024² budget=16384 (16 chunks/tick) ticks=64 | per-tick median=141.600 min=94.900 p95=183.900 max=215.900 µs | max_cells/tick=16384 | total_run1=8.085 ms | batched==oneshot true | cons=true | hash=f7d4f4bc429eee7b
+[catchup-framed-256] chunks=64 budget=1024 (1 chunk/tick) ticks=64 | per-tick median=4.600 min=4.500 p95=16.600 max=27.900 µs | batched==oneshot true | cons=true | hash=49822d9f797e4c7e
+[catchup-context] 对照 lod-catchup-bench：Background 20k/200k 组 14.9/194.1 µs/tick（40 tick 错相）；catch_up 1000 组 0→400 tick 1.078 ms、折叠 period=40 0.230 ms；误差 ≤1.64% 单组 / ≤0.09% 聚合。本原型为守恒账本展开（误差 0），同结论：切回视野必须分帧 + 固定配额（budget_cells/tick）。
+-- 6. DetailProvider / ChunkDelta（1024²；1024 块）--
+[detail] 1024 chunks materialize median=2.139 ms (2.1 µs/chunk) | gen_hash=view_hash ok | detail_hash=4b98b771ce883002 | delta fields=134 bytes=830 roundtrip=true
+-- 7. 确定性（双实例指纹）--
+[determinism] pipeline256 run1=d3f6311fd32de10b run2=d3f6311fd32de10b equal=true | world1024 run1=aa40b33e0c6f82a6 run2=aa40b33e0c6f82a6 equal=true
+-- 8. 内存 / 4096² 门控测算（[推算]：按格数线性外推，不实际分配 4096²；非承诺）--
+[sizes] Cell=16 B Summary=40 B MinimapPixel=16 B DetailCell=4 B ChunkView=4104 B MacroSummary=24 B
+[mem-extrap] 1024²(实测): cells=1048576 hot16B=16.0 MiB warm2B=2.0 MiB summary(L1+)_nodes=1093 summary=42.7 KiB (40 B/node) | full_rebuild≈1.54 ms | catchup_plan≈4.2 ms | catchup_oneshot≈4.8 ms | detail_all_chunks≈2.1 ms | dirty_block=2.70 µs(常数) | minimap320=177.2 µs(常数，采样数固定)
+[mem-extrap] 2048²[推算]: cells=4194304 hot16B=64.0 MiB warm2B=8.0 MiB summary(L1+)_nodes=4369 summary=170.7 KiB (40 B/node) | full_rebuild≈6.17 ms | catchup_plan≈16.7 ms | catchup_oneshot≈19.1 ms | detail_all_chunks≈8.6 ms | dirty_block=2.70 µs(常数) | minimap320=177.2 µs(常数，采样数固定)
+[mem-extrap] 4096²[推算]: cells=16777216 hot16B=256.0 MiB warm2B=32.0 MiB summary(L1+)_nodes=17477 summary=682.7 KiB (40 B/node) | full_rebuild≈24.67 ms | catchup_plan≈66.7 ms | catchup_oneshot≈76.4 ms | detail_all_chunks≈34.2 ms | dirty_block=2.70 µs(常数) | minimap320=177.2 µs(常数，采样数固定)
+[gate-4096] 建议 go/no-go 阈值（待 wb_headless 3 次中位实测；任一不过则只保留 2048²）：① 8T 生成 ≤5 s（worldgen 外推 ≈3.8 s）；② 全图 world_hash ≤0.5 s（外推 ≈0.37 s）且 400 tick 一次；③ 稳态 RSS ≤1.5 GiB（热 256 + 暖 32 + 生成期临时 320 + 摘要 <1 + 引擎开销）；④ 摘要全量重建 ≤50 ms（外推 ≈24.7 ms）或只用 dirty 单块（≈2.7 µs）；⑤ catch-up 不得一次性展开（外推 ≈76 ms），必须分帧：budget=8192 格/tick ≈61.1 µs/tick（4096² 全图 16.7M 格需 2048 tick、总墙钟 ≈125 ms，按帧配额分片）；⑥ 单步 P95 ≤8 ms。
+=== done ===
